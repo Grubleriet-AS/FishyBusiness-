@@ -6784,3 +6784,6 @@
 2026-11-29 21:40	ccr-b7b2f394-jdf54x	9e19bde+	guidetest	OK	9	lite	samtidig	
 2026-11-29 21:40	ccr-b7b2f394-jdf54x	9e19bde+	hbtest	OK	16	lite	samtidig	
 2026-11-29 21:41	ccr-b7b2f394-jdf54x	9e19bde+	guidetest	OK	8	lite	alene	
+2026-11-29 21:46	ccr-b7b2f394-jdf54x	04ab0ef	geartest	OK	30	lite	samtidig	
+2026-11-29 21:46	ccr-b7b2f394-jdf54x	04ab0ef	selltest	LES	12	lite	samtidig	
+2026-11-29 21:46	ccr-b7b2f394-jdf54x	04ab0ef	trip2	OK	12	lite	samtidig	
