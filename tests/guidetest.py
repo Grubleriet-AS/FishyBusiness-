@@ -90,6 +90,16 @@ async def main():
         print(ok('Hvor lenge skal det stå' in gr['hyse'] and '36 timer' in gr['hyse'] and 'Kroker og agn' in gr['hyse'] and 'Sild og lodde' in gr['hyse'] and '5 000 kroker' in gr['hyse'].replace('\u00a0', ' ') and 20 <= gr['soakL'] <= 24), 'the haddock line: the standing time from the line\'s own curve (best about a day), hooks and bait, the fjord line\'s 5,000 hooks', gr['hyse'][:160])
         print(ok('Maskevidden' in gr['garn'] and '156 mm' in gr['garn'] and 'torsk rundt 2,' in gr['garn'] and '80 garn' in gr['garn'] and 'hver dag' in gr['garn'] and 'minst 2' in gr['garn'] and 24 <= gr['soakG'] <= 28), 'the cod nets: the mesh with the size of the cod it takes, 80 nets inside the fjord line, tended daily, two aboard', gr['garn'][-700:-380])
         print(ok('Død krabbe' in gr['teine'] and 'Hånd og maskin' in gr['jig'] and 'Hvor lenge' not in gr['jig'] and gr['back'] == 8), 'the pots show the dead crab by the hours, the jig the hand jig against the reel and no standing time, and «Alle redskap» goes back to the list')
+        # (the independent check 29.11.2026) «Best» is where the catch pays most, not where the gear holds most; a snow crab vessel's pots have
+        # their own rule; and an ocean vessel is not told she can jig
+        g2 = await pg.evaluate("""(() => { const q = s => document.querySelector('#phone ' + s), R = {}, t0 = S.boat.type, best = () => (q('#gdSoak .ph-kv') || {}).textContent || '';
+          const open = g => { PHONE.dact('guide', 'gdTab', {t:'red'}); PHONE.dact('guide', 'gdG', {g}); PHONE.render(); return q('.gd').textContent; };
+          open('garn'); R.garn = best(); open('line:hyse'); R.line = best(); open('teine'); R.pot = best();
+          const sno = Object.keys(VESSELS).find(k => VESSELS[k].pot && POTS[VESSELS[k].pot] && POTS[VESSELS[k].pot].sno); S.boat.type = sno; applyVessel(); R.sno = open('teine');
+          PHONE.dact('guide', 'gdGBack', {}); PHONE.render(); R.jigDim = !!q('.gd-gr[data-g=jig].dim'); S.boat.type = t0; applyVessel(); PHONE.dact('guide', 'gdTab', {t:'mnd'}); PHONE.render(); return R; })()""")
+        hi = lambda t: int(t.split('–')[1].split()[0]) if '–' in t else 0
+        print(ok(hi(g2['garn']) <= 30 and hi(g2['line']) <= 30 and 40 <= hi(g2['pot']) <= 60), '«Best» follows what the catch pays: nets and line within about a day (not the day and a half the nets hold most), the pots two days', [g2['garn'], g2['line'], g2['pot']])
+        print(ok('tredje uke' in g2['sno'] and 'Død krabbe' not in g2['sno'] and g2['jigDim']), 'a snow crab vessel: the pots tended every third week, none of the king crab\'s hours, and the jig marked as not hers', g2['sno'][:120])
         print(ok(not errs), 'no page errors', errs[:3])
         await b.close()
 
