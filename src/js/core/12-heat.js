@@ -55,7 +55,7 @@ const heatSoakSum = (tau, T) => { let s = 0; for (let a = 1; a <= T; a++) s += M
 const heatPotSum = T => { let s = 0; for (let a = 1; a <= T; a++) s += Math.min(1, a / 6) * Math.exp(-a / 40); return s; };
 // how much of a 24-hour haul a shorter soak gives
 function heatSoakShare(kind, T){
-  const f = kind === 'line' ? a => heatSoakSum(10, a) : kind === 'teine' ? heatPotSum : a => heatSoakSum(30, a);
+  const f = kind === 'line' ? a => heatSoakSum(SOAK.line.tau, a) : kind === 'teine' ? heatPotSum : a => heatSoakSum(SOAK.garn.tau, a);   // (the gear's own curves, SOAK in 10-gear.js; 10 and 30 until ST1)
   return Math.min(1, f(Math.max(1, Math.min(HEATG.T, T))) / f(HEATG.T));
 }
 // your rig's share of what one person with a hand jig takes (several hands, jig machines)
