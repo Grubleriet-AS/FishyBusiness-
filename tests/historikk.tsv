@@ -6781,3 +6781,6 @@
 2026-11-28 12:52	ccr-5e1ba2f4-pusvyd	8740afb7+	trip2	OK	15	lite	samtidig	
 2026-11-28 12:52	ccr-5e1ba2f4-pusvyd	8740afb7+	havkart	OK	18	lite	samtidig	
 2026-11-28 12:57	ccr-5e1ba2f4-pusvyd	8740afb7+	charttest	OK	54	lite	alene	
+2026-11-29 21:40	ccr-b7b2f394-jdf54x	9e19bde+	guidetest	OK	9	lite	samtidig	
+2026-11-29 21:40	ccr-b7b2f394-jdf54x	9e19bde+	hbtest	OK	16	lite	samtidig	
+2026-11-29 21:41	ccr-b7b2f394-jdf54x	9e19bde+	guidetest	OK	8	lite	alene	
