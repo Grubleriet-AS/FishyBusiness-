@@ -240,8 +240,10 @@ const DOCK = (() => {
       G3.isActive() && window.JIGG && (window.jigActive || window.JIGG.ok()) ? I('jigg', 'juks', window.jigActive ? 'Slutt å jukse' : 'Jukse selv', window.jigActive ? 'Stop jigging' : 'Jig yourself', {act:'jigg', pri:!window.jigActive, on:!!window.jigActive}) : null, rest, beh].filter(Boolean);
     // (a route or the helm waiting for the anchor: «Hiver anker» with the minutes left beside «Stopp båten», tilbakemelding #120)
     if (b.status === 'sailing') return [I('stop', 'stopp', 'Stopp båten', 'Stop', {act:'stop', stay:true}), b.anch ? lieItems().anc : null, tut, rest, beh].filter(Boolean);
-    if (b.status === 'tow') return [beh];   // the tow takes its time (no fast forward: one clock for everyone)
-    if (b.status === 'adrift' || b.status === 'engine' || b.status === 'aground') return [I('hjelp', 'hjelp', 'Hjelp', 'Help', {run:() => PHONE.open('redning'), warn:true, stay:true}), beh];
+    // (the bunk stays in the row after an engine stop and under tow when you are tired, tilbakemelding #442: the box's bunk row is only for
+    // energy above the warning, so without it a tired skipper had no way to the bunk until the tow was in)
+    if (b.status === 'tow') return [rest, beh].filter(Boolean);   // the tow takes its time (no fast forward: one clock for everyone)
+    if (b.status === 'adrift' || b.status === 'engine' || b.status === 'aground') return [I('hjelp', 'hjelp', 'Hjelp', 'Help', {run:() => PHONE.open('redning'), warn:true, stay:true}), rest, beh].filter(Boolean);
     return [beh];
   }
   // what the pill over the buttons said until UI 2 (U2-1, docs/planer/ui-2-staaende.md 4.2, 06.11.2026): now the status strip's third

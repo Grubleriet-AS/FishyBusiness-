@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['slepkoye-291126', '29.11.2026', 'Køya under slep', 'The bunk under tow', [
+       ['Er du sliten etter motorstopp eller under slep, står «Hvil i køya» i knapperaden igjen på båter med køyer når noen av mannskapet har vakta. Før var knappen borte til slepet var i havn.', 'If you are tired after an engine stop or under tow, «Rest in the bunk» is back in the button row on boats with bunks when someone of the crew has the watch. Before, the button was gone until the tow was in harbour.']]],
     ['forste-291126', '29.11.2026', 'Første tur fra en annen havn', 'The first trip from another harbour', [
        ['Ble båten slept til et verft eller flyttet til en havn på den første turen, sto veiledningen fast: kartet og «Kast loss» var stengt. Nå viser den veien videre fra kaia, ut til feltet, eller inn til mottaket med fangsten.', 'When the boat was towed to a yard or moved to a harbour on the first trip, the guide got stuck: the chart and «Cast off» were shut. Now it shows the way on from the quay, out to the grounds, or in to the plant with the catch.']]],
     ['krok-281126', '28.11.2026', 'Krokbytte alene om bord', 'Changing hooks alone aboard', [
