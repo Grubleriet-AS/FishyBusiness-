@@ -70,7 +70,30 @@ function heatReset(){ HEATC.key = ''; HEATC.cells.clear(); HEATC.queue = []; HEA
 function heatTick(){
   const tier = heatTier(), b = S.boat;
   if (!tier){ if (HEATC.cells.size) heatReset(); return; }
-  if (!DEPTH || b.status === 'port' || (typeof document !== 'undefined' && document.hidden) || !mapReadyAt(b.pos, MAPD.simR)) return;
+  if (!DEPTH || (typeof document !== 'undefined' && document.hidden) || !mapReadyAt(b.pos, MAPD.simR)) return;
+  // In port the sounder is off, and the first cell it worked out when she cast off built the lazy tables behind density() in one task
+  // on the main thread: the landing notes of the coast (fkBuild), the cod's catch for the year (trykkYear, by skreiLeft), the grounds
+  // (feltGeo) and their means for the locations round her (feltLoc, by feltWl). With the CPU slowed four times that cell held the page
+  // 1.2-1.4 s, and a slow phone many times that: «Heng: spillet sto stille» right after «Kjør dit» (klynge:3d38e0da, 29.11.2026,
+  // tests/hengavgang.py). They are built here instead, one on a tick and at most one a second, while she lies in port; what is built
+  // is cached as before, so the numbers are the same.
+  if (b.status === 'port'){
+    const W = HEATC.warm || (HEATC.warm = {key:'', i:0, at:0, cs:null}), wk = S.cur + '|' + b.port, now = performance.now();
+    if (W.key !== wk){ W.key = wk; W.i = 0; W.cs = null; }
+    if (W.i < 0 || now - W.at < 1000) return;
+    W.at = now; const H = S.t / 60;
+    try {
+      if (W.i === 0) fkBuild();
+      else if (W.i === 1) skreiLeft(H);
+      else if (W.i === 2) feltGeo();
+      else if (!W.cs){   // the 2 km cells of the points the sounder reaches first when she leaves, one for each location
+        const r = HEAT.tiers[tier].r * gridScale(b.pos) + 0.5, seen = new Set(); W.cs = [];
+        for (let k = 0; k <= 8; k++){ const a = k * Math.PI / 4, c = lokOfCell(k ? {x:b.pos.x + Math.sin(a) * r, y:b.pos.y - Math.cos(a) * r} : b.pos); if (!seen.has(c.l)){ seen.add(c.l); W.cs.push(c); } } }
+      else if (W.cs.length) feltWl(W.cs.shift(), 'torsk', denTime(H));
+      else W.i = -2;
+    } catch (e){}
+    W.i++; return;
+  }
   // at the fastest test paces the picture is worked out at most once a second
   const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
   if (S.mult >= 300 && now - HEATC.lastTick < 1000) return; HEATC.lastTick = now;
