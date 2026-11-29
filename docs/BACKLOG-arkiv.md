@@ -2,6 +2,10 @@
 
 Flyttet hit fra `docs/BACKLOG.md` 12.11.2026, så backloggen bare har det som er åpent. Nye «Strøket»-avsnitt skrives øverst her (dato, steg, gren, commit). Les med `grep`; fila leses aldri hel.
 
+## Strøket 29.11.2026 (steg 158, Jonas' økt, gren `ccr-a5594d95-86ut9u`)
+
+- **HS5b ventet på fletting og på at de tolv feilmerkene ble fjernet** (steg 154). PR #238 ble flettet 27.11.2026 og kom i produksjon 28.11.2026. De 13 åpne merkene (alle fra regelen før HS5b) ble fjernet 29.11.2026 med tellerne sine, og bryteren «Ute av topplistene» ble slått på, etter Jonas' «Fjern og slå på».
+
 ## Strøket 27.11.2026 (steg 155, Jonas' økt, gren `ccr-26223d0c-yhvnxv`)
 
 - **Oppdragene betalte etter båtens kapasitet, uansett last** (funnet 27.11.2026 i steg 154: en 21-meter fikk 908 600 og 787 800 kr for fraktoppdrag, det siste 400 kg tomme fiskekasser). Jonas valgte «Frakt betaler etter lasten»: `turFraktPay` og `turTowHold` i `core/09g-turer.js`, to større varer i `TUR_GOODS` for båter på 11 m og over, båtene under 11 m unntatt, og tavla omprises ved oppdatering (`turReprice`). Den uavhengige kontrollen fant at første utgave ikke regnet med verftets større lasterom; rettet i samme steg. `tests/unit/fraktpris.test.mjs`. Foto og ekkolinje følger fortsatt båtens egen kurve; det står som eget valg i backloggen.
