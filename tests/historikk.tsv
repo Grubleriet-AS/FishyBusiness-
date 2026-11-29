@@ -6791,3 +6791,10 @@
 2026-11-29 21:48	ccr-b7b2f394-jdf54x	05c67b9+	guidetest	OK	9	lite	alene	
 2026-11-29 21:49	ccr-b7b2f394-jdf54x	2da8cc6+	guidetest	OK	10	lite	samtidig	
 2026-11-29 21:49	ccr-b7b2f394-jdf54x	2da8cc6+	trip2	OK	13	lite	samtidig	
+2026-11-29 22:08	ccr-b7b2f394-jdf54x	f4ccca3+	guidetest	OK	10	lite	samtidig	
+2026-11-29 22:08	ccr-b7b2f394-jdf54x	f4ccca3+	geartest	FEIL	29	lite	samtidig	FEIL line: a day gives more than twice four hours; after two days the amphipods have taken much of it
+2026-11-29 22:08	ccr-b7b2f394-jdf54x	f4ccca3+	trip2	OK	12	lite	samtidig	
+2026-11-29 22:08	ccr-b7b2f394-jdf54x	f4ccca3+	autolinetest	OK	10	lite	samtidig	
+2026-11-29 22:10	ccr-b7b2f394-jdf54x	ab88c77	driftsplan2test	OK	97	lite	alene	
+2026-11-29 22:15	ccr-b7b2f394-jdf54x	ab88c77+	geartest	OK	27	lite	samtidig	
+2026-11-29 22:15	ccr-b7b2f394-jdf54x	ab88c77+	guidetest	OK	10	lite	samtidig	

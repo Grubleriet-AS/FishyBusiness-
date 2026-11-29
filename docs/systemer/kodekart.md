@@ -1252,44 +1252,44 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
 - **65** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
   - 67 `drRulesWhy(o, H)`
 
-## `src/js/core/06g-plan2.js` (474 linjer)
+## `src/js/core/06g-plan2.js` (475 linjer)
 
 Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
 
 - **1** Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
-  - 26 `p2When(H, H0)`
-  - 36 `p2MeRate(pid, anchor)`
-  - 47 `p2MeRestH(e, rate)`
-  - 52 `p2Units(kind, lk)`
-  - 59 `p2Left(o, q)`
-  - 61 `p2LineKind(o)`
-  - 80 `plan2New(over)`
-  - 90 `plan2Ops()`
-- **109** the places: a point, a port, or a key ('H' home, 'Q' the home quay, 'M' the plant, 'A' the rest anchorage)
-  - 110 `plan2P(o, k)`
-  - 119 `plan2LegH(o, a, ap, b, bp, v)`
-- **126** the state the day is reckoned from: where she lies, the hold, the gear in the sea and aboard, the crew, you. Tests pass their own
-  - 127 `plan2State(o)`
-  - 145 `plan2StateOf(o)`
-  - 146 `plan2RestOk(pid)`
-  - 148 `plan2Ready(kind, st, lk)`
-  - 152 `plan2NextDep(o, H, from)`
-  - 162 `plan2Watch(H)`
-  - 163 `plan2Roles(st)`
-- **169** the ocean vessel's day (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline in a loop on the fields, round the
-  - 177 `p2AutoEnd(o, st)`
-  - 187 `planDayAuto(o, H0, st)`
-- **241** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
-  - 245 `p2TripLen(o)`
-  - 246 `p2TripLast(o, dayIndex)`
-  - 251 `p2LandsToday(o, dayIndex)`
-  - 257 `planDay(o, H0, st)`
-- **377** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
-  - 378 `planDayText(o, day)`
-- **415** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
-  - 419 `plan2WatchWhy(st, aboard, short)`
-  - 429 `p2Kits()`
-  - 430 `plan2Check(o, st)`
+  - 27 `p2When(H, H0)`
+  - 37 `p2MeRate(pid, anchor)`
+  - 48 `p2MeRestH(e, rate)`
+  - 53 `p2Units(kind, lk)`
+  - 60 `p2Left(o, q)`
+  - 62 `p2LineKind(o)`
+  - 81 `plan2New(over)`
+  - 91 `plan2Ops()`
+- **110** the places: a point, a port, or a key ('H' home, 'Q' the home quay, 'M' the plant, 'A' the rest anchorage)
+  - 111 `plan2P(o, k)`
+  - 120 `plan2LegH(o, a, ap, b, bp, v)`
+- **127** the state the day is reckoned from: where she lies, the hold, the gear in the sea and aboard, the crew, you. Tests pass their own
+  - 128 `plan2State(o)`
+  - 146 `plan2StateOf(o)`
+  - 147 `plan2RestOk(pid)`
+  - 149 `plan2Ready(kind, st, lk)`
+  - 153 `plan2NextDep(o, H, from)`
+  - 163 `plan2Watch(H)`
+  - 164 `plan2Roles(st)`
+- **170** the ocean vessel's day (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline in a loop on the fields, round the
+  - 178 `p2AutoEnd(o, st)`
+  - 188 `planDayAuto(o, H0, st)`
+- **242** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
+  - 246 `p2TripLen(o)`
+  - 247 `p2TripLast(o, dayIndex)`
+  - 252 `p2LandsToday(o, dayIndex)`
+  - 258 `planDay(o, H0, st)`
+- **378** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
+  - 379 `planDayText(o, day)`
+- **416** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
+  - 420 `plan2WatchWhy(st, aboard, short)`
+  - 430 `p2Kits()`
+  - 431 `plan2Check(o, st)`
 
 ## `src/js/core/06h-plan2-engine.js` (635 linjer)
 
@@ -1900,105 +1900,105 @@ Kystvakta: the inspection at the quay or on the field (Oppdrag 2 V1, 30.10.2026;
   - 314 `kvWhatSno(r)`
   - 333 `kvFinish()`
 
-## `src/js/core/10-gear.js` (995 linjer)
+## `src/js/core/10-gear.js` (1004 linjer)
 
 passive gear: nets, line and pots that stand in the sea while the boat is away
 
 - **1** passive gear: nets, line and pots that stand in the sea while the boat is away
   - 23 `autoL(pg)`
   - 35 `autoRoom()`
-- **81** how long the gear stands (the numbers were written into soakHour and haulUnit until FG1, 29.11.2026; named here so the
-  - 94 `soakFreshOf(kind, age, soak, sst)`
-  - 98 `soakCurve(kind, hours)`
-  - 102 `soakBest(kind)`
-  - 128 `kingArea(p)`
-  - 134 `newPGear()`
-- **135** bait (the user's list 04.10.2026): five kinds, each good for its own. Krabbe is the cheapest and fair on everything; reke is for
-  - 160 `jigTake(sp, H, tackle)`
-  - 165 `baitMixF(w, sp)`
-  - 167 `baitOf(pg)`
-  - 169 `btOf(L0)`
-  - 171 `baitPick(pg, kg)`
-  - 173 `baitFromHold(sp, kg)`
-  - 186 `setLog(s, no, en, k)`
-  - 187 `mySets(vid)`
-  - 190 `hasHauler(kind)`
-  - 195 `haulerX(kind, eq = S.equip, type)`
-  - 196 `setterX(kind, eq = S.equip, type)`
-- **201** the rig: a boat is rigged for one kind of fishing at a time. Jigging needs a hand jig or reels; line and pots
-  - 207 `rigGuess()`
-  - 213 `rigOf()`
-  - 222 `handGear(kind, type = S.boat && S.boat.type)`
-  - 225 `rigNoRoom(kind, type = S.boat && S.boat.type)`
-  - 226 `rigHas(r)`
-  - 229 `rigWrong(kind)`
-  - 231 `haulerNoFit(kind)`
-  - 241 `rigBlock(r)`
-  - 253 `rigSet(r)`
-- **255** what the vessel owns: aboard, ashore (baiting, mending) and in the sea
-  - 256 `ownedUnits(kind)`
-  - 263 `gearRoom(kind)`
-- **265** buying (in port)
-  - 269 `equipCount(k)`
-  - 270 `buyGate(what, spec, lv)`
-  - 298 `tierGate(k, lv)`
-  - 319 `jigTierBack(type, n0, lv)`
-  - 326 `tierBuy(k, lv)`
-  - 336 `buyGear(what, spec, n)`
-  - 371 `joinNets(id1, id2)`
-  - 372 `splitNets(id, n)`
-- **374** rules for setting at a place
-  - 376 `segDist(p, a, b)`
-  - 377 `nearSet(p, km)`
-  - 378 `gearRules(kind, spec, p)`
-  - 412 `setGeom(p, hdg, km)`
-  - 419 `setGeomExact(p, hdg, km)`
-- **421** the work at sea: status stays 'fishing' with b.gop, so deck work, rest rules, auto-return and the tub pause work as before
-  - 422 `gopUnitMin(g, H, hs)`
-  - 447 `startSet(kind, spec, fishAfter, hdg)`
-  - 470 `startHaul(sid, reset, fishAfter)`
-  - 488 `endLines(op, kind, d)`
-  - 491 `thiefOf(s)`
-  - 501 `haulSlow(g)`
-  - 506 `gearOpMinute(H, W, hs)`
-  - 536 `finishSet(g, H)`
-  - 548 `gopEnd(g)`
-  - 550 `gopAfter(b = S.boat)`
-  - 554 `gearUnset(s, n)`
-  - 564 `gopAbort(why)`
-  - 585 `gearBack(s, n, cond, W)`
-  - 592 `wearNets(s, g)`
-  - 601 `haulUnit(g, H, SL)`
-  - 619 `haulRest(g, s)`
-  - 626 `haulWaits(g)`
-  - 628 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
-  - 645 `netLen(w)`
-  - 646 `retain(sp, key, mesh, w)`
-  - 653 `sampleSel(sp, key, mesh, p, H)`
-  - 656 `landCrabs(g, n, kg)`
-  - 667 `finishHaul(g, H)`
-- **707** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
-  - 711 `cycleSpec(kind, want, n)`
-  - 725 `gearCycle(w, fishAfter)`
-  - 743 `opsGearNeeds(o)`
-  - 753 `opsGearAfter()`
-- **759** in the sea, every hour: catch, losses, weather and deadlines (company level)
-  - 760 `soakHour(s, H)`
-  - 807 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 810 `potsUnfit()`
-  - 832 `gearHour(H)`
-  - 870 `reportLost(sid)`
-  - 878 `netMended(l)`
-- **879** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
-  - 885 `egnOrder(lk, n, bait)`
-  - 899 `egnHands()`
-  - 908 `egnSelf(lk, n, bait)`
-  - 929 `stripSelf(lk, bait, n, then)`
-  - 943 `mendSelf(nid)`
-  - 954 `botOrder(nid)`
-  - 965 `gearJob(j)`
-  - 977 `gearJobCancel(j)`
-  - 984 `shoreTick()`
+- **82** how long the gear stands (the numbers were written into soakHour and haulUnit until FG1, 29.11.2026; named here so the
+  - 103 `soakFreshOf(kind, age, soak, sst)`
+  - 107 `soakCurve(kind, hours)`
+  - 111 `soakBest(kind)`
+  - 137 `kingArea(p)`
+  - 143 `newPGear()`
+- **144** bait (the user's list 04.10.2026): five kinds, each good for its own. Krabbe is the cheapest and fair on everything; reke is for
+  - 169 `jigTake(sp, H, tackle)`
+  - 174 `baitMixF(w, sp)`
+  - 176 `baitOf(pg)`
+  - 178 `btOf(L0)`
+  - 180 `baitPick(pg, kg)`
+  - 182 `baitFromHold(sp, kg)`
+  - 195 `setLog(s, no, en, k)`
+  - 196 `mySets(vid)`
+  - 199 `hasHauler(kind)`
+  - 204 `haulerX(kind, eq = S.equip, type)`
+  - 205 `setterX(kind, eq = S.equip, type)`
+- **210** the rig: a boat is rigged for one kind of fishing at a time. Jigging needs a hand jig or reels; line and pots
+  - 216 `rigGuess()`
+  - 222 `rigOf()`
+  - 231 `handGear(kind, type = S.boat && S.boat.type)`
+  - 234 `rigNoRoom(kind, type = S.boat && S.boat.type)`
+  - 235 `rigHas(r)`
+  - 238 `rigWrong(kind)`
+  - 240 `haulerNoFit(kind)`
+  - 250 `rigBlock(r)`
+  - 262 `rigSet(r)`
+- **264** what the vessel owns: aboard, ashore (baiting, mending) and in the sea
+  - 265 `ownedUnits(kind)`
+  - 272 `gearRoom(kind)`
+- **274** buying (in port)
+  - 278 `equipCount(k)`
+  - 279 `buyGate(what, spec, lv)`
+  - 307 `tierGate(k, lv)`
+  - 328 `jigTierBack(type, n0, lv)`
+  - 335 `tierBuy(k, lv)`
+  - 345 `buyGear(what, spec, n)`
+  - 380 `joinNets(id1, id2)`
+  - 381 `splitNets(id, n)`
+- **383** rules for setting at a place
+  - 385 `segDist(p, a, b)`
+  - 386 `nearSet(p, km)`
+  - 387 `gearRules(kind, spec, p)`
+  - 421 `setGeom(p, hdg, km)`
+  - 428 `setGeomExact(p, hdg, km)`
+- **430** the work at sea: status stays 'fishing' with b.gop, so deck work, rest rules, auto-return and the tub pause work as before
+  - 431 `gopUnitMin(g, H, hs)`
+  - 456 `startSet(kind, spec, fishAfter, hdg)`
+  - 479 `startHaul(sid, reset, fishAfter)`
+  - 497 `endLines(op, kind, d)`
+  - 500 `thiefOf(s)`
+  - 510 `haulSlow(g)`
+  - 515 `gearOpMinute(H, W, hs)`
+  - 545 `finishSet(g, H)`
+  - 557 `gopEnd(g)`
+  - 559 `gopAfter(b = S.boat)`
+  - 563 `gearUnset(s, n)`
+  - 573 `gopAbort(why)`
+  - 594 `gearBack(s, n, cond, W)`
+  - 601 `wearNets(s, g)`
+  - 610 `haulUnit(g, H, SL)`
+  - 628 `haulRest(g, s)`
+  - 635 `haulWaits(g)`
+  - 637 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
+  - 654 `netLen(w)`
+  - 655 `retain(sp, key, mesh, w)`
+  - 662 `sampleSel(sp, key, mesh, p, H)`
+  - 665 `landCrabs(g, n, kg)`
+  - 676 `finishHaul(g, H)`
+- **716** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
+  - 720 `cycleSpec(kind, want, n)`
+  - 734 `gearCycle(w, fishAfter)`
+  - 752 `opsGearNeeds(o)`
+  - 762 `opsGearAfter()`
+- **768** in the sea, every hour: catch, losses, weather and deadlines (company level)
+  - 769 `soakHour(s, H)`
+  - 816 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 819 `potsUnfit()`
+  - 841 `gearHour(H)`
+  - 879 `reportLost(sid)`
+  - 887 `netMended(l)`
+- **888** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
+  - 894 `egnOrder(lk, n, bait)`
+  - 908 `egnHands()`
+  - 917 `egnSelf(lk, n, bait)`
+  - 938 `stripSelf(lk, bait, n, then)`
+  - 952 `mendSelf(nid)`
+  - 963 `botOrder(nid)`
+  - 974 `gearJob(j)`
+  - 986 `gearJobCancel(j)`
+  - 993 `shoreTick()`
 
 ## `src/js/core/10b-gearcare.js` (274 linjer)
 
@@ -3239,12 +3239,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1860 linjer)
+## `src/js/ui/phone/07-patch.js` (1861 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1848 `patch()`
+  - 1849 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
