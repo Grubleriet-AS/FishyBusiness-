@@ -118,7 +118,8 @@ const TSTEPS = [
     tip:() => { if (holdTotal() > 0 && !S.tut.deckCam && G3.isActive()){ S.tut.deckCam = true; G3.lookDeck(); } return holdTotal() <= 0 ? {el:vis('#dock [data-act=jigg]'), small:true, noOk:true, no:'Rykk når det napper.', en:'Strike when it bites.'} : ({el:vis(['#hud .st.nx', '#hud']), no:'Fisken blør i bløggekaret idet den kommer over ripa, og legges rund i karene. Denne gangen leverer du den rund, og mottaket sløyer den. Godt bløgget fisk gir bedre pris.', en:'The fish is bled in the tub as it comes over the rail and goes round into the tubs. This time you land it round, and the plant guts it. Well bled fish fetches a better price.'}); }},
   // a full hold (Ø8b S0, V3 C, Jonas 06.11.2026: «brukeren skal jo selv få lov til å bestemme hvor lenge de ønsker å fiske før de leverer»):
   // the step is done when the fishing ends, whether the hold is full, the time is out or the player tapped «Stopp» (08-actions.js stopfish)
-  {id:'full', done:() => (S.boat.status === 'idle' && holdTotal() > 1 && !S.boat.fishUntil) || !!S.lastSale,
+  // (or on the way in to the plant with the catch from a harbour the boat was towed to, tutAdrift: tilbakemelding #222)
+  {id:'full', done:() => (S.boat.status === 'idle' && holdTotal() > 1 && !S.boat.fishUntil) || !!S.lastSale || (holdTotal() > 1 && planEnds(tutLand()) && S.boat.status !== 'port'),
     // the starting boat has no hold, only a white tub on deck (07f-kar.js, BOAT.kar): the text says what she has
     tip:() => { const n = BOAT.kar ? (BOAT.karN || 1) : 0, w = n > 1 ? ['fiskekarene er fulle', 'the fish tubs are full'] : n ? ['fiskekaret er fullt', 'the fish tub is full'] : ['lasterommet er fullt', 'the hold is full'];
       return {el:vis('#hud .st.nx'), no:'Båten fisker til ' + w[0] + '. Vil du levere før, trykker du «Stopp». Så går du til ' + tutLandN() + ' og leverer.', en:'The boat fishes until ' + w[1] + '. To land sooner, tap «Stop». Then you go to ' + tutLandN() + ' and land the catch.', small:true}; }},
@@ -160,6 +161,10 @@ function tutAdrift(){
   // at Father's naust in the plant's own harbour with the catch (tilbakemelding #439): the naust has no plant, so the way goes on by water
   // to the plant's quay, as from a boat lying still
   if (m.cast2 && !m.land && b.status === 'port' && b.port === tutLand() && berthKind(b) === 'naust' && !S.plan && !b.land && !b.landQ && !b.shift) return 'in';
+  // moored in another harbour after the first cast-off (tilbakemelding #222): towed to the nearest yard (core/05-vessels.js rescue), or
+  // moved there by a start that found the route over land (ui/11-boot.js). The steps waited for the boat at sea, with the chart and
+  // «Kast loss» shut; the way goes on from the quay, out to the grounds before the catch, in to the plant with it
+  if (m.cast1 && !m.land && b.status === 'port' && b.port !== tutLand() && !S.plan && !b.land && !b.landQ && !b.shift) return holdTotal() > 1 ? 'in' : 'out';
   if (b.status !== 'idle' || S.plan || b.tutWait || b.land) return null;
   if (m.cast2 && !m.land) return 'in';
   if (m.cast1 && !m.luck && !m.haill && !m.fish && holdTotal() <= 1) return 'out';
@@ -168,6 +173,8 @@ function tutAdrift(){
 const tutDriftReady = d => d === 'in' ? draftEnds(tutLand()) : tutFieldFish() >= TUT_FISH_H && tutFieldWp(S.draft) >= 0;
 function tutDriftTip(d){
   const into = d === 'in', where = into ? {no:'til ' + tutLandN(), en:'to ' + tutLandN()} : {no:'ut til feltet ' + tutAt().no, en:'out to the grounds ' + tutAt().en};
+  const pn = S.boat.status === 'port' && S.boat.port !== tutLand() ? (portById(S.boat.port) || {name:''}).name : null;
+  if (!inPlot() && pn != null) return {el:vis('#miniPlot'), noOk:true, no:'Båten ligger i ' + pn + '. Åpne kartplotteren og lag ruta ' + where.no + '.', en:'The boat lies at ' + pn + '. Open the chart plotter and make the route ' + where.en + '.'};
   if (!inPlot()) return S.boat.status === 'port' ? {el:vis('#miniPlot'), noOk:true, no:'Båten ligger ved naustet, og fisken leveres på mottakskaia. Åpne kartplotteren og lag ruta ' + where.no + '.', en:'The boat lies at the boathouse, and the catch is landed at the plant’s quay. Open the chart plotter and make the route ' + where.en + '.'}
     : {el:vis('#miniPlot'), noOk:true, no:'Båten ligger stille. Åpne kartplotteren og lag ruta ' + where.no + ' på nytt.', en:'The boat lies still. Open the chart plotter and make the route ' + where.en + ' again.'};
   if (tutDriftReady(d)){ const e = estimate();
