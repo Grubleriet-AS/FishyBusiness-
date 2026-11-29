@@ -35,6 +35,9 @@ async def main():
               'Kappløp: påmeldt, i mål, brutt og hvorfor, snittida per klasse, andelen med trim og med hopp til startstreken, og forsøkene med merke, som summer', lp[:200])
         jw = await pg.evaluate("jkWhy({kind:'lop', data:{rid:'lnk-1-30', vtype:'trebat', k:'fast', leg:0, h:16.17, min_h:20.54, vmax:8.5, trim:1}})")
         check('Kappløpet' in jw and 'For rask etappe' in jw and 'etappe 1' in jw and 'Fjern merket' in jw, 'Juks: et merke fra kappløpet sier sjekken, etappen og tallene', jw)
+        # steg 159 (20261130120000_cheat_shared.sql): a game from before HS5b has a mark of its own kind, which says that it goes away by itself
+        jg = await pg.evaluate("jkWhy({kind:'old', data:{why:'old'}})")
+        check('oppdatert spill' in jg and 'av seg selv' in jg and 'Landing' not in jg, 'Juks: merket for et utdatert spill sier hva det er, og at det går bort av seg selv', jg)
         # HS5b (27.11.2026, 20261127120000_cheat_worth.sql): a mark on the kroner says what the company was worth before and after (the cash,
         # the two accounts and the loans), what a new boat counts and a sold one explains; a mark from before it reads as it did
         jc = await pg.evaluate("jkWhy({kind:'cash', data:{v:2, base:'hist', cash0:50000, cash1:50000, bank0:120000, bank1:120000, debt0:5000000, debt1:4000000, w0:-4830000, w1:-3830000, 'in':850000, out:1150000, rise:700000, hours:0.01, land:0, ledger:0, cap:2, bucket:195000, unexplained:504998, day:804998, first:false, market:true, types0:'sjark', types1:'plastsjark'}})")
