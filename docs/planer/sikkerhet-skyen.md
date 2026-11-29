@@ -89,7 +89,7 @@ Alvorlighet: **høy** = én spiller kan ødelegge for alle eller ta penger; **mi
 
 - **Status 10.11.2026, pengene (HS5, steg 99):** hver lagring sjekkes av en trigger på `saves` (alle fire `save_put`-funksjonene): kassa kan ikke stige mer enn serverens egne tall forklarer (landingene, megleren og kvotemarkedet, et tak per ekte time etter flåten), med 300 000 kr uforklart per døgn som slakk. Over det får kontoen et merke i `cheat_flags`; lagringen tas imot. Admin har fanen «Juks», og økonomitallene der er merket «meldt av spillet». `saves_cash_check` og `cash_flags` står som før. Haillen og det som er kjøpt, er HS1–HS4.
 
-- **Status 29.11.2026 (steg 158, Jonas: «Start fiks av alt som må fikses asap», etter at en spiller sto først på topplista med en redigert lagring):** bryteren `cheat_on` er på i produksjon, verdien av en landing teller høyst halvannen gang artens høyeste pris, selskapsverdien leses under et tak fra lagringen, og et nytt merke gir admin en push. Se «Topplista tåler en redigert lagring» i `docs/systemer/skyen-og-felles-verden.md`.
+- **Status 29.11.2026 (steg 158, Jonas: «Start fiks av alt som må fikses asap», etter at en spiller sto først på topplista med en redigert lagring):** bryteren `cheat_on` er på i produksjon, kronene på en landingsrad teller bare for kiloene lista teller og høyst to ganger artens høyeste pris, selskapsverdien leses under et tak fra lagringen, og et nytt merke gir admin en push. Se «Topplista tåler en redigert lagring» i `docs/systemer/skyen-og-felles-verden.md`.
 
 ### 7. MIDDELS: innloggingene ligger i `localStorage`
 

@@ -1934,8 +1934,8 @@ def main():
                  and HO['void'] == ['f', 't', 'f', 'f', 'held no more'] and HO['voidAdm'][0] == ['cs_h2'] and HO['voidAdm'][1]),
               'HO3: hop_price is the ladder (5 kr at least, 75/50/25 øre a minute), shop_quote_hop prices 27 min at 20 kr and refuses 0, 3 361 and no minutes, a guest and anon; the paid grant has the minutes, the stop and the price, shop_state delivers it (new the first time) and answers it while unused, never to another player; hop_use takes the player\'s own once; a refund takes back a hop and a «Ferdig nå» delivered and not used, and leaves a hop used; hop_void marks the player\'s own unused hop once, hop_use refuses it after, and admin_hop_void lists it for the admin only', HO)
         # the launch (20261116120000_lansering.sql, Jonas 16.11.2026): the founders counted from the admin's switch (an account made before it
-        # never counts, the number is kept), the value of a landing (capped at 1.5 times the species' highest price from 29.11.2026,
-        # 20261129220000_cheat_top.sql: cod 99.75 kr a kilo; before it 1 000 kr), top_list in kg, kr and in total, the profile's
+        # never counts, the number is kept), the value of a landing (capped at twice the species' highest price from 29.11.2026,
+        # 20261129220000_cheat_top.sql: cod 133 kr a kilo; before it 1 000 kr), top_list in kg, kr and in total, the profile's
         # own figures, and the picture shown to others only when the admin has approved it
         LA = {}; L1 = {'sub': 'user_01LA1', 'role': 'authenticated'}; L2 = {'sub': 'user_01LA2', 'role': 'authenticated'}; L3 = {'sub': 'user_01LA3', 'role': 'authenticated'}
         sql("select public.tm_hello('{}')", L1, 'authenticated')
@@ -1944,8 +1944,7 @@ def main():
         sql("select pg_sleep(0.05)"); sql("select public.tm_hello('{}')", L2, 'authenticated'); sql("select public.tm_hello('{}')", L3, 'authenticated')
         land = lambda who, kg, kr: sql("""select public.land_put(1000, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":%s,"kgq":0,"kr":%s}]')""" % (kg, kr), who, 'authenticated')
         land(L1, 100, 3000); land(L2, 100, 3000); land(L3, 50, 5000); land(L2, 1, 1e9)
-        # (from 29.11.2026 L2's one kilo sent as a billion counts 99.75 kr, not 1 000: 3 099.75 kr in all, a hair under L1's 3 100, and
-        # L3's 50 kg at 100 kr a kilo counts 4 987.5)
+        # (from 29.11.2026 L2's one kilo sent as a billion counts 133 kr, not 1 000)
         # (one group list for both, Jonas 16.11.2026: L1's closed-group landing counts on the same list, with the company)
         sql("""select public.land_put(1000, 2025, 'finnsnes', 'lukket', '[{"sp":"sei","kg":5,"kgq":0,"kr":100}]', 'Kvitbjørn', 'Kvitbjørn AS')""", L1, 'authenticated')
         LA['f'] = sql("select string_agg(player_id || ':' || no, ',' order by no) from public.founders where player_id like 'user_01LA%'")
@@ -1983,40 +1982,52 @@ def main():
         land(L4, 10, 100); LA['after'] = sql("select no from public.founders where player_id = 'user_01LA4'")
         LA['tot'] = [(r['hid'], r['kg'], r['kr']) for r in mine('tot', L1)['rows'] if r['hid'] in (hid(L1), hid(L3), hid(L4))]
         LA['pp'] = [sql("""select public.prof_put('{"fleet":1}')""", L3, 'authenticated') for _ in (0, 1)]
-        print(ok(LA['denyP'] and LA['deny1'] and LA['on']['from'] and LA['f'] == 'user_01LA2:1,user_01LA3:2' and float(LA['cap']) == 99.75
-                 and LA['kg'] == [(hid(L1), None), (hid(L2), 1), (hid(L3), 2)] and LA['kr'] == [(hid(L3), 2), (hid(L1), None), (hid(L2), 1)] and LA['krMine'] == {'kg': 105, 'kr': 3100, 'rank': 2} and LA['co'] == 'Kvitbjørn AS'
+        print(ok(LA['denyP'] and LA['deny1'] and LA['on']['from'] and LA['f'] == 'user_01LA2:1,user_01LA3:2' and float(LA['cap']) == 133
+                 and LA['kg'] == [(hid(L1), None), (hid(L2), 1), (hid(L3), 2)] and LA['kr'] == [(hid(L3), 2), (hid(L2), 1), (hid(L1), None)] and LA['krMine'] == {'kg': 105, 'kr': 3100, 'rank': 3} and LA['co'] == 'Kvitbjørn AS'
                  and LA['prof'] == [1, False, 2, 'Havbris bAS', 'AS', None, 101] and LA['badAv'] and LA['wait'] == ['wait', None]
                  and LA['avDeny'] and LA['avList'] == [True] and (LA['ok'] or '').startswith('data:image/png') and all(LA['tables']) and LA['off'] == 2 and LA['ag'] == [True, True, 'bug:leia:true'] and LA['paused'] == '0' and LA['on2']['from'] == LA['on']['from'] and LA['after'] == '3'
-                 and LA['tot'] == [(hid(L3), 50, 4988), (hid(L1), 105, 3100), (hid(L4), 20, 200)] and LA['pp'] == ['t', 'f']),
-              'the launch: founders from the admin\'s switch (an older account never, the number kept), the value capped at 1.5 times the highest price of the species, top_list by kg and kr with the founder\'s number, the profile, and the picture only once approved; the tables closed to players', json.dumps(LA))
+                 and LA['tot'] == [(hid(L3), 50, 5000), (hid(L1), 105, 3100), (hid(L4), 20, 200)] and LA['pp'] == ['t', 'f']),
+              'the launch: founders from the admin\'s switch (an older account never, the number kept), the value capped at twice the highest price of the species, top_list by kg and kr with the founder\'s number, the profile, and the picture only once approved; the tables closed to players', json.dumps(LA))
         # the leaderboard holds what the server can stand for (20261129220000_cheat_top.sql, 29.11.2026): a player stood first with 110 kr
-        # a kilo and a company worth 1.18 billion after editing his save in the console. (a) a row's kr counts for at most 1.5 times the
-        # species' highest price (cod 66.5: 9 975 kr for 100 kg sent as 100 000; a species the table does not have 225 kr a kilo; an
-        # honest row as sent); (b) the worth and the fleet's value are read under the ceiling the save gives: a readable summary (cash
-        # 50 000, accounts 10 000, loans 20 000, a sjark at 1 150 000, rights 100 000) gives 2 250 000 and 2 290 000 for a profile sent
-        # with 90 billion, on the list for the others, for the account itself and on the profile; an honest profile is as sent; a
-        # summary from before HS5b gives three vessels and twice ten million, an account without a save ten million; (c) cheat_alert:
-        # the first look starts the cursor, two new marks give the admin one push with the kinds and the largest, a mark written again
-        # and a mark taken away give none, and no player runs it or the ceilings
-        TP = {}; T = {k: {'sub': 'user_01TP' + k, 'role': 'authenticated'} for k in 'ABCDE'}; tid = lambda k: 'user_01TP' + k
+        # a kilo and a company worth 1.18 billion after editing his save in the console. (a) a row's kr is the share for the kilos the
+        # list counts and at most twice the species' highest price: cod 66.5, so 100 kg sent as 100 000 kr is 13 300; a species the
+        # table does not have counts as the cheapest in it; an honest row is as sent; one row of 100 t in the open group
+        # at 40 kr a kilo is 10 t and 400 000 kr on the list (before: 10 t and 4 000 000, 400 kr a kilo), and the same row sent with
+        # 90 million is 10 t at 133 kr; (b) the worth and the fleet's value are read under the ceiling the save gives: a readable
+        # summary (cash 50 000, accounts 10 000, loans 20 000, a sjark at 1 150 000, rights 100 000) gives 2 250 000 and 2 290 000
+        # for a profile sent with 90 billion, on the list for the others, for the account itself and on the profile; an honest
+        # profile is as sent; rights written up to 90 billion count for 30 million and three times the fleet; a summary from before
+        # HS5b gives three vessels of at most ten million and twice ten million, an account without a save ten million; (c)
+        # cheat_alert: the first look starts the cursor, two new marks give the admin one push with the kinds and the largest, a mark
+        # written again and a mark taken away give none, with no admin to tell the cursor waits, the first mark ever is told of,
+        # and no player runs it or the ceilings
+        TP = {}; T = {k: {'sub': 'user_01TP' + k, 'role': 'authenticated'} for k in 'ABCDEFG'}; tid = lambda k: 'user_01TP' + k
         for k in T: sql("select public.tm_hello('{}')", T[k], 'authenticated')
         thid = lambda k: sql("select left(md5('dsb' || '%s'), 10)" % tid(k))
         sql("""select public.land_put(1000, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":100,"kgq":0,"kr":100000},{"sp":"sei","kg":10,"kgq":0,"kr":100},{"sp":"zz","kg":1,"kgq":0,"kr":1000000000}]')""", T['A'], 'authenticated')
         TP['kr'] = sql("select string_agg(sp || ':' || round(kr::numeric, 1), ',' order by sp) from public.landings where player_id = '%s'" % tid('A'))
         TP['tot'] = sql("select round(kr::numeric, 1) from public.player_tot where player_id = '%s'" % tid('A'))
+        # (more kilos in a row than the list counts: F at 40 kr a kilo, G the same row with 90 million; an honest 12 t row in the closed group is whole)
+        for k_, kr_, acc_, kg_ in (('F', 4000000, 'open', 100000), ('G', 90000000, 'open', 100000), ('E', 480000, 'lukket', 12000)):
+            sql("""select public.land_put(1000, 2025, 'finnsnes', '%s', '[{"sp":"torsk","kg":%d,"kgq":0,"kr":%d}]')""" % (acc_, kg_, kr_), T[k_], 'authenticated')
+        TP['over'] = [sql("select round(kg::numeric) || '/' || round(kr::numeric) from public.player_tot where player_id = '%s'" % tid(k_)) for k_ in 'FGE']
+        TP['overWeek'] = [(r['kg'], r['kr']) for r in json.loads(sql("select public.top_list('kr', 5, 'all', 0, 100)", T['F'], 'authenticated'))['rows'] if r['hid'] in (thid('F'), thid('G'))]
         tsave = lambda k, m: sql("select public.save_put4('x', now(), 100, null, true, '%s', 'devT', 'T', false)" % json.dumps(m), T[k], 'authenticated')
         tprof = lambda k, value, worth: sql("""select public.prof_put('{"fleet":1,"value":%d,"worth":%d,"company":"","form":"ENK","boats":[{"n":"T","t":"sjark"}]}')""" % (value, worth), T[k], 'authenticated')
         tsave('A', {'cash': 50000, 'bank': 10000, 'debt': 20000, 'type': 'sjark', 'fleet': 1, 'types': ['sjark'], 'licv': 100000}); tprof('A', 90000000000, 90000000000)
         tsave('B', {'cash': 300000, 'bank': 0, 'debt': 100000, 'type': 'sjark', 'fleet': 1, 'types': ['sjark'], 'licv': 0}); tprof('B', 805000, 1005000)
-        tsave('C', {'cash': 99999999999, 'type': 'sjark', 'fleet': 40}); tprof('C', 90000000000, 90000000000)
+        tsave('C', {'cash': 99999999999, 'type': 'pelagisk', 'fleet': 40}); tprof('C', 90000000000, 90000000000)
         tprof('D', 90000000000, 90000000000)
+        tsave('F', {'cash': 0, 'bank': 0, 'debt': 0, 'type': 'sjark', 'fleet': 1, 'types': ['sjark'], 'licv': 90000000000}); tprof('F', 90000000000, 90000000000)
         sql("""select public.land_put(1000, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":1,"kgq":0,"kr":10}]')""", T['B'], 'authenticated')
         tl = lambda who: json.loads(sql("select public.top_list('tot', 0, 'all', 0, 100)", T[who], 'authenticated'))
         TP['list'] = [r['worth'] for r in tl('B')['rows'] if r['hid'] == thid('A')]; TP['mine'] = tl('A')['mine'].get('worth'); TP['honest'] = tl('A')['rows'] and [r['worth'] for r in tl('A')['rows'] if r['hid'] == thid('B')]
         pg1 = lambda k, who: (lambda P: [P['prof']['value'], P['prof']['worth']])(json.loads(sql("select public.profile_get('%s')" % thid(k), T[who], 'authenticated')))
-        TP['prof'] = [pg1('A', 'B'), pg1('A', 'A'), pg1('B', 'A'), pg1('C', 'A'), pg1('D', 'A')]
+        TP['prof'] = [pg1('A', 'B'), pg1('A', 'A'), pg1('B', 'A'), pg1('C', 'A'), pg1('D', 'A'), pg1('F', 'A')]
         TP['stored'] = sql("select worth from public.profiles where player_id = '%s'" % tid('A'))
-        sql("update public.players set game_admin = true where id = '%s'; insert into public.push_subs (endpoint, player_id, p256dh, auth, lang) values ('https://push.test/tp', '%s', 'k', 'a', 'no') on conflict do nothing" % (tid('E'), tid('E')))
+        sub = "insert into public.push_subs (endpoint, player_id, p256dh, auth, lang) values ('https://push.test/tp', '%s', 'k', 'a', 'no') on conflict do nothing" % tid('E')
+        others = sql("select coalesce(string_agg(id, ','), '') from public.players where game_admin")   # (an admin from the checks above would be told too)
+        sql("update public.players set game_admin = (id = '%s') where game_admin or id = '%s'; %s" % (tid('E'), tid('E'), sub))
         sql("delete from public.push_state where k = 'cheat_alert_id'")
         try:
             al = lambda: sql("select public.cheat_alert()"); TP['first'] = al()
@@ -2024,18 +2035,29 @@ def main():
             TP['two'] = al(); TP['body'] = sql("select title || ' | ' || replace(body, E'\\n', ' | ') from public.push_queue where tag = 'dsb-juks' and player_id = '%s' order by id desc limit 1" % tid('E'))
             sql("select public.cheat_flag('%s', 'cash', 2000000, '{}')" % tid('A')); TP['again'] = al()
             sql("select public.cheat_flag('%s', 'cash', 500000, '{}'); update public.cheat_flags set cleared_at = now() where player_id = '%s'" % (tid('D'), tid('D'))); TP['gone'] = al()
+            # (nobody to tell: the cursor waits, and the mark is told of when the admin has a subscription again)
+            sql("delete from public.push_subs where player_id = '%s'; select public.cheat_flag('%s', 'cash', 700000, '{}')" % (tid('E'), tid('B'))); TP['nobody'] = al()
+            sql(sub); TP['then'] = al()
             TP['n'] = sql("select count(*) from public.push_queue where tag = 'dsb-juks'")
+            # (a database with no mark yet: the first look puts the cursor at 0, and the first mark ever gives a push; rolled back)
+            TP['empty'] = sql("begin; delete from public.cheat_flags; delete from public.push_state where k = 'cheat_alert_id'; select public.cheat_alert(); "
+                              "select public.cheat_flag('%s', 'cash', 5, '{}'); select 'first-ever:' || public.cheat_alert(); rollback" % tid('G'))
             TP['priv'] = [sql(q, T['A'], 'authenticated', expect_err=True)[0] for q in ("select public.cheat_alert()", "select public.cheat_worth_cap('%s')" % tid('A'), "select public.cheat_value_cap('%s')" % tid('A'), "select public.land_krcap('torsk')")]
         except Exception as e_: TP['err'] = str(e_)[:160]
-        sql("update public.players set game_admin = false where id = '%s'; delete from public.cheat_flags where player_id like 'user_01TP%%'; delete from public.cheat_cash where player_id like 'user_01TP%%'" % tid('E'))
-        print(ok(TP['kr'] == 'sei:100.0,torsk:9975.0,zz:225.0' and TP['tot'] == '10300.0'), 'the value of a landing: at most 1.5 times the species\' highest price counts (cod 100 kg sent as 100 000 kr is 9 975, an unknown species 225 kr a kilo), an honest row as sent', TP['kr'], TP['tot'])
-        print(ok(TP['list'] == [2290000] and TP['mine'] == 2290000 and TP['honest'] == [1005000] and TP['prof'] == [[2250000, 2290000], [2250000, 2290000], [805000, 1005000], [13450000, 23450000], [10000000, 10000000]] and TP['stored'] == '90000000000'),
-              'the company\'s worth: a profile sent with 90 billion is read under the ceiling the save gives, on the list, for the account itself and on the profile; an honest one as sent; a summary from before HS5b and no save have their own ceilings; what is stored is as sent',
+        sql("update public.players set game_admin = false where id = '%s'; delete from public.push_subs where player_id = '%s'; delete from public.cheat_flags where player_id like 'user_01TP%%'; delete from public.cheat_cash where player_id like 'user_01TP%%'" % (tid('E'), tid('E')))
+        if others: sql("update public.players set game_admin = true where id in (%s)" % ','.join("'%s'" % o for o in others.split(',')))
+        lowest = float(sql("select round((2 * min(kr))::numeric, 1) from public.cheat_sp"))   # (the cheapest species in the table, twice: what a species it does not have counts for)
+        print(ok(TP['kr'] == 'sei:100.0,torsk:13300.0,zz:%.1f' % lowest and float(TP['tot']) == 13400 + lowest and 0 < lowest < 100), 'the value of a landing: at most twice the species\' highest price counts (cod 100 kg sent as 100 000 kr is 13 300, an unknown species as the cheapest in the table), an honest row as sent', TP['kr'], TP['tot'])
+        print(ok(TP['over'] == ['10000/400000', '10000/1330000', '12000/480000'] and TP['overWeek'] == [(10000, 1330000), (10000, 400000)]),
+              'a row with more kilos than the list counts: its kr is the share for the kilos that count (100 t at 40 kr a kilo in the open group is 10 t and 400 000 kr, not 4 000 000), on the week\'s list and in the total; a row within the cap is whole', TP['over'], TP['overWeek'])
+        print(ok(TP['list'] == [2290000] and TP['mine'] == 2290000 and TP['honest'] == [1005000]
+                 and TP['prof'] == [[2250000, 2290000], [2250000, 2290000], [805000, 1005000], [40000000, 50000000], [10000000, 10000000], [35600000, 35600000]] and TP['stored'] == '90000000000'),
+              'the company\'s worth: a profile sent with 90 billion is read under the ceiling the save gives, on the list, for the account itself and on the profile; an honest one as sent; rights written up to 90 billion, a summary from before HS5b and no save have their own ceilings; what is stored is as sent',
               json.dumps({k: TP[k] for k in ('list', 'mine', 'honest', 'prof', 'stored')}))
         print(ok(TP.get('first') == '0' and TP.get('two') == '1' and TP.get('body') == 'Nytt juksemerke | 1 konto på kronene, størst 1 234 567 kr over | 1 konto på landingene, størst 40 000 kg over | Se fanen Juks i admin.'
-                 and TP.get('again') == '0' and TP.get('gone') == '0' and TP.get('n') == '1' and all(TP.get('priv') or [False])),
-              'the admin told of a new mark: the first look starts the cursor, two new marks give one push with the kinds and the largest, a mark written again and one taken away give none, no player runs it or the ceilings',
-              json.dumps({k: TP.get(k) for k in ('first', 'two', 'body', 'again', 'gone', 'n', 'priv', 'err')}, ensure_ascii=False))
+                 and TP.get('again') == '0' and TP.get('gone') == '0' and TP.get('nobody') == '0' and TP.get('then') == '1' and TP.get('n') == '2' and TP.get('empty') == 'first-ever:1' and all(TP.get('priv') or [False])),
+              'the admin told of a new mark: the first look starts the cursor, two new marks give one push with the kinds and the largest, a mark written again and one taken away give none, with nobody to tell the cursor waits, the first mark ever is told of, no player runs it or the ceilings',
+              json.dumps({k: TP.get(k) for k in ('first', 'two', 'body', 'again', 'gone', 'nobody', 'then', 'n', 'empty', 'priv', 'err')}, ensure_ascii=False))
         # the price ladder (20261116180000_prisstige.sql): a pack of 3 haill gives 3 grants, the season pack 6 (4 haill, the trim with the
         # boat, Skippertak), paid twice gives nothing more, and a refund takes back the haill not used
         sql("insert into public.players (id) values ('user_01PS') on conflict do nothing")

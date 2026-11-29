@@ -6,25 +6,34 @@
 -- day: «Start fiks av alt som må fikses asap». The save and the money are the game's own (valg 29 V4 A stands); what others see is not.
 -- Three things let it show, and this file closes them:
 --
---   1. The value of a landing was the game's word up to 1 000 kr a kilo. It is now held at one and a half times the highest price
---      the species can get (cheat_sp, the table the check of the kroner already reads; a species the table does not have counts as
---      150 kr). Of 31 877 rows in production 29.11.2026 the highest was 1.13 times the table (pollack at 31.6 kr), none above 1.5.
+--   1. The value of a landing was the game's word up to 1 000 kr a kilo, and it counted in full for a row whose kilos did not: the
+--      list counts at most 10 t (open group) or 60 t of a row (land_cap), so one row of 100 t at 40 kr a kilo stood as 10 t at 400 kr
+--      a kilo. A row's kr is now the share for the kilos the list counts, and at most twice the highest price the species can get
+--      for those kilos (cheat_sp, the table the check of the kroner already reads, and the same «twice» as there; a species the
+--      table does not have counts as the cheapest one in it). That is what is stored in landings.kr, so everything that sums it
+--      (top_list, player_tot, guest_merge) follows. Of 31 877 rows in production 29.11.2026 none had more kilos than the list
+--      counts, and the highest price was 1.13 times the table (pollack at 31.6 kr); the game's own highest, with every bonus at
+--      its top, is 1.85 times (pollack over 2.8 kg). Rows already stored are left as they are.
 --        land_krcap(sp)         kr a kilo a row of that species can count for
 --        land_put(...)          as in 20261116120000_lansering.sql with the calendar of 20261117000000_kalender_2026.sql (the function as
---                               it stands in the database), with that cap on each row's kr
+--                               it stands in the database), with each row's kr as above
 --   2. The company's worth on the list and on the profile was what prof_put was sent, up to 100 billion: one call from the console,
 --      and no mark. It is now read with a ceiling the server works out from the account's save (saves.summary, the figures the check
 --      of the kroner stands on): cash and accounts less loans, each vessel at her list price (the game counts 70 % of it), the rights'
---      value and a million. A summary from a game before HS5b has no accounts, loans or types: there the ceiling is the bound vessel's
---      list price for at most three vessels and ten million. What is stored is as it was sent; the ceiling is put on when it is read,
---      so a profile sent a moment before the save is right again with the next save.
+--      value and a million. The rights' value is the game's word and a rise in it marks nothing, so it counts for at most 30 million
+--      and three times the fleet's list price (the highest in production 29.11.2026 was 18.7 million). A summary from a game before
+--      HS5b has no accounts, loans or types (194 of 403 profiles 29.11.2026, most of them accounts not played since): there the
+--      ceiling is the bound vessel's list price, at most ten million, for at most three vessels, and ten million; the cash counts for
+--      at most ten million more. What is stored is as it was sent; the ceiling is put on when it is read, so a profile sent a moment
+--      before the save is right again with the next save.
 --        cheat_value_cap(q)     the ceiling of the fleet's value
 --        cheat_worth_cap(q)     the ceiling of the company's worth
 --        top_list(...)          as in 20261116220000_toplist_lang.sql, with worth under the ceiling
 --        profile_get(hid)       as in 20261116210000_profil_ferdigheter.sql, with value and worth under the ceilings
 --   3. A new mark was seen only when the admin opened the tab Juks. cheat_alert(), every ten minutes from pg_cron, sends the admin
 --      (players.game_admin, with a push subscription; the way err_alert does, 20261102150000_err_alert.sql) one push when there are
---      marks since the last look: how many, of which kind and the largest. Nothing about who.
+--      marks since the last look: how many, of which kind and the largest. Nothing about who. With no admin to tell, the cursor
+--      waits.
 --        cheat_alert()          the marks since push_state 'cheat_alert_id'; the push; the cursor moved. Returns the pushes queued.
 --
 -- The switch cheat_on was put on in production 29.11.2026 by this session at Jonas' word, after the 13 open marks from the rule before
@@ -33,7 +42,7 @@
 
 -- ---------- 1. the value of a landing ----------
 create or replace function public.land_krcap(sp text) returns real language sql stable set search_path = public as $$
-  select (1.5 * coalesce((select s.kr from cheat_sp s where s.sp = land_krcap.sp), 150))::real $$;
+  select (2 * coalesce((select s.kr from cheat_sp s where s.sp = land_krcap.sp), (select min(s.kr) from cheat_sp s), 0))::real $$;
 revoke all on function public.land_krcap(text) from public, anon, authenticated;
 
 create or replace function public.land_put(gh double precision, y int, port text, acc text, items jsonb, boat text default '', company text default '', ev text default '', reg text default '') returns void
@@ -61,8 +70,11 @@ begin
       any_ := true;
       kg_ := least((r ->> 'kg')::real, 100000);
       sp_ := left(regexp_replace(coalesce(r ->> 'sp', ''), '[^a-z0-9_]', '', 'g'), 16);
-      -- (at most one and a half times the highest price the species can get, land_krcap; a broken number counts as nothing)
-      kr_ := least(greatest(coalesce(case when jsonb_typeof(r -> 'kr') = 'number' then (r ->> 'kr')::real end, 0), 0), kg_ * land_krcap(sp_));
+      -- (the kroner that count: the row's share for the kilos the list counts, land_cap, and at most twice the highest price the
+      -- species can get for those kilos, land_krcap; a broken number counts as nothing)
+      kr_ := least(greatest(coalesce(case when jsonb_typeof(r -> 'kr') = 'number' then (r ->> 'kr')::real end, 0), 0)::double precision
+                     * least((r ->> 'kg')::real, land_cap(a_)) / (r ->> 'kg')::real,
+                   least(kg_, land_cap(a_))::double precision * land_krcap(sp_));
       tkg := tkg + least(kg_, land_cap(a_)); tkr := tkr + least(kr_, land_cap(a_) * 1000);
       insert into landings (player_id, gh, y, port, sp, acc, kg, kgq, boat, company, ev, reg, kr)
         values (p, land_put.gh, yy, pt, sp_,
@@ -87,16 +99,17 @@ create or replace function public.cheat_value_cap(q text) returns bigint languag
   select case
     when s.summary is null then 10000000
     when cheat_sum_ok(s.summary) then
-      (select coalesce(sum(coalesce((select v.price from cheat_vt v where v.vtype = left(e, 16)), 0)), 0) from jsonb_array_elements_text(s.summary -> 'types') e)::bigint
-        + greatest(coalesce(cheat_num(s.summary, 'licv'), 0), 0) + 1000000
-    else coalesce((select v.price from cheat_vt v where v.vtype = left(s.summary ->> 'type', 16)), 0)
+      f.price + least(greatest(coalesce(cheat_num(s.summary, 'licv'), 0), 0), 30000000 + 3 * f.price) + 1000000
+    else least(coalesce((select v.price from cheat_vt v where v.vtype = left(s.summary ->> 'type', 16)), 0), 10000000)
            * least(greatest(coalesce(cheat_num(s.summary, 'fleet'), 1), 1), 3) + 10000000 end
-  from (select (select sv.summary from saves sv where sv.player_id = q) summary) s $$;
+  from (select (select sv.summary from saves sv where sv.player_id = q) summary) s,
+       lateral (select coalesce(sum(coalesce((select v.price from cheat_vt v where v.vtype = left(e, 16)), 0)), 0)::bigint price
+                  from jsonb_array_elements_text(case when jsonb_typeof(s.summary -> 'types') = 'array' then s.summary -> 'types' else '[]'::jsonb end) e) f $$;
 create or replace function public.cheat_worth_cap(q text) returns bigint language sql stable set search_path = public as $$
   select cheat_value_cap(q) + case
     when s.summary is null then 0
     when cheat_sum_ok(s.summary) then cheat_w(s.summary)
-    else least(coalesce(cheat_kr(s.summary), 0), 10000000) end
+    else least(greatest(coalesce(cheat_kr(s.summary), 0), 0), 10000000) end
   from (select (select sv.summary from saves sv where sv.player_id = q) summary) s $$;
 revoke all on function public.cheat_value_cap(text), public.cheat_worth_cap(text) from public, anon, authenticated;
 
@@ -191,11 +204,12 @@ create or replace function public.cheat_alert() returns int
 language plpgsql security definer set search_path = public as $$
 declare cur bigint; top bigint; nc int; nl int; nx int; mc bigint; ml bigint; body text; n int := 0;
 begin
-  select max(id) into top from cheat_flags;
-  if top is null then return 0; end if;
+  select coalesce(max(id), 0) into top from cheat_flags;   -- (0 with no mark yet: the first one ever is told of too)
   select v into cur from push_state where k = 'cheat_alert_id';
   if cur is null then insert into push_state values ('cheat_alert_id', top) on conflict (k) do nothing; return 0; end if;   -- (the first look starts now)
   if top <= cur then return 0; end if;
+  -- (nobody to tell: the cursor waits, so the marks are told of when the admin has a subscription)
+  if not exists (select 1 from players p where p.game_admin and exists (select 1 from push_subs s where s.player_id = p.id)) then return 0; end if;
   select count(*) filter (where f.kind = 'cash'), count(*) filter (where f.kind = 'land'), count(*) filter (where f.kind not in ('cash', 'land')),
          max(f.over) filter (where f.kind = 'cash'), max(f.over) filter (where f.kind = 'land')
     into nc, nl, nx, mc, ml
