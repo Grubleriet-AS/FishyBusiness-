@@ -106,7 +106,9 @@ async def main():
         r = await pg.evaluate(r'''(async () => { D2.reset(6); const home = D2.boat('sjark', 2, false); D2.gear('garn', 12); await mapNeed(portById(home).p, 14);
           const C = D2.spots(1, 5, 10)[0], err = await mk3(C, 'garn'), o = S.ops; if (err) return {err};
           const R = rec3(o), q = o.places[0]; let at1 = null, forced = false; plan2Start(o);
-          const L = await D2.run(2 * 1440 + 600, 'closed', 'F', i => { R.hook(); if (!forced && q.sokT != null && q.at){ at1 = {x:q.at.x, y:q.at.y}; q.q1 = 1e3; forced = true; } });
+          // ('open': with the nets' 16 hours she hauls at night and sails home after, and the way round a shallow on that leg is a promise the
+          // closed loop never lets answer; the game's own catch-up waits for it, sailWaiting. ST1, 29.11.2026)
+          const L = await D2.run(2 * 1440 + 600, 'open', 'F', i => { R.hook(); if (!forced && q.sokT != null && q.at){ at1 = {x:q.at.x, y:q.at.y}; q.q1 = 1e3; forced = true; } });
           return {R:R.out(), at1, at2:q.at, moved:at1 && q.at ? +kmTrue(at1, q.at).toFixed(2) : null, sets:Object.values(R.sets).filter(s => s.fid === q.id).map(s => [+s.a.x.toFixed(3), +s.a.y.toFixed(3), D2.when(s.t)]), msgs:L.msgs.filter(m => /halvparten/.test(m[1])).slice(0, 3), log:L.log.filter(x => /Søkte/.test(x[1])).slice(0, 4), ops:L.ops}; })()''')
         if r.get('err'): print('FEIL F plan3Make:', r['err'])
         else:
