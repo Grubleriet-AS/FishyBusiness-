@@ -17,7 +17,6 @@ const DRP2 = {
   rest:{quay:8, night:12},                                                             // the crew's fatigue an hour of rest without bunks (04-crew.js crewTick); with bunks or a rorbu RORBU.rate (p2RestRate)
   egn:{selfH:1 / 3, coop:[0, 1, 2, 2.5, 3, 3.5, 4], shedH:3, shedPer:1 / 3},           // baiting: a third of an hour a tub by one hand, the shed 3 h plus 20 min a tub
   soak:{line:[4, 6, 20, 30], garn:[8, 12, 36, 60], teine:[18, 24, 60, 96]}, soakDef:{line:8, garn:16, teine:48},   // (the nets a night since ST1, 30.11.2026: 24 before)
- 
   // the ocean vessel (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline's soak (3-8 h in the plan, a warning outside
   // 3 and 12), the hold she turns for the plant at, the trip's longest by default (6-7 weeks, HI report 2024-11), the day's horizon at sea,
   // and the weather she works the gear in (the presets; over BOAT's own lying-to limits, 05-vessels.js windLim/seaLim, she lies to)

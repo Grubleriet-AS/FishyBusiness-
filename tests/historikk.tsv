@@ -6798,3 +6798,5 @@
 2026-11-29 22:10	ccr-b7b2f394-jdf54x	ab88c77	driftsplan2test	OK	97	lite	alene	
 2026-11-29 22:15	ccr-b7b2f394-jdf54x	ab88c77+	geartest	OK	27	lite	samtidig	
 2026-11-29 22:15	ccr-b7b2f394-jdf54x	ab88c77+	guidetest	OK	10	lite	samtidig	
+2026-11-29 22:23	ccr-b7b2f394-jdf54x	0a3e78a+	guidetest	OK	9	lite	samtidig	
+2026-11-29 22:23	ccr-b7b2f394-jdf54x	0a3e78a+	driftsplan3test	FEIL	33	lite	samtidig	FEIL F a haul under half of the field's first: she searches again and the field moves before the nets go out [0, 1, 1]
