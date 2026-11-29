@@ -3,14 +3,20 @@
 --
 --   1. «Taket følger båten nå». The list counted at most 10 t (open group) or 60 t of a row (land_cap), whatever the vessel: an ocean
 --      vessel landing 400 t of one species stood with 60 t. The cap of a row is now twice the hold of the account's largest vessel
---      the server knows (presence, the save's summary; twice covers the yard's largest hold, 1.7 times, and the tubs), never under
---      land_cap and never over 2 500 t. The kilos that count are stored with the row (landings.kgc; kg is as before, at most 100 t,
---      for the prices and the quota), and the row's kr is the share for them, as in 20261129220000_cheat_top.sql. top_list reads
---      kgc where a row has it; a row from before is counted as before. The other lists (world_top, bygde_top, ev_top, push_passed)
---      and guest_merge count a row as before.
+--      (twice covers the yard's largest hold, 1.7 times, and the tubs), never under land_cap and never over 2 500 t. The vessels are
+--      the types in the save's summary when it can be read (cheat_sum_ok: the summary the check of the kroner stands on, where a
+--      vessel that comes counts her list price); the type the game reports with its position (presence, a free word) and a summary
+--      from before HS5b raise nothing. The kilos that count are stored with the row (landings.kgc; kg is as before, at most 100 t,
+--      for the prices and the quota), and the row's kr is the share for them, as in 20261129220000_cheat_top.sql. The bucket of
+--      the landings (cheat_land) is told of the kilos the list counts, never less than before, so a row cannot count for more on
+--      the list than in the check. A row whose kilos are no number (NaN, Infinity) is left out; before, it was stored as 100 t.
+--      top_list and guest_merge (the total counted again when a guest becomes an account) read kgc where a row has it; a row from
+--      before is counted as before. The week's card (world_top), the villages (bygde_top), the season's lists (ev_top) and the
+--      week's push still count at most 60 t of a row (10 t in the open group).
 --        land_capp(p, acc)      the kilos of one row the list counts for this account
 --        land_put(...)          as it stands in the database, with kgc and the cap above
 --        top_list(...)          as it stands, reading kgc
+--        guest_merge(...)       as it stands, reading kgc
 --   2. «Merkede kontoer ute av prisene». With the switch cheat_on, the landings of an account with an open mark do not count in the
 --      prices the others see at a plant (world_get mkt), nor its catch in the cells they see: as its kilos already do not count in the
 --      open group's quota and the lists. The account itself sees what it saw.
@@ -19,11 +25,16 @@
 --      kroner. From 6 December 2026 a save with such a summary (one that has a cash) gives the account an open mark of its own kind,
 --      'old': with the switch on it is out of the lists for the others, as with any mark. The first save that can be read takes the
 --      mark away. The admin is not told of it (cheat_alert), and an account that has not saved since before the date is not touched.
+--      The lists only: its kilos still count in the fiskarlag's goal (lag_get) and the open group's sum (world_agg_get), and its
+--      landings in the prices and the cells (world_get), so an honest player on a game not yet updated costs the others nothing.
 --        cheat_old_from()       the date
+--        cheat_out_world(q)     is the account out of what is shared and is no list (any open mark but 'old')
 --        saves_cheat_check()    as it stands, with the mark for an old game and its removal
 --        cheat_alert()          as it stands, without the kind 'old'
+--        world_agg_get(yy), lag_get(...)   as they stand, keeping the kind 'old' in
+--        admin_cheat_list(lim)  as it stands, the count of marked accounts without the kind 'old'
 --
--- Only additions and bodies: one column, a wider check on cheat_flags.kind, two new functions, the bodies of five (no signature
+-- Only additions and bodies: one column, a wider check on cheat_flags.kind, three new functions, the bodies of nine (no signature
 -- changed; the functions are written as pg_get_functiondef gives them). Safe to run again.
 
 -- ---------- 1. the cap of a row follows the vessel ----------
@@ -37,10 +48,8 @@ end $$;
 create or replace function public.land_capp(p text, acc text) returns real language sql stable set search_path = public as $$
   select least(greatest(land_cap(land_capp.acc), 2 * coalesce((
     select max(v.hold) from cheat_vt v where v.vtype in (
-      select pr.vtype from presence pr where pr.player_id = land_capp.p
-      union all select left(s.summary ->> 'type', 16) from saves s where s.player_id = land_capp.p
-      union all select left(e, 16) from saves s, jsonb_array_elements_text(case when jsonb_typeof(s.summary -> 'types') = 'array' then s.summary -> 'types' else '[]'::jsonb end) e
-               where s.player_id = land_capp.p)), 0)), 2500000)::real $$;
+      select left(e, 16) from saves s, jsonb_array_elements_text(case when cheat_sum_ok(s.summary) then s.summary -> 'types' else '[]'::jsonb end) e
+       where s.player_id = land_capp.p)), 0)), 2500000)::real $$;
 revoke all on function public.land_capp(text, text) from public, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.land_put(gh double precision, y integer, port text, acc text, items jsonb, boat text DEFAULT ''::text, company text DEFAULT ''::text, ev text DEFAULT ''::text, reg text DEFAULT ''::text)
@@ -62,16 +71,18 @@ begin
   if yy < 2025 or yy > 2200 then raise exception 'bad time'; end if;
   if jsonb_typeof(items) is distinct from 'array' or jsonb_array_length(items) > 24 then raise exception 'bad rows'; end if;
   if (select count(*) from landings where player_id = p and at > now() - interval '1 hour') > 400 then raise exception 'too many'; end if;
+  -- the kilos of a row the list counts: twice the hold of the account's largest vessel, never under land_cap (nor may this stop a landing)
+  begin capkg := land_capp(p, a_); exception when others then capkg := land_cap(a_); end;
   begin
-    select sum(least((i ->> 'kg')::real, 100000)) into tot from jsonb_array_elements(items) i where coalesce((i ->> 'kg')::real, 0) > 0;
+    -- (the bucket is told of the kilos the list counts, never less than before; a row that is no number, NaN or Infinity, is left out)
+    select sum(least((i ->> 'kg')::real, greatest(100000, capkg))) into tot from jsonb_array_elements(items) i
+     where coalesce((i ->> 'kg')::real, 0) > 0 and (i ->> 'kg')::real < 'Infinity'::real;
     perform cheat_land(p, tot);
   exception when others then null;   -- a check must never stop a landing
   end;
-  capkg := land_capp(p, a_);   -- (the kilos of a row the list counts: the hold of the account's largest vessel, never under land_cap)
   for r in select * from jsonb_array_elements(items) loop
-    if coalesce((r ->> 'kg')::real, 0) > 0 then
+    if coalesce((r ->> 'kg')::real, 0) > 0 and (r ->> 'kg')::real < 'Infinity'::real then
       any_ := true;
-      kg_ := least((r ->> 'kg')::real, 100000);
       sp_ := left(regexp_replace(coalesce(r ->> 'sp', ''), '[^a-z0-9_]', '', 'g'), 16);
       -- (the kroner that count: the row's share for the kilos the list counts, kgc_, and at most twice the highest price the
       -- species can get for those kilos, land_krcap; a broken number counts as nothing)
@@ -156,6 +167,49 @@ begin
       'n', (select count(*) from t)));
 end $function$;
 
+CREATE OR REPLACE FUNCTION public.guest_merge(code text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare p text := pid(); g text; gp players; moved boolean := false;
+begin
+  if p is null or is_guest() then raise exception 'not signed in'; end if;
+  select guest_id into g from guest_links l where l.code = guest_merge.code and l.created_at > now() - interval '7 days';
+  if g is null then return jsonb_build_object('merged', false); end if;
+  delete from guest_links where guest_id = g;
+  if g = p then return jsonb_build_object('merged', false); end if;
+  insert into players (id, last_seen) values (p, now()) on conflict (id) do update set last_seen = now();
+  select * into gp from players where id = g;
+  update players set consent = gp.consent, consent_at = gp.consent_at, birth_year = gp.birth_year where id = p and consent is null and gp.consent is not null;
+  if not exists (select 1 from saves where player_id = p) then update saves set player_id = p where player_id = g; moved := found; end if;
+  delete from saves where player_id = g;
+  update save_hist set player_id = p where player_id = g;
+  update sessions set player_id = p where player_id = g;
+  update events set player_id = p where player_id = g;
+  update errors set player_id = p where player_id = g;
+  update feedback set player_id = p where player_id = g;
+  update feedback_media set player_id = p where player_id = g;
+  -- the guest's landings were the guest's alone (world_year_add): with the account they count in the shared world
+  delete from world_year where player_id = g;
+  insert into world_year (y, acc, sp, player_id, kg, kgq, last)
+    select l.y, l.acc, l.sp, p, sum(l.kg), sum(l.kgq), max(l.at) from landings l where l.player_id = g group by l.y, l.acc, l.sp
+    on conflict (y, acc, sp, player_id) do update set kg = world_year.kg + excluded.kg, kgq = world_year.kgq + excluded.kgq, last = greatest(world_year.last, excluded.last);
+  update landings set player_id = p where player_id = g;
+  -- the all-time total follows the landings (17.11.2026, 20261117020000_gjest_totalt.sql): counted again for the account, once
+  insert into player_tot (player_id, kg, kr, ports)
+    select l.player_id, sum(coalesce(l.kgc, least(l.kg, land_cap(l.acc)))), sum(case when l.kgc is null then least(l.kr, land_cap(l.acc) * 1000) else l.kr end), count(distinct l.port) from landings l where l.player_id = p group by l.player_id
+    on conflict (player_id) do update set kg = excluded.kg, kr = excluded.kr, ports = excluded.ports;
+  update catches set player_id = p where player_id = g;
+  update push_subs set player_id = p where player_id = g;
+  update push_queue set player_id = p where player_id = g;
+  update grants set player_id = p where player_id = g;
+  delete from presence where player_id = g;
+  delete from players where id = g;
+  return jsonb_build_object('merged', true, 'save', moved);
+end $function$;
+
 -- ---------- 2. a marked account out of the prices and the cells the others see ----------
 CREATE OR REPLACE FUNCTION public.world_get(since bigint, y integer, gh double precision)
  RETURNS jsonb
@@ -163,12 +217,14 @@ CREATE OR REPLACE FUNCTION public.world_get(since bigint, y integer, gh double p
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-declare p text := pid(); g double precision := coalesce(world_get.gh, 0); on_ boolean; A jsonb; mine jsonb; myopen double precision; me boolean; co boolean := cheat_on();
+declare p text := pid(); g double precision := coalesce(world_get.gh, 0); on_ boolean; A jsonb; mine jsonb; myopen double precision; me boolean; bad text[] := '{}';
 begin
   if p is null then raise exception 'not signed in'; end if;
   if g <> g or abs(g) > 1e7 then raise exception 'bad time'; end if;
   if world_get.y is null or world_get.y < 2025 or world_get.y > 2200 then raise exception 'bad year'; end if;
   on_ := coalesce((select (v #>> '{}')::boolean from world_cfg where k = 'stock_server'), false);
+  -- (the accounts with an open mark, with the switch on; not the kind 'old', a game not yet updated, which is out of the lists only)
+  if cheat_on() then select coalesce(array_agg(distinct cf.player_id), '{}') into bad from cheat_flags cf where cf.cleared_at is null and cf.kind <> 'old'; end if;
   A := world_agg_get(world_get.y);
   select coalesce(jsonb_object_agg(w.acc || ':' || w.sp, round(least(w.kg, 60000)::numeric)), '{}'::jsonb), coalesce(sum(least(w.kgq, 60000)) filter (where w.acc = 'open' and w.sp = 'torsk'), 0), count(*) > 0
     into mine, myopen, me from world_year w where w.y = world_get.y and w.player_id = p;
@@ -184,7 +240,7 @@ begin
                 select l.port, l.sp, least(sum(l.kg * power(0.97, least(greatest(g - l.gh, 0), 400))), 40000) k from landings l
                  where l.at > now() - interval '1 day' and l.player_id <> p
                    and not exists (select 1 from players gp where gp.id = l.player_id and gp.guest)
-                   and not (co and exists (select 1 from cheat_flags cf where cf.player_id = l.player_id and cf.cleared_at is null))
+                   and not (l.player_id = any(bad))
                  group by l.port, l.sp, l.player_id) a
                group by port, sp having sum(k) >= 1) b),
     'cells', (select coalesce(jsonb_agg(jsonb_build_array(cell, round(k::numeric, 1))), '[]'::jsonb) from (
@@ -192,7 +248,7 @@ begin
                  select c.cell, least(sum(c.kg * power(0.996, least(greatest(g - c.gh, 0), 2000))), 5000) k from catches c
                   where c.id > coalesce(world_get.since, 0) and c.at > now() - interval '3 days' and c.player_id <> p
                     and not exists (select 1 from players gp where gp.id = c.player_id and gp.guest)
-                    and not (co and exists (select 1 from cheat_flags cf where cf.player_id = c.player_id and cf.cleared_at is null))
+                    and not (c.player_id = any(bad))
                   group by c.cell, c.player_id) a
                 group by cell having sum(k) >= 0.5 order by sum(k) desc limit 4000) b),
     'cur', (select coalesce(max(id), 0) from catches));
@@ -204,6 +260,11 @@ alter table public.cheat_flags add constraint cheat_flags_kind_check check (kind
 create or replace function public.cheat_old_from() returns timestamptz language sql immutable set search_path = '' as $$
   select timestamptz '2026-12-06 00:00:00+01' $$;
 revoke all on function public.cheat_old_from() from public, anon, authenticated;
+
+-- (what is shared and is no list, the fiskarlag's goal and the open group's sum, keeps an account with a game not yet updated)
+create or replace function public.cheat_out_world(q text) returns boolean language sql stable set search_path = public as $$
+  select cheat_on() and exists (select 1 from cheat_flags f where f.player_id = q and f.cleared_at is null and f.kind <> 'old') $$;
+revoke all on function public.cheat_out_world(text) from public, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.saves_cheat_check()
  RETURNS trigger
@@ -318,4 +379,77 @@ begin
       from players p where p.game_admin and exists (select 1 from push_subs s where s.player_id = p.id);
   get diagnostics n = row_count;
   return n;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.world_agg_get(yy integer)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare r world_agg; co boolean := cheat_on();
+begin
+  select * into r from world_agg a where a.y = yy;
+  if found and r.at > now() - interval '1 minute' then return r.d; end if;
+  insert into world_agg (y, at, d) values (yy, now(), jsonb_build_object(
+    'open', (select coalesce(sum(least(w.kgq, 60000)), 0) from world_year w where w.y = yy and w.acc = 'open' and w.sp = 'torsk' and not (co and exists (select 1 from cheat_flags cf where cf.player_id = w.player_id and cf.cleared_at is null and cf.kind <> 'old'))),
+    'boats', (select count(distinct w.player_id) from world_year w where w.y = yy),
+    'open_boats', (select count(distinct w.player_id) from world_year w where w.y = yy and w.acc = 'open' and w.last > now() - interval '90 days' and not (co and exists (select 1 from cheat_flags cf where cf.player_id = w.player_id and cf.cleared_at is null and cf.kind <> 'old'))),
+    'grp', (select coalesce(jsonb_object_agg(k, kg), '{}'::jsonb) from (select w.acc || ':' || w.sp k, round(sum(least(w.kg, 60000))::numeric) kg from world_year w
+              where w.y = yy and w.acc in ('open', 'lukket') and w.sp in ('torsk', 'hyse', 'sei') and not (co and exists (select 1 from cheat_flags cf where cf.player_id = w.player_id and cf.cleared_at is null and cf.kind <> 'old')) group by w.acc, w.sp) g),
+    'reg', reg_free_counts()))
+  on conflict (y) do update set at = excluded.at, d = excluded.d
+  returning d into r.d;
+  return r.d;
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.lag_get(w integer, x real DEFAULT NULL::real, y real DEFAULT NULL::real)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare p text := pid(); pt text; mem jsonb; tot numeric := 0; act integer := 0; nmem integer := 0; goal integer; hit lag_hits; ctot numeric := 0; cact integer := 0;
+begin
+  if p is null then raise exception 'not signed in'; end if;
+  select m.port into pt from lag_members m where m.player_id = p;
+  if pt is null then return jsonb_build_object('port', null); end if;
+  with memb as (select m.player_id from lag_members m join players pl on pl.id = m.player_id where m.port = pt and not pl.guest),
+       kg as (select l.player_id, sum(l.kg) as kg from landings l where l.player_id in (select player_id from memb)
+                and l.gh >= lag_get.w * 168.0 and l.gh < (lag_get.w + 1) * 168.0 group by l.player_id),
+       mm as (select m.player_id, case when bad.b and m.player_id <> p then 0 else coalesce(k.kg, 0) end as kg, case when bad.b then 0 else coalesce(k.kg, 0) end as ckg
+                from (select * from memb limit 60) m left join kg k on k.player_id = m.player_id, lateral (select cheat_out_world(m.player_id) b) bad)
+  select count(*), coalesce(sum(m.kg), 0), count(*) filter (where m.kg > 0), coalesce(sum(m.ckg), 0), count(*) filter (where m.ckg > 0),
+         coalesce(jsonb_agg(jsonb_build_object('user', coalesce(nm.name, ''), 'kg', round(m.kg::numeric), 'me', m.player_id = p) order by m.kg desc), '[]'::jsonb)
+    into nmem, tot, act, ctot, cact, mem
+    from mm m left join names nm on nm.player_id = m.player_id and nm.removed_at is null;
+  goal := 1500 * greatest(1, act);
+  select * into hit from lag_hits h where h.port = pt and h.w = lag_get.w;
+  if hit.port is null and ctot >= 1500 * greatest(1, cact) then
+    insert into lag_hits (port, w, kg, n) values (pt, lag_get.w, round(ctot), cact) on conflict do nothing;
+    select * into hit from lag_hits h where h.port = pt and h.w = lag_get.w;
+    if x is not null and y is not null and abs(x) <= 5000 and abs(y) <= 5000 then
+      insert into news (player_id, gh, kind, x, y, boat, company, d) values (p, lag_get.w * 168.0 + 167.0, 'lag', x, y, '', '', jsonb_build_object('port', pt, 'kg', round(ctot), 'n', cact));
+    end if;
+  end if;
+  return jsonb_build_object('port', pt, 'n', nmem, 'goal', goal, 'kg', round(tot), 'active', act, 'hit', hit.port is not null,
+    'hitAt', case when hit.port is null then null else round(extract(epoch from hit.at))::bigint end, 'members', mem);
+end $function$;
+
+CREATE OR REPLACE FUNCTION public.admin_cheat_list(lim integer DEFAULT 200)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  if not is_admin() then raise exception 'admin only'; end if;
+  return jsonb_build_object('on', cheat_on(),
+    'open', (select count(distinct f.player_id) from cheat_flags f where f.cleared_at is null and f.kind <> 'old'),
+    'rows', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'who', left(md5('dsb' || f.player_id), 10),
+        'name', coalesce((select nm.name from names nm where nm.player_id = f.player_id and nm.removed_at is null), ''),
+        'boat', coalesce((select pr.boat from presence pr where pr.player_id = f.player_id), ''),
+        'guest', coalesce((select pl.guest from players pl where pl.id = f.player_id), false),
+        'kind', f.kind, 'over', f.over, 'n', f.n, 'at', f.at, 'last', f.last_at, 'cleared', f.cleared_at, 'kept', f.kept_at, 'data', f.data) order by (f.cleared_at is not null), f.last_at desc)
+      from (select * from cheat_flags order by (cleared_at is not null), last_at desc limit least(greatest(coalesce(lim, 200), 1), 1000)) f), '[]'::jsonb));
 end $function$;

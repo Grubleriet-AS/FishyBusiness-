@@ -2080,6 +2080,17 @@ def main():
             SH['capWeek'] = sorted((r['kg'], r['kr']) for r in wk('D')['rows'] if r['hid'] in (uh('A'), uh('B'), uh('C')))
             SH['cap'] = [sql("select round(pt.kg::numeric) || '/' || round(pt.kr::numeric) || '/' || (select round(l.kg::numeric) from public.landings l where l.player_id = pt.player_id) from public.player_tot pt where pt.player_id = '%s'" % uid(k_)) for k_ in 'ABC']
             SH['capPriv'] = sql("select public.land_capp('%s', 'open')" % uid('A'), U['A'], 'authenticated', expect_err=True)[0]
+            # (the type the game reports with its position is a free word and raises nothing; nor does a row whose kilos are no number count)
+            sql("insert into public.players (id) values ('user_01SHP') on conflict do nothing; insert into public.presence (player_id, boat, vtype, x, y, hd, v, st) values ('user_01SHP', 'P', 'pelagisk', 0, 0, 0, 0, 'port') on conflict (player_id) do update set vtype = excluded.vtype")
+            UP = {'sub': 'user_01SHP', 'role': 'authenticated'}
+            sql("""select public.land_put(1010, 2025, 'shport', 'lukket', '[{"sp":"sei","kg":2000000,"kgq":0,"kr":20000000},{"sp":"hyse","kg":"NaN","kgq":0,"kr":5},{"sp":"lyr","kg":"Infinity","kgq":0,"kr":5}]')""", UP, 'authenticated')
+            SH['free'] = sql("select round(pt.kg::numeric) || '/' || round(pt.kr::numeric) || '/' || (select count(*) from public.landings l where l.player_id = pt.player_id) from public.player_tot pt where pt.player_id = 'user_01SHP'")
+            # (the bucket of the landings is told of the kilos the list counts: A's 400 t took 400 t of it, not 100 t)
+            SH['bucket'] = sql("select round(((8 - holds) * 400000)::numeric, -3) from public.cheat_bucket where player_id = '%s'" % uid('A'))
+            # (a guest's landings moved to the account: the total is counted again and keeps the 400 t)
+            GS = {'sub': '9a1c2a3e-0000-4000-8000-00000000015a', 'role': 'authenticated', 'is_anonymous': True}; sql("select public.tm_hello('{}')", GS, 'authenticated')
+            code = sql("select public.guest_claim()", GS, 'authenticated'); sql("select public.guest_merge('%s')" % code, U['A'], 'authenticated')
+            SH['merge'] = sql("select round(kg::numeric) || '/' || round(kr::numeric) from public.player_tot where player_id = '%s'" % uid('A'))
         except Exception as e_: SH['err'] = str(e_)[:300]
         try:
             # (b) D lands and reports a catch; E sees them in the prices and the cells until D is marked with the switch on
@@ -2095,7 +2106,7 @@ def main():
         try:
             # (c) F plays a game from before HS5b (a summary with a cash and no accounts, loans or types); G is the admin with a subscription
             old = {'cash': 1000, 'type': 'trebat', 'fleet': 1}
-            sql("""select public.land_put(1010, 2025, 'shport', 'open', '[{"sp":"sei","kg":10,"kgq":0,"kr":100}]')""", U['F'], 'authenticated')
+            sql("""select public.land_put(1010, 2025, 'shold', 'open', '[{"sp":"sei","kg":10,"kgq":0,"kr":100}]')""", U['F'], 'authenticated')
             onlist = lambda who: any(r['hid'] == uh('F') for r in wk(who)['rows'])
             kinds = lambda: sql("select coalesce(string_agg(kind || ':' || (cleared_at is null), ',' order by id), '') from public.cheat_flags where player_id = '%s'" % uid('F'))
             sql("create or replace function public.cheat_old_from() returns timestamptz language sql immutable set search_path = '' as $f$ select now() + interval '1 day' $f$")
@@ -2105,22 +2116,28 @@ def main():
             sql("update public.players set game_admin = (id = '%s') where game_admin or id = '%s'; insert into public.push_subs (endpoint, player_id, p256dh, auth, lang) values ('https://push.test/sh', '%s', 'k', 'a', 'no') on conflict do nothing" % (uid('G'), uid('G'), uid('G')))
             sql("select public.cheat_alert()"); usave('F', old)
             SH['from'] = [kinds(), onlist('E'), onlist('F'), sql("select public.cheat_alert()")]
+            # (the lists only: what is shared and is no list keeps the account, its landings are in the prices, and the admin's count of marked accounts is without it)
+            SH['world'] = [sql("select public.cheat_out('%s') || '/' || public.cheat_out_world('%s')" % (uid('F'), uid('F'))),
+                           any(m[0] == 'shold' for m in json.loads(sql("select public.world_get(0, 2025, 1010)", U['E'], 'authenticated'))['mkt']),
+                           json.loads(sql("select public.admin_cheat_list(500)", AD2, 'authenticated'))['open'] == int(sql("select count(distinct player_id) from public.cheat_flags where cleared_at is null and kind <> 'old'"))
+                           and int(sql("select count(distinct player_id) from public.cheat_flags where cleared_at is null and kind = 'old'")) >= 1]
             usave('F', old); SH['again'] = kinds()
             usave('F', full(['trebat'])); SH['updated'] = [kinds(), onlist('E')]
         except Exception as e_: SH['errC'] = str(e_)[:300]
         sql("update public.players set game_admin = false where id = '%s'; delete from public.push_subs where player_id = '%s'" % (uid('G'), uid('G')))
         if SH.get('others'): sql("update public.players set game_admin = true where id in (%s)" % ','.join("'%s'" % o for o in SH['others'].split(',')))
-        sql("update public.world_cfg set v = 'false'::jsonb where k = 'cheat_on'; delete from public.cheat_flags where player_id like 'user_01SH%'; delete from public.cheat_cash where player_id like 'user_01SH%'")
+        sql("update public.world_cfg set v = 'false'::jsonb where k = 'cheat_on'; delete from public.cheat_flags where player_id like 'user_01SH%'; delete from public.cheat_cash where player_id like 'user_01SH%'; delete from public.cheat_bucket where player_id like 'user_01SH%'")
         if os.environ.get('SQL_SHARED') == '0': sql("drop function if exists public.cheat_old_from()")   # (the check's own stand-in, where the file did not make it)
         if os.environ.get('SQL_SHARED') != '0':   # (the date back as the file has it)
             run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261130120000_cheat_shared.sql'))
             SH['date'] = sql("select public.cheat_old_from() = timestamptz '2026-12-06 00:00:00+01'")
-        print(ok(SH.get('cap') == ['400000/4000000/100000', '100000/1000000/100000', '60000/600000/100000'] and SH.get('capWeek') == [(60000, 600000), (100000, 1000000), (400000, 4000000)] and SH.get('capPriv')),
-              'the cap of a row follows the vessel: an autoliner\'s 400 t of one species stands with 400 t and its kr, a 21 m vessel\'s 100 t with 100 t, a wooden boat\'s with 60 t as before, in the total and on the week\'s list; the row for the prices is at most 100 t as before', json.dumps({k: SH.get(k) for k in ('cap', 'capWeek', 'capPriv', 'err')}))
+        print(ok(SH.get('cap') == ['400000/4000000/100000', '100000/1000000/100000', '60000/600000/100000'] and SH.get('capWeek') == [(60000, 600000), (100000, 1000000), (400000, 4000000)] and SH.get('capPriv')
+                 and SH.get('free') == '60000/600000/1' and SH.get('bucket') == '400000' and SH.get('merge') == '400000/4000000'),
+              'the cap of a row follows the vessel: an autoliner\'s 400 t of one species stands with 400 t and its kr, a 21 m vessel\'s 100 t with 100 t, a wooden boat\'s with 60 t as before, in the total and on the week\'s list; the row for the prices is at most 100 t as before; a type reported with the position raises nothing, a row that is no number is left out, the bucket is told of what the list counts, and a guest merged keeps the total', json.dumps({k: SH.get(k) for k in ('cap', 'capWeek', 'capPriv', 'free', 'bucket', 'merge', 'err')}))
         print(ok(SH.get('in') == [True, True] and SH.get('offMarked') == [True, True] and SH.get('onMarked') == [False, False] and SH.get('cleared') == [True, True]),
               'a marked account out of the prices and the cells the others see: in with the switch off, out with it on, in again when the mark is taken away', json.dumps({k: SH.get(k) for k in ('in', 'offMarked', 'onMarked', 'cleared', 'errB')}))
-        print(ok(SH.get('before') == ['', True] and SH.get('from') == ['old:true', False, True, '0'] and SH.get('again') == 'old:true' and SH.get('updated') == ['old:false', True] and SH.get('date') == 't'),
-              'a game from before HS5b: nothing before the date; from it a mark of the kind old, out of the list for the others and in for itself, the admin not told, one mark however many saves, and the first save that can be read takes it away', json.dumps({k: SH.get(k) for k in ('before', 'from', 'again', 'updated', 'date', 'errC')}))
+        print(ok(SH.get('before') == ['', True] and SH.get('from') == ['old:true', False, True, '0'] and SH.get('world') == ['true/false', True, True] and SH.get('again') == 'old:true' and SH.get('updated') == ['old:false', True] and SH.get('date') == 't'),
+              'a game from before HS5b: nothing before the date; from it a mark of the kind old, out of the list for the others and in for itself, the admin not told, the lists only (what is shared keeps the account), one mark however many saves, and the first save that can be read takes it away', json.dumps({k: SH.get(k) for k in ('before', 'from', 'world', 'again', 'updated', 'date', 'errC')}))
         # the price ladder (20261116180000_prisstige.sql): a pack of 3 haill gives 3 grants, the season pack 6 (4 haill, the trim with the
         # boat, Skippertak), paid twice gives nothing more, and a refund takes back the haill not used
         sql("insert into public.players (id) values ('user_01PS') on conflict do nothing")
