@@ -12,7 +12,7 @@ const GUIDE = (() => {
     ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']];
   const mname = m => MON[S.lang === 'no' ? 0 : 1][m], mshort = m => mname(m).slice(0, 3).toLowerCase();
   const nowM = () => gDate(S.t / 60).getUTCMonth();
-  const st = {tab:'mnd', m:null, sp:null};   // what is shown (not saved): the view, the month (null: this one), the species card
+  const st = {tab:'mnd', m:null, sp:null, g:null};   // what is shown (not saved): the view, the month (null: this one), the species card
   const month = () => st.m == null ? nowM() : st.m;
   const COL = {torsk:'#c98a3a', hyse:'#6b7bb8', sei:'#4a6a7a', lyr:'#6b8f4a', lange:'#8a5a7a', brosme:'#7a6a4a', uer:'#d0503a', kveite:'#2a8a8a', blakveite:'#1f4e79', krabbe:'#c0392b'};
   // the species, and a short word for where each stands (the card has the rest)
@@ -163,18 +163,113 @@ const GUIDE = (() => {
         (sp === 'krabbe' ? '<p>' + L('Ingen minstemål vest for 26° Ø. Pass på kvotesonen i øst.', 'No minimum size west of 26° E. Mind the quota zone in the east.') + '</p>' : '') +
         '<button class="ph-btn" data-pa="open" data-a="regler">' + L('Åpne Regler', 'Open Rules') + '</button></div>';
   }
+  // ----- the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
+  // hvilke arter»; the players asked what each gear is for, how long it should stand, and what to fish when the cod quota is full).
+  // A page for each gear, read from what the sea does with it: the species by what it keeps (take, above), the standing time from the
+  // gear's own curves (SOAK and soakCurve in core/10-gear.js), the freshness in the water the boat lies in, the bait, the time a unit
+  // takes, what this boat holds, and the rules that stop a set. Only what the words say (where it is chosen, what it needs) is written here
+  const fish = () => PLAYSP.filter(sp => !SPECIES[sp].shell);
+  const GD = {
+    'jig':{k:null, no:'Juksa og juksamaskin', en:'The jig and the jigging reel', lead:['Pilk med markkroker på et snøre, for hånd eller på maskin. Du fisker mens båten ligger stille, og får det som står der du er.', 'A pilk with fly hooks on a line, by hand or on a reel. You fish while the boat lies still, and take what stands where you are.'],
+      how:['Legg båten på plassen og trykk Fisk. Med juksamaskiner passer mannskapet maskinene, og de som er ledige, sløyer.', 'Lay the boat on the spot and press Fish. With reels the crew tend them, and those free gut.'], buy:['Håndjuksa og juksamaskiner kjøpes i utstyrsbutikken.', 'The hand jig and the reels are bought at the tackle shop.']},
+    'jig:kveite':{k:null, no:'Kveitepilk', en:'The halibut pilk', lead:['Tung pilk på grovt utstyr, bare for kveite. Den tar svært lite annet.', 'A heavy pilk on stout gear, for halibut alone. It takes very little else.'],
+      how:['Velg kveitepilken på Juksa-kortet eller i knapperaden. Den fisker best når strømmen står stille.', 'Choose the halibut pilk on the jig card or in the dock. It fishes best when the tide stands still.'], buy:['Kveiteutstyret kjøpes i utstyrsbutikken.', 'The halibut gear is bought at the tackle shop.']},
+    'garn':{k:'garn', no:'Torskegarn', en:'Cod nets', lead:['Garn som står på bunnen. De fisker for alle arter som svømmer i dem, og mest torsk.', 'Nets standing on the bottom. They fish every species that swims into them, and cod most of all.'],
+      how:['Rigg båten for garn, legg deg der lenka skal begynne og velg lenka under Sett ut. Kom tilbake og trekk den.', 'Rig the boat for nets, lie where the string is to start and choose it under Set. Come back and haul it.'], buy:['Garn kjøpes i utstyrsbutikken, med maskevidden valgt der.', 'Nets are bought at the tackle shop, the mesh chosen there.']},
+    'garn:flyt':{k:'garn', no:'Flytegarn', en:'Floating nets', lead:['Garn som står oppe i sjøen, ikke på bunnen. De tar sei, og lite torsk.', 'Nets that stand up in the water, not on the bottom. They take saithe, and little cod.'],
+      how:['Settes og trekkes som torskegarn. Dybden på stedet betyr lite, men det må stå sei der.', 'Set and hauled as cod nets. The depth of the place matters little, but the saithe must be there.'], buy:['Flytegarn kjøpes i utstyrsbutikken.', 'Floating nets are bought at the tackle shop.']},
+    'garn:kveite':{k:'garn', no:'Blåkveitegarn', en:'Greenland halibut nets', lead:['Grove garn for blåkveite og kveite på dypt vann.', 'Coarse nets for Greenland halibut and halibut in deep water.'],
+      how:['Settes og trekkes som andre garn, på kanten mot dypet.', 'Set and hauled as other nets, on the edge towards the deep.'], buy:['Blåkveitegarn kjøpes i utstyrsbutikken.', 'Greenland halibut nets are bought at the tackle shop.']},
+    'line:hyse':{k:'line', lk:'hyse', no:'Hyseline', en:'Haddock line', lead:['Line med mange små kroker. Den tar hyse, og mindre torsk enn garn og juksa.', 'A line with many small hooks. It takes haddock, and less cod than nets and the jig.'],
+      how:['Stampene må egnes før de settes: i egnebua eller selv om bord. Agnet velger du da. Legg deg der lina skal begynne, og velg stampene under Sett ut.', 'The tubs must be baited before they are set: at the baiting shed or yourselves aboard. You choose the bait then. Lie where the line is to start and choose the tubs under Set.'], buy:['Stamper kjøpes i utstyrsbutikken, agnet på fiskemottaket.', 'Tubs are bought at the tackle shop, the bait at the fish plant.']},
+    'line:bank':{k:'line', lk:'bank', no:'Bankline', en:'Bank line', lead:['Line med færre og større kroker, for dypt vann. Den tar lange, brosme og kveite.', 'A line with fewer and bigger hooks, for deep water. It takes ling, tusk and halibut.'],
+      how:['Egnes og settes som hyseline, men på dypere vann og bratt bunn.', 'Baited and set as the haddock line, but in deeper water and on steep ground.'], buy:['Stamper kjøpes i utstyrsbutikken, agnet på fiskemottaket.', 'Tubs are bought at the tackle shop, the bait at the fish plant.']},
+    'teine':{k:'teine', no:'Krabbeteiner', en:'Crab pots', lead:['Teiner med agn for kongekrabbe. Fisk går nesten ikke i dem.', 'Baited pots for king crab. Hardly any fish go into them.'],
+      how:['Teinene trenger agn om bord. Velg agnet under Sett ut. Krabben må være levende når den leveres.', 'The pots need bait aboard. Choose the bait under Set. The crab must be alive when it is landed.'], buy:['Teiner kjøpes i utstyrsbutikken, agnet på fiskemottaket.', 'Pots are bought at the tackle shop, the bait at the fish plant.']}};
+  const GDK = Object.keys(GD), grade = v => v >= 85 ? 'E' : v >= 65 ? 'A' : v >= 40 ? 'B' : v >= 15 ? 'X' : 'V';
+  // the species a gear takes, most first: [sp, what it keeps, dots against the gear's best], and how the cod stands among them
+  // (against the everyday species: the Greenland halibut and the halibut are kept well by many gears but stand in few places, and with
+  // them as the yardstick the cod nets read as a gear for Greenland halibut with «little cod»; the halibut's own gears are read as they are)
+  const RARE = {blakveite:1, kveite:1}, own = g => g === 'jig:kveite' || g === 'garn:kveite';
+  function gearSp(g){ const sps = g === 'teine' ? PLAYSP.filter(sp => SPECIES[sp].shell) : fish(), v = sps.map(sp => [sp, take(sp, g)]), best = Math.max(...v.filter(x => own(g) || !RARE[x[0]]).map(x => x[1]), 1e-9);
+    return v.map(([sp, x]) => [sp, x, x < 0.1 ? 0 : x / best >= 0.75 ? 3 : x / best >= 0.35 ? 2 : 1]).sort((a, b) => (own(g) ? 0 : (RARE[a[0]] || 0) - (RARE[b[0]] || 0)) || b[1] - a[1]); }
+  const codOf = g => { const r = gearSp(g).find(x => x[0] === 'torsk'); return r ? r[2] : 0; };
+  const hrs = n => n + L(' timer', ' hours'), sstHere = () => { try { return seaTemp(S.t / 60, S.boat.pos); } catch (e){ return 5; } };
+  function soakCard(k){
+    const b = soakBest(k), sst = sstHere(), lo = [...Array(96).keys()].map(i => i + 1).find(h => soakCurve(k, h).kg >= 0.9 * b.kg), hi = [...Array(96).keys()].map(i => i + 1).filter(h => soakCurve(k, h).kg >= 0.9 * b.kg).pop();
+    const rows = (k === 'teine' ? [12, 24, 48, 72, 96] : [6, 12, 24, 36, 48]).map(h => { const c = soakCurve(k, h), fr = k === 'teine' ? null : soakFresh(k, h, sst);
+      return '<tr><td>' + hrs(h) + '</td><td class="n">' + Math.round(100 * c.kg / b.kg) + ' %</td><td class="n">' + (k === 'teine' ? Math.round(100 * c.dead / Math.max(1e-9, c.kg + c.dead)) + ' %' : grade(fr)) + '</td></tr>'; }).join('');
+    const why = k === 'line' ? L('Agnet spises av krokene de første timene. Etter rundt et døgn tar marflo og slimål fisken som henger, og den som kommer opp, er dårligere betalt. Line som har stått halvannet døgn, gir fisk som ikke er verdt noe.', 'The bait is eaten off the hooks in the first hours. After about a day the amphipods and the hagfish take the fish that hangs, and what comes up is paid less. A line left a day and a half gives fish worth nothing.')
+      : k === 'garn' ? L('Garna fisker lenger enn lina, men fisken dør i dem. Garnfisk blir aldri beste kvalitet, og i varmt vann om sommeren blir den fort dårlig: trekk oftere da.', 'The nets fish longer than the line, but the fish die in them. Net fish is never the top quality, and in warm water in summer it turns bad quickly: haul more often then.')
+      : L('Teinene fisker opp de to første døgnene. Etter det begynner krabben å dø i dem, og død krabbe er ikke verdt noe.', 'The pots fish up over the first two days. After that the crab starts to die in them, and dead crab is worth nothing.');
+    return '<div class="ph-card" id="gdSoak"><h4>' + L('Hvor lenge skal det stå', 'How long it should stand') + '</h4><div class="ph-kv"><span>' + L('Best', 'Best') + '</span><span><b>' + lo + '–' + hrs(hi) + '</b></span></div>' +
+      '<table class="ph-tbl"><tr><th>' + L('Står', 'Stands') + '</th><th class="n">' + L('Fangst mot det beste', 'Catch against the best') + '</th><th class="n">' + (k === 'teine' ? L('Død krabbe', 'Dead crab') : L('Kvalitet', 'Quality')) + '</th></tr>' + rows + '</table>' +
+      '<p class="ph-note">' + why + (k === 'garn' ? ' ' + L('Kvaliteten i tabellen gjelder sjøen der du er nå, ' + fmt(sst, 0) + ' grader.', 'The quality in the table is for the sea where you are now, ' + fmt(sst, 0) + ' degrees.') : '') + ' ' + L('Tallene gjelder når det står nok fisk og det er plass i redskapet. E er best betalt, så A, B og X; V betales ikke.', 'The figures hold when there is fish enough and room in the gear. E is paid best, then A, B and X; V is not paid.') + '</p></div>';
+  }
+  function gearCard(g){
+    const D = GD[g], k = D.k, V = VESSELS[S.boat.type] || {}, G = k ? GEAR[k] : null, rows = gearSp(g), top = rows.filter(r => r[2] >= 2), few = rows.filter(r => r[2] === 1), none = rows.filter(r => !r[2]);
+    const nm = sp => L(SPECIES[sp].no, SPECIES[sp].en), spRow = ([sp, , n]) => '<div class="ph-kv gd-g" data-pa="gdSp" data-sp="' + sp + '"><span><span class="gd-dot" style="background:' + COL[sp] + '"></span> ' + nm(sp) + (RARE[sp] && !own(g) ? ' <small>' + L('der den står', 'where it stands') + '</small>' : '') + '</span><span>' + dots(n) + '</span></div>';
+    const h = ['<button class="gd-back" data-pa="gdGBack">‹ ' + L('Alle redskap', 'All gear') + '</button>', '<div class="ph-card gd-h"><h4>' + L(D.no, D.en) + '</h4><p>' + L(D.lead[0], D.lead[1]) + '</p></div>'];
+    h.push('<div class="ph-card" id="gdTakes"><h4>' + L('Hva det tar', 'What it takes') + '</h4>' + rows.filter(r => r[2]).map(spRow).join('') +
+      (none.length ? '<p class="ph-note">' + L('Tar nesten ikke: ', 'Takes next to none: ') + none.map(r => nm(r[0]).toLowerCase()).join(', ') + '.</p>' : '') +
+      '<p class="ph-note">' + L('Prikkene viser hva redskapet beholder av hver art når det står like mye av dem. Det som faktisk kommer opp, følger også hvor mye som står på stedet: se månedene og dypet på artens kort.', 'The dots show what the gear keeps of each species when as much of each stands there. What comes up also follows how much stands on the spot: see the months and the depth on the species\' card.') + '</p></div>');
+    if (k) h.push(soakCard(k));
+    if (g === 'jig'){ const lv = EQUIP.jukseLv.tiers;
+      h.push('<div class="ph-card"><h4>' + L('Hånd og maskin', 'Hand and reel') + '</h4>' + kv(L('En håndjuksa', 'A hand jig'), L('teller ', 'counts ') + JIG.hand) + kv(L('En juksamaskin', 'A jigging reel'), L('teller ', 'counts ') + JIG.machine) +
+        lv.map(t => kv(L(t.no, t.en), L('én mann passer ', 'one hand tends ') + t.tend)).join('') + kv(L('Maskiner på båten din', 'Reels on your boat'), L('plass til ', 'room for ') + (V.jukseMax || 0)) +
+        '<p class="ph-note">' + L('Én maskin fisker som to håndjukser. De som ikke passer maskiner, jukser for hånd eller sløyer. Fisken biter litt bedre i skumringen.', 'One reel fishes as two hand jigs. Those who tend no reel jig by hand or gut. The fish bite a little better at dusk.') + '</p></div>'); }
+    if (k === 'garn' && g !== 'garn:kveite'){ const kgOf = mm => { const Lcm = 0.40 * mm * (GK.torsk || 1); return LW0[0] * Math.pow(Lcm, LW0[1]) / 1000; };
+      h.push('<div class="ph-card" id="gdMesh"><h4>' + L('Maskevidden', 'The mesh') + '</h4>' + MESHES.filter(mm => g !== 'garn:flyt' || mm <= 180).map(mm => kv(mm + ' mm', L('torsk rundt ', 'cod about ') + fmt(kgOf(mm), 1) + ' kg')).join('') +
+        '<p class="ph-note">' + L('Maskevidden velger størrelsen på fisken, ikke hvor mange kilo du får. Større maske gir større fisk, som er bedre betalt per kilo, og slipper småfisken gjennom.', 'The mesh picks the size of the fish, not how many kilos you get. A bigger mesh gives bigger fish, better paid a kilo, and lets the small ones through.') + '</p></div>'); }
+    if (k === 'line'){ const K = LINE_KINDS[D.lk], bs = Object.keys(BAITS).filter(b => rows.slice(0, 4).some(r => baitF(b, r[0]) >= 1.1));
+      h.push('<div class="ph-card" id="gdBait"><h4>' + L('Kroker og agn', 'Hooks and bait') + '</h4>' + kv(L('Kroker per stamp', 'Hooks a tub'), fmt(K.hooks, 0)) + kv(L('Agn per stamp', 'Bait a tub'), K.baitKg + ' kg') +
+        bs.map(b => kv(L(BAITS[b].no, BAITS[b].en), rows.filter(r => baitF(b, r[0]) >= 1.1).map(r => nm(r[0]).toLowerCase() + ' +' + Math.round((baitF(b, r[0]) - 1) * 100) + ' %').join(', '))).join('') +
+        '<p class="ph-note">' + L('Kroken velger familien, agnet arten. Feil agn gir mindre fisk av alt. Stampene kommer opp uegnet og må egnes på nytt før de settes igjen.', 'The hook picks the family, the bait the species. The wrong bait gives less of everything. The tubs come up unbaited and must be baited again before they are set.') + '</p></div>'); }
+    if (k === 'teine'){ const bs = Object.keys(BAITS).map(b => [b, baitF(b, 'krabbe')]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      h.push('<div class="ph-card" id="gdBait"><h4>' + L('Agn', 'Bait') + '</h4>' + bs.map(([b, f]) => kv(L(BAITS[b].no, BAITS[b].en), f > 1 ? '+' + Math.round((f - 1) * 100) + ' %' : f < 1 ? '−' + Math.round((1 - f) * 100) + ' %' : L('vanlig', 'plain'))).join('') + '</div>'); }
+    if (G){ const mx = (V.gearMax || {})[k === 'line' ? 'stamp' : k] || 0, unit = k === 'line' ? LINE_KINDS[D.lk].hooks : 1, setM = k === 'line' ? G.set * unit / 700 : G.set, haulM = G.haul * unit, km = k === 'line' ? G.kmHook * unit : G.km;
+      h.push('<div class="ph-card" id="gdWork"><h4>' + L('Arbeidet', 'The work') + '</h4>' + kv(L('Lengde per ', 'Length a ') + L(G.u[0], G.u[2]), fmt(km * 1000, 0) + ' m') + kv(L('Sette', 'Set'), L('ca. ', 'about ') + fmt(setM, 1) + ' min') + kv(L('Trekke', 'Haul'), L('ca. ', 'about ') + fmt(haulM, 1) + ' min') +
+        kv(L('Folk om bord', 'Hands aboard'), L('minst ', 'at least ') + G.crewMin) + kv(L('På båten din', 'On your boat'), mx ? L('plass til ', 'room for ') + mx + ' ' + L(G.u[1], G.u[3]) : L('ikke plass', 'no room')) +
+        '<p class="ph-note">' + L('Tidene er per ' + G.u[0] + ' for én mann med haler. Flere hender og bedre haler går fortere, og dypt vann tar lenger. Hver lenke trenger et blåsesett.', 'The times are a ' + G.u[2] + ' for one hand with a hauler. More hands and a better hauler go faster, and deep water takes longer. Each string needs a buoy set.') + (k === 'line' || k === 'teine' ? ' ' + L('Uten haler kan redskapet ikke trekkes.', 'Without a hauler the gear cannot be hauled.') : ' ' + L('Små båter uten garnhaler trekker for hånd, og det tar mer enn dobbelt så lang tid.', 'Small boats with no net hauler haul by hand, which takes more than twice as long.')) + '</p></div>');
+      h.push('<div class="ph-card" id="gdRules"><h4>' + L('Regler og vær', 'Rules and weather') + '</h4>' +
+        (k === 'garn' ? kv(L('Innenfor fjordlinja', 'Inside the fjord line'), L('høyst 80 garn i sjøen', 'at most 80 nets in the sea')) : k === 'line' ? kv(L('Innenfor fjordlinja', 'Inside the fjord line'), L('høyst 5 000 kroker i sjøen', 'at most 5,000 hooks in the sea')) : '') +
+        // (høstingsforskriften § 18, read on Lovdata 29.11.2026: nets for cod, haddock and saithe daily, bottom lines for them every other day,
+        // nets and lines for Greenland halibut and tusk every other day, for halibut every fourth, else every seventh; the game reminds, it does not stop)
+        kv(L('Røkting (§ 18)', 'Tending (§ 18)'), g === 'garn:kveite' ? L('minst hver andre dag', 'at least every other day') : k === 'garn' ? L('hver dag', 'every day') : k === 'line' ? L('minst hver andre dag', 'at least every other day') : L('minst hver sjuende dag', 'at least every seventh day')) +
+        '<p class="ph-note">' + L('I grov sjø kan redskapet bli skadet eller borte, mest på grunt vann. En tung dregg holder det bedre. Tapt redskap meldes til Kystvakten. Regler-appen sier hva som gjelder der du ligger.', 'In a rough sea the gear may be damaged or lost, most in shallow water. A heavy anchor holds it better. Lost gear is reported to the Coast Guard. The Rules app says what holds where you lie.') + '</p>' +
+        '<button class="ph-btn" data-pa="open" data-a="regler">' + L('Åpne Regler', 'Open Rules') + '</button></div>'); }
+    h.push('<div class="ph-card"><h4>' + L('Slik gjør du', 'How to') + '</h4><p>' + L(D.how[0], D.how[1]) + '</p><p class="ph-note">' + L(D.buy[0], D.buy[1]) + '</p></div>');
+    return h.join('');
+  }
+  const kv = (a, b) => '<div class="ph-kv"><span>' + a + '</span><span>' + b + '</span></div>';
+  function gearView(){
+    const rig = k => !k || (VESSELS[S.boat.type] || {}).rigs && VESSELS[S.boat.type].rigs.includes(k === 'teine' ? 'teiner' : k);
+    const item = g => { const D = GD[g], rows = gearSp(g).filter(r => r[2] >= 2 && (own(g) || !RARE[r[0]])).slice(0, 3), c = codOf(g), b = D.k ? soakBest(D.k) : null;
+      return '<button class="gd-row gd-gr' + (rig(D.k) ? '' : ' dim') + '" data-pa="gdG" data-g="' + g + '"><span class="gd-rn" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left"><b>' + L(D.no, D.en) + '</b><small>' + rows.map(r => L(SPECIES[r[0]].no, SPECIES[r[0]].en).toLowerCase()).join(', ') + (b ? ' · ' + L('best etter ', 'best after ') + hrs(b.h) : '') + (rig(D.k) ? '' : ' · ' + L('ikke på båten din', 'not on your boat')) + '</small></span>' +
+        (g === 'teine' ? '' : '<em class="gd-chip ' + (c >= 3 ? 'w' : c === 2 ? '' : 'ok') + '">' + L(c >= 3 ? 'mye torsk' : c === 2 ? 'noe torsk' : 'lite torsk', c >= 3 ? 'much cod' : c === 2 ? 'some cod' : 'little cod') + '</em>') + '</button>'; };
+    // the cod quota full: the gears that keep least of the cod, with what they take instead and the depth it stands at
+    const ev = g => fish().filter(sp => !RARE[sp] && sp !== 'torsk').map(sp => [sp, take(sp, g)]).sort((a, b) => b[1] - a[1]);
+    const away = GDK.filter(g => g !== 'teine' && g !== 'jig:kveite' && g !== 'garn:kveite' && codOf(g) <= 2).sort((a, b) => take('torsk', a) / Math.max(1e-9, ev(a)[0][1]) - take('torsk', b) / Math.max(1e-9, ev(b)[0][1]))
+      .map(g => { const r = ev(g).filter(x => x[1] >= 0.6 * ev(g)[0][1]).slice(0, 2); return kv('<b>' + L(GD[g].no, GD[g].en) + '</b>', r.map(x => L(SPECIES[x[0]].no, SPECIES[x[0]].en).toLowerCase() + ' ' + depthTxt(x[0])).join(', ')); }).join('');
+    return '<div class="ph-card" id="gdAway"><h4>' + L('Vil du unngå torsk?', 'Want to keep clear of the cod?') + '</h4>' + away +
+      '<p class="ph-note">' + L('Juksa og torskegarn tar mest torsk. Når kvoten er full, er det redskapet og dypet som avgjør: flytegarn der seien står, hyseline der hysa står, bankline på dypt vann. I skreisesongen står torsken tett nesten overalt, så noe torsk får du likevel, og den blir inndratt. Utover våren og sommeren tynnes den ut.', 'The jig and the cod nets take most cod. When the quota is full, the gear and the depth decide: floating nets where the saithe stands, the haddock line where the haddock stands, the bank line in deep water. In the skrei season the cod stands thick almost everywhere, so some cod comes all the same, and it is confiscated. Through the spring and the summer it thins out.') + '</p></div>' +
+      GDK.map(item).join('') +
+      '<div class="ph-card" id="gdEcho"><h4>' + L('Ekkoloddet og fiskekartet', 'The echo sounder and the fish map') + '</h4><p class="ph-note">' + L('Fargene rundt båten viser det samme havet som redskapet fisker i. Velger du én art på CHIRP eller sonar, vises den mot sitt eget nivå: grønt for lange betyr bra til lange å være, ikke like mange kilo som grønt for torsk. Kartet regner for én mann med håndjuksa. Garn og line tar artene i det forholdet sidene her viser.', 'The colours round the boat show the same sea the gear fishes in. When you pick one species on the CHIRP or the sonar, it is shown against its own level: green for ling means good for ling, not as many kilos as green for cod. The map reckons for one hand with a hand jig. Nets and lines take the species in the proportions these pages show.') + '</p></div>';
+  }
   function page(){
-    return '<div class="ph-c gd">' + (st.sp && SPECIES[st.sp] ? card(st.sp) :
-      '<div class="ph-sub gd-tabs">' + [['mnd', 'Måned', 'Month'], ['ar', 'Hele året', 'The year']].map(([k, no, en]) => '<button class="' + (st.tab === k ? 'on' : '') + '" data-pa="gdTab" data-t="' + k + '">' + L(no, en) + '</button>').join('') + '</div>' +
-      (st.tab === 'ar' ? yearView() : monthView())) + '</div>';
+    return '<div class="ph-c gd">' + (st.sp && SPECIES[st.sp] ? card(st.sp) : st.tab === 'red' && st.g && GD[st.g] ? gearCard(st.g) :
+      '<div class="ph-sub gd-tabs">' + [['mnd', 'Måned', 'Month'], ['ar', 'Hele året', 'The year'], ['red', 'Redskap', 'Gear']].map(([k, no, en]) => '<button class="' + (st.tab === k ? 'on' : '') + '" data-pa="gdTab" data-t="' + k + '">' + L(no, en) + '</button>').join('') + '</div>' +
+      (st.tab === 'ar' ? yearView() : st.tab === 'red' ? gearView() : monthView())) + '</div>';
   }
   function act(a, d){
-    if (a === 'gdTab') st.tab = d.t === 'ar' ? 'ar' : 'mnd';
+    if (a === 'gdTab'){ st.tab = d.t === 'ar' ? 'ar' : d.t === 'red' ? 'red' : 'mnd'; st.g = null; }
+    else if (a === 'gdG'){ if (!GD[d.g]) return false; st.tab = 'red'; st.g = d.g; }
+    else if (a === 'gdGBack') st.g = null;
     else if (a === 'gdMon' || a === 'gdMonY'){ const m = +d.m; if (!(m >= 0 && m < 12)) return false; st.m = m === nowM() ? null : m; if (a === 'gdMonY') st.tab = 'mnd'; }
     else if (a === 'gdSp'){ if (!SPECIES[d.sp]) return false; st.sp = d.sp; }
     else if (a === 'gdBack') st.sp = null;
     else return false;
     return true;
   }
-  return {page, act, st, rel, status, monthsTxt, depthOf, COL, gearRows};
+  return {page, act, st, rel, status, monthsTxt, depthOf, COL, gearRows, gearSp};
 })();

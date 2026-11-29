@@ -76,6 +76,20 @@ async def main():
           const t = document.getElementById('phView').innerText; const has = /Det du har funnet ut/.test(t) && /tettest nord i området/.test(t); S.lete = {}; PHONE.render(); const gone = !/Det du har funnet ut/.test(document.getElementById('phView').innerText); GUIDE.st.sp = null; PHONE.render(); return {has, gone}; })()""")
         print(ok(fo['has'] and fo['gone']), "the species card shows what the player found out on the search missions, and nothing when there is nothing", fo)
         await tap('.gd-row[data-sp=torsk]'); await pg.screenshot(path='guide_card.png')
+        # the gear tab (FG1, 29.11.2026): a page a gear, read from the gear's own numbers
+        gr = await pg.evaluate("""(() => { S.lang = 'no'; PHONE.dact('guide', 'gdBack', {}); PHONE.dact('guide', 'gdTab', {t:'red'}); PHONE.render(); const q = s => document.querySelector('#phone ' + s), R = {};
+          R.list = [...document.querySelectorAll('#phone .gd-gr')].map(e => [e.dataset.g, e.textContent]); R.away = (q('#gdAway') || {}).textContent || ''; R.echo = !!q('#gdEcho');
+          const open = g => { PHONE.dact('guide', 'gdG', {g}); PHONE.render(); return q('.gd').textContent; };
+          R.hyse = open('line:hyse'); R.soakL = soakBest('line').h; R.garn = open('garn'); R.soakG = soakBest('garn').h; R.flyt = open('garn:flyt'); R.teine = open('teine'); R.jig = open('jig');
+          R.codG = GUIDE.gearSp('garn').find(x => x[0] === 'torsk')[2]; R.codF = GUIDE.gearSp('garn:flyt').find(x => x[0] === 'torsk')[2]; R.topF = GUIDE.gearSp('garn:flyt')[0][0]; R.topH = GUIDE.gearSp('line:hyse')[0][0];
+          PHONE.dact('guide', 'gdGBack', {}); PHONE.render(); R.back = document.querySelectorAll('#phone .gd-gr').length; PHONE.dact('guide', 'gdTab', {t:'mnd'}); PHONE.render(); return R; })()""")
+        lst = dict(gr['list'])
+        print(ok(len(gr['list']) == 8 and 'mye torsk' in lst['garn'] and 'mye torsk' in lst['jig'] and 'lite torsk' in lst['garn:flyt'] and 'lite torsk' in lst['line:hyse'] and 'lite torsk' in lst['jig:kveite']), 'the gear tab lists eight gears, the cod nets and the jig marked «mye torsk», the floating net, the haddock line and the halibut pilk «lite torsk»', lst)
+        print(ok('Flytegarn' in gr['away'] and 'Hyseline' in gr['away'] and 'Bankline' in gr['away'] and 'sei' in gr['away'] and 'Torskegarn' not in gr['away'] and gr['echo']), '«Vil du unngå torsk?» names the floating net, the haddock line and the bank line with what they take and the depth, and the echo sounder has its word', gr['away'][:200])
+        print(ok(gr['topF'] == 'sei' and gr['topH'] == 'hyse' and gr['codG'] == 3 and gr['codF'] <= 1), 'read from SELQ: the floating net takes saithe first and little cod, the haddock line haddock first, the cod net cod with three dots', [gr['topF'], gr['topH'], gr['codG'], gr['codF']])
+        print(ok('Hvor lenge skal det stå' in gr['hyse'] and '36 timer' in gr['hyse'] and 'Kroker og agn' in gr['hyse'] and 'Sild og lodde' in gr['hyse'] and '5 000 kroker' in gr['hyse'].replace('\u00a0', ' ') and 20 <= gr['soakL'] <= 24), 'the haddock line: the standing time from the line\'s own curve (best about a day), hooks and bait, the fjord line\'s 5,000 hooks', gr['hyse'][:160])
+        print(ok('Maskevidden' in gr['garn'] and '156 mm' in gr['garn'] and 'torsk rundt 2,' in gr['garn'] and '80 garn' in gr['garn'] and 'hver dag' in gr['garn'] and 'minst 2' in gr['garn'] and 24 <= gr['soakG'] <= 28), 'the cod nets: the mesh with the size of the cod it takes, 80 nets inside the fjord line, tended daily, two aboard', gr['garn'][-700:-380])
+        print(ok('Død krabbe' in gr['teine'] and 'Hånd og maskin' in gr['jig'] and 'Hvor lenge' not in gr['jig'] and gr['back'] == 8), 'the pots show the dead crab by the hours, the jig the hand jig against the reel and no standing time, and «Alle redskap» goes back to the list')
         print(ok(not errs), 'no page errors', errs[:3])
         await b.close()
 
