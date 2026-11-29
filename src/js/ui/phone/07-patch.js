@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['forste-291126', '29.11.2026', 'Første tur fra en annen havn', 'The first trip from another harbour', [
+       ['Ble båten slept til et verft eller flyttet til en havn på den første turen, sto veiledningen fast: kartet og «Kast loss» var stengt. Nå viser den veien videre fra kaia, ut til feltet, eller inn til mottaket med fangsten.', 'When the boat was towed to a yard or moved to a harbour on the first trip, the guide got stuck: the chart and «Cast off» were shut. Now it shows the way on from the quay, out to the grounds, or in to the plant with the catch.']]],
     ['krok-281126', '28.11.2026', 'Krokbytte alene om bord', 'Changing hooks alone aboard', [
        ['Alene om bord ble bytte av kroker og nytt juksasett aldri ferdig når du hvilte i naustet eller på rorbua, eller var sliten: nedtellingen sto stille, og båten kom seg ikke fra kai. Nå går du om bord og gjør jobben, og går opp igjen og hviler når den er ferdig.', 'Alone aboard, changing hooks and fitting a new jig set never finished while you rested in the boathouse or at a rorbu, or were tired: the countdown stood still, and the boat could not leave the quay. Now you go aboard and do the job, and go up again to rest when it is done.']]],
     ['batkjop-281126', '28.11.2026', 'Båtkjøpet', 'Buying a boat', [
