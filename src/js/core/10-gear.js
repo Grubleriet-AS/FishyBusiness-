@@ -540,9 +540,12 @@ function gearUnset(s, n){
 }
 function gopAbort(why){
   const b = S.boat, g = b.gop; if (!g) return;
+  // where the work has come to on the string (gearOpMinute's own point), not where the boat is: a set or haul paused by an engine stop
+  // and towed in to a quay was cut at the quay, and the rest of the string lay from the grounds over land (tilbakemelding #391)
+  const f = Math.min(1, (g.done + (g.prog || 0)) / Math.max(1, g.n)), at = {x:g.a.x + (g.b.x - g.a.x) * f, y:g.a.y + (g.b.y - g.a.y) * f};
   if (g.op === 'set'){
     // what is set stays as a shorter string; what was not set yet comes back aboard with its bait (05.11.2026: it was lost before)
-    if (g.done >= 1){ const s = g.s, rest = s.n - g.done; if (rest > 0) gearUnset(s, rest); g.n = g.done; s.n = g.done; if (s.kind === 'line') s.hooks = g.done * g.hooksPer; g.b = {x:b.pos.x, y:b.pos.y}; finishSet(g, S.t / 60); }
+    if (g.done >= 1){ const s = g.s, rest = s.n - g.done; if (rest > 0) gearUnset(s, rest); g.n = g.done; s.n = g.done; if (s.kind === 'line') s.hooks = g.done * g.hooksPer; g.b = at; finishSet(g, S.t / 60); }
     // nothing went over the side: the gear, the buoy set, the bait on the hooks and in the pots all come back
     else { const pg = S.pgear, s = g.s; gearBack(s, s.n, s.cond); pg.kits.n++; if (s.heavy) pg.kits.heavy++; if (s.kind === 'line' && isAuto(s.lk)){ const k = s.bait || 'makrell'; baitOf(pg)[k] = (baitOf(pg)[k] || 0) + s.n * LINE_KINDS.auto.baitKg; autoL(pg); } else if (s.kind === 'line'){ const L0 = pg.lines[s.lk], bt = btOf(L0); L0.baited += s.n; for (const k in s.baitW || {makrell:s.n}) bt[k] = (bt[k] || 0) + (s.baitW || {makrell:s.n})[k]; } else if (s.kind === 'teine'){ const k = s.bait || 'makrell'; baitOf(pg)[k] = (baitOf(pg)[k] || 0) + s.n * potBaitKg(s.pot); }
       log('Setting avbrutt. Redskapet er tatt om bord igjen.', 'Setting stopped. The gear is back aboard.'); b.gop = null; }
@@ -550,7 +553,7 @@ function gopAbort(why){
     const s = S.sets.find(x => x.id === g.sid);
     if (s) haulRest(g, s);   // what was off the string and not aboard goes back on it
     if (s && (g.done > 0 || g.sub > 0)) kvHaulKeep(g, s);   // what came aboard is a catch of its own (the coast guard's sample)
-    if (s && g.done > 0 && g.done < s.n){ gearBack(s, g.done, wearNets(s, g), wearOf(s, g)); s.n -= g.done; if (s.kind === 'line') s.hooks = s.n * g.hooksPer; s.a = {x:b.pos.x, y:b.pos.y}; s.b = {...g.b}; }
+    if (s && g.done > 0 && g.done < s.n){ gearBack(s, g.done, wearNets(s, g), wearOf(s, g)); s.n -= g.done; if (s.kind === 'line') s.hooks = s.n * g.hooksPer; s.a = at; s.b = {...g.b}; }
     if (s) s.hauling = false;
     log('Trekkingen stoppet. ' + (s ? s.n + ' ' + unitName(s.kind, s.n, s.lk) + ' står igjen i sjøen.' : ''), 'Hauling stopped. ' + (s ? s.n + ' ' + unitName(s.kind, s.n, s.lk) + ' remain in the sea.' : ''));
     b.gop = null;
