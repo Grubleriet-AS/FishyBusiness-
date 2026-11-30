@@ -243,7 +243,9 @@
       if (GL2 && gl && !gl.isContextLost()){ let last = 0; try { localStorage.setItem(GL1_KEY, GL1_VER); last = +sessionStorage.getItem('dsb_gl1_reload') || 0; } catch (e2){}
         if (typeof cloudErr === 'function') cloudErr('3D WebGL 2 feilet, tar WebGL 1 · ' + stage + ': ' + String(e && e.message || e).slice(0, 160) + ' · ' + GPU, 'view3d init', String(e && e.stack || ''));
         if (Date.now() - last > 600000 && !/gl2/.test(location.hash)){ try { sessionStorage.setItem('dsb_gl1_reload', String(Date.now())); } catch (e2){} if (typeof save === 'function') save(); setTimeout(() => location.reload(), 300); } }
-      console.error(e); failed = true; failWhy = stage + ': ' + String(e && e.message || e).replace(/\s+/g, ' ').slice(0, 160) + (GPU ? ' · ' + GPU : '');
+      // (a context lost on the way, seen by glSettle or the check above: the context listeners have it, and the start comes again when the
+      // browser gives it back, so it is not written to console.error, which the error trap sends on as a fault of its own, klynge:4d33a61f)
+      if (!(gl && gl.isContextLost())) console.error(e); failed = true; failWhy = stage + ': ' + String(e && e.message || e).replace(/\s+/g, ' ').slice(0, 160) + (GPU ? ' · ' + GPU : '');
       // to the cloud's error log with the GPU and its limits, so a phone it fails on can be looked into
       if (typeof cloudErr === 'function'){ let lim = ''; try { lim = ['MAX_FRAGMENT_UNIFORM_VECTORS', 'MAX_VERTEX_UNIFORM_VECTORS', 'MAX_VARYING_VECTORS', 'MAX_VERTEX_TEXTURE_IMAGE_UNITS'].map(k => k.replace('MAX_', '').toLowerCase() + '=' + gl.getParameter(gl[k])).join(' '); } catch (e2){} cloudErr('3D ' + failWhy, 'view3d init', lim + '\n' + String(e && e.stack || '')); }
       return false;
