@@ -15,6 +15,8 @@ export default function (t){
   Object.assign(K.COD_AREA, keep);
   t.ok(g1 / g0 > 1.4 && g1 / g0 < 2, `Vest-Finnmark i mars løftes (${(g1 / g0).toFixed(2)}×)`);
   t.ok(v1 / v0 > 1.4 && v1 / v0 < 2.3, `Øst-Finnmark i mars løftes (${(v1 / v0).toFixed(2)}×)`);
-  t.ok(l1 === l0 && h1 === h0, 'Lofoten og Senja er som før');
+  // (AR4, 30.11.2026: Lofoten's skrei is lifted too, COD_AREA['00'] [1, 1.6]: the notes give 0.46 of Senja's kilos per jig landing in
+  // January-March and the game gave 0.29; Senja itself is as before)
+  t.ok(l1 / l0 > 1.2 && l1 / l0 <= 1.6 + 1e-9 && h1 === h0, `Lofoten i mars løftes (${(l1 / l0).toFixed(2)}×), Senja er som før`);
   t.ok(K.COD_AREA['04'][1] > K.COD_AREA['04'][0] && K.COD_AREA['03'][1] > K.COD_AREA['03'][0], 'skreien løftes mer enn den stedegne torsken');
 }

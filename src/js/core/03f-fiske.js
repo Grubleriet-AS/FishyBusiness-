@@ -321,7 +321,10 @@ function skreiPulse(c, H, T){
 // boats under 11 m, median kilos per vessel-day against Senja (05, locations 20-39): West Finnmark (04) 1.74 / 2.07 / 2.03 in
 // February / March / April, 1.81 in June-August and 1.12 in October-November; East Finnmark (03) 1.23 / 1.54 / 1.79, 2.55 and 2.48.
 // The game gave 1.12 / 1.16 and 0.62 / 0.76 in February and March. [the resident cod, the skrei] per main area; elsewhere 1
-const COD_AREA = {'04':[1.1, 1.9], '03':[1.4, 2.2]};
+// (AR4, steg 176, 30.11.2026) Vestfjorden and Lofoten (00): the notes 2024-2025 (fiske.json, cod with jig on boats under 11 m, kilos per
+// landing against Senja) give 0.46 in January-March (1 078 landings) and 1.09 in April-June; the game gave 0.29 and 1.29 at its best
+// places, and the nets there took 23 % cod against the notes' 50 %. The skrei part 1.6, the resident cod as it was
+const COD_AREA = {'04':[1.1, 1.9], '03':[1.4, 2.2], '00':[1, 1.6]};
 function fkAvail(sp, q, T){
   const t = T[sp], c = q.c, l = c.l, F = FK.af ? FK.af[sp] : fkBuild() && FK.af[sp];
   if (sp === 'torsk' && FK.torsk === 'data' && F && F.m && l >= 0){
