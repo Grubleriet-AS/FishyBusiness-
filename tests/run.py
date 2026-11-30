@@ -614,6 +614,7 @@ def main():
 
 COVER['tests/unit/fraktpris.test.mjs'] = []   # steg 155: freight and tows paid by what is carried
 COVER['supabase/migrations/20261127120000_cheat_worth.sql'] = ['sqltest', 'admintest']; COVER['tests/unit/lagringsverdi.test.mjs'] = []   # HS5b: the check of the kroner on what the company is worth
+COVER['supabase/migrations/20261130120000_cheat_shared.sql'] = ['sqltest', 'admintest']   # steg 159: the cap of a row follows the vessel, marked accounts out of the prices, an old game out of the lists
 COVER['supabase/migrations/20261129220000_cheat_top.sql'] = ['sqltest']   # steg 158: the leaderboard's ceilings (a landing's value, the company's worth) and the admin told of a new mark
 COVER['src/js/ui/10w-fix.js'] = ['korrtest']; COVER['tests/korrtest.py'] = ['korrtest']; COVER['supabase/migrations/20261126120000_fixes.sql'] = ['sqltest']; COVER['tests/unit/angrekjop.test.mjs'] = []   # an admin's correction (fixes, 26.11.2026)
 # a hop paid for is made when the page comes back from the payment, whatever the save to the account was doing (27.11.2026)

@@ -56,6 +56,15 @@ Hver fase er én økt. V1 er `middels` (kjernen) og går som PR.
 - **V-C, mannskap på driftsplan.** A (anbefalt): samme regel, og planen sier fra i dagsmeldingen når den fisker tilsiktet over kvoten. Ellers blir driftsplanen veien rundt regelen. B: fangst på driftsplan er aldri tilsiktet.
 - **V-D, de som alt har fangst om bord når regelen kommer.** A (anbefalt): lotter uten merke regnes som ikke tilsiktet (ingen mister noe de alt har fisket). Ikke et reelt valg, men sagt for ordens skyld.
 
+**Jonas' svar 29.11.2026** (i økta etter juksemeldingen, spørsmålsverktøyet; han ba om å «se på alt dette» og valgte anbefalingen på alle tre):
+
+- **V-A:** «Minst 50 % av fisken der».
+- **V-B:** «Da redskapet ble satt».
+- **V-C:** «Samme regel» (planen sier fra i dagsmeldingen når den fisker tilsiktet over kvoten).
+- V-D står som skrevet (lotter uten merke regnes som ikke tilsiktet).
+
+Planen har dermed klarsignal: V1 er steg 161, V2 steg 162 og V3 steg 163 i køen. `landConf` ligger i kjernen og `codGrp` i `sell` på arbeidsgrenen 29.11.2026, så V1 venter ikke lenger på steg 148.
+
 ## Antatt eller usikkert
 
 - Forskriften sier ikke hvordan salgslagene avgjør «tilsikta». Regelen over er en spillregel som skal være forståelig, ikke en gjengivelse av praksis.
