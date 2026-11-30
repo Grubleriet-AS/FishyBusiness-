@@ -2,6 +2,11 @@
 
 Flyttet hit fra `docs/BACKLOG.md` 12.11.2026, så backloggen bare har det som er åpent. Nye «Strøket»-avsnitt skrives øverst her (dato, steg, gren, commit). Les med `grep`; fila leses aldri hel.
 
+## Strøket 30.11.2026 (steg 159, Jonas' økt, gren `ccr-a5594d95-86ut9u`, 90df40e)
+
+- **En falsk landing telte i prisene på mottakene også fra en merket konto** (`world_get`, `mkt`; kjent fra HS5). Jonas 29.11.2026: «Merkede kontoer ute av prisene». Med bryteren på teller ikke en merket kontos landinger i prisene, og ikke fangsten i cellene; sluppet 30.11.2026.
+- **Havbåtene sto med høyst 60 tonn av en rad på topplista.** Jonas: «Taket følger båten nå». `land_capp` og `landings.kgc`; Norges beste, totalen og gjesteflettingen følger båten.
+
 ## Strøket 29.11.2026 (steg 158, Jonas' økt, gren `ccr-a5594d95-86ut9u`)
 
 - **HS5b ventet på fletting og på at de tolv feilmerkene ble fjernet** (steg 154). PR #238 ble flettet 27.11.2026 og kom i produksjon 28.11.2026. De 13 åpne merkene (alle fra regelen før HS5b) ble fjernet 29.11.2026 med tellerne sine, og bryteren «Ute av topplistene» ble slått på, etter Jonas' «Fjern og slå på».
