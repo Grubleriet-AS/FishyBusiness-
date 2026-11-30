@@ -68,11 +68,25 @@ async def main():
           await fixClaim(); const none = {calls:__calls.map(c => c[0]), took:__took, off:SAVE_OFF};
           __calls.length = 0; get = {data:'KYST2:abc', rev:9, saved_at:'2026-11-30T08:00:00Z', device:'dev1'}; const type0 = S.boat.type; await fixClaim();
           const d = __calls.find(c => c[0] === 'fix_done'), r = {none, calls:__calls.map(c => c[0]), fid:d && d[1].fid, done:d && d[1].done, took:__took, off:SAVE_OFF, note:sessionStorage.getItem('dsb_note'), same:S.boat.type === type0};
+          // the save in between: the conflict asks first (cloudConflict), and no choice between two games is offered
+          SAVE_OFF = false; sessionStorage.removeItem('dsb_note'); __took = null; TAB.held = true; CLOUD.choosing = false;
+          await cloudConflict({device:null, summary:{}}, true); TAB.held = false;
+          r.conf = {took:!!__took, choosing:!!CLOUD.choosing, box:!!document.querySelector('.cg-btn')};
+          __rows = [{id:32, kind:'undo', data:{from:'plastsjark', to:'kyst21'}}]; r.other = await fixBackNow();
           SAVE_OFF = false; sessionStorage.removeItem('dsb_note'); return r; })()""")
         print(ok(r6['none']['calls'] == ['fix_pending', 'save_get'] and r6['none']['took'] is None and r6['none']['off'] is False
                  and r6['calls'] == ['fix_pending', 'save_get', 'fix_done'] and r6['fid'] == 31 and r6['done'] is True and r6['took'] == {'data': 'KYST2:abc', 'rev': 9, 'device': None, 'kept': False}
-                 and r6['off'] is True and 'endret utenfor spillet' in (r6['note'] or '') and r6['same']),
-              'the account set back by the server: told done, the note laid, the account\'s save loaded and nothing saved over it; the row after it waits for the next start', r6)
+                 and r6['off'] is True and 'endret utenfor spillet' in (r6['note'] or '') and r6['same'] and r6['conf'] == {'took': True, 'choosing': False, 'box': False} and r6['other'] is False),
+              'the account set back by the server: told done, the note laid, the account\'s save loaded and nothing saved over it; the row after it waits for the next start; a save that meets the changed account loads it too, before any choice between two games', r6)
+        # 30.11.2026: the company set back after a save was written in (kind 'nullstill', core resetApply): done once, said, saved, told
+        r7 = await pg.evaluate("""(async () => { __calls.length = 0; __saveOk = true; cloudRpc = async (fn, a) => { __calls.push([fn, JSON.parse(JSON.stringify(a || {}))]); if (fn === 'fix_pending') return __rows; return null; };
+          S.boat.type = 'kyst21'; applyVessel(); S.cash = 510319045; const n0 = S.msgs.length;
+          __rows = [{id:51, kind:'nullstill', data:{type:'sjark', cash:118200, loan:912889}, note:null}]; await fixClaim(); await fixClaim();
+          const d = __calls.filter(c => c[0] === 'fix_done'); return {type:S.boat.type, cash:Math.round(S.cash), debt:Math.round(debt()), fleet:S.fleet.length, msgs:S.msgs.filter(m => /endret utenfor spillet/.test(m.no || '')).length, msg:(S.msgs.find(m => /endret utenfor spillet/.test(m.no || '')) || {}).no || '',
+            done:d.map(c => c[1].done), order:__calls.map(c => c[0])}; })()""")
+        print(ok(r7['type'] == 'sjark' and r7['cash'] == 118200 and r7['debt'] == 912889 and r7['fleet'] == 1 and r7['msgs'] == 1 and 'endret utenfor spillet' in r7['msg'] and r7['done'] == [True, True]
+                 and r7['order'][:3] == ['fix_pending', 'save', 'fix_done']),
+              'the company set back by the admin: one sjark, the cash and the loan from the books, said once, saved and told; the second round does nothing again', r7)
         print(ok(not errs), 'no page errors', errs[:3])
         await br.close()
 asyncio.run(main())

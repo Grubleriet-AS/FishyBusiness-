@@ -33,6 +33,15 @@ export default async function (t){
   { const o = {cash:123456.5, stats:{}}; const a = auditSave(o); t.eq([a.ok, a.drift, a.breaks.length, a.n], [true, 123457, 0, 0], 'en lagring uten regnskap: ingen rekke å lese, driften er kassa'); }
   { const a = auditSave({cash:10, stats:{y:{2026:{fisk:100, _dep:5000, _tax:900}}}}); t.eq(a.drift, -90, 'summer som ikke flytter penger (_dep, _tax), telles ikke'); }
   t.eq([auditSave({}).ok, auditSave(null).ok, auditSave({cash:'x'}).why], [false, false, 'no cash'], 'uten kasse kan den ikke leses');
+  // ---- found by the independent check: a save from before the books says so (its drift moves when the books are made), a number no
+  // account can hold is not read, the last break carries no time (it is the same break when the next posting comes), and a packed bomb
+  // is stopped before it takes the memory
+  t.eq([auditSave({cash:5, stats:{}}).books, auditSave({cash:5, stats:{y:{}}}).books, a1.books], [false, true, true], 'lagringen sier om den har regnskapet');
+  t.eq([auditSave({cash:1e22, stats:{y:{}}}).why, auditSave({cash:5, stats:{y:{2026:{fisk:-1e30}}}}).why], ['range', 'range'], 'en kasse eller en sum ingen konto kan ha, leses ikke');
+  { const o = JSON.parse(JSON.stringify(S)); o.cash += 9000; const a = auditSave(o); t.eq([a.breaks.length, a.breaks[0].t, a.breaks[0].jump], [1, null, 9000], 'bruddet etter siste postering har ingen tid'); }
+  { const { readFileSync } = await import('node:fs'), sql = readFileSync(new URL('../../supabase/migrations/20261130150000_bokrevisjon.sql', import.meta.url), 'utf8'), m = sql.match(/function public\.bok_start\(\)[^$]*\$\$ select (\d+)::bigint/);
+    t.eq(m && +m[1], START, 'bok_start() i migreringen er START_KR i spillet'); }
+  { const bomb = 'KYST2:' + gzipSync(Buffer.alloc(40e6, 32)).toString('base64'), r = await auditCode(bomb); t.eq(r.why, 'size', '40 MB mellomrom pakket til ' + Math.round(bomb.length / 1000) + ' kB stoppes ved grensa'); }
   // ---- the save as it is stored
   const code = 'KYST2:' + gzipSync(Buffer.from(JSON.stringify(S))).toString('base64'), ac = await auditCode(code);
   t.eq([ac.ok, ac.drift, ac.breaks.length], [true, START, 0], 'lagringskoden (KYST2, gzip, base64) pakkes ut og leses likt');

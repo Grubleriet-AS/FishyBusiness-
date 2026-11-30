@@ -6807,3 +6807,12 @@
 2026-11-30 14:57	ccr-26223d0c-yhvnxv	314b714+	korrtest	OK	5	lite	alene	
 2026-11-30 14:57	ccr-26223d0c-yhvnxv	314b714+	korrtest	FEIL	5	lite	alene	FEIL the account set back by the server: told done, the note laid, the account's save loaded and nothing saved over it; the row after it waits for the next star
 2026-11-30 14:57	ccr-26223d0c-yhvnxv	314b714+	admintest	OK	14	lite	alene	
+2026-11-30 15:10	ccr-26223d0c-yhvnxv	20f12be+	korrtest	FEIL	8	lite	samtidig	FEIL the company set back by the admin: one sjark, the cash and the loan from the books, said once, saved and told; the second round does nothing again {'type':
+2026-11-30 15:10	ccr-26223d0c-yhvnxv	20f12be+	admintest	OK	16	lite	samtidig	
+2026-11-30 15:10	ccr-26223d0c-yhvnxv	20f12be+	korrtest	OK	5	lite	alene	
+2026-11-30 15:21	ccr-26223d0c-yhvnxv	20f12be+	korrtest	FEIL	5	lite	samtidig	FEIL the account set back by the server: told done, the note laid, the account's save loaded and nothing saved over it; the row after it waits for the next star
+2026-11-30 15:21	ccr-26223d0c-yhvnxv	20f12be+	admintest	OK	15	lite	samtidig	
+2026-11-30 15:21	ccr-26223d0c-yhvnxv	20f12be+	cloudtest	OK	29	lite	samtidig	
+2026-11-30 15:22	ccr-26223d0c-yhvnxv	20f12be+	synctest	OK	72	lite	samtidig	
+2026-11-30 15:22	ccr-26223d0c-yhvnxv	20f12be+	korrtest	OK	4	lite	alene	
+2026-11-30 15:27	ccr-26223d0c-yhvnxv	20f12be+	admintest	OK	14	lite	alene	

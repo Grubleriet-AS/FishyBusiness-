@@ -1815,35 +1815,54 @@ def main():
             nxt = lambda: {r['p']: r for r in json.loads(srv("select public.audit_next(40)"))}
             def done(k, res):
                 r = nxt().get(hid(k)); return json.loads(srv("select public.audit_done('%s', %d, '%s', '%s')" % (hid(k), r['rev'], r['at'], json.dumps(res)))) if r else None
-            whole = lambda drift=2000: {'ok': True, 'cash': 50000, 'drift': drift, 'breaks': [], 'up': 0, 'n': 40}
-            broke = lambda jump, drift: {'ok': True, 'cash': 50000 + jump, 'drift': drift, 'breaks': [{'i': 7, 't': 100, 'jump': jump, 'bal': 50000 + jump}], 'up': jump, 'n': 41}
+            whole = lambda drift=2000, books=True: {'ok': True, 'books': books, 'cash': 50000, 'drift': drift, 'breaks': [], 'up': 0, 'n': 40}
+            broke = lambda jump, drift: {'ok': True, 'books': True, 'cash': 50000 + jump, 'drift': drift, 'breaks': [{'i': 7, 't': 100, 'jump': jump, 'bal': 50000 + jump}], 'up': jump, 'n': 41}
+            rose = lambda drift: {'ok': True, 'books': True, 'cash': 815500, 'drift': drift, 'breaks': [], 'up': 0, 'n': 40}
             bflags = lambda k: json.loads(sql("select coalesce(jsonb_agg(jsonb_build_object('over', over, 'n', n, 'open', cleared_at is null, 'restore', data ->> 'restore') order by id), '[]'::jsonb)::text from public.cheat_flags where player_id = '%s' and kind = 'bok'" % hid(k)))
             cashOf = lambda k: sql("select summary ->> 'cash' from public.saves where player_id = '%s'" % hid(k))
+            hist = lambda k: sql("select coalesce(string_agg(summary ->> 'cash', ',' order by created_at, id), '') from public.save_hist where player_id = '%s'" % hid(k))
             hsave('Ba', 15000, 'sjark', debt=20000); hsave('Ba', 16000, 'sjark', debt=20000)
-            BK['next'] = hid('Ba') in nxt(); BK['whole'] = done('Ba', whole()); BK['after'] = hid('Ba') in nxt()
+            BK['next'] = hid('Ba') in nxt(); BK['whole'] = done('Ba', whole(5000)); BK['after'] = hid('Ba') in nxt()
             BK['row'] = sql("select drift || ':' || (clean_at is not null) from public.save_audit where player_id = '%s'" % hid('Ba'))
             # the switch off: 3 722 kr written in is marked, the save stands, and the same breach read once more is not a second one
-            hsave('Ba', 19722, 'sjark', debt=20000); BK['small'] = done('Ba', broke(3722, 5722)); BK['smallF'] = bflags('Ba'); BK['smallCash'] = cashOf('Ba')
-            sql("update public.saves set rev = rev + 1 where player_id = '%s'" % hid('Ba')); done('Ba', broke(3722, 5722)); BK['again'] = bflags('Ba')
-            BK['manual'] = [sql("select public.admin_bok_restore(%s)" % sql("select id from public.cheat_flags where player_id = '%s' and kind = 'bok'" % hid('Ba')), H['Ba'], 'authenticated', expect_err=True)[0],
-                            sql("select public.admin_bok_restore(%s)" % sql("select id from public.cheat_flags where player_id = '%s' and kind = 'bok'" % hid('Ba')), AD2, 'authenticated')]
+            hsave('Ba', 19722, 'sjark', debt=20000); BK['small'] = done('Ba', broke(3722, 8722)); BK['smallF'] = bflags('Ba'); BK['smallCash'] = cashOf('Ba')
+            sql("update public.saves set rev = rev + 1 where player_id = '%s'" % hid('Ba')); done('Ba', dict(broke(3722, 8722), breaks=[{'i': 9, 't': 160, 'jump': 3722, 'bal': 53722}])); BK['again'] = bflags('Ba')
+            fid = lambda k: sql("select id from public.cheat_flags where player_id = '%s' and kind = 'bok' and cleared_at is null" % hid(k))
+            BK['manual'] = [sql("select public.admin_bok_restore(%s)" % fid('Ba'), H['Ba'], 'authenticated', expect_err=True)[0], sql("select public.admin_bok_restore(%s)" % fid('Ba'), AD2, 'authenticated')]
             BK['manualCash'] = cashOf('Ba'); BK['fix'] = sql("select count(*) from public.fixes where player_id = '%s' and kind = 'tilbake' and done_at is null" % hid('Ba'))
-            BK['pend'] = json.loads(sql("select public.fix_pending()", H['Ba'], 'authenticated'))
-            BK['backWhole'] = done('Ba', whole()); BK['backF'] = bflags('Ba'); BK['clean'] = sql("select (done_at is not null)::text from public.save_clean where player_id = '%s'" % hid('Ba'))
-            # the switch on: set back by itself; a drift that has risen with no break in the chain is a breach too, a lower one is not
+            BK['pend'] = json.loads(sql("select public.fix_pending()", H['Ba'], 'authenticated')); BK['hist'] = hist('Ba')
+            BK['prev'] = sql("select prev_summary ->> 'cash' from public.save_clean where player_id = '%s'" % hid('Ba'))
+            # the save the server put back, read whole, takes no mark away; the first whole save the game makes from it does, and closes the row
+            BK['backSelf'] = done('Ba', whole(5000)); BK['backSelfF'] = [f['open'] for f in bflags('Ba')]
+            hsave('Ba', 15100, 'sjark', debt=20000); BK['backWhole'] = done('Ba', whole(5000)); BK['backF'] = [f['open'] for f in bflags('Ba')]
+            BK['clean'] = sql("select (done_at is not null)::text from public.save_clean where player_id = '%s'" % hid('Ba')) + '/' + sql("select count(*) from public.fixes where player_id = '%s' and kind = 'tilbake' and done_at is null" % hid('Ba'))
+            # the switch on: set back by itself; a drift that has risen with no break in the chain is a breach too. The written-in save
+            # the game kept meanwhile is not the one put back the second time, and the mark stands while the game writes it back
             BK['setPl'] = sql("select public.admin_bok_set(true)", H['Ba'], 'authenticated', expect_err=True)[0]; sql("select public.admin_bok_set(true)", AD2, 'authenticated')
-            hsave('Bb', 15000, 'sjark', debt=20000); hsave('Bb', 15500, 'sjark', debt=20000); done('Bb', whole()); hsave('Bb', 815500, 'sjark', debt=20000)
-            BK['auto'] = done('Bb', {'ok': True, 'cash': 815500, 'drift': 802000, 'breaks': [], 'up': 0, 'n': 40}); BK['autoCash'] = cashOf('Bb'); BK['autoF'] = bflags('Bb')
-            hsave('Bb', 815500, 'sjark', debt=20000); BK['loop'] = done('Bb', {'ok': True, 'cash': 815500, 'drift': 802000, 'breaks': [], 'up': 0, 'n': 40}); BK['loopCash'] = cashOf('Bb'); BK['loopF'] = bflags('Bb')
-            BK['lower'] = done('Bb', whole(1500)); BK['lowerF'] = [f['open'] for f in bflags('Bb')]
-            # no kept save from before: the mark stays and says so; «Fjern merket» takes the drift as it is; a save that cannot be read is noted
+            hsave('Bb', 15000, 'sjark', debt=20000); hsave('Bb', 15500, 'sjark', debt=20000); done('Bb', whole(5000)); hsave('Bb', 815500, 'sjark', debt=20000); hsave('Bb', 815600, 'sjark', debt=20000)
+            BK['histB'] = hist('Bb'); BK['auto'] = done('Bb', rose(805000)); BK['autoCash'] = cashOf('Bb'); BK['autoF'] = bflags('Bb'); BK['histB2'] = hist('Bb')
+            done('Bb', whole(5000)); hsave('Bb', 815500, 'sjark', debt=20000); BK['loop'] = done('Bb', rose(805000)); BK['loopCash'] = cashOf('Bb'); BK['loopF'] = [(f['n'], f['open']) for f in bflags('Bb')]
+            # what is no breach: a lower drift, a new game's drift from any drift, a save from before the books that gets them, and
+            # the two kroner of slack only once
+            for k in ('Bd', 'Be', 'Bf'):
+                H[k] = {'sub': hid(k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H[k], 'authenticated'); hsave(k, 15000, 'sjark', debt=20000)
+            done('Bd', whole(15000)); hsave('Bd', 15001, 'sjark', debt=20000); BK['lower'] = [done('Bd', whole(9000))['whole']]; hsave('Bd', 15002, 'sjark', debt=20000); BK['lower'].append(done('Bd', whole(-19500))['whole'])
+            hsave('Bd', 2000, 'trebat'); BK['lower'].append(done('Bd', whole(2000))['whole']); BK['lowerF'] = bflags('Bd')
+            done('Be', whole(50000, books=False)); hsave('Be', 15001, 'sjark', debt=20000); BK['mig'] = done('Be', whole(80000))['whole']; hsave('Be', 15002, 'sjark', debt=20000); BK['migThen'] = done('Be', whole(80500))['whole']
+            done('Bf', whole(5000)); BK['slack'] = []
+            for i in range(3): hsave('Bf', 15010 + i, 'sjark', debt=20000); BK['slack'].append(done('Bf', whole(5002 + 2 * i))['whole'])
+            # no kept save from before: the mark stays and says so; «Fjern merket» takes the break and the drift as they are, also when
+            # the break has moved in the chain; a save that cannot be read, or with a number no account holds, is noted and marks nothing
             hsave('Bc', 900000, 'sjark', debt=890000); BK['none'] = done('Bc', broke(880000, 882000)); BK['noneF'] = bflags('Bc')
-            sql("select public.admin_cheat_clear(%s)" % sql("select id from public.cheat_flags where player_id = '%s' and kind = 'bok' and cleared_at is null" % hid('Bc')), AD2, 'authenticated')
-            BK['cleared'] = done('Bc', whole(882000)); BK['clearedF'] = [f['open'] for f in bflags('Bc')]
-            hsave('Bc', 900001, 'sjark', debt=890000); BK['unread'] = done('Bc', {'ok': False, 'why': 'unreadable'}); BK['unreadF'] = [f['open'] for f in bflags('Bc')]
+            sql("select public.admin_cheat_clear(%s)" % fid('Bc'), AD2, 'authenticated')
+            BK['cleared'] = done('Bc', dict(broke(880000, 882000), breaks=[{'i': 3, 't': 100, 'jump': 880000, 'bal': 1}])); BK['clearedF'] = [f['open'] for f in bflags('Bc')]
+            hsave('Bc', 900001, 'sjark', debt=890000); BK['unread'] = [done('Bc', {'ok': False, 'why': 'unreadable'}).get('read')]
+            hsave('Bc', 900002, 'sjark', debt=890000); BK['unread'].append(done('Bc', {'ok': True, 'books': True, 'cash': 1, 'drift': '10000000000000000000000', 'breaks': []}).get('read'))
+            hsave('Bc', 900003, 'sjark', debt=890000); BK['unread'].append(done('Bc', {'ok': True, 'books': True, 'cash': 1, 'breaks': []}).get('read')); BK['unreadF'] = [f['open'] for f in bflags('Bc')]
             BK['adm'] = json.loads(sql("select public.admin_bok()", AD2, 'authenticated'))
             BK['priv'] = [sql(q, H['Ba'], 'authenticated', expect_err=True)[0] for q in ("select public.audit_next(5)", "select public.audit_done('%s', 1, now(), '{}')" % hid('Ba'), "select public.bok_restore('%s')" % hid('Ba'),
                           "select public.admin_bok()", "select count(*) from public.save_audit", "select count(*) from public.save_clean", "select public.bok_on()")]
+            BK['kind'] = sql("insert into public.fixes (player_id, kind, data) values ('%s', 'nullstill', '{\"type\":\"sjark\",\"cash\":118200}') returning kind" % hid('Bc'))
             BK['privAal1'] = sql("select public.admin_bok()", AD1, 'authenticated', expect_err=True)[0]
             sql("select public.admin_bok_set(false)", AD2, 'authenticated')
         except Exception as e: BK['err'] = str(e)[:300]
@@ -1911,21 +1930,23 @@ def main():
         print(ok([f['kind'] for f in HW['p']] == ['cash'] and HW['pIn'] == '1150000'), "HS5b: a purchase at the broker's lets the type bought in, and another boat written in beside it counts", {k: HW[k] for k in ('p', 'pIn')})
         print(ok(all(HW['priv'])), 'HS5b: a player cannot call the new helpers', HW['priv'])
         g = BK.get
-        print(ok(not g('err') and g('next') is True and (g('whole') or {}).get('whole') is True and g('after') is False and g('row') == '2000:true'),
+        print(ok(not g('err') and g('next') is True and (g('whole') or {}).get('whole') is True and g('after') is False and g('row') == '5000:true'),
               'Steg 176: a save not read yet is handed to the audit once, and a whole one is noted with its drift', {k: g(k) for k in ('err', 'next', 'whole', 'after', 'row')})
         print(ok((g('small') or {}).get('whole') is False and (g('small') or {}).get('restore') is None and [(f['over'], f['n'], f['open']) for f in g('smallF') or []] == [(3722, 1, True)] and g('smallCash') == '19722' and [f['n'] for f in g('again') or []] == [1]),
               'Steg 176: 3 722 kr written in is a mark of the kind bok; with the switch off the save stands, and the same breach read again is not a second one', {k: g(k) for k in ('small', 'smallF', 'smallCash', 'again')})
-        print(ok(g('manual') == [True, 'ok'] and g('manualCash') == '15000' and g('fix') == '1' and [f['kind'] for f in g('pend') or []] == ['tilbake']),
-              'Steg 176: «Sett tilbake» (the admin only) puts the newest kept save from before the last whole one in its place and tells the game', {k: g(k) for k in ('manual', 'manualCash', 'fix', 'pend')})
-        print(ok((g('backWhole') or {}).get('whole') is True and [f['open'] for f in g('backF') or []] == [False] and g('clean') == 'true'),
-              'Steg 176: a whole save read after the account was set back takes the mark away', {k: g(k) for k in ('backWhole', 'backF', 'clean')})
-        print(ok(g('setPl') is True and (g('auto') or {}).get('restore') == 'ok' and g('autoCash') == '15000' and [(f['over'], f['open'], f['restore']) for f in g('autoF') or []] == [(800000, True, 'ok')]
-                 and (g('loop') or {}).get('restore') == 'ok' and g('loopCash') == '15000' and [f['n'] for f in g('loopF') or []] == [1] and (g('lower') or {}).get('whole') is True and g('lowerF') == [False]),
-              'Steg 176: with the switch on (the admin only) a drift that has risen sets the save back by itself, a game that writes it back is set back again, and a lower drift is no breach', {k: g(k) for k in ('setPl', 'auto', 'autoCash', 'autoF', 'loop', 'loopCash', 'loopF', 'lower', 'lowerF')})
+        print(ok(g('manual') == [True, 'ok'] and g('manualCash') == '15000' and g('fix') == '1' and [f['kind'] for f in g('pend') or []] == ['tilbake'] and g('hist') == '15000,15000' and g('prev') == '19722'),
+              'Steg 176: «Sett tilbake» (the admin only) puts the newest kept save from before the last whole one in its place, tells the game, takes the kept saves from after it away and keeps the one it took out', {k: g(k) for k in ('manual', 'manualCash', 'fix', 'pend', 'hist', 'prev')})
+        print(ok((g('backSelf') or {}).get('whole') is True and g('backSelfF') == [True] and (g('backWhole') or {}).get('whole') is True and g('backF') == [False] and g('clean') == 'true/0'),
+              "Steg 176: the save the server put back takes no mark away when it is read; the first whole save the game makes from it does, and closes the row the game was told with", {k: g(k) for k in ('backSelf', 'backSelfF', 'backWhole', 'backF', 'clean')})
+        print(ok(g('setPl') is True and g('histB') == '15000,15000,15500,815500' and (g('auto') or {}).get('restore') == 'ok' and g('autoCash') == '15000' and [(f['over'], f['open'], f['restore']) for f in g('autoF') or []] == [(800000, True, 'ok')] and g('histB2') == '15000,15000'
+                 and (g('loop') or {}).get('restore') == 'ok' and g('loopCash') == '15000' and g('loopF') == [(2, True)]),
+              'Steg 176: with the switch on (the admin only) a drift that has risen sets the save back by itself; the written-in save the game had kept goes, a game that writes it back is set back to the same whole save again (counted on the same mark), and the mark stands meanwhile', {k: g(k) for k in ('setPl', 'histB', 'auto', 'autoCash', 'autoF', 'histB2', 'loop', 'loopCash', 'loopF')})
+        print(ok(g('lower') == [True, True, True] and g('lowerF') == [] and g('mig') is True and g('migThen') is False and g('slack') == [True, False, False]),
+              "Steg 176: a lower drift, a new game's drift and a save from before the books that gets them are no breach (a rise after that is); the two kroner of slack are given once, not with every save", {k: g(k) for k in ('lower', 'lowerF', 'mig', 'migThen', 'slack')})
         print(ok((g('none') or {}).get('restore') == 'none' and [(f['open'], f['restore']) for f in g('noneF') or []] == [(True, 'none')] and (g('cleared') or {}).get('whole') is True and g('clearedF') == [False]
-                 and (g('unread') or {}).get('read') is False and g('unreadF') == [False]),
-              'Steg 176: with no kept save from before the mark stays and says so; «Fjern merket» takes the drift as it is; a save that cannot be read is noted and marks nothing', {k: g(k) for k in ('none', 'noneF', 'cleared', 'clearedF', 'unread', 'unreadF')})
-        print(ok(all(g('priv') or [False]) and g('privAal1') is True and (g('adm') or {}).get('on') is True and (g('adm') or {}).get('back', 0) >= 2), 'Steg 176: a player and an admin without the second factor reach none of it', {k: g(k) for k in ('priv', 'privAal1', 'adm')})
+                 and g('unread') == [False, False, False] and g('unreadF') == [False]),
+              'Steg 176: with no kept save from before the mark stays and says so; «Fjern merket» takes the break and the drift as they are, also when the break has moved in the chain; a save that cannot be read, or with a number no account holds, is noted and marks nothing', {k: g(k) for k in ('none', 'noneF', 'cleared', 'clearedF', 'unread', 'unreadF')})
+        print(ok(all(g('priv') or [False]) and g('privAal1') is True and g('kind') == 'nullstill' and (g('adm') or {}).get('on') is True and (g('adm') or {}).get('back', 0) >= 2), 'Steg 176: a player and an admin without the second factor reach none of it', {k: g(k) for k in ('priv', 'privAal1', 'adm', 'kind')})
         print(ok(HW['lMove'] == 0 and HW['lRise'] == 1), 'HS5b: the older list of jumps in the cash (cash_flags) does not count money moved from the savings, and still has a real jump', {k: HW[k] for k in ('lMove', 'lRise')})
         print(ok(all(HS['off'][k] for k in ex) and not any(HS['on'][k] for k in ex) and HS['off']['open'] - HS['on']['open'] >= w3 and HS['off']['evKg'] - HS['on']['evKg'] == w3
                  and HS['cfgPl'] and HS['cfgBad']),

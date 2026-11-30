@@ -203,7 +203,7 @@ Placeholder prices (NOK/kg, grade A) – to be tuned
   - 439 `reqFill(eq, type)`
   - 457 `lsaOf(V)`
 
-## `src/js/core/03-simulation.js` (1611 linjer)
+## `src/js/core/03-simulation.js` (1645 linjer)
 
 fleet: each vessel keeps its own state; the company holds the rest. The simulation steps through the vessels one at a
 
@@ -406,50 +406,53 @@ fleet: each vessel keeps its own state; the company holds the rest. The simulati
   - 1334 `finance(x, months)`
 - **1337** an admin's correction: a vessel bought by trade-in, taken back (26.11.2026, Jonas: «Gi han tilbake båten og pengene som om kjøpet
   - 1348 `undoBuyKr(to, from)`
-  - 1360 `undoBuyWhy(d)`
-  - 1374 `undoBuyApply(d)`
-  - 1407 `lenGroup()`
-  - 1408 `codLimits(H)`
-  - 1413 `codOpen(H)`
-  - 1414 `codLimitNow(H)`
-- **1415** haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub.
-  - 1451 `haillBoost()`
-  - 1452 `haillLeft()`
-  - 1453 `haillStage()`
-  - 1455 `haillF()`
-  - 1456 `luck(sp)`
-  - 1460 `haillCap()`
-  - 1469 `haillInit()`
-  - 1477 `haillFromSrv(loc, srv, wait)`
-  - 1484 `srvToT(m, srvNow, t, world)`
-  - 1485 `tToSrv(m, srvNow, t, world)`
-  - 1488 `boostSrv(list, stack, now)`
-  - 1490 `haillMirror(list, used)`
-  - 1494 `haillStock(inv, srv, used)`
-  - 1499 `giveHaill(type, how, id)`
-  - 1504 `useHaill(type)`
-  - 1518 `pubEvening(H)`
-  - 1519 `pubOpen(H)`
-  - 1522 `capHold()`
-  - 1524 `cargoRoom()`
-  - 1526 `cargoMin(kg)`
-- **1527** the daily login bonus: each real calendar day you open the game adds a point to a bonus on the fish price; each day
-  - 1530 `streakState()`
-  - 1531 `streakPct()`
-  - 1532 `streakTouch()`
-- **1543** cold: effective temperature from air temperature and wind, plus wet from rain, snow and spray. Cold, wet hands fish worse;
-  - 1547 `effTemp(H)`
-  - 1548 `coldPen(H, hs)`
-- **1555** orders from buyers and customers: species, amount, quality, deadline and a price premium; reputation builds with each buyer
-  - 1570 `gradeOk(g, q)`
-  - 1571 `ordState()`
-  - 1574 `custNear(c)`
-  - 1579 `repOf(id)`
-  - 1581 `bkOrderable(H)`
-  - 1583 `bkPlant(id)`
-  - 1584 `custSp(c)`
-  - 1585 `spCatchable(sp, H)`
-  - 1587 `ordersTick(H)`
+- **1360** an admin's correction after a save was written in from outside the game (30.11.2026; Jonas, about an account that wrote
+  - 1367 `resetWhy(d)`
+  - 1372 `resetApply(d)`
+  - 1394 `undoBuyWhy(d)`
+  - 1408 `undoBuyApply(d)`
+  - 1441 `lenGroup()`
+  - 1442 `codLimits(H)`
+  - 1447 `codOpen(H)`
+  - 1448 `codLimitNow(H)`
+- **1449** haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub.
+  - 1485 `haillBoost()`
+  - 1486 `haillLeft()`
+  - 1487 `haillStage()`
+  - 1489 `haillF()`
+  - 1490 `luck(sp)`
+  - 1494 `haillCap()`
+  - 1503 `haillInit()`
+  - 1511 `haillFromSrv(loc, srv, wait)`
+  - 1518 `srvToT(m, srvNow, t, world)`
+  - 1519 `tToSrv(m, srvNow, t, world)`
+  - 1522 `boostSrv(list, stack, now)`
+  - 1524 `haillMirror(list, used)`
+  - 1528 `haillStock(inv, srv, used)`
+  - 1533 `giveHaill(type, how, id)`
+  - 1538 `useHaill(type)`
+  - 1552 `pubEvening(H)`
+  - 1553 `pubOpen(H)`
+  - 1556 `capHold()`
+  - 1558 `cargoRoom()`
+  - 1560 `cargoMin(kg)`
+- **1561** the daily login bonus: each real calendar day you open the game adds a point to a bonus on the fish price; each day
+  - 1564 `streakState()`
+  - 1565 `streakPct()`
+  - 1566 `streakTouch()`
+- **1577** cold: effective temperature from air temperature and wind, plus wet from rain, snow and spray. Cold, wet hands fish worse;
+  - 1581 `effTemp(H)`
+  - 1582 `coldPen(H, hs)`
+- **1589** orders from buyers and customers: species, amount, quality, deadline and a price premium; reputation builds with each buyer
+  - 1604 `gradeOk(g, q)`
+  - 1605 `ordState()`
+  - 1608 `custNear(c)`
+  - 1613 `repOf(id)`
+  - 1615 `bkOrderable(H)`
+  - 1617 `bkPlant(id)`
+  - 1618 `custSp(c)`
+  - 1619 `spCatchable(sp, H)`
+  - 1621 `ordersTick(H)`
 
 ## `src/js/core/03b-sea.js` (313 linjer)
 
@@ -3850,7 +3853,7 @@ SOUND (the user's wish 03.10.2026)
 - **144** the music (Jonas 05.10.2026: «rolig ambient instrumentaler som svak stemning i bakgrunnen. Må kunne skrus av i innstillinger»)
 - **312** the whistle and the bell (Ø11.2; sjøveisreglene FOR-1975-12-01-5 rules 32-35 and vedlegg III, read 06.11.2026)
 
-## `src/js/ui/10f-cloud.js` (1147 linjer)
+## `src/js/ui/10f-cloud.js` (1149 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -3932,33 +3935,33 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 756 `cloudPlayHere()`
   - 766 `cloudCheckHead()`
   - 775 `cloudConflict(cl, moved)`
-  - 809 `cloudHist()`
-  - 814 `cloudRestore(id)`
-- **825** what is measured: the game's own functions, wrapped once they are all defined
-  - 826 `cloudHooks()`
-- **857** the account card in Settings
-  - 858 `cloudCard()`
-  - 882 `histRows()`
-  - 894 `cloudAccountDel()`
-  - 905 `cloudMediaDel()`
-  - 911 `cloudAct(a, d)`
-- **947** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 956 `guestHave()`
-  - 962 `guestAsk(why)`
-  - 988 `nameWhy(v)`
-  - 1005 `namesKept()`
-  - 1006 `namesKeep(o)`
-  - 1008 `namesApply()`
-  - 1016 `nameTake(n, quiet)`
-  - 1026 `nameCheck()`
-  - 1047 `nameSuggest()`
-  - 1056 `nameAsk(why, reason)`
-  - 1081 `guestOpenAsk()`
-  - 1093 `nameNudge(force)`
-  - 1108 `guestNudge(step)`
-  - 1120 `guestLogin(src)`
-  - 1126 `guestRegister(signIn)`
-  - 1141 `guestGift()`
+  - 811 `cloudHist()`
+  - 816 `cloudRestore(id)`
+- **827** what is measured: the game's own functions, wrapped once they are all defined
+  - 828 `cloudHooks()`
+- **859** the account card in Settings
+  - 860 `cloudCard()`
+  - 884 `histRows()`
+  - 896 `cloudAccountDel()`
+  - 907 `cloudMediaDel()`
+  - 913 `cloudAct(a, d)`
+- **949** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 958 `guestHave()`
+  - 964 `guestAsk(why)`
+  - 990 `nameWhy(v)`
+  - 1007 `namesKept()`
+  - 1008 `namesKeep(o)`
+  - 1010 `namesApply()`
+  - 1018 `nameTake(n, quiet)`
+  - 1028 `nameCheck()`
+  - 1049 `nameSuggest()`
+  - 1058 `nameAsk(why, reason)`
+  - 1083 `guestOpenAsk()`
+  - 1095 `nameNudge(force)`
+  - 1110 `guestNudge(step)`
+  - 1122 `guestLogin(src)`
+  - 1128 `guestRegister(signIn)`
+  - 1143 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (210 linjer)
 
@@ -4160,13 +4163,15 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
 
 - **1** The profile and the founders' badge (Jonas 16.11.2026, before the launch: «profil-side med brukernavn, fartstid, ferdigheter,
 
-## `src/js/ui/10w-fix.js` (77 linjer)
+## `src/js/ui/10w-fix.js` (103 linjer)
 
 ---- an admin's correction, delivered to this game (26.11.2026; supabase/migrations/20261126120000_fixes.sql, the tab «Korrigering» in
 
 - **1** an admin's correction, delivered to this game (26.11.2026; supabase/migrations/20261126120000_fixes.sql, the tab «Korrigering» in
   - 22 `admfixSaved()`
-  - 28 `fixClaim()`
+  - 30 `fixBack(f)`
+  - 42 `fixBackNow()`
+  - 47 `fixClaim()`
 
 ## `src/js/ui/11-boot.js` (465 linjer)
 

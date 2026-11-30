@@ -27,10 +27,28 @@
 - **Revisjonen** (`supabase/functions/save-audit/audit.mjs`, den samme fila i Edge Function og i enhetstesten): bruddene i rekka (over 2 kr), bruddet etter siste postering, og driften. Ren lesing.
 - **Jobben** (`supabase/functions/save-audit/index.ts`, hvert femte minutt fra `pg_cron`): henter lagringene som ikke er lest (`audit_next`, en konto med åpent merke først), leser dem og gir svaret til databasen (`audit_done`).
 - **Databasen avgjør** (`20261130150000_bokrevisjon.sql`): en hel lagring noteres med driften og tidspunktet (`save_audit`). Et brudd i rekka, eller en drift som har steget mer enn 2 kr, gir et merke av typen `bok` i `cheat_flags` (ute av listene med `cheat_on`, som de andre typene), én gang per brudd. En lavere drift (nytt spill) er ikke et brudd.
-- **Tilbakestillingen** (`bok_restore`): den nyeste bevarte lagringen (`save_hist`) fra før en hel lagring sist ble lest, legges på kontoens plass i `saves` (én revisjon senere), tas vare på i `save_clean`, og spillet får en rad i `fixes` av typen `tilbake`. `ui/10w-fix.js` sier fra til serveren, legger en melding til oppstarten («Lagringen på kontoen var endret utenfor spillet. Spillet er satt tilbake til den siste lagringen der regnskapet stemte.») og laster kontoens lagring. Merket går bort når en hel lagring er lest etterpå.
+- **Tilbakestillingen** (`bok_restore`): den nyeste bevarte lagringen (`save_hist`) fra før en hel lagring sist ble lest, legges på kontoens plass i `saves` (én revisjon senere). De bevarte lagringene fra etter det tidspunktet tas bort, så verken serveren eller «Tidligere lagringer» i spillet kan legge en av dem tilbake. Lagringen som byttes ut, tas vare på i `save_clean` (`prev_data`), så et feil merke ikke koster spilleren spillet. Spillet får en rad i `fixes` av typen `tilbake`.
+- **I spillet** (`fixBack` og `fixBackNow` i `ui/10w-fix.js`): spillet legger en melding til oppstarten («Lagringen på kontoen var endret utenfor spillet. Spillet er satt tilbake til den siste lagringen der regnskapet stemte.») og laster kontoens lagring. Det skjer også når en lagring møter den endrede kontoen (`cloudConflict` i `ui/10f-cloud.js` spør først), så spilleren ikke får valget mellom to spill.
+- **Merket går bort** når spillet selv har lagret en hel lagring etter tilbakestillingen (en revisjon høyere enn den serveren la inn). Lagringen serveren selv la inn, teller ikke. Raden i `fixes` lukkes da også.
 - **Bryteren** (`bok_cfg`, av fra start): av, et brudd merkes bare, og «Sett tilbake» på merket i fanen Juks setter den ene kontoen tilbake. På: det skjer av seg selv.
-- **Ingenting sperres.** Et spill som skriver den gamle tilstanden tilbake (en eldre versjon som velger «denne enheten» i valget mellom lagringene, eller en som hindrer meldingen), leses igjen innen fem minutter og settes tilbake igjen, og kontoen er ute av listene så lenge merket står.
-- **«Fjern merket»** på et slikt merke tar lagringens drift som den er (triggeren `cheat_flags_bok_cleared`), så den samme driften ikke merkes på nytt.
+- **Ingenting sperres.** Et spill som skriver den gamle tilstanden tilbake (en eldre versjon som velger «denne enheten», eller en som hindrer meldingen), leses igjen innen fem minutter og settes tilbake til den samme hele lagringen, og merket står imens.
+- **Det som ikke er et brudd:** en lavere drift, en drift lik et nytt spills (2 000 kr, `bok_start`), og en lagring fra før regnskapet som får det (`bookMigrate` flytter driften; driften holdes bare mellom to lagringer som begge har regnskapet). De to kronene i slakk gis én gang, ikke per lagring.
+- **«Fjern merket»** på et slikt merke tar lagringen som den er (triggeren `cheat_flags_bok_cleared`): bruddene som ble lest sist, leses ikke igjen (kjent på størrelsen, siden plassen i rekka flytter seg), og driften som leses neste gang, er utgangspunktet.
+- **En lagring som ikke kan leses** (feil format, over 12 MB utpakket, et tall ingen konto kan ha) noteres og merkes ikke; kortet i admin viser hvor mange.
+- **Kontoen uten bevart lagring fra før** («kvotebaronen»): korrigeringen `nullstill` i fanen Korrigering (`resetApply` i `core/03-simulation.js`, Jonas 30.11.2026: «A»). Alle båtene går ut av rederiet (hjemlene tilbake til registeret), én båt av typen admin oppgir, ligger som levert i hjemhavna, kontiene tømmes, og lånet og kassa settes til det regnskapet viste før første brudd. Kassa flyttes med én postering, så rekka er hel; merkene fjernes av Jonas etterpå.
+
+## Den uavhengige kontrollen (30.11.2026)
+
+Kontrollen sjekket de fem punktene og fant feil som er rettet og står i `tests/sqltest.py`, `tests/unit/bokrevisjon.test.mjs` og `tests/korrtest.py`:
+- En lagring fra før regnskapet fikk merke ved første postering (kasse 50 000, årets inntekt 10 000 og kostnader 40 000 ga 30 000 kr «stigning»), og med bryteren på en evig runde. Det samme for «Start på nytt» fra en konto med lav drift.
+- Andre tilbakestilling kunne legge den bevarte jukselagringen på plass, fordi tidspunktet for «sist hel» flyttet seg til tilbakestillingen.
+- Merket gikk bort i neste runde uten at spillet hadde gjort noe.
+- Et tall databasen ikke tar (kasse fra 1e19), eller en pakket bombe (408 kB til 300 MB), stoppet hele køen.
+- «Fjern merket» på et merke med brudd i rekka ga nytt merke innen fem minutter.
+- Et åpent spill fikk valget «Hvilket spill vil du fortsette med?» før meldingen, med en knapp som skrev juksen tilbake.
+- Lagringen som ble byttet ut, ble ikke tatt vare på.
+
+Ikke kontrollert av en uavhengig agent: korrigeringen `nullstill` (bygd etter at kontrollen startet). Den har enhetstest og nettlesertest.
 
 ## Belastningen
 
@@ -43,7 +61,10 @@
 
 - **Ikke målt mot alle lagringene.** Revisjonen er prøvd på tretten ekte lagringer (tolv hele, én skrevet i). Derfor er bryteren av fra start: jobben merker bare, og Jonas ser merkene før noe settes tilbake av seg selv. Et feil merke med bryteren på koster spilleren opptil 35 minutter (bevarte lagringer tas hvert 30. minutt, jobben går hvert femte).
 - **En konto som alt er skrevet i når jobben leser den første gang, uten brudd igjen i de siste 250 posteringene,** får den høye driften som utgangspunkt og merkes ikke.
-- **«kvotebaronen» kan ikke settes tilbake av denne mekanismen:** de ti bevarte lagringene hans er alle tatt etter juksen. Merket vil stå med «ingen bevart lagring fra før bruddet».
+- **«kvotebaronen» kan ikke settes tilbake av automatikken:** de ti bevarte lagringene hans er alle tatt etter juksen. Han settes tilbake med korrigeringen `nullstill` (sjark, 118 200 kr, lån 912 889 kr, lest av regnskapet hans rett før første brudd 30.11.2026 kl. 07:30 UTC).
+- **Et åpent `tilbake` i `fixes` slår av sjekken av kronene for kontoen** (`saves_cheat_check` går ut for enhver åpen korrigering). Regnskapsrevisjonen leser kontoen likevel, og raden lukkes når spillet har lagret en hel lagring.
+- **Fanen Juks har ingen rad av typen «Regnskapet» i demodataene,** så merket og knappen «Sett tilbake» er ikke sett i et skjermbilde, bare teksten (`jkWhy`).
+- **Den som har skrevet i lagringen, ser ikke lenger svaret fra jobben** (den svarer bare `ok`), men kan starte en runde selv; det gir ham ingenting.
 - **Det som ikke er penger** (fangst i rommet, redskap, kvote brukt, haill), sees ikke av regnskapet.
 - **Adressen til Edge Function i cron-jobben er produksjonens** (som for push). På testprosjektet starter jobben derfor en runde i produksjon, ikke i test.
 - **En eldre migrering som kjøres på nytt** (`20261113200000_kapplop.sql`, `20261130120000_cheat_shared.sql`), setter tilbake lista over merketyper uten `bok`, og feiler om det finnes slike merker. Migreringer kjøres ikke på nytt i drift; `tests/sqltest.py` rydder merkene sine før den gjør det.

@@ -25,11 +25,13 @@ serveReported('save-audit', async (req) => {
     if (!rows || !rows.length) break;
     for (const r of rows){
       const res = await auditCode(r.data);
-      const {data: out, error: e2} = await sb.rpc('audit_done', {p: r.p, rv: r.rev, at_: r.at, res});
-      if (e2) throw new Error('audit_done: ' + e2.message);
-      read++; if (!res.ok) unread++; else if (out && out.whole) whole++; else { marked++; if (out && out.restore === 'ok') back++; }
+      let {data: out, error: e2} = await sb.rpc('audit_done', {p: r.p, rv: r.rev, at_: r.at, res});
+      // (an answer the database will not take must not hold the queue: the save is noted as not read, and the round goes on)
+      if (e2){ const again = await sb.rpc('audit_done', {p: r.p, rv: r.rev, at_: r.at, res: {ok: false, why: 'error'}}); out = again.data; if (again.error) throw new Error('audit_done: ' + e2.message); }
+      read++; if (!res.ok || (out && out.read === false)) unread++; else if (out && out.whole) whole++; else if (out && out.ok) { marked++; if (out.restore === 'ok') back++; }
     }
     if (rows.length < BATCH) break;
   }
-  return json({ok: true, read, whole, marked, back, unread, ms: Date.now() - t0});
+  console.log(JSON.stringify({read, whole, marked, back, unread, ms: Date.now() - t0}));   // (the numbers to the function's log; the caller is anyone)
+  return json({ok: true});
 });

@@ -10,18 +10,20 @@
 // account that wrote 777 777 777 kr into its save 30.11.2026 had three breaks, the first of 3 722 kr, and a drift 777 658 416 kr higher.
 // A break in the chain is a proof whatever its size; the drift is held by the server against the one it read last (a new game or a
 // save from before the books has another, and only a rise is a breach).
-export const AUDIT_TOL = 2;   // kroner: the balance is rounded, the cash of an old save may carry øre
+export const AUDIT_TOL = 2, AUDIT_MAX = 9e14, AUDIT_BYTES = 12e6;   // kroner: the balance is rounded, the cash of an old save may carry øre
 
 export function auditSave(o){
   const L = Array.isArray(o && o.ledger) ? o.ledger : [], Y = o && o.stats && o.stats.y && typeof o.stats.y === 'object' ? o.stats.y : {}, num = v => typeof v === 'number' && isFinite(v);
   const cash = num(o && o.cash) ? o.cash : null, breaks = [];
   if (cash == null) return {ok:false, why:'no cash', cash:null, drift:null, breaks, n:L.length};
+  if (Math.abs(cash) > AUDIT_MAX) return {ok:false, why:'range', breaks:[], n:L.length};   // (a number no account in the database can hold)
   for (let i = 1; i < L.length; i++){ const a = L[i - 1], b = L[i]; if (!a || !b || !num(a.bal) || !num(b.bal) || !num(b.kr)) continue;
-    const jump = b.bal - a.bal - b.kr; if (Math.abs(jump) > AUDIT_TOL) breaks.push({i, t:num(b.t) ? b.t : null, jump:Math.round(jump), bal:Math.round(b.bal)}); }
+    const jump = b.bal - a.bal - b.kr; if (Math.abs(jump) > AUDIT_TOL) breaks.push({i, t:num(b.t) ? Math.round(b.t) : null, jump:Math.round(Math.max(-AUDIT_MAX, Math.min(AUDIT_MAX, jump))), bal:Math.round(b.bal)}); }
   // (the cash after the last posting: written in and saved before anything was booked)
-  const last = L[L.length - 1]; if (last && num(last.bal)){ const jump = cash - last.bal; if (Math.abs(jump) > AUDIT_TOL) breaks.push({i:L.length, t:num(o.t) ? o.t : null, jump:Math.round(jump), bal:Math.round(cash), tail:true}); }
+  const last = L[L.length - 1]; if (last && num(last.bal)){ const jump = cash - last.bal; if (Math.abs(jump) > AUDIT_TOL) breaks.push({i:L.length, t:null, jump:Math.round(Math.max(-AUDIT_MAX, Math.min(AUDIT_MAX, jump))), bal:Math.round(cash), tail:true}); }   // (no time: the same break is the same while it is the last)
   let booked = 0; for (const y in Y){ const R = Y[y]; if (!R || typeof R !== 'object') continue; for (const k in R) if (k[0] !== '_' && num(R[k])) booked += R[k]; }   // (_tax, _dep: sums that move no money)
-  return {ok:true, cash:Math.round(cash), drift:Math.round(cash - booked), breaks, up:breaks.filter(b => b.jump > 0).reduce((a, b) => a + b.jump, 0), n:L.length, t:num(o.t) ? Math.round(o.t) : null};
+  if (!isFinite(booked) || Math.abs(booked) > AUDIT_MAX) return {ok:false, why:'range', breaks:[], n:L.length};
+  return {ok:true, books:!!(o.stats && o.stats.y && typeof o.stats.y === 'object'), cash:Math.round(cash), drift:Math.round(cash - booked), breaks, up:breaks.filter(b => b.jump > 0).reduce((a, b) => a + b.jump, 0), n:L.length, t:num(o.t) ? Math.round(o.t) : null};
 }
 
 // the save as it is stored: «KYST2:» and the gzipped JSON in base64 (ui/02-format-state.js); anything else cannot be read
@@ -29,7 +31,11 @@ export async function auditCode(code){
   if (typeof code !== 'string' || !code.startsWith('KYST2:')) return {ok:false, why:'format'};
   try {
     const bin = atob(code.slice(6).replace(/-/g, '+').replace(/_/g, '/')), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-    const txt = await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    // (unpacked in pieces and stopped at AUDIT_BYTES: a real save is about a megabyte, and a packed bomb must not take the memory)
+    const rd = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(), parts = []; let size = 0;
+    for (;;){ const {done, value} = await rd.read(); if (done) break; size += value.length; if (size > AUDIT_BYTES){ try { await rd.cancel(); } catch (e){} return {ok:false, why:'size'}; } parts.push(value); }
+    const all = new Uint8Array(size); let at = 0; for (const c of parts){ all.set(c, at); at += c.length; }
+    const txt = new TextDecoder().decode(all);
     return auditSave(JSON.parse(txt));
   } catch (e){ return {ok:false, why:'unreadable'}; }
 }
