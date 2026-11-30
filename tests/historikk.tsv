@@ -6807,3 +6807,13 @@
 2026-11-30 13:27	ccr-b7b2f394-jdf54x	f977947+	kvfulltest	OK	13	lite	samtidig	
 2026-11-30 13:27	ccr-b7b2f394-jdf54x	f977947+	quotatest	OK	8	lite	samtidig	
 2026-11-30 13:27	ccr-b7b2f394-jdf54x	f977947+	guidetest	OK	9	lite	samtidig	
+2026-11-30 13:29	ccr-b7b2f394-jdf54x	279b99f	kvfulltest	OK	11	lite	alene	
+2026-11-30 13:33	ccr-b7b2f394-jdf54x	279b99f+	simday	LES	16	lite	samtidig	
+2026-11-30 13:33	ccr-b7b2f394-jdf54x	279b99f+	calib	LES	18	lite	samtidig	
+2026-11-30 13:33	ccr-b7b2f394-jdf54x	279b99f+	kvtest	LES	21	lite	samtidig	
+2026-11-30 13:34	ccr-b7b2f394-jdf54x	279b99f+	geartest	OK	59	lite	samtidig	
+2026-11-30 13:34	ccr-b7b2f394-jdf54x	279b99f+	bktest	OK	22	lite	samtidig	
+2026-11-30 13:34	ccr-b7b2f394-jdf54x	279b99f+	jigalongtest	OK	16	lite	samtidig	
+2026-11-30 13:35	ccr-b7b2f394-jdf54x	279b99f+	progweek	LES	62	lite	samtidig	
+2026-11-30 13:35	ccr-b7b2f394-jdf54x	279b99f+	guidetest	OK	18	lite	samtidig	
+2026-11-30 13:39	ccr-b7b2f394-jdf54x	279b99f+	kvfulltest	OK	11	lite	alene	
