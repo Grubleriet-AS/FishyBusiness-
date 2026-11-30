@@ -62,7 +62,7 @@ function p2Left(o, q){ const kind = p2Kind(o); if (!kind || !q || q.k !== 'felt'
 // the line's kind a new field gets: the one with the most tubs not yet on a field
 function p2LineKind(o){ if (p2Auto(o)) return 'auto'; const k =['hyse', 'bank'].map(lk => [lk, p2Units('line', lk) - o.places.filter(f => f.k === 'felt' && (f.lk || 'hyse') === lk).reduce((a, f) => a + f.n, 0)]).sort((a, b) => b[1] - a[1]); return k[0][1] > 0 ? k[0][0] : (p2Units('line', 'hyse') >= p2Units('line', 'bank') ? 'hyse' : 'bank'); }
 // the jig's gear, chosen under Beholdning (10b-gearcare.js jigKind): the plan fishes with it, and says so
-const p2JigGear = () => (typeof jigKind === 'function' ? jigKind() : 'mark') === 'kveite' ? ['kveitepilk', 'halibut pilk'] : ['markkroker', 'mark hooks'];
+const p2JigGear = () => (typeof jigKind === 'function' ? jigKind() : 'mark') === 'kveite' ? ['kveitepilk', 'halibut pilk'] : typeof jigHigh === 'function' && jigHigh() ? ['markkroker høyt i sjøen', 'mark hooks high in the water'] : ['markkroker', 'mark hooks'];
 const p2Jig = o => (!p2Kind(o) || !!o.jig) && (typeof vesselJigs !== 'function' || !S.boat || vesselJigs());   // (an ocean vessel does not jig)
 // the ocean vessel in the plan (H2c): the autoline (the line on magazines, 10-gear.js autoL) and the teams that come with her (04-crew.js
 // lagOf), the soak the page steps in and warns at, and the hours of a lenke's set and haul at the machine's pace (LINE_KINDS.auto)

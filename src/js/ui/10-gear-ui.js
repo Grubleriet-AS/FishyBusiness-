@@ -121,12 +121,14 @@ function gearActs(LS){
   return h.join('');
 }
 // the tackle the jig fishes with now, as targetF counts it: the halibut pilk when halibut is chosen, the gear is aboard and the season open
-const jigInUse = () => S.target === 'kveite' && S.boat.kgear && !kveiteClosed(S.t / 60) ? 'kveite' : 'mark';
+const jigInUse = () => S.target === 'kveite' && S.boat.kgear && !kveiteClosed(S.t / 60) ? 'kveite' : S.target === 'hoyt' ? 'hoyt' : 'mark';
+// (AR2) 'hoyt' is a way of fishing with the fly hooks and pilk, not a set of its own: its name, and the set it wears
+const jigNm = k => k === 'hoyt' ? {no:'Høyt i sjøen', en:'High in the water'} : CARE.jig[k], jigSetOf = k => k === 'hoyt' ? 'mark' : k;
 // the jig tackle aboard (Jonas 20.10.2026): fly hooks and pilk with the jig or the reels, the halibut pilk with the halibut gear, each with
 // the species it takes (jigTake), the halibut pilk only in its open season
 function jigSets(){
   const b = S.boat, H = S.t / 60, out = [];
-  if (b.gear || (S.equip && S.equip.jukse > 0)) out.push({k:'mark'});
+  if (b.gear || (S.equip && S.equip.jukse > 0)) out.push({k:'mark'}, {k:'hoyt'});
   if (b.kgear) out.push({k:'kveite', closed:kveiteClosed(H)});
   const use = jigInUse();
   for (const o of out){ o.on = o.k === use; o.sp = SP.filter(sp => jigTake(sp, H, o.k) >= 0.5 && !(sp === 'kveite' && kveiteClosed(H))); }
@@ -143,7 +145,7 @@ function gearPanel(){
     if (A && (A.n || sea)) h.push('<div class="kv"><span>' + GL('Autoline på magasinene', 'Autoline on the magazines') + '</span><span>' + A.n + ' ' + unitName('line', A.n, 'auto') + (sea ? ' · ' + sea + GL(' i sjøen', ' in the sea') : '') + ' · ' + Math.round(lineQ(A) * 100) + ' %</span></div>'); }
   for (const l of pg.nets) h.push('<div class="kv"><span>' + GL(...netN(l, l.n)) + '</span><span>' + Math.round(l.cond * 100) + ' %</span></div>');
   for (const pot of ['big', 'sno']) if (pg.pots[pot]) h.push('<div class="kv"><span>' + GL(POTS[pot].no, POTS[pot].en) + '</span><span>' + pg.pots[pot] + ' · ' + Math.round(((pg.potc || {}).cond || 1) * 100) + ' %</span></div>');
-  for (const j of jigSets()) h.push('<div class="kv"><span>' + GL(CARE.jig[j.k].no, CARE.jig[j.k].en) + (j.on ? ' · ' + GL('i bruk', 'in use') : '') + '</span><span>' + (j.k === 'kveite' && j.closed ? GL('kveita er fredet', 'halibut closed') : Math.round(((pg.jig || {})[j.k] || {c:1}).c * 100) + ' %') + '</span></div>' + (j.sp.length ? spChips(j.sp) : ''));
+  for (const j of jigSets()) h.push('<div class="kv"><span>' + GL(jigNm(j.k).no, jigNm(j.k).en) + (j.on ? ' · ' + GL('i bruk', 'in use') : '') + '</span><span>' + (j.k === 'kveite' && j.closed ? GL('kveita er fredet', 'halibut closed') : Math.round(((pg.jig || {})[jigSetOf(j.k)] || {c:1}).c * 100) + ' %') + '</span></div>' + (j.sp.length ? spChips(j.sp) : ''));
   const bk = Object.entries(baitOf(pg)).filter(e => e[1] > 0.05 && BAITS[e[0]]);
   h.push('<div class="kv"><span>' + GL('Agn', 'Bait') + '</span><span class="bkg">' + (bk.length ? bk.map(([k, kg]) => baitDot(k) + baitNm(k) + ' ' + fmt(kg, 0) + ' kg').join(' · ') : GL('ingen', 'none')) + '</span></div>');
   h.push('<div class="kv"><span>' + GL('Blåsesett', 'Buoy sets') + '</span><span>' + pg.kits.n + '</span></div>');

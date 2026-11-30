@@ -6830,3 +6830,9 @@
 2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	guidetest	OK	10	lite	samtidig	
 2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	simday	LES	8	lite	samtidig	
 2026-11-30 14:15	ccr-b7b2f394-jdf54x	4af3da8+	geartest	OK	30	lite	alene	
+2026-11-30 14:17	ccr-b7b2f394-jdf54x	4d395c4+	guidetest	FEIL	9	lite	alene	FEIL the gear tab lists eight gears, the cod nets and the jig marked «mye torsk», the floating net, the haddock line and the halibut pilk «lite torsk» {'jig': '
+2026-11-30 14:18	ccr-b7b2f394-jdf54x	4d395c4+	guidetest	OK	9	lite	alene	
+2026-11-30 14:25	ccr-b7b2f394-jdf54x	4d395c4+	guidetest	OK	12	lite	samtidig	
+2026-11-30 14:25	ccr-b7b2f394-jdf54x	4d395c4+	caretest	OK	9	lite	samtidig	
+2026-11-30 14:25	ccr-b7b2f394-jdf54x	4d395c4+	jigalongtest	OK	9	lite	samtidig	
+2026-11-30 14:26	ccr-b7b2f394-jdf54x	4d395c4+	docktest	OK	70	lite	samtidig	

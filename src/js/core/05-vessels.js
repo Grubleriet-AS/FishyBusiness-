@@ -1153,7 +1153,7 @@ function fish(H, W, hs){
     const dn = density(sp, b.pos, H), tb = tutBonus(sp, b.pos); dsum += dn; tsum += tb;
     // the first trip: how much of the fish stood there of itself, for the landing note's «what fishing gives here» (Onboarding 2, O4)
     if (S.tut && S.tut.v === 2){ const F = S.tut.fk || (S.tut.fk = {d:0, t:0, m:0, top:0}); F.d += dn; F.t += tb; }
-    const E = Eu, lk = luck(sp), tf = targetF(sp, H), jf = SPECIES[sp].jig != null ? SPECIES[sp].jig : 1, bf = biteF(sp, b.pos, H);
+    const E = Eu, lk = luck(sp), tf = targetF(sp, H) * (jigHigh() ? jigHighF(sp, b.pos, H) : 1) /* (AR2: the jig fished high) */, jf = SPECIES[sp].jig != null ? SPECIES[sp].jig : 1, bf = biteF(sp, b.pos, H);
     S.facc[sp] = (S.facc[sp] || 0) + 30 * E * dn * lk * tf * jf * bf * wpen * pen * (0.5 + Math.random()) / 60;   // jig: what the jig takes of a species (the Greenland halibut next to none)
     // the trip's line (Ø8b S2): the minute's fish without the weather and the luck (mS), with the luck (mL), and as it stood before
     // the fishing down here (m0: the stock's share taken out of the stock's own part of density, not the first trip's patch)

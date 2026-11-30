@@ -171,7 +171,9 @@ const baitF = (k, sp) => { const B = BAITS[k]; return !B ? 1 : B.f[sp] != null ?
 // season) when that tackle is on. tackle: 'mark' (fly hooks and pilk) or 'kveite' (the halibut pilk) for that tackle, else the one in use now
 function jigTake(sp, H, tackle){
   const s = SPECIES[sp]; if (!s || s.shell) return 0;
-  return (s.jig != null ? s.jig : 1) * targetF(sp, H, tackle ? tackle === 'kveite' : undefined);
+  // (AR2: 'hoyt' is the jig fished high in the water, jigHighF in 03f-fiske.js; the mean of day and night when the tackle is asked for by name)
+  const hi = tackle ? tackle === 'hoyt' : jigHigh();
+  return (s.jig != null ? s.jig : 1) * targetF(sp, H, tackle ? tackle === 'kveite' : undefined) * (hi ? jigHighF(sp, tackle ? null : S.boat.pos, H) : 1);
 }
 // a bait mix (kind -> tubs, as a set's baitW or a line's bt) as one factor for a species, weighed by the tubs
 function baitMixF(w, sp){ let v = 0, n = 0; for (const k in w || {}){ if (!(w[k] > 0)) continue; v += w[k] * baitF(k, sp); n += w[k]; } return n ? v / n : 1; }
