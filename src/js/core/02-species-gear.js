@@ -6,8 +6,17 @@
 // Norwegian-Russian table for 2023 for cod, haddock and Greenland halibut, the Norwegian one with J-128-2018 for the rest; H2b 05.11.2026); size: [median kg, log-spread]; minKg: minimum legal size (released below;
 // set from MIN47 below where høstingsforskriften § 47 has one, and where the rule differs by place it is the number north of 62° N outside
 // 4 nm, and minKgAt(sp, p) is the one for the place); lw: [a, b] of the length–weight curve W = a L^b g (lwKg; LW0 when not given).
+// dep (AR1, steg 172): [the depth the species stands thickest at, the spread (ln), the floor shallower, the floor deeper]; no floors = 0.3.
+// From Havforskningsinstituttet's species pages, read 29.11.2026 (docs/planer/arter-og-redskap-kilder-arter.md):
+//   cod: the skrei spawns at 60-100 m, the coastal cod lives from the kelp to the shelf edge «ned mot 500 meters dyp»: the shallow side
+//     as it was, little left in the deep (0.1)
+//   pollack: «40-100 m» over stony ground near the coast: the middle of that (60 m) and narrower, little outside
+//   ling: commonest at 300-400 m, found 60-1000 m, the young shallower: 300 m, next to none in the shallows (0.03)
+//   tusk: 100-1000 m, the young «ganske grunt»; redfish: 100-500 m: next to none in the shallows (0.03)
+//   haddock, saithe and halibut: no depth for the grown fish on the coast was found (saithe 0-300 m, halibut 0-1000 m): as they were
+// The floors themselves are the game's (no source gives a share by depth)
 const SPECIES = {
-  torsk:{no:'Torsk', en:'Cod', k:0.376, base:1.0, prod:0.6, dep:[70, 1.0], av:[1,1,1,1,1,1,1,1,1,1.1,1.1,1], skrei:[0.6,2.0,2.5,0.8,0,0,0,0,0,0,0,0.1],
+  torsk:{no:'Torsk', en:'Cod', k:0.376, base:1.0, prod:0.6, dep:[70, 1.0, 0.3, 0.1], av:[1,1,1,1,1,1,1,1,1,1.1,1.1,1], skrei:[0.6,2.0,2.5,0.8,0,0,0,0,0,0,0,0.1],
     pmF:[54.3,54.5,53.8,53.5,52.4,52.8,52.9,55.3,58.9,64.1,66.5,60.4], pm:[52.6,55.0,54.5,52.9,43.7,42.4,39.9,42.0,43.3,51.5,51.7,50.9], sig:0.04, size:[2.0, 0.55], skreiSize:[5.0, 0.4], minKg:0.8, uh:1.5, liver:6.5, roe:10,
     cls:[[9, 45.33, 'Over 9 kg'], [6, 43.67, '6–9 kg'], [3.7, 42.00, '3,7–6 kg'], [1.5, 40.33, '1,5–3,7 kg'], [0, 38.67, 'Under 1,5 kg']], ref:2},
   hyse:{no:'Hyse', en:'Haddock', k:0.297, base:0.55, prod:0.62, dep:[110, 0.9], av:[1.7,2.0,1.4,0.7,0.6,0.6,0.8,0.6,0.8,1.0,0.9,0.8],
@@ -16,16 +25,16 @@ const SPECIES = {
   sei:{no:'Sei', en:'Saithe', k:0.9, base:0.8, prod:0.5, dep:[45, 1.2], av:[2.1,0.9,0.5,0.6,2.1,1.0,0.6,0.6,0.8,0.7,1.1,1.0],
     pmF:[21.8,22.8,22.2,21.5,22.5,23.2,24.2,23.9,24.9,25.2,23.1,22.5], pm:[21.2,22.4,21.9,20.7,17.6,18.0,17.0,19.1,22.7,24.4,26.2,26.9], sig:0.07, size:[2.0, 0.55], minKg:0.35, uh:1.35, liver:3.5, roe:7,
     cls:[[3.1, 20.51, 'Over 3,1 kg'], [1.6, 19.77, '1,6–3,1 kg'], [0.7, 18.22, '0,7–1,6 kg'], [0, 11.00, 'Under 0,7 kg']], ref:1},
-  lyr:{no:'Lyr', en:'Pollack', k:0.136, base:0.12, prod:0.35, dep:[40, 0.9], av:[1.4,1.2,1.6,2.0,1.1,0.6,0.5,0.6,0.9,0.7,0.7,0.7],
+  lyr:{no:'Lyr', en:'Pollack', k:0.184, base:0.12, prod:0.35, dep:[60, 0.7, 0.15, 0.05], av:[1.4,1.2,1.6,2.0,1.1,0.6,0.5,0.6,0.9,0.7,0.7,0.7],
     pm:[21.4,21.4,20.7,21.4,23.6,24.3,25.0,25.0,25.0,27.9,27.9,27.1], sig:0.03, size:[2.2, 0.4], minKg:0, uh:1.4,
     cls:[[2.8, 21.43, 'Over 2,8 kg'], [1.4, 17.14, '1,4–2,8 kg'], [0, 7.14, 'Under 1,4 kg']], ref:1},
-  lange:{no:'Lange', en:'Ling', k:0.342, base:0.18, prod:0.65, dep:[250, 0.7], av:[1.0,1.0,1.3,1.6,2.0,1.0,0.5,0.6,0.9,0.7,0.8,0.6],
+  lange:{no:'Lange', en:'Ling', k:0.575, base:0.18, prod:0.65, dep:[300, 0.7, 0.03, 0.3], av:[1.0,1.0,1.3,1.6,2.0,1.0,0.5,0.6,0.9,0.7,0.8,0.6],
     pm:[12.9,12.9,13.6,13.6,15.0,14.3,13.6,12.9,13.6,14.3,15.7,15.7], sig:0.03, size:[4.0, 0.5], minKg:0, uh:1.4,
     cls:[[2.8, 13.57, 'Over 2,8 kg'], [1.0, 8.57, '1–2,8 kg'], [0, 4.30, 'Under 1 kg']], ref:0},
-  brosme:{no:'Brosme', en:'Tusk', k:0.306, base:0.2, prod:0.65, dep:[220, 0.7], av:[1.1,1.1,1.0,0.9,0.8,0.9,0.6,0.7,1.1,1.1,1.5,1.2],
+  brosme:{no:'Brosme', en:'Tusk', k:0.400, base:0.2, prod:0.65, dep:[220, 0.7, 0.03, 0.3], av:[1.1,1.1,1.0,0.9,0.8,0.9,0.6,0.7,1.1,1.1,1.5,1.2],
     pm:[12,12,13,12,13,12,11,12,12,12,13,14], sig:0.03, size:[2.2, 0.4], minKg:0, uh:1.4,
     cls:[[1.4, 8.57, 'Over 1,4 kg'], [0, 2.86, 'Under 1,4 kg']], ref:0},
-  uer:{no:'Uer', en:'Redfish', k:0.337, base:0.1, prod:0.7, dep:[200, 0.7], av:[0.8,0.7,1.0,0.8,0.9,1.1,0.7,1.1,1.4,1.6,1.1,0.7],
+  uer:{no:'Uer', en:'Redfish', k:0.443, base:0.1, prod:0.7, dep:[200, 0.7, 0.03, 0.3], av:[0.8,0.7,1.0,0.8,0.9,1.1,0.7,1.1,1.4,1.6,1.1,0.7],
     pm:[15,14,16,18,19,15,14,17,16,17,18,17], sig:0.03, size:[1.0, 0.35], minKg:0.3, uh:1.7,
     cls:[[0.7, 13.25, 'Over 0,7 kg'], [0, 7.00, 'Under 0,7 kg']], ref:0},
   kveite:{no:'Kveite', en:'Halibut', k:0.56, base:0.05, prod:0.7, dep:[120, 0.9], av:[0.6,0.6,0.6,0.7,0.8,0.8,0.6,0.9,1.5,1.3,1.7,1.8],

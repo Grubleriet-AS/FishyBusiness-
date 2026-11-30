@@ -76,13 +76,14 @@ const GUIDE = (() => {
   // (targetF); nets and lines by what they keep (SELQ), the lines with the best bait for the species (baitF). Dots against the species'
   // best gear (3: it or near it, 2: good, 1: some), and «–» where the gear takes next to none of it (under a tenth of the plain jig), so a
   // gear that does not work says so instead of being left out. Shellfish are for the pots alone
-  const GEARS = [['jig', 'Juksa', 'Jig', 'markkroker og pilk', 'fly hooks and pilk'], ['jig:kveite', 'Kveitepilk', 'Halibut pilk', 'krever kveiteutstyr', 'needs the halibut gear'], ['garn', 'Garn', 'Nets'], ['garn:flyt', 'Flytegarn', 'Floating net'], ['garn:kveite', 'Blåkveitegarn', 'Greenland halibut net'], ['line:hyse', 'Hyseline', 'Haddock line'], ['line:bank', 'Bankline', 'Bank line'], ['teine', 'Teiner', 'Pots']];
+  const GEARS = [['jig', 'Juksa', 'Jig', 'markkroker og pilk', 'fly hooks and pilk'], ['jig:hoyt', 'Juksa høyt i sjøen', 'Jig high in the water', 'samme markkroker', 'the same fly hooks'], ['jig:kveite', 'Kveitepilk', 'Halibut pilk', 'krever kveiteutstyr', 'needs the halibut gear'], ['garn', 'Garn', 'Nets'], ['garn:flyt', 'Flytegarn', 'Floating net'], ['garn:kveite', 'Blåkveitegarn', 'Greenland halibut net'], ['line:hyse', 'Hyseline', 'Haddock line'], ['line:bank', 'Bankline', 'Bank line'], ['teine', 'Teiner', 'Pots']];
   const bestBait = sp => Object.keys(BAITS).map(k => [k, baitF(k, sp)]).sort((a, b) => b[1] - a[1])[0];
   function take(sp, g){
     const s = SPECIES[sp], H = S.t / 60;
     if (g === 'teine') return s.shell ? 1 : 0;
     if (s.shell) return 0;
     if (g === 'jig') return jigTake(sp, H, 'mark');
+    if (g === 'jig:hoyt') return jigTake(sp, H, 'hoyt');   // (AR2: the mean of day and night)
     // the halibut pilk as it fishes in its season (in the closed season: from the day it opens), over a day of tides
     if (g === 'jig:kveite'){ let H0 = H, v = 0; for (let d = 0; d < 140 && kveiteClosed(H0); d++) H0 += 24; for (let k = 0; k < 24; k++) v += jigTake(sp, H0 + k + 0.5, 'kveite'); return v / 24; }
     const q = (SELQ[g] || {})[sp] || 0; return g.startsWith('line:') ? q * bestBait(sp)[1] : q;
@@ -172,6 +173,8 @@ const GUIDE = (() => {
   const GD = {
     'jig':{k:null, no:'Juksa og juksamaskin', en:'The jig and the jigging reel', lead:['Pilk med markkroker på et snøre, for hånd eller på maskin. Du fisker mens båten ligger stille, og får det som står der du er.', 'A pilk with fly hooks on a line, by hand or on a reel. You fish while the boat lies still, and take what stands where you are.'],
       how:['Legg båten på plassen og trykk Fisk. Med juksamaskiner passer mannskapet maskinene, og de som er ledige, sløyer.', 'Lay the boat on the spot and press Fish. With reels the crew tend them, and those free gut.'], buy:['Håndjuksa og juksamaskiner kjøpes i utstyrsbutikken.', 'The hand jig and the reels are bought at the tackle shop.']},
+    'jig:hoyt':{k:null, no:'Juksa høyt i sjøen', en:'The jig high in the water', lead:['De samme markkrokene, holdt oppe i sjøen i stedet for ved bunnen. Seien står høyt: om dagen tar den rundt to tredeler så ofte som ellers, om natta mer enn ellers. Torsken tar rundt en åttedel så ofte om dagen og vel halvparten om natta, hysa enda sjeldnere, og lange og brosme nesten aldri.', 'The same fly hooks, held up in the water instead of at the bottom. The saithe stands high: by day it bites about two thirds as often as otherwise, by night more than otherwise. The cod bites about an eighth as often by day and a good half by night, the haddock more seldom still, and ling and tusk hardly ever.'],
+      how:['Velg «Høyt i sjøen» på Juksa-kortet under Om bord eller i knapperaden før du fisker. Det blir mindre fisk i alt, men lite torsk. Bytt tilbake til markkroker og pilk når du vil ha bunnfisken.', 'Choose «High in the water» on the jig card under Aboard or in the dock before you fish. There is less fish in all, but little cod. Go back to fly hooks and pilk when you want the bottom fish.'], buy:['Ingenting å kjøpe: det er samme sett som juksa ellers.', 'Nothing to buy: it is the same set as the jig otherwise.']},
     'jig:kveite':{k:null, no:'Kveitepilk', en:'The halibut pilk', lead:['Tung pilk på grovt utstyr, bare for kveite. Den tar svært lite annet.', 'A heavy pilk on stout gear, for halibut alone. It takes very little else.'],
       how:['Velg kveitepilken på Juksa-kortet eller i knapperaden. Den fisker best når strømmen står stille.', 'Choose the halibut pilk on the jig card or in the dock. It fishes best when the tide stands still.'], buy:['Kveiteutstyret kjøpes i utstyrsbutikken.', 'The halibut gear is bought at the tackle shop.']},
     'garn':{k:'garn', no:'Torskegarn', en:'Cod nets', lead:['Garn som står på bunnen. De fisker for alle arter som svømmer i dem, og mest torsk.', 'Nets standing on the bottom. They fish every species that swims into them, and cod most of all.'],

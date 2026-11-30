@@ -184,6 +184,14 @@ function vertZ(sp, night){ const v = VERT[sp]; return v ? v[0] + (v[1] - v[0]) *
 // (Rhodes University, the hake off South Africa's west coast; the near-bottom currents the wind sets up); used here as an analogy for cod,
 // haddock, saithe and pollack, not measured on them: up to 0.15 higher in the water from 10 to 20 m/s of wind
 const STORMZ = {torsk:1, hyse:1, sei:1, lyr:1};
+// AR2 (steg 173, 30.11.2026; Jonas: «Fisk høyt, gratis»): the jig fished high in the water, off the bottom, with the same fly hooks and
+// pilk. What it takes of a species is how high the species stands (vertZ) against the saithe's own mean, so the saithe is as with the
+// plain jig over a day and a night (more by night, when it stands highest, less by day), the pollack about two thirds, the cod a third,
+// the haddock a seventh, ling and tusk next to nothing. The game's own estimate from VERT: no source gives a number for this.
+// p: where (for the night there); without it the mean of day and night
+const JIGHIGH = (VERT.sei[0] + VERT.sei[1]) / 2;
+function jigHighF(sp, p, H){ return vertZ(sp, p ? cellNight(lokOfCell(p), H).nt : 0.5) / JIGHIGH; }
+const jigHigh = () => S.target === 'hoyt';
 function gearVertF(sp, key, p, H){
   const v = VERT[sp]; if (!v) return 1; const n = cellNight(lokOfCell(p), H).nt, zm = (v[0] + v[1]) / 2;
   const z = Math.min(0.95, vertZ(sp, n) + (STORMZ[sp] ? 0.15 * sstep(10, 20, windAt(H, p)) : 0));

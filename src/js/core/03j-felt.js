@@ -114,7 +114,7 @@ function feltPull(g, H){
 // how much of the species' month the ground has (between the mid-months, as the season tables are read)
 const feltSeason = (g, sp, fk) => { const b = g.sm[sp]; return b ? ((b >> fk.i0) & 1) * (1 - fk.f) + ((b >> fk.i1) & 1) * fk.f : 0; };
 // how well the depth suits the species (0-1): depthFactor without its floor
-const feltDepth = (sp, d) => (depthFactor(sp, d) - 0.3) / 0.7;
+const feltDepth = (sp, d) => depthFit(sp, d);
 function feltLiftP(sp, q, H, T){
   const fl = q.fl; if (!fl || q.c.l < 0) return 1;
   let P = 1, dp = -1;
