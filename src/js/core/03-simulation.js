@@ -866,7 +866,13 @@ function stockHour(H){
 // preferred depth (m) and spread per species: cod and saithe on the banks, haddock deeper, ling and tusk deep
 const DPREF = Object.fromEntries(ALLSP.map(sp => [sp, SPECIES[sp].dep]));
 // k: the preferred depth moved by the sea's warmth (tempDepthK in 03f-fiske.js; 1 in water the species likes)
-function depthFactor(sp, d, k = 1){ const q = DPREF[sp]; return 0.3 + 0.7 * Math.exp(-((Math.log(Math.max(d, 2) / (q[0] * k)) / q[1]) ** 2)); }
+// AR1 (steg 172, 30.11.2026): the floor (what is left of the species far from its depth) is the species' own, and one for each side:
+// dep:[depth, spread, floor shallower, floor deeper], 0.3 where none is given (as it was for all). Before, no species fell under 30 % of
+// its best at the wrong depth, so ling and tusk stood at 10 m and the cod at 400 m (02-species-gear.js has the sources by each species)
+const DFLOOR = 0.3;
+function depthFit(sp, d, k = 1){ const q = DPREF[sp]; return Math.exp(-((Math.log(Math.max(d, 2) / (q[0] * k)) / q[1]) ** 2)); }
+function depthFloor(sp, d, k = 1){ const q = DPREF[sp], f = Math.max(d, 2) < q[0] * k ? q[2] : q[3]; return f == null ? DFLOOR : f; }
+function depthFactor(sp, d, k = 1){ const fl = depthFloor(sp, d, k); return fl + (1 - fl) * depthFit(sp, d, k); }
 const SST = [3.6,3.1,3.2,3.9,5.6,8.2,10.8,11.4,9.8,7.8,6.0,4.6];
 // where a harbour unit stands (07-harbours.js) its quay is dry and its basin dredged
 // the depth below chart datum (m): the tiles' depth where they have it, else the sea floor offshore from the core, else the model

@@ -6816,3 +6816,47 @@
 2026-11-30 15:22	ccr-26223d0c-yhvnxv	20f12be+	synctest	OK	72	lite	samtidig	
 2026-11-30 15:22	ccr-26223d0c-yhvnxv	20f12be+	korrtest	OK	4	lite	alene	
 2026-11-30 15:27	ccr-26223d0c-yhvnxv	20f12be+	admintest	OK	14	lite	alene	
+2026-11-30 13:26	ccr-b7b2f394-jdf54x	f977947+	kvfulltest	FEIL	17	lite	alene	FEIL lukket gruppe, fartøykvoten full: kortet står øverst med hyse og sei, ferskfiskordningen, ny kvote og knappene til Redskap og Kvotemarkedet  {"lim": 22341,
+2026-11-30 13:26	ccr-b7b2f394-jdf54x	f977947+	kvfulltest	FEIL	11	lite	alene	FEIL knappen åpner Fiskeguiden på fanen Redskap, med «Vil du unngå torsk?»
+2026-11-30 13:26	ccr-b7b2f394-jdf54x	f977947+	kvfulltest	OK	11	lite	alene	
+2026-11-30 13:27	ccr-b7b2f394-jdf54x	f977947+	kvfulltest	OK	13	lite	samtidig	
+2026-11-30 13:27	ccr-b7b2f394-jdf54x	f977947+	quotatest	OK	8	lite	samtidig	
+2026-11-30 13:27	ccr-b7b2f394-jdf54x	f977947+	guidetest	OK	9	lite	samtidig	
+2026-11-30 13:29	ccr-b7b2f394-jdf54x	279b99f	kvfulltest	OK	11	lite	alene	
+2026-11-30 13:33	ccr-b7b2f394-jdf54x	279b99f+	simday	LES	16	lite	samtidig	
+2026-11-30 13:33	ccr-b7b2f394-jdf54x	279b99f+	calib	LES	18	lite	samtidig	
+2026-11-30 13:33	ccr-b7b2f394-jdf54x	279b99f+	kvtest	LES	21	lite	samtidig	
+2026-11-30 13:34	ccr-b7b2f394-jdf54x	279b99f+	geartest	OK	59	lite	samtidig	
+2026-11-30 13:34	ccr-b7b2f394-jdf54x	279b99f+	bktest	OK	22	lite	samtidig	
+2026-11-30 13:34	ccr-b7b2f394-jdf54x	279b99f+	jigalongtest	OK	16	lite	samtidig	
+2026-11-30 13:35	ccr-b7b2f394-jdf54x	279b99f+	progweek	LES	62	lite	samtidig	
+2026-11-30 13:35	ccr-b7b2f394-jdf54x	279b99f+	guidetest	OK	18	lite	samtidig	
+2026-11-30 13:39	ccr-b7b2f394-jdf54x	279b99f+	kvfulltest	OK	11	lite	alene	
+2026-11-30 13:50	ccr-b7b2f394-jdf54x	4af3da8	havplantest	FEIL	1287	lite	samtidig	FEIL the week played as catchUp plays it (the game closed): 44093 kg against 36988 kg open, 19.2 %
+2026-11-30 13:50	ccr-b7b2f394-jdf54x	4af3da8	driftsplan2kyst	FEIL	114	lite	samtidig	FEIL Bergen: garn, 2 day(s) closed: set, hauled after the soak, landed, and the plan still on; out once a day [[], [], {'D1': 2}, None]
+2026-11-30 13:59	ccr-b7b2f394-jdf54x	4af3da8	autolinetest	FEIL	20	lite	alene	FEIL artsmiksen mot sedlene: {"torsk": 20.2, "hyse": 20.7, "sei": 0.8, "lyr": 0, "lange": 27.1, "brosme": 24.7, "uer": 0.6, "kveite": 0.5, "blakveite": 5.4}
+2026-11-30 14:00	ccr-b7b2f394-jdf54x	4af3da8+	autolinetest	OK	10	lite	alene	
+2026-11-30 14:03	ccr-b7b2f394-jdf54x	4af3da8+	driftsplan2kyst	FEIL	100	lite	samtidig	FEIL M a trip of three days: home only on the last night, out from home once (she started at the plant) [[], ['D1 22:08 -:port@mF771?dep#10', 'D2 22:08 -:port@m
+2026-11-30 14:03	ccr-b7b2f394-jdf54x	4af3da8+	driftsplan3test	OK	34	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	driftsplan2kyst	OK	112	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	autolinetest	OK	12	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	fabrikktest	OK	16	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	geartest	FEIL	33	lite	samtidig	FEIL standing plan: the net station is hauled and set again every day, and the catch is landed
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	guidetest	OK	10	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	simday	LES	8	lite	samtidig	
+2026-11-30 14:15	ccr-b7b2f394-jdf54x	4af3da8+	geartest	OK	30	lite	alene	
+2026-11-30 14:17	ccr-b7b2f394-jdf54x	4d395c4+	guidetest	FEIL	9	lite	alene	FEIL the gear tab lists eight gears, the cod nets and the jig marked «mye torsk», the floating net, the haddock line and the halibut pilk «lite torsk» {'jig': '
+2026-11-30 14:18	ccr-b7b2f394-jdf54x	4d395c4+	guidetest	OK	9	lite	alene	
+2026-11-30 14:25	ccr-b7b2f394-jdf54x	4d395c4+	guidetest	OK	12	lite	samtidig	
+2026-11-30 14:25	ccr-b7b2f394-jdf54x	4d395c4+	caretest	OK	9	lite	samtidig	
+2026-11-30 14:25	ccr-b7b2f394-jdf54x	4d395c4+	jigalongtest	OK	9	lite	samtidig	
+2026-11-30 14:26	ccr-b7b2f394-jdf54x	4d395c4+	docktest	OK	70	lite	samtidig	
+2026-11-30 14:36	ccr-b7b2f394-jdf54x	2ccc2fc+	havplantest	FEIL	1191	lite	alene	FEIL a week on the plan catches as a week by hand on the same fields (within 15 %): 51223 kg against 44132 kg, 16.1 %
+2026-11-30 14:36	ccr-b7b2f394-jdf54x	2ccc2fc+	driftsplan3test	OK	35	lite	samtidig	
+2026-11-30 14:36	ccr-b7b2f394-jdf54x	2ccc2fc+	docktest	OK	71	lite	samtidig	
+2026-11-30 14:36	ccr-b7b2f394-jdf54x	2ccc2fc+	guidetest	OK	9	lite	samtidig	
+2026-11-30 14:50	ccr-b7b2f394-jdf54x	6d4d7e4+	autolinetest	OK	13	lite	samtidig	
+2026-11-30 14:50	ccr-b7b2f394-jdf54x	6d4d7e4+	fabrikktest	OK	18	lite	samtidig	
+2026-11-30 15:11	ccr-b7b2f394-jdf54x	eeba758	havplantest	OK	1102	lite	alene	
+2026-11-30 15:32	ccr-26223d0c-yhvnxv	b2a6dd9+	korrtest	OK	5	lite	samtidig	
+2026-11-30 15:32	ccr-26223d0c-yhvnxv	b2a6dd9+	admintest	OK	14	lite	samtidig	

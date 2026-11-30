@@ -31,7 +31,9 @@ const HEATI = {torsk:0, hyse:1, sei:2, blakveite:4, lyr:5, lange:6, brosme:7, ue
 // above. Measured 08.10.2026 over the coast from Rogaland to Varanger, four seasons and the shelf edge; the cod and the saithe are
 // already there (their 98th percentile is 20 and 25), «all fish» is the plain sum. Only the picture is scaled: the numbers behind it,
 // and with them the catch, are as they were.
-const HEATSC = {hyse:4, lyr:15, lange:12, brosme:11, uer:20, kveite:30, blakveite:5, krabbe:3};
+// (AR1, steg 172, 30.11.2026: the four whose depth and k moved stand thicker where they are thickest, so their scale went down by that:
+// pollack x 1.5 at 60-100 m, ling x 1.76 at 300 m, tusk and redfish x 1.31; reckoned from k and depthFactor, not measured over the coast again)
+const HEATSC = {hyse:4, lyr:10, lange:7, brosme:8.4, uer:15, kveite:30, blakveite:5, krabbe:3};
 function heatSample(p, H){
   const out = new Float64Array(11), q = denPlace(p); if (!q) return out;
   const T = denTime(H);
