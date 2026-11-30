@@ -15,7 +15,7 @@ export default function (t){
   { const old = (tau, eat, h) => { let kg = 0; for (let a = 1; a <= h; a++){ kg += Math.exp(-a / tau); kg *= 1 - eat * K.sstep(20, 28, a); } return kg; };
     t.near(soakBest('line').kg / old(10, 0.07, 24), 1, 0.02, 'line: det lina holder på det meste, er det den holdt etter 24 timer før (' + soakBest('line').kg.toFixed(2) + ' mot ' + old(10, 0.07, 24).toFixed(2) + ')');
     t.near(soakBest('garn').kg / old(30, 0.03, 24), 1, 0.02, 'garn: det garna holder på det meste, er det de holdt etter 24 timer før (' + soakBest('garn').kg.toFixed(2) + ' mot ' + old(30, 0.03, 24).toFixed(2) + ')');
-    t.near(at('line', 8) * 0.698 / old(10, 0.07, 8), 1, 0.02, 'autolina: åtte timer gir det samme som før med AUTOQ × 0,698'); }
+    t.near(at('line', 6) * 0.615 / old(10, 0.07, 6), 1, 0.02, 'autolina: havplanens seks timer gir det samme som før med AUTOQ × 0,615'); t.near(K.AUTOQ / (9.6 * 0.032 / 0.045), 0.615, 1e-9, 'AUTOQ har faktoren'); }
   // the line: nearly all of it within six to eight hours, and half gone at a day and a half
   { const b = soakBest('line');
     t.ok(at('line', 6) / b.kg >= 0.82 && at('line', 8) / b.kg >= 0.9 && at('line', 3) / b.kg < 0.7, 'line: seks timer gir over 80 % av det meste og åtte over 90 %, tre timer under 70 % (' + [3, 6, 8].map(h => Math.round(100 * at('line', h) / b.kg)).join(', ') + ' %)');
