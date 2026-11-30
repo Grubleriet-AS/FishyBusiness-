@@ -6836,3 +6836,7 @@
 2026-11-30 14:25	ccr-b7b2f394-jdf54x	4d395c4+	caretest	OK	9	lite	samtidig	
 2026-11-30 14:25	ccr-b7b2f394-jdf54x	4d395c4+	jigalongtest	OK	9	lite	samtidig	
 2026-11-30 14:26	ccr-b7b2f394-jdf54x	4d395c4+	docktest	OK	70	lite	samtidig	
+2026-11-30 14:36	ccr-b7b2f394-jdf54x	2ccc2fc+	havplantest	FEIL	1191	lite	alene	FEIL a week on the plan catches as a week by hand on the same fields (within 15 %): 51223 kg against 44132 kg, 16.1 %
+2026-11-30 14:36	ccr-b7b2f394-jdf54x	2ccc2fc+	driftsplan3test	OK	35	lite	samtidig	
+2026-11-30 14:36	ccr-b7b2f394-jdf54x	2ccc2fc+	docktest	OK	71	lite	samtidig	
+2026-11-30 14:36	ccr-b7b2f394-jdf54x	2ccc2fc+	guidetest	OK	9	lite	samtidig	

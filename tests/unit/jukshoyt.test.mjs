@@ -18,5 +18,9 @@ export default function (t){
   t.ok(K.jigHigh() && K.jigTake('torsk', H) < 0.6 * plain && K.jigKind() === 'mark', 'høyt: mindre torsk, og det er markkrokene som slites');
   t.near(K.jigTake('sei', H, 'hoyt') / K.jigTake('sei', H, 'mark'), 1, 1e-9, 'spurt ved navn: døgnets snitt, seien 1');
   t.near(K.targetF('torsk', H), 1, 1e-9, 'kveitepilkens faktor er ikke på');
-  K.jigChoose('mark'); t.eq(S.target, 'mix', 'tilbake til markkroker'); S.target = keep;
+  K.jigChoose('mark'); t.eq(S.target, 'mix', 'tilbake til markkroker');
+  // the Driftsplan's «Markkroker» is the plain jig: a boat left on «høyt» goes back to it when the plan is made (its search weighs the
+  // places for the plain jig), and the halibut pilk is as before
+  if (typeof K.plan3Apply === 'function'){ S.target = 'hoyt'; S.boat.gear = true; K.plan3Apply({home:null, rig:'juksa', tackle:'mark'}); t.eq(S.target, 'mix', 'planen med markkroker setter båten tilbake til vanlig juksa'); }
+  S.target = keep;
 }

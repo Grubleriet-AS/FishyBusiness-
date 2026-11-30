@@ -128,7 +128,7 @@ const jigNm = k => k === 'hoyt' ? {no:'Høyt i sjøen', en:'High in the water'} 
 // the species it takes (jigTake), the halibut pilk only in its open season
 function jigSets(){
   const b = S.boat, H = S.t / 60, out = [];
-  if (b.gear || (S.equip && S.equip.jukse > 0)) out.push({k:'mark'}, {k:'hoyt'});
+  if (b.gear || (S.equip && S.equip.jukse > 0)) { out.push({k:'mark'}); if (!(typeof tutOn === 'function' && tutOn())) out.push({k:'hoyt'}); }   // (not on the first trip: one thing to press there)
   if (b.kgear) out.push({k:'kveite', closed:kveiteClosed(H)});
   const use = jigInUse();
   for (const o of out){ o.on = o.k === use; o.sp = SP.filter(sp => jigTake(sp, H, o.k) >= 0.5 && !(sp === 'kveite' && kveiteClosed(H))); }
