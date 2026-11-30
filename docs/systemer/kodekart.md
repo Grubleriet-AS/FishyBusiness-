@@ -900,7 +900,7 @@ crew: people with skills, habits and moods
   - 722 `flyOut(c)`
   - 730 `flyTick()`
 
-## `src/js/core/05-vessels.js` (1547 linjer)
+## `src/js/core/05-vessels.js` (1551 linjer)
 
 ---------- other vessels (deterministic, so every player sees the same traffic) ----------
 
@@ -1001,18 +1001,18 @@ crew: people with skills, habits and moods
   - 1375 `lieTo(W, hs)`
   - 1382 `lieToStep(W, hs)`
   - 1392 `risk(W, hs)`
-  - 1420 `hullRepair()`
-  - 1423 `svcOverdue()`
-- **1424** the rescue boat (plan E3, 05.10.2026)
-  - 1450 `rescueBases()`
-  - 1459 `rescueBase(p)`
-  - 1466 `rescueAis(H)`
-  - 1470 `rescue(keepCatch)`
-  - 1498 `towSea(p)`
-  - 1503 `towRoutes(b)`
-  - 1514 `towStep(H)`
-  - 1527 `towDone(t)`
-  - 1536 `towPose(frac)`
+  - 1424 `hullRepair()`
+  - 1427 `svcOverdue()`
+- **1428** the rescue boat (plan E3, 05.10.2026)
+  - 1454 `rescueBases()`
+  - 1463 `rescueBase(p)`
+  - 1470 `rescueAis(H)`
+  - 1474 `rescue(keepCatch)`
+  - 1502 `towSea(p)`
+  - 1507 `towRoutes(b)`
+  - 1518 `towStep(H)`
+  - 1531 `towDone(t)`
+  - 1540 `towPose(frac)`
 
 ## `src/js/core/05b-ferje.js` (197 linjer)
 
@@ -1252,44 +1252,44 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
 - **65** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
   - 67 `drRulesWhy(o, H)`
 
-## `src/js/core/06g-plan2.js` (475 linjer)
+## `src/js/core/06g-plan2.js` (474 linjer)
 
 Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
 
 - **1** Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
-  - 27 `p2When(H, H0)`
-  - 37 `p2MeRate(pid, anchor)`
-  - 48 `p2MeRestH(e, rate)`
-  - 53 `p2Units(kind, lk)`
-  - 60 `p2Left(o, q)`
-  - 62 `p2LineKind(o)`
-  - 81 `plan2New(over)`
-  - 91 `plan2Ops()`
-- **110** the places: a point, a port, or a key ('H' home, 'Q' the home quay, 'M' the plant, 'A' the rest anchorage)
-  - 111 `plan2P(o, k)`
-  - 120 `plan2LegH(o, a, ap, b, bp, v)`
-- **127** the state the day is reckoned from: where she lies, the hold, the gear in the sea and aboard, the crew, you. Tests pass their own
-  - 128 `plan2State(o)`
-  - 146 `plan2StateOf(o)`
-  - 147 `plan2RestOk(pid)`
-  - 149 `plan2Ready(kind, st, lk)`
-  - 153 `plan2NextDep(o, H, from)`
-  - 163 `plan2Watch(H)`
-  - 164 `plan2Roles(st)`
-- **170** the ocean vessel's day (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline in a loop on the fields, round the
-  - 178 `p2AutoEnd(o, st)`
-  - 188 `planDayAuto(o, H0, st)`
-- **242** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
-  - 246 `p2TripLen(o)`
-  - 247 `p2TripLast(o, dayIndex)`
-  - 252 `p2LandsToday(o, dayIndex)`
-  - 258 `planDay(o, H0, st)`
-- **378** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
-  - 379 `planDayText(o, day)`
-- **416** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
-  - 420 `plan2WatchWhy(st, aboard, short)`
-  - 430 `p2Kits()`
-  - 431 `plan2Check(o, st)`
+  - 26 `p2When(H, H0)`
+  - 36 `p2MeRate(pid, anchor)`
+  - 47 `p2MeRestH(e, rate)`
+  - 52 `p2Units(kind, lk)`
+  - 59 `p2Left(o, q)`
+  - 61 `p2LineKind(o)`
+  - 80 `plan2New(over)`
+  - 90 `plan2Ops()`
+- **109** the places: a point, a port, or a key ('H' home, 'Q' the home quay, 'M' the plant, 'A' the rest anchorage)
+  - 110 `plan2P(o, k)`
+  - 119 `plan2LegH(o, a, ap, b, bp, v)`
+- **126** the state the day is reckoned from: where she lies, the hold, the gear in the sea and aboard, the crew, you. Tests pass their own
+  - 127 `plan2State(o)`
+  - 145 `plan2StateOf(o)`
+  - 146 `plan2RestOk(pid)`
+  - 148 `plan2Ready(kind, st, lk)`
+  - 152 `plan2NextDep(o, H, from)`
+  - 162 `plan2Watch(H)`
+  - 163 `plan2Roles(st)`
+- **169** the ocean vessel's day (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline in a loop on the fields, round the
+  - 177 `p2AutoEnd(o, st)`
+  - 187 `planDayAuto(o, H0, st)`
+- **241** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
+  - 245 `p2TripLen(o)`
+  - 246 `p2TripLast(o, dayIndex)`
+  - 251 `p2LandsToday(o, dayIndex)`
+  - 257 `planDay(o, H0, st)`
+- **377** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
+  - 378 `planDayText(o, day)`
+- **415** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
+  - 419 `plan2WatchWhy(st, aboard, short)`
+  - 429 `p2Kits()`
+  - 430 `plan2Check(o, st)`
 
 ## `src/js/core/06h-plan2-engine.js` (635 linjer)
 
@@ -3590,7 +3590,7 @@ Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
 - **1** Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
-## `src/js/ui/06f-fishguide.js` (285 linjer)
+## `src/js/ui/06f-fishguide.js` (287 linjer)
 
 the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
 
@@ -3850,7 +3850,7 @@ SOUND (the user's wish 03.10.2026)
 - **144** the music (Jonas 05.10.2026: «rolig ambient instrumentaler som svak stemning i bakgrunnen. Må kunne skrus av i innstillinger»)
 - **312** the whistle and the bell (Ø11.2; sjøveisreglene FOR-1975-12-01-5 rules 32-35 and vedlegg III, read 06.11.2026)
 
-## `src/js/ui/10f-cloud.js` (1146 linjer)
+## `src/js/ui/10f-cloud.js` (1147 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -3915,50 +3915,50 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 533 `cloudStatus(s)`
   - 534 `cloudStatusText()`
   - 543 `saveSum(o)`
-  - 551 `sumText(m)`
-  - 558 `cloudChoose(here, cloud, when, box)`
-  - 573 `cloudKeptNote(where)`
-  - 578 `cloudTake(cs, kept)`
-  - 585 `cloudSync(cs)`
-  - 634 `cloudSaveSoon(closing, manual)`
-  - 683 `cloudSoon(ms)`
-- **684** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 694 `cloudFp()`
-  - 695 `cloudClaim(wait)`
-  - 709 `cloudBeat(now)`
-  - 725 `cloudWake()`
-  - 731 `cloudPassed(h)`
-  - 746 `cloudHeldShow(h)`
-  - 755 `cloudPlayHere()`
-  - 765 `cloudCheckHead()`
-  - 774 `cloudConflict(cl, moved)`
-  - 808 `cloudHist()`
-  - 813 `cloudRestore(id)`
-- **824** what is measured: the game's own functions, wrapped once they are all defined
-  - 825 `cloudHooks()`
-- **856** the account card in Settings
-  - 857 `cloudCard()`
-  - 881 `histRows()`
-  - 893 `cloudAccountDel()`
-  - 904 `cloudMediaDel()`
-  - 910 `cloudAct(a, d)`
-- **946** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 955 `guestHave()`
-  - 961 `guestAsk(why)`
-  - 987 `nameWhy(v)`
-  - 1004 `namesKept()`
-  - 1005 `namesKeep(o)`
-  - 1007 `namesApply()`
-  - 1015 `nameTake(n, quiet)`
-  - 1025 `nameCheck()`
-  - 1046 `nameSuggest()`
-  - 1055 `nameAsk(why, reason)`
-  - 1080 `guestOpenAsk()`
-  - 1092 `nameNudge(force)`
-  - 1107 `guestNudge(step)`
-  - 1119 `guestLogin(src)`
-  - 1125 `guestRegister(signIn)`
-  - 1140 `guestGift()`
+  - 552 `sumText(m)`
+  - 559 `cloudChoose(here, cloud, when, box)`
+  - 574 `cloudKeptNote(where)`
+  - 579 `cloudTake(cs, kept)`
+  - 586 `cloudSync(cs)`
+  - 635 `cloudSaveSoon(closing, manual)`
+  - 684 `cloudSoon(ms)`
+- **685** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 695 `cloudFp()`
+  - 696 `cloudClaim(wait)`
+  - 710 `cloudBeat(now)`
+  - 726 `cloudWake()`
+  - 732 `cloudPassed(h)`
+  - 747 `cloudHeldShow(h)`
+  - 756 `cloudPlayHere()`
+  - 766 `cloudCheckHead()`
+  - 775 `cloudConflict(cl, moved)`
+  - 809 `cloudHist()`
+  - 814 `cloudRestore(id)`
+- **825** what is measured: the game's own functions, wrapped once they are all defined
+  - 826 `cloudHooks()`
+- **857** the account card in Settings
+  - 858 `cloudCard()`
+  - 882 `histRows()`
+  - 894 `cloudAccountDel()`
+  - 905 `cloudMediaDel()`
+  - 911 `cloudAct(a, d)`
+- **947** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 956 `guestHave()`
+  - 962 `guestAsk(why)`
+  - 988 `nameWhy(v)`
+  - 1005 `namesKept()`
+  - 1006 `namesKeep(o)`
+  - 1008 `namesApply()`
+  - 1016 `nameTake(n, quiet)`
+  - 1026 `nameCheck()`
+  - 1047 `nameSuggest()`
+  - 1056 `nameAsk(why, reason)`
+  - 1081 `guestOpenAsk()`
+  - 1093 `nameNudge(force)`
+  - 1108 `guestNudge(step)`
+  - 1120 `guestLogin(src)`
+  - 1126 `guestRegister(signIn)`
+  - 1141 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (210 linjer)
 
@@ -4160,7 +4160,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
 
 - **1** The profile and the founders' badge (Jonas 16.11.2026, before the launch: «profil-side med brukernavn, fartstid, ferdigheter,
 
-## `src/js/ui/10w-fix.js` (67 linjer)
+## `src/js/ui/10w-fix.js` (77 linjer)
 
 ---- an admin's correction, delivered to this game (26.11.2026; supabase/migrations/20261126120000_fixes.sql, the tab «Korrigering» in
 

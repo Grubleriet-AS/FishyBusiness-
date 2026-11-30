@@ -612,6 +612,7 @@ def main():
     sys.exit(1 if bad else 0)
 
 
+COVER['supabase/migrations/20261130150000_bokrevisjon.sql'] = ['sqltest', 'admintest']; COVER['supabase/functions/save-audit/audit.mjs'] = []; COVER['supabase/functions/save-audit/index.ts'] = []; COVER['tests/unit/bokrevisjon.test.mjs'] = []   # steg 176: the server reads the books of a save
 COVER['tests/unit/fraktpris.test.mjs'] = []   # steg 155: freight and tows paid by what is carried
 COVER['supabase/migrations/20261127120000_cheat_worth.sql'] = ['sqltest', 'admintest']; COVER['tests/unit/lagringsverdi.test.mjs'] = []   # HS5b: the check of the kroner on what the company is worth
 COVER['supabase/migrations/20261130120000_cheat_shared.sql'] = ['sqltest', 'admintest']   # steg 159: the cap of a row follows the vessel, marked accounts out of the prices, an old game out of the lists

@@ -5,7 +5,7 @@
 // fish aboard, another vessel followed) is told as a wait and asked again, and the player is told once (S.fixTold, kept in the save).
 // A row done is kept in the save (S.fixDone, core undoBuyApply), and the server is told done only once the save with it has reached the
 // account (CLOUD.lastSave is the save's own time): a save that fails leaves the row open, and the next round saves and tells again.
-// Kinds: 'undo_buy' (core/03-simulation.js undoBuyApply).
+// Kinds: 'undo_buy' (core/03-simulation.js undoBuyApply), and 'tilbake' (steg 176: the account's save was set back by the server).
 const ADMFIX = {busy:false};
 // the kinds and the fields this version knows (27.11.2026: a page of the version before closed a row with fields it did not know as
 // «bad»). A row of another kind, or with a field not here, is left open for a newer version: never done, never closed from here
@@ -32,6 +32,16 @@ async function fixClaim(){
   try {
     let list; try { list = await cloudRpc('fix_pending', {}); } catch (e){ return; }   // (a server without the migration answers 404: nothing to do)
     for (const f of list || []){
+      // steg 176 (20261130150000_bokrevisjon.sql): the server read the books of the account's save, found them written in, and put the
+      // last whole save in its place. This game goes on from that one: the server is told, the note is laid for the start, and the
+      // account's save is loaded (cloudTake reloads the page). A version that does not know the kind leaves the row open
+      if (f.kind === 'tilbake'){
+        let cs = null; try { cs = await cloudRpc('save_get', {}); } catch (e){ return; }
+        if (!cs || !cs.data) return;
+        await cloudRpc('fix_done', {fid:f.id, res:{ok:true, at:new Date().toISOString()}, done:true}).catch(e => console.error(e));
+        try { sessionStorage.setItem('dsb_note', cloudL('Lagringen på kontoen var endret utenfor spillet. Spillet er satt tilbake til den siste lagringen der regnskapet stemte.', 'The save on the account had been changed outside the game. The game is set back to the last save whose books were whole.')); } catch (e){}
+        SAVE_OFF = true; await cloudTake(Object.assign({}, cs, {device:null}), false); return;
+      }
       if (!ADMFIX_KINDS.includes(f.kind) || Object.keys(f.data || {}).some(k => !ADMFIX_KEYS.includes(k))) continue;   // a kind or a field this version does not know waits for one that does
       const d = f.data || {}, r = undoBuyApply({id:f.id, from:d.from, to:d.to, kr:d.kr == null ? null : +d.kr, lic:d.lic || null, licKr:d.licKr == null ? null : +d.licKr, licAt:d.licAt || null, inn:!!d.inn, upg:d.upg || null, gearKr:d.gearKr == null ? null : +d.gearKr});
       if (!r.ok && r.why === 'done'){

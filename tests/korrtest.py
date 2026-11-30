@@ -59,6 +59,20 @@ async def main():
           const d = __calls.find(c => c[0] === 'fix_done'); return {left, type:S.boat.type, done:d && d[1].done, fid:d && d[1].fid}; })()""")
         print(ok(r5['left']['calls'] == ['fix_pending'] and r5['left']['type'] == 'kyst21' and r5['left']['cash'] == 0 and r5['type'] == 'plastsjark' and r5['done'] is True and r5['fid'] == 23),
               'a row with a field or a kind this version does not know is left open; the kind undo is done', r5)
+        # steg 176: the server set the account's save back (a row of the kind 'tilbake'): the game tells the server, lays the note for
+        # the start and loads the account's save (cloudTake, stood in for: it would reload the page); with no save to load it does nothing
+        r6 = await pg.evaluate("""(async () => { __calls.length = 0; window.__took = null; sessionStorage.removeItem('dsb_note'); SAVE_OFF = false;
+          __rows = [{id:31, kind:'tilbake', data:{}, note:null}, {id:32, kind:'undo', data:{from:'plastsjark', to:'kyst21'}}];
+          cloudTake = async (cs, kept) => { __took = {data:cs.data, rev:cs.rev, device:cs.device, kept}; };
+          const rpc0 = cloudRpc; let get = null; cloudRpc = async (fn, a) => fn === 'save_get' ? (__calls.push([fn, {}]), get) : rpc0(fn, a);
+          await fixClaim(); const none = {calls:__calls.map(c => c[0]), took:__took, off:SAVE_OFF};
+          __calls.length = 0; get = {data:'KYST2:abc', rev:9, saved_at:'2026-11-30T08:00:00Z', device:'dev1'}; const type0 = S.boat.type; await fixClaim();
+          const d = __calls.find(c => c[0] === 'fix_done'), r = {none, calls:__calls.map(c => c[0]), fid:d && d[1].fid, done:d && d[1].done, took:__took, off:SAVE_OFF, note:sessionStorage.getItem('dsb_note'), same:S.boat.type === type0};
+          SAVE_OFF = false; sessionStorage.removeItem('dsb_note'); return r; })()""")
+        print(ok(r6['none']['calls'] == ['fix_pending', 'save_get'] and r6['none']['took'] is None and r6['none']['off'] is False
+                 and r6['calls'] == ['fix_pending', 'save_get', 'fix_done'] and r6['fid'] == 31 and r6['done'] is True and r6['took'] == {'data': 'KYST2:abc', 'rev': 9, 'device': None, 'kept': False}
+                 and r6['off'] is True and 'endret utenfor spillet' in (r6['note'] or '') and r6['same']),
+              'the account set back by the server: told done, the note laid, the account\'s save loaded and nothing saved over it; the row after it waits for the next start', r6)
         print(ok(not errs), 'no page errors', errs[:3])
         await br.close()
 asyncio.run(main())
