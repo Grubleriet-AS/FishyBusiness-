@@ -1,5 +1,11 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['guide-291126', '29.11.2026', 'Fiskeguiden: slik brukes redskapet', 'The Fiskeguide: how the gear is used', [
+       ['Fiskeguiden har en ny fane, Redskap, med en side for juksa, garn, flytegarn, hyseline, bankline og teiner: hvilke arter hvert redskap tar, agnet, maskevidden, tiden det tar og reglene.', 'The Fiskeguide has a new tab, Gear, with a page for the jig, nets, floating nets, the haddock line, the bank line and pots: the species each gear takes, the bait, the mesh, the time it takes and the rules.'],
+       ['Hver side sier hvor lenge redskapet bør stå, og hva som skjer med fangsten og kvaliteten når det står for lenge.', 'Each page says how long the gear should stand, and what happens to the catch and the quality when it stands too long.'],
+       ['Øverst står hvilke redskap som tar lite torsk, og på hvilket dyp.', 'At the top it says which gear takes little cod, and at what depth.'],
+       ['Egnebua husker agnet du valgte sist.', 'The baiting shed remembers the bait you chose last.'],
+       ['Line og garn fisker fortere: lina har tatt det meste etter seks til åtte timer, og garna etter en natt. Line som står et døgn, gir litt mindre og dårligere fisk enn før.', 'Line and nets fish faster: the line has taken most of it after six to eight hours, and the nets after a night. A line left a day gives a little less and poorer fish than before.']]],
     ['slepkoye-291126', '29.11.2026', 'Køya under slep', 'The bunk under tow', [
        ['Er du sliten etter motorstopp eller under slep, står «Hvil i køya» i knapperaden igjen på båter med køyer når noen av mannskapet har vakta. Før var knappen borte til slepet var i havn.', 'If you are tired after an engine stop or under tow, «Rest in the bunk» is back in the button row on boats with bunks when someone of the crew has the watch. Before, the button was gone until the tow was in harbour.']]],
     ['forste-291126', '29.11.2026', 'Første tur fra en annen havn', 'The first trip from another harbour', [

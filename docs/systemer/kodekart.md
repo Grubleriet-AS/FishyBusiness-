@@ -1252,44 +1252,44 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
 - **65** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
   - 67 `drRulesWhy(o, H)`
 
-## `src/js/core/06g-plan2.js` (474 linjer)
+## `src/js/core/06g-plan2.js` (475 linjer)
 
 Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
 
 - **1** Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
-  - 26 `p2When(H, H0)`
-  - 36 `p2MeRate(pid, anchor)`
-  - 47 `p2MeRestH(e, rate)`
-  - 52 `p2Units(kind, lk)`
-  - 59 `p2Left(o, q)`
-  - 61 `p2LineKind(o)`
-  - 80 `plan2New(over)`
-  - 90 `plan2Ops()`
-- **109** the places: a point, a port, or a key ('H' home, 'Q' the home quay, 'M' the plant, 'A' the rest anchorage)
-  - 110 `plan2P(o, k)`
-  - 119 `plan2LegH(o, a, ap, b, bp, v)`
-- **126** the state the day is reckoned from: where she lies, the hold, the gear in the sea and aboard, the crew, you. Tests pass their own
-  - 127 `plan2State(o)`
-  - 145 `plan2StateOf(o)`
-  - 146 `plan2RestOk(pid)`
-  - 148 `plan2Ready(kind, st, lk)`
-  - 152 `plan2NextDep(o, H, from)`
-  - 162 `plan2Watch(H)`
-  - 163 `plan2Roles(st)`
-- **169** the ocean vessel's day (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline in a loop on the fields, round the
-  - 177 `p2AutoEnd(o, st)`
-  - 187 `planDayAuto(o, H0, st)`
-- **241** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
-  - 245 `p2TripLen(o)`
-  - 246 `p2TripLast(o, dayIndex)`
-  - 251 `p2LandsToday(o, dayIndex)`
-  - 257 `planDay(o, H0, st)`
-- **377** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
-  - 378 `planDayText(o, day)`
-- **415** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
-  - 419 `plan2WatchWhy(st, aboard, short)`
-  - 429 `p2Kits()`
-  - 430 `plan2Check(o, st)`
+  - 27 `p2When(H, H0)`
+  - 37 `p2MeRate(pid, anchor)`
+  - 48 `p2MeRestH(e, rate)`
+  - 53 `p2Units(kind, lk)`
+  - 60 `p2Left(o, q)`
+  - 62 `p2LineKind(o)`
+  - 81 `plan2New(over)`
+  - 91 `plan2Ops()`
+- **110** the places: a point, a port, or a key ('H' home, 'Q' the home quay, 'M' the plant, 'A' the rest anchorage)
+  - 111 `plan2P(o, k)`
+  - 120 `plan2LegH(o, a, ap, b, bp, v)`
+- **127** the state the day is reckoned from: where she lies, the hold, the gear in the sea and aboard, the crew, you. Tests pass their own
+  - 128 `plan2State(o)`
+  - 146 `plan2StateOf(o)`
+  - 147 `plan2RestOk(pid)`
+  - 149 `plan2Ready(kind, st, lk)`
+  - 153 `plan2NextDep(o, H, from)`
+  - 163 `plan2Watch(H)`
+  - 164 `plan2Roles(st)`
+- **170** the ocean vessel's day (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline in a loop on the fields, round the
+  - 178 `p2AutoEnd(o, st)`
+  - 188 `planDayAuto(o, H0, st)`
+- **242** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
+  - 246 `p2TripLen(o)`
+  - 247 `p2TripLast(o, dayIndex)`
+  - 252 `p2LandsToday(o, dayIndex)`
+  - 258 `planDay(o, H0, st)`
+- **378** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
+  - 379 `planDayText(o, day)`
+- **416** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
+  - 420 `plan2WatchWhy(st, aboard, short)`
+  - 430 `p2Kits()`
+  - 431 `plan2Check(o, st)`
 
 ## `src/js/core/06h-plan2-engine.js` (635 linjer)
 
@@ -1900,101 +1900,105 @@ Kystvakta: the inspection at the quay or on the field (Oppdrag 2 V1, 30.10.2026;
   - 314 `kvWhatSno(r)`
   - 333 `kvFinish()`
 
-## `src/js/core/10-gear.js` (974 linjer)
+## `src/js/core/10-gear.js` (1004 linjer)
 
 passive gear: nets, line and pots that stand in the sea while the boat is away
 
 - **1** passive gear: nets, line and pots that stand in the sea while the boat is away
   - 23 `autoL(pg)`
   - 35 `autoRoom()`
-  - 105 `kingArea(p)`
-  - 111 `newPGear()`
-- **112** bait (the user's list 04.10.2026): five kinds, each good for its own. Krabbe is the cheapest and fair on everything; reke is for
-  - 137 `jigTake(sp, H, tackle)`
-  - 142 `baitMixF(w, sp)`
-  - 144 `baitOf(pg)`
-  - 146 `btOf(L0)`
-  - 148 `baitPick(pg, kg)`
-  - 150 `baitFromHold(sp, kg)`
-  - 163 `setLog(s, no, en, k)`
-  - 164 `mySets(vid)`
-  - 167 `hasHauler(kind)`
-  - 172 `haulerX(kind, eq = S.equip, type)`
-  - 173 `setterX(kind, eq = S.equip, type)`
-- **178** the rig: a boat is rigged for one kind of fishing at a time. Jigging needs a hand jig or reels; line and pots
-  - 184 `rigGuess()`
-  - 190 `rigOf()`
-  - 199 `handGear(kind, type = S.boat && S.boat.type)`
-  - 202 `rigNoRoom(kind, type = S.boat && S.boat.type)`
-  - 203 `rigHas(r)`
-  - 206 `rigWrong(kind)`
-  - 208 `haulerNoFit(kind)`
-  - 218 `rigBlock(r)`
-  - 230 `rigSet(r)`
-- **232** what the vessel owns: aboard, ashore (baiting, mending) and in the sea
-  - 233 `ownedUnits(kind)`
-  - 240 `gearRoom(kind)`
-- **242** buying (in port)
-  - 246 `equipCount(k)`
-  - 247 `buyGate(what, spec, lv)`
-  - 275 `tierGate(k, lv)`
-  - 296 `jigTierBack(type, n0, lv)`
-  - 303 `tierBuy(k, lv)`
-  - 313 `buyGear(what, spec, n)`
-  - 348 `joinNets(id1, id2)`
-  - 349 `splitNets(id, n)`
-- **351** rules for setting at a place
-  - 353 `segDist(p, a, b)`
-  - 354 `nearSet(p, km)`
-  - 355 `gearRules(kind, spec, p)`
-  - 389 `setGeom(p, hdg, km)`
-  - 396 `setGeomExact(p, hdg, km)`
-- **398** the work at sea: status stays 'fishing' with b.gop, so deck work, rest rules, auto-return and the tub pause work as before
-  - 399 `gopUnitMin(g, H, hs)`
-  - 424 `startSet(kind, spec, fishAfter, hdg)`
-  - 447 `startHaul(sid, reset, fishAfter)`
-  - 465 `endLines(op, kind, d)`
-  - 468 `thiefOf(s)`
-  - 478 `haulSlow(g)`
-  - 483 `gearOpMinute(H, W, hs)`
-  - 513 `finishSet(g, H)`
-  - 525 `gopEnd(g)`
-  - 527 `gopAfter(b = S.boat)`
-  - 531 `gearUnset(s, n)`
-  - 541 `gopAbort(why)`
-  - 562 `gearBack(s, n, cond, W)`
-  - 569 `wearNets(s, g)`
-  - 578 `haulUnit(g, H, SL)`
-  - 598 `haulRest(g, s)`
-  - 605 `haulWaits(g)`
-  - 607 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
-  - 624 `netLen(w)`
-  - 625 `retain(sp, key, mesh, w)`
-  - 632 `sampleSel(sp, key, mesh, p, H)`
-  - 635 `landCrabs(g, n, kg)`
-  - 646 `finishHaul(g, H)`
-- **686** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
-  - 690 `cycleSpec(kind, want, n)`
-  - 704 `gearCycle(w, fishAfter)`
-  - 722 `opsGearNeeds(o)`
-  - 732 `opsGearAfter()`
-- **738** in the sea, every hour: catch, losses, weather and deadlines (company level)
-  - 739 `soakHour(s, H)`
-  - 786 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 789 `potsUnfit()`
-  - 811 `gearHour(H)`
-  - 849 `reportLost(sid)`
-  - 857 `netMended(l)`
-- **858** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
-  - 864 `egnOrder(lk, n, bait)`
-  - 878 `egnHands()`
-  - 887 `egnSelf(lk, n, bait)`
-  - 908 `stripSelf(lk, bait, n, then)`
-  - 922 `mendSelf(nid)`
-  - 933 `botOrder(nid)`
-  - 944 `gearJob(j)`
-  - 956 `gearJobCancel(j)`
-  - 963 `shoreTick()`
+- **82** how long the gear stands (the numbers were written into soakHour and haulUnit until FG1, 29.11.2026; named here so the
+  - 103 `soakFreshOf(kind, age, soak, sst)`
+  - 107 `soakCurve(kind, hours)`
+  - 111 `soakBest(kind)`
+  - 137 `kingArea(p)`
+  - 143 `newPGear()`
+- **144** bait (the user's list 04.10.2026): five kinds, each good for its own. Krabbe is the cheapest and fair on everything; reke is for
+  - 169 `jigTake(sp, H, tackle)`
+  - 174 `baitMixF(w, sp)`
+  - 176 `baitOf(pg)`
+  - 178 `btOf(L0)`
+  - 180 `baitPick(pg, kg)`
+  - 182 `baitFromHold(sp, kg)`
+  - 195 `setLog(s, no, en, k)`
+  - 196 `mySets(vid)`
+  - 199 `hasHauler(kind)`
+  - 204 `haulerX(kind, eq = S.equip, type)`
+  - 205 `setterX(kind, eq = S.equip, type)`
+- **210** the rig: a boat is rigged for one kind of fishing at a time. Jigging needs a hand jig or reels; line and pots
+  - 216 `rigGuess()`
+  - 222 `rigOf()`
+  - 231 `handGear(kind, type = S.boat && S.boat.type)`
+  - 234 `rigNoRoom(kind, type = S.boat && S.boat.type)`
+  - 235 `rigHas(r)`
+  - 238 `rigWrong(kind)`
+  - 240 `haulerNoFit(kind)`
+  - 250 `rigBlock(r)`
+  - 262 `rigSet(r)`
+- **264** what the vessel owns: aboard, ashore (baiting, mending) and in the sea
+  - 265 `ownedUnits(kind)`
+  - 272 `gearRoom(kind)`
+- **274** buying (in port)
+  - 278 `equipCount(k)`
+  - 279 `buyGate(what, spec, lv)`
+  - 307 `tierGate(k, lv)`
+  - 328 `jigTierBack(type, n0, lv)`
+  - 335 `tierBuy(k, lv)`
+  - 345 `buyGear(what, spec, n)`
+  - 380 `joinNets(id1, id2)`
+  - 381 `splitNets(id, n)`
+- **383** rules for setting at a place
+  - 385 `segDist(p, a, b)`
+  - 386 `nearSet(p, km)`
+  - 387 `gearRules(kind, spec, p)`
+  - 421 `setGeom(p, hdg, km)`
+  - 428 `setGeomExact(p, hdg, km)`
+- **430** the work at sea: status stays 'fishing' with b.gop, so deck work, rest rules, auto-return and the tub pause work as before
+  - 431 `gopUnitMin(g, H, hs)`
+  - 456 `startSet(kind, spec, fishAfter, hdg)`
+  - 479 `startHaul(sid, reset, fishAfter)`
+  - 497 `endLines(op, kind, d)`
+  - 500 `thiefOf(s)`
+  - 510 `haulSlow(g)`
+  - 515 `gearOpMinute(H, W, hs)`
+  - 545 `finishSet(g, H)`
+  - 557 `gopEnd(g)`
+  - 559 `gopAfter(b = S.boat)`
+  - 563 `gearUnset(s, n)`
+  - 573 `gopAbort(why)`
+  - 594 `gearBack(s, n, cond, W)`
+  - 601 `wearNets(s, g)`
+  - 610 `haulUnit(g, H, SL)`
+  - 628 `haulRest(g, s)`
+  - 635 `haulWaits(g)`
+  - 637 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
+  - 654 `netLen(w)`
+  - 655 `retain(sp, key, mesh, w)`
+  - 662 `sampleSel(sp, key, mesh, p, H)`
+  - 665 `landCrabs(g, n, kg)`
+  - 676 `finishHaul(g, H)`
+- **716** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
+  - 720 `cycleSpec(kind, want, n)`
+  - 734 `gearCycle(w, fishAfter)`
+  - 752 `opsGearNeeds(o)`
+  - 762 `opsGearAfter()`
+- **768** in the sea, every hour: catch, losses, weather and deadlines (company level)
+  - 769 `soakHour(s, H)`
+  - 816 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 819 `potsUnfit()`
+  - 841 `gearHour(H)`
+  - 879 `reportLost(sid)`
+  - 887 `netMended(l)`
+- **888** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
+  - 894 `egnOrder(lk, n, bait)`
+  - 908 `egnHands()`
+  - 917 `egnSelf(lk, n, bait)`
+  - 938 `stripSelf(lk, bait, n, then)`
+  - 952 `mendSelf(nid)`
+  - 963 `botOrder(nid)`
+  - 974 `gearJob(j)`
+  - 986 `gearJobCancel(j)`
+  - 993 `shoreTick()`
 
 ## `src/js/core/10b-gearcare.js` (274 linjer)
 
@@ -2899,7 +2903,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 190 `chartNamesOf(pk, entry, sc, ox, oy)`
   - 203 `chartNamesSvg(vx0, vy0, vx1, vy1, u, taken, part)`
 
-## `src/js/ui/03-map.js` (934 linjer)
+## `src/js/ui/03-map.js` (935 linjer)
 
 ---------- map ----------
 
@@ -2956,7 +2960,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 880 `portByLabel(pt)`
   - 885 `addWaypoint(pt)`
 
-## `src/js/ui/03b-route.js` (378 linjer)
+## `src/js/ui/03b-route.js` (379 linjer)
 
 ---------- the route editor: waypoint names, a timeline for the list, undo and redo, moving and inserting points ----------
 
@@ -2989,14 +2993,14 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 158 `leiaArm(on)`
   - 168 `draftWay(start, goal, aPort, gPort, atN, port, nt)`
   - 213 `leiaTo(pt, buoy, act)`
-  - 271 `deepNear(p, maxKm)`
-  - 283 `draftToLeia()`
-  - 302 `leiaStops()`
-  - 307 `leiaCompare()`
-- **324** the sea along the route (Ø8, 06.11.2026): the wave height on each leg at the minute the boat is there, as the local forecast gives it
-  - 332 `draftSea(tl)`
-  - 351 `routeSeaWatch()`
-  - 356 `routeSeaDraw()`
+  - 272 `deepNear(p, maxKm)`
+  - 284 `draftToLeia()`
+  - 303 `leiaStops()`
+  - 308 `leiaCompare()`
+- **325** the sea along the route (Ø8, 06.11.2026): the wave height on each leg at the minute the boat is there, as the local forecast gives it
+  - 333 `draftSea(tl)`
+  - 352 `routeSeaWatch()`
+  - 357 `routeSeaDraw()`
 
 ## `src/js/ui/03g-planmap.js` (71 linjer)
 
@@ -3235,12 +3239,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1851 linjer)
+## `src/js/ui/phone/07-patch.js` (1861 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1839 `patch()`
+  - 1849 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3586,7 +3590,7 @@ Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
 - **1** Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
-## `src/js/ui/06f-fishguide.js` (181 linjer)
+## `src/js/ui/06f-fishguide.js` (285 linjer)
 
 the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
 
@@ -3595,6 +3599,7 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
 - **100** the month view
 - **116** the year view
 - **124** the species card
+- **166** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
 
 ## `src/js/ui/07-guide.js` (449 linjer)
 
@@ -3625,7 +3630,7 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 443 `renderPanel()`
   - 447 `panelBusy()`
 
-## `src/js/ui/07b-first-trip.js` (328 linjer)
+## `src/js/ui/07b-first-trip.js` (339 linjer)
 
 ---------- «Første tur»: the guided first trip every new player goes through ----------
 
@@ -3641,21 +3646,21 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 56 `phoneApp(app, inner)`
   - 68 `tutNaustTry()`
   - 75 `tutIntroGo()`
-  - 158 `tutAdrift()`
-  - 166 `tutDriftTip(d)`
-  - 180 `tutStartWhy()`
-  - 193 `tutTip(st)`
-  - 216 `tutReveal(el)`
-  - 222 `tutRect(T0)`
-  - 228 `tutStep()`
-  - 239 `tutNormKg(sale)`
-  - 245 `tutFinish()`
-  - 246 `tutScrollSlip()`
-  - 249 `tutAllow(what)`
-  - 267 `tutView(st)`
-  - 274 `tutUpdate()`
-  - 297 `tipPlace(txt, T0, o)`
-  - 322 `tipToast()`
+  - 159 `tutAdrift()`
+  - 174 `tutDriftTip(d)`
+  - 191 `tutStartWhy()`
+  - 204 `tutTip(st)`
+  - 227 `tutReveal(el)`
+  - 233 `tutRect(T0)`
+  - 239 `tutStep()`
+  - 250 `tutNormKg(sale)`
+  - 256 `tutFinish()`
+  - 257 `tutScrollSlip()`
+  - 260 `tutAllow(what)`
+  - 278 `tutView(st)`
+  - 285 `tutUpdate()`
+  - 308 `tipPlace(txt, T0, o)`
+  - 333 `tipToast()`
 
 ## `src/js/ui/07c-handbook.js` (296 linjer)
 
@@ -3820,15 +3825,15 @@ passive gear on screen: the action bar, the fish panel, the chart and the route
   - 224 `wpActCycle(w)`
   - 229 `gearDoAct(act, el)`
 
-## `src/js/ui/10c-dock.js` (619 linjer)
+## `src/js/ui/10c-dock.js` (621 linjer)
 
 ---------- the dock: round buttons along the bottom that follow what the boat is doing, and the drawer at the side ----------
 
 - **1** the dock: round buttons along the bottom that follow what the boat is doing, and the drawer at the side
-- **417** the drawer
-- **525** the calm (UI 2, U2-4, 07.11.2026; docs/planer/ui-2-staaende.md 4.5, Jonas' V8 A 06.11.2026)
-  - 592 `renderActs()`
-  - 605 `showroomTick()`
+- **419** the drawer
+- **527** the calm (UI 2, U2-4, 07.11.2026; docs/planer/ui-2-staaende.md 4.5, Jonas' V8 A 06.11.2026)
+  - 594 `renderActs()`
+  - 607 `showroomTick()`
 
 ## `src/js/ui/10d-helm.js` (51 linjer)
 

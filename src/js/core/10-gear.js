@@ -77,7 +77,39 @@ const GPRICE = {net:1500, kit:2500, heavy:1500, bait:18, potBait:0.6, bot:180, e
 // vessels, some 200 kg round weight per 1,000 hooks over the days at sea): one lenke of 5,000 hooks soaked 8 h on each of the NPC autoliners'
 // 36 grounds (05d-hav.js) in each month, weighed by that ground's landings that month, takes 197 kg per 1,000 hooks, cod 36 %, haddock 20 %,
 // tusk 20 %, ling 16 %, Greenland halibut 5 % (the notes: 36, 21, 21, 16, 5). Checked again by tests/autolinetest.py
-const AUTOSEL = {torsk:1.22, hyse:1.39, sei:0.03, lyr:0.05, lange:1.15, brosme:2.24, uer:0.18, kveite:0.36, blakveite:1.87}, AUTOQ = 9.6 * 0.032 / 0.045;   // (9.6 against the coastal line's q 0.032; the coastal line went to 0.045 the same day, K2 in spilltest 3, and the autoline's catch stays as calibrated)
+const AUTOSEL = {torsk:1.22, hyse:1.39, sei:0.03, lyr:0.05, lange:1.15, brosme:2.24, uer:0.18, kveite:0.36, blakveite:1.87}, AUTOQ = 9.6 * 0.032 / 0.045 * 0.698;   // (× 0.698 with ST1, 30.11.2026: the line's new curve gives 1.43 times as much at the autoline's eight hours, 2.352 × 3.19 against 5.236, and the lenke's catch stays as calibrated)
+// (9.6 against the coastal line's q 0.032; the coastal line went to 0.045 the same day, K2 in spilltest 3, and the autoline's catch stays as calibrated)
+// ---- how long the gear stands (the numbers were written into soakHour and haulUnit until FG1, 29.11.2026; named here so the
+// Fiskeguide reads the same ones, ui/06f-fishguide.js: Jonas, «hvor lenge redskap må stå i sjøen») ----
+// the take fades as the bait is eaten off the hooks and the net fills its meshes (tau, hours); from the first day the amphipods and the
+// hagfish eat what hangs dead (eat a share an hour, coming in over eatH); a pot fishes up over its first hours (rise) and fades (tau),
+// and after two days the crab starts to die in it (die: from that hour, that share an hour). fresh: how the fish comes up, a line's
+// [top, points an hour of the fish's age, hours free, points an hour the line stood over a day], a net's [top, points an hour over a day]
+// with (1 + warm × degrees over cold) points an hour of age, a pot's fish as it is
+// (ST1, steg 175, 30.11.2026; Jonas: «Line og garn»): the line fishes out in a few hours and the nets in a night, where both took about a
+// day. The line's tau 10 → 3: in a haddock trial off Vesterålen in 2025 (Fiskeridirektoratet's report) bait was left on 2-15 % of the
+// hooks after 2.5-4.5 hours and the catch a hook was the same after 3-4 hours as after 11; the coastal line is set and hauled in the
+// same trip (Fiskeridirektoratet's gear booklet). The nets' tau 30 → 14: «mange fartøy velger allerede kortere ståtid enn ett døgn»
+// (the regulation meeting June 2025), at most 17 hours in the Lofoten commons (the Lofoten regulation 2026). k keeps what a day's soak
+// gave: the most the gear holds now is what it held after 24 hours before (line 8.05 / 2.525, nets 15.77 / 10.74), so the calibrations
+// against the landing notes stand (a tub and a net a day), and a shorter soak gives more than it did. One trial for the line: a
+// direction, not a proof. What the amphipods and the hagfish eat (eat, eatH) has no source and is as it was
+const SOAK = {line:{tau:3, k:3.19, eat:0.07}, garn:{tau:14, k:1.467, eat:0.03}, eatH:[20, 28], pot:{rise:6, tau:40, die:[[48, 0.02], [72, 0.05]]},
+  fresh:{line:[100, 2.5, 5, 4], garn:[84, 3], warm:0.3, cold:3, pot:90, day:24}};
+const soakEat = (kind, a) => (kind === 'line' ? SOAK.line.eat : SOAK.garn.eat) * sstep(SOAK.eatH[0], SOAK.eatH[1], a);
+const soakPot = a => Math.min(1, a / SOAK.pot.rise) * Math.exp(-a / SOAK.pot.tau);
+const soakDie = a => { let f = 0; for (const [h, v] of SOAK.pot.die) if (a > h) f = v; return f; };
+// the freshness of fish that hung `age` hours in gear that stood `soak` hours, in water of `sst` degrees (the nets)
+function soakFreshOf(kind, age, soak, sst){ const F = SOAK.fresh, over = Math.max(0, soak - F.day);
+  return clamp(kind === 'line' ? F.line[0] - F.line[1] * Math.max(0, age - F.line[2]) - F.line[3] * over : kind === 'garn' ? F.garn[0] - (1 + F.warm * Math.max(0, sst - F.cold)) * age - F.garn[1] * over : F.pot, 5, 100); }
+// what stands in the gear after `hours`, with a full sea and room in the gear (1 = an hour's take when it was set): {kg, age (the mean
+// hours it has hung), dead (the crab dead in the pots)}; soakBest: the hour it holds the most, up to four days
+function soakCurve(kind, hours){ let kg = 0, ts = 0, dead = 0;
+  for (let a = 1; a <= hours; a++){ const r = kind === 'teine' ? soakPot(a) : SOAK[kind].k * Math.exp(-a / SOAK[kind].tau); kg += r; ts += r * a;
+    if (kind === 'teine'){ const d = soakDie(a); dead += kg * d; kg *= 1 - d; ts *= 1 - d; } else { const e = soakEat(kind, a); kg *= 1 - e; ts *= 1 - e; } }
+  return {kg, age:kg > 0 ? hours - ts / kg : 0, dead}; }
+function soakBest(kind){ let b = {h:1, kg:0}; for (let h = 1; h <= 96; h++){ const v = soakCurve(kind, h).kg; if (v > b.kg) b = {h, kg:v}; } return b; }
+const soakFresh = (kind, hours, sst) => soakFreshOf(kind, soakCurve(kind, hours).age, hours, sst);
 const SELQ = {
   garn:{torsk:1.0, hyse:0.45, sei:0.7, lyr:0.6, lange:0.35, brosme:0.25, uer:0.3, kveite:0.35, blakveite:3.2},
   'garn:flyt':{sei:2.4, torsk:0.5, hyse:0.12, lyr:0.1, lange:0, brosme:0, uer:0.1, kveite:0, blakveite:0},
@@ -584,9 +616,7 @@ function haulUnit(g, H, SL){
     if (sp === 'krabbe'){ landCrabs(g, n, kg); continue; }
     if (sp === 'snokrabbe'){ landSno(g, n); continue; }   // the sorting on deck (10d-snokrabbe.js)
     const age = kg > 0 ? S.t / 60 - ts / kg : 0;
-    let fresh = s.kind === 'line' ? 100 - 2.5 * Math.max(0, age - 5) - 4 * Math.max(0, g.soak - 24)
-      : s.kind === 'garn' ? 84 - (1 + 0.3 * Math.max(0, seaTemp(H, setMid(s)) - 3)) * age - 3 * Math.max(0, g.soak - 24) : 90;
-    fresh = clamp(fresh, 5, 100);
+    const fresh = soakFreshOf(s.kind, age, g.soak, s.kind === 'garn' ? seaTemp(H, setMid(s)) : 0);
     if (g.thief){ const t = kg * g.thief.f; g.stolen = (g.stolen || 0) + t; if (!g.told){ g.told = true; log(g.thief.k === 'hval' ? 'Spermhvalen følger båten og tar fisk av lina.' : 'Håkjerring har tatt fisk av lina.', g.thief.k === 'hval' ? 'A sperm whale is following the boat and taking fish off the line.' : 'Greenland sharks have taken fish off the line.'); } g.kg += landFish(sp, kg - t, gearKey(s), s.mesh, mid, H, hook, fresh, g); continue; }
     g.kg += landFish(sp, kg, gearKey(s), s.mesh, mid, H, hook, fresh, g);
   }
@@ -744,7 +774,7 @@ function soakHour(s, H){
   let dv0 = null;   // (the common stock's share where it stands, once an hour)
   if (s.kind === 'teine' && POTS[s.pot] && POTS[s.pot].sno) return snoSoak(s, H);   // the snow crab (10d-snokrabbe.js)
   if (s.kind === 'teine'){
-    const P = POTS[s.pot], A = acc.krabbe || {n:0}, cap = P.cap * s.n * haillCap(), g = Math.min(1, a / 6) * Math.exp(-a / 40);
+    const P = POTS[s.pot], A = acc.krabbe || {n:0}, cap = P.cap * s.n * haillCap(), g = soakPot(a);
     const lam = KC.q * GEAR.teine.q * 30 * s.n * P.f * density('krabbe', mid, H) * luck('krabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
     const mw = KC.mean;
     if (lam > 0){ add('krabbe', lam * mw, lam); tot += lam * mw; takeStock(mid, lam * mw, 'krabbe'); }
@@ -753,12 +783,12 @@ function soakHour(s, H){
     let fsh = 0; for (const sp in SELQ.teine){ const r = 30 * GEAR.teine.q * s.n * SELQ.teine[sp] * density(sp, mid, H) * luck(sp) * g; if (r > 0){ add(sp, r, r / SPECIES[sp].size[0]); if (!SPECIES[sp].stk) fsh += r; else if (!s.dry) takeStock(mid, r, sp); } }
     if (fsh > 0 && !s.dry) takeStock(mid, fsh);
     // after two days the crab starts to die in the pots
-    if (a > 48 && acc.krabbe && acc.krabbe.n > 0){ const fr = a > 72 ? 0.05 : 0.02, K = acc.krabbe; s.dead += K.n * fr; K.n *= 1 - fr; K.kg *= 1 - fr; K.ts *= 1 - fr; }
+    if (soakDie(a) > 0 && acc.krabbe && acc.krabbe.n > 0){ const fr = soakDie(a), K = acc.krabbe; s.dead += K.n * fr; K.n *= 1 - fr; K.kg *= 1 - fr; K.ts *= 1 - fr; }
     return tot;
   }
   const key = gearKey(s), sel = SELQ[key], G = GEAR[s.kind];
   const nNow = Object.values(acc).reduce((q, x) => q + x.n, 0), kgNow = Object.values(acc).reduce((q, x) => q + x.kg, 0);
-  const hc = haillCap(), f = s.kind === 'line' ? Math.exp(-a / 10) * Math.max(0, 1 - nNow / (s.hooks * 0.35 * hc)) : Math.exp(-a / 30) * Math.max(0, 1 - kgNow / ((G.cap || 80) * s.n * hc));   // (the room grows with the haill, haillCap)
+  const hc = haillCap(), f = s.kind === 'line' ? SOAK.line.k * Math.exp(-a / SOAK.line.tau) * Math.max(0, 1 - nNow / (s.hooks * 0.35 * hc)) : SOAK.garn.k * Math.exp(-a / SOAK.garn.tau) * Math.max(0, 1 - kgNow / ((G.cap || 80) * s.n * hc));   // (the room grows with the haill, haillCap)
   const units = s.kind === 'line' ? s.hooks / 100 : s.n, cond = s.kind === 'garn' ? 0.5 + 0.5 * (s.cond || 1) : s.kind === 'line' ? lineQ(s) : 1;
   // a line's bait: the tubs' kinds weighed by how many (an old set without them: makrell, as the old bait)
   const bw = s.kind === 'line' ? (s.baitW || {makrell:s.n}) : null, bwN = bw ? Object.values(bw).reduce((a, v) => a + v, 0) || 1 : 1, lineB = sp => { if (!bw) return 1; let v = 0; for (const k in bw) v += bw[k] * baitF(k, sp); return v / bwN; };
@@ -771,7 +801,7 @@ function soakHour(s, H){
   for (const sp in sel){ const r = 30 * G.q * qA * (sp === 'torsk' ? skN : 1) * units * sel[sp] * density(sp, mid, H) * luck(sp) * lineB(sp) * f * cond * gearVertF(sp, key, mid, H); if (r > 0){ add(sp, r, r / SPECIES[sp].size[0]); tot += r; if (!SPECIES[sp].stk) gen += r; else if (!s.dry) takeStock(mid, r, sp); } }
   if (!s.dry) takeStock(mid, gen);
   // amphipods (marflo) and hagfish eat what hangs dead in the gear after the first day
-  const loss = (s.kind === 'line' ? 0.07 : 0.03) * sstep(20, 28, a);
+  const loss = soakEat(s.kind, a);
   if (loss > 0) for (const sp in acc){ const A = acc[sp]; A.kg *= 1 - loss; A.n *= 1 - loss; A.ts *= 1 - loss; }
   return tot;
 }
@@ -866,7 +896,7 @@ function egnOrder(lk, n, bait){
   if (b.status !== 'port' || !egnPort(p)) return [gL('Det er ingen egnebu her.', 'There is no baiting shed here.')];
   if (n < 1 || free < n) return [gL('Du har ikke så mange uegnede stamper om bord.', 'You do not have that many unbaited tubs aboard.')];
   const bk = BAITS[bait] ? bait : BAITS[pg.baitPref] ? pg.baitPref : 'makrell', fee = egnFee(lk, n, bk); if (fee > spendable()) return [gL('Ikke nok penger.', 'Not enough money.')];
-  book('agn', -fee, 'Egning i egnebua', 'Baiting at the shed'); tripAdd(b, 'egnKr', n * LINE_KINDS[lk].egn); L0.n -= n;   // the bait is counted when the line is set if (BAITS[bait]) pg.baitPref = bait;
+  book('agn', -fee, 'Egning i egnebua', 'Baiting at the shed'); tripAdd(b, 'egnKr', n * LINE_KINDS[lk].egn); L0.n -= n; if (BAITS[bait]) pg.baitPref = bait;   // the bait is counted when the line is set
   const busy = pg.shore.filter(j => j.kind === 'egn' && j.port === b.port && j.ready > S.t).reduce((a, j) => Math.max(a, j.ready), S.t);
   const ready = Math.max(S.t, busy) + 180 + n * 20;
   pg.shore.push({kind:'egn', port:b.port, lk, n, ready, fee, bait:bk});
