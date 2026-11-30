@@ -6781,3 +6781,23 @@
 2026-11-28 12:52	ccr-5e1ba2f4-pusvyd	8740afb7+	trip2	OK	15	lite	samtidig	
 2026-11-28 12:52	ccr-5e1ba2f4-pusvyd	8740afb7+	havkart	OK	18	lite	samtidig	
 2026-11-28 12:57	ccr-5e1ba2f4-pusvyd	8740afb7+	charttest	OK	54	lite	alene	
+2026-11-29 21:40	ccr-b7b2f394-jdf54x	9e19bde+	guidetest	OK	9	lite	samtidig	
+2026-11-29 21:40	ccr-b7b2f394-jdf54x	9e19bde+	hbtest	OK	16	lite	samtidig	
+2026-11-29 21:41	ccr-b7b2f394-jdf54x	9e19bde+	guidetest	OK	8	lite	alene	
+2026-11-29 21:46	ccr-b7b2f394-jdf54x	04ab0ef	geartest	OK	30	lite	samtidig	
+2026-11-29 21:46	ccr-b7b2f394-jdf54x	04ab0ef	selltest	LES	12	lite	samtidig	
+2026-11-29 21:46	ccr-b7b2f394-jdf54x	04ab0ef	trip2	OK	12	lite	samtidig	
+2026-11-29 21:48	ccr-b7b2f394-jdf54x	05c67b9+	guidetest	OK	8	lite	alene	
+2026-11-29 21:48	ccr-b7b2f394-jdf54x	05c67b9+	guidetest	OK	9	lite	alene	
+2026-11-29 21:49	ccr-b7b2f394-jdf54x	2da8cc6+	guidetest	OK	10	lite	samtidig	
+2026-11-29 21:49	ccr-b7b2f394-jdf54x	2da8cc6+	trip2	OK	13	lite	samtidig	
+2026-11-29 22:08	ccr-b7b2f394-jdf54x	f4ccca3+	guidetest	OK	10	lite	samtidig	
+2026-11-29 22:08	ccr-b7b2f394-jdf54x	f4ccca3+	geartest	FEIL	29	lite	samtidig	FEIL line: a day gives more than twice four hours; after two days the amphipods have taken much of it
+2026-11-29 22:08	ccr-b7b2f394-jdf54x	f4ccca3+	trip2	OK	12	lite	samtidig	
+2026-11-29 22:08	ccr-b7b2f394-jdf54x	f4ccca3+	autolinetest	OK	10	lite	samtidig	
+2026-11-29 22:10	ccr-b7b2f394-jdf54x	ab88c77	driftsplan2test	OK	97	lite	alene	
+2026-11-29 22:15	ccr-b7b2f394-jdf54x	ab88c77+	geartest	OK	27	lite	samtidig	
+2026-11-29 22:15	ccr-b7b2f394-jdf54x	ab88c77+	guidetest	OK	10	lite	samtidig	
+2026-11-29 22:23	ccr-b7b2f394-jdf54x	0a3e78a+	guidetest	OK	9	lite	samtidig	
+2026-11-29 22:23	ccr-b7b2f394-jdf54x	0a3e78a+	driftsplan3test	FEIL	33	lite	samtidig	FEIL F a haul under half of the field's first: she searches again and the field moves before the nets go out [0, 1, 1]
+2026-11-29 22:41	ccr-b7b2f394-jdf54x	cbfbbb1+	driftsplan3test	OK	33	lite	alene	
