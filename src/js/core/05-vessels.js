@@ -1412,7 +1412,11 @@ function risk(W, hs){
   } else if (r < 0.85){
     log('Kraftig rulling, men ingen skade.', 'Heavy rolling, but no damage.');   // the jig is never lost at sea (Jonas 11.10.2026)
   } else {
-    if (lvl === 2) rescue(false); else log('Kraftig rulling, men ingen skade.', 'Heavy rolling, but no damage.');
+    // the distress call needs the sea over what she takes: the coast's boats have no wind limit (windLim), and the wind alone called the
+    // rescue boat at random, with the catch lost and the fee, again and again (tilbakemelding #388)
+    if (lvl === 2 && (oceanBoat() || hs >= BOAT.risk[1])){ const sea = hs >= BOAT.risk[1];
+      log((sea ? 'Sjøen er ' + hs.toFixed(1).replace('.', ',') + ' m' : 'Vinden er ' + W.toFixed(0) + ' m/s') + ', mer enn båten tåler. Mannskapet sendte nødanrop.', (sea ? 'The sea is ' + hs.toFixed(1) + ' m' : 'The wind is ' + W.toFixed(0) + ' m/s') + ', more than the boat can take. The crew sent a distress call.'); rescue(false); }
+    else log('Kraftig rulling, men ingen skade.', 'Heavy rolling, but no damage.');
   }
 }
 // after a tow (towDone): a damaged hull is mended where she was towed (the nearest yard), the insurance and the first free repair
