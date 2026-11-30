@@ -86,7 +86,7 @@ COVER = {'tests/pikseltest.py':['pikseltest'], 'tests/kartkorridortest.py':['kar
   'src/js/ui/phone/07-patch.js':['docktest'],
   'src/js/ui/phone/06-render.js':['telefonflate', 'docktest', 'skiptest', 'teleport3d'],
   'src/js/ui/phone/05-rigg-innst-admin.js':['admintest', 'd4dorer', 'docktest', 'worktest', 'geartest'],
-  'src/js/ui/phone/04-kvote.js':['quotatest', 'kystvakttest'],
+  'src/js/ui/phone/04-kvote.js':['quotatest', 'kystvakttest', 'kvfulltest'],
   'src/js/ui/phone/03-regler.js':['rulestest', 'sonetest'],
   'src/js/ui/phone/02-havn-last-agn-ordre.js':['autolinetest', 'shoptest', 'docktest', 'itemcardtest', 'geartest'],
   'src/js/ui/phone/01-haill-fiske-service.js':['shoptest', 'docktest', 'itemcardtest', 'icestep', 'jobbstripe'], 'tests/jobbstripe.py':['jobbstripe'], 'tests/d4dorer.py':['d4dorer'],

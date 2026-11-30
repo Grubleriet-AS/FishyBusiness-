@@ -73,6 +73,25 @@ async def main():
         # the part of a landing on the coastal scheme's 3.5 t is not the group's
         g = await pg.evaluate("(() => { const pt = PORTS.find(q => q.mk && q.name === 'Båtsfjord'); S.home = pt.id; const q = freshQuota(), lim = codLimitNow(S.t / 60); q.torsk = lim - 4000; return (" + LAND + ")(0); })()")
         check(g['codQ'] == 4000 and g['grp'] == 4000 - yk, 'Båtsfjord, 4 000 kg igjen: bare det under kystfisketillegget går på gruppekvota, resten på ordningens egen avsetning', g)
+        # 4. KV2 (steg 171): the closed group's vessel quota full: the same card, with haddock and saithe, the fresh-fish scheme, the new year
+        # and the way to Fiskeguiden › Redskap; not with room left, and not for an ocean permit
+        LIC = """((used, ab) => { S.home = 'vangshamn'; S.lic = {id:'h10', hl:HJ.h10.hl, kpk:kpkAt(S.t / 60), since:yearH(S.t / 60), from:'', st:[]}; const q = freshQuota(), H = S.t / 60, lim = codLimitNow(H); q.torsk = Math.round(lim * used);
+          S.hold = ab ? [{sp:'torsk', kg:ab, t:S.t, q:1}] : []; PHONE.open('kvote'); PHONE.dact('kvote', 'sub', {s:'mine'}); PHONE.render(); const e = document.querySelector('#kvFull');
+          return {acc:access(), lim, full:e ? e.textContent : null, first:!!e && document.querySelector('#phone .ph-c').firstElementChild === e, red:!!document.querySelector('#kvFull [data-pa="open"][data-a="guide"][data-s="red"]'), mkt:!!document.querySelector('#kvFull [data-pa="sub"][data-s="mkt"]')}; })"""
+        k = await pg.evaluate(LIC + "(1, 0)"); f = (k['full'] or '').replace(' ', ' ')
+        check(k['acc'] == 'lukket' and k['lim'] > 0 and k['first'] and 'Torskekvoten er full' in f and 'Fartøykvoten er brukt opp' in f and 'Hyse' in f and 'Sei' in f and 'Ferskfiskordningen' in f and 'Ny kvote' in f and 'flytegarn' in f and k['red'] and k['mkt'],
+              'lukket gruppe, fartøykvoten full: kortet står øverst med hyse og sei, ferskfiskordningen, ny kvote og knappene til Redskap og Kvotemarkedet', {'lim': k['lim'], 'f': f[:420]})
+        fits.append(await pg.evaluate(FIT)); await pg.screenshot(path=os.path.join(OUT, 'kvfull_lukket_liggende.png'))
+        await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.wait_for_timeout(300); await pg.evaluate("PHONE.render()"); await pg.wait_for_timeout(200); fits.append(await pg.evaluate(FIT))
+        await pg.screenshot(path=os.path.join(OUT, 'kvfull_lukket_staaende.png')); await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.wait_for_timeout(200)
+        await pg.evaluate("GUIDE.st.tab = 'mnd'; GUIDE.st.sp = 'torsk'"); await pg.click('#kvFull [data-pa="open"][data-a="guide"]'); await pg.wait_for_timeout(300)
+        g2 = await pg.evaluate("(() => { const r = {tab:GUIDE.st.tab, txt:(document.querySelector('#phone .gd') || {textContent:''}).textContent.slice(0, 600)}; PHONE.open('kvote'); return r; })()")
+        check(g2['tab'] == 'red' and 'Vil du unngå torsk' in g2['txt'], 'knappen åpner Fiskeguiden på fanen Redskap, med «Vil du unngå torsk?»', g2['txt'][:160])
+        k2 = await pg.evaluate(LIC + "(0.5, 0)"); k3 = await pg.evaluate(LIC + "(0.98, 0)"); lim = k['lim']
+        k4 = await pg.evaluate("(() => { const q = quotaState(), lim = codLimitNow(S.t / 60); q.torsk = lim - 1000; S.hold = [{sp:'torsk', kg:1200, t:S.t, q:1}]; PHONE.render(); const a = (document.querySelector('#kvFull') || {}).textContent || ''; S.hold = []; return a; })()")
+        check(not k2['full'] and not k3['full'] and 'Torsken om bord fyller kvoten' in k4, 'halv kvote og 98 % viser ikke kortet; 1 000 kg igjen og 1 200 kg om bord viser «Torsken om bord fyller kvoten»', [bool(k2['full']), bool(k3['full']), k4[:80]])
+        hv = await pg.evaluate("(() => { S.lic = {id:'konv', hav:true, kf:3.49, hl:'Konvensjonell havfisketillatelse'}; const q = freshQuota(); q.torsk = codLimitNow(S.t / 60); PHONE.render(); const r = !!document.querySelector('#kvFull'); S.lic = null; S.quota = null; S.hold = []; PHONE.render(); return r; })()")
+        check(not hv, 'en havtillatelse får ikke kortet (ingen bifangst av torsk der, og egen side)', hv)
         check(all(not x for x in fits), 'ingenting stikker ut av telefonen i 1280×800, 800×1280 eller 390×844', fits)
         await pg.evaluate("PHONE.show(false)")
         print('errors:', errs[:5]); await br.close()

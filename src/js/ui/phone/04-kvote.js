@@ -34,7 +34,7 @@
   // a promise: a raise on 1 May or 1 June comes only when the group cannot take its quota (qyStep)
   function kvFull(H){
     // the cod aboard counts, as in the warning in the log (05-vessels.js fish): the card is there when the log sends the player here
-    if (S.lic || access() !== 'open') return ''; const lim = codLimitNow(H), q = quotaState(), ab = Math.max(0, S.hold.filter(x => x.sp === 'torsk').reduce((a, x) => a + x.kg, 0) - sorCodAboard());
+    if (S.lic) return kvFullLic(H); if (access() !== 'open') return ''; const lim = codLimitNow(H), q = quotaState(), ab = Math.max(0, S.hold.filter(x => x.sp === 'torsk').reduce((a, x) => a + x.kg, 0) - sorCodAboard());
     if (!isFinite(lim) || lim - q.torsk - ab > 25) return '';
     const y = yearH(H), d = doyH(H), Y = qyAt(H), pct = ffPct(H), F = S.fm || {n:0, kr:0, b:false}, landed = lim - q.torsk <= 25, nextFF = pct ? null : ffPlan(y).find(x => x[0] > d && x[1] > 0);
     const rows = [[L('Hyse og sei', 'Haddock and saithe'), L('fritt fiske', 'free fishing')]];
@@ -51,6 +51,29 @@
     return '<div class="ph-card papc" id="kvFull"><div class="pap-h" style="background:#a8432f">' + (landed ? L('Torskekvoten er full', 'The cod quota is full') : L('Torsken om bord fyller kvoten', 'The cod aboard fills the quota')) + '</div>' + rows.map(([a, b]) => kv(a, b)).join('') +
       '<p class="ph-note">' + now + L('Vil du fiske mer torsk hele året, trenger du en båt med hjemmel i lukket gruppe: den har sin egen fartøykvote. Det krever blad B.', 'To fish more cod all year you need a boat with a right in the closed group: it has a vessel quota of its own. That needs blad B.') + '</p>' +
       '<button class="ph-btn alt" data-pa="sub" data-s="mkt">' + L('Se hjemlene i Marked', 'See the rights in Market') + '</button></div>';
+  }
+  // KV2 (steg 171, 30.11.2026): the same card for the closed group's vessel quota (22 of 71 players there had filled it after 3.8 days,
+  // and three quarters of what they landed after was still cod, confiscated). What is left of haddock and saithe (the maximum quota, then
+  // 30 and 20 % of each landing as bycatch, J-187-2026 §§ 18 and 19; 03l-room.js landConf), the fresh-fish scheme and the new year, and a
+  // way to the gear that takes little cod (Fiskeguiden › Redskap). Not for an ocean permit: no bycatch of cod there, and its own page
+  function kvFullLic(H){
+    const l = S.lic; if (!l || l.hav || (typeof HAVLIC !== 'undefined' && HAVLIC[l.id])) return '';
+    const lim = codLimitNow(H), q = quotaState(), ab = Math.max(0, S.hold.filter(x => x.sp === 'torsk').reduce((a, x) => a + x.kg, 0) - sorCodAboard());
+    if (!isFinite(lim) || !(lim > 0) || lim - q.torsk - ab > 25) return '';
+    const y = yearH(H), d = doyH(H), pct = ffPct(H), landed = lim - q.torsk <= 25, nextFF = pct ? null : ffPlan(y).find(x => x[0] > d && x[1] > 0), LQ = licQ(l, H);
+    const left = (sp, share) => { const m = LQ[sp] ? LQ[sp][0] : 0, r = m - (q[sp] || 0); return !isFinite(m) ? L('fritt fiske', 'free fishing') : r > 25 ? L('igjen på kvoten ', 'left on the quota ') + fmt(r / 1000, 1) + ' t' : L('bifangst, inntil ' + share + ' % av landingen', 'bycatch, up to ' + share + ' % of the landing'); };
+    const rows = [[L('Hyse', 'Haddock'), left('hyse', 30)], [L('Sei', 'Saithe'), left('sei', 20)]];
+    if (!landed) rows.unshift([L('Torsk om bord', 'Cod aboard'), fmt(ab, 0) + ' kg · ' + L('igjen på kvoten ', 'left on the quota ') + fmt(Math.max(0, lim - q.torsk), 0) + ' kg']);
+    if (pct) rows.push([L('Ferskfiskordningen', 'Fresh-fish scheme'), L('nå: ', 'now: ') + Math.round(pct * 100) + L(' % torsk av det du lander fersk', ' % cod of what you land fresh')]);
+    else if (nextFF) rows.push([L('Ferskfiskordningen', 'Fresh-fish scheme'), L('fra ', 'from ') + dayStr(hOfDoy(y, nextFF[0])) + ' · ' + Math.round(nextFF[1] * 100) + ' %']);
+    rows.push([L('Ny kvote', 'New quota'), dayStr(hOfDoy(y + 1, 0))]);
+    const now = (pct ? L('Fartøykvoten er brukt opp. Torsk innenfor ferskfiskordningen, ' + Math.round(pct * 100) + ' % av det du lander fersk hver uke, går utenom kvoten; torsk ut over det blir inndratt. ', 'The vessel quota is used up. Cod within the fresh-fish scheme, ' + Math.round(pct * 100) + ' % of what you land fresh each week, is outside the quota; cod beyond that is confiscated. ')
+      : L('Fartøykvoten er brukt opp, og torsk ut over den blir inndratt ved levering. ', 'The vessel quota is used up, and cod beyond it is confiscated at the landing. ') +
+        (nextFF ? L('Når ferskfiskordningen starter, kan en del av det du lander fersk hver uke, være torsk utenom kvoten. ', 'When the fresh-fish scheme starts, a share of what you land fresh each week may be cod outside the quota. ') : '')) +
+      L('Redskapet og dypet avgjør hvor mye torsk som følger med: flytegarn der seien står, hyseline der hysa står og bankline på dypt vann tar minst.', 'The gear and the depth decide how much cod comes along: floating nets where the saithe stand, haddock line where the haddock stand and bank line in deep water take least.');
+    return '<div class="ph-card papc" id="kvFull"><div class="pap-h" style="background:#a8432f">' + (landed ? L('Torskekvoten er full', 'The cod quota is full') : L('Torsken om bord fyller kvoten', 'The cod aboard fills the quota')) + '</div>' + rows.map(([a, b]) => kv(a, b)).join('') +
+      '<p class="ph-note">' + now + '</p><div class="ph-btncol"><button class="ph-btn" data-pa="open" data-a="guide" data-s="red">' + L('Redskap som tar lite torsk', 'Gear that takes little cod') + '</button>' +
+      '<button class="ph-btn alt" data-pa="sub" data-s="mkt">' + L('Se Kvotemarkedet', 'See the quota market') + '</button></div></div>';
   }
   // Ø10c: the caps south of 62° N (core/03d-quota.js SORQ): the open group's 3 tonnes of cod in the North Sea and the jig exception's 3 tonnes
   // in the Skagerrak, what is landed on them this year, what is aboard from there and what is left. Shown to the boat that lies south of
