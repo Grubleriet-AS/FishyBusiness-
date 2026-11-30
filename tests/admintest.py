@@ -36,6 +36,12 @@ async def main():
         jw = await pg.evaluate("jkWhy({kind:'lop', data:{rid:'lnk-1-30', vtype:'trebat', k:'fast', leg:0, h:16.17, min_h:20.54, vmax:8.5, trim:1}})")
         check('Kappløpet' in jw and 'For rask etappe' in jw and 'etappe 1' in jw and 'Fjern merket' in jw, 'Juks: et merke fra kappløpet sier sjekken, etappen og tallene', jw)
         # steg 159 (20261130120000_cheat_shared.sql): a game from before HS5b has a mark of its own kind, which says that it goes away by itself
+        # steg 176: a mark from the audit of the books says the breaks, the drift before and after, and whether the save was set back
+        jb = await pg.evaluate("jkWhy({kind:'bok', data:{v:1, n:3, drift0:2000, drift1:777660416, cash:510319045, breaks:[{jump:3722}, {jump:5881800}, {jump:771772894}], restore:'none'}})")
+        jb2 = await pg.evaluate("jkWhy({kind:'bok', data:{v:1, n:0, drift0:2000, drift1:502000, cash:560000, breaks:[], restore:'ok'}})")
+        nbb = lambda v: v.replace('\u00a0', ' ').replace('\u202f', ' ')
+        check(all(x in nbb(jb) for x in ('3 brudd i saldorekka', '+3 722 kr', '+771 772 894 kr', 'fra 2 000 kr til 777 660 416 kr', 'ingen bevart lagring fra før bruddet')) and 'ingen brudd i saldorekka' in jb2 and 'Satt tilbake til den siste lagringen' in jb2,
+              'Juks: et merke på regnskapet sier bruddene, kassa minus det bokførte før og etter, og om lagringen er satt tilbake', {'brudd': jb, 'drift': jb2})
         jg = await pg.evaluate("jkWhy({kind:'old', data:{why:'old'}})")
         check('oppdatert spill' in jg and 'av seg selv' in jg and 'Landet' not in jg, 'Juks: merket for et utdatert spill sier hva det er, og at det går bort av seg selv', jg)
         # HS5b (27.11.2026, 20261127120000_cheat_worth.sql): a mark on the kroner says what the company was worth before and after (the cash,
@@ -96,6 +102,8 @@ async def main():
           return {rows, th:[...m.querySelectorAll('th')].map(e => e.textContent), tag:!!m.querySelector('.jkrow i'), keep:m.querySelectorAll('[data-jkkeep]').length, clr:m.querySelectorAll('[data-jkclr]').length,
                   sw:document.getElementById('jkSw').textContent, kpi:[...m.querySelectorAll('.kpi')].map(e => e.innerText.replace(/\\s+/g, ' ')), wide:document.documentElement.scrollWidth > innerWidth}; })()""")
         j0 = await jk(); await pg.screenshot(path='admin_juks_liggende.png', full_page=True)
+        bokc = await pg.evaluate("document.querySelector('main').innerText")
+        check(all(x in bokc for x in ('Regnskapet i lagringene', 'Slå på: sett tilbake av seg selv', 'Bryteren er av', 'venter')), 'Juks: kortet for regnskapet i lagringene viser bryteren (av) og hvor mange lagringer som er lest', bokc[:0])
         await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.wait_for_timeout(200); j0s = await jk(); await pg.screenshot(path='admin_juks_staaende.png', full_page=True)
         await pg.click('[data-jkkeep]'); await pg.wait_for_timeout(150); j1 = await jk()
         await pg.click('[data-jkclr]'); await pg.wait_for_timeout(150); j2 = await jk()

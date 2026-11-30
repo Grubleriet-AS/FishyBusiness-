@@ -1,4 +1,4 @@
-// What the jig takes of each species (AR4, steg 176, 30.11.2026; Jonas: «Ja, kjør justering»). The landing notes for the jig are cod and
+// What the jig takes of each species (AR4, steg 177, 30.11.2026; Jonas: «Ja, kjør justering»). The landing notes for the jig are cod and
 // saithe in every area (haddock 0-1 %, ling and tusk none), and the game's jig took 5-16 % haddock and up to 15 % ling. The bank line's
 // ling and tusk were weighed towards the notes' line south of Lofoten the same day.
 export default function (t){

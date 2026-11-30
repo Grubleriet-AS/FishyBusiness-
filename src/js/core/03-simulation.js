@@ -1363,6 +1363,40 @@ function undoBuyKr(to, from){ const A = VESSELS[to], B = VESSELS[from]; if (!A |
 // trade-in and did not come back with the type): put back on the boat, never lower than she has. d.gearKr: gear bought for the new boat
 // that she no longer has or he already had, paid back (book 'redskap'), the loans first like the rest.
 const undoLicH = at => { const ms = Date.parse(at); return isFinite(ms) ? Math.max(0, (ms - WORLD_T0) * GAME_RATE / 60000) / 60 : null; };
+// ---- an admin's correction after a save was written in from outside the game (30.11.2026; Jonas, about an account that wrote
+// 777 777 777 kr into its save and bought a 15 m vessel with a right and an autoliner for it: «A», the company back to what it was before:
+// the vessel, the cash and the loan the books show, read by the admin). The automatic way (steg 176, the server puts the last whole save
+// back) needs a kept save from before; this is for the account that has none. d = {id, type, cash, loan, port?}: every vessel leaves the
+// company (the rights back to the register, her gear and her crew with her, as when a vessel is sold), one of type as delivered lies in the
+// home port, the savings and the tax account are emptied, the loans are set to d.loan in Kystbanken, and the cash to d.cash. The cash
+// moves in the books as one posting, so the chain of balances stays whole
+function resetWhy(d){
+  if (!d || !VESSELS[d.type] || VESSELS[d.type].cls === 'hav' || !(d.cash >= -1e9 && d.cash <= 1e9) || !(d.loan == null || (d.loan >= 0 && d.loan <= 1e9))) return 'bad';
+  if (d.id != null && S.fixDone && S.fixDone[d.id]) return 'done';
+  return null;
+}
+function resetApply(d){
+  const why = resetWhy(d); if (why) return {ok:false, why};
+  const old = S.fleet.slice(), b0 = S.boat, name = S.boatName;
+  const home = (d.port && portById(d.port)) || portById(S.home || HOME0) || (b0.port && portById(b0.port)) || nearestPort(b0.pos);
+  if (!home) return {ok:false, why:'port'};
+  storeVessel(curVessel()); const nv = newVesselObj(d.type, home.id, null); if (name) nv.boatName = name;
+  S.me = nv.id; bindVessel(nv);
+  let rights = 0;
+  for (const v of old){ const lic = v.lic; if (lic && typeof regFree === 'function'){ regFree(lic.id); rights++; }
+    if (S.mkt && S.mkt.del) S.mkt.del = S.mkt.del.filter(x => x.vid !== v.id);
+    vesselGone(v); S.fleet.splice(S.fleet.indexOf(v), 1); }
+  for (const f of S.licFree || []){ if (typeof regFree === 'function') regFree(f.id); rights++; } S.licFree = [];
+  if (S.turer){ S.turer.act = (S.turer.act || []).filter(m => m.vid === nv.id); }
+  const B = bankS(), had = Math.round(S.cash + B.spare + B.skatt), debt0 = Math.round(debt());
+  if (B.spare > 0) bankMove('spare', -B.spare, 'Korrigering: sparekontoen', 'Correction: the savings'); if (B.skatt > 0) bankMove('skatt', -B.skatt, 'Korrigering: skattekontoen', 'Correction: the tax account');
+  B.spare = 0; B.skatt = 0; S.loanIN = null;
+  const L = Math.round(d.loan || 0), r = LOANS.loan.rate / 12;
+  S.loan = L > 0 ? {bal:L, rate:LOANS.loan.rate, pay:Math.round(L * r / (1 - Math.pow(1 + r, -120))), next:S.t + 30 * 24 * 60} : null;
+  const kr = Math.round(d.cash - S.cash); if (kr) book('baat', kr, 'Korrigering: rederiet satt tilbake', 'Correction: the company set back');
+  (S.fixDone || (S.fixDone = {}))[d.id] = {ok:true, type:d.type, cash:Math.round(S.cash), loan:L, had, debt0, vessels:old.length, rights, port:home.id, t:S.t};
+  return S.fixDone[d.id];
+}
 function undoBuyWhy(d){
   const boat = !!(d && (d.from || d.to)), lic = !!(d && d.lic), inn = !!(d && d.inn), upg = !!(d && d.upg && Object.keys(d.upg).length), gear = !!(d && d.gearKr);
   if (!d || (!boat && !lic && !inn && !upg && !gear)) return 'bad';

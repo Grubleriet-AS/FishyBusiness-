@@ -15,7 +15,7 @@
 //   tusk: 100-1000 m, the young «ganske grunt»; redfish: 100-500 m: next to none in the shallows (0.03)
 //   haddock, saithe and halibut: no depth for the grown fish on the coast was found (saithe 0-300 m, halibut 0-1000 m): as they were
 // The floors themselves are the game's (no source gives a share by depth)
-// jig (AR4, steg 176, 30.11.2026; Jonas: «Ja, kjør justering»): what the jig takes of the species against the fish that stands there.
+// jig (AR4, steg 177, 30.11.2026; Jonas: «Ja, kjør justering»): what the jig takes of the species against the fish that stands there.
 // The landing notes for the jig («jukse», boats under 28 m, 2024-2025, fiske.json) are cod and saithe north of Stad: haddock 0-1 %, ling
 // and tusk none, while the game's jig took 5-16 % haddock and up to 15 % ling at the best places. The notes join the small cells (under
 // 5 t an area and month) into «blandet», so a bycatch on the jig is under-counted there, and they have no jig rows south of Møre at all

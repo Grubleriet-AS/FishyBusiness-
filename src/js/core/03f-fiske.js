@@ -322,7 +322,7 @@ function skreiPulse(c, H, T){
 // February / March / April, 1.81 in June-August and 1.12 in October-November; East Finnmark (03) 1.23 / 1.54 / 1.79, 2.55 and 2.48.
 // The game gave 1.12 / 1.16 and 0.62 / 0.76 in February and March. [the resident cod, the skrei] per main area; elsewhere 1
 const COD_AREA = {'04':[1.1, 1.9], '03':[1.4, 2.2]};
-// AR4 (steg 176, 30.11.2026; Jonas: «Ja, kjør justering», «Fiks også dette»): the level of a species in a main area by month against
+// AR4 (steg 177, 30.11.2026; Jonas: «Ja, kjør justering», «Fiks også dette»): the level of a species in a main area by month against
 // the landing notes 2024-2025 (fiske.json: the jig on boats under 11 m, kilos per landing against Senja, locations 05-20 to 05-39),
 // where the location's own index (from every gear's landings) had drifted from what a jig boat gets. A factor per month, read between
 // the mid-months as the season tables, laid on the notes' level before it is shared between the resident cod and the skrei:

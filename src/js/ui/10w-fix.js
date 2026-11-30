@@ -5,7 +5,7 @@
 // fish aboard, another vessel followed) is told as a wait and asked again, and the player is told once (S.fixTold, kept in the save).
 // A row done is kept in the save (S.fixDone, core undoBuyApply), and the server is told done only once the save with it has reached the
 // account (CLOUD.lastSave is the save's own time): a save that fails leaves the row open, and the next round saves and tells again.
-// Kinds: 'undo_buy' (core/03-simulation.js undoBuyApply).
+// Kinds: 'undo_buy' (core/03-simulation.js undoBuyApply), and 'tilbake' (steg 176: the account's save was set back by the server).
 const ADMFIX = {busy:false};
 // the kinds and the fields this version knows (27.11.2026: a page of the version before closed a row with fields it did not know as
 // «bad»). A row of another kind, or with a field not here, is left open for a newer version: never done, never closed from here
@@ -25,6 +25,25 @@ async function admfixSaved(){
   if (CLOUD.lastSave >= t0) return true;
   setTimeout(fixClaim, 30000); return false;
 }
+// the account's save was set back by the server: this game goes on from it. True when it is loaded (cloudTake reloads the page and never
+// comes back); false, with nothing told and nothing changed, when there is no save to load or the load failed
+async function fixBack(f){
+  let cs = null; try { cs = await cloudRpc('save_get', {}); } catch (e){ return false; }
+  if (!cs || !cs.data) return false;
+  const off0 = SAVE_OFF;
+  try {
+    sessionStorage.setItem('dsb_note', cloudL('Lagringen på kontoen var endret utenfor spillet. Spillet er satt tilbake til den siste lagringen der regnskapet stemte.', 'The save on the account had been changed outside the game. The game is set back to the last save whose books were whole.'));
+    SAVE_OFF = true; cloudRpc('fix_done', {fid:f.id, res:{ok:true, at:new Date().toISOString()}, done:true}).catch(e => console.error(e));
+    await cloudTake(Object.assign({}, cs, {device:null}), false); return true;
+  } catch (e){ console.error(e); SAVE_OFF = off0; try { sessionStorage.removeItem('dsb_note'); } catch (e2){} return false; }
+}
+// asked by cloudConflict (ui/10f-cloud.js) before it offers the choice between two games: a save the server set back is not a game
+// played on on another device, and «Spillet på denne enheten» would write the old state over it
+async function fixBackNow(){
+  if (typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user || CLOUD.guest) return false;
+  let list; try { list = await cloudRpc('fix_pending', {}); } catch (e){ return false; }
+  const f = (list || []).find(x => x.kind === 'tilbake'); return f ? await fixBack(f) : false;
+}
 async function fixClaim(){
   if (ADMFIX.busy || typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user || CLOUD.guest || typeof S === 'undefined' || !S || !S.boat) return;
   if (typeof TAB !== 'undefined' && (TAB.held || TAB.lost)) return;
@@ -32,6 +51,23 @@ async function fixClaim(){
   try {
     let list; try { list = await cloudRpc('fix_pending', {}); } catch (e){ return; }   // (a server without the migration answers 404: nothing to do)
     for (const f of list || []){
+      // steg 176 (20261130150000_bokrevisjon.sql): the server read the books of the account's save, found them written in, and put the
+      // last whole save in its place. This game goes on from that one: the server is told, the note is laid for the start, and the
+      // account's save is loaded (cloudTake reloads the page). A version that does not know the kind leaves the row open
+      if (f.kind === 'tilbake'){ await fixBack(f); return; }   // (nothing else is done on a save that is about to be replaced)
+      // an account with no kept save from before it was written in (30.11.2026, core resetApply): the company back to the vessel, the
+      // cash and the loan the admin read from the books. Done once, saved, and the server told when the save is on the account
+      if (f.kind === 'nullstill'){
+        const d = f.data || {}; if (Object.keys(d).some(k => !['type', 'cash', 'loan', 'port'].includes(k))) continue;
+        const r = resetApply({id:f.id, type:d.type, cash:+d.cash, loan:d.loan == null ? 0 : +d.loan, port:d.port || null});
+        if (!r.ok && r.why !== 'done'){ cloudRpc('fix_done', {fid:f.id, res:{ok:false, why:r.why, at:new Date().toISOString()}, done:r.why === 'bad'}).catch(e => console.error(e)); continue; }
+        if (r.ok){ const V = VESSELS[d.type], no = f.note || ('Lagringen var endret utenfor spillet. Rederiet er satt tilbake til slik det var før: ' + V.name.no + ', ' + kr(r.cash) + ' på kontoen' + (r.loan ? ' og et lån på ' + kr(r.loan) : '') + '.'),
+            en = 'The save had been changed outside the game. The company is set back to what it was before: ' + V.name.en + ', ' + kr(r.cash) + ' in the account' + (r.loan ? ' and a loan of ' + kr(r.loan) : '') + '.';
+          log(no, en); msg('Kystbanken', no, en); if (typeof G3 !== 'undefined') try { G3.vesselChanged(); } catch (e){ console.error(e); } try { refreshAll(); } catch (e){}
+          toast(S.lang === 'no' ? no : en); }
+        if (await admfixSaved()) await cloudRpc('fix_done', {fid:f.id, res:{...S.fixDone[f.id], at:new Date().toISOString()}, done:true}).catch(e => console.error(e));
+        continue;
+      }
       if (!ADMFIX_KINDS.includes(f.kind) || Object.keys(f.data || {}).some(k => !ADMFIX_KEYS.includes(k))) continue;   // a kind or a field this version does not know waits for one that does
       const d = f.data || {}, r = undoBuyApply({id:f.id, from:d.from, to:d.to, kr:d.kr == null ? null : +d.kr, lic:d.lic || null, licKr:d.licKr == null ? null : +d.licKr, licAt:d.licAt || null, inn:!!d.inn, upg:d.upg || null, gearKr:d.gearKr == null ? null : +d.gearKr});
       if (!r.ok && r.why === 'done'){

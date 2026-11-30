@@ -773,6 +773,8 @@ async function cloudCheckHead(){
   } catch (e){ if (/ 404$/.test(e.message)) CLOUD.noPut3 = true; }
 }
 async function cloudConflict(cl, moved){
+  // (steg 176: the server put the account's last whole save back, ui/10w-fix.js: that one is loaded, with no choice)
+  try { if (typeof fixBackNow === 'function' && await fixBackNow()) return; } catch (e){ console.error(e); }
   if (cloudChoosing()) return; CLOUD.choosing = true;
   const other = moved != null ? !!moved : !!(cl.device && cl.device !== deviceId());
   cloudEv('save_conflict', {moved:other, dev:cl.device_name || null});
