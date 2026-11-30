@@ -21,6 +21,8 @@ serveReported('save-audit', async (req) => {
   const t0 = Date.now(); let read = 0, whole = 0, marked = 0, back = 0, unread = 0;
   while (Date.now() - t0 < MAX_MS){
     const {data: rows, error} = await sb.rpc('audit_next', {n: BATCH});
+    // (a database without the migration yet, between the function going out and the release: nothing to do, and no error to report)
+    if (error && (error.code === 'PGRST202' || /audit_next/.test(error.message || ''))) return json({ok: true, why: 'no migration'});
     if (error) throw new Error('audit_next: ' + error.message);
     if (!rows || !rows.length) break;
     for (const r of rows){
