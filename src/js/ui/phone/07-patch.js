@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['iphone-301126', '30.11.2026', 'Lagring og kart på iPhone', 'Saving and the map on iPhone', [
+       ['På noen iPhoner gikk lagringen til skyen ikke alltid opp når spillet ble lagt i bakgrunnen, og veiene, kystlinja eller husene i 3D kunne mangle. Det er rettet.', 'On some iPhones the cloud save did not always go up when the game was put in the background, and the roads, the coastline or the houses in 3D could be missing. That is fixed.']]],
     ['slepkoye-291126', '29.11.2026', 'Køya under slep', 'The bunk under tow', [
        ['Er du sliten etter motorstopp eller under slep, står «Hvil i køya» i knapperaden igjen på båter med køyer når noen av mannskapet har vakta. Før var knappen borte til slepet var i havn.', 'If you are tired after an engine stop or under tow, «Rest in the bunk» is back in the button row on boats with bunks when someone of the crew has the watch. Before, the button was gone until the tow was in harbour.']]],
     ['forste-291126', '29.11.2026', 'Første tur fra en annen havn', 'The first trip from another harbour', [

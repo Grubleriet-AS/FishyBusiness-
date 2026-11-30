@@ -15,11 +15,13 @@
     const c = t.bldOk || (t.bldOk = new Map()); let r = c.get(key); if (r) return r;
     const b = t.bld.cells.get(key); r = b ? b.filter(i => !bldOnUnit(t.bld, i)) : []; c.set(key, r); return r;
   }
+  // (inflated from a Response's body, not a Blob's stream, 30.11.2026, klynge:8dead4b1: on iPhones WebKit's read of a Blob can fail with
+  // «NotReadableError: The I/O read operation failed.», and the 3D view was then without its buildings)
   async function loadBuildings(){
     const el = document.getElementById('bld');
     if (!el || typeof DecompressionStream === 'undefined') return null;
     const n = +el.dataset.n, U = +el.dataset.u, bytes = (typeof DATAB !== 'undefined' && DATAB.get('bld')) || b64bytes(el.textContent.trim());   // (the bytes from bootData, 04.11.2026)
-    const raw = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+    const raw = new Uint8Array(await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
     const X = new Uint16Array(raw.buffer, 0, n), Y = new Uint16Array(raw.buffer, 2 * n, n), Lq = raw.subarray(4 * n, 5 * n), Wq = raw.subarray(5 * n, 6 * n), Aq = raw.subarray(6 * n, 7 * n), Tq = raw.subarray(7 * n, 8 * n);
     const dec = q => q <= 160 ? q * 0.5 : 80 + (q - 160) * 2;
     const B = {n, x:new Float64Array(n), z:new Float64Array(n), l:new Float32Array(n), w:new Float32Array(n), a:new Float32Array(n), t:new Uint8Array(n), lv:new Uint8Array(n), cells:new Map(), seed:0};
