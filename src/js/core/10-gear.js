@@ -77,7 +77,10 @@ const GPRICE = {net:1500, kit:2500, heavy:1500, bait:18, potBait:0.6, bot:180, e
 // vessels, some 200 kg round weight per 1,000 hooks over the days at sea): one lenke of 5,000 hooks soaked 8 h on each of the NPC autoliners'
 // 36 grounds (05d-hav.js) in each month, weighed by that ground's landings that month, takes 197 kg per 1,000 hooks, cod 36 %, haddock 20 %,
 // tusk 20 %, ling 16 %, Greenland halibut 5 % (the notes: 36, 21, 21, 16, 5). Checked again by tests/autolinetest.py
-const AUTOSEL = {torsk:1.22, hyse:1.39, sei:0.03, lyr:0.05, lange:1.15, brosme:2.24, uer:0.18, kveite:0.36, blakveite:1.87}, AUTOQ = 9.6 * 0.032 / 0.045 * 0.698;   // (× 0.698 with ST1, 30.11.2026: the line's new curve gives 1.43 times as much at the autoline's eight hours, 2.352 × 3.19 against 5.236, and the lenke's catch stays as calibrated)
+// (AR1, steg 172, 30.11.2026: the species' own floors by depth moved the cod out of the deep and ling and tusk into it, and the mix on the
+// same grounds went to cod 20, ling 27, tusk 25; the take was weighed again to the notes' mix: cod 1.22 -> 2.17, ling 1.15 -> 0.68,
+// tusk 2.24 -> 1.90, haddock 1.39 -> 1.41, Greenland halibut 1.87 -> 1.73)
+const AUTOSEL = {torsk:2.17, hyse:1.41, sei:0.03, lyr:0.05, lange:0.68, brosme:1.90, uer:0.18, kveite:0.36, blakveite:1.73}, AUTOQ = 9.6 * 0.032 / 0.045 * 0.698;   // (× 0.698 with ST1, 30.11.2026: the line's new curve gives 1.43 times as much at the autoline's eight hours, 2.352 × 3.19 against 5.236, and the lenke's catch stays as calibrated)
 // (9.6 against the coastal line's q 0.032; the coastal line went to 0.045 the same day, K2 in spilltest 3, and the autoline's catch stays as calibrated)
 // ---- how long the gear stands (the numbers were written into soakHour and haulUnit until FG1, 29.11.2026; named here so the
 // Fiskeguide reads the same ones, ui/06f-fishguide.js: Jonas, «hvor lenge redskap må stå i sjøen») ----

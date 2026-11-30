@@ -6817,3 +6817,16 @@
 2026-11-30 13:35	ccr-b7b2f394-jdf54x	279b99f+	progweek	LES	62	lite	samtidig	
 2026-11-30 13:35	ccr-b7b2f394-jdf54x	279b99f+	guidetest	OK	18	lite	samtidig	
 2026-11-30 13:39	ccr-b7b2f394-jdf54x	279b99f+	kvfulltest	OK	11	lite	alene	
+2026-11-30 13:50	ccr-b7b2f394-jdf54x	4af3da8	havplantest	FEIL	1287	lite	samtidig	FEIL the week played as catchUp plays it (the game closed): 44093 kg against 36988 kg open, 19.2 %
+2026-11-30 13:50	ccr-b7b2f394-jdf54x	4af3da8	driftsplan2kyst	FEIL	114	lite	samtidig	FEIL Bergen: garn, 2 day(s) closed: set, hauled after the soak, landed, and the plan still on; out once a day [[], [], {'D1': 2}, None]
+2026-11-30 13:59	ccr-b7b2f394-jdf54x	4af3da8	autolinetest	FEIL	20	lite	alene	FEIL artsmiksen mot sedlene: {"torsk": 20.2, "hyse": 20.7, "sei": 0.8, "lyr": 0, "lange": 27.1, "brosme": 24.7, "uer": 0.6, "kveite": 0.5, "blakveite": 5.4}
+2026-11-30 14:00	ccr-b7b2f394-jdf54x	4af3da8+	autolinetest	OK	10	lite	alene	
+2026-11-30 14:03	ccr-b7b2f394-jdf54x	4af3da8+	driftsplan2kyst	FEIL	100	lite	samtidig	FEIL M a trip of three days: home only on the last night, out from home once (she started at the plant) [[], ['D1 22:08 -:port@mF771?dep#10', 'D2 22:08 -:port@m
+2026-11-30 14:03	ccr-b7b2f394-jdf54x	4af3da8+	driftsplan3test	OK	34	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	driftsplan2kyst	OK	112	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	autolinetest	OK	12	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	fabrikktest	OK	16	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	geartest	FEIL	33	lite	samtidig	FEIL standing plan: the net station is hauled and set again every day, and the catch is landed
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	guidetest	OK	10	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	simday	LES	8	lite	samtidig	
+2026-11-30 14:15	ccr-b7b2f394-jdf54x	4af3da8+	geartest	OK	30	lite	alene	

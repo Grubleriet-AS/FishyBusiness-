@@ -24,6 +24,8 @@ export default function (t){
   // the curve without the floor is what the floor is laid on, and the warmth's shift (k) moves the depth and the side
   t.near(K.depthFit('lange', 300), 1, 1e-9, 'depthFit er 1 på artens dyp'); t.near(f('torsk', 140, 2), 1, 1e-9, 'k flytter dypet');
   t.ok(K.depthFloor('torsk', 100) === 0.1 && K.depthFloor('torsk', 100, 2) === 0.3, 'og siden gulvet leses på');
+  // no jump where the floor changes side (the curve is 1 there), with and without the warmth's shift
+  for (const sp of ['torsk', 'lyr', 'lange', 'brosme', 'uer']) for (const k of [1, 1.4]){ const d0 = K.SPECIES[sp].dep[0] * k; t.ok(Math.abs(f(sp, d0 * 0.999, k) - f(sp, d0 * 1.001, k)) < 1e-4, sp + ': ingen hopp der gulvet skifter side (k ' + k + ')'); }
   // the calibration: k moved for the four whose measure (the mean of 60 x density at 20-300 m round simday's four places) fell over 10 %
   t.eq([K.SPECIES.lyr.k, K.SPECIES.lange.k, K.SPECIES.brosme.k, K.SPECIES.uer.k, K.SPECIES.torsk.k].join(' '), '0.184 0.575 0.4 0.443 0.376', 'k: lyr, lange, brosme og uer justert, torsken som før');
 }
