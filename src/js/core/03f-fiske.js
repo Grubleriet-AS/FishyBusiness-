@@ -321,10 +321,20 @@ function skreiPulse(c, H, T){
 // boats under 11 m, median kilos per vessel-day against Senja (05, locations 20-39): West Finnmark (04) 1.74 / 2.07 / 2.03 in
 // February / March / April, 1.81 in June-August and 1.12 in October-November; East Finnmark (03) 1.23 / 1.54 / 1.79, 2.55 and 2.48.
 // The game gave 1.12 / 1.16 and 0.62 / 0.76 in February and March. [the resident cod, the skrei] per main area; elsewhere 1
-// (AR4, steg 176, 30.11.2026) Vestfjorden and Lofoten (00): the notes 2024-2025 (fiske.json, cod with jig on boats under 11 m, kilos per
-// landing against Senja) give 0.46 in January-March (1 078 landings) and 1.09 in April-June; the game gave 0.29 and 1.29 at its best
-// places, and the nets there took 23 % cod against the notes' 50 %. The skrei part 1.6, the resident cod as it was
-const COD_AREA = {'04':[1.1, 1.9], '03':[1.4, 2.2], '00':[1, 1.6]};
+const COD_AREA = {'04':[1.1, 1.9], '03':[1.4, 2.2]};
+// AR4 (steg 176, 30.11.2026; Jonas: «Ja, kjør justering», «Fiks også dette»): the level of a species in a main area by month against
+// the landing notes 2024-2025 (fiske.json: the jig on boats under 11 m, kilos per landing against Senja, locations 05-20 to 05-39),
+// where the location's own index (from every gear's landings) had drifted from what a jig boat gets. A factor per month, read between
+// the mid-months as the season tables, laid on the notes' level before it is shared between the resident cod and the skrei:
+//   cod, Vestfjorden and Lofoten's inner side (00): the notes 0.46 in January-March (1 078 landings) and 1.09 in April-June (226), the
+//     game at its best places 0.30 and 1.39: up in the winter, down in the spring
+//   cod, Helgeland (06): the notes 0.45 and 1.22 (161 and 38 landings), the game 0.18 and 0.62: up, but less than the notes ask for,
+//     with so few landings to measure against
+//   saithe, 00: the nets' and the seine's winter saithe had lifted the index to 3.0 times Senja's in January-March, where the jig's is
+//     0.99 (305 landings); April-June 0.53 against the game's 0.89 (481); the autumn 1.45 against 0.88 (138), held at 1.3
+const AREA_MON = {torsk:{'00':[1.5, 1.5, 1.5, 0.8, 0.8, 0.8, 1, 1, 1, 1, 1, 1], '06':[2.0, 2.0, 2.0, 1.6, 1.6, 1.6, 1, 1, 1, 1, 1, 1]},
+  sei:{'00':[0.35, 0.35, 0.35, 0.6, 0.6, 0.6, 1, 1, 1, 1.3, 1.3, 1.3]}};
+function areaMon(sp, l, fk){ const A = AREA_MON[sp], a = A && l >= 0 ? A[RU.lok[l].c.slice(0, 2)] : null; return a ? a[fk.i0] * (1 - fk.f) + a[fk.i1] * fk.f : 1; }
 function fkAvail(sp, q, T){
   const t = T[sp], c = q.c, l = c.l, F = FK.af ? FK.af[sp] : fkBuild() && FK.af[sp];
   if (sp === 'torsk' && FK.torsk === 'data' && F && F.m && l >= 0){
@@ -333,7 +343,7 @@ function fkAvail(sp, q, T){
     // with the front and the capelin day by day (the pulse against its mean over the month, so the month's level stays the notes'),
     // stands thicker on the skrei spots (skreiSpot against a mean of about 0.6), and thins with what the fleet has taken (skreiLeft)
     // and follows the spawning stock (stockF); the coastal cod follows its own stock (kystF).
-    let v = fkAt(F.m, l, T.fk); if (v !== v) v = 1;
+    let v = fkAt(F.m, l, T.fk); if (v !== v) v = 1; v *= areaMon('torsk', l, T.fk);
     const bl = F.base[l] === F.base[l] ? F.base[l] * (FK.rb || 0) : v, res = Math.min(v, bl), sk = v - res;
     if (q.skr < 0) q.skr = skreiSpot(q.p, q.d, q.E);
     if (T.skl === undefined) T.skl = skreiLeft(T.H);
@@ -358,7 +368,8 @@ function fkAvail(sp, q, T){
   if (sp === 'snokrabbe') return t.av * snoArea(q.p, T.H);   // (H3a: the notes by location and month, 10d-snokrabbe.js)
   let v = F && l >= 0 ? fkAt(F.m, l, T.fk) : NaN;
   const mig = MIG[sp];
-  if (sp === 'sei'){ if (v !== v) v = mig(c.lat, c.lon, T.fk.mf) / mig(MIG.latRef, 17, T.fk.mf); }
+  if (sp === 'sei'){ if (v !== v) v = mig(c.lat, c.lon, T.fk.mf) / mig(MIG.latRef, 17, T.fk.mf);
+    else v *= areaMon('sei', l, T.fk); }
   else if (mig){ v = (v === v ? v : 1) * mig(c.lat, c.lon, T.fk.mf); }
   return t.av * (v === v ? v : 1);
 }

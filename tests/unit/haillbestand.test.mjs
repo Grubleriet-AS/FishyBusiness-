@@ -64,9 +64,7 @@ export default function (t){
   // what the four cells have lost, in kg (each cell loses kg·w/K, and the weights add to 1)
   const stockKg = () => Object.values(S.stock).reduce((a, v) => a + (1 - v), 0) * K.STK.K;
   DEN.v = 0.015; const J0 = jig(null, 360), J1 = jig('haill', 360), J3 = jig('luksus', 360);
-  // (> 10 from AR4, 30.11.2026, 20 before: the test's sea has the same of every species, and the jig now takes little haddock, ling and
-  // tusk, so the same hours give 16.5 kg against 29.9; what is tested is that the stock loses what the hold gets)
-  t.ok(J0.got > 10 && J0.bad === 0 && Math.abs(J0.drawn - J0.got) < 1e-6, `juksa uten haill: hvert minutt trekker hele fangsten, som før (${J0.got.toFixed(1)} kg på 6 t)`);
+  t.ok(J0.got > 20 && J0.bad === 0 && Math.abs(J0.drawn - J0.got) < 1e-6, `juksa uten haill: hvert minutt trekker hele fangsten, som før (${J0.got.toFixed(1)} kg på 6 t)`);
   t.ok(J1.bad === 0 && Math.abs(J1.drawn - J1.got / 2) < 1e-6, `juksa med haill: hvert minutt trekker halve fangsten (${J1.got.toFixed(1)} kg tatt, ${J1.drawn.toFixed(1)} kg fra bestanden)`);
   t.ok(J3.bad === 0 && Math.abs(J3.drawn - J3.got / 3) < 1e-6, `juksa med luksushaill: hvert minutt trekker en tredel (${J3.got.toFixed(1)} kg tatt, ${J3.drawn.toFixed(1)} kg fra bestanden)`);
   // the guide's skrei patch is the guide's, not the stock's: a minute with the patch alone takes nothing, haill or not

@@ -172,36 +172,36 @@ THE SEA MARKS ALONG THE WHOLE COAST (05.10.2026; Jonas: «Sjømerker må ordnes 
   - 129 `feltShapesFrom(bytes)`
   - 142 `feltShape(f)`
 
-## `src/js/core/02-species-gear.js` (478 linjer)
+## `src/js/core/02-species-gear.js` (480 linjer)
 
 Placeholder prices (NOK/kg, grade A) – to be tuned
 
-- **109** the minimum sizes (steg 59, 10.11.2026; Jonas 07.11.2026, valg 3 A: «etter § 47 med sonene»). Høstingsforskriften § 47 as read
-  - 122 `lwKg(sp, cm)`
-  - 126 `minZone(p)`
-  - 129 `min47Cm(sp, p)`
-  - 132 `minKgAt(sp, p)`
-  - 136 `letGo(sp, w, p, H)`
-- **137** vessels, equipment, crew
-  - 295 `fuelWeek(w)`
-  - 297 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
-  - 389 `equipFits(k, type)`
-- **390** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
-  - 394 `upgSum(...p)`
-  - 399 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 403 `equipTier(k, eq, type)`
-  - 407 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 413 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 418 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 424 `knifeX(eq, type)`
-  - 425 `hookX(f, eq, type)`
-  - 428 `jigSlip(eq, type)`
-  - 431 `fuelBase(v, vmax, planing)`
-  - 432 `fuelKOf(V)`
-  - 434 `vesselDerive(V)`
-  - 447 `reqOf(V)`
-  - 453 `reqFill(eq, type)`
-  - 471 `lsaOf(V)`
+- **111** the minimum sizes (steg 59, 10.11.2026; Jonas 07.11.2026, valg 3 A: «etter § 47 med sonene»). Høstingsforskriften § 47 as read
+  - 124 `lwKg(sp, cm)`
+  - 128 `minZone(p)`
+  - 131 `min47Cm(sp, p)`
+  - 134 `minKgAt(sp, p)`
+  - 138 `letGo(sp, w, p, H)`
+- **139** vessels, equipment, crew
+  - 297 `fuelWeek(w)`
+  - 299 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
+  - 391 `equipFits(k, type)`
+- **392** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
+  - 396 `upgSum(...p)`
+  - 401 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 405 `equipTier(k, eq, type)`
+  - 409 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 415 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 420 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 426 `knifeX(eq, type)`
+  - 427 `hookX(f, eq, type)`
+  - 430 `jigSlip(eq, type)`
+  - 433 `fuelBase(v, vmax, planing)`
+  - 434 `fuelKOf(V)`
+  - 436 `vesselDerive(V)`
+  - 449 `reqOf(V)`
+  - 455 `reqFill(eq, type)`
+  - 473 `lsaOf(V)`
 
 ## `src/js/core/03-simulation.js` (1617 linjer)
 
@@ -666,7 +666,7 @@ The rules along the coast (R2 of the rules plan, 05.10.2026). rulesAt() takes a 
   - 599 `ruOpenNear(p, q, maxKm)`
   - 608 `ruTips()`
 
-## `src/js/core/03f-fiske.js` (398 linjer)
+## `src/js/core/03f-fiske.js` (409 linjer)
 
 The fishing along the coast as it really was, and where the fish is from it (B2 of docs/planer/bestand-og-flaate.md, 01.11.2026).
 
@@ -696,12 +696,13 @@ The fishing along the coast as it really was, and where the fish is from it (B2 
   - 305 `fkAt(a, l, T)`
   - 307 `skreiFront(lat, H, T)`
   - 313 `skreiPulse(c, H, T)`
-  - 328 `fkAvail(sp, q, T)`
-  - 366 `areaF(sp, p, H)`
-  - 372 `skreiShare(p, H)`
-  - 379 `skreiFlow(K, H)`
-- **386** the sea's warmth: the fish go deeper when the surface is warmer than they like (B4, 02.11.2026)
-  - 393 `tempDepthK(sp, c, H)`
+  - 337 `areaMon(sp, l, fk)`
+  - 338 `fkAvail(sp, q, T)`
+  - 377 `areaF(sp, p, H)`
+  - 383 `skreiShare(p, H)`
+  - 390 `skreiFlow(K, H)`
+- **397** the sea's warmth: the fish go deeper when the surface is warmer than they like (B4, 02.11.2026)
+  - 404 `tempDepthK(sp, c, H)`
 
 ## `src/js/core/03g-trykk.js` (212 linjer)
 

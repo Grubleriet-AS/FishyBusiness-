@@ -3,8 +3,8 @@
 // ling and tusk were weighed towards the notes' line south of Lofoten the same day.
 export default function (t){
   const K = t.K, J = sp => K.SPECIES[sp].jig != null ? K.SPECIES[sp].jig : 1;
-  t.eq([J('torsk'), J('sei'), J('lyr'), J('hyse'), J('lange'), J('brosme'), J('uer'), J('kveite'), J('blakveite')].join(' '), '1.12 1.12 1.12 0.5 0.15 0.15 1 1 0.03', 'juksas artsfaktorer');
+  t.eq([J('torsk'), J('sei'), J('lyr'), J('hyse'), J('lange'), J('brosme'), J('uer'), J('kveite'), J('blakveite')].join(' '), '1.12 1.12 1.12 0.5 0.4 0.4 1 1 0.03', 'juksas artsfaktorer');
   t.near(K.jigTake('hyse', 1000, 'mark') / K.jigTake('torsk', 1000, 'mark'), 0.5 / 1.12, 1e-9, 'jigTake leser dem: hysa tar under halvparten så ofte som torsken');
-  t.ok(K.jigTake('lange', 1000, 'mark') < 0.2 && K.jigTake('sei', 1000, 'mark') > 1.1, 'lange nesten ikke, seien litt mer');
+  t.ok(K.jigTake('lange', 1000, 'mark') < 0.5 && K.jigTake('sei', 1000, 'mark') > 1.1, 'lange under halvparten, seien litt mer');
   const B = K.SELQ['line:bank']; t.eq(B.lange + ' ' + B.brosme, '2 3.8', 'banklina: lange 2,0 og brosme 3,8'); t.ok(B.brosme / B.lange > 1.8, 'brosmen veier mest på banklina');
 }

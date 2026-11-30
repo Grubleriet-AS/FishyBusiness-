@@ -16,10 +16,12 @@
 //   haddock, saithe and halibut: no depth for the grown fish on the coast was found (saithe 0-300 m, halibut 0-1000 m): as they were
 // The floors themselves are the game's (no source gives a share by depth)
 // jig (AR4, steg 176, 30.11.2026; Jonas: «Ja, kjør justering»): what the jig takes of the species against the fish that stands there.
-// The landing notes for the jig («jukse», boats under 28 m, 2024-2025, fiske.json) are cod and saithe in every area: haddock 0-1 %, ling
-// and tusk none, while the game's jig took 5-16 % haddock and up to 15 % ling at the best places. Haddock 0.5 (0.25 was tried: a jig day off Husøy in July, where half the fish is haddock, fell 29 %; with 0.5 it falls 18 %), ling and tusk 0.15, and
-// cod, saithe and pollack 1.12, so the jig's catch in the shallows (8-120 m) is as before or a little over in every area (+1 to +8 %,
-// measured over the coast): a beginner south and west loses nothing (Jonas the same day). 1 where none is given
+// The landing notes for the jig («jukse», boats under 28 m, 2024-2025, fiske.json) are cod and saithe north of Stad: haddock 0-1 %, ling
+// and tusk none, while the game's jig took 5-16 % haddock and up to 15 % ling at the best places. The notes join the small cells (under
+// 5 t an area and month) into «blandet», so a bycatch on the jig is under-counted there, and they have no jig rows south of Møre at all
+// (the independent control, the same day): the direction is the notes', the size the game's own. Haddock 0.5 (0.25 was tried: a jig day
+// off Husøy in July, where half the fish is haddock, fell 29 %), ling and tusk 0.4, and cod, saithe and pollack 1.12, so the jig's catch
+// in the shallows holds (the regions are measured in docs/systemer/fiskerimodellen.md). 1 where none is given
 const SPECIES = {
   torsk:{no:'Torsk', en:'Cod', jig:1.12, k:0.376, base:1.0, prod:0.6, dep:[70, 1.0, 0.3, 0.1], av:[1,1,1,1,1,1,1,1,1,1.1,1.1,1], skrei:[0.6,2.0,2.5,0.8,0,0,0,0,0,0,0,0.1],
     pmF:[54.3,54.5,53.8,53.5,52.4,52.8,52.9,55.3,58.9,64.1,66.5,60.4], pm:[52.6,55.0,54.5,52.9,43.7,42.4,39.9,42.0,43.3,51.5,51.7,50.9], sig:0.04, size:[2.0, 0.55], skreiSize:[5.0, 0.4], minKg:0.8, uh:1.5, liver:6.5, roe:10,
@@ -33,10 +35,10 @@ const SPECIES = {
   lyr:{no:'Lyr', en:'Pollack', jig:1.12, k:0.184, base:0.12, prod:0.35, dep:[60, 0.7, 0.15, 0.05], av:[1.4,1.2,1.6,2.0,1.1,0.6,0.5,0.6,0.9,0.7,0.7,0.7],
     pm:[21.4,21.4,20.7,21.4,23.6,24.3,25.0,25.0,25.0,27.9,27.9,27.1], sig:0.03, size:[2.2, 0.4], minKg:0, uh:1.4,
     cls:[[2.8, 21.43, 'Over 2,8 kg'], [1.4, 17.14, '1,4–2,8 kg'], [0, 7.14, 'Under 1,4 kg']], ref:1},
-  lange:{no:'Lange', en:'Ling', jig:0.15, k:0.575, base:0.18, prod:0.65, dep:[300, 0.7, 0.03, 0.3], av:[1.0,1.0,1.3,1.6,2.0,1.0,0.5,0.6,0.9,0.7,0.8,0.6],
+  lange:{no:'Lange', en:'Ling', jig:0.4, k:0.575, base:0.18, prod:0.65, dep:[300, 0.7, 0.03, 0.3], av:[1.0,1.0,1.3,1.6,2.0,1.0,0.5,0.6,0.9,0.7,0.8,0.6],
     pm:[12.9,12.9,13.6,13.6,15.0,14.3,13.6,12.9,13.6,14.3,15.7,15.7], sig:0.03, size:[4.0, 0.5], minKg:0, uh:1.4,
     cls:[[2.8, 13.57, 'Over 2,8 kg'], [1.0, 8.57, '1–2,8 kg'], [0, 4.30, 'Under 1 kg']], ref:0},
-  brosme:{no:'Brosme', en:'Tusk', jig:0.15, k:0.400, base:0.2, prod:0.65, dep:[220, 0.7, 0.03, 0.3], av:[1.1,1.1,1.0,0.9,0.8,0.9,0.6,0.7,1.1,1.1,1.5,1.2],
+  brosme:{no:'Brosme', en:'Tusk', jig:0.4, k:0.400, base:0.2, prod:0.65, dep:[220, 0.7, 0.03, 0.3], av:[1.1,1.1,1.0,0.9,0.8,0.9,0.6,0.7,1.1,1.1,1.5,1.2],
     pm:[12,12,13,12,13,12,11,12,12,12,13,14], sig:0.03, size:[2.2, 0.4], minKg:0, uh:1.4,
     cls:[[1.4, 8.57, 'Over 1,4 kg'], [0, 2.86, 'Under 1,4 kg']], ref:0},
   uer:{no:'Uer', en:'Redfish', k:0.443, base:0.1, prod:0.7, dep:[200, 0.7, 0.03, 0.3], av:[0.8,0.7,1.0,0.8,0.9,1.1,0.7,1.1,1.4,1.6,1.1,0.7],
