@@ -131,6 +131,11 @@ const GK = {torsk:1, hyse:1.05, sei:1, lyr:1, lange:0.8, brosme:0.95, uer:1.15, 
 // king crab as it comes up in pots without escape vents (west of 26° E they are not allowed): the share of females and of damaged males,
 // the weights (kg) [median, log-spread] of males and females, the mean weight, how many more crabs than the old brown crab came, and the
 // freshness under which a crab is dead (an estimate from HI's catches in Porsanger 2020 and Varanger 2021: many small crabs and females)
+// the brown crab in the pots (MK2): q against the king crab's KC.q, calibrated in MK2 (fiskerimodellen.md)
+// q: kilos a pot and day at the best quarter of the places within 20 km, against the notes' kilos per pot landing for boats under 11 m with
+// 12 pots (the middle boats' gearMax): Rørvik July 88 kg a pot (notes 964 a landing, 80 a pot), Ålesund 64 (652, 54), Egersund 23-39 (333-479,
+// 28-40), Arendal 5-26 (85-490, 7-40), Svolvær September 48 (661, 55). room: a brown crab takes the room of 0.37 king crabs (0.55 against 1.5 kg)
+const TK = {q:3, room:0.37};
 const KC = {fem:0.4, hurt:0.05, wm:[1.5, 0.55], wf:[1.1, 0.35], mean:1.5, q:3, dead:40};
 const gearKey = s => s.kind === 'line' ? 'line:' + s.lk : s.kind === 'garn' && s.ty && s.ty !== 'bunn' ? 'garn:' + s.ty : s.kind;
 const setMid = s => ({x:(s.a.x + s.b.x) / 2, y:(s.a.y + s.b.y) / 2});
@@ -635,7 +640,7 @@ function haulUnit(g, H, SL){
 function haulRest(g, s){
   const F = g.fa; if (!F || !s || !s.acc) return; g.fa = null; g.fn = null;
   const put = (sp, kg, n) => { const A = s.acc[sp] || (s.acc[sp] = {kg:0, n:0, ts:0}), tsk = A.kg > 0.01 ? A.ts / A.kg : S.t / 60; A.kg += kg; A.n += n; A.ts += kg * tsk; };
-  for (const sp in F){ const kg = F[sp], P = SPECIES[sp]; if (!P || P.shell || !(kg > 0.001)) continue; const A = s.acc[sp]; put(sp, kg, A && A.kg > 0.01 ? kg * A.n / A.kg : 0); }
+  for (const sp in F){ const kg = F[sp], P = SPECIES[sp]; if (!P || sp === 'krabbe' || sp === 'snokrabbe' || !(kg > 0.001)) continue; /* (the brown crab goes back as kilos, as the fish: MK2) */ const A = s.acc[sp]; put(sp, kg, A && A.kg > 0.01 ? kg * A.n / A.kg : 0); }
   for (const [k, sp] of [['crabN', 'krabbe'], ['snoN', 'snokrabbe']]){ const n = F[k]; if (!(n > 0.001)) continue; const A = s.acc[sp]; put(sp, n * (A && A.n > 0.01 && A.kg > 0 ? A.kg / A.n : 1), n); }   // (a kilo a crab when the string has none left to tell: haulUnit lands by the count)
 }
 // what waits on the haul for room: kg of fish, and the crabs still to be sorted
@@ -781,16 +786,19 @@ function soakHour(s, H){
   let dv0 = null;   // (the common stock's share where it stands, once an hour)
   if (s.kind === 'teine' && POTS[s.pot] && POTS[s.pot].sno) return snoSoak(s, H);   // the snow crab (10d-snokrabbe.js)
   if (s.kind === 'teine'){
-    const P = POTS[s.pot], A = acc.krabbe || {n:0}, cap = P.cap * s.n * haillCap(), g = soakPot(a);
+    const P = POTS[s.pot], cap = P.cap * s.n * haillCap(), g = soakPot(a), nIn = ((acc.krabbe || {}).n || 0) + TK.room * ((acc.taskekrabbe || {}).n || 0), A = {n:nIn};   // (both crabs fill the pots, the brown crab by its smaller size, MK2)
     const lam = KC.q * GEAR.teine.q * 30 * s.n * P.f * density('krabbe', mid, H) * luck('krabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
     const mw = KC.mean;
     if (lam > 0){ add('krabbe', lam * mw, lam); tot += lam * mw; takeStock(mid, lam * mw, 'krabbe'); }
+    // the brown crab (MK2): the same pots and bait, its own place (fkAvail from the notes) and weight; sorted by size as it comes up (landFish)
+    { const T = SPECIES.taskekrabbe, lt = TK.q * GEAR.teine.q * 30 * s.n * P.f * density('taskekrabbe', mid, H) * luck('taskekrabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
+      if (lt > 0){ add('taskekrabbe', lt * T.size[0], lt); tot += lt * T.size[0]; if (!s.dry) takeStock(mid, lt * T.size[0], 'taskekrabbe'); } }
     // (the fish in the pots get the haill as the crab does: «+100 % fiskelykke på alle arter», 06.11.2026; it was left out here)
     // (and they are the sea's: taken from the stock as the nets' are, without the haill's extra, step 103; before, they were taken from nothing)
     let fsh = 0; for (const sp in SELQ.teine){ const r = 30 * GEAR.teine.q * s.n * SELQ.teine[sp] * density(sp, mid, H) * luck(sp) * g; if (r > 0){ add(sp, r, r / SPECIES[sp].size[0]); if (!SPECIES[sp].stk) fsh += r; else if (!s.dry) takeStock(mid, r, sp); } }
     if (fsh > 0 && !s.dry) takeStock(mid, fsh);
     // after two days the crab starts to die in the pots
-    if (soakDie(a) > 0 && acc.krabbe && acc.krabbe.n > 0){ const fr = soakDie(a), K = acc.krabbe; s.dead += K.n * fr; K.n *= 1 - fr; K.kg *= 1 - fr; K.ts *= 1 - fr; }
+    for (const ck of ['krabbe', 'taskekrabbe']) if (soakDie(a) > 0 && acc[ck] && acc[ck].n > 0){ const fr = soakDie(a), K = acc[ck]; s.dead += K.n * fr; K.n *= 1 - fr; K.kg *= 1 - fr; K.ts *= 1 - fr; }
     return tot;
   }
   const key = gearKey(s), sel = SELQ[key], G = GEAR[s.kind];

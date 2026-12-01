@@ -14,12 +14,12 @@ const GUIDE = (() => {
   const nowM = () => gDate(S.t / 60).getUTCMonth();
   const st = {tab:'mnd', m:null, sp:null, g:null};   // what is shown (not saved): the view, the month (null: this one), the species card
   const month = () => st.m == null ? nowM() : st.m;
-  const COL = {torsk:'#c98a3a', hyse:'#6b7bb8', sei:'#4a6a7a', lyr:'#6b8f4a', lange:'#8a5a7a', brosme:'#7a6a4a', uer:'#d0503a', kveite:'#2a8a8a', blakveite:'#1f4e79', krabbe:'#c0392b', makrell:'#2e8b57'};
+  const COL = {torsk:'#c98a3a', hyse:'#6b7bb8', sei:'#4a6a7a', lyr:'#6b8f4a', lange:'#8a5a7a', brosme:'#7a6a4a', uer:'#d0503a', kveite:'#2a8a8a', blakveite:'#1f4e79', krabbe:'#c0392b', makrell:'#2e8b57', taskekrabbe:'#d35400'};
   // the species, and a short word for where each stands (the card has the rest)
   const SHORT = {torsk:['bankene (skrei) og kysten', 'the banks (skrei) and the coast'], hyse:['banker og kanter', 'banks and edges'], sei:['grunt, nær land', 'shallow, near land'],
     lyr:['grunt, ytre felt', 'shallow, outer grounds'], lange:['dypt, bankekanter', 'deep, bank edges'], brosme:['dypt, bratt bunn', 'deep, steep ground'], uer:['dypt vann', 'deep water'],
     kveite:['eksponerte felt', 'exposed grounds'], blakveite:['Egga, fra Møre og nordover', 'the shelf edge, from Møre northwards'], krabbe:['Finnmark', 'Finnmark'],
-    makrell:['høyt i sjøen, Møre og sørover', 'high in the water, Møre and south']};
+    makrell:['høyt i sjøen, Møre og sørover', 'high in the water, Møre and south'], taskekrabbe:['Nordland og sørover', 'Nordland and south']};
   const WHERE = {
     torsk:['Skreien (gytetorsken) står på åpne banker 40–250 m utenfor fjordene, helst på kanten mot dypet. Ellers lever torsken nær land hele året, også inne i fjordene (se fjordlinjene i Regler).',
       'The skrei (spawning cod) stands on open banks 40–250 m outside the fjords, most of all on the edge towards the deep. Otherwise the cod lives near land all year, in the fjords too (see the fjord lines in Rules).'],
@@ -33,11 +33,13 @@ const GUIDE = (() => {
     blakveite:['Egga: kanten ut mot det dype, 300–1100 m. Nesten ingenting sør for 62° N, litt fra Storegga til Helgeland og Træna. Hovedfeltene går fra Lofoten og Vesterålen (Bleiksdjupet) til Malangsdjupet, Fugløybanken og Tromsøflaket. Mindre i Finnmark, mest i øst (Berlevåg, Vardø). Om vinteren samler gytefisken seg nord for 70° N, så sør tynnes ut og nord fylles.',
       'The shelf edge towards the deep, 300–1100 m. Next to none south of 62° N, a little from Storegga to Helgeland and Træna. The main grounds run from Lofoten and Vesterålen (Bleiksdjupet) to Malangsdjupet, Fugløybanken and Tromsøflaket. Less in Finnmark, most in the east (Berlevåg, Vardø). In winter the spawning fish gather north of 70° N, so the south thins and the north fills.'],
     krabbe:['Teiner på 40–175 m. Ingen i Troms, litt fra Sørøya, mest fra Nordkapp og østover. Fritt fiske vest for 26° Ø, kvoteområde for Finnmarks egne øst for linja.', 'Pots at 40–175 m. None in Troms, a little from Sørøya, most from the North Cape eastwards. Free fishing west of 26° E, a quota area for Finnmark\'s own east of it.'],
-    makrell:['Pelagisk, høyt i sjøen der strømmen samler åte. Under land fra juni til oktober, mest fra Møre og sørover og tettest i Rogaland og på Vestlandet; i august når den Helgeland og Lofoten. Ingen langs kysten fra desember til april. Fiskes med makrellharp.', 'Pelagic, high in the water where the current gathers its food. Near the coast from June to October, most from Møre and south and thickest in Rogaland and Western Norway; in August it reaches Helgeland and Lofoten. None along the coast from December to April. Fished with the mackerel harp.']};
+    makrell:['Pelagisk, høyt i sjøen der strømmen samler åte. Under land fra juni til oktober, mest fra Møre og sørover og tettest i Rogaland og på Vestlandet; i august når den Helgeland og Lofoten. Ingen langs kysten fra desember til april. Fiskes med makrellharp.', 'Pelagic, high in the water where the current gathers its food. Near the coast from June to October, most from Møre and south and thickest in Rogaland and Western Norway; in August it reaches Helgeland and Lofoten. None along the coast from December to April. Fished with the mackerel harp.'],
+    taskekrabbe:['I krabbeteinene på hard bunn og i tareskogen, 5–50 m; om sommeren og høsten grunt, om vinteren dypere. Mest i Trøndelag og på Helgeland fra juni til november, og i Rogaland hele året; litt i Skagerrak og på Vestlandet, ingen i Troms og Finnmark. Der kongekrabben er, tar teinene den i stedet.', 'In the crab pots on hard ground and in the kelp, 5–50 m; shallow in summer and autumn, deeper in winter. Most in Trøndelag and Helgeland from June to November, and in Rogaland all year; a little in the Skagerrak and Western Norway, none in Troms and Finnmark. Where the king crab is, the pots take it instead.']};
   // (MK1) the mackerel's table av is flat (its season is the migration's, MIG.makrell in 03f-fiske.js); the guide reads the months from
   // that curve on the coast of Western Norway (60° N), where the season is longest
   const MAK_AV = [0, 0, 0, 0, 0.05, 0.45, 0.95, 1, 0.9, 0.45, 0.05, 0];
-  const avM = (sp, m) => { const s = SPECIES[sp]; return sp === 'makrell' ? MAK_AV[m] : s.av[m] + (sp === 'torsk' ? s.skrei[m] : 0); };
+  let TK_AV = null;   // (MK2: the brown crab's months, the coast's shape from the notes, taskeAv in 03f-fiske.js)
+  const avM = (sp, m) => { const s = SPECIES[sp]; return sp === 'makrell' ? MAK_AV[m] : sp === 'taskekrabbe' ? (TK_AV || (TK_AV = taskeAv('nat')))[m] : s.av[m] + (sp === 'torsk' ? s.skrei[m] : 0); };
   const bestAv = sp => Math.max(...MI.map(m => avM(sp, m)));
   const MI = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   const rel = (sp, m) => avM(sp, m) / bestAv(sp);
@@ -133,6 +135,8 @@ const GUIDE = (() => {
   function minTxt(sp, s){ const M = MIN47[sp], p = S.boat && S.boat.pos, note = L('Mindre fisk slippes ut igjen (høstingsforskriften § 47).', 'Smaller fish are let go (høstingsforskriften § 47).');
     // (MK1) the mackerel's 30 cm (§ 47 nr. 13) does not hold for mackerel taken with nets or hooks (§ 48 b), which is all the player fishes
     if (sp === 'makrell') return '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + L('ikke på krok (§ 48)', 'none on hooks (§ 48)') + '</span></div>';
+    // (MK2) the brown crab by the carapace, 13 cm and 11 cm from Rogaland to Sweden (§ 47 nr. 28-29)
+    if (sp === 'taskekrabbe') return '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + L('13 cm over skallet, 11 cm fra Rogaland til svenskegrensa', '13 cm across the carapace, 11 cm from Rogaland to Sweden') + '</span></div>';
     if (!M) return s.minKg ? '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + fmt(s.minKg, 1) + ' kg</span></div>' : '';
     const cm = p ? min47Cm(sp, p) : M.n, kg = p ? minKgAt(sp, p) : s.minKg, z = [];
     if (M.n4 != null) z.push(L(M.n + ' cm nord for 62° N (' + M.n4 + ' cm innenfor 4 nm av grunnlinjene)', M.n + ' cm north of 62° N (' + M.n4 + ' cm within 4 nm of the baselines)'));

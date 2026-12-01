@@ -104,7 +104,16 @@ const SPECIES = {
   snokrabbe:{no:'Snøkrabbe', en:'Snow crab', npc:true, lic:'krab', shell:true, stk:'sstk', stkK:6, k:1, base:1, prod:0.3, dep:[250, 0.6], av:[1,1,1,1,1,1,1,1,1,1,1,1],
     pm:[104.1,107.5,110.7,101.3,74.1,72.4,70.3,77.1,83.8,90.6,97.3,104.1], pmL:[74.5,75.8,78.7,72.5,69.7,71.1,61.5,64.1,66.7,69.3,71.9,74.5], sig:0.05, size:[0.6, 0.3], minKg:0,
     get uh(){ return typeof snoUh === 'function' ? snoUh() : 1.49; },
-    cls:[[0, 54, 'Klør'], [0, 54, 'Klør, bløtkrabbe'], [0, 1, 'Død snøkrabbe'], [0.8, 60, 'Levende, 800 g og over'], [0.5, 50, 'Levende, 500–800 g'], [0.35, 30, 'Levende, 350–500 g'], [0, 5, 'Levende, under 350 g']], ref:0}
+    cls:[[0, 54, 'Klør'], [0, 54, 'Klør, bløtkrabbe'], [0, 1, 'Død snøkrabbe'], [0.8, 60, 'Levende, 800 g og over'], [0.5, 50, 'Levende, 500–800 g'], [0.35, 30, 'Levende, 350–500 g'], [0, 5, 'Levende, under 350 g']], ref:0},
+  // (MK2, steg 179, 01.12.2026; Jonas: «Ja, samme teine»; docs/planer/arter-i-sor.md S2) the brown crab (taskekrabbe, Cancer pagurus), in
+  // the same crab pots as the king crab: the place decides which (the king crab in Finnmark, kingArea; the brown crab where the landing
+  // notes have it, fiske.json 'krabbe', from Nordland south, taskeAv in 03f-fiske.js: none where the notes have none). No quota and no limit on pots for
+  // the commercial fisher (hi.no, «Taskekrabbe»); the minimum size by the carapace width, 13 cm and 11 cm from Rogaland to Sweden
+  // (høstingsforskriften § 47 nr. 28-29, minKgAt). tail: after the ocean fleet's in ALLSP, so no species' seed moves. Landed alive.
+  // k: the best quarter of the places within 20 km, 40 pots a day, against the notes' kilos per pot landing for boats under 11 m
+  // (MK2's table in fiskerimodellen.md). pm, size and the weight at the minimum size: see the comment at TASKE below
+  taskekrabbe:{no:'Taskekrabbe', en:'Brown crab', shell:true, live:true, whole:true, tail:true, k:1, base:0.6, prod:0.4, dep:[25, 0.9], av:[1,1,1,1,1,1,1,1,1,1,1,1],
+    pm:[18,18,18,18,18,18,18,18,18,18,18,18], sig:0.05, size:[0.55, 0.3], minKg:0.3, uh:1, cls:[[0, 18, 'Taskekrabbe']], ref:0}
 };
 // pmF (cod, haddock, saithe): the price of fish frozen at sea, by month, from the landing notes for 2025 from vessels of 28 m and over
 // (Fiskeridirektoratet, fangstdata 2025, NLOD; kroner a kilo round weight, the frozen lots only; November and December filled between
@@ -115,7 +124,7 @@ const SPECIES = {
 // their values. PLAYSP is ALLSP without the ocean fleet's: what the player can fish and the Fish guide and the records show.
 // (an ocean species the player fishes too, the mackerel from MK1, keeps its place among the ocean fleet's: ocean)
 const SP = Object.keys(SPECIES).filter(sp => !SPECIES[sp].shell && !SPECIES[sp].npc), SHELL = Object.keys(SPECIES).filter(sp => SPECIES[sp].shell && !SPECIES[sp].npc),
-  ALLSP = SP.filter(sp => !SPECIES[sp].late && !SPECIES[sp].ocean).concat(SHELL, SP.filter(sp => SPECIES[sp].late && !SPECIES[sp].ocean), Object.keys(SPECIES).filter(sp => SPECIES[sp].npc || SPECIES[sp].ocean)),
+  ALLSP = SP.filter(sp => !SPECIES[sp].late && !SPECIES[sp].ocean && !SPECIES[sp].tail).concat(SHELL.filter(sp => !SPECIES[sp].tail), SP.filter(sp => SPECIES[sp].late && !SPECIES[sp].ocean && !SPECIES[sp].tail), Object.keys(SPECIES).filter(sp => (SPECIES[sp].npc || SPECIES[sp].ocean) && !SPECIES[sp].tail), Object.keys(SPECIES).filter(sp => SPECIES[sp].tail)),   // (tail: added after the ocean fleet's, the brown crab from MK2)
   PLAYSP = ALLSP.filter(sp => !SPECIES[sp].npc);
 // ---- the minimum sizes (steg 59, 10.11.2026; Jonas 07.11.2026, valg 3 A: «etter § 47 med sonene»). Høstingsforskriften § 47 as read
 // on Lovdata 10.11.2026 (FOR-2021-12-23-3910, last amended FOR-2026-10-02-1999; «Det er forbudt å fiske fisk mindre enn:»), in cm: n north
@@ -140,7 +149,11 @@ const minNm = z => z.nm != null ? z.nm : (z.nm = blNm(z));
 function min47Cm(sp, p){ const M = MIN47[sp]; if (!M) return 0; if (!p) return M.n; const z = minZone(p);
   if (M.i12 != null && minNm(z) < 12) return M.i12; if (M.n4 != null && z.n62 && minNm(z) < 4) return M.n4; return z.n62 ? M.n : M.s; }
 // … and in kg: what weighs less is under the minimum size and goes back (the ones § 47 does not list keep SPECIES.minKg: 0, or the npc's)
-function minKgAt(sp, p){ const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, min47Cm(sp, p)); }
+// the brown crab (MK2): 13 cm across the carapace, and 11 cm from Rogaland to the Swedish border (§ 47 nr. 28-29; the line at 59.5° N,
+// the border of Rogaland and Vestland on the coast, the game's); the weight at that width is TASKE.kg (see there)
+const TASKE = {cm:[13, 11], lat:59.5, kg:[0.3, 0.2]};
+const taskeSouth = p => !!p && natLL(p).lat < TASKE.lat;
+function minKgAt(sp, p){ if (sp === 'taskekrabbe') return TASKE.kg[taskeSouth(p) ? 1 : 0]; const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, min47Cm(sp, p)); }
 for (const sp in MIN47) SPECIES[sp].minKg = minKgAt(sp);
 // a fish that goes over the side as it comes up: under the minimum size where it was caught, a halibut over maxKg (100 kg, about 200 cm)
 // or in its closed season (§ 39, kveiteClosed in 03-simulation.js). The jig, the jig game, the gear in the sea and the first trip ask this

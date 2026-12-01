@@ -1,5 +1,9 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['taskekrabbe-011226', '01.12.2026', 'Taskekrabbe i teinene', 'Brown crab in the pots', [
+       ['Taskekrabben er kommet i spillet. Den går i de samme krabbeteinene som kongekrabben, og stedet avgjør hvilken krabbe du får: kongekrabbe i Finnmark, taskekrabbe fra Nordland og sørover.', 'The brown crab is in the game. It goes in the same crab pots as the king crab, and the place decides which crab you get: king crab in Finnmark, brown crab from Nordland and south.'],
+       ['Mest taskekrabbe står i Trøndelag og på Helgeland fra juni til november, og i Rogaland hele året. Det er ingen kvote. Krabbe under 13 cm over skallet, 11 cm fra Rogaland til svenskegrensa, slippes ut.', 'Most brown crab is in Trøndelag and Helgeland from June to November, and in Rogaland all year. There is no quota. Crab under 13 cm across the carapace, 11 cm from Rogaland to the Swedish border, is let go.'],
+       ['Fiskeguiden og ekkoloddet har taskekrabben, og merket «Arter levert» har fått et trinn til.', 'The Fiskeguide and the echo sounder have the brown crab, and the badge «Species landed» has one more step.']]],
     ['makrell-011226', '01.12.2026', 'Makrell på snøre', 'Mackerel on the line', [
        ['Makrellen er kommet i spillet. Den står under land fra juni til oktober, mest fra Møre og sørover og tettest i Rogaland og på Vestlandet.', 'The mackerel is in the game. It stands near the coast from June to October, most from Møre and south and thickest in Rogaland and Western Norway.'],
        ['Velg «Makrellharp» på Juksa-kortet under Om bord eller i knapperaden. Harpa tar makrell, litt sei og lyr og nesten ikke torsk. Makrellen sløyes ikke.', 'Choose «Mackerel harp» on the jig card under Aboard or in the dock. The harp takes mackerel, some saithe and pollack and hardly any cod. Mackerel is not gutted.'],
