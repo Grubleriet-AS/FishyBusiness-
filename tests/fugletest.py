@@ -40,7 +40,7 @@ MEASURE = """async () => { const R = {};
 FORCE = """async ([mix, n]) => { const b = S.boat, g = GROUNDS[0];
   S.t = Math.round((Date.UTC(2027, 6, 12, 12) - EPOCH) / 6e4); b.status = 'fishing'; b.port = null; b.pos = {x:g.p.x + 1.2, y:g.p.y + 0.8}; b.fishUntil = S.t + 600; b.heading = 0; S.plan = null;
   WX_FORCE = {w:4, d:200}; await mapNeed(b.pos, MAPD.simR);
-  window.__ff = fuglFlocks; const c = {x:b.pos.x, y:b.pos.y - 0.07};
+  window.__ff = fuglFlocks; const c = {x:b.pos.x + (window.__fx || 0), y:b.pos.y - (window.__fy == null ? 0.07 : window.__fy)};
   fuglFlocks = (p, H, r) => [{id:'test', p:c, n, mix, age:0.5, str:1, t0:H - 0.2, t1:H + 0.2, hd:0}];
   return 1; }"""
 
@@ -69,8 +69,9 @@ async def main():
         if klipp:
             os.makedirs(os.path.join(OUT, 'fugl'), exist_ok=True)
             await pg.add_style_tag(content="body * { visibility: hidden !important; } canvas { visibility: visible !important; }")
-            await pg.evaluate(FORCE, [{'sule': 0.6, 'krykkje': 0.2, 'maake': 0.2}, 40])
-            LOOK = "() => { const b = S.boat; G3._debug.flkLook([b.pos.x * 1000, 16, (b.pos.y - 0.07) * 1000], 58, 0.06, Math.PI); }"
+            # (the flock round the boat, so the camera behind her sees the birds circle and dive over her)
+            await pg.evaluate("() => { window.__fy = 0.0; }"); await pg.evaluate(FORCE, [{'sule': 0.6, 'krykkje': 0.2, 'maake': 0.2}, 40])
+            LOOK = "() => { const c = G3._debug.cam; c.helm = false; c.yaw = 0; c.pitch = 0.0; c.dist = 30; }"
             await pg.evaluate(LOOK); await pg.wait_for_timeout(4000)
             await pg.evaluate("() => { const r = performance.now.bind(performance); window.__T = r(); performance.now = () => window.__T; }")
             files = []; t0 = time.time()
