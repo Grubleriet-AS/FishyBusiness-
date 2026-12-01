@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['alesund-011226', '01.12.2026', 'Ålesund: ny kai for utstyrsbutikken og verftet', 'Ålesund: a new quay for the tackle shop and the yard', [
+       ['Utstyrsbutikken og verftet i Ålesund har flyttet til en kai med bedre innseiling, et par hundre meter unna. Båter som hadde dem som havn eller hjemsted, finner dem som før.', 'The tackle shop and the yard in Ålesund have moved to a quay with a better way in, a couple of hundred metres off. Boats that had them as port or home find them as before.']
+    ]],
     ['skjerm-011226', '01.12.2026', 'Skjermen holdes på', 'The screen kept on', [
        ['Skjermen slukner ikke lenger mens spillet er oppe. Det kan slås av under Innstillinger → Spill → Skjermen, og gjelder bare enheten du bruker.', 'The screen no longer goes dark while the game is open. It can be turned off under Settings → Game → The screen, and applies only to the device you use.']
     ]],
