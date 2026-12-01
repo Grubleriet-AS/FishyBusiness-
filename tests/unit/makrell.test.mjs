@@ -10,12 +10,15 @@ export default function (t){
   // the harp: the mackerel at its full, little else
   const H = 1000; t.near(K.jigTake('makrell', H, 'makrell'), 1, 1e-9, 'harpa tar makrellen fullt'); t.ok(K.jigTake('torsk', H, 'makrell') < 0.15 && K.jigTake('sei', H, 'makrell') > 0.25, 'harpa tar nesten ikke torsk, litt sei');
   t.near(K.jigTake('makrell', H, 'mark'), 0.15, 1e-9, 'vanlig juksa tar 0,15 av makrellen');
+  t.ok(K.HEATI.makrell === 11 && K.get('HEAT').sp.includes('makrell'), 'ekkoloddet har en egen makrellkanal som kan velges på CHIRP og sonar');
   K.set('S', K.newState()); const S = K.get('S'), keep = S.target; t.eq(K.jigChoose('makrell'), null, 'jigChoose tar «makrell»'); t.ok(K.jigMak() && K.jigKind() === 'mark', 'og det er markkroksettet som slites'); K.jigChoose('mark'); t.ok(!K.jigMak(), 'tilbake til markkroker'); S.target = keep;
   // no local stock: the catch takes nothing from the shared stock, and the stock read is the baseline alone
   { const p = {x:500, y:800}; S.stock = {}; K.takeStock(p, 500, 'makrell'); t.eq(Object.keys(S.stock).length, 0, 'makrell tar ingenting fra den lokale bestanden'); }
   // the quota: 10 t for a boat under 13 m with the owner aboard, none over 13 m or without the owner
   const B = K.get('BOAT'), len0 = B.len; B.len = 10.9; t.eq(K.makLimit('open') + ' ' + K.makLimit('lukket') + ' ' + K.makLimit('none'), '10000 10000 0', 'under 13 m: 10 t i åpen og lukket gruppe, ingenting uten eieren');
   B.len = 13.5; t.eq(K.makLimit('open'), 0, '13 m og over: ingen makrellkvote'); B.len = 10.9;
+  S.tripOwner = false; t.eq(K.makLimit('lukket'), 0, 'lukket gruppe for torsk, men eieren ikke om bord: ingen makrellkvote (§ 20)'); S.tripOwner = true;
+  t.ok(K.QKEEP.includes('makrell'), 'makrellen følger kvoteåret når en rett kjøpes eller selges (QKEEP)');
   const q = K.quotaState(); t.eq(q.makrell, 0, 'kvoteåret har makrell fra start');
   K.set('bycConf', () => ({kg:0, by:{}})); K.set('sorConf', () => ({cod:0, kg:0, by:{}, ok:0})); K.set('sorAcc', () => null);
   S.hold = [{sp:'makrell', kg:12000, t:S.t, q:1, fresh:100}, {sp:'sei', kg:1000, t:S.t, q:1, fresh:100}];

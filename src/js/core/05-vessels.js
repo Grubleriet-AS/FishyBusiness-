@@ -1193,7 +1193,12 @@ function fish(H, W, hs){
       if (kv) J.kv = 1; else J.mk = Math.max(J.mk, (S.equip && S.equip.jukse) || 0);   // the rig the line names: halibut gear by hand, or the jig and the machines
       J.p0 += m0 / q; J.pS += mS / q; J.pW += mS / q * wpen; J.pC += mS / q * ws; J.pJ += mS * ws; J.pL += mL * ws; } }
   // only the stock's own share of the catch is taken from it: not the guide's skrei patch, nor what the guarantee tops up
-  takeStock(b.pos, (got - gotTop - gotFree) * (dsum > 0 ? Math.max(0, (dsum - tsum) / dsum) : 1));   // (the mackerel has no local stock: gotFree, MK1) S.fsess.kg += got; if (got > 0) (b.tripGear = b.tripGear || {}).juksa = S.t;
+  // (the mackerel has no local stock: gotFree, MK1)
+  takeStock(b.pos, (got - gotTop - gotFree) * (dsum > 0 ? Math.max(0, (dsum - tsum) / dsum) : 1)); S.fsess.kg += got; if (got > 0) (b.tripGear = b.tripGear || {}).juksa = S.t;
+  // (MK1) mackerel on a boat with no mackerel quota (13 m and over, or the owner not aboard): confiscated at the landing (J-191-2026 § 23:
+  // no bycatch of mackerel unless it goes on the vessel's own quota). Said once a spell, so the player can change place or tackle
+  if (gotFree > 0 && !S.fsess.mkTold && makLimit(access()) === 0){ S.fsess.mkTold = 1; const R = makNoAccess();
+    log(R[0], R[1]); if (typeof toast === 'function' && !VTAG) toast(S.lang === 'no' ? R[0] : R[1], 8000); }
   // Ø10b: the cod where it may only be a bycatch (the Skagerrak outside the baseline, § 5: 5 % «i de enkelte fangster»). Over the share
   // in this spell on the place (S.fsess, from 20 kg), the game says so once for the spell, with the reason and the paragraph, and asks
   // the player to move; the boat is not stopped (the soft crab's way, sk5). The landing takes what is over (landConf)

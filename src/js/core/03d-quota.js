@@ -102,8 +102,12 @@ function openUsedLoad(){ const q = quotaState(), O = S.openUsed; if (O && O.y ==
 // the access (deltakerforskriften 2026 § 20): a registered vessel under 13 m, the owner aboard as skipper. The closed group's vessel
 // quotas need a right the game does not have; the group's set-aside of 650 t and its stop (§ 27) are not in the game
 const MAKQ = {open:10000, len:13};
-function makLimit(acc){ return acc !== 'none' && (BOAT.len || 0) < MAKQ.len ? MAKQ.open : 0; }
-const QKEEP = ['byCod', 'nsjo', 'skag4', 'ffW', 'ffTot', 'ffCod', 'conf', 'confKr'];
+function makLimit(acc){ return acc !== 'none' && S.tripOwner !== false && (BOAT.len || 0) < MAKQ.len ? MAKQ.open : 0; }   // (the owner aboard, § 20: also for a boat whose cod is the closed group's)
+// the words when mackerel comes aboard a boat with none (§ 23: no bycatch of mackerel beyond the vessel's own quota)
+function makNoAccess(){ return (BOAT.len || 0) >= MAKQ.len
+  ? ['Makrell på kroken: båter på 13 meter og over har ingen makrellkvote, og makrellen blir inndratt ved levering (J-191-2026 § 23). Flytt deg, eller fisk høyt i sjøen.', 'Mackerel on the hooks: boats of 13 metres and over have no mackerel quota, and the mackerel is confiscated at the landing (J-191-2026 § 23). Move, or fish high in the water.']
+  : ['Makrell på kroken: makrellkvoten gjelder bare når eieren selv er om bord, og makrellen blir inndratt ved levering (J-191-2026 § 23).', 'Mackerel on the hooks: the mackerel quota applies only with the owner aboard, and the mackerel is confiscated at the landing (J-191-2026 § 23).']; }
+const QKEEP = ['makrell', 'byCod', 'nsjo', 'skag4', 'ffW', 'ffTot', 'ffCod', 'conf', 'confKr'];
 function freshQuota(){ const o = S.quota; S.quota = null; const q = quotaState(); if (o && o.y === q.y) for (const k of QKEEP) if (o[k] != null) q[k] = o[k]; return q; }
 function licStart(lic){ const q = freshQuota(); q.torsk = Math.round(licQ(lic).torsk * sellerCod(lic.id, S.t / 60)); q.seller = q.torsk; return q.torsk; }
 // ---- the stocks and the total quotas year by year. History and the advice for 2027 from the Institute of Marine Research (hi.no,

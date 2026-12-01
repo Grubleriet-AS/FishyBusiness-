@@ -342,10 +342,11 @@ const AREA_MON = {torsk:{'00':[1.5, 1.5, 1.5, 0.8, 0.8, 0.8, 1, 1, 1, 1, 1, 1], 
   sei:{'00':[0.35, 0.35, 0.35, 0.6, 0.6, 0.6, 1, 1, 1, 1.3, 1.3, 1.3]},
   // mackerel, the Skagerrak (09; MK1, steg 178, 01.12.2026): the notes' jig landings there are small, 150-200 kg on boats under 11 m in
   // June-September (304 a year) against 1 556-1 961 in Rogaland, where the game's mackerel stood three quarters as thick as in Rogaland.
-  // 0.3 leaves the south coast a day of about a fifth of Rogaland's, nearer the notes, with the many small landings in «blandet» too
+  // 0.2 leaves the south coast 25-35 kg an hour with the harp, a day of 200-280 kg against the notes' 150-200 (0.3 gave 1.6-2.4 times
+  // the notes, the independent control), with the many small landings in «blandet» too
   // and Western Norway (28): the notes' jig landings there are the biggest, 3 857 kg in August, 2 436 in September and 2 120 in October
   // (boats under 11 m, 28, 47 and 5 landings), where the game gave about half of that over a day: 1.5
-  makrell:{'09':[0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3], '28':[1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]}};
+  makrell:{'09':[0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2], '28':[1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]}};
 function areaMon(sp, l, fk){ const A = AREA_MON[sp], a = A && l >= 0 ? A[RU.lok[l].c.slice(0, 2)] : null; return a ? a[fk.i0] * (1 - fk.f) + a[fk.i1] * fk.f : 1; }
 function fkAvail(sp, q, T){
   const t = T[sp], c = q.c, l = c.l, F = FK.af ? FK.af[sp] : fkBuild() && FK.af[sp];

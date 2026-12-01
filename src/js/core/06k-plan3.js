@@ -254,7 +254,7 @@ function plan3Truth(p, H, take, den){ den = den || density; let v = 0; for (cons
 // so it reads them half a soak ahead
 function plan3See(p, H, tier, take, den, ahead){
   den = den || density; const T = HEAT.tiers[tier] || HEAT.tiers.basic, cs = T.cs, c = {x:(Math.floor(p.x / cs) + 0.5) * cs, y:(Math.floor(p.y / cs) + 0.5) * cs};
-  if (!T.pick){ let v = 0; for (const sp of SP) v += den(sp, c, H); return v; }
+  if (!T.pick){ let v = 0; for (const sp of SP) if (!SPECIES[sp].ocean) v += den(sp, c, H); return v; }   // (not the mackerel: the plan fishes the plain jig, MK1)
   return plan3Truth(c, tier === 'sonar' ? H + (ahead || 0) : H, take, den);
 }
 // a straight hop in clean water (land every 10 m, the depth at the lowest water of the fortnight every 40 m, as plan2LegOk reads a leg)

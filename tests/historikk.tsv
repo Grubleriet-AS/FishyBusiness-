@@ -6910,3 +6910,16 @@
 2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	guidetest	OK	10	lite	samtidig	
 2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	rectest	OK	7	lite	samtidig	
 2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	kvfulltest	OK	10	lite	samtidig	
+2026-12-01 16:26	ccr-b7b2f394-jdf54x	9ba7c5d+	guidetest	OK	11	lite	samtidig	
+2026-12-01 16:26	ccr-b7b2f394-jdf54x	9ba7c5d+	heatpick	FEIL	8	lite	samtidig	FEIL the sounder samples each species on its own and the sum of all is as before (22.4578, 22.4578)
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	docktest	OK	71	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	kvfulltest	OK	11	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	quotatest	OK	7	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	selltest	LES	12	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	trip2	OK	13	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	worktest	OK	10	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	crewlifetest	OK	10	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	jigalongtest	OK	8	lite	samtidig	
+2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	driftsplan3test	OK	34	lite	samtidig	
+2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	turtest	OK	9	lite	samtidig	
+2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	heatpick	OK	6	lite	alene	

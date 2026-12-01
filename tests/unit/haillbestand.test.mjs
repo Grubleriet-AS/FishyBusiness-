@@ -60,11 +60,17 @@ export default function (t){
     for (let d = 0; d < days; d++){ S.hold = []; S.facc = {}; S.fnext = {}; S.fsess = null; b.pos = {...p}; b.status = 'fishing'; b.fishUntil = null; b.gop = null; b.deckStop = false; b.trip = null;
       for (let m = 0; m < mins; m++){ S.t = Math.round(H0 * 60) + d * 1440 + m; const h0 = K.holdTotal(), s0 = stockKg(), l = K.luck('torsk'); K.fish(S.t / 60, 5, 0.6); const g = K.holdTotal() - h0, dk = stockKg() - s0; got += g; drawn += dk; if (Math.abs(dk - g / l) > 1e-6) bad++; }
       kg += K.holdTotal(); }
-    return {kg, got, drawn, bad, st:snap()}; };
+    return {kg, got, drawn, bad, st:snap(), fs:S.fsess ? S.fsess.kg : null, gear:(b.tripGear || {}).juksa != null}; };
   // what the four cells have lost, in kg (each cell loses kg·w/K, and the weights add to 1)
   const stockKg = () => Object.values(S.stock).reduce((a, v) => a + (1 - v), 0) * K.STK.K;
   DEN.v = 0.015; const J0 = jig(null, 360), J1 = jig('haill', 360), J3 = jig('luksus', 360);
   t.ok(J0.got > 20 && J0.bad === 0 && Math.abs(J0.drawn - J0.got) < 1e-6, `juksa uten haill: hvert minutt trekker hele fangsten, som før (${J0.got.toFixed(1)} kg på 6 t)`);
+  // (MK1, the independent control: a comment had swallowed the spell's kilos and the trip's gear after takeStock; seen red then)
+  t.ok(Math.abs(J0.fs - J0.got) < 1e-6 && J0.gear, `juksa: øktas kilo (fangstraten, mannskapets råd, juksplassbyttet) og turens redskap føres (${J0.fs == null ? '–' : J0.fs.toFixed(1)} kg)`);
+  // the mackerel in the sea: it comes aboard, and takes nothing from the shared stock
+  { K.set('density', (sp, q, H) => (sp === 'makrell' ? 4 : 1) * DEN.v * K.stockAt(q, sp, H)); const Jm = jig(null, 360); K.set('density', (sp, q, H) => sp === 'makrell' ? 0 : DEN.v * K.stockAt(q, sp, H));
+    const mk = S.hold.filter(x => x.sp === 'makrell').reduce((a, x) => a + x.kg, 0);
+    t.ok(mk > 1 && Math.abs(Jm.drawn - (Jm.got - mk)) < 1e-6 && Math.abs(Jm.fs - Jm.got) < 1e-6, `makrell på kroken: med i fangsten og øktas kilo, men ikke trukket fra bestanden (${mk.toFixed(1)} av ${Jm.got.toFixed(1)} kg)`); }
   t.ok(J1.bad === 0 && Math.abs(J1.drawn - J1.got / 2) < 1e-6, `juksa med haill: hvert minutt trekker halve fangsten (${J1.got.toFixed(1)} kg tatt, ${J1.drawn.toFixed(1)} kg fra bestanden)`);
   t.ok(J3.bad === 0 && Math.abs(J3.drawn - J3.got / 3) < 1e-6, `juksa med luksushaill: hvert minutt trekker en tredel (${J3.got.toFixed(1)} kg tatt, ${J3.drawn.toFixed(1)} kg fra bestanden)`);
   // the guide's skrei patch is the guide's, not the stock's: a minute with the patch alone takes nothing, haill or not
