@@ -86,8 +86,9 @@
         landSeg(ax, az, bx, bz){ try { return coastSegHit(km(ax, az), km(bx, bz)); } catch (e){ return false; } },
         // (a point of her keel over land is the land's own touch, not shallow water: the depth there is 0 by definition)
         keel(x, z){ const p = km(x, z); try { return isLand(p) ? 9 : depthNav(p) + tideCD(H, p) - BOAT.draft - BK.squat; } catch (e){ return 9; } },
-        // the foreshore as drawn: the ground over her keel there (not in a harbour unit's basin, which is dug out)
-        beach(x, z){ const p = km(x, z); try { if (inHarbourPocket(p) || BK.pit(x, z)) return false; const g = shoreGround(p); return g != null && g < COAST3.top && g > tideH(H, p) - BOAT.draft; } catch (e){ return false; } },
+        // the foreshore as drawn: the ground over her keel there (not in a harbour unit's basin, which is dug out); 2 where that ground
+        // stands over the water at the tide, so it is seen (the sea covers all that lies under it, view3d/17-draw.js), 1 where it is under it
+        beach(x, z){ const p = km(x, z); try { if (inHarbourPocket(p) || BK.pit(x, z)) return false; const g = shoreGround(p), t = tideH(H, p); return g != null && g < COAST3.top && g > t - BOAT.draft ? (g > t ? 2 : 1) : false; } catch (e){ return false; } },
         things(x0, z0, x1, z1){ return BK.thingsIn(x0, z0, x1, z1); },
         // clear water beyond R round the point: the fine coast, the harbour units and the things' boxes; 0 when not known
         free(x, z, R){ const p = km(x, z), cap = R + 60; let d; try { if (isLand(p)) return 0; d = coastDistM(p, cap); } catch (e){ return 0; } if (!(d > R)) return 0;
@@ -105,7 +106,7 @@
     begin(to, from, r, strek){ const pl = S.plan, endP = to && to.p ? to.p : (pl && pl.wps.length ? pl.wps[pl.wps.length - 1] : from);
       BK.cur = {to:to ? to.name : null, toPort:!!(to && to.id), from:{x:from.x, y:from.y}, endP:{x:endP.x, y:endP.y}, seen:new Map(), hits:[], left:false, rpAt:-1e9, st:{}, own:0, jumps:0, m:0, tN:0, tSum:0, tMax:0, fuel0:S.boat.fuel, bg:null, berth:new Set()}; },
     // what a touch is of, for her own berth: the land, a unit's quay, the foreshore and the bottom as such, a thing as itself
-    bkey(h){ return h.what === 'land' || h.what === 'kai' || h.what === 'fjære' || h.what === 'grunn' ? h.what : h.what + '|' + h.id; },
+    bkey(h){ return h.what === 'land' || h.what === 'kai' || h.what === 'fjære' || h.what === 'strand' || h.what === 'grunn' ? h.what : h.what + '|' + h.id; },
     hit(c, h, kn, pose){ const b = S.boat, key = h.what + '|' + h.id, o = c.seen.get(key);
       if (o){ if (kn > o.knMax) o.knMax = +kn.toFixed(1); o.n++; return; }
       const pl = S.plan, T = DYN.line, L = BOAT.len || 10, p = km(h.x, h.z), dS = Math.round(dist(p, c.from) * 1000), dE = Math.round(dist(p, c.endP) * 1000), ll = natLL(p), model = BK.eng === 'modell';
