@@ -203,8 +203,11 @@
           const d = Math.hypot(P.x - eye[0], y - eye[1], P.z - eye[2]);
           // the splashes: a column at the gannet's entry, a little one at a dip or a running step
           if (P.dive && P.y < 1.0 && !FLK.sp[i + '_' + f.id + '_' + Math.floor(t / 20)] && d < 900){ FLK.sp[i + '_' + f.id + '_' + Math.floor(t / 20)] = 1; flkSplash(P.x, wy, P.z, 26, 5.5); }
-          if ((P.dip || P.run) && flkH(i, Math.floor(t * 6)) < 0.35 && d < 600) flkSplash(P.x, wy, P.z, 3, 1.4);
-          if (P.pop && d < 600 && flkH(i, Math.floor(t * 3)) < 0.4) flkSplash(P.x, wy, P.z, 4, 1.2);
+          // (each once: a dip, a running step every quarter second, the pop up after the dive)
+          const once = k2 => { const key = i + '_' + f.id + '_' + k2; if (FLK.sp[key]) return false; FLK.sp[key] = 1; return true; };
+          if (P.dip && d < 600 && once('d' + Math.floor(t / 3))) flkSplash(P.x, wy, P.z, 6, 1.6);
+          if (P.run && d < 600 && once('r' + Math.floor(t * 4))) flkSplash(P.x, wy, P.z, 3, 1.1);
+          if (P.pop && d < 600 && once('p' + Math.floor(t / 20))) flkSplash(P.x, wy, P.z, 5, 1.2);
           if (d < FLK.near && full < FLK.max && (sp === 'sule' ? WILDM.sule : WILDM.G)){
             const Mb0 = model(P.x - eye[0], y - eye[1], P.z - eye[2], -P.hd, P.pitch || 0, P.roll || 0);
             if (sp === 'sule') flkBird(WILDM.sule, WILDM.S, Mb0, P.a1, P.a2, P.sw);
@@ -226,7 +229,7 @@
       FSPL.age[i] += dt; FSPL.vy[i] -= 9.81 * dt; FSPL.x[i] += FSPL.vx[i] * dt; FSPL.y[i] += FSPL.vy[i] * dt; FSPL.z[i] += FSPL.vz[i] * dt;
       PB[n * 3] = FSPL.x[i] - eye[0]; PB[n * 3 + 1] = FSPL.y[i] - eye[1]; PB[n * 3 + 2] = FSPL.z[i] - eye[2]; PA[n] = Math.max(0, 1 - FSPL.age[i] / FSPL.life[i]) * 0.7; n++;
     }
-    if (n){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const c = Math.min(1, env.amb[0] * 1.3 + env.sunCol[0] * 0.8); drawPts(n, gl.POINTS, VP, [c, c, Math.min(1, c * 1.03)], 110, true); gl.depthMask(true); gl.disable(gl.BLEND); }
+    if (n){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const c = Math.min(1, env.amb[0] * 1.3 + env.sunCol[0] * 0.8); drawPts(n, gl.POINTS, VP, [c, c, Math.min(1, c * 1.03)], 55, true); gl.depthMask(true); gl.disable(gl.BLEND); }
   }
   function drawBlows(VP, eye, dt){
     let n = 0;
