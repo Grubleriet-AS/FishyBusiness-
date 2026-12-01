@@ -70,7 +70,7 @@ async def main():
             os.makedirs(os.path.join(OUT, 'fugl'), exist_ok=True)
             await pg.add_style_tag(content="body * { visibility: hidden !important; } canvas { visibility: visible !important; }")
             # (the flock round the boat, so the camera behind her sees the birds circle and dive over her)
-            await pg.evaluate("() => { window.__fy = 0.0; }"); await pg.evaluate(FORCE, [{'sule': 0.6, 'krykkje': 0.2, 'maake': 0.2}, 40])
+            await pg.evaluate("() => { window.__fy = 0.0; }"); await pg.evaluate(FORCE, [{'sule': 0.45, 'krykkje': 0.15, 'terne': 0.2, 'maake': 0.2}, 40])
             LOOK = "() => { const c = G3._debug.cam; c.helm = false; c.yaw = 0; c.pitch = 0.0; c.dist = 30; }"
             await pg.evaluate(LOOK); await pg.wait_for_timeout(4000)
             await pg.evaluate("() => { const r = performance.now.bind(performance); window.__T = r(); performance.now = () => window.__T; }")

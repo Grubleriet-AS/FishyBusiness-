@@ -26,6 +26,13 @@
         return {pb:buf(asF32(o.p)), cb:buf(c), n}; };
       if (ex.shoulder && ex.wrist){ W.S = {sh:ex.shoulder, wr:ex.wrist}; W.sule = {body:mk('body'), armR:mk('armR'), handR:mk('handR'), armL:mk('armL'), handL:mk('handL')}; }
     }
+    // the tern (tools/wild/terne.py, steg 182), the same parts
+    if (typeof glbHas === 'function' && glbHas('terne')){
+      const G = glbLoad('terne'), ex = (G && G.ex) || {}, mk = nm => { const o = glbPart('terne', nm); if (!o) return null; const n = o.p.length / 3, c = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) c[i * 3 + k] = o.c[i * 4 + k];
+        return {pb:buf(asF32(o.p)), cb:buf(c), n}; };
+      if (ex.shoulder && ex.wrist){ W.T = {sh:ex.shoulder, wr:ex.wrist}; W.terne = {body:mk('body'), armR:mk('armR'), handR:mk('handR'), armL:mk('armL'), handL:mk('handL')}; }
+    }
     const prof = s => Math.sin(Math.min(1, s * 1.15) * Math.PI) ** 0.6 * (s > 0.85 ? 1 - (s - 0.85) * 4 : 1) + 0.05;
     m = MB(); bodyLoft(m, 1.7, 0.28, prof, [0.2, 0.22, 0.25], [0.55, 0.57, 0.6]); m.tri([0, 0.2, -0.02], [0, 0.45, 0.14], [0, 0.2, 0.28], [0.18, 0.2, 0.22]); W.porpoise = m.mesh();
     m = MB(); bodyLoft(m, 7, 0.95, prof, [0.05, 0.05, 0.06], [0.92, 0.92, 0.9]); m.tri([0, 0.75, -0.5], [0, 2.4, 0.35], [0, 0.75, 0.6], [0.05, 0.05, 0.06]); m.box(0.55, 0.35, -2.4, 0.08, 0.35, 0.7, [0.95, 0.95, 0.93], 0); m.box(-0.55, 0.35, -2.4, 0.08, 0.35, 0.7, [0.95, 0.95, 0.93], 0); W.orca = m.mesh();
@@ -114,7 +121,7 @@
   //     mackerel school, then on the surface, and off again with a short run on the water into the wind;
   //   kittiwake: low, about 4 beats a second, hovers into the wind and dips or plunges shallowly at the surface;
   //   gulls: circle and glide (2.5 beats a second), seize at the surface, and sit on the water;
-  //   terns (common and arctic): hover 1-6 m up and plunge shallowly (to half a metre), 3 beats a second (drawn when the tern model is in).
+  //   terns (common and arctic): hover 1-6 m up and plunge shallowly (to half a metre), 3 beats a second (tools/wild/terne.py).
   // Not found in the sources, so set here: how long a gannet sits after a dive (4-12 s), the run's length (about 15 m), the share of gulls
   // sitting (a third). The whole bird only within FLK.near m of the eye (at most FLK.max of them), a white point further out to FLK.far.
   const FLK = {sp:{}, on:!/life0/.test(location.hash) && !(typeof PGFX !== 'undefined' && PGFX.off.life), near:240, far:2600, max:26, F:[], at:-1e9, pts:0, drawn:0, ms:0};
@@ -174,6 +181,20 @@
       const u = (q - 0.4) / 0.6, y = hs * (1 - Math.sin(Math.min(1, u * 1.6) * Math.PI / 2)) + (u > 0.62 ? hs * 0.9 * (u - 0.62) / 0.38 : 0);
       return {x:a.x + Math.sin(into) * 4 * u, y:Math.max(0.05, y), z:a.z - Math.cos(into) * 4 * u, hd:into, pitch:u < 0.6 ? -0.7 : 0.4, roll:0, a1:u < 0.6 ? 0.9 : Wh[0], a2:u < 0.6 ? 0.2 : Wh[1], sw:u < 0.6 ? 0.35 : 0, vis:true, dip:u > 0.58 && u < 0.64};
     }
+    if (sp === 'terne'){
+      // cruising low with an easy beat (3 a second), then hovering into the wind with quick beats 3-8 m up, a plunge to the surface with
+      // the wings half closed, under a moment (to half a metre), and up again beating
+      const r = R * (0.2 + 0.7 * h(3)), hs = 3 + 5 * h(4), P = 9 + 6 * h(5), tc = (t + h(6) * P) % P, k = Math.floor((t + h(6) * P) / P), w = 6 / Math.max(8, r);
+      const a = circ(k * P + Math.min(tc, P * 0.5), r, hs, w);
+      if (tc < P * 0.5){ const W = flkWings(t, h(7), 3.0, 0.55, 0.9, h(8)); return {x:a.x, y:hs + 0.5 * Math.sin(t * 1.1 + i), z:a.z, hd:a.hd, pitch:0, roll:-dir * 0.3, a1:W[0], a2:W[1], sw:0, vis:true}; }
+      const q = (tc - P * 0.5) / (P * 0.5), Th = 0.45, Wh = [0.2 + 0.7 * Math.sin(t * 4.5 * 2 * Math.PI + i), 0.35 * Math.sin(t * 4.5 * 2 * Math.PI + i - 0.8)];
+      if (q < Th) return {x:a.x, y:hs + 0.15 * Math.sin(t * 3 + i), z:a.z, hd:into, pitch:0.35, roll:0, a1:Wh[0], a2:Wh[1], sw:0, vis:true};
+      const u = (q - Th) / (1 - Th), dv = 0.12, un = 0.2;
+      if (u < dv) return {x:a.x, y:hs * (1 - u / dv), z:a.z, hd:into, pitch:-1.2, roll:0, a1:0.5, a2:-0.1, sw:0.6, vis:true, dip:u > dv * 0.8};
+      if (u < dv + un) return {x:a.x, y:-0.3, z:a.z, hd:into, vis:false};
+      const v2 = (u - dv - un) / (1 - dv - un), W = flkWings(t, h(7), 3.6, 0.7, 1, h(8));
+      return {x:a.x + Math.sin(into) * 6 * v2, y:hs * Math.sin(Math.min(1, v2 * 1.4) * Math.PI / 2), z:a.z - Math.cos(into) * 6 * v2, hd:into, pitch:0.3 * (1 - v2), roll:0, a1:W[0], a2:W[1], sw:0, vis:true, pop:v2 < 0.05};
+    }
     // gulls: a third sit on the water near the middle, the rest circle and glide, now and then dropping to seize at the surface
     if (h(3) < 0.34){ const rr = R * 0.5 * Math.sqrt(h(4)), a = h(5) * 2 * Math.PI, x = c[0] + Math.cos(a) * rr + Math.sin(t * 0.05 + i) * 1.5, z = c[2] + Math.sin(a) * rr;
       const lunge = ((t + h(6) * 20) % 20) < 0.9, Wl = lunge ? [0.2 + 0.7 * Math.sin(t * 6 * 2 * Math.PI), 0.4 * Math.sin(t * 6 * 2 * Math.PI - 0.8)] : [-0.05, -0.3];
@@ -208,9 +229,10 @@
           if (P.dip && d < 600 && once('d' + Math.floor(t / 3))) flkSplash(P.x, wy, P.z, 6, 1.6);
           if (P.run && d < 600 && once('r' + Math.floor(t * 4))) flkSplash(P.x, wy, P.z, 3, 1.1);
           if (P.pop && d < 600 && once('p' + Math.floor(t / 20))) flkSplash(P.x, wy, P.z, 5, 1.2);
-          if (d < FLK.near && full < FLK.max && (sp === 'sule' ? WILDM.sule : WILDM.G)){
+          if (d < FLK.near && full < FLK.max && (sp === 'sule' ? WILDM.sule : sp === 'terne' ? WILDM.terne : WILDM.G)){
             const Mb0 = model(P.x - eye[0], y - eye[1], P.z - eye[2], -P.hd, P.pitch || 0, P.roll || 0);
             if (sp === 'sule') flkBird(WILDM.sule, WILDM.S, Mb0, P.a1, P.a2, P.sw);
+            else if (sp === 'terne') flkBird(WILDM.terne, WILDM.T, Mb0, P.a1, P.a2, P.sw);
             else { const K = sp === 'maake' && P.blk ? WILDM.gullB : WILDM.gullG, sc = sp === 'krykkje' ? 0.7 : sp === 'maake' && P.blk ? 1.15 : 1; flkBird(K, WILDM.G, sc !== 1 ? mul(Mb0, M4.S(sc)) : Mb0, P.a1, P.a2, P.sw); }
             full++;
           } else if (d < FLK.far && np < 600){ PB[np * 3] = P.x - eye[0]; PB[np * 3 + 1] = y - eye[1]; PB[np * 3 + 2] = P.z - eye[2]; PA[np] = (sp === 'sule' ? 0.95 : 0.8) * (0.7 + 0.3 * Math.abs(Math.sin(t * 8 + i))); np++; }

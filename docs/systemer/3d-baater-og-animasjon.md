@@ -467,7 +467,7 @@ Jonas 01.12.2026: «husk at fugler må vises på en realistisk måte i 3d visnin
   - havsula søker i sirkel 14–27 m oppe med noen slag (3,9 i sekundet) og glid, vipper over, legger vingene bakover og flatt inntil (`sw` 0,7 til 1,5) og stuper nesten loddrett fra 15–45 m i fritt fall (treffet rundt 24 m/s fra 30 m), sprut som en smal søyle, er under 4,5–8 s, ligger på sjøen 4–12 s (antatt) og letter mot vinden med et tilløp på rundt 15 m (antatt) med sprut for hvert skritt;
   - krykkja (måkemodellen × 0,7) flyr lavt, står mot vinden med raske slag og dypper i overflata;
   - måkene (gråmåke og svartbak) sirkler og glir (2,5 slag i sekundet), dropper ned og plukker i overflata, og en tredjedel ligger på sjøen og gjør et utfall med vingene nå og da;
-  - ternene er med i blandingen om sommeren, men tegnes ikke før de har en egen modell.
+  - ternene (`tools/wild/terne.py`, `src/data/terne.b64`: 0,35 m med haleforlengelsene, 0,8 m vingespenn, lysegrå over, svart kalott, rødt nebb, dypt kløftet hale; en modell for makrellterne og rødnebbterne) flyr lavt med lette slag (3 i sekundet), står mot vinden 3–8 m oppe med raske slag, stuper grunt med halvlukkede vinger, er under et øyeblikk og stiger igjen.
 - **Vingene** (`flkBird`): armen og hånda slår om kroppens lengdeakse som måkens, og feies bakover om den loddrette aksen (`M4.RY`) for foldingen.
 - **Kostnaden:** hele fugler bare innen 240 m (høyst 26), hvite punkter ut til 2,6 km, ingen om natta; `#life0` slår dem av (`GAME3D_MIN`). Målt i SwiftShader: 0,5 ms per bilde (median) med 26 hele fugler og 12 punkter (`tests/fugletest.py`). Ikke målt på en telefon (`docs/spill-dette/182-fugler.md`).
 - **Klippet** (`tests/fugletest.py --klipp`): låst klokke (`rawclock`), 8 bilder i sekundet, flokken rundt båten.
