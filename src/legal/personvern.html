@@ -4,14 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Personvern · Det Store Blå</title>
-<meta name="description" content="Hvordan Det Store Blå behandler personopplysninger: konto, lagring, statistikk med samtykke, kjøp og rettighetene dine.">
+<meta name="description" content="Hvordan Det Store Blå behandler personopplysninger: konto, lagring, statistikk med samtykke, kjøp, juks og utestenging, og rettighetene dine.">
 <!--@css-->
 </head>
 <body>
 <header><a href="./" class="logo"><!--@logo--></a></header>
 <main>
 <h1>Personvernerklæring</h1>
-<p class="meta">Sist endret 18. november 2026</p>
+<p class="meta">Sist endret 1. desember 2026</p>
+
+<div class="card" id="endringer-2027">
+<h3>Endringer fra 15. januar 2027</h3>
+<p>Erklæringen har fått en ny del, <a href="#juks">Juks og utestenging</a>. Den forteller hva vi behandler når lagringen er endret utenfor spillet, hvorfor, hvor lenge, og hvilke rettigheter du har. Serveren leser allerede regnskapet i lagringen og kan sette en endret lagring tilbake. Advarslene, stengningen og sperrelista kommer fra 15. januar 2027, samtidig med de nye reglene i <a href="vilkar.html#s10">vilkårene § 10</a>. Resten av erklæringen er som før.</p>
+</div>
 
 <p>Her står det hvilke opplysninger spillet Det Store Blå samler inn, hvorfor, hvor lenge de lagres, hvem som hjelper oss med dem, og hvilke rettigheter du har.</p>
 
@@ -22,6 +27,7 @@
 <li>Bruksstatistikk samler vi bare hvis du sier ja. Du kan ombestemme deg når som helst under Innstillinger.</li>
 <li>Spillet kan vise sponsede varer, skilt og annonser fra navngitte samarbeidspartnere, merket som samarbeid eller annonse. Vi måler hvor lenge slike skilt er synlige på skjermen, samlet for alle spillere og uten å dele hvem du er. Ingen samarbeidspartner får opplysninger om deg, vi sporer deg ikke for reklame, bruker ingen annonsenettverk og selger ikke opplysninger til noen.</li>
 <li>Du kan slette kontoen selv i spillet. Da slettes lagringen og statistikken med en gang.</li>
+<li>Serveren leser regnskapet i lagringen for å se om den er endret utenfor spillet. Advarsler gis automatisk, men om en konto skal stenges, avgjør alltid et menneske. Se <a href="#juks">Juks og utestenging</a>.</li>
 </ul>
 
 <h2>Hvem som er ansvarlig</h2>
@@ -227,6 +233,34 @@
 </dl>
 </div>
 
+<div class="card" id="juks">
+<h3>Juks og utestenging</h3>
+<p>Advarslene, stengningen og sperrelista gjelder fra 15. januar 2027. Lesingen av regnskapet og tilbakestillingen er i bruk nå.</p>
+<dl>
+<dt>Hva</dt><dd>
+<ul>
+<li>Regnskapet i lagringen din: pengene og det du eier, og hvordan det har endret seg. Serveren leser det hver gang lagringen kommer inn.</li>
+<li>Henger regnskapet ikke sammen: et merke med hva som ikke stemte og når, og lagringen som ble byttet ut da den ble satt tilbake, slik at den kan settes på plass igjen om merket var feil.</li>
+<li>Advarslene du har fått, når de ble gitt, og når spillet viste dem til deg.</li>
+<li>Et forslag om stengning eller en stengning: grunnen, hvem som avgjorde og når, og når den opphørte.</li>
+<li>Ved stengning (og ved et forslag om stengning når kontoen slettes før det er avgjort): konto-ID-en og en nøklet hash av e-postadressen din. Hashen lages med HMAC og en hemmelig nøkkel som bare serveren har, og kan ikke regnes tilbake til e-postadressen uten nøkkelen. Selve e-postadressen står ikke på sperrelista; den hentes fra innloggingen (WorkOS) bare for å lage hashen. Så lenge en stengning står, lages også en slik hash av e-postadressen til hver ny konto, for å se om den er den samme. Er den ikke det, lagres ingenting om den nye kontoen. En hash er likevel en personopplysning, fordi den kan knyttes til deg.</li>
+</ul></dd>
+<dt>Hvorfor</dt><dd>For å hindre juks som går ut over de andre spillerne i den felles verdenen (topplistene, markedene og kvoten), og for å kjenne igjen en stengt spiller som lager en ny konto mens stengningen står.</dd>
+<dt>Grunnlag</dt><dd>Vår berettigede interesse i et rettferdig spill for alle og i å forebygge juks og bedrageri (art. 6 nr. 1 f; fortalepunkt 47 nevner forebygging av bedrageri som en berettiget interesse). Vi bruker regnskapet som allerede ligger i lagringen, og en hash i stedet for e-postadressen.</dd>
+<dt>Hvem avgjør</dt><dd>Merket, tilbakestillingen og advarsel 1 og 2 kommer automatisk når regnskapet ikke henger sammen. De tar ikke bort noe du har kjøpt, og de trekkes tilbake om merket var feil. Om en konto skal stenges, avgjør alltid et menneske som har sett regnskapet, aldri maskinen alene (art. 22). Er en ny konto laget med en e-postadresse som står på sperrelista, merkes den, og et menneske avgjør hva som skjer. Du kan alltid si din mening, be om en forklaring og bestride avgjørelsen, under Tilbakemelding i spillet eller på <a href="kontakt.html">kontaktsiden</a>.</dd>
+<dt>Hvem ser det</dt><dd>Bare vi, i administrasjonen med innlogging i to trinn. Andre spillere ser ikke merker, advarsler eller grunnen til en stengning; de ser bare at rederiet ikke står på topplistene.</dd>
+<dt>Hvor lenge</dt><dd>
+<ul>
+<li>En advarsel teller i 12 måneder. Advarslene slettes etter 24 måneder, men ikke mens et forslag om stengning eller en stengning står.</li>
+<li>Et forslag om stengning som ikke er avgjort, avsluttes etter 90 dager, og hashen slettes da.</li>
+<li>En stengning står i 24 måneder og opphører så av seg selv. Hashen av e-postadressen slettes når stengningen opphører eller oppheves. Opplysningene om stengningen, uten hashen, slettes 24 måneder etter at den er over.</li>
+<li>Merkene og lagringen som ble byttet ut, står til du sletter kontoen, og slettes da. Det gjør advarslene også.</li>
+</ul></dd>
+<dt>Når du sletter kontoen</dt><dd>Mens en stengning står, slettes ikke konto-ID-en og hashen på sperrelista, selv om du sletter kontoen eller ber om sletting. Ellers kunne en stengt spiller slette kontoen og lage en ny med samme e-postadresse med en gang, og stengningen ville ikke virke. De slettes når stengningen opphører eller oppheves, senest etter 24 måneder.</dd>
+<dt>Rettighetene dine</dt><dd>Du kan få innsyn i merkene, advarslene og en stengning, og i grunnen (art. 15). Du kan protestere mot behandlingen av grunner som gjelder din situasjon (art. 21); da vurderer et menneske saken din for seg. Mener du at vi behandler opplysningene i strid med reglene, kan du klage til <a href="https://www.datatilsynet.no">Datatilsynet</a>.</dd>
+</dl>
+</div>
+
 <h2>Det som lagres på enheten din</h2>
 <p>Spillet lagrer spillet ditt, innstillingene og innloggingen i nettleserens lokale lagring, og kartdataene i nettleserens hurtiglager. Dette er strengt nødvendig for å levere spillet du har bedt om, og krever derfor ikke samtykke (ekomloven § 3-15). Vi bruker ingen informasjonskapsler (cookies) eller annen sporing for reklame eller analyse fra andre, heller ikke for samarbeidspartnerne: målingen av skiltene er spillets egen og følger samtykket til bruksstatistikk.</p>
 
@@ -258,10 +292,11 @@
 <ul>
 <li><strong>Innsyn:</strong> Du kan få vite hvilke opplysninger vi har om deg, og få en kopi (art. 15).</li>
 <li><strong>Retting:</strong> Du kan få feil rettet (art. 16).</li>
-<li><strong>Sletting:</strong> «Slett kontoen» under Innstillinger sletter kontoen, lagringen og statistikken med en gang. Du kan også be oss om det (art. 17).</li>
+<li><strong>Sletting:</strong> «Slett kontoen» under Innstillinger sletter kontoen, lagringen og statistikken med en gang. Du kan også be oss om det (art. 17). Unntaket er sperrelista mens en stengning står, se <a href="#juks">Juks og utestenging</a>.</li>
 <li><strong>Flytte spillet:</strong> Under Innstillinger → Lagret spill kan du ta ut spillet som en lagringskode (art. 20).</li>
 <li><strong>Trekke samtykket:</strong> Slå av statistikken under Innstillinger. Det er like lett som å slå den på (art. 7 nr. 3).</li>
 <li><strong>Protestere og begrense:</strong> Du kan protestere mot det vi gjør med grunnlag i berettiget interesse, og be om at behandlingen begrenses (art. 18 og 21).</li>
+<li><strong>Ikke bli avgjort av en maskin alene:</strong> Ingen konto stenges uten at et menneske har vurdert saken. Du kan si din mening og bestride avgjørelsen (art. 22).</li>
 </ul>
 <p>Skriv til <a href="mailto:jonas@havbruksdrift.no">jonas@havbruksdrift.no</a>, så svarer vi innen en måned (art. 12). Mener du at vi behandler opplysninger i strid med reglene, kan du klage til <a href="https://www.datatilsynet.no">Datatilsynet</a>.</p>
 
