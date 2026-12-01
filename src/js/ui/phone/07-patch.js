@@ -3,7 +3,7 @@
     ['banken-011226', '01.12.2026', 'Banken: tydeligere lån og egenkapital', 'The bank: loans and equity made plainer', [
        ['Du kan betale ned et valgfritt beløp på lånet i Bank-appen, ikke bare 10 000 kr om gangen.', 'You can pay down any amount on the loan in the Bank app, not only 10 000 kr at a time.'],
        ['Sier banken nei fordi gjelda blir for stor, står det hvordan det er regnet og hvor mye du mangler.', 'When the bank says no because the debt would be too large, it says how it is counted and how much you are short.'],
-       ['Balansen i Regnskap heter nå «Verdien av rederiet» og tar med sparekontoen. Egenkapitalen banken spør om ved båtkjøp, er pengene på kontoen og sparekontoen.', 'The balance sheet in Books now reads «The company\'s worth» and counts the savings. The equity the bank asks for when you buy a boat is the money in the account and the savings.'],
+       ['Balansen i Regnskap heter nå «Verdien av rederiet» og tar med sparekontoen. Egenkapitalen banken spør om ved båtkjøp, er pengene på kontoen og sparekontoen, og et innbytte etter at det har betalt gjelda.', 'The balance sheet in Books now reads «The company\'s worth» and counts the savings. The equity the bank asks for when you buy a boat is the money in the account and the savings, and a trade-in once it has paid the debt.'],
        ['Selger du en hjemmel eller strukturkvote, står det at pengene går til kontoen, at lånet står, og at pengene teller fullt som egenkapital.', 'When you sell a right or a structure quota, it says the money goes to the account, the loan stays, and the money counts in full as equity.']
     ]],
     ['alesund-011226', '01.12.2026', 'Ålesund: ny kai for utstyrsbutikken og verftet', 'Ålesund: a new quay for the tackle shop and the yard', [

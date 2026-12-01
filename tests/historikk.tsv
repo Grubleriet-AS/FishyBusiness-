@@ -6891,3 +6891,5 @@
 2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	opptest	OK	40	lite	samtidig	
 2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	romtest	OK	18	lite	samtidig	
 2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	vesseltest	OK	7	lite	alene	
+2026-12-01 18:38	ccr-b54a158a-5jgb66	8027367+	kvotemarkedtest	OK	27	lite	samtidig	
+2026-12-01 18:38	ccr-b54a158a-5jgb66	8027367+	boktest	OK	9	lite	samtidig	

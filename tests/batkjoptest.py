@@ -3,7 +3,7 @@ first tap on a boat's buy button buys nothing and shows «Før du kjøper» with
 second tap buys. The card says where a 21 m boat may not fish (lenArea), «too little equity» is explained in figures, and a loan that
 gets nothing new keeps its own monthly payment in the sum. Since 01.12.2026 (Julian on Discord: «hvis jeg selger kvota mi, får jeg 9 mill,
 trenger jeg da mer egenkapital …»): «the bank lends no more» in figures, the bank's loan paid down by any amount, the balance's line «Verdien
-av rederiet», and the quota sale saying the money goes to the account and the loan stays. Prints OK or FEIL per check."""
+av rederiet», what is missing when the debt is over the limit already, the amount from the field the player wrote in, and the quota sale saying the money goes to the account and the loan stays. Prints OK or FEIL per check."""
 import asyncio, json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from _env import boot
@@ -57,6 +57,14 @@ async def main():
         t4 = r4['txt'] or ''
         print(ok(r4['why'] == 'cap' and 'Slik er det regnet' in t4 and r4['after'] in t4 and r4['lim'] in t4 and ('Du mangler ' + r4['miss']) in t4 and 'hjelper ikke' in t4),
               'the bank lends no more: the fleet with the new boat, 80 % of it, the debt after and what is missing, and that paying down with your own money does not help', r4)
+        # a debt over the limit already (the kontroll 01.12.2026): what is missing is the less of the two ways, here what makes the loan
+        # needless, and with that much more in the account deal() says yes
+        await pg.evaluate("(() => { S.loan.bal = 6e7; })()"); await pg.evaluate(SHEET, [29e6, 'kyst21', 'h20', True])
+        r4c = await pg.evaluate("""(() => { const O = LIC_OFFERS.find(o => o.k === 'h20'), price = VESSELS[O.ves].price + licValue(O), x = deal(price, 0, innOK());
+          const fv = S.fleet.reduce((a, v) => a + vesselValue(v), 0) + price, after = debt() + x.loanNeed, lim = fv * 0.8 + (x.inn ? price * INN : 0), m = Math.ceil(Math.min(after - lim, x.loanNeed - 5000) / 1000) * 1000;
+          const E = [...document.querySelectorAll('#drawerBody [data-capdetail]')], t = E.length ? E[E.length - 1].textContent : ''; const c0 = S.cash; S.cash = c0 + m; const y = deal(price, 0, innOK()); S.cash = c0;
+          return {why:x.why, over:debt() > lim, has:t.includes('Du mangler ' + kr(m)), m, okAfter:y.ok, sumWas:kr(Math.ceil((after - lim) / 1000) * 1000), hasSum:t.includes('Du mangler ' + kr(Math.ceil((after - lim) / 1000) * 1000))}; })()""")
+        print(ok(r4c['why'] == 'cap' and r4c['over'] and r4c['has'] and not r4c['hasSum'] and r4c['okAfter']), 'a debt over the limit already: «Du mangler» is what makes the loan needless, and with it the purchase goes', r4c)
         # «Neste mål»: with the equity there and the debt too large, the bar is not full and the line says so (the next right, the smallest, at 1,5 mill. kr: the equity is there, a loan is needed, and 60 mill. kr of debt is too much; a second boat, so the first steps of the ladder are past)
         await pg.evaluate("(() => { S.loan.bal = 6e7; if (S.fleet.length < 2) newVesselObj('sjark', S.boat.port, null); })()"); await pg.evaluate(SHEET, [1.5e6, 'kyst21', 'h20', True])
         r4b = await pg.evaluate("""(() => { const t = document.getElementById('drawerBody').textContent, w = [...document.querySelectorAll('#drawerBody .qbar i')].map(i => parseFloat(i.style.width));
@@ -68,9 +76,14 @@ async def main():
           inp.value = '123000'; dr.querySelector('[data-pa=repay][data-k=loan]').click(); const one = {bal:b0 - S.loan.bal, cash:c0 - S.cash};
           const inp2 = document.querySelector('#drawerBody #repayKr_loan'); inp2.value = '99999999'; document.querySelector('#drawerBody [data-pa=repay][data-k=loan]').click(); const two = {bal:b0 - (S.loan ? S.loan.bal : 0), cash:S.cash};
           PHONE.dact('bank', 'sub', {s:'regnskap'}); DOCK.redraw(); const t = document.getElementById('drawerBody').textContent;
-          return {inp:true, one, two, worth:/Verdien av rederiet/.test(t), spare:/Sparekonto/.test(t), note:/bare pengene på kontoen og sparekontoen/.test(t)}; })()""")
+          return {inp:true, one, two, worth:/Verdien av rederiet/.test(t), spare:/Sparekonto/.test(t), note:/pengene på kontoen og sparekontoen, og et innbytte/.test(t)}; })()""")
         print(ok(r5.get('inp') and r5['one'] == {'bal': 123000, 'cash': 123000} and r5['two']['cash'] < 1 and r5['two']['bal'] == 500000 and r5['worth'] and r5['spare'] and r5['note']),
               'the bank: 123 000 kr paid down, then no more than the account holds; the balance says «Verdien av rederiet» with the savings', r5)
+        # the Bank page open in the drawer and then in the phone (the kontroll 01.12.2026): the amount written in the phone is the one paid
+        r5b = await pg.evaluate("""(() => { S.cash = 5e5; S.loan = {bal:9e6, rate:0.069, pay:80000, next:S.t + 9999}; PHONE.dact('bank', 'sub', {s:'konto'}); DOCK.close && DOCK.close(); DOCK.open('bank'); DOCK.close && DOCK.close();
+          PHONE.show(true, 'bank'); PHONE.render(); const f = document.querySelector('#phone #repayKr_loan'), all = document.querySelectorAll('[id="repayKr_loan"]').length; if (!f) return {f:false, all};
+          f.value = '200000'; f.dispatchEvent(new Event('input', {bubbles:true})); const b0 = S.loan.bal; document.querySelector('#phone [data-pa=repay][data-k=loan]').click(); const paid = b0 - S.loan.bal; PHONE.show(false); return {f:true, all, paid}; })()""")
+        print(ok(r5b.get('f') and r5b['paid'] == 200000), 'the Bank page in the drawer, then in the phone: the 200 000 kr written in the phone is paid', r5b)
         # 6. the quota sale: with a loan, the form says the money goes to the account and the loan stays; sold to the register, the loan is as it was
         await pg.evaluate("""(() => { DOCK.close && DOCK.close(); S.cash = 1e6; S.loan = {bal:4e6, rate:0.069, pay:40000, next:S.t + 9999}; const y = yearH(S.t / 60), l = {id:'h14', hl:HJ.h14.hl, since:y - 2, landY:y}; licExtra(l);
           const v = newVesselObj('kyst15', S.boat.port, l); vget(v, 'boat').status = 'port'; v.boatName = 'Salgsbåt'; window._sv = v.id;

@@ -1,4 +1,11 @@
   const NAV = new Set(['open', 'home', 'back', 'close', 'lang', 'sub', 'shop0', 'salgW', 'salgG', 'salgK', 'salgF', 'salgP', 'topMore', 'vsel', 'goto', 'vfollow', 'vboard', 'vname', 'coname', 'vsell', 'lopcls']);
+  // the amount to pay down on a loan (01.12.2026): the one last written in, wherever (the Bank page can stand both in the drawer and in the
+  // phone, each with its own field of the same id; the kontroll 01.12.2026 paid the drawer's old 10 000 kr for 200 000 written in the phone),
+  // else the field that is on the screen
+  // (a hoisted store, so the Bank page, 13-mannskap-bank-meld.js, shows the same amount in both places before this piece has run)
+  function repayStore(){ return repayStore.m || (repayStore.m = {}); }
+  document.addEventListener('input', e => { const m = e.target && /^repayKr_(\w+)$/.exec(e.target.id || ''); if (m) repayStore()[m[1]] = e.target.value; }, true);
+  const repayVal = k => { if (repayStore()[k] != null) return repayStore()[k]; const E = [...document.querySelectorAll('[id="repayKr_' + k + '"]')], e = E.find(x => x.offsetParent !== null) || E[0]; return e ? e.value : 0; };
   function act(a, d){
     const was = app, done = SEL_APPS.includes(app) && !NAV.has(a) ? withSel(() => act0(a, d)) : act0(a, d);
     // a link to a page that lives in the drawer now (Neste mål, Rederi's «Åpne») closes the phone and opens the drawer
@@ -221,8 +228,11 @@
       shopPend = null; buyMark(); const why = equipBuy(d.k); if (why){ toast(why); return true; } receipt(nm, 'equip', d.k); SPUI.setBrand(d.k, d.sp ? spOf('item', d.k) : null); if (d.sp && typeof cloudEv === 'function') cloudEv('sp_buy', {pl:(spOf('item', d.k) || {}).id || 0}); } else if (a === 'equipOLD'){ const E = EQUIP[d.k]; if (E.multi) S.equip[d.k] = (S.equip[d.k] || 0) + 1; else S.equip[d.k] = true; applyVessel(); log('Montert: ' + E.name.no + '.', 'Fitted: ' + E.name.en + '.'); updateMapButtons(); INSTR.show(); }
     else if (a === 'hire'){ const c = candidates().find(x => x.id === d.id); if (c && S.crew.length < BOAT.crewMax && !crewHireWhy()){ S.crew.push(crewUpgrade(c)); log(c.name + ' er ansatt som ' + c.lv + '.', c.name + ' joined as ' + c.lvEn + '.'); } }
     else if (a === 'fire'){ if (!crewAshore()) return; const c = S.crew[+d.i]; if (c) crewLetGo(c); }   // (the ground and the notice in the log, Ø11.9)
-    else if (a === 'repay'){ const k = d.k || 'loan', Q = S[k], el = document.getElementById('repayKr_' + k), want = Math.round(+(el && el.value) || 0);   // (any amount, 01.12.2026: was 10 000 kr a tap)
-      if (!Q || !(want > 0) || S.cash < 1) return; const x = Math.min(want, Q.bal, Math.floor(S.cash)); if (x < want) toast(L('Betalte ' + kr(x) + (x >= Q.bal ? ', hele lånet.' : ', det du har på kontoen.'), 'Paid ' + kr(x) + (x >= Q.bal ? ', the whole loan.' : ', what you have in the account.'))); book('avdrag', -x, 'Ekstra innbetaling, ' + LOANS[k].who, 'Extra repayment, ' + LOANS[k].who); Q.bal -= x; if (Q.bal < 1) S[k] = null; }
+    else if (a === 'repay'){ const k = d.k || 'loan', Q = S[k], want = Math.round(+repayVal(k) || 0);   // (any amount, 01.12.2026: was 10 000 kr a tap)
+      if (!Q || S.cash < 1) return; if (!(want > 0)){ toast(L('Skriv beløpet du vil betale ned.', 'Write the amount you want to pay down.')); return; }
+      const x = Math.min(want, Q.bal, Math.floor(S.cash));
+      if (x < want && x < Q.bal && !confirm(L('Du har ' + kr(x) + ' på kontoen. Betale ned alt det?', 'You have ' + kr(x) + ' in the account. Pay all of it down?'))) return;
+      delete repayStore()[k]; if (x >= Q.bal) log((k === 'loanIN' ? 'Risikolånet' : 'Båtlånet') + ' er innfridd.', 'The ' + (k === 'loanIN' ? 'risk' : 'vessel') + ' loan is paid off.'); book('avdrag', -x, 'Ekstra innbetaling, ' + LOANS[k].who, 'Extra repayment, ' + LOANS[k].who); Q.bal -= x; if (Q.bal < 1) S[k] = null; }
     else if (a === 'repayAll'){ const k = d.k || 'loan', Q = S[k]; if (!Q || S.cash < Q.bal) return; book('avdrag', -Q.bal, 'Lånet innfridd, ' + LOANS[k].who, 'Loan paid off, ' + LOANS[k].who); S[k] = null; log((k === 'loanIN' ? 'Risikolånet' : 'Båtlånet') + ' er innfridd.', 'The ' + (k === 'loanIN' ? 'risk' : 'vessel') + ' loan is paid off.'); }
     else if (a === 'papers'){ app = 'kvote'; sub.kvote = 'mine'; }
     else if (a === 'mktab'){ sub.marked = d.s; mkSel = null; }
