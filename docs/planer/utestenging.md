@@ -100,4 +100,8 @@ Alt er `hoy` og går som PR til Jonas. U1 kan flettes alene: med `ban_cfg` av og
   - Samme gren retter en feil fra U3: `cloudtest` og `lagrefeiltest` var røde, fordi `banCheck` forstyrret oppstarten og loggingen av en avvist lagring.
   - Testene: `sqltest` har 297 OK, og de 21 testene for skyfila er grønne, også `sportest`. `admintest`, `korrtest`, `cloudtest` og `lagrefeiltest` er grønne etter de siste rettingene.
   - En jurist bør se på fire ting: refusjonen opp mot § 37, at hashen beholdes ved sletting (også for barn), om § 10 er forholdsmessig, og om en melding i spillet holder som varsel (det sendes ingen e-post).
+- 01.12.2026, 23:09: sluppet til detstorebla.no (versjon 91354934c358).
+  - Det første slippet stoppet: migreringen gikk i vranglås med en skriving fra spillet til `presence` og ble rullet tilbake. PR #298 gjør løkka tålig, og det andre slippet gikk.
+  - Kvotebaronen er stengt (bans id 1), og e-posten hans står på sperrelista.
+  - Til 15. januar 2027 telles ingen advarsler. Da setter Jonas datoen i fanen Juks.
 
