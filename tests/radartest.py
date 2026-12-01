@@ -107,6 +107,12 @@ async def main():
             print('   tid per bilde (ms): normal', f1, 'CPU ×4', f4, 'bilder i sekundet', round((n1 - n0) / 4.0, 1))
             check(f1['median'] < 4 and f4['median'] < 16, 'radarbildet koster lite per bilde (median under 4 ms, under 16 ms med CPU ×4)', (f1, f4))
             check((n1 - n0) / 4.0 <= 22, 'høyst rundt 20 bilder i sekundet', round((n1 - n0) / 4.0, 1))
+            # a pinch: the scale changes a little every 50 ms for two seconds; the picture is rebuilt only now and then, not every frame
+            z = await pg.evaluate("""async () => { const z0 = view.z, rb0 = RADV.rb || 0; let mx = 0, n = 0; const t0 = performance.now();
+              while (performance.now() - t0 < 2000){ view.z *= 1.02; applyView(); await new Promise(r => setTimeout(r, 50)); mx = Math.max(mx, RADV.ms); n++; }
+              await new Promise(r => setTimeout(r, 600)); const rb = (RADV.rb || 0) - rb0; view.z = z0; applyView(); return {steps:n, rb, max:+mx.toFixed(2)}; }""")
+            print('   pinch-zoom:', z)
+            check(z['rb'] <= z['steps'] / 4 + 2 and z['max'] < 25, 'under zoom bygges landbildet sjelden på nytt (%d ganger på %d steg), høyst %.1f ms per bilde' % (z['rb'], z['steps'], z['max']))
             await pg.evaluate("() => { npcStates = window.__np; }")
 
             # ---- part 2: Autonav in thick fog with the ferry, without and with the radar ----

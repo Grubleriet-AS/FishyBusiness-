@@ -74,6 +74,24 @@ function radarTargets(A, list, k, shadowAt, gs){
   }
   return out;
 }
+// Whether the radar of kind k at p (grid km) sees vessel n: within the range it sees her length at, and no land on the line between
+// them (sampled every 100 m, the first and last 60 m left out: the quay she lies at, the shore round the boat). land(q) says whether q is
+// land (radarLandCore by default: the coast where its pack is in, else the national core; a block not in counts as water). gs: the
+// grid's scale. Autonav's rule 19 asks it, so a vessel in the shadow of an island is met as without a radar (6 b iv, 7 c)
+function radarSeesTarget(k, p, n, gs, land){
+  if (!RADAR.kinds[k] || !n || !n.p || !p) return false; gs = gs || 1; land = land || radarLandCore;
+  const rng = Math.hypot(n.p.x - p.x, n.p.y - p.y) / gs; if (rng > radarSeesKm(k, n.L || 10)) return false;
+  const st = Math.max(1, Math.ceil(rng / 0.1));
+  for (let i = 1; i < st; i++){ const f = i / st, d = f * rng; if (d < 0.06 || rng - d < 0.06) continue;
+    let L = false; try { L = !!land({x:p.x + (n.p.x - p.x) * f, y:p.y + (n.p.y - p.y) * f}); } catch (e){ L = false; } if (L) return false; }
+  return true;
+}
+// land for the radar in the core: the coast with detail where its pack is in, else the national core's 200 m; never asks for a pack
+function radarLandCore(q){
+  if (!(q.x >= MAPB.x0 && q.y >= MAPB.y0 && q.x < MAPB.x1 && q.y < MAPB.y1)) return true;
+  if (mapSimAt(q)){ try { return landNat0(q); } catch (e){ /* the block is not in: the core below */ } }
+  return isLandFar(q);
+}
 // the ARPA's alarm: a target with a risk of collision within the window (game minutes; the warning's, SJV.TW, or SJV.TWF in fog)
 function radarDanger(t, win){ return !!(t && t.risk && t.tcpa > 0 && t.tcpa <= win); }
 // Rule 19 e with and without the radar (sjvEval asks it for a vessel not in sight, forward of the beam, closing, the CPA under 1.3 times

@@ -24,17 +24,13 @@ const RADV = {
 function radarShown(){
   const k = radarKind(); if (!k) return null;
   if (S.settings && S.settings.radar === false) return null;
-  if (!document.body.classList.contains('vplot') || G3.isActive() || document.hidden) return null;
+  if (!document.body.classList.contains('vplot') || (typeof G3 !== 'undefined' && G3.isActive()) || document.hidden) return null;
   if (!S.boat || S.boat.status === 'port') return null;
   return k;
 }
 // land or water for the picture: the coast with detail where its pack is in, else the national core's 200 m (never asks for a pack:
 // the radar must not load the coast for 15 km round the boat)
-function radarLand(q){
-  if (!(q.x >= MAPB.x0 && q.y >= MAPB.y0 && q.x < MAPB.x1 && q.y < MAPB.y1)) return true;
-  if (mapSimAt(q)){ try { return landNat0(q); } catch (e){ /* the block is not in: the core below */ } }
-  return isLandFar(q);
-}
+const radarLand = radarLandCore;
 // one bearing of the picture: looked at anew (radarSpoke) where the boat is now
 function radarLook(i, p, k){
   const n = RADAR.spokes, rk = radarRangeKm(k), a = (i + 0.5) / n * 2 * Math.PI;
@@ -72,6 +68,7 @@ function radarRebuild(p, k, pxk){
   const rk = radarRangeKm(k), want = 2 * rk * pxk, S0 = Math.max(64, Math.min(1600, Math.ceil(want)));
   RADV.off.width = S0; RADV.off.height = S0; RADV.oc = {x:p.x, y:p.y}; RADV.opx = S0 / (2 * rk); RADV.ok = k + ':' + pxk.toFixed(4);
   RADV.shown = new Uint8Array(RADAR.spokes);
+  RADV.rb = (RADV.rb || 0) + 1;   // (rebuilds since the page opened, tests/radartest.py)
   for (let i = 0; i < RADAR.spokes; i++) if (RADV.sp[i] && Math.abs(RADV.sp[i].k - rk) < 1e-6) radarDrawSpoke(i, k);
 }
 function radarClear(){ const g = radCv.getContext('2d'); if (radCv.width) g.clearRect(0, 0, radCv.width, radCv.height); radCv.dataset.on = ''; }
@@ -94,8 +91,11 @@ function radarFrame(now){
     const a0 = RADV.ang, a1 = a0 + dt / 60000 * RADAR.rpm * 2 * Math.PI; RADV.ang = a1 % (2 * Math.PI);
     const i0 = Math.floor(a0 / (2 * Math.PI) * n), i1 = Math.floor(a1 / (2 * Math.PI) * n), w = radarHalf(k);
     // the land picture: rebuilt when the scale changed, or the boat is a fiftieth of the range from its centre
-    const okey = k + ':' + kp.toFixed(4);
-    if (RADV.ok !== okey || !RADV.oc || Math.hypot(p.x - RADV.oc.x, p.y - RADV.oc.y) > rk / 50) radarRebuild(p, k, kp);
+    // (while a pinch changes the scale the old picture is drawn scaled, and rebuilt only when it is a quarter off or the scale has stood
+    // still for 300 ms: a rebuild redraws all 360 bearings, the kontroll of steg 181)
+    if (kp !== RADV.kpL){ RADV.kpL = kp; RADV.kpT = now; }
+    const off = !RADV.oc || !RADV.ok.startsWith(k + ':') ? Infinity : Math.abs(Math.log(kp / Math.max(1e-9, +RADV.ok.split(':')[1])));
+    if (off > 0.25 || (off > 1e-4 && now - RADV.kpT > 300) || !RADV.oc || Math.hypot(p.x - RADV.oc.x, p.y - RADV.oc.y) > rk / 50) radarRebuild(p, k, kp);
     // look half a beam ahead of the sweep, so the smear has its neighbours, and draw the bearings it passed
     for (let j = i0 + 1; j <= i1; j++){ radarLook((j + w + n * 4) % n, p, k); radarDrawSpoke(((j % n) + n) % n, k); }
     // the vessels: the plot a few times a second, each painted when the sweep passes its bearing

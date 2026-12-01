@@ -51,6 +51,14 @@ export default function (t){
   T = K.radarTargets(A, [head], 'radar', b => Math.abs(b) < 0.05 ? 2 : Infinity, 1);
   t.eq(T.length, 0, 'en båt bak land (skyggen fra 2 km) ses ikke');
 
+  // ---- whether the radar sees one vessel (Autonav's rule 19): within the range and no land between ----
+  const islet = q => q.y < -0.9 && q.y > -1.1 && Math.abs(q.x) < 0.2;   // an islet 1 km north of the boat
+  t.ok(K.radarSeesTarget('radar', {x:0, y:0}, {p:{x:0, y:-3}, L:10}, 1, () => false), 'åpent hav: kuppelen ser båten på 3 km');
+  t.ok(!K.radarSeesTarget('radar', {x:0, y:0}, {p:{x:0, y:-3}, L:10}, 1, islet), 'holmen mellom dem: radaren ser henne ikke (6 b iv, 7 c)');
+  t.ok(K.radarSeesTarget('radar', {x:0, y:0}, {p:{x:1, y:-3}, L:10}, 1, islet), 'holmen ligger ikke på linja mot en båt lenger øst');
+  t.ok(!K.radarSeesTarget('radar', {x:0, y:0}, {p:{x:0, y:-6}, L:10}, 1, () => false), 'utenfor rekkevidden for en båt på 10 m');
+  t.ok(K.radarSeesTarget('radar', {x:0, y:0}, {p:{x:0, y:-3}, L:10}, 1, q => Math.hypot(q.x, q.y + 3) < 0.05), 'kaia hun ligger ved (de siste 60 m) skygger ikke');
+
   // ---- rule 19 e: without the radar a fog signal ahead slows her; with it only when the plot shows a risk ----
   const Rp = (cpa, rng, lim = 120) => ({cpa, rng, lim});
   t.ok(K.sjvE19Hit(Rp(140, 2000), true, false), 'uten radar: tåkesignal forut og CPA 140 m (over grensa 120): minste styrefart');

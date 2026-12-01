@@ -454,7 +454,9 @@ function sjvEval(H, list){
   // (Ø11.3: how far she sees and the safe speed for her, kept in the trail the fault is read from; and the sweep for a collision while
   // the manoeuvring model does not have her: lying still, fishing or drifting at sea, or the minute step along the leg)
   // (with a radar the distance a small boat is detected at, when that is further: rule 6 b iv and vi, sjvSeenSafeM)
-  const seenM = rk ? sjvSeenSafeM(sjvSeenKm(10, vis, dark), rk) : sjvSeenKm(10, vis, dark) * 1000, safeA = fog ? sjvSafeMs(seenM) : 0, sweep = !harb && sjvLive() && !(typeof dynLive === 'function' && dynLive());
+  // (the trail keeps what the eye sees, `seen`: the fault reads the other's speed from it, sjvFault, and a radar of hers must not change
+  // that; the kontroll of steg 181 found the radar's range there)
+  const seenEye = sjvSeenKm(10, vis, dark) * 1000, seenM = rk ? sjvSeenSafeM(seenEye / 1000, rk) : seenEye, safeA = fog ? sjvSafeMs(seenM) : 0, sweep = !harb && sjvLive() && !(typeof dynLive === 'function' && dynLive());
   const seen = new Set(); let best = null, e19 = null;
   for (const n0 of list){
     if (sjvSkip(n0)) continue;
@@ -466,6 +468,9 @@ function sjvEval(H, list){
     const sight = Math.hypot(n.p.x - A.p.x, n.p.y - A.p.y) / gsA * 1000 <= sjvSeenKm(n.L || 10, vis, dark) * 1000;
     if (fog && !sight) o.fog = true;
     let R = colregSit(A, n, o);
+    // (steg 181: whether her radar sees this one: within its range for her length and not in the land's shadow, radarSeesTarget; one it
+    // does not see is met as without a radar, rule 6 b iv and 7 c)
+    let rkS = null; const rkSee = () => rkS != null ? rkS : (rkS = !!(rk && fog && radarSeesTarget(rk, A.p, n, gsA)));
     const f19 = R.sit === '19' || !!(prev && prev.sit === '19'), RW = f19 ? SJV.RWF : SJV.RW, TW = f19 ? SJV.TWF : SJV.TW, TS = f19 ? SJV.TSF : 8;
     if (R.rng > RW * 1000 && !E) continue;
     // (the roles stay as they were when the risk began, while the encounter lasts: a manoeuvre that changes the bearings must not make
@@ -475,7 +480,7 @@ function sjvEval(H, list){
     if (!prev && R.risk && R.rng < 2500 && (n.L >= 40 || A.L >= 40) && R.sit !== '13a' && R.sit !== '13b'){ o.narrowB = sjvNarrow(n, H); o.narrowA = A.L >= 40 && sjvNarrow({id:'_own', p:A.p, hd:A.hd, L:A.L}, H); if (o.narrowA || o.narrowB) R = colregSit(A, n, o); }
     seen.add(n0.id);
     // (Ø11.3: the look, for the fault if they meet: the roles that stand, the CPA, the sight, and how each of them goes)
-    if (R.rng < 3000) sjvTrailAdd(n0.id, {H, sit:R.sit, give:R.give, risk:R.risk, tcpa:R.tcpa, cpa:R.cpa, rng:R.rng, lim:R.lim, fog:f19, relA:R.relA, relB:R.relB, gs:gsA, safeA, seen:seenM,
+    if (R.rng < 3000) sjvTrailAdd(n0.id, {H, sit:R.sit, give:R.give, risk:R.risk, tcpa:R.tcpa, cpa:R.cpa, rng:R.rng, lim:R.lim, fog:f19, relA:R.relA, relB:R.relB, gs:gsA, safeA, seen:seenEye,
       a:{x:A.p.x, y:A.p.y, hd:A.hd, cog:A.cog, v:A.v || 0, cls:A.cls, L:A.L}, b:{x:n.p.x, y:n.p.y, hd:n.hd, hd0:n.player ? null : n.hd0 != null ? n.hd0 : n.hd, cog:n.cog != null ? n.cog : n.hd, v:n.v || 0, cls:n.cls || R.clsB, L:n.L || 10}});
     // the encounter: kept while it lasts (13 d), with the least clearance between the hulls for the near miss (about 50 m, Ø11.7)
     const clr = R.rng - ((A.L || 10) + (n.L || 10)) / 4;
@@ -525,7 +530,7 @@ function sjvEval(H, list){
     if (auto && !harb && sjvLive() && (!SJV.own || SJV.own.id === n0.id)){
       const O = SJV.own;
       if (O){ if (O.t1 == null && ((R.tcpa <= 0 && R.rng > R.lim && sjvBackClear(sjvBackOwn(A, O), n, R.lim, gsA)) || R.rng > 2500 || H - O.t0 > SJV.TMAX)) O.t1 = H; }
-      else if ((R.give === 'a' || R.give === 'both' || R.dk) && R.risk && (R.rng <= (f19 ? (rk ? RADAR.rown : SJV.ROWNF) : SJV.ROWN) * 1000 || (R.tcpa <= sjvLead(R, A.v) && R.rng <= SJV.RLEAD * 1000)) && R.tcpa <= TS){ SJV.own = sjvStart(A, R, H, 'a', R.sit, true, n0.id); if (sight) sjvSig('_own', sjvManPat(SJV.own.side, SJV.own.slow), A.p, A.L, true); }
+      else if ((R.give === 'a' || R.give === 'both' || R.dk) && R.risk && (R.rng <= (f19 ? (rk && rkSee() ? RADAR.rown : SJV.ROWNF) : SJV.ROWN) * 1000 || (R.tcpa <= sjvLead(R, A.v) && R.rng <= SJV.RLEAD * 1000)) && R.tcpa <= TS){ SJV.own = sjvStart(A, R, H, 'a', R.sit, true, n0.id); if (sight) sjvSig('_own', sjvManPat(SJV.own.side, SJV.own.slow), A.p, A.L, true); }
     }
     // 19 e: a fog signal heard apparently forward of her beam from a vessel not in sight, or one forward of the beam she cannot keep out
     // of close quarters with: down to the minimum steerage speed, stopped when she is as close as the limit, «inntil faren for sammenstøt
@@ -533,7 +538,7 @@ function sjvEval(H, list){
     if (f19 && fog && !harb && (n.v || 0) >= 1 && Math.abs(R.relA) < Math.PI / 2 && R.tcpa > 0 && R.cpa < 1.3 * R.lim && R.rng <= RW * 1000){
       const heard = SJV.heard.has(n0.id) && H - SJV.heard.get(n0.id) < 0.05;   // (within three game minutes)
       // (with a radar only when its plot shows a risk, 19 e «Unntatt når man er kommet til at det ikke er fare for sammenstøt», sjvE19Hit)
-      if ((rk ? sjvE19Hit(R, heard, true) : heard || (R.rng < 1000 && R.cpa < 0.5 * R.lim)) && (!e19 || R.tcpa < e19.tcpa)) e19 = {id:n0.id, stop:R.rng < R.lim, tcpa:R.tcpa};
+      if (sjvE19Hit(R, heard, rkSee()) && (!e19 || R.tcpa < e19.tcpa)) e19 = {id:n0.id, stop:R.rng < R.lim, tcpa:R.tcpa};
     }
     // the warning: the risk within the window and three kilometres (five under rule 19); the one closest in time
     if ((!harb || (SJV.own && SJV.own.harb && SJV.own.id === n0.id && SJV.own.t1 == null)) && R.risk && R.tcpa <= TW && R.rng <= RW * 1000 && (R.give !== 'b' || R.rng <= (f19 ? 2500 : 1500)) && (!best || R.tcpa < best.R.tcpa)) best = {n, R};
