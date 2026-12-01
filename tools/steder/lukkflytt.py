@@ -32,6 +32,7 @@ from landflytt import land_gap, bad, cost, GAPOK, STEDER, MOTTAK, RORBU
 
 REACHES = tuple(float(v) for v in os.environ['KYST_REACH'].split(',')) if os.environ.get('KYST_REACH') else (0.5, 1.0, 1.5, 3.0)   # (KYST_REACH=0.5,1,1.5,3,4.5,6: farther where nothing within 3 km holds, --vei)
 NCAND = 30       # faces tried in the game per place, at most
+MINFACE = float(os.environ.get('KYST_MINFACE', '0'))   # km: faces nearer the old one than this are not tried
 VEI = '--vei' in sys.argv
 LOW = os.environ.get('KYST_LUKKET_TIDE', 'cd') != 'live'
 PER = 10         # (--vei) faces per ring of REACHES
@@ -106,6 +107,7 @@ def cands(u, ref, pts, Q, S):
                 if j in taken: continue
                 fx, fy = float(X[j]), float(Y[j])
                 if math.hypot(fx - x0, fy - y0) < 0.03: continue   # the old face, or one beside it in the same basin
+                if math.hypot(fx - x0, fy - y0) < MINFACE: continue   # (KYST_MINFACE=km: past the faces near the old one, where the first with a way still has her hull on the foreshore, Givær 01.12.2026)
                 if not (good(Q, j, False) or (tier >= 1 and good(Q, j, True)) or (tier >= 2 and good(Q, j, 2)) or (tier >= 3 and Ln[j] >= 15 and D[j] >= 2.5) or (tier >= 4 and Ln[j] >= 8 and D[j] >= 1.5)): continue
                 if any(math.hypot(fx - a, fy - b) < sp for a, b, r in pts if r != ref): continue
                 if u.kind == 'verft' and any(math.hypot(fx - a, fy - b) < min(YARDS, yd_nn) for a, b, r in pts if r[0] == 's' and r != ref and S['r'][r[1]][5] == 1): continue
