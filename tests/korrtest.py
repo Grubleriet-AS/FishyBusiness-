@@ -87,6 +87,24 @@ async def main():
         print(ok(r7['type'] == 'sjark' and r7['cash'] == 118200 and r7['debt'] == 912889 and r7['fleet'] == 1 and r7['msgs'] == 1 and 'endret utenfor spillet' in r7['msg'] and r7['done'] == [True, True]
                  and r7['order'][:3] == ['fix_pending', 'save', 'fix_done']),
               'the company set back by the admin: one sjark, the cash and the loan from the books, said once, saved and told; the second round does nothing again', r7)
+        # steg 180 (20261201170000_utestenging.sql): the row 'tilbake' carries the warning's number, and the note says it; a closed
+        # account (ban_state) is told once with the way to appeal, sends no more saves, and the status says why; opened again, it plays on
+        r8 = await pg.evaluate("""(async () => { const r = {n0:strikeNote({}), n1:strikeNote({strike:1, max:2}), n3:strikeNote({strike:3, max:2})};
+          __calls.length = 0; window.__took = null; sessionStorage.removeItem('dsb_note'); SAVE_OFF = false;
+          cloudTake = async (cs, kept) => { __took = cs; };
+          let st = {ok:true, banned:true, at:'2026-12-01T15:00:00Z', strikes:3, max:2};
+          cloudRpc = async (fn, a) => { __calls.push([fn, a]); if (fn === 'fix_pending') return __rows; if (fn === 'save_get') return {data:'KYST2:abc', rev:9}; if (fn === 'ban_state') return st; return null; };
+          __rows = [{id:41, kind:'tilbake', data:{strike:2, max:2, ban:false}, note:null}]; await fixBack(__rows[0]); r.note = sessionStorage.getItem('dsb_warn'); r.short = sessionStorage.getItem('dsb_note'); sessionStorage.removeItem('dsb_warn'); strikeShow(r.note); r.box = $('modal').textContent; $('modal').hidden = true;
+          sessionStorage.removeItem('dsb_note'); SAVE_OFF = false; $('modal').hidden = true; CLOUD.banned = false;
+          await banCheck(true); const m = $('modal'); r.ban = {on:CLOUD.banned, shown:!m.hidden, text:m.textContent, fb:!!document.getElementById('banFb'), stat:cloudStatusText()};
+          m.hidden = true; await banCheck(true); r.again = !m.hidden;
+          st = {ok:true, banned:false, strikes:0, max:2}; await banCheck(true); r.open = CLOUD.banned; cloudStatus('ok');
+          r.calls = __calls.filter(c => c[0] === 'ban_state').length; return r; })()""")
+        print(ok(r8['n0'] == '' and 'advarsel 1 av 2' in r8['n1'] and 'vurdering' in r8['n3'] and 'advarsel 2 av 2' in (r8['note'] or '') and 'endret utenfor spillet' in (r8['note'] or '') and r8['short'] is None and 'Advarsel' in (r8['box'] or '') and 'advarsel 2 av 2' in (r8['box'] or '')),
+              'steg 180: the note of a save set back says the warning, in a box the player closes, and the one past the last warning says a person looks at it', {k: r8.get(k) for k in ('n0', 'n1', 'n3', 'note', 'short', 'box')})
+        print(ok(r8['ban']['on'] is True and r8['ban']['shown'] and 'Kontoen er stengt' in r8['ban']['text'] and 'Tilbakemelding' in r8['ban']['text'] and r8['ban']['fb'] and 'stengt' in r8['ban']['stat']
+                 and r8['again'] is False and r8['open'] is False and r8['calls'] == 3),
+              'steg 180: a closed account is told once, with the way to appeal, and the status says the game is saved on the device only; opened again, it is not', {k: r8.get(k) for k in ('ban', 'again', 'open', 'calls')})
         print(ok(not errs), 'no page errors', errs[:3])
         await br.close()
 asyncio.run(main())

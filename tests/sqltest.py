@@ -28,7 +28,7 @@ create schema vault; create table vault.decrypted_secrets (id uuid primary key d
 """
 
 
-WHO_USED = 'admin_lop,haill_import,haill_on,haill_use,hop_use,hop_void,lop_leg,shop_pending,shop_refund,shop_state,yard_use'   # the functions that read grants.used_at (HS2–HS4, HO3; KL3: lop_leg, a hop made in the race, for the flag only, and admin_lop's sums)
+WHO_USED = 'admin_lop,ban_grant_left,haill_import,haill_on,haill_use,hop_use,hop_void,lop_leg,shop_pending,shop_refund,shop_state,yard_use'   # the functions that read grants.used_at (HS2–HS4, HO3; KL3: lop_leg, a hop made in the race, for the flag only, and admin_lop's sums)
 
 
 def main():
@@ -59,6 +59,7 @@ def main():
             if os.environ.get('SQL_RANK') == '0' and m.endswith('_rank_fs.sql'): continue   # (RANK1-c: the tab's checks seen red without the file)
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
+            if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
             if os.environ.get('SQL_REN') == '0' and m.endswith('_nullstill_ren.sql'): continue   # (01.12.2026: its check seen red without the file)
             if os.environ.get('SQL_BOK') == '0' and m.endswith('_bokrevisjon.sql'): continue   # (steg 176: its checks seen red without the file)
             if os.environ.get('SQL_WORTH') == '0' and m.endswith('_cheat_worth.sql'): continue   # (HS5b: its checks seen red against the check of 10.11.2026)
@@ -1879,7 +1880,121 @@ def main():
             BK['privAal1'] = sql("select public.admin_bok()", AD1, 'authenticated', expect_err=True)[0]
             sql("select public.admin_bok_set(false)", AD2, 'authenticated')
         except Exception as e: BK['err'] = str(e)[:300]
-        sql("delete from public.cheat_flags where kind = 'bok'")   # (the race's file is run once more further down, with the kinds it knew)
+        # Steg 180 U1 (20261201170000_utestenging.sql): two warnings, then closing. Each new mark 'bok' is one warning, and the row
+        # 'tilbake' the game reads carries its number; the third proof proposes closing, and a person closes it in /admin (or the
+        # switch auto); a closed account's own writes are refused, the appeal and the player row are not; «Fjern merket» takes a
+        # warning back and ends a closing; ban_tidy ends a closing after keep_days
+        UB = {}
+        try:
+            for k in ('Ua', 'Ub', 'Uc', 'Ud'):
+                H[k] = {'sub': hid(k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H[k], 'authenticated')
+            sql("select public.admin_bok_set(true)", AD2, 'authenticated')
+            # (nothing counts until the admin sets from when, the day the terms say it: Jonas 01.12.2026)
+            UB['dormant'] = sql("select (from_at = 'infinity')::text || ':' || (select count(*) from public.strikes) || ':' || (select count(*) from public.cheat_flags where kind = 'bok') from public.ban_cfg"); sql("select public.admin_ban_cfg(null, null, now() - interval '1 hour')", AD2, 'authenticated')
+            nst = lambda k: int(sql("select count(*) from public.strikes where player_id = '%s' and revoked_at is null" % hid(k)))
+            told = lambda k: sql("update public.fixes set done_at = now() where player_id = '%s' and kind = 'tilbake' and done_at is null" % hid(k))   # (the game loaded the save put back)
+            shut = lambda k: sql("update public.cheat_flags set cleared_at = now() where player_id = '%s' and kind = 'bok' and cleared_at is null" % hid(k))   # (the account came back whole)
+            st = lambda k: json.loads(sql("select public.ban_state()", H[k], 'authenticated'))
+            hsave('Ua', 15000, 'sjark', debt=20000); hsave('Ua', 15500, 'sjark', debt=20000); done('Ua', whole(5000)); hsave('Ua', 815500, 'sjark', debt=20000)
+            done('Ua', broke(800000, 805000)); UB['s1'] = nst('Ua')
+            UB['fix1'] = json.loads(sql("select data::text from public.fixes where player_id = '%s' and kind = 'tilbake' order by id desc limit 1" % hid('Ua')) or 'null')
+            sql("update public.saves set rev = rev + 1 where player_id = '%s'" % hid('Ua')); done('Ua', broke(800000, 805000)); UB['s1again'] = nst('Ua')
+            # written in again before the game was told: the same case; after it was told, another breach on the open mark is the next warning
+            hsave('Ua', 915500, 'sjark', debt=20000); done('Ua', broke(900000, 905000)); UB['s1told'] = nst('Ua')
+            told('Ua'); hsave('Ua', 1015500, 'sjark', debt=20000); done('Ua', broke(1000000, 1005000)); UB['s2'] = nst('Ua')
+            UB['fix2'] = json.loads(sql("select data::text from public.fixes where player_id = '%s' and kind = 'tilbake' order by id desc limit 1" % hid('Ua')) or 'null')
+            told('Ua'); hsave('Ua', 1115500, 'sjark', debt=20000); done('Ua', broke(1100000, 1105000)); UB['s3'] = nst('Ua')
+            UB['prop'] = sql("select string_agg(status, ',') from public.bans where player_id = '%s'" % hid('Ua')); UB['stProp'] = st('Ua')
+            UB['saveProp'] = hsave('Ua', 1015600, 'sjark', debt=20000).get('ok')
+            # the markets: Ua's listing with Ub's bid held, and Ub's listing with Ua's bid on top over Uc's
+            lst = lambda who, nm: sql("insert into public.listings (seller, seller_name, vid, type, name, vessel, value, start_kr, hours, port, x, y, until) values ('%s', 'S', '%s', 'sjark', '%s', '{}', 1000000, 500000, 24, 'P', 1, 1, now() + interval '1 day') returning id" % (hid(who), nm, nm))
+            la, lb = lst('Ua', 'ua1'), lst('Ub', 'ub1')
+            sql("insert into public.bids (listing, player_id, kr, fee, state) values (%s, '%s', 600000, 6000, 'held'); update public.listings set top_kr = 600000, top_player = '%s', bids_n = 1 where id = %s" % (la, hid('Ub'), hid('Ub'), la))
+            sql("insert into public.bids (listing, player_id, kr, fee, state) values (%s, '%s', 550000, 0, 'held'), (%s, '%s', 700000, 0, 'held'); update public.listings set top_kr = 700000, top_player = '%s', bids_n = 2 where id = %s" % (lb, hid('Uc'), lb, hid('Ua'), hid('Ua'), lb))
+            bid = sql("select id from public.bans where player_id = '%s' and status = 'forslag'" % hid('Ua'))
+            UB['setPriv'] = [sql("select public.admin_ban_set(%s, true)" % bid, H['Ua'], 'authenticated', expect_err=True)[0], sql("select public.admin_ban_set(%s, true)" % bid, AD1, 'authenticated', expect_err=True)[0]]
+            UB['set'] = sql("select public.admin_ban_set(%s, true, 'tre brudd')" % bid, AD2, 'authenticated'); UB['stBan'] = st('Ua')
+            UB['banFlag'] = sql("select count(*) from public.cheat_flags where player_id = '%s' and kind = 'ban' and cleared_at is null" % hid('Ua'))
+            e = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-qAt', '-c', "set role authenticated; set request.jwt.claims = '%s'; select public.save_put4('x', now(), 100, null, true, '{}', 'devH', 'H', false)" % json.dumps(H['Ua']))
+            UB['saveBan'] = [e.returncode != 0, 'ERROR:  banned' in e.stderr]
+            UB['newsBan'] = sql("select public.news_put('boat', 3000, 1, 1, 'B', 'C', '{}')", H['Ua'], 'authenticated', expect_err=True)[0]
+            UB['helloBan'] = sql("select public.tm_hello('{}') is not null", H['Ua'], 'authenticated')
+            UB['fbBan'] = sql("select public.fb_send2('bug', 'Jeg har ikke jukset', 0, '[]', '{}') is not null", H['Ua'], 'authenticated')
+            UB['srvWrite'] = srv("update public.saves set game_t = game_t where player_id = '%s' returning 'ok'" % hid('Ua'))
+            UB['mkt'] = [sql("select state from public.listings where id = %s" % la), sql("select string_agg(state, ',') from public.bids where listing = %s" % la),
+                         sql("select kr from public.broker_ledger where player_id = '%s' and listing = %s and kind = 'release'" % (hid('Ub'), la)),
+                         sql("select state || ':' || top_kr || ':' || (top_player = '%s') from public.listings where id = %s" % (hid('Uc'), lb)),
+                         sql("select state from public.bids where listing = %s and player_id = '%s'" % (lb, hid('Ua')))]
+            cw = sql("select v::text from public.world_cfg where k = 'cheat_on'"); sql("update public.world_cfg set v = 'true'::jsonb where k = 'cheat_on'")
+            UB['outTop'] = sql("select public.cheat_out_world('%s')" % hid('Ua')); sql("update public.world_cfg set v = '%s'::jsonb where k = 'cheat_on'" % (cw or 'false'))
+            UB['list'] = [b['status'] for b in json.loads(sql("select public.admin_ban_list()", AD2, 'authenticated'))['bans'] if b['player'] == hid('Ua')]
+            # «Fjern merket» on the mark 'ban' ends the closing; on a mark 'bok' it takes that warning back
+            sql("select public.admin_cheat_clear(%s)" % sql("select id from public.cheat_flags where player_id = '%s' and kind = 'ban' and cleared_at is null" % hid('Ua')), AD2, 'authenticated')
+            UB['lifted'] = [sql("select string_agg(status, ',' order by id) from public.bans where player_id = '%s'" % hid('Ua')), st('Ua')['banned'], hsave('Ua', 15000, 'sjark', debt=20000).get('ok')]
+            hsave('Ub', 15000, 'sjark', debt=20000); hsave('Ub', 15500, 'sjark', debt=20000); done('Ub', whole(5000)); hsave('Ub', 415500, 'sjark', debt=20000); done('Ub', broke(400000, 405000))
+            sql("update public.strikes set at = now() - interval '400 days' where id = (select min(id) from public.strikes where player_id = '%s')" % hid('Ua')); UB['old'] = st('Ua')['strikes']
+            UB['ubBefore'] = nst('Ub'); shut('Ub'); sql("update public.cheat_flags set cleared_at = null where player_id = '%s' and kind = 'bok'" % hid('Ub'))
+            UB['ubAudit'] = nst('Ub')
+            sql("select public.admin_cheat_clear(%s)" % sql("select id from public.cheat_flags where player_id = '%s' and kind = 'bok' and cleared_at is null" % hid('Ub')), AD2, 'authenticated')
+            UB['ubAfter'] = [nst('Ub'), st('Ub')['strikes']]
+            # no warnings (max 0): the first proof proposes; the switch auto cannot be turned on from /admin (20261201220000_utestenging_kjop.sql:
+            # a person closes, the terms § 10), so the proposal closes nothing until the admin sets it; ban_tidy ends a closing after keep_days
+            UB['cfg'] = json.loads(sql("select public.admin_ban_cfg(true, 0)", AD2, 'authenticated'))['auto']
+            hsave('Uc', 15000, 'sjark', debt=20000); hsave('Uc', 15500, 'sjark', debt=20000); done('Uc', whole(5000)); hsave('Uc', 515500, 'sjark', debt=20000); done('Uc', broke(500000, 505000))
+            UB['auto'] = [sql("select status from public.bans where player_id = '%s'" % hid('Uc')), st('Uc')['banned']]
+            sql("select public.admin_ban_set(%s, true, 'regnskapet')" % sql("select id from public.bans where player_id = '%s' and status = 'forslag'" % hid('Uc')), AD2, 'authenticated')
+            UB['why'] = [st('Uc').get('why'), st('Uc').get('note')]
+            # a closed account cannot buy, also when the purchase is written with the service role (shop-checkout)
+            UB['buy'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-qAt', '-c', "set role service_role; insert into public.purchases (id, player_id, product_id, amount_nok, status) values ('cs_uc1', '%s', 'haill', 39, 'open')" % hid('Uc')).stderr.count('banned')
+            # a closed account may still be deleted (GDPR art. 17): its listing keeps no seller, its row in bans stays
+            hsave('Ud', 15000, 'sjark', debt=20000); hsave('Ud', 15500, 'sjark', debt=20000); done('Ud', whole(5000)); hsave('Ud', 515500, 'sjark', debt=20000); done('Ud', broke(500000, 505000))
+            sql("select public.admin_ban_set(%s, true, 'regnskapet')" % sql("select id from public.bans where player_id = '%s' and status = 'forslag'" % hid('Ud')), AD2, 'authenticated')
+            lst('Ud', 'ud1'); UB['del'] = [st('Ud')['banned'], sql("select public.delete_me2()", H['Ud'], 'authenticated') == hid('Ud'),
+                         sql("select count(*) from public.players where id = '%s'" % hid('Ud')), sql("select count(*) from public.bans where player_id = '%s' and status = 'aktiv'" % hid('Ud'))]
+            sql("select public.admin_ban_cfg(false, 2)", AD2, 'authenticated')
+            sql("update public.bans set set_at = now() - interval '800 days', email_hmac = 'x' where player_id = '%s'" % hid('Uc')); srv("select public.ban_tidy()")
+            UB['tidy'] = [sql("select status || ':' || (email_hmac is null) from public.bans where player_id = '%s'" % hid('Uc')), st('Uc')['banned'],
+                          sql("select count(*) from public.cheat_flags where player_id = '%s' and kind = 'ban' and cleared_at is null" % hid('Uc'))]
+            UB['buyAfter'] = srv("insert into public.purchases (id, player_id, product_id, amount_nok, status) values ('cs_uc2', '%s', 'haill', 39, 'open') returning 'ok'" % hid('Uc'))
+            # U5 (20261201200000_utestenging_admin.sql): the admin closes an account at once, and sees what is to be paid back: a haill × 3 with
+            # one used (two thirds), a tune of two hours started an hour ago (half), a design (kept for good)
+            sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, paid_at, payment_intent) values ('cs_ub1', '%s', 'haill_3', 99, 'paid', now(), 'pi_ub1'), ('cs_ub2', '%s', 'trim_2', 29, 'paid', now(), 'pi_ub2'), ('cs_ub3', '%s', 'des_totone', 29, 'paid', now(), 'pi_ub3')" % (hid('Ub'), hid('Ub'), hid('Ub')))
+            sql("insert into public.grants (player_id, product_id, purchase_id, n, data, used_at) values ('%s', 'haill_3', 'cs_ub1', 0, '{\"give\":\"haill\"}', now()), ('%s', 'haill_3', 'cs_ub1', 1, '{\"give\":\"haill\"}', null), ('%s', 'haill_3', 'cs_ub1', 2, '{\"give\":\"haill\"}', null)" % (hid('Ub'), hid('Ub'), hid('Ub')))
+            sql("insert into public.grants (player_id, product_id, purchase_id, n, data, done_at) values ('%s', 'trim_2', 'cs_ub2', 0, '{\"give\":\"trim\",\"k\":\"t2\"}', now() - interval '1 hour'), ('%s', 'des_totone', 'cs_ub3', 0, '{\"give\":\"cos\",\"k\":\"totone\"}', now())" % (hid('Ub'), hid('Ub')))
+            pubUb = sql("select left(md5('dsb' || '%s'), 10)" % hid('Ub'))
+            UB['newPriv'] = [sql("select public.admin_ban_new('%s', 'x')" % pubUb, H['Ub'], 'authenticated', expect_err=True)[0], sql("select public.admin_ban_new('%s', ' ')" % pubUb, AD2, 'authenticated', expect_err=True)[0]]
+            UB['new'] = json.loads(sql("select public.admin_ban_new('%s', 'Jonas: skrevet inn tre ganger')" % pubUb, AD2, 'authenticated')).get('ok')
+            UB['newAgain'] = json.loads(sql("select public.admin_ban_new('%s', 'igjen')" % pubUb, AD2, 'authenticated')).get('why')
+            bl = [b for b in json.loads(sql("select public.admin_ban_list()", AD2, 'authenticated'))['bans'] if b['who'] == pubUb]
+            UB['refund'] = [(r['product'], r['what'], r['back']) for r in (bl[0]['refund'] if bl else [])];
+            UB['refunded'] = [sql("select public.admin_ban_refunded('cs_ub1', 66)", H['Ub'], 'authenticated', expect_err=True)[0], sql("select public.admin_ban_refunded('cs_ub1', 66)", AD2, 'authenticated'), sql("select public.admin_ban_refunded('cs_ub1', 66)", AD2, 'authenticated'),
+                              [(r['what'], r['back']) for b in json.loads(sql("select public.admin_ban_list()", AD2, 'authenticated'))['bans'] if b['who'] == pubUb for r in b['refund'] if r['product'] == 'haill_3']]
+            UB['refundPriv'] = [sql(q, H['Ub'], 'authenticated', expect_err=True)[0] for q in ("select public.ban_refund('%s', now())" % hid('Ub'), "select public.ban_grant_hours('{}')")]
+            UB['newSt'] = [bl[0]['status'] if bl else None, bl[0]['note'] if bl else None, st('Ub')['banned']]
+            # U2 (20261201210000_utestenging_epost.sql): the e-mail of a closing as a keyed hash; a new account with the same is a proposal for a
+            # person, one with another address leaves nothing; the hashes are only asked for while a closing has one
+            bidUb = sql("select id from public.bans where player_id = '%s' and status = 'aktiv'" % hid('Ub'))
+            n0 = json.loads(srv("select public.ban_mail_next(10)")); UB['mailOpen'] = [int(bidUb) in [b['id'] for b in n0['bans']], srv("select public.ban_mail_open('%s')" % hid('Ub')) == bidUb]
+            hh = 'ab' * 32; srv("select public.ban_mail_set(%s, '%s')" % (bidUb, hh)); srv("select public.ban_mail_set(%s, 'ikke-hex')" % bidUb)
+            sql("update public.ban_cfg set mail_at = now()")
+            for k in ('Ue', 'Uf'):
+                H[k] = {'sub': hid(k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H[k], 'authenticated')
+            n1 = json.loads(srv("select public.ban_mail_next(10)")); news = {r['p']: r['at'] for r in n1['new']}
+            UB['mailNew'] = [sorted(news) == sorted([hid('Ue'), hid('Uf')]), srv("select email_hmac from public.bans where id = %s" % bidUb) == hh, srv("select coalesce(public.ban_mail_open('%s')::text, '-')" % hid('Ub'))]
+            UB['mailCheck'] = [json.loads(srv("select public.ban_mail_check('%s', '%s', '%s')" % (hid('Ue'), hh, news.get(hid('Ue'))))).get('match'),
+                               json.loads(srv("select public.ban_mail_check('%s', '%s', '%s')" % (hid('Uf'), 'cd' * 32, news.get(hid('Uf'))))).get('match'),
+                               sql("select string_agg(status || ':' || (reason ->> 'why'), ',') from public.bans where player_id = '%s'" % hid('Ue')),
+                               sql("select count(*) from public.bans where player_id = '%s'" % hid('Uf')), json.loads(srv("select public.ban_mail_next(10)"))['new'], st('Ue')['banned'],
+                               srv("select (public.ban_mail_open('%s') is not null)::text" % hid('Ue'))]
+            # a proposal nobody decides is turned down after 90 days, and its hash goes
+            sql("update public.bans set at = now() - interval '100 days', email_hmac = '%s' where player_id = '%s' and status = 'forslag'" % ('ef' * 32, hid('Ue'))); srv("select public.ban_tidy()")
+            UB['stale'] = sql("select status || ':' || (email_hmac is null) || ':' || coalesce(note, '') from public.bans where player_id = '%s' order by id desc limit 1" % hid('Ue'))
+            UB['mailPriv'] = [sql(q, H['Uf'], 'authenticated', expect_err=True)[0] for q in ("select public.ban_mail_next(5)", "select public.ban_mail_set(1, null)", "select public.ban_mail_check('x', null, now())", "select public.ban_mail_open('x')")]
+            UB['priv'] = [sql(q, H['Ub'], 'authenticated', expect_err=True)[0] for q in ("select count(*) from public.bans", "select count(*) from public.strikes", "select count(*) from public.ban_cfg",
+                          "select public.banned('%s')" % hid('Ua'), "select public.ban_activate(1, 'x')", "select public.ban_tidy()", "select public.admin_ban_list()", "select public.admin_ban_lift(1)", "select public.admin_ban_cfg(true)")]
+            sql("select public.admin_bok_set(false)", AD2, 'authenticated')
+        except Exception as e: UB['err'] = str(e)[:300]
+        sql("delete from public.cheat_flags where kind in ('bok', 'ban')")   # (the race's file is run once more further down, with the kinds it knew)
         HW['priv'] = [sql(q, H['Wa'], 'authenticated', expect_err=True)[0] for q in ("select public.cheat_w('{}')", "select public.cheat_sum_ok('{}')", "select public.cheat_num('{}', 'cash')", "select * from public.cheat_step('{}', '{}', '[]', false)")]
         # crab is never reported as catch, so crab landed is not held against the catch
         for i in range(7): sql("""select public.land_put(%d, 2025, 'hs5ekte', 'none', '[{"sp":"krabbe","kg":500,"kgq":0}]', 'Krabbe')""" % (3000 + i), H['8'], 'authenticated')
@@ -1962,6 +2077,26 @@ def main():
         print(ok((g('ngWhole') or {}).get('whole') is True and g('ngF') == 'bok:true,cash:true' and g('ngKept') == '118200:true' and (g('ngAgain') or {}).get('restore') == 'ok' and g('ngCash') == '118200' and g('ngOpen') == [False, True]),
               "01.12.2026: an account set back by the admin is clean from then on: the breaks from before are seen, the first whole save after is kept and the marks go, and a new break is set back to it", {k: g(k) for k in ('ngWhole', 'ngF', 'ngKept', 'ngAgain', 'ngCash', 'ngOpen')})
         print(ok(all(g('priv') or [False]) and g('privAal1') is True and g('kind') == 'nullstill' and (g('adm') or {}).get('on') is True and (g('adm') or {}).get('back', 0) >= 2), 'Steg 176: a player and an admin without the second factor reach none of it', {k: g(k) for k in ('priv', 'privAal1', 'adm', 'kind')})
+        u = lambda k: UB.get(k)
+        print(ok(not u('err') and u('s1') == 1 and (u('fix1') or {}).get('strike') == 1 and (u('fix1') or {}).get('max') == 2 and (u('fix1') or {}).get('ban') is False and u('s1again') == 1 and u('s1told') == 1
+                 and u('s2') == 2 and (u('fix2') or {}).get('strike') == 2 and u('s3') == 3 and u('old') == 2 and (u('dormant') or '').startswith('true:0:') and (u('dormant') or '') != 'true:0:0'),
+              'Steg 180: a new breach is one warning once the game has been told of the one before (also on the open mark), the row tilbake carries its number, the same breach read again is not a second one, and a warning over a year old does not count', {k: u(k) for k in ('err', 'dormant', 's1', 'fix1', 's1again', 's1told', 's2', 'fix2', 's3', 'old')})
+        print(ok(u('prop') == 'forslag' and (u('stProp') or {}).get('proposed') is True and (u('stProp') or {}).get('banned') is False and u('saveProp') is True and u('setPriv') == [True, True] and u('set') == 't'),
+              'Steg 180: the third proof proposes closing and closes nothing; only the admin with aal2 closes it', {k: u(k) for k in ('prop', 'stProp', 'saveProp', 'setPriv', 'set')})
+        print(ok((u('stBan') or {}).get('banned') is True and u('banFlag') == '1' and u('saveBan') == [True, True] and u('newsBan') is True and u('helloBan') == 't' and u('fbBan') == 't' and u('srvWrite') == 'ok' and u('list') == ['aktiv']
+                 and u('mkt') == ['cancelled', 'released', '606000', 'open:550000:true', 'released'] and u('outTop') == 't' and u('del') == [True, True, '0', '1']),
+              "Steg 180: a closed account's own saves and shared writes are refused with banned; the player row, the appeal, deleting the account and the server's own work are not; its listings and bids go back so nothing reaches another account, and it is out of the lists", {k: u(k) for k in ('stBan', 'banFlag', 'saveBan', 'newsBan', 'helloBan', 'fbBan', 'srvWrite', 'list', 'mkt', 'outTop', 'del')})
+        print(ok(u('lifted') == ['opphevet', False, True] and u('ubBefore') == 1 and u('ubAudit') == 1 and u('ubAfter') == [0, 0]),
+              'Steg 180: «Fjern merket» on the mark ban ends the closing; on a mark bok it takes that warning back (a mark the audit takes away does not)', {k: u(k) for k in ('lifted', 'ubBefore', 'ubAudit', 'ubAfter')})
+        print(ok(u('newPriv') == [True, True] and u('new') is True and u('newAgain') == 'already' and u('newSt') == ['aktiv', 'Jonas: skrevet inn tre ganger', True]
+                 and sorted((p, w) for p, w, _ in (u('refund') or [])) == [('des_totone', 'varig'), ('haill_3', 'delvis'), ('trim_2', 'delvis')]
+                 and {p: b for p, _, b in (u('refund') or [])}.get('haill_3') == 66 and {p: b for p, _, b in (u('refund') or [])}.get('trim_2') in (14, 15) and {p: b for p, _, b in (u('refund') or [])}.get('des_totone') == 0
+                 and u('refunded') == [True, 't', 'f', [('refundert', 0)]] and u('refundPriv') == [True, True]),
+              'Steg 180 U5: the admin closes an account at once with a reason (the player cannot, nor without a reason), and sees what is to be paid back: what is not used, what is left of a tune, and a design kept', {k: u(k) for k in ('newPriv', 'new', 'newAgain', 'newSt', 'refund', 'refunded', 'refundPriv')})
+        print(ok(u('mailOpen') == [True, True] and u('mailNew') == [True, True, '-'] and u('mailCheck') == [True, False, 'forslag:epost', '0', [], False, 'true'] and all(u('mailPriv') or [False]) and u('stale') == 'avvist:true:Ikke avgjort på 90 dager'),
+              'Steg 180 U2: a closing gets the hash of its e-mail; a new account with the same address is a proposal for a person (not closed), one with another leaves nothing, and only the server reaches it', {k: u(k) for k in ('mailOpen', 'mailNew', 'mailCheck', 'mailPriv', 'stale')})
+        print(ok(u('cfg') is False and u('auto') == ['forslag', False] and u('why') == ['bok', 'regnskapet'] and u('buy') == 1 and u('buyAfter') == 'ok' and u('tidy') == ['utlopt:true', False, '0'] and all(u('priv') or [False])),
+              'Steg 180: the switch auto cannot be turned on from /admin, so a proof only proposes; the game is told why with the admin\'s words; a closed account cannot buy, also through the service role; ban_tidy ends a closing after keep_days with its hash; a player reaches none of the tables or functions', {k: u(k) for k in ('cfg', 'auto', 'why', 'buy', 'buyAfter', 'tidy', 'priv')})
         print(ok(HW['lMove'] == 0 and HW['lRise'] == 1), 'HS5b: the older list of jumps in the cash (cash_flags) does not count money moved from the savings, and still has a real jump', {k: HW[k] for k in ('lMove', 'lRise')})
         print(ok(all(HS['off'][k] for k in ex) and not any(HS['on'][k] for k in ex) and HS['off']['open'] - HS['on']['open'] >= w3 and HS['off']['evKg'] - HS['on']['evKg'] == w3
                  and HS['cfgPl'] and HS['cfgBad']),

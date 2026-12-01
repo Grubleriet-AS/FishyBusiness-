@@ -80,7 +80,10 @@
     if (world.land){ for (const [x, z] of P){ const k = world.land(x, z); if (k){ land = k; lx = x; lz = z; break; } }
       if (!land && world.landSeg) for (let i = 0; i < P.length; i++){ const p = P[i], q = P[(i + 1) % P.length]; if (world.landSeg(p[0], p[1], q[0], q[1])){ land = 1; lx = (p[0] + q[0]) / 2; lz = (p[1] + q[1]) / 2; break; } } }
     if (land) out.push({what:land === 2 ? 'kai' : 'land', id:(land === 2 ? 'unit@' : '') + Math.round(lx / 50) + ',' + Math.round(lz / 50), x:lx, z:lz});
-    else if (world.beach) for (const [x, z] of P) if (world.beach(x, z)){ out.push({what:'fjære', id:Math.round(x / 50) + ',' + Math.round(z / 50), x, z}); break; }
+    // ('strand': the foreshore over the water, where the hull is seen on it, a touch; 'fjære': under the water, where only the keel meets
+    // ground no one sees, view3d/17-draw.js, kept apart, 01.12.2026)
+    else if (world.beach){ let k = 0, bx = 0, bz = 0; for (const [x, z] of P){ const v = world.beach(x, z); if (v && v > k){ k = v; bx = x; bz = z; if (v === 2) break; } }
+      if (k) out.push({what:k === 2 ? 'strand' : 'fjære', id:Math.round(bx / 50) + ',' + Math.round(bz / 50), x:bx, z:bz}); }
     if (world.things) for (const o of world.things(x0, z0, x1, z1)){ const b = bbox(o); if (b[0] > x1 || b[2] < x0 || b[1] > z1 || b[3] < z0) continue; if (touches(P, o)) out.push({what:o.what, id:o.id, x:o.x != null ? o.x : (b[0] + b[2]) / 2, z:o.z != null ? o.z : (b[1] + b[3]) / 2, o}); }
   }
   function testKeel(X, Z, psi, boat, world, out){

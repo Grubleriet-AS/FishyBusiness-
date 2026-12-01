@@ -618,6 +618,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nume
 /* the echo-sounder heat map: a canvas under the vector chart, and its box with the scale and the readout (taps go through the box
    to the chart, except on the species chip) */
 #heatcv{position:absolute;pointer-events:none;display:none} body.vplot #heatcv{display:block} body.v3d #heatcv,body.v3d #heatBox{display:none!important}
+#radcv{position:absolute;pointer-events:none;display:none} body.vplot #radcv{display:block} body.v3d #radcv{display:none!important}
 body.vplot #instr{flex-wrap:wrap-reverse;max-width:calc(100% - var(--sidew) - 84px)} @media (max-width:700px){body.vplot #instr{max-width:calc(100% - 84px)}}
 #heatBox .hr-note{margin:4px 0 0;color:#8fb3c4;font-size:10.5px}
 /* the echo sounder's field in the top bar, and «Innstillinger» (02.10.2026) */
@@ -644,7 +645,7 @@ body.vplot #instr{flex-wrap:wrap-reverse;max-width:calc(100% - var(--sidew) - 84
 body:not(.vplot) #plotSet{display:none!important}
 @media (min-width:701px){body.vplot:not(.routing) #side{display:none} body.vplot:not(.routing) #map{width:100%} body.vplot:not(.routing) .zoom{right:12px!important}}
 @media (max-width:980px){#ecdisTop .ec-echo .hb-lab{display:none} #ecdisTop .ec-echo .hb-bar{width:70px}}
-.ecs .kv.ek{align-items:center;border-bottom:0;padding:2px 0} .ecs .seg.sm{flex:0 0 128px;margin:0} .seg.sm button,.seg.hsp button{min-height:40px} .seg.hsp{flex-wrap:wrap} .seg.hsp button{flex:1 0 30%}
+.ecs .kv.ek{align-items:center;border-bottom:0;padding:2px 0} .ecs .seg.sm{flex:0 0 128px;margin:0} .seg.sm button,.seg.hsp button{min-height:40px} #plotSet .seg button,#plotSet .seg.sm button{min-height:48px} .seg.hsp{flex-wrap:wrap} .seg.hsp button{flex:1 0 30%}
 /* «Sett ut»: the gear drawn on the chart before it is set (ui/03d-setmode.js) */
 .setline{stroke:var(--mag);fill:none;stroke-linecap:round} .setline.bad{stroke:#e5484d}
 .setbuoy{fill:#ffb020;stroke:#0d1b24} .setbuoy.bad{fill:#e5484d}
