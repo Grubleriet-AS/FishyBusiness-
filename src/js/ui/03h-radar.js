@@ -43,12 +43,13 @@ function radarShadow(b){
 }
 // the beam's half width in bearings: the dome smears an echo over more of them than the open array
 function radarHalf(k){ return Math.max(1, Math.round(RADAR.kinds[k].beam / 2 / (360 / RADAR.spokes))); }
-// draw bearing i into the land picture: its own step under the beam's smear (an echo in any bearing within half the beam), from where
-// the boat was when it was looked at
-function radarDrawSpoke(i, k){
-  const g = RADV.off.getContext('2d'), n = RADAR.spokes, w = radarHalf(k), s = RADV.sp[i]; if (!s) return;
-  const da = 2 * Math.PI / n, a0 = i * da - Math.PI / 2, a1 = a0 + da, px = RADV.opx, C = RADV.off.width / 2;
-  const cx = C + (s.p.x - RADV.oc.x) * px, cy = C + (s.p.y - RADV.oc.y) * px, step = s.k / RADAR.bins * px;
+// draw bearing i into a land picture T ({cv, oc, opx}; the one shown by default): its own step under the beam's smear (an echo in any
+// bearing within half the beam), from where the boat was when it was looked at
+function radarDrawSpoke(i, k, T){
+  T = T || {cv:RADV.off, oc:RADV.oc, opx:RADV.opx};
+  const g = T.cv.getContext('2d'), n = RADAR.spokes, w = radarHalf(k), s = RADV.sp[i]; if (!s) return;
+  const da = 2 * Math.PI / n, a0 = i * da - Math.PI / 2, a1 = a0 + da, px = T.opx, C = T.cv.width / 2;
+  const cx = C + (s.p.x - T.oc.x) * px, cy = C + (s.p.y - T.oc.y) * px, step = s.k / RADAR.bins * px;
   // clear the bearing's wedge (what it showed a turn ago), then the echoes in it
   g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, RADAR.bins * step + 2, a0 - 0.002, a1 + 0.002); g.closePath(); g.fill(); g.restore();
   const e = new Uint8Array(RADAR.bins);
@@ -61,15 +62,27 @@ function radarDrawSpoke(i, k){
   // (filled, and stroked with round joins half a step wide, so the steps of the bearings and the bins merge into a rounded echo instead of
   // a staircase: Gemini's review 01.12.2026 read the hard steps as a rendering fault)
   if (any){ g.fill(); g.lineJoin = 'round'; g.lineWidth = Math.max(1.5, step * 0.7); g.stroke(); }
-  RADV.shown[i] = 1;
+  if (T.cv === RADV.off) RADV.shown[i] = 1;
 }
-// (re)build the land picture: centred on the boat, in the chart's scale (at most 1 600 px across, else scaled down and stretched)
+// (re)build the land picture: centred on the boat, in the chart's scale (at most 1 600 px across, else scaled down and stretched). The
+// first one at once; after that a new one is drawn in a second canvas RADAR_RB bearings a frame while the old one is shown scaled, and
+// they swap when it is done (all 360 at once took 34 ms in one frame during a pinch, the kontroll of steg 181)
+const RADAR_RB = 60;
 function radarRebuild(p, k, pxk){
-  const rk = radarRangeKm(k), want = 2 * rk * pxk, S0 = Math.max(64, Math.min(1600, Math.ceil(want)));
-  RADV.off.width = S0; RADV.off.height = S0; RADV.oc = {x:p.x, y:p.y}; RADV.opx = S0 / (2 * rk); RADV.ok = k + ':' + pxk.toFixed(4);
-  RADV.shown = new Uint8Array(RADAR.spokes);
+  const rk = radarRangeKm(k), S0 = Math.max(64, Math.min(1600, Math.ceil(2 * rk * pxk)));
   RADV.rb = (RADV.rb || 0) + 1;   // (rebuilds since the page opened, tests/radartest.py)
-  for (let i = 0; i < RADAR.spokes; i++) if (RADV.sp[i] && Math.abs(RADV.sp[i].k - rk) < 1e-6) radarDrawSpoke(i, k);
+  const T = {cv:RADV.spare || document.createElement('canvas'), oc:{x:p.x, y:p.y}, opx:S0 / (2 * rk), ok:k + ':' + pxk.toFixed(4), rk, i:0};
+  RADV.spare = null; T.cv.width = S0; T.cv.height = S0;   // (setting the size clears it)
+  RADV.nx = T;
+  if (!RADV.oc){ radarRebuildStep(k, RADAR.spokes); }
+}
+// draw up to m more bearings into the picture being built, and swap it in when all are drawn
+function radarRebuildStep(k, m){
+  const T = RADV.nx; if (!T) return;
+  for (let c = 0; c < m && T.i < RADAR.spokes; c++, T.i++) if (RADV.sp[T.i] && Math.abs(RADV.sp[T.i].k - T.rk) < 1e-6) radarDrawSpoke(T.i, k, T);
+  if (T.i < RADAR.spokes) return;
+  RADV.spare = RADV.off; RADV.off = T.cv; RADV.oc = T.oc; RADV.opx = T.opx; RADV.ok = T.ok; RADV.nx = null;
+  RADV.shown = new Uint8Array(RADAR.spokes).fill(1);
 }
 function radarClear(){ const g = radCv.getContext('2d'); if (radCv.width) g.clearRect(0, 0, radCv.width, radCv.height); radCv.dataset.on = ''; }
 // one frame: the sweep on from where it was, the bearings it passed looked at and drawn, the vessels it passed painted, and the whole
@@ -78,7 +91,7 @@ function radarFrame(now){
   RADV.t = 0;
   const k = radarShown(); if (!k){ RADV.run = false; RADV.kind = null; radarClear(); return; }
   const t0 = performance.now();
-  if (k !== RADV.kind){ RADV.kind = k; RADV.sp = []; RADV.ok = ''; RADV.tg.clear(); RADV.last = now; }
+  if (k !== RADV.kind){ RADV.kind = k; RADV.sp = []; RADV.ok = ''; RADV.oc = null; RADV.nx = null; RADV.tg.clear(); RADV.last = now; }
   const r = svg.getBoundingClientRect(), mr = svg.parentNode.getBoundingClientRect();
   if (r.width && r.height){
     radCv.style.left = (r.left - mr.left) + 'px'; radCv.style.top = (r.top - mr.top) + 'px'; radCv.style.width = r.width + 'px'; radCv.style.height = r.height + 'px';
@@ -95,9 +108,11 @@ function radarFrame(now){
     // still for 300 ms: a rebuild redraws all 360 bearings, the kontroll of steg 181)
     if (kp !== RADV.kpL){ RADV.kpL = kp; RADV.kpT = now; }
     const off = !RADV.oc || !RADV.ok.startsWith(k + ':') ? Infinity : Math.abs(Math.log(kp / Math.max(1e-9, +RADV.ok.split(':')[1])));
-    if (off > 0.25 || (off > 1e-4 && now - RADV.kpT > 300) || !RADV.oc || Math.hypot(p.x - RADV.oc.x, p.y - RADV.oc.y) > rk / 50) radarRebuild(p, k, kp);
+    if (!RADV.nx && (off > 0.25 || (off > 1e-4 && now - RADV.kpT > 300) || !RADV.oc || Math.hypot(p.x - RADV.oc.x, p.y - RADV.oc.y) > rk / 50)) radarRebuild(p, k, kp);
+    radarRebuildStep(k, RADAR_RB);
     // look half a beam ahead of the sweep, so the smear has its neighbours, and draw the bearings it passed
-    for (let j = i0 + 1; j <= i1; j++){ radarLook((j + w + n * 4) % n, p, k); radarDrawSpoke(((j % n) + n) % n, k); }
+    // (into the picture being built too, if it is past that bearing already)
+    for (let j = i0 + 1; j <= i1; j++){ const q = ((j % n) + n) % n; radarLook((j + w + n * 4) % n, p, k); radarDrawSpoke(q, k); if (RADV.nx && q < RADV.nx.i) radarDrawSpoke(q, k, RADV.nx); }
     // the vessels: the plot a few times a second, each painted when the sweep passes its bearing
     if (now - RADV.tT > 250){ RADV.tT = now; const A = sjvOwn(), gs = gridScale(A.p);
       RADV.T = radarTargets(A, typeof AISNOW !== 'undefined' && AISNOW ? AISNOW : [], k, radarShadow, gs); }
