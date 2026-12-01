@@ -72,8 +72,12 @@ async function banCheck(now){
   const at = r.at ? new Date(r.at).toLocaleDateString(cloudL('nb-NO', 'en-GB')) : '', mx = Number(r.max) > 0 ? Number(r.max) : 0;
   const after = mx ? cloudL(' etter ' + (mx === 1 ? 'én advarsel' : mx + ' advarsler'), ' after ' + (mx === 1 ? 'one warning' : mx + ' warnings')) : '';
   modal('<div class="ob"><h2>' + cloudL('Kontoen er stengt', 'The account is closed') + '</h2><p>' +
-    cloudL('Lagringen på denne kontoen er endret utenfor spillet' + after + ', og kontoen er stengt' + (at ? ' fra ' + at : '') + '. Spillet lagres ikke lenger i skyen, og rederiet er ute av topplistene og markedene. Du kan fortsatt spille på denne enheten.',
-      'The save on this account was changed outside the game' + after + ', and the account is closed' + (at ? ' from ' + at : '') + '. The game is no longer saved to the cloud, and the company is out of the leaderboards and the markets. You can still play on this device.') + '</p><p>' +
+    (r.why === 'epost' ? cloudL('Kontoen er laget med samme e-postadresse som en konto som er stengt, og den er derfor stengt' + (at ? ' fra ' + at : '') + '.', 'The account was made with the e-mail address of an account that is closed, so it is closed' + (at ? ' from ' + at : '') + '.')
+      : r.why === 'admin' ? cloudL('Kontoen er stengt' + (at ? ' fra ' + at : '') + ' etter brudd på vilkårene (§ 10).', 'The account is closed' + (at ? ' from ' + at : '') + ' after a breach of the terms (§ 10).')
+      : cloudL('Lagringen på denne kontoen er endret utenfor spillet' + after + ', og kontoen er stengt' + (at ? ' fra ' + at : '') + '.', 'The save on this account was changed outside the game' + after + ', and the account is closed' + (at ? ' from ' + at : '') + '.')) +
+    (r.note ? ' ' + cloudL('Begrunnelse: ', 'Reason: ') + String(r.note).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]) : '') + ' ' +
+    cloudL('Spillet lagres ikke lenger i skyen, og rederiet er ute av topplistene og markedene. Du kan fortsatt spille på denne enheten.',
+      'The game is no longer saved to the cloud, and the company is out of the leaderboards and the markets. You can still play on this device.') + '</p><p>' +
     cloudL('Mener du at dette er feil, skriv til oss under Tilbakemelding. Et menneske ser på saken.', 'If you think this is wrong, write to us under Feedback. A person looks at the case.') + '</p>' +
     '<div class="btns"><button class="btn" data-close>' + cloudL('Lukk', 'Close') + '</button><button class="btn primary" id="banFb" data-close>' + cloudL('Skriv tilbakemelding', 'Write feedback') + '</button></div></div>');
   const b = $('banFb'); if (b) b.addEventListener('click', () => { try { PHONE.open('tilbake'); } catch (e){ console.error(e); } });

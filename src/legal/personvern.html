@@ -14,8 +14,8 @@
 <p class="meta">Sist endret 1. desember 2026</p>
 
 <div class="card" id="endringer-2027">
-<h3>Endringer fra 1. januar 2027</h3>
-<p>Erklæringen har fått en ny del, <a href="#juks">Juks og utestenging</a>. Den forteller hva vi behandler når lagringen er endret utenfor spillet, hvorfor, hvor lenge, og hvilke rettigheter du har. Serveren leser allerede regnskapet i lagringen og kan sette en endret lagring tilbake. Advarslene, stengningen og sperrelista kommer fra 1. januar 2027, samtidig med de nye reglene i <a href="vilkar.html#s10">vilkårene § 10</a>. Resten av erklæringen er som før.</p>
+<h3>Endringer fra 15. januar 2027</h3>
+<p>Erklæringen har fått en ny del, <a href="#juks">Juks og utestenging</a>. Den forteller hva vi behandler når lagringen er endret utenfor spillet, hvorfor, hvor lenge, og hvilke rettigheter du har. Serveren leser allerede regnskapet i lagringen og kan sette en endret lagring tilbake. Advarslene, stengningen og sperrelista kommer fra 15. januar 2027, samtidig med de nye reglene i <a href="vilkar.html#s10">vilkårene § 10</a>. Resten av erklæringen er som før.</p>
 </div>
 
 <p>Her står det hvilke opplysninger spillet Det Store Blå samler inn, hvorfor, hvor lenge de lagres, hvem som hjelper oss med dem, og hvilke rettigheter du har.</p>
@@ -235,7 +235,7 @@
 
 <div class="card" id="juks">
 <h3>Juks og utestenging</h3>
-<p>Advarslene, stengningen og sperrelista gjelder fra 1. januar 2027. Lesingen av regnskapet og tilbakestillingen er i bruk nå.</p>
+<p>Advarslene, stengningen og sperrelista gjelder fra 15. januar 2027. Lesingen av regnskapet og tilbakestillingen er i bruk nå.</p>
 <dl>
 <dt>Hva</dt><dd>
 <ul>
@@ -243,7 +243,7 @@
 <li>Henger regnskapet ikke sammen: et merke med hva som ikke stemte og når, og lagringen som ble byttet ut da den ble satt tilbake, slik at den kan settes på plass igjen om merket var feil.</li>
 <li>Advarslene du har fått, når de ble gitt, og når spillet viste dem til deg.</li>
 <li>Et forslag om stengning eller en stengning: grunnen, hvem som avgjorde og når, og når den opphørte.</li>
-<li>Ved stengning (og ved et forslag om stengning når kontoen slettes før det er avgjort): konto-ID-en og en nøklet hash av e-postadressen din. Hashen lages med HMAC og en hemmelig nøkkel som bare serveren har, og kan ikke regnes tilbake til e-postadressen uten nøkkelen. Selve e-postadressen står ikke på sperrelista; den hentes fra innloggingen (WorkOS) bare for å lage hashen. En hash er likevel en personopplysning, fordi den kan knyttes til deg.</li>
+<li>Ved stengning (og ved et forslag om stengning når kontoen slettes før det er avgjort): konto-ID-en og en nøklet hash av e-postadressen din. Hashen lages med HMAC og en hemmelig nøkkel som bare serveren har, og kan ikke regnes tilbake til e-postadressen uten nøkkelen. Selve e-postadressen står ikke på sperrelista; den hentes fra innloggingen (WorkOS) bare for å lage hashen. Så lenge en stengning står, lages også en slik hash av e-postadressen til hver ny konto, for å se om den er den samme. Er den ikke det, lagres ingenting om den nye kontoen. En hash er likevel en personopplysning, fordi den kan knyttes til deg.</li>
 </ul></dd>
 <dt>Hvorfor</dt><dd>For å hindre juks som går ut over de andre spillerne i den felles verdenen (topplistene, markedene og kvoten), og for å kjenne igjen en stengt spiller som lager en ny konto mens stengningen står.</dd>
 <dt>Grunnlag</dt><dd>Vår berettigede interesse i et rettferdig spill for alle og i å forebygge juks og bedrageri (art. 6 nr. 1 f; fortalepunkt 47 nevner forebygging av bedrageri som en berettiget interesse). Vi bruker regnskapet som allerede ligger i lagringen, og en hash i stedet for e-postadressen.</dd>
@@ -252,6 +252,7 @@
 <dt>Hvor lenge</dt><dd>
 <ul>
 <li>En advarsel teller i 12 måneder. Advarslene slettes etter 24 måneder, men ikke mens et forslag om stengning eller en stengning står.</li>
+<li>Et forslag om stengning som ikke er avgjort, avsluttes etter 90 dager, og hashen slettes da.</li>
 <li>En stengning står i 24 måneder og opphører så av seg selv. Hashen av e-postadressen slettes når stengningen opphører eller oppheves. Opplysningene om stengningen, uten hashen, slettes 24 måneder etter at den er over.</li>
 <li>Merkene og lagringen som ble byttet ut, står til du sletter kontoen, og slettes da. Det gjør advarslene også.</li>
 </ul></dd>
