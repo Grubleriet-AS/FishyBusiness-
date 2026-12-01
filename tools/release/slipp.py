@@ -13,7 +13,11 @@ for Jonas (CLAUDE.md).
                                                      to --out (default slipp.md) for the GitHub tool create_pull_request
     python3 tools/release/slipp.py --dry --last 10   the last ten commits of the working branch, as if they were the release
     python3 tools/release/slipp.py --auto            the gate for a release nobody asked for (V2 A): exits 1 unless it is 03-05
-                                                     Norwegian time, the test edition has stood six hours and nothing waits for Jonas
+                                                     Norwegian time, the test edition has stood six hours and nothing waits for Jonas.
+                                                     Real money, accounts, saves and src/legal/ wait for Jonas unless the open release PR
+                                                     has the label jonas-har-sett, set after the last change of that kind reached the
+                                                     working branch; a new Edge Function waits unless it already answers in production
+                                                     (Jonas 01.12.2026: «Ja jeg vil at nattens port skal slippe selv»)
     --base REF / --head REF                          other ends than origin/main and origin/ccr-5e1ba2f4-pusvyd
     --since REF                                      the commit the production stands on, when main does not say it (the first
                                                      release: main is empty, and the production has the last roll-out before L1a)
@@ -21,7 +25,7 @@ for Jonas (CLAUDE.md).
 
 It never merges and never pushes: who moves `main` stands in tools/plan/RUTINE.md («Slippet») and docs/systemer/publisering.md.
 """
-import argparse, datetime, json, os, re, subprocess, sys, urllib.request
+import argparse, datetime, json, os, re, subprocess, sys, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REPO = 'Grubleriet-AS/FishyBusiness-'
@@ -108,6 +112,67 @@ def version(url):
         return {'err': str(e)[:120]}
 
 
+LABEL = 'jonas-har-sett'
+PROD_FN = 'https://xcqbqzrsgycpeoyclakm.supabase.co/functions/v1/'   # (src/data/cloud.json supabaseUrl)
+
+
+def gh_api(path, method='GET', fields=None):
+    """gh api over REST (porcelain such as gh pr goes over GraphQL, which the sessions cannot reach); None when it fails."""
+    cmd = ['gh', 'api', '-X', method, path] + [x for k, v in (fields or {}).items() for x in ('-f', '%s=%s' % (k, v))]
+    try:
+        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=60)
+        return json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
+    except Exception:
+        return None
+
+
+def release_pr():
+    """The open pull request from the working branch to main, or None."""
+    L = gh_api('repos/%s/pulls?state=open&base=%s&head=%s:%s&per_page=5' % (REPO, PROD, REPO.split('/')[0], WORK))
+    return L[0] if isinstance(L, list) and L else None
+
+
+def red_times(base, head):
+    """When each change that waits for Jonas (real money, accounts and saves, src/legal/) reached the working branch: the commits of its
+    first-parent line from base to head (a merged pull request is one, at the time it was merged), each with its own diff read."""
+    out = []
+    for l in git('log', '--first-parent', '--format=%H %ct', base + '..' + head, ok=False).splitlines():
+        h, t = l.split()
+        par = git('rev-parse', '-q', '--verify', h + '^1', ok=False).strip()
+        rng = (par, h) if par else (EMPTY_TREE, h)
+        files = [f for f in git('diff', '--name-only', '--no-renames', *rng, ok=False).splitlines() if f]
+        txt = git('diff', '--unified=0', '--no-renames', *rng, '--', *SCAN, ok=False).splitlines() if files else []
+        lines = [x for x in txt if x[:1] in '+-' and not x.startswith(('+++', '---'))]
+        if (any(MONEY.match(f) or LEGAL.match(f) or SAVES.match(f) for f in files) or any(SHOP_SQL.search(x) or SAVE_TEXT.search(x) for x in lines)):
+            out.append((h, int(t)))
+    return out
+
+
+def jonas_seen(base, head):
+    """(True, why) when the release PR's label jonas-har-sett was set after every change that waits for Jonas reached the working branch."""
+    pr = release_pr()
+    if not pr: return False, 'ingen åpen slipp-PR å lese merkelappen fra'
+    if LABEL not in [x.get('name') for x in pr.get('labels') or []]: return False, 'slipp-PR #%s mangler merkelappen %s' % (pr.get('number'), LABEL)
+    ev = gh_api('repos/%s/issues/%s/events?per_page=100' % (REPO, pr['number'])) or []
+    at = [e.get('created_at') for e in ev if e.get('event') == 'labeled' and (e.get('label') or {}).get('name') == LABEL]
+    if not at: return False, 'fant ikke når %s ble satt på slipp-PR #%s' % (LABEL, pr['number'])
+    t = datetime.datetime.fromisoformat(max(at).replace('Z', '+00:00')).timestamp()
+    late = [h[:8] for h, ct in red_times(base, head) if ct > t]
+    if late: return False, '%s ble satt på slipp-PR #%s før %s kom til arbeidsgrenen' % (LABEL, pr['number'], ', '.join(late[:3]))
+    return True, '%s på slipp-PR #%s er satt etter den siste endringen som venter på Jonas' % (LABEL, pr['number'])
+
+
+def fn_live(name):
+    """Does the Edge Function answer in production (deployed), asked with OPTIONS, which every one of ours answers without doing anything."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(PROD_FN + name, method='OPTIONS', headers={'User-Agent': 'slipp.py'}), timeout=15) as r:
+            return r.status < 400
+    except urllib.error.HTTPError as e:
+        return e.code not in (404, 410) and e.code < 500
+    except Exception:
+        return False
+
+
 def oslo_now():
     try:
         from zoneinfo import ZoneInfo
@@ -121,10 +186,12 @@ def oslo_now():
 def main():
     ap = argparse.ArgumentParser(description='Slipp-PR-en fra arbeidsgrenen til main (L1b)')
     ap.add_argument('--dry', action='store_true'); ap.add_argument('--auto', action='store_true'); ap.add_argument('--json', action='store_true')
+    ap.add_argument('--selftest', action='store_true', help='the checks of the gate for the label and the Edge Functions (01.12.2026)')
     ap.add_argument('--base', default='origin/' + PROD); ap.add_argument('--head', default='origin/' + WORK)
     ap.add_argument('--last', type=int, default=0); ap.add_argument('--out', default=''); ap.add_argument('--no-fetch', action='store_true')
     ap.add_argument('--offline', action='store_true', help='do not ask the two version.json'); ap.add_argument('--since', default='')
     a = ap.parse_args()
+    if a.selftest: return selftest()
 
     if not a.no_fetch and not a.last:
         for ref, br in ((a.base, PROD), (a.head, WORK)):
@@ -254,10 +321,14 @@ def main():
     body = '\n'.join(L) + '\n'
 
     # the gate for a release nobody asked for (V2 A)
-    stop = []
-    if money: stop.append('rører ekte penger: venter på Jonas')
-    if legal: stop.append('rører src/legal/: venter på Jonas')
-    if saves: stop.append('rører kontoer eller lagret spillerdata: venter på Jonas')
+    stop = []; seen = None
+    if (money or legal or saves) and base and not a.offline: seen = jonas_seen(base, head)
+    if seen and seen[0]: print('Jonas har sett: ' + seen[1] + '.')
+    else:
+        tail = (' (%s)' % seen[1]) if seen else ''
+        if money: stop.append('rører ekte penger: venter på Jonas' + tail)
+        if legal: stop.append('rører src/legal/: venter på Jonas' + tail)
+        if saves: stop.append('rører kontoer eller lagret spillerdata: venter på Jonas' + tail)
     # the emergency brake's lock (live-drift fase 4, tools/server/vakt/brems.py): no automatic release while it answers
     nb = {} if a.offline else version(PROD_URL.rsplit('/', 1)[0] + '/nodbrems.json?t=%d' % int(datetime.datetime.now().timestamp()))
     if nb.get('aktiv'): stop.append('nødbremsen står (rullet %s tilbake til %s: %s): bare Jonas slipper nå' % (nb.get('fra'), nb.get('til'), str(nb.get('grunn', ''))[:80]))
@@ -271,7 +342,11 @@ def main():
         mig_check[f] = migsjekk.check_text(git('show', '%s:%s' % (head, f), ok=False), f)['svar']
     not_ok = [os.path.basename(f) + ' (' + a + ')' for f, a in mig_check.items() if a != migsjekk.OK]
     if not_ok: stop.append('migrering(er) som ikke er «ok» i tools/ci/migsjekk.py, og som Jonas kjører for hånd: ' + ', '.join(not_ok))
-    if funcs or shared: stop.append('Edge Functions må deployes i produksjon først (%s): venter på Jonas' % (', '.join(funcs) or '_shared'))
+    # an Edge Function new in this release that already answers in production was deployed before it (by Jonas, or a session on his
+    # word); a changed one or _shared/ cannot be told from the old one there, and waits as before
+    new_fn = {f for f in funcs if base and not git('ls-tree', '-d', '--name-only', base, 'supabase/functions/' + f, ok=False).strip()}
+    fn_wait = [f for f in funcs if f not in new_fn or a.offline or not fn_live(f)] + (['_shared'] if shared else [])
+    if fn_wait: stop.append('Edge Functions må deployes i produksjon først (%s): venter på Jonas' % ', '.join(fn_wait))
     if server: stop.append('setup.sh må kjøres på serveren først (%s): venter på Jonas' % ', '.join(server[:3]))
     # the build on the test edition must be younger than the last commit that rolls out: else the head has not stood there at all
     lastsrc = git('log', '-1', '--format=%ct', head, '--', *DEPLOYS, ok=False).strip()
@@ -291,24 +366,53 @@ def main():
         if a.json: print(json.dumps({'title': title, 'base': base, 'head': head, 'commits': len(cs), 'first': first, 'money': money, 'legal': legal, 'saves': saves,
                           'marked': [c['h'] for c, w in marked if w], 'migrations': [os.path.basename(f) for f in mig_new + mig_chg], 'mig_check': {os.path.basename(f): a for f, a in mig_check.items()},
                           'migreringer': ('hetzner' if mig_check else 'ingen') if not not_ok else 'jonas', 'functions': funcs,
-                          'notes': [i for i, _, _ in new_ids], 'test': tv, 'prod': pv, 'hours_on_test': hours, 'stop': stop}, ensure_ascii=False))
+                          'notes': [i for i, _, _ in new_ids], 'test': tv, 'prod': pv, 'hours_on_test': hours, 'jonas_seen': seen and seen[1], 'stop': stop}, ensure_ascii=False))
     if a.dry or a.last or (a.auto and stop): tell(); return code
 
     # the pull request: made or updated with gh where it is there; else the description stands in the file for create_pull_request
+    # (over REST: gh pr goes over GraphQL, which the sessions and the routine cannot reach since 30.11.2026)
     try:
-        num = subprocess.run(['gh', 'pr', 'list', '-R', REPO, '--base', PROD, '--head', WORK, '--state', 'open', '--json', 'number', '-q', '.[0].number'],
-                             capture_output=True, text=True, timeout=60)
-        if num.returncode: raise RuntimeError(num.stderr.strip()[:200])
-        if num.stdout.strip():
-            r = subprocess.run(['gh', 'pr', 'edit', num.stdout.strip(), '-R', REPO, '--title', title, '--body-file', out], capture_output=True, text=True, timeout=60)
-        else:
-            r = subprocess.run(['gh', 'pr', 'create', '-R', REPO, '--base', PROD, '--head', WORK, '--title', title, '--body-file', out], capture_output=True, text=True, timeout=60)
-        if r.returncode: raise RuntimeError(r.stderr.strip()[:200])
-        print('PR-en: ' + (r.stdout.strip() or '#' + num.stdout.strip()))
+        pr = release_pr(); body = open(out, encoding='utf-8').read()
+        if pr: r = gh_api('repos/%s/pulls/%s' % (REPO, pr['number']), 'PATCH', {'title': title, 'body': body})
+        else: r = gh_api('repos/%s/pulls' % REPO, 'POST', {'title': title, 'body': body, 'base': PROD, 'head': WORK})
+        if not r or not r.get('number'): raise RuntimeError('gh api svarte ikke')
+        print('PR-en: #%s %s' % (r['number'], r.get('html_url', '')))
     except Exception as e:
-        print('gh laget ikke PR-en (%s). Beskrivelsen står i %s: lag den med GitHub-verktøyet (create_pull_request, base %s, head %s, tittel «%s»), eller oppdater den åpne (update_pull_request).' % (e, out, PROD, WORK, title))
+        print('gh laget ikke PR-en (%s). Beskrivelsen står i %s: lag den med gh api (POST repos/%s/pulls, base %s, head %s, tittel «%s»), eller oppdater den åpne (PATCH).' % (e, out, REPO, PROD, WORK, title))
         tell(); return 3
     tell(); return code
+
+
+
+def selftest():
+    """The night gate and Jonas' label (01.12.2026), on the repository's own history and with the GitHub answers stood in for. OK or FEIL."""
+    g = globals(); bad = 0
+    def chk(c, what, got):
+        nonlocal bad; bad += 0 if c else 1; print(('OK   ' if c else 'FEIL ') + what, got)
+    # the merge of steg 176 brought ui/10f-cloud.js (saves): red; the crew fix after it (core/13-work.js, a patch note) is not
+    ct = lambda h: int(git('log', '-1', '--format=%ct', h).strip())
+    r176 = red_times('9b17b53^1', '9b17b53'); rcrew = red_times('4afff23^1', '4afff23') if has('4afff23') else None
+    chk([h[:7] for h, _ in r176] == ['9b17b53'] and rcrew == [], 'red_times: the merge with the saves is red, the crew fix is not', ([h[:7] for h, _ in r176], rcrew))
+    saved = {k: g[k] for k in ('release_pr', 'gh_api', 'red_times')}
+    try:
+        t176 = ct('9b17b53'); iso = lambda t: datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        def case(labels, events):
+            g['release_pr'] = lambda: {'number': 267, 'labels': [{'name': x} for x in labels]}
+            g['gh_api'] = lambda path, *a, **k: events if '/events' in path else None
+            g['red_times'] = lambda b, h: [('9b17b53xxxxx', t176)]
+            return jonas_seen('base', 'head')
+        lab = lambda t: {'event': 'labeled', 'created_at': iso(t), 'label': {'name': LABEL}}
+        chk(case([LABEL], [lab(t176 + 60)])[0] is True, 'the label set after the last red change lets the night release', case([LABEL], [lab(t176 + 60)]))
+        chk(case([LABEL], [lab(t176 - 60)])[0] is False, 'the label set before a red change came does not', case([LABEL], [lab(t176 - 60)]))
+        chk(case([LABEL], [lab(t176 - 60), lab(t176 + 60)])[0] is True, 'the label set again after it does', '')
+        chk(case([], [lab(t176 + 60)])[0] is False, 'the label taken off: no', case([], [lab(t176 + 60)]))
+        chk(case([LABEL], [])[0] is False, 'no time for the label: no', case([LABEL], []))
+        g['release_pr'] = lambda: None
+        chk(jonas_seen('b', 'h')[0] is False, 'no open release PR: no', jonas_seen('b', 'h'))
+    finally:
+        g.update(saved)
+    chk(fn_live('push-send') is True and fn_live('finnes-ikke-' + str(os.getpid())) is False, 'fn_live: a deployed function answers, one that is not there does not', '')
+    print('%s slipp.py --selftest' % ('OK  ' if not bad else 'FEIL')); return 1 if bad else 0
 
 
 if __name__ == '__main__':
