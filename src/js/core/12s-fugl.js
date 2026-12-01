@@ -13,8 +13,11 @@ const FUGL = {
   T:1.2,             // game hours a slot
   life:[0.1, 0.6],   // the share of the slot a flock lasts: 7-43 game minutes (a flock over a dense school lasts minutes, 4-8 in Barkley
                      // Sound, sora.unm.edu MO 39-2; over looser prey longer, Hoffman et al. 1981, The Auk 98)
-  F0:2.5, F1:9,      // kg an hour of surface fish (the sum below) where a flock begins to be likely, and where it is likeliest
-  pmax:0.55,         // the chance at the most
+  // a flock where the surface fish stand thicker than round about: the ratio of the fish at the place to the mean of four points
+  // FUGL.ring km off (R0 where a flock begins to be likely, R1 where it is likeliest), and at least FUGL.F0 kg an hour (the measurement
+  // of 01.12.2026: with fixed limits the flocks stood everywhere, since the herring alone gives 160 kg an hour off Senja in January)
+  ring:2.4, R0:1.3, R1:2.0, F0:3,
+  pmax:0.45,         // the chance at the most
   drift:0.6,         // km an hour the flock moves with the school
   SURF:{makrell:1, sei:0.8, sild:1},   // the species that bring the birds, and how much (the saithe stand deeper than the mackerel)
 };
@@ -54,11 +57,12 @@ function fuglFlocks(p, H, r, den){
   let mo = 0, lat = 65; try { mo = gDate(H).getUTCMonth(); lat = LL(p).lat; } catch (e){}
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++){
     const id = (i * 73856093) ^ (j * 19349663), off = hash(id ^ 0x5bd1e995), k = Math.floor(H / FUGL.T + off), sh = h2(id, k);
-    // where in the cell and when in the slot
-    const c0 = {x:(i + 0.15 + 0.7 * h2(id, k + 101)) * C, y:(j + 0.15 + 0.7 * h2(id, k + 202)) * C};
-    const L = FUGL.life[0] + (FUGL.life[1] - FUGL.life[0]) * h2(id, k + 303), st = (k - off) * FUGL.T + (1 - L) * FUGL.T * h2(id, k + 404), t0 = st, t1 = st + L * FUGL.T;
+    const L = FUGL.life[0] + (FUGL.life[1] - FUGL.life[0]) * h2(id, k + 303), t0 = (k - off) * FUGL.T + (1 - L) * FUGL.T * h2(id, k + 404), t1 = t0 + L * FUGL.T;
     if (H < t0 || H > t1) continue;
-    const F = fuglFood(c0, t0, den), str = Math.max(0, Math.min(1, (F - FUGL.F0) / (FUGL.F1 - FUGL.F0)));
+    if (sh >= FUGL.pmax) continue;   // (the cheap tests first: most cells have no flock in a slot)
+    // where in the cell: the richest of four places in it, as the birds find the school (fuglSpot)
+    const c0 = fuglSpot(id + '_' + k, id, k, i, j, t0, den);
+    const str = fuglStr(id + '_' + k, c0, t0, den);
     if (!(str > 0) || sh >= FUGL.pmax * str) continue;
     // drifting with the school since it began
     let a = 0; try { a = schoolHeading('sei', c0, H); } catch (e){ a = 0; }
@@ -69,6 +73,26 @@ function fuglFlocks(p, H, r, den){
     out.push({id:'fl' + i + '_' + j + '_' + k, p:q, n, mix:fuglMix(mo, lat), age:(H - t0) / (t1 - t0), str, t0, t1, hd:a});
   }
   return out;
+}
+// the place in cell (i, j) where slot k's flock stands: the richest in surface fish of four places in the cell (kept with the strength)
+const FUGL_SPOT = new Map();
+function fuglSpot(key, id, k, i, j, t0, den){
+  if (!den && FUGL_SPOT.has(key)) return FUGL_SPOT.get(key);
+  const C = FUGL.cell; let best = null, bf = -1;
+  for (let q = 0; q < 4; q++){ const c = {x:(i + 0.12 + 0.76 * h2(id, k + 101 + q * 17)) * C, y:(j + 0.12 + 0.76 * h2(id, k + 202 + q * 17)) * C}, F = fuglFood(c, t0, den); if (F > bf){ bf = F; best = c; } }
+  if (!den){ if (FUGL_SPOT.size > 4000) FUGL_SPOT.clear(); FUGL_SPOT.set(key, best); }
+  return best;
+}
+// how strong a flock the place c0 gives at t0 (0-1): the surface fish against the four points round about (kept per cell and slot, so
+// the fish model is asked once; at most 4 000 kept)
+const FUGL_STR = new Map();
+function fuglStr(key, c0, t0, den){
+  if (!den && FUGL_STR.has(key)) return FUGL_STR.get(key);
+  const F = fuglFood(c0, t0, den); let str = 0;
+  if (F >= FUGL.F0){ let m = 0; for (let q = 0; q < 4; q++){ const a = q * Math.PI / 2 + 0.4; m += fuglFood({x:c0.x + Math.cos(a) * FUGL.ring, y:c0.y + Math.sin(a) * FUGL.ring}, t0, den); }
+    m = Math.max(0.5, m / 4); str = Math.max(0, Math.min(1, (F / m - FUGL.R0) / (FUGL.R1 - FUGL.R0))); }
+  if (!den){ if (FUGL_STR.size > 4000) FUGL_STR.clear(); FUGL_STR.set(key, str); }
+  return str;
 }
 // how many of each species in flock f (whole birds, at least one of the largest share)
 function fuglCount(f){

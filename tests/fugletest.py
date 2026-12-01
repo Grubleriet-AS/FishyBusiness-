@@ -62,7 +62,7 @@ async def main():
         # ---- part 2: the 3D view ----
         await pg.wait_for_function("G3.isActive()", timeout=180000)
         await pg.evaluate(FORCE, [{'sule': 0.45, 'krykkje': 0.25, 'maake': 0.30}, 40])
-        await pg.evaluate("() => { const c = G3._debug.cam; c.helm = false; c.yaw = 0; c.pitch = 0.06; c.dist = 34; }")
+        await pg.evaluate("() => { const c = G3._debug.cam; c.helm = false; c.yaw = 0; c.pitch = 0.04; c.dist = 22; }")
         if klipp:
             os.makedirs(os.path.join(OUT, 'fugl'), exist_ok=True)
             await pg.add_style_tag(content="body * { visibility: hidden !important; } canvas { visibility: visible !important; }")
