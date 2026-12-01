@@ -95,4 +95,9 @@ Alt er `hoy` og går som PR til Jonas. U1 kan flettes alene: med `ban_cfg` av og
     - legge inn hemmeligheten `BAN_HMAC_KEY` (lang, tilfeldig tekst) i Supabase under Edge Functions → Secrets;
     - legge ut `save-audit` og `account-delete` i produksjonen etter slippet;
     - refundere i Stripe når en konto stenges.
+- 01.12.2026, kveld: U4 er bygd: agenten skrev tekstene, og økta flettet dem med rettingene etter kontrollen, på grenen `ccr-26223d0c-fiks`.
+  - Ikrafttredelsen er flyttet til 15. januar 2027, så varselet står minst 30 dager selv om slippet går noen dager senere.
+  - Samme gren retter en feil fra U3: `cloudtest` og `lagrefeiltest` var røde, fordi `banCheck` forstyrret oppstarten og loggingen av en avvist lagring.
+  - Testene: `sqltest` har 297 OK, og de 21 testene for skyfila er grønne, også `sportest`. `admintest`, `korrtest`, `cloudtest` og `lagrefeiltest` er grønne etter de siste rettingene.
+  - En jurist bør se på fire ting: refusjonen opp mot § 37, at hashen beholdes ved sletting (også for barn), om § 10 er forholdsmessig, og om en melding i spillet holder som varsel (det sendes ingen e-post).
 

@@ -255,12 +255,12 @@ async function cloudGate(){
     const h = await cloudRpc('tm_hello', {meta:cloudMeta()}); CLOUD.consent = h ? h.consent : null; CLOUD.owned = (h && h.owned) || []; CLOUD.admin = !!(h && h.admin === true); CLOUD.shopOff = !!(h && h.shop === false);   // (shopOff: the shop closed for accounts made after the switch, P5 10.11.2026, 20261110170000_shop_gate.sql)
     if (typeof bootgReport === 'function') bootgReport();   // a start before that locked: told now, before this one builds the game (11-boot.js BOOTG)
     refClaim();   // a friend's invite code, once registered (no wait: the start does not hang on it)
-    if (typeof banCheck === 'function') await banCheck(true);   // a closed account (steg 180): known before the first save is sent
     // the save: which of the game here and the account's goes on (cloudSync)
     if (sessionStorage.getItem('dsb_force')){ sessionStorage.removeItem('dsb_force'); CLOUD.forceNext = true; }   // a game taken back (cloudRestore)
     await cloudClaim(true);   // this device takes the game; the one that had it sends its last state first (cloudClaim)
     const cs = await cloudRpc('save_get', {});
     // (a game the player took back on purpose goes on, whatever the account has: its first save replaces the account's, kept in the history)
+    if (typeof banCheck === 'function') banCheck(true);   // a closed account (steg 180): asked beside the start, not waited for (the first save is minutes away, and a save refused asks again)
     if (cs && cs.data && !CLOUD.forceNext) await cloudSync(cs); else if (cs && cs.data) syncSet(cs.saved_at, 0);
   } catch (e){ console.error(e); }
   cloudGateHide();
@@ -273,6 +273,9 @@ function cloudStart(){
   try { const w = sessionStorage.getItem('dsb_warn'); if (w){ sessionStorage.removeItem('dsb_warn'); setTimeout(() => strikeShow(w), 1500); } } catch (e){}   // (steg 180: ui/10w-fix.js)
   errStart();   // the errors that waited for the game go now, and the hangs are watched (also without the cloud this time: they wait on the device)
   if (!CLOUD.on) return;
+  // the terms that change from 15 January 2027, told once (termsNote); not in the automated tests (#notut, served from this machine only),
+  // whose signed-in stand-ins would otherwise find a dialog they did not open (sportest's start waits for the dialog to close)
+  if (!(typeof NOTUT !== 'undefined' && NOTUT)) setTimeout(termsNote, 25000);
   { const sy = syncGet(); if (sy && sy.rv != null) TAB.rv = sy.rv; }   // the revision this page's game comes from (cloudSaveSoon sends from it)
   // the question waits until the first-start dialog (company and boat names) is done and no other dialog is open
   if (CLOUD.consent == null){ const iv = setInterval(() => { const m = document.getElementById('modal'); if (S.intro && S.boatName && m && m.hidden){ clearInterval(iv); setTimeout(cloudAsk, 1500); } }, 2000); }
@@ -293,6 +296,32 @@ function cloudStart(){
   setInterval(() => { if (!document.hidden && CLOUD.noBeat) cloudCheckHead(); }, 120000); setTimeout(() => { if (CLOUD.noBeat) cloudCheckHead(); }, 20000);
   pushStart(); worldStart(); shopStart(); try { MBC.start(); } catch (e){ console.error(e); } guestGift(); namesApply(); setTimeout(nameCheck, 6000); guestOpenAsk();
   window.addEventListener('pagehide', () => { cloudSaveSoon(true); if (CLOUD.sid) cloudFlush(true); });
+}
+// The terms (§ 5, § 10) and the privacy policy change from 15 January 2027 (steg 180 U4, docs/planer/utestenging.md): the terms' § 13
+// says a material change is told in the game 30 days before (the date gives the release a fortnight). Told once per account on this device (localStorage, or once per page when
+// it cannot be had), to a signed-in account only (not a guest: the terms are accepted when the account is made), and only when nothing
+// else is in the way: no other dialog, not while booting or playing in the time away, the first trip and the statistics question done.
+// It waits up to a quarter of an hour on the page, then leaves it to the next start; not after January (the pages say it themselves)
+const TERMS27 = {key:'dsb_terms_2027', from:Date.UTC(2027, 0, 14, 23), end:Date.UTC(2027, 1, 15), shown:false};   // (from: midnight in Norway)
+function termsNote(tries){
+  if (TERMS27.shown || !CLOUD.on || !CLOUD.user || CLOUD.guest || CLOUD.banned || Date.now() >= TERMS27.end) return;
+  const key = TERMS27.key + ':' + (CLOUD.user.id || '');   // (per account: another account on the same device is told too)
+  try { if (localStorage.getItem(key)) return; } catch (e){}
+  const s = cloudS(), m = document.getElementById('modal');
+  const wait = !s || !s.intro || !s.boatName || CLOUD.consent == null || !m || !m.hidden || (typeof booting === 'function' && booting()) ||
+    (typeof awayQuiet === 'function' && awayQuiet()) || (typeof tutOn === 'function' && tutOn());
+  if (wait){ if ((tries || 0) < 45) setTimeout(() => termsNote((tries || 0) + 1), 20000); return; }
+  TERMS27.shown = true;
+  try { localStorage.setItem(key, String(Date.now())); } catch (e){}
+  // (the pages as buttons, so they are as easy to hit as the dialog's own; in a tab of their own, as in Settings, so the game stays)
+  const now = Date.now() >= TERMS27.from, a = (f, no, en) => '<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + f + '.html#endringer-2027" target="_blank" rel="noopener">' + cloudL(no, en) + '</a>';
+  modal('<div class="ob"><h2>' + cloudL('Nye vilkår', 'New terms') + '</h2><p>' +
+    cloudL((now ? 'Vilkårene og personvernerklæringen er endret fra 15. januar 2027.' : 'Vilkårene og personvernerklæringen endres fra 15. januar 2027.') +
+      ' Det nye gjelder advarsler og stengning når lagringen er endret utenfor spillet, og hvordan du klager.',
+      (now ? 'The terms and the privacy policy have changed from 15 January 2027.' : 'The terms and the privacy policy change from 15 January 2027.') +
+      ' The changes cover warnings and closing an account when the save has been changed outside the game, and how to appeal. The pages are in Norwegian.') +
+    '</p><div class="btns">' + a('vilkar', 'Vilkårene', 'Terms') + a('personvern', 'Personvern', 'Privacy') +
+    '<button class="btn primary" data-close>' + cloudL('OK', 'OK') + '</button></div></div>');
 }
 function cloudAsk(){
   const y = new Date().getFullYear();
@@ -680,7 +709,7 @@ async function cloudSaveSoon(closing, manual){
     if (/ 401$/.test(m)){ CLOUD.e401 = (CLOUD.e401 || 0) + 1; if (CLOUD.e401 === 3) console.error(new Error('save_put4 401 tre ganger på rad: innloggingen er trolig utløpt')); }
     else if (!/ wait$/.test(m)) CLOUD.e401 = 0;
     // (a closed account's save is refused, steg 180: asked, and logged only when that is not why)
-    if (/^save_put4 400$/.test(m) && typeof banCheck === 'function') banCheck(true).then(() => { if (!CLOUD.banned) console.error(e); });
+    if (/^save_put4 400$/.test(m) && typeof banCheck === 'function'){ try { await banCheck(true); } catch (e2){} if (!CLOUD.banned) console.error(e); }
     else if (!/ (wait|timeout|401|408|429|5\d\d)$/.test(m)) console.error(e);
     cloudStatus(navigator.onLine === false ? 'offline' : 'error');
   } finally { CLOUD.saving = false; }
