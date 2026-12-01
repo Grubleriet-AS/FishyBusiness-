@@ -37,6 +37,10 @@
 - **En lagring som ikke kan leses** (feil format, over 12 MB utpakket, et tall ingen konto kan ha) noteres og merkes ikke; kortet i admin viser hvor mange.
 - **Kontoen uten bevart lagring fra før** («kvotebaronen»): korrigeringen `nullstill` i fanen Korrigering (`resetApply` i `core/03-simulation.js`, Jonas 30.11.2026: «A»). Alle båtene går ut av rederiet (hjemlene tilbake til registeret), én båt av typen admin oppgir, ligger som levert i hjemhavna, kontiene tømmes, og lånet og kassa settes til det regnskapet viste før første brudd. Kassa flyttes med én postering, så rekka er hel; merkene fjernes av Jonas etterpå.
 
+## Korrigeringen gjør kontoen ren fra da av (01.12.2026, `20261201150000_nullstill_ren.sql`)
+
+«kvotebaronen» ble satt tilbake med `nullstill` 01.12.2026 kl. 10:26 UTC og skrev 999 999 999 kr inn i lagringen 17 minutter senere. Revisjonen merket det, men kunne ikke sette ham tilbake: bruddene fra før korrigeringen lå fortsatt i de siste 250 posteringene, så ingen lagring etter den var hel, og `clean_at` ble aldri satt. Jonas: «Ja, kjør på. Denne juksingen må stoppes». Nå tar `audit_done` bruddene fra før en `nullstill` (spillets klokke da, `fixes.result.t`) som sett, starter driften på nytt, holder på den første hele lagringen etter korrigeringen (`save_keep` med `keep`) og fjerner merkene «Regnskapet» og «Kronene». Et nytt brudd etter det settes tilbake til den lagringen, når bryteren er på (den ble slått på 01.12.2026 kl. 14:00 UTC på Jonas' ord).
+
 ## Den uavhengige kontrollen (30.11.2026)
 
 Kontrollen sjekket de fem punktene og fant feil som er rettet og står i `tests/sqltest.py`, `tests/unit/bokrevisjon.test.mjs` og `tests/korrtest.py`:
