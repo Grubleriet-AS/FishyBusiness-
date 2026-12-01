@@ -38,6 +38,7 @@
   // why the bank says too little equity, in figures (the same sum as deal() in core/03-simulation.js): the share of the price it asks,
   // what the trade-in counts for once it has paid off the debt, what you have in the account and the savings, and the top-up
   function eqDetail(x, price, ti){
+    if (x.why === 'cap') return capDetail(x, price, ti);
     if (x.why !== 'eq') return '';
     const have = Math.max(0, S.cash) + bankS().spare, pct = Math.round((x.inn ? 0.2 - INN : 0.2) * 100), used = !x.inn && S.inUsed;
     return '<p class="ph-note" data-eqdetail="1">' + L('Slik er det regnet: banken vil ha ' + pct + ' % av prisen (' + kr(price * pct / 100) + ') i egenkapital.', 'How it is counted: the bank wants ' + pct + '% of the price (' + kr(price * pct / 100) + ') in equity.') +
@@ -45,6 +46,13 @@
       ' ' + L('Du trenger ' + kr(x.eqMin) + ' (egenkapitalen og 5 000 kr som blir stående på kontoen) og har ' + kr(have) + ' i kassa og på sparekontoen (skattekontoen teller ikke).', 'You need ' + kr(x.eqMin) + ' (the equity and 5 000 kr left in the account) and have ' + kr(have) + ' in the account and the savings (the tax account does not count).') +
       (used ? ' ' + L('Toppfinansieringen fra Kystfondet er brukt: den gis bare på den første båten med egen kvote.', 'Kystfondet\'s top-up is used: it is given only on the first boat with a quota of your own.') :
         !x.inn && S.fleet.some(v => vget(v, 'lic')) ? ' ' + L('Toppfinansieringen fra Kystfondet gis bare på den første båten med egen kvote, og rederiet har alt en.', 'Kystfondet\'s top-up is given only on the first boat with a quota of your own, and the company has one already.') : '') + '</p>';
+  }
+  // why the bank says it lends no more, in figures (01.12.2026, Julian on Discord; the same sum as deal()): the fleet with the new boat and
+  // without the trade-in, 80 % of it (and Kystfondet's top-up), the debt the purchase would leave, and what is missing
+  function capDetail(x, price, ti){
+    const fv = S.fleet.reduce((a, v) => a + vesselValue(v), 0) - ti + price, top = x.inn ? price * INN : 0, lim = fv * 0.8 + top, after = debt() - x.payoff + x.loanNeed, miss = Math.max(0, Math.ceil((after - lim) / 1000) * 1000);
+    return '<p class="ph-note" data-capdetail="1">' + L('Slik er det regnet: med den nye båten' + (ti ? ' og uten innbyttet' : '') + ' er flåten verdt ' + kr(fv) + '. Banken lar all gjeld være høyst 80 % av det, ' + kr(fv * 0.8) + (top ? ', og Kystfondet kan legge til ' + kr(top) : '') + '. Etter kjøpet ville gjelda vært ' + kr(after) + '.', 'How it is counted: with the new boat' + (ti ? ' and without the trade-in' : '') + ' the fleet is worth ' + kr(fv) + '. The bank keeps all debt within 80 % of that, ' + kr(fv * 0.8) + (top ? ', and Kystfondet can add ' + kr(top) : '') + '. After the purchase the debt would be ' + kr(after) + '.') +
+      (miss ? ' ' + L('Du mangler ' + kr(miss) + ': ha så mye mer på kontoen eller sparekontoen, bytt inn en båt, eller velg en rimeligere båt. (Å betale ned lånet med pengene du har, hjelper ikke her: da trenger kjøpet like mye mer lån.)', 'You are ' + kr(miss) + ' short: have that much more in the account or the savings, trade in a boat, or choose a cheaper one. (Paying down the loan with the money you have does not help here: the purchase then needs as much more loan.)') : '') + '</p>';
   }
   // ---- «Dette endrer seg» (steg 151, K3 of docs/planer/regler-i-klartekst.md): what a purchase changes, from rmBuy (core/03l-room.js),
   // over the button that makes it. The group, this year's cod before and after with what the seller has fished, who may fish on the
