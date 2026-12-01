@@ -51,7 +51,7 @@ function strikeNote(d){
 // migration answers 404, and nothing follows
 const BAN = {at:0, shown:false};
 async function banCheck(now){
-  if (typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user || CLOUD.guest) return;
+  if (typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user) return;   // (a guest's save is read too, and can be closed)
   if (!now && Date.now() - BAN.at < 9 * 60000) return;
   BAN.at = Date.now();
   let r; try { r = await cloudRpc('ban_state', {}); } catch (e){ return; }
@@ -61,10 +61,11 @@ async function banCheck(now){
   if (BAN.shown || typeof modal !== 'function') return;
   const m = $('modal'); if (!m || !m.hidden) { BAN.at = 0; return; }   // (another dialog is up: asked again at the next round)
   BAN.shown = true;
-  const at = r.at ? new Date(r.at).toLocaleDateString(cloudL('nb-NO', 'en-GB')) : '';
+  const at = r.at ? new Date(r.at).toLocaleDateString(cloudL('nb-NO', 'en-GB')) : '', mx = Number(r.max) > 0 ? Number(r.max) : 0;
+  const after = mx ? cloudL(' etter ' + (mx === 1 ? 'én advarsel' : mx + ' advarsler'), ' after ' + (mx === 1 ? 'one warning' : mx + ' warnings')) : '';
   modal('<div class="ob"><h2>' + cloudL('Kontoen er stengt', 'The account is closed') + '</h2><p>' +
-    cloudL('Lagringen på denne kontoen er endret utenfor spillet etter to advarsler, og kontoen er stengt' + (at ? ' fra ' + at : '') + '. Spillet lagres ikke lenger i skyen, og rederiet er ute av topplistene og markedene. Du kan fortsatt spille på denne enheten.',
-      'The save on this account was changed outside the game after two warnings, and the account is closed' + (at ? ' from ' + at : '') + '. The game is no longer saved to the cloud, and the company is out of the leaderboards and the markets. You can still play on this device.') + '</p><p>' +
+    cloudL('Lagringen på denne kontoen er endret utenfor spillet' + after + ', og kontoen er stengt' + (at ? ' fra ' + at : '') + '. Spillet lagres ikke lenger i skyen, og rederiet er ute av topplistene og markedene. Du kan fortsatt spille på denne enheten.',
+      'The save on this account was changed outside the game' + after + ', and the account is closed' + (at ? ' from ' + at : '') + '. The game is no longer saved to the cloud, and the company is out of the leaderboards and the markets. You can still play on this device.') + '</p><p>' +
     cloudL('Mener du at dette er feil, skriv til oss under Tilbakemelding. Et menneske ser på saken.', 'If you think this is wrong, write to us under Feedback. A person looks at the case.') + '</p>' +
     '<div class="btns"><button class="btn" data-close>' + cloudL('Lukk', 'Close') + '</button><button class="btn primary" id="banFb" data-close>' + cloudL('Skriv tilbakemelding', 'Write feedback') + '</button></div></div>');
   const b = $('banFb'); if (b) b.addEventListener('click', () => { try { PHONE.open('tilbake'); } catch (e){ console.error(e); } });

@@ -5,8 +5,11 @@
 -- og start arbeidet.»
 --
 -- What counts is a proof only: a mark of the kind 'bok' (20261130150000_bokrevisjon.sql, a break in the chain of balances or a drift
--- that rose), whatever its size. Each new mark is one warning (strikes); the same breach read again is not a new mark (save_audit.sig),
--- and a mark the admin takes away as wrong («Fjern merket») takes its warning back. A warning counts for ban_cfg.strike_days.
+-- that rose), whatever its size. A new breach (a new mark, or another breach on the open mark: cheat_flag counts it in n) is one
+-- warning (strikes), but only once the game has been told of the warnings before it (strikes.seen_at, set when the row 'tilbake' that
+-- carried the number is done): what the player writes in before he has been told, is the same case. With bok_cfg off nothing is set
+-- back and nobody is told, so there is never more than one warning. The same breach read again is not a new one (save_audit.sig), and
+-- a mark the admin takes away as wrong («Fjern merket») takes its warning back. A warning counts for ban_cfg.strike_days.
 --   warning 1 and 2   the save is set back as before (bok_restore), and the row 'tilbake' the game reads carries the number
 --                     (fixes.data: strike, max), so the game can say «Advarsel 1 av 2»
 --   the third proof   a proposal in bans ('forslag'). Closing an account has a legal effect (GDPR art. 22; players from 13 years):
@@ -31,7 +34,8 @@ insert into public.ban_cfg (id) values (true) on conflict do nothing;
 create table if not exists public.strikes (
   id bigint generated always as identity primary key,
   player_id text not null references public.players (id) on delete cascade,
-  flag_id bigint, at timestamptz not null default now(), revoked_at timestamptz, note text);
+  flag_id bigint, at timestamptz not null default now(), revoked_at timestamptz, note text,
+  seen_at timestamptz);                       -- when the game was told (the row 'tilbake' with its number done)
 create index if not exists strikes_player on public.strikes (player_id);
 
 create table if not exists public.bans (
@@ -62,11 +66,28 @@ create or replace function public.strikes_live(p text) returns int language sql 
 
 -- a proposal set, by the admin or by the switch: the account is out of the lists from now on
 create or replace function public.ban_activate(bid bigint, who text) returns boolean language plpgsql security definer set search_path = public as $$
-declare b bans;
+declare b bans; l listings; hb bids;
 begin
   update bans set status = 'aktiv', set_at = now(), set_by = who where id = bid and status = 'forslag' returning * into b;
   if b.id is null then return false; end if;
   if exists (select 1 from players x where x.id = b.player_id) then perform cheat_flag(b.player_id, 'ban', 0, jsonb_build_object('ban', b.id)); end if;
+  -- nothing goes on to another account through the markets (Kystmegleren and the quota market share listings and bids): the account's
+  -- open listings close as a listing without a seller does (listing_settle: the bid held is given back to the bidder), and its own bids
+  -- held are given back, the listing's top then the highest bid still held
+  for l in select * from listings x where x.seller = b.player_id and x.state = 'open' for update loop
+    update listings set state = 'cancelled', settled_at = now() where id = l.id;
+    insert into broker_ledger (player_id, kind, listing, kr, data) select q.player_id, 'release', l.id, q.kr + q.fee, jsonb_build_object('name', l.name, 'why', 'gone')
+      from bids q where q.listing = l.id and q.state = 'held';
+    update bids set state = 'released' where listing = l.id and state = 'held';
+    insert into broker_ledger (player_id, kind, listing, kr, data) values (b.player_id, 'back', l.id, 0, jsonb_build_object('vid', l.vid, 'name', l.name, 'why', 'cancelled'));
+  end loop;
+  for hb in select * from bids x where x.player_id = b.player_id and x.state = 'held' for update loop
+    update bids set state = 'released' where id = hb.id;
+    update listings x set top_kr = t.kr, top_player = t.player_id from (select null::int) d
+      left join lateral (select y.kr, y.player_id from bids y where y.listing = hb.listing and y.state = 'held' order by y.kr desc limit 1) t on true
+     where x.id = hb.listing and x.state = 'open';
+    insert into broker_ledger (player_id, kind, listing, kr, data) values (b.player_id, 'release', hb.listing, hb.kr + hb.fee, jsonb_build_object('why', 'gone'));
+  end loop;
   return true;
 end $$;
 
@@ -80,12 +101,15 @@ begin
   return true;
 end $$;
 
--- a new mark 'bok' is one warning; the one past the last warning proposes closing
+-- a new breach is one warning, once the game has been told of those before it; the one past the last warning proposes closing
 create or replace function public.strike_on_flag() returns trigger language plpgsql security definer set search_path = public as $$
 declare c ban_cfg; n int; bid bigint;
 begin
-  if new.kind <> 'bok' then return null; end if;
+  if new.kind <> 'bok' or new.cleared_at is not null then return null; end if;
+  if tg_op = 'UPDATE' and new.n <= old.n then return null; end if;
   select * into c from ban_cfg limit 1;
+  if exists (select 1 from strikes s where s.player_id = new.player_id and s.revoked_at is null and s.seen_at is null
+               and s.at > now() - make_interval(days => c.strike_days)) then return null; end if;
   insert into strikes (player_id, flag_id, at) values (new.player_id, new.id, now());
   n := strikes_live(new.player_id);
   if n > c.max_strikes and not exists (select 1 from bans b where b.player_id = new.player_id and b.status in ('forslag', 'aktiv')) then
@@ -98,7 +122,19 @@ begin
   return null;
 end $$;
 drop trigger if exists cheat_flags_strike on public.cheat_flags;
-create trigger cheat_flags_strike after insert on public.cheat_flags for each row execute function public.strike_on_flag();
+create trigger cheat_flags_strike after insert or update of n on public.cheat_flags for each row execute function public.strike_on_flag();
+
+-- the game has been told: the row 'tilbake' with the number is done (fix_done from the game, or the audit closing it when the game has
+-- saved a whole save from the one put back)
+create or replace function public.strike_seen() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.kind = 'tilbake' and new.done_at is not null and old.done_at is null and new.data ? 'strike' then
+    update strikes set seen_at = now() where player_id = new.player_id and seen_at is null and revoked_at is null and at <= new.created_at;
+  end if;
+  return null;
+end $$;
+drop trigger if exists fixes_strike_seen on public.fixes;
+create trigger fixes_strike_seen after update of done_at on public.fixes for each row execute function public.strike_seen();
 
 -- «Fjern merket» by the admin: a mark 'bok' taken away as wrong takes its warning back (the audit itself takes marks away when an
 -- account comes back whole, or after the admin's 'nullstill': those warnings stand); a mark 'ban' taken away ends the closing
@@ -133,9 +169,12 @@ end $$;
 drop trigger if exists fixes_strike on public.fixes;
 create trigger fixes_strike before insert on public.fixes for each row execute function public.strike_on_fix();
 
--- the closed account's own writes are refused, once per statement (the server's own work has no player: pid() is null)
+-- the closed account's own writes are refused, once per statement (the server's own work has no player: pid() is null). An update
+-- made by a trigger is let through: deleting the account (delete_me2) sets the player to null in purchases, listings and tows by their
+-- foreign keys, and the right to have the account deleted stands for a closed one too
 create or replace function public.ban_block() returns trigger language plpgsql security definer set search_path = public as $$
 begin
+  if tg_op = 'UPDATE' and pg_trigger_depth() > 1 then return null; end if;
   if banned(pid()) then raise exception 'banned'; end if;
   return null;
 end $$;
@@ -215,7 +254,7 @@ begin
 end $$;
 
 revoke all on function public.banned(text), public.strikes_live(text), public.ban_activate(bigint, text), public.ban_end(bigint, text, text, text),
-  public.strike_on_flag(), public.strike_on_clear(), public.strike_on_fix(), public.ban_block(), public.ban_state(), public.admin_ban_list(),
+  public.strike_on_flag(), public.strike_seen(), public.strike_on_clear(), public.strike_on_fix(), public.ban_block(), public.ban_state(), public.admin_ban_list(),
   public.admin_ban_set(bigint, boolean, text), public.admin_ban_lift(bigint, text), public.admin_ban_cfg(boolean, int, timestamptz), public.ban_tidy()
   from public, anon, authenticated;
 grant execute on function public.ban_state(), public.admin_ban_list(), public.admin_ban_set(bigint, boolean, text), public.admin_ban_lift(bigint, text),

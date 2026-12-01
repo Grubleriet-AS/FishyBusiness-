@@ -255,6 +255,7 @@ async function cloudGate(){
     const h = await cloudRpc('tm_hello', {meta:cloudMeta()}); CLOUD.consent = h ? h.consent : null; CLOUD.owned = (h && h.owned) || []; CLOUD.admin = !!(h && h.admin === true); CLOUD.shopOff = !!(h && h.shop === false);   // (shopOff: the shop closed for accounts made after the switch, P5 10.11.2026, 20261110170000_shop_gate.sql)
     if (typeof bootgReport === 'function') bootgReport();   // a start before that locked: told now, before this one builds the game (11-boot.js BOOTG)
     refClaim();   // a friend's invite code, once registered (no wait: the start does not hang on it)
+    if (typeof banCheck === 'function') await banCheck(true);   // a closed account (steg 178): known before the first save is sent
     // the save: which of the game here and the account's goes on (cloudSync)
     if (sessionStorage.getItem('dsb_force')){ sessionStorage.removeItem('dsb_force'); CLOUD.forceNext = true; }   // a game taken back (cloudRestore)
     await cloudClaim(true);   // this device takes the game; the one that had it sends its last state first (cloudClaim)
@@ -677,8 +678,9 @@ async function cloudSaveSoon(closing, manual){
     const m = e.message || '';
     if (/ 401$/.test(m)){ CLOUD.e401 = (CLOUD.e401 || 0) + 1; if (CLOUD.e401 === 3) console.error(new Error('save_put4 401 tre ganger på rad: innloggingen er trolig utløpt')); }
     else if (!/ wait$/.test(m)) CLOUD.e401 = 0;
-    if (/^save_put4 400$/.test(m) && typeof banCheck === 'function') banCheck(true);   // (a closed account's save is refused: steg 178)
-    if (!/ (wait|timeout|401|408|429|5\d\d)$/.test(m)) console.error(e);
+    // (a closed account's save is refused, steg 178: asked, and logged only when that is not why)
+    if (/^save_put4 400$/.test(m) && typeof banCheck === 'function') banCheck(true).then(() => { if (!CLOUD.banned) console.error(e); });
+    else if (!/ (wait|timeout|401|408|429|5\d\d)$/.test(m)) console.error(e);
     cloudStatus(navigator.onLine === false ? 'offline' : 'error');
   } finally { CLOUD.saving = false; }
 }
