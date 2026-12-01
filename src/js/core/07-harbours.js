@@ -435,7 +435,13 @@ function berthPath0(from, bp, mm){
   const m0 = (bp.Bb || 3) / 2, Lm = bp.Lb || 10, Bm = bp.Bb || 3; let PL = null;
   for (const [o, r] of [[Math.max(B, (Lm / 2 + 1) / 1000), Bm / 2 + 0.5 + Lm / 2], [B, m0]]){ const q = {x:P1.x - fw.x * 1.5 * L + F.nx * o, y:P1.y - fw.z * 1.5 * L + F.nz * o};
     if (!berthBlocked(q, m0) && berthClear(q, P1, 0.5) && (r <= m0 || !berthBlocked(q, r))){ PL = q; break; } }
-  if (!PL) PL = {x:P1.x + F.nx * 3 * B, y:P1.y + F.nz * 3 * B};
+  // (and that point straight out with her whole hull, and a metre round it, clear of the land: three beams as before where it is, else
+  // nearer the quay. The plant's quay in Ålesund lies in a pocket with both points astern of it on land, and three beams out the 21 m
+  // boat's after half lay over the tongue of land 28 m off the quay, 01.12.2026, tools/autonav/benk.py «land ut fra kai»; 18 places along
+  // the coast take this point for her, and the bench's touches on the way out there went from 18 to 2, tests/kaiut.py)
+  if (!PL){ const fx = fw.x, fz = fw.z, foot = q => { for (let a = -Lm / 2 - 1; a <= Lm / 2 + 1 + 1e-6; a += Math.max(1, Lm / 12)) for (const bb of [-Bm / 2 - 1, 0, Bm / 2 + 1]){ if (isLand({x:q.x + (fx * a + F.nx * bb) / 1000, y:q.y + (fz * a + F.nz * bb) / 1000})) return false; } return true; };
+    for (const k of [3, 2.5, 2, 1.5, 1]){ const q = {x:P1.x + F.nx * k * B, y:P1.y + F.nz * k * B}; if (foot(q)){ PL = q; break; } }
+    if (!PL) PL = {x:P1.x + F.nx * 3 * B, y:P1.y + F.nz * 3 * B}; }
   // (with mm, the way in from the sea: her draught under her too, outside the harbour as groundCheck has it; at Vannareid the way round the
   // plant's quay ran into the shallows at the lowest tide, and the way round those passed 5 m from the quay's corner)
   const bk = mm ? m : 0, gnd = (a, b) => { if (!mm) return false; try { return !!groundCheck(a, b); } catch (e){ return false; } }, clr = (a, b) => berthClear(a, b, m, bk) && !gnd(a, b);

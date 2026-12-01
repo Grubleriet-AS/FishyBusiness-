@@ -6,6 +6,9 @@
        ['Båter under 13 meter kan lande 10 tonn makrell i året når eieren er om bord. Mine kvoter viser hvor mye som er igjen.', 'Boats under 13 metres may land 10 tonnes of mackerel a year with the owner aboard. My quotas shows how much is left.'],
        ['Velg makrell på CHIRP eller sonar for å se makrellstimene i ekkoloddet. «Alle» viser bunnfisken som før.', 'Pick mackerel on CHIRP or sonar to see the mackerel schools on the echo sounder. «All» shows the bottom fish as before.'],
        ['Fiskeguiden har makrellen og en side for harpa, og merket «Arter levert» har fått et trinn til.', 'The Fiskeguide has the mackerel and a page for the harp, and the badge «Species landed» has one more step.']]],
+    ['kaiut-011226', '01.12.2026', 'Ut fra trange kaier', 'Out from tight quays', [
+       ['Ved kaier som ligger innerst i en lomme, går de større båtene ikke lenger så langt ut fra kaia før de svinger, og holder seg klar av land. Gjelder blant annet mottakene i Ålesund, Henningsvær, Gjesvær og Ballstad.', 'At quays deep in a pocket the larger boats no longer go as far out from the quay before they turn, and keep clear of the land. Among others at the plants in Ålesund, Henningsvær, Gjesvær and Ballstad.']
+    ]],
     ['alesund-011226', '01.12.2026', 'Ålesund: ny kai for utstyrsbutikken og verftet', 'Ålesund: a new quay for the tackle shop and the yard', [
        ['Utstyrsbutikken og verftet i Ålesund har flyttet til en kai med bedre innseiling, et par hundre meter unna. Båter som hadde dem som havn eller hjemsted, finner dem som før.', 'The tackle shop and the yard in Ålesund have moved to a quay with a better way in, a couple of hundred metres off. Boats that had them as port or home find them as before.']
     ]],
