@@ -263,7 +263,7 @@
     // (Ø3c: a terrain mesh's heights, forest and land cover worked out round the eye as buildTerrain does, timed, with a hash of what
     // came out, so a change in meshRows can be shown to give the same mesh)
     glMB:() => Math.round((GLMEM.b + GLMEM.t) / 1048576),
-    _debug:{get bv(){ return bv; },
+    _debug:{get bv(){ return bv; }, get flk(){ return FLK; },
       // the ground drawn round a unit's back and sides (tests/enhetshot.py, 13.11.2026): points on the block's back and sides (where its
       // fine patch has a row of points) and 0.5 to 6 m out from them
       // (the front 6 m left out, where the quay meets the water), on land the map has at 0.5 m and up; low counts those where the

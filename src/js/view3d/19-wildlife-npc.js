@@ -19,6 +19,13 @@
         for (const [k, zc] of [['gullG', null], ['gullB', [0.16, 0.17, 0.19]]]) W[k] = {body:mk('body', zc), armR:mk('armR', zc), handR:mk('handR', zc), armL:mk('armL', zc), handL:mk('handL', zc)};
       }
     }
+    // the northern gannet from Blender (tools/wild/sule.py, steg 182), its parts as the gull's
+    if (typeof glbHas === 'function' && glbHas('sule')){
+      const G = glbLoad('sule'), ex = (G && G.ex) || {}, mk = nm => { const o = glbPart('sule', nm); if (!o) return null; const n = o.p.length / 3, c = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) c[i * 3 + k] = o.c[i * 4 + k];
+        return {pb:buf(asF32(o.p)), cb:buf(c), n}; };
+      if (ex.shoulder && ex.wrist){ W.S = {sh:ex.shoulder, wr:ex.wrist}; W.sule = {body:mk('body'), armR:mk('armR'), handR:mk('handR'), armL:mk('armL'), handL:mk('handL')}; }
+    }
     const prof = s => Math.sin(Math.min(1, s * 1.15) * Math.PI) ** 0.6 * (s > 0.85 ? 1 - (s - 0.85) * 4 : 1) + 0.05;
     m = MB(); bodyLoft(m, 1.7, 0.28, prof, [0.2, 0.22, 0.25], [0.55, 0.57, 0.6]); m.tri([0, 0.2, -0.02], [0, 0.45, 0.14], [0, 0.2, 0.28], [0.18, 0.2, 0.22]); W.porpoise = m.mesh();
     m = MB(); bodyLoft(m, 7, 0.95, prof, [0.05, 0.05, 0.06], [0.92, 0.92, 0.9]); m.tri([0, 0.75, -0.5], [0, 2.4, 0.35], [0, 0.75, 0.6], [0.05, 0.05, 0.06]); m.box(0.55, 0.35, -2.4, 0.08, 0.35, 0.7, [0.95, 0.95, 0.93], 0); m.box(-0.55, 0.35, -2.4, 0.08, 0.35, 0.7, [0.95, 0.95, 0.93], 0); W.orca = m.mesh();
@@ -98,6 +105,128 @@
         }
       }
     }
+  }
+  // ---------- the seabird feeding flocks (steg 182; core/12s-fugl.js says where and when, this draws the birds) ----------
+  // Jonas 01.12.2026: «fugler må vises på en realistisk måte i 3d visningen med gode animasjoner og oppførsel som virker ekte basert på den
+  // virkelige verden». The behaviour from the sources (docs/planer/radar.md, «Kildene for fuglene»):
+  //   gannet: searches 12-27 m up with a few beats (3.9 a second) and a glide, tips over and plunges near vertically from 11-60 m (37 on
+  //     average), the wings swept back and folded flat at the entry, at about 24 m/s from 30 m (free fall), under for about 6 s at a
+  //     mackerel school, then on the surface, and off again with a short run on the water into the wind;
+  //   kittiwake: low, about 4 beats a second, hovers into the wind and dips or plunges shallowly at the surface;
+  //   gulls: circle and glide (2.5 beats a second), seize at the surface, and sit on the water;
+  //   terns (common and arctic): hover 1-6 m up and plunge shallowly (to half a metre), 3 beats a second (drawn when the tern model is in).
+  // Not found in the sources, so set here: how long a gannet sits after a dive (4-12 s), the run's length (about 15 m), the share of gulls
+  // sitting (a third). The whole bird only within FLK.near m of the eye (at most FLK.max of them), a white point further out to FLK.far.
+  const FLK = {on:!/life0/.test(location.hash) && !(typeof PGFX !== 'undefined' && PGFX.off.life), near:240, far:2600, max:26, F:[], at:-1e9, pts:0, drawn:0, ms:0};
+  const FSPL = {x:new Float64Array(240), y:new Float64Array(240), z:new Float64Array(240), vx:new Float64Array(240), vy:new Float64Array(240), vz:new Float64Array(240), age:new Float64Array(240).fill(99), life:new Float64Array(240).fill(1), n:0};
+  function flkSplash(x, y, z, k, up){ for (let i = 0; i < k; i++){ const j = FSPL.n = (FSPL.n + 1) % 240; FSPL.x[j] = x + (Math.random() - 0.5) * 0.3; FSPL.y[j] = y; FSPL.z[j] = z + (Math.random() - 0.5) * 0.3; FSPL.vx[j] = (Math.random() - 0.5) * 1.6; FSPL.vz[j] = (Math.random() - 0.5) * 1.6; FSPL.vy[j] = up * (0.6 + Math.random() * 0.8); FSPL.age[j] = 0; FSPL.life[j] = 0.5 + Math.random() * 0.7; } }
+  const flkH = (a, b) => hash((a * 2654435761) ^ (b * 40503) ^ 0x9e37);
+  // a bird's wings: the arm's beat a1 and the hand's a2 about the body's long axis (as the gull's), and how far both are swept back
+  // (sw, 0 open to 1.5 folded along the body)
+  function flkBird(K, R, Mb, a1, a2, sw){
+    drawLit(K.body, Mb);
+    for (const sd of [1, -1]){
+      const Ma = chain(Mb, M4.T(R.sh[0] * sd, R.sh[1], R.sh[2]), M4.RY(-sw * sd), M4.RZ(a1 * sd)); drawLit(sd > 0 ? K.armR : K.armL, Ma);
+      drawLit(sd > 0 ? K.handR : K.handL, chain(Ma, M4.T((R.wr[0] - R.sh[0]) * sd, R.wr[1] - R.sh[1], R.wr[2] - R.sh[2]), M4.RY(-sw * 0.9 * sd), M4.RZ(a2 * sd)));
+    }
+  }
+  // flap-and-glide: the beat a share of the time (on), the rest gliding with the wings held a little up
+  function flkWings(t, f, hz, amp, on, ph){
+    const cyc = 3.2 + 2.4 * f, c = ((t + ph * 7) % cyc) / cyc, beating = c < on, pw = t * hz * 2 * Math.PI + ph * 9, w = pw + 0.3 * Math.sin(pw);
+    return beating ? [0.1 + amp * Math.sin(w), 0.45 * Math.sin(w - 0.8), Math.cos(w)] : [0.06 + 0.03 * Math.sin(t * 1.3 + ph), -0.12 + 0.03 * Math.sin(t * 1.1 + ph), 0];
+  }
+  // the pose of one bird of a flock at t: {x, y, z, hd (heading, grid), pitch, roll, a1, a2, sw, vis, on (on the water)} in world metres
+  function flkPose(sp, f, i, c, R, t){
+    const h = q => flkH(i * 31 + q, f.seed), wd = env.windDir || [1, 0], into = Math.atan2(-wd[0], wd[1]);
+    const ang0 = h(1) * 2 * Math.PI, dir = h(2) < 0.5 ? 1 : -1;
+    const circ = (tt, r, hgt, w) => { const a = ang0 + dir * w * tt; return {x:c[0] + Math.cos(a) * r, z:c[2] + Math.sin(a) * r, hd:Math.atan2(-Math.sin(a) * dir, Math.cos(a) * dir), y:hgt}; };
+    if (sp === 'sule'){
+      const hs = 14 + 13 * h(3), hd0 = 15 + 30 * h(4), r = R * (0.4 + 0.6 * h(5)), w = 7.5 / r;   // (about 7.5 m/s along the circle while it searches)
+      const Tt = 0.9, Td = Math.sqrt(2 * hd0 / 9.81), Tu = 4.5 + 3.5 * h(6), Ts = 4 + 8 * h(7), Tk = 2.2, Tc = 7, Tsr = 10 + 14 * h(8), P = Tsr + Tt + Td + Tu + Ts + Tk + Tc;
+      const tc = (t + h(9) * P) % P, k = Math.floor((t + h(9) * P) / P);
+      const e = circ(k * P + Tsr, r, hs, w);   // where it tips over
+      let q = tc;
+      if (q < Tsr){ const a = circ(k * P + q, r, hs, w), W = flkWings(t, h(10), 3.9, 0.5, 0.45, h(11)); return {x:a.x, y:a.y + W[2] * -0.06, z:a.z, hd:a.hd, pitch:0.02, roll:-dir * 0.28, a1:W[0], a2:W[1], sw:0, vis:true}; }
+      q -= Tsr;
+      if (q < Tt){ const u = q / Tt; return {x:e.x, y:hs + (hd0 - hs) * u * 0.0 + 1.5 * u, z:e.z, hd:e.hd, pitch:-1.35 * u * u, roll:0, a1:0.25 * (1 - u), a2:-0.2 * u, sw:0.7 * u, vis:true}; }
+      q -= Tt;
+      const top = hs + 1.5;
+      if (q < Td){ const u = q / Td, y = top - (top / (Td * Td)) * q * q; return {x:e.x + Math.sin(e.hd) * 3 * u, y:Math.max(0, y), z:e.z - Math.cos(e.hd) * 3 * u, hd:e.hd, pitch:-1.42, roll:0, a1:0.05, a2:-0.15, sw:0.7 + 0.8 * Math.min(1, u * 1.4), vis:true, dive:true}; }
+      q -= Td;
+      const ex = e.x + Math.sin(e.hd) * 3, ez = e.z - Math.cos(e.hd) * 3;
+      if (q < Tu) return {x:ex, y:-2, z:ez, hd:e.hd, vis:false, under:true, uq:q};
+      q -= Tu;
+      if (q < Ts) return {x:ex, y:0, z:ez, hd:into + 0.3 * Math.sin(q * 0.3 + h(12)), pitch:0.05, roll:0, a1:-0.1, a2:-0.25, sw:1.45, vis:true, on:true, pop:q < 0.4};
+      q -= Ts;
+      if (q < Tk){ const u = q / Tk, d = 16 * u * u, W = [0.1 + 0.85 * Math.sin(t * 4.6 * 2 * Math.PI), 0.5 * Math.sin(t * 4.6 * 2 * Math.PI - 0.8)];
+        return {x:ex + Math.sin(into) * d, y:Math.max(0, 3.2 * (u - 0.45) / 0.55) * (u > 0.45 ? 1 : 0), z:ez - Math.cos(into) * d, hd:into, pitch:0.12, roll:0, a1:W[0], a2:W[1], sw:0, vis:true, run:u < 0.55}; }
+      q -= Tk;
+      const u = q / Tc, s3 = u * u * (3 - 2 * u), x0 = ex + Math.sin(into) * 16, z0 = ez - Math.cos(into) * 16, a = circ((k + 1) * P, r, hs, w), W = flkWings(t, h(10), 3.9, 0.55, 0.8, h(11));
+      return {x:x0 + (a.x - x0) * s3, y:3.2 + (hs - 3.2) * s3, z:z0 + (a.z - z0) * s3, hd:Math.atan2(a.x - x0, -(a.z - z0)) * (1 - s3) + a.hd * s3, pitch:0.15 * (1 - s3), roll:0, a1:W[0], a2:W[1], sw:0, vis:true};
+    }
+    if (sp === 'krykkje'){
+      // low over the flock: around and into the wind, hovering, then a dip to the surface and up
+      const r = R * (0.2 + 0.6 * h(3)), hs = 4 + 6 * h(4), P = 8 + 6 * h(5), tc = (t + h(6) * P) % P, k = Math.floor((t + h(6) * P) / P), w = 6.5 / Math.max(8, r);
+      const a = circ(k * P + Math.min(tc, P * 0.55), r, hs, w), W = flkWings(t, h(7), 4.0, 0.5, 0.85, h(8));
+      if (tc < P * 0.55) return {x:a.x, y:hs + 0.6 * Math.sin(t * 0.9 + i), z:a.z, hd:a.hd, pitch:0, roll:-dir * 0.25, a1:W[0], a2:W[1], sw:0, vis:true};
+      const q = (tc - P * 0.55) / (P * 0.45), Wh = [0.15 + 0.6 * Math.sin(t * 5 * 2 * Math.PI + i), 0.4 * Math.sin(t * 5 * 2 * Math.PI + i - 0.8)];
+      if (q < 0.4) return {x:a.x, y:hs, z:a.z, hd:into, pitch:0.25, roll:0, a1:Wh[0], a2:Wh[1], sw:0, vis:true};   // hovering into the wind
+      const u = (q - 0.4) / 0.6, y = hs * (1 - Math.sin(Math.min(1, u * 1.6) * Math.PI / 2)) + (u > 0.62 ? hs * 0.9 * (u - 0.62) / 0.38 : 0);
+      return {x:a.x + Math.sin(into) * 4 * u, y:Math.max(0.05, y), z:a.z - Math.cos(into) * 4 * u, hd:into, pitch:u < 0.6 ? -0.7 : 0.4, roll:0, a1:u < 0.6 ? 0.9 : Wh[0], a2:u < 0.6 ? 0.2 : Wh[1], sw:u < 0.6 ? 0.35 : 0, vis:true, dip:u > 0.58 && u < 0.64};
+    }
+    // gulls: a third sit on the water near the middle, the rest circle and glide, now and then dropping to seize at the surface
+    if (h(3) < 0.34){ const rr = R * 0.5 * Math.sqrt(h(4)), a = h(5) * 2 * Math.PI, x = c[0] + Math.cos(a) * rr + Math.sin(t * 0.05 + i) * 1.5, z = c[2] + Math.sin(a) * rr;
+      const lunge = ((t + h(6) * 20) % 20) < 0.9, Wl = lunge ? [0.2 + 0.7 * Math.sin(t * 6 * 2 * Math.PI), 0.4 * Math.sin(t * 6 * 2 * Math.PI - 0.8)] : [-0.05, -0.3];
+      return {x, y:0, z, hd:h(7) * 6.28 + 0.2 * Math.sin(t * 0.2 + i), pitch:lunge ? 0.2 : 0.05, roll:0, a1:Wl[0], a2:Wl[1], sw:lunge ? 0 : 1.4, vis:true, on:true}; }
+    const r = R * (0.3 + 0.8 * h(4)), hs = 6 + 14 * h(5), w = 7 / r, P = 18 + 10 * h(6), tc = (t + h(7) * P) % P;
+    const a = circ(t, r, hs, w), W = flkWings(t, h(8), 2.5, 0.55, 0.3, h(9));
+    let y = hs + Math.sin(t * 0.7 + i) * 1.2, dp = false; if (tc < 2.4){ const u = tc / 2.4; y = hs * (1 - Math.sin(u * Math.PI) * 0.97); dp = u > 0.45 && u < 0.55; }
+    return {x:a.x, y, z:a.z, hd:a.hd, pitch:tc < 2.4 ? -0.3 * Math.cos(tc / 2.4 * Math.PI) : 0, roll:-dir * 0.35, a1:W[0], a2:W[1], sw:0, vis:true, dip:dp, blk:h(10) < 0.33};
+  }
+  function drawFlocks(eye, t, dt, H, VP){
+    if (!FLK.on || !WILDM || typeof fuglFlocks !== 'function' || env.night > 0.85) { FLK.pts = 0; return; }
+    const t0 = performance.now();
+    if (t - FLK.at > 2 || t < FLK.at){ FLK.at = t; try { FLK.F = fuglFlocks({x:eye[0] / 1000, y:eye[2] / 1000}, H, FLK.far / 1000); } catch (e){ FLK.F = []; } }
+    let full = 0, np = 0;
+    const order = FLK.F.map(f => ({f, d:Math.hypot(f.p.x * 1000 - eye[0], f.p.y * 1000 - eye[2])})).sort((a, b) => a.d - b.d);
+    for (const {f} of order){
+      f.seed = f.seed || hashStr(f.id); const cnt = fuglCount(f), R = 30 + 0.8 * f.n, c = [f.p.x * 1000, 0, f.p.y * 1000];
+      // (fading in over the first and out over the last tenth of its life)
+      const life = Math.min(1, f.age / 0.1, (1 - f.age) / 0.1);
+      let i = 0;
+      for (const sp of ['sule', 'krykkje', 'maake', 'terne']){
+        const m = Math.round((cnt[sp] || 0) * life); if (sp === 'terne' && !WILDM.terne) { i += m; continue; }
+        for (let j = 0; j < m; j++, i++){
+          const P = flkPose(sp, f, i, c, R, t); if (!P.vis){ if (P.under && P.uq < dt * 1.5) {} continue; }
+          const wy = (P.on || P.y < 0.4) ? seaHFast(P.x, P.z, t) : (env.tide || 0), y = (P.on ? wy + 0.04 : P.y + wy);
+          if (P.under || (P.dive && P.y < 0.6 && !P.splashed)) {}
+          const d = Math.hypot(P.x - eye[0], y - eye[1], P.z - eye[2]);
+          // the splashes: a column at the gannet's entry, a little one at a dip or a running step
+          if (P.dive && P.y < 1.2 && flkH(i, Math.floor(t * 2)) < 0.5 && d < 900) flkSplash(P.x, wy, P.z, 10, 3.5);
+          if ((P.dip || P.run) && flkH(i, Math.floor(t * 6)) < 0.35 && d < 600) flkSplash(P.x, wy, P.z, 3, 1.4);
+          if (P.pop && d < 600 && flkH(i, Math.floor(t * 3)) < 0.4) flkSplash(P.x, wy, P.z, 4, 1.2);
+          if (d < FLK.near && full < FLK.max && (sp === 'sule' ? WILDM.sule : WILDM.G)){
+            const Mb0 = model(P.x - eye[0], y - eye[1], P.z - eye[2], -P.hd, P.pitch || 0, P.roll || 0);
+            if (sp === 'sule') flkBird(WILDM.sule, WILDM.S, Mb0, P.a1, P.a2, P.sw);
+            else { const K = sp === 'maake' && P.blk ? WILDM.gullB : WILDM.gullG, sc = sp === 'krykkje' ? 0.7 : sp === 'maake' && P.blk ? 1.15 : 1; flkBird(K, WILDM.G, sc !== 1 ? mul(Mb0, M4.S(sc)) : Mb0, P.a1, P.a2, P.sw); }
+            full++;
+          } else if (d < FLK.far && np < 600){ PB[np * 3] = P.x - eye[0]; PB[np * 3 + 1] = y - eye[1]; PB[np * 3 + 2] = P.z - eye[2]; PA[np] = (sp === 'sule' ? 0.95 : 0.8) * (0.7 + 0.3 * Math.abs(Math.sin(t * 8 + i))); np++; }
+        }
+      }
+    }
+    FLK.drawn = full; FLK.pts = np;
+    // the far birds: white points, a little brighter when the wings catch the light
+    if (np){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); const c0 = Math.min(1, env.amb[0] * 1.2 + env.sunCol[0] * 0.9); drawPts(np, gl.POINTS, VP, [c0, c0, Math.min(1, c0 * 1.02)], 260, true); gl.disable(gl.BLEND); gl.useProgram(PL.p); }
+    FLK.ms = performance.now() - t0;
+  }
+  function drawFlockSplash(VP, eye, dt){
+    let n = 0;
+    for (let i = 0; i < 240; i++){
+      if (FSPL.age[i] >= FSPL.life[i]) continue;
+      FSPL.age[i] += dt; FSPL.vy[i] -= 9.81 * dt; FSPL.x[i] += FSPL.vx[i] * dt; FSPL.y[i] += FSPL.vy[i] * dt; FSPL.z[i] += FSPL.vz[i] * dt;
+      PB[n * 3] = FSPL.x[i] - eye[0]; PB[n * 3 + 1] = FSPL.y[i] - eye[1]; PB[n * 3 + 2] = FSPL.z[i] - eye[2]; PA[n] = Math.max(0, 1 - FSPL.age[i] / FSPL.life[i]) * 0.7; n++;
+    }
+    if (n){ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const c = Math.min(1, env.amb[0] * 1.3 + env.sunCol[0] * 0.8); drawPts(n, gl.POINTS, VP, [c, c, Math.min(1, c * 1.03)], 700, true); gl.depthMask(true); gl.disable(gl.BLEND); }
   }
   function drawBlows(VP, eye, dt){
     let n = 0;
