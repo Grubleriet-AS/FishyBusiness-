@@ -1,7 +1,9 @@
 """The boat purchase confirmed (28.11.2026, docs/systemer/handel-og-steder.md «Båtkjøpet bekreftes»; ui/phone/10-fartoy.js boatBtn): the
 first tap on a boat's buy button buys nothing and shows «Før du kjøper» with the loans, the monthly payment and «cannot be undone»; the
 second tap buys. The card says where a 21 m boat may not fish (lenArea), «too little equity» is explained in figures, and a loan that
-gets nothing new keeps its own monthly payment in the sum. Prints OK or FEIL per check."""
+gets nothing new keeps its own monthly payment in the sum. Since 01.12.2026 (Julian on Discord: «hvis jeg selger kvota mi, får jeg 9 mill,
+trenger jeg da mer egenkapital …»): «the bank lends no more» in figures, the bank's loan paid down by any amount, the balance's line «Verdien
+av rederiet», what is missing when the debt is over the limit already, the amount from the field the player wrote in, and the quota sale saying the money goes to the account and the loan stays. Prints OK or FEIL per check."""
 import asyncio, json, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from _env import boot
@@ -17,7 +19,7 @@ SHEET = """(([cash, k, o, inUsed]) => { S.cash = cash; S.sales = S.sales.length 
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(); pg = await br.new_page(viewport={'width': 1280, 'height': 800}); errs = []
-        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
         await boot(pg)
         # 1. the first tap asks and buys nothing, the second buys
         await pg.evaluate(SHEET, [3e6, 'kyst15', 'h14', False])
@@ -46,6 +48,53 @@ async def main():
           const dr = document.getElementById('drawerBody'), q = () => dr.querySelector('[data-pa=buylic][data-ti="1"]'); if (!q() || q().disabled) return {why:x.why, ok:x.ok};
           q().click(); const box = dr.querySelector('[data-boatconfirm]'), t = box ? box.textContent : ''; return {ok:x.ok, inL:x.inL, bankL:x.bankL, want, wrong, has:t.includes(want), hasWrong:t.includes(wrong)}; })()""")
         print(ok(r3.get('has') and not r3.get('hasWrong')), 'the monthly payment: the new bank loan plus the old Kystfondet loan\'s own payment', r3)
+        # 4. the bank lends no more, in figures (01.12.2026): a loan far over the fleet, money enough for the equity; the debt after and the
+        # limit the card states are deal()'s own, and what is missing is the difference (the last card: for the fleet, no trade-in)
+        await pg.evaluate("(() => { S.loanIN = null; S.loan = {bal:9e6, rate:0.069, pay:80000, next:S.t + 9999}; })()"); await pg.evaluate(SHEET, [8e6, 'kyst21', 'h20', True])
+        r4 = await pg.evaluate("""(() => { const O = LIC_OFFERS.find(o => o.k === 'h20'), price = VESSELS[O.ves].price + licValue(O), x = deal(price, 0, innOK());
+          const fv = S.fleet.reduce((a, v) => a + vesselValue(v), 0) + price, after = debt() - x.payoff + x.loanNeed, lim = fv * 0.8 + (x.inn ? price * INN : 0);
+          const E = [...document.querySelectorAll('#drawerBody [data-capdetail]')], e = E[E.length - 1]; return {why:x.why, txt:e ? e.textContent : null, after:kr(after), lim:kr(fv * 0.8), miss:kr(Math.ceil((after - lim) / 1000) * 1000)}; })()""")
+        t4 = r4['txt'] or ''
+        print(ok(r4['why'] == 'cap' and 'Slik er det regnet' in t4 and r4['after'] in t4 and r4['lim'] in t4 and ('Du mangler ' + r4['miss']) in t4 and 'hjelper ikke' in t4),
+              'the bank lends no more: the fleet with the new boat, 80 % of it, the debt after and what is missing, and that paying down with your own money does not help', r4)
+        # a debt over the limit already (the kontroll 01.12.2026): what is missing is the less of the two ways, here what makes the loan
+        # needless, and with that much more in the account deal() says yes
+        await pg.evaluate("(() => { S.loan.bal = 6e7; })()"); await pg.evaluate(SHEET, [29e6, 'kyst21', 'h20', True])
+        r4c = await pg.evaluate("""(() => { const O = LIC_OFFERS.find(o => o.k === 'h20'), price = VESSELS[O.ves].price + licValue(O), x = deal(price, 0, innOK());
+          const fv = S.fleet.reduce((a, v) => a + vesselValue(v), 0) + price, after = debt() + x.loanNeed, lim = fv * 0.8 + (x.inn ? price * INN : 0), m = Math.ceil(Math.min(after - lim, x.loanNeed - 5000) / 1000) * 1000;
+          const E = [...document.querySelectorAll('#drawerBody [data-capdetail]')], t = E.length ? E[E.length - 1].textContent : ''; const c0 = S.cash; S.cash = c0 + m; const y = deal(price, 0, innOK()); S.cash = c0;
+          return {why:x.why, over:debt() > lim, has:t.includes('Du mangler ' + kr(m)), m, okAfter:y.ok, sumWas:kr(Math.ceil((after - lim) / 1000) * 1000), hasSum:t.includes('Du mangler ' + kr(Math.ceil((after - lim) / 1000) * 1000))}; })()""")
+        print(ok(r4c['why'] == 'cap' and r4c['over'] and r4c['has'] and not r4c['hasSum'] and r4c['okAfter']), 'a debt over the limit already: «Du mangler» is what makes the loan needless, and with it the purchase goes', r4c)
+        # «Neste mål»: with the equity there and the debt too large, the bar is not full and the line says so (the next right, the smallest, at 1,5 mill. kr: the equity is there, a loan is needed, and 60 mill. kr of debt is too much; a second boat, so the first steps of the ladder are past)
+        await pg.evaluate("(() => { S.loan.bal = 6e7; if (S.fleet.length < 2) newVesselObj('sjark', S.boat.port, null); })()"); await pg.evaluate(SHEET, [1.5e6, 'kyst21', 'h20', True])
+        r4b = await pg.evaluate("""(() => { const t = document.getElementById('drawerBody').textContent, w = [...document.querySelectorAll('#drawerBody .qbar i')].map(i => parseFloat(i.style.width));
+          return {line:/men gjelda ville blitt for stor/.test(t), widths:w}; })()""")
+        print(ok(r4b['line'] and all(x <= 95.0 for x in r4b['widths'][:1])), '«Neste mål»: the debt would be too large, and the bar for the boat is not full', r4b)
+        # 5. the bank: any amount paid down, and the balance says «Verdien av rederiet» with the savings in it
+        r5 = await pg.evaluate("""(() => { S.cash = 5e5; bankS().spare = 2e5; S.loan = {bal:9e6, rate:0.069, pay:80000, next:S.t + 9999}; DOCK.close && DOCK.close(); DOCK.open('bank');
+          const dr = document.getElementById('drawerBody'), inp = dr.querySelector('#repayKr_loan'), b0 = S.loan.bal, c0 = S.cash; if (!inp) return {inp:false};
+          inp.value = '123000'; dr.querySelector('[data-pa=repay][data-k=loan]').click(); const one = {bal:b0 - S.loan.bal, cash:c0 - S.cash};
+          const inp2 = document.querySelector('#drawerBody #repayKr_loan'); inp2.value = '99999999'; document.querySelector('#drawerBody [data-pa=repay][data-k=loan]').click(); const two = {bal:b0 - (S.loan ? S.loan.bal : 0), cash:S.cash};
+          PHONE.dact('bank', 'sub', {s:'regnskap'}); DOCK.redraw(); const t = document.getElementById('drawerBody').textContent;
+          return {inp:true, one, two, worth:/Verdien av rederiet/.test(t), spare:/Sparekonto/.test(t), bok:/Båtene \(bokført\)/.test(t) && t.includes(kr(Math.abs(companyWorth().worth))), note:/pengene på kontoen og sparekontoen, og et innbytte/.test(t)}; })()""")
+        print(ok(r5.get('inp') and r5['one'] == {'bal': 123000, 'cash': 123000} and r5['two']['cash'] < 1 and r5['two']['bal'] == 500000 and r5['worth'] and r5['spare'] and r5['note'] and r5['bok']),
+              'the bank: 123 000 kr paid down, then no more than the account holds; the balance says «Verdien av rederiet» with the savings, at book value (companyWorth)', r5)
+        # the Bank page open in the drawer and then in the phone (the kontroll 01.12.2026): the amount written in the phone is the one paid
+        r5b = await pg.evaluate("""(() => { S.cash = 5e5; S.loan = {bal:9e6, rate:0.069, pay:80000, next:S.t + 9999}; PHONE.dact('bank', 'sub', {s:'konto'}); DOCK.close && DOCK.close(); DOCK.open('bank'); DOCK.close && DOCK.close();
+          PHONE.show(true, 'bank'); PHONE.render(); const f = document.querySelector('#phone #repayKr_loan'), all = document.querySelectorAll('[id="repayKr_loan"]').length; if (!f) return {f:false, all};
+          f.value = '200000'; f.dispatchEvent(new Event('input', {bubbles:true})); const b0 = S.loan.bal; document.querySelector('#phone [data-pa=repay][data-k=loan]').click(); const paid = b0 - S.loan.bal; PHONE.show(false); return {f:true, all, paid}; })()""")
+        print(ok(r5b.get('f') and r5b['paid'] == 200000), 'the Bank page in the drawer, then in the phone: the 200 000 kr written in the phone is paid', r5b)
+        # 6. the quota sale: with a loan, the form says the money goes to the account and the loan stays; sold to the register, the loan is as it was
+        await pg.evaluate("""(() => { DOCK.close && DOCK.close(); S.cash = 1e6; S.loan = {bal:4e6, rate:0.069, pay:40000, next:S.t + 9999}; const y = yearH(S.t / 60), l = {id:'h14', hl:HJ.h14.hl, since:y - 2, landY:y}; licExtra(l);
+          const v = newVesselObj('kyst15', S.boat.port, l); vget(v, 'boat').status = 'port'; v.boatName = 'Salgsbåt'; window._sv = v.id;
+          PHONE.show(true); PHONE.open('kvote'); PHONE.dact('kvote', 'sub', {s:'mkt'}); PHONE.dact('kvote', 'kmsel', {}); PHONE.dact('kvote', 'kmput0', {}); PHONE.dact('kvote', 'kmtab', {s:'dine'}); PHONE.render();
+          const b = document.querySelector('#phone [data-pa=kmput][data-k=' + _sv + ']'); if (b) b.click(); })()""")
+        await pg.wait_for_timeout(200)
+        r6 = await pg.evaluate("""(() => { const e = document.querySelector('#phone [data-kxloan]'), t = e ? e.textContent : null, q = document.querySelector('#phone [data-pa=kmquick]'), c0 = S.cash, b0 = S.loan.bal;
+          if (q && !q.disabled) q.click(); return {txt:t, debt:kr(4e6), sold:!vget(vesselById(_sv), 'lic'), got:S.cash - c0, loan:S.loan ? S.loan.bal - b0 : null}; })()""")
+        t6 = r6['txt'] or ''
+        print(ok(r6['debt'] in t6 and 'står som før' in t6 and 'teller pengene på kontoen fullt som egenkapital' in t6 and r6['sold'] and r6['got'] > 0 and r6['loan'] == 0),
+              'the quota sale: the form says the loan stays and the money counts as equity; sold to the register, the money in the account and the loan as it was', r6)
         print(ok(not errs), 'no page errors', errs[:3])
         await br.close()
 asyncio.run(main())

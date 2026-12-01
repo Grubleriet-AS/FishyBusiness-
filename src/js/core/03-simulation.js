@@ -1143,6 +1143,22 @@ function saldoOf(v){ const T = S.saldo || (S.saldo = {});
   if (S.saldoV !== 2){ for (const k in T) T[k] = Math.round(T[k] / 0.7); S.saldoV = 2; }   // (before 28.10.2026 the tax value was 70 % of the price)
   if (T[v.id] == null) T[v.id] = Math.round(VESSELS[vget(v, 'boat').type].price * TAX.depF); return T[v.id]; }
 const depBase = () => (S.fleet || []).reduce((a, v) => a + saldoOf(v), 0);
+// the company's worth (01.12.2026, Jonas: «bokført verdi»; the leaderboard's «Selskapsverdi», the profile and the balance in Bank →
+// Regnskap): the vessels at their book value (saldoOf: the price less 14 % a year, as the books and the tax), the rights at today's
+// valuation (licValue with the structure quotas, the free ones in the company too), the account and the savings, less the loans. Not the
+// tax account (it is owed), nor gear and the yard's rebuilds (a cost when bought, as in the books). Before, the fleet counted 70 % of the
+// price (vesselValue: the trade-in), so a boat bought on the bank's 80 % put the worth below zero (69 of 447 players, 01.12.2026)
+function companyWorth(){
+  // (an ocean permit at havValue, what the purchase paid for it in havPrice; licValue reads only its cod, and the snow crab permit has
+  // none: the kontroll 01.12.2026 found a snow crab vessel bought on a loan 13 mill. kr below zero. A vessel whose figures cannot be
+  // read is left out, not the whole worth: the profile would send 0)
+  const F = S.fleet || [], st = l => l && l.extra == null && l.st ? Object.assign({}, l, {extra:l.st.reduce((a, x) => a + (x.kf || 0), 0)}) : l;
+  const lw = l => !l ? 0 : (l.hav || HAVLIC[l.id]) && typeof havValue === 'function' ? havValue(l) : licValue(st(l));
+  let boats = 0, rights = 0; for (const v of F){ try { const b = saldoOf(v), r = lw(vget(v, 'lic')); boats += b; rights += r; } catch (e){} }
+  for (const f of S.licFree || []) try { rights += lw(f); } catch (e){}
+  const B = S.bank || {}, debt = (S.loan ? S.loan.bal : 0) + (S.loanIN ? S.loanIN.bal : 0), money = (S.cash || 0) + (B.spare || 0);
+  return {boats:Math.round(boats), rights:Math.round(rights), value:Math.round(boats + rights), money:Math.round(money), debt:Math.round(debt), worth:Math.round(boats + rights + money - debt)};
+}
 // the shielding base: the vessels' tax values and the quota rights
 const skjBase = () => depBase() + (S.fleet || []).reduce((a, v) => a + licValue(vget(v, 'lic')), 0);
 // the shielding for the sole proprietor (skatteloven §§ 12-11, 12-13): 3,5 % (anslag) of the vessels' tax values and the quota less the

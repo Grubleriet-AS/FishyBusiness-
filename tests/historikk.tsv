@@ -6886,6 +6886,16 @@
 2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	opsowntest	OK	19	lite	samtidig	
 2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	selfcrew	OK	9	lite	samtidig	
 2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	opptest	OK	44	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	kvotemarkedtest	OK	27	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	boktest	OK	9	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	opptest	OK	40	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	romtest	OK	18	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	vesseltest	OK	7	lite	alene	
+2026-12-01 18:38	ccr-b54a158a-5jgb66	8027367+	kvotemarkedtest	OK	27	lite	samtidig	
+2026-12-01 18:38	ccr-b54a158a-5jgb66	8027367+	boktest	OK	9	lite	samtidig	
+2026-12-01 19:17	ccr-b54a158a-5jgb66	b63b1a8+	profiltest	OK	43	lite	samtidig	
+2026-12-01 19:17	ccr-b54a158a-5jgb66	b63b1a8+	posttest	OK	22	lite	samtidig	
+2026-12-01 19:32	ccr-b54a158a-5jgb66	0ba8518+	batkjoptest	OK	5	lite	alene	
 2026-12-01 15:29	ccr-26223d0c-ban	741c6d1+	tabtest	OK	50	lite	samtidig	
 2026-12-01 15:29	ccr-26223d0c-ban	741c6d1+	synctest	OK	82	lite	samtidig	
 2026-12-01 15:29	ccr-26223d0c-ban	741c6d1+	cloudtest	OK	32	lite	samtidig	
@@ -6945,6 +6955,11 @@
 2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	driftsplan3test	OK	34	lite	samtidig	
 2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	turtest	OK	9	lite	samtidig	
 2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	heatpick	OK	6	lite	alene	
+2026-12-01 19:47	ccr-b54a158a-5jgb66	975a577+	batkjoptest	OK	6	lite	samtidig	
+2026-12-01 19:47	ccr-b54a158a-5jgb66	975a577+	kvotemarkedtest	OK	27	lite	samtidig	
+2026-12-01 19:47	ccr-b54a158a-5jgb66	975a577+	boktest	OK	8	lite	samtidig	
+2026-12-01 19:48	ccr-b54a158a-5jgb66	975a577+	profiltest	OK	41	lite	samtidig	
+2026-12-01 19:48	ccr-b54a158a-5jgb66	975a577+	vesseltest	OK	7	lite	samtidig	
 2026-12-01 20:45	ccr-26223d0c-fiks	2a540a15+	cloudtest	OK	33	lite	samtidig	
 2026-12-01 20:45	ccr-26223d0c-fiks	2a540a15+	lagrefeiltest	OK	8	lite	samtidig	
 2026-12-01 20:46	ccr-26223d0c-fiks	76c6adcc	cloudtest	OK	36	lite	samtidig	
@@ -6972,3 +6987,8 @@
 2026-12-01 21:06	ccr-26223d0c-fiks	76c6adcc+	cloudtest	OK	34	lite	samtidig	
 2026-12-01 21:06	ccr-26223d0c-fiks	76c6adcc+	lagrefeiltest	OK	8	lite	samtidig	
 2026-12-01 21:06	ccr-26223d0c-fiks	76c6adcc+	admintest	OK	16	lite	samtidig	
+2026-12-01 21:22	ccr-b54a158a-5jgb66	ccdc068	batkjoptest	OK	10	lite	samtidig	
+2026-12-01 21:22	ccr-b54a158a-5jgb66	ccdc068	boktest	OK	13	lite	samtidig	
+2026-12-01 21:22	ccr-b54a158a-5jgb66	ccdc068	kvotemarkedtest	OK	26	lite	samtidig	
+2026-12-01 21:23	ccr-b54a158a-5jgb66	11f5e80+	batkjoptest	OK	6	lite	samtidig	
+2026-12-01 21:23	ccr-b54a158a-5jgb66	11f5e80+	boktest	OK	9	lite	samtidig	

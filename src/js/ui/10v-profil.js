@@ -36,10 +36,10 @@ const PROF = (() => {
     return rows.length ? '<div class="rk-list">' + rows.join('') + '</div>' : ''; };
   // the game's own figures for the profile
   function figures(){
-    const fl = S.fleet || [], value = fl.reduce((a, v) => { try { return a + vesselValue(v); } catch (e){ return a; } }, 0);
-    const debt = ((S.loan && S.loan.bal) || 0) + ((S.loanIN && S.loanIN.bal) || 0), spare = (S.bank && S.bank.spare) || 0;
+    // (the worth at book value, core/03-simulation.js companyWorth, 01.12.2026; before, the fleet at 70 % of the price)
+    const fl = S.fleet || []; let W = {value:0, worth:0}; try { W = companyWorth(); } catch (e){}
     const recs = Object.values(typeof recState === 'function' ? recState() : (S.rec || {})).filter(r => r && r.kg > 0).sort((a, b) => b.kg - a.kg).slice(0, 6).map(r => ({sp:r.sp, kg:+(+r.kg).toFixed(1)}));
-    return {fleet:fl.length, value:Math.round(value), worth:Math.round(value + (S.cash || 0) + spare - debt), company:String(S.company || '').slice(0, 40), form:S.form === 'AS' ? 'AS' : 'ENK',
+    return {fleet:fl.length, value:W.value, worth:W.worth, company:String(S.company || '').slice(0, 40), form:S.form === 'AS' ? 'AS' : 'ENK',
       ach:S.ach && S.ach.d ? Object.keys(S.ach.d).length : 0, boats:fl.slice(0, 20).map(v => ({n:String(vget(v, 'boatName') || '').slice(0, 24), t:(vget(v, 'boat') || {}).type || ''})), recs, sk:mySk()};
   }
   let lastPut = '';
