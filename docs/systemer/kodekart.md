@@ -1073,112 +1073,112 @@ The ocean fleet as NPCs (H1 of docs/planer/bestand-og-flaate.md, 02.11.2026)
   - 212 `havState(s, H, near)`
   - 237 `havNear(H, only)`
 
-## `src/js/core/05e-sjovei.js` (1247 linjer)
+## `src/js/core/05e-sjovei.js` (1257 linjer)
 
 ---------- the rules of the road: who gives way, and the NPCs and Autonav that do (Ø11.1, docs/systemer/sjofart-og-lover.md) ----------
 
 - **1** the rules of the road: who gives way, and the NPCs and Autonav that do (Ø11.1, docs/systemer/sjofart-og-lover.md)
-  - 65 `colregLim(La, Lb)`
-  - 71 `colregCls(n)`
-  - 84 `colregHav(s, A)`
-  - 92 `colregOwnCls(b)`
-  - 101 `colregAisSt(n)`
-  - 122 `colregSit(a, b, o = {})`
-  - 164 `sjvNeed(R, hd, sg, want, mover, gs = 1)`
-  - 175 `sjvSide(R, hd, mover, want, gs)`
-  - 185 `sjvSide19(rel, ov)`
-- **187** the manoeuvre laid over the shared course (npc-flåten 4 A): a fixed direction off the track, ramped at the turn's rate, held,
-  - 190 `sjvOffAt(E, H)`
-  - 198 `sjvPhase(E, H)`
-  - 204 `sjvLagAt(E, H)`
-  - 209 `sjvPose(n, E, H)`
-  - 230 `sjvLive()`
-  - 232 `sjvOwn()`
-  - 248 `sjvNarrow(n, H)`
-  - 257 `sjvRoom(n, nx, ny, k)`
-  - 270 `sjvRoomOn(n, E, H)`
-  - 283 `sjvRoomOwn(a, nx, ny, k)`
-  - 300 `sjvBackClear(M, Q, lim, gs)`
-  - 316 `sjvLead(R, v)`
-  - 319 `sjvBackNpc(n0, n, E, H)`
-  - 326 `sjvBackOwn(A, O)`
-  - 332 `sjvStart(n, R, H, mover, why, own, id)`
-- **345** Ø11.2: the sight, the lanterns and the sound signals (pure; sjvEval and the views use them)
-  - 349 `sjvLampNm(k, L)`
-  - 360 `sjvLightNm(D0, vis)`
-  - 367 `sjvSeenKm(L, vis, dark)`
-  - 369 `sjvHearNm(L)`
-  - 374 `sjvFogPat(c, v, L)`
-  - 383 `sjvManPat(side, slow)`
-  - 388 `sjvLanternSt(n)`
-  - 390 `sjvMinKn()`
-  - 393 `sjvSafeMs(dM)`
-  - 399 `sjvVisAt(H, p)`
-  - 400 `sjvDark(H, p)`
-  - 404 `sjvSig(id, pat, p, L, own)`
-  - 412 `sjvFogSigs(H, list, A, gs, vis, dark)`
-  - 430 `sjvFogCapV()`
-  - 437 `sjvCapV()`
-- **439** one look: the encounters round the boat you follow (at most once a game tenth of a minute, a real second)
-  - 440 `sjvEval(H, list)`
-  - 575 `sjvNearMiss(n, R, clr)`
-  - 583 `colregNpc(H, out, only)`
-  - 597 `sjvTrack(list)`
-- **599** Autonav
-  - 603 `sjvFresh(model)`
-  - 613 `sjvAuto(d, h, ds, T)`
-  - 634 `sjvSail(pl, b, left)`
-  - 655 `sjvCreep(pl, b, L, v)`
-- **664** the warning's words (the strip, the box and the card, the chart plotter)
-  - 666 `sjvSay(W, how)`
-  - 703 `sjvWhen(W)`
-  - 705 `sjvWarn()`
-- **707** Ø11.3: collisions (sjøloven kap. 8, LOV-1994-06-24-39 §§ 161-164, read on Lovdata 06.11.2026)
-  - 732 `sjvHullPts(X, Z, psi, L, B)`
-  - 736 `sjvInPoly(P, x, z)`
-  - 743 `sjvSat(A, B)`
-  - 764 `sjvSatC(A, cx, cz, r)`
-  - 773 `sjvMass(n)`
-  - 774 `sjvOwnMass(b = S.boat)`
-  - 777 `sjvKnEq(kn, mA, mB)`
-  - 779 `sjvValue(L)`
-  - 784 `sjvMatOf(n)`
-  - 787 `sjvOtherCost(kn, L, mat, P)`
-  - 797 `sjvOwnLoss(b, c)`
-  - 803 `sjvCpa(a, b, gs)`
-  - 808 `sjvTrailAdd(id, e)`
-  - 826 `sjvFault(T, X)`
-  - 893 `sjvFaultWord(w, no)`
-  - 904 `sjvFaultSay(F, name, lang)`
-  - 915 `sjvSettle(b, F, c, oth, name)`
-  - 926 `sjvPaySay(M, F, name, lang)`
-  - 934 `sjvKr(x, no)`
-  - 936 `sjvFrom()`
-  - 940 `sjvTo()`
-  - 947 `sjvVhf(n, rec)`
-  - 961 `sjvStandBy(n, H)`
-  - 972 `sjvBlow(n, kn, E, H, pre)`
-- **1004** the manoeuvring model's steps (16b-dyn.js dynContact, by hand and on Autonav)
-  - 1007 `sjvClock()`
-  - 1014 `sjvNear(H, X, Z)`
-  - 1035 `sjvImpulse(d, P, I, ve, vz, m2, gs)`
-  - 1046 `sjvTouch(b, d, P)`
-- **1079** the look's sweep (sjvEval), when the model does not have her
-  - 1082 `sjvSweep(n, A, H, gs, on)`
-- **1108** Ø11.8: the fairway: the speed limits and the cardinal marks (docs/systemer/sjofart-og-lover.md kap. 9)
-  - 1128 `fartMd(H)`
-  - 1130 `fartInSeason(s, md)`
-  - 1132 `fartRunsFrom(b)`
-  - 1142 `fartRuns()`
-  - 1152 `fartInArea(i, cx, cy)`
-  - 1158 `fartAt(p, H)`
-  - 1177 `fartLegKn(pl, p, L, H)`
-  - 1186 `fartCapMs()`
-  - 1197 `farvWrongSide(p, marks)`
-  - 1207 `farvLook(H)`
-  - 1236 `farvRec(r)`
-  - 1239 `farvWarn()`
-  - 1240 `farvSay(w, how)`
+  - 66 `colregLim(La, Lb)`
+  - 72 `colregCls(n)`
+  - 85 `colregHav(s, A)`
+  - 93 `colregOwnCls(b)`
+  - 102 `colregAisSt(n)`
+  - 123 `colregSit(a, b, o = {})`
+  - 165 `sjvNeed(R, hd, sg, want, mover, gs = 1)`
+  - 176 `sjvSide(R, hd, mover, want, gs)`
+  - 186 `sjvSide19(rel, ov)`
+- **188** the manoeuvre laid over the shared course (npc-flåten 4 A): a fixed direction off the track, ramped at the turn's rate, held,
+  - 191 `sjvOffAt(E, H)`
+  - 199 `sjvPhase(E, H)`
+  - 205 `sjvLagAt(E, H)`
+  - 210 `sjvPose(n, E, H)`
+  - 231 `sjvLive()`
+  - 233 `sjvOwn()`
+  - 249 `sjvNarrow(n, H)`
+  - 258 `sjvRoom(n, nx, ny, k)`
+  - 271 `sjvRoomOn(n, E, H)`
+  - 284 `sjvRoomOwn(a, nx, ny, k)`
+  - 301 `sjvBackClear(M, Q, lim, gs)`
+  - 317 `sjvLead(R, v)`
+  - 320 `sjvBackNpc(n0, n, E, H)`
+  - 327 `sjvBackOwn(A, O)`
+  - 333 `sjvStart(n, R, H, mover, why, own, id)`
+- **346** Ø11.2: the sight, the lanterns and the sound signals (pure; sjvEval and the views use them)
+  - 350 `sjvLampNm(k, L)`
+  - 361 `sjvLightNm(D0, vis)`
+  - 368 `sjvSeenKm(L, vis, dark)`
+  - 370 `sjvHearNm(L)`
+  - 375 `sjvFogPat(c, v, L)`
+  - 384 `sjvManPat(side, slow)`
+  - 389 `sjvLanternSt(n)`
+  - 391 `sjvMinKn()`
+  - 394 `sjvSafeMs(dM)`
+  - 400 `sjvVisAt(H, p)`
+  - 401 `sjvDark(H, p)`
+  - 405 `sjvSig(id, pat, p, L, own)`
+  - 413 `sjvFogSigs(H, list, A, gs, vis, dark)`
+  - 431 `sjvFogCapV()`
+  - 438 `sjvCapV()`
+- **440** one look: the encounters round the boat you follow (at most once a game tenth of a minute, a real second)
+  - 441 `sjvEval(H, list)`
+  - 585 `sjvNearMiss(n, R, clr)`
+  - 593 `colregNpc(H, out, only)`
+  - 607 `sjvTrack(list)`
+- **609** Autonav
+  - 613 `sjvFresh(model)`
+  - 623 `sjvAuto(d, h, ds, T)`
+  - 644 `sjvSail(pl, b, left)`
+  - 665 `sjvCreep(pl, b, L, v)`
+- **674** the warning's words (the strip, the box and the card, the chart plotter)
+  - 676 `sjvSay(W, how)`
+  - 713 `sjvWhen(W)`
+  - 715 `sjvWarn()`
+- **717** Ø11.3: collisions (sjøloven kap. 8, LOV-1994-06-24-39 §§ 161-164, read on Lovdata 06.11.2026)
+  - 742 `sjvHullPts(X, Z, psi, L, B)`
+  - 746 `sjvInPoly(P, x, z)`
+  - 753 `sjvSat(A, B)`
+  - 774 `sjvSatC(A, cx, cz, r)`
+  - 783 `sjvMass(n)`
+  - 784 `sjvOwnMass(b = S.boat)`
+  - 787 `sjvKnEq(kn, mA, mB)`
+  - 789 `sjvValue(L)`
+  - 794 `sjvMatOf(n)`
+  - 797 `sjvOtherCost(kn, L, mat, P)`
+  - 807 `sjvOwnLoss(b, c)`
+  - 813 `sjvCpa(a, b, gs)`
+  - 818 `sjvTrailAdd(id, e)`
+  - 836 `sjvFault(T, X)`
+  - 903 `sjvFaultWord(w, no)`
+  - 914 `sjvFaultSay(F, name, lang)`
+  - 925 `sjvSettle(b, F, c, oth, name)`
+  - 936 `sjvPaySay(M, F, name, lang)`
+  - 944 `sjvKr(x, no)`
+  - 946 `sjvFrom()`
+  - 950 `sjvTo()`
+  - 957 `sjvVhf(n, rec)`
+  - 971 `sjvStandBy(n, H)`
+  - 982 `sjvBlow(n, kn, E, H, pre)`
+- **1014** the manoeuvring model's steps (16b-dyn.js dynContact, by hand and on Autonav)
+  - 1017 `sjvClock()`
+  - 1024 `sjvNear(H, X, Z)`
+  - 1045 `sjvImpulse(d, P, I, ve, vz, m2, gs)`
+  - 1056 `sjvTouch(b, d, P)`
+- **1089** the look's sweep (sjvEval), when the model does not have her
+  - 1092 `sjvSweep(n, A, H, gs, on)`
+- **1118** Ø11.8: the fairway: the speed limits and the cardinal marks (docs/systemer/sjofart-og-lover.md kap. 9)
+  - 1138 `fartMd(H)`
+  - 1140 `fartInSeason(s, md)`
+  - 1142 `fartRunsFrom(b)`
+  - 1152 `fartRuns()`
+  - 1162 `fartInArea(i, cx, cy)`
+  - 1168 `fartAt(p, H)`
+  - 1187 `fartLegKn(pl, p, L, H)`
+  - 1196 `fartCapMs()`
+  - 1207 `farvWrongSide(p, marks)`
+  - 1217 `farvLook(H)`
+  - 1246 `farvRec(r)`
+  - 1249 `farvWarn()`
+  - 1250 `farvSay(w, how)`
 
 ## `src/js/core/06-services.js` (354 linjer)
 
@@ -2347,6 +2347,23 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 128 `heatAt(p)`
   - 131 `schoolDrift(sp, p, H)`
 
+## `src/js/core/12r-radar.js` (108 linjer)
+
+---------- the radar (steg 181, docs/planer/radar.md) ----------
+
+- **1** the radar (steg 181, docs/planer/radar.md)
+  - 27 `radarKind(eq, type)`
+  - 36 `radarHorizonKm(h, ht)`
+  - 39 `radarSeesKm(k, L)`
+  - 44 `radarRangeKm(k)`
+  - 49 `radarSpoke(p, a, rk, land)`
+  - 64 `radarTargets(A, list, k, shadowAt, gs)`
+  - 81 `radarSeesTarget(k, p, n, gs, land)`
+  - 90 `radarLandCore(q)`
+  - 96 `radarDanger(t, win)`
+  - 101 `sjvE19Hit(R, heard, radar)`
+  - 107 `sjvSeenSafeM(seenKm, k)`
+
 ## `src/js/core/13-work.js` (497 linjer)
 
 work aboard: stations, and how the crew share them
@@ -3033,6 +3050,22 @@ The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/
   - 104 `heatBar(steps)`
   - 113 `heatBox(on)`
 
+## `src/js/ui/03h-radar.js` (176 linjer)
+
+---------- the radar picture on the chart plotter (steg 181; the radar itself: core/12r-radar.js, docs/planer/radar.md) ----------
+
+- **1** the radar picture on the chart plotter (steg 181; the radar itself: core/12r-radar.js, docs/planer/radar.md)
+  - 24 `radarShown()`
+  - 35 `radarLook(i, p, k)`
+  - 40 `radarShadow(b)`
+  - 45 `radarHalf(k)`
+  - 48 `radarDrawSpoke(i, k, T)`
+  - 71 `radarRebuild(p, k, pxk)`
+  - 80 `radarRebuildStep(k, m)`
+  - 87 `radarClear()`
+  - 90 `radarFrame(now)`
+  - 170 `radarPaint()`
+
 ## `src/js/ui/03d-setmode.js` (92 linjer)
 
 ---------- «Sett ut»: draw the gear on the chart as a line out from the boat, as long as the gear is, and confirm ----------
@@ -3250,12 +3283,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1883 linjer)
+## `src/js/ui/phone/07-patch.js` (1888 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1871 `patch()`
+  - 1876 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3612,34 +3645,34 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
 - **131** the species card
 - **175** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
 
-## `src/js/ui/07-guide.js` (449 linjer)
+## `src/js/ui/07-guide.js` (452 linjer)
 
   - 1 `renderClock()`
   - 10 `mottakShut()`
   - 11 `chartMode()`
   - 13 `chartNight()`
   - 15 `echoSettings()`
-  - 24 `chartSettings()`
-  - 37 `panelRoute()`
-  - 111 `echoSvg()`
-  - 130 `panelFish()`
-  - 159 `gutToggle(b)`
-  - 164 `valueEst(sp, g)`
-  - 165 `panelHold()`
-  - 190 `fcChart()`
-  - 204 `panelWx()`
-  - 236 `landText(short)`
-  - 249 `deckText(short)`
-  - 269 `quayText(short)`
-  - 275 `panelPort()`
-  - 305 `portSlip()`
-  - 385 `landWarn(p)`
-  - 405 `landQText(short)`
-  - 413 `landQOthers()`
-  - 422 `landPage()`
-  - 438 `panelLog()`
-  - 443 `renderPanel()`
-  - 447 `panelBusy()`
+  - 27 `chartSettings()`
+  - 40 `panelRoute()`
+  - 114 `echoSvg()`
+  - 133 `panelFish()`
+  - 162 `gutToggle(b)`
+  - 167 `valueEst(sp, g)`
+  - 168 `panelHold()`
+  - 193 `fcChart()`
+  - 207 `panelWx()`
+  - 239 `landText(short)`
+  - 252 `deckText(short)`
+  - 272 `quayText(short)`
+  - 278 `panelPort()`
+  - 308 `portSlip()`
+  - 388 `landWarn(p)`
+  - 408 `landQText(short)`
+  - 416 `landQOthers()`
+  - 425 `landPage()`
+  - 441 `panelLog()`
+  - 446 `renderPanel()`
+  - 450 `panelBusy()`
 
 ## `src/js/ui/07b-first-trip.js` (339 linjer)
 
@@ -3698,38 +3731,38 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **63** the little renderer
 
-## `src/js/ui/08-actions.js` (524 linjer)
+## `src/js/ui/08-actions.js` (525 linjer)
 
 actions
 
   - 8 `autonavLeg(w)`
   - 14 `autonavLegAt(D, i)`
   - 16 `doAct(el)`
-  - 108 `panelInput(e)`
-  - 114 `panelChange(e)`
-  - 137 `sell()`
-- **291** modal
-  - 293 `modal(html)`
-  - 302 `boatUnnamed()`
-  - 303 `boatChristen(nm)`
-  - 305 `showIntro(namesOnly)`
-- **323** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
-  - 333 `awayStart(mins, realMs)`
-  - 338 `awayEnd()`
-  - 339 `showAway(A)`
-- **401** time
-  - 410 `playMinutes(n, away, ms)`
-  - 414 `catchUp(realMs, ms)`
-  - 426 `tick()`
-  - 463 `deliverOrder()`
-- **473** chrome
-  - 474 `applyLang()`
-- **487** screens: full-screen 3D, or the chart plotter for route planning
-  - 488 `setBodyView(v3d)`
-  - 494 `openPlotter()`
-  - 499 `plotSetRender()`
-  - 503 `plotSetOpen(on)`
-  - 516 `kinoUi()`
+  - 109 `panelInput(e)`
+  - 115 `panelChange(e)`
+  - 138 `sell()`
+- **292** modal
+  - 294 `modal(html)`
+  - 303 `boatUnnamed()`
+  - 304 `boatChristen(nm)`
+  - 306 `showIntro(namesOnly)`
+- **324** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
+  - 334 `awayStart(mins, realMs)`
+  - 339 `awayEnd()`
+  - 340 `showAway(A)`
+- **402** time
+  - 411 `playMinutes(n, away, ms)`
+  - 415 `catchUp(realMs, ms)`
+  - 427 `tick()`
+  - 464 `deliverOrder()`
+- **474** chrome
+  - 475 `applyLang()`
+- **488** screens: full-screen 3D, or the chart plotter for route planning
+  - 489 `setBodyView(v3d)`
+  - 495 `openPlotter()`
+  - 500 `plotSetRender()`
+  - 504 `plotSetOpen(on)`
+  - 517 `kinoUi()`
 
 ## `src/js/ui/08b-letter.js` (127 linjer)
 
