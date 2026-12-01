@@ -18,7 +18,8 @@ const GUIDE = (() => {
   // the species, and a short word for where each stands (the card has the rest)
   const SHORT = {torsk:['bankene (skrei) og kysten', 'the banks (skrei) and the coast'], hyse:['banker og kanter', 'banks and edges'], sei:['grunt, nær land', 'shallow, near land'],
     lyr:['grunt, ytre felt', 'shallow, outer grounds'], lange:['dypt, bankekanter', 'deep, bank edges'], brosme:['dypt, bratt bunn', 'deep, steep ground'], uer:['dypt vann', 'deep water'],
-    kveite:['eksponerte felt', 'exposed grounds'], blakveite:['Egga, fra Møre og nordover', 'the shelf edge, from Møre northwards'], krabbe:['Finnmark', 'Finnmark']};
+    kveite:['eksponerte felt', 'exposed grounds'], blakveite:['Egga, fra Møre og nordover', 'the shelf edge, from Møre northwards'], krabbe:['Finnmark', 'Finnmark'],
+    makrell:['høyt i sjøen, Trøndelag og sørover', 'high in the water, Trøndelag and south']};
   const WHERE = {
     torsk:['Skreien (gytetorsken) står på åpne banker 40–250 m utenfor fjordene, helst på kanten mot dypet. Ellers lever torsken nær land hele året, også inne i fjordene (se fjordlinjene i Regler).',
       'The skrei (spawning cod) stands on open banks 40–250 m outside the fjords, most of all on the edge towards the deep. Otherwise the cod lives near land all year, in the fjords too (see the fjord lines in Rules).'],
@@ -31,8 +32,12 @@ const GUIDE = (() => {
     kveite:['Eksponerte felt og kanter. Kveitepilk eller bankline.', 'Exposed grounds and edges. Halibut pilk or bank line.'],
     blakveite:['Egga: kanten ut mot det dype, 300–1100 m. Nesten ingenting sør for 62° N, litt fra Storegga til Helgeland og Træna. Hovedfeltene går fra Lofoten og Vesterålen (Bleiksdjupet) til Malangsdjupet, Fugløybanken og Tromsøflaket. Mindre i Finnmark, mest i øst (Berlevåg, Vardø). Om vinteren samler gytefisken seg nord for 70° N, så sør tynnes ut og nord fylles.',
       'The shelf edge towards the deep, 300–1100 m. Next to none south of 62° N, a little from Storegga to Helgeland and Træna. The main grounds run from Lofoten and Vesterålen (Bleiksdjupet) to Malangsdjupet, Fugløybanken and Tromsøflaket. Less in Finnmark, most in the east (Berlevåg, Vardø). In winter the spawning fish gather north of 70° N, so the south thins and the north fills.'],
-    krabbe:['Teiner på 40–175 m. Ingen i Troms, litt fra Sørøya, mest fra Nordkapp og østover. Fritt fiske vest for 26° Ø, kvoteområde for Finnmarks egne øst for linja.', 'Pots at 40–175 m. None in Troms, a little from Sørøya, most from the North Cape eastwards. Free fishing west of 26° E, a quota area for Finnmark\'s own east of it.']};
-  const avM = (sp, m) => { const s = SPECIES[sp]; return s.av[m] + (sp === 'torsk' ? s.skrei[m] : 0); };
+    krabbe:['Teiner på 40–175 m. Ingen i Troms, litt fra Sørøya, mest fra Nordkapp og østover. Fritt fiske vest for 26° Ø, kvoteområde for Finnmarks egne øst for linja.', 'Pots at 40–175 m. None in Troms, a little from Sørøya, most from the North Cape eastwards. Free fishing west of 26° E, a quota area for Finnmark\'s own east of it.'],
+    makrell:['Pelagisk, høyt i sjøen der strømmen samler åte. Under land fra juni til oktober, mest fra Trøndelag og sørover og tettest i Rogaland og på Vestlandet; i august når den Lofoten. Ingen langs kysten fra desember til april. Fiskes med makrellharp.', 'Pelagic, high in the water where the current gathers its food. Near the coast from June to October, most from Trøndelag and south and thickest in Rogaland and Western Norway; in August it reaches Lofoten. None along the coast from December to April. Fished with the mackerel harp.']};
+  // (MK1) the mackerel's table av is flat (its season is the migration's, MIG.makrell in 03f-fiske.js); the guide reads the months from
+  // that curve on the coast of Western Norway (60° N), where the season is longest
+  const MAK_AV = [0, 0, 0, 0, 0.05, 0.45, 0.95, 1, 0.9, 0.45, 0.05, 0];
+  const avM = (sp, m) => { const s = SPECIES[sp]; return sp === 'makrell' ? MAK_AV[m] : s.av[m] + (sp === 'torsk' ? s.skrei[m] : 0); };
   const bestAv = sp => Math.max(...MI.map(m => avM(sp, m)));
   const MI = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   const rel = (sp, m) => avM(sp, m) / bestAv(sp);
@@ -126,6 +131,8 @@ const GUIDE = (() => {
   // ----- the species card
   // the minimum size (høstingsforskriften § 47, MIN47 in core/02-species-gear.js, steg 59): where the boat is, in cm and kg, and the rule's zones
   function minTxt(sp, s){ const M = MIN47[sp], p = S.boat && S.boat.pos, note = L('Mindre fisk slippes ut igjen (høstingsforskriften § 47).', 'Smaller fish are let go (høstingsforskriften § 47).');
+    // (MK1) the mackerel's 30 cm (§ 47 nr. 13) does not hold for mackerel taken with nets or hooks (§ 48 b), which is all the player fishes
+    if (sp === 'makrell') return '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + L('ikke på krok (§ 48)', 'none on hooks (§ 48)') + '</span></div>';
     if (!M) return s.minKg ? '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + fmt(s.minKg, 1) + ' kg</span></div>' : '';
     const cm = p ? min47Cm(sp, p) : M.n, kg = p ? minKgAt(sp, p) : s.minKg, z = [];
     if (M.n4 != null) z.push(L(M.n + ' cm nord for 62° N (' + M.n4 + ' cm innenfor 4 nm av grunnlinjene)', M.n + ' cm north of 62° N (' + M.n4 + ' cm within 4 nm of the baselines)'));
@@ -137,10 +144,10 @@ const GUIDE = (() => {
       '<p class="ph-note">' + (z.length ? z.join('; ') + '. ' : '') + note + '</p>'; }
   function card(sp){
     const s = SPECIES[sp], m = month(), r = rel(sp, m), c = chip(sp, m), mx = bestAv(sp), pm = s.pm;
-    const bars = MI.map(i => { const a = s.av[i] / mx, k = sp === 'torsk' ? s.skrei[i] / mx : 0, cl = status(sp, i) === 'closed';
+    const bars = MI.map(i => { const a = (sp === 'torsk' ? s.av[i] : avM(sp, i)) / mx, k = sp === 'torsk' ? s.skrei[i] / mx : 0, cl = status(sp, i) === 'closed';
       return '<button class="gd-col' + (cl ? ' cl' : '') + (i === m ? ' on' : '') + '" data-pa="gdMon" data-m="' + i + '"><u style="height:' + Math.round(a * 100) + '%"></u>' + (k ? '<u class="sk" style="height:' + Math.round(k * 100) + '%"></u>' : '') + '</button>'; }).join('');
     const best = monthsTxt(sp, 0.75), good = monthsTxt(sp, 0.5), pb = pm.indexOf(Math.max(...pm)), pw = pm.indexOf(Math.min(...pm));
-    const exp = depthOf(sp)[0] >= 100 || s.area ? '' : s.prod <= 0.4 ? L('Helst på ytre, åpne felt. Lite i skjermede fjorder.', 'Mostly on the outer, open grounds. Little in sheltered fjords.') :
+    const exp = depthOf(sp)[0] >= 100 || s.area || s.ocean ? '' : s.prod <= 0.4 ? L('Helst på ytre, åpne felt. Lite i skjermede fjorder.', 'Mostly on the outer, open grounds. Little in sheltered fjords.') :
       s.prod <= 0.62 ? L('Best ute på åpen kyst og på bankene, men finnes også lenger inne.', 'Best out on the open coast and the banks, but also found further in.') : L('Finnes også i de mer skjermede farvannene.', 'Also found in the more sheltered waters.');
     const bt = baitTxt(sp), low = lowHere(sp);
     return '<button class="gd-back" data-pa="gdBack">‹ ' + (st.tab === 'red' && st.g ? L('Tilbake til redskapet', 'Back to the gear') : L('Alle arter', 'All species')) + '</button>' +
@@ -151,7 +158,7 @@ const GUIDE = (() => {
         '<p class="ph-note">' + L('Trykk på en søyle for å se den måneden.', 'Tap a bar to see that month.') + (sp === 'torsk' ? ' ' + L('Blå del: skreien.', 'Blue part: the skrei.') : '') + '</p></div>' +
       '<div class="ph-card"><h4>' + L('Hvor', 'Where') + '</h4><div class="ph-kv"><span>' + L('Dyp', 'Depth') + '</span><span>' + depthTxt(sp) + (s.area ? '' : ', ' + L('mest rundt', 'mostly around') + ' ' + nice(s.dep[0]) + ' m') + '</span></div>' +
         '<p>' + L(WHERE[sp][0], WHERE[sp][1]) + '</p>' + (exp ? '<p>' + exp + '</p>' : '') +
-        (s.shell ? '' : '<p>' + L('Der bunnen faller bratt (kantene) er det mer fisk enn på flat bunn.', 'Where the bottom falls steeply (the edges) there is more fish than on flat ground.') + '</p>') +
+        (s.shell || s.ocean ? '' : '<p>' + L('Der bunnen faller bratt (kantene) er det mer fisk enn på flat bunn.', 'Where the bottom falls steeply (the edges) there is more fish than on flat ground.') + '</p>') +
         // what the player found out herself on the search missions (core/09g-turer.js turLeteAnswer, S.lete; docs/planer/oppdrag-2.md L2): her own lines, newest first
         (((S.lete || {})[sp] || []).length ? '<div class="gd-found"><b>' + L('Det du har funnet ut', 'What you have found out') + '</b>' + (S.lete[sp] || []).slice(0, 6).map(x => '<p class="ph-note">' + turEsc(L(x.no, x.en)) + ' <small>' + dayStr(x.t / 60).replace(/^\S+ /, '') + '</small></p>').join('') + '</div>' : '') +
         '<p class="ph-note">' + L('Fisken flytter seg i løpet av døgnet og uka. Ekkoloddet og varmekartet viser hvor den står akkurat nå.', 'The fish move over the day and the week. The echo sounder and the heat map show where it stands right now.') + '</p></div>' +

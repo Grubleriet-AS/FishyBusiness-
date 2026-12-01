@@ -6899,3 +6899,14 @@
 2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	worktest	OK	9	lite	samtidig	
 2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	decktest	OK	7	lite	samtidig	
 2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	turtest	OK	8	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	kystkarttest	OK	16	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	crewlifetest	OK	10	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	heatpick	OK	7	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	trip2	OK	13	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee+	guidetest	FEIL	7	lite	samtidig	avsluttet med kode 1
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee+	rectest	OK	7	lite	samtidig	
+2026-12-01 16:12	ccr-b7b2f394-jdf54x	5024eee+	guidetest	FEIL	8	lite	alene	FEIL the app is on the home screen and opens on this month: ten species, twelve month chips [True, 11, 12, 1]
+2026-12-01 16:12	ccr-b7b2f394-jdf54x	5024eee+	guidetest	OK	9	lite	alene	
+2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	guidetest	OK	10	lite	samtidig	
+2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	rectest	OK	7	lite	samtidig	
+2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	kvfulltest	OK	10	lite	samtidig	

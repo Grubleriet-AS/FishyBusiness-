@@ -88,7 +88,7 @@ const SPECIES = {
   // the jig for boats under 11 m there (Rogaland, fiske.json 2024-2025: 1 556 kg in August, 1 961 in September). jig: what the plain jig
   // takes of it (feathers and pilk for cod, some mackerel when it stands there; the game's own figure)
   makrell:{no:'Makrell', en:'Mackerel', ocean:true, whole:true, nostk:true, jig:0.15, k:0.29, base:1, prod:0.5, dep:[40, 1.4], av:[1,1,1,1,1,1,1,1,1,1,1,1],
-    pm:[27.7,27.5,23.2,18.9,14.5,14.7,14.4,37.4,42.1,48.2,41.4,34.5], sig:0.05, size:[0.45, 0.25], minKg:0.1, uh:1, cls:[[0, 14.4, 'Makrell']], ref:0},
+    pm:[27.7,27.5,23.2,18.9,14.5,14.7,14.4,37.4,42.1,48.2,41.4,34.5], sig:0.05, size:[0.45, 0.25], minKg:0, uh:1, cls:[[0, 14.4, 'Makrell']], ref:0},
   // (H3a of docs/planer/havsteget-h3-snokrabbe.md, 06.11.2026) the snow crab is fished by the player's snow crab vessel too: lic names
   // the permit that may take it (the pots' catch, 10d-snokrabbe.js, not the jig or the fish guide, so it stays npc and last in ALLSP);
   // stk its own stock layer (S.sstk, stkK its size against the fish's). Each crab is drawn with sex, carapace width and weight (SNOC), so
