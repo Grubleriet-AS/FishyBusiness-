@@ -28,7 +28,9 @@ function startInfo(pt){
   const mk = pt.mk || (pt.id === HOME0 && (portById('botnhamn') || {}).mk) || null, cod = mk && mk.sp.torsk ? mk.sp.torsk : null, mon = gDate(H).getUTCMonth();
   const inSeason = !!(cod && cod.months & (1 << mon)), codT = cod ? cod.kg / 1000 : 0;
   let pot = 0; const now = [];
-  if (mk) for (const [sp, v] of Object.entries(mk.sp)){ if (!SPECIES[sp] || !(v.months & (1 << mon)) || !v.kg) continue;
+  // (the receivers' species carry the notes' names: their 'krabbe' is the brown crab and 'kongekrabbe' the king crab, the game's 'krabbe';
+  // MK2, the independent control: the brown crab was priced as king crab here)
+  if (mk) for (const [sp0, v] of Object.entries(mk.sp)){ const sp = sp0 === 'krabbe' ? 'taskekrabbe' : sp0 === 'kongekrabbe' ? 'krabbe' : sp0; if (!SPECIES[sp] || !(v.months & (1 << mon)) || !v.kg) continue;
     let n = 0; for (let m = 0; m < 12; m++) if (v.months & (1 << m)) n++;
     let p = 10; try { p = marketPrice(sp, H) || 10; } catch (e){}
     const kr = v.kg / Math.max(1, n) * p; pot += kr; now.push([sp, kr]); }
