@@ -14,7 +14,7 @@ export default function (t){
 
   // the species: fished by the snow crab vessel with its permit, still last in ALLSP (no other species' seeds move); split in the factory (H3b)
   const sp = SPECIES.snokrabbe;
-  t.ok(sp.lic === 'krab' && sp.npc && !sp.whole && sp.stk === 'sstk' && K.get('ALLSP')[K.get('ALLSP').length - 1] === 'snokrabbe' && !K.get('PLAYSP').includes('snokrabbe'), 'snøkrabben fanges med snøkrabbetillatelsen, ligger sist i ALLSP og deles i klør i fabrikken (H3b)');
+  t.ok(sp.lic === 'krab' && sp.npc && !sp.whole && sp.stk === 'sstk' && K.get('ALLSP').indexOf('snokrabbe') === 12 && !K.get('PLAYSP').includes('snokrabbe'), 'snøkrabben fanges med snøkrabbetillatelsen, står på sin plass i ALLSP (13., før taskekrabben fra MK2) og deles i klør i fabrikken (H3b)');
 
   // width-weight (HI 2023-61 fig. 8, hard shell medians 95-99 mm 380 g, 110-114 mm 600 g, 120-124 mm 780 g; new shell 10-15 % lighter)
   const w = (cw, soft) => K.snoW(cw, soft) * 1000;

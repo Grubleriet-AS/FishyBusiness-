@@ -111,9 +111,13 @@ const SPECIES = {
   // the commercial fisher (hi.no, «Taskekrabbe»); the minimum size by the carapace width, 13 cm and 11 cm from Rogaland to Sweden
   // (høstingsforskriften § 47 nr. 28-29, minKgAt). tail: after the ocean fleet's in ALLSP, so no species' seed moves. Landed alive.
   // k: the best quarter of the places within 20 km, 40 pots a day, against the notes' kilos per pot landing for boats under 11 m
-  // (MK2's table in fiskerimodellen.md). pm, size and the weight at the minimum size: see the comment at TASKE below
+  // (MK2's table in fiskerimodellen.md). pm: the live crab's kr/kg by month in 2025, the whole country, from Fiskeridirektoratet's open
+  // landing notes (register.fiskeridir.no/uttrekk/fangstdata_2025.csv.zip, the sluttsedler with product state «Levende»; December, where
+  // most lines have no value in the file, at the priced ones' 14.54); the floor (cls) is Råfisklaget's minimum price for 2025-26, 15 kr/kg for
+  // male and female crab of at least 13 cm (rundskriv 8/2025). size and the weight at the minimum size (TASKE) are the game's: no
+  // length-weight relation was found in HI's pages and reports (they cite Woll et al. 2006 without the figures)
   taskekrabbe:{no:'Taskekrabbe', en:'Brown crab', shell:true, live:true, whole:true, tail:true, k:1, base:0.6, prod:0.4, dep:[25, 0.9], av:[1,1,1,1,1,1,1,1,1,1,1,1],
-    pm:[18,18,18,18,18,18,18,18,18,18,18,18], sig:0.05, size:[0.55, 0.3], minKg:0.3, uh:1, cls:[[0, 18, 'Taskekrabbe']], ref:0}
+    pm:[13.69,13.16,12.99,13.44,15.14,15.14,15.32,15.05,14.88,14.79,14.50,14.54], sig:0.05, size:[0.55, 0.3], minKg:0.3, uh:1, cls:[[0, 15, 'Taskekrabbe']], ref:0}
 };
 // pmF (cod, haddock, saithe): the price of fish frozen at sea, by month, from the landing notes for 2025 from vessels of 28 m and over
 // (Fiskeridirektoratet, fangstdata 2025, NLOD; kroner a kilo round weight, the frozen lots only; November and December filled between
@@ -149,8 +153,9 @@ const minNm = z => z.nm != null ? z.nm : (z.nm = blNm(z));
 function min47Cm(sp, p){ const M = MIN47[sp]; if (!M) return 0; if (!p) return M.n; const z = minZone(p);
   if (M.i12 != null && minNm(z) < 12) return M.i12; if (M.n4 != null && z.n62 && minNm(z) < 4) return M.n4; return z.n62 ? M.n : M.s; }
 // … and in kg: what weighs less is under the minimum size and goes back (the ones § 47 does not list keep SPECIES.minKg: 0, or the npc's)
-// the brown crab (MK2): 13 cm across the carapace, and 11 cm from Rogaland to the Swedish border (§ 47 nr. 28-29; the line at 59.5° N,
-// the border of Rogaland and Vestland on the coast, the game's); the weight at that width is TASKE.kg (see there)
+// the brown crab (MK2): 13 cm across the carapace, and 11 cm from Rogaland to the Swedish border (§ 47 nr. 28-29; hi.no: «Minstemålet nord
+// for Rogaland er på 13 cm skallbredde, fra Rogaland til svenskegrensen er det 11 cm»; the line at 59.5° N, the border of Rogaland and
+// Vestland on the coast, is the game's). The weight at those widths, 0.3 and 0.2 kg, is the game's estimate: no source was found
 const TASKE = {cm:[13, 11], lat:59.5, kg:[0.3, 0.2]};
 const taskeSouth = p => !!p && natLL(p).lat < TASKE.lat;
 function minKgAt(sp, p){ if (sp === 'taskekrabbe') return TASKE.kg[taskeSouth(p) ? 1 : 0]; const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, min47Cm(sp, p)); }
