@@ -69,11 +69,13 @@ async def main():
         if klipp:
             os.makedirs(os.path.join(OUT, 'fugl'), exist_ok=True)
             await pg.add_style_tag(content="body * { visibility: hidden !important; } canvas { visibility: visible !important; }")
-            await pg.wait_for_timeout(4000)
+            await pg.evaluate(FORCE, [{'sule': 0.6, 'krykkje': 0.2, 'maake': 0.2}, 40])
+            LOOK = "() => { const b = S.boat; G3._debug.flkLook([b.pos.x * 1000, 16, (b.pos.y - 0.07) * 1000], 58, 0.06, Math.PI); }"
+            await pg.evaluate(LOOK); await pg.wait_for_timeout(4000)
             await pg.evaluate("() => { const r = performance.now.bind(performance); window.__T = r(); performance.now = () => window.__T; }")
             files = []; t0 = time.time()
             for k in range(48):
-                await pg.evaluate("() => { window.__T += 125; }")
+                await pg.evaluate("() => { window.__T += 125; }"); await pg.evaluate(LOOK)
                 await pg.wait_for_timeout(1200)
                 f = os.path.join(OUT, 'fugl', '%03d.png' % k); await pg.screenshot(path=f); files.append(f)
             print('   klipp: %d bilder på %.0f s' % (len(files), time.time() - t0))
