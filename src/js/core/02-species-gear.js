@@ -110,8 +110,8 @@ const SPECIES = {
   // notes have it, fiske.json 'krabbe', from Nordland south, taskeAv in 03f-fiske.js: none where the notes have none). No quota and no limit on pots for
   // the commercial fisher (hi.no, «Taskekrabbe»); the minimum size by the carapace width, 13 cm and 11 cm from Rogaland to Sweden
   // (høstingsforskriften § 47 nr. 28-29, minKgAt). tail: after the ocean fleet's in ALLSP, so no species' seed moves. Landed alive.
-  // k: the best quarter of the places within 20 km, 40 pots a day, against the notes' kilos per pot landing for boats under 11 m
-  // (MK2's table in fiskerimodellen.md). pm: the live crab's kr/kg by month in 2025, the whole country, from Fiskeridirektoratet's open
+  // The catch is calibrated by TK in 10-gear.js against the notes' kilos per pot landing for boats under 11 m (MK2's table in
+  // fiskerimodellen.md). pm: the live crab's kr/kg by month in 2025, the whole country, from Fiskeridirektoratet's open
   // landing notes (register.fiskeridir.no/uttrekk/fangstdata_2025.csv.zip, the sluttsedler with product state «Levende»; December, where
   // most lines have no value in the file, at the priced ones' 14.54); the floor (cls) is Råfisklaget's minimum price for 2025-26, 15 kr/kg for
   // male and female crab of at least 13 cm (rundskriv 8/2025). size and the weight at the minimum size (TASKE) are the game's: no

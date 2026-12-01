@@ -17,5 +17,7 @@ export default function (t){
   t.ok(K.minKgAt('taskekrabbe', P(...ROG)) < K.minKgAt('taskekrabbe', P(...TRO)) && K.letGo('taskekrabbe', 0.25, P(...TRO), H(7, 15)) && !K.letGo('taskekrabbe', 0.25, P(...ROG), H(7, 15)),
     'minstemålet: en krabbe på 0,25 kg slippes ut i Trøndelag (13 cm), men holdes i Rogaland (11 cm)');
   // the pots: a brown crab takes the room of 0.37 king crabs
-  t.ok(K.TK.q > 0 && Math.abs(K.TK.room - 0.37) < 1e-9, 'TK.q og plassen i teina');
+  t.ok(K.TK.q > 0 && Math.abs(K.TK.room - 0.25) < 1e-9, 'TK.q og plassen i teina (en taskekrabbe tar en firedel av en kongekrabbes plass)');
+  // the season (the independent control: a quarter of the neighbouring months gave Helgeland full crab in May and December)
+  t.ok(at(...TRO, H(4, 15)) < 0.35 && at(...TRO, H(11, 15)) < 0.35, `Helgeland: lite i mai (${at(...TRO, H(4, 15)).toFixed(2)}) og desember (${at(...TRO, H(11, 15)).toFixed(2)})`);
 }

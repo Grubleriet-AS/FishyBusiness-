@@ -242,7 +242,7 @@ const plan3Sig = erf => { const [a, b] = DRP3.sok.sig; return a + (b - a) * clam
 function plan3Take(o, H){
   const kind = p2Kind(o), w = {}, bait = o.bait || (S.pgear && S.pgear.baitPref) || 'makrell';
   if (!kind){ for (const sp of SP){ const f = jigTake(sp, H, o.tackle || 'mark'); if (f > 0) w[sp] = f; } return w; }
-  if (kind === 'teine'){ const sp = potSp(); w[sp] = baitF(bait, sp); return w; }
+  if (kind === 'teine'){ const sp = potSp(); w[sp] = baitF(bait, sp); if (sp === 'krabbe') w.taskekrabbe = baitF(bait, 'krabbe') * TK.q / KC.q; return w; }   // (the brown crab in the same pots, MK2: the plan looks for both)
   const ty = kind === 'garn' ? ((S.pgear && S.pgear.nets[0]) || {}).ty : null, key = kind === 'line' ? 'line:' + (o.lk || 'hyse') : ty && ty !== 'bunn' ? 'garn:' + ty : 'garn', sel = SELQ[key] || {};
   for (const sp in sel) if (sel[sp] > 0) w[sp] = sel[sp] * (kind === 'line' ? baitF(bait, sp) : 1);
   return w;

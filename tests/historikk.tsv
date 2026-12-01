@@ -6936,3 +6936,13 @@
 2026-12-01 17:22	ccr-b7b2f394-jdf54x	bd4542e+	kystkarttest	OK	17	lite	samtidig	
 2026-12-01 17:22	ccr-b7b2f394-jdf54x	bd4542e+	trip2	OK	13	lite	samtidig	
 2026-12-01 17:22	ccr-b7b2f394-jdf54x	bd4542e+	selltest	LES	12	lite	samtidig	
+2026-12-01 17:43	ccr-b7b2f394-jdf54x	d673bee+	guidetest	OK	10	lite	samtidig	
+2026-12-01 17:43	ccr-b7b2f394-jdf54x	d673bee+	rulestest	OK	7	lite	samtidig	
+2026-12-01 17:44	ccr-b7b2f394-jdf54x	d673bee+	docktest	OK	68	lite	samtidig	
+2026-12-01 17:44	ccr-b7b2f394-jdf54x	d673bee+	geartest	OK	31	lite	samtidig	
+2026-12-01 17:44	ccr-b7b2f394-jdf54x	d673bee+	selltest	LES	12	lite	samtidig	
+2026-12-01 17:44	ccr-b7b2f394-jdf54x	d673bee+	snokrabbetest	OK	13	lite	samtidig	
+2026-12-01 17:45	ccr-b7b2f394-jdf54x	d673bee+	driftsplan3test	OK	32	lite	samtidig	
+2026-12-01 17:46	ccr-b7b2f394-jdf54x	d673bee+	starttest	OK	129	lite	samtidig	
+2026-12-01 17:46	ccr-b7b2f394-jdf54x	d673bee+	kystvakttest	OK	12	lite	samtidig	
+2026-12-01 17:46	ccr-b7b2f394-jdf54x	d673bee+	trip2	OK	13	lite	samtidig	

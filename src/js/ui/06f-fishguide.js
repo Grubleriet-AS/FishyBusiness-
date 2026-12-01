@@ -56,6 +56,7 @@ const GUIDE = (() => {
     const p = S.boat && S.boat.pos; if (!p) return false;
     if (sp === 'krabbe') return kingArea(p) < 0.1;
     if (sp === 'blakveite') return natLL(p).lat < 62;
+    if (sp === 'taskekrabbe'){ const c = lokOfCell(p), v = taskeAv(c, S.t / 60); return v < 0.1; }   // (MK2: none in Troms and Finnmark)
     return false;
   }
   function chip(sp, m){

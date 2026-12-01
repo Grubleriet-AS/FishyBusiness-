@@ -464,7 +464,7 @@
     if (!S.equip.krabbekar || (rigOf() !== 'teiner' && !tryLive('krabbekar')) || !GB || !GB.tank) return;   // (or tried on in the shop, M3)
     const pw = ((GB.px || {}).kong || {}).r || 0.725, D = potDeck(G, HP, sx, d, pw), T = (GB.px || {}).tank || {half:[0.36, 0.56], water:0.58};
     const s = D.tank[4] || 1; drawN(GB.tank, chain(BMrel, M4.T(D.tank[0], D.tank[1] + liftY('krabbekar'), D.tank[2]), M4.S(s))); KST.tank = D.tank.slice();
-    const kg = S.hold.reduce((a, x) => a + (x.sp === 'krabbe' ? x.kg : 0), 0), n = Math.min(Math.round(14 * s * s), Math.ceil(kg / 4));
+    const kg = S.hold.reduce((a, x) => a + (x.sp === 'krabbe' || x.sp === 'taskekrabbe' ? x.kg : 0), 0), n = Math.min(Math.round(14 * s * s), Math.ceil(kg / 4));
     for (let k = 0; k < n; k++) drawN(fishOf('krabbe'), chain(BMrel, M4.T(D.tank[0] + (hash(k * 5 + 7) - 0.5) * T.half[0] * s * 1.5, D.tank[1] + (T.water - 0.04) * s + Math.floor(k / 5) * 0.03, D.tank[2] + (hash(k * 7 + 9) - 0.5) * T.half[1] * s * 1.6), M4.RY(hash(k) * 6.3), M4.S(0.75)));
   }
   // the autoliner's hauling station without the walking crew (deckcrew.js places().port, the same places): the gaffer's and the cleaner

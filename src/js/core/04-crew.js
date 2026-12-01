@@ -474,7 +474,7 @@ function crewById(id){ return (S.crew || []).find(c => c.id === id); }
 function holdNet(){
   if (!S.hold.length) return 0; const H = S.t / 60, here = portById(S.boat.port), pt = here && here.mottak ? here : (plantsNear(S.boat.pos, 1)[0] || {}).pt; if (!pt) return 0;
   let v = 0; for (const x of S.hold){ const c = x.cls != null ? x.cls : SPECIES[x.sp].ref, g = grade(x.fresh);
-    v += x.kg * (x.sp === 'krabbe' ? ((x.fresh || 0) < KC.dead ? 0 : clsPrice(pt, x.sp, c, H, false)) : g === 'V' ? 1 : clsPrice(pt, x.sp, c, H, x.hook) * GM[g]); }
+    v += x.kg * (x.sp === 'krabbe' || x.sp === 'taskekrabbe' ? ((x.fresh || 0) < KC.dead ? 0 : clsPrice(pt, x.sp, c, H, false)) : g === 'V' ? 1 : clsPrice(pt, x.sp, c, H, x.hook) * GM[g]); }
   return v - trekkOf(v, BOAT.len || 0).sum;
 }
 // The settlement when someone leaves the boat (let go, or signing off): a crew member on a share who was aboard when fish now in the

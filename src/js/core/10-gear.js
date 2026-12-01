@@ -132,10 +132,11 @@ const GK = {torsk:1, hyse:1.05, sei:1, lyr:1, lange:0.8, brosme:0.95, uer:1.15, 
 // the weights (kg) [median, log-spread] of males and females, the mean weight, how many more crabs than the old brown crab came, and the
 // freshness under which a crab is dead (an estimate from HI's catches in Porsanger 2020 and Varanger 2021: many small crabs and females)
 // the brown crab in the pots (MK2): q against the king crab's KC.q, calibrated in MK2 (fiskerimodellen.md)
-// q: kilos a pot and day at the best quarter of the places within 20 km, against the notes' kilos per pot landing for boats under 11 m with
-// 12 pots (the middle boats' gearMax): Rørvik July 88 kg a pot (notes 964 a landing, 80 a pot), Ålesund 64 (652, 54), Egersund 23-39 (333-479,
-// 28-40), Arendal 5-26 (85-490, 7-40), Svolvær September 48 (661, 55). room: a brown crab takes the room of 0.37 king crabs (0.55 against 1.5 kg)
-const TK = {q:3, room:0.37};
+// q and room: one day of 12 pots (the middle boats' gearMax) at the best place within 20 km, against the notes' kilos per pot landing for
+// boats under 11 m (MK2's table in fiskerimodellen.md): Rørvik August 599 kg (notes 773), Egersund January 503 (479) and August 470 (334),
+// Arendal August 175 (185), Svolvær September 387 (661, few landings). room: a brown crab takes the room of a quarter of a king crab, so a
+// pot holds about 88 kg of it (3 and 0.37, tried first, gave Rørvik 495: the pot was full; the independent control)
+const TK = {q:4.5, room:0.25};
 const KC = {fem:0.4, hurt:0.05, wm:[1.5, 0.55], wf:[1.1, 0.35], mean:1.5, q:3, dead:40};
 const gearKey = s => s.kind === 'line' ? 'line:' + s.lk : s.kind === 'garn' && s.ty && s.ty !== 'bunn' ? 'garn:' + s.ty : s.kind;
 const setMid = s => ({x:(s.a.x + s.b.x) / 2, y:(s.a.y + s.b.y) / 2});

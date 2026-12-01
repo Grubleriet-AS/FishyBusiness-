@@ -199,18 +199,19 @@ const jigHigh = () => S.target === 'hoyt';
 const jigMak = () => S.target === 'makrell';
 // MK2 (steg 179, 01.12.2026): the brown crab by main area and month, from the landing notes (fiske.json 'krabbe', all gears, boats under
 // 28 m with a location): the kilos per landing against 700 kg (Helgeland's and Trøndelag's summer), times the share of a full fishery
-// the landings make (30 a month, smoothed with a quarter of each neighbouring month), so a main area with a handful of landings has
+// the landings make (30 a month in a year, the notes' years divided out, with a tenth of each neighbouring month; a quarter, tried
+// first, gave Helgeland full crab in May and December where the notes have a landing or two, the independent control), so a main area with a handful of landings has
 // little crab and one with none has none (Troms and Finnmark). The location's own index (fkAvail) is not used: with few landings it
 // rests on a floor and gave crab in Finnmark
-const TASKE_AV = {ref:700, n:30, mo:0.25};
-function taskeAv(c, H){
-  const T = TASKE_AV; if (!T.t){ T.t = {}; const D = fkData(); if (D && D.sp.krabbe){ const kg = {}, n = {};
+const TASKE_AV = {ref:700, n:30, mo:0.1};
+function taskeAv(c, H, fk){
+  const T = TASKE_AV; if (!T.t){ T.t = {}; const D = fkData(); if (D && D.sp.krabbe){ const kg = {}, n = {}, ny = D.meta.ny || 1;
       for (const [a, ms] of D.sp.krabbe.k){ const h = D.meta.lok[a].slice(0, 2); kg[h] = kg[h] || new Float64Array(12); n[h] = n[h] || new Float64Array(12);
         for (let m = 0; m < 12; m++){ const cl = ms[m]; for (let i = 0; i < cl.length; i += 3){ kg[h][m] += cl[i + 1]; n[h][m] += cl[i + 2]; } } }
       for (const h in kg){ const s = X => { const Y = new Float64Array(12); for (let m = 0; m < 12; m++) Y[m] = X[m] + T.mo * (X[(m + 11) % 12] + X[(m + 1) % 12]); return Y; }, K = s(kg[h]), N = s(n[h]), A = new Float32Array(12);
-        for (let m = 0; m < 12; m++) A[m] = N[m] > 0 ? Math.min(1.4, K[m] / N[m] / T.ref) * Math.min(1, N[m] / T.n) : 0; T.t[h] = A; } } }
+        for (let m = 0; m < 12; m++) A[m] = N[m] > 0 ? Math.min(1.4, K[m] / N[m] / T.ref) * Math.min(1, N[m] / ny / T.n) : 0; T.t[h] = A; } } }
   if (c === 'nat'){ let best = 0; const v = new Float32Array(12); for (const h in T.t) for (let m = 0; m < 12; m++){ v[m] += T.t[h][m]; best = Math.max(best, v[m]); } return v.map(x => best ? x / best : 0); }   // (the coast's shape by month, for the guide)
-  if (!c || c.l < 0 || !RU.ok) return 0; const A = T.t[RU.lok[c.l].c.slice(0, 2)]; if (!A) return 0; const fk = fkMonth(H); return A[fk.i0] * (1 - fk.f) + A[fk.i1] * fk.f; }
+  if (!c || c.l < 0 || !RU.ok) return 0; const A = T.t[c.hm || (c.hm = RU.lok[c.l].c.slice(0, 2))]; if (!A) return 0; fk = fk || fkMonth(H); return A[fk.i0] * (1 - fk.f) + A[fk.i1] * fk.f; }
 function jigMakF(sp, p, H){ return sp === 'makrell' ? 1 / SPECIES.makrell.jig : jigHighF(sp, p, H) / 3; }
 function gearVertF(sp, key, p, H){
   const v = VERT[sp]; if (!v) return 1; const n = cellNight(lokOfCell(p), H).nt, zm = (v[0] + v[1]) / 2;

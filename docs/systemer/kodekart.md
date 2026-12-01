@@ -628,7 +628,7 @@ Quotas for cod, haddock and saithe north of 62° N. The regulation as it stood f
   - 622 `sorConf(byc, codHold, q, acc)`
   - 631 `sorLanded(q, ok)`
 
-## `src/js/core/03e-rules.js` (621 linjer)
+## `src/js/core/03e-rules.js` (625 linjer)
 
 The rules along the coast (R2 of the rules plan, 05.10.2026). rulesAt() takes a place, a time, the boat's length, the gear and the
 
@@ -656,22 +656,22 @@ The rules along the coast (R2 of the rules plan, 05.10.2026). rulesAt() takes a 
   - 185 `kcQuota(ll)`
   - 202 `ruSeaRules(c, q, ll, md, add)`
   - 275 `rulesAt(q)`
-  - 476 `f26In(f, ll)`
-  - 496 `ruMeshNow()`
-  - 500 `ruBycWarn(k, pc)`
-  - 511 `ruByc(q)`
-  - 527 `ruBlockMsg(q)`
-  - 529 `ruMinSize(sp, p)`
-  - 534 `fjordLimits(p, H)`
-  - 562 `ruCtx()`
-  - 566 `ruNow()`
-  - 577 `ruLayerBlock(bx, by, q, budget, tail)`
-  - 591 `ruWpQ(w)`
-  - 596 `ruWpMsg(w)`
-  - 603 `ruOpenNear(p, q, maxKm)`
-  - 612 `ruTips()`
+  - 480 `f26In(f, ll)`
+  - 500 `ruMeshNow()`
+  - 504 `ruBycWarn(k, pc)`
+  - 515 `ruByc(q)`
+  - 531 `ruBlockMsg(q)`
+  - 533 `ruMinSize(sp, p)`
+  - 538 `fjordLimits(p, H)`
+  - 566 `ruCtx()`
+  - 570 `ruNow()`
+  - 581 `ruLayerBlock(bx, by, q, budget, tail)`
+  - 595 `ruWpQ(w)`
+  - 600 `ruWpMsg(w)`
+  - 607 `ruOpenNear(p, q, maxKm)`
+  - 616 `ruTips()`
 
-## `src/js/core/03f-fiske.js` (436 linjer)
+## `src/js/core/03f-fiske.js` (437 linjer)
 
 The fishing along the coast as it really was, and where the fish is from it (B2 of docs/planer/bestand-og-flaate.md, 01.11.2026).
 
@@ -692,24 +692,24 @@ The fishing along the coast as it really was, and where the fish is from it (B2 
   - 176 `cellNight(c, H)`
   - 180 `vertZ(sp, night)`
   - 193 `jigHighF(sp, p, H)`
-  - 206 `taskeAv(c, H)`
-  - 214 `jigMakF(sp, p, H)`
-  - 215 `gearVertF(sp, key, p, H)`
-  - 223 `biteF(sp, p, H)`
-- **229** the field from the notes: per species a Float32Array of locations × 12 months against Senja (NaN: no figure)
-  - 231 `fkNeighbours()`
-  - 239 `fkBuild()`
-  - 323 `fkMonth(H)`
-  - 325 `fkAt(a, l, T)`
-  - 327 `skreiFront(lat, H, T)`
-  - 333 `skreiPulse(c, H, T)`
-  - 364 `areaMon(sp, l, fk)`
-  - 365 `fkAvail(sp, q, T)`
-  - 404 `areaF(sp, p, H)`
-  - 410 `skreiShare(p, H)`
-  - 417 `skreiFlow(K, H)`
-- **424** the sea's warmth: the fish go deeper when the surface is warmer than they like (B4, 02.11.2026)
-  - 431 `tempDepthK(sp, c, H)`
+  - 207 `taskeAv(c, H, fk)`
+  - 215 `jigMakF(sp, p, H)`
+  - 216 `gearVertF(sp, key, p, H)`
+  - 224 `biteF(sp, p, H)`
+- **230** the field from the notes: per species a Float32Array of locations × 12 months against Senja (NaN: no figure)
+  - 232 `fkNeighbours()`
+  - 240 `fkBuild()`
+  - 324 `fkMonth(H)`
+  - 326 `fkAt(a, l, T)`
+  - 328 `skreiFront(lat, H, T)`
+  - 334 `skreiPulse(c, H, T)`
+  - 365 `areaMon(sp, l, fk)`
+  - 366 `fkAvail(sp, q, T)`
+  - 405 `areaF(sp, p, H)`
+  - 411 `skreiShare(p, H)`
+  - 418 `skreiFlow(K, H)`
+- **425** the sea's warmth: the fish go deeper when the surface is warmer than they like (B4, 02.11.2026)
+  - 432 `tempDepthK(sp, c, H)`
 
 ## `src/js/core/03g-trykk.js` (212 linjer)
 
@@ -1911,7 +1911,7 @@ Kystvakta: the inspection at the quay or on the field (Oppdrag 2 V1, 30.10.2026;
   - 314 `kvWhatSno(r)`
   - 333 `kvFinish()`
 
-## `src/js/core/10-gear.js` (1019 linjer)
+## `src/js/core/10-gear.js` (1020 linjer)
 
 passive gear: nets, line and pots that stand in the sea while the boat is away
 
@@ -1922,94 +1922,94 @@ passive gear: nets, line and pots that stand in the sea while the boat is away
   - 106 `soakFreshOf(kind, age, soak, sst)`
   - 110 `soakCurve(kind, hours)`
   - 114 `soakBest(kind)`
-  - 147 `kingArea(p)`
-  - 153 `newPGear()`
-- **154** bait (the user's list 04.10.2026): five kinds, each good for its own. Krabbe is the cheapest and fair on everything; reke is for
-  - 179 `jigTake(sp, H, tackle)`
-  - 186 `baitMixF(w, sp)`
-  - 188 `baitOf(pg)`
-  - 190 `btOf(L0)`
-  - 192 `baitPick(pg, kg)`
-  - 194 `baitFromHold(sp, kg)`
-  - 207 `setLog(s, no, en, k)`
-  - 208 `mySets(vid)`
-  - 211 `hasHauler(kind)`
-  - 216 `haulerX(kind, eq = S.equip, type)`
-  - 217 `setterX(kind, eq = S.equip, type)`
-- **222** the rig: a boat is rigged for one kind of fishing at a time. Jigging needs a hand jig or reels; line and pots
-  - 228 `rigGuess()`
-  - 234 `rigOf()`
-  - 243 `handGear(kind, type = S.boat && S.boat.type)`
-  - 246 `rigNoRoom(kind, type = S.boat && S.boat.type)`
-  - 247 `rigHas(r)`
-  - 250 `rigWrong(kind)`
-  - 252 `haulerNoFit(kind)`
-  - 262 `rigBlock(r)`
-  - 274 `rigSet(r)`
-- **276** what the vessel owns: aboard, ashore (baiting, mending) and in the sea
-  - 277 `ownedUnits(kind)`
-  - 284 `gearRoom(kind)`
-- **286** buying (in port)
-  - 290 `equipCount(k)`
-  - 291 `buyGate(what, spec, lv)`
-  - 319 `tierGate(k, lv)`
-  - 340 `jigTierBack(type, n0, lv)`
-  - 347 `tierBuy(k, lv)`
-  - 357 `buyGear(what, spec, n)`
-  - 392 `joinNets(id1, id2)`
-  - 393 `splitNets(id, n)`
-- **395** rules for setting at a place
-  - 397 `segDist(p, a, b)`
-  - 398 `nearSet(p, km)`
-  - 399 `gearRules(kind, spec, p)`
-  - 433 `setGeom(p, hdg, km)`
-  - 440 `setGeomExact(p, hdg, km)`
-- **442** the work at sea: status stays 'fishing' with b.gop, so deck work, rest rules, auto-return and the tub pause work as before
-  - 443 `gopUnitMin(g, H, hs)`
-  - 468 `startSet(kind, spec, fishAfter, hdg)`
-  - 491 `startHaul(sid, reset, fishAfter)`
-  - 509 `endLines(op, kind, d)`
-  - 512 `thiefOf(s)`
-  - 522 `haulSlow(g)`
-  - 527 `gearOpMinute(H, W, hs)`
-  - 557 `finishSet(g, H)`
-  - 569 `gopEnd(g)`
-  - 571 `gopAfter(b = S.boat)`
-  - 575 `gearUnset(s, n)`
-  - 585 `gopAbort(why)`
-  - 606 `gearBack(s, n, cond, W)`
-  - 613 `wearNets(s, g)`
-  - 622 `haulUnit(g, H, SL)`
-  - 640 `haulRest(g, s)`
-  - 647 `haulWaits(g)`
-  - 649 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
-  - 666 `netLen(w)`
-  - 667 `retain(sp, key, mesh, w)`
-  - 674 `sampleSel(sp, key, mesh, p, H)`
-  - 677 `landCrabs(g, n, kg)`
-  - 688 `finishHaul(g, H)`
-- **728** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
-  - 732 `cycleSpec(kind, want, n)`
-  - 746 `gearCycle(w, fishAfter)`
-  - 764 `opsGearNeeds(o)`
-  - 774 `opsGearAfter()`
-- **780** in the sea, every hour: catch, losses, weather and deadlines (company level)
-  - 781 `soakHour(s, H)`
-  - 831 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 834 `potsUnfit()`
-  - 856 `gearHour(H)`
-  - 894 `reportLost(sid)`
-  - 902 `netMended(l)`
-- **903** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
-  - 909 `egnOrder(lk, n, bait)`
-  - 923 `egnHands()`
-  - 932 `egnSelf(lk, n, bait)`
-  - 953 `stripSelf(lk, bait, n, then)`
-  - 967 `mendSelf(nid)`
-  - 978 `botOrder(nid)`
-  - 989 `gearJob(j)`
-  - 1001 `gearJobCancel(j)`
-  - 1008 `shoreTick()`
+  - 148 `kingArea(p)`
+  - 154 `newPGear()`
+- **155** bait (the user's list 04.10.2026): five kinds, each good for its own. Krabbe is the cheapest and fair on everything; reke is for
+  - 180 `jigTake(sp, H, tackle)`
+  - 187 `baitMixF(w, sp)`
+  - 189 `baitOf(pg)`
+  - 191 `btOf(L0)`
+  - 193 `baitPick(pg, kg)`
+  - 195 `baitFromHold(sp, kg)`
+  - 208 `setLog(s, no, en, k)`
+  - 209 `mySets(vid)`
+  - 212 `hasHauler(kind)`
+  - 217 `haulerX(kind, eq = S.equip, type)`
+  - 218 `setterX(kind, eq = S.equip, type)`
+- **223** the rig: a boat is rigged for one kind of fishing at a time. Jigging needs a hand jig or reels; line and pots
+  - 229 `rigGuess()`
+  - 235 `rigOf()`
+  - 244 `handGear(kind, type = S.boat && S.boat.type)`
+  - 247 `rigNoRoom(kind, type = S.boat && S.boat.type)`
+  - 248 `rigHas(r)`
+  - 251 `rigWrong(kind)`
+  - 253 `haulerNoFit(kind)`
+  - 263 `rigBlock(r)`
+  - 275 `rigSet(r)`
+- **277** what the vessel owns: aboard, ashore (baiting, mending) and in the sea
+  - 278 `ownedUnits(kind)`
+  - 285 `gearRoom(kind)`
+- **287** buying (in port)
+  - 291 `equipCount(k)`
+  - 292 `buyGate(what, spec, lv)`
+  - 320 `tierGate(k, lv)`
+  - 341 `jigTierBack(type, n0, lv)`
+  - 348 `tierBuy(k, lv)`
+  - 358 `buyGear(what, spec, n)`
+  - 393 `joinNets(id1, id2)`
+  - 394 `splitNets(id, n)`
+- **396** rules for setting at a place
+  - 398 `segDist(p, a, b)`
+  - 399 `nearSet(p, km)`
+  - 400 `gearRules(kind, spec, p)`
+  - 434 `setGeom(p, hdg, km)`
+  - 441 `setGeomExact(p, hdg, km)`
+- **443** the work at sea: status stays 'fishing' with b.gop, so deck work, rest rules, auto-return and the tub pause work as before
+  - 444 `gopUnitMin(g, H, hs)`
+  - 469 `startSet(kind, spec, fishAfter, hdg)`
+  - 492 `startHaul(sid, reset, fishAfter)`
+  - 510 `endLines(op, kind, d)`
+  - 513 `thiefOf(s)`
+  - 523 `haulSlow(g)`
+  - 528 `gearOpMinute(H, W, hs)`
+  - 558 `finishSet(g, H)`
+  - 570 `gopEnd(g)`
+  - 572 `gopAfter(b = S.boat)`
+  - 576 `gearUnset(s, n)`
+  - 586 `gopAbort(why)`
+  - 607 `gearBack(s, n, cond, W)`
+  - 614 `wearNets(s, g)`
+  - 623 `haulUnit(g, H, SL)`
+  - 641 `haulRest(g, s)`
+  - 648 `haulWaits(g)`
+  - 650 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
+  - 667 `netLen(w)`
+  - 668 `retain(sp, key, mesh, w)`
+  - 675 `sampleSel(sp, key, mesh, p, H)`
+  - 678 `landCrabs(g, n, kg)`
+  - 689 `finishHaul(g, H)`
+- **729** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
+  - 733 `cycleSpec(kind, want, n)`
+  - 747 `gearCycle(w, fishAfter)`
+  - 765 `opsGearNeeds(o)`
+  - 775 `opsGearAfter()`
+- **781** in the sea, every hour: catch, losses, weather and deadlines (company level)
+  - 782 `soakHour(s, H)`
+  - 832 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 835 `potsUnfit()`
+  - 857 `gearHour(H)`
+  - 895 `reportLost(sid)`
+  - 903 `netMended(l)`
+- **904** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
+  - 910 `egnOrder(lk, n, bait)`
+  - 924 `egnHands()`
+  - 933 `egnSelf(lk, n, bait)`
+  - 954 `stripSelf(lk, bait, n, then)`
+  - 968 `mendSelf(nid)`
+  - 979 `botOrder(nid)`
+  - 990 `gearJob(j)`
+  - 1002 `gearJobCancel(j)`
+  - 1009 `shoreTick()`
 
 ## `src/js/core/10b-gearcare.js` (274 linjer)
 
@@ -3602,16 +3602,16 @@ Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
 - **1** Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
-## `src/js/ui/06f-fishguide.js` (304 linjer)
+## `src/js/ui/06f-fishguide.js` (305 linjer)
 
 the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
 
 - **1** the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
-- **81** the gear (20.10.2026: read from the model, as it fishes): how much each takes of the species against the plain jig (1). The jig
-- **109** the month view
-- **125** the year view
-- **133** the species card
-- **179** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
+- **82** the gear (20.10.2026: read from the model, as it fishes): how much each takes of the species against the plain jig (1). The jig
+- **110** the month view
+- **126** the year view
+- **134** the species card
+- **180** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
 
 ## `src/js/ui/07-guide.js` (449 linjer)
 
@@ -3741,19 +3741,19 @@ actions
   - 32 `letterSound(kind)`
   - 44 `showLetter(done)`
 
-## `src/js/ui/08c-start.js` (191 linjer)
+## `src/js/ui/08c-start.js` (193 linjer)
 
 «Hvor står fars naust?»: where a new game starts (05.10.2026)
 
 - **1** «Hvor står fars naust?»: where a new game starts (05.10.2026)
   - 26 `startInfo(pt)`
-  - 48 `startSeaMax(q, H0)`
-  - 50 `startRing(pt)`
-  - 51 `startWx(pt, H0)`
-  - 59 `showStart(done)`
-  - 134 `tutMixAt(q, H, len, land)`
-  - 145 `tutFieldNear(pt, land, skip)`
-  - 169 `chooseStart(pt, onProgress)`
+  - 50 `startSeaMax(q, H0)`
+  - 52 `startRing(pt)`
+  - 53 `startWx(pt, H0)`
+  - 61 `showStart(done)`
+  - 136 `tutMixAt(q, H, len, land)`
+  - 147 `tutFieldNear(pt, land, skip)`
+  - 171 `chooseStart(pt, onProgress)`
 
 ## `src/js/ui/09-hand-fishing.js` (87 linjer)
 
