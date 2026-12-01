@@ -95,7 +95,7 @@
         const a = l.P[i - 1], b = l.P[i], d = l.cum[i] - l.cum[i - 1] || 1, u = (s - l.cum[i - 1]) / d, hx = (b[0] - a[0]) / d, hz = (b[1] - a[1]) / d; return {X:a[0] + (b[0] - a[0]) * u, Z:a[1] + (b[1] - a[1]) * u, psi:Math.atan2(hx, -hz), nx:-hz, nz:hx}; };
       // (the channels the map digs (renner.json) and the 3D view does not yet: the observer sees the foreshore there as 3D draws it, so a
       // pose there with only water touched is counted apart, «renne», not as the map's fault; steg 142)
-      const inDug = (X, Z, hs) => hs.every(h => h.what === 'fjære' || h.what === 'grunn') && farbDug().some(s => farbSegD(X, Z, s.ax, s.az, s.bx, s.bz) < s.r + L / 2);
+      const inDug = (X, Z, hs) => hs.every(h => h.what === 'fjære' || h.what === 'strand' || h.what === 'grunn') && farbDug().some(s => farbSegD(X, Z, s.ax, s.az, s.bx, s.bz) < s.r + L / 2);
       const C = {n:0, fri:0, begge:0, bareKart:0, bareObs:0, renne:0, ukjent:0, klaring:0, sveip:0, sveipObs:0, sveipKart:0, sveipBegge:0, kart:{}, obs:{}, av:{rute:0, stripe:0, kant:0, ting:0}, msKart:0, msObs:0}, bad = [], seen = [];
       const ll = (X, Z) => { const q = natLL({x:X / 1000, y:Z / 1000}); return [+q.lat.toFixed(5), +q.lon.toFixed(5)]; };
       const test = (kind, X, Z, psi) => { let t0 = performance.now(); const hs = FARSJ.obs(X, Z, psi, ob, world); let t1 = performance.now(); const m = farbPose(X, Z, psi, fb, H, opt); C.msObs += t1 - t0; C.msKart += performance.now() - t1;
@@ -107,7 +107,7 @@
         else if (touch) C.begge++; else C.fri++;
         for (const h of hs) C.obs[h.what] = (C.obs[h.what] || 0) + 1;
         // the distance at her middle: where the observer's hull is on a thing, the map's distance there is not beyond her reach
-        const hard = hs.filter(h => h.what !== 'grunn' && h.what !== 'fjære');
+        const hard = hs.filter(h => h.what !== 'grunn' && h.what !== 'fjære' && h.what !== 'strand')   // ('strand', the foreshore over the water, 01.12.2026: as the foreshore here);
         if (hard.length){ const c = farbClear(X, Z, fb, 100, opt); if (c > RH + 0.01){ C.klaring++; if (bad.length < 12) bad.push({hva:'klaring', ll:ll(X, Z), c:+c.toFixed(2), R:+RH.toFixed(2), obs:hard.slice(0, 3).map(h => h.what + ':' + h.id)}); } }
         seen.push([X, Z, psi, touch]); return touch; };
       const n = o.n || 90, strip = o.strip || 150, n1 = Math.round(n * 0.3), n2 = Math.round(n * 0.4);

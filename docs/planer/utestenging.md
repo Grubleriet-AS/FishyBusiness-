@@ -88,3 +88,16 @@ Alt er `hoy` og går som PR til Jonas. U1 kan flettes alene: med `ban_cfg` av og
     - Patchnotat: endringen merkes bare av den som jukser, og patchnotatene skal ikke si hvorfor noe er laget slik.
     - Gemini: dialogene bruker den vanlige boksen uten ny stil.
   - Står igjen: valgene U-A–U-F (Jonas) og fasene U2, U4 og U5.
+- 01.12.2026, kveld: U5 og U2 er bygd på grenen `ccr-26223d0c-ban2` (PR til arbeidsgrenen). U4 bygges på en egen gren.
+  - Testene: `sqltest` har 296 OK. Sjekkene for U5 og U2 er sett røde uten hver sin migrering. Enhetstesten `epost` har 7 OK.
+  - Du må gjøre fire ting:
+    - flette PR-en;
+    - legge inn hemmeligheten `BAN_HMAC_KEY` (lang, tilfeldig tekst) i Supabase under Edge Functions → Secrets;
+    - legge ut `save-audit` og `account-delete` i produksjonen etter slippet;
+    - refundere i Stripe når en konto stenges.
+- 01.12.2026, kveld: U4 er bygd: agenten skrev tekstene, og økta flettet dem med rettingene etter kontrollen, på grenen `ccr-26223d0c-fiks`.
+  - Ikrafttredelsen er flyttet til 15. januar 2027, så varselet står minst 30 dager selv om slippet går noen dager senere.
+  - Samme gren retter en feil fra U3: `cloudtest` og `lagrefeiltest` var røde, fordi `banCheck` forstyrret oppstarten og loggingen av en avvist lagring.
+  - Testene: `sqltest` har 297 OK, og de 21 testene for skyfila er grønne, også `sportest`. `admintest`, `korrtest`, `cloudtest` og `lagrefeiltest` er grønne etter de siste rettingene.
+  - En jurist bør se på fire ting: refusjonen opp mot § 37, at hashen beholdes ved sletting (også for barn), om § 10 er forholdsmessig, og om en melding i spillet holder som varsel (det sendes ingen e-post).
+
