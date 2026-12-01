@@ -433,7 +433,9 @@ mapOnReady(() => { setInterval(tick, 200); const go3d = () => { const lt = docum
   if (lt || document.getElementById('startPick')){ if (B3D.ltAt && performance.now() - B3D.ltAt > 2500 && G3.prep) G3.prep(); setTimeout(go3d, 400); } else G3.show(true, true); }; go3d(); });
 // the simulation's data are in (bootMap), so the clock may run, and the time away is played
 SIMREADY = true; CONT_D = null; renderBase(); panelDirty = true;
-if (AWAY){ catchUp(AWAY + Date.now() - BOOT_T); AWAY = 0; refreshAll(); } lastWall = Date.now();
+// (in bits of 250 ms, as the tick does, klynge:38184905: two weeks away played in one stretch here held a phone's page 14.5 s at the
+// start, «Heng: spillet sto stille · kart»; what is left waits in CATCH_LEFT and the tick plays it, tests/hengboot.py)
+if (AWAY){ catchUp(AWAY + Date.now() - BOOT_T, 250); AWAY = 0; refreshAll(); } lastWall = Date.now();
 bootgSay();   // the safe start's line in the log (BOOTG above), at the time the player is back
 loadRoads().then(r => { ROADS = r; scheduleStatic(); if (g3Live()) G3.roadsReady(); }).catch(e => console.error(e));
 loadFine().then(f => { FINE = f; if (g3Live()) G3.fineReady(); }).catch(e => console.error(e));

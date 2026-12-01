@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['borte-011226', '01.12.2026', 'Tilbake etter lang tid', 'Back after a long time', [
+       ['Åpnet du spillet etter flere dager borte, kunne kartet stå stille i mange sekunder mens tida som hadde gått, ble spilt. Nå svarer skjermen hele tida, og alt som skjedde mens du var borte, kommer som før.', 'When you opened the game after several days away, the chart could stand still for many seconds while the time that had passed was played. Now the screen answers all the time, and everything that happened while you were away comes as before.']]],
     ['guide-291126', '29.11.2026', 'Fiskeguiden: slik brukes redskapet', 'The Fiskeguide: how the gear is used', [
        ['Fiskeguiden har en ny fane, Redskap, med en side for juksa, garn, flytegarn, hyseline, bankline og teiner: hvilke arter hvert redskap tar, agnet, maskevidden, tiden det tar og reglene.', 'The Fiskeguide has a new tab, Gear, with a page for the jig, nets, floating nets, the haddock line, the bank line and pots: the species each gear takes, the bait, the mesh, the time it takes and the rules.'],
        ['Hver side sier hvor lenge redskapet bør stå, og hva som skjer med fangsten og kvaliteten når det står for lenge.', 'Each page says how long the gear should stand, and what happens to the catch and the quality when it stands too long.'],
