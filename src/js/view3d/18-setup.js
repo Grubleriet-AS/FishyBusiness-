@@ -59,7 +59,13 @@
   const seaOkGet = () => { if (/sealite/.test(location.hash)) return 'true,true,true'; if (/sealvl=/.test(location.hash)) return null;
     try { const v = localStorage.getItem(SEA_OK) || ''; return v.startsWith(SEA_VER + ':') ? v.slice(SEA_VER.length + 1) : null; } catch (e){ return null; } };
   const seaOkSet = v => { if (/sealvl=|sealite/.test(location.hash)) return; try { if (v) localStorage.setItem(SEA_OK, SEA_VER + ':' + v); else localStorage.removeItem(SEA_OK); } catch (e){} };
-  const seaTryMark = on => { if (/sealvl=/.test(location.hash)) return; try { if (on) localStorage.setItem(SEA_TRY, seaLvl + ':' + SEAID + ':' + Date.now()); else localStorage.removeItem(SEA_TRY); } catch (e){} };
+  // (klynge:46fd07ca, 01.12.2026: on iPhones and Macs the next load found the mark of a page that had only been put away while its sea
+  // was made, the app switched or the tab closed, and the system ended it there: «1 av 2», and two such starts in a row stepped the sea
+  // down for good. The mark now stands only while the page is in sight: hidden, it goes; shown again with the sea still being made, it
+  // is written anew, so a crash in sight is still seen.)
+  let seaTrying = false;
+  const seaTryMark = on => { seaTrying = on; if (/sealvl=/.test(location.hash)) return; try { if (on && !document.hidden) localStorage.setItem(SEA_TRY, seaLvl + ':' + SEAID + ':' + Date.now()); else localStorage.removeItem(SEA_TRY); } catch (e){} };
+  document.addEventListener('visibilitychange', () => { if (seaTrying) seaTryMark(true); });
   // The middle sea on level 1 (tilbakemelding #106, 01.11.2026: Firefox on a GTX 980, «Havet vises ikke»; Jonas: «Det er viktig at
   // spillet oppleves så likt som mulig uansett hvilken enhet eller nettleser»): level 1 drew the near sea with the far pass's shader, with
   // no short waves, ripples, wake, foam or lanterns on the water, and every Direct3D starts there. It now first tries the lite vertex
