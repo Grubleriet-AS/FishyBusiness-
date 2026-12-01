@@ -634,7 +634,7 @@
     'float nw(vec2 p,vec2 N){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.0-2.0*f);vec2 a=mod(i,N),b=mod(i+1.0,N);return mix(mix(hs(a),hs(vec2(b.x,a.y)),u.x),mix(hs(vec2(a.x,b.y)),hs(b),u.x),u.y);}' +
     'float tn(vec3 q,float c,vec3 w,float o){vec3 p=q*(c/4096.0)+o;vec3 v=max(w-0.03,0.0);float r=0.0;if(v.y>0.0)r+=v.y*nw(p.xz,vec2(c));if(v.x>0.0)r+=v.x*nw(p.zy,vec2(c,8192.0));if(v.z>0.0)r+=v.z*nw(p.xy,vec2(c,8192.0));return r/(v.x+v.y+v.z);}' +
     'float sn(vec3 q,float kh,float kv,vec3 w,float o){float k=kh/4096.0;vec3 v=max(w-0.03,0.0);v/=v.x+v.y+v.z;float r=v.y*0.5;if(v.x>0.0)r+=v.x*nw(vec2(q.z*k+o,q.y*kv),vec2(kh,8192.0));if(v.z>0.0)r+=v.z*nw(vec2(q.x*k+o+17.0,q.y*kv),vec2(kh,8192.0));return r;}' +
-    '\n#define FD(k) (1.0-smoothstep(0.3,0.9,fp*(k)))\n' +
+    '\n#define FD(k) (1.0-smoothstep(0.25,0.75,fp*(k)))\n' +
     // the ground near the water is cut where the shore texture (buildLandMask: the foreshore's own height, h = r * 8 - 4) lies under
     // the tide, so the waterline is the coast's own line at high water and the foreshore's at ebb, whatever the mesh's cells
     // the near grid's bed under the water outside the near pass's sea (uNSea, 17-draw.js nearIn: the band of a near-terrain cell along the
@@ -658,10 +658,11 @@
     'vec3 n=normalize(vN);float st=1.0-n.y;float h=vP.y;vec3 tw=abs(n);tw=tw*tw*tw*tw;tw/=tw.x+tw.y+tw.z;vec3 P3=vec3(wp.x,vP.y,wp.y);' +
     'float fp=max(length(dFdx(vW)),length(dFdy(vW)));' +
     '\n#if MATQ>0\n' +
-    'float b1=tn(P3,184.0,tw,0.0)-0.5;float b2=tn(P3.zyx,184.0,tw,13.0)-0.5;float b3=tn(P3,45.0,tw,5.0)-0.5;vec3 c=vC*(0.92+0.16*tn(P3,74.0,tw,2.0));' +
+    'vec3 c=vC*(0.92+0.16*tn(P3,74.0,tw,2.0));' +
     '\n#else\n' +
-    'float b1=nw(wp*0.0449219,vec2(184.0))-0.5;float b2=nw(wp.yx*0.0449219+13.0,vec2(184.0))-0.5;float b3=nw(wp*0.0109863+5.0,vec2(45.0))-0.5;vec3 c=vC*(0.92+0.16*nw(wp*0.0180664+2.0,vec2(74.0)));' +
+    'vec3 c=vC*(0.92+0.16*nw(wp*0.0180664+2.0,vec2(74.0)));' +
     '\n#endif\n' +
+    'float b1=nw(wp*0.0449219,vec2(184.0))-0.5;float b2=nw(wp.yx*0.0449219+13.0,vec2(184.0))-0.5;float b3=nw(wp*0.0109863+5.0,vec2(45.0))-0.5;' +
     'float R=vM.x;float S=vM.z;vec3 rc=vec3(0.33,0.35,0.37);vec3 sc=vec3(0.9,0.92,0.95);' +
     '\n#if MATQ>0\n' +
     'float mv=nw(wp*0.0019531+0.5,vec2(8.0))-0.5;float mv2=tn(P3,32.0,tw,9.5)-0.5;c*=(1.0+mv*0.14+mv2*0.07)*vec3(1.0+mv2*0.06,1.0,1.0-mv2*0.06);' +
@@ -672,17 +673,17 @@
     // snow's warp, the stretch down the fall line. MATP in JS, G3._debug.matp
     'float zone=tn(vec3(P3.x,P3.y/uMQ.z,P3.z),26.0,tw,41.0)-0.5;float steep=smoothstep(0.45,0.72,st);float sd=tw.x+tw.z;' +
     'float Rg=R+zone*uMP.x+(st*1.1-0.5)*uMP.w;' +
-    'float f1=0.0,f2=0.0;if(fp<3.6){f1=(nw(wp*0.25+21.0,vec2(1024.0))-0.5)*FD(0.25);f2=(nw(wp*0.6999512+3.0,vec2(2867.0))-0.5)*FD(0.7);}float fine=(f1+0.5*f2)*uMP.z*tw.y;' +
+    'float f1=0.0,f2=0.0;if(fp<3.0){f1=(nw(wp*0.25+21.0,vec2(1024.0))-0.5)*FD(0.25);f2=(nw(wp*0.6999512+3.0,vec2(2867.0))-0.5)*FD(0.7);}float fine=(f1+0.5*f2)*uMP.z*tw.y*(1.0-smoothstep(200.0,700.0,d));' +
     'float ledge=(sn(P3,102.0,0.1666667,tw,17.0)-0.5)*uMP.y*steep*FD(0.1666667);' +
     'R=clamp(smoothstep(0.5-uMQ.x,0.5+uMQ.x,Rg+fine-max(ledge,0.0)*2.0)*step(2.5,h)*(1.0-vM.w)+R*(1.0-step(2.5,h)),0.0,1.0);' +
-    'float sw=((tn(P3,114.0,tw,27.0)-0.5)+0.5*(tn(P3,372.0,tw,8.0)-0.5)*FD(0.091))*det;' +
+    'float sw=((tn(P3,114.0,tw,27.0)-0.5)+0.5*(nw(wp*0.0908203+8.0,vec2(372.0))-0.5)*FD(0.091)*tw.y)*det;' +
     // the rock's relief (m), what the light falls on: buttresses some 50 m wide and gullies some 11 m wide running down the fall line, read
     // on the side projections (a face's vertical is its fall line), and benches about 9 m apart along the contours; on the face only (sd)
     // a sharpened line is several times finer than its noise's cell, so each is faded at about four times the cell's frequency; the gullies
     // come in clusters (gm, some 100 m across and 300 m tall) and in two sizes, some 30 m apart for the far view and 11 m close in
     'float bu=sn(P3,82.0,0.006,tw,3.0);float gm=smoothstep(0.38,0.72,sn(P3,41.0,0.003,tw,51.0));' +
-    'float g0=sn(P3,137.0,0.005,tw,7.0),g1=sn(P3,369.0,0.012,tw,29.0);' +
-    'float gch=((1.0-smoothstep(0.0,0.3,abs(g0-0.5)))*0.8*FD(0.13)+(1.0-smoothstep(0.0,0.3,abs(g1-0.5)))*0.35*FD(0.36))*gm*sd;' +
+    'float g0=sn(P3,137.0,0.005,tw,7.0+(gm-0.5)*4.0),g1=sn(P3,369.0,0.012,tw,29.0+(g0-0.5)*5.0+(bu-0.5)*3.0);float gw=0.16+0.2*bu;' +
+    'float gch=((1.0-smoothstep(0.0,gw+0.06,abs(g0-0.5)))*0.8*FD(0.13)+(1.0-smoothstep(0.0,gw,abs(g1-0.5)))*0.35*FD(0.36)*(0.4+0.6*gm))*gm*sd;' +
     'float bn=smoothstep(0.35,0.65,sn(P3,164.0,0.11,tw,23.0))*FD(0.28)*sd;' +
     'float hr=bu*bu*(3.0-2.0*bu)*6.0*FD(0.04)*sd-gch*2.0+bn*0.8;' +
     // snow lies in the gullies and on the benches of a face it slides off elsewhere (the white couloirs of a winter cliff)
@@ -724,9 +725,9 @@
     // gradient of H (Mikkelsen 2020: dFdx/dFdy of H and of the position, valid on any face), so the gullies, benches, blocks and stones take
     // the sun and the shade. Before, b1-b3 tilted the normal sideways by a noise read from above, so on a cliff the light ran in streaks.
     'rc*=(0.86+0.28*clamp(0.5+hr*0.07,0.0,1.0))*(1.0-0.22*gch);' +
-    'float H=b3*2.6*FD(0.011)+(b1*0.45+b2*0.25)*FD(0.045)+hr*R*(1.0-0.6*S);' +
+    'float H=b3*2.6*FD(0.011)*tw.y+hr*R*(1.0-0.6*S);' +
     'vec3 sx=dFdx(vW),sy=dFdy(vW);vec3 r1=cross(sy,n),r2=cross(n,sx);float dt=dot(sx,r1);' +
-    'vec3 sg=sign(dt)*(dFdx(H)*r1+dFdy(H)*r2)/max(abs(dt),1e-8);sg*=min(1.0,1.2/max(length(sg),1e-6));n=normalize(n-sg);' +
+    'vec3 sg=sign(dt)*(dFdx(H)*r1+dFdy(H)*r2)/max(abs(dt),1e-6);sg*=min(1.0,1.2/max(length(sg),1e-6))*smoothstep(0.03,0.12,abs(dt)/max(length(sx)*length(sy),1e-6));n=normalize(n-sg);' +
     '\n#else\n' +
     // MATQ 0: the old sideways tilt, on flat and sloping ground only (tw.y), so a cliff is plain and not streaked
     'n=normalize(n+vec3(b1*0.5+b3,0.0,b2*0.5-b3*0.6)*(0.2+st*0.7)*det*tw.y);' +
