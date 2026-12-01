@@ -137,7 +137,7 @@ const GUIDE = (() => {
     // (MK1) the mackerel's 30 cm (§ 47 nr. 13) does not hold for mackerel taken with nets or hooks (§ 48 b), which is all the player fishes
     if (sp === 'makrell') return '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + L('ikke på krok (§ 48)', 'none on hooks (§ 48)') + '</span></div>';
     // (MK2) the brown crab by the carapace, 13 cm and 11 cm from Rogaland to Sweden (§ 47 nr. 28-29)
-    if (sp === 'taskekrabbe') return '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + L('13 cm over skallet, 11 cm fra Rogaland til svenskegrensa', '13 cm across the carapace, 11 cm from Rogaland to Sweden') + '</span></div>';
+    if (sp === 'taskekrabbe') return '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + L('13 cm (11 cm fra Rogaland)', '13 cm (11 cm from Rogaland)') + '</span></div>';
     if (!M) return s.minKg ? '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + fmt(s.minKg, 1) + ' kg</span></div>' : '';
     const cm = p ? min47Cm(sp, p) : M.n, kg = p ? minKgAt(sp, p) : s.minKg, z = [];
     if (M.n4 != null) z.push(L(M.n + ' cm nord for 62° N (' + M.n4 + ' cm innenfor 4 nm av grunnlinjene)', M.n + ' cm north of 62° N (' + M.n4 + ' cm within 4 nm of the baselines)'));
@@ -152,7 +152,7 @@ const GUIDE = (() => {
     const bars = MI.map(i => { const a = (sp === 'torsk' ? s.av[i] : avM(sp, i)) / mx, k = sp === 'torsk' ? s.skrei[i] / mx : 0, cl = status(sp, i) === 'closed';
       return '<button class="gd-col' + (cl ? ' cl' : '') + (i === m ? ' on' : '') + '" data-pa="gdMon" data-m="' + i + '"><u style="height:' + Math.round(a * 100) + '%"></u>' + (k ? '<u class="sk" style="height:' + Math.round(k * 100) + '%"></u>' : '') + '</button>'; }).join('');
     const best = monthsTxt(sp, 0.75), good = monthsTxt(sp, 0.5), pb = pm.indexOf(Math.max(...pm)), pw = pm.indexOf(Math.min(...pm));
-    const exp = depthOf(sp)[0] >= 100 || s.area || s.ocean ? '' : s.prod <= 0.4 ? L('Helst på ytre, åpne felt. Lite i skjermede fjorder.', 'Mostly on the outer, open grounds. Little in sheltered fjords.') :
+    const exp = depthOf(sp)[0] >= 100 || s.area || s.ocean || s.shell ? '' : s.prod <= 0.4 ? L('Helst på ytre, åpne felt. Lite i skjermede fjorder.', 'Mostly on the outer, open grounds. Little in sheltered fjords.') :
       s.prod <= 0.62 ? L('Best ute på åpen kyst og på bankene, men finnes også lenger inne.', 'Best out on the open coast and the banks, but also found further in.') : L('Finnes også i de mer skjermede farvannene.', 'Also found in the more sheltered waters.');
     const bt = baitTxt(sp), low = lowHere(sp);
     return '<button class="gd-back" data-pa="gdBack">‹ ' + (st.tab === 'red' && st.g ? L('Tilbake til redskapet', 'Back to the gear') : L('Alle arter', 'All species')) + '</button>' +
