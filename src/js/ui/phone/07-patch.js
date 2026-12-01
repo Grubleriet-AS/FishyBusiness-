@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['egenkapital-011226', '01.12.2026', 'Båtkjøpet: riktig grunn når banken sier nei', 'The vessel purchase: the right reason when the bank says no', [
+       ['Når et lån trengs, blir litt av pengene stående på kontoen. Mangler du bare det, står det nå «for lite egenkapital» med hva du trenger og hva du har, ikke at gjelda er over 80 % av flåten.', 'When a loan is needed, a little of the money stays in the account. If that is all you lack, it now says «too little equity» with what you need and what you have, not that the debt is over 80% of the fleet.']
+    ]],
     ['guide-291126', '29.11.2026', 'Fiskeguiden: slik brukes redskapet', 'The Fiskeguide: how the gear is used', [
        ['Fiskeguiden har en ny fane, Redskap, med en side for juksa, garn, flytegarn, hyseline, bankline og teiner: hvilke arter hvert redskap tar, agnet, maskevidden, tiden det tar og reglene.', 'The Fiskeguide has a new tab, Gear, with a page for the jig, nets, floating nets, the haddock line, the bank line and pots: the species each gear takes, the bait, the mesh, the time it takes and the rules.'],
        ['Hver side sier hvor lenge redskapet bør stå, og hva som skjer med fangsten og kvaliteten når det står for lenge.', 'Each page says how long the gear should stand, and what happens to the catch and the quality when it stands too long.'],
