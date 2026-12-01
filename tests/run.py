@@ -626,5 +626,7 @@ for _f in ('src/js/core/06b-coastports.js', 'src/js/ui/03-map.js', 'src/data/inn
 COVER['tests/havkart.py'] = ['havkart']; COVER['tests/unit/havplass.test.mjs'] = COVER.get('tests/unit/havplass.test.mjs', [])
 COVER['tests/waketest.py'] = ['waketest']; COVER['src/js/ui/10e-wake.js'] = ['waketest']; LITE += ['waketest']   # the screen kept on (01.12.2026)
 
+COVER['tests/kaiut.py'] = ['kaiut']; COVER['src/js/core/07-harbours.js'] = COVER.get('src/js/core/07-harbours.js', []) + ['kaiut']; LITE += ['kaiut']; VECB += ['kaiut']   # out from a quay in a pocket, Ålesund (01.12.2026; needs dist-vec)
+
 if __name__ == '__main__':
     main()
