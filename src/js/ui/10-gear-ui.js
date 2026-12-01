@@ -121,14 +121,14 @@ function gearActs(LS){
   return h.join('');
 }
 // the tackle the jig fishes with now, as targetF counts it: the halibut pilk when halibut is chosen, the gear is aboard and the season open
-const jigInUse = () => S.target === 'kveite' && S.boat.kgear && !kveiteClosed(S.t / 60) ? 'kveite' : S.target === 'hoyt' ? 'hoyt' : 'mark';
+const jigInUse = () => S.target === 'kveite' && S.boat.kgear && !kveiteClosed(S.t / 60) ? 'kveite' : S.target === 'hoyt' ? 'hoyt' : S.target === 'makrell' ? 'makrell' : 'mark';
 // (AR2) 'hoyt' is a way of fishing with the fly hooks and pilk, not a set of its own: its name, and the set it wears
-const jigNm = k => k === 'hoyt' ? {no:'Høyt i sjøen', en:'High in the water'} : CARE.jig[k], jigSetOf = k => k === 'hoyt' ? 'mark' : k;
+const jigNm = k => k === 'hoyt' ? {no:'Høyt i sjøen', en:'High in the water'} : k === 'makrell' ? {no:'Makrellharp', en:'Mackerel harp'} : CARE.jig[k], jigSetOf = k => k === 'hoyt' || k === 'makrell' ? 'mark' : k;   // (MK1: the harp wears the mark set)
 // the jig tackle aboard (Jonas 20.10.2026): fly hooks and pilk with the jig or the reels, the halibut pilk with the halibut gear, each with
 // the species it takes (jigTake), the halibut pilk only in its open season
 function jigSets(){
   const b = S.boat, H = S.t / 60, out = [];
-  if (b.gear || (S.equip && S.equip.jukse > 0)) { out.push({k:'mark'}); if (!(typeof tutOn === 'function' && tutOn())) out.push({k:'hoyt'}); }   // (not on the first trip: one thing to press there)
+  if (b.gear || (S.equip && S.equip.jukse > 0)) { out.push({k:'mark'}); if (!(typeof tutOn === 'function' && tutOn())) out.push({k:'hoyt'}, {k:'makrell'}); }   // (not on the first trip: one thing to press there)
   if (b.kgear) out.push({k:'kveite', closed:kveiteClosed(H)});
   const use = jigInUse();
   for (const o of out){ o.on = o.k === use; o.sp = SP.filter(sp => jigTake(sp, H, o.k) >= 0.5 && !(sp === 'kveite' && kveiteClosed(H))); }

@@ -14,11 +14,12 @@ const GUIDE = (() => {
   const nowM = () => gDate(S.t / 60).getUTCMonth();
   const st = {tab:'mnd', m:null, sp:null, g:null};   // what is shown (not saved): the view, the month (null: this one), the species card
   const month = () => st.m == null ? nowM() : st.m;
-  const COL = {torsk:'#c98a3a', hyse:'#6b7bb8', sei:'#4a6a7a', lyr:'#6b8f4a', lange:'#8a5a7a', brosme:'#7a6a4a', uer:'#d0503a', kveite:'#2a8a8a', blakveite:'#1f4e79', krabbe:'#c0392b'};
+  const COL = {torsk:'#c98a3a', hyse:'#6b7bb8', sei:'#4a6a7a', lyr:'#6b8f4a', lange:'#8a5a7a', brosme:'#7a6a4a', uer:'#d0503a', kveite:'#2a8a8a', blakveite:'#1f4e79', krabbe:'#c0392b', makrell:'#2e8b57'};
   // the species, and a short word for where each stands (the card has the rest)
   const SHORT = {torsk:['bankene (skrei) og kysten', 'the banks (skrei) and the coast'], hyse:['banker og kanter', 'banks and edges'], sei:['grunt, nær land', 'shallow, near land'],
     lyr:['grunt, ytre felt', 'shallow, outer grounds'], lange:['dypt, bankekanter', 'deep, bank edges'], brosme:['dypt, bratt bunn', 'deep, steep ground'], uer:['dypt vann', 'deep water'],
-    kveite:['eksponerte felt', 'exposed grounds'], blakveite:['Egga, fra Møre og nordover', 'the shelf edge, from Møre northwards'], krabbe:['Finnmark', 'Finnmark']};
+    kveite:['eksponerte felt', 'exposed grounds'], blakveite:['Egga, fra Møre og nordover', 'the shelf edge, from Møre northwards'], krabbe:['Finnmark', 'Finnmark'],
+    makrell:['høyt i sjøen, Møre og sørover', 'high in the water, Møre and south']};
   const WHERE = {
     torsk:['Skreien (gytetorsken) står på åpne banker 40–250 m utenfor fjordene, helst på kanten mot dypet. Ellers lever torsken nær land hele året, også inne i fjordene (se fjordlinjene i Regler).',
       'The skrei (spawning cod) stands on open banks 40–250 m outside the fjords, most of all on the edge towards the deep. Otherwise the cod lives near land all year, in the fjords too (see the fjord lines in Rules).'],
@@ -31,8 +32,12 @@ const GUIDE = (() => {
     kveite:['Eksponerte felt og kanter. Kveitepilk eller bankline.', 'Exposed grounds and edges. Halibut pilk or bank line.'],
     blakveite:['Egga: kanten ut mot det dype, 300–1100 m. Nesten ingenting sør for 62° N, litt fra Storegga til Helgeland og Træna. Hovedfeltene går fra Lofoten og Vesterålen (Bleiksdjupet) til Malangsdjupet, Fugløybanken og Tromsøflaket. Mindre i Finnmark, mest i øst (Berlevåg, Vardø). Om vinteren samler gytefisken seg nord for 70° N, så sør tynnes ut og nord fylles.',
       'The shelf edge towards the deep, 300–1100 m. Next to none south of 62° N, a little from Storegga to Helgeland and Træna. The main grounds run from Lofoten and Vesterålen (Bleiksdjupet) to Malangsdjupet, Fugløybanken and Tromsøflaket. Less in Finnmark, most in the east (Berlevåg, Vardø). In winter the spawning fish gather north of 70° N, so the south thins and the north fills.'],
-    krabbe:['Teiner på 40–175 m. Ingen i Troms, litt fra Sørøya, mest fra Nordkapp og østover. Fritt fiske vest for 26° Ø, kvoteområde for Finnmarks egne øst for linja.', 'Pots at 40–175 m. None in Troms, a little from Sørøya, most from the North Cape eastwards. Free fishing west of 26° E, a quota area for Finnmark\'s own east of it.']};
-  const avM = (sp, m) => { const s = SPECIES[sp]; return s.av[m] + (sp === 'torsk' ? s.skrei[m] : 0); };
+    krabbe:['Teiner på 40–175 m. Ingen i Troms, litt fra Sørøya, mest fra Nordkapp og østover. Fritt fiske vest for 26° Ø, kvoteområde for Finnmarks egne øst for linja.', 'Pots at 40–175 m. None in Troms, a little from Sørøya, most from the North Cape eastwards. Free fishing west of 26° E, a quota area for Finnmark\'s own east of it.'],
+    makrell:['Pelagisk, høyt i sjøen der strømmen samler åte. Under land fra juni til oktober, mest fra Møre og sørover og tettest i Rogaland og på Vestlandet; i august når den Helgeland og Lofoten. Ingen langs kysten fra desember til april. Fiskes med makrellharp.', 'Pelagic, high in the water where the current gathers its food. Near the coast from June to October, most from Møre and south and thickest in Rogaland and Western Norway; in August it reaches Helgeland and Lofoten. None along the coast from December to April. Fished with the mackerel harp.']};
+  // (MK1) the mackerel's table av is flat (its season is the migration's, MIG.makrell in 03f-fiske.js); the guide reads the months from
+  // that curve on the coast of Western Norway (60° N), where the season is longest
+  const MAK_AV = [0, 0, 0, 0, 0.05, 0.45, 0.95, 1, 0.9, 0.45, 0.05, 0];
+  const avM = (sp, m) => { const s = SPECIES[sp]; return sp === 'makrell' ? MAK_AV[m] : s.av[m] + (sp === 'torsk' ? s.skrei[m] : 0); };
   const bestAv = sp => Math.max(...MI.map(m => avM(sp, m)));
   const MI = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   const rel = (sp, m) => avM(sp, m) / bestAv(sp);
@@ -76,7 +81,7 @@ const GUIDE = (() => {
   // (targetF); nets and lines by what they keep (SELQ), the lines with the best bait for the species (baitF). Dots against the species'
   // best gear (3: it or near it, 2: good, 1: some), and «–» where the gear takes next to none of it (under a tenth of the plain jig), so a
   // gear that does not work says so instead of being left out. Shellfish are for the pots alone
-  const GEARS = [['jig', 'Juksa', 'Jig', 'markkroker og pilk', 'fly hooks and pilk'], ['jig:hoyt', 'Juksa høyt i sjøen', 'Jig high in the water', 'samme markkroker', 'the same fly hooks'], ['jig:kveite', 'Kveitepilk', 'Halibut pilk', 'krever kveiteutstyr', 'needs the halibut gear'], ['garn', 'Garn', 'Nets'], ['garn:flyt', 'Flytegarn', 'Floating net'], ['garn:kveite', 'Blåkveitegarn', 'Greenland halibut net'], ['line:hyse', 'Hyseline', 'Haddock line'], ['line:bank', 'Bankline', 'Bank line'], ['teine', 'Teiner', 'Pots']];
+  const GEARS = [['jig', 'Juksa', 'Jig', 'markkroker og pilk', 'fly hooks and pilk'], ['jig:hoyt', 'Juksa høyt i sjøen', 'Jig high in the water', 'samme markkroker', 'the same fly hooks'], ['jig:makrell', 'Makrellharp', 'Mackerel harp', 'juni–oktober', 'June–October'], ['jig:kveite', 'Kveitepilk', 'Halibut pilk', 'krever kveiteutstyr', 'needs the halibut gear'], ['garn', 'Garn', 'Nets'], ['garn:flyt', 'Flytegarn', 'Floating net'], ['garn:kveite', 'Blåkveitegarn', 'Greenland halibut net'], ['line:hyse', 'Hyseline', 'Haddock line'], ['line:bank', 'Bankline', 'Bank line'], ['teine', 'Teiner', 'Pots']];
   const bestBait = sp => Object.keys(BAITS).map(k => [k, baitF(k, sp)]).sort((a, b) => b[1] - a[1])[0];
   function take(sp, g){
     const s = SPECIES[sp], H = S.t / 60;
@@ -84,6 +89,7 @@ const GUIDE = (() => {
     if (s.shell) return 0;
     if (g === 'jig') return jigTake(sp, H, 'mark');
     if (g === 'jig:hoyt') return jigTake(sp, H, 'hoyt');   // (AR2: the mean of day and night)
+    if (g === 'jig:makrell') return jigTake(sp, H, 'makrell');   // (MK1)
     // the halibut pilk as it fishes in its season (in the closed season: from the day it opens), over a day of tides
     if (g === 'jig:kveite'){ let H0 = H, v = 0; for (let d = 0; d < 140 && kveiteClosed(H0); d++) H0 += 24; for (let k = 0; k < 24; k++) v += jigTake(sp, H0 + k + 0.5, 'kveite'); return v / 24; }
     const q = (SELQ[g] || {})[sp] || 0; return g.startsWith('line:') ? q * bestBait(sp)[1] : q;
@@ -125,6 +131,8 @@ const GUIDE = (() => {
   // ----- the species card
   // the minimum size (høstingsforskriften § 47, MIN47 in core/02-species-gear.js, steg 59): where the boat is, in cm and kg, and the rule's zones
   function minTxt(sp, s){ const M = MIN47[sp], p = S.boat && S.boat.pos, note = L('Mindre fisk slippes ut igjen (høstingsforskriften § 47).', 'Smaller fish are let go (høstingsforskriften § 47).');
+    // (MK1) the mackerel's 30 cm (§ 47 nr. 13) does not hold for mackerel taken with nets or hooks (§ 48 b), which is all the player fishes
+    if (sp === 'makrell') return '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + L('ikke på krok (§ 48)', 'none on hooks (§ 48)') + '</span></div>';
     if (!M) return s.minKg ? '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + fmt(s.minKg, 1) + ' kg</span></div>' : '';
     const cm = p ? min47Cm(sp, p) : M.n, kg = p ? minKgAt(sp, p) : s.minKg, z = [];
     if (M.n4 != null) z.push(L(M.n + ' cm nord for 62° N (' + M.n4 + ' cm innenfor 4 nm av grunnlinjene)', M.n + ' cm north of 62° N (' + M.n4 + ' cm within 4 nm of the baselines)'));
@@ -136,10 +144,10 @@ const GUIDE = (() => {
       '<p class="ph-note">' + (z.length ? z.join('; ') + '. ' : '') + note + '</p>'; }
   function card(sp){
     const s = SPECIES[sp], m = month(), r = rel(sp, m), c = chip(sp, m), mx = bestAv(sp), pm = s.pm;
-    const bars = MI.map(i => { const a = s.av[i] / mx, k = sp === 'torsk' ? s.skrei[i] / mx : 0, cl = status(sp, i) === 'closed';
+    const bars = MI.map(i => { const a = (sp === 'torsk' ? s.av[i] : avM(sp, i)) / mx, k = sp === 'torsk' ? s.skrei[i] / mx : 0, cl = status(sp, i) === 'closed';
       return '<button class="gd-col' + (cl ? ' cl' : '') + (i === m ? ' on' : '') + '" data-pa="gdMon" data-m="' + i + '"><u style="height:' + Math.round(a * 100) + '%"></u>' + (k ? '<u class="sk" style="height:' + Math.round(k * 100) + '%"></u>' : '') + '</button>'; }).join('');
     const best = monthsTxt(sp, 0.75), good = monthsTxt(sp, 0.5), pb = pm.indexOf(Math.max(...pm)), pw = pm.indexOf(Math.min(...pm));
-    const exp = depthOf(sp)[0] >= 100 || s.area ? '' : s.prod <= 0.4 ? L('Helst på ytre, åpne felt. Lite i skjermede fjorder.', 'Mostly on the outer, open grounds. Little in sheltered fjords.') :
+    const exp = depthOf(sp)[0] >= 100 || s.area || s.ocean ? '' : s.prod <= 0.4 ? L('Helst på ytre, åpne felt. Lite i skjermede fjorder.', 'Mostly on the outer, open grounds. Little in sheltered fjords.') :
       s.prod <= 0.62 ? L('Best ute på åpen kyst og på bankene, men finnes også lenger inne.', 'Best out on the open coast and the banks, but also found further in.') : L('Finnes også i de mer skjermede farvannene.', 'Also found in the more sheltered waters.');
     const bt = baitTxt(sp), low = lowHere(sp);
     return '<button class="gd-back" data-pa="gdBack">‹ ' + (st.tab === 'red' && st.g ? L('Tilbake til redskapet', 'Back to the gear') : L('Alle arter', 'All species')) + '</button>' +
@@ -150,7 +158,7 @@ const GUIDE = (() => {
         '<p class="ph-note">' + L('Trykk på en søyle for å se den måneden.', 'Tap a bar to see that month.') + (sp === 'torsk' ? ' ' + L('Blå del: skreien.', 'Blue part: the skrei.') : '') + '</p></div>' +
       '<div class="ph-card"><h4>' + L('Hvor', 'Where') + '</h4><div class="ph-kv"><span>' + L('Dyp', 'Depth') + '</span><span>' + depthTxt(sp) + (s.area ? '' : ', ' + L('mest rundt', 'mostly around') + ' ' + nice(s.dep[0]) + ' m') + '</span></div>' +
         '<p>' + L(WHERE[sp][0], WHERE[sp][1]) + '</p>' + (exp ? '<p>' + exp + '</p>' : '') +
-        (s.shell ? '' : '<p>' + L('Der bunnen faller bratt (kantene) er det mer fisk enn på flat bunn.', 'Where the bottom falls steeply (the edges) there is more fish than on flat ground.') + '</p>') +
+        (s.shell || s.ocean ? '' : '<p>' + L('Der bunnen faller bratt (kantene) er det mer fisk enn på flat bunn.', 'Where the bottom falls steeply (the edges) there is more fish than on flat ground.') + '</p>') +
         // what the player found out herself on the search missions (core/09g-turer.js turLeteAnswer, S.lete; docs/planer/oppdrag-2.md L2): her own lines, newest first
         (((S.lete || {})[sp] || []).length ? '<div class="gd-found"><b>' + L('Det du har funnet ut', 'What you have found out') + '</b>' + (S.lete[sp] || []).slice(0, 6).map(x => '<p class="ph-note">' + turEsc(L(x.no, x.en)) + ' <small>' + dayStr(x.t / 60).replace(/^\S+ /, '') + '</small></p>').join('') + '</div>' : '') +
         '<p class="ph-note">' + L('Fisken flytter seg i løpet av døgnet og uka. Ekkoloddet og varmekartet viser hvor den står akkurat nå.', 'The fish move over the day and the week. The echo sounder and the heat map show where it stands right now.') + '</p></div>' +
@@ -175,6 +183,8 @@ const GUIDE = (() => {
       how:['Legg båten på plassen og trykk Fisk. Med juksamaskiner passer mannskapet maskinene, og de som er ledige, sløyer.', 'Lay the boat on the spot and press Fish. With reels the crew tend them, and those free gut.'], buy:['Håndjuksa og juksamaskiner kjøpes i utstyrsbutikken.', 'The hand jig and the reels are bought at the tackle shop.']},
     'jig:hoyt':{k:null, no:'Juksa høyt i sjøen', en:'The jig high in the water', lead:['De samme markkrokene, holdt oppe i sjøen i stedet for ved bunnen. Seien står høyt: om dagen tar den rundt to tredeler så ofte som ellers, om natta mer enn ellers. Torsken tar rundt en åttedel så ofte om dagen og vel halvparten om natta, hysa enda sjeldnere, og lange og brosme nesten aldri.', 'The same fly hooks, held up in the water instead of at the bottom. The saithe stands high: by day it bites about two thirds as often as otherwise, by night more than otherwise. The cod bites about an eighth as often by day and a good half by night, the haddock more seldom still, and ling and tusk hardly ever.'],
       how:['Velg «Høyt i sjøen» på Juksa-kortet under Om bord eller i knapperaden før du fisker. Det blir mindre fisk i alt, men lite torsk. Bytt tilbake til markkroker og pilk når du vil ha bunnfisken.', 'Choose «High in the water» on the jig card under Aboard or in the dock before you fish. There is less fish in all, but little cod. Go back to fly hooks and pilk when you want the bottom fish.'], buy:['Ingenting å kjøpe: det er samme sett som juksa ellers.', 'Nothing to buy: it is the same set as the jig otherwise.']},
+    'jig:makrell':{k:null, no:'Makrellharp', en:'The mackerel harp', lead:['En rekke fjærkroker fisket høyt i sjøen, for makrell. Makrellen kommer inn under land i juni og står der til oktober, mest fra Møre og sørover, og tettest i Rogaland og på Vestlandet. Om høsten er den fetere og bedre betalt. Harpa tar også litt sei og lyr, nesten ikke torsk.', 'A row of feathered hooks fished high in the water, for mackerel. The mackerel comes in near the coast in June and stays until October, most from Møre and south, thickest in Rogaland and Western Norway. In autumn it is fatter and better paid. The harp also takes some saithe and pollack, hardly any cod.'],
+      how:['Velg «Makrellharp» på Juksa-kortet under Om bord eller i knapperaden før du fisker, og let etter makrellen med ekkoloddet: velg makrell på CHIRP eller sonar. Båter under 13 meter kan lande 10 tonn makrell i året når eieren er om bord; det over blir inndratt. Makrellen sløyes ikke.', 'Choose «Mackerel harp» on the jig card under Aboard or in the dock before you fish, and look for the mackerel with the echo sounder: pick mackerel on CHIRP or sonar. Boats under 13 metres may land 10 tonnes of mackerel a year with the owner aboard; the rest is confiscated. Mackerel is not gutted.'], buy:['Ingenting å kjøpe: harpa fiskes på det samme juksasettet.', 'Nothing to buy: the harp is fished on the same jig set.']},
     'jig:kveite':{k:null, no:'Kveitepilk', en:'The halibut pilk', lead:['Tung pilk på grovt utstyr, bare for kveite. Den tar svært lite annet.', 'A heavy pilk on stout gear, for halibut alone. It takes very little else.'],
       how:['Velg kveitepilken på Juksa-kortet eller i knapperaden. Den fisker best når strømmen står stille.', 'Choose the halibut pilk on the jig card or in the dock. It fishes best when the tide stands still.'], buy:['Kveiteutstyret kjøpes i utstyrsbutikken.', 'The halibut gear is bought at the tackle shop.']},
     'garn':{k:'garn', no:'Torskegarn', en:'Cod nets', lead:['Garn som står på bunnen. De fisker for alle arter som svømmer i dem, og mest torsk.', 'Nets standing on the bottom. They fish every species that swims into them, and cod most of all.'],
@@ -268,7 +278,7 @@ const GUIDE = (() => {
     return '<div class="ph-card" id="gdAway"><h4>' + L('Vil du unngå torsk?', 'Want to keep clear of the cod?') + '</h4>' + away +
       '<p class="ph-note">' + L('Juksa og torskegarn tar mest torsk. Når kvoten er full, er det redskapet og dypet som avgjør: flytegarn der seien står, hyseline der hysa står, bankline på dypt vann. I skreisesongen står torsken tett nesten overalt, så noe torsk får du likevel, og den blir inndratt. Utover våren og sommeren tynnes den ut.', 'The jig and the cod nets take most cod. When the quota is full, the gear and the depth decide: floating nets where the saithe stands, the haddock line where the haddock stands, the bank line in deep water. In the skrei season the cod stands thick almost everywhere, so some cod comes all the same, and it is confiscated. Through the spring and the summer it thins out.') + '</p></div>' +
       GDK.map(item).join('') +
-      '<div class="ph-card" id="gdEcho"><h4>' + L('Ekkoloddet og fiskekartet', 'The echo sounder and the fish map') + '</h4><p class="ph-note">' + L('Fargene rundt båten viser det samme havet som redskapet fisker i. Velger du én art på CHIRP eller sonar, vises den mot sitt eget nivå: grønt for lange betyr bra til lange å være, ikke like mange kilo som grønt for torsk. Kartet viser fisken som står der, i kilo for én mann med håndjuksa. Juksa tar under halvparten av hysa, langa og brosmen kartet viser; garn og line tar artene i det forholdet sidene her viser.', 'The colours round the boat show the same sea the gear fishes in. When you pick one species on the CHIRP or the sonar, it is shown against its own level: green for ling means good for ling, not as many kilos as green for cod. The map shows the fish that stands there, in kilos for one hand with a hand jig. The jig takes under half of the haddock, ling and tusk the map shows; nets and lines take the species in the proportions these pages show.') + '</p></div>';
+      '<div class="ph-card" id="gdEcho"><h4>' + L('Ekkoloddet og fiskekartet', 'The echo sounder and the fish map') + '</h4><p class="ph-note">' + L('Fargene rundt båten viser det samme havet som redskapet fisker i. Velger du én art på CHIRP eller sonar, vises den mot sitt eget nivå: grønt for lange betyr bra til lange å være, ikke like mange kilo som grønt for torsk. Kartet viser fisken som står der, i kilo for én mann med håndjuksa. Juksa tar under halvparten av hysa, langa og brosmen kartet viser, og makrellen tar du med makrellharpa; garn og line tar artene i det forholdet sidene her viser.', 'The colours round the boat show the same sea the gear fishes in. When you pick one species on the CHIRP or the sonar, it is shown against its own level: green for ling means good for ling, not as many kilos as green for cod. The map shows the fish that stands there, in kilos for one hand with a hand jig. The jig takes under half of the haddock, ling and tusk the map shows, and the mackerel you take with the mackerel harp; nets and lines take the species in the proportions these pages show.') + '</p></div>';
   }
   function page(){
     return '<div class="ph-c gd">' + (st.sp && SPECIES[st.sp] ? card(st.sp) : st.tab === 'red' && st.g && GD[st.g] ? gearCard(st.g) :

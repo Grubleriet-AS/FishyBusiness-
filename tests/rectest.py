@@ -23,7 +23,7 @@ async def main():
           addCatch('krabbe', 4.1, 0, false, {fresh:100, how:'teine'}); R.crab = S.rec.krabbe && S.rec.krabbe.kg === 4.1 && S.rec.krabbe.how === 'teine';
           R.wall = NOTEBOOK.wall(true); R.wall2 = NOTEBOOK.wall(); return R; })()""")
         print(json.dumps({k: v for k, v in r.items() if not k.startswith('wall')}))
-        print(ok(r['migr'] and r['n'] == 10), 'an old S.trophies is folded into the records (the biggest of each species), and the dream fish is dropped')
+        print(ok(r['migr'] and r['n'] == 11), 'an old S.trophies is folded into the records (the biggest of each species, 11 with the mackerel from MK1), and the dream fish is dropped')
         print(ok(r['small'] and r['bigger'] and r['few']), 'a smaller fish changes nothing, a slightly bigger one takes the place without a message')
         print(ok(r['msg'] and r['first']), 'a fish 15 % bigger is told in the deck log and on the catch card, not as a message (U4); the first of a species is told in the log')
         print(ok(r['crab']), 'the king crab from the pot counts')

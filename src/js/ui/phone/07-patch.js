@@ -1,5 +1,11 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['makrell-011226', '01.12.2026', 'Makrell på snøre', 'Mackerel on the line', [
+       ['Makrellen er kommet i spillet. Den står under land fra juni til oktober, mest fra Møre og sørover og tettest i Rogaland og på Vestlandet.', 'The mackerel is in the game. It stands near the coast from June to October, most from Møre and south and thickest in Rogaland and Western Norway.'],
+       ['Velg «Makrellharp» på Juksa-kortet under Om bord eller i knapperaden. Harpa tar makrell, litt sei og lyr og nesten ikke torsk. Makrellen sløyes ikke.', 'Choose «Mackerel harp» on the jig card under Aboard or in the dock. The harp takes mackerel, some saithe and pollack and hardly any cod. Mackerel is not gutted.'],
+       ['Båter under 13 meter kan lande 10 tonn makrell i året når eieren er om bord. Mine kvoter viser hvor mye som er igjen.', 'Boats under 13 metres may land 10 tonnes of mackerel a year with the owner aboard. My quotas shows how much is left.'],
+       ['Velg makrell på CHIRP eller sonar for å se makrellstimene i ekkoloddet. «Alle» viser bunnfisken som før.', 'Pick mackerel on CHIRP or sonar to see the mackerel schools on the echo sounder. «All» shows the bottom fish as before.'],
+       ['Fiskeguiden har makrellen og en side for harpa, og merket «Arter levert» har fått et trinn til.', 'The Fiskeguide has the mackerel and a page for the harp, and the badge «Species landed» has one more step.']]],
     ['alesund-011226', '01.12.2026', 'Ålesund: ny kai for utstyrsbutikken og verftet', 'Ålesund: a new quay for the tackle shop and the yard', [
        ['Utstyrsbutikken og verftet i Ålesund har flyttet til en kai med bedre innseiling, et par hundre meter unna. Båter som hadde dem som havn eller hjemsted, finner dem som før.', 'The tackle shop and the yard in Ålesund have moved to a quay with a better way in, a couple of hundred metres off. Boats that had them as port or home find them as before.']
     ]],
