@@ -75,6 +75,11 @@ export default function (t){
   t.ok(r.hits.some(h => h.what === 'grunn' && h.keel < 0), 'benken: en grunne på 20 m under et steg på 100 m blir funnet');
   r = sail([p0, p1], boat, {land:() => 0, beach:(x, z) => x > 1.2});
   t.ok(r.hits.some(h => h.what === 'fjære'), 'benken: skroget over den tegnede fjæra blir funnet');
+  // (01.12.2026) the foreshore over the water is seen, 'strand'; under it only the keel meets it, 'fjære'; the one seen wins
+  r = sail([p0, p1], boat, {land:() => 0, beach:(x, z) => (x > 1.3 ? 2 : x < -1.3 ? 1 : false)});
+  t.ok(r.hits.some(h => h.what === 'strand') && !r.hits.some(h => h.what === 'fjære'), 'benken: fjæra over vannet heter strand, og den vinner over fjæra under vann på andre siden');
+  r = sail([p0, p1], boat, {land:() => 0, beach:(x, z) => (x > 1.2 ? 1 : false)});
+  t.ok(r.hits.some(h => h.what === 'fjære') && !r.hits.some(h => h.what === 'strand'), 'benken: fjæra under vann er fortsatt fjære');
 
   // 9. open water is passed without a test, and a thing beyond it is still found
   const far = {k:'c', what:'merke', id:'far', x:0, z:-560, r:0.5}, W = worldOf([far]);

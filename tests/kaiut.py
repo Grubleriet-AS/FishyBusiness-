@@ -2,7 +2,11 @@
 berth lie on land, and the way out went straight out from the quay three beams; the 21 m boat's after half then lay over the tongue of
 land 28 m off the quay (tools/autonav/benk.py: «land ut fra kai»). Now the point straight out is the farthest of three to one beam where
 her whole hull is clear of the land. The bench's observer (tools/autonav/benkobs.js) sweeps her hull as the boat model takes her out
-towards the tackle shop: no touch on the way out, for kyst21 and the sjark. Needs the whole coast in dist-vec/ (tools/map/release.py,
+towards the tackle shop: no touch on the way out, for kyst21 and the sjark; and kyst21 out from the plant's quay in Rørvik
+and the shop on Givær, moved 01.12.2026. A touch is land, a quay, a pier, a mark and the like: not the foreshore as the 3D view draws it, under the water ('fjære': 1 in 3
+from the coastline, so a 3.4 m keel is over it within some 16 m of the shore at nearly every quay) nor over it ('strand'): the old
+Autonav's line keeps her middle off the coastline, not her hull 5 m off it, and Autonav 2.0 (steg 143-146), which sweeps her hull,
+has no foreshore on these ways (the bench, 01.12.2026). Needs the whole coast in dist-vec/ (tools/map/release.py,
 tools/map/game.py, KYST_VEC=1 KYST_DIST=dist-vec node build.mjs). Prints OK or FEIL per check."""
 import asyncio, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); HERE = os.path.join(ROOT, 'tools', 'autonav')
@@ -15,6 +19,7 @@ from _env import GAME, boot
 from playwright.async_api import async_playwright
 
 def ok(c): return 'OK  ' if c else 'FEIL'
+WDIR = float(os.environ.get('KYST_KAIUT_DIR', '225'))   # the wind from (degrees), as the bench's default
 
 async def main():
     async with async_playwright() as p:
@@ -23,14 +28,16 @@ async def main():
         await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d'))
         await pg.evaluate(ns['SETUP'], ['kyst21', 0, True]); await pg.evaluate(open(os.path.join(HERE, 'benkobs.js'), encoding='utf-8').read()); await pg.evaluate(open(os.path.join(HERE, 'benk.js'), encoding='utf-8').read())
         await pg.evaluate("() => { BK.ny = false; BK.strek = 'kaiut'; }")
-        for t in ('kyst21', 'sjark'):
-            pr = await pg.evaluate(benk.PREP, [{'port': 'mM317'}, {'port': 'sb296282_1092449'}, t, 3, None])
+        # (and the plant's quay in Rørvik and the shop on Givær, moved 01.12.2026 to quays she gets out from with her hull off the foreshore)
+        for pid, til, t, what in (('mM317', {'port': 'sb296282_1092449'}, 'kyst21', 'the plant\'s quay in Ålesund'), ('mM317', {'port': 'sb296282_1092449'}, 'sjark', 'the plant\'s quay in Ålesund'),
+                                  ('mNT169', {'sea': 'mNT169'}, 'kyst21', 'the plant\'s quay in Rørvik'), ('sb695082_584007', {'sea': 'sb695082_584007'}, 'kyst21', 'the shop on Givær')):
+            pr = await pg.evaluate(benk.PREP, [{'port': pid}, til, t, 3, WDIR])
             if pr.get('skip'): print(ok(False), t, 'not set up', pr); continue
             r = await pg.evaluate(benk.ROUTE, True)
             if not r.get('nm'): print(ok(False), t, 'no route', r); continue
             res = await pg.evaluate(benk.SAIL, 'modell')
-            out = [(h['what'], h.get('dS')) for h in res.get('hits', []) if h.get('phase') == 'ut fra kai']
-            print(ok(not out and res.get('end') == 'port'), t + ': out from the plant\'s quay in Ålesund with no touch, and in at the shop', {'out': out, 'end': res.get('end'), 'hands': res.get('hands')})
+            out = [(h['what'], h.get('dS'), h.get('near'), h.get('lat'), h.get('lon')) for h in res.get('hits', []) if h.get('phase') == 'ut fra kai' and h['what'] not in ('fjære', 'strand')]
+            print(ok(not out and res.get('end') in ('port', 'idle')), t + ': out from ' + what + ' with no touch, and at the end of the way', {'out': out, 'end': res.get('end'), 'hands': res.get('hands')})
         print(ok(not errs), 'no page errors', errs[:3])
         await br.close()
 asyncio.run(main())
