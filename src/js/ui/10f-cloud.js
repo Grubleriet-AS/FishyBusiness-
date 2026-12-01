@@ -255,6 +255,7 @@ async function cloudGate(){
     const h = await cloudRpc('tm_hello', {meta:cloudMeta()}); CLOUD.consent = h ? h.consent : null; CLOUD.owned = (h && h.owned) || []; CLOUD.admin = !!(h && h.admin === true); CLOUD.shopOff = !!(h && h.shop === false);   // (shopOff: the shop closed for accounts made after the switch, P5 10.11.2026, 20261110170000_shop_gate.sql)
     if (typeof bootgReport === 'function') bootgReport();   // a start before that locked: told now, before this one builds the game (11-boot.js BOOTG)
     refClaim();   // a friend's invite code, once registered (no wait: the start does not hang on it)
+    if (typeof banCheck === 'function') await banCheck(true);   // a closed account (steg 180): known before the first save is sent
     // the save: which of the game here and the account's goes on (cloudSync)
     if (sessionStorage.getItem('dsb_force')){ sessionStorage.removeItem('dsb_force'); CLOUD.forceNext = true; }   // a game taken back (cloudRestore)
     await cloudClaim(true);   // this device takes the game; the one that had it sends its last state first (cloudClaim)
@@ -269,6 +270,7 @@ async function cloudGate(){
 function cloudStart(){
   // what the start chose between two games, told once the game is up (cloudKeptNote)
   try { const n = sessionStorage.getItem('dsb_note'); if (n){ sessionStorage.removeItem('dsb_note'); setTimeout(() => toast(n), 1500); } } catch (e){}
+  try { const w = sessionStorage.getItem('dsb_warn'); if (w){ sessionStorage.removeItem('dsb_warn'); setTimeout(() => strikeShow(w), 1500); } } catch (e){}   // (steg 180: ui/10w-fix.js)
   errStart();   // the errors that waited for the game go now, and the hangs are watched (also without the cloud this time: they wait on the device)
   if (!CLOUD.on) return;
   { const sy = syncGet(); if (sy && sy.rv != null) TAB.rv = sy.rv; }   // the revision this page's game comes from (cloudSaveSoon sends from it)
@@ -534,6 +536,7 @@ function cloudStatus(s){ CLOUD.stat = s; if (s === 'ok') CLOUD.okAt = Date.now()
 function cloudStatusText(){
   const L2 = cloudL, pending = typeof S !== 'undefined' && S && S.lastReal && S.lastReal !== CLOUD.lastSave;
   if (navigator.onLine === false || CLOUD.stat === 'offline') return L2('Ikke lagret i skyen ennå: ingen nett. Spillet lagres på kontoen så snart du er på nett igjen. Vent med å bytte enhet til det står «Lagret».', 'Not saved to the cloud yet: no network. The game is saved to the account as soon as you are online again. Wait with switching devices until it says «Saved».');
+  if (CLOUD.stat === 'banned' || CLOUD.banned) return L2('Kontoen er stengt: spillet lagres bare på denne enheten.', 'The account is closed: the game is saved on this device only.');
   if (CLOUD.stat === 'error') return L2('Lagringen til kontoen feilet. Prøver igjen om litt.', 'Saving to the account failed. Trying again soon.');
   if (CLOUD.stat === 'saving') return L2('Lagrer …', 'Saving …');
   if (CLOUD.okAt){ const t = new Date(CLOUD.okAt).toLocaleTimeString(L2('nb-NO', 'en-GB'), {hour:'2-digit', minute:'2-digit'}); return L2('Lagret i skyen kl. ', 'Saved to the cloud at ') + t + (pending ? L2('. Det som har skjedd siden, lagres snart.', '. What has happened since is saved soon.') : L2('. Du kan bytte enhet.', '. You can switch devices.')); }
@@ -633,7 +636,7 @@ async function cloudSync(cs){
   CLOUD.forceNext = true; syncSet(rev, 0, cs.rev);   // the game here goes on; its first save replaces the account's (kept in the history)
 }
 async function cloudSaveSoon(closing, manual){
-  if (!CLOUD.on || !CLOUD.user || !S.lastReal || CLOUD.saving || cloudChoosing() || TAB.lost || TAB.held || SAVE_OFF) return;   // (SAVE_OFF: another game is about to be loaded here)
+  if (!CLOUD.on || !CLOUD.user || !S.lastReal || CLOUD.saving || cloudChoosing() || TAB.lost || TAB.held || SAVE_OFF || CLOUD.banned) return;   // (SAVE_OFF: another game is about to be loaded here; CLOUD.banned: the account is closed, ui/10w-fix.js banCheck)
   if (manual) save();
   if (S.lastReal === CLOUD.lastSave){ if (manual) cloudStatus('ok'); return; }
   CLOUD.saving = true; if (!closing) cloudStatus('saving');
@@ -676,7 +679,9 @@ async function cloudSaveSoon(closing, manual){
     const m = e.message || '';
     if (/ 401$/.test(m)){ CLOUD.e401 = (CLOUD.e401 || 0) + 1; if (CLOUD.e401 === 3) console.error(new Error('save_put4 401 tre ganger på rad: innloggingen er trolig utløpt')); }
     else if (!/ wait$/.test(m)) CLOUD.e401 = 0;
-    if (!/ (wait|timeout|401|408|429|5\d\d)$/.test(m)) console.error(e);
+    // (a closed account's save is refused, steg 180: asked, and logged only when that is not why)
+    if (/^save_put4 400$/.test(m) && typeof banCheck === 'function') banCheck(true).then(() => { if (!CLOUD.banned) console.error(e); });
+    else if (!/ (wait|timeout|401|408|429|5\d\d)$/.test(m)) console.error(e);
     cloudStatus(navigator.onLine === false ? 'offline' : 'error');
   } finally { CLOUD.saving = false; }
 }
@@ -708,7 +713,7 @@ async function cloudClaim(wait){
   return cl;
 }
 async function cloudBeat(now){
-  if (!CLOUD.on || !CLOUD.user || CLOUD.guest || CLOUD.noBeat || TAB.lost || TAB.held || CLOUD.beating || navigator.onLine === false || !S || !S.lastReal){ TAB.wait = false; return; }
+  if (!CLOUD.on || !CLOUD.user || CLOUD.guest || CLOUD.noBeat || CLOUD.banned || TAB.lost || TAB.held || CLOUD.beating || navigator.onLine === false || !S || !S.lastReal){ TAB.wait = false; return; }
   CLOUD.beating = true;
   try {
     const h = await cloudRpc('save_beat', {device:deviceId()}, now ? {now:true} : undefined);

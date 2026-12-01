@@ -1484,7 +1484,7 @@ the fish tubs (docs/planer/fiskekar-dekk.md, Jonas 04.11.2026)
   - 59 `tubPack(dims, spec, seed)`
   - 92 `karRefund()`
 
-## `src/js/core/07-harbours.js` (744 linjer)
+## `src/js/core/07-harbours.js` (750 linjer)
 
 harbours: quays, berths and mooring
 
@@ -1519,33 +1519,33 @@ harbours: quays, berths and mooring
   - 422 `berthClear(a, b, m, bk = 0)`
   - 425 `berthPath(from, bp, mm)`
   - 429 `berthPath0(from, bp, mm)`
-- **466** landing the catch
-  - 489 `landFreeze()`
-  - 495 `landPlan(type, kg, hold)`
-  - 514 `landState(L, t)`
-  - 523 `mottakOpen(H)`
-  - 525 `mottakNext(H)`
-  - 529 `mottakWhen(H, no, from)`
-- **535** The queue at the plant (docs/planer/etter-tonys-test.md K1–K4, K6; Jonas 07.11.2026, V2 A and V3 A)
-  - 549 `landSlots(pt)`
-  - 550 `landQueueOn()`
-  - 552 `landQueueAsk(force)`
-  - 572 `landQueueGo()`
-  - 579 `landQueueEnd()`
-  - 585 `landLook(pts)`
-  - 591 `startLanding(ops)`
-  - 605 `landStart(pt, lp, kg, ops)`
-  - 617 `finishLanding()`
-  - 626 `iceChute(kg)`
-- **628** the bunker quay: moving along the harbour and filling fuel
-  - 641 `quayPos(b)`
-  - 656 `portBusy(b)`
-  - 657 `startShift(to, after)`
-  - 667 `startFueling(ops)`
-  - 680 `quayMinute()`
-  - 697 `buyIce(kg, free)`
-- **707** the tackle shop on the quay, in every harbour: hand jig, ice and halibut gear
-  - 713 `shopBuy(k, kg, free)`
+- **472** landing the catch
+  - 495 `landFreeze()`
+  - 501 `landPlan(type, kg, hold)`
+  - 520 `landState(L, t)`
+  - 529 `mottakOpen(H)`
+  - 531 `mottakNext(H)`
+  - 535 `mottakWhen(H, no, from)`
+- **541** The queue at the plant (docs/planer/etter-tonys-test.md K1–K4, K6; Jonas 07.11.2026, V2 A and V3 A)
+  - 555 `landSlots(pt)`
+  - 556 `landQueueOn()`
+  - 558 `landQueueAsk(force)`
+  - 578 `landQueueGo()`
+  - 585 `landQueueEnd()`
+  - 591 `landLook(pts)`
+  - 597 `startLanding(ops)`
+  - 611 `landStart(pt, lp, kg, ops)`
+  - 623 `finishLanding()`
+  - 632 `iceChute(kg)`
+- **634** the bunker quay: moving along the harbour and filling fuel
+  - 647 `quayPos(b)`
+  - 662 `portBusy(b)`
+  - 663 `startShift(to, after)`
+  - 673 `startFueling(ops)`
+  - 686 `quayMinute()`
+  - 703 `buyIce(kg, free)`
+- **713** the tackle shop on the quay, in every harbour: hand jig, ice and halibut gear
+  - 719 `shopBuy(k, kg, free)`
 
 ## `src/js/core/07c-naust.js` (241 linjer)
 
@@ -3219,7 +3219,7 @@ Kvotemarkedet: Kvote → Marked (KM3 of docs/planer/kvotemarkedet.md; Jonas 07.1
   - 178 `kxBoatRow(v)`
   - 185 `kmAct(a, d)`
 
-## `src/js/ui/phone/05-rigg-innst-admin.js` (155 linjer)
+## `src/js/ui/phone/05-rigg-innst-admin.js` (158 linjer)
 
 the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none of the boat's gear is in the sea (D4, Jonas 13.11.2026:
 
@@ -3230,7 +3230,7 @@ the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none 
   - 67 `fellesskap()`
   - 76 `innstGfx()`
   - 98 `innst()`
-  - 130 `admin()`
+  - 133 `admin()`
 
 ## `src/js/ui/phone/06-render.js` (119 linjer)
 
@@ -3250,12 +3250,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1874 linjer)
+## `src/js/ui/phone/07-patch.js` (1883 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1862 `patch()`
+  - 1871 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3412,7 +3412,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 226 `mgAfter(key, okNo, okEn)`
   - 228 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (413 linjer)
+## `src/js/ui/phone/14-act.js` (414 linjer)
 
   - 2 `act(a, d)`
 - **9** the receipt after a buy for kroner (Jonas 06.11.2026, Tony's test: «Det skal ikke være tvil om et kjøp er gjennomført»): one
@@ -3861,7 +3861,17 @@ SOUND (the user's wish 03.10.2026)
 - **144** the music (Jonas 05.10.2026: «rolig ambient instrumentaler som svak stemning i bakgrunnen. Må kunne skrus av i innstillinger»)
 - **312** the whistle and the bell (Ø11.2; sjøveisreglene FOR-1975-12-01-5 rules 32-35 and vedlegg III, read 06.11.2026)
 
-## `src/js/ui/10f-cloud.js` (1149 linjer)
+## `src/js/ui/10e-wake.js` (25 linjer)
+
+---- the screen kept on while the game is shown (01.12.2026, a player on Discord: «Aktivere slik at skjermen alltid er på når spillet
+
+- **1** the screen kept on while the game is shown (01.12.2026, a player on Discord: «Aktivere slik at skjermen alltid er på når spillet
+  - 8 `wakeOn()`
+  - 9 `wakeGet()`
+  - 20 `wakeDrop()`
+  - 21 `wakeSet(on)`
+
+## `src/js/ui/10f-cloud.js` (1154 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -3893,83 +3903,83 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 188 `cloudGateHide()`
   - 192 `worldSync()`
   - 197 `cloudGate()`
-- **268** after the start: hooks, measurements, the save
-  - 269 `cloudStart()`
-  - 295 `cloudAsk()`
-  - 305 `cloudConsent(yes, by)`
-  - 311 `cloudBegin()`
-  - 322 `cloudEv(k, d)`
-  - 323 `cloudFlush(end)`
-- **332** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
-  - 343 `srcMapStr(s)`
-  - 356 `errNoise(msg)`
-  - 364 `errSporOf(kind, msg)`
-  - 370 `errWithSpor(stack, spor)`
-  - 382 `cloudErr(msg, src, stack, kind, opt)`
-  - 395 `errSend(e)`
-  - 399 `errQueue()`
-  - 400 `errKeep(list)`
-  - 404 `errFlush()`
-  - 428 `errStart()`
-- **440** a page that stops or stands still while it is on the screen
-  - 447 `aliveRead()`
-  - 448 `aliveBeat(gone)`
-  - 461 `aliveCheck()`
-  - 486 `hangWatch()`
-- **503** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 510 `syncGet()`
-  - 514 `passSet(on)`
-  - 517 `cloudEvLater(k, d)`
-  - 518 `syncSet(rev, at, rv, sq)`
-  - 524 `deviceId()`
-  - 528 `deviceName()`
-  - 533 `cloudStatus(s)`
-  - 534 `cloudStatusText()`
-  - 543 `saveSum(o)`
-  - 552 `sumText(m)`
-  - 559 `cloudChoose(here, cloud, when, box)`
-  - 574 `cloudKeptNote(where)`
-  - 579 `cloudTake(cs, kept)`
-  - 586 `cloudSync(cs)`
-  - 635 `cloudSaveSoon(closing, manual)`
-  - 684 `cloudSoon(ms)`
-- **685** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 695 `cloudFp()`
-  - 696 `cloudClaim(wait)`
-  - 710 `cloudBeat(now)`
-  - 726 `cloudWake()`
-  - 732 `cloudPassed(h)`
-  - 747 `cloudHeldShow(h)`
-  - 756 `cloudPlayHere()`
-  - 766 `cloudCheckHead()`
-  - 775 `cloudConflict(cl, moved)`
-  - 811 `cloudHist()`
-  - 816 `cloudRestore(id)`
-- **827** what is measured: the game's own functions, wrapped once they are all defined
-  - 828 `cloudHooks()`
-- **859** the account card in Settings
-  - 860 `cloudCard()`
-  - 884 `histRows()`
-  - 896 `cloudAccountDel()`
-  - 907 `cloudMediaDel()`
-  - 913 `cloudAct(a, d)`
-- **949** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 958 `guestHave()`
-  - 964 `guestAsk(why)`
-  - 990 `nameWhy(v)`
-  - 1007 `namesKept()`
-  - 1008 `namesKeep(o)`
-  - 1010 `namesApply()`
-  - 1018 `nameTake(n, quiet)`
-  - 1028 `nameCheck()`
-  - 1049 `nameSuggest()`
-  - 1058 `nameAsk(why, reason)`
-  - 1083 `guestOpenAsk()`
-  - 1095 `nameNudge(force)`
-  - 1110 `guestNudge(step)`
-  - 1122 `guestLogin(src)`
-  - 1128 `guestRegister(signIn)`
-  - 1143 `guestGift()`
+- **269** after the start: hooks, measurements, the save
+  - 270 `cloudStart()`
+  - 297 `cloudAsk()`
+  - 307 `cloudConsent(yes, by)`
+  - 313 `cloudBegin()`
+  - 324 `cloudEv(k, d)`
+  - 325 `cloudFlush(end)`
+- **334** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
+  - 345 `srcMapStr(s)`
+  - 358 `errNoise(msg)`
+  - 366 `errSporOf(kind, msg)`
+  - 372 `errWithSpor(stack, spor)`
+  - 384 `cloudErr(msg, src, stack, kind, opt)`
+  - 397 `errSend(e)`
+  - 401 `errQueue()`
+  - 402 `errKeep(list)`
+  - 406 `errFlush()`
+  - 430 `errStart()`
+- **442** a page that stops or stands still while it is on the screen
+  - 449 `aliveRead()`
+  - 450 `aliveBeat(gone)`
+  - 463 `aliveCheck()`
+  - 488 `hangWatch()`
+- **505** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 512 `syncGet()`
+  - 516 `passSet(on)`
+  - 519 `cloudEvLater(k, d)`
+  - 520 `syncSet(rev, at, rv, sq)`
+  - 526 `deviceId()`
+  - 530 `deviceName()`
+  - 535 `cloudStatus(s)`
+  - 536 `cloudStatusText()`
+  - 546 `saveSum(o)`
+  - 555 `sumText(m)`
+  - 562 `cloudChoose(here, cloud, when, box)`
+  - 577 `cloudKeptNote(where)`
+  - 582 `cloudTake(cs, kept)`
+  - 589 `cloudSync(cs)`
+  - 638 `cloudSaveSoon(closing, manual)`
+  - 689 `cloudSoon(ms)`
+- **690** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 700 `cloudFp()`
+  - 701 `cloudClaim(wait)`
+  - 715 `cloudBeat(now)`
+  - 731 `cloudWake()`
+  - 737 `cloudPassed(h)`
+  - 752 `cloudHeldShow(h)`
+  - 761 `cloudPlayHere()`
+  - 771 `cloudCheckHead()`
+  - 780 `cloudConflict(cl, moved)`
+  - 816 `cloudHist()`
+  - 821 `cloudRestore(id)`
+- **832** what is measured: the game's own functions, wrapped once they are all defined
+  - 833 `cloudHooks()`
+- **864** the account card in Settings
+  - 865 `cloudCard()`
+  - 889 `histRows()`
+  - 901 `cloudAccountDel()`
+  - 912 `cloudMediaDel()`
+  - 918 `cloudAct(a, d)`
+- **954** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 963 `guestHave()`
+  - 969 `guestAsk(why)`
+  - 995 `nameWhy(v)`
+  - 1012 `namesKept()`
+  - 1013 `namesKeep(o)`
+  - 1015 `namesApply()`
+  - 1023 `nameTake(n, quiet)`
+  - 1033 `nameCheck()`
+  - 1054 `nameSuggest()`
+  - 1063 `nameAsk(why, reason)`
+  - 1088 `guestOpenAsk()`
+  - 1100 `nameNudge(force)`
+  - 1115 `guestNudge(step)`
+  - 1127 `guestLogin(src)`
+  - 1133 `guestRegister(signIn)`
+  - 1148 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (210 linjer)
 
@@ -4171,15 +4181,18 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
 
 - **1** The profile and the founders' badge (Jonas 16.11.2026, before the launch: «profil-side med brukernavn, fartstid, ferdigheter,
 
-## `src/js/ui/10w-fix.js` (103 linjer)
+## `src/js/ui/10w-fix.js` (145 linjer)
 
 ---- an admin's correction, delivered to this game (26.11.2026; supabase/migrations/20261126120000_fixes.sql, the tab «Korrigering» in
 
 - **1** an admin's correction, delivered to this game (26.11.2026; supabase/migrations/20261126120000_fixes.sql, the tab «Korrigering» in
   - 22 `admfixSaved()`
   - 30 `fixBack(f)`
-  - 42 `fixBackNow()`
-  - 47 `fixClaim()`
+  - 44 `strikeNote(d)`
+  - 51 `strikeShow(text, tries)`
+  - 61 `banCheck(now)`
+  - 83 `fixBackNow()`
+  - 88 `fixClaim()`
 
 ## `src/js/ui/11-boot.js` (465 linjer)
 
