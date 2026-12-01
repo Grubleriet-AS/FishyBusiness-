@@ -6945,3 +6945,5 @@
 2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	driftsplan3test	OK	34	lite	samtidig	
 2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	turtest	OK	9	lite	samtidig	
 2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	heatpick	OK	6	lite	alene	
+2026-12-01 20:45	ccr-26223d0c-fiks	2a540a15+	cloudtest	OK	33	lite	samtidig	
+2026-12-01 20:45	ccr-26223d0c-fiks	2a540a15+	lagrefeiltest	OK	8	lite	samtidig	
