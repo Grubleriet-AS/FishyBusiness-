@@ -17,8 +17,8 @@ To videoer er lagt ut på @det.store.bla, uten annonser:
 - **Regel fra dette: hver video sier hva det er i starten og hvor man spiller på slutten.** Fest i tillegg en kommentar med adressen.
 - **Folk skriver adressen med å.** Kontoen har måttet svare «detstorebla.no, med A ikke Å på slutten». Si adressen tydelig i videoen, og vis den som tekst.
 - **TikTok foreslår søket «fishing barents sea» under traileren.** Seerne kobler spillet til fiskesimulatorer. Skriv «fiskespill» og «fishing game» i teksten under videoen, så den blir funnet i søk; aldri andre spills navn.
-- **Det ga spillere.** Rundt 390 nye kontoer dagen traileren kom ut, og nivået har ligget på 70–110 om dagen etter nordlysvideoen, mot rundt 50 dagene før. Nesten alle som får startet spillet, leverer fisk.
-- **Men de fleste som kommer, får aldri startet spillet.** Rundt 60 % av de nye kontoene etter 17.11 har ingen spilløkt og ingen hendelser, og tre av fire av dem er borte innen ett minutt. Årsaken er ikke funnet (TikToks egen nettleser, lastingen, eller noe annet). Dette må forstås før det brukes penger på annonser, ellers lander mesteparten av annonsepengene på en side der ingenting skjer.
+- **Det ga spillere.** Rundt 390 nye dagen traileren kom ut, og 70–110 om dagen etter nordlysvideoen, mot rundt 50 dagene før. Av 1 400 nye fra 17.11 til 1.12 har 509 levert fisk minst én gang, og 391 har kommet tilbake en senere dag.
+- **Det første minuttet avgjør.** Rundt 44 % av de nye går før første tur begynner (under ett minutt, ved lastingen eller brevet), og rundt 20 % slutter underveis i første tur. Hvor i det første minuttet de går, vet vi ikke ennå. For videoene betyr det at **videoen og det første bildet i spillet må henge sammen**: den som kommer fra et filmatisk klipp, skal kjenne igjen det samme havet med en gang.
 
 ## 1. Det korte svaret
 
