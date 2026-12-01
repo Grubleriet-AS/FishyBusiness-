@@ -674,17 +674,17 @@
     'float zone=tn(vec3(P3.x,P3.y/uMQ.z,P3.z),26.0,tw,41.0)-0.5;float steep=smoothstep(0.45,0.72,st);float sd=tw.x+tw.z;' +
     'float Rg=R+zone*uMP.x+(st*1.1-0.5)*uMP.w;' +
     'float f1=0.0,f2=0.0;if(fp<3.0){f1=(nw(wp*0.25+21.0,vec2(1024.0))-0.5)*FD(0.25);f2=(nw(wp*0.6999512+3.0,vec2(2867.0))-0.5)*FD(0.7);}float fine=(f1+0.5*f2)*uMP.z*tw.y*(1.0-smoothstep(200.0,700.0,d));' +
-    'float ledge=(sn(P3,102.0,0.1666667,tw,17.0)-0.5)*uMP.y*steep*FD(0.1666667);' +
+    'float ledge=0.0;if(fp<4.4&&steep>0.0)ledge=(sn(P3,102.0,0.1666667,tw,17.0)-0.5)*uMP.y*steep*FD(0.1666667);' +
     'R=clamp(smoothstep(0.5-uMQ.x,0.5+uMQ.x,Rg+fine-max(ledge,0.0)*2.0)*step(2.5,h)*(1.0-vM.w)+R*(1.0-step(2.5,h)),0.0,1.0);' +
     'float sw=((tn(P3,114.0,tw,27.0)-0.5)+0.5*(nw(wp*0.0908203+8.0,vec2(372.0))-0.5)*FD(0.091)*tw.y)*det;' +
     // the rock's relief (m), what the light falls on: buttresses some 50 m wide and gullies some 11 m wide running down the fall line, read
     // on the side projections (a face's vertical is its fall line), and benches about 9 m apart along the contours; on the face only (sd)
     // a sharpened line is several times finer than its noise's cell, so each is faded at about four times the cell's frequency; the gullies
     // come in clusters (gm, some 100 m across and 300 m tall) and in two sizes, some 30 m apart for the far view and 11 m close in
-    'float bu=sn(P3,82.0,0.006,tw,3.0);float gm=smoothstep(0.38,0.72,sn(P3,41.0,0.003,tw,51.0));' +
-    'float g0=sn(P3,137.0,0.005,tw,7.0+(gm-0.5)*4.0),g1=sn(P3,369.0,0.012,tw,29.0+(g0-0.5)*5.0+(bu-0.5)*3.0);float gw=0.16+0.2*bu;' +
+    'float bu=sn(P3,82.0,0.006,tw,3.0);float gm=0.0;if(sd>0.01&&fp<5.7)gm=smoothstep(0.38,0.72,sn(P3,41.0,0.003,tw,51.0));' +
+    'float g0=0.0,g1=0.0;if(sd>0.01&&fp<5.7){g0=sn(P3,137.0,0.005,tw,7.0+(gm-0.5)*4.0);if(fp<2.1)g1=sn(P3,369.0,0.012,tw,29.0+(g0-0.5)*5.0+(bu-0.5)*3.0);}float gw=0.16+0.2*bu;' +
     'float gch=((1.0-smoothstep(0.0,gw+0.06,abs(g0-0.5)))*0.8*FD(0.13)+(1.0-smoothstep(0.0,gw,abs(g1-0.5)))*0.35*FD(0.36)*(0.4+0.6*gm))*gm*sd;' +
-    'float bn=smoothstep(0.35,0.65,sn(P3,164.0,0.11,tw,23.0))*FD(0.28)*sd;' +
+    'float bn=0.0;if(sd>0.01&&fp<2.7)bn=smoothstep(0.35,0.65,sn(P3,164.0,0.11,tw,23.0))*FD(0.28)*sd;' +
     'float hr=bu*bu*(3.0-2.0*bu)*6.0*FD(0.04)*sd-gch*2.0+bn*0.8;' +
     // snow lies in the gullies and on the benches of a face it slides off elsewhere (the white couloirs of a winter cliff)
     'float sv=smoothstep(0.3,0.7,S);S=smoothstep(0.3,0.7,S+sw*uMQ.y)*(1.0-smoothstep(0.5,0.8,st)*0.8);S=max(S,sv*steep*(gch*0.75+bn*0.45));' +
@@ -695,7 +695,7 @@
     // (about 30-40 degrees, st 0.10-0.27); all relief, so it is lit, and faded by the pixel's size
     'float ny=0.5,nx=0.5,nz=0.5;if(fp<2.6){ny=nw(wp*0.3500977,vec2(1434.0));nx=nw(vec2(wp.y,vP.y)*0.3500977+3.0,vec2(1434.0,8192.0));nz=nw(vec2(wp.x,vP.y)*0.3500977+6.0,vec2(1434.0,8192.0));}' +
     'float fb=FD(0.35);float j=tw.y*abs(ny-0.5)+tw.x*abs(nx-0.5)+tw.z*abs(nz-0.5);float crack=(1.0-smoothstep(0.0,0.035,j))*FD(2.0);float blk=mix(0.5,tw.y*ny+tw.x*nx+tw.z*nz,FD(0.5));' +
-    'float gu2=sn(P3,1024.0,0.035,tw,11.0);float gch2=(1.0-smoothstep(0.0,0.3,abs(gu2-0.5)))*FD(1.0)*gm*sd;' +
+    'float gu2=0.0;if(sd>0.01&&fp<0.75)gu2=sn(P3,1024.0,0.035,tw,11.0);float gch2=(1.0-smoothstep(0.0,0.3,abs(gu2-0.5)))*FD(1.0)*gm*sd;' +
     'float scr=smoothstep(0.08,0.12,st)*(1.0-smoothstep(0.24,0.3,st))*step(15.0,h);float sto=0.0;if(fp<1.5)sto=(nw(wp*0.8000488+5.0,vec2(3277.0))-0.5)*FD(0.8);' +
     'hr+=(blk-0.5)*0.9-crack*0.3-gch2*0.4+sto*0.55*scr*tw.y;' +
     // the colour detail below (heath, bog, lichen, the blocks' tone) is made for the near ground and keeps its reach of 700 m: carried to
