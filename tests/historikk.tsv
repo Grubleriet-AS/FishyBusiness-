@@ -6860,3 +6860,8 @@
 2026-11-30 15:11	ccr-b7b2f394-jdf54x	eeba758	havplantest	OK	1102	lite	alene	
 2026-11-30 15:32	ccr-26223d0c-yhvnxv	b2a6dd9+	korrtest	OK	5	lite	samtidig	
 2026-11-30 15:32	ccr-26223d0c-yhvnxv	b2a6dd9+	admintest	OK	14	lite	samtidig	
+2026-12-01 08:15	ccr-26223d0c-arbeid	8e4bce7+	worktest	OK	14	lite	samtidig	
+2026-12-01 08:15	ccr-26223d0c-arbeid	8e4bce7+	decktest	OK	12	lite	samtidig	
+2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	opsowntest	OK	19	lite	samtidig	
+2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	selfcrew	OK	9	lite	samtidig	
+2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	opptest	OK	44	lite	samtidig	
