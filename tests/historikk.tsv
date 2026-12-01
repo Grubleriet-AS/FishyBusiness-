@@ -6886,3 +6886,8 @@
 2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	opsowntest	OK	19	lite	samtidig	
 2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	selfcrew	OK	9	lite	samtidig	
 2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	opptest	OK	44	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	kvotemarkedtest	OK	27	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	boktest	OK	9	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	opptest	OK	40	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	romtest	OK	18	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	vesseltest	OK	7	lite	alene	
