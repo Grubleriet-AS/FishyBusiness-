@@ -273,6 +273,7 @@ function cloudStart(){
   try { const w = sessionStorage.getItem('dsb_warn'); if (w){ sessionStorage.removeItem('dsb_warn'); setTimeout(() => strikeShow(w), 1500); } } catch (e){}   // (steg 180: ui/10w-fix.js)
   errStart();   // the errors that waited for the game go now, and the hangs are watched (also without the cloud this time: they wait on the device)
   if (!CLOUD.on) return;
+  setTimeout(termsNote, 25000);   // the terms that change from 1 January 2027, told once (termsNote)
   { const sy = syncGet(); if (sy && sy.rv != null) TAB.rv = sy.rv; }   // the revision this page's game comes from (cloudSaveSoon sends from it)
   // the question waits until the first-start dialog (company and boat names) is done and no other dialog is open
   if (CLOUD.consent == null){ const iv = setInterval(() => { const m = document.getElementById('modal'); if (S.intro && S.boatName && m && m.hidden){ clearInterval(iv); setTimeout(cloudAsk, 1500); } }, 2000); }
@@ -293,6 +294,31 @@ function cloudStart(){
   setInterval(() => { if (!document.hidden && CLOUD.noBeat) cloudCheckHead(); }, 120000); setTimeout(() => { if (CLOUD.noBeat) cloudCheckHead(); }, 20000);
   pushStart(); worldStart(); shopStart(); try { MBC.start(); } catch (e){ console.error(e); } guestGift(); namesApply(); setTimeout(nameCheck, 6000); guestOpenAsk();
   window.addEventListener('pagehide', () => { cloudSaveSoon(true); if (CLOUD.sid) cloudFlush(true); });
+}
+// The terms (§ 5, § 10) and the privacy policy change from 1 January 2027 (steg 180 U4, docs/planer/utestenging.md): the terms' § 13
+// says a material change is told in the game 30 days before. Told once per player on this device (localStorage, or once per page when
+// it cannot be had), to a signed-in account only (not a guest: the terms are accepted when the account is made), and only when nothing
+// else is in the way: no other dialog, not while booting or playing in the time away, the first trip and the statistics question done.
+// It waits up to a quarter of an hour on the page, then leaves it to the next start; not after January (the pages say it themselves)
+const TERMS27 = {key:'dsb_terms_2027', from:Date.UTC(2026, 11, 31, 23), end:Date.UTC(2027, 1, 1), shown:false};   // (from: midnight in Norway)
+function termsNote(tries){
+  if (TERMS27.shown || !CLOUD.on || !CLOUD.user || CLOUD.guest || CLOUD.banned || Date.now() >= TERMS27.end) return;
+  try { if (localStorage.getItem(TERMS27.key)) return; } catch (e){}
+  const s = cloudS(), m = document.getElementById('modal');
+  const wait = !s || !s.intro || !s.boatName || CLOUD.consent == null || !m || !m.hidden || (typeof booting === 'function' && booting()) ||
+    (typeof awayQuiet === 'function' && awayQuiet()) || (typeof tutOn === 'function' && tutOn());
+  if (wait){ if ((tries || 0) < 45) setTimeout(() => termsNote((tries || 0) + 1), 20000); return; }
+  TERMS27.shown = true;
+  try { localStorage.setItem(TERMS27.key, String(Date.now())); } catch (e){}
+  // (the pages as buttons, so they are as easy to hit as the dialog's own; in a tab of their own, as in Settings, so the game stays)
+  const now = Date.now() >= TERMS27.from, a = (f, no, en) => '<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + f + '.html#endringer-2027" target="_blank" rel="noopener">' + cloudL(no, en) + '</a>';
+  modal('<div class="ob"><h2>' + cloudL('Nye vilkår', 'New terms') + '</h2><p>' +
+    cloudL((now ? 'Vilkårene og personvernerklæringen er endret fra 1. januar 2027.' : 'Vilkårene og personvernerklæringen endres fra 1. januar 2027.') +
+      ' Det nye gjelder advarsler og stengning når lagringen er endret utenfor spillet, og hvordan du klager.',
+      (now ? 'The terms and the privacy policy have changed from 1 January 2027.' : 'The terms and the privacy policy change from 1 January 2027.') +
+      ' The changes cover warnings and closing an account when the save has been changed outside the game, and how to appeal. The pages are in Norwegian.') +
+    '</p><div class="btns">' + a('vilkar', 'Vilkårene', 'Terms') + a('personvern', 'Personvern', 'Privacy') +
+    '<button class="btn primary" data-close>' + cloudL('OK', 'OK') + '</button></div></div>');
 }
 function cloudAsk(){
   const y = new Date().getFullYear();
