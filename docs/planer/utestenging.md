@@ -66,4 +66,17 @@ Alt er `hoy` og går som PR til Jonas. U1 kan flettes alene: med `ban_cfg` av og
 
 ## Status
 
-- 01.12.2026: planen og U1 bygges på grenen `ccr-26223d0c-ban`.
+- 01.12.2026: U1 (databasen) og U3 (spillet) er bygd og testet på grenen `ccr-26223d0c-ban`.
+  - Testene: `sqltest` har 291 OK. De fem sjekkene for steg 178 er røde uten migreringen og mot den første versjonen av den. `korrtest` har 15 OK og er rød mot grunnlaget. `run.py changed` ga 22 OK.
+  - Den uavhengige kontrollen fant seks ting, og alle er rettet:
+    - et nytt brudd på et åpent merke ga ingen ny advarsel;
+    - en stengt konto kunne ikke slette seg selv;
+    - annonser og bud kunne flytte verdier til en annen konto;
+    - gjester fikk aldri skjermen;
+    - den avviste lagringen ble logget som feil;
+    - teksten hadde «to advarsler» skrevet fast.
+  - Advarselen vises som en boks spilleren lukker selv, ikke som en toast på 2,6 sekunder. Skjermbildene er sett i 800×1280 og 1280×800.
+  - Ikke gjort:
+    - Patchnotat: endringen merkes bare av den som jukser, og patchnotatene skal ikke si hvorfor noe er laget slik.
+    - Gemini: dialogene bruker den vanlige boksen uten ny stil.
+  - Står igjen: valgene U-A–U-F (Jonas) og fasene U2, U4 og U5.

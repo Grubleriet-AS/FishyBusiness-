@@ -270,6 +270,7 @@ async function cloudGate(){
 function cloudStart(){
   // what the start chose between two games, told once the game is up (cloudKeptNote)
   try { const n = sessionStorage.getItem('dsb_note'); if (n){ sessionStorage.removeItem('dsb_note'); setTimeout(() => toast(n), 1500); } } catch (e){}
+  try { const w = sessionStorage.getItem('dsb_warn'); if (w){ sessionStorage.removeItem('dsb_warn'); setTimeout(() => strikeShow(w), 1500); } } catch (e){}   // (steg 178: ui/10w-fix.js)
   errStart();   // the errors that waited for the game go now, and the hangs are watched (also without the cloud this time: they wait on the device)
   if (!CLOUD.on) return;
   { const sy = syncGet(); if (sy && sy.rv != null) TAB.rv = sy.rv; }   // the revision this page's game comes from (cloudSaveSoon sends from it)

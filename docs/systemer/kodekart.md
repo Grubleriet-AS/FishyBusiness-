@@ -203,7 +203,7 @@ Placeholder prices (NOK/kg, grade A) – to be tuned
   - 448 `reqFill(eq, type)`
   - 466 `lsaOf(V)`
 
-## `src/js/core/03-simulation.js` (1651 linjer)
+## `src/js/core/03-simulation.js` (1654 linjer)
 
 fleet: each vessel keeps its own state; the company holds the rest. The simulation steps through the vessels one at a
 
@@ -405,56 +405,56 @@ fleet: each vessel keeps its own state; the company holds the rest. The simulati
   - 1323 `takeLoan(amount, months, k)`
   - 1327 `payDown(x)`
   - 1333 `deal(price, ti, inn)`
-  - 1340 `finance(x, months)`
-- **1343** an admin's correction: a vessel bought by trade-in, taken back (26.11.2026, Jonas: «Gi han tilbake båten og pengene som om kjøpet
-  - 1354 `undoBuyKr(to, from)`
-- **1366** an admin's correction after a save was written in from outside the game (30.11.2026; Jonas, about an account that wrote
-  - 1373 `resetWhy(d)`
-  - 1378 `resetApply(d)`
-  - 1400 `undoBuyWhy(d)`
-  - 1414 `undoBuyApply(d)`
-  - 1447 `lenGroup()`
-  - 1448 `codLimits(H)`
-  - 1453 `codOpen(H)`
-  - 1454 `codLimitNow(H)`
-- **1455** haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub.
-  - 1491 `haillBoost()`
-  - 1492 `haillLeft()`
-  - 1493 `haillStage()`
-  - 1495 `haillF()`
-  - 1496 `luck(sp)`
-  - 1500 `haillCap()`
-  - 1509 `haillInit()`
-  - 1517 `haillFromSrv(loc, srv, wait)`
-  - 1524 `srvToT(m, srvNow, t, world)`
-  - 1525 `tToSrv(m, srvNow, t, world)`
-  - 1528 `boostSrv(list, stack, now)`
-  - 1530 `haillMirror(list, used)`
-  - 1534 `haillStock(inv, srv, used)`
-  - 1539 `giveHaill(type, how, id)`
-  - 1544 `useHaill(type)`
-  - 1558 `pubEvening(H)`
-  - 1559 `pubOpen(H)`
-  - 1562 `capHold()`
-  - 1564 `cargoRoom()`
-  - 1566 `cargoMin(kg)`
-- **1567** the daily login bonus: each real calendar day you open the game adds a point to a bonus on the fish price; each day
-  - 1570 `streakState()`
-  - 1571 `streakPct()`
-  - 1572 `streakTouch()`
-- **1583** cold: effective temperature from air temperature and wind, plus wet from rain, snow and spray. Cold, wet hands fish worse;
-  - 1587 `effTemp(H)`
-  - 1588 `coldPen(H, hs)`
-- **1595** orders from buyers and customers: species, amount, quality, deadline and a price premium; reputation builds with each buyer
-  - 1610 `gradeOk(g, q)`
-  - 1611 `ordState()`
-  - 1614 `custNear(c)`
-  - 1619 `repOf(id)`
-  - 1621 `bkOrderable(H)`
-  - 1623 `bkPlant(id)`
-  - 1624 `custSp(c)`
-  - 1625 `spCatchable(sp, H)`
-  - 1627 `ordersTick(H)`
+  - 1343 `finance(x, months)`
+- **1346** an admin's correction: a vessel bought by trade-in, taken back (26.11.2026, Jonas: «Gi han tilbake båten og pengene som om kjøpet
+  - 1357 `undoBuyKr(to, from)`
+- **1369** an admin's correction after a save was written in from outside the game (30.11.2026; Jonas, about an account that wrote
+  - 1376 `resetWhy(d)`
+  - 1381 `resetApply(d)`
+  - 1403 `undoBuyWhy(d)`
+  - 1417 `undoBuyApply(d)`
+  - 1450 `lenGroup()`
+  - 1451 `codLimits(H)`
+  - 1456 `codOpen(H)`
+  - 1457 `codLimitNow(H)`
+- **1458** haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub.
+  - 1494 `haillBoost()`
+  - 1495 `haillLeft()`
+  - 1496 `haillStage()`
+  - 1498 `haillF()`
+  - 1499 `luck(sp)`
+  - 1503 `haillCap()`
+  - 1512 `haillInit()`
+  - 1520 `haillFromSrv(loc, srv, wait)`
+  - 1527 `srvToT(m, srvNow, t, world)`
+  - 1528 `tToSrv(m, srvNow, t, world)`
+  - 1531 `boostSrv(list, stack, now)`
+  - 1533 `haillMirror(list, used)`
+  - 1537 `haillStock(inv, srv, used)`
+  - 1542 `giveHaill(type, how, id)`
+  - 1547 `useHaill(type)`
+  - 1561 `pubEvening(H)`
+  - 1562 `pubOpen(H)`
+  - 1565 `capHold()`
+  - 1567 `cargoRoom()`
+  - 1569 `cargoMin(kg)`
+- **1570** the daily login bonus: each real calendar day you open the game adds a point to a bonus on the fish price; each day
+  - 1573 `streakState()`
+  - 1574 `streakPct()`
+  - 1575 `streakTouch()`
+- **1586** cold: effective temperature from air temperature and wind, plus wet from rain, snow and spray. Cold, wet hands fish worse;
+  - 1590 `effTemp(H)`
+  - 1591 `coldPen(H, hs)`
+- **1598** orders from buyers and customers: species, amount, quality, deadline and a price premium; reputation builds with each buyer
+  - 1613 `gradeOk(g, q)`
+  - 1614 `ordState()`
+  - 1617 `custNear(c)`
+  - 1622 `repOf(id)`
+  - 1624 `bkOrderable(H)`
+  - 1626 `bkPlant(id)`
+  - 1627 `custSp(c)`
+  - 1628 `spCatchable(sp, H)`
+  - 1630 `ordersTick(H)`
 
 ## `src/js/core/03b-sea.js` (313 linjer)
 
@@ -2343,54 +2343,54 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 126 `heatAt(p)`
   - 129 `schoolDrift(sp, p, H)`
 
-## `src/js/core/13-work.js` (492 linjer)
+## `src/js/core/13-work.js` (497 linjer)
 
 work aboard: stations, and how the crew share them
 
 - **1** work aboard: stations, and how the crew share them
-  - 55 `catchGut(b)`
-  - 60 `catchIce()`
-- **61** the mate (Jonas 23.10.2026: «vi må kunne definere 1 fra mannskapet til å være styrmann ombord»): one of the crew, the same one
-  - 64 `setMate(id)`
-- **67** the skipper (Jonas 23.10.2026: «når jeg/brukeren ikke er ombord må det utnevnes en skipper og en styrmann ombord»): one of the crew,
-  - 71 `actingSkipper()`
-  - 72 `setSkipper(id)`
-- **75** what a person is used to: minutes at each station (c.hab), fading by a fifth a month. The station with most of them, once it is
-  - 78 `crewRole(c)`
-  - 80 `habSeed(c)`
-- **81** how good a person is at a station's work (1-5): you have the helm as the skipper, and at the rest the flat 3.2 from before
-  - 85 `stSkill(c, k, ctx, sk)`
-  - 103 `workScore(p, k, ctx, need, sk)`
-  - 115 `restScore(p)`
-  - 126 `workWhy(p, k, ctx, sk)`
-  - 137 `stPlaces(st, ctx)`
-  - 148 `workCtx(as)`
-- **164** the crew's own jobs as stations: where they may be worked (in port, or at sea while she goes or lies still: seaWork), how many can
-  - 166 `jobsOpen(as)`
-  - 167 `jobPlaces(j)`
-  - 178 `jobCoop(j, n)`
-  - 182 `jobW(j)`
-  - 188 `jobRate(j, A)`
-  - 195 `jobMinute(j, A)`
-  - 205 `jobWait(j)`
-  - 210 `workAssign(as)`
-- **331** the boat's own hands at the quay (OB4, 11.11.2026, docs/planer/om-bord.md F10, F11, F23; Jonas 09.11.2026: «at arbeidet ombord
-  - 339 `quayRoles(P, ctx)`
-- **352** the deck washed down, the packed lunch and the cold, as roles on those on a break (OB14, 11.11.2026, docs/planer/om-bord.md F12,
-  - 366 `washMin()`
-  - 368 `deckWash()`
-  - 370 `lunchNow()`
-  - 371 `deckRoles(P, ctx)`
-  - 388 `deckDoing(p)`
-- **390** what a person does on a break (Jonas 23.10.2026: «La det også stå hva de gjør når de ikke har en aktiv arbeidsoppgave som feks: lener
-  - 406 `crewVice(c)`
-  - 408 `idleEnv()`
-  - 416 `idleWeights(p, ctx, E, mates)`
-  - 439 `idleAssign(P, ctx)`
-  - 453 `idleText(p)`
-  - 461 `workDoing(p)`
-  - 471 `workTeam(st, g, as)`
-  - 478 `workMinute()`
+  - 56 `catchGut(b)`
+  - 61 `catchIce()`
+- **62** the mate (Jonas 23.10.2026: «vi må kunne definere 1 fra mannskapet til å være styrmann ombord»): one of the crew, the same one
+  - 65 `setMate(id)`
+- **68** the skipper (Jonas 23.10.2026: «når jeg/brukeren ikke er ombord må det utnevnes en skipper og en styrmann ombord»): one of the crew,
+  - 72 `actingSkipper()`
+  - 73 `setSkipper(id)`
+- **76** what a person is used to: minutes at each station (c.hab), fading by a fifth a month. The station with most of them, once it is
+  - 79 `crewRole(c)`
+  - 81 `habSeed(c)`
+- **82** how good a person is at a station's work (1-5): you have the helm as the skipper, and at the rest the flat 3.2 from before
+  - 86 `stSkill(c, k, ctx, sk)`
+  - 104 `workScore(p, k, ctx, need, sk)`
+  - 116 `restScore(p)`
+  - 127 `workWhy(p, k, ctx, sk)`
+  - 138 `stPlaces(st, ctx)`
+  - 149 `workCtx(as)`
+- **165** the crew's own jobs as stations: where they may be worked (in port, or at sea while she goes or lies still: seaWork), how many can
+  - 167 `jobsOpen(as)`
+  - 168 `jobPlaces(j)`
+  - 179 `jobCoop(j, n)`
+  - 183 `jobW(j)`
+  - 189 `jobRate(j, A)`
+  - 196 `jobMinute(j, A)`
+  - 206 `jobWait(j)`
+  - 211 `workAssign(as)`
+- **336** the boat's own hands at the quay (OB4, 11.11.2026, docs/planer/om-bord.md F10, F11, F23; Jonas 09.11.2026: «at arbeidet ombord
+  - 344 `quayRoles(P, ctx)`
+- **357** the deck washed down, the packed lunch and the cold, as roles on those on a break (OB14, 11.11.2026, docs/planer/om-bord.md F12,
+  - 371 `washMin()`
+  - 373 `deckWash()`
+  - 375 `lunchNow()`
+  - 376 `deckRoles(P, ctx)`
+  - 393 `deckDoing(p)`
+- **395** what a person does on a break (Jonas 23.10.2026: «La det også stå hva de gjør når de ikke har en aktiv arbeidsoppgave som feks: lener
+  - 411 `crewVice(c)`
+  - 413 `idleEnv()`
+  - 421 `idleWeights(p, ctx, E, mates)`
+  - 444 `idleAssign(P, ctx)`
+  - 458 `idleText(p)`
+  - 466 `workDoing(p)`
+  - 476 `workTeam(st, g, as)`
+  - 483 `workMinute()`
 
 ## `src/js/core/14-crewlife.js` (741 linjer)
 
@@ -3246,12 +3246,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1864 linjer)
+## `src/js/ui/phone/07-patch.js` (1867 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1852 `patch()`
+  - 1855 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3857,7 +3857,7 @@ SOUND (the user's wish 03.10.2026)
 - **144** the music (Jonas 05.10.2026: «rolig ambient instrumentaler som svak stemning i bakgrunnen. Må kunne skrus av i innstillinger»)
 - **312** the whistle and the bell (Ø11.2; sjøveisreglene FOR-1975-12-01-5 rules 32-35 and vedlegg III, read 06.11.2026)
 
-## `src/js/ui/10f-cloud.js` (1149 linjer)
+## `src/js/ui/10f-cloud.js` (1154 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -3889,83 +3889,83 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 188 `cloudGateHide()`
   - 192 `worldSync()`
   - 197 `cloudGate()`
-- **268** after the start: hooks, measurements, the save
-  - 269 `cloudStart()`
-  - 295 `cloudAsk()`
-  - 305 `cloudConsent(yes, by)`
-  - 311 `cloudBegin()`
-  - 322 `cloudEv(k, d)`
-  - 323 `cloudFlush(end)`
-- **332** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
-  - 343 `srcMapStr(s)`
-  - 356 `errNoise(msg)`
-  - 364 `errSporOf(kind, msg)`
-  - 370 `errWithSpor(stack, spor)`
-  - 382 `cloudErr(msg, src, stack, kind, opt)`
-  - 395 `errSend(e)`
-  - 399 `errQueue()`
-  - 400 `errKeep(list)`
-  - 404 `errFlush()`
-  - 428 `errStart()`
-- **440** a page that stops or stands still while it is on the screen
-  - 447 `aliveRead()`
-  - 448 `aliveBeat(gone)`
-  - 461 `aliveCheck()`
-  - 486 `hangWatch()`
-- **503** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 510 `syncGet()`
-  - 514 `passSet(on)`
-  - 517 `cloudEvLater(k, d)`
-  - 518 `syncSet(rev, at, rv, sq)`
-  - 524 `deviceId()`
-  - 528 `deviceName()`
-  - 533 `cloudStatus(s)`
-  - 534 `cloudStatusText()`
-  - 543 `saveSum(o)`
-  - 552 `sumText(m)`
-  - 559 `cloudChoose(here, cloud, when, box)`
-  - 574 `cloudKeptNote(where)`
-  - 579 `cloudTake(cs, kept)`
-  - 586 `cloudSync(cs)`
-  - 635 `cloudSaveSoon(closing, manual)`
-  - 684 `cloudSoon(ms)`
-- **685** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 695 `cloudFp()`
-  - 696 `cloudClaim(wait)`
-  - 710 `cloudBeat(now)`
-  - 726 `cloudWake()`
-  - 732 `cloudPassed(h)`
-  - 747 `cloudHeldShow(h)`
-  - 756 `cloudPlayHere()`
-  - 766 `cloudCheckHead()`
-  - 775 `cloudConflict(cl, moved)`
-  - 811 `cloudHist()`
-  - 816 `cloudRestore(id)`
-- **827** what is measured: the game's own functions, wrapped once they are all defined
-  - 828 `cloudHooks()`
-- **859** the account card in Settings
-  - 860 `cloudCard()`
-  - 884 `histRows()`
-  - 896 `cloudAccountDel()`
-  - 907 `cloudMediaDel()`
-  - 913 `cloudAct(a, d)`
-- **949** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 958 `guestHave()`
-  - 964 `guestAsk(why)`
-  - 990 `nameWhy(v)`
-  - 1007 `namesKept()`
-  - 1008 `namesKeep(o)`
-  - 1010 `namesApply()`
-  - 1018 `nameTake(n, quiet)`
-  - 1028 `nameCheck()`
-  - 1049 `nameSuggest()`
-  - 1058 `nameAsk(why, reason)`
-  - 1083 `guestOpenAsk()`
-  - 1095 `nameNudge(force)`
-  - 1110 `guestNudge(step)`
-  - 1122 `guestLogin(src)`
-  - 1128 `guestRegister(signIn)`
-  - 1143 `guestGift()`
+- **269** after the start: hooks, measurements, the save
+  - 270 `cloudStart()`
+  - 297 `cloudAsk()`
+  - 307 `cloudConsent(yes, by)`
+  - 313 `cloudBegin()`
+  - 324 `cloudEv(k, d)`
+  - 325 `cloudFlush(end)`
+- **334** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
+  - 345 `srcMapStr(s)`
+  - 358 `errNoise(msg)`
+  - 366 `errSporOf(kind, msg)`
+  - 372 `errWithSpor(stack, spor)`
+  - 384 `cloudErr(msg, src, stack, kind, opt)`
+  - 397 `errSend(e)`
+  - 401 `errQueue()`
+  - 402 `errKeep(list)`
+  - 406 `errFlush()`
+  - 430 `errStart()`
+- **442** a page that stops or stands still while it is on the screen
+  - 449 `aliveRead()`
+  - 450 `aliveBeat(gone)`
+  - 463 `aliveCheck()`
+  - 488 `hangWatch()`
+- **505** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 512 `syncGet()`
+  - 516 `passSet(on)`
+  - 519 `cloudEvLater(k, d)`
+  - 520 `syncSet(rev, at, rv, sq)`
+  - 526 `deviceId()`
+  - 530 `deviceName()`
+  - 535 `cloudStatus(s)`
+  - 536 `cloudStatusText()`
+  - 546 `saveSum(o)`
+  - 555 `sumText(m)`
+  - 562 `cloudChoose(here, cloud, when, box)`
+  - 577 `cloudKeptNote(where)`
+  - 582 `cloudTake(cs, kept)`
+  - 589 `cloudSync(cs)`
+  - 638 `cloudSaveSoon(closing, manual)`
+  - 689 `cloudSoon(ms)`
+- **690** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 700 `cloudFp()`
+  - 701 `cloudClaim(wait)`
+  - 715 `cloudBeat(now)`
+  - 731 `cloudWake()`
+  - 737 `cloudPassed(h)`
+  - 752 `cloudHeldShow(h)`
+  - 761 `cloudPlayHere()`
+  - 771 `cloudCheckHead()`
+  - 780 `cloudConflict(cl, moved)`
+  - 816 `cloudHist()`
+  - 821 `cloudRestore(id)`
+- **832** what is measured: the game's own functions, wrapped once they are all defined
+  - 833 `cloudHooks()`
+- **864** the account card in Settings
+  - 865 `cloudCard()`
+  - 889 `histRows()`
+  - 901 `cloudAccountDel()`
+  - 912 `cloudMediaDel()`
+  - 918 `cloudAct(a, d)`
+- **954** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 963 `guestHave()`
+  - 969 `guestAsk(why)`
+  - 995 `nameWhy(v)`
+  - 1012 `namesKept()`
+  - 1013 `namesKeep(o)`
+  - 1015 `namesApply()`
+  - 1023 `nameTake(n, quiet)`
+  - 1033 `nameCheck()`
+  - 1054 `nameSuggest()`
+  - 1063 `nameAsk(why, reason)`
+  - 1088 `guestOpenAsk()`
+  - 1100 `nameNudge(force)`
+  - 1115 `guestNudge(step)`
+  - 1127 `guestLogin(src)`
+  - 1133 `guestRegister(signIn)`
+  - 1148 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (210 linjer)
 
@@ -4167,15 +4167,18 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
 
 - **1** The profile and the founders' badge (Jonas 16.11.2026, before the launch: «profil-side med brukernavn, fartstid, ferdigheter,
 
-## `src/js/ui/10w-fix.js` (103 linjer)
+## `src/js/ui/10w-fix.js` (145 linjer)
 
 ---- an admin's correction, delivered to this game (26.11.2026; supabase/migrations/20261126120000_fixes.sql, the tab «Korrigering» in
 
 - **1** an admin's correction, delivered to this game (26.11.2026; supabase/migrations/20261126120000_fixes.sql, the tab «Korrigering» in
   - 22 `admfixSaved()`
   - 30 `fixBack(f)`
-  - 42 `fixBackNow()`
-  - 47 `fixClaim()`
+  - 44 `strikeNote(d)`
+  - 51 `strikeShow(text, tries)`
+  - 61 `banCheck(now)`
+  - 83 `fixBackNow()`
+  - 88 `fixClaim()`
 
 ## `src/js/ui/11-boot.js` (465 linjer)
 
