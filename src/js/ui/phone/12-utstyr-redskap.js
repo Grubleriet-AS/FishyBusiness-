@@ -177,7 +177,11 @@
         // (AR2) the same set fished high in the water: a way of fishing, chosen here and in the jig card on deck
         if (k === 'mark'){ const hi = js.find(x => x.k === 'hoyt'); if (hi){ h.push(kv(L('Høyt i sjøen', 'High in the water') + (hi.on ? ' · ' + L('i bruk', 'in use') : ''), L('samme sett', 'the same set')) + (hi.sp.length ? spChips(hi.sp) : '') +
           '<p class="ph-note">' + L('Markkrokene holdes oppe i sjøen i stedet for ved bunnen. Seien tar rundt to tredeler så ofte om dagen og mer enn ellers om natta. Torsk, hyse og bunnfisk tar mye sjeldnere, så det blir mindre fisk i alt, men lite torsk.', 'The fly hooks are held up in the water instead of at the bottom. The saithe bites about two thirds as often by day and more than usual by night. Cod, haddock and bottom fish bite far more seldom, so there is less fish in all, but little cod.') + '</p>');
-          if (!hi.on) h.push('<div class="ph-btncol">' + cbtn('jigsel', 'data-k="hoyt"', L('Fisk høyt i sjøen', 'Fish high in the water'), true) + '</div>'); } } }
+          if (!hi.on) h.push('<div class="ph-btncol">' + cbtn('jigsel', 'data-k="hoyt"', L('Fisk høyt i sjøen', 'Fish high in the water'), true) + '</div>'); }
+          // (MK1) the mackerel harp on the same set: a way of fishing, chosen here and in the jig card on deck
+          const mh = js.find(x => x.k === 'makrell'); if (mh){ h.push(kv(L('Makrellharp', 'Mackerel harp') + (mh.on ? ' · ' + L('i bruk', 'in use') : ''), L('samme sett', 'the same set')) + (mh.sp.length ? spChips(mh.sp) : '') +
+            '<p class="ph-note">' + L('Fjærkroker på en rekke, fisket høyt i sjøen. Den tar makrell når makrellen er under land, fra juni til oktober, mest fra Møre og sørover. Ellers tar den lite.', 'Feathered hooks in a row, fished high in the water. It takes mackerel when the mackerel is near the coast, June to October, most from Møre and south. Otherwise it takes little.') + '</p>');
+            if (!mh.on) h.push('<div class="ph-btncol">' + cbtn('jigsel', 'data-k="makrell"', L('Fisk med makrellharp', 'Fish with the mackerel harp'), true) + '</div>'); } } }
       h.push('<p class="ph-note">' + L('Pilk og kroker slites ved fiske. Reservesett kjøpes i utstyrsbutikken, og du velger her hva du fisker med.', 'Pilk and hooks wear with fishing. Spare sets are bought at the tackle shop, and you choose here what to fish with.') + '</p></div>'); }
     // buoys, bait and the crew's own upkeep
     const bk = Object.entries(baitOf(pg)).filter(e => e[1] > 0.05);

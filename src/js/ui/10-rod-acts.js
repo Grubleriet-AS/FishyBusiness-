@@ -34,18 +34,18 @@ window.JIGG = (() => {
     // 0.5×: half the time it slips and the bite is lost, else one fish's worth (so on average half); a better gaff takes more of them
     // (OPP1, core jigSlip: 50, 40 and 30 %)
     if (m === 0.5 && Math.random() < jigSlip()){ due = 0; got = {n:0, m}; return; }
-    let left = due * (m === 0.5 ? 1 : m) + debt, n = 0, kgSum = 0; const H = S.t / 60; due = 0;
+    let left = due * (m === 0.5 ? 1 : m) + debt, n = 0, kgSum = 0, kgStk = 0; const H = S.t / 60; due = 0;
     while (left > 0 && n < 6){
       const f = pick(), room = capHold() - holdLoad(); if (room <= 0.05) break; left -= f.kg; n++;
       if (letGo(f.sp, f.kg, S.boat.pos, H)){ S.stats.released = (S.stats.released || 0) + 1; continue; }
-      const kg = Math.min(f.kg, room); addCatch(f.sp, kg, clsOf(f.sp, f.kg), true); kgSum += kg;
+      const kg = Math.min(f.kg, room); addCatch(f.sp, kg, clsOf(f.sp, f.kg), true); kgSum += kg; if (!SPECIES[f.sp].nostk) kgStk += kg;   // (the mackerel has no local stock, MK1)
       const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp:f.sp, kg, t:performance.now()});
     }
     debt = Math.min(0, left); got = {n, m, kg:kgSum}; S.jigN = (S.jigN || 0) + 1;
     // the bites are the sea's fish, as the jig's own are (step 103, Jonas 12.11.2026: «A: Jukse-spillet trekkes»; before, they were taken
     // from nothing): from the stock by takeStock (which leaves out the haill's extra), only the stock's own share as fish() takes it (not
     // the guide's skrei patch), so they also go to the others and count in the catch the server holds the landings against (catch_put, HS5)
-    if (kgSum > 0){ const p = S.boat.pos; let D = 0, T = 0; for (const sp of SP){ D += density(sp, p, H); T += tutBonus(sp, p); } takeStock(p, kgSum * (D > 0 ? Math.max(0, (D - T) / D) : 1)); }
+    if (kgStk > 0){ const p = S.boat.pos; let D = 0, T = 0; for (const sp of SP){ D += density(sp, p, H); T += tutBonus(sp, p); } takeStock(p, kgStk * (D > 0 ? Math.max(0, (D - T) / D) : 1)); }
   }
   function set(s2, now){ st = s2; t0 = now; }
   // not with jigging machines aboard: then you tend them (Jonas 06.10.2026)

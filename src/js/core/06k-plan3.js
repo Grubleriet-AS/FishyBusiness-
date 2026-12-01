@@ -170,7 +170,7 @@ function plan3Derive(o, spots){
 function plan3Apply(o){
   if (isBerth(o.home)) havnHold(o.home);
   if (o.bait && BAITS[o.bait] && S.pgear) S.pgear.baitPref = o.bait;
-  if (o.rig === 'juksa' && o.tackle) S.target = o.tackle === 'kveite' && S.boat.kgear ? 'kveite' : (S.target === 'kveite' ? null : S.target === 'hoyt' ? 'mix' : S.target);   // (AR2: the plan's «Markkroker» is the plain jig, which its search weighs the places for (plan3Take); a boat left on «høyt i sjøen» would bring home under half without the plan saying why)
+  if (o.rig === 'juksa' && o.tackle) S.target = o.tackle === 'kveite' && S.boat.kgear ? 'kveite' : (S.target === 'kveite' ? null : S.target === 'hoyt' || S.target === 'makrell' ? 'mix' : S.target);   // (AR2: the plan's «Markkroker» is the plain jig, which its search weighs the places for (plan3Take); a boat left on «høyt i sjøen» would bring home under half without the plan saying why)
   if (rigOf() !== o.rig){ const w = rigSet(o.rig); if (w) return w[0]; }
   return null;
 }
@@ -254,7 +254,7 @@ function plan3Truth(p, H, take, den){ den = den || density; let v = 0; for (cons
 // so it reads them half a soak ahead
 function plan3See(p, H, tier, take, den, ahead){
   den = den || density; const T = HEAT.tiers[tier] || HEAT.tiers.basic, cs = T.cs, c = {x:(Math.floor(p.x / cs) + 0.5) * cs, y:(Math.floor(p.y / cs) + 0.5) * cs};
-  if (!T.pick){ let v = 0; for (const sp of SP) v += den(sp, c, H); return v; }
+  if (!T.pick){ let v = 0; for (const sp of SP) if (!SPECIES[sp].ocean) v += den(sp, c, H); return v; }   // (not the mackerel: the plan fishes the plain jig, MK1)
   return plan3Truth(c, tier === 'sonar' ? H + (ahead || 0) : H, take, den);
 }
 // a straight hop in clean water (land every 10 m, the depth at the lowest water of the fortnight every 40 m, as plan2LegOk reads a leg)

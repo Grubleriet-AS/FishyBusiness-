@@ -23,7 +23,8 @@ export default function (t){
   t.eq(low, [], 'cheat_sp har hver art i SPECIES med minst den høyeste prisen arten kan få (pm, pmF, pmL)');
   // the game reports no catch (catch_put) for a species with a stock layer of its own (takeStock: stk or shell)
   const N = Object.fromEntries((sp || []).map(r => [r[0], r[2]]));
-  t.eq(Object.keys(SPECIES).filter(k => N[k] !== !!(SPECIES[k].stk || SPECIES[k].shell)), [], 'cheat_sp.nocatch er satt for artene spillet ikke melder fangst for (stk eller shell), og bare dem');
+  // (and from MK1, 01.12.2026, a species with no local stock at all: nostk, the mackerel)
+  t.eq(Object.keys(SPECIES).filter(k => N[k] !== !!(SPECIES[k].stk || SPECIES[k].shell || SPECIES[k].nostk)), [], 'cheat_sp.nocatch er satt for artene spillet ikke melder fangst for (stk, shell eller nostk), og bare dem');
 
   // KL3 (20261113200000_kapplop.sql, steg 118): the race's checks on the server read the type's highest top speed without trim and its
   // class (cheat_vt.vmax, vcls), and the course (lop_legs). A type the table has no vmax for is checked at 60 knots, and a course that

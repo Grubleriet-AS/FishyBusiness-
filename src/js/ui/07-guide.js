@@ -253,7 +253,7 @@ function deckText(short){
   // (Adrian 05.10.2026: «han begynne bare å sløye plutselig … Burde vært en timing på sløying og fiskinga så æ vet om det skjer nokka»)
   const eta = deckEta(hands), when = hands && eta < Infinity ? realDur(eta) : null;
   // what of it is still round and what is gutted and waits for the ice (Tony 06.11.2026: «hvor mye som må sløyes, hvor mye som er sløyd»)
-  const gutting = catchGut(b), raw = gutting ? S.hold.reduce((a, x) => a + (!x.gut && !x.iced && !(SPECIES[x.sp] || {}).live ? x.kg : 0), 0) : 0, done = Math.max(0, kg - raw);
+  const gutting = catchGut(b), raw = gutting ? S.hold.reduce((a, x) => a + (!x.gut && !x.iced && !(SPECIES[x.sp] || {}).live ? x.kg : 0), 0) : 0, whole = S.hold.reduce((a, x) => a + ((SPECIES[x.sp] || {}).whole && !x.iced ? x.kg : 0), 0), done = Math.max(0, kg - raw - whole);   // (whole: the mackerel, not gutted, MK1)
   const split = gutting && kg >= 0.5 ? L(fmt(raw, 0) + ' kg å sløye, ' + fmt(done, 0) + ' kg sløyd' + (done >= 0.5 ? ' og venter på is' : ''), fmt(raw, 0) + ' kg to gut, ' + fmt(done, 0) + ' kg gutted' + (done >= 0.5 ? ' and waiting for ice' : '')) : '';
   if (short){
     // [the card's line, the strip's short word]: the strip has 47 vw on a phone upright, so the short one is a few words
@@ -317,7 +317,7 @@ function portSlip(){
     const pkOf = r => Math.round(r.gut ? r.kg / SPECIES[r.sp].uh : r.kg), row = (a, kgc, sum, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td colspan="3">' + a + '</td><td>' + kgc + '</td><td></td><td>' + sum + '</td></tr>';
     ls.lines.forEach(r => { const sd = SPECIES[r.sp], cl = sd && sd.cls[r.c], pk = pkOf(r);
       // each line round or gutted (R2): the fish that can be gutted, not the crab
-      h.push('<tr><td>' + spName(r.sp) + (r.gut ? ' <small>' + LN('sløyd u/h', 'gutted') + '</small>' : sd && sd.uh > 1 ? ' <small>' + LN('rund', 'round') + '</small>' : '') + '</td><td>' + (cl ? cl[2] : '') + '</td><td>' + t('grade_' + r.g) + '</td><td>' + fmt(pk, 0) + '</td><td>' + fmt(r.sum / Math.max(r.gut ? r.kg / sd.uh : r.kg, 0.01), 2) + '</td><td>' + fmt(r.sum, 0) + '</td></tr>'); });
+      h.push('<tr><td>' + spName(r.sp) + (r.gut && !(sd && sd.whole) ? ' <small>' + LN('sløyd u/h', 'gutted') + '</small>' : sd && (sd.uh > 1 || sd.whole) ? ' <small>' + LN('rund', 'round') + '</small>' : '') + '</td><td>' + (cl ? cl[2] : '') + '</td><td>' + t('grade_' + r.g) + '</td><td>' + fmt(pk, 0) + '</td><td>' + fmt(r.sum / Math.max(r.gut ? r.kg / sd.uh : r.kg, 0.01), 2) + '</td><td>' + fmt(r.sum, 0) + '</td></tr>'); });
     for (const n in (ls.ex || {})) if (ls.ex[n].kg > 0.05) h.push('<tr><td>' + (n === 'lever' ? LN('Lever', 'Liver') : LN('Rogn', 'Roe')) + '</td><td></td><td></td><td>' + fmt(ls.ex[n].kg, 1) + '</td><td></td><td>' + fmt(ls.ex[n].sum, 0) + '</td></tr>');
     const codKg = ls.codKg != null ? ls.codKg : ls.confKg, codKr = ls.codKr != null ? ls.codKr : ls.confKr;
     // one row per species with the reason (spilltest 3, F1); notes from before have only the sum

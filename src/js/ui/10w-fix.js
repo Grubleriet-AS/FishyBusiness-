@@ -32,10 +32,51 @@ async function fixBack(f){
   if (!cs || !cs.data) return false;
   const off0 = SAVE_OFF;
   try {
-    sessionStorage.setItem('dsb_note', cloudL('Lagringen på kontoen var endret utenfor spillet. Spillet er satt tilbake til den siste lagringen der regnskapet stemte.', 'The save on the account had been changed outside the game. The game is set back to the last save whose books were whole.'));
+    const said = cloudL('Lagringen på kontoen var endret utenfor spillet. Spillet er satt tilbake til den siste lagringen der regnskapet stemte.', 'The save on the account had been changed outside the game. The game is set back to the last save whose books were whole.'), sn = strikeNote(f.data);
+    // (a warning is a box the player closes, after the start: cloudStart; without one, the short note as before)
+    if (sn) sessionStorage.setItem('dsb_warn', said + sn); else sessionStorage.setItem('dsb_note', said);
     SAVE_OFF = true; cloudRpc('fix_done', {fid:f.id, res:{ok:true, at:new Date().toISOString()}, done:true}).catch(e => console.error(e));
     await cloudTake(Object.assign({}, cs, {device:null}), false); return true;
-  } catch (e){ console.error(e); SAVE_OFF = off0; try { sessionStorage.removeItem('dsb_note'); } catch (e2){} return false; }
+  } catch (e){ console.error(e); SAVE_OFF = off0; try { sessionStorage.removeItem('dsb_note'); sessionStorage.removeItem('dsb_warn'); } catch (e2){} return false; }
+}
+// steg 180 (20261201170000_utestenging.sql): the server counts each new breach as one warning and gives its number with the row
+// ('strike' of 'max'); the one past the last warning is put to a person, who may close the account. Nothing when the row has no number
+function strikeNote(d){
+  const n = d && Number(d.strike), m = d && Number(d.max);
+  if (!(n > 0) || !(m >= 0)) return '';
+  if (n <= m) return ' ' + cloudL('Dette er advarsel ' + n + ' av ' + m + '. Skjer det igjen etter ' + m + ' advarsler, kan kontoen bli stengt.', 'This is warning ' + n + ' of ' + m + '. If it happens again after ' + m + ' warnings, the account may be closed.');
+  return ' ' + cloudL('Det har skjedd ' + n + ' ganger, etter ' + m + ' advarsler, og saken er sendt til vurdering. Et menneske ser på den før kontoen eventuelt stenges. Du kan svare under Tilbakemelding.', 'It has happened ' + n + ' times, after ' + m + ' warnings, and the case has been sent for review. A person looks at it before the account is closed, if it is. You can reply under Feedback.');
+}
+// the warning laid by fixBack, shown once the game is up and no other box is open (asked again every two seconds, at most a minute)
+function strikeShow(text, tries){
+  const m = typeof $ === 'function' && $('modal');
+  if (!m || !m.hidden || (typeof booting === 'function' && booting())){ if ((tries || 0) < 30) setTimeout(() => strikeShow(text, (tries || 0) + 1), 2000); else toast(text, 15000); return; }
+  modal('<div class="ob"><h2>' + cloudL('Advarsel', 'Warning') + '</h2><p>' + String(text).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]) + '</p><div class="btns"><button class="btn primary" data-close>' + cloudL('Jeg forstår', 'I understand') + '</button></div></div>');
+}
+// a closed account (bans 'aktiv'): the server refuses its saves and what it writes to the shared world (ban_block). The game says so
+// once per page, with the way to appeal, and stops sending saves (CLOUD.banned, cloudSaveSoon); it can still be played on the device.
+// Asked with the corrections (start and every ten minutes) and when a save is refused (cloudSaveSoon, 400); a database without the
+// migration answers 404, and nothing follows
+const BAN = {at:0, shown:false};
+async function banCheck(now){
+  if (typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user) return;   // (a guest's save is read too, and can be closed)
+  if (!now && Date.now() - BAN.at < 9 * 60000) return;
+  BAN.at = Date.now();
+  let r; try { r = await cloudRpc('ban_state', {}); } catch (e){ return; }
+  CLOUD.banned = !!(r && r.banned);
+  if (!CLOUD.banned) return;
+  cloudStatus('banned');
+  if (BAN.shown || typeof modal !== 'function') return;
+  const m = $('modal'); if (!m || !m.hidden) { BAN.at = 0; return; }   // (another dialog is up: asked again at the next round)
+  BAN.shown = true;
+  const at = r.at ? new Date(r.at).toLocaleDateString(cloudL('nb-NO', 'en-GB')) : '', mx = Number(r.max) > 0 ? Number(r.max) : 0;
+  const after = mx ? cloudL(' etter ' + (mx === 1 ? 'én advarsel' : mx + ' advarsler'), ' after ' + (mx === 1 ? 'one warning' : mx + ' warnings')) : '';
+  modal('<div class="ob"><h2>' + cloudL('Kontoen er stengt', 'The account is closed') + '</h2><p>' +
+    cloudL('Lagringen på denne kontoen er endret utenfor spillet' + after + ', og kontoen er stengt' + (at ? ' fra ' + at : '') + '. Spillet lagres ikke lenger i skyen, og rederiet er ute av topplistene og markedene. Du kan fortsatt spille på denne enheten.',
+      'The save on this account was changed outside the game' + after + ', and the account is closed' + (at ? ' from ' + at : '') + '. The game is no longer saved to the cloud, and the company is out of the leaderboards and the markets. You can still play on this device.') + '</p><p>' +
+    cloudL('Mener du at dette er feil, skriv til oss under Tilbakemelding. Et menneske ser på saken.', 'If you think this is wrong, write to us under Feedback. A person looks at the case.') + '</p>' +
+    '<div class="btns"><button class="btn" data-close>' + cloudL('Lukk', 'Close') + '</button><button class="btn primary" id="banFb" data-close>' + cloudL('Skriv tilbakemelding', 'Write feedback') + '</button></div></div>');
+  const b = $('banFb'); if (b) b.addEventListener('click', () => { try { PHONE.open('tilbake'); } catch (e){ console.error(e); } });
 }
 // asked by cloudConflict (ui/10f-cloud.js) before it offers the choice between two games: a save the server set back is not a game
 // played on on another device, and «Spillet på denne enheten» would write the old state over it
@@ -47,6 +88,7 @@ async function fixBackNow(){
 async function fixClaim(){
   if (ADMFIX.busy || typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user || CLOUD.guest || typeof S === 'undefined' || !S || !S.boat) return;
   if (typeof TAB !== 'undefined' && (TAB.held || TAB.lost)) return;
+  banCheck();
   ADMFIX.busy = true;
   try {
     let list; try { list = await cloudRpc('fix_pending', {}); } catch (e){ return; }   // (a server without the migration answers 404: nothing to do)

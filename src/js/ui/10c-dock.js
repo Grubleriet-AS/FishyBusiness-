@@ -410,7 +410,7 @@ const DOCK = (() => {
     const el = e.target.closest('[data-dk]'); if (!el || el.disabled) return; const k = el.dataset.dk;
     if (k === 'fh-' || k === 'fh+'){ S.fishPlanH = clamp(S.fishPlanH + (k === 'fh+' ? 1 : -1), 1, 12); save(); fanHtml = ''; render(); return; }
     if (k === 'startfish' || k === 'target'){ if (k === 'startfish') menu = null; doAct({dataset:{act:k}, disabled:false}); fanHtml = ''; html = ''; render(); return; }
-    if (k === 'tk-mark' || k === 'tk-kveite' || k === 'tk-hoyt'){ const why = jigChoose(k.slice(3)); if (why) toast(why[0]); save(); fanHtml = ''; html = ''; render(); return; }
+    if (k === 'tk-mark' || k === 'tk-kveite' || k === 'tk-hoyt' || k === 'tk-makrell'){ const why = jigChoose(k.slice(3)); if (why) toast(why[0]); save(); fanHtml = ''; html = ''; render(); return; }
     run(fanItems.find(x => x.id === k));
   });
   // a tap anywhere else folds the fan away
