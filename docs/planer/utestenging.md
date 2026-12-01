@@ -64,6 +64,14 @@ Alt er `hoy` og går som PR til Jonas. U1 kan flettes alene: med `ban_cfg` av og
 - **U-E, betalte kjøp ved stengning.** A (anbefalt): ubrukt haill og det som er igjen av tidsbegrensede fordeler refunderes (digitalytelsesloven §§ 37 og 45). B: kontoen beholder kjøpene og kan spille lokalt uten sky. Begge krever at en jurist ser på ordlyden.
 - **U-F, lagringstiden.** A (anbefalt): hashen står på sperrelista i 24 måneder fra stengningen, og advarslene teller i 12 måneder. B: 12 og 12.
 
+**Jonas' svar 01.12.2026** (spørsmålsverktøyet; han valgte anbefalingen på alle fire som ble spurt):
+
+- **U-C:** «Serveren foreslår». Bryteren `ban_cfg.auto` står av.
+- **U-D:** «Tell fra vilkårsendringen». `ban_cfg.from_at` står på `infinity`, så ingen advarsel telles og ingen stengning foreslås før admin setter datoen vilkårene gjelder fra (`admin_ban_cfg(null, null, '<dato>')`). Til da settes lagringene tilbake som før, uten nummer.
+- **U-E:** «Refunder det ubrukte». Ubrukt haill og det som er igjen av tidsbegrensede fordeler refunderes ved stengning. Det er ekte penger og bygges i U5 med Stripe, med en jurist på ordlyden.
+- **U-F:** «24 og 12 måneder» (`keep_days` 730, `strike_days` 365).
+- U-A og U-B ble ikke spurt: to advarsler og bare `bok`-merkene, slik Jonas foreslo og slik det er bygd.
+
 ## Status
 
 - 01.12.2026: U1 (databasen) og U3 (spillet) er bygd og testet på grenen `ccr-26223d0c-ban`.

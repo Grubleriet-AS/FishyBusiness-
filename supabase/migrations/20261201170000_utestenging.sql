@@ -28,7 +28,8 @@ create table if not exists public.ban_cfg (
   max_strikes int not null default 2,         -- warnings before the proof that proposes closing
   strike_days int not null default 365,       -- how long a warning counts
   keep_days int not null default 730,         -- how long a closing (and the email's hash) stands
-  from_at timestamptz default now());         -- warnings before this do not count (the terms, U4)
+  from_at timestamptz default 'infinity');    -- warnings count from this (Jonas 01.12.2026: from the day the terms say it, U4;
+                                              -- the admin sets it then with admin_ban_cfg). Until then the saves are set back as before
 insert into public.ban_cfg (id) values (true) on conflict do nothing;
 
 create table if not exists public.strikes (
@@ -108,8 +109,9 @@ begin
   if new.kind <> 'bok' or new.cleared_at is not null then return null; end if;
   if tg_op = 'UPDATE' and new.n <= old.n then return null; end if;
   select * into c from ban_cfg limit 1;
+  if now() < coalesce(c.from_at, '-infinity'::timestamptz) then return null; end if;
   if exists (select 1 from strikes s where s.player_id = new.player_id and s.revoked_at is null and s.seen_at is null
-               and s.at > now() - make_interval(days => c.strike_days)) then return null; end if;
+               and s.at > now() - make_interval(days => c.strike_days) and s.at >= coalesce(c.from_at, '-infinity'::timestamptz)) then return null; end if;
   insert into strikes (player_id, flag_id, at) values (new.player_id, new.id, now());
   n := strikes_live(new.player_id);
   if n > c.max_strikes and not exists (select 1 from bans b where b.player_id = new.player_id and b.status in ('forslag', 'aktiv')) then

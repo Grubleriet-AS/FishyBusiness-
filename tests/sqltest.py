@@ -1889,6 +1889,8 @@ def main():
             for k in ('Ua', 'Ub', 'Uc', 'Ud'):
                 H[k] = {'sub': hid(k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H[k], 'authenticated')
             sql("select public.admin_bok_set(true)", AD2, 'authenticated')
+            # (nothing counts until the admin sets from when, the day the terms say it: Jonas 01.12.2026)
+            UB['dormant'] = sql("select (from_at = 'infinity')::text || ':' || (select count(*) from public.strikes) || ':' || (select count(*) from public.cheat_flags where kind = 'bok') from public.ban_cfg"); sql("select public.admin_ban_cfg(null, null, now() - interval '1 hour')", AD2, 'authenticated')
             nst = lambda k: int(sql("select count(*) from public.strikes where player_id = '%s' and revoked_at is null" % hid(k)))
             told = lambda k: sql("update public.fixes set done_at = now() where player_id = '%s' and kind = 'tilbake' and done_at is null" % hid(k))   # (the game loaded the save put back)
             shut = lambda k: sql("update public.cheat_flags set cleared_at = now() where player_id = '%s' and kind = 'bok' and cleared_at is null" % hid(k))   # (the account came back whole)
@@ -2036,8 +2038,8 @@ def main():
         print(ok(all(g('priv') or [False]) and g('privAal1') is True and g('kind') == 'nullstill' and (g('adm') or {}).get('on') is True and (g('adm') or {}).get('back', 0) >= 2), 'Steg 176: a player and an admin without the second factor reach none of it', {k: g(k) for k in ('priv', 'privAal1', 'adm', 'kind')})
         u = lambda k: UB.get(k)
         print(ok(not u('err') and u('s1') == 1 and (u('fix1') or {}).get('strike') == 1 and (u('fix1') or {}).get('max') == 2 and (u('fix1') or {}).get('ban') is False and u('s1again') == 1 and u('s1told') == 1
-                 and u('s2') == 2 and (u('fix2') or {}).get('strike') == 2 and u('s3') == 3 and u('old') == 2),
-              'Steg 178: a new breach is one warning once the game has been told of the one before (also on the open mark), the row tilbake carries its number, the same breach read again is not a second one, and a warning over a year old does not count', {k: u(k) for k in ('err', 's1', 'fix1', 's1again', 's1told', 's2', 'fix2', 's3', 'old')})
+                 and u('s2') == 2 and (u('fix2') or {}).get('strike') == 2 and u('s3') == 3 and u('old') == 2 and (u('dormant') or '').startswith('true:0:') and (u('dormant') or '') != 'true:0:0'),
+              'Steg 178: a new breach is one warning once the game has been told of the one before (also on the open mark), the row tilbake carries its number, the same breach read again is not a second one, and a warning over a year old does not count', {k: u(k) for k in ('err', 'dormant', 's1', 'fix1', 's1again', 's1told', 's2', 'fix2', 's3', 'old')})
         print(ok(u('prop') == 'forslag' and (u('stProp') or {}).get('proposed') is True and (u('stProp') or {}).get('banned') is False and u('saveProp') is True and u('setPriv') == [True, True] and u('set') == 't'),
               'Steg 178: the third proof proposes closing and closes nothing; only the admin with aal2 closes it', {k: u(k) for k in ('prop', 'stProp', 'saveProp', 'setPriv', 'set')})
         print(ok((u('stBan') or {}).get('banned') is True and u('banFlag') == '1' and u('saveBan') == [True, True] and u('newsBan') is True and u('helloBan') == 't' and u('fbBan') == 't' and u('srvWrite') == 'ok' and u('list') == ['aktiv']
