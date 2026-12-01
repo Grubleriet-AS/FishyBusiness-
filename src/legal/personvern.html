@@ -243,7 +243,7 @@
 <li>Henger regnskapet ikke sammen: et merke med hva som ikke stemte og når, og lagringen som ble byttet ut da den ble satt tilbake, slik at den kan settes på plass igjen om merket var feil.</li>
 <li>Advarslene du har fått, når de ble gitt, og når spillet viste dem til deg.</li>
 <li>Et forslag om stengning eller en stengning: grunnen, hvem som avgjorde og når, og når den opphørte.</li>
-<li>Ved stengning: konto-ID-en og en nøklet hash av e-postadressen din. Hashen lages med HMAC og en hemmelig nøkkel som bare serveren har, og kan ikke regnes tilbake til e-postadressen uten nøkkelen. Selve e-postadressen står ikke på sperrelista; den hentes fra innloggingen (WorkOS) bare for å lage hashen. En hash er likevel en personopplysning, fordi den kan knyttes til deg.</li>
+<li>Ved stengning (og ved et forslag om stengning når kontoen slettes før det er avgjort): konto-ID-en og en nøklet hash av e-postadressen din. Hashen lages med HMAC og en hemmelig nøkkel som bare serveren har, og kan ikke regnes tilbake til e-postadressen uten nøkkelen. Selve e-postadressen står ikke på sperrelista; den hentes fra innloggingen (WorkOS) bare for å lage hashen. En hash er likevel en personopplysning, fordi den kan knyttes til deg.</li>
 </ul></dd>
 <dt>Hvorfor</dt><dd>For å hindre juks som går ut over de andre spillerne i den felles verdenen (topplistene, markedene og kvoten), og for å kjenne igjen en stengt spiller som lager en ny konto mens stengningen står.</dd>
 <dt>Grunnlag</dt><dd>Vår berettigede interesse i et rettferdig spill for alle og i å forebygge juks og bedrageri (art. 6 nr. 1 f; fortalepunkt 47 nevner forebygging av bedrageri som en berettiget interesse). Vi bruker regnskapet som allerede ligger i lagringen, og en hash i stedet for e-postadressen.</dd>
