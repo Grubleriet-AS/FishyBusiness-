@@ -627,3 +627,4 @@ COVER['tests/havkart.py'] = ['havkart']; COVER['tests/unit/havplass.test.mjs'] =
 
 if __name__ == '__main__':
     main()
+COVER['tests/waketest.py'] = ['waketest']; COVER['src/js/ui/10e-wake.js'] = ['waketest']; LITE += ['waketest']   # the screen kept on (01.12.2026)

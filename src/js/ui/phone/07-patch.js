@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['skjerm-011226', '01.12.2026', 'Skjermen holdes på', 'The screen kept on', [
+       ['Skjermen slukner ikke lenger mens spillet er oppe. Det kan slås av under Innstillinger → Spill → Skjermen, og gjelder bare enheten du bruker.', 'The screen no longer goes dark while the game is open. It can be turned off under Settings → Game → The screen, and applies only to the device you use.']
+    ]],
     ['egenkapital-011226', '01.12.2026', 'Båtkjøpet: riktig grunn når banken sier nei', 'The vessel purchase: the right reason when the bank says no', [
        ['Når et lån trengs, blir litt av pengene stående på kontoen. Mangler du bare det, står det nå «for lite egenkapital» med hva du trenger og hva du har, ikke at gjelda er over 80 % av flåten.', 'When a loan is needed, a little of the money stays in the account. If that is all you lack, it now says «too little equity» with what you need and what you have, not that the debt is over 80% of the fleet.']
     ]],
