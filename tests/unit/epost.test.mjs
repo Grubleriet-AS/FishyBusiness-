@@ -10,7 +10,7 @@ export default async function (t){
   t.eq([typeof a, a && a.length, a === b], ['string', 64, true], 'samme postkasse gir samme hash (64 hex-tegn)');
   t.ok(a !== await epostHmac(k, 'kari@gmail.com') && a !== await epostHmac('en-annen-nokkel', 'olanordmann@gmail.com'), 'en annen adresse eller en annen nøkkel gir en annen hash');
   t.eq([await epostHmac('', 'ola@firma.no'), await epostHmac(k, '')], [null, null], 'uten nøkkel eller adresse: ingen hash');
-  // the known answer: HMAC-SHA-256("key", "the quick brown fox jumps over the lazy dog@x.no") is fixed; RFC 4231 test case 2 for the primitive
+  // the primitive against RFC 4231 test case 2 (epostHmac is that primitive on the normalised address)
   const enc = new TextEncoder(), kk = await crypto.subtle.importKey('raw', enc.encode('Jefe'), {name: 'HMAC', hash: 'SHA-256'}, false, ['sign']);
   const rfc = Array.from(new Uint8Array(await crypto.subtle.sign('HMAC', kk, enc.encode('what do ya want for nothing?'))), x => x.toString(16).padStart(2, '0')).join('');
   t.eq(rfc, '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843', 'HMAC-SHA-256 stemmer med RFC 4231, test 2');

@@ -22,7 +22,8 @@ const BATCH = 6, MAX_MS = 40000;   // (a save is 100–250 kB as stored and abou
 
 // the e-mail of the closings with no hash yet, and the accounts made since the last check held against the list; a failure here is
 // counted, never thrown (the audit above has done its round)
-async function banMail(sb: ReturnType<typeof createClient>){
+// deno-lint-ignore no-explicit-any
+async function banMail(sb: any){   // (any: the client has no Database types here, so its rpc arguments would be typed as nothing)
   const KEY = Deno.env.get('BAN_HMAC_KEY') || '', WK = Deno.env.get('WORKOS_API_KEY') || '';
   if (!KEY || !WK) return 'off';
   const out = {set: 0, checked: 0, match: 0, err: 0};

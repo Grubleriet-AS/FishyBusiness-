@@ -9,8 +9,8 @@
 --                          while any closing has a hash, the accounts made since the last check (ban_cfg.mail_at)
 --   ban_mail_set(bid, h)   the hash of a closing (h null: tried, no address)
 --   ban_mail_check(p,h,at) a new account's hash held against the list; the clock moved on to its time
---   ban_mail_open(p)       for account-delete: the closing of this account that has no hash yet (the address goes from WorkOS with the
---                          account, so it is read first)
+--   ban_mail_open(p)       for account-delete: the closing (or the proposal) of this account that has no hash yet (the address goes
+--                          from WorkOS with the account, so it is read first; a proposal turned down loses its hash, ban_end)
 -- Only additions: two columns that may be null, new functions.
 
 alter table public.ban_cfg add column if not exists mail_at timestamptz;   -- the accounts made up to this time are checked
@@ -30,7 +30,7 @@ create or replace function public.ban_mail_next(n int default 10) returns jsonb 
     else '[]'::jsonb end) $$;
 
 create or replace function public.ban_mail_set(bid bigint, h text) returns void language sql security definer set search_path = public as $$
-  update bans set email_hmac = case when h ~ '^[0-9a-f]{64}$' then h else email_hmac end, mail_tried_at = now() where id = bid and status = 'aktiv' $$;
+  update bans set email_hmac = case when h ~ '^[0-9a-f]{64}$' then h else email_hmac end, mail_tried_at = now() where id = bid and status in ('forslag', 'aktiv') $$;
 
 create or replace function public.ban_mail_check(p text, h text, at_ timestamptz) returns jsonb language plpgsql security definer set search_path = public as $$
 declare m bans; bid bigint;
@@ -46,7 +46,7 @@ begin
 end $$;
 
 create or replace function public.ban_mail_open(p text) returns bigint language sql stable security definer set search_path = public as $$
-  select b.id from bans b where b.player_id = p and b.status = 'aktiv' and b.email_hmac is null order by b.id desc limit 1 $$;
+  select b.id from bans b where b.player_id = p and b.status in ('forslag', 'aktiv') and b.email_hmac is null order by b.id desc limit 1 $$;
 
 revoke all on function public.ban_mail_next(int), public.ban_mail_set(bigint, text), public.ban_mail_check(text, text, timestamptz), public.ban_mail_open(text) from public, anon, authenticated;
 grant execute on function public.ban_mail_next(int), public.ban_mail_set(bigint, text), public.ban_mail_check(text, text, timestamptz), public.ban_mail_open(text) to service_role;

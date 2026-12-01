@@ -224,11 +224,11 @@ Jonas 10.11.2026: «Spillere skal ikke kunne redigere sin egen lagring og gi seg
   - trim og skippertak som er startet: timene som ikke har gått;
   - kosmetikk: beholdes;
   - alt har en lenke til betalingen i Stripe.
-  Refusjonen gjøres for hånd i Stripe, og webhooken merker kjøpet (`shop_refund`). Ingen kode flytter penger.
+  Beløpet regnes fra da kontoen ble stengt, og en pakke deles likt på delene. En trim kjøpt oppå en som går, regnes fra da den ble startet, så den kan stå for lavt. Refusjonen gjøres for hånd i Stripe, og admin trykker «Merk som refundert» (`admin_ban_refunded`, `purchases.data.ban_back`), fordi Stripes webhook bare merker en refusjon av hele prisen (`shop_refund`). Ingen kode flytter penger.
 
 **U2 (`20261201210000_utestenging_epost.sql`, `supabase/functions/_shared/epost.mjs`):**
   - `save-audit` legger e-posten til en stengt konto som HMAC-SHA-256 med hemmeligheten `BAN_HMAC_KEY` i `bans.email_hmac`. Adressen leses hos WorkOS og normaliseres først: små bokstaver, uten +merke, og uten punktum hos Gmail. Adressen lagres aldri.
-  - Så lenge en stengning har hash, holdes nye kontoer mot hashene. Er adressen den samme, blir det et forslag med `why: epost` som et menneske avgjør, også med `auto` på. For kontoer uten treff lagres ingenting.
+  - Et forslag får også hash når kontoen slettes før admin har avgjort det (`ban_mail_open`); avvises forslaget, går hashen bort. Så lenge en stengning har hash, holdes nye kontoer mot hashene. Er adressen den samme, blir det et forslag med `why: epost` som et menneske avgjør, også med `auto` på. For kontoer uten treff lagres ingenting.
   - `account-delete` lager hashen før kontoen slettes hos WorkOS.
   - Uten `BAN_HMAC_KEY` og `WORKOS_API_KEY` gjøres ingenting av dette.
 

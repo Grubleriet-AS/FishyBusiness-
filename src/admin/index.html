@@ -932,15 +932,16 @@ function jkBanCard(when){
   const B = JK.ban; if (!B) return '';
   const c = B.cfg || {}, fromSet = c.from_at && c.from_at !== 'infinity', bans = B.bans || [], open = bans.filter(b => b.status === 'forslag' || b.status === 'aktiv');
   const st = {forslag:'<span class="warn">Forslag</span>', aktiv:'<b>Stengt</b>', avvist:'Avvist', opphevet:'Opphevet', utlopt:'Utløpt'};
-  const refund = b => { const r = (b.refund || []).filter(x => x.what !== 'brukt'); if (!r.length) return '<span class="note">Ingen betalte kjøp å refundere.</span>';
+  const refund = b => { const r = (b.refund || []).filter(x => x.what !== 'brukt'); if (!r.length) return '<span class="note">' + (b.gone ? 'Kontoen er slettet, og kjøpene står uten konto: finn betalingene i Stripe.' : 'Ingen betalte kjøp å refundere.') + '</span>';
     const sum = r.reduce((a, x) => a + (+x.back || 0), 0);
     return '<table><tr><th>Kjøp</th><th>Betalt</th><th>Pris</th><th>Igjen</th><th>Tilbake</th><th></th></tr>' + r.map(x => '<tr><td>' + esc(x.name || x.product || '') + '</td><td class="note">' + when(x.paid) + '</td><td>' + nf(+x.kr || 0, 0) + ' kr</td><td>' +
-      (x.what === 'varig' ? 'varig (beholdes)' : nf((+x.left || 0) * 100, 0) + ' %') + '</td><td><b>' + nf(+x.back || 0, 0) + ' kr</b></td><td>' + (x.pi && +x.back > 0 ? '<a href="https://dashboard.stripe.com/payments/' + encodeURIComponent(x.pi) + '" target="_blank" rel="noopener">Refunder i Stripe</a>' : '') + '</td></tr>').join('') +
-      '</table><p class="note">Til sammen ' + nf(sum, 0) + ' kr. Refunder beløpet i Stripe; kjøpet merkes «refundert» av webhooken. Kosmetikk beholdes.</p>'; };
+      (x.what === 'varig' ? 'varig (beholdes)' : x.what === 'refundert' ? 'refundert ' + nf(+(x.done || {}).kr || 0, 0) + ' kr ' + when((x.done || {}).at) : nf((+x.left || 0) * 100, 0) + ' %') + '</td><td><b>' + nf(+x.back || 0, 0) + ' kr</b></td><td>' +
+      (x.pi && +x.back > 0 ? '<a href="https://dashboard.stripe.com/payments/' + encodeURIComponent(x.pi) + '" target="_blank" rel="noopener">Refunder i Stripe</a> <button data-bnback="' + esc(x.id) + '" data-bnkr="' + (+x.back) + '">Merk som refundert</button>' : '') + '</td></tr>').join('') +
+      '</table><p class="note">Til sammen ' + nf(sum, 0) + ' kr, regnet fra da kontoen ble stengt. Refunder beløpet i Stripe, og trykk så «Merk som refundert» (Stripe merker bare en refusjon av hele prisen selv). En trim kjøpt oppå en som gikk, regnes her fra da den ble startet, så den kan stå for lavt. Kosmetikk beholdes.</p>'; };
   return '<div class="card"><b>Advarsler og stengning</b> <span class="note">(steg 180)</span>' +
     '<p class="note">Hvert nytt brudd i regnskapet er én advarsel når spilleren har fått den forrige; lagringen settes tilbake og spillet sier «advarsel 1 av ' + nf(+c.max_strikes || 0, 0) + '». Beviset etter siste advarsel gir et forslag her; du stenger eller avviser. En stengt konto kan ikke lagre i skyen eller skrive til det som deles, er ute av listene, og annonsene og budene går tilbake. En advarsel teller i ' + nf(+c.strike_days || 0, 0) + ' dager, en stengning står i ' + nf(+c.keep_days || 0, 0) + ' dager.</p>' +
     '<p>' + (fromSet ? 'Advarslene telles fra <b>' + when(c.from_at) + '</b>.' : '<span class="warn">Advarslene telles ikke ennå:</span> sett datoen vilkårene gjelder fra (1. januar 2027 etter varselet).') +
-      ' <label>Fra <input type="date" id="jkFrom" value="' + (fromSet ? esc(String(c.from_at).slice(0, 10)) : '2027-01-01') + '"></label> <button id="jkFromSet">Sett datoen</button>' +
+      ' <label>Fra <input type="date" id="jkFrom" value="' + (fromSet ? esc(new Date(c.from_at).toLocaleDateString('sv-SE', {timeZone:'Europe/Oslo'})) : '2027-01-01') + '"></label> <button id="jkFromSet">Sett datoen</button>' +
       ' · Stenger av seg selv: <b>' + (c.auto ? 'ja' : 'nei') + '</b> (et menneske avgjør, GDPR art. 22)</p>' +
     (open.length ? '<table><tr><th>Konto</th><th>Status</th><th>Advarsler</th><th>Når</th><th></th></tr>' + open.map(b => '<tr><td>' + esc(b.who) + (b.name ? '<br><span class="note">' + esc(b.name) + '</span>' : '') + (b.gone ? '<br><span class="note">kontoen er slettet</span>' : '') + '</td><td>' + (st[b.status] || esc(b.status)) +
         (b.note ? '<br><span class="note">' + esc(b.note) + '</span>' : '') + (b.reason && b.reason.why === 'epost' ? '<br><span class="warn">Samme e-post som den stengte kontoen ' + esc(b.reason.who || '') + '</span>' : '') +
@@ -951,15 +952,18 @@ function jkBanCard(when){
     ((B.strikes || []).length ? '<p class="note">Advarsler som teller: ' + B.strikes.map(x => esc(x.who) + ' ' + nf(+x.n, 0) + ' (sett ' + nf(+x.seen, 0) + ')').join(' · ') + '</p>' : '') + '</div>';
 }
 function jkWire(){
-  const bnAct = (sel, key, fn, args, ask) => document.querySelectorAll(sel).forEach(b => b.onclick = async () => { const why = ask ? prompt(ask) : ''; if (ask && why === null) return; b.disabled = true;
+  const bnAct = (sel, key, fn, args, ask, need) => document.querySelectorAll(sel).forEach(b => b.onclick = async () => { const why = ask ? prompt(ask) : ''; if (ask && why === null) return; if (need && !String(why).trim()){ alert('Skriv begrunnelsen.'); return; } b.disabled = true;
     try { if (!DEMO){ const r = await rpc(fn, args(+b.dataset[key], why)); if (r === false) alert('Det er gjort allerede, eller raden finnes ikke lenger.'); } JK = DEMO ? JK : null; render(); } catch (e){ b.disabled = false; alert(e.message); } });
-  bnAct('[data-bnset]', 'bnset', 'admin_ban_set', (id, why) => ({bid:id, ok:true, why:why || null}), 'Steng kontoen? Skriv begrunnelsen (spilleren kan klage, og den står i saken):');
+  bnAct('[data-bnset]', 'bnset', 'admin_ban_set', (id, why) => ({bid:id, ok:true, why:why || null}), 'Steng kontoen? Skriv begrunnelsen (spilleren kan klage, og den står i saken):', true);
+  document.querySelectorAll('[data-bnback]').forEach(b => b.onclick = async () => { const v = prompt('Hvor mange kroner er refundert i Stripe for dette kjøpet?', b.dataset.bnkr); if (v === null) return; const kr = Math.round(+String(v).replace(',', '.'));
+    if (!(kr >= 0)){ alert('Skriv et beløp i kroner.'); return; } b.disabled = true;
+    try { if (!DEMO){ const r = await rpc('admin_ban_refunded', {pid_:b.dataset.bnback, kr}); if (r === false) alert('Kjøpet er merket allerede, eller kontoen er ikke stengt.'); } JK = DEMO ? JK : null; render(); } catch (e){ b.disabled = false; alert(e.message); } });
   bnAct('[data-bnno]', 'bnno', 'admin_ban_set', (id, why) => ({bid:id, ok:false, why:why || null}), 'Avvise forslaget? Skriv gjerne hvorfor:');
   bnAct('[data-bnlift]', 'bnlift', 'admin_ban_lift', (id, why) => ({bid:id, why:why || null}), 'Oppheve stengningen? Skriv hvorfor:');
   document.querySelectorAll('[data-jkban]').forEach(b => b.onclick = async () => { const why = prompt('Steng kontoen ' + b.dataset.jkban + ' nå? Skriv begrunnelsen:'); if (!why) return; b.disabled = true;
     try { if (!DEMO){ const r = await rpc('admin_ban_new', {who:b.dataset.jkban, why}); if (!r || !r.ok) alert(r && r.why === 'already' ? 'Kontoen er stengt allerede.' : 'Fant ikke kontoen.'); } JK = DEMO ? JK : null; render(); } catch (e){ b.disabled = false; alert(e.message); } });
   const fs = $('#jkFromSet'); if (fs) fs.onclick = async () => { const v = $('#jkFrom').value; if (!v || !confirm('Telle advarsler fra ' + v + '? Gjør det først når vilkårene som sier det, gjelder.')) return; fs.disabled = true;
-    try { if (!DEMO) await rpc('admin_ban_cfg', {from_at:new Date(v + 'T00:00:00+01:00').toISOString()}); else JK.ban.cfg.from_at = v; JK = DEMO ? JK : null; render(); } catch (e){ fs.disabled = false; alert(e.message); } };
+    try { if (!DEMO) await rpc('admin_ban_cfg', {from_at:new Date(v + 'T00:00:00').toISOString()}); else JK.ban.cfg.from_at = v; /* (midnight where the admin is: Norway) */ JK = DEMO ? JK : null; render(); } catch (e){ fs.disabled = false; alert(e.message); } };
   if ($('#jkR')) $('#jkR').onclick = () => { JK = null; render(); };
   const sw = $('#jkSw'); if (sw) sw.onclick = async () => { if (!JK.on && !confirm('Slå på? Kontoer med et merke som ikke er fjernet, blir da borte fra topplistene for alle andre.')) return;
     sw.disabled = true; try { if (!DEMO) await rpc('admin_cfg_set', {ck:'cheat_on', cv:!JK.on}); else JK.on = !JK.on; JK = DEMO ? JK : null; } catch (e){ alert(e.message); } render(); };
