@@ -88,3 +88,11 @@ Alt er `hoy` og går som PR til Jonas. U1 kan flettes alene: med `ban_cfg` av og
     - Patchnotat: endringen merkes bare av den som jukser, og patchnotatene skal ikke si hvorfor noe er laget slik.
     - Gemini: dialogene bruker den vanlige boksen uten ny stil.
   - Står igjen: valgene U-A–U-F (Jonas) og fasene U2, U4 og U5.
+- 01.12.2026, kveld: U5 og U2 er bygd på grenen `ccr-26223d0c-ban2` (PR til arbeidsgrenen). U4 bygges på en egen gren.
+  - Testene: `sqltest` har 296 OK. Sjekkene for U5 og U2 er sett røde uten hver sin migrering. Enhetstesten `epost` har 7 OK.
+  - Du må gjøre fire ting:
+    - flette PR-en;
+    - legge inn hemmeligheten `BAN_HMAC_KEY` (lang, tilfeldig tekst) i Supabase under Edge Functions → Secrets;
+    - legge ut `save-audit` og `account-delete` i produksjonen etter slippet;
+    - refundere i Stripe når en konto stenges.
+

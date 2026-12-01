@@ -1960,6 +1960,21 @@ def main():
             UB['newAgain'] = json.loads(sql("select public.admin_ban_new('%s', 'igjen')" % pubUb, AD2, 'authenticated')).get('why')
             bl = [b for b in json.loads(sql("select public.admin_ban_list()", AD2, 'authenticated'))['bans'] if b['who'] == pubUb]
             UB['refund'] = [(r['product'], r['what'], r['back']) for r in (bl[0]['refund'] if bl else [])]; UB['newSt'] = [bl[0]['status'] if bl else None, bl[0]['note'] if bl else None, st('Ub')['banned']]
+            # U2 (20261201210000_utestenging_epost.sql): the e-mail of a closing as a keyed hash; a new account with the same is a proposal for a
+            # person, one with another address leaves nothing; the hashes are only asked for while a closing has one
+            bidUb = sql("select id from public.bans where player_id = '%s' and status = 'aktiv'" % hid('Ub'))
+            n0 = json.loads(srv("select public.ban_mail_next(10)")); UB['mailOpen'] = [int(bidUb) in [b['id'] for b in n0['bans']], srv("select public.ban_mail_open('%s')" % hid('Ub')) == bidUb]
+            hh = 'ab' * 32; srv("select public.ban_mail_set(%s, '%s')" % (bidUb, hh)); srv("select public.ban_mail_set(%s, 'ikke-hex')" % bidUb)
+            sql("update public.ban_cfg set mail_at = now()")
+            for k in ('Ue', 'Uf'):
+                H[k] = {'sub': hid(k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H[k], 'authenticated')
+            n1 = json.loads(srv("select public.ban_mail_next(10)")); news = {r['p']: r['at'] for r in n1['new']}
+            UB['mailNew'] = [sorted(news) == sorted([hid('Ue'), hid('Uf')]), srv("select email_hmac from public.bans where id = %s" % bidUb) == hh, srv("select coalesce(public.ban_mail_open('%s')::text, '-')" % hid('Ub'))]
+            UB['mailCheck'] = [json.loads(srv("select public.ban_mail_check('%s', '%s', '%s')" % (hid('Ue'), hh, news.get(hid('Ue'))))).get('match'),
+                               json.loads(srv("select public.ban_mail_check('%s', '%s', '%s')" % (hid('Uf'), 'cd' * 32, news.get(hid('Uf'))))).get('match'),
+                               sql("select string_agg(status || ':' || (reason ->> 'why'), ',') from public.bans where player_id = '%s'" % hid('Ue')),
+                               sql("select count(*) from public.bans where player_id = '%s'" % hid('Uf')), json.loads(srv("select public.ban_mail_next(10)"))['new'], st('Ue')['banned']]
+            UB['mailPriv'] = [sql(q, H['Uf'], 'authenticated', expect_err=True)[0] for q in ("select public.ban_mail_next(5)", "select public.ban_mail_set(1, null)", "select public.ban_mail_check('x', null, now())", "select public.ban_mail_open('x')")]
             UB['priv'] = [sql(q, H['Ub'], 'authenticated', expect_err=True)[0] for q in ("select count(*) from public.bans", "select count(*) from public.strikes", "select count(*) from public.ban_cfg",
                           "select public.banned('%s')" % hid('Ua'), "select public.ban_activate(1, 'x')", "select public.ban_tidy()", "select public.admin_ban_list()", "select public.admin_ban_lift(1)", "select public.admin_ban_cfg(true)")]
             sql("select public.admin_bok_set(false)", AD2, 'authenticated')
@@ -2062,6 +2077,8 @@ def main():
                  and sorted((p, w) for p, w, _ in (u('refund') or [])) == [('des_totone', 'varig'), ('haill_3', 'delvis'), ('trim_2', 'delvis')]
                  and {p: b for p, _, b in (u('refund') or [])}.get('haill_3') == 66 and {p: b for p, _, b in (u('refund') or [])}.get('trim_2') in (14, 15) and {p: b for p, _, b in (u('refund') or [])}.get('des_totone') == 0),
               'Steg 180 U5: the admin closes an account at once with a reason (the player cannot, nor without a reason), and sees what is to be paid back: what is not used, what is left of a tune, and a design kept', {k: u(k) for k in ('newPriv', 'new', 'newAgain', 'newSt', 'refund')})
+        print(ok(u('mailOpen') == [True, True] and u('mailNew') == [True, True, '-'] and u('mailCheck') == [True, False, 'forslag:epost', '0', [], False] and all(u('mailPriv') or [False])),
+              'Steg 180 U2: a closing gets the hash of its e-mail; a new account with the same address is a proposal for a person (not closed), one with another leaves nothing, and only the server reaches it', {k: u(k) for k in ('mailOpen', 'mailNew', 'mailCheck', 'mailPriv')})
         print(ok(u('cfg') is True and u('auto') == ['aktiv', True] and u('tidy') == ['utlopt:true', False, '0'] and all(u('priv') or [False])),
               'Steg 180: the switch auto closes by itself; ban_tidy ends a closing after keep_days with its hash; a player reaches none of the tables or functions', {k: u(k) for k in ('cfg', 'auto', 'tidy', 'priv')})
         print(ok(HW['lMove'] == 0 and HW['lRise'] == 1), 'HS5b: the older list of jumps in the cash (cash_flags) does not count money moved from the savings, and still has a real jump', {k: HW[k] for k in ('lMove', 'lRise')})

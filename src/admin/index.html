@@ -943,7 +943,8 @@ function jkBanCard(when){
       ' <label>Fra <input type="date" id="jkFrom" value="' + (fromSet ? esc(String(c.from_at).slice(0, 10)) : '2027-01-01') + '"></label> <button id="jkFromSet">Sett datoen</button>' +
       ' · Stenger av seg selv: <b>' + (c.auto ? 'ja' : 'nei') + '</b> (et menneske avgjør, GDPR art. 22)</p>' +
     (open.length ? '<table><tr><th>Konto</th><th>Status</th><th>Advarsler</th><th>Når</th><th></th></tr>' + open.map(b => '<tr><td>' + esc(b.who) + (b.name ? '<br><span class="note">' + esc(b.name) + '</span>' : '') + (b.gone ? '<br><span class="note">kontoen er slettet</span>' : '') + '</td><td>' + (st[b.status] || esc(b.status)) +
-        (b.note ? '<br><span class="note">' + esc(b.note) + '</span>' : '') + '</td><td>' + nf(+b.strikes || 0, 0) + '</td><td class="note">' + when(b.set_at || b.at) + '</td><td>' +
+        (b.note ? '<br><span class="note">' + esc(b.note) + '</span>' : '') + (b.reason && b.reason.why === 'epost' ? '<br><span class="warn">Samme e-post som den stengte kontoen ' + esc(b.reason.who || '') + '</span>' : '') +
+        (b.status === 'aktiv' ? '<br><span class="note">' + (b.hmac ? 'E-posten står på sperrelista' : 'E-posten er ikke på sperrelista ennå') + '</span>' : '') + '</td><td>' + nf(+b.strikes || 0, 0) + '</td><td class="note">' + when(b.set_at || b.at) + '</td><td>' +
         (b.status === 'forslag' ? '<button class="p" data-bnset="' + (+b.id) + '">Steng</button> <button data-bnno="' + (+b.id) + '">Avvis</button>' : '<button data-bnlift="' + (+b.id) + '">Opphev</button>') + '</td></tr><tr><td colspan="5">' + refund(b) + '</td></tr>').join('') + '</table>'
       : '<p class="note">Ingen forslag eller stengte kontoer.</p>') +
     (bans.length > open.length ? '<p class="note">Avsluttet: ' + bans.filter(b => !open.includes(b)).map(b => esc(b.who) + ' ' + (st[b.status] || esc(b.status)).replace(/<[^>]+>/g, '') + ' ' + when(b.ended_at)).join(' · ') + '</p>' : '') +
