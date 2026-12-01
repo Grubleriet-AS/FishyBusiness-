@@ -632,8 +632,8 @@
     // nw: value noise on a lattice that repeats every N cells; tn: from above on flat ground and from the side on a steep face (c cells per
     // 4096 m across, o an offset); sn: the side projections only, kh cells per 4096 m along the face and kv a metre up it (0.5 where flat)
     'float nw(vec2 p,vec2 N){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.0-2.0*f);vec2 a=mod(i,N),b=mod(i+1.0,N);return mix(mix(hs(a),hs(vec2(b.x,a.y)),u.x),mix(hs(vec2(a.x,b.y)),hs(b),u.x),u.y);}' +
-    'float tn(vec3 q,float c,vec3 w,float o){vec3 p=q*(c/4096.0)+o;float r=0.0,s=0.0;if(w.y>0.03){r+=w.y*nw(p.xz,vec2(c));s+=w.y;}if(w.x>0.03){r+=w.x*nw(p.zy,vec2(c,8192.0));s+=w.x;}if(w.z>0.03){r+=w.z*nw(p.xy,vec2(c,8192.0));s+=w.z;}return r/max(s,1e-4);}' +
-    'float sn(vec3 q,float kh,float kv,vec3 w,float o){float k=kh/4096.0,r=0.0,s=0.0;if(w.x>0.03){r+=w.x*nw(vec2(q.z*k+o,q.y*kv),vec2(kh,8192.0));s+=w.x;}if(w.z>0.03){r+=w.z*nw(vec2(q.x*k+o+17.0,q.y*kv),vec2(kh,8192.0));s+=w.z;}return s>0.0?r/s:0.5;}' +
+    'float tn(vec3 q,float c,vec3 w,float o){vec3 p=q*(c/4096.0)+o;vec3 v=max(w-0.03,0.0);float r=0.0;if(v.y>0.0)r+=v.y*nw(p.xz,vec2(c));if(v.x>0.0)r+=v.x*nw(p.zy,vec2(c,8192.0));if(v.z>0.0)r+=v.z*nw(p.xy,vec2(c,8192.0));return r/(v.x+v.y+v.z);}' +
+    'float sn(vec3 q,float kh,float kv,vec3 w,float o){float k=kh/4096.0;vec3 v=max(w-0.03,0.0);v/=v.x+v.y+v.z;float r=v.y*0.5;if(v.x>0.0)r+=v.x*nw(vec2(q.z*k+o,q.y*kv),vec2(kh,8192.0));if(v.z>0.0)r+=v.z*nw(vec2(q.x*k+o+17.0,q.y*kv),vec2(kh,8192.0));return r;}' +
     '\n#define FD(k) (1.0-smoothstep(0.3,0.9,fp*(k)))\n' +
     // the ground near the water is cut where the shore texture (buildLandMask: the foreshore's own height, h = r * 8 - 4) lies under
     // the tide, so the waterline is the coast's own line at high water and the foreshore's at ebb, whatever the mesh's cells
@@ -672,15 +672,19 @@
     // snow's warp, the stretch down the fall line. MATP in JS, G3._debug.matp
     'float zone=tn(vec3(P3.x,P3.y/uMQ.z,P3.z),26.0,tw,41.0)-0.5;float steep=smoothstep(0.45,0.72,st);float sd=tw.x+tw.z;' +
     'float Rg=R+zone*uMP.x+(st*1.1-0.5)*uMP.w;' +
-    'float f1=0.0,f2=0.0;if(fp<3.0){f1=(nw(wp*0.25+21.0,vec2(1024.0))-0.5)*FD(0.25);f2=(nw(wp*0.6999512+3.0,vec2(2867.0))-0.5)*FD(0.7);}float fine=(f1+0.5*f2)*uMP.z*tw.y;' +
+    'float f1=0.0,f2=0.0;if(fp<3.6){f1=(nw(wp*0.25+21.0,vec2(1024.0))-0.5)*FD(0.25);f2=(nw(wp*0.6999512+3.0,vec2(2867.0))-0.5)*FD(0.7);}float fine=(f1+0.5*f2)*uMP.z*tw.y;' +
     'float ledge=(sn(P3,102.0,0.1666667,tw,17.0)-0.5)*uMP.y*steep*FD(0.1666667);' +
     'R=clamp(smoothstep(0.5-uMQ.x,0.5+uMQ.x,Rg+fine-max(ledge,0.0)*2.0)*step(2.5,h)*(1.0-vM.w)+R*(1.0-step(2.5,h)),0.0,1.0);' +
-    'float sw=(tn(P3,114.0,tw,27.0)-0.5)*FD(0.028)+0.5*(tn(P3,372.0,tw,8.0)-0.5)*FD(0.091);' +
+    'float sw=((tn(P3,114.0,tw,27.0)-0.5)+0.5*(tn(P3,372.0,tw,8.0)-0.5)*FD(0.091))*det;' +
     // the rock's relief (m), what the light falls on: buttresses some 50 m wide and gullies some 11 m wide running down the fall line, read
     // on the side projections (a face's vertical is its fall line), and benches about 9 m apart along the contours; on the face only (sd)
-    'float bu=sn(P3,82.0,0.006,tw,3.0);float gu=sn(P3,369.0,0.012,tw,7.0);float gch=(1.0-smoothstep(0.0,0.22,abs(gu-0.5)))*FD(0.09)*sd;' +
-    'float bn=smoothstep(0.42,0.58,sn(P3,164.0,0.11,tw,23.0))*FD(0.11)*sd;' +
-    'float hr=(1.0-abs(2.0*bu-1.0))*7.0*FD(0.02)*sd-gch*2.2+bn*1.2;' +
+    // a sharpened line is several times finer than its noise's cell, so each is faded at about four times the cell's frequency; the gullies
+    // come in clusters (gm, some 100 m across and 300 m tall) and in two sizes, some 30 m apart for the far view and 11 m close in
+    'float bu=sn(P3,82.0,0.006,tw,3.0);float gm=smoothstep(0.38,0.72,sn(P3,41.0,0.003,tw,51.0));' +
+    'float g0=sn(P3,137.0,0.005,tw,7.0),g1=sn(P3,369.0,0.012,tw,29.0);' +
+    'float gch=((1.0-smoothstep(0.0,0.3,abs(g0-0.5)))*0.8*FD(0.13)+(1.0-smoothstep(0.0,0.3,abs(g1-0.5)))*0.35*FD(0.36))*gm*sd;' +
+    'float bn=smoothstep(0.35,0.65,sn(P3,164.0,0.11,tw,23.0))*FD(0.28)*sd;' +
+    'float hr=bu*bu*(3.0-2.0*bu)*6.0*FD(0.04)*sd-gch*2.0+bn*0.8;' +
     // snow lies in the gullies and on the benches of a face it slides off elsewhere (the white couloirs of a winter cliff)
     'float sv=smoothstep(0.3,0.7,S);S=smoothstep(0.3,0.7,S+sw*uMQ.y)*(1.0-smoothstep(0.5,0.8,st)*0.8);S=max(S,sv*steep*(gch*0.75+bn*0.45));' +
     'sc*=0.97+0.06*mix(0.5,nw(wp*0.3000488,vec2(1229.0)),FD(0.3));rc*=0.9+0.2*(mv2+0.5)+0.2*zone;' +
@@ -689,11 +693,13 @@
     // the joints, where it crosses its middle, and the blocks' tone, its value), and the scree: stones on rock lying at the angle of repose
     // (about 30-40 degrees, st 0.10-0.27); all relief, so it is lit, and faded by the pixel's size
     'float ny=0.5,nx=0.5,nz=0.5;if(fp<2.6){ny=nw(wp*0.3500977,vec2(1434.0));nx=nw(vec2(wp.y,vP.y)*0.3500977+3.0,vec2(1434.0,8192.0));nz=nw(vec2(wp.x,vP.y)*0.3500977+6.0,vec2(1434.0,8192.0));}' +
-    'float fb=FD(0.35);float j=tw.y*abs(ny-0.5)+tw.x*abs(nx-0.5)+tw.z*abs(nz-0.5);float crack=(1.0-smoothstep(0.0,0.035,j))*fb;float blk=mix(0.5,tw.y*ny+tw.x*nx+tw.z*nz,fb);' +
-    'float gu2=sn(P3,1024.0,0.035,tw,11.0);float gch2=(1.0-smoothstep(0.0,0.2,abs(gu2-0.5)))*FD(0.25)*sd;' +
+    'float fb=FD(0.35);float j=tw.y*abs(ny-0.5)+tw.x*abs(nx-0.5)+tw.z*abs(nz-0.5);float crack=(1.0-smoothstep(0.0,0.035,j))*FD(2.0);float blk=mix(0.5,tw.y*ny+tw.x*nx+tw.z*nz,FD(0.5));' +
+    'float gu2=sn(P3,1024.0,0.035,tw,11.0);float gch2=(1.0-smoothstep(0.0,0.3,abs(gu2-0.5)))*FD(1.0)*gm*sd;' +
     'float scr=smoothstep(0.08,0.12,st)*(1.0-smoothstep(0.24,0.3,st))*step(15.0,h);float sto=0.0;if(fp<1.5)sto=(nw(wp*0.8000488+5.0,vec2(3277.0))-0.5)*FD(0.8);' +
-    'hr+=(blk-0.5)*0.9-crack*0.35-gch2*0.7+sto*0.55*scr*tw.y;' +
-    'float det1=fb*(1.0-smoothstep(1500.0,2500.0,d));' +
+    'hr+=(blk-0.5)*0.9-crack*0.3-gch2*0.4+sto*0.55*scr*tw.y;' +
+    // the colour detail below (heath, bog, lichen, the blocks' tone) is made for the near ground and keeps its reach of 700 m: carried to
+    // 2.5 km its patches read as pale camouflage over a whole fell (tried 01.12.2026); the relief above is what reaches far
+    'float det1=fb*(1.0-smoothstep(200.0,700.0,d));' +
     'if(det1>0.0){vec3 c0=c,r0=rc;' +
     'float lic=smoothstep(0.06,0.22,f1)*(1.0-smoothstep(0.4,0.7,st))*step(6.0,h);' +
     'float peb=hs(floor(wp*1.5));rc=rc*(0.86+0.28*blk)*(1.0-crack*0.45)*(1.0+(peb-0.5)*1.2*R*(1.0-R));rc=mix(rc,vec3(0.56,0.58,0.46),lic*0.5);' +
