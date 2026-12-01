@@ -624,7 +624,7 @@ for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/10i-shop.js', 'src/js/ui/10u-hop
 COVER['tests/batkjoptest.py'] = ['batkjoptest']; COVER['src/js/ui/phone/10-fartoy.js'] = COVER.get('src/js/ui/phone/10-fartoy.js', []) + ['batkjoptest']; LITE += ['batkjoptest']   # the boat purchase confirmed (28.11.2026)
 for _f in ('src/js/core/06b-coastports.js', 'src/js/ui/03-map.js', 'src/data/innseiling.json'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['havkart']))
 COVER['tests/havkart.py'] = ['havkart']; COVER['tests/unit/havplass.test.mjs'] = COVER.get('tests/unit/havplass.test.mjs', [])
+COVER['tests/waketest.py'] = ['waketest']; COVER['src/js/ui/10e-wake.js'] = ['waketest']; LITE += ['waketest']   # the screen kept on (01.12.2026)
 
 if __name__ == '__main__':
     main()
-COVER['tests/waketest.py'] = ['waketest']; COVER['src/js/ui/10e-wake.js'] = ['waketest']; LITE += ['waketest']   # the screen kept on (01.12.2026)

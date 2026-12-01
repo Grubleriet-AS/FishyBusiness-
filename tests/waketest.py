@@ -10,7 +10,7 @@ def ok(c): return 'OK  ' if c else 'FEIL'
 
 STUB = """(() => { window.__wl = {req:0, rel:0, held:null};
   const mk = () => { const l = new EventTarget(); l.released = false; l.release = async () => { if (!l.released){ l.released = true; window.__wl.rel++; window.__wl.held = null; l.dispatchEvent(new Event('release')); } }; return l; };
-  Object.defineProperty(navigator, 'wakeLock', {value:{request:async t => { window.__wl.req++; const l = mk(); window.__wl.held = l; return l; }}, configurable:true}); })()"""
+  Object.defineProperty(navigator, 'wakeLock', {value:{request:async t => { window.__wl.req++; if (window.__wl.delay) await new Promise(r => setTimeout(r, window.__wl.delay)); const l = mk(); window.__wl.held = l; return l; }}, configurable:true}); })()"""
 
 async def main():
     async with async_playwright() as p:
@@ -35,6 +35,13 @@ async def main():
           await __wl.held.release(); const n = __wl.req; document.dispatchEvent(new Event('visibilitychange')); await new Promise(r => setTimeout(r, 100));
           return {...a, again:__wl.req - n, heldAfter:!!__wl.held}; })()""")
         print(ok(r3['held'] and r3['set'] == '1' and r3['again'] == 1 and r3['heldAfter']), '«Alltid på» asks again, and the page shown after the browser let go asks once more', r3)
+        # the kontroll 01.12.2026: three asks before the first answer hold one lock, and «Som telefonen» while one is asked for lets it go
+        r4 = await pg.evaluate("""(async () => { await (__wl.held && __wl.held.release()); WAKE.lock = null; __wl.delay = 150; const n = __wl.req, r0 = __wl.rel;
+          wakeGet(); wakeGet(); document.dispatchEvent(new Event('visibilitychange')); await new Promise(r => setTimeout(r, 300));
+          const one = {asked:__wl.req - n, held:!!__wl.held};
+          await __wl.held.release(); WAKE.lock = null; const m = __wl.req; wakeGet(); wakeSet(false); await new Promise(r => setTimeout(r, 300));
+          return {...one, asked2:__wl.req - m, heldOff:!!__wl.held, lock:!!WAKE.lock}; })()""")
+        print(ok(r4['asked'] == 1 and r4['held'] and not r4['heldOff'] and not r4['lock']), 'one lock for asks made at once, and none left when turned off while it was asked for', r4)
         print(ok(not errs), 'no page errors', errs[:3])
         await br.close()
 asyncio.run(main())
