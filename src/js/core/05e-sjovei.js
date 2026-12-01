@@ -53,6 +53,7 @@ const SJV = {
   sig:[], sigN:0, sigLog:[],        // the sound signals for the sound to play (ui/10e-sound.js), how many since the page opened, the last 30
   fogT:new Map(), heard:new Map(),  // each vessel's beat for her fog signal; the fog signals heard forward of the beam (19 e): id -> H
   e19:null, cap:0, fogSaid:false, fogLogT:-1e9,  // 19 e: the vessel she slows for; the safe speed (m/s, 0 none); the logbook's line
+  radar:null,       // the radar the boat you follow has at the last look (radarKind, core/12r-radar.js; steg 181)
   // Ø11.3: the looks at each vessel near in the last game minutes (id -> [look], the fault is read from them), the last look's poses for
   // the sweep (id -> {H, ax, ay, ahd, bx, by, bhd}), the collisions going on (id -> {t, kn, rec}), the fixed things and buoys touched
   // (key -> H), the vessels near the manoeuvring model's steps (tl) and their clock (tc), how long an NPC stands by after a collision
@@ -447,10 +448,13 @@ function sjvEval(H, list){
   // the sight where she is (Ø11.2): the visibility, the dark, and restricted visibility (with half a kilometre's hysteresis, so it does
   // not blink at the edge)
   const vis = sjvVisAt(H, A.p), dark = sjvDark(H, A.p), fog = SJV.fog = SJV.fog ? vis < SJV.FOG + 0.5 : vis < SJV.FOG; SJV.vis = vis; SJV.night = dark;
+  // (steg 181: the radar she has, core/12r-radar.js; it works for Autonav whether its picture is shown on the plotter or not)
+  const rk = SJV.radar = typeof radarKind === 'function' ? radarKind() : null;
   const RWX = fog ? SJV.RWF : SJV.RW;
   // (Ø11.3: how far she sees and the safe speed for her, kept in the trail the fault is read from; and the sweep for a collision while
   // the manoeuvring model does not have her: lying still, fishing or drifting at sea, or the minute step along the leg)
-  const seenM = sjvSeenKm(10, vis, dark) * 1000, safeA = fog ? sjvSafeMs(seenM) : 0, sweep = !harb && sjvLive() && !(typeof dynLive === 'function' && dynLive());
+  // (with a radar the distance a small boat is detected at, when that is further: rule 6 b iv and vi, sjvSeenSafeM)
+  const seenM = rk ? sjvSeenSafeM(sjvSeenKm(10, vis, dark), rk) : sjvSeenKm(10, vis, dark) * 1000, safeA = fog ? sjvSafeMs(seenM) : 0, sweep = !harb && sjvLive() && !(typeof dynLive === 'function' && dynLive());
   const seen = new Set(); let best = null, e19 = null;
   for (const n0 of list){
     if (sjvSkip(n0)) continue;
@@ -521,14 +525,15 @@ function sjvEval(H, list){
     if (auto && !harb && sjvLive() && (!SJV.own || SJV.own.id === n0.id)){
       const O = SJV.own;
       if (O){ if (O.t1 == null && ((R.tcpa <= 0 && R.rng > R.lim && sjvBackClear(sjvBackOwn(A, O), n, R.lim, gsA)) || R.rng > 2500 || H - O.t0 > SJV.TMAX)) O.t1 = H; }
-      else if ((R.give === 'a' || R.give === 'both' || R.dk) && R.risk && (R.rng <= (f19 ? SJV.ROWNF : SJV.ROWN) * 1000 || (R.tcpa <= sjvLead(R, A.v) && R.rng <= SJV.RLEAD * 1000)) && R.tcpa <= TS){ SJV.own = sjvStart(A, R, H, 'a', R.sit, true, n0.id); if (sight) sjvSig('_own', sjvManPat(SJV.own.side, SJV.own.slow), A.p, A.L, true); }
+      else if ((R.give === 'a' || R.give === 'both' || R.dk) && R.risk && (R.rng <= (f19 ? (rk ? RADAR.rown : SJV.ROWNF) : SJV.ROWN) * 1000 || (R.tcpa <= sjvLead(R, A.v) && R.rng <= SJV.RLEAD * 1000)) && R.tcpa <= TS){ SJV.own = sjvStart(A, R, H, 'a', R.sit, true, n0.id); if (sight) sjvSig('_own', sjvManPat(SJV.own.side, SJV.own.slow), A.p, A.L, true); }
     }
     // 19 e: a fog signal heard apparently forward of her beam from a vessel not in sight, or one forward of the beam she cannot keep out
     // of close quarters with: down to the minimum steerage speed, stopped when she is as close as the limit, «inntil faren for sammenstøt
     // er over» (the risk gone: the CPA open or past)
     if (f19 && fog && !harb && (n.v || 0) >= 1 && Math.abs(R.relA) < Math.PI / 2 && R.tcpa > 0 && R.cpa < 1.3 * R.lim && R.rng <= RW * 1000){
       const heard = SJV.heard.has(n0.id) && H - SJV.heard.get(n0.id) < 0.05;   // (within three game minutes)
-      if ((heard || (R.rng < 1000 && R.cpa < 0.5 * R.lim)) && (!e19 || R.tcpa < e19.tcpa)) e19 = {id:n0.id, stop:R.rng < R.lim, tcpa:R.tcpa};
+      // (with a radar only when its plot shows a risk, 19 e «Unntatt når man er kommet til at det ikke er fare for sammenstøt», sjvE19Hit)
+      if ((rk ? sjvE19Hit(R, heard, true) : heard || (R.rng < 1000 && R.cpa < 0.5 * R.lim)) && (!e19 || R.tcpa < e19.tcpa)) e19 = {id:n0.id, stop:R.rng < R.lim, tcpa:R.tcpa};
     }
     // the warning: the risk within the window and three kilometres (five under rule 19); the one closest in time
     if ((!harb || (SJV.own && SJV.own.harb && SJV.own.id === n0.id && SJV.own.t1 == null)) && R.risk && R.tcpa <= TW && R.rng <= RW * 1000 && (R.give !== 'b' || R.rng <= (f19 ? 2500 : 1500)) && (!best || R.tcpa < best.R.tcpa)) best = {n, R};
@@ -541,7 +546,7 @@ function sjvEval(H, list){
   // the fog signals (rule 35), and Autonav's safe speed (6, 19 b) from what she sees: the visibility by day, the lanterns of a small
   // boat in the dark. A line in the logbook when it begins (once in three game hours at most)
   if (fog && sjvLive()) sjvFogSigs(H, list, A, gsA, vis, dark);
-  SJV.cap = fog && auto && !harb ? sjvSafeMs(sjvSeenKm(10, vis, dark) * 1000) : 0;
+  SJV.cap = fog && auto && !harb ? sjvSafeMs(seenM) : 0;
   if (fog && auto && !harb && !SJV.fogSaid && sjvLive()){ SJV.fogSaid = true;
     if (S.t - SJV.fogLogT > 180 && typeof log === 'function'){ SJV.fogLogT = S.t; const k = vis.toFixed(1);
       log('Nedsatt sikt (' + k.replace('.', ',') + ' km). Autonav går i sikker fart og gir tåkesignal.', 'Restricted visibility (' + k + ' km). Autonav keeps a safe speed and sounds the fog signal.', 'nav'); } }

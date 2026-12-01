@@ -1,0 +1,66 @@
+// The radar (steg 181, core/12r-radar.js; docs/planer/radar.md): which radar a boat has, how far it sees a vessel, the land along a
+// bearing with its shadow, the targets it sees with the plot (the ARPA's alarm), and rule 19 e and the safe speed with and without it
+// (sjøveisreglene FOR-1975-12-01-5: 6 b iv and vi, 7 b, 19 e).
+export default function (t){
+  const K = t.K; K.set('S', K.newState());
+  const NM = K.NM, R = Math.PI / 180;
+
+  // ---- which radar: the bought ones where they fit, the open array first, the ship's own from 21 m ----
+  t.eq(K.radarKind({}, 'sjark'), null, 'ingen radar uten kjøpt radar på en sjark');
+  t.eq(K.radarKind({radar:true}, 'sjark'), 'radar', 'kuppelen på sjarken (styrhus, under 12 m)');
+  t.eq(K.radarKind({radar:true}, 'trebat'), null, 'kuppelen passer ikke på den åpne trebåten, så den gir ingen radar');
+  t.eq(K.radarKind({radar:true, radarA:true}, 'breisjark'), 'radarA', 'den åpne antennen før kuppelen');
+  t.eq(K.radarKind({radarA:true}, 'kyst15'), 'radarA', 'åpen antenne på 14,99 m');
+  t.eq(K.radarKind({}, 'autoliner'), 'ship', 'havbåten har sin egen radar som en del av skipet');
+  t.eq(K.radarKind({}, 'kyst21'), null, 'kystbåten på 21 m kan få åpen antenne, så hun har ingen av seg selv');
+
+  // ---- how far: the small boat far under the scale (6 b iv), the open array further than the dome, a big ship further than a small ----
+  const d10 = K.radarSeesKm('radar', 10), a10 = K.radarSeesKm('radarA', 10);
+  t.near(d10, 2.5 * NM, 0.01, 'kuppelen ser en båt på 10 m på 2,5 nm');
+  t.ok(a10 > d10, 'den åpne antennen ser lenger enn kuppelen');
+  t.ok(K.radarSeesKm('radar', 60) > d10 && K.radarSeesKm('radar', 60) <= K.radarRangeKm('radar') + 1e-9, 'et stort skip ses lenger, men aldri utenfor skalaen');
+  t.ok(K.radarSeesKm('radar', 4) < d10, 'en liten båt ses kortere');
+  t.near(K.radarHorizonKm(4, 4), 2.21 * 4 * NM, 1e-9, 'radarhorisonten: 2,21 nm × (√h + √ht)');
+  t.eq(K.radarSeesKm('ingen', 10), 0, 'ingen radar ser ingenting');
+
+  // ---- one bearing: the face of the first land echoes, the land behind it is in its shadow ----
+  // land from 2 to 3 km north of the boat, and again from 4 to 6 km
+  const land = q => (q.y <= -2 && q.y >= -3) || (q.y <= -4 && q.y >= -6);
+  const sp = K.radarSpoke({x:0, y:0}, 0, 9.6, land), step = 9.6 / K.RADAR.bins, on = [...sp.e].map((v, i) => v ? i : -1).filter(i => i >= 0);
+  t.ok(on.length > 0 && on.length <= K.RADAR.face, 'kysten forut gir ekko, høyst ' + K.RADAR.face + ' steg dypt');
+  t.near(on[0] * step, 2, step * 1.01, 'ekkoet begynner der landet begynner (2 km)');
+  t.ok(on.every(i => (i + 0.5) * step <= 3.01), 'landet bak (4–6 km) ligger i skyggen og gir ikke ekko');
+  t.near(sp.sh, 2, step * 1.01, 'skyggen begynner ved kysten');
+  const sp2 = K.radarSpoke({x:0, y:0}, 90 * R, 9.6, land);
+  t.ok([...sp2.e].every(v => !v) && sp2.sh === Infinity, 'mot øst er det ikke land: ingen ekko, ingen skygge');
+
+  // ---- the targets: within range, out of the shadow, with the plot; the ARPA's alarm ----
+  const A = {p:{x:0, y:0}, hd:0, cog:0, v:8, cls:'pow', L:10};
+  const head = {id:'a', p:{x:0, y:-3}, hd:Math.PI, cog:Math.PI, v:8, L:10};     // straight ahead, head-on, 3 km
+  const far = {id:'b', p:{x:0, y:-6}, hd:0, cog:0, v:0, L:10};                    // 6 km: beyond what the dome sees a 10 m boat at
+  const behind = {id:'c', p:{x:0, y:3}, hd:0, cog:0, v:8, L:10};                  // astern, same course and speed: no risk
+  const hidden = {id:'d', p:{x:1, y:0}, hd:0, cog:0, v:5, L:10, hidden:true};
+  let T = K.radarTargets(A, [head, far, behind, hidden], 'radar', null, 1);
+  t.eq(T.map(q => q.id).sort(), ['a', 'c'], 'kuppelen ser de to innen 4,6 km, ikke den på 6 km og ikke en skjult');
+  const ta = T.find(q => q.id === 'a'), tc = T.find(q => q.id === 'c');
+  t.ok(ta.risk && K.radarDanger(ta, 10), 'den møtende med CPA 0 og TCPA foran gir alarm');
+  t.ok(!tc.risk && !K.radarDanger(tc, 10), 'den som går samme kurs og fart akterut, gir ingen alarm');
+  t.ok(!K.radarDanger(ta, ta.tcpa - 0.1), 'utenfor vinduet ingen alarm ennå');
+  T = K.radarTargets(A, [head, far], 'radarA', null, 1);
+  t.eq(T.length, 2, 'den åpne antennen ser også båten på 6 km');
+  T = K.radarTargets(A, [head], 'radar', b => Math.abs(b) < 0.05 ? 2 : Infinity, 1);
+  t.eq(T.length, 0, 'en båt bak land (skyggen fra 2 km) ses ikke');
+
+  // ---- rule 19 e: without the radar a fog signal ahead slows her; with it only when the plot shows a risk ----
+  const Rp = (cpa, rng, lim = 120) => ({cpa, rng, lim});
+  t.ok(K.sjvE19Hit(Rp(140, 2000), true, false), 'uten radar: tåkesignal forut og CPA 140 m (over grensa 120): minste styrefart');
+  t.ok(!K.sjvE19Hit(Rp(140, 2000), true, true), 'med radar: CPA over grensa, ingen fare, ingen minste styrefart (19 e «Unntatt når …»)');
+  t.ok(K.sjvE19Hit(Rp(80, 2000), true, true), 'med radar: CPA under grensa, fare: minste styrefart');
+  t.ok(K.sjvE19Hit(Rp(40, 800), false, true) && K.sjvE19Hit(Rp(40, 800), false, false), 'nærsituasjonen hun ikke kan unngå: med og uten radar');
+  t.ok(!K.sjvE19Hit(Rp(80, 2000), false, false), 'uten tåkesignal og langt unna: ingenting');
+
+  // ---- the safe speed's distance: the radar's range for a small boat when that is further than she sees (6 b iv, vi) ----
+  t.eq(K.sjvSeenSafeM(1.2, null), 1200, 'uten radar: sikten');
+  t.near(K.sjvSeenSafeM(1.2, 'radar'), 2.5 * NM * 1000, 0.01, 'med kuppel: der den ser en liten båt');
+  t.eq(K.sjvSeenSafeM(20, 'radar'), 20000, 'i klart vær: sikten, når den er lenger');
+}

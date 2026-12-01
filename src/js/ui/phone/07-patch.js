@@ -1,5 +1,10 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['radar-011226', '01.12.2026', 'Radaren virker', 'The radar works', [
+       ['Radaren viser nå et radarbilde i kartplotteren: sveipen går rundt, kysten gir ekko og ligger i skygge bak seg, og andre båter står som ekko med et spor bak seg. En båt bak en holme ses ikke.', 'The radar now shows a radar picture on the chart plotter: the sweep turns, the coast echoes with its shadow behind it, and other boats show as echoes with a trail behind them. A boat behind an islet is not seen.'],
+       ['En båt med fare for sammenstøt får en rød ring, kursvektor og CPA i radarbildet.', 'A boat with a risk of collision gets a red ring, a course vector and its CPA on the radar picture.'],
+       ['Kuppelen ser 6 nm, den åpne antennen 8 nm og skarpere. Slå radarbildet av og på under Innstillinger i kartplotteren.', 'The dome sees 6 nm, the open array 8 nm and sharper. Turn the radar picture on and off under Settings on the chart plotter.'],
+       ['I tåke bruker Autonav radaren: den viker tidligere og går bare ned i minste styrefart for et tåkesignal når radaren viser fare for sammenstøt.', 'In fog Autonav uses the radar: it gives way earlier and slows to the minimum steerage speed for a fog signal only when the radar shows a risk of collision.']]],
     ['makrell-011226', '01.12.2026', 'Makrell på snøre', 'Mackerel on the line', [
        ['Makrellen er kommet i spillet. Den står under land fra juni til oktober, mest fra Møre og sørover og tettest i Rogaland og på Vestlandet.', 'The mackerel is in the game. It stands near the coast from June to October, most from Møre and south and thickest in Rogaland and Western Norway.'],
        ['Velg «Makrellharp» på Juksa-kortet under Om bord eller i knapperaden. Harpa tar makrell, litt sei og lyr og nesten ikke torsk. Makrellen sløyes ikke.', 'Choose «Mackerel harp» on the jig card under Aboard or in the dock. The harp takes mackerel, some saithe and pollack and hardly any cod. Mackerel is not gutted.'],

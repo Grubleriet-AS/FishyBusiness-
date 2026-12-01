@@ -278,6 +278,21 @@ Bygd og rullet ut 06.11.2026 (05134a03, flettet i 23556f43, rullet ut i f04d4feb
 - En linje i dagboka når det begynner: «Nedsatt sikt (1,2 km). Autonav går i sikker fart og gir tåkesignal.» (høyst én gang i tre spillimer).
 - Bare med spillet åpent (`sjvLive`), aldri i `catchUp` (prinsipp 4).
 
+### 4.3b Med radar (steg 181, 01.12.2026)
+
+Kilden: sjøveisreglene (FOR-1975-12-01-5, Lovdata, sist endret FOR-2025-06-26-1372, lest 01.12.2026). Regel 6 b: «Dessuten av fartøy som bruker radar:» iv «Muligheten av at små fartøy … ikke kan oppdages ved radar på tilstrekkelig avstand», vi «Den mer nøyaktige bestemmelse av sikten som kan være mulig når radar brukes …». Regel 7 b (sammendrag): radar som finnes og er i bruk, brukes riktig, med langdistanse-avsøking for tidlig varsel og radarplotting. Regel 19 e begynner «Unntatt når man er kommet til at det ikke er fare for sammenstøt, …». Plan og faser: `docs/planer/radar.md`.
+
+- **Hvilken radar** (`radarKind`, `core/12r-radar.js`): kuppelen (`radar`, til 12 m med styrhus), den åpne antennen (`radarA`, 10–21 m; foran kuppelen når begge finnes), og havbåtenes egen fra 21 m (`ship`, der `radarA` ikke passer lenger). `SJV.radar` holder den siste. Uten radar er alt som før: radaren legger bare til.
+- **Sikker fart:** avstanden `sjvSafeMs` regnes fra, er det hun ser, eller med radar der den oppdager en båt på 10 m når det er lenger (`sjvSeenSafeM`, `radarSeesKm`: kuppel 2,5 nm, åpen antenne 3,5 nm, skipet 4 nm, skalert med roten av lengden, under skalaen og radarhorisonten). Det binder sjelden, som før (4.3).
+- **19 e:** med radar saktner Autonav for et tåkesignal forut bare når plottet viser fare, CPA under grensa (`sjvE19Hit`); uten radar som før (tåkesignalet og CPA under 1,3 ganger grensa). Nærsituasjonen hun ikke kan unngå (under 1 km og CPA under halve grensa) gjelder med og uten.
+- **Tidlig varsel (7 b):** under regel 19 begynner Autonavs manøver på 2,4 km med radar (`RADAR.rown`) mot 1,8 km uten (`SJV.ROWNF`), under de 2,5 km en manøver slutter på.
+- Autonav vet om båtene uansett, også bak land; skyggen gjelder bare bildet (antatt forenkling).
+- Bryteren «Radarbilde» i kartplotteren skjuler bare bildet; Autonav bruker radaren uansett (valg i `radar.md`, kan snus).
+- **Målt** i `tests/radartest.py` del 2 (01.12.2026, sjark, ferja på Senja, sikt 0,5 km):
+  - Det vanlige møtet (begge viker etter 19 d): 8,7 spillminutter både uten og med radar, ingen minste styrefart i noen av dem, nærmest 242 og 259 m. **Radaren gir ingen tidsgevinst her:** Autonavs sving åpner CPA før tåkesignalet høres, med og uten radar.
+  - Ingen av dem svinger (reell fare): 19 e slår inn begge ganger. Uten radar 4,1 min til passering, 26 % av tiden i minste styrefart, lavest 2,7 kn, nærmest 230 m; med radar 4,3 min, 20 %, lavest 3,4 kn, nærmest 182 m (over grensa). Med radar slipper hun så snart plottet viser CPA over grensa, så farten pendler høyere og hun passerer nærmere.
+  - Verdien av radaren i tåke er derfor liten slik Autonav er i dag: den kjenner båtene i tåka også uten radar. Jonas valgte 01.12.2026 å la det være slik («A: Som nå», `docs/planer/radar.md`).
+
 ### 4.4 Lydsignalene (regel 32–35, vedlegg III)
 
 - **Køen:** kjernen legger signalene i `SJV.sig` (`sjvSig`: mønsteret, hvor, lengden, egen båt), og lyden spiller dem (`sigTick` i `SND.tick`). Mønstrene: `L` langt støt 4,5 s, `S` kort 1 s, 1 s mellom og 2 s mellom to lange (35 b), og `bell`, klokka ringt hurtig i 5 s (35 g). Eldre enn 8 sekunder spilles ikke.

@@ -25,4 +25,5 @@ Forskrift om forebygging av sammenstøt på sjøen (sjøveisreglene), FOR-1975-1
 ## Valgene (tatt i R1, kan snus)
 
 - **Bryteren skjuler bildet, ikke radaren.** Autonav bruker radaren også når bildet er av. Snus ved å la `radarOn()` lese `S.settings.radar`.
+- **Radaren i tåke, besvart av Jonas 01.12.2026: «A: Som nå».** Målingen i R1 viste at radaren gir lite i tåke, fordi Autonav også uten radar kjenner båtene i tåka (viker tidlig, kjenner CPA). Valgt: uten radar er alt som før; radaren gir bildet, ARPA-varselet og det lille i tåke (19 e bare ved reell fare, viker på 2,4 km). Ikke valgt: B (uten radar blind i tåke, alle båter) og C (B bare der radar passer).
 - **Uten radar er alt som før.** Ingen ny straff for båter uten radar (trebåten og de åpne båtene kan ikke ha kuppel). Radaren gir bare fordel.
