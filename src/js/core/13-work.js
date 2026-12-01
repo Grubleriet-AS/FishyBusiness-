@@ -37,6 +37,7 @@ const STATIONS = {
 };
 const WORK_ST = ['ror', 'fiske', 'haling', 'blogg', 'sort', 'sloy', 'is', 'kokk'];
 // the crew's jobs (10b-gearcare.js CREW_JOBS) by the station they are worked at, and the skill each goes by
+const JOB_FLOOR = 30;   // minutes of work a queued job is worth at the least, when hands choose between it and a break (workAssign)
 const JOB_ST = {egn:'egn', strip:'strip', mend:'mend', hk:'stell', lr:'stell', pr:'stell', jg:'stell', last:'last'};
 const JOB_SKILL = {egn:'line', strip:'line', hk:'line', lr:'line', mend:'garn', pr:'teiner', jg:'juksa'};
 const WORK_ALL = WORK_ST.concat(['egn', 'strip', 'mend', 'stell', 'last']);   // (the minutes of work that tire and teach, workMinute)
@@ -253,7 +254,11 @@ function workAssign(as){
   // (the independent check 27.11.2026: with the rail wanted less, the hands from a break sat down with the tub empty, and stayed)
   const deckLift = (p, k, v) => tend && cnt('fiske') >= tend && (k === 'sloy' || k === 'is') && v >= restScore(p) ? v + 0.55 - railMore : v;
   const needOf = k => k === 'fiske' ? 0.55 : k === 'is' && !cnt('is') && cnt('sloy') && (ctx.haling || cnt('sloy') > 1) ? Math.max(left.is, left.sloy / cnt('sloy')) / 10 : (left[k] || 0) / (cnt(k) + 1) / 10;
-  const jobNeed = j => 0.7 * jobLeft(j) / ((jn.get(j) || 0) + 1) / 60;
+  // (a job in the queue is worth at least half an hour's work, however little is left: before, the want followed the minutes left, so
+  // a hand who looked around near the end, pBreak, found the last minutes worth less than a breather, sat down, and nothing drew him back.
+  // The countdown stood still for good (tilbakemelding #342, #447, #462 and #464), and tests/unit/krokbytte.test.mjs was red one time in
+  // eight, 01.12.2026)
+  const jobNeed = j => 0.7 * Math.max(jobLeft(j), JOB_FLOOR) / ((jn.get(j) || 0) + 1) / 60;
   // (the icing station waits on the table: with nothing gutted yet and nobody gutting, there is nothing to pack, so it holds nobody;
   // before, the one aboard alone stayed at the ice from the minute before while the round fish lay ungutted, and nothing got done)
   const iceOpen = () => ctx.iceNow > 0.01 || cnt('sloy') > 0;
