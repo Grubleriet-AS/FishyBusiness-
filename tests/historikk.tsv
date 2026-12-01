@@ -6886,3 +6886,16 @@
 2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	opsowntest	OK	19	lite	samtidig	
 2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	selfcrew	OK	9	lite	samtidig	
 2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	opptest	OK	44	lite	samtidig	
+2026-12-01 16:09	ccr-b7b2f394-jdf54x	61ddc78+	guidetest	FEIL	7	lite	samtidig	avsluttet med kode 1
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	docktest	OK	70	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	caretest	OK	6	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	quotatest	OK	7	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	kvfulltest	OK	11	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	selltest	LES	12	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	rectest	FEIL	6	lite	samtidig	FEIL an old S.trophies is folded into the records (the biggest of each species), and the dream fish is dropped
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	jigalongtest	OK	7	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	geartest	OK	34	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	simday	LES	8	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	worktest	OK	9	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	decktest	OK	7	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	turtest	OK	8	lite	samtidig	

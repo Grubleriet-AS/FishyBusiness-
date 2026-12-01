@@ -170,7 +170,7 @@ function plan3Derive(o, spots){
 function plan3Apply(o){
   if (isBerth(o.home)) havnHold(o.home);
   if (o.bait && BAITS[o.bait] && S.pgear) S.pgear.baitPref = o.bait;
-  if (o.rig === 'juksa' && o.tackle) S.target = o.tackle === 'kveite' && S.boat.kgear ? 'kveite' : (S.target === 'kveite' ? null : S.target === 'hoyt' ? 'mix' : S.target);   // (AR2: the plan's «Markkroker» is the plain jig, which its search weighs the places for (plan3Take); a boat left on «høyt i sjøen» would bring home under half without the plan saying why)
+  if (o.rig === 'juksa' && o.tackle) S.target = o.tackle === 'kveite' && S.boat.kgear ? 'kveite' : (S.target === 'kveite' ? null : S.target === 'hoyt' || S.target === 'makrell' ? 'mix' : S.target);   // (AR2: the plan's «Markkroker» is the plain jig, which its search weighs the places for (plan3Take); a boat left on «høyt i sjøen» would bring home under half without the plan saying why)
   if (rigOf() !== o.rig){ const w = rigSet(o.rig); if (w) return w[0]; }
   return null;
 }

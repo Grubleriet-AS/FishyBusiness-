@@ -1145,7 +1145,7 @@ function fish(H, W, hs){
   if (!S.fsess || dist(S.fsess, b.pos) > 0.3) S.fsess = {x:b.pos.x, y:b.pos.y, t0:S.t, kg:0};
   let got = 0; S.fcod = 0;   // (the minute's cod, for the bycatch share below)
   if (jig && meAboard()) S.deckMe = (S.deckMe || 0) + 1;   // jigging by hand counts as your own work on deck
-  let room = capHold() - tot, dsum = 0, tsum = 0, gotTop = 0, m0 = 0, mS = 0, mL = 0;
+  let room = capHold() - tot, dsum = 0, tsum = 0, gotTop = 0, gotFree = 0, m0 = 0, mS = 0, mL = 0;
   const dv0 = stockDev(b.pos), Eu = S.target === 'kveite' && b.kgear ? keff : eff;   // (the common stock's share is the same for every species: once a minute)
   S.facc = S.facc || {}; S.fnext = S.fnext || {};
   jigWear();   // the mounted set of pilk and hooks wears a little each minute of fishing (10b-gearcare.js)
@@ -1153,7 +1153,7 @@ function fish(H, W, hs){
     const dn = density(sp, b.pos, H), tb = tutBonus(sp, b.pos); dsum += dn; tsum += tb;
     // the first trip: how much of the fish stood there of itself, for the landing note's «what fishing gives here» (Onboarding 2, O4)
     if (S.tut && S.tut.v === 2){ const F = S.tut.fk || (S.tut.fk = {d:0, t:0, m:0, top:0}); F.d += dn; F.t += tb; }
-    const E = Eu, lk = luck(sp), tf = targetF(sp, H) * (jigHigh() ? jigHighF(sp, b.pos, H) : 1) /* (AR2: the jig fished high) */, jf = SPECIES[sp].jig != null ? SPECIES[sp].jig : 1, bf = biteF(sp, b.pos, H);
+    const E = Eu, lk = luck(sp), tf = targetF(sp, H) * (jigHigh() ? jigHighF(sp, b.pos, H) : 1) /* (AR2: the jig fished high) */ * (jigMak() ? jigMakF(sp, b.pos, H) : 1) /* (MK1: the mackerel harp) */, jf = SPECIES[sp].jig != null ? SPECIES[sp].jig : 1, bf = biteF(sp, b.pos, H);
     S.facc[sp] = (S.facc[sp] || 0) + 30 * E * dn * lk * tf * jf * bf * wpen * pen * (0.5 + Math.random()) / 60;   // jig: what the jig takes of a species (the Greenland halibut next to none)
     // the trip's line (Ø8b S2): the minute's fish without the weather and the luck (mS), with the luck (mL), and as it stood before
     // the fishing down here (m0: the stock's share taken out of the stock's own part of density, not the first trip's patch)
@@ -1162,7 +1162,7 @@ function fish(H, W, hs){
     while (S.facc[sp] >= S.fnext[sp] && room > 0){
       const w = S.fnext[sp]; S.facc[sp] -= w; S.fnext[sp] = sampleFish(sp, b.pos, H);
       if (letGo(sp, w, b.pos, H)){ S.stats.released = (S.stats.released || 0) + 1; if (sp === 'kveite' && w >= SPECIES.kveite.minKg && (S.kvRel || -1e9) < S.t - 720){ S.kvRel = S.t; log('Slapp en kveite på ' + fmt(w, 0) + ' kg' + (kveiteClosed(H) ? ' (fredningstid).' : ' (over 200 cm).'), 'Released a ' + fmt(w, 0) + ' kg halibut' + (kveiteClosed(H) ? ' (closed season).' : ' (over 200 cm).')); } continue; }
-      const kg = Math.min(w, room); room -= kg; addCatch(sp, kg, clsOf(sp, w), true, {how:'juksa'}); got += kg; if (sp === 'torsk') S.fcod += kg;
+      const kg = Math.min(w, room); room -= kg; addCatch(sp, kg, clsOf(sp, w), true, {how:'juksa'}); got += kg; if (sp === 'torsk') S.fcod += kg; if (SPECIES[sp].nostk) gotFree += kg;
       if (typeof window !== 'undefined'){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp, kg, t:performance.now()}); }
     }
   }
@@ -1193,7 +1193,7 @@ function fish(H, W, hs){
       if (kv) J.kv = 1; else J.mk = Math.max(J.mk, (S.equip && S.equip.jukse) || 0);   // the rig the line names: halibut gear by hand, or the jig and the machines
       J.p0 += m0 / q; J.pS += mS / q; J.pW += mS / q * wpen; J.pC += mS / q * ws; J.pJ += mS * ws; J.pL += mL * ws; } }
   // only the stock's own share of the catch is taken from it: not the guide's skrei patch, nor what the guarantee tops up
-  takeStock(b.pos, (got - gotTop) * (dsum > 0 ? Math.max(0, (dsum - tsum) / dsum) : 1)); S.fsess.kg += got; if (got > 0) (b.tripGear = b.tripGear || {}).juksa = S.t;
+  takeStock(b.pos, (got - gotTop - gotFree) * (dsum > 0 ? Math.max(0, (dsum - tsum) / dsum) : 1));   // (the mackerel has no local stock: gotFree, MK1) S.fsess.kg += got; if (got > 0) (b.tripGear = b.tripGear || {}).juksa = S.t;
   // Ø10b: the cod where it may only be a bycatch (the Skagerrak outside the baseline, § 5: 5 % «i de enkelte fangster»). Over the share
   // in this spell on the place (S.fsess, from 20 kg), the game says so once for the spell, with the reason and the paragraph, and asks
   // the player to move; the boat is not stopped (the soft crab's way, sk5). The landing takes what is over (landConf)

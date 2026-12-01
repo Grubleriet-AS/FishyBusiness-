@@ -8,7 +8,7 @@ export default function (t){
   const K = t.K, S = K.newState(); K.set('S', S);
   const EPOCH = K.EPOCH, H0 = (Date.UTC(2028, 8, 8, 6) - EPOCH) / 36e5, p = {x:300.4, y:400.7}, DEN = {v:2};
   K.set('isLand', () => false); K.set('depthF', () => 60); K.set('baseAt', () => 1); K.set('skreiShare', () => 0.3);
-  K.set('density', (sp, q, H) => DEN.v * K.stockAt(q, sp, H));
+  K.set('density', (sp, q, H) => sp === 'makrell' ? 0 : DEN.v * K.stockAt(q, sp, H));   // (the mackerel has no local stock, MK1: left out of the test's sea)
   // a seeded Math.random (mulberry32, as #seed=N in core/01-world.js), so runs repeat
   const seed = n => { let a = n; K.get('Math').random = () => { a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; };
   const WSH = K.WSH, rec0 = WSH.rec; WSH.rec = true;   // with the cloud: the cells go to the others
@@ -69,7 +69,7 @@ export default function (t){
   t.ok(J3.bad === 0 && Math.abs(J3.drawn - J3.got / 3) < 1e-6, `juksa med luksushaill: hvert minutt trekker en tredel (${J3.got.toFixed(1)} kg tatt, ${J3.drawn.toFixed(1)} kg fra bestanden)`);
   // the guide's skrei patch is the guide's, not the stock's: a minute with the patch alone takes nothing, haill or not
   { const tb = K.tutBonus; K.set('tutBonus', () => 1); K.set('density', (sp) => sp === 'torsk' ? 1 : 0); const Jt = jig('haill', 60); t.ok(Jt.got > 0 && Jt.drawn === 0, `skreiflekken i veiledningen trekker ingenting, som før (${Jt.got.toFixed(1)} kg)`);
-    K.set('tutBonus', tb); K.set('density', (sp, q, H) => DEN.v * K.stockAt(q, sp, H)); }
+    K.set('tutBonus', tb); K.set('density', (sp, q, H) => sp === 'makrell' ? 0 : DEN.v * K.stockAt(q, sp, H)); }
 
   // 4. the buyer gets no less (Ferdig når 2): the same seed, the old rule (the whole catch taken, as before step 103) against the new
   const takeNew = K.takeStock, takeOld = (q, kg, sp, npc) => takeNew(q, kg * (npc ? 1 : K.luck(sp)), sp, npc);

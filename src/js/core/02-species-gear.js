@@ -79,7 +79,15 @@ const SPECIES = {
   // landings filled between their neighbours; the class price is the lowest month's, the floor. size and dep are HI's typical figures.
   sild:{no:'Sild', en:'Herring', npc:true, k:1, base:1, prod:0.5, dep:[80, 1.4], av:[1,1,1,1,1,1,1,1,1,1,1,1],
     pm:[11.6,12.4,12.8,12.6,12.4,12.2,12.0,11.6,11.5,11.5,11.6,11.6], sig:0.05, size:[0.35, 0.2], minKg:0.1, uh:1, cls:[[0, 11.5, 'Sild']], ref:0},
-  makrell:{no:'Makrell', en:'Mackerel', npc:true, k:1, base:1, prod:0.5, dep:[40, 1.4], av:[1,1,1,1,1,1,1,1,1,1,1,1],
+  // (MK1, steg 178, 01.12.2026; Jonas 30.11.2026: «innføre flere arter i spillet som feks makrell … som gjør det mulig å fiske andre steder
+  // enn i nord»; docs/planer/arter-i-sor.md S1) the mackerel is the player's too, on the jig with the mackerel harp (jigMakF, 03f-fiske.js).
+  // ocean: it keeps its place among the ocean fleet's in ALLSP, so no species' seed moves; whole: landed round, not gutted; nostk: no
+  // local stock of its own (a migrating stock, held by the quota: the open group's 10 t, J-191-2026 § 17, landConf in 03l-room.js).
+  // k: the player's scale (no other part of the game reads the mackerel's density): the best quarter of the places within 20 km of
+  // Egersund in August, one hand with the harp, about 195 kg an hour, so a day of eight hours is the landing notes' kilos per landing on
+  // the jig for boats under 11 m there (Rogaland, fiske.json 2024-2025: 1 556 kg in August, 1 961 in September). jig: what the plain jig
+  // takes of it (feathers and pilk for cod, some mackerel when it stands there; the game's own figure)
+  makrell:{no:'Makrell', en:'Mackerel', ocean:true, whole:true, nostk:true, jig:0.15, k:0.29, base:1, prod:0.5, dep:[40, 1.4], av:[1,1,1,1,1,1,1,1,1,1,1,1],
     pm:[27.7,27.5,23.2,18.9,14.5,14.7,14.4,37.4,42.1,48.2,41.4,34.5], sig:0.05, size:[0.45, 0.25], minKg:0.1, uh:1, cls:[[0, 14.4, 'Makrell']], ref:0},
   // (H3a of docs/planer/havsteget-h3-snokrabbe.md, 06.11.2026) the snow crab is fished by the player's snow crab vessel too: lic names
   // the permit that may take it (the pots' catch, 10d-snokrabbe.js, not the jig or the fish guide, so it stays npc and last in ALLSP);
@@ -105,8 +113,9 @@ const SPECIES = {
 // fish are caught by jig, line and net; shellfish only in pots. Everything that loops over fish uses SP; ALLSP adds the shellfish after
 // the first fish, the late ones (added after the crab) and last the ocean fleet's (npc), so the per-species seeds (ALLSP.indexOf) keep
 // their values. PLAYSP is ALLSP without the ocean fleet's: what the player can fish and the Fish guide and the records show.
+// (an ocean species the player fishes too, the mackerel from MK1, keeps its place among the ocean fleet's: ocean)
 const SP = Object.keys(SPECIES).filter(sp => !SPECIES[sp].shell && !SPECIES[sp].npc), SHELL = Object.keys(SPECIES).filter(sp => SPECIES[sp].shell && !SPECIES[sp].npc),
-  ALLSP = SP.filter(sp => !SPECIES[sp].late).concat(SHELL, SP.filter(sp => SPECIES[sp].late), Object.keys(SPECIES).filter(sp => SPECIES[sp].npc)),
+  ALLSP = SP.filter(sp => !SPECIES[sp].late && !SPECIES[sp].ocean).concat(SHELL, SP.filter(sp => SPECIES[sp].late && !SPECIES[sp].ocean), Object.keys(SPECIES).filter(sp => SPECIES[sp].npc || SPECIES[sp].ocean)),
   PLAYSP = ALLSP.filter(sp => !SPECIES[sp].npc);
 // ---- the minimum sizes (steg 59, 10.11.2026; Jonas 07.11.2026, valg 3 A: «etter § 47 med sonene»). Høstingsforskriften § 47 as read
 // on Lovdata 10.11.2026 (FOR-2021-12-23-3910, last amended FOR-2026-10-02-1999; «Det er forbudt å fiske fisk mindre enn:»), in cm: n north
