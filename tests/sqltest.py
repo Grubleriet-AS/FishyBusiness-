@@ -59,7 +59,7 @@ def main():
             if os.environ.get('SQL_RANK') == '0' and m.endswith('_rank_fs.sql'): continue   # (RANK1-c: the tab's checks seen red without the file)
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
-            if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 178: its checks seen red without the file)
+            if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
             if os.environ.get('SQL_REN') == '0' and m.endswith('_nullstill_ren.sql'): continue   # (01.12.2026: its check seen red without the file)
             if os.environ.get('SQL_BOK') == '0' and m.endswith('_bokrevisjon.sql'): continue   # (steg 176: its checks seen red without the file)
             if os.environ.get('SQL_WORTH') == '0' and m.endswith('_cheat_worth.sql'): continue   # (HS5b: its checks seen red against the check of 10.11.2026)
@@ -1880,7 +1880,7 @@ def main():
             BK['privAal1'] = sql("select public.admin_bok()", AD1, 'authenticated', expect_err=True)[0]
             sql("select public.admin_bok_set(false)", AD2, 'authenticated')
         except Exception as e: BK['err'] = str(e)[:300]
-        # Steg 178 U1 (20261201170000_utestenging.sql): two warnings, then closing. Each new mark 'bok' is one warning, and the row
+        # Steg 180 U1 (20261201170000_utestenging.sql): two warnings, then closing. Each new mark 'bok' is one warning, and the row
         # 'tilbake' the game reads carries its number; the third proof proposes closing, and a person closes it in /admin (or the
         # switch auto); a closed account's own writes are refused, the appeal and the player row are not; «Fjern merket» takes a
         # warning back and ends a closing; ban_tidy ends a closing after keep_days
@@ -2039,16 +2039,16 @@ def main():
         u = lambda k: UB.get(k)
         print(ok(not u('err') and u('s1') == 1 and (u('fix1') or {}).get('strike') == 1 and (u('fix1') or {}).get('max') == 2 and (u('fix1') or {}).get('ban') is False and u('s1again') == 1 and u('s1told') == 1
                  and u('s2') == 2 and (u('fix2') or {}).get('strike') == 2 and u('s3') == 3 and u('old') == 2 and (u('dormant') or '').startswith('true:0:') and (u('dormant') or '') != 'true:0:0'),
-              'Steg 178: a new breach is one warning once the game has been told of the one before (also on the open mark), the row tilbake carries its number, the same breach read again is not a second one, and a warning over a year old does not count', {k: u(k) for k in ('err', 'dormant', 's1', 'fix1', 's1again', 's1told', 's2', 'fix2', 's3', 'old')})
+              'Steg 180: a new breach is one warning once the game has been told of the one before (also on the open mark), the row tilbake carries its number, the same breach read again is not a second one, and a warning over a year old does not count', {k: u(k) for k in ('err', 'dormant', 's1', 'fix1', 's1again', 's1told', 's2', 'fix2', 's3', 'old')})
         print(ok(u('prop') == 'forslag' and (u('stProp') or {}).get('proposed') is True and (u('stProp') or {}).get('banned') is False and u('saveProp') is True and u('setPriv') == [True, True] and u('set') == 't'),
-              'Steg 178: the third proof proposes closing and closes nothing; only the admin with aal2 closes it', {k: u(k) for k in ('prop', 'stProp', 'saveProp', 'setPriv', 'set')})
+              'Steg 180: the third proof proposes closing and closes nothing; only the admin with aal2 closes it', {k: u(k) for k in ('prop', 'stProp', 'saveProp', 'setPriv', 'set')})
         print(ok((u('stBan') or {}).get('banned') is True and u('banFlag') == '1' and u('saveBan') == [True, True] and u('newsBan') is True and u('helloBan') == 't' and u('fbBan') == 't' and u('srvWrite') == 'ok' and u('list') == ['aktiv']
                  and u('mkt') == ['cancelled', 'released', '606000', 'open:550000:true', 'released'] and u('outTop') == 't' and u('del') == [True, True, '0', '1']),
-              "Steg 178: a closed account's own saves and shared writes are refused with banned; the player row, the appeal, deleting the account and the server's own work are not; its listings and bids go back so nothing reaches another account, and it is out of the lists", {k: u(k) for k in ('stBan', 'banFlag', 'saveBan', 'newsBan', 'helloBan', 'fbBan', 'srvWrite', 'list', 'mkt', 'outTop', 'del')})
+              "Steg 180: a closed account's own saves and shared writes are refused with banned; the player row, the appeal, deleting the account and the server's own work are not; its listings and bids go back so nothing reaches another account, and it is out of the lists", {k: u(k) for k in ('stBan', 'banFlag', 'saveBan', 'newsBan', 'helloBan', 'fbBan', 'srvWrite', 'list', 'mkt', 'outTop', 'del')})
         print(ok(u('lifted') == ['opphevet', False, True] and u('ubBefore') == 1 and u('ubAudit') == 1 and u('ubAfter') == [0, 0]),
-              'Steg 178: «Fjern merket» on the mark ban ends the closing; on a mark bok it takes that warning back (a mark the audit takes away does not)', {k: u(k) for k in ('lifted', 'ubBefore', 'ubAudit', 'ubAfter')})
+              'Steg 180: «Fjern merket» on the mark ban ends the closing; on a mark bok it takes that warning back (a mark the audit takes away does not)', {k: u(k) for k in ('lifted', 'ubBefore', 'ubAudit', 'ubAfter')})
         print(ok(u('cfg') is True and u('auto') == ['aktiv', True] and u('tidy') == ['utlopt:true', False, '0'] and all(u('priv') or [False])),
-              'Steg 178: the switch auto closes by itself; ban_tidy ends a closing after keep_days with its hash; a player reaches none of the tables or functions', {k: u(k) for k in ('cfg', 'auto', 'tidy', 'priv')})
+              'Steg 180: the switch auto closes by itself; ban_tidy ends a closing after keep_days with its hash; a player reaches none of the tables or functions', {k: u(k) for k in ('cfg', 'auto', 'tidy', 'priv')})
         print(ok(HW['lMove'] == 0 and HW['lRise'] == 1), 'HS5b: the older list of jumps in the cash (cash_flags) does not count money moved from the savings, and still has a real jump', {k: HW[k] for k in ('lMove', 'lRise')})
         print(ok(all(HS['off'][k] for k in ex) and not any(HS['on'][k] for k in ex) and HS['off']['open'] - HS['on']['open'] >= w3 and HS['off']['evKg'] - HS['on']['evKg'] == w3
                  and HS['cfgPl'] and HS['cfgBad']),

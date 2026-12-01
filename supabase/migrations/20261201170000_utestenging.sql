@@ -1,4 +1,4 @@
--- Steg 178 U1 (01.12.2026, Jonas' økt; docs/planer/utestenging.md): two warnings, then the account is closed.
+-- Steg 180 U1 (01.12.2026, Jonas' økt; docs/planer/utestenging.md): two warnings, then the account is closed.
 --
 -- Jonas 01.12.2026, after the account that wrote 999 999 999 kr into its save 17 minutes after it was set back: «Burde vi innføre et
 -- ban-system som gir spilleren opp til 2 advarseler og deretter banlyser e-postadressen eller noe sånt?», and «Sjekk opp det juridiske

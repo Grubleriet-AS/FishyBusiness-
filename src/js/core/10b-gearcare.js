@@ -186,7 +186,7 @@ function jigJob(k){
   if (!queueJob({kind:'jg', k, h:careJobHours(0.3 / ce.eff), no:'Bytte til nytt sett: ' + CARE.jig[k].no.toLowerCase(), en:'Fitting a new set: ' + CARE.jig[k].en.toLowerCase()})) return [gL('Verkstedkøen er full.', 'The work queue is full.')];
   J.n--; log('Bytter ' + CARE.jig[k].no.toLowerCase() + '.', 'Changing the ' + CARE.jig[k].en.toLowerCase() + '.'); return null;
 }
-function jigChoose(k){ if (k === 'kveite' && !S.boat.kgear) return [gL('Du har ikke kveiteutstyr om bord.', 'You have no halibut gear aboard.')]; S.target = k === 'kveite' ? 'kveite' : k === 'hoyt' ? 'hoyt' : 'mix'; return null; }   // ('hoyt': the same set fished high in the water, AR2)
+function jigChoose(k){ if (k === 'kveite' && !S.boat.kgear) return [gL('Du har ikke kveiteutstyr om bord.', 'You have no halibut gear aboard.')]; S.target = k === 'kveite' ? 'kveite' : k === 'hoyt' ? 'hoyt' : k === 'makrell' ? 'makrell' : 'mix'; return null; }   // ('makrell': the mackerel harp, MK1)   // ('hoyt': the same set fished high in the water, AR2)
 // when a care job is done (called from gearJob)
 function careJobDone(j){
   const pg = careG();

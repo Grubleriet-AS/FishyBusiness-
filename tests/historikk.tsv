@@ -6858,6 +6858,27 @@
 2026-11-30 14:50	ccr-b7b2f394-jdf54x	6d4d7e4+	autolinetest	OK	13	lite	samtidig	
 2026-11-30 14:50	ccr-b7b2f394-jdf54x	6d4d7e4+	fabrikktest	OK	18	lite	samtidig	
 2026-11-30 15:11	ccr-b7b2f394-jdf54x	eeba758	havplantest	OK	1102	lite	alene	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	simday	LES	8	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	calib	LES	9	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	kvtest	LES	9	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	geartest	OK	35	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	guidetest	OK	11	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	jigalongtest	OK	8	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	autolinetest	OK	12	lite	samtidig	
+2026-11-30 15:45	ccr-b7b2f394-jdf54x	ccb88d5+	progweek	LES	34	lite	samtidig	
+2026-11-30 15:49	ccr-b7b2f394-jdf54x	ccb88d5+	simday	LES	7	lite	samtidig	
+2026-11-30 15:49	ccr-b7b2f394-jdf54x	ccb88d5+	guidetest	OK	9	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	geartest	OK	29	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	jigalongtest	OK	7	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	autolinetest	OK	10	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	kvtest	LES	7	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	calib	LES	6	lite	samtidig	
+2026-11-30 16:06	ccr-b7b2f394-jdf54x	2381632+	simday	LES	8	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	progweek	LES	39	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	guidetest	OK	9	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	geartest	OK	32	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	jigalongtest	OK	6	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	autolinetest	OK	11	lite	samtidig	
 2026-11-30 15:32	ccr-26223d0c-yhvnxv	b2a6dd9+	korrtest	OK	5	lite	samtidig	
 2026-11-30 15:32	ccr-26223d0c-yhvnxv	b2a6dd9+	admintest	OK	14	lite	samtidig	
 2026-12-01 08:15	ccr-26223d0c-arbeid	8e4bce7+	worktest	OK	14	lite	samtidig	
@@ -6887,3 +6908,40 @@
 2026-12-01 15:35	ccr-26223d0c-ban	cbfd69d	korrtest	OK	5	lite	samtidig	
 2026-12-01 15:37	ccr-26223d0c-ban	cbfd69d	sqltest	OK	100	lite	samtidig	
 2026-12-01 15:48	ccr-26223d0c-ban	2cdc7b8	sportest	OK	668	3d	alene	
+2026-12-01 16:09	ccr-b7b2f394-jdf54x	61ddc78+	guidetest	FEIL	7	lite	samtidig	avsluttet med kode 1
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	docktest	OK	70	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	caretest	OK	6	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	quotatest	OK	7	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	kvfulltest	OK	11	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	selltest	LES	12	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	rectest	FEIL	6	lite	samtidig	FEIL an old S.trophies is folded into the records (the biggest of each species), and the dream fish is dropped
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	jigalongtest	OK	7	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	geartest	OK	34	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	simday	LES	8	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	worktest	OK	9	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	decktest	OK	7	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	turtest	OK	8	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	kystkarttest	OK	16	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	crewlifetest	OK	10	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	heatpick	OK	7	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	trip2	OK	13	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee+	guidetest	FEIL	7	lite	samtidig	avsluttet med kode 1
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee+	rectest	OK	7	lite	samtidig	
+2026-12-01 16:12	ccr-b7b2f394-jdf54x	5024eee+	guidetest	FEIL	8	lite	alene	FEIL the app is on the home screen and opens on this month: ten species, twelve month chips [True, 11, 12, 1]
+2026-12-01 16:12	ccr-b7b2f394-jdf54x	5024eee+	guidetest	OK	9	lite	alene	
+2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	guidetest	OK	10	lite	samtidig	
+2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	rectest	OK	7	lite	samtidig	
+2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	kvfulltest	OK	10	lite	samtidig	
+2026-12-01 16:26	ccr-b7b2f394-jdf54x	9ba7c5d+	guidetest	OK	11	lite	samtidig	
+2026-12-01 16:26	ccr-b7b2f394-jdf54x	9ba7c5d+	heatpick	FEIL	8	lite	samtidig	FEIL the sounder samples each species on its own and the sum of all is as before (22.4578, 22.4578)
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	docktest	OK	71	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	kvfulltest	OK	11	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	quotatest	OK	7	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	selltest	LES	12	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	trip2	OK	13	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	worktest	OK	10	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	crewlifetest	OK	10	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	jigalongtest	OK	8	lite	samtidig	
+2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	driftsplan3test	OK	34	lite	samtidig	
+2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	turtest	OK	9	lite	samtidig	
+2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	heatpick	OK	6	lite	alene	

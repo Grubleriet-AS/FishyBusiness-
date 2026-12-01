@@ -1,4 +1,4 @@
-# Advarsler og utestenging ved juks (steg 178, plan og status 01.12.2026)
+# Advarsler og utestenging ved juks (steg 180, plan og status 01.12.2026)
 
 ## Hva Jonas ba om
 
@@ -75,7 +75,7 @@ Alt er `hoy` og går som PR til Jonas. U1 kan flettes alene: med `ban_cfg` av og
 ## Status
 
 - 01.12.2026: U1 (databasen) og U3 (spillet) er bygd og testet på grenen `ccr-26223d0c-ban`.
-  - Testene: `sqltest` har 291 OK. De fem sjekkene for steg 178 er røde uten migreringen og mot den første versjonen av den. `korrtest` har 15 OK og er rød mot grunnlaget. `run.py changed` ga 22 OK.
+  - Testene: `sqltest` har 291 OK. De fem sjekkene for steg 180 er røde uten migreringen og mot den første versjonen av den. `korrtest` har 15 OK og er rød mot grunnlaget. `run.py changed` ga 22 OK.
   - Den uavhengige kontrollen fant seks ting, og alle er rettet:
     - et nytt brudd på et åpent merke ga ingen ny advarsel;
     - en stengt konto kunne ikke slette seg selv;

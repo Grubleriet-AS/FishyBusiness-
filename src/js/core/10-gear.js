@@ -118,7 +118,9 @@ const SELQ = {
   'garn:flyt':{sei:2.4, torsk:0.5, hyse:0.12, lyr:0.1, lange:0, brosme:0, uer:0.1, kveite:0, blakveite:0},
   'garn:kveite':{blakveite:5.5, kveite:3.5, lange:0.7, brosme:0.4, torsk:0.2, hyse:0.02, sei:0.1, lyr:0, uer:0.2},
   'line:hyse':{torsk:0.7, hyse:2.6, sei:0.15, lyr:0.2, lange:0.8, brosme:1.0, uer:0.3, kveite:0.6, blakveite:2.5},
-  'line:bank':{torsk:0.8, hyse:0.8, sei:0.1, lyr:0.15, lange:2.4, brosme:2.8, uer:0.4, kveite:1.8, blakveite:5.0},   // the Greenland halibut: line 49 %, nets 40 % of the coastal catch in 2026 (Råfisklaget); about 125 kg per
+  // (AR4, 30.11.2026: ling 2.4 -> 2.0 and tusk 2.8 -> 3.8: the notes' line south of Lofoten is ling 30-44 % and tusk 18-38 %, the game's
+  // bank line gave ling 57-74 % and tusk 9-16 %; after: ling 48-65 %, tusk 14-24 %)
+  'line:bank':{torsk:0.8, hyse:0.8, sei:0.1, lyr:0.15, lange:2.0, brosme:3.8, uer:0.4, kveite:1.8, blakveite:5.0},   // the Greenland halibut: line 49 %, nets 40 % of the coastal catch in 2026 (Råfisklaget); about 125 kg per
   // 1000 hooks over 20 h on the edge off Andøya, so 30 tubs a day give a boat under 14 m about 7 t in its first week (docs/plan-blakveite.md B7)
   teine:{torsk:0.012, brosme:0.008},
   // the autoline (H2a): the catch of the ocean longliners, line 28 m and over in the landing notes 2024-2025 (fiske.json: cod 36 %,
@@ -172,8 +174,8 @@ const baitF = (k, sp) => { const B = BAITS[k]; return !B ? 1 : B.f[sp] != null ?
 function jigTake(sp, H, tackle){
   const s = SPECIES[sp]; if (!s || s.shell) return 0;
   // (AR2: 'hoyt' is the jig fished high in the water, jigHighF in 03f-fiske.js; the mean of day and night when the tackle is asked for by name)
-  const hi = tackle ? tackle === 'hoyt' : jigHigh();
-  return (s.jig != null ? s.jig : 1) * targetF(sp, H, tackle ? tackle === 'kveite' : undefined) * (hi ? jigHighF(sp, tackle ? null : S.boat.pos, H) : 1);
+  const hi = tackle ? tackle === 'hoyt' : jigHigh(), mk = tackle ? tackle === 'makrell' : jigMak(), p = tackle ? null : S.boat.pos;   // (MK1: 'makrell' the mackerel harp)
+  return (s.jig != null ? s.jig : 1) * targetF(sp, H, tackle ? tackle === 'kveite' : undefined) * (hi ? jigHighF(sp, p, H) : 1) * (mk ? jigMakF(sp, p, H) : 1);
 }
 // a bait mix (kind -> tubs, as a set's baitW or a line's bt) as one factor for a species, weighed by the tubs
 function baitMixF(w, sp){ let v = 0, n = 0; for (const k in w || {}){ if (!(w[k] > 0)) continue; v += w[k] * baitF(k, sp); n += w[k]; } return n ? v / n : 1; }

@@ -39,7 +39,7 @@ async function fixBack(f){
     await cloudTake(Object.assign({}, cs, {device:null}), false); return true;
   } catch (e){ console.error(e); SAVE_OFF = off0; try { sessionStorage.removeItem('dsb_note'); sessionStorage.removeItem('dsb_warn'); } catch (e2){} return false; }
 }
-// steg 178 (20261201170000_utestenging.sql): the server counts each new breach as one warning and gives its number with the row
+// steg 180 (20261201170000_utestenging.sql): the server counts each new breach as one warning and gives its number with the row
 // ('strike' of 'max'); the one past the last warning is put to a person, who may close the account. Nothing when the row has no number
 function strikeNote(d){
   const n = d && Number(d.strike), m = d && Number(d.max);
