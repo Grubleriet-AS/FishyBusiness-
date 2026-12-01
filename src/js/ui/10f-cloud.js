@@ -273,7 +273,9 @@ function cloudStart(){
   try { const w = sessionStorage.getItem('dsb_warn'); if (w){ sessionStorage.removeItem('dsb_warn'); setTimeout(() => strikeShow(w), 1500); } } catch (e){}   // (steg 180: ui/10w-fix.js)
   errStart();   // the errors that waited for the game go now, and the hangs are watched (also without the cloud this time: they wait on the device)
   if (!CLOUD.on) return;
-  setTimeout(termsNote, 25000);   // the terms that change from 1 January 2027, told once (termsNote)
+  // the terms that change from 1 January 2027, told once (termsNote); not in the automated tests (#notut, served from this machine only),
+  // whose signed-in stand-ins would otherwise find a dialog they did not open (sportest's start waits for the dialog to close)
+  if (!(typeof NOTUT !== 'undefined' && NOTUT)) setTimeout(termsNote, 25000);
   { const sy = syncGet(); if (sy && sy.rv != null) TAB.rv = sy.rv; }   // the revision this page's game comes from (cloudSaveSoon sends from it)
   // the question waits until the first-start dialog (company and boat names) is done and no other dialog is open
   if (CLOUD.consent == null){ const iv = setInterval(() => { const m = document.getElementById('modal'); if (S.intro && S.boatName && m && m.hidden){ clearInterval(iv); setTimeout(cloudAsk, 1500); } }, 2000); }
