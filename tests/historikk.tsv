@@ -7022,3 +7022,20 @@
 2026-12-01 21:23	ccr-b54a158a-5jgb66	11f5e80+	boktest	OK	9	lite	samtidig	
 2026-12-01 21:25	ccr-b7b2f394-jdf54x	89de2d5	guidetest	OK	9	lite	samtidig	
 2026-12-01 21:25	ccr-b7b2f394-jdf54x	89de2d5	trip2	OK	12	lite	samtidig	
+2026-12-01 21:40	ccr-2ec8dc79-padlft	53ebf540+	guesttest	FEIL	116	lite	samtidig	avsluttet med kode 1
+2026-12-01 21:40	ccr-2ec8dc79-padlft	53ebf540+	cloudtest	OK	67	lite	samtidig	
+2026-12-01 21:41	ccr-2ec8dc79-padlft	53ebf540+	csptest	OK	96	lite	samtidig	
+2026-12-01 21:41	ccr-2ec8dc79-padlft	53ebf540+	admintest	OK	15	lite	samtidig	
+2026-12-01 21:44	ccr-2ec8dc79-padlft	53ebf540+	synctest	OK	180	lite	samtidig	
+2026-12-01 21:44	ccr-2ec8dc79-padlft	53ebf540+	pushtest	OK	36	lite	samtidig	
+2026-12-01 21:44	ccr-2ec8dc79-padlft	53ebf540+	hengtest	OK	114	lite	samtidig	
+2026-12-01 21:44	ccr-2ec8dc79-padlft	53ebf540+	vervtest	OK	14	lite	samtidig	
+2026-12-01 21:48	ccr-2ec8dc79-padlft	53ebf540+	kanaltest	OK	253	lite	samtidig	
+2026-12-01 21:48	ccr-2ec8dc79-padlft	53ebf540+	nedetest	OK	31	lite	samtidig	
+2026-12-01 21:48	ccr-2ec8dc79-padlft	53ebf540+	lagrefeiltest	OK	22	lite	samtidig	
+2026-12-01 21:48	ccr-2ec8dc79-padlft	53ebf540+	hoppskytest	OK	215	lite	samtidig	
+2026-12-01 21:49	ccr-2ec8dc79-padlft	53ebf540+	errtest	OK	45	lite	samtidig	
+2026-12-01 21:51	ccr-2ec8dc79-padlft	53ebf540+	bootgtest	OK	170	lite	samtidig	
+2026-12-01 21:51	ccr-2ec8dc79-padlft	53ebf540+	boottest	OK	40	lite	samtidig	
+2026-12-01 22:04	ccr-2ec8dc79-padlft	53ebf540+	sportest	FEIL	775	3d	alene	FEIL the map and the 3D view shown go in the trace  ["k:sportestgo", "telefon:home", "telefon:innst", "telefon-lukk", "k:sportestdk", "dokk:utstyrb", "dokk-lukk
+2026-12-01 22:29	ccr-2ec8dc79-padlft	d810efe0	sportest	FEIL	900	3d	alene	FEIL the phone's page (Innstillinger) and closing the phone go in the trace  ["?", "k:?", "telefon:?", "k:rep", "k:?", "k:sportestgo", "telefon:home", "telefon:
