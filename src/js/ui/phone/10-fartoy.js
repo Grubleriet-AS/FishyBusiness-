@@ -42,7 +42,7 @@
     const have = Math.max(0, S.cash) + bankS().spare, pct = Math.round((x.inn ? 0.2 - INN : 0.2) * 100), used = !x.inn && S.inUsed;
     return '<p class="ph-note" data-eqdetail="1">' + L('Slik er det regnet: banken vil ha ' + pct + ' % av prisen (' + kr(price * pct / 100) + ') i egenkapital.', 'How it is counted: the bank wants ' + pct + '% of the price (' + kr(price * pct / 100) + ') in equity.') +
       (ti ? ' ' + (x.payoff ? L('Innbyttet er verdt ' + kr(ti) + ', men går først til å innfri ' + kr(x.payoff) + ' av gjelda di, så det teller ' + kr(x.tiNet) + '.', 'The trade-in is worth ' + kr(ti) + ', but first pays off ' + kr(x.payoff) + ' of your debt, so it counts ' + kr(x.tiNet) + '.') : L('Innbyttet teller ' + kr(x.tiNet) + '.', 'The trade-in counts ' + kr(x.tiNet) + '.')) : '') +
-      ' ' + L('Du trenger ' + kr(x.eqNeed) + ' og har ' + kr(have) + ' i kassa og på sparekontoen (skattekontoen teller ikke).', 'You need ' + kr(x.eqNeed) + ' and have ' + kr(have) + ' in the account and the savings (the tax account does not count).') +
+      ' ' + L('Du trenger ' + kr(x.eqMin) + ' (egenkapitalen og 5 000 kr som blir stående på kontoen) og har ' + kr(have) + ' i kassa og på sparekontoen (skattekontoen teller ikke).', 'You need ' + kr(x.eqMin) + ' (the equity and 5 000 kr left in the account) and have ' + kr(have) + ' in the account and the savings (the tax account does not count).') +
       (used ? ' ' + L('Toppfinansieringen fra Kystfondet er brukt: den gis bare på den første båten med egen kvote.', 'Kystfondet\'s top-up is used: it is given only on the first boat with a quota of your own.') :
         !x.inn && S.fleet.some(v => vget(v, 'lic')) ? ' ' + L('Toppfinansieringen fra Kystfondet gis bare på den første båten med egen kvote, og rederiet har alt en.', 'Kystfondet\'s top-up is given only on the first boat with a quota of your own, and the company has one already.') : '') + '</p>';
   }
@@ -101,7 +101,7 @@
   function whyLine(code){ if (/\.len$/.test(code)) return null; const W = rmWhy(code, {n:Math.min((S.fm || {}).n || 0, BLADB.days), of:BLADB.days, boat:S.boatName}); return W ? L(W.t[0], W.t[1]) + (W.fix ? ' ' + L(W.fix[0], W.fix[1]) : '') : null; }
   // the yard's buttons: the first thing in the way, as rmWhy's word
   const yardWhy = (x, ti) => !atKind('verft') ? 'yard' : S.order ? 'order' : ti && tiLocked(curVessel()) ? 'sale' : ti && tiHoldWhy() ? 'hold' : !x.ok ? (x.why || 'cash') : null;
-  const yardCtx = x => ({n:(S.sales || []).length, need:kr(x.eqNeed), boat:S.boatName});
+  const yardCtx = x => ({n:(S.sales || []).length, need:kr(x.eqMin), boat:S.boatName});
   // why the boat you follow cannot be traded in now, or null (steg 148b, T2): what is in her hold does not go with her to the new boat. Before,
   // the catch followed the trade-in and was landed on the new boat's access, more than the new hold takes when she is smaller. The same
   // rule as for a right that is moved or put out (mbMoveWhy, kmPutWhy). The sheets and the purchases (14-act.js buy, buylic) ask it
@@ -122,7 +122,7 @@
       txt:fmt(Math.min(F.n, BLADB.days), 0) + ' / ' + BLADB.days + L(' landingsdager med deg om bord · ', ' landing days with you aboard · ') + kr(Math.min(F.kr, BLADB.kr)) + ' / ' + kr(BLADB.kr)});
     const ids = LIC_OFFERS.map(O => O.id).filter((x, i, a) => a.indexOf(x) === i);   // the rights in order (several boats share h10)
     const top = Math.max(-1, ...S.fleet.map(v => vget(v, 'lic')).filter(Boolean).map(l => ids.indexOf(l.id))), O = LIC_OFFERS.find(x => x.id === ids[top + 1]);
-    if (O && !hav){ const pr = VESSELS[O.ves].price + licValue(O), x = deal(pr, tradeIn(), innOK()); steps.push({n:O[S.lang], need:x.eqNeed + 5000, bank:true, a:'fartoy', price:pr}); }
+    if (O && !hav){ const pr = VESSELS[O.ves].price + licValue(O), x = deal(pr, tradeIn(), innOK()); steps.push({n:O[S.lang], need:x.eqMin, bank:true, a:'fartoy', price:pr}); }
     // (steg 148b, T7: the 14.99 m coastal vessel at her hull's price stood here as a step of its own. Without a right she may only take cod,
     // haddock and saithe as bycatch, so the ladder led a newcomer to a boat without access; the rights above reach her with h14)
     // the company (Jonas 09.10.2026): the Rederi app opens with it; after the boats, so the ladder comes first
@@ -130,7 +130,7 @@
     // the ocean fleet: the cheapest ocean vessel that can be bought, hull and permit (havPrice, as the buy pays it), for the fleet. It
     // stood as «Havfiske, kommer når kartet utvides vestover» until the autoliner could be bought (Havsteget H2)
     if (!hav){ const H = S.t / 60, c = Object.keys(VESSELS).filter(k => VESSELS[k].cls === 'hav' && !VESSELS[k].lock).map(k => [k, typeof havPrice === 'function' ? havPrice(k, H) : VESSELS[k].price]).sort((a, b) => a[1] - b[1])[0];
-      if (c){ const x = deal(c[1], 0); steps.push({n:VESSELS[c[0]].name[S.lang], need:x.eqNeed + 5000, bank:true, a:'fartoy', price:c[1]}); } }
+      if (c){ const x = deal(c[1], 0); steps.push({n:VESSELS[c[0]].name[S.lang], need:x.eqMin, bank:true, a:'fartoy', price:c[1]}); } }
     // one tier between the boats (OPP4 of docs/planer/oppgraderinger.md): with one boat in the fleet, the cheapest tier not bought (the
     // knives and the gaff, the deck gear's tiers and the propeller: the ladders marked tier) that costs under a tenth of the next
     // boat in the ladder comes before her. The yard's rebuilds and the jigging machines are not tiers here
