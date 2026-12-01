@@ -59,6 +59,7 @@ def main():
             if os.environ.get('SQL_RANK') == '0' and m.endswith('_rank_fs.sql'): continue   # (RANK1-c: the tab's checks seen red without the file)
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
+            if os.environ.get('SQL_REN') == '0' and m.endswith('_nullstill_ren.sql'): continue   # (01.12.2026: its check seen red without the file)
             if os.environ.get('SQL_BOK') == '0' and m.endswith('_bokrevisjon.sql'): continue   # (steg 176: its checks seen red without the file)
             if os.environ.get('SQL_WORTH') == '0' and m.endswith('_cheat_worth.sql'): continue   # (HS5b: its checks seen red against the check of 10.11.2026)
             if os.environ.get('SQL_TOP') == '0' and m.endswith('_cheat_top.sql'): continue   # (the leaderboard's ceilings and the alert: their checks seen red without the file)
@@ -1859,6 +1860,18 @@ def main():
             hsave('Bc', 900001, 'sjark', debt=890000); BK['unread'] = [done('Bc', {'ok': False, 'why': 'unreadable'}).get('read')]
             hsave('Bc', 900002, 'sjark', debt=890000); BK['unread'].append(done('Bc', {'ok': True, 'books': True, 'cash': 1, 'drift': '10000000000000000000000', 'breaks': []}).get('read'))
             hsave('Bc', 900003, 'sjark', debt=890000); BK['unread'].append(done('Bc', {'ok': True, 'books': True, 'cash': 1, 'breaks': []}).get('read')); BK['unreadF'] = [f['open'] for f in bflags('Bc')]
+            # 01.12.2026 (20261201150000_nullstill_ren.sql): an account set back by the admin ('nullstill') is clean from then on. The
+            # breaks from before it stay in the ledger and are taken as seen; the first whole save after it is kept and the marks go;
+            # a break after it is set back to that save (the switch is on here)
+            H['Bg'] = {'sub': hid('Bg'), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H['Bg'], 'authenticated')
+            old = {'i': 5, 't': 100, 'jump': 777000000, 'bal': 777050000}
+            hsave('Bg', 777050000, 'sjark'); done('Bg', dict(broke(777000000, 777002000), breaks=[old]))
+            sql("insert into public.fixes (player_id, kind, data, done_at, result) values ('%s', 'nullstill', '{\"type\":\"sjark\",\"cash\":118200}', now(), '{\"ok\":true,\"t\":200}')" % hid('Bg'))
+            hsave('Bg', 118200, 'sjark'); BK['ngWhole'] = done('Bg', {'ok': True, 'books': True, 'cash': 118200, 'drift': 777002000, 'breaks': [old], 'up': 777000000, 'n': 60})
+            BK['ngF'] = sql("select string_agg(kind || ':' || (cleared_at is not null), ',' order by kind) from public.cheat_flags where player_id = '%s'" % hid('Bg'))
+            BK['ngKept'] = sql("select (summary ->> 'cash') || ':' || (created_at <= (select clean_at from public.save_audit where player_id = '%s')) from public.save_hist where player_id = '%s' order by created_at desc, id desc limit 1" % (hid('Bg'), hid('Bg')))
+            hsave('Bg', 999999999, 'sjark'); BK['ngAgain'] = done('Bg', {'ok': True, 'books': True, 'cash': 999999999, 'drift': 1776883799, 'breaks': [old, {'i': 70, 't': 300, 'jump': 999881799, 'bal': 999999999}], 'up': 1776881799, 'n': 61})
+            BK['ngCash'] = cashOf('Bg'); BK['ngOpen'] = [f['open'] for f in bflags('Bg')]
             BK['adm'] = json.loads(sql("select public.admin_bok()", AD2, 'authenticated'))
             BK['priv'] = [sql(q, H['Ba'], 'authenticated', expect_err=True)[0] for q in ("select public.audit_next(5)", "select public.audit_done('%s', 1, now(), '{}')" % hid('Ba'), "select public.bok_restore('%s')" % hid('Ba'),
                           "select public.admin_bok()", "select count(*) from public.save_audit", "select count(*) from public.save_clean", "select public.bok_on()")]
@@ -1946,6 +1959,8 @@ def main():
         print(ok((g('none') or {}).get('restore') == 'none' and [(f['open'], f['restore']) for f in g('noneF') or []] == [(True, 'none')] and (g('cleared') or {}).get('whole') is True and g('clearedF') == [False]
                  and g('unread') == [False, False, False] and g('unreadF') == [False]),
               'Steg 176: with no kept save from before the mark stays and says so; «Fjern merket» takes the break and the drift as they are, also when the break has moved in the chain; a save that cannot be read, or with a number no account holds, is noted and marks nothing', {k: g(k) for k in ('none', 'noneF', 'cleared', 'clearedF', 'unread', 'unreadF')})
+        print(ok((g('ngWhole') or {}).get('whole') is True and g('ngF') == 'bok:true,cash:true' and g('ngKept') == '118200:true' and (g('ngAgain') or {}).get('restore') == 'ok' and g('ngCash') == '118200' and g('ngOpen') == [False, True]),
+              "01.12.2026: an account set back by the admin is clean from then on: the breaks from before are seen, the first whole save after is kept and the marks go, and a new break is set back to it", {k: g(k) for k in ('ngWhole', 'ngF', 'ngKept', 'ngAgain', 'ngCash', 'ngOpen')})
         print(ok(all(g('priv') or [False]) and g('privAal1') is True and g('kind') == 'nullstill' and (g('adm') or {}).get('on') is True and (g('adm') or {}).get('back', 0) >= 2), 'Steg 176: a player and an admin without the second factor reach none of it', {k: g(k) for k in ('priv', 'privAal1', 'adm', 'kind')})
         print(ok(HW['lMove'] == 0 and HW['lRise'] == 1), 'HS5b: the older list of jumps in the cash (cash_flags) does not count money moved from the savings, and still has a real jump', {k: HW[k] for k in ('lMove', 'lRise')})
         print(ok(all(HS['off'][k] for k in ex) and not any(HS['on'][k] for k in ex) and HS['off']['open'] - HS['on']['open'] >= w3 and HS['off']['evKg'] - HS['on']['evKg'] == w3
