@@ -109,12 +109,13 @@ function showStart(done){
     if (sel) hits.querySelectorAll('[data-id="' + sel.pt.id + '"]').forEach(e => e.classList.add('on')); });
   pick(ports[0].pt.id);
   el.querySelector('#stGo').addEventListener('click', async () => {
-    if (!sel) return; const b = el.querySelector('#stGo'), tx = el.querySelector('#stPickTx'); b.disabled = true; if (S.tutT && !S.intro) S.tutT.pick = Date.now(); b.textContent = L('Laster kartet …', 'Loading the map …');
+    if (!sel) return; const b = el.querySelector('#stGo'), tx = el.querySelector('#stPickTx'); b.disabled = true; if (S.tutT && !S.intro) S.tutT.pick = Date.now(); if (!S.intro && typeof DSB_STEP === 'function') DSB_STEP('pick'); b.textContent = L('Laster kartet …', 'Loading the map …');
     try { await chooseStart(sel.pt, (n, m) => { b.textContent = L('Laster kartet · ', 'Loading the map · ') + n + L(' av ', ' of ') + m; }); }
     catch (e){   // no map, no start: the player is told, and tries again (Jonas 10.10.2026)
       console.error(e); b.disabled = false; b.textContent = L('Prøv igjen', 'Try again');
       tx.innerHTML = '<b>' + L('Kartet kom ikke fram.', 'The map did not arrive.') + '</b><br><small>' + L('Sjekk nettet og prøv igjen.', 'Check the connection and try again.') + '</small>'; return; }
     if (S.tutT && !S.intro) S.tutT.map = Date.now();
+    if (!S.intro && typeof DSB_STEP === 'function') DSB_STEP('map');
     el.remove(); done();
   });
   }

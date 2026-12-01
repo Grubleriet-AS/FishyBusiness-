@@ -235,7 +235,7 @@ function render(){
   if (TAB === 'avis') nwWire();
   if (TAB === 'merker' && $('#acR')) $('#acR').onclick = () => { AC = null; render(); };
   if (TAB === 'okonomi') havWire();
-  if (TAB === 'trakt' && $('#fnR')) $('#fnR').onclick = () => { FN = null; TU = null; HBF = null; RGF = null; render(); };
+  if (TAB === 'trakt' && $('#fnR')) $('#fnR').onclick = () => { FN = null; STP = null; TU = null; HBF = null; RGF = null; render(); };
 }
 
 const card = (title, body, note) => '<div class="card"><h3>' + title + '</h3>' + body + (note ? '<p class="note">' + note + '</p>' : '') + '</div>';
@@ -1120,8 +1120,40 @@ VIEW.trakt = () => {
     card('Per uke de startet', table(FN.weeks, [['wk', 'Uke fra', v => esc(String(v).slice(0, 10))], ['start', 'Startet'], ['catch', 'Fangst', (v, x) => r(v, x.start)], ['land1', '1. levering', (v, x) => r(v, x.start)],
       ['land3', '3. levering', (v, x) => r(v, x.start)], ['reg', 'Registrert', (v, x) => r(v, x.start)], ['d1', 'Dag 1', (v, x) => r(v, x.d1n)], ['d7', 'Dag 7', (v, x) => r(v, x.d7n)], ['d30', 'Dag 30', (v, x) => r(v, x.d30n)],
       ['tier', 'Trinn ≤ dag 7', (v, x) => v == null ? '–' : r(v, x.start)]]),
-      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + tuView() + ttView() + hbView() + rgView();
+      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + stView() + tuView() + ttView() + hbView() + rgView();
 };
+// ---------- the opening's anonymous count (supabase/migrations/20261201230000_steg.sql; the game's js/steg.js; Jonas 01.12.2026) ----------
+// Every new visitor, also those who never consent to the statistics: how many reached each step of the first minute and the first trip,
+// per kind of browser (TikTok's own, Instagram's, Facebook's, a plain one) and per link (?fra=, one per video or ad). Nothing about who.
+// «Besøk med lenke» counts only visits by a link or inside an app (a plain visit is mostly a player coming back); the rest are new games.
+// (the first minute, then every step of the first trip in the guide's order, TUT_STEPS below, with «t_» before the id as the game sends it)
+const ST_HEAD = [['page', 'Besøk med lenke eller i app'], ['new', 'Nytt spill på enheten'], ['guest', 'Gjestekonto'], ['envelope', 'Konvolutten vist'], ['opened', 'Konvolutten åpnet'],
+  ['take', '«Ta over»'], ['pick', '«Start her»'], ['map', 'Kartet lastet'], ['naust', 'Naustet i 3D'], ['no3d', 'Uten 3D (ga opp naustet)']];
+const stSteps = () => [...ST_HEAD, ...TUT_STEPS.flatMap(([id, nm]) => id === 'fish' ? [['t_fish', 'Første tur: ' + nm], ['catch1', 'Første fisk om bord']] : [['t_' + id, 'Første tur: ' + nm]]), ['done', 'Første tur ferdig']];
+const ST_VIA = [['tiktok', 'TikTok'], ['insta', 'Instagram'], ['fb', 'Facebook'], ['web', 'Nettleser']];
+let STP = null, STP_DAYS = 14;
+async function stLoad(){ await null; try { STP = DEMO ? stDemo() : await rpc('admin_steps', {days:STP_DAYS}); } catch (e){ STP = {err:e.message}; } if (TAB === 'trakt') render(); }
+function stDemo(){ const out = [], d = new Date().toISOString().slice(0, 10); let n = 300;
+  for (const [k] of stSteps()){ n = Math.round(n * (k === 'no3d' ? 0.05 : 0.93)); out.push({d, step:k, via:'tiktok', src:'tt-trailer', n}, {d, step:k, via:'web', src:'', n:Math.round(n * 0.4)}); } return out; }
+function stView(){
+  if (!STP){ stLoad(); return '<p class="note">Henter …</p>'; }
+  if (STP.err) return card('Første minutt (anonymt)', '<p class="warn">' + esc(STP.err) + '</p>', 'Er migreringen supabase/migrations/20261201230000_steg.sql kjørt?');
+  const sum = (f) => { const o = {}; for (const r of STP) if (f(r)) o[r.step] = (o[r.step] || 0) + (r.n || 0); return o; };
+  const all = sum(() => true), byV = Object.fromEntries(ST_VIA.map(([v]) => [v, sum(r => r.via === v)])), base = Math.max(1, all.new || 0);
+  let prev = null;
+  const rows = stSteps().map(([k, nm]) => { const n = all[k] || 0, w = Math.round(n / base * 100), of = prev && k !== 'page' && k !== 'new' && k !== 'no3d' ? Math.round(n / prev * 100) + ' %' : '';
+    if (k !== 'page' && k !== 'no3d') prev = n || prev;
+    return '<tr><td>' + esc(nm) + ' <span class="note">' + k + '</span></td><td>' + nf(n, 0) + '</td><td style="width:28%"><div class="bar"><i style="width:' + Math.min(100, w) + '%"></i></div></td><td class="note" style="white-space:nowrap">' + (k === 'page' ? '' : w + ' %') + '</td><td class="note" style="white-space:nowrap">' + of + '</td>' +
+      ST_VIA.map(([v]) => '<td>' + nf(byV[v][k] || 0, 0) + '</td>').join('') + '</tr>'; }).join('');
+  const srcs = {}; for (const r of STP) if (r.src){ const x = srcs[r.src] = srcs[r.src] || {}; x[r.step] = (x[r.step] || 0) + (r.n || 0); }
+  const srcRows = Object.entries(srcs).sort((a, b) => (b[1].page || 0) - (a[1].page || 0)).slice(0, 30).map(([sname, x]) => ({src:sname, page:x.page || 0, new:x.new || 0, take:x.take || 0, naust:x.naust || 0, catch1:x.catch1 || 0, land:x.t_land || 0}));
+  const pct = (v, x) => nf(v, 0) + (x.new ? ' <span class="note" style="white-space:nowrap">' + Math.round(v / x.new * 100) + ' %</span>' : '');
+  return card('Første minutt og første tur (anonymt, alle nye)', '<p class="note">Siste ' + STP_DAYS + ' dager. Teller hvert steg én gang per side, for alle nye, også dem som ikke deler statistikk. Ingenting om hvem. Prosent av «Nytt spill».</p>' +
+      '<table><tr><th>Steg</th><th>Antall</th><th></th><th>Av nye</th><th>Av forrige</th>' + ST_VIA.map(([, n]) => '<th>' + n + '</th>').join('') + '</tr>' + rows + '</table>',
+      '«Nytt spill på enheten» er et spill uten lagring og uten gjest på enheten fra før. «Besøk med lenke» kan være høyere: den teller også spillere som kommer tilbake via en lenke, og en side som lastes på nytt. «Nytt spill» fra Innstillinger teller trinnene i første tur uten å telle som nytt. Hvem som helst kan kalle tellingen, så tallene viser hvor folk går, ikke eksakte hoder.') +
+    card('Per lenke (?fra=)', table(srcRows, [['src', 'Lenke', v => esc(v)], ['page', 'Besøk'], ['new', 'Nytt spill'], ['take', '«Ta over»', pct], ['naust', 'Naustet', pct], ['catch1', 'Første fisk', pct], ['land', 'Levert', pct]]),
+      'Én lenke per video eller annonse, for eksempel detstorebla.no/?fra=tt-fratil-v2. Prosent av «Nytt spill» fra den lenka.');
+}
 // ---------- the first trip's steps (supabase/migrations/20261010100000_tut_steps.sql; the game's ui/07b-first-trip.js; docs/onboarding.md) ----------
 // Each step of the guided first trip in the game's order: how many reached it of those who began the guide, and the median real
 // seconds it took. Where the count falls off, or the seconds pile up, is where the guide is changed next.

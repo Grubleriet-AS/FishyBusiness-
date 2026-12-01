@@ -215,6 +215,9 @@ async function cloudGate(){
   }
   // a new player: the envelope at once, as a guest (a device signed in before meets the gate below)
   if (!CLOUD.user && !localStorage.getItem(CLOUD_SIGNED)){
+    // the opening's anonymous count (js/steg.js): «new» and «guest» only for a game new on this device (no game and no guest of its own;
+    // every guest comes this way at each start), and «new» only once past the app's question below (a sign-in from there is not new)
+    const fresh = !localStorage.getItem(KEY) && !localStorage.getItem(GUEST_KEY);
     // the app on the home screen keeps its own storage (an iPhone keeps it apart from Safari's; Adrian 13.10.2026: «når æ starte appen så
     // begynne æ med far sitt brev»): with nothing on it yet, the player is asked first whether they have played before
     if (appMode() && !localStorage.getItem(KEY) && !localStorage.getItem(GUEST_KEY)){
@@ -226,8 +229,10 @@ async function cloudGate(){
         document.getElementById('cgNew').onclick = () => { cloudGateHide(); res(); };
       });
     }
+    if (fresh && typeof DSB_STEP === 'function') DSB_STEP('new');
     try { await guestStart(); }
     catch (e){ console.error(e); CLOUD.on = false; return; }   // no anonymous sign-in to be had (no network): the game on the device alone
+    if (fresh && typeof DSB_STEP === 'function') DSB_STEP('guest');
     try { const h = await cloudRpc('tm_hello', {meta:cloudMeta()}); CLOUD.consent = h ? h.consent : null; } catch (e){ console.error(e); }
     if (typeof bootgReport === 'function') bootgReport();   // a start before that locked: told now (11-boot.js BOOTG)
     return;
