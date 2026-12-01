@@ -13,9 +13,12 @@
 // The sea-going ships have their own radar as part of the ship (EQUIP's note: they cannot fit the bought ones), 'ship' below.
 const RADAR = {
   kinds:{
-    radar:{nm:6, beam:3.9, h:3.5, small:2.5},     // the radome on the wheelhouse roof (up to 12 m)
-    radarA:{nm:8, beam:1.9, h:6, small:3.5},      // the open array on the mast (10-21 m)
-    ship:{nm:8, beam:1.2, h:12, small:4}},        // the ship's own (from 21 m, where radarA no longer fits)
+    radar:{nm:6, beam:3.9, h:3.5, small:2.5, bird:2.5},     // the radome on the wheelhouse roof (up to 12 m)
+    radarA:{nm:8, beam:1.9, h:6, small:3.5, bird:6},      // the open array on the mast (10-21 m)
+    ship:{nm:8, beam:1.2, h:12, small:4, bird:6}},        // the ship's own (from 21 m, where radarA no longer fits)
+  // bird: how far (nm) the radar's bird mode sees a feeding flock of seabirds (steg 182): radomes 1.5-3 nm, open arrays 5-8 nm
+  // (Furuno: 4-6 nm in good conditions, furuno.com/en/technology/radar/display; skippers in Salt Water Sportsman: a DRS4D-NXT radome
+  // about 2 nm, an open array about 5 nm, «open arrays beat radomes»; Simrad Halo20+ radome 1.5 nm on diving gannets)        // the ship's own (from 21 m, where radarA no longer fits)
   rpm:24,          // the antenna's turns a minute (real time: the antenna is a thing on board, not a clock in the world)
   spokes:360,      // the picture's bearings (a degree each)
   bins:80,         // the steps out along a bearing
@@ -91,6 +94,18 @@ function radarLandCore(q){
   if (!(q.x >= MAPB.x0 && q.y >= MAPB.y0 && q.x < MAPB.x1 && q.y < MAPB.y1)) return true;
   if (mapSimAt(q)){ try { return landNat0(q); } catch (e){ /* the block is not in: the core below */ } }
   return isLandFar(q);
+}
+// the flocks of seabirds the radar sees from p (steg 182, core/12s-fugl.js): within its bird range, the bigger flocks a little further
+// (the range grows with the root of the flock's size against 40 birds), and not in the land's shadow (shadowAt as radarTargets)
+function radarFlocks(k, p, flocks, shadowAt, gs){
+  const R = RADAR.kinds[k], out = []; if (!R || !p) return out; gs = gs || 1;
+  for (const f of flocks || []){
+    const dx = f.p.x - p.x, dy = f.p.y - p.y, rng = Math.hypot(dx, dy) / gs, brg = Math.atan2(dx, -dy);
+    if (rng > R.bird * NM * Math.min(1.3, Math.sqrt(Math.max(1, f.n) / 40))) continue;
+    if (shadowAt && rng > shadowAt(brg)) continue;
+    out.push({id:f.id, p:f.p, n:f.n, rng, brg, str:f.str});
+  }
+  return out;
 }
 // the ARPA's alarm: a target with a risk of collision within the window (game minutes; the warning's, SJV.TW, or SJV.TWF in fog)
 function radarDanger(t, win){ return !!(t && t.risk && t.tcpa > 0 && t.tcpa <= win); }
