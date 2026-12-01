@@ -1,0 +1,230 @@
+-- Steg 178 U1 (01.12.2026, Jonas' økt; docs/planer/utestenging.md): two warnings, then the account is closed.
+--
+-- Jonas 01.12.2026, after the account that wrote 999 999 999 kr into its save 17 minutes after it was set back: «Burde vi innføre et
+-- ban-system som gir spilleren opp til 2 advarseler og deretter banlyser e-postadressen eller noe sånt?», and «Sjekk opp det juridiske
+-- og start arbeidet.»
+--
+-- What counts is a proof only: a mark of the kind 'bok' (20261130150000_bokrevisjon.sql, a break in the chain of balances or a drift
+-- that rose), whatever its size. Each new mark is one warning (strikes); the same breach read again is not a new mark (save_audit.sig),
+-- and a mark the admin takes away as wrong («Fjern merket») takes its warning back. A warning counts for ban_cfg.strike_days.
+--   warning 1 and 2   the save is set back as before (bok_restore), and the row 'tilbake' the game reads carries the number
+--                     (fixes.data: strike, max), so the game can say «Advarsel 1 av 2»
+--   the third proof   a proposal in bans ('forslag'). Closing an account has a legal effect (GDPR art. 22; players from 13 years):
+--                     a person decides in /admin (admin_ban_set), unless the switch ban_cfg.auto is on (off)
+--   closed ('aktiv')  the account cannot write what the world shares: the statement trigger ban_block on the tables the game writes
+--                     refuses with 'banned' (save_put4 and every other function unchanged). Feedback (the appeal), errors, the
+--                     player row and deleting the account still work. A mark 'ban' in cheat_flags keeps it out of the lists, and
+--                     ban_state() tells the game why and when
+-- The email's keyed hash (bans.email_hmac) is filled by U2 (the Edge Function, WorkOS); it is cleared when the ban ends.
+-- bans has no foreign key to players: a closed account that is deleted keeps its row, so the email can be known again (U2).
+-- Only additions: three tables, new functions, triggers, one more kind in cheat_flags' check, a daily cron job.
+
+create table if not exists public.ban_cfg (
+  id boolean primary key default true check (id),
+  auto boolean not null default false,        -- off: the server proposes and a person closes
+  max_strikes int not null default 2,         -- warnings before the proof that proposes closing
+  strike_days int not null default 365,       -- how long a warning counts
+  keep_days int not null default 730,         -- how long a closing (and the email's hash) stands
+  from_at timestamptz default now());         -- warnings before this do not count (the terms, U4)
+insert into public.ban_cfg (id) values (true) on conflict do nothing;
+
+create table if not exists public.strikes (
+  id bigint generated always as identity primary key,
+  player_id text not null references public.players (id) on delete cascade,
+  flag_id bigint, at timestamptz not null default now(), revoked_at timestamptz, note text);
+create index if not exists strikes_player on public.strikes (player_id);
+
+create table if not exists public.bans (
+  id bigint generated always as identity primary key,
+  player_id text not null,
+  status text not null default 'forslag' check (status in ('forslag', 'aktiv', 'avvist', 'opphevet', 'utlopt')),
+  reason jsonb not null default '{}'::jsonb,
+  at timestamptz not null default now(), set_at timestamptz, set_by text, ended_at timestamptz, ended_by text, note text,
+  email_hmac text);
+create unique index if not exists bans_open on public.bans (player_id) where status in ('forslag', 'aktiv');
+create index if not exists bans_hmac on public.bans (email_hmac) where email_hmac is not null;
+
+alter table public.ban_cfg enable row level security;
+alter table public.strikes enable row level security;
+alter table public.bans enable row level security;
+revoke all on public.ban_cfg, public.strikes, public.bans from public, anon, authenticated;
+
+alter table public.cheat_flags drop constraint if exists cheat_flags_kind_check;
+alter table public.cheat_flags add constraint cheat_flags_kind_check check (kind in ('cash', 'land', 'lop', 'old', 'bok', 'ban'));
+
+create or replace function public.banned(p text) returns boolean language sql stable security definer set search_path = public as $$
+  select p is not null and exists (select 1 from bans b where b.player_id = p and b.status = 'aktiv') $$;
+
+-- the warnings that count now
+create or replace function public.strikes_live(p text) returns int language sql stable security definer set search_path = public as $$
+  select count(*)::int from strikes s, ban_cfg c
+   where s.player_id = p and s.revoked_at is null and s.at > now() - make_interval(days => c.strike_days) and s.at >= coalesce(c.from_at, '-infinity'::timestamptz) $$;
+
+-- a proposal set, by the admin or by the switch: the account is out of the lists from now on
+create or replace function public.ban_activate(bid bigint, who text) returns boolean language plpgsql security definer set search_path = public as $$
+declare b bans;
+begin
+  update bans set status = 'aktiv', set_at = now(), set_by = who where id = bid and status = 'forslag' returning * into b;
+  if b.id is null then return false; end if;
+  if exists (select 1 from players x where x.id = b.player_id) then perform cheat_flag(b.player_id, 'ban', 0, jsonb_build_object('ban', b.id)); end if;
+  return true;
+end $$;
+
+create or replace function public.ban_end(bid bigint, st text, who text, why text) returns boolean language plpgsql security definer set search_path = public as $$
+declare b bans;
+begin
+  update bans set status = st, ended_at = now(), ended_by = who, note = coalesce(why, note), email_hmac = null
+   where id = bid and status in ('forslag', 'aktiv') returning * into b;
+  if b.id is null then return false; end if;
+  update cheat_flags set cleared_at = now() where player_id = b.player_id and kind = 'ban' and cleared_at is null;
+  return true;
+end $$;
+
+-- a new mark 'bok' is one warning; the one past the last warning proposes closing
+create or replace function public.strike_on_flag() returns trigger language plpgsql security definer set search_path = public as $$
+declare c ban_cfg; n int; bid bigint;
+begin
+  if new.kind <> 'bok' then return null; end if;
+  select * into c from ban_cfg limit 1;
+  insert into strikes (player_id, flag_id, at) values (new.player_id, new.id, now());
+  n := strikes_live(new.player_id);
+  if n > c.max_strikes and not exists (select 1 from bans b where b.player_id = new.player_id and b.status in ('forslag', 'aktiv')) then
+    insert into bans (player_id, reason) values (new.player_id, jsonb_build_object('strikes', n,
+      'flags', (select coalesce(jsonb_agg(jsonb_build_object('flag', s.flag_id, 'at', s.at) order by s.at), '[]'::jsonb) from strikes s
+                 where s.player_id = new.player_id and s.revoked_at is null and s.at > now() - make_interval(days => c.strike_days) and s.at >= coalesce(c.from_at, '-infinity'::timestamptz))))
+      returning id into bid;
+    if c.auto then perform ban_activate(bid, 'auto'); end if;
+  end if;
+  return null;
+end $$;
+drop trigger if exists cheat_flags_strike on public.cheat_flags;
+create trigger cheat_flags_strike after insert on public.cheat_flags for each row execute function public.strike_on_flag();
+
+-- «Fjern merket» by the admin: a mark 'bok' taken away as wrong takes its warning back (the audit itself takes marks away when an
+-- account comes back whole, or after the admin's 'nullstill': those warnings stand); a mark 'ban' taken away ends the closing
+create or replace function public.strike_on_clear() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.cleared_at is null or old.cleared_at is not null or not is_admin() then return null; end if;
+  if new.kind = 'bok' then
+    update strikes set revoked_at = now(), note = 'Fjern merket' where flag_id = new.id and revoked_at is null;
+    update bans set status = 'avvist', ended_at = now(), ended_by = pid(), note = 'Fjern merket' where player_id = new.player_id and status = 'forslag'
+       and strikes_live(new.player_id) <= (select c.max_strikes from ban_cfg c limit 1);
+  elsif new.kind = 'ban' then
+    perform ban_end(b.id, 'opphevet', pid(), 'Fjern merket') from bans b where b.player_id = new.player_id and b.status = 'aktiv';
+  end if;
+  return null;
+end $$;
+drop trigger if exists cheat_flags_strike_clear on public.cheat_flags;
+create trigger cheat_flags_strike_clear after update of cleared_at on public.cheat_flags for each row execute function public.strike_on_clear();
+
+-- the row the game is told with that its save was set back carries the warning's number (ui/10w-fix.js)
+create or replace function public.strike_on_fix() returns trigger language plpgsql security definer set search_path = public as $$
+declare n int; m int;
+begin
+  if new.kind <> 'tilbake' then return new; end if;
+  n := strikes_live(new.player_id);
+  if n > 0 then
+    select c.max_strikes into m from ban_cfg c limit 1;
+    new.data := coalesce(new.data, '{}'::jsonb) || jsonb_build_object('strike', n, 'max', m,
+      'ban', exists (select 1 from bans b where b.player_id = new.player_id and b.status in ('forslag', 'aktiv')));
+  end if;
+  return new;
+end $$;
+drop trigger if exists fixes_strike on public.fixes;
+create trigger fixes_strike before insert on public.fixes for each row execute function public.strike_on_fix();
+
+-- the closed account's own writes are refused, once per statement (the server's own work has no player: pid() is null)
+create or replace function public.ban_block() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if banned(pid()) then raise exception 'banned'; end if;
+  return null;
+end $$;
+do $$ declare t text; begin
+  foreach t in array array['saves', 'save_hist', 'landings', 'landing_q', 'catches', 'listings', 'bids', 'broker_ledger', 'broker_wish', 'km_wish',
+    'lag_members', 'lag_posts', 'friend_req', 'friends', 'friend_codes', 'guestbook', 'hails', 'pub_greets', 'pub_rounds', 'names', 'profiles',
+    'avatars', 'logos', 'berths', 'presence', 'lop_runs', 'lop_legs', 'tows', 'referrals', 'ref_codes', 'reg_claims', 'reg_held', 'reg_rights',
+    'gear_sets', 'shared_marks', 'guest_links', 'news', 'purchases'] loop
+    if to_regclass('public.' || t) is not null then
+      execute format('drop trigger if exists ban_block on public.%I', t);
+      execute format('create trigger ban_block before insert or update on public.%I for each statement execute function public.ban_block()', t);
+    end if;
+  end loop;
+end $$;
+
+-- the game: is this account closed, why, and the warnings that count (U3)
+create or replace function public.ban_state() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare p text := pid(); b bans; c ban_cfg;
+begin
+  if p is null then return jsonb_build_object('ok', false); end if;
+  select * into c from ban_cfg limit 1;
+  select * into b from bans x where x.player_id = p and x.status = 'aktiv' order by x.id desc limit 1;
+  return jsonb_build_object('ok', true, 'banned', b.id is not null, 'at', b.set_at, 'strikes', strikes_live(p), 'max', c.max_strikes,
+    'proposed', exists (select 1 from bans x where x.player_id = p and x.status = 'forslag'),
+    'why', case when b.id is not null then 'bok' end,
+    'until', case when b.id is not null then b.set_at + make_interval(days => c.keep_days) end);
+end $$;
+
+-- ---------- admin (is_admin() with aal2 only) ----------
+create or replace function public.admin_ban_list() returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'admin only'; end if;
+  return jsonb_build_object('cfg', (select to_jsonb(c) - 'id' from ban_cfg c limit 1),
+    'bans', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'player', b.player_id, 'status', b.status, 'reason', b.reason, 'at', b.at,
+               'set_at', b.set_at, 'set_by', b.set_by, 'ended_at', b.ended_at, 'note', b.note, 'hmac', b.email_hmac is not null,
+               'name', (select coalesce(s.summary ->> 'company', s.summary ->> 'name') from saves s where s.player_id = b.player_id)) order by b.id desc), '[]'::jsonb)
+             from (select * from bans order by id desc limit 100) b),
+    'strikes', (select coalesce(jsonb_agg(jsonb_build_object('player', s.player_id, 'n', s.n, 'last', s.last)), '[]'::jsonb)
+                from (select player_id, count(*) n, max(at) last from strikes where revoked_at is null group by player_id order by max(at) desc limit 100) s));
+end $$;
+
+-- a proposal closed (ok) or turned down (not ok)
+create or replace function public.admin_ban_set(bid bigint, ok boolean, why text default null) returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'admin only'; end if;
+  if ok then
+    update bans set note = coalesce(why, note) where id = bid and status = 'forslag';
+    return ban_activate(bid, pid());
+  end if;
+  return ban_end(bid, 'avvist', pid(), why);
+end $$;
+
+create or replace function public.admin_ban_lift(bid bigint, why text default null) returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'admin only'; end if;
+  return ban_end(bid, 'opphevet', pid(), why);
+end $$;
+
+create or replace function public.admin_ban_cfg(auto boolean default null, max_strikes int default null, from_at timestamptz default null) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'admin only'; end if;
+  update ban_cfg c set auto = coalesce(admin_ban_cfg.auto, c.auto), max_strikes = least(greatest(coalesce(admin_ban_cfg.max_strikes, c.max_strikes), 0), 5),
+    from_at = coalesce(admin_ban_cfg.from_at, c.from_at);
+  return (select to_jsonb(c) - 'id' from ban_cfg c limit 1);
+end $$;
+
+-- every day: a closing ends after keep_days (and the email's hash with it); old warnings and ended rows go
+create or replace function public.ban_tidy() returns void language plpgsql security definer set search_path = public as $$
+declare c ban_cfg;
+begin
+  select * into c from ban_cfg limit 1;
+  perform ban_end(b.id, 'utlopt', 'tidy', null) from bans b where b.status = 'aktiv' and b.set_at < now() - make_interval(days => c.keep_days);
+  delete from bans b where b.status in ('avvist', 'opphevet', 'utlopt') and coalesce(b.ended_at, b.at) < now() - make_interval(days => c.keep_days);
+  delete from strikes s where s.at < now() - make_interval(days => c.keep_days)
+     and not exists (select 1 from bans b where b.player_id = s.player_id and b.status in ('forslag', 'aktiv'));
+end $$;
+
+revoke all on function public.banned(text), public.strikes_live(text), public.ban_activate(bigint, text), public.ban_end(bigint, text, text, text),
+  public.strike_on_flag(), public.strike_on_clear(), public.strike_on_fix(), public.ban_block(), public.ban_state(), public.admin_ban_list(),
+  public.admin_ban_set(bigint, boolean, text), public.admin_ban_lift(bigint, text), public.admin_ban_cfg(boolean, int, timestamptz), public.ban_tidy()
+  from public, anon, authenticated;
+grant execute on function public.ban_state(), public.admin_ban_list(), public.admin_ban_set(bigint, boolean, text), public.admin_ban_lift(bigint, text),
+  public.admin_ban_cfg(boolean, int, timestamptz) to authenticated;
+
+do $$ begin
+  perform cron.unschedule('dsb-ban-tidy');
+exception when others then null; end $$;
+do $$ begin
+  perform cron.schedule('dsb-ban-tidy', '17 3 * * *', $c$ select public.ban_tidy(); $c$);
+exception when others then raise notice 'pg_cron is not enabled: ban_tidy is not scheduled';
+end $$;
