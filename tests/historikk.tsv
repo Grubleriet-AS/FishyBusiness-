@@ -6893,3 +6893,6 @@
 2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	vesseltest	OK	7	lite	alene	
 2026-12-01 18:38	ccr-b54a158a-5jgb66	8027367+	kvotemarkedtest	OK	27	lite	samtidig	
 2026-12-01 18:38	ccr-b54a158a-5jgb66	8027367+	boktest	OK	9	lite	samtidig	
+2026-12-01 19:17	ccr-b54a158a-5jgb66	b63b1a8+	profiltest	OK	43	lite	samtidig	
+2026-12-01 19:17	ccr-b54a158a-5jgb66	b63b1a8+	posttest	OK	22	lite	samtidig	
+2026-12-01 19:32	ccr-b54a158a-5jgb66	0ba8518+	batkjoptest	OK	5	lite	alene	

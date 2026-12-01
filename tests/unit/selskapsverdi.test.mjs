@@ -23,6 +23,18 @@ export default function (t){
   S.licFree = []; if (S.cur === v.id) S.lic = null; else v.lic = null;
   // a year on, the book value is 14 % less, as the books
   S.saldo[v.id] = Math.round(saldoOf(v) * (1 - TAX.dep)); t.eq(companyWorth().boats, Math.round(Math.round(price * TAX.depF) * (1 - TAX.dep)), 'et år senere: 14 % avskrevet');
+  // an ocean vessel bought on the bank's 80 %: the permit at what the purchase paid for it (havValue in havPrice), not only its cod
+  // (the kontroll 01.12.2026: the snow crab vessel stood 13 mill. kr below zero, the autoliner 13)
+  for (const [ty, id] of [['snokrabbe', 'krab'], ['autoliner', 'konv']]){
+    const H = S.t / 60, O = K.havOffer(id, H), hp = K.havPrice(ty, H); vget(v, 'boat').type = ty; delete S.saldo[v.id];
+    const hl = {id, hav:true, hl:K.HAVLIC[id].no, kf:O.kf, since:yearH(H)}; if (S.cur === v.id) S.lic = hl; else v.lic = hl;
+    S.cash = 0; S.loan = {bal:Math.round(hp * 0.8), rate:0.069, pay:1, next:0};
+    t.near(companyWorth().worth, Math.round(hp * 0.2), 200000, ty + ' kjøpt på lån: verdien er egenkapitalen (' + companyWorth().worth + ' kr av ' + hp + ')');
+  }
+  if (S.cur === v.id) S.lic = null; else v.lic = null; vget(v, 'boat').type = type; delete S.saldo[v.id];
+  // a vessel whose figures cannot be read is left out, not the whole worth
+  S.loan = null; S.cash = 1000; const v2 = {id:'vX', boat:{type:'finnes-ikke'}}; S.fleet.push(v2); const w2 = companyWorth(); S.fleet.pop();
+  t.eq(w2.worth, companyWorth().worth, 'en båt med ukjent type hoppes over, resten teller (' + w2.worth + ' kr)');
   // with no loans
   S.loan = null; t.eq(companyWorth().debt, 0, 'uten lån: ingen gjeld');
 }
