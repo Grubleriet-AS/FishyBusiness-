@@ -423,14 +423,22 @@ function rulesAt(q){
   // Kamøyfjorden and Magerøysundet south-east of its line, is the quota area, for vessels registered in Finnmark whose owner lives there;
   // west of it the fishing is free: no quota and no minimum size, but all king crab caught must be landed (§ 5: it is forbidden to put
   // it back) and the pots must be without escape vents. Closed 1-9 November 2026 in the box 71°09′-71°14′ N, 25°20′-26° E (§ 10).
-  if (sp === 'krabbe' && (!gear || gear === 'teiner')){
+  if ((sp === 'krabbe' || sp === 'taskekrabbe') && (!gear || gear === 'teiner')){
     // høstingsforskriften § 27 (H3a, read 06.11.2026): no vessel over 21.5 m with pots for king crab «eller annen krabbe» within 4 nm of the
     // baselines along the coast from Sweden to Russia, and none over 21.35 m within 6 nm in Finnmark from 1 November to 31 March (no
     // boat of the game is that big yet: kyst21 is 21 m; the snow crab vessel cannot rig for king crab)
     const kyst = !ruSea(p) || ruSea(p) === 'no', fm = hom === '03' || hom === '04';
     if (kyst && len > 21.5 && (inBL || nm < 4)) add('no', 'f27', 'Fartøy over 21,5 m kan ikke fangste krabbe med teiner innenfor 4 nm av grunnlinjene.', 'Vessels over 21.5 m may not take crab with pots within 4 nm of the baselines.', 'Høstingsforskriften § 27', RU_HF, true);
     else if (kyst && fm && len > 21.35 && (inBL || nm < 6) && ruIn2(md, 1101, 331)) add('no', 'f27b', 'Fra 1. november til 31. mars kan fartøy over 21,35 m ikke fangste krabbe med teiner innenfor 6 nm av grunnlinjene i Finnmark.', 'From 1 November to 31 March vessels over 21.35 m may not take crab with pots within 6 nm of the baselines in Finnmark.', 'Høstingsforskriften § 27', RU_HF, true);
-    if (kcQuota(ll)) add('no', 'kc2', 'Kvoteregulert område for kongekrabbe: bare båter registrert i Finnmark, med eier bosatt der i minst to år.', 'The quota area for king crab: only vessels registered in Finnmark, with an owner who has lived there for at least two years.', 'J-136-2026 § 2', RU_KC1, true);
+    // (MK2, steg 179) where there is no king crab, the crab in the pots is the brown crab: no quota and no limit on pots for the commercial
+    // fisher, the minimum size by the carapace (høstingsforskriften § 47 nr. 28-29), escape vents (§ 29: 80 mm; 70 mm for the commercial
+    // fisher from Rogaland to Sweden; Trøndelag and Nordland's commercial fishers exempt) and the release opening with cotton thread
+    // (the commercial fisher in Trøndelag and Nordland is exempt from the vents, § 29, except in statistical area 00-38, not drawn here; the
+    // line between Møre og Romsdal and Trøndelag at 63.2° N on the coast is the game's). Shown where the notes have brown crab (taskeAv)
+    const tkHere = kingArea(p) < 0.01 && taskeAv(lokOfCell(p), H) > 0, tkVent = ll.lat < 63.2 ? (taskeSouth(p) ? ['fluktåpninger på minst 70 mm', 'escape vents of at least 70 mm'] : ['fluktåpninger på minst 80 mm', 'escape vents of at least 80 mm']) : null;
+    if (tkHere) add('ok', 'tk47', 'Taskekrabbe: ingen kvote. Minstemål ' + (taskeSouth(p) ? '11 cm' : '13 cm') + ' over skallet' + (taskeSouth(p) ? ' fra Rogaland til svenskegrensa' : '') + '; mindre krabbe slippes ut. Teinene skal ha ' + (tkVent ? tkVent[0] + ' og ' : '') + 'rømmingshull med bomullstråd' + (tkVent ? '' : ' (yrkesfiskere i Trøndelag og Nordland trenger ikke fluktåpninger)') + '.', 'Brown crab: no quota. Minimum size ' + (taskeSouth(p) ? '11 cm' : '13 cm') + ' across the carapace' + (taskeSouth(p) ? ' from Rogaland to the Swedish border' : '') + '; smaller crab is let go. The pots must have ' + (tkVent ? tkVent[1] + ' and ' : '') + 'a release opening with cotton thread' + (tkVent ? '' : ' (commercial fishers in Trøndelag and Nordland need no escape vents)') + '.', 'Høstingsforskriften §§ 29 og 47', RU_HF);
+    else if (sp === 'taskekrabbe'){}   // (brown crab asked for where there is none: nothing of the king crab's)
+    else if (kcQuota(ll)) add('no', 'kc2', 'Kvoteregulert område for kongekrabbe: bare båter registrert i Finnmark, med eier bosatt der i minst to år.', 'The quota area for king crab: only vessels registered in Finnmark, with an owner who has lived there for at least two years.', 'J-136-2026 § 2', RU_KC1, true);
     else {
       if (ruIn2(md, 1101, 1109) && ll.lat > 71.15 && ll.lat < 71.2334 && ll.lon > 25.3333 && ll.lon < 26) add('no', 'kc10', 'Stengt for kongekrabbe 1.–9. november (71°09′–71°14′ N, 25°20′–26° Ø).', 'Closed to king crab 1–9 November (71°09′–71°14′ N, 25°20′–26° E).', 'J-138-2026 § 10', RU_KC2, true);
       add('ok', 'kc5', 'Fritt fiske etter kongekrabbe vest for 26° Ø: ingen kvote og intet minstemål, men all kongekrabbe skal landes, og teinene skal være uten fluktåpning.', 'Free king crab fishing west of 26° E: no quota and no minimum size, but all king crab must be landed, and the pots must be without escape vents.', 'J-138-2026 § 5', RU_KC2);
@@ -538,7 +546,7 @@ const RU_SHORT = {lb28:['Lange og brosme over 28 m', 'Ling and tusk over 28 m'],
   oslog:['Bare håndredskap her', 'Hand gear only here'], lopp:['Verneområde', 'Protected area'], kv39:['Kveita er fredet', 'Halibut is protected'], kv40:['Forbudsområde for kveite', 'No-fishing area for halibut'],
   uer39:['Uer er ikke lov', 'Redfish not allowed'], f33:['Høyst 5 000 kroker', 'At most 5,000 hooks'], f33a:['Høyst 80 torskegarn', 'At most 80 cod nets'], j32by:['Bifangst høyst 20 %', 'Bycatch at most 20%'],
   lofot:['Felleshav: om bord 10–17', 'Common ground: aboard 10–17'], raet:['Raet: egne regler', 'Raet: own rules'], oslot:['Høyst 10 teiner', 'At most 10 pots'],
-  kc2:['Kvoteområde for kongekrabbe', 'King crab quota area'], kc10:['Stengt for kongekrabbe', 'Closed to king crab'], kc5:['Fritt fiske: alt landes', 'Free fishing: land all'],
+  kc2:['Kvoteområde for kongekrabbe', 'King crab quota area'], kc10:['Stengt for kongekrabbe', 'Closed to king crab'], kc5:['Fritt fiske: alt landes', 'Free fishing: land all'], tk47:['Taskekrabbe: minstemål', 'Brown crab: minimum size'],
   bk1000:['Over 1000 m: egen tillatelse', 'Over 1000 m: permit needed'], bk5o:['Blåkveite: direktefiske åpent', 'Greenland halibut: open'], bk5c:['Blåkveite: bare bifangst', 'Greenland halibut: bycatch only'],
   bkB:['Blåkveite: krever blad B', 'Greenland halibut: needs blad B'], bk7:['Blåkveite: bare bifangst over 28 m', 'Greenland halibut: bycatch only over 28 m'],
   f31h:['Andre arter enn torsk er lov', 'Species other than cod allowed'], f31a:['Andre arter enn torsk er lov', 'Species other than cod allowed'], f33b:['Ingen krokgrense nå', 'No hook limit now'],

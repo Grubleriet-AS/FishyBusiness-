@@ -19,7 +19,7 @@ async def main():
           const rows = [...document.querySelectorAll('.gd-row')].map(x => x.dataset.sp), chips = document.querySelectorAll('.gd-mon button').length, now = document.querySelectorAll('.gd-mon button.now.on').length;
           return {home, rows, chips, now, n:PLAYSP.length}; })()""")
         print(json.dumps(r, ensure_ascii=False))
-        print(ok(r['home'] and len(r['rows']) == r['n'] == 11 and r['chips'] == 12 and r['now'] == 1), 'the app is on the home screen and opens on this month: eleven species (the mackerel from MK1), twelve month chips', [r['home'], len(r['rows']), r['chips'], r['now']])
+        print(ok(r['home'] and len(r['rows']) == r['n'] == 12 and r['chips'] == 12 and r['now'] == 1), 'the app is on the home screen and opens on this month: twelve species (the mackerel from MK1, the brown crab from MK2), twelve month chips', [r['home'], len(r['rows']), r['chips'], r['now']])
         # 2. the months, tapped: March has the skrei first; January has the halibut closed (and last); July the redfish open, the cod without skrei
         async def tap(sel):
             await pg.evaluate("sel => document.querySelector(sel).click()", sel); await pg.wait_for_timeout(120)
@@ -40,11 +40,11 @@ async def main():
         y = await pg.evaluate("""(() => ({rows:document.querySelectorAll('.gd-yrow[data-sp]').length, cells:document.querySelectorAll('.gd-yrow[data-sp] i').length,
           kcl:document.querySelectorAll('.gd-yrow[data-sp=kveite] i.cl').length, ucl:document.querySelectorAll('.gd-yrow[data-sp=uer] i.by').length, heads:document.querySelectorAll('.gd-yh button').length}))()""")
         print(json.dumps(y))
-        print(ok(y['rows'] == 11 and y['cells'] == 132 and y['kcl'] == 3 and y['ucl'] == 9 and y['heads'] == 12), 'the year view: eleven species by twelve months, the halibut closed in three, the redfish by-catch in nine', y)
+        print(ok(y['rows'] == 12 and y['cells'] == 144 and y['kcl'] == 3 and y['ucl'] == 9 and y['heads'] == 12), 'the year view: twelve species by twelve months, the halibut closed in three, the redfish by-catch in nine', y)
         # a letter in the header takes you to that month in the month view
         await tap('.gd-yh button[data-m="1"]')
         tb = await pg.evaluate("({tab:GUIDE.st.tab, m:GUIDE.st.m, rows:document.querySelectorAll('.gd-row').length})")
-        print(ok(tb['tab'] == 'mnd' and tb['m'] in (1, None) and tb['rows'] == 11), 'a letter in the year view takes you to that month in the month view', tb)
+        print(ok(tb['tab'] == 'mnd' and tb['m'] in (1, None) and tb['rows'] == 12), 'a letter in the year view takes you to that month in the month view', tb)
         # 4. the species card: the cod with the skrei, the Greenland halibut with its shelf edge, the king crab with its pots; the way back
         await tap('.gd-row[data-sp=torsk]')
         c = await pg.evaluate("""(() => { const t = document.querySelector('.ph-appv').innerText; return {cols:document.querySelectorAll('.gd-col').length, sk:document.querySelectorAll('.gd-col u.sk').length,
