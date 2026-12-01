@@ -76,9 +76,9 @@ async def main():
           inp.value = '123000'; dr.querySelector('[data-pa=repay][data-k=loan]').click(); const one = {bal:b0 - S.loan.bal, cash:c0 - S.cash};
           const inp2 = document.querySelector('#drawerBody #repayKr_loan'); inp2.value = '99999999'; document.querySelector('#drawerBody [data-pa=repay][data-k=loan]').click(); const two = {bal:b0 - (S.loan ? S.loan.bal : 0), cash:S.cash};
           PHONE.dact('bank', 'sub', {s:'regnskap'}); DOCK.redraw(); const t = document.getElementById('drawerBody').textContent;
-          return {inp:true, one, two, worth:/Verdien av rederiet/.test(t), spare:/Sparekonto/.test(t), note:/pengene på kontoen og sparekontoen, og et innbytte/.test(t)}; })()""")
-        print(ok(r5.get('inp') and r5['one'] == {'bal': 123000, 'cash': 123000} and r5['two']['cash'] < 1 and r5['two']['bal'] == 500000 and r5['worth'] and r5['spare'] and r5['note']),
-              'the bank: 123 000 kr paid down, then no more than the account holds; the balance says «Verdien av rederiet» with the savings', r5)
+          return {inp:true, one, two, worth:/Verdien av rederiet/.test(t), spare:/Sparekonto/.test(t), bok:/Båtene \(bokført\)/.test(t) && t.includes(kr(Math.abs(companyWorth().worth))), note:/pengene på kontoen og sparekontoen, og et innbytte/.test(t)}; })()""")
+        print(ok(r5.get('inp') and r5['one'] == {'bal': 123000, 'cash': 123000} and r5['two']['cash'] < 1 and r5['two']['bal'] == 500000 and r5['worth'] and r5['spare'] and r5['note'] and r5['bok']),
+              'the bank: 123 000 kr paid down, then no more than the account holds; the balance says «Verdien av rederiet» with the savings, at book value (companyWorth)', r5)
         # the Bank page open in the drawer and then in the phone (the kontroll 01.12.2026): the amount written in the phone is the one paid
         r5b = await pg.evaluate("""(() => { S.cash = 5e5; S.loan = {bal:9e6, rate:0.069, pay:80000, next:S.t + 9999}; PHONE.dact('bank', 'sub', {s:'konto'}); DOCK.close && DOCK.close(); DOCK.open('bank'); DOCK.close && DOCK.close();
           PHONE.show(true, 'bank'); PHONE.render(); const f = document.querySelector('#phone #repayKr_loan'), all = document.querySelectorAll('[id="repayKr_loan"]').length; if (!f) return {f:false, all};
