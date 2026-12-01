@@ -57,6 +57,11 @@ async def main():
         t4 = r4['txt'] or ''
         print(ok(r4['why'] == 'cap' and 'Slik er det regnet' in t4 and r4['after'] in t4 and r4['lim'] in t4 and ('Du mangler ' + r4['miss']) in t4 and 'hjelper ikke' in t4),
               'the bank lends no more: the fleet with the new boat, 80 % of it, the debt after and what is missing, and that paying down with your own money does not help', r4)
+        # «Neste mål»: with the equity there and the debt too large, the bar is not full and the line says so (the next right, the smallest, at 1,5 mill. kr: the equity is there, a loan is needed, and 60 mill. kr of debt is too much; a second boat, so the first steps of the ladder are past)
+        await pg.evaluate("(() => { S.loan.bal = 6e7; if (S.fleet.length < 2) newVesselObj('sjark', S.boat.port, null); })()"); await pg.evaluate(SHEET, [1.5e6, 'kyst21', 'h20', True])
+        r4b = await pg.evaluate("""(() => { const t = document.getElementById('drawerBody').textContent, w = [...document.querySelectorAll('#drawerBody .qbar i')].map(i => parseFloat(i.style.width));
+          return {line:/men gjelda ville blitt for stor/.test(t), widths:w}; })()""")
+        print(ok(r4b['line'] and all(x <= 95.0 for x in r4b['widths'][:1])), '«Neste mål»: the debt would be too large, and the bar for the boat is not full', r4b)
         # 5. the bank: any amount paid down, and the balance says «Verdien av rederiet» with the savings in it
         r5 = await pg.evaluate("""(() => { S.cash = 5e5; bankS().spare = 2e5; S.loan = {bal:9e6, rate:0.069, pay:80000, next:S.t + 9999}; DOCK.close && DOCK.close(); DOCK.open('bank');
           const dr = document.getElementById('drawerBody'), inp = dr.querySelector('#repayKr_loan'), b0 = S.loan.bal, c0 = S.cash; if (!inp) return {inp:false};
