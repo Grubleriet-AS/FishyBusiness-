@@ -4,6 +4,22 @@
 
 ---
 
+## 0. Det vi har lært så langt (1. desember 2026)
+
+To videoer er lagt ut på @det.store.bla, uten annonser:
+
+| Video | Dager ute | Visninger | Likes | Lagret | Delt | Kommentarer |
+|---|---|---|---|---|---|---|
+| Lanseringstraileren (17.11), åpner med «Et online fiskespill» | 14 | 16 426 | 579 (3,5 %) | 237 (1,4 %) | 157 (1,0 %) | 19 |
+| Nordlys over havna (27.11), ingen tekst som sier hva det er | 4 | 6 111 | 195 (3,2 %) | 44 (0,7 %) | 27 (0,4 %) | 14 |
+
+- **Traileren ble lagret og delt dobbelt så ofte som nordlysvideoen.** Lagring og deling er de sterkeste signalene. Traileren sier hva spillet er i første sekund; nordlysvideoen gjør det ikke, og den øverste kommentaren der er «Hvor spiller man dette?».
+- **Regel fra dette: hver video sier hva det er i starten og hvor man spiller på slutten.** Fest i tillegg en kommentar med adressen.
+- **Folk skriver adressen med å.** Kontoen har måttet svare «detstorebla.no, med A ikke Å på slutten». Si adressen tydelig i videoen, og vis den som tekst.
+- **TikTok foreslår søket «fishing barents sea» under traileren.** Seerne kobler spillet til fiskesimulatorer. Skriv «fiskespill» og «fishing game» i teksten under videoen, så den blir funnet i søk; aldri andre spills navn.
+- **Det ga spillere.** Rundt 390 nye kontoer dagen traileren kom ut, og nivået har ligget på 70–110 om dagen etter nordlysvideoen, mot rundt 50 dagene før. Nesten alle som får startet spillet, leverer fisk.
+- **Men de fleste som kommer, får aldri startet spillet.** Rundt 60 % av de nye kontoene etter 17.11 har ingen spilløkt og ingen hendelser, og tre av fire av dem er borte innen ett minutt. Årsaken er ikke funnet (TikToks egen nettleser, lastingen, eller noe annet). Dette må forstås før det brukes penger på annonser, ellers lander mesteparten av annonsepengene på en side der ingenting skjer.
+
 ## 1. Det korte svaret
 
 **Hver video er ekte spillgrafikk, fanger i første sekund, viser én ting tydelig og ender med «spill gratis på detstorebla.no».** Vi lager mange forskjellige videoer i stedet for én perfekt, tester dem mot hverandre og lager flere av det som virker.
