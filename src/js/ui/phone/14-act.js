@@ -1,8 +1,9 @@
-  const NAV = new Set(['open', 'home', 'back', 'close', 'lang', 'sub', 'shop0', 'salgW', 'salgG', 'salgK', 'salgF', 'vsel', 'goto', 'vfollow', 'vboard', 'vname', 'vsell']);
+  const NAV = new Set(['open', 'home', 'back', 'close', 'lang', 'sub', 'shop0', 'salgW', 'salgG', 'salgK', 'salgF', 'salgP', 'topMore', 'vsel', 'goto', 'vfollow', 'vboard', 'vname', 'coname', 'vsell', 'lopcls']);
   function act(a, d){
     const was = app, done = SEL_APPS.includes(app) && !NAV.has(a) ? withSel(() => act0(a, d)) : act0(a, d);
     // a link to a page that lives in the drawer now (Neste mål, Rederi's «Åpne») closes the phone and opens the drawer
-    if (DRAWER.has(String(app).split(':')[0])){ const to = app; app = DRAWER.has(was) ? 'home' : was; show(false); DOCK.open(to); return; }
+    // (D4: the Driftsplan app on the home screen is your own plan, in Om bord, whatever boat a page chose last)
+    if (DRAWER.has(String(app).split(':')[0])){ const to = app === 'drift' && was === 'home' ? 'drift:own' : app; app = DRAWER.has(was) ? 'home' : was; show(false); DOCK.open(to); return; }
     if (done) { save(); renderHud(); renderClock(); panelDirty = true; render(); }
   }
   // ---- the receipt after a buy for kroner (Jonas 06.11.2026, Tony's test: «Det skal ikke være tvil om et kjøp er gjennomført»): one
@@ -37,14 +38,15 @@
   }
   function act0(a, d){
     const b = S.boat;
-    if (a !== 'shop' && a !== 'equip' && a !== 'propup') shopPend = null;
+    if (a !== 'shop' && a !== 'equip' && a !== 'propup' && a !== 'buy' && a !== 'buylic' && a !== 'mbbuy') shopPend = null;   // (a boat's buy asks first too, 28.11.2026)
     if ((/^adm/.test(a) || (a === 'open' && d.a === 'admin')) && !adminOk()) return false;   // the Admin app is only Jonas's (adminOk)
     if (a === 'open' && d.a === 'profil') PROF.want = d.s || null;   // (the player's own from the home screen; another's from the leaderboard, ui/10v-profil.js)
     if (a === 'open' && d.a === 'garderobe'){ show(false); WARD.open(); return; }      // the wardrobe is a sheet of its own (ui/10g-wardrobe.js)
     if (a === 'open' && d.a === 'nett'){ sub.nett = d.s || 'home'; if (sub.nett === 'shop' && typeof cloudEv === 'function') cloudEv('shop_view', {pg:'nett'}); }
     if (a === 'sub' && app === 'nett' && d.s === 'shop' && typeof cloudEv === 'function') cloudEv('shop_view', {pg:'nett'});
+    if (a === 'open' && d.a === 'guide' && d.s === 'red' && typeof GUIDE !== 'undefined'){ GUIDE.st.sp = null; GUIDE.act('gdTab', {t:'red'}); }   // (KV2: the quota card's way to Fiskeguiden › Redskap)
     if (a === 'open' && d.a === 'handbok' && typeof HBUI !== 'undefined') HBUI.only = d.hbid || null;   // an item card's «Mer» opens its one entry (ui/05a-itemcard.js)
-    if (a === 'open'){ appSeen(d.a); app = d.a === 'kaiboden' ? kbLast : d.a; confirmMayday = false; if (d.s) sub[d.a] = d.s; if (d.a === 'post') sub.postArt = null; }
+    if (a === 'open'){ appSeen(d.a); app = d.a === 'kaiboden' ? kbFirst() : d.a; confirmMayday = false; if (d.s) sub[d.a] = d.s; if (d.a === 'post') sub.postArt = null; }
     else if (a === 'home'){ app = 'home'; }
     else if (a === 'back'){ app = 'home'; }
     else if (a === 'shop'){ const k = d.k, kg = +d.kg || 0; if (!shopPend || shopPend.k !== k || shopPend.kg !== kg || Date.now() - shopPend.t > IC_CONFIRM_MS){ shopPend = {k, kg, t:Date.now()}; return true; } shopPend = null; const free = tutFree(k); buyMark(); const why = shopBuy(k, kg, free); if (why){ toast(L(why[0], why[1])); } else { if (free){ if (k === 'ice') S.iceFree = 0; tutMark('free_' + k); } if (k !== 'ice') shopBought(k === 'jig' ? 'Håndjuksa' : 'Kveiteutstyr', k === 'jig' ? 'Hand jig' : 'Halibut gear'); if (typeof cloudEv === 'function') cloudEv('shop_buy', {w:'shop', k}); receipt(k === 'ice' ? L(fmt(kg, 0) + ' kg is', fmt(kg, 0) + ' kg ice') : k === 'jig' ? L('Håndjuksa', 'Hand jig') : L('Kveiteutstyr', 'Halibut gear'), 'shop', k); } }
@@ -61,6 +63,8 @@
     else if (a === 'q3d'){ S.settings.q3d = d.v; if (typeof G3 !== 'undefined' && G3.quality) G3.quality(d.v); }
     else if (a === 'fpsShow'){ S.settings.fpsShow = d.v === '1'; }
     else if (a === 'hudShow'){ S.settings.hudOff = d.v !== '1'; hudClasses(); }
+    else if (a === 'wakeSet') wakeSet(d.v === '1');
+    else if (a === 'visAlt'){ S.settings.rmAll = d.v === '1'; if (typeof cloudEv === 'function') cloudEv('vis_alt', {on:d.v === '1' ? 1 : 0}); }   // (steg 152; the funnel, K5)
     else if (a === 'move'){
       if (S.moved) return true;
       show(false); const from = (portById(S.home || S.boat.port) || PORTS[0]).name; START_HOMEONLY = true;
@@ -97,7 +101,8 @@
     else if (a === 'hbshow'){ HBUI.show(d.id); return; }   // «Vis meg» in Håndboka: the phone closes and the tip points (07c-handbook.js)
     else if (a === 'hbskip'){ HBUI.toggle(+d.ch); }
     else if (a === 'hball'){ HBUI.only = null; }
-    else if (a === 'sub'){ sub[app] = d.s; if (app === 'post') sub.postArt = null; }
+    else if (a === 'sub'){ sub[KBT.includes(app) ? 'kaiboden' : app] = d.s;   // (Kaiboden's tabs: one window for haill, trim and skip)
+      if (app === 'post') sub.postArt = null; }
     else if (a === 'acy') sub.acy = d.y;                // the year shown in the bank's accounts
     else if (a === 'bkmv'){ const B = bankS(), k = d.k === 'skatt' ? 'skatt' : 'spare', v = d.v === '-all' ? -B[k] : +d.v; if (!bankMove(k, v)) toast(L(v > 0 ? 'Brukskontoen er tom.' : 'Kontoen er tom.', v > 0 ? 'The current account is empty.' : 'The account is empty.')); }
     else if (a === 'bkauto'){ const B = bankS(); if (d.v === 'auto') B.auto = true; else { B.auto = false; B.pct = clamp(+d.v || 0.4, 0, 0.6); } }
@@ -112,6 +117,8 @@
     else if (a === 'tow'){ rescue(true); toast(L('Redningsskøyta er på vei.', 'The rescue boat is on its way.')); }
     else if (a === 'pfav'){ PROF.avAsk(); }
     else if (a === 'salgK'){ sub.salgK = d.s; sub.salgF = false; }
+    else if (a === 'salgP'){ sub.salgP = d.s; sub.salgF = false; }   // the period: week, month or all time (Jonas 16.11.2026)
+    else if (a === 'topMore'){ if (typeof worldTopMore === 'function') worldTopMore(WTOP_CUR); }   // the next hundred on the leaderboard
     else if (a === 'salgF'){ sub.salgF = !sub.salgF; }
     else if (a === 'agfree'){ const why = agFree(); toast(why ? L(why[0], why[1]) : L('Båten ligger på trygt vann, med skroget som før.', 'The boat lies on safe water, with the hull as before.')); save(); if (typeof refreshAll === 'function') refreshAll(); }
     else if (a === 'unstuck'){ const why = unstuck(); toast(why ? L(why[0], why[1]) : L('Båten ligger nå på trygt vann.', 'The boat now lies on safe water.')); if (!why && typeof refreshAll === 'function') refreshAll(); }
@@ -185,7 +192,20 @@
     else if (a === 'hullclean'){ if (!atKind('verft') || (S.jobs || []).some(j => j.kind === 'hull')) return; const c = 1500 + Math.round(BOAT.len * 400 / 100) * 100; if (spendable() < c) return;
       if (!queueJob({kind:'hull', h:6, no:'Skrogrens på slipp', en:'Hull cleaning on the slip'})){ toast(L('Arbeidskøen er full.', 'The work queue is full.')); return; } buyMark(); book('verft', -c, 'Skrogrens på slipp', 'Hull cleaning on the slip'); log('Bestilte skrogrens på slipp, ' + kr(c) + '.', 'Ordered a hull cleaning on the slip, ' + kr(c) + '.'); receipt(L('Skrogrens på slipp', 'Hull cleaning on the slip'), 'yard', 'hull'); }
     // (another kind than the one on takes its place and the rest of its time: asked first, as the haill is; the same kind adds its hours)
-    else if (a === 'trimbuy'){ const b = S.boat, B = BOOSTS[d.k], on = trimOn(b); if (!B || !canBoost(VESSELS[b.type])) return; if (on && on !== B && trimPend !== d.k){ trimPend = d.k; return true; } trimPend = null;
+    // Kaiboden's one window (kbShop): the packs of haill, the season pack; a trim or Skippertak goes the way it went before
+    else if (a === 'kbbuy'){ const k = d.k;
+      // (the first luxury luck is free: taken first, as haillbuy asks; and a pack whose trim would take the place of an old one of another
+      // kind on now asks first, as trimbuy does: trimPend, the note at the top of kbShop)
+      if (/^hp_/.test(k) && tutFree('haill')){ toast(L('Hent den gratis luksushaillen først.', 'Take the free luxury luck first.')); return true; }
+      if (/^pk_/.test(k) && PACKS[k.slice(3)] && !packOn(PACKS[k.slice(3)], worldNow())){ toast(L('Tilbudet er over.', 'The offer is over.')); return true; }   // (Black Week: the card stood open over its end; the server refuses it too)
+      if (/^pk_/.test(k) && PACKS[k.slice(3)]){ const on = trimOn(S.boat); if (on && boostKind(trimRec(S.boat).k) !== boostKind(PACKS[k.slice(3)].trim) && trimPend !== k){ trimPend = k; return true; } trimPend = null; }
+      if (/^hp_/.test(k) && HAILL_PACKS[k.slice(3)]){ const P = HAILL_PACKS[k.slice(3)]; payBuy(k, () => { for (let i = 0; i < P.n; i++) giveHaill('haill', 'shop'); toast(L(P.n + ' haill ligger i Mine boostere. Slå på når du vil.', P.n + ' luck wait in My boosters. Switch on when you want.')); }); }
+      else if (k === 'luksus') return act0('haillbuy', {k:'luksus'});
+      else if (/^pk_/.test(k) && PACKS[k.slice(3)]){ const P = PACKS[k.slice(3)]; payBuy(k, () => { for (let i = 0; i < P.haill; i++) giveHaill('haill', 'shop'); const w = trimWords(P.trim, trimSet(P.trim)); log(w.no, w.en); giveSkip(P.skip); toast(L(P.no + ': haill i Mine boostere, Turbotrim og Skippertak er på.', P.en + ': luck in My boosters, Turbo tune and Skippertak are on.')); }); }
+      else if (BOOSTS[k]) return act0('trimbuy', {k});
+      else if (/^sk_/.test(k)) return act0('skipbuy', {k:k.slice(3)});
+    }
+    else if (a === 'trimbuy'){ const b = S.boat, B = BOOSTS[d.k], on = trimOn(b); if (!B || !canBoost(VESSELS[b.type])) return; if (on && boostKind(trimRec(b).k) !== boostKind(d.k) && trimPend !== d.k){ trimPend = d.k; return true; } trimPend = null;
       payBuy(d.k, () => { const w = trimWords(d.k, trimSet(d.k)); log(w.no, w.en); toast(L(B.no + ': ', B.en + ': ') + fmt(BOAT.vmax, 1) + ' kn'); }); }
     else if (a === 'trim0'){ trimPend = null; return true; }
     else if (/^km/.test(a)){ if (!kmAct(a, d)) return; }   // Kvotemarkedet (phone/04b-kvotemarked.js, KM3)
@@ -214,14 +234,20 @@
       const V2 = VESSELS[d.k], ti = d.ti === '0' ? 0 : tradeIn(); if (!V2 || V2.lock || !atKind('verft') || S.order || (ti && S.boat.type === d.k)) return;
       // (KM3: her right or a structure quota on her lies out in the quota market, so she cannot be traded in until that sale is over)
       if (ti && S.boat.sale){ toast(L('Hun har hjemmel eller strukturkvote til salgs i Kvotemarkedet. Vent til salget er over.', 'She has a right or a structure quota for sale in the quota market. Wait until the sale is over.')); return; }
+      { const hw = ti ? tiHoldWhy() : null; if (hw){ toast(hw); return; } }   // (steg 148b, T2: nothing in the hold goes with her to the new boat)
       if (!ti && V2.len < 11 && !hasLic()){ toast(L('Et rederi kan bare ha én båt i åpen gruppe.', 'A company can only have one boat in the open group.')); return; }
       // an ocean vessel comes with her permit from an NPC owner in the register (H1 of the ocean step, 03d-quota.js havLicTake)
       const hw = V2.cls === 'hav' ? havLicWhy(d.k) : null; if (hw){ toast(L(hw[0], hw[1])); return; }
-      const x = deal(V2.cls === 'hav' ? havPrice(d.k, S.t / 60) : V2.price, ti); if (!x.ok){ toast(whyText(x) || t('no_cash')); return; } finance(x, 120); achAdd('boat');
+      const x = deal(V2.cls === 'hav' ? havPrice(d.k, S.t / 60) : V2.price, ti); if (!x.ok){ toast(whyText(x) || t('no_cash')); return; }
+      // (28.11.2026: the first tap asks, with the money, the water and «cannot be undone» over the button, 10-fartoy.js boatBtn; the second buys)
+      { const bk = 'hull:' + d.k + ':' + (d.ti === '0' ? 0 : 1); if (!boatPendOn(bk)){ shopPend = {k:bk, kg:0, t:Date.now()}; return true; } shopPend = null; }
+      // (steg 151) a purchase that takes access from the boat traded in asks first; the event for the funnel (K5), never who
+      { const q = ti ? buyAsk({kind:'hull', type:d.k, ti:true, keep:tiKeepOn()}) : null; if (q){ if (!confirm(q)) return; if (typeof cloudEv === 'function') cloudEv('buy_noacc', {k:d.k}); } } finance(x, 120); achAdd('boat');
       const hl = V2.cls === 'hav' ? havLicTake(d.k, S.t / 60) : null; let hn = '';
       // KM4 (V2 A, the same choice as at the broker): the right is kept as a free right for two game years, taken off her before she
       // is traded in (the trade-in was priced without it, tradeIn); else it follows her as before. The second quota from the special
       // scheme falls away either way (kap. 2 § 6)
+      const kq0 = ti && tiKeepOn() && S.quota ? {...S.quota} : null;   // (what is landed on the right this year, before it leaves her: § 29 below)
       const kept = ti && tiKeepOn() ? mbMove({v:curVessel()}, {free:true}) : null, two0 = ti && S.lic && S.lic.two && HJ[S.lic.two] ? S.lic.two : null;
       sub.tikeep = null;
       // a new build is delivered at once, at this yard, like a used vessel (Jonas 13.10.2026: «Fjern byggetiden når man bestiller nybygg»)
@@ -229,7 +255,11 @@
       else { const v = newVesselObj(d.k, S.boat.port, hl); hn = v.boatName; setTimeout(() => BUYM.show(v), 60); log('Kjøpte ' + V2.name.no + ' til flåten. Hun heter «' + v.boatName + '» og ligger i ' + portById(S.boat.port).name + '.', 'Bought the ' + V2.name.en + ' for the fleet. She is called «' + v.boatName + '» and lies at ' + portById(S.boat.port).name + '.'); }
       pressPut('boat', {type:d.k, nb:V2.isNew ? 1 : 0, price:V2.price});   // Kystposten (core/09h-press.js)
       if (ti && S.lic){ log('Kvoten i lukket gruppe fulgte med den gamle båten.' + (two0 ? ' Den andre kvoten fra den særlige ordningen falt bort.' : ''), 'The closed-group quota went with the old vessel.' + (two0 ? ' The second quota from the special scheme fell away.' : '')); regFree(S.lic.id); S.lic = null; freshQuota(); openUsedLoad(); }
-      else if (kept && kept.ok) log('Hjemmelen ble i rederiet som ledig hjemmel i høyst to spillår.', 'The right stayed in the company as a free right for at most two game years.');
+      else if (kept && kept.ok){ log('Hjemmelen ble i rederiet som ledig hjemmel i høyst to spillår.', 'The right stayed in the company as a free right for at most two game years.');
+        // (§ 29, Jonas 26.11.2026) the owner's catch this year follows the owner: the new boat, when she is the company's open-group boat,
+        // begins with what was landed on the kept right. Before, only a boat that was under 11 m already got it (mbMove and kmOut look at
+        // the boat as she is then), so a coastal vessel traded for a small boat fished the open group from nothing
+        if (!S.lic && S.cur === openVesselId()){ if (kq0) openUsedSave(kq0); openUsedLoad(); } }
       if (hl){ if (ti){ S.lic = hl; freshQuota(); }
         msg('Fiskeridirektoratet', HAVLIC[hl.id].no + ' med kvotefaktor ' + fmt(hl.kf, 2) + ' er registrert på «' + (ti ? S.boatName : hn) + '». Den er kjøpt fra ' + hl.from + '.', 'A ' + HAVLIC[hl.id].en.toLowerCase() + ' with quota factor ' + fmt(hl.kf, 2) + ' is registered to the vessel. It was bought from ' + hl.from + '.'); }
     }
@@ -251,8 +281,16 @@
       if (mbSale(v)){ toast(L('«' + vget(v, 'boatName') + '» ligger til salgs hos Kystmegleren.', 'The «' + vget(v, 'boatName') + '» is for sale at Kystmegleren.')); return; }   // (B1: locked at the yard until the sale is over)
       S.me = v.id; log('Du gikk om bord på «' + vget(v, 'boatName') + '».', 'You went aboard the «' + vget(v, 'boatName') + '».');
       if (v.id !== S.cur){ storeVessel(curVessel()); bindVessel(v); if (typeof G3 !== 'undefined') G3.vesselChanged(); refreshAll(); } }
-    else if (a === 'vname'){ const v = vesselById(d.id); if (!v) return; const nm = (prompt(L('Nytt navn på båten', 'New name for the vessel'), vget(v, 'boatName') || '') || '').replace(/[<>&"]/g, '').trim().slice(0, 20); if (!nm) return;
-      if (v.id === S.cur) S.boatName = nm; else v.boatName = nm; loreRename(nm); }
+    else if (a === 'vname'){ const v = vesselById(d.id); if (!v) return; const unn = v.id === S.cur && S.unnamed;
+      const nm = (prompt(unn ? L('Hva skal båten hete?', 'What will the boat be called?') : L('Nytt navn på båten', 'New name for the vessel'), unn ? '' : vget(v, 'boatName') || '') || '').replace(/[<>&"]/g, '').trim().slice(0, 20); if (!nm) return;
+      // (the boat that goes by her mark is christened: the name painted on, S.unnamed gone; before, the name was set and she stayed unnamed)
+      if (v.id === S.cur){ boatChristen(nm); return; }
+      v.boatName = nm; loreRename(nm); }
+    // the company's name (Jonas 17.11.2026); an AS keeps « AS» at the end, the name as long as when founded (28)
+    else if (a === 'coname'){ if (!S.company) return; const as = S.form === 'AS', base = as ? S.company.replace(/ AS$/, '') : S.company;
+      let nm = (prompt(L('Nytt navn på rederiet', 'New name for the company'), base) || '').replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().replace(/ AS$/i, '').slice(0, as ? 25 : 28);
+      if (nm.length < 2 || nm === base) return; if (as) nm += ' AS';
+      const was = S.company; S.company = nm; log('Rederiet ' + was + ' heter nå ' + nm + '.', 'The company ' + was + ' is now called ' + nm + '.'); toast(L('Rederiet heter nå ' + nm + '.', 'The company is now called ' + nm + '.')); save(); }
     // «Selg nå» (B4, V6 A): the broker buys her at once for 90 % of her value (core/09k-market.js mbQuickSell); the loans are paid first
     else if (a === 'vsell'){ const v = vesselById(d.id), w = mbQuickWhy(v); if (w){ if (w !== 'gone') toast(mbWhyTxt(w)); return; }
       const val = mbQuick(v), nm = vget(v, 'boatName');
@@ -297,6 +335,7 @@
     else if (a === 'lopquit'){ lopQuit(); }
     else if (a === 'lopgo'){ lopGo(); show(false); if (typeof DOCK !== 'undefined' && DOCK.page === 'oppdrag') DOCK.close(); return false; }
     else if (a === 'loptab'){ sub.ordl = sub.oppdrag = 'lop'; show(true, 'ordl'); return false; }
+    else if (a === 'lopcls'){ LOP_CLS = {k:d.s, cls:null, t:Date.now()}; }   // the week's board for another class (KL3)
     else if (a === 'turans'){ turLeteAnswer(+d.id, +d.q, d.o); }
     else if (a === 'pttake'){ const o = (PTOW._P.open || []).find(x => String(x.id) === String(d.id)); if (o) PTOW.take(o); show(false); return false; }
     else if (a === 'ptgo'){ const H = S.ptowH; show(false); if (H && typeof leiaTo === 'function'){ if (typeof openPlotter === 'function') openPlotter(); leiaTo({x:H.x, y:H.y}); } return false; }
@@ -306,7 +345,7 @@
     else if (a === 'cloth'){ buyMark(); const why = clothBuy(d.k); if (why){ toast(why); return true; } receipt(CLOTHES[d.k][S.lang], 'cloth', d.k); }
     else if (a === 'haillbuy'){ if (tutFree('haill') && d.k !== 'luksus') return; const k = d.k, got = () => { giveHaill(k, 'shop'); toast(HAILL[k][S.lang] + L(' ligger i beholdningen. Trykk «Aktiver» når du vil bruke den.', ' is in store. Tap «Switch on» when you want it.')); };
       if (tutFree('haill')){ tutMark('free_haill'); got(); } else payBuy(k, got); }
-    else if (a === 'skipbuy'){ const k = d.k; if (!SKIP[k]) return; payBuy('sk_' + k, () => { const n = giveSkip(k); if (n) toast(n + L(': du og mannskapet er uthvilt i ' + Math.round(skipLeft()) + ' timer.', ': you and the crew are rested for ' + Math.round(skipLeft()) + ' hours.')); }); }
+    else if (a === 'skipbuy'){ const k = d.k; if (!SKIP[k]) return; payBuy('sk_' + k, () => { const n = giveSkip(k); if (n) toast(n + L(': du og mannskapet er uthvilt i ' + Math.round(skipLeft() / GAME_RATE) + ' timer.', ': you and the crew are rested for ' + Math.round(skipLeft() / GAME_RATE) + ' hours.')); }); }
     else if (a === 'haillon'){ if (S.haill && haillStage() && haillPend !== d.k){ haillPend = d.k; return true; } haillPend = null; if (useHaill(d.k)) toast(HAILL[d.k][S.lang] + L(' er aktivert: +', ' is on: +') + Math.round(haillBoost() * 100) + ' %.'); }
     else if (a === 'haill0'){ haillPend = null; }
     else if (a === 'jobOT'){ const j = (S.jobs || [])[+d.i]; if (!j || j.until == null || j.ot) return; const left = Math.max(0, j.until - S.t) / 60, c = Math.round(left / 2 * 950 / 10) * 10; if (spendable() < c){ toast(t('no_cash')); return; }
@@ -326,7 +365,7 @@
       const la = vget(va, 'lic'), lb = vget(vb, 'lic'), nb = vget(vb, 'boatName'), val = Math.round(VESSELS[vget(vb, 'boat').type].price * 0.7);
       if (!confirm(L('«' + nb + '» oppgir hjemmelen og selges for ' + kr(val) + '. «' + vget(va, 'boatName') + '» fisker begge kvotene. Fortsette?', '«' + nb + '» gives up its right and is sold for ' + kr(val) + '. «' + vget(va, 'boatName') + '» fishes both quotas. Go on?'))) return;
       la.two = lb.id; licExtra(la); if (vb.id === S.cur){ bindVessel(va); if (typeof G3 !== 'undefined') G3.vesselChanged(); }
-      const paid = payDown(val); S.fleet.splice(S.fleet.indexOf(vb), 1); book('baat', val - paid, 'Båt solgt', 'Vessel sold');
+      const paid = payDown(val); vesselGone(vb); S.fleet.splice(S.fleet.indexOf(vb), 1); book('baat', val - paid, 'Båt solgt', 'Vessel sold');
       msg('Fiskeridirektoratet', '«' + vget(va, 'boatName') + '» fisker nå to kvoter etter den særlige kvoteordningen. «' + nb + '» er slettet fra merkeregisteret.', 'The «' + vget(va, 'boatName') + '» now fishes two quotas under the special scheme. The «' + nb + '» is struck off the register.'); }
     else if (a === 'coop'){
       // quota cooperation (§ 31): the NPC owner signs on, and his quota comes aboard for the year
@@ -338,15 +377,23 @@
       const O = LIC_OFFERS.find(x => x.k === d.id); if (!O || !atTrade() || S.order) return;
       const price = VESSELS[O.ves].price + licValue(O), ti = d.ti === '0' ? 0 : tradeIn(); if (ti && S.lic && S.lic.id === O.id && S.boat.type === O.ves) return;
       if (ti && S.boat.sale) return;   // (KM3: her right lies out in the quota market; the button is grey too, tiLocked)
+      { const hw = ti ? tiHoldWhy() : null; if (hw){ toast(hw); return; } }   // (steg 148b, T2)
       if (!bladB()){ toast(L('Du må stå på blad B i fiskermanntallet for å kjøpe en båt med hjemmel. Se Papirer.', 'You must be on blad B of the fishermen\'s register to buy a boat with a right. See Papers.')); return; }
       const inn = innOK(), x = deal(price, ti, inn); if (!x.ok){ toast(whyText(x) || t('no_cash')); return; }
+      { const bk = 'lic:' + O.k + ':' + (d.ti === '0' ? 0 : 1); if (!boatPendOn(bk)){ shopPend = {k:bk, kg:0, t:Date.now()}; return true; } shopPend = null; }   // (28.11.2026: the first tap asks, boatBtn)
       if (!S.company){ const el = document.getElementById('coName'); S.company = String((el && el.value) || coDraft || '').trim().slice(0, 28) || coDefault(); coDraft = null; log('Rederiet ' + S.company + ' er opprettet.', 'The company ' + S.company + ' is founded.'); }
       finance(x, 180); if (inn) S.inUsed = true;
       if (ti && tiKeepOn()) mbMove({v:curVessel()}, {free:true});   // (KM4: the old right kept as a free right, taken off her before the trade-in)
       sub.tikeep = null;
       const sl = regSeller(O.id, S.t / 60), lic = {id:O.id, hl:O.hl, kpk:O.kpk, since:yearH(S.t / 60), from:sl.name + ', ' + sl.home}, ov = openVesselId(), lost = ov && !(ti && ov === S.cur) ? vget(vesselById(ov), 'boatName') : null;
       let nm;
-      let fished; regTake(O.id);   // the NPC owner leaves the register (03d-quota.js)
+      // (steg 148b, T1) a boat with a right traded in for another with a right: the old right goes with the old boat, back to the owners
+      // ashore, as in buy above. Before, it was written over and the register lost a place for each step up. Freed before the new one
+      // is taken, so the same quota length ends where it began
+      let sameReg = false;
+      if (ti && S.lic){ const two0 = S.lic.two && HJ[S.lic.two] ? S.lic.two : null; log('Kvoten i lukket gruppe fulgte med den gamle båten.' + (two0 ? ' Den andre kvoten fra den særlige ordningen falt bort.' : ''), 'The closed-group quota went with the old vessel.' + (two0 ? ' The second quota from the special scheme fell away.' : '')); if (S.lic.id !== O.id) regFree(S.lic.id); else sameReg = true; S.lic = null; }
+      // (the same quota length out and in: one place given back and one taken is no change, so neither is sent; two calls at once could cross on the server)
+      let fished; if (!sameReg) regTake(O.id);   // the NPC owner leaves the register (03d-quota.js)
       if (ti){ if (!S.lic && S.cur === ov) openUsedSave(S.quota); switchVessel(O.ves); S.lic = lic; fished = licStart(lic); nm = S.boatName; }
       else { if (ov) openUsedSave(vget(vesselById(ov), 'quota')); const v = newVesselObj(O.ves, S.boat.port, lic); fished = withVessel(v, () => licStart(lic)); nm = v.boatName; setTimeout(() => BUYM.show(v), 60); log('Kjøpte ' + O.no.toLowerCase() + ' til flåten. Hun heter «' + nm + '».', 'Bought a ' + O.en.toLowerCase() + ' for the fleet. She is called «' + nm + '».'); }
       pressPut('boat', {type:O.ves, lic:1});

@@ -240,7 +240,7 @@ body.in-pub #dock,body.in-pub #dockFan,body.in-pub #dockInfo,body.in-pub .ov,bod
 #jigUI .jig-bar .jn{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:var(--m-card,#fff);border-radius:2px;box-shadow:0 0 6px #fff}
 #jigUI .jig-btn{pointer-events:auto;width:96px;height:96px;border-radius:50%;border:3px solid rgba(255,255,255,.85);background:#1d5f8a;color:#fff;font:800 18px var(--sans);touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #jigUI[data-st=bite] .jig-btn{background:#d62828;border-color:var(--m-line,#fff);box-shadow:0 0 0 6px rgba(214,40,40,.35),0 6px 18px rgba(0,0,0,.35)} #jigUI .jig-btn:disabled{opacity:.5}
-.ops-days button{min-width:28px;padding:3px 4px;margin:1px} .ph-kv button.on,.ops-days button.on{background:#1e8c6e;color:#fff;border-color:var(--m-ok,#1e8c6e)} #aisCard .ai-h{display:flex;justify-content:space-between;align-items:center;font-size:15px} #aisCard .ai-h button{background:none;border:0;color:#cde;font-size:16px;cursor:pointer} #aisCard .ai-t{color:#8fc7e4;font-size:11.5px;margin-bottom:5px} #aisCard .ai-r{display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.07)} #aisCard .ai-r span:first-child{color:#9bb6c4} #aisCard .ai-n{font-size:10.5px;color:#8fa6b2;margin-top:5px}
+.ph-kv button.on{background:#1e8c6e;color:#fff;border-color:var(--m-ok,#1e8c6e)} #aisCard .ai-h{display:flex;justify-content:space-between;align-items:center;font-size:15px} #aisCard .ai-h button{background:none;border:0;color:#cde;font-size:16px;cursor:pointer} #aisCard .ai-t{color:#8fc7e4;font-size:11.5px;margin-bottom:5px} #aisCard .ai-r{display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-bottom:1px solid rgba(255,255,255,.07)} #aisCard .ai-r span:first-child{color:#9bb6c4} #aisCard .ai-n{font-size:10.5px;color:#8fa6b2;margin-top:5px}
 body.v3d #aisCard{display:none} .lbl-ais{font-family:var(--sans);font-weight:600;fill:#1f9a67;paint-order:stroke;stroke:var(--sea)}
 #map.plot .ais{fill:rgba(120,255,190,.15);stroke:#7dffc0} #map.plot .lbl-ais{fill:#b8ffd9;stroke:#0b1a2a}
 /* the other players stand out from the coast's own boats (Jonas 07.10.2026): gold, larger, a ring round them and their names early */
@@ -618,6 +618,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nume
 /* the echo-sounder heat map: a canvas under the vector chart, and its box with the scale and the readout (taps go through the box
    to the chart, except on the species chip) */
 #heatcv{position:absolute;pointer-events:none;display:none} body.vplot #heatcv{display:block} body.v3d #heatcv,body.v3d #heatBox{display:none!important}
+#radcv{position:absolute;pointer-events:none;display:none} body.vplot #radcv{display:block} body.v3d #radcv{display:none!important}
 body.vplot #instr{flex-wrap:wrap-reverse;max-width:calc(100% - var(--sidew) - 84px)} @media (max-width:700px){body.vplot #instr{max-width:calc(100% - 84px)}}
 #heatBox .hr-note{margin:4px 0 0;color:#8fb3c4;font-size:10.5px}
 /* the echo sounder's field in the top bar, and «Innstillinger» (02.10.2026) */
@@ -644,7 +645,7 @@ body.vplot #instr{flex-wrap:wrap-reverse;max-width:calc(100% - var(--sidew) - 84
 body:not(.vplot) #plotSet{display:none!important}
 @media (min-width:701px){body.vplot:not(.routing) #side{display:none} body.vplot:not(.routing) #map{width:100%} body.vplot:not(.routing) .zoom{right:12px!important}}
 @media (max-width:980px){#ecdisTop .ec-echo .hb-lab{display:none} #ecdisTop .ec-echo .hb-bar{width:70px}}
-.ecs .kv.ek{align-items:center;border-bottom:0;padding:2px 0} .ecs .seg.sm{flex:0 0 128px;margin:0} .seg.sm button,.seg.hsp button{min-height:40px} .seg.hsp{flex-wrap:wrap} .seg.hsp button{flex:1 0 30%}
+.ecs .kv.ek{align-items:center;border-bottom:0;padding:2px 0} .ecs .seg.sm{flex:0 0 128px;margin:0} .seg.sm button,.seg.hsp button{min-height:40px} #plotSet .seg button,#plotSet .seg.sm button{min-height:48px} .seg.hsp{flex-wrap:wrap} .seg.hsp button{flex:1 0 30%}
 /* «Sett ut»: the gear drawn on the chart before it is set (ui/03d-setmode.js) */
 .setline{stroke:var(--mag);fill:none;stroke-linecap:round} .setline.bad{stroke:#e5484d}
 .setbuoy{fill:#ffb020;stroke:#0d1b24} .setbuoy.bad{fill:#e5484d}
@@ -794,7 +795,11 @@ body.v3d.helm #helmThr,body.v3d.helm #helmJoy{display:block}
 .ov.kino2[hidden],body.vplot .ov.kino,body.vplot .ov.kino2{display:none}
 /* hopp over resten av ruta (HO2, ui/10u-hopp.js): the fast-forward button under the camera and the cinema, only while a route is sailed;
    not in the chart, the cinema's clean view, or while the cinema's own button is in its place */
-.ov.hop{top:calc(env(safe-area-inset-top,0px) + 114px);right:10px;width:46px;height:46px;border-radius:14px}
+/* Kaiboden in 3D under the camera's buttons, the hop under it while she sails (Jonas 16.11.2026: «en knapp som åpner kaiboden øverst
+   til høyre under kameraknappene, så kommer den kontekstuelle "hopp"-knappen opp når man starter å seile») */
+.ov.kb{top:calc(env(safe-area-inset-top,0px) + 114px);right:10px;width:46px;height:46px;border-radius:14px;color:#e8c96a}
+.ov.kb[hidden],body.vplot .ov.kb,body.kino-clean .ov.kb,#kinoHud:not([hidden])~.ov.kb{display:none}
+.ov.hop{top:calc(env(safe-area-inset-top,0px) + 166px);right:10px;width:46px;height:46px;border-radius:14px}
 .ov.hop[hidden],body.vplot .ov.hop,body.kino-clean .ov.hop,#kinoHud:not([hidden])~.ov.hop{display:none}
 #hopFade{position:fixed;inset:0;background:#05101a;opacity:0;pointer-events:none;z-index:30;transition:opacity .35s ease}
 #hopFade.on{opacity:1;pointer-events:auto}
@@ -1092,6 +1097,16 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
 .pnt-pal.sm .pnt-sw{height:34px;border-radius:8px}
 .pnt-sw.off{background:var(--m-card2,#e8edf1);color:var(--m-ink,#2a3a46);font:600 12px/1 system-ui,sans-serif}
 .pnt-row{margin:8px 0}
+/* the name's lettering (TP2): each lettering shows the boat's name in its own font, a finger wide */
+.pnt-nfs{display:flex;gap:6px}
+.pnt-nf{flex:1 1 0;min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.pnt-nf span{font-size:15px;letter-spacing:.03em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnt-nf small{font:500 11px/1 system-ui,sans-serif;opacity:.75}
+/* the chosen one of the paint shop's small buttons (the lettering, the flag's shape, fresh gloss on): it had no mark of its own */
+.pnt-d .ph-btn.sm.on{background:#1e6fd9;color:#fff}
+/* the name's inks: «Auto»'s mark of what she has now small in its corner, clear of the word; gold as leaf, apart from the ochre paint */
+.pnt-sw.off.cur::after{top:2px;right:3px;bottom:auto;font-size:10px;color:var(--m-ink,#2a3a46);text-shadow:none}
+.pnt-sw[data-pa=pntnc][data-k=gull]{background:linear-gradient(135deg,#f6dc8c 0%,#c8962f 45%,#8e6416 70%,#e7c262 100%)!important}
 .pnt-flags{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;margin:8px 0;max-height:190px;overflow:auto}
 .pnt-fl{padding:2px;border:2px solid rgba(0,0,0,.12);border-radius:6px;background:var(--m-card,#fff);cursor:pointer;line-height:0}
 .pnt-fl img{width:100%;height:auto;border-radius:2px}
@@ -1107,6 +1122,16 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
 .ph-goal.ph-fs .gb i{background:linear-gradient(90deg,#f2b33d,#ffd77a)}
 .fsbar{display:block;height:6px;border-radius:3px;background:rgba(0,0,0,.1);overflow:hidden;margin:6px 0 4px}
 .fsbar i{display:block;height:100%;background:linear-gradient(90deg,#f2b33d,#ffd77a)}
+/* RANK1-b: the skills on the level card, each a bar to 5 with the ceiling of the level marked */
+.rk-xp{margin:0 0 8px}
+.rk-list{display:grid;gap:6px;margin:4px 0 8px;max-width:560px}
+.rk-sk{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 2.4em;gap:8px;align-items:center}
+.rk-n{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk-v{font:600 13px var(--sans);text-align:right;font-variant-numeric:tabular-nums}
+.rk-bar{position:relative;display:block;height:8px;border-radius:4px;background:rgba(127,127,127,.22)}
+.rk-bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#3d8fb8,#6cc0e0)}
+.rk-lock{position:absolute;top:0;bottom:0;right:0;border-radius:0 4px 4px 0;background:repeating-linear-gradient(135deg,rgba(127,127,127,.38) 0 3px,transparent 3px 6px);text-decoration:none}
+.rk-cap{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:#f2b33d}
 .aw{text-align:center}
 .aw-h{margin:0 0 6px;font:600 13px var(--sans);opacity:.7;text-transform:uppercase;letter-spacing:.04em}
 .aw-big{margin:4px 0 12px}
@@ -1238,14 +1263,6 @@ body.vplot .depc{display:none}
 .dr-now{padding:10px 12px;border-radius:10px;background:rgba(30,140,110,.12);margin:6px 0;font-size:14px;line-height:1.35}
 .dr-now.wait{background:rgba(230,160,30,.16)}
 .dr-now.bad{background:rgba(200,40,30,.13);color:var(--m-bad,#8c1d18)}
-.dr-pl{padding:8px 0;border-top:1px dashed rgba(120,140,160,.3)}
-.dr-plh b{display:block;font-size:14px}.dr-plh small{display:block;font-size:12.5px;opacity:.8;margin-top:1px}
-.dr-plc{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:6px}
-.dr-plc>span{display:flex;gap:4px;align-items:center}
-.dr-plc button,.dr-st button{min-width:38px;min-height:36px;background:var(--m-card2,#e3eaee);color:var(--m-ink,#15252f);border:1px solid var(--m-line,#b9c7cf);border-radius:8px;font-weight:600;padding:0 10px}
-.dr-plc button:disabled{opacity:.4}
-.dr-st{display:inline-flex;align-items:center;gap:6px}.dr-st output{min-width:64px;text-align:center;font-weight:600;font-size:13.5px}
-.dr-add{margin:4px 0 8px}
 .dr-pv{margin:8px 0}
 .dr-ev{display:flex;gap:10px;padding:3px 0;font-size:13px}
 .dr-ev span:first-child{min-width:46px;font-variant-numeric:tabular-nums;font-weight:600}
@@ -1255,7 +1272,7 @@ body.vplot .depc{display:none}
 .dr-w7 i{flex:1;background:#2f7fd0;border-radius:4px 4px 0 0}
 .dr-w7l{display:flex;gap:6px;margin-bottom:6px}.dr-w7l span{flex:1;text-align:center;font-size:11px;opacity:.7}
 .dr-line{display:flex;justify-content:space-between;align-items:center;gap:10px}.dr-line b{display:block}.dr-line small{display:block;font-size:12.5px;opacity:.8;margin-top:2px}.dr-line .ph-btn{margin:0;flex:0 0 auto}
-.dr-kv{flex-wrap:wrap;gap:4px 8px}.dr-kv>span:last-child{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center;max-width:100%}.dr-kv>span:last-child .ops-days{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
+.dr-kv{flex-wrap:wrap;gap:4px 8px}.dr-kv>span:last-child{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;align-items:center;max-width:100%}
 
 /* the anchor alarm in 3D (view3d.js ANCHAL) */
 .anchal{position:absolute;left:50%;top:18%;transform:translateX(-50%);padding:8px 16px;border-radius:8px;background:rgba(120,10,10,.85);color:#fff;font-weight:700;letter-spacing:.04em;font-size:15px;white-space:nowrap;pointer-events:none;border:2px solid #ff5a4a;opacity:.55;transition:opacity .12s}
@@ -1263,8 +1280,8 @@ body.vplot .depc{display:none}
 @media (prefers-reduced-motion:reduce){.anchal{transition:none}}
 #autoTo{min-height:32px}
 /* the plan's toggles (Driftsplan): off reads as a choice you can press, not as a locked one; a locked one is dashed */
-.dr-kv button,.ops-days button{background:var(--m-card2,#e3eaee);color:var(--m-ink,#15252f);border:1px solid var(--m-line,#b9c7cf);border-radius:8px;font-weight:600}
-.dr-kv button.on,.ops-days button.on{background:#1e8c6e;color:#fff;border-color:var(--m-ok,#1e8c6e)}
+.dr-kv button{background:var(--m-card2,#e3eaee);color:var(--m-ink,#15252f);border:1px solid var(--m-line,#b9c7cf);border-radius:8px;font-weight:600}
+.dr-kv button.on{background:#1e8c6e;color:#fff;border-color:var(--m-ok,#1e8c6e)}
 .dr-kv button:disabled{background:transparent;color:var(--m-muted,#6c7d87);border:1px dashed var(--m-line,#9aabb4);opacity:1}
 /* the plan's choices (ui/05d-plan2.js): big buttons for a finger */
 .dr-big{display:block;width:100%;text-align:left;margin:6px 0;padding:12px 14px;border:1px solid var(--m-line,#b9c7cf);border-radius:12px;background:var(--m-card,#f4f7f9);color:var(--m-ink,#15252f);font:inherit;cursor:pointer}
@@ -1418,20 +1435,16 @@ body.in-naust #dock,body.in-naust #dockFan,body.in-naust #dockInfo,body.in-naust
 /* Driftsplan 2 (ui/05d-plan2.js): the statistics table and the day's skipped lines */
 .p2-stat{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 8px}.p2-stat th{font-weight:600;text-align:right;color:var(--m-muted,#6b7580);padding:2px 4px}.p2-stat th:first-child{text-align:left}.p2-stat td{padding:3px 4px;text-align:right;font-variant-numeric:tabular-nums;border-top:1px solid rgba(0,0,0,.06)}.p2-stat td:first-child{text-align:left}
 .dr-ev.skip span:last-child{color:var(--m-muted,#8a94a0)}.dr-ev.skip span:first-child{min-width:46px}
-/* Driftsplan 2, the plotter in plan mode (ui/03g-planmap.js): the bar over the chart and the place's card */
+/* Driftsplan 3, the plotter in plan mode (ui/03g-planmap.js): the bar over the chart */
 #pmBar{position:absolute;z-index:7;left:8px;right:8px;top:8px;background:rgba(10,22,32,.94);color:#e7f4ee;border:1px solid var(--m-warn,#6b5a1e);border-radius:10px;padding:8px 10px;font:12.5px var(--sans);box-shadow:0 6px 18px rgba(0,0,0,.35)} #pmBar[hidden],body.v3d #pmBar{display:none}
 #pmBar .pm-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px} #pmBar .pm-h button{background:#2b8a5c;border:0;color:#fff;font:600 14px var(--sans);padding:8px 16px;border-radius:8px;min-height:40px;cursor:pointer}
-#pmBar .pm-t{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px} #pmBar .pm-t button{background:#0d2230;border:1px solid var(--m-link,#2c5870);color:#cde;font:600 13px var(--sans);padding:7px 12px;border-radius:8px;min-height:36px;cursor:pointer} #pmBar .pm-t button.on{background:#ffd95e;color:var(--m-ink,#1a1200);border-color:#ffd95e} #pmBar .pm-hint{color:#8fc7e4;font-size:12px}
-#pmCard{position:absolute;z-index:7;left:8px;bottom:14px;width:270px;background:rgba(10,22,32,.94);color:#e7f4ee;border:1px solid var(--m-warn,#6b5a1e);border-radius:10px;padding:8px 10px;font:12.5px var(--sans);box-shadow:0 6px 18px rgba(0,0,0,.35)} #pmCard[hidden],body.v3d #pmCard{display:none}
-#pmCard .ai-h{display:flex;justify-content:space-between;align-items:center;font-size:15px} #pmCard .ai-h button{background:none;border:0;color:#cde;font-size:20px;cursor:pointer;padding:0 4px}
-#pmCard .pm-kv{display:flex;justify-content:space-between;align-items:center;margin:4px 0} #pmCard .pm-kv span:last-child{display:flex;align-items:center;gap:6px} #pmCard .pm-kv button,#pmCard .pin-b button{background:#0d2230;border:1px solid var(--m-link,#2c5870);color:#fff;font:600 15px var(--sans);min-width:36px;min-height:36px;border-radius:8px;cursor:pointer} #pmCard .pin-b{display:flex;gap:6px;margin-top:6px} #pmCard .pin-b button[disabled]{opacity:.5} #pmCard .ai-t{color:#8fc7e4;font-size:12px;margin:4px 0}
-@media (max-width:700px){#pmCard{width:auto;right:8px}}
+#pmBar .pm-t{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px} #pmBar .pm-hint{color:#8fc7e4;font-size:12px}
 body.pm #hud,body.pm #pinCard{visibility:hidden}
 /* GUI review U6 A: Autonav, Søk and Vis båten are not needed in plan mode (Ferdig takes you back), and the card stood over them on a phone */
 body.pm :is(#rAuto,#zsearch,#zboat){display:none!important}
 /* P1: the ECDIS line under the plan bar shone through it */
 body.pm #ecdisTop{visibility:hidden}
-#pmBar .pm-day{margin-top:6px;color:#ffd95e;font-size:13px} #pmCard .pm-w{min-width:0;padding:0 10px;font-size:13px} #pmCard .pm-kv small{color:#8fc7e4;font-weight:400}
+#pmBar .pm-day{margin-top:6px;color:#ffd95e;font-size:13px}
 /* the item card (M1, ui/05a-itemcard.js): a picture, the name, one line with numbers, the price with its anchor, the state and the buttons */
 .ph-card.ic{display:grid;grid-template-columns:clamp(72px,30%,150px) 1fr;gap:10px;align-items:start}
 .ic-pic{background:var(--m-tint-link,#eef3f6);border-radius:10px;aspect-ratio:8/5;display:flex;align-items:center;justify-content:center;padding:4px}
@@ -1636,19 +1649,13 @@ body.kino-clean #catchFeed,body.hudoff #catchFeed{display:none!important}
 .slip-first small{display:block;font-size:13px;color:var(--m-warn,#6b5320)}
 @keyframes sfIn{from{opacity:0;transform:scale(.92)}}
 @media (prefers-reduced-motion:reduce){.slip-first{animation:none}}
-/* GUI review U7 A (05.11.2026): every tap target on the plan's page and in the chart's card is at least 44 × 44 CSS px
-   (docs/planer/ui-redesign.md), the card's × a button of its own, and more room between one stepper and the next */
-.dr-plc button,.dr-st button{min-width:44px;min-height:44px}
-.dr-plc{gap:8px 18px}.dr-st{gap:8px}
-.dr-kv button,#drawerBody .ops-days button{min-width:44px;min-height:44px;padding:0 10px}
+/* GUI review U7 A (05.11.2026): every tap target on the plan's page and on the plan's bar over the chart is at least 44 × 44 CSS px
+   (docs/planer/ui-redesign.md) */
+.dr-kv button{min-width:44px;min-height:44px;padding:0 10px}
 #drawerBody .ph-sub button,#drawerTabs button{min-height:44px}
 /* UI 2, U2-2 (06.11.2026): Om bord's five tabs (Redskap, Rigg, Lasterom, Båten, Mannskap) on one row in the drawer on a phone (390 px) and at its side (380 px) */
 #drawerBody .ph-sub{gap:4px} #drawerBody .ph-sub button{padding:7px 9px}
-#pmBar .pm-h button,#pmBar .pm-t button{min-height:44px}
-@media (min-width:701px){#pmCard{width:300px}}
-#pmCard .ai-h button{width:44px;height:44px;margin:-6px -8px -6px 0;padding:0;font-size:24px;line-height:1;border-radius:8px}
-#pmCard .pm-kv button,#pmCard .pin-b button{min-width:44px;min-height:44px}
-#pmCard .pin-b button{flex:1}
+#pmBar .pm-h button{min-height:44px}
 /* GUI review U8 A (05.11.2026): on the plan's page one colour says «go on» (Start, Lag driftsplan, Velg i kartet, the way to the shop),
    green and filled as the plan's own «På»; a running plan reads as its state with the pause in it; Slett is a red outline, never the heaviest */
 .dr-page .ph-btn.p{background:#1e8c6e;border-color:var(--m-ok,#1e8c6e);box-shadow:0 2px 8px rgba(30,140,110,.25)}
@@ -1737,7 +1744,7 @@ body.v3d #hud{z-index:6} body.v3d #plotMin{z-index:7}   /* (the chart's fold but
    bli forvirrende for spillerne om knappene er helt borte»; «Svake, trykk virker»): they stand where they stood and a tap on one works
    at once (the touch that wakes the calm is taken first, ui/10c-dock.js calmTouch). The strip, the little chart, the compass, the phone
    and the deck log's tab are not touched */
-#dock > .dk-b,.ov.cam,.ov.kino,.ov.kino2,.ov.hop{transition:opacity .25s ease}
+#dock > .dk-b,.ov.cam,.ov.kino,.ov.kino2,.ov.hop,.ov.kb{transition:opacity .25s ease}
 body.calm #dock > .dk-b:not(.hero):not(.stay):not([data-dk="beh"]),body.calm .ov.cam,body.calm .ov.kino,body.calm .ov.kino2,body.calm .ov.hop{opacity:.2;transition:opacity .6s ease}
 /* «Båten og utstyret» (OPP4, ui/phone/10-fartoy.js kitCard; Jonas 07.11.2026 on the first version: «så mye tekst … Det må gjøres mer
    intuitivt»): a row per ladder with the picture, the name and the dots, one short gain in green, and the price as the button to the
@@ -1775,7 +1782,6 @@ body.v3d .attr{left:44px;max-width:calc(100% - 108px)}   /* (as far from the rig
    seen, on the loading screen and on the sources page (src/legal/kilder.html), and no longer over the 3D view; OSMF's guideline for
    games allows a start screen or the credits. To bring it back in 3D: remove the next rule) */
 body.v3d:not(.vplot) .attr{display:none}
-.ld-attr{display:block;margin-top:10px;font:11px/1.35 var(--sans);color:rgba(238,244,247,.55);text-align:center}
 /* the phone button hides while the phone is open: on a tablet on its side and a PC the phone stands where the button is, and the
    button's corner showed behind the phone's rounded corner; the phone lies over the button in every size, so it could not be tapped
    anyway, and the phone closes with its own ✕ and ‹. A child :has, so only #app's own children are looked at when «hidden» changes) */
@@ -1788,6 +1794,7 @@ body.v3d:not(.vplot) .attr{display:none}
 .kv.lop-l b{font-weight:600;white-space:nowrap}.lop-clock{font-size:17px;color:#5b2a85}
 .lop-b{flex-wrap:wrap}.lop-b .ph-note{flex:1 0 100%;margin:4px 0}.ph-btn.warn{background:#b8402f;border-color:var(--m-bad,#b8402f);color:#fff}
 .lop-r{margin:0;padding-left:18px}.lop-r li{margin:3px 0;font-size:13.5px;line-height:1.4}
+.lop-board .ph-sub{flex-wrap:wrap;gap:6px}.lop-board .ph-sub button{min-height:44px;padding:0 14px}.lop-top td.n{white-space:nowrap}   /* the week's board (KL3): the class buttons big enough for a finger */
 .lopmk{stroke:#7b3fae;stroke-linecap:round;stroke-linejoin:round;opacity:.8}.lopmk.done{opacity:.4}.lopmk.now{opacity:1}
 .lopcp{fill:#fff;stroke:#7b3fae}.lopcp.ok{fill:#7b3fae}.lopgoal{stroke:#7b3fae;stroke-linecap:round}
 .lbl-lop{fill:#5b2a85;font-weight:700;paint-order:stroke;stroke:#fff}
@@ -1839,7 +1846,7 @@ body.booting #lopPop{visibility:hidden!important}
 .ph-appv .gd-now p b[style]{color:var(--m-ink)!important}
 /* ---- after the independent check (13.11.2026) ----
    one chosen state everywhere: the light one (tabs, chips, the months, the choices in the operations plan, Kaiboden's tabs) */
-:is(#drawer,.ph-appv:not(.ph-paper)) :is(.kb-tab.on,.chip-b.on,.gd-mon button.on,.ru-chips button.on,.ph-kv button.on,.dr-kv button.on,.ops-days button.on,.dr-big.on,.wk-more.on,.seg button.on){background:#EEF4F7;color:#0B1720;border-color:#EEF4F7}
+:is(#drawer,.ph-appv:not(.ph-paper)) :is(.kb-tab.on,.chip-b.on,.gd-mon button.on,.ru-chips button.on,.ph-kv button.on,.dr-kv button.on,.dr-big.on,.wk-more.on,.seg button.on){background:#EEF4F7;color:#0B1720;border-color:#EEF4F7}
 :is(#drawer,.ph-appv:not(.ph-paper)) .fl-more[open] summary{background:#EEF4F7;color:#0B1720}
 :is(#drawer,.ph-appv:not(.ph-paper)) .dr-big.on :is(small,.dr-k){color:#2C4656}
 /* fills that carry white text: dark enough for it */
@@ -2054,7 +2061,7 @@ body.vplot #hud{background:rgba(11,23,32,.78)!important}
 @media (min-width:561px) and (min-height:521px) and (orientation:landscape){
   #phone{top:max(12px,calc(100vh - 972px));left:max(12px,calc(var(--ph-hr,0px) + 14px),calc(100vw - 1092px))}
   /* the camera buttons in the corner the phone covers lying down, and the compass line its top edge would cut */
-  body.ph-on :is(#camBtn,#kinoBtn,#compass3d){visibility:hidden}
+  body.ph-on :is(#camBtn,#kinoBtn,#kbBtn,#compass3d){visibility:hidden}
 }
 /* (beside the apps only where the surface itself is wide enough for both, .ph-wide from place(); a narrower one has the block above them) */
 @media (min-width:561px) and (min-height:521px){
@@ -2121,6 +2128,8 @@ body.vplot #hud{background:rgba(11,23,32,.78)!important}
 .pf-img{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none;background:#28507f}
 .pf-none{display:inline-flex;align-items:center;justify-content:center;color:#fff;font:700 26px/1 var(--sans)}
 .pf-top tr.pf-tap{cursor:pointer}
+.pf-place{margin:2px 0 10px;font-size:15px} .pf-place b{font-size:22px;margin-left:4px} .pf-place span{margin-left:4px;color:var(--m-muted,#5b6c76)}
+.pf-fbox .pf-fl{margin:0 0 4px} .pf-more{display:block;margin:10px auto 2px;width:auto;padding:8px 22px} .pf-end{text-align:center;margin-top:8px}
 .pf-ais{margin-top:6px}
 .pf-filt{display:flex;align-items:center;gap:10px;padding:0 0 8px} .pf-filt .ph-btn{margin:0;width:auto;flex:none;padding:6px 14px} .pf-filt .ph-note{margin:0}
 .pf-fbox{padding-top:10px;padding-bottom:10px}
@@ -2132,7 +2141,8 @@ body.vplot #hud{background:rgba(11,23,32,.78)!important}
 .bk-one tr.bk-new td{border-top:1px solid rgba(90,74,48,.45)} .bk-one td.hw{font-size:15px}
 /* Innstillinger in tabs (ui/phone/05-rigg-innst-admin.js, 16.11.2026): the tab bar and the rows of name and control */
 .st-tabs{position:sticky;top:0;z-index:2;display:flex;gap:4px;padding:4px;margin:0 0 10px;border-radius:12px;background:rgba(10,20,30,.85);backdrop-filter:blur(6px)}
-.st-tabs button{flex:1;padding:9px 6px;border:0;border-radius:9px;background:none;color:var(--t-on-dark-2,#b9c6cf);font:600 14px/1.2 var(--sans);cursor:pointer}
+#phone .ph-appv .st-tabs{top:56px;background:rgb(10,20,30)}   /* (opaque: the cards showed through; in the phone the tabs stick under the app's title bar, .ph-top 56 px, not over it: the icon showed beside them) */
+.st-tabs button{flex:1;padding:9px 6px;min-height:40px;border:0;border-radius:9px;background:none;color:var(--t-on-dark-2,#b9c6cf);font:600 14px/1.2 var(--sans);cursor:pointer}
 .st-tabs button.on{background:rgba(238,244,247,.92);color:#10202c}
 .st-card h4{display:flex;align-items:center;gap:8px} .st-tag{font:600 11px/1.6 var(--sans);padding:0 8px;border-radius:9px;background:rgba(232,201,106,.2);color:#e8c96a}
 .st-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(238,244,247,.08)} .st-row:first-of-type{border-top:0}
@@ -2141,3 +2151,100 @@ body.vplot #hud{background:rgba(11,23,32,.78)!important}
 .st-seg button.on{background:rgba(143,211,255,.9);color:#0b1d2a}
 .st-now{margin:8px 0 0;font:12px/1.4 var(--sans);color:var(--t-on-dark-2,#b9c6cf)}
 @media (max-width:560px){.st-row{flex-direction:column;align-items:stretch}.st-seg{align-self:flex-start;flex-wrap:wrap}}
+/* the Fellesskap app (ui/phone/05-rigg-innst-admin.js fellesskap, 16.11.2026) */
+.so-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:#fff!important;border:0} .so-btn svg{width:20px;height:20px}
+.so-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(238,244,247,.08);color:inherit;text-decoration:none} .so-row:first-of-type{border-top:0}
+.so-ic{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:11px;color:#fff;flex:none} .so-ic svg{width:22px;height:22px}
+.so-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0} .so-t b{font:600 15px/1.2 var(--sans)} .so-t small{font:12px/1.35 var(--sans);color:var(--t-on-dark-2,#b9c6cf)}
+.so-go{font-size:22px;opacity:.5}
+/* the Fellesskap app (ui/phone/05-rigg-innst-admin.js fellesskap, 16.11.2026) */
+.so-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:#fff!important;border:0} .so-btn svg{width:20px;height:20px}
+.so-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(238,244,247,.08);color:inherit;text-decoration:none} .so-row:first-of-type{border-top:0}
+.so-ic{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:11px;color:#fff;flex:none} .so-ic svg{width:22px;height:22px}
+.so-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0} .so-t b{font:600 15px/1.2 var(--sans)} .so-t small{font:12px/1.35 var(--sans);color:var(--t-on-dark-2,#b9c6cf)}
+.so-go{font-size:22px;opacity:.5}
+/* «Mens du var borte», 16.11.2026: the tiles come in one by one, today's bonus and the quiet line to Kaiboden */
+#modal .aw-t{animation:awIn .45s ease both}
+@keyframes awIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.aw-bonus{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border-radius:10px;background:rgba(232,201,106,.12);border:1px solid rgba(232,201,106,.35);text-align:left}
+.aw-bonus b{font:700 13px var(--sans);color:#e8c96a} .aw-bonus span{font:500 12px var(--sans)}
+.aw-kb{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;border-radius:10px;background:rgba(143,211,255,.08);border:1px solid rgba(143,211,255,.25);text-align:left}
+.aw-kb span{font:500 12.5px/1.35 var(--sans)} .aw-kb .btn{flex:none;margin:0;padding:8px 14px}
+@media (prefers-reduced-motion:reduce){#modal .aw-t{animation:none}}
+/* Kaiboden in one window (ui/phone/01-haill-fiske-service.js kbShop, 16.11.2026): the season pack, the rows of like cards */
+.kbs-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 14px;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,rgba(232,201,106,.22),rgba(143,211,255,.10));border:1px solid rgba(232,201,106,.5)}
+.kbs-hero h4{margin:6px 0 4px;font:800 20px/1.2 var(--sans)} .kbs-hero p{margin:0 0 4px} .kbs-hero>div{flex:1;min-width:0} .kbs-hero .kbs-buy{flex:0 0 auto;width:auto!important;min-width:170px;margin:0!important}
+.kbs-sec{margin:0 0 16px} .kbs-sec h4{margin:4px 2px 2px;font:700 16px/1.2 var(--sans)} .kbs-sec>.ph-note{margin:0 2px 8px}
+.kbs-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}   /* (auto-fit: the cards share the row, no empty column at the end) */
+.kbs-card{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 10px 12px;border-radius:14px;background:rgba(238,244,247,.05);border:1px solid rgba(238,244,247,.12)}
+.kbs-card.best{border-color:rgba(232,201,106,.75);background:rgba(232,201,106,.08)}
+.kbs-tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);padding:1px 9px;border-radius:9px;background:#e8c96a;color:#2a1c05;font:700 11px/1.6 var(--sans);white-space:nowrap}
+.kbs-tag.hero{position:static;transform:none;display:inline-block}
+/* Black Week (27.11.2026): the pack's card dark with gold, its last day in words */
+.kbs-hero.bw{background:linear-gradient(135deg,#06080b,#1d1808);border:2px solid #e8c96a;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.kbs-tag.bwk{background:#06080b;color:#e8c96a;border:1px solid #e8c96a}
+.kbs-til{margin:6px 0 0!important;font:700 14px/1.3 var(--sans);color:#e8c96a}
+.shoprc-bw{padding:10px 12px;border-radius:10px;border:1px solid #c9a53a;background:rgba(232,201,106,.14)}
+/* (the buy buttons in Kaiboden were 36 px high: a finger's target is 48, the mobile UX template 18.11.2026) */
+.kbs-buy{min-height:48px}
+.kbs-hero.bw .kbs-buy{font-size:16px;min-width:190px}
+.kbs-save{color:#e8c96a;font-weight:700}
+#kbBtn.kb-ny::after{content:'';position:absolute;top:5px;right:5px;width:11px;height:11px;border-radius:50%;background:#e8c96a;box-shadow:0 0 0 2px #06080b}
+.kbs-hero.bw .ph-note{font-size:13px;color:#d5dde3}
+.shoprc .btns .btn{min-height:48px}
+.shoprc .btn[data-bw]{border-color:#e8c96a;color:#e8c96a}
+.kbs-pic{width:100%;max-width:150px}.kbs-pic .kb-pic{width:100%;margin:0 auto 2px}.kbs-pic .ic-img{width:100%;height:auto;aspect-ratio:8/5}   /* (the atlas picture keeps its 8:5; a 44 px square squeezed it, Jonas 16.11.2026) */ .kbs-big{font:800 32px/1 var(--sans);font-variant-numeric:tabular-nums} .kbs-big small{font:600 14px var(--sans);opacity:.8}
+.kbs-t{font:600 13px/1.25 var(--sans)} .kbs-s{font:12px/1.3 var(--sans);color:var(--t-on-dark-2,#b9c6cf)} .kbs-buy{margin:8px 0 0!important;width:100%}
+.kbs-hpic{flex:0 0 150px}.kbs-hpic .kb-pic{margin:0}.kbs-hpic .ic-img{width:150px;height:auto;aspect-ratio:8/5}   /* (Sjøværspakken's own picture) */
+@media (max-width:560px){.kbs-hero{flex-direction:column;align-items:stretch}.kbs-hpic{align-self:center}.kbs-row{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.kbs-hero{flex-direction:column;align-items:stretch}.kbs-row{grid-template-columns:repeat(2,1fr)}}
+
+/* D4 (14.11.2026): Om bord's tabs stand over the long Mannskap og drift (the crew and the whole plan), so it is clear where the plan is */
+#drawerBody .ob-tabs{position:sticky;top:0;z-index:3;background:#0B1720}
+#drawerBody:has(.ob-tabs){scroll-padding-top:64px}   /* (a row brought up by the plan, scrollIntoView, stands under the tabs, not behind them) */
+
+/* the card by a tapped point of the route in the chart (ui/03b-route.js wpChip, 17.11.2026) */
+.wpchip{position:fixed;z-index:60;transform:translateX(-50%);min-width:220px;max-width:280px;padding:10px 12px 12px;border-radius:12px;background:rgba(14,28,38,.97);color:#e8f1f5;box-shadow:0 6px 24px rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12);font-size:15px}
+.wpchip-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.wpchip-h b{color:#ff7ac8;font-size:16px}
+.wpchip-h small{flex:1;opacity:.75;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wpchip-x{width:44px;height:44px;margin:-10px -8px -10px 0;border:0;background:none;color:#e8f1f5;font-size:24px;line-height:1;cursor:pointer}
+.wpchip-f{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.wpchip-f span{flex:1;opacity:.85}
+.wpchip-f button{width:44px;height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e8f1f5;font-size:20px;cursor:pointer}
+.wpchip-f output{min-width:64px;text-align:center;font-weight:600}
+.wpchip-del{width:100%;min-height:44px;border-radius:10px;border:1px solid rgba(255,107,107,.5);background:rgba(255,107,107,.1);color:#ff8a8a;font-size:15px;font-weight:600;cursor:pointer}
+.wpchip-arrow{position:absolute;bottom:-7px;width:14px;height:14px;margin-left:-7px;background:rgba(14,28,38,.97);border-right:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12);transform:rotate(45deg)}
+.wpchip.below .wpchip-arrow{bottom:auto;top:-7px;transform:rotate(225deg)}
+/* the invite link in the account card (10f-cloud.js refRow) */
+.acc-ref{margin:10px 0;padding:8px 0;border-top:1px solid var(--m-line,#9aa9b4)}
+.acc-ref input{width:100%;box-sizing:border-box;min-height:40px;font-size:15px;padding:6px 10px;border:1px solid var(--m-line,#9aa9b4);border-radius:8px;margin:4px 0 6px}
+.acc-ref .ph-btn{min-height:44px;width:100%;margin:0}
+
+/* ---- steg 150 (K2 of docs/planer/regler-i-klartekst.md): the quota meter. Landed (solid), aboard (lighter), against the limit; yellow
+   from 80 %, red when what is aboard does not fit. In the status box, at the quay, on the landing note */
+.qm{display:inline-block;position:relative;width:56px;height:6px;border-radius:3px;background:rgba(127,140,150,.35);overflow:hidden;vertical-align:middle;margin-right:6px;font-size:0;white-space:nowrap}
+.qm i{display:inline-block;height:100%;background:#4fb3e8;vertical-align:top}.qm i.ab{opacity:.5}
+.qm.r1 i{background:#ffcf7a}.qm.r2 i{background:#ff9b91}
+#hud .row.qlink{pointer-events:auto;cursor:pointer}#hud .row.qlink b{display:inline-flex;align-items:center;white-space:nowrap;min-width:0}#hud .row.qlink .qm{width:40px;flex:none}
+#hud .row.qlink b.r1{color:#ffcf7a}#hud .row.qlink b.r2{color:#ff9b91}
+.landq{display:flex;align-items:center;gap:8px;margin:6px 0 2px;font-variant-numeric:tabular-nums}.landq .qm{flex:1;max-width:160px;height:8px;margin:0}
+.slipq{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.slipq .qm{width:90px;height:7px;margin:0}
+.tbl tr.holdconf td{color:#ff9b91;font-size:.92em}
+#hud .row.qlink{padding:5px 0;margin:-3px 0}#hud .row.qlink .qm{height:7px}
+.slipq{color:inherit;opacity:1;font-size:1em}.landq{flex-wrap:wrap}
+
+/* ---- steg 151 (K3): «Dette endrer seg» over the purchase, and why a grey button is grey */
+.ph-card.chg{border:1px solid rgba(79,179,232,.35)}.ph-card.chg.chg-bad{border-color:rgba(255,155,145,.7)}
+.ph-card.chg h4{margin-bottom:4px}
+.tbl.chgt{width:100%;table-layout:fixed}.tbl.chgt th,.tbl.chgt td{text-align:left;vertical-align:top;padding:5px 6px 5px 0;white-space:normal;overflow-wrap:anywhere}
+.tbl.chgt td:first-child,.tbl.chgt th:first-child{width:30%;opacity:.75}
+.chg-warn{margin:6px 0 2px;color:#ff9b91}.ph-card.chg:not(.chg-bad) .chg-warn{color:#ffcf7a}
+.whybox{margin:4px 0 10px;padding:8px 10px;border-left:3px solid #ffcf7a;background:rgba(255,207,122,.08);border-radius:0 8px 8px 0}
+.whybox p{margin:0 0 4px}.whybox .ph-btn{margin-top:2px}.whylaw summary{cursor:pointer;opacity:.8;font-size:.92em;padding:14px 0;min-height:48px;box-sizing:border-box}.whylaw p{opacity:.85;font-size:.92em}
+
+/* ---- steg 152 (K4): «Mer», the rest of a page folded until the player has come that far */
+.ph-mer{margin:8px 0}.ph-mer > summary{cursor:pointer;list-style:none;display:flex;align-items:center;min-height:48px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.06);font-weight:600}
+.ph-mer > summary::-webkit-details-marker{display:none}.ph-mer > summary::after{content:'›';margin-left:auto;transform:rotate(90deg);opacity:.7}.ph-mer[open] > summary::after{transform:rotate(-90deg)}
+.ph-mer[open] > summary{margin-bottom:8px}
+

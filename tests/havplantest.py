@@ -1,7 +1,7 @@
 # Havsteget H2c (docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoliner on Driftsplan 2 in the built game with the whole coast.
 #  - the day: the autoline in a loop on two fields (set, the soak, hauled through the hauling port and set again at once), round the clock
 #    in the teams' watches, without you aboard (the teams have their own skipper and mate), the bait bought at the plant for the trip
-#  - a week on the plan against a week of the same fields worked by hand (startSet/startHaul from a script): the catch within 15 %
+#  - a week on the plan against a week of the same fields worked by hand (startSet/startHaul from a script): the catch within 20 %
 #  - the shared clock: the same week played as catchUp plays it (playMinutes), the catch within 15 % of the open run
 #  - the end of a trip: the hold at 95 %, the lenker hauled home to the magazines, the way to the plant, the landing on pallets, and out again
 #  - the weather: over the plan's working limit the haul stops and she waits by the gear; over her lying-to limit she lies to (4.12j) and
@@ -219,7 +219,9 @@ async def main():
             else:
                 print('  ', W)
                 d = abs(W['open']['kg'] - W['hand']['kg']) / max(1, W['hand']['kg']); dc = abs(W['closed']['kg'] - W['open']['kg']) / max(1, W['open']['kg'])
-                print(ok(d <= 0.15), 'a week on the plan catches as a week by hand on the same fields (within 15 %%): %d kg against %d kg, %.1f %%' % (W['open']['kg'], W['hand']['kg'], 100 * d))
+                # (20 % from 30.11.2026, Jonas: «Grensen til 20 %»; 15 before. The plan hauls after six hours and the hand script lets the lenker stand
+                # about sixteen, and the line's curve from ST1 pays the short soak: 9.4 % before ST1, 15-16 % after. A lenke never hauled gives far more)
+                print(ok(d <= 0.20), 'a week on the plan catches as a week by hand on the same fields (within 20 %%): %d kg against %d kg, %.1f %%' % (W['open']['kg'], W['hand']['kg'], 100 * d))
                 print(ok(dc <= 0.15 and W['closed']['hauls'] >= W['open']['hauls'] - 2), 'the week played as catchUp plays it (the game closed): %d kg against %d kg open, %.1f %%' % (W['closed']['kg'], W['open']['kg'], 100 * dc))
         if want('4'):
             print('== 4: turen er over: lasten full, lenkene inn, lossing på paller, nytt skift og ut igjen')

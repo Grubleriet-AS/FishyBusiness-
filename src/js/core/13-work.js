@@ -37,6 +37,7 @@ const STATIONS = {
 };
 const WORK_ST = ['ror', 'fiske', 'haling', 'blogg', 'sort', 'sloy', 'is', 'kokk'];
 // the crew's jobs (10b-gearcare.js CREW_JOBS) by the station they are worked at, and the skill each goes by
+const JOB_FLOOR = 30;   // minutes of work a queued job is worth at the least, when hands choose between it and a break (workAssign)
 const JOB_ST = {egn:'egn', strip:'strip', mend:'mend', hk:'stell', lr:'stell', pr:'stell', jg:'stell', last:'last'};
 const JOB_SKILL = {egn:'line', strip:'line', hk:'line', lr:'line', mend:'garn', pr:'teiner', jg:'juksa'};
 const WORK_ALL = WORK_ST.concat(['egn', 'strip', 'mend', 'stell', 'last']);   // (the minutes of work that tire and teach, workMinute)
@@ -78,9 +79,13 @@ const habShare = (c, k) => { const h = c && c.hab; if (!h) return 0; let t = 0; 
 function crewRole(c){ const h = c && c.hab; if (!h) return null; let best = null, bv = 0, t = 0; for (const s in h){ t += h[s]; if (h[s] > bv){ bv = h[s]; best = s; } } return best && bv >= 600 && bv >= 0.45 * t ? best : null; }
 // a chain set up before (c.job, until 23.10.2026) becomes what the person is used to: the first station most
 function habSeed(c){ const h = c.hab || (c.hab = {}); (c.job || []).forEach((k, i) => { if (WORK_ALL.includes(k)) h[k] = Math.max(h[k] || 0, Math.round(600 * (1 - 0.2 * Math.min(4, i)))); }); }
-// ---- how good a person is at a station's work (1-5): you are a skipper who knows every job on deck
+// ---- how good a person is at a station's work (1-5): you have the helm as the skipper, and at the rest the flat 3.2 from before
+// RANK1-a lifted by your own skill above its start (09e-fartstid.js; 3.2 at 1.5, 5 at 5), so a fresh skipper picks as before and you
+// go more often to what you have got good at. (Your raw 1.5 here against 3.2 at the galley sent a fresh skipper off the gear more often:
+// the line in driftsplan2test S5 was hauled an hour late.)
 function stSkill(c, k, ctx, sk){
-  if (!c) return k === 'ror' ? 5 : 3.2;
+  if (!c){ if (k === 'ror') return 5; const q = sk ? [null, sk] : stationSkill(k), v = q ? fsSk(q[1]) : null;
+    return v == null ? 3.2 : 3.2 + (v - FSK.start) * (5 - 3.2) / (FSK.top - FSK.start); }
   const g = c.gear, A = c.attr;
   if (sk) return (sk === 'juksa' || sk === 'line' || sk === 'garn' || sk === 'teiner' ? g[sk] : A[sk] || g[sk]) || 1;
   if (k === 'ror') return A.sjo; if (k === 'kokk') return A.kokk; if (k === 'fiske') return g.juksa || 1;
@@ -184,7 +189,7 @@ function jobW(j){
 function jobRate(j, A){
   const on = A.filter(p => p.jw === j), n = on.length; if (!n) return 0; if (j.kind === 'last') return jobCoop(j, n);
   const H = S.t / 60, hs = hsWork(S.boat.pos, H), sk = JOB_SKILL[j.kind] || 'juksa';
-  return jobCoop(j, n) * on.reduce((a, p) => a + (p.c ? crewEff(p.c, H, hs, sk) : meEff()), 0) / n;
+  return jobCoop(j, n) * on.reduce((a, p) => a + (p.c ? crewEff(p.c, H, hs, sk) : meEff() * fsSkF(sk)), 0) / n;
 }
 // a minute of a crew job by those on it (A: this minute's workAssign); the end time and the hours follow their pace, so the queue shows
 // the time left as it is (ui/05-phone.js: done = 1 - left / h). True when the job is done.
@@ -234,8 +239,26 @@ function workAssign(as){
   // (while the gear comes in, or two gut, and nobody is at the ice, the gutted fish come off the table as fast as they are gutted and lie
   // unpacked: the ice is wanted as much as the table; before, a second hand went to the table and nobody packed, crewwalk.py on the new
   // sjark. Jigging with one at the table, the one gutting packs their own after, and the others jig)
+  // the rail while she jigs (27.11.2026, a player with four reels on the havsjark: «når det fiskes kan det ikke sløyes»): the hands the
+  // reels need (tend: one a person's worth of reels, jigPer) are worth the reels, and stay with them as before (the rule below); a hand more jigs by hand beside
+  // them, which is little against the reels (JIG.hand against a tender's reels), so he wants the rail that much less and goes to the
+  // table while fish lies in the tub. Before, the rail drew every hand alike (0.55), and with four aboard 2.3 stood at it and 0.8 at a
+  // table for two: the tub filled, and the fishing stopped a quarter of the time. With hand jigs only, every hand is worth the same
+  // (halibut is jigged by hand on heavy gear and the reels do not count, 05-vessels.js catchFactors keff: every hand is worth the same then)
+  const reels = ctx.fiske && !(S.target === 'kveite' && S.boat.kgear) ? Math.max(0, (S.equip && +S.equip.jukse) || 0) : 0, jigMe = P.some(p => !p.c && p.st === 'fiske' && p.why === 'jig') ? 1 : 0, tend = reels ? Math.ceil(reels / jigPer()) + jigMe : 0, handE = S.boat.gear ? JIG.hand : 0;
+  // (jigMe: with «Jukse selv» you jig by hand at the rail and tend no reel, so the reels' hands come besides you)
+  const railMore = !tend ? 0.55 : 0.55 * clamp(handE / (reels * JIG.machine / (tend - jigMe)), 0, 1);
+  const railNeed = () => cnt('fiske') < tend ? 0.55 : railMore;
+  // the rail itself is wanted as before (0.55: with the tub empty the hands with no reel jig by hand, and a tired one would still rather
+  // jig than rest); what a hand more loses at the rail is laid on the table and the ice instead, for one who would work there anyway
+  // (the independent check 27.11.2026: with the rail wanted less, the hands from a break sat down with the tub empty, and stayed)
+  const deckLift = (p, k, v) => tend && cnt('fiske') >= tend && (k === 'sloy' || k === 'is') && v >= restScore(p) ? v + 0.55 - railMore : v;
   const needOf = k => k === 'fiske' ? 0.55 : k === 'is' && !cnt('is') && cnt('sloy') && (ctx.haling || cnt('sloy') > 1) ? Math.max(left.is, left.sloy / cnt('sloy')) / 10 : (left[k] || 0) / (cnt(k) + 1) / 10;
-  const jobNeed = j => 0.7 * jobLeft(j) / ((jn.get(j) || 0) + 1) / 60;
+  // (a job in the queue is worth at least half an hour's work, however little is left: before, the want followed the minutes left, so
+  // a hand who looked around near the end, pBreak, found the last minutes worth less than a breather, sat down, and nothing drew him back.
+  // The countdown stood still for good (tilbakemelding #342, #447, #462 and #464), and tests/unit/krokbytte.test.mjs was red one time in
+  // eight, 01.12.2026)
+  const jobNeed = j => 0.7 * Math.max(jobLeft(j), JOB_FLOOR) / ((jn.get(j) || 0) + 1) / 60;
   // (the icing station waits on the table: with nothing gutted yet and nobody gutting, there is nothing to pack, so it holds nobody;
   // before, the one aboard alone stayed at the ice from the minute before while the round fish lay ungutted, and nothing got done)
   const iceOpen = () => ctx.iceNow > 0.01 || cnt('sloy') > 0;
@@ -250,8 +273,11 @@ function workAssign(as){
   const alone = P.length < 2 && ctx.stop && (ctx.sloy || ctx.is);
   if (ctx.haling && !alone){ const need = Math.min(ctx.hands, stPlaces('haling', ctx), P.filter(p => p.st !== 'ror').length);
     while (cnt('haling') < need){ const L = free(); if (!L.length) break; put(bestOf(L, 'haling'), 'haling'); } }
+  // (the deck calls louder than the rail does for one who would only jig by hand: he is not held at the rail by having stood there)
+  const deckCalls = () => ['sloy', 'is'].some(q => workOpen(q) && needOf(q) > railNeed());
   // the rest stay at what they do while it has work, and look around at their break
   for (const p of free()){ const k = pPrev(p); if (!k || k === 'pause' || k === 'ror' || k === 'kokk' || pBreak(p) || pTired(p) > 0.8) continue;
+    if (k === 'fiske' && tend && cnt('fiske') >= tend && deckCalls()) continue;
     if (workOpen(k)){ put(p, k, p.c && p.c.why || null); continue; }
     const j = jobs.find(x => JOB_ST[x.kind] === k && (jn.get(x) || 0) < jobPlaces(x)); if (j){ put(p, k, p.c && p.c.why || null); p.jw = j; jn.set(j, jn.get(j) + 1); } }
   // the fish coming over the rail are bled by one who does nothing else, when someone is free
@@ -261,7 +287,7 @@ function workAssign(as){
     const L = free(); if (!L.length) break;
     let bp = null, bk = null, bj = null, bv = -1e9;
     for (const p of L){
-      for (const k of ['haling', 'blogg', 'sloy', 'is', 'sort', 'fiske']){ if (!workOpen(k)) continue; const v = workScore(p, k, ctx, needOf(k)) + (k === 'is' && iceFirst() ? 0.3 : 0); if (v > bv){ bv = v; bp = p; bk = k; bj = null; } }
+      for (const k of ['haling', 'blogg', 'sloy', 'is', 'sort', 'fiske']){ if (!workOpen(k)) continue; const v = deckLift(p, k, workScore(p, k, ctx, needOf(k))) + (k === 'is' && iceFirst() ? 0.3 : 0); if (v > bv){ bv = v; bp = p; bk = k; bj = null; } }
       for (const j of jobs){ if ((jn.get(j) || 0) >= jobPlaces(j)) continue; const k = JOB_ST[j.kind], v = workScore(p, k, ctx, jobNeed(j), JOB_SKILL[j.kind]); if (v > bv){ bv = v; bp = p; bk = k; bj = j; } }
     }
     if (!bp) break;
@@ -284,6 +310,13 @@ function workAssign(as){
   if (ctx.s === 'port') for (const j of jobs) if (j.kind === 'last' && !(jn.get(j) > 0)){ const doze = p => !!(p.c && p.c.idle === 'sleep');
     const Q = P.filter(p => p.st === 'pause').sort((a, b) => (doze(a) ? 1 : 0) - (doze(b) ? 1 : 0) || pTired(a) - pTired(b));
     for (const q of Q){ if (jn.get(j) >= jobPlaces(j) || (doze(q) && jn.get(j) > 0)) break; put(q, 'last', 'need'); q.jw = j; jn.set(j, jn.get(j) + 1); } }
+  // alone aboard in port with one of the crew's own jobs waiting and you on a break (tired): nobody else comes, an open boat gives no
+  // rest at the quay, and the departure waits for the queue (05-vessels.js vesselStep), so the job is yours, tired or not, as the freight
+  // above (tilbakemelding #447, #462 and #464, 27.11.2026: the countdown for new hooks stood at three minutes for good; a small job
+  // never weighed up for the rest, restScore)
+  // (alone: no hands of her own aboard at all; one asleep on the watch below takes the job when she wakes, crewAboard(H, true))
+  if (ctx.s === 'port' && P.length === 1 && !P[0].c && P[0].st === 'pause' && !crewAboard(null, true).length){ const j = jobs.find(x => !(jn.get(x) > 0));
+    if (j){ put(P[0], JOB_ST[j.kind], 'need'); P[0].jw = j; jn.set(j, 1); } }
   // a meal is due: the best cook among those awake on a break, else one who jigs or works on the gear (they stop for it), however well
   // they cook (Ø8b M2: before only 3 or more, and with nobody that good it was dry bread; 14-crewlife.js cookPick)
   if (ctx.kokk && !cnt('kokk')){ const q = cookPick(P);
@@ -442,7 +475,8 @@ function workDoing(p){ const no = S.lang === 'no';
 // the people on a station and what they do there together: n, the sum of their efficiency for skill g, and the mean
 function workTeam(st, g, as){
   const H = S.t / 60, hs = hsWork(S.boat.pos, H), on = workAssign(as).filter(p => Array.isArray(st) ? st.includes(p.st) : p.st === st);
-  const sum = on.reduce((a, p) => a + (p.c ? crewEff(p.c, H, hs, g) : meEff()), 0);
+  // (you: your own skill for the station you stand on, RANK1-a; on two stations at once the one yours trains)
+  const sum = on.reduce((a, p) => a + (p.c ? crewEff(p.c, H, hs, g) : meEff() * fsSkF(Array.isArray(st) ? (stationSkill(p.st) || [])[1] : g)), 0);
   return {n:on.length, sum, eff:on.length ? sum / on.length : 1, crew:on.filter(p => p.c).map(p => p.c), me:on.some(p => !p.c)};
 }
 // once a minute per vessel: where each person is, and minutes per station (for learning)
@@ -452,7 +486,7 @@ function workMinute(){
   const A = workAssign(); if (meAboard()) S.mySt = null;
   for (const c of S.crew || []){ c.st = null; c.why = null; }
   const sea = S.boat.status !== 'port';
-  for (const p of A){ if (!p.c){ S.mySt = p.st; continue; } p.c.st = p.st; p.c.why = p.why; p.c.idle = p.idle || null;
+  for (const p of A){ if (!p.c){ S.mySt = p.st; if (sea) fsSkillMinute(p.st); continue; } p.c.st = p.st; p.c.why = p.why; p.c.idle = p.idle || null;
     if (WORK_ALL.includes(p.st)){ const h = p.c.hab || (p.c.hab = {}); h[p.st] = (h[p.st] || 0) + 1;
       if (sea){ const w = p.c.wk || (p.c.wk = {}); w[p.st] = (w[p.st] || 0) + 1; } } }
   // what they are used to fades by about a fifth in a month

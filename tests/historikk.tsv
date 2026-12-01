@@ -3863,6 +3863,36 @@
 2026-11-13 15:03	plan/2026-11-13-108	40b12986	boottest	OK	42	lite	samtidig	
 2026-11-13 15:04	plan/2026-11-13-108	40b12986	fasittest	OK	52	lite	samtidig	
 2026-11-13 15:05	plan/2026-11-13-108	40b12986	docktest	OK	67	lite	samtidig	
+2026-11-13 15:52	plan/2026-11-13-109	844418fb+	maletest	OK	22	lite	alene	
+2026-11-13 15:57	plan/2026-11-13-109	a4a5526d+	kjoptest	OK	202	lite	samtidig	
+2026-11-13 15:57	plan/2026-11-13-109	a4a5526d+	fasittest	OK	53	lite	samtidig	
+2026-11-13 15:57	plan/2026-11-13-109	a4a5526d+	maletest	OK	25	lite	samtidig	
+2026-11-13 15:57	plan/2026-11-13-109	a4a5526d+	regnrtest	OK	15	lite	samtidig	
+2026-11-13 15:57	plan/2026-11-13-109	a4a5526d+	sponsor2test	OK	21	lite	samtidig	
+2026-11-13 15:57	plan/2026-11-13-109	a4a5526d+	vesseltest	OK	24	lite	samtidig	
+2026-11-13 15:57	plan/2026-11-13-109	a4a5526d+	walktest	FEIL	19	lite	samtidig	FEIL autoliner    152 cells   6.1 m2 of 474.4, places sloy,is,haling,door, rail 0 (0 behind a wall), 6 ways (longest 4), 0 through the house between 1 parts, 17
+2026-11-13 15:57	plan/2026-11-13-109	a4a5526d+	crewclip	FEIL	33	lite	samtidig	FEIL nor a body on the way between them (shoulders, chest and back, every tenth of a second) {'snokrabbe': [47, 5142, ['f:3.23:walk', 'rlf:3.12:walk', 'lfb:3.01
+2026-11-13 15:57	plan/2026-11-13-109	a4a5526d+	regmarktest	OK	6	lite	samtidig	
+2026-11-13 15:58	plan/2026-11-13-109	a4a5526d+	docktest	OK	63	lite	samtidig	
+2026-11-13 15:58	plan/2026-11-13-109	a4a5526d+	dockrow	OK	44	lite	samtidig	
+2026-11-13 16:00	plan/2026-11-13-109	a4a5526d+	roetest	OK	126	lite	samtidig	
+2026-11-13 16:00	plan/2026-11-13-109	a4a5526d+	hudtest	OK	98	lite	samtidig	
+2026-11-13 16:02	plan/2026-11-13-109	a4a5526d+	uishots	OK	88	lite	samtidig	
+2026-11-13 16:02	plan/2026-11-13-109	a4a5526d+	navbarshot	OK	32	lite	samtidig	
+2026-11-13 16:02	plan/2026-11-13-109	a4a5526d+	lanterntest	OK	18	lite	samtidig	
+2026-11-13 16:16	plan/2026-11-13-109	5df26318	boottest	OK	35	lite	samtidig	
+2026-11-13 16:16	plan/2026-11-13-109	5df26318	maletest	OK	21	lite	samtidig	
+2026-11-13 16:16	plan/2026-11-13-109	5df26318	sponsor2test	OK	20	lite	samtidig	
+2026-11-13 16:16	plan/2026-11-13-109	5df26318	cloudtest	FEIL	54	lite	samtidig	FEIL TP2: a code longer than 160 goes up whole with the home port and the name's lettering last, and another player's lettering and home port (Båtsfjord) come d
+2026-11-13 16:18	plan/2026-11-13-109	5df26318	kjoptest	OK	165	lite	samtidig	
+2026-11-13 16:19	plan/2026-11-13-109	5df26318	dbg23o	OK	47	3d	alene	
+2026-11-13 16:48	plan/2026-11-13-109	c4553748	navnshot	FEIL	1752	3d	alene	FEIL kyst15 med marineblått skrog: antikva i gull (fargen leses mot malingen)  [{"txt": "Havbris", "line": "name", "kind": "house", "f": "a", "ink": "#111214", 
+2026-11-13 17:22	plan/2026-11-13-109	640f33cf	flaggshot	OK	2020	3d	alene	
+2026-11-13 17:23	plan/2026-11-13-109	54c5068c	cloudtest	OK	40	lite	samtidig	
+2026-11-13 17:23	plan/2026-11-13-109	54c5068c	maletest	OK	22	lite	samtidig	
+2026-11-13 17:47	plan/2026-11-13-109	54c5068c	navnshot	OK	1464	3d	alene	
+2026-11-13 17:49	plan/2026-11-13-109	b90cc5ca	maletest	OK	17	lite	alene	
+2026-11-13 18:15	plan/2026-11-13-109	3fa4cfa8	navnshot	OK	1549	3d	alene	
 2026-11-13 16:59	ccr-432150cd-kkjoez	4fc2ffc+	stedertest	OK	8	lite	samtidig	
 2026-11-13 16:59	ccr-432150cd-kkjoez	4fc2ffc+	placetest	OK	7	lite	samtidig	
 2026-11-13 17:01	ccr-432150cd-kkjoez	4fc2ffc+	starttest	OK	155	lite	samtidig	
@@ -3919,6 +3949,35 @@
 2026-11-13 18:16	ccr-d6-hud-dialoger	d35e50b+	docktest	OK	61	lite	samtidig	
 2026-11-13 18:59	ccr-d6-hud-dialoger	f90d006c+	boottest	OK	32	lite	samtidig	
 2026-11-13 19:01	ccr-d6-hud-dialoger	f90d006c+	hudtest	OK	121	lite	samtidig	
+2026-11-13 19:43	plan/2026-11-13-118	a7d9e66e+	admintest	FEIL	0	lite	alene	avsluttet med kode 1
+2026-11-13 19:43	plan/2026-11-13-118	a7d9e66e+	admintest	OK	11	lite	alene	
+2026-11-13 19:45	plan/2026-11-13-118	a7d9e66e+	kapplop	FEIL	28	lite	alene	FEIL 10. KL3: forsøket til skyen: lop_start, de seks etappene i rekkefølge med sporet (ett punkt per spilltime) og lop_end, én gang; uten funksjonene (404) spør
+2026-11-13 19:45	plan/2026-11-13-118	a7d9e66e+	kapplop	OK	28	lite	alene	
+2026-11-13 20:26	plan/2026-11-13-118	7373114b	kapplopshot	FEIL	2400	3d	alene	gikk ut på tid
+2026-11-13 20:29	plan/2026-11-13-118	698d4280	admintest	OK	10	lite	samtidig	
+2026-11-13 20:29	plan/2026-11-13-118	698d4280	kapplop	OK	28	lite	samtidig	
+2026-11-13 20:29	plan/2026-11-13-118	698d4280	hopptest	OK	7	lite	samtidig	
+2026-11-13 20:30	plan/2026-11-13-118	698d4280	cloudtest	FEIL	48	lite	samtidig	FEIL every account has a player name: one taken on another device comes down; without one the card has no way round it, refuses a bad or taken name and closes o
+2026-11-13 20:30	plan/2026-11-13-118	698d4280	peergear	OK	6	lite	samtidig	
+2026-11-13 20:30	plan/2026-11-13-118	698d4280	eventtest	OK	6	lite	samtidig	
+2026-11-13 20:30	plan/2026-11-13-118	698d4280	rttest	OK	51	lite	samtidig	
+2026-11-13 20:31	plan/2026-11-13-118	698d4280	docktest	OK	62	lite	samtidig	
+2026-11-13 20:31	plan/2026-11-13-118	698d4280	turtest	OK	17	lite	samtidig	
+2026-11-13 20:31	plan/2026-11-13-118	698d4280	adminbuytest	OK	9	lite	samtidig	
+2026-11-13 20:32	plan/2026-11-13-118	698d4280	opptest	OK	87	lite	samtidig	
+2026-11-13 20:32	plan/2026-11-13-118	698d4280	megletest	OK	25	lite	samtidig	
+2026-11-13 20:32	plan/2026-11-13-118	698d4280	aerendshot	OK	15	lite	samtidig	
+2026-11-13 20:32	plan/2026-11-13-118	698d4280	laerlingshot	OK	16	lite	samtidig	
+2026-11-13 20:32	plan/2026-11-13-118	698d4280	avtaleshot	OK	14	lite	samtidig	
+2026-11-13 20:33	plan/2026-11-13-118	698d4280	uishots	OK	85	lite	samtidig	
+2026-11-13 20:33	plan/2026-11-13-118	698d4280	navbarshot	OK	28	lite	samtidig	
+2026-11-13 20:33	plan/2026-11-13-118	698d4280	dockrow	OK	40	lite	samtidig	
+2026-11-13 20:35	plan/2026-11-13-118	698d4280	roetest	OK	119	lite	samtidig	
+2026-11-13 20:35	plan/2026-11-13-118	698d4280	hudtest	OK	113	lite	samtidig	
+2026-11-13 20:36	plan/2026-11-13-118	698d4280	sqltest	OK	51	lite	samtidig	
+2026-11-13 21:26	plan/2026-11-13-118	56013e50	kapplopshot	FEIL	3000	3d	alene	gikk ut på tid
+2026-11-13 21:50	plan/2026-11-13-118	bf0ebefd	teleport3d	OK	1427	3d	alene	
+2026-11-13 22:11	plan/2026-11-13-118	7328414b	kapplopshot	FEIL	1267	3d	alene	avsluttet med kode 1
 2026-11-13 19:51	ccr-013bxxid-fb6skinning	75ec5a1+	looktest	OK	13	lite	samtidig	
 2026-11-13 19:53	ccr-013bxxid-fb6skinning	75ec5a1+	csptest	OK	91	lite	samtidig	
 2026-11-13 19:53	ccr-013bxxid-fb6skinning	75ec5a1+	boottest	OK	34	lite	samtidig	
@@ -4931,6 +4990,15 @@
 2026-11-16 13:43	claude/blissful-cannon-ctb8e9	2ae99d7c	autolinetest	OK	14	lite	samtidig	
 2026-11-16 13:44	claude/blissful-cannon-ctb8e9	2ae99d7c	driftsplan2ui	OK	35	lite	samtidig	
 2026-11-16 13:44	claude/blissful-cannon-ctb8e9	2ae99d7c	driftsplan2map	OK	26	lite	samtidig	
+2026-11-16 14:06	claude/blissful-cannon-ctb8e9	c9e7a7ad	autonavtest	OK	29	lite	samtidig	
+2026-11-16 14:06	claude/blissful-cannon-ctb8e9	c9e7a7ad	obstest	OK	10	lite	samtidig	
+2026-11-16 14:11	claude/blissful-cannon-ctb8e9	c9e7a7ad	sitetest	FEIL	265	3d	alene	avsluttet med kode 1
+2026-11-16 14:12	claude/blissful-cannon-ctb8e9	c9e7a7ad	routetest	OK	47	lite	alene	
+2026-11-16 14:39	claude/blissful-cannon-ctb8e9	835d3d97	obstest	OK	9	lite	samtidig	
+2026-11-16 14:39	claude/blissful-cannon-ctb8e9	835d3d97	autonavtest	OK	28	lite	samtidig	
+2026-11-16 14:49	claude/blissful-cannon-ctb8e9	4f3fe88a	sitetest	OK	605	3d	alene	
+2026-11-16 14:50	claude/blissful-cannon-ctb8e9	4f3fe88a	routetest	OK	54	lite	alene	
+2026-11-16 14:51	claude/blissful-cannon-ctb8e9	90038aac	trip2	OK	36	lite	alene	
 2026-11-16 15:02	ccr-349425a1-raf94t	7591488	cloudtest	FEIL	31	lite	samtidig	FEIL every account has a player name: one taken on another device comes down; without one the card has no way round it, refuses a bad or taken name and closes o
 2026-11-16 15:03	ccr-349425a1-raf94t	a6ca767	guesttest	OK	89	lite	samtidig	
 2026-11-16 15:03	ccr-349425a1-raf94t	a6ca767	soundtest	OK	9	lite	samtidig	
@@ -4945,3 +5013,1962 @@
 2026-11-16 15:15	ccr-349425a1-raf94t	a6ca767+	hudtest	OK	124	lite	samtidig	
 2026-11-16 15:15	ccr-349425a1-raf94t	a6ca767+	pushtest	OK	24	lite	samtidig	
 2026-11-16 15:15	ccr-349425a1-raf94t	a6ca767+	cloudtest	OK	41	lite	alene	
+2026-11-16 15:51	claude/blissful-cannon-ctb8e9	dbe6f257	boottest	OK	26	lite	alene	
+2026-11-16 15:53	claude/blissful-cannon-ctb8e9	46caaa55	boottest	OK	25	lite	alene	
+2026-11-16 16:33	plan/2026-11-16-134	9e35a211+	skiptest	OK	20	lite	samtidig	
+2026-11-16 16:33	plan/2026-11-16-134	9e35a211+	fartstidtest	OK	17	lite	samtidig	
+2026-11-16 16:33	plan/2026-11-16-134	9e35a211+	worktest	FEIL	27	lite	samtidig	FEIL at 25 % you are warned and work at three quarters of your pace
+2026-11-16 16:33	plan/2026-11-16-134	e770ec4f	trip2	OK	37	lite	samtidig	
+2026-11-16 16:35	plan/2026-11-16-134	e770ec4f	driftsplan2test	FEIL	113	lite	alene	FEIL S5 the tired crew end the day: no more jigging, the line is still hauled when due (within 3 h), then in [[['D1 13:19', 'Mannskapet er slitne. Avslutter juk
+2026-11-16 16:39	plan/2026-11-16-134	e770ec4f+	worktest	OK	23	lite	alene	
+2026-11-16 16:41	plan/2026-11-16-134	e770ec4f+	driftsplan2test	OK	112	lite	alene	
+2026-11-16 16:45	plan/2026-11-16-134	e770ec4f+	trip2	OK	34	lite	samtidig	
+2026-11-16 16:45	plan/2026-11-16-134	e770ec4f+	skiptest	OK	20	lite	samtidig	
+2026-11-16 16:27	ccr-349425a1-raf94t	a7f24b0+	fartstidtest	OK	14	lite	alene	
+2026-11-16 16:49	plan/2026-11-16-134	87d3edfd+	fartstidtest	FEIL	15	lite	alene	FEIL the level on the home and the card «Nivå og ferdigheter», with the xp to the next  ["06:03\nman 1. mar\nNØ 5 m/s · −1 °C\n2 000 kr\nNeste mål: Første juksa
+2026-11-16 16:50	plan/2026-11-16-134	87d3edfd+	fartstidtest	FEIL	14	lite	alene	FEIL the phone's home shows the years and days, and the Merker app explains how sea time is earned  "06:02\nman 1. mar\nNØ 5 m/s · −1 °C\n2 000 kr\nNeste mål: F
+2026-11-16 16:51	plan/2026-11-16-134	87d3edfd+	fartstidtest	OK	20	lite	samtidig	
+2026-11-16 16:51	plan/2026-11-16-134	87d3edfd+	merketest	OK	18	lite	samtidig	
+2026-11-16 16:56	plan/2026-11-16-134	87d3edfd+	fartstidtest	OK	19	lite	samtidig	
+2026-11-16 16:56	plan/2026-11-16-134	87d3edfd+	merketest	OK	20	lite	samtidig	
+2026-11-16 16:18	ccr-5e1ba2f4-pusvyd	5984d333+	driftsplan2map	OK	61	lite	samtidig	
+2026-11-16 16:18	ccr-5e1ba2f4-pusvyd	5984d333+	driftsplan2ui	OK	62	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	havplantest	FEIL	1151	lite	samtidig	FEIL spot check Egersund: the plan made, out from Egersund, the lenker set and hauled, fish aboard [[{'lat': 58.249999999999986, 'lon': 4.9}, {'lat': 58.3826273
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	driftsplan2kyst	OK	0	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	rundshot	OK	29	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	hbtest	OK	15	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	itemcardtest	OK	24	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	jukseboot	OK	10	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	savestest	OK	7	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	trip2	OK	34	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	boottest	OK	31	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	worldtest	OK	19	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	errtest	OK	36	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	bootgtest	OK	152	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	havnstengt	FEIL	38	lite	samtidig	FEIL a berth in Bodø to put the boat at (vec packs in the build?) {'err': 'no berth'}
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	docktest	FEIL	58	lite	samtidig	FEIL telefonen har appene, med Kvote, Regler, Kaiboden, Patchnotes og Admin i rekkefølge  ['rederi', 'drift', 'ordl', 'nett', 'salg', 'kvote', 'regler', 'kaibod
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	skattetest	OK	6	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	lotttest	OK	7	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	boktest	FEIL	8	lite	samtidig	FEIL the bank shows the statement and the year's accounts (staende)
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	skiptest	OK	15	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	opptest	OK	76	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	vesseltest	OK	16	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	aerendshot	OK	13	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	laerlingshot	OK	13	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	avtaleshot	OK	11	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	telefonflate	FEIL	156	lite	samtidig	FEIL stående nettbrett: alle appene er på hjemskjermen med navnet sitt  {'rederi': 'Rederi', 'profil': 'Profil', 'social': 'Fellesskap'}
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	uishots	OK	89	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	navbarshot	OK	30	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	dockrow	OK	44	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	roetest	OK	123	lite	samtidig	
+2026-11-16 16:38	ccr-5e1ba2f4-pusvyd	cc750522	hudtest	OK	119	lite	samtidig	
+2026-11-16 16:40	ccr-5e1ba2f4-pusvyd	cc750522	driftsplan2test	OK	97	lite	alene	
+2026-11-16 16:40	ccr-5e1ba2f4-pusvyd	cc750522	boktest	FEIL	9	lite	samtidig	FEIL the bank shows the statement and the year's accounts (staende)
+2026-11-16 16:41	ccr-5e1ba2f4-pusvyd	cc750522	docktest	FEIL	61	lite	samtidig	FEIL telefonen har appene, med Kvote, Regler, Kaiboden, Patchnotes og Admin i rekkefølge  ['rederi', 'drift', 'ordl', 'nett', 'salg', 'kvote', 'regler', 'kaibod
+2026-11-16 16:43	ccr-5e1ba2f4-pusvyd	cc750522	telefonflate	FEIL	146	lite	samtidig	FEIL stående nettbrett: alle appene er på hjemskjermen med navnet sitt  {'rederi': 'Rederi', 'profil': 'Profil', 'social': 'Fellesskap'}
+2026-11-16 16:44	ccr-5e1ba2f4-pusvyd	cc750522+	boktest	OK	9	lite	samtidig	
+2026-11-16 16:45	ccr-5e1ba2f4-pusvyd	cc750522+	docktest	OK	62	lite	samtidig	
+2026-11-16 16:46	ccr-5e1ba2f4-pusvyd	cc750522+	telefonflate	OK	143	lite	samtidig	
+2026-11-16 16:47	ccr-5e1ba2f4-pusvyd	cc750522+	driftsplan2ui	OK	60	lite	samtidig	
+2026-11-16 16:47	ccr-5e1ba2f4-pusvyd	cc750522+	driftsplan2map	OK	58	lite	samtidig	
+2026-11-16 16:49	ccr-5e1ba2f4-pusvyd	cc750522+	driftsplan2gui	OK	112	lite	samtidig	
+2026-11-16 16:49	ccr-5e1ba2f4-pusvyd	cc750522+	boottest	OK	30	lite	samtidig	
+2026-11-16 16:50	ccr-5e1ba2f4-pusvyd	cc750522+	bootgtest	OK	144	lite	samtidig	
+2026-11-16 16:50	ccr-5e1ba2f4-pusvyd	cc750522+	hbtest	OK	16	lite	samtidig	
+2026-11-16 16:56	ccr-5e1ba2f4-pusvyd	cc750522+	planhjem	FEIL	15	lite	alene	FEIL a running v4 plan whose home is gone hauls, lands at its plant and lies there  {"ops": null, "log": "Driftsplanen er laget på nytt, og den gamle planen for
+2026-11-16 16:57	ccr-5e1ba2f4-pusvyd	cc750522+	planhjem	FEIL	15	lite	alene	FEIL a Driftsplan 3 plan whose home is gone stops, and the log says Start finds a new home  {"ops": {"v": 5, "on": false, "home": null, "retire": false, "fetch"
+2026-11-16 16:57	ccr-5e1ba2f4-pusvyd	cc750522+	planhjem	OK	15	lite	alene	
+2026-11-16 16:57	ccr-5e1ba2f4-pusvyd	cc750522+	planhjem	FEIL	15	lite	alene	FEIL a running v4 plan whose home is gone hauls, lands at its plant and lies there  {"ops": null, "log": "Driftsplanen er laget på nytt, og den gamle planen for
+2026-11-16 16:58	ccr-5e1ba2f4-pusvyd	cc750522+	boottest	OK	36	lite	samtidig	
+2026-11-16 16:58	ccr-5e1ba2f4-pusvyd	cc750522+	savestest	OK	9	lite	samtidig	
+2026-11-16 17:01	ccr-5e1ba2f4-pusvyd	cc750522+	bootgtest	OK	188	lite	samtidig	
+2026-11-16 17:01	ccr-5e1ba2f4-pusvyd	cc750522+	trip2	OK	44	lite	samtidig	
+2026-11-16 17:01	ccr-5e1ba2f4-pusvyd	cc750522+	worldtest	OK	21	lite	samtidig	
+2026-11-16 17:01	ccr-5e1ba2f4-pusvyd	cc750522+	errtest	OK	47	lite	samtidig	
+2026-11-16 17:01	ccr-5e1ba2f4-pusvyd	cc750522+	jukseboot	OK	11	lite	samtidig	
+2026-11-16 16:27	ccr-349425a1-raf94t	a7f24b0+	fartstidtest	OK	14	lite	alene	
+2026-11-16 16:53	ccr-349425a1-raf94t	ea9e439+	hailltest	FEIL	15	lite	samtidig	avsluttet med kode 1
+2026-11-16 16:53	ccr-349425a1-raf94t	ea9e439+	kjoptest	FEIL	8	lite	samtidig	avsluttet med kode 1
+2026-11-16 16:53	ccr-349425a1-raf94t	ea9e439+	skiptest	FEIL	8	lite	samtidig	FEIL 4a. prisene i spillet og i migreringen er like: 1, 2 og 4 døgn for 29, 39 og 49 kr  {"game": {"s4": [24, 29], "s12": [72, 49], "s24": [144, 79], "s72": [43
+2026-11-16 16:54	ccr-349425a1-raf94t	6ffb4af	docktest	FEIL	62	lite	samtidig	FEIL telefonen har appene, med Kvote, Regler, Kaiboden, Patchnotes og Admin i rekkefølge  ['rederi', 'drift', 'ordl', 'nett', 'salg', 'kvote', 'regler', 'kaibod
+2026-11-16 16:56	ccr-349425a1-raf94t	6ffb4af	telefonflate	FEIL	157	lite	samtidig	FEIL stående nettbrett: alle appene er på hjemskjermen med navnet sitt  {'rederi': 'Rederi', 'profil': 'Profil', 'social': 'Fellesskap'}
+2026-11-16 16:56	ccr-349425a1-raf94t	6ffb4af	csptest	OK	92	lite	samtidig	
+2026-11-16 16:59	ccr-349425a1-raf94t	6ffb4af+	hailltest	FEIL	15	lite	samtidig	avsluttet med kode 1
+2026-11-16 17:02	ccr-349425a1-raf94t	6ffb4af+	kjoptest	FEIL	180	lite	samtidig	FEIL back from Stripe the game gives the haill and the trim on the boat, tells the server, and clears ?kjop from the address  {"r": {"inv": 1, "own": 0, "srv": 
+2026-11-16 17:02	ccr-349425a1-raf94t	6ffb4af+	skiptest	FEIL	16	lite	samtidig	FEIL 5c. staaende: fanene er store nok for en finger, fanene og kortene er innenfor skjermen  {"tabH": 35, "tabRight": 751, "cardRight": 755, "W": 800}
+2026-11-16 17:02	ccr-349425a1-raf94t	6ffb4af+	docktest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-16 17:03	ccr-349425a1-raf94t	6ffb4af+	telefonflate	OK	188	lite	samtidig	
+2026-11-16 17:05	ccr-349425a1-raf94t	6ffb4af+	boostklokke	FEIL	155	lite	samtidig	FEIL A boot, no remainder: kjøpet kom ikke fram i testen {'sr': True, 'h': 0, 't': 363619, 'w': 363619} ["Cannot read properties of undefined (reading 't0')"]
+2026-11-16 17:06	ccr-349425a1-raf94t	6ffb4af+	hailltest	FEIL	15	lite	samtidig	avsluttet med kode 1
+2026-11-16 17:08	ccr-349425a1-raf94t	6ffb4af+	kjoptest	FEIL	148	lite	samtidig	avsluttet med kode 1
+2026-11-16 17:08	ccr-349425a1-raf94t	6ffb4af+	skiptest	OK	16	lite	samtidig	
+2026-11-16 17:08	ccr-349425a1-raf94t	6ffb4af+	docktest	OK	63	lite	samtidig	
+2026-11-16 17:08	ccr-349425a1-raf94t	6ffb4af+	boostklokke	OK	59	lite	samtidig	
+2026-11-16 17:09	ccr-349425a1-raf94t	6ffb4af+	hailltest	LES	33	lite	samtidig	
+2026-11-16 17:11	ccr-349425a1-raf94t	6ffb4af+	kjoptest	FEIL	164	lite	samtidig	FEIL HS3: a trim bought for a boat that is not in the fleet is not given, and not marked as given (it is asked about again)  {"trim": {"k": "turbo", "left": 66,
+2026-11-16 17:11	ccr-349425a1-raf94t	6ffb4af+	skiptest	OK	17	lite	samtidig	
+2026-11-16 17:15	ccr-349425a1-raf94t	6ffb4af+	kjoptest	OK	219	lite	samtidig	
+2026-11-16 17:15	ccr-349425a1-raf94t	6ffb4af+	telefonflate	OK	206	lite	samtidig	
+2026-11-16 17:16	ccr-349425a1-raf94t	6ffb4af+	skiptest	OK	14	lite	alene	
+2026-11-16 17:05	ccr-5e1ba2f4-pusvyd	c647c862	boottest	OK	39	lite	samtidig	
+2026-11-16 17:06	ccr-5e1ba2f4-pusvyd	c647c862	docktest	OK	71	lite	samtidig	
+2026-11-16 17:10	ccr-5e1ba2f4-pusvyd	c647c862	telefonflate	OK	270	lite	samtidig	
+2026-11-16 17:10	ccr-5e1ba2f4-pusvyd	c647c862	uishots	OK	119	lite	samtidig	
+2026-11-16 17:10	ccr-5e1ba2f4-pusvyd	c647c862	dockrow	OK	57	lite	samtidig	
+2026-11-16 17:10	ccr-5e1ba2f4-pusvyd	c647c862	navbarshot	OK	43	lite	samtidig	
+2026-11-16 17:11	ccr-5e1ba2f4-pusvyd	c647c862	driftsplan2ui	OK	84	lite	samtidig	
+2026-11-16 17:12	ccr-5e1ba2f4-pusvyd	c647c862	driftsplan2gui	OK	130	lite	samtidig	
+2026-11-16 17:13	ccr-5e1ba2f4-pusvyd	c647c862	hudtest	OK	136	lite	samtidig	
+2026-11-16 17:13	ccr-5e1ba2f4-pusvyd	c647c862	planhjem	OK	18	lite	samtidig	
+2026-11-16 17:14	ccr-5e1ba2f4-pusvyd	615db1fc	havplantest	FEIL	1429	lite	samtidig	FEIL spot check Egersund: the plan made, out from Egersund, the lenker set and hauled, fish aboard [[{'lat': 58.249999999999986, 'lon': 4.9}, {'lat': 58.3826273
+2026-11-16 17:14	ccr-5e1ba2f4-pusvyd	615db1fc	havnstengt	FEIL	40	lite	samtidig	FEIL a berth in Bodø to put the boat at (vec packs in the build?) {'err': 'no berth'}
+2026-11-16 17:21	ccr-349425a1-raf94t	fe832d7	skiptest	OK	16	lite	samtidig	
+2026-11-16 17:21	ccr-349425a1-raf94t	fe832d7	docktest	OK	61	lite	samtidig	
+2026-11-16 17:25	ccr-349425a1-raf94t	b1d06aa+	skiptest	OK	15	lite	alene	
+2026-11-16 17:25	ccr-349425a1-raf94t	b1d06aa+	skiptest	FEIL	15	lite	alene	FEIL 4c. kvitteringen: en pakke er ett kjøp, én linje med prisen én gang (Haill × 8 for 129 kr, Sesongpakken for 149 kr)  {"its": ["Haill × 8 · 💎 129 krlevert",
+2026-11-16 17:33	ccr-349425a1-raf94t	b1d06aa+	kjoptest	OK	196	lite	samtidig	
+2026-11-16 17:33	ccr-349425a1-raf94t	b1d06aa+	hailltest	LES	32	lite	samtidig	
+2026-11-16 17:33	ccr-349425a1-raf94t	b1d06aa+	boostklokke	OK	60	lite	samtidig	
+2026-11-16 17:33	ccr-349425a1-raf94t	b1d06aa+	skiptest	OK	19	lite	samtidig	
+2026-11-16 17:34	ccr-349425a1-raf94t	b1d06aa+	telefonflate	OK	158	lite	samtidig	
+2026-11-16 17:31	plan/2026-11-16-134	13134443+	hbtest	OK	20	lite	samtidig	
+2026-11-16 17:32	plan/2026-11-16-134	f7b0d538	docktest	OK	69	lite	samtidig	
+2026-11-16 17:32	plan/2026-11-16-134	f7b0d538	fartstidtest	OK	18	lite	samtidig	
+2026-11-16 17:32	plan/2026-11-16-134	f7b0d538	merketest	OK	14	lite	samtidig	
+2026-11-16 17:32	plan/2026-11-16-134	f7b0d538	worktest	OK	23	lite	samtidig	
+2026-11-16 17:32	plan/2026-11-16-134	f7b0d538	skiptest	OK	18	lite	samtidig	
+2026-11-16 17:33	plan/2026-11-16-134	f7b0d538	trip2	OK	32	lite	samtidig	
+2026-11-16 17:34	plan/2026-11-16-134	f7b0d538	driftsplan2test	OK	101	lite	alene	
+2026-11-16 18:53	ccr-349425a1-raf94t	694671d+	sqltest	FEIL	58	lite	samtidig	FEIL the shop: a quote only for a real product and a signed-in player, one grant per paid purchase however often Stripe tells it, given and done once, a refund 
+2026-11-16 18:53	ccr-349425a1-raf94t	694671d+	skiptest	OK	16	lite	samtidig	
+2026-11-16 18:55	ccr-349425a1-raf94t	694671d+	kjoptest	OK	169	lite	samtidig	
+2026-11-16 18:55	ccr-349425a1-raf94t	694671d+	hailltest	LES	34	lite	samtidig	
+2026-11-16 18:55	ccr-349425a1-raf94t	694671d+	boostklokke	OK	59	lite	samtidig	
+2026-11-16 18:56	ccr-349425a1-raf94t	694671d+	guesttest	OK	75	lite	samtidig	
+2026-11-16 18:57	ccr-349425a1-raf94t	694671d+	sqltest	OK	58	lite	alene	
+2026-11-16 18:57	ccr-349425a1-raf94t	2682819+	skiptest	OK	14	lite	alene	
+2026-11-16 19:35	ccr-349425a1-raf94t	cab81f4+	skiptest	OK	15	lite	alene	
+2026-11-13 22:38	plan/2026-11-13-118	dde010a3	boottest	OK	33	lite	samtidig	
+2026-11-13 22:41	plan/2026-11-13-118	dde010a3	telefonflate	OK	191	lite	samtidig	
+2026-11-13 22:41	plan/2026-11-13-118	dde010a3	docktest	OK	65	lite	samtidig	
+2026-11-13 22:41	plan/2026-11-13-118	dde010a3	uishots	OK	95	lite	samtidig	
+2026-11-13 22:41	plan/2026-11-13-118	dde010a3	navbarshot	OK	30	lite	samtidig	
+2026-11-13 22:41	plan/2026-11-13-118	dde010a3	dockrow	OK	43	lite	samtidig	
+2026-11-13 22:43	plan/2026-11-13-118	dde010a3	roetest	OK	123	lite	samtidig	
+2026-11-13 22:43	plan/2026-11-13-118	dde010a3	hudtest	OK	118	lite	samtidig	
+2026-11-13 22:44	plan/2026-11-13-118	dde010a3	kapplop	OK	28	lite	samtidig	
+2026-11-13 22:44	plan/2026-11-13-118	dde010a3	admintest	OK	10	lite	samtidig	
+2026-11-13 23:27	plan/2026-11-13-118	5ce89b64	kapplopshot	OK	2564	3d	alene	
+2026-11-13 23:27	plan/2026-11-13-118	5ce89b64+	admintest	OK	10	lite	alene	
+2026-11-16 19:10	ccr-5e1ba2f4-pusvyd	9a6040c4+	admintest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-16 19:10	ccr-5e1ba2f4-pusvyd	9a6040c4+	kapplop	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-16 19:11	ccr-5e1ba2f4-pusvyd	9a6040c4+	admintest	OK	11	lite	samtidig	
+2026-11-16 19:11	ccr-5e1ba2f4-pusvyd	9a6040c4+	kapplop	FEIL	21	lite	samtidig	FEIL ruta Lindesnes–Bergen {"err": "Fant ingen rute dit."}
+2026-11-16 19:13	ccr-5e1ba2f4-pusvyd	d02aac6b+	docktest	OK	59	lite	alene	
+2026-11-16 19:13	plan/2026-11-16-134	a671ecd5+	profiltest	OK	25	lite	samtidig	
+2026-11-16 19:13	plan/2026-11-16-134	a671ecd5+	admintest	OK	11	lite	samtidig	
+2026-11-16 19:15	plan/2026-11-16-134	a671ecd5+	profiltest	FEIL	25	lite	alene	FEIL liggende: fanen Fartstid (RANK1-c): skipperne etter nivået (stjernene over 40), din plass under, ingen kilo eller kroner {"rows": 1, "kr": true, "badge": 1
+2026-11-16 19:16	plan/2026-11-16-134	a671ecd5+	cloudtest	OK	39	lite	alene	
+2026-11-16 19:16	plan/2026-11-16-134	a671ecd5+	profiltest	OK	25	lite	alene	
+2026-11-16 19:21	plan/2026-11-16-134	f74cdf32+	profiltest	FEIL	27	lite	alene	FEIL liggende: Fartstid kommer uten ny innlasting når serveren har fått migreringen
+2026-11-16 19:22	plan/2026-11-16-134	f74cdf32+	profiltest	OK	29	lite	samtidig	
+2026-11-16 19:22	plan/2026-11-16-134	f74cdf32+	cloudtest	OK	45	lite	samtidig	
+2026-11-16 19:29	plan/2026-11-16-134	c10fce21	posttest	OK	27	lite	samtidig	
+2026-11-16 19:29	plan/2026-11-16-134	c10fce21	turtest	OK	21	lite	samtidig	
+2026-11-16 19:29	plan/2026-11-16-134	c10fce21	lagtest	OK	9	lite	samtidig	
+2026-11-16 19:29	plan/2026-11-16-134	c10fce21	tutfull	OK	7	lite	samtidig	
+2026-11-16 19:29	plan/2026-11-16-134	c10fce21	shoptest	OK	42	lite	samtidig	
+2026-11-16 19:29	plan/2026-11-16-134	c10fce21	selltest	LES	28	lite	samtidig	
+2026-11-16 19:29	plan/2026-11-16-134	c10fce21	r4test	OK	18	lite	samtidig	
+2026-11-16 19:29	plan/2026-11-16-134	c10fce21	cashfxtest	OK	11	lite	samtidig	
+2026-11-16 19:29	plan/2026-11-16-134	c10fce21	havtur	FEIL	0	lite	samtidig	FEIL hele kysten mangler i tools/map/out/game (release.py og game.py)
+2026-11-16 19:30	plan/2026-11-16-134	c10fce21	rundshot	OK	30	lite	samtidig	
+2026-11-16 19:30	plan/2026-11-16-134	c10fce21	turlinjetest	OK	9	lite	samtidig	
+2026-11-16 19:30	plan/2026-11-16-134	c10fce21	hbtest	OK	20	lite	samtidig	
+2026-11-16 19:30	plan/2026-11-16-134	c10fce21	itemcardtest	OK	30	lite	samtidig	
+2026-11-16 19:33	plan/2026-11-16-134	c10fce21	telefonflate	OK	191	lite	samtidig	
+2026-11-16 19:33	plan/2026-11-16-134	c10fce21	docktest	OK	66	lite	samtidig	
+2026-11-16 19:33	plan/2026-11-16-134	c10fce21	quotatest	OK	18	lite	samtidig	
+2026-11-16 19:33	plan/2026-11-16-134	c10fce21	kystvakttest	FEIL	8	lite	samtidig	FEIL havsjekken trenger hele kysten i tools/map/out/game (release.py og game.py)
+2026-11-16 19:33	plan/2026-11-16-134	c10fce21	kvotemarkedtest	OK	29	lite	samtidig	
+2026-11-16 19:33	plan/2026-11-16-134	c10fce21	kystkarttest	OK	15	lite	samtidig	
+2026-11-16 19:33	plan/2026-11-16-134	c10fce21	merketest	OK	17	lite	samtidig	
+2026-11-16 19:33	plan/2026-11-16-134	c10fce21	sonetest	OK	10	lite	samtidig	
+2026-11-16 19:33	plan/2026-11-16-134	c10fce21	krabbefabrikktest	OK	21	lite	samtidig	
+2026-11-16 19:34	plan/2026-11-16-134	c10fce21	profiltest	OK	28	lite	samtidig	
+2026-11-16 19:34	plan/2026-11-16-134	c10fce21	booktest	OK	24	lite	samtidig	
+2026-11-16 19:34	plan/2026-11-16-134	c10fce21	cloudtest	OK	48	lite	samtidig	
+2026-11-16 19:34	plan/2026-11-16-134	c10fce21	friendtest	OK	8	lite	samtidig	
+2026-11-16 19:34	plan/2026-11-16-134	c10fce21	seasontest	OK	7	lite	samtidig	
+2026-11-16 19:41	plan/2026-11-16-134	c4ba7c42	starttest	OK	431	lite	samtidig	
+2026-11-16 19:41	plan/2026-11-16-134	c4ba7c42	streaktest	OK	75	lite	samtidig	
+2026-11-16 19:55	plan/2026-11-16-134	c4ba7c42	teleport3d	OK	835	3d	alene	
+2026-11-16 19:38	ccr-349425a1-raf94t	56b52aa	sqltest	OK	60	lite	samtidig	
+2026-11-16 19:38	ccr-349425a1-raf94t	56b52aa	skiptest	OK	15	lite	samtidig	
+2026-11-16 19:40	ccr-349425a1-raf94t	56b52aa	kjoptest	OK	164	lite	samtidig	
+2026-11-16 19:53	ccr-349425a1-raf94t	4d42f83+	skiptest	OK	15	lite	alene	
+2026-11-16 19:56	ccr-349425a1-raf94t	4d42f83+	sqltest	OK	62	lite	samtidig	
+2026-11-16 19:56	ccr-349425a1-raf94t	4d42f83+	profiltest	OK	21	lite	samtidig	
+2026-11-16 19:57	ccr-349425a1-raf94t	4d42f83+	skiptest	OK	14	lite	alene	
+2026-11-16 20:02	ccr-349425a1-raf94t	4d42f83+	csptest	OK	91	lite	samtidig	
+2026-11-16 20:02	ccr-349425a1-raf94t	4d42f83+	boottest	OK	28	lite	samtidig	
+2026-11-16 20:02	ccr-349425a1-raf94t	4d42f83+	skiptest	OK	15	lite	samtidig	
+2026-11-16 20:02	ccr-349425a1-raf94t	4d42f83+	profiltest	OK	20	lite	samtidig	
+2026-11-16 20:04	ccr-349425a1-raf94t	4d42f83+	kjoptest	OK	158	lite	samtidig	
+2026-11-16 20:09	ccr-349425a1-raf94t	4d42f83+	docktest	OK	64	lite	samtidig	
+2026-11-16 20:10	ccr-349425a1-raf94t	4d42f83+	telefonflate	OK	146	lite	samtidig	
+2026-11-16 20:11	ccr-349425a1-raf94t	4d42f83+	profiltest	FEIL	20	lite	alene	FEIL liggende: et trykk på raden åpner spillerens profil med navnet, Founder #1, selskapsverdien og ferdighetene (sju søyler, Juksa 3,2) {"app": "profil", "ola"
+2026-11-16 20:11	ccr-349425a1-raf94t	ee215f8	skiptest	OK	18	lite	samtidig	
+2026-11-16 20:11	ccr-349425a1-raf94t	ee215f8	profiltest	OK	22	lite	samtidig	
+2026-11-16 20:22	plan/2026-11-16-134	88249630+	profiltest	OK	33	lite	samtidig	
+2026-11-16 20:23	plan/2026-11-16-134	88249630+	docktest	OK	68	lite	samtidig	
+2026-11-16 20:25	plan/2026-11-16-134	88249630+	telefonflate	OK	159	lite	samtidig	
+2026-11-16 20:25	plan/2026-11-16-134	88249630+	cloudtest	OK	54	lite	samtidig	
+2026-11-14 13:48	ccr-5e1ba2f4-pusvyd	d11058df+	d4dorer	FEIL	36	lite	alene	FEIL telefon: Driftsplan i telefonen og «Åpne Driftsplan» hos Ansatte åpner Om bord › Mannskap og drift med planen i bildet, under mannskapet, uten linja med «Å
+2026-11-14 13:48	ccr-5e1ba2f4-pusvyd	d11058df+	d4dorer	OK	38	lite	alene	
+2026-11-14 13:52	ccr-5e1ba2f4-pusvyd	d11058df+	driftsplan2gui	FEIL	450	lite	alene	FEIL s02-ikke-klar: U13: grunnen er en knapp, og et trykk på den åpner Mannskap-siden i samme skuff  {"grunnen": "Når du ikke er om bord, må både en skipper og 
+2026-11-14 14:07	ccr-5e1ba2f4-pusvyd	d11058df+	driftsplan2gui	FEIL	488	lite	samtidig	FEIL s17b-hent: Pause slår planen av; redskap i sjøen gir «Hent redskapet»  {"i sjøen": 0, "knapp": null}
+2026-11-14 14:07	ccr-5e1ba2f4-pusvyd	d11058df+	docktest	FEIL	65	lite	samtidig	FEIL fanen Mannskap og drift har arbeidet om bord, driftsplanens linje og veien til Ansatte; Mannskapsbørsen står ikke der, og linja har ingen Mannskap-knapp  {
+2026-11-14 14:07	ccr-5e1ba2f4-pusvyd	d11058df+	worktest	OK	27	lite	samtidig	
+2026-11-14 14:07	ccr-5e1ba2f4-pusvyd	d11058df+	tabtest	OK	132	lite	samtidig	
+2026-11-14 14:07	ccr-5e1ba2f4-pusvyd	d11058df+	hbtest	OK	17	lite	samtidig	
+2026-11-14 14:07	ccr-5e1ba2f4-pusvyd	d11058df+	telefonflate	OK	196	lite	samtidig	
+2026-11-14 14:08	ccr-5e1ba2f4-pusvyd	d11058df+	driftsplan2ui	OK	101	lite	samtidig	
+2026-11-14 14:08	ccr-5e1ba2f4-pusvyd	d11058df+	fleet3test	OK	16	lite	samtidig	
+2026-11-14 14:09	ccr-5e1ba2f4-pusvyd	d11058df+	uishots	OK	99	lite	samtidig	
+2026-11-14 14:14	ccr-5e1ba2f4-pusvyd	bb2f228b+	docktest	OK	62	lite	alene	
+2026-11-14 14:44	ccr-5e1ba2f4-pusvyd	bb2f228b+	driftsplan2gui	FEIL	481	lite	samtidig	FEIL maalinger: ingen sidefeil (pageerror/console.error, utenom skyens 401)  [{"scn": "", "type": "console.error", "msg": "Failed to load resource: net::ERR_TUN
+2026-11-14 14:44	ccr-5e1ba2f4-pusvyd	bb2f228b+	vesseltest	OK	22	lite	samtidig	
+2026-11-14 14:44	ccr-5e1ba2f4-pusvyd	bb2f228b+	fleet2test	OK	47	lite	samtidig	
+2026-11-14 14:44	ccr-5e1ba2f4-pusvyd	bb2f228b+	fleet3test	OK	17	lite	samtidig	
+2026-11-14 14:44	ccr-5e1ba2f4-pusvyd	bb2f228b+	yardupgtest	OK	18	lite	samtidig	
+2026-11-14 14:44	ccr-5e1ba2f4-pusvyd	bb2f228b+	decktest	OK	15	lite	samtidig	
+2026-11-14 14:44	ccr-5e1ba2f4-pusvyd	bb2f228b+	trip2	OK	40	lite	samtidig	
+2026-11-14 15:33	ccr-5e1ba2f4-pusvyd	852ae754+	tut	OK	2863	lite	alene	
+2026-11-14 15:33	ccr-5e1ba2f4-pusvyd	852ae754+	d4dorer	OK	33	lite	alene	
+2026-11-14 15:41	ccr-5e1ba2f4-pusvyd	d5e597cb	driftsplan2gui	FEIL	485	lite	samtidig	FEIL maalinger: ingen sidefeil (pageerror/console.error, utenom skyens 401)  [{"scn": "", "type": "console.error", "msg": "Failed to load resource: net::ERR_TUN
+2026-11-14 15:41	ccr-5e1ba2f4-pusvyd	d5e597cb	docktest	OK	63	lite	samtidig	
+2026-11-14 15:42	ccr-5e1ba2f4-pusvyd	d5e597cb	fleet3test	OK	17	lite	samtidig	
+2026-11-14 15:42	ccr-5e1ba2f4-pusvyd	d5e597cb	fleet2test	OK	42	lite	samtidig	
+2026-11-14 15:42	ccr-5e1ba2f4-pusvyd	d5e597cb	driftsplan2ui	OK	90	lite	samtidig	
+2026-11-14 15:42	ccr-5e1ba2f4-pusvyd	d5e597cb	worktest	OK	26	lite	samtidig	
+2026-11-14 15:42	ccr-5e1ba2f4-pusvyd	d5e597cb	tabtest	OK	128	lite	samtidig	
+2026-11-14 15:42	ccr-5e1ba2f4-pusvyd	d5e597cb	hbtest	OK	17	lite	samtidig	
+2026-11-14 15:43	ccr-5e1ba2f4-pusvyd	d5e597cb	telefonflate	OK	210	lite	samtidig	
+2026-11-14 15:43	ccr-5e1ba2f4-pusvyd	d5e597cb	uishots	OK	111	lite	samtidig	
+2026-11-14 15:44	ccr-5e1ba2f4-pusvyd	d5e597cb	vesseltest	OK	21	lite	samtidig	
+2026-11-14 15:50	ccr-5e1ba2f4-pusvyd	442097da	d4dorer	OK	43	lite	samtidig	
+2026-11-14 15:51	ccr-5e1ba2f4-pusvyd	442097da	docktest	OK	67	lite	samtidig	
+2026-11-14 15:55	ccr-5e1ba2f4-pusvyd	442097da	telefonflate	OK	251	lite	samtidig	
+2026-11-14 15:55	ccr-5e1ba2f4-pusvyd	442097da	tabtest	OK	173	lite	samtidig	
+2026-11-14 15:55	ccr-5e1ba2f4-pusvyd	442097da	uishots	OK	102	lite	samtidig	
+2026-11-14 16:05	ccr-5e1ba2f4-pusvyd	442097da	driftsplan2gui	FEIL	638	lite	samtidig	FEIL s05-garn: garnplanen starter
+2026-11-14 16:14	ccr-5e1ba2f4-pusvyd	442097da+	driftsplan2gui	FEIL	483	lite	alene	FEIL maalinger: ingen sidefeil (pageerror/console.error, utenom skyens 401)  [{"scn": "", "type": "console.error", "msg": "Failed to load resource: net::ERR_TUN
+2026-11-16 20:19	d4-new	ffbf2671+	d4dorer	FEIL	35	lite	samtidig	FEIL telefon: «Ferdig» i kartet går tilbake til planen i fanen, og «Til mannskapet» viser mannskapet øverst i samme fane  {'app': ['beholdning', 'Mannskap og dr
+2026-11-16 20:20	d4-new	ffbf2671+	docktest	OK	67	lite	samtidig	
+2026-11-16 20:22	d4-new	ffbf2671+	driftsplan2gui	OK	139	lite	samtidig	
+2026-11-16 20:22	d4-new	ffbf2671+	worktest	OK	23	lite	samtidig	
+2026-11-16 20:22	d4-new	ffbf2671+	tabtest	OK	114	lite	samtidig	
+2026-11-16 20:22	d4-new	ffbf2671+	hbtest	OK	19	lite	samtidig	
+2026-11-16 20:25	d4-new	ffbf2671+	telefonflate	OK	170	lite	samtidig	
+2026-11-16 20:25	d4-new	ffbf2671+	uishots	OK	98	lite	samtidig	
+2026-11-16 20:25	d4-new	ffbf2671+	fleet3test	OK	16	lite	samtidig	
+2026-11-16 20:30	d4-new	ffbf2671+	d4dorer	OK	29	lite	alene	
+2026-11-16 20:31	d4-new	68251c58	d4dorer	OK	32	lite	samtidig	
+2026-11-16 20:31	d4-new	68251c58	docktest	OK	64	lite	samtidig	
+2026-11-16 20:31	d4-new	68251c58	hbtest	OK	17	lite	samtidig	
+2026-11-16 20:34	d4-new	68251c58	telefonflate	OK	171	lite	samtidig	
+2026-11-16 20:34	d4-new	68251c58	driftsplan2gui	OK	145	lite	samtidig	
+2026-11-16 20:39	ccr-5e1ba2f4-pusvyd	0a06ace6f+	profiltest	FEIL	37	lite	alene	FEIL liggende: «Din plassering #420 av 250» øverst over tabellen
+2026-11-16 20:40	ccr-5e1ba2f4-pusvyd	0a06ace6f+	profiltest	OK	38	lite	samtidig	
+2026-11-16 20:40	ccr-5e1ba2f4-pusvyd	0a06ace6f+	docktest	OK	60	lite	samtidig	
+2026-11-16 20:46	ccr-5e1ba2f4-pusvyd	0a06ace6f+	profiltest	FEIL	44	lite	samtidig	FEIL liggende: topplista åpner på Totalt med kg, kr og selskapsverdien (Jonas 16.11.2026) {"rows": 1, "kr": true, "badge": 1, "first": "HavbrisFounder #1Ola", "
+2026-11-16 20:46	ccr-5e1ba2f4-pusvyd	0a06ace6f+	cloudtest	OK	44	lite	samtidig	
+2026-11-16 20:47	ccr-5e1ba2f4-pusvyd	0a06ace6f+	docktest	OK	59	lite	samtidig	
+2026-11-16 20:48	ccr-5e1ba2f4-pusvyd	0a06ace6f+	profiltest	OK	42	lite	alene	
+2026-11-16 20:54	ccr-5e1ba2f4-pusvyd	0a06ace6f+	uketest	OK	8	lite	samtidig	
+2026-11-16 20:54	ccr-5e1ba2f4-pusvyd	0a06ace6f+	posttest	OK	28	lite	samtidig	
+2026-11-16 20:56	ccr-5e1ba2f4-pusvyd	0a06ace6f+	telefonflate	OK	136	lite	samtidig	
+2026-11-15 20:39	ccr-c50c6763-d0kzqc	74e4c27+	tabtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-15 20:39	ccr-c50c6763-d0kzqc	74e4c27+	timetest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-15 20:39	ccr-c50c6763-d0kzqc	74e4c27+	mig2test	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-15 20:39	ccr-c50c6763-d0kzqc	74e4c27+	pwatest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-15 20:39	ccr-c50c6763-d0kzqc	74e4c27+	cashfxtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-15 20:39	ccr-c50c6763-d0kzqc	74e4c27+	errtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-15 20:39	ccr-c50c6763-d0kzqc	74e4c27+	roetest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-15 20:39	ccr-c50c6763-d0kzqc	74e4c27+	worktest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-15 20:39	ccr-c50c6763-d0kzqc	74e4c27+	sleeptest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-15 20:39	ccr-c50c6763-d0kzqc	74e4c27+	havtur	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-15 20:39	ccr-c50c6763-d0kzqc	74e4c27+	mannskapshot	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-15 20:41	ccr-c50c6763-d0kzqc	74e4c27+	tabtest	OK	114	lite	samtidig	
+2026-11-15 20:41	ccr-c50c6763-d0kzqc	74e4c27+	timetest	OK	20	lite	samtidig	
+2026-11-15 20:41	ccr-c50c6763-d0kzqc	74e4c27+	mig2test	OK	25	lite	samtidig	
+2026-11-15 20:41	ccr-c50c6763-d0kzqc	74e4c27+	pwatest	OK	32	lite	samtidig	
+2026-11-15 20:41	ccr-c50c6763-d0kzqc	74e4c27+	cashfxtest	OK	10	lite	samtidig	
+2026-11-15 20:41	ccr-c50c6763-d0kzqc	74e4c27+	errtest	OK	42	lite	samtidig	
+2026-11-15 20:43	ccr-c50c6763-d0kzqc	d993237	roetest	OK	123	lite	samtidig	
+2026-11-15 20:43	ccr-c50c6763-d0kzqc	d993237	worktest	OK	22	lite	samtidig	
+2026-11-15 20:43	ccr-c50c6763-d0kzqc	d993237	sleeptest	OK	11	lite	samtidig	
+2026-11-15 20:43	ccr-c50c6763-d0kzqc	d993237	havtur	FEIL	0	lite	samtidig	FEIL hele kysten mangler i tools/map/out/game (release.py og game.py)
+2026-11-15 20:43	ccr-c50c6763-d0kzqc	d993237	mannskapshot	OK	16	lite	samtidig	
+2026-11-16 21:25	claude/production-release-prep-cn15pt	97c05302	trip2	OK	40	lite	samtidig	
+2026-11-16 21:25	claude/production-release-prep-cn15pt	97c05302	docktest	OK	64	lite	samtidig	
+2026-11-16 21:27	claude/production-release-prep-cn15pt	97c05302	tabtest	OK	131	lite	samtidig	
+2026-11-16 21:27	claude/production-release-prep-cn15pt	97c05302	worktest	OK	26	lite	samtidig	
+2026-11-16 21:27	claude/production-release-prep-cn15pt	97c05302	sleeptest	OK	13	lite	samtidig	
+2026-11-16 21:27	claude/production-release-prep-cn15pt	97c05302	errtest	OK	47	lite	samtidig	
+2026-11-13 18:19	plan/2026-11-13-109	f04274cd	boottest	OK	36	lite	samtidig	
+2026-11-13 18:19	plan/2026-11-13-109	f04274cd	maletest	OK	23	lite	samtidig	
+2026-11-13 18:20	plan/2026-11-13-109	6d074680	docktest	OK	64	lite	samtidig	
+2026-11-13 18:21	plan/2026-11-13-109	6d074680	uishots	OK	87	lite	samtidig	
+2026-11-13 18:21	plan/2026-11-13-109	6d074680	navbarshot	OK	29	lite	samtidig	
+2026-11-13 18:21	plan/2026-11-13-109	6d074680	dockrow	OK	43	lite	samtidig	
+2026-11-13 18:23	plan/2026-11-13-109	6d074680	roetest	OK	124	lite	samtidig	
+2026-11-13 18:23	plan/2026-11-13-109	6d074680	hudtest	OK	91	lite	samtidig	
+2026-11-13 18:23	plan/2026-11-13-109	6d074680	sponsor2test	OK	16	lite	samtidig	
+2026-11-16 21:43	claude/production-release-prep-cn15pt	d90b66a8	trip2	OK	39	lite	samtidig	
+2026-11-16 21:43	claude/production-release-prep-cn15pt	d90b66a8	maletest	OK	24	lite	samtidig	
+2026-11-16 21:45	claude/production-release-prep-cn15pt	d90b66a8	kjoptest	OK	165	lite	samtidig	
+2026-11-16 21:45	claude/production-release-prep-cn15pt	d90b66a8	docktest	OK	62	lite	samtidig	
+2026-11-16 22:08	claude/production-release-prep-cn15pt	65269f0f	navnshot	OK	1361	3d	alene	
+2026-11-16 22:50	claude/production-release-prep-cn15pt	eef41111+	cloudtest	FEIL	47	lite	alene	FEIL a name in the save that the server does not hold is claimed for the account; when another account has it, it leaves the save and a new one is asked for  {"
+2026-11-16 22:51	claude/production-release-prep-cn15pt	eef41111+	cloudtest	OK	52	lite	samtidig	
+2026-11-16 22:51	claude/production-release-prep-cn15pt	eef41111+	trip2	OK	39	lite	samtidig	
+2026-11-16 22:52	claude/production-release-prep-cn15pt	eef41111+	docktest	OK	63	lite	samtidig	
+2026-11-16 22:54	claude/production-release-prep-cn15pt	eef41111+	kjoptest	OK	163	lite	samtidig	
+2026-11-16 23:48	claude/production-release-prep-cn15pt	feeb3d3e	sqltest	FEIL	12	lite	alene	avsluttet med kode 1
+2026-11-16 23:50	claude/production-release-prep-cn15pt	feeb3d3e	sqltest	OK	67	lite	alene	
+2026-11-17 00:07	claude/production-release-prep-cn15pt	53d46c9d	trip2	OK	37	lite	samtidig	
+2026-11-17 00:07	claude/production-release-prep-cn15pt	53d46c9d	savestest	OK	9	lite	samtidig	
+2026-11-17 00:07	claude/production-release-prep-cn15pt	53d46c9d	mig2test	OK	24	lite	samtidig	
+2026-11-17 00:08	claude/production-release-prep-cn15pt	53d46c9d	kvtest	LES	14	lite	samtidig	
+2026-11-17 00:08	claude/production-release-prep-cn15pt	53d46c9d	simday	LES	15	lite	samtidig	
+2026-11-17 00:08	claude/production-release-prep-cn15pt	53d46c9d	selltest	LES	26	lite	samtidig	
+2026-11-17 00:08	claude/production-release-prep-cn15pt	53d46c9d	gatetest	OK	16	lite	samtidig	
+2026-11-17 00:09	claude/production-release-prep-cn15pt	9f78f5af	cloudtest	OK	50	lite	samtidig	
+2026-11-17 00:09	claude/production-release-prep-cn15pt	9f78f5af	kalendertest	OK	21	lite	samtidig	
+2026-11-17 00:09	claude/production-release-prep-cn15pt	9f78f5af	boottest	OK	31	lite	samtidig	
+2026-11-17 01:24	regresjon/2026-11-17	4be02cf	kalendertest	OK	24	lite	samtidig	
+2026-11-17 01:24	regresjon/2026-11-17	4be02cf	planhjem	OK	17	lite	samtidig	
+2026-11-17 01:24	regresjon/2026-11-17	4be02cf	havnstengt	OK	23	lite	samtidig	
+2026-11-17 01:25	regresjon/2026-11-17	4be02cf	d4dorer	OK	37	lite	samtidig	
+2026-11-17 01:26	regresjon/2026-11-17	4be02cf	jobbstripe	OK	120	lite	samtidig	
+2026-11-17 01:28	regresjon/2026-11-17	4be02cf	telefonflate	OK	180	lite	samtidig	
+2026-11-17 01:31	regresjon/2026-11-17	4be02cf	stromtest	OK	305	lite	samtidig	
+2026-11-17 01:31	regresjon/2026-11-17	4be02cf	skagtest	OK	38	lite	samtidig	
+2026-11-17 01:31	regresjon/2026-11-17	4be02cf	sor62test	OK	82	lite	samtidig	
+2026-11-17 01:31	regresjon/2026-11-17	4be02cf	gatetest	OK	18	lite	samtidig	
+2026-11-17 01:31	regresjon/2026-11-17	4be02cf	jukseboot	OK	12	lite	samtidig	
+2026-11-17 01:31	regresjon/2026-11-17	4be02cf	kotest	OK	20	lite	samtidig	
+2026-11-17 01:33	regresjon/2026-11-17	4be02cf	driftsplan2kyst	OK	130	lite	samtidig	
+2026-11-17 01:33	regresjon/2026-11-17	4be02cf	megletest	OK	26	lite	samtidig	
+2026-11-17 01:33	regresjon/2026-11-17	4be02cf	kvotemarkedtest	OK	28	lite	samtidig	
+2026-11-17 01:33	regresjon/2026-11-17	4be02cf	boostklokke	OK	59	lite	samtidig	
+2026-11-17 01:33	regresjon/2026-11-17	4be02cf	draftlooptest	OK	19	lite	samtidig	
+2026-11-17 01:35	regresjon/2026-11-17	4be02cf	bootgtest	OK	151	lite	samtidig	
+2026-11-17 01:35	regresjon/2026-11-17	4be02cf	skipdrift	OK	26	lite	samtidig	
+2026-11-17 01:35	regresjon/2026-11-17	4be02cf	haillplass	OK	7	lite	samtidig	
+2026-11-17 01:46	regresjon/2026-11-17	4be02cf	colregtest	OK	734	lite	samtidig	
+2026-11-17 01:46	regresjon/2026-11-17	4be02cf	rttest	OK	54	lite	samtidig	
+2026-11-17 01:46	regresjon/2026-11-17	4be02cf	istest	OK	15	lite	samtidig	
+2026-11-17 01:46	regresjon/2026-11-17	4be02cf	lybtest	OK	22	lite	samtidig	
+2026-11-17 01:46	regresjon/2026-11-17	4be02cf	havtur	FEIL	107	lite	samtidig	FEIL Båtsfjord: sovner du om bord, tar vakta på broa over og lagene arbeider videre (ikke «driver») [['Du sovnet av utmattelse. Båten ligger og driver.', 'Du so
+2026-11-17 01:46	regresjon/2026-11-17	4be02cf	snokrabbetest	OK	11	lite	samtidig	
+2026-11-17 01:46	regresjon/2026-11-17	4be02cf	krabbefabrikktest	OK	21	lite	samtidig	
+2026-11-17 01:46	regresjon/2026-11-17	4be02cf	autolinetest	OK	10	lite	samtidig	
+2026-11-17 01:46	regresjon/2026-11-17	4be02cf	fabrikktest	OK	15	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	havplantest	OK	1342	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	sonetest	OK	9	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	uketest	OK	8	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	kystkarttest	OK	14	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	havflaate	OK	14	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	etikett	OK	209	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	sponsor2test	OK	18	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	sponsortest	OK	12	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	nettest	OK	33	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	itemcardtest	OK	24	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	kystvakttest	OK	10	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	lagtest	OK	9	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	eventtest	OK	6	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	boktest	OK	9	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	lotttest	OK	9	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	skattetest	OK	7	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	driftsplan2ui	OK	21	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	driftsplan2map	OK	20	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	driftsplan2gui	OK	30	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	slidertest	OK	16	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	anchorswing	OK	8	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	selfcrew	OK	8	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	crewclip	FEIL	26	lite	samtidig	FEIL no foot walking put down in a wall, a tub or the kit, nor on his other foot or anyone else's (FB3; 5293 feet put down on every boat) {'pelagisk': ['me:i ti
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	regmarktest	OK	7	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	dockrow	OK	44	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	hulltest	FEIL	71	lite	samtidig	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	dyntest	FEIL	261	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	crewlifetest	OK	10	lite	samtidig	
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	crewwalk	FEIL	11	lite	samtidig	FEIL twenty seconds later everyone has arrived at their place {"walked": {"me": 3.45929058242588, "ckr7kcbni": 0, "cktwdou5o": 0}, "off": [["me", "too fast", 3.
+2026-11-17 02:02	regresjon/2026-11-17	4be02cf	walktest	FEIL	18	lite	samtidig	FEIL snekke       135 cells   5.4 m2 of  21.3, places sloy,haling,ror,door,spot0,spot1,spot2,filler MISSING is, rail 10 (0 behind a wall), 153 ways (longest 9),
+2026-11-17 02:04	regresjon/2026-11-17	4be02cf	tabtest	OK	133	lite	samtidig	
+2026-11-17 02:04	regresjon/2026-11-17	4be02cf	navbarshot	OK	37	lite	samtidig	
+2026-11-17 02:04	regresjon/2026-11-17	4be02cf	skiptest	OK	20	lite	samtidig	
+2026-11-17 02:04	regresjon/2026-11-17	4be02cf	synctest	OK	83	lite	samtidig	
+2026-11-17 02:05	regresjon/2026-11-17	4be02cf	installtest	OK	54	lite	samtidig	
+2026-11-17 02:05	regresjon/2026-11-17	4be02cf	looktest	OK	14	lite	samtidig	
+2026-11-17 02:05	regresjon/2026-11-17	4be02cf	hbtest	OK	18	lite	samtidig	
+2026-11-17 02:05	regresjon/2026-11-17	4be02cf	naustclear	OK	18	lite	samtidig	
+2026-11-17 02:05	regresjon/2026-11-17	4be02cf	rectest	OK	5	lite	samtidig	
+2026-11-17 02:05	regresjon/2026-11-17	4be02cf	ptowtest	FEIL	8	lite	samtidig	FEIL moored: the game pays 25 000 kr and the badge counts [5800, 1]
+2026-11-17 02:05	regresjon/2026-11-17	4be02cf	seaworktest	OK	7	lite	samtidig	
+2026-11-17 02:05	regresjon/2026-11-17	4be02cf	hailtest	OK	7	lite	samtidig	
+2026-11-17 02:05	regresjon/2026-11-17	4be02cf	gbtest	OK	7	lite	samtidig	
+2026-11-17 02:05	regresjon/2026-11-17	4be02cf	sharetest	OK	7	lite	samtidig	
+2026-11-17 02:05	regresjon/2026-11-17	4be02cf	friendtest	OK	8	lite	samtidig	
+2026-11-17 02:06	regresjon/2026-11-17	4be02cf	searchtest	OK	15	lite	samtidig	
+2026-11-17 02:06	regresjon/2026-11-17	4be02cf	savestest	OK	10	lite	samtidig	
+2026-11-17 02:06	regresjon/2026-11-17	4be02cf	caretest	OK	17	lite	samtidig	
+2026-11-17 02:06	regresjon/2026-11-17	4be02cf	yardupgtest	FEIL	17	lite	samtidig	FEIL the Trim app promises the top speed each trim gives, on the speed sjark with propeller 3 and engine 2 [[], [52.7, 52.7, 52.7, 52.7, 41.7, 47.2, 52.7]]
+2026-11-17 02:06	regresjon/2026-11-17	4be02cf	jigalongtest	OK	16	lite	samtidig	
+2026-11-17 02:06	regresjon/2026-11-17	4be02cf	heatgeartest	OK	8	lite	samtidig	
+2026-11-17 02:06	regresjon/2026-11-17	4be02cf	anchortest	OK	10	lite	samtidig	
+2026-11-17 02:06	regresjon/2026-11-17	4be02cf	plantsaytest	OK	6	lite	samtidig	
+2026-11-17 02:06	regresjon/2026-11-17	4be02cf	cashfxtest	OK	10	lite	samtidig	
+2026-11-17 02:07	regresjon/2026-11-17	4be02cf	autonavtest	OK	27	lite	samtidig	
+2026-11-17 02:07	regresjon/2026-11-17	4be02cf	placetest	FEIL	6	lite	samtidig	FEIL the rorbuer by the harbours stand 1.5-4 km from the plant 1 {'mottak': 161, 'butikk': 65, 'verft': 129, 'rorbu': 517, 'rorbu0': 148}
+2026-11-17 02:07	regresjon/2026-11-17	4be02cf	sidetab	OK	15	lite	samtidig	
+2026-11-17 02:07	regresjon/2026-11-17	4be02cf	guidetest	OK	10	lite	samtidig	
+2026-11-17 02:07	regresjon/2026-11-17	4be02cf	stedertest	OK	7	lite	samtidig	
+2026-11-17 02:07	regresjon/2026-11-17	4be02cf	icestep	OK	8	lite	samtidig	
+2026-11-17 02:07	regresjon/2026-11-17	4be02cf	heatpick	OK	7	lite	samtidig	
+2026-11-17 02:07	regresjon/2026-11-17	4be02cf	peergear	OK	7	lite	samtidig	
+2026-11-17 02:07	regresjon/2026-11-17	4be02cf	turtest	OK	23	lite	samtidig	
+2026-11-17 02:07	regresjon/2026-11-17	4be02cf	posttest	OK	29	lite	samtidig	
+2026-11-17 02:08	regresjon/2026-11-17	4be02cf	merketest	OK	15	lite	samtidig	
+2026-11-17 02:08	regresjon/2026-11-17	4be02cf	fartstidtest	OK	19	lite	samtidig	
+2026-11-17 02:08	regresjon/2026-11-17	4be02cf	maletest	OK	22	lite	samtidig	
+2026-11-17 02:08	regresjon/2026-11-17	4be02cf	climtest	OK	13	lite	samtidig	
+2026-11-17 02:18	regresjon/2026-11-17	4be02cf	markettest	OK	570	lite	alene	
+2026-11-17 02:19	regresjon/2026-11-17	4be02cf	sqltest	OK	78	lite	samtidig	
+2026-11-17 02:19	regresjon/2026-11-17	4be02cf	cloudtest	OK	53	lite	samtidig	
+2026-11-17 02:19	regresjon/2026-11-17	4be02cf	errtest	OK	39	lite	samtidig	
+2026-11-17 02:21	regresjon/2026-11-17	4be02cf	guesttest	OK	95	lite	samtidig	
+2026-11-17 02:23	regresjon/2026-11-17	4be02cf	kjoptest	OK	202	lite	samtidig	
+2026-11-17 02:23	regresjon/2026-11-17	4be02cf	regnrtest	OK	15	lite	samtidig	
+2026-11-17 02:23	regresjon/2026-11-17	4be02cf	r4test	OK	19	lite	samtidig	
+2026-11-17 02:23	regresjon/2026-11-17	4be02cf	tutdrift	OK	9	lite	samtidig	
+2026-11-17 02:23	regresjon/2026-11-17	4be02cf	tutfull	OK	8	lite	samtidig	
+2026-11-17 02:23	regresjon/2026-11-17	4be02cf	worldtest	OK	21	lite	samtidig	
+2026-11-17 02:23	regresjon/2026-11-17	4be02cf	pushtest	OK	26	lite	samtidig	
+2026-11-17 02:23	regresjon/2026-11-17	4be02cf	feedbacktest	OK	16	lite	samtidig	
+2026-11-17 02:25	regresjon/2026-11-17	4be02cf	hudtest	OK	134	lite	samtidig	
+2026-11-17 02:25	regresjon/2026-11-17	4be02cf	obstest	OK	7	lite	samtidig	
+2026-11-17 02:25	regresjon/2026-11-17	4be02cf	marktest	OK	9	lite	samtidig	
+2026-11-17 02:25	regresjon/2026-11-17	4be02cf	rorbutest	OK	14	lite	samtidig	
+2026-11-17 02:25	regresjon/2026-11-17	4be02cf	admintest	OK	11	lite	samtidig	
+2026-11-17 02:26	regresjon/2026-11-17	4be02cf	starttest	OK	142	lite	samtidig	
+2026-11-17 02:26	regresjon/2026-11-17	4be02cf	seasontest	OK	8	lite	samtidig	
+2026-11-17 02:27	regresjon/2026-11-17	4be02cf	uishots	OK	99	lite	samtidig	
+2026-11-17 02:27	regresjon/2026-11-17	4be02cf	quotatest	OK	16	lite	samtidig	
+2026-11-17 02:27	regresjon/2026-11-17	4be02cf	rulestest	OK	15	lite	samtidig	
+2026-11-17 02:27	regresjon/2026-11-17	4be02cf	npctest	OK	9	lite	samtidig	
+2026-11-17 02:27	regresjon/2026-11-17	4be02cf	havntest	OK	16	lite	samtidig	
+2026-11-17 02:27	regresjon/2026-11-17	4be02cf	keeptest	OK	16	lite	samtidig	
+2026-11-17 02:27	regresjon/2026-11-17	4be02cf	tidetest	OK	27	lite	samtidig	
+2026-11-17 02:28	regresjon/2026-11-17	4be02cf	trip2	OK	36	lite	samtidig	
+2026-11-17 02:28	regresjon/2026-11-17	4be02cf	docktest	OK	65	lite	samtidig	
+2026-11-17 02:28	regresjon/2026-11-17	4be02cf	booktest	OK	25	lite	samtidig	
+2026-11-17 02:28	regresjon/2026-11-17	4be02cf	decktest	OK	13	lite	samtidig	
+2026-11-17 02:29	regresjon/2026-11-17	4be02cf	geartest	OK	49	lite	samtidig	
+2026-11-17 02:29	regresjon/2026-11-17	4be02cf	loretest	OK	17	lite	samtidig	
+2026-11-17 02:29	regresjon/2026-11-17	4be02cf	tattest	OK	22	lite	samtidig	
+2026-11-17 02:29	regresjon/2026-11-17	4be02cf	towtest	OK	17	lite	samtidig	
+2026-11-17 02:29	regresjon/2026-11-17	4be02cf	airtest	OK	17	lite	samtidig	
+2026-11-17 02:30	regresjon/2026-11-17	4be02cf	fleet2test	OK	47	lite	samtidig	
+2026-11-17 02:30	regresjon/2026-11-17	4be02cf	fleet3test	OK	16	lite	samtidig	
+2026-11-17 02:30	regresjon/2026-11-17	4be02cf	opsowntest	OK	49	lite	samtidig	
+2026-11-17 02:30	regresjon/2026-11-17	4be02cf	naustleia	OK	10	lite	samtidig	
+2026-11-17 02:31	regresjon/2026-11-17	4be02cf	shoptest	OK	44	lite	samtidig	
+2026-11-17 02:31	regresjon/2026-11-17	4be02cf	selltest	LES	27	lite	samtidig	
+2026-11-17 02:31	regresjon/2026-11-17	4be02cf	timetest	OK	21	lite	samtidig	
+2026-11-17 02:31	regresjon/2026-11-17	4be02cf	worktest	OK	29	lite	samtidig	
+2026-11-17 02:32	regresjon/2026-11-17	4be02cf	vesseltest	OK	25	lite	samtidig	
+2026-11-17 02:32	regresjon/2026-11-17	4be02cf	adminbuytest	OK	12	lite	samtidig	
+2026-11-17 02:32	regresjon/2026-11-17	4be02cf	fuelcal	OK	15	lite	samtidig	
+2026-11-17 02:32	regresjon/2026-11-17	4be02cf	bunktest	OK	16	lite	samtidig	
+2026-11-17 02:32	regresjon/2026-11-17	4be02cf	lanterntest	OK	16	lite	samtidig	
+2026-11-17 02:33	regresjon/2026-11-17	4be02cf	streaktest	OK	77	lite	samtidig	
+2026-11-17 02:33	regresjon/2026-11-17	4be02cf	fixtest	OK	48	lite	samtidig	
+2026-11-17 02:33	regresjon/2026-11-17	4be02cf	hailltest	LES	35	lite	samtidig	
+2026-11-17 02:33	regresjon/2026-11-17	4be02cf	harbourtest	OK	15	lite	samtidig	
+2026-11-17 02:34	regresjon/2026-11-17	4be02cf	simday	LES	14	lite	samtidig	
+2026-11-17 02:34	regresjon/2026-11-17	4be02cf	calib	LES	16	lite	samtidig	
+2026-11-17 02:34	regresjon/2026-11-17	4be02cf	kvtest	LES	15	lite	samtidig	
+2026-11-17 02:35	regresjon/2026-11-17	4be02cf	progweek	LES	56	lite	samtidig	
+2026-11-17 02:35	regresjon/2026-11-17	4be02cf	seatest	OK	22	lite	samtidig	
+2026-11-17 02:35	regresjon/2026-11-17	4be02cf	stabtest	OK	17	lite	samtidig	
+2026-11-17 02:35	regresjon/2026-11-17	4be02cf	projtest	OK	15	lite	samtidig	
+2026-11-17 02:35	regresjon/2026-11-17	4be02cf	boottest	OK	35	lite	samtidig	
+2026-11-17 02:35	regresjon/2026-11-17	4be02cf	maptest	OK	43	lite	samtidig	
+2026-11-17 02:36	regresjon/2026-11-17	4be02cf	mig2test	OK	24	lite	samtidig	
+2026-11-17 02:36	regresjon/2026-11-17	4be02cf	helmtest	OK	26	lite	samtidig	
+2026-11-17 02:36	regresjon/2026-11-17	4be02cf	soundtest	OK	7	lite	samtidig	
+2026-11-17 02:36	regresjon/2026-11-17	4be02cf	sleeptest	OK	11	lite	samtidig	
+2026-11-17 02:36	regresjon/2026-11-17	4be02cf	pwatest	OK	33	lite	samtidig	
+2026-11-17 02:36	regresjon/2026-11-17	4be02cf	bktest	OK	7	lite	samtidig	
+2026-11-17 02:36	regresjon/2026-11-17	4be02cf	ordtest	OK	17	lite	samtidig	
+2026-11-17 02:37	regresjon/2026-11-17	4be02cf	kartlegging	OK	53	lite	samtidig	
+2026-11-17 02:39	regresjon/2026-11-17	4be02cf	roetest	OK	124	lite	samtidig	
+2026-11-17 02:39	regresjon/2026-11-17	4be02cf	mannskapshot	OK	16	lite	samtidig	
+2026-11-17 02:39	regresjon/2026-11-17	4be02cf	hooktest	OK	1	lite	samtidig	
+2026-11-17 02:39	regresjon/2026-11-17	4be02cf	profiltest	OK	45	lite	samtidig	
+2026-11-17 02:39	regresjon/2026-11-17	4be02cf	hopptest	FEIL	8	lite	samtidig	FEIL 3c. trimmen går ut underveis: hoppet regnet 87 min, seilingen tok 117, og dieselen er urørt {"why": null, "min": 87, "trimMin": 40}
+2026-11-17 02:40	regresjon/2026-11-17	4be02cf	brottaar	OK	96	lite	samtidig	
+2026-11-17 02:40	regresjon/2026-11-17	4be02cf	opptest	OK	80	lite	samtidig	
+2026-11-17 02:41	regresjon/2026-11-17	4be02cf	driftsplan3test	OK	39	lite	samtidig	
+2026-11-17 02:41	regresjon/2026-11-17	4be02cf	kartkorridortest	OK	33	lite	samtidig	
+2026-11-17 02:41	regresjon/2026-11-17	4be02cf	legmemotest	OK	14	lite	samtidig	
+2026-11-17 02:44	regresjon/2026-11-17	4be02cf	mobtest	OK	204	lite	samtidig	
+2026-11-17 02:44	regresjon/2026-11-17	4be02cf	rundshot	OK	24	lite	samtidig	
+2026-11-17 02:44	regresjon/2026-11-17	4be02cf	kapplop	OK	30	lite	samtidig	
+2026-11-17 02:44	regresjon/2026-11-17	4be02cf	utfrakai	OK	91	lite	samtidig	
+2026-11-17 02:44	regresjon/2026-11-17	4be02cf	lukket	OK	15	lite	samtidig	
+2026-11-17 04:13	regresjon/2026-11-17	4be02cf	allesteder	FEIL	5400	lite	samtidig	gikk ut på tid
+2026-11-17 04:13	regresjon/2026-11-17	4be02cf	turlinjetest	OK	6	lite	samtidig	
+2026-11-17 04:13	regresjon/2026-11-17	4be02cf	fasittest	OK	40	lite	samtidig	
+2026-11-17 04:13	regresjon/2026-11-17	4be02cf	kanaltest	OK	81	lite	samtidig	
+2026-11-17 04:13	regresjon/2026-11-17	4be02cf	hengtest	OK	106	lite	samtidig	
+2026-11-17 04:13	regresjon/2026-11-17	4be02cf	csptest	OK	93	lite	samtidig	
+2026-11-17 04:13	regresjon/2026-11-17	4be02cf	ferrytest	OK	19	lite	samtidig	
+2026-11-17 04:13	regresjon/2026-11-17	4be02cf	kaiover	OK	129	lite	samtidig	
+2026-11-17 04:13	regresjon/2026-11-17	4be02cf	farttest	OK	385	lite	samtidig	
+2026-11-17 04:13	regresjon/2026-11-17	4be02cf	aerendshot	OK	15	lite	samtidig	
+2026-11-17 04:13	regresjon/2026-11-17	4be02cf	laerlingshot	OK	15	lite	samtidig	
+2026-11-17 04:13	regresjon/2026-11-17	4be02cf	avtaleshot	OK	13	lite	samtidig	
+2026-11-17 04:13	regresjon/2026-11-17	4be02cf	folk2shot	OK	37	lite	samtidig	
+2026-11-17 05:07	regresjon/2026-11-17	4be02cf	tut	OK	3233	lite	alene	
+2026-11-17 05:14	regresjon/2026-11-17	4be02cf	fiskeplay	OK	372	lite	alene	
+2026-11-17 05:15	regresjon/2026-11-17	4be02cf	hulltest	FEIL	71	lite	alene	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
+2026-11-17 05:15	regresjon/2026-11-17	4be02cf	crewwalk	FEIL	8	lite	alene	FEIL twenty seconds later everyone has arrived at their place {"walked": {"me": 3.45929058242588, "ckr7kcbni": 0, "cktwdou5o": 0}, "off": [["me", "too fast", 3.
+2026-11-17 05:15	regresjon/2026-11-17	4be02cf	ptowtest	FEIL	7	lite	alene	FEIL moored: the game pays 25 000 kr and the badge counts [5800, 1]
+2026-11-17 05:16	regresjon/2026-11-17	4be02cf	yardupgtest	FEIL	12	lite	alene	FEIL the Trim app promises the top speed each trim gives, on the speed sjark with propeller 3 and engine 2 [[], [52.7, 52.7, 52.7, 52.7, 41.7, 47.2, 52.7]]
+2026-11-17 05:16	regresjon/2026-11-17	4be02cf	placetest	FEIL	5	lite	alene	FEIL the rorbuer by the harbours stand 1.5-4 km from the plant 1 {'mottak': 161, 'butikk': 65, 'verft': 129, 'rorbu': 517, 'rorbu0': 148}
+2026-11-17 05:16	regresjon/2026-11-17	4be02cf	hopptest	FEIL	7	lite	alene	FEIL 3c. trimmen går ut underveis: hoppet regnet 87 min, seilingen tok 117, og dieselen er urørt {"why": null, "min": 87, "trimMin": 40}
+2026-11-17 05:16	regresjon/2026-11-17	4be02cf	walktest	FEIL	15	lite	alene	FEIL snekke       135 cells   5.4 m2 of  21.3, places sloy,haling,ror,door,spot0,spot1,spot2,filler MISSING is, rail 10 (0 behind a wall), 153 ways (longest 9),
+2026-11-17 05:17	regresjon/2026-11-17	4be02cf	crewclip	FEIL	24	lite	alene	FEIL no foot walking put down in a wall, a tub or the kit, nor on his other foot or anyone else's (FB3; 5293 feet put down on every boat) {'pelagisk': ['me:i ti
+2026-11-17 02:55	claude/hopeful-mayer-48bgvv	95f2edf3+	selltest	LES	28	lite	samtidig	
+2026-11-17 02:55	claude/hopeful-mayer-48bgvv	95f2edf3+	shoptest	OK	43	lite	samtidig	
+2026-11-17 03:00	claude/hopeful-mayer-48bgvv	8c87779a	selltest	LES	24	lite	samtidig	
+2026-11-17 03:00	claude/hopeful-mayer-48bgvv	8c87779a	shoptest	OK	41	lite	samtidig	
+2026-11-17 03:00	claude/hopeful-mayer-48bgvv	8c87779a	vesseltest	OK	21	lite	samtidig	
+2026-11-17 03:00	claude/hopeful-mayer-48bgvv	8c87779a	fuelcal	OK	15	lite	samtidig	
+2026-11-17 03:02	claude/hopeful-mayer-48bgvv	8c87779a	bktest	OK	79	lite	samtidig	
+2026-11-17 03:02	claude/hopeful-mayer-48bgvv	8c87779a	opptest	OK	78	lite	samtidig	
+2026-11-17 03:02	claude/hopeful-mayer-48bgvv	8c87779a	tutfull	OK	7	lite	samtidig	
+2026-11-17 03:02	claude/hopeful-mayer-48bgvv	8c87779a	skattetest	OK	8	lite	samtidig	
+2026-11-17 03:02	claude/hopeful-mayer-48bgvv	8c87779a	lotttest	OK	10	lite	samtidig	
+2026-11-17 03:02	claude/hopeful-mayer-48bgvv	8c87779a	boktest	OK	10	lite	samtidig	
+2026-11-17 03:02	claude/hopeful-mayer-48bgvv	8c87779a	keeptest	OK	14	lite	samtidig	
+2026-11-17 03:02	claude/hopeful-mayer-48bgvv	8c87779a	decktest	OK	15	lite	samtidig	
+2026-11-17 03:02	claude/hopeful-mayer-48bgvv	8c87779a	simday	LES	14	lite	samtidig	
+2026-11-17 03:03	claude/hopeful-mayer-48bgvv	8c87779a	calib	LES	14	lite	samtidig	
+2026-11-17 03:03	claude/hopeful-mayer-48bgvv	8c87779a	tidetest	OK	26	lite	samtidig	
+2026-11-17 03:03	claude/hopeful-mayer-48bgvv	8c87779a	climtest	OK	16	lite	samtidig	
+2026-11-17 03:03	claude/hopeful-mayer-48bgvv	8c87779a	yardupgtest	FEIL	15	lite	samtidig	FEIL the Trim app promises the top speed each trim gives, on the speed sjark with propeller 3 and engine 2 [[], [52.7, 52.7, 52.7, 52.7, 41.7, 47.2, 52.7]]
+2026-11-17 03:13	claude/hopeful-mayer-48bgvv	8c87779a	colregtest	FEIL	600	lite	samtidig	FEIL TB1: hele kysten i bygget (python3 tools/map/release.py og game.py) for møtet ved Tromsø
+2026-11-17 03:13	claude/hopeful-mayer-48bgvv	8c87779a	dyntest	FEIL	258	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
+2026-11-17 03:13	claude/hopeful-mayer-48bgvv	8c87779a	helmtest	OK	26	lite	samtidig	
+2026-11-17 03:13	claude/hopeful-mayer-48bgvv	8c87779a	trip2	OK	33	lite	samtidig	
+2026-11-17 03:13	claude/hopeful-mayer-48bgvv	8c87779a	autonavtest	FEIL	49	lite	samtidig	FEIL 6. Autonav Vannareid → Honningsvåg: 100 m-celler, ingen etappe grunnstøter  {'n': 25, 'nm': 167.1, 'ms': 115, 'cell': 0.2, 'maxSlice': 10.7, 'mended': 0, '
+2026-11-17 03:13	claude/hopeful-mayer-48bgvv	8c87779a	itemcardtest	FEIL	22	lite	samtidig	FEIL Elektronikk og haler: hvert kort har det malte bildet  ['drivanker']
+2026-11-17 03:13	claude/hopeful-mayer-48bgvv	8c87779a	docktest	OK	61	lite	samtidig	
+2026-11-17 03:13	claude/hopeful-mayer-48bgvv	8c87779a	autolinetest	OK	10	lite	samtidig	
+2026-11-17 03:13	claude/hopeful-mayer-48bgvv	8c87779a	geartest	OK	37	lite	samtidig	
+2026-11-17 03:15	claude/hopeful-mayer-48bgvv	8c87779a	unittest	FEIL	123	3d	alene	avsluttet med kode 1
+2026-11-17 03:43	claude/hopeful-mayer-48bgvv	fe13a1c1	trackfollow	OK	1675	3d	alene	
+2026-11-17 03:49	claude/hopeful-mayer-48bgvv	fe13a1c1	heattest	OK	360	3d	alene	
+2026-11-17 01:55	claude/charming-mayer-4qcjdd	88157c6+	admintest	OK	12	lite	alene	
+2026-11-17 02:39	claude/charming-mayer-4qcjdd	cde9b25+	admintest	FEIL	13	lite	alene	FEIL the sign-in lasts 14 days: kept past the tab, the token renewed before it runs out and after a 401, and asked for again after 14 days  {"s1": [["/auth/v1/t
+2026-11-17 02:39	claude/charming-mayer-4qcjdd	cde9b25+	admintest	FEIL	13	lite	alene	FEIL the sign-in lasts 14 days: kept past the tab, the token renewed before it runs out and after a 401, and asked for again after 14 days  {"k1": {"login": fal
+2026-11-17 02:39	claude/charming-mayer-4qcjdd	cde9b25+	admintest	FEIL	13	lite	alene	FEIL the sign-in lasts 14 days: kept past the tab, the token renewed before it runs out and after a 401, and asked for again after 14 days  {"k3": {"login": tru
+2026-11-17 02:40	claude/charming-mayer-4qcjdd	cde9b25+	admintest	OK	13	lite	alene	
+2026-11-17 02:40	claude/charming-mayer-4qcjdd	cde9b25+	admintest	FEIL	13	lite	alene	FEIL the sign-in lasts 14 days: kept past the tab, the token renewed before it runs out and after a 401, and asked for again after 14 days  {"k3": {"login": tru
+2026-11-17 10:09	fb/auto-2026-11-17-autonav-gul-etappe	faa2e323	trip2	OK	37	lite	samtidig	
+2026-11-17 10:09	fb/auto-2026-11-17-autonav-gul-etappe	faa2e323	turtest	OK	26	lite	samtidig	
+2026-11-17 10:10	fb/auto-2026-11-17-autonav-gul-etappe	faa2e323	worldtest	OK	21	lite	samtidig	
+2026-11-17 10:10	fb/auto-2026-11-17-autonav-gul-etappe	faa2e323	docktest	OK	62	lite	samtidig	
+2026-11-17 10:10	fb/auto-2026-11-17-autonav-gul-etappe	faa2e323	r4test	OK	18	lite	samtidig	
+2026-11-17 10:37	fb/auto-2026-11-17-autonav-gul-etappe	faa2e323	trackfollow	FEIL	1583	3d	alene	FEIL at the end of the route she stops exactly on the last waypoint, without running past and coming back  {"stop": 0.0, "d3d": 0.0, "d": 0.72, "rise": 0.51, "d
+2026-11-17 09:09	claude/hopeful-mayer-48bgvv	217da5f5	vesseltest	OK	20	lite	samtidig	
+2026-11-17 09:09	claude/hopeful-mayer-48bgvv	217da5f5	walktest	FEIL	13	lite	samtidig	FEIL snekke       135 cells   5.4 m2 of  21.3, places sloy,haling,ror,door,spot0,spot1,spot2,filler MISSING is, rail 10 (0 behind a wall), 153 ways (longest 9),
+2026-11-17 09:09	claude/hopeful-mayer-48bgvv	217da5f5	crewclip	FEIL	21	lite	samtidig	FEIL no foot walking put down in a wall, a tub or the kit, nor on his other foot or anyone else's (FB3; 5293 feet put down on every boat) {'pelagisk': ['me:i ti
+2026-11-17 09:09	claude/hopeful-mayer-48bgvv	217da5f5	lanterntest	OK	13	lite	samtidig	
+2026-11-17 09:10	claude/hopeful-mayer-48bgvv	217da5f5	maletest	OK	17	lite	samtidig	
+2026-11-17 09:10	claude/hopeful-mayer-48bgvv	217da5f5	regmarktest	OK	6	lite	samtidig	
+2026-11-17 09:10	claude/hopeful-mayer-48bgvv	217da5f5	folk2shot	OK	33	lite	samtidig	
+2026-11-17 09:51	claude/hopeful-mayer-48bgvv	82e8b618+	vessel3d	FEIL	2433	3d	alene	avsluttet med kode 1
+2026-11-17 09:51	claude/hopeful-mayer-48bgvv	18ebbbe1	dbg23o	OK	49	3d	alene	
+2026-11-17 10:30	claude/hopeful-mayer-48bgvv	aec45003	flaggshot	OK	2308	3d	alene	
+2026-11-17 10:48	claude/hopeful-mayer-48bgvv	c4bb3553	navnshot	OK	1082	3d	alene	
+2026-11-17 11:33	claude/hopeful-mayer-48bgvv	ba84b9a7	skipdrift	OK	43	lite	samtidig	
+2026-11-17 11:33	claude/hopeful-mayer-48bgvv	ba84b9a7	driftsplan3test	OK	68	lite	samtidig	
+2026-11-17 11:51	claude/hopeful-mayer-48bgvv	ba84b9a7	havplantest	FEIL	1074	lite	samtidig	FEIL spot check Egersund: the plan made, out from Egersund, the lenker set and hauled, fish aboard [[{'lat': 58.249999999999986, 'lon': 4.9}, {'lat': 58.3826273
+2026-11-17 11:51	claude/hopeful-mayer-48bgvv	ba84b9a7	driftsplan2kyst	OK	0	lite	samtidig	
+2026-11-17 11:51	claude/hopeful-mayer-48bgvv	ba84b9a7	fleet2test	OK	32	lite	samtidig	
+2026-11-17 11:51	claude/hopeful-mayer-48bgvv	ba84b9a7	driftsplan2ui	OK	60	lite	samtidig	
+2026-11-17 11:51	claude/hopeful-mayer-48bgvv	ba84b9a7	rundshot	OK	24	lite	samtidig	
+2026-11-17 11:52	claude/hopeful-mayer-48bgvv	ba84b9a7	driftsplan2test	OK	95	lite	alene	
+2026-11-17 12:06	fb/auto-2026-11-17-autonav-gul-etappe	2792658a+	utryggtest	FEIL	0	lite	alene	avsluttet med kode 1
+2026-11-17 12:07	fb/auto-2026-11-17-autonav-gul-etappe	2792658a+	utryggtest	FEIL	12	lite	alene	FEIL a yellow leg Autonav laid starts at once, not asked about and not marked unsafe  {"yellow": 1, "asked": true, "plan": false, "unsafe": null}
+2026-11-17 12:07	fb/auto-2026-11-17-autonav-gul-etappe	2792658a+	utryggtest	OK	11	lite	alene	
+2026-11-17 12:08	fb/auto-2026-11-17-autonav-gul-etappe	2792658a+	trip2	OK	39	lite	samtidig	
+2026-11-17 12:08	fb/auto-2026-11-17-autonav-gul-etappe	2792658a+	turtest	OK	25	lite	samtidig	
+2026-11-17 14:00	ccr-1bf3e190-ptkcq3	8c7f4ad5+	synctest	FEIL	68	lite	samtidig	FEIL with the phone silent (screen off), the tablet takes the game back by itself, without a card {"s": {"held": false, "wait": false, "gate": false, "ready": t
+2026-11-17 14:00	ccr-1bf3e190-ptkcq3	8c7f4ad5+	cloudtest	OK	50	lite	samtidig	
+2026-11-17 14:01	ccr-1bf3e190-ptkcq3	8ed85661	guesttest	OK	84	lite	samtidig	
+2026-11-17 14:01	ccr-1bf3e190-ptkcq3	8ed85661	rttest	OK	50	lite	samtidig	
+2026-11-17 14:01	ccr-1bf3e190-ptkcq3	8ed85661	peergear	OK	5	lite	samtidig	
+2026-11-17 14:01	ccr-1bf3e190-ptkcq3	8ed85661	nedetest	OK	23	lite	samtidig	
+2026-11-17 14:04	ccr-1bf3e190-ptkcq3	c422c12f+	nedetest	OK	23	lite	samtidig	
+2026-11-17 14:05	ccr-1bf3e190-ptkcq3	c422c12f+	synctest	OK	70	lite	samtidig	
+2026-11-17 14:05	ccr-1bf3e190-ptkcq3	c422c12f+	cloudtest	OK	49	lite	samtidig	
+2026-11-17 14:06	ccr-1bf3e190-ptkcq3	c422c12f+	rttest	OK	51	lite	samtidig	
+2026-11-17 12:55	claude/hopeful-mayer-48bgvv	a18989ce+	driftsplan3test	OK	70	lite	samtidig	
+2026-11-17 12:55	claude/hopeful-mayer-48bgvv	a18989ce+	skipdrift	OK	45	lite	samtidig	
+2026-11-17 12:56	claude/hopeful-mayer-48bgvv	a18989ce+	fleet2test	OK	40	lite	samtidig	
+2026-11-17 12:56	claude/hopeful-mayer-48bgvv	a18989ce+	driftsplan2ui	OK	62	lite	samtidig	
+2026-11-17 12:58	claude/hopeful-mayer-48bgvv	a18989ce+	driftsplan2test	FEIL	90	lite	alene	FEIL S9 30 h closed in the middle gives the same landings as open (kg within 2 %, kr within 3 %: the price follows the species and sizes, which vary a little be
+2026-11-17 13:21	claude/hopeful-mayer-48bgvv	0c25df84+	autonavtest	FEIL	38	lite	samtidig	FEIL 6. Autonav Vannareid → Honningsvåg: 100 m-celler, ingen etappe grunnstøter  {'n': 25, 'nm': 167.1, 'ms': 89, 'cell': 0.2, 'maxSlice': 8.1, 'mended': 0, 'ba
+2026-11-17 13:21	claude/hopeful-mayer-48bgvv	0c25df84+	crewlifetest	OK	9	lite	samtidig	
+2026-11-17 13:21	claude/hopeful-mayer-48bgvv	0c25df84+	geartest	OK	35	lite	samtidig	
+2026-11-17 13:21	claude/hopeful-mayer-48bgvv	0c25df84+	hopptest	OK	6	lite	samtidig	
+2026-11-17 13:21	claude/hopeful-mayer-48bgvv	0c25df84+	kapplop	FEIL	18	lite	samtidig	FEIL ruta Lindesnes–Bergen {"err": "Fant ingen rute dit."}
+2026-11-17 13:24	claude/hopeful-mayer-48bgvv	0c25df84+	kjoptest	OK	151	lite	samtidig	
+2026-11-17 13:25	claude/hopeful-mayer-48bgvv	0c25df84+	driftsplan2test	OK	93	lite	alene	
+2026-11-17 14:00	fb/auto-2026-11-17-autonav-gul-etappe	eafc2791	utryggtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-17 14:00	fb/auto-2026-11-17-autonav-gul-etappe	eafc2791	trip2	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-17 14:01	fb/auto-2026-11-17-autonav-gul-etappe	eafc2791	utryggtest	OK	10	lite	samtidig	
+2026-11-17 14:01	fb/auto-2026-11-17-autonav-gul-etappe	eafc2791	trip2	OK	28	lite	samtidig	
+2026-11-17 13:37	claude/hopeful-mayer-48bgvv	0e2baaf3+	stabtest	OK	14	lite	samtidig	
+2026-11-17 13:38	claude/hopeful-mayer-48bgvv	0e2baaf3+	worktest	OK	23	lite	samtidig	
+2026-11-17 13:38	claude/hopeful-mayer-48bgvv	0e2baaf3+	trip2	OK	27	lite	samtidig	
+2026-11-17 14:15	claude/hopeful-mayer-48bgvv	115fb4e8	hull3d	OK	2236	3d	alene	
+2026-11-17 14:41	ccr-1bf3e190-ptkcq3	83e926da+	vakttest	OK	8	lite	alene	
+2026-11-17 16:45	fb/2026-11-17-kollisjon-data	33aa3f85	cloudtest	OK	61	lite	alene	
+2026-11-17 17:07	fb/auto-2026-11-17-smola-fylke	05fd5bff	starttest	OK	137	lite	samtidig	
+2026-11-17 17:07	fb/auto-2026-11-17-smola-fylke	05fd5bff	docktest	OK	71	lite	samtidig	
+2026-11-17 17:22	fb/auto-2026-11-17-smola-fylke	8d8cea9b	tut	OK	927	lite	alene	
+2026-11-17 16:21	fb/2026-11-17-havn-land	e94d5b3f+	havnland	OK	11	lite	samtidig	
+2026-11-17 16:22	fb/2026-11-17-havn-land	e94d5b3f+	trip2	OK	51	lite	samtidig	
+2026-11-17 16:22	fb/2026-11-17-havn-land	e94d5b3f+	harbourtest	OK	25	lite	samtidig	
+2026-11-17 16:22	fb/2026-11-17-havn-land	e94d5b3f+	worldtest	OK	27	lite	samtidig	
+2026-11-17 16:22	fb/2026-11-17-havn-land	e94d5b3f+	draftlooptest	OK	25	lite	samtidig	
+2026-11-17 16:22	fb/2026-11-17-havn-land	e94d5b3f+	legmemotest	OK	20	lite	samtidig	
+2026-11-17 16:24	fb/2026-11-17-havn-land	72ab3fb0	utfrakai	OK	95	lite	samtidig	
+2026-11-17 16:24	fb/2026-11-17-havn-land	72ab3fb0	kalendertest	OK	17	lite	samtidig	
+2026-11-17 16:24	fb/2026-11-17-havn-land	72ab3fb0	naustleia	OK	8	lite	samtidig	
+2026-11-17 16:24	fb/2026-11-17-havn-land	72ab3fb0	docktest	OK	66	lite	samtidig	
+2026-11-17 16:28	fb/2026-11-17-havn-land	72ab3fb0	unittest	FEIL	271	3d	alene	avsluttet med kode 1
+2026-11-17 18:08	fb/2026-11-17-havn-land	23dcadad	allesteder	FEIL	5400	lite	alene	gikk ut på tid
+2026-11-17 18:53	fb/2026-11-17-havn-land	1c87054c	havnland	OK	9	lite	samtidig	
+2026-11-17 18:55	fb/2026-11-17-havn-land	1c87054c	utfrakai	OK	103	lite	samtidig	
+2026-11-17 18:55	fb/2026-11-17-havn-land	1c87054c	naustleia	OK	12	lite	samtidig	
+2026-11-17 18:55	fb/2026-11-17-havn-land	1c87054c	trip2	OK	43	lite	samtidig	
+2026-11-17 17:06	claude/hopeful-mayer-48bgvv	57bfe35c+	kjoptest	OK	160	lite	samtidig	
+2026-11-17 17:06	claude/hopeful-mayer-48bgvv	57bfe35c+	guesttest	OK	83	lite	samtidig	
+2026-11-17 17:06	claude/hopeful-mayer-48bgvv	57bfe35c+	cloudtest	OK	51	lite	samtidig	
+2026-11-17 19:14	claude/hopeful-mayer-48bgvv	e9c42145	utryggtest	OK	15	lite	samtidig	
+2026-11-17 19:14	claude/hopeful-mayer-48bgvv	e9c42145	trip2	OK	35	lite	samtidig	
+2026-11-17 19:29	claude/hopeful-mayer-48bgvv	dea88154+	fleet3test	OK	13	lite	samtidig	
+2026-11-17 19:29	claude/hopeful-mayer-48bgvv	dea88154+	fleet2test	OK	44	lite	samtidig	
+2026-11-17 19:30	claude/hopeful-mayer-48bgvv	dea88154+	guesttest	OK	84	lite	samtidig	
+2026-11-17 19:30	claude/hopeful-mayer-48bgvv	dea88154+	cloudtest	OK	44	lite	samtidig	
+2026-11-17 19:30	claude/hopeful-mayer-48bgvv	dea88154+	megletest	OK	23	lite	samtidig	
+2026-11-17 22:59	claude/hopeful-mayer-48bgvv	bd184cb1+	starttest	OK	93	lite	alene	
+2026-11-17 23:14	claude/hopeful-mayer-48bgvv	4fa9d0dc+	trip2	OK	29	lite	samtidig	
+2026-11-17 23:18	claude/hopeful-mayer-48bgvv	4fa9d0dc+	dyntest	FEIL	255	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
+2026-11-17 23:18	claude/hopeful-mayer-48bgvv	4fa9d0dc+	autonavtest	OK	20	lite	samtidig	
+2026-11-17 23:29	claude/hopeful-mayer-48bgvv	4fa9d0dc+	dyntest	FEIL	259	lite	alene	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
+2026-11-17 23:50	claude/hopeful-mayer-48bgvv	d625e9ab+	colregtest	OK	734	lite	samtidig	
+2026-11-17 23:50	claude/hopeful-mayer-48bgvv	d625e9ab+	autonavtest	OK	21	lite	samtidig	
+2026-11-17 23:56	claude/hopeful-mayer-48bgvv	d625e9ab+	anchorlight3d	OK	176	3d	alene	
+2026-11-18 00:27	claude/hopeful-mayer-48bgvv	43728dc6+	trip2	OK	28	lite	samtidig	
+2026-11-18 00:28	claude/hopeful-mayer-48bgvv	43728dc6+	docktest	OK	62	lite	samtidig	
+2026-11-18 00:28	claude/hopeful-mayer-48bgvv	43728dc6+	autonavtest	OK	24	lite	samtidig	
+2026-11-18 00:28	claude/hopeful-mayer-48bgvv	43728dc6+	havnland	OK	6	lite	samtidig	
+2026-11-18 01:22	regresjon/2026-11-18	dd98e0c	navntest	OK	22	lite	samtidig	
+2026-11-18 01:22	regresjon/2026-11-18	dd98e0c	vervtest	OK	13	lite	samtidig	
+2026-11-18 01:22	regresjon/2026-11-18	dd98e0c	vakttest	OK	8	lite	samtidig	
+2026-11-18 01:22	regresjon/2026-11-18	dd98e0c	nedetest	OK	21	lite	samtidig	
+2026-11-18 01:22	regresjon/2026-11-18	dd98e0c	kalendertest	OK	15	lite	samtidig	
+2026-11-18 01:22	regresjon/2026-11-18	dd98e0c	planhjem	OK	15	lite	samtidig	
+2026-11-18 01:22	regresjon/2026-11-18	dd98e0c	havnstengt	OK	10	lite	samtidig	
+2026-11-18 01:23	regresjon/2026-11-18	dd98e0c	d4dorer	OK	19	lite	samtidig	
+2026-11-18 01:24	regresjon/2026-11-18	dd98e0c	jobbstripe	OK	86	lite	samtidig	
+2026-11-18 01:24	regresjon/2026-11-18	dd98e0c	telefonflate	OK	84	lite	samtidig	
+2026-11-18 01:26	regresjon/2026-11-18	dd98e0c	stromtest	OK	149	lite	samtidig	
+2026-11-18 01:26	regresjon/2026-11-18	dd98e0c	skagtest	OK	14	lite	samtidig	
+2026-11-18 01:26	regresjon/2026-11-18	dd98e0c	sor62test	OK	24	lite	samtidig	
+2026-11-18 01:26	regresjon/2026-11-18	dd98e0c	gatetest	OK	11	lite	samtidig	
+2026-11-18 01:26	regresjon/2026-11-18	dd98e0c	jukseboot	OK	9	lite	samtidig	
+2026-11-18 01:26	regresjon/2026-11-18	dd98e0c	kotest	OK	6	lite	samtidig	
+2026-11-18 01:27	regresjon/2026-11-18	dd98e0c	driftsplan2kyst	OK	78	lite	samtidig	
+2026-11-18 01:27	regresjon/2026-11-18	dd98e0c	megletest	OK	24	lite	samtidig	
+2026-11-18 01:27	regresjon/2026-11-18	dd98e0c	kvotemarkedtest	OK	27	lite	samtidig	
+2026-11-18 01:28	regresjon/2026-11-18	dd98e0c	boostklokke	OK	50	lite	samtidig	
+2026-11-18 01:28	regresjon/2026-11-18	dd98e0c	draftlooptest	OK	11	lite	samtidig	
+2026-11-18 01:29	regresjon/2026-11-18	dd98e0c	bootgtest	OK	89	lite	samtidig	
+2026-11-18 01:29	regresjon/2026-11-18	dd98e0c	skipdrift	OK	20	lite	samtidig	
+2026-11-18 01:29	regresjon/2026-11-18	dd98e0c	haillplass	OK	5	lite	samtidig	
+2026-11-18 01:40	regresjon/2026-11-18	dd98e0c	colregtest	OK	729	lite	samtidig	
+2026-11-18 01:40	regresjon/2026-11-18	dd98e0c	rttest	FEIL	44	lite	samtidig	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.03]
+2026-11-18 01:40	regresjon/2026-11-18	dd98e0c	istest	OK	13	lite	samtidig	
+2026-11-18 01:40	regresjon/2026-11-18	dd98e0c	lybtest	OK	15	lite	samtidig	
+2026-11-18 01:40	regresjon/2026-11-18	dd98e0c	havtur	FEIL	91	lite	samtidig	FEIL Båtsfjord: sovner du om bord, tar vakta på broa over og lagene arbeider videre (ikke «driver») [['Du sovnet av utmattelse. Båten ligger og driver.', 'Du so
+2026-11-18 01:40	regresjon/2026-11-18	dd98e0c	snokrabbetest	OK	10	lite	samtidig	
+2026-11-18 01:40	regresjon/2026-11-18	dd98e0c	krabbefabrikktest	OK	18	lite	samtidig	
+2026-11-18 01:40	regresjon/2026-11-18	dd98e0c	autolinetest	OK	9	lite	samtidig	
+2026-11-18 01:40	regresjon/2026-11-18	dd98e0c	fabrikktest	OK	13	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	havplantest	OK	969	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	sonetest	OK	8	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	uketest	OK	7	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	kystkarttest	OK	13	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	havflaate	OK	13	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	etikett	OK	169	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	sponsor2test	OK	16	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	sponsortest	OK	10	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	nettest	OK	12	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	itemcardtest	OK	15	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	kystvakttest	OK	9	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	lagtest	OK	8	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	eventtest	OK	6	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	boktest	OK	8	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	lotttest	OK	8	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	skattetest	OK	6	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	driftsplan2ui	OK	10	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	driftsplan2map	OK	18	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	driftsplan2gui	OK	28	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	slidertest	OK	14	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	anchorswing	OK	7	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	selfcrew	OK	6	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	crewclip	FEIL	21	lite	samtidig	FEIL no foot walking put down in a wall, a tub or the kit, nor on his other foot or anyone else's (FB3; 5284 feet put down on every boat) {'pelagisk': ['me:i ti
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	regmarktest	OK	6	lite	samtidig	
+2026-11-18 01:48	regresjon/2026-11-18	dd98e0c	dockrow	OK	40	lite	samtidig	
+2026-11-18 01:49	regresjon/2026-11-18	dd98e0c	hulltest	FEIL	70	lite	samtidig	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	dyntest	FEIL	252	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	crewlifetest	OK	8	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	crewwalk	FEIL	7	lite	samtidig	FEIL twenty seconds later everyone has arrived at their place {"walked": {"me": 3.45929058242588, "ckr7kcbni": 0, "cktwdou5o": 0}, "off": [["me", "too fast", 3.
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	walktest	FEIL	12	lite	samtidig	FEIL snekke       135 cells   5.4 m2 of  21.3, places sloy,haling,ror,door,spot0,spot1,spot2,filler MISSING is, rail 10 (0 behind a wall), 153 ways (longest 9),
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	tabtest	OK	33	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	navbarshot	OK	27	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	skiptest	OK	14	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	synctest	OK	58	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	installtest	OK	12	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	looktest	OK	11	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	hbtest	OK	14	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	naustclear	OK	16	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	rectest	OK	4	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	ptowtest	FEIL	7	lite	samtidig	FEIL moored: the game pays 25 000 kr and the badge counts [5800, 1]
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	seaworktest	OK	6	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	hailtest	OK	6	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	gbtest	OK	6	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	sharetest	OK	6	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	friendtest	OK	7	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	searchtest	OK	15	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	savestest	OK	8	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	caretest	OK	5	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	yardupgtest	FEIL	5	lite	samtidig	FEIL the Trim app promises the top speed each trim gives, on the speed sjark with propeller 3 and engine 2 [[], [52.7, 52.7, 52.7, 52.7, 41.7, 47.2, 52.7]]
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	jigalongtest	OK	7	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	heatgeartest	OK	5	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	anchortest	OK	7	lite	samtidig	
+2026-11-18 01:53	regresjon/2026-11-18	dd98e0c	plantsaytest	OK	5	lite	samtidig	
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	cashfxtest	OK	8	lite	samtidig	
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	autonavtest	OK	22	lite	samtidig	
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	placetest	FEIL	5	lite	samtidig	FEIL no two places (plants, shops, yards, rorbuer, the naust) nearer than 1.5 km, bar a few villages with no other quay (none nearer than 0.5 km), the plants am
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	sidetab	OK	13	lite	samtidig	
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	guidetest	OK	8	lite	samtidig	
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	stedertest	OK	5	lite	samtidig	
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	icestep	OK	7	lite	samtidig	
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	heatpick	OK	6	lite	samtidig	
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	peergear	OK	5	lite	samtidig	
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	turtest	OK	6	lite	samtidig	
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	posttest	OK	20	lite	samtidig	
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	merketest	OK	5	lite	samtidig	
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	fartstidtest	OK	7	lite	samtidig	
+2026-11-18 01:54	regresjon/2026-11-18	dd98e0c	maletest	OK	6	lite	samtidig	
+2026-11-18 02:07	regresjon/2026-11-18	dd98e0c	markettest	FEIL	747	lite	alene	FEIL 3D, liggende: kjøpsøyeblikket på båten du er om bord i tegner i modellen, kameraet går rundt henne, og kortet har typen, året og kaia  [{"card": true, "in3
+2026-11-18 02:07	regresjon/2026-11-18	dd98e0c	climtest	OK	5	lite	samtidig	
+2026-11-18 02:08	regresjon/2026-11-18	dd98e0c	sqltest	OK	60	lite	samtidig	
+2026-11-18 02:08	regresjon/2026-11-18	dd98e0c	cloudtest	FEIL	27	lite	samtidig	avsluttet med kode 1
+2026-11-18 02:08	regresjon/2026-11-18	dd98e0c	errtest	FEIL	22	lite	samtidig	FEIL an error the cloud did not take waits on the device and goes when it answers again  {"kept": ["errtest offline"], "sent": []}
+2026-11-18 02:09	regresjon/2026-11-18	dd98e0c	guesttest	OK	65	lite	samtidig	
+2026-11-18 02:11	regresjon/2026-11-18	dd98e0c	kjoptest	OK	153	lite	samtidig	
+2026-11-18 02:11	regresjon/2026-11-18	dd98e0c	regnrtest	OK	12	lite	samtidig	
+2026-11-18 02:11	regresjon/2026-11-18	dd98e0c	r4test	OK	7	lite	samtidig	
+2026-11-18 02:11	regresjon/2026-11-18	dd98e0c	tutdrift	OK	7	lite	samtidig	
+2026-11-18 02:11	regresjon/2026-11-18	dd98e0c	tutfull	OK	7	lite	samtidig	
+2026-11-18 02:11	regresjon/2026-11-18	dd98e0c	worldtest	OK	19	lite	samtidig	
+2026-11-18 02:11	regresjon/2026-11-18	dd98e0c	pushtest	OK	24	lite	samtidig	
+2026-11-18 02:11	regresjon/2026-11-18	dd98e0c	feedbacktest	OK	15	lite	samtidig	
+2026-11-18 02:13	regresjon/2026-11-18	dd98e0c	hudtest	OK	119	lite	samtidig	
+2026-11-18 02:13	regresjon/2026-11-18	dd98e0c	obstest	OK	6	lite	samtidig	
+2026-11-18 02:13	regresjon/2026-11-18	dd98e0c	marktest	OK	7	lite	samtidig	
+2026-11-18 02:13	regresjon/2026-11-18	dd98e0c	rorbutest	FEIL	13	lite	samtidig	FEIL no rorbu stands within 1.4 km of a plant, shop or yard: the choice of quay to moor at does not come up  {"n": 148, "worst": 1.31}
+2026-11-18 02:13	regresjon/2026-11-18	dd98e0c	admintest	OK	13	lite	samtidig	
+2026-11-18 02:13	regresjon/2026-11-18	dd98e0c	starttest	OK	119	lite	samtidig	
+2026-11-18 02:13	regresjon/2026-11-18	dd98e0c	seasontest	OK	7	lite	samtidig	
+2026-11-18 02:14	regresjon/2026-11-18	dd98e0c	uishots	OK	90	lite	samtidig	
+2026-11-18 02:14	regresjon/2026-11-18	dd98e0c	quotatest	OK	6	lite	samtidig	
+2026-11-18 02:14	regresjon/2026-11-18	dd98e0c	rulestest	OK	5	lite	samtidig	
+2026-11-18 02:14	regresjon/2026-11-18	dd98e0c	npctest	OK	7	lite	samtidig	
+2026-11-18 02:14	regresjon/2026-11-18	dd98e0c	havntest	OK	11	lite	samtidig	
+2026-11-18 02:14	regresjon/2026-11-18	dd98e0c	keeptest	OK	5	lite	samtidig	
+2026-11-18 02:14	regresjon/2026-11-18	dd98e0c	tidetest	OK	21	lite	samtidig	
+2026-11-18 02:14	regresjon/2026-11-18	dd98e0c	trip2	OK	11	lite	samtidig	
+2026-11-18 02:15	regresjon/2026-11-18	dd98e0c	docktest	OK	63	lite	samtidig	
+2026-11-18 02:15	regresjon/2026-11-18	dd98e0c	booktest	OK	22	lite	samtidig	
+2026-11-18 02:15	regresjon/2026-11-18	dd98e0c	decktest	OK	6	lite	samtidig	
+2026-11-18 02:15	regresjon/2026-11-18	dd98e0c	geartest	OK	27	lite	samtidig	
+2026-11-18 02:15	regresjon/2026-11-18	dd98e0c	loretest	OK	6	lite	samtidig	
+2026-11-18 02:15	regresjon/2026-11-18	dd98e0c	tattest	OK	6	lite	samtidig	
+2026-11-18 02:16	regresjon/2026-11-18	dd98e0c	towtest	OK	6	lite	samtidig	
+2026-11-18 02:16	regresjon/2026-11-18	dd98e0c	airtest	OK	5	lite	samtidig	
+2026-11-18 02:16	regresjon/2026-11-18	dd98e0c	fleet2test	OK	18	lite	samtidig	
+2026-11-18 02:16	regresjon/2026-11-18	dd98e0c	fleet3test	OK	6	lite	samtidig	
+2026-11-18 02:16	regresjon/2026-11-18	dd98e0c	opsowntest	OK	17	lite	samtidig	
+2026-11-18 02:16	regresjon/2026-11-18	dd98e0c	naustleia	OK	7	lite	samtidig	
+2026-11-18 02:16	regresjon/2026-11-18	dd98e0c	shoptest	OK	14	lite	samtidig	
+2026-11-18 02:16	regresjon/2026-11-18	dd98e0c	selltest	LES	10	lite	samtidig	
+2026-11-18 02:16	regresjon/2026-11-18	dd98e0c	timetest	OK	5	lite	samtidig	
+2026-11-18 02:16	regresjon/2026-11-18	dd98e0c	worktest	OK	8	lite	samtidig	
+2026-11-18 02:16	regresjon/2026-11-18	dd98e0c	vesseltest	OK	8	lite	samtidig	
+2026-11-18 02:16	regresjon/2026-11-18	dd98e0c	adminbuytest	OK	10	lite	samtidig	
+2026-11-18 02:16	regresjon/2026-11-18	dd98e0c	fuelcal	OK	5	lite	samtidig	
+2026-11-18 02:17	regresjon/2026-11-18	dd98e0c	bunktest	OK	5	lite	samtidig	
+2026-11-18 02:17	regresjon/2026-11-18	dd98e0c	lanterntest	OK	5	lite	samtidig	
+2026-11-18 02:17	regresjon/2026-11-18	dd98e0c	streaktest	OK	20	lite	samtidig	
+2026-11-18 02:17	regresjon/2026-11-18	dd98e0c	fixtest	OK	14	lite	samtidig	
+2026-11-18 02:17	regresjon/2026-11-18	dd98e0c	hailltest	LES	23	lite	samtidig	
+2026-11-18 02:17	regresjon/2026-11-18	dd98e0c	harbourtest	OK	7	lite	samtidig	
+2026-11-18 02:17	regresjon/2026-11-18	dd98e0c	simday	LES	5	lite	samtidig	
+2026-11-18 02:17	regresjon/2026-11-18	dd98e0c	calib	LES	6	lite	samtidig	
+2026-11-18 02:17	regresjon/2026-11-18	dd98e0c	kvtest	LES	7	lite	samtidig	
+2026-11-18 02:18	regresjon/2026-11-18	dd98e0c	progweek	LES	30	lite	samtidig	
+2026-11-18 02:18	regresjon/2026-11-18	dd98e0c	seatest	OK	7	lite	samtidig	
+2026-11-18 02:18	regresjon/2026-11-18	dd98e0c	stabtest	OK	5	lite	samtidig	
+2026-11-18 02:18	regresjon/2026-11-18	dd98e0c	projtest	OK	5	lite	samtidig	
+2026-11-18 02:18	regresjon/2026-11-18	dd98e0c	boottest	OK	11	lite	samtidig	
+2026-11-18 02:18	regresjon/2026-11-18	dd98e0c	maptest	OK	18	lite	samtidig	
+2026-11-18 02:18	regresjon/2026-11-18	dd98e0c	mig2test	OK	9	lite	samtidig	
+2026-11-18 02:18	regresjon/2026-11-18	dd98e0c	helmtest	OK	26	lite	samtidig	
+2026-11-18 02:18	regresjon/2026-11-18	dd98e0c	soundtest	OK	6	lite	samtidig	
+2026-11-18 02:18	regresjon/2026-11-18	dd98e0c	sleeptest	OK	11	lite	samtidig	
+2026-11-18 02:19	regresjon/2026-11-18	dd98e0c	pwatest	OK	30	lite	samtidig	
+2026-11-18 02:19	regresjon/2026-11-18	dd98e0c	bktest	OK	7	lite	samtidig	
+2026-11-18 02:19	regresjon/2026-11-18	dd98e0c	ordtest	OK	5	lite	samtidig	
+2026-11-18 02:19	regresjon/2026-11-18	dd98e0c	kartlegging	OK	52	lite	samtidig	
+2026-11-18 02:21	regresjon/2026-11-18	dd98e0c	roetest	OK	119	lite	samtidig	
+2026-11-18 02:21	regresjon/2026-11-18	dd98e0c	mannskapshot	OK	14	lite	samtidig	
+2026-11-18 02:21	regresjon/2026-11-18	dd98e0c	hooktest	OK	1	lite	samtidig	
+2026-11-18 02:21	regresjon/2026-11-18	dd98e0c	utryggtest	OK	10	lite	samtidig	
+2026-11-18 02:21	regresjon/2026-11-18	dd98e0c	profiltest	OK	43	lite	samtidig	
+2026-11-18 02:21	regresjon/2026-11-18	dd98e0c	hopptest	OK	6	lite	samtidig	
+2026-11-18 02:22	regresjon/2026-11-18	dd98e0c	brottaar	OK	78	lite	samtidig	
+2026-11-18 02:22	regresjon/2026-11-18	dd98e0c	opptest	OK	41	lite	samtidig	
+2026-11-18 02:22	regresjon/2026-11-18	dd98e0c	driftsplan3test	OK	23	lite	samtidig	
+2026-11-18 02:22	regresjon/2026-11-18	dd98e0c	kartkorridortest	OK	11	lite	samtidig	
+2026-11-18 02:22	regresjon/2026-11-18	dd98e0c	legmemotest	OK	5	lite	samtidig	
+2026-11-18 02:25	regresjon/2026-11-18	dd98e0c	mobtest	OK	203	lite	samtidig	
+2026-11-18 02:25	regresjon/2026-11-18	dd98e0c	rundshot	OK	14	lite	samtidig	
+2026-11-18 02:25	regresjon/2026-11-18	dd98e0c	kapplop	OK	26	lite	samtidig	
+2026-11-18 02:25	regresjon/2026-11-18	dd98e0c	utfrakai	OK	88	lite	samtidig	
+2026-11-18 02:25	regresjon/2026-11-18	dd98e0c	lukket	OK	13	lite	samtidig	
+2026-11-18 03:06	regresjon/2026-11-18	dd98e0c	turlinjetest	OK	17	lite	samtidig	
+2026-11-18 03:07	regresjon/2026-11-18	dd98e0c	fasittest	OK	55	lite	samtidig	
+2026-11-18 03:07	regresjon/2026-11-18	dd98e0c	kanaltest	OK	44	lite	samtidig	
+2026-11-18 03:09	regresjon/2026-11-18	dd98e0c	hengtest	OK	102	lite	samtidig	
+2026-11-18 03:09	regresjon/2026-11-18	dd98e0c	csptest	OK	91	lite	samtidig	
+2026-11-18 03:09	regresjon/2026-11-18	dd98e0c	ferrytest	OK	25	lite	samtidig	
+2026-11-18 03:11	regresjon/2026-11-18	dd98e0c	kaiover	OK	125	lite	samtidig	
+2026-11-18 03:16	regresjon/2026-11-18	dd98e0c	farttest	OK	386	lite	samtidig	
+2026-11-18 03:16	regresjon/2026-11-18	dd98e0c	aerendshot	OK	15	lite	samtidig	
+2026-11-18 03:16	regresjon/2026-11-18	dd98e0c	laerlingshot	OK	15	lite	samtidig	
+2026-11-18 03:16	regresjon/2026-11-18	dd98e0c	avtaleshot	OK	12	lite	samtidig	
+2026-11-18 03:16	regresjon/2026-11-18	dd98e0c	folk2shot	OK	36	lite	samtidig	
+2026-11-18 03:16	regresjon/2026-11-18	dd98e0c	wpchiptest	OK	8	lite	samtidig	
+2026-11-18 04:46	regresjon/2026-11-18	dd98e0c	allesteder	FEIL	5400	lite	alene	gikk ut på tid
+2026-11-18 04:46	regresjon/2026-11-18	dd98e0c	placetest	FEIL	4	lite	alene	FEIL no two places (plants, shops, yards, rorbuer, the naust) nearer than 1.5 km, bar a few villages with no other quay (none nearer than 0.5 km), the plants am
+2026-11-18 04:46	regresjon/2026-11-18	dd98e0c	rorbutest	FEIL	13	lite	alene	FEIL no rorbu stands within 1.4 km of a plant, shop or yard: the choice of quay to moor at does not come up  {"n": 148, "worst": 1.31}
+2026-11-18 04:47	regresjon/2026-11-18	dd98e0c	errtest	FEIL	22	lite	alene	FEIL a page that stopped on the screen is sent once as a crash, with its version, view, memory and time up; the one in the background is not, and both notes are
+2026-11-18 04:47	regresjon/2026-11-18	dd98e0c	cloudtest	FEIL	26	lite	alene	avsluttet med kode 1
+2026-11-18 04:48	regresjon/2026-11-18	dd98e0c	rttest	FEIL	40	lite	alene	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.01]
+2026-11-18 05:01	regresjon/2026-11-18	dd98e0c	markettest	FEIL	795	lite	alene	FEIL 3D, liggende: kjøpsøyeblikket på båten du er om bord i tegner i modellen, kameraet går rundt henne, og kortet har typen, året og kaia  [{"card": true, "in3
+2026-11-18 01:36	claude/hopeful-mayer-48bgvv	bdcef4f5	utfrakai	OK	93	lite	samtidig	
+2026-11-18 01:36	claude/hopeful-mayer-48bgvv	bdcef4f5	trip2	OK	32	lite	samtidig	
+2026-11-18 01:36	claude/hopeful-mayer-48bgvv	bdcef4f5	docktest	OK	63	lite	samtidig	
+2026-11-18 01:37	claude/hopeful-mayer-48bgvv	bdcef4f5	autonavtest	OK	26	lite	samtidig	
+2026-11-18 02:41	claude/hopeful-mayer-48bgvv	746a1acc+	driftsplan3test	OK	44	lite	samtidig	
+2026-11-18 02:42	claude/hopeful-mayer-48bgvv	746a1acc+	driftsplan2kyst	OK	110	lite	samtidig	
+2026-11-18 02:42	claude/hopeful-mayer-48bgvv	746a1acc+	skipdrift	OK	27	lite	samtidig	
+2026-11-18 02:44	claude/hopeful-mayer-48bgvv	746a1acc+	driftsplan2test	OK	112	lite	alene	
+2026-11-18 04:29	claude/magical-pasteur-z98gc5	54de5eb+	obstest	OK	10	lite	samtidig	
+2026-11-18 04:29	claude/magical-pasteur-z98gc5	54de5eb+	havntest	OK	16	lite	samtidig	
+2026-11-18 04:30	claude/magical-pasteur-z98gc5	54de5eb+	autonavtest	OK	32	lite	samtidig	
+2026-11-18 04:30	claude/magical-pasteur-z98gc5	54de5eb+	trip2	OK	14	lite	samtidig	
+2026-11-18 04:34	claude/magical-pasteur-z98gc5	463c44a	dyntest	FEIL	257	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
+2026-11-18 04:34	claude/magical-pasteur-z98gc5	463c44a	harbourtest	OK	9	lite	samtidig	
+2026-11-18 04:34	claude/magical-pasteur-z98gc5	463c44a	kaiover	OK	135	lite	samtidig	
+2026-11-18 04:34	claude/magical-pasteur-z98gc5	463c44a	utfrakai	OK	99	lite	samtidig	
+2026-11-18 04:34	claude/magical-pasteur-z98gc5	463c44a	naustleia	OK	10	lite	samtidig	
+2026-11-18 04:34	claude/magical-pasteur-z98gc5	463c44a	rorbutest	OK	19	lite	samtidig	
+2026-11-18 04:46	claude/magical-pasteur-z98gc5	463c44a	colregtest	OK	730	lite	samtidig	
+2026-11-18 04:46	claude/magical-pasteur-z98gc5	463c44a	helmtest	OK	26	lite	samtidig	
+2026-11-18 04:47	claude/magical-pasteur-z98gc5	463c44a	moortest	FEIL	33	3d	alene	avsluttet med kode 1
+2026-11-18 04:55	claude/magical-pasteur-z98gc5	19e0a27	moortest	FEIL	34	3d	alene	avsluttet med kode 1
+2026-11-18 04:56	claude/magical-pasteur-z98gc5	19e0a27	routetest	FEIL	55	lite	alene	FEIL Kast loss setter ruta i gang, og kartplotteren står åpen  {'plan': False, 'plot': True, 'g3': False}
+2026-11-18 05:02	claude/magical-pasteur-z98gc5	19e0a27	vectest	OK	906	3d	alene	
+2026-11-18 05:12	claude/magical-pasteur-z98gc5	19e0a27	trackfollow	FEIL	616	3d	alene	FEIL a slow frame after time caught up with the minute step (the model off for a tick) does not run her past the simulation for the model to put her back  {"st"
+2026-11-18 05:18	claude/magical-pasteur-z98gc5	19e0a27	unittest	OK	333	3d	alene	
+2026-11-18 05:33	claude/magical-pasteur-z98gc5	b80c319	kaishot	FEIL	900	3d	alene	gikk ut på tid
+2026-11-18 05:35	claude/magical-pasteur-z98gc5	b80c319	bunkertest	OK	124	3d	alene	
+2026-11-18 05:35	claude/magical-pasteur-z98gc5	b80c319	routetest	FEIL	45	lite	alene	FEIL Kast loss setter ruta i gang, og kartplotteren står åpen  {'plan': False, 'plot': True, 'g3': False}
+2026-11-18 05:39	claude/magical-pasteur-z98gc5	eee63d5	landtest	OK	203	3d	alene	
+2026-11-18 05:40	claude/magical-pasteur-z98gc5	eee63d5	moortest	OK	52	3d	alene	
+2026-11-18 05:49	claude/magical-pasteur-z98gc5	eee63d5	trackfollow	OK	529	3d	alene	
+2026-11-18 05:49	claude/magical-pasteur-z98gc5	eee63d5	routetest	FEIL	45	lite	alene	FEIL Kast loss setter ruta i gang, og kartplotteren står åpen  {'plan': False, 'plot': True, 'g3': False}
+2026-11-18 05:50	claude/magical-pasteur-z98gc5	eee63d5	moortest	OK	54	3d	alene	
+2026-11-18 06:01	claude/magical-pasteur-z98gc5	eee63d5+	trackfollow	FEIL	600	3d	alene	FEIL a slow frame after time caught up with the minute step (the model off for a tick) does not run her past the simulation for the model to put her back  {"st"
+2026-11-18 06:20	claude/magical-pasteur-z98gc5	a39e8cb	trackfollow	OK	650	3d	alene	
+2026-11-18 06:30	claude/magical-pasteur-z98gc5	08afdbe	trackfollow	OK	599	3d	alene	
+2026-11-18 06:49	claude/magical-pasteur-z98gc5	3154c2c	trackfollow	OK	579	3d	alene	
+2026-11-18 06:50	claude/magical-pasteur-z98gc5	94cd054	autonavtest	OK	21	lite	samtidig	
+2026-11-18 06:50	claude/magical-pasteur-z98gc5	94cd054	trip2	OK	12	lite	samtidig	
+2026-11-18 06:50	claude/magical-pasteur-z98gc5	94cd054	helmtest	OK	26	lite	samtidig	
+2026-11-18 06:50	claude/magical-pasteur-z98gc5	94cd054	havntest	OK	10	lite	samtidig	
+2026-11-18 06:50	claude/magical-pasteur-z98gc5	94cd054	obstest	OK	6	lite	samtidig	
+2026-11-18 06:50	claude/magical-pasteur-z98gc5	94cd054	harbourtest	OK	6	lite	samtidig	
+2026-11-18 06:50	claude/magical-pasteur-z98gc5	94cd054	naustleia	OK	7	lite	samtidig	
+2026-11-18 06:50	claude/magical-pasteur-z98gc5	94cd054	rorbutest	OK	13	lite	samtidig	
+2026-11-18 06:51	claude/magical-pasteur-z98gc5	94cd054	utfrakai	OK	90	lite	samtidig	
+2026-11-18 06:52	claude/magical-pasteur-z98gc5	94cd054	kaiover	OK	120	lite	samtidig	
+2026-11-18 06:53	claude/magical-pasteur-z98gc5	94cd054	moortest	FEIL	33	3d	alene	avsluttet med kode 1
+2026-11-18 06:53	claude/magical-pasteur-z98gc5	94cd054	moortest	FEIL	33	3d	alene	avsluttet med kode 1
+2026-11-18 06:55	claude/magical-pasteur-z98gc5	94cd054	moortest	OK	52	3d	alene	
+2026-11-18 06:56	claude/magical-pasteur-z98gc5	94cd054	moortest	OK	55	3d	alene	
+2026-11-18 03:47	claude/hopeful-mayer-48bgvv	76d267e4+	crewwalk	FEIL	10	lite	samtidig	FEIL twenty seconds later everyone has arrived at their place {"walked": {"me": 3.45929058242588, "ckr7kcbni": 0, "cktwdou5o": 0}, "off": [["me", "too fast", 3.
+2026-11-18 03:47	claude/hopeful-mayer-48bgvv	76d267e4+	selfcrew	OK	8	lite	samtidig	
+2026-11-18 03:47	claude/hopeful-mayer-48bgvv	76d267e4+	crewclip	FEIL	24	lite	samtidig	FEIL no foot walking put down in a wall, a tub or the kit, nor on his other foot or anyone else's (FB3; 5284 feet put down on every boat) {'pelagisk': ['me:i ti
+2026-11-18 03:56	claude/hopeful-mayer-48bgvv	6544537d+	selfcrew	OK	7	lite	alene	
+2026-11-18 07:00	claude/magical-pasteur-z98gc5	a327096	autonavtest	OK	20	lite	samtidig	
+2026-11-18 07:00	claude/magical-pasteur-z98gc5	a327096	trip2	OK	11	lite	samtidig	
+2026-11-18 07:00	claude/magical-pasteur-z98gc5	a327096	obstest	OK	6	lite	samtidig	
+2026-11-18 12:50	claude/magical-pasteur-z98gc5	831f8bd	autonavtest	OK	33	lite	samtidig	
+2026-11-18 12:50	claude/magical-pasteur-z98gc5	831f8bd	trip2	OK	15	lite	samtidig	
+2026-11-18 12:51	claude/magical-pasteur-z98gc5	831f8bd+	utfrakai	OK	98	lite	samtidig	
+2026-11-18 12:52	claude/magical-pasteur-z98gc5	831f8bd+	kaiover	OK	130	lite	samtidig	
+2026-11-18 12:52	claude/magical-pasteur-z98gc5	831f8bd+	havntest	OK	15	lite	samtidig	
+2026-11-18 12:52	claude/magical-pasteur-z98gc5	831f8bd+	obstest	OK	9	lite	samtidig	
+2026-11-18 12:52	claude/magical-pasteur-z98gc5	831f8bd+	naustleia	OK	9	lite	samtidig	
+2026-11-18 12:52	claude/magical-pasteur-z98gc5	831f8bd+	rorbutest	OK	17	lite	samtidig	
+2026-11-18 12:52	claude/magical-pasteur-z98gc5	831f8bd+	helmtest	OK	26	lite	samtidig	
+2026-11-18 13:00	claude/magical-pasteur-z98gc5	f685c5e+	autonavtest	OK	38	lite	samtidig	
+2026-11-18 13:00	claude/magical-pasteur-z98gc5	f685c5e+	trip2	OK	16	lite	samtidig	
+2026-11-18 13:01	claude/magical-pasteur-z98gc5	f696d5e	utfrakai	OK	105	lite	samtidig	
+2026-11-18 13:02	claude/magical-pasteur-z98gc5	f696d5e	kaiover	OK	144	lite	samtidig	
+2026-11-18 13:03	claude/magical-pasteur-z98gc5	f696d5e	harbourtest	OK	11	lite	samtidig	
+2026-11-18 13:03	claude/magical-pasteur-z98gc5	f696d5e	helmtest	OK	27	lite	samtidig	
+2026-11-18 13:06	claude/magical-pasteur-z98gc5	0d3df74	dyntest	FEIL	259	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
+2026-11-18 13:15	claude/magical-pasteur-z98gc5	ec8d3e3	colregtest	OK	737	lite	samtidig	
+2026-11-18 13:19	claude/magical-pasteur-z98gc5	9276351	autonavtest	OK	27	lite	samtidig	
+2026-11-18 13:19	claude/magical-pasteur-z98gc5	9276351	trip2	OK	14	lite	samtidig	
+2026-11-18 13:20	claude/magical-pasteur-z98gc5	9276351	utfrakai	OK	95	lite	samtidig	
+2026-11-18 13:21	claude/magical-pasteur-z98gc5	9276351	kaiover	OK	126	lite	samtidig	
+2026-11-18 13:21	claude/magical-pasteur-z98gc5	9276351	harbourtest	OK	6	lite	samtidig	
+2026-11-18 13:21	claude/magical-pasteur-z98gc5	9276351	havntest	OK	12	lite	samtidig	
+2026-11-18 13:21	claude/magical-pasteur-z98gc5	9276351	obstest	OK	7	lite	samtidig	
+2026-11-18 13:21	claude/magical-pasteur-z98gc5	9276351	helmtest	OK	26	lite	samtidig	
+2026-11-18 13:25	claude/magical-pasteur-z98gc5	9276351	dyntest	FEIL	254	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
+2026-11-18 13:36	claude/magical-pasteur-z98gc5	d64d127	trackfollow	OK	625	3d	alene	
+2026-11-18 13:36	claude/magical-pasteur-z98gc5	d64d127+	moortest	FEIL	33	3d	alene	avsluttet med kode 1
+2026-11-18 13:40	claude/magical-pasteur-z98gc5	0361420	autonavtest	OK	24	lite	samtidig	
+2026-11-18 13:40	claude/magical-pasteur-z98gc5	0361420	trip2	OK	12	lite	samtidig	
+2026-11-18 13:41	claude/magical-pasteur-z98gc5	0361420	utfrakai	OK	93	lite	samtidig	
+2026-11-18 13:42	claude/magical-pasteur-z98gc5	0361420	kaiover	OK	123	lite	samtidig	
+2026-11-18 13:42	claude/magical-pasteur-z98gc5	0361420	havntest	OK	11	lite	samtidig	
+2026-11-18 13:54	claude/magical-pasteur-z98gc5	7180593	autonavtest	OK	25	lite	samtidig	
+2026-11-18 13:54	claude/magical-pasteur-z98gc5	7180593	trip2	OK	12	lite	samtidig	
+2026-11-18 13:55	claude/magical-pasteur-z98gc5	7180593	utfrakai	OK	93	lite	samtidig	
+2026-11-18 13:56	claude/magical-pasteur-z98gc5	7180593	kaiover	OK	123	lite	samtidig	
+2026-11-18 15:26	fb-run	b559ba10+	kjoptest	FEIL	252	lite	alene	FEIL #185: «Ferdig nå» paid while a fitting runs, the webhook not come: back from Stripe the game asks about its session, the server books it, and the fitting i
+2026-11-18 15:29	fb-run	b559ba10+	kjoptest	FEIL	165	lite	alene	FEIL HS3: a new game on the same account gets the trim and the yard done now of the first game again at the start: the trim with the time that is left, the yard
+2026-11-18 15:32	fb-run	b559ba10+	kjoptest	OK	162	lite	alene	
+2026-11-18 15:40	claude/admiring-cray-ve9h87	5b31fe6d+	kjoptest	OK	155	lite	alene	
+2026-11-18 16:00	claude/admiring-cray-ve9h87	53cbaccc+	kjoptest	FEIL	275	lite	alene	FEIL #185: paid in another window and the game opened anew without ?kjop: the session kept at the tap is asked for at the start, booked, and the fitting is done
+2026-11-18 16:03	claude/admiring-cray-ve9h87	53cbaccc+	kjoptest	OK	179	lite	alene	
+2026-11-18 16:07	claude/admiring-cray-ve9h87	53cbaccc+	kjoptest	FEIL	137	lite	alene	avsluttet med kode 1
+2026-11-18 16:12	claude/admiring-cray-ve9h87	53cbaccc+	kjoptest	OK	297	lite	alene	
+2026-11-18 16:15	claude/admiring-cray-ve9h87	53cbaccc+	kjoptest	OK	185	lite	alene	
+2026-11-18 16:21	claude/admiring-cray-ve9h87	53cbaccc+	kjoptest	FEIL	340	lite	alene	FEIL #185: «Ferdig nå» paid while a fitting runs, the webhook not come: back from Stripe the game asks about its session, the server books it, and this purchase
+2026-11-18 16:25	claude/admiring-cray-ve9h87	53cbaccc+	kjoptest	OK	177	lite	alene	
+2026-11-18 16:34	claude/admiring-cray-ve9h87	3e237467+	kjoptest	FEIL	268	lite	alene	FEIL #185: a session kept on the device that ran out unpaid at Stripe is asked about at the start, then forgotten, and gives nothing  {"r": {"left": "{\"sid\":\
+2026-11-18 16:38	claude/admiring-cray-ve9h87	3e237467+	kjoptest	OK	188	lite	alene	
+2026-11-18 16:39	claude/admiring-cray-ve9h87	3e237467+	fasittest	OK	38	lite	samtidig	
+2026-11-18 16:39	claude/admiring-cray-ve9h87	3e237467+	guesttest	OK	65	lite	samtidig	
+2026-11-18 16:44	claude/admiring-cray-ve9h87	eb3a1bcf	boostklokke	OK	50	lite	samtidig	
+2026-11-18 16:47	claude/admiring-cray-ve9h87	dacb7ab9	vervtest	OK	7	lite	alene	
+2026-11-18 14:41	claude/magical-pasteur-z98gc5	331f45c+	anvtreff	FEIL	5	lite	alene	FEIL a route to sail  {'err': 'no open water'}
+2026-11-18 14:41	claude/magical-pasteur-z98gc5	331f45c+	anvtreff	OK	6	lite	alene	
+2026-11-18 14:41	claude/magical-pasteur-z98gc5	331f45c+	anvtreff	FEIL	11	lite	alene	FEIL anv_trip: én start og én slutt for turen, med samme id
+2026-11-18 14:45	claude/magical-pasteur-z98gc5	331f45c+	trip2	OK	12	lite	samtidig	
+2026-11-18 14:45	claude/magical-pasteur-z98gc5	331f45c+	autonavtest	OK	25	lite	samtidig	
+2026-11-18 14:46	claude/magical-pasteur-z98gc5	331f45c+	cloudtest	OK	31	lite	samtidig	
+2026-11-18 22:54	regresjon/2026-11-18	edf871b	navntest	OK	18	lite	samtidig	
+2026-11-18 22:54	regresjon/2026-11-18	edf871b	vervtest	OK	9	lite	samtidig	
+2026-11-18 22:54	regresjon/2026-11-18	edf871b	vakttest	OK	8	lite	samtidig	
+2026-11-18 22:54	regresjon/2026-11-18	edf871b	nedetest	OK	22	lite	samtidig	
+2026-11-18 22:54	regresjon/2026-11-18	edf871b	kalendertest	OK	18	lite	samtidig	
+2026-11-18 22:54	regresjon/2026-11-18	edf871b	planhjem	OK	16	lite	samtidig	
+2026-11-18 22:54	regresjon/2026-11-18	edf871b	havnstengt	OK	12	lite	samtidig	
+2026-11-18 22:55	regresjon/2026-11-18	edf871b	d4dorer	OK	20	lite	samtidig	
+2026-11-18 22:56	regresjon/2026-11-18	edf871b	jobbstripe	OK	88	lite	samtidig	
+2026-11-18 22:56	regresjon/2026-11-18	edf871b	telefonflate	OK	94	lite	samtidig	
+2026-11-18 22:59	regresjon/2026-11-18	edf871b	stromtest	OK	153	lite	samtidig	
+2026-11-18 22:59	regresjon/2026-11-18	edf871b	skagtest	OK	15	lite	samtidig	
+2026-11-18 22:59	regresjon/2026-11-18	edf871b	sor62test	OK	26	lite	samtidig	
+2026-11-18 22:59	regresjon/2026-11-18	edf871b	gatetest	OK	13	lite	samtidig	
+2026-11-18 22:59	regresjon/2026-11-18	edf871b	jukseboot	OK	12	lite	samtidig	
+2026-11-18 22:59	regresjon/2026-11-18	edf871b	kotest	OK	7	lite	samtidig	
+2026-11-18 22:59	regresjon/2026-11-18	edf871b	driftsplan2kyst	OK	97	lite	samtidig	
+2026-11-18 22:59	regresjon/2026-11-18	edf871b	megletest	OK	25	lite	samtidig	
+2026-11-18 22:59	regresjon/2026-11-18	edf871b	kvotemarkedtest	OK	28	lite	samtidig	
+2026-11-18 23:00	regresjon/2026-11-18	edf871b	boostklokke	OK	52	lite	samtidig	
+2026-11-18 23:00	regresjon/2026-11-18	edf871b	draftlooptest	OK	12	lite	samtidig	
+2026-11-18 23:01	regresjon/2026-11-18	edf871b	bootgtest	OK	96	lite	samtidig	
+2026-11-18 23:01	regresjon/2026-11-18	edf871b	skipdrift	OK	25	lite	samtidig	
+2026-11-18 23:01	regresjon/2026-11-18	edf871b	haillplass	OK	6	lite	samtidig	
+2026-11-18 23:13	regresjon/2026-11-18	edf871b	colregtest	OK	734	lite	samtidig	
+2026-11-18 23:13	regresjon/2026-11-18	edf871b	rttest	FEIL	46	lite	samtidig	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.06]
+2026-11-18 23:13	regresjon/2026-11-18	edf871b	istest	OK	14	lite	samtidig	
+2026-11-18 23:13	regresjon/2026-11-18	edf871b	lybtest	OK	16	lite	samtidig	
+2026-11-18 23:13	regresjon/2026-11-18	edf871b	havtur	FEIL	105	lite	samtidig	FEIL Båtsfjord: sovner du om bord, tar vakta på broa over og lagene arbeider videre (ikke «driver») [['Du sovnet av utmattelse. Båten ligger og driver.', 'Du so
+2026-11-18 23:13	regresjon/2026-11-18	edf871b	snokrabbetest	OK	11	lite	samtidig	
+2026-11-18 23:13	regresjon/2026-11-18	edf871b	krabbefabrikktest	OK	20	lite	samtidig	
+2026-11-18 23:13	regresjon/2026-11-18	edf871b	autolinetest	OK	10	lite	samtidig	
+2026-11-18 23:13	regresjon/2026-11-18	edf871b	fabrikktest	OK	14	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	havplantest	OK	1137	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	sonetest	OK	9	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	uketest	OK	8	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	kystkarttest	OK	14	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	havflaate	OK	14	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	etikett	OK	192	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	sponsor2test	OK	17	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	sponsortest	OK	11	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	nettest	OK	13	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	itemcardtest	OK	16	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	kystvakttest	OK	10	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	lagtest	OK	9	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	eventtest	OK	6	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	boktest	OK	9	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	lotttest	OK	9	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	skattetest	OK	7	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	driftsplan2ui	OK	12	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	driftsplan2map	OK	20	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	driftsplan2gui	OK	30	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	slidertest	OK	16	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	anchorswing	OK	8	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	selfcrew	OK	7	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	crewclip	FEIL	25	lite	samtidig	FEIL no foot walking put down in a wall, a tub or the kit, nor on his other foot or anyone else's (FB3; 5284 feet put down on every boat) {'pelagisk': ['me:i ti
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	regmarktest	OK	7	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	dockrow	OK	43	lite	samtidig	
+2026-11-18 23:24	regresjon/2026-11-18	edf871b	hulltest	FEIL	71	lite	samtidig	FEIL 7a. by hand into the ferry: the contact in the manoeuvring model's steps, damage to your hull, and to hers when her blow is a knot or more  [{"id": "ferje"
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	dyntest	FEIL	253	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	crewlifetest	OK	9	lite	samtidig	
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	crewwalk	FEIL	8	lite	samtidig	FEIL twenty seconds later everyone has arrived at their place {"walked": {"me": 3.45929058242588, "ckr7kcbni": 0, "cktwdou5o": 0}, "off": [["me", "too fast", 3.
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	walktest	FEIL	15	lite	samtidig	FEIL snekke       135 cells   5.4 m2 of  21.3, places sloy,haling,ror,door,spot0,spot1,spot2,filler MISSING is, rail 10 (0 behind a wall), 153 ways (longest 9),
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	tabtest	OK	36	lite	samtidig	
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	navbarshot	OK	29	lite	samtidig	
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	skiptest	OK	15	lite	samtidig	
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	synctest	OK	60	lite	samtidig	
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	installtest	OK	15	lite	samtidig	
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	looktest	OK	13	lite	samtidig	
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	hbtest	OK	17	lite	samtidig	
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	naustclear	OK	17	lite	samtidig	
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	rectest	OK	5	lite	samtidig	
+2026-11-18 23:27	regresjon/2026-11-18	edf871b	ptowtest	FEIL	7	lite	samtidig	FEIL moored: the game pays 25 000 kr and the badge counts [5800, 1]
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	seaworktest	OK	7	lite	samtidig	
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	hailtest	OK	7	lite	samtidig	
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	gbtest	OK	7	lite	samtidig	
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	sharetest	OK	7	lite	samtidig	
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	friendtest	OK	8	lite	samtidig	
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	searchtest	OK	18	lite	samtidig	
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	savestest	OK	9	lite	samtidig	
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	caretest	OK	6	lite	samtidig	
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	yardupgtest	FEIL	6	lite	samtidig	FEIL the Trim app promises the top speed each trim gives, on the speed sjark with propeller 3 and engine 2 [[], [52.7, 52.7, 52.7, 52.7, 41.7, 47.2, 52.7]]
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	jigalongtest	OK	9	lite	samtidig	
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	heatgeartest	OK	6	lite	samtidig	
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	anchortest	OK	9	lite	samtidig	
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	plantsaytest	OK	6	lite	samtidig	
+2026-11-18 23:28	regresjon/2026-11-18	edf871b	cashfxtest	OK	9	lite	samtidig	
+2026-11-18 23:29	regresjon/2026-11-18	edf871b	autonavtest	OK	27	lite	samtidig	
+2026-11-18 23:29	regresjon/2026-11-18	edf871b	placetest	FEIL	6	lite	samtidig	FEIL the rorbuer by the harbours stand 1.5-4 km from the plant 1 {'mottak': 161, 'butikk': 65, 'verft': 129, 'rorbu': 517, 'rorbu0': 148}
+2026-11-18 23:29	regresjon/2026-11-18	edf871b	sidetab	OK	14	lite	samtidig	
+2026-11-18 23:29	regresjon/2026-11-18	edf871b	guidetest	OK	9	lite	samtidig	
+2026-11-18 23:29	regresjon/2026-11-18	edf871b	stedertest	OK	7	lite	samtidig	
+2026-11-18 23:29	regresjon/2026-11-18	edf871b	icestep	OK	7	lite	samtidig	
+2026-11-18 23:29	regresjon/2026-11-18	edf871b	heatpick	OK	6	lite	samtidig	
+2026-11-18 23:29	regresjon/2026-11-18	edf871b	peergear	OK	6	lite	samtidig	
+2026-11-18 23:29	regresjon/2026-11-18	edf871b	turtest	OK	8	lite	samtidig	
+2026-11-18 23:29	regresjon/2026-11-18	edf871b	posttest	OK	21	lite	samtidig	
+2026-11-18 23:29	regresjon/2026-11-18	edf871b	merketest	OK	7	lite	samtidig	
+2026-11-18 23:29	regresjon/2026-11-18	edf871b	fartstidtest	OK	8	lite	samtidig	
+2026-11-18 23:30	regresjon/2026-11-18	edf871b	maletest	OK	8	lite	samtidig	
+2026-11-18 23:30	regresjon/2026-11-18	edf871b	climtest	OK	6	lite	samtidig	
+2026-11-18 23:44	regresjon/2026-11-18	edf871b	markettest	FEIL	868	lite	alene	FEIL 3D, liggende: kjøpsøyeblikket på båten du er om bord i tegner i modellen, kameraet går rundt henne, og kortet har typen, året og kaia  [{"card": true, "in3
+2026-11-18 23:45	regresjon/2026-11-18	edf871b	sqltest	OK	74	lite	samtidig	
+2026-11-18 23:45	regresjon/2026-11-18	edf871b	cloudtest	OK	32	lite	samtidig	
+2026-11-18 23:45	regresjon/2026-11-18	edf871b	errtest	FEIL	23	lite	samtidig	FEIL an error the cloud did not take waits on the device and goes when it answers again  {"kept": ["errtest offline"], "sent": []}
+2026-11-18 23:46	regresjon/2026-11-18	edf871b	guesttest	OK	67	lite	samtidig	
+2026-11-18 23:49	regresjon/2026-11-18	edf871b	kjoptest	OK	206	lite	samtidig	
+2026-11-18 23:49	regresjon/2026-11-18	edf871b	regnrtest	OK	13	lite	samtidig	
+2026-11-18 23:49	regresjon/2026-11-18	edf871b	r4test	OK	7	lite	samtidig	
+2026-11-18 23:49	regresjon/2026-11-18	edf871b	tutdrift	OK	8	lite	samtidig	
+2026-11-18 23:49	regresjon/2026-11-18	edf871b	tutfull	OK	7	lite	samtidig	
+2026-11-18 23:49	regresjon/2026-11-18	edf871b	worldtest	OK	21	lite	samtidig	
+2026-11-18 23:49	regresjon/2026-11-18	edf871b	pushtest	OK	26	lite	samtidig	
+2026-11-18 23:49	regresjon/2026-11-18	edf871b	feedbacktest	OK	17	lite	samtidig	
+2026-11-18 23:50	regresjon/2026-11-18	edf871b	hudtest	OK	128	lite	samtidig	
+2026-11-18 23:50	regresjon/2026-11-18	edf871b	obstest	OK	7	lite	samtidig	
+2026-11-18 23:50	regresjon/2026-11-18	edf871b	marktest	OK	8	lite	samtidig	
+2026-11-18 23:50	regresjon/2026-11-18	edf871b	rorbutest	OK	14	lite	samtidig	
+2026-11-18 23:50	regresjon/2026-11-18	edf871b	admintest	OK	14	lite	samtidig	
+2026-11-18 23:52	regresjon/2026-11-18	edf871b	starttest	OK	142	lite	samtidig	
+2026-11-18 23:52	regresjon/2026-11-18	edf871b	seasontest	OK	7	lite	samtidig	
+2026-11-18 23:52	regresjon/2026-11-18	edf871b	uishots	OK	104	lite	samtidig	
+2026-11-18 23:52	regresjon/2026-11-18	edf871b	quotatest	OK	7	lite	samtidig	
+2026-11-18 23:52	regresjon/2026-11-18	edf871b	rulestest	OK	6	lite	samtidig	
+2026-11-18 23:52	regresjon/2026-11-18	edf871b	npctest	OK	9	lite	samtidig	
+2026-11-18 23:52	regresjon/2026-11-18	edf871b	havntest	OK	13	lite	samtidig	
+2026-11-18 23:52	regresjon/2026-11-18	edf871b	keeptest	OK	7	lite	samtidig	
+2026-11-18 23:53	regresjon/2026-11-18	edf871b	tidetest	OK	23	lite	samtidig	
+2026-11-18 23:53	regresjon/2026-11-18	edf871b	trip2	OK	12	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	docktest	OK	64	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	booktest	OK	23	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	decktest	OK	6	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	geartest	OK	29	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	loretest	OK	5	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	tattest	OK	6	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	towtest	OK	6	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	airtest	OK	5	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	fleet2test	OK	19	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	fleet3test	OK	6	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	opsowntest	OK	16	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	naustleia	OK	7	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	shoptest	OK	14	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	selltest	LES	10	lite	samtidig	
+2026-11-18 23:54	regresjon/2026-11-18	edf871b	timetest	OK	6	lite	samtidig	
+2026-11-18 23:55	regresjon/2026-11-18	edf871b	worktest	OK	8	lite	samtidig	
+2026-11-18 23:55	regresjon/2026-11-18	edf871b	vesseltest	OK	9	lite	samtidig	
+2026-11-18 23:55	regresjon/2026-11-18	edf871b	adminbuytest	OK	10	lite	samtidig	
+2026-11-18 23:55	regresjon/2026-11-18	edf871b	fuelcal	OK	5	lite	samtidig	
+2026-11-18 23:55	regresjon/2026-11-18	edf871b	bunktest	OK	6	lite	samtidig	
+2026-11-18 23:55	regresjon/2026-11-18	edf871b	lanterntest	OK	6	lite	samtidig	
+2026-11-18 23:55	regresjon/2026-11-18	edf871b	streaktest	OK	21	lite	samtidig	
+2026-11-18 23:55	regresjon/2026-11-18	edf871b	fixtest	OK	15	lite	samtidig	
+2026-11-18 23:55	regresjon/2026-11-18	edf871b	hailltest	LES	23	lite	samtidig	
+2026-11-18 23:55	regresjon/2026-11-18	edf871b	harbourtest	OK	6	lite	samtidig	
+2026-11-18 23:55	regresjon/2026-11-18	edf871b	simday	LES	6	lite	samtidig	
+2026-11-18 23:55	regresjon/2026-11-18	edf871b	calib	LES	6	lite	samtidig	
+2026-11-18 23:56	regresjon/2026-11-18	edf871b	kvtest	LES	7	lite	samtidig	
+2026-11-18 23:56	regresjon/2026-11-18	edf871b	progweek	LES	31	lite	samtidig	
+2026-11-18 23:56	regresjon/2026-11-18	edf871b	seatest	OK	7	lite	samtidig	
+2026-11-18 23:56	regresjon/2026-11-18	edf871b	stabtest	OK	5	lite	samtidig	
+2026-11-18 23:56	regresjon/2026-11-18	edf871b	projtest	OK	5	lite	samtidig	
+2026-11-18 23:56	regresjon/2026-11-18	edf871b	boottest	OK	11	lite	samtidig	
+2026-11-18 23:56	regresjon/2026-11-18	edf871b	maptest	OK	18	lite	samtidig	
+2026-11-18 23:56	regresjon/2026-11-18	edf871b	mig2test	OK	9	lite	samtidig	
+2026-11-18 23:57	regresjon/2026-11-18	edf871b	helmtest	OK	26	lite	samtidig	
+2026-11-18 23:57	regresjon/2026-11-18	edf871b	soundtest	OK	6	lite	samtidig	
+2026-11-18 23:57	regresjon/2026-11-18	edf871b	sleeptest	OK	11	lite	samtidig	
+2026-11-18 23:57	regresjon/2026-11-18	edf871b	pwatest	OK	28	lite	samtidig	
+2026-11-18 23:57	regresjon/2026-11-18	edf871b	bktest	OK	6	lite	samtidig	
+2026-11-18 23:57	regresjon/2026-11-18	edf871b	ordtest	OK	5	lite	samtidig	
+2026-11-18 23:58	regresjon/2026-11-18	edf871b	kartlegging	OK	51	lite	samtidig	
+2026-11-18 23:59	regresjon/2026-11-18	edf871b	roetest	OK	121	lite	samtidig	
+2026-11-18 23:59	regresjon/2026-11-18	edf871b	mannskapshot	OK	15	lite	samtidig	
+2026-11-18 23:59	regresjon/2026-11-18	edf871b	hooktest	OK	1	lite	samtidig	
+2026-11-18 23:59	regresjon/2026-11-18	edf871b	utryggtest	OK	10	lite	samtidig	
+2026-11-18 23:59	regresjon/2026-11-18	edf871b	profiltest	OK	43	lite	samtidig	
+2026-11-18 23:59	regresjon/2026-11-18	edf871b	hopptest	OK	7	lite	samtidig	
+2026-11-19 00:00	regresjon/2026-11-18	edf871b	brottaar	OK	92	lite	samtidig	
+2026-11-19 00:00	regresjon/2026-11-18	edf871b	lagrefeiltest	OK	7	lite	samtidig	
+2026-11-19 00:00	regresjon/2026-11-18	edf871b	opptest	OK	42	lite	samtidig	
+2026-11-19 00:00	regresjon/2026-11-18	edf871b	driftsplan3test	OK	26	lite	samtidig	
+2026-11-19 00:00	regresjon/2026-11-18	edf871b	kartkorridortest	OK	12	lite	samtidig	
+2026-11-19 00:01	regresjon/2026-11-18	edf871b	legmemotest	OK	6	lite	samtidig	
+2026-11-19 00:01	regresjon/2026-11-18	edf871b	anvtreff	OK	6	lite	samtidig	
+2026-11-19 00:04	regresjon/2026-11-18	edf871b	mobtest	OK	204	lite	samtidig	
+2026-11-19 00:04	regresjon/2026-11-18	edf871b	rundshot	OK	14	lite	samtidig	
+2026-11-19 00:04	regresjon/2026-11-18	edf871b	kapplop	OK	29	lite	samtidig	
+2026-11-19 00:04	regresjon/2026-11-18	edf871b	utfrakai	OK	92	lite	samtidig	
+2026-11-19 00:04	regresjon/2026-11-18	edf871b	lukket	OK	15	lite	samtidig	
+2026-11-19 00:35	regresjon/2026-11-18	edf871b	selltest	LES	23	lite	samtidig	
+2026-11-19 00:35	regresjon/2026-11-18	edf871b	hailltest	LES	36	lite	samtidig	
+2026-11-19 00:35	regresjon/2026-11-18	edf871b	simday	LES	5	lite	samtidig	
+2026-11-19 00:35	regresjon/2026-11-18	edf871b	calib	LES	6	lite	samtidig	
+2026-11-19 00:35	regresjon/2026-11-18	edf871b	kvtest	LES	6	lite	samtidig	
+2026-11-19 00:36	regresjon/2026-11-18	edf871b	progweek	LES	28	lite	samtidig	
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	allesteder	FEIL	5400	lite	samtidig	gikk ut på tid
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	turlinjetest	OK	6	lite	samtidig	
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	fasittest	OK	38	lite	samtidig	
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	kanaltest	OK	35	lite	samtidig	
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	hengtest	OK	101	lite	samtidig	
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	csptest	OK	90	lite	samtidig	
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	ferrytest	OK	22	lite	samtidig	
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	kaiover	OK	121	lite	samtidig	
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	farttest	OK	384	lite	samtidig	
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	aerendshot	OK	14	lite	samtidig	
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	laerlingshot	OK	14	lite	samtidig	
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	avtaleshot	OK	12	lite	samtidig	
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	folk2shot	OK	35	lite	samtidig	
+2026-11-19 02:05	regresjon/2026-11-18	edf871b	wpchiptest	OK	7	lite	samtidig	
+2026-11-19 02:29	regresjon/2026-11-18	edf871b	tut	FEIL	1420	lite	alene	FEIL staaende: kaia sier hva sløying om bord gir ved første levering
+2026-11-19 03:03	regresjon/2026-11-18	edf871b	tut	OK	1607	lite	alene	
+2026-11-21 13:15	ccr-be8acf7a-mlzhzb	f0f2d2e+	planlaas_ui	OK	18	lite	samtidig	
+2026-11-21 13:16	ccr-be8acf7a-mlzhzb	f0f2d2e+	driftsplan3test	OK	40	lite	samtidig	
+2026-11-21 13:16	ccr-be8acf7a-mlzhzb	f0f2d2e+	driftsplan2ui	OK	35	lite	samtidig	
+2026-11-21 13:17	ccr-be8acf7a-mlzhzb	f0f2d2e+	planlaas_ui	OK	14	lite	samtidig	
+2026-11-21 13:17	ccr-be8acf7a-mlzhzb	f0f2d2e+	driftsplan2ui	OK	32	lite	samtidig	
+2026-11-21 13:28	ccr-be8acf7a-mlzhzb	df1634e+	driftsplan3test	OK	31	lite	samtidig	
+2026-11-21 13:28	ccr-be8acf7a-mlzhzb	df1634e+	driftsplan2ui	OK	29	lite	samtidig	
+2026-11-21 13:29	ccr-be8acf7a-mlzhzb	df1634e+	planlaas_ui	OK	12	lite	alene	
+2026-11-21 13:29	ccr-be8acf7a-mlzhzb	df1634e+	planlaas_ui	OK	12	lite	alene	
+2026-11-21 13:40	ccr-be8acf7a-mlzhzb	f850c98	savestest	OK	13	lite	samtidig	
+2026-11-21 13:40	ccr-be8acf7a-mlzhzb	f850c98	gatetest	OK	18	lite	samtidig	
+2026-11-21 13:41	ccr-be8acf7a-mlzhzb	f850c98	boottest	OK	13	lite	samtidig	
+2026-11-21 14:35	ccr-be8acf7a-mlzhzb	5b09886+	fetchsaves	OK	6	lite	samtidig	
+2026-11-21 14:35	ccr-be8acf7a-mlzhzb	5b09886+	gatetest	OK	14	lite	samtidig	
+2026-11-23 13:13	ccr-399c74e8-91vrad	0bfc5350+	boottest	OK	12	lite	samtidig	
+2026-11-23 13:13	ccr-399c74e8-91vrad	0bfc5350+	vesseltest	OK	9	lite	samtidig	
+2026-11-23 13:13	ccr-399c74e8-91vrad	0bfc5350+	trip2	OK	11	lite	samtidig	
+2026-11-23 14:07	ccr-399c74e8-91vrad	f9bdd72c	boottest	OK	11	lite	samtidig	
+2026-11-23 14:07	ccr-399c74e8-91vrad	f9bdd72c	maptest	OK	19	lite	samtidig	
+2026-11-23 14:07	ccr-399c74e8-91vrad	f9bdd72c	vesseltest	OK	10	lite	samtidig	
+2026-11-23 14:08	ccr-399c74e8-91vrad	f9bdd72c	trip2	OK	11	lite	samtidig	
+2026-11-23 14:47	ccr-399c74e8-91vrad	facf8c9e+	boottest	OK	11	lite	samtidig	
+2026-11-23 14:47	ccr-399c74e8-91vrad	facf8c9e+	maptest	OK	17	lite	samtidig	
+2026-11-23 14:47	ccr-399c74e8-91vrad	facf8c9e+	vesseltest	OK	9	lite	samtidig	
+2026-11-23 14:47	ccr-399c74e8-91vrad	facf8c9e+	trip2	OK	11	lite	samtidig	
+2026-11-23 18:30	ccr-399c74e8-91vrad	4a2806ef	havnshot	OK	694	3d	alene	
+2026-11-23 18:30	ccr-399c74e8-91vrad	4a2806ef	dbg23o	FEIL	33	3d	alene	avsluttet med kode 1
+2026-11-23 19:12	ccr-399c74e8-91vrad	77ee8912	boottest	OK	14	lite	samtidig	
+2026-11-23 19:13	ccr-399c74e8-91vrad	77ee8912	maptest	OK	20	lite	samtidig	
+2026-11-23 19:13	ccr-399c74e8-91vrad	77ee8912	vesseltest	OK	11	lite	samtidig	
+2026-11-23 19:13	ccr-399c74e8-91vrad	77ee8912	trip2	OK	12	lite	samtidig	
+2026-11-23 19:25	ccr-399c74e8-91vrad	84b3dfcc	vectest	OK	719	3d	alene	
+2026-11-23 19:36	ccr-399c74e8-91vrad	d91bc0f8	havnshot	OK	646	3d	alene	
+2026-11-23 20:29	ccr-399c74e8-91vrad	31b7b4d5+	boottest	OK	12	lite	samtidig	
+2026-11-23 20:29	ccr-399c74e8-91vrad	31b7b4d5+	trip2	OK	12	lite	samtidig	
+2026-11-24 17:29	ccr-399c74e8-91vrad	19b0debb	boottest	OK	21	lite	samtidig	
+2026-11-24 17:29	ccr-399c74e8-91vrad	19b0debb	trip2	OK	17	lite	samtidig	
+2026-11-24 18:14	ccr-399c74e8-91vrad	c4a968bd	boottest	OK	11	lite	samtidig	
+2026-11-24 18:14	ccr-399c74e8-91vrad	c4a968bd	trip2	OK	12	lite	samtidig	
+2026-11-24 19:39	ccr-399c74e8-91vrad	9f179a43	boottest	OK	11	lite	samtidig	
+2026-11-24 19:39	ccr-399c74e8-91vrad	9f179a43	trip2	OK	11	lite	samtidig	
+2026-11-25 06:23	ccr-e101e6f0-y7fg6x	7d7441c+	quotatest	FEIL	6	lite	alene	FEIL steg 148: the coastal fleet tab and the group row say what the yard sells (no «kommer senere», no «bare lukket gruppe») {'kystLater': True, 'grp': True}
+2026-11-25 06:23	ccr-e101e6f0-y7fg6x	7d7441c+	quotatest	FEIL	6	lite	alene	FEIL steg 148: the coastal fleet tab and the group row say what the yard sells (no «kommer senere», no «bare lukket gruppe») {'kystLater': True, 'grp': True}
+2026-11-25 06:24	ccr-e101e6f0-y7fg6x	7d7441c+	quotatest	FEIL	6	lite	alene	FEIL steg 148: «Neste mål» does not point at the 14.99 m coastal vessel without a right {'goal': True, 'goalKyst': True, 'goalTxt': 'Neste målPlastsnekke med hj
+2026-11-25 06:24	ccr-e101e6f0-y7fg6x	7d7441c+	quotatest	FEIL	5	lite	alene	FEIL steg 148: the same quota length traded for another boat leaves the register where it was {'type': 'breisjark', 'h10': [162, 161]}
+2026-11-25 06:24	ccr-e101e6f0-y7fg6x	7d7441c+	quotatest	OK	5	lite	alene	
+2026-11-25 06:33	ccr-e101e6f0-y7fg6x	bc3ff29	tutfull	OK	8	lite	samtidig	
+2026-11-25 06:33	ccr-e101e6f0-y7fg6x	bc3ff29	skattetest	OK	8	lite	samtidig	
+2026-11-25 06:33	ccr-e101e6f0-y7fg6x	bc3ff29	lotttest	OK	10	lite	samtidig	
+2026-11-25 06:33	ccr-e101e6f0-y7fg6x	bc3ff29	boktest	OK	10	lite	samtidig	
+2026-11-25 06:33	ccr-e101e6f0-y7fg6x	bc3ff29	keeptest	OK	7	lite	samtidig	
+2026-11-25 06:33	ccr-e101e6f0-y7fg6x	bc3ff29	decktest	OK	7	lite	samtidig	
+2026-11-25 06:33	ccr-e101e6f0-y7fg6x	bc3ff29	simday	LES	7	lite	samtidig	
+2026-11-25 06:33	ccr-e101e6f0-y7fg6x	bc3ff29	calib	LES	7	lite	samtidig	
+2026-11-25 06:33	ccr-e101e6f0-y7fg6x	bc3ff29	vesseltest	FEIL	10	lite	samtidig	FEIL Neste mål follows the ladder: blad B, the entry right, the next right, the 14.99 m coastal vessel [['Blad B i fiskermanntallet', 'Gammel tresnekke med hjem
+2026-11-25 06:33	ccr-e101e6f0-y7fg6x	bc3ff29	fuelcal	OK	6	lite	samtidig	
+2026-11-25 06:34	ccr-e101e6f0-y7fg6x	bc3ff29	tidetest	OK	25	lite	samtidig	
+2026-11-25 06:34	ccr-e101e6f0-y7fg6x	bc3ff29	climtest	OK	7	lite	samtidig	
+2026-11-25 06:34	ccr-e101e6f0-y7fg6x	bc3ff29	bktest	OK	17	lite	samtidig	
+2026-11-25 06:34	ccr-e101e6f0-y7fg6x	bc3ff29	yardupgtest	FEIL	6	lite	samtidig	FEIL the Trim app promises the top speed each trim gives, on the speed sjark with propeller 3 and engine 2 [[], [52.7, 52.7, 52.7, 52.7, 41.7, 47.2, 52.7]]
+2026-11-25 06:34	ccr-e101e6f0-y7fg6x	bc3ff29	autolinetest	OK	11	lite	samtidig	
+2026-11-25 06:34	ccr-e101e6f0-y7fg6x	bc3ff29	quotatest	FEIL	7	lite	samtidig	FEIL steg 148: after a trade-in the tax value is the new boat's own [45000, 245000]
+2026-11-25 06:34	ccr-e101e6f0-y7fg6x	bc3ff29	fleet2test	FEIL	21	lite	samtidig	FEIL follow: the HUD shows the followed vessel, no anchor
+2026-11-25 06:34	ccr-e101e6f0-y7fg6x	bc3ff29	selltest	LES	12	lite	samtidig	
+2026-11-25 06:35	ccr-e101e6f0-y7fg6x	bc3ff29	progweek	LES	33	lite	samtidig	
+2026-11-25 06:35	ccr-e101e6f0-y7fg6x	bc3ff29	megletest	OK	25	lite	samtidig	
+2026-11-25 06:35	ccr-e101e6f0-y7fg6x	bc3ff29	kvotemarkedtest	OK	28	lite	samtidig	
+2026-11-25 06:36	ccr-e101e6f0-y7fg6x	bc3ff29	docktest	OK	65	lite	samtidig	
+2026-11-25 06:36	ccr-e101e6f0-y7fg6x	bc3ff29	krabbefabrikktest	OK	20	lite	samtidig	
+2026-11-25 06:36	ccr-e101e6f0-y7fg6x	bc3ff29	fabrikktest	OK	14	lite	samtidig	
+2026-11-25 06:36	ccr-e101e6f0-y7fg6x	bc3ff29	fleet3test	OK	6	lite	samtidig	
+2026-11-25 06:36	ccr-e101e6f0-y7fg6x	bc3ff29	adminbuytest	OK	10	lite	samtidig	
+2026-11-25 06:36	ccr-e101e6f0-y7fg6x	bc3ff29	havtur	FEIL	0	lite	samtidig	FEIL hele kysten mangler i tools/map/out/game (release.py og game.py)
+2026-11-25 06:36	ccr-e101e6f0-y7fg6x	bc3ff29	opptest	OK	43	lite	samtidig	
+2026-11-25 06:36	ccr-e101e6f0-y7fg6x	bc3ff29	turtest	OK	7	lite	samtidig	
+2026-11-25 06:36	ccr-e101e6f0-y7fg6x	bc3ff29	aerendshot	OK	14	lite	samtidig	
+2026-11-25 06:36	ccr-e101e6f0-y7fg6x	bc3ff29	laerlingshot	OK	15	lite	samtidig	
+2026-11-25 06:37	ccr-e101e6f0-y7fg6x	bc3ff29	avtaleshot	OK	13	lite	samtidig	
+2026-11-25 06:38	ccr-e101e6f0-y7fg6x	bc3ff29	quotatest	OK	7	lite	samtidig	
+2026-11-25 06:39	ccr-e101e6f0-y7fg6x	bc3ff29	vesseltest	FEIL	10	lite	samtidig	FEIL Neste mål follows the ladder: blad B, the entry right, the next right, the 14.99 m coastal vessel [['Blad B i fiskermanntallet', 'Gammel tresnekke med hjem
+2026-11-25 06:39	ccr-e101e6f0-y7fg6x	6fa56e2	megletest	OK	24	lite	samtidig	
+2026-11-25 06:39	ccr-e101e6f0-y7fg6x	6fa56e2	kvotemarkedtest	OK	27	lite	samtidig	
+2026-11-25 06:39	ccr-e101e6f0-y7fg6x	6fa56e2	shoptest	OK	13	lite	samtidig	
+2026-11-25 06:39	ccr-e101e6f0-y7fg6x	6fa56e2	fleet3test	OK	5	lite	samtidig	
+2026-11-25 06:53	ccr-e101e6f0-y7fg6x	6fa56e2	markettest	FEIL	826	lite	alene	FEIL 3D, liggende: kjøpsøyeblikket på båten du er om bord i tegner i modellen, kameraet går rundt henne, og kortet har typen, året og kaia  [{"card": true, "in3
+2026-11-25 06:53	ccr-e101e6f0-y7fg6x	6fa56e2+	vesseltest	OK	9	lite	alene	
+2026-11-25 07:13	ccr-e101e6f0-y7fg6x	a181266	quotatest	OK	12	lite	samtidig	
+2026-11-25 07:13	ccr-e101e6f0-y7fg6x	a181266	r4test	OK	12	lite	samtidig	
+2026-11-25 07:13	ccr-e101e6f0-y7fg6x	a181266	selltest	LES	10	lite	samtidig	
+2026-11-25 07:14	ccr-e101e6f0-y7fg6x	a181266	uishots	OK	87	lite	samtidig	
+2026-11-25 07:14	ccr-e101e6f0-y7fg6x	a181266	boottest	OK	11	lite	samtidig	
+2026-11-25 07:14	ccr-e101e6f0-y7fg6x	a181266	trip2	OK	11	lite	samtidig	
+2026-11-25 07:21	ccr-e101e6f0-y7fg6x	67790f2	quotatest	OK	7	lite	samtidig	
+2026-11-25 07:21	ccr-e101e6f0-y7fg6x	67790f2	r4test	OK	7	lite	samtidig	
+2026-11-25 07:21	ccr-e101e6f0-y7fg6x	67790f2	selltest	LES	11	lite	samtidig	
+2026-11-25 07:22	ccr-e101e6f0-y7fg6x	67790f2	uishots	OK	86	lite	samtidig	
+2026-11-25 07:22	ccr-e101e6f0-y7fg6x	67790f2	vesseltest	OK	9	lite	samtidig	
+2026-11-25 07:22	ccr-e101e6f0-y7fg6x	67790f2	boottest	OK	11	lite	samtidig	
+2026-11-25 07:22	ccr-e101e6f0-y7fg6x	67790f2	trip2	OK	12	lite	samtidig	
+2026-11-25 08:35	ccr-e101e6f0-y7fg6x	d96137c+	kvotemaal	FEIL	15	lite	alene	FEIL liggende: from half the quota a row with the bar: landed and aboard  {"row": false, "txt": "", "cls": "", "w": [], "rules": "✓ Lov her ›", "l3": "", "l3cls
+2026-11-25 08:35	ccr-e101e6f0-y7fg6x	d96137c+	kvotemaal	FEIL	19	lite	alene	FEIL telefon: and red when it is full  ["! Torskekvoten er full", "st nx r1"]
+2026-11-25 08:36	ccr-e101e6f0-y7fg6x	d96137c+	kvotemaal	OK	18	lite	alene	
+2026-11-25 08:36	ccr-e101e6f0-y7fg6x	d96137c+	kvotemaal	OK	18	lite	alene	
+2026-11-25 08:37	ccr-e101e6f0-y7fg6x	d96137c+	kvotemaal	OK	25	lite	alene	
+2026-11-25 08:43	ccr-e101e6f0-y7fg6x	7bacfa5+	kvotemaal	OK	32	lite	samtidig	
+2026-11-25 08:45	ccr-e101e6f0-y7fg6x	50bb3a7	hudtest	OK	131	lite	samtidig	
+2026-11-25 08:45	ccr-e101e6f0-y7fg6x	50bb3a7	r4test	OK	8	lite	samtidig	
+2026-11-25 08:45	ccr-e101e6f0-y7fg6x	50bb3a7	quotatest	OK	8	lite	samtidig	
+2026-11-25 08:46	ccr-e101e6f0-y7fg6x	50bb3a7	roetest	OK	126	lite	samtidig	
+2026-11-25 08:47	ccr-e101e6f0-y7fg6x	50bb3a7	uishots	OK	101	lite	samtidig	
+2026-11-25 08:47	ccr-e101e6f0-y7fg6x	50bb3a7	docktest	OK	69	lite	samtidig	
+2026-11-25 08:47	ccr-e101e6f0-y7fg6x	50bb3a7	selltest	LES	11	lite	samtidig	
+2026-11-25 09:22	ccr-e101e6f0-y7fg6x	50bb3a7	tut	OK	2113	lite	alene	
+2026-11-25 09:23	ccr-e101e6f0-y7fg6x	50bb3a7	kvotemaal	OK	26	lite	samtidig	
+2026-11-25 09:24	ccr-e101e6f0-y7fg6x	50bb3a7	hudtest	OK	120	lite	samtidig	
+2026-11-25 09:25	ccr-e101e6f0-y7fg6x	50bb3a7	roetest	OK	125	lite	samtidig	
+2026-11-25 09:25	ccr-e101e6f0-y7fg6x	50bb3a7	r4test	OK	6	lite	samtidig	
+2026-11-25 09:25	ccr-e101e6f0-y7fg6x	50bb3a7	quotatest	OK	7	lite	samtidig	
+2026-11-25 09:26	ccr-e101e6f0-y7fg6x	50bb3a7	docktest	OK	65	lite	samtidig	
+2026-11-25 09:26	ccr-e101e6f0-y7fg6x	50bb3a7	uishots	OK	89	lite	samtidig	
+2026-11-25 09:43	ccr-e101e6f0-y7fg6x	7cedbe5	tut	OK	978	lite	alene	
+2026-11-25 09:47	ccr-e101e6f0-y7fg6x	7cedbe5	kvotemaal	OK	25	lite	samtidig	
+2026-11-25 09:49	ccr-e101e6f0-y7fg6x	7cedbe5	hudtest	OK	120	lite	samtidig	
+2026-11-25 09:49	ccr-e101e6f0-y7fg6x	7cedbe5	roetest	OK	122	lite	samtidig	
+2026-11-25 09:49	ccr-e101e6f0-y7fg6x	7cedbe5	r4test	OK	6	lite	samtidig	
+2026-11-25 09:50	ccr-e101e6f0-y7fg6x	7cedbe5	docktest	OK	62	lite	samtidig	
+2026-11-25 09:51	ccr-e101e6f0-y7fg6x	7cedbe5	uishots	OK	85	lite	samtidig	
+2026-11-25 11:12	ccr-e101e6f0-y7fg6x	dc40baf+	romtest	FEIL	13	lite	alene	FEIL verftet, hjemmel med innbytte: and on whether the open-group boat loses her place  {"loses": null, "ov": null}
+2026-11-25 11:12	ccr-e101e6f0-y7fg6x	dc40baf+	romtest	FEIL	5	lite	alene	avsluttet med kode 1
+2026-11-25 11:12	ccr-e101e6f0-y7fg6x	dc40baf+	romtest	FEIL	5	lite	alene	avsluttet med kode 1
+2026-11-25 11:12	ccr-e101e6f0-y7fg6x	dc40baf+	romtest	FEIL	5	lite	alene	avsluttet med kode 1
+2026-11-25 11:13	ccr-e101e6f0-y7fg6x	dc40baf+	romtest	FEIL	8	lite	alene	FEIL verftet, hjemmel med innbytte: the card and the purchase agree on the group, the limit and the cod fished  {"P": {"acc": "lukket", "limit": 12015, "used": 
+2026-11-25 11:13	ccr-e101e6f0-y7fg6x	dc40baf+	romtest	OK	8	lite	alene	
+2026-11-25 11:13	ccr-e101e6f0-y7fg6x	dc40baf+	romtest	OK	16	lite	alene	
+2026-11-25 11:14	ccr-e101e6f0-y7fg6x	dea3865	romtest	OK	20	lite	samtidig	
+2026-11-25 11:14	ccr-e101e6f0-y7fg6x	dea3865	megletest	OK	26	lite	samtidig	
+2026-11-25 11:15	ccr-e101e6f0-y7fg6x	dea3865	kvotemarkedtest	OK	29	lite	samtidig	
+2026-11-25 11:15	ccr-e101e6f0-y7fg6x	dea3865	shoptest	OK	16	lite	samtidig	
+2026-11-25 11:15	ccr-e101e6f0-y7fg6x	dea3865	quotatest	OK	7	lite	samtidig	
+2026-11-25 11:15	ccr-e101e6f0-y7fg6x	dea3865	vesseltest	OK	11	lite	samtidig	
+2026-11-25 11:15	ccr-e101e6f0-y7fg6x	dea3865	fleet3test	OK	7	lite	samtidig	
+2026-11-25 11:17	ccr-e101e6f0-y7fg6x	dea3865	uishots	OK	96	lite	samtidig	
+2026-11-25 11:17	ccr-e101e6f0-y7fg6x	dea3865	docktest	OK	66	lite	samtidig	
+2026-11-25 11:19	ccr-e101e6f0-y7fg6x	dea3865+	romtest	OK	22	lite	samtidig	
+2026-11-25 11:19	ccr-e101e6f0-y7fg6x	dea3865+	megletest	OK	27	lite	samtidig	
+2026-11-25 11:19	ccr-e101e6f0-y7fg6x	dea3865+	kvotemarkedtest	OK	30	lite	samtidig	
+2026-11-25 11:19	ccr-e101e6f0-y7fg6x	dea3865+	vesseltest	FEIL	12	lite	samtidig	FEIL a boat with a right needs blad B; with it, both buttons and the top-up from Kystfondet
+2026-11-25 11:19	ccr-e101e6f0-y7fg6x	dea3865+	quotatest	OK	8	lite	samtidig	
+2026-11-25 11:19	ccr-e101e6f0-y7fg6x	dea3865+	fleet3test	OK	8	lite	samtidig	
+2026-11-25 11:19	ccr-e101e6f0-y7fg6x	dea3865+	shoptest	OK	16	lite	samtidig	
+2026-11-25 11:20	ccr-e101e6f0-y7fg6x	dea3865+	vesseltest	OK	10	lite	alene	
+2026-11-25 11:21	ccr-e101e6f0-y7fg6x	5a409f2+	megletest	OK	25	lite	alene	
+2026-11-25 11:34	ccr-e101e6f0-y7fg6x	c1a8ec8	markettest	FEIL	837	lite	alene	FEIL 3D, liggende: kjøpsøyeblikket på båten du er om bord i tegner i modellen, kameraet går rundt henne, og kortet har typen, året og kaia  [{"card": true, "in3
+2026-11-25 11:35	ccr-e101e6f0-y7fg6x	c1a8ec8	romtest	OK	17	lite	samtidig	
+2026-11-25 11:35	ccr-e101e6f0-y7fg6x	c1a8ec8	megletest	OK	24	lite	samtidig	
+2026-11-25 11:35	ccr-e101e6f0-y7fg6x	c1a8ec8	kvotemarkedtest	OK	27	lite	samtidig	
+2026-11-25 11:35	ccr-e101e6f0-y7fg6x	c1a8ec8	vesseltest	OK	8	lite	samtidig	
+2026-11-25 11:35	ccr-e101e6f0-y7fg6x	c1a8ec8	quotatest	OK	6	lite	samtidig	
+2026-11-25 11:35	ccr-e101e6f0-y7fg6x	c1a8ec8	fleet3test	OK	6	lite	samtidig	
+2026-11-25 11:36	ccr-e101e6f0-y7fg6x	c1a8ec8	shoptest	OK	15	lite	samtidig	
+2026-11-25 11:37	ccr-e101e6f0-y7fg6x	c1a8ec8	uishots	OK	87	lite	samtidig	
+2026-11-25 12:28	ccr-e101e6f0-y7fg6x	967202c+	romtest	OK	22	lite	samtidig	
+2026-11-25 12:28	ccr-e101e6f0-y7fg6x	967202c+	megletest	OK	25	lite	samtidig	
+2026-11-25 12:28	ccr-e101e6f0-y7fg6x	967202c+	kvotemarkedtest	FEIL	26	lite	samtidig	FEIL kvotetaket (5 ganger egen kvote) stenger valget av båten som er full, og uten blad B kan ingen by  {"ch": [{"v": "v1", "dis": true, "t": "Strukturer inn på
+2026-11-25 12:29	ccr-e101e6f0-y7fg6x	967202c+	kvotemarkedtest	OK	28	lite	samtidig	
+2026-11-25 12:29	ccr-e101e6f0-y7fg6x	967202c+	megletest	OK	24	lite	samtidig	
+2026-11-25 12:30	ccr-e101e6f0-y7fg6x	967202c+	megletest	OK	23	lite	alene	
+2026-11-25 12:30	ccr-e101e6f0-y7fg6x	967202c+	romtest	OK	22	lite	samtidig	
+2026-11-25 12:30	ccr-e101e6f0-y7fg6x	967202c+	megletest	OK	25	lite	samtidig	
+2026-11-25 12:31	ccr-e101e6f0-y7fg6x	967202c+	kvotemarkedtest	OK	28	lite	samtidig	
+2026-11-25 12:31	ccr-e101e6f0-y7fg6x	967202c+	vesseltest	OK	9	lite	samtidig	
+2026-11-25 12:31	ccr-e101e6f0-y7fg6x	967202c+	quotatest	OK	6	lite	samtidig	
+2026-11-25 12:31	ccr-e101e6f0-y7fg6x	967202c+	fleet3test	OK	6	lite	samtidig	
+2026-11-25 12:31	ccr-e101e6f0-y7fg6x	967202c+	shoptest	OK	15	lite	samtidig	
+2026-11-25 12:32	ccr-e101e6f0-y7fg6x	967202c+	uishots	OK	89	lite	samtidig	
+2026-11-25 12:32	ccr-e101e6f0-y7fg6x	967202c+	docktest	OK	64	lite	samtidig	
+2026-11-25 12:44	ccr-e101e6f0-y7fg6x	f8ed124+	trinntest	FEIL	17	lite	alene	FEIL staaende: no paragraph sign without opening «Mer»  1
+2026-11-25 12:45	ccr-e101e6f0-y7fg6x	f8ed124+	trinntest	OK	14	lite	alene	
+2026-11-25 12:51	ccr-e101e6f0-y7fg6x	c9aaf41	trinntest	OK	17	lite	samtidig	
+2026-11-25 12:51	ccr-e101e6f0-y7fg6x	c9aaf41	romtest	OK	23	lite	samtidig	
+2026-11-25 12:51	ccr-e101e6f0-y7fg6x	c9aaf41	kvotemaal	OK	27	lite	samtidig	
+2026-11-25 12:51	ccr-e101e6f0-y7fg6x	c9aaf41	quotatest	OK	6	lite	samtidig	
+2026-11-25 12:51	ccr-e101e6f0-y7fg6x	c9aaf41	vesseltest	OK	10	lite	samtidig	
+2026-11-25 12:51	ccr-e101e6f0-y7fg6x	c9aaf41	megletest	OK	25	lite	samtidig	
+2026-11-25 12:52	ccr-e101e6f0-y7fg6x	c9aaf41	kvotemarkedtest	OK	28	lite	samtidig	
+2026-11-25 12:52	ccr-e101e6f0-y7fg6x	c9aaf41	shoptest	OK	14	lite	samtidig	
+2026-11-25 12:52	ccr-e101e6f0-y7fg6x	c9aaf41	hbtest	OK	16	lite	samtidig	
+2026-11-25 12:53	ccr-e101e6f0-y7fg6x	d78fbde	docktest	OK	65	lite	samtidig	
+2026-11-25 12:53	ccr-e101e6f0-y7fg6x	d78fbde	uishots	OK	92	lite	samtidig	
+2026-11-25 12:53	ccr-e101e6f0-y7fg6x	d78fbde	fleet3test	OK	6	lite	samtidig	
+2026-11-25 12:53	ccr-e101e6f0-y7fg6x	d78fbde	r4test	OK	7	lite	samtidig	
+2026-11-25 12:53	ccr-e101e6f0-y7fg6x	d78fbde	kystvakttest	FEIL	7	lite	samtidig	FEIL havsjekken trenger hele kysten i tools/map/out/game (release.py og game.py)
+2026-11-25 13:21	ccr-e101e6f0-y7fg6x	d78fbde	tut	OK	1647	lite	alene	
+2026-11-25 13:21	ccr-e101e6f0-y7fg6x	d78fbde	trinntest	FEIL	17	lite	samtidig	FEIL staaende: the yard's sheet for a boat with a quota right has none of the old lone terms  ["Hjemmelslengde", "Torsk, fartøykvote", "maks / garantert", "lukk
+2026-11-25 13:21	ccr-e101e6f0-y7fg6x	d78fbde	romtest	OK	21	lite	samtidig	
+2026-11-25 13:22	ccr-e101e6f0-y7fg6x	d78fbde	kvotemaal	OK	27	lite	samtidig	
+2026-11-25 13:22	ccr-e101e6f0-y7fg6x	d78fbde	quotatest	OK	6	lite	samtidig	
+2026-11-25 13:22	ccr-e101e6f0-y7fg6x	d78fbde	vesseltest	OK	10	lite	samtidig	
+2026-11-25 13:22	ccr-e101e6f0-y7fg6x	d78fbde	megletest	OK	25	lite	samtidig	
+2026-11-25 13:22	ccr-e101e6f0-y7fg6x	d78fbde	kvotemarkedtest	OK	27	lite	samtidig	
+2026-11-25 13:22	ccr-e101e6f0-y7fg6x	d78fbde	shoptest	OK	14	lite	samtidig	
+2026-11-25 13:22	ccr-e101e6f0-y7fg6x	d78fbde	hbtest	OK	16	lite	samtidig	
+2026-11-25 13:23	ccr-e101e6f0-y7fg6x	d78fbde	docktest	OK	63	lite	samtidig	
+2026-11-25 13:24	ccr-e101e6f0-y7fg6x	d78fbde	uishots	OK	87	lite	samtidig	
+2026-11-25 13:24	ccr-e101e6f0-y7fg6x	d78fbde	fleet3test	OK	6	lite	samtidig	
+2026-11-25 13:24	ccr-e101e6f0-y7fg6x	d78fbde	r4test	OK	6	lite	samtidig	
+2026-11-25 13:24	ccr-e101e6f0-y7fg6x	d78fbde+	trinntest	FEIL	17	lite	samtidig	FEIL staaende: the season opened from «Mer» is a tab while it is open  ["Mine kvoter", "Priser", "Landinger"]
+2026-11-25 13:24	ccr-e101e6f0-y7fg6x	d78fbde+	romtest	OK	22	lite	samtidig	
+2026-11-25 13:25	ccr-e101e6f0-y7fg6x	d78fbde+	kvotemaal	OK	26	lite	samtidig	
+2026-11-25 13:25	ccr-e101e6f0-y7fg6x	d78fbde+	quotatest	OK	6	lite	samtidig	
+2026-11-25 13:25	ccr-e101e6f0-y7fg6x	d78fbde+	vesseltest	FEIL	9	lite	samtidig	FEIL liggende: a boat with a right shows the right and both ways to buy
+2026-11-25 13:25	ccr-e101e6f0-y7fg6x	d78fbde+	megletest	OK	24	lite	samtidig	
+2026-11-25 13:25	ccr-e101e6f0-y7fg6x	d78fbde+	kvotemarkedtest	OK	27	lite	samtidig	
+2026-11-25 13:25	ccr-e101e6f0-y7fg6x	d78fbde+	shoptest	OK	14	lite	samtidig	
+2026-11-25 13:25	ccr-e101e6f0-y7fg6x	d78fbde+	hbtest	OK	16	lite	samtidig	
+2026-11-25 13:26	ccr-e101e6f0-y7fg6x	d78fbde+	docktest	OK	63	lite	samtidig	
+2026-11-25 13:27	ccr-e101e6f0-y7fg6x	d78fbde+	uishots	OK	86	lite	samtidig	
+2026-11-25 13:27	ccr-e101e6f0-y7fg6x	d78fbde+	fleet3test	OK	6	lite	samtidig	
+2026-11-25 13:27	ccr-e101e6f0-y7fg6x	d78fbde+	r4test	OK	6	lite	samtidig	
+2026-11-25 13:27	ccr-e101e6f0-y7fg6x	d78fbde+	trinntest	OK	17	lite	samtidig	
+2026-11-25 13:27	ccr-e101e6f0-y7fg6x	d78fbde+	vesseltest	OK	10	lite	samtidig	
+2026-11-25 13:41	ccr-e101e6f0-y7fg6x	d67ad69	tut	OK	772	lite	alene	
+2026-11-25 13:45	ccr-e101e6f0-y7fg6x	d67ad69	trinntest	OK	17	lite	samtidig	
+2026-11-25 13:45	ccr-e101e6f0-y7fg6x	d67ad69	romtest	OK	20	lite	samtidig	
+2026-11-25 13:45	ccr-e101e6f0-y7fg6x	d67ad69	kvotemaal	OK	26	lite	samtidig	
+2026-11-25 13:45	ccr-e101e6f0-y7fg6x	d67ad69	quotatest	FEIL	6	lite	samtidig	FEIL the Kvote app has four tabs: my quotas, the open group, the stocks and the market {'open': True, 'stock': True, 'mkt': True, 'mine': False}
+2026-11-25 13:45	ccr-e101e6f0-y7fg6x	d67ad69	vesseltest	OK	9	lite	samtidig	
+2026-11-25 13:46	ccr-e101e6f0-y7fg6x	d67ad69	megletest	OK	24	lite	samtidig	
+2026-11-25 13:46	ccr-e101e6f0-y7fg6x	d67ad69	kvotemarkedtest	OK	27	lite	samtidig	
+2026-11-25 13:46	ccr-e101e6f0-y7fg6x	d67ad69	shoptest	OK	13	lite	samtidig	
+2026-11-25 13:46	ccr-e101e6f0-y7fg6x	d67ad69	hbtest	OK	15	lite	samtidig	
+2026-11-25 13:47	ccr-e101e6f0-y7fg6x	d67ad69	docktest	OK	62	lite	samtidig	
+2026-11-25 13:48	ccr-e101e6f0-y7fg6x	d67ad69	uishots	OK	86	lite	samtidig	
+2026-11-25 13:48	ccr-e101e6f0-y7fg6x	d67ad69	fleet3test	OK	6	lite	samtidig	
+2026-11-25 13:48	ccr-e101e6f0-y7fg6x	d67ad69	r4test	OK	6	lite	samtidig	
+2026-11-25 13:48	ccr-e101e6f0-y7fg6x	d67ad69+	quotatest	OK	6	lite	alene	
+2026-11-25 16:59	ccr-e101e6f0-y7fg6x	fc5c064+	progweek	LES	42	lite	alene	
+2026-11-25 17:00	ccr-e101e6f0-y7fg6x	fc5c064+	admintest	OK	14	lite	samtidig	
+2026-11-25 17:00	ccr-e101e6f0-y7fg6x	fc5c064+	quotatest	OK	6	lite	samtidig	
+2026-11-25 17:00	ccr-e101e6f0-y7fg6x	fc5c064+	selltest	LES	10	lite	samtidig	
+2026-11-25 17:00	ccr-e101e6f0-y7fg6x	fc5c064+	r4test	OK	7	lite	samtidig	
+2026-11-25 17:01	ccr-e101e6f0-y7fg6x	fc5c064+	kvotemaal	OK	29	lite	samtidig	
+2026-11-25 17:01	ccr-e101e6f0-y7fg6x	fc5c064+	trinntest	OK	19	lite	samtidig	
+2026-11-25 17:01	ccr-e101e6f0-y7fg6x	fc5c064+	romtest	OK	21	lite	samtidig	
+2026-11-25 17:09	ccr-e101e6f0-y7fg6x	6b6826a+	quotatest	OK	7	lite	samtidig	
+2026-11-25 17:09	ccr-e101e6f0-y7fg6x	6b6826a+	selltest	LES	11	lite	samtidig	
+2026-11-25 17:09	ccr-e101e6f0-y7fg6x	6b6826a+	r4test	OK	6	lite	samtidig	
+2026-11-25 17:09	ccr-e101e6f0-y7fg6x	6b6826a+	admintest	OK	14	lite	samtidig	
+2026-11-25 17:09	ccr-e101e6f0-y7fg6x	6b6826a+	kvotemaal	OK	25	lite	samtidig	
+2026-11-26 08:16	ccr-e101e6f0-y7fg6x	0250f3a+	romtest	FEIL	33	lite	alene	FEIL § 29: the catch on a kept right follows the owner into the open group, also from a boat of 11 m or more, and the card says so  {"P": {"acc": "open", "limit
+2026-11-26 08:17	ccr-e101e6f0-y7fg6x	0250f3a+	romtest	FEIL	22	lite	samtidig	FEIL § 29: the catch on a kept right follows the owner into the open group, also from a boat of 11 m or more, and the card says so  {"P": {"acc": "open", "limit
+2026-11-26 08:17	ccr-e101e6f0-y7fg6x	0250f3a+	quotatest	OK	7	lite	samtidig	
+2026-11-26 08:17	ccr-e101e6f0-y7fg6x	0250f3a+	megletest	OK	25	lite	samtidig	
+2026-11-26 08:17	ccr-e101e6f0-y7fg6x	0250f3a+	vesseltest	OK	9	lite	samtidig	
+2026-11-26 08:18	ccr-e101e6f0-y7fg6x	0250f3a+	romtest	OK	22	lite	samtidig	
+2026-11-26 08:18	ccr-e101e6f0-y7fg6x	0250f3a+	quotatest	OK	7	lite	samtidig	
+2026-11-26 08:18	ccr-e101e6f0-y7fg6x	0250f3a+	megletest	OK	25	lite	samtidig	
+2026-11-26 08:18	ccr-e101e6f0-y7fg6x	0250f3a+	vesseltest	OK	9	lite	samtidig	
+2026-11-26 08:18	ccr-e101e6f0-y7fg6x	0250f3a+	kvotemarkedtest	OK	27	lite	samtidig	
+2026-11-25 05:51	ccr-77518a05-fvougw	7e77311+	synctest	FEIL	75	lite	alene	FEIL a tablet that lost the game to the phone and is loaded again hours later goes on with the phone's game, and writes nothing over it {"c0": {"dev": "iPhone",
+2026-11-25 05:52	ccr-77518a05-fvougw	7e77311+	synctest	OK	75	lite	alene	
+2026-11-25 05:53	ccr-77518a05-fvougw	7e77311+	tabtest	OK	47	lite	samtidig	
+2026-11-25 05:54	ccr-77518a05-fvougw	7e77311+	synctest	OK	78	lite	samtidig	
+2026-11-25 05:54	ccr-77518a05-fvougw	7e77311+	cloudtest	OK	33	lite	samtidig	
+2026-11-25 05:54	ccr-77518a05-fvougw	7e77311+	errtest	OK	25	lite	samtidig	
+2026-11-25 05:55	ccr-77518a05-fvougw	7e77311+	guesttest	OK	72	lite	samtidig	
+2026-11-25 05:55	ccr-77518a05-fvougw	7e77311+	pwatest	OK	38	lite	samtidig	
+2026-11-25 05:55	ccr-77518a05-fvougw	7e77311+	boottest	OK	14	lite	samtidig	
+2026-11-25 05:56	ccr-77518a05-fvougw	7e77311+	pushtest	OK	27	lite	samtidig	
+2026-11-25 05:58	ccr-77518a05-fvougw	7e77311+	starttest	OK	179	lite	samtidig	
+2026-11-25 05:58	ccr-77518a05-fvougw	7e77311+	bootgtest	OK	115	lite	samtidig	
+2026-11-25 05:59	ccr-77518a05-fvougw	a07fc4e+	hengtest	OK	105	lite	samtidig	
+2026-11-25 05:59	ccr-77518a05-fvougw	a07fc4e+	vervtest	OK	8	lite	samtidig	
+2026-11-25 05:59	ccr-77518a05-fvougw	a07fc4e+	kanaltest	OK	41	lite	samtidig	
+2026-11-25 05:59	ccr-77518a05-fvougw	a07fc4e+	nedetest	OK	23	lite	samtidig	
+2026-11-25 05:59	ccr-77518a05-fvougw	a07fc4e+	lagrefeiltest	OK	7	lite	samtidig	
+2026-11-25 06:10	ccr-77518a05-fvougw	a07fc4e+	sportest	OK	665	3d	alene	
+2026-11-25 06:12	ccr-77518a05-fvougw	b704f81+	docktest	FEIL	68	lite	alene	FEIL «Gjestebok» i bygdeviften åpner gjesteboka på telefonen  {'open': False, 'app': 'home'}
+2026-11-25 06:13	ccr-77518a05-fvougw	b704f81+	docktest	OK	68	lite	alene	
+2026-11-25 06:18	ccr-77518a05-fvougw	b704f81+	tutfull	OK	8	lite	samtidig	
+2026-11-25 06:18	ccr-77518a05-fvougw	b704f81+	krabbefabrikktest	OK	23	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	colregtest	FEIL	600	lite	samtidig	FEIL TB1: hele kysten i bygget (python3 tools/map/release.py og game.py) for møtet ved Tromsø
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	keeptest	OK	7	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	autonavtest	FEIL	13	lite	samtidig	FEIL 6. Autonav Vannareid → Honningsvåg: 100 m-celler, ingen etappe grunnstøter  {'n': 25, 'nm': 167.1, 'ms': 140, 'cell': 0.2, 'maxSlice': 11.8, 'mended': 0, '
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	turtest	OK	7	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	decktest	OK	7	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	trip2	OK	12	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	worktest	OK	9	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	npctest	FEIL	0	lite	samtidig	FEIL hele kysten i tools/map/out/game (python3 tools/map/release.py og game.py)
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	towtest	OK	7	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	tattest	OK	7	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	peergear	OK	6	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	mobtest	OK	204	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	turlinjetest	OK	7	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	kaiover	FEIL	115	lite	samtidig	FEIL Vardø: ingen båt ligger innenfor kaia som er bygd ut til en annen (0 havner, 0 båter i havn, 0 kaier bygd ut)
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	posttest	OK	21	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	fixtest	OK	16	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	fleet3test	OK	6	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	opsowntest	OK	17	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	seasontest	OK	7	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	haillplass	OK	6	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	snokrabbetest	OK	12	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	autolinetest	OK	11	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	geartest	OK	29	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	booktest	OK	25	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	bktest	OK	15	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	caretest	OK	6	lite	samtidig	
+2026-11-25 06:28	ccr-77518a05-fvougw	1a52905	jigalongtest	OK	9	lite	samtidig	
+2026-11-25 06:29	ccr-77518a05-fvougw	1a52905	opptest	OK	45	lite	samtidig	
+2026-11-25 06:29	ccr-77518a05-fvougw	1a52905	docktest	OK	69	lite	samtidig	
+2026-11-25 06:29	ccr-77518a05-fvougw	1a52905	rorbutest	OK	15	lite	samtidig	
+2026-11-25 06:29	ccr-77518a05-fvougw	1a52905	bunktest	OK	6	lite	samtidig	
+2026-11-25 06:30	ccr-77518a05-fvougw	1a52905	dockrow	OK	45	lite	samtidig	
+2026-11-25 06:31	ccr-77518a05-fvougw	1a52905	roetest	OK	124	lite	samtidig	
+2026-11-25 06:31	ccr-77518a05-fvougw	1a52905	vectest	FEIL	0	3d	alene	FEIL hele kysten i tools/map/out/game (python3 tools/map/release.py og game.py)
+2026-11-25 06:50	ccr-77518a05-fvougw	1a52905	trytest	FEIL	1108	3d	alene	FEIL kjøpt: haleren heises om bord og står på dekk mens den monteres, og prisen er betalt  {"trying": "garnhaler", "hoist": null, "painting": true, "haul": "gar
+2026-11-25 06:56	ccr-77518a05-fvougw	1a52905	heattest	OK	378	3d	alene	
+2026-11-25 11:49	ccr-b7b2f394-jdf54x	1b3a626+	quotatest	OK	8	lite	samtidig	
+2026-11-25 11:49	ccr-b7b2f394-jdf54x	1b3a626+	selltest	LES	13	lite	samtidig	
+2026-11-25 11:49	ccr-b7b2f394-jdf54x	1b3a626+	kystvakttest	FEIL	8	lite	samtidig	FEIL havsjekken trenger hele kysten i tools/map/out/game (release.py og game.py)
+2026-11-25 11:49	ccr-b7b2f394-jdf54x	1b3a626+	trip2	OK	13	lite	samtidig	
+2026-11-25 11:49	ccr-b7b2f394-jdf54x	1b3a626+	kvfulltest	OK	10	lite	samtidig	
+2026-11-25 11:49	ccr-b7b2f394-jdf54x	1b3a626+	worldtest	OK	20	lite	samtidig	
+2026-11-25 12:00	ccr-b7b2f394-jdf54x	be7779a+	kvfulltest	OK	11	lite	samtidig	
+2026-11-25 12:00	ccr-b7b2f394-jdf54x	be7779a+	quotatest	OK	8	lite	samtidig	
+2026-11-25 12:01	ccr-b7b2f394-jdf54x	be7779a+	trip2	OK	13	lite	samtidig	
+2026-11-27 13:58	ccr-b7b2f394-jdf54x	2f8406b	worktest	FEIL	10	lite	samtidig	FEIL the same answer every time within a minute, and no reshuffle every minute (changes in 40 minutes) 10
+2026-11-27 13:59	ccr-b7b2f394-jdf54x	2f8406b	trip2	OK	13	lite	samtidig	
+2026-11-27 14:01	ccr-b7b2f394-jdf54x	2f8406b+	worktest	OK	9	lite	alene	
+2026-11-27 14:10	ccr-b7b2f394-jdf54x	0b82db4	worktest	OK	10	lite	samtidig	
+2026-11-27 14:10	ccr-b7b2f394-jdf54x	0b82db4	trip2	OK	13	lite	samtidig	
+2026-11-27 14:11	ccr-b7b2f394-jdf54x	0b82db4	docktest	OK	67	lite	samtidig	
+2026-11-26 08:22	ccr-6fcb2ce3-9u8cd1	e92ee60+	korrtest	OK	6	lite	alene	
+2026-11-26 08:22	ccr-6fcb2ce3-9u8cd1	e92ee60+	admintest	OK	14	lite	alene	
+2026-11-26 09:32	ccr-5e1ba2f4-pusvyd	e03e1aa+	boottest	OK	12	lite	samtidig	
+2026-11-26 09:32	ccr-5e1ba2f4-pusvyd	e03e1aa+	trip2	OK	12	lite	samtidig	
+2026-11-26 08:29	ccr-e101e6f0-y7fg6x	b54c198+	kvfulltest	FEIL	9	lite	samtidig	FEIL kvotekortet viser § 21, kystfiskeordningen, alderstillegget, summen og at ingenting er igjen
+2026-11-26 08:29	ccr-e101e6f0-y7fg6x	9225a99	trinntest	OK	19	lite	samtidig	
+2026-11-26 08:30	ccr-e101e6f0-y7fg6x	9225a99	romtest	OK	23	lite	samtidig	
+2026-11-26 08:30	ccr-e101e6f0-y7fg6x	9225a99	kvotemaal	OK	28	lite	samtidig	
+2026-11-26 08:30	ccr-e101e6f0-y7fg6x	9225a99	quotatest	OK	7	lite	samtidig	
+2026-11-26 08:30	ccr-e101e6f0-y7fg6x	9225a99	vesseltest	FEIL	10	lite	samtidig	FEIL the 7.9 m snekke fishes in the open group under 8 m, with the year's maximum quota for that group [0, 7300, 5100]
+2026-11-26 08:30	ccr-e101e6f0-y7fg6x	9225a99	megletest	OK	26	lite	samtidig	
+2026-11-26 08:30	ccr-e101e6f0-y7fg6x	9225a99	kvotemarkedtest	OK	29	lite	samtidig	
+2026-11-26 08:31	ccr-e101e6f0-y7fg6x	9225a99	shoptest	OK	15	lite	samtidig	
+2026-11-26 08:31	ccr-e101e6f0-y7fg6x	9225a99	hbtest	OK	17	lite	samtidig	
+2026-11-26 08:32	ccr-e101e6f0-y7fg6x	9225a99	docktest	OK	68	lite	samtidig	
+2026-11-26 08:32	ccr-e101e6f0-y7fg6x	9225a99	uishots	OK	90	lite	samtidig	
+2026-11-26 08:32	ccr-e101e6f0-y7fg6x	9225a99	admintest	OK	15	lite	samtidig	
+2026-11-26 08:33	ccr-e101e6f0-y7fg6x	9225a99+	kvfulltest	OK	9	lite	samtidig	
+2026-11-26 08:33	ccr-e101e6f0-y7fg6x	9225a99+	vesseltest	OK	9	lite	samtidig	
+2026-11-25 18:28	ccr-77518a05-fvougw	c5348f3	planlaas_ui	OK	8	lite	samtidig	
+2026-11-25 18:28	ccr-77518a05-fvougw	c5348f3	skipdrift	FEIL	5	lite	samtidig	avsluttet med kode 1
+2026-11-25 18:28	ccr-77518a05-fvougw	c5348f3	driftsplan3test	OK	22	lite	samtidig	
+2026-11-25 18:28	ccr-77518a05-fvougw	c5348f3	fleet2test	OK	16	lite	samtidig	
+2026-11-26 08:02	ccr-77518a05-fvougw	c5348f3+	planlaas_ui	OK	38	lite	samtidig	
+2026-11-26 08:02	ccr-77518a05-fvougw	c5348f3+	skipdrift	OK	52	lite	samtidig	
+2026-11-26 08:03	ccr-77518a05-fvougw	c5348f3+	driftsplan3test	OK	29	lite	samtidig	
+2026-11-26 08:03	ccr-77518a05-fvougw	c5348f3+	fleet2test	OK	26	lite	samtidig	
+2026-11-26 08:23	ccr-77518a05-fvougw	c5348f3+	havplantest	OK	1200	lite	samtidig	
+2026-11-26 08:23	ccr-77518a05-fvougw	c5348f3+	driftsplan2kyst	OK	102	lite	samtidig	
+2026-11-26 08:23	ccr-77518a05-fvougw	c5348f3+	planstartkai	OK	10	lite	samtidig	
+2026-11-26 08:24	ccr-77518a05-fvougw	c5348f3+	driftsplan2test	FEIL	100	lite	alene	FEIL S9 30 h closed in the middle gives the same landings as open (kg within 2 %, kr within 3 %: the price follows the species and sizes, which vary a little be
+2026-11-26 09:42	ccr-5e1ba2f4-pusvyd	2e14fcb	boottest	OK	14	lite	samtidig	
+2026-11-26 09:42	ccr-5e1ba2f4-pusvyd	2e14fcb	trip2	OK	13	lite	samtidig	
+2026-11-26 10:27	ccr-6fcb2ce3-9u8cd1	2498af6	korrtest	OK	11	lite	samtidig	
+2026-11-26 10:27	ccr-6fcb2ce3-9u8cd1	2498af6	admintest	OK	20	lite	samtidig	
+2026-11-26 10:28	ccr-6fcb2ce3-9u8cd1	2498af6	sqltest	OK	82	lite	samtidig	
+2026-11-26 10:28	ccr-6fcb2ce3-9u8cd1	2498af6	vesseltest	OK	11	lite	samtidig	
+2026-11-26 10:28	ccr-6fcb2ce3-9u8cd1	2498af6	yardupgtest	FEIL	6	lite	samtidig	FEIL the Trim app promises the top speed each trim gives, on the speed sjark with propeller 3 and engine 2 [[], [52.7, 52.7, 52.7, 52.7, 41.7, 47.2, 52.7]]
+2026-11-26 12:32	ccr-5e1ba2f4-pusvyd	74bcad21+	boottest	OK	13	lite	samtidig	
+2026-11-26 12:32	ccr-5e1ba2f4-pusvyd	74bcad21+	trip2	OK	13	lite	samtidig	
+2026-11-26 15:08	ccr-5e1ba2f4-pusvyd	49bcaf7	boottest	OK	26	lite	samtidig	
+2026-11-26 15:08	ccr-5e1ba2f4-pusvyd	49bcaf7	trip2	OK	19	lite	samtidig	
+2026-11-26 15:09	ccr-5e1ba2f4-pusvyd	49bcaf7	maptest	FEIL	50	lite	samtidig	FEIL and the trip ends exactly as the one with every pack at hand (time, place, catch, cash)
+2026-11-26 15:09	ccr-5e1ba2f4-pusvyd	49bcaf7	harbourtest	OK	16	lite	samtidig	
+2026-11-26 15:10	ccr-5e1ba2f4-pusvyd	49bcaf7	docktest	OK	88	lite	samtidig	
+2026-11-26 15:11	ccr-5e1ba2f4-pusvyd	49bcaf7	routetest	FEIL	79	lite	alene	FEIL Kast loss setter ruta i gang, og kartplotteren står åpen  {'plan': False, 'plot': True, 'g3': False}
+2026-11-26 15:17	ccr-5e1ba2f4-pusvyd	49bcaf7	maptest	OK	16	lite	alene	
+2026-11-26 15:18	ccr-5e1ba2f4-pusvyd	49bcaf7	routetest	FEIL	45	lite	alene	FEIL Kast loss setter ruta i gang, og kartplotteren står åpen  {'plan': False, 'plot': True, 'g3': False}
+2026-11-26 15:18	ccr-5e1ba2f4-pusvyd	49bcaf7	maptest	OK	16	lite	alene	
+2026-11-27 11:36	ccr-26223d0c-yhvnxv	4585f5d+	cloudtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-27 11:36	ccr-26223d0c-yhvnxv	4585f5d+	admintest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-27 11:36	ccr-26223d0c-yhvnxv	4585f5d+	synctest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-11-27 11:37	ccr-26223d0c-yhvnxv	4585f5d+	cloudtest	OK	31	lite	samtidig	
+2026-11-27 11:37	ccr-26223d0c-yhvnxv	4585f5d+	admintest	OK	15	lite	samtidig	
+2026-11-27 11:38	ccr-26223d0c-yhvnxv	4585f5d+	synctest	OK	73	lite	samtidig	
+2026-11-27 11:41	ccr-26223d0c-yhvnxv	4585f5d+	cloudtest	FEIL	27	lite	alene	FEIL the summary has the accounts, the loans, the vessel types and the value of the rights  {"cash": 2000, "bank": null, "debt": null, "types": null, "licv": nu
+2026-11-27 12:04	ccr-26223d0c-yhvnxv	0d55863+	admintest	OK	16	lite	samtidig	
+2026-11-27 12:04	ccr-26223d0c-yhvnxv	0d55863+	cloudtest	OK	32	lite	samtidig	
+2026-11-27 12:05	ccr-26223d0c-yhvnxv	f3a5d6a	admintest	OK	14	lite	alene	
+2026-11-27 13:15	ccr-5e1ba2f4-pusvyd	111d7cc	admintest	OK	15	lite	alene	
+2026-11-27 13:16	ccr-5e1ba2f4-pusvyd	111d7cc+	dbg23o	FEIL	33	3d	alene	avsluttet med kode 1
+2026-11-27 13:30	ccr-5e1ba2f4-pusvyd	111d7cc+	seabedtest	OK	845	3d	alene	
+2026-11-27 13:33	ccr-5e1ba2f4-pusvyd	111d7cc+	nearedge	OK	203	3d	alene	
+2026-11-27 13:34	ccr-5e1ba2f4-pusvyd	111d7cc+	dbg23o	FEIL	33	3d	alene	avsluttet med kode 1
+2026-11-27 13:34	ccr-5e1ba2f4-pusvyd	111d7cc	dbg23o	FEIL	33	3d	alene	avsluttet med kode 1
+2026-11-27 11:17	ccr-1a8b7d9a-89hfb6	0808959+	kjoptest	OK	200	lite	samtidig	
+2026-11-27 11:17	ccr-1a8b7d9a-89hfb6	0808959+	fasittest	OK	42	lite	samtidig	
+2026-11-27 11:17	ccr-1a8b7d9a-89hfb6	0808959+	vervtest	OK	8	lite	samtidig	
+2026-11-27 11:17	ccr-1a8b7d9a-89hfb6	0808959+	hailltest	LES	24	lite	samtidig	
+2026-11-27 11:17	ccr-1a8b7d9a-89hfb6	0808959+	bwtest	OK	28	lite	samtidig	
+2026-11-27 11:19	ccr-1a8b7d9a-89hfb6	0808959+	bwtest	OK	60	lite	samtidig	
+2026-11-27 11:19	ccr-1a8b7d9a-89hfb6	0808959+	skiptest	OK	17	lite	samtidig	
+2026-11-27 11:19	ccr-1a8b7d9a-89hfb6	0808959+	hopptest	OK	8	lite	samtidig	
+2026-11-27 11:22	ccr-1a8b7d9a-89hfb6	0808959+	kjoptest	OK	196	lite	samtidig	
+2026-11-27 11:22	ccr-1a8b7d9a-89hfb6	0808959+	fasittest	OK	41	lite	samtidig	
+2026-11-27 11:42	ccr-1a8b7d9a-89hfb6	0ee9267+	bwtest	OK	72	lite	samtidig	
+2026-11-27 11:44	ccr-1a8b7d9a-89hfb6	0ee9267+	kjoptest	OK	202	lite	samtidig	
+2026-11-27 11:44	ccr-1a8b7d9a-89hfb6	0ee9267+	fasittest	OK	43	lite	samtidig	
+2026-11-27 11:44	ccr-1a8b7d9a-89hfb6	0ee9267+	vervtest	OK	10	lite	samtidig	
+2026-11-27 11:44	ccr-1a8b7d9a-89hfb6	0ee9267+	skiptest	OK	21	lite	samtidig	
+2026-11-27 11:44	ccr-1a8b7d9a-89hfb6	0ee9267+	hopptest	OK	12	lite	samtidig	
+2026-11-27 11:51	ccr-1a8b7d9a-89hfb6	7a94d3c	bwtest	OK	73	lite	samtidig	
+2026-11-27 11:51	ccr-1a8b7d9a-89hfb6	7a94d3c	sqltest	OK	90	lite	samtidig	
+2026-11-27 11:55	ccr-1a8b7d9a-89hfb6	7a94d3c	kjoptest	OK	223	lite	samtidig	
+2026-11-27 11:55	ccr-1a8b7d9a-89hfb6	7a94d3c	fasittest	OK	44	lite	samtidig	
+2026-11-27 11:55	ccr-1a8b7d9a-89hfb6	7a94d3c	skiptest	OK	22	lite	samtidig	
+2026-11-27 11:55	ccr-1a8b7d9a-89hfb6	7a94d3c	vervtest	OK	11	lite	samtidig	
+2026-11-27 11:55	ccr-1a8b7d9a-89hfb6	7a94d3c	hopptest	OK	12	lite	samtidig	
+2026-11-27 11:57	ccr-1a8b7d9a-89hfb6	7a94d3c+	bwtest	OK	71	lite	alene	
+2026-11-27 12:01	ccr-1a8b7d9a-89hfb6	6d730954+	sqltest	OK	81	lite	samtidig	
+2026-11-27 12:01	ccr-1a8b7d9a-89hfb6	6d730954+	bwtest	OK	71	lite	samtidig	
+2026-11-27 12:32	ccr-1a8b7d9a-89hfb6	a2304bf4+	kjoptest	OK	197	lite	samtidig	
+2026-11-27 12:32	ccr-1a8b7d9a-89hfb6	a2304bf4+	fasittest	OK	48	lite	samtidig	
+2026-11-27 13:53	ccr-fad26a43-94u8ir	cb21d6c+	tabtest	OK	39	lite	samtidig	
+2026-11-27 13:54	ccr-fad26a43-94u8ir	cb21d6c+	synctest	OK	75	lite	samtidig	
+2026-11-27 13:54	ccr-fad26a43-94u8ir	cb21d6c+	cloudtest	OK	32	lite	samtidig	
+2026-11-27 13:54	ccr-fad26a43-94u8ir	cb21d6c+	errtest	OK	23	lite	samtidig	
+2026-11-27 13:55	ccr-fad26a43-94u8ir	cb21d6c+	guesttest	OK	66	lite	samtidig	
+2026-11-27 13:55	ccr-fad26a43-94u8ir	cb21d6c+	pwatest	OK	33	lite	samtidig	
+2026-11-27 13:55	ccr-fad26a43-94u8ir	cb21d6c+	boottest	OK	11	lite	samtidig	
+2026-11-27 13:55	ccr-fad26a43-94u8ir	cb21d6c+	pushtest	OK	23	lite	samtidig	
+2026-11-27 13:57	ccr-fad26a43-94u8ir	cb21d6c+	starttest	OK	144	lite	samtidig	
+2026-11-27 13:57	ccr-fad26a43-94u8ir	cb21d6c+	bootgtest	OK	99	lite	samtidig	
+2026-11-27 13:58	ccr-fad26a43-94u8ir	cb21d6c+	hengtest	OK	102	lite	samtidig	
+2026-11-27 13:58	ccr-fad26a43-94u8ir	cb21d6c+	vervtest	OK	7	lite	samtidig	
+2026-11-27 13:58	ccr-fad26a43-94u8ir	cb21d6c+	kanaltest	OK	35	lite	samtidig	
+2026-11-27 13:58	ccr-fad26a43-94u8ir	cb21d6c+	nedetest	OK	22	lite	samtidig	
+2026-11-27 13:58	ccr-fad26a43-94u8ir	cb21d6c+	lagrefeiltest	OK	7	lite	samtidig	
+2026-11-27 13:58	ccr-fad26a43-94u8ir	cb21d6c+	hoppskytest	OK	15	lite	samtidig	
+2026-11-27 14:07	ccr-fad26a43-94u8ir	cb21d6c+	sportest	OK	529	3d	alene	
+2026-11-27 15:01	ccr-fad26a43-94u8ir	cb21d6c+	boottest	OK	12	lite	samtidig	
+2026-11-27 15:03	ccr-fad26a43-94u8ir	cb21d6c+	starttest	OK	128	lite	samtidig	
+2026-11-27 15:03	ccr-fad26a43-94u8ir	cb21d6c+	bootgtest	OK	102	lite	samtidig	
+2026-11-27 15:03	ccr-fad26a43-94u8ir	cb21d6c+	jukseboot	OK	11	lite	samtidig	
+2026-11-27 15:03	ccr-fad26a43-94u8ir	cb21d6c+	savestest	OK	8	lite	samtidig	
+2026-11-27 15:03	ccr-fad26a43-94u8ir	cb21d6c+	trip2	OK	12	lite	samtidig	
+2026-11-27 15:03	ccr-fad26a43-94u8ir	cb21d6c+	worldtest	OK	19	lite	samtidig	
+2026-11-27 15:03	ccr-fad26a43-94u8ir	cb21d6c+	havnstengt	OK	11	lite	samtidig	
+2026-11-27 15:04	ccr-fad26a43-94u8ir	cb21d6c+	planhjem	OK	16	lite	samtidig	
+2026-11-27 15:04	ccr-fad26a43-94u8ir	cb21d6c+	kalendertest	OK	14	lite	samtidig	
+2026-11-27 15:04	ccr-fad26a43-94u8ir	cb21d6c+	hopptest	OK	8	lite	samtidig	
+2026-11-27 15:04	ccr-fad26a43-94u8ir	cb21d6c+	fasittest	OK	45	lite	samtidig	
+2026-11-27 15:04	ccr-fad26a43-94u8ir	cb21d6c+	hoppskytest	OK	24	lite	samtidig	
+2026-11-27 14:16	ccr-5e1ba2f4-pusvyd	7aa02fe+	dbg23o	OK	116	3d	alene	
+2026-11-27 14:50	ccr-5e1ba2f4-pusvyd	17e452a+	npctest	OK	11	lite	samtidig	
+2026-11-27 14:52	ccr-5e1ba2f4-pusvyd	17e452a+	kaiover	OK	129	lite	samtidig	
+2026-11-27 16:22	ccr-26223d0c-yhvnxv	5dc9b93+	admintest	OK	18	lite	samtidig	
+2026-11-27 16:22	ccr-26223d0c-yhvnxv	5dc9b93+	cloudtest	FEIL	30	lite	samtidig	avsluttet med kode 1
+2026-11-27 16:37	ccr-26223d0c-yhvnxv	5f65c4e+	turtest	FEIL	6	lite	alene	FEIL moving far makes a new board once a game day, not twice; a season's move from the oldest saves is brought down to two holds; the save comes over to the new
+2026-11-27 16:37	ccr-26223d0c-yhvnxv	5f65c4e+	turtest	OK	6	lite	alene	
+2026-11-27 16:52	ccr-26223d0c-yhvnxv	063d756+	turtest	OK	6	lite	alene	
+2026-11-27 16:41	ccr-fad26a43-94u8ir	355cf44+	boottest	OK	13	lite	samtidig	
+2026-11-27 16:43	ccr-fad26a43-94u8ir	355cf44+	starttest	OK	136	lite	samtidig	
+2026-11-27 16:43	ccr-fad26a43-94u8ir	355cf44+	bootgtest	OK	105	lite	samtidig	
+2026-11-27 16:43	ccr-fad26a43-94u8ir	355cf44+	jukseboot	OK	12	lite	samtidig	
+2026-11-27 16:43	ccr-fad26a43-94u8ir	355cf44+	savestest	OK	8	lite	samtidig	
+2026-11-27 16:43	ccr-fad26a43-94u8ir	355cf44+	trip2	OK	12	lite	samtidig	
+2026-11-27 16:43	ccr-fad26a43-94u8ir	355cf44+	worldtest	OK	20	lite	samtidig	
+2026-11-27 16:43	ccr-fad26a43-94u8ir	355cf44+	havnstengt	OK	12	lite	samtidig	
+2026-11-27 16:43	ccr-fad26a43-94u8ir	355cf44+	planhjem	OK	17	lite	samtidig	
+2026-11-27 16:43	ccr-fad26a43-94u8ir	355cf44+	kalendertest	OK	16	lite	samtidig	
+2026-11-27 16:45	ccr-fad26a43-94u8ir	355cf44+	synctest	OK	77	lite	samtidig	
+2026-11-27 16:45	ccr-fad26a43-94u8ir	355cf44+	cloudtest	OK	34	lite	samtidig	
+2026-11-27 16:45	ccr-fad26a43-94u8ir	355cf44+	tabtest	OK	42	lite	samtidig	
+2026-11-27 16:46	ccr-fad26a43-94u8ir	355cf44+	guesttest	OK	70	lite	samtidig	
+2026-11-27 16:46	ccr-fad26a43-94u8ir	355cf44+	lagrefeiltest	OK	8	lite	samtidig	
+2026-11-27 16:46	ccr-fad26a43-94u8ir	355cf44+	hoppskytest	OK	34	lite	samtidig	
+2026-11-27 14:14	ccr-b7b2f394-jdf54x	46aad05+	worktest	OK	11	lite	samtidig	
+2026-11-27 14:14	ccr-b7b2f394-jdf54x	46aad05+	trip2	OK	14	lite	samtidig	
+2026-11-27 14:15	ccr-b7b2f394-jdf54x	46aad05+	docktest	OK	68	lite	samtidig	
+2026-11-27 14:16	ccr-5e1ba2f4-pusvyd	7aa02fe+	dbg23o	OK	116	3d	alene	
+2026-11-27 14:50	ccr-5e1ba2f4-pusvyd	17e452a+	npctest	OK	11	lite	samtidig	
+2026-11-27 14:52	ccr-5e1ba2f4-pusvyd	17e452a+	kaiover	OK	129	lite	samtidig	
+2026-11-27 16:59	ccr-b7b2f394-jdf54x	f05556a	worktest	OK	14	lite	samtidig	
+2026-11-27 16:59	ccr-b7b2f394-jdf54x	f05556a	trip2	OK	17	lite	samtidig	
+2026-11-27 17:14	ccr-3d087977-h7z0iw	ad2f741+	geartest	OK	26	lite	samtidig	
+2026-11-27 17:14	ccr-3d087977-h7z0iw	ad2f741+	autolinetest	OK	10	lite	samtidig	
+2026-11-27 17:14	ccr-3d087977-h7z0iw	ad2f741+	snokrabbetest	OK	11	lite	samtidig	
+2026-11-27 17:14	ccr-3d087977-h7z0iw	ad2f741+	bktest	OK	13	lite	samtidig	
+2026-11-27 17:14	ccr-3d087977-h7z0iw	ad2f741+	caretest	OK	5	lite	samtidig	
+2026-11-27 17:14	ccr-3d087977-h7z0iw	ad2f741+	krabbefabrikktest	OK	19	lite	samtidig	
+2026-11-27 17:14	ccr-3d087977-h7z0iw	ad2f741+	trip2	OK	11	lite	samtidig	
+2026-11-27 17:14	ccr-3d087977-h7z0iw	ad2f741+	decktest	OK	5	lite	samtidig	
+2026-11-27 17:14	ccr-3d087977-h7z0iw	ad2f741+	tutfull	OK	5	lite	samtidig	
+2026-11-27 17:14	ccr-3d087977-h7z0iw	ad2f741+	driftsplan2kyst	OK	0	lite	samtidig	
+2026-11-27 17:16	ccr-3d087977-h7z0iw	ad2f741+	driftsplan2test	OK	90	lite	alene	
+2026-11-27 17:24	ccr-3d087977-h7z0iw	54d10d1+	geartest	OK	27	lite	samtidig	
+2026-11-27 17:24	ccr-3d087977-h7z0iw	54d10d1+	autolinetest	OK	10	lite	samtidig	
+2026-11-27 17:24	ccr-3d087977-h7z0iw	54d10d1+	snokrabbetest	OK	11	lite	samtidig	
+2026-11-27 17:24	ccr-3d087977-h7z0iw	54d10d1+	bktest	OK	13	lite	samtidig	
+2026-11-27 17:24	ccr-3d087977-h7z0iw	54d10d1+	caretest	OK	5	lite	samtidig	
+2026-11-27 17:25	ccr-3d087977-h7z0iw	54d10d1+	krabbefabrikktest	OK	20	lite	samtidig	
+2026-11-27 17:25	ccr-3d087977-h7z0iw	54d10d1+	trip2	OK	12	lite	samtidig	
+2026-11-27 17:26	ccr-3d087977-h7z0iw	54d10d1+	driftsplan2test	OK	91	lite	alene	
+2026-11-27 17:13	ccr-26223d0c-yhvnxv	d0761e2+	turtest	OK	6	lite	samtidig	
+2026-11-27 17:13	ccr-26223d0c-yhvnxv	d0761e2+	admintest	OK	15	lite	samtidig	
+2026-11-27 17:13	ccr-26223d0c-yhvnxv	d0761e2+	cloudtest	FEIL	26	lite	samtidig	avsluttet med kode 1
+2026-11-28 00:31	ccr-5e1ba2f4-pusvyd	a395c50+	boottest	OK	12	lite	samtidig	
+2026-11-28 00:31	ccr-5e1ba2f4-pusvyd	a395c50+	trip2	OK	12	lite	samtidig	
+2026-11-28 00:35	ccr-5e1ba2f4-pusvyd	a395c50+	dyntest	FEIL	254	lite	samtidig	FEIL the tactical diameter is under 7.5 lengths and the advance under 7 (IMO asks 5 and 4.5 of ships over 100 m; the planing boats and the big ones run wide int
+2026-11-28 00:35	ccr-5e1ba2f4-pusvyd	a395c50+	autonavtest	OK	25	lite	samtidig	
+2026-11-28 00:53	ccr-5e1ba2f4-pusvyd	05697e7+	boottest	OK	36	lite	samtidig	
+2026-11-28 00:53	ccr-5e1ba2f4-pusvyd	05697e7+	trip2	OK	28	lite	samtidig	
+2026-11-28 00:53	ccr-5e1ba2f4-pusvyd	05697e7+	autonavtest	OK	63	lite	samtidig	
+2026-11-28 00:53	ccr-5e1ba2f4-pusvyd	05697e7+	autonav2	OK	40	lite	samtidig	
+2026-11-28 01:30	ccr-5e1ba2f4-pusvyd	e297d34+	boottest	OK	13	lite	samtidig	
+2026-11-28 01:30	ccr-5e1ba2f4-pusvyd	e297d34+	trip2	OK	13	lite	samtidig	
+2026-11-28 01:30	ccr-5e1ba2f4-pusvyd	e297d34+	autonavtest	OK	25	lite	samtidig	
+2026-11-28 01:30	ccr-5e1ba2f4-pusvyd	e297d34+	autonav2	OK	13	lite	samtidig	
+2026-11-28 09:21	ccr-7be08e09-unmpq1	056934c3+	worktest	OK	10	lite	samtidig	
+2026-11-28 09:21	ccr-7be08e09-unmpq1	056934c3+	caretest	OK	8	lite	samtidig	
+2026-11-28 09:22	ccr-7be08e09-unmpq1	056934c3+	rorbutest	OK	17	lite	samtidig	
+2026-11-28 09:22	ccr-7be08e09-unmpq1	056934c3+	sleeptest	OK	14	lite	samtidig	
+2026-11-28 09:22	ccr-7be08e09-unmpq1	056934c3+	bunktest	OK	8	lite	samtidig	
+2026-11-28 09:22	ccr-7be08e09-unmpq1	056934c3+	selfcrew	OK	10	lite	samtidig	
+2026-11-28 09:22	ccr-7be08e09-unmpq1	056934c3+	decktest	OK	8	lite	samtidig	
+2026-11-28 09:22	ccr-7be08e09-unmpq1	056934c3+	trip2	OK	13	lite	samtidig	
+2026-11-28 09:24	ccr-7be08e09-unmpq1	056934c3+	driftsplan2test	OK	101	lite	alene	
+2026-11-28 09:38	ccr-7be08e09-unmpq1	41d0e59b+	worktest	OK	9	lite	samtidig	
+2026-11-28 09:38	ccr-7be08e09-unmpq1	41d0e59b+	caretest	OK	6	lite	samtidig	
+2026-11-28 09:38	ccr-7be08e09-unmpq1	41d0e59b+	rorbutest	OK	15	lite	samtidig	
+2026-11-28 09:38	ccr-7be08e09-unmpq1	41d0e59b+	sleeptest	OK	12	lite	samtidig	
+2026-11-28 09:38	ccr-7be08e09-unmpq1	41d0e59b+	bunktest	OK	7	lite	samtidig	
+2026-11-28 09:38	ccr-7be08e09-unmpq1	41d0e59b+	selfcrew	OK	8	lite	samtidig	
+2026-11-28 09:39	ccr-7be08e09-unmpq1	41d0e59b+	decktest	OK	7	lite	samtidig	
+2026-11-28 09:39	ccr-7be08e09-unmpq1	41d0e59b+	trip2	OK	12	lite	samtidig	
+2026-11-28 09:40	ccr-7be08e09-unmpq1	41d0e59b+	driftsplan2test	OK	99	lite	alene	
+2026-11-28 08:52	ccr-5e1ba2f4-pusvyd	59809d92+	boottest	OK	35	lite	samtidig	
+2026-11-28 08:52	ccr-5e1ba2f4-pusvyd	59809d92+	trip2	OK	24	lite	samtidig	
+2026-11-28 08:52	ccr-5e1ba2f4-pusvyd	59809d92+	havkart	OK	35	lite	samtidig	
+2026-11-28 08:54	ccr-5e1ba2f4-pusvyd	59809d92+	charttest	FEIL	109	lite	alene	FEIL det første bildet (grove fliser) kommer innen 0,6 s på hvert nivå med CPU strupet 4x  {'hele landet': 737, 'regionen': 130, 'fjorden': 22, 'havna': 69}
+2026-11-28 09:55	ccr-7be08e09-unmpq1	e9a24cc9+	worktest	OK	14	lite	samtidig	
+2026-11-28 09:55	ccr-7be08e09-unmpq1	e9a24cc9+	caretest	OK	11	lite	samtidig	
+2026-11-28 09:55	ccr-7be08e09-unmpq1	e9a24cc9+	rorbutest	OK	15	lite	samtidig	
+2026-11-28 09:55	ccr-7be08e09-unmpq1	e9a24cc9+	sleeptest	OK	12	lite	samtidig	
+2026-11-28 12:52	ccr-5e1ba2f4-pusvyd	8740afb7+	boottest	OK	16	lite	samtidig	
+2026-11-28 12:52	ccr-5e1ba2f4-pusvyd	8740afb7+	trip2	OK	15	lite	samtidig	
+2026-11-28 12:52	ccr-5e1ba2f4-pusvyd	8740afb7+	havkart	OK	18	lite	samtidig	
+2026-11-28 12:57	ccr-5e1ba2f4-pusvyd	8740afb7+	charttest	OK	54	lite	alene	
+2026-11-29 21:40	ccr-b7b2f394-jdf54x	9e19bde+	guidetest	OK	9	lite	samtidig	
+2026-11-29 21:40	ccr-b7b2f394-jdf54x	9e19bde+	hbtest	OK	16	lite	samtidig	
+2026-11-29 21:41	ccr-b7b2f394-jdf54x	9e19bde+	guidetest	OK	8	lite	alene	
+2026-11-29 21:46	ccr-b7b2f394-jdf54x	04ab0ef	geartest	OK	30	lite	samtidig	
+2026-11-29 21:46	ccr-b7b2f394-jdf54x	04ab0ef	selltest	LES	12	lite	samtidig	
+2026-11-29 21:46	ccr-b7b2f394-jdf54x	04ab0ef	trip2	OK	12	lite	samtidig	
+2026-11-29 21:48	ccr-b7b2f394-jdf54x	05c67b9+	guidetest	OK	8	lite	alene	
+2026-11-29 21:48	ccr-b7b2f394-jdf54x	05c67b9+	guidetest	OK	9	lite	alene	
+2026-11-29 21:49	ccr-b7b2f394-jdf54x	2da8cc6+	guidetest	OK	10	lite	samtidig	
+2026-11-29 21:49	ccr-b7b2f394-jdf54x	2da8cc6+	trip2	OK	13	lite	samtidig	
+2026-11-29 22:08	ccr-b7b2f394-jdf54x	f4ccca3+	guidetest	OK	10	lite	samtidig	
+2026-11-29 22:08	ccr-b7b2f394-jdf54x	f4ccca3+	geartest	FEIL	29	lite	samtidig	FEIL line: a day gives more than twice four hours; after two days the amphipods have taken much of it
+2026-11-29 22:08	ccr-b7b2f394-jdf54x	f4ccca3+	trip2	OK	12	lite	samtidig	
+2026-11-29 22:08	ccr-b7b2f394-jdf54x	f4ccca3+	autolinetest	OK	10	lite	samtidig	
+2026-11-29 22:10	ccr-b7b2f394-jdf54x	ab88c77	driftsplan2test	OK	97	lite	alene	
+2026-11-29 22:15	ccr-b7b2f394-jdf54x	ab88c77+	geartest	OK	27	lite	samtidig	
+2026-11-29 22:15	ccr-b7b2f394-jdf54x	ab88c77+	guidetest	OK	10	lite	samtidig	
+2026-11-29 22:23	ccr-b7b2f394-jdf54x	0a3e78a+	guidetest	OK	9	lite	samtidig	
+2026-11-29 22:23	ccr-b7b2f394-jdf54x	0a3e78a+	driftsplan3test	FEIL	33	lite	samtidig	FEIL F a haul under half of the field's first: she searches again and the field moves before the nets go out [0, 1, 1]
+2026-11-29 22:41	ccr-b7b2f394-jdf54x	cbfbbb1+	driftsplan3test	OK	33	lite	alene	
+2026-11-30 14:56	ccr-26223d0c-yhvnxv	314b714+	admintest	OK	19	lite	samtidig	
+2026-11-30 14:56	ccr-26223d0c-yhvnxv	314b714+	korrtest	OK	10	lite	samtidig	
+2026-11-30 14:57	ccr-26223d0c-yhvnxv	314b714+	korrtest	OK	5	lite	alene	
+2026-11-30 14:57	ccr-26223d0c-yhvnxv	314b714+	korrtest	OK	5	lite	alene	
+2026-11-30 14:57	ccr-26223d0c-yhvnxv	314b714+	korrtest	FEIL	5	lite	alene	FEIL the account set back by the server: told done, the note laid, the account's save loaded and nothing saved over it; the row after it waits for the next star
+2026-11-30 14:57	ccr-26223d0c-yhvnxv	314b714+	admintest	OK	14	lite	alene	
+2026-11-30 15:10	ccr-26223d0c-yhvnxv	20f12be+	korrtest	FEIL	8	lite	samtidig	FEIL the company set back by the admin: one sjark, the cash and the loan from the books, said once, saved and told; the second round does nothing again {'type':
+2026-11-30 15:10	ccr-26223d0c-yhvnxv	20f12be+	admintest	OK	16	lite	samtidig	
+2026-11-30 15:10	ccr-26223d0c-yhvnxv	20f12be+	korrtest	OK	5	lite	alene	
+2026-11-30 15:21	ccr-26223d0c-yhvnxv	20f12be+	korrtest	FEIL	5	lite	samtidig	FEIL the account set back by the server: told done, the note laid, the account's save loaded and nothing saved over it; the row after it waits for the next star
+2026-11-30 15:21	ccr-26223d0c-yhvnxv	20f12be+	admintest	OK	15	lite	samtidig	
+2026-11-30 15:21	ccr-26223d0c-yhvnxv	20f12be+	cloudtest	OK	29	lite	samtidig	
+2026-11-30 15:22	ccr-26223d0c-yhvnxv	20f12be+	synctest	OK	72	lite	samtidig	
+2026-11-30 15:22	ccr-26223d0c-yhvnxv	20f12be+	korrtest	OK	4	lite	alene	
+2026-11-30 15:27	ccr-26223d0c-yhvnxv	20f12be+	admintest	OK	14	lite	alene	
+2026-11-30 13:26	ccr-b7b2f394-jdf54x	f977947+	kvfulltest	FEIL	17	lite	alene	FEIL lukket gruppe, fartøykvoten full: kortet står øverst med hyse og sei, ferskfiskordningen, ny kvote og knappene til Redskap og Kvotemarkedet  {"lim": 22341,
+2026-11-30 13:26	ccr-b7b2f394-jdf54x	f977947+	kvfulltest	FEIL	11	lite	alene	FEIL knappen åpner Fiskeguiden på fanen Redskap, med «Vil du unngå torsk?»
+2026-11-30 13:26	ccr-b7b2f394-jdf54x	f977947+	kvfulltest	OK	11	lite	alene	
+2026-11-30 13:27	ccr-b7b2f394-jdf54x	f977947+	kvfulltest	OK	13	lite	samtidig	
+2026-11-30 13:27	ccr-b7b2f394-jdf54x	f977947+	quotatest	OK	8	lite	samtidig	
+2026-11-30 13:27	ccr-b7b2f394-jdf54x	f977947+	guidetest	OK	9	lite	samtidig	
+2026-11-30 13:29	ccr-b7b2f394-jdf54x	279b99f	kvfulltest	OK	11	lite	alene	
+2026-11-30 13:33	ccr-b7b2f394-jdf54x	279b99f+	simday	LES	16	lite	samtidig	
+2026-11-30 13:33	ccr-b7b2f394-jdf54x	279b99f+	calib	LES	18	lite	samtidig	
+2026-11-30 13:33	ccr-b7b2f394-jdf54x	279b99f+	kvtest	LES	21	lite	samtidig	
+2026-11-30 13:34	ccr-b7b2f394-jdf54x	279b99f+	geartest	OK	59	lite	samtidig	
+2026-11-30 13:34	ccr-b7b2f394-jdf54x	279b99f+	bktest	OK	22	lite	samtidig	
+2026-11-30 13:34	ccr-b7b2f394-jdf54x	279b99f+	jigalongtest	OK	16	lite	samtidig	
+2026-11-30 13:35	ccr-b7b2f394-jdf54x	279b99f+	progweek	LES	62	lite	samtidig	
+2026-11-30 13:35	ccr-b7b2f394-jdf54x	279b99f+	guidetest	OK	18	lite	samtidig	
+2026-11-30 13:39	ccr-b7b2f394-jdf54x	279b99f+	kvfulltest	OK	11	lite	alene	
+2026-11-30 13:50	ccr-b7b2f394-jdf54x	4af3da8	havplantest	FEIL	1287	lite	samtidig	FEIL the week played as catchUp plays it (the game closed): 44093 kg against 36988 kg open, 19.2 %
+2026-11-30 13:50	ccr-b7b2f394-jdf54x	4af3da8	driftsplan2kyst	FEIL	114	lite	samtidig	FEIL Bergen: garn, 2 day(s) closed: set, hauled after the soak, landed, and the plan still on; out once a day [[], [], {'D1': 2}, None]
+2026-11-30 13:59	ccr-b7b2f394-jdf54x	4af3da8	autolinetest	FEIL	20	lite	alene	FEIL artsmiksen mot sedlene: {"torsk": 20.2, "hyse": 20.7, "sei": 0.8, "lyr": 0, "lange": 27.1, "brosme": 24.7, "uer": 0.6, "kveite": 0.5, "blakveite": 5.4}
+2026-11-30 14:00	ccr-b7b2f394-jdf54x	4af3da8+	autolinetest	OK	10	lite	alene	
+2026-11-30 14:03	ccr-b7b2f394-jdf54x	4af3da8+	driftsplan2kyst	FEIL	100	lite	samtidig	FEIL M a trip of three days: home only on the last night, out from home once (she started at the plant) [[], ['D1 22:08 -:port@mF771?dep#10', 'D2 22:08 -:port@m
+2026-11-30 14:03	ccr-b7b2f394-jdf54x	4af3da8+	driftsplan3test	OK	34	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	driftsplan2kyst	OK	112	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	autolinetest	OK	12	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	fabrikktest	OK	16	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	geartest	FEIL	33	lite	samtidig	FEIL standing plan: the net station is hauled and set again every day, and the catch is landed
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	guidetest	OK	10	lite	samtidig	
+2026-11-30 14:14	ccr-b7b2f394-jdf54x	4af3da8+	simday	LES	8	lite	samtidig	
+2026-11-30 14:15	ccr-b7b2f394-jdf54x	4af3da8+	geartest	OK	30	lite	alene	
+2026-11-30 14:17	ccr-b7b2f394-jdf54x	4d395c4+	guidetest	FEIL	9	lite	alene	FEIL the gear tab lists eight gears, the cod nets and the jig marked «mye torsk», the floating net, the haddock line and the halibut pilk «lite torsk» {'jig': '
+2026-11-30 14:18	ccr-b7b2f394-jdf54x	4d395c4+	guidetest	OK	9	lite	alene	
+2026-11-30 14:25	ccr-b7b2f394-jdf54x	4d395c4+	guidetest	OK	12	lite	samtidig	
+2026-11-30 14:25	ccr-b7b2f394-jdf54x	4d395c4+	caretest	OK	9	lite	samtidig	
+2026-11-30 14:25	ccr-b7b2f394-jdf54x	4d395c4+	jigalongtest	OK	9	lite	samtidig	
+2026-11-30 14:26	ccr-b7b2f394-jdf54x	4d395c4+	docktest	OK	70	lite	samtidig	
+2026-11-30 14:36	ccr-b7b2f394-jdf54x	2ccc2fc+	havplantest	FEIL	1191	lite	alene	FEIL a week on the plan catches as a week by hand on the same fields (within 15 %): 51223 kg against 44132 kg, 16.1 %
+2026-11-30 14:36	ccr-b7b2f394-jdf54x	2ccc2fc+	driftsplan3test	OK	35	lite	samtidig	
+2026-11-30 14:36	ccr-b7b2f394-jdf54x	2ccc2fc+	docktest	OK	71	lite	samtidig	
+2026-11-30 14:36	ccr-b7b2f394-jdf54x	2ccc2fc+	guidetest	OK	9	lite	samtidig	
+2026-11-30 14:50	ccr-b7b2f394-jdf54x	6d4d7e4+	autolinetest	OK	13	lite	samtidig	
+2026-11-30 14:50	ccr-b7b2f394-jdf54x	6d4d7e4+	fabrikktest	OK	18	lite	samtidig	
+2026-11-30 15:11	ccr-b7b2f394-jdf54x	eeba758	havplantest	OK	1102	lite	alene	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	simday	LES	8	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	calib	LES	9	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	kvtest	LES	9	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	geartest	OK	35	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	guidetest	OK	11	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	jigalongtest	OK	8	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	autolinetest	OK	12	lite	samtidig	
+2026-11-30 15:45	ccr-b7b2f394-jdf54x	ccb88d5+	progweek	LES	34	lite	samtidig	
+2026-11-30 15:49	ccr-b7b2f394-jdf54x	ccb88d5+	simday	LES	7	lite	samtidig	
+2026-11-30 15:49	ccr-b7b2f394-jdf54x	ccb88d5+	guidetest	OK	9	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	geartest	OK	29	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	jigalongtest	OK	7	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	autolinetest	OK	10	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	kvtest	LES	7	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	calib	LES	6	lite	samtidig	
+2026-11-30 16:06	ccr-b7b2f394-jdf54x	2381632+	simday	LES	8	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	progweek	LES	39	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	guidetest	OK	9	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	geartest	OK	32	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	jigalongtest	OK	6	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	autolinetest	OK	11	lite	samtidig	
+2026-11-30 15:32	ccr-26223d0c-yhvnxv	b2a6dd9+	korrtest	OK	5	lite	samtidig	
+2026-11-30 15:32	ccr-26223d0c-yhvnxv	b2a6dd9+	admintest	OK	14	lite	samtidig	
+2026-12-01 08:15	ccr-26223d0c-arbeid	8e4bce7+	worktest	OK	14	lite	samtidig	
+2026-12-01 08:15	ccr-26223d0c-arbeid	8e4bce7+	decktest	OK	12	lite	samtidig	
+2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	opsowntest	OK	19	lite	samtidig	
+2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	selfcrew	OK	9	lite	samtidig	
+2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	opptest	OK	44	lite	samtidig	
+2026-12-01 15:29	ccr-26223d0c-ban	741c6d1+	tabtest	OK	50	lite	samtidig	
+2026-12-01 15:29	ccr-26223d0c-ban	741c6d1+	synctest	OK	82	lite	samtidig	
+2026-12-01 15:29	ccr-26223d0c-ban	741c6d1+	cloudtest	OK	32	lite	samtidig	
+2026-12-01 15:30	ccr-26223d0c-ban	741c6d1+	errtest	OK	25	lite	samtidig	
+2026-12-01 15:30	ccr-26223d0c-ban	741c6d1+	guesttest	OK	70	lite	samtidig	
+2026-12-01 15:30	ccr-26223d0c-ban	741c6d1+	pwatest	OK	35	lite	samtidig	
+2026-12-01 15:30	ccr-26223d0c-ban	741c6d1+	boottest	OK	13	lite	samtidig	
+2026-12-01 15:31	ccr-26223d0c-ban	741c6d1+	pushtest	OK	26	lite	samtidig	
+2026-12-01 15:33	ccr-26223d0c-ban	cbfd69d	starttest	OK	164	lite	samtidig	
+2026-12-01 15:33	ccr-26223d0c-ban	cbfd69d	bootgtest	OK	107	lite	samtidig	
+2026-12-01 15:34	ccr-26223d0c-ban	cbfd69d	hengtest	OK	104	lite	samtidig	
+2026-12-01 15:34	ccr-26223d0c-ban	cbfd69d	vervtest	OK	8	lite	samtidig	
+2026-12-01 15:34	ccr-26223d0c-ban	cbfd69d	kanaltest	OK	40	lite	samtidig	
+2026-12-01 15:34	ccr-26223d0c-ban	cbfd69d	nedetest	OK	23	lite	samtidig	
+2026-12-01 15:34	ccr-26223d0c-ban	cbfd69d	lagrefeiltest	OK	9	lite	samtidig	
+2026-12-01 15:35	ccr-26223d0c-ban	cbfd69d	hoppskytest	OK	37	lite	samtidig	
+2026-12-01 15:35	ccr-26223d0c-ban	cbfd69d	peergear	OK	6	lite	samtidig	
+2026-12-01 15:35	ccr-26223d0c-ban	cbfd69d	eventtest	OK	7	lite	samtidig	
+2026-12-01 15:35	ccr-26223d0c-ban	cbfd69d	rttest	OK	48	lite	samtidig	
+2026-12-01 15:35	ccr-26223d0c-ban	cbfd69d	korrtest	OK	5	lite	samtidig	
+2026-12-01 15:37	ccr-26223d0c-ban	cbfd69d	sqltest	OK	100	lite	samtidig	
+2026-12-01 15:48	ccr-26223d0c-ban	2cdc7b8	sportest	OK	668	3d	alene	
+2026-12-01 16:09	ccr-b7b2f394-jdf54x	61ddc78+	guidetest	FEIL	7	lite	samtidig	avsluttet med kode 1
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	docktest	OK	70	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	caretest	OK	6	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	quotatest	OK	7	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	kvfulltest	OK	11	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	selltest	LES	12	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	rectest	FEIL	6	lite	samtidig	FEIL an old S.trophies is folded into the records (the biggest of each species), and the dream fish is dropped
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	jigalongtest	OK	7	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	geartest	OK	34	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	simday	LES	8	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	worktest	OK	9	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	decktest	OK	7	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	turtest	OK	8	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	kystkarttest	OK	16	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	crewlifetest	OK	10	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	heatpick	OK	7	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	trip2	OK	13	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee+	guidetest	FEIL	7	lite	samtidig	avsluttet med kode 1
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee+	rectest	OK	7	lite	samtidig	
+2026-12-01 16:12	ccr-b7b2f394-jdf54x	5024eee+	guidetest	FEIL	8	lite	alene	FEIL the app is on the home screen and opens on this month: ten species, twelve month chips [True, 11, 12, 1]
+2026-12-01 16:12	ccr-b7b2f394-jdf54x	5024eee+	guidetest	OK	9	lite	alene	
+2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	guidetest	OK	10	lite	samtidig	
+2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	rectest	OK	7	lite	samtidig	
+2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	kvfulltest	OK	10	lite	samtidig	
+2026-12-01 16:26	ccr-b7b2f394-jdf54x	9ba7c5d+	guidetest	OK	11	lite	samtidig	
+2026-12-01 16:26	ccr-b7b2f394-jdf54x	9ba7c5d+	heatpick	FEIL	8	lite	samtidig	FEIL the sounder samples each species on its own and the sum of all is as before (22.4578, 22.4578)
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	docktest	OK	71	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	kvfulltest	OK	11	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	quotatest	OK	7	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	selltest	LES	12	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	trip2	OK	13	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	worktest	OK	10	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	crewlifetest	OK	10	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	jigalongtest	OK	8	lite	samtidig	
+2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	driftsplan3test	OK	34	lite	samtidig	
+2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	turtest	OK	9	lite	samtidig	
+2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	heatpick	OK	6	lite	alene	
+2026-12-01 20:45	ccr-26223d0c-fiks	2a540a15+	cloudtest	OK	33	lite	samtidig	
+2026-12-01 20:45	ccr-26223d0c-fiks	2a540a15+	lagrefeiltest	OK	8	lite	samtidig	
+2026-12-01 20:46	ccr-26223d0c-fiks	76c6adcc	cloudtest	OK	36	lite	samtidig	
+2026-12-01 20:46	ccr-26223d0c-fiks	76c6adcc	lagrefeiltest	OK	9	lite	samtidig	
+2026-12-01 20:46	ccr-26223d0c-fiks	76c6adcc	korrtest	OK	7	lite	samtidig	
+2026-12-01 20:47	ccr-26223d0c-fiks	76c6adcc	synctest	OK	78	lite	samtidig	
+2026-12-01 20:47	ccr-26223d0c-fiks	76c6adcc	tabtest	OK	49	lite	samtidig	
+2026-12-01 20:50	ccr-26223d0c-fiks	76c6adcc	starttest	OK	185	lite	samtidig	
+2026-12-01 20:50	ccr-26223d0c-fiks	76c6adcc	guesttest	OK	77	lite	samtidig	
+2026-12-01 20:50	ccr-26223d0c-fiks	76c6adcc	boottest	OK	18	lite	samtidig	
+2026-12-01 20:50	ccr-26223d0c-fiks	76c6adcc	errtest	OK	28	lite	samtidig	
+2026-12-01 20:50	ccr-26223d0c-fiks	76c6adcc	eventtest	OK	10	lite	samtidig	
+2026-12-01 20:51	ccr-26223d0c-fiks	76c6adcc	hengtest	OK	105	lite	samtidig	
+2026-12-01 20:51	ccr-26223d0c-fiks	76c6adcc	pushtest	OK	24	lite	samtidig	
+2026-12-01 20:51	ccr-26223d0c-fiks	76c6adcc	pwatest	OK	37	lite	samtidig	
+2026-12-01 20:52	ccr-26223d0c-fiks	76c6adcc	kanaltest	OK	39	lite	samtidig	
+2026-12-01 20:52	ccr-26223d0c-fiks	76c6adcc	nedetest	OK	23	lite	samtidig	
+2026-12-01 20:52	ccr-26223d0c-fiks	76c6adcc	rttest	OK	47	lite	samtidig	
+2026-12-01 20:52	ccr-26223d0c-fiks	76c6adcc	vervtest	OK	8	lite	samtidig	
+2026-12-01 20:52	ccr-26223d0c-fiks	76c6adcc	hoppskytest	OK	35	lite	samtidig	
+2026-12-01 20:52	ccr-26223d0c-fiks	76c6adcc	peergear	OK	7	lite	samtidig	
+2026-12-01 20:54	ccr-26223d0c-fiks	76c6adcc+	csptest	OK	91	lite	samtidig	
+2026-12-01 21:05	ccr-26223d0c-fiks	76c6adcc+	sportest	OK	683	3d	alene	
+2026-12-01 21:06	ccr-26223d0c-fiks	76c6adcc+	korrtest	OK	7	lite	samtidig	
+2026-12-01 21:06	ccr-26223d0c-fiks	76c6adcc+	cloudtest	OK	34	lite	samtidig	
+2026-12-01 21:06	ccr-26223d0c-fiks	76c6adcc+	lagrefeiltest	OK	8	lite	samtidig	
+2026-12-01 21:06	ccr-26223d0c-fiks	76c6adcc+	admintest	OK	16	lite	samtidig	

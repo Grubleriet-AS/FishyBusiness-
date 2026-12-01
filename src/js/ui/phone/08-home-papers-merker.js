@@ -21,14 +21,17 @@
       '<div class="ph-grid">' + grp.filter(x => x[3].length).map(([k, no, en, as]) => '<section class="ph-grp" data-g="' + k + '"><h5>' + L(no, en) + '</h5><div class="ph-tiles">' + as.map(tile).join('') + '</div></section>').join('') + '</div></div>';
   }
   // «Nå» on the home screen (U7, docs/planer/ui-redesign.md, V4 A): the phone answers before it is asked. Each card opens the app that has
-  // the rest: the rules where the boat is (Regler), the best price for cod among the nearest plants (Salgslaget), and the company when it
+  // the rest: the rules where the boat is (Regler), the best price for cod among the nearest plants (Kvote › Priser), and the company when it
   // needs you (Rederi). Spilltest 2: the Regler and Kvote apps were never opened, though their content was what the player needed
   function nowCards(na){
     const out = [], b = S.boat;
-    try { if (b.status !== 'port' && typeof RU !== 'undefined' && RU.ok){ const r = ruNow(), it = r.items.find(i => i.v === r.v && i.v !== 'ok');
+    try { if (b.status !== 'port' && typeof RU !== 'undefined' && RU.ok){ const r = rmNow(), it = r.top || r.items.find(i => i.v === r.v && i.v !== 'ok');
       out.push('<button class="ph-now ' + (r.v === 'no' ? 'r2' : r.v === 'warn' ? 'r1' : 'r0') + '" data-pa="open" data-a="regler"><span>' + L('Regler her', 'Rules here') + '</span><b>' + (r.v === 'no' ? '✕ ' : r.v === 'warn' ? '! ' : '✓ ') + (it ? ruShort(it) : L('Du kan fiske her', 'You may fish here')) + '</b></button>'); } } catch (e){}
+    // the cod this year (steg 150; the card «Kvote: 0 av 4,3 t» of ui-redesign.md, never built): landed against the limit now, in the meter's colour
+    try { const qr = hudQuota(); if (qr && qr.kind !== 'by' && isFinite(qr.limit) && qr.limit > 0) out.push('<button class="ph-now ' + (quotaCls(qr) || 'r0') + '" data-pa="open" data-a="kvote" data-s="mine"><span>' + L('Torsk i år', 'Cod this year') + '</span><b>' + fmt(qr.used / 1000, 1) + L(' av ', ' of ') + fmt(qr.limit / 1000, 1) + ' t' + (qr.aboard > 0.5 ? L(' · ' + fmt(qr.aboard, 0) + ' kg om bord', ' · ' + fmt(qr.aboard, 0) + ' kg aboard') : '') + '</b></button>');
+      else if (qr && qr.kind === 'by') out.push('<button class="ph-now r1" data-pa="open" data-a="kvote" data-s="mine"><span>' + L('Torsk i år', 'Cod this year') + '</span><b>' + (qr.why === 'owner' ? L('Bare bifangst: du er ikke om bord', 'Bycatch only: you are not aboard') : L('Bare bifangst: båten har ingen kvote', 'Bycatch only: the boat has no quota')) + '</b></button>'); } catch (e){}
     try { const H = S.t / 60, best = plantsNear(b.pos, 4).map(x => ({pt:x.pt, v:price(x.pt, 'torsk', H)})).sort((a, c) => c.v - a.v)[0];
-      if (best) out.push('<button class="ph-now" data-pa="open" data-a="salg"><span>' + L('Best betalt torsk', 'Best price for cod') + '</span><b>' + fmt(best.v, 2) + ' kr/kg · ' + best.pt.name + '</b></button>'); } catch (e){}
+      if (best) out.push('<button class="ph-now" data-pa="open" data-a="kvote" data-s="pris"><span>' + L('Best betalt torsk', 'Best price for cod') + '</span><b>' + fmt(best.v, 2) + ' kr/kg · ' + best.pt.name + '</b></button>'); } catch (e){}
     if (na > 0 && rederiOpen()) out.push('<button class="ph-now r1" data-pa="open" data-a="rederi"><span>' + L('Rederiet', 'The company') + '</span><b>' + L('Trenger deg (' + na + ')', 'Needs you (' + na + ')') + '</b></button>');
     return out.length ? '<div class="ph-nowc">' + out.join('') + '</div>' : '';
   }
@@ -65,7 +68,7 @@
   // the papers a fisher carries, shown where they matter (Jonas 09.10.2026: the Sjømann app is gone): blad B and the permit in the Kvote
   // app, the business there too until the Rederi app opens (rederiOpen), then in Rederi. The made-up certificates (health, safety course, skipper, SRC) are no longer shown.
   const papWho = () => S.company ? L('Skipper i ', 'Skipper of ') + S.company : L('Skipper på «', 'Skipper of the «') + (S.boatName || 'Havbris') + '»';
-  const papCard = (col, title, rows, note) => '<div class="ph-card papc"><div class="pap-h" style="background:' + col + '">' + title + '</div>' + rows.map(([a, b]) => kv(a, b)).join('') + (note ? '<p class="ph-note">' + note + '</p>' : '') + '</div>';
+  const papCard = (col, title, rows, note) => '<div class="ph-card papc"><div class="pap-h" style="background:' + col + '">' + title + '</div>' + rows.map(([a, b]) => kv(a, b)).join('') + (!note ? '' : stShow(3) ? '<p class="ph-note">' + note + '</p>' : '<details class="whylaw"><summary>' + (/§/.test(note) ? L('Loven bak', 'The law behind') : L('Mer om dette', 'More on this')) + '</summary><p class="ph-note">' + note + '</p></details>') + '</div>';   // (steg 152: the paper's note, with its paragraph, is folded until the player has a quota of their own)
   function papBladB(){ const who = papWho(), card = papCard;
     return (F => card('#7a5a2c', L('Fiskermanntallet, blad B', 'Fishermen\'s register, blad B'), [[L('Navn', 'Name'), who], [L('Landingsdager med deg om bord', 'Landing days with you aboard'), fmt(F.n, 0) + ' / ' + BLADB.days], [L('Førstehåndsverdi', 'First-hand value'), kr(F.kr) + ' / ' + kr(BLADB.kr) + ' (1 G)'],
         ['Status', F.b ? '<span class="r0">' + L('Ført på blad B', 'On blad B') + '</span>' : L('Blad A: fiske er ikke hovedyrket ennå', 'Blad A: fishing is not your main occupation yet')]],
@@ -95,11 +98,18 @@
   }
   // the sea time (core/09e-fartstid.js): the years and days, the bar to the next year, and the rest built up while away
   function fsChip(){ const F = fsState(), o = fsOf(F.p), rest = Math.round(F.rest / 60);
-    return '<button class="ph-goal ph-fs" data-pa="open" data-a="merker" data-s="merker"><span><b>' + fsText(F.p, true) + '</b></span><small>' + (rest > 0 ? L('Uthvilt: ' + rest + ' t med dobbel fartstid', 'Rested: ' + rest + ' h of double sea time') : L('Neste år: ' + (365 - o.d) + ' døgn igjen', 'Next year: ' + (365 - o.d) + ' days to go')) + '</small><span class="gb"><i style="width:' + (o.f * 100).toFixed(1) + '%"></i></span></button>'; }
-  function fsCard(){ const F = fsState(), o = fsOf(F.p), rest = Math.round(F.rest / 60);
-    return '<div class="ph-card"><h4>' + L('Fartstid', 'Sea time') + '</h4><div class="ph-big">' + fsText(F.p, true) + '</div><span class="gb fsbar"><i style="width:' + (o.f * 100).toFixed(1) + '%"></i></span>' +
+    return '<button class="ph-goal ph-fs" data-pa="open" data-a="merker" data-s="merker"><span><b>' + fsLvlText(F.p) + '</b> · ' + fsText(F.p, true) + '</span><small>' + (rest > 0 ? L('Uthvilt: ' + rest + ' t med dobbel fartstid', 'Rested: ' + rest + ' h of double sea time') : L('Neste år: ' + (365 - o.d) + ' døgn igjen', 'Next year: ' + (365 - o.d) + ' days to go')) + '</small><span class="gb"><i style="width:' + (o.f * 100).toFixed(1) + '%"></i></span></button>'; }
+  // the level and your skills (RANK1-b, docs/planer/rank1.md): the level is the years, the xp the points to the next; each skill a bar to
+  // 5 with the ceiling of the level marked
+  function fsCard(){ const F = fsState(), o = fsOf(F.p), rest = Math.round(F.rest / 60), X = fsXp(F.p), sk = fsSkills(), cap = fsCapNow(), en = S.lang === 'en';
+    const n1 = v => en ? v.toFixed(1) : v.toFixed(1).replace('.', ',');
+    const rows = FSK.keys.map(k => { const v = sk[k], nm = FSK_NAME[k][en ? 1 : 0];
+      return '<div class="rk-sk"><span class="rk-n">' + nm + '</span><span class="rk-bar"><i style="width:' + (v / FSK.top * 100).toFixed(1) + '%"></i><s class="rk-lock" style="left:' + (cap / FSK.top * 100).toFixed(1) + '%"></s><b class="rk-cap" style="left:' + (cap / FSK.top * 100).toFixed(1) + '%"></b></span><span class="rk-v">' + n1(v) + '</span></div>'; }).join('');
+    return '<div class="ph-card"><h4>' + L('Nivå og ferdigheter', 'Level and skills') + '</h4><div class="ph-big">' + fsLvlText(F.p) + '</div><p class="ph-note" style="margin:0">' + fsText(F.p, true) + '</p><span class="gb fsbar"><i style="width:' + (o.f * 100).toFixed(1) + '%"></i></span>' +
+      '<p class="ph-note rk-xp">' + fmt(X.have) + ' / ' + fmt(X.need) + ' xp ' + L('til neste nivå', 'to the next level') + '</p>' +
       '<p class="ph-note">' + L('Fartstid tjenes om bord: hver time til sjøs og hver levering. Det mannskapet gjør mens du er borte, teller en firedel. Når du har vært borte, gir de neste timene til sjøs dobbel fartstid.', 'Sea time is earned aboard: every hour at sea and every landing. What the crew does while you are away counts a quarter. After time away, the next hours at sea give double sea time.') +
-      (rest > 0 ? ' <b>' + L('Uthvilt: ' + rest + ' t igjen.', 'Rested: ' + rest + ' h left.') + '</b>' : '') + '</p></div>'; }
+      (rest > 0 ? ' <b>' + L('Uthvilt: ' + rest + ' t igjen.', 'Rested: ' + rest + ' h left.') + '</b>' : '') + '</p>' +
+      '<div class="rk-list">' + rows + '</div><p class="ph-note">' + L('Ferdighetene vokser med jobben du gjør om bord, opp til taket for nivået ditt (den gule streken; det skraverte åpner seg med årene). Taket stiger med hvert år. Erfaringen din er taket: den leser ekkoloddet når driftsplanen søker med deg om bord.', 'Your skills grow with the work you do aboard, up to the ceiling of your level (the yellow line; the hatched part opens with the years). The ceiling rises with every year. Your experience is the ceiling: it reads the echo sounder when the plan searches with you aboard.') + ' ' + L('Taket nå: ', 'The ceiling now: ') + n1(cap) + '.</p>' + '</div>'; }
   // the Milepæler app (Jonas 09.10.2026: «alt av achievements ... samles i en enkelt app som kalles milepæler»): the week's milestones,
   // the long badges with the sea time, the record fish (the wall itself is in Father's naust), the old ways and the tattoos.
   // The app keeps its id 'merker'.

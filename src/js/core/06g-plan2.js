@@ -16,7 +16,9 @@ const DRP2 = {
   landH:1, stockH:10 / 60, legF:1.25, full:0.8, freshLand:65, jigMin:0.5, placesMax:12, fcH:5, cutH:3,                     // the forecast she goes out on: the next 5 hours; a haul due within 3 hours is still done when the day is cut
   rest:{quay:8, night:12},                                                             // the crew's fatigue an hour of rest without bunks (04-crew.js crewTick); with bunks or a rorbu RORBU.rate (p2RestRate)
   egn:{selfH:1 / 3, coop:[0, 1, 2, 2.5, 3, 3.5, 4], shedH:3, shedPer:1 / 3},           // baiting: a third of an hour a tub by one hand, the shed 3 h plus 20 min a tub
-  soak:{line:[4, 6, 20, 30], garn:[8, 12, 36, 60], teine:[18, 24, 60, 96]}, soakDef:{line:8, garn:24, teine:48},
+  soak:{line:[4, 6, 20, 30], garn:[8, 12, 36, 60], teine:[18, 24, 60, 96]}, soakDef:{line:8, garn:24, teine:48},   // (the nets a day: 16 hours, tried with ST1 30.11.2026, sent a day plan out twice a day, in the
+  // morning to set and at night to haul (driftsplan2kyst, Bodø and Hammerfest); at 24 hours she hauls and sets on one trip, and the nets
+  // hold 99 % of their most then)
   // the ocean vessel (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline's soak (3-8 h in the plan, a warning outside
   // 3 and 12), the hold she turns for the plant at, the trip's longest by default (6-7 weeks, HI report 2024-11), the day's horizon at sea,
   // and the weather she works the gear in (the presets; over BOAT's own lying-to limits, 05-vessels.js windLim/seaLim, she lies to)
@@ -93,6 +95,8 @@ function plan2Ops(){
   // its gear and landed when it runs, 06k-plan3.js plan3Retire)
   if (o.v === DRV2 && DRIFT3) return plan3Retire(o);
   if (o.v === DRV2 || o.v === DRV3){ if (o.rig === 'line' && o.places.some(q => q.k === 'felt' && !q.lk)){ for (const q of o.places) if (q.k === 'felt' && !q.lk){ q.lk = p2LineKind(o); q.n = Math.max(1, Math.min(q.n, p2Left(o, q))); } }   // (fields from before 27.10.2026: the line's kind and the tubs the boat owns)
+    // (Driftsplan 3 on the coast, 17.11.2026: the wind is no limit, only the sea; a plan made before keeps its sea limit, plan3Wx)
+    if (o.v === DRV3 && BOAT.cls !== 'hav' && o.wx && o.wx.wind < P3_NOWIND) o.wx.wind = P3_NOWIND;
     // (an ocean vessel, H2c: her teams' watches round the clock, no jig, and the fields of her autoline in lenker)
     if (p2Lag() || p2Hav()){ if (o.rhythm !== 'watch') o.rhythm = 'watch';   // (an ocean vessel round the clock only, Jonas 07.11.2026)
       if (o.jig && !p2Jig(o)) o.jig = false; if (o.land && o.land.when === 'trip') o.land.when = 'full';
@@ -455,7 +459,7 @@ function plan2Check(o, st){
     Wn.push(S.cur !== openVesselId() ? no('Båten har ikke adgang til å fiske torsk, hyse og sei. De kan bare være bifangst, høyst 10 % av landingen, og resten blir inndratt. Med kveiteutstyr fisker planen kveite.', 'The boat has no access to fish cod, haddock and saithe. They can only be bycatch, at most 10% of the landing, and the rest is confiscated. With halibut gear the plan fishes halibut.')
       : no('I åpen gruppe må du være om bord for å fiske torsk, hyse og sei. Uten deg kan de bare være bifangst, høyst 10 % av landingen, og resten blir inndratt. Kjøp kveiteutstyr i butikken, så fisker planen kveite når du ikke er med.', 'In the open group you must be aboard to fish cod, haddock and saithe. Without you they can only be bycatch, at most 10% of the landing, and the rest is confiscated. Buy halibut gear at the shop, and the plan fishes halibut when you are not along.'));
   if (!st.me.aboard && !st.lag){ if (st.crewMax < 2) Wn.push(no('Båten har plass til bare én i mannskapet, så planen går bare når du er om bord.', 'The boat has room for only one crew, so the plan runs only when you are aboard.'));
-    else if (!st.crew.some(c => c.sk) || !st.crew.some(c => c.mate && !c.sk)) ER(no('Når du ikke er om bord, må både en skipper og en styrmann være utnevnt. Gjør det på Mannskap-siden.', 'When you are not aboard, both a skipper and a mate must be appointed. Do it on the Crew page.'), 'mannskap'); }
+    else if (!st.crew.some(c => c.sk) || !st.crew.some(c => c.mate && !c.sk)) ER(no('Når du ikke er om bord, må både en skipper og en styrmann være utnevnt. Gjør det under mannskapet i Om bord › Mannskap og drift.', 'When you are not aboard, both a skipper and a mate must be appointed. Do it with the crew under Aboard › Crew and plan.'), 'mannskap'); }
   const aboard = st.crew.length + st.lag + (st.me.aboard ? 1 : 0);
   if (o.rhythm === 'watch'){ const w = plan2WatchWhy(st, aboard); if (w) ER(String(w), w.k === 'crew' ? 'mannskap' : 'rhythm'); }
   if (o.rhythm === 'multi' && !(st.bunks > 0)) ER(no('Turer over flere døgn krever køyer om bord.', 'Trips of several days need bunks aboard.'), 'rhythm');

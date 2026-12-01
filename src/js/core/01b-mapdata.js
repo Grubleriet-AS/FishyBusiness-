@@ -71,7 +71,16 @@ function mapStale(pk){
 const mapLayerK = l => l.dec === 'hgt' ? 0.1 : l.dec === 'x10' ? 10 : l.kind === 'fin' ? 0.5 : 1;
 async function mapStart(base){
   if (base) MAPD.base = base;
-  const man = MAPD.man = await (await fetch(MAPD.base + 'manifest.json', {cache:'no-cache'})).json();
+  // asked again as the packs are (mapFetch), up to five tries (klynge:a9611bd1, 23.11.2026: Safari on iOS drops a fetch with «Load
+  // failed» when the phone switches network as the app opens, and the start stopped at once at the first try)
+  let man = null, err = null;
+  for (let t = 0; t < 5 && !man; t++){
+    if (t) await new Promise(res => setTimeout(res, 700 * t));
+    try { const r = await fetch(MAPD.base + 'manifest.json', {cache:'no-cache'}); if (!r.ok) throw new Error('HTTP ' + r.status); man = await r.json(); }
+    catch (e){ err = e; }
+  }
+  if (!man) throw new Error('map: manifest.json: ' + (err && err.message || err));
+  MAPD.man = man;
   let id = 0;
   for (const name in man.layers) MAPD.L[name] = Object.assign({name, id:id++, bx:NaN, by:NaN, ox:NaN, oy:NaN, b:null, k:mapLayerK(man.layers[name])}, man.layers[name]);
   const dc = MAPD.L.dc; Object.assign(DC, {nx:dc.nx, ny:dc.ny, ix0:dc.ix0, iy0:dc.iy0});
@@ -173,6 +182,21 @@ function mapBlock(L, bx, by){
   MAPD.blk.set(k, a); MAPD.bytes += a.byteLength;
   for (const [kk, v] of MAPD.blk){ if (MAPD.bytes <= MAPD.budget) break; if (kk === k) continue; MAPD.blk.delete(kk); MAPD.bytes -= v.byteLength; }
   return a;
+}
+// A block unpacked off the page's own thread and put where mapBlock looks (Autonav 2.0 F1, steg 141, 23.11.2026). mapBlock inflates a
+// block the first time a cell of it is read: 1 to 3 ms on the thread the game is drawn from, four times that on a phone. What reads
+// far from the boat (the field of farbarhetskartet, 17-farbar.js) asks for its blocks here first: fflate's own worker inflates, and
+// only the unpacking of the numbers (mapDecode) is left for this thread. true when the block is in; false where it cannot be (no
+// pack, a pack not loaded, the packs changed meanwhile): the reader then gets mapBlock's own answer, as before
+function mapBlockWarm(L, bx, by){
+  const k = gridKey(bx, by) * 64 + L.id; if (MAPD.blk.has(k)) return Promise.resolve(true);
+  const pk = mapPackOf(L, bx, by), e = pk && pk.buf && pk.idx && pk.idx.get(L.name + ':' + bx + ':' + by); if (!e || typeof fflate.inflate !== 'function') return Promise.resolve(false);
+  const W = MAPD.warm || (MAPD.warm = new Map()); let w = W.get(k); if (w) return w; const gen = MAPD.gen;
+  w = new Promise(res => { try { fflate.inflate(pk.buf.slice(e[0], e[0] + e[1]), {consume:true}, (err, raw) => { W.delete(k);
+      if (err || MAPD.gen !== gen){ res(false); return; }
+      if (!MAPD.blk.has(k)){ const a = mapDecode(L, raw); MAPD.blk.set(k, a); MAPD.bytes += a.byteLength; for (const [kk, v] of MAPD.blk){ if (MAPD.bytes <= MAPD.budget) break; if (kk === k) continue; MAPD.blk.delete(kk); MAPD.bytes -= v.byteLength; } }
+      res(true); }); } catch (e2){ W.delete(k); res(false); } });
+  W.set(k, w); return w;
 }
 // whether a cell is in the layer (the readers that pick cells themselves keep to it)
 const mapIn = (L, ix, iy) => ix >= L.ix0 && iy >= L.iy0 && ix < L.ix0 + L.nx && iy < L.iy0 + L.ny;

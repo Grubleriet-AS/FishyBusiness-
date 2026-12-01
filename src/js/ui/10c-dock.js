@@ -87,7 +87,9 @@ const DOCK = (() => {
   function portItems(){
     const b = S.boat, p = port(), tot = holdTotal(), busy = portBusy(b);
     // a rorbu has a bed and a quay, nothing more (07d-rorbu.js)
-    if (p.rorbu) return [restItem(), I('gjestebok', 'oppdrag', 'Gjestebok', 'Guestbook', {page:'gbook'}), behItem()].filter(Boolean);
+    // («Gjestebok»: the book is a page of the phone, not of the drawer, and open() below takes the drawer's pages only: with page:'gbook'
+    // the tap did nothing, five players 19.–24.11.2026)
+    if (p.rorbu) return [restItem(), I('gjestebok', 'oppdrag', 'Gjestebok', 'Guestbook', {run:() => PHONE.open('gbook')}), behItem()].filter(Boolean);
     // Father's naust is a home, not a place of trade (Jonas 07.10.2026): rest, the boathouse itself and Om bord (the crew is a tab there);
     // the shop, the plant and the yard are at their own quays
     if (berthKind(b) === 'naust') return [restItem(), I('naustup', 'naust', 'Naustet', 'Boathouse', {run:() => { NAUST3D.open(); }, stay:true}), behItem()].filter(Boolean);
@@ -121,7 +123,7 @@ const DOCK = (() => {
       I('elektronikk', 'oppgr', 'Elektronikk og haler', 'Electronics and haulers', {page:'utstyrb'})];
     if (m === 'bygd') return [
       I('pub', 'pub', 'Pub', 'Pub', {act:'pub', off:tutOn() ? [L('Puben venter til etter første tur.', 'The pub waits until after the first trip.')] : !pubOpen(H) ? [L('Puben åpner klokka 15.', 'The pub opens at 15:00.')] : null, why:tutOn() ? L('Etter første tur', 'After the first trip') : L('Åpner kl. 15', 'Opens at 15:00')}),
-      I('gjestebok', 'oppdrag', 'Gjestebok', 'Guestbook', {page:'gbook'}),
+      I('gjestebok', 'oppdrag', 'Gjestebok', 'Guestbook', {run:() => PHONE.open('gbook')}),
       I('bank', 'bank', 'Bank', 'Bank', {page:'bank'}),
       I('oppdrag', 'oppdrag', 'Oppdrag', 'Orders', {page:'oppdrag'}),
       // (D4: Bygd has the crew exchange, to hire; those aboard are in Om bord)
@@ -236,9 +238,12 @@ const DOCK = (() => {
     if (b.status === 'fishing') return [I('stopfish', 'stopp', 'Stopp', 'Stop', {act:'stopfish'}),
       b.deckStop && !b.deckEnd ? I('deckgo', 'videre', 'Fisk videre', 'Fish on', {act:'deckgo', pri:true}) : !b.deckStop && deckPending() > 0.5 ? I('deckstop', 'sloy', 'Stopp og sløy', 'Stop and gut', {act:'deckstop'}) : null,
       G3.isActive() && window.JIGG && (window.jigActive || window.JIGG.ok()) ? I('jigg', 'juks', window.jigActive ? 'Slutt å jukse' : 'Jukse selv', window.jigActive ? 'Stop jigging' : 'Jig yourself', {act:'jigg', pri:!window.jigActive, on:!!window.jigActive}) : null, rest, beh].filter(Boolean);
-    if (b.status === 'sailing') return [I('stop', 'stopp', 'Stopp båten', 'Stop', {act:'stop', stay:true}), tut, rest, beh].filter(Boolean);
-    if (b.status === 'tow') return [beh];   // the tow takes its time (no fast forward: one clock for everyone)
-    if (b.status === 'adrift' || b.status === 'engine' || b.status === 'aground') return [I('hjelp', 'hjelp', 'Hjelp', 'Help', {run:() => PHONE.open('redning'), warn:true, stay:true}), beh];
+    // (a route or the helm waiting for the anchor: «Hiver anker» with the minutes left beside «Stopp båten», tilbakemelding #120)
+    if (b.status === 'sailing') return [I('stop', 'stopp', 'Stopp båten', 'Stop', {act:'stop', stay:true}), b.anch ? lieItems().anc : null, tut, rest, beh].filter(Boolean);
+    // (the bunk stays in the row after an engine stop and under tow when you are tired, tilbakemelding #442: the box's bunk row is only for
+    // energy above the warning, so without it a tired skipper had no way to the bunk until the tow was in)
+    if (b.status === 'tow') return [rest, beh].filter(Boolean);   // the tow takes its time (no fast forward: one clock for everyone)
+    if (b.status === 'adrift' || b.status === 'engine' || b.status === 'aground') return [I('hjelp', 'hjelp', 'Hjelp', 'Help', {run:() => PHONE.open('redning'), warn:true, stay:true}), rest, beh].filter(Boolean);
     return [beh];
   }
   // what the pill over the buttons said until UI 2 (U2-1, docs/planer/ui-2-staaende.md 4.2, 06.11.2026): now the status strip's third
@@ -280,7 +285,7 @@ const DOCK = (() => {
   // from the model, jigSets in ui/10-gear-ui.js; the halibut pilk only with the halibut gear aboard, and closed in its season), and start
   function jigCard(){
     const js = jigSets(), pick = js.length > 1;
-    const tk = js.map(j => { const nm = L(CARE.jig[j.k].no, CARE.jig[j.k].en), body = '<b>' + nm + '</b>' + (j.k === 'kveite' && j.closed ? '<span class="dk-x">' + L('Kveita er fredet til 21. april', 'Halibut closed until 21 April') + '</span>' : spChips(j.sp));
+    const tk = js.map(j => { const nm = L(jigNm(j.k).no, jigNm(j.k).en), body = '<b>' + nm + '</b>' + (j.k === 'kveite' && j.closed ? '<span class="dk-x">' + L('Kveita er fredet til 21. april', 'Halibut closed until 21 April') + '</span>' : spChips(j.sp));
       return pick ? '<button type="button" class="dk-tk' + (j.on ? ' on' : '') + '" data-dk="tk-' + j.k + '"' + (j.k === 'kveite' && j.closed ? ' disabled' : '') + ' aria-pressed="' + !!j.on + '">' + body + '</button>' : '<div class="dk-tk on">' + body + '</div>'; }).join('');
     return '<div class="dk-card"><div class="dk-step"><button type="button" data-dk="fh-" aria-label="−">−</button><b>' + S.fishPlanH + L(' t', ' h') + '<small>' + L('til ', 'until ') + whenTxt(S.t + S.fishPlanH * 60) + '</small></b><button type="button" data-dk="fh+" aria-label="+">+</button></div>' +   // the game hours, and when on the clock and in real time (U1)
       (tk ? '<div class="dk-tks">' + tk + '</div>' : '') + '<button type="button" class="dk-go" data-dk="startfish">' + L('Start jukse', 'Start jigging') + '</button></div>';
@@ -405,7 +410,7 @@ const DOCK = (() => {
     const el = e.target.closest('[data-dk]'); if (!el || el.disabled) return; const k = el.dataset.dk;
     if (k === 'fh-' || k === 'fh+'){ S.fishPlanH = clamp(S.fishPlanH + (k === 'fh+' ? 1 : -1), 1, 12); save(); fanHtml = ''; render(); return; }
     if (k === 'startfish' || k === 'target'){ if (k === 'startfish') menu = null; doAct({dataset:{act:k}, disabled:false}); fanHtml = ''; html = ''; render(); return; }
-    if (k === 'tk-mark' || k === 'tk-kveite'){ const why = jigChoose(k.slice(3)); if (why) toast(why[0]); save(); fanHtml = ''; html = ''; render(); return; }
+    if (k === 'tk-mark' || k === 'tk-kveite' || k === 'tk-hoyt' || k === 'tk-makrell'){ const why = jigChoose(k.slice(3)); if (why) toast(why[0]); save(); fanHtml = ''; html = ''; render(); return; }
     run(fanItems.find(x => x.id === k));
   });
   // a tap anywhere else folds the fan away
@@ -466,23 +471,32 @@ const DOCK = (() => {
   dBody.addEventListener('click', e => { const f = e.target.closest('.fold'); if (f){ const on = f.classList.toggle('open'), op = folds[page] || (folds[page] = new Set()); if (on) op.add(foldKey(f)); else op.delete(foldKey(f)); } }, true);
   function open(a){
     let [pg, sb] = String(a).split(':');
-    if (pg === 'arbeid'){ pg = 'beholdning'; sb = sb || 'crew'; }   // the crew page is Om bord's fifth tab (U2-2): the plan's «Til Mannskap-siden» and the tests land there
+    let to = null;   // (D4: where in the page to bring up: the crew at the top, or the plan under them)
+    if (pg === 'arbeid'){ pg = 'beholdning'; sb = sb || 'crew'; to = 'top'; }   // the crew page is Om bord's crew tab (U2-2): the plan's «Til mannskapet» and the tests land there
     // (D4, Jonas 13.11.2026: one page a thing, many doors in. The rig, the gear and the hold are tabs of Om bord, and
     // every older door lands there: the pub's and the tips' links, the company's warnings. With another boat of the fleet chosen (the
     // company's list, «goto»), the gear and the plan open as her own pages, for Om bord is the boat you follow)
-    { const TO = {rigg:'gear', last:'last', redskap:'gear'}, own = PHONE.sel === S.cur;
-      if (TO[pg] && (own || pg === 'rigg' || pg === 'last')){ sb = TO[pg]; pg = 'beholdning'; } }
+    // (the rest of D4, 14.11.2026: the plan is in Om bord › Mannskap og drift, under the crew; the Driftsplan app, the chart's «Ferdig»,
+    // the wizard and the company's warnings land there, brought up to the plan)
+    // ('drift:own': your own plan, from the Driftsplan app and the chart of your own plan; the boat chosen last on another page is let go)
+    if (pg === 'drift' && sb === 'own'){ sb = undefined; if (PHONE.sel !== S.cur) PHONE.dact('drift', 'vsel', {id:S.cur}); }
+    // (the dot on Om bord from the plan: the crew tab with the plan brought up)
+    if (pg === 'beholdning' && sb === 'crew' && !S.cevt && opsDot()) to = '.dr-page';
+    { const TO = {rigg:'gear', last:'last', redskap:'gear', drift:'crew'}, own = PHONE.sel === S.cur;
+      if (TO[pg] && (own || pg === 'rigg' || pg === 'last')){ if (pg === 'drift') to = '.dr-page'; sb = TO[pg]; pg = 'beholdning'; } }
     if (!PHONE.DRAWER.has(pg)) return;
     const was = page; page = pg; menu = null; html = '';
     // (a trade page opens on the boat that lies here: the choice of another boat hung on from the last time the page was open, and the
     // shop then stood with every button dashed, Jonas 14.11.2026)
     if (was !== pg && PLACE[pg] && typeof portServices === 'function' && atPlace(S.boat, PLACE[pg]) && selAway(PLACE[pg])) PHONE.dact(pg, 'vsel', {id:S.cur});
     if (sb) PHONE.dact(pg, 'sub', {s:sb});
+    if (was !== pg || dr.hidden){ try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('dokk:' + pg); } catch (e){} }   // (steg 139: the drawer's page in the trace, errtrap.js)
     dr.hidden = false; document.body.classList.add('dk-open'); shown = ''; draw(was === pg); render(); if (typeof renderHud === 'function') renderHud();   // (D6: upright the box folds to the strip over the sheet)
+    if (to){ const e = to === 'top' ? null : dBody.querySelector(to); const st = dBody.querySelector('.ob-tabs'); dBody.scrollTop = e ? dBody.scrollTop + e.getBoundingClientRect().top - dBody.getBoundingClientRect().top - (st ? st.offsetHeight : 0) : 0; }
     if (was !== pg && SHOP_PAGES.includes(pg) && typeof cloudEv === 'function') cloudEv('shop_view', {pg});
   }
-  function close(){ if (typeof WORK !== 'undefined' && WORK.shut) WORK.shut(); page = null; dr.hidden = true; document.body.classList.remove('dk-open', 'dk-wide', 'dk-low'); shown = ''; html = ''; if (PAINT) PAINT.live(false); if (typeof G3 !== 'undefined' && G3.trying) G3.tryView(null); render(); if (typeof renderHud === 'function') renderHud(); }
-  dTabs.addEventListener('click', e => { const el = e.target.closest('[data-pg]'); if (el){ page = el.dataset.pg; shown = ''; draw(false); if (SHOP_PAGES.includes(page) && typeof cloudEv === 'function') cloudEv('shop_view', {pg:page}); } });
+  function close(){ if (!dr.hidden){ try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('dokk-lukk'); } catch (e){} } if (typeof WORK !== 'undefined' && WORK.shut) WORK.shut(); page = null; dr.hidden = true; document.body.classList.remove('dk-open', 'dk-wide', 'dk-low'); shown = ''; html = ''; if (PAINT) PAINT.live(false); if (typeof G3 !== 'undefined' && G3.trying) G3.tryView(null); render(); if (typeof renderHud === 'function') renderHud(); }
+  dTabs.addEventListener('click', e => { const el = e.target.closest('[data-pg]'); if (el){ page = el.dataset.pg; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('dokk:' + page); } catch (e){} shown = ''; draw(false); if (SHOP_PAGES.includes(page) && typeof cloudEv === 'function') cloudEv('shop_view', {pg:page}); } });
   $('drawerClose').addEventListener('click', close);
   dBody.addEventListener('click', e => {
     const el = e.target.closest('[data-pa],[data-act]'); if (!el || el.disabled) return;
@@ -491,7 +505,12 @@ const DOCK = (() => {
       // the act came from, GUI review F1 05.11.2026)
       const pg0 = page, next = PHONE.dact(page, el.dataset.pa, el.dataset);
       if (page !== pg0){ /* the act went to another page */ }
-      else if (next !== page){ const pg = String(next).split(':')[0]; if (PHONE.DRAWER.has(pg)){ page = pg; draw(false); } else if (next !== 'home') PHONE.open(next); }
+      // (D4: another boat's plan is her own page; with your own boat chosen there again, it is the one in Om bord)
+      else if (page === 'drift' && el.dataset.pa === 'vsel' && PHONE.sel === S.cur){ open('drift'); return; }
+      else if (next !== page){ const pg = String(next).split(':')[0];
+        // (D4: a link to a page that moved into Om bord, as the Ansatte page's «Åpne Driftsplan», goes through open and lands on its tab)
+        if (['drift', 'arbeid', 'rigg', 'last', 'redskap'].includes(pg)){ open(next); return; }
+        if (PHONE.DRAWER.has(pg)){ page = pg; draw(false); } else if (next !== 'home') PHONE.open(next); }
     } else doAct(el);
     draw(true); render();
   });
@@ -544,7 +563,7 @@ const DOCK = (() => {
       // and down round the limit does not break the calm each time
       const W = windAt(H, b.pos), red = sea && riskLevel(W, hsAt(b.pos, H)) >= 2;
       CALM.gale = W >= 13.9 || red || (CALM.gale && W >= 12.5); if (CALM.gale) out.push('gale');
-      if (sea && RU.ok){ const r = ruNow(); if (r.v !== 'ok') out.push('rules:' + r.v); }
+      if (sea && RU.ok){ const r = rmNow(); if (r.v !== 'ok') out.push('rules:' + r.v + (r.top ? ':' + r.top.k : '')); }   // (rmNow, steg 150: the group and the quota too, so a full quota breaks the calm once)
       if (sea && holdFull()) out.push('full');
       if (sea && sjvWarn()) out.push('sjv');
       const hw = sea ? hullWarn(b) : null; if (hw) out.push('hull:' + hw.cls);

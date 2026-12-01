@@ -2,6 +2,19 @@
 
 Flyttet hit fra `docs/BACKLOG.md` 12.11.2026, så backloggen bare har det som er åpent. Nye «Strøket»-avsnitt skrives øverst her (dato, steg, gren, commit). Les med `grep`; fila leses aldri hel.
 
+## Strøket 30.11.2026 (steg 159, Jonas' økt, gren `ccr-a5594d95-86ut9u`, 90df40e)
+
+- **En falsk landing telte i prisene på mottakene også fra en merket konto** (`world_get`, `mkt`; kjent fra HS5). Jonas 29.11.2026: «Merkede kontoer ute av prisene». Med bryteren på teller ikke en merket kontos landinger i prisene, og ikke fangsten i cellene; sluppet 30.11.2026.
+- **Havbåtene sto med høyst 60 tonn av en rad på topplista.** Jonas: «Taket følger båten nå». `land_capp` og `landings.kgc`; Norges beste, totalen og gjesteflettingen følger båten.
+
+## Strøket 29.11.2026 (steg 158, Jonas' økt, gren `ccr-a5594d95-86ut9u`)
+
+- **HS5b ventet på fletting og på at de tolv feilmerkene ble fjernet** (steg 154). PR #238 ble flettet 27.11.2026 og kom i produksjon 28.11.2026. De 13 åpne merkene (alle fra regelen før HS5b) ble fjernet 29.11.2026 med tellerne sine, og bryteren «Ute av topplistene» ble slått på, etter Jonas' «Fjern og slå på».
+
+## Strøket 27.11.2026 (steg 155, Jonas' økt, gren `ccr-26223d0c-yhvnxv`)
+
+- **Oppdragene betalte etter båtens kapasitet, uansett last** (funnet 27.11.2026 i steg 154: en 21-meter fikk 908 600 og 787 800 kr for fraktoppdrag, det siste 400 kg tomme fiskekasser). Jonas valgte «Frakt betaler etter lasten»: `turFraktPay` og `turTowHold` i `core/09g-turer.js`, to større varer i `TUR_GOODS` for båter på 11 m og over, båtene under 11 m unntatt, og tavla omprises ved oppdatering (`turReprice`). Den uavhengige kontrollen fant at første utgave ikke regnet med verftets større lasterom; rettet i samme steg. `tests/unit/fraktpris.test.mjs`. Foto og ekkolinje følger fortsatt båtens egen kurve; det står som eget valg i backloggen.
+
 ## Strøket 16.11.2026 (steg 132, Jonas' økt, gren `claude/blissful-cannon-ctb8e9`)
 
 - **`havplantest` «the hold at 95 %»** (rød siden 07.11.2026, i regresjonen 11., 13., 14. og 15.11.2026): meldingen om å trekke lenkene inn på magasinene kom bare når lasten passerte 95 % midt i en tur. Nå sier `plan2NewDay` den også når lasten er full når dagen legges, én gang per full last (`o.fullSaid`, `core/06h-plan2-engine.js`). Grønn i steg 132.

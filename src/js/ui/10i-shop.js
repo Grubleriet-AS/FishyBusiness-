@@ -31,8 +31,14 @@
 // cloud off, what the server said last stands and nothing new is won (srvOnly).
 const SHOP = {ready:null, busy:false, ret:null, hs4:null, gen:0};
 const SHOP_PRODUCT = {haill:'haill', luksus:'luksus', pump:'trim_pump', ic:'trim_ic', turbo:'trim_turbo', yard:'verft_na', sk_light:'skip_light', sk_std:'skip', sk_max:'skip_max',
-  des_ripe:'des_ripe', des_totone:'des_totone', des_vann:'des_vann', des_stripe:'des_stripe', des_lakk:'des_lakk', des_flagg:'des_flagg', des_reg:'des_reg', des_logo:'des_logo',   // the paint designs (ui/10j-paint.js)
-  hopp:'hopp'};   // the hop over the rest of a route (HO3, ui/10u-hopp.js): the price is the server's for the minutes (shop_quote_hop)
+  des_ripe:'des_ripe', des_totone:'des_totone', des_vann:'des_vann', des_stripe:'des_stripe', des_lakk:'des_lakk', des_flagg:'des_flagg', des_reg:'des_reg', des_logo:'des_logo', des_navn:'des_navn',   // the paint designs (ui/10j-paint.js; des_navn the name's lettering, TP2)
+  hopp:'hopp',
+  // the price ladder (16.11.2026, supabase/migrations/20261116180000_prisstige.sql): haill in packs, Turbotrim and Skippertak in four
+  // lengths, the season pack
+  hp_h1:'haill', hp_h3:'haill_3', hp_h8:'haill_8', t2:'trim_2', t8:'trim_8', t24:'trim_24', t72:'trim_72',
+  sk_s2:'skip_2', sk_s8:'skip_8', sk_s24:'skip_24', sk_s72:'skip_72', pk_sesong:'pakke_sesong',
+  pk_blackweek:'pakke_blackweek'};   // (Black Week, 27.11.2026, supabase/migrations/20261127130000_blackweek.sql: sold till PACKS.blackweek.until)
+  // (the hop over the rest of a route, HO3, ui/10u-hopp.js: the price is the server's for the minutes, shop_quote_hop)
 const shopFn = () => CLOUD_CFG.supabaseUrl.replace(/\/$/, '') + '/functions/v1/shop-checkout';
 const shopL = (no, en) => S.lang === 'en' ? en : no;
 function shopMode(){
@@ -50,9 +56,11 @@ function shopLabel(nok){
 // what a key is and costs, for the consent and the receipt in the log (g: the grant, for a price that is the purchase's own: the hop)
 function shopWhat(k, g){
   if (HAILL[k]) return {name:HAILL[k][S.lang === 'en' ? 'en' : 'no'], nok:HAILL[k].nok};
+  if (/^hp_/.test(k) && HAILL_PACKS[k.slice(3)]){ const P = HAILL_PACKS[k.slice(3)]; return {name:shopL('Haill × ', 'Luck × ') + P.n, nok:P.nok}; }
+  if (/^pk_/.test(k) && PACKS[k.slice(3)]){ const P = PACKS[k.slice(3)]; return {name:P[S.lang === 'en' ? 'en' : 'no'], nok:P.nok}; }
   if (BOOSTS[k]) return {name:'Trim: ' + BOOSTS[k][S.lang === 'en' ? 'en' : 'no'], nok:BOOSTS[k].nok};
   if (/^sk_/.test(k) && SKIP[k.slice(3)]){ const X = SKIP[k.slice(3)]; return {name:X[S.lang === 'en' ? 'en' : 'no'], nok:X.nok}; }   // Skippertak (core/15-energy.js)
-  if (/^des_/.test(k)){ const N = PAINT.DNAME[k.slice(4)] || ['', '']; return {name:(k === 'des_flagg' || k === 'des_reg' ? '' : shopL('Malingsdesign: ', 'Paint design: ')) + shopL(N[0], N[1]), nok:PAINT.nok(k.slice(4))}; }
+  if (/^des_/.test(k)){ const N = PAINT.DNAME[k.slice(4)] || ['', '']; return {name:(k === 'des_flagg' || k === 'des_reg' || k === 'des_navn' ? '' : shopL('Malingsdesign: ', 'Paint design: ')) + shopL(N[0], N[1]), nok:PAINT.nok(k.slice(4))}; }
   // (back from Stripe the card's SHOP.hopQ is gone with the page: the grant has the minutes and the price paid)
   if (k === 'hopp'){ const d = g && g.data || {}, q = d.kr != null ? {kr:d.kr, realMin:d.min} : SHOP.hopQ;
     return {name:shopL('Hopp over resten av ruta', 'Skip the rest of the route') + (q && q.realMin ? ' (' + q.realMin + ' min)' : ''), nok:q ? q.kr : HOP.min}; }
@@ -81,6 +89,9 @@ async function shopGo(k, extra){
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.url) throw new Error(j.error === 'unavailable' || r.status >= 500 ? shopL('betalingen er ikke tilgjengelig akkurat nå. Prøv igjen senere.', 'the payment is not available just now. Try again later.') : j.error || String(r.status));
     save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true);   // the game as it is, before the page goes to Stripe
+    // (the purchase's session kept on the device before the page goes, KEY_KJOP: back without ?kjop, a payment finished in another window
+    // or the game opened anew, the next start asks for it as if it had come back with it; tilbakemelding #185, paid with Klarna, 18.11.2026)
+    { const m = /cs_(live|test)_[A-Za-z0-9]+/.exec(j.url); try { if (m) localStorage.setItem(KEY_KJOP, JSON.stringify({sid:m[0], at:Date.now()})); } catch (e){} }
     location.href = j.url;
   } catch (e){
     SHOP.busy = false;
@@ -116,22 +127,41 @@ function shopGive(g, srv){
 // so, without a price. It waits while another window is open
 function shopThanks(rc){
   const L = shopL, gift = rc.every(r => (r.g.data || {}).comp);
-  const its = rc.map(r => { const k = Object.keys(SHOP_PRODUCT).find(x => SHOP_PRODUCT[x] === r.g.product), w = k ? shopWhat(k, r.g) : null;
-    return {nm:w ? w.name : String(r.g.product || ''), nok:(r.g.data || {}).comp ? 0 : w ? w.nok : 0, no:r.no, en:r.en}; });
+  // (a pack is one purchase that gives several grants, 20261116180000_prisstige.sql: the grants of one product are one line, with the
+  // price once per purchase, never once per grant; the purchases are the grants over what one purchase gives, rounded up)
+  const per = k => /^hp_/.test(k) && HAILL_PACKS[k.slice(3)] ? HAILL_PACKS[k.slice(3)].n : /^pk_/.test(k) && PACKS[k.slice(3)] ? PACKS[k.slice(3)].haill + 2 : 1;
+  const grp = new Map(); for (const r of rc){ const k = Object.keys(SHOP_PRODUCT).find(x => SHOP_PRODUCT[x] === r.g.product), key = String(r.g.product || '') + ((r.g.data || {}).comp ? ':comp' : '') + (k && per(k) > 1 ? '' : ':' + r.g.id); if (!grp.has(key)) grp.set(key, []); grp.get(key).push(r); }
+  const its = [...grp.values()].map(rs => { const r = rs[0], k = Object.keys(SHOP_PRODUCT).find(x => SHOP_PRODUCT[x] === r.g.product), w = k ? shopWhat(k, r.g) : null, n = Math.ceil(rs.length / (k ? per(k) : 1));
+    const uniq = a => [...new Set(a)].join(' ');
+    return {nm:(w ? w.name : String(r.g.product || '')) + (n > 1 ? ' × ' + n : ''), nok:(r.g.data || {}).comp ? 0 : w ? w.nok * n : 0, no:uniq(rs.map(x => x.no)), en:uniq(rs.map(x => x.en))}; });
   const head = gift ? ['En gave fra Det Store Blå', 'A gift from Det Store Blå'] : ['Takk for kjøpet!', 'Thank you for your purchase!'];
   const lead = gift ? ['Vi har gitt deg dette, og det er levert i spillet:', 'We have given you this, and it is delivered in the game:'] : ['Betalingen er gjennomført, og kjøpet er levert i spillet:', 'The payment went through, and the purchase is delivered in the game:'];
   msg('Det Store Blå', head[0] + ' ' + its.map(x => x.nm + (x.nok ? ' (\u{1F48E} ' + x.nok + ' kr)' : '') + ': ' + x.no).join(' '), head[1] + ' ' + its.map(x => x.nm + (x.nok ? ' (\u{1F48E} ' + x.nok + ' kr)' : '') + ': ' + x.en).join(' '));
+  // the way to the Black Week pack while it is sold (docs/planer/svart-fredag.md: the confirmation is where every buyer and every
+  // one who got the gift looks): one line with its content, what the parts cost and its last day, and a button that opens Kaiboden.
+  // Not after the pack itself, and not where the shop is closed
+  const B = PACKS.blackweek, bw = packOn(B, worldNow()) && shopMode() !== 'off' && !rc.some(r => r.g.product === SHOP_PRODUCT.pk_blackweek);
+  const bwLine = bw ? '<p class="shoprc-it shoprc-bw"><b>' + L(B.no, B.en) + '</b> · ' + realKr(B.nok) + '<br>' + L(B.haill + ' haill, Turbotrim og Skippertak i 3 døgn. Koster ellers ' + packWorth(B) + ' kr. Selges til og med ' + B.day[0] + '.', B.haill + ' luck, Turbo tune and Skippertak for 3 days. Costs ' + packWorth(B) + ' kr otherwise. On sale through ' + B.day[1] + '.') + '</p>' : '';
   const html = '<div class="ob shoprc"><p class="reg-from">Det Store Blå</p><h2>' + L(head[0], head[1]) + '</h2><p>' + L(lead[0], lead[1]) + '</p>' +
     its.map(x => '<p class="shoprc-it"><b>' + x.nm + '</b>' + (x.nok ? ' · ' + realKr(x.nok) : '') + '<br>' + L(x.no, x.en) + '</p>').join('') +
-    '<p class="note">' + L('Bekreftelsen ligger også i Meldinger.', 'The confirmation is in Messages too.') + '</p><div class="btns"><button class="btn p" data-close>' + L('Fint!', 'Great!') + '</button></div></div>';
-  const show = () => { const m = document.getElementById('modal'); if (m && !m.hidden){ setTimeout(show, 2000); return; } modal(html); };
+    bwLine + '<p class="note">' + L('Bekreftelsen ligger også i Meldinger.', 'The confirmation is in Messages too.') + '</p><div class="btns">' + '<button class="btn p" data-close>' + L('Fint!', 'Great!') + '</button>' + (bw ? '<button class="btn" data-bw>' + L('Se pakken', 'See the pack') + '</button>' : '') + '</div></div>';
+  // (it waits for a window that is open, and a gift waits for the first trip's guide too, never a purchase: «det må ikke være tvil
+  // om at salget har gått gjennom»; and a window opened over it before it was answered, the
+  // report of the time away at the start (showAway calls modal itself), does not take it away: it comes again when that one is closed.
+  // A gift comes at the start, so it met that report often)
+  const show = () => { const m = document.getElementById('modal'); if ((m && !m.hidden) || (gift && typeof tutOn === 'function' && tutOn())){ setTimeout(show, 2000); return; } modal(html);
+    const b = m.querySelector('[data-bw]'); if (b) b.onclick = () => { m.hidden = true; if (typeof cloudEv === 'function') cloudEv('shop_view', {pg:'bw_rc'}); PHONE.open('trim'); };
+    // (what happens to the window first decides: closed, and that is the end of it; its content replaced while it is open, and it
+    // comes again. Seen as it happens, so a window opened right after this one was closed is not taken for one laid over it)
+    const box = m.querySelector('.shoprc'), mo = new MutationObserver(rs => { mo.disconnect(); if (rs[0].type === 'childList' && !m.contains(box)) show(); });
+    mo.observe(m, {attributes:true, attributeFilter:['hidden'], childList:true}); };
   setTimeout(show, 300);
 }
 // Bought, delivered and not in this save (HS3): given again, in the order they were delivered, as if each came on then. A trim goes on
 // the boat it was bought for (not in the fleet: not given), with the end it had: boostBack, never longer than what was bought, and
 // nothing when the end has passed. Skippertak the same, for the whole fleet. The yard done now finishes the yard jobs running, or
 // is kept as a credit. No new confirmation: one line in the log and in Meldinger, and the event shop_back. Returns the ids that are
-// dealt with (given, or with nothing left to give); one whose boat is not in this save, or of a kind this page does not know, is not
+// dealt with (given, or with nothing left to give); one of a kind this page does not know (a trim goes on the fleet, whatever boat), is not
 // among them and is asked about again at the next claim, never marked as given and lost
 function shopBack(list){
   const ms = g => Date.parse(g.done_at), now = boostT(), wn = worldNow(), at = g => backT(ms(g), wn, S.t, WCLOCK.on), hrs = e => Math.max(0, (e - now) / 60);
@@ -140,12 +170,13 @@ function shopBack(list){
   const left = h => { const r = h / GAME_RATE; return [fmt(h, h < 10 ? 1 : 0) + ' timer igjen (' + fmt(r, r < 10 ? 1 : 0) + ' timer i virkeligheten)', fmt(h, h < 10 ? 1 : 0) + ' hours left (' + fmt(r, r < 10 ? 1 : 0) + ' hours in real life)']; };
   const did = new Set();
   // trim, boat by boat (the boat is known by its id only)
-  const boats = new Map(); for (const g of L){ const d = g.data || {}; if (d.give !== 'trim' || !BOOSTS[d.k]) continue; const v = (S.fleet || []).find(x => x.id === d.boat); if (!v) continue; if (!boats.has(v)) boats.set(v, []); boats.get(v).push(g); }
-  for (const [v, gs] of boats) withVessel(v, () => { for (const g of gs) did.add(g.id); const b = S.boat, on = b.trim && BOOSTS[b.trim.k] ? {k:b.trim.k, t0:b.trim.t0, until:trimUntil(b)} : null;
+  // (the trim is the fleet's since 16.11.2026, core/03-simulation.js S.trim: all of them together, on the vessel the player has)
+  const boats = new Map(); { const gs0 = L.filter(g => (g.data || {}).give === 'trim' && BOOSTS[g.data.k]); if (gs0.length) boats.set(curVessel(), gs0); }
+  for (const [v, gs] of boats) withVessel(v, () => { for (const g of gs) did.add(g.id); const b = S.boat, R = trimRec(b), on = R ? {k:R.k, t0:R.t0, until:trimUntil(b)} : null;
     const c = boostBack(on, gs.map(g => ({k:g.data.k, h:BOOSTS[g.data.k].h, at:at(g)})), false);
     if (!c || !(c.until > now) || (on && on.k === c.k && on.until === c.until)) return;
     trimBack(c); const B = BOOSTS[c.k], h = hrs(c.until), w = left(h), g = gs.filter(x => x.data.k === c.k).pop() || gs[gs.length - 1];
-    tell(B.no + ' på «' + S.boatName + '», ' + w[0] + '. Toppfart ' + fmt(BOAT.vmax, 1) + ' knop.', B.en + ' on the «' + S.boatName + '», ' + w[1] + '. Top speed ' + fmt(BOAT.vmax, 1) + ' knots.'); ev(g, h); });
+    tell(B.no + ' på flåten, ' + w[0] + '. Toppfart ' + fmt(BOAT.vmax, 1) + ' knop.', B.en + ' on the fleet, ' + w[1] + '. Top speed ' + fmt(BOAT.vmax, 1) + ' knots.'); ev(g, h); });
   // Skippertak, one for the whole fleet
   const sk = L.filter(g => (g.data || {}).give === 'skip' && SKIP[g.data.k]);
   for (const g of sk) did.add(g.id);
@@ -263,13 +294,13 @@ function srvApply(st){
   const ev = (what, x) => { if (typeof cloudEv === 'function') cloudEv('srv_fix', Object.assign({what}, x)); };
   // (new: delivered by this very answer, or within the last minutes and not confirmed here yet, should that answer have been lost)
   const isNew = g => !!g.held && !given.includes(g.id) && (g.new === true || wn - ms(g) < 120000);
-  const snap = () => JSON.stringify([S.haillSrv, S.haillInv, S.haill, S.skip, S.yardSrv, S.yardCredit, S.hopVoid, S.cos, S.pubE, (S.fleet || []).map(v => (v.id === S.cur ? S.boat : v.boat || {}).trim || null)]), was = snap();
-  let thanks = 0, gifts = 0;
+  const snap = () => JSON.stringify([S.trim || null, S.haillSrv, S.haillInv, S.haill, S.skip, S.yardSrv, S.yardCredit, S.hopVoid, S.cos, S.pubE, (S.fleet || []).map(v => (v.id === S.cur ? S.boat : v.boat || {}).trim || null)]), was = snap();
+  let thanks = 0, gifts = 0, refs = 0;
   // 1. the haill in store: the server's unused, never one switched on here. The game's own numbers are gone (srvImport)
   const had = S.haillSrv || []; S.haillSrv = haillMirror(list.filter(g => g.held), S.haillUsed); S.haillInv = {haill:0, luksus:0}; S.haillOld = [];
   for (const x of S.haillSrv){ const g = list.find(y => y.id === x.id), d = g.data;
     if (isNew(g)){ given.push(g.id); seen[g.id] = wn;
-      if (d.reward) thanks++; else if (d.gift) gifts++;
+      if (d.ref) refs++; else if (d.reward) thanks++; else if (d.gift) gifts++;
       else if (!d.pub && !d.ach && !d.imp){ say(g, 'Ligger i Haill-appen. Trykk «Aktiver» når du vil bruke den.', 'It is in the Luck app. Tap «Switch on» when you want it.'); names.push(HAILL[d.type][lang]); } }
     else if (!had.some(y => y.id === x.id) && !given.includes(g.id) && !d.pub && !d.ach && !d.imp && typeof cloudEv === 'function') cloudEv('haill_back', {id:x.id, type:x.type}); }
   // 2. the haill aboard: the server's, unless it is not told of the one here yet
@@ -280,13 +311,12 @@ function srvApply(st){
   // 3. the trim, boat by boat: what the delivered grants give, and nothing else
   // (bought for a boat that is not in this save, or given with no boat, a correction: on the first boat, so nothing paid for is lost)
   const fleet = S.fleet || [], trims = list.filter(g => g.held && (g.data || {}).give === 'trim' && BOOSTS[g.data.k] && isFinite(ms(g))), home = g => fleet.find(x => x.id === g.data.boat) || fleet[0];
-  for (const v of fleet){
-    const gs = trims.filter(g => home(g) === v);
-    const c = boostSrv(gs.map(g => ({k:g.data.k, h:BOOSTS[g.data.k].h, at:at(g)})), false, now);
-    withVessel(v, () => { const b = S.boat, on = b.trim && BOOSTS[b.trim.k] ? {k:b.trim.k, until:trimUntil(b)} : null;
-      if (c){ if (!on || on.k !== c.k || Math.abs(on.until - c.until) > tol){ if (on && on.until > now && !gs.some(isNew)) ev('trim', {k:on.k}); trimBack(c); } }
-      else if (b.trim){ if (trimOn(b)) ev('trim', {k:b.trim.k}); trimEnd(); }
-      for (const g of gs) if (isNew(g)){ given.push(g.id); seen[g.id] = wn; if (!c || c.k !== g.data.k) continue;
+  // (the fleet's trim, 16.11.2026: every trim the server holds counts, whatever boat it was bought on; set once, on the vessel the player has)
+  { const v = curVessel(), gs = trims, c = boostSrv(gs.map(g => ({k:g.data.k, h:BOOSTS[g.data.k].h, at:at(g)})), false, now);
+    withVessel(v, () => { const b = S.boat, R = trimRec(b), on = R ? {k:R.k, until:trimUntil(b)} : null;
+      if (c){ if (!on || boostKind(on.k) !== boostKind(c.k) || Math.abs(on.until - c.until) > tol){ if (on && on.until > now && !gs.some(isNew)) ev('trim', {k:on.k}); trimBack(c); } }
+      else if (S.trim){ if (trimOn(b)) ev('trim', {k:S.trim.k}); trimStop(); }
+      for (const g of gs) if (isNew(g)){ given.push(g.id); seen[g.id] = wn; if (!c || boostKind(c.k) !== boostKind(g.data.k)) continue;
         const w = trimWords(g.data.k, c.t0 < at(g) - tol ? 'ext' : 'new'); log(w.no, w.en); say(g, w.no, w.en); names.push(BOOSTS[g.data.k][lang]); } }); }
   // 4. Skippertak, one for the whole fleet
   { const sk = list.filter(g => g.held && (g.data || {}).give === 'skip' && SKIP[g.data.k] && isFinite(ms(g))), fresh = sk.filter(isNew);
@@ -336,21 +366,25 @@ function srvApply(st){
   // 8. tonight's round at the pub, taken on another device or before a save was lost
   if (world && st.pub && st.pub.e === pubEvening(S.t / 60) && S.pubE !== st.pub.e) S.pubE = st.pub.e;
   { const keep = givenKeep(given, seen, wn, 8); if (keep.length !== given.length) given.splice(0, given.length, ...keep); }
-  if (snap() === was && !ids.length && !rc.length && !thanks && !gifts){ if ((S.yardQ || []).length) haillTell(); return 0; }
+  if (snap() === was && !ids.length && !rc.length && !thanks && !gifts && !refs){ if ((S.yardQ || []).length) haillTell(); return 0; }
   save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true);
   if (ids.length) cloudRpc('shop_done', {ids}).catch(e => console.error(e));
   if ((S.yardQ || []).length) haillTell();
   if (rc.length) shopThanks(rc);
-  shopWords(gifts, thanks);
+  shopWords(gifts, thanks, refs);
   if (typeof PHONE !== 'undefined' && PHONE.isOpen()) PHONE.render(); if (typeof refreshAll === 'function') refreshAll();
   return names.length;
 }
-// the directorate's message for the welcome gift, and the thanks for feedback that helped
-function shopWords(gifts, thanks){
+// the directorate's message for the welcome gift, the thanks for feedback that helped, and for a friend invited who has landed fish
+// (ref_haill, supabase/migrations/20261117180000_verv.sql)
+function shopWords(gifts, thanks, refs){
   if (gifts){ msg('Fiskeridirektoratet', 'Du er ført i fiskermanntallet i eget navn. Spillet ditt er lagret på kontoen, og en luksushaill ligger om bord som velkomstgave. God tur!', 'You are in the fishermen’s register in your own name. Your game is saved to the account, and a luxury luck is aboard as a welcome gift. Good fishing!');
     toast(shopL('Registrert! Luksushaill om bord.', 'Registered! A luxury luck aboard.')); }
   if (thanks){ const no = 'Takk for tilbakemeldingen! Den hjalp oss å gjøre spillet bedre. ' + (thanks > 1 ? thanks + ' takk-haill' : 'Takk-haill') + ' med 12 timer fullt haill ligger i Haill-appen. Aktiver det når du vil.',
       en = 'Thank you for your feedback! It helped us make the game better. ' + (thanks > 1 ? thanks + ' thank-you lucks' : 'Thank-you luck') + ' with 12 hours of full luck ' + (thanks > 1 ? 'are' : 'is') + ' in the Luck app. Switch it on when you like.';
+    msg('Det Store Blå', no, en); toast(shopL(no, en)); }
+  if (refs){ const no = (refs > 1 ? refs + ' venner du inviterte, har' : 'En venn du inviterte, har') + ' levert fisk. Takk! ' + (refs > 1 ? refs + ' takk-haill' : 'Takk-haill') + ' med 12 timer fullt haill ligger i Haill-appen.',
+      en = (refs > 1 ? refs + ' friends you invited have' : 'A friend you invited has') + ' landed fish. Thank you! ' + (refs > 1 ? refs + ' thank-you lucks' : 'Thank-you luck') + ' with 12 hours of full luck ' + (refs > 1 ? 'are' : 'is') + ' in the Luck app.';
     msg('Det Store Blå', no, en); toast(shopL(no, en)); }
 }
 async function shopClaim(){
@@ -367,7 +401,7 @@ async function shopClaim(){
   let srv = SHOP.hs; if (srv == null && list.some(g => g.held)) srv = SHOP.hs = true;
   if (srv == null && (S.haillSrv.length || list.some(isH))) srv = await haillProbe();
   haillInit();
-  const given = S.shopGiven || (S.shopGiven = []), seen = S.shopAt || (S.shopAt = {}), tNow = worldNow(), back = [], old = S.haillOld, ids = [], names = [], mir = [], fresh = new Set(), unk = SHOP.unk || (SHOP.unk = new Set()); let thanks = 0, gifts = 0; const rc = SHOP.rc = [];   // (rc is this call's own: another call may start while this one waits for shop_done)
+  const given = S.shopGiven || (S.shopGiven = []), seen = S.shopAt || (S.shopAt = {}), tNow = worldNow(), back = [], old = S.haillOld, ids = [], names = [], mir = [], fresh = new Set(), unk = SHOP.unk || (SHOP.unk = new Set()); let thanks = 0, gifts = 0, refs = 0; const rc = SHOP.rc = [];   // (rc is this call's own: another call may start while this one waits for shop_done)
   for (const g of list){
     // (a haill delivered before and not used, kept on the server: into the copy, with no words. One that went into the game's own
     // numbers, from a page or a server before HS2, is used on the server now, so it is never counted twice)
@@ -383,7 +417,7 @@ async function shopClaim(){
       if (srv){ mir.push(g); fresh.add(g.id); } else { old.push(g.id); if (old.length > 200) old.splice(0, old.length - 200); }
       // (the welcome gift for registering, HS1 10.11.2026: one grant per account, made by the server's tm_hello and never by the game,
       // supabase/migrations/20261110150000_reg_gift.sql; no purchase, so no confirmation and no price: the directorate's message below)
-      if (d.reward){ if (srv) giveHaill(d.type, how, g.id); else giveHaill(d.type, how); thanks++; }
+      if (d.reward){ if (srv) giveHaill(d.type, how, g.id); else giveHaill(d.type, how); if (d.ref) refs++; else thanks++; }
       else if (d.gift){ if (srv) giveHaill(d.type, how, g.id); else giveHaill(d.type, how); gifts++; }
       else names.push(shopGive(g, srv));
     }
@@ -402,9 +436,27 @@ async function shopClaim(){
   save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true);
   if (ids.length) try { await cloudRpc('shop_done', {ids}); } catch (e){ console.error(e); }
   if (rc.length) shopThanks(rc);
-  shopWords(gifts, thanks);
+  shopWords(gifts, thanks, refs);
   if (typeof PHONE !== 'undefined' && PHONE.isOpen()) PHONE.render(); if (typeof refreshAll === 'function') refreshAll();
   return names.length;
+}
+// the purchase's session asked about through the server (shop-checkout {verify}): Stripe's answer, booked there when it is paid and the
+// webhook has not. Returns {st, ids}: the purchase's status ('paid', 'open', 'expired', 'refunded', 'old', ...; 'gone' when it is not this
+// player's) and, paid, the ids of its grants; or null when it cannot be known now (no network, or a server from before the call: it
+// answers 400 and the claims go on as before)
+// (asked for 15 minutes from the start of the page that has it, SHOP_ASK_MS; kept on the device a day, SHOP_KEEP_MS, as long as the
+// server will ask Stripe about it, so a payment that took long, or a page opened later, still asks)
+const SHOP_ASK_MS = 15 * 60000, SHOP_KEEP_MS = 24 * 3600e3, KEY_KJOP = 'kystfiske_v2_kjop';
+async function shopVerify(sid){
+  try {
+    const tok = await cloudToken(); if (!tok) return null;
+    const r = await fetch(shopFn(), {method:'POST', headers:{'Content-Type':'application/json', apikey:CLOUD_CFG.supabaseAnon, Authorization:'Bearer ' + tok}, body:JSON.stringify({verify:sid})});
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 404) return {st:'gone', ids:null};
+    if (!r.ok || typeof j.st !== 'string') return null;
+    if (j.booked && typeof cloudEv === 'function') cloudEv('shop_verify', {booked:true});   // (paid at Stripe and not booked by the webhook: counted)
+    return {st:j.st, ids:Array.isArray(j.ids) ? j.ids : null};
+  } catch (e){ return null; }
 }
 // at the start, signed in: is the shop set up, and anything bought (also back from Stripe with ?kjop=…, asked again for a while)
 function shopStart(){
@@ -415,14 +467,41 @@ function shopStart(){
   // the payment comes or the hold ends: said, with the way out. ui/10u-hopp.js)
   const hh = S.boat && S.boat.hopHold;
   if (hh && !hh.pay && typeof hopHoldOff === 'function') hopHoldOff();   // (the card was open when the page went: no payment on its way)
-  if (SHOP.ret === 'avbrutt'){ toast(shopL('Kjøpet ble avbrutt. Ingenting er trukket.', 'The purchase was cancelled. Nothing was charged.')); SHOP.ret = null; if (hh && typeof hopHoldOff === 'function') hopHoldOff(); }
+  if (SHOP.ret === 'avbrutt'){ toast(shopL('Kjøpet ble avbrutt. Ingenting er trukket.', 'The purchase was cancelled. Nothing was charged.')); SHOP.ret = null; try { localStorage.removeItem(KEY_KJOP); } catch (e){} if (hh && typeof hopHoldOff === 'function') hopHoldOff(); }
   else if (!SHOP.ret && hh && hh.pay) toast(shopL('Båten ligger stille og venter på betalingen for hoppet. Vil du seile videre, trykk ⏩ og «Avbryt».', 'The boat lies still, waiting for the payment for the hop. To sail on, tap ⏩ and «Cancel».'));
   const tries = SHOP.ret ? [0, 3000, 8000, 20000, 45000] : [0];
   if (SHOP.ret) toast(shopL('Takk! Henter det du kjøpte …', 'Thank you! Fetching what you bought …'));
-  for (const ms of tries) setTimeout(() => { if (ms && !SHOP.ret) return; shopClaim().then(n => { if (n) SHOP.ret = null; }); }, ms);
+  // (back with the purchase's session, ?kjop=cs_…: Stripe is asked through the server before each claim, and a session paid there that the
+  // webhook has not booked is booked then, shop-checkout verify. After the tries below it is asked every 30 s while the page is shown, for
+  // SHOP_ASK_MS, until what was bought is here or the server says the session ended unpaid (expired, failed, refunded, not this player's).
+  // Before, a webhook later than 45 s left
+  // the player waiting till the next claim, up to 10 minutes, and one that never came, with nothing: tilbakemelding #185, 18.11.2026)
+  // (the session is kept on the device, KEY_KJOP, from the tap on «Kjøp» (shopGo), so a start without ?kjop asks for it too within the time:
+  // a page closed before the answer came, a payment finished in another window, the game opened anew. One ask at a time, the tries and
+  // the interval may meet. shop_got measures how long from the tap to the delivery, and by which way: url or store)
+  SHOP.sid = SHOP.ret && /^cs_(live|test)_/.test(SHOP.ret) ? SHOP.ret : null; SHOP.sidAt = Date.now(); SHOP.via = 'url'; SHOP.askFrom = Date.now();
+  try { const o = JSON.parse(localStorage.getItem(KEY_KJOP) || 'null'), kept = o && /^cs_(live|test)_/.test(o.sid) && Date.now() - o.at < SHOP_KEEP_MS;
+    if (SHOP.sid){ if (kept && o.sid === SHOP.sid) SHOP.sidAt = o.at; localStorage.setItem(KEY_KJOP, JSON.stringify({sid:SHOP.sid, at:SHOP.sidAt})); }
+    else if (!SHOP.ret && kept){ SHOP.sid = o.sid; SHOP.sidAt = o.at; SHOP.via = 'store'; } else if (!SHOP.ret) localStorage.removeItem(KEY_KJOP); } catch (e){}
+  const done = () => { SHOP.sid = null; try { localStorage.removeItem(KEY_KJOP); } catch (e){} };
+  // (it ends when this purchase's own grants are in the game, S.shopGiven, not when anything else is delivered; or when the server says the
+  // session ended unpaid, was refunded or is not this player's. A server from before the ids: anything delivered ends it, as before)
+  const ask = async () => { if (SHOP.asking) return; SHOP.asking = true;
+    try { const sid = SHOP.sid, v = sid ? await shopVerify(sid) : null, n = await shopClaim(), st = v && v.st, ids = v && v.ids;
+      const got = !!sid && st === 'paid' && !!ids && ids.length > 0 && ids.every(id => (S.shopGiven || []).includes(id)), was = !!sid && !ids && n > 0;
+      if ((got || was) && typeof cloudEv === 'function') cloudEv('shop_got', {via:SHOP.via, s:Math.round((Date.now() - SHOP.sidAt) / 1000)});
+      if (got || was || (st && st !== 'open' && st !== 'paid')) done(); if (n || got) SHOP.ret = null; }   // (paid, and not here yet: asked on)
+    finally { SHOP.asking = false; } };
+  for (const ms of tries) setTimeout(() => { if (ms && !SHOP.ret && !SHOP.sid) return; ask(); }, ms);
+  // (after the window the purchase stays on the device, and the next start, a focus or the page shown again asks for it)
+  if (SHOP.sid){ const iv = setInterval(() => { if (!SHOP.sid || Date.now() - SHOP.askFrom > SHOP_ASK_MS){ clearInterval(iv); return; }
+    if (document.visibilityState === 'visible') ask(); }, 30000); }
   // still nothing after the last try: say so, rather than nothing (it is given at the next start, or when the game is opened again)
   if (SHOP.ret) setTimeout(() => { if (!SHOP.ret) return; SHOP.ret = null; toast(shopL('Betalingen er ikke bekreftet ennå. Det du kjøpte, kommer så snart den er det, også neste gang du åpner spillet.', 'The payment is not confirmed yet. What you bought comes as soon as it is, also the next time you open the game.')); }, 52000);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') shopClaim(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ask(); });
+  // (a window on a PC, an installed app among others, is not hidden when another window comes over it, so coming back to it is a focus,
+  // not a visibilitychange: the payment's own window on top, then back to the game, #185. At most every 10 s)
+  window.addEventListener('focus', () => { if (Date.now() - (SHOP.focusAt || 0) < 10000) return; SHOP.focusAt = Date.now(); ask(); });
   window.addEventListener('online', () => { haillTell(); });   // a haill switched on with no network: the server told when it is back (HS2)
   setInterval(() => { if (document.visibilityState === 'visible') shopClaim(); }, 10 * 60000);   // a thank-you given while the game is open
 }

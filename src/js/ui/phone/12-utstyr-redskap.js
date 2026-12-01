@@ -48,7 +48,7 @@
     if (mode === 'butikk' && atKind('butikk')) h.splice(1, 0, shopTop('utstyrb'));
     // (the tiers of the knives, the gaff, the reels and the jig sets are in Fiskeutstyr; the haulers and the line setter are bought here and
     // their tiers there, OPP1 and OPP2)
-    const ORDER = ['linehaler', 'garnhaler', 'teinehaler', 'linesetter', 'garnrenne', 'jukse', 'krabbekar'], keys = Object.keys(EQUIP).filter(k => !EQUIP[k].tiers && yardEq(k) === (mode === 'verft')).sort((a, c) => (ORDER.includes(a) ? ORDER.indexOf(a) : 99) - (ORDER.includes(c) ? ORDER.indexOf(c) : 99));
+    const ORDER = ['linehaler', 'garnhaler', 'teinehaler', 'linesetter', 'garnrenne', 'jukse', 'drivanker', 'krabbekar'], keys = Object.keys(EQUIP).filter(k => !EQUIP[k].tiers && yardEq(k) === (mode === 'verft')).sort((a, c) => (ORDER.includes(a) ? ORDER.indexOf(a) : 99) - (ORDER.includes(c) ? ORDER.indexOf(c) : 99));
     const aboard = [], nofit = []; let tiersAboard = false;
     for (const k of keys){ const E = EQUIP[k];
       if (!equipFits(k, S.boat.type)){ nofit.push(E.name[S.lang]); continue; }
@@ -173,7 +173,15 @@
       for (const k of ['mark', 'kveite']){ if (k === 'mark' ? !b.gear : !b.kgear) continue; const J = pg.jig[k], js1 = js.find(x => x.k === k), on = js1 ? js1.on : jigKind() === k, qj = 1;
         h.push(kv(CARE.jig[k][S.lang] + (on ? ' · ' + L('i bruk', 'in use') : ''), pctOf(J.c) + ' · ' + J.n + ' ' + L('på lager', 'spare')) + cbar(J.c) + (js1 && js1.sp.length ? spChips(js1.sp) : js1 && js1.closed ? '<p class="ph-note">' + L('Kveita er fredet til og med 20. april.', 'Halibut is closed until 20 April.') + '</p>' : ''));
         const bt = []; if (!on) bt.push(cbtn('jigsel', 'data-k="' + k + '"', L('Bruk ', 'Use ') + CARE.jig[k][S.lang].toLowerCase(), true)); if (inPort && J.n > 0 && J.c < 0.98 && qj) bt.push(cbtn('carejig', 'data-k="' + k + '"', L('Bytt til nytt sett', 'Fit a new set'), true));
-        if (bt.length) h.push('<div class="ph-btncol">' + bt.join('') + '</div>'); }
+        if (bt.length) h.push('<div class="ph-btncol">' + bt.join('') + '</div>');
+        // (AR2) the same set fished high in the water: a way of fishing, chosen here and in the jig card on deck
+        if (k === 'mark'){ const hi = js.find(x => x.k === 'hoyt'); if (hi){ h.push(kv(L('Høyt i sjøen', 'High in the water') + (hi.on ? ' · ' + L('i bruk', 'in use') : ''), L('samme sett', 'the same set')) + (hi.sp.length ? spChips(hi.sp) : '') +
+          '<p class="ph-note">' + L('Markkrokene holdes oppe i sjøen i stedet for ved bunnen. Seien tar rundt to tredeler så ofte om dagen og mer enn ellers om natta. Torsk, hyse og bunnfisk tar mye sjeldnere, så det blir mindre fisk i alt, men lite torsk.', 'The fly hooks are held up in the water instead of at the bottom. The saithe bites about two thirds as often by day and more than usual by night. Cod, haddock and bottom fish bite far more seldom, so there is less fish in all, but little cod.') + '</p>');
+          if (!hi.on) h.push('<div class="ph-btncol">' + cbtn('jigsel', 'data-k="hoyt"', L('Fisk høyt i sjøen', 'Fish high in the water'), true) + '</div>'); }
+          // (MK1) the mackerel harp on the same set: a way of fishing, chosen here and in the jig card on deck
+          const mh = js.find(x => x.k === 'makrell'); if (mh){ h.push(kv(L('Makrellharp', 'Mackerel harp') + (mh.on ? ' · ' + L('i bruk', 'in use') : ''), L('samme sett', 'the same set')) + (mh.sp.length ? spChips(mh.sp) : '') +
+            '<p class="ph-note">' + L('Fjærkroker på en rekke, fisket høyt i sjøen. Den tar makrell når makrellen er under land, fra juni til oktober, mest fra Møre og sørover. Ellers tar den lite.', 'Feathered hooks in a row, fished high in the water. It takes mackerel when the mackerel is near the coast, June to October, most from Møre and south. Otherwise it takes little.') + '</p>');
+            if (!mh.on) h.push('<div class="ph-btncol">' + cbtn('jigsel', 'data-k="makrell"', L('Fisk med makrellharp', 'Fish with the mackerel harp'), true) + '</div>'); } } }
       h.push('<p class="ph-note">' + L('Pilk og kroker slites ved fiske. Reservesett kjøpes i utstyrsbutikken, og du velger her hva du fisker med.', 'Pilk and hooks wear with fishing. Spare sets are bought at the tackle shop, and you choose here what to fish with.') + '</p></div>'); }
     // buoys, bait and the crew's own upkeep
     const bk = Object.entries(baitOf(pg)).filter(e => e[1] > 0.05);

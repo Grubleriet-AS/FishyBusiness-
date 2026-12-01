@@ -4,7 +4,7 @@ asked for («Dette må ingen andre enn meg ha tilgang til»): no player reads a 
 factor (aal1) is refused, the admin with aal2 gets every panel. Needs the PostgreSQL server binaries (initdb, pg_ctl); prints OK or
 FEIL, and SKIP without them."""
 import datetime
-import glob, json, os, shutil, subprocess, sys, tempfile, time
+import glob, json, os, re, shlex, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ok = lambda c: 'OK  ' if c else 'FEIL'
@@ -28,18 +28,20 @@ create schema vault; create table vault.decrypted_secrets (id uuid primary key d
 """
 
 
-WHO_USED = 'haill_import,haill_on,haill_use,hop_use,hop_void,shop_pending,shop_refund,shop_state,yard_use'   # the functions that read grants.used_at (HS2–HS4, HO3)
+WHO_USED = 'admin_lop,ban_grant_left,haill_import,haill_on,haill_use,hop_use,hop_void,lop_leg,shop_pending,shop_refund,shop_state,yard_use'   # the functions that read grants.used_at (HS2–HS4, HO3; KL3: lop_leg, a hop made in the race, for the flag only, and admin_lop's sums)
 
 
 def main():
     tmp = tempfile.mkdtemp(prefix='dsbpg'); data = os.path.join(tmp, 'data'); sock = tmp
     user = 'postgres'
     run = lambda *a, **k: subprocess.run(list(a), capture_output=True, text=True, **k)
-    as_pg = (lambda cmd: ['su', 'postgres', '-c', ' '.join(cmd)]) if os.geteuid() == 0 else (lambda cmd: cmd)
+    # (as root through su, whose shell gets every argument quoted; as anyone else, GitHub's machine for one (regresjon.yml), the
+    # arguments as they are. Before 19.11.2026 the server's options were quoted for su's shell only, and pg_ctl got the quotes as text)
+    as_pg = (lambda cmd: ['su', 'postgres', '-c', ' '.join(shlex.quote(c) for c in cmd)]) if os.geteuid() == 0 else (lambda cmd: cmd)
     if os.geteuid() == 0: shutil.chown(tmp, 'postgres')
     r = run(*as_pg([os.path.join(BIN, 'initdb'), '-D', data, '-U', user, '-A', 'trust']))
     if r.returncode: print('FEIL initdb', r.stderr[-400:]); return
-    r = run(*as_pg([os.path.join(BIN, 'pg_ctl'), '-D', data, '-o', "'-k %s -c listen_addresses='\"''\"" % sock, '-l', os.path.join(tmp, 'log'), '-w', 'start']))
+    r = run(*as_pg([os.path.join(BIN, 'pg_ctl'), '-D', data, '-o', "-k %s -c listen_addresses=''" % sock, '-l', os.path.join(tmp, 'log'), '-w', 'start']))
     if r.returncode: print('FEIL pg_ctl', r.stderr[-400:], open(os.path.join(tmp, 'log')).read()[-400:] if os.path.exists(os.path.join(tmp, 'log')) else ''); return
     try:
         def sql(q, claims=None, role=None, expect_err=False):
@@ -53,9 +55,62 @@ def main():
         sql(STUB)
         mig = sorted(glob.glob(os.path.join(ROOT, 'supabase', 'migrations', '*.sql')))
         for m in mig:
+            if os.environ.get('SQL_LOP') == '0' and m.endswith('_kapplop.sql'): continue   # (KL3: the race's checks seen red without the file)
+            if os.environ.get('SQL_RANK') == '0' and m.endswith('_rank_fs.sql'): continue   # (RANK1-c: the tab's checks seen red without the file)
+            if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
+            if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
+            if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
+            if os.environ.get('SQL_REN') == '0' and m.endswith('_nullstill_ren.sql'): continue   # (01.12.2026: its check seen red without the file)
+            if os.environ.get('SQL_BOK') == '0' and m.endswith('_bokrevisjon.sql'): continue   # (steg 176: its checks seen red without the file)
+            if os.environ.get('SQL_WORTH') == '0' and m.endswith('_cheat_worth.sql'): continue   # (HS5b: its checks seen red against the check of 10.11.2026)
+            if os.environ.get('SQL_TOP') == '0' and m.endswith('_cheat_top.sql'): continue   # (the leaderboard's ceilings and the alert: their checks seen red without the file)
+            if os.environ.get('SQL_SHARED') == '0' and m.endswith('_cheat_shared.sql'): continue   # (steg 159: its checks seen red without the file)
+            if (os.environ.get('SQL_BW') == '0' and m.endswith('_blackweek.sql')) or (os.environ.get('SQL_BW') in ('0', 'lop') and m.endswith('_lop_trim.sql')): continue   # (Black Week: its checks seen red without the file; SQL_BW=lop leaves out only the race's trim)
             p = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', m)
             print(ok(p.returncode == 0), 'the migration runs on PostgreSQL:', os.path.basename(m), p.stderr.strip()[-300:] if p.returncode else '')
             if p.returncode: return
+        # Black Week (27.11.2026, 20261127130000_blackweek.sql, docs/planer/svart-fredag.md): the pack is sold till its end and refused from
+        # it with nobody there to switch it off; every account here when the file runs gets the gift once, a second run gives no more, an
+        # account that registers while the offer lasts gets it with its welcome gift, a guest and one that comes after the end do not;
+        # the gift cannot be bought; a purchase of the pack gives 10 haill, a trim and a Skippertak. The end is a date in the file: the
+        # checks move it round their own «now» (the file run with its date in the future, the product's end put in the past), and leave
+        # the offer over, so nothing here or below depends on the day the test runs
+        BWF = os.path.join(ROOT, 'supabase', 'migrations', '20261127130000_blackweek.sql'); BWS = open(BWF, encoding='utf-8').read() if os.path.exists(BWF) and os.environ.get('SQL_BW') != '0' else ''
+        bwEnd = lambda iso: sql("update public.products set data = jsonb_set(data, '{until}', to_jsonb('%s'::text)) where id = 'pakke_blackweek'" % iso)
+        bwN = lambda who: sql("select count(*) from public.grants where player_id = '%s' and data ? 'bw'" % who)
+        bwQ = lambda prod, who: sql("select public.shop_quote('%s')" % prod, who, 'authenticated', expect_err=True)
+        W0 = {'sub': 'user_01BW0', 'role': 'authenticated'}; W1 = {'sub': 'user_01BW1', 'role': 'authenticated'}; W2 = {'sub': 'user_01BW2', 'role': 'authenticated'}
+        WG = {'sub': '9a1c2a3e-0000-4000-8000-0000000000b7', 'role': 'authenticated', 'is_anonymous': True}
+        BW = {'date': BWS.count('2026-11-30T23:00:00Z')}
+        bwEnd('2000-01-01T00:00:00Z'); sql("select public.tm_hello('{}')", W0, 'authenticated')
+        BW['over'] = [bwN('user_01BW0'), bwQ('pakke_blackweek', W0)[0], bwQ('trim_24', W0)[0]]
+        if BWS:
+            for _ in (1, 2): sql(BWS.replace('2026-11-30T23:00:00Z', '2099-01-01T00:00:00Z'))
+        BW['here'] = bwN('user_01BW0')
+        for _ in (1, 2): sql("select public.tm_hello('{}')", W1, 'authenticated')
+        sql("select public.tm_hello('{}')", WG, 'authenticated')
+        BW['reg'] = [bwN('user_01BW1'), bwN(WG['sub'])] + sql("select coalesce((select data::text from public.grants where player_id = 'user_01BW1' and data ? 'bw'), '') || '|' || coalesce((select product_id from public.grants where player_id = 'user_01BW1' and data ? 'bw'), '')").split('|')
+        BW['pend'] = [g['data'] for g in json.loads(sql("select public.shop_pending()", W1, 'authenticated')) if g['data'].get('bw')]
+        q = bwQ('pakke_blackweek', W1); BW['quote'] = json.loads(sql("select public.shop_quote('pakke_blackweek')", W1, 'authenticated')) if not q[0] else {'err': q[1]}
+        BW['lop'] = sql("select public.lop_trim('user_01BW1') || '/' || public.lop_trim('user_01BW2')")   # (the race's speed guard knows the Turbotrim the gift is, 20261127131000_lop_trim.sql)
+        sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, data) values ('cs_bw1', 'user_01BW1', 'pakke_blackweek', 499, 'open', '{\"boat\":\"v1\"}') on conflict do nothing", expect_err=True)
+        sql("select public.shop_paid('cs_bw1', 'pi_bw1')", expect_err=True)
+        BW['paid'] = sql("select coalesce(string_agg(x, ',' order by x), '') from (select (data ->> 'give') || coalesce(':' || (data ->> 'k'), '') || 'x' || count(*) x from public.grants where purchase_id = 'cs_bw1' group by data ->> 'give', data ->> 'k') y")
+        bwEnd('ikke en dato'); BW['bad'] = sql("select public.tm_hello('{}')", {'sub': 'user_01BW3', 'role': 'authenticated'}, 'authenticated', expect_err=True)[0]   # (an end that cannot be read must not stop a new account)
+        BW['badN'] = sql("select count(*) from public.players where id = 'user_01BW3'") + '/' + bwN('user_01BW3')
+        bwEnd('2000-01-01T00:00:00Z'); sql("select public.tm_hello('{}')", W2, 'authenticated')
+        BW['after'] = [bwN('user_01BW2'), bwQ('pakke_blackweek', W1)[0], bwQ('trim_24', W1)[0], bwN('user_01BW0'), bwN('user_01BW1')]
+        # (these players, their grants and the purchase are taken away again: the checks below count the players and the purchases)
+        bwIds = "('user_01BW0', 'user_01BW1', 'user_01BW2', 'user_01BW3', '%s')" % WG['sub']
+        sql("delete from public.grants where player_id in %s; delete from public.purchases where id = 'cs_bw1'; delete from public.players where id in %s" % (bwIds, bwIds))
+        print(ok(BW['date'] == 1 and BW['over'] == ['0', True, False]), 'Black Week: with the end passed an account that says hello gets no gift and the pack is refused, while the other products are sold', BW['over'])
+        print(ok(BW['here'] == '1'), 'Black Week: the file gives every account that is here one gift, and a second run gives no more', BW['here'])
+        print(ok(BW['reg'][:2] == ['1', '0'] and json.loads(BW['reg'][2] or '{}') == {'give': 'trim', 'k': 't2', 'comp': True, 'bw': True} and BW['reg'][3:] == ['trim_2'] and len(BW['pend']) == 1 and BW['lop'] == '2/1'),
+              'Black Week: an account that registers while the offer lasts gets the gift once with its welcome gift (two hellos, one gift), a guest none, and the game gets it from shop_pending as a Turbotrim of 2 hours (the product trim_2) marked as a gift, and the race counts it as a trim', BW['reg'], BW['pend'], BW['lop'])
+        print(ok(BW['quote'].get('price_nok') == 499 and BW['quote'].get('id') == 'pakke_blackweek' and BW['paid'] == 'haillx10,skip:s72x1,trim:t72x1'),
+              'Black Week: the pack is quoted at 499 kr while it lasts, and a paid pack gives 10 haill, Turbotrim t72 and Skippertak s72', {k: BW['quote'].get(k) for k in ('id', 'price_nok', 'err')}, BW['paid'])
+        print(ok(BW['bad'] is False and BW['badN'] == '1/0'), 'Black Week: an end that cannot be read gives no gift and does not stop a new account from coming in', BW['bad'], BW['badN'])
+        print(ok(BW['after'] == ['0', True, False, '1', '1']), 'Black Week: from the end a new account gets no gift and the pack is refused, the other products are sold, and the gifts given stay', BW['after'])
         A = {'sub': 'user_01AAA', 'role': 'authenticated'}; B = {'sub': 'user_01BBB', 'role': 'authenticated'}
         ADMIN_ID = '7f1c2a3e-0000-4000-8000-000000000001'
         sql("insert into public.admins values ('%s', 'Jonas')" % ADMIN_ID)
@@ -195,6 +250,20 @@ def main():
         R['agRun'] = sql("select public.agent_run('# Rapport\n1 ny', '[{\"url\":\"https://github.com/x/pull/1\",\"title\":\"t\"}]', 1)", None, 'service_role')
         R['agRunPl'] = sql("select public.agent_run('x', '[]', 0)", A, 'authenticated', expect_err=True)
         R['agRuns'] = json.loads(sql("select public.admin_agent_runs(5)", AD2, 'authenticated')); R['agRunsPl'] = sql("select public.admin_agent_runs(5)", A, 'authenticated', expect_err=True)
+        # the groundings and the blows for the agent (20261117160000_agent_incidents.sql): agent_incidents, service_role only, never who; and
+        # the grounding report's meta.ag in agent_feedback
+        sql("insert into public.events (session_id, player_id, kind, data) values ('%s', 'user_01AAA', 'aground', '{\"x\":1071.94,\"y\":148.71,\"boat\":\"trebat\",\"v\":3.9,\"how\":\"leia\"}'),"
+            " ('%s', 'user_01AAA', 'hit', '{\"k\":\"kai\",\"kn\":2.1,\"how\":\"helm\"}'), ('%s', 'user_01AAA', 'clash', '{\"k\":\"npc\",\"kn\":4,\"how\":\"route\"}'), ('%s', 'user_01AAA', 'app', '{}')" % (sid, sid, sid, sid))
+        INC = json.loads(sql("select public.agent_incidents(30)", None, 'service_role'))
+        R['incKinds'] = sorted(r['kind'] for r in INC['rows']); R['incWho'] = 'user_01' in json.dumps(INC); R['incVer'] = INC['rows'][0].get('version') if INC['rows'] else None
+        R['incTot'] = {t['kind'] + '/' + str(t['how']): t['n'] for t in INC['totals']}
+        R['incPl'] = sql("select public.agent_incidents(30)", A, 'authenticated', expect_err=True); R['incAdm'] = sql("select public.agent_incidents(30)", AD2, 'authenticated', expect_err=True)
+        R['agAg'] = sql("select public.ag_put('[Grunnstøting] test', null, '{\"version\":\"t2\",\"ag\":{\"how\":\"leia\",\"wps\":[[71,23.8,1]],\"hd\":220}}')", A, 'authenticated')
+        AG3 = json.loads(sql("select public.agent_feedback(80)", None, 'service_role')); R['agAgMeta'] = [r['meta'].get('ag') for r in AG3['rows'] if r['id'] == int(R['agAg'])]
+        print(ok(R['incKinds'] == ['aground', 'clash', 'hit'] and not R['incWho'] and R['incTot'].get('aground/leia') == 1 and R['incPl'][0] and R['incAdm'][0]
+                 and R['agAgMeta'] == [{'how': 'leia', 'wps': [[71, 23.8, 1]], 'hd': 220}]),
+              'feedback agent: the groundings, the blows and the collisions (agent_incidents) for service_role only, without who; the grounding report\'s meta.ag in agent_feedback',
+              {k: R[k] for k in ('incKinds', 'incWho', 'incVer', 'incTot', 'agAgMeta')} | {'incPl': R['incPl'][0], 'incAdm': R['incAdm'][0]})
         R['agAdmRow'] = [r for r in json.loads(sql("select public.admin_feedback(50, null, null)", AD2, 'authenticated'))['rows'] if r['id'] == int(R['agMail'])]
         # the thank-you (20261006140000_feedback_reward.sql): «Kommer» or «Fikset» gives the player one takk-haill grant, once per feedback
         fA = int(R['agMail']); cnt = lambda f: sql("select count(*) from public.grants where product_id = 'fb_haill' and (data->>'fid')::bigint = %d" % f)
@@ -207,6 +276,57 @@ def main():
         R['rwAdm'] = [r.get('rewarded') for r in json.loads(sql("select public.admin_feedback(50, null, null)", AD2, 'authenticated'))['rows'] if r['id'] == fA]
         R['rwPl'] = sql("select public.admin_feedback_set(%d, 'fixed', null)" % fA, A, 'authenticated', expect_err=True)
         if R['rwPend']: sql("select public.shop_done(array[%s]::bigint[])" % ','.join(str(g['id']) for g in R['rwPend']), A, 'authenticated')
+        # the thank-you when a fix is out (20261118200000_agent_fixed.sql, live-drift fase 2): only for a planned feedback, once, and
+        # only through service_role (feedback-agent op 'fixed', called by tools/triage/klynge.py --belonn)
+        fx = lambda f: json.loads(sql("select public.agent_fixed(%d, 'https://github.com/x/y/pull/9', 'v9')" % f, None, 'service_role'))
+        fB = int(sql("select public.fb_send('bug', 'Spillet krasjet ved lossing', null, null, '{\"version\":\"t2\"}')", A, 'authenticated'))
+        R['fxNotPlanned'] = fx(fB); R['fxGrants0'] = cnt(fB)
+        sql("select public.agent_note(%d, 'Krasj ved lossing, PR /pull/9', 15, 'planned', 'En retting er på vei.')" % fB, None, 'service_role')
+        R['fxFirst'] = fx(fB); R['fxGrants1'] = cnt(fB); R['fxAgain'] = fx(fB); R['fxGrants2'] = cnt(fB)
+        R['fxRow'] = sql("select status || '|' || coalesce(ai_status, '-') || '|' || (rewarded_at is not null) || '|' || left(reply, 40) || '|' || (ai_note like '%%Rettet og sluppet: https://github.com/x/y/pull/9, versjon v9%%') from public.feedback where id = %d" % fB)
+        R['fxDoneBefore'] = fx(fA)
+        fC = int(sql("select public.fb_send('bug', 'Knappen henger', null, null, '{}')", A, 'authenticated'))
+        sql("select public.admin_feedback_set(%d, 'planned', 'Kommer')" % fC, AD2, 'authenticated')
+        R['fxPlannedByJonas'] = fx(fC); R['fxGrantsC'] = cnt(fC)
+        R['fxReplyC'] = sql("select reply from public.feedback where id = %d" % fC)
+        R['fxPl'] = sql("select public.agent_fixed(%d, 'x', 'y')" % fB, A, 'authenticated', expect_err=True)
+        R['fxAdm'] = sql("select public.agent_fixed(%d, 'x', 'y')" % fB, AD2, 'authenticated', expect_err=True)
+        R['fxNone'] = sql("select public.agent_fixed(999999, 'x', 'y')", None, 'service_role', expect_err=True)
+        fxp = [g for g in json.loads(sql("select public.shop_pending()", A, 'authenticated')) if g['product'] == 'fb_haill']
+        if fxp: sql("select public.shop_done(array[%s]::bigint[])" % ','.join(str(g['id']) for g in fxp), A, 'authenticated')
+        # the brake's numbers (20261118210000_brems_tall.sql, live-drift fase 4): counts only, through the publishable key; the new edition
+        # since it went out, the one before over the day before; a crash and a black 3D picture are severe, a plain error is not
+        sql("insert into public.sessions (id, player_id, started_at, version) select gen_random_uuid(), 'user_01AAA', now() - interval '30 minutes', 'bn1' from generate_series(1, 4)")
+        sql("insert into public.sessions (id, player_id, started_at, version) select gen_random_uuid(), 'user_01AAA', now() - interval '5 hours', 'bg1' from generate_series(1, 10)")
+        sql("insert into public.sessions (id, player_id, started_at, version) select gen_random_uuid(), 'user_01AAA', now() - interval '60 hours', 'bg1' from generate_series(1, 7)")
+        sid = lambda v, ago: "(select id from public.sessions where version = '%s' and started_at < now() - interval '%s' order by started_at desc limit 1)" % (v, ago)
+        sql("insert into public.errors (ts, session_id, msg, src, version) values (now() - interval '20 minutes', %s, 'Krasj: siden stoppet mens den var på skjermen · 3d', 'crash', 'bn1')" % sid('bn1', '1 minute'))
+        sql("insert into public.errors (ts, session_id, msg, src, version) values (now() - interval '19 minutes', null, '3D svart skjerm på dagtid 42', 'view3d gfx', 'bn1')")
+        sql("insert into public.errors (ts, session_id, msg, src, version) values (now() - interval '18 minutes', null, 'TypeError: x is undefined', 'ui/08-actions.js:3:1', 'bn1')")
+        sql("insert into public.errors (ts, session_id, msg, src, version) values (now() - interval '4 hours', %s, 'Krasj: siden stoppet mens den var på skjermen · kart', 'crash', 'bg1')" % sid('bg1', '4 hours'))
+        sql("insert into public.errors (ts, session_id, msg, src, version) values (now() - interval '59 hours', null, 'Krasj: gammel', 'crash', 'bg1')")
+        R['bremsAnon'] = json.loads(sql("select public.brems_tall('bn1', 'bg1', now() - interval '1 hour', now() - interval '25 hours')", {}, 'anon'))
+        R['bremsVidt'] = json.loads(sql("select public.brems_tall('bn1', 'bg1', now() - interval '30 days', now() - interval '90 days')", {}, 'anon'))
+        R['bremsHemmelig'] = sql("select count(*) from public.errors", {}, 'anon', expect_err=True)
+        sql("delete from public.errors where version in ('bn1', 'bg1')"); sql("delete from public.sessions where version in ('bn1', 'bg1')")   # (the checks below count errors)
+        # the week's numbers (20261118220000_agent_uke.sql): sessions without a crash, hang or severe 3D fault (with consent), and crashes and
+        # hangs from the error list itself, also those without a session; service_role only
+        U0 = json.loads(sql("select public.agent_uke()", None, 'service_role'))
+        sql("insert into public.sessions (id, player_id, started_at, version) select gen_random_uuid(), 'user_01AAA', now() - interval '2 days', 'uk1' from generate_series(1, 10)")
+        sql("insert into public.sessions (id, player_id, started_at, version) select gen_random_uuid(), 'user_01AAA', now() - interval '9 days', 'uk0' from generate_series(1, 4)")
+        one = lambda v, n: "(select id from public.sessions where version = '%s' order by id limit 1 offset %d)" % (v, n)
+        sql("insert into public.errors (ts, session_id, msg, src, version) values (now() - interval '2 days', %s, 'Krasj: siden stoppet · 3d', 'crash', 'uk1')" % one('uk1', 0))
+        sql("insert into public.errors (ts, session_id, msg, src, version) values (now() - interval '2 days', %s, 'Krasj: siden stoppet · kart', 'crash', 'uk1')" % one('uk1', 0))
+        sql("insert into public.errors (ts, session_id, msg, src, version) values (now() - interval '2 days', %s, 'Heng: spillet sto stille i 6 s · 3d', 'hang', 'uk1')" % one('uk1', 1))
+        sql("insert into public.errors (ts, session_id, msg, src, version) values (now() - interval '2 days', null, 'Krasj: uten samtykke', 'crash', 'uk1')")
+        sql("insert into public.errors (ts, session_id, msg, src, version) values (now() - interval '2 days', %s, 'TypeError: x', 'ui/x.js:1:1', 'uk1')" % one('uk1', 2))
+        sql("insert into public.errors (ts, session_id, msg, src, version) values (now() - interval '9 days', %s, '3D svart skjerm på dagtid', 'view3d gfx', 'uk0')" % one('uk0', 0))
+        U1 = json.loads(sql("select public.agent_uke()", None, 'service_role'))
+        d = lambda w, k: (U1.get(w) or {}).get(k, 0) - (U0.get(w) or {}).get(k, 0)
+        R['ukeDelta'] = {w: {k: d(w, k) for k in ('okter', 'okter_med_feil', 'krasj', 'heng', 'alvorlig3d', 'uten_okt')} for w in ('denne', 'forrige')}
+        R['ukeFeilfri'] = (U1.get('denne') or {}).get('feilfrie')
+        R['ukeAnon'] = sql("select public.agent_uke()", {}, 'anon', expect_err=True); R['ukePl'] = sql("select public.agent_uke()", A, 'authenticated', expect_err=True)
+        sql("delete from public.errors where version in ('uk0', 'uk1')"); sql("delete from public.sessions where version in ('uk0', 'uk1')")
         for i in range(20): sql("select public.fb_send('other', 'nr %d', null, null, '{}')" % i, B, 'authenticated')
         R['fbLimit'] = sql("select public.fb_send('other', 'nr 21', null, null, '{}')", B, 'authenticated', expect_err=True)
         # the cloud save by revision (20261005200000_save_sync.sql): a device that has not met the cloud's newest save cannot write over
@@ -286,27 +406,27 @@ def main():
         R['posAnon'] = sql("select public.pos_near(850, 350, 20)", {}, 'anon', expect_err=True)
         R['posOff'] = sql("select public.pos_off()", A, 'authenticated', expect_err=True)   # no hiding the boat (20261007130000_seen.sql)
         # the shared world V2: one quota, one market and one sea (20261006000000_world_v2.sql)
-        sql("""select public.land_put(1000, 2027, 'finnsnes', 'open', '[{"sp":"torsk","kg":500,"kgq":500},{"sp":"hyse","kg":100,"kgq":0}]')""", A, 'authenticated')
-        sql("""select public.land_put(1000, 2027, 'finnsnes', 'open', '[{"sp":"torsk","kg":300,"kgq":300}]')""", B, 'authenticated')
-        R['wB'] = json.loads(sql("select public.world_get(0, 2027, 1010)", B, 'authenticated'))
-        R['wA'] = json.loads(sql("select public.world_get(0, 2027, 1000)", A, 'authenticated'))
-        sql("""select public.land_put(1001, 2027, 'senjahopen', 'open', '[{"sp":"torsk","kg":90000,"kgq":90000}]')""", A, 'authenticated')
+        sql("""select public.land_put(1000, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":500,"kgq":500},{"sp":"hyse","kg":100,"kgq":0}]')""", A, 'authenticated')
+        sql("""select public.land_put(1000, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":300,"kgq":300}]')""", B, 'authenticated')
+        R['wB'] = json.loads(sql("select public.world_get(0, 2025, 1010)", B, 'authenticated'))
+        R['wA'] = json.loads(sql("select public.world_get(0, 2025, 1000)", A, 'authenticated'))
+        sql("""select public.land_put(1001, 2025, 'senjahopen', 'open', '[{"sp":"torsk","kg":90000,"kgq":90000}]')""", A, 'authenticated')
         sql("update public.world_agg set at = now() - interval '2 minutes'")   # B4: the year's shared picture is at most a minute old
-        R['wCap'] = json.loads(sql("select public.world_get(0, 2027, 1001)", B, 'authenticated'))
+        R['wCap'] = json.loads(sql("select public.world_get(0, 2025, 1001)", B, 'authenticated'))
         R['wOtherY'] = json.loads(sql("select public.world_get(0, 2028, 1001)", B, 'authenticated'))
         sql("select public.catch_put(1000, '[[549755813890, 200], [549755813891, 50]]')", A, 'authenticated')
-        R['cB'] = json.loads(sql("select public.world_get(0, 2027, 1000)", B, 'authenticated'))
-        R['cB2'] = json.loads(sql("select public.world_get(%d, 2027, 1000)" % R['cB']['cur'], B, 'authenticated'))
-        R['cA'] = json.loads(sql("select public.world_get(0, 2027, 1000)", A, 'authenticated'))
+        R['cB'] = json.loads(sql("select public.world_get(0, 2025, 1000)", B, 'authenticated'))
+        R['cB2'] = json.loads(sql("select public.world_get(%d, 2025, 1000)" % R['cB']['cur'], B, 'authenticated'))
+        R['cA'] = json.loads(sql("select public.world_get(0, 2025, 1000)", A, 'authenticated'))
         # the open group's leaderboard (20261006020000_toplist.sql): game week 5 is game hours 840-1008, so A's landings above are in it
-        sql("""select public.land_put(1002, 2027, 'botnhamn', 'open', '[{"sp":"torsk","kg":200,"kgq":200}]', 'Fjordbris')""", B, 'authenticated')
-        sql("""select public.land_put(1003, 2027, 'botnhamn', 'lukket', '[{"sp":"torsk","kg":9999,"kgq":0}]', 'Fjordbris', 'Fjordbris <b>Fiskeri</b> AS')""", B, 'authenticated')
-        sql("""select public.land_put(1005, 2027, 'finnsnes', 'open', '[{"sp":"torsk","kg":100,"kgq":100}]', 'Havbris')""", A, 'authenticated')
+        sql("""select public.land_put(1002, 2025, 'botnhamn', 'open', '[{"sp":"torsk","kg":200,"kgq":200}]', 'Fjordbris')""", B, 'authenticated')
+        sql("""select public.land_put(1003, 2025, 'botnhamn', 'lukket', '[{"sp":"torsk","kg":9999,"kgq":0}]', 'Fjordbris', 'Fjordbris <b>Fiskeri</b> AS')""", B, 'authenticated')
+        sql("""select public.land_put(1005, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":100,"kgq":100}]', 'Havbris')""", A, 'authenticated')
         R['topB'] = json.loads(sql("select public.world_top(5)", B, 'authenticated')); R['topA'] = json.loads(sql("select public.world_top(5)", A, 'authenticated'))
         R['top4'] = json.loads(sql("select public.world_top(4)", B, 'authenticated'))
         R['topL'] = json.loads(sql("select public.world_top(5, 'lukket')", A, 'authenticated'))
         R['topAnon'] = sql("select public.world_top(5)", {}, 'anon', expect_err=True)
-        sql("""select public.land_put(1200, 2027, 'botnhamn', 'open', '[{"sp":"torsk","kg":50,"kgq":50}]', '<i>Ond</i>')""", B, 'authenticated')
+        sql("""select public.land_put(1200, 2025, 'botnhamn', 'open', '[{"sp":"torsk","kg":50,"kgq":50}]', '<i>Ond</i>')""", B, 'authenticated')
         R['topEvil'] = json.loads(sql("select public.world_top(7)", A, 'authenticated'))['rows']
         sql("select public.pos_put(860, 350, 0, 0, 'sailing', '<img src=x>Ond', 'skiff')", B, 'authenticated')
         R['posEvil'] = [q['boat'] for q in json.loads(sql("select public.pos_near(860, 350, 20)", A, 'authenticated'))]
@@ -344,8 +464,8 @@ def main():
         sql("select public.push_plan('%s')" % json.dumps([item(-30, 'old', -5)]), B, 'authenticated')
         R['pStale'] = sql(DUE + "select count(*) from public.push_claim(10)", None, 'service_role') + '/' + sql("select count(*) from public.push_queue where tag = 'old' and dropped")
         # the leaderboard's «passed you» is gone, and the week's message goes once a week to everyone who has it on: the best fisher in each group
-        sql("""select public.land_put(2000, 2027, 'botnhamn', 'open', '[{"sp":"torsk","kg":300,"kgq":300}]', 'Fjordbris')""", B, 'authenticated')
-        sql("""select public.land_put(2001, 2027, 'finnsnes', 'open', '[{"sp":"torsk","kg":500,"kgq":500}]', 'Havbris')""", A, 'authenticated')
+        sql("""select public.land_put(2000, 2025, 'botnhamn', 'open', '[{"sp":"torsk","kg":300,"kgq":300}]', 'Fjordbris')""", B, 'authenticated')
+        sql("""select public.land_put(2001, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":500,"kgq":500}]', 'Havbris')""", A, 'authenticated')
         R['pPass'] = sql("select count(*) from public.push_queue where tag = 'top-pass'")
         sql("select public.push_prefs(false)", B, 'authenticated')
         R['pWeekOff'] = sql("select public.push_week(true)", None, 'service_role')
@@ -361,10 +481,10 @@ def main():
         R['pWeekTitle'] = sql("select string_agg(distinct title, '|') from public.push_queue where tag = 'top-week'")
         R['pWeekPl'] = sql("select public.push_week(true)", A, 'authenticated', expect_err=True)
         R['pPaper'] = sql("select public.push_paper()", None, 'service_role')   # Kystposten sends no push (20261008000000_push_ops.sql)
-        R['wBadT'] = sql("select public.land_put('NaN', 2027, 'x', 'open', '[]')", A, 'authenticated', expect_err=True)
+        R['wBadT'] = sql("select public.land_put('NaN', 2025, 'x', 'open', '[]')", A, 'authenticated', expect_err=True)
         R['wBadC'] = sql("select public.catch_put(1, (select jsonb_agg(jsonb_build_array(i, 1)) from generate_series(1, 601) i))", A, 'authenticated', expect_err=True)
         R['wRead'] = sql("select count(*) from public.landings", A, 'authenticated', expect_err=True)
-        R['wAnon'] = sql("select public.world_get(0, 2027, 1)", {}, 'anon', expect_err=True)
+        R['wAnon'] = sql("select public.world_get(0, 2025, 1)", {}, 'anon', expect_err=True)
         R['wAdmPl'] = sql("select public.admin_world()", A, 'authenticated', expect_err=True)
         # the welcome gift (HS1, 20261110150000_reg_gift.sql): tm_hello makes one grant per account however often it is called, the game
         # takes it from shop_pending and says done, and it never comes again; it is no product to buy (the guest and the merge further down)
@@ -381,7 +501,7 @@ def main():
         RG['two'] = sql("insert into public.grants (player_id, product_id) values ('user_01AAA', 'reg_luksus')", expect_err=True)
         # the shop (20261006040000_shop.sql): a quote only for a signed-in player and a real product; a paid purchase books one grant
         # however often Stripe tells it; the game takes it and says done; a refund takes back what is not given yet; no player books a payment
-        R['sQuote'] = json.loads(sql("select public.shop_quote('trim_turbo')", A, 'authenticated'))
+        R['sQuote'] = json.loads(sql("select public.shop_quote('trim_24')", A, 'authenticated'))   # (the price ladder, 16.11.2026: the old trims are no longer sold)
         R['sNoProd'] = sql("select public.shop_quote('gratis')", A, 'authenticated', expect_err=True)
         R['sAnon'] = sql("select public.shop_quote('haill')", {}, 'anon', expect_err=True)
         sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, data) values ('cs_s1', 'user_01AAA', 'trim_turbo', 49, 'open', '{\"boat\":\"v1\"}'), ('cs_s2', 'user_01AAA', 'haill', 29, 'open', '{}')")
@@ -393,6 +513,20 @@ def main():
         sql("select public.shop_paid('cs_s2', 'pi_2')"); sql("select public.shop_refund('pi_2')"); sql("select public.shop_ended('cs_s9', 'expired')")
         R['sAfter'] = sql("select (select count(*) from public.grants where player_id = 'user_01AAA' and done_at is null and revoked_at is null) || '/' || (select status from public.purchases where id = 'cs_s2') || '/' || (select count(*) from public.grants where revoked_at is not null and product_id not in ('fb_haill', 'reg_luksus')) || '/' || (select count(*) from public.grants where done_at is not null and product_id not in ('fb_haill', 'reg_luksus'))")
         R['sEnd'] = [g for g in json.loads(sql("select public.shop_pending()", A, 'authenticated')) if not g.get('held')]
+        # shop-checkout verify (tilbakemelding #185, 20261118180000_kjop_verify.sql): Stripe is asked at most once every 5 s per purchase,
+        # only about an open one of the last 24 hours among the player's five newest; another player's is 'gone', a paid one says so;
+        # no player calls it. The rows are taken out again after, so the checks below see the purchases they had
+        SV = lambda sid, p='user_01AAA': sql("select public.shop_verify_slot('%s', '%s')" % (sid, p), None, 'service_role')
+        sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, data) values ('cs_v1', 'user_01AAA', 'verft_na', 19, 'open', '{}'), ('cs_vold', 'user_01AAA', 'verft_na', 19, 'open', '{}')")
+        sql("update public.purchases set created_at = now() - interval '25 hours' where id = 'cs_vold'")
+        V = {'ask': SV('cs_v1'), 'wait': SV('cs_v1')}
+        sql("update public.purchases set verify_at = now() - interval '6 seconds' where id = 'cs_v1'")
+        V.update({'again': SV('cs_v1'), 'other': SV('cs_v1', 'user_01BBB'), 'none': SV('cs_nix'), 'old': SV('cs_vold'), 'paid': SV('cs_s1')})
+        V['player'] = sql("select public.shop_verify_slot('cs_v1', 'user_01AAA')", A, 'authenticated', expect_err=True)[0]
+        sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, created_at) select 'cs_vn' || g, 'user_01AAA', 'verft_na', 19, 'open', now() + g * interval '1 second' from generate_series(1, 5) g")
+        sql("update public.purchases set verify_at = null where id = 'cs_v1'"); V['many'] = SV('cs_v1'); V['newest'] = SV('cs_vn5')
+        sql("delete from public.purchases where id in ('cs_v1', 'cs_vold', 'cs_vn1', 'cs_vn2', 'cs_vn3', 'cs_vn4', 'cs_vn5')")
+        R['sVerify'] = V
         # haill kept on the server until it is switched on (HS2, 20261110180000_haill_use.sql): shop_pending gives the open grants and
         # the haill that is delivered and not used (held), haill_use takes the player's own haill once and nothing else, a refund takes
         # back a haill that is not used also after delivery, and the haill delivered before the migration counts as used
@@ -415,7 +549,7 @@ def main():
         HS['early'] = sql("select public.haill_use(%d)" % hid['cs_h4'], H, 'authenticated') + '/' + sql("select (done_at is not null) || '/' || (used_at is not null) from public.grants where id = %d" % hid['cs_h4'])   # (switched on with no network, before shop_done)
         HS['pend4'] = [(g['product'], g.get('held')) for g in hp()]
         HS['who'] = sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosrc ~ 'used_at'")
-        HS['share'] = sql("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosrc ~ '\\mgrants\\M' and p.proname ~ '^(pos_|land_|lb_|board|top|news|paper|week|season)'")
+        HS['share'] = sql("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosrc ~ '\\mgrants\\M' and p.proname ~ '^(pos_|land_|lb_|board|top|news|paper|week|season|lop_top)'")
         # the migration itself: what is delivered when it runs counts as used, what is open does not, a trim is left alone, and a second run takes nothing
         sql("drop index if exists public.grants_haill_held; alter table public.grants drop column used_at")
         sql("insert into public.grants (player_id, product_id, data, done_at) values ('user_01HS2', 'fb_haill', '{\"give\":\"haill\",\"type\":\"takk\",\"reward\":true}', now() - interval '1 day'), ('user_01HS2', 'fb_haill', '{\"give\":\"haill\",\"type\":\"takk\",\"reward\":true,\"open\":1}', null)")
@@ -547,7 +681,7 @@ def main():
         Q['mvonce'] = sql("select string_agg(what, ',' order by what) from public.haill_once where player_id = 'user_01HS4d'") + '/' + sql("select string_agg(e::text, ',' order by e) from public.pub_rounds where player_id = 'user_01HS4d'") + '/' + sql("select string_agg(e::text, ',' order by e) from public.pub_rounds where player_id = 'user_01HS4b' and e in (7, 8)")
         Q['mvd2'] = js(5000, 'ach_haill(1)', {'sub': 'user_01HS4d', 'role': 'authenticated'}).get('ok'), js(5000, "haill_import('{\"haill\":2}')", {'sub': 'user_01HS4d', 'role': 'authenticated'}).get('ok')
         for w in ('user_01HS4c', 'user_01HS4c2', 'user_01HS4d'): sql("delete from public.players where id = '%s'" % w)
-        Q['share'] = sql("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosrc ~ '\\m(grants|pub_rounds|haill_once)\\M' and p.proname ~ '^(pos_|land_|lb_|board|top|news|paper|week|season|world_|bygde_)'")
+        Q['share'] = sql("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosrc ~ '\\m(grants|pub_rounds|haill_once)\\M' and p.proname ~ '^(pos_|land_|lb_|board|top|news|paper|week|season|lop_top|world_|bygde_)'")
         # the file itself: the yard grants delivered when it first runs count as used, and a second run takes nothing
         sql("alter table public.grants drop column t0")
         sql("insert into public.grants (player_id, product_id, data, done_at) values ('user_01HS4', 'verft_na', '{\"give\":\"yard\",\"mig\":1}', now() - interval '1 hour')")
@@ -588,8 +722,19 @@ def main():
         R['dGive'] = [g['data'].get('give') for g in json.loads(sql("select public.shop_pending()", A, 'authenticated')) if g['product'] == 'des_ripe']
         # Ø6 funn 5 (20261105140000_liv_owned.sql): the others see a paid design on the boat only when the account owns it; the colours,
         # the registration mark and the pennants are free
-        livA = lambda: (sql("select public.pos_put(850, 350, 90, 7, 'sailing', 'Havbris', 'trebat', 'h:gul;r:raud;t:blaa;f:SE.rekt;f:LOGO.vimpel;l:abc;m:T.1.LK;p:2;x:-9')", A, 'authenticated'), sql("select liv from public.presence where player_id = 'user_01AAA'"))[1]
+        livA = lambda: (sql("select public.pos_put(850, 350, 90, 7, 'sailing', 'Havbris', 'trebat', 'h:gul;r:raud;t:blaa;k:m1234;f:SE.rekt;f:LOGO.vimpel;n:a.gull;l:abc;m:T.1.LK;p:2;x:-9')", A, 'authenticated'), sql("select liv from public.presence where player_id = 'user_01AAA'"))[1]
         R['livOwn'] = livA()
+        # TP2 (20261113160000_liv_navn.sql): the name's lettering ('n:') only with des_navn, the home port ('k:') always; 320 characters
+        sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, data) values ('cs_n1', 'user_01AAA', 'des_navn', 29, 'open', '{}')")
+        R['nPrice'] = sql("select price_nok || '|' || kind from public.products where id = 'des_navn'")
+        sql("select public.shop_paid('cs_n1', 'pi_n1')"); R['livNavn'] = livA()
+        R['nOwn'] = json.loads(sql("select public.tm_hello('{}')", A, 'authenticated')).get('owned')
+        sql("select public.pos_put(850, 350, 90, 7, 'sailing', 'Havbris', 'trebat', 'h:gul;' || repeat('k:m1;', 60) || 'n:a.gull')", A, 'authenticated')
+        R['livLong'] = sql("select liv from public.presence where player_id = 'user_01AAA'")
+        sql("select public.pos_put(850, 350, 90, 7, 'sailing', 'Havbris', 'trebat', 'h:gul;' || repeat('k:m1;', 62) || 'n:a.gull')", A, 'authenticated')
+        R['livCut'] = sql("select liv from public.presence where player_id = 'user_01AAA'")
+        R['livPaid'] = sql("select count(*) from public.liv_paid", A, 'authenticated', expect_err=True)
+        sql("select public.shop_refund('pi_n1')"); R['livNavnGone'] = livA()
         sql("select public.shop_refund('pi_d1')"); R['dGone'] = json.loads(sql("select public.tm_hello('{}')", A, 'authenticated')).get('owned')
         R['livGone'] = livA(); sql("select public.pos_put(850, 350, 90, 7, 'sailing', 'Havbris', 'trebat', 'h:gul')", A, 'authenticated')
         # one's own registration number: one player's per mark
@@ -713,6 +858,28 @@ def main():
                  and R['rwMine'].get(fA) is True and R['rwMine'].get(fid) is True and R['rwBuy'][0] and R['rwAdm'] == [True] and R['rwPl'][0]),
               'the thank-you: «Kommer» or «Fikset» gives the player one takk-haill grant per feedback («Lest» none, both statuses one), the player and the admin see it was given, it cannot be bought, and no player sets it',
               {'seen': R['rwSeen'], 'once': R['rwOnce'], 'pend': len(rp), 'mine': R['rwMine'], 'buy': R['rwBuy'][1][:40]})
+        print(ok(R['fxNotPlanned'] == {'ok': False, 'why': 'not planned'} and R['fxGrants0'] == '0'
+                 and R['fxFirst'].get('ok') is True and R['fxFirst'].get('rewarded') is True and R['fxGrants1'] == '1'
+                 and R['fxAgain'] == {'ok': False, 'why': 'status fixed'} and R['fxGrants2'] == '1'
+                 and R['fxRow'].startswith('fixed|fixed|true|Takk! Feilen du meldte, er rettet i spil|') and R['fxRow'].endswith('|true')
+                 and R['fxDoneBefore'] == {'ok': False, 'why': 'status fixed'}
+                 and R['fxPlannedByJonas'].get('ok') is True and R['fxPlannedByJonas'].get('rewarded') is False and R['fxGrantsC'] == '1'
+                 and R['fxReplyC'] == 'Takk! Feilen du meldte, er rettet i spillet nå.'
+                 and R['fxPl'][0] and R['fxAdm'][0] and R['fxNone'][0]),
+              'the thank-you when a fix is out: only a planned feedback gets «Fikset», a confirmation and the takk-haill once; one Jonas already rewarded gets the confirmation only; no player or admin login calls it',
+              {k: R[k] for k in ('fxNotPlanned', 'fxFirst', 'fxAgain', 'fxRow', 'fxDoneBefore', 'fxPlannedByJonas', 'fxGrantsC', 'fxReplyC')})
+        bn, bg, bv = R['bremsAnon'].get('ny') or {}, R['bremsAnon'].get('gml') or {}, R['bremsVidt'].get('gml') or {}
+        print(ok(bn.get('okter') == 4 and bn.get('alvorlige') == 2 and bg.get('okter') == 10 and bg.get('alvorlige') == 1
+                 and any(x['melding'] == '3D svart skjerm på dagtid #' for x in bn.get('signaturer', []))
+                 and not any('TypeError' in x['melding'] for x in bn.get('signaturer', [])) and bv.get('okter') == 10 and bv.get('alvorlige') == 1
+                 and 'user_01' not in json.dumps(R['bremsAnon']) and R['bremsHemmelig'][0]),
+              "the brake's numbers: the publishable key gets counts only (sessions, severe faults, their messages without numbers), the new edition since it went out and the one before the day before, never older than 48 hours, and the error table itself stays closed",
+              {'ny': bn, 'gml': bg, 'vidt': bv})
+        print(ok(R['ukeDelta'] == {'denne': {'okter': 10, 'okter_med_feil': 2, 'krasj': 3, 'heng': 1, 'alvorlig3d': 0, 'uten_okt': 1},
+                                   'forrige': {'okter': 4, 'okter_med_feil': 1, 'krasj': 0, 'heng': 0, 'alvorlig3d': 1, 'uten_okt': 0}}
+                 and R['ukeFeilfri'] is not None and 0 < R['ukeFeilfri'] < 1 and R['ukeAnon'][0] and R['ukePl'][0]),
+              "the week's numbers: sessions with a crash, hang or severe 3D fault counted once each (a plain error not), crashes and hangs from the error list also without consent, this week and the one before; service_role only",
+              {'delta': R['ukeDelta'], 'feilfri': R['ukeFeilfri']})
         a2 = R['admRow2'][0] if R['admRow2'] else {}; m2 = R['mine2'][0] if R['mine2'] else {}
         print(ok(R['fb2'].isdigit() and R['fb2Bad'][0] and R['fb2Five'][0] and R['fb2None'].isdigit() and R['admImgs'] == [IMG, I2, I3] and R['admImgsPl'][0] and m2.get('nimg') == 3 and a2.get('nimg') == 3),
               'feedback: up to four pictures, each checked; the admin gets them all in order, a player not', {'mine': m2, 'bad': R['fb2Bad'][1][:30], 'five': R['fb2Five'][1][:30]})
@@ -750,8 +917,8 @@ def main():
               "the leaderboards: the players of the whole coast by what they landed in the open or the closed group that game week (the closed group with the company's name); in the open in the open group that game week, under the boat's latest name and the plant they delivered most to (a closed-group landing does not count, a landing at most 10 t), with one's own rank, never an account; a boat's name loses anything that could make markup (also on the AIS)",
               R['topB'])
         lv = (R['posLiv'] or [''])[0] or ''
-        print(ok(lv.startswith('h:koboltscript') and len(lv) == 160 and '<' not in lv and R['posLiv0'] == ['']),
-              "a boat's paint goes along with her position, kept to letters, digits and separators and 160 characters, and empty when the game sends none", {'liv': lv[:30], 'n': len(lv), 'none': R['posLiv0']})
+        print(ok(lv.startswith('h:koboltscript') and len(lv) == 314 and '<' not in lv and R['posLiv0'] == ['']),
+              "a boat's paint goes along with her position, kept to letters, digits and separators and 320 characters (TP2; 160 before), and empty when the game sends none", {'liv': lv[:30], 'n': len(lv), 'none': R['posLiv0']})
         print(ok(all(R[k][0] for k in ('wBadT', 'wBadC', 'wRead', 'wAnon', 'wAdmPl')) and R['wGone'].startswith('0/0/')),
               'the shared world: a bad time, too many cells, reading the tables, the anonymous and a player asking the admin sums are refused; the landings and catches go with the account',
               [R[k][1][:40] for k in ('wBadT', 'wBadC', 'wRead', 'wAnon', 'wAdmPl')] + [R['wGone']])
@@ -773,7 +940,10 @@ def main():
                  and R['pWeekMe'].startswith('Du leverte ') and ' i åpen gruppe. Ukas beste fisker i åpen gruppe er «Havbris»' in R['pWeekMe'] and R['pWeekTitle'] == 'Ukas fangst'),
               "push from the server: no leaderboard message; once a week (Sunday from 19:00) «Ukas fangst»: her own kilos and place in her group over the last seven days, and the best fisher, to each who has it on (not with it turned off); players cannot call it", {'pass': R['pPass'], 'off': [R['pWeekOff'], R['pWeekOffQ']], 'week': R['pWeek'], 'me': R['pWeekMe'], 'tue': R['pWeekTue'], 'sun18': R['pWeekSun18'], 'mon': R['pWeekMon'], 'title': R['pWeekTitle']})
         q, pd = R['sQuote'], R['sPend']
-        print(ok(q.get('price_nok') == 49 and q.get('data', {}).get('k') == 'turbo' and R['sNoProd'][0] and R['sAnon'][0] and R['sPaid1'] == 't' and R['sPaid2'] == 'f'
+        V = R['sVerify']
+        print(ok(V == {'ask': 'ask', 'wait': 'wait', 'again': 'ask', 'other': 'gone', 'none': 'gone', 'old': 'old', 'paid': 'paid', 'player': True, 'many': 'old', 'newest': 'ask'}),
+              '#185 verify: Stripe asked at most once every 5 s per purchase, only an open one of the last day among the player\'s five newest; another player\'s is gone, a paid one says paid; no player may call it', V)
+        print(ok(q.get('price_nok') == 149 and q.get('data', {}).get('k') == 't24' and R['sNoProd'][0] and R['sAnon'][0] and R['sPaid1'] == 't' and R['sPaid2'] == 'f'
                  and len(pd) == 1 and pd[0]['product'] == 'trim_turbo' and pd[0]['data'].get('give') == 'trim' and pd[0]['data'].get('boat') == 'v1' and R['sPendB'] == []
                  and R['sPlPaid'][0] and R['sPlRead'][0] and R['sAfter'] == '0/refunded/1/1' and R['sEnd'] == []),
               'the shop: a quote only for a real product and a signed-in player, one grant per paid purchase however often Stripe tells it, given and done once, a refund takes back what is not given, and no player books a payment or reads the grants',
@@ -795,7 +965,10 @@ def main():
               "the logo: put up only once owned, a bad picture refused, the others get it by the world's id; only the admin lists and takes it away, then nobody gets it, the player is told why and may put up another",
               {k: R[k] for k in ('lgV', 'lgRm', 'lgGone', 'lgMine', 'lgAgain', 'lgMine2')})
         print(ok(R['rgA'] == 't' and R['rgB'] == 'f' and R['rgA2'] == 't' and R['rgBad'][0] and R['rgRead'][0]), "one's own registration number: the first player's, refused to another, kept for the first; a bad mark and reading the claims are refused", {k: R[k] for k in ('rgA', 'rgB', 'rgA2')})
-        print(ok(R['livOwn'] == 'h:gul;r:raud;m:T.1.LK;p:2;x:-9' and R['livGone'] == 'h:gul;m:T.1.LK;p:2;x:-9'),
+        print(ok(R['livNavn'] == 'h:gul;r:raud;k:m1234;n:a.gull;m:T.1.LK;p:2;x:-9' and R['livNavnGone'] == 'h:gul;r:raud;k:m1234;m:T.1.LK;p:2;x:-9' and R['nPrice'] == '29|skin'
+                 and 'des_navn' in (R['nOwn'] or []) and len(R['livLong'] or '') == 314 and (R['livLong'] or '').endswith(';n:a.gull') and len(R['livCut'] or '') == 320 and R['livPaid'][0]),
+              "TP2: the name's lettering (n:) goes to the others only while the account owns des_navn (29 kr), the home port (k:) always, 320 characters are kept, and nobody reads liv_paid", {'navn': R['livNavn'], 'gone': R['livNavnGone'], 'price': R['nPrice'], 'long': len(R['livLong'] or ''), 'cut': len(R['livCut'] or ''), 'paid': str(R['livPaid'])[:80]})
+        print(ok(R['livOwn'] == 'h:gul;r:raud;k:m1234;m:T.1.LK;p:2;x:-9' and R['livGone'] == 'h:gul;k:m1234;m:T.1.LK;p:2;x:-9'),
               "the others see a paid paint design only while the account owns it (bought, not refunded); colours, the registration mark, the pennants and a partner's design (x:<id>, steg 44) always (Ø6 funn 5)", {'own': R['livOwn'], 'gone': R['livGone']})
         print(ok(R['dOwn'] == ['des_ripe'] and R['dGive'] == ['cos'] and R['dGone'] == []), 'a paint design: paid, it is the account\'s on every device (owned) and a grant for the game; a refund takes it away', {'own': R['dOwn'], 'give': R['dGive'], 'gone': R['dGone']})
         print(ok(R['deleted'] == '0/0/0/anon'), 'deleting the account takes the player, the events and the save; the purchase stays without a name for the books', R['deleted'])
@@ -806,15 +979,15 @@ def main():
         sql("select public.save_put2('KYST2:guest', '2026-10-06T10:00:00Z', 100, null, false, '{\"day\":3}')", G, 'authenticated')
         # Ø6 funn 2 og 3 (20261105130000_guest_world.sql): what a guest lands and catches is the guest's alone until the account is made:
         # not in the open group's quota or the boats, the plants' market, the cells or the season's event list (the guest sees its own)
-        wgA = lambda since=0: (sql("delete from public.world_agg"), json.loads(sql("select public.world_get(%d, 2027, 1500)" % since, A, 'authenticated')))[1]
+        wgA = lambda since=0: (sql("delete from public.world_agg"), json.loads(sql("select public.world_get(%d, 2025, 1500)" % since, A, 'authenticated')))[1]
         wA0 = wgA()
-        sql("""select public.land_put(1500, 2027, 'finnsnes', 'open', '[{"sp":"torsk","kg":700,"kgq":700}]', 'Gjest', '', 'skrei')""", G, 'authenticated')
+        sql("""select public.land_put(1500, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":700,"kgq":700}]', 'Gjest', '', 'skrei')""", G, 'authenticated')
         sql("select public.catch_put(1500, '[[549755813999, 400]]')", G, 'authenticated')
         wA1 = wgA(wA0['cur'])
         GW = {'open': wA1['open'] - wA0['open'], 'boats': wA1['boats'] - wA0['boats'], 'mkt': sorted(map(tuple, wA1['mkt'])) == sorted(map(tuple, wA0['mkt'])),
               'cells': [c for c in wA1['cells'] if c[0] == 549755813999], 'wy': sql("select count(*) from public.world_year where player_id = '%s'" % G['sub']),
-              'evA': [r['boat'] for r in json.loads(sql("select public.ev_top('skrei', 2027)", A, 'authenticated'))['rows']],
-              'evG': [r['boat'] for r in json.loads(sql("select public.ev_top('skrei', 2027)", G, 'authenticated'))['rows'] if r['me']]}
+              'evA': [r['boat'] for r in json.loads(sql("select public.ev_top('skrei', 2025)", A, 'authenticated'))['rows']],
+              'evG': [r['boat'] for r in json.loads(sql("select public.ev_top('skrei', 2025)", G, 'authenticated'))['rows'] if r['me']]}
         gNoShop = sql("select public.shop_quote('trim_turbo')", G, 'authenticated', expect_err=True)
         gNotGuest = sql("select public.guest_claim()", A, 'authenticated', expect_err=True)
         code = sql("select public.guest_claim()", G, 'authenticated')
@@ -833,11 +1006,14 @@ def main():
         RG['oldPend'] = [g for g in json.loads(sql("select public.shop_pending()", {'sub': 'user_01OLD', 'role': 'authenticated'}, 'authenticated')) if g['product'] == 'reg_luksus' and not g.get('held')]   # (run here after HS2's migration the delivered row is a haill the server keeps; in the real order HS2's migration came after and counted it as used)
         gAfter = sql("select (select count(*) from public.players where id = '%s') || '/' || (select data from public.saves where player_id = 'user_01GGG') || '/' || (select consent from public.players where id = 'user_01GGG')" % G['sub'])
         gAgain = json.loads(sql("select public.guest_merge('%s')" % code, C, 'authenticated'))
+        # the guest's fish on the account's all-time total and profile too (17.11.2026, 20261117020000_gjest_totalt.sql): four new players were
+        # missing from «Totalt» after the release, as player_tot went with the guest's row
+        GW['tot'] = sql("select coalesce((select round(kg)::int from public.player_tot where player_id = 'user_01GGG'), -1) || '/' || coalesce((select round(sum(least(kg, public.land_cap(acc))))::int from public.landings where player_id = 'user_01GGG'), 0)")
         # with the account the guest's landings count (guest_merge), and for everyone: no landing ahead of the shared clock, the year from
         # the game hour and not from the call, the plant and the species cleaned (Ø6 funn 2c)
-        GW['wyC'] = sql("select coalesce(sum(kgq), 0) from public.world_year where player_id = 'user_01GGG' and y = 2027 and acc = 'open' and sp = 'torsk'")
+        GW['wyC'] = sql("select coalesce(sum(kgq), 0) from public.world_year where player_id = 'user_01GGG' and y = 2025 and acc = 'open' and sp = 'torsk'")
         GW['openAfter'] = wgA()['open'] - wA0['open']
-        GW['ahead'] = sql("""select public.land_put(%s, 2027, 'finnsnes', 'none', '[{"sp":"torsk","kg":1}]')""" % sql("select public.world_gh() + 100"), C, 'authenticated', expect_err=True)
+        GW['ahead'] = sql("""select public.land_put(%s, 2025, 'finnsnes', 'none', '[{"sp":"torsk","kg":1}]')""" % sql("select public.world_gh() + 100"), C, 'authenticated', expect_err=True)
         sql("""select public.land_put(1600, 2031, '<b>mØF50</b>', 'none', '[{"sp":"<i>torsk","kg":1}]')""", C, 'authenticated')
         GW['clean'] = sql("select y || '/' || port || '/' || sp from public.landings where player_id = 'user_01GGG' order by id desc limit 1")
         gRead = sql("select count(*) from public.guest_links", A, 'authenticated', expect_err=True)
@@ -852,7 +1028,7 @@ def main():
                  and RG['again'] == 0 and RG['old'] == 'user_01GGG=false,user_01OLD=true' and RG['oldPend'] == []),
               'the welcome gift: tm_hello makes one grant per account however often it is called and answers as before, given and done once and never again, not for sale, never two rows; a guest gets none and the merge adds none, the account one at its first hello; the accounts there when the migration runs count as given, the guests do not (HS1)', RG)
         print(ok(abs(GW['open']) < 0.01 and GW['boats'] == 0 and GW['mkt'] and GW['cells'] == [] and GW['wy'] == '0' and 'Gjest' not in GW['evA'] and GW['evG'] == ['Gjest']
-                 and GW['wyC'] == '700' and abs(GW['openAfter'] - 700) < 0.01 and GW['ahead'][0] and 'ahead' in GW['ahead'][1] and GW['clean'] == '2027/bmØF50b/itorsk'),
+                 and GW['wyC'] == '700' and GW['tot'].split('/')[0] == GW['tot'].split('/')[1] and int(GW['tot'].split('/')[0]) >= 700 and abs(GW['openAfter'] - 700) < 0.01 and GW['ahead'][0] and 'ahead' in GW['ahead'][1] and GW['clean'] == '2025/bmØF50b/itorsk'),
               "a guest's landings and catch are the guest's alone (not in the open group's quota, the boats, the market, the cells or the event list) until the account is made, and then they count; no landing ahead of the shared clock, the year from the game hour, the plant and species cleaned (Ø6 funn 2 og 3)",
               {k: (v[1][:60] if isinstance(v, tuple) else v) for k, v in GW.items()})
         # the player's name (20261007120000_names.sql): an account takes one, unique whatever the case; a guest cannot; the admin takes an
@@ -899,8 +1075,8 @@ def main():
         V['nearC'] = json.loads(sql("select public.pos_near(900, 300, 20)", C, 'authenticated'))
         V['nearG'] = json.loads(sql("select public.pos_near(900, 300, 20)", G2, 'authenticated'))
         V['flag'] = sql("select string_agg(id || '=' || guest, ',' order by id) from public.players where id in ('user_01BBB', '%s')" % G2['sub'])
-        sql("""select public.land_put(1200, 2027, 'finnsnes', 'open', '[{"sp":"torsk","kg":800,"kgq":800}]', 'Gjestebåt')""", G2, 'authenticated')
-        sql("""select public.land_put(1201, 2027, 'finnsnes', 'open', '[{"sp":"torsk","kg":300,"kgq":300}]', 'Fjordbris')""", B, 'authenticated')
+        sql("""select public.land_put(1200, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":800,"kgq":800}]', 'Gjestebåt')""", G2, 'authenticated')
+        sql("""select public.land_put(1201, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":300,"kgq":300}]', 'Fjordbris')""", B, 'authenticated')
         V['topG'] = json.loads(sql("select public.world_top(7)", G2, 'authenticated'))
         V['topB'] = json.loads(sql("select public.world_top(7)", B, 'authenticated'))
         nb = [q for q in V['nearC'] if q['boat'] == 'Fjordbris']
@@ -923,6 +1099,8 @@ def main():
         # the funnel (20261007150000_funnel.sql): from the first session to the third landing and the account, and coming back after
         # 1, 7 and 30 days of those who have had that long; counted as the change three new players make
         F0 = json.loads(sql("select public.admin_funnel(8)", AD2, 'authenticated'))['all']
+        # the status page's lines (20261117120000_admin_trend.sql): a row per day for this period and the one before, taken before and after
+        T0 = json.loads(sql("select public.admin_trend(14)", AD2, 'authenticated'))
         sql("""insert into public.players (id, guest) values ('user_01FN1', false), ('33333333-3333-4333-8333-333333333333', true), ('user_01FN3', false);
           insert into public.sessions (id, player_id, started_at) values ('44444444-4444-4444-8444-444444444441', 'user_01FN1', now() - interval '10 days'),
             ('44444444-4444-4444-8444-444444444442', 'user_01FN1', now() - interval '2 days'), ('44444444-4444-4444-8444-444444444443', '33333333-3333-4333-8333-333333333333', now() - interval '2 hours'),
@@ -937,6 +1115,12 @@ def main():
         F1 = json.loads(sql("select public.admin_funnel(8)", AD2, 'authenticated'))
         FD = {k: F1['all'][k] - F0.get(k, 0) for k in F1['all']}
         FX = {'pl': sql("select public.admin_funnel(8)", B, 'authenticated', expect_err=True), 'mfa': sql("select public.admin_funnel(8)", AD1, 'authenticated', expect_err=True)}
+        T1 = json.loads(sql("select public.admin_trend(14)", AD2, 'authenticated'))
+        TX = {'pl': sql("select public.admin_trend(14)", B, 'authenticated', expect_err=True), 'mfa': sql("select public.admin_trend(14)", AD1, 'authenticated', expect_err=True)}
+        TS = lambda T, k: sum(r[k] for r in T['rows'])
+        TD = {k: TS(T1, k) - TS(T0, k) for k in ('new', 'reg', 'sales', 'sessions')}
+        print(ok(len(T1['rows']) == 28 and T1['rows'][-1]['day'] == T1['to'] and TD == {'new': 3, 'reg': 2, 'sales': 4, 'sessions': 5} and T1['rows'][-1]['reg'] - T0['rows'][-1]['reg'] == 2 and TX['pl'][0] and TX['mfa'][0]),
+              "the status page's trend: a row per day for two periods, the new players on their first session's day, the accounts, landings and sessions; only the admin with MFA", TD)
         print(ok(FD == {'start': 3, 'catch': 2, 'land1': 2, 'land3': 1, 'reg': 2, 'd1': 2, 'd1n': 2, 'd7': 1, 'd7n': 1, 'd30': 0, 'd30n': 0, 'tier': 2, 'tier7': 1} and FX['pl'][0] and FX['mfa'][0]
                  and F1['weeks'] and sum(w['start'] for w in F1['weeks']) >= 3 and all('tier' in w and 'tier7' in w for w in F1['weeks'])),
               "the funnel: started, first catch, first and third landing, an account, back after 1, 7 and 30 days of those who have had that long, and a tier bought within day 7 (OPP4); by the week they started; only the admin with MFA reads it", FD)
@@ -1091,7 +1275,7 @@ def main():
         # bought by one is gone from the NPC owners for the others; refused when none is left; a holder who neither lands nor buys for
         # 90 days gives the place back; the world brings the register, the open group's active players and the others' catch per group;
         # the stock comes from the server only when the admin turns it on; only the admin with the second factor reaches the switches
-        G = {}; wg = lambda who: json.loads(sql("select public.world_get(0, 2027, 1000)", who, 'authenticated'))
+        G = {}; wg = lambda who: json.loads(sql("select public.world_get(0, 2025, 1000)", who, 'authenticated'))
         G['r0'] = wg(A)['reg']['h9']
         G['a1'] = json.loads(sql("select public.reg_take('h9')", A, 'authenticated'))['h9']
         G['b1'] = json.loads(sql("select public.reg_take('h9')", B, 'authenticated'))['h9']
@@ -1111,8 +1295,8 @@ def main():
         G['cfgBad'] = sql("select public.admin_cfg_set('share_limit', '7')", AD2, 'authenticated', expect_err=True)[0]
         sql("select public.admin_stock_set('torsk', 2028, 400000, 330000, 320000)", AD2, 'authenticated')
         G['stockOn'] = wg(B)['stock']
-        G['shareA'] = sql("select public.admin_share(2027)", A, 'authenticated', expect_err=True)[0]
-        SH = json.loads(sql("select public.admin_share(2027)", AD2, 'authenticated')); G['share'] = sorted(SH.keys())
+        G['shareA'] = sql("select public.admin_share(2025)", A, 'authenticated', expect_err=True)[0]
+        SH = json.loads(sql("select public.admin_share(2025)", AD2, 'authenticated')); G['share'] = sorted(SH.keys())
         G['tables'] = all(sql("select * from public.%s" % t, A, 'authenticated', expect_err=True)[0] for t in ('reg_held', 'reg_rights', 'world_cfg', 'world_stock'))
         print(ok(G['r0'] == 200 and G['a1'] == 199 and G['b1'] == 198 and G['seenA'] == G['seenB'] == 198),
               'the register is one for all: 200 NPC owners at 9-9.9 m, 199 after a purchase by one account and 198 after the other, the same seen by both', G)
@@ -1502,8 +1686,8 @@ def main():
         RY['anonTab'] = [sql("select count(*) from public.%s" % tb, {}, 'anon', expect_err=True)[0] for tb in ('berths', 'cash_flags', 'sponsors', 'sponsor_placements')]
         RY['anonYes'] = sql("select jsonb_typeof(public.sp_now())", {}, 'anon')
         print(ok(RY['err'][0] == RY['err'][1] and RY['err'][0] < 400 and RY['perf'][0] == RY['perf'][1] and RY['perf'][0] < NP and RY['ev'] == 'big={} small={"x": 1}'
-                 and RY['bSeen'] == [1, 0] and RY['bTake'] == 'ok' and RY['bBack'] == 'taken' and all(RY['anonNo']) and all(RY['authYes']) and RY['anonList'] == 'sp_now,sp_paint,tm_error,tm_perf' and all(RY['anonTab']) and RY['anonYes'] == 'array'),
-              "without a sign-in the errors and the frame rate stop at a ceiling that grows with the active players; an event's data has a size; a guest's berth gives way to an account and is not shown to it; anon runs only tm_error, tm_perf, sp_now and sp_paint (a paint design's colours, steg 44) (Ø6 funn 9, 10, 12)", RY)
+                 and RY['bSeen'] == [1, 0] and RY['bTake'] == 'ok' and RY['bBack'] == 'taken' and all(RY['anonNo']) and all(RY['authYes']) and RY['anonList'] == 'brems_tall,sp_now,sp_paint,tm_error,tm_perf' and all(RY['anonTab']) and RY['anonYes'] == 'array'),
+              "without a sign-in the errors and the frame rate stop at a ceiling that grows with the active players; an event's data has a size; a guest's berth gives way to an account and is not shown to it; anon runs only tm_error, tm_perf, sp_now, sp_paint (a paint design's colours, steg 44) and brems_tall (the emergency brake's counts, live-drift fase 4) (Ø6 funn 9, 10, 12)", RY)
         # Ø16 (20261105160000_rt_ticket.sql): the real-time relay's ticket. Without the secret in Vault it refuses; with it, a ticket of
         # «1.<id>.<guest>.<expiry>.<nonce>.<hmac>» signed with the secret (checked here as the relay checks it), the public id pos_world
         # gives, the guest flag for a guest, 60 s, a new nonce each time; anon cannot ask, nor a player who is not there
@@ -1533,8 +1717,12 @@ def main():
         HS = {}; H = {k: {'sub': 'user_01HS' + k, 'role': 'authenticated'} for k in ('1', '2', '3', '4', '5', '6', '7', '8')}
         hid = lambda k: 'user_01HS' + k
         for k in H: sql("select public.tm_hello('{}')", H[k], 'authenticated')
-        hsave = lambda k, cash, typ='trebat', fleet=1: json.loads(sql("select public.save_put4('x', now(), 100, null, true, '{\"cash\":%d,\"type\":\"%s\",\"fleet\":%d}', 'devH', 'H', false)" % (cash, typ, fleet), H[k], 'authenticated'))
-        hland = lambda k, gh, port, kg, boat, acc='open', ev='', reg='nord': sql("""select public.land_put(%s, 2027, '%s', '%s', '[{"sp":"torsk","kg":%s,"kgq":%s}]', '%s', '', '%s', '%s')""" % (gh, port, acc, kg, kg, boat, ev, reg), H[k], 'authenticated')
+        # (HS5b, 27.11.2026: the summary as the game sends it now, with the accounts, the loans, every vessel's type and the rights' value)
+        def hsave(k, cash, typ='trebat', fleet=1, bank=0, debt=0, types=None, licv=0, old=False):
+            m = {'cash': cash, 'type': typ, 'fleet': fleet}
+            if not old: m.update({'bank': bank, 'debt': debt, 'types': types or [typ] * fleet, 'licv': licv})
+            return json.loads(sql("select public.save_put4('x', now(), 100, null, true, '%s', 'devH', 'H', false)" % json.dumps(m), H[k], 'authenticated'))
+        hland = lambda k, gh, port, kg, boat, acc='open', ev='', reg='nord': sql("""select public.land_put(%s, 2025, '%s', '%s', '[{"sp":"torsk","kg":%s,"kgq":%s}]', '%s', '', '%s', '%s')""" % (gh, port, acc, kg, kg, boat, ev, reg), H[k], 'authenticated')
         flags = lambda k, kind=None: json.loads(sql("select coalesce(jsonb_agg(jsonb_build_object('kind', kind, 'over', over, 'n', n, 'why', data ->> 'why', 'open', cleared_at is null) order by id), '[]'::jsonb)::text from public.cheat_flags where player_id = '%s'%s" % (hid(k), " and kind = '%s'" % kind if kind else '')))
         # the kroner: a million too much between two saves is marked, and the save is taken
         hsave('1', 15000); HS['cashPut'] = hsave('1', 1400000).get('ok'); HS['cash'] = flags('1')
@@ -1575,18 +1763,251 @@ def main():
         hsave('9', 1000000000); HS['first'] = [f['kind'] for f in flags('9')]
         hsave('5', 15000); sql("select public.save_put4('x', now(), 100, null, true, '{\"day\":5}', 'devH', 'H', false)", H['5'], 'authenticated'); hsave('5', 2000000); HS['nocash'] = [f['kind'] for f in flags('5')]
         sql("delete from public.cheat_flags where player_id = '%s'" % hid('5'))
+        # HS5b (20261127120000_cheat_worth.sql): the twelve marks in production 27.11.2026 were all false. The numbers below are the real
+        # ones: money from the savings and the tax account (a), a vessel bought with loans and a trade-in (b), the boat stood in changing
+        # in a fleet of two (c), two rights sold to the register (d), a mission paid in one piece to a 21 m vessel (e) and a save taken
+        # back from the kept ones (f) are no marks; a million written in and paid on the loan (g) or spent on a boat (h) before the save
+        # is one, a boat bought from another player is not (i), a summary from a game not yet updated marks nothing and hides nothing
+        # (j), and a correction from the admin is no rise (k)
+        for k in 'abcdefghijklmnopq':
+            H['W' + k] = {'sub': hid('W' + k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H['W' + k], 'authenticated')
+        kinds = lambda k: [f['kind'] for f in flags('W' + k)]; HW = {}
+        hsave('Wa', 132073, 'sjark', bank=620000, debt=700000); hsave('Wa', 551832, 'sjark', bank=200241, debt=700000); HW['a'] = kinds('a')   # (the loan keeps the account's first save near a new game's 15 000 kr)
+        hsave('Wb', 70180, 'sjark', bank=21280); hsave('Wb', 0, 'breisjark', debt=13036016, licv=4000000); HW['b'] = kinds('b')
+        two = ['sjark', 'hurtigsjark']
+        hsave('Wc', 719985, 'sjark', 2, bank=1500000, debt=10800000, types=two, licv=9000000); hsave('Wc', 704542, 'hurtigsjark', 2, bank=1500000, debt=10800000, types=two, licv=9000000); HW['c'] = kinds('c')
+        hsave('Wd', 35401, 'kyst21', licv=8695780); hsave('Wd', 7861603, 'kyst21', licv=0); HW['d'] = kinds('d')
+        hsave('We', 1504, 'kyst21', debt=7000000); hsave('We', 910104, 'kyst21', debt=7000000); HW['e'] = kinds('e')
+        hsave('Wf', 2000000, 'sjark'); sql("delete from public.cheat_flags where player_id = '%s'; delete from public.cheat_cash where player_id = '%s'" % (hid('Wf'), hid('Wf')))   # (two million from the start is a mark of its own: taken away, the kept save stays)
+        hsave('Wf', 100000, 'sjark'); hsave('Wf', 2000000, 'sjark'); HW['f'] = kinds('f')
+        hsave('Wg', 50000, 'sjark', debt=5000000, licv=4800000); hsave('Wg', 50000, 'sjark', debt=4000000, licv=4800000); HW['g'] = flags('Wg')   # (a sjark with the right 9–9,9 m, bought on loans)
+        hsave('Wh', 20000, 'trebat'); hsave('Wh', 20000, 'trebat', 2, types=['trebat', 'plastsjark']); HW['h'] = flags('Wh')
+        hsave('Wi', 20000, 'trebat'); sql("insert into public.broker_ledger (player_id, kind, kr, data) values ('%s', 'boat', 0, '{\"type\":\"plastsjark\"}')" % hid('Wi'))
+        hsave('Wi', 20000, 'trebat', 2, types=['trebat', 'plastsjark']); HW['i'] = kinds('i')
+        hsave('Wj', 15000); hsave('Wj', 2000000, old=True); HW['jOld'] = kinds('j'); hsave('Wj', 2000000); HW['j'] = kinds('j')
+        HW['jData'] = sql("select (data ->> 'base') || ':' || (data ->> 'v') from public.cheat_flags where player_id = '%s'" % hid('Wj'))
+        # (the game saves first and answers fix_done after, ui/10w-fix.js: the row is still open when the save with the refund comes)
+        hsave('Wk', 15000); sql("insert into public.fixes (player_id, kind) values ('%s', 'undo_buy')" % hid('Wk')); hsave('Wk', 900000); HW['k'] = kinds('k')
+        sql("update public.fixes set done_at = now() where player_id = '%s'" % hid('Wk')); hsave('Wk', 1800000); HW['k'] += kinds('k')
+        # found by the independent check of the step: «Start på nytt» from a company with more debt than its boat is worth is no rise (m),
+        # but the same debt gone with the boat still there is (n); a game not yet updated on a second device, six hours of fishing
+        # there, and back (o); and a purchase at the broker's lets that type in, not another one written in beside it (p)
+        hsave('Wm', 20000, 'kyst21', debt=13036016); hsave('Wm', 2000, 'trebat'); HW['m'] = kinds('m')
+        hsave('Wn', 20000, 'kyst21', debt=13036016); hsave('Wn', 20000, 'kyst21', debt=0); HW['n'] = kinds('n')
+        hsave('Wo', 100000, 'sjark', debt=90000); sql("update public.saves set updated_at = now() - interval '6 hours' where player_id = '%s'" % hid('Wo'))
+        hsave('Wo', 400000, 'sjark', old=True); hsave('Wo', 700000, 'sjark', debt=90000); HW['o'] = kinds('o')
+        hsave('Wp', 20000, 'trebat'); sql("insert into public.broker_ledger (player_id, kind, kr, data) values ('%s', 'boat', 0, '{\"type\":\"plastsjark\"}')" % hid('Wp'))
+        hsave('Wp', 20000, 'trebat', 3, types=['trebat', 'plastsjark', 'sjark']); HW['p'] = flags('Wp')
+        HW['pIn'] = sql("select data ->> 'in' from public.cheat_flags where player_id = '%s'" % hid('Wp'))
+        # an account that has saved before with a game not updated: its first save that can be read stands against nothing (q)
+        hsave('Wq', 15000, 'sjark', old=True); hsave('Wq', 900000, 'sjark'); HW['q'] = kinds('q')
+        # … and the older list under Økonomi (cash_flags, for accounts with consent) reads the same sum: 500 000 kr from the savings is no jump, 1.5 million more is
+        sql("update public.players set consent = true where id = '%s'" % hid('Wl')); nfl = lambda: int(sql("select count(*) from public.cash_flags where player_id = '%s'" % hid('Wl')))
+        hsave('Wl', 20000, 'sjark', bank=600000, debt=600000); hsave('Wl', 520000, 'sjark', bank=100000, debt=600000); HW['lMove'] = nfl()
+        hsave('Wl', 2020000, 'sjark', bank=100000, debt=600000); HW['lRise'] = nfl()
+        # Steg 176 (20261130150000_bokrevisjon.sql): the server reads the books of every save (the Edge Function save-audit; here its
+        # answers are given as it gives them). A whole save is noted with its drift; a break in the chain or a drift that has risen is a
+        # mark of the kind 'bok', once per breach; with the switch on the save is set back to the newest kept one from before a whole
+        # save was last read, the game is told (fixes 'tilbake'), and the mark goes when a whole save is read again
+        BK = {}
+        try:
+            for k in ('Ba', 'Bb', 'Bc'):
+                H[k] = {'sub': hid(k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H[k], 'authenticated')
+            srv = lambda q: sql(q, None, 'service_role')
+            nxt = lambda: {r['p']: r for r in json.loads(srv("select public.audit_next(40)"))}
+            def done(k, res):
+                r = nxt().get(hid(k)); return json.loads(srv("select public.audit_done('%s', %d, '%s', '%s')" % (hid(k), r['rev'], r['at'], json.dumps(res)))) if r else None
+            whole = lambda drift=2000, books=True: {'ok': True, 'books': books, 'cash': 50000, 'drift': drift, 'breaks': [], 'up': 0, 'n': 40}
+            broke = lambda jump, drift: {'ok': True, 'books': True, 'cash': 50000 + jump, 'drift': drift, 'breaks': [{'i': 7, 't': 100, 'jump': jump, 'bal': 50000 + jump}], 'up': jump, 'n': 41}
+            rose = lambda drift: {'ok': True, 'books': True, 'cash': 815500, 'drift': drift, 'breaks': [], 'up': 0, 'n': 40}
+            bflags = lambda k: json.loads(sql("select coalesce(jsonb_agg(jsonb_build_object('over', over, 'n', n, 'open', cleared_at is null, 'restore', data ->> 'restore') order by id), '[]'::jsonb)::text from public.cheat_flags where player_id = '%s' and kind = 'bok'" % hid(k)))
+            cashOf = lambda k: sql("select summary ->> 'cash' from public.saves where player_id = '%s'" % hid(k))
+            hist = lambda k: sql("select coalesce(string_agg(summary ->> 'cash', ',' order by created_at, id), '') from public.save_hist where player_id = '%s'" % hid(k))
+            hsave('Ba', 15000, 'sjark', debt=20000); hsave('Ba', 16000, 'sjark', debt=20000)
+            BK['next'] = hid('Ba') in nxt(); BK['whole'] = done('Ba', whole(5000)); BK['after'] = hid('Ba') in nxt()
+            BK['row'] = sql("select drift || ':' || (clean_at is not null) from public.save_audit where player_id = '%s'" % hid('Ba'))
+            # the switch off: 3 722 kr written in is marked, the save stands, and the same breach read once more is not a second one
+            hsave('Ba', 19722, 'sjark', debt=20000); BK['small'] = done('Ba', broke(3722, 8722)); BK['smallF'] = bflags('Ba'); BK['smallCash'] = cashOf('Ba')
+            sql("update public.saves set rev = rev + 1 where player_id = '%s'" % hid('Ba')); done('Ba', dict(broke(3722, 8722), breaks=[{'i': 9, 't': 160, 'jump': 3722, 'bal': 53722}])); BK['again'] = bflags('Ba')
+            fid = lambda k: sql("select id from public.cheat_flags where player_id = '%s' and kind = 'bok' and cleared_at is null" % hid(k))
+            BK['manual'] = [sql("select public.admin_bok_restore(%s)" % fid('Ba'), H['Ba'], 'authenticated', expect_err=True)[0], sql("select public.admin_bok_restore(%s)" % fid('Ba'), AD2, 'authenticated')]
+            BK['manualCash'] = cashOf('Ba'); BK['fix'] = sql("select count(*) from public.fixes where player_id = '%s' and kind = 'tilbake' and done_at is null" % hid('Ba'))
+            BK['pend'] = json.loads(sql("select public.fix_pending()", H['Ba'], 'authenticated')); BK['hist'] = hist('Ba')
+            BK['prev'] = sql("select prev_summary ->> 'cash' from public.save_clean where player_id = '%s'" % hid('Ba'))
+            # the save the server put back, read whole, takes no mark away; the first whole save the game makes from it does, and closes the row
+            BK['backSelf'] = done('Ba', whole(5000)); BK['backSelfF'] = [f['open'] for f in bflags('Ba')]
+            hsave('Ba', 15100, 'sjark', debt=20000); BK['backWhole'] = done('Ba', whole(5000)); BK['backF'] = [f['open'] for f in bflags('Ba')]
+            BK['clean'] = sql("select (done_at is not null)::text from public.save_clean where player_id = '%s'" % hid('Ba')) + '/' + sql("select count(*) from public.fixes where player_id = '%s' and kind = 'tilbake' and done_at is null" % hid('Ba'))
+            # the switch on: set back by itself; a drift that has risen with no break in the chain is a breach too. The written-in save
+            # the game kept meanwhile is not the one put back the second time, and the mark stands while the game writes it back
+            BK['setPl'] = sql("select public.admin_bok_set(true)", H['Ba'], 'authenticated', expect_err=True)[0]; sql("select public.admin_bok_set(true)", AD2, 'authenticated')
+            hsave('Bb', 15000, 'sjark', debt=20000); hsave('Bb', 15500, 'sjark', debt=20000); done('Bb', whole(5000)); hsave('Bb', 815500, 'sjark', debt=20000); hsave('Bb', 815600, 'sjark', debt=20000)
+            BK['histB'] = hist('Bb'); BK['auto'] = done('Bb', rose(805000)); BK['autoCash'] = cashOf('Bb'); BK['autoF'] = bflags('Bb'); BK['histB2'] = hist('Bb')
+            done('Bb', whole(5000)); hsave('Bb', 815500, 'sjark', debt=20000); BK['loop'] = done('Bb', rose(805000)); BK['loopCash'] = cashOf('Bb'); BK['loopF'] = [(f['n'], f['open']) for f in bflags('Bb')]
+            # what is no breach: a lower drift, a new game's drift from any drift, a save from before the books that gets them, and
+            # the two kroner of slack only once
+            for k in ('Bd', 'Be', 'Bf'):
+                H[k] = {'sub': hid(k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H[k], 'authenticated'); hsave(k, 15000, 'sjark', debt=20000)
+            done('Bd', whole(15000)); hsave('Bd', 15001, 'sjark', debt=20000); BK['lower'] = [done('Bd', whole(9000))['whole']]; hsave('Bd', 15002, 'sjark', debt=20000); BK['lower'].append(done('Bd', whole(-19500))['whole'])
+            hsave('Bd', 2000, 'trebat'); BK['lower'].append(done('Bd', whole(2000))['whole']); BK['lowerF'] = bflags('Bd')
+            done('Be', whole(50000, books=False)); hsave('Be', 15001, 'sjark', debt=20000); BK['mig'] = done('Be', whole(80000))['whole']; hsave('Be', 15002, 'sjark', debt=20000); BK['migThen'] = done('Be', whole(80500))['whole']
+            done('Bf', whole(5000)); BK['slack'] = []
+            for i in range(3): hsave('Bf', 15010 + i, 'sjark', debt=20000); BK['slack'].append(done('Bf', whole(5002 + 2 * i))['whole'])
+            # no kept save from before: the mark stays and says so; «Fjern merket» takes the break and the drift as they are, also when
+            # the break has moved in the chain; a save that cannot be read, or with a number no account holds, is noted and marks nothing
+            hsave('Bc', 900000, 'sjark', debt=890000); BK['none'] = done('Bc', broke(880000, 882000)); BK['noneF'] = bflags('Bc')
+            sql("select public.admin_cheat_clear(%s)" % fid('Bc'), AD2, 'authenticated')
+            BK['cleared'] = done('Bc', dict(broke(880000, 882000), breaks=[{'i': 3, 't': 100, 'jump': 880000, 'bal': 1}])); BK['clearedF'] = [f['open'] for f in bflags('Bc')]
+            hsave('Bc', 900001, 'sjark', debt=890000); BK['unread'] = [done('Bc', {'ok': False, 'why': 'unreadable'}).get('read')]
+            hsave('Bc', 900002, 'sjark', debt=890000); BK['unread'].append(done('Bc', {'ok': True, 'books': True, 'cash': 1, 'drift': '10000000000000000000000', 'breaks': []}).get('read'))
+            hsave('Bc', 900003, 'sjark', debt=890000); BK['unread'].append(done('Bc', {'ok': True, 'books': True, 'cash': 1, 'breaks': []}).get('read')); BK['unreadF'] = [f['open'] for f in bflags('Bc')]
+            # 01.12.2026 (20261201150000_nullstill_ren.sql): an account set back by the admin ('nullstill') is clean from then on. The
+            # breaks from before it stay in the ledger and are taken as seen; the first whole save after it is kept and the marks go;
+            # a break after it is set back to that save (the switch is on here)
+            H['Bg'] = {'sub': hid('Bg'), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H['Bg'], 'authenticated')
+            old = {'i': 5, 't': 100, 'jump': 777000000, 'bal': 777050000}
+            hsave('Bg', 777050000, 'sjark'); done('Bg', dict(broke(777000000, 777002000), breaks=[old]))
+            sql("insert into public.fixes (player_id, kind, data, done_at, result) values ('%s', 'nullstill', '{\"type\":\"sjark\",\"cash\":118200}', now(), '{\"ok\":true,\"t\":200}')" % hid('Bg'))
+            hsave('Bg', 118200, 'sjark'); BK['ngWhole'] = done('Bg', {'ok': True, 'books': True, 'cash': 118200, 'drift': 777002000, 'breaks': [old], 'up': 777000000, 'n': 60})
+            BK['ngF'] = sql("select string_agg(kind || ':' || (cleared_at is not null), ',' order by kind) from public.cheat_flags where player_id = '%s'" % hid('Bg'))
+            BK['ngKept'] = sql("select (summary ->> 'cash') || ':' || (created_at <= (select clean_at from public.save_audit where player_id = '%s')) from public.save_hist where player_id = '%s' order by created_at desc, id desc limit 1" % (hid('Bg'), hid('Bg')))
+            hsave('Bg', 999999999, 'sjark'); BK['ngAgain'] = done('Bg', {'ok': True, 'books': True, 'cash': 999999999, 'drift': 1776883799, 'breaks': [old, {'i': 70, 't': 300, 'jump': 999881799, 'bal': 999999999}], 'up': 1776881799, 'n': 61})
+            BK['ngCash'] = cashOf('Bg'); BK['ngOpen'] = [f['open'] for f in bflags('Bg')]
+            BK['adm'] = json.loads(sql("select public.admin_bok()", AD2, 'authenticated'))
+            BK['priv'] = [sql(q, H['Ba'], 'authenticated', expect_err=True)[0] for q in ("select public.audit_next(5)", "select public.audit_done('%s', 1, now(), '{}')" % hid('Ba'), "select public.bok_restore('%s')" % hid('Ba'),
+                          "select public.admin_bok()", "select count(*) from public.save_audit", "select count(*) from public.save_clean", "select public.bok_on()")]
+            BK['kind'] = sql("insert into public.fixes (player_id, kind, data) values ('%s', 'nullstill', '{\"type\":\"sjark\",\"cash\":118200}') returning kind" % hid('Bc'))
+            BK['privAal1'] = sql("select public.admin_bok()", AD1, 'authenticated', expect_err=True)[0]
+            sql("select public.admin_bok_set(false)", AD2, 'authenticated')
+        except Exception as e: BK['err'] = str(e)[:300]
+        # Steg 180 U1 (20261201170000_utestenging.sql): two warnings, then closing. Each new mark 'bok' is one warning, and the row
+        # 'tilbake' the game reads carries its number; the third proof proposes closing, and a person closes it in /admin (or the
+        # switch auto); a closed account's own writes are refused, the appeal and the player row are not; «Fjern merket» takes a
+        # warning back and ends a closing; ban_tidy ends a closing after keep_days
+        UB = {}
+        try:
+            for k in ('Ua', 'Ub', 'Uc', 'Ud'):
+                H[k] = {'sub': hid(k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H[k], 'authenticated')
+            sql("select public.admin_bok_set(true)", AD2, 'authenticated')
+            # (nothing counts until the admin sets from when, the day the terms say it: Jonas 01.12.2026)
+            UB['dormant'] = sql("select (from_at = 'infinity')::text || ':' || (select count(*) from public.strikes) || ':' || (select count(*) from public.cheat_flags where kind = 'bok') from public.ban_cfg"); sql("select public.admin_ban_cfg(null, null, now() - interval '1 hour')", AD2, 'authenticated')
+            nst = lambda k: int(sql("select count(*) from public.strikes where player_id = '%s' and revoked_at is null" % hid(k)))
+            told = lambda k: sql("update public.fixes set done_at = now() where player_id = '%s' and kind = 'tilbake' and done_at is null" % hid(k))   # (the game loaded the save put back)
+            shut = lambda k: sql("update public.cheat_flags set cleared_at = now() where player_id = '%s' and kind = 'bok' and cleared_at is null" % hid(k))   # (the account came back whole)
+            st = lambda k: json.loads(sql("select public.ban_state()", H[k], 'authenticated'))
+            hsave('Ua', 15000, 'sjark', debt=20000); hsave('Ua', 15500, 'sjark', debt=20000); done('Ua', whole(5000)); hsave('Ua', 815500, 'sjark', debt=20000)
+            done('Ua', broke(800000, 805000)); UB['s1'] = nst('Ua')
+            UB['fix1'] = json.loads(sql("select data::text from public.fixes where player_id = '%s' and kind = 'tilbake' order by id desc limit 1" % hid('Ua')) or 'null')
+            sql("update public.saves set rev = rev + 1 where player_id = '%s'" % hid('Ua')); done('Ua', broke(800000, 805000)); UB['s1again'] = nst('Ua')
+            # written in again before the game was told: the same case; after it was told, another breach on the open mark is the next warning
+            hsave('Ua', 915500, 'sjark', debt=20000); done('Ua', broke(900000, 905000)); UB['s1told'] = nst('Ua')
+            told('Ua'); hsave('Ua', 1015500, 'sjark', debt=20000); done('Ua', broke(1000000, 1005000)); UB['s2'] = nst('Ua')
+            UB['fix2'] = json.loads(sql("select data::text from public.fixes where player_id = '%s' and kind = 'tilbake' order by id desc limit 1" % hid('Ua')) or 'null')
+            told('Ua'); hsave('Ua', 1115500, 'sjark', debt=20000); done('Ua', broke(1100000, 1105000)); UB['s3'] = nst('Ua')
+            UB['prop'] = sql("select string_agg(status, ',') from public.bans where player_id = '%s'" % hid('Ua')); UB['stProp'] = st('Ua')
+            UB['saveProp'] = hsave('Ua', 1015600, 'sjark', debt=20000).get('ok')
+            # the markets: Ua's listing with Ub's bid held, and Ub's listing with Ua's bid on top over Uc's
+            lst = lambda who, nm: sql("insert into public.listings (seller, seller_name, vid, type, name, vessel, value, start_kr, hours, port, x, y, until) values ('%s', 'S', '%s', 'sjark', '%s', '{}', 1000000, 500000, 24, 'P', 1, 1, now() + interval '1 day') returning id" % (hid(who), nm, nm))
+            la, lb = lst('Ua', 'ua1'), lst('Ub', 'ub1')
+            sql("insert into public.bids (listing, player_id, kr, fee, state) values (%s, '%s', 600000, 6000, 'held'); update public.listings set top_kr = 600000, top_player = '%s', bids_n = 1 where id = %s" % (la, hid('Ub'), hid('Ub'), la))
+            sql("insert into public.bids (listing, player_id, kr, fee, state) values (%s, '%s', 550000, 0, 'held'), (%s, '%s', 700000, 0, 'held'); update public.listings set top_kr = 700000, top_player = '%s', bids_n = 2 where id = %s" % (lb, hid('Uc'), lb, hid('Ua'), hid('Ua'), lb))
+            bid = sql("select id from public.bans where player_id = '%s' and status = 'forslag'" % hid('Ua'))
+            UB['setPriv'] = [sql("select public.admin_ban_set(%s, true)" % bid, H['Ua'], 'authenticated', expect_err=True)[0], sql("select public.admin_ban_set(%s, true)" % bid, AD1, 'authenticated', expect_err=True)[0]]
+            UB['set'] = sql("select public.admin_ban_set(%s, true, 'tre brudd')" % bid, AD2, 'authenticated'); UB['stBan'] = st('Ua')
+            UB['banFlag'] = sql("select count(*) from public.cheat_flags where player_id = '%s' and kind = 'ban' and cleared_at is null" % hid('Ua'))
+            e = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-qAt', '-c', "set role authenticated; set request.jwt.claims = '%s'; select public.save_put4('x', now(), 100, null, true, '{}', 'devH', 'H', false)" % json.dumps(H['Ua']))
+            UB['saveBan'] = [e.returncode != 0, 'ERROR:  banned' in e.stderr]
+            UB['newsBan'] = sql("select public.news_put('boat', 3000, 1, 1, 'B', 'C', '{}')", H['Ua'], 'authenticated', expect_err=True)[0]
+            UB['helloBan'] = sql("select public.tm_hello('{}') is not null", H['Ua'], 'authenticated')
+            UB['fbBan'] = sql("select public.fb_send2('bug', 'Jeg har ikke jukset', 0, '[]', '{}') is not null", H['Ua'], 'authenticated')
+            UB['srvWrite'] = srv("update public.saves set game_t = game_t where player_id = '%s' returning 'ok'" % hid('Ua'))
+            UB['mkt'] = [sql("select state from public.listings where id = %s" % la), sql("select string_agg(state, ',') from public.bids where listing = %s" % la),
+                         sql("select kr from public.broker_ledger where player_id = '%s' and listing = %s and kind = 'release'" % (hid('Ub'), la)),
+                         sql("select state || ':' || top_kr || ':' || (top_player = '%s') from public.listings where id = %s" % (hid('Uc'), lb)),
+                         sql("select state from public.bids where listing = %s and player_id = '%s'" % (lb, hid('Ua')))]
+            cw = sql("select v::text from public.world_cfg where k = 'cheat_on'"); sql("update public.world_cfg set v = 'true'::jsonb where k = 'cheat_on'")
+            UB['outTop'] = sql("select public.cheat_out_world('%s')" % hid('Ua')); sql("update public.world_cfg set v = '%s'::jsonb where k = 'cheat_on'" % (cw or 'false'))
+            UB['list'] = [b['status'] for b in json.loads(sql("select public.admin_ban_list()", AD2, 'authenticated'))['bans'] if b['player'] == hid('Ua')]
+            # «Fjern merket» on the mark 'ban' ends the closing; on a mark 'bok' it takes that warning back
+            sql("select public.admin_cheat_clear(%s)" % sql("select id from public.cheat_flags where player_id = '%s' and kind = 'ban' and cleared_at is null" % hid('Ua')), AD2, 'authenticated')
+            UB['lifted'] = [sql("select string_agg(status, ',' order by id) from public.bans where player_id = '%s'" % hid('Ua')), st('Ua')['banned'], hsave('Ua', 15000, 'sjark', debt=20000).get('ok')]
+            hsave('Ub', 15000, 'sjark', debt=20000); hsave('Ub', 15500, 'sjark', debt=20000); done('Ub', whole(5000)); hsave('Ub', 415500, 'sjark', debt=20000); done('Ub', broke(400000, 405000))
+            sql("update public.strikes set at = now() - interval '400 days' where id = (select min(id) from public.strikes where player_id = '%s')" % hid('Ua')); UB['old'] = st('Ua')['strikes']
+            UB['ubBefore'] = nst('Ub'); shut('Ub'); sql("update public.cheat_flags set cleared_at = null where player_id = '%s' and kind = 'bok'" % hid('Ub'))
+            UB['ubAudit'] = nst('Ub')
+            sql("select public.admin_cheat_clear(%s)" % sql("select id from public.cheat_flags where player_id = '%s' and kind = 'bok' and cleared_at is null" % hid('Ub')), AD2, 'authenticated')
+            UB['ubAfter'] = [nst('Ub'), st('Ub')['strikes']]
+            # no warnings (max 0): the first proof proposes; the switch auto cannot be turned on from /admin (20261201220000_utestenging_kjop.sql:
+            # a person closes, the terms § 10), so the proposal closes nothing until the admin sets it; ban_tidy ends a closing after keep_days
+            UB['cfg'] = json.loads(sql("select public.admin_ban_cfg(true, 0)", AD2, 'authenticated'))['auto']
+            hsave('Uc', 15000, 'sjark', debt=20000); hsave('Uc', 15500, 'sjark', debt=20000); done('Uc', whole(5000)); hsave('Uc', 515500, 'sjark', debt=20000); done('Uc', broke(500000, 505000))
+            UB['auto'] = [sql("select status from public.bans where player_id = '%s'" % hid('Uc')), st('Uc')['banned']]
+            sql("select public.admin_ban_set(%s, true, 'regnskapet')" % sql("select id from public.bans where player_id = '%s' and status = 'forslag'" % hid('Uc')), AD2, 'authenticated')
+            UB['why'] = [st('Uc').get('why'), st('Uc').get('note')]
+            # a closed account cannot buy, also when the purchase is written with the service role (shop-checkout)
+            UB['buy'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-qAt', '-c', "set role service_role; insert into public.purchases (id, player_id, product_id, amount_nok, status) values ('cs_uc1', '%s', 'haill', 39, 'open')" % hid('Uc')).stderr.count('banned')
+            # a closed account may still be deleted (GDPR art. 17): its listing keeps no seller, its row in bans stays
+            hsave('Ud', 15000, 'sjark', debt=20000); hsave('Ud', 15500, 'sjark', debt=20000); done('Ud', whole(5000)); hsave('Ud', 515500, 'sjark', debt=20000); done('Ud', broke(500000, 505000))
+            sql("select public.admin_ban_set(%s, true, 'regnskapet')" % sql("select id from public.bans where player_id = '%s' and status = 'forslag'" % hid('Ud')), AD2, 'authenticated')
+            lst('Ud', 'ud1'); UB['del'] = [st('Ud')['banned'], sql("select public.delete_me2()", H['Ud'], 'authenticated') == hid('Ud'),
+                         sql("select count(*) from public.players where id = '%s'" % hid('Ud')), sql("select count(*) from public.bans where player_id = '%s' and status = 'aktiv'" % hid('Ud'))]
+            sql("select public.admin_ban_cfg(false, 2)", AD2, 'authenticated')
+            sql("update public.bans set set_at = now() - interval '800 days', email_hmac = 'x' where player_id = '%s'" % hid('Uc')); srv("select public.ban_tidy()")
+            UB['tidy'] = [sql("select status || ':' || (email_hmac is null) from public.bans where player_id = '%s'" % hid('Uc')), st('Uc')['banned'],
+                          sql("select count(*) from public.cheat_flags where player_id = '%s' and kind = 'ban' and cleared_at is null" % hid('Uc'))]
+            UB['buyAfter'] = srv("insert into public.purchases (id, player_id, product_id, amount_nok, status) values ('cs_uc2', '%s', 'haill', 39, 'open') returning 'ok'" % hid('Uc'))
+            # U5 (20261201200000_utestenging_admin.sql): the admin closes an account at once, and sees what is to be paid back: a haill × 3 with
+            # one used (two thirds), a tune of two hours started an hour ago (half), a design (kept for good)
+            sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, paid_at, payment_intent) values ('cs_ub1', '%s', 'haill_3', 99, 'paid', now(), 'pi_ub1'), ('cs_ub2', '%s', 'trim_2', 29, 'paid', now(), 'pi_ub2'), ('cs_ub3', '%s', 'des_totone', 29, 'paid', now(), 'pi_ub3')" % (hid('Ub'), hid('Ub'), hid('Ub')))
+            sql("insert into public.grants (player_id, product_id, purchase_id, n, data, used_at) values ('%s', 'haill_3', 'cs_ub1', 0, '{\"give\":\"haill\"}', now()), ('%s', 'haill_3', 'cs_ub1', 1, '{\"give\":\"haill\"}', null), ('%s', 'haill_3', 'cs_ub1', 2, '{\"give\":\"haill\"}', null)" % (hid('Ub'), hid('Ub'), hid('Ub')))
+            sql("insert into public.grants (player_id, product_id, purchase_id, n, data, done_at) values ('%s', 'trim_2', 'cs_ub2', 0, '{\"give\":\"trim\",\"k\":\"t2\"}', now() - interval '1 hour'), ('%s', 'des_totone', 'cs_ub3', 0, '{\"give\":\"cos\",\"k\":\"totone\"}', now())" % (hid('Ub'), hid('Ub')))
+            pubUb = sql("select left(md5('dsb' || '%s'), 10)" % hid('Ub'))
+            UB['newPriv'] = [sql("select public.admin_ban_new('%s', 'x')" % pubUb, H['Ub'], 'authenticated', expect_err=True)[0], sql("select public.admin_ban_new('%s', ' ')" % pubUb, AD2, 'authenticated', expect_err=True)[0]]
+            UB['new'] = json.loads(sql("select public.admin_ban_new('%s', 'Jonas: skrevet inn tre ganger')" % pubUb, AD2, 'authenticated')).get('ok')
+            UB['newAgain'] = json.loads(sql("select public.admin_ban_new('%s', 'igjen')" % pubUb, AD2, 'authenticated')).get('why')
+            bl = [b for b in json.loads(sql("select public.admin_ban_list()", AD2, 'authenticated'))['bans'] if b['who'] == pubUb]
+            UB['refund'] = [(r['product'], r['what'], r['back']) for r in (bl[0]['refund'] if bl else [])];
+            UB['refunded'] = [sql("select public.admin_ban_refunded('cs_ub1', 66)", H['Ub'], 'authenticated', expect_err=True)[0], sql("select public.admin_ban_refunded('cs_ub1', 66)", AD2, 'authenticated'), sql("select public.admin_ban_refunded('cs_ub1', 66)", AD2, 'authenticated'),
+                              [(r['what'], r['back']) for b in json.loads(sql("select public.admin_ban_list()", AD2, 'authenticated'))['bans'] if b['who'] == pubUb for r in b['refund'] if r['product'] == 'haill_3']]
+            UB['refundPriv'] = [sql(q, H['Ub'], 'authenticated', expect_err=True)[0] for q in ("select public.ban_refund('%s', now())" % hid('Ub'), "select public.ban_grant_hours('{}')")]
+            UB['newSt'] = [bl[0]['status'] if bl else None, bl[0]['note'] if bl else None, st('Ub')['banned']]
+            # U2 (20261201210000_utestenging_epost.sql): the e-mail of a closing as a keyed hash; a new account with the same is a proposal for a
+            # person, one with another address leaves nothing; the hashes are only asked for while a closing has one
+            bidUb = sql("select id from public.bans where player_id = '%s' and status = 'aktiv'" % hid('Ub'))
+            n0 = json.loads(srv("select public.ban_mail_next(10)")); UB['mailOpen'] = [int(bidUb) in [b['id'] for b in n0['bans']], srv("select public.ban_mail_open('%s')" % hid('Ub')) == bidUb]
+            hh = 'ab' * 32; srv("select public.ban_mail_set(%s, '%s')" % (bidUb, hh)); srv("select public.ban_mail_set(%s, 'ikke-hex')" % bidUb)
+            sql("update public.ban_cfg set mail_at = now()")
+            for k in ('Ue', 'Uf'):
+                H[k] = {'sub': hid(k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H[k], 'authenticated')
+            n1 = json.loads(srv("select public.ban_mail_next(10)")); news = {r['p']: r['at'] for r in n1['new']}
+            UB['mailNew'] = [sorted(news) == sorted([hid('Ue'), hid('Uf')]), srv("select email_hmac from public.bans where id = %s" % bidUb) == hh, srv("select coalesce(public.ban_mail_open('%s')::text, '-')" % hid('Ub'))]
+            UB['mailCheck'] = [json.loads(srv("select public.ban_mail_check('%s', '%s', '%s')" % (hid('Ue'), hh, news.get(hid('Ue'))))).get('match'),
+                               json.loads(srv("select public.ban_mail_check('%s', '%s', '%s')" % (hid('Uf'), 'cd' * 32, news.get(hid('Uf'))))).get('match'),
+                               sql("select string_agg(status || ':' || (reason ->> 'why'), ',') from public.bans where player_id = '%s'" % hid('Ue')),
+                               sql("select count(*) from public.bans where player_id = '%s'" % hid('Uf')), json.loads(srv("select public.ban_mail_next(10)"))['new'], st('Ue')['banned'],
+                               srv("select (public.ban_mail_open('%s') is not null)::text" % hid('Ue'))]
+            # a proposal nobody decides is turned down after 90 days, and its hash goes
+            sql("update public.bans set at = now() - interval '100 days', email_hmac = '%s' where player_id = '%s' and status = 'forslag'" % ('ef' * 32, hid('Ue'))); srv("select public.ban_tidy()")
+            UB['stale'] = sql("select status || ':' || (email_hmac is null) || ':' || coalesce(note, '') from public.bans where player_id = '%s' order by id desc limit 1" % hid('Ue'))
+            UB['mailPriv'] = [sql(q, H['Uf'], 'authenticated', expect_err=True)[0] for q in ("select public.ban_mail_next(5)", "select public.ban_mail_set(1, null)", "select public.ban_mail_check('x', null, now())", "select public.ban_mail_open('x')")]
+            UB['priv'] = [sql(q, H['Ub'], 'authenticated', expect_err=True)[0] for q in ("select count(*) from public.bans", "select count(*) from public.strikes", "select count(*) from public.ban_cfg",
+                          "select public.banned('%s')" % hid('Ua'), "select public.ban_activate(1, 'x')", "select public.ban_tidy()", "select public.admin_ban_list()", "select public.admin_ban_lift(1)", "select public.admin_ban_cfg(true)")]
+            sql("select public.admin_bok_set(false)", AD2, 'authenticated')
+        except Exception as e: UB['err'] = str(e)[:300]
+        sql("delete from public.cheat_flags where kind in ('bok', 'ban')")   # (the race's file is run once more further down, with the kinds it knew)
+        HW['priv'] = [sql(q, H['Wa'], 'authenticated', expect_err=True)[0] for q in ("select public.cheat_w('{}')", "select public.cheat_sum_ok('{}')", "select public.cheat_num('{}', 'cash')", "select * from public.cheat_step('{}', '{}', '[]', false)")]
         # crab is never reported as catch, so crab landed is not held against the catch
-        for i in range(7): sql("""select public.land_put(%d, 2027, 'hs5ekte', 'none', '[{"sp":"krabbe","kg":500,"kgq":0}]', 'Krabbe')""" % (3000 + i), H['8'], 'authenticated')
+        for i in range(7): sql("""select public.land_put(%d, 2025, 'hs5ekte', 'none', '[{"sp":"krabbe","kg":500,"kgq":0}]', 'Krabbe')""" % (3000 + i), H['8'], 'authenticated')
         sql("update public.landings set at = now() - interval '2 hours' where player_id = '%s'; update public.cheat_bucket set at = now() - interval '2 hours' where player_id = '%s'" % (hid('8'), hid('8')))
-        sql("""select public.land_put(3010, 2027, 'hs5ekte', 'none', '[{"sp":"krabbe","kg":100,"kgq":0}]', 'Krabbe')""", H['8'], 'authenticated'); HS['crab'] = flags('8', 'land')
+        sql("""select public.land_put(3010, 2025, 'hs5ekte', 'none', '[{"sp":"krabbe","kg":100,"kgq":0}]', 'Krabbe')""", H['8'], 'authenticated'); HS['crab'] = flags('8', 'land')
         # the switch off: the mark is only written, the marked account is in every list
         sql("select public.lag_join('hs5lag')", H['3'], 'authenticated'); sql("select public.lag_join('hs5lag')", H['4'], 'authenticated')
         sql("select public.push_sub('https://fcm.googleapis.com/fcm/send/hs5', 'BPkeyH', 'authkeyH', 'no')", H['5'], 'authenticated')
         sql("select public.push_sub('https://fcm.googleapis.com/fcm/send/hs3', 'BPkeyH3', 'authkeyH3', 'no')", H['3'], 'authenticated')
         def lists(who):
             wt = json.loads(sql("select public.world_top(20, 'open')", H[who], 'authenticated')); bt = json.loads(sql("select public.bygde_top(20)", H[who], 'authenticated')).get('nord') or {}
-            et = json.loads(sql("select public.ev_top('hs5ev', 2027)", H[who], 'authenticated'))
-            sql("update public.world_agg set at = now() - interval '2 minutes'"); ag = json.loads(sql("select public.world_agg_get(2027)"))
+            et = json.loads(sql("select public.ev_top('hs5ev', 2025)", H[who], 'authenticated'))
+            sql("update public.world_agg set at = now() - interval '2 minutes'"); ag = json.loads(sql("select public.world_agg_get(2025)"))
             sql("delete from public.push_queue where tag = 'top-week'"); sql("select public.push_week(true)", None, 'service_role')
             pw = sql("select coalesce(string_agg(body, ' | '), '') from public.push_queue where tag = 'top-week' and player_id = '%s'" % hid(who))
             return {'top': 'JuksA' in [r['boat'] for r in wt['rows']], 'topMine': (wt.get('mine') or {}).get('kg'), 'bygd': 'hs5juks' in [r['port'] for r in bt.get('rows') or []],
@@ -1623,8 +2044,60 @@ def main():
         print(ok(HS['landAway'] == []), 'HS5: a landing after days away that the fleet could have taken gets no mark', HS['landAway'])
         print(ok([(f['kind'], f['why'], f['over']) for f in HS['catch']] == [('land', 'catch', 500)] and HS['catchOk'] == [] and HS['crab'] == [] and HS['follow'] == 'cash:7,land:1'),
               "HS5: landings above the reported catch get a mark, with the catch reported they do not; a guest's mark follows the landings to the account", {k: HS[k] for k in ('catch', 'catchOk', 'crab', 'follow')})
-        print(ok(HS['step1'] == [] and [f['kind'] for f in HS['step']] == ['cash'] and 449000 <= HS['step'][0]['over'] <= 450000 and HS['step'][0]['n'] == 2 and HS['first'] == ['cash'] and HS['nocash'] == ['cash']),
+        # (the bucket of HS5b takes a wooden boat's 15 000 kr off the first of the three: 235 000 + 250 000 + 250 000 − 300 000)
+        print(ok(HS['step1'] == [] and [f['kind'] for f in HS['step']] == ['cash'] and 434000 <= HS['step'][0]['over'] <= 435100 and HS['step'][0]['n'] == 2 and HS['first'] == ['cash'] and HS['nocash'] == ['cash']),
               "HS5: the slack is per day and not per save, an account's first save is checked, and a save without a cash between two does not hide the rise", {k: HS[k] for k in ('step1', 'step', 'first', 'nocash')})
+        print(ok(all(HW[k] == [] for k in 'abcde')), 'HS5b: money from the savings and the tax account, a vessel bought with loans and a trade-in, the boat stood in changing in a fleet of two, '
+              'rights sold to the register and a mission paid in one piece give no mark (the real cases of 27.11.2026)', {k: HW[k] for k in 'abcde'})
+        print(ok(HW['f'] == [] and HW['i'] == [] and HW['k'] == []), 'HS5b: a save taken back from the kept ones, a boat bought from another player and a correction from the admin give no mark', {k: HW[k] for k in 'fik'})
+        print(ok([(f['kind'], f['n']) for f in HW['g']] == [('cash', 1)] and 500000 <= HW['g'][0]['over'] <= 510000 and [(f['kind'], f['n']) for f in HW['h']] == [('cash', 1)] and 530000 <= HW['h'][0]['over'] <= 540000),
+              'HS5b: a million written in and paid on the loan, or spent on a boat, before the save is marked (the loans and the vessels are in the summary)', {k: HW[k] for k in 'gh'})
+        print(ok(HW['jOld'] == [] and HW['j'] == ['cash'] and HW['jData'] == 'kept:2'), 'HS5b: a summary from a game not yet updated marks nothing, and the next that can be read stands against the last that could', {k: HW[k] for k in ('jOld', 'j', 'jData')})
+        print(ok(HW['m'] == [] and HW['n'] == ['cash'] and HW['o'] == [] and HW['q'] == []), 'HS5b: a new game from a company in debt is no rise (the debt gone with the boat still there is), nor is a second device with a game '
+              'not yet updated and six hours of fishing, nor the first save that can be read of an account that has saved before', {k: HW[k] for k in 'mnoq'})
+        print(ok([f['kind'] for f in HW['p']] == ['cash'] and HW['pIn'] == '1150000'), "HS5b: a purchase at the broker's lets the type bought in, and another boat written in beside it counts", {k: HW[k] for k in ('p', 'pIn')})
+        print(ok(all(HW['priv'])), 'HS5b: a player cannot call the new helpers', HW['priv'])
+        g = BK.get
+        print(ok(not g('err') and g('next') is True and (g('whole') or {}).get('whole') is True and g('after') is False and g('row') == '5000:true'),
+              'Steg 176: a save not read yet is handed to the audit once, and a whole one is noted with its drift', {k: g(k) for k in ('err', 'next', 'whole', 'after', 'row')})
+        print(ok((g('small') or {}).get('whole') is False and (g('small') or {}).get('restore') is None and [(f['over'], f['n'], f['open']) for f in g('smallF') or []] == [(3722, 1, True)] and g('smallCash') == '19722' and [f['n'] for f in g('again') or []] == [1]),
+              'Steg 176: 3 722 kr written in is a mark of the kind bok; with the switch off the save stands, and the same breach read again is not a second one', {k: g(k) for k in ('small', 'smallF', 'smallCash', 'again')})
+        print(ok(g('manual') == [True, 'ok'] and g('manualCash') == '15000' and g('fix') == '1' and [f['kind'] for f in g('pend') or []] == ['tilbake'] and g('hist') == '15000,15000' and g('prev') == '19722'),
+              'Steg 176: «Sett tilbake» (the admin only) puts the newest kept save from before the last whole one in its place, tells the game, takes the kept saves from after it away and keeps the one it took out', {k: g(k) for k in ('manual', 'manualCash', 'fix', 'pend', 'hist', 'prev')})
+        print(ok((g('backSelf') or {}).get('whole') is True and g('backSelfF') == [True] and (g('backWhole') or {}).get('whole') is True and g('backF') == [False] and g('clean') == 'true/0'),
+              "Steg 176: the save the server put back takes no mark away when it is read; the first whole save the game makes from it does, and closes the row the game was told with", {k: g(k) for k in ('backSelf', 'backSelfF', 'backWhole', 'backF', 'clean')})
+        print(ok(g('setPl') is True and g('histB') == '15000,15000,15500,815500' and (g('auto') or {}).get('restore') == 'ok' and g('autoCash') == '15000' and [(f['over'], f['open'], f['restore']) for f in g('autoF') or []] == [(800000, True, 'ok')] and g('histB2') == '15000,15000'
+                 and (g('loop') or {}).get('restore') == 'ok' and g('loopCash') == '15000' and g('loopF') == [(2, True)]),
+              'Steg 176: with the switch on (the admin only) a drift that has risen sets the save back by itself; the written-in save the game had kept goes, a game that writes it back is set back to the same whole save again (counted on the same mark), and the mark stands meanwhile', {k: g(k) for k in ('setPl', 'histB', 'auto', 'autoCash', 'autoF', 'histB2', 'loop', 'loopCash', 'loopF')})
+        print(ok(g('lower') == [True, True, True] and g('lowerF') == [] and g('mig') is True and g('migThen') is False and g('slack') == [True, False, False]),
+              "Steg 176: a lower drift, a new game's drift and a save from before the books that gets them are no breach (a rise after that is); the two kroner of slack are given once, not with every save", {k: g(k) for k in ('lower', 'lowerF', 'mig', 'migThen', 'slack')})
+        print(ok((g('none') or {}).get('restore') == 'none' and [(f['open'], f['restore']) for f in g('noneF') or []] == [(True, 'none')] and (g('cleared') or {}).get('whole') is True and g('clearedF') == [False]
+                 and g('unread') == [False, False, False] and g('unreadF') == [False]),
+              'Steg 176: with no kept save from before the mark stays and says so; «Fjern merket» takes the break and the drift as they are, also when the break has moved in the chain; a save that cannot be read, or with a number no account holds, is noted and marks nothing', {k: g(k) for k in ('none', 'noneF', 'cleared', 'clearedF', 'unread', 'unreadF')})
+        print(ok((g('ngWhole') or {}).get('whole') is True and g('ngF') == 'bok:true,cash:true' and g('ngKept') == '118200:true' and (g('ngAgain') or {}).get('restore') == 'ok' and g('ngCash') == '118200' and g('ngOpen') == [False, True]),
+              "01.12.2026: an account set back by the admin is clean from then on: the breaks from before are seen, the first whole save after is kept and the marks go, and a new break is set back to it", {k: g(k) for k in ('ngWhole', 'ngF', 'ngKept', 'ngAgain', 'ngCash', 'ngOpen')})
+        print(ok(all(g('priv') or [False]) and g('privAal1') is True and g('kind') == 'nullstill' and (g('adm') or {}).get('on') is True and (g('adm') or {}).get('back', 0) >= 2), 'Steg 176: a player and an admin without the second factor reach none of it', {k: g(k) for k in ('priv', 'privAal1', 'adm', 'kind')})
+        u = lambda k: UB.get(k)
+        print(ok(not u('err') and u('s1') == 1 and (u('fix1') or {}).get('strike') == 1 and (u('fix1') or {}).get('max') == 2 and (u('fix1') or {}).get('ban') is False and u('s1again') == 1 and u('s1told') == 1
+                 and u('s2') == 2 and (u('fix2') or {}).get('strike') == 2 and u('s3') == 3 and u('old') == 2 and (u('dormant') or '').startswith('true:0:') and (u('dormant') or '') != 'true:0:0'),
+              'Steg 180: a new breach is one warning once the game has been told of the one before (also on the open mark), the row tilbake carries its number, the same breach read again is not a second one, and a warning over a year old does not count', {k: u(k) for k in ('err', 'dormant', 's1', 'fix1', 's1again', 's1told', 's2', 'fix2', 's3', 'old')})
+        print(ok(u('prop') == 'forslag' and (u('stProp') or {}).get('proposed') is True and (u('stProp') or {}).get('banned') is False and u('saveProp') is True and u('setPriv') == [True, True] and u('set') == 't'),
+              'Steg 180: the third proof proposes closing and closes nothing; only the admin with aal2 closes it', {k: u(k) for k in ('prop', 'stProp', 'saveProp', 'setPriv', 'set')})
+        print(ok((u('stBan') or {}).get('banned') is True and u('banFlag') == '1' and u('saveBan') == [True, True] and u('newsBan') is True and u('helloBan') == 't' and u('fbBan') == 't' and u('srvWrite') == 'ok' and u('list') == ['aktiv']
+                 and u('mkt') == ['cancelled', 'released', '606000', 'open:550000:true', 'released'] and u('outTop') == 't' and u('del') == [True, True, '0', '1']),
+              "Steg 180: a closed account's own saves and shared writes are refused with banned; the player row, the appeal, deleting the account and the server's own work are not; its listings and bids go back so nothing reaches another account, and it is out of the lists", {k: u(k) for k in ('stBan', 'banFlag', 'saveBan', 'newsBan', 'helloBan', 'fbBan', 'srvWrite', 'list', 'mkt', 'outTop', 'del')})
+        print(ok(u('lifted') == ['opphevet', False, True] and u('ubBefore') == 1 and u('ubAudit') == 1 and u('ubAfter') == [0, 0]),
+              'Steg 180: «Fjern merket» on the mark ban ends the closing; on a mark bok it takes that warning back (a mark the audit takes away does not)', {k: u(k) for k in ('lifted', 'ubBefore', 'ubAudit', 'ubAfter')})
+        print(ok(u('newPriv') == [True, True] and u('new') is True and u('newAgain') == 'already' and u('newSt') == ['aktiv', 'Jonas: skrevet inn tre ganger', True]
+                 and sorted((p, w) for p, w, _ in (u('refund') or [])) == [('des_totone', 'varig'), ('haill_3', 'delvis'), ('trim_2', 'delvis')]
+                 and {p: b for p, _, b in (u('refund') or [])}.get('haill_3') == 66 and {p: b for p, _, b in (u('refund') or [])}.get('trim_2') in (14, 15) and {p: b for p, _, b in (u('refund') or [])}.get('des_totone') == 0
+                 and u('refunded') == [True, 't', 'f', [('refundert', 0)]] and u('refundPriv') == [True, True]),
+              'Steg 180 U5: the admin closes an account at once with a reason (the player cannot, nor without a reason), and sees what is to be paid back: what is not used, what is left of a tune, and a design kept', {k: u(k) for k in ('newPriv', 'new', 'newAgain', 'newSt', 'refund', 'refunded', 'refundPriv')})
+        print(ok(u('mailOpen') == [True, True] and u('mailNew') == [True, True, '-'] and u('mailCheck') == [True, False, 'forslag:epost', '0', [], False, 'true'] and all(u('mailPriv') or [False]) and u('stale') == 'avvist:true:Ikke avgjort på 90 dager'),
+              'Steg 180 U2: a closing gets the hash of its e-mail; a new account with the same address is a proposal for a person (not closed), one with another leaves nothing, and only the server reaches it', {k: u(k) for k in ('mailOpen', 'mailNew', 'mailCheck', 'mailPriv', 'stale')})
+        print(ok(u('cfg') is False and u('auto') == ['forslag', False] and u('why') == ['bok', 'regnskapet'] and u('buy') == 1 and u('buyAfter') == 'ok' and u('tidy') == ['utlopt:true', False, '0'] and all(u('priv') or [False])),
+              'Steg 180: the switch auto cannot be turned on from /admin, so a proof only proposes; the game is told why with the admin\'s words; a closed account cannot buy, also through the service role; ban_tidy ends a closing after keep_days with its hash; a player reaches none of the tables or functions', {k: u(k) for k in ('cfg', 'auto', 'why', 'buy', 'buyAfter', 'tidy', 'priv')})
+        print(ok(HW['lMove'] == 0 and HW['lRise'] == 1), 'HS5b: the older list of jumps in the cash (cash_flags) does not count money moved from the savings, and still has a real jump', {k: HW[k] for k in ('lMove', 'lRise')})
         print(ok(all(HS['off'][k] for k in ex) and not any(HS['on'][k] for k in ex) and HS['off']['open'] - HS['on']['open'] >= w3 and HS['off']['evKg'] - HS['on']['evKg'] == w3
                  and HS['cfgPl'] and HS['cfgBad']),
               'HS5: with the switch on a marked account is out of world_top, bygde_top, ev_top, the week\'s push and the open group\'s sum; off, it is in (only the admin turns it)', {k: HS[k] for k in ('off', 'on', 'cfgPl', 'cfgBad')})
@@ -1640,7 +2113,7 @@ def main():
         sgRun = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261110170000_shop_gate.sql'))
         SG = {'rerun': sgRun.returncode}; OLD = {'sub': 'user_01SGO', 'role': 'authenticated'}; NEW = {'sub': 'user_01SGN', 'role': 'authenticated'}
         hello = lambda who: json.loads(sql("select public.tm_hello('{}')", who, 'authenticated')).get('shop')
-        quote = lambda who: sql("select public.shop_quote('trim_turbo')", who, 'authenticated', expect_err=True)
+        quote = lambda who: sql("select public.shop_quote('trim_24')", who, 'authenticated', expect_err=True)
         SG['open0'] = hello(OLD); SG['get0'] = json.loads(sql("select public.admin_shop_gate()", AD2, 'authenticated'))
         SG['deny'] = [sql(q, c, r, expect_err=True)[0] for q in ("select public.admin_shop_gate_set(true)", "select public.admin_shop_gate()", "select public.shop_closed('user_01SGO')", "select * from public.world_cfg")
                       for c, r in ((OLD, 'authenticated'), (AD1, 'authenticated'), ({}, 'anon'))]
@@ -1695,17 +2168,19 @@ def main():
                  and HO['void'] == ['f', 't', 'f', 'f', 'held no more'] and HO['voidAdm'][0] == ['cs_h2'] and HO['voidAdm'][1]),
               'HO3: hop_price is the ladder (5 kr at least, 75/50/25 øre a minute), shop_quote_hop prices 27 min at 20 kr and refuses 0, 3 361 and no minutes, a guest and anon; the paid grant has the minutes, the stop and the price, shop_state delivers it (new the first time) and answers it while unused, never to another player; hop_use takes the player\'s own once; a refund takes back a hop and a «Ferdig nå» delivered and not used, and leaves a hop used; hop_void marks the player\'s own unused hop once, hop_use refuses it after, and admin_hop_void lists it for the admin only', HO)
         # the launch (20261116120000_lansering.sql, Jonas 16.11.2026): the founders counted from the admin's switch (an account made before it
-        # never counts, the number is kept), the value of a landing (capped at 1 000 kr a kilo), top_list in kg, kr and in total, the profile's
+        # never counts, the number is kept), the value of a landing (capped at twice the species' highest price from 29.11.2026,
+        # 20261129220000_cheat_top.sql: cod 133 kr a kilo; before it 1 000 kr), top_list in kg, kr and in total, the profile's
         # own figures, and the picture shown to others only when the admin has approved it
         LA = {}; L1 = {'sub': 'user_01LA1', 'role': 'authenticated'}; L2 = {'sub': 'user_01LA2', 'role': 'authenticated'}; L3 = {'sub': 'user_01LA3', 'role': 'authenticated'}
         sql("select public.tm_hello('{}')", L1, 'authenticated')
         LA['denyP'] = sql("select public.admin_founders_set(true)", L1, 'authenticated', expect_err=True)[0]; LA['deny1'] = sql("select public.admin_founders_set(true)", AD1, 'authenticated', expect_err=True)[0]
         LA['on'] = json.loads(sql("select public.admin_founders_set(true)", AD2, 'authenticated'))
         sql("select pg_sleep(0.05)"); sql("select public.tm_hello('{}')", L2, 'authenticated'); sql("select public.tm_hello('{}')", L3, 'authenticated')
-        land = lambda who, kg, kr: sql("""select public.land_put(1000, 2027, 'finnsnes', 'open', '[{"sp":"torsk","kg":%s,"kgq":0,"kr":%s}]')""" % (kg, kr), who, 'authenticated')
+        land = lambda who, kg, kr: sql("""select public.land_put(1000, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":%s,"kgq":0,"kr":%s}]')""" % (kg, kr), who, 'authenticated')
         land(L1, 100, 3000); land(L2, 100, 3000); land(L3, 50, 5000); land(L2, 1, 1e9)
+        # (from 29.11.2026 L2's one kilo sent as a billion counts 133 kr, not 1 000)
         # (one group list for both, Jonas 16.11.2026: L1's closed-group landing counts on the same list, with the company)
-        sql("""select public.land_put(1000, 2027, 'finnsnes', 'lukket', '[{"sp":"sei","kg":5,"kgq":0,"kr":100}]', 'Kvitbjørn', 'Kvitbjørn AS')""", L1, 'authenticated')
+        sql("""select public.land_put(1000, 2025, 'finnsnes', 'lukket', '[{"sp":"sei","kg":5,"kgq":0,"kr":100}]', 'Kvitbjørn', 'Kvitbjørn AS')""", L1, 'authenticated')
         LA['f'] = sql("select string_agg(player_id || ':' || no, ',' order by no) from public.founders where player_id like 'user_01LA%'")
         LA['cap'] = sql("select kr from public.landings where player_id = 'user_01LA2' and kg = 1")
         hid = lambda who: sql("select left(md5('dsb' || '%s'), 10)" % who['sub'])
@@ -1714,8 +2189,10 @@ def main():
         TK, TR, TT = mine('kg', L1), mine('kr', L1), mine('tot', L1)
         LA['co'] = [r['company'] for r in TK['rows'] if r['hid'] == hid(L1)][0]
         LA['kg'] = rows(TK)[:3]; LA['kr'] = rows(TR)[:3]; LA['krMine'] = TR['mine']
-        sql("""select public.prof_put('{"fleet":2,"value":850000,"worth":900000,"company":"Havbris <b>AS","form":"AS","ach":7,"boats":[{"n":"Havbris","t":"sjark"}],"recs":[{"sp":"torsk","kg":31.5}]}')""", L2, 'authenticated')
+        sql("""select public.prof_put('{"fleet":2,"value":850000,"worth":900000,"company":"Havbris <b>AS","form":"AS","ach":7,"boats":[{"n":"Havbris","t":"sjark"}],"recs":[{"sp":"torsk","kg":31.5}],"sk":{"juksa":3.24,"is":9,"bad":2,"garn":"x"}}')""", L2, 'authenticated')
         P0 = json.loads(sql("select public.profile_get('%s')" % hid(L2), L1, 'authenticated'))
+        # the skills on the profile (20261116210000_profil_ferdigheter.sql): only the known keys, a number, one decimal, at most 5
+        print(ok(P0['prof'].get('sk') == {'juksa': 3.2, 'is': 5}), 'the profile\'s skills: another player sees them, only the known keys, one decimal, at most 5', json.dumps(P0['prof'].get('sk')))
         LA['prof'] = [P0['f'], P0['me'], P0['prof']['fleet'], P0['prof']['company'], P0['prof']['form'], P0['img'], P0['kg']]
         LA['badAv'] = sql("select public.av_put('javascript:alert(1)')", L2, 'authenticated', expect_err=True)[0]
         sql("select public.av_put('data:image/png;base64,iVBORw0KGgo=')", L2, 'authenticated')
@@ -1739,28 +2216,458 @@ def main():
         land(L4, 10, 100); LA['after'] = sql("select no from public.founders where player_id = 'user_01LA4'")
         LA['tot'] = [(r['hid'], r['kg'], r['kr']) for r in mine('tot', L1)['rows'] if r['hid'] in (hid(L1), hid(L3), hid(L4))]
         LA['pp'] = [sql("""select public.prof_put('{"fleet":1}')""", L3, 'authenticated') for _ in (0, 1)]
-        print(ok(LA['denyP'] and LA['deny1'] and LA['on']['from'] and LA['f'] == 'user_01LA2:1,user_01LA3:2' and float(LA['cap']) == 1000
+        print(ok(LA['denyP'] and LA['deny1'] and LA['on']['from'] and LA['f'] == 'user_01LA2:1,user_01LA3:2' and float(LA['cap']) == 133
                  and LA['kg'] == [(hid(L1), None), (hid(L2), 1), (hid(L3), 2)] and LA['kr'] == [(hid(L3), 2), (hid(L2), 1), (hid(L1), None)] and LA['krMine'] == {'kg': 105, 'kr': 3100, 'rank': 3} and LA['co'] == 'Kvitbjørn AS'
                  and LA['prof'] == [1, False, 2, 'Havbris bAS', 'AS', None, 101] and LA['badAv'] and LA['wait'] == ['wait', None]
                  and LA['avDeny'] and LA['avList'] == [True] and (LA['ok'] or '').startswith('data:image/png') and all(LA['tables']) and LA['off'] == 2 and LA['ag'] == [True, True, 'bug:leia:true'] and LA['paused'] == '0' and LA['on2']['from'] == LA['on']['from'] and LA['after'] == '3'
                  and LA['tot'] == [(hid(L3), 50, 5000), (hid(L1), 105, 3100), (hid(L4), 20, 200)] and LA['pp'] == ['t', 'f']),
-              'the launch: founders from the admin\'s switch (an older account never, the number kept), the value capped at 1 000 kr/kg, top_list by kg and kr with the founder\'s number, the profile, and the picture only once approved; the tables closed to players', json.dumps(LA))
+              'the launch: founders from the admin\'s switch (an older account never, the number kept), the value capped at twice the highest price of the species, top_list by kg and kr with the founder\'s number, the profile, and the picture only once approved; the tables closed to players', json.dumps(LA))
+        # the leaderboard holds what the server can stand for (20261129220000_cheat_top.sql, 29.11.2026): a player stood first with 110 kr
+        # a kilo and a company worth 1.18 billion after editing his save in the console. (a) a row's kr is the share for the kilos the
+        # list counts and at most twice the species' highest price: cod 66.5, so 100 kg sent as 100 000 kr is 13 300; a species the
+        # table does not have counts as the cheapest in it; an honest row is as sent; one row of 100 t in the open group
+        # at 40 kr a kilo is 10 t and 400 000 kr on the list (before: 10 t and 4 000 000, 400 kr a kilo), and the same row sent with
+        # 90 million is 10 t at 133 kr; (b) the worth and the fleet's value are read under the ceiling the save gives: a readable
+        # summary (cash 50 000, accounts 10 000, loans 20 000, a sjark at 1 150 000, rights 100 000) gives 2 250 000 and 2 290 000
+        # for a profile sent with 90 billion, on the list for the others, for the account itself and on the profile; an honest
+        # profile is as sent; rights written up to 90 billion count for 30 million and three times the fleet; a summary from before
+        # HS5b gives three vessels of at most ten million and twice ten million, an account without a save ten million; (c)
+        # cheat_alert: the first look starts the cursor, two new marks give the admin one push with the kinds and the largest, a mark
+        # written again and a mark taken away give none, with no admin to tell the cursor waits, the first mark ever is told of,
+        # and no player runs it or the ceilings
+        TP = {}; T = {k: {'sub': 'user_01TP' + k, 'role': 'authenticated'} for k in 'ABCDEFG'}; tid = lambda k: 'user_01TP' + k
+        for k in T: sql("select public.tm_hello('{}')", T[k], 'authenticated')
+        thid = lambda k: sql("select left(md5('dsb' || '%s'), 10)" % tid(k))
+        sql("""select public.land_put(1000, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":100,"kgq":0,"kr":100000},{"sp":"sei","kg":10,"kgq":0,"kr":100},{"sp":"zz","kg":1,"kgq":0,"kr":1000000000}]')""", T['A'], 'authenticated')
+        TP['kr'] = sql("select string_agg(sp || ':' || round(kr::numeric, 1), ',' order by sp) from public.landings where player_id = '%s'" % tid('A'))
+        TP['tot'] = sql("select round(kr::numeric, 1) from public.player_tot where player_id = '%s'" % tid('A'))
+        # (more kilos in a row than the list counts: F at 40 kr a kilo, G the same row with 90 million; an honest 12 t row in the closed group is whole)
+        for k_, kr_, acc_, kg_ in (('F', 4000000, 'open', 100000), ('G', 90000000, 'open', 100000), ('E', 480000, 'lukket', 12000)):
+            sql("""select public.land_put(1000, 2025, 'finnsnes', '%s', '[{"sp":"torsk","kg":%d,"kgq":0,"kr":%d}]')""" % (acc_, kg_, kr_), T[k_], 'authenticated')
+        TP['over'] = [sql("select round(kg::numeric) || '/' || round(kr::numeric) from public.player_tot where player_id = '%s'" % tid(k_)) for k_ in 'FGE']
+        TP['overWeek'] = [(r['kg'], r['kr']) for r in json.loads(sql("select public.top_list('kr', 5, 'all', 0, 100)", T['F'], 'authenticated'))['rows'] if r['hid'] in (thid('F'), thid('G'))]
+        tsave = lambda k, m: sql("select public.save_put4('x', now(), 100, null, true, '%s', 'devT', 'T', false)" % json.dumps(m), T[k], 'authenticated')
+        tprof = lambda k, value, worth: sql("""select public.prof_put('{"fleet":1,"value":%d,"worth":%d,"company":"","form":"ENK","boats":[{"n":"T","t":"sjark"}]}')""" % (value, worth), T[k], 'authenticated')
+        tsave('A', {'cash': 50000, 'bank': 10000, 'debt': 20000, 'type': 'sjark', 'fleet': 1, 'types': ['sjark'], 'licv': 100000}); tprof('A', 90000000000, 90000000000)
+        tsave('B', {'cash': 300000, 'bank': 0, 'debt': 100000, 'type': 'sjark', 'fleet': 1, 'types': ['sjark'], 'licv': 0}); tprof('B', 805000, 1005000)
+        tsave('C', {'cash': 99999999999, 'type': 'pelagisk', 'fleet': 40}); tprof('C', 90000000000, 90000000000)
+        tprof('D', 90000000000, 90000000000)
+        tsave('F', {'cash': 0, 'bank': 0, 'debt': 0, 'type': 'sjark', 'fleet': 1, 'types': ['sjark'], 'licv': 90000000000}); tprof('F', 90000000000, 90000000000)
+        sql("""select public.land_put(1000, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":1,"kgq":0,"kr":10}]')""", T['B'], 'authenticated')
+        tl = lambda who: json.loads(sql("select public.top_list('tot', 0, 'all', 0, 100)", T[who], 'authenticated'))
+        TP['list'] = [r['worth'] for r in tl('B')['rows'] if r['hid'] == thid('A')]; TP['mine'] = tl('A')['mine'].get('worth'); TP['honest'] = tl('A')['rows'] and [r['worth'] for r in tl('A')['rows'] if r['hid'] == thid('B')]
+        pg1 = lambda k, who: (lambda P: [P['prof']['value'], P['prof']['worth']])(json.loads(sql("select public.profile_get('%s')" % thid(k), T[who], 'authenticated')))
+        TP['prof'] = [pg1('A', 'B'), pg1('A', 'A'), pg1('B', 'A'), pg1('C', 'A'), pg1('D', 'A'), pg1('F', 'A')]
+        TP['stored'] = sql("select worth from public.profiles where player_id = '%s'" % tid('A'))
+        sub = "insert into public.push_subs (endpoint, player_id, p256dh, auth, lang) values ('https://push.test/tp', '%s', 'k', 'a', 'no') on conflict do nothing" % tid('E')
+        others = sql("select coalesce(string_agg(id, ','), '') from public.players where game_admin")   # (an admin from the checks above would be told too)
+        sql("update public.players set game_admin = (id = '%s') where game_admin or id = '%s'; %s" % (tid('E'), tid('E'), sub))
+        sql("delete from public.push_state where k = 'cheat_alert_id'")
+        try:
+            al = lambda: sql("select public.cheat_alert()"); TP['first'] = al()
+            sql("select public.cheat_flag('%s', 'cash', 1234567, '{}'); select public.cheat_flag('%s', 'land', 40000, '{}')" % (tid('A'), tid('C')))
+            TP['two'] = al(); TP['body'] = sql("select title || ' | ' || replace(body, E'\\n', ' | ') from public.push_queue where tag = 'dsb-juks' and player_id = '%s' order by id desc limit 1" % tid('E'))
+            sql("select public.cheat_flag('%s', 'cash', 2000000, '{}')" % tid('A')); TP['again'] = al()
+            sql("select public.cheat_flag('%s', 'cash', 500000, '{}'); update public.cheat_flags set cleared_at = now() where player_id = '%s'" % (tid('D'), tid('D'))); TP['gone'] = al()
+            # (nobody to tell: the cursor waits, and the mark is told of when the admin has a subscription again)
+            sql("delete from public.push_subs where player_id = '%s'; select public.cheat_flag('%s', 'cash', 700000, '{}')" % (tid('E'), tid('B'))); TP['nobody'] = al()
+            sql(sub); TP['then'] = al()
+            TP['n'] = sql("select count(*) from public.push_queue where tag = 'dsb-juks'")
+            # (a database with no mark yet: the first look puts the cursor at 0, and the first mark ever gives a push; rolled back)
+            TP['empty'] = sql("begin; delete from public.cheat_flags; delete from public.push_state where k = 'cheat_alert_id'; select public.cheat_alert(); "
+                              "select public.cheat_flag('%s', 'cash', 5, '{}'); select 'first-ever:' || public.cheat_alert(); rollback" % tid('G'))
+            TP['priv'] = [sql(q, T['A'], 'authenticated', expect_err=True)[0] for q in ("select public.cheat_alert()", "select public.cheat_worth_cap('%s')" % tid('A'), "select public.cheat_value_cap('%s')" % tid('A'), "select public.land_krcap('torsk')")]
+        except Exception as e_: TP['err'] = str(e_)[:160]
+        sql("update public.players set game_admin = false where id = '%s'; delete from public.push_subs where player_id = '%s'; delete from public.cheat_flags where player_id like 'user_01TP%%'; delete from public.cheat_cash where player_id like 'user_01TP%%'" % (tid('E'), tid('E')))
+        if others: sql("update public.players set game_admin = true where id in (%s)" % ','.join("'%s'" % o for o in others.split(',')))
+        lowest = float(sql("select round((2 * min(kr))::numeric, 1) from public.cheat_sp"))   # (the cheapest species in the table, twice: what a species it does not have counts for)
+        print(ok(TP['kr'] == 'sei:100.0,torsk:13300.0,zz:%.1f' % lowest and float(TP['tot']) == 13400 + lowest and 0 < lowest < 100), 'the value of a landing: at most twice the species\' highest price counts (cod 100 kg sent as 100 000 kr is 13 300, an unknown species as the cheapest in the table), an honest row as sent', TP['kr'], TP['tot'])
+        print(ok(TP['over'] == ['10000/400000', '10000/1330000', '12000/480000'] and TP['overWeek'] == [(10000, 1330000), (10000, 400000)]),
+              'a row with more kilos than the list counts: its kr is the share for the kilos that count (100 t at 40 kr a kilo in the open group is 10 t and 400 000 kr, not 4 000 000), on the week\'s list and in the total; a row within the cap is whole', TP['over'], TP['overWeek'])
+        print(ok(TP['list'] == [2290000] and TP['mine'] == 2290000 and TP['honest'] == [1005000]
+                 and TP['prof'] == [[2250000, 2290000], [2250000, 2290000], [805000, 1005000], [40000000, 50000000], [10000000, 10000000], [35600000, 35600000]] and TP['stored'] == '90000000000'),
+              'the company\'s worth: a profile sent with 90 billion is read under the ceiling the save gives, on the list, for the account itself and on the profile; an honest one as sent; rights written up to 90 billion, a summary from before HS5b and no save have their own ceilings; what is stored is as sent',
+              json.dumps({k: TP[k] for k in ('list', 'mine', 'honest', 'prof', 'stored')}))
+        print(ok(TP.get('first') == '0' and TP.get('two') == '1' and TP.get('body') == 'Nytt juksemerke | 1 konto på kronene, størst 1 234 567 kr over | 1 konto på landingene, størst 40 000 kg over | Se fanen Juks i admin.'
+                 and TP.get('again') == '0' and TP.get('gone') == '0' and TP.get('nobody') == '0' and TP.get('then') == '1' and TP.get('n') == '2' and TP.get('empty') == 'first-ever:1' and all(TP.get('priv') or [False])),
+              'the admin told of a new mark: the first look starts the cursor, two new marks give one push with the kinds and the largest, a mark written again and one taken away give none, with nobody to tell the cursor waits, the first mark ever is told of, no player runs it or the ceilings',
+              json.dumps({k: TP.get(k) for k in ('first', 'two', 'body', 'again', 'gone', 'nobody', 'then', 'n', 'empty', 'priv', 'err')}, ensure_ascii=False))
+        # the marks' reach in what is shared (20261130120000_cheat_shared.sql, steg 159; Jonas 29.11.2026): (a) «Taket følger båten nå»:
+        # a row counts up to twice the hold of the account's largest vessel the server knows, never under 10 t (open) and 60 t: an
+        # autoliner (400 t hold) landing 400 t of one species stands with 400 t and its kr, a 21 m vessel with a 100 t row with 100 t,
+        # an account with a wooden boat with 60 t as before; the row stored for the prices and the quota is as before (at most 100 t);
+        # (b) «Merkede kontoer ute av prisene»: with the switch on, a marked account's landings and catch are not in the prices and
+        # the cells the others see, and are in again when the mark is taken away; (c) «Ute av listene til oppdatert, fra 6.12»: before
+        # the date a save from a game before HS5b gives nothing; from it, a mark of the kind 'old', the account out of the list for
+        # the others and in for itself, the admin not told, and the first save that can be read takes it away
+        SH = {}; U = {k: {'sub': 'user_01SH' + k, 'role': 'authenticated'} for k in 'ABCDEFG'}; uid = lambda k: 'user_01SH' + k
+        try:
+            for k in U: sql("select public.tm_hello('{}')", U[k], 'authenticated')
+            uh = lambda k: sql("select left(md5('dsb' || '%s'), 10)" % uid(k))
+            usave = lambda k, m: sql("select public.save_put4('x', now(), 100, null, true, '%s', 'devS', 'S', false)" % json.dumps(m), U[k], 'authenticated')
+            full = lambda types: {'cash': 1000, 'bank': 0, 'debt': 0, 'type': types[0], 'fleet': len(types), 'types': types, 'licv': 0}
+            usave('A', full(['autoliner'])); usave('B', full(['kyst21'])); usave('C', full(['trebat']))
+            for k_, kg_, kr_ in (('A', 400000, 4000000), ('B', 100000, 1000000), ('C', 100000, 1000000)):
+                sql("""select public.land_put(1010, 2025, 'shport', 'lukket', '[{"sp":"sei","kg":%d,"kgq":0,"kr":%d}]')""" % (kg_, kr_), U[k_], 'authenticated')
+            wk = lambda who: json.loads(sql("select public.top_list('kg', 6, 'all', 0, 100)", U[who], 'authenticated'))
+            SH['capWeek'] = sorted((r['kg'], r['kr']) for r in wk('D')['rows'] if r['hid'] in (uh('A'), uh('B'), uh('C')))
+            SH['cap'] = [sql("select round(pt.kg::numeric) || '/' || round(pt.kr::numeric) || '/' || (select round(l.kg::numeric) from public.landings l where l.player_id = pt.player_id) from public.player_tot pt where pt.player_id = '%s'" % uid(k_)) for k_ in 'ABC']
+            SH['capPriv'] = sql("select public.land_capp('%s', 'open')" % uid('A'), U['A'], 'authenticated', expect_err=True)[0]
+            # (the type the game reports with its position is a free word and raises nothing; nor does a row whose kilos are no number count)
+            sql("insert into public.players (id) values ('user_01SHP') on conflict do nothing; insert into public.presence (player_id, boat, vtype, x, y, hd, v, st) values ('user_01SHP', 'P', 'pelagisk', 0, 0, 0, 0, 'port') on conflict (player_id) do update set vtype = excluded.vtype")
+            UP = {'sub': 'user_01SHP', 'role': 'authenticated'}
+            sql("""select public.land_put(1010, 2025, 'shport', 'lukket', '[{"sp":"sei","kg":2000000,"kgq":0,"kr":20000000},{"sp":"hyse","kg":"NaN","kgq":0,"kr":5},{"sp":"lyr","kg":"Infinity","kgq":0,"kr":5}]')""", UP, 'authenticated')
+            SH['free'] = sql("select round(pt.kg::numeric) || '/' || round(pt.kr::numeric) || '/' || (select count(*) from public.landings l where l.player_id = pt.player_id) from public.player_tot pt where pt.player_id = 'user_01SHP'")
+            # (the bucket of the landings is told of the kilos the list counts: A's 400 t took 400 t of it, not 100 t)
+            SH['bucket'] = sql("select round(((8 - holds) * 400000)::numeric, -3) from public.cheat_bucket where player_id = '%s'" % uid('A'))
+            # (a guest's landings moved to the account: the total is counted again and keeps the 400 t)
+            GS = {'sub': '9a1c2a3e-0000-4000-8000-00000000015a', 'role': 'authenticated', 'is_anonymous': True}; sql("select public.tm_hello('{}')", GS, 'authenticated')
+            code = sql("select public.guest_claim()", GS, 'authenticated'); sql("select public.guest_merge('%s')" % code, U['A'], 'authenticated')
+            SH['merge'] = sql("select round(kg::numeric) || '/' || round(kr::numeric) from public.player_tot where player_id = '%s'" % uid('A'))
+        except Exception as e_: SH['err'] = str(e_)[:300]
+        try:
+            # (b) D lands and reports a catch; E sees them in the prices and the cells until D is marked with the switch on
+            sql("""select public.land_put(1010, 2025, 'shpris', 'open', '[{"sp":"torsk","kg":5000,"kgq":0,"kr":100000}]')""", U['D'], 'authenticated')
+            sql("select public.catch_put(1010, '[[987654321, 50]]')", U['D'], 'authenticated')
+            seen = lambda who: (lambda W: [any(m[0] == 'shpris' for m in W['mkt']), any(c[0] == 987654321 for c in W['cells'])])(json.loads(sql("select public.world_get(0, 2025, 1010)", U[who], 'authenticated')))
+            SH['in'] = seen('E')
+            sql("select public.cheat_flag('%s', 'land', 9000, '{}')" % uid('D')); SH['offMarked'] = seen('E')
+            sql("update public.world_cfg set v = 'true'::jsonb where k = 'cheat_on'"); SH['onMarked'] = seen('E')
+            sql("update public.cheat_flags set cleared_at = now() where player_id = '%s'" % uid('D')); SH['cleared'] = seen('E')
+        except Exception as e_: SH['errB'] = str(e_)[:300]
+        sql("update public.world_cfg set v = 'true'::jsonb where k = 'cheat_on'")
+        try:
+            # (c) F plays a game from before HS5b (a summary with a cash and no accounts, loans or types); G is the admin with a subscription
+            old = {'cash': 1000, 'type': 'trebat', 'fleet': 1}
+            sql("""select public.land_put(1010, 2025, 'shold', 'open', '[{"sp":"sei","kg":10,"kgq":0,"kr":100}]')""", U['F'], 'authenticated')
+            onlist = lambda who: any(r['hid'] == uh('F') for r in wk(who)['rows'])
+            kinds = lambda: sql("select coalesce(string_agg(kind || ':' || (cleared_at is null), ',' order by id), '') from public.cheat_flags where player_id = '%s'" % uid('F'))
+            sql("create or replace function public.cheat_old_from() returns timestamptz language sql immutable set search_path = '' as $f$ select now() + interval '1 day' $f$")
+            usave('F', old); SH['before'] = [kinds(), onlist('E')]
+            sql("create or replace function public.cheat_old_from() returns timestamptz language sql immutable set search_path = '' as $f$ select now() - interval '1 day' $f$")
+            SH['others'] = sql("select coalesce(string_agg(id, ','), '') from public.players where game_admin")
+            sql("update public.players set game_admin = (id = '%s') where game_admin or id = '%s'; insert into public.push_subs (endpoint, player_id, p256dh, auth, lang) values ('https://push.test/sh', '%s', 'k', 'a', 'no') on conflict do nothing" % (uid('G'), uid('G'), uid('G')))
+            sql("select public.cheat_alert()"); usave('F', old)
+            SH['from'] = [kinds(), onlist('E'), onlist('F'), sql("select public.cheat_alert()")]
+            # (the lists only: what is shared and is no list keeps the account, its landings are in the prices, and the admin's count of marked accounts is without it)
+            SH['world'] = [sql("select public.cheat_out('%s') || '/' || public.cheat_out_world('%s')" % (uid('F'), uid('F'))),
+                           any(m[0] == 'shold' for m in json.loads(sql("select public.world_get(0, 2025, 1010)", U['E'], 'authenticated'))['mkt']),
+                           json.loads(sql("select public.admin_cheat_list(500)", AD2, 'authenticated'))['open'] == int(sql("select count(distinct player_id) from public.cheat_flags where cleared_at is null and kind <> 'old'"))
+                           and int(sql("select count(distinct player_id) from public.cheat_flags where cleared_at is null and kind = 'old'")) >= 1]
+            usave('F', old); SH['again'] = kinds()
+            usave('F', full(['trebat'])); SH['updated'] = [kinds(), onlist('E')]
+        except Exception as e_: SH['errC'] = str(e_)[:300]
+        sql("update public.players set game_admin = false where id = '%s'; delete from public.push_subs where player_id = '%s'" % (uid('G'), uid('G')))
+        if SH.get('others'): sql("update public.players set game_admin = true where id in (%s)" % ','.join("'%s'" % o for o in SH['others'].split(',')))
+        sql("update public.world_cfg set v = 'false'::jsonb where k = 'cheat_on'; delete from public.cheat_flags where player_id like 'user_01SH%'; delete from public.cheat_cash where player_id like 'user_01SH%'; delete from public.cheat_bucket where player_id like 'user_01SH%'")
+        if os.environ.get('SQL_SHARED') == '0': sql("drop function if exists public.cheat_old_from()")   # (the check's own stand-in, where the file did not make it)
+        if os.environ.get('SQL_SHARED') != '0':   # (the date back as the file has it)
+            run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261130120000_cheat_shared.sql'))
+            SH['date'] = sql("select public.cheat_old_from() = timestamptz '2026-12-06 00:00:00+01'")
+        print(ok(SH.get('cap') == ['400000/4000000/100000', '100000/1000000/100000', '60000/600000/100000'] and SH.get('capWeek') == [(60000, 600000), (100000, 1000000), (400000, 4000000)] and SH.get('capPriv')
+                 and SH.get('free') == '60000/600000/1' and SH.get('bucket') == '400000' and SH.get('merge') == '400000/4000000'),
+              'the cap of a row follows the vessel: an autoliner\'s 400 t of one species stands with 400 t and its kr, a 21 m vessel\'s 100 t with 100 t, a wooden boat\'s with 60 t as before, in the total and on the week\'s list; the row for the prices is at most 100 t as before; a type reported with the position raises nothing, a row that is no number is left out, the bucket is told of what the list counts, and a guest merged keeps the total', json.dumps({k: SH.get(k) for k in ('cap', 'capWeek', 'capPriv', 'free', 'bucket', 'merge', 'err')}))
+        print(ok(SH.get('in') == [True, True] and SH.get('offMarked') == [True, True] and SH.get('onMarked') == [False, False] and SH.get('cleared') == [True, True]),
+              'a marked account out of the prices and the cells the others see: in with the switch off, out with it on, in again when the mark is taken away', json.dumps({k: SH.get(k) for k in ('in', 'offMarked', 'onMarked', 'cleared', 'errB')}))
+        print(ok(SH.get('before') == ['', True] and SH.get('from') == ['old:true', False, True, '0'] and SH.get('world') == ['true/false', True, True] and SH.get('again') == 'old:true' and SH.get('updated') == ['old:false', True] and SH.get('date') == 't'),
+              'a game from before HS5b: nothing before the date; from it a mark of the kind old, out of the list for the others and in for itself, the admin not told, the lists only (what is shared keeps the account), one mark however many saves, and the first save that can be read takes it away', json.dumps({k: SH.get(k) for k in ('before', 'from', 'world', 'again', 'updated', 'date', 'errC')}))
+        # the price ladder (20261116180000_prisstige.sql): a pack of 3 haill gives 3 grants, the season pack 6 (4 haill, the trim with the
+        # boat, Skippertak), paid twice gives nothing more, and a refund takes back the haill not used
+        sql("insert into public.players (id) values ('user_01PS') on conflict do nothing")
+        sql("insert into public.purchases (id, player_id, product_id, amount_nok, status, data) values ('cs_p4', 'user_01PS', 'haill_3', 99, 'open', '{}'), ('cs_pk', 'user_01PS', 'pakke_sesong', 249, 'open', '{\"boat\":\"v2\"}')")
+        PS = {'paid': [sql("select public.shop_paid('cs_p4', 'pi_p4')"), sql("select public.shop_paid('cs_pk', 'pi_pk')"), sql("select public.shop_paid('cs_pk', 'pi_pk')")]}
+        PS['h4'] = sql("select count(*) || ':' || count(distinct n) from public.grants where purchase_id = 'cs_p4' and data ->> 'give' = 'haill' and data ->> 'type' = 'haill' and not data ? 'n'")
+        PS['pk'] = sql("select string_agg(data ->> 'give' || coalesce('/' || (data ->> 'k'), '') || coalesce('@' || (data ->> 'boat'), ''), ',' order by n) from public.grants where purchase_id = 'cs_pk'")
+        PS['price'] = sql("select string_agg(id || '=' || price_nok || ':' || active, ',' order by id) from public.products where id in ('haill', 'haill_3', 'luksus', 'pakke_sesong', 'trim_8', 'trim_24', 'skip_72', 'trim_turbo')")
+        sql("select public.shop_refund('pi_p4')")
+        PS['ref'] = sql("select count(*) from public.grants where purchase_id = 'cs_p4' and revoked_at is not null")
+        print(ok(PS['paid'] == ['t', 't', 'f'] and PS['h4'] == '3:3' and PS['pk'] == 'haill@v2,haill@v2,haill@v2,haill@v2,trim/t24@v2,skip/s24@v2'
+                 and PS['price'] == 'haill=39:true,haill_3=99:true,luksus=79:true,pakke_sesong=249:true,skip_72=299:true,trim_24=149:true,trim_8=79:true,trim_turbo=49:false' and PS['ref'] == '3'),
+              'the price ladder (raised the same evening): a pack of 3 haill gives 3 grants, the season pack 4 haill, the 24 h trim on the boat and Skippertak; paid twice gives nothing more; the old trims no longer sold; a refund takes back the unused haill', json.dumps(PS))
+        # KL3 (20261113200000_kapplop.sql, steg 118): the race in the cloud. A time that cannot have been sailed is never on the board: a leg
+        # faster than the way at the type's vmax with the trim the server delivered, less 10 % (fast), a point of the track farther from the
+        # one before than that speed reaches (trk), a hop bought and made in the race (hopp); each kept with its flag and a mark 'lop' in
+        # cheat_flags. A turbo bought makes the fast time possible (trim is allowed). The board is the week's top 20 per class and your place,
+        # a guest sees only themselves and is on no one else's board, cheat_on keeps a marked account out for the others; «Fjern merket» puts
+        # the attempts back. The admin's tab has the sums. SQL_LOP=0 leaves the file out, to see the checks red without it.
+        LP = {}
+        try:
+            LW = [(0, 194, (287.15, 1590.02), (217.83, 1315.37)), (1, 157, (217.83, 1315.37), (294.69, 1091.97)), (2, 210, (294.69, 1091.97), (571.86, 851.63)),
+                  (3, 175, (571.86, 851.63), (723.28, 586.94)), (4, 192, (723.28, 586.94), (903.6, 318.18)), (5, 181, (903.6, 318.18), (1136.68, 119.25))]
+            NOWM = float(sql("select floor(public.world_gh() * 60)"))
+            def lopRun(who, rid, vtype, kn, boat='Havbris', jump=None, hop_leg=None, end=True, legs=6, vid='v1', hop_boat=None, hole=None, hop_before=None):
+                # an attempt sailed at kn knots over each leg's measured way, the track a straight line with a point each whole game hour, ending
+                # 30 game minutes ago; jump: the leg whose middle point lies 60 km off the line; hop_leg: a hop made in the middle of that leg
+                mins = [round(nm / kn * 60) for _, nm, _, _ in LW]; t = NOWM - 30 - sum(mins); t0 = t
+                sql("select public.lop_start('%s', '%s', '%s', %r, '%s')" % (rid, vtype, boat, t0, vid), who, 'authenticated')
+                if hop_before is not None:   # a hop to the start, made hop_before real seconds before casting off
+                    sql("insert into public.grants (player_id, product_id, data, used_at) values ('%s', 'hopp', '{\"give\":\"hopp\",\"boat\":\"%s\"}', public.lop_real(%r) - make_interval(secs => %d))" % (who['sub'], vid, t0, hop_before))
+                for (j, nm, a, b), m in zip(LW[:legs], mins):
+                    s, e = t, t + m; pts = [[s, a[0], a[1]]] if j == 0 else []
+                    hs = [h * 60 for h in range(int(s // 60) + 1, int(e // 60) + 1)]
+                    for k, ht in enumerate(hs):
+                        f = (ht - s) / m; x, y = a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
+                        if jump == j and k == len(hs) // 2: x += 60
+                        pts.append([ht, round(x, 2), round(y, 2)])
+                    if hole == j: pts = pts[:1]   # the game closed longer than catchUp plays: no points in this leg
+                    if hop_leg == j:
+                        sql("insert into public.grants (player_id, product_id, data, used_at) values ('%s', 'hopp', '{\"give\":\"hopp\",\"min\":30,\"boat\":\"%s\"}', public.lop_real(%r))" % (who['sub'], hop_boat or vid, (s + e) / 2))
+                    sql("select public.lop_leg('%s', %d, %r, %r, '%s'::jsonb, '%s'::jsonb, '{\"tr\":%d}'::jsonb)" % (rid, j, s, e, json.dumps(list(b)), json.dumps(pts), 1 if kn > 9 else 0), who, 'authenticated')
+                    t = e
+                if end: sql("select public.lop_end('%s', 'done', 'maal', %r, %r)" % (rid, t, t - t0), who, 'authenticated')
+                return t
+            LA = {'sub': 'user_01LOPA', 'role': 'authenticated'}; LB = {'sub': 'user_01LOPB', 'role': 'authenticated'}; LC = {'sub': 'user_01LOPC', 'role': 'authenticated'}
+            LD = {'sub': 'user_01LOPD', 'role': 'authenticated'}; LE = {'sub': 'user_01LOPE', 'role': 'authenticated'}; LF = {'sub': 'user_01LOPF', 'role': 'authenticated'}
+            LS = {'sub': 'user_01LOPS', 'role': 'authenticated'}; LG = {'sub': '9a1c2a3e-0000-4000-8000-0000000000dd', 'role': 'authenticated', 'is_anonymous': True}
+            LH = {'sub': 'user_01LOPH', 'role': 'authenticated'}
+            for w in (LA, LB, LC, LD, LE, LF, LS, LG, LH): sql("select public.tm_hello('{}')", w, 'authenticated')
+            sql("update public.players set guest = true where id = '%s'" % LG['sub'])
+            sql("insert into public.names (player_id, name) values ('user_01LOPA', 'Kystkaren') on conflict do nothing")
+            T1 = lopRun(LA, 'lnk-1', 'trebat', 7)                          # honest: 7 kn in a trebåt (vmax 8.5)
+            lopRun(LB, 'lnk-1', 'trebat', 12)                               # 12 kn in a trebåt without trim: too fast
+            lopRun(LC, 'lnk-1', 'trebat', 6.5, jump=1)                      # a point 60 km off in leg 2
+            lopRun(LD, 'lnk-1', 'trebat', 6.8, hop_leg=2)                   # a hop made in leg 3
+            sql("insert into public.grants (player_id, product_id, data) values ('user_01LOPE', 'trim_turbo', '{\"give\":\"trim\",\"k\":\"turbo\"}')")
+            lopRun(LE, 'lnk-1', 'trebat', 15)                               # 15 kn with a turbo delivered (vmax 8.5 × 2): allowed
+            lopRun(LF, 'lnk-1', 'trebat', 6.9)                              # honest, then marked for cash with cheat_on
+            lopRun(LS, 'lnk-1', 'skiff', 25)                                # another class
+            lopRun(LG, 'lnk-1', 'trebat', 7.2)                              # a guest
+            # honest, with a hop by another boat of the fleet in leg 4, a hop to the start 20 s before casting off, and leg 2 with no points
+            # (the game closed longer than catchUp plays): no flag (after the independent check, 13.11.2026)
+            lopRun(LH, 'lnk-1', 'trebat', 6.6, hop_leg=3, hop_boat='v2', hop_before=20, hole=1)
+            WK = sql("select public.lop_wk(public.lop_real(%r))" % T1)
+            FL = lambda pid: json.loads(sql("select coalesce(flag, 'null'::jsonb)::text from public.lop_runs where player_id = '%s' and rid = 'lnk-1'" % pid) or 'null')
+            LP['flags'] = {k: (FL(w['sub']) or {}).get('k') for k, w in (('A', LA), ('B', LB), ('C', LC), ('D', LD), ('E', LE), ('F', LF), ('S', LS), ('G', LG), ('H', LH))}
+            LP['marks'] = sql("select string_agg(player_id || ':' || kind, ',' order by player_id) from public.cheat_flags where kind = 'lop' and cleared_at is null")
+            top = lambda who, wk=WK: json.loads(sql("select public.lop_top('%s')" % wk, who, 'authenticated'))
+            ta = top(LA); sak = ta['cls'].get('sakte', {})
+            LP['boardA'] = [(r['boat'], r['user'], r['rank'], r['me']) for r in sak.get('rows', [])]
+            LP['who'] = sorted(r['id'] for r in sak.get('rows', [])) == sorted(sql("select left(md5('dsb' || '%s'), 10)" % w['sub']) for w in (LA, LE, LF, LH))
+            LP['mineA'] = sak.get('mine'); LP['nA'] = sak.get('n'); LP['rask'] = [r['type'] for r in ta['cls'].get('rask', {}).get('rows', [])]
+            LP['guest'] = [(r['me'], r['type']) for c in top(LG)['cls'].values() for r in c['rows']]
+            # (after the review: the flagged player sees the own time where it would stand, and is told nothing; the others never see it)
+            LP['selfFlag'] = [r['me'] for r in top(LB)['cls']['sakte']['rows'] if r['me']]
+            LP['week'] = [sql("select public.lop_wk('2026-11-15 22:59+00')"), sql("select public.lop_wk('2026-11-15 23:00+00')"), sql("select public.lop_wk('2026-06-14 22:00+00')")]
+            # cheat_on: F with an open cash mark is out for A, and sees himself
+            sql("insert into public.cheat_flags (player_id, kind, over) values ('user_01LOPF', 'cash', 400000)")
+            sql("update public.world_cfg set v = 'true'::jsonb where k = 'cheat_on'")
+            LP['cheatOn'] = [len(top(LA)['cls']['sakte']['rows']), [r['me'] for r in top(LF)['cls']['sakte']['rows'] if r['me']]]
+            sql("update public.world_cfg set v = 'false'::jsonb where k = 'cheat_on'"); sql("delete from public.cheat_flags where player_id = 'user_01LOPF'")
+            # the top 20: 25 more finished attempts in the week
+            sql("insert into public.players (id) select 'lopx_' || g from generate_series(1, 25) g on conflict do nothing")
+            sql("insert into public.lop_runs (player_id, rid, cls, vtype, t0, st, t1, min, week, at) select 'lopx_' || g, 'lnk-1', 'sakte', 'trebat', 0, 'done', 1, 9000 + g, '%s', now() - interval '60 days' from generate_series(1, 25) g" % WK)
+            t20 = top(LA)['cls']['sakte']; LP['top20'] = [len(t20['rows']), t20['n'], t20['mine']['rank']]
+            # the server's own refusals: ahead of the clock, out of order, a leg sent twice, the tables closed, anon
+            sql("select public.lop_start('lnk-2', 'trebat', 'Havbris', %r)" % (NOWM - 600), LA, 'authenticated')
+            LP['ahead'] = sql("select public.lop_leg('lnk-2', 0, %r, %r, '[1,1]'::jsonb, '[]'::jsonb)" % (NOWM - 600, NOWM + 3000), LA, 'authenticated', expect_err=True)[0]
+            LP['order'] = sql("select public.lop_leg('lnk-2', 2, %r, %r, '[1,1]'::jsonb, '[]'::jsonb)" % (NOWM - 600, NOWM - 10), LA, 'authenticated', expect_err=True)[0]
+            # (after the review) a leg sent again with another end, from an older save: it takes the place of the one stored
+            lg2 = lambda t1: sql("select public.lop_leg('lnk-2', 0, %r, %r, '[1,1]'::jsonb, '[]'::jsonb)" % (NOWM - 600, t1), LA, 'authenticated')
+            lg2(NOWM - 400); lg2(NOWM - 400); lg2(NOWM - 300)
+            LP['redo'] = sql("select jsonb_array_length(legs) || '/' || ((legs -> 0 ->> 't1')::double precision = %r)::text from public.lop_runs where player_id = 'user_01LOPA' and rid = 'lnk-2'" % (NOWM - 300))
+            LP['oneOpen'] = sql("select string_agg(rid || ':' || st, ',' order by rid) from public.lop_runs where player_id = 'user_01LOPA'")
+            LP['twice'] = [sql("select public.lop_leg('lnk-1', 0, 0, 1, '[1,1]'::jsonb, '[]'::jsonb)", LA, 'authenticated'), sql("select jsonb_array_length(legs) from public.lop_runs where player_id = 'user_01LOPA' and rid = 'lnk-1'")]
+            LP['closed'] = [sql("select count(*) from public.lop_runs", LA, 'authenticated', expect_err=True)[0], sql("select public.lop_top(null)", {}, 'anon', expect_err=True)[0]]
+            # five legs and «done»: not finished
+            lopRun(LA, 'lnk-3', 'trebat', 7, end=False, legs=5); sql("select public.lop_end('lnk-3', 'done', 'maal', %r, 9000)" % (NOWM - 30), LA, 'authenticated')
+            LP['legs5'] = (FL('user_01LOPA') or {}).get('k'), sql("select flag ->> 'k' from public.lop_runs where player_id = 'user_01LOPA' and rid = 'lnk-3'")
+            # the admin: the sums, and refused to a player and without the second factor; «Fjern merket» puts B's attempt back on the board
+            ad = json.loads(sql("select public.admin_lop(28)", AD2, 'authenticated'))
+            LP['admin'] = {k: ad.get(k) for k in ('started', 'done', 'dnf', 'flag', 'flags', 'trim')}
+            LP['adminNo'] = [sql("select public.admin_lop(28)", LA, 'authenticated', expect_err=True)[0], sql("select public.admin_lop(28)", AD1, 'authenticated', expect_err=True)[0]]
+            LP['adminNames'] = 'Kystkaren' in json.dumps(ad) or 'user_01' in json.dumps(ad)
+            fb = sql("select id from public.cheat_flags where player_id = 'user_01LOPB' and kind = 'lop'")
+            sql("select public.admin_cheat_clear(%s)" % fb, AD2, 'authenticated')
+            LP['cleared'] = [FL('user_01LOPB'), any(r['boat'] == 'Havbris' and r['id'] == sql("select left(md5('dsb' || 'user_01LOPB'), 10)") for r in top(LA)['cls']['sakte']['rows'])]
+            sql("select public.news_put('lop', 1000, 900, 300, 'Havbris', '', '{\"k\":\"done\",\"cls\":\"sakte\",\"min\":9500,\"wk\":\"2026-W47\",\"trim\":1}'::jsonb)", LA, 'authenticated')
+            LP['news'] = json.loads(sql("select d::text from public.news where kind = 'lop' order by at desc limit 1") or 'null')
+            # the file again, as the real order may run it twice: nothing lost, nothing doubled
+            n0 = sql("select count(*) || '/' || (select count(*) from public.lop_legs) || '/' || (select count(*) from public.cheat_vt where vmax is not null) from public.lop_runs")
+            LP['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261113200000_kapplop.sql')).returncode, n0 == sql("select count(*) || '/' || (select count(*) from public.lop_legs) || '/' || (select count(*) from public.cheat_vt where vmax is not null) from public.lop_runs"), n0]
+        except Exception as e:
+            LP['err'] = str(e)[:300]
+        print(ok(not LP.get('err') and LP.get('flags') == {'A': None, 'B': 'fast', 'C': 'trk', 'D': 'hopp', 'E': None, 'F': None, 'S': None, 'G': None, 'H': None}
+                 and LP.get('marks') == 'user_01LOPB:lop,user_01LOPC:lop,user_01LOPD:lop'),
+              'KL3: a leg faster than lopMinH (12 kn in a trebåt), a point 60 km off the track and a hop made with the race boat in the race are flagged and marked lop; 15 kn with a turbo delivered, the guest, the honest, a hop with another boat or to the start and a leg without points are not', LP.get('flags'), LP.get('marks'), LP.get('err', ''))
+        print(ok(not LP.get('err') and LP.get('who') and LP.get('boardA', [None])[0][3] is False and ('Havbris', 'Kystkaren', 2, True) in LP.get('boardA', []) and LP.get('mineA') and LP['mineA']['rank'] == 2 and LP['mineA'].get('boat') == 'Havbris'
+                 and LP.get('nA') == 4 and LP.get('rask') == ['skiff'] and LP.get('guest') == [(True, 'trebat')] and LP.get('top20') == [20, 29, 27]
+                 and LP.get('cheatOn') == [3, [True]] and LP.get('selfFlag') == [True] and LP.get('week') == ['2026-W46', '2026-W47', '2026-W25']),
+              'KL3: the week\'s board per class has the honest and the turbo (never the flagged or the guest), your place, at most 20 rows of 29; a guest sees only themselves; cheat_on keeps a marked account out for the others; lop_wk is lopWeek', LP.get('boardA'), LP.get('mineA'), LP.get('nA'), LP.get('top20'), LP.get('guest'), LP.get('cheatOn'), LP.get('week'))
+        print(ok(not LP.get('err') and LP.get('ahead') and LP.get('order') and LP.get('oneOpen') == 'lnk-1:done,lnk-2:run' and LP.get('twice') == ['{"ok": true}', '6'] and LP.get('closed') == [True, True]
+                 and LP.get('legs5') == (None, 'legs') and LP.get('redo') == '1/true'),
+              'KL3: no leg ahead of the world\'s clock, legs in order and once, one open attempt, the tables closed and anon refused; «done» after five legs is flagged', LP.get('ahead'), LP.get('order'), LP.get('oneOpen'), LP.get('twice'), LP.get('closed'), LP.get('legs5'), LP.get('redo'))
+        print(ok(not LP.get('err') and (LP.get('admin') or {}).get('started') == 11 and LP['admin'].get('done') == 10 and LP['admin'].get('dnf') == 1 and LP['admin'].get('flag') == 5
+                 and LP['admin'].get('flags') == {'fast': 2, 'trk': 1, 'hopp': 1, 'legs': 1} and LP['admin'].get('trim') is not None and LP.get('adminNo') == [True, True] and LP.get('adminNames') is False
+                 and LP.get('cleared') == [None, True] and LP.get('news') == {'k': 'done', 'cls': 'sakte', 'min': 9500, 'wk': '2026-W47'} and (LP.get('rerun') or [1])[:2] == [0, True]),
+              'KL3: admin_lop gives the sums without names, only to the admin with aal2; «Fjern merket» puts the attempt back on the board; Kystposten keeps a race story without trim; the file runs twice with nothing lost or doubled', LP.get('admin'), LP.get('adminNo'), LP.get('cleared'), LP.get('news'), LP.get('rerun'))
+        # the admin's correction (20261126120000_fixes.sql, 26.11.2026): only the admin with aal2 finds an account (by the WorkOS id or the
+        # public id) and adds one; one open per account; the player's game gets its own and no one else's, and closes it with what it did;
+        # a wait keeps it open; a player cannot add one, read the table or close another's. SQL_FIX=0 leaves the file out (seen red)
+        FX = {}; FP = {'sub': 'user_01FIX1', 'role': 'authenticated'}; FQ = {'sub': 'user_01FIX2', 'role': 'authenticated'}
+        for c in (FP, FQ): sql("select public.tm_hello('{}')", c, 'authenticated')
+        pub = hashlib.md5(('dsb' + FP['sub']).encode()).hexdigest()[:10]
+        try:
+            FX['find'] = json.loads(sql("select public.admin_fix_find('%s')::text" % pub, AD2, 'authenticated'))
+            FX['findAal1'] = sql("select public.admin_fix_find('%s')" % pub, AD1, 'authenticated', expect_err=True)[0]
+            FX['findPl'] = sql("select public.admin_fix_find('%s')" % pub, FQ, 'authenticated', expect_err=True)[0]
+            FX['addPl'] = sql("""select public.admin_fix_add('%s', 'undo_buy', '{"from":"plastsjark","to":"kyst21"}', '')""" % FP['sub'], FP, 'authenticated', expect_err=True)[0]
+            FX['id'] = int(sql("""select public.admin_fix_add('%s', 'undo_buy', '{"from":"plastsjark","to":"kyst21"}', ' ')""" % pub, AD2, 'authenticated'))
+            FX['second'] = sql("""select public.admin_fix_add('%s', 'undo_buy', '{"from":"a","to":"b"}', '')""" % FP['sub'], AD2, 'authenticated', expect_err=True)[0]
+            FX['badKind'] = sql("""select public.admin_fix_add('%s', 'cash', '{}', '')""" % FQ['sub'], AD2, 'authenticated', expect_err=True)[0]
+            FX['mine'] = json.loads(sql("select public.fix_pending()::text", FP, 'authenticated'))
+            FX['other'] = json.loads(sql("select public.fix_pending()::text", FQ, 'authenticated'))
+            FX['table'] = sql("select count(*) from public.fixes", FP, 'authenticated', expect_err=True)[0]
+            sql("""select public.fix_done(%d, '{"ok":true,"kr":1}', true)""" % FX['id'], FQ, 'authenticated')
+            FX['otherClose'] = len(json.loads(sql("select public.fix_pending()::text", FP, 'authenticated')))
+            sql("""select public.fix_done(%d, '{"ok":false,"why":"port"}', false)""" % FX['id'], FP, 'authenticated')
+            FX['wait'] = len(json.loads(sql("select public.fix_pending()::text", FP, 'authenticated')))
+            sql("""select public.fix_done(%d, '{"ok":true,"kr":8405000}', true)""" % FX['id'], FP, 'authenticated')
+            FX['after'] = len(json.loads(sql("select public.fix_pending()::text", FP, 'authenticated')))
+            FX['list'] = json.loads(sql("select public.admin_fix_find('%s')::text" % FP['sub'], AD2, 'authenticated'))['fixes']
+            FX['id2'] = int(sql("""select public.admin_fix_add('%s', 'undo_buy', '{"from":"sjark","to":"kyst15"}', 'Hei')""" % FQ['sub'], AD2, 'authenticated'))
+            sql("select public.admin_fix_revoke(%d)" % FX['id2'], AD2, 'authenticated')
+            FX['revoked'] = len(json.loads(sql("select public.fix_pending()::text", FQ, 'authenticated')))
+            FX['nobody'] = json.loads(sql("select public.admin_fix_find('nobody')::text", AD2, 'authenticated'))
+            FX['undo'] = int(sql("""select public.admin_fix_add('%s', 'undo', '{"inn":true}', '')""" % FQ['sub'], AD2, 'authenticated'))
+        except RuntimeError as e: FX['err'] = str(e)[:300]
+        m = FX.get('mine') or [{}]
+        print(ok(not FX.get('err') and FX['find'].get('found') and FX['find'].get('id') == FP['sub'] and FX['findAal1'] and FX['findPl'] and FX['addPl'] and FX['second'] and FX['badKind']
+                 and len(FX['mine']) == 1 and m[0].get('data', {}).get('to') == 'kyst21' and m[0].get('note') is None and FX['other'] == [] and FX['table']
+                 and FX['otherClose'] == 1 and FX['wait'] == 1 and FX['after'] == 0 and FX['list'][0].get('result', {}).get('kr') == 8405000 and FX['list'][0].get('done')
+                 and FX['revoked'] == 0 and FX['nobody'] == {'found': False} and FX.get('undo', 0) > 0),
+              "fixes: the admin with aal2 finds an account by either id and adds one correction at a time; the game gets its own only, a wait keeps it open, done closes it with what it did; a player adds none, reads no table, closes no other's; a revoked one is gone", {k: FX.get(k) for k in ('err', 'mine', 'other', 'otherClose', 'wait', 'after', 'revoked')})
+        # RANK1-c (20261116200000_rank_fs.sql, steg 134; Jonas 16.11.2026, V4 A): top_list kind 'fs', the tab Fartstid. The registered
+        # players by players.fs, highest first, with the level in years as fsOf counts it; guests and the marked accounts (cheat_on) out,
+        # a guest sees only themselves; no field about haill or the skills. SQL_RANK=0 leaves the file out, to see the checks red without it.
+        RK = {}
+        try:
+            def fsNeed(n): return 0 if n <= 0 else 1e6 * (n / 40) ** 2.8 if n <= 40 else 1e6 + (n - 40) * (1e6 - fsNeed(39))
+            def fsY(p):
+                y = 0
+                while y < 400 and p >= fsNeed(y + 1): y += 1
+                return y
+            R = {k: {'sub': 'user_01RK' + k, 'role': 'authenticated'} for k in ('A', 'B', 'C', 'G', 'M', 'Z')}
+            R['G'] = {'sub': '9a1c2a3e-0000-4000-8000-0000000000ee', 'role': 'authenticated', 'is_anonymous': True}
+            for w in R.values(): sql("select public.tm_hello('{}')", w, 'authenticated')
+            sql("update public.players set guest = true where id = '%s'" % R['G']['sub'])
+            # (far above anyone the tests before gave sea time, so these five are the top of the list)
+            FS = {'A': 9.0e5, 'B': 5.0e5, 'C': 2.0e5, 'G': 9.9e5, 'M': 9.8e5, 'Z': 0}
+            for k, v in FS.items(): sql("update public.players set fs = %r where id = '%s'" % (v, R[k]['sub']))
+            sql("insert into public.names (player_id, name) values ('user_01RKA', 'Fartstidsfar') on conflict do nothing")
+            sql("insert into public.cheat_flags (player_id, kind, over) values ('user_01RKM', 'cash', 400000)")
+            sql("update public.world_cfg set v = 'true'::jsonb where k = 'cheat_on'")
+            fsT = lambda who: json.loads(sql("select public.top_list('fs', 0)", who, 'authenticated'))
+            hid = lambda who: sql("select left(md5('dsb' || '%s'), 10)" % who['sub'])
+            TA = fsT(R['A'])
+            RK['kind'] = TA.get('kind')
+            RK['top'] = [r['hid'] for r in TA.get('rows', [])[:3]] == [hid(R['A']), hid(R['B']), hid(R['C'])]
+            RK['y'] = [r.get('y') for r in TA.get('rows', [])[:3]] == [fsY(FS['A']), fsY(FS['B']), fsY(FS['C'])]
+            RK['user'] = (TA.get('rows') or [{}])[0].get('user')
+            RK['out'] = [h for h in (hid(R['G']), hid(R['M']), hid(R['Z'])) if h in [r['hid'] for r in TA.get('rows', [])]]
+            RK['keys'] = sorted({k for r in TA.get('rows', []) for k in r})
+            RK['mineA'] = TA.get('mine')
+            TG = fsT(R['G']); RK['guest'] = [(r['me'], r['rank']) for r in TG.get('rows', []) if r['me']], (TG.get('mine') or {}).get('rank')
+            RK['mineZ'] = fsT(R['Z']).get('mine')
+            # the level as fsOf counts it, at the edges of a year and past forty (the stars)
+            pts = [0, 1, fsNeed(1), fsNeed(1) - 1, fsNeed(10), fsNeed(10) - 0.5, fsNeed(40) - 1, fsNeed(40), fsNeed(41), fsNeed(55) + 3, 1e12]
+            RK['yrs'] = [int(sql("select public.fs_years(%r)" % p)) for p in pts] == [fsY(p) for p in pts]
+            RK['other'] = json.loads(sql("select public.top_list('kg', 0)", R['A'], 'authenticated')).get('kind')
+            RK['anon'] = sql("select public.top_list('fs', 0)", {}, 'anon', expect_err=True)[0]
+            sql("update public.world_cfg set v = 'false'::jsonb where k = 'cheat_on'"); sql("delete from public.cheat_flags where player_id = 'user_01RKM'")
+            RK['back'] = hid(R['M']) == fsT(R['A'])['rows'][0]['hid']
+        except Exception as e:
+            RK['err'] = str(e)[:300]
+        print(ok(not RK.get('err') and RK.get('kind') == 'fs' and RK.get('top') and RK.get('y') and RK.get('user') == 'Fartstidsfar' and RK.get('out') == []
+                 and RK.get('mineA') == {'rank': 1, 'y': fsY(9.0e5)} and RK.get('mineZ') is None and RK.get('yrs') and RK.get('other') == 'kg' and RK.get('anon') and RK.get('back')),
+              'RANK1-c: top_list fs by the server\'s sea time, highest first, the level as fsOf, the user name; the guest, the marked account and the one without sea time out; your place', RK)
+        print(ok(not RK.get('err') and RK.get('keys') == ['boat', 'f', 'hid', 'me', 'rank', 'user', 'y'] and RK.get('guest') == ([(True, 1)], 1)),
+              'RANK1-c: the rows have no field about haill, the skills or the points (only the level), and a guest sees only themselves', RK.get('keys'), RK.get('guest'))
+        # the long list (20261116220000_toplist_lang.sql; Jonas 16.11.2026: «scrolle nedover laaaaangt»): top_list takes off and n (1–100);
+        # pages follow on without a gap or a repeat, n is capped at 100, a call with only kind, w and grp gives the 20 as before
+        TL = {}
+        try:
+            sql("insert into public.players (id, fs) select 'tl_' || lpad(g::text, 4, '0'), 1000 + g from generate_series(1, 230) g on conflict do nothing")
+            pg_ = lambda off, n: json.loads(sql("select public.top_list('fs', 0, 'all', %d, %d)" % (off, n), R['Z'], 'authenticated'))
+            P0, P1, P2 = pg_(0, 100), pg_(100, 100), pg_(200, 100)
+            allr = P0['rows'] + P1['rows'] + P2['rows']
+            TL['pages'] = [len(P0['rows']), len(P1['rows']), P1.get('off')]
+            TL['nodup'] = len({r['hid'] for r in allr}) == len(allr) and len(allr) == min(P0['n'], 300) and P0['n'] >= 230
+            TL['order'] = all(allr[i]['rank'] <= allr[i + 1]['rank'] for i in range(len(allr) - 1))
+            TL['cap'] = len(pg_(0, 1000)['rows'])
+            TL['def'] = len(json.loads(sql("select public.top_list('fs', 0)", R['Z'], 'authenticated'))['rows'])
+            TL['neg'] = len(pg_(-5, 3)['rows'])
+            TL['kg'] = len(json.loads(sql("select public.top_list('tot', 0, 'all', 1, 2)", R['Z'], 'authenticated'))['rows'])
+            sql("delete from public.players where id like 'tl\\_%'")
+            # the periods (Jonas 16.11.2026: «ukentlig, månedlig, og all-time»; «selskapsverdi MÅ vises på total»): a game month as h0..h1,
+            # all time by kilos ('tkg'), and the company's worth on the all time lists only
+            sql("insert into public.players (id) values ('tm_a'), ('tm_b'), ('tm_c') on conflict do nothing")
+            sql("insert into public.landings (player_id, gh, y, port, sp, acc, kg, kgq, kr) values ('tm_a', 905100, 2025, 'finnsnes', 'torsk', 'open', 50, 0, 100), ('tm_b', 905100, 2025, 'finnsnes', 'torsk', 'open', 10, 0, 900), ('tm_c', 904000, 2025, 'finnsnes', 'torsk', 'open', 99, 0, 9999)")
+            sql("insert into public.player_tot (player_id, kg, kr, ports) values ('tm_a', 9e8, 1, 1), ('tm_b', 1, 9e10, 1) on conflict (player_id) do update set kg = excluded.kg, kr = excluded.kr")
+            sql("insert into public.profiles (player_id, worth) values ('tm_a', 123456) on conflict (player_id) do update set worth = excluded.worth")
+            hd = {sql("select left(md5('dsb' || '%s'), 10)" % x): x for x in ('tm_a', 'tm_b', 'tm_c')}
+            mine3 = lambda T: [hd[r['hid']] for r in T['rows'] if r['hid'] in hd]
+            tq = lambda q: json.loads(sql("select public.top_list(%s)" % q, R['Z'], 'authenticated'))
+            MO = "905000, %d" % (905000 + 31 * 24)
+            TL['mkg'] = mine3(tq("'kg', 0, 'all', 0, 100, " + MO)); TL['mkr'] = mine3(tq("'kr', 0, 'all', 0, 100, " + MO))
+            TL['badm'] = sql("select public.top_list('kg', 0, 'all', 0, 20, 905000, %d)" % (905000 + 40 * 24), R['Z'], 'authenticated', expect_err=True)[0]
+            TK, TT = tq("'tkg', 0, 'all', 0, 3"), tq("'tot', 0, 'all', 0, 3")
+            TL['tkg'] = [TK.get('kind'), [hd.get(r['hid']) for r in TK['rows'][:1]], [hd.get(r['hid']) for r in TT['rows'][:1]]]
+            TL['worth'] = [r.get('worth') for r in tq("'tkg', 0, 'all', 0, 100")['rows'] if hd.get(r['hid']) == 'tm_a'] + [any('worth' in r for r in tq("'kg', 0, 'all', 0, 100, " + MO)['rows'])]
+            sql("delete from public.players where id in ('tm_a', 'tm_b', 'tm_c')")
+        except Exception as e:
+            TL['err'] = str(e)[:300]
+        print(ok(not TL.get('err') and TL.get('pages') == [100, 100, 100] and TL.get('nodup') and TL.get('order') and TL.get('cap') == 100 and TL.get('def') == 20 and TL.get('neg') == 3 and TL.get('kg') == 2),
+              'the long list: top_list pages with off and n follow on without a gap or a repeat, n capped at 100, the old call gives 20, the other kinds page too', TL)
+        print(ok(not TL.get('err') and TL.get('mkg') == ['tm_a', 'tm_b'] and TL.get('mkr') == ['tm_b', 'tm_a'] and TL.get('badm') and TL.get('tkg') == ['tkg', ['tm_a'], ['tm_b']] and TL.get('worth') == [123456, False]),
+              'the periods: a game month by kg and by kr (a landing outside it not counted, more than 32 days refused), all time by kilos (tkg) and by kroner, the company\'s worth on the all time lists only', {k: TL.get(k) for k in ('mkg', 'mkr', 'badm', 'tkg', 'worth', 'err')})
+        # the invite link (#132, 20261117180000_verv.sql): a code per registered player, handed in once by a new account, the takk-haill
+        # to the one who invited when the friend has landed fish (also landings brought over from a guest), at most five a month
+        VR = {}
+        try:
+            U = lambda n: {'sub': 'user_01V' + n, 'role': 'authenticated'}
+            land = lambda who: sql("""select public.land_put(3000, 2025, 'finnsnes', 'open', '[{"sp":"torsk","kg":40,"kgq":40}]')""", who, 'authenticated')
+            refs = lambda who: int(sql("select count(*) from public.grants where product_id = 'ref_haill' and player_id = 'user_01V%s'" % who))
+            for n in ['REF', 'REF2', 'F1', 'F2', 'OLD', 'C3', 'C4', 'C5', 'C6', 'C7']: sql("select public.tm_hello('{}')", U(n), 'authenticated')
+            M = json.loads(sql("select public.ref_mine()", U('REF'), 'authenticated')); code = M['code']
+            VR['mine'] = [bool(re.match(r'^[0-9a-f]{8}$', code)), M['month'], M['max'], json.loads(sql("select public.ref_mine()", U('REF'), 'authenticated'))['code'] == code]
+            VR['guest'] = bool(sql("select public.ref_mine()", {'sub': '9a1c2a3e-0000-4000-8000-0000000000dd', 'role': 'authenticated', 'is_anonymous': True}, 'authenticated', expect_err=True))
+            VR['claim'] = [sql("select public.ref_claim('%s')" % code.upper(), U('F1'), 'authenticated'), refs('REF')]
+            VR['again'] = [sql("select public.ref_claim('%s')" % code, U('F1'), 'authenticated'), sql("select public.ref_claim('%s')" % code, U('REF'), 'authenticated'), sql("select public.ref_claim('ffffffff')", U('F2'), 'authenticated')]
+            sql("update public.players set created_at = now() - interval '20 days' where id = 'user_01VOLD'"); VR['old'] = sql("select public.ref_claim('%s')" % code, U('OLD'), 'authenticated')
+            land(U('F1')); VR['landed'] = refs('REF'); land(U('F1')); VR['twice'] = refs('REF')
+            land(U('F2')); VR['before'] = [sql("select public.ref_claim('%s')" % code, U('F2'), 'authenticated'), refs('REF')]
+            for n in ['C3', 'C4', 'C5', 'C6']: sql("select public.ref_claim('%s')" % code, U(n), 'authenticated'); land(U(n))
+            VR['cap'] = [refs('REF'), sql("select count(*) from public.referrals where referrer_id = 'user_01VREF' and over_at is not null")]
+            M = json.loads(sql("select public.ref_mine()", U('REF'), 'authenticated')); VR['mine5'] = [M['month'], M['total'], M['waiting']]
+            VR['pend'] = [g['product'] for g in json.loads(sql("select public.shop_pending()", U('REF'), 'authenticated')) if g['product'] == 'ref_haill']
+            # a guest who landed, then registered: guest_merge moves the landings to the account, and the reward follows
+            c2 = json.loads(sql("select public.ref_mine()", U('REF2'), 'authenticated'))['code']; sql("select public.ref_claim('%s')" % c2, U('C7'), 'authenticated'); VR['c7'] = refs('REF2')
+            sql("insert into public.landings (player_id, gh, y, port, sp, acc, kg, kgq) values ('9a1c2a3e-0000-4000-8000-0000000000ee', 3000, 2025, 'finnsnes', 'torsk', 'open', 30, 30)")
+            sql("update public.landings set player_id = 'user_01VC7' where player_id = '9a1c2a3e-0000-4000-8000-0000000000ee'"); VR['merged'] = refs('REF2')
+            VR['read'] = bool(sql("select count(*) from public.referrals", U('REF'), 'authenticated', expect_err=True)) and bool(sql("select public.ref_check('user_01VF1')", U('REF'), 'authenticated', expect_err=True))
+            VR['buy'] = bool(sql("select public.shop_quote('ref_haill')", U('REF'), 'authenticated', expect_err=True))
+        except Exception as e:
+            VR['err'] = str(e)[:300]
+        print(ok(not VR.get('err') and VR.get('mine') == [True, 0, 5, True] and VR.get('guest') and VR.get('claim') == ['ok', 0] and VR.get('again') == ['had', 'self', 'unknown'] and VR.get('old') == 'old'),
+              'the invite link: a code of 8 for a registered player and the same each time, none for a guest; a new account hands it in once (upper case too), not its own, not an unknown, not an account older than 14 days; nothing before a landing', VR)
+        print(ok(not VR.get('err') and VR.get('landed') == 1 and VR.get('twice') == 1 and VR.get('before') == ['ok', 2] and VR.get('cap') == [5, '1'] and VR.get('mine5') == [5, 5, 0] and VR.get('pend') == ['ref_haill'] * 5 and VR.get('c7') == 0 and VR.get('merged') == 1 and VR.get('read') and VR.get('buy')),
+              'the invite link: the takk-haill when the friend lands (once), at once for a friend who had landed, five a month and the sixth marked over, a guest\'s landings brought over count, nothing to read or call or buy for a player', VR)
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
             t0 = time.time()
             sql("insert into public.players (id) select 'last_' || g from generate_series(1, %d) g on conflict do nothing" % NL)
-            sql("insert into public.landings (player_id, gh, y, port, sp, acc, kg, kgq) select 'last_' || (g %% %d + 1), 1000 + g * 0.01, 2027, 'p' || (g %% 300), case g %% 3 when 0 then 'torsk' when 1 then 'sei' else 'hyse' end, case when g %% 5 = 0 then 'lukket' else 'open' end, 300 + g %% 400, 300 + g %% 400 from generate_series(1, %d) g" % (NL, NL * 40))
+            sql("insert into public.landings (player_id, gh, y, port, sp, acc, kg, kgq) select 'last_' || (g %% %d + 1), 1000 + g * 0.01, 2025, 'p' || (g %% 300), case g %% 3 when 0 then 'torsk' when 1 then 'sei' else 'hyse' end, case when g %% 5 = 0 then 'lukket' else 'open' end, 300 + g %% 400, 300 + g %% 400 from generate_series(1, %d) g" % (NL, NL * 40))
             sql("insert into public.reg_held (player_id, id) select 'last_' || g, (array['u7','h7','h8','h9','h10','h14','h20'])[g %% 7 + 1] from generate_series(1, %d) g where g %% 5 = 0 on conflict do nothing" % NL)
             fill = time.time() - t0; sql("analyze")
             t0 = time.time(); k = 20; wg(A)
             for _ in range(k): wg(A)
             per = (time.time() - t0) / k
             t0 = time.time(); [sql("select public.reg_free_counts()") for _ in range(k)]; regs = (time.time() - t0) / k
-            parts = {'select1': "select 1", 'open': "select coalesce(sum(s),0) from (select least(sum(l.kgq), 60000) s from landings l where l.y = 2027 and l.acc = 'open' and l.sp = 'torsk' and l.player_id <> 'x' group by l.player_id) a",
-                     'boats': "select count(distinct l.player_id) from landings l where l.y = 2027 and l.player_id <> 'x'",
-                     'agg_fresh': "update public.world_agg set at = now() - interval '2 minutes'; select public.world_agg_get(2027)", 'agg_cached': "select public.world_agg_get(2027)",
-                     'grp': "select count(*) from (select l.acc, l.sp, sum(l.kg) from landings l where l.y = 2027 and l.acc in ('open','lukket') and l.sp in ('torsk','hyse','sei') and l.player_id <> 'x' group by l.acc, l.sp) a",
+            parts = {'select1': "select 1", 'open': "select coalesce(sum(s),0) from (select least(sum(l.kgq), 60000) s from landings l where l.y = 2025 and l.acc = 'open' and l.sp = 'torsk' and l.player_id <> 'x' group by l.player_id) a",
+                     'boats': "select count(distinct l.player_id) from landings l where l.y = 2025 and l.player_id <> 'x'",
+                     'agg_fresh': "update public.world_agg set at = now() - interval '2 minutes'; select public.world_agg_get(2025)", 'agg_cached': "select public.world_agg_get(2025)",
+                     'grp': "select count(*) from (select l.acc, l.sp, sum(l.kg) from landings l where l.y = 2025 and l.acc in ('open','lukket') and l.sp in ('torsk','hyse','sei') and l.player_id <> 'x' group by l.acc, l.sp) a",
                      'reg': "select public.reg_free_counts()", 'mkt': "select count(*) from landings l where l.at > now() - interval '1 day'"}
             PT = {}
             for nm, q in parts.items():

@@ -12,8 +12,14 @@ const WORLD_R = 25;   // km round the boat: about the AIS range
 // off, stops, gets a new route, changes speed), the position goes up at once instead of at the next 15 s tick (at most every 3 s), so
 // the others' games are told of a turn or a stop as soon as it is made, not up to 15 s later (worldStart checks it every second)
 function worldSig(){ const b = S && S.boat; if (!b) return ''; const pl = S.plan; return [b.status, Math.round((b.v || 0) * 2), pl ? pl.wps.length + ':' + pl.idx : '-', b.anch ? 'a' : ''].join('|'); }
-async function worldTick(){
-  if (!CLOUD.on || !CLOUD.user || WORLDP.busy || WORLDP.off || TAB.held || TAB.lost || TAB.wait || (typeof document !== 'undefined' && document.hidden)) return;   // (only the page that has the game shows the boat)
+// timed (the 15 s tick): while the relay is open (RT.st), the boats near by come live through it, so the database is asked only once a
+// minute, for the AIS far off, the leaderboards and the others' games that cannot reach the relay (docs/planer/drift-billig-og-stabil.md
+// V2 A, 17.11.2026: pos_put and pos_world were a third of all calls). A change she makes (worldSig) and the page coming back go at once.
+const WORLD_RT_MS = 60000;
+async function worldTick(timed){
+  // (the tick comes every 15 s, so a minute since the last can be up to 75 s: it goes when 44 s have passed, every 45 or 60 s)
+  if (timed === true && RT.st === 'open' && Date.now() - WORLDP.last < WORLD_RT_MS - 16000) return;
+  if (!CLOUD.on || !CLOUD.user || CLOUD.banned || WORLDP.busy || WORLDP.off || TAB.held || TAB.lost || TAB.wait || (typeof document !== 'undefined' && document.hidden)) return;   // (only the page that has the game shows the boat)
   WORLDP.busy = true;
   try {
     const b = S.boat;
@@ -123,20 +129,63 @@ const WTOP = {};
 // The launch (Jonas 16.11.2026: «Bedre toppliste. Superviktig for å skape konkurranse»): kind 'kg' (as before), 'kr' (the week's catch value)
 // or 'tot' (all the value landed since the start, every group; w and grp do not count), by top_list (20261116120000_lansering.sql), with
 // the public id for the profile and the founders' number. Where the database does not have top_list yet, 'kg' comes from world_top and
-// the others say so (e.old).
+// the others say so (e.old). RANK1-c (steg 134, 20261116200000_rank_fs.sql): kind 'fs', the registered players by the server's sea time,
+// rows with the level in years (y) and nothing else of theirs; a server whose top_list does not know 'fs' answers with 'kg', and that
+// is taken as not there yet (e.old), as a 404 is.
 const WTOP_NEW = {off:0};
-function worldTop(w, grp, kind){
+// The periods (Jonas 16.11.2026: «ukentlig, månedlig, og all-time»): mo = [h0, h1) in game hours gives kg or kr for a game month, and
+// 'tkg' is all time ranked by kilos (20261116220000_toplist_lang.sql). These are new: a database without them answers 404 (month)
+// or with another kind ('tkg'), and the list says it is coming (e.old); the 404 does not switch the other lists to world_top.
+function worldTop(w, grp, kind, mo){
   if (typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user) return null;
-  grp = grp === 'lukket' || grp === 'all' ? grp : 'open'; kind = kind === 'kr' || kind === 'tot' ? kind : 'kg';
-  const key = (kind === 'tot' ? 'tot' : w + '|' + grp + (kind === 'kr' ? '|kr' : '')), e = WTOP[key] || (WTOP[key] = {at:0, data:null, busy:false, err:false, old:false});
+  grp = grp === 'lukket' || grp === 'all' ? grp : 'open'; kind = ['kr', 'tot', 'tkg', 'fs'].includes(kind) ? kind : 'kg';
+  if (!(mo && (kind === 'kg' || kind === 'kr'))) mo = null;
+  const key = (kind === 'tot' || kind === 'tkg' || kind === 'fs' ? kind : (mo ? 'm' + mo[0] : w) + '|' + grp + (kind === 'kr' ? '|kr' : '')), e = WTOP[key] || (WTOP[key] = {at:0, data:null, busy:false, err:false, old:false, q:mo ? {kind, w, grp, h0:mo[0], h1:mo[1]} : {kind, w, grp}});
   if (!e.busy && Date.now() - e.at > 60000){
     e.busy = true;
-    const old = () => kind === 'kg' ? cloudRpc('world_top', {w, grp:grp === 'all' ? (S.lic ? 'lukket' : 'open') : grp}) : Promise.resolve(null).then(() => { e.old = true; return null; });
-    (Date.now() < WTOP_NEW.off ? old() : cloudRpc('top_list', {kind, w, grp}).catch(x => { if (!/ 404$/.test(x.message)) throw x; WTOP_NEW.off = Date.now() + 600000; return old(); }))
-      .then(d => { e.data = d; e.err = false; }).catch(() => { e.err = true; })
+    const old = () => kind === 'kg' ? cloudRpc('world_top', {w, grp:grp === 'all' ? (S.lic ? 'lukket' : 'open') : grp}) : Promise.resolve(null);
+    (mo ? cloudRpc('top_list', e.q).catch(x => { if (!/ 404$/.test(x.message)) throw x; return {kind:'none'}; })
+      : Date.now() < WTOP_NEW.off ? old() : cloudRpc('top_list', {kind, w, grp}).catch(x => { if (!/ 404$/.test(x.message)) throw x; WTOP_NEW.off = Date.now() + 600000; return old(); }))
+      // (a kind other than kilos is there only when top_list answers with that kind; checked again on every fetch, so the tab comes
+      // without a reload once the migration has been run)
+      .then(d => { if (kind !== 'kg' || mo){ e.old = !(d && d.kind === kind); if (e.old) d = null; }
+        // (the rows fetched further down are kept when the first page comes again, the new ones first; a row seen in both is the new one)
+        const was = e.data && Array.isArray(e.data.rows) ? e.data.rows : [];
+        if (d && Array.isArray(d.rows) && was.length > d.rows.length){ const seen = new Set(d.rows.map(r => r.hid)); d.rows = d.rows.concat(was.slice(d.rows.length).filter(r => r.hid && !seen.has(r.hid))); }
+        e.data = d; e.err = false; }).catch(() => { e.err = true; })
       .finally(() => { e.busy = false; e.at = Date.now(); if (PHONE.isOpen() && (PHONE.app === 'salg' || PHONE.app === 'post')) PHONE.render(); });
   }
   return e;
+}
+// The list a long way down (Jonas 16.11.2026: «Jeg vil at man skal kunne scrolle nedover laaaaangt på topplisten»): the first page is
+// the 20 as before (a call without off and n, so a database without 20261116220000_toplist_lang.sql answers it as before); the next
+// hundred come with off and n when the bottom of the list comes into view (an IntersectionObserver on the «Vis flere» button, which
+// also works by a tap). A database without the paging (404) stops it for the list; another error waits half a minute.
+function worldTopMoreOk(e){
+  const d = e && e.data;
+  return !!(d && !e.old && !e.end && Array.isArray(d.rows) && d.rows.length && d.rows[0].hid && (d.n == null || d.rows.length < d.n));
+}
+function worldTopMore(e){
+  if (!worldTopMoreOk(e) || e.mbusy || Date.now() < (e.mwait || 0) || !e.q) return;
+  const have = e.data.rows.length; e.mbusy = true;
+  cloudRpc('top_list', Object.assign({}, e.q, {off:have, n:100})).then(d => {
+    const rows = (d && Array.isArray(d.rows)) ? d.rows : [];
+    if (!e.data || e.data.rows.length !== have) return;   // (the first page came again meanwhile: the next look asks anew)
+    const seen = new Set(e.data.rows.map(r => r.hid)); rows.forEach(r => { if (r.hid && !seen.has(r.hid)) e.data.rows.push(r); });
+    if (d && d.n != null) e.data.n = d.n;
+    if (rows.length < 100) e.end = true;
+  }).catch(x => { if (/ 404$/.test(x.message)) e.end = true; else e.mwait = Date.now() + 30000; })
+    .finally(() => { e.mbusy = false; if (PHONE.isOpen() && PHONE.app === 'salg') PHONE.render(); });
+}
+let WTOP_CUR = null, WTOP_IO = null;
+function worldTopWatch(e){
+  WTOP_CUR = e;
+  setTimeout(() => {
+    const b = document.querySelector('#phone .pf-more'); if (WTOP_IO){ WTOP_IO.disconnect(); WTOP_IO = null; }
+    if (!b || typeof IntersectionObserver === 'undefined') return;
+    WTOP_IO = new IntersectionObserver(x => { if (x.some(i => i.isIntersecting)) worldTopMore(WTOP_CUR); }, {root:document.getElementById('phView'), rootMargin:'0px 0px 300px 0px'});
+    WTOP_IO.observe(b);
+  }, 0);
 }
 // the village contest's board (bygde_top, 20261030170000_bygde.sql): the plants of each part of the coast ranked by what was landed in
 // a game week, and the caller's own plant's place; fetched at most once a minute, the Sesong app and Kystposten drawn again when it comes
@@ -170,6 +219,58 @@ function evCloseTick(){
   for (const q of P.slice()){ const e = EVENTS.find(x => x.id === q.id); if (!e){ S.evPending = P.filter(x => x !== q); continue; }
     const t = evTop(e.id, q.y); if (t && t.busy) continue;
     if (!t || t.err || t.data){ evClose(e, q.y, t && t.data ? t.data : null); S.evPending = S.evPending.filter(x => x !== q); } }
+}
+// ---- the race Lindesnes–Nordkapp in the cloud (KL3, steg 118; supabase/migrations/20261113200000_kapplop.sql, core/09o-kapplop.js) ----
+// lopSync: the attempt under way and the ones finished or broken (S.lop.out) go up as they come: the cast-off (lop_start), each leg
+// with its track in order (lop_leg, lopLegPut), and the end (lop_end). How far each has come is kept on it (cs: {s, n, e}), so a race
+// sailed with the game closed or offline goes up in order the next time; the server checks each leg (the time, the track, a hop) and
+// keeps a time that cannot have been sailed off the board without a word. An attempt from before the track (no trk) does not go. A
+// server without the functions (404) is left alone for ten minutes, another error waits a minute, then longer.
+const LOPS = {busy:false, off:0, next:0};
+async function lopSync(){
+  if (typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user || LOPS.busy || Date.now() < LOPS.off || Date.now() < LOPS.next || !S || !S.lop) return;
+  if (TAB.held || TAB.lost || TAB.wait) return;   // (only the page that has the game sends)
+  const L = S.lop, items = (L.out || []).slice(); if (L.run && L.run.t0 != null && L.run.trk) items.push(L.run);
+  if (!items.length) return;
+  LOPS.busy = true; let wait = 0;
+  try {
+    for (const R of items){
+      // (over: ended, read off the attempt itself; it may end while this waits for the network, and then the copy in out shares cs)
+      const cs = R.cs || (R.cs = {s:0, n:0, e:0}), over = R.st === 'done' || R.st === 'dnf';
+      if (cs.dead){ if (over) L.out = (L.out || []).filter(x => x.id !== R.id); continue; }   // (refused five times: given up)
+      // waiting after a refusal: the ones after it wait too, so a later attempt's lop_start never closes this one on the server first
+      if (cs.at && Date.now() < cs.at) break;
+      try {
+        if (!cs.s){ await cloudRpc('lop_start', {rid:lopRid(R), vtype:R.type, boat:R.name || '', t0:R.t0, vid:R.vid || ''}); cs.s = 1; }
+        while (cs.n < (R.legs || []).length){ const a = lopLegPut(R, cs.n); if (!a) break; await cloudRpc('lop_leg', a); cs.n++; }
+        if (over && !cs.e && cs.n >= (R.legs || []).length){
+          await cloudRpc('lop_end', {rid:lopRid(R), st:R.st, how:R.how || '', t1:R.t1, min:+(+R.min || 0).toFixed(1)}); cs.e = 1;
+          L.out = (L.out || []).filter(x => x.id !== R.id); for (const k in LTOP) if (LTOP[k] && typeof LTOP[k] === 'object') LTOP[k].at = 0; }
+        cs.f = 0; delete cs.at;
+      } catch (e){
+        if (/ 404$/.test(e.message)){ LOPS.off = Date.now() + 600000; return; }
+        if (!/ 400$/.test(e.message)){ wait = 60000; break; }   // (offline, the server busy: all of it again in a minute)
+        // refused (400): the server may not have the attempt any more (a guest taken over by an account, a database restored), so it
+        // goes from the start, a minute, then longer, later (the server takes a repeat with ok); one it refuses five times is given up
+        cs.f = (cs.f || 0) + 1; cs.s = 0; cs.n = 0; cs.e = 0; cs.at = Date.now() + 60000 * Math.min(10, Math.pow(2, cs.f - 1));
+        if (cs.f >= 5){ cs.dead = 1; delete cs.at; if (over) L.out = (L.out || []).filter(x => x.id !== R.id); }
+      }
+    }
+  } finally { LOPS.busy = false; if (wait) LOPS.next = Date.now() + wait; }
+}
+// the week's board (lop_top): per class the top 20, how many and your place; fetched at most once a minute while it is shown, the
+// Oppdrag app (the race's tab) and the Sesong app drawn again when it comes. null without the cloud; a server without it (404) is
+// remembered and asked no more this session, and the tab shows your own time as before
+const LTOP = {};
+function lopTop(wk){
+  if (typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user || LTOP.off) return null;
+  const e = LTOP[wk] || (LTOP[wk] = {at:0, data:null, busy:false, err:false});
+  if (!e.busy && Date.now() - e.at > 60000){
+    e.busy = true;
+    cloudRpc('lop_top', {wk}).then(d => { e.data = d; e.err = false; }).catch(x => { e.err = true; if (/ 404$/.test(x.message)) LTOP.off = true; })
+      .finally(() => { e.busy = false; e.at = Date.now(); if (PHONE.isOpen() && (PHONE.app === 'ordl' || PHONE.app === 'sesong')) PHONE.render(); });
+  }
+  return e;
 }
 // ---- the real-time relay (Ø16, S2 in docs/planer/sanntid-posisjoner.md, 05.11.2026; Jonas «kjør på» 03.11.2026: «like smooth som når
 // man spiller call of duty»). While the game is open, seen and signed in on detstorebla.no, a WebSocket to the relay on the same server
@@ -315,12 +416,13 @@ ptTake = function(q, now){
 function worldStart(){
   if (!CLOUD.on) return;
   WSH.rec = true; setTimeout(worldShare, 20000); setInterval(worldShare, 600000);
-  setTimeout(worldTick, 3000); setInterval(worldTick, 15000);
+  setTimeout(worldTick, 3000); setInterval(() => worldTick(true), 15000);
   setInterval(() => { if (WORLDP.put && !WORLDP.busy && Date.now() - WORLDP.put > 3000 && worldSig() !== WORLDP.sig) worldTick(); }, 1000);
   setInterval(() => { try { evCloseTick(); } catch (e){ console.warn('evClose', e); } }, 20000);
+  setTimeout(lopSync, 25000); setInterval(lopSync, 30000);   // the race's attempts to the cloud (KL3)
   if (typeof pressStart === 'function') pressStart();   // Kystposten's stories to and from the cloud (ui/05g-press.js)
   document.addEventListener('visibilitychange', () => { if (!document.hidden) worldTick(); });
-  setInterval(() => { if (PEERS.length && Date.now() - WORLDP.last > 60000) PEERS.length = 0; }, 10000);   // gone quiet (offline)
+  setInterval(() => { if (PEERS.length && Date.now() - WORLDP.last > WORLD_RT_MS + 30000) PEERS.length = 0; }, 10000);   // gone quiet (offline; a minute and a half: the reports come once a minute with the relay)
   // the relay (S2): opened, fed and closed from here, five times a second; a hidden page lets go at once
   setInterval(() => { try { rtTick(); } catch (e){ console.warn('rt', e); } }, RT_MOVE);
   document.addEventListener('visibilitychange', () => { if (document.hidden && RT.ws) rtClose(1000, 1000); });

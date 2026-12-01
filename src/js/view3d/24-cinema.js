@@ -147,6 +147,10 @@
   // the main thread's time a frame takes (ms, smoothed; the GL commands are queued, so this is the JS side): with the frame rate it tells a
   // phone or a PC held back by the script from one held back by the graphics card (the devices' telemetry, 10f-cloud.js cloudDev)
   let JSMS = 0;
+  // what a hang message tells of the 3D (steg 139, ui/10f-cloud.js hangWatch, G3.hangInfo): when the view was last shown (t0), the
+  // frames drawn since (n), and the longest frame on the main thread since the last message (max ms, which frame it was, and the part
+  // of the frame that had taken the most when the profile is on, #prof)
+  const HFR = {t0:0, n:0, max:0, i:0, part:null};
   // held while the pub's own 3D is shown (ui/09b-pub.js): no frames drawn, the loop keeps ticking
   let HOLD = false;
   // the way out of Father's naust at a new game's start (docs/onboarding.md B5, Jonas 09.10.2026): the eye starts on the naust's
@@ -175,7 +179,7 @@
   // - The picture: every fifteen seconds nine points of it (a 3 x 3 grid) are read back. In daylight, black twice running, or one
   //   colour three times running in clear weather, is a picture that is not there (night, fog and the transitions are left out).
   // - A canvas of 0 px while the 3D view is on.
-  const GFX = {probeAt:0, pixAt:0, black:0, flat:0, nan:false, px:new Uint8Array(4), tags:[], k:0, prev:"starten av rammen", pend:null, pbo:null, buf:null};
+  const GFX = {probeAt:0, pixAt:0, black:0, flat:0, nan:false, px:new Uint8Array(4), tags:[], k:0, prev:"starten av rammen", pend:null, pbo:null, buf:null, gap:0, sweep:false, sweeps:0, found:0};
   const GLNAME = {1280:'INVALID_ENUM', 1281:'INVALID_VALUE', 1282:'INVALID_OPERATION', 1285:'OUT_OF_MEMORY', 1286:'INVALID_FRAMEBUFFER_OPERATION'};
   function gfxErr(msg, ctx){
     if (typeof cloudErr !== 'function') return;
@@ -184,19 +188,25 @@
   }
   function glReport(e, tag){ GLPROBE = false; gfxErr('3D GL-feil ' + (GLNAME[e] || e) + ' ' + tag, {code:e, tag}); }
   // the step asked about this round (the steps are learnt from the frame itself, so a new step is asked about too)
+  // (klynge:477c8dd0, 26.11.2026: an error a step makes in every frame is already there when the asked frame starts, from the frame
+  // before, and was sent as «mellom rammene» with no step. So an error found at the start (GFX.gap) has that frame asked after every
+  // step (GFX.sweep, three times a session at most): if it comes again, it is sent with the step it came after, and that code is not
+  // sent again; if not, it came between the frames, and is sent so at the frame's end, gfxEnd)
   function glProbe(tag){
     if (!GFX.tags.includes(tag)) GFX.tags.push(tag);
-    const want = GFX.tags[GFX.k % GFX.tags.length];
-    if (tag !== want){ GFX.prev = tag; return; }
-    GLPROBE = false; GFX.k++;
-    const e = gl.getError(); if (e && e !== gl.CONTEXT_LOST_WEBGL) glReport(e, 'mellom ' + GFX.prev + ' og ' + tag);
+    if (!GFX.sweep){ const want = GFX.tags[GFX.k % GFX.tags.length];
+      if (tag !== want){ GFX.prev = tag; return; }
+      GLPROBE = false; GFX.k++; }
+    const e = gl.getError(); if (e && e !== gl.CONTEXT_LOST_WEBGL && e !== GFX.found){ if (GFX.sweep && e === GFX.gap){ GFX.gap = 0; GFX.found = e; } glReport(e, 'mellom ' + GFX.prev + ' og ' + tag); }
+    GFX.prev = tag;
   }
   function gfxStart(now){
     GLPROBE = false;
     if (GFX.soft === undefined && GPU) GFX.soft = /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(GPU);
     if (GLCHK || (GFX.soft && !GFX.force) || now - GFX.probeAt < 5000 || gl.isContextLost()) return;
-    GFX.probeAt = now; GLPROBE = true; GFX.prev = 'starten av rammen';
-    const e = gl.getError(); if (e && e !== gl.CONTEXT_LOST_WEBGL) glReport(e, 'mellom rammene');
+    GFX.probeAt = now; GLPROBE = true; GFX.prev = 'starten av rammen'; GFX.sweep = false;
+    const e = gl.getError(); if (!e || e === gl.CONTEXT_LOST_WEBGL || e === GFX.found) return;
+    if (GFX.sweeps < 3){ GFX.gap = e; GFX.sweep = true; GFX.sweeps++; } else glReport(e, 'mellom rammene');
   }
   // what nine points of the picture say (also for the test): 'black' in daylight, 'flat' in daylight and clear weather, or ''
   function gfxJudge(px, day, vis){
@@ -225,6 +235,7 @@
   }
   function gfxEnd(now, eye, VPn, W, Hh){
     if (GLPROBE){ glChk('slutten av rammen'); GLPROBE = false; }
+    if (GFX.gap) glReport(GFX.gap, 'mellom rammene'); GFX.gap = 0; GFX.sweep = false;
     gfxNaN(eye, VPn);
     if (gl.isContextLost()){ GFX.pend = null; GFX.pbo = null; return; }
     // the nine points are read without waiting for the GPU where it can (WebGL 2): into a buffer, with a fence, and taken out a few frames
@@ -284,13 +295,16 @@
   function frame(){ const j0 = j0F = performance.now(), EQ0 = S.equip, TE = tryEq(); if (TE) S.equip = TE;
     FRAMEP = /rawclock/.test(location.hash) ? j0 : frameClock(j0); WALLF = /rawclock/.test(location.hash) ? 0 : FRAMEP + FCLK.off;
     try { frame0(); } finally { S.equip = EQ0; WALLF = 0; FRAMEP = 0; }
-    JSMS = JSMS ? JSMS * 0.92 + (performance.now() - j0) * 0.08 : performance.now() - j0; }
+    const jms = performance.now() - j0; JSMS = JSMS ? JSMS * 0.92 + jms * 0.08 : jms;
+    if (jms > HFR.max){ HFR.max = jms; HFR.i = HFR.n; HFR.part = null;
+      if (PROF.on && PROF.acc){ let b = null, v = 0; for (const k in PROF.acc.cpu) if (PROF.acc.cpu[k] > v){ v = PROF.acc.cpu[k]; b = k; } HFR.part = b; } } }
   let FRAMEN = 0;
   function frame0(){ FRAMEN++;
     if (!active){ raf = 0; return; }
     raf = requestAnimationFrame(frame);
     if (document.hidden || NO3D || HOLD) return;
     if (PGFX.fps){ const t = performance.now(); if (t - PGF.last < 1000 / PGFX.fps - 2) return; PGF.last = t; }   // (the player's cap on the frames, PGFX.fps)
+    HFR.n++;   // (a frame drawn, steg 139)
     resize(); gfxStart(performance.now());
     // the first frame after the view is shown or let go (lastF 0, view3d/25-controls.js) counts as one frame at 60 a second: measured
     // from the call that started it, it read a fraction of a millisecond, and the frame rate's average (FPS.v) started at thousands
@@ -503,7 +517,7 @@
       // through the wheelhouse (01.11.2026). The eye is the frame's origin (BMrel is relative to it)
       // (the arcs: 22-docks-air.js lampArc, the same for the other boats since Ø11.2)
       for (const [lp, lc, lk] of L3){ const arc = lampArc(BMrel, lp, lk); if (!arc) continue; const q = xf(BMrel, lp);
-        PB[0] = q[0]; PB[1] = q[1]; PB[2] = q[2]; PA[0] = LA * arc; drawPts(1, gl.POINTS, VPn, lc, anchored ? 420 : 260, true); }
+        PB[0] = q[0]; PB[1] = q[1]; PB[2] = q[2]; PA[0] = LA * arc; drawPts(1, gl.POINTS, VPn, lc, (anchored ? 420 : 260) * LANT_K(), true, null, 48 * LANT_K()); }
       gl.depthMask(true); gl.disable(gl.BLEND);
     } else ANCHAL.drawn = 0;   // (none lit: by day in clear weather)
     ANCHAL.litA = LA;   // (how strongly the lanterns show: the night, or the fog by day; for the tests)

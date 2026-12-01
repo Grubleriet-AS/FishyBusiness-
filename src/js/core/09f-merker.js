@@ -81,7 +81,7 @@ const ACHL = [
   {id:'sos', n:['Hjelp i havsnød', 'Help in distress'], tiers:[1, 3, 10], unit:'', nogift:true, v:() => achC('sos')},
   {id:'safe', n:['Turer uten skade', 'Trips without harm'], tiers:[1, 10, 50, 100, 250], unit:'', v:() => achC('safe')},
   {id:'venner', n:['Venner', 'Friends'], tiers:[1, 5, 10, 25], unit:'', v:() => typeof FRIENDS !== 'undefined' ? FRIENDS.count() : 0},
-  {id:'arter', n:['Arter levert', 'Species landed'], tiers:[3, 5, 8, 10], unit:'', v:() => Object.keys((S.ach && S.ach.sp) || {}).length},   // (10 species a coastal boat can land: the last step is all of them, Kystkartet K2)
+  {id:'arter', n:['Arter levert', 'Species landed'], tiers:[3, 5, 8, 10, 11], unit:'', v:() => Object.keys((S.ach && S.ach.sp) || {}).length},   // (the species a coastal boat can land: the last step is all of them, Kystkartet K2; 11 with the mackerel from MK1, a step added so no step reached is lost)
   {id:'nm', n:['Nautiske mil om bord', 'Nautical miles aboard'], tiers:[250, 1000, 2500, 5000, 10000], unit:'nm', v:() => (S.tat && S.tat.nm) || 0},
   {id:'natt', n:['Nattfiske', 'Night fishing'], tiers:[1, 10, 50], unit:'', v:() => achC('night')},
   {id:'peer', n:['Andre spillere møtt på sjøen', 'Other players met at sea'], tiers:[1, 10, 50], unit:'', v:() => Object.keys((S.ach && S.ach.peers) || {}).length},
@@ -163,6 +163,17 @@ function achDraw(key, scale){
   return null;
 }
 // a gift: given now, or kept for the quay while the first trip is on
+// the long badges' gifts by step (Jonas 17.11.2026, valg A): ×1 for the first step, ×1.5 the second, ×2.5 the third, ×3 from the fourth.
+// Before, every step was ×3, and a first step is often «once» (a trip without harm, a night, a player met): a new game took ten to
+// seventeen in its first hours and the gifts paid three to five times what the fishing did. The money given before stays where it is.
+const ACHL_SCALE = [1, 1.5, 2.5, 3];
+const achLScale = i => ACHL_SCALE[Math.min(Math.max(i, 0), ACHL_SCALE.length - 1)];
+// a gift kept from the first trip (S.ach.owe) has its scale in the save: a long badge's step is given at the step's scale now
+function achOweScale(key, scale){
+  if (achOf(key)) return scale;   // a chapter's milestone first (fs5 reads like the step 5 of «fs»)
+  for (const L0 of ACHL) for (let i = 0; i < L0.tiers.length; i++) if (key === L0.id + i) return achLScale(i);
+  return scale;
+}
 function achGive(key, scale, title){
   const A = achState();
   if (typeof tutOn === 'function' && tutOn()){ A.owe.push([key, scale, title]); return null; }
@@ -190,13 +201,13 @@ function achCheck(quiet){
       if (!A.ch[ch] && achNDone(ch) === achInCh(ch).length && achLive() && !(typeof tutOn === 'function' && tutOn())){ A.ch[ch] = now; achChapter(ch); fresh.push({ch}); if (typeof cloudEv === 'function') cloudEv('ach_ch', {ch}); }
     }
     // the gifts kept from the first trip
-    if (A.owe.length && !(typeof tutOn === 'function' && tutOn())){ const owe = A.owe; A.owe = []; for (const [key, scale, title] of owe){ const g = achGive(key, scale, title); const a = achOf(key); if (a) fresh.push({a, g}); } }
+    if (A.owe.length && !(typeof tutOn === 'function' && tutOn())){ const owe = A.owe; A.owe = []; for (const [key, scale, title] of owe){ const g = achGive(key, achOweScale(key, scale), title); const a = achOf(key); if (a) fresh.push({a, g}); } }
     for (const L0 of ACHL){ const v = L0.v();
       if (!A.lk[L0.id]){ A.lk[L0.id] = 1; if (!A.l[L0.id]){ let k0 = 0; while (k0 < L0.tiers.length && v >= L0.tiers[k0]) k0++; A.l[L0.id] = k0; continue; } }
       const got = A.l[L0.id] || 0; let k = got;
       while (k < L0.tiers.length && v >= L0.tiers[k]) k++;
       if (k > got){ A.l[L0.id] = k; if (!achLive() || A.seeding) continue;
-        for (let i = got; i < k; i++){ const g = L0.nogift ? null : achGive(L0.id + i, 3, L0.n); fresh.push({long:L0, tier:i, g}); } } }   // (nogift: honour only, «Hjelp i havsnød»)
+        for (let i = got; i < k; i++){ const g = L0.nogift ? null : achGive(L0.id + i, achLScale(i), L0.n); fresh.push({long:L0, tier:i, g}); } } }   // (nogift: honour only, «Hjelp i havsnød»)
     if (fresh.length && !quiet && typeof achShow === 'function') achShow(fresh);
   } finally { ACH_BUSY = false; }
 }

@@ -147,6 +147,9 @@ function migrateV2(o){
 function load(){ try { let s = localStorage.getItem(KEY), o = s ? JSON.parse(s) : null;
   if (!o){ s = localStorage.getItem(KEY_V1); o = s ? JSON.parse(s) : null; o = o && o.v === 1 ? migrateV2(o) : null; }
   if (!o || o.v !== 2) return null;
+  // the calendar moved to 2026 on the shared clock (16.11.2026, core/01-world.js calMigrate): the years the save has stored follow, once.
+  // A local build keeps the old calendar and its saves as they are
+  if (WCLOCK.on) calMigrate(o);
   // the 29 ft fibreglass sjark of the kit left with the boats round (Jonas 17.10.2026, docs/batplan.md): a save that owned one gets the 31 ft
   // fibreglass sjark from Blender in her place, the difference waived, and keeps her 8 m right; no save in the cloud had her, local ones may
   for (const v of [o, ...(o.fleet || [])]){ if (v.boat && v.boat.type === 'jukesjark'){ v.boat.type = 'plastsjark'; if (Array.isArray(o.log)) o.log.push({t:o.t || 0, no:'Plastsjarken på 29 fot er byttet ut med plastsjarken på 31 fot, uten mellomlegg.', en:'The 29 ft fibreglass sjark has been replaced by the 31 ft fibreglass sjark, at no cost.'}); } }
@@ -192,7 +195,12 @@ function toastPlace(el){
 }
 // a toast that still stands when the player opens something new in the dock goes (an old «Du har ikke redskap i sjøen.» stayed over the card)
 function toastClear(){ const el = document.getElementById('toast'); if (el){ clearTimeout(toast._t); toast._keep = null; el.classList.remove('on'); } }
+// While the time away is played in (catchUp, CATCH_LEFT, AWAYR in ui/08-actions.js) nothing pops up: the lines, the messages and the
+// warnings of all those minutes stay in the log and the phone's inbox, and «Mens du var borte» tells what happened. Without this the
+// toast queue played them all back one by one after login.
+function awayQuiet(){ return (typeof AWAYR !== 'undefined' && !!AWAYR) || (typeof CATCH_LEFT !== 'undefined' && CATCH_LEFT > 0) || (typeof LANDQ !== 'undefined' && !!LANDQ.away); }
 function toast(msg, ms){
+  if (awayQuiet()) return;
   if (booting()){ (toast._q = toast._q || []).push([msg, ms]); if (toast._q.length > 12) toast._q.shift(); return; }
   // a message breaks the calm (UI 2, U2-4, ui/10c-dock.js CALM): the buttons come back with it, so it can be acted on (the try: a toast
   // before the dock's file has run finds no DOCK yet)

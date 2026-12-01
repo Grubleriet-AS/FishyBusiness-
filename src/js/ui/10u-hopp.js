@@ -69,8 +69,9 @@ function hopHoldTick(){
 }
 // back from Stripe by the browser's own back button with the page kept (bfcache): the payment page was left, the purchase not made
 window.addEventListener('pageshow', e => { if (!e.persisted) return; if (typeof SHOP !== 'undefined') SHOP.busy = false;
-  const hd = S.boat && S.boat.hopHold; if (hd && hd.pay && HOPUI.payAt){ HOPUI.payAt = 0; toast(hopL('Båten ligger stille og venter på betalingen for hoppet. Vil du seile videre, trykk ⏩ og «Avbryt».', 'The boat lies still, waiting for the payment for the hop. To sail on, tap ⏩ and «Cancel».')); } });
-document.addEventListener('visibilitychange', () => { const hd = S.boat && S.boat.hopHold;
+  const hd = S && S.boat && S.boat.hopHold; if (hd && hd.pay && HOPUI.payAt){ HOPUI.payAt = 0; toast(hopL('Båten ligger stille og venter på betalingen for hoppet. Vil du seile videre, trykk ⏩ og «Avbryt».', 'The boat lies still, waiting for the payment for the hop. To sail on, tap ⏩ and «Cancel».')); } });
+// (S is set by the boot after the page is up: hidden or shown before that, there is no hold to end)
+document.addEventListener('visibilitychange', () => { const hd = S && S.boat && S.boat.hopHold;
   if (document.visibilityState === 'hidden' && hd && !hd.pay && !HOPUI.busy){ hopHoldOff(); if (HOPUI.card){ HOPUI.card = false; $('modal').hidden = true; } } });
 // the hop: the screen goes dark first (two frames, so the dark is drawn before the work; a timer too, since a hidden page draws no
 // frames), the map at the stop and the hop (hopGo), then every kind of pack the chart and the 3D view read round the stop, as the start
@@ -118,7 +119,8 @@ function hopVoid(id, why){
   if (typeof cloudRpc === 'function') cloudRpc('hop_void', {id, why:why[1]}).catch(e => console.error(e));
   const no = 'Hoppet ble ikke gjort: ' + why[0] + ' Kjøpet er merket, og pengene betales tilbake.', en = 'The hop was not made: ' + why[1] + ' The purchase is marked, and the money is paid back.';
   log(no, en); toast(hopL(no, en)); if (typeof msg === 'function') msg('Det Store Blå', no, en);
-  if (typeof cloudEv === 'function') cloudEv('hop_void', {id, why:why[1]});
+  // (with what the boat was doing, so the cause of a hop not made can be read from the events; 27.11.2026)
+  if (typeof cloudEv === 'function') cloudEv('hop_void', {id, why:why[1], st:S.boat.status, port:S.boat.port || null, plan:!!S.plan});
   if (typeof save === 'function') save();
 }
 // a hop paid for, when the payment comes (srvApply): made from where the boat is held, at once or as soon as what passes by itself has
@@ -140,3 +142,10 @@ async function hopDeliver(id, d){
   } finally { HOPUI.pend.delete(id); }
 }
 $('hopBtn').onclick = hopOpen;
+// Kaiboden one tap away in 3D (Jonas 16.11.2026; the button over the hop, index.html #kbBtn)
+// (Black Week, 27.11.2026, docs/planer/svart-fredag.md: a gold dot on the button while the pack is sold and the shop is open, till
+// Kaiboden has been opened from here once in this visit; nothing is kept in the save, and it goes by itself at the pack's end)
+if ($('kbBtn')){ const kb = $('kbBtn'); let seen = false;
+  const dot = () => kb.classList.toggle('kb-ny', !seen && packOn(PACKS.blackweek, worldNow()) && shopMode() !== 'off');
+  kb.onclick = () => { seen = true; dot(); if (typeof cloudEv === 'function') cloudEv('shop_view', {pg:'kb3d'}); PHONE.open('kaiboden'); };
+  dot(); setInterval(dot, 20000); }

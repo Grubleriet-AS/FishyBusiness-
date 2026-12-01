@@ -68,8 +68,10 @@
   // process twice in a row (SEA_MIDTRY left behind), is marked (SEA_MID) and starts on the old level 1 next time, without a level bump.
   // The marks from before 05.11.2026 ('u2:no', some of them a second tab's start taken for a crash) give way to one more try; the new
   // mark is 'u2:no2'. #seamid in the address forces it, #sealvl= and #nomid leave it out (the tests of the old levels).
+  // Microsoft's basic renderer (WARP: Direct3D drawn by the CPU, a Windows PC with no GPU driver) lost its context on the middle sea,
+  // start after start (klynge:17e72b4c, 17.-22.11.2026), and the old level 1 came through after it: it goes there at once.
   const SEA_MID = 'dsb_sea_mid', SEA_MIDTRY = 'dsb_sea_midtry'; let seaMidTry = false;
-  const seaMidOn = () => { if (/seamid/.test(location.hash)) return true; if (/sealvl=|nomid/.test(location.hash)) return false;
+  const seaMidOn = () => { if (/seamid/.test(location.hash)) return true; if (/sealvl=|nomid/.test(location.hash) || /Basic Render/i.test(GPU)) return false;
     try { return localStorage.getItem(SEA_MID) !== SEA_VER + ':no2'; } catch (e){ return true; } };
   const seaMidFailed = why => { seaMidTry = false; if (/seamid/.test(location.hash)) return;
     try { localStorage.setItem(SEA_MID, SEA_VER + ':no2'); localStorage.removeItem(SEA_MIDTRY); } catch (e){} goneSet(SEA_MIDGONE, 0);
@@ -102,6 +104,16 @@
       let want2 = !/gl1/.test(location.hash) && typeof WebGL2RenderingContext !== 'undefined'; try { if (!/gl2/.test(location.hash) && localStorage.getItem(GL1_KEY) === GL1_VER) want2 = false; } catch (e){}
       gl = ctxTry({antialias:true, alpha:false, powerPreference:'high-performance'}) || ctxTry({antialias:false, alpha:false}) || ctxTry({alpha:false, failIfMajorPerformanceCaveat:false}) || ctxTry(undefined);
       GL2 = !!gl && typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+      // (what the GPU holds of ours, roughly: the buffers' and textures' bytes as they are uploaded and deleted, for the crash report;
+      // Safari gives the page no memory figure, and the iPhones that end the page are the ones we know least about, 17.11.2026)
+      if (gl && !gl.__mem){ gl.__mem = true; const sz = new WeakMap(), M = GLMEM; let cur = null;
+        const bb = gl.bindBuffer.bind(gl), bd = gl.bufferData.bind(gl), db = gl.deleteBuffer.bind(gl), ti = gl.texImage2D.bind(gl), dt = gl.deleteTexture.bind(gl), bt = gl.bindTexture.bind(gl); let tcur = null;
+        gl.bindBuffer = (t, x) => { cur = x; return bb(t, x); };
+        gl.bufferData = function(t, d, u){ const n = typeof d === 'number' ? d : d && d.byteLength || 0; if (cur){ M.b += n - (sz.get(cur) || 0); sz.set(cur, n); } return bd.apply(null, arguments); };
+        gl.deleteBuffer = x => { if (x && sz.has(x)){ M.b -= sz.get(x); sz.delete(x); } return db(x); };
+        gl.bindTexture = (t, x) => { tcur = x; return bt(t, x); };
+        gl.texImage2D = function(){ const a = arguments, n = a.length >= 9 ? (a[3] || 0) * (a[4] || 0) * 4 : a[5] && a[5].width ? a[5].width * a[5].height * 4 : 0; if (tcur && a[1] === 0){ M.t += n - (sz.get(tcur) || 0); sz.set(tcur, n); } return ti.apply(null, a); };
+        gl.deleteTexture = x => { if (x && sz.has(x)){ M.t -= sz.get(x); sz.delete(x); } return dt(x); }; }
       // WebGL 1's extensions that WebGL 2 has in its core: asked for by name as before (the trees, the near field, the turbines, the
       // 32-bit indices, the derivatives), they answer with the core functions
       if (GL2 && !gl.__x2){ gl.__x2 = true; const ge = gl.getExtension.bind(gl);
@@ -123,9 +135,10 @@
         // a lost context: the view stops; lost before it was ready (a phone short of memory, or a GPU process that restarted), it
         // starts again when the browser gives the context back
         glWatch = true; let wasReady = false;
-        canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); wasReady = ready; ready = false; failed = true; GLOK = false; show(false);
-          // (on the middle sea the level stays: the next start leaves the middle sea out)
-          if (!wasReady && stage === 'shadere' && seaMidTry){ seaMidFailed('konteksten mistet');
+        canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('gl-mistet', ready ? 1 : 0); } catch (e2){} wasReady = ready; ready = false; failed = true; GLOK = false; show(false);
+          // (on the middle sea the level stays: the next start leaves the middle sea out; the loss is seen, so the try mark goes too, or
+          // the next start would take it for a try that never came back, klynge:c25c6d05)
+          if (!wasReady && stage === 'shadere' && seaMidTry){ seaMidFailed('konteksten mistet'); seaTryMark(false);
             failWhy = S.lang === 'en' ? 'the graphics driver gave up while starting. Reload the page and the game tries a simpler sea' : 'grafikkdriveren ga opp under oppstarten. Last siden på nytt, så prøver spillet en enklere sjø'; }
           else if (!wasReady && stage === 'shadere' && seaLvl < 2){ try { localStorage.setItem(SEA_KEY, String(seaLvl + 1)); } catch (e2){} if (seaLvl === 0) seaReSet('no');
             failWhy = S.lang === 'en' ? 'the graphics driver gave up while starting. Reload the page and the game tries a simpler sea' : 'grafikkdriveren ga opp under oppstarten. Last siden på nytt, så prøver spillet en enklere sjø';
@@ -133,7 +146,7 @@
           else { failWhy = 'WebGL-konteksten ble mistet'; if (wasReady) qmDown('kontekst'); qmAlive(false); if (wasReady && typeof cloudErr === 'function') cloudErr('3D konteksten mistet under spill · ' + GPU + ' · ' + glDiag(), 'view3d', ''); } });
         // lost in play, every buffer, texture and program is gone with it: the game saves and loads the page again, which builds them
         // anew, at most once in ten minutes (sessionStorage), so a driver that keeps failing does not reload the page over and over
-        canvas.addEventListener('webglcontextrestored', () => { if (!wasReady){ failed = false; failWhy = ''; glErr = null; if (ASK3D) show(true); return; }   // (lost in the letter's prep: init makes it all again when asked)
+        canvas.addEventListener('webglcontextrestored', () => { try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('gl-tilbake'); } catch (e2){} if (!wasReady){ failed = false; failWhy = ''; glErr = null; if (ASK3D) show(true); return; }   // (lost in the letter's prep: init makes it all again when asked)
           let last = 0; try { last = +sessionStorage.getItem('dsb_gl_reload') || 0; } catch (e){}
           if (Date.now() - last > 600000){ try { sessionStorage.setItem('dsb_gl_reload', String(Date.now())); } catch (e){}
             toast(S.lang === 'en' ? 'The 3D view was lost. The game is saved and loads again …' : '3D-visningen ble borte. Spillet lagres og lastes på nytt …');

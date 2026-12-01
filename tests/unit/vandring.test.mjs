@@ -52,10 +52,12 @@ export default function (t){
 
   // the ocean fleet's species: not for the player (SHELL, ALLSP and PLAYSP share SP's const line, so they are asked for by name)
   const SHELL = K.get('SHELL'), ALLSP = K.get('ALLSP'), PLAYSP = K.get('PLAYSP');
-  for (const sp of ['sild', 'makrell', 'snokrabbe']){
+  for (const sp of ['sild', 'snokrabbe']){
     t.ok(K.SPECIES[sp].npc && !K.SP.includes(sp) && !SHELL.includes(sp) && !PLAYSP.includes(sp) && K.spCatchable(sp, H(7, 15)) === false,
       `${sp} kan ikke fiskes av spilleren (ikke i SP, SHELL eller Fiskeguiden, spCatchable nei)`);
   }
+  // the mackerel is the player's from MK1 (steg 178, 01.12.2026), and keeps its place among them (ocean)
+  t.ok(K.SPECIES.makrell.ocean && K.SP.includes('makrell') && PLAYSP.includes('makrell') && K.spCatchable('makrell', H(7, 15)), 'makrellen kan fiskes av spilleren fra MK1, og står på sin gamle plass');
   // they are last in ALLSP, so no other species' seeds move: the crab is still the ninth, the Greenland halibut right before them
   t.eq(ALLSP.slice(-4), ['blakveite', 'sild', 'makrell', 'snokrabbe'], 'de nye artene ligger sist i ALLSP, etter blåkveita');
   t.eq(ALLSP.indexOf('krabbe'), 8, 'krabben er fortsatt den niende');

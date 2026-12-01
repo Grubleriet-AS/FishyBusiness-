@@ -16,7 +16,7 @@
     // (D4: the tabs Redskap (with the rig), Last, Mannskap og drift, and the boat; «Lasterom» is «Last», for many boats carry the fish in
     // tubs on deck, Jonas 13.11.2026. A link to the old tab «rigg» lands on Redskap)
     if (sub.beholdning === 'rigg') sub.beholdning = 'gear';
-    const tab = sub.beholdning || 'gear', head = subs('beholdning', [['gear', 'Redskap', 'Gear'], ['last', 'Last', 'Catch'], ['crew', 'Mannskap og drift', 'Crew and plan'], ['boat', 'Båten', 'The boat']]);
+    const tab = sub.beholdning || 'gear', head = subs('beholdning', [['gear', 'Redskap', 'Gear'], ['last', 'Last', 'Catch'], ['crew', 'Mannskap og drift', 'Crew and plan'], ['boat', 'Båten', 'The boat']]).replace('class="ph-sub"', 'class="ph-sub ob-tabs"');
     if (tab === 'last') return head + last();
     if (tab === 'boat') return head + fartoy('min');
     if (tab === 'crew') return head + crewTab();
@@ -30,13 +30,16 @@
   function crewTab(){
     // (D4, Jonas 13.11.2026 «Enig»: the work aboard with the plan's line, and the way to those signed on (shares, dismissal, a quarrel
     // to answer: the Ansatte page), first with a quarrel aboard, else last. Nobody is listed twice on the tab, so the list of those signed
-    // on is a page behind its button. The crew exchange is in Bygd, and only for hiring. The plan itself is still a page of its own: its
-    // wizard, the chart and the company's warnings go back to it; it moves in here in the rest of D4)
+    // on is a page behind its button. The crew exchange is in Bygd, and only for hiring. The plan stands under them (the rest of D4,
+    // 14.11.2026): the Driftsplan app, the chart's «Ferdig», the company's warnings and the wizard land on it here (DOCK.open 'drift').
+    // Another boat's plan opens as her own page from the row under it, for Om bord is the boat you follow)
     const q = !!S.cevt, card = '<div class="ph-c" style="padding-' + (q ? 'bottom' : 'top') + ':0"><div class="ph-card' + (q ? ' conflict' : '') + '"><h4>' + L('Ansatte', 'Employees') + '</h4><p class="ph-note">' +
       (q ? '<b>' + L('Uløst krangel om bord.', 'Unresolved quarrel aboard.') + '</b> ' + L('Svar under Ansatte.', 'Answer under Employees.') : L('Hvem som er mønstret på, lott og oppsigelse. Nye folk ansetter du i Mannskapsbørsen under Bygd.', 'Who is signed on, shares and dismissal. New hands are hired at the crew exchange under Village.')) + '</p>' +
       '<button class="ph-btn' + (q ? ' p' : '') + '" data-pa="open" data-a="mannskap">' + L('Ansatte', 'Employees') + '</button></div></div>';
-    const w = PAGES().arbeid();
-    return q ? card + w : w + card;
+    const w = WORK.page(), others = (S.fleet || []).filter(v => v.id !== S.cur),
+      plan = PLAN2UI.page() + (others.length ? '<div class="ph-c" style="padding-top:0"><div class="ph-card"><h4>' + L('Driftsplanen for de andre båtene', 'The plans of the other boats') + '</h4><div class="ops-days">' +
+        others.map(v => '<button class="ph-btn alt" data-pa="p2-other" data-id="' + v.id + '">' + String(vget(v, 'boatName')).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]) + '</button>').join('') + '</div></div></div>' : '');
+    return (q ? card + w : w + card) + plan;
   }
   function logg(){ return '<div class="ph-panel">' + panelLog() + '</div>'; }
   // Innstillinger in tabs (Jonas 16.11.2026: «Kan du fikse innstillinger-siden slik at den har faner øverst og ser mer proff ut?»): Spill,
@@ -45,6 +48,29 @@
   // The graphics (PGFX, view3d/00-head.js, kept on the device): the level first, then what applies at once, then what needs the 3D view
   // started again (gfxPend holds those until «Bruk»).
   let gfxPend = null;
+  // the game's own channels (Jonas 16.11.2026: «Kan du legge inn link til discord, tiktok, instagram, facebook og sånne ting noen steder?
+  // Jeg tenker vi må ha en socials-side med linker»): the Fellesskap app and a line in «Om spillet». A channel without its address is
+  // left out, so a new one is one line here
+  const SOCIAL = [
+    {k:'discord', n:'Discord', url:'https://discord.gg/zHej7f8j6', no:'Snakk med andre skippere, meld feil og få nytt først.', en:'Talk with other skippers, report bugs and hear the news first.', c:'#5865f2',
+      ic:'<path d="M8.5 7.5c2.3-.7 4.7-.7 7 0M7 16.5c3.2 1.3 6.8 1.3 10 0M8.2 7.6C6.6 10 5.9 12.7 6 15.8c1 .9 2.1 1.5 3.3 1.9l.8-1.5M15.8 7.6c1.6 2.4 2.3 5.1 2.2 8.2-1 .9-2.1 1.5-3.3 1.9l-.8-1.5"/><circle cx="9.7" cy="12.6" r="1.1"/><circle cx="14.3" cy="12.6" r="1.1"/>'},
+    {k:'tiktok', n:'TikTok', url:'https://www.tiktok.com/@det.store.bla', no:'Klipp fra kysten og fra det som bygges.', en:'Clips from the coast and from what is being built.', c:'#111',
+      ic:'<path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.4 2.4 2 4 4.5 4.2"/>'},
+    {k:'instagram', n:'Instagram', url:'https://www.instagram.com/detstorebla.no/', no:'Bilder fra spillet og fra kysten.', en:'Pictures from the game and the coast.', c:'#c13584',
+      ic:'<rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.2" r=".9"/>'},
+    {k:'facebook', n:'Facebook', url:'', no:'Nyheter og samtaler med andre spillere.', en:'News and talk with other players.', c:'#1877f2',
+      ic:'<path d="M14.5 20v-7h2.3l.4-2.8h-2.7V8.6c0-.8.3-1.3 1.4-1.3h1.4V4.8c-.3 0-1.1-.1-2.1-.1-2.1 0-3.5 1.3-3.5 3.6v1.9H9.4V13h2.3v7"/>'},
+    {k:'youtube', n:'YouTube', url:'', no:'Lengre videoer og veiledninger.', en:'Longer videos and guides.', c:'#ff0000',
+      ic:'<rect x="3" y="6" width="18" height="12" rx="3.5"/><path d="M10.5 9.5v5l4.3-2.5z"/>'}];
+  const socialOn = () => SOCIAL.filter(s => /^https:\/\//.test(s.url));
+  const socialSvg = s => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + s.ic + '</svg>';
+  function fellesskap(){
+    const on = socialOn(), d = on.find(s => s.k === 'discord');
+    return '<div class="ph-c">' + (d ? '<div class="ph-card so-hero"><h4>' + L('Bli med i fellesskapet', 'Join the community') + '</h4><p class="ph-note">' + L('Det Store Blå blir til mens du spiller. På Discord møter du de andre skipperne, får hjelp, melder fra om feil og hører det nye først.', 'Det Store Blå is being made while you play. On Discord you meet the other skippers, get help, report bugs and hear the news first.') + '</p>' +
+      '<a class="ph-btn p so-btn" style="background:' + d.c + '" href="' + d.url + '" target="_blank" rel="noopener">' + socialSvg(d) + L('Åpne Discord', 'Open Discord') + '</a></div>' : '') +
+      '<div class="ph-card"><h4>' + L('Følg Det Store Blå', 'Follow Det Store Blå') + '</h4>' + on.map(s => '<a class="so-row" href="' + s.url + '" target="_blank" rel="noopener"><span class="so-ic" style="background:' + s.c + '">' + socialSvg(s) + '</span><span class="so-t"><b>' + s.n + '</b><small>' + L(s.no, s.en) + '</small></span><span class="so-go">›</span></a>').join('') + '</div>' +
+      '<p class="ph-note" style="padding:0 4px">' + L('Lenkene åpnes i en ny fane. Spillet går videre her.', 'The links open in a new tab. The game goes on here.') + '</p></div>';
+  }
   const GFX_OFF = [['trees', 'Trær og vind i trærne', 'Trees and wind in the trees'], ['life', 'Fugler, dyr og liv på land', 'Birds, animals and life ashore'], ['foam', 'Skum og brottsjø', 'Foam and breaking seas'],
     ['fft', 'Detaljerte bølger', 'Detailed waves'], ['shore', 'Strand, skjær og småbåthavner', 'Beaches, skerries and marinas'], ['sun', 'Solglitter og skyskygger', 'Sun glitter and cloud shadows']];
   function innstGfx(){
@@ -76,14 +102,19 @@
       .map(([k, l]) => '<button class="' + (tab === k ? 'on' : '') + '" data-pa="sub" data-s="' + k + '">' + l + '</button>').join('') + '</div>';
     // (Jonas 16.11.2026: the map's credit line is gone from the 3D view, so the sources are one tap away for every player, not only a guest)
     const legal = '<div class="ph-card"><h4>' + L('Om spillet', 'About the game') + '</h4><p class="ph-note">' + [['kilder', 'Kilder og kartdata', 'Sources and map data'], ['vilkar', 'Vilkår', 'Terms'], ['personvern', 'Personvern', 'Privacy'], ['kontakt', 'Kontakt', 'Contact']]
-      .map(([f, no, en]) => '<a href="' + f + '.html" target="_blank" rel="noopener">' + L(no, en) + '</a>').join(' · ') + '</p><p class="ph-note">' + L('Kartdata © Kartverket, Mapzen (CC BY) og © OpenStreetMap-bidragsytere (ODbL).', 'Map data © Kartverket, Mapzen (CC BY) and © OpenStreetMap contributors (ODbL).') + '</p></div>';
+      .map(([f, no, en]) => '<a href="' + f + '.html" target="_blank" rel="noopener">' + L(no, en) + '</a>').join(' · ') + '</p><p class="ph-note">' + L('Følg oss: ', 'Follow us: ') + socialOn().map(s => '<a href="' + s.url + '" target="_blank" rel="noopener">' + s.n + '</a>').join(' · ') + '</p><p class="ph-note">' + L('Kartdata © Kartverket, Mapzen (CC BY) og © OpenStreetMap-bidragsytere (ODbL).', 'Map data © Kartverket, Mapzen (CC BY) and © OpenStreetMap contributors (ODbL).') + '</p></div>';
     let body = '';
     if (tab === 'spill') body = '<div class="ph-card ph-set"><h4>' + L('Språk', 'Language') + '</h4><div class="ph-lbl">' + (S.lang === 'no' ? 'Norsk' : 'English') + '<button class="ph-btn alt" data-pa="lang" style="margin:0">' + (S.lang === 'no' ? 'English' : 'Norsk') + '</button></div></div>' +
+      // (steg 152) «Vis alt»: the pages show everything at once, as before the stages, or what belongs to where the player has come first
+      '<div class="ph-card"><h4>' + L('Kvote, Regler og Båthandel', 'Quota, Rules and the boat market') + '</h4><div class="ph-sub"><button class="' + (stAll() ? '' : 'on') + '" data-pa="visAlt" data-v="0">' + L('Det viktigste først', 'The essentials first') + '</button><button class="' + (stAll() ? 'on' : '') + '" data-pa="visAlt" data-v="1">' + L('Vis alt', 'Show all') + '</button></div><p class="ph-note">' + L('«Det viktigste først» legger det du ikke trenger ennå, under «Mer» på samme side. Ingenting er låst.', '«The essentials first» puts what you do not need yet under «More» on the same page. Nothing is locked.') + '</p></div>' +
       '<div class="ph-card"><h4>HUD</h4><div class="ph-sub"><button class="' + (S.settings.hudOff ? '' : 'on') + '" data-pa="hudShow" data-v="1">' + L('Vis HUD', 'Show HUD') + '</button><button class="' + (S.settings.hudOff ? 'on' : '') + '" data-pa="hudShow" data-v="0">' + L('Skjul HUD', 'Hide HUD') + '</button></div><p class="ph-note">' +
       L('Statusboksen, den lille kartplotteren og kompasset. Hver boks kan også minimeres til en tynn stripe med «–» i hjørnet.', 'The status box, the little chart plotter and the compass. Each box can also be folded to a thin strip with «–» in its corner.') + '</p></div>' +
+      // (01.12.2026) the screen kept on while the game is shown (ui/10e-wake.js), a setting of this device
+      '<div class="ph-card"><h4>' + L('Skjermen', 'The screen') + '</h4><div class="ph-sub"><button class="' + (wakeOn() ? 'on' : '') + '" data-pa="wakeSet" data-v="1">' + L('Alltid på', 'Always on') + '</button><button class="' + (wakeOn() ? '' : 'on') + '" data-pa="wakeSet" data-v="0">' + L('Som telefonen', 'As the phone') + '</button></div><p class="ph-note">' +
+      (wakeOK() ? L('Skjermen slukner ikke mens spillet er oppe. Gjelder bare denne enheten.', 'The screen does not go dark while the game is open. This device only.') : L('Nettleseren her kan ikke holde skjermen på.', 'The browser here cannot keep the screen on.')) + '</p></div>' +
       '<div class="ph-card"><h4>' + L('Hjemsted', 'Home') + '</h4>' + kv(L('Holder til i', 'Based in'), (portById(S.home || HOME0) || PORTS[0]).name) +
         (S.moved ? '<p class="ph-note">' + L('Du har valgt nytt hjemsted.', 'You have chosen a new home.') + '</p>' : '<button class="ph-btn alt" data-pa="move">' + L('Velg et annet hjemsted langs kysten', 'Choose another home along the coast') + '</button><p class="ph-note">' + L('Én gang. Fars naust og hjemhavna blir der, men båten flyttes ikke. Du seiler dit selv.', 'Once. Father’s boathouse and your home harbour go there, but the boat is not moved: you sail there yourself.') + '</p>') + '</div>' +
-      '<div class="ph-card ph-set"><h4>' + L('Sikkerhet', 'Safety') + '</h4><label>' + t('auto') + chk('setAuto', S.settings.autoOn) + '</label><label><span>' + L('Snu ved', 'Turn back at') + ' <output id="autoWOut">' + S.settings.autoW + ' m/s</output></span><input type="range" min="6" max="20" step="1" value="' + S.settings.autoW + '" id="autoW"' + (S.settings.autoOn ? '' : ' disabled') + '></label>' + '<label><span>' + t('auto_to') + '</span><select id="autoTo"' + (S.settings.autoOn ? '' : ' disabled') + '><option value="near"' + (S.settings.autoTo !== 'home' ? ' selected' : '') + '>' + t('auto_near') + '</option><option value="home"' + (S.settings.autoTo === 'home' ? ' selected' : '') + '>' + t('auto_home') + '</option></select></label>' + '<p class="ph-note">' + t('auto_n') + '</p></div>';
+      '<div class="ph-card ph-set"><h4>' + L('Sikkerhet', 'Safety') + '</h4><p class="ph-note">' + (BOAT.cls === 'hav' ? L('Over grensene sine ligger skipet på været der det er.', 'Over her limits the ship lies to where she is.') : L('Båten går i ly av seg selv når sjøen der hun er, når ' + fmt(seaLim(), 1) + ' m, nær grensen hun tåler. Vind alene stopper henne ikke.', 'The boat runs for shelter by herself when the sea where she is reaches ' + fmt(seaLim(), 1) + ' m, near what she can take. Wind alone does not stop her.')) + '</p></div>';
     else if (tab === 'grafikk') body = innstGfx();
     else if (tab === 'lyd') body = '<div class="ph-card"><h4>' + L('Lyd', 'Sound') + '</h4><div class="ph-sub">' + [[0, L('Av', 'Off')], [0.25, '25 %'], [0.5, '50 %'], [0.75, '75 %'], [1, '100 %']].map(([v, l]) => { const cur = S.settings.sound === false ? 0 : (S.settings.vol == null ? 0.6 : S.settings.vol); return '<button class="' + (Math.abs(cur - v) < 0.13 ? 'on' : '') + '" data-pa="snd" data-v="' + v + '">' + l + '</button>'; }).join('') + '</div><p class="ph-note">' +
       L('Motor, sjø, vind og regn, måker, og arbeidet i havna og om bord. Lyden starter når du trykker på skjermen.', 'Engine, sea, wind and rain, gulls, and the work in the harbour and aboard. The sound starts when you touch the screen.') + '</p></div>' +

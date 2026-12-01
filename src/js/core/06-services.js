@@ -90,7 +90,7 @@ function rumourAt(pt, H){
   // (where no ground near has a species in the month, as by Båtsfjord in March with four grounds for the summer: the jig's species on
   // the grounds all the same, so a round that drew the rumour is not for nothing; the sea's own density knows the season)
   for (const all of [false, true]){ let best = null, bv = 0;
-    for (const q of near) for (const sp of all ? FELTW.jig : Object.keys(q.g.sm)){ if ((!all && !((q.g.sm[sp] >> mo) & 1)) || !SPECIES[sp] || SPECIES[sp].npc || !feltLawful(sp, q.p, H)) continue;
+    for (const q of near) for (const sp of all ? FELTW.jig : Object.keys(q.g.sm)){ if ((!all && !((q.g.sm[sp] >> mo) & 1)) || !SPECIES[sp] || SPECIES[sp].npc || SPECIES[sp].ocean || !feltLawful(sp, q.p, H)) continue;
       let v = 0; try { v = density(sp, q.p, H) * price(land, sp, H); } catch (e){ continue; }   // (a block not loaded: leave the ground)
       if (v > bv){ bv = v; best = {f:q.f, n:q.n, sp, p:q.p}; } }
     if (best) return best; }
@@ -234,6 +234,9 @@ function depart(){
   // from the quay the lines come in first; the boat moves when they are aboard
   if (b.status === 'port'){ b.status = 'unmooring'; b.castUntil = S.t + CAST_MIN; } else { b.status = 'sailing'; b.port = null; }
   turDepart();   // when she will be there, and a word about the trip (09g-turer.js)
+  // Autonav 2.0 behind #autonav2: the plan onto checked banes while the lines come in (17d-styr.js). Only where the search can be
+  // waited for: the boat the player is aboard, and not while time away is played (the minutes do not wait for it)
+  if (S.plan && planOn() && meAboard() && !(typeof LANDQ !== 'undefined' && LANDQ.away)) styrPlan(S.plan);
   return true;
 }
 // jobs: yard service, fitting equipment (the old «Klargjøring til neste tur» jobs, 'prep', were taken out 08.10.2026: the gear's own wear and service replace them)
@@ -257,6 +260,8 @@ function finishJob(j){
     // the boat may have been traded for one the equipment does not suit while it waited: the yard pays back
     // (j.kr: what was paid for it, OPP2: a reel bought at a tier costs more than EQUIP's price; an older job has only the price)
     if (!equipFits(j.k, b.type)){ const back = j.kr || E.price; book('redskap', back, 'Tilbakebetalt: ' + E.name.no, 'Paid back: ' + E.name.en); log(E.name.no + ' passer ikke denne båten. Verkstedet betalte tilbake ' + kr(back) + '.', E.name.en + ' does not suit this vessel. The yard paid back ' + kr(back) + '.'); }
+    // (a reel more than she has places for, bought before buyGate counted the ones being fitted, tilbakemelding 377: paid back)
+    else if (E.multi && (S.equip[j.k] || 0) >= ((VESSELS[b.type] || {}).jukseMax || 0)){ const back = j.kr || E.price; book('redskap', back, 'Tilbakebetalt: ' + E.name.no, 'Paid back: ' + E.name.en); log('Båten har ikke plass til flere. ' + E.name.no + ' er betalt tilbake med ' + Math.round(back) + ' kr.', 'The boat has no room for more. The ' + E.name.en + ' was paid back, NOK ' + Math.round(back) + '.'); }
     else { if (E.multi) S.equip[j.k] = (S.equip[j.k] || 0) + 1; else S.equip[j.k] = true; applyVessel(); log('Montert: ' + E.name.no + '.', 'Fitted: ' + E.name.en + '.'); if (hooks.onEquip) hooks.onEquip(); } }
   else if (j.kind === 'repair'){ if (typeof hullMended === 'function') hullMended(j); else b.damage = 0; log('Skroget er reparert.', 'The hull is repaired.'); }
   else if (j.kind === 'eng'){ b.engLv = j.lv; applyVessel(); log('Ny motor montert: ' + BOAT.hp + ' hk, ' + fmt(BOAT.vmax, 1) + ' knop.', 'New engine fitted: ' + BOAT.hp + ' hp, ' + fmt(BOAT.vmax, 1) + ' knots.'); }

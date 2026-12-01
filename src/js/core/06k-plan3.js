@@ -23,7 +23,7 @@ const DRP3 = {
   // the ranking step 134 gives you skills), how far the reading misses (the log's spread at experience 1 and 5), a haul under this share of
   // the field's first sends the boat searching again, the basic sounder's four steps, the most candidates in a ring, and the steps the
   // straight hops are checked in (km: land every 10 m, the depth every 40 m)
-  sok:{meErf:1.5, sig:[0.9, 0.12], bad:0.5, levels:4, cand:36, land:0.01, deep:0.04}};
+  sok:{sig:[0.9, 0.12], bad:0.5, levels:4, cand:36, land:0.01, deep:0.04}};
 // the gear's key in DRP3 for the boat and her rig: the autoline and the snow crab vessel have their own
 function plan3GearKey(rig){
   if (rig === 'line' && typeof autoL === 'function' && BOAT && BOAT.autoHooks && autoL()) return 'auto';
@@ -124,9 +124,12 @@ function plan3Rhythm(o){
   return 'day';
 }
 // the weather: «Vanlig» as this boat takes it (the page's presets before, clamped to her own limits; GUI review F5)
+const P3_NOWIND = 99;
 function plan3Wx(){
   if (BOAT.cls === 'hav'){ const W = DRP2.hav.wx.normal; return {wind:Math.min(W.wind, Math.round(windLim())), hs:Math.min(W.hs, Math.round(seaLim() * 10) / 10)}; }
-  return {wind:Math.min(13, Math.round(BOAT.risk[2] || 20)), hs:Math.min(2.5, Math.round(BOAT.risk[1] * 0.95 * 10) / 10)};
+  // (the coast's boats: the sea is the limit, not the wind; Jonas 17.11.2026: «Jeg tenker at vinden ikke skal være en hindring, bare
+  // bølger». P3_NOWIND is a wind no forecast reaches, so every wind check of the engine lets her go and only the sea holds her)
+  return {wind:P3_NOWIND, hs:Math.min(2.5, Math.round(BOAT.risk[1] * 0.95 * 10) / 10)};
 }
 // the skipper and the mate when you are not aboard: the two with the most experience and seamanship aboard, when none are named. The
 // plan names them; the player can change them on the Crew page as before
@@ -167,7 +170,7 @@ function plan3Derive(o, spots){
 function plan3Apply(o){
   if (isBerth(o.home)) havnHold(o.home);
   if (o.bait && BAITS[o.bait] && S.pgear) S.pgear.baitPref = o.bait;
-  if (o.rig === 'juksa' && o.tackle) S.target = o.tackle === 'kveite' && S.boat.kgear ? 'kveite' : (S.target === 'kveite' ? null : S.target);
+  if (o.rig === 'juksa' && o.tackle) S.target = o.tackle === 'kveite' && S.boat.kgear ? 'kveite' : (S.target === 'kveite' ? null : S.target === 'hoyt' || S.target === 'makrell' ? 'mix' : S.target);   // (AR2: the plan's «Markkroker» is the plain jig, which its search weighs the places for (plan3Take); a boat left on «høyt i sjøen» would bring home under half without the plan saying why)
   if (rigOf() !== o.rig){ const w = rigSet(o.rig); if (w) return w[0]; }
   return null;
 }
@@ -222,14 +225,15 @@ function plan3Retire(o){
 // the sounder the plan reads with: the best the boat has (the settings only turn the picture off; 12-heat.js heatTier)
 function plan3Tier(){ const e = S.equip || {}; return e.sonar ? 'sonar' : e.chirp ? 'chirp' : 'basic'; }
 const P3TIER = {basic:['ekkoloddet', 'the echo sounder'], chirp:['CHIRP-ekkoloddet', 'the CHIRP sounder'], sonar:['sonaren', 'the sonar']};
-// who reads the picture: you when you are aboard (a fixed low experience until the ranking step 134), else the skipper; an ocean vessel's
+// who reads the picture: you when you are aboard (your experience, the ceiling of your level: fsErf, RANK1-a), else the skipper; an ocean vessel's
 // teams have a skipper of their own (H2b) of middling experience
 function plan3Reader(){
   // (the ocean vessel's teams have their own skipper on the bridge, H2b: he reads it, also with you aboard; DP3-4)
   if (p2Lag()) return {erf:3, who:gL('skipperen', 'the skipper')};
-  if (meAboard()) return {erf:DRP3.sok.meErf, who:null};
+  // (you read it with your own experience: the ceiling of your level, RANK1-a in 09e-fartstid.js; 1.5 with no sea time, as before it)
+  if (meAboard()) return {erf:fsErf(), who:null};
   const sk = actingSkipper(); if (sk && sk.attr) return {erf:sk.attr.erf, who:sk.name};
-  return {erf:DRP3.sok.meErf, who:null};
+  return {erf:fsErf(), who:null};
 }
 // how far the reading misses: the spread of its log, from experience 1 to 5
 const plan3Sig = erf => { const [a, b] = DRP3.sok.sig; return a + (b - a) * clamp((erf - 1) / 4, 0, 1); };
@@ -250,7 +254,7 @@ function plan3Truth(p, H, take, den){ den = den || density; let v = 0; for (cons
 // so it reads them half a soak ahead
 function plan3See(p, H, tier, take, den, ahead){
   den = den || density; const T = HEAT.tiers[tier] || HEAT.tiers.basic, cs = T.cs, c = {x:(Math.floor(p.x / cs) + 0.5) * cs, y:(Math.floor(p.y / cs) + 0.5) * cs};
-  if (!T.pick){ let v = 0; for (const sp of SP) v += den(sp, c, H); return v; }
+  if (!T.pick){ let v = 0; for (const sp of SP) if (!SPECIES[sp].ocean) v += den(sp, c, H); return v; }   // (not the mackerel: the plan fishes the plain jig, MK1)
   return plan3Truth(c, tier === 'sonar' ? H + (ahead || 0) : H, take, den);
 }
 // a straight hop in clean water (land every 10 m, the depth at the lowest water of the fortnight every 40 m, as plan2LegOk reads a leg)

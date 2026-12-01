@@ -76,7 +76,12 @@ async def main():
         r = await pg.evaluate("""async () => { PHONE.open('redskap'); PHONE.show(false);
           setTimeout(() => { throw new Error('cloudtest boom'); }, 0); await new Promise(res => setTimeout(res, 300));
           await cloudFlush(false);
-          runAground({...S.boat.pos}); await cloudFlush(true);
+          runAground({...S.boat.pos});
+          // the blows and the collisions (17.11.2026): a quay at 2.2 knots and another vessel at 3.3 go up; a vessel's own blow by hullHit
+          // ('båt', counted by sjvBlow) and a touch under a knot do not
+          hullHit(2.2, 500, 'kai'); hullHit(2, 500, 'båt'); hullHit(0.5, 50, 'molo');
+          try { sjvBlow({id:'cloudtest', name:'Test', p:{x:S.boat.pos.x + 0.005, y:S.boat.pos.y}, hd:0, v:1, L:10}, 3.3, 5000, S.t / 60, {p:{...S.boat.pos}, hd:0, v:2}); } catch (e){ console.log('sjvBlow', e); }
+          await cloudFlush(true);
           S.lastReal = Date.now(); save(); CLOUD.lastSave = 0; await cloudSaveSoon();
           (PHONE.open('innst'), PHONE.dact('innst', 'sub', {s:'konto'}), PHONE.render()); const card = document.body.innerText.includes('jonas@test.no'); PHONE.show(false);
           PHONE.open('home'); const admIcon = !!document.querySelector('#phView [data-a=admin]'); PHONE.open('admin'); const admApp = PHONE.app === 'admin'; PHONE.show(false);
@@ -88,11 +93,18 @@ async def main():
         check(first == ['tm_hello', 'save_get'] and all(c[2] == 'Bearer tok_test' for c in calls if c[0] != 'tm_perf' and not anon_sp(c) and not c[0].startswith('push-send') and not (c[0].startswith('shop-checkout') and not c[1])), 'signed in, the game starts after hello and the save check, with the WorkOS token', first)
         check(cons == [{'yes': True, 'birth_year': 1990}] and r['consent'] and closed, 'the consent is asked once with the year of birth, the yes is sent and «Ja, del» closes the dialog', {'calls': cons, 'closed': closed})
         check('start' in ev and 'redskap' in apps and 'aground' in ev and len(batches) >= 2 and last.get('active_s', -1) >= 0 and last.get('meta', {}).get('boat'), 'the events go up in batches with the session and the game state', {'ev': ev[:12], 'meta': last.get('meta')})
+        hits = [(e['k'], e['d'].get('k'), e['d'].get('kn'), e['d'].get('how')) for bt in batches for e in bt.get('evs', []) if e['k'] in ('hit', 'clash')]
+        check(hits == [('hit', 'kai', 2.2, 'drift'), ('clash', 'npc', 3.3, 'drift')] and all('x' in e['d'] and 'boat' in e['d'] for bt in batches for e in bt.get('evs', []) if e['k'] in ('hit', 'clash')),
+              'a blow against a quay and a collision with another vessel go up as events with where, the boat, the speed and who steered; a vessel\'s own hullHit and a touch under a knot do not', hits)
         check(last.get('ended') is True and last.get('reason') == 'rage' and 'rage' in ev, 'a session that ends within a minute of grounding counts as a rage quit', {'ended': last.get('ended'), 'reason': last.get('reason')})
         check(any('cloudtest boom' in e['msg'] for e in errc), 'an error in the page is reported', [e['msg'] for e in errc])
         sm = (puts[0].get('summary') or {}) if puts else {}
         check(len(puts) == 1 and puts[0]['data'].startswith('KYST2:') and puts[0]['force'] is False and puts[0]['base'] is None and sm.get('day', 0) >= 1 and 'cash' in sm and sm.get('type'),
               'the save goes up as a save code with its summary, not forced, from no account save yet', {k: (v[:12] if isinstance(v, str) else v) for k, v in (puts[0] if puts else {}).items()})
+        # HS5b (27.11.2026): the summary carries what the server's check of the kroner reads beside the cash: the two accounts, the loans,
+        # every vessel's type and the rights' value (core/03-simulation.js saveWorth)
+        check(isinstance(sm.get('bank'), int) and isinstance(sm.get('debt'), int) and isinstance(sm.get('licv'), int) and sm.get('types') == [sm.get('type')] * sm.get('fleet', 1),
+              'the summary has the accounts, the loans, the vessel types and the value of the rights', {k: sm.get(k) for k in ('cash', 'bank', 'debt', 'types', 'licv', 'type', 'fleet')})
         check(r['card'], 'the account card is in Settings, with the e-mail')
         check(not r['admIcon'] and not r['admApp'], 'an account without the admin flag has no Admin app on the phone and cannot open it', {'icon': r['admIcon'], 'app': r['admApp']})
         # the account has moved on (another device saved) with an older save: one game per account (08.10.2026), the one saved
@@ -150,6 +162,20 @@ async def main():
         check(len(wl) == 1 and wl[0].startswith('h:kobolt;m:') and lv['liv'] == 'h:gul' and lv['parsed'] and abs(lv['parsed']['hull'][0] - 0.95) < 1e-6 and wf == [(True, True), (False, True)] and nofs['noFs'] and not nofs['noLiv']
               and wo2 == [True, False] and not old['off'] and old['noLiv'] and old['peers'] == 1,
               "the boat's paint goes up with her place and another player's paint comes down to her model; a server without sea time or paint yet gets the place without them, and the shared world stays on", {'up': wl, 'peer': lv, 'nofs': wf, 'old': old, 'calls': wo2})
+        # TP2 (steg 109, 20261113160000_liv_navn.sql): a full code, longer than the 160 the server kept before, goes up whole with the
+        # name's lettering and the home port last; another player's lettering and home port come down and are read (Båtsfjord: Å)
+        replies['pos_put'] = 'null'; n0 = len(calls)
+        bfj = await pg.evaluate("(PORTS.find(p => p.name === 'Båtsfjord') || {}).id || ''")
+        replies['pos_world'][0]['liv'] = 'h:gul;m:F.7.BD;k:' + bfj + ';n:s.hvit'
+        tp2 = await pg.evaluate("""async () => { WORLDP.noLiv = false; WORLDP.noFs = false; S.cos = Object.assign({}, S.cos, {logo:1, navn:1}); S.logo = {kind:'g', sym:'kompass', txt:'JHS', c1:'antrasitt', c2:'kystfisker'};
+          S.boat.liv = {hull:'antrasitt', house:'kystfisker', deck:'antrasitt', d:{ripe:'kystfisker', totone:'antrasitt', vann:'kystfisker', stripe:'antrasitt', lakk:1}, flag:{c:'SE', s:'vimpel'}, nf:'a', nc:'kystfisker'};   // (the longest colour names: a code past 160)
+          const want = livStr(S.boat); WORLDP.last = 0; await worldTick(); const n = npcStates(S.t / 60).find(q => q.player);
+          return {want, home:S.home || HOME0, peer:n && n.liv, sty:n && livName(n.liv), port:n && (portById(livHome(n.liv)) || {}).name, noLiv:!!WORLDP.noLiv}; }""")
+        up = [c[1].get('liv') for c in calls[n0:] if c[0] == 'pos_put']
+        check(bfj and up and up[-1] == tp2['want'] and len(tp2['want']) > 160 and tp2['want'].endswith(';k:' + tp2['home'] + ';n:a.kystfisker') and not tp2['noLiv']
+              and tp2['sty'] == {'f': 's', 'c': 'hvit'} and tp2['port'] == 'Båtsfjord',
+              "TP2: a code longer than 160 goes up whole with the home port and the name's lettering last, and another player's lettering and home port (Båtsfjord) come down and are read", {'n': len(tp2['want']), 'up': (up[-1] if up else None), 'tp2': tp2})
+        await pg.evaluate("(() => { S.cos = {}; S.logo = null; })()")
         replies['pos_put'] = 'null'; S_reset = await pg.evaluate("(() => { delete S.boat.liv; WORLDP.noLiv = false; WORLDP.noFs = false; return 1; })()")
         n0 = len(calls)
         hide = await pg.evaluate("async () => { S.settings.showMe = false; (PHONE.open('innst'), PHONE.dact('innst', 'sub', {s:'konto'}), PHONE.render()); const card = document.getElementById('phView').innerText; PHONE.show(false); await worldTick(); return {card:card.includes('Vis båten min'), hasOff:typeof worldShowMe !== 'undefined'}; }")
@@ -183,6 +209,17 @@ async def main():
         check(nmc == 'Kystjenta' and 'Velg et brukernavn' in ask['t'] and ask['closers'] == 0 and 'Senere' not in ask['t'] and ask['open1'] and 'mellomrom' in ask['bad'].lower() and ask['open2'] and 'tatt' in ask['taken']
               and nc == [{'name': 'Havørn_1'}, {'name': 'Havørn_2'}] and ok2 == {'user': 'Havørn_2', 'closed': True, 'asking': False} and rm == {'user': None, 'msg': True},
               'every account has a player name: one taken on another device comes down; without one the card has no way round it, refuses a bad or taken name and closes on a free one; one the admin took away is gone with the reason', {'mine': nmc, 'ask': ask, 'ok': ok2, 'claim': nc, 'removed': rm})
+        # a name in the save that the server does not hold for this account (16.11.2026, Jonas' own profile said «Uten navn»: the save
+        # came from another account, which has the name): it is claimed for this account, and when another has it, it goes from the
+        # save and the player is asked for a new one. Before, the save's name stood in Settings while everyone else saw none
+        replies['name_mine'] = {}; replies['name_claim'] = '"ok"'; n0 = len(calls)
+        nk1 = await pg.evaluate("async () => { S.user = 'Lagringsnavn'; await nameCheck(); return S.user; }")
+        nkc = [c[1] for c in calls[n0:] if c[0] == 'name_claim']
+        replies['name_claim'] = '"taken"'
+        nk2 = await pg.evaluate("async () => { S.user = 'Lagringsnavn'; document.getElementById('modal').hidden = true; await nameCheck(); const r = {user:S.user, asking:!!NAME_ASK}; if (NAME_ASK){ clearInterval(NAME_ASK.iv); NAME_ASK = null; } document.getElementById('modal').hidden = true; return r; }")
+        check(nk1 == 'Lagringsnavn' and nkc == [{'name': 'Lagringsnavn'}] and nk2 == {'user': None, 'asking': True},
+              'a name in the save that the server does not hold is claimed for the account; when another account has it, it leaves the save and a new one is asked for', {'claimed': nk1, 'calls': nkc, 'taken': nk2})
+        replies['name_mine'] = {'name': 'Havørn_2', 'removed': False}; replies['name_claim'] = '"ok"'
         # the shared world V2: my sale and the fish my boat took go up; the other players' open-group cod, deliveries and catch come down
         k = await pg.evaluate("stockIdx(S.boat.pos)")
         replies['land_put'] = 'null'; replies['catch_put'] = 'null'; n0 = len(calls)
@@ -207,7 +244,10 @@ async def main():
         # the open group's leaderboard: the players under their boats' names, and a name that tries to make markup is not markup
         replies['top_list'] = 404   # (a database before 20261116120000_lansering.sql: the kilos from world_top, as before)
         replies['world_top'] = {'rows': [{'rank': 1, 'boat': '<b onclick=x>Snøgg</b>', 'port': 'botnhamn', 'kg': 900, 'me': False}, {'rank': 2, 'boat': 'Havbris', 'port': 'finnsnes', 'kg': 120, 'me': True}], 'mine': {'rank': 2, 'kg': 120}, 'n': 2}
-        t = await pg.evaluate("""async () => { S.boatName = 'Havbris'; PHONE.open('salg'); document.querySelector('#phone [data-pa=sub][data-s=top]').click();
+        t = await pg.evaluate("""async () => { S.boatName = 'Havbris'; PHONE.open('salg');
+          // (the list opens on all time from 16.11.2026; the week by kilos is under Filter)
+          document.querySelector('#phone [data-pa=salgF]').click(); document.querySelector('#phone [data-pa=salgP][data-s=w]').click();
+          document.querySelector('#phone [data-pa=salgF]').click(); document.querySelector('#phone [data-pa=salgK][data-s=kg]').click();
           for (let i = 0; i < 40 && !document.querySelector('#phone .ph-tbl td'); i++) await new Promise(r => setTimeout(r, 100));
           await new Promise(r => setTimeout(r, 200)); const tb = document.querySelector('#phone .ph-tbl'), rows = tb ? [...tb.querySelectorAll('tr')].slice(1).map(r => r.innerText.replace(/\\s+/g, ' ').trim()) : [];
           const out = {rows, img:tb ? tb.querySelectorAll('td b, td img').length : -1, xss:!!window.__xss, me:tb && tb.querySelector('tr.me') ? tb.querySelector('tr.me').innerText : null, head:document.querySelector('#phone .ph-card h4') && document.querySelector('#phone .ph-card h4').textContent};
@@ -216,14 +256,14 @@ async def main():
         # same list as the open group's, asked for with grp 'all'
         replies['top_list'] = {'kind': 'kg', 'grp': 'all', 'rows': [{'rank': 1, 'hid': 'aaaaaaaaaa', 'boat': 'Nordkapp', 'user': 'Kari', 'company': 'Nordkapp Havfiske AS', 'port': 'botnhamn', 'kg': 24000, 'kr': 0, 'f': 3, 'me': False},
           {'rank': 2, 'hid': 'bbbbbbbbbb', 'boat': 'Havbris', 'user': '', 'company': '', 'port': 'finnsnes', 'kg': 120, 'kr': 0, 'f': None, 'me': True}], 'mine': {'rank': 2, 'kg': 120, 'kr': 0}, 'n': 2}
-        tl = await pg.evaluate("""async () => { for (const k in WTOP) delete WTOP[k]; WTOP_NEW.off = 0; PHONE.open('salg'); document.querySelector('#phone [data-pa=sub][data-s=top]').click();
+        tl = await pg.evaluate("""async () => { for (const k in WTOP) delete WTOP[k]; WTOP_NEW.off = 0; PHONE.open('salg');
           for (let i = 0; i < 40 && !(document.querySelector('#phone .ph-tbl td') && /Nordkapp/.test(document.querySelector('#phone .ph-tbl').innerText)); i++) await new Promise(r => setTimeout(r, 100));
           const tb = document.querySelector('#phone .ph-tbl'), out = {head:document.querySelector('#phone .ph-card h4').textContent, row:tb ? tb.querySelectorAll('tr')[1].innerText.replace(/\\s+/g, ' ') : null, badge:!!(tb && tb.querySelector('.pf-fb'))}; PHONE.show(false); return out; }""")
         tq = [c[1] for c in calls if c[0] == 'top_list']
         wt = [c[1] for c in calls if c[0] == 'world_top']
-        check(tl['head'] == 'Norges beste båter' and tl['row'] and 'Nordkapp' in tl['row'] and 'Nordkapp Havfiske AS' in tl['row'] and tl['badge'] and tq and tq[-1].get('grp') == 'all' and tq[-1].get('kind') == 'kg',
+        check(tl['head'].startswith('Norges beste båter') and tl['row'] and 'Nordkapp' in tl['row'] and 'Nordkapp Havfiske AS' in tl['row'] and tl['badge'] and tq and tq[-1].get('grp') == 'all' and tq[-1].get('kind') == 'kg',
               "one leaderboard for both groups (top_list, grp 'all'): a closed-group boat with her company and the founders' badge", {'tl': tl, 'ask': tq[-1:] if tq else None})
-        check(t['head'] == "Norges beste båter" and len(t['rows']) == 2 and 'Snøgg' in t['rows'][0] and 'Botnhamn' in t['rows'][0] and t['img'] == 0 and not t['xss'] and t['me'] and 'Havbris' in t['me'] and '(deg)' in t['me']
+        check(t['head'].startswith("Norges beste båter") and len(t['rows']) == 2 and 'Snøgg' in t['rows'][0] and 'Botnhamn' in t['rows'][0] and t['img'] == 0 and not t['xss'] and t['me'] and 'Havbris' in t['me'] and '(deg)' in t['me']
               and wt and isinstance(wt[0].get('w'), int) and wt[0].get('grp') == 'open' and lp and lp[0].get('boat') == 'Havbris' and lp[0].get('company') == '',
               "the open group's leaderboard: the players under their boats' names and plants, yourself marked, a name with markup only text; each sale carries the boat's name",
               {'t': t, 'ask': wt[:1], 'boat': lp[0].get('boat') if lp else None})

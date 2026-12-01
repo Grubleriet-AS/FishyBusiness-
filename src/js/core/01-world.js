@@ -1,4 +1,61 @@
-const EPOCH = Date.UTC(2027, 2, 1, 6, 0, 0);
+const WCLOCK = {off:0, on:typeof location === 'undefined' ? false : !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /(^#|[#,])world\b/.test(location.hash)};
+// The calendar (16.11.2026, docs/planer/kalender-2026.md; Jonas: «jeg vil at spillet starter fra 1.januar fra nå», so new players
+// come in at the start of 2026 and play the year with its real quotas and rules, «slik at de ikke kommer rett inn i 2027»). The
+// game's minutes are untouched: only the date a minute is called moves. On the shared clock game minute 0 is 21 April 2025 06:00
+// (EPOCH_WORLD), which makes it 1 January 2026 06:00 at 17.11.2026 03:00 UTC in real time (255 game days after WORLD_T0); before, it
+// was 1 March 2027 06:00, and that is still the calendar of a local build and of the tests (EPOCH_LOCAL), which keep their own clock
+// from 0. The hour of the day is the same in both (06:00 at minute 0), so day and night did not move. The years a save has stored
+// follow once (calMigrate below), and the server's year the same way (the migration 20261117000000_kalender_2026.sql).
+const EPOCH_LOCAL = Date.UTC(2027, 2, 1, 6, 0, 0), EPOCH_WORLD = Date.UTC(2025, 3, 21, 6, 0, 0), CAL_YEARS = -2;   // (every year stored before the move: 2027 is 2025)
+const calEpoch = world => world ? EPOCH_WORLD : EPOCH_LOCAL;
+const EPOCH = calEpoch(WCLOCK.on);
+// The years a save has stored, moved with the calendar, once (o.cal says it is done; a new game is born with it, newState). Every
+// year from before the move goes back by two: all that was played until then lay in 2027, which is 2025 now, the year that ended when
+// the calendar reached 1 January 2026. So the year closes as at any new year when the save is next played: the quota year is new, the
+// tax year 2025 is closed and settled on its days in 2026, the books keep 2025 as the year before. What is in minutes and hours (the
+// gear's soak, the yard's jobs, the crew's agreements, the loan) is not touched. The fields: the quota year and the open group's
+// catch, the books, the tax year and the years closed, the right's years (since, the structure quotas, the cooperation, the snow
+// crab's flex, the last landing, the free right), the rights not on a boat and the goods waiting for one, the open group's years,
+// the festival's best cod, and what is marked as seen or won «for the year» (the seasons, the event badges, the first skrei).
+const CAL_NOW = 2026;
+function calMigrate(o){
+  if (!o || typeof o !== 'object') return o;
+  // (moved already, unless a page from before the move has played it since and written its years again: the tax year is then ahead
+  // of the date of the save's own minute on the new calendar, which the game itself never writes; the kontroll 17.11.2026)
+  if (o.cal === CAL_NOW && !(o.tx && typeof o.tx.y === 'number' && typeof o.t === 'number' && o.tx.y > new Date(EPOCH_WORLD + o.t * 60000).getUTCFullYear())) return o;
+  const yr = v => typeof v === 'number' && v >= 2026 && v < 2200 ? v + CAL_YEARS : v, seen = new Set();
+  const once = x => !!x && typeof x === 'object' && !seen.has(x) && !!seen.add(x);
+  const fy = (x, k) => { if (x && x[k] != null) x[k] = yr(x[k]); };
+  const rekey = (m, re) => { if (!once(m)) return; const ks = Object.keys(m), out = {};
+    for (const k of ks){ const q = re.exec(k), y = q ? +q[1] : NaN, k2 = q && yr(y) !== y ? k.slice(0, q.index) + k.slice(q.index).replace(q[1], String(yr(y))) : k; out[k2] = m[k]; delete m[k]; }
+    Object.assign(m, out); };
+  const st = a => { for (const s of Array.isArray(a) ? a : []) if (once(s)){ fy(s, 'from'); fy(s, 'until'); } };
+  const lic = l => { if (!once(l)) return; fy(l, 'since'); fy(l, 'landY'); st(l.st); for (const k of ['coop', 'flex', 'fu']) if (once(l[k])) fy(l[k], 'y'); };
+  const good = it => { if (!once(it)) return; fy(it, 'y'); fy(it, 'landY'); fy(it, 'since'); fy(it, 'from'); fy(it, 'until'); st(it.st); lic(it.lic); if (once(it.quota)) fy(it.quota, 'y'); };
+  for (const v of [o].concat(Array.isArray(o.fleet) ? o.fleet : [])){ if (!v) continue; lic(v.lic); if (once(v.quota)) fy(v.quota, 'y'); }
+  if (once(o.openUsed)) fy(o.openUsed, 'y');
+  if (o.stats) rekey(o.stats.y, /^(\d{4})$/);
+  if (once(o.tx)) fy(o.tx, 'y');
+  rekey(o.txY, /^(\d{4})$/);
+  if (once(o.taxLast)) fy(o.taxLast, 'y');
+  for (const f of Array.isArray(o.licFree) ? o.licFree : []) if (once(f)){ fy(f, 'y'); fy(f, 'landY'); st(f.st); }   // (its until and H0 are game hours)
+  { const W = o.mkt && o.mkt.km && o.mkt.km.wait; if (W && typeof W === 'object') for (const k in W) if (W[k]) good(W[k].item); }
+  rekey(o.qy, /^(\d{4})$/);
+  if (once(o.fest)) fy(o.fest, 'y');
+  rekey(o.seasonSeen, /(\d{4})[xa]?$/);
+  for (const e of Array.isArray(o.evPending) ? o.evPending : []) if (once(e)) fy(e, 'y');
+  // an event the player took part in that was still running at the move (the crab harvest, to 30 November) ended with its year: it is
+  // closed now, with its prizes and badge, as the game closes one that has run out (core/09c-seasons.js seasonDay). Its closing days
+  // on the new calendar (in December 2025) are never played, so nothing else would close it (the kontroll 17.11.2026)
+  if (o.seasonSeen && typeof o.seasonSeen === 'object') for (const k of Object.keys(o.seasonSeen)){ const q = /^ev(.+?)(\d{4})$/.exec(k);
+    if (q && +q[2] === 2027 + CAL_YEARS && !o.seasonSeen[k + 'x']){ o.seasonSeen[k + 'x'] = 1; o.evPending = (Array.isArray(o.evPending) ? o.evPending : []).concat([{id:q[1], y:+q[2]}]); } }
+  if (o.ach) rekey(o.ach.ev, /(\d{4})$/);
+  if (o.press) rekey(o.press.told, /^s(\d{4})$/);
+  if (once(o.bkq)) fy(o.bkq, 'y');
+  if (typeof o.qyY === 'number') o.qyY = yr(o.qyY);
+  o.cal = CAL_NOW; o.calTell = true;
+  return o;
+}
 // the wall clock as the 3D frame being drawn sees it (tilbakemelding #106, 01.11.2026: «litt hakkete» in Firefox on a 240 Hz screen):
 // Date.now() moves in whole milliseconds, so at 4.2 ms a frame the boat's pose between the model's steps (dynPose) and the game time
 // between the minutes (currentFrac) moved 4 or 5 ms a frame, a judder of a fifth. While a 3D frame is drawn (view3d/24-cinema.js frame)
@@ -16,7 +73,6 @@ const GAME_RATE = 6;
 // one seed (WORLD_SEED) instead of one per player. The game itself steps on to the world's minute (ui/08-actions.js tick), plays the
 // time away when it is behind, and goes at half pace when a save from before is ahead, until the world has caught up with it.
 const WORLD_T0 = Date.UTC(2026, 9, 5, 15, 0, 0), WORLD_SEED = 20270301;
-const WCLOCK = {off:0, on:typeof location === 'undefined' ? false : !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /(^#|[#,])world\b/.test(location.hash)};
 // #seed=N in the address (tests/_env.py puts it there, KYST_SEED) swaps Math.random for a seeded generator (mulberry32, the one the tests
 // used inside their own evaluate blocks), so a test run repeats: the weather, the catch, the crew, the orders and S.qseed come out the
 // same every time, and a red test is a bug and not a bad roll (29.10.2026). Nothing in the game sets it; a player's address never has it.
@@ -262,7 +318,26 @@ function groundCheck(a, c, sq = 0){
   // thinner ice, so she can get out and never deeper in
   // (an ice class goes up to the limit of her class, seaIceLim, H3c)
   const iceOn = typeof SEA_ICE !== 'undefined' && !!SEA_ICE, iceL = iceOn ? seaIceLim() : 0; let ic0 = iceOn ? seaIceAt(a) : 0;
-  for (let i = 1; i <= n; i++){ const p = {x:a.x + (c.x - a.x) * i / n, y:a.y + (c.y - a.y) * i / n}; if (inHarbour(p)) continue; if (isLand(p) || ((i & 3) === 0 || i === n) && depthF(p) + tl < BOAT.draft + sq) return p;
+  // (in a harbour the depth is not asked, it is dredged, but the coast's own land is, isLandHarbour; not on a sealed harbour's own fill,
+  // which its way out crosses, quayLandLeg in 07-harbours.js, asked once, at the first such point)
+  // (nor within NAUST_FREE of Father's naust: its berth lies at the shore by the plant, and the way in to it, the route's last leg and
+  // berthPath along the shore, was laid on the harbour's leave and crossed the shore's points before it; allesteder 17.11.2026: the way
+  // in to the naust at Averøy, Hidrasund and Flatanger stopped 80 m short of the berth)
+  // (the quays of a harbour unit, onUnitGround: the part she starts on is her berth; and on a leg longer than 2 qEnd, the first and last
+  // qEnd of it, where the berth's face is (a port's point lies in the water before it). A short check, the step or the hands' scan, sees the quay as any land; the independent
+  // check 18.11.2026)
+  let sealed = null, nf; const qEnd = Math.max(0.012, (BOAT.len || 10) * 1.5 / 1000); let uA = onUnitGround(a), iA = n;
+  const nearNaust = q => { if (nf === undefined){ nf = null; try { const f = typeof quayFace === 'function' && quayFace(S.home || HOME0, 'naust'); if (f) nf = {x:f.x / 1000, y:f.z / 1000}; } catch (e){} }
+    return !!nf && dist(q, nf) < NAUST_FREE; };
+  for (let i = 1; i <= n; i++){ const p = {x:a.x + (c.x - a.x) * i / n, y:a.y + (c.y - a.y) * i / n};
+    // (and a harbour unit's quay and fill, onUnitGround, but not within a length and a half of the leg's ends, where her berth is: she
+    // left the plant's quay at Myre straight into the quay ahead, unseen, tilbakemelding #138 and #103, 17.11.2026)
+    if (inHarbour(p)){ if (isLandHarbour(p) && !nearNaust(p) && !(sealed === null ? (sealed = typeof quayLandLeg === 'function' && !!quayLandLeg(a, c)) : sealed)) return p;
+      if (onUnitGround(p)){ if (uA && i <= iA) continue; uA = false;   // (still on the quay she starts on: her berth)
+        if (!(L > 2 * qEnd && (dist(p, a) <= qEnd || dist(p, c) <= qEnd))) return p; }
+      else if (uA && i > iA) uA = false;
+      continue; }
+    if (isLand(p) || ((i & 3) === 0 || i === n) && depthF(p) + tl < BOAT.draft + sq) return p;
     if (iceOn && (i % 10 === 0 || i === n)){ const ic = seaIceAt(p); if (ic >= iceL && ic > ic0 + 0.01) return {x:p.x, y:p.y, ice:true}; ic0 = ic; } }
   if (!inHarbour(c) && coastSegHit(a, c)) return c;   // a breakwater or a skerry thinner than the 20 m steps (01d-coast.js)
   // (a rock behind her, or abeam where the leg begins, is not ahead: the leg goes away from it, u0 <= 0; the leg before this one had it
@@ -351,9 +426,19 @@ function decodeContours(){
 function isLand(p){
   if (!(p.x >= MAPB.x0 && p.y >= MAPB.y0 && p.x < MAPB.x1 && p.y < MAPB.y1)) return true;
   if (!mapSimAt(p)) return isLandFar(p);
-  const c = coastAt(p); let l;
-  if (c >= 0) l = c > 0; else { const L = MAPD.L.mask; l = rcell(L, Math.floor(p.x / L.c), Math.floor(p.y / L.c)) === 1; }
-  return (l || onUnitGround(p)) && !inHarbourPocket(p);
+  return (landNat0(p) || onUnitGround(p)) && !inHarbourPocket(p);
+}
+// the coast's own land at p on a tile with detail: the fine coast, else the 25 m mask
+function landNat0(p){ const c = coastAt(p); if (c >= 0) return c > 0; const L = MAPD.L.mask; return rcell(L, Math.floor(p.x / L.c), Math.floor(p.y / L.c)) === 1; }
+// The land a boat cannot sail over in a harbour either (tilbakemelding #133 and #137, 17.11.2026): the coast's own land and its
+// breakwaters, without a harbour unit's block and fill and the pockets in front of the quays (the berths and the way out lie there).
+// groundCheck skipped everything within 600 m of a harbour point (inHarbour: the harbours are dredged), the land too, so a boat off
+// her line there sailed over an island or through a mole and was stopped only on the first land outside, 600 m out. Off the tiles
+// with detail (the national core's 200 m) nothing: too coarse for a harbour
+const NAUST_FREE = 0.4;   // km round Father's naust where the harbour's land is left to the way in, as before (groundCheck)
+function isLandHarbour(p){
+  if (!(p.x >= MAPB.x0 && p.y >= MAPB.y0 && p.x < MAPB.x1 && p.y < MAPB.y1) || !mapSimAt(p)) return false;
+  return landNat0(p) && !inHarbourPocket(p);
 }
 // for what looks far (the fetch rays, the local fleet, the grounds' stock): the national core only, land at 200 m
 function isLandFar(p){

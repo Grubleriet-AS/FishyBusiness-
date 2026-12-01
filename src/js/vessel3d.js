@@ -372,6 +372,8 @@ const GLBM = {}, glbData = (k, type) => { const id = k + '-' + type; if (typeof 
 // (only a yes is kept: the models are fetched at boot (ui/11-boot.js bootData), and a no asked before they came in was kept for good, so
 // the player's own skiff was drawn with the old hand-made kit and never with its Blender model, 31.10.2026)
 const GLBHAS = {}; function glbHas(type){ if (!GLBHAS[type]) GLBHAS[type] = !!glbData('glb', type); return GLBHAS[type]; }
+// a part held weakly by glbParse (its own class, so a part can never be taken for one)
+class PartRef { constructor(v){ this.r = new WeakRef(v); } }
 function glbParse(b64){
   const u8 = glbBytes(b64); let dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength); if (dv.getUint32(0, true) !== 0x46546C67) return null;
   const jl = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(u8.subarray(20, 20 + jl))), bo = 20 + jl + 8;
@@ -421,15 +423,21 @@ function glbParse(b64){
   // 240 MB on 30.10 and grew towards 650-820 MB, when Android ended the page). A part read out was then plain arrays of 8 bytes a number, a
   // corner per triangle: a revised boat was 27-47 MB so, its near model (lod0) the most, 17-33 MB (typed arrays since Ø3d, about half). The fleet and the other players' boats
   // wear only the middle (lodm) and far (lod1) versions, so their lod0 is now never read out; the GLB's own bytes (4-6 MB) are kept until
-  // every part has been read, and then let go. Unread parts are still keys of parts (Object.keys, in), and a part that fails to read is null.
+  // every part has been read, and then let go (since 17.11.2026 they are kept: see take below). Unread parts are still keys of parts (Object.keys, in), and a part that fails to read is null.
   // parts.peek(name) (not enumerable) reads a part without keeping it, for what only measures the near model once a type (glbPeek).
   const parts = {}, node = new Map(), got = new Map();
   for (const nd of J.nodes) node.set(nd.name, nd);
-  let left = node.size;
+  // Since 17.11.2026 (the crashes on the iPhone the day the game opened, Jonas: «Kjør på»): a big part read out is held weakly (a
+  // WeakRef), so once the code that asked for it has made its GPU buffers or its own copy and let it go, the browser may take it back;
+  // asked for again, it is read out again from the GLB's bytes, which are now kept (they are 4-6 MB a type against the parts' 60 MB
+  // measured after the start; the readers make copies and never change a part, so a part read again is the same). A small part
+  // (under PART_WEAK bytes), a part that failed (null), and a page without WeakRef keep it as before.
+  const PART_WEAK = 65536, weak = typeof WeakRef === 'function';
+  const size = v => v && v.p ? (v.p.byteLength || 0) + (v.n && v.n.byteLength || 0) + (v.c && v.c.byteLength || 0) : 0;
   const take = (nm, keep) => {
-    if (got.has(nm)) return got.get(nm);
+    if (got.has(nm)){ const g = got.get(nm); if (!(g instanceof PartRef)) return g; const v = g.r.deref(); if (v) return v; }
     let v = null; if (dv) try { v = read(node.get(nm)); } catch (e){ v = null; }
-    if (keep){ got.set(nm, v); if (--left <= 0) dv = null; }
+    if (keep) got.set(nm, weak && size(v) >= PART_WEAK ? new PartRef(v) : v);
     return v; };
   for (const nm of node.keys()) Object.defineProperty(parts, nm, {enumerable:true, configurable:true, get:() => take(nm, true)});
   Object.defineProperty(parts, 'peek', {value:nm => node.has(nm) ? take(nm, false) : undefined});
@@ -649,7 +657,7 @@ const palOk = x => x[4] !== 'ach' || !!(typeof S !== 'undefined' && S.ach && S.a
 // A boat's paint (b.liv): {hull:<colour>, d:{ripe, totone, vann, stripe: <colour>, lakk:1}}; what the models take (modelLiv):
 // {hull:[r, g, b, gloss], ripe:[r, g, b], ..., lakk:true}. PAINTPRE is the paint being tried in the paint shop on the boat you are aboard.
 let PAINTPRE = null;
-const DESIGNS = ['ripe', 'totone', 'vann', 'stripe', 'lakk'], COS = [...DESIGNS, 'flagg', 'reg', 'logo'];
+const DESIGNS = ['ripe', 'totone', 'vann', 'stripe', 'lakk'], COS = [...DESIGNS, 'flagg', 'reg', 'logo', 'navn'];   // (navn: the name's lettering, TP2)
 const COSOWN = k => !!((typeof S !== 'undefined' && S.cos && S.cos[k]) || (typeof CLOUD !== 'undefined' && (CLOUD.owned || []).includes('des_' + k)));   // a paint shop thing is the player's   // COS: what the paint shop sells (ui/10j-paint.js)
 const palRGB = k => { const e = k && HULLPAL.find(x => x[0] === k); return e && e[3] ? e[3].slice() : null; };
 function modelLiv(L){
@@ -667,7 +675,9 @@ function livKey(liv){ return liv ? ['hull', 'house', 'deck', ...DESIGNS].map(k =
 function livGeo(liv){ return liv ? ['ripe', 'totone', 'vann'].filter(k => liv[k]).join(',') : ''; }
 // the paint as it goes to the other players with the position (ui/10h-world.js pos_put, supabase/migrations/20261007090000_livery.sql):
 // 'h:<colour>;o:<overbygg>;d:<dekk>;r:..;t:..;v:..;s:..;g:1'; and back again. Only colours in HULLPAL count, so nothing else can be painted on a boat.
-const LIVS = {hull:'h', house:'o', deck:'d', ripe:'r', totone:'t', vann:'v', stripe:'s', lakk:'g', flag:'f', mark:'m', logo:'l'};
+// (TP2, steg 109: 'n:<font>.<ink>' the name's lettering, paid with des_navn, and 'k:<harbour id>' the home port under the name on the
+// transom, free; neither changes the model, so both stay out of livPaint)
+const LIVS = {hull:'h', house:'o', deck:'d', ripe:'r', totone:'t', vann:'v', stripe:'s', lakk:'g', flag:'f', mark:'m', logo:'l', name:'n', port:'k'};
 const MARKENC = s => String(s).replace(/Æ/g, '1').replace(/Ø/g, '2').replace(/Å/g, '3'), MARKDEC = s => String(s).replace(/1/g, 'Æ').replace(/2/g, 'Ø').replace(/3/g, 'Å');
 function livStr(b){
   const L0 = (b && b.liv) || {}, W0 = typeof spWorn === 'function' ? spWorn(L0) : null, W = W0 && modelLiv(spPaintLiv(W0, b.type)) ? W0 : null, L = W ? Object.assign(spPaintLiv(W, b.type), {flag:L0.flag}) : L0, out = [];   // (a partner's design: its colours for a game from before it, and 'x:<id>' for the rest)
@@ -681,6 +691,11 @@ function livStr(b){
   // hull (view3d/13-instruments.js drawNPCNames) and her logo in her house flag (drawPeerFlags, TP1). After 'x:', so a code cut at 160
   // loses the logo before the design
   const lg = typeof S !== 'undefined' && b === S.boat && S.logo && COSOWN('logo') ? logoStr(S.logo) : ''; if (lg) out.push('l:' + lg);
+  // TP2: the home port under her name on her transom, the harbour's id, which every game knows (PORTS: the plants of the whole coast,
+  // Senja's harbours and Father's naust; the same as her own transom shows, ownPort), and the name's lettering (her own, also under a
+  // partner's design). Last, so a server that still cuts at 160 cuts these and not the logo
+  const hm = typeof S !== 'undefined' && b === S.boat ? S.home || (typeof HOME0 !== 'undefined' ? HOME0 : '') : ''; if (hm && /^[A-Za-z0-9_]{1,24}$/.test(hm)) out.push('k:' + hm);   // (the plants' ids have capitals: 'mVA94')
+  { const ns = nameStyle(L0); if (ns.f !== 'b' || ns.c !== 'auto') out.push('n:' + ns.f + '.' + ns.c); }
   return out.join(';');
 }
 // another player's pennants from her paint code ('p:2', from before 09.11.2026): read, no longer drawn (Jonas 09.11.2026: no pennants)
@@ -690,7 +705,7 @@ function livMark(s){ const m = /(?:^|;)m:([A-Z0-9]{1,3})\.(\d{1,4})\.([A-Z0-9]{1
 // the part of another player's paint code that changes her model (TP1, steg 108): the colours, the designs and a partner's design
 // (h o d r t v s g from LIVS, and x), in that order; the flag, the registration mark and the logo are drawn over the model, so boats painted alike
 // share one model and its buffers (view3d/20-trawl-seine.js npcKB). '' when nothing in it changes the model
-const LIVPAINT = Object.keys(LIVS).filter(k => !['flag', 'mark', 'logo'].includes(k)).map(k => LIVS[k]).concat('x');
+const LIVPAINT = Object.keys(LIVS).filter(k => !['flag', 'mark', 'logo', 'name', 'port'].includes(k)).map(k => LIVS[k]).concat('x');
 function livPaint(s){
   if (typeof s !== 'string') return s; const by = {};
   for (const part of s.split(';')){ const i = part.indexOf(':'), k = i > 0 ? part.slice(0, i) : ''; if (LIVPAINT.includes(k) && i < part.length - 1) by[k] = part; }   // (the last of a key twice, as livParse reads it)
@@ -702,7 +717,7 @@ function livFlag(s){ const m = /(?:^|;)f:([A-Z]{2,4})\.([a-z]+)(?:;|$)/.exec(Str
 function livParse(s, type){
   const W = typeof spPaintIn === 'function' ? spPaintIn(s) : null, WL = W && modelLiv(spPaintLiv(W, type)); if (WL) return WL;   // a partner's design, from the list of the active ones, as her type wears it
   const L = {d:{}}; for (const part of String(s || '').split(';')){ const [a, v] = part.split(':'), k = Object.keys(LIVS).find(q => LIVS[q] === a); if (!k || !v) continue;
-    if (k === 'hull') L.hull = v; else if (k === 'house' || k === 'deck') L[k] = v; else if (k === 'flag'){ const [c, sh] = v.split('.'); L.flag = {c, s:sh}; } else if (k === 'mark' || k === 'logo') continue; else L.d[k] = k === 'lakk' ? 1 : v; }
+    if (k === 'hull') L.hull = v; else if (k === 'house' || k === 'deck') L[k] = v; else if (k === 'flag'){ const [c, sh] = v.split('.'); L.flag = {c, s:sh}; } else if (k === 'mark' || k === 'logo' || k === 'name' || k === 'port') continue; else L.d[k] = k === 'lakk' ? 1 : v; }
   return modelLiv(L);
 }
 // ---- paint designs (Malerverkstedet): a stripe under the sheer (ripe), a second colour on the lower topsides (totone), a stripe at the
@@ -1302,6 +1317,27 @@ function nameInkLight(rgb){
   const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4), L = 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
   return 1.05 / (L + 0.05) >= (L + 0.05) / 0.05;
 }
+// ---- the name's lettering (TP2, steg 109; Jonas 12.11.2026, V4 B: «Tre skrifter og farge»): three letterings real boats carry, block
+// (the game's Archivo a little narrow, as it always was), narrow block (Archivo condensed) and antiqua (Source Serif 4, semibold), all in
+// the page already; and the ink: automatic (white or black by the paint, nameInkLight), white, black, gold or a colour of the palette.
+// A boat's choice is b.liv.nf and b.liv.nc, bought once for all boats (des_navn), tried before. The house front's and the transom's
+// letters (and the home port under them) take it; the registration mark and the call sign keep § 9's white or black. ----
+const NAMEFONT = {b:['Blokk', 'Block'], s:['Smal blokk', 'Narrow block'], a:['Antikva', 'Antiqua']};
+const NAMEINK = {hvit:['Hvit', 'White', [0.969, 0.969, 0.957]], sort:['Svart', 'Black', [0.067, 0.071, 0.078]], gull:['Gull', 'Gold', [0.95, 0.78, 0.32]]};
+const NAMEMIN = 3;   // the contrast a chosen ink must have against the paint under it (WCAG's 3:1 for large text), else automatic
+const wcagLum = rgb => { const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]); };
+function contrastOf(a, b){ const x = wcagLum(a), y = wcagLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+const inkRGB = c => NAMEINK[c] ? NAMEINK[c][2].slice() : palRGB(c);
+// a boat's lettering from her paint ({nf, nc}): what is unknown is the default (block, automatic)
+function nameStyle(L){ return {f:L && NAMEFONT[L.nf] ? L.nf : 'b', c:L && L.nc && L.nc !== 'auto' && inkRGB(L.nc) ? L.nc : 'auto'}; }
+// another player's lettering and home port from her paint code ('n:a.gull', 'k:m1234')
+function livName(s){ const m = /(?:^|;)n:([a-z])\.([a-z]+)(?:;|$)/.exec(String(s || '')); return nameStyle(m ? {nf:m[1], nc:m[2]} : null); }
+function livHome(s){ const m = /(?:^|;)k:([A-Za-z0-9_]{1,24})(?:;|$)/.exec(String(s || '')); return m ? m[1] : ''; }
+// the ink of the name over the paint under it (rgb): the chosen colour where it reads, 3:1 or more, else white or black, whichever reads best
+function nameInk(under, c){
+  const k = c && c !== 'auto' ? inkRGB(c) : null; if (k && contrastOf(k, under) >= NAMEMIN) return k;
+  return nameInkLight(under) ? NAMEINK.hvit[2].slice() : NAMEINK.sort[2].slice();
+}
 function npcKit(L, B){ let best = null, bd = 1e9; for (const t in SPEC3D){ const V = VESSELS[t], sp = SPEC3D[t]; if (!V || sp.hand || sp.open || V.cls === 'hav') continue; const d = Math.abs(Math.log(V.len / L)) + 0.7 * Math.abs(Math.log(V.beam / B)); if (d < bd){ bd = d; best = t; } } return best; }
 const NPCMOD = {};
 // liv: one of LIVERY for the local fleet, or another player's paint as it came with her position (livStr)
@@ -1412,9 +1448,10 @@ function figureVB(B, x, y, z, seated, hands, kit){
 // weights a corner; the shader bends it by the bones' matrices (figpose.js figPose, figGL). Shown only behind #folk2 in the address,
 // and only in the wardrobe yet: on deck and on the quay the figure is the old one (worker.b64) until Jonas has seen this one (FB7).
 // (the new people, FB7: with «#folk2» in the address, and on the test edition by default, Jonas 15.11.2026 «Standard på testutgaven»:
-// <meta name="dsb-channel" content="test">, build.mjs KYST_CHANNEL; «#folk1» gives the old figures there. The players' edition keeps the
-// old ones until Jonas says they can have them)
-const FOLK2 = typeof location !== 'undefined' && !!location && (/folk2/.test(location.hash || '') || (!/folk1/.test(location.hash || '') && (() => { try { return (document.querySelector('meta[name=dsb-channel]') || {}).content === 'test'; } catch (e){ return false; } })()));
+// <meta name="dsb-channel" content="test">, build.mjs KYST_CHANNEL; «#folk1» gives the old figures there. The players' edition has them
+// by default too from 16.11.2026, Jonas: «GJØR DEM STANDARD»: on detstorebla.no, by the host's name, so a local build, and with it
+// the tests, keeps the old figures unless the address says #folk2, KYST_MERKE=folk2 in tests/_env.py)
+const FOLK2 = typeof location !== 'undefined' && !!location && (/folk2/.test(location.hash || '') || (!/folk1/.test(location.hash || '') && (() => { try { return (document.querySelector('meta[name=dsb-channel]') || {}).content === 'test' || /(^|\.)detstorebla\.no$/.test(location.hostname || ''); } catch (e){ return false; } })()));
 const FIGSK = {}, FIGPC = {};
 function figSkelOf(sex){ const k = sex === 'f' ? 'f' : 'm'; if (FIGSK[k]) return FIGSK[k]; const G = glbLoad('folk2'); return G && G.sk ? FIGSK[k] = figSkel(G.ex, k) : null; }
 // a part of the new file painted by the kit's zones as wkPart paints the old (1 jacket, 3 trousers, 4 skin, 5 hair, beard and

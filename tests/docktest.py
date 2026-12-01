@@ -61,6 +61,12 @@ async def run(p, w, h, tag):
         if m == 'verft': await pg.screenshot(path='dock_fan_' + tag + '.png')
         await tap_el('#dock [data-dk=' + m + ']'); await pg.wait_for_timeout(150)
     check(await pg.evaluate("document.getElementById('dockFan').hidden"), 'et nytt trykk lukker viften')
+    # «Gjestebok» in the village fan opens the guest book (tilbakemeldingene 19.–24.11.2026, five players: «det skjer ikke noe når jeg
+    # trykker på gjesteboka»: the dock's open() takes the drawer's pages only, and the book is a page of the phone, so the tap did nothing)
+    await tap_el('#dock [data-dk=bygd]'); await fan_up(); await tap_el('#dockFan [data-dk=gjestebok]'); await pg.wait_for_timeout(500)
+    g = await pg.evaluate("({open:PHONE.isOpen(), app:PHONE.app})")
+    check(g['open'] and g['app'] == 'gbook', '«Gjestebok» i bygdeviften åpner gjesteboka på telefonen', g)
+    await pg.evaluate("(() => { PHONE.show(false); })()"); await pg.wait_for_timeout(200)
 
     # pages in the yard and the village
     for m, it, title, sel in (('verft', 'oppgr', 'Oppgraderinger', '[data-pa=equip]'), ('butikk', 'fiskeutstyr', 'Utstyrsbutikken', '[data-pa=grbuy]'), ('butikk', 'elektronikk', 'Utstyrsbutikken', '[data-pa=equip]'), ('verft', 'batmarked', 'Båthandel', '[data-pa=mksel]'),
@@ -119,8 +125,8 @@ async def run(p, w, h, tag):
     to = await pg.evaluate("(() => { const r = {}; for (const a of ['rigg', 'last', 'redskap']){ DOCK.close(); PHONE.open(a); r[a] = [DOCK.page, (document.querySelector('#drawerBody .ph-sub button.on') || {}).textContent]; } DOCK.close(); DOCK.open('beholdning:gear'); return r; })()")
     check(to == {'rigg':['beholdning', 'Redskap'], 'last':['beholdning', 'Last'], 'redskap':['beholdning', 'Redskap']}, 'de gamle dørene (rigg, last, redskap) lander på fanen i Om bord', to)
     await tap_el('#drawerBody .ph-sub button:nth-child(3)'); await pg.wait_for_timeout(300)
-    cr = await pg.evaluate("(() => { const b = document.getElementById('drawerBody'); return {on:(b.querySelector('.ph-sub button.on') || {}).textContent, wk:!!b.querySelector('.wk'), ans:!!b.querySelector('[data-pa=open][data-a=mannskap]') && !!b.querySelector('.dr-line'), bors:!!b.querySelector('[data-pa=open][data-a=bors]'), arbeid:!document.querySelector('#dock [data-dk=arbeid]')}; })()")
-    check(cr['on'] == 'Mannskap og drift' and cr['wk'] and cr['ans'] and not cr['bors'] and cr['arbeid'], 'fanen Mannskap og drift har arbeidet om bord, driftsplanens linje og veien til Ansatte; Mannskapsbørsen står ikke der, og linja har ingen Mannskap-knapp', cr)
+    cr = await pg.evaluate("(() => { const b = document.getElementById('drawerBody'); return {on:(b.querySelector('.ph-sub button.on') || {}).textContent, wk:!!b.querySelector('.wk'), ans:!!b.querySelector('[data-pa=open][data-a=mannskap]') && !!b.querySelector('.dr-page') && !b.querySelector('.dr-line'), bors:!!b.querySelector('[data-pa=open][data-a=bors]'), arbeid:!document.querySelector('#dock [data-dk=arbeid]')}; })()")
+    check(cr['on'] == 'Mannskap og drift' and cr['wk'] and cr['ans'] and not cr['bors'] and cr['arbeid'], 'fanen Mannskap og drift har arbeidet om bord, veien til Ansatte og hele driftsplanen (D4, ikke linja med «Åpne»); Mannskapsbørsen står ikke der, og dokka har ingen Mannskap-knapp', cr)
     bg = await pg.evaluate("(() => { const it = DOCK.items('bygd').find(x => x.id === 'mannskap'); DOCK.open(it.page); return [it.page, DOCK.page, document.getElementById('drawerTitle').textContent, document.getElementById('drawerTabs').hidden]; })()")
     check(bg == ['bors', 'bors', 'Mannskapsbørsen', True], 'Bygd har Mannskapsbørsen for å ansette, uten faner', bg)
     await tap_el('#drawerClose'); await pg.wait_for_timeout(200)
@@ -133,9 +139,10 @@ async def run(p, w, h, tag):
     await pg.evaluate("PHONE.open('home')"); await pg.wait_for_timeout(400)
     apps = await pg.evaluate("[...document.querySelectorAll('#phone .ph-app')].map(x => x.dataset.a)")
     # in the groups' order from UI 2, U2-6 (Jonas 06.11.2026, V6 A): Drift, Handel og regler, Deg, Verden, System
-    BASE = ['drift', 'ordl', 'nett', 'salg', 'kvote', 'regler', 'kaiboden', 'merker', 'vaer', 'post', 'meld', 'redning', 'patch', 'tilbake', 'innst', 'admin']   # Nettet from 30.10.2026 (M2); and since 05.10.2026 Notatbok, Sesong and Folk among them, and Tilbakemelding, and Fiskeguide from 08.10.2026; Haill and Trim in Kaiboden, and Håndboka and Garderoben
-    # (Profil and Rederi from «Klar for flere skippere», 16.11.2026: «Ny app: Profil», «Alle appene er på telefonen fra første dag»)
-    check([a for a in apps if a in BASE] == BASE and all(a in BASE + ['sesong', 'guide', 'folk', 'handbok', 'garderobe', 'profil', 'rederi'] for a in apps), 'telefonen har appene, med Kvote, Regler, Kaiboden, Patchnotes og Admin i rekkefølge', apps)
+    BASE = ['drift', 'ordl', 'nett', 'kvote', 'regler', 'kaiboden', 'salg', 'merker', 'vaer', 'post', 'meld', 'redning', 'patch', 'tilbake', 'innst', 'admin']   # Nettet from 30.10.2026 (M2); and since 05.10.2026 Notatbok, Sesong and Folk among them, and Tilbakemelding, and Fiskeguide from 08.10.2026; Haill and Trim in Kaiboden, and Håndboka and Garderoben
+    # (Toppliste, the app 'salg', in Deg after Profil from 16.11.2026: Jonas «Det sosiale og personlige»)
+    # (Profil and Rederi from «Klar for flere skippere», 16.11.2026: «Ny app: Profil», «Alle appene er på telefonen fra første dag»; Fellesskap, social, the same day)
+    check([a for a in apps if a in BASE] == BASE and all(a in BASE + ['sesong', 'guide', 'folk', 'handbok', 'garderobe', 'profil', 'rederi', 'social'] for a in apps), 'telefonen har appene, med Kvote, Regler, Kaiboden, Patchnotes og Admin i rekkefølge', apps)
     # the home screen in groups with a heading each, and every tile on the same glass (UI 2, U2-6: V6 A, V2 A)
     gr = await pg.evaluate("[...document.querySelectorAll('#phone .ph-grp')].map(g => [g.dataset.g, (g.querySelector('h5') || {}).textContent, g.querySelectorAll('.ph-app').length])")
     check([g[0] for g in gr] == ['drift', 'handel', 'deg', 'verden', 'system'] and [g[1] for g in gr] == ['Drift', 'Handel og regler', 'Deg', 'Verden', 'System'] and all(g[2] > 0 for g in gr), 'hjemskjermen har gruppene Drift, Handel og regler, Deg, Verden og System med overskrift, ingen tom', gr)

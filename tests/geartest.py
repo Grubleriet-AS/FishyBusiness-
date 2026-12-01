@@ -95,7 +95,9 @@ async def main():
           R.mesh = [+mean(156).toFixed(2), +mean(200).toFixed(2)];
           return R; })()""")
         print('soak:', json.dumps(r))
-        print(ok(r['line'][2] > 2 * r['line'][0] and r['line'][3] < 0.6 * r['line'][2]), 'line: a day gives more than twice four hours; after two days the amphipods have taken much of it')
+        # (ST1, 30.11.2026, Jonas: «Line og garn»: the bait is eaten off the hooks in a few hours, so four hours give most of what twelve do
+        # and twelve as good as a day; before, a day gave more than twice four hours)
+        print(ok(0.55 * r['line'][1] < r['line'][0] < r['line'][1] and r['line'][2] <= 1.05 * r['line'][1] and r['line'][3] < 0.6 * r['line'][2]), 'line: four hours give over half of twelve, a day no more than twelve; after two days the amphipods have taken much of it', r['line'])
         print(ok(r['fresh'][0] >= 85 and r['fresh'][1] < 85), 'line: after 4 hours the fish is alive and top grade, after 30 hours it is not')
         print(ok(r['netFresh']['winter'] > r['netFresh']['summer']), 'nets: the fish keeps better in cold water than in summer')
         print(ok(r['pots'][0] >= 0.45 * r['pots'][1] and r['dead60'] > 0), 'pots: half the catch by 20 hours, and crab dies after two days')

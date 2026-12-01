@@ -53,7 +53,7 @@
       <div id="labels" hidden></div>
       <button id="view3d" class="viewbtn" type="button">3D</button>
       <button id="camBtn" class="ov cam" type="button" aria-label="Kamera"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.6-2.2h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.3" r="3.6"/></svg></button>
-      <button id="kinoBtn" class="ov kino" type="button" aria-label="Kino"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="13" height="11" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></button><button id="kinoHud" class="ov kino2" type="button" hidden>Skjul</button><button id="hopBtn" class="ov hop" type="button" hidden aria-label="Hopp over resten av ruta"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5v11l7.5-5.5zM12.5 6.5v11l7.5-5.5z"/></svg></button><button id="fotoBtn" class="ov foto" type="button" hidden aria-label="Ta bilde"><i></i></button><div id="fotoFlash"></div><div id="hopFade"></div>
+      <button id="kinoBtn" class="ov kino" type="button" aria-label="Kino"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="13" height="11" rx="2"/><path d="M16 10.5l5-3v9l-5-3z"/></svg></button><button id="kinoHud" class="ov kino2" type="button" hidden>Skjul</button><button id="kbBtn" class="ov kb" type="button" aria-label="Kaiboden" title="Kaiboden"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h16l-1.6-5H5.6z"/><path d="M5 10v9h14v-9"/><path d="M10 19v-5h4v5"/></svg></button><button id="hopBtn" class="ov hop" type="button" hidden aria-label="Hopp over resten av ruta"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6.5v11l7.5-5.5zM12.5 6.5v11l7.5-5.5z"/></svg></button><button id="fotoBtn" class="ov foto" type="button" hidden aria-label="Ta bilde"><i></i></button><div id="fotoFlash"></div><div id="hopFade"></div>
       <div id="aisCard" hidden></div>
       <div id="ecdisTop"><div class="ec-f"><small>HDG</small><b id="ecHdg"></b></div><div class="ec-f"><small>SOG</small><b id="ecSog"></b></div><div class="ec-f ec-pos"><small>POS</small><b id="ecPos"></b></div><div class="ec-f ec-nav ec-wpt"><small id="ecWptL">WPT</small><b id="ecWpt"></b></div><div class="ec-f ec-nav"><small id="ecEtaL">ETA</small><b id="ecEta"></b></div><div class="ec-f ec-lop"><small id="ecLopL">KAPPLØP</small><b id="ecLop"></b></div><div class="ec-f"><small id="ecDepL">DYBDE</small><b id="ecDep"></b></div><div class="ec-f ec-x ec-tide"><small id="ecTideL">TIDEVANN</small><b id="ecTide"></b></div><div class="ec-f ec-x ec-sun"><small id="ecSunL">SOL</small><b id="ecSun"></b></div><div class="ec-f ec-echo" id="heatBox" hidden></div><div class="ec-b"><button id="ecRoute" type="button"></button><button id="ecSet" type="button">Innstillinger</button><button id="ecClose" type="button" title="Tilbake til 3D">Lukk</button></div></div><div id="plotSet" hidden></div>
       <div id="plotTop"><span class="pt-title"></span><button id="plotStyle" type="button"></button><button id="plotClose" type="button" aria-label="3D">3D</button></div>
@@ -61,7 +61,7 @@
       <div id="dockInfo" hidden></div><div id="dockFan" hidden></div><div id="dock"></div>
       <aside id="drawer" hidden><div class="dr-head"><b id="drawerTitle"></b><button id="drawerClose" type="button" aria-label="Lukk">✕</button></div><div id="drawerTabs" class="ph-sub" hidden></div><div id="drawerBody"></div></aside>
       <button id="phoneFab" class="ov fab" type="button" aria-label="Mobil"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><path d="M10.5 18.3h3"/></svg><i id="phoneBadge2" hidden></i></button>
-      <div id="loader" class="dsb-bg"><div class="ld"><div class="ld-top"><span class="ld-k">Kystfiske langs norskekysten</span><b class="ld-t">@include(brand/logo.svg)</b></div><div class="ld-bot"><i class="ld-bar"></i><span class="ld-s">Laster kysten …</span><span class="ld-attr">Kartdata © Kartverket, Mapzen (CC BY) · © OpenStreetMap-bidragsytere (ODbL) · Flere kilder i Innstillinger → Kilder</span></div></div></div>
+      <div id="loader" class="dsb-bg"><div class="ld"><div class="ld-top"><span class="ld-k">Kystfiske langs norskekysten</span><b class="ld-t">@include(brand/logo.svg)</b></div><div class="ld-bot"><i class="ld-bar"></i><span class="ld-s">Laster kysten …</span></div></div></div>
       <canvas id="miniPlot" role="button" aria-label="Kartplotter"></canvas><canvas id="compass3d" aria-hidden="true"></canvas><div id="gps3d"></div><button id="plotMin" class="hmin" type="button" aria-label="Minimer kartplotteren">–</button>
       <button id="logbook" type="button" aria-label="Dekksdagbok"><span class="lbk-tab">DEKKSDAGBOK</span></button>
       <button id="modeBtn" class="mapbtn" type="button"></button>
@@ -211,6 +211,7 @@
 @include(js/core/03h-is.js)
 @include(js/core/03i-kvotemarked.js)
 @include(js/core/03k-hav-fft.js)
+@include(js/core/03l-room.js)
 @include(js/core/04-crew.js)
 @include(js/core/05-vessels.js)
 @include(js/core/05b-ferje.js)
@@ -257,13 +258,19 @@
 @include(js/core/11b-obstacles.js)
 @include(js/core/11c-leinett.js)
 @include(js/core/12-heat.js)
+@include(js/core/12r-radar.js)
 @include(js/core/13-work.js)
 @include(js/core/14-crewlife.js)
 @include(js/core/14b-sikkerhet.js)
 @include(js/core/15-energy.js)
 @include(js/core/16-helm.js)
 @include(js/core/16b-dyn.js)
+@include(js/core/16e-anvtreff.js)
 @include(js/core/16c-hull.js)
+@include(js/core/17-farbar.js)
+@include(js/core/17b-bane.js)
+@include(js/core/17c-plan.js)
+@include(js/core/17d-styr.js)
 @include(js/ui/01-i18n.js)
 @include(js/ui/02-format-state.js)
 @include(js/ui/03a-chart.js)
@@ -271,6 +278,7 @@
 @include(js/ui/03b-route.js)
 @include(js/ui/03g-planmap.js)
 @include(js/ui/03c-heat.js)
+@include(js/ui/03h-radar.js)
 @include(js/ui/03d-setmode.js)
 @include(js/ui/03e-miniplot.js)
 @include(js/ui/03f-search.js)
@@ -327,6 +335,7 @@
 @include(js/ui/10c-dock.js)
 @include(js/ui/10d-helm.js)
 @include(js/ui/10e-sound.js)
+@include(js/ui/10e-wake.js)
 @include(js/ui/10f-cloud.js)
 @include(js/ui/10g-push.js)
 @include(js/ui/10h-world.js)
@@ -345,6 +354,7 @@
 @include(js/ui/10p-install.js)
 @include(js/ui/10u-hopp.js)
 @include(js/ui/10v-profil.js)
+@include(js/ui/10w-fix.js)
 @include(js/ui/11-boot.js)
 @include(js/ui/11b-watchdog.js)
 </script>

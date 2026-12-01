@@ -21,10 +21,37 @@ async def main():
         for t in tabs:
             await pg.click('nav button[data-t="%s"]' % t); await pg.wait_for_timeout(150)
             seen[t] = await pg.evaluate("document.querySelector('main').innerText.length")
-            if t in ('oversikt', 'tid', 'penger', 'mediekort'): await pg.wait_for_timeout(300 if t == 'mediekort' else 0); await pg.screenshot(path='admin_%s.png' % t, full_page=True)
+            if t in ('status', 'oversikt', 'tid', 'penger', 'mediekort', 'kapplop'): await pg.wait_for_timeout(300 if t == 'mediekort' else 0); await pg.screenshot(path='admin_%s.png' % t, full_page=True)
         demo = await pg.evaluate("!!document.querySelector('.demo') && !document.getElementById('login')")
-        # (20 tabs from 16.11.2026: Lansering, the founders' count and the profile pictures)
-        check(len(tabs) == 20 and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
+        # (22 tabs from 17.11.2026: Status first; Lansering, the founders' count and the profile pictures from 16.11.2026; Kappløp from KL3)
+        check(len(tabs) == 23 and tabs[0] == "status" and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
+        # steg 153 (K5 of docs/planer/regler-i-klartekst.md, admin_regler): the share of landings with something confiscated, the reasons the
+        # grey buttons showed, the «Mer» folds opened, the days from blad B to the first right, and the new tips in the handbook's list
+        await pg.click('nav button[data-t="trakt"]'); await pg.wait_for_timeout(400); rg = await pg.evaluate("document.querySelector('main').innerText")
+        check(all(s in rg for s in ('Kvoter og regler i klartekst', 'Leveringer med noe inndratt', '19 av 412', 'Fra blad B til første hjemmel', 'Banken vil se tre leveringer', 'Båthandel: større båter', 'Halve torskekvoten', 'Egen kvote')), 'the funnel has the card for the quotas and rules in plain words, and the handbook the new tips', [s for s in ('Kvoter og regler i klartekst', '19 av 412', 'Halve torskekvoten') if s not in rg])
+        # the race (KL3, steg 118, admin_lop): the sums, the share with trim and with a hop to the start, the flags, never a name
+        await pg.click('nav button[data-t="kapplop"]'); await pg.wait_for_timeout(200); lp = await pg.evaluate("document.querySelector('main').innerText")
+        check(all(s in lp for s in ('Påmeldt', 'I mål', 'Brutt', 'Med trim i en etappe', 'Hoppet til startstreken', 'Snittida per klasse', 'Sakte', 'Havfartøy', 'Hvorfor forsøkene ble brutt', 'Forsøkene med merke', 'Sporet (sprang)')),
+              'Kappløp: påmeldt, i mål, brutt og hvorfor, snittida per klasse, andelen med trim og med hopp til startstreken, og forsøkene med merke, som summer', lp[:200])
+        jw = await pg.evaluate("jkWhy({kind:'lop', data:{rid:'lnk-1-30', vtype:'trebat', k:'fast', leg:0, h:16.17, min_h:20.54, vmax:8.5, trim:1}})")
+        check('Kappløpet' in jw and 'For rask etappe' in jw and 'etappe 1' in jw and 'Fjern merket' in jw, 'Juks: et merke fra kappløpet sier sjekken, etappen og tallene', jw)
+        # steg 159 (20261130120000_cheat_shared.sql): a game from before HS5b has a mark of its own kind, which says that it goes away by itself
+        # steg 176: a mark from the audit of the books says the breaks, the drift before and after, and whether the save was set back
+        jb = await pg.evaluate("jkWhy({kind:'bok', data:{v:1, n:3, drift0:2000, drift1:777660416, cash:510319045, breaks:[{jump:3722}, {jump:5881800}, {jump:771772894}], restore:'none'}})")
+        jb2 = await pg.evaluate("jkWhy({kind:'bok', data:{v:1, n:0, drift0:2000, drift1:502000, cash:560000, breaks:[], restore:'ok'}})")
+        nbb = lambda v: v.replace('\u00a0', ' ').replace('\u202f', ' ')
+        check(all(x in nbb(jb) for x in ('3 brudd i saldorekka', '+3 722 kr', '+771 772 894 kr', 'fra 2 000 kr til 777 660 416 kr', 'ingen bevart lagring fra før bruddet')) and 'ingen brudd i saldorekka' in jb2 and 'Satt tilbake til den siste lagringen' in jb2,
+              'Juks: et merke på regnskapet sier bruddene, kassa minus det bokførte før og etter, og om lagringen er satt tilbake', {'brudd': jb, 'drift': jb2})
+        jg = await pg.evaluate("jkWhy({kind:'old', data:{why:'old'}})")
+        check('oppdatert spill' in jg and 'av seg selv' in jg and 'Landet' not in jg, 'Juks: merket for et utdatert spill sier hva det er, og at det går bort av seg selv', jg)
+        # HS5b (27.11.2026, 20261127120000_cheat_worth.sql): a mark on the kroner says what the company was worth before and after (the cash,
+        # the two accounts and the loans), what a new boat counts and a sold one explains; a mark from before it reads as it did
+        jc = await pg.evaluate("jkWhy({kind:'cash', data:{v:2, base:'hist', cash0:50000, cash1:50000, bank0:120000, bank1:120000, debt0:5000000, debt1:4000000, w0:-4830000, w1:-3830000, 'in':850000, out:1150000, rise:700000, hours:0.01, land:0, ledger:0, cap:2, bucket:195000, unexplained:504998, day:804998, first:false, market:true, types0:'sjark', types1:'plastsjark'}})")
+        jo = await pg.evaluate("jkWhy({kind:'cash', data:{cash0:15000, cash1:1400000, hours:0.02, land:0, ledger:0, cap:300, sale:0, equity:0, unexplained:1384700, day:1385000, first:false, type0:'trebat', type1:'trebat', fleet0:1, fleet1:1}})")
+        nb = lambda v: v.replace('\u00a0', ' ').replace('\u202f', ' ')
+        check(all(x in nb(jc) for x in ('Kasse og konti minus lån', 'kassa 50 000 kr', 'lån 5 000 000 kr → 4 000 000 kr', 'Ny båt teller 850 000 kr', 'Solgt båt eller hjemmel forklarer 1 150 000 kr', 'Uforklart 504 998 kr', 'Mot en bevart lagring', 'Båt fra megleren', 'sjark → plastsjark'))
+              and 'Kassa 15 000 kr → 1 400 000 kr' in nb(jo) and 'Kasse og konti' not in jo,
+              'Juks: et merke på kronene sier kassa, kontiene og lånene før og etter, hva en ny båt teller og en solgt forklarer; et merke fra før leses som før', {'ny': jc, 'gammel': jo})
         # the feedback agent: its report in the Agent tab, and under a feedback its suggestion, which «Bruk forslaget» only fills in
         await pg.click('nav button[data-t="agent"]'); await pg.wait_for_timeout(150); ag = await pg.evaluate("document.querySelector('main').innerText")
         await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_selector('[data-fbai]', timeout=5000)
@@ -75,6 +102,8 @@ async def main():
           return {rows, th:[...m.querySelectorAll('th')].map(e => e.textContent), tag:!!m.querySelector('.jkrow i'), keep:m.querySelectorAll('[data-jkkeep]').length, clr:m.querySelectorAll('[data-jkclr]').length,
                   sw:document.getElementById('jkSw').textContent, kpi:[...m.querySelectorAll('.kpi')].map(e => e.innerText.replace(/\\s+/g, ' ')), wide:document.documentElement.scrollWidth > innerWidth}; })()""")
         j0 = await jk(); await pg.screenshot(path='admin_juks_liggende.png', full_page=True)
+        bokc = await pg.evaluate("document.querySelector('main').innerText")
+        check(all(x in bokc for x in ('Regnskapet i lagringene', 'Slå på: sett tilbake av seg selv', 'Bryteren er av', 'venter')), 'Juks: kortet for regnskapet i lagringene viser bryteren (av) og hvor mange lagringer som er lest', bokc[:0])
         await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.wait_for_timeout(200); j0s = await jk(); await pg.screenshot(path='admin_juks_staaende.png', full_page=True)
         await pg.click('[data-jkkeep]'); await pg.wait_for_timeout(150); j1 = await jk()
         await pg.click('[data-jkclr]'); await pg.wait_for_timeout(150); j2 = await jk()
@@ -95,6 +124,14 @@ async def main():
         check(all(h in km for h in ('Kvotemarkedet: salg per uke', 'Median mot taksten', 'Kjøpt fra spillere mot registeret', 'Andel fra spillere', 'Tid til første bud', 'Målingen', 'Kjøpt fra registeret'))
               and '96,2 %' in km and '10–10,9 m' in km and 'user_' not in km and kmw,
               'Økonomi i spillet has Kvotemarkedet: sales a week with the median against the takst, players against the register per group, the hours to the first bid and the events, never who', km[km.find('Kvotemarkedet'):][:300])
+        # Korrigering (28.11.2026): «Legg inn» opens only with the e-mail WorkOS shows for the id, the same as the player wrote from, and
+        # the box ticked; two different e-mails say so and keep it shut
+        await pg.click('nav button[data-t="korr"]'); await pg.fill('#krWho', 'a1b2c3d4e5'); await pg.click('#krFind'); await pg.wait_for_timeout(300)
+        kr = await pg.evaluate("""(() => { const b = () => document.getElementById('krAdd').disabled, g = () => document.getElementById('krGate').textContent, set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input')); };
+          const r = {start:b()}; set('krMail', 'a@b.no'); set('krFromMail', 'c@b.no'); document.getElementById('krSeen').checked = true; document.getElementById('krSeen').dispatchEvent(new Event('change'));
+          r.differ = b(); r.msg = g(); set('krFromMail', 'A@b.no '); r.same = b(); document.getElementById('krSeen').checked = false; document.getElementById('krSeen').dispatchEvent(new Event('change')); r.unticked = b(); return r; })()""")
+        check(kr['start'] and kr['differ'] and 'ikke like' in kr['msg'] and not kr['same'] and kr['unticked'],
+              'Korrigering: «Legg inn» stays shut until the WorkOS e-mail equals the one the player wrote from and the box is ticked', kr)
         # with keys: the sign-in comes first, nothing is fetched before it
         await pg.add_init_script("")
         raw = await (await pg.request.get(BASE + 'admin/')).text()
@@ -109,6 +146,36 @@ async def main():
         await pg2.route(BASE + 'admin/x', lambda route: route.fulfill(status=200, content_type='text/html', body=html))
         await pg2.goto(BASE + 'admin/x'); await pg2.wait_for_selector('#login #go', timeout=10000)
         check(not reqs, 'with keys the dashboard asks for the sign-in before it fetches anything', reqs)
+        # the sign-in kept for 14 days (17.11.2026): a session from the second factor in localStorage outlives the tab; an access token about
+        # to run out is renewed with the refresh token before the first call (the 14 days run from the code, t0 is kept); a 401 renews once
+        # and calls again; after 14 days it asks for the sign-in without fetching anything
+        async def keyed(sess, deny=None):
+            pg3 = await br.new_page(); seen = []
+            async def sb(route):
+                rq = route.request; u = rq.url; auth = rq.headers.get('authorization', ''); seen.append((u.split('sb.test')[1].split('?')[0], auth[-2:], (rq.post_data or '')[:60]))
+                if 'grant_type=refresh_token' in u:
+                    return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'access_token': 'A2', 'refresh_token': 'R2', 'expires_in': 3600}))
+                if '/rest/v1/rpc/' in u:
+                    if deny and auth.endswith(deny): return await route.fulfill(status=401, content_type='application/json', body='{"message":"JWT expired"}')
+                    fn = u.split('/rpc/')[1]
+                    body = {'admin_dashboard': {'generated': '2026-11-17T02:00:00Z', 'overview': {'players': 5}, 'daily': []}, 'admin_trend': {'rows': [], 'base': {'players': 0, 'reg': 0}}, 'admin_funnel': {'weeks': []}}.get(fn, {})
+                    return await route.fulfill(status=200, content_type='application/json', body=json.dumps(body))
+                await route.fulfill(status=404, body='{}')
+            await pg3.route('https://sb.test/**', sb)
+            await pg3.route(BASE + 'admin/x', lambda route: route.fulfill(status=200, content_type='text/html', body=html))
+            await pg3.add_init_script('localStorage.setItem("dsbAdmin", %s)' % json.dumps(json.dumps(sess)))
+            await pg3.goto(BASE + 'admin/x'); await pg3.wait_for_selector('#login, header .ht', timeout=10000); await pg3.wait_for_timeout(400)
+            r = await pg3.evaluate("({login:!!document.getElementById('login'), ses:JSON.parse(localStorage.getItem('dsbAdmin') || 'null')})"); await pg3.close(); return r, seen
+        import time as _t
+        now = int(_t.time())
+        k1, s1 = await keyed({'access_token': 'A1', 'refresh_token': 'R1', 'expires_at': now + 60, 't0': (now - 13 * 86400) * 1000})
+        k2, s2 = await keyed({'access_token': 'A1', 'refresh_token': 'R1', 'expires_at': now + 3000, 't0': (now - 86400) * 1000}, deny='A1')
+        k3, s3 = await keyed({'access_token': 'A1', 'refresh_token': 'R1', 'expires_at': now + 3000, 't0': (now - 15 * 86400) * 1000})
+        rpc1 = [x for x in s1 if '/rpc/' in x[0]]
+        check(not k1['login'] and s1 and 'refresh_token' in s1[0][2] and rpc1 and all(x[1] == 'A2' for x in rpc1) and k1['ses'] and k1['ses']['refresh_token'] == 'R2' and k1['ses']['t0'] == (now - 13 * 86400) * 1000
+              and not k2['login'] and any(x[1] == 'A1' for x in s2) and any('refresh_token' in x[2] for x in s2) and k2['ses']['refresh_token'] == 'R2'
+              and k3['login'] and not s3 and k3['ses'] is None,
+              'the sign-in lasts 14 days: kept past the tab, the token renewed before it runs out and after a 401, and asked for again after 14 days', {'k3': k3, 's3': s3, 'k1': k1['login'], 'k2': k2['login']})
         print('errors:', errs[:3]); await br.close()
 
 

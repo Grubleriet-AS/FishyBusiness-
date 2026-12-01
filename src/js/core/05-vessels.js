@@ -268,7 +268,14 @@ function coastState(b, H, hod = hodOf(H)){
 // boats placed before it. A boat that does not fit is moved off the face the least that frees her (up to 8 m, then along the face),
 // and one that still does not is put on a mooring buoy in the basin (as small boats lie in Norwegian harbours), swinging to the
 // harbour's mouth. Until the coast is in, the pack's place stands (nothing is drawn so near anyway).
-const MOOR = {ver:-1, PEN:3, SMALL:11};   // PEN: the mooring pennant from the buoy to the bow (m); SMALL: under it a boat may lie at a dock or a buoy
+const MOOR = {ver:-1, PEN:3, SMALL:11, LED:16, FORE:13.5};   // PEN: the mooring pennant from the buoy to the bow (m); SMALL: under it a boat may lie at a dock or a buoy
+// (LED, Jonas 27.11.2026, «Fri led forbi»: the free water a buoy leaves between the circle she swings on and the foreshore, m;
+// FORE: how far the foreshore reaches from the coast's line, 17-farbar.js. The buoy lay her length and 8 m from the nearest land,
+// and so in the middle of passages 20-30 m of water wide: Gamvik's way out and the mouth of Værøy verft's basin, where nothing
+// bigger than a skiff had a way past her. The lane is asked on her nearest side, so it is there whatever lies on the other. The
+// width of the water through the buoy was tried first and did not do it: the buoys moved to other places that shut the way.
+// A boat with no such place is not shown in port, as before)
+const moorBuoyRoom = L => L + MOOR.PEN + MOOR.FORE + MOOR.LED;
 // a hull of half length r about x, z in a harbour unit's block (with its fill behind), its basin or its landing and bunker berths (L1,
 // choice 3: the rest of the plant's quay is the harbour's boats' too)
 function unitHit(x, z, r){
@@ -409,13 +416,13 @@ function moorHarbour(h){
       break;
     }
   }
-  // a mooring buoy in the basin for the rest under 11 m: water with room to swing (the length and 8 m from the coast), away from the
+  // a mooring buoy in the basin for the rest under 11 m: water with room to swing and a way past her (moorBuoyRoom: her length, the pennant, the foreshore and MOOR.LED m from the coast), away from the
   // berths and the rest. A bigger boat with no quay gets no place (none): she is not shown in port, and her day starts at the mouth
   for (const b of need){
     let m = null; if (b.L >= MOOR.SMALL){ b.moored = {p:b.p, hd:b.hd, st:'port', none:true}; continue; }
     for (let r = 40; r <= 420 && !m; r += 30) for (let k = 0; k < 16 && !m; k++){
       const a = (k + hash(hashStr(b.id) + r) * 0.9) / 16 * 2 * Math.PI, p = {x:h.x + Math.sin(a) * r / 1000, y:h.y - Math.cos(a) * r / 1000};
-      if (!coastFine(p) || isLand(p) || coastDistM(p, 100) < b.L + 8 || depthF(p) < b.T + 1.5) continue;
+      if (!coastFine(p) || isLand(p) || coastDistM(p, 100) < moorBuoyRoom(b.L) || depthF(p) < b.T + 1.5) continue;
       const hd = mouth ? Math.atan2(mouth.x - p.x, -(mouth.y - p.y)) : b.hd;
       if (!docksIn(p.x * 1000 - 60, p.y * 1000 - 60, p.x * 1000 + 60, p.y * 1000 + 60).every(d => { const e1 = d.s0 + d.np * FDOCK.PL; for (let q = 0; q <= e1; q += 3) if (Math.hypot(p.x * 1000 - d.o[0] - d.n[0] * q, p.y * 1000 - d.o[1] - d.n[1] * q) < b.L + 8) return false; return true; })) continue;
       // p is the buoy; she lies to it by the bow on her mooring pennant and swings round it with the wind and the tide (the circle free)
@@ -550,7 +557,7 @@ function npcStates(H, only){
   // the rules of the road (Ø11.1, 05e-sjovei.js): the classes, and the NPCs near the boat you follow that give way, where they are now
   return colregNpc(H, out, only);
 }
-// The other players' boats as the server last told them (ui/10h-world.js fills PEERS every 15 s: {id, boat, vtype, x, y, hd, v, st, liv,
+// The other players' boats as the server last told them (ui/10h-world.js fills PEERS every 15 s, every minute while the relay is open: {id, boat, vtype, x, y, hd, v, st, liv,
 // user, fs, at}: the owner's player name and sea time in points, core/09e-fartstid.js),
 // carried on between the reports and eased onto each new one (PTRK below), so they glide with no jump. They
 // look like the boat type they are (its length and beam pick the model, view3d.js npcKit) and carry the boat's name on the AIS.
@@ -561,7 +568,7 @@ const PEERGEAR = [];
 // another player's boat name goes into the chart's SVG and the AIS card as HTML, so nothing that could make markup is kept (the
 // server strips the same, supabase/migrations/20261006020000_toplist.sql)
 function peerName(s){ return String(s || '').replace(/[<>&"'`\\]/g, '').trim().slice(0, 24) || '–'; }
-// Between the reports (every 15 s) a peer's boat is carried on along her heading at her speed, turning as she was turning between her last
+// Between the reports (every 15–60 s) a peer's boat is carried on along her heading at her speed, turning as she was turning between her last
 // two reports (the turn dying out over PT_TURN s, so a turn at a route's corner is followed and then straightened), for up to PT_MAX s,
 // after which she slows to a stop over PT_STOP s. When a new report comes, she is not moved there at once: the gap between where she is
 // shown and where the new report puts her is taken up smoothly (PT_BLEND, longer for a bigger gap), so she glides onto the new track
@@ -569,7 +576,9 @@ function peerName(s){ return String(s || '').replace(/[<>&"'`\\]/g, '').trim().s
 // PT_SNAP km (she has been towed, or reset) is jumped. PTRK holds the track per peer.
 const PTRK = new Map();
 const PT_TURN = 6;   // s: a turn dies out over this
-const PT_MAX = 35;   // s at full speed with no new report
+// s at full speed with no new report: a far boat is heard once a minute when both games have the relay (ui/10h-world.js WORLD_RT_MS),
+// so a report can be up to two minutes old when the next comes (35 until 17.11.2026, when the reports came every 15 s)
+const PT_MAX = 125;
 const PT_STOP = 10;   // s to slow to a stop after that
 const PT_SNAP = 1.5;   // km: a bigger gap to a new report is jumped
 const ptAng = (a, b) => { let d = (b - a) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
@@ -629,7 +638,7 @@ function ptTake(q, now){
   if (!T){ T = {q, w:0, off:null}; PTRK.set(q.id, T); return T; }
   const shown = ptPose(T, now), old = T.q, dt = (q.at - old.at) / 1000;
   // her turn rate from the last two reports (both under way, and not too far apart in time), as far as a boat turns
-  T.w = !q.rt && q.st === 'sailing' && old.st === 'sailing' && dt > 2 && dt < 45 ? clamp(ptAng(old.hd, q.hd) / dt, -0.25, 0.25) : 0;
+  T.w = !q.rt && q.st === 'sailing' && old.st === 'sailing' && dt > 2 && dt < PT_MAX + 10 ? clamp(ptAng(old.hd, q.hd) / dt, -0.25, 0.25) : 0;
   T.q = q; T.off = null;
   const P = ptPred(q, T.w, (now - q.at) / 1000), gx = shown.x - P.x, gy = shown.y - P.y, gd = Math.hypot(gx, gy), gh = ptAng(P.hd, shown.hd);
   if (gd < PT_SNAP && (gd > 1e-5 || Math.abs(gh) > 1e-3)) T.off = {x:gx, y:gy, hd:gh, t0:now, dur:1000 * clamp(1 + gd * 1000 / 70, 1.2, 6)};
@@ -655,7 +664,7 @@ function newState(){
   const home = PORTS[0];
   // a new game begins at the world's minute (core/01-world.js), on the seed everyone shares; with 2 000 kr (Jonas 09.11.2026, down from
   // 15 000): a tank of diesel and the ice before the first landing, so nobody starts on the overdraft, and the first landing is the money
-  return {v:2, frame:'utm33', t:WCLOCK.on ? worldT() : 0, lastReal:Date.now(), mult:1, lang:'no', cash:START_KR,
+  return {v:2, frame:'utm33', cal:CAL_NOW, t:WCLOCK.on ? worldT() : 0, lastReal:Date.now(), mult:1, lang:'no', cash:START_KR,
     boat:{type:'trebat', pos:{x:home.p.x, y:home.p.y}, heading:0, v:0, fuel:60, ice:0, gear:true, status:'port', port:home.id, prev:null, engineUntil:0, fishUntil:null, engH:0, svcAt:0},
     equip:{vhf:false, ais:false, plotter:false, chirp:false, sonar:false, jukse:0, motor90:false}, crew:[], loan:null, member:false, msgs:[], sales:[], order:null, owned:['trebat'], lic:null, qseed:WCLOCK.on ? WORLD_SEED : Math.floor(Math.random() * 1e9), fm:{n:0, last:-1, kr:0, b:false}, haill:null, haillInv:{haill:0, luksus:0}, pubE:-1e9, target:'mix', streak:null, clothes:{olje:0, varme:0}, orders:null, rep:{}, bors:null, cevt:null, workLog:[], stock:initStock(), marks:[], navrows:[], incidents:[], lore:{}, tattoos:{}, tat:{}, pgear:newPGear(), sets:[], gseq:0, ops:null, company:'', boatName:'', tut:0, jobs:[], prep:{}, tripBuff:null, draftDep:null,
     plan:null, draft:[], draftSpeed:16, draftFull:true, trail:[{x:home.p.x, y:home.p.y, port:home.id}],
@@ -697,7 +706,7 @@ function step(){
   if (S.t % 60 === 0) for (const pid in S.market) for (const sp in S.market[pid]) S.market[pid][sp] *= 0.97;
   if (S.t % 60 === 0 && S.stock) stockHour(H);
   if (S.t % 60 === 0) gearHour(H);
-  if (S.t % 60 === 0){ seasonDay(H); pressDay(H); bkNews(H); lbNews(H); }   // ... and the Greenland halibut's opening and stop (03d-quota.js)   // the seasons' news and the skrei festival (09c-seasons.js), a record price (09h-press.js)
+  if (S.t % 60 === 0){ seasonDay(H); pressDay(H); bkNews(H); lbNews(H); openAddNews(H); }   // ... and the Greenland halibut's opening and stop (03d-quota.js)   // the seasons' news and the skrei festival (09c-seasons.js), a record price (09h-press.js)
   folkPort(H);                        // Edvard on the quay in the home harbour (09d-folk.js)
   eachVessel(() => vesselStep(H));
   lopTick();                          // the race Lindesnes–Nordkapp: the finish, the penalties, a tow (09o-kapplop.js)
@@ -719,7 +728,7 @@ function holdMinute(H, p){
 function vesselStep(H){
   const b = S.boat;
   // a trim that has run its time (core BOOSTS): the speed goes back
-  if (b.trim && !trimOn(b)){ const T = BOOSTS[b.trim.k]; trimEnd(); if (T) log(T.no + ' er gått ut. Toppfarten er tilbake på ' + fmt(BOAT.vmax, 1) + ' knop.', 'The ' + T.en.toLowerCase() + ' has run out. Top speed is back at ' + fmt(BOAT.vmax, 1) + ' knots.'); }
+  if (trimRec(b) && !trimOn(b)){ const T = BOOSTS[trimRec(b).k]; trimEnd(); if (T) log(T.no + ' er gått ut. Toppfarten er tilbake på ' + fmt(BOAT.vmax, 1) + ' knop.', 'The ' + T.en.toLowerCase() + ' has run out. Top speed is back at ' + fmt(BOAT.vmax, 1) + ' knots.'); }
   const WA = workMinute();
   holdMinute(H, b.pos);
   if (S.t % 60 === 0 && BOAT.tank) snoTankHour(H);   // the live snow crab in the tanks (10e-krabbefabrikk.js, H3b)
@@ -731,6 +740,8 @@ function vesselStep(H){
   // «Ferdig nå» kept (S.yardCredit, 10i-shop.js): the yard jobs running now are done at once, and the credit is used
   if (S.yardCredit > 0 && S.jobs && S.jobs.some(j => YARD_KINDS.includes(j.kind) && j.until != null && j.until > S.t)){ for (const j of S.jobs) if (YARD_KINDS.includes(j.kind) && j.until != null && j.until > S.t) j.until = S.t; S.yardCredit--; if (typeof yardUsed === 'function') yardUsed();   // (HS4: the credit is a grant on the server, told that it is used, ui/10i-shop.js)
     log('«Ferdig nå»: verftet gjør jobbene på «' + S.boatName + '» ferdig med én gang.', '«Done now»: the yard finishes the jobs on the «' + S.boatName + '» at once.'); }
+  if (S.jobs && S.jobs.length && b.status === 'port' && typeof jobsCallMe === 'function') jobsCallMe();   // (15-energy.js: the job only you can do brings you down from the naust)
+  if (S.restBack && typeof jobsRestBack === 'function') jobsRestBack();   // (and up again when it is done, or the rest you asked for while it waited)
   if (S.jobs && S.jobs.length && b.status === 'port'){ let done = null; for (const j of S.jobs){ jobOk(j); if (crewJob(j) ? jobMinute(j, WA) : ((j.until == null && (j.until = S.t + j.h * 60)), S.t >= j.until)) (done = done || []).push(j); }
     if (done){ S.jobs = S.jobs.filter(j => !done.includes(j)); done.forEach(finishJob); } }   // all side by side (06-services.js queueJob)
   // the crew's own jobs go on at sea with those who are free; the ones fishing, hauling or gutting are not (10b-gearcare.js seaWork)
@@ -750,9 +761,10 @@ function vesselStep(H){
     const W0 = windAt(H);
     if (portBusy(b)){ S.plan.depAt = portBusy(b) + 1; log('Avgangen venter til arbeidet på kaia er ferdig.', 'Departure waits until the work at the quay is done.'); }
     else if (S.jobs && S.jobs.length && b.status === 'port'){ S.plan.depAt = (jobsDone() || S.t) + 1; log(jobsFreight() ? 'Avgangen venter til lasta er på plass.' : jobsCrewOnly() ? 'Avgangen venter til mannskapet er ferdig.' : 'Avgangen venter til verkstedet er ferdig.', jobsFreight() ? 'Departure waits until the freight is in place.' : jobsCrewOnly() ? 'Departure waits until the crew is done.' : 'Departure waits until the yard is done.'); }
-    else if (S.settings.autoOn && W0 > windLim() && (S.plan.delays || 0) < 12){ S.plan.depAt += 60; S.plan.delays = (S.plan.delays || 0) + 1; log('Avgangen er utsatt en time. Vinden er ' + W0.toFixed(0) + ' m/s.', 'Departure postponed an hour. The wind is ' + W0.toFixed(0) + ' m/s.'); }
+    else if ((W0 > windLim() || hsAt(b.pos, H) > seaLim()) && (S.plan.delays || 0) < 12){ S.plan.depAt += 60; S.plan.delays = (S.plan.delays || 0) + 1; log(W0 > windLim() ? 'Avgangen er utsatt en time. Vinden er ' + W0.toFixed(0) + ' m/s.' : 'Avgangen er utsatt en time. Sjøen er ' + hsAt(b.pos, H).toFixed(1).replace('.', ',') + ' m.', W0 > windLim() ? 'Departure postponed an hour. The wind is ' + W0.toFixed(0) + ' m/s.' : 'Departure postponed an hour. The sea is ' + hsAt(b.pos, H).toFixed(1) + ' m.'); }
     else depart();
   }
+  if (planPortStuck()) planPortFree();   // a route left on a moored boat with no departure: taken away, so the chart is hers again
   if (b.status === 'unmooring'){ if (S.t >= b.castUntil){ const pid = b.port, q = quayPos(b), kind = berthKind(b); b.pos = {x:q.x, y:q.y}; b.status = 'sailing'; b.port = null;
       if (isBerth(pid)) havnFree(pid);   // a berth in a harbour is given up when she leaves it, unless it is her plan's home (07e-havn.js)
       // with the manoeuvring model running (the game open, 16b-dyn.js) she starts from the berth she lay at and backs out on the line
@@ -788,7 +800,7 @@ function vesselStep(H){
   if (W <= limW && !seaOver) b.windArm = true;
   // (an ocean vessel on the operations plan, on a trip or waiting at sea, lies to over her own limits too, whatever the coast setting:
   // the plan's limits are for the gear, 06h-plan2-engine.js plan2Wx, H2c)
-  if ((wl ? wl.shelter || wl.hav : S.settings.autoOn) && (W > limW || seaOver) && b.windArm && ['sailing','fishing','idle'].includes(b.status) && !(S.plan && S.plan.returning) && !S.tut && !helmOn() && !b.hove){
+  if ((wl ? wl.shelter || wl.hav : true) && (W > limW || seaOver) && b.windArm && ['sailing','fishing','idle'].includes(b.status) && !(S.plan && S.plan.returning) && !S.tut && !helmOn() && !b.hove){
     b.windArm = false;
     if (wl ? wl.hav : (oceanBoat() || quayFar(b))){ lieTo(W, hs); if (hooks.onLieTo) hooks.onLieTo(W, hs, limW); return; }
     startReturn(true, W, false, seaOver && W <= limW ? hs : 0);
@@ -836,6 +848,10 @@ function sail(H, W, hs){
   if (b.fuel <= 0){ b.fuel = 0; b.status = 'adrift'; b.v = 0; log('Tom for drivstoff. Båten driver.', 'Out of fuel. The boat is adrift.'); return; }
   if (typeof dynLive === 'function' && dynLive()){ dynMinute(H, W); return; }   // the manoeuvring model has her on the tick (16b-dyn.js): the minute only books
   if (pl.replan){ b.v = 0; return; }   // a way round shallow water ahead is being found (sailReplan)
+  if (pl.b2w && styrWait(pl)){ b.v = 0; return; }   // her banes are being found (Autonav 2.0, 17d-styr.js styrPlan): she lies where she is
+  // (Autonav 2.0: the plan has a bane, and she follows it by the clock with the bane's own speeds, the sea's and the limits where
+  // she is, as the boat model's tick does when the game is looked at: 17b-bane.js baneSail, baneCap; 17d-styr.js)
+  if (pl.b2 && baneSail(pl, b, Infinity, W)) return;
   const v = sailV(H, hs); b.v = v;
   let left = v * NM / 60 * gridScale(b.pos);   // (true km on the grid: gridScale, H1b)
   fuelUse(b, fuelLph(v, W) / 60);
@@ -930,6 +946,23 @@ function sailStop(pl, b, why){
   S.draft = pl.wps.slice(pl.idx).map(w => ({...w})); S.draftSpeed = pl.speed || S.draftSpeed; if (pl.full != null) S.draftFull = !!pl.full; if (typeof draftForget === 'function') draftForget();
   S.plan = null; b.status = 'idle'; b.v = 0;
   log(why[0], why[1], 'nav'); if (typeof toast === 'function') toast(S.lang === 'en' ? why[1] : why[0]);
+}
+// A route left on a boat that lies moored, with no departure set (tilbakemeldingene 262, 307, 341, 375, 386, 406, 20.–24.11.2026: «får
+// ikke slettet waypoints», «hele ruta har låst seg»; five players pressed «Sitter båten fast?» with st port and plan true in the
+// telemetry). Nothing sails it (the departure block above wants depAt, and she is not under way), the chart plotter can neither
+// change nor delete it (ui/03b-route.js canEditDraft) and the dock has no «Avbryt» without a departure time, so the player could do
+// nothing but have the boat moved out to sea. Every way a route is set from the quay ends in depart(), which casts off, sets depAt
+// or takes the route away, so the state should not be; how it comes about is not found yet, and what the route was goes to the
+// telemetry (plan_port) to find it. The route is taken away and no draft is made of it: what is left of it ends where she lies.
+// The standing plan's route (ops) is the plan's own to end (06h-plan2-engine.js): told once, and left.
+function planPortStuck(){ const b = S.boat; return !!(S.plan && !S.plan.depAt && b && b.status === 'port' && !portBusy(b)); }
+function planPortFree(){
+  const pl = S.plan, b = S.boat; if (!pl || pl.stuckTold) return null;
+  const was = {idx:pl.idx == null ? null : pl.idx, n:(pl.wps || []).length, ops:!!pl.ops, k:pl.opsK || null, ret:!!pl.returning, halt:!!pl.halt, mob:!!pl.mob, p2:!!pl.p2, end:((pl.wps || [])[(pl.wps || []).length - 1] || {}).port === b.port, dep:pl.depAt === null ? 0 : pl.depAt === undefined ? -1 : 1};
+  if (pl.ops) pl.stuckTold = true;
+  else { S.plan = null; log('Ruta sto fast ved kaia og er tatt bort. Legg en ny rute i kartet.', 'The route was stuck at the quay and has been taken away. Lay a new route in the chart.', 'nav'); }
+  if (typeof cloudEv === 'function') cloudEv('plan_port', was);
+  return was;
 }
 // «Stopp» under way: the route from here to a point a little ahead on it, far enough to slack off and stop there (about a boat's
 // stopping way at the speed she has; Jonas 06.10.2026: not «bråstoppe»). The 3D boat follows it and stops exactly on the point;
@@ -1101,8 +1134,9 @@ function fish(H, W, hs){
   if (S.plan && S.plan.noJig) return;   // a plan with gear and no jigging: the boat waits by the gear (06f-plan.js)
   if (!vesselJigs()) return;   // an ocean vessel does not jig: she waits by her gear
   // jigging is always possible while the boat lies still, also with line, nets or pots in the sea (Jonas 09.10.2026): the dead time between
-  // setting and hauling is spent on the jig. What the gear in the sea is likely to bring is kept free in the hold (gearReserve), so the haul is not left standing
-  { const res = gearReserve(); if (res > 0 && tot >= capHold() - res){ if ((S.resTold || -1e9) < S.t - 720){ S.resTold = S.t; log('Resten av lasterommet er satt av til redskapet i sjøen. Jukser ikke mer nå.', 'The rest of the hold is kept for the gear in the sea. No more jigging now.'); } return; } }
+  // setting and hauling is spent on the jig. No room is kept in the hold for the gear in the sea (Jonas 27.11.2026: «Man burde kunne fylle
+  // båten med juksa mens redskapet står i havet»): a hold that fills during the haul stops it, and the rest is hauled after the landing
+  // (gearOpMinute and gopAbort in 10-gear.js)
   // where the rules stop the boat (03e-rules.js: the fjord lines by length, the baseline zones of J-187-2026 § 32, closed areas): it waits
   { const rq = {p:b.pos, len:BOAT.len, gear:'juksa', sp:S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}, rb = (S.ruAt && S.ruAt.t > S.t - 10 && dist(S.ruAt.p, b.pos) < 0.05) ? S.ruAt.m : ruBlockMsg(rq);
     S.ruAt = {t:S.t, p:{x:b.pos.x, y:b.pos.y}, m:rb};
@@ -1111,7 +1145,7 @@ function fish(H, W, hs){
   if (!S.fsess || dist(S.fsess, b.pos) > 0.3) S.fsess = {x:b.pos.x, y:b.pos.y, t0:S.t, kg:0};
   let got = 0; S.fcod = 0;   // (the minute's cod, for the bycatch share below)
   if (jig && meAboard()) S.deckMe = (S.deckMe || 0) + 1;   // jigging by hand counts as your own work on deck
-  let room = capHold() - tot, dsum = 0, tsum = 0, gotTop = 0, m0 = 0, mS = 0, mL = 0;
+  let room = capHold() - tot, dsum = 0, tsum = 0, gotTop = 0, gotFree = 0, m0 = 0, mS = 0, mL = 0;
   const dv0 = stockDev(b.pos), Eu = S.target === 'kveite' && b.kgear ? keff : eff;   // (the common stock's share is the same for every species: once a minute)
   S.facc = S.facc || {}; S.fnext = S.fnext || {};
   jigWear();   // the mounted set of pilk and hooks wears a little each minute of fishing (10b-gearcare.js)
@@ -1119,7 +1153,7 @@ function fish(H, W, hs){
     const dn = density(sp, b.pos, H), tb = tutBonus(sp, b.pos); dsum += dn; tsum += tb;
     // the first trip: how much of the fish stood there of itself, for the landing note's «what fishing gives here» (Onboarding 2, O4)
     if (S.tut && S.tut.v === 2){ const F = S.tut.fk || (S.tut.fk = {d:0, t:0, m:0, top:0}); F.d += dn; F.t += tb; }
-    const E = Eu, lk = luck(sp), tf = targetF(sp, H), jf = SPECIES[sp].jig != null ? SPECIES[sp].jig : 1, bf = biteF(sp, b.pos, H);
+    const E = Eu, lk = luck(sp), tf = targetF(sp, H) * (jigHigh() ? jigHighF(sp, b.pos, H) : 1) /* (AR2: the jig fished high) */ * (jigMak() ? jigMakF(sp, b.pos, H) : 1) /* (MK1: the mackerel harp) */, jf = SPECIES[sp].jig != null ? SPECIES[sp].jig : 1, bf = biteF(sp, b.pos, H);
     S.facc[sp] = (S.facc[sp] || 0) + 30 * E * dn * lk * tf * jf * bf * wpen * pen * (0.5 + Math.random()) / 60;   // jig: what the jig takes of a species (the Greenland halibut next to none)
     // the trip's line (Ø8b S2): the minute's fish without the weather and the luck (mS), with the luck (mL), and as it stood before
     // the fishing down here (m0: the stock's share taken out of the stock's own part of density, not the first trip's patch)
@@ -1128,7 +1162,7 @@ function fish(H, W, hs){
     while (S.facc[sp] >= S.fnext[sp] && room > 0){
       const w = S.fnext[sp]; S.facc[sp] -= w; S.fnext[sp] = sampleFish(sp, b.pos, H);
       if (letGo(sp, w, b.pos, H)){ S.stats.released = (S.stats.released || 0) + 1; if (sp === 'kveite' && w >= SPECIES.kveite.minKg && (S.kvRel || -1e9) < S.t - 720){ S.kvRel = S.t; log('Slapp en kveite på ' + fmt(w, 0) + ' kg' + (kveiteClosed(H) ? ' (fredningstid).' : ' (over 200 cm).'), 'Released a ' + fmt(w, 0) + ' kg halibut' + (kveiteClosed(H) ? ' (closed season).' : ' (over 200 cm).')); } continue; }
-      const kg = Math.min(w, room); room -= kg; addCatch(sp, kg, clsOf(sp, w), true, {how:'juksa'}); got += kg; if (sp === 'torsk') S.fcod += kg;
+      const kg = Math.min(w, room); room -= kg; addCatch(sp, kg, clsOf(sp, w), true, {how:'juksa'}); got += kg; if (sp === 'torsk') S.fcod += kg; if (SPECIES[sp].nostk) gotFree += kg;
       if (typeof window !== 'undefined'){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp, kg, t:performance.now()}); }
     }
   }
@@ -1159,7 +1193,12 @@ function fish(H, W, hs){
       if (kv) J.kv = 1; else J.mk = Math.max(J.mk, (S.equip && S.equip.jukse) || 0);   // the rig the line names: halibut gear by hand, or the jig and the machines
       J.p0 += m0 / q; J.pS += mS / q; J.pW += mS / q * wpen; J.pC += mS / q * ws; J.pJ += mS * ws; J.pL += mL * ws; } }
   // only the stock's own share of the catch is taken from it: not the guide's skrei patch, nor what the guarantee tops up
-  takeStock(b.pos, (got - gotTop) * (dsum > 0 ? Math.max(0, (dsum - tsum) / dsum) : 1)); S.fsess.kg += got; if (got > 0) (b.tripGear = b.tripGear || {}).juksa = S.t;
+  // (the mackerel has no local stock: gotFree, MK1)
+  takeStock(b.pos, (got - gotTop - gotFree) * (dsum > 0 ? Math.max(0, (dsum - tsum) / dsum) : 1)); S.fsess.kg += got; if (got > 0) (b.tripGear = b.tripGear || {}).juksa = S.t;
+  // (MK1) mackerel on a boat with no mackerel quota (13 m and over, or the owner not aboard): confiscated at the landing (J-191-2026 § 23:
+  // no bycatch of mackerel unless it goes on the vessel's own quota). Said once a spell, so the player can change place or tackle
+  if (gotFree > 0 && !S.fsess.mkTold && makLimit(access()) === 0){ S.fsess.mkTold = 1; const R = makNoAccess();
+    log(R[0], R[1]); if (typeof toast === 'function' && !VTAG) toast(S.lang === 'no' ? R[0] : R[1], 8000); }
   // Ø10b: the cod where it may only be a bycatch (the Skagerrak outside the baseline, § 5: 5 % «i de enkelte fangster»). Over the share
   // in this spell on the place (S.fsess, from 20 kg), the game says so once for the spell, with the reason and the paragraph, and asks
   // the player to move; the boat is not stopped (the soft crab's way, sk5). The landing takes what is over (landConf)
@@ -1182,8 +1221,10 @@ function fish(H, W, hs){
   // cod quota: warn once a day when the cod on board already fills what is left
   // (Ø10c: the cod taken south of 62° N is not on this quota, 03d-quota.js sorCodAboard; the North Sea's 3 tonnes say so themselves, once a day)
   const q = quotaState(), codHold = S.hold.filter(x => x.sp === 'torsk').reduce((a, x) => a + x.kg, 0) - sorCodAboard();
-  if (bycHere('juksa') === 'nsjo' && sorAcc() !== 'none' && sorLeft('nsjo') <= 0 && (S.sorWarn || -1e9) < S.t - 1440){ S.sorWarn = S.t; log('Maksimalkvoten på 3 tonn torsk i Nordsjøen er full. Torsk kan bare være bifangst nå, høyst 15 % av fangsten.', 'The maximum quota of 3 tonnes of cod in the North Sea is full. Cod may only be a bycatch now, at most 15% of the catch.'); }
-  if (codHold > 0 && access() !== 'none' && q.torsk + codHold >= codLimitNow(H) && !ffPct(H) && (S.codWarn || -1e9) < S.t - 1440){ S.codWarn = S.t; log('Torskekvoten er full. Torsk du lander nå blir inndratt.', 'The cod quota is full. Cod you land now will be confiscated.'); }
+  if (bycHere('juksa') === 'nsjo' && sorAcc() !== 'none' && sorLeft('nsjo') <= 0 && (S.sorWarn || -1e9) < S.t - 1440){ S.sorWarn = S.t; log('Taket på 3 tonn torsk i Nordsjøen (maksimalkvoten) er nådd. Torsk kan bare være bifangst nå, høyst 15 % av fangsten.', 'The maximum quota of 3 tonnes of cod in the North Sea is full. Cod may only be a bycatch now, at most 15% of the catch.'); }
+  // (steg 150: the quotas' warnings are rmWarn's, core/03l-room.js: at 80 % and when full, for each species with a quota, also while the
+  // fresh-fish scheme runs. Before, one line a day for cod alone, and none from 29 June on. Not in the first trip)
+  if (!S.tut) for (const w of rmWarn(H)) log(w.t[0], w.t[1]);
 }
 function endFishing(why){
   const b = S.boat; b.fishUntil = null; b.deckStop = false; b.deckEnd = null;
@@ -1325,8 +1366,13 @@ function deckMinute(){
 // for RIDE.calm minutes. A trip on the operations plan keeps the plan's own limits and shelter (06h-plan2-engine.js).
 const RIDE = {h:8, kn:4, calm:60, ease:2};
 const oceanBoat = () => BOAT.cls === 'hav';
-const windLim = () => oceanBoat() ? Math.max(S.settings.autoW, BOAT.risk[2]) : S.settings.autoW;
-const seaLim = () => oceanBoat() ? (BOAT.risk[0] + BOAT.risk[1]) / 2 : Infinity;
+// The coast's boats (17.11.2026; Jonas: «Fjern også denne funksjonen. Vinden er ikke så farlig. Vi må bare sørge for at vi har et
+// sikkerhetssystem som prøver å berge spillerne, men det kan ikke være for konservativt heller»): no wind limit and no setting; she
+// turns for shelter by herself, always, when the sea where she is comes to her danger limit (BOAT.risk[1], the red of the route's sea,
+// a little under it as the plan's limit: SEA_SAFE). The old setting (autoOn, autoW) is no longer read on the coast
+const SEA_SAFE = 0.95;
+const windLim = () => oceanBoat() ? BOAT.risk[2] : Infinity;
+const seaLim = () => oceanBoat() ? (BOAT.risk[0] + BOAT.risk[1]) / 2 : BOAT.risk[1] * SEA_SAFE;
 function quayFar(b){
   let d = Infinity; for (const q of PORTS){ if (q.rorbu) continue; const k = dist(q.p, b.pos); if (k < d) d = k; }
   return d / NM / Math.max(4, (S.plan && S.plan.speed) || BOAT.vcruise || 6) > RIDE.h;
@@ -1371,7 +1417,11 @@ function risk(W, hs){
   } else if (r < 0.85){
     log('Kraftig rulling, men ingen skade.', 'Heavy rolling, but no damage.');   // the jig is never lost at sea (Jonas 11.10.2026)
   } else {
-    if (lvl === 2) rescue(false); else log('Kraftig rulling, men ingen skade.', 'Heavy rolling, but no damage.');
+    // the distress call needs the sea over what she takes: the coast's boats have no wind limit (windLim), and the wind alone called the
+    // rescue boat at random, with the catch lost and the fee, again and again (tilbakemelding #388)
+    if (lvl === 2 && (oceanBoat() || hs >= BOAT.risk[1])){ const sea = hs >= BOAT.risk[1];
+      log((sea ? 'Sjøen er ' + hs.toFixed(1).replace('.', ',') + ' m' : 'Vinden er ' + W.toFixed(0) + ' m/s') + ', mer enn båten tåler. Mannskapet sendte nødanrop.', (sea ? 'The sea is ' + hs.toFixed(1) + ' m' : 'The wind is ' + W.toFixed(0) + ' m/s') + ', more than the boat can take. The crew sent a distress call.'); rescue(false); }
+    else log('Kraftig rulling, men ingen skade.', 'Heavy rolling, but no damage.');
   }
 }
 // after a tow (towDone): a damaged hull is mended where she was towed (the nearest yard), the insurance and the first free repair

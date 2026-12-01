@@ -17,6 +17,9 @@ function echoSettings(){
   const onoff = (act, on) => '<div class="seg sm"><button type="button" data-act="' + act + '" data-on="1" class="' + (on ? 'on' : '') + '">' + L('På', 'On') + '</button><button type="button" data-act="' + act + '" data-on="0" class="' + (on ? '' : 'on') + '">' + L('Av', 'Off') + '</button></div>';
   let h = '<div class="kv ek"><span>' + (S.equip.chirp ? L('CHIRP-ekkolodd', 'CHIRP echo sounder') : L('Ekkolodd', 'Echo sounder')) + '</span>' + onoff('echo', st.echo !== false) + '</div>';
   if (S.equip.sonar) h += '<div class="kv ek"><span>' + L('Sonar', 'Sonar') + '</span>' + onoff('sonar', st.sonar !== false) + '</div>';
+  // the radar's picture over the chart (steg 181, ui/03h-radar.js): only its picture; Autonav uses the radar whether it is shown or not
+  const rk = typeof radarKind === 'function' ? radarKind() : null;
+  if (rk) h += '<div class="kv ek"><span>' + L('Radarbilde', 'Radar picture') + ' · ' + RADAR.kinds[rk].nm + ' nm</span>' + onoff('radar', st.radar !== false) + '</div>';
   if (tier && HEAT.tiers[tier].pick) h += '<div class="seg hsp">' + [['all', L('Alle', 'All')]].concat(HEAT.sp.map(k => [k, L(SPECIES[k].no, SPECIES[k].en)])).map(([k, n]) => '<button type="button" data-act="hsp" data-s="' + k + '" class="' + (sp === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div>';
   else if (tier) h += '<p class="note">' + L('Artsvalg krever CHIRP-ekkolodd eller sonar.', 'Choosing the species needs a CHIRP echo sounder or a sonar.') + '</p>';
   return h;
@@ -52,7 +55,6 @@ function panelRoute(){
     const H1 = S.plan.depAt / 60, rest = S.plan.wps.slice(S.plan.idx);
     h.push('<h3>' + t('dep_planned') + '</h3><p>' + dayStr(H1) + ' ' + hm(H1) + ' <small class="note">' + inReal(S.plan.depAt - S.t) + '</small> · ' + dirName(windDir(H1)) + ' ' + fmt(fcWind(H1, S.t / 60), 0) + ' m/s</p>');
     h.push('<ul class="wps">' + rest.map((w, i) => '<li' + (w.auto ? ' class="auto"' : '') + '><span class="n' + (w.fish > 0 ? ' f' : '') + '">' + wpName(S.plan.idx + i + 1) + '</span><span class="lbl">' + (w.port ? portById(w.port).name : coordStr(w)) + '<small>' + (w.port ? '' : w.auto ? wpTag(w) : (w.fish > 0 ? t('fish_h', w.fish) : t('no_fish'))) + '</small></span></li>').join('') + '</ul>');
-    if (S.settings.autoOn) h.push('<p class="note">' + (S.lang === 'no' ? 'Blåser det mer enn ' + S.settings.autoW + ' m/s ved avgang, venter båten en time om gangen.' : 'If it blows more than ' + S.settings.autoW + ' m/s at departure, the boat waits an hour at a time.') + '</p>');
     h.push('<div class="btns"><button class="btn primary" data-act="depnow">' + t('dep_go') + '</button><button class="btn" data-act="depcancel">' + t('dep_cancel') + '</button></div>');
     return h.join('');
   }
@@ -180,7 +182,11 @@ function panelHold(){
   let sum = 0;
   h.push('<table class="tbl"><thead><tr><th>' + t('species') + '</th><th>' + t('quality') + '</th><th>' + t('kg') + '</th><th>' + t('value') + '</th></tr></thead><tbody>');
   rows.forEach(r => { const v = r.f ? r.v : r.kg * valueEst(r.sp, r.g); sum += v; h.push('<tr><td>' + spName(r.sp) + '</td><td>' + (r.f ? SFN[r.f] : t('grade_' + r.g)) + '</td><td>' + fmt(r.kg, 0) + '</td><td>' + kr(v) + '</td></tr>'); });
-  h.push('<tr class="sum"><td>' + t('total') + '</td><td></td><td>' + fmt(tot, 0) + '</td><td>' + kr(sum) + '</td></tr></tbody></table>');
+  h.push('<tr class="sum"><td>' + t('total') + '</td><td></td><td>' + fmt(tot, 0) + '</td><td>' + kr(sum) + '</td></tr>');
+  // (steg 150) what of the hold would be confiscated if it were landed now, per species, under the sum: the hold says it before the quay does
+  try { const C = landConf(S.t / 60, quotaState(), access()); for (const sp of ALLSP){ const cs = C.confBy[sp] || 0; if (!cs) continue; const kg = rows.filter(r => r.sp === sp).reduce((a, r) => a + r.kg, 0) * cs, v = rows.filter(r => r.sp === sp).reduce((a, r) => a + (r.f ? r.v : r.kg * valueEst(r.sp, r.g)), 0) * cs;
+      if (kg > 0.5) h.push('<tr class="holdconf"><td colspan="2">' + spName(sp) + L(' du ikke får betalt for nå (inndras; du får 20 %)', ' you are not paid for now (confiscated; you get 20%)') + '</td><td>' + fmt(kg, 0) + '</td><td>−' + kr(v * (1 - CONF_PAY)) + '</td></tr>'); } } catch (e){}
+  h.push('</tbody></table>');
   h.push('<p class="note">' + t('hold_n') + '</p>');
   return h.join('');
 }
@@ -191,7 +197,6 @@ function fcChart(){
   for (let i = 0; i <= 48; i++) d += (i ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(fcWind(now + i, now)).toFixed(1);
   const g = ['<svg viewBox="0 0 ' + W + ' ' + Hh + '" class="fc" role="img" aria-label="' + t('fc') + '">'];
   [[10.8, 'var(--warn)'], [13.9, 'var(--bad)']].forEach(([v, c]) => g.push('<line x1="' + l + '" x2="' + (W - r) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="' + c + '" stroke-dasharray="3 3" stroke-width="1"/>'));
-  if (S.settings.autoOn) g.push('<line x1="' + l + '" x2="' + (W - r) + '" y1="' + y(S.settings.autoW) + '" y2="' + y(S.settings.autoW) + '" stroke="var(--mag)" stroke-width="1"/>');
   g.push('<path d="' + d + 'L' + x(48) + ',' + y(0) + ' L' + x(0) + ',' + y(0) + ' Z" fill="var(--water)" opacity=".12"/>');
   g.push('<path d="' + d + '" fill="none" stroke="var(--ink)" stroke-width="1.8"/>');
   [0, 5, 10, 15, 20, 25].forEach(v => g.push('<text x="' + (l - 5) + '" y="' + (y(v) + 3.5) + '" font-size="10" text-anchor="end" fill="var(--muted)">' + v + '</text>'));
@@ -227,9 +232,7 @@ function panelWx(){
     h.push('<tr><td>' + lab + '</td><td class="r' + riskLevel(w, 0) + '">' + dirName(windDir(Hh)) + ' ' + fmt(w, 0) + '</td><td class="r' + riskLevel(0, ho) + '">' + fmt(ho, 1) + ' m</td><td class="r' + riskLevel(w, hh) + '">' + fmt(hh, 1) + ' m</td></tr>');
   }
   h.push('</tbody></table><p class="note">' + t('fc_n') + '</p>');
-  h.push('<label class="tog"><input type="checkbox" id="setAuto"' + (S.settings.autoOn ? ' checked' : '') + '><span>' + t('auto') + '<small>' + t('auto_n') + '</small></span></label>');
-  h.push('<div class="range"><input type="range" min="6" max="20" step="1" value="' + S.settings.autoW + '" id="autoW" aria-label="' + t('auto') + '"' + (S.settings.autoOn ? '' : ' disabled') + '><output id="autoWOut">' + S.settings.autoW + ' m/s</output></div>');
-  h.push('<label><span>' + t('auto_to') + '</span> <select id="autoTo"' + (S.settings.autoOn ? '' : ' disabled') + '><option value="near"' + (S.settings.autoTo !== 'home' ? ' selected' : '') + '>' + t('auto_near') + '</option><option value="home"' + (S.settings.autoTo === 'home' ? ' selected' : '') + '>' + t('auto_home') + '</option></select></label>');
+  // (the wind's turn-back setting is gone, 17.11.2026: the boat runs for shelter by herself on the sea, 05-vessels.js seaLim)
   return h.join('');
 }
 // where a landing has got to, for the action bar and the harbour panel
@@ -253,7 +256,7 @@ function deckText(short){
   // (Adrian 05.10.2026: «han begynne bare å sløye plutselig … Burde vært en timing på sløying og fiskinga så æ vet om det skjer nokka»)
   const eta = deckEta(hands), when = hands && eta < Infinity ? realDur(eta) : null;
   // what of it is still round and what is gutted and waits for the ice (Tony 06.11.2026: «hvor mye som må sløyes, hvor mye som er sløyd»)
-  const gutting = catchGut(b), raw = gutting ? S.hold.reduce((a, x) => a + (!x.gut && !x.iced && !(SPECIES[x.sp] || {}).live ? x.kg : 0), 0) : 0, done = Math.max(0, kg - raw);
+  const gutting = catchGut(b), raw = gutting ? S.hold.reduce((a, x) => a + (!x.gut && !x.iced && !(SPECIES[x.sp] || {}).live ? x.kg : 0), 0) : 0, whole = S.hold.reduce((a, x) => a + ((SPECIES[x.sp] || {}).whole && !x.iced ? x.kg : 0), 0), done = Math.max(0, kg - raw - whole);   // (whole: the mackerel, not gutted, MK1)
   const split = gutting && kg >= 0.5 ? L(fmt(raw, 0) + ' kg å sløye, ' + fmt(done, 0) + ' kg sløyd' + (done >= 0.5 ? ' og venter på is' : ''), fmt(raw, 0) + ' kg to gut, ' + fmt(done, 0) + ' kg gutted' + (done >= 0.5 ? ' and waiting for ice' : '')) : '';
   if (short){
     // [the card's line, the strip's short word]: the strip has 47 vw on a phone upright, so the short one is a few words
@@ -295,7 +298,7 @@ function panelPort(){
   (b.status === 'port' && plantFor(portById(b.port), b.type) ? [portById(b.port)] : plantsNear(S.boat.pos, 3).map(x => x.pt)).forEach(p => h.push('<tr' + (b.port === p.id && b.status === 'port' ? ' class="here"' : '') + '><td>' + p.name + '</td>' + SP.map(sp => '<td>' + fmt(price(p, sp, H), 0) + '</td>').join('') + '</tr>'));
   h.push('</tbody></table></div><p class="note">' + t('prices_n') + '</p>');
   // (D4, Jonas 13.11.2026 «Enig»: the accounts stand in Kystbanken and Rederi only; the harbour has the prices where you are, and
-  // Salgslaget the whole coast)
+  // Kvote › Priser the whole coast)
   // («Start på nytt» stood here under the accounts; it is in Innstillinger, in red, UI review 04.11.2026)
   return h.join('');
 }
@@ -317,7 +320,7 @@ function portSlip(){
     const pkOf = r => Math.round(r.gut ? r.kg / SPECIES[r.sp].uh : r.kg), row = (a, kgc, sum, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td colspan="3">' + a + '</td><td>' + kgc + '</td><td></td><td>' + sum + '</td></tr>';
     ls.lines.forEach(r => { const sd = SPECIES[r.sp], cl = sd && sd.cls[r.c], pk = pkOf(r);
       // each line round or gutted (R2): the fish that can be gutted, not the crab
-      h.push('<tr><td>' + spName(r.sp) + (r.gut ? ' <small>' + LN('sløyd u/h', 'gutted') + '</small>' : sd && sd.uh > 1 ? ' <small>' + LN('rund', 'round') + '</small>' : '') + '</td><td>' + (cl ? cl[2] : '') + '</td><td>' + t('grade_' + r.g) + '</td><td>' + fmt(pk, 0) + '</td><td>' + fmt(r.sum / Math.max(r.gut ? r.kg / sd.uh : r.kg, 0.01), 2) + '</td><td>' + fmt(r.sum, 0) + '</td></tr>'); });
+      h.push('<tr><td>' + spName(r.sp) + (r.gut && !(sd && sd.whole) ? ' <small>' + LN('sløyd u/h', 'gutted') + '</small>' : sd && (sd.uh > 1 || sd.whole) ? ' <small>' + LN('rund', 'round') + '</small>' : '') + '</td><td>' + (cl ? cl[2] : '') + '</td><td>' + t('grade_' + r.g) + '</td><td>' + fmt(pk, 0) + '</td><td>' + fmt(r.sum / Math.max(r.gut ? r.kg / sd.uh : r.kg, 0.01), 2) + '</td><td>' + fmt(r.sum, 0) + '</td></tr>'); });
     for (const n in (ls.ex || {})) if (ls.ex[n].kg > 0.05) h.push('<tr><td>' + (n === 'lever' ? LN('Lever', 'Liver') : LN('Rogn', 'Roe')) + '</td><td></td><td></td><td>' + fmt(ls.ex[n].kg, 1) + '</td><td></td><td>' + fmt(ls.ex[n].sum, 0) + '</td></tr>');
     const codKg = ls.codKg != null ? ls.codKg : ls.confKg, codKr = ls.codKr != null ? ls.codKr : ls.confKr;
     // one row per species with the reason (spilltest 3, F1); notes from before have only the sum
@@ -370,10 +373,12 @@ function portSlip(){
     // an ordinary trip: how it went and why (Ø8b S2, V2 A: core/04-crew.js tripWhy, made at the landing; the same line is in the deck log)
     if (!tutOn() && ls.why) h.push('<p class="note tripwhy">' + LN(ls.why[0], ls.why[1]) + '</p>');
     if (tutOn() && typeof WSH !== 'undefined' && WSH.mkt && WSH.mkt[ls.port]){ const m = Object.entries(WSH.mkt[ls.port]).sort((a, b) => b[1] - a[1]);
-      if (m.length && SPECIES[m[0][0]]) h.push('<p class="note tutpeers">' + LN('Andre fiskere har også levert her det siste døgnet, mest ' + SPECIES[m[0][0]].no.toLowerCase() + '. Topplista står i Salgslaget.', 'Other fishermen have landed here in the last day too, mostly ' + SPECIES[m[0][0]].en.toLowerCase() + '. The top list is in the sales organisation.') + '</p>'); }
+      if (m.length && SPECIES[m[0][0]]) h.push('<p class="note tutpeers">' + LN('Andre fiskere har også levert her det siste døgnet, mest ' + SPECIES[m[0][0]].no.toLowerCase() + '. Topplista står i Toppliste-appen.', 'Other fishermen have landed here in the last day too, mostly ' + SPECIES[m[0][0]].en.toLowerCase() + '. The leaderboard is in the Leaderboard app.') + '</p>'); }
     if (S2 && F && F.sum > 0) h.push('<p class="note">' + LN('Felleskostnadene ble betalt fra kontoen da de oppsto. Her trekkes de bare fra før fangsten deles, slik oppgjørsavtalene sier, og ikke fra kassa en gang til.', 'The common costs were paid from the account when they came. Here they only come off before the catch is shared, as the settlement agreements say, not from the cash box again.') + '</p>');
     if (ls.crabFine) h.push('<p class="note">' + LN('Overtredelsesgebyr fra Fiskeridirektoratet for krabbe under minstemålet: ', 'Fine from the Directorate of Fisheries for undersized crab: ') + kr(ls.crabFine) + LN('. Det står ikke på sluttseddelen, men er trukket fra kassa.', '. It is not on the landing note, but has been taken from the cash box.') + '</p>');
     for (const o of (ls.ord || [])) h.push('<p class="note">' + LN('Bestilling fra ' + o.cust + ': ' + fmt(o.kg, 0) + ' kg ' + SPECIES[o.sp].no.toLowerCase() + ', tillegg ' + kr(Math.round(o.kr)) + (o.done ? ', ferdig levert, bonus ' + kr(o.bonus) : ', ' + fmt(o.left, 0) + ' kg igjen') + '.', 'Order from ' + o.cust + ': ' + fmt(o.kg, 0) + ' kg ' + SPECIES[o.sp].en.toLowerCase() + ', premium ' + kr(Math.round(o.kr)) + (o.done ? ', fully delivered, bonus ' + kr(o.bonus) : ', ' + fmt(o.left, 0) + ' kg left') + '.') + '</p>');
+    // (steg 150) what is left of the cod quota after this landing, from the first note: the quota is met here before it is ever full
+    if (ls.qcod && ls.qcod[1] > 0) h.push('<p class="note slipq">' + LN('Igjen av torskekvoten: ', 'Left of the cod quota: ') + '<b>' + fmt(Math.max(0, ls.qcod[1] - ls.qcod[0]) / 1000, 1) + LN(' av ', ' of ') + fmt(ls.qcod[1] / 1000, 1) + ' t</b><span class="qm ' + (ls.qcod[0] >= ls.qcod[1] - 0.5 ? (ls.qcod[2] ? 'r1' : 'r2') : ls.qcod[0] >= RM.near * ls.qcod[1] ? 'r1' : '') + '"><i style="width:' + (clamp(ls.qcod[0] / ls.qcod[1], 0, 1) * 100).toFixed(1) + '%"></i></span>' + (ls.qcod[2] && ls.qcod[0] >= ls.qcod[1] - 0.5 ? LN(' Med ' + rmTerm('fresh', true) + ' kan en del av hver ferske levering fortsatt være torsk.', ' With ' + rmTerm('fresh', true) + ' a part of each fresh landing may still be cod.') : '') + '</p>');
     if (ls.ffKg > 0.5) h.push('<p class="note">' + LN(fmt(ls.ffKg, 0) + ' kg torsk gikk på ferskfiskordningen og belastes ikke kvoten.', fmt(ls.ffKg, 0) + ' kg of cod went on the fresh-fish scheme and does not count against the quota.') + '</p>');
   }
   return h.join('');
@@ -394,7 +399,9 @@ function landWarn(p){
     : acc === 'none' ? LN('Båten har ikke adgang til å fiske torsk, hyse og sei, så bare 10 % av landingen kan være bifangst.', 'The vessel has no access to fish cod, haddock and saithe, so only 10% of the landing may be bycatch.')
     : C.codConf > 0.5 ? LN('Du har ikke torskekvote igjen for ' + fmt(C.codConf, 0) + ' kg av torsken.', 'You have no cod quota left for ' + fmt(C.codConf, 0) + ' kg of the cod.')
     : LN('Maksimalkvoten for hyse eller sei er fisket, så bare 30 % hyse og 20 % sei kan være bifangst.', 'The maximum quota for haddock or saithe is fished, so only 30% haddock and 20% saithe may be bycatch.');
-  return '<p class="bad landwarn">' + LN('Leverer du nå, blir ca. ' + fmt(kg, 0) + ' kg inndratt, verdi ca. ' + kr(Math.round(sum)) + '. ', 'If you land now, about ' + fmt(kg, 0) + ' kg is confiscated, worth about ' + kr(Math.round(sum)) + '. ') + why +
+  // (steg 150: the cod meter beside it, so the player sees where on the quota the hold lands)
+  const qr = hudQuota(), qm = qr && qr.kind !== 'by' && isFinite(qr.limit) ? '<p class="landq"><span>' + LN('Torsk, ', 'Cod, ') + rmTerm(qr.kind === 'vessel' ? 'vessel' : qr.stopped ? 'guar' : 'max', true) + '</span>' + quotaBar(qr) + '<b>' + LN('levert ' + fmt(qr.used / 1000, 1) + ' t, om bord ' + fmt(qr.aboard / 1000, 1) + ' t. Taket er ' + fmt(qr.limit / 1000, 1) + ' t' + (qr.used + qr.aboard > qr.limit + 0.5 ? ': ' + fmt((qr.used + qr.aboard - qr.limit) / 1000, 1) + ' t over.' : '.'), 'landed ' + fmt(qr.used / 1000, 1) + ' t, aboard ' + fmt(qr.aboard / 1000, 1) + ' t. The limit is ' + fmt(qr.limit / 1000, 1) + ' t' + (qr.used + qr.aboard > qr.limit + 0.5 ? ': ' + fmt((qr.used + qr.aboard - qr.limit) / 1000, 1) + ' t over.' : '.')) + '</b></p>' : '';
+  return qm + '<p class="bad landwarn">' + LN('Leverer du nå, blir ca. ' + fmt(kg, 0) + ' kg inndratt, verdi ca. ' + kr(Math.round(sum)) + '. ', 'If you land now, about ' + fmt(kg, 0) + ' kg is confiscated, worth about ' + kr(Math.round(sum)) + '. ') + why +
     LN(' Du får 20 % av verdien, ca. ' + kr(Math.round(sum * CONF_PAY)) + ', i vederlag for å føre den i land.', ' You get 20% of the value, about ' + kr(Math.round(sum * CONF_PAY)) + ', as compensation for landing it.') + (C.sConf > 0.5 && C.sConf >= kg / 2 ? LN(' Se Kvote-appen.', ' See the Kvote app.') : LN(' Se Kvote-appen.', ' See the Kvote app.')) + '</p>';
 }
 // the queue at the plant (core/07-harbours.js LANDQ, K3): [the line, the short word]

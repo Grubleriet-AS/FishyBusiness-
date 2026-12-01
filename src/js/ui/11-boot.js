@@ -169,16 +169,17 @@ function dataEarly(){
 // and the yard's cards put them in a data: URL.
 const DATAB = new Map();
 async function dataGet(el, opt){
-  const src = el.dataset.src; let b;
+  const src = el.dataset.src, pic = /^pic-/.test(el.id); let b, v;
   // the body is read inside the tries too (06.11.2026): Safari on iOS can drop the body after the headers came, and the blob then
-  // threw «Load failed» once, without the retries, so the model was left out
+  // threw «Load failed» once, without the retries, so the model was left out. And the blob's bytes too (26.11.2026, klynge:64227db9):
+  // Safari keeps a large body as a file on disk, and reading it can fail with «The I/O read operation failed.», which stopped the start
   for (let t = 0; ; t++){
-    try { const r = await fetch(src, Object.assign(t ? {cache:'reload'} : {}, opt)); if (!r.ok) throw new Error('HTTP ' + r.status); b = await r.blob(); break; }
+    try { const r = await fetch(src, Object.assign(t ? {cache:'reload'} : {}, opt)); if (!r.ok) throw new Error('HTTP ' + r.status); b = await r.blob();
+      v = pic ? await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result)); f.onerror = () => rej(f.error); f.readAsDataURL(b); }) : new Uint8Array(await b.arrayBuffer()); break; }
     catch (e){ if (t >= 3) throw new Error('data ' + src + ': ' + (e && e.message || e)); await new Promise(res => setTimeout(res, 700 * (t + 1))); }
   }
-  if (/^pic-/.test(el.id)){ const s = await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result)); f.onerror = () => rej(f.error); f.readAsDataURL(b); });
-    el.textContent = s.slice(s.indexOf(',') + 1); }
-  else DATAB.set(el.id, new Uint8Array(await b.arrayBuffer()));
+  if (pic) el.textContent = v.slice(v.indexOf(',') + 1);
+  else DATAB.set(el.id, v);
   el.removeAttribute('data-src');
   return b.size;
 }
@@ -250,6 +251,10 @@ S = load(); tabMark();   // this page has the game now (an older page left open 
 if (S && S.msgs) S.msgs = S.msgs.filter(m => !/^God morgen! Vi betaler /.test(m.no || ''));
 // the coast radio is no longer kept among the messages (21.10.2026): what it has sent moves to the deck log's list
 if (S && S.msgs && S.msgs.some(m => m.from === 'Kystradio')){ S.radio = (S.radio || []).concat(S.msgs.filter(m => m.from === 'Kystradio').map(({t, from, no, en}) => ({t, from, no, en}))).slice(-40); S.msgs = S.msgs.filter(m => m.from !== 'Kystradio'); }
+// told once, when the save's years moved with the calendar (calMigrate)
+if (S && S.calTell){ delete S.calTell; if (Array.isArray(S.msgs)) S.msgs.push({t:S.t || 0, from:'Det Store Blå', read:false,
+  no:'Kalenderen i spillet er stilt: året er nå 2026, med årets ekte kvoter og regler. Alt du eier, er som før: penger, båter, redskap, mannskap og lån. Det du har fisket og tjent til nå, står som 2025 i regnskapet og i skatten. Regnskapsåret 2025 avsluttes som ved et vanlig nyttår, og du starter 2026 med nye kvoter.',
+  en:'The game\'s calendar has been set: the year is now 2026, with the year\'s real quotas and rules. Everything you own is as before: money, boats, gear, crew and loans. What you have fished and earned so far stands as 2025 in the books and for the tax. The financial year 2025 is closed as at any new year, and you start 2026 with new quotas.'}); }
 if (S){ awayMs = Date.now() - (S.lastReal || Date.now()); } else S = newState();
 if (BOOTG.safe) bootgSafe();   // the starts before locked (BOOTG above): the routes stop before the time away is played
 // the skiff is only bought at the yard (05.10.2026, Jonas: «Den båten der skal kun være tilgjengelig for kjøp i verftet … For alle
@@ -275,10 +280,27 @@ if (BOOTG.safe) bootgSafe();   // the starts before locked (BOOTG above): the ro
   (S.draft || []).forEach(fixW); if (S.plan) S.plan.wps.forEach(fixW); S.trail.forEach(fixW);
   // real coastline: anything that now sits on land is brought back to a harbour
   if ((S.draft || []).some(w => isLand(w))) S.draft = [];
-  const bb = S.boat, onLand = bb.status !== 'port' && isLand(bb.pos), badPlan = S.plan && S.plan.wps.slice(S.plan.idx).some((w, i, a) => isLand(w) || !legClear(i ? a[i - 1] : bb.pos, w));
+  // (the route's legs ahead of her, by the route panel's rule: legClearMemo, which lets a leg over a sealed harbour's own fill through,
+  // quayLandLeg. Not the line from where she is to the next point: that is no leg of the route, and the sailing keeps her off land on
+  // it by itself (groundCheck, the way out of a harbour, the track round a corner). With that line, a page loaded again while she left
+  // her berth or rounded a point close to land put her back in the nearest harbour and took the route away; a hop paid for at Stripe
+  // meanwhile could then not be made, and was refunded. Measured 27.11.2026: 5 of 41 harbours along the coast, for 1 to 28 s after the
+  // cast-off, Stø among them, where one of the refunded hops was bought 17 s after the departure. tests/hoppskytest.py)
+  const legOk = (a, w) => legClear(a, w) || (typeof quayLandLeg === 'function' && !!quayLandLeg(a, w));
+  // (the leg she is on is checked only while she lies moored, from the harbour's point, where it is the route's own first leg. Under
+  // way it is the sailing's: the point before hers is not always the leg's start (Autonav's ways round, sailReplan, obsSail and
+  // landSail, put their points in from where she is), and the part behind her is not among the packs the start loads, bootMapLoad:
+  // «mask block … is not loaded» would stop the start; the independent check 27.11.2026)
+  const bb = S.boat, onLand = bb.status !== 'port' && isLand(bb.pos), pl0 = S.plan, moored = bb.status === 'port' || bb.status === 'unmooring';
+  const badPlan = pl0 && pl0.wps.slice(pl0.idx).some((w, i, a) => { const p = i ? a[i - 1] : moored ? bb.pos : null; return isLand(w) || !!p && !legOk(p, w); });
   if (onLand || badPlan){
     const q = PORTS.slice().sort((a, b) => dist(a.p, bb.pos) - dist(b.p, bb.pos))[0];
+    // (told, so it can be seen how often and from what: before, nothing said that a start had moved a boat; 27.11.2026)
+    if (typeof cloudEvLater === 'function') cloudEvLater('boot_land', {land:!!onLand, plan:!!badPlan, st:bb.status, to:q.id, held:!!bb.hopHold});
     S.plan = null; bb.status = 'port'; bb.port = q.id; bb.pos = {x:q.p.x, y:q.p.y}; bb.v = 0; S.trail = [{x:q.p.x, y:q.p.y, port:q.id}];
+    // (into the vessel's own copy too, as bootgSafe above: ensureFleet below binds the game to it again, and the route and the track
+    // came back with it, so she lay moored in the harbour with the route over land still on her; 27.11.2026)
+    if (S.fleet && S.fleet.length) storeVessel(curVessel());
     log('Kartet eller en kai er endret, og ruta gikk over land. Båten er flyttet til ' + q.name + '.', 'The chart or a quay has changed, and the route crossed land. The boat was moved to ' + q.name + '.');
   } }
 { const d = newState(); for (const k of ['equip', 'crew', 'loan', 'member', 'msgs', 'sales', 'order', 'owned', 'stock', 'marks', 'jobs', 'prep', 'tripBuff', 'draftDep', 'navrows', 'company', 'boatName', 'tut', 'incidents', 'lore', 'tattoos', 'tat', 'sets', 'gseq', 'ops', 'lic', 'qseed', 'haill', 'pubE', 'target', 'streak', 'clothes', 'orders', 'rep', 'bors', 'cevt', 'workLog']) if (S[k] === undefined || (k === 'stock' && !S[k])) S[k] = d[k];
@@ -303,12 +325,17 @@ if (BOOTG.safe) bootgSafe();   // the starts before locked (BOOTG above): the ro
     const q = PORTS.filter(p => !p.rorbu && portFits(p, b.type)).sort((x, y) => dist(x.p, at) - dist(y.p, at))[0]; if (!q) return;
     b.port = q.id; b.berth = 'main'; b.pos = {x:q.p.x, y:q.p.y}; b.dyn = null; if (b === S.boat) S.trail = [{x:q.p.x, y:q.p.y, port:q.id}];
     const w = siteWhy(b.type, R ? R.id : b.port) || ['', '']; log(w[0] + ' «' + (S.boatName || '') + '» er flyttet til ' + q.name + '.', w[1] + ' «' + (S.boatName || '') + '» was moved to ' + q.name + '.'); };
+  // (a standing plan whose home is gone: a Driftsplan 3 plan stops, and finds a new home when it is started again, plan3Make; an old v4
+  // plan is left as it is, so plan2Ops → plan3Retire winds it up with its own message: a running one hauls, lands at its plant and lies
+  // there, which it could not if it were switched off here, the code review of steg 133)
+  const planHomeGone = (o, w) => { if (o.v !== DRV3) return; o.on = false; o.home = null;
+    log(w[0] + ' Driftsplanen er stoppet; start den igjen, så finner den et nytt hjem.', w[1] + ' The operating plan is stopped; start it again, and it finds a new home.'); };
   // (a route that ends at a rorbu taken away, siteGone: she stops where the route ends instead, told in the log; steg 126, 15.11.2026)
   const goneWay = () => { for (const L of [S.plan && S.plan.wps, S.draft]){ const e = L && L.length ? L[L.length - 1] : null; if (!e || !e.port || !siteGone(e.port)) continue;
     const w = siteWhy(S.boat.type, e.port) || ['', '']; e.port = null; e.leia = true; delete e.berth; if (L === S.draft) continue; log(w[0] + ' Ruta ender der den gikk, utenfor.', w[1] + ' The route ends where it went, off the shore.'); }
     // (and a standing plan with that rorbu as home: stopped, said why; its trips home went there while the game was closed, the kontroll
-    // of steg 126. The player sets a new home in it)
-    const o = S.ops; if (o && o.home && siteGone(o.home)){ const w = siteWhy(S.boat.type, o.home) || ['', '']; o.on = false; o.home = null; log(w[0] + ' Driftsplanen er stoppet; velg et nytt hjemsted i den.', w[1] + ' The operating plan is stopped; choose a new home in it.'); } };
+    // of steg 126; planHomeGone)
+    const o = S.ops; if (o && o.home && siteGone(o.home)) planHomeGone(o, siteWhy(S.boat.type, o.home) || ['', '']); };
   // (a boat, a route or a standing plan's home at a berth in one of the coast's harbours, shut to the players since 15.11.2026, Jonas: «de
   // 3300 kaiene skal ikke være tilgjengelige for ekte brukere», 07e-havn.js HAVN.shut: the boat moved to the nearest place that takes
   // her, the route ending off the shore, the plan stopped for a new home; the berth let go, each told in the log)
@@ -322,7 +349,7 @@ if (BOOTG.safe) bootgSafe();   // the starts before locked (BOOTG above): the ro
       held.add(e.port); e.port = null; e.leia = true; delete e.berth; n++; } if (n && L !== S.draft) log(HAVN_WHY[0] + ' Ruta går forbi der, uten å legge til.', HAVN_WHY[1] + ' The route passes there without mooring.'); }
     // (and the trail: the way home along it, startReturn, ended at the berth she left from)
     for (const q of S.trail || []) if (q && isBerth(q.port)){ held.add(q.port); q.port = null; }
-    const o = S.ops; if (o && isBerth(o.home)){ held.add(o.home); o.on = false; o.home = null; log(HAVN_WHY[0] + ' Driftsplanen er stoppet; velg et nytt hjemsted i den.', HAVN_WHY[1] + ' The operating plan is stopped; choose a new home in it.'); }
+    const o = S.ops; if (o && isBerth(o.home)){ held.add(o.home); planHomeGone(o, HAVN_WHY); }
     for (const id of held) havnFree(id); };
   if (!(S.fleet && S.fleet.length)){ siteOut(); goneWay(); berthOut(); }
   if (S.fleet && S.fleet.length){ ensureFleet(); for (const v of S.fleet) withVessel(v, () => { siteOut(); goneWay(); berthOut(); if (S.boat.status === 'port' && !portById(S.boat.port)) S.boat.port = nearestPort(S.boat.pos && isFinite(S.boat.pos.x) ? S.boat.pos : PORTS[0].p).id;   /* (the fleet's other vessels as the boat above, 13.11.2026) */ if (S.boat.status === 'port' && portById(S.boat.port)){ const pp = portById(S.boat.port).p; S.boat.pos = {x:pp.x, y:pp.y}; } }); } else ensureFleet(); }

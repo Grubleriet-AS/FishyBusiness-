@@ -49,7 +49,7 @@ function cloudDev(){
   const g = typeof G3 !== 'undefined' ? G3 : null, s = window.screen || {}; let q = {}; try { q = (g && g.quality ? g.quality() : {}) || {}; } catch (e){}
   return {gpu:cloudGpu(), cores:navigator.hardwareConcurrency || null, mem:navigator.deviceMemory || null,
     scr:Math.round(s.width || innerWidth) + 'x' + Math.round(s.height || innerHeight) + '@' + Math.round((devicePixelRatio || 1) * 10) / 10,
-    lvl:q.lvl == null ? null : q.lvl, view:g && g.isActive && g.isActive() ? '3d' : 'kart', js:g && g._debug && g._debug.jsms ? Math.round(g._debug.jsms * 10) / 10 : null};
+    lvl:q.lvl == null ? null : q.lvl, view:g && g.isActive && g.isActive() ? '3d' : 'kart', gl:g && g.glMB ? g.glMB() : null, js:g && g._debug && g._debug.jsms ? Math.round(g._debug.jsms * 10) / 10 : null};
 }
 function cloudMeta(){
   // at the gate the game is not loaded yet (S comes in bootGame)
@@ -69,13 +69,53 @@ function cloudMeta(){
 }
 
 // ---------- talking to Supabase ----------
-async function cloudToken(){ try { return CLOUD.guest ? await guestToken() : CLOUD.ak ? await CLOUD.ak.getAccessToken() : null; } catch (e){ return null; } }
+// force: a 401 with this token (cloudRpc) asks for a new one, at most once a minute, so a refused token cannot set off a storm of refreshes
+async function cloudToken(force){ if (force){ if (Date.now() - (CLOUD.forceAt || 0) < 60000) force = false; else CLOUD.forceAt = Date.now(); } try { return CLOUD.guest ? await guestToken(force) : CLOUD.ak ? await CLOUD.ak.getAccessToken(force ? {forceRefresh:true} : undefined) : null; } catch (e){ return null; } }
 // ---------- guests (06.10.2026; Jonas: «nye brukere ikke trenger å logge inn til å starte med», the account after the third landing) ----------
 // A new player starts at the envelope with no sign-in: a Supabase anonymous sign-in in the background (supabase/migrations/
 // 20261006180000_guest.sql), so the guest is in the shared world like everyone else and the game is kept in the cloud too. Registering
 // (WorkOS) takes it all along: guest_claim() gives a one-time code here, kept on the device over the sign-in, and guest_merge(code) moves
 // everything to the account. A device that has been signed in before (CLOUD_SIGNED) meets the gate as before.
 const GUEST_KEY = 'dsb_guest', GUEST_CODE = 'dsb_guest_code', REG_GIFT = 'dsb_reg_gift', GUEST_LANDS = 2, NAMES_KEY = 'dsb_names';
+// the invite link (tilbakemelding #132, Jonas 17.11.2026; supabase/migrations/20261117180000_verv.sql): ?verv=<code> is kept on the
+// device (REF_KEY) over the guest's play and the sign-in, and handed in once the friend is registered (refClaim); the one who invited
+// gets a takk-haill from the server when the friend has landed fish, at most five a month
+const REF_KEY = 'dsb_ref', REF_RE = /^[0-9a-f]{8}$/;
+(() => { try { if (typeof location === 'undefined' || !location.search) return; const q = new URLSearchParams(location.search), c = String(q.get('verv') || '').trim().toLowerCase(); if (!q.has('verv')) return;
+  if (REF_RE.test(c) && !localStorage.getItem(REF_KEY)) localStorage.setItem(REF_KEY, c);
+  q.delete('verv'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e){} })();
+async function refClaim(){
+  let c = null; try { c = localStorage.getItem(REF_KEY); } catch (e){}
+  if (!c || !CLOUD.user || CLOUD.guest) return;
+  try { const r = await cloudRpc('ref_claim', {code:c}); try { localStorage.removeItem(REF_KEY); } catch (e){} cloudEv('ref_claim', {r:String(r)}); }
+  catch (e){ if (!/ 404$/.test(String(e && e.message))) console.warn('ref_claim', e); }   // (kept: tried again at the next start)
+}
+async function refLoad(){
+  // (a server without the migration answers 404: the row stays away until it has it)
+  try { CLOUD.ref = await cloudRpc('ref_mine', {}); } catch (e){ CLOUD.ref = / 404$/.test(String(e && e.message)) ? {none:true} : {err:true}; }
+  if (typeof PHONE !== 'undefined' && PHONE.isOpen()) PHONE.render();
+}
+const refUrl = code => (typeof location !== 'undefined' && /^https:$/.test(location.protocol) && /detstorebla\.no$/.test(location.hostname) ? location.origin : 'https://detstorebla.no') + '/?verv=' + code;
+async function refShare(){
+  const R = CLOUD.ref; if (!R || !R.code) return;
+  const url = refUrl(R.code), text = cloudL('Bli med og fisk langs kysten i Det Store Blå.', 'Come fishing along the coast in Det Store Blå.');
+  cloudEv('ref_share', {});
+  try { if (navigator.share){ await navigator.share({title:'Det Store Blå', text, url}); return; } } catch (e){ if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast(cloudL('Lenka er kopiert.', 'The link is copied.')); }
+  catch (e){ const i = document.getElementById('accRef'); if (i){ i.focus(); i.select(); } toast(cloudL('Kopier lenka i feltet.', 'Copy the link in the field.')); }
+}
+// in the account card: the link, and how it has gone this month (fetched the first time the card is shown)
+function refRow(){
+  const L2 = cloudL, R = CLOUD.ref;
+  if (CLOUD.ref === undefined){ CLOUD.ref = null; refLoad(); }
+  if (R && R.none) return '';
+  const head = '<div class="acc-ref"><b>' + L2('Inviter en venn', 'Invite a friend') + '</b><p class="ph-note">' +
+    L2('Når en venn du inviterer, har registrert seg og levert fisk, får du takk-haill: 12 timer med fullt haill. Inntil 5 i måneden.', 'When a friend you invite has registered and landed fish, you get a thank-you luck: 12 hours of full luck. Up to 5 a month.') + '</p>';
+  if (!R) return head + '<p class="ph-note">' + L2('Henter lenka …', 'Getting the link …') + '</p></div>';
+  if (R.err || !R.code) return head + '<p class="ph-note">' + L2('Lenka kan ikke hentes nå.', 'The link cannot be had now.') + '</p><button class="ph-btn alt" data-pa="cloudRefLoad">' + L2('Prøv igjen', 'Try again') + '</button></div>';
+  return head + '<input id="accRef" readonly value="' + gEsc(refUrl(R.code)) + '"><button class="ph-btn p" data-pa="cloudRefShare">' + L2('Del lenka', 'Share the link') + '</button>' +
+    '<p class="ph-note">' + L2('Denne måneden: ' + R.month + ' av ' + R.max + '.', 'This month: ' + R.month + ' of ' + R.max + '.') + (R.waiting ? ' ' + L2('Venter på at ' + R.waiting + (R.waiting > 1 ? ' venner' : ' venn') + ' leverer fisk.', 'Waiting for ' + R.waiting + (R.waiting > 1 ? ' friends' : ' friend') + ' to land fish.') : '') + '</p></div>';
+}
 function guestGet(){ try { return JSON.parse(localStorage.getItem(GUEST_KEY) || 'null'); } catch (e){ return null; } }
 async function guestAuth(path, body){
   const c = CLOUD_CFG, r = await fetch(c.supabaseUrl.replace(/\/$/, '') + '/auth/v1/' + path, {method:'POST', headers:{'Content-Type':'application/json', apikey:c.supabaseAnon}, body:JSON.stringify(body)});
@@ -85,11 +125,11 @@ async function guestAuth(path, body){
   try { localStorage.setItem(GUEST_KEY, JSON.stringify(g)); } catch (e){}
   return g;
 }
-async function guestToken(){
+async function guestToken(force){
   let g = guestGet(); if (!g) return null;
-  if (g.exp - Date.now() / 1000 < 90){
+  if (force || g.exp - Date.now() / 1000 < 90){
     try { g = await guestAuth('token?grant_type=refresh_token', {refresh_token:g.rt}); }
-    catch (e){ if (e.status >= 400 && e.status < 500){ g = await guestAuth('signup', {data:{}}); CLOUD.user = {id:g.id, guest:true, email:''}; } else return g.at; }   // the refresh gone: a new guest (the game is on the device)
+    catch (e){ if (e.status >= 400 && e.status < 500 && e.status !== 429){ g = await guestAuth('signup', {data:{}}); CLOUD.user = {id:g.id, guest:true, email:''}; } else return g.at; }   // the refresh gone: a new guest (the game is on the device)
   }
   return g.at;
 }
@@ -99,13 +139,38 @@ async function guestStart(){
   CLOUD.guest = true; CLOUD.user = {id:g.id, guest:true, email:''};
 }
 const isGuest = () => !!(CLOUD.on && CLOUD.guest);
+// Each call has a time limit, and the calls the game makes by itself on a timer back off when the database is down (17.11.2026, Supabase
+// hung for half an hour: docs/planer/drift-billig-og-stabil.md D2): after a 5xx, a time-out or no network, that function waits 5 s, then
+// twice as long each time, up to 2 minutes, and the first answer that goes through clears it. What the player does (buying, sending, the
+// last save as the page closes) is never held back. A 401 gets a fresh token and one more go; a second 401 is a failure like a 5xx, so a
+// lapsed sign-in does not go round every few seconds (1 400 such in a day before this).
+const RPC_BG = new Set(['save_beat', 'save_head', 'save_put4', 'pos_put', 'pos_world', 'pos_near', 'gear_put', 'gear_near', 'gear_near2', 'hails_get',
+  'tm_batch', 'tm_perf', 'tm_error', 'marks_get', 'friends_get', 'news_get', 'tow_open', 'top_list', 'broker_pending', 'world_get', 'bygde_top', 'km_week', 'push_claim']);
+const RPC_SLOW = new Set(['save_put4', 'save_get', 'save_claim', 'guest_merge']);   // a whole game up or down: a slow line needs longer
+const RPCB = new Map();   // fn -> {n: failures in a row, until: ms}
+const RPC_B0 = 5000, RPC_BMAX = 120000;
+// save_beat (cloudBeat): the limits in cloudClaim and cloudPassed (prev_age, active_age, fresh) go with it, each the beat and some 20 s more
+const BEAT_MS = 15000;
+function rpcFail(fn){ const b = RPCB.get(fn) || {n:0, until:0}; b.n++; b.until = Date.now() + Math.min(RPC_BMAX, RPC_B0 * Math.pow(2, b.n - 1)); RPCB.set(fn, b); }
 async function cloudRpc(fn, args, opt){
-  const c = CLOUD_CFG, tok = opt && opt.anon ? null : await cloudToken();
+  // (opt.now: a timed call that must be asked now all the same: the player's own save, the handover, the question after the page slept)
+  const keep = !!(opt && opt.keep), bg = RPC_BG.has(fn) && !keep && !(opt && opt.now), b = RPCB.get(fn);
+  if (bg && b && Date.now() < b.until) throw new Error(fn + ' wait');
+  const c = CLOUD_CFG, tok = opt && opt.anon ? null : await cloudToken(opt && opt.fresh);
   // a publishable key (sb_publishable_…) is not a JWT and goes only as apikey; the old anon key (a JWT) also as the bearer
   const bearer = tok || (/^eyJ/.test(c.supabaseAnon) ? c.supabaseAnon : null);
-  const r = await fetch(c.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, {method:'POST', keepalive:!!(opt && opt.keep),
-    headers:{'Content-Type':'application/json', apikey:c.supabaseAnon, ...(bearer ? {Authorization:'Bearer ' + bearer} : {})}, body:JSON.stringify(args || {})});
-  if (!r.ok) throw new Error(fn + ' ' + r.status);
+  // a request sent as the page closes (keepalive) is never cut off: it has to outlive the page
+  const ac = !keep && typeof AbortController === 'function' ? new AbortController() : null;
+  const tm = ac ? setTimeout(() => ac.abort(), RPC_SLOW.has(fn) ? 60000 : 15000) : 0;
+  let r;
+  try { r = await fetch(c.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, {method:'POST', keepalive:keep, ...(ac ? {signal:ac.signal} : {}),
+    headers:{'Content-Type':'application/json', apikey:c.supabaseAnon, ...(bearer ? {Authorization:'Bearer ' + bearer} : {})}, body:JSON.stringify(args || {})}); }
+  catch (e){ rpcFail(fn); if (ac && ac.signal.aborted) throw new Error(fn + ' timeout'); throw e; }
+  finally { clearTimeout(tm); }
+  // (also when the token could not be had and the call went without one: the refresh that failed a moment ago, as the phone woke)
+  if (r.status === 401 && !(opt && (opt.fresh || opt.anon))) return cloudRpc(fn, args, {...(opt || {}), fresh:true});
+  if (!r.ok){ if (r.status >= 500 || r.status === 401 || r.status === 408 || r.status === 429) rpcFail(fn); throw new Error(fn + ' ' + r.status); }
+  RPCB.delete(fn);
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
 
@@ -189,11 +254,13 @@ async function cloudGate(){
   try {
     const h = await cloudRpc('tm_hello', {meta:cloudMeta()}); CLOUD.consent = h ? h.consent : null; CLOUD.owned = (h && h.owned) || []; CLOUD.admin = !!(h && h.admin === true); CLOUD.shopOff = !!(h && h.shop === false);   // (shopOff: the shop closed for accounts made after the switch, P5 10.11.2026, 20261110170000_shop_gate.sql)
     if (typeof bootgReport === 'function') bootgReport();   // a start before that locked: told now, before this one builds the game (11-boot.js BOOTG)
+    refClaim();   // a friend's invite code, once registered (no wait: the start does not hang on it)
     // the save: which of the game here and the account's goes on (cloudSync)
     if (sessionStorage.getItem('dsb_force')){ sessionStorage.removeItem('dsb_force'); CLOUD.forceNext = true; }   // a game taken back (cloudRestore)
     await cloudClaim(true);   // this device takes the game; the one that had it sends its last state first (cloudClaim)
     const cs = await cloudRpc('save_get', {});
     // (a game the player took back on purpose goes on, whatever the account has: its first save replaces the account's, kept in the history)
+    if (typeof banCheck === 'function') banCheck(true);   // a closed account (steg 180): asked beside the start, not waited for (the first save is minutes away, and a save refused asks again)
     if (cs && cs.data && !CLOUD.forceNext) await cloudSync(cs); else if (cs && cs.data) syncSet(cs.saved_at, 0);
   } catch (e){ console.error(e); }
   cloudGateHide();
@@ -203,8 +270,12 @@ async function cloudGate(){
 function cloudStart(){
   // what the start chose between two games, told once the game is up (cloudKeptNote)
   try { const n = sessionStorage.getItem('dsb_note'); if (n){ sessionStorage.removeItem('dsb_note'); setTimeout(() => toast(n), 1500); } } catch (e){}
+  try { const w = sessionStorage.getItem('dsb_warn'); if (w){ sessionStorage.removeItem('dsb_warn'); setTimeout(() => strikeShow(w), 1500); } } catch (e){}   // (steg 180: ui/10w-fix.js)
   errStart();   // the errors that waited for the game go now, and the hangs are watched (also without the cloud this time: they wait on the device)
   if (!CLOUD.on) return;
+  // the terms that change from 15 January 2027, told once (termsNote); not in the automated tests (#notut, served from this machine only),
+  // whose signed-in stand-ins would otherwise find a dialog they did not open (sportest's start waits for the dialog to close)
+  if (!(typeof NOTUT !== 'undefined' && NOTUT)) setTimeout(termsNote, 25000);
   { const sy = syncGet(); if (sy && sy.rv != null) TAB.rv = sy.rv; }   // the revision this page's game comes from (cloudSaveSoon sends from it)
   // the question waits until the first-start dialog (company and boat names) is done and no other dialog is open
   if (CLOUD.consent == null){ const iv = setInterval(() => { const m = document.getElementById('modal'); if (S.intro && S.boatName && m && m.hidden){ clearInterval(iv); setTimeout(cloudAsk, 1500); } }, 2000); }
@@ -218,12 +289,39 @@ function cloudStart(){
   setTimeout(() => { if (typeof havnRenew === 'function') havnRenew(); }, 20000); setInterval(() => { if (typeof havnRenew === 'function') havnRenew(); }, 6 * 3600e3);
   CLOUD.fp0 = cloudFp(); CLOUD.beatAt = Date.now();
   document.addEventListener('visibilitychange', () => { if (document.hidden) cloudSaveSoon(true); else { cloudWake(); if (CLOUD.noBeat) cloudCheckHead(); } });
-  addEventListener('online', () => { cloudStatus('error'); cloudSaveSoon(); cloudBeat(); if (CLOUD.noBeat) cloudCheckHead(); }); addEventListener('offline', () => cloudStatus('offline'));
-  // one device at a time: the beat every five seconds while the game is on the screen (cloudBeat); a database without it: the head
-  setInterval(() => { if (!document.hidden) cloudBeat(); }, 5000);
+  addEventListener('online', () => { RPCB.clear(); cloudStatus('error'); cloudSaveSoon(); cloudBeat(); if (CLOUD.noBeat) cloudCheckHead(); }); addEventListener('offline', () => cloudStatus('offline'));
+  // one device at a time: the beat every 15 seconds while the game is on the screen (cloudBeat; five until 17.11.2026, a third of all the
+  // calls to the database: docs/planer/drift-billig-og-stabil.md V1 A); a database without it: the head
+  setInterval(() => { if (!document.hidden) cloudBeat(); }, BEAT_MS);
   setInterval(() => { if (!document.hidden && CLOUD.noBeat) cloudCheckHead(); }, 120000); setTimeout(() => { if (CLOUD.noBeat) cloudCheckHead(); }, 20000);
   pushStart(); worldStart(); shopStart(); try { MBC.start(); } catch (e){ console.error(e); } guestGift(); namesApply(); setTimeout(nameCheck, 6000); guestOpenAsk();
   window.addEventListener('pagehide', () => { cloudSaveSoon(true); if (CLOUD.sid) cloudFlush(true); });
+}
+// The terms (§ 5, § 10) and the privacy policy change from 15 January 2027 (steg 180 U4, docs/planer/utestenging.md): the terms' § 13
+// says a material change is told in the game 30 days before (the date gives the release a fortnight). Told once per account on this device (localStorage, or once per page when
+// it cannot be had), to a signed-in account only (not a guest: the terms are accepted when the account is made), and only when nothing
+// else is in the way: no other dialog, not while booting or playing in the time away, the first trip and the statistics question done.
+// It waits up to a quarter of an hour on the page, then leaves it to the next start; not after January (the pages say it themselves)
+const TERMS27 = {key:'dsb_terms_2027', from:Date.UTC(2027, 0, 14, 23), end:Date.UTC(2027, 1, 15), shown:false};   // (from: midnight in Norway)
+function termsNote(tries){
+  if (TERMS27.shown || !CLOUD.on || !CLOUD.user || CLOUD.guest || CLOUD.banned || Date.now() >= TERMS27.end) return;
+  const key = TERMS27.key + ':' + (CLOUD.user.id || '');   // (per account: another account on the same device is told too)
+  try { if (localStorage.getItem(key)) return; } catch (e){}
+  const s = cloudS(), m = document.getElementById('modal');
+  const wait = !s || !s.intro || !s.boatName || CLOUD.consent == null || !m || !m.hidden || (typeof booting === 'function' && booting()) ||
+    (typeof awayQuiet === 'function' && awayQuiet()) || (typeof tutOn === 'function' && tutOn());
+  if (wait){ if ((tries || 0) < 45) setTimeout(() => termsNote((tries || 0) + 1), 20000); return; }
+  TERMS27.shown = true;
+  try { localStorage.setItem(key, String(Date.now())); } catch (e){}
+  // (the pages as buttons, so they are as easy to hit as the dialog's own; in a tab of their own, as in Settings, so the game stays)
+  const now = Date.now() >= TERMS27.from, a = (f, no, en) => '<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + f + '.html#endringer-2027" target="_blank" rel="noopener">' + cloudL(no, en) + '</a>';
+  modal('<div class="ob"><h2>' + cloudL('Nye vilkår', 'New terms') + '</h2><p>' +
+    cloudL((now ? 'Vilkårene og personvernerklæringen er endret fra 15. januar 2027.' : 'Vilkårene og personvernerklæringen endres fra 15. januar 2027.') +
+      ' Det nye gjelder advarsler og stengning når lagringen er endret utenfor spillet, og hvordan du klager.',
+      (now ? 'The terms and the privacy policy have changed from 15 January 2027.' : 'The terms and the privacy policy change from 15 January 2027.') +
+      ' The changes cover warnings and closing an account when the save has been changed outside the game, and how to appeal. The pages are in Norwegian.') +
+    '</p><div class="btns">' + a('vilkar', 'Vilkårene', 'Terms') + a('personvern', 'Personvern', 'Privacy') +
+    '<button class="btn primary" data-close>' + cloudL('OK', 'OK') + '</button></div></div>');
 }
 function cloudAsk(){
   const y = new Date().getFullYear();
@@ -248,6 +346,7 @@ function cloudBegin(){
   setInterval(() => { if (!document.hidden) CLOUD.active += 5; if (typeof G3 !== 'undefined' && G3._debug && !document.hidden){ const f = G3._debug.fps; if (f > 0) CLOUD.fps.push(f); } }, 5000);
   setInterval(() => cloudFlush(false), 60000);
   cloudEv('start', {});
+  try { const q = JSON.parse(sessionStorage.getItem('dsb_evq') || '[]'); sessionStorage.removeItem('dsb_evq'); for (const e of q) cloudEv(e[0], e[1]); } catch (e){}   // (cloudEvLater)
   if (typeof BOOTW !== 'undefined' && BOOTW.res) cloudEv('boot', BOOTW.res);   // how long the start took, step by step (11-boot.js bootDone)
   if (typeof boot3dSend === 'function') boot3dSend();   // and the 3D view's first picture, if it came before the cloud (11-boot.js)
 }
@@ -290,7 +389,28 @@ function errNoise(msg){
   // (a fetch the network let down says so in the browser's words and nothing more: the save and the cloud try again by themselves)
   return /Failed to start the audio device|The AudioContext was not allowed to start|ResizeObserver loop|^Script error\.?$|AbortError|The user aborted a request|Failed to fetch|NetworkError when attempting|^(TypeError: )?Load failed$|net::ERR_/i.test(msg);
 }
-function cloudErr(msg, src, stack, kind){
+// the trace (steg 139, errtrap.js DSB_ERRTRAP.spor) goes with a crash, a hang and the severe 3D faults (the ones the weekly report
+// counts, supabase/migrations/20261118220000_agent_uke.sql), never with the others: they stay small
+const ERR_SEVERE3D = /^3D (svart skjerm|bildet er én farge|NaN i )/;
+function errSporOf(kind, msg){
+  if (kind !== 'hang' && !(kind === 'gfx' && ERR_SEVERE3D.test(msg))) return null;
+  try { return window.DSB_ERRTRAP && DSB_ERRTRAP.spor ? DSB_ERRTRAP.spor() : null; } catch (e){ return null; }
+}
+// into the stack (tm_error keeps the stack up to 2000 characters and lets only the fields it knows through meta, so the trace goes
+// here): into its JSON when it is that, after it otherwise; the oldest entries go first when it would not fit
+function errWithSpor(stack, spor){
+  stack = String(stack || ''); if (!Array.isArray(spor) || !spor.length) return stack;
+  let o = null; try { o = JSON.parse(stack); } catch (e){}
+  const sp = spor.slice();
+  for (;;){
+    const s = o && typeof o === 'object' && !Array.isArray(o) ? JSON.stringify(Object.assign({}, o, {spor:sp})) : stack + (stack ? '\n' : '') + 'spor ' + JSON.stringify(sp);
+    if (s.length <= 2000 || !sp.length) return s;
+    sp.shift();
+  }
+}
+const ERR_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// opt (steg 139): {sid, spor} of another page, the one that crashed (aliveCheck): its session and its trace go before this page's
+function cloudErr(msg, src, stack, kind, opt){
   if (!msg || !cloudOn()) return;   // no cloud for this page (the tests, the artifact, another host): nothing to send to
   msg = String(msg); if (errNoise(msg)) return;
   const key = msg.slice(0, 160);
@@ -298,7 +418,9 @@ function cloudErr(msg, src, stack, kind){
   CLOUD.errSeen[key] = 1; CLOUD.errs++;
   // (each half alone: while the page loads, one of them may not be able to say its part yet)
   const meta = {}; try { Object.assign(meta, cloudMeta()); } catch (e){} try { Object.assign(meta, cloudDev()); } catch (e){}
-  errSend({msg:srcMapStr(msg).slice(0, 400), src:srcMapStr(src).slice(0, 200), stack:srcMapStr(stack).slice(0, 2000), meta});
+  if (opt && typeof opt.sid === 'string' && ERR_UUID.test(opt.sid)) meta.sid = opt.sid;
+  const spor = opt && Array.isArray(opt.spor) ? opt.spor : errSporOf(kind, msg);
+  errSend({msg:srcMapStr(msg).slice(0, 400), src:srcMapStr(src).slice(0, 200), stack:errWithSpor(srcMapStr(stack), spor).slice(0, 2000), meta});
   if (kind === 'throw' && CLOUD.on && ERR.ready && typeof FEEDBACK !== 'undefined') setTimeout(() => { try { FEEDBACK.nudge('err'); } catch (e){} }, 2000);   // what the player saw helps (06e-feedback.js)
 }
 function errSend(e){
@@ -340,6 +462,9 @@ function errStart(){
   const p = ERR.pend.splice(0); for (const e of p) errSend(e);
   errFlush(); addEventListener('online', () => setTimeout(errFlush, 3000));
   setTimeout(errFlush, 60000);
+  // (and again every 2.5 minutes: an error kept while the cloud said no is held back by cloudRpc's pause after a failure (RPCB, at
+  // most RPC_BMAX), and until 18.11.2026 nothing asked again after the pause before the next start; errtest. Cheap when nothing waits)
+  setInterval(errFlush, 150000);
   try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({dsbErrPull:1}); } catch (e){}   // what the worker kept
   hangWatch();
 }
@@ -357,8 +482,10 @@ function aliveBeat(gone){
     if (gone) delete a[ALIVE.id];
     else { let d = {}; try { d = cloudDev(); } catch (e){}
       const mem = performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-      a[ALIVE.id] = {t:Date.now(), vis:!document.hidden, up:Math.round((Date.now() - ALIVE.t0) / 1000), view:d.view, lvl:d.lvl, mem, ready:typeof SIMREADY !== 'undefined' && !!SIMREADY,
-        v:(document.querySelector('meta[name=dsb-version]') || {}).content || 'dev'}; }
+      // (steg 139: the session and the trace too, for it is the next page that tells of a crash: CLOUD.sid is gone with this one)
+      let spor = null; try { spor = window.DSB_ERRTRAP && DSB_ERRTRAP.spor ? DSB_ERRTRAP.spor() : null; } catch (e){}
+      a[ALIVE.id] = {t:Date.now(), vis:!document.hidden, up:Math.round((Date.now() - ALIVE.t0) / 1000), view:d.view, lvl:d.lvl, mem, gl:d.gl, ready:typeof SIMREADY !== 'undefined' && !!SIMREADY,
+        v:(document.querySelector('meta[name=dsb-version]') || {}).content || 'dev', sid:CLOUD.sid || null, spor}; }
     localStorage.setItem(ALIVE_KEY, JSON.stringify(a));
   } catch (e){}
 }
@@ -372,7 +499,8 @@ function aliveCheck(){
     if (!b.vis) continue;
     const where = !b.ready ? 'under lasting' : b.view === '3d' ? '3d' : 'kart', mins = Math.round((now - b.t) / 60000);
     cloudErr('Krasj: siden stoppet mens den var på skjermen · ' + where, 'crash',
-      JSON.stringify({version:b.v, up_s:b.up, view:b.view, lvl:b.lvl, js_mb:b.mem, min_ago:mins}), 'crash');
+      JSON.stringify({version:b.v, up_s:b.up, view:b.view, lvl:b.lvl, js_mb:b.mem, gl_mb:b.gl == null ? null : b.gl, min_ago:mins}), 'crash',
+      {sid:b.sid, spor:Array.isArray(b.spor) ? b.spor : null});
   }
   if (changed) try { localStorage.setItem(ALIVE_KEY, JSON.stringify(a)); } catch (e){}
 }
@@ -394,8 +522,11 @@ function hangWatch(){
     if (!vis || document.hidden || gap < 5 || gap > 120) return;
     const b = gap < 10 ? '5–10' : gap < 30 ? '10–30' : '30–120';
     let d = {}; try { d = cloudDev(); } catch (e){}
-    cloudErr('Heng: spillet sto stille i ' + b + ' s · ' + (d.view || '?'), 'hang', JSON.stringify({s:Math.round(gap * 10) / 10, view:d.view, lvl:d.lvl, js_ms:d.js,
-      js_mb:performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null}), 'hang');
+    // (steg 139: in 3D, whether it was the first frames, how long the view had been up, the longest frame since the last message and,
+    // when the profile is on, the part of the frame that took the most; view3d/24-cinema.js HFR)
+    let f = null; try { f = typeof G3 !== 'undefined' && G3.hangInfo ? G3.hangInfo() : null; } catch (e){}
+    cloudErr('Heng: spillet sto stille i ' + b + ' s · ' + (d.view || '?'), 'hang', JSON.stringify(Object.assign({s:Math.round(gap * 10) / 10, view:d.view, lvl:d.lvl, js_ms:d.js,
+      js_mb:performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null}, f ? {g3:f} : {})), 'hang');
   }, 1000);
 }
 // the save goes up when it has changed (every three minutes and when the page closes); an older one than the cloud's is refused,
@@ -408,6 +539,13 @@ function hangWatch(){
 // kept: on this device (KEY_PREV) and in the cloud's history, and both can be taken back under Settings («Tidligere lagringer»).
 const syncKey = () => 'dsb_sync_' + ((CLOUD.user && CLOUD.user.id) || '');
 function syncGet(){ try { return JSON.parse(localStorage.getItem(syncKey()) || 'null'); } catch (e){ return null; } }
+// (the game was taken by another device while this page had it, cloudPassed: kept on the device until it has the game again, so a
+// page loaded again after that takes the account's game, whatever time its own old one says, cloudSync; tilbakemelding 376, 23.11.2026)
+const passKey = () => 'dsb_passed_' + ((CLOUD.user && CLOUD.user.id) || '');
+function passSet(on){ try { if (on) localStorage.setItem(passKey(), '1'); else localStorage.removeItem(passKey()); } catch (e){} }
+// (what the start chose between two games, told when the session has begun: cloudEv has nowhere to put it before, and a game taken
+// loads the page again)
+function cloudEvLater(k, d){ try { const q = JSON.parse(sessionStorage.getItem('dsb_evq') || '[]'); if (q.length < 20) q.push([k, d || {}]); sessionStorage.setItem('dsb_evq', JSON.stringify(q)); } catch (e){} }
 function syncSet(rev, at, rv, sq){ try { localStorage.setItem(syncKey(), JSON.stringify({rev, at, rv:rv == null ? null : rv, sq:sq == null ? null : sq})); } catch (e){} }
 // (sq: the save count, S.seq, of the game sent; a game on the device with a lower count than that is older than what this device sent,
 // written back over it by a page left open since: cloudSync takes the account's then. rv is also kept by the page itself, TAB.rv, so a
@@ -427,6 +565,7 @@ function cloudStatus(s){ CLOUD.stat = s; if (s === 'ok') CLOUD.okAt = Date.now()
 function cloudStatusText(){
   const L2 = cloudL, pending = typeof S !== 'undefined' && S && S.lastReal && S.lastReal !== CLOUD.lastSave;
   if (navigator.onLine === false || CLOUD.stat === 'offline') return L2('Ikke lagret i skyen ennå: ingen nett. Spillet lagres på kontoen så snart du er på nett igjen. Vent med å bytte enhet til det står «Lagret».', 'Not saved to the cloud yet: no network. The game is saved to the account as soon as you are online again. Wait with switching devices until it says «Saved».');
+  if (CLOUD.stat === 'banned' || CLOUD.banned) return L2('Kontoen er stengt: spillet lagres bare på denne enheten.', 'The account is closed: the game is saved on this device only.');
   if (CLOUD.stat === 'error') return L2('Lagringen til kontoen feilet. Prøver igjen om litt.', 'Saving to the account failed. Trying again soon.');
   if (CLOUD.stat === 'saving') return L2('Lagrer …', 'Saving …');
   if (CLOUD.okAt){ const t = new Date(CLOUD.okAt).toLocaleTimeString(L2('nb-NO', 'en-GB'), {hour:'2-digit', minute:'2-digit'}); return L2('Lagret i skyen kl. ', 'Saved to the cloud at ') + t + (pending ? L2('. Det som har skjedd siden, lagres snart.', '. What has happened since is saved soon.') : L2('. Du kan bytte enhet.', '. You can switch devices.')); }
@@ -435,7 +574,12 @@ function cloudStatusText(){
 // what a game is: its day, money and boat (sent with every save, shown when two games meet)
 function saveSum(o){
   if (!o) return null; const b = o.boat || (((o.fleet || [])[0] || {}).boat) || {};
-  return {t:Math.round(o.t || 0), day:Math.floor((o.t || 0) / 1440) + 1, cash:Math.round(o.cash || 0), boat:o.boatName || '', type:b.type || '', tut:!!(o.tut && o.tut.v), fleet:(o.fleet || []).length || 1};
+  const m = {t:Math.round(o.t || 0), day:Math.floor((o.t || 0) / 1440) + 1, cash:Math.round(o.cash || 0), boat:o.boatName || '', type:b.type || '', tut:!!(o.tut && o.tut.v), fleet:(o.fleet || []).length || 1};
+  // (HS5b, 27.11.2026: the accounts beside the cash, the loans, every vessel's type and the rights' value, for the server's check of the
+  // kroner, core/03-simulation.js saveWorth. A summary without them is one the check cannot read: the kroner are not checked on it, and
+  // from 6.12.2026 the account is out of the lists until a save has them again, 20261130120000_cheat_shared.sql)
+  try { if (typeof saveWorth === 'function' && (o.fleet || []).length) Object.assign(m, saveWorth(o)); } catch (e){}
+  return m;
 }
 function sumText(m){
   if (!m) return cloudL('ukjent', 'unknown');
@@ -464,14 +608,22 @@ function cloudKeptNote(where){ const m = where === 'cloud' ? cloudL('Vi fant en 
 // the choice is open (or its summary on the way): no save goes to the account meanwhile; another dialog over it lets the next try ask again
 const cloudChoosing = () => CLOUD.choosing || !!document.getElementById('cgHere');
 // the account's game onto this device (the one here kept), and start again with it
-async function cloudTake(cs){
-  const o = await loadCode(cs.data); syncSet(cs.saved_at, o.lastReal || Date.parse(cs.saved_at), cs.rev, o.seq); sessionStorage.setItem('dsb_pulled', cs.saved_at);
-  if (cs.device && cs.device !== deviceId()){ try { sessionStorage.setItem('dsb_note', cloudL('Fortsetter der du slapp på ' + (cs.device_name || 'en annen enhet') + '. ', 'Going on where you left off on ' + (cs.device_name || 'another device') + '. ') + sumText(cs.summary || saveSum(o)) + '.'); } catch (e){} }
+async function cloudTake(cs, kept){
+  const o = await loadCode(cs.data); passSet(false); syncSet(cs.saved_at, o.lastReal || Date.parse(cs.saved_at), cs.rev, o.seq); sessionStorage.setItem('dsb_pulled', cs.saved_at);
+  if (cs.device && cs.device !== deviceId()){ try { sessionStorage.setItem('dsb_note', cloudL('Fortsetter der du slapp på ' + (cs.device_name || 'en annen enhet') + '. ', 'Going on where you left off on ' + (cs.device_name || 'another device') + '. ') + sumText(cs.summary || saveSum(o)) + '.' +
+    (kept ? cloudL(' Spillet som var på denne enheten, er tatt vare på under Innstillinger › Tidligere lagringer.', ' The game that was on this device is kept under Settings › Earlier saves.') : '')); } catch (e){} }
   location.reload(); return new Promise(() => {});
 }
 // at the start: the account has a game; which goes on
 async function cloudSync(cs){
   const rev = cs.saved_at, localRaw = localStorage.getItem(KEY), lo = localRaw ? JSON.parse(localRaw) : null, local = lo ? (lo.lastReal || 0) : 0, sync = syncGet();
+  // this device lost the game to another one and has not had it since: the account's game goes on, and the one here is kept (Tidligere
+  // lagringer). The time of the game here says nothing then: every save on the page that was passed, the one as it is hidden or closed
+  // too, sets it to now, so a PC left open since the day before read as «played here since», was the last by the clock, and wrote its
+  // day-old game over the one played on the phone all day (tilbakemelding 376, 23.11.2026)
+  const passed = (() => { try { return !!localStorage.getItem(passKey()); } catch (e){ return false; } })(); passSet(false);
+  if (passed && lo && cs.device && cs.device !== deviceId() && sessionStorage.getItem('dsb_pulled') !== rev){
+    cloudEvLater('sync_pick', {pick:'cloud', how:'passed'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs, true); }
   // the game here is older than the one this device sent (a page left open wrote its game back over it): the account's, whatever else
   // (after taking it the counts are the same, so this never goes round)
   if (lo && sync && Date.parse(sync.rev) === Date.parse(rev) && sync.sq != null && (lo.seq || 0) < sync.sq){
@@ -480,7 +632,10 @@ async function cloudSync(cs){
   // the game here locked the page twice in a row as it was built (11-boot.js BOOTG; Adrian 06.11.2026: Autonav set just before the app
   // was closed, the route never sent): the account's copy of this device's game, from before what was played here since, goes on, and
   // the one here is kept (Tidligere lagringer). Once: the start after it tries that game, and the safe start comes after that
-  if (lo && sync && Date.parse(sync.rev) === Date.parse(rev) && local > (sync.at || 0) + 1000 && typeof bootgRescue === 'function' && bootgRescue()){
+  // (own: the account's game is this device's own and no later than the game here, a save whose answer never came back; see below)
+  // (never a game here that is behind the one this device last had answered, sync.sq: a page left open that wrote its game back)
+  const own = !!(lo && sync && cs.device && cs.device === deviceId() && Date.parse(sync.rev) !== Date.parse(rev) && local >= Date.parse(rev) && (sync.sq == null || (lo.seq || 0) >= sync.sq));
+  if (lo && sync && (Date.parse(sync.rev) === Date.parse(rev) && local > (sync.at || 0) + 1000 || own && local > Date.parse(rev) + 1000) && typeof bootgRescue === 'function' && bootgRescue()){
     try { sessionStorage.setItem('dsb_note', cloudL('Spillet stoppet under oppstarten. Vi fortsetter fra den siste lagringen på kontoen din, litt før. Det nyeste fra denne enheten er tatt vare på under Innstillinger › Tidligere lagringer.',
       'The game stopped while starting. We go on from the last save on your account, a little earlier. The newest from this device is kept under Settings › Earlier saves.')); } catch (e){}
     cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }
@@ -488,6 +643,13 @@ async function cloudSync(cs){
   if (sync && Date.parse(sync.rev) === Date.parse(rev)){
     // the account has this device's game: on with it
     if (cs.rev != null && sync.rv !== cs.rev) syncSet(sync.rev, sync.at, cs.rev, sync.sq); return; }
+  // the account's game is this device's own, and the game here is that one or later: a save that reached the account as the page went
+  // (to the payment, the app closed, the tab ended) and whose answer never came back, so this device still counts from the save before
+  // it. The game here goes on, counted from the account's revision. Before, it was taken for «the newer one from elsewhere» just below
+  // and the game here was swapped for the older one: a boat held for a hop paid for was held no more when the page came back from
+  // Stripe, and the hop was marked for a refund (ten of 276 paid hops, Jonas 27.11.2026; tests/hoppskytest.py). saved_at is this
+  // device's own clock (S.lastReal of the save sent), as `local` is, so the two are compared on one clock
+  if (own){ syncSet(rev, Date.parse(rev), cs.rev, sync.sq); cloudEvLater('sync_pick', {pick:'here', how:'own'}); return; }
   // (not played here since it was last in step, but for the last minute that may not have reached the account as the page closed)
   if (sync && local <= sync.at + 150000){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }   // not played here since: the newer one from elsewhere
   if (!sync && Math.abs(local - Date.parse(rev)) < 3000){ syncSet(rev, local, cs.rev); return; }            // the same save, from before devices kept count
@@ -498,16 +660,17 @@ async function cloudSync(cs){
   // both have been played since they were last in step: the last save goes on, whatever either game has come to (Jonas 11.10.2026: «alltid den
   // siste lagringen»); the other is kept in the history
   const pick = Date.parse(cs.updated_at || rev) > local ? 'cloud' : 'here'; cloudKeptNote(pick);   // (the server's own time of the save when it tells it)
+  cloudEvLater('sync_pick', {pick, how:'start'});
   if (pick === 'cloud'){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }
   CLOUD.forceNext = true; syncSet(rev, 0, cs.rev);   // the game here goes on; its first save replaces the account's (kept in the history)
 }
 async function cloudSaveSoon(closing, manual){
-  if (!CLOUD.on || !CLOUD.user || !S.lastReal || CLOUD.saving || cloudChoosing() || TAB.lost || TAB.held || SAVE_OFF) return;   // (SAVE_OFF: another game is about to be loaded here)
+  if (!CLOUD.on || !CLOUD.user || !S.lastReal || CLOUD.saving || cloudChoosing() || TAB.lost || TAB.held || SAVE_OFF || CLOUD.banned) return;   // (SAVE_OFF: another game is about to be loaded here; CLOUD.banned: the account is closed, ui/10w-fix.js banCheck)
   if (manual) save();
   if (S.lastReal === CLOUD.lastSave){ if (manual) cloudStatus('ok'); return; }
   CLOUD.saving = true; if (!closing) cloudStatus('saving');
   try {
-    const fp = cloudFp(), at = S.lastReal, data = await saveCode(); if (!data) return; const iso = new Date(at).toISOString(), keep = {keep:closing && data.length < 60000};
+    const fp = cloudFp(), at = S.lastReal, data = await saveCode(); if (!data) return; const iso = new Date(at).toISOString(), keep = {keep:closing && data.length < 60000, now:!!(closing || manual)};
     let r;
     // the server counts the saves (save_put3): the game says which revision it comes from, and the cloud having moved on is refused.
     // A device from before the revisions (or a new one) asks first which revision its game is from. (A database without it: the older puts.)
@@ -534,17 +697,29 @@ async function cloudSaveSoon(closing, manual){
       if (!CLOUD.oldPut){ try { r = await cloudRpc('save_put2', {data, saved_at:iso, game_t:Math.round(S.t || 0), base:sync ? sync.rev : null, force:!!CLOUD.forceNext, summary:saveSum(S)}, keep); } catch (e){ if (!/ 404$/.test(e.message)) throw e; CLOUD.oldPut = true; } }
       if (CLOUD.oldPut) r = await cloudRpc('save_put', {data, saved_at:iso, game_t:Math.round(S.t || 0), force:!!CLOUD.forceNext}, keep);
     }
-    if (r && r.ok){ CLOUD.lastSave = at; CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp; syncSet(r.saved_at || iso, at, r.rev, S.seq); cloudStatus('ok'); }
+    if (r && r.ok){ passSet(false); CLOUD.e401 = 0; CLOUD.lastSave = at; CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp; syncSet(r.saved_at || iso, at, r.rev, S.seq); cloudStatus('ok'); }
     else if (r && r.taken && r.cloud && r.cloud.active_dev && r.cloud.active_dev !== deviceId()){ CLOUD.saving = false; cloudPassed(r.cloud); }
     else if (r && r.cloud && !closing) cloudConflict(r.cloud, r.moved);
-  } catch (e){ console.error(e); cloudStatus(navigator.onLine === false ? 'offline' : 'error'); } finally { CLOUD.saving = false; }
+    // (the server or the network let it down: a time-out, a 5xx, a 408 or 429, a 401 a fresh token did not mend. The game stays on the
+    // device and goes with the next round, the status says so, and it is not a fault of the game for the error log; klynge:471787f3.
+    // A 401 that comes back three rounds in a row is the sign-in that has run out, and the save no longer reaches the account: that one
+    // is logged, once per streak, so it stays in sight; Jonas 18.11.2026)
+  } catch (e){
+    const m = e.message || '';
+    if (/ 401$/.test(m)){ CLOUD.e401 = (CLOUD.e401 || 0) + 1; if (CLOUD.e401 === 3) console.error(new Error('save_put4 401 tre ganger på rad: innloggingen er trolig utløpt')); }
+    else if (!/ wait$/.test(m)) CLOUD.e401 = 0;
+    // (a closed account's save is refused, steg 180: asked, and logged only when that is not why)
+    if (/^save_put4 400$/.test(m) && typeof banCheck === 'function'){ try { await banCheck(true); } catch (e2){} if (!CLOUD.banned) console.error(e); }
+    else if (!/ (wait|timeout|401|408|429|5\d\d)$/.test(m)) console.error(e);
+    cloudStatus(navigator.onLine === false ? 'offline' : 'error');
+  } finally { CLOUD.saving = false; }
 }
 // a save soon after what matters (a landing, casting off), not only on the minute: what a player does just before switching device
 function cloudSoon(ms){ if (!CLOUD.on) return; clearTimeout(CLOUD.soonT); CLOUD.soonT = setTimeout(() => { try { save(); } catch (e){} cloudSaveSoon(); }, ms || 8000); }
 // ---------- one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql) ----------
 // Jonas: «Det skal ikke kunne være mulig å spille på to enheter samtidig … Lagringen mellom enhetene må være 100% bulletproof og
 // oppdatert til enhver tid». The account has one active device. A device that starts the game takes it (save_claim); while the game is
-// on the screen it says so every five seconds (save_beat), and learns at once when another device has taken it: then it stops playing
+// on the screen it says so every 15 seconds (save_beat, BEAT_MS), and learns at once when another device has taken it: then it stops playing
 // (TAB.held, the tick waits) and shows who has the game, and if it was playing up to the moment it was taken, its very last state goes
 // up first (the hand-over, save_put4 handoff), which the device that took it waits for. A page that slept asks before it plays again
 // (cloudWake). A device that has the game and finds a newer save from the one it took it from takes that save (if nothing has happened
@@ -556,20 +731,21 @@ async function cloudClaim(wait){
   if (!CLOUD.on || !CLOUD.user || CLOUD.guest || CLOUD.noBeat) return null;
   let cl = null;
   try { cl = await cloudRpc('save_claim', {device:deviceId(), device_name:deviceName()}); } catch (e){ if (/ 404$/.test(e.message)) CLOUD.noBeat = true; return null; }
-  if (!wait || !cl || !cl.ok || !cl.prev_dev || cl.prev_dev === deviceId() || cl.prev_age == null || cl.prev_age > 20) return cl;
+  if (!wait || !cl || !cl.ok || !cl.prev_dev || cl.prev_dev === deviceId() || cl.prev_age == null || cl.prev_age > BEAT_MS / 1000 + 20) return cl;
   // the device that had the game was heard from just now: it is open, and sends its last state within a few seconds
   const nm = cl.prev_name || cloudL('den andre enheten', 'the other device');
   cloudGateShow('<p class="cg-lead">' + cloudL('Henter spillet fra ' + gEsc(nm) + ' …', 'Fetching the game from ' + gEsc(nm) + ' …') + '</p><p class="cg-small">' +
     cloudL('Spillet settes på pause der og fortsetter her, akkurat der du slapp.', 'The game is paused there and goes on here, exactly where you left it.') + '</p>');
-  for (let i = 0; i < 30; i++){ await cloudSleep(500); try { const h = await cloudRpc('save_head', {}); if (h && h.rev > cl.rev){ cl.handed = true; break; } } catch (e){} }
+  // (as long as the other device may take to hear it has lost the game, one beat, and to send its last state)
+  for (let i = 0, n = Math.round((BEAT_MS + 15000) / 500); i < n; i++){ await cloudSleep(500); try { const h = await cloudRpc('save_head', {}, {now:true}); if (h && h.rev > cl.rev){ cl.handed = true; break; } } catch (e){} }
   cloudEv('claim_wait', {handed:!!cl.handed});
   return cl;
 }
-async function cloudBeat(){
-  if (!CLOUD.on || !CLOUD.user || CLOUD.guest || CLOUD.noBeat || TAB.lost || TAB.held || CLOUD.beating || navigator.onLine === false || !S || !S.lastReal){ TAB.wait = false; return; }
+async function cloudBeat(now){
+  if (!CLOUD.on || !CLOUD.user || CLOUD.guest || CLOUD.noBeat || CLOUD.banned || TAB.lost || TAB.held || CLOUD.beating || navigator.onLine === false || !S || !S.lastReal){ TAB.wait = false; return; }
   CLOUD.beating = true;
   try {
-    const h = await cloudRpc('save_beat', {device:deviceId()});
+    const h = await cloudRpc('save_beat', {device:deviceId()}, now ? {now:true} : undefined);
     if (!h) return;   // nothing on the account yet: the first save takes it
     if (h.active_dev && h.active_dev !== deviceId()){ TAB.wait = false; return void cloudPassed(h); }
     CLOUD.beatAt = Date.parse(h.now) || Date.now();
@@ -584,20 +760,20 @@ async function cloudBeat(){
 function cloudWake(){
   if (!CLOUD.on || !CLOUD.user || CLOUD.guest || CLOUD.noBeat || TAB.lost || TAB.held || navigator.onLine === false) return;
   TAB.wait = true; clearTimeout(CLOUD.waitT); CLOUD.waitT = setTimeout(() => { TAB.wait = false; }, 8000);
-  if (!CLOUD.beating) cloudBeat();
+  if (!CLOUD.beating) cloudBeat(true);
 }
 // another device has the game: this one stops, hands over its last state if it was playing until then, and says so
 async function cloudPassed(h){
-  if (TAB.held || TAB.lost) return; TAB.held = true;
+  if (TAB.held || TAB.lost) return; TAB.held = true; passSet(true);
   cloudEv('passed', {dev:h.active_name || null});
   // the device that has it is silent (its screen off, closed): nothing runs there, so this one takes the game back by itself, the time
   // since played to the world's clock (an online game: the world, the clock and the plans go on with every screen off)
-  if (h.active_age != null && h.active_age > 30){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudPlayHere(); }
-  const since = Date.parse(h.active_since || '') || 0, fresh = since && CLOUD.beatAt && since - CLOUD.beatAt < 20000;
+  if (h.active_age != null && h.active_age > BEAT_MS / 1000 + 30){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudPlayHere(); }
+  const since = Date.parse(h.active_since || '') || 0, fresh = since && CLOUD.beatAt && since - CLOUD.beatAt < BEAT_MS + 20000;
   if (fresh && TAB.rv != null && h.rev === TAB.rv && !SAVE_OFF && !CLOUD.noPut4){
     try { const at = S.lastReal, data = await saveCode();
       const r = data && await cloudRpc('save_put4', {data, saved_at:new Date(at).toISOString(), game_t:Math.round(S.t || 0), base_rev:TAB.rv, force:false, summary:saveSum(S),
-        device:deviceId(), device_name:deviceName(), handoff:true});
+        device:deviceId(), device_name:deviceName(), handoff:true}, {now:true});
       if (r && r.ok){ TAB.rv = r.rev; CLOUD.lastSave = at; syncSet(r.saved_at, at, r.rev, S.seq); cloudEv('handoff', {}); } } catch (e){ console.error(e); }
   }
   cloudHeldShow(h);
@@ -617,7 +793,7 @@ async function cloudPlayHere(){
   await cloudClaim(true);
   let cs = null; try { cs = await cloudRpc('save_get', {}); } catch (e){ console.error(e); }
   if (cs && cs.data && cs.rev !== TAB.rv){ SAVE_OFF = true; return cloudTake(cs); }
-  TAB.held = false; CLOUD.beatAt = Date.now(); CLOUD.fp0 = cloudFp(); lastWall = Date.now(); cloudGateHide();
+  TAB.held = false; passSet(false); CLOUD.beatAt = Date.now(); CLOUD.fp0 = cloudFp(); lastWall = Date.now(); cloudGateHide();
 }
 
 // back in the foreground (or online again): has another device saved meanwhile? Asked of the cloud without the game, before anything is saved
@@ -631,6 +807,8 @@ async function cloudCheckHead(){
   } catch (e){ if (/ 404$/.test(e.message)) CLOUD.noPut3 = true; }
 }
 async function cloudConflict(cl, moved){
+  // (steg 176: the server put the account's last whole save back, ui/10w-fix.js: that one is loaded, with no choice)
+  try { if (typeof fixBackNow === 'function' && await fixBackNow()) return; } catch (e){ console.error(e); }
   if (cloudChoosing()) return; CLOUD.choosing = true;
   const other = moved != null ? !!moved : !!(cl.device && cl.device !== deviceId());
   cloudEv('save_conflict', {moved:other, dev:cl.device_name || null});
@@ -640,7 +818,11 @@ async function cloudConflict(cl, moved){
   const take = async () => { cs = cs || await cloudRpc('save_get', {}); if (cs && cs.data){ save(); await cloudTake(cs); } };
   if (!other){
     // (a second tab, or a page with older code: no other device to ask about) the last save goes on, and the other is kept
-    const pick = Date.parse(cl.updated_at || cl.saved_at) > (S.lastReal || 0) ? 'cloud' : 'here'; cloudKeptNote(pick);
+    // (the account's save is this device's own, one whose answer never came back: its saved_at and the game's time here are one clock,
+    // the device's. The server's time of it against the device's clock made a device whose clock is behind take its own older game
+    // back; 27.11.2026, tests/hoppskytest.py)
+    const mine = !!(cl.device && cl.device === deviceId() && cl.saved_at);
+    const pick = Date.parse(mine ? cl.saved_at : cl.updated_at || cl.saved_at) > (S.lastReal || 0) ? 'cloud' : 'here'; cloudKeptNote(pick);
     cloudEv('sync_pick', {pick, how:'auto'});
     if (pick === 'cloud') await take(); else { CLOUD.forceNext = true; CLOUD.lastSave = 0; setTimeout(cloudSaveSoon, 50); }
     return;
@@ -693,6 +875,14 @@ function cloudHooks(){
     cloudEv('sale', {kr:Math.round(s.total || 0), kg:Math.round(kg), port:s.port, field:s.field || null, tripMin:CLOUD.trip != null ? Math.round(S.t - CLOUD.trip) : null, acc:s.acc});
     if ((s.confKg || 0) > 0.5 || (s.crabDead || 0) > 0.05) CLOUD.neg = {t:Date.now(), k:'sale', x:(S.boat.pos || {}).x, y:(S.boat.pos || {}).y}; CLOUD.trip = null; });
   wrap('runAground', (r, a) => { const p = a[0] || S.boat.pos || {}, inc = (S.incidents || [])[(S.incidents || []).length - 1] || {}; cloudEv('aground', {x:+(p.x || 0).toFixed(3), y:+(p.y || 0).toFixed(3), boat:S.boat.type, v:+(inc.v != null ? inc.v : S.boat.v || 0).toFixed(1), how:inc.how || ''}); CLOUD.neg = {t:Date.now(), k:'aground', x:p.x, y:p.y}; });
+  // the blows, as the groundings (17.11.2026, Jonas: how many have run aground or collided, and where): a blow against a quay, a pier, a
+  // breakwater or a fixed thing (hullHit, 16c-hull.js; the vessels' own go by sjvBlow) and a collision with another vessel, a player's
+  // or an NPC's (sjvBlow, 05e-sjovei.js; harmless in the first weeks, so hullHit is not called for it). Where, how hard, the boat, and
+  // who steered: Autonav (leia), a drawn route, by hand (helm) or drifting; nothing about the other vessel's owner
+  const hitHow = () => { const w = S.plan && S.plan.wps[S.plan.idx]; return S.plan ? (w && (w.leia || w.obs || w.auto) ? 'leia' : S.plan.returning ? 'return' : S.plan.ops ? 'ops' : 'route') : (typeof helmOn === 'function' && helmOn()) ? 'helm' : 'drift'; };
+  const hitAt = (b = S.boat) => { const p = b.pos || {}; return {x:+(p.x || 0).toFixed(3), y:+(p.y || 0).toFixed(3), boat:b.type, how:b === S.boat ? hitHow() : 'flåte'}; };
+  wrap('hullHit', (r, a) => { if (a[2] === 'båt' || !(a[0] >= 1)) return; cloudEv('hit', {k:String(a[2] || ''), kn:+(+a[0]).toFixed(1), ...hitAt(a[3] || S.boat)}); });
+  wrap('sjvBlow', (r, a) => { if (!r || r.t !== S.t || r.kn !== +(+a[1]).toFixed(1)) return; cloudEv('clash', {k:r.peer ? 'spiller' : 'npc', kn:r.kn, ...hitAt()}); });
   wrap('startSet', (r, a) => { if (!r) cloudEv('gear', {gear:a[0], op:'set'}); });
   wrap('startHaul', (r) => { const g = S.boat.gop; if (!r && g) cloudEv('gear', {gear:g.kind, op:'haul'}); });
   if (typeof PHONE !== 'undefined' && PHONE.open){ const o = PHONE.open; PHONE.open = function(app){ cloudEv('app', {app:String(app || '')}); return o.apply(this, arguments); }; }
@@ -716,7 +906,7 @@ function cloudCard(){
   return '<div class="ph-card"><h4>' + L2('Konto', 'Account') + '</h4><p class="ph-note">' + L2('Logget inn som ', 'Signed in as ') + (u.email || '').replace(/</g, '&lt;') + '. ' +
     L2('Spillet lagres også på kontoen, så du kan fortsette på en annen enhet.', 'The game is also saved to the account, so you can go on from another device.') + '</p><p class="ph-note" id="syncNote">' + cloudStatusText() + '</p>' +
     '<button class="ph-btn alt" data-pa="cloudSaveNow">' + L2('Lagre nå', 'Save now') + '</button>' + histRows() +
-    '<label><span>' + L2('Del bruksstatistikk', 'Share usage statistics') + '</span><input type="checkbox" data-pa="cloudStat"' + (CLOUD.consent ? ' checked' : '') + '></label>' + pushCardRow() +
+    '<label><span>' + L2('Del bruksstatistikk', 'Share usage statistics') + '</span><input type="checkbox" data-pa="cloudStat"' + (CLOUD.consent ? ' checked' : '') + '></label>' + pushCardRow() + refRow() +
     '<div class="acc-name"><label for="accUser">' + L2('Brukernavn', 'Player name') + (S.user ? ': <b>' + gEsc(S.user) + '</b>' : '') + '</label><input id="accUser" maxlength="20" autocomplete="off" placeholder="' + L2('Vises ved båten din', 'Shown beside your boat') + '"><button class="ph-btn alt" data-pa="cloudName">' + L2('Lagre', 'Save') + '</button></div><p class="ph-note" id="accUserNote">' + L2('Ett ord, 3–20 tegn: bokstaver, tall, punktum, bindestrek eller understrek.', 'One word, 3–20 characters: letters, digits, dots, hyphens or underscores.') + '</p>' +
     (S.unnamed ? '<div class="acc-name"><label for="accBoat">' + L2('Døp båten', 'Name the boat') + '</label><input id="accBoat" maxlength="20" autocomplete="off" placeholder="' + L2('F.eks. Havbris', 'e.g. Havbris') + '"><button class="ph-btn alt" data-pa="cloudBoat">' + L2('Døp', 'Name') + '</button></div>' : '') +
     '<button class="ph-btn alt" data-pa="cloudOut">' + L2('Logg ut', 'Sign out') + '</button><button class="ph-btn alt" data-pa="cloudDel">' + L2('Slett kontoen', 'Delete the account') + '</button>' +
@@ -759,6 +949,8 @@ function cloudAct(a, d){
   if (a === 'cloudSignIn'){ if (isGuest()) guestRegister(true); return true; }
   if (a === 'cloudReg'){ guestAsk(guestDue() ? 'due' : 'soft'); return true; }
   if (a === 'cloudHist'){ cloudHist(); return true; }
+  if (a === 'cloudRefShare'){ refShare(); return true; }
+  if (a === 'cloudRefLoad'){ CLOUD.ref = null; refLoad(); return true; }
   if (a === 'cloudName'){ const v = String(($('accUser') || {}).value || '').trim(); const w = v ? nameWhy(v) : cloudL('Skriv et brukernavn først.', 'Type a player name first.'); if (w){ toast(w, 6000); const n = $('accUserNote'); if (n){ n.textContent = w; n.classList.add('bad'); } return false; } nameTake(v); return true; }
   if (a === 'cloudBoat'){ const v = String(($('accBoat') || {}).value || '').trim(); if (!v) return false; boatChristen(v); return true; }
   if (a === 'cloudRestore'){ cloudRestore(d && d.id); return true; }
@@ -874,7 +1066,13 @@ async function nameCheck(){
     if (had) msg('Det Store Blå', 'Brukernavnet ditt er tatt bort' + (r.reason ? ': ' + r.reason : '.') + ' Velg et nytt.', 'Your player name has been taken away' + (r.reason ? ': ' + r.reason : '.') + ' Choose a new one.');
     if (!NOTUT) nameAsk('removed', r.reason); return; }
   if (r && r.name){ if (S.user !== r.name){ S.user = r.name; save(); } return; }
-  if (!S.user && !namesKept().user && !NOTUT) nameAsk();   // the tests (#notut) ask for it themselves
+  // a name in the save that the server does not hold for this account (16.11.2026: a save pasted in or carried over from another
+  // account showed its name in Settings while the profile and everyone else saw none): it is claimed now; when another account has
+  // it, or it is not a name, it leaves the save and the player is asked for a new one. A server that does not answer is tried again
+  if (S.user){ const had = S.user, t = await nameTake(had, true);
+    if (t === 'taken' || t === 'bad'){ S.user = null; save(); nameAsk(t); }
+    return; }
+  if (!namesKept().user && !NOTUT) nameAsk();   // the tests (#notut) ask for it themselves
 }
 // Every account has a player name (Jonas 07.10.2026: «Alle registrerte brukere må ha et brukernavn. Det skal ikke være valgfritt»). An
 // account without one (registered before the names came, a name the admin took away, one another took first) is asked until it has
@@ -923,13 +1121,19 @@ function guestOpenAsk(){
   setTimeout(go, 6000);
 }
 // without the cloud (the artifact, the tests) there is no registering: the boat is named at the same point, after the second landing or
-// from the second opening (the tests, #notut, land many times and get it only when they ask)
+// from the second opening (the tests, #notut, land many times and get it only when they ask). A registered player whose boat still goes
+// by her mark (the name was optional when the account was made; Jonas 17.11.2026: «mange spillere ikke har døpt båtene sine, så kanskje
+// vi må gi de en liten "heads-up"») is asked the same way after a landing, once a session and at most NUDGE_MAX times in all; a guest
+// names her when registering (guestAsk)
+const NUDGE_MAX = 3;
 function nameNudge(force){
-  if ((typeof CLOUD !== 'undefined' && CLOUD.on) || !S.unnamed || NAME_ASKED || tutOn() || (NOTUT && !force)) return;
+  const cloud = typeof CLOUD !== 'undefined' && CLOUD.on;
+  if (!S.unnamed || NAME_ASKED || tutOn() || (NOTUT && !force)) return;
+  if (cloud && (isGuest() || !CLOUD.user || (S.nameNudgeN || 0) >= NUDGE_MAX)) return;
   if ((S.landN || 0) < GUEST_LANDS && (S.opens || 0) < 2) return;
-  NAME_ASKED = true;
-  const go = () => { const m = document.getElementById('modal'); if (m && !m.hidden){ setTimeout(go, 4000); return; }
-    modal('<div class="ob"><h2>' + cloudL('Døp båten', 'Name the boat') + '</h2><p>' + cloudL('Båten har gått på registreringsmerket lenge nok. Hva skal hun hete?', 'The boat has gone by her registration mark long enough. What will she be called?') + '</p>' +
+  NAME_ASKED = true; if (cloud) S.nameNudgeN = (S.nameNudgeN || 0) + 1;
+  const go = () => { const m = document.getElementById('modal'); if (m && !m.hidden){ setTimeout(go, 4000); return; } if (!S.unnamed) return;
+    modal('<div class="ob"><h2>' + cloudL('Døp båten', 'Name the boat') + '</h2><p>' + cloudL('Båten har gått på registreringsmerket lenge nok. Hva skal hun hete?', 'The boat has gone by her registration mark long enough. What will she be called?') + (cloud ? ' ' + cloudL('Navnet males på skroget, og andre spillere ser det ved båten din.', 'The name is painted on the hull, and other players see it beside your boat.') : '') + '</p>' +
       '<label for="nmBoat">' + cloudL('Båtens navn', 'Boat name') + '</label><input id="nmBoat" maxlength="20" autocomplete="off" placeholder="' + cloudL('F.eks. Havbris', 'e.g. Havbris') + '">' +
       '<div class="btns"><button class="btn" data-close>' + cloudL('Senere', 'Later') + '</button><button class="btn primary" data-close id="nmGo">' + cloudL('Døp båten', 'Name her') + '</button></div></div>');
     document.getElementById('nmGo').addEventListener('click', () => boatChristen(document.getElementById('nmBoat').value)); };

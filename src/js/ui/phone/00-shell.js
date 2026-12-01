@@ -14,7 +14,8 @@ const PHONE = (() => {
     haill:SVG('<path d="M7 5v7a5 5 0 0 0 10 0V5"/><path d="M5 5h4M15 5h4"/><circle cx="7" cy="8.5" r=".7" fill="currentColor"/><circle cx="17" cy="8.5" r=".7" fill="currentColor"/><circle cx="8.2" cy="13.5" r=".7" fill="currentColor"/><circle cx="15.8" cy="13.5" r=".7" fill="currentColor"/>'),
     vaer:SVG('<circle cx="9" cy="9" r="3.2"/><path d="M9 2.5v1.6M3.3 9H1.8M4.4 4.4l1.1 1.1M13.6 4.4l-1.1 1.1"/><path d="M8 20h9.5a3.5 3.5 0 0 0 .3-7 5 5 0 0 0-9.6 1.2A2.9 2.9 0 0 0 8 20z"/>'),
     post:SVG('<path d="M4 5h13v14H6a2 2 0 0 1-2-2V5z"/><path d="M17 8h3v9a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12h7M7 15h4"/>'),
-    salg:SVG('<path d="M3 12c3-4 8-5 12-3l4-3v12l-4-3c-4 2-9 1-12-3z"/><circle cx="7.5" cy="11" r=".8" fill="currentColor"/>'),
+    // (the app 'salg' is Toppliste from 16.11.2026: a podium; the id stays, it is in the saves and the links)
+    salg:SVG('<path d="M9 20V9h6v11M3 20v-7h6M15 20v-5h6v5M2 20h20"/><path d="M12 3.5l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z" fill="currentColor" stroke="none"/>'),
     redning:SVG('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.8"/><path d="M6 6l3.3 3.3M18 6l-3.3 3.3M6 18l3.3-3.3M18 18l-3.3-3.3"/>'),
     fartoy:SVG('<path d="M3 15h18l-2.5 4.5H6z"/><path d="M8 15V9h6l2 6"/><path d="M11 9V5"/><path d="M2 21c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1"/>'),
     utstyr:SVG('<path d="M14.5 5.5a4 4 0 0 0-5 5L3.8 16.2a1.8 1.8 0 0 0 2.5 2.5l5.7-5.7a4 4 0 0 0 5-5l-2.5 2.5-2.3-.5-.5-2.3z"/>'),
@@ -40,17 +41,18 @@ const PHONE = (() => {
     skip:SVG('<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M8 7h8M8 17h8M11 11l2 1-2 1"/>'),
     patch:SVG('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 15.5h7M9 19h4"/>'),
     handbok:SVG('<path d="M5 4h6a2 2 0 0 1 2 2v14a1.5 1.5 0 0 0-1.5-1.5H5z"/><path d="M19 4h-6a2 2 0 0 0-2 2v14a1.5 1.5 0 0 1 1.5-1.5H19z"/><path d="M7.5 8.5h3M7.5 11.5h3M13.5 8.5h3"/>'),
+    social:SVG('<circle cx="8" cy="9" r="2.6"/><circle cx="16.5" cy="8" r="2.2"/><path d="M3.5 18.5c.5-3 2.3-4.6 4.5-4.6s4 1.6 4.5 4.6"/><path d="M13.5 14.6c.9-.7 1.9-1 3-1 2 0 3.6 1.4 4 4.2"/>'),
     profil:SVG('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3.2"/><path d="M6.3 18.4c1.2-2.4 3.3-3.6 5.7-3.6s4.5 1.2 5.7 3.6"/>'),
     garderobe:SVG('<path d="M12 6.5a2 2 0 1 1 2 2c-1 .4-2 1-2 2v1"/><path d="M12 11.5L3.5 17a1 1 0 0 0 .6 1.8h15.8a1 1 0 0 0 .6-1.8z"/>'),
     tilbake:SVG('<path d="M4 5h16v11H10l-4.5 4V16H4z"/><path d="M8 9.5h8M8 12.5h5"/>'),
     innst:SVG('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
     admin:SVG('<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5"/><path d="M14.5 6.5L17 4l3 3-2.5 2.5"/><path d="M5 3l3 3M3 5l3 3"/>')};
-  const APPS = [['profil', 'Profil', 'Profile', '#2b5f7a'], ['vaer', 'Vær', 'Weather', '#2f7fd0'], ['post', 'Kystposten', 'Coast Post', '#b8402f'], ['meld', 'Meldinger', 'Messages', '#29a36a'], ['rederi', 'Rederi', 'Company', '#1f4e79'], ['salg', 'Salgslaget', 'Sales', '#1e8c6e'], ['kvote', 'Kvote', 'Quota', '#8a6a1c'], ['regler', 'Regler', 'Rules', '#2d6a4f'], ['drift', 'Driftsplan', 'Operations plan', '#2a6f97'], ['ordl', 'Oppdrag', 'Orders', '#2e7d4f'], ['nett', 'Nettet', 'The Net', '#2a5d8a'], ['kaiboden', 'Kaiboden', 'Kaiboden', '#8a5a2b'], ['haill', 'Haill', 'Luck', '#c9a227'], ['sesong', 'Sesong', 'Season', '#1e6f8c'], ['guide', 'Fiskeguide', 'Fish guide', '#177a8a'], ['folk', 'Venner', 'Friends', '#8a5a2b'], ['merker', 'Milepæler', 'Milestones', '#b0752a'], ['redning', 'Redning', 'Rescue', '#e0562b'], ['trim', 'Trim', 'Tuning', '#b3261e'], ['handbok', 'Håndboka', 'Handbook', '#3b6b5e'], ['garderobe', 'Garderoben', 'Wardrobe', '#6b4f8f'], ['patch', 'Patchnotes', 'Patch notes', '#5a4fa3'], ['tilbake', 'Tilbakemelding', 'Feedback', '#d0672f'], ['innst', 'Innstillinger', 'Settings', '#4a5560'], ['admin', 'Admin', 'Admin', '#7a2e8f']];
+  const APPS = [['profil', 'Profil', 'Profile', '#2b5f7a'], ['vaer', 'Vær', 'Weather', '#2f7fd0'], ['post', 'Kystposten', 'Coast Post', '#b8402f'], ['meld', 'Meldinger', 'Messages', '#29a36a'], ['rederi', 'Rederi', 'Company', '#1f4e79'], ['salg', 'Toppliste', 'Leaderboard', '#1e8c6e'], ['kvote', 'Kvote', 'Quota', '#8a6a1c'], ['regler', 'Regler', 'Rules', '#2d6a4f'], ['drift', 'Driftsplan', 'Operations plan', '#2a6f97'], ['ordl', 'Oppdrag', 'Orders', '#2e7d4f'], ['nett', 'Nettet', 'The Net', '#2a5d8a'], ['kaiboden', 'Kaiboden', 'Kaiboden', '#8a5a2b'], ['haill', 'Haill', 'Luck', '#c9a227'], ['sesong', 'Sesong', 'Season', '#1e6f8c'], ['guide', 'Fiskeguide', 'Fish guide', '#177a8a'], ['folk', 'Venner', 'Friends', '#8a5a2b'], ['merker', 'Milepæler', 'Milestones', '#b0752a'], ['redning', 'Redning', 'Rescue', '#e0562b'], ['trim', 'Trim', 'Tuning', '#b3261e'], ['handbok', 'Håndboka', 'Handbook', '#3b6b5e'], ['garderobe', 'Garderoben', 'Wardrobe', '#6b4f8f'], ['patch', 'Patchnotes', 'Patch notes', '#5a4fa3'], ['tilbake', 'Tilbakemelding', 'Feedback', '#d0672f'], ['social', 'Fellesskap', 'Community', '#5865f2'], ['innst', 'Innstillinger', 'Settings', '#4a5560'], ['admin', 'Admin', 'Admin', '#7a2e8f']];
   // the home screen in groups with a heading each (UI 2, U2-6; Jonas 06.11.2026, V6 A in docs/planer/ui-2-staaende.md): the groups in
   // this order and the apps in each in this order. The colour in APPS is the app's title bar, not its tile; the tiles are one glass.
   // An app that is in no group, comes last in the last group
-  const GROUPS = [['drift', 'Drift', 'Operations', ['rederi', 'drift', 'ordl', 'nett']], ['handel', 'Handel og regler', 'Trade and rules', ['salg', 'kvote', 'regler', 'kaiboden']],
-    ['deg', 'Deg', 'You', ['profil', 'merker', 'garderobe', 'folk', 'sesong', 'guide', 'handbok']], ['verden', 'Verden', 'World', ['vaer', 'post', 'meld', 'redning']],
+  const GROUPS = [['drift', 'Drift', 'Operations', ['rederi', 'drift', 'ordl', 'nett']], ['handel', 'Handel og regler', 'Trade and rules', ['kvote', 'regler', 'kaiboden']],
+    ['deg', 'Deg', 'You', ['profil', 'salg', 'merker', 'garderobe', 'folk', 'sesong', 'guide', 'handbok']], ['verden', 'Verden', 'World', ['vaer', 'post', 'meld', 'redning', 'social']],
     ['system', 'System', 'System', ['patch', 'tilbake', 'innst', 'admin']]];
   // a name wider than its tile in the phone on a tablet or a PC (64 px) breaks at a soft hyphen there, and only on the tile
   const TILE_SHY = {tilbake:['Tilbake\u00admelding', 'Feedback']};
@@ -58,7 +60,10 @@ const PHONE = (() => {
   // Haill or the Trim app (the first trip's guide, the handbook, the tests) opens Kaiboden on that tab
   const KBT = ['haill', 'trim', 'skip'];
   let kbLast = 'haill';
-  const kbTabs = a => '<div class="kb-tabs">' + [['haill', 'Haill', 'Luck'], ['trim', 'Trim', 'Tuning'], ['skip', 'Skippertak', 'Skippertak']].map(([k, no, en]) => '<button class="kb-tab' + (k === a ? ' on' : '') + '" data-pa="open" data-a="' + k + '">' + L(no, en) + '</button>').join('') + '</div>';
+  // (Black Week, 27.11.2026: while the pack is sold, Kaiboden opened as Kaiboden (its icon, the button in 3D) shows the shop's first tab,
+  // where the pack stands, also for one with haill in store; «Bruk haill» opens the store as before. After the pack's end: as before)
+  const kbFirst = () => { if (!packOn(PACKS.blackweek, worldNow())) return kbLast; sub.kaiboden = 'boost'; return 'trim'; };
+  const kbTabs = () => '';   // (Kaiboden is one window with its own tabs since 16.11.2026: kbShop in 01-haill-fiske-service.js)
   // the most for the money (Jonas 12.10.2026): the biggest of each, and it is true of each (tests/skiptest.py checks it)
   const kbBest = () => ' <span class="kb-best">' + L('Mest for pengene', 'Best value') + '</span>';
   const unread = () => S.msgs.filter(m => !m.read).length;

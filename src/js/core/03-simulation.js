@@ -30,9 +30,27 @@ function access(){ if (S.lic) return 'lukket'; return S.cur === openVesselId() &
 const BYCATCH = {share:0.1, cod:2000};
 function vesselValue(v){ const b = vget(v, 'boat'), eq = vget(v, 'equip') || {}; return Math.round(VESSELS[b.type].price * 0.7 + (eq.motor90 ? EQUIP.motor90.price * 0.5 : 0) + licValue(vget(v, 'lic')) * 0.95); }
 // a vessel added to the fleet: default state, in port with 40 % fuel; the bigger boats come with a plotter and VHF
+// a vessel's id is never given twice (steg 148b, T3): the next number is over every id the company has had. Before, it was the highest in
+// the fleet plus one, so a boat bought after the highest was sold took her id, and with it what is kept under it: her tax value
+// (S.saldo), the Greenland halibut landed this year (S.bkq.v) and her landings (S.sales). S.vseq is the highest number given; a save
+// from before it is read from the fleet and from what is kept by id
+const vesselNo = id => +String(id).slice(1) || 0;
+function vesselSeq(){
+  let n = S.vseq || 0;
+  for (const x of S.fleet || []) n = Math.max(n, vesselNo(x.id));
+  for (const k in (S.saldo || {})) n = Math.max(n, vesselNo(k));
+  for (const k in ((S.bkq && S.bkq.v) || {})) n = Math.max(n, vesselNo(k));
+  for (const x of S.sales || []) if (x.v) n = Math.max(n, vesselNo(x.v));
+  return S.vseq = n + 1;
+}
+// a vessel leaves the company (sold): what was kept under her id goes with her. The landings (S.sales) are history and stay
+function vesselGone(v){
+  S.vseq = Math.max(S.vseq || 0, vesselNo(v.id));
+  if (S.saldo) delete S.saldo[v.id]; if (S.bkq && S.bkq.v) delete S.bkq.v[v.id]; if (S.mobScan) delete S.mobScan[v.id];
+}
 const VNAMES = ['Kystværing', 'Nordlys', 'Vestfjord', 'Nordkyn', 'Havglimt', 'Skreien', 'Fjordbris', 'Straumen', 'Hekkingen', 'Kvitskjær'];
 function newVesselObj(type, pid, lic){
-  const d = newState(), V = VESSELS[type], p = portById(pid).p, n = Math.max(0, ...S.fleet.map(x => +String(x.id).slice(1) || 0)) + 1, v = {id:'v' + n};
+  const d = newState(), V = VESSELS[type], p = portById(pid).p, n = vesselSeq(), v = {id:'v' + n};
   for (const k of VKEYS) v[k] = d[k];
   Object.assign(v.boat, {type, pos:{x:p.x, y:p.y}, port:pid, fuel:V.fuelCap * 0.4});
   v.trail = [{x:p.x, y:p.y, port:pid}]; v.lic = lic || null;
@@ -107,11 +125,28 @@ const upgNext = (b, k) => { const U = UPGS[k], V = VESSELS[(b || S.boat).type ||
 // (a new one takes the place of the one on, b.trim {k, t0}). x: top and cruising speed. On every boat, also one with an outboard
 // (Jonas 11.11.2026: «Trim-boost skal fungere på alle båter uavhengig om det er diesel eller bensin. Spilleren betaler for fart og skal
 // da få det de betaler for»; until then diesel engines only, and the outboard skiff had no trim to buy).
-const BOOSTS = {pump:{x:1.5, h:24, nok:29, no:'Justert dieselpumpe', en:'Tuned injection pump'}, ic:{x:1.75, h:48, nok:39, no:'Ladeluftkjøling', en:'Charge air cooling'}, turbo:{x:2, h:72, nok:49, no:'Økt turbotrykk', en:'Higher boost pressure'}};
+// The price ladder (Jonas 16.11.2026: Laksebaronen sells its 79 kr booster the most, and the players ask for dearer ones; «Kjør på med det
+// du foreslo»): one effect, four lengths, the same prices on every kind, so the cards are easy to compare. Raised the same evening (Jonas:
+// «Laksebaronen selger boostere som bare varer 8 timer til 79kr stykk, og det selger som hakka møkk»; «Vi må ikke bli for billige»;
+// «Greit, kjør det ut»): 2 / 8 / 24 hours and 3 days for 29 / 79 / 149 / 299 kr, about 10 kr an hour for 8 hours as Laksebaronen, less
+// an hour the longer, and still under what the hop costs for the same time saved (core/06j-hopp.js HOP). Turbotrim is
+// double speed; h is game hours (24 = 4 real hours). The three of before (old) stay for the grants already bought and are no longer sold.
+// g is the kind: two of the same kind add their hours, another takes the place (trimSet, boostBack).
+const BOOSTS = {t2:{x:2, h:12, nok:29, g:'x2', no:'Turbotrim, 2 timer', en:'Turbo tune, 2 hours'}, t8:{x:2, h:48, nok:79, g:'x2', no:'Turbotrim, 8 timer', en:'Turbo tune, 8 hours'},
+  t24:{x:2, h:144, nok:149, g:'x2', no:'Turbotrim, 24 timer', en:'Turbo tune, 24 hours'}, t72:{x:2, h:432, nok:299, g:'x2', best:true, no:'Turbotrim, 3 døgn', en:'Turbo tune, 3 days'},
+  pump:{x:1.5, h:24, nok:29, old:true, no:'Justert dieselpumpe', en:'Tuned injection pump'}, ic:{x:1.75, h:48, nok:39, old:true, no:'Ladeluftkjøling', en:'Charge air cooling'}, turbo:{x:2, h:72, nok:49, old:true, g:'x2', no:'Økt turbotrykk', en:'Higher boost pressure'}};
+const boostKind = k => (BOOSTS[k] && BOOSTS[k].g) || k;
 const canBoost = V => !!V;
 // (until: the end, game minutes; a trim from before it was kept ends at t0 + its hours)
-const trimUntil = b => b.trim.until != null ? b.trim.until : b.trim.t0 + BOOSTS[b.trim.k].h * 60;
-const trimOn = b => { const T = b && b.trim && BOOSTS[b.trim.k]; return T && S.t < trimUntil(b) ? T : null; };
+// The trim is the fleet's (Jonas 16.11.2026: «disse boosterne ikke er linket opp mot et spesifikt fartøy … En speedboost fungerer på alle,
+// selv båter som går på driftsplan»): S.trim, as Skippertak's S.skip, read for every vessel as the fleet loop binds her (applyVessel).
+// A save from before has it on one boat (b.trim): that one goes on till it ends.
+// (the one running first: an old save's trim on one boat, still running beside a fleet trim that has run out, is not hidden by it)
+const trimRecUntil = r => r.until != null ? r.until : r.t0 + BOOSTS[r.k].h * 60;
+const trimRec = b => { const f = S.trim && BOOSTS[S.trim.k] ? S.trim : null, o = b && b.trim && BOOSTS[b.trim.k] ? b.trim : null;
+  return f && S.t < trimRecUntil(f) ? f : o && S.t < trimRecUntil(o) ? o : f || o; };
+const trimUntil = b => { const r = trimRec(b); return !r ? -Infinity : trimRecUntil(r); };
+const trimOn = b => { const r = trimRec(b), T = r && BOOSTS[r.k]; return T && S.t < trimUntil(b) ? T : null; };
 const trimLeft = b => trimOn(b) ? (trimUntil(b) - S.t) / 60 : 0;   // game hours
 // the route's speed follows a trim that comes on or runs out (Jonas 06.11.2026: «Det skal ikke være nødvendig med refresh etter kjøp av
 // noen typer boost»): the speed chosen on the slider is knots, and Autonav and the minute step hold her under it, so a trim bought on
@@ -123,13 +158,19 @@ function trimRescale(v0){
   if (S.plan && S.plan.speed > 0 && !S.plan.full) S.plan.speed = sc(S.plan.speed);   // (full ones are speedPin's)
   if (S.draftSpeed > 0 && !S.draftFull) S.draftSpeed = sc(S.draftSpeed);
 }
+// the trim is the fleet's (16.11.2026): when it comes on or goes, the route speed of every boat follows, not only the one aboard (a boat
+// of the fleet on a route set in knots got nothing of a trim bought while another was aboard)
+function trimFleet(change){
+  const c = S.fleet && S.fleet.length ? curVessel() : null, others = (S.fleet || []).filter(v => v !== c), v0s = others.map(v => withVessel(v, () => BOAT.vmax)), v0 = BOAT.vmax;
+  change(); applyVessel(); trimRescale(v0); others.forEach((v, i) => withVessel(v, () => trimRescale(v0s[i])));
+}
 // a trim on the boat aboard (S.boat; the shop gives it inside withVessel for the boat it was bought for), and one that has run out
 // The same kind as the one on adds its hours to it (06.11.2026: no paid time lost, as Skippertak); another kind takes its place, which
 // the Trim app asks about first (phone/14-act.js trimPend). Returns 'ext' when it was added, 'new' when it came on
 function trimSet(k){
   const b = S.boat, B = BOOSTS[k]; if (!B) return null;
-  if (trimOn(b) && b.trim.k === k){ b.trim.until = trimUntil(b) + B.h * 60; return 'ext'; }
-  const v0 = BOAT.vmax, t0 = boostT(); b.trim = {k, t0, until:t0 + B.h * 60}; applyVessel(); trimRescale(v0); return 'new';   // (from the world's minute: boostT)
+  if (trimOn(b) && boostKind(trimRec(b).k) === boostKind(k)){ const u = trimUntil(b) + B.h * 60; S.trim = Object.assign({}, trimRec(b), {until:u}); delete b.trim; return 'ext'; }   // (the same kind, another length: added)
+  const t0 = boostT(); trimFleet(() => { S.trim = {k, t0, until:t0 + B.h * 60}; delete b.trim; }); return 'new';   // (from the world's minute: boostT)
 }
 // ---- a bought boost given again to a save that went on without it (HS3, 11.11.2026, docs/planer/haill-saldo.md; ui/10i-shop.js shopBack) ----
 // The game minute a grant was delivered: the server's done_at on the one clock (as worldTf, 01-world.js; done_at is the server's own
@@ -148,8 +189,8 @@ function boostBack(on, list, stack){
   for (const g of list || []){
     if (!g || !(g.h > 0) || !isFinite(g.at)) continue;
     const m = g.h * 60;
-    if (!c || (!stack && c.k !== g.k && c.t0 <= g.at)) c = {k:g.k, t0:g.at, until:g.at + m};
-    else if (!stack && c.k !== g.k) continue;
+    if (!c || (!stack && boostKind(c.k) !== boostKind(g.k) && c.t0 <= g.at)) c = {k:g.k, t0:g.at, until:g.at + m};
+    else if (!stack && boostKind(c.k) !== boostKind(g.k)) continue;
     else if (c.until <= g.at) c = {k:g.k, t0:g.at, until:g.at + m};   // (the one on had run out before it: a new one, from its own delivery)
     else if (c.t0 <= g.at) c = {k:stack ? g.k : c.k, t0:c.t0, until:c.until + m};
     else c = {k:c.k, t0:g.at, until:Math.max(g.at + m, c.t0) + (c.until - c.t0)};
@@ -159,7 +200,7 @@ function boostBack(on, list, stack){
 // the trim put back on the boat aboard with the end it had (inside withVessel for the boat it was bought for)
 function trimBack(c){
   const b = S.boat; if (!c || !BOOSTS[c.k]) return false;
-  const v0 = BOAT.vmax; b.trim = {k:c.k, t0:c.t0, until:c.until}; applyVessel(); trimRescale(v0); return true;
+  trimFleet(() => { S.trim = {k:c.k, t0:c.t0, until:c.until}; delete b.trim; }); return true;
 }
 // The ids of the grants the game has given (S.shopGiven) were the last 200; a grant delivered within a week can now come again from the
 // server (shop_pending, held), so an id must be kept as long as the server can list it: S.shopAt[id] is when the server last listed it
@@ -173,11 +214,16 @@ function givenKeep(ids, at, now, days){
 }
 // what a trim given says (the log, the confirmation of a purchase): on for its hours, or added to the one on
 function trimWords(k, how){
-  const B = BOOSTS[k], left = trimOn(S.boat) ? Math.round((trimUntil(S.boat) - boostT()) / 60) : 0, v = fmt(BOAT.vmax, 1), nm = S.boatName || '';
-  return how === 'ext' ? {no:B.no + ' på «' + nm + '» er forlenget med ' + B.h + ' timer: ' + left + ' timer igjen. Toppfart ' + v + ' knop.', en:'The ' + B.en.toLowerCase() + ' on the «' + nm + '» is extended by ' + B.h + ' hours: ' + left + ' hours left. Top speed ' + v + ' knots.'}
-    : {no:B.no + ' er på «' + nm + '» i ' + B.h + ' timer. Toppfart nå ' + v + ' knop.', en:B.en + ' is on the «' + nm + '» for ' + B.h + ' hours. Top speed now ' + v + ' knots.'};
+  const B = BOOSTS[k], left = trimOn(S.boat) ? Math.round((trimUntil(S.boat) - boostT()) / 60) : 0, v = fmt(BOAT.vmax, 1), n = (S.fleet || []).length;
+  const on = n > 1 ? ['hele flåten (' + n + ' båter)', 'the whole fleet (' + n + ' boats)'] : ['«' + (S.boatName || '') + '»', 'the «' + (S.boatName || '') + '»'];   // (the fleet's, 16.11.2026)
+  return how === 'ext' ? {no:B.no + ' på ' + on[0] + ' er forlenget med ' + B.h + ' timer: ' + left + ' timer igjen. Toppfart ' + v + ' knop.', en:B.en + ' on ' + on[1] + ' is extended by ' + B.h + ' hours: ' + left + ' hours left. Top speed ' + v + ' knots.'}
+    : {no:B.no + ' er på ' + on[0] + ' i ' + B.h + ' timer. Toppfart nå ' + v + ' knop.', en:B.en + ' is on ' + on[1] + ' for ' + B.h + ' hours. Top speed now ' + v + ' knots.'};
 }
-function trimEnd(){ const v0 = BOAT.vmax; delete S.boat.trim; applyVessel(); trimRescale(v0); }
+
+// the fleet's trim ends; an old one on the boat goes too, unless it still has paid time left (a save from before 16.11.2026). at: the
+// game minute it ends at, when that is not S.t (the hop's dry run, core/06j-hopp.js, runs the minutes with the clock standing still)
+function trimEnd(at){ const o = S.boat.trim, t = at != null ? at : S.t; trimFleet(() => { delete S.trim; if (!(o && BOOSTS[o.k] && t < trimRecUntil(o))) delete S.boat.trim; }); }
+const trimStop = trimEnd;
 function powerX(b){ const V = VESSELS[b.type || 'skiff']; return 1 + (b.engLv && !V.outboard ? ENGUP[b.engLv - 1].p : 0); }
 const speedOfPower = (P, planing) => planing ? Math.sqrt(P) : Math.min(1.12, Math.cbrt(P));
 // every key a vessel type or a piece of equipment's boost can give BOAT (made once, applyVessel)
@@ -228,7 +274,10 @@ function jigPer(eq, type){ return equipTier('jukseLv', eq, type).tend; }
 function effortOf(people, jk, hand, per = jigPer()){ return Math.max(0, people - Math.ceil(jk / per)) * hand + jk * JIG.machine; }
 function fishEffort(){
   // the people at the rail: those whose chain has them fishing (as if the boat were jigging where it lies)
-  const hand = S.boat && S.boat.gear ? JIG.hand : 0, F = workTeam('fiske', 'juksa', 'fishing'), people = F.n, jk = Math.min(S.equip ? S.equip.jukse : 0, people * jigPer());
+  // (the minute she is run back up over the ground, one of them is at the helm, not at the rail: alone, nobody jigs; 16b-dyn.js lieDrift,
+  // Jonas 17.11.2026)
+  const b = S.boat, run = !!(b && b.status === 'fishing' && b.drv && b.drv.up && b.lieHelm != null && S.t - b.lieHelm <= 1);
+  const hand = b && b.gear ? JIG.hand : 0, F = workTeam('fiske', 'juksa', 'fishing'), people = Math.max(0, F.n - (run ? 1 : 0)), jk = Math.min(S.equip ? S.equip.jukse : 0, people * jigPer());
   if (S.plan && S.plan.ops && !meAboard()){ const sk = actingSkipper(); return effortOf(people, jk, hand) * (sk ? sk.skill : 0.8) * 0.9; }
   return effortOf(people, jk, hand) * F.eff;
 }
@@ -238,7 +287,7 @@ function jigMeShare(){
   const b = S.boat; if (!b || !b.gear || !meAboard()) return 0;
   const F = workTeam('fiske', 'juksa', 'fishing'), per = jigPer(), jk = Math.min(S.equip ? S.equip.jukse : 0, F.n * per);
   if (F.n - Math.ceil(jk / per) < 1) return 0;
-  const tot = effortOf(F.n, jk, JIG.hand) * F.eff; return tot > 0 ? clamp(JIG.hand * meEff() / tot, 0, 1) : 0;
+  const tot = effortOf(F.n, jk, JIG.hand) * F.eff; return tot > 0 ? clamp(JIG.hand * meEff() * fsSkF('juksa') / tot, 0, 1) : 0;
 }
 // your share if you went to the rail now: «Jukse selv» puts you there (window.jigActive, workAssign), so the button asks this and not
 // where you stand this minute (feedback #4 from the test edition, 12.11.2026: a skipper on a break with the crew jigging never saw it)
@@ -753,6 +802,7 @@ function stockAt(p, sp, H){
   if (sp && SPECIES[sp].stk) return S && S[SPECIES[sp].stk] ? stkGet(S[SPECIES[sp].stk], stockIdx(p)) : 1;   // the Greenland halibut's own (and the snow crab's, H3a)
   if (sp && SPECIES[sp].shell) return S && S.cstk ? stkGet(S.cstk, stockIdx(p)) : 1;
   const b = sp ? baseAt(p, sp, H == null ? (S ? S.t / 60 : 0) : H) : 1;
+  if (sp && SPECIES[sp].nostk) return b;   // (the mackerel: no local stock, MK1)
   if (!S || !S.stock) return b; let v = 0; for (const [k, w] of stockW(p)) v += stkGet(S.stock, k) * w; return b * v;
 }
 // npc: the local fleet's take (stockHour), which every game works out for itself; what the player's own boats take is also kept for
@@ -763,6 +813,7 @@ function stockAt(p, sp, H){
 // fish in the crab pots, snoSoak in 10d-snokrabbe.js, all in the same minute or hour as this, so luck reads the same), and the stock, the layers of their own and the cells that go to the others (wq().c) give only
 // the catch without it. A new caller whose catch has no luck in it passes npc or divides by nothing; tests/unit/haillbestand.test.mjs
 function takeStock(p, kg, sp, npc){
+  if (sp && SPECIES[sp].nostk) return;   // (the mackerel: no local stock, MK1)
   if (!npc) kg /= luck(sp);
   // (a species with a layer of its own first: the Greenland halibut, and the snow crab with stkK, H3a)
   if (sp && SPECIES[sp].stk){ const n = SPECIES[sp].stk; if (!S[n]) S[n] = {}; const k = stockIdx(p); stkSet(S[n], k, Math.max(0.1, stkGet(S[n], k) - kg / (STK.K * (SPECIES[sp].stkK || 0.4)))); return; }
@@ -817,7 +868,13 @@ function stockHour(H){
 // preferred depth (m) and spread per species: cod and saithe on the banks, haddock deeper, ling and tusk deep
 const DPREF = Object.fromEntries(ALLSP.map(sp => [sp, SPECIES[sp].dep]));
 // k: the preferred depth moved by the sea's warmth (tempDepthK in 03f-fiske.js; 1 in water the species likes)
-function depthFactor(sp, d, k = 1){ const q = DPREF[sp]; return 0.3 + 0.7 * Math.exp(-((Math.log(Math.max(d, 2) / (q[0] * k)) / q[1]) ** 2)); }
+// AR1 (steg 172, 30.11.2026): the floor (what is left of the species far from its depth) is the species' own, and one for each side:
+// dep:[depth, spread, floor shallower, floor deeper], 0.3 where none is given (as it was for all). Before, no species fell under 30 % of
+// its best at the wrong depth, so ling and tusk stood at 10 m and the cod at 400 m (02-species-gear.js has the sources by each species)
+const DFLOOR = 0.3;
+function depthFit(sp, d, k = 1){ const q = DPREF[sp]; return Math.exp(-((Math.log(Math.max(d, 2) / (q[0] * k)) / q[1]) ** 2)); }
+function depthFloor(sp, d, k = 1){ const q = DPREF[sp], f = Math.max(d, 2) < q[0] * k ? q[2] : q[3]; return f == null ? DFLOOR : f; }
+function depthFactor(sp, d, k = 1){ const fl = depthFloor(sp, d, k); return fl + (1 - fl) * depthFit(sp, d, k); }
 const SST = [3.6,3.1,3.2,3.9,5.6,8.2,10.8,11.4,9.8,7.8,6.0,4.6];
 // where a harbour unit stands (07-harbours.js) its quay is dry and its basin dredged
 // the depth below chart datum (m): the tiles' depth where they have it, else the sea floor offshore from the core, else the model
@@ -913,7 +970,7 @@ function avgPrice(sp, H, days){ let s = 0, n = 0; const near = plantsNear(S.boat
 // ---------- quotas north of 62° N: the regulation and the year's figures are in 03d-quota.js ----------
 function doyH(H){ const g = gDate(H); return Math.floor((g - Date.UTC(g.getUTCFullYear(), 0, 1)) / 864e5); }
 function yearH(H){ return gDate(H).getUTCFullYear(); }
-function quotaState(){ const y = yearH(S.t / 60); if (!S.quota || S.quota.y !== y){ if (S.quota) snoFlexNewYear(S.quota, y); S.quota = {y, torsk:0, hyse:0, sei:0, snokrabbe:0, snoTq:0, ffW:-1, ffTot:0, ffCod:0, conf:0, confKr:0, byCod:0}; } if (S.quota.snokrabbe == null) S.quota.snokrabbe = 0; if (S.quota.snoTq == null) S.quota.snoTq = 0; return S.quota; }
+function quotaState(){ const y = yearH(S.t / 60); if (!S.quota || S.quota.y !== y){ if (S.quota) snoFlexNewYear(S.quota, y); S.quota = {y, torsk:0, hyse:0, sei:0, makrell:0, snokrabbe:0, snoTq:0, ffW:-1, ffTot:0, ffCod:0, conf:0, confKr:0, byCod:0}; } if (S.quota.snokrabbe == null) S.quota.snokrabbe = 0; if (S.quota.snoTq == null) S.quota.snoTq = 0; return S.quota; }
 // Vessels for sale with a closed-group right (deltakeradgang), by quota length (hjemmelslengde). The quotas are the year's (licQ in
 // 03d-quota.js): cod as a fixed vessel quota, haddock and saithe as [maximum, guaranteed] kg for the boat's largest length. The price
 // is the boat plus the cod quota at the quota price now (kpkAt in 03d-quota.js, KM5: it lives with the cod price and the quota outlook,
@@ -1246,13 +1303,25 @@ function fmInit(){ const F = {n:0, last:-1, kr:0, b:false}; for (const s of S.sa
   F.b = !!(S.lic || (S.fleet || []).some(v => v.lic)) || (F.n >= BLADB.days && F.kr >= BLADB.kr); return F; }
 function fmLand(total){ const F = S.fm || (S.fm = fmInit()), d = Math.floor(S.t / 1440); if (d !== F.last){ F.n++; F.last = d; } F.kr += total;
   if (!F.b && F.n >= BLADB.days && F.kr >= BLADB.kr){ F.b = true;
-    msg('Fiskeridirektoratet', 'Du er ført på blad B i fiskermanntallet: fiske er hovedyrket ditt. Nå kan du kjøpe en båt med deltakeradgang i lukket gruppe, og Kystfondet kan toppfinansiere det første kjøpet. Se Båthandel under Verft.', 'You are on blad B of the fishermen\'s register: fishing is your main occupation. You can now buy a boat with a closed-group right, and Kystfondet can top up the financing of the first one. See the boat market in the yard.'); } }
+    if (typeof cloudEv === 'function') cloudEv('bladb', {});   /* (steg 153, the funnel: the day blad B is reached, against the first right) */ msg('Fiskeridirektoratet', 'Du er ført på blad B i fiskermanntallet: fiske er hovedyrket ditt. Nå kan du kjøpe en båt med deltakeradgang i lukket gruppe, og Kystfondet kan toppfinansiere det første kjøpet. Se Båthandel under Verft.', 'You are on blad B of the fishermen\'s register: fishing is your main occupation. You can now buy a boat with a closed-group right, and Kystfondet can top up the financing of the first one. See the boat market in the yard.'); } }
 const bladB = () => !!(S.fm && S.fm.b);
 // loans: Kystbanken lends against the fleet; Innovasjon Norge tops up the first closed-group purchase with a risk loan at a higher rate
 // (the share and the rate are estimates, not checked against their terms)
 const LOANS = {loan:{who:'Kystbanken', rate:0.069}, loanIN:{who:'Kystfondet', rate:0.089}};
 const debt = () => (S.loan ? S.loan.bal : 0) + (S.loanIN ? S.loanIN.bal : 0);
 const innOK = () => bladB() && !S.inUsed && !S.fleet.some(v => vget(v, 'lic'));
+// what the server's check of the kroner reads from a save's summary (HS5b, 27.11.2026; ui/10f-cloud.js saveSum,
+// supabase/migrations/20261127120000_cheat_worth.sql): the savings and the tax account together, the loans, every vessel's type and what
+// the rights are worth now (each with its structure quotas in full, as vesselValue counts them, and the free ones). The twelve marks of
+// 27.11.2026 were all money moved between the accounts, loans paid out and the boat stood in changing: the check saw only S.cash and one
+// type. o is S, or a save as it is stored (there the bound vessel's fields are in her row of the fleet, here in S: VKEYS)
+function saveWorth(o){
+  const F = o.fleet || [], own = (v, k) => v.id === o.cur && o[k] !== undefined ? o[k] : v[k], B = o.bank || {}, H = (o.t || 0) / 60;
+  const lv = l => !l ? 0 : licValue(l.extra == null && l.st ? Object.assign({}, l, {extra:l.st.reduce((a, s) => a + (s.kf || 0), 0)}) : l, H);
+  let licv = 0; for (const v of F) licv += lv(own(v, 'lic')); for (const f of o.licFree || []) licv += lv(f);
+  return {bank:Math.round((B.skatt || 0) + (B.spare || 0)), debt:Math.round((o.loan ? o.loan.bal : 0) + (o.loanIN ? o.loanIN.bal : 0)),
+    types:F.slice(0, 40).map(v => String((own(v, 'boat') || {}).type || '')), licv:Math.round(licv)};
+}
 function takeLoan(amount, months, k){ k = k || 'loan'; const C = LOANS[k], r = C.rate / 12, n = months || 120, O = S[k], bal = (O ? O.bal : 0) + amount;
   S[k] = {bal, rate:C.rate, pay:Math.round(bal * r / (1 - Math.pow(1 + r, -n))), next:O ? O.next : S.t + 30 * 24 * 60}; book('laan', amount, 'Lån fra ' + C.who, 'Loan from ' + C.who);
   msg(C.who, (k === 'loanIN' ? 'Toppfinansieringen er innvilget: risikolån på ' : 'Lånet på ') + Math.round(amount) + ' kr er utbetalt, over ' + Math.round(n / 12) + ' år. Terminbeløp ' + S[k].pay + ' kr.', (k === 'loanIN' ? 'The top-up is granted: a risk loan of NOK ' : 'The loan of NOK ') + Math.round(amount) + ' has been paid out, over ' + Math.round(n / 12) + ' years. Monthly payment NOK ' + S[k].pay + '.'); }
@@ -1265,16 +1334,125 @@ function payDown(x){ let left = x; for (const k of ['loan', 'loanIN']){ const L 
 const INN = 0.15;
 function deal(price, ti, inn){
   const D = debt(), payoff = Math.min(ti, D), tiNet = ti - payoff, cost = price - tiNet, eqNeed = Math.max(0, price * (inn ? 0.2 - INN : 0.2) - tiNet);
+  // (eqMin, 01.12.2026, Aron: 578 333 kr against 577 919 kr in equity, refused as «over 80 % of the fleet»: a loan leaves 5 000 kr in
+  // the account, so what you must have is the equity plus those 5 000; short of it the loans ran over the top-up and it read as 'cap')
+  const eqMin = eqNeed > 0 ? eqNeed + 5000 : 0;
   const C0 = Math.max(0, S.cash) + bankS().spare, loanNeed = C0 >= cost ? 0 : cost - Math.max(0, C0 - 5000), bankL = Math.min(loanNeed, price * 0.8), inL = loanNeed - bankL;
   const cap = (S.fleet.reduce((a, v) => a + vesselValue(v), 0) - ti + price) * 0.8 + (inn ? price * INN : 0) - (D - payoff);
-  const why = !loanNeed ? null : S.sales.length < 3 ? 'notes' : C0 < eqNeed ? 'eq' : inL > (inn ? price * INN : 0) + 1 || loanNeed > cap + 1 ? 'cap' : null;
-  return {cost, eqNeed, loanNeed, bankL, inL, payoff, tiNet, ok:!why, why};
+  const why = !loanNeed ? null : S.sales.length < 3 ? 'notes' : C0 + 1 < eqMin ? 'eq' : inL > (inn ? price * INN : 0) + 1 || loanNeed > cap + 1 ? 'cap' : null;
+  return {cost, eqNeed, eqMin, loanNeed, bankL, inL, payoff, tiNet, ok:!why, why, inn:!!inn};   // (inn: whether Kystfondet's top-up was offered; without it inL is only what the bank will not lend, 27.11.2026)
 }
 function finance(x, months){ if (x.payoff) payDown(x.payoff); if (x.bankL > 0) takeLoan(x.bankL, months); if (x.inL > 0) takeLoan(x.inL, 120, 'loanIN');
   if (S.cash < x.cost && bankS().spare > 0) bankMove('spare', -(x.cost - S.cash), 'Fra sparekontoen til båtkjøpet', 'From the savings for the vessel');   // the savings are equity
   book('baat', -x.cost, 'Båtkjøp', 'Vessel bought'); }
+// ---- an admin's correction: a vessel bought by trade-in, taken back (26.11.2026, Jonas: «Gi han tilbake båten og pengene som om kjøpet
+// aldri fant sted»; table fixes, ui/10w-fix.js). The vessel followed is of type d.to and goes back to d.from as delivered (her yard work and
+// knife and landing-net tiers went with the hull and are not in the save any more). The refund is what the trade cost: the new type's
+// price less what the old hull was taken in for (70 % of her price, as vesselValue), or d.kr when the admin gives it. A right or a motor
+// the trade-in also paid for stays sold, and what it was paid stays in the account, so the company is worth what it was before the
+// trade, less the interest paid since. The refund pays down the loans first and the rest goes to the account. The yard's jobs ordered
+// for the new hull are paid back and taken off the queue, as switchVessel does for the old one. Not for the ocean fleet either way (its
+// permit and price are its own). A row done is kept in S.fixDone (id -> what was done), so it is never done twice, also when the
+// server was not told. Returns {ok:false, why} when not now: 'done' (this row is done), 'type' (the vessel followed is not of type d.to),
+// 'lic' (the vessel followed does not hold the right d.lic), 'port' (not in port), 'hold' (more fish aboard than the old hold takes),
+// 'bad' (cannot be done).
+function undoBuyKr(to, from){ const A = VESSELS[to], B = VESSELS[from]; if (!A || !B || A.cls === 'hav' || B.cls === 'hav') return null; return Math.max(0, Math.round(A.price - B.price * 0.7)); }
+// (27.11.2026, Julian: the boat was bought with a right in the closed group, buylic, and the right and its loan stayed when the boat was
+// taken back.) d.lic: the right bought with her goes back to the owners ashore (regFree, as when a right goes with the old boat in a
+// trade-in), the open group's quota comes back with what was fished in it this year (openUsedLoad), and what the right cost is paid back:
+// d.licKr, or its value at the hour of the purchase (d.licAt, the real time it was bought, ISO; licValue at that game hour, with the
+// world's stock as the game has it), or else what it is worth now. A row may hold the boat (from, to), the right (lic) or both.
+// d.inn (27.11.2026, Julian: the boat with the right had used Innovasjon Norge's top-up, S.inUsed, which is given once, on the first
+// closed-group boat; with the purchase undone the next one asked for 20 % equity instead of 5 %): the top-up is his to use again.
+// d.upg {key: level} (27.11.2026, Julian: the yard's rebuilds on the old hull, a drying room and better bunks, went with her in the
+// trade-in and did not come back with the type): put back on the boat, never lower than she has. d.gearKr: gear bought for the new boat
+// that she no longer has or he already had, paid back (book 'redskap'), the loans first like the rest.
+const undoLicH = at => { const ms = Date.parse(at); return isFinite(ms) ? Math.max(0, (ms - WORLD_T0) * GAME_RATE / 60000) / 60 : null; };
+// ---- an admin's correction after a save was written in from outside the game (30.11.2026; Jonas, about an account that wrote
+// 777 777 777 kr into its save and bought a 15 m vessel with a right and an autoliner for it: «A», the company back to what it was before:
+// the vessel, the cash and the loan the books show, read by the admin). The automatic way (steg 176, the server puts the last whole save
+// back) needs a kept save from before; this is for the account that has none. d = {id, type, cash, loan, port?}: every vessel leaves the
+// company (the rights back to the register, her gear and her crew with her, as when a vessel is sold), one of type as delivered lies in the
+// home port, the savings and the tax account are emptied, the loans are set to d.loan in Kystbanken, and the cash to d.cash. The cash
+// moves in the books as one posting, so the chain of balances stays whole
+function resetWhy(d){
+  if (!d || !VESSELS[d.type] || VESSELS[d.type].cls === 'hav' || !(d.cash >= -1e9 && d.cash <= 1e9) || !(d.loan == null || (d.loan >= 0 && d.loan <= 1e9))) return 'bad';
+  if (d.id != null && S.fixDone && S.fixDone[d.id]) return 'done';
+  return null;
+}
+function resetApply(d){
+  const why = resetWhy(d); if (why) return {ok:false, why};
+  const old = S.fleet.slice(), b0 = S.boat, name = S.boatName;
+  const home = (d.port && portById(d.port)) || portById(S.home || HOME0) || (b0.port && portById(b0.port)) || nearestPort(b0.pos);
+  if (!home) return {ok:false, why:'port'};
+  storeVessel(curVessel()); const nv = newVesselObj(d.type, home.id, null); if (name) nv.boatName = name;
+  S.me = nv.id; bindVessel(nv);
+  let rights = 0;
+  for (const v of old){ const lic = v.lic; if (lic && typeof regFree === 'function'){ regFree(lic.id); rights++; }
+    if (S.mkt && S.mkt.del) S.mkt.del = S.mkt.del.filter(x => x.vid !== v.id);
+    vesselGone(v); S.fleet.splice(S.fleet.indexOf(v), 1); }
+  for (const f of S.licFree || []){ if (typeof regFree === 'function') regFree(f.id); rights++; } S.licFree = [];
+  if (S.turer){ S.turer.act = (S.turer.act || []).filter(m => m.vid === nv.id); }
+  const B = bankS(), had = Math.round(S.cash + B.spare + B.skatt), debt0 = Math.round(debt());
+  if (B.spare > 0) bankMove('spare', -B.spare, 'Korrigering: sparekontoen', 'Correction: the savings'); if (B.skatt > 0) bankMove('skatt', -B.skatt, 'Korrigering: skattekontoen', 'Correction: the tax account');
+  B.spare = 0; B.skatt = 0; S.loanIN = null;
+  const L = Math.round(d.loan || 0), r = LOANS.loan.rate / 12;
+  S.loan = L > 0 ? {bal:L, rate:LOANS.loan.rate, pay:Math.round(L * r / (1 - Math.pow(1 + r, -120))), next:S.t + 30 * 24 * 60} : null;
+  const kr = Math.round(d.cash - S.cash); if (kr) book('baat', kr, 'Korrigering: rederiet satt tilbake', 'Correction: the company set back');
+  (S.fixDone || (S.fixDone = {}))[d.id] = {ok:true, type:d.type, cash:Math.round(S.cash), loan:L, had, debt0, vessels:old.length, rights, port:home.id, t:S.t};
+  return S.fixDone[d.id];
+}
+function undoBuyWhy(d){
+  const boat = !!(d && (d.from || d.to)), lic = !!(d && d.lic), inn = !!(d && d.inn), upg = !!(d && d.upg && Object.keys(d.upg).length), gear = !!(d && d.gearKr);
+  if (!d || (!boat && !lic && !inn && !upg && !gear)) return 'bad';
+  if (upg && Object.keys(d.upg).some(k => !UPGS[k] || !(d.upg[k] >= 1) || d.upg[k] > UPGS[k].steps.length)) return 'bad';
+  if (gear && !(d.gearKr > 0)) return 'bad';
+  if (boat && (!VESSELS[d.from] || !VESSELS[d.to] || d.from === d.to || VESSELS[d.from].cls === 'hav' || VESSELS[d.to].cls === 'hav')) return 'bad';
+  if (d.id != null && S.fixDone && S.fixDone[d.id]) return 'done';
+  if (boat && S.boat.type !== d.to) return 'type';
+  if (lic && !(S.lic && S.lic.id === d.lic)) return 'lic';
+  if (!S.boat.port || S.boat.sale || S.order) return 'port';
+  if (boat && (S.cargo || []).reduce((a, c) => a + c.kg, 0) > VESSELS[d.from].holdCap) return 'hold';
+  if (boat && !(d.kr != null ? d.kr >= 0 : undoBuyKr(d.to, d.from) != null)) return 'bad';
+  return lic && d.licKr != null && !(d.licKr >= 0) ? 'bad' : null;
+}
+function undoBuyApply(d){
+  const why = undoBuyWhy(d); if (why) return {ok:false, why};
+  const b = S.boat, boat = !!(d.from || d.to);
+  let kr = 0, jobs = 0, licKr = 0;
+  if (boat){
+    kr = d.kr != null ? Math.round(d.kr) : undoBuyKr(d.to, d.from);
+    // the yard's jobs on this hull, paid back as switchVessel pays back the old hull's
+    const hullJobs = (S.jobs || []).filter(j => ['eng', 'hold', 'upg', 'prop'].includes(j.kind));
+    for (const j of hullJobs){ const st = j.kind === 'eng' ? ENGUP[j.lv - 1] : j.kind === 'hold' ? HOLDUP[j.lv - 1] : j.kind === 'prop' ? PROPUP[j.lv - 1] : UPGS[j.u] && UPGS[j.u].steps[j.lv - 1];
+      const back = j.kr > 0 ? j.kr : st ? upPrice(st.pc, st.min) : 0; if (back > 0){ book('verft', back, 'Tilbakebetalt: ' + (j.no || ''), 'Paid back: ' + (j.en || '')); jobs += back; } }
+    if (hullJobs.length) S.jobs = S.jobs.filter(j => !hullJobs.includes(j));
+    b.type = d.from; delete b.engLv; delete b.propLv; delete b.holdLv; delete b.upg; delete b.liv; delete b.call;
+    for (const q of Object.keys(EQUIP)) if (!EQUIP[q].tiers && !equipFits(q, d.from)) S.equip[q] = EQUIP[q].multi ? Math.min(S.equip[q] || 0, VESSELS[d.from].jukseMax || 0) : false;
+  }
+  if (d.lic){
+    const H = d.licAt ? undoLicH(d.licAt) : null; licKr = d.licKr != null ? Math.round(d.licKr) : licValue(S.lic, H != null ? H : undefined);
+    regFree(S.lic.id); S.lic = null; freshQuota(); openUsedLoad();
+  }
+  const inn = !!(d.inn && S.inUsed); if (d.inn) delete S.inUsed;
+  const upgs = []; if (d.upg) for (const k in d.upg){ b.upg = b.upg || {}; if ((b.upg[k] || 0) < d.upg[k]){ b.upg[k] = d.upg[k]; upgs.push(k); } }
+  const gearKr = d.gearKr > 0 ? Math.round(d.gearKr) : 0;
+  applyVessel(); S.equip.jukse = Math.min(S.equip.jukse || 0, BOAT.jukseMax || 0);
+  b.fuel = Math.min(b.fuel || 0, BOAT.fuelCap); b.ice = Math.min(b.ice || 0, BOAT.iceCap || 0);
+  while (S.crew.length > BOAT.crewMax) S.crew.pop();
+  const debt0 = debt(), all = kr + licKr + gearKr;
+  if (kr > 0) book('baat', kr, 'Båtkjøpet angret', 'Vessel purchase undone');
+  if (licKr > 0) book('baat', licKr, 'Hjemmelen fra båtkjøpet tilbake til registeret', 'The right from the vessel purchase back to the register');
+  if (gearKr > 0) book('redskap', gearKr, 'Utstyr fra båtkjøpet tilbakebetalt', 'Gear from the vessel purchase paid back');
+  const paid = Math.min(debt0, Math.max(0, all)), off = paid > 0 ? payDown(paid) : 0; if (off > 0) book('avdrag', -off, 'Lånene innfridd med tilbakebetalingen', 'Loans paid off with the refund');
+  const r = {ok:true, kr:all, boatKr:kr, licKr, gearKr, upgs, lic:d.lic || null, inn, off, jobs, cash:Math.round(S.cash), debt:Math.round(debt())};
+  if (d.id != null){ S.fixDone = S.fixDone || {}; S.fixDone[d.id] = {...r, t:S.t}; }
+  return r;
+}
 function lenGroup(){ const L = BOAT.len || 5.8; return L < 8 ? 0 : L < 10 ? 1 : 2; }
-function codLimits(H){ if (H == null) H = S.t / 60; if (S.lic){ const c = licQ(S.lic, H).torsk; return {max:c, guar:c}; } const O = yearQuota(yearH(H)).open, g = lenGroup(); return {max:(O.max[g] + openMaxAdd(H)) * 1000, guar:O.guar[g] * 1000}; }
+function codLimits(H){ if (H == null) H = S.t / 60; if (S.lic){ const c = licQ(S.lic, H).torsk; return {max:c, guar:c}; } const O = yearQuota(yearH(H)).open, g = lenGroup(), A = openAdd(H), base = {max:(O.max[g] + openMaxAdd(H)) * 1000, guar:O.guar[g] * 1000};
+  // the open group: § 21's quota for the vessel's length, and on top of it the coastal-fishing scheme and the age addition (J-161-2026 §§ 22 and 23; 03d-quota.js openAdd)
+  return {max:base.max + A.sum, guar:base.guar + A.sum, base, add:A}; }
 // the open group's maximum-quota fishing is stopped when the group quota is estimated fished (the stop and the raises are worked out in
 // 03d-quota.js); after the stop only the guaranteed quota is left. A closed-group vessel quota is never stopped.
 function codOpen(H){ if (S.lic) return true; const sd = codStopDoy(yearH(H)); return sd == null || doyH(H) < sd; }
@@ -1286,8 +1464,8 @@ function codLimitNow(H){ const l = codLimits(H); return codOpen(H) ? l.max : l.g
 // Game hours (Jonas 05.10.2026).
 // The luck multiplies what every gear catches (the jig, line, nets and pots). The halibut luck is gone.
 const HAILL = {
-  haill:{no:'Haill', en:'Luck', nok:29, steps:[[24, 1], [48, 0.5], [72, 0.25]], d:{no:'Dobbel fiskelykke et helt døgn! Fersk haill gir +100 % fiskelykke på alle arter i 24 timer, så alt redskapet ditt fanger dobbelt så mye. Etterpå holder den seg som mellomhaill (+50 %) i 24 timer og gammelhaill (+25 %) i 24 timer til: tre døgn med ekstra fangst.', en:'Double luck for a whole day! Fresh luck gives +100% luck on every species for 24 hours, so all your gear catches twice as much. After that it lasts as middle luck (+50%) for 24 hours and old luck (+25%) for 24 more: three days of extra catch.'}},
-  luksus:{no:'Luksushaill', en:'Luxury luck', nok:59, steps:[[24, 2], [48, 1], [72, 0.5], [96, 0.25]], d:{no:'Tredobbel fiskelykke det første døgnet! Luksushaill gir +200 % fiskelykke i 24 timer. Så følger fersk haill (+100 %), mellomhaill (+50 %) og gammelhaill (+25 %) i 24 timer hver: fire døgn med ekstra fangst, og mest av alt når du trenger det.', en:'Triple luck the first day! Luxury luck gives +200% luck for 24 hours. Then come fresh luck (+100%), middle luck (+50%) and old luck (+25%) for 24 hours each: four days of extra catch, the most when you need it.'}}
+  haill:{no:'Haill', en:'Luck', nok:39, steps:[[24, 1], [48, 0.5], [72, 0.25]], d:{no:'Dobbel fiskelykke et helt døgn! Fersk haill gir +100 % fiskelykke på alle arter i 24 timer, så alt redskapet ditt fanger dobbelt så mye. Etterpå holder den seg som mellomhaill (+50 %) i 24 timer og gammelhaill (+25 %) i 24 timer til: tre døgn med ekstra fangst.', en:'Double luck for a whole day! Fresh luck gives +100% luck on every species for 24 hours, so all your gear catches twice as much. After that it lasts as middle luck (+50%) for 24 hours and old luck (+25%) for 24 more: three days of extra catch.'}},
+  luksus:{no:'Luksushaill', en:'Luxury luck', nok:79, steps:[[24, 2], [48, 1], [72, 0.5], [96, 0.25]], d:{no:'Tredobbel fiskelykke det første døgnet! Luksushaill gir +200 % fiskelykke i 24 timer. Så følger fersk haill (+100 %), mellomhaill (+50 %) og gammelhaill (+25 %) i 24 timer hver: fire døgn med ekstra fangst, og mest av alt når du trenger det.', en:'Triple luck the first day! Luxury luck gives +200% luck for 24 hours. Then come fresh luck (+100%), middle luck (+50%) and old luck (+25%) for 24 hours each: four days of extra catch, the most when you need it.'}}
 };
 // the thank-you for feedback that helped the game (Jonas 06.10.2026: «12 spilltimer med 100% "haill" i belønning om tilbakemeldingen er
 // av verdi for utviklingen av spillet. Haillet skal ikke gradvis miste effekt …, det skal vare 12timer, så ferdig»): +100 % for 12 game
@@ -1295,6 +1473,24 @@ const HAILL = {
 // ui/10i-shop.js shopClaim), into the store like the others.
 HAILL.takk = {no:'Takk-haill', en:'Thank-you luck', nok:0, reward:true, steps:[[12, 1]], stage:['Takk-haill', 'Thank-you luck'],
   d:{no:'Takk for tilbakemeldingen! Takk-haill gir +100 % fiskelykke på alle arter i 12 timer, hele tida like sterk, og så er den borte.', en:'Thank you for your feedback! Thank-you luck gives +100 % luck on every species for 12 hours, as strong all the time, and then it is gone.'}};
+// haill in packs (Jonas 16.11.2026: «husk at haill er basert på det at det er best når det er ferskt, altså første døgnet for så å gradvis
+// dabbe av»): the same haill, more of them, each switched on when the player wants (the server gives one grant each, n in the product)
+const HAILL_PACKS = {h1:{n:1, nok:39}, h3:{n:3, nok:99}, h8:{n:8, nok:229, best:true}};   // (raised 16.11.2026 with the trims)
+// the season pack («Jeg er også enig i at en samlepakke kan være et alternativ»): its content known before it is bought, no chance in it
+const PACKS = {sesong:{nok:249, haill:4, trim:'t24', skip:'s24', no:'Sjøværspakken', en:'The fishing trip pack'},   // (renamed: Jonas 16.11.2026, «et sjøvær [er] en fisketur eller fangstekspedisjon på sjøen»; the key stays)
+  // Black Week (Jonas 27.11.2026, docs/planer/svart-fredag.md: a bigger pack, no price put down, «Bare Black Week»): sold till the end
+  // of Monday 30.11.2026 Norwegian time (until, ms; the server refuses it from the same moment, products.data.until) and never
+  // prolonged. day is the last day as the card says it: a date in words, no clock that counts
+  blackweek:{nok:499, haill:10, trim:'t72', skip:'s72', no:'Black Week-pakken', en:'The Black Week pack', until:Date.UTC(2026, 10, 30, 23), day:['mandag 30.11', 'Monday 30 Nov']}};
+const packOn = (P, ms) => !!P && (P.until == null || ms < P.until);   // is the pack on sale at the moment ms (the world's clock, worldNow)
+// («bw0» in the address, the tests' games, tests/_env.py: an offer that is there or not by the day the test runs is off, so a test says
+// the same before and after its end; tests/bwtest.py puts it on round its own «now»)
+if (typeof location !== 'undefined' && /(^|[#,])bw0(?![\w=])/.test(location.hash || '')) PACKS.blackweek.until = 0;
+// what the content of a pack costs otherwise, the cheapest way the shop sells it: the haill in the packs of 1, 3 and 8 that give the
+// same number for the least (27.11.2026; before: every haill at the single price, which said more was saved than a player who would
+// have bought the pack of 8 beside it saves). «Spar X %» and «Du sparer N kr» are reckoned from this and nothing else
+const haillCheapest = n => { const c = [0]; for (let i = 1; i <= n; i++){ c[i] = Infinity; for (const k in HAILL_PACKS){ const X = HAILL_PACKS[k]; if (X.n <= i) c[i] = Math.min(c[i], c[i - X.n] + X.nok); } } return c[n]; };
+const packWorth = P => haillCheapest(P.haill) + BOOSTS[P.trim].nok + SKIP[P.skip].nok;
 const HAILL_STAGE = [[2, 'Luksushaill', 'Luxury luck'], [1, 'Fersk haill', 'Fresh luck'], [0.5, 'Mellomhaill', 'Middle luck'], [0.25, 'Gammelhaill', 'Old luck']];
 const haillAge = () => S.haill ? (S.t - S.haill.t0) / 60 : 1e9;   // hours since it was switched on
 function haillBoost(){ const h = S.haill, X = h && HAILL[h.type]; if (!X) return 0; const a = haillAge(); for (const [t, v] of X.steps) if (a < t) return v; return 0; }
@@ -1383,7 +1579,7 @@ function streakTouch(){
   const gap = st.last ? dayNum(today) - dayNum(st.last) : 1; if (gap <= 0) return null;   // the clock went back: nothing happens
   const before = st.pct, lost = Math.min(before, STREAK.decay * (gap - 1));
   st.pct = Math.min(STREAK.max, before - lost + STREAK.step); st.days++; st.best = Math.max(st.best, st.pct); st.last = today;
-  const r = {before, lost, pct:st.pct, missed:gap - 1};
+  const r = {before, lost, pct:st.pct, missed:gap - 1}; STREAK.now = {day:today, pct:st.pct, days:st.days};   // (today's, for «Mens du var borte», ui/08-actions.js)
   if (r.missed > 0 && lost > 0) log('Innloggingsbonus: du var borte ' + r.missed + (r.missed > 1 ? ' dager' : ' dag') + ', og bonusen falt ' + lost + ' %. Dagens innlogging gir 1 %, så nå er den ' + st.pct + ' %.',
     'Login bonus: you were away ' + r.missed + ' day' + (r.missed > 1 ? 's' : '') + ' and the bonus fell ' + lost + ' %. Today\'s login adds 1 %, so it is now ' + st.pct + ' %.');
   else log('Innloggingsbonus: ' + st.pct + ' % ekstra på fiskeprisen.', 'Login bonus: ' + st.pct + ' % extra on the fish price.');

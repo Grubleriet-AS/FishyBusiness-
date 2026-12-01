@@ -17,7 +17,7 @@ async def main():
         r = await pg.evaluate("""(() => { const C = PORTS.filter(q => q.coastal && q.mottak), ids = new Set(PORTS.map(q => q.id));
           const faces = C.filter(q => quayFace(q.id, 'main')).length, named = C.filter(q => q.name && q.name.length > 1).length, pf = C.map(q => q.pf);
           const merged = PORTS.filter(q => !q.coastal && q.mk).map(q => q.id), near = plantsNear(portById('finnsnes').p, 10).map(x => x.pt.name);
-          PHONE.open('salg'); const rows = document.querySelectorAll('.ph-appv .ph-tbl tr.here, .ph-appv .ph-tbl tr').length;
+          PHONE.open('kvote'); document.querySelector('#phone [data-pa=sub][data-s=pris]').click(); const rows = document.querySelectorAll('.ph-appv .ph-tbl tr.here, .ph-appv .ph-tbl tr').length;
           const txt = document.querySelector('.ph-appv').innerText;
           return {n:C.length, unique:ids.size === PORTS.length, faces, named, pfMin:Math.min(...pf), pfMax:Math.max(...pf), merged, near, nearest:txt.includes('Nærmeste mottak'), rows}; })()""")
         print(json.dumps(r, ensure_ascii=False))
@@ -34,6 +34,7 @@ async def main():
         await pg.wait_for_selector('#ltEnv', state='visible', timeout=90000); await pg.click('#ltEnv')
         await pg.wait_for_selector('#ltGo.on', timeout=60000); await pg.click('#ltGo')
         await pg.wait_for_selector('#startPick', timeout=20000)
+        await pg.wait_for_selector('#stGo', state='visible', timeout=60000)   # (the list comes once the coast's sea is worked out, in bits behind the box: ui/08c-start.js)
         pick = await pg.evaluate("""(() => { const it = [...document.querySelectorAll('#stAll > .st-it.rec')], dots = document.querySelectorAll('#startPick .st-dot').length, all = document.querySelectorAll('#stAll details .st-it').length;
           const sc = [...document.querySelectorAll('#stAll > .st-it')].map(e => startInfo(portById(e.dataset.id)).score), sorted = sc.every((v, i) => !i || v <= sc[i - 1]);
           const q = document.getElementById('stQ'); q.value = 'vangs'; q.dispatchEvent(new Event('input')); const hit = [...document.querySelectorAll('#stHits .st-it')].map(e => e.dataset.id);
@@ -76,6 +77,7 @@ async def main():
         await boot(pg, GAME)
         await pg.evaluate("(() => { delete S.home; S.moved = false; PHONE.open('innst'); document.querySelector('[data-pa=move]').click(); })()")
         await pg.wait_for_selector('#startPick', timeout=20000)
+        await pg.wait_for_selector('#stGo', state='visible', timeout=60000)   # (the list comes once the coast's sea is worked out, in bits behind the box: ui/08c-start.js)
         to = await pg.evaluate("(() => { const t = [...document.querySelectorAll('#startPick .st-it.rec')].find(e => e.dataset.id !== 'finnsnes'); t.click(); return t.dataset.id; })()")
         await pg.click('#stGo')
         await pg.wait_for_function("!document.getElementById('startPick')", timeout=90000)
