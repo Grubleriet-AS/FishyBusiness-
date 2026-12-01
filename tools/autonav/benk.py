@@ -155,7 +155,7 @@ async def run(a):
 
 
 def hits_of(e): return [h for h in (e or {}).get('hits', [])]
-HEAD = ('land', 'kai', 'brygge', 'flytebrygge', 'molo', 'naustkai', 'rorbukai', 'merke', 'vindturbin', 'brupilar', 'brudekke', 'skjær', 'grunn', 'grunnstøting', 'båt')
+HEAD = ('land', 'strand', 'kai', 'brygge', 'flytebrygge', 'molo', 'naustkai', 'rorbukai', 'merke', 'vindturbin', 'brupilar', 'brudekke', 'skjær', 'grunn', 'grunnstøting', 'båt')
 
 
 def events(hits):

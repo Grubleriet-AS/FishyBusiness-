@@ -3,8 +3,10 @@ berth lie on land, and the way out went straight out from the quay three beams; 
 land 28 m off the quay (tools/autonav/benk.py: «land ut fra kai»). Now the point straight out is the farthest of three to one beam where
 her whole hull is clear of the land. The bench's observer (tools/autonav/benkobs.js) sweeps her hull as the boat model takes her out
 towards the tackle shop: no touch on the way out, for kyst21 and the sjark; and kyst21 out from the plant's quay in Rørvik
-and the shop on Givær, moved 01.12.2026. A touch is the bench's (tools/autonav/benk.py count): the foreshore as the 3D view draws it is
-not one (1 in 3 from the coastline, so a 3.4 m keel is over it within some 16 m of the shore at nearly every quay). Needs the whole coast in dist-vec/ (tools/map/release.py,
+and the shop on Givær, moved 01.12.2026. A touch is land, a quay, a pier, a mark and the like: not the foreshore as the 3D view draws it, under the water ('fjære': 1 in 3
+from the coastline, so a 3.4 m keel is over it within some 16 m of the shore at nearly every quay) nor over it ('strand'): the old
+Autonav's line keeps her middle off the coastline, not her hull 5 m off it, and Autonav 2.0 (steg 143-146), which sweeps her hull,
+has no foreshore on these ways (the bench, 01.12.2026). Needs the whole coast in dist-vec/ (tools/map/release.py,
 tools/map/game.py, KYST_VEC=1 KYST_DIST=dist-vec node build.mjs). Prints OK or FEIL per check."""
 import asyncio, os, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); HERE = os.path.join(ROOT, 'tools', 'autonav')
@@ -34,7 +36,7 @@ async def main():
             r = await pg.evaluate(benk.ROUTE, True)
             if not r.get('nm'): print(ok(False), t, 'no route', r); continue
             res = await pg.evaluate(benk.SAIL, 'modell')
-            out = [(h['what'], h.get('dS'), h.get('near'), h.get('lat'), h.get('lon')) for h in res.get('hits', []) if h.get('phase') == 'ut fra kai' and h['what'] != 'fjære']
+            out = [(h['what'], h.get('dS'), h.get('near'), h.get('lat'), h.get('lon')) for h in res.get('hits', []) if h.get('phase') == 'ut fra kai' and h['what'] not in ('fjære', 'strand')]
             print(ok(not out and res.get('end') in ('port', 'idle')), t + ': out from ' + what + ' with no touch, and at the end of the way', {'out': out, 'end': res.get('end'), 'hands': res.get('hands')})
         print(ok(not errs), 'no page errors', errs[:3])
         await br.close()
