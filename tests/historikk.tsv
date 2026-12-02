@@ -7079,3 +7079,10 @@
 2026-12-02 02:09	ccr-396ea779-cizv1d	f3356df+	jobbstripe	OK	145	lite	alene	
 2026-12-02 02:35	ccr-396ea779-cizv1d	3505e69+	jobbstripe	OK	146	lite	samtidig	
 2026-12-02 02:35	ccr-396ea779-cizv1d	3505e69+	skipdrift	OK	21	lite	samtidig	
+2026-12-02 02:53	ccr-396ea779-cizv1d	74bad6d	havplantest	FEIL	1168	lite	samtidig	FEIL three days without you aboard: the lenker set, hauled and set again, the catch aboard [0, 0]
+2026-12-02 02:53	ccr-396ea779-cizv1d	74bad6d	fleet2test	OK	14	lite	samtidig	
+2026-12-02 02:53	ccr-396ea779-cizv1d	74bad6d	driftsplan3test	FEIL	25	lite	samtidig	FEIL G two days open and closed with the same seed: the same spots, the same searches and the sets where they were [[[869.398, 370.94], [870.324, 370.94]], [[86
+2026-12-02 02:54	ccr-396ea779-cizv1d	74bad6d	driftsplan2test	OK	80	lite	alene	
+2026-12-02 03:14	ccr-396ea779-cizv1d	74bad6d	havplantest	FEIL	1168	lite	samtidig	FEIL three days without you aboard: the lenker set, hauled and set again, the catch aboard [0, 0]
+2026-12-02 03:14	ccr-396ea779-cizv1d	74bad6d	driftsplan3test	OK	27	lite	samtidig	
+2026-12-02 03:14	ccr-396ea779-cizv1d	74bad6d	driftsplan3test	OK	25	lite	alene	
