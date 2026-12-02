@@ -1,6 +1,6 @@
 // The dither in the pub's and the naust's shaders (ui/09b-pub.js, ui/09c-naust3d.js), worked out as a GPU that keeps mediump as 16-bit
-// floats (Apple's: iPhone, iPad) works it out. The hash before, sin(dot(gl_FragCoord.xy, (12.9898, 78.233))) · 43758.5453, went past
-// 65 504 in the upper part of a tall screen: infinity, then NaN, and the room black above a slanting line (players on Discord
+// floats (Apple's: iPhone, iPad) works it out. In the hash before, sin(dot(gl_FragCoord.xy, (12.9898, 78.233))) · 43758.5453, the dot
+// product went past 65 504 in the upper part of a tall screen: infinity, then NaN, and the room black above a slanting line (players on Discord
 // 02.12.2026: «Puben har vært slik hos meg siden jeg startet»). Every pixel of a screen up to 2048 × 2048 drawing-buffer pixels must
 // give a finite dither within ±½.
 import { readFileSync } from 'node:fs';

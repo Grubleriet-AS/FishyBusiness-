@@ -25,7 +25,7 @@ const PUB3 = (() => {
     // the fire's share of the light (_PAINT[1]) follows its flicker
     'float f=1.0+aQ.y/255.0*(uFl-1.0);vC=aC.rgb*(fl>0.5?(0.75+0.45*uFl):f);gl_Position=uVP*w;}';
   // the dither (±½ step) from the pixel's place, as interleaved gradient noise on the place mod 64: every step stays under 53. The hash
-  // before (sin(dot(gl_FragCoord.xy, (12.99, 78.23))) · 43758) went past 65 504 in the upper part of a tall screen, and a GPU that keeps
+  // before, sin(dot(gl_FragCoord.xy, (12.99, 78.23))) · 43758, had a dot product past 65 504 in the upper part of a tall screen, and a GPU that keeps
   // mediump as 16-bit floats (Apple's: iPhone, iPad) gave infinity and NaN there: the room black above a slanting line from 55 % of the
   // height on the left to 63 % on the right, the name board (its own shader) alone in the dark (players on Discord 02.12.2026)
   const FS = 'precision mediump float;varying vec3 vC;uniform float uA;' +

@@ -1,6 +1,6 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
-    ['pub-svart-021226', '02.12.2026', 'Puben og naustet på iPhone', 'The pub and the boathouse on iPhone', [
+    ['pub-svart-021226', '02.12.2026', 'Puben og naustet', 'The pub and the boathouse', [
        ['På iPhone og iPad var den øvre delen av puben og naustet svart. Nå ser du hele rommet.', 'On iPhone and iPad the upper part of the pub and the boathouse was black. Now you see the whole room.'],
        ['Quiztavla på puben står ikke lenger speilvendt.', 'The quiz board in the pub is no longer mirrored.']
     ]],
