@@ -175,7 +175,9 @@ def parts(P, n):
 # ---------------------------------------------------------------------------------------------------------------- fetching
 # one window (UTM 33 metres, e0..e1 x n0..n1) at the cell asked, float32 rows north first, NaN where there is no data. WCS 1.0.0 with
 # bbox, width and height (ArcGIS refused WCS 2.0 with scaleSize, 02.12.2026). Returns (array or None, bytes, the last status); a
-# failure (no GeoTIFF after the tries) is None and is counted, never raised.
+# failure (no GeoTIFF after the tries) is None and is counted, never raised. The service's own refusal of the request (an OGC exception
+# saying a parameter is invalid: «parameter BBOX is invalid» outside its extent, Svalbard, the trial 02.12.2026) is final, not tried
+# again, and comes back as the status 'refused': there is no terrain model there.
 def window(e0, n0, e1, n1, w, h, tries=4):
     import numpy as np, tifffile, io
     q = [('service', 'WCS'), ('version', '1.0.0'), ('request', 'GetCoverage'), ('coverage', CFG['coverage']), ('crs', 'EPSG:25833'),
@@ -192,9 +194,12 @@ def window(e0, n0, e1, n1, w, h, tries=4):
                 A[(A < -500) | (A > 3000)] = np.nan
                 if A.shape != (h, w): print('  shape', A.shape, 'asked', (h, w), flush=True); A = A[:h, :w] if A.shape[0] >= h and A.shape[1] >= w else None
                 if A is not None: return A, got, st
-            else: print('  refused', st, r.headers.get('content-type'), re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', r.text[:600]))[:300], flush=True)
+            else:
+                msg = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', r.text[:600]))[:300]
+                if r.status_code < 500 and r.status_code != 429 and re.search(r'invalid|outside|InvalidParameter', msg, re.I): return None, got, 'refused'
+                print('  not a GeoTIFF', st, r.headers.get('content-type'), msg, flush=True)
         except Exception as e: st = repr(e)[:120]; print('  failed', st, flush=True)
-        time.sleep(10 * 3 ** k)
+        if k < tries - 1: time.sleep(5 * 3 ** k)
     return None, got, st
 def block_box(bx, by, pad=0):   # a block's window in UTM metres (e0, n0, e1, n1), pad metres round it
     e0 = bx * BLOCK + E0; n1 = N1 - by * BLOCK; return e0 - pad, n1 - BLOCK - pad, e0 + BLOCK + pad, n1 + pad
@@ -239,7 +244,7 @@ def part(k, n, out):
     rep['s'] = round(time.time() - T0); json.dump(rep, open(os.path.join(out, f'part-{k}.json'), 'w'), indent=0); print('part done', rep['s'], 's', flush=True)
 def tile_part(t, P, MK, pd, rep):
     import numpy as np
-    tx, ty = map(int, t.split(',')); t0 = time.time(); R = {'planned': len(P['tiles'][t]['blocks']), 'req': 0, 'mb': 0.0, 'failed': [], 'empty': 0}
+    tx, ty = map(int, t.split(',')); t0 = time.time(); R = {'planned': len(P['tiles'][t]['blocks']), 'req': 0, 'mb': 0.0, 'failed': [], 'empty': 0, 'refused': 0}
     # the coarse look: the tile at 100 m in one request, so a block with no terrain model under its land (Svalbard, Jan Mayen, abroad)
     # is not fetched at 5 m
     C, got, st = window(tx * TILE + E0, N1 - (ty + 1) * TILE, (tx + 1) * TILE + E0, N1 - ty * TILE, 500, 500); R['req'] += 1; R['mb'] += got / 1e6
@@ -252,8 +257,9 @@ def tile_part(t, P, MK, pd, rep):
         H = None
         for again in range(2):   # a block that failed its four tries gets two more after a pause, then it is counted and left
             tb = time.time(); H, got, st = block_heights(bx, by); R['req'] += 1; R['mb'] += got / 1e6; R['s_get'] = R.get('s_get', 0) + time.time() - tb
-            if H is not None: break
+            if H is not None or st == 'refused': break
             time.sleep(60)
+        if st == 'refused': R['refused'] += 1; R['empty'] += 1; cells += int(keep100.sum()) * 100; continue   # outside the service's extent
         if H is None: R['failed'].append([bx, by, str(st)]); print(f'  block {bx},{by} failed ({st})', flush=True); continue
         keep = np.repeat(np.repeat(keep100, 10, 0), 10, 1); Tx = texels(H, keep); cells += int(keep.sum())
         if CFG.get('compare') and Tx is not None and len(rep.setdefault('compare', [])) < CFG['compare']: rep['compare'].append(compare(bx, by, Tx, H))
@@ -266,7 +272,7 @@ def tile_part(t, P, MK, pd, rep):
         open(os.path.join(pd, fn), 'wb').write(data); R['file'] = fn; R['bytes'] = len(data)
     else: R['bytes'] = 0
     rep['tiles'][t] = R
-    print(t, {q: R[q] for q in ('planned', 'blocks', 'empty', 'cover', 'bytes', 'req', 'mb', 's_get', 's')}, ('FAILED ' + str(R['failed'])) if R['failed'] else '', flush=True)
+    print(t, {q: R[q] for q in ('planned', 'blocks', 'empty', 'refused', 'cover', 'bytes', 'req', 'mb', 's_get', 's')}, ('FAILED ' + str(R['failed'])) if R['failed'] else '', flush=True)
 def join(out):
     import glob
     P = json.load(open(os.path.join(out, 'plan.json'))); tiles = {}; secs = []
@@ -279,13 +285,13 @@ def join(out):
         packs.append(dict(file=R['file'], hash=R['file'].split('-')[-1].split('.')[0], kind='dtm', tile=[tx, ty], box=[tx * 50, ty * 50, tx * 50 + 50, ty * 50 + 50], bytes=R['bytes']))
     want = set(CFG['only']) & set(P['tiles']) if CFG.get('only') else set(P['tiles']); missing = sorted(want - set(tiles)); failed = {t: R['failed'] for t, R in tiles.items() if R['failed']}
     sums = dict(tiles_planned=len(want), trial=bool(CFG.get('only')), tiles_done=len(tiles), tiles_missing=missing, tiles_with_data=len(packs), blocks_planned=P['blocks'],
-                blocks=sum(R['blocks'] for R in tiles.values()), blocks_empty=sum(R['empty'] for R in tiles.values()), blocks_failed=sum(len(v) for v in failed.values()),
+                blocks=sum(R['blocks'] for R in tiles.values()), blocks_empty=sum(R['empty'] for R in tiles.values()), blocks_refused=sum(R.get('refused', 0) for R in tiles.values()), blocks_failed=sum(len(v) for v in failed.values()),
                 mb=round(sum(p['bytes'] for p in packs) / 1e6, 1), mb_fetched=round(sum(R['mb'] for R in tiles.values()), 1), requests=sum(R['req'] for R in tiles.values()),
                 s_geonorge=round(sum(R['s'] for R in tiles.values())), s_parts=secs, km2=P['km2'])
     man = dict(v=2, frame='utm33', block=10, tile=50, kart=P['kart'], reach=P['reach'], shore=P['shore'],
                source='Kartverket, ' + CFG.get('title', CFG['coverage']) + ' (' + LICENCE + '), ' + CFG['wcs'] + ' ' + CFG['coverage'],
                layers={'dtm': P['layer']}, packs=packs, sums=sums, failed=failed,
-               per_tile={t: {q: R.get(q) for q in ('planned', 'blocks', 'empty', 'cover', 'bytes', 's', 'mb')} for t, R in sorted(tiles.items())})
+               per_tile={t: {q: R.get(q) for q in ('planned', 'blocks', 'empty', 'refused', 'cover', 'bytes', 's', 'mb')} for t, R in sorted(tiles.items())})
     # the packs as plain tars of at most 1.5 GB each (a release file can be 2 GB; the packs are deflated already): dtm-packs-<i>.tar,
     # each with packs/<file>; the manifest names the tar of every pack
     import tarfile

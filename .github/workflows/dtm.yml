@@ -132,4 +132,4 @@ jobs:
           python3 tools/map/dtm.py join dtm
           TAG=dtm-${{ github.run_number }}
           gh release create "$TAG" dtm/manifest.json dtm/plan.json dtm/dtm-packs-*.tar --target "${{ github.sha }}" --title "DTM $TAG" \
-            --notes "Detaljkartet fra Kartverkets terrengmodell (Nasjonal høydemodell, Geonorge WCS), laget dtm (tools/map/dtm.py), commit ${{ github.sha }}. ${{ needs.plan.outputs.mark }}"
+            --notes "Detaljkartet fra Kartverkets terrengmodell, laget dtm (tools/map/dtm.py), commit ${{ github.sha }}. Kilde: © Kartverket, Nasjonal høydemodell, digital terrengmodell (Geonorge WCS wcs.hoyde-dtm-nhm-25833), lisens CC BY 4.0. ${{ needs.plan.outputs.mark }}"
