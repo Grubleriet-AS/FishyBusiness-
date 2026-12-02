@@ -16,7 +16,7 @@ const FUGL = {
   // a flock where the surface fish stand thicker than round about: the ratio of the fish at the place to the mean of four points
   // FUGL.ring km off (R0 where a flock begins to be likely, R1 where it is likeliest), and at least FUGL.F0 kg an hour (the measurement
   // of 01.12.2026: with fixed limits the flocks stood everywhere, since the herring alone gives 160 kg an hour off Senja in January)
-  ring:2.4, R0:1.5, R1:2.3, F0:3,
+  ring:2.4, R0:1.25, R1:2.0, F0:0.8,
   pmax:0.45,         // the chance at the most
   drift:0.6,         // km an hour the flock moves with the school
   SURF:{makrell:1, sei:0.8, sild:1},   // the species that bring the birds, and how much (the saithe stand deeper than the mackerel)
