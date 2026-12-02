@@ -631,9 +631,9 @@
     'uniform sampler2D uGround;uniform sampler2D uLand;uniform vec4 uGRect;uniform float uGOn;uniform float uLOn;uniform float uTideY;uniform float uSwash;uniform vec3 uSand;uniform vec2 uWet;uniform float uExpo;varying vec3 vW;varying vec3 vC;varying vec3 vN;varying vec3 vP;varying float vS;varying vec4 vM;varying vec4 vV;uniform vec4 uMP;uniform vec4 uMQ;' + NOISE + PLG + AIR +
     // nw: value noise on a lattice that repeats every N cells; tn: from above on flat ground and from the side on a steep face (c cells per
     // 4096 m across, o an offset); sn: the side projections only, kh cells per 4096 m along the face and kv a metre up it (0.5 where flat)
-    'float nw(vec2 p,vec2 N){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.0-2.0*f);vec2 a=mod(i,N),b=mod(i+1.0,N);return mix(mix(hs(a),hs(vec2(b.x,a.y)),u.x),mix(hs(vec2(a.x,b.y)),hs(b),u.x),u.y);}' +
+    'float nw(vec2 p,vec2 N){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.0-2.0*f);vec2 a=i-N*floor((i+0.5)/N),b=i+1.0-N*floor((i+1.5)/N);return mix(mix(hs(a),hs(vec2(b.x,a.y)),u.x),mix(hs(vec2(a.x,b.y)),hs(b),u.x),u.y);}' +
     'float tn(vec3 q,float c,vec3 w,float o){vec3 p=q*(c/4096.0)+o;vec3 v=max(w-0.03,0.0);float r=0.0;if(v.y>0.0)r+=v.y*nw(p.xz,vec2(c));if(v.x>0.0)r+=v.x*nw(p.zy,vec2(c,8192.0));if(v.z>0.0)r+=v.z*nw(p.xy,vec2(c,8192.0));return r/(v.x+v.y+v.z);}' +
-    'float sn(vec3 q,float kh,float kv,vec3 w,float o){float k=kh/4096.0;vec3 v=max(w-0.03,0.0);v/=v.x+v.y+v.z;float r=v.y*0.5;if(v.x>0.0)r+=v.x*nw(vec2(q.z*k+o,q.y*kv),vec2(kh,8192.0));if(v.z>0.0)r+=v.z*nw(vec2(q.x*k+o+17.0,q.y*kv),vec2(kh,8192.0));return r;}' +
+    'float sn(vec3 q,float kh,float kv,vec3 w,float o){float k=kh/4096.0;vec3 v=max(w-0.03,0.0);float r=0.0;if(v.x>0.0)r+=v.x*nw(vec2(q.z*k+o,q.y*kv),vec2(kh,8192.0));if(v.z>0.0)r+=v.z*nw(vec2(q.x*k+o+17.0,q.y*kv),vec2(kh,8192.0));return v.x+v.z>0.0?r/(v.x+v.z):0.5;}' +
     '\n#define FD(k) (1.0-smoothstep(0.25,0.75,fp*(k)))\n' +
     // the ground near the water is cut where the shore texture (buildLandMask: the foreshore's own height, h = r * 8 - 4) lies under
     // the tide, so the waterline is the coast's own line at high water and the foreshore's at ebb, whatever the mesh's cells
@@ -671,11 +671,11 @@
     // adds to it, a fine pattern of slabs and tussocks (1.5-4 m) breaks the edge where it can be seen, and on the steep faces thin ledges of
     // turf along the contours. uMP: zone amplitude, ledge amplitude, fine amplitude, steepness gain. uMQ: the fine threshold's width, the
     // snow's warp, the stretch down the fall line. MATP in JS, G3._debug.matp
-    'float zone=tn(vec3(P3.x,P3.y/uMQ.z,P3.z),26.0,tw,41.0)-0.5;float steep=smoothstep(0.45,0.72,st);float sd=tw.x+tw.z;' +
+    'float zone=tn(vec3(P3.x,P3.y/uMQ.z,P3.z),26.0,tw,41.0)-0.5;float steep=smoothstep(0.45,0.72,st);float sd=clamp((tw.x+tw.z-0.06)/0.94,0.0,1.0);' +
     'float Rg=R+zone*uMP.x+(st*1.1-0.5)*uMP.w;' +
     'float f1=0.0,f2=0.0;if(fp<3.0){f1=(nw(wp*0.25+21.0,vec2(1024.0))-0.5)*FD(0.25);f2=(nw(wp*0.6999512+3.0,vec2(2867.0))-0.5)*FD(0.7);}float fine=(f1+0.5*f2)*uMP.z*tw.y*(1.0-smoothstep(200.0,700.0,d));' +
-    'float ledge=0.0;if(fp<4.4&&steep>0.0)ledge=(sn(P3,102.0,0.1666667,tw,17.0)-0.5)*uMP.y*steep*FD(0.1666667);' +
-    'R=clamp(smoothstep(0.5-uMQ.x,0.5+uMQ.x,Rg+fine-max(ledge,0.0)*2.0)*step(2.5,h)*(1.0-vM.w)+R*(1.0-step(2.5,h)),0.0,1.0);' +
+    'float ledge=0.0;if(fp<4.5&&steep>0.0)ledge=(sn(P3,102.0,0.1666667,tw,17.0)-0.5)*uMP.y*steep*FD(0.1666667);' +
+    'R=clamp(smoothstep(0.5-uMQ.x,0.5+uMQ.x,Rg+fine-max(ledge,0.0)*2.0)*smoothstep(2.0,3.2,h)*(1.0-vM.w)+R*(1.0-smoothstep(2.0,3.2,h)),0.0,1.0);' +
     'float sw=((tn(P3,114.0,tw,27.0)-0.5)+0.5*(nw(wp*0.0908203+8.0,vec2(372.0))-0.5)*FD(0.091)*tw.y)*det;' +
     // the rock's relief (m), what the light falls on: buttresses some 50 m wide and gullies some 11 m wide running down the fall line, read
     // on the side projections (a face's vertical is its fall line), and benches about 9 m apart along the contours; on the face only (sd)
@@ -685,7 +685,7 @@
     'float g0=0.0,g1=0.0;if(sd>0.01&&fp<5.7){g0=sn(P3,137.0,0.005,tw,7.0+(gm-0.5)*4.0);if(fp<2.1)g1=sn(P3,369.0,0.012,tw,29.0+(g0-0.5)*5.0+(bu-0.5)*3.0);}float gw=0.16+0.2*bu;' +
     'float gch=((1.0-smoothstep(0.0,gw+0.06,abs(g0-0.5)))*0.8*FD(0.13)+(1.0-smoothstep(0.0,gw,abs(g1-0.5)))*0.35*FD(0.36)*(0.4+0.6*gm))*gm*sd;' +
     'float bn=0.0;if(sd>0.01&&fp<2.7)bn=smoothstep(0.35,0.65,sn(P3,164.0,0.11,tw,23.0))*FD(0.28)*sd;' +
-    'float hr=bu*bu*(3.0-2.0*bu)*6.0*FD(0.04)*sd-gch*2.0+bn*0.8;' +
+    'float hr=(bu*bu*(3.0-2.0*bu)-0.5)*6.0*FD(0.04)*sd-gch*2.0+(bn-0.5*FD(0.28)*sd)*0.8;' +
     // snow lies in the gullies and on the benches of a face it slides off elsewhere (the white couloirs of a winter cliff)
     'float sv=smoothstep(0.3,0.7,S);S=smoothstep(0.3,0.7,S+sw*uMQ.y)*(1.0-smoothstep(0.5,0.8,st)*0.8);S=max(S,sv*steep*(gch*0.75+bn*0.45));' +
     'sc*=0.97+0.06*mix(0.5,nw(wp*0.3000488,vec2(1229.0)),FD(0.3));rc*=0.9+0.2*(mv2+0.5)+0.2*zone;' +
@@ -696,8 +696,8 @@
     'float ny=0.5,nx=0.5,nz=0.5;if(fp<2.6){ny=nw(wp*0.3500977,vec2(1434.0));nx=nw(vec2(wp.y,vP.y)*0.3500977+3.0,vec2(1434.0,8192.0));nz=nw(vec2(wp.x,vP.y)*0.3500977+6.0,vec2(1434.0,8192.0));}' +
     'float fb=FD(0.35);float j=tw.y*abs(ny-0.5)+tw.x*abs(nx-0.5)+tw.z*abs(nz-0.5);float crack=(1.0-smoothstep(0.0,0.035,j))*FD(2.0);float blk=mix(0.5,tw.y*ny+tw.x*nx+tw.z*nz,FD(0.5));' +
     'float gu2=0.0;if(sd>0.01&&fp<0.75)gu2=sn(P3,1024.0,0.035,tw,11.0);float gch2=(1.0-smoothstep(0.0,0.3,abs(gu2-0.5)))*FD(1.0)*gm*sd;' +
-    'float scr=smoothstep(0.08,0.12,st)*(1.0-smoothstep(0.24,0.3,st))*step(15.0,h);float sto=0.0;if(fp<1.5)sto=(nw(wp*0.8000488+5.0,vec2(3277.0))-0.5)*FD(0.8);' +
-    'hr+=(blk-0.5)*0.9-crack*0.3-gch2*0.4+sto*0.55*scr*tw.y;' +
+    'float scr=smoothstep(0.08,0.12,st)*(1.0-smoothstep(0.24,0.3,st))*smoothstep(12.0,18.0,h);float sto=0.0;if(fp<1.5)sto=(nw(wp*0.8000488+5.0,vec2(3277.0))-0.5)*FD(0.8);' +
+    'hr+=(blk-0.5)*0.9-crack*0.3*FD(7.0)-gch2*0.4+sto*0.55*scr*tw.y;' +
     // the colour detail below (heath, bog, lichen, the blocks' tone) is made for the near ground and keeps its reach of 700 m: carried to
     // 2.5 km its patches read as pale camouflage over a whole fell (tried 01.12.2026); the relief above is what reaches far
     'float det1=fb*(1.0-smoothstep(200.0,700.0,d));' +
@@ -716,7 +716,7 @@
     'c*=1.0+(tf-0.75)*(0.24-vM.y*0.12);c=mix(c,c*vec3(0.92,0.78,0.86),heath*0.6);c=mix(c,vec3(0.4,0.37,0.2)*(0.9+0.2*tf),bog*0.55);' +
     'float pool=kn*smoothstep(0.66,0.72,nw(wp*0.0715332+3.0,vec2(293.0))+f2*0.12)*smoothstep(0.55,0.9,vV.x)*(1.0-smoothstep(0.04,0.1,st));c=mix(c,vec3(0.07,0.08,0.08),pool*0.85);' +
     'c=mix(c,vec3(0.72,0.72,0.62)*(0.85+0.3*f2),kn*mo*smoothstep(0.42,0.6,nw(wp*0.3000488+7.0,vec2(1229.0)))*0.55);' +
-    'vec2 fc=floor(wp/90.0);float fa=hs(fc)*3.1416;vec2 fd=vec2(cos(fa),sin(fa));float tram=abs(fract(dot(wp,fd)/18.0)-0.5);' +
+    'vec2 fc=floor(wp*(45.0/4096.0));float fa=hs(fc)*3.1416;vec2 fd=vec2(cos(fa),sin(fa));float tram=abs(fract(dot(wp,fd)/18.0)-0.5);' +
     'c*=1.0-kn*smoothstep(0.2,0.6,vV.y)*(0.06*(0.5+0.5*sin(dot(wp,fd)*2.0944))+0.07*(1.0-smoothstep(0.01,0.03,tram)));' +
     'c=mix(c0,c,det1);rc=mix(r0,rc,det1);}' +
     '\n#endif\n' +
