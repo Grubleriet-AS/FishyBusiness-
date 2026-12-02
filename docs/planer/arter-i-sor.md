@@ -48,7 +48,7 @@ Makrellen landes mai–oktober med toppen i august–september. Taskekrabben lan
 **Sjøkreps** (lest 02.12.2026 fra Lovdata, FOR-2021-12-23-3910, høstingsforskriften; hi.no «Sjøkreps», oppdatert 01.12.2025; fiskeridir.no J-140-2026 om hummer):
 - Ingen kvote og ingen deltakerbegrensning for sjøkreps langs kysten (HI: «Det norske sjøkrepsfisket reguleres av konsesjons- og utøvelsesforskriftene. Det fastsettes ingen kvoter. Minstemål er 13 cm.»; sjøkreps står ikke i deltakerforskriften for 2026, FOR-2025-12-19-2811). EU har kvote i den norske sonen i Nordsjøen, ikke for spilleren.
 - Minstemål 13 cm (§ 47 nr. 22), målt «fra spissen av pannehornet til bakre kant av midterste svømmelapp» (§ 46). Sør for 62° N kan inntil 15 % av sjøkrepsen i en fangst være under minstemålet, i antall (§ 49).
-- Teiner satt ut til fangst av sjøkreps skal ha rømmingshull etter vedlegg 3 (§ 29 tredje ledd; vedlegg 3c for yrkesfiske, en PDF som ikke er lest). Fluktåpningene i § 29 første ledd gjelder teiner «satt ut til fangst av krabbe».
+- Teiner satt ut til fangst av sjøkreps skal ha rømmingshull etter vedlegg 3 (§ 29 tredje ledd). Vedlegg 3c (yrkesfiske, lest 02.12.2026): «Alle teiner som benyttes til fangst av sjøkreps skal ha rømmingshull som holdes lukket av bomullstråd», ubehandlet og høyst 4 mm, så stort at en sylinder på minst 10 cm går gjennom når tråden ryker. Fluktåpningene i § 29 første ledd gjelder teiner «satt ut til fangst av krabbe».
 - Røkting minst hver sjuende dag (§ 18 første ledd; ikke noe eget krav for sjøkreps).
 - Ingen grense for antall teiner for sjøkreps funnet (§ 28 har grensene for kongekrabbe, snøkrabbe og reker; hummerforskriftens 100 teiner gjelder hummer). Ingen fredningstid funnet.
 - § 27 (fartøy over 21,5 m innenfor 4 nm) gjelder «kongekrabbe eller annen krabbe», ikke sjøkreps. Trål etter sjøkreps er forbudt innenfor 4 nm utenom Skagerrak (§ 16); spilleren har ikke trål.
@@ -136,7 +136,7 @@ Uten makrellen er Sørlandet på 0,49 av resten (33 mot 68 kg i timen). AR4 mål
 
 Jonas valgte at teinene settes for sjøkreps eller krabbe når de settes («Valg når teina settes»; A var samme teine som taskekrabben, C egen krepseteine i butikken). Reglene står under «Reglene» over. Bygd:
 
-- `SPECIES.sjokreps` sist i `ALLSP`, pris per måned fra sedlene (169–239 kr/kg), minstemål 13 cm (40 g, spillets anslag).
+- `SPECIES.sjokreps` sist i `ALLSP`, pris per måned fra sedlene (169–239 kr/kg), minstemål 13 cm (35 g, regnet fra lengde–vekt for SV-Irland).
 - `krepsAv` (`core/03f-fiske.js`) leser `fiske-arter.json`, som nå er i siden, men utenfor innsatsen i `fkBuild` (enhetstesten bygger tabellene med og uten fila). Hovedområde og måned som `taskeAv`, de lokasjonene sedlene har sjøkreps i får alt, naboene halvparten, resten 0,15; ikke grunnere enn rundt 20 m.
 - Teinene satt «for sjøkreps» (`s.kr`): fluktåpningene stengt, sjøkreps i teina, krabbe 0,3 av det vanlige. Valget i «Sett ut» der det er sjøkreps; driftsplanen bruker det spilleren valgte sist.
 - Reglene (`kr47`), juksesjekken (`cheat_sp`, migreringen «ok»), Fiskeguiden (arten og redskapssiden «Teiner for sjøkreps»), ekkoloddet (kanal 13), merket (trinn 13) og patchnotatet.
@@ -170,7 +170,7 @@ Jonas valgte at teinene settes for sjøkreps eller krabbe når de settes («Valg
 - **Makrellkvoten i lukket gruppe** krever en hjemmel i spillet; om den skal kunne kjøpes i Kvotemarkedet, er ikke vurdert.
 - **Mottakene:** hvilke mottak som tar makrell og krabbe, leses fra sedlene; i sør kan det bety nye mottak eller at dagens tar flere arter.
 
-- **Sjøkrepsens vekt ved 13 cm (40 g) og størrelsene** er spillets anslag: ingen lengde–vekt-sammenheng er lest. Vedlegg 3c (rømmingshullet i krepseteiner) er en PDF som ikke er lest. At krabbeteiner satt for sjøkreps tar 0,3 av krabben, er spillets tall.
+- **Sjøkrepsens vekt ved 13 cm (35 g)** er regnet fra lengde–vekt-sammenhengen fra SV-Irland (W = 0,00020 CL^3,32 for hanner, 0,00067 CL^2,96 for hunner) og 30 mm ryggskjold ved 101 mm totallengde (irsk materiale), lest i søkeresultater 02.12.2026 og ikke i artiklene selv; størrelsene (median 60 g) er spillets. At krabbeteiner satt for sjøkreps tar 0,3 av krabben, er spillets tall.
 - **Bunnen:** spillet har ikke bunntypen. Sjøkrepsens plass innen hovedområdet følger lokasjonene der sedlene har den, og dypet.
 
 ## Det planen ikke gjør

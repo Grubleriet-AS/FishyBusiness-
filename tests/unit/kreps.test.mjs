@@ -21,7 +21,7 @@ export default function (t){
   { const L = K.KREPS_AV.lok, A = K.KREPS_AV; t.ok(L && L.some(v => v === 1) && L.some(v => Math.abs(v - A.nb) < 1e-6) && L.some(v => Math.abs(v - A.lo) < 1e-6), 'lokasjonene med sjøkreps i sedlene har alt, naboene halvparten, resten av hovedområdet litt'); }
   // only deeper than about 20 m (HI: 20-800 m)
   { const ar = K.AREAS.kreps; t.ok(ar(null, 10) === 0 && ar(null, 20) > 0.3 && ar(null, 20) < 0.7 && ar(null, 40) === 1, 'ikke grunnere enn rundt 20 m (HI: 20–800 m)'); }
-  // the minimum size 13 cm (§ 47 nr. 22): the weight at it is the game's, 40 g
+  // the minimum size 13 cm (§ 47 nr. 22): the weight at it 35 g (SW Ireland's length-weight, 02-species-gear.js)
   t.ok(K.letGo('sjokreps', 0.03, P(62.5, 6.5), H(2, 15)) && !K.letGo('sjokreps', 0.06, P(62.5, 6.5), H(2, 15)), 'minstemålet: en kreps på 30 g slippes ut, 60 g holdes');
   // the pots: without the rig no lobster (it walks out of the vents); with it the lobster, and the crabs at KR.crab
   { const d0 = K.get('density'), luck0 = K.get('luck');

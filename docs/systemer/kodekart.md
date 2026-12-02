@@ -175,36 +175,36 @@ THE SEA MARKS ALONG THE WHOLE COAST (05.10.2026; Jonas: «Sjømerker må ordnes 
   - 129 `feltShapesFrom(bytes)`
   - 142 `feltShape(f)`
 
-## `src/js/core/02-species-gear.js` (522 linjer)
+## `src/js/core/02-species-gear.js` (524 linjer)
 
 Placeholder prices (NOK/kg, grade A) – to be tuned
 
-- **148** the minimum sizes (steg 59, 10.11.2026; Jonas 07.11.2026, valg 3 A: «etter § 47 med sonene»). Høstingsforskriften § 47 as read
-  - 161 `lwKg(sp, cm)`
-  - 165 `minZone(p)`
-  - 168 `min47Cm(sp, p)`
-  - 176 `minKgAt(sp, p)`
-  - 180 `letGo(sp, w, p, H)`
-- **181** vessels, equipment, crew
-  - 339 `fuelWeek(w)`
-  - 341 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
-  - 433 `equipFits(k, type)`
-- **434** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
-  - 438 `upgSum(...p)`
-  - 443 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 447 `equipTier(k, eq, type)`
-  - 451 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 457 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 462 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 468 `knifeX(eq, type)`
-  - 469 `hookX(f, eq, type)`
-  - 472 `jigSlip(eq, type)`
-  - 475 `fuelBase(v, vmax, planing)`
-  - 476 `fuelKOf(V)`
-  - 478 `vesselDerive(V)`
-  - 491 `reqOf(V)`
-  - 497 `reqFill(eq, type)`
-  - 515 `lsaOf(V)`
+- **150** the minimum sizes (steg 59, 10.11.2026; Jonas 07.11.2026, valg 3 A: «etter § 47 med sonene»). Høstingsforskriften § 47 as read
+  - 163 `lwKg(sp, cm)`
+  - 167 `minZone(p)`
+  - 170 `min47Cm(sp, p)`
+  - 178 `minKgAt(sp, p)`
+  - 182 `letGo(sp, w, p, H)`
+- **183** vessels, equipment, crew
+  - 341 `fuelWeek(w)`
+  - 343 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
+  - 435 `equipFits(k, type)`
+- **436** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
+  - 440 `upgSum(...p)`
+  - 445 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 449 `equipTier(k, eq, type)`
+  - 453 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 459 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 464 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 470 `knifeX(eq, type)`
+  - 471 `hookX(f, eq, type)`
+  - 474 `jigSlip(eq, type)`
+  - 477 `fuelBase(v, vmax, planing)`
+  - 478 `fuelKOf(V)`
+  - 480 `vesselDerive(V)`
+  - 493 `reqOf(V)`
+  - 499 `reqFill(eq, type)`
+  - 517 `lsaOf(V)`
 
 ## `src/js/core/03-simulation.js` (1673 linjer)
 
@@ -632,7 +632,7 @@ Quotas for cod, haddock and saithe north of 62° N. The regulation as it stood f
   - 622 `sorConf(byc, codHold, q, acc)`
   - 631 `sorLanded(q, ok)`
 
-## `src/js/core/03e-rules.js` (633 linjer)
+## `src/js/core/03e-rules.js` (634 linjer)
 
 The rules along the coast (R2 of the rules plan, 05.10.2026). rulesAt() takes a place, a time, the boat's length, the gear and the
 
@@ -660,20 +660,20 @@ The rules along the coast (R2 of the rules plan, 05.10.2026). rulesAt() takes a 
   - 185 `kcQuota(ll)`
   - 202 `ruSeaRules(c, q, ll, md, add)`
   - 275 `rulesAt(q)`
-  - 488 `f26In(f, ll)`
-  - 508 `ruMeshNow()`
-  - 512 `ruBycWarn(k, pc)`
-  - 523 `ruByc(q)`
-  - 539 `ruBlockMsg(q)`
-  - 541 `ruMinSize(sp, p)`
-  - 546 `fjordLimits(p, H)`
-  - 574 `ruCtx()`
-  - 578 `ruNow()`
-  - 589 `ruLayerBlock(bx, by, q, budget, tail)`
-  - 603 `ruWpQ(w)`
-  - 608 `ruWpMsg(w)`
-  - 615 `ruOpenNear(p, q, maxKm)`
-  - 624 `ruTips()`
+  - 489 `f26In(f, ll)`
+  - 509 `ruMeshNow()`
+  - 513 `ruBycWarn(k, pc)`
+  - 524 `ruByc(q)`
+  - 540 `ruBlockMsg(q)`
+  - 542 `ruMinSize(sp, p)`
+  - 547 `fjordLimits(p, H)`
+  - 575 `ruCtx()`
+  - 579 `ruNow()`
+  - 590 `ruLayerBlock(bx, by, q, budget, tail)`
+  - 604 `ruWpQ(w)`
+  - 609 `ruWpMsg(w)`
+  - 616 `ruOpenNear(p, q, maxKm)`
+  - 625 `ruTips()`
 
 ## `src/js/core/03f-fiske.js` (475 linjer)
 
