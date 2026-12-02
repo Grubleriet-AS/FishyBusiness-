@@ -103,10 +103,10 @@ async def main():
           const tap = sel => { const e = dr.querySelector(sel); if (e) e.click(); return !!e; };
           tap('[data-pa=mksel]:not([data-k])'); tap('[data-pa=mktab][data-s=open]'); tap('[data-pa=mksel][data-k=sjark]:not([data-o])');
           if (!q()) return {none:true, tabs:[...dr.querySelectorAll('[data-pa]')].slice(0, 12).map(e => e.dataset.pa + ':' + (e.dataset.k || e.dataset.s || ''))};
-          q().click(); const box = dr.querySelector('[data-boatconfirm]'), txt = box ? box.textContent : '', label = q().textContent;
+          q().click(); const box = dr.querySelector('[data-boatconfirm]'), txt = box ? box.textContent : '', label = q().textContent, pay = [...dr.querySelectorAll('.ph-note')].map(e => e.textContent).find(t => t.includes('i bytte:')) || '';
           const x = deal(VESSELS.sjark.price, mbValue(curVessel())), c0 = S.cash; q().click();
-          return {neg:x.cost < 0 && txt.includes('Du får ' + kr(-x.cost)) && !txt.includes('−') && label.includes('du får'), label, has:txt.includes((8 - mx) + ' tas i land') && txt.includes(kr((8 - mx) * each)), type:S.boat.type, n:S.equip.jukse, mx, got:Math.round(S.cash - c0), want:Math.round((8 - mx) * each - x.cost)}; })()""")
-        print(ok(r4.get('neg')), 'a trade-in worth more than the new boat: the box and the button say what she gets, not a minus', {k: r4.get(k) for k in ('neg', 'label')})
+          return {neg:x.cost < 0 && txt.includes('Du får ' + kr(-x.cost)) && !txt.includes('−') && !txt.includes('du betaler alt selv') && label.includes('du får') && pay.includes('du får') && !pay.includes('−'), label, pay:pay.slice(0, 80), has:txt.includes((8 - mx) + ' tas i land') && txt.includes(kr((8 - mx) * each)), type:S.boat.type, n:S.equip.jukse, mx, got:Math.round(S.cash - c0), want:Math.round((8 - mx) * each - x.cost)}; })()""")
+        print(ok(r4.get('neg')), 'a trade-in worth more than the new boat: the box and the button say what she gets, not a minus', {k: r4.get(k) for k in ('neg', 'label', 'pay')})
         print(ok(r4.get('has') and r4.get('type') == 'sjark' and r4.get('n') == r4.get('mx') and r4.get('got') == r4.get('want')), 'trade-in to the sjark: the box says three reels go ashore and their price with the tiers, and the purchase pays it', {k: r4.get(k) for k in ('has', 'type', 'n', 'mx', 'got', 'want', 'none', 'tabs')})
         print(ok(not errs), 'no page errors', errs[:3])
         await br.close()
