@@ -146,44 +146,11 @@
     const n = m.gn, d = m.sx / (n - 1), on = old.gn, od = old.sx / (on - 1);
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++){
       const gx = (m.x0 + i * d - old.x0) / od, gz = (m.z0 + j * d - old.z0) / od; if (!(gx >= 0 && gz >= 0 && gx <= on - 1 && gz <= on - 1)) continue;
-      const ok = Math.round(gz) * on + Math.round(gx); m.sh[j * n + i] = old.sh[ok];
-      if (old.aoq && old.aoDone){ if (!m.aoq || m.aoq.length !== n * n){ m.aoq = new Uint8Array(n * n); m.aoI = 0; } m.aoq[j * n + i] = old.aoq[ok]; }
+      m.sh[j * n + i] = old.sh[Math.round(gz) * on + Math.round(gx)];
     }
-    shUp(m);
-  }
-  // The sky's light at each point (02.12.2026, Jonas chose to go on with the procedural ground): how much of the sky a point sees, from
-  // the heights already in memory (the mesh's own, then the middle and far meshes'), in 8 directions out to 400 m, so the gullies, the
-  // clefts and the valleys of the real ground are darker in the sky's light; once per mesh, in slices like the shadows. Packed with the
-  // sun's shadow in aShd: sh + 2 * q, q = 1..63 the share of the sky (1 none, 63 all of it), 0 = not worked out yet, read as open sky.
-  const AOD = [30, 80, 180, 400], AODIR = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
-  function shUp(m){
-    const N = m.sh.length, q = m.aoq; let c = m.sh;
-    if (q && q.length === N){ c = m.shc && m.shc.length === N ? m.shc : (m.shc = new Float32Array(N)); for (let k = 0; k < N; k++) c[k] = m.sh[k] + 2 * q[k]; }
-    gl.bindBuffer(gl.ARRAY_BUFFER, m.sb); gl.bufferData(gl.ARRAY_BUFFER, c, gl.DYNAMIC_DRAW);
-  }
-  function aoH(m, x, z){ let h = meshH(m, x, z); if (h !== h && MIDM && MIDM !== m && !MIDM.stale) h = meshH(MIDM, x, z); if (h !== h && TERR && TERR !== m) h = meshH(TERR, x, z); return h; }
-  function aoStep(){
-    if (!QUAL.lvl) return;   // low: none (the shader reads q = 0 as open sky)
-    const until = performance.now() + SHMS[QUAL.lvl] * 0.5;
-    for (const m of [NEARM, FINEM, MIDM, TERR]){
-      if (!m || m.freed || m.gn === undefined || !m.h || m.aoDone) continue;
-      const N = m.h.length; if (!m.aoq || m.aoq.length !== N){ m.aoq = new Uint8Array(N); m.aoI = 0; }
-      let k = m.aoI || 0;
-      while (k < N && performance.now() < until){
-        const end = Math.min(N, k + 32);
-        for (; k < end; k++){
-          const y = m.pos[k * 3 + 1]; if (y < -1){ m.aoq[k] = 63; continue; }
-          const x = m.o[0] + m.pos[k * 3], z = m.o[1] + m.pos[k * 3 + 2]; let occ = 0;
-          for (const D of AODIR){ let sl = 0; for (const r of AOD){ const hh = aoH(m, x + D[0] * r, z + D[1] * r); if (hh === hh){ const t = (hh - y) / r; if (t > sl) sl = t; } } occ += sl / Math.sqrt(1 + sl * sl); }
-          m.aoq[k] = 1 + Math.round((1 - occ / 8) * 62);
-        }
-      }
-      m.aoI = k; if (k >= N){ m.aoDone = true; shUp(m); }
-      break;   // one mesh at a time
-    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, m.sb); gl.bufferData(gl.ARRAY_BUFFER, m.sh, gl.DYNAMIC_DRAW);
   }
   function updateShadows(){
-    aoStep();
     // the sun's direction in steps of 0.03 (it moved 0.01 every 20 s of play at 6x time, and each step started all the meshes again)
     const d = QUAL.lvl && PGFX.shadow !== false ? env.shadowDir : null, key = d ? d.map(v => (Math.round(v / 0.03) * 0.03).toFixed(2)).join(',') : 'flat';   // no shadows on low quality
     sunGridStep(key, d);
@@ -209,7 +176,7 @@
         }
         J.i = k;
       }
-      if (J.i >= N){ shUp(m); m.shKey = J.key; m.shJob = null; }
+      if (J.i >= N){ gl.bindBuffer(gl.ARRAY_BUFFER, m.sb); gl.bufferData(gl.ARRAY_BUFFER, m.sh, gl.DYNAMIC_DRAW); m.shKey = J.key; m.shJob = null; }
       break;   // one mesh per frame
     }
   }
