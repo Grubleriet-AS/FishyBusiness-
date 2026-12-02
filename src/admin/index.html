@@ -161,12 +161,19 @@ async function auth(path, body, tok){
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error_description || j.message || ('HTTP ' + r.status)); return j;
 }
 async function rpc(fn, args){
-  await fresh(); const {__retry, ...body} = args || {};
+  await fresh(); const {__retry, __slow, ...body} = args || {};
   const r = await fetch(CFG.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, {method:'POST', headers:{'Content-Type':'application/json', apikey:CFG.supabaseAnon, Authorization:'Bearer ' + SES.access_token}, body:JSON.stringify(body)});
   if (r.status === 401){ if (!args || !args.__retry){ try { await refresh(true); return rpc(fn, {...args, __retry:1}); } catch (e){} } sesClear(); render(); throw new Error('utlogget'); }
   // a function that returns nothing (admin_feedback_set) answers 204 with an empty body: that is a success, not bad JSON
-  const tx = await r.text(); if (!r.ok) throw new Error(tx.slice(0, 200)); return tx ? JSON.parse(tx) : null;
+  const tx = await r.text();
+  if (!r.ok){
+    // the database stopped the statement after the API's 8 s (57014): it was rolled back, so asking once more is safe, and the second
+    // time the tables are in memory (admin_dashboard took 5.9 s cold and 1.2 s warm, 01.12.2026); a second stop says so in words
+    if (/57014|statement timeout/.test(tx)){ if (!__slow) return rpc(fn, {...args, __slow:1}); throw new Error(SLOW); }
+    throw new Error(tx.slice(0, 200)); }
+  return tx ? JSON.parse(tx) : null;
 }
+const SLOW = 'Databasen brukte for lang tid på å svare. Prøv igjen om litt.';
 // t0: when the second factor was passed (set by mfa); a renewal keeps it, so the 14 days run from the code, not from the last renewal
 function keep(s, t0){ s.t0 = t0 || (SES && SES.t0) || 0; if (s.expires_in && !s.expires_at) s.expires_at = Math.floor(Date.now() / 1000) + s.expires_in; SES = s;
   try { if (s.t0) localStorage.setItem(SES_KEY, JSON.stringify(s)); } catch (e){} }
@@ -203,7 +210,9 @@ async function mfa(){
 // ---------- the numbers ----------
 async function load(){
   try { DATA = DEMO ? demo() : await rpc('admin_dashboard', {days:DAYS}); render(); }
-  catch (e){ if (SES){ $('#app').innerHTML = '<main><div class="card warn">' + esc(e.message) + '</div><button id="reLogin">Logg inn på nytt</button></main>';
+  catch (e){ if (SES){ const slow = e.message === SLOW;   // a slow database is no reason to sign in again: try again comes first
+    $('#app').innerHTML = '<main><div class="card warn">' + esc(e.message) + '</div>' + (slow ? '<button class="p" id="again">Prøv igjen</button> ' : '') + '<button id="reLogin">Logg inn på nytt</button></main>';
+    if (slow) $('#again').onclick = () => { DATA = null; render(); };
     $('#reLogin').onclick = () => { sesClear(); TR = null; FN = null; render(); }; } }   // (no onclick in the HTML: the page's CSP allows only its own script)
 }
 const TABS = [['status', 'Status'], ['oversikt', 'Nøkkeltall'], ['trakt', 'Trakt'], ['tid', 'Spilletid'], ['frafall', 'Frafall'], ['bruk', 'Spillbruk'], ['okonomi', 'Økonomi i spillet'], ['penger', 'Penger'], ['teknikk', 'Teknikk'], ['geo', 'Geografi'], ['tilbake', 'Tilbakemeldinger'], ['agent', 'Agent'], ['lansering', 'Lansering'], ['logoer', 'Logoer'], ['navn', 'Brukernavn'], ['avis', 'Kystposten'], ['merker', 'Merker'], ['juks', 'Juks'], ['korr', 'Korrigering'], ['kapplop', 'Kappløp'], ['kommer', 'Kommer'], ['sponsorer', 'Sponsorer'], ['mediekort', 'Mediekort']];
