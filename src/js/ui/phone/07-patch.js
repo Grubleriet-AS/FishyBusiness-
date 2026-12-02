@@ -1,8 +1,9 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
-    ['pub-svart-021226', '02.12.2026', 'Puben og naustet', 'The pub and the boathouse', [
+    ['pub-svart-021226', '02.12.2026', 'Puben, naustet og skiltene', 'The pub, the boathouse and the signs', [
        ['På iPhone og iPad var den øvre delen av puben og naustet svart. Nå ser du hele rommet.', 'On iPhone and iPad the upper part of the pub and the boathouse was black. Now you see the whole room.'],
-       ['Quiztavla på puben står ikke lenger speilvendt.', 'The quiz board in the pub is no longer mirrored.']
+       ['Quiztavla på puben står ikke lenger speilvendt.', 'The quiz board in the pub is no longer mirrored.'],
+       ['På iPhone og iPad fikk skilt, flagg og bøyer langt unna tåkas farge. Nå ser du dem som de er.', 'On iPhone and iPad far-off signs, flags and buoys took on the colour of the fog. Now you see them as they are.']
     ]],
     ['jobb-021226', '02.12.2026', 'Arbeid på båten', 'Work on the boat', [
        ['En jobb som venter på ledige folk eller på havn, sier det i stripa «Arbeid på båten». Tida står da stille i stedet for å telle ned og hoppe opp igjen.', 'A job waiting for free hands or for port says so in the «Work on the boat» strip. The time then stands still instead of counting down and jumping back.'],
