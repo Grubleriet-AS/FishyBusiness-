@@ -14,7 +14,7 @@ means someone else took it in the same moment. A lock that has not been renewed 
     python3 tools/triage/laas.py status               prints who holds it, or «ledig»
     python3 tools/triage/laas.py teller [--timer 24]   how many times Driften took the lock for an Opus agent in the last hours: each
                                                       take for a fix or a queue step (not a renewal, not the release), the count the
-                                                      Opus cap reads (OPUS_TAK in klynge.py; 6 from 28.11.2026)
+                                                      Opus cap reads (OPUS_TAK in klynge.py; 10 from 02.12.2026)
     python3 tools/triage/laas.py --selftest           the checks of this file, on a repository of its own in a temporary folder
 
 `--remote` names another remote than origin (the self-test uses that).
