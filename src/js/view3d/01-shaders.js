@@ -656,12 +656,13 @@
     // above on flat ground and from the side on a steep face (before, everything was read from above, and on a cliff the pattern ran down
     // the face in streaks; the rock zones and the turf ledges were read in a frame turned by the normal over the whole 4096 m coordinate,
     // so a face that turned a few degrees swept the pattern through many periods: the marbled swirls, Jonas' pictures 01.12.2026).
+    // (the vegetation's tone and the snow edge's noise are read from above and fade to neutral on a face, tw.y: cheaper, 02.12.2026)
     // fp: the size of a pixel on the ground (m); FD(k) fades a noise of k cells a metre out before it is smaller than a pixel, so detail
     // stays as far as it can be seen and never shimmers.
     'vec3 n=normalize(vN);float st=1.0-n.y;float h=vP.y;vec3 tw=abs(n);tw=tw*tw*tw*tw;tw/=tw.x+tw.y+tw.z;vec3 P3=vec3(wp.x,vP.y,wp.y);' +
     'float fp=max(length(dFdx(vW)),length(dFdy(vW)));' +
     '\n#if MATQ>0\n' +
-    'vec3 c=vC*(0.92+0.16*tn(P3,74.0,tw,2.0));' +
+    'vec3 c=vC*(0.92+0.16*mix(0.5,nw(wp*0.0180664+2.0,vec2(74.0)),tw.y));' +
     '\n#else\n' +
     'vec3 c=vC*(0.92+0.16*nw(wp*0.0180664+2.0,vec2(74.0)));' +
     '\n#endif\n' +
@@ -679,7 +680,7 @@
     'float f1=0.0,f2=0.0;if(fp<3.0){f1=(nw(wp*0.25+21.0,vec2(1024.0))-0.5)*FD(0.25);f2=(nw(wp*0.6999512+3.0,vec2(2867.0))-0.5)*FD(0.7);}float fine=(f1+0.5*f2)*uMP.z*tw.y*(1.0-smoothstep(200.0,700.0,d));' +
     'float ledge=0.0;if(fp<4.5&&steep>0.0)ledge=(sn(P3,102.0,0.1666667,tw,17.0)-0.5)*uMP.y*steep*FD(0.1666667);' +
     'R=clamp(smoothstep(0.5-uMQ.x,0.5+uMQ.x,Rg+fine-max(ledge,0.0)*2.0)*smoothstep(2.0,3.2,h)*(1.0-vM.w)+R*(1.0-smoothstep(2.0,3.2,h)),0.0,1.0);' +
-    'float sw=((tn(P3,114.0,tw,27.0)-0.5)+0.5*(nw(wp*0.0908203+8.0,vec2(372.0))-0.5)*FD(0.091)*tw.y)*det;' +
+    'float sw=((nw(wp*0.027832+27.0,vec2(114.0))-0.5)+0.5*(nw(wp*0.0908203+8.0,vec2(372.0))-0.5)*FD(0.091))*tw.y*det;' +
     // the rock's relief (m), what the light falls on: buttresses some 50 m wide and gullies some 11 m wide running down the fall line, read
     // on the side projections (a face's vertical is its fall line), and benches about 9 m apart along the contours; on the face only (sd)
     // a sharpened line is several times finer than its noise's cell, so each is faded at about four times the cell's frequency; the gullies
