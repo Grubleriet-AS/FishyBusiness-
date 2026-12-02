@@ -478,7 +478,10 @@ Planen og målingene: `docs/planer/dtm-detaljkart.md` («D1 bygd», «D2 bygd»)
 - **Hentingen** (`dtmStream` i `view3d/04-vec-packs.js`): pakkene innen 6 km fra visningen, bare på Høy og Ultra (Jonas' valg B1), på samme vilkår som `fin`. Et trinn valgt for hånd gjelder straks; på `auto` må Høy ha holdt i 30 s. Ingenting pakkes ut før D3. `#dtm0` i adressen henter ingenting.
   - Regnet for hele kysten: median 3,1 MB per sted, 95. persentil 6,3 MB, høyst 13,2 MB (9 blokker).
   - Per sted: Bergen 7,6 MB, Finnsnes 4,3, Hammerfest 3,3, Reine 3,1 og Ålesund 3,9.
-- **Lagringen:** pakkene går ikke i IndexedDB (`kyst-map`), som aldri ryddes. Serveren merker dem `immutable`, så nettleserens egen cache holder dem, og appens service worker (`sw.js`, `DTM_KEEP`) beholder de 200 nyeste (rundt 140 MB). Når taket er nådd, går den eldste ut først.
+- **Lagringen:** pakkene går ikke i IndexedDB (`kyst-map`), som aldri ryddes. Serveren merker dem `immutable`, så nettleserens egen cache holder dem.
+  - Taket i appens service worker (`sw.js`, `DTM_KEEP`, de 200 nyeste, rundt 140 MB, den eldste går først) ligger i en PR til Jonas, fordi `src/pwa/` har høy risiko (`tools/ci/risiko.py`). Til den er flettet, beholder appen alle `dtm`-pakkene den har hentet, som de andre kartpakkene, til en ny release fjerner dem.
+  - I minnet slipper `dtmStream` pakker lenger unna enn 15 km. De hentes igjen fra nettleserens cache når båten kommer tilbake.
+- **Utrullingen:** `build.mjs` gir alle filer med hash i navnet (`map/*.wasm`, `data/*.bin`) en fast mtime (`HASHT`, 1. januar 2026). Opplastingen er `rsync -a`, som sammenligner størrelse og mtime. Før skrev hver bygging pakkene på nytt i `neste/`, så hver utgave på serveren fikk sin egen kopi i stedet for en hard lenke (`tools/server/utgave.py`). Med detaljkartet ville det vært 1,8 GB per utgave. Samme navn betyr samme bytes, så samme mtime sier ikke noe galt. `release.py fetch_dtm` lar bygget gå videre uten laget hvis nedlastingen feiler.
 - **Målt** (`tests/dtmtest.py`, Finnsnes, hele kysten med laget):
   - Lav og Middels henter ingen `dtm`-pakke, og det gjør heller ikke Høy med `#dtm0`.
   - Høy henter 4 pakker (4,25 MB), akkurat de innen 6 km, og pakker ingen ut. De andre pakkene er de samme med og uten laget.

@@ -35,14 +35,6 @@ self.addEventListener('activate', e => {
     await prune(); await self.clients.claim();
   })());
 });
-// the detail map's packs (DTM D2, steg 186, 02.12.2026: 'dtm', one a 10 km block, 0.7 MB on the median, 1.4 GB along the whole coast)
-// are kept up to DTM_KEEP (about 140 MB), the ones that came first go first: a player who sails the whole coast on High does not fill
-// the phone's storage with them, and what is let go comes again from the net when the boat is back
-const DTM_KEEP = 200, DTM_RE = /\/map\/dtm-[^/]+\.wasm$/;
-async function dtmTrim(c){
-  try { const ks = (await c.keys()).filter(q => DTM_RE.test(new URL(q.url).pathname)); for (let i = 0; i < ks.length - DTM_KEEP; i++) await c.delete(ks[i]); }
-  catch (e){ swErr('dtm trim: ' + (e && e.message || e), e && e.stack); }
-}
 self.addEventListener('fetch', e => {
   const req = e.request, u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== location.origin) return;
@@ -50,7 +42,7 @@ self.addEventListener('fetch', e => {
   if (store){
     e.respondWith(caches.open(store).then(async c => {
       const hit = await c.match(req); if (hit) return hit;
-      const r = await fetch(req); if (r.ok){ const cl = r.clone(); c.put(req, cl).then(() => { if (DTM_RE.test(u.pathname)) return dtmTrim(c); }).catch(x => swErr('cache ' + store + ': ' + (x && x.name) + ': ' + (x && x.message), x && x.stack)); } return r;
+      const r = await fetch(req); if (r.ok){ const cl = r.clone(); c.put(req, cl).catch(x => swErr('cache ' + store + ': ' + (x && x.name) + ': ' + (x && x.message), x && x.stack)); } return r;
     }));
     return;
   }

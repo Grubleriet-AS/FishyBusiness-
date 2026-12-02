@@ -47,7 +47,11 @@ def fetch_ramme(tag):
 # tars unpacked into out/release/<tag>/ (packs/dtm-bx-by-<hash>.wasm, one a 10 km block); None when nothing is pinned. game.py puts the
 # packs and the layer in the build's map
 def dtm_tag(): return json.load(open(PIN)).get('dtm') if os.path.exists(PIN) else None
-def fetch_dtm():
+def fetch_dtm():   # a download that fails gives None and a warning: the build goes on without the layer, as before D2 (the roll-out
+    # and the regression run game.py, and the detail map must not stop them)
+    try: return _fetch_dtm()
+    except Exception as e: print('dtm: not fetched, the build is without the layer:', repr(e)[:300], file=sys.stderr); return None
+def _fetch_dtm():
     tag = dtm_tag()
     if not tag: return None
     d = os.path.join(OUT, tag); os.makedirs(d, exist_ok=True); mf = os.path.join(d, 'manifest.json')
