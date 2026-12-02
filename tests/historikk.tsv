@@ -7128,3 +7128,7 @@
 2026-12-02 09:39	ccr-396ea779-cizv1d	35bb9d3+	helmtest	OK	27	lite	samtidig	
 2026-12-02 09:17	ccr-5e1ba2f4-pusvyd	83df8ec+	dtmbake	OK	0	lite	alene	
 2026-12-02 11:20	ccr-5e1ba2f4-pusvyd	d0c2e59	dtmbake	OK	1	lite	alene	
+2026-12-02 16:27	ccr-5e1ba2f4-pusvyd	6952067c+	boottest	OK	14	lite	samtidig	
+2026-12-02 16:27	ccr-5e1ba2f4-pusvyd	6952067c+	maptest	OK	22	lite	samtidig	
+2026-12-02 16:27	ccr-5e1ba2f4-pusvyd	6952067c+	trip2	OK	13	lite	samtidig	
+2026-12-02 16:27	ccr-5e1ba2f4-pusvyd	6952067c+	pwatest	OK	36	lite	samtidig	
