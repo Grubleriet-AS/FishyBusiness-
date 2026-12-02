@@ -952,8 +952,8 @@ function cloudCard(){
     '<label><span>' + L2('Del bruksstatistikk', 'Share usage statistics') + '</span><input type="checkbox" data-pa="cloudStat"' + (CLOUD.consent ? ' checked' : '') + '></label>' +
     '<p class="ph-note">' + [['vilkar', 'Vilkår', 'Terms'], ['personvern', 'Personvern', 'Privacy'], ['kilder', 'Kilder', 'Sources'], ['kontakt', 'Kontakt', 'Contact']]
       .map(([f, no, en]) => '<a href="' + f + '.html" target="_blank" rel="noopener">' + L2(no, en) + '</a>').join(' · ') + '</p></div>';
-  return '<div class="ph-card"><h4>' + L2('Konto', 'Account') + '</h4><p class="ph-note">' + (CLOUD.lost ? L2('Innloggingen gikk ut for ', 'The sign-in ran out for ') : L2('Logget inn som ', 'Signed in as ')) + (u.email || '').replace(/</g, '&lt;') + '. ' +
-    L2('Spillet lagres også på kontoen, så du kan fortsette på en annen enhet.', 'The game is also saved to the account, so you can go on from another device.') + '</p><p class="ph-note" id="syncNote">' + cloudStatusText() + '</p>' +
+  return '<div class="ph-card"><h4>' + L2('Konto', 'Account') + '</h4><p class="ph-note">' + (CLOUD.lost ? L2('Kontoen: ', 'Account: ') : L2('Logget inn som ', 'Signed in as ')) + (u.email || '').replace(/</g, '&lt;') + '.' +
+    (CLOUD.lost ? '' : ' ' + L2('Spillet lagres også på kontoen, så du kan fortsette på en annen enhet.', 'The game is also saved to the account, so you can go on from another device.')) + '</p><p class="ph-note" id="syncNote">' + cloudStatusText() + '</p>' +
     (CLOUD.lost ? '<button class="ph-btn p" data-pa="cloudRelog">' + L2('Logg inn igjen', 'Sign in again') + '</button>' : '') +
     '<button class="ph-btn alt" data-pa="cloudSaveNow">' + L2('Lagre nå', 'Save now') + '</button>' + histRows() +
     '<label><span>' + L2('Del bruksstatistikk', 'Share usage statistics') + '</span><input type="checkbox" data-pa="cloudStat"' + (CLOUD.consent ? ' checked' : '') + '></label>' + pushCardRow() + refRow() +

@@ -159,7 +159,7 @@ body.booting :is(#modal,#toast,#tip,#tutDim,#tutRing,#phone,#book,#showChip,#tur
 .cg-card p{margin:0 0 8px} .cg-card .cg-lead{font:italic 400 18px/1.4 var(--serif);color:#f5f8fc} .cg-card .cg-small{opacity:.8;font-size:13.5px} .cg-card .cg-fine{opacity:.7;font-size:12px;margin:14px 0 0}
 .cg-card a{color:#a9cdf0}
 .cg-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
-.cg-btn{min-height:46px;padding:0 24px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(36,72,111,.75);color:#eef4fb;font:600 15.5px var(--sans);letter-spacing:.01em;cursor:pointer}
+.cg-btn{min-height:48px;padding:0 24px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(36,72,111,.75);color:#eef4fb;font:600 15.5px var(--sans);letter-spacing:.01em;cursor:pointer}
 .cg-btn.pick{display:block;width:100%;margin:10px 0 0;padding:10px 14px;text-align:left;line-height:1.35}.cg-btn.pick b{display:block}.cg-btn.pick span{display:block;font:400 13px/1.4 var(--sans);opacity:.85;margin-top:2px}
 .ph-kv.hrow span{white-space:normal;min-width:0}.ph-kv.hrow small{opacity:.75}
 .cg-btn.pri{background:#f2b33d;border-color:#f2b33d;color:var(--m-ink,#1b1407)}

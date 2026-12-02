@@ -7141,3 +7141,10 @@
 2026-12-02 15:34	ccr-ea0d2429-1gdqj7	23a6dc1	innloggtest	OK	11	lite	samtidig	
 2026-12-02 15:35	ccr-ea0d2429-1gdqj7	23a6dc1	docktest	OK	65	lite	samtidig	
 2026-12-02 15:45	ccr-ea0d2429-1gdqj7	e34b333	sportest	OK	638	3d	alene	
+2026-12-02 15:46	ccr-ea0d2429-1gdqj7	38bf565	cloudtest	OK	32	lite	samtidig	
+2026-12-02 15:46	ccr-ea0d2429-1gdqj7	38bf565	innloggtest	FEIL	15	lite	samtidig	FEIL 7. another device saved while the sign-in was gone here: at the next sign-in the player picks, and the account's game is had {"g7": "KYSTFISKE LANGS NORSKE
+2026-12-02 15:47	ccr-ea0d2429-1gdqj7	38bf565+	innloggtest	FEIL	13	lite	alene	FEIL 7. another device saved while the sign-in was gone here: at the next sign-in the player picks, and the account's game is had {"g7": "KYSTFISKE LANGS NORSKE
+2026-12-02 15:47	ccr-ea0d2429-1gdqj7	38bf565+	innloggtest	OK	14	lite	alene	
+2026-12-02 15:51	ccr-ea0d2429-1gdqj7	38bf565+	innloggtest	FEIL	250	lite	alene	avsluttet med kode 1
+2026-12-02 15:52	ccr-ea0d2429-1gdqj7	38bf565+	innloggtest	OK	14	lite	alene	
+2026-12-02 16:02	ccr-ea0d2429-1gdqj7	38bf565+	innloggtest	OK	14	lite	alene	

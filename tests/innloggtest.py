@@ -113,16 +113,22 @@ async def main():
         check(bool(g6) and g6['inn'] and 'gått ut' in await pg.evaluate("cloudStatusText()") and not bare6 and any('Innloggingen gikk ut midt i spillet (token' in c for c in cons),
               '6. the same found by a token asked for: told the same way, and no call went without a token (the error report and the frame rate may)', {'g6': bool(g6), 'bare': bare6[:4], 'r6': r6})
         # 7. another device saves while the sign-in is gone here; then the game here is saved (its clock after the other's)
-        other = {'data': DB['row']['data'], 'saved_at': iso(), 'game_t': 99999, 'summary': {'t': 99999, 'day': 70, 'cash': 999000, 'boat': 'Telefonen', 'type': 'trebat', 'fleet': 1},
+        # (the phone's own game: this one with other money, coded as the game codes a save; the game here set back after)
+        phone = await pg.evaluate("async () => { const c = S.cash; S.cash = 999000; const d = await saveCode(); S.cash = c; save(); return d; }")
+        other = {'data': phone, 'saved_at': iso(), 'game_t': 99999, 'summary': {'t': 99999, 'day': 70, 'cash': 999000, 'boat': 'Telefonen', 'type': 'trebat', 'fleet': 1},
                  'base_rev': None, 'force': True, 'device': 'd_telefon', 'device_name': 'Telefonen'}
         put4(other); rev7 = DB['row']['rev']
         DB['prev_age'] = 600   # (the phone was last heard from ten minutes ago: the start does not wait for it to hand the game over)
         await pg.wait_for_timeout(50)
         # (the game here as played for minutes since it was last in step: the sync's time put back five minutes)
         await pg.evaluate("() => { save(); const k = syncKey(), s = JSON.parse(localStorage.getItem(k)); s.at -= 300000; localStorage.setItem(k, JSON.stringify(s)); }")
-        await pg.reload(); await pg.wait_for_selector('#cgCloud', timeout=240000)
-        g7 = await pg.evaluate("() => ({text:document.getElementById('cloudGate').innerText, here:!!document.getElementById('cgHere')})")
-        await pg.click('#cgCloud'); await pg.wait_for_function(READY, timeout=240000)
+        await pg.reload()
+        try: await pg.wait_for_selector('#cgCloud', timeout=120000)   # (before 02.12.2026 the clock picked the game here, and nobody was asked)
+        except Exception: pass
+        g7 = await pg.evaluate("() => { const g = document.getElementById('cloudGate'); return {text:g ? g.innerText : '', here:!!document.getElementById('cgHere'), cloud:!!document.getElementById('cgCloud')}; }")
+        if g7['cloud']:
+            async with pg.expect_navigation(timeout=120000): await pg.click('#cgCloud')   # (the account's game is loaded with the page anew)
+        await pg.wait_for_function(READY, timeout=240000)
         a7 = await pg.evaluate("({cash:S.cash, lostMark:Object.keys(localStorage).filter(k => k.startsWith('dsb_lost_'))})")
         check(g7['here'] and 'To spill på kontoen din' in g7['text'] and a7['cash'] == 999000 and not a7['lostMark'] and DB['row']['rev'] == rev7,
               '7. another device saved while the sign-in was gone here: at the next sign-in the player picks, and the account\'s game is had', {'g7': g7['text'][:160], 'a7': a7})
