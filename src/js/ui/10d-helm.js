@@ -25,7 +25,7 @@ const HUI = (() => {
   joy.addEventListener('pointermove', e => { if (!joy.hasPointerCapture(e.pointerId) || !S.helm) return; S.helm.rud = joyAt(e); show(); });
   const joyUp = e => { if (joy.hasPointerCapture(e.pointerId)) joy.releasePointerCapture(e.pointerId); if (S.helm) S.helm.rud = 0; show(); rest(joy); };
   joy.addEventListener('pointerup', joyUp); joy.addEventListener('pointercancel', joyUp);
-  btn.addEventListener('click', e => { e.stopPropagation(); const ok = btn.dataset.a === 'moor' ? helmMoor() : helmCast(); if (ok){ save(); if (typeof refreshAll === 'function') refreshAll(); } tick(); });
+  btn.addEventListener('click', e => { e.stopPropagation(); const ok = btn.dataset.a === 'moor' ? helmMoor() : !jobsHold() && helmCast(); if (ok){ save(); if (typeof refreshAll === 'function') refreshAll(); } tick(); });
   // the knobs where the helm is
   function show(){
     const h = S.helm || {thr:0, rud:0}, H = thr.clientHeight || 210;

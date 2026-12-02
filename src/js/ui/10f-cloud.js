@@ -579,6 +579,8 @@ function saveSum(o){
   // kroner, core/03-simulation.js saveWorth. A summary without them is one the check cannot read: the kroner are not checked on it, and
   // from 6.12.2026 the account is out of the lists until a save has them again, 20261130120000_cheat_shared.sql)
   try { if (typeof saveWorth === 'function' && (o.fleet || []).length) Object.assign(m, saveWorth(o)); } catch (e){}
+  // (01.12.2026: how far a new game has come in the opening, for the server's funnel, core/05-vessels.js openSum; Jonas «Tell fra lagringene»)
+  try { const op = typeof openSum === 'function' ? openSum(o, typeof TSTEPS !== 'undefined' ? TSTEPS.map(s => s.id) : []) : null; if (op) m.op = op; } catch (e){}
   return m;
 }
 function sumText(m){

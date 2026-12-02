@@ -60,6 +60,7 @@ def main():
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
+            if os.environ.get('SQL_DASH') == '0' and m.endswith('_admin_dash_cache.sql'): continue   # (01.12.2026: its checks seen red without the file)
             if os.environ.get('SQL_REN') == '0' and m.endswith('_nullstill_ren.sql'): continue   # (01.12.2026: its check seen red without the file)
             if os.environ.get('SQL_BOK') == '0' and m.endswith('_bokrevisjon.sql'): continue   # (steg 176: its checks seen red without the file)
             if os.environ.get('SQL_WORTH') == '0' and m.endswith('_cheat_worth.sql'): continue   # (HS5b: its checks seen red against the check of 10.11.2026)
@@ -925,6 +926,32 @@ def main():
         keys = ['overview', 'daily', 'heatmap', 'churn', 'rage', 'features', 'gear', 'boats', 'groundings', 'trips', 'economy', 'money', 'tech', 'geo']
         print(ok(all(k in D for k in keys) and D['overview']['players'] == 2 and D['overview']['sessions'] == 1 and D['rage']['share'] == 1 and D['trips']['avg_kr'] == 5400 and R['adminRead'] == '4'),
               'the admin with aal2 gets every panel of the dashboard and reads the tables', {k: D[k] for k in ('overview', 'rage', 'trips')})
+        # the dashboard worked out ahead (20261202090000_admin_dash_cache.sql, 01.12.2026): cron (as postgres) fills the cache, the admin
+        # gets the same answer from it with «spillere nå» counted live, an old cache or another window is worked out as before, and no
+        # player, aal1 or anon reads the cache or calls the two new functions
+        DC = {}
+        try:
+            sql("select public.admin_dash_refresh()")
+            strip = lambda d: {k: v for k, v in d.items() if k != 'generated'} | {'overview': {k: v for k, v in d['overview'].items() if k != 'active_now'}}
+            c1 = json.loads(sql("select public.admin_dashboard(30)", AD2, 'authenticated')); live = json.loads(sql("select public.admin_dashboard_calc(30)"))
+            DC['same'] = strip(c1) == strip(live); DC['gen'] = c1['generated'] == sql("select data ->> 'generated' from public.admin_dash_cache where days = 30")
+            n0 = c1['overview']['active_now']
+            sql("insert into public.players (id) values ('dash_live') on conflict do nothing")
+            sql("insert into public.sessions (id, player_id, started_at, last_beat) values (gen_random_uuid(), 'dash_live', now() - interval '1 minute', now())")
+            c2 = json.loads(sql("select public.admin_dashboard(30)", AD2, 'authenticated'))
+            DC['live'] = (n0, c2['overview']['active_now'], c2['generated'] == c1['generated'])
+            DC['w7'] = json.loads(sql("select public.admin_dashboard(7)", AD2, 'authenticated'))['days']
+            sql("update public.admin_dash_cache set at = now() - interval '20 minutes'")
+            DC['stale'] = json.loads(sql("select public.admin_dashboard(30)", AD2, 'authenticated'))['generated'] != c1['generated']
+            DC['no'] = [sql(q, who, role, expect_err=True)[0] for q, who, role in (
+                ("select count(*) from public.admin_dash_cache", AD2, 'authenticated'), ("select public.admin_dashboard_calc(30)", AD2, 'authenticated'),
+                ("select public.admin_dash_refresh()", AD2, 'authenticated'), ("select public.admin_dashboard(30)", AD1, 'authenticated'),
+                ("select public.admin_dashboard_calc(30)", {}, 'anon'), ("select public.admin_dashboard(30)", A, 'authenticated'))]
+        except Exception as e: DC['err'] = str(e)[:200]
+        sql("delete from public.sessions where player_id = 'dash_live'; delete from public.players where id = 'dash_live'")   # (the later checks count players)
+        print(ok(DC.get('same') and DC.get('gen') and DC.get('live', (0, 0, 0))[1] == DC.get('live', (0, 0, 0))[0] + 1 and DC.get('live', (0, 0, 0))[2]
+                 and DC.get('w7') == 7 and DC.get('stale') and all(DC.get('no') or [False])),
+              'the dashboard from the cache: the same panels as worked out live, its own time, «spillere nå» counted live, 7 days and an old cache worked out as before; no player, aal1 or anon reads the cache or calls the new functions', DC)
         print(ok(all(R[k][0] for k in ('anonTrunc', 'plTrunc', 'anonSave', 'anonSeq'))), "Supabase's default rights are taken back: no one empties the admin list, and the anonymous call no player function and touch no sequence", [R[k][1][:45] for k in ('anonTrunc', 'plTrunc', 'anonSave', 'anonSeq')])
         print(ok(R['pushBad'][0] and R['pushNoSub'] == '0' and R['pushPlan'] == '2' and all(R[k][0] for k in ('pushAnon', 'pushClaimPl', 'pushRead')) and R['pushClaim'] == '1/0' and R['pushReplan'] == '1/1'),
               'push: only the browsers\' push services; no plan without a subscription; only what is due within two days; players never read the tables or claim; the sender takes what is due once; a new plan replaces the old', {k: R[k] for k in ('pushNoSub', 'pushPlan', 'pushClaim', 'pushReplan')})
@@ -2652,6 +2679,33 @@ def main():
               'the invite link: a code of 8 for a registered player and the same each time, none for a guest; a new account hands it in once (upper case too), not its own, not an unknown, not an account older than 14 days; nothing before a landing', VR)
         print(ok(not VR.get('err') and VR.get('landed') == 1 and VR.get('twice') == 1 and VR.get('before') == ['ok', 2] and VR.get('cap') == [5, '1'] and VR.get('mine5') == [5, 5, 0] and VR.get('pend') == ['ref_haill'] * 5 and VR.get('c7') == 0 and VR.get('merged') == 1 and VR.get('read') and VR.get('buy')),
               'the invite link: the takk-haill when the friend lands (once), at once for a friend who had landed, five a month and the sixth marked over, a guest\'s landings brought over count, nothing to read or call or buy for a player', VR)
+        # the opening's funnel from the saves (20261201230000_apning.sql, core/05-vessels.js openSum; Jonas 01.12.2026 «Tell fra lagringene»):
+        # the accounts of the last days, those that never saved, the games with «op» step by step and per link; a game begun before is «old»;
+        # the first trip done stands for its steps; a bad landing count or link does not break it; only the admin with aal2 reads it
+        OP = {}
+        try:
+            sql("update public.players set created_at = now() - interval '60 days'")   # (the players made by the checks above are out of the window)
+            sql("insert into public.players (id) values ('user_01OP1'), ('user_01OP2'), ('user_01OP3'), ('user_01OP4'), ('user_01OP5'), ('user_01OP6')")
+            # (an account from before the first game with «op», inside the 14 days, that never saved: not a new one)
+            sql("insert into public.players (id, created_at) values ('user_01OP7', now() - interval '3 days')")
+            rows = [('user_01OP1', {'cash': 2000, 'op': {'tk': 0, 'pk': 0, 'mp': 0, 'ns': 0, 'n3': 0, 'st': [], 'f1': 0, 'ln': 0, 'dn': 0, 'fra': 'tt-a'}}),
+                    ('user_01OP2', {'cash': 2000, 'op': {'tk': 1, 'pk': 1, 'mp': 1, 'ns': 1, 'n3': 0, 'st': ['n1', 'nout'], 'f1': 0, 'ln': 0, 'dn': 0, 'fra': 'tt-a'}}),
+                    ('user_01OP3', {'cash': 9000, 'op': {'tk': 1, 'pk': 1, 'mp': 1, 'ns': 0, 'n3': 1, 'st': ['n1', 'nout', 'fish'], 'f1': 1, 'ln': 'x', 'dn': 0, 'fra': 'BAD LINK'}}),
+                    ('user_01OP4', {'cash': 50000, 'op': {'tk': 1, 'pk': 1, 'mp': 1, 'ns': 0, 'n3': 0, 'st': [], 'f1': 0, 'ln': 4, 'dn': 1}}),
+                    ('user_01OP5', {'cash': 7000})]
+            for pid, sm in rows:
+                sql("insert into public.saves (player_id, data, saved_at, summary) values ('%s', 'x', now(), '%s') on conflict (player_id) do update set summary = excluded.summary" % (pid, json.dumps(sm)))
+            R = json.loads(sql("select public.admin_opening(14)", AD2, 'authenticated'))
+            OP['r'] = {k: R.get(k) for k in ('accounts', 'nosave', 'old', 'saved', 'tk', 'pk', 'mp', 'naust', 'no3d', 'f1', 'ln1', 'ln3', 'dn')}
+            OP['st'] = [R['st'].get(k) for k in ('n1', 'nout', 'fish', 'goal')]
+            OP['fra'] = R.get('fra')
+            OP['no'] = [sql("select public.admin_opening(14)", A, 'authenticated', expect_err=True)[0], sql("select public.admin_opening(14)", AD1, 'authenticated', expect_err=True)[0],
+                        sql("select public.admin_opening(14)", {}, 'anon', expect_err=True)[0]]
+        except Exception as e:
+            OP['err'] = str(e)[:300]
+        print(ok(not OP.get('err') and OP.get('r') == {'accounts': 5, 'nosave': 1, 'old': 1, 'saved': 4, 'tk': 3, 'pk': 3, 'mp': 3, 'naust': 3, 'no3d': 1, 'f1': 2, 'ln1': 1, 'ln3': 1, 'dn': 1}
+                 and OP.get('st') == [3, 3, 2, 1] and OP.get('fra') == [{'fra': 'tt-a', 'n': 2, 'tk': 1, 'pk': 1, 'mp': 1, 'naust': 1, 'f1': 0, 'ln1': 0, 'dn': 0}] and all(OP.get('no') or [False])),
+              'the opening\'s funnel from the saves: the accounts of the last days (from the first game with «op»: an account from before that never saved is not new) and those that never saved, the games with «op» step by step and per link, a game begun before left out as «old», the first trip done stands for its steps, a bad count or link breaks nothing, only the admin with aal2 reads it', OP)
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:

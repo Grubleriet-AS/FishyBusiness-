@@ -344,6 +344,14 @@ function jigTierBack(type, n0, lv){
   for (let i = 1; i < lv; i++) kr += T[i].kr * over;
   return {lv, kr};
 }
+// what a boat's reels give back when her datasheet takes fewer than are aboard (ui/11-boot.js): the tiers by jigTierBack (the useless
+// ones for every reel, the rest for the reels that go ashore) and the reels over at their plain price. Before 02.12.2026 the reels went at
+// equipKr, which has the tiers in it (lvKr), so their tiers were paid twice (Julian 27.11.2026: 108 000 kr too much for three reels).
+// {lv, tierKr, over, reelKr}
+function jigAshore(type, n0, lv){
+  const B = n0 > 0 && lv > 1 ? jigTierBack(type, n0, lv) : {lv, kr:0}, over = Math.max(0, n0 - ((VESSELS[type] || {}).jukseMax || 0));
+  return {lv:B.lv, tierKr:B.kr, over, reelKr:EQUIP.jukse.price * over};
+}
 // the next tier, paid and aboard at once (no fitting: the crew takes them in hand)
 function tierBuy(k, lv){
   const gate = tierGate(k, lv); if (gate) return gate;

@@ -1,8 +1,23 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['jobb-021226', '02.12.2026', 'Arbeid på båten', 'Work on the boat', [
+       ['En jobb som venter på ledige folk eller på havn, sier det i stripa «Arbeid på båten». Tida står da stille i stedet for å telle ned og hoppe opp igjen.', 'A job waiting for free hands or for port says so in the «Work on the boat» strip. The time then stands still instead of counting down and jumping back.'],
+       ['«Kjør dit» og «Kast loss» venter til lasta og arbeidet i køen er ferdig, som «Start» gjør. Lasting og lossing blir ikke lenger med ut på sjøen.', '«Go there» and «Cast off» wait until the freight and the work in the queue are done, as «Start» does. Loading and landing no longer go to sea with the boat.'],
+    ]],
+    ['3d-nettbrett-021226', '02.12.2026', '3D på flere nettbrett', '3D on more tablets', [
+       ['På noen nettbrett startet ikke 3D-visningen. Nå starter den, og figurene om bord tegnes slik de var før der de nye ikke virker.', 'On some tablets the 3D view did not start. Now it does, and the people aboard are drawn as before where the new ones do not work.']
+    ]],
+    ['innbytte-021226', '02.12.2026', 'Innbytte og juksamaskiner', 'Trade-ins and jigging reels', [
+       ['Bytter du inn båten mot en med plass til færre juksamaskiner, tas de som ikke får plass, i land og betales tilbake. Kjøpsboksen sier det før du bekrefter.', 'When you trade in your boat for one with room for fewer jigging reels, the ones that do not fit are taken ashore and paid back. The purchase box says so before you confirm.'],
+       ['Er innbyttet verdt mer enn den nye båten, sier kjøpsboksen hva du får i mellomlegg.', 'When the trade-in is worth more than the new boat, the purchase box says what you get back.']
+    ]],
     ['fugler-011226', '01.12.2026', 'Sjøfugl over stimene', 'Seabirds over the schools', [
        ['Sjøfugl samler seg der makrell, sei og sild står nær overflaten: havsula stuper loddrett fra høyt oppe, krykkja og ternene står og dypper, og måkene plukker i overflaten og ligger på sjøen. Der fuglene er, er det mer fisk.', 'Seabirds gather where mackerel, saithe and herring stand near the surface: the gannet plunges straight down from high up, kittiwakes and terns hover and dip, and gulls pick at the surface and sit on the water. Where the birds are, there is more fish.'],
        ['Radaren viser fugleflokkene som små, flimrende ekko: kuppelen rundt 2,5 nm, den åpne antennen rundt 6 nm.', 'The radar shows the bird flocks as small, flickering echoes: the dome about 2.5 nm, the open array about 6 nm.']]],
+    ['fjell-011226', '01.12.2026', 'Fjellsidene', 'The mountainsides', [
+       ['Fjellsidene har ikke lenger virvlede, marmorerte mønstre eller striper nedover stupene.', 'The mountainsides no longer show swirling, marbled patterns or streaks down the cliffs.'],
+       ['Bakkens mønster har ikke lenger rette skjøter langs kartrutene.', 'The ground\'s pattern no longer has straight seams along the map grid.'],
+    ]],
     ['banken-011226', '01.12.2026', 'Banken: tydeligere lån, egenkapital og selskapsverdi', 'The bank: loans, equity and company worth made plainer', [
        ['Du kan betale ned et valgfritt beløp på lånet i Bank-appen, ikke bare 10 000 kr om gangen.', 'You can pay down any amount on the loan in the Bank app, not only 10 000 kr at a time.'],
        ['Sier banken nei fordi gjelda blir for stor, står det hvordan det er regnet og hvor mye du mangler.', 'When the bank says no because the debt would be too large, it says how it is counted and how much you are short.'],

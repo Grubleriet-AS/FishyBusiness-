@@ -180,16 +180,30 @@ begin
   if banned(pid()) then raise exception 'banned'; end if;
   return null;
 end $$;
-do $$ declare t text; begin
+-- (the tables are written by the game all the time: presence every 15 s. Each trigger is laid in a subtransaction with a short wait for
+-- its lock, and tried again when it meets a game's write in a deadlock or the wait runs out; 01.12.2026 the first release stopped on a
+-- deadlock on presence. A trigger already there is left as it is, so the file can run twice)
+do $$ declare t text; n int; begin
+  perform set_config('lock_timeout', '3s', true);
   foreach t in array array['saves', 'save_hist', 'landings', 'landing_q', 'catches', 'listings', 'bids', 'broker_ledger', 'broker_wish', 'km_wish',
     'lag_members', 'lag_posts', 'friend_req', 'friends', 'friend_codes', 'guestbook', 'hails', 'pub_greets', 'pub_rounds', 'names', 'profiles',
     'avatars', 'logos', 'berths', 'presence', 'lop_runs', 'lop_legs', 'tows', 'referrals', 'ref_codes', 'reg_claims', 'reg_held', 'reg_rights',
     'gear_sets', 'shared_marks', 'guest_links', 'news', 'purchases'] loop
-    if to_regclass('public.' || t) is not null then
-      execute format('drop trigger if exists ban_block on public.%I', t);
-      execute format('create trigger ban_block before insert or update on public.%I for each statement execute function public.ban_block()', t);
-    end if;
+    continue when to_regclass('public.' || t) is null;
+    continue when exists (select 1 from pg_trigger g where g.tgname = 'ban_block' and g.tgrelid = to_regclass('public.' || t));
+    n := 0;
+    loop
+      begin
+        execute format('create trigger ban_block before insert or update on public.%I for each statement execute function public.ban_block()', t);
+        exit;
+      exception when deadlock_detected or lock_not_available then
+        n := n + 1;
+        if n >= 20 then raise; end if;
+        perform pg_sleep(0.3 + random());
+      end;
+    end loop;
   end loop;
+  perform set_config('lock_timeout', '0', true);
 end $$;
 
 -- the game: is this account closed, why, and the warnings that count (U3)

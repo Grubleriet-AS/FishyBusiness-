@@ -2086,6 +2086,7 @@ body.vplot #hud{background:rgba(11,23,32,.78)!important}
 .js-t{min-width:5ch;text-align:right;font:700 16px/1.2 var(--sans);font-variant-numeric:tabular-nums}
 .js-b{grid-column:1 / -1;height:6px;border-radius:3px;background:var(--m-line,#D3DCDD);overflow:hidden}   /* (the track the line's colour: on the card's own second tone the bar at 0 % read as a divider, Gemini 13.11.2026) */
 .js-b i{display:block;height:100%;width:0;background:var(--m-link,#28507f)}
+.js-row.wait .js-t{color:var(--m-muted,#5B727C)}   /* (nobody on the job this minute: the time stands, jobTick) */
 .js-now{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:8px 0 0;padding:8px 0 0;border-top:1px solid var(--m-line,#D3DCDD)}
 .js-now .ph-btn{flex:0 0 auto;width:auto;margin:0;min-height:44px} .js-now .js-k{flex:1 1 180px} .js-now .shop-fine{flex:1 0 100%;margin:0}
 
