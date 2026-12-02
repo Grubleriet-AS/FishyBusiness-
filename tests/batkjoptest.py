@@ -95,6 +95,19 @@ async def main():
         t6 = r6['txt'] or ''
         print(ok(r6['debt'] in t6 and 'står som før' in t6 and 'teller pengene på kontoen fullt som egenkapital' in t6 and r6['sold'] and r6['got'] > 0 and r6['loan'] == 0),
               'the quota sale: the form says the loan stays and the money counts as equity; sold to the register, the money in the account and the loan as it was', r6)
+        # 4. a trade-in to a boat with room for fewer reels (Jonas 02.12.2026: «Betal dem tilbake»): kyst21 with eight reels at tier 3 for a
+        # sjark that takes five; the box says three go ashore and what they are paid back with, and the purchase pays it (price and tiers)
+        r4 = await pg.evaluate("""(() => { S.boat.type = 'kyst21'; applyVessel(); S.lic = null; S.loan = null; S.loanIN = null; S.equip.jukse = 8; S.equip.jukseLv = 3; S.jobs = []; S.cash = 1e6; S.sales = [{}, {}, {}];
+          const T = EQUIP.jukseLv.tiers, each = EQUIP.jukse.price + T[1].kr + T[2].kr, mx = VESSELS.sjark.jukseMax;
+          renderActs(); DOCK.open('fartoy'); const dr = document.getElementById('drawerBody'); const q = () => dr.querySelector('[data-pa=buy][data-k=sjark][data-ti="1"]');
+          const tap = sel => { const e = dr.querySelector(sel); if (e) e.click(); return !!e; };
+          tap('[data-pa=mksel]:not([data-k])'); tap('[data-pa=mktab][data-s=open]'); tap('[data-pa=mksel][data-k=sjark]:not([data-o])');
+          if (!q()) return {none:true, tabs:[...dr.querySelectorAll('[data-pa]')].slice(0, 12).map(e => e.dataset.pa + ':' + (e.dataset.k || e.dataset.s || ''))};
+          q().click(); const box = dr.querySelector('[data-boatconfirm]'), txt = box ? box.textContent : '', label = q().textContent;
+          const x = deal(VESSELS.sjark.price, mbValue(curVessel())), c0 = S.cash; q().click();
+          return {neg:x.cost < 0 && txt.includes('Du får ' + kr(-x.cost)) && !txt.includes('−') && label.includes('du får'), label, has:txt.includes((8 - mx) + ' tas i land') && txt.includes(kr((8 - mx) * each)), type:S.boat.type, n:S.equip.jukse, mx, got:Math.round(S.cash - c0), want:Math.round((8 - mx) * each - x.cost)}; })()""")
+        print(ok(r4.get('neg')), 'a trade-in worth more than the new boat: the box and the button say what she gets, not a minus', {k: r4.get(k) for k in ('neg', 'label')})
+        print(ok(r4.get('has') and r4.get('type') == 'sjark' and r4.get('n') == r4.get('mx') and r4.get('got') == r4.get('want')), 'trade-in to the sjark: the box says three reels go ashore and their price with the tiers, and the purchase pays it', {k: r4.get(k) for k in ('has', 'type', 'n', 'mx', 'got', 'want', 'none', 'tabs')})
         print(ok(not errs), 'no page errors', errs[:3])
         await br.close()
 asyncio.run(main())

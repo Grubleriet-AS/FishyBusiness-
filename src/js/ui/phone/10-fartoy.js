@@ -24,16 +24,19 @@
   function boatConfirmBox(x, type, months){
     const V = VESSELS[type] || {}, area = typeof lenArea === 'function' ? lenArea(V.len || 0) : [], m = x.loanNeed ? boatMonthly(x, months) : 0;
     return '<div class="ph-card chg chg-bad" data-boatconfirm="' + type + '"><h4>' + L('Før du kjøper', 'Before you buy') + '</h4><ul class="ph-list">' +
-      '<li>' + L('Du betaler ', 'You pay ') + kr(x.cost) + (x.payoff ? L(' (innbyttet innfrir først ' + kr(x.payoff) + ' av gjelda di)', ' (the trade-in first pays off ' + kr(x.payoff) + ' of your debt)') : '') + '.</li>' +
+      // (a trade-in worth more than the new boat: what she gets, not «Du betaler −5 150 000 kr», 02.12.2026)
+      '<li>' + (x.cost >= 0 ? L('Du betaler ', 'You pay ') + kr(x.cost) : L('Du får ', 'You get ') + kr(-x.cost) + L(' i mellomlegg', ' in between')) + (x.payoff ? L(' (innbyttet innfrir først ' + kr(x.payoff) + ' av gjelda di)', ' (the trade-in first pays off ' + kr(x.payoff) + ' of your debt)') : '') + '.</li>' +
       (x.loanNeed ? '<li>' + L('Lån: ', 'Loans: ') + kr(x.bankL) + L(' fra Kystbanken', ' from Kystbanken') + (x.inn && x.inL > 0 ? L(' og ' + kr(x.inL) + ' fra Kystfondet', ' and ' + kr(x.inL) + ' from Kystfondet') : '') + '. ' + L('Terminbeløp etter kjøpet: om lag ' + kr(m) + ' i måneden.', 'Monthly payment after the purchase: about ' + kr(m) + '.') + '</li>' : '<li>' + L('Ingen lån: du betaler alt selv.', 'No loans: you pay it all yourself.') + '</li>') +
       (x.inn && x.inL > 0 ? '<li>' + L('Toppfinansieringen fra Kystfondet gis bare én gang, på den første båten med egen kvote. Den brukes nå.', 'Kystfondet\'s top-up is given once only, on the first boat with a quota of your own. It is used now.') + '</li>' : '') +
       area.map(a => '<li>' + L(a.no, a.en) + ' <span class="ph-note">(' + a.ref + ')</span></li>').join('') +
+      // (02.12.2026) on a trade-in, the reels she has no room for go ashore and are paid back (switchVessel)
+      ((x.tiNet + x.payoff) > 0 && reelsOver(type) > 0 ? '<li>' + L('Den nye båten har plass til ' + (V.jukseMax || 0) + ' juksamaskiner. ' + reelsOver(type) + ' tas i land og betales tilbake med ' + kr(equipKr('jukse') * reelsOver(type)) + '.', 'The new boat has room for ' + (V.jukseMax || 0) + ' jigging reels. ' + reelsOver(type) + ' go ashore and are paid back with ' + kr(equipKr('jukse') * reelsOver(type)) + '.') + '</li>' : '') +
       '<li><b>' + L('Kjøpet kan ikke angres.', 'The purchase cannot be undone.') + '</b></li></ul></div>';
   }
   // a boat's buy button: the first tap asks (the box over it and «Bekreft kjøp · kr»), the second buys
   function boatBtn(key, attrs, label, x, type, months, cls, dis){
     const on = !dis && boatPendOn(key);
-    return (on ? boatConfirmBox(x, type, months) : '') + '<button class="ph-btn' + (on ? ' p' : cls || '') + '" ' + attrs + ' data-bk="' + key + '"' + (dis ? ' disabled' : '') + '>' + (on ? L('Bekreft kjøp · ', 'Confirm purchase · ') + kr(x.cost) : label) + '</button>';
+    return (on ? boatConfirmBox(x, type, months) : '') + '<button class="ph-btn' + (on ? ' p' : cls || '') + '" ' + attrs + ' data-bk="' + key + '"' + (dis ? ' disabled' : '') + '>' + (on ? L('Bekreft kjøp · ', 'Confirm purchase · ') + (x.cost >= 0 ? kr(x.cost) : L('du får ', 'you get ') + kr(-x.cost)) : label) + '</button>';
   }
   // why the bank says too little equity, in figures (the same sum as deal() in core/03-simulation.js): the share of the price it asks,
   // what the trade-in counts for once it has paid off the debt, what you have in the account and the savings, and the top-up
