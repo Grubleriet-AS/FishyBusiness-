@@ -425,11 +425,12 @@ function rulesAt(q){
   // it back) and the pots must be without escape vents. Closed 1-9 November 2026 in the box 71°09′-71°14′ N, 25°20′-26° E (§ 10).
   // (S6, steg 190, 02.12.2026) the Norway lobster in the crab pots set for it (KR in 10-gear.js), read on Lovdata 02.12.2026 (FOR-2021-12-23-3910):
   // no quota (HI; not in the participation regulation for 2026) and no limit on pots; § 47 nr. 22: 13 cm, measured from the tip of the
-  // rostrum to the back of the middle tail fan (§ 46); § 29: the pots set for it need the release opening of vedlegg 3c, and the escape
+  // rostrum to the back of the middle tail fan (§ 46); § 29: the pots set for it need the release opening of vedlegg 3c (read 02.12.2026:
+  // held shut by untreated cotton thread of at most 4 mm, opening to let a 10 cm cylinder through when it breaks), and the escape
   // vents are asked only of pots set for crab; § 18: tended at least every seventh day. § 27 (vessels over 21.5 m) speaks of king crab
   // «eller annen krabbe», not of the lobster. § 49 lets 15 % under the minimum size stay in a catch south of 62° N; the game lets all of them go
   if (sp === 'sjokreps' && (!gear || gear === 'teiner')){
-    if (krepsAv(lokOfCell(p), H) > 0) add('ok', 'kr47', 'Sjøkreps: ingen kvote og ingen grense for antall teiner. Minstemål 13 cm fra pannehornet til halen; mindre kreps slippes ut. Teiner satt for sjøkreps skal ha rømmingshull etter vedlegg 3c og røktes minst hver sjuende dag.', 'Norway lobster: no quota and no limit on pots. Minimum size 13 cm from the rostrum to the tail; smaller ones are let go. Pots set for Norway lobster must have a release opening as in annex 3c and be tended at least every seventh day.', 'Høstingsforskriften §§ 18, 29 og 47', RU_HF);
+    if (krepsAv(lokOfCell(p), H) > 0) add('ok', 'kr47', 'Sjøkreps: ingen kvote og ingen grense for antall teiner. Minstemål 13 cm fra pannehornet til halen; mindre kreps slippes ut. Teiner satt for sjøkreps skal ha rømmingshull lukket med bomullstråd (vedlegg 3c) og røktes minst hver sjuende dag.', 'Norway lobster: no quota and no limit on pots. Minimum size 13 cm from the rostrum to the tail; smaller ones are let go. Pots set for Norway lobster must have a release opening closed with cotton thread (annex 3c) and be tended at least every seventh day.', 'Høstingsforskriften §§ 18, 29 og 47', RU_HF);
   }
   if ((sp === 'krabbe' || sp === 'taskekrabbe') && (!gear || gear === 'teiner')){
     // høstingsforskriften § 27 (H3a, read 06.11.2026): no vessel over 21.5 m with pots for king crab «eller annen krabbe» within 4 nm of the

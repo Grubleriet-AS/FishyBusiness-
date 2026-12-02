@@ -128,11 +128,13 @@ const SPECIES = {
   // where it digs burrows; hi.no, read 02.12.2026). dep: the game's, best around 100 m (Møre's fjords; no depth for the pot fishery in
   // HI's pages), none shallower, a third left deeper. No quota (HI: «Det fastsettes ingen kvoter»; not in the participation regulation
   // for 2026) and no limit on pots; the minimum size 13 cm from the tip of the rostrum to the back of the tail (høstingsforskriften
-  // § 47 nr. 22, § 46). The weight at 13 cm (KREPS.kg) and the sizes are the game's estimate: no length-weight relation was read.
+  // § 47 nr. 22, § 46). The weight at 13 cm, 35 g (minKg): 13 cm total length is about 38-39 mm carapace (30 mm at 101 mm in Irish
+  // material) and W = 0.00020 CL^3.32 g for males, 0.00067 CL^2.96 for females (SW Ireland), 37 and 33 g; read in search results
+  // 02.12.2026, not in the papers themselves. size (60 g median, the pots take mostly males) is the game's.
   // pm: kr/kg by month in 2025 for boats under 28 m from the landing notes (fiske-arter.json meta krm; 198 kr/kg over the year), the
   // floor (cls) the year's lowest month: no minimum price was read. tail: after the brown crab in ALLSP, so no species' seed moves.
   sjokreps:{no:'Sjøkreps', en:'Norway lobster', shell:true, whole:true, tail:true, k:1, base:0.6, prod:1, dep:[100, 1, 0, 0.3], area:'kreps', av:[1,1,1,1,1,1,1,1,1,1,1,1],
-    pm:[223.21,195.68,200.99,203.53,200.46,202.68,198.65,168.81,184.64,188.88,203.5,239.29], sig:0.05, size:[0.06, 0.35], minKg:0.04, uh:1, cls:[[0, 168.8, 'Sjøkreps']], ref:0}
+    pm:[223.21,195.68,200.99,203.53,200.46,202.68,198.65,168.81,184.64,188.88,203.5,239.29], sig:0.05, size:[0.06, 0.35], minKg:0.035, uh:1, cls:[[0, 168.8, 'Sjøkreps']], ref:0}
 };
 // pmF (cod, haddock, saithe): the price of fish frozen at sea, by month, from the landing notes for 2025 from vessels of 28 m and over
 // (Fiskeridirektoratet, fangstdata 2025, NLOD; kroner a kilo round weight, the frozen lots only; November and December filled between
