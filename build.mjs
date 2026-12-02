@@ -5,7 +5,7 @@
 // /*@include(path)*/null so the source file still parses on its own; the whole placeholder is replaced. /*@text(path)*/null puts the file
 // in as a string literal instead (B2, 01.11.2026: fiske.json is read with JSON.parse the first time the fishing needs it; as an object
 // literal its 366 kB cost 51 ms at startup in Chromium, 73 ms with the CPU slowed four times).
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, statSync, existsSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, statSync, existsSync, rmSync, utimesSync } from 'node:fs';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -77,18 +77,23 @@ mkdirSync(dirname(OUT), {recursive:true});
 let page = html;
 // the data elements out of the page: each <script id="X" type="application/octet-stream" …>base64</script> becomes an empty element
 // with data-src="data/X-<hash>.bin" and the bytes go to that file; data/manifest.json lists them for the service worker's pruning
+// (a file with its hash in its name has one fixed mtime, HASHT, 02.12.2026, DTM D2: the upload is rsync -a, which compares size and mtime,
+// and every build copied the packs and the data files anew, so every roll-out wrote every pack again into neste/ and each edition on the server held its
+// own copy instead of a hard link to the last one, tools/server/utgave.py; with the detail map that was 1.8 GB an edition. The same
+// name is the same bytes, so the same mtime says nothing false)
+const HASHT = new Date('2026-01-01T00:00:00Z'), hashTime = f => utimesSync(f, HASHT, HASHT);
 const DATAOUT = join(DIST, 'data'); if (existsSync(DATAOUT)) rmSync(DATAOUT, {recursive:true});
 let dataFiles = [], dataBytes = 0;
 if (!ONE){
   mkdirSync(DATAOUT, {recursive:true});
   page = page.replace(/<script id="([^"]+)" type="application\/octet-stream"([^>]*)>([^<]*)<\/script>/g, (m, id, attrs, b64) => {
     const bytes = Buffer.from(b64.trim(), 'base64'), file = id + '-' + createHash('sha256').update(bytes).digest('hex').slice(0, 12) + '.bin';
-    writeFileSync(join(DATAOUT, file), bytes); dataFiles.push({id, file, bytes:bytes.length}); dataBytes += bytes.length;
+    writeFileSync(join(DATAOUT, file), bytes); hashTime(join(DATAOUT, file)); dataFiles.push({id, file, bytes:bytes.length}); dataBytes += bytes.length;
     // the app's files also compressed beside them (04.11.2026): Caddy serves an octet-stream as it is (its encode compresses only text,
     // JSON, wasm and the like), so the 66 MB went over the net uncompressed; with «file_server { precompressed br gzip }»
     // (tools/server/Caddyfile) the browser gets X.bin.br (19 MB in all) or X.bin.gz (24 MB) and sees X.bin. About 9 s in a build.
     if (PWA){ writeFileSync(join(DATAOUT, file + '.br'), brotliCompressSync(bytes, {params:{[ZC.BROTLI_PARAM_QUALITY]:9, [ZC.BROTLI_PARAM_SIZE_HINT]:bytes.length}}));
-      writeFileSync(join(DATAOUT, file + '.gz'), gzipSync(bytes, {level:9})); }
+      writeFileSync(join(DATAOUT, file + '.gz'), gzipSync(bytes, {level:9})); hashTime(join(DATAOUT, file + '.br')); hashTime(join(DATAOUT, file + '.gz')); }
     return `<script id="${id}" type="application/octet-stream"${attrs} data-src="data/${file}" data-b="${bytes.length}"></script>`;
   });
   writeFileSync(join(DATAOUT, 'manifest.json'), JSON.stringify({v:1, files:dataFiles}));
@@ -110,7 +115,7 @@ const MAPSRC = process.env.KYST_MAP || (existsSync(join(GAMEMAP, 'manifest.json'
 if (existsSync(MAPOUT)) rmSync(MAPOUT, {recursive:true});
 mkdirSync(MAPOUT, {recursive:true});
 let mapBytes = 0; const mapFiles = readdirSync(MAPSRC).filter(f => f.endsWith('.wasm') && (VECP || !f.startsWith('vec-')));
-for (const f of mapFiles){ copyFileSync(join(MAPSRC, f), join(MAPOUT, f)); mapBytes += statSync(join(MAPSRC, f)).size; }
+for (const f of mapFiles){ copyFileSync(join(MAPSRC, f), join(MAPOUT, f)); hashTime(join(MAPOUT, f)); mapBytes += statSync(join(MAPSRC, f)).size; }
 const mapMan = JSON.parse(readFileSync(join(MAPSRC, 'manifest.json'), 'utf8')); if (!VECP) mapMan.packs = mapMan.packs.filter(p => p.kind !== 'vec');
 writeFileSync(join(MAPOUT, 'manifest.json'), JSON.stringify(mapMan)); mapFiles.push('manifest.json');
 // the build's version (29.10.2026): the first 12 hex of the sha256 of the page and the map's manifest, the same the service worker's

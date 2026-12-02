@@ -4,7 +4,7 @@
 // and the open group's 10 t a year (J-191-2026 § 17) for a boat under 13 m with the owner aboard.
 export default function (t){
   const K = t.K;
-  t.eq(K.get('ALLSP').join(' '), 'torsk hyse sei lyr lange brosme uer kveite krabbe blakveite sild makrell snokrabbe taskekrabbe', 'ALLSP står i samme rekkefølge som før (taskekrabben sist, MK2)');
+  t.eq(K.get('ALLSP').join(' '), 'torsk hyse sei lyr lange brosme uer kveite krabbe blakveite sild makrell snokrabbe taskekrabbe sjokreps', 'ALLSP står i samme rekkefølge som før (taskekrabben fra MK2 og sjøkrepsen fra S6 sist)');
   t.ok(K.get('SP').includes('makrell') && K.get('PLAYSP').includes('makrell') && !K.get('SP').includes('sild') && !K.get('PLAYSP').includes('snokrabbe'), 'makrellen er spillerens art; silda og snøkrabben er havflåtens som før');
   const M = K.SPECIES.makrell; t.ok(M.whole && M.nostk && M.jig === 0.15, 'makrellen landes rund, har ingen lokal bestand, og vanlig juksa tar 0,15 av den');
   // the harp: the mackerel at its full, little else
