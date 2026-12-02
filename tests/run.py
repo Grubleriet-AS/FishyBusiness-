@@ -635,8 +635,9 @@ COVER['tests/kaiut.py'] = ['kaiut']; COVER['src/js/core/07-harbours.js'] = COVER
 
 COVER['tests/folk2fall.py'] = ['folk2fall']; COVER['src/js/view3d/18-setup.js'] = COVER.get('src/js/view3d/18-setup.js', []) + ['folk2fall']; D3 += ['folk2fall']   # the people's program falls back (02.12.2026)
 
-if __name__ == '__main__':
-    main()
 # DTM D1 (steg 185, 02.12.2026): the bake of the detail map from Kartverket's terrain model (tools/map/dtm.py), pure Python, no browser.
 # On lines of their own for the merges
 LITE += ['dtmbake']; COVER['tools/map/dtm.py'] = ['dtmbake']; COVER['tests/dtmbake.py'] = ['dtmbake']
+
+if __name__ == '__main__':
+    main()

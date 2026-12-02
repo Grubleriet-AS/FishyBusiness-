@@ -6,6 +6,7 @@
 #                dtm-<run number> with manifest.json, plan.json and the packs as dtm-packs-<i>.tar. 'only' (a list of tiles "tx,ty")
 #                makes it a trial on those tiles; 'compare' (n) measures n blocks a part at 10 m from the service against 5 m averaged.
 #   probe|fetch  the prototype (02.12.2026): looks for the service, or fetches dtm.json's areas as heights (release dtm.tgz)
+#   geo          the GeoTIFF's place against the box asked (dtm.py geo), no release
 # The terms of the service (the licence) are printed first in every run. Read the log with
 #   gh api repos/<owner>/<repo>/actions/runs/<id>/logs > logs.zip
 name: DTM til detaljkartet
@@ -131,5 +132,6 @@ jobs:
         run: |
           python3 tools/map/dtm.py join dtm
           TAG=dtm-${{ github.run_number }}
-          gh release create "$TAG" dtm/manifest.json dtm/plan.json dtm/dtm-packs-*.tar --target "${{ github.sha }}" --title "DTM $TAG" \
+          TARS=$(ls dtm/dtm-packs-*.tar 2>/dev/null || true)
+          gh release create "$TAG" dtm/manifest.json dtm/plan.json $TARS --target "${{ github.sha }}" --title "DTM $TAG" \
             --notes "Detaljkartet fra Kartverkets terrengmodell, laget dtm (tools/map/dtm.py), commit ${{ github.sha }}. Kilde: © Kartverket, Nasjonal høydemodell, digital terrengmodell (Geonorge WCS wcs.hoyde-dtm-nhm-25833), lisens CC BY 4.0. ${{ needs.plan.outputs.mark }}"
