@@ -1683,11 +1683,11 @@ def main():
         RY['anonNo'] = [sql("select has_function_privilege('anon', 'public.%s', 'execute')" % f) == 'f' for f in ('guest_claim()', 'guest_merge(text)', 'push_plan(jsonb)', 'admin_cash_flags(int)', 'admin_tur_share(int)', 'saves_cash_check()')]
         RY['authYes'] = [sql("select has_function_privilege('authenticated', 'public.%s', 'execute')" % f) == 't' for f in ('guest_claim()', 'guest_merge(text)', 'push_plan(jsonb)', 'admin_cash_flags(int)', 'admin_tur_share(int)')]
         RY['anonList'] = sql("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prosecdef and has_function_privilege('anon', p.oid, 'execute')")
-        RY['anonTab'] = [sql("select count(*) from public.%s" % tb, {}, 'anon', expect_err=True)[0] for tb in ('berths', 'cash_flags', 'sponsors', 'sponsor_placements', 'open_steps')]
+        RY['anonTab'] = [sql("select count(*) from public.%s" % tb, {}, 'anon', expect_err=True)[0] for tb in ('berths', 'cash_flags', 'sponsors', 'sponsor_placements')]
         RY['anonYes'] = sql("select jsonb_typeof(public.sp_now())", {}, 'anon')
         print(ok(RY['err'][0] == RY['err'][1] and RY['err'][0] < 400 and RY['perf'][0] == RY['perf'][1] and RY['perf'][0] < NP and RY['ev'] == 'big={} small={"x": 1}'
-                 and RY['bSeen'] == [1, 0] and RY['bTake'] == 'ok' and RY['bBack'] == 'taken' and all(RY['anonNo']) and all(RY['authYes']) and RY['anonList'] == 'brems_tall,sp_now,sp_paint,tm_error,tm_perf,tm_step' and all(RY['anonTab']) and RY['anonYes'] == 'array'),
-              "without a sign-in the errors and the frame rate stop at a ceiling that grows with the active players; an event's data has a size; a guest's berth gives way to an account and is not shown to it; anon runs only tm_error, tm_perf, sp_now, sp_paint (a paint design's colours, steg 44), brems_tall (the emergency brake's counts, live-drift fase 4) and tm_step (the opening's anonymous count, 01.12.2026) (Ø6 funn 9, 10, 12)", RY)
+                 and RY['bSeen'] == [1, 0] and RY['bTake'] == 'ok' and RY['bBack'] == 'taken' and all(RY['anonNo']) and all(RY['authYes']) and RY['anonList'] == 'brems_tall,sp_now,sp_paint,tm_error,tm_perf' and all(RY['anonTab']) and RY['anonYes'] == 'array'),
+              "without a sign-in the errors and the frame rate stop at a ceiling that grows with the active players; an event's data has a size; a guest's berth gives way to an account and is not shown to it; anon runs only tm_error, tm_perf, sp_now, sp_paint (a paint design's colours, steg 44) and brems_tall (the emergency brake's counts, live-drift fase 4) (Ø6 funn 9, 10, 12)", RY)
         # Ø16 (20261105160000_rt_ticket.sql): the real-time relay's ticket. Without the secret in Vault it refuses; with it, a ticket of
         # «1.<id>.<guest>.<expiry>.<nonce>.<hmac>» signed with the secret (checked here as the relay checks it), the public id pos_world
         # gives, the guest flag for a guest, 60 s, a new nonce each time; anon cannot ask, nor a player who is not there
@@ -2652,26 +2652,33 @@ def main():
               'the invite link: a code of 8 for a registered player and the same each time, none for a guest; a new account hands it in once (upper case too), not its own, not an unknown, not an account older than 14 days; nothing before a landing', VR)
         print(ok(not VR.get('err') and VR.get('landed') == 1 and VR.get('twice') == 1 and VR.get('before') == ['ok', 2] and VR.get('cap') == [5, '1'] and VR.get('mine5') == [5, 5, 0] and VR.get('pend') == ['ref_haill'] * 5 and VR.get('c7') == 0 and VR.get('merged') == 1 and VR.get('read') and VR.get('buy')),
               'the invite link: the takk-haill when the friend lands (once), at once for a friend who had landed, five a month and the sixth marked over, a guest\'s landings brought over count, nothing to read or call or buy for a player', VR)
-        # the opening's anonymous count (20261201230000_steg.sql, src/js/steg.js; Jonas 01.12.2026): anon adds 1 per day, step, kind of
-        # browser and link, and nothing about who; an unknown step, a bad browser or a bad link is thrown away or made safe; past 200 links
-        # in a day the rest count as «annet»; nobody but the admin with aal2 reads it, and nobody reads the table
-        ST = {}
+        # the opening's funnel from the saves (20261201230000_apning.sql, core/05-vessels.js openSum; Jonas 01.12.2026 «Tell fra lagringene»):
+        # the accounts of the last days, those that never saved, the games with «op» step by step and per link; a game begun before is «old»;
+        # the first trip done stands for its steps; a bad landing count or link does not break it; only the admin with aal2 reads it
+        OP = {}
         try:
-            for a in (("page", "tiktok", "tt-trailer"), ("page", "tiktok", "tt-trailer"), ("new", "web", ""), ("t_cast1", "web", "TT-Trailer"), ("hack", "web", ""), ("t_mine_egne", "web", ""), ("new", "x' or 1=1", "a b;c")):
-                sql("select public.tm_step(%s, %s, %s)" % tuple("'" + v.replace("'", "''") + "'" for v in a), {}, 'anon')
-            ST['rows'] = sql("select string_agg(step || '/' || via || '/' || src || '=' || n, ',' order by step, via, src) from public.open_steps")
-            ST['cols'] = sql("select string_agg(column_name, ',' order by ordinal_position) from information_schema.columns where table_schema = 'public' and table_name = 'open_steps'")
-            sql("select public.tm_step('page', 'web', 'l' || g) from generate_series(1, 205) g", {}, 'anon')
-            ST['cap'] = [sql("select count(distinct src) from public.open_steps"), sql("select coalesce(sum(n), 0) from public.open_steps where src = 'annet'")]
-            ST['adm'] = sql("select jsonb_array_length(public.admin_steps(14))", AD2, 'authenticated')
-            ST['no'] = [sql("select public.admin_steps(14)", A, 'authenticated', expect_err=True)[0], sql("select public.admin_steps(14)", AD1, 'authenticated', expect_err=True)[0],
-                        sql("select public.admin_steps(14)", {}, 'anon', expect_err=True)[0], sql("select count(*) from public.open_steps", A, 'authenticated', expect_err=True)[0],
-                        sql("select count(*) from public.open_steps", {}, 'anon', expect_err=True)[0]]
+            sql("update public.players set created_at = now() - interval '60 days'")   # (the players made by the checks above are out of the window)
+            sql("insert into public.players (id) values ('user_01OP1'), ('user_01OP2'), ('user_01OP3'), ('user_01OP4'), ('user_01OP5'), ('user_01OP6')")
+            # (an account from before the first game with «op», inside the 14 days, that never saved: not a new one)
+            sql("insert into public.players (id, created_at) values ('user_01OP7', now() - interval '3 days')")
+            rows = [('user_01OP1', {'cash': 2000, 'op': {'tk': 0, 'pk': 0, 'mp': 0, 'ns': 0, 'n3': 0, 'st': [], 'f1': 0, 'ln': 0, 'dn': 0, 'fra': 'tt-a'}}),
+                    ('user_01OP2', {'cash': 2000, 'op': {'tk': 1, 'pk': 1, 'mp': 1, 'ns': 1, 'n3': 0, 'st': ['n1', 'nout'], 'f1': 0, 'ln': 0, 'dn': 0, 'fra': 'tt-a'}}),
+                    ('user_01OP3', {'cash': 9000, 'op': {'tk': 1, 'pk': 1, 'mp': 1, 'ns': 0, 'n3': 1, 'st': ['n1', 'nout', 'fish'], 'f1': 1, 'ln': 'x', 'dn': 0, 'fra': 'BAD LINK'}}),
+                    ('user_01OP4', {'cash': 50000, 'op': {'tk': 1, 'pk': 1, 'mp': 1, 'ns': 0, 'n3': 0, 'st': [], 'f1': 0, 'ln': 4, 'dn': 1}}),
+                    ('user_01OP5', {'cash': 7000})]
+            for pid, sm in rows:
+                sql("insert into public.saves (player_id, data, saved_at, summary) values ('%s', 'x', now(), '%s') on conflict (player_id) do update set summary = excluded.summary" % (pid, json.dumps(sm)))
+            R = json.loads(sql("select public.admin_opening(14)", AD2, 'authenticated'))
+            OP['r'] = {k: R.get(k) for k in ('accounts', 'nosave', 'old', 'saved', 'tk', 'pk', 'mp', 'naust', 'no3d', 'f1', 'ln1', 'ln3', 'dn')}
+            OP['st'] = [R['st'].get(k) for k in ('n1', 'nout', 'fish', 'goal')]
+            OP['fra'] = R.get('fra')
+            OP['no'] = [sql("select public.admin_opening(14)", A, 'authenticated', expect_err=True)[0], sql("select public.admin_opening(14)", AD1, 'authenticated', expect_err=True)[0],
+                        sql("select public.admin_opening(14)", {}, 'anon', expect_err=True)[0]]
         except Exception as e:
-            ST['err'] = str(e)[:300]
-        print(ok(not ST.get('err') and ST.get('rows') == 'new/web/=2,page/tiktok/tt-trailer=2,t_cast1/web/tt-trailer=1' and ST.get('cols') == 'd,step,via,src,n'
-                 and ST.get('cap') == ['201', '7'] and int(ST.get('adm') or 0) >= 4 and all(ST.get('no') or [False])),
-              'the opening\'s anonymous count: anon adds 1 per day, step, browser and link and keeps nothing about who; an unknown step (also one dressed as a step of the first trip) is thrown away, a bad browser is «web», a bad link is empty, a link is lower case; past 200 links a day the rest are «annet»; only the admin with aal2 reads it', ST)
+            OP['err'] = str(e)[:300]
+        print(ok(not OP.get('err') and OP.get('r') == {'accounts': 5, 'nosave': 1, 'old': 1, 'saved': 4, 'tk': 3, 'pk': 3, 'mp': 3, 'naust': 3, 'no3d': 1, 'f1': 2, 'ln1': 1, 'ln3': 1, 'dn': 1}
+                 and OP.get('st') == [3, 3, 2, 1] and OP.get('fra') == [{'fra': 'tt-a', 'n': 2, 'tk': 1, 'pk': 1, 'mp': 1, 'naust': 1, 'f1': 0, 'ln1': 0, 'dn': 0}] and all(OP.get('no') or [False])),
+              'the opening\'s funnel from the saves: the accounts of the last days (from the first game with «op»: an account from before that never saved is not new) and those that never saved, the games with «op» step by step and per link, a game begun before left out as «old», the first trip done stands for its steps, a bad count or link breaks nothing, only the admin with aal2 reads it', OP)
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:

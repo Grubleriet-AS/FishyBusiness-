@@ -22,16 +22,15 @@ function tutAt(){
 const tutHome = () => portById(S.home || HOME0) || PORTS[0];
 // a step done (the guide's funnel, docs/onboarding.md point 6): the real seconds it took since the step before go to the cloud as
 // tut_step; a step settled by a later one (settle) took no time of its own
-// (each step is also counted anonymously, js/steg.js: «t_» and the step's id, for every new player and not only those who consented)
-function tutEv(k, settle){ if (typeof DSB_STEP === 'function') DSB_STEP('t_' + k); if (typeof cloudEv !== 'function') return; const s = settle ? 0 : Math.round((Date.now() - (S.tut.pAt || Date.now())) / 1000), r = S.tut.reg || null; cloudEv('tut_step', settle ? {id:k, s:0, settled:true, r} : {id:k, s:Math.max(0, Math.min(s, 86400)), r}); }
+function tutEv(k, settle){ if (typeof cloudEv !== 'function') return; const s = settle ? 0 : Math.round((Date.now() - (S.tut.pAt || Date.now())) / 1000), r = S.tut.reg || null; cloudEv('tut_step', settle ? {id:k, s:0, settled:true, r} : {id:k, s:Math.max(0, Math.min(s, 86400)), r}); }
 // the time to the first fish (Onboarding 2, O0, docs/planer/onboarding-2.md): the real seconds between two moments of the opening
 // (S.tut.T: take, the letter's «Ta over»; pick, «Start her»; map, the start's map in), null where one is missing (a game begun before)
 const tutSec = (a, b) => a && b && b >= a ? Math.min(Math.round((b - a) / 1000), 86400) : null;
 // once: how long the start's map and the naust took after the place was picked (naust null without the room: no 3D, given up)
-function tutLoadEv(room){ if (S.tut.m.loadEv) return; S.tut.m.loadEv = 1; if (typeof DSB_STEP === 'function') DSB_STEP(room ? 'naust' : 'no3d'); if (typeof cloudEv !== 'function') return; const T = S.tut.T || {}, now = Date.now();
+function tutLoadEv(room){ if (S.tut.m.loadEv) return; S.tut.m.loadEv = 1; if (typeof cloudEv !== 'function') return; const T = S.tut.T || {}, now = Date.now();
   cloudEv('tut_load', {r:S.tut.reg || null, home:S.home || null, letter:tutSec(T.take, T.pick), map:tutSec(T.pick, T.map), naust:room ? tutSec(T.pick, now) : null}); }
 // once: the first fish aboard, the real seconds from the letter's «Ta over» (s) and from taking over the boat (sBoat)
-function tutFishEv(){ if (S.tut.m.fish1) return; S.tut.m.fish1 = S.t || 1; if (typeof DSB_STEP === 'function') DSB_STEP('catch1'); if (typeof cloudEv !== 'function') return; const T = S.tut.T || {}, now = Date.now();
+function tutFishEv(){ if (S.tut.m.fish1) return; S.tut.m.fish1 = S.t || 1; if (typeof cloudEv !== 'function') return; const T = S.tut.T || {}, now = Date.now();
   cloudEv('tut_fish', {r:S.tut.reg || null, home:S.home || null, s:tutSec(T.take, now), sBoat:tutSec(S.tut.t0, now)}); }
 function tutMark(k){ if (!tutOn() || S.tut.m[k]) return; tutEv(k); S.tut.m[k] = S.t || 1; S.tut.pAt = Date.now(); save(); }
 function tutSettle(k){ if (S.tut.m[k]) return; tutEv(k, true); S.tut.m[k] = S.t || 1; }
@@ -254,7 +253,7 @@ function tutNormKg(sale){
   const kg = Math.max(0, ls.lines.reduce((a, r) => a + (r.kg || 0), 0) - (F.top || 0)), h = F.m >= 1 ? F.m / 60 : TUT_FISH_H;
   return Math.round(kg * Math.max(0, (F.d - F.t) / F.d) / h / 10) * 10;
 }
-function tutFinish(){ if (typeof DSB_STEP === 'function') DSB_STEP('done'); if (S.tut && S.tut.m && !S.tut.m.free_ice) S.iceFree = 1; if (typeof cloudEv === 'function' && S.tut && S.tut.t0) cloudEv('tut_done', {s:Math.round((Date.now() - S.tut.t0) / 1000), r:S.tut.reg || null, home:S.home || null}); try { const n = tutNormKg(); if (n != null && typeof cloudEv === 'function') cloudEv('tut_norm', {n}); } catch (e){ console.error(e); } S.tut = 0; log('Første tur er fullført. Nå er du din egen skipper.', 'The first trip is done. Now you are your own skipper.'); save(); tutUpdate(); if (typeof refreshAll === 'function') refreshAll(); S.pushWait = 1; }
+function tutFinish(){ if (S.tut && S.tut.m && !S.tut.m.free_ice) S.iceFree = 1; if (typeof cloudEv === 'function' && S.tut && S.tut.t0) cloudEv('tut_done', {s:Math.round((Date.now() - S.tut.t0) / 1000), r:S.tut.reg || null, home:S.home || null}); try { const n = tutNormKg(); if (n != null && typeof cloudEv === 'function') cloudEv('tut_norm', {n}); } catch (e){ console.error(e); } S.tutDone = S.t || 1; if (S.tut && S.tut.m && S.tut.m.naustGaveUp) S.tutNo3d = 1; S.tut = 0; log('Første tur er fullført. Nå er du din egen skipper.', 'The first trip is done. Now you are your own skipper.'); save(); tutUpdate(); if (typeof refreshAll === 'function') refreshAll(); S.pushWait = 1; }
 function tutScrollSlip(){ const v = $('drawerBody'), t = v && v.querySelector('.slipt'); if (t) v.scrollTop = Math.max(0, t.offsetTop - 60); }
 // what the guide lets the player do on each step; the rest waits until the first trip is done
 const TUT_ALLOW = {start:['cast1', 'cast2'], waypoint:['route1', 'fish2', 'route2'], sell:['land']};

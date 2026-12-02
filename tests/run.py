@@ -329,8 +329,8 @@ COVER['tests/csptest.py'] = ['csptest']; COVER['tests/_env.py'] = COVER.get('tes
 COVER['tools/server/Caddyfile'] = COVER.get('tools/server/Caddyfile', [])
 for _f in ('build.mjs', 'src/js/errtrap.js', 'src/data/cloud.json', 'src/index.html'):
     COVER[_f] = COVER.get(_f, []) + ['csptest']
-# the opening's anonymous count (01.12.2026): the script at the top of the page, its migration, and the game's steps in the guest's start
-COVER['src/js/steg.js'] = ['guesttest', 'csptest', 'cloudtest']; COVER['supabase/migrations/20261201230000_steg.sql'] = ['sqltest']
+# the opening's funnel from the saves (01.12.2026): the server's sum for admin (and the summary the game sends, guesttest, cloudtest)
+COVER['supabase/migrations/20261201230000_apning.sql'] = ['sqltest']; COVER['tests/unit/apning.test.mjs'] = []
 COVER['src/js/ui/10f-cloud.js'] = COVER.get('src/js/ui/10f-cloud.js', []) + ['guesttest']
 
 # L1c (11.11.2026): the save gate. savestest starts the fixture's saves (tests/saves-fixture/, or the real ones tools/saves/fetch.py

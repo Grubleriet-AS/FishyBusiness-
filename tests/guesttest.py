@@ -21,9 +21,8 @@ window.DSB_AUTHKIT = {createClient: async () => ({getUser: () => (window.__noUse
   signIn: () => { window.__signIn = 1; }, signUp: () => { window.__signUp = 1; }, signOut: () => {}})};""" % json.dumps(CFG)
 
 
-async def page(br, calls, replies, init='', storage=None):
-    # (storage: the device's storage from an earlier page, for a player who comes back)
-    ctx = await br.new_context(viewport={'width': 1100, 'height': 800}, storage_state=storage); pg = await ctx.new_page(); errs = []
+async def page(br, calls, replies, init=''):
+    ctx = await br.new_context(viewport={'width': 1100, 'height': 800}); pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.add_init_script(STUB + init)
     async def handle(route):
@@ -45,27 +44,18 @@ async def main():
         # 1. a new player: no gate, an anonymous sign-in, and the cloud with the guest's token
         calls = []; replies = {'tm_hello': {'consent': None, 'owned': []}, 'guest_claim': '"code_abc"', 'save_put2': {'ok': True, 'saved_at': '2026-10-06T10:00:00Z'}}
         ctx, pg, errs = await page(br, calls, replies, "window.__noUser = 1;")
-        # (by a link from a video, ?fra=: the opening's anonymous count, js/steg.js, sends «page» with it at the top of the page)
+        # (by a link from a video, ?fra=: the opening's funnel from the saves keeps it in the game, core/05-vessels.js fraOf, openSum)
         await boot(pg, GAME.replace('index.html#', 'index.html?fra=TT-Test_1#'))
         st = await pg.evaluate("({gate:!!document.getElementById('cloudGate'), guest:CLOUD.guest === true, id:CLOUD.user && CLOUD.user.id, on:CLOUD.on})")
         hello = [c for c in calls if c[0] == 'tm_hello']
         check(not st['gate'] and st['guest'] and st['id'] == 'g-1' and st['on'] and any(c[0] == 'signup' for c in calls) and hello and hello[0][2] == 'Bearer gtok',
               'a new player starts at once as a guest: no gate, an anonymous sign-in, and the cloud with the guest\'s token', st)
-        # the opening's anonymous count (js/steg.js, supabase/migrations/20261201230000_steg.sql; Jonas 01.12.2026): the link's visit, the new
-        # game and the guest's account, each once, with the link made safe and the browser «web», and nothing about who: no token, no id
-        stp = [(c[1].get('k'), c[1].get('w'), c[1].get('s'), c[2], sorted(c[1])) for c in calls if c[0] == 'tm_step']
-        ks = [x[0] for x in stp]
-        check(ks[:3] == ['page', 'new', 'guest'] and len(ks) == len(set(ks)) and all(x[1] == 'web' and x[2] == 'tt-test1' and x[3] == '' and x[4] == ['k', 's', 'w'] for x in stp),
-              'the anonymous count: the visit by the link, the new game and the guest\'s account are counted once each, with the link (lower case, safe) and the browser, and no token or id', stp)
-        # the same guest back on the same device (the game and the guest kept): not a new game and no new guest, only the link's visit again
-        await pg.wait_for_function("!!localStorage.getItem('dsb_guest')", timeout=15000)
-        calls2 = []; ctx2, pg2, errs2 = await page(br, calls2, replies, "window.__noUser = 1;", await ctx.storage_state())
-        # (a player who comes back gets no start screen: the game goes on at once, so the wait is for the cloud to have the guest again)
-        pg2.set_default_timeout(120000); await pg2.goto(GAME.replace('index.html#', 'index.html?fra=TT-Test_1#'))
-        await pg2.wait_for_function("typeof CLOUD !== 'undefined' && CLOUD.on && CLOUD.guest === true && !!CLOUD.user", timeout=90000); await pg2.wait_for_timeout(3000)
-        ks2 = [c[1].get('k') for c in calls2 if c[0] == 'tm_step']; back = await pg2.evaluate("({guest:CLOUD.guest === true, id:CLOUD.user && CLOUD.user.id})")
-        check(ks2 == ['page'] and back['guest'] and back['id'] == 'g-1' and errs2 == [], 'the anonymous count: a guest who comes back is the same guest and is not counted as a new game or a new guest again', {'steps': ks2, 'back': back, 'errs': errs2})
-        await ctx2.close()
+        # the opening's funnel from the saves (supabase/migrations/20261201230000_apning.sql; Jonas 01.12.2026 «Tell fra lagringene»): the new game
+        # is marked and keeps the link it came by, and the summary every save carries says how far it has come; nothing else is sent for it
+        op = await pg.evaluate("({op:S.op, fra:S.fra, sum:saveSum(S).op, old:saveSum(Object.assign({}, S, {op:undefined})).op === undefined})")
+        check(op['op'] == 1 and op['fra'] == 'tt-test1' and (op['sum'] or {}).get('fra') == 'tt-test1' and sorted(op['sum'] or {}) == ['dn', 'f1', 'fra', 'ln', 'mp', 'n3', 'ns', 'pk', 'st', 'tk'] and op['old']
+              and not any(c[0] == 'tm_step' for c in calls),
+              'the opening\'s funnel: a new game by a link keeps the link (lower case, safe), the save\'s summary says how far it has come, a game begun before sends nothing for it', op)
         # 2. one landing left: a card that says so, with «Senere» (after the statistics question, which comes first and is answered here)
         try: await pg.wait_for_selector('#cgNo', timeout=8000); await pg.click('#cgNo')
         except Exception: pass

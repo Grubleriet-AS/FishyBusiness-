@@ -89,9 +89,8 @@ function showLetter(done){
   const wait = ms => new Promise(r => setTimeout(r, D(ms)));
   const anim = (el, kf, o) => el.animate(kf, Object.assign({fill:'forwards'}, o, {duration:D(o.duration)})).finished;
   let opened = false;
-  if (typeof DSB_STEP === 'function') DSB_STEP('envelope');   // the opening's anonymous count (js/steg.js): the envelope on the screen
   env.addEventListener('click', async () => {
-    if (opened) return; opened = true; if (typeof DSB_STEP === 'function') DSB_STEP('opened'); hint.classList.remove('on'); env.classList.add('still'); letterSound('lift');
+    if (opened) return; opened = true; hint.classList.remove('on'); env.classList.add('still'); letterSound('lift');
     // turn it over
     await anim(env, [{transform:'perspective(1200px) rotate(-4deg) rotateY(0)'}, {transform:'perspective(1200px) rotate(-2deg) rotateY(90deg) scale(1.04)'}], {duration:330, easing:'ease-in'});
     letterSound('flip'); env.hidden = true; back.hidden = false; layout();
@@ -119,8 +118,8 @@ function showLetter(done){
     setTimeout(() => { go.hidden = false; requestAnimationFrame(() => go.classList.add('on')); go.focus({preventScroll:true}); }, D(1400));
   });
   go.addEventListener('click', async () => {
-    go.disabled = true; letterSound('fold'); if (typeof DSB_STEP === 'function') DSB_STEP('take');
-    if (typeof S !== 'undefined' && S && !S.intro) S.tutT = {take:Date.now()};   // the first trip's clock (07b-first-trip.js tutLoadEv, tutFishEv)
+    go.disabled = true; letterSound('fold');
+    if (typeof S !== 'undefined' && S && !S.intro) S.tutT = Object.assign({}, S.tutT || {}, {take:Date.now()});   // the first trip's clock (07b-first-trip.js tutLoadEv, tutFishEv)
     if (app) app.style.visibility = ''; await anim(sc, [{opacity:1}, {opacity:0}], {duration:900, easing:'ease-in'});
     removeEventListener('resize', layout); if (app) app.style.visibility = ''; sc.remove(); done();
   });
