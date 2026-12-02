@@ -114,7 +114,9 @@ Releasen er **`dtm-16`**, pinnet som `"dtm"` i `tools/map/kart-release.json`. De
 Systemdokumentet er `docs/systemer/kart-og-terreng.md` 4.6g.
 
 - **Bygget:** `release.py fetch_dtm` og `game.py` tar pakkene fra `dtm-16` og laget inn i bygget for hele kysten. Lasteren (`core/01b-mapdata.js`) kjenner `u8x3p`, legger pakkene under blokka og leser dem bare gjennom `dtmBlock` og `dtmAt`, uten å telle noe i `MAPD.miss`.
-- **Hentingen** (`dtmStream`): pakkene innen 6 km, bare på Høy og Ultra (B1). Pakkene går ikke i IndexedDB, og service workeren holder de 200 nyeste.
+- **Hentingen** (`dtmStream`): pakkene innen 6 km, bare på Høy og Ultra (B1). Pakker lenger unna enn 15 km slippes fra minnet, og pakkene går ikke i IndexedDB. En pakke som ikke kommer, logges som feil én gang og prøves igjen etter to minutter.
+- **Høy risiko i en egen PR til Jonas:** taket i service workeren (de 200 nyeste) og `KYST_DTM=0` for datakjøringene som ikke trenger laget (`autonav`, `ferje`, `mottak`, `regler`). Begge deler (`src/pwa/` og `.github/`) har høy risiko i `tools/ci/risiko.py`.
+- **Utrullingen:** filene med hash i navnet får en fast mtime i bygget, så `rsync -a` ikke skriver dem på nytt hver gang og utgavene på serveren deler pakkene som harde lenker. Uten det ville hver utgave hatt sin egen kopi på 1,8 GB.
 - **Målt:**
   - **Hentet per sted** (regnet for hele kysten etter regelen): median 3,1 MB, 95. persentil 6,3 MB, høyst 13,2 MB. Bergen 7,6 MB, Finnsnes 4,3, Hammerfest 3,3, Reine 3,1 og Ålesund 3,9.
   - **I nettleseren ved Finnsnes på Høy:** 4 pakker og 4,25 MB, som regnet. Minnet er uendret innenfor støyen (JS 308 MB mot 313 uten laget, kartbufferen 28,3 MB i begge), fordi ingenting pakkes ut før D3. Lav og Middels henter ingenting.

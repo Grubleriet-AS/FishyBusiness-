@@ -109,7 +109,7 @@ function mapLoad(pk){
   if (!pk.load) pk.load = mapFetch(pk).then(b => {
     if (String.fromCharCode(b[0], b[1], b[2], b[3]) !== 'KMP1') throw new Error('map: ' + pk.file + ' is not a map pack');
     const hl = b[4] | b[5] << 8 | b[6] << 16 | b[7] << 24, head = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + hl))), at = 8 + hl;
-    pk.idx = new Map(head.blocks.map(e => [e[0] + ':' + e[1] + ':' + e[2], [at + e[3], e[4], e[5]]])); pk.vec = {}; pk.buf = b; MAPD.gen++; return pk;
+    pk.idx = new Map(head.blocks.map(e => [e[0] + ':' + e[1] + ':' + e[2], [at + e[3], e[4], e[5]]])); pk.vec = {}; pk.buf = b; if (pk.kind !== 'dtm') MAPD.gen++; return pk;   // (a detail-map pack changes no other layer: the fine ground's «not here» and the blocks unpacked off the thread hold, mapBlockWarm)
   }).catch(e => { pk.load = null; throw e; });
   return pk.load;
 }
