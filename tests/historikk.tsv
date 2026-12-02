@@ -7132,3 +7132,45 @@
 2026-12-02 16:27	ccr-5e1ba2f4-pusvyd	6952067c+	maptest	OK	22	lite	samtidig	
 2026-12-02 16:27	ccr-5e1ba2f4-pusvyd	6952067c+	trip2	OK	13	lite	samtidig	
 2026-12-02 16:27	ccr-5e1ba2f4-pusvyd	6952067c+	pwatest	OK	36	lite	samtidig	
+2026-12-02 16:38	ccr-5e1ba2f4-pusvyd	bc1cefa+	opptest	OK	43	lite	samtidig	
+2026-12-02 16:38	ccr-5e1ba2f4-pusvyd	bc1cefa+	tutfull	OK	6	lite	samtidig	
+2026-12-02 16:38	ccr-5e1ba2f4-pusvyd	bc1cefa+	skattetest	OK	6	lite	samtidig	
+2026-12-02 16:38	ccr-5e1ba2f4-pusvyd	2154b25	lotttest	OK	8	lite	samtidig	
+2026-12-02 16:38	ccr-5e1ba2f4-pusvyd	2154b25	boktest	OK	9	lite	samtidig	
+2026-12-02 16:38	ccr-5e1ba2f4-pusvyd	2154b25	keeptest	OK	6	lite	samtidig	
+2026-12-02 16:38	ccr-5e1ba2f4-pusvyd	2154b25	decktest	OK	6	lite	samtidig	
+2026-12-02 16:38	ccr-5e1ba2f4-pusvyd	2154b25	simday	LES	7	lite	samtidig	
+2026-12-02 16:38	ccr-5e1ba2f4-pusvyd	2154b25	calib	LES	7	lite	samtidig	
+2026-12-02 16:38	ccr-5e1ba2f4-pusvyd	2154b25	tidetest	OK	25	lite	samtidig	
+2026-12-02 16:38	ccr-5e1ba2f4-pusvyd	2154b25	climtest	OK	7	lite	samtidig	
+2026-12-02 16:38	ccr-5e1ba2f4-pusvyd	2154b25	yardupgtest	FEIL	6	lite	samtidig	FEIL the Trim app promises the top speed each trim gives, on the speed sjark with propeller 3 and engine 2 [[], [52.7, 52.7, 52.7, 52.7, 41.7, 47.2, 52.7]]
+2026-12-02 16:38	ccr-5e1ba2f4-pusvyd	2154b25	kvfulltest	OK	11	lite	samtidig	
+2026-12-02 16:39	ccr-5e1ba2f4-pusvyd	2154b25	bwtest	OK	71	lite	samtidig	
+2026-12-02 16:39	ccr-5e1ba2f4-pusvyd	2154b25	skagtest	OK	15	lite	samtidig	
+2026-12-02 16:39	ccr-5e1ba2f4-pusvyd	2154b25	sor62test	FEIL	25	lite	samtidig	FEIL the log says once that the North Sea quota is full  0
+2026-12-02 16:39	ccr-5e1ba2f4-pusvyd	2154b25	snokrabbetest	OK	10	lite	samtidig	
+2026-12-02 16:39	ccr-5e1ba2f4-pusvyd	2154b25	rulestest	OK	5	lite	samtidig	
+2026-12-02 16:39	ccr-5e1ba2f4-pusvyd	2154b25	sonetest	OK	8	lite	samtidig	
+2026-12-02 16:39	ccr-5e1ba2f4-pusvyd	2154b25	r4test	OK	6	lite	samtidig	
+2026-12-02 16:40	ccr-5e1ba2f4-pusvyd	2154b25	geartest	OK	29	lite	samtidig	
+2026-12-02 16:40	ccr-5e1ba2f4-pusvyd	2154b25	trip2	OK	12	lite	samtidig	
+2026-12-02 16:40	ccr-5e1ba2f4-pusvyd	2154b25	kvtest	LES	8	lite	samtidig	
+2026-12-02 16:40	ccr-5e1ba2f4-pusvyd	2154b25	driftsplan3test	OK	28	lite	samtidig	
+2026-12-02 16:40	ccr-5e1ba2f4-pusvyd	2154b25	merketest	OK	7	lite	samtidig	
+2026-12-02 16:40	ccr-5e1ba2f4-pusvyd	2154b25	fartstidtest	OK	9	lite	samtidig	
+2026-12-02 16:41	ccr-5e1ba2f4-pusvyd	2154b25	fasittest	OK	47	lite	samtidig	
+2026-12-02 16:41	ccr-5e1ba2f4-pusvyd	2154b25	haillplass	OK	6	lite	samtidig	
+2026-12-02 16:41	ccr-5e1ba2f4-pusvyd	2154b25	turtest	OK	7	lite	samtidig	
+2026-12-02 16:41	ccr-5e1ba2f4-pusvyd	2154b25	booktest	OK	23	lite	samtidig	
+2026-12-02 16:41	ccr-5e1ba2f4-pusvyd	2154b25	caretest	OK	6	lite	samtidig	
+2026-12-02 16:41	ccr-5e1ba2f4-pusvyd	2154b25	jigalongtest	OK	7	lite	samtidig	
+2026-12-02 16:41	ccr-5e1ba2f4-pusvyd	2154b25	turlinjetest	OK	7	lite	samtidig	
+2026-12-02 16:41	ccr-5e1ba2f4-pusvyd	2154b25	heatgeartest	OK	6	lite	samtidig	
+2026-12-02 16:41	ccr-5e1ba2f4-pusvyd	2154b25	heatpick	OK	6	lite	samtidig	
+2026-12-02 16:41	ccr-5e1ba2f4-pusvyd	2154b25	guidetest	FEIL	8	lite	samtidig	FEIL the gear tab lists eleven gears (the pots set for the Norway lobster: the lobster first, S6; the jig high in the water: saithe, «lite torsk», AR2; the mack
+2026-12-02 16:42	ccr-5e1ba2f4-pusvyd	2154b25	docktest	OK	64	lite	samtidig	
+2026-12-02 16:42	ccr-5e1ba2f4-pusvyd	2154b25	peergear	OK	5	lite	samtidig	
+2026-12-02 16:42	ccr-5e1ba2f4-pusvyd	2154b25	crewclip	FEIL	22	lite	samtidig	FEIL no foot walking put down in a wall, a tub or the kit, nor on his other foot or anyone else's (FB3; 5284 feet put down on every boat) {'pelagisk': ['me:i ti
+2026-12-02 16:48	ccr-5e1ba2f4-pusvyd	2154b25+	unittest	OK	378	3d	alene	
+2026-12-02 16:52	ccr-5e1ba2f4-pusvyd	c84aab2	haultest	OK	203	3d	alene	
+2026-12-02 16:53	ccr-5e1ba2f4-pusvyd	c84aab2	dbg23o	OK	88	3d	alene	
