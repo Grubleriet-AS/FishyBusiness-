@@ -7050,3 +7050,12 @@
 2026-12-02 00:21	ccr-2ec8dc79-padlft	05b92034	admintest	OK	16	lite	alene	
 2026-12-02 00:45	ccr-2ec8dc79-padlft	05b92034	tut	OK	1444	lite	alene	
 2026-12-02 01:15	ccr-2ec8dc79-padlft	38bc48b8	tut	OK	1724	lite	alene	
+2026-12-02 15:34	ccr-b7b2f394-jdf54x	a0ce2c8+	autolinetest	OK	10	lite	samtidig	
+2026-12-02 15:34	ccr-b7b2f394-jdf54x	a0ce2c8+	selltest	LES	11	lite	samtidig	
+2026-12-02 15:35	ccr-b7b2f394-jdf54x	a0ce2c8+	shoptest	OK	14	lite	samtidig	
+2026-12-02 15:35	ccr-b7b2f394-jdf54x	a0ce2c8+	vesseltest	OK	9	lite	samtidig	
+2026-12-02 15:35	ccr-b7b2f394-jdf54x	a0ce2c8+	fuelcal	OK	5	lite	samtidig	
+2026-12-02 15:35	ccr-b7b2f394-jdf54x	a0ce2c8+	bktest	FEIL	7	lite	samtidig	FEIL the other species keep their seeds: the crab is still the ninth, the Greenland halibut last of the player's (the ocean fleet's herring, mackerel and snow c
+2026-12-02 15:35	ccr-b7b2f394-jdf54x	a0ce2c8+	opptest	OK	41	lite	samtidig	
+2026-12-02 15:36	ccr-b7b2f394-jdf54x	a0ce2c8+	bktest	OK	7	lite	samtidig	
+2026-12-02 15:36	ccr-b7b2f394-jdf54x	a0ce2c8+	selltest	LES	10	lite	samtidig	

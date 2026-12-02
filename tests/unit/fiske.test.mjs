@@ -108,7 +108,7 @@ export default function (t){
   const xf = join(SRC, 'fiske-arter.json'), X = JSON.parse(readFileSync(xf, 'utf8')), XM = X.meta, xkb = statSync(xf).size / 1000;
   t.eq(Object.keys(X).sort(), ['meta', 'sp'], 'fiske-arter.json har bare meta og sp');
   t.eq(Object.keys(X.sp), ['hummer', 'leppefisk', 'sjokreps', 'breiflabb', 'brisling', 'havbrisling'], 'fiske-arter.json: hummer, leppefisk, sjøkreps, breiflabb, brisling og havbrisling');
-  t.ok(xkb < 60, `fiske-arter.json er under 60 kB (${xkb.toFixed(0)} kB)`);
+  t.ok(xkb < 80, `fiske-arter.json er under 80 kB (${xkb.toFixed(0)} kB)`);
   t.ok(Object.keys(X.sp).every(s => !(s in F.sp)), 'ingen av dem står i fiske.json sp (spillets arter og tetthet er urørt)');
   const page = [readFileSync(join(SRC, '..', 'index.html'), 'utf8'), ...['03f-fiske.js', '03g-trykk.js'].map(f => readFileSync(join(SRC, '..', 'js', 'core', f), 'utf8'))].join('\n');
   t.ok(!page.includes('fiske-arter'), 'fiske-arter.json er ikke i siden ennå (en fase som tar en art inn i spillet, tar den med)');
@@ -123,7 +123,10 @@ export default function (t){
       for (const c of ms){ if (c.length % 3) bad++; for (let i = 0; i < c.length; i += 3){ kg += c[i + 1]; if (c[i] < 0 || c[i] >= 54 || c[i + 2] < 1) bad++; } } }
     const want = Object.values(XM.tot[s]).reduce((a, b) => a + b, 0);
     t.ok(want > 0 && Math.abs(kg / want - 1) < 0.002, `${s}: cellene summerer til totalen (${Math.round(kg / 1000)} mot ${Math.round(want / 1000)} t over ${XM.ny} år)`);
-    t.eq(bad, 0, `${s}: alle celler har område, 12 måneder, redskap × 6 + lengde og minst én landing`); }
+    t.eq(bad, 0, `${s}: alle celler har område, 12 måneder, redskap × 6 + lengde og minst én landing`);
+    // the small cells joined into «blandet» (gear 8) keep the place and month but lose the gear: few enough that teine and trawl can be told apart
+    let mix = 0; for (const tab of ['k', 'h']) for (const [, ms] of o[tab]) for (const c of ms) for (let i = 0; i < c.length; i += 3) if (Math.floor(c[i] / 6) === 8) mix += c[i + 1];
+    t.ok(mix / kg < 0.1, `${s}: ${Math.round(mix / kg * 100)} % av kiloene i «blandet» (under 10 %)`); }
   t.eq(XM.lok.filter(c => !lok.has(c)), [], 'fiske-arter.json: alle lokasjonene finnes i rules.json');
   t.eq(XM.hom.filter(c => !hom.has(c) && !M.homOut.includes(c) && c !== '99'), [], 'fiske-arter.json: alle hovedområdene finnes i rules.json eller utenfor den som i fiske.json');
   // the prices from the notes (boats under 28 m): lobster and wrasse dear, the coastal sprat cheap; the wrasse sold by the piece

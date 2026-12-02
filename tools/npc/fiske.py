@@ -31,7 +31,7 @@
 #
 # src/data/fiske-arter.json (KYST_FISKE_ARTER=<file> writes there instead): the species that are not in the game yet (MK3, steg 189,
 # 02.12.2026; docs/planer/arter-i-sor.md S3), in a file of their own that the page does not include: nothing the game reads changes
-# (03f-fiske.js counts the landings of every species in fiske.json sp as the effort of a location), and the page does not carry 51 kB
+# (03f-fiske.js counts the landings of every species in fiske.json sp as the effort of a location), and the page does not carry 67 kB
 # it does not use. A phase that brings one of them into the game includes the file (or moves the species into sp).
 #   meta   years, ny, src, unit, lok, hom (their own lists, indexed as in sp), small, tot {sp: {year: kg}} (all Norwegian vessels),
 #          kr {sp: {year: kr/kg}} (boats under 28 m, the lines with a value, «Fangstverdi» over «Rundvekt»), krm {sp: [12 kr/kg]} (the same
@@ -78,6 +78,7 @@ BK_ZONES = ('Norges økonomiske sone', 'Fiskevernsonen rundt Svalbard', 'Russlan
 CHK = {'torsk': 'torsk_n62', 'hyse': 'hyse_n62', 'sei': 'sei_n62', 'lange': 'lange_n62', 'brosme': 'brosme_n62'}
 num = mottak.num
 SMALL = 5000                   # kg over the years: smaller cells are joined per area and month (main() below; 1.4 % of the kilos)
+SMALL_X = 200                  # the same for fiske-arter.json: its species are small (with 5 t, 91 % of the lobster and 53 % of the Norway lobster lost their gear; with 200 kg 7 and 2 %, 68 kB)
 def sig3(v):
     """kg to three significant figures (the cells are averages of two years; the third figure is already noise)"""
     v = round(v)
@@ -151,7 +152,7 @@ def register():
         rows = csv.DictReader(io.TextIOWrapper(t.extractfile(m), encoding='utf-8-sig', newline=''))
         return {r['fartoy_id']: (r['kommunenummer'], num(r['stoerste_lengde'] or '')) for r in rows}
 
-def pack(raw, species):
+def pack(raw, species, small=None):
     """The cells {(sp, 'k'|'h', area code, month, gear, lg): [kg, landings]} as fiske.json writes them: (sp {species: {k, h}}, the
     locations and the main areas in the order the cells index them, the number of cells)."""
     # the cells, in a fixed order so the file only changes when the data do
@@ -159,10 +160,10 @@ def pack(raw, species):
     li = {c: i for i, c in enumerate(used_lok)}; hi = {c: i for i, c in enumerate(used_hom)}
     # the small cells (under SMALL kg over the years) of one area and month are joined into one with the gear 8 (mixed) and the length
     # group with the most of their kilos: the place and the month stay, the totals stay, only the split by gear and size goes
-    cells = {}
+    cells = {}; small = SMALL if small is None else small
     for key, (kg, n) in raw.items():
         if kg <= 0 and n == 0: continue
-        if kg >= SMALL: cells[key] = [kg, n, None]; continue
+        if kg >= small: cells[key] = [kg, n, None]; continue
         j = key[:4] + (8, -1); e = cells.setdefault(j, [0.0, 0, {}]); e[0] += kg; e[1] += n; e[2][key[5]] = e[2].get(key[5], 0.0) + kg
     sp_out = {}; ncell = 0
     for s in species:
@@ -222,12 +223,12 @@ def arter(years, lok_ok):
         agg = pickle.load(open(pk, 'rb'))
     else:
         agg = count_x(years, lok_ok); pickle.dump(agg, open(pk, 'wb'))
-    sp_out, lok, hom, ncell = pack(agg['cells'], XSPECIES); last = max(years); V = agg['val']
+    sp_out, lok, hom, ncell = pack(agg['cells'], XSPECIES, SMALL_X); last = max(years); V = agg['val']
     def kr(s, y, ms=range(0, 13)):
         v = sum(V.get((s, y, m), [0, 0])[0] for m in ms); k = sum(V.get((s, y, m), [0, 0])[1] for m in ms); return round(v / k, 2) if k else 0
     meta = dict(years=years, ny=len(years), src='Fiskeridirektoratet: fangstdata (seddel), NLOD (tools/npc/fiske.py arter)',
                 unit='kg and landings summed over the years; divide by ny for a year; kr per kg rund vekt (Fangstverdi), boats under 28 m',
-                lok=lok, hom=hom, small=SMALL,
+                lok=lok, hom=hom, small=SMALL_X,
                 tot={s: {str(y): round(v) for y, v in sorted(agg['tot'][s].items())} for s in XSPECIES},
                 kr={s: {str(y): kr(s, y) for y in years} for s in XSPECIES},
                 krm={s: [kr(s, last, (m,) if m < 12 else (12, 13)) for m in range(1, 13)] for s in XSPECIES},
