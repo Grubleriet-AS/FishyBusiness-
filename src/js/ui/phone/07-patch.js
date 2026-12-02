@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['kveitepilk-021226', '02.12.2026', 'Kveitepilken i fredningstida', 'The halibut pilk in the closed season', [
+       ['Mens kveita er fredet, fisker juksa med markkroker og pilk, og kveitepilken slites ikke. Kartet blir ikke lenger rødt over alt etter at du har valgt kveitepilken.', 'While the halibut is closed, the jig fishes with fly hooks and pilk, and the halibut pilk does not wear. The chart no longer turns red everywhere after you have chosen the halibut pilk.']
+    ]],
     ['innbytte-021226', '02.12.2026', 'Innbytte og juksamaskiner', 'Trade-ins and jigging reels', [
        ['Bytter du inn båten mot en med plass til færre juksamaskiner, tas de som ikke får plass, i land og betales tilbake. Kjøpsboksen sier det før du bekrefter.', 'When you trade in your boat for one with room for fewer jigging reels, the ones that do not fit are taken ashore and paid back. The purchase box says so before you confirm.'],
        ['Er innbyttet verdt mer enn den nye båten, sier kjøpsboksen hva du får i mellomlegg.', 'When the trade-in is worth more than the new boat, the purchase box says what you get back.']

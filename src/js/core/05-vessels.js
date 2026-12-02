@@ -753,6 +753,9 @@ function holdMinute(H, p){
 // one vessel's minute: the catch keeps, the yard works, plans start, and the boat sails or fishes
 function vesselStep(H){
   const b = S.boat;
+  // the halibut closed (20 December-20 April): a boat left on the halibut pilk goes back to the fly hooks, as the catch already counts it
+  // (targetF); otherwise the halibut pilk wore and the chart's rule layer stood red for halibut everywhere (tilbakemelding #327)
+  if (S.target === 'kveite' && kveiteClosed(H)) S.target = 'mix';
   // a trim that has run its time (core BOOSTS): the speed goes back
   if (trimRec(b) && !trimOn(b)){ const T = BOOSTS[trimRec(b).k]; trimEnd(); if (T) log(T.no + ' er gått ut. Toppfarten er tilbake på ' + fmt(BOAT.vmax, 1) + ' knop.', 'The ' + T.en.toLowerCase() + ' has run out. Top speed is back at ' + fmt(BOAT.vmax, 1) + ' knots.'); }
   const WA = workMinute();
