@@ -62,6 +62,7 @@ def main():
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
             if os.environ.get('SQL_DASH') == '0' and m.endswith('_admin_dash_cache.sql'): continue   # (01.12.2026: its checks seen red without the file)
             if os.environ.get('SQL_REN') == '0' and m.endswith('_nullstill_ren.sql'): continue   # (01.12.2026: its check seen red without the file)
+            if os.environ.get('SQL_SAFE') == '0' and m.endswith('_safeupdate_where.sql'): continue   # (02.12.2026: the check below seen red without the file)
             if os.environ.get('SQL_BOK') == '0' and m.endswith('_bokrevisjon.sql'): continue   # (steg 176: its checks seen red without the file)
             if os.environ.get('SQL_WORTH') == '0' and m.endswith('_cheat_worth.sql'): continue   # (HS5b: its checks seen red against the check of 10.11.2026)
             if os.environ.get('SQL_TOP') == '0' and m.endswith('_cheat_top.sql'): continue   # (the leaderboard's ceilings and the alert: their checks seen red without the file)
@@ -70,6 +71,20 @@ def main():
             p = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', m)
             print(ok(p.returncode == 0), 'the migration runs on PostgreSQL:', os.path.basename(m), p.stderr.strip()[-300:] if p.returncode else '')
             if p.returncode: return
+        # pg-safeupdate (02.12.2026, 20261202160000_safeupdate_where.sql): Supabase refuses an UPDATE or a DELETE without WHERE that comes
+        # through PostgREST (21000, «UPDATE requires a WHERE clause»), so a function the game, an edge function or the dashboard calls over
+        # /rest/v1/rpc fails though psql and pg_cron (and this test) let it pass. ban_mail_check failed so on every call for a day. Every
+        # function in public as the migrations leave it, its body without comments, split at «;»: an update … set or a delete from needs
+        # a where (an «on conflict do update» and «for update» are not statements of their own). The rows come as name:base64 joined by
+        # «,», which neither holds: sql() keeps the last line, and Python's splitlines also splits at the control characters \x1c–\x1e.
+        nowhere = []
+        for row in sql("select coalesce(string_agg(p.proname || ':' || translate(encode(convert_to(p.prosrc, 'utf8'), 'base64'), E'\\n', ''), ','), '') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prolang in (select oid from pg_language where lanname in ('sql', 'plpgsql'))").split(','):
+            if not row: continue
+            fn, src = row.split(':'); src = re.sub(r'--[^\n]*', '', __import__('base64').b64decode(src).decode())
+            for st in src.split(';'):
+                if re.search(r'(?:^|[^\w.])(?:update\s+[\w.]+(?:\s+(?!set\b)\w+)?\s+set\b|delete\s+from\b)', st, re.I) and not re.search(r'\b(?:on|for|do)\s+update\b', st, re.I) and not re.search(r'\bwhere\b', st, re.I):
+                    nowhere.append(fn + ': ' + ' '.join(st.split())[:90])
+        print(ok(not nowhere), 'no function in public has an UPDATE or a DELETE without WHERE (pg-safeupdate refuses them over PostgREST):', nowhere or '')
         # Black Week (27.11.2026, 20261127130000_blackweek.sql, docs/planer/svart-fredag.md): the pack is sold till its end and refused from
         # it with nobody there to switch it off; every account here when the file runs gets the gift once, a second run gives no more, an
         # account that registers while the offer lasts gets it with its welcome gift, a guest and one that comes after the end do not;
