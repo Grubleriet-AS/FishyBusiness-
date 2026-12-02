@@ -18,7 +18,7 @@ To videoer er lagt ut på @det.store.bla, uten annonser:
 - **Folk skriver adressen med å.** Kontoen har måttet svare «detstorebla.no, med A ikke Å på slutten». Si adressen tydelig i videoen, og vis den som tekst.
 - **TikTok foreslår søket «fishing barents sea» under traileren.** Seerne kobler spillet til fiskesimulatorer. Skriv «fiskespill» og «fishing game» i teksten under videoen, så den blir funnet i søk; aldri andre spills navn.
 - **Det ga spillere.** Rundt 390 nye dagen traileren kom ut, og 70–110 om dagen etter nordlysvideoen, mot rundt 50 dagene før. Av 1 400 nye fra 17.11 til 1.12 har 509 levert fisk minst én gang, og 391 har kommet tilbake en senere dag.
-- **Det første minuttet avgjør.** Rundt 44 % av de nye går før første tur begynner (under ett minutt, ved lastingen eller brevet), og rundt 20 % slutter underveis i første tur. Hvor i det første minuttet de går, vet vi ikke ennå. For videoene betyr det at **videoen og det første bildet i spillet må henge sammen**: den som kommer fra et filmatisk klipp, skal kjenne igjen det samme havet med en gang.
+- **Det første minuttet avgjør.** Rundt 44 % av de nye går før første tur begynner (under ett minutt, ved lastingen eller brevet), og rundt 20 % slutter underveis i første tur. Fra neste slipp viser admin (Trakt → «Åpningen for alle nye») hvor de går, steg for steg og per lenke. For videoene betyr det at **videoen og det første bildet i spillet må henge sammen**: den som kommer fra et filmatisk klipp, skal kjenne igjen det samme havet med en gang.
 
 ## 1. Det korte svaret
 
@@ -204,7 +204,7 @@ Tallene vi sikter mot, er startverdier som justeres når vi ser våre egne: at m
 ## 10. Annonser og måling i praksis
 
 - **Kampanjemål:** trafikk eller landingssidevisninger til `detstorebla.no`. Vi har ingen TikTok-piksel i spillet (med vilje: da slipper vi samtykkebanner og sporing), så TikTok kan ikke optimere mot «spilte». Skal det endres, er det Jonas' avgjørelse, og det krever samtykke etter ekomloven og GDPR.
-- **Egen lenke per video,** for eksempel `detstorebla.no/?fra=tt-fratil-v2`, så vi kan se i admin-dashbordet hvilken video som ga spillere, ikke bare klikk. **Merk:** spillet lagrer ikke `fra=` ennå. Det må bygges før annonsene går, ellers vet vi bare hva TikTok sier.
+- **Egen lenke per video,** for eksempel `detstorebla.no/?fra=tt-fratil-v2`, så vi kan se i admin-dashbordet hvilken video som ga spillere, ikke bare klikk. Spillet lagrer lenka når et nytt spill begynner, og admin (Trakt → «Per lenke») viser hvor langt spillerne fra hver lenke kommer: «Ta over», naustet, første fisk, levert og første tur ferdig. Det gjelder fra slippet som tar det med (desember 2026). Bruk små bokstaver, tall og bindestrek, høyst 24 tegn.
 - **Trakten i admin:** konvolutten (brevet fra far) → første fisk → første levering → registrert → dag 1, 7 og 30. Det er den som avgjør om en video er god, ikke likes.
 - **Test lenken i TikToks egen nettleser** på Android og iPhone før annonsene går. Klikk fra TikTok åpner i TikToks innebygde nettleser, ikke i Chrome eller Safari:
   - Starter 3D-en?
