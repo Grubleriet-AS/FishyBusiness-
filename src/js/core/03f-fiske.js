@@ -212,6 +212,44 @@ function taskeAv(c, H, fk){
         for (let m = 0; m < 12; m++) A[m] = N[m] > 0 ? Math.min(1.4, K[m] / N[m] / T.ref) * Math.min(1, N[m] / ny / T.n) : 0; T.t[h] = A; } } }
   if (c === 'nat'){ let best = 0; const v = new Float32Array(12); for (const h in T.t) for (let m = 0; m < 12; m++){ v[m] += T.t[h][m]; best = Math.max(best, v[m]); } return v.map(x => best ? x / best : 0); }   // (the coast's shape by month, for the guide)
   if (!c || c.l < 0 || !RU.ok) return 0; const A = T.t[c.hm || (c.hm = RU.lok[c.l].c.slice(0, 2))]; if (!A) return 0; fk = fk || fkMonth(H); return A[fk.i0] * (1 - fk.f) + A[fk.i1] * fk.f; }
+// S6 (steg 190, 02.12.2026; Jonas: «Sjøkreps i teiner», «Valg når teina settes»; docs/planer/arter-i-sor.md S6): the species from the
+// landing notes that are not in fiske.json (tools/npc/fiske.py arter: hummer, leppefisk, sjokreps, breiflabb, brisling), in a file of
+// their own, read the first time it is asked. They are kept out of fiske.json because fkBuild counts every species there as the effort
+// in a location (NALL): a species added there would move the fish of the others. Nothing in fkBuild reads this file.
+const FISKEA_T = /*@text(data/fiske-arter.json)*/null;
+const FKA = {d:null};
+function fkaData(){
+  if (FKA.d !== null) return FKA.d;
+  try { FKA.d = typeof FISKEA_T === 'string' ? JSON.parse(FISKEA_T) : (FISKEA_T || false); } catch (e){ FKA.d = false; }
+  return FKA.d;
+}
+// The Norway lobster (sjøkreps) in pots, by main area and month, as the brown crab's taskeAv: the pot landings (gear teine) of boats
+// under 11 m, kilos per landing against KREPS_AV.ref (Møre's, 97 kg), times the share of a full fishery the pot landings of all lengths
+// make (n a month in a year, a tenth from each neighbouring month). Møre 1, Vestlandet and Rogaland about 0.4, Skagerrak 0.24, Helgeland
+// a trace; none from Nordland north. Within the main area the locations where the notes have Norway lobster in pots or trawl (where
+// it lives) get all of it, their neighbours half and the rest of the area lo: the lobster lives in its burrows in the soft bottom of
+// the fjord basins and the deep channels (HI), and the game has no map of the bottom
+const KREPS_AV = {ref:97, n:30, mo:0.1, nb:0.5, lo:0.15};
+function krepsAv(c, H, fk){
+  const T = KREPS_AV;
+  if (!T.t){ T.t = {}; T.lok = null; const D = fkaData(), o = D && D.sp && D.sp.sjokreps;
+    if (o){ const M = D.meta, ny = M.ny || 1, kg = {}, n = {}, nAll = {}, at = (code, m, cl) => { const h = code.slice(0, 2);
+        kg[h] = kg[h] || new Float64Array(12); n[h] = n[h] || new Float64Array(12); nAll[h] = nAll[h] || new Float64Array(12);
+        for (let i = 0; i < cl.length; i += 3){ const g = Math.floor(cl[i] / 6), lg = cl[i] % 6; if (g !== 4) continue; nAll[h][m] += cl[i + 2]; if (lg === 0){ kg[h][m] += cl[i + 1]; n[h][m] += cl[i + 2]; } } };
+      for (const [a, ms] of o.k) for (let m = 0; m < 12; m++) at(M.lok[a], m, ms[m]);
+      for (const [a, ms] of o.h) for (let m = 0; m < 12; m++) at(M.hom[a], m, ms[m]);
+      const s = X => { const Y = new Float64Array(12); for (let m = 0; m < 12; m++) Y[m] = X[m] + T.mo * (X[(m + 11) % 12] + X[(m + 1) % 12]); return Y; };
+      for (const h in nAll){ const K = s(kg[h]), N = s(n[h]), NA = s(nAll[h]), A = new Float32Array(12);
+        for (let m = 0; m < 12; m++) A[m] = N[m] > 0 ? Math.min(1.4, K[m] / N[m] / T.ref) * Math.min(1, NA[m] / ny / T.n) : 0; T.t[h] = A; }
+      T.codes = new Set(o.k.map(([a]) => M.lok[a])); } }
+  if (c === 'nat'){ let best = 0; const v = new Float32Array(12); for (const h in T.t) for (let m = 0; m < 12; m++){ v[m] += T.t[h][m]; best = Math.max(best, v[m]); } return v.map(x => best ? x / best : 0); }   // (the coast's shape by month, for the guide)
+  if (!c || c.l < 0 || !RU.ok) return 0; const A = T.t[c.hm || (c.hm = RU.lok[c.l].c.slice(0, 2))]; if (!A) return 0;
+  // the locations with Norway lobster in the notes, their neighbours, the rest of the main area (by RU.lok index, built once)
+  if (!T.lok && T.codes){ const L = new Float32Array(RU.lok.length).fill(T.lo), NB = fkNeighbours(), has = RU.lok.map(h => T.codes.has(h.c));
+    has.forEach((y, i) => { if (y){ L[i] = 1; for (const j of NB[i]) if (!has[j]) L[j] = Math.max(L[j], T.nb); } }); T.lok = L; }
+  fk = fk || fkMonth(H); return (A[fk.i0] * (1 - fk.f) + A[fk.i1] * fk.f) * (T.lok ? T.lok[c.l] : 1); }
+// a place where the Norway lobster is at some time of the year (the «Sett ut» fan offers the pots set for it there, 10-gear-ui.js)
+function krepsHere(p){ if (!p) return false; const c = lokOfCell(p); if (!c || c.l < 0 || !RU.ok) return false; krepsAv(c, 0); const A = KREPS_AV.t[c.hm || (c.hm = RU.lok[c.l].c.slice(0, 2))]; return !!A && Math.max(...A) > 0.02; }
 function jigMakF(sp, p, H){ return sp === 'makrell' ? 1 / SPECIES.makrell.jig : jigHighF(sp, p, H) / 3; }
 function gearVertF(sp, key, p, H){
   const v = VERT[sp]; if (!v) return 1; const n = cellNight(lokOfCell(p), H).nt, zm = (v[0] + v[1]) / 2;

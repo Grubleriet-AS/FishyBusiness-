@@ -54,8 +54,11 @@ const POTS = {big:{no:'Krabbeteiner', en:'Crab pots', one:['krabbeteine', 'crab 
 // the pot a vessel uses (VESSELS pot: the snow crab vessel's conical one), its kind of pot, and the bait a pot takes
 const potK = () => (BOAT && BOAT.pot) || 'big', potOf = () => POTS[potK()], potBaitKg = k => (POTS[k] && POTS[k].bait) || GPRICE.potBait;
 const potsAboard = pg => ((pg || S.pgear).pots || {})[potK()] || 0;
-// the species a pot is set for: the snow crab in the conical pot, the king crab in the others (the rules ask, rulesAt sp)
-const potSp = k => (POTS[k || potK()] || {}).sno ? 'snokrabbe' : 'krabbe';
+// the species a pot is set for: the snow crab in the conical pot, the king crab in the others (the rules ask, rulesAt sp), and the
+// Norway lobster in the crab pots set for it (kr: the set's own rig; without it the last one chosen, S.pgear.potRig, S6, and only where
+// the lobster is, krepsHere at p or the boat: elsewhere the pots go out for crab, so the crab's rules hold there, the king crab's too)
+const potRigKr = p => !!(S.pgear && S.pgear.potRig === 'kreps') && krepsHere(p || (S.boat && S.boat.pos));
+const potSp = (k, kr, p) => (POTS[k || potK()] || {}).sno ? 'snokrabbe' : (kr == null ? potRigKr(p) : kr) ? 'sjokreps' : 'krabbe';
 // «1 krabbeteine», «2 krabbeteiner» (spilltest 3, F6)
 const potsN = n => { const P = potOf(); return n + ' ' + (n === 1 ? P.one[S.lang === 'no' ? 0 : 1] : P[S.lang].toLowerCase()); };
 // three kinds of net (Jonas 08.10.2026; Fiskeridirektoratet's Redskapshefte 2.2): the bottom net for cod (the default), the floating net (flytegarn,
@@ -137,6 +140,14 @@ const GK = {torsk:1, hyse:1.05, sei:1, lyr:1, lange:0.8, brosme:0.95, uer:1.15, 
 // Arendal August 175 (185), Svolvær September 387 (661, few landings). room: a brown crab takes the room of a quarter of a king crab, so a
 // pot holds about 88 kg of it (3 and 0.37, tried first, gave Rørvik 495: the pot was full; the independent control)
 const TK = {q:4.5, room:0.25};
+// The crab pots set for the Norway lobster (S6, steg 190, 02.12.2026; Jonas: «Valg når teina settes»): the same pots, rigged when they
+// are set with the escape vents closed and the narrow lobster funnels in (the rig, s.kr). Høstingsforskriften § 29 asks the vents only of
+// pots set for crab, and of pots set for Norway lobster the release opening of vedlegg 3c; § 18: tended at least every seventh day.
+// Without the rig the lobster walks out through the vents and none is kept. With it the crabs come at crab of what they would (the
+// narrow funnels; the game's figure), and the lobster at q against the king crab's KC.q, calibrated on the notes' kilos per pot landing
+// for boats under 11 m in Møre (07: 97 kg) and the Skagerrak (09: 23 kg), 12 pots a day at the best place (fiskerimodellen.md S6).
+// room: a lobster of 60 g takes the room of 0.04 king crab
+const KR = {q:1.3, room:0.04, crab:0.3};
 const KC = {fem:0.4, hurt:0.05, wm:[1.5, 0.55], wf:[1.1, 0.35], mean:1.5, q:3, dead:40};
 const gearKey = s => s.kind === 'line' ? 'line:' + s.lk : s.kind === 'garn' && s.ty && s.ty !== 'bunn' ? 'garn:' + s.ty : s.kind;
 const setMid = s => ({x:(s.a.x + s.b.x) / 2, y:(s.a.y + s.b.y) / 2});
@@ -429,7 +440,7 @@ function gearRules(kind, spec, p){
     if (spec.bait && BAITS[spec.bait] ? (baitOf(pg)[spec.bait] || 0) < kg - 1e-9 : !baitPick(pg, kg)) return [gL('Teinene trenger agn: ' + fmt(kg, 0) + ' kg' + (spec.bait && BAITS[spec.bait] ? ' ' + BAITS[spec.bait].no.toLowerCase() : '') + '.', 'The pots need bait: ' + fmt(kg, 0) + ' kg' + (spec.bait && BAITS[spec.bait] ? ' of ' + BAITS[spec.bait].en.toLowerCase() : '') + '.')]; }
   // the rules where the gear goes (03e-rules.js): the fjord lines by length, the baseline zones, closed areas; then the limits on gear
   // in the sea inside the fjord lines (§ 33 hooks, in six Finnmark fjords inside their own lines in winter; § 33a cod nets)
-  const rb = ruBlockMsg({p, len:BOAT.len, gear:kind === 'teine' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(spec.pot) : null, egn:kind === 'line' && isAuto(spec.lk), mesh:kind === 'garn' ? ((pg.nets.find(x => x.id === spec.nid) || {}).mesh || undefined) : undefined}); if (rb) return [rb];   // (mesh: the nursery areas south of 62° N take nets of 160 mm and more only, Ø10c)
+  const rb = ruBlockMsg({p, len:BOAT.len, gear:kind === 'teine' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(spec.pot, !!spec.kr && krepsHere(p), p) : null, egn:kind === 'line' && isAuto(spec.lk), mesh:kind === 'garn' ? ((pg.nets.find(x => x.id === spec.nid) || {}).mesh || undefined) : undefined}); if (rb) return [rb];   // (mesh: the nursery areas south of 62° N take nets of 160 mm and more only, Ø10c)
   const lim = fjordLimits(p);
   if (lim){
     const inside = mySets().filter(s => fjordLimits(setMid(s)));
@@ -479,7 +490,7 @@ function startSet(kind, spec, fishAfter, hdg){
   let n, km, s = {kind};
   if (kind === 'garn'){ const l = pg.nets.find(x => x.id === spec.nid); n = l.n; km = n * GEAR.garn.km; Object.assign(s, {mesh:l.mesh, ty:l.ty, lid:l.id, cond:l.cond}); }
   else if (kind === 'line'){ n = spec.n; km = lineKm(spec.lk, n * LINE_KINDS[spec.lk].hooks); { const L1 = isAuto(spec.lk) ? autoL() : careG().lines[spec.lk]; Object.assign(s, {lk:spec.lk, hooks:n * LINE_KINDS[spec.lk].hooks, cond:L1.cond, miss:L1.miss, bent:L1.bent, sharp:L1.sharp > 0}); } }
-  else { n = spec.n; km = n * GEAR.teine.km; Object.assign(s, {pot:spec.pot, cond:careG().potc.cond}); }
+  else { n = spec.n; km = n * GEAR.teine.km; Object.assign(s, {pot:spec.pot, cond:careG().potc.cond}); if (spec.kr && !(POTS[spec.pot] || {}).sno && krepsHere(b.pos)) s.kr = 1; }
   const geo = hdg != null ? setGeomExact(b.pos, hdg, km) : setGeom(b.pos, b.heading || 0, km); if (!geo) return [gL('Det er ikke plass til redskapet her. Prøv lenger ut.', 'There is no room for the gear here. Try further out.')];
   // the gear leaves the deck as it goes over the side; it is reserved now
   if (kind === 'garn') pg.nets.splice(pg.nets.findIndex(x => x.id === spec.nid), 1);
@@ -488,7 +499,7 @@ function startSet(kind, spec, fishAfter, hdg){
   else if (kind === 'line'){ const L0 = pg.lines[spec.lk], bt = btOf(L0), w = {}; let left = n;   // the tubs with the bait chosen first (the choice's bait group, else the remembered one), then the most common
     for (const k of [spec.bait, pg.baitPref].concat(Object.keys(bt).sort((x, y) => bt[y] - bt[x]))){ if (!k || !bt[k] || left <= 0) continue; const t = Math.min(bt[k], left); bt[k] -= t; w[k] = (w[k] || 0) + t; left -= t; }
     L0.n -= n; L0.baited -= n; s.baitW = w; for (const k in w) tripOf(b).baitKr += w[k] * LINE_KINDS[spec.lk].baitKg * (BAITS[k] || BAITS.makrell).kr; }
-  else { const kg = n * potBaitKg(spec.pot), k = spec.bait && BAITS[spec.bait] && (baitOf(pg)[spec.bait] || 0) >= kg - 1e-9 ? spec.bait : baitPick(pg, kg); pg.pots[spec.pot] -= n; baitOf(pg)[k] -= kg; s.bait = k; tripOf(b).baitKr += kg * (BAITS[k] || BAITS.makrell).kr; tripOf(b).potBait = (tripOf(b).potBait || 0) + kg; }
+  else { const kg = n * potBaitKg(spec.pot), k = spec.bait && BAITS[spec.bait] && (baitOf(pg)[spec.bait] || 0) >= kg - 1e-9 ? spec.bait : baitPick(pg, kg); pg.pots[spec.pot] -= n; baitOf(pg)[k] -= kg; s.bait = k; if (!(POTS[spec.pot] || {}).sno) pg.potRig = s.kr ? 'kreps' : 'krabbe'; tripOf(b).baitKr += kg * (BAITS[k] || BAITS.makrell).kr; tripOf(b).potBait = (tripOf(b).potBait || 0) + kg; }
   const heavy = pg.kits.heavy > 0; pg.kits.n--; if (heavy) pg.kits.heavy--;
   Object.assign(s, {n, heavy}); if (spec.fid) s.fid = spec.fid;
   if (hdg != null) b.heading = hdg;
@@ -707,8 +718,8 @@ function finishHaul(g, H){
   if (s.tur) turHauled(s);   // found gear goes back to its owner (09g-turer.js)
   else { gearBack(s, back, cond, W); S.pgear.kits.n++; if (s.heavy) S.pgear.kits.heavy++; }
   const what = GEAR[s.kind].no.toLowerCase(), whatEn = GEAR[s.kind].en.toLowerCase();
-  log('Trakk ' + what + ': ' + fmt(g.kg, 0) + ' kg, sto ' + fmt(g.soak, 0) + ' t' + (g.rel ? ', ' + g.rel + (s.kind === 'teine' ? ' krabber satt ut igjen' : ' fisk sluppet') : '') + (g.dead >= 1 ? ', ' + Math.round(g.dead) + ' døde krabber kastet' : '') + '.',
-    'Hauled ' + whatEn + ': ' + fmt(g.kg, 0) + ' kg, soaked ' + fmt(g.soak, 0) + ' h' + (g.rel ? ', ' + g.rel + (s.kind === 'teine' ? ' crabs put back' : ' fish released') : '') + (g.dead >= 1 ? ', ' + Math.round(g.dead) + ' dead crabs thrown' : '') + '.');
+  log('Trakk ' + what + ': ' + fmt(g.kg, 0) + ' kg, sto ' + fmt(g.soak, 0) + ' t' + (g.rel ? ', ' + g.rel + (s.kind === 'teine' ? (s.kr ? ' kreps og krabber satt ut igjen' : ' krabber satt ut igjen') : ' fisk sluppet') : '') + (g.dead >= 1 ? ', ' + Math.round(g.dead) + ' døde krabber kastet' : '') + '.',
+    'Hauled ' + whatEn + ': ' + fmt(g.kg, 0) + ' kg, soaked ' + fmt(g.soak, 0) + ' h' + (g.rel ? ', ' + g.rel + (s.kind === 'teine' ? (s.kr ? ' lobsters and crabs put back' : ' crabs put back') : ' fish released') : '') + (g.dead >= 1 ? ', ' + Math.round(g.dead) + ' dead crabs thrown' : '') + '.');
   // the crew remarks on a good or a poor haul (kg per unit against a fair haul for the gear)
   { const per = g.kg / Math.max(1, g.n), fair = (HEATG.fair[s.kind] || 1) * heatSoakShare(s.kind, g.soak || HEATG.T); crewSay(null, per > fair * 1.4 ? 'haulGood' : per < fair * 0.35 ? 'haulBad' : null);
     // the trip's line (Ø8b S2): the haul against a fair one for the gear and the soak (HEATG, the catch mark's colour), and what the luck
@@ -724,7 +735,7 @@ function finishHaul(g, H){
     S.marks.push({x:setMid(s).x, y:setMid(s).y, t:S.t, kgph:0, g:s.kind, kgu:Math.round(kgu * 10) / 10, soak, q:Math.round(kgu / fair * 100) / 100, lf:luck()}); if (S.marks.length > 80) S.marks.shift(); }
   // set the same gear again where it stood (line has to be baited in port first)
   if (g.reset && back > 0 && (s.kind !== 'line' || isAuto(s.lk))){
-    const spec = s.kind === 'garn' ? {nid:S.pgear.nets[S.pgear.nets.length - 1].id} : s.kind === 'line' ? {lk:s.lk, n:back, bait:s.bait} : {pot:s.pot, n:back}; if (s.fid) spec.fid = s.fid;
+    const spec = s.kind === 'garn' ? {nid:S.pgear.nets[S.pgear.nets.length - 1].id} : s.kind === 'line' ? {lk:s.lk, n:back, bait:s.bait} : {pot:s.pot, n:back, kr:!!s.kr}; if (s.fid) spec.fid = s.fid;   // (the pots go out again as they were set, for the Norway lobster or the crab, S6)
     // back to where the string started, and out again along the same line
     b.gop = null; b.pos = {...s.a}; b.heading = Math.atan2(s.b.x - s.a.x, -(s.b.y - s.a.y));
     const why = startSet(s.kind, spec, g.fishAfter);
@@ -750,7 +761,9 @@ function cycleSpec(kind, want, n){
     const sp = {lk, n:n ? Math.min(n, pg.lines[lk].baited) : pg.lines[lk].baited}; if (want && want.bait && (btOf(pg.lines[lk])[want.bait] || 0) > 0) sp.bait = want.bait; return sp; }
   const pot = potK(), pb = potBaitKg(pot), B = baitOf(pg), bk = want && want.bait && (B[want.bait] || 0) >= pb ? want.bait : null, k = Math.min(pg.pots[pot] || 0, Math.floor((bk ? B[bk] : Math.max(...Object.values(B), 0)) / pb + 1e-9));
   const m = Math.min(n ? Math.min(n, k) : k, POTS[pot].sno ? SNOC.lenke : Infinity);   // (a snow crab string is 200 pots)
-  return m > 0 ? Object.assign({pot, n:m}, bk ? {bait:bk} : {}) : null;
+  // (S6: the rig the choice named, else the last one chosen; never on the snow crab vessel's pots)
+  const kr = !POTS[pot].sno && (want && want.kr != null ? !!want.kr : potRigKr()) && krepsHere(S.boat && S.boat.pos);
+  return m > 0 ? Object.assign({pot, n:m}, bk ? {bait:bk} : {}, kr ? {kr:true} : {}) : null;
 }
 function gearCycle(w, fishAfter){
   const a = w.act, b = S.boat, H = S.t / 60;
@@ -795,19 +808,23 @@ function soakHour(s, H){
   let dv0 = null;   // (the common stock's share where it stands, once an hour)
   if (s.kind === 'teine' && POTS[s.pot] && POTS[s.pot].sno) return snoSoak(s, H);   // the snow crab (10d-snokrabbe.js)
   if (s.kind === 'teine'){
-    const P = POTS[s.pot], cap = P.cap * s.n * haillCap(), g = soakPot(a), nIn = ((acc.krabbe || {}).n || 0) + TK.room * ((acc.taskekrabbe || {}).n || 0), A = {n:nIn};   // (both crabs fill the pots, the brown crab by its smaller size, MK2)
-    const lam = KC.q * GEAR.teine.q * 30 * s.n * P.f * density('krabbe', mid, H) * luck('krabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
+    const P = POTS[s.pot], cap = P.cap * s.n * haillCap(), g = soakPot(a), nIn = ((acc.krabbe || {}).n || 0) + TK.room * ((acc.taskekrabbe || {}).n || 0) + KR.room * ((acc.sjokreps || {}).n || 0), A = {n:nIn};   // (both crabs fill the pots, the brown crab by its smaller size, MK2; the Norway lobster by its, S6)
+    const cf = s.kr ? KR.crab : 1;   // (the pots rigged for the Norway lobster take less crab, S6)
+    const lam = cf * KC.q * GEAR.teine.q * 30 * s.n * P.f * density('krabbe', mid, H) * luck('krabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
     const mw = KC.mean;
     if (lam > 0){ add('krabbe', lam * mw, lam); tot += lam * mw; takeStock(mid, lam * mw, 'krabbe'); }
     // the brown crab (MK2): the same pots and bait, its own place (fkAvail from the notes) and weight; sorted by size as it comes up (landFish)
-    { const T = SPECIES.taskekrabbe, lt = TK.q * GEAR.teine.q * 30 * s.n * P.f * density('taskekrabbe', mid, H) * luck('taskekrabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
+    { const T = SPECIES.taskekrabbe, lt = cf * TK.q * GEAR.teine.q * 30 * s.n * P.f * density('taskekrabbe', mid, H) * luck('taskekrabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
       if (lt > 0){ add('taskekrabbe', lt * T.size[0], lt); tot += lt * T.size[0]; if (!s.dry) takeStock(mid, lt * T.size[0], 'taskekrabbe'); } }
+    // the Norway lobster (S6): only in the pots rigged for it, where and as deep as it lives (density, krepsAv), with the same bait
+    if (s.kr){ const T = SPECIES.sjokreps, lk = KR.q * GEAR.teine.q * 30 * s.n * P.f * density('sjokreps', mid, H) * luck('sjokreps') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
+      if (lk > 0){ add('sjokreps', lk * T.size[0], lk); tot += lk * T.size[0]; if (!s.dry) takeStock(mid, lk * T.size[0], 'sjokreps'); } }
     // (the fish in the pots get the haill as the crab does: «+100 % fiskelykke på alle arter», 06.11.2026; it was left out here)
     // (and they are the sea's: taken from the stock as the nets' are, without the haill's extra, step 103; before, they were taken from nothing)
     let fsh = 0; for (const sp in SELQ.teine){ const r = 30 * GEAR.teine.q * s.n * SELQ.teine[sp] * density(sp, mid, H) * luck(sp) * g; if (r > 0){ add(sp, r, r / SPECIES[sp].size[0]); if (!SPECIES[sp].stk) fsh += r; else if (!s.dry) takeStock(mid, r, sp); } }
     if (fsh > 0 && !s.dry) takeStock(mid, fsh);
     // after two days the crab starts to die in the pots
-    for (const ck of ['krabbe', 'taskekrabbe']) if (soakDie(a) > 0 && acc[ck] && acc[ck].n > 0){ const fr = soakDie(a), K = acc[ck]; s.dead += K.n * fr; K.n *= 1 - fr; K.kg *= 1 - fr; K.ts *= 1 - fr; }
+    for (const ck of ['krabbe', 'taskekrabbe', 'sjokreps']) if (soakDie(a) > 0 && acc[ck] && acc[ck].n > 0){ const fr = soakDie(a), K = acc[ck]; s.dead += K.n * fr; K.n *= 1 - fr; K.kg *= 1 - fr; K.ts *= 1 - fr; }
     return tot;
   }
   const key = gearKey(s), sel = SELQ[key], G = GEAR[s.kind];
@@ -869,7 +886,8 @@ function gearHour(H){
     if (bt && bt.status === 'port' && (rigNoRoom('teine', bt.type) || (pg && pg.pots && potsOver(bt.type, pg, mySets(v.id)) > 0))) onVessel(v, potsUnfit); }
   if (!S.sets || !S.sets.length) return;
   for (const s of S.sets.slice()){
-    if (s.lost || s.hauling) continue;
+    if (s.lost){ if (s.drift) gearDriftHour(s, H); continue; }
+    if (s.hauling) continue;
     soakHour(s, H);
     const a = (S.t - s.tSet) / 60, mid = setMid(s), hs = hsAt(mid, H), shallow = depthF(mid) < 20 ? 1.3 : 0.8, kf = {garn:1, line:0.6, teine:0.8}[s.kind];
     // loss per hour: small in ordinary weather, real in a storm (about 15 % over a day at 5 m seas); heavy anchors hold better
@@ -878,11 +896,15 @@ function gearHour(H){
     const p = ((0.0002 + 0.008 * sstep(2.5, 5, hs) * shallow * kf) * (s.heavy ? 0.35 : 1) + (s.kind === 'garn' ? 0.001 * sstep(0.25, 0.45, tideRate(H)) : 0)) * ((POTS[s.pot] || {}).sno ? SNOC.lossF : 1);
     const r = Math.random(), what = GEAR[s.kind].no.toLowerCase(), whatEn = GEAR[s.kind].en.toLowerCase();
     if (r < p){
-      s.lost = S.t; { const e = (S.gearLog || []).find(x => x.id === s.id); if (e) e.lost = S.t; }
-      { const v = vesselById(s.vid), cf = 0.2 + 0.8 * (s.cond != null ? s.cond : 1), val = (s.kind === 'garn' ? (NETTY[netTy(s)] || NETTY.bunn).price : s.kind === 'line' ? (isAuto(s.lk) ? AUTOLENKE_KR : (LINE_KINDS[s.lk] || LINE_KINDS.hyse).price) : (POTS[s.pot] || POTS.big).price) * s.n * cf + GPRICE.kit + (s.heavy ? GPRICE.heavy : 0);
-        if (v) tripAdd(vget(v, 'boat'), 'lostKr', Math.round(val)); }   // the gear lost is a common cost of nets, lines and pots (oppgjørsavtalene §§ 1, 3, 19)
+      const cf = 0.2 + 0.8 * (s.cond != null ? s.cond : 1), val = (s.kind === 'garn' ? (NETTY[netTy(s)] || NETTY.bunn).price : s.kind === 'line' ? (isAuto(s.lk) ? AUTOLENKE_KR : (LINE_KINDS[s.lk] || LINE_KINDS.hyse).price) : (POTS[s.pot] || POTS.big).price) * s.n * cf + GPRICE.kit + (s.heavy ? GPRICE.heavy : 0);
+      gearAdrift(s, val);
+      // (steg 183) the anchors let go and the set drifts with its pole buoys (gearDriftHour); a radar can find it (radarGearScan). With no
+      // radar in the company the player hears what was said before; with one, that it can be looked for (høstingsforskriften § 69: whoever loses gear
+      // has a duty to search for it, and reports it to the Coast Guard at once if it cannot be taken up)
+      const rk = fleetRadar();   // (any of the company's boats with a radar can find it: radarGearScan runs for each)
       setLog(s, 'Mistet ' + what + ' (' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + ') i været. Tapt redskap skal meldes til Kystvakten.', 'Lost ' + whatEn + ' (' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + ') in the weather. Lost gear must be reported to the Coast Guard.');
-      msg(gL('Redskap', 'Gear'), 'Blåsene er borte, og ' + what + ' er tapt. Meld tapt redskap til Kystvakten under Om bord.', 'The buoys are gone and the ' + whatEn + ' is lost. Report the lost gear to the Coast Guard under Aboard.');
+      if (rk) msg(gL('Redskap', 'Gear'), 'Dreggene har sluppet, og ' + what + ' driver i været. Let etter bøyestengene med radaren; de holder seg oppe i rundt ' + GDRIFT.life / 24 + ' døgn. Finner du ikke redskapet, skal tapet meldes til Kystvakten under Om bord.', 'The anchors have let go, and the ' + whatEn + ' is drifting in the weather. Look for the pole buoys with the radar; they stay up for about ' + GDRIFT.life / 24 + ' days. If you cannot find the gear, the loss must be reported to the Coast Guard under Aboard.');
+      else msg(gL('Redskap', 'Gear'), 'Blåsene er borte, og ' + what + ' er tapt. Meld tapt redskap til Kystvakten under Om bord.', 'The buoys are gone and the ' + whatEn + ' is lost. Report the lost gear to the Coast Guard under Aboard.');
       continue;
     }
     if (r < p * 2.5){
@@ -899,6 +921,54 @@ function gearHour(H){
   }
   // shore work that is ready: a message to the vessel
   for (const v of S.fleet || []) onVessel(v, () => { for (const j of (S.pgear && S.pgear.shore) || []) if (!j.told && S.t >= j.ready){ j.told = true; msg(j.kind === 'egn' ? gL('Egnebua', 'The baiting shed') : gL('Bøteriet', 'The net loft'), (j.kind === 'egn' ? j.n + ' stamper er egnet og klare i ' : 'Garna er bøtet og klare i ') + portById(j.port).name + '.', (j.kind === 'egn' ? j.n + ' tubs are baited and ready at ' : 'The nets are mended and ready at ') + portById(j.port).name + '.'); } });
+}
+// ---- gear that drifts (steg 183, R3 of docs/planer/radar.md) ----
+// Before 02.12.2026 gear the weather took was lost where it stood. Now its anchors let go and it drifts with its pole buoys: the wind on
+// the buoys and the gear (lee, a share of the wind's speed, the anchors dragging) and the current (cur, a share of curAt) for life game
+// hours, until the buoys are pulled under and it is lost for good. A radar finds it (radarGearScan, core/12r-radar.js); without one it is
+// lost as before. While it drifts it stays lost (s.lost, the report button, the map's mark where it stood: the last known position the
+// report gives, § 69 e), its drifting ends in s.drift. The figures are estimates (CLAUDE.md: starting values): nets or a line dragging
+// their anchors go with about 1 % of the wind (a free buoy about 3-4 %), the current carries the gear on the bottom about half its speed.
+// The drift ice's cut (snoIceHour, 10d-snokrabbe.js) leaves the string on the bottom without its buoys: nothing for a radar to find.
+const GDRIFT = {lee:0.01, cur:0.5, life:48, tangle:0.1};
+// one step of the drift (pure): the ends a, b (grid km), W the wind (m/s) from wd degrees on the grid, c the current (m/s, grid x east and
+// y south), h hours; gs the grid's scale. null where an end would come onto land (it stops there: aground or caught)
+function gearDriftStep(a, b, W, wd, c, h, land, gs){
+  gs = gs || 1; const to = (wd + 180) * Math.PI / 180, k = 3.6 * h * gs;
+  const dx = (Math.sin(to) * GDRIFT.lee * W + GDRIFT.cur * ((c && c.x) || 0)) * k, dy = (-Math.cos(to) * GDRIFT.lee * W + GDRIFT.cur * ((c && c.y) || 0)) * k;
+  const a2 = {x:a.x + dx, y:a.y + dy}, b2 = {x:b.x + dx, y:b.y + dy};
+  let L = false; try { L = !!(land(a2) || land(b2)); } catch (e){ L = true; } return L ? null : {a:a2, b:b2, km:Math.hypot(dx, dy) / gs};
+}
+// the weather has taken the set: lost (as before: the gear log, the trip's common cost kr) and adrift from where it stood
+function gearAdrift(s, kr){
+  s.lost = S.t; { const e = (S.gearLog || []).find(x => x.id === s.id); if (e) e.lost = S.t; }
+  const v = vesselById(s.vid); if (v) tripAdd(vget(v, 'boat'), 'lostKr', Math.round(kr));   // the gear lost is a common cost of nets, lines and pots (oppgjørsavtalene §§ 1, 3, 19)
+  s.drift = {t0:S.t, a:{x:s.a.x, y:s.a.y}, b:{x:s.b.x, y:s.b.y}, km:0, kr:Math.round(kr)};
+}
+// an hour of the drift (gearHour), or its end after GDRIFT.life hours; land: radarLandCore by default
+function gearDriftHour(s, H, land){
+  const D = s.drift; if (!D) return;
+  if (S.t - D.t0 >= GDRIFT.life * 60){ delete s.drift;
+    setLog(s, 'Bøyestengene fra ' + GEAR[s.kind].no.toLowerCase() + ' er ikke å se lenger. Redskapet er tapt.', 'The pole buoys of the ' + GEAR[s.kind].en.toLowerCase() + ' are no longer to be seen. The gear is lost.'); return; }
+  const m = {x:(D.a.x + D.b.x) / 2, y:(D.a.y + D.b.y) / 2}; let W = 0, wd = 0, c = null;
+  try { W = windAt(H, m); wd = windDir(H, m) - gridGamma(m); c = curAt(m, H); } catch (e){ return; }
+  // (the land as the radar reads it: the coast with detail where its pack is in, else the national core's 200 m; isLand throws where a
+  // pack with detail is not in, and the set may drift out of what is loaded round the boats)
+  const st = gearDriftStep(D.a, D.b, W, wd, c, 1, land || radarLandCore, gridScale(m)); if (!st) return;
+  D.a = st.a; D.b = st.b; D.km += st.km;
+}
+// a radar of kind k has found the set adrift: gear in the sea again where it drifted to, tangled a little (the nets), the loss taken off
+// the trip it was put on if that trip is still going, and the player told where it lies
+function gearFound(s, k){
+  const D = s.drift; if (!D) return; const from = setMid(s);
+  s.a = D.a; s.b = D.b; s.lost = null; s.found = S.t; delete s.drift;
+  { const e = (S.gearLog || []).find(x => x.id === s.id); if (e) e.lost = null; }
+  try { s.depth = Math.round(depthF(setMid(s))); } catch (e){ /* the depth stays */ }
+  if (s.kind === 'garn' && s.cond != null) s.cond = Math.max(0, Math.round((s.cond - GDRIFT.tangle) * 100) / 100);
+  const v = vesselById(s.vid), b = v && vget(v, 'boat'), T = b && b.trip; if (T && T.t0 <= D.t0 && T.lostKr) T.lostKr = Math.max(0, T.lostKr - (D.kr || 0));
+  const to = setMid(s), km = Math.hypot(to.x - from.x, to.y - from.y) / gridScale(to), at = typeof coordStr === 'function' ? coordStr(to) : to.x.toFixed(2) + ', ' + to.y.toFixed(2), what = GEAR[s.kind].no.toLowerCase(), whatEn = GEAR[s.kind].en.toLowerCase();
+  setLog(s, 'Radaren fant bøyestengene: ' + what + ' har drevet ' + fmtC(km, 1) + ' km og ligger ved ' + at + '.', 'The radar found the pole buoys: the ' + whatEn + ' has drifted ' + fmtC(km, 1) + ' km and lies at ' + at + '.');
+  msg(gL('Redskap', 'Gear'), 'Radaren har funnet bøyestengene. ' + GEAR[s.kind].no + ' har drevet ' + fmtC(km, 1) + ' km fra der ' + (s.kind === 'line' ? 'den' : 'de') + ' sto, og ligger ved ' + at + '. Trekk før været tar ' + (s.kind === 'line' ? 'den' : 'dem') + ' igjen.', 'The radar has found the pole buoys. The ' + whatEn + ' drifted ' + fmtC(km, 1) + ' km from where ' + (s.kind === 'line' ? 'it' : 'they') + ' stood, and lie' + (s.kind === 'line' ? 's' : '') + ' at ' + at + '. Haul before the weather takes ' + (s.kind === 'line' ? 'it' : 'them') + ' again.');
 }
 function reportLost(sid){
   const s = (S.sets || []).find(x => x.id === sid); if (!s || !s.lost) return false;

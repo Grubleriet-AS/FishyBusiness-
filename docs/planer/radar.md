@@ -51,3 +51,12 @@ Overflatefisken (makrell, sei, sild) der en flokk står, mot tilfeldige sjøpunk
 | September | 48,4 mot 31,5 (1,54) | 43,1 mot 31,5 (1,37) | 0,52 |
 
 Målet i startmeldingen, 1,5, holder. Før (01.12.2026): med `density` (som også leser spillerens egen bestand og kystpakkene som er lastet) ble det rundt 1,3, og med flokkene jevnt fordelt 1,05. Stikkprøve langs kysten 12. juli kl. 9–15: Bergen 2, Hitra 2 og Hammerfest 14 flokk-øyeblikk, alle fire artene; ingen havsule i Oslofjorden.
+
+## R3 (steg 183, 02.12.2026)
+
+Bøyestengene med radarreflektor i radarbildet (`radarBuoys`, `radarReflKm`: reflektoren rundt 2 m² mot båtens 10 m², rekkevidden som fjerderota, så kuppelen rundt 1,7 nm og den åpne antennen rundt 2,3 nm, mindre i grov sjø etter regel 6 b iii og iv), og redskap som slipper i været, driver i 48 spilltimer og kan finnes med radar (`gearAdrift`, `gearDriftHour`, `radarGearScan`, `gearFound`). Høstingsforskriften § 69: plikt til å sokne, melde straks om det ikke kan tas opp. Isens kutt er tapt som før (lenka på bunnen uten bøyer), besvart av Jonas 02.12.2026: «A: Tapt som før». Alt står i `docs/systemer/redskap.md`, «Redskap som driver», og `kartplotter.md`, «Radarbildet».
+
+
+## Status (02.12.2026)
+
+R1 (181), R2 (182) og R3 (183) er ferdige og på testutgaven (R3: 9ee411e, versjon adba45edcf35). Neste: R4 (184), startmeldingen i `docs/planer/start/184.md`.

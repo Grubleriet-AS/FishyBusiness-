@@ -639,6 +639,10 @@ COVER['tests/folk2fall.py'] = ['folk2fall']; COVER['src/js/view3d/18-setup.js'] 
 # DTM D1 (steg 185, 02.12.2026): the bake of the detail map from Kartverket's terrain model (tools/map/dtm.py), pure Python, no browser.
 # On lines of their own for the merges
 LITE += ['dtmbake']; COVER['tools/map/dtm.py'] = ['dtmbake']; COVER['tests/dtmbake.py'] = ['dtmbake']
+# DTM D2 (steg 186, 02.12.2026): the detail map's packs in the build and the loader. dtmtest (3D, needs the whole coast with the layer:
+# release.py, game.py, build): Low and Middle fetch none, High the blocks within 6 km; tests/unit/dtm.test.mjs reads a real pack
+D3 += ['dtmtest']; LONG['dtmtest'] = 1800; COVER['tests/dtmtest.py'] = ['dtmtest']; COVER['tests/unit/dtm.test.mjs'] = []; COVER['tests/unit/dtm-85-35.fasit.wasm'] = []
+for _f in ('src/js/core/01b-mapdata.js', 'src/js/view3d/04-vec-packs.js', 'tools/map/game.py', 'tools/map/release.py', 'src/pwa/sw.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['dtmtest']))
 
 if __name__ == '__main__':
     main()
