@@ -67,7 +67,7 @@ function plan3Spots(o){
     const q = {x:c.x + dx, y:c.y + dy}; let d;
     try { if (isLand(q)) continue; d = depthF(q); } catch (e){ continue; }
     if (!(d >= band[0] && d <= band[1])) continue;
-    const why = kind ? ruBlockMsg({p:q, len:BOAT.len, gear:o.rig === 'teiner' ? 'teiner' : kind, sp:kind === 'teine' ? potSp() : null, egn:p2Auto(o), H:p2Sno(o) ? p2SnoSeason(S.t / 60, 0).openAt : S.t / 60})
+    const why = kind ? ruBlockMsg({p:q, len:BOAT.len, gear:o.rig === 'teiner' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(undefined, undefined, q) : null, egn:p2Auto(o), H:p2Sno(o) ? p2SnoSeason(S.t / 60, 0).openAt : S.t / 60})
       : ruBlockMsg({p:q, len:BOAT.len, gear:'juksa', sp:o.tackle === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)});
     if (why) continue;
     // (the middle of the band first: the log of the depth against the log of the band's middle, as depthFactor reads a depth)
@@ -326,7 +326,7 @@ const plan3Ends = (o, q, at, h) => { const half = plan3StrKm(o, q) / 2, ux = Mat
 // the headings the string can lie in at a spot, in the order tried (reads the map; plan3SokPrep keeps them)
 function plan3Heads(o, q, at){
   const kind = p2Kind(o), out = []; if (!(plan3StrKm(o, q) > 0.01)) return out;
-  const c = o.ring, h0 = kmTrue(at, c) > 0.05 ? Math.atan2(c.x - at.x, -(c.y - at.y)) : 0, sp = kind === 'teine' ? potSp() : null, gear = kind === 'teine' ? 'teiner' : kind;
+  const c = o.ring, h0 = kmTrue(at, c) > 0.05 ? Math.atan2(c.x - at.x, -(c.y - at.y)) : 0, sp = kind === 'teine' ? potSp(undefined, undefined, c) : null, gear = kind === 'teine' ? 'teiner' : kind;
   for (const dh of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57]) for (const flip of [0, Math.PI]){
     const h = ((h0 + dh + flip) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), {st, e} = plan3Ends(o, q, at, h);
     try { if (isLand(st) || isLand(e) || depthF(st) < 5 || depthF(e) < 5 || !legClear(st, e) || !plan3Clean(q, st)) continue;

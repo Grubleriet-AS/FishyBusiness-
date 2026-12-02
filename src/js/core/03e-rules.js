@@ -572,7 +572,7 @@ const RU_SHORT = {lb28:['Lange og brosme over 28 m', 'Ling and tusk over 28 m'],
   f27:['Ikke krabbeteiner innenfor 4 nm', 'No crab pots within 4 nm'], f27b:['Ikke krabbeteiner innenfor 6 nm nå', 'No crab pots within 6 nm now'],
   skag:['Ikke torsk i Skagerrak her', 'No cod in the Skagerrak here'], skag4:['Skagerrak: juksa, høyst 3 t torsk', 'Skagerrak: jig, at most 3 t cod'], skag5:['Høyst 5 % torsk som bifangst', 'At most 5% cod as bycatch'], skagby:['Over 5 % torsk: flytt', 'Over 5% cod: move']};
 function ruCtx(){ const b = S.boat; return {p:b.status === 'port' && typeof portById === 'function' && b.port ? portById(b.port).p : b.pos, len:BOAT.len, gear:b.rig || 'juksa', hav:S.lic && S.lic.hav ? S.lic.id : null,
-  sp:b.rig === 'teiner' ? potSp() : S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}; }
+  sp:b.rig === 'teiner' ? potSp(undefined, undefined, b.pos) : S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}; }
 // the answer for your boat now, kept for 10 game minutes and 50 m
 let RU_NOW = null;
 function ruNow(){ const q = ruCtx(), k = [q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey()].join('|');
@@ -601,7 +601,7 @@ function ruLayerBlock(bx, by, q, budget, tail){
 // R4 (05.10.2026, Jonas: «Ja, kjør på»): a warning before the mistake, not after it. The question for a planned stop: a fishing point
 // asks for the jig (the boat jigs on its fishing hours), a point that sets gear asks for that gear
 function ruWpQ(w){ const c = ruCtx(), p = {x:w.x, y:w.y};
-  if (w.act && (w.act.op === 'set' || w.act.op === 'cycle') && w.act.kind){ const k = w.act.kind; return {p, len:c.len, gear:k === 'teine' ? 'teiner' : k, sp:k === 'teine' ? potSp() : null, hand:c.hand, hav:c.hav}; }
+  if (w.act && (w.act.op === 'set' || w.act.op === 'cycle') && w.act.kind){ const k = w.act.kind; return {p, len:c.len, gear:k === 'teine' ? 'teiner' : k, sp:k === 'teine' ? potSp(undefined, undefined, p) : null, hand:c.hand, hav:c.hav}; }
   return {p, len:c.len, gear:'juksa', sp:S.target === 'kveite' ? 'kveite' : null, hand:c.hand, hav:c.hav}; }
 // what stops the boat at a planned stop (null when it may fish or set there), kept per point, boat and day
 const RU_WP = new Map();

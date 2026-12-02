@@ -25,7 +25,8 @@ export default function (t){
   t.ok(K.letGo('sjokreps', 0.03, P(62.5, 6.5), H(2, 15)) && !K.letGo('sjokreps', 0.06, P(62.5, 6.5), H(2, 15)), 'minstemålet: en kreps på 30 g slippes ut, 60 g holdes');
   // the pots: without the rig no lobster (it walks out of the vents); with it the lobster, and the crabs at KR.crab
   { const d0 = K.get('density'), luck0 = K.get('luck');
-    K.set('density', sp => sp === 'sjokreps' ? 1 : sp === 'krabbe' || sp === 'taskekrabbe' ? 0.002 : 0)   // (little crab, so the pots do not fill); K.set('luck', () => 1);
+    // (little crab, so the pots do not fill)
+    K.set('density', sp => sp === 'sjokreps' ? 1 : sp === 'krabbe' || sp === 'taskekrabbe' ? 0.002 : 0); K.set('luck', () => 1);
     try {
       const q = P(62.5, 6.5), soak = kr => { const s = {kind:'teine', pot:'big', n:12, a:q, b:q, tSet:0, acc:{}, dead:0, dry:true, bait:'makrell', cond:1}; if (kr) s.kr = 1;
         for (let h = 1; h <= 24; h++){ K.get('S').t = h * 60; K.soakHour(s, h); } return s.acc; };
@@ -34,12 +35,25 @@ export default function (t){
       t.near(kg(b, 'krabbe') / kg(a, 'krabbe'), K.KR.crab, 0.02, 'satt for sjøkreps tar de krabben med KR.crab av det krabbeteinene tar');
     } finally { K.set('density', d0); K.set('luck', luck0); K.get('S').t = 0; } }
   // the rig: the set's choice, else the last one chosen (the standing plan); never on the snow crab vessel's pots
-  { const S = K.get('S'); S.pgear.pots.big = 12; S.pgear.bait = {makrell:50};
+  { const S = K.get('S'); S.pgear.pots.big = 12; S.pgear.bait = {makrell:50}; S.boat.pos = P(62.47, 6.4);   // (where the lobster is: the rig is offered only there)
     t.ok(!(K.cycleSpec('teine', null, 12) || {}).kr && K.potSp() === 'krabbe', 'uten valg: krabbeteiner');
     S.pgear.potRig = 'kreps';
     t.ok((K.cycleSpec('teine', null, 12) || {}).kr === true && K.potSp() === 'sjokreps', 'valgt sist for sjøkreps: driftsplanen setter dem for sjøkreps');
     t.ok(!(K.cycleSpec('teine', {kr:false}, 12) || {}).kr, 'valget på setningen går foran');
-    S.pgear.potRig = 'krabbe'; }
+    // (the independent check) only where the Norway lobster is: in Finnmark the remembered rig sets them for crab, and the king crab's rules hold
+    const b0 = S.boat.pos; S.pgear.potRig = 'kreps'; S.boat.pos = P(70.98, 25.97);
+    t.ok(!(K.cycleSpec('teine', null, 12) || {}).kr && !(K.cycleSpec('teine', {kr:true}, 12) || {}).kr && K.potSp() === 'krabbe' && K.potSp(undefined, undefined, P(62.47, 6.4)) === 'sjokreps',
+      'der det ikke er sjøkreps (Finnmark), settes teinene for krabbe også når sjøkreps ble valgt sist; reglene spør for krabbe der');
+    S.boat.pos = b0; S.pgear.potRig = 'krabbe'; }
+  // (the independent check) «haul and set again» puts the pots out as they were set: the lobster rig stays (startSet caught)
+  { const S = K.get('S'), st0 = K.get('startSet'), q = P(69.4, 17.2); let cap = null;   // (at Senja, whose map the unit tests have; startSet is caught, so the place does not matter)
+    if (!('fmt' in globalThis)) globalThis.fmt = (x, d) => (+x || 0).toFixed(d).replace('.', ',');   // (the UI's, ui/02-format-state.js)
+    const hs0 = K.get('hsAt'); K.set('startSet', (kind, spec) => { cap = spec; return null; }); K.set('hsAt', () => 0.3);   // (the sea state needs the map's tiles)
+    try { for (const kr of [true, false]){ cap = null; const s = {id:'t' + kr, kind:'teine', pot:'big', n:12, a:q, b:{x:q.x + 0.3, y:q.y}, tSet:0, acc:{}, dead:0, bait:'makrell', cond:1}; if (kr) s.kr = 1;
+        S.sets.push(s); S.boat.pos = {...q}; S.boat.gop = {op:'haul', kind:'teine', sid:s.id, n:12, done:12, prog:0, reset:true, kg:0, rel:0, soak:24, dead:0, a:{...q}, b:{...q}};
+        try { K.finishHaul(S.boat.gop, 1); } catch (e){ t.note('finishHaul: ' + e.message); }
+        t.ok(cap && cap.pot === 'big' && !!cap.kr === kr, `trekk og sett ut igjen: teinene ut igjen ${kr ? 'for sjøkreps' : 'for krabbe'} (${JSON.stringify(cap)})`); } }
+    finally { K.set('startSet', st0); K.set('hsAt', hs0); S.sets = []; S.boat.gop = null; } }
   // the rules: no quota, 13 cm, the release opening (vedlegg 3c), tended every seventh day (§§ 18, 29, 47)
   { const r = K.rulesAt({p:P(62.47, 6.4), H:H(2, 15), len:10, gear:'teiner', sp:'sjokreps'}), ids = (r.items || r.list || r.r || []).map(x => x.id || x.k || x[1]);
     t.ok(JSON.stringify(r).includes('kr47') && JSON.stringify(r).includes('13 cm'), `reglene for sjøkreps i teiner i Møre (kr47): ${ids.slice(0, 6).join(', ')}`); }
