@@ -1,5 +1,9 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['jobb-021226', '02.12.2026', 'Arbeid på båten', 'Work on the boat', [
+       ['En jobb som venter på ledige folk eller på havn, sier det i stripa «Arbeid på båten». Tida står da stille i stedet for å telle ned og hoppe opp igjen.', 'A job waiting for free hands or for port says so in the «Work on the boat» strip. The time then stands still instead of counting down and jumping back.'],
+       ['«Kjør dit» og «Kast loss» venter til lasta og arbeidet i køen er ferdig, som «Start» gjør. Lasting og lossing blir ikke lenger med ut på sjøen.', '«Go there» and «Cast off» wait until the freight and the work in the queue are done, as «Start» does. Loading and landing no longer go to sea with the boat.'],
+    ]],
     ['fjell-011226', '01.12.2026', 'Fjellsidene', 'The mountainsides', [
        ['Fjellsidene har ikke lenger virvlede, marmorerte mønstre eller striper nedover stupene.', 'The mountainsides no longer show swirling, marbled patterns or streaks down the cliffs.'],
        ['Stup og bratte sider har fått renner, hyller og blokker som sola lyser på, og om vinteren ligger snøen i rennene.', 'Cliffs and steep slopes have gullies, ledges and blocks that catch the sun, and in winter the snow lies in the gullies.'],

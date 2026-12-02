@@ -175,12 +175,16 @@
       const jobs = (V ? V.jobs : S.jobs) || [];
       for (const r of st.querySelectorAll('.js-row.run')){
         const j = jobs[+r.dataset.i]; if (!j || j.until == null || j.kind !== r.dataset.k) continue;   // (the queue changed since it was drawn: the page draws itself anew)
-        const u = j.until, left = Math.max(0, Math.ceil((u - t) / rate * 60)), tm = r.querySelector('.js-t'), k = r.querySelector('.js-k'), bi = r.querySelector('.js-b i');
+        // (nobody on it this minute, core/13-work.js j.wait: the end moves on with the clock, so the time stands and the strip says why,
+        // instead of counting down ten seconds and jumping back; Discord 02.12.2026)
+        const w = !!j.wait, u = j.until, left = Math.max(0, Math.ceil((u - (w ? S.t : t)) / rate * 60)), tm = r.querySelector('.js-t'), k = r.querySelector('.js-k'), bi = r.querySelector('.js-b i');
+        if (r.classList.contains('wait') !== w) r.classList.toggle('wait', w);
         const s = left >= 3600 ? Math.floor(left / 3600) + ':' + String(Math.floor(left / 60) % 60).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
-        const kt = L('ferdig kl. ', 'done at ') + hm(u / 60);
+        const sea = ((V ? V.boat : S.boat) || {}).status !== 'port', alone = !V && sea && typeof crewAboard === 'function' && !crewAboard().length;
+        const kt = !w ? L('ferdig kl. ', 'done at ') + hm(u / 60) : alone ? L('venter på havn', 'waits for port') : L('venter på ledige folk', 'waits for free hands');
         if (tm && tm.textContent !== s) tm.textContent = s; if (k && k.textContent !== kt) k.textContent = kt;
         if (bi){ const w = Math.round(clamp(1 - (u - t) / (j.h * 60), 0, 1) * 1000) / 10 + '%'; if (bi.style.width !== w) bi.style.width = w; }
-        if (left <= 0 && over == null) over = u;
+        if (left <= 0 && !w && over == null) over = u;
       }
     }
     // (the phone's own view: the drawer draws a page anew by itself when its HTML changes, every 0.7 s)

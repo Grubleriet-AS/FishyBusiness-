@@ -77,4 +77,11 @@ export default function (t){
   t.ok(A4.length === 1 && A4[0].jw === j, 'mannskapet har fri (ikke om bord): da er jobben din');
   S.crew = []; lay(60, 12); S.jobs = [{kind:'svc', h:5, until:S.t + 300}]; S.rest = {port:b.port, w:'naust', t0:S.t, paid:S.t + 1e6};
   t.eq(jobsCallMe(), false, 'verftets jobb kaller deg ikke ned'); t.ok(!!S.rest, 'og du hviler mens verftet arbeider');
+
+  // 5. Discord 02.12.2026: a job nobody is on says so (j.wait), so the strip stops counting down ten seconds and jumping back
+  // (ui/phone/01-haill-fiske-service.js jobTick)
+  crew(1, 20); lay(60, 12); j = job('jg', 0.3); S.t++; jobMinute(j, []);
+  t.eq(j.wait, 1, 'ingen på jobben dette minuttet: den står som ventende');
+  S.t++; let A5 = workAssign(); jobMinute(j, A5); t.eq([A5.some(p => p.jw === j), j.wait], [true, undefined], 'noen tar den: den venter ikke lenger');
+  lay(60, 12); j = job('jg', 0.3); S.t++; jobMinute(j, workAssign()); K.jobWait(j); t.eq(j.wait, 1, 'jobWait (ingen ledige på sjøen): den står som ventende');
 }
