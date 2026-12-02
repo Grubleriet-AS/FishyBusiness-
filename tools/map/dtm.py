@@ -67,6 +67,10 @@ def fetch(out):
     from pyproj import Transformer
     os.makedirs(out, exist_ok=True); wcs, cov, cell, step = CFG['wcs'], CFG['coverage'], CFG.get('cell', 10), CFG.get('chunk', 5000)
     D = describe(wcs, cov); print('coverage', D, flush=True)
+    try:   # the service's own terms (the licence is checked against them, CLAUDE.md: sources)
+        c = get(wcs, params={'service': 'WCS', 'request': 'GetCapabilities'}).text; m = re.search(r'<ows:ServiceIdentification>.*?</ows:ServiceIdentification>', c, re.S)
+        print('terms', (m.group(0) if m else c[:1500])[:2500], flush=True)
+    except Exception as e: print('terms failed', repr(e)[:200], flush=True)
     tr = Transformer.from_crs('EPSG:4326', 'EPSG:25833', always_xy=True)
     man = {'source': 'Kartverket, ' + CFG.get('title', cov) + ' (' + CFG.get('licence', 'CC BY 4.0') + '), ' + wcs + ' ' + cov, 'cell': cell, 'unit': 'dm', 'nodata': -32768, 'areas': {}}
     for ar in CFG['areas']:
