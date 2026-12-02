@@ -103,15 +103,16 @@ export default function (t){
   t.ok(Object.values(F.kn).every(n => /^[A-ZÆØÅa-zæøåáčđŋšŧžÁČĐŊŠŦŽ .'-]+$/.test(n)) && Object.keys(F.kn).every(k => k in F.kom), 'kn er bare kommunenavn for kommunene i kom');
   t.ok(!/[A-ZÆØÅ]{1,2} ?\d{4}[A-ZÆØÅ]{1,2}\b|Fartøynavn|Mottaker/.test(readFileSync(file, 'utf8')), 'ingen registreringsmerker eller fartøy- og kjøperfelt i fila');
 
-  // (MK3) the species not in the game yet: a file of their own that the page does not include (03f-fiske.js counts the landings of every
-  // species in fiske.json sp as the effort of a location, so they would move the game's fish); the same format, checked the same way
+  // (MK3) the species from the notes outside fiske.json: a file of their own (03f-fiske.js counts the landings of every species in
+  // fiske.json sp as the effort of a location, so they would move the game's fish); the same format, checked the same way. Since S6
+  // (steg 190) the page reads it for the Norway lobster (krepsAv), but only through fkaData, never in fkBuild (kreps.test.mjs)
   const xf = join(SRC, 'fiske-arter.json'), X = JSON.parse(readFileSync(xf, 'utf8')), XM = X.meta, xkb = statSync(xf).size / 1000;
   t.eq(Object.keys(X).sort(), ['meta', 'sp'], 'fiske-arter.json har bare meta og sp');
   t.eq(Object.keys(X.sp), ['hummer', 'leppefisk', 'sjokreps', 'breiflabb', 'brisling', 'havbrisling'], 'fiske-arter.json: hummer, leppefisk, sjøkreps, breiflabb, brisling og havbrisling');
   t.ok(xkb < 80, `fiske-arter.json er under 80 kB (${xkb.toFixed(0)} kB)`);
   t.ok(Object.keys(X.sp).every(s => !(s in F.sp)), 'ingen av dem står i fiske.json sp (spillets arter og tetthet er urørt)');
-  const page = [readFileSync(join(SRC, '..', 'index.html'), 'utf8'), ...['03f-fiske.js', '03g-trykk.js'].map(f => readFileSync(join(SRC, '..', 'js', 'core', f), 'utf8'))].join('\n');
-  t.ok(!page.includes('fiske-arter'), 'fiske-arter.json er ikke i siden ennå (en fase som tar en art inn i spillet, tar den med)');
+  const f03 = readFileSync(join(SRC, '..', 'js', 'core', '03f-fiske.js'), 'utf8'), fkb = f03.slice(f03.indexOf('function fkBuild('), f03.indexOf('\n}\n', f03.indexOf('function fkBuild(')));
+  t.ok(f03.includes('/*@text(data/fiske-arter.json)*/null') && fkb.length > 100 && !/fkaData|FISKEA/.test(fkb), 'fiske-arter.json er i siden (S6), men fkBuild leser den ikke');
   t.eq(XM.years, M.years, 'samme år som fiske.json');
   for (const y of XM.years){ const ref = FDIR_X[y]; if (!ref){ t.note(`ingen årstall for de nye artene i testen for ${y}: legg dem inn fra tabell F.06.002`); continue; }
     for (const [s, tonnes] of Object.entries(ref)){ const got = (XM.tot[s] || {})[y] / 1000;
