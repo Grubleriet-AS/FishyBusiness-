@@ -20,7 +20,11 @@ Skrevet med `/planlegg` i Jonas' økt (grenen `ccr-2602fccf-y3w173`). Prototypen
     - bratte flater (over rundt 40–55°, med støy på 11 m og 3 m i kanten) blir berg og mister snøen;
     - snøen blir liggende i rennene.
 - **Bildene** (Gryllefjord, høst og vinter, lavt og fra drone): berg og snøfelt står der de er i virkeligheten. Kantene er fortsatt bløte nær kameraet, og om høsten er det kanskje for mye bart berg.
-- **Tjenestens vilkår** i loggen: `Fees: free`, `AccessConstraints: None`. Kartverket oppgir høydedataene som åpne (CC BY 4.0). Lisensteksten for akkurat denne tjenesten er **ikke** lest på Geonorge ennå. Det gjøres i D1, før noe slippes, og kilden oppgis i spillets kreditter som for Copernicus og Sentinel.
+- **Lisensen** (lest 02.12.2026 i D1, i loggen fra `dtm.yml`, `dtm.py terms`; Geonorge er stengt fra skyøkta):
+  - Tjenesten (`GetCapabilities`): `Fees: free`, `AccessConstraints: None`.
+  - Geonorges metadata for tjenesten («Nasjonal høydemodell Digital terrengmodell 25833 WCS», `0f0a0f38-00c4-4213-a9e5-2d861dc4abb0`, eier Kartverket): «Åpne data», «No conditions apply to access and use», ingen begrensning på tilgang.
+  - Kartverkets «Vilkår for bruk» (kartverket.no/api-og-data/vilkar-for-bruk): gratisproduktene er lisensiert CC BY 4.0, og navnet vises som «© Kartverket», med lenke der det går.
+  - Oppgitt: i releasens notater og manifest (`source`), i `dtm.json` (`licence`), og på kildesiden (`src/legal/kilder.html`, PR #307 til Jonas, `venter-pa-jonas`). I appen står «Kartdata © Kartverket …» fra før (`ui/phone/05-rigg-innst-admin.js`).
 
 ## 3. Fasene (én økt hver)
 
@@ -74,7 +78,6 @@ Skrevet med `/planlegg` i Jonas' økt (grenen `ccr-2602fccf-y3w173`). Prototypen
 
 - Dekningen til Nasjonal høydemodell langs hele kysten og på øyene. Den er laserbasert; der den mangler, gir flisa ingenting og nettet gjelder. Det måles i D1.
 - Hvor lang tid og hvor mange forespørsler Geonorge tåler for hele kysten. Gryllefjord, 625 km² på 5 m, tok 48 s.
-- Lisensteksten for tjenesten (se 2).
 - At 10 m er nok nær kameraet. Bildene fra sjøen viser bløte kanter innen rundt 1 km; D4 avgjør om det trengs 5 m der.
 - Bildetakten og minnet på en telefon. Bare Jonas kan måle det.
 

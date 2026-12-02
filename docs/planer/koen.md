@@ -23,7 +23,7 @@ Spillet er live. Porten for de første brukerne og lanseringslinja er arkivert (
 
 ## Øktene som kjører
 
-- `ccr-5e1ba2f4-pusvyd` (Jonas' økt 02.12.2026): steg 185 DTM D1, detaljkartets data for hele kysten. Eier `tools/map/dtm.py`, `tools/map/dtm.json`, `.github/workflows/dtm.yml`, `tools/map/kart-release.json` (pinnen `dtm`), ny `tests/unit/dtm` (bakingen).
+- `ccr-5e1ba2f4-pusvyd` (Jonas' økt 02.12.2026): steg 185 DTM D1, detaljkartets data for hele kysten. Eier `tools/map/dtm.py`, `tools/map/dtm.json`, `.github/workflows/dtm.yml`, `tools/map/kart-release.json` (pinnen `dtm`), ny `tests/dtmbake.py` (bakingen) og linjene om den i `tests/run.py`; `src/legal/kilder.html` i PR #307.
 - `ccr-41b251ce-hywz94` (Jonas' økt 01.12.2026): steg 182 Radar R2, fugleradaren og sjøfuglene i 3D. Eier ny `core/12s-fugl.js`, `core/12r-radar.js`, `ui/03h-radar.js`, fuglene i `view3d/19-wildlife-npc.js`, ny `tools/wild/sule.py`, `tests/unit/fugl.test.mjs`, `tests/fugletest.py`.
 - `ccr-b7b2f394-jdf54x` (Jonas' økt 29.11.2026): steg 170 FG1, Fiskeguidens fane Redskap. Eier `ui/06f-fishguide.js`, `SOAK` og `soak*` i `core/10-gear.js`, `tests/guidetest.py`.
 - `ccr-013bxxie-121` (Jonas' økt 16.11.2026): steg 121 FB3, føttene i gange. Eier `src/js/deckcrew.js`, `src/js/view3d/08-plants.js` (`drawWorker` og sjøbein-hjelperne over den), i `src/js/view3d/20-trawl-seine.js` bare `drawDeckCrew` og `npcCrewDraw`, `tests/crewwalk.py`, `tests/sjobein.py`, ny `tests/unit/fotgli.test.mjs` og ny `tests/fotgli.py`. Ikke `ui/phone/07-patch.js` (118 eier den; patchnotatet står i raden).
