@@ -204,6 +204,7 @@
     let y = hs + Math.sin(t * 0.7 + i) * 1.2, dp = false; if (tc < 2.4){ const u = tc / 2.4; y = hs * (1 - Math.sin(u * Math.PI) * 0.97); dp = u > 0.45 && u < 0.55; }
     return {x:a.x, y, z:a.z, hd:a.hd, pitch:tc < 2.4 ? -0.3 * Math.cos(tc / 2.4 * Math.PI) : 0, roll:-dir * 0.35, a1:W[0], a2:W[1], sw:0, vis:true, dip:dp, blk:h(10) < 0.33};
   }
+  // (a near bird past FLK.max is left out, not drawn as a big point at the eye: only the birds beyond FLK.near are points)
   function drawFlocks(eye, t, dt, H, VP){
     if (!FLK.on || !WILDM || typeof fuglFlocks !== 'function' || env.night > 0.85) { FLK.pts = 0; return; }
     const t0 = performance.now();
@@ -235,7 +236,7 @@
             else if (sp === 'terne') flkBird(WILDM.terne, WILDM.T, Mb0, P.a1, P.a2, P.sw);
             else { const K = sp === 'maake' && P.blk ? WILDM.gullB : WILDM.gullG, sc = sp === 'krykkje' ? 0.7 : sp === 'maake' && P.blk ? 1.15 : 1; flkBird(K, WILDM.G, sc !== 1 ? mul(Mb0, M4.S(sc)) : Mb0, P.a1, P.a2, P.sw); }
             full++;
-          } else if (d < FLK.far && np < 600){ PB[np * 3] = P.x - eye[0]; PB[np * 3 + 1] = y - eye[1]; PB[np * 3 + 2] = P.z - eye[2]; PA[np] = (sp === 'sule' ? 0.95 : 0.8) * (0.7 + 0.3 * Math.abs(Math.sin(t * 8 + i))); np++; }
+          } else if (d >= FLK.near && d < FLK.far && np < 600){ PB[np * 3] = P.x - eye[0]; PB[np * 3 + 1] = y - eye[1]; PB[np * 3 + 2] = P.z - eye[2]; PA[np] = (sp === 'sule' ? 0.95 : 0.8) * (0.7 + 0.3 * Math.abs(Math.sin(t * 8 + i))); np++; }
         }
       }
     }
