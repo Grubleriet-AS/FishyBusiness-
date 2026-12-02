@@ -7128,3 +7128,7 @@
 2026-12-02 09:39	ccr-396ea779-cizv1d	35bb9d3+	helmtest	OK	27	lite	samtidig	
 2026-12-02 09:17	ccr-5e1ba2f4-pusvyd	83df8ec+	dtmbake	OK	0	lite	alene	
 2026-12-02 11:20	ccr-5e1ba2f4-pusvyd	d0c2e59	dtmbake	OK	1	lite	alene	
+2026-12-02 16:46	ccr-85220637-dlec2d	30687c8	pubtest	OK	152	3d	alene	
+2026-12-02 16:49	ccr-85220637-dlec2d	30687c8	naust3dtest	OK	140	3d	alene	
+2026-12-02 16:58	ccr-85220637-dlec2d	549b711+	dbg23o	OK	104	3d	alene	
+2026-12-02 17:06	ccr-85220637-dlec2d	549b711+	navnshot	OK	462	3d	alene	
