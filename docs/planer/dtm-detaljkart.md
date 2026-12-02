@@ -88,7 +88,7 @@ Skrevet med `/planlegg` i Jonas' økt (grenen `ccr-2602fccf-y3w173`). Prototypen
 
 ## D1 bygd (steg 185, 02.12.2026)
 
-Releasen er **`dtm-11`**, pinnet som `"dtm"` i `tools/map/kart-release.json`. Den inneholder `manifest.json`, `plan.json` og `dtm-packs-0.tar` (1 376 MB, `packs/dtm-tx-ty-<hash>.wasm`). Formatet står i hodet på `tools/map/dtm.py` («THE LAYER 'dtm'»). Spillet leser den ikke ennå; det er D2.
+Releasen er **`dtm-16`**, pinnet som `"dtm"` i `tools/map/kart-release.json`. Den inneholder `manifest.json`, `plan.json` og `dtm-packs-0.tar` (1 380 MB, `packs/dtm-bx-by-<hash>.wasm`): **én pakke per blokk på 10 km**, 2 055 pakker, median 0,69 MB og størst 1,65 MB. `dtm-11` hadde én pakke per flis på 50 km (median 7,6 MB, Bergen 61 MB). Jonas spurte samme dag hva 1,38 GB betyr for spillerne og sa «Kjør på videre» til anbefalingen: en båt på Høy henter 1–4 blokker innen 6 km, altså noen MB og ikke en flis på 100 MB. `dtm-16` er laget av de samme delene fra run 10 (`mode: release`), uten ny henting. Formatet står i hodet på `tools/map/dtm.py` («THE LAYER 'dtm'»). Spillet leser den ikke ennå; det er D2.
 
 - **Slik er den laget** (`dtm.py plan | part | join`, `.github/workflows/dtm.yml`):
   - **Planen:** fra kart-31-masken på 25 m, slått sammen til 100 m (land = minst én landcelle, sjø = minst én sjøcelle), med naboflisene 5 km rundt. Den gir blokkene på 10 km med land innen 5 km fra sjøen (valg A1), og per blokk de 100 m-cellene som beholdes: land innen 5 km, og sjø innen 200 m fra land. Resultatet er 212 fliser, 2 830 blokker og 114 110 km² land, hvorav fastlandet er 145 fliser, 2 055 blokker og 88 658 km². Innsjøene er land i masken.
@@ -263,4 +263,4 @@ Releasen er **`dtm-11`**, pinnet som `"dtm"` i `tools/map/kart-release.json`. De
 
 - 02.12.2026: prototypen i Gryllefjord er bygd (`dtm-3`, `#dtm1`).
 - 02.12.2026, Jonas' svar: **A1** (5 km), **B1** (Høy og Ultra først), **C1** (egen release `dtm-N`), **D1** (krumningen regnes i spillet). Stegene 185–188 i køen; startmeldingen for D1 er `docs/planer/start/dtm-d1.md`.
-- 02.12.2026: **D1 ferdig** (steg 185): `dtm-11` for hele kysten, pinnet i `kart-release.json`. Startmeldingen for D2 er `docs/planer/start/dtm-d2.md`.
+- 02.12.2026: **D1 ferdig** (steg 185): `dtm-11` for hele kysten, pinnet i `kart-release.json`. Samme dag pakket om til én pakke per blokk: `dtm-16`. Startmeldingen for D2 er `docs/planer/start/dtm-d2.md`.
