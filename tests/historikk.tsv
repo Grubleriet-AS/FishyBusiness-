@@ -7119,3 +7119,25 @@
 2026-12-02 09:39	ccr-396ea779-cizv1d	35bb9d3+	helmtest	OK	27	lite	samtidig	
 2026-12-02 09:17	ccr-5e1ba2f4-pusvyd	83df8ec+	dtmbake	OK	0	lite	alene	
 2026-12-02 11:20	ccr-5e1ba2f4-pusvyd	d0c2e59	dtmbake	OK	1	lite	alene	
+2026-12-02 15:24	ccr-ea0d2429-1gdqj7	0fd66e4+	innloggtest	FEIL	0	lite	alene	avsluttet med kode 1
+2026-12-02 15:27	ccr-ea0d2429-1gdqj7	01b6eb5+	innloggtest	FEIL	125	lite	alene	FEIL 2. the refresh turned down: the player is told at once, with «Logg inn» and «Senere» {"g2": null}
+2026-12-02 15:27	ccr-ea0d2429-1gdqj7	01b6eb5+	innloggtest	FEIL	9	lite	alene	FEIL 6. the same found by a token asked for: told the same way, and at most the one call that found it went without {"g6": true, "bare": [["save_put4", false], 
+2026-12-02 15:28	ccr-ea0d2429-1gdqj7	01b6eb5+	tabtest	OK	35	lite	samtidig	
+2026-12-02 15:29	ccr-ea0d2429-1gdqj7	23a6dc1	synctest	OK	74	lite	samtidig	
+2026-12-02 15:29	ccr-ea0d2429-1gdqj7	23a6dc1	cloudtest	FEIL	27	lite	samtidig	avsluttet med kode 1
+2026-12-02 15:29	ccr-ea0d2429-1gdqj7	23a6dc1	errtest	OK	23	lite	samtidig	
+2026-12-02 15:30	ccr-ea0d2429-1gdqj7	23a6dc1	guesttest	OK	67	lite	samtidig	
+2026-12-02 15:30	ccr-ea0d2429-1gdqj7	23a6dc1	pwatest	OK	32	lite	samtidig	
+2026-12-02 15:30	ccr-ea0d2429-1gdqj7	23a6dc1	boottest	OK	11	lite	samtidig	
+2026-12-02 15:30	ccr-ea0d2429-1gdqj7	23a6dc1	pushtest	OK	22	lite	samtidig	
+2026-12-02 15:32	ccr-ea0d2429-1gdqj7	23a6dc1	starttest	OK	159	lite	samtidig	
+2026-12-02 15:32	ccr-ea0d2429-1gdqj7	23a6dc1	bootgtest	OK	101	lite	samtidig	
+2026-12-02 15:33	ccr-ea0d2429-1gdqj7	23a6dc1	hengtest	OK	103	lite	samtidig	
+2026-12-02 15:33	ccr-ea0d2429-1gdqj7	23a6dc1	vervtest	OK	7	lite	samtidig	
+2026-12-02 15:33	ccr-ea0d2429-1gdqj7	23a6dc1	kanaltest	OK	37	lite	samtidig	
+2026-12-02 15:33	ccr-ea0d2429-1gdqj7	23a6dc1	nedetest	OK	22	lite	samtidig	
+2026-12-02 15:33	ccr-ea0d2429-1gdqj7	23a6dc1	lagrefeiltest	OK	7	lite	samtidig	
+2026-12-02 15:34	ccr-ea0d2429-1gdqj7	23a6dc1	hoppskytest	OK	36	lite	samtidig	
+2026-12-02 15:34	ccr-ea0d2429-1gdqj7	23a6dc1	innloggtest	OK	11	lite	samtidig	
+2026-12-02 15:35	ccr-ea0d2429-1gdqj7	23a6dc1	docktest	OK	65	lite	samtidig	
+2026-12-02 15:45	ccr-ea0d2429-1gdqj7	e34b333	sportest	OK	638	3d	alene	
