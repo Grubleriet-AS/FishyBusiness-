@@ -329,6 +329,9 @@ COVER['tests/csptest.py'] = ['csptest']; COVER['tests/_env.py'] = COVER.get('tes
 COVER['tools/server/Caddyfile'] = COVER.get('tools/server/Caddyfile', [])
 for _f in ('build.mjs', 'src/js/errtrap.js', 'src/data/cloud.json', 'src/index.html'):
     COVER[_f] = COVER.get(_f, []) + ['csptest']
+# the opening's funnel from the saves (01.12.2026): the server's sum for admin (and the summary the game sends, guesttest, cloudtest)
+COVER['supabase/migrations/20261201230000_apning.sql'] = ['sqltest']; COVER['tests/unit/apning.test.mjs'] = []
+COVER['src/js/ui/10f-cloud.js'] = COVER.get('src/js/ui/10f-cloud.js', []) + ['guesttest']
 
 # L1c (11.11.2026): the save gate. savestest starts the fixture's saves (tests/saves-fixture/, or the real ones tools/saves/fetch.py
 # put in tests/saves/) four at a time and wants the one made broken on purpose stopped. On lines of their own
@@ -630,5 +633,10 @@ COVER['tests/waketest.py'] = ['waketest']; COVER['src/js/ui/10e-wake.js'] = ['wa
 
 COVER['tests/kaiut.py'] = ['kaiut']; COVER['src/js/core/07-harbours.js'] = COVER.get('src/js/core/07-harbours.js', []) + ['kaiut']; LITE += ['kaiut']; VECB += ['kaiut']   # out from a quay in a pocket, Ålesund (01.12.2026; needs dist-vec)
 
+COVER['tests/folk2fall.py'] = ['folk2fall']; COVER['src/js/view3d/18-setup.js'] = COVER.get('src/js/view3d/18-setup.js', []) + ['folk2fall']; D3 += ['folk2fall']   # the people's program falls back (02.12.2026)
+
 if __name__ == '__main__':
     main()
+# DTM D1 (steg 185, 02.12.2026): the bake of the detail map from Kartverket's terrain model (tools/map/dtm.py), pure Python, no browser.
+# On lines of their own for the merges
+LITE += ['dtmbake']; COVER['tools/map/dtm.py'] = ['dtmbake']; COVER['tests/dtmbake.py'] = ['dtmbake']

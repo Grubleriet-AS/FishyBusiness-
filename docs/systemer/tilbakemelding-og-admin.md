@@ -138,6 +138,30 @@ Jonas 18.11.2026 (`docs/planer/live-drift.md`, fase 2): «Deterministisk kluster
   - Ett kall (`gate.py` uten de valgene) gjør det samme på én maskin: steget «Slipper rettingen til spillerne» mot main, og for hånd. `gate.py --selftest` prøver avgjørelsen på 12 oppdiktede tilfeller.
 - **Prøvd 18.11.2026:** `--selftest` i `klynge.py`, `prlaas.py`, `laas.py` og `risiko.py`; `sqltest` med `agent_fixed` (rød uten migreringen, 238 OK med); porten med testene på, på to tenkte UI-rettinger (med og uten en test som er rød uten rettingen). **Ikke prøvd:** en ekte kjøring mot produksjonens `feedback-agent` (`fixed` finnes der først etter slippet), og Opus-agenten i en planlagt økt.
 
+## Åpningen for alle nye, fra lagringene (01.12.2026)
+
+**Hvorfor.** Etter de to første TikTok-videoene kom det rundt 1 400 nye spillere fra 17.11 til 01.12.2026. Fra lagringene (som lagres uansett samtykke): 92 % fikk en lagring, 36 % leverte fisk minst én gang, rundt 44 % gikk før første tur begynte (lagring med startpengene urørt og under ett minutt aktiv, eller ingen lagring), og rundt 20 % sluttet underveis i første tur. Bruksstatistikken ser ikke det første minuttet: samtykket spørres etter brevet og båtnavnet (`cloudAsk` i `ui/10f-cloud.js`), og økter, hendelser, feil og ytelse lagres bare med samtykke. 608 av de nye hadde aldri svart.
+
+**Jonas' valg 01.12.2026: «Tell fra lagringene».** En første utgave talte stegene i nettleseren uten samtykke (et skript øverst i siden, `tm_step`). Den ble tatt ut før den gikk ut: den leste nettleserens user agent og spillets egne nøkler på enheten for å telle, og ekomloven § 3-15 (fra 01.01.2025, gjennomfører ePrivacy-direktivet art. 5(3); EDPBs retningslinjer 2/2023, versjon 2.0, 07.10.2024, gjelder også skript som henter og sender informasjon fra enheten) krever samtykke for det når det ikke er strengt nødvendig.
+
+**Hva.** Serveren leser det spillet sender uansett: sammendraget i hver lagring (`saveSum` i `ui/10f-cloud.js`).
+- Et nytt spill har `op:1` og lenka det kom fra, `fra` (`?fra=`, små bokstaver, `[a-z0-9-]`, høyst 24 tegn; `fraOf` i `core/05-vessels.js`, satt i `newState`).
+- `openSum` (samme fil) legger `op` i sammendraget: `tk`, `pk`, `mp` (brevets «Ta over», «Start her», kartet; fra `S.tutT` og kopien i `S.tut.T`), `ns` eller `n3` (naustet i 3D eller gitt opp uten, fra veiledningens egne merker `naustOpened`/`naustGaveUp`; `tutFinish` setter `S.tutNo3d`, så «uten 3D» står igjen etter turen), `st` (trinnene i første tur som er gjort, av `TSTEPS`), `f1` (første fisk), `ln` (leveringene, høyst 99), `dn` (første tur ferdig; `tutFinish` setter `S.tutDone`, og siden `S.tut` blir 0, står `dn` for alle trinnene) og `fra`.
+- Et spill begynt før dette har ikke `op` og sender ingenting til trakten (oppstarten fyller ikke inn `op` i gamle lagringer). «Start på nytt» fra Innstillinger hopper over brevet og starten og får `op:0`: det er ikke en ny spillers åpning.
+- Brevet som vises igjen (siden lastet på nytt før båten ble tatt over), beholder «Start her» og kartet i `S.tutT`.
+- `admin_opening(days)` (`supabase/migrations/20261201230000_apning.sql`, bare admin med aal2) regner trakten fra dette. Den teller kontoene de siste dagene (ikke admins), de som aldri lagret, hvor mange spill med `op` som nådde hvert steg, og en tabell per lenke med hovedstegene (ikke hvert trinn i første tur). Spill uten `op` holdes utenfor som «old». Vinduet begynner tidligst ved den første kontoen med `op` (`since`), så kontoer fra før som aldri lagret, ikke tas for nye.
+- Sammendraget er spillerens eget å sende, så en spiller kan bare skjeve sin egen rad.
+- **Admin:** fanen Trakt, kortene «Åpningen for alle nye (fra lagringene)» og «Per lenke (?fra=)».
+- **Det trakten ikke ser:**
+  - forskjellen på konvolutten vist og åpnet, og om siden ble åpnet inne i TikTok;
+  - de som går mens siden laster, før gjestekontoen og `tm_hello` finnes (de har ingen konto og telles ikke i det hele tatt);
+  - for en gjest som registrerer seg, er datoen kontoens, ikke startens (`guest_merge` flytter spillet til kontoen);
+  - at én person kan lage flere gjestekontoer.
+  Den første lagringen kommer ved gjestens start, så «Første lagring» → «Ta over» er brevet.
+- **Lenka** (`?fra=`) er det eneste spillet leser fra adressen til dette. Den er en del av forespørselen nettleseren sender for siden, og leses på samme måte som `?verv=` (vervelenka). Om en sporingslenke likevel faller under § 3-15, er Jonas' vurdering; personvernkortet sier at koden lagres.
+- **Personvernerklæringen** får en linje om at lagringene brukes til dette (PR til Jonas, grenen `ccr-2ec8dc79-personvern-telling`).
+- **Tester:** `tests/unit/apning.test.mjs` (sett rød mot kjernen før endringen; en tom kopi av klokka, `op:0` etter omstart, uten 3D etter turen), `sqltest` (summene, spill uten `op` utenfor, en gammel konto uten lagring i vinduet utenfor, ødelagte tall og lenker, bare admin), `guesttest` (en ny gjest via `?fra=` har lenka i spillet og `op` i sammendraget, og ingen `tm_step`), `cloudtest` (et nytt spills sammendrag har `op` uten lenke).
+
 ## Admin: Status-siden og det nye utseendet (17.11.2026)
 
 Jonas: «ett dashboard med noen grafer … der jeg kjapt skjønte hva statusen i spillet var» og «vanskelig å forstå hva alt faktisk betyr».
