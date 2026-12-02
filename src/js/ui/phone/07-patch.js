@@ -2,7 +2,6 @@
   const PATCH = [
     ['fjell-011226', '01.12.2026', 'Fjellsidene', 'The mountainsides', [
        ['Fjellsidene har ikke lenger virvlede, marmorerte mønstre eller striper nedover stupene.', 'The mountainsides no longer show swirling, marbled patterns or streaks down the cliffs.'],
-       ['Stup og bratte sider har fått renner, hyller og blokker som sola lyser på, og om vinteren ligger snøen i rennene.', 'Cliffs and steep slopes have gullies, ledges and blocks that catch the sun, and in winter the snow lies in the gullies.'],
        ['Bakkens mønster har ikke lenger rette skjøter langs kartrutene.', 'The ground\'s pattern no longer has straight seams along the map grid.'],
     ]],
     ['banken-011226', '01.12.2026', 'Banken: tydeligere lån, egenkapital og selskapsverdi', 'The bank: loans, equity and company worth made plainer', [

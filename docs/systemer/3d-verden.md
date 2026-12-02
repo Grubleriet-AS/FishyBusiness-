@@ -110,6 +110,8 @@ Jonas så en video om teksturflising og spurte om verden kunne bli penere. Vi ha
 
 ## 4.11b2 Fjellsidene: projeksjonen, relieffet og uttoningen (01.12.2026)
 
+**Status 02.12.2026: relieffet er av (`REL` 0, `#rel1` i adressen slår det på).** Jonas så bildene etter: «Ser fortsatt ganske flatt, glatt og urealistisk», og valgte å fortsette prosedyrisk, men å beholde bare rettingen (virvlene, stripene, sømmen) til relieffet er bedre. Prøvd samme dag og ikke beholdt (ingen synlig forbedring i bildene fra Gryllefjord): himmellys per punkt fra høydene i nettene (8 retninger ut til 400 m, pakket i `aShd`; i git `1e622e7f`), og snø som glir av over 40–55° med berget fram (stupene er 30–40° i den glattede 25 m-modellen, så regelen slo nesten aldri inn). Grunnfargens tone og snøkantens støy leses ovenfra og tones mot det nøytrale på bratte sider (billigere enn tre projeksjoner). Bildetakten med bare rettingen: se kostnaden under. Årsaken til det flate er i dataene: høydene er Copernicus GLO-30 (radar, glattet) på 25 m med trinn på 2 m; ekte egger og renner finnes ikke der. Alternativet som ble vurdert og ikke valgt: et detaljkart fra Kartverkets DTM10 eller DTM1 i kartreleasen.
+
 Jonas 01.12.2026 (bilder fra nettbrettet): klippene og fjellsidene så marmorerte og «psykedeliske» ut, med en markant skjøt; «Bygg 1, 2 og 3» (relieff som lyset faller på, renner og ur, detaljen lenger ut) etter en sammenligning med Laksebaronens fjellskygger (`terrainSurface.ts`, `faroeTerrainSurface.ts`: prosedyrisk berg og bump fra samme høyde, ingen bildeteksturer). Alt er i `terFS` (`view3d/01-shaders.js`).
 
 - **Årsakene til marmoren og stripene:**
