@@ -5,6 +5,7 @@ sweep goes round and the picture fills (the land's echoes, at the scale's radius
 with the ARPA's ring and its CPA, «Radarbilde På/Av» under Innstillinger hides it and shows it again (and is kept in S.settings), no
 picture without a radar, on the open trebåt (the dome does not fit her) or in port; the open array has the longer scale. The time a
 frame takes, at normal speed and on a CPU four times slower. Screenshots: tests/out/radar_*.png.
+(Steg 183) the pole buoys of own gear in the picture in fog, and gear adrift found by the radar (radar_*_boyer.png).
 Part 2, Autonav in thick fog (0.5 km) with the Senja ferry on a crossing course (colregtest's set-up), the same meeting without and
 with the radar: what 19 e does (the minimum steerage speed) and how long the meeting takes in game minutes; and with neither turning
 (the CPA about nothing, a real risk) the radar still takes her down to the minimum steerage speed (19 e: only «når man er kommet til at
@@ -69,6 +70,28 @@ async def picture(pg, tag):
     check(nf == 2, f'{tag}: fugleflokkene står som ekko i radarbildet', nf)
     await pg.screenshot(path=f'radar_{tag}_fugl.png')
     await pg.evaluate("() => { fuglFlocks = window.__ff; RADV.fT = 0; }")
+    # the pole buoys (steg 183): own nets in open water 1.5 km off, both ends echo in fog at night; gear lost for good does not; a set
+    # adrift 2 km off is found by the core's scan (radarGearScan, the real land) and is gear in the sea again where it drifted
+    r3 = await pg.evaluate("""async () => { const b = S.boat, gs = gridScale(b.pos), H = S.t / 60;
+      const free = r => { for (let i = 0; i < 72; i++){ const a = i * 5 * Math.PI / 180, q = d => ({x:b.pos.x + Math.sin(a) * d * gs, y:b.pos.y - Math.cos(a) * d * gs});
+        if ([r - 0.25, r, r + 0.25].every(d => !isLand(q(d))) && radarLos(b.pos, q(r + 0.25), r + 0.25)) return [q(r - 0.2), q(r + 0.2)]; } return null; };
+      const A = free(1.5), B = free(2.0); if (!A || !B) return {err:'no open water'};
+      window.__vis = visibility; visibility = () => 0.2; S.sets = (S.sets || []).filter(s => !String(s.id).startsWith('r3'));
+      const mk = (id, e, x) => Object.assign({id, vid:S.cur, kind:'garn', n:10, a:e[0], b:e[1], tSet:S.t - 60, depth:50, acc:{}, dead:0, lost:null, rep:false, warn:0, cond:0.9}, x || {});
+      S.sets.push(mk('r3a', A), mk('r3b', [{x:A[0].x + 0.3, y:A[0].y}, {x:A[1].x + 0.3, y:A[1].y}], {lost:S.t - 30}));
+      RADV.bT = 0; await new Promise(r => setTimeout(r, 3500));
+      const nb = +radCv.dataset.b || 0, fog = visibility(H);
+      const L = mk('r3c', [{x:B[0].x - 3, y:B[0].y}, {x:B[1].x - 3, y:B[1].y}]); S.sets.push(L); gearAdrift(L, 5000); L.drift.a = B[0]; L.drift.b = B[1];
+      const early = radarGearScan(); S.t += RADAR.notice;   // (not in the first RADAR.notice minutes)
+      const found = radarGearScan(), m = S.msgs[S.msgs.length - 1];
+      return {nb, fog, early, found, lost:L.lost, drift:!!L.drift, at:Math.hypot(L.a.x - B[0].x, L.a.y - B[0].y), mine:mySets().some(s => s.id === 'r3c'), msg:m && m.no}; }""")
+    print('   bøyestengene:', json.dumps(r3, ensure_ascii=False))
+    check(r3.get('nb') == 2, f'{tag}: begge endene av egne garn står som ekko i tåke (sikt %s km), ikke det som er tapt for godt' % r3.get('fog'), r3.get('nb'))
+    check(r3.get('early') == 0 and r3.get('found') == 1 and not r3.get('lost') and not r3.get('drift') and r3.get('at', 9) < 1e-6 and r3.get('mine'), f'{tag}: settet som drev, er funnet av radaren der det drev til, og kan trekkes', {k: r3.get(k) for k in ('early', 'found', 'lost', 'drift', 'mine')})
+    check('Radaren har funnet bøyestengene' in (r3.get('msg') or ''), f'{tag}: meldingen sier at radaren fant det, og hvor', r3.get('msg'))
+    await pg.wait_for_timeout(2700)
+    await pg.screenshot(path=f'radar_{tag}_boyer.png')
+    await pg.evaluate("() => { visibility = window.__vis; S.sets = (S.sets || []).filter(s => !String(s.id).startsWith('r3')); RADV.bT = 0; }")
     # off and on again with the button
     await pg.evaluate("() => plotSetOpen(true)"); await pg.click('#plotSet [data-act=radar][data-on="0"]'); await pg.wait_for_timeout(300)
     await pg.screenshot(path=f'radar_{tag}_innstillinger.png')
@@ -135,7 +158,9 @@ async def main():
             if 'uten' in res and 'med' in res:
                 check(res['med']['radar'] == 'radar' and res['uten']['radar'] is None, 'Autonav ser radaren bare når den finnes', (res['uten']['radar'], res['med']['radar']))
                 check(res['med']['rngMin'] >= 150 and res['uten']['rngMin'] >= 150, 'de passerer klar av hverandre med og uten radar (%d og %d m)' % (res['uten']['rngMin'], res['med']['rngMin']))
-                check(res['med']['slow'] <= res['uten']['slow'] and res['med']['min'] <= res['uten']['min'] + 0.5, 'med radar går Autonav ikke saktere eller lenger (andel i minste styrefart %s mot %s, møtet %s mot %s spillminutter)' % (res['med']['slow'], res['uten']['slow'], res['med']['min'], res['uten']['min']))
+                # (a tolerance of two samples on the share, Jonas 02.12.2026, A: one sample of about a hundred at the minimum steerage speed made it red
+                # while the meeting took as long; 19 e takes her down for a moment when the plot shows a real risk before the turn opens the CPA)
+                check(res['med']['slow'] <= res['uten']['slow'] + 0.02 and res['med']['min'] <= res['uten']['min'] + 0.5, 'med radar går Autonav ikke saktere eller lenger (andel i minste styrefart %s mot %s, møtet %s mot %s spillminutter)' % (res['med']['slow'], res['uten']['slow'], res['med']['min'], res['uten']['min']))
             # neither turning (the ferry's and Autonav's reach set to nothing, so the CPA stays under the limit unless she slows): 19 e takes
             # her down with and without the radar; with it she is let off as soon as the plot shows the CPA over the limit («inntil faren
             # for sammenstøt er over»), without it only over 1.3 times the limit. Both pass clear

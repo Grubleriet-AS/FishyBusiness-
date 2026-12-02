@@ -7128,3 +7128,15 @@
 2026-12-02 09:39	ccr-396ea779-cizv1d	35bb9d3+	helmtest	OK	27	lite	samtidig	
 2026-12-02 09:17	ccr-5e1ba2f4-pusvyd	83df8ec+	dtmbake	OK	0	lite	alene	
 2026-12-02 11:20	ccr-5e1ba2f4-pusvyd	d0c2e59	dtmbake	OK	1	lite	alene	
+2026-12-02 16:35	ccr-013bxxie-183	5999e5b+	radartest	OK	361	lite	samtidig	
+2026-12-02 16:35	ccr-013bxxie-183	5999e5b+	geartest	OK	27	lite	samtidig	
+2026-12-02 16:35	ccr-013bxxie-183	5999e5b+	snokrabbetest	OK	11	lite	samtidig	
+2026-12-02 16:35	ccr-013bxxie-183	5999e5b+	krabbefabrikktest	OK	20	lite	samtidig	
+2026-12-02 16:35	ccr-013bxxie-183	5999e5b+	autolinetest	OK	10	lite	samtidig	
+2026-12-02 16:35	ccr-013bxxie-183	5999e5b+	trip2	OK	12	lite	samtidig	
+2026-12-02 16:49	ccr-013bxxie-183	5999e5b+	radartest	FEIL	361	lite	samtidig	FEIL liggende: settet som drev, er funnet av radaren der det drev til, og kan trekkes  {'found': 0, 'lost': 540301, 'drift': True, 'mine': False}
+2026-12-02 16:49	ccr-013bxxie-183	5999e5b+	geartest	OK	25	lite	samtidig	
+2026-12-02 16:49	ccr-013bxxie-183	5999e5b+	trip2	OK	11	lite	samtidig	
+2026-12-02 16:56	ccr-013bxxie-183	5999e5b+	radartest	OK	361	lite	alene	
+2026-12-02 17:02	ccr-013bxxie-183	5999e5b+	radartest	FEIL	358	lite	alene	FEIL med radar går Autonav ikke saktere eller lenger (andel i minste styrefart 0.01 mot 0.0, møtet 8.7 mot 8.7 spillminutter)
+2026-12-02 17:16	ccr-013bxxie-183	5999e5b+	radartest	OK	359	lite	alene	

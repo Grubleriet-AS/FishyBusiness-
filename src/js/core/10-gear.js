@@ -869,7 +869,8 @@ function gearHour(H){
     if (bt && bt.status === 'port' && (rigNoRoom('teine', bt.type) || (pg && pg.pots && potsOver(bt.type, pg, mySets(v.id)) > 0))) onVessel(v, potsUnfit); }
   if (!S.sets || !S.sets.length) return;
   for (const s of S.sets.slice()){
-    if (s.lost || s.hauling) continue;
+    if (s.lost){ if (s.drift) gearDriftHour(s, H); continue; }
+    if (s.hauling) continue;
     soakHour(s, H);
     const a = (S.t - s.tSet) / 60, mid = setMid(s), hs = hsAt(mid, H), shallow = depthF(mid) < 20 ? 1.3 : 0.8, kf = {garn:1, line:0.6, teine:0.8}[s.kind];
     // loss per hour: small in ordinary weather, real in a storm (about 15 % over a day at 5 m seas); heavy anchors hold better
@@ -878,11 +879,15 @@ function gearHour(H){
     const p = ((0.0002 + 0.008 * sstep(2.5, 5, hs) * shallow * kf) * (s.heavy ? 0.35 : 1) + (s.kind === 'garn' ? 0.001 * sstep(0.25, 0.45, tideRate(H)) : 0)) * ((POTS[s.pot] || {}).sno ? SNOC.lossF : 1);
     const r = Math.random(), what = GEAR[s.kind].no.toLowerCase(), whatEn = GEAR[s.kind].en.toLowerCase();
     if (r < p){
-      s.lost = S.t; { const e = (S.gearLog || []).find(x => x.id === s.id); if (e) e.lost = S.t; }
-      { const v = vesselById(s.vid), cf = 0.2 + 0.8 * (s.cond != null ? s.cond : 1), val = (s.kind === 'garn' ? (NETTY[netTy(s)] || NETTY.bunn).price : s.kind === 'line' ? (isAuto(s.lk) ? AUTOLENKE_KR : (LINE_KINDS[s.lk] || LINE_KINDS.hyse).price) : (POTS[s.pot] || POTS.big).price) * s.n * cf + GPRICE.kit + (s.heavy ? GPRICE.heavy : 0);
-        if (v) tripAdd(vget(v, 'boat'), 'lostKr', Math.round(val)); }   // the gear lost is a common cost of nets, lines and pots (oppgjørsavtalene §§ 1, 3, 19)
+      const cf = 0.2 + 0.8 * (s.cond != null ? s.cond : 1), val = (s.kind === 'garn' ? (NETTY[netTy(s)] || NETTY.bunn).price : s.kind === 'line' ? (isAuto(s.lk) ? AUTOLENKE_KR : (LINE_KINDS[s.lk] || LINE_KINDS.hyse).price) : (POTS[s.pot] || POTS.big).price) * s.n * cf + GPRICE.kit + (s.heavy ? GPRICE.heavy : 0);
+      gearAdrift(s, val);
+      // (steg 183) the anchors let go and the set drifts with its pole buoys (gearDriftHour); a radar can find it (radarGearScan). With no
+      // radar in the company the player hears what was said before; with one, that it can be looked for (høstingsforskriften § 69: whoever loses gear
+      // has a duty to search for it, and reports it to the Coast Guard at once if it cannot be taken up)
+      const rk = fleetRadar();   // (any of the company's boats with a radar can find it: radarGearScan runs for each)
       setLog(s, 'Mistet ' + what + ' (' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + ') i været. Tapt redskap skal meldes til Kystvakten.', 'Lost ' + whatEn + ' (' + s.n + ' ' + unitName(s.kind, s.n, s.lk) + ') in the weather. Lost gear must be reported to the Coast Guard.');
-      msg(gL('Redskap', 'Gear'), 'Blåsene er borte, og ' + what + ' er tapt. Meld tapt redskap til Kystvakten under Om bord.', 'The buoys are gone and the ' + whatEn + ' is lost. Report the lost gear to the Coast Guard under Aboard.');
+      if (rk) msg(gL('Redskap', 'Gear'), 'Dreggene har sluppet, og ' + what + ' driver i været. Let etter bøyestengene med radaren; de holder seg oppe i rundt ' + GDRIFT.life / 24 + ' døgn. Finner du ikke redskapet, skal tapet meldes til Kystvakten under Om bord.', 'The anchors have let go, and the ' + whatEn + ' is drifting in the weather. Look for the pole buoys with the radar; they stay up for about ' + GDRIFT.life / 24 + ' days. If you cannot find the gear, the loss must be reported to the Coast Guard under Aboard.');
+      else msg(gL('Redskap', 'Gear'), 'Blåsene er borte, og ' + what + ' er tapt. Meld tapt redskap til Kystvakten under Om bord.', 'The buoys are gone and the ' + whatEn + ' is lost. Report the lost gear to the Coast Guard under Aboard.');
       continue;
     }
     if (r < p * 2.5){
@@ -899,6 +904,54 @@ function gearHour(H){
   }
   // shore work that is ready: a message to the vessel
   for (const v of S.fleet || []) onVessel(v, () => { for (const j of (S.pgear && S.pgear.shore) || []) if (!j.told && S.t >= j.ready){ j.told = true; msg(j.kind === 'egn' ? gL('Egnebua', 'The baiting shed') : gL('Bøteriet', 'The net loft'), (j.kind === 'egn' ? j.n + ' stamper er egnet og klare i ' : 'Garna er bøtet og klare i ') + portById(j.port).name + '.', (j.kind === 'egn' ? j.n + ' tubs are baited and ready at ' : 'The nets are mended and ready at ') + portById(j.port).name + '.'); } });
+}
+// ---- gear that drifts (steg 183, R3 of docs/planer/radar.md) ----
+// Before 02.12.2026 gear the weather took was lost where it stood. Now its anchors let go and it drifts with its pole buoys: the wind on
+// the buoys and the gear (lee, a share of the wind's speed, the anchors dragging) and the current (cur, a share of curAt) for life game
+// hours, until the buoys are pulled under and it is lost for good. A radar finds it (radarGearScan, core/12r-radar.js); without one it is
+// lost as before. While it drifts it stays lost (s.lost, the report button, the map's mark where it stood: the last known position the
+// report gives, § 69 e), its drifting ends in s.drift. The figures are estimates (CLAUDE.md: starting values): nets or a line dragging
+// their anchors go with about 1 % of the wind (a free buoy about 3-4 %), the current carries the gear on the bottom about half its speed.
+// The drift ice's cut (snoIceHour, 10d-snokrabbe.js) leaves the string on the bottom without its buoys: nothing for a radar to find.
+const GDRIFT = {lee:0.01, cur:0.5, life:48, tangle:0.1};
+// one step of the drift (pure): the ends a, b (grid km), W the wind (m/s) from wd degrees on the grid, c the current (m/s, grid x east and
+// y south), h hours; gs the grid's scale. null where an end would come onto land (it stops there: aground or caught)
+function gearDriftStep(a, b, W, wd, c, h, land, gs){
+  gs = gs || 1; const to = (wd + 180) * Math.PI / 180, k = 3.6 * h * gs;
+  const dx = (Math.sin(to) * GDRIFT.lee * W + GDRIFT.cur * ((c && c.x) || 0)) * k, dy = (-Math.cos(to) * GDRIFT.lee * W + GDRIFT.cur * ((c && c.y) || 0)) * k;
+  const a2 = {x:a.x + dx, y:a.y + dy}, b2 = {x:b.x + dx, y:b.y + dy};
+  let L = false; try { L = !!(land(a2) || land(b2)); } catch (e){ L = true; } return L ? null : {a:a2, b:b2, km:Math.hypot(dx, dy) / gs};
+}
+// the weather has taken the set: lost (as before: the gear log, the trip's common cost kr) and adrift from where it stood
+function gearAdrift(s, kr){
+  s.lost = S.t; { const e = (S.gearLog || []).find(x => x.id === s.id); if (e) e.lost = S.t; }
+  const v = vesselById(s.vid); if (v) tripAdd(vget(v, 'boat'), 'lostKr', Math.round(kr));   // the gear lost is a common cost of nets, lines and pots (oppgjørsavtalene §§ 1, 3, 19)
+  s.drift = {t0:S.t, a:{x:s.a.x, y:s.a.y}, b:{x:s.b.x, y:s.b.y}, km:0, kr:Math.round(kr)};
+}
+// an hour of the drift (gearHour), or its end after GDRIFT.life hours; land: radarLandCore by default
+function gearDriftHour(s, H, land){
+  const D = s.drift; if (!D) return;
+  if (S.t - D.t0 >= GDRIFT.life * 60){ delete s.drift;
+    setLog(s, 'Bøyestengene fra ' + GEAR[s.kind].no.toLowerCase() + ' er ikke å se lenger. Redskapet er tapt.', 'The pole buoys of the ' + GEAR[s.kind].en.toLowerCase() + ' are no longer to be seen. The gear is lost.'); return; }
+  const m = {x:(D.a.x + D.b.x) / 2, y:(D.a.y + D.b.y) / 2}; let W = 0, wd = 0, c = null;
+  try { W = windAt(H, m); wd = windDir(H, m) - gridGamma(m); c = curAt(m, H); } catch (e){ return; }
+  // (the land as the radar reads it: the coast with detail where its pack is in, else the national core's 200 m; isLand throws where a
+  // pack with detail is not in, and the set may drift out of what is loaded round the boats)
+  const st = gearDriftStep(D.a, D.b, W, wd, c, 1, land || radarLandCore, gridScale(m)); if (!st) return;
+  D.a = st.a; D.b = st.b; D.km += st.km;
+}
+// a radar of kind k has found the set adrift: gear in the sea again where it drifted to, tangled a little (the nets), the loss taken off
+// the trip it was put on if that trip is still going, and the player told where it lies
+function gearFound(s, k){
+  const D = s.drift; if (!D) return; const from = setMid(s);
+  s.a = D.a; s.b = D.b; s.lost = null; s.found = S.t; delete s.drift;
+  { const e = (S.gearLog || []).find(x => x.id === s.id); if (e) e.lost = null; }
+  try { s.depth = Math.round(depthF(setMid(s))); } catch (e){ /* the depth stays */ }
+  if (s.kind === 'garn' && s.cond != null) s.cond = Math.max(0, Math.round((s.cond - GDRIFT.tangle) * 100) / 100);
+  const v = vesselById(s.vid), b = v && vget(v, 'boat'), T = b && b.trip; if (T && T.t0 <= D.t0 && T.lostKr) T.lostKr = Math.max(0, T.lostKr - (D.kr || 0));
+  const to = setMid(s), km = Math.hypot(to.x - from.x, to.y - from.y) / gridScale(to), at = typeof coordStr === 'function' ? coordStr(to) : to.x.toFixed(2) + ', ' + to.y.toFixed(2), what = GEAR[s.kind].no.toLowerCase(), whatEn = GEAR[s.kind].en.toLowerCase();
+  setLog(s, 'Radaren fant bøyestengene: ' + what + ' har drevet ' + fmtC(km, 1) + ' km og ligger ved ' + at + '.', 'The radar found the pole buoys: the ' + whatEn + ' has drifted ' + fmtC(km, 1) + ' km and lies at ' + at + '.');
+  msg(gL('Redskap', 'Gear'), 'Radaren har funnet bøyestengene. ' + GEAR[s.kind].no + ' har drevet ' + fmtC(km, 1) + ' km fra der ' + (s.kind === 'line' ? 'den' : 'de') + ' sto, og ligger ved ' + at + '. Trekk før været tar ' + (s.kind === 'line' ? 'den' : 'dem') + ' igjen.', 'The radar has found the pole buoys. The ' + whatEn + ' drifted ' + fmtC(km, 1) + ' km from where ' + (s.kind === 'line' ? 'it' : 'they') + ' stood, and lie' + (s.kind === 'line' ? 's' : '') + ' at ' + at + '. Haul before the weather takes ' + (s.kind === 'line' ? 'it' : 'them') + ' again.');
 }
 function reportLost(sid){
   const s = (S.sets || []).find(x => x.id === sid); if (!s || !s.lost) return false;

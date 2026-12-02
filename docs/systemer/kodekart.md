@@ -117,7 +117,7 @@ MAP DATA (phase K3 of the coast plan): the rasters in 10 km blocks, fetched in p
   - 290 `simAreaReady()`
   - 300 `mapDrop(pk)`
 
-## `src/js/core/01c-vec.js` (227 linjer)
+## `src/js/core/01c-vec.js` (228 linjer)
 
 THE COAST'S VECTORS (part 4 of the coast-wide plan, 03.10.2026): buildings, roads, bridges, piers and quay faces
 
@@ -127,15 +127,15 @@ THE COAST'S VECTORS (part 4 of the coast-wide plan, 03.10.2026): buildings, road
   - 47 `vecDecode(D)`
   - 126 `flyteTile(tx, ty)`
   - 135 `vecFinish(r)`
-  - 144 `vecWorker()`
-  - 161 `vecInput(pk, inflate)`
-  - 169 `vecDecodeHere(pk)`
-  - 171 `vecTile(tx, ty)`
-  - 180 `vecTilesIn(x0, z0, x1, z1)`
-  - 188 `roadsIn(x0, z0, x1, z1)`
-  - 201 `bridgesIn(x0, z0, x1, z1)`
-  - 203 `vecWant(x0, y0, x1, y1, then)`
-  - 211 `vecPrune(pts, R = 60)`
+  - 145 `vecWorker()`
+  - 162 `vecInput(pk, inflate)`
+  - 170 `vecDecodeHere(pk)`
+  - 172 `vecTile(tx, ty)`
+  - 181 `vecTilesIn(x0, z0, x1, z1)`
+  - 189 `roadsIn(x0, z0, x1, z1)`
+  - 202 `bridgesIn(x0, z0, x1, z1)`
+  - 204 `vecWant(x0, y0, x1, y1, then)`
+  - 212 `vecPrune(pts, R = 60)`
 
 ## `src/js/core/01d-coast.js` (148 linjer)
 
@@ -912,7 +912,7 @@ crew: people with skills, habits and moods
   - 722 `flyOut(c)`
   - 730 `flyTick()`
 
-## `src/js/core/05-vessels.js` (1582 linjer)
+## `src/js/core/05-vessels.js` (1583 linjer)
 
 ---------- other vessels (deterministic, so every player sees the same traffic) ----------
 
@@ -974,59 +974,59 @@ crew: people with skills, habits and moods
   - 720 `nearestPort(p)`
   - 722 `nearestYard(p)`
   - 724 `step()`
-  - 745 `holdMinute(H, p)`
-  - 754 `vesselStep(H)`
-  - 852 `plantFuel(b)`
-  - 855 `sailV(H, hs)`
-  - 871 `sail(H, W, hs)`
-  - 912 `sailWaiting()`
-  - 913 `sailReplan(pl, b, gp)`
-  - 969 `iceWhy(p, tried)`
-  - 971 `sailStop(pl, b, why)`
-  - 984 `planPortStuck()`
-  - 985 `planPortFree()`
-  - 996 `haltPlan(need)`
-  - 1006 `arrive(w)`
-  - 1027 `unstuckWhy()`
-  - 1033 `unstuckSpot()`
-  - 1046 `agFree()`
-  - 1057 `unstuck()`
-- **1071** making fast and casting off with people (OB2, 09.11.2026; docs/planer/om-bord.md F1-F3): the short spells round a quay, on the
-  - 1079 `moorPhase(b)`
-  - 1094 `dock(pid, berth)`
-  - 1122 `catchFactors(H, W, hs)`
-  - 1135 `stockDev(p, sp)`
-  - 1141 `fish(H, W, hs)`
-  - 1255 `endFishing(why)`
-  - 1276 `bycHere(how)`
-  - 1280 `bycAdd(sp, kg, how)`
-  - 1284 `bycConf()`
-  - 1287 `addCatch(sp, kg, cls, hook, opt)`
-- **1309** work on deck: gutting and icing take hands and time
-  - 1325 `deckHands()`
-  - 1328 `deckPending()`
-  - 1329 `deckEta(hands)`
-  - 1334 `moveKg(x, kg, patch)`
-  - 1342 `iceMinute()`
-  - 1349 `iceOut(out)`
-  - 1355 `deckMinute()`
-- **1380** lying to in a storm (H1b R8, 05.11.2026)
-  - 1402 `quayFar(b)`
-  - 1406 `lieTo(W, hs)`
-  - 1413 `lieToStep(W, hs)`
-  - 1423 `risk(W, hs)`
-  - 1455 `hullRepair()`
-  - 1458 `svcOverdue()`
-- **1459** the rescue boat (plan E3, 05.10.2026)
-  - 1485 `rescueBases()`
-  - 1494 `rescueBase(p)`
-  - 1501 `rescueAis(H)`
-  - 1505 `rescue(keepCatch)`
-  - 1533 `towSea(p)`
-  - 1538 `towRoutes(b)`
-  - 1549 `towStep(H)`
-  - 1562 `towDone(t)`
-  - 1571 `towPose(frac)`
+  - 746 `holdMinute(H, p)`
+  - 755 `vesselStep(H)`
+  - 853 `plantFuel(b)`
+  - 856 `sailV(H, hs)`
+  - 872 `sail(H, W, hs)`
+  - 913 `sailWaiting()`
+  - 914 `sailReplan(pl, b, gp)`
+  - 970 `iceWhy(p, tried)`
+  - 972 `sailStop(pl, b, why)`
+  - 985 `planPortStuck()`
+  - 986 `planPortFree()`
+  - 997 `haltPlan(need)`
+  - 1007 `arrive(w)`
+  - 1028 `unstuckWhy()`
+  - 1034 `unstuckSpot()`
+  - 1047 `agFree()`
+  - 1058 `unstuck()`
+- **1072** making fast and casting off with people (OB2, 09.11.2026; docs/planer/om-bord.md F1-F3): the short spells round a quay, on the
+  - 1080 `moorPhase(b)`
+  - 1095 `dock(pid, berth)`
+  - 1123 `catchFactors(H, W, hs)`
+  - 1136 `stockDev(p, sp)`
+  - 1142 `fish(H, W, hs)`
+  - 1256 `endFishing(why)`
+  - 1277 `bycHere(how)`
+  - 1281 `bycAdd(sp, kg, how)`
+  - 1285 `bycConf()`
+  - 1288 `addCatch(sp, kg, cls, hook, opt)`
+- **1310** work on deck: gutting and icing take hands and time
+  - 1326 `deckHands()`
+  - 1329 `deckPending()`
+  - 1330 `deckEta(hands)`
+  - 1335 `moveKg(x, kg, patch)`
+  - 1343 `iceMinute()`
+  - 1350 `iceOut(out)`
+  - 1356 `deckMinute()`
+- **1381** lying to in a storm (H1b R8, 05.11.2026)
+  - 1403 `quayFar(b)`
+  - 1407 `lieTo(W, hs)`
+  - 1414 `lieToStep(W, hs)`
+  - 1424 `risk(W, hs)`
+  - 1456 `hullRepair()`
+  - 1459 `svcOverdue()`
+- **1460** the rescue boat (plan E3, 05.10.2026)
+  - 1486 `rescueBases()`
+  - 1495 `rescueBase(p)`
+  - 1502 `rescueAis(H)`
+  - 1506 `rescue(keepCatch)`
+  - 1534 `towSea(p)`
+  - 1539 `towRoutes(b)`
+  - 1550 `towStep(H)`
+  - 1563 `towDone(t)`
+  - 1572 `towPose(frac)`
 
 ## `src/js/core/05b-ferje.js` (197 linjer)
 
@@ -1915,7 +1915,7 @@ Kystvakta: the inspection at the quay or on the field (Oppdrag 2 V1, 30.10.2026;
   - 314 `kvWhatSno(r)`
   - 333 `kvFinish()`
 
-## `src/js/core/10-gear.js` (1028 linjer)
+## `src/js/core/10-gear.js` (1081 linjer)
 
 passive gear: nets, line and pots that stand in the sea while the boat is away
 
@@ -2003,18 +2003,23 @@ passive gear: nets, line and pots that stand in the sea while the boat is away
   - 840 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
   - 843 `potsUnfit()`
   - 865 `gearHour(H)`
-  - 903 `reportLost(sid)`
-  - 911 `netMended(l)`
-- **912** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
-  - 918 `egnOrder(lk, n, bait)`
-  - 932 `egnHands()`
-  - 941 `egnSelf(lk, n, bait)`
-  - 962 `stripSelf(lk, bait, n, then)`
-  - 976 `mendSelf(nid)`
-  - 987 `botOrder(nid)`
-  - 998 `gearJob(j)`
-  - 1010 `gearJobCancel(j)`
-  - 1017 `shoreTick()`
+- **908** gear that drifts (steg 183, R3 of docs/planer/radar.md)
+  - 919 `gearDriftStep(a, b, W, wd, c, h, land, gs)`
+  - 926 `gearAdrift(s, kr)`
+  - 932 `gearDriftHour(s, H, land)`
+  - 945 `gearFound(s, k)`
+  - 956 `reportLost(sid)`
+  - 964 `netMended(l)`
+- **965** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
+  - 971 `egnOrder(lk, n, bait)`
+  - 985 `egnHands()`
+  - 994 `egnSelf(lk, n, bait)`
+  - 1015 `stripSelf(lk, bait, n, then)`
+  - 1029 `mendSelf(nid)`
+  - 1040 `botOrder(nid)`
+  - 1051 `gearJob(j)`
+  - 1063 `gearJobCancel(j)`
+  - 1070 `shoreTick()`
 
 ## `src/js/core/10b-gearcare.js` (274 linjer)
 
@@ -2353,23 +2358,30 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 128 `heatAt(p)`
   - 131 `schoolDrift(sp, p, H)`
 
-## `src/js/core/12r-radar.js` (123 linjer)
+## `src/js/core/12r-radar.js` (176 linjer)
 
 ---------- the radar (steg 181, docs/planer/radar.md) ----------
 
 - **1** the radar (steg 181, docs/planer/radar.md)
-  - 30 `radarKind(eq, type)`
-  - 39 `radarHorizonKm(h, ht)`
-  - 42 `radarSeesKm(k, L)`
-  - 47 `radarRangeKm(k)`
-  - 52 `radarSpoke(p, a, rk, land)`
-  - 67 `radarTargets(A, list, k, shadowAt, gs)`
-  - 84 `radarSeesTarget(k, p, n, gs, land)`
-  - 93 `radarLandCore(q)`
-  - 100 `radarFlocks(k, p, flocks, shadowAt, gs)`
-  - 111 `radarDanger(t, win)`
-  - 116 `sjvE19Hit(R, heard, radar)`
-  - 122 `sjvSeenSafeM(seenKm, k)`
+  - 38 `radarKind(eq, type)`
+  - 47 `radarHorizonKm(h, ht)`
+  - 50 `radarSeesKm(k, L)`
+  - 55 `radarRangeKm(k)`
+  - 60 `radarSpoke(p, a, rk, land)`
+  - 75 `radarTargets(A, list, k, shadowAt, gs)`
+  - 92 `radarSeesTarget(k, p, n, gs, land)`
+  - 98 `radarLos(p, q, rng, land)`
+- **104** the pole buoys on the radar (steg 183, R3 of docs/planer/radar.md)
+  - 107 `radarReflKm(k, hs)`
+  - 112 `radarSeesBuoy(k, p, q, gs, hs, land)`
+  - 119 `radarBuoys(k, p, sets, shadowAt, gs, hs)`
+  - 133 `fleetRadar()`
+  - 136 `radarGearScan(land)`
+  - 146 `radarLandCore(q)`
+  - 153 `radarFlocks(k, p, flocks, shadowAt, gs)`
+  - 164 `radarDanger(t, win)`
+  - 169 `sjvE19Hit(R, heard, radar)`
+  - 175 `sjvSeenSafeM(seenKm, k)`
 
 ## `src/js/core/12s-fugl.js` (114 linjer)
 
@@ -3069,21 +3081,21 @@ The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/
   - 104 `heatBar(steps)`
   - 113 `heatBox(on)`
 
-## `src/js/ui/03h-radar.js` (197 linjer)
+## `src/js/ui/03h-radar.js` (220 linjer)
 
 ---------- the radar picture on the chart plotter (steg 181; the radar itself: core/12r-radar.js, docs/planer/radar.md) ----------
 
 - **1** the radar picture on the chart plotter (steg 181; the radar itself: core/12r-radar.js, docs/planer/radar.md)
-  - 25 `radarShown()`
-  - 36 `radarLook(i, p, k)`
-  - 41 `radarShadow(b)`
-  - 46 `radarHalf(k)`
-  - 49 `radarDrawSpoke(i, k, T)`
-  - 72 `radarRebuild(p, k, pxk)`
-  - 81 `radarRebuildStep(k, m)`
-  - 88 `radarClear()`
-  - 91 `radarFrame(now)`
-  - 191 `radarPaint()`
+  - 28 `radarShown()`
+  - 39 `radarLook(i, p, k)`
+  - 44 `radarShadow(b)`
+  - 49 `radarHalf(k)`
+  - 52 `radarDrawSpoke(i, k, T)`
+  - 75 `radarRebuild(p, k, pxk)`
+  - 84 `radarRebuildStep(k, m)`
+  - 91 `radarClear()`
+  - 94 `radarFrame(now)`
+  - 214 `radarPaint()`
 
 ## `src/js/ui/03d-setmode.js` (92 linjer)
 
@@ -3302,12 +3314,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1918 linjer)
+## `src/js/ui/phone/07-patch.js` (1921 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1906 `patch()`
+  - 1909 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3375,12 +3387,12 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 431 `fartoy(tab0)`
 - **466** the company: the fleet at a glance and what needs you. The vessel apps work on the vessel picked at the top (default: the one you follow)
 
-## `src/js/ui/phone/11-rederi.js` (94 linjer)
+## `src/js/ui/phone/11-rederi.js` (95 linjer)
 
   - 6 `selRow()`
   - 8 `vSummary()`
-  - 45 `rederi()`
-- **93** equipment
+  - 46 `rederi()`
+- **94** equipment
 
 ## `src/js/ui/phone/12-utstyr-redskap.js` (269 linjer)
 
