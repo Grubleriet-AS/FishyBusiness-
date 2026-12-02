@@ -4,6 +4,11 @@
 
 ## Spillarbeid som venter (26.10.2026)
 
+- **Banken, kvotesalget og selskapsverdien: det som står igjen (01.12.2026, Jonas' økt, grenen `ccr-b54a158a-5jgb66`, PR #292, i produksjon 01.12.2026 versjon 91354934c358; «Båtkjøpet bekreftes» i `docs/systemer/handel-og-steder.md` og «Selskapsverdien» i `docs/systemer/skyen-og-felles-verden.md`).** Bygd, testet og sluppet. **Åpent fordi:** Jonas: de tre punktene under.
+  - **Havtillatelsene på topplista:** `saveWorth` regner `licv` med `licValue`, så taket mot juks (`cheat_value_cap`) kutter havtillatelsens verdi i selskapsverdien på topplista og profilen (Regnskap i spillet viser den hele). Ingen profil hadde havfartøy 01.12.2026. **Åpent fordi:** Jonas: lagret spillerdata og juksesjekken (`hoy`); lukkes av `licv` med `havValue` i `saveWorth`, godkjent sammen med `cheat_step`.
+  - **En konto med 990 mill i selskapsverdi,** nesten bare penger i lagringen (som kontoen fra 30.11). **Åpent fordi:** Jonas: han ser på den selv i admin (svar 01.12.2026), med korrigeringen `nullstill` om den skal settes tilbake.
+  - **`batkjoptest` dekker bank- og kvotefilene,** men `COVER` i `tests/run.py` knytter den bare til `ui/phone/10-fartoy.js`. **Åpent fordi:** Jonas: `tests/run.py` er `hoy`; lukkes av `batkjoptest` i `COVER` for `ui/phone/13-mannskap-bank-meld.js`, `ui/phone/14-act.js`, `ui/phone/04b-kvotemarked.js` og `core/03l-room.js`.
+
 - **Regnskapet i lagringene leses på serveren, lag 1 (steg 176, 30.11.2026, Jonas' økt, grenen `ccr-26223d0c-yhvnxv`; `docs/planer/bokrevisjon.md`).** Bygd og testet. **Åpent fordi:** Jonas: PR-en må flettes (`hoy`), Edge Function `save-audit` må ut i produksjon, og bryteren står av til han har sett merkene (`docs/spill-dette/176-bokrevisjon.md`).
   - **«kvotebaronen» settes tilbake for hånd** med korrigeringen `nullstill` (bygd i samme steg; sjark, 118 200 kr, lån 912 889 kr). **Åpent fordi:** Jonas: han legger den inn i fanen Korrigering etter slippet og fjerner merkene etterpå (`docs/spill-dette/176-bokrevisjon.md`).
   - **Lag 2 og 3** (bokført inntekt mot serverens tall; konsollen stengt i produksjonsbygget). **Åpent fordi:** Jonas: egne steg etter at lag 1 er sett i drift.
