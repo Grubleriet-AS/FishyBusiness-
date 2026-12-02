@@ -119,6 +119,9 @@ Jonas: «Spilleren trykker på pub og blir dermed sendt inn i puben hvor man sit
   - Verdens 3D holder bildene sine så lenge puben er åpen (`G3.hold`).
   - Man ser rundt med fingeren. Et kort trykk treffer det nærmeste trykkpunktet langs strålen, og merkelappene over tingene kan også trykkes.
   - Uten WebGL, uten modell eller med `#no3d` (testene uten 3D) åpner det gamle 2D-hjulet (`PUBW`).
+  - **Støyen i skyggeleggeren** (±½ fargetrinn mot bånd) regnes fra `mod(gl_FragCoord.xy, 64)` med interleaved gradient noise, så ingen mellomverdi går over 53 (02.12.2026). Før var den `sin(dot(gl_FragCoord.xy, (12.99, 78.23))) · 43758`, som gikk over 65 504 i den øvre delen av en høy skjerm; Apple-GPU-er (iPhone, iPad) holder `mediump` som 16 bit og ga NaN der, så rommet var svart over en skrå linje fra 55 % til 63 % av høyden, med navnebrettet alene i mørket (spillere på Discord, «siden jeg startet»). Naustet (`ui/09c-naust3d.js`) har samme skyggelegger og samme retting. Testen: `tests/unit/dither16.test.mjs` (støyen i 16-biters tall over 2048 × 2048 punkter). Regelen for nye skyggeleggere i `mediump`: ingen mellomverdi over 65 504, heller ikke fra `gl_FragCoord`.
+  - **Quiztavla** leses riktig fra 02.12.2026 (`pub.py`: høyrevektoren for tavla på venstre vegg er +y; før sto det ZIUQ).
+  - **Puben 2** (plan 02.12.2026, `docs/planer/puben-2.md`): Folk 2 i puben, spillerne synlige med navn, poker mot NPC og mellom spillere, og forslagene til puben som sosialt midtpunkt.
   - Puben stenger kl. 03 og når båten går. Vifta i Bygd viser Pub når den er åpen, også etter kveldens runde.
 - **Hjulet:** samme trekning som før (`PUBW.draw`: betalt, trukket og lagret før hjulet går, én runde per kveld, bare spillpenger). Hjulet roteres til et tilfeldig punkt i feltet trekningen valgte, med fem hele runder og myk stopp.
 - **Bartenderen:**
