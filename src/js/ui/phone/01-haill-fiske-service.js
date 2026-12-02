@@ -180,7 +180,7 @@
         const w = !!j.wait, u = j.until, left = Math.max(0, Math.ceil((u - (w ? S.t : t)) / rate * 60)), tm = r.querySelector('.js-t'), k = r.querySelector('.js-k'), bi = r.querySelector('.js-b i');
         if (r.classList.contains('wait') !== w) r.classList.toggle('wait', w);
         const s = left >= 3600 ? Math.floor(left / 3600) + ':' + String(Math.floor(left / 60) % 60).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0') : String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
-        const sea = ((V ? V.boat : S.boat) || {}).status !== 'port', alone = !V && sea && typeof crewAboard === 'function' && !crewAboard().length;
+        const sea = ((V ? V.boat : S.boat) || {}).status !== 'port', alone = !V && sea && typeof crewAboard === 'function' && !crewAboard(null, true).length;   // (asleep on the watch below they are aboard: the job is theirs when they wake)
         const kt = !w ? L('ferdig kl. ', 'done at ') + hm(u / 60) : alone ? L('venter på havn', 'waits for port') : L('venter på ledige folk', 'waits for free hands');
         if (tm && tm.textContent !== s) tm.textContent = s; if (k && k.textContent !== kt) k.textContent = kt;
         if (bi){ const w = Math.round(clamp(1 - (u - t) / (j.h * 60), 0, 1) * 1000) / 10 + '%'; if (bi.style.width !== w) bi.style.width = w; }

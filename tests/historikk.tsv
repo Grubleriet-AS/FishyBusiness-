@@ -7077,3 +7077,5 @@
 2026-12-02 02:04	ccr-396ea779-cizv1d	f3356df+	jobbstripe	FEIL	208	lite	alene	FEIL liggende: ingen på jobben: tida står og stripa sier at den venter  [{'t': '03:24', 'k': 'ferdig kl. 06:23', 'wait': False, 'j': False}, {'t': '03:30', 'k':
 2026-12-02 02:07	ccr-396ea779-cizv1d	f3356df+	jobbstripe	OK	145	lite	alene	
 2026-12-02 02:09	ccr-396ea779-cizv1d	f3356df+	jobbstripe	OK	145	lite	alene	
+2026-12-02 02:35	ccr-396ea779-cizv1d	3505e69+	jobbstripe	OK	146	lite	samtidig	
+2026-12-02 02:35	ccr-396ea779-cizv1d	3505e69+	skipdrift	OK	21	lite	samtidig	

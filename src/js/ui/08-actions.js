@@ -14,8 +14,8 @@ function autonavLeg(w){ return !!(w && (w.leia || w.obs || w.auto)); }
 function autonavLegAt(D, i){ if (autonavLeg(D[i])) return true; if (!(i > 0 && autonavLeg(D[i - 1]))) return false;
   let d = Infinity; try { d = depthF(D[i]); } catch (e){} return !(d < safeDepth()); }
 // the queue holds her at the quay: the freight going aboard or ashore, the crew's work or the yard's (05-vessels.js vesselStep waits for it
-// on a planned departure). Every way off the quay asks this: «Start», «Gå nå», «Kjør dit» (05f-turer.js turSail) and «Kast loss» at the
-// helm (10d-helm.js); before, the last two did not, and the loading and landing jobs went to sea and stood there (Discord 02.12.2026)
+// on a planned departure). Every way off the quay asks this: «Start», «Gå nå», «Returner samme vei», «Kjør dit» (05f-turer.js turSail)
+// and «Kast loss» at the helm (10d-helm.js); before, the last two did not, and the loading and landing jobs went to sea and stood there (Discord 02.12.2026)
 function jobsHold(){
   if (S.boat.status !== 'port' || !(S.jobs && S.jobs.length)) return false;
   const L = (no, en) => S.lang === 'no' ? no : en;
@@ -93,7 +93,7 @@ function doAct(el){
     if (h){ S.plan = h; log('Slakker av og stopper.', 'Easing off to a stop.'); }
     else if (held || !(S.plan && S.plan.halt && b.status === 'sailing')){ S.plan = null; helmOff(); b.status = 'idle'; b.v = 0; log('Stoppet båten.', 'Stopped the boat.'); }
   }
-  else if (act === 'retrace'){ if (tutOn()) return; startReturn(false); }
+  else if (act === 'retrace'){ if (tutOn() || jobsHold()) return; startReturn(false); }   // (from the quay too, the independent check 02.12.2026)
   else if (act === 'tow') rescue(true);
   else if (act === 'fh+' || act === 'fh-') S.fishPlanH = clamp(S.fishPlanH + (act === 'fh+' ? 1 : -1), 1, 12);
   else if (act === 'startfish'){
