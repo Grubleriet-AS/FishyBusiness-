@@ -15,23 +15,30 @@
 //   tusk: 100-1000 m, the young «ganske grunt»; redfish: 100-500 m: next to none in the shallows (0.03)
 //   haddock, saithe and halibut: no depth for the grown fish on the coast was found (saithe 0-300 m, halibut 0-1000 m): as they were
 // The floors themselves are the game's (no source gives a share by depth)
+// jig (AR4, steg 177, 30.11.2026; Jonas: «Ja, kjør justering»): what the jig takes of the species against the fish that stands there.
+// The landing notes for the jig («jukse», boats under 28 m, 2024-2025, fiske.json) are cod and saithe north of Stad: haddock 0-1 %, ling
+// and tusk none, while the game's jig took 5-16 % haddock and up to 15 % ling at the best places. The notes join the small cells (under
+// 5 t an area and month) into «blandet», so a bycatch on the jig is under-counted there, and they have no jig rows south of Møre at all
+// (the independent control, the same day): the direction is the notes', the size the game's own. Haddock 0.5 (0.25 was tried: a jig day
+// off Husøy in July, where half the fish is haddock, fell 29 %), ling and tusk 0.4, and cod, saithe and pollack 1.12, so the jig's catch
+// in the shallows holds (the regions are measured in docs/systemer/fiskerimodellen.md). 1 where none is given
 const SPECIES = {
-  torsk:{no:'Torsk', en:'Cod', k:0.376, base:1.0, prod:0.6, dep:[70, 1.0, 0.3, 0.1], av:[1,1,1,1,1,1,1,1,1,1.1,1.1,1], skrei:[0.6,2.0,2.5,0.8,0,0,0,0,0,0,0,0.1],
+  torsk:{no:'Torsk', en:'Cod', jig:1.12, k:0.376, base:1.0, prod:0.6, dep:[70, 1.0, 0.3, 0.1], av:[1,1,1,1,1,1,1,1,1,1.1,1.1,1], skrei:[0.6,2.0,2.5,0.8,0,0,0,0,0,0,0,0.1],
     pmF:[54.3,54.5,53.8,53.5,52.4,52.8,52.9,55.3,58.9,64.1,66.5,60.4], pm:[52.6,55.0,54.5,52.9,43.7,42.4,39.9,42.0,43.3,51.5,51.7,50.9], sig:0.04, size:[2.0, 0.55], skreiSize:[5.0, 0.4], minKg:0.8, uh:1.5, liver:6.5, roe:10,
     cls:[[9, 45.33, 'Over 9 kg'], [6, 43.67, '6–9 kg'], [3.7, 42.00, '3,7–6 kg'], [1.5, 40.33, '1,5–3,7 kg'], [0, 38.67, 'Under 1,5 kg']], ref:2},
-  hyse:{no:'Hyse', en:'Haddock', k:0.297, base:0.55, prod:0.62, dep:[110, 0.9], av:[1.7,2.0,1.4,0.7,0.6,0.6,0.8,0.6,0.8,1.0,0.9,0.8],
+  hyse:{no:'Hyse', en:'Haddock', jig:0.5, k:0.297, base:0.55, prod:0.62, dep:[110, 0.9], av:[1.7,2.0,1.4,0.7,0.6,0.6,0.8,0.6,0.8,1.0,0.9,0.8],
     pmF:[43.5,41.9,40.5,39.2,36.9,37.8,37.6,38.0,42.0,47.8,45.7,44.6], pm:[26.4,26.8,25.4,26.8,27.4,26.6,22.9,23.7,28.9,30.1,32.3,32.6], sig:0.03, size:[1.3, 0.4], minKg:0.5, uh:1.4, liver:3.5, roe:7,
     cls:[[1.1, 20.95, 'Over 1,1 kg', 1.128], [0.8, 18.09, '0,8–1,1 kg'], [0, 3.51, 'Under 0,8 kg']], ref:0},
-  sei:{no:'Sei', en:'Saithe', k:0.9, base:0.8, prod:0.5, dep:[45, 1.2], av:[2.1,0.9,0.5,0.6,2.1,1.0,0.6,0.6,0.8,0.7,1.1,1.0],
+  sei:{no:'Sei', en:'Saithe', jig:1.12, k:0.9, base:0.8, prod:0.5, dep:[45, 1.2], av:[2.1,0.9,0.5,0.6,2.1,1.0,0.6,0.6,0.8,0.7,1.1,1.0],
     pmF:[21.8,22.8,22.2,21.5,22.5,23.2,24.2,23.9,24.9,25.2,23.1,22.5], pm:[21.2,22.4,21.9,20.7,17.6,18.0,17.0,19.1,22.7,24.4,26.2,26.9], sig:0.07, size:[2.0, 0.55], minKg:0.35, uh:1.35, liver:3.5, roe:7,
     cls:[[3.1, 20.51, 'Over 3,1 kg'], [1.6, 19.77, '1,6–3,1 kg'], [0.7, 18.22, '0,7–1,6 kg'], [0, 11.00, 'Under 0,7 kg']], ref:1},
-  lyr:{no:'Lyr', en:'Pollack', k:0.184, base:0.12, prod:0.35, dep:[60, 0.7, 0.15, 0.05], av:[1.4,1.2,1.6,2.0,1.1,0.6,0.5,0.6,0.9,0.7,0.7,0.7],
+  lyr:{no:'Lyr', en:'Pollack', jig:1.12, k:0.184, base:0.12, prod:0.35, dep:[60, 0.7, 0.15, 0.05], av:[1.4,1.2,1.6,2.0,1.1,0.6,0.5,0.6,0.9,0.7,0.7,0.7],
     pm:[21.4,21.4,20.7,21.4,23.6,24.3,25.0,25.0,25.0,27.9,27.9,27.1], sig:0.03, size:[2.2, 0.4], minKg:0, uh:1.4,
     cls:[[2.8, 21.43, 'Over 2,8 kg'], [1.4, 17.14, '1,4–2,8 kg'], [0, 7.14, 'Under 1,4 kg']], ref:1},
-  lange:{no:'Lange', en:'Ling', k:0.575, base:0.18, prod:0.65, dep:[300, 0.7, 0.03, 0.3], av:[1.0,1.0,1.3,1.6,2.0,1.0,0.5,0.6,0.9,0.7,0.8,0.6],
+  lange:{no:'Lange', en:'Ling', jig:0.4, k:0.575, base:0.18, prod:0.65, dep:[300, 0.7, 0.03, 0.3], av:[1.0,1.0,1.3,1.6,2.0,1.0,0.5,0.6,0.9,0.7,0.8,0.6],
     pm:[12.9,12.9,13.6,13.6,15.0,14.3,13.6,12.9,13.6,14.3,15.7,15.7], sig:0.03, size:[4.0, 0.5], minKg:0, uh:1.4,
     cls:[[2.8, 13.57, 'Over 2,8 kg'], [1.0, 8.57, '1–2,8 kg'], [0, 4.30, 'Under 1 kg']], ref:0},
-  brosme:{no:'Brosme', en:'Tusk', k:0.400, base:0.2, prod:0.65, dep:[220, 0.7, 0.03, 0.3], av:[1.1,1.1,1.0,0.9,0.8,0.9,0.6,0.7,1.1,1.1,1.5,1.2],
+  brosme:{no:'Brosme', en:'Tusk', jig:0.4, k:0.400, base:0.2, prod:0.65, dep:[220, 0.7, 0.03, 0.3], av:[1.1,1.1,1.0,0.9,0.8,0.9,0.6,0.7,1.1,1.1,1.5,1.2],
     pm:[12,12,13,12,13,12,11,12,12,12,13,14], sig:0.03, size:[2.2, 0.4], minKg:0, uh:1.4,
     cls:[[1.4, 8.57, 'Over 1,4 kg'], [0, 2.86, 'Under 1,4 kg']], ref:0},
   uer:{no:'Uer', en:'Redfish', k:0.443, base:0.1, prod:0.7, dep:[200, 0.7, 0.03, 0.3], av:[0.8,0.7,1.0,0.8,0.9,1.1,0.7,1.1,1.4,1.6,1.1,0.7],
@@ -72,8 +79,19 @@ const SPECIES = {
   // landings filled between their neighbours; the class price is the lowest month's, the floor. size and dep are HI's typical figures.
   sild:{no:'Sild', en:'Herring', npc:true, k:1, base:1, prod:0.5, dep:[80, 1.4], av:[1,1,1,1,1,1,1,1,1,1,1,1],
     pm:[11.6,12.4,12.8,12.6,12.4,12.2,12.0,11.6,11.5,11.5,11.6,11.6], sig:0.05, size:[0.35, 0.2], minKg:0.1, uh:1, cls:[[0, 11.5, 'Sild']], ref:0},
-  makrell:{no:'Makrell', en:'Mackerel', npc:true, k:1, base:1, prod:0.5, dep:[40, 1.4], av:[1,1,1,1,1,1,1,1,1,1,1,1],
-    pm:[27.7,27.5,23.2,18.9,14.5,14.7,14.4,37.4,42.1,48.2,41.4,34.5], sig:0.05, size:[0.45, 0.25], minKg:0.1, uh:1, cls:[[0, 14.4, 'Makrell']], ref:0},
+  // (MK1, steg 178, 01.12.2026; Jonas 30.11.2026: «innføre flere arter i spillet som feks makrell … som gjør det mulig å fiske andre steder
+  // enn i nord»; docs/planer/arter-i-sor.md S1) the mackerel is the player's too, on the jig with the mackerel harp (jigMakF, 03f-fiske.js).
+  // ocean: it keeps its place among the ocean fleet's in ALLSP, so no species' seed moves; whole: landed round, not gutted; nostk: no
+  // local stock of its own (a migrating stock, held by the quota: the open group's 10 t, J-191-2026 § 17, landConf in 03l-room.js).
+  // k: the player's scale (no other part of the game reads the mackerel's density): the best quarter of the places within 20 km of
+  // Egersund in August, one hand with the harp, about 195 kg an hour, so a day of eight hours is the landing notes' kilos per landing on
+  // the jig for boats under 11 m there (Rogaland, fiske.json 2024-2025: 1 556 kg in August, 1 961 in September). jig: what the plain jig
+  // takes of it (feathers and pilk for cod, some mackerel when it stands there; the game's own figure). pm (MK3, steg 189, 02.12.2026;
+  // Jonas: «Kystprisen fra sedlene»): the coast fleet's price, the landing notes 2025 for boats under 28 m (Fangstverdi over Rundvekt), on
+  // the jig and line in the months they landed 5 t or more (June-November), else all their gears; before, the ocean fleet's (28 m and
+  // over: 14.5 kr in June-July, 37-48 in August-October), which paid about 35 % too much in the jig's season
+  makrell:{no:'Makrell', en:'Mackerel', ocean:true, whole:true, nostk:true, jig:0.15, k:0.29, base:1, prod:0.5, dep:[40, 1.4], av:[1,1,1,1,1,1,1,1,1,1,1,1],
+    pm:[19.7,24.1,20.0,42.8,26.7,27.1,23.4,26.2,30.7,38.0,38.2,43.5], sig:0.05, size:[0.45, 0.25], minKg:0, uh:1, cls:[[0, 14.4, 'Makrell']], ref:0},
   // (H3a of docs/planer/havsteget-h3-snokrabbe.md, 06.11.2026) the snow crab is fished by the player's snow crab vessel too: lic names
   // the permit that may take it (the pots' catch, 10d-snokrabbe.js, not the jig or the fish guide, so it stays npc and last in ALLSP);
   // stk its own stock layer (S.sstk, stkK its size against the fish's). Each crab is drawn with sex, carapace width and weight (SNOC), so
@@ -89,7 +107,20 @@ const SPECIES = {
   snokrabbe:{no:'Snøkrabbe', en:'Snow crab', npc:true, lic:'krab', shell:true, stk:'sstk', stkK:6, k:1, base:1, prod:0.3, dep:[250, 0.6], av:[1,1,1,1,1,1,1,1,1,1,1,1],
     pm:[104.1,107.5,110.7,101.3,74.1,72.4,70.3,77.1,83.8,90.6,97.3,104.1], pmL:[74.5,75.8,78.7,72.5,69.7,71.1,61.5,64.1,66.7,69.3,71.9,74.5], sig:0.05, size:[0.6, 0.3], minKg:0,
     get uh(){ return typeof snoUh === 'function' ? snoUh() : 1.49; },
-    cls:[[0, 54, 'Klør'], [0, 54, 'Klør, bløtkrabbe'], [0, 1, 'Død snøkrabbe'], [0.8, 60, 'Levende, 800 g og over'], [0.5, 50, 'Levende, 500–800 g'], [0.35, 30, 'Levende, 350–500 g'], [0, 5, 'Levende, under 350 g']], ref:0}
+    cls:[[0, 54, 'Klør'], [0, 54, 'Klør, bløtkrabbe'], [0, 1, 'Død snøkrabbe'], [0.8, 60, 'Levende, 800 g og over'], [0.5, 50, 'Levende, 500–800 g'], [0.35, 30, 'Levende, 350–500 g'], [0, 5, 'Levende, under 350 g']], ref:0},
+  // (MK2, steg 179, 01.12.2026; Jonas: «Ja, samme teine»; docs/planer/arter-i-sor.md S2) the brown crab (taskekrabbe, Cancer pagurus), in
+  // the same crab pots as the king crab: the place decides which (the king crab in Finnmark, kingArea; the brown crab where the landing
+  // notes have it, fiske.json 'krabbe', from Nordland south, taskeAv in 03f-fiske.js: none where the notes have none). No quota and no limit on pots for
+  // the commercial fisher (hi.no, «Taskekrabbe»); the minimum size by the carapace width, 13 cm and 11 cm from Rogaland to Sweden
+  // (høstingsforskriften § 47 nr. 28-29, minKgAt). tail: after the ocean fleet's in ALLSP, so no species' seed moves. Landed alive.
+  // The catch is calibrated by TK in 10-gear.js against the notes' kilos per pot landing for boats under 11 m (MK2's table in
+  // fiskerimodellen.md). pm: the live crab's kr/kg by month in 2025, the whole country, from Fiskeridirektoratet's open
+  // landing notes (register.fiskeridir.no/uttrekk/fangstdata_2025.csv.zip, the sluttsedler with product state «Levende»; December, where
+  // most lines have no value in the file, at the priced ones' 14.54); the floor (cls) is Råfisklaget's minimum price for 2025-26, 15 kr/kg for
+  // male and female crab of at least 13 cm (rundskriv 8/2025). size and the weight at the minimum size (TASKE) are the game's: no
+  // length-weight relation was found in HI's pages and reports (they cite Woll et al. 2006 without the figures)
+  taskekrabbe:{no:'Taskekrabbe', en:'Brown crab', shell:true, live:true, whole:true, tail:true, k:1, base:0.6, prod:0.4, dep:[25, 0.9], av:[1,1,1,1,1,1,1,1,1,1,1,1],
+    pm:[13.69,13.16,12.99,13.44,15.14,15.14,15.32,15.05,14.88,14.79,14.50,14.54], sig:0.05, size:[0.55, 0.3], minKg:0.3, uh:1, cls:[[0, 15, 'Taskekrabbe']], ref:0}
 };
 // pmF (cod, haddock, saithe): the price of fish frozen at sea, by month, from the landing notes for 2025 from vessels of 28 m and over
 // (Fiskeridirektoratet, fangstdata 2025, NLOD; kroner a kilo round weight, the frozen lots only; November and December filled between
@@ -98,8 +129,9 @@ const SPECIES = {
 // fish are caught by jig, line and net; shellfish only in pots. Everything that loops over fish uses SP; ALLSP adds the shellfish after
 // the first fish, the late ones (added after the crab) and last the ocean fleet's (npc), so the per-species seeds (ALLSP.indexOf) keep
 // their values. PLAYSP is ALLSP without the ocean fleet's: what the player can fish and the Fish guide and the records show.
+// (an ocean species the player fishes too, the mackerel from MK1, keeps its place among the ocean fleet's: ocean)
 const SP = Object.keys(SPECIES).filter(sp => !SPECIES[sp].shell && !SPECIES[sp].npc), SHELL = Object.keys(SPECIES).filter(sp => SPECIES[sp].shell && !SPECIES[sp].npc),
-  ALLSP = SP.filter(sp => !SPECIES[sp].late).concat(SHELL, SP.filter(sp => SPECIES[sp].late), Object.keys(SPECIES).filter(sp => SPECIES[sp].npc)),
+  ALLSP = SP.filter(sp => !SPECIES[sp].late && !SPECIES[sp].ocean && !SPECIES[sp].tail).concat(SHELL.filter(sp => !SPECIES[sp].tail), SP.filter(sp => SPECIES[sp].late && !SPECIES[sp].ocean && !SPECIES[sp].tail), Object.keys(SPECIES).filter(sp => (SPECIES[sp].npc || SPECIES[sp].ocean) && !SPECIES[sp].tail), Object.keys(SPECIES).filter(sp => SPECIES[sp].tail)),   // (tail: added after the ocean fleet's, the brown crab from MK2)
   PLAYSP = ALLSP.filter(sp => !SPECIES[sp].npc);
 // ---- the minimum sizes (steg 59, 10.11.2026; Jonas 07.11.2026, valg 3 A: «etter § 47 med sonene»). Høstingsforskriften § 47 as read
 // on Lovdata 10.11.2026 (FOR-2021-12-23-3910, last amended FOR-2026-10-02-1999; «Det er forbudt å fiske fisk mindre enn:»), in cm: n north
@@ -124,7 +156,12 @@ const minNm = z => z.nm != null ? z.nm : (z.nm = blNm(z));
 function min47Cm(sp, p){ const M = MIN47[sp]; if (!M) return 0; if (!p) return M.n; const z = minZone(p);
   if (M.i12 != null && minNm(z) < 12) return M.i12; if (M.n4 != null && z.n62 && minNm(z) < 4) return M.n4; return z.n62 ? M.n : M.s; }
 // … and in kg: what weighs less is under the minimum size and goes back (the ones § 47 does not list keep SPECIES.minKg: 0, or the npc's)
-function minKgAt(sp, p){ const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, min47Cm(sp, p)); }
+// the brown crab (MK2): 13 cm across the carapace, and 11 cm from Rogaland to the Swedish border (§ 47 nr. 28-29; hi.no: «Minstemålet nord
+// for Rogaland er på 13 cm skallbredde, fra Rogaland til svenskegrensen er det 11 cm»; the line at 59.5° N, the border of Rogaland and
+// Vestland on the coast, is the game's). The weight at those widths, 0.3 and 0.2 kg, is the game's estimate: no source was found
+const TASKE = {cm:[13, 11], lat:59.5, kg:[0.3, 0.2]};
+const taskeSouth = p => !!p && natLL(p).lat < TASKE.lat;
+function minKgAt(sp, p){ if (sp === 'taskekrabbe') return TASKE.kg[taskeSouth(p) ? 1 : 0]; const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, min47Cm(sp, p)); }
 for (const sp in MIN47) SPECIES[sp].minKg = minKgAt(sp);
 // a fish that goes over the side as it comes up: under the minimum size where it was caught, a halibut over maxKg (100 kg, about 200 cm)
 // or in its closed season (§ 39, kveiteClosed in 03-simulation.js). The jig, the jig game, the gear in the sea and the first trip ask this

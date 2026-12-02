@@ -734,9 +734,9 @@ function denSp(sp, q, H, T){
   const day = 0.75 + 0.5 * vn(H / 24 + p.x * 0.05, 300 + ALLSP.indexOf(sp));
   // the season and the place from the landing notes and the migrations (areaF, 03f-fiske.js), where the one table av and the skrei
   // pulse were the same from Lindesnes to Vardø until B2 (01.11.2026); the Greenland halibut and the king crab keep their own areas
-  let av = FK_SP[sp] ? fkAvail(sp, q, T) : T[sp].av;
+  let av = FK_SP[sp] ? fkAvail(sp, q, T) : sp === 'taskekrabbe' ? T[sp].av * taskeAv(q.c, H, T.fk) : T[sp].av;   // (the brown crab by main area from the notes, MK2)
   if (sp === 'uer' && !T.uerOpen) av *= 0.15;
-  if (s.shell) v *= kingArea(p); else v *= school(sp, p, H);
+  if (sp === 'krabbe') v *= kingArea(p); else if (!s.shell) v *= school(sp, p, H);   // (the brown crab's place is the notes', taskeAv, MK2)
   if (s.area) v *= AREAS[s.area](p, q.d, H, q.E);
   return 1.6 * s.k * v * day * av * depthFactor(sp, q.d, tempDepthK(sp, q.c, H)) * stockAt(p, sp, H) * (q.h || 1) + tutBonus(sp, p);   // k: calibration to 2025 catches per boat in Lofoten–Tromsø
 }
@@ -802,6 +802,7 @@ function stockAt(p, sp, H){
   if (sp && SPECIES[sp].stk) return S && S[SPECIES[sp].stk] ? stkGet(S[SPECIES[sp].stk], stockIdx(p)) : 1;   // the Greenland halibut's own (and the snow crab's, H3a)
   if (sp && SPECIES[sp].shell) return S && S.cstk ? stkGet(S.cstk, stockIdx(p)) : 1;
   const b = sp ? baseAt(p, sp, H == null ? (S ? S.t / 60 : 0) : H) : 1;
+  if (sp && SPECIES[sp].nostk) return b;   // (the mackerel: no local stock, MK1)
   if (!S || !S.stock) return b; let v = 0; for (const [k, w] of stockW(p)) v += stkGet(S.stock, k) * w; return b * v;
 }
 // npc: the local fleet's take (stockHour), which every game works out for itself; what the player's own boats take is also kept for
@@ -812,6 +813,7 @@ function stockAt(p, sp, H){
 // fish in the crab pots, snoSoak in 10d-snokrabbe.js, all in the same minute or hour as this, so luck reads the same), and the stock, the layers of their own and the cells that go to the others (wq().c) give only
 // the catch without it. A new caller whose catch has no luck in it passes npc or divides by nothing; tests/unit/haillbestand.test.mjs
 function takeStock(p, kg, sp, npc){
+  if (sp && SPECIES[sp].nostk) return;   // (the mackerel: no local stock, MK1)
   if (!npc) kg /= luck(sp);
   // (a species with a layer of its own first: the Greenland halibut, and the snow crab with stkK, H3a)
   if (sp && SPECIES[sp].stk){ const n = SPECIES[sp].stk; if (!S[n]) S[n] = {}; const k = stockIdx(p); stkSet(S[n], k, Math.max(0.1, stkGet(S[n], k) - kg / (STK.K * (SPECIES[sp].stkK || 0.4)))); return; }
@@ -968,7 +970,7 @@ function avgPrice(sp, H, days){ let s = 0, n = 0; const near = plantsNear(S.boat
 // ---------- quotas north of 62° N: the regulation and the year's figures are in 03d-quota.js ----------
 function doyH(H){ const g = gDate(H); return Math.floor((g - Date.UTC(g.getUTCFullYear(), 0, 1)) / 864e5); }
 function yearH(H){ return gDate(H).getUTCFullYear(); }
-function quotaState(){ const y = yearH(S.t / 60); if (!S.quota || S.quota.y !== y){ if (S.quota) snoFlexNewYear(S.quota, y); S.quota = {y, torsk:0, hyse:0, sei:0, snokrabbe:0, snoTq:0, ffW:-1, ffTot:0, ffCod:0, conf:0, confKr:0, byCod:0}; } if (S.quota.snokrabbe == null) S.quota.snokrabbe = 0; if (S.quota.snoTq == null) S.quota.snoTq = 0; return S.quota; }
+function quotaState(){ const y = yearH(S.t / 60); if (!S.quota || S.quota.y !== y){ if (S.quota) snoFlexNewYear(S.quota, y); S.quota = {y, torsk:0, hyse:0, sei:0, makrell:0, snokrabbe:0, snoTq:0, ffW:-1, ffTot:0, ffCod:0, conf:0, confKr:0, byCod:0}; } if (S.quota.snokrabbe == null) S.quota.snokrabbe = 0; if (S.quota.snoTq == null) S.quota.snoTq = 0; return S.quota; }
 // Vessels for sale with a closed-group right (deltakeradgang), by quota length (hjemmelslengde). The quotas are the year's (licQ in
 // 03d-quota.js): cod as a fixed vessel quota, haddock and saithe as [maximum, guaranteed] kg for the boat's largest length. The price
 // is the boat plus the cod quota at the quota price now (kpkAt in 03d-quota.js, KM5: it lives with the cod price and the quota outlook,
@@ -1141,6 +1143,22 @@ function saldoOf(v){ const T = S.saldo || (S.saldo = {});
   if (S.saldoV !== 2){ for (const k in T) T[k] = Math.round(T[k] / 0.7); S.saldoV = 2; }   // (before 28.10.2026 the tax value was 70 % of the price)
   if (T[v.id] == null) T[v.id] = Math.round(VESSELS[vget(v, 'boat').type].price * TAX.depF); return T[v.id]; }
 const depBase = () => (S.fleet || []).reduce((a, v) => a + saldoOf(v), 0);
+// the company's worth (01.12.2026, Jonas: «bokført verdi»; the leaderboard's «Selskapsverdi», the profile and the balance in Bank →
+// Regnskap): the vessels at their book value (saldoOf: the price less 14 % a year, as the books and the tax), the rights at today's
+// valuation (licValue with the structure quotas, the free ones in the company too), the account and the savings, less the loans. Not the
+// tax account (it is owed), nor gear and the yard's rebuilds (a cost when bought, as in the books). Before, the fleet counted 70 % of the
+// price (vesselValue: the trade-in), so a boat bought on the bank's 80 % put the worth below zero (69 of 447 players, 01.12.2026)
+function companyWorth(){
+  // (an ocean permit at havValue, what the purchase paid for it in havPrice; licValue reads only its cod, and the snow crab permit has
+  // none: the kontroll 01.12.2026 found a snow crab vessel bought on a loan 13 mill. kr below zero. A vessel whose figures cannot be
+  // read is left out, not the whole worth: the profile would send 0)
+  const F = S.fleet || [], st = l => l && l.extra == null && l.st ? Object.assign({}, l, {extra:l.st.reduce((a, x) => a + (x.kf || 0), 0)}) : l;
+  const lw = l => !l ? 0 : (l.hav || HAVLIC[l.id]) && typeof havValue === 'function' ? havValue(l) : licValue(st(l));
+  let boats = 0, rights = 0; for (const v of F){ try { const b = saldoOf(v), r = lw(vget(v, 'lic')); boats += b; rights += r; } catch (e){} }
+  for (const f of S.licFree || []) try { rights += lw(f); } catch (e){}
+  const B = S.bank || {}, debt = (S.loan ? S.loan.bal : 0) + (S.loanIN ? S.loanIN.bal : 0), money = (S.cash || 0) + (B.spare || 0);
+  return {boats:Math.round(boats), rights:Math.round(rights), value:Math.round(boats + rights), money:Math.round(money), debt:Math.round(debt), worth:Math.round(boats + rights + money - debt)};
+}
 // the shielding base: the vessels' tax values and the quota rights
 const skjBase = () => depBase() + (S.fleet || []).reduce((a, v) => a + licValue(vget(v, 'lic')), 0);
 // the shielding for the sole proprietor (skatteloven §§ 12-11, 12-13): 3,5 % (anslag) of the vessels' tax values and the quota less the
@@ -1332,10 +1350,13 @@ function payDown(x){ let left = x; for (const k of ['loan', 'loanIN']){ const L 
 const INN = 0.15;
 function deal(price, ti, inn){
   const D = debt(), payoff = Math.min(ti, D), tiNet = ti - payoff, cost = price - tiNet, eqNeed = Math.max(0, price * (inn ? 0.2 - INN : 0.2) - tiNet);
+  // (eqMin, 01.12.2026, Aron: 578 333 kr against 577 919 kr in equity, refused as «over 80 % of the fleet»: a loan leaves 5 000 kr in
+  // the account, so what you must have is the equity plus those 5 000; short of it the loans ran over the top-up and it read as 'cap')
+  const eqMin = eqNeed > 0 ? eqNeed + 5000 : 0;
   const C0 = Math.max(0, S.cash) + bankS().spare, loanNeed = C0 >= cost ? 0 : cost - Math.max(0, C0 - 5000), bankL = Math.min(loanNeed, price * 0.8), inL = loanNeed - bankL;
   const cap = (S.fleet.reduce((a, v) => a + vesselValue(v), 0) - ti + price) * 0.8 + (inn ? price * INN : 0) - (D - payoff);
-  const why = !loanNeed ? null : S.sales.length < 3 ? 'notes' : C0 < eqNeed ? 'eq' : inL > (inn ? price * INN : 0) + 1 || loanNeed > cap + 1 ? 'cap' : null;
-  return {cost, eqNeed, loanNeed, bankL, inL, payoff, tiNet, ok:!why, why, inn:!!inn};   // (inn: whether Kystfondet's top-up was offered; without it inL is only what the bank will not lend, 27.11.2026)
+  const why = !loanNeed ? null : S.sales.length < 3 ? 'notes' : C0 + 1 < eqMin ? 'eq' : inL > (inn ? price * INN : 0) + 1 || loanNeed > cap + 1 ? 'cap' : null;
+  return {cost, eqNeed, eqMin, loanNeed, bankL, inL, payoff, tiNet, ok:!why, why, inn:!!inn};   // (inn: whether Kystfondet's top-up was offered; without it inL is only what the bank will not lend, 27.11.2026)
 }
 function finance(x, months){ if (x.payoff) payDown(x.payoff); if (x.bankL > 0) takeLoan(x.bankL, months); if (x.inL > 0) takeLoan(x.inL, 120, 'loanIN');
   if (S.cash < x.cost && bankS().spare > 0) bankMove('spare', -(x.cost - S.cash), 'Fra sparekontoen til båtkjøpet', 'From the savings for the vessel');   // the savings are equity

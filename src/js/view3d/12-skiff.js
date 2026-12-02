@@ -68,7 +68,7 @@
     'void main(){vec4 t=texture2D(uTex,vUV);if(t.a<0.05)discard;vec3 c=uLit>0.5?t.rgb*(uAmb+uSunCol*max(dot(uN,uSun),0.0)):t.rgb;gl_FragColor=vec4(fin(c,vW),t.a);}';
   let PRGS = null, FIGNB = 58, NVP = null, NDIRTY = true;   // (the skinned model program and how many bones a draw call of it carries, FB7)
   let PRGN = null, PRGX = null, SK = null, PRGW = null, WKB = null, CHARM_AT = [0.2, 1.6, 0.1];
-  const fishOf = sp => SK.fishM[sp] || SK.fishM.torsk;      // a species' fish mesh (tools/fish), 1 m long
+  const fishOf = sp => SK.fishM[sp] || (SPECIES[sp] && SPECIES[sp].shell ? SK.fishM.krabbe : null) || SK.fishM.torsk;      // a species' fish mesh (tools/fish), 1 m long (a shellfish without its own: the crab, MK2)
   // the places on the starter boat that the live parts and the people use, in its frame; a detailed model (GLB) brings its own
   const SKA = {sole:0.2, tub:[0, 0.2, 2.0], fisher:[0.52, 0.2, 0.5], haul:[0.98, 1.02, 0.3], reel:[1.0, 1.2, 0.32], mach:[[0.99, 1.08, -0.3], [0.99, 1.08, 1.1], [0.99, 1.08, 1.6]],
     stack:[0.1, 0.2, 1.2], filler:[0.8, 0.95, 2.3]};

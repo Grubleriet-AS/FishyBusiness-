@@ -100,12 +100,13 @@ async function turSail(end, toPort, o = {}){
   const b = S.boat, L0 = (no, en) => S.lang === 'en' ? en : no, q = toPort ? portById(toPort) : null;
   if (!['idle', 'port'].includes(b.status) || (S.plan && S.plan.depAt)){ toast(L0('Båten er opptatt. Stopp det den holder på med først.', 'The boat is busy. Stop what it is doing first.')); return false; }
   if (!meAboard() && !crewAboard().length){ toast(L0(...noCrewText())); return false; }
+  if (jobsHold()) return false;   // (the freight and the work in the queue first, as «Start», 08-actions.js)
   const aPort = b.status === 'port' ? b.port : null;
   if (q && aPort === toPort){ toast(L0('Du er allerede der.', 'You are there already.')); return false; }
   toast(L0('Finner veien …', 'Finding the way …'));
   let res; try { res = await leiaRoute({x:b.pos.x, y:b.pos.y}, end, aPort, toPort); } catch (e){ console.error(e); res = {why:['Fant ingen vei dit.', 'Found no way there.']}; }
   if (res.why){ toast(L0(res.why[0], res.why[1])); return false; }
-  if (!['idle', 'port'].includes(b.status)) return false;   // something else started while the way was found
+  if (!['idle', 'port'].includes(b.status) || jobsHold()) return false;   // something else started while the way was found (a job queued too)
   if (S.draft && S.draft.length) S.draft = [];
   const wps = res.wps.map((p, i) => i === res.wps.length - 1 ? {x:q ? q.p.x : p.x, y:q ? q.p.y : p.y, port:toPort, fish:o.fish || 0} : {x:p.x, y:p.y, port:null, fish:0, leia:true});
   for (const p of o.more || []) wps.push({x:p.x, y:p.y, port:null, fish:0});

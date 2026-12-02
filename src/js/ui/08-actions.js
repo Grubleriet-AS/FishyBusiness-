@@ -13,6 +13,15 @@ function autonavLeg(w){ return !!(w && (w.leia || w.obs || w.auto)); }
 // risk to take, asked about and marked as before; the independent check 18.11.2026)
 function autonavLegAt(D, i){ if (autonavLeg(D[i])) return true; if (!(i > 0 && autonavLeg(D[i - 1]))) return false;
   let d = Infinity; try { d = depthF(D[i]); } catch (e){} return !(d < safeDepth()); }
+// the queue holds her at the quay: the freight going aboard or ashore, the crew's work or the yard's (05-vessels.js vesselStep waits for it
+// on a planned departure). Every way off the quay asks this: «Start», «Gå nå», «Returner samme vei», «Kjør dit» (05f-turer.js turSail)
+// and «Kast loss» at the helm (10d-helm.js); before, the last two did not, and the loading and landing jobs went to sea and stood there (Discord 02.12.2026)
+function jobsHold(){
+  if (S.boat.status !== 'port' || !(S.jobs && S.jobs.length)) return false;
+  const L = (no, en) => S.lang === 'no' ? no : en;
+  toast(jobsFreight() ? L('Lasta er ikke på plass før kl. ' + hm((jobsDone() || S.t) / 60) + '.', 'The freight is not in place until ' + hm((jobsDone() || S.t) / 60) + '.') : t(jobsCrewOnly() ? 'crew_busy' : 'yard_busy', hm((jobsDone() || S.t) / 60)));
+  return true;
+}
 function doAct(el){
   const act = el.dataset.act, i = +el.dataset.i, b = S.boat, L = (no, en) => S.lang === 'no' ? no : en;
   if (act === 'gset' || act === 'ghaul' || act === 'gstop') gearDoAct(act, el);
@@ -51,7 +60,7 @@ function doAct(el){
         $('hzGo').onclick = () => { $('modal').hidden = true; doAct({dataset:{act:'start', ruok:'1', hzok:'1'}, disabled:false}); }; return; } }
     if (!meAboard() && !crewAboard().length){ toast(L(...noCrewText())); return; }
     const later = S.draftDep && S.draftDep > S.t ? S.draftDep : null;
-    if (!later && b.status === 'port' && S.jobs && S.jobs.length){ toast(jobsFreight() ? L('Lasta er ikke på plass før kl. ' + hm((jobsDone() || S.t) / 60) + '.', 'The freight is not in place until ' + hm((jobsDone() || S.t) / 60) + '.') : t(jobsCrewOnly() ? 'crew_busy' : 'yard_busy', hm((jobsDone() || S.t) / 60))); return; }
+    if (!later && jobsHold()) return;
     // (unsafe: only the player's own yellow legs, not Autonav's: its legs may count on the tide, which the yellow of the route list does
     // not, and on such a leg she was put aground on a skerry instead of held back and taken round it, as on any leg Autonav made
     // (05-vessels.js sailReplan, 16b-dyn.js); a leg is Autonav's when it ends at a point it put there (the fairway, a way round, a
@@ -64,11 +73,12 @@ function doAct(el){
     }
     // the chart plotter stays open: the skipper goes back to 3D himself (the user's wish 02.10.2026)
   }
-  else if (act === 'depnow'){ if (!S.plan) return; if (b.status === 'port' && S.jobs && S.jobs.length){ toast(jobsFreight() ? L('Lasta er ikke på plass før kl. ' + hm((jobsDone() || S.t) / 60) + '.', 'The freight is not in place until ' + hm((jobsDone() || S.t) / 60) + '.') : t(jobsCrewOnly() ? 'crew_busy' : 'yard_busy', hm((jobsDone() || S.t) / 60))); return; } if (!meAboard() && !crewAboard().length){ toast(L(...noCrewText())); return; } depart(); if (!G3.isActive()) G3.show(true, true); }
+  else if (act === 'depnow'){ if (!S.plan) return; if (jobsHold()) return; if (!meAboard() && !crewAboard().length){ toast(L(...noCrewText())); return; } depart(); if (!G3.isActive()) G3.show(true, true); }
   else if (act === 'cn'){ S.settings.chartNight = el.dataset.m; renderBase(); scheduleStatic(); if (typeof MINIP !== 'undefined') MINIP.key = ''; }
   else if (act === 'rl'){ S.settings.ruleLayer = el.dataset.m === 'on'; renderBase(); scheduleStatic(); paintChart(1); }
   else if (act === 'cm'){ const m = el.dataset.m; if (m === 'fish' && !S.equip.plotter){ toast(t('need_plotter')); PHONE.open('utstyrb'); return; } S.settings.chart = m; renderBase(); scheduleStatic(); }
   else if (act === 'echo' || act === 'sonar'){ S.settings[act] = el.dataset.on === '1'; heatReset(); if (typeof heatPaint === 'function') heatPaint(); INSTR.show(); }
+  else if (act === 'radar'){ S.settings.radar = el.dataset.on === '1'; if (typeof radarPaint === 'function') radarPaint(); }   // (steg 181: the radar's picture on the chart)
   else if (act === 'hsp'){ S.settings.heatSp = el.dataset.s; if (typeof heatPaint === 'function') heatPaint(true); }
   else if (act === 'sd-' || act === 'sd+'){ S.settings.safeDepth = clamp(safeDepth() + (act === 'sd+' ? 1 : -1), 1, 30); hzCache.k = ''; renderBase(); scheduleStatic(); }
   else if (act === 'jigg'){ window.JIGG.toggle(); renderActs(); return; }
@@ -83,7 +93,7 @@ function doAct(el){
     if (h){ S.plan = h; log('Slakker av og stopper.', 'Easing off to a stop.'); }
     else if (held || !(S.plan && S.plan.halt && b.status === 'sailing')){ S.plan = null; helmOff(); b.status = 'idle'; b.v = 0; log('Stoppet båten.', 'Stopped the boat.'); }
   }
-  else if (act === 'retrace'){ if (tutOn()) return; startReturn(false); }
+  else if (act === 'retrace'){ if (tutOn() || jobsHold()) return; startReturn(false); }   // (from the quay too, the independent check 02.12.2026)
   else if (act === 'tow') rescue(true);
   else if (act === 'fh+' || act === 'fh-') S.fishPlanH = clamp(S.fishPlanH + (act === 'fh+' ? 1 : -1), 1, 12);
   else if (act === 'startfish'){
@@ -102,7 +112,7 @@ function doAct(el){
   else if (act === 'fuel'){ if (spendable() <= 0){ toast(t('no_cash')); return; } if (berthKind(b) === 'naust'){ toast(L(NAUST_SAIL[0], NAUST_SAIL[1])); return; } startFueling(false); }
   else if (act === 'ice'){ const why = shopBuy('ice', +el.dataset.kg || 50); if (why){ toast(L(why[0], why[1])); return; } }
   else if (act === 'gear' || act === 'kgear'){ PHONE.open('fiske'); return; }
-  else if (act === 'reset'){ if (confirm(t('reset_q'))){ const lang = S.lang; S = newState(); S.lang = lang; S.intro = true; S.draft = []; draftForget(true); S.tut = NOTUT ? 0 : tutNew(); ensureFleet(); save(); refreshAll(); } return; }
+  else if (act === 'reset'){ if (confirm(t('reset_q'))){ const lang = S.lang; S = newState(); S.lang = lang; S.intro = true; S.op = 0; S.draft = []; draftForget(true); S.tut = NOTUT ? 0 : tutNew(); ensureFleet(); save(); refreshAll(); } return; }
   renderPanel(); renderDyn(); renderHud(); renderClock(); renderActs(); renderRouteTools(); save();
 }
 function panelInput(e){
@@ -148,9 +158,9 @@ function sell(){
   for (const x of S.hold){
     const sp = x.sp, sd = SPECIES[sp], c = x.cls != null ? x.cls : sd.ref, g = grade(x.fresh);
     // king crab is paid by class while it lives (no grades), and nothing once dead (Råfisklaget: dead crab 0 kr)
-    const deadKC = sp === 'krabbe' && (x.fresh || 0) < KC.dead;
+    const liveCrab = sp === 'krabbe' || sp === 'taskekrabbe', deadKC = liveCrab && (x.fresh || 0) < KC.dead;   // (the brown crab is landed and paid alive as the king crab, MK2)
     // (the snow crab, H3b: the clusters, the live crab by its size and the dead crab for meal at their own prices, 10e-krabbefabrikk.js)
-    let ppk = sp === 'krabbe' ? (deadKC ? 0 : clsPrice(port, sp, c, H, false)) : sp === 'snokrabbe' ? snoPrice(port, x, H) : g === 'V' ? 1 : clsPrice(port, sp, c, H, x.hook, x.frozen) * GM[g];   // (a frozen lot at the price of fish frozen at sea, pmF)
+    let ppk = liveCrab ? (deadKC ? 0 : clsPrice(port, sp, c, H, false)) : sp === 'snokrabbe' ? snoPrice(port, x, H) : g === 'V' ? 1 : clsPrice(port, sp, c, H, x.hook, x.frozen) * GM[g];   // (a frozen lot at the price of fish frozen at sea, pmF)
     if (x.gut && (sp === 'hyse' || sp === 'sei')) ppk += GUT_FEE;           // no gutting fee deducted
     // round haddock and saithe (R2): the line at the plant's price and the gutting charge in a row of its own, so the note says what
     // landing round cost (core/13-work.js gutFeeKg); the cash gets what it got before. What is confiscated goes off v, without the charge
@@ -189,7 +199,7 @@ function sell(){
   let coopKr = 0; if (acc === 'lukket' && S.lic.coop && S.lic.coop.y === yearH(H) && codQ > 0){ const own = licQ({...S.lic, coop:null}, H).torsk, onP = Math.max(0, q.torsk + codQ - own) - Math.max(0, q.torsk - own);
     const codGross = Object.values(lines).filter(r => r.sp === 'torsk').reduce((a, r) => a + r.sum, 0); coopKr = Math.round(COOP.share * onP * codGross / Math.max(1, codKg)); }
   sorLanded(q, sOk);   // (Ø10c: the cod on the caps south of 62° N)
-  q.torsk += codQ; q.hyse += kgOf('hyse') * (1 - (confBy.hyse || 0)); q.sei += kgOf('sei') * (1 - (confBy.sei || 0)); q.byCod = (q.byCod || 0) + byCod;
+  q.torsk += codQ; q.hyse += kgOf('hyse') * (1 - (confBy.hyse || 0)); q.sei += kgOf('sei') * (1 - (confBy.sei || 0)); q.makrell = (q.makrell || 0) + kgOf('makrell') * (1 - (confBy.makrell || 0)); q.byCod = (q.byCod || 0) + byCod;
   if (acc === 'lukket' && codQ + kgOf('hyse') * (1 - (confBy.hyse || 0)) + kgOf('sei') * (1 - (confBy.sei || 0)) > 0.5) S.lic.landY = yearH(H);   // the last game year with catch landed on the right (the operating requirement, KM1 in 03i-kvotemarked.js)
   // (snow crab: the live crab first on the extra quota, the rest on the vessel quota; H3a, H3b)
   const snoQ = kgOf('snokrabbe') > 0 && acc === 'lukket' && S.lic && S.lic.id === 'krab' ? snoLandQ(H, q) : null;

@@ -4,6 +4,11 @@
 
 ## Spillarbeid som venter (26.10.2026)
 
+- **Banken, kvotesalget og selskapsverdien: det som står igjen (01.12.2026, Jonas' økt, grenen `ccr-b54a158a-5jgb66`, PR #292, i produksjon 01.12.2026 versjon 91354934c358; «Båtkjøpet bekreftes» i `docs/systemer/handel-og-steder.md` og «Selskapsverdien» i `docs/systemer/skyen-og-felles-verden.md`).** Bygd, testet og sluppet. **Åpent fordi:** Jonas: de tre punktene under.
+  - **Havtillatelsene på topplista:** `saveWorth` regner `licv` med `licValue`, så taket mot juks (`cheat_value_cap`) kutter havtillatelsens verdi i selskapsverdien på topplista og profilen (Regnskap i spillet viser den hele). Ingen profil hadde havfartøy 01.12.2026. **Åpent fordi:** Jonas: lagret spillerdata og juksesjekken (`hoy`); lukkes av `licv` med `havValue` i `saveWorth`, godkjent sammen med `cheat_step`.
+  - **En konto med 990 mill i selskapsverdi,** nesten bare penger i lagringen (som kontoen fra 30.11). **Åpent fordi:** Jonas: han ser på den selv i admin (svar 01.12.2026), med korrigeringen `nullstill` om den skal settes tilbake.
+  - **`batkjoptest` dekker bank- og kvotefilene,** men `COVER` i `tests/run.py` knytter den bare til `ui/phone/10-fartoy.js`. **Åpent fordi:** Jonas: `tests/run.py` er `hoy`; lukkes av `batkjoptest` i `COVER` for `ui/phone/13-mannskap-bank-meld.js`, `ui/phone/14-act.js`, `ui/phone/04b-kvotemarked.js` og `core/03l-room.js`.
+
 - **Regnskapet i lagringene leses på serveren, lag 1 (steg 176, 30.11.2026, Jonas' økt, grenen `ccr-26223d0c-yhvnxv`; `docs/planer/bokrevisjon.md`).** Bygd og testet. **Åpent fordi:** Jonas: PR-en må flettes (`hoy`), Edge Function `save-audit` må ut i produksjon, og bryteren står av til han har sett merkene (`docs/spill-dette/176-bokrevisjon.md`).
   - **«kvotebaronen» settes tilbake for hånd** med korrigeringen `nullstill` (bygd i samme steg; sjark, 118 200 kr, lån 912 889 kr). **Åpent fordi:** Jonas: han legger den inn i fanen Korrigering etter slippet og fjerner merkene etterpå (`docs/spill-dette/176-bokrevisjon.md`).
   - **Lag 2 og 3** (bokført inntekt mot serverens tall; konsollen stengt i produksjonsbygget). **Åpent fordi:** Jonas: egne steg etter at lag 1 er sett i drift.
@@ -681,7 +686,7 @@ Meldingene om at et steg er bygd eller rullet ut, sto øverst i «Spillarbeid so
   - **En strukturkvote som venter på en båt** (`S.mkt.km.wait`) har ingen frist. Har spilleren ingen båt i gruppen, blir den stående; den kan ikke legges ut igjen før den er strukturert inn. Ikke sett som et problem ennå (kjøperen måtte velge en båt som kunne ta den, da han bød).
   - **Antallet hjemler:** siden viser summen av `REGN` (1 566), ikke 1 622 som planen og startmeldingen sier. 1 622 er trolig med hjemmelslengder spillet ikke selger; ikke undersøkt.
   - **Meldingene heter «Kvotemarkedet»** som avsender (overbydd, solgt, usolgt), og bokføringen går på kontoen `baat` («Båter kjøpt og solgt»), fordi regnskapet ikke har en egen post for hjemler. En egen post hører til Økonomi 2.
-  - **Et kvotesalg innfrir ikke lånene** (hos megleren gjør et båtsalg det). Banken har ikke pant i hjemmelen i spillet.
+  - **Et kvotesalg innfrir ikke lånene** (hos megleren gjør et båtsalg det). Avgjort 01.12.2026 (Jonas): slik skal det være, pengene på kontoen er det beste for neste båtkjøp; salgsvinduet sier det («Kvotesalg og lån» i `handel-og-steder.md`).
   - **`core/03i-kvotemarked.js` (KM1s fil) er rørt med to linjer** etter gjennomgangen: `kmFree` og `kmFreeAdd`.
   - **To filer utenfor fillista er rørt med én linje hver:** `ui/phone/13c-megler.js` (`mgOwnRow` sender en båt med `b.sale.km` til `kxBoatRow`, så Rederi ikke sier «til salgs hos Kystmegleren») og `core/06-services.js` (`depart` sier at hjemmelen ligger ute). KM4 (steg 63) eier `13c-megler.js` og må vite om grenen.
   - **Skjermbildene og testen er med stubbet sky.** Mot den ekte serveren er bare KM2s `sqltest` kjørt; første ekte handel mellom to kontoer er ikke prøvd. Prøv med to kontoer etter utrullingen (`docs/spill-dette/62.md`).

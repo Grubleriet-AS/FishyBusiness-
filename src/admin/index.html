@@ -161,12 +161,19 @@ async function auth(path, body, tok){
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error_description || j.message || ('HTTP ' + r.status)); return j;
 }
 async function rpc(fn, args){
-  await fresh(); const {__retry, ...body} = args || {};
+  await fresh(); const {__retry, __slow, ...body} = args || {};
   const r = await fetch(CFG.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, {method:'POST', headers:{'Content-Type':'application/json', apikey:CFG.supabaseAnon, Authorization:'Bearer ' + SES.access_token}, body:JSON.stringify(body)});
   if (r.status === 401){ if (!args || !args.__retry){ try { await refresh(true); return rpc(fn, {...args, __retry:1}); } catch (e){} } sesClear(); render(); throw new Error('utlogget'); }
   // a function that returns nothing (admin_feedback_set) answers 204 with an empty body: that is a success, not bad JSON
-  const tx = await r.text(); if (!r.ok) throw new Error(tx.slice(0, 200)); return tx ? JSON.parse(tx) : null;
+  const tx = await r.text();
+  if (!r.ok){
+    // the database stopped the statement after the API's 8 s (57014): it was rolled back, so asking once more is safe, and the second
+    // time the tables are in memory (admin_dashboard took 5.9 s cold and 1.2 s warm, 01.12.2026); a second stop says so in words
+    if (/57014|statement timeout/.test(tx)){ if (!__slow) return rpc(fn, {...args, __slow:1}); throw new Error(SLOW); }
+    throw new Error(tx.slice(0, 200)); }
+  return tx ? JSON.parse(tx) : null;
 }
+const SLOW = 'Databasen brukte for lang tid på å svare. Prøv igjen om litt.';
 // t0: when the second factor was passed (set by mfa); a renewal keeps it, so the 14 days run from the code, not from the last renewal
 function keep(s, t0){ s.t0 = t0 || (SES && SES.t0) || 0; if (s.expires_in && !s.expires_at) s.expires_at = Math.floor(Date.now() / 1000) + s.expires_in; SES = s;
   try { if (s.t0) localStorage.setItem(SES_KEY, JSON.stringify(s)); } catch (e){} }
@@ -203,7 +210,9 @@ async function mfa(){
 // ---------- the numbers ----------
 async function load(){
   try { DATA = DEMO ? demo() : await rpc('admin_dashboard', {days:DAYS}); render(); }
-  catch (e){ if (SES){ $('#app').innerHTML = '<main><div class="card warn">' + esc(e.message) + '</div><button id="reLogin">Logg inn på nytt</button></main>';
+  catch (e){ if (SES){ const slow = e.message === SLOW;   // a slow database is no reason to sign in again: try again comes first
+    $('#app').innerHTML = '<main><div class="card warn">' + esc(e.message) + '</div>' + (slow ? '<button class="p" id="again">Prøv igjen</button> ' : '') + '<button id="reLogin">Logg inn på nytt</button></main>';
+    if (slow) $('#again').onclick = () => { DATA = null; render(); };
     $('#reLogin').onclick = () => { sesClear(); TR = null; FN = null; render(); }; } }   // (no onclick in the HTML: the page's CSP allows only its own script)
 }
 const TABS = [['status', 'Status'], ['oversikt', 'Nøkkeltall'], ['trakt', 'Trakt'], ['tid', 'Spilletid'], ['frafall', 'Frafall'], ['bruk', 'Spillbruk'], ['okonomi', 'Økonomi i spillet'], ['penger', 'Penger'], ['teknikk', 'Teknikk'], ['geo', 'Geografi'], ['tilbake', 'Tilbakemeldinger'], ['agent', 'Agent'], ['lansering', 'Lansering'], ['logoer', 'Logoer'], ['navn', 'Brukernavn'], ['avis', 'Kystposten'], ['merker', 'Merker'], ['juks', 'Juks'], ['korr', 'Korrigering'], ['kapplop', 'Kappløp'], ['kommer', 'Kommer'], ['sponsorer', 'Sponsorer'], ['mediekort', 'Mediekort']];
@@ -235,7 +244,7 @@ function render(){
   if (TAB === 'avis') nwWire();
   if (TAB === 'merker' && $('#acR')) $('#acR').onclick = () => { AC = null; render(); };
   if (TAB === 'okonomi') havWire();
-  if (TAB === 'trakt' && $('#fnR')) $('#fnR').onclick = () => { FN = null; TU = null; HBF = null; RGF = null; render(); };
+  if (TAB === 'trakt' && $('#fnR')) $('#fnR').onclick = () => { FN = null; OPN = null; TU = null; HBF = null; RGF = null; render(); };
 }
 
 const card = (title, body, note) => '<div class="card"><h3>' + title + '</h3>' + body + (note ? '<p class="note">' + note + '</p>' : '') + '</div>';
@@ -872,8 +881,15 @@ function jkDemo(){ const t = h => new Date(Date.now() - h * 36e5).toISOString();
 // (steg 176, 20261130150000_bokrevisjon.sql: the server's audit of the books in the saves, admin_bok; null on a database without the file)
 async function jkLoad(){ await null; try { JK = DEMO ? (JK || jkDemo()) : await rpc('admin_cheat_list', {lim:300}); } catch (e){ JK = {err:e.message}; }
   if (JK && !JK.err && !JK.bok) try { JK.bok = DEMO ? {on:false, saves:882, read:871, waiting:9, unread:2, last:new Date(Date.now() - 12e4).toISOString(), marks:0, back:1, back_open:0} : await rpc('admin_bok', {}); } catch (e){ JK.bok = null; }
+  // (steg 180, 20261201170000_utestenging.sql and 20261201200000_utestenging_admin.sql: the warnings and the closings; null without them)
+  if (JK && !JK.err && !JK.ban) try { JK.ban = DEMO ? jkBanDemo() : await rpc('admin_ban_list', {}); } catch (e){ JK.ban = null; }
   if (TAB === 'juks') render(); }
+function jkBanDemo(){ const t = m => new Date(Date.now() - m * 6e4).toISOString();
+  return {cfg:{auto:false, max_strikes:2, strike_days:365, keep_days:730, from_at:'infinity'}, strikes:[{who:'a1b2c3d4e5', n:3, seen:2, last:t(40)}],
+    bans:[{id:2, who:'a1b2c3d4e5', name:'Havfisker88', status:'forslag', at:t(40), reason:{strikes:3}, strikes:3, note:null, refund:[{id:'cs_1', name:'Haill × 3', kr:99, paid:t(3000), pi:'pi_123', left:0.667, back:66, what:'delvis'}, {id:'cs_2', name:'Malingsdesign: totone', kr:29, paid:t(4000), pi:'pi_124', left:0, back:0, what:'varig'}]},
+      {id:1, who:'0a9b8c7d6e', name:'', status:'opphevet', at:t(9000), set_at:t(8990), ended_at:t(8000), reason:{by:'admin'}, strikes:0, note:'Feil merke', refund:[]}]}; }
 function jkWhy(r){ const d = r.data || {}, kr = v => nf(+v || 0, 0) + ' kr', kg = v => nf(+v || 0, 0) + ' kg';
+  if (r.kind === 'ban') return 'Kontoen er stengt (se «Advarsler og stengning» over). «Fjern merket» opphever stengningen.';
   // HS5b (27.11.2026, 20261127120000_cheat_worth.sql): the mark is on what the company is worth, the current account with the savings
   // and the tax account less the loans; a mark from before it (no d.v) has only the cash and reads as it did
   if (r.kind === 'cash' && +d.v === 2){ const ch = (a, b) => +a === +b ? kr(a) : kr(a) + ' → ' + kr(b);
@@ -911,14 +927,52 @@ VIEW.juks = () => {
       (JK.bok.on ? 'Bryteren er på: lagringen settes tilbake til den siste bevarte fra før bruddet av seg selv, spilleren får beskjed på skjermen, og merket går bort når spillet har lagret derfra.' : 'Bryteren er av: et brudd merkes bare, og «Sett tilbake» på merket setter den ene kontoen tilbake. De bevarte lagringene fra etter bruddet tas da bort, og lagringen som byttes ut, tas vare på.') +
       ' Lest: ' + nf(+JK.bok.read || 0, 0) + ' av ' + nf(+JK.bok.saves || 0, 0) + ' lagringer, ' + nf(+JK.bok.waiting || 0, 0) + ' venter' + (+JK.bok.unread ? ', ' + nf(+JK.bok.unread, 0) + ' kunne ikke leses' : '') + (JK.bok.last ? ', sist ' + when(JK.bok.last) : ', aldri kjørt (er Edge Function save-audit ute?)') +
       '. Satt tilbake: ' + nf(+JK.bok.back || 0, 0) + (+JK.bok.back_open ? ' (' + nf(+JK.bok.back_open, 0) + ' venter på at spillet lagrer)' : '') + '.</p></div>' : '') +
+    jkBanCard(when) +
     (rows.length ? card('Merkene', '<table><tr><th>Konto</th><th>Hva</th><th>Over</th><th>Ganger</th><th>Sist</th><th></th></tr>' + rows.map(r => '<tr class="jkrow' + (r.cleared ? ' jkoff' : '') + '"><td>' + esc(r.who) +
-        (r.name || r.boat ? '<br><span class="note">' + esc(r.name || '') + (r.name && r.boat ? ' · ' : '') + (r.boat ? '«' + esc(r.boat) + '»' : '') + (r.guest ? ' (gjest)' : '') + '</span>' : '') + '</td><td>' + (r.kind === 'cash' ? 'Kronene' : r.kind === 'bok' ? 'Regnskapet' : r.kind === 'lop' ? 'Kappløpet' : r.kind === 'old' ? 'Utdatert spill' : 'Landingene') + '</td><td>' +
-        (r.kind === 'old' ? '–' : nf(+r.over || 0, 0) + (r.kind === 'cash' || r.kind === 'bok' ? ' kr' : r.kind === 'lop' ? ' min' : ' kg')) + '</td><td>' + nf(+r.n || 1, 0) + '</td><td class="note">' + when(r.last) + '</td><td>' +
-        (r.cleared ? '<span class="note">Fjernet ' + when(r.cleared) + '</span>' : r.kind === 'old' ? '<span class="note">Går bort av seg selv</span>' : (r.kept ? '<span class="warn">Står, sett ' + when(r.kept) + '</span> ' : '<button data-jkkeep="' + (+r.id) + '">La stå</button> ') + (r.kind === 'bok' && (r.data || {}).restore !== 'ok' ? '<button data-jkback="' + (+r.id) + '">Sett tilbake</button> ' : '') + '<button data-jkclr="' + (+r.id) + '">Fjern merket</button>') + '</td></tr><tr class="jkd' + (r.cleared ? ' jkoff' : '') + '"><td colspan="6" class="note">' + jkWhy(r) + '</td></tr>').join('') + '</table>',
+        (r.name || r.boat ? '<br><span class="note">' + esc(r.name || '') + (r.name && r.boat ? ' · ' : '') + (r.boat ? '«' + esc(r.boat) + '»' : '') + (r.guest ? ' (gjest)' : '') + '</span>' : '') + '</td><td>' + (r.kind === 'cash' ? 'Kronene' : r.kind === 'bok' ? 'Regnskapet' : r.kind === 'lop' ? 'Kappløpet' : r.kind === 'old' ? 'Utdatert spill' : r.kind === 'ban' ? 'Stengt' : 'Landingene') + '</td><td>' +
+        (r.kind === 'old' || r.kind === 'ban' ? '–' : nf(+r.over || 0, 0) + (r.kind === 'cash' || r.kind === 'bok' ? ' kr' : r.kind === 'lop' ? ' min' : ' kg')) + '</td><td>' + nf(+r.n || 1, 0) + '</td><td class="note">' + when(r.last) + '</td><td>' +
+        (r.cleared ? '<span class="note">Fjernet ' + when(r.cleared) + '</span>' : r.kind === 'old' ? '<span class="note">Går bort av seg selv</span>' : (r.kept ? '<span class="warn">Står, sett ' + when(r.kept) + '</span> ' : '<button data-jkkeep="' + (+r.id) + '">La stå</button> ') + (r.kind === 'bok' && (r.data || {}).restore !== 'ok' ? '<button data-jkback="' + (+r.id) + '">Sett tilbake</button> ' : '') + (r.kind === 'bok' && JK.ban && !(JK.ban.bans || []).some(b => b.who === r.who && b.status === 'aktiv') ? '<button data-jkban="' + esc(r.who) + '">Steng kontoen</button> ' : '') + '<button data-jkclr="' + (+r.id) + '">Fjern merket</button>') + '</td></tr><tr class="jkd' + (r.cleared ? ' jkoff' : '') + '"><td colspan="6" class="note">' + jkWhy(r) + '</td></tr>').join('') + '</table>',
         'Kontoen vises med den offentlige ID-en (den samme som under Brukernavn). «Over» er det største som er sett mens merket har stått, og «Ganger» hvor mange lagringer eller landinger som gikk over.')
       : '<p class="note">Ingen merker.</p>');
 };
+// steg 180: the warnings, the proposals to close, the closed accounts and what each is to be paid back (paid back in Stripe by hand;
+// the webhook marks the purchase refunded)
+function jkBanCard(when){
+  const B = JK.ban; if (!B) return '';
+  const c = B.cfg || {}, fromSet = c.from_at && c.from_at !== 'infinity', bans = B.bans || [], open = bans.filter(b => b.status === 'forslag' || b.status === 'aktiv');
+  const st = {forslag:'<span class="warn">Forslag</span>', aktiv:'<b>Stengt</b>', avvist:'Avvist', opphevet:'Opphevet', utlopt:'Utløpt'};
+  const refund = b => { const r = (b.refund || []).filter(x => x.what !== 'brukt'); if (!r.length) return '<span class="note">' + (b.gone ? 'Kontoen er slettet, og kjøpene står uten konto: finn betalingene i Stripe.' : 'Ingen betalte kjøp å refundere.') + '</span>';
+    const sum = r.reduce((a, x) => a + (+x.back || 0), 0);
+    return '<table><tr><th>Kjøp</th><th>Betalt</th><th>Pris</th><th>Igjen</th><th>Tilbake</th><th></th></tr>' + r.map(x => '<tr><td>' + esc(x.name || x.product || '') + '</td><td class="note">' + when(x.paid) + '</td><td>' + nf(+x.kr || 0, 0) + ' kr</td><td>' +
+      (x.what === 'varig' ? 'varig (beholdes)' : x.what === 'refundert' ? 'refundert ' + nf(+(x.done || {}).kr || 0, 0) + ' kr ' + when((x.done || {}).at) : nf((+x.left || 0) * 100, 0) + ' %') + '</td><td><b>' + nf(+x.back || 0, 0) + ' kr</b></td><td>' +
+      (x.pi && +x.back > 0 ? '<a href="https://dashboard.stripe.com/payments/' + encodeURIComponent(x.pi) + '" target="_blank" rel="noopener">Refunder i Stripe</a> <button data-bnback="' + esc(x.id) + '" data-bnkr="' + (+x.back) + '">Merk som refundert</button>' : '') + '</td></tr>').join('') +
+      '</table><p class="note">Til sammen ' + nf(sum, 0) + ' kr, regnet fra da kontoen ble stengt. Refunder beløpet i Stripe, og trykk så «Merk som refundert» (Stripe merker bare en refusjon av hele prisen selv). En trim kjøpt oppå en som gikk, regnes her fra da den ble startet, så den kan stå for lavt. Kosmetikk beholdes.</p>'; };
+  return '<div class="card"><b>Advarsler og stengning</b> <span class="note">(steg 180)</span>' +
+    '<p class="note">Hvert nytt brudd i regnskapet er én advarsel når spilleren har fått den forrige; lagringen settes tilbake og spillet sier «advarsel 1 av ' + nf(+c.max_strikes || 0, 0) + '». Beviset etter siste advarsel gir et forslag her; du stenger eller avviser. En stengt konto kan ikke lagre i skyen eller skrive til det som deles, er ute av listene, og annonsene og budene går tilbake. En advarsel teller i ' + nf(+c.strike_days || 0, 0) + ' dager, en stengning står i ' + nf(+c.keep_days || 0, 0) + ' dager.</p>' +
+    '<p>' + (fromSet ? 'Advarslene telles fra <b>' + when(c.from_at) + '</b>.' : '<span class="warn">Advarslene telles ikke ennå:</span> sett datoen vilkårene gjelder fra (15. januar 2027 etter varselet).') +
+      ' <label>Fra <input type="date" id="jkFrom" value="' + (fromSet ? esc(new Date(c.from_at).toLocaleDateString('sv-SE', {timeZone:'Europe/Oslo'})) : '2027-01-15') + '"></label> <button id="jkFromSet">Sett datoen</button>' +
+      ' · Et menneske stenger alltid (vilkårene § 10, GDPR art. 22).</p>' +
+    (open.length ? '<table><tr><th>Konto</th><th>Status</th><th>Advarsler</th><th>Når</th><th></th></tr>' + open.map(b => '<tr><td>' + esc(b.who) + (b.name ? '<br><span class="note">' + esc(b.name) + '</span>' : '') + (b.gone ? '<br><span class="note">kontoen er slettet</span>' : '') + '</td><td>' + (st[b.status] || esc(b.status)) +
+        (b.note ? '<br><span class="note">' + esc(b.note) + '</span>' : '') + (b.reason && b.reason.why === 'epost' ? '<br><span class="warn">Samme e-post som den stengte kontoen ' + esc(b.reason.who || '') + '</span>' : '') +
+        (b.status === 'aktiv' ? '<br><span class="note">' + (b.hmac ? 'E-posten står på sperrelista' : 'E-posten er ikke på sperrelista ennå') + '</span>' : '') + '</td><td>' + nf(+b.strikes || 0, 0) + '</td><td class="note">' + when(b.set_at || b.at) + '</td><td>' +
+        (b.status === 'forslag' ? '<button class="p" data-bnset="' + (+b.id) + '">Steng</button> <button data-bnno="' + (+b.id) + '">Avvis</button>' : '<button data-bnlift="' + (+b.id) + '">Opphev</button>') + '</td></tr><tr><td colspan="5">' + refund(b) + '</td></tr>').join('') + '</table>'
+      : '<p class="note">Ingen forslag eller stengte kontoer.</p>') +
+    (bans.length > open.length ? '<p class="note">Avsluttet: ' + bans.filter(b => !open.includes(b)).map(b => esc(b.who) + ' ' + (st[b.status] || esc(b.status)).replace(/<[^>]+>/g, '') + ' ' + when(b.ended_at)).join(' · ') + '</p>' : '') +
+    ((B.strikes || []).length ? '<p class="note">Advarsler som teller: ' + B.strikes.map(x => esc(x.who) + ' ' + nf(+x.n, 0) + ' (sett ' + nf(+x.seen, 0) + ')').join(' · ') + '</p>' : '') + '</div>';
+}
 function jkWire(){
+  const bnAct = (sel, key, fn, args, ask, need) => document.querySelectorAll(sel).forEach(b => b.onclick = async () => { const why = ask ? prompt(ask) : ''; if (ask && why === null) return; if (need && !String(why).trim()){ alert('Skriv begrunnelsen.'); return; } b.disabled = true;
+    try { if (!DEMO){ const r = await rpc(fn, args(+b.dataset[key], why)); if (r === false) alert('Det er gjort allerede, eller raden finnes ikke lenger.'); } JK = DEMO ? JK : null; render(); } catch (e){ b.disabled = false; alert(e.message); } });
+  bnAct('[data-bnset]', 'bnset', 'admin_ban_set', (id, why) => ({bid:id, ok:true, why:why || null}), 'Steng kontoen? Skriv begrunnelsen. Spilleren ser den i spillet og kan klage:', true);
+  document.querySelectorAll('[data-bnback]').forEach(b => b.onclick = async () => { const v = prompt('Hvor mange kroner er refundert i Stripe for dette kjøpet?', b.dataset.bnkr); if (v === null) return; const kr = Math.round(+String(v).replace(',', '.'));
+    if (!(kr >= 0)){ alert('Skriv et beløp i kroner.'); return; } b.disabled = true;
+    try { if (!DEMO){ const r = await rpc('admin_ban_refunded', {pid_:b.dataset.bnback, kr}); if (r === false) alert('Kjøpet er merket allerede, eller kontoen er ikke stengt.'); } JK = DEMO ? JK : null; render(); } catch (e){ b.disabled = false; alert(e.message); } });
+  bnAct('[data-bnno]', 'bnno', 'admin_ban_set', (id, why) => ({bid:id, ok:false, why:why || null}), 'Avvise forslaget? Skriv gjerne hvorfor:');
+  bnAct('[data-bnlift]', 'bnlift', 'admin_ban_lift', (id, why) => ({bid:id, why:why || null}), 'Oppheve stengningen? Skriv hvorfor:');
+  document.querySelectorAll('[data-jkban]').forEach(b => b.onclick = async () => { const why = prompt('Steng kontoen ' + b.dataset.jkban + ' nå? Skriv begrunnelsen. Spilleren ser den i spillet og kan klage:'); if (!why) return; b.disabled = true;
+    try { if (!DEMO){ const r = await rpc('admin_ban_new', {who:b.dataset.jkban, why}); if (!r || !r.ok) alert(r && r.why === 'already' ? 'Kontoen er stengt allerede.' : 'Fant ikke kontoen.'); } JK = DEMO ? JK : null; render(); } catch (e){ b.disabled = false; alert(e.message); } });
+  const fs = $('#jkFromSet'); if (fs) fs.onclick = async () => { const v = $('#jkFrom').value; if (!v || !confirm('Telle advarsler fra ' + v + '? Gjør det først når vilkårene som sier det, gjelder.')) return; fs.disabled = true;
+    try { if (!DEMO) await rpc('admin_ban_cfg', {from_at:new Date(v + 'T00:00:00').toISOString()}); else JK.ban.cfg.from_at = v; /* (midnight where the admin is: Norway) */ JK = DEMO ? JK : null; render(); } catch (e){ fs.disabled = false; alert(e.message); } };
   if ($('#jkR')) $('#jkR').onclick = () => { JK = null; render(); };
   const sw = $('#jkSw'); if (sw) sw.onclick = async () => { if (!JK.on && !confirm('Slå på? Kontoer med et merke som ikke er fjernet, blir da borte fra topplistene for alle andre.')) return;
     sw.disabled = true; try { if (!DEMO) await rpc('admin_cfg_set', {ck:'cheat_on', cv:!JK.on}); else JK.on = !JK.on; JK = DEMO ? JK : null; } catch (e){ alert(e.message); } render(); };
@@ -1075,8 +1129,40 @@ VIEW.trakt = () => {
     card('Per uke de startet', table(FN.weeks, [['wk', 'Uke fra', v => esc(String(v).slice(0, 10))], ['start', 'Startet'], ['catch', 'Fangst', (v, x) => r(v, x.start)], ['land1', '1. levering', (v, x) => r(v, x.start)],
       ['land3', '3. levering', (v, x) => r(v, x.start)], ['reg', 'Registrert', (v, x) => r(v, x.start)], ['d1', 'Dag 1', (v, x) => r(v, x.d1n)], ['d7', 'Dag 7', (v, x) => r(v, x.d7n)], ['d30', 'Dag 30', (v, x) => r(v, x.d30n)],
       ['tier', 'Trinn ≤ dag 7', (v, x) => v == null ? '–' : r(v, x.start)]]),
-      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + tuView() + ttView() + hbView() + rgView();
+      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + opView() + tuView() + ttView() + hbView() + rgView();
 };
+// ---------- the opening for every new player, from the saves (supabase/migrations/20261201230000_apning.sql; core/05-vessels.js openSum;
+// Jonas 01.12.2026 «Tell fra lagringene») ----------
+// The usage statistics see only those who consent, and the consent is asked after the letter and the boat's name, so the first minute is
+// blind there. This is read from the summary every save carries: of the accounts made in the last days, how many saved at all, took over
+// the boat, picked the start, got the naust, did each step of the first trip, got the first fish, landed and finished. Games begun before
+// (no «op» in the summary) are left out. The link a game came by (?fra=, one per video or ad) gives the table under it.
+let OPN = null; const OPN_DAYS = 14;
+async function opLoad(){ await null; try { OPN = DEMO ? opDemo() : await rpc('admin_opening', {days:OPN_DAYS}); } catch (e){ OPN = {err:e.message}; } if (TAB === 'trakt') render(); }
+function opDemo(){ const st = {}; let n = 640; for (const [id] of TUT_STEPS){ n = Math.round(n * 0.97); st[id] = n; }
+  return {days:14, since:'2026-12-03', accounts:1400, nosave:114, old:3, saved:1286, tk:780, pk:700, mp:690, naust:640, no3d:22, f1:Math.round(st.sail * 0.99), ln1:Math.round(st.cast2 * 0.99), ln3:300, dn:st.goal, st,
+    fra:[{fra:'tt-trailer', n:520, tk:330, pk:300, mp:296, naust:280, f1:240, ln1:220, dn:200}, {fra:'tt-nordlys', n:180, tk:100, pk:92, mp:91, naust:85, f1:70, ln1:60, dn:52}]}; }
+function opView(){
+  if (!OPN){ opLoad(); return '<p class="note">Henter …</p>'; }
+  if (OPN.err) return card('Åpningen for alle nye', '<p class="warn">' + esc(OPN.err) + '</p>', 'Er migreringen supabase/migrations/20261201230000_apning.sql kjørt?');
+  const O = OPN, st = O.st || {}, base = Math.max(1, O.accounts || 0);
+  const steps = [['accounts', 'Nye kontoer', O.accounts], ['saved', 'Første lagring', O.saved], ['tk', '«Ta over» (brevet lest)', O.tk], ['pk', '«Start her»', O.pk], ['mp', 'Kartet lastet', O.mp],
+    ['naust', 'Naustet' + (O.no3d ? ' (' + nf(O.no3d, 0) + ' uten 3D)' : ''), O.naust]];
+  // (the first fish comes aboard while the step «fish» is on, and the first landing before «land» is marked done: each goes before its step)
+  for (const [id, nm] of TUT_STEPS){ if (id === 'fish') steps.push(['f1', 'Første fisk om bord', O.f1]); if (id === 'land') steps.push(['ln1', 'Første levering', O.ln1]); steps.push(['t_' + id, 'Første tur: ' + nm, st[id]]); }
+  steps.push(['dn', 'Første tur ferdig', O.dn], ['ln3', 'Tredje levering', O.ln3]);
+  let prev = null, worst = null;
+  const rows = steps.map(([k, nm, n], i) => { n = n || 0; const w = Math.round(n / base * 100), fall = prev ? 1 - n / prev : 0;
+    if (prev && n < prev && k !== 'ln3' && (!worst || fall > worst.fall)) worst = {nm, fall};
+    const of = prev ? Math.round(n / prev * 100) + ' %' : ''; if (k !== 'ln3') prev = n || prev;
+    return '<tr><td>' + esc(nm) + '</td><td>' + nf(n, 0) + '</td><td style="width:30%"><div class="bar"><i style="width:' + Math.min(100, w) + '%"></i></div></td><td class="note" style="white-space:nowrap">' + w + ' %</td><td class="note" style="white-space:nowrap">' + of + '</td></tr>'; }).join('');
+  const pct = (v, x) => nf(v || 0, 0) + (x.n ? ' <span class="note" style="white-space:nowrap">' + Math.round((v || 0) / x.n * 100) + ' %</span>' : '');
+  return card('Åpningen for alle nye (fra lagringene)', '<p class="note">Kontoer laget de siste ' + (O.days || OPN_DAYS) + ' dagene' + (O.since ? ' (fra ' + esc(String(O.since).slice(0, 10)) + ', da den første nye starten kom)' : '') + ', også de som ikke deler statistikk. Lest fra sammendraget i lagringen, ingenting hentet fra enheten.' +
+      (O.old ? ' ' + nf(O.old, 0) + ' spill begynt før dette er holdt utenfor.' : '') + '</p><table><tr><th>Steg</th><th>Spillere</th><th></th><th>Av nye</th><th>Av forrige</th></tr>' + rows + '</table>',
+      (worst ? 'Størst frafall før ' + (/^«/.test(worst.nm) ? esc(worst.nm) : '«' + esc(worst.nm) + '»') + ': ' + Math.round(worst.fall * 100) + ' % kommer ikke videre. ' : '') + '«Første lagring» mangler for dem som gikk før spillet rakk å lagre. Første tur ferdig teller som alle trinnene.') +
+    card('Per lenke (?fra=)', table(O.fra || [], [['fra', 'Lenke', v => esc(v)], ['n', 'Spill med lagring'], ['tk', '«Ta over»', pct], ['pk', '«Start her»', pct], ['mp', 'Kartet', pct], ['naust', 'Naustet', pct], ['f1', 'Første fisk', pct], ['ln1', 'Levert', pct], ['dn', 'Første tur ferdig', pct]]),
+      'Én lenke per video eller annonse, for eksempel detstorebla.no/?fra=tt-fratil-v2. Lenka lagres i spillet når det begynner, så en konto som gikk før første lagring, har ingen lenke. Trinnene i første tur per lenke står ikke her, bare hovedstegene.');
+}
 // ---------- the first trip's steps (supabase/migrations/20261010100000_tut_steps.sql; the game's ui/07b-first-trip.js; docs/onboarding.md) ----------
 // Each step of the guided first trip in the game's order: how many reached it of those who began the guide, and the median real
 // seconds it took. Where the count falls off, or the seconds pile up, is where the guide is changed next.

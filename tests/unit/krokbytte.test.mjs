@@ -59,6 +59,12 @@ export default function (t){
   t.eq(jobsCallMe(), false, 'med mannskap om bord kalles du ikke ned fra naustet');
   const m4 = run(j, 600); t.ok(m4 != null && m4 <= 60, 'mannskapet gjør jobben mens du hviler (' + m4 + ' min)'); t.ok(!!S.rest, 'og du hviler fortsatt');
   crew(1, 20); lay(60, 12); j = job('hk', 1.5); t.eq(restStart(), null, 'med mannskap om bord kan du gå og hvile med jobb i køen');
+  // (01.12.2026: the check above failed one time in eight on the work branch and stopped the roll-out to the test edition. The hand drawn
+  // by genCrew looks around once in 20 minutes at his own minute (pBreak); when that minute came with the job nearly done, the few
+  // minutes left were worth less than a breather (jobNeed follows the work left), he sat down, and from the break nothing drew him back:
+  // the countdown stood still for good, as the players wrote. Forty hands, so the minute falls at every point of the job)
+  { const stuck = []; for (let i = 0; i < 40; i++){ crew(1, 20); lay(60, 12); S.rest = {port:b.port, w:'naust', t0:S.t, paid:S.t + 1e6}; const jj = job('jg', 0.3), m = run(jj, 600); if (!(m != null && m <= 60)) stuck.push(m); }
+    t.eq(stuck, [], 'førti tilfeldige mannskap: hver av dem gjør ferdig jobben, også når pausen faller rett før slutten'); }
 
   // 4b. a hand asleep on the watch below is aboard: the job is hers when she wakes, and nothing calls you down or keeps you from the
   // naust in the night (seen in driftsplan2test S9: two hands asleep in port with the lines to bait)
@@ -71,4 +77,19 @@ export default function (t){
   t.ok(A4.length === 1 && A4[0].jw === j, 'mannskapet har fri (ikke om bord): da er jobben din');
   S.crew = []; lay(60, 12); S.jobs = [{kind:'svc', h:5, until:S.t + 300}]; S.rest = {port:b.port, w:'naust', t0:S.t, paid:S.t + 1e6};
   t.eq(jobsCallMe(), false, 'verftets jobb kaller deg ikke ned'); t.ok(!!S.rest, 'og du hviler mens verftet arbeider');
+
+  // 5. Discord 02.12.2026: a job nobody is on says so (j.wait), so the strip stops counting down ten seconds and jumping back
+  // (ui/phone/01-haill-fiske-service.js jobTick)
+  crew(1, 20); lay(60, 12); j = job('jg', 0.3); S.t++; jobMinute(j, []);
+  t.eq(j.wait, 1, 'ingen på jobben dette minuttet: den står som ventende');
+  S.t++; let A5 = workAssign(); jobMinute(j, A5); t.eq([A5.some(p => p.jw === j), j.wait], [true, undefined], 'noen tar den: den venter ikke lenger');
+  lay(60, 12); j = job('jg', 0.3); S.t++; jobMinute(j, workAssign()); K.jobWait(j); t.eq(j.wait, 1, 'jobWait (ingen ledige på sjøen): den står som ventende');
+  // 6. the plan waits for the queue only where it can be done (06h-plan2-engine.js plan2JobsHold): at sea alone the jobs wait for port,
+  // so a plan at anchor waited for good (the independent check 02.12.2026, a save with the freight still queued at sea)
+  { const hold = () => typeof K.plan2JobsHold === 'function' ? K.plan2JobsHold() : !!(S.jobs && S.jobs.length);
+    S.crew = []; lay(60, 12); queueJob({kind:'last', crew:true, h:0.2, no:'Lasting', en:'Loading'});
+    t.eq(hold(), true, 'ved kai med lasta i køen: planen venter');
+    b.status = 'idle'; b.port = null; t.eq(hold(), false, 'alene til sjøs med lasta i køen: planen venter ikke på den (den tas ved neste kai)');
+    crew(1, 20); t.eq(hold(), true, 'til sjøs med folk ledige: planen venter mens de gjør det');
+    S.jobs = []; t.eq(hold(), false, 'tom kø: ingenting å vente på'); }
 }

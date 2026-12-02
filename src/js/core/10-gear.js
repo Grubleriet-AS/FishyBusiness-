@@ -118,7 +118,9 @@ const SELQ = {
   'garn:flyt':{sei:2.4, torsk:0.5, hyse:0.12, lyr:0.1, lange:0, brosme:0, uer:0.1, kveite:0, blakveite:0},
   'garn:kveite':{blakveite:5.5, kveite:3.5, lange:0.7, brosme:0.4, torsk:0.2, hyse:0.02, sei:0.1, lyr:0, uer:0.2},
   'line:hyse':{torsk:0.7, hyse:2.6, sei:0.15, lyr:0.2, lange:0.8, brosme:1.0, uer:0.3, kveite:0.6, blakveite:2.5},
-  'line:bank':{torsk:0.8, hyse:0.8, sei:0.1, lyr:0.15, lange:2.4, brosme:2.8, uer:0.4, kveite:1.8, blakveite:5.0},   // the Greenland halibut: line 49 %, nets 40 % of the coastal catch in 2026 (Råfisklaget); about 125 kg per
+  // (AR4, 30.11.2026: ling 2.4 -> 2.0 and tusk 2.8 -> 3.8: the notes' line south of Lofoten is ling 30-44 % and tusk 18-38 %, the game's
+  // bank line gave ling 57-74 % and tusk 9-16 %; after: ling 48-65 %, tusk 14-24 %)
+  'line:bank':{torsk:0.8, hyse:0.8, sei:0.1, lyr:0.15, lange:2.0, brosme:3.8, uer:0.4, kveite:1.8, blakveite:5.0},   // the Greenland halibut: line 49 %, nets 40 % of the coastal catch in 2026 (Råfisklaget); about 125 kg per
   // 1000 hooks over 20 h on the edge off Andøya, so 30 tubs a day give a boat under 14 m about 7 t in its first week (docs/plan-blakveite.md B7)
   teine:{torsk:0.012, brosme:0.008},
   // the autoline (H2a): the catch of the ocean longliners, line 28 m and over in the landing notes 2024-2025 (fiske.json: cod 36 %,
@@ -129,6 +131,12 @@ const GK = {torsk:1, hyse:1.05, sei:1, lyr:1, lange:0.8, brosme:0.95, uer:1.15, 
 // king crab as it comes up in pots without escape vents (west of 26° E they are not allowed): the share of females and of damaged males,
 // the weights (kg) [median, log-spread] of males and females, the mean weight, how many more crabs than the old brown crab came, and the
 // freshness under which a crab is dead (an estimate from HI's catches in Porsanger 2020 and Varanger 2021: many small crabs and females)
+// the brown crab in the pots (MK2): q against the king crab's KC.q, calibrated in MK2 (fiskerimodellen.md)
+// q and room: one day of 12 pots (the middle boats' gearMax) at the best place within 20 km, against the notes' kilos per pot landing for
+// boats under 11 m (MK2's table in fiskerimodellen.md): Rørvik August 599 kg (notes 773), Egersund January 503 (479) and August 470 (334),
+// Arendal August 175 (185), Svolvær September 387 (661, few landings). room: a brown crab takes the room of a quarter of a king crab, so a
+// pot holds about 88 kg of it (3 and 0.37, tried first, gave Rørvik 495: the pot was full; the independent control)
+const TK = {q:4.5, room:0.25};
 const KC = {fem:0.4, hurt:0.05, wm:[1.5, 0.55], wf:[1.1, 0.35], mean:1.5, q:3, dead:40};
 const gearKey = s => s.kind === 'line' ? 'line:' + s.lk : s.kind === 'garn' && s.ty && s.ty !== 'bunn' ? 'garn:' + s.ty : s.kind;
 const setMid = s => ({x:(s.a.x + s.b.x) / 2, y:(s.a.y + s.b.y) / 2});
@@ -172,8 +180,8 @@ const baitF = (k, sp) => { const B = BAITS[k]; return !B ? 1 : B.f[sp] != null ?
 function jigTake(sp, H, tackle){
   const s = SPECIES[sp]; if (!s || s.shell) return 0;
   // (AR2: 'hoyt' is the jig fished high in the water, jigHighF in 03f-fiske.js; the mean of day and night when the tackle is asked for by name)
-  const hi = tackle ? tackle === 'hoyt' : jigHigh();
-  return (s.jig != null ? s.jig : 1) * targetF(sp, H, tackle ? tackle === 'kveite' : undefined) * (hi ? jigHighF(sp, tackle ? null : S.boat.pos, H) : 1);
+  const hi = tackle ? tackle === 'hoyt' : jigHigh(), mk = tackle ? tackle === 'makrell' : jigMak(), p = tackle ? null : S.boat.pos;   // (MK1: 'makrell' the mackerel harp)
+  return (s.jig != null ? s.jig : 1) * targetF(sp, H, tackle ? tackle === 'kveite' : undefined) * (hi ? jigHighF(sp, p, H) : 1) * (mk ? jigMakF(sp, p, H) : 1);
 }
 // a bait mix (kind -> tubs, as a set's baitW or a line's bt) as one factor for a species, weighed by the tubs
 function baitMixF(w, sp){ let v = 0, n = 0; for (const k in w || {}){ if (!(w[k] > 0)) continue; v += w[k] * baitF(k, sp); n += w[k]; } return n ? v / n : 1; }
@@ -335,6 +343,14 @@ function jigTierBack(type, n0, lv){
   while (lv > 1 && T[lv - 2].tend >= max){ kr += T[lv - 1].kr * n0; lv--; }
   for (let i = 1; i < lv; i++) kr += T[i].kr * over;
   return {lv, kr};
+}
+// what a boat's reels give back when her datasheet takes fewer than are aboard (ui/11-boot.js): the tiers by jigTierBack (the useless
+// ones for every reel, the rest for the reels that go ashore) and the reels over at their plain price. Before 02.12.2026 the reels went at
+// equipKr, which has the tiers in it (lvKr), so their tiers were paid twice (Julian 27.11.2026: 108 000 kr too much for three reels).
+// {lv, tierKr, over, reelKr}
+function jigAshore(type, n0, lv){
+  const B = n0 > 0 && lv > 1 ? jigTierBack(type, n0, lv) : {lv, kr:0}, over = Math.max(0, n0 - ((VESSELS[type] || {}).jukseMax || 0));
+  return {lv:B.lv, tierKr:B.kr, over, reelKr:EQUIP.jukse.price * over};
 }
 // the next tier, paid and aboard at once (no fitting: the crew takes them in hand)
 function tierBuy(k, lv){
@@ -633,7 +649,7 @@ function haulUnit(g, H, SL){
 function haulRest(g, s){
   const F = g.fa; if (!F || !s || !s.acc) return; g.fa = null; g.fn = null;
   const put = (sp, kg, n) => { const A = s.acc[sp] || (s.acc[sp] = {kg:0, n:0, ts:0}), tsk = A.kg > 0.01 ? A.ts / A.kg : S.t / 60; A.kg += kg; A.n += n; A.ts += kg * tsk; };
-  for (const sp in F){ const kg = F[sp], P = SPECIES[sp]; if (!P || P.shell || !(kg > 0.001)) continue; const A = s.acc[sp]; put(sp, kg, A && A.kg > 0.01 ? kg * A.n / A.kg : 0); }
+  for (const sp in F){ const kg = F[sp], P = SPECIES[sp]; if (!P || sp === 'krabbe' || sp === 'snokrabbe' || !(kg > 0.001)) continue; /* (the brown crab goes back as kilos, as the fish: MK2) */ const A = s.acc[sp]; put(sp, kg, A && A.kg > 0.01 ? kg * A.n / A.kg : 0); }
   for (const [k, sp] of [['crabN', 'krabbe'], ['snoN', 'snokrabbe']]){ const n = F[k]; if (!(n > 0.001)) continue; const A = s.acc[sp]; put(sp, n * (A && A.n > 0.01 && A.kg > 0 ? A.kg / A.n : 1), n); }   // (a kilo a crab when the string has none left to tell: haulUnit lands by the count)
 }
 // what waits on the haul for room: kg of fish, and the crabs still to be sorted
@@ -779,16 +795,19 @@ function soakHour(s, H){
   let dv0 = null;   // (the common stock's share where it stands, once an hour)
   if (s.kind === 'teine' && POTS[s.pot] && POTS[s.pot].sno) return snoSoak(s, H);   // the snow crab (10d-snokrabbe.js)
   if (s.kind === 'teine'){
-    const P = POTS[s.pot], A = acc.krabbe || {n:0}, cap = P.cap * s.n * haillCap(), g = soakPot(a);
+    const P = POTS[s.pot], cap = P.cap * s.n * haillCap(), g = soakPot(a), nIn = ((acc.krabbe || {}).n || 0) + TK.room * ((acc.taskekrabbe || {}).n || 0), A = {n:nIn};   // (both crabs fill the pots, the brown crab by its smaller size, MK2)
     const lam = KC.q * GEAR.teine.q * 30 * s.n * P.f * density('krabbe', mid, H) * luck('krabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
     const mw = KC.mean;
     if (lam > 0){ add('krabbe', lam * mw, lam); tot += lam * mw; takeStock(mid, lam * mw, 'krabbe'); }
+    // the brown crab (MK2): the same pots and bait, its own place (fkAvail from the notes) and weight; sorted by size as it comes up (landFish)
+    { const T = SPECIES.taskekrabbe, lt = TK.q * GEAR.teine.q * 30 * s.n * P.f * density('taskekrabbe', mid, H) * luck('taskekrabbe') * baitF(s.bait || 'makrell', 'krabbe') * g * Math.max(0, 1 - A.n / cap) * potQ(s);
+      if (lt > 0){ add('taskekrabbe', lt * T.size[0], lt); tot += lt * T.size[0]; if (!s.dry) takeStock(mid, lt * T.size[0], 'taskekrabbe'); } }
     // (the fish in the pots get the haill as the crab does: «+100 % fiskelykke på alle arter», 06.11.2026; it was left out here)
     // (and they are the sea's: taken from the stock as the nets' are, without the haill's extra, step 103; before, they were taken from nothing)
     let fsh = 0; for (const sp in SELQ.teine){ const r = 30 * GEAR.teine.q * s.n * SELQ.teine[sp] * density(sp, mid, H) * luck(sp) * g; if (r > 0){ add(sp, r, r / SPECIES[sp].size[0]); if (!SPECIES[sp].stk) fsh += r; else if (!s.dry) takeStock(mid, r, sp); } }
     if (fsh > 0 && !s.dry) takeStock(mid, fsh);
     // after two days the crab starts to die in the pots
-    if (soakDie(a) > 0 && acc.krabbe && acc.krabbe.n > 0){ const fr = soakDie(a), K = acc.krabbe; s.dead += K.n * fr; K.n *= 1 - fr; K.kg *= 1 - fr; K.ts *= 1 - fr; }
+    for (const ck of ['krabbe', 'taskekrabbe']) if (soakDie(a) > 0 && acc[ck] && acc[ck].n > 0){ const fr = soakDie(a), K = acc[ck]; s.dead += K.n * fr; K.n *= 1 - fr; K.kg *= 1 - fr; K.ts *= 1 - fr; }
     return tot;
   }
   const key = gearKey(s), sel = SELQ[key], G = GEAR[s.kind];

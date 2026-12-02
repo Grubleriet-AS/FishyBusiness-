@@ -1,0 +1,159 @@
+# Kartverket's terrain model at 10 m for the ground's detail in 3D (tools/map/dtm.py; docs/planer/dtm-detaljkart.md, steg 185 DTM D1):
+# Geonorge is closed to the cloud session, open here. Started by a push that changes tools/map/dtm.json (on any branch), or by hand.
+# dtm.json's 'mode':
+#   coast        the whole coast (D1): the plan from the pinned kart- release (land within 5 km of the sea, in 10 km blocks), the tiles
+#                fetched and baked in 'parts' parts side by side (a failed block is counted and left, never the run), and the release
+#                dtm-<run number> with manifest.json, plan.json and the packs as dtm-packs-<i>.tar. 'only' (a list of tiles "tx,ty")
+#                makes it a trial on those tiles; 'compare' (n) measures n blocks a part at 10 m from the service against 5 m averaged.
+#   probe|fetch  the prototype (02.12.2026): looks for the service, or fetches dtm.json's areas as heights (release dtm.tgz)
+#   geo          the GeoTIFF's place against the box asked (dtm.py geo), no release
+#   release      the parts of an earlier run ('from': its run id; the artifacts keep 5 days) joined and released, nothing fetched
+# The terms of the service (the licence) are printed first in every run. Read the log with
+#   gh api repos/<owner>/<repo>/actions/runs/<id>/logs > logs.zip
+name: DTM til detaljkartet
+on:
+  push:
+    paths: ['tools/map/dtm.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dtm
+  cancel-in-progress: false
+env:
+  PYTHONUNBUFFERED: '1'
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      skip: ${{ steps.seen.outputs.skip }}
+      mark: ${{ steps.seen.outputs.mark }}
+      mode: ${{ steps.m.outputs.mode }}
+      parts: ${{ steps.m.outputs.parts }}
+      n: ${{ steps.m.outputs.n }}
+      from: ${{ steps.m.outputs.from }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: seen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/seen.py dtm tools/map/dtm.json tools/map/dtm.py tools/map/kart-release.json
+      - id: m
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json; c = json.load(open('tools/map/dtm.json')); n = int(c.get('parts', 12))
+          print('mode=' + c['mode']); print('n=' + str(n)); print('parts=' + json.dumps(list(range(n)))); print('from=' + str(c.get('from', '')))
+          EOF
+          cat "$GITHUB_OUTPUT"
+      - if: steps.seen.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - if: steps.seen.outputs.skip != 'true'
+        run: pip install numpy scipy requests pyproj tifffile imagecodecs pillow
+      - if: steps.seen.outputs.skip != 'true'
+        name: The service's terms (the licence)
+        run: python3 tools/map/dtm.py terms
+      - if: steps.seen.outputs.skip != 'true' && steps.m.outputs.mode == 'coast'
+        name: The plan (the pinned kart- release's land mask)
+        run: |
+          python3 tools/map/release.py
+          python3 tools/map/dtm.py plan dtm
+      - if: steps.seen.outputs.skip != 'true' && steps.m.outputs.mode == 'coast'
+        uses: actions/upload-artifact@v4
+        with:
+          name: plan
+          retention-days: 5
+          path: |
+            dtm/plan.json
+            dtm/plan.npz
+      # the prototype's modes, as before
+      - if: steps.seen.outputs.skip != 'true' && steps.m.outputs.mode != 'coast' && steps.m.outputs.mode != 'release'
+        name: Probe, fetch or geo (the prototype; geo makes no release)
+        run: python3 tools/map/dtm.py "${{ steps.m.outputs.mode }}" dtm
+      - name: The prototype's release
+        if: steps.seen.outputs.skip != 'true' && steps.m.outputs.mode != 'coast' && steps.m.outputs.mode != 'release' && hashFiles('dtm/manifest.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=dtm-${{ github.run_number }}
+          tar czf dtm.tgz dtm
+          gh release create "$TAG" dtm.tgz --target "${{ github.sha }}" --title "DTM $TAG" \
+            --notes "Kartverkets terrengmodell (Geonorge WCS) for detaljkartet, tools/map/dtm.py, commit ${{ github.sha }}. ${{ steps.seen.outputs.mark }}"
+
+  fetch:
+    needs: plan
+    if: needs.plan.outputs.skip != 'true' && needs.plan.outputs.mode == 'coast'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy scipy requests pyproj tifffile imagecodecs
+      - uses: actions/download-artifact@v4
+        with:
+          name: plan
+          path: dtm
+      - name: The tiles of part ${{ matrix.part }}
+        run: python3 tools/map/dtm.py part ${{ matrix.part }} ${{ needs.plan.outputs.n }} dtm
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          retention-days: 5
+          if-no-files-found: ignore
+          path: |
+            dtm/part-*.json
+            dtm/packs/
+
+  release:
+    needs: [plan, fetch]
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.skip != 'true' && (needs.plan.outputs.mode == 'coast' || needs.plan.outputs.mode == 'release')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy requests
+      - if: needs.plan.outputs.mode == 'coast'
+        uses: actions/download-artifact@v4
+        with:
+          path: dtm
+          merge-multiple: true
+      # mode 'release': the parts of an earlier run (dtm.json 'from', its run id) joined and released again, nothing fetched
+      - if: needs.plan.outputs.mode == 'release'
+        uses: actions/download-artifact@v4
+        with:
+          path: dtm
+          merge-multiple: true
+          run-id: ${{ needs.plan.outputs.from }}
+          github-token: ${{ github.token }}
+      - name: The manifest and the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 tools/map/dtm.py join dtm
+          TAG=dtm-${{ github.run_number }}
+          TARS=$(ls dtm/dtm-packs-*.tar 2>/dev/null || true)
+          NOTES="Detaljkartet fra Kartverkets terrengmodell, laget dtm (tools/map/dtm.py), commit ${{ github.sha }}. Kilde: © Kartverket, Nasjonal høydemodell, digital terrengmodell (Geonorge WCS wcs.hoyde-dtm-nhm-25833), lisens CC BY 4.0. ${{ needs.plan.outputs.mark }}"
+          if gh release create "$TAG" dtm/manifest.json dtm/plan.json $TARS --target "${{ github.sha }}" --title "DTM $TAG" --notes "$NOTES"; then exit 0; fi
+          # refused (HTTP 403 «Resource not accessible by integration», run 10, 02.12.2026): the whole answer, then the release made
+          # through the REST API by hand and the files uploaded one at a time
+          echo "gh release create failed; the API's own answer:"
+          gh api "repos/$REPO/releases?per_page=1" --jq '.[0].tag_name' || true
+          gh api -X POST "repos/$REPO/releases" -f tag_name="$TAG" -f target_commitish="${{ github.sha }}" -f name="DTM $TAG" -f body="$NOTES" -i || true
+          gh release view "$TAG" --json tagName >/dev/null 2>&1 || exit 1
+          for f in dtm/manifest.json dtm/plan.json $TARS; do gh release upload "$TAG" "$f" --clobber; done

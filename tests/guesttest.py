@@ -44,11 +44,18 @@ async def main():
         # 1. a new player: no gate, an anonymous sign-in, and the cloud with the guest's token
         calls = []; replies = {'tm_hello': {'consent': None, 'owned': []}, 'guest_claim': '"code_abc"', 'save_put2': {'ok': True, 'saved_at': '2026-10-06T10:00:00Z'}}
         ctx, pg, errs = await page(br, calls, replies, "window.__noUser = 1;")
-        await boot(pg)
+        # (by a link from a video, ?fra=: the opening's funnel from the saves keeps it in the game, core/05-vessels.js fraOf, openSum)
+        await boot(pg, GAME.replace('index.html#', 'index.html?fra=TT-Test_1#'))
         st = await pg.evaluate("({gate:!!document.getElementById('cloudGate'), guest:CLOUD.guest === true, id:CLOUD.user && CLOUD.user.id, on:CLOUD.on})")
         hello = [c for c in calls if c[0] == 'tm_hello']
         check(not st['gate'] and st['guest'] and st['id'] == 'g-1' and st['on'] and any(c[0] == 'signup' for c in calls) and hello and hello[0][2] == 'Bearer gtok',
               'a new player starts at once as a guest: no gate, an anonymous sign-in, and the cloud with the guest\'s token', st)
+        # the opening's funnel from the saves (supabase/migrations/20261201230000_apning.sql; Jonas 01.12.2026 «Tell fra lagringene»): the new game
+        # is marked and keeps the link it came by, and the summary every save carries says how far it has come; nothing else is sent for it
+        op = await pg.evaluate("({op:S.op, fra:S.fra, sum:saveSum(S).op, old:saveSum(Object.assign({}, S, {op:undefined})).op === undefined})")
+        check(op['op'] == 1 and op['fra'] == 'tt-test1' and (op['sum'] or {}).get('fra') == 'tt-test1' and sorted(op['sum'] or {}) == ['dn', 'f1', 'fra', 'ln', 'mp', 'n3', 'ns', 'pk', 'st', 'tk'] and op['old']
+              and not any(c[0] == 'tm_step' for c in calls),
+              'the opening\'s funnel: a new game by a link keeps the link (lower case, safe), the save\'s summary says how far it has come, a game begun before sends nothing for it', op)
         # 2. one landing left: a card that says so, with «Senere» (after the statistics question, which comes first and is answered here)
         try: await pg.wait_for_selector('#cgNo', timeout=8000); await pg.click('#cgNo')
         except Exception: pass

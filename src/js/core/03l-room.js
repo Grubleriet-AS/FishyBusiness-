@@ -22,7 +22,7 @@ function landConf(H, q, acc){
   const kgOf = sp => S.hold.filter(x => x.sp === sp).reduce((a, x) => a + x.kg, 0), wk = weekOfH(H), ffTot = q.ffW === wk ? q.ffTot : 0, ffCod = q.ffW === wk ? q.ffCod : 0;
   // the fresh-fish allowance counts fish only (assumed: shellfish do not count), and fresh fish only (J-187-2026 § 25: the fresh landings;
   // fish frozen aboard is not fresh)
-  const saleKg = S.hold.reduce((a, x) => a + (SPECIES[x.sp].shell || x.frozen || (x.sp === 'hyse' && x.cls === 2) ? 0 : grade(x.fresh) === 'V' ? 0 : x.kg), 0);
+  const saleKg = S.hold.reduce((a, x) => a + (SPECIES[x.sp].shell || SPECIES[x.sp].ocean || x.frozen || (x.sp === 'hyse' && x.cls === 2) ? 0 : grade(x.fresh) === 'V' ? 0 : x.kg), 0);
   // Ø10b: the cod taken where it may only be a bycatch (the Skagerrak outside the baseline, 5 % of what was taken there; 05-vessels.js
   // bycConf) is confiscated first, whatever the quota says; the rest of the cod goes on as before
   // Ø10c: the cod taken where it goes on a cap south of 62° N (the North Sea's open group, the jig exception in the Skagerrak: 3 tonnes
@@ -56,6 +56,9 @@ function landConf(H, q, acc){
   // 10e-krabbefabrikk.js snoLandQ); the rest is confiscated
   { const k = kgOf('snokrabbe'); if (k > 0){ const conf = acc === 'lukket' && S.lic && S.lic.id === 'krab' ? snoLandQ(H, q).conf : k; if (conf > 0.01) confBy.snokrabbe = Math.min(1, conf / k); } }
   // Greenland halibut: the maximum quota in the direct fishery, otherwise at most 7 % of the week's landings (03d-quota.js bkAllow)
+  // the mackerel (MK1): the open group's 10 t a year for a boat under 13 m with the owner aboard (03d-quota.js makLimit); the rest is
+  // confiscated
+  { const k = kgOf('makrell'); if (k > 0){ const ok = Math.max(0, makLimit(acc) - (q.makrell || 0)); if (ok < k - 0.01) confBy.makrell = 1 - ok / k; } }
   const bkKg = kgOf('blakveite'), bkOk = bkKg > 0 ? bkAllow(H, bkKg, holdTotal()) : 0;
   if (bkKg > 0 && bkOk < bkKg - 0.01) confBy.blakveite = 1 - bkOk / bkKg;
   return {saleKg, codKg, confBy, codFF, codQ, codConf, byCod, bkOk, zConf:Z.kg, zBy:Z.by, sConf:SQ.kg, sBy:SQ.by, sOk:SQ.ok};
@@ -240,7 +243,7 @@ function rmTerm(key, first){ const t = rmTermL(key, first); return S && S.lang =
 const RM_WHY = {
   notes:{t:['Banken vil se tre leveringer før den låner ut. Du har {n}.', 'The bank wants to see three landings before it lends. You have {n}.'], fix:['Lever fangst {left} ganger til.', 'Land a catch {left} more times.']},
   eq:{t:['Du har for lite egenkapital til dette kjøpet. Banken krever {need}.', 'You have too little equity for this purchase. The bank asks for {need}.'], fix:['Spar opp, eller bytt inn båten din.', 'Save up, or trade in your boat.'], app:'bank'},
-  cap:{t:['Banken låner ikke mer: all gjeld må holde seg innenfor 80 % av verdien på flåten.', 'The bank lends no more: all debt has to stay within 80% of the fleet\'s value.'], fix:['Betal ned lån, eller velg en rimeligere båt.', 'Pay down loans, or choose a cheaper boat.'], app:'bank'},
+  cap:{t:['Banken låner ikke mer: all gjeld må holde seg innenfor 80 % av verdien på flåten.', 'The bank lends no more: all debt has to stay within 80% of the fleet\'s value.'], fix:['Ha mer egne penger, bytt inn en båt, eller velg en rimeligere båt.', 'Bring more of your own money, trade in a boat, or choose a cheaper one.'], app:'bank'},   // (not «pay down loans», 01.12.2026: paid with the money you have, the purchase needs as much more loan, deal)
   cash:{t:['Du har ikke nok penger til dette.', 'You do not have the money for this.'], app:'bank'},
   bladb:{t:['Du må være yrkesfisker (blad B) for å eie en kvoterett. Du har {n} av {of} dager med levering.', 'You must be a professional fisher (blad B) to own a quota right. You have {n} of {of} days with a landing.'], fix:['Lever fangst med deg om bord til du er der.', 'Land catches with you aboard until you are there.'], app:'kvote', sub:'mine', law:'Deltakerloven § 6'},
   hold:{t:['Lever fangsten før du bytter inn «{boat}». Det som ligger i rommet, følger ikke med til den nye båten.', 'Land the catch before you trade in the «{boat}». What is in the hold does not go with you to the new boat.'], fix:['Gå til et mottak og lever.', 'Go to a fish plant and land it.']},

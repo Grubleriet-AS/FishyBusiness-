@@ -6858,5 +6858,273 @@
 2026-11-30 14:50	ccr-b7b2f394-jdf54x	6d4d7e4+	autolinetest	OK	13	lite	samtidig	
 2026-11-30 14:50	ccr-b7b2f394-jdf54x	6d4d7e4+	fabrikktest	OK	18	lite	samtidig	
 2026-11-30 15:11	ccr-b7b2f394-jdf54x	eeba758	havplantest	OK	1102	lite	alene	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	simday	LES	8	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	calib	LES	9	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	kvtest	LES	9	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	geartest	OK	35	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	guidetest	OK	11	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	jigalongtest	OK	8	lite	samtidig	
+2026-11-30 15:44	ccr-b7b2f394-jdf54x	ccb88d5+	autolinetest	OK	12	lite	samtidig	
+2026-11-30 15:45	ccr-b7b2f394-jdf54x	ccb88d5+	progweek	LES	34	lite	samtidig	
+2026-11-30 15:49	ccr-b7b2f394-jdf54x	ccb88d5+	simday	LES	7	lite	samtidig	
+2026-11-30 15:49	ccr-b7b2f394-jdf54x	ccb88d5+	guidetest	OK	9	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	geartest	OK	29	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	jigalongtest	OK	7	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	autolinetest	OK	10	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	kvtest	LES	7	lite	samtidig	
+2026-11-30 15:54	ccr-b7b2f394-jdf54x	ccb88d5+	calib	LES	6	lite	samtidig	
+2026-11-30 16:06	ccr-b7b2f394-jdf54x	2381632+	simday	LES	8	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	progweek	LES	39	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	guidetest	OK	9	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	geartest	OK	32	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	jigalongtest	OK	6	lite	samtidig	
+2026-11-30 16:07	ccr-b7b2f394-jdf54x	2381632+	autolinetest	OK	11	lite	samtidig	
 2026-11-30 15:32	ccr-26223d0c-yhvnxv	b2a6dd9+	korrtest	OK	5	lite	samtidig	
 2026-11-30 15:32	ccr-26223d0c-yhvnxv	b2a6dd9+	admintest	OK	14	lite	samtidig	
+2026-12-01 08:15	ccr-26223d0c-arbeid	8e4bce7+	worktest	OK	14	lite	samtidig	
+2026-12-01 08:15	ccr-26223d0c-arbeid	8e4bce7+	decktest	OK	12	lite	samtidig	
+2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	opsowntest	OK	19	lite	samtidig	
+2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	selfcrew	OK	9	lite	samtidig	
+2026-12-01 08:16	ccr-26223d0c-arbeid	8e4bce7+	opptest	OK	44	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	kvotemarkedtest	OK	27	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	boktest	OK	9	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	opptest	OK	40	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	romtest	OK	18	lite	samtidig	
+2026-12-01 18:09	ccr-b54a158a-5jgb66	2042fcf	vesseltest	OK	7	lite	alene	
+2026-12-01 18:38	ccr-b54a158a-5jgb66	8027367+	kvotemarkedtest	OK	27	lite	samtidig	
+2026-12-01 18:38	ccr-b54a158a-5jgb66	8027367+	boktest	OK	9	lite	samtidig	
+2026-12-01 19:17	ccr-b54a158a-5jgb66	b63b1a8+	profiltest	OK	43	lite	samtidig	
+2026-12-01 19:17	ccr-b54a158a-5jgb66	b63b1a8+	posttest	OK	22	lite	samtidig	
+2026-12-01 19:32	ccr-b54a158a-5jgb66	0ba8518+	batkjoptest	OK	5	lite	alene	
+2026-12-01 15:29	ccr-26223d0c-ban	741c6d1+	tabtest	OK	50	lite	samtidig	
+2026-12-01 15:29	ccr-26223d0c-ban	741c6d1+	synctest	OK	82	lite	samtidig	
+2026-12-01 15:29	ccr-26223d0c-ban	741c6d1+	cloudtest	OK	32	lite	samtidig	
+2026-12-01 15:30	ccr-26223d0c-ban	741c6d1+	errtest	OK	25	lite	samtidig	
+2026-12-01 15:30	ccr-26223d0c-ban	741c6d1+	guesttest	OK	70	lite	samtidig	
+2026-12-01 15:30	ccr-26223d0c-ban	741c6d1+	pwatest	OK	35	lite	samtidig	
+2026-12-01 15:30	ccr-26223d0c-ban	741c6d1+	boottest	OK	13	lite	samtidig	
+2026-12-01 15:31	ccr-26223d0c-ban	741c6d1+	pushtest	OK	26	lite	samtidig	
+2026-12-01 15:33	ccr-26223d0c-ban	cbfd69d	starttest	OK	164	lite	samtidig	
+2026-12-01 15:33	ccr-26223d0c-ban	cbfd69d	bootgtest	OK	107	lite	samtidig	
+2026-12-01 15:34	ccr-26223d0c-ban	cbfd69d	hengtest	OK	104	lite	samtidig	
+2026-12-01 15:34	ccr-26223d0c-ban	cbfd69d	vervtest	OK	8	lite	samtidig	
+2026-12-01 15:34	ccr-26223d0c-ban	cbfd69d	kanaltest	OK	40	lite	samtidig	
+2026-12-01 15:34	ccr-26223d0c-ban	cbfd69d	nedetest	OK	23	lite	samtidig	
+2026-12-01 15:34	ccr-26223d0c-ban	cbfd69d	lagrefeiltest	OK	9	lite	samtidig	
+2026-12-01 15:35	ccr-26223d0c-ban	cbfd69d	hoppskytest	OK	37	lite	samtidig	
+2026-12-01 15:35	ccr-26223d0c-ban	cbfd69d	peergear	OK	6	lite	samtidig	
+2026-12-01 15:35	ccr-26223d0c-ban	cbfd69d	eventtest	OK	7	lite	samtidig	
+2026-12-01 15:35	ccr-26223d0c-ban	cbfd69d	rttest	OK	48	lite	samtidig	
+2026-12-01 15:35	ccr-26223d0c-ban	cbfd69d	korrtest	OK	5	lite	samtidig	
+2026-12-01 15:37	ccr-26223d0c-ban	cbfd69d	sqltest	OK	100	lite	samtidig	
+2026-12-01 15:48	ccr-26223d0c-ban	2cdc7b8	sportest	OK	668	3d	alene	
+2026-12-01 16:09	ccr-b7b2f394-jdf54x	61ddc78+	guidetest	FEIL	7	lite	samtidig	avsluttet med kode 1
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	docktest	OK	70	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	caretest	OK	6	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	quotatest	OK	7	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	kvfulltest	OK	11	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	selltest	LES	12	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	rectest	FEIL	6	lite	samtidig	FEIL an old S.trophies is folded into the records (the biggest of each species), and the dream fish is dropped
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	jigalongtest	OK	7	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	geartest	OK	34	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	simday	LES	8	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	worktest	OK	9	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	decktest	OK	7	lite	samtidig	
+2026-12-01 16:10	ccr-b7b2f394-jdf54x	61ddc78+	turtest	OK	8	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	kystkarttest	OK	16	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	crewlifetest	OK	10	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	heatpick	OK	7	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee	trip2	OK	13	lite	samtidig	
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee+	guidetest	FEIL	7	lite	samtidig	avsluttet med kode 1
+2026-12-01 16:11	ccr-b7b2f394-jdf54x	5024eee+	rectest	OK	7	lite	samtidig	
+2026-12-01 16:12	ccr-b7b2f394-jdf54x	5024eee+	guidetest	FEIL	8	lite	alene	FEIL the app is on the home screen and opens on this month: ten species, twelve month chips [True, 11, 12, 1]
+2026-12-01 16:12	ccr-b7b2f394-jdf54x	5024eee+	guidetest	OK	9	lite	alene	
+2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	guidetest	OK	10	lite	samtidig	
+2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	rectest	OK	7	lite	samtidig	
+2026-12-01 16:14	ccr-b7b2f394-jdf54x	5024eee+	kvfulltest	OK	10	lite	samtidig	
+2026-12-01 16:26	ccr-b7b2f394-jdf54x	9ba7c5d+	guidetest	OK	11	lite	samtidig	
+2026-12-01 16:26	ccr-b7b2f394-jdf54x	9ba7c5d+	heatpick	FEIL	8	lite	samtidig	FEIL the sounder samples each species on its own and the sum of all is as before (22.4578, 22.4578)
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	docktest	OK	71	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	kvfulltest	OK	11	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	quotatest	OK	7	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	selltest	LES	12	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	trip2	OK	13	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	worktest	OK	10	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	crewlifetest	OK	10	lite	samtidig	
+2026-12-01 16:27	ccr-b7b2f394-jdf54x	9ba7c5d+	jigalongtest	OK	8	lite	samtidig	
+2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	driftsplan3test	OK	34	lite	samtidig	
+2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	turtest	OK	9	lite	samtidig	
+2026-12-01 16:28	ccr-b7b2f394-jdf54x	9ba7c5d+	heatpick	OK	6	lite	alene	
+2026-12-01 16:51	ccr-b7b2f394-jdf54x	77efbf6	trip2	OK	14	lite	samtidig	
+2026-12-01 16:51	ccr-b7b2f394-jdf54x	77efbf6	guidetest	OK	11	lite	samtidig	
+2026-12-01 17:20	ccr-b7b2f394-jdf54x	bd4542e+	guidetest	OK	11	lite	samtidig	
+2026-12-01 17:20	ccr-b7b2f394-jdf54x	bd4542e+	heatpick	OK	8	lite	samtidig	
+2026-12-01 17:20	ccr-b7b2f394-jdf54x	bd4542e+	rectest	OK	6	lite	samtidig	
+2026-12-01 17:22	ccr-b7b2f394-jdf54x	bd4542e+	docktest	OK	70	lite	samtidig	
+2026-12-01 17:22	ccr-b7b2f394-jdf54x	bd4542e+	geartest	OK	36	lite	samtidig	
+2026-12-01 17:22	ccr-b7b2f394-jdf54x	bd4542e+	snokrabbetest	OK	13	lite	samtidig	
+2026-12-01 17:22	ccr-b7b2f394-jdf54x	bd4542e+	caretest	OK	6	lite	samtidig	
+2026-12-01 17:22	ccr-b7b2f394-jdf54x	bd4542e+	rulestest	OK	7	lite	samtidig	
+2026-12-01 17:22	ccr-b7b2f394-jdf54x	bd4542e+	kystkarttest	OK	17	lite	samtidig	
+2026-12-01 17:22	ccr-b7b2f394-jdf54x	bd4542e+	trip2	OK	13	lite	samtidig	
+2026-12-01 17:22	ccr-b7b2f394-jdf54x	bd4542e+	selltest	LES	12	lite	samtidig	
+2026-12-01 17:43	ccr-b7b2f394-jdf54x	d673bee+	guidetest	OK	10	lite	samtidig	
+2026-12-01 17:43	ccr-b7b2f394-jdf54x	d673bee+	rulestest	OK	7	lite	samtidig	
+2026-12-01 17:44	ccr-b7b2f394-jdf54x	d673bee+	docktest	OK	68	lite	samtidig	
+2026-12-01 17:44	ccr-b7b2f394-jdf54x	d673bee+	geartest	OK	31	lite	samtidig	
+2026-12-01 17:44	ccr-b7b2f394-jdf54x	d673bee+	selltest	LES	12	lite	samtidig	
+2026-12-01 17:44	ccr-b7b2f394-jdf54x	d673bee+	snokrabbetest	OK	13	lite	samtidig	
+2026-12-01 17:45	ccr-b7b2f394-jdf54x	d673bee+	driftsplan3test	OK	32	lite	samtidig	
+2026-12-01 17:46	ccr-b7b2f394-jdf54x	d673bee+	starttest	OK	129	lite	samtidig	
+2026-12-01 17:46	ccr-b7b2f394-jdf54x	d673bee+	kystvakttest	OK	12	lite	samtidig	
+2026-12-01 17:46	ccr-b7b2f394-jdf54x	d673bee+	trip2	OK	13	lite	samtidig	
+2026-12-01 17:48	ccr-b7b2f394-jdf54x	32f3455+	guidetest	OK	8	lite	alene	
+2026-12-01 19:47	ccr-b54a158a-5jgb66	975a577+	batkjoptest	OK	6	lite	samtidig	
+2026-12-01 19:47	ccr-b54a158a-5jgb66	975a577+	kvotemarkedtest	OK	27	lite	samtidig	
+2026-12-01 19:47	ccr-b54a158a-5jgb66	975a577+	boktest	OK	8	lite	samtidig	
+2026-12-01 19:48	ccr-b54a158a-5jgb66	975a577+	profiltest	OK	41	lite	samtidig	
+2026-12-01 19:48	ccr-b54a158a-5jgb66	975a577+	vesseltest	OK	7	lite	samtidig	
+2026-12-01 20:45	ccr-26223d0c-fiks	2a540a15+	cloudtest	OK	33	lite	samtidig	
+2026-12-01 20:45	ccr-26223d0c-fiks	2a540a15+	lagrefeiltest	OK	8	lite	samtidig	
+2026-12-01 20:46	ccr-26223d0c-fiks	76c6adcc	cloudtest	OK	36	lite	samtidig	
+2026-12-01 20:46	ccr-26223d0c-fiks	76c6adcc	lagrefeiltest	OK	9	lite	samtidig	
+2026-12-01 20:46	ccr-26223d0c-fiks	76c6adcc	korrtest	OK	7	lite	samtidig	
+2026-12-01 20:47	ccr-26223d0c-fiks	76c6adcc	synctest	OK	78	lite	samtidig	
+2026-12-01 20:47	ccr-26223d0c-fiks	76c6adcc	tabtest	OK	49	lite	samtidig	
+2026-12-01 20:50	ccr-26223d0c-fiks	76c6adcc	starttest	OK	185	lite	samtidig	
+2026-12-01 20:50	ccr-26223d0c-fiks	76c6adcc	guesttest	OK	77	lite	samtidig	
+2026-12-01 20:50	ccr-26223d0c-fiks	76c6adcc	boottest	OK	18	lite	samtidig	
+2026-12-01 20:50	ccr-26223d0c-fiks	76c6adcc	errtest	OK	28	lite	samtidig	
+2026-12-01 20:50	ccr-26223d0c-fiks	76c6adcc	eventtest	OK	10	lite	samtidig	
+2026-12-01 20:51	ccr-26223d0c-fiks	76c6adcc	hengtest	OK	105	lite	samtidig	
+2026-12-01 20:51	ccr-26223d0c-fiks	76c6adcc	pushtest	OK	24	lite	samtidig	
+2026-12-01 20:51	ccr-26223d0c-fiks	76c6adcc	pwatest	OK	37	lite	samtidig	
+2026-12-01 20:52	ccr-26223d0c-fiks	76c6adcc	kanaltest	OK	39	lite	samtidig	
+2026-12-01 20:52	ccr-26223d0c-fiks	76c6adcc	nedetest	OK	23	lite	samtidig	
+2026-12-01 20:52	ccr-26223d0c-fiks	76c6adcc	rttest	OK	47	lite	samtidig	
+2026-12-01 20:52	ccr-26223d0c-fiks	76c6adcc	vervtest	OK	8	lite	samtidig	
+2026-12-01 20:52	ccr-26223d0c-fiks	76c6adcc	hoppskytest	OK	35	lite	samtidig	
+2026-12-01 20:52	ccr-26223d0c-fiks	76c6adcc	peergear	OK	7	lite	samtidig	
+2026-12-01 20:54	ccr-26223d0c-fiks	76c6adcc+	csptest	OK	91	lite	samtidig	
+2026-12-01 21:05	ccr-26223d0c-fiks	76c6adcc+	sportest	OK	683	3d	alene	
+2026-12-01 21:06	ccr-26223d0c-fiks	76c6adcc+	korrtest	OK	7	lite	samtidig	
+2026-12-01 21:06	ccr-26223d0c-fiks	76c6adcc+	cloudtest	OK	34	lite	samtidig	
+2026-12-01 21:06	ccr-26223d0c-fiks	76c6adcc+	lagrefeiltest	OK	8	lite	samtidig	
+2026-12-01 21:06	ccr-26223d0c-fiks	76c6adcc+	admintest	OK	16	lite	samtidig	
+2026-12-01 21:24	ccr-b7b2f394-jdf54x	eea2ddd	guidetest	OK	14	lite	samtidig	
+2026-12-01 21:24	ccr-b7b2f394-jdf54x	eea2ddd	heatpick	OK	11	lite	samtidig	
+2026-12-01 21:24	ccr-b7b2f394-jdf54x	eea2ddd	trip2	OK	12	lite	samtidig	
+2026-12-01 21:24	ccr-b7b2f394-jdf54x	eea2ddd	rulestest	OK	5	lite	samtidig	
+2026-12-01 21:22	ccr-b54a158a-5jgb66	ccdc068	batkjoptest	OK	10	lite	samtidig	
+2026-12-01 21:22	ccr-b54a158a-5jgb66	ccdc068	boktest	OK	13	lite	samtidig	
+2026-12-01 21:22	ccr-b54a158a-5jgb66	ccdc068	kvotemarkedtest	OK	26	lite	samtidig	
+2026-12-01 21:23	ccr-b54a158a-5jgb66	11f5e80+	batkjoptest	OK	6	lite	samtidig	
+2026-12-01 21:23	ccr-b54a158a-5jgb66	11f5e80+	boktest	OK	9	lite	samtidig	
+2026-12-01 21:25	ccr-b7b2f394-jdf54x	89de2d5	guidetest	OK	9	lite	samtidig	
+2026-12-01 21:25	ccr-b7b2f394-jdf54x	89de2d5	trip2	OK	12	lite	samtidig	
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	worktest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	decktest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	opsowntest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	selfcrew	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	opptest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	mannskapshot	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	mobtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	turtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	autolinetest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	lotttest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	boktest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	slidertest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	keeptest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	cashfxtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	sidetab	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	fartstidtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	trip2	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	r4test	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	docktest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	booktest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	shoptest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	boottest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	worldtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	rundshot	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	turlinjetest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	utryggtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	helmtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	itemcardtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	icestep	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	jobbstripe	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	hailltest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	kjoptest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	bwtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	telefonflate	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	uishots	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	navbarshot	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	dockrow	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	roetest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	hudtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	kapplopshot	FEIL	0	3d	alene	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	trackfollow	FEIL	0	3d	alene	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	kinotest	FEIL	0	3d	alene	avsluttet med kode 1
+2026-12-02 01:53	ccr-396ea779-cizv1d	f3356df+	jobbstripe	OK	86	lite	samtidig	
+2026-12-02 01:53	ccr-396ea779-cizv1d	f3356df+	turtest	OK	7	lite	samtidig	
+2026-12-02 01:53	ccr-396ea779-cizv1d	f3356df+	helmtest	OK	25	lite	samtidig	
+2026-12-02 01:53	ccr-396ea779-cizv1d	f3356df+	worktest	OK	7	lite	samtidig	
+2026-12-02 01:53	ccr-396ea779-cizv1d	f3356df+	docktest	OK	62	lite	samtidig	
+2026-12-02 01:54	ccr-396ea779-cizv1d	f3356df+	jobbstripe	FEIL	32	lite	alene	avsluttet med kode 1
+2026-12-02 01:55	ccr-396ea779-cizv1d	f3356df+	jobbstripe	FEIL	32	lite	alene	FEIL liggende: ingen på jobben: tida står og stripa sier at den venter  [{'t': '03:25', 'k': 'ferdig kl. 06:23', 'wait': False, 'j': False}, {'t': '03:21', 'k':
+2026-12-02 01:55	ccr-396ea779-cizv1d	f3356df+	jobbstripe	FEIL	33	lite	alene	avsluttet med kode 1
+2026-12-02 01:58	ccr-396ea779-cizv1d	f3356df+	jobbstripe	OK	145	lite	alene	
+2026-12-02 02:00	ccr-396ea779-cizv1d	f3356df+	jobbstripe	FEIL	145	lite	alene	FEIL liggende: ingen på jobben: tida står og stripa sier at den venter  [{'t': '03:24', 'k': 'ferdig kl. 06:23', 'wait': False, 'j': False}, {'t': '03:30', 'k':
+2026-12-02 02:04	ccr-396ea779-cizv1d	f3356df+	jobbstripe	FEIL	208	lite	alene	FEIL liggende: ingen på jobben: tida står og stripa sier at den venter  [{'t': '03:24', 'k': 'ferdig kl. 06:23', 'wait': False, 'j': False}, {'t': '03:30', 'k':
+2026-12-02 02:07	ccr-396ea779-cizv1d	f3356df+	jobbstripe	OK	145	lite	alene	
+2026-12-02 02:09	ccr-396ea779-cizv1d	f3356df+	jobbstripe	OK	145	lite	alene	
+2026-12-02 02:35	ccr-396ea779-cizv1d	3505e69+	jobbstripe	OK	146	lite	samtidig	
+2026-12-02 02:35	ccr-396ea779-cizv1d	3505e69+	skipdrift	OK	21	lite	samtidig	
+2026-12-02 02:53	ccr-396ea779-cizv1d	74bad6d	havplantest	FEIL	1168	lite	samtidig	FEIL three days without you aboard: the lenker set, hauled and set again, the catch aboard [0, 0]
+2026-12-02 02:53	ccr-396ea779-cizv1d	74bad6d	fleet2test	OK	14	lite	samtidig	
+2026-12-02 02:53	ccr-396ea779-cizv1d	74bad6d	driftsplan3test	FEIL	25	lite	samtidig	FEIL G two days open and closed with the same seed: the same spots, the same searches and the sets where they were [[[869.398, 370.94], [870.324, 370.94]], [[86
+2026-12-02 02:54	ccr-396ea779-cizv1d	74bad6d	driftsplan2test	OK	80	lite	alene	
+2026-12-02 03:14	ccr-396ea779-cizv1d	74bad6d	havplantest	FEIL	1168	lite	samtidig	FEIL three days without you aboard: the lenker set, hauled and set again, the catch aboard [0, 0]
+2026-12-02 03:14	ccr-396ea779-cizv1d	74bad6d	driftsplan3test	OK	27	lite	samtidig	
+2026-12-02 03:14	ccr-396ea779-cizv1d	74bad6d	driftsplan3test	OK	25	lite	alene	
+2026-12-01 21:40	ccr-2ec8dc79-padlft	53ebf540+	guesttest	FEIL	116	lite	samtidig	avsluttet med kode 1
+2026-12-01 21:40	ccr-2ec8dc79-padlft	53ebf540+	cloudtest	OK	67	lite	samtidig	
+2026-12-01 21:41	ccr-2ec8dc79-padlft	53ebf540+	csptest	OK	96	lite	samtidig	
+2026-12-01 21:41	ccr-2ec8dc79-padlft	53ebf540+	admintest	OK	15	lite	samtidig	
+2026-12-01 21:44	ccr-2ec8dc79-padlft	53ebf540+	synctest	OK	180	lite	samtidig	
+2026-12-01 21:44	ccr-2ec8dc79-padlft	53ebf540+	pushtest	OK	36	lite	samtidig	
+2026-12-01 21:44	ccr-2ec8dc79-padlft	53ebf540+	hengtest	OK	114	lite	samtidig	
+2026-12-01 21:44	ccr-2ec8dc79-padlft	53ebf540+	vervtest	OK	14	lite	samtidig	
+2026-12-01 21:48	ccr-2ec8dc79-padlft	53ebf540+	kanaltest	OK	253	lite	samtidig	
+2026-12-01 21:48	ccr-2ec8dc79-padlft	53ebf540+	nedetest	OK	31	lite	samtidig	
+2026-12-01 21:48	ccr-2ec8dc79-padlft	53ebf540+	lagrefeiltest	OK	22	lite	samtidig	
+2026-12-01 21:48	ccr-2ec8dc79-padlft	53ebf540+	hoppskytest	OK	215	lite	samtidig	
+2026-12-01 21:49	ccr-2ec8dc79-padlft	53ebf540+	errtest	OK	45	lite	samtidig	
+2026-12-01 21:51	ccr-2ec8dc79-padlft	53ebf540+	bootgtest	OK	170	lite	samtidig	
+2026-12-01 21:51	ccr-2ec8dc79-padlft	53ebf540+	boottest	OK	40	lite	samtidig	
+2026-12-01 22:04	ccr-2ec8dc79-padlft	53ebf540+	sportest	FEIL	775	3d	alene	FEIL the map and the 3D view shown go in the trace  ["k:sportestgo", "telefon:home", "telefon:innst", "telefon-lukk", "k:sportestdk", "dokk:utstyrb", "dokk-lukk
+2026-12-01 22:29	ccr-2ec8dc79-padlft	d810efe0	sportest	FEIL	900	3d	alene	FEIL the phone's page (Innstillinger) and closing the phone go in the trace  ["?", "k:?", "telefon:?", "k:rep", "k:?", "k:sportestgo", "telefon:home", "telefon:
+2026-12-01 23:02	ccr-2ec8dc79-padlft	e8393161+	guesttest	OK	121	lite	samtidig	
+2026-12-01 23:02	ccr-2ec8dc79-padlft	e8393161+	cloudtest	OK	67	lite	samtidig	
+2026-12-01 23:03	ccr-2ec8dc79-padlft	e8393161+	synctest	FEIL	122	lite	samtidig	FEIL with the phone silent (screen off), the tablet takes the game back by itself, without a card {"s": {"held": false, "wait": false, "gate": false, "ready": t
+2026-12-01 23:03	ccr-2ec8dc79-padlft	e8393161+	admintest	OK	16	lite	samtidig	
+2026-12-01 23:03	ccr-2ec8dc79-padlft	e8393161+	boottest	OK	45	lite	samtidig	
+2026-12-01 23:07	ccr-2ec8dc79-padlft	e8393161+	bootgtest	OK	207	lite	samtidig	
+2026-12-01 23:07	ccr-2ec8dc79-padlft	e8393161+	hoppskytest	OK	157	lite	samtidig	
+2026-12-01 23:29	ccr-2ec8dc79-padlft	e8393161+	tut	OK	1346	lite	alene	
+2026-12-02 00:21	ccr-2ec8dc79-padlft	05b92034	admintest	OK	16	lite	alene	
+2026-12-02 00:45	ccr-2ec8dc79-padlft	05b92034	tut	OK	1444	lite	alene	
+2026-12-02 01:15	ccr-2ec8dc79-padlft	38bc48b8	tut	OK	1724	lite	alene	
+2026-12-02 15:34	ccr-b7b2f394-jdf54x	a0ce2c8+	autolinetest	OK	10	lite	samtidig	
+2026-12-02 15:34	ccr-b7b2f394-jdf54x	a0ce2c8+	selltest	LES	11	lite	samtidig	
+2026-12-02 15:35	ccr-b7b2f394-jdf54x	a0ce2c8+	shoptest	OK	14	lite	samtidig	
+2026-12-02 15:35	ccr-b7b2f394-jdf54x	a0ce2c8+	vesseltest	OK	9	lite	samtidig	
+2026-12-02 15:35	ccr-b7b2f394-jdf54x	a0ce2c8+	fuelcal	OK	5	lite	samtidig	
+2026-12-02 15:35	ccr-b7b2f394-jdf54x	a0ce2c8+	bktest	FEIL	7	lite	samtidig	FEIL the other species keep their seeds: the crab is still the ninth, the Greenland halibut last of the player's (the ocean fleet's herring, mackerel and snow c
+2026-12-02 15:35	ccr-b7b2f394-jdf54x	a0ce2c8+	opptest	OK	41	lite	samtidig	
+2026-12-02 15:36	ccr-b7b2f394-jdf54x	a0ce2c8+	bktest	OK	7	lite	samtidig	
+2026-12-02 15:36	ccr-b7b2f394-jdf54x	a0ce2c8+	selltest	LES	10	lite	samtidig	
+2026-12-02 09:39	ccr-396ea779-cizv1d	35bb9d3+	jobbstripe	OK	153	lite	samtidig	
+2026-12-02 09:39	ccr-396ea779-cizv1d	35bb9d3+	turtest	OK	16	lite	samtidig	
+2026-12-02 09:39	ccr-396ea779-cizv1d	35bb9d3+	helmtest	OK	27	lite	samtidig	
+2026-12-02 09:17	ccr-5e1ba2f4-pusvyd	83df8ec+	dtmbake	OK	0	lite	alene	
+2026-12-02 11:20	ccr-5e1ba2f4-pusvyd	d0c2e59	dtmbake	OK	1	lite	alene	

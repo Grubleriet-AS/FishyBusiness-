@@ -192,6 +192,27 @@ const STORMZ = {torsk:1, hyse:1, sei:1, lyr:1};
 const JIGHIGH = (VERT.sei[0] + VERT.sei[1]) / 2;
 function jigHighF(sp, p, H){ return vertZ(sp, p ? cellNight(lokOfCell(p), H).nt : 0.5) / JIGHIGH; }
 const jigHigh = () => S.target === 'hoyt';
+// MK1 (steg 178, 01.12.2026; Jonas: «Kjør på», docs/planer/arter-i-sor.md S1): the mackerel harp («makrellsnøre», a string of feathered
+// hooks), fished high in the water. The mackerel at its full (the plain jig's 0.15 lifted to 1), and of the rest what stands high, a
+// third of what the jig high in the water takes (jigHighF): saithe and pollack some, cod and haddock next to none. The game's own
+// figures; the landing notes' jig mackerel is mackerel and little else (fiske.json, «jukse» in 07, 08, 09 and 28)
+const jigMak = () => S.target === 'makrell';
+// MK2 (steg 179, 01.12.2026): the brown crab by main area and month, from the landing notes (fiske.json 'krabbe', all gears, boats under
+// 28 m with a location): the kilos per landing against 700 kg (Helgeland's and Trøndelag's summer), times the share of a full fishery
+// the landings make (30 a month in a year, the notes' years divided out, with a tenth of each neighbouring month; a quarter, tried
+// first, gave Helgeland full crab in May and December where the notes have a landing or two, the independent control), so a main area with a handful of landings has
+// little crab and one with none has none (Troms and Finnmark). The location's own index (fkAvail) is not used: with few landings it
+// rests on a floor and gave crab in Finnmark
+const TASKE_AV = {ref:700, n:30, mo:0.1};
+function taskeAv(c, H, fk){
+  const T = TASKE_AV; if (!T.t){ T.t = {}; const D = fkData(); if (D && D.sp.krabbe){ const kg = {}, n = {}, ny = D.meta.ny || 1;
+      for (const [a, ms] of D.sp.krabbe.k){ const h = D.meta.lok[a].slice(0, 2); kg[h] = kg[h] || new Float64Array(12); n[h] = n[h] || new Float64Array(12);
+        for (let m = 0; m < 12; m++){ const cl = ms[m]; for (let i = 0; i < cl.length; i += 3){ kg[h][m] += cl[i + 1]; n[h][m] += cl[i + 2]; } } }
+      for (const h in kg){ const s = X => { const Y = new Float64Array(12); for (let m = 0; m < 12; m++) Y[m] = X[m] + T.mo * (X[(m + 11) % 12] + X[(m + 1) % 12]); return Y; }, K = s(kg[h]), N = s(n[h]), A = new Float32Array(12);
+        for (let m = 0; m < 12; m++) A[m] = N[m] > 0 ? Math.min(1.4, K[m] / N[m] / T.ref) * Math.min(1, N[m] / ny / T.n) : 0; T.t[h] = A; } } }
+  if (c === 'nat'){ let best = 0; const v = new Float32Array(12); for (const h in T.t) for (let m = 0; m < 12; m++){ v[m] += T.t[h][m]; best = Math.max(best, v[m]); } return v.map(x => best ? x / best : 0); }   // (the coast's shape by month, for the guide)
+  if (!c || c.l < 0 || !RU.ok) return 0; const A = T.t[c.hm || (c.hm = RU.lok[c.l].c.slice(0, 2))]; if (!A) return 0; fk = fk || fkMonth(H); return A[fk.i0] * (1 - fk.f) + A[fk.i1] * fk.f; }
+function jigMakF(sp, p, H){ return sp === 'makrell' ? 1 / SPECIES.makrell.jig : jigHighF(sp, p, H) / 3; }
 function gearVertF(sp, key, p, H){
   const v = VERT[sp]; if (!v) return 1; const n = cellNight(lokOfCell(p), H).nt, zm = (v[0] + v[1]) / 2;
   const z = Math.min(0.95, vertZ(sp, n) + (STORMZ[sp] ? 0.15 * sstep(10, 20, windAt(H, p)) : 0));
@@ -322,6 +343,26 @@ function skreiPulse(c, H, T){
 // February / March / April, 1.81 in June-August and 1.12 in October-November; East Finnmark (03) 1.23 / 1.54 / 1.79, 2.55 and 2.48.
 // The game gave 1.12 / 1.16 and 0.62 / 0.76 in February and March. [the resident cod, the skrei] per main area; elsewhere 1
 const COD_AREA = {'04':[1.1, 1.9], '03':[1.4, 2.2]};
+// AR4 (steg 177, 30.11.2026; Jonas: «Ja, kjør justering», «Fiks også dette»): the level of a species in a main area by month against
+// the landing notes 2024-2025 (fiske.json: the jig on boats under 11 m, kilos per landing against Senja, locations 05-20 to 05-39),
+// where the location's own index (from every gear's landings) had drifted from what a jig boat gets. A factor per month, read between
+// the mid-months as the season tables, laid on the notes' level before it is shared between the resident cod and the skrei:
+//   cod, Vestfjorden and Lofoten's inner side (00): the notes 0.46 in January-March (1 078 landings) and 1.09 in April-June (226), the
+//     game at its best places 0.30 and 1.39: up in the winter, down in the spring
+//   cod, Helgeland (06): the notes 0.45 and 1.22 (161 and 38 landings), the game 0.18 and 0.62: up, but less than the notes ask for,
+//     with so few landings to measure against
+//   saithe, 00: the nets' and the seine's winter saithe had lifted the index to 3.0 times Senja's in January-March, where the jig's is
+//     0.99 (305 landings); April-June 0.53 against the game's 0.89 (481); the autumn 1.45 against 0.88 (138), held at 1.3
+const AREA_MON = {torsk:{'00':[1.5, 1.5, 1.5, 0.8, 0.8, 0.8, 1, 1, 1, 1, 1, 1], '06':[2.0, 2.0, 2.0, 1.6, 1.6, 1.6, 1, 1, 1, 1, 1, 1]},
+  sei:{'00':[0.35, 0.35, 0.35, 0.6, 0.6, 0.6, 1, 1, 1, 1.3, 1.3, 1.3]},
+  // mackerel, the Skagerrak (09; MK1, steg 178, 01.12.2026): the notes' jig landings there are small, 150-200 kg on boats under 11 m in
+  // June-September (304 a year) against 1 556-1 961 in Rogaland, where the game's mackerel stood three quarters as thick as in Rogaland.
+  // 0.2 leaves the south coast 25-35 kg an hour with the harp, a day of 200-280 kg against the notes' 150-200 (0.3 gave 1.6-2.4 times
+  // the notes, the independent control), with the many small landings in «blandet» too
+  // and Western Norway (28): the notes' jig landings there are the biggest, 3 857 kg in August, 2 436 in September and 2 120 in October
+  // (boats under 11 m, 28, 47 and 5 landings), where the game gave about half of that over a day: 1.5
+  makrell:{'09':[0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2], '28':[1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]}};
+function areaMon(sp, l, fk){ const A = AREA_MON[sp], a = A && l >= 0 ? A[RU.lok[l].c.slice(0, 2)] : null; return a ? a[fk.i0] * (1 - fk.f) + a[fk.i1] * fk.f : 1; }
 function fkAvail(sp, q, T){
   const t = T[sp], c = q.c, l = c.l, F = FK.af ? FK.af[sp] : fkBuild() && FK.af[sp];
   if (sp === 'torsk' && FK.torsk === 'data' && F && F.m && l >= 0){
@@ -330,7 +371,7 @@ function fkAvail(sp, q, T){
     // with the front and the capelin day by day (the pulse against its mean over the month, so the month's level stays the notes'),
     // stands thicker on the skrei spots (skreiSpot against a mean of about 0.6), and thins with what the fleet has taken (skreiLeft)
     // and follows the spawning stock (stockF); the coastal cod follows its own stock (kystF).
-    let v = fkAt(F.m, l, T.fk); if (v !== v) v = 1;
+    let v = fkAt(F.m, l, T.fk); if (v !== v) v = 1; v *= areaMon('torsk', l, T.fk);
     const bl = F.base[l] === F.base[l] ? F.base[l] * (FK.rb || 0) : v, res = Math.min(v, bl), sk = v - res;
     if (q.skr < 0) q.skr = skreiSpot(q.p, q.d, q.E);
     if (T.skl === undefined) T.skl = skreiLeft(T.H);
@@ -355,8 +396,9 @@ function fkAvail(sp, q, T){
   if (sp === 'snokrabbe') return t.av * snoArea(q.p, T.H);   // (H3a: the notes by location and month, 10d-snokrabbe.js)
   let v = F && l >= 0 ? fkAt(F.m, l, T.fk) : NaN;
   const mig = MIG[sp];
-  if (sp === 'sei'){ if (v !== v) v = mig(c.lat, c.lon, T.fk.mf) / mig(MIG.latRef, 17, T.fk.mf); }
-  else if (mig){ v = (v === v ? v : 1) * mig(c.lat, c.lon, T.fk.mf); }
+  if (sp === 'sei'){ if (v !== v) v = mig(c.lat, c.lon, T.fk.mf) / mig(MIG.latRef, 17, T.fk.mf);
+    else v *= areaMon('sei', l, T.fk); }
+  else if (mig){ v = (v === v ? v : 1) * mig(c.lat, c.lon, T.fk.mf); if (AREA_MON[sp]) v *= areaMon(sp, l, T.fk); }
   return t.av * (v === v ? v : 1);
 }
 // The same for any point and hour, outside density() (the tests, the guide, the fleet pressure of B3)

@@ -1,7 +1,8 @@
   const tradeIn = () => mbValue(curVessel()) - (tiKeepOn() ? mbLicKr(curVessel()) : 0);   // (KM4: without the second quota, and without the right when it is kept; 13c-megler.js)
   // what a purchase costs (deal() in core/03-simulation.js): the trade-in pays off the loans first, then the bank and Innovasjon Norge
   const whyText = x => x.why === 'notes' ? L('Banken vil se tre sluttsedler først.', 'The bank wants to see three landing notes first.') : x.why === 'eq' ? L('For lite egenkapital.', 'Too little equity.') : x.why === 'cap' ? L('Banken låner ikke mer: all gjeld skal ligge innenfor 80 % av verdien på flåten.', 'The bank lends no more: all debt has to stay within 80% of the fleet\'s value.') : '';
-  const payNote = (x, no, en, loanNo, loanEn) => '<p class="ph-note">' + L(no, en) + kr(x.cost) + (x.payoff ? ' · ' + L('innbyttet innfrir først ', 'the trade-in first pays off ') + kr(x.payoff) + L(' av gjelda', ' of the debt') : '') +
+  // (a trade-in worth more than the new boat: what she gets back, not a minus, 02.12.2026)
+  const payNote = (x, no, en, loanNo, loanEn) => '<p class="ph-note">' + L(no, en) + (x.cost >= 0 ? kr(x.cost) : L('du får ', 'you get ') + kr(-x.cost)) + (x.payoff ? ' · ' + L('innbyttet innfrir først ', 'the trade-in first pays off ') + kr(x.payoff) + L(' av gjelda', ' of the debt') : '') +
     (x.loanNeed ? ' · ' + L(loanNo || 'lån ', loanEn || 'loan ') + kr(x.bankL) + (x.inL > 0 && x.inn ? ' + Kystfondet ' + kr(x.inL) : '') + ', ' + L('egenkapital ', 'equity ') + kr(x.eqNeed) : '') + '</p>';   // (why not is the box's under the button, whyBox, steg 151: it stood here too, in other words)
   const accessText = v => { const lic = vget(v, 'lic'); return lic ? rmTerm('closed', true) + L(', kvoterett ', ', quota right ') + lic.hl : v.id === openVesselId() ? rmTerm('open', true) + L(', når du selv er om bord', ', when you are aboard yourself') : L('ingen kvote: torsk, hyse og sei bare som bifangst', 'no quota: cod, haddock and saithe only as bycatch'); };
   // ---- the boat purchase confirmed (28.11.2026, Jonas: «Vi må heller fikse grunnen til at spillere kjøper feil båt og ønsker
@@ -24,27 +25,39 @@
   function boatConfirmBox(x, type, months){
     const V = VESSELS[type] || {}, area = typeof lenArea === 'function' ? lenArea(V.len || 0) : [], m = x.loanNeed ? boatMonthly(x, months) : 0;
     return '<div class="ph-card chg chg-bad" data-boatconfirm="' + type + '"><h4>' + L('Før du kjøper', 'Before you buy') + '</h4><ul class="ph-list">' +
-      '<li>' + L('Du betaler ', 'You pay ') + kr(x.cost) + (x.payoff ? L(' (innbyttet innfrir først ' + kr(x.payoff) + ' av gjelda di)', ' (the trade-in first pays off ' + kr(x.payoff) + ' of your debt)') : '') + '.</li>' +
-      (x.loanNeed ? '<li>' + L('Lån: ', 'Loans: ') + kr(x.bankL) + L(' fra Kystbanken', ' from Kystbanken') + (x.inn && x.inL > 0 ? L(' og ' + kr(x.inL) + ' fra Kystfondet', ' and ' + kr(x.inL) + ' from Kystfondet') : '') + '. ' + L('Terminbeløp etter kjøpet: om lag ' + kr(m) + ' i måneden.', 'Monthly payment after the purchase: about ' + kr(m) + '.') + '</li>' : '<li>' + L('Ingen lån: du betaler alt selv.', 'No loans: you pay it all yourself.') + '</li>') +
+      // (a trade-in worth more than the new boat: what she gets, not «Du betaler −5 150 000 kr», 02.12.2026)
+      '<li>' + (x.cost >= 0 ? L('Du betaler ', 'You pay ') + kr(x.cost) : L('Du får ', 'You get ') + kr(-x.cost) + L(' i mellomlegg', ' back')) + (x.payoff ? L(' (innbyttet innfrir først ' + kr(x.payoff) + ' av gjelda di)', ' (the trade-in first pays off ' + kr(x.payoff) + ' of your debt)') : '') + '.</li>' +
+      (x.loanNeed ? '<li>' + L('Lån: ', 'Loans: ') + kr(x.bankL) + L(' fra Kystbanken', ' from Kystbanken') + (x.inn && x.inL > 0 ? L(' og ' + kr(x.inL) + ' fra Kystfondet', ' and ' + kr(x.inL) + ' from Kystfondet') : '') + '. ' + L('Terminbeløp etter kjøpet: om lag ' + kr(m) + ' i måneden.', 'Monthly payment after the purchase: about ' + kr(m) + '.') + '</li>' : '<li>' + (x.cost >= 0 ? L('Ingen lån: du betaler alt selv.', 'No loans: you pay it all yourself.') : L('Ingen lån.', 'No loans.')) + '</li>') +
       (x.inn && x.inL > 0 ? '<li>' + L('Toppfinansieringen fra Kystfondet gis bare én gang, på den første båten med egen kvote. Den brukes nå.', 'Kystfondet\'s top-up is given once only, on the first boat with a quota of your own. It is used now.') + '</li>' : '') +
       area.map(a => '<li>' + L(a.no, a.en) + ' <span class="ph-note">(' + a.ref + ')</span></li>').join('') +
+      // (02.12.2026) on a trade-in, the reels she has no room for go ashore and are paid back (switchVessel)
+      ((x.tiNet + x.payoff) > 0 && reelsOver(type) > 0 ? '<li>' + L('Den nye båten har plass til ' + (V.jukseMax || 0) + ' juksamaskiner. ' + reelsOver(type) + ' tas i land og betales tilbake med ' + kr(equipKr('jukse') * reelsOver(type)) + '.', 'The new boat has room for ' + (V.jukseMax || 0) + ' jigging reels. ' + reelsOver(type) + ' go ashore and are paid back with ' + kr(equipKr('jukse') * reelsOver(type)) + '.') + '</li>' : '') +
       '<li><b>' + L('Kjøpet kan ikke angres.', 'The purchase cannot be undone.') + '</b></li></ul></div>';
   }
   // a boat's buy button: the first tap asks (the box over it and «Bekreft kjøp · kr»), the second buys
   function boatBtn(key, attrs, label, x, type, months, cls, dis){
     const on = !dis && boatPendOn(key);
-    return (on ? boatConfirmBox(x, type, months) : '') + '<button class="ph-btn' + (on ? ' p' : cls || '') + '" ' + attrs + ' data-bk="' + key + '"' + (dis ? ' disabled' : '') + '>' + (on ? L('Bekreft kjøp · ', 'Confirm purchase · ') + kr(x.cost) : label) + '</button>';
+    return (on ? boatConfirmBox(x, type, months) : '') + '<button class="ph-btn' + (on ? ' p' : cls || '') + '" ' + attrs + ' data-bk="' + key + '"' + (dis ? ' disabled' : '') + '>' + (on ? L('Bekreft kjøp · ', 'Confirm purchase · ') + (x.cost >= 0 ? kr(x.cost) : L('du får ', 'you get ') + kr(-x.cost)) : label) + '</button>';
   }
   // why the bank says too little equity, in figures (the same sum as deal() in core/03-simulation.js): the share of the price it asks,
   // what the trade-in counts for once it has paid off the debt, what you have in the account and the savings, and the top-up
   function eqDetail(x, price, ti){
+    if (x.why === 'cap') return capDetail(x, price, ti);
     if (x.why !== 'eq') return '';
     const have = Math.max(0, S.cash) + bankS().spare, pct = Math.round((x.inn ? 0.2 - INN : 0.2) * 100), used = !x.inn && S.inUsed;
     return '<p class="ph-note" data-eqdetail="1">' + L('Slik er det regnet: banken vil ha ' + pct + ' % av prisen (' + kr(price * pct / 100) + ') i egenkapital.', 'How it is counted: the bank wants ' + pct + '% of the price (' + kr(price * pct / 100) + ') in equity.') +
       (ti ? ' ' + (x.payoff ? L('Innbyttet er verdt ' + kr(ti) + ', men går først til å innfri ' + kr(x.payoff) + ' av gjelda di, så det teller ' + kr(x.tiNet) + '.', 'The trade-in is worth ' + kr(ti) + ', but first pays off ' + kr(x.payoff) + ' of your debt, so it counts ' + kr(x.tiNet) + '.') : L('Innbyttet teller ' + kr(x.tiNet) + '.', 'The trade-in counts ' + kr(x.tiNet) + '.')) : '') +
-      ' ' + L('Du trenger ' + kr(x.eqNeed) + ' og har ' + kr(have) + ' i kassa og på sparekontoen (skattekontoen teller ikke).', 'You need ' + kr(x.eqNeed) + ' and have ' + kr(have) + ' in the account and the savings (the tax account does not count).') +
+      ' ' + L('Du trenger ' + kr(x.eqMin) + ' (egenkapitalen og 5 000 kr som blir stående på kontoen) og har ' + kr(have) + ' i kassa og på sparekontoen (skattekontoen teller ikke).', 'You need ' + kr(x.eqMin) + ' (the equity and 5 000 kr left in the account) and have ' + kr(have) + ' in the account and the savings (the tax account does not count).') +
       (used ? ' ' + L('Toppfinansieringen fra Kystfondet er brukt: den gis bare på den første båten med egen kvote.', 'Kystfondet\'s top-up is used: it is given only on the first boat with a quota of your own.') :
         !x.inn && S.fleet.some(v => vget(v, 'lic')) ? ' ' + L('Toppfinansieringen fra Kystfondet gis bare på den første båten med egen kvote, og rederiet har alt en.', 'Kystfondet\'s top-up is given only on the first boat with a quota of your own, and the company has one already.') : '') + '</p>';
+  }
+  // why the bank says it lends no more, in figures (01.12.2026, Julian on Discord; the same sum as deal()): the fleet with the new boat and
+  // without the trade-in, 80 % of it (and Kystfondet's top-up), the debt the purchase would leave, and what is missing: the more money in
+  // the account it takes for deal() to say yes
+  function capDetail(x, price, ti){
+    const fv = S.fleet.reduce((a, v) => a + vesselValue(v), 0) - ti + price, top = x.inn ? price * INN : 0, lim = fv * 0.8 + top, after = debt() - x.payoff + x.loanNeed, miss = Math.max(0, Math.ceil(Math.min(after - lim, x.loanNeed - 5000) / 1000) * 1000);   // (the less of: what brings the debt under the limit, and what makes the loan needless, deal; the kontroll 01.12.2026: a debt over the limit already gave the sum of both)
+    return '<p class="ph-note" data-capdetail="1">' + L('Slik er det regnet: med den nye båten' + (ti ? ' og uten innbyttet' : '') + ' er flåten verdt ' + kr(fv) + '. Banken lar all gjeld være høyst 80 % av det, ' + kr(fv * 0.8) + (top ? ', og Kystfondet kan legge til ' + kr(top) : '') + '. Etter kjøpet ville gjelda vært ' + kr(after) + '.', 'How it is counted: with the new boat' + (ti ? ' and without the trade-in' : '') + ' the fleet is worth ' + kr(fv) + '. The bank keeps all debt within 80 % of that, ' + kr(fv * 0.8) + (top ? ', and Kystfondet can add ' + kr(top) : '') + '. After the purchase the debt would be ' + kr(after) + '.') +
+      (miss ? ' ' + L('Du mangler ' + kr(miss) + ': ha så mye mer på kontoen eller sparekontoen, bytt inn en båt, eller velg en rimeligere båt. (Å betale ned lånet med pengene du har, hjelper ikke her: da trenger kjøpet like mye mer lån.)', 'You are ' + kr(miss) + ' short: have that much more in the account or the savings, trade in a boat, or choose a cheaper one. (Paying down the loan with the money you have does not help here: the purchase then needs as much more loan.)') : '') + '</p>';
   }
   // ---- «Dette endrer seg» (steg 151, K3 of docs/planer/regler-i-klartekst.md): what a purchase changes, from rmBuy (core/03l-room.js),
   // over the button that makes it. The group, this year's cod before and after with what the seller has fished, who may fish on the
@@ -101,7 +114,7 @@
   function whyLine(code){ if (/\.len$/.test(code)) return null; const W = rmWhy(code, {n:Math.min((S.fm || {}).n || 0, BLADB.days), of:BLADB.days, boat:S.boatName}); return W ? L(W.t[0], W.t[1]) + (W.fix ? ' ' + L(W.fix[0], W.fix[1]) : '') : null; }
   // the yard's buttons: the first thing in the way, as rmWhy's word
   const yardWhy = (x, ti) => !atKind('verft') ? 'yard' : S.order ? 'order' : ti && tiLocked(curVessel()) ? 'sale' : ti && tiHoldWhy() ? 'hold' : !x.ok ? (x.why || 'cash') : null;
-  const yardCtx = x => ({n:(S.sales || []).length, need:kr(x.eqNeed), boat:S.boatName});
+  const yardCtx = x => ({n:(S.sales || []).length, need:kr(x.eqMin), boat:S.boatName});
   // why the boat you follow cannot be traded in now, or null (steg 148b, T2): what is in her hold does not go with her to the new boat. Before,
   // the catch followed the trade-in and was landed on the new boat's access, more than the new hold takes when she is smaller. The same
   // rule as for a right that is moved or put out (mbMoveWhy, kmPutWhy). The sheets and the purchases (14-act.js buy, buylic) ask it
@@ -122,7 +135,7 @@
       txt:fmt(Math.min(F.n, BLADB.days), 0) + ' / ' + BLADB.days + L(' landingsdager med deg om bord · ', ' landing days with you aboard · ') + kr(Math.min(F.kr, BLADB.kr)) + ' / ' + kr(BLADB.kr)});
     const ids = LIC_OFFERS.map(O => O.id).filter((x, i, a) => a.indexOf(x) === i);   // the rights in order (several boats share h10)
     const top = Math.max(-1, ...S.fleet.map(v => vget(v, 'lic')).filter(Boolean).map(l => ids.indexOf(l.id))), O = LIC_OFFERS.find(x => x.id === ids[top + 1]);
-    if (O && !hav){ const pr = VESSELS[O.ves].price + licValue(O), x = deal(pr, tradeIn(), innOK()); steps.push({n:O[S.lang], need:x.eqNeed + 5000, bank:true, a:'fartoy', price:pr}); }
+    if (O && !hav){ const pr = VESSELS[O.ves].price + licValue(O), x = deal(pr, tradeIn(), innOK()); steps.push({n:O[S.lang], need:x.eqMin, bank:true, cap:x.why === 'cap', a:'fartoy', price:pr}); }
     // (steg 148b, T7: the 14.99 m coastal vessel at her hull's price stood here as a step of its own. Without a right she may only take cod,
     // haddock and saithe as bycatch, so the ladder led a newcomer to a boat without access; the rights above reach her with h14)
     // the company (Jonas 09.10.2026): the Rederi app opens with it; after the boats, so the ladder comes first
@@ -130,18 +143,18 @@
     // the ocean fleet: the cheapest ocean vessel that can be bought, hull and permit (havPrice, as the buy pays it), for the fleet. It
     // stood as «Havfiske, kommer når kartet utvides vestover» until the autoliner could be bought (Havsteget H2)
     if (!hav){ const H = S.t / 60, c = Object.keys(VESSELS).filter(k => VESSELS[k].cls === 'hav' && !VESSELS[k].lock).map(k => [k, typeof havPrice === 'function' ? havPrice(k, H) : VESSELS[k].price]).sort((a, b) => a[1] - b[1])[0];
-      if (c){ const x = deal(c[1], 0); steps.push({n:VESSELS[c[0]].name[S.lang], need:x.eqNeed + 5000, bank:true, a:'fartoy', price:c[1]}); } }
+      if (c){ const x = deal(c[1], 0); steps.push({n:VESSELS[c[0]].name[S.lang], need:x.eqMin, bank:true, cap:x.why === 'cap', a:'fartoy', price:c[1]}); } }
     // one tier between the boats (OPP4 of docs/planer/oppgraderinger.md): with one boat in the fleet, the cheapest tier not bought (the
     // knives and the gaff, the deck gear's tiers and the propeller: the ladders marked tier) that costs under a tenth of the next
     // boat in the ladder comes before her. The yard's rebuilds and the jigging machines are not tiers here
     if (S.fleet.length === 1){ const nb = steps.findIndex(x => x.price > 0), lim = nb >= 0 ? steps[nb].price / 10 : 0;
       const c = nb >= 0 && ladders().filter(x => x.tier && x.nx && !x.nx.busy && x.nx.kr < lim).sort((a, b) => a.nx.kr - b.nx.kr)[0];
       if (c) steps.splice(nb, 0, {n:c.nx.n + ' (' + L('trinn ', 'tier ') + c.nx.lv + ')', need:c.nx.kr, a:c.pg}); }
-    return steps.slice(0, 2).map(x => Object.assign(x, {pc:x.pc != null ? x.pc : Math.min(1, (x.bank ? eqCash() : Math.max(0, S.cash)) / Math.max(1, x.need))}));
+    return steps.slice(0, 2).map(x => Object.assign(x, {pc:x.pc != null ? x.pc : Math.min(x.cap ? 0.95 : 1, (x.bank ? eqCash() : Math.max(0, S.cash)) / Math.max(1, x.need))}));   // (cap, 01.12.2026: the equity is there, but the bank says the debt would be too large; the bar is not full)
   }
   function goalsCard(){
     const g = goals(); if (!g.length) return '';
-    return '<div class="ph-card"><h4>' + L('Neste mål', 'Next goals') + '</h4>' + g.map(x => '<p style="margin:6px 0 2px"><b>' + x.n + '</b><br><small>' + (x.txt || (x.bank ? L('Egenkapital banken krever: ', 'Equity the bank wants: ') : L('Pris: ', 'Price: ')) + kr(x.need) + (x.bank && S.sales.length < 3 ? ' · ' + L('og tre sluttsedler', 'and three landing notes') : '')) + '</small></p><div class="qbar"><i style="width:' + (x.pc * 100).toFixed(1) + '%"></i></div>' +
+    return '<div class="ph-card"><h4>' + L('Neste mål', 'Next goals') + '</h4>' + g.map(x => '<p style="margin:6px 0 2px"><b>' + x.n + '</b><br><small>' + (x.txt || (x.bank ? L('Egenkapital banken krever: ', 'Equity the bank wants: ') : L('Pris: ', 'Price: ')) + kr(x.need) + (x.bank && S.sales.length < 3 ? ' · ' + L('og tre sluttsedler', 'and three landing notes') : '') + (x.cap ? ' · ' + L('men gjelda ville blitt for stor', 'but the debt would be too large') : '')) + '</small></p><div class="qbar"><i style="width:' + (x.pc * 100).toFixed(1) + '%"></i></div>' +
       (x.a === 'papers' ? '<button class="ph-btn" data-pa="papers">' + L('Se papirene', 'See the papers') + '</button>' : x.lock || x.pc < 1 ? '' : x.a !== 'fartoy' ? '<button class="ph-btn" data-pa="open" data-a="' + x.a + '">' + (x.a === 'bank' ? L('Til banken', 'To the bank') : L('Til butikken', 'To the shop')) + '</button>' : '<button class="ph-btn" data-pa="sub" data-s="marked">' + L('Se markedet', 'See the market') + '</button>')).join('') + '</div>';
   }
   // ---- «Båten og utstyret» (OPP4 of docs/planer/oppgraderinger.md, 07.11.2026; Jonas: «én side for båten og utstyret»: «enig»): every
@@ -403,7 +416,7 @@
       h.push(buyCard({kind:'hull', type:k, ti:true, keep:tiKeepOn()}, L('Dette endrer seg med ' + bn + ' i bytte', 'This changes with ' + bn + ' traded in'), payNote(A, 'Mellomlegg med ' + bn + ' i bytte: ', 'To pay with ' + bn + ' traded in: ') + boatBtn('hull:' + k + ':1', 'data-pa="buy" data-ti="1" data-k="' + k + '"', verb + L(' og bytt inn ' + bn, ', trading in ' + bn), A, k, 120, buyBad({kind:'hull', type:k, ti:true, keep:tiKeepOn()}) ? '' : ' p', !!yardWhy(A, true)) + whyBox(yardWhy(A, true), yardCtx(A)) + eqDetail(A, price, ti)));
       { const lv = swapLeaves(k); if (lv.length) h.push('<p class="ph-note">' + L('Ved innbytte passer ikke dette utstyret den nye båten. Det følger med ' + bn + ' og betales ikke: ', 'With the trade-in this equipment does not suit the new vessel. It goes with ' + bn + ' and is not paid for: ') + lv.map(q => L(EQUIP[q].name.no, EQUIP[q].name.en)).join(', ') + '.</p>'); }
       // (the tiers bought are the boat's and go with her; the new one has tier 1, OPP4)
-      { const tl = swapTiers(); if (tl.length) h.push('<p class="ph-note" data-swaptier="' + tl.join(',') + '">' + L('Trinnene er båtens og følger med ' + bn + ' ved innbytte: ', 'The tiers are the boat\'s and go with ' + bn + ' at the trade-in: ') + tl.map(q => L(EQUIP[q].name.no + ' trinn ' + equipLv(q), EQUIP[q].name.en + ' tier ' + equipLv(q))).join(', ') + L('. De regnes ikke i innbytteprisen, og den nye har trinn 1.', '. They are not counted in the trade-in price, and the new one has tier 1.') + '</p>'); }
+      { const tl = swapTiers(); if (tl.length) h.push('<p class="ph-note" data-swaptier="' + tl.join(',') + '">' + L('Trinnene er båtens og følger med ' + bn + ' ved innbytte: ', 'The tiers are the boat\'s and go with ' + bn + ' at the trade-in: ') + tl.map(q => L(EQUIP[q].name.no + ' trinn ' + equipLv(q), EQUIP[q].name.en + ' tier ' + equipLv(q))).join(', ') + L('. De regnes ikke i innbytteprisen, og den nye har trinn 1.' + (S.boat && reelsOver(k) > 0 ? ' Juksamaskinene som tas i land, betales tilbake med trinnene.' : ''), '. They are not counted in the trade-in price, and the new one has tier 1.' + (S.boat && reelsOver(k) > 0 ? ' The jigging reels taken ashore are paid back with their tiers.' : '')) + '</p>'); }
       // (the yard's work is the hull's and goes with her too: the propeller, the engine, the hold and the rebuilds, OPP3; switchVessel)
       { const ob = S.boat, yw = [propLvOf(ob) ? L('propell trinn ' + propLvOf(ob), 'propeller step ' + propLvOf(ob)) : '', ob.engLv ? L('større motor', 'a bigger engine') : '', ob.holdLv ? L('lasterommet', 'the hold') : '', ob.upg && Object.keys(ob.upg).length ? L('ombyggingene', 'the rebuilds') : ''].filter(Boolean);
         if (yw.length) h.push('<p class="ph-note" data-swapyard="1">' + L('Verftets arbeid er skrogets og følger med ' + bn + ': ', 'The yard\'s work is the hull\'s and goes with ' + bn + ': ') + yw.join(', ') + L('. Det regnes ikke i innbytteprisen, og den nye er som levert.', '. It is not counted in the trade-in price, and the new one is as delivered.') + '</p>'); }

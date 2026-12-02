@@ -660,6 +660,31 @@ function peerStates(){
 const hooks = {};
 let S;
 const START_KR = 2000;   // what a new game starts with in the account (Jonas 09.11.2026, down from 15 000)
+// The opening's funnel from the saves (Jonas 01.12.2026, «Tell fra lagringene»; supabase/migrations/20261201230000_apning.sql admin_opening).
+// After the first trailers some 44 % of the new players went in the first minute, and that minute is blind to the usage statistics
+// (asked after the letter and the boat's name). Counting it in the browser would read the device without consent (ekomloven § 3-15), so
+// the server reads it from the save the game sends anyway (and the address's ?fra=, which the browser sends with the page's request; read as ?verv= is): a game begun from here carries op:1 and the link it came by (fra), and every
+// save's summary (ui/10f-cloud.js saveSum) has openSum: how far the game has come in the letter, the start and the first trip.
+// fraOf: the address's ?fra= (one per video or ad, trailer/TIKTOK-GUIDE.md), lower case, [a-z0-9-], at most 24 characters, '' without
+function fraOf(search){
+  const m = /[?&]fra=([^&#]*)/.exec(String(search || '')); if (!m) return '';
+  let s = ''; try { s = decodeURIComponent(m[1]); } catch (e){ return ''; }
+  return s.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 24);
+}
+// openSum: null for a game begun before (no op, and a game started again from Settings, which skips the letter: ui/08-actions.js reset);
+// else tk, pk, mp (the letter's «Ta over», the start's «Start her», its chart in), ns or n3 (the naust in 3D, or given up without it), st (the first trip's steps done, of ids), f1 (the first fish aboard), ln (the landings), dn
+// (the first trip done; then S.tut is 0 and the steps are gone, so dn stands for all of them) and fra
+function openSum(o, ids){
+  if (!o || !o.op) return null;
+  // (the letter's clock is o.tutT until the boat is taken over and a copy in o.tut.T after; both are read, so an empty copy hides nothing;
+  // the naust's marks are the guide's own, naustOpened or naustGaveUp, and tutNo3d keeps «without 3D» after the trip, when S.tut is 0)
+  const tut = o.tut && typeof o.tut === 'object' ? o.tut : null, T = Object.assign({}, o.tutT || {}, (tut && tut.T) || {}), m = (tut && tut.m) || {};
+  const n3 = m.naustGaveUp || o.tutNo3d ? 1 : 0;
+  const r = {tk:T.take ? 1 : 0, pk:T.pick ? 1 : 0, mp:T.map ? 1 : 0, ns:m.naustOpened && !n3 ? 1 : 0, n3,
+    st:(ids || []).filter(k => m[k]), f1:m.fish1 ? 1 : 0, ln:Math.max(0, Math.min(99, o.landN | 0)), dn:o.tutDone ? 1 : 0};
+  if (o.fra) r.fra = fraOf('?fra=' + o.fra);
+  return r;
+}
 function newState(){
   const home = PORTS[0];
   // a new game begins at the world's minute (core/01-world.js), on the seed everyone shares; with 2 000 kr (Jonas 09.11.2026, down from
@@ -670,7 +695,8 @@ function newState(){
     plan:null, draft:[], draftSpeed:16, draftFull:true, trail:[{x:home.p.x, y:home.p.y, port:home.id}],
     settings:{deckFirst:true, autoOn:true, autoW:11, autoTo:'near', catchByWork:true, radarKit:true},
     hold:[], log:[], market:{}, stats:{revenue:0, costs:0, trips:0, kg:0}, lastSale:null, fishPlanH:3, lastIceWarn:-1e9, intro:false,
-    bank:{kkOld:false}};   // (a new game has no overdraft until the sea time; 03-simulation.js kkOpen)
+    bank:{kkOld:false},   // (a new game has no overdraft until the sea time; 03-simulation.js kkOpen)
+    op:1, fra:fraOf(typeof location !== 'undefined' && location ? location.search : '')};   // (the opening's funnel: openSum above)
 }
 const KEEP_MIN = 60 * 24 * 60;
 function log(no, en, k){ if (VTAG && S.fleet && S.fleet.length > 1 && S.boatName){ no = S.boatName + ': ' + no; en = S.boatName + ': ' + en; } S.log.push(k ? {t:S.t, no, en, k} : {t:S.t, no, en}); while (S.log.length > 4000 || (S.log.length && S.log[0].t < S.t - KEEP_MIN)) S.log.shift(); if (hooks.onLog) hooks.onLog(); }
@@ -1145,7 +1171,7 @@ function fish(H, W, hs){
   if (!S.fsess || dist(S.fsess, b.pos) > 0.3) S.fsess = {x:b.pos.x, y:b.pos.y, t0:S.t, kg:0};
   let got = 0; S.fcod = 0;   // (the minute's cod, for the bycatch share below)
   if (jig && meAboard()) S.deckMe = (S.deckMe || 0) + 1;   // jigging by hand counts as your own work on deck
-  let room = capHold() - tot, dsum = 0, tsum = 0, gotTop = 0, m0 = 0, mS = 0, mL = 0;
+  let room = capHold() - tot, dsum = 0, tsum = 0, gotTop = 0, gotFree = 0, m0 = 0, mS = 0, mL = 0;
   const dv0 = stockDev(b.pos), Eu = S.target === 'kveite' && b.kgear ? keff : eff;   // (the common stock's share is the same for every species: once a minute)
   S.facc = S.facc || {}; S.fnext = S.fnext || {};
   jigWear();   // the mounted set of pilk and hooks wears a little each minute of fishing (10b-gearcare.js)
@@ -1153,7 +1179,7 @@ function fish(H, W, hs){
     const dn = density(sp, b.pos, H), tb = tutBonus(sp, b.pos); dsum += dn; tsum += tb;
     // the first trip: how much of the fish stood there of itself, for the landing note's «what fishing gives here» (Onboarding 2, O4)
     if (S.tut && S.tut.v === 2){ const F = S.tut.fk || (S.tut.fk = {d:0, t:0, m:0, top:0}); F.d += dn; F.t += tb; }
-    const E = Eu, lk = luck(sp), tf = targetF(sp, H) * (jigHigh() ? jigHighF(sp, b.pos, H) : 1) /* (AR2: the jig fished high) */, jf = SPECIES[sp].jig != null ? SPECIES[sp].jig : 1, bf = biteF(sp, b.pos, H);
+    const E = Eu, lk = luck(sp), tf = targetF(sp, H) * (jigHigh() ? jigHighF(sp, b.pos, H) : 1) /* (AR2: the jig fished high) */ * (jigMak() ? jigMakF(sp, b.pos, H) : 1) /* (MK1: the mackerel harp) */, jf = SPECIES[sp].jig != null ? SPECIES[sp].jig : 1, bf = biteF(sp, b.pos, H);
     S.facc[sp] = (S.facc[sp] || 0) + 30 * E * dn * lk * tf * jf * bf * wpen * pen * (0.5 + Math.random()) / 60;   // jig: what the jig takes of a species (the Greenland halibut next to none)
     // the trip's line (Ø8b S2): the minute's fish without the weather and the luck (mS), with the luck (mL), and as it stood before
     // the fishing down here (m0: the stock's share taken out of the stock's own part of density, not the first trip's patch)
@@ -1162,7 +1188,7 @@ function fish(H, W, hs){
     while (S.facc[sp] >= S.fnext[sp] && room > 0){
       const w = S.fnext[sp]; S.facc[sp] -= w; S.fnext[sp] = sampleFish(sp, b.pos, H);
       if (letGo(sp, w, b.pos, H)){ S.stats.released = (S.stats.released || 0) + 1; if (sp === 'kveite' && w >= SPECIES.kveite.minKg && (S.kvRel || -1e9) < S.t - 720){ S.kvRel = S.t; log('Slapp en kveite på ' + fmt(w, 0) + ' kg' + (kveiteClosed(H) ? ' (fredningstid).' : ' (over 200 cm).'), 'Released a ' + fmt(w, 0) + ' kg halibut' + (kveiteClosed(H) ? ' (closed season).' : ' (over 200 cm).')); } continue; }
-      const kg = Math.min(w, room); room -= kg; addCatch(sp, kg, clsOf(sp, w), true, {how:'juksa'}); got += kg; if (sp === 'torsk') S.fcod += kg;
+      const kg = Math.min(w, room); room -= kg; addCatch(sp, kg, clsOf(sp, w), true, {how:'juksa'}); got += kg; if (sp === 'torsk') S.fcod += kg; if (SPECIES[sp].nostk) gotFree += kg;
       if (typeof window !== 'undefined'){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp, kg, t:performance.now()}); }
     }
   }
@@ -1193,7 +1219,12 @@ function fish(H, W, hs){
       if (kv) J.kv = 1; else J.mk = Math.max(J.mk, (S.equip && S.equip.jukse) || 0);   // the rig the line names: halibut gear by hand, or the jig and the machines
       J.p0 += m0 / q; J.pS += mS / q; J.pW += mS / q * wpen; J.pC += mS / q * ws; J.pJ += mS * ws; J.pL += mL * ws; } }
   // only the stock's own share of the catch is taken from it: not the guide's skrei patch, nor what the guarantee tops up
-  takeStock(b.pos, (got - gotTop) * (dsum > 0 ? Math.max(0, (dsum - tsum) / dsum) : 1)); S.fsess.kg += got; if (got > 0) (b.tripGear = b.tripGear || {}).juksa = S.t;
+  // (the mackerel has no local stock: gotFree, MK1)
+  takeStock(b.pos, (got - gotTop - gotFree) * (dsum > 0 ? Math.max(0, (dsum - tsum) / dsum) : 1)); S.fsess.kg += got; if (got > 0) (b.tripGear = b.tripGear || {}).juksa = S.t;
+  // (MK1) mackerel on a boat with no mackerel quota (13 m and over, or the owner not aboard): confiscated at the landing (J-191-2026 § 23:
+  // no bycatch of mackerel unless it goes on the vessel's own quota). Said once a spell, so the player can change place or tackle
+  if (gotFree > 0 && !S.fsess.mkTold && makLimit(access()) === 0){ S.fsess.mkTold = 1; const R = makNoAccess();
+    log(R[0], R[1]); if (typeof toast === 'function' && !VTAG) toast(S.lang === 'no' ? R[0] : R[1], 8000); }
   // Ø10b: the cod where it may only be a bycatch (the Skagerrak outside the baseline, § 5: 5 % «i de enkelte fangster»). Over the share
   // in this spell on the place (S.fsess, from 20 kg), the game says so once for the spell, with the reason and the paragraph, and asks
   // the player to move; the boat is not stopped (the soft crab's way, sk5). The landing takes what is over (landConf)

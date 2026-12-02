@@ -19,7 +19,7 @@ const WORLD_RT_MS = 60000;
 async function worldTick(timed){
   // (the tick comes every 15 s, so a minute since the last can be up to 75 s: it goes when 44 s have passed, every 45 or 60 s)
   if (timed === true && RT.st === 'open' && Date.now() - WORLDP.last < WORLD_RT_MS - 16000) return;
-  if (!CLOUD.on || !CLOUD.user || WORLDP.busy || WORLDP.off || TAB.held || TAB.lost || TAB.wait || (typeof document !== 'undefined' && document.hidden)) return;   // (only the page that has the game shows the boat)
+  if (!CLOUD.on || !CLOUD.user || CLOUD.banned || WORLDP.busy || WORLDP.off || TAB.held || TAB.lost || TAB.wait || (typeof document !== 'undefined' && document.hidden)) return;   // (only the page that has the game shows the boat)
   WORLDP.busy = true;
   try {
     const b = S.boat;

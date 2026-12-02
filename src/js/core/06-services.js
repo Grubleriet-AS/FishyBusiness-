@@ -90,7 +90,7 @@ function rumourAt(pt, H){
   // (where no ground near has a species in the month, as by Båtsfjord in March with four grounds for the summer: the jig's species on
   // the grounds all the same, so a round that drew the rumour is not for nothing; the sea's own density knows the season)
   for (const all of [false, true]){ let best = null, bv = 0;
-    for (const q of near) for (const sp of all ? FELTW.jig : Object.keys(q.g.sm)){ if ((!all && !((q.g.sm[sp] >> mo) & 1)) || !SPECIES[sp] || SPECIES[sp].npc || !feltLawful(sp, q.p, H)) continue;
+    for (const q of near) for (const sp of all ? FELTW.jig : Object.keys(q.g.sm)){ if ((!all && !((q.g.sm[sp] >> mo) & 1)) || !SPECIES[sp] || SPECIES[sp].npc || SPECIES[sp].ocean || !feltLawful(sp, q.p, H)) continue;
       let v = 0; try { v = density(sp, q.p, H) * price(land, sp, H); } catch (e){ continue; }   // (a block not loaded: leave the ground)
       if (v > bv){ bv = v; best = {f:q.f, n:q.n, sp, p:q.p}; } }
     if (best) return best; }

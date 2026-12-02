@@ -170,7 +170,7 @@ function plan3Derive(o, spots){
 function plan3Apply(o){
   if (isBerth(o.home)) havnHold(o.home);
   if (o.bait && BAITS[o.bait] && S.pgear) S.pgear.baitPref = o.bait;
-  if (o.rig === 'juksa' && o.tackle) S.target = o.tackle === 'kveite' && S.boat.kgear ? 'kveite' : (S.target === 'kveite' ? null : S.target === 'hoyt' ? 'mix' : S.target);   // (AR2: the plan's «Markkroker» is the plain jig, which its search weighs the places for (plan3Take); a boat left on «høyt i sjøen» would bring home under half without the plan saying why)
+  if (o.rig === 'juksa' && o.tackle) S.target = o.tackle === 'kveite' && S.boat.kgear ? 'kveite' : (S.target === 'kveite' ? null : S.target === 'hoyt' || S.target === 'makrell' ? 'mix' : S.target);   // (AR2: the plan's «Markkroker» is the plain jig, which its search weighs the places for (plan3Take); a boat left on «høyt i sjøen» would bring home under half without the plan saying why)
   if (rigOf() !== o.rig){ const w = rigSet(o.rig); if (w) return w[0]; }
   return null;
 }
@@ -242,7 +242,7 @@ const plan3Sig = erf => { const [a, b] = DRP3.sok.sig; return a + (b - a) * clam
 function plan3Take(o, H){
   const kind = p2Kind(o), w = {}, bait = o.bait || (S.pgear && S.pgear.baitPref) || 'makrell';
   if (!kind){ for (const sp of SP){ const f = jigTake(sp, H, o.tackle || 'mark'); if (f > 0) w[sp] = f; } return w; }
-  if (kind === 'teine'){ const sp = potSp(); w[sp] = baitF(bait, sp); return w; }
+  if (kind === 'teine'){ const sp = potSp(); w[sp] = baitF(bait, sp); if (sp === 'krabbe') w.taskekrabbe = baitF(bait, 'krabbe') * TK.q / KC.q; return w; }   // (the brown crab in the same pots, MK2: the plan looks for both)
   const ty = kind === 'garn' ? ((S.pgear && S.pgear.nets[0]) || {}).ty : null, key = kind === 'line' ? 'line:' + (o.lk || 'hyse') : ty && ty !== 'bunn' ? 'garn:' + ty : 'garn', sel = SELQ[key] || {};
   for (const sp in sel) if (sel[sp] > 0) w[sp] = sel[sp] * (kind === 'line' ? baitF(bait, sp) : 1);
   return w;
@@ -254,7 +254,7 @@ function plan3Truth(p, H, take, den){ den = den || density; let v = 0; for (cons
 // so it reads them half a soak ahead
 function plan3See(p, H, tier, take, den, ahead){
   den = den || density; const T = HEAT.tiers[tier] || HEAT.tiers.basic, cs = T.cs, c = {x:(Math.floor(p.x / cs) + 0.5) * cs, y:(Math.floor(p.y / cs) + 0.5) * cs};
-  if (!T.pick){ let v = 0; for (const sp of SP) v += den(sp, c, H); return v; }
+  if (!T.pick){ let v = 0; for (const sp of SP) if (!SPECIES[sp].ocean) v += den(sp, c, H); return v; }   // (not the mackerel: the plan fishes the plain jig, MK1)
   return plan3Truth(c, tier === 'sonar' ? H + (ahead || 0) : H, take, den);
 }
 // a straight hop in clean water (land every 10 m, the depth at the lowest water of the fortnight every 40 m, as plan2LegOk reads a leg)

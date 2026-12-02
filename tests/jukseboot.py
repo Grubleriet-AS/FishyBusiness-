@@ -18,6 +18,15 @@ async def main():
         print(ok(c0['max'] == 3), 'den brukte hurtigsjarken har plass til tre juksamaskiner', c0['max'])
         print(ok(r['type'] == 'hurtigsjark' and r['jukse'] == 3 and r['lv'] == 1), 'lagringen med seks maskiner i trinn 3: tre om bord, trinnet tatt bort', r)
         print(ok(r['cash'] - c0['cash'] == c0['want']), 'trinnet og maskinene over er kjøpt tilbake til det de kostet', r['cash'] - c0['cash'], c0['want'])
+        # (02.12.2026, Julian 27.11.2026) a tier that still gives something: the sjark with eight reels at tier 3 keeps five and the tier, and the
+        # three over go at their price and their tiers once (core/10-gear.js jigAshore); before, the reels went at equipKr, tiers and all,
+        # after jigTierBack had paid their tiers: 318 000 back for 210 000
+        c1 = await pg.evaluate("""() => { S.boat.type = 'sjark'; applyVessel(); S.equip.jukse = 8; S.equip.jukseLv = 3; S.cash = 100000; save();
+          const m = VESSELS.sjark.jukseMax, T = EQUIP.jukseLv.tiers; return {cash:S.cash, max:m, want:(8 - m) * (EQUIP.jukse.price + T[1].kr + T[2].kr)}; }""")
+        await pg.reload(); await pg.wait_for_function("typeof S !== 'undefined' && S && S.boat && S.equip", timeout=120000); await pg.wait_for_timeout(3000)
+        r1 = await pg.evaluate("() => ({type:S.boat.type, jukse:S.equip.jukse, lv:S.equip.jukseLv || 1, cash:S.cash})")
+        print(ok(r1['type'] == 'sjark' and r1['jukse'] == c1['max'] and r1['lv'] == 3), 'sjarken med åtte maskiner i trinn 3: fem om bord, trinnet står', r1, c1['max'])
+        print(ok(r1['cash'] - c1['cash'] == c1['want']), 'de tre over er kjøpt tilbake til det de kostet, trinnene én gang', r1['cash'] - c1['cash'], c1['want'])
         print(ok(not errs), 'ingen sidefeil', errs)
         await br.close()
 asyncio.run(main())
