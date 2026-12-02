@@ -472,8 +472,10 @@ def walls_dressing(A):
     abox(A, x, x + 0.08, y0, y1, z0 - 0.06, z0 - 0.04, C['beam'])
     for ln in range(5):
         lz = z1 - 0.32 - ln * 0.08
-        A.poly([(x + 0.022, y1 - 0.1, lz), (x + 0.022, y1 - 0.1 - rr.uniform(0.4, 0.85), lz), (x + 0.022, y1 - 0.1 - rr.uniform(0.4, 0.85), lz + 0.014), (x + 0.022, y1 - 0.1, lz + 0.014)], C['chalkw'], (1, 0, 0))
-    text(A, 'QUIZ', 0.16, C['chalkw'], (x + 0.023, (y0 + y1) / 2, z1 - 0.16), (0, -1, 0), (0, 0, 1))
+        A.poly([(x + 0.022, y0 + 0.1, lz), (x + 0.022, y0 + 0.1 + rr.uniform(0.4, 0.85), lz), (x + 0.022, y0 + 0.1 + rr.uniform(0.4, 0.85), lz + 0.014), (x + 0.022, y0 + 0.1, lz + 0.014)], C['chalkw'], (1, 0, 0))
+    # (the board faces +x, into the room: seen from there, right is +y. Until 02.12.2026 the word was laid out along -y and read ZIUQ,
+    # and the lines started at the right edge)
+    text(A, 'QUIZ', 0.16, C['chalkw'], (x + 0.023, (y0 + y1) / 2, z1 - 0.16), (0, 1, 0), (0, 0, 1))
     # glass floats in nets on the walls
     for (fx, fy, fz, r, k) in ((X1 - 0.16, 6.9, 2.2, 0.14, 0), (X1 - 0.16, 7.25, 2.05, 0.11, 1), (X0 + 0.16, 0.4, 2.3, 0.12, 2), (-4.4, Y1 - 0.16, 2.35, 0.13, 1), (-4.05, Y1 - 0.16, 2.2, 0.1, 0)):
         sphere_acc(A, (fx, fy, fz), r, C['float'][k], 12, 8)
