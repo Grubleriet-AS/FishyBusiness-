@@ -30,5 +30,7 @@ export default function (t){
   t.ok(pr('lyr', true) === pr('lyr', false), 'en art uten pris for fryst selges som fersk');
   const sild = pr('sild'), mak = K.clsPrice(pt, 'makrell', 0, (Date.UTC(2027, 8, 15) - K.EPOCH) / 36e5, false), sk = pr('snokrabbe');
   // (snow crab: the clusters at the mean of 2024-2026 by month since H3b, 106.5 kr/kg round weight over the season; tests/unit/krabbefabrikk.test.mjs)
-  t.ok(sild > 10 && sild < 15 && mak > 35 && mak < 50 && sk > 95 && sk < 125, `sild ${sild}, makrell i september ${mak}, snøkrabbe ${sk} kr/kg (sluttsedlene 2025; snøkrabben snittet 2024–2026)`);
+  // (the mackerel: the coast fleet's hook price since MK3, steg 189, 02.12.2026, Jonas: «Kystprisen fra sedlene», 30.7 kr in September; the
+  // player's purse seiners have no rig, so the player takes it only on the jig and the harp. Before, the ocean fleet's, 35-50)
+  t.ok(sild > 10 && sild < 15 && mak > 25 && mak < 40 && sk > 95 && sk < 125, `sild ${sild}, makrell i september ${mak}, snøkrabbe ${sk} kr/kg (sluttsedlene 2025; snøkrabben snittet 2024–2026)`);
 }

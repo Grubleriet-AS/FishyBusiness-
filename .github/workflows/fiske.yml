@@ -30,13 +30,13 @@ jobs:
           node-version: '20'
       - run: pip install requests   # tools/mottak/mottak.py fetches the notes; fiske.py reads them with it
       - name: fiske.json
-        run: KYST_FISKE=fiske.json python3 tools/npc/fiske.py
+        run: KYST_FISKE=fiske.json KYST_FISKE_ARTER=fiske-arter.json python3 tools/npc/fiske.py   # (and the species not in the game yet, MK3)
       - name: The checks (the sums against Fiskeridirektoratet's figures, the locations against rules.json, the size)
-        run: cp fiske.json src/data/fiske.json && node tests/unit/run.mjs fiske
+        run: cp fiske.json src/data/fiske.json && cp fiske-arter.json src/data/fiske-arter.json && node tests/unit/run.mjs fiske
       - name: The release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG=fiske-${{ github.run_number }}
-          gh release create "$TAG" fiske.json --target "${{ github.sha }}" --title "Fiske $TAG" \
+          gh release create "$TAG" fiske.json fiske-arter.json --target "${{ github.sha }}" --title "Fiske $TAG" \
             --notes "Fiskeridirektoratets fangstdata (seddel) og uttrekk fra fartøyregisteret (NLOD): fangst per lokasjon, måned, redskap og lengdegruppe, og båtene per kommune (tools/npc/fiske.py), commit ${{ github.sha }}."

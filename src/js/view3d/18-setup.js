@@ -164,9 +164,14 @@
         progStart(TEX_VS, TEX_FS, ['aPos', 'aUV'], 'tekstur'), progStart(WK_VS, WK_FS, ['aPos', 'aW', 'aS'], 'kjølvann'), progStart(SKY_VS, SKY_FS, ['aP'], 'himmel'), progStart(PT_VS, PT_FS, ['aPos', 'aA'], 'punkter')];
       // (the new people's program, FB7: the model program with the bones in its vertex shader, only behind #folk2; #folk2pal=37 in the
       // address forces the small palette, two draw calls a figure)
-      const PGF = FOLK2 ? progStart(LITN_SKIN_VS(FIGNB = Math.min(figNB(), +(/folk2pal=(\d+)/.exec(location.hash) || [0, 99])[1] || 99)), LITN_FS, ['aPos', 'aNor', 'aCol', 'aJ', 'aW'], 'modellbein') : null;
+      // (#folk2bad: a vertex shader that does not compile, so the fallback below can be tested)
+      const PGF = FOLK2 ? progStart((/folk2bad/.test(location.hash) ? 'not glsl;' : '') + LITN_SKIN_VS(FIGNB = Math.min(figNB(), +(/folk2pal=(\d+)/.exec(location.hash) || [0, 99])[1] || 99)), LITN_FS, ['aPos', 'aNor', 'aCol', 'aJ', 'aW'], 'modellbein') : null;
+      // the people's program has a fallback, the figures drawn as before (PRGS null, 12-skiff.js): a device whose driver does not link it
+      // keeps the 3D view (a Samsung Tab S7 FE, Adreno 619 through ANGLE, 02.12.2026: «modellbein link: Assertion failed: GVI && "cannot
+      // compute gv size for oob"» turned the whole 3D view off), and the cloud is told
+      const figEnd = P => { try { return progEnd(P); } catch (e){ if (gl.isContextLost()) throw e; console.warn('3D modellbein: figurene tegnes som før', e.message); if (typeof cloudErr === 'function') cloudErr('3D modellbein lenket ikke, figurene tegnes som før · ' + GPU, 'view3d init', String(e.message || e).slice(0, 300)); return null; } };
       // without the extension each is read at once, in the order they had (a failing one stops the start before the sea, as before)
-      if (!KPSC){ [PL, PT, PRGN, PRGX, PRGW, PK, PP] = PG.map(progEnd); if (PGF) PRGS = progEnd(PGF); }
+      if (!KPSC){ [PL, PT, PRGN, PRGX, PRGW, PK, PP] = PG.map(progEnd); if (PGF) PRGS = figEnd(PGF); }
       WKB = {p:new Float32Array(9000 * 3), w:new Float32Array(9000 * 4), s:new Float32Array(9000), pb:buf(new Float32Array(9000 * 3), gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW), wb:buf(new Float32Array(9000 * 4), gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW), sb:buf(new Float32Array(9000), gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW)}; // the waves read the sea-state texture in the vertex shader where the GPU can (#novtf in the address tries without)
       SST_VS = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 2 && !/novtf/.test(location.hash); SHT_VS = gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 3;   // (the shoal texture, F4: a third unit, else NOSHT and the sea state keeps its two)
       // The sea is the heaviest program, and a phone's driver may refuse to link it with no word why (Adreno 642L, 05.10.2026: «sjø link:
@@ -213,7 +218,7 @@
       try { PSF = PS.basic || PS.far ? PS : await programA('#define NOSST\n' + (PS.mid ? SEA_VS_LITE : SEA_VS), SEAF('#define FAR\n' + SEA_FS), ['aXZ'], 'sjø langt'); }
       catch (e){ if (gl.isContextLost()) throw e; seaWhy.push(e.message); PSF = PS; }
       await glSettle(); seaTryMark(false); goneSet(SEA_GONE, 0); if (seaMidTry){ seaMidMark(false); goneSet(SEA_MIDGONE, 0); }   // the sea came through and the context is still there
-      if (KPSC){ await progWait(PGF ? PG.concat([PGF]) : PG); [PL, PT, PRGN, PRGX, PRGW, PK, PP] = PG.map(progEnd); if (PGF) PRGS = progEnd(PGF); }
+      if (KPSC){ await progWait(PGF ? PG.concat([PGF]) : PG); [PL, PT, PRGN, PRGX, PRGW, PK, PP] = PG.map(progEnd); if (PGF) PRGS = figEnd(PGF); }
       PTS = [PT, null, null];
       if (seaRe){ seaRe = false; seaReSet('ok'); try { localStorage.removeItem(SEA_KEY); } catch (e){}   // the full sea once more came through: level 0 from now on
         if (typeof cloudErr === 'function') cloudErr('3D full sjø på nytt virket, sjønivå 0 · ' + GPU, 'view3d init', ''); }

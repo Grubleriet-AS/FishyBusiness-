@@ -198,12 +198,14 @@ function jobMinute(j, A){
   // the end time was moved from outside (overtime halves what is left, admin's «done now»): the work left follows it
   if (j.until != null && j.uw != null && j.until !== j.uw){ if (j.until <= S.t){ j.wd = j.w; return true; }
     j.wd = j.w - (j.w - j.wd) * clamp((j.until - S.t) / Math.max(1, j.uw - S.t), 0, 1); }
-  const r = jobRate(j, A || []);
+  // (j.wait: nobody on it this minute, so the end moves on with the clock; the strip says it waits instead of counting down ten seconds
+  // and jumping back, ui/phone/01-haill-fiske-service.js jobTick; Discord 02.12.2026)
+  const r = jobRate(j, A || []); if (r > 0) delete j.wait; else j.wait = 1;
   if (r > 0){ j.wd += r; if (j.wd >= j.w - 1e-6) return true; j.h = j.w / r / 60; j.until = S.t + Math.ceil((j.w - j.wd) / r); }
   else j.until = j.until == null ? S.t + Math.ceil((j.w - j.wd) / Math.max(0.5, teamEff(crewAboard(), meAboard(), JOB_SKILL[j.kind] || 'juksa'))) : j.until + 1;   // nobody on it: it waits
   j.uw = j.until; return false;
 }
-function jobWait(j){ if (j.until != null){ j.until += 1; j.uw = j.until; } }
+function jobWait(j){ if (j.until != null){ j.until += 1; j.uw = j.until; } j.wait = 1; }
 const jobLeft = j => { jobW(j); return Math.max(0, j.w - j.wd); };
 const jobDone = j => { jobW(j); return clamp(j.wd / j.w, 0, 1); };
 
