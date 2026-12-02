@@ -748,7 +748,8 @@
     // of the sky dims the sky's light, its steep faces are bare rock and shed their snow, and the snow stays in its gullies (concave)
     'vec2 du=(vW.xz-uDRect.xy)*uDRect.zw;vec4 dt4=texture2D(uDtm,clamp(du,0.0,1.0));float dw=uDOn*step(0.0,du.x)*step(0.0,du.y)*step(du.x,1.0)*step(du.y,1.0)*smoothstep(0.0,0.03,min(min(du.x,du.y),min(1.0-du.x,1.0-du.y)));' +
     'float dAO=1.0;if(dw>0.0){vec3 nd=vec3(dt4.r*2.0-1.0,0.0,dt4.g*2.0-1.0);nd.y=sqrt(max(1.0-dot(nd.xz,nd.xz),0.0));n=normalize(mix(n,nd,dw*0.9));float dst=1.0-nd.y;float dcv=(dt4.a*2.0-1.0)*dw;dAO=mix(1.0,dt4.b,dw);' +
-    'R=max(R,smoothstep(0.25,0.5,dst)*dw*smoothstep(2.0,3.2,h));S*=1.0-smoothstep(0.3,0.5,dst+min(dcv,0.0)*0.4)*dw*0.92;rc*=1.0+dcv*0.3;}' +
+    'float de=(nw(wp*0.0908203+31.0,vec2(372.0))-0.5)*0.16+(nw(wp*0.3500977+17.0,vec2(1434.0))-0.5)*0.08*FD(0.35);float dsx=dst+de;' +
+    'R=max(R,smoothstep(0.3,0.42,dsx)*dw*smoothstep(2.0,3.2,h));S*=1.0-smoothstep(0.33,0.41,dsx+min(dcv,0.0)*0.4)*dw*0.95;rc*=(1.0+dcv*0.3)*(0.85+0.3*(de/0.24+0.5));}' +
     'c=mix(c,rc,R);c=mix(c,sc,S);vec2 uv=(vW.xz-uGRect.xy)*uGRect.zw;float ins=step(0.0,uv.x)*step(0.0,uv.y)*step(uv.x,1.0)*step(uv.y,1.0);float ef=smoothstep(0.0,0.06,min(min(uv.x,uv.y),min(1.0-uv.x,1.0-uv.y)));' +
 'float sand=(1.0-smoothstep(1.2,2.1,h+b1*0.8))*step(0.05,h);c=mix(c,uSand,sand*0.7);' +
     // the tidal zone along the whole coast: rockweed up to about the high water and a pale band of barnacles above it, never under
