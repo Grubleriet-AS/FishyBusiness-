@@ -231,36 +231,42 @@ def part(k, n, out):
     print(f'part {k} of {n}: {len(mine)} tiles, {sum(len(P["tiles"][t]["blocks"]) for t in mine)} blocks', flush=True)
     rep = {'part': k, 'of': n, 'tiles': {}}; T0 = time.time()
     for t in mine:
-        tx, ty = map(int, t.split(',')); t0 = time.time(); R = {'planned': len(P['tiles'][t]['blocks']), 'req': 0, 'mb': 0.0, 'failed': [], 'empty': 0}
-        # the coarse look: the tile at 100 m in one request, so a block with no terrain model under its land (Svalbard, Jan Mayen, abroad)
-        # is not fetched at 5 m
-        C, got, st = window(tx * TILE + E0, N1 - (ty + 1) * TILE, (tx + 1) * TILE + E0, N1 - ty * TILE, 500, 500); R['req'] += 1; R['mb'] += got / 1e6
-        done = []; cells = 0; withdata = 0
-        for bx, by, _ in P['tiles'][t]['blocks']:
-            keep100 = MK[(bx, by)]
-            if C is not None:
-                i, j = bx - tx * 5, by - ty * 5; c = C[j * 100:(j + 1) * 100, i * 100:(i + 1) * 100]
-                if not (np.isfinite(c) & keep100).any(): R['empty'] += 1; cells += int(keep100.sum()) * 100; continue
-            H = None
-            for again in range(2):   # a block that failed its four tries gets two more after a pause, then it is counted and left
-                tb = time.time(); H, got, st = block_heights(bx, by); R['req'] += 1; R['mb'] += got / 1e6; R['s_get'] = R.get('s_get', 0) + time.time() - tb
-                if H is not None: break
-                time.sleep(60)
-            if H is None: R['failed'].append([bx, by, str(st)]); print(f'  block {bx},{by} failed ({st})', flush=True); continue
-            keep = np.repeat(np.repeat(keep100, 10, 0), 10, 1); Tx = texels(H, keep); cells += int(keep.sum())
-            if CFG.get('compare') and Tx is not None and len(rep.setdefault('compare', [])) < CFG['compare']: rep['compare'].append(compare(bx, by, Tx, H))
-            if Tx is None or not (Tx[2] > 0).any(): R['empty'] += 1; continue
-            withdata += int((Tx[2] > 0).sum()); done.append((bx, by, encode_block(Tx)))
-        R['s'] = round(time.time() - t0, 1); R['s_get'] = round(R.get('s_get', 0), 1); R['mb'] = round(R['mb'], 1); R['blocks'] = len(done)
-        R['cover'] = round(withdata / cells, 4) if cells else 0.0   # of the texels the plan keeps, the share with terrain model
-        if done:
-            data = tile_pack(tx, ty, done); fn = f'dtm-{tx}-{ty}-{hashlib.sha256(data).hexdigest()[:12]}.wasm'
-            open(os.path.join(pd, fn), 'wb').write(data); R['file'] = fn; R['bytes'] = len(data)
-        else: R['bytes'] = 0
-        rep['tiles'][t] = R
-        print(t, {q: R[q] for q in ('planned', 'blocks', 'empty', 'cover', 'bytes', 'req', 'mb', 's_get', 's')}, ('FAILED ' + str(R['failed'])) if R['failed'] else '', flush=True)
+        try: tile_part(t, P, MK, pd, rep)
+        except Exception as e:   # one tile that breaks is counted and left, never the part (the next run can take it again)
+            import traceback; traceback.print_exc(); rep['tiles'][t] = {'planned': len(P['tiles'][t]['blocks']), 'req': 0, 'mb': 0.0, 'failed': [['tile', repr(e)[:200]]], 'empty': 0, 'blocks': 0, 'bytes': 0, 'cover': 0.0, 's': 0, 's_get': 0}
+            print(t, 'FAILED', repr(e)[:200], flush=True)
         json.dump(rep, open(os.path.join(out, f'part-{k}.json'), 'w'), indent=0)   # after every tile, so a part cut off keeps what it did
     rep['s'] = round(time.time() - T0); json.dump(rep, open(os.path.join(out, f'part-{k}.json'), 'w'), indent=0); print('part done', rep['s'], 's', flush=True)
+def tile_part(t, P, MK, pd, rep):
+    import numpy as np
+    tx, ty = map(int, t.split(',')); t0 = time.time(); R = {'planned': len(P['tiles'][t]['blocks']), 'req': 0, 'mb': 0.0, 'failed': [], 'empty': 0}
+    # the coarse look: the tile at 100 m in one request, so a block with no terrain model under its land (Svalbard, Jan Mayen, abroad)
+    # is not fetched at 5 m
+    C, got, st = window(tx * TILE + E0, N1 - (ty + 1) * TILE, (tx + 1) * TILE + E0, N1 - ty * TILE, 500, 500); R['req'] += 1; R['mb'] += got / 1e6
+    done = []; cells = 0; withdata = 0
+    for bx, by, _ in P['tiles'][t]['blocks']:
+        keep100 = MK[(bx, by)]
+        if C is not None:
+            i, j = bx - tx * 5, by - ty * 5; c = C[j * 100:(j + 1) * 100, i * 100:(i + 1) * 100]
+            if not (np.isfinite(c) & keep100).any(): R['empty'] += 1; cells += int(keep100.sum()) * 100; continue
+        H = None
+        for again in range(2):   # a block that failed its four tries gets two more after a pause, then it is counted and left
+            tb = time.time(); H, got, st = block_heights(bx, by); R['req'] += 1; R['mb'] += got / 1e6; R['s_get'] = R.get('s_get', 0) + time.time() - tb
+            if H is not None: break
+            time.sleep(60)
+        if H is None: R['failed'].append([bx, by, str(st)]); print(f'  block {bx},{by} failed ({st})', flush=True); continue
+        keep = np.repeat(np.repeat(keep100, 10, 0), 10, 1); Tx = texels(H, keep); cells += int(keep.sum())
+        if CFG.get('compare') and Tx is not None and len(rep.setdefault('compare', [])) < CFG['compare']: rep['compare'].append(compare(bx, by, Tx, H))
+        if Tx is None or not (Tx[2] > 0).any(): R['empty'] += 1; continue
+        withdata += int((Tx[2] > 0).sum()); done.append((bx, by, encode_block(Tx)))
+    R['s'] = round(time.time() - t0, 1); R['s_get'] = round(R.get('s_get', 0), 1); R['mb'] = round(R['mb'], 1); R['blocks'] = len(done)
+    R['cover'] = round(withdata / cells, 4) if cells else 0.0   # of the texels the plan keeps, the share with terrain model
+    if done:
+        data = tile_pack(tx, ty, done); fn = f'dtm-{tx}-{ty}-{hashlib.sha256(data).hexdigest()[:12]}.wasm'
+        open(os.path.join(pd, fn), 'wb').write(data); R['file'] = fn; R['bytes'] = len(data)
+    else: R['bytes'] = 0
+    rep['tiles'][t] = R
+    print(t, {q: R[q] for q in ('planned', 'blocks', 'empty', 'cover', 'bytes', 'req', 'mb', 's_get', 's')}, ('FAILED ' + str(R['failed'])) if R['failed'] else '', flush=True)
 def join(out):
     import glob
     P = json.load(open(os.path.join(out, 'plan.json'))); tiles = {}; secs = []
