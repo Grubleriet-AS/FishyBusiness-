@@ -635,3 +635,6 @@ COVER['tests/kaiut.py'] = ['kaiut']; COVER['src/js/core/07-harbours.js'] = COVER
 
 if __name__ == '__main__':
     main()
+# DTM D1 (steg 185, 02.12.2026): the bake of the detail map from Kartverket's terrain model (tools/map/dtm.py), pure Python, no browser.
+# On lines of their own for the merges
+LITE += ['dtmbake']; COVER['tools/map/dtm.py'] = ['dtmbake']; COVER['tests/dtmbake.py'] = ['dtmbake']
