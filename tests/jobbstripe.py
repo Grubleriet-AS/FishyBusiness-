@@ -93,6 +93,18 @@ async def run(p, vw, vh):
     await pg.evaluate("(() => { const j = S.jobs.find(j => j.kind === 'last'); j.until += 7; j.h = j.h * 1.37; })()"); await pg.wait_for_timeout(1500)
     c = json.loads(await J("{mark:!!(document.querySelector('#drawerBody .jstrip') || {}).__mark, k:[...document.querySelectorAll('#drawerBody .js-row.run .js-k')].map(e => e.textContent), want:'ferdig kl. ' + hm(S.jobs.find(j => j.kind === 'last').until / 60)}"))
     check(a['n'] == 3 and a['crew'] and c['mark'] and c['want'] in c['k'], tag + ': mannskapets jobb flytter ferdigtida: stripa følger uten at siden tegnes på nytt', [a, c])
+    # Discord 02.12.2026: (a) nobody on the job (core/13-work.js j.wait, here with nobody able to work: jobRate 0): the time stands and the
+    # strip says it waits, instead of counting down ten seconds and jumping back; (b) the freight in the queue holds her at the quay for
+    # «Kjør dit» too (05f-turer.js turSail, 08-actions.js jobsHold), as for «Start»: before, the loading and landing went to sea with her
+    await pg.evaluate("window.__jr = jobRate; jobRate = () => 0; null"); await pg.wait_for_timeout(11000)
+    rd = lambda: J("(() => { const r = [...document.querySelectorAll('#drawerBody .js-row.run')].find(x => x.dataset.k === 'last'); return r ? {t:r.querySelector('.js-t').textContent, k:r.querySelector('.js-k').textContent, wait:r.classList.contains('wait'), j:!!S.jobs.find(j => j.kind === 'last').wait} : null; })()")
+    a1 = json.loads(await rd()); await pg.wait_for_timeout(4000); a2 = json.loads(await rd())
+    check(a1 and a2 and a1['j'] and a1['wait'] and a1['k'].startswith('venter') and a1['t'] == a2['t'], tag + ': ingen på jobben: tida står og stripa sier at den venter', [a1, a2])
+    await pg.screenshot(path='jobbstripe-%s-venter.png' % tag)
+    await pg.evaluate("jobRate = window.__jr; null")
+    # (the way itself is not what is tested: a fixed one, so only the queue can hold her)
+    went = await pg.evaluate("(() => { const lr = leiaRoute; leiaRoute = async (a, e) => ({wps:[a, e]}); const p = {x:S.boat.pos.x + 0.5, y:S.boat.pos.y}; return turSail(p, null).then(r => { leiaRoute = lr; return [r, S.boat.status]; }); })()")
+    check(went == [False, 'port'], tag + ': lasta i køen: «Kjør dit» går ikke fra kaia', went)
     await pg.evaluate("S.jobs = S.jobs.filter(j => j.kind !== 'last')"); await pg.evaluate("DOCK.open('verksted')"); await pg.wait_for_timeout(400)
     box = json.loads(await J("{hud:document.getElementById('hud').textContent, done:hm(jobsDone() / 60), strip:[...document.querySelectorAll('#drawerBody .js-row.run .js-k')].map(e => e.textContent)}"))
     check(box['done'] in box['hud'] and any(box['done'] in x for x in box['strip']), tag + ': «ferdig kl.» i stripa er den samme som i statusboksen (' + box['done'] + ')', box)

@@ -27,6 +27,14 @@ const FDIR_TOT = {
          krabbe: 3780, kongekrabbe: 2391, sild: 258730, makrell: 156234, snokrabbe: 13431},
 };
 
+// the species not in the game yet (src/data/fiske-arter.json, MK3, steg 189), from the same table F.06.002 (hentet 02.12.2026), tonnes:
+// hummer 0520014, sjøkreps 0520013, breiflabb 0320091, leppefisk 0303001-0303008, brisling 0110001 and 0110002 (kystbrisling),
+// havbrisling 0109001
+const FDIR_X = {
+  2024: {hummer: 57, sjokreps: 724, breiflabb: 6238, leppefisk: 499, brisling: 1871, havbrisling: 735},
+  2025: {hummer: 71, sjokreps: 811, breiflabb: 5643, leppefisk: 281, brisling: 1452, havbrisling: 9935},
+};
+
 export default function (t){
   const file = join(SRC, 'fiske.json'), F = JSON.parse(readFileSync(file, 'utf8')), M = F.meta;
   const R = JSON.parse(readFileSync(join(SRC, 'rules.json'), 'utf8'));
@@ -94,4 +102,36 @@ export default function (t){
     `snok: ${F.snok.lok.length} lokasjoner med kilo og landinger per måned, ingen fartøy`);
   t.ok(Object.values(F.kn).every(n => /^[A-ZÆØÅa-zæøåáčđŋšŧžÁČĐŊŠŦŽ .'-]+$/.test(n)) && Object.keys(F.kn).every(k => k in F.kom), 'kn er bare kommunenavn for kommunene i kom');
   t.ok(!/[A-ZÆØÅ]{1,2} ?\d{4}[A-ZÆØÅ]{1,2}\b|Fartøynavn|Mottaker/.test(readFileSync(file, 'utf8')), 'ingen registreringsmerker eller fartøy- og kjøperfelt i fila');
+
+  // (MK3) the species not in the game yet: a file of their own that the page does not include (03f-fiske.js counts the landings of every
+  // species in fiske.json sp as the effort of a location, so they would move the game's fish); the same format, checked the same way
+  const xf = join(SRC, 'fiske-arter.json'), X = JSON.parse(readFileSync(xf, 'utf8')), XM = X.meta, xkb = statSync(xf).size / 1000;
+  t.eq(Object.keys(X).sort(), ['meta', 'sp'], 'fiske-arter.json har bare meta og sp');
+  t.eq(Object.keys(X.sp), ['hummer', 'leppefisk', 'sjokreps', 'breiflabb', 'brisling', 'havbrisling'], 'fiske-arter.json: hummer, leppefisk, sjøkreps, breiflabb, brisling og havbrisling');
+  t.ok(xkb < 80, `fiske-arter.json er under 80 kB (${xkb.toFixed(0)} kB)`);
+  t.ok(Object.keys(X.sp).every(s => !(s in F.sp)), 'ingen av dem står i fiske.json sp (spillets arter og tetthet er urørt)');
+  const page = [readFileSync(join(SRC, '..', 'index.html'), 'utf8'), ...['03f-fiske.js', '03g-trykk.js'].map(f => readFileSync(join(SRC, '..', 'js', 'core', f), 'utf8'))].join('\n');
+  t.ok(!page.includes('fiske-arter'), 'fiske-arter.json er ikke i siden ennå (en fase som tar en art inn i spillet, tar den med)');
+  t.eq(XM.years, M.years, 'samme år som fiske.json');
+  for (const y of XM.years){ const ref = FDIR_X[y]; if (!ref){ t.note(`ingen årstall for de nye artene i testen for ${y}: legg dem inn fra tabell F.06.002`); continue; }
+    for (const [s, tonnes] of Object.entries(ref)){ const got = (XM.tot[s] || {})[y] / 1000;
+      t.ok(Math.abs(got / tonnes - 1) <= TOL, `${s} ${y}: ${Math.round(got)} t mot Fiskeridirektoratets årstall ${tonnes} t (±${TOL * 100} %)`); } }
+  for (const s of Object.keys(X.sp)){
+    const o = X.sp[s]; let kg = 0, bad = 0;
+    for (const tab of ['k', 'h']) for (const [a, ms] of o[tab]){
+      if (ms.length !== 12 || !(a >= 0 && a < (tab === 'k' ? XM.lok : XM.hom).length)) bad++;
+      for (const c of ms){ if (c.length % 3) bad++; for (let i = 0; i < c.length; i += 3){ kg += c[i + 1]; if (c[i] < 0 || c[i] >= 54 || c[i + 2] < 1) bad++; } } }
+    const want = Object.values(XM.tot[s]).reduce((a, b) => a + b, 0);
+    t.ok(want > 0 && Math.abs(kg / want - 1) < 0.002, `${s}: cellene summerer til totalen (${Math.round(kg / 1000)} mot ${Math.round(want / 1000)} t over ${XM.ny} år)`);
+    t.eq(bad, 0, `${s}: alle celler har område, 12 måneder, redskap × 6 + lengde og minst én landing`);
+    // the small cells joined into «blandet» (gear 8) keep the place and month but lose the gear: few enough that teine and trawl can be told apart
+    let mix = 0; for (const tab of ['k', 'h']) for (const [, ms] of o[tab]) for (const c of ms) for (let i = 0; i < c.length; i += 3) if (Math.floor(c[i] / 6) === 8) mix += c[i + 1];
+    t.ok(mix / kg < 0.1, `${s}: ${Math.round(mix / kg * 100)} % av kiloene i «blandet» (under 10 %)`); }
+  t.eq(XM.lok.filter(c => !lok.has(c)), [], 'fiske-arter.json: alle lokasjonene finnes i rules.json');
+  t.eq(XM.hom.filter(c => !hom.has(c) && !M.homOut.includes(c) && c !== '99'), [], 'fiske-arter.json: alle hovedområdene finnes i rules.json eller utenfor den som i fiske.json');
+  // the prices from the notes (boats under 28 m): lobster and wrasse dear, the coastal sprat cheap; the wrasse sold by the piece
+  t.ok(XM.kr.hummer[2025] > 200 && XM.kr.sjokreps[2025] > 100 && XM.kr.breiflabb[2025] > 20 && XM.kr.brisling[2025] > 5 && XM.kr.brisling[2025] < 30,
+    `prisene per kilo fra sedlene (2025: hummer ${XM.kr.hummer[2025]}, sjøkreps ${XM.kr.sjokreps[2025]}, breiflabb ${XM.kr.breiflabb[2025]}, brisling ${XM.kr.brisling[2025]} kr)`);
+  t.ok(XM.krs.leppefisk[2025] > 5 && XM.krs.leppefisk[2025] < 50 && Object.keys(XM.art.leppefisk).includes('Grønngylt'), `leppefisken selges per stykk (${XM.krs.leppefisk[2025]} kr i 2025), grønngylt med`);
+  t.ok(!/[A-ZÆØÅ]{1,2} ?\d{4}[A-ZÆØÅ]{1,2}\b|Fartøynavn|Mottaker/.test(readFileSync(xf, 'utf8')), 'fiske-arter.json: ingen registreringsmerker eller fartøy- og kjøperfelt');
 }
