@@ -7039,3 +7039,13 @@
 2026-12-01 21:51	ccr-2ec8dc79-padlft	53ebf540+	boottest	OK	40	lite	samtidig	
 2026-12-01 22:04	ccr-2ec8dc79-padlft	53ebf540+	sportest	FEIL	775	3d	alene	FEIL the map and the 3D view shown go in the trace  ["k:sportestgo", "telefon:home", "telefon:innst", "telefon-lukk", "k:sportestdk", "dokk:utstyrb", "dokk-lukk
 2026-12-01 22:29	ccr-2ec8dc79-padlft	d810efe0	sportest	FEIL	900	3d	alene	FEIL the phone's page (Innstillinger) and closing the phone go in the trace  ["?", "k:?", "telefon:?", "k:rep", "k:?", "k:sportestgo", "telefon:home", "telefon:
+2026-12-01 23:02	ccr-2ec8dc79-padlft	e8393161+	guesttest	OK	121	lite	samtidig	
+2026-12-01 23:02	ccr-2ec8dc79-padlft	e8393161+	cloudtest	OK	67	lite	samtidig	
+2026-12-01 23:03	ccr-2ec8dc79-padlft	e8393161+	synctest	FEIL	122	lite	samtidig	FEIL with the phone silent (screen off), the tablet takes the game back by itself, without a card {"s": {"held": false, "wait": false, "gate": false, "ready": t
+2026-12-01 23:03	ccr-2ec8dc79-padlft	e8393161+	admintest	OK	16	lite	samtidig	
+2026-12-01 23:03	ccr-2ec8dc79-padlft	e8393161+	boottest	OK	45	lite	samtidig	
+2026-12-01 23:07	ccr-2ec8dc79-padlft	e8393161+	bootgtest	OK	207	lite	samtidig	
+2026-12-01 23:07	ccr-2ec8dc79-padlft	e8393161+	hoppskytest	OK	157	lite	samtidig	
+2026-12-01 23:29	ccr-2ec8dc79-padlft	e8393161+	tut	OK	1346	lite	alene	
+2026-12-02 00:21	ccr-2ec8dc79-padlft	05b92034	admintest	OK	16	lite	alene	
+2026-12-02 00:45	ccr-2ec8dc79-padlft	05b92034	tut	OK	1444	lite	alene	
