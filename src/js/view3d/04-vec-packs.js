@@ -256,9 +256,27 @@
       mapLoad(pk).then(() => { pk.want3d = false; if (FINU) staleOver(pk); }, e => { pk.want3d = false; console.error(e); });
     }
   }
+  // The detail map's packs (DTM D2, steg 186, 02.12.2026; 'dtm', one a 10 km block, 0.7 MB on the median): asked for within DTMV km
+  // of the boat on High and Ultra only (Jonas' choice B1), on the same terms as the fine ground: a level chosen by hand counts at once,
+  // 'auto' must have held High for 30 s. Nothing is unpacked here (the 3D window of D3 does that), and nothing is let go when the level
+  // falls: the packs are small, and mapFetch keeps them in IndexedDB as the others. «#dtm0» asks for none. Every 2 s, as stream3d
+  const DTM0 = /dtm0/.test(location.hash), DTMV = 6;
+  let dtmT = -1e9, dtmHeld = 0;
+  function dtmStream(){
+    const now = performance.now(); if (now - dtmT < 2000) return; const dt = Math.min(4, (now - dtmT) / 1000); dtmT = now;
+    if (DTM0 || !MAPD.L.dtm) return;
+    const hand = qualSet() !== 'auto' || QUAL.fix;   // (qualSet first, as finStream: a level just chosen is in QUAL.lvl before it is read)
+    dtmHeld = QUAL.lvl >= 2 ? dtmHeld + dt : 0;
+    if (!(QUAL.lvl >= 2 && (dtmHeld >= 30 || hand))) return;
+    const x = bv.x / 1000, z = bv.z / 1000;
+    for (const pk of mapPacksIn('dtm', x - DTMV, z - DTMV, x + DTMV, z + DTMV)){
+      if (pk.buf || pk.want3d) continue; pk.want3d = true;
+      mapLoad(pk).then(() => { pk.want3d = false; }, e => { pk.want3d = false; console.error(e); });
+    }
+  }
   function updateNear(){
     SLICE_END = performance.now() + meshSlice();
-    berthPits(); npcPits(); stream3d(); finStream(); nearWanted(); fineWanted(); updateMid(); updateFar(); if (GJOB) groundStep(); meshStep(); if (RCQ.length) recolorStep(); tileStep(); if (LMJOB) lmStep();   // the near mesh first when more than one is due
+    berthPits(); npcPits(); stream3d(); finStream(); dtmStream(); nearWanted(); fineWanted(); updateMid(); updateFar(); if (GJOB) groundStep(); meshStep(); if (RCQ.length) recolorStep(); tileStep(); if (LMJOB) lmStep();   // the near mesh first when more than one is due
   }
   function nearWanted(){
     const span = QUAL.near[QUAL.lvl][cam.dist > 1200 ? 1 : 0], snap = span / 10, cx = Math.round(bv.x / snap) * snap, cz = Math.round(bv.z / snap) * snap;

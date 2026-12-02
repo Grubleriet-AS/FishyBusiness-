@@ -59,6 +59,13 @@ export default function (t){
   t.ok(!K.radarSeesTarget('radar', {x:0, y:0}, {p:{x:0, y:-6}, L:10}, 1, () => false), 'utenfor rekkevidden for en båt på 10 m');
   t.ok(K.radarSeesTarget('radar', {x:0, y:0}, {p:{x:0, y:-3}, L:10}, 1, q => Math.hypot(q.x, q.y + 3) < 0.05), 'kaia hun ligger ved (de siste 60 m) skygger ikke');
 
+  // ---- the seabird flocks on the radar (steg 182): the open array sees them further than the dome, the big ones a little further ----
+  const fl = (x, y, n) => ({id:'f' + x + y, p:{x, y}, n, str:0.5});
+  const FL = [fl(0, -3, 40), fl(0, -8, 40), fl(0, -10.5, 120)];
+  t.eq(K.radarFlocks('radar', {x:0, y:0}, FL, null, 1).map(f => f.id), ['f0-3'], 'kuppelen ser flokken på 3 km, ikke de på 8 og 10,5 km (2,5 nm)');
+  t.eq(K.radarFlocks('radarA', {x:0, y:0}, FL, null, 1).length, 3, 'den åpne antennen ser alle tre (6 nm, den store flokken lenger)');
+  t.eq(K.radarFlocks('radarA', {x:0, y:0}, FL, () => 2, 1).length, 0, 'bak land: ingen');
+
   // ---- rule 19 e: without the radar a fog signal ahead slows her; with it only when the plot shows a risk ----
   const Rp = (cpa, rng, lim = 120) => ({cpa, rng, lim});
   t.ok(K.sjvE19Hit(Rp(140, 2000), true, false), 'uten radar: tåkesignal forut og CPA 140 m (over grensa 120): minste styrefart');

@@ -42,6 +42,29 @@ def fetch_ramme(tag):
             os.replace(f + '.part', f)
         with tarfile.open(f) as t: t.extractall(d, filter='data')
     return os.path.join(d, 'ramme')
+# the detail map from Kartverket's terrain model (steg 185-186, DTM D1-D2; tools/map/dtm.py, .github/workflows/dtm.yml): the dtm- release
+# kart-release.json pins as "dtm" (no newest-tag fallback: a layout the code does not know never reaches a build), its manifest and its
+# tars unpacked into out/release/<tag>/ (packs/dtm-bx-by-<hash>.wasm, one a 10 km block); None when nothing is pinned. game.py puts the
+# packs and the layer in the build's map
+def dtm_tag(): return json.load(open(PIN)).get('dtm') if os.path.exists(PIN) else None
+def fetch_dtm():
+    tag = dtm_tag()
+    if not tag: return None
+    d = os.path.join(OUT, tag); os.makedirs(d, exist_ok=True); mf = os.path.join(d, 'manifest.json')
+    def get(name, to):
+        if os.path.exists(to): return
+        r = requests.get(f'https://github.com/{REPO}/releases/download/{tag}/{name}', timeout=900, stream=True); r.raise_for_status()
+        with open(to + '.part', 'wb') as o:
+            for c in r.iter_content(1 << 20): o.write(c)
+        os.replace(to + '.part', to)
+    get('manifest.json', mf); man = json.load(open(mf))
+    for t in sorted({p['tar'] for p in man['packs']}):
+        f = os.path.join(d, t); done = f + '.done'
+        if os.path.exists(done): continue
+        get(t, f)
+        with tarfile.open(f) as tf: tf.extractall(d, filter='data')
+        os.remove(f); open(done, 'w').close()   # (the tar is 1.4 GB; the packs it held are kept, the tar is not)
+    return d
 def fetch(tag):
     d = os.path.join(OUT, tag); os.makedirs(d, exist_ok=True)
     for name in ('game', 'lite'):
@@ -60,5 +83,5 @@ def fetch(tag):
 if __name__ == '__main__':
     tag = sys.argv[1] if len(sys.argv) > 1 else pinned()
     if not tag: sys.exit('no kart- release yet')
-    dd = fetch(tag); man = json.load(open(os.path.join(dd, 'manifest.json'))); mk = marks(); rd = fetch_ramme(tag)
-    print(json.dumps({'tag': tag, 'dir': dd, 'packs': len(man['packs']), 'mb': round(sum(p['bytes'] for p in man['packs']) / 1e6, 1), 'marks': mk, 'ramme': rd}))
+    dd = fetch(tag); man = json.load(open(os.path.join(dd, 'manifest.json'))); mk = marks(); rd = fetch_ramme(tag); dt = fetch_dtm()
+    print(json.dumps({'tag': tag, 'dir': dd, 'packs': len(man['packs']), 'mb': round(sum(p['bytes'] for p in man['packs']) / 1e6, 1), 'marks': mk, 'ramme': rd, 'dtm': dt}))

@@ -172,36 +172,36 @@ THE SEA MARKS ALONG THE WHOLE COAST (05.10.2026; Jonas: «Sjømerker må ordnes 
   - 129 `feltShapesFrom(bytes)`
   - 142 `feltShape(f)`
 
-## `src/js/core/02-species-gear.js` (507 linjer)
+## `src/js/core/02-species-gear.js` (510 linjer)
 
 Placeholder prices (NOK/kg, grade A) – to be tuned
 
-- **133** the minimum sizes (steg 59, 10.11.2026; Jonas 07.11.2026, valg 3 A: «etter § 47 med sonene»). Høstingsforskriften § 47 as read
-  - 146 `lwKg(sp, cm)`
-  - 150 `minZone(p)`
-  - 153 `min47Cm(sp, p)`
-  - 161 `minKgAt(sp, p)`
-  - 165 `letGo(sp, w, p, H)`
-- **166** vessels, equipment, crew
-  - 324 `fuelWeek(w)`
-  - 326 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
-  - 418 `equipFits(k, type)`
-- **419** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
-  - 423 `upgSum(...p)`
-  - 428 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 432 `equipTier(k, eq, type)`
-  - 436 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 442 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 447 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 453 `knifeX(eq, type)`
-  - 454 `hookX(f, eq, type)`
-  - 457 `jigSlip(eq, type)`
-  - 460 `fuelBase(v, vmax, planing)`
-  - 461 `fuelKOf(V)`
-  - 463 `vesselDerive(V)`
-  - 476 `reqOf(V)`
-  - 482 `reqFill(eq, type)`
-  - 500 `lsaOf(V)`
+- **136** the minimum sizes (steg 59, 10.11.2026; Jonas 07.11.2026, valg 3 A: «etter § 47 med sonene»). Høstingsforskriften § 47 as read
+  - 149 `lwKg(sp, cm)`
+  - 153 `minZone(p)`
+  - 156 `min47Cm(sp, p)`
+  - 164 `minKgAt(sp, p)`
+  - 168 `letGo(sp, w, p, H)`
+- **169** vessels, equipment, crew
+  - 327 `fuelWeek(w)`
+  - 329 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
+  - 421 `equipFits(k, type)`
+- **422** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
+  - 426 `upgSum(...p)`
+  - 431 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 435 `equipTier(k, eq, type)`
+  - 439 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 445 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 450 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 456 `knifeX(eq, type)`
+  - 457 `hookX(f, eq, type)`
+  - 460 `jigSlip(eq, type)`
+  - 463 `fuelBase(v, vmax, planing)`
+  - 464 `fuelKOf(V)`
+  - 466 `vesselDerive(V)`
+  - 479 `reqOf(V)`
+  - 485 `reqFill(eq, type)`
+  - 503 `lsaOf(V)`
 
 ## `src/js/core/03-simulation.js` (1672 linjer)
 
@@ -2353,22 +2353,35 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 128 `heatAt(p)`
   - 131 `schoolDrift(sp, p, H)`
 
-## `src/js/core/12r-radar.js` (108 linjer)
+## `src/js/core/12r-radar.js` (123 linjer)
 
 ---------- the radar (steg 181, docs/planer/radar.md) ----------
 
 - **1** the radar (steg 181, docs/planer/radar.md)
-  - 27 `radarKind(eq, type)`
-  - 36 `radarHorizonKm(h, ht)`
-  - 39 `radarSeesKm(k, L)`
-  - 44 `radarRangeKm(k)`
-  - 49 `radarSpoke(p, a, rk, land)`
-  - 64 `radarTargets(A, list, k, shadowAt, gs)`
-  - 81 `radarSeesTarget(k, p, n, gs, land)`
-  - 90 `radarLandCore(q)`
-  - 96 `radarDanger(t, win)`
-  - 101 `sjvE19Hit(R, heard, radar)`
-  - 107 `sjvSeenSafeM(seenKm, k)`
+  - 30 `radarKind(eq, type)`
+  - 39 `radarHorizonKm(h, ht)`
+  - 42 `radarSeesKm(k, L)`
+  - 47 `radarRangeKm(k)`
+  - 52 `radarSpoke(p, a, rk, land)`
+  - 67 `radarTargets(A, list, k, shadowAt, gs)`
+  - 84 `radarSeesTarget(k, p, n, gs, land)`
+  - 93 `radarLandCore(q)`
+  - 100 `radarFlocks(k, p, flocks, shadowAt, gs)`
+  - 111 `radarDanger(t, win)`
+  - 116 `sjvE19Hit(R, heard, radar)`
+  - 122 `sjvSeenSafeM(seenKm, k)`
+
+## `src/js/core/12s-fugl.js` (114 linjer)
+
+---------- the seabird feeding flocks (steg 182, docs/planer/radar.md R2) ----------
+
+- **1** the seabird feeding flocks (steg 182, docs/planer/radar.md R2)
+  - 29 `fuglFood(p, H, den)`
+  - 40 `fuglMix(mo, lat, lon)`
+  - 61 `fuglFlocks(p, H, r, den)`
+  - 87 `fuglSpot(key, id, k, i, j, t0, den)`
+  - 97 `fuglStr(key, c0, t0, den)`
+  - 108 `fuglCount(f)`
 
 ## `src/js/core/13-work.js` (499 linjer)
 
@@ -3056,21 +3069,21 @@ The operations plan on the chart plotter (Driftsplan 3, DP3-3, 16.11.2026, docs/
   - 104 `heatBar(steps)`
   - 113 `heatBox(on)`
 
-## `src/js/ui/03h-radar.js` (176 linjer)
+## `src/js/ui/03h-radar.js` (197 linjer)
 
 ---------- the radar picture on the chart plotter (steg 181; the radar itself: core/12r-radar.js, docs/planer/radar.md) ----------
 
 - **1** the radar picture on the chart plotter (steg 181; the radar itself: core/12r-radar.js, docs/planer/radar.md)
-  - 24 `radarShown()`
-  - 35 `radarLook(i, p, k)`
-  - 40 `radarShadow(b)`
-  - 45 `radarHalf(k)`
-  - 48 `radarDrawSpoke(i, k, T)`
-  - 71 `radarRebuild(p, k, pxk)`
-  - 80 `radarRebuildStep(k, m)`
-  - 87 `radarClear()`
-  - 90 `radarFrame(now)`
-  - 170 `radarPaint()`
+  - 25 `radarShown()`
+  - 36 `radarLook(i, p, k)`
+  - 41 `radarShadow(b)`
+  - 46 `radarHalf(k)`
+  - 49 `radarDrawSpoke(i, k, T)`
+  - 72 `radarRebuild(p, k, pxk)`
+  - 81 `radarRebuildStep(k, m)`
+  - 88 `radarClear()`
+  - 91 `radarFrame(now)`
+  - 191 `radarPaint()`
 
 ## `src/js/ui/03d-setmode.js` (92 linjer)
 
@@ -3289,12 +3302,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1915 linjer)
+## `src/js/ui/phone/07-patch.js` (1918 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1903 `patch()`
+  - 1906 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -5274,26 +5287,33 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 276 `buildLabels()`
   - 277 `resize()`
 
-## `src/js/view3d/19-wildlife-npc.js` (200 linjer)
+## `src/js/view3d/19-wildlife-npc.js` (367 linjer)
 
 ---------- wildlife ----------
 
 - **1** wildlife
   - 2 `bodyLoft(m, L, R, prof, col, belly, y0)`
   - 6 `buildWild()`
-  - 33 `wildSpawn(t)`
-  - 47 `blow(x, y, z)`
-  - 48 `drawWild(eye, t, dt, M0)`
-  - 102 `drawBlows(VP, eye, dt)`
-- **112** other vessels
-  - 113 `shipHull(m, L, B, D, F, hull, bottom, deck)`
-  - 120 `windows(m, x0, x1, y, z, h, col, sideX)`
-  - 121 `buildNPC()`
-  - 151 `pvm(t, liv)`
-  - 165 `pvmHull(t, liv, tier)`
-  - 176 `ownTier(t, M)`
-  - 184 `personMesh(kind, look, key)`
-  - 196 `people()`
+  - 47 `wildSpawn(t)`
+  - 61 `blow(x, y, z)`
+  - 62 `drawWild(eye, t, dt, M0)`
+- **116** the seabird feeding flocks (steg 182; core/12s-fugl.js says where and when, this draws the birds)
+  - 129 `flkSplash(x, y, z, k, up)`
+  - 133 `flkBird(K, R, Mb, a1, a2, sw)`
+  - 141 `flkWings(t, f, hz, amp, on, ph)`
+  - 148 `flkPose(sp, f, i, c, R, t)`
+  - 217 `drawFlocks(eye, t, dt, H, VP)`
+  - 260 `drawFlockSplash(VP, eye, dt)`
+  - 269 `drawBlows(VP, eye, dt)`
+- **279** other vessels
+  - 280 `shipHull(m, L, B, D, F, hull, bottom, deck)`
+  - 287 `windows(m, x0, x1, y, z, h, col, sideX)`
+  - 288 `buildNPC()`
+  - 318 `pvm(t, liv)`
+  - 332 `pvmHull(t, liv, tier)`
+  - 343 `ownTier(t, M)`
+  - 351 `personMesh(kind, look, key)`
+  - 363 `people()`
 
 ## `src/js/view3d/20-trawl-seine.js` (608 linjer)
 
@@ -5437,7 +5457,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 664 `drawEffects(VP, eye, BM, dt, t)`
   - 802 `updateLabels(VP, eye, W, Hh)`
 
-## `src/js/view3d/25-controls.js` (289 linjer)
+## `src/js/view3d/25-controls.js` (291 linjer)
 
 ---------- controls ----------
 
