@@ -7186,3 +7186,7 @@
 2026-12-02 16:48	ccr-5e1ba2f4-pusvyd	2154b25+	unittest	OK	378	3d	alene	
 2026-12-02 16:52	ccr-5e1ba2f4-pusvyd	c84aab2	haultest	OK	203	3d	alene	
 2026-12-02 16:53	ccr-5e1ba2f4-pusvyd	c84aab2	dbg23o	OK	88	3d	alene	
+2026-12-02 17:27	ccr-013bxxie-183	ddb1f6f	radartest	OK	360	lite	samtidig	
+2026-12-02 17:27	ccr-013bxxie-183	ddb1f6f	geartest	FEIL	26	lite	samtidig	FEIL king crab: all of it is kept (J-138-2026 § 5) and sorted by sex, weight and damage into Fiskesalgslaget’s classes
+2026-12-02 17:27	ccr-013bxxie-183	ddb1f6f	trip2	OK	11	lite	samtidig	
+2026-12-02 17:30	ccr-013bxxie-183	ddb1f6f	geartest	OK	25	lite	alene	
