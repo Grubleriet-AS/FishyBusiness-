@@ -86,9 +86,12 @@ const SPECIES = {
   // k: the player's scale (no other part of the game reads the mackerel's density): the best quarter of the places within 20 km of
   // Egersund in August, one hand with the harp, about 195 kg an hour, so a day of eight hours is the landing notes' kilos per landing on
   // the jig for boats under 11 m there (Rogaland, fiske.json 2024-2025: 1 556 kg in August, 1 961 in September). jig: what the plain jig
-  // takes of it (feathers and pilk for cod, some mackerel when it stands there; the game's own figure)
+  // takes of it (feathers and pilk for cod, some mackerel when it stands there; the game's own figure). pm (MK3, steg 189, 02.12.2026;
+  // Jonas: «Kystprisen fra sedlene»): the coast fleet's price, the landing notes 2025 for boats under 28 m (Fangstverdi over Rundvekt), on
+  // the jig and line in the months they landed 5 t or more (June-November), else all their gears; before, the ocean fleet's (28 m and
+  // over: 14.5 kr in June-July, 37-48 in August-October), which paid about 35 % too much in the jig's season
   makrell:{no:'Makrell', en:'Mackerel', ocean:true, whole:true, nostk:true, jig:0.15, k:0.29, base:1, prod:0.5, dep:[40, 1.4], av:[1,1,1,1,1,1,1,1,1,1,1,1],
-    pm:[27.7,27.5,23.2,18.9,14.5,14.7,14.4,37.4,42.1,48.2,41.4,34.5], sig:0.05, size:[0.45, 0.25], minKg:0, uh:1, cls:[[0, 14.4, 'Makrell']], ref:0},
+    pm:[19.7,24.1,20.0,42.8,26.7,27.1,23.4,26.2,30.7,38.0,38.2,43.5], sig:0.05, size:[0.45, 0.25], minKg:0, uh:1, cls:[[0, 14.4, 'Makrell']], ref:0},
   // (H3a of docs/planer/havsteget-h3-snokrabbe.md, 06.11.2026) the snow crab is fished by the player's snow crab vessel too: lic names
   // the permit that may take it (the pots' catch, 10d-snokrabbe.js, not the jig or the fish guide, so it stays npc and last in ALLSP);
   // stk its own stock layer (S.sstk, stkK its size against the fish's). Each crab is drawn with sex, carapace width and weight (SNOC), so
