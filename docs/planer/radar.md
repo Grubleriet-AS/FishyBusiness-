@@ -27,3 +27,27 @@ Forskrift om forebygging av sammenstøt på sjøen (sjøveisreglene), FOR-1975-1
 - **Bryteren skjuler bildet, ikke radaren.** Autonav bruker radaren også når bildet er av. Snus ved å la `radarOn()` lese `S.settings.radar`.
 - **Radaren i tåke, besvart av Jonas 01.12.2026: «A: Som nå».** Målingen i R1 viste at radaren gir lite i tåke, fordi Autonav også uten radar kjenner båtene i tåka (viker tidlig, kjenner CPA). Valgt: uten radar er alt som før; radaren gir bildet, ARPA-varselet og det lille i tåke (19 e bare ved reell fare, viker på 2,4 km). Ikke valgt: B (uten radar blind i tåke, alle båter) og C (B bare der radar passer).
 - **Uten radar er alt som før.** Ingen ny straff for båter uten radar (trebåten og de åpne båtene kan ikke ha kuppel). Radaren gir bare fordel.
+
+## Kildene for fuglene (R2, 01.12.2026)
+
+Hentet av en forskningsagent fra søkemotorens sammendrag; fulltekstene hos `cob.silverchair.com` og `www.mun.ca` var stengt i øktas nettverk, så tallene derfra er ikke lest i fulltekst.
+
+- **Havsule:** 87–100 cm, vingespenn 170–180 cm, hvit med svarte vingespisser og gulbeige hode og nakke; unge gråbrune med hvite prikker til 4–5 år (en.wikipedia.org/wiki/Northern_gannet, allaboutbirds.org). Hekker på ni steder fra Runde nordover, egg i slutten av mars, ungene ut tidlig i september (snl.no/havsule, NINA oppdragsmelding 241); sprer seg vidt sørover om vinteren (Springer 10.1007/s10336-024-02192-x). Søkehøyde rundt 27 m under beiting (Cleasby et al. 2015), stup fra 11–60 m, snitt 37 m (Garthe et al. 2014, sammendraget), treff rundt 24 m/s fra 30 m (Ropert-Coudert 2004, sitert), stupet 6,3 s i snitt ved makrell (Garthe 2014), mest grunne V-stup; vingeslag rundt 3,9 i sekundet (Royal Society Interface 19:20220168, sammendraget); letter med et kort tilløp på vannet (populærkilde).
+- **Krykkje:** 37–41 cm, vingespenn 91–105 cm, svarte vingespisser, gult nebb, svarte bein (marlin.ac.uk); hekker mai–juli mest i nord, overvintrer i Vest-Atlanteren (SEAPOP, munin.uit.no 10037/26904); dypper og stuper i overflata (USGS); 10,6 m/s, rundt 4 vingeslag i sekundet.
+- **Terner:** makrellterne kommer i mai og drar juli–september, rødnebbterne siste halvdel av mai til august–september (snl.no); stuper fra 1–6 m og til høyst en halv meter (mass.gov, Frontiers 2021); 3 vingeslag i sekundet (Condor 50:148).
+- **Måker:** gråmåke og svartbak langs hele kysten hele året (snl.no); den overvintrende silda i Troms trekker «mainly gulls» (PMC5493372); gråmåke rundt 2,5 vingeslag i sekundet (Condor 50:148); plukker i overflata og ligger på sjøen.
+- **Flokkene:** flokker over tett byttedyr er små og kortvarige, 4–8 minutter i Barkley Sound (sora.unm.edu MO 39-2), over spredt byttedyr større og lengre (Hoffman et al. 1981, The Auk 98); 2–543 fugler, snitt 37, i én telling (ikke norsk). Alkefuglene driver fisken opp, krykkja følger (Camphuysen & Webb 1999).
+- **Fuglemodus i radaren:** Furuno 4–6 nm i gode forhold (furuno.com); en DRS4D-NXT-radom rundt 2 nm, åpen antenne rundt 5 nm, «open arrays beat radomes» (Salt Water Sportsman); Simrad Halo20+ radom 1,5 nm på stupende havsuler; Raymarine: fugleekko kommer og går tilfeldig med korte spor (raymarine.com).
+- **Ikke funnet, satt i spillet:** hvor lenge havsula ligger på sjøen etter et stup (4–12 s), tilløpets lengde (rundt 15 m), sirklingen før stupet, at en tredjedel av måkene ligger på sjøen, og norske flokkstørrelser.
+
+## Målingen i R2 (01.–02.12.2026)
+
+Overflatefisken (makrell, sei, sild) der en flokk står, mot tilfeldige sjøpunkter innen 9 km av Senjas seks første felt, kl. 9–14 (`tests/fugletest.py`), med flokkene bygd på det som er felles for alle (fiskemodellens felt av verdensklokka, sesongen og stedet fra sluttsedlene, kjernens land; 02.12.2026):
+
+| Måned | Overflatefisk ved flokken mot tilfeldig | Det juksa tar | Flokker per titt innen 9 km |
+|---|---|---|---|
+| Juli | 35,8 mot 21,4 kg/t (1,67) | 30,9 mot 19,8 (1,56) | 0,46 |
+| Januar | 312 mot 186 (1,67, silda) | 24,9 mot 28,7 (0,87: silda tar ikke juksa) | 0,60 |
+| September | 48,4 mot 31,5 (1,54) | 43,1 mot 31,5 (1,37) | 0,52 |
+
+Målet i startmeldingen, 1,5, holder. Før (01.12.2026): med `density` (som også leser spillerens egen bestand og kystpakkene som er lastet) ble det rundt 1,3, og med flokkene jevnt fordelt 1,05. Stikkprøve langs kysten 12. juli kl. 9–15: Bergen 2, Hitra 2 og Hammerfest 14 flokk-øyeblikk, alle fire artene; ingen havsule i Oslofjorden.
