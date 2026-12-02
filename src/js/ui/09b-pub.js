@@ -24,8 +24,12 @@ const PUB3 = (() => {
     'if(fl>0.5){float h=max(w.y-0.16,0.0)*3.0;w.x+=sin(uT*7.0+w.z*23.0)*0.012*h;w.z+=cos(uT*6.1+w.x*31.0)*0.012*h;w.y+=sin(uT*11.0+w.z*17.0)*0.01*h;}' +
     // the fire's share of the light (_PAINT[1]) follows its flicker
     'float f=1.0+aQ.y/255.0*(uFl-1.0);vC=aC.rgb*(fl>0.5?(0.75+0.45*uFl):f);gl_Position=uVP*w;}';
+  // the dither (±½ step) from the pixel's place, as interleaved gradient noise on the place mod 64: every step stays under 53. The hash
+  // before (sin(dot(gl_FragCoord.xy, (12.99, 78.23))) · 43758) went past 65 504 in the upper part of a tall screen, and a GPU that keeps
+  // mediump as 16-bit floats (Apple's: iPhone, iPad) gave infinity and NaN there: the room black above a slanting line from 55 % of the
+  // height on the left to 63 % on the right, the name board (its own shader) alone in the dark (players on Discord 02.12.2026)
   const FS = 'precision mediump float;varying vec3 vC;uniform float uA;' +
-    'void main(){float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5;gl_FragColor=vec4(vC+n/255.0,uA);}';
+    'void main(){vec2 q=mod(gl_FragCoord.xy,64.0);float n=fract(52.9829189*fract(dot(q,vec2(0.06711056,0.00583715))))-0.5;gl_FragColor=vec4(vC+n/255.0,uA);}';
   const VT = 'attribute vec3 aP;attribute vec2 aU;uniform mat4 uVP;varying vec2 vU;void main(){vU=aU;gl_Position=uVP*vec4(aP,1.0);}';
   const FT = 'precision mediump float;varying vec2 vU;uniform sampler2D uTex;uniform float uK;void main(){vec4 c=texture2D(uTex,vU);gl_FragColor=vec4(c.rgb*uK,c.a);}';
   function prog(vs, fs){
