@@ -633,5 +633,7 @@ COVER['tests/waketest.py'] = ['waketest']; COVER['src/js/ui/10e-wake.js'] = ['wa
 
 COVER['tests/kaiut.py'] = ['kaiut']; COVER['src/js/core/07-harbours.js'] = COVER.get('src/js/core/07-harbours.js', []) + ['kaiut']; LITE += ['kaiut']; VECB += ['kaiut']   # out from a quay in a pocket, Ålesund (01.12.2026; needs dist-vec)
 
+COVER['tests/folk2fall.py'] = ['folk2fall']; COVER['src/js/view3d/18-setup.js'] = COVER.get('src/js/view3d/18-setup.js', []) + ['folk2fall']; D3 += ['folk2fall']   # the people's program falls back (02.12.2026)
+
 if __name__ == '__main__':
     main()
