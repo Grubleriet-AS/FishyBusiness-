@@ -86,4 +86,5 @@ Skrevet med `/planlegg` i Jonas' økt (grenen `ccr-2602fccf-y3w173`). Prototypen
 
 ## Status
 
-- 02.12.2026: prototypen i Gryllefjord er bygd (`dtm-3`, `#dtm1`). Planen venter på svar på A–D.
+- 02.12.2026: prototypen i Gryllefjord er bygd (`dtm-3`, `#dtm1`).
+- 02.12.2026, Jonas' svar: **A1** (5 km), **B1** (Høy og Ultra først), **C1** (egen release `dtm-N`), **D1** (krumningen regnes i spillet). Stegene 185–188 i køen; startmeldingen for D1 er `docs/planer/start/dtm-d1.md`.
