@@ -7194,3 +7194,11 @@
 2026-12-02 17:27	ccr-013bxxie-183	ddb1f6f	geartest	FEIL	26	lite	samtidig	FEIL king crab: all of it is kept (J-138-2026 § 5) and sorted by sex, weight and damage into Fiskesalgslaget’s classes
 2026-12-02 17:27	ccr-013bxxie-183	ddb1f6f	trip2	OK	11	lite	samtidig	
 2026-12-02 17:30	ccr-013bxxie-183	ddb1f6f	geartest	OK	25	lite	alene	
+2026-12-02 23:46	ccr-85220637-dlec2d	077547ee+	rttest	FEIL	40	lite	samtidig	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.05]
+2026-12-02 23:46	ccr-85220637-dlec2d	077547ee+	lagtest	OK	7	lite	samtidig	
+2026-12-02 23:47	ccr-85220637-dlec2d	077547ee+	pubfolk	OK	75	3d	alene	
+2026-12-02 23:48	ccr-85220637-dlec2d	077547ee+	pubtest	OK	57	3d	alene	
+2026-12-02 23:49	ccr-85220637-dlec2d	077547ee+	rttest	FEIL	44	lite	alene	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.05]
+2026-12-02 23:50	ccr-85220637-dlec2d	077547ee+	rttest	FEIL	43	lite	alene	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.04]
+2026-12-02 23:57	ccr-85220637-dlec2d	077547ee+	pubfolk	OK	77	3d	alene	
+2026-12-02 23:58	ccr-85220637-dlec2d	077547ee+	pubfolk	OK	75	3d	alene	

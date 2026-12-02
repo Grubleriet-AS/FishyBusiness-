@@ -203,6 +203,8 @@ body.booting :is(#modal,#toast,#tip,#tutDim,#tutRing,#phone,#book,#showChip,#tur
 #pub3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #pub3 .pb-lab{position:absolute;inset:0;pointer-events:none}
 #pub3 .pb-lab button{position:absolute;left:0;top:0;pointer-events:auto;border:1px solid rgba(255,226,160,.55);background:rgba(20,14,8,.62);color:#ffe9b8;font:700 12.5px var(--sans);padding:5px 10px;border-radius:14px;white-space:nowrap;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:pointer}
+#pub3 .pb-lab .pb-pl{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;min-width:48px;padding:6px 14px 7px;border-color:rgba(160,210,255,.7);background:rgba(8,16,26,.8);color:#f2f7ff;font-size:14px;line-height:1.15}#pub3 .pb-lab .pb-pl small{font-weight:600;font-size:12.5px;color:#cfdced}#pub3 .pb-lab .pb-pl::after{border-top-color:rgba(160,210,255,.6)}
+#pub3 .pb-who li.in i{font-style:normal;font-size:11px;color:#9fd29a;margin-left:4px}
 #pub3 .pb-lab button::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-5px;border:5px solid transparent;border-top-color:rgba(255,226,160,.55);border-bottom:0}
 #pub3 .pb-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;display:flex;gap:6px;align-items:center}
 #pub3 .pb-t{flex:1;min-width:0;color:#fff3dc;font:700 16px var(--sans);text-shadow:0 1px 4px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

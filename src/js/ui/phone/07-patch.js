@@ -1,5 +1,9 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['pub-folk-021226', '02.12.2026', 'Spillerne i puben', 'Players in the pub', [
+       ['Andre spillere som er i puben samtidig med deg, sitter nå der inne, med navnet over seg og båtnavnet under. Trykk på navnet for å hilse.', 'Other players in the pub at the same time as you now sit in there, with their name above them and their boat\'s name below. Tap the name to greet them.'],
+       ['«I kveld» viser dem som sitter i puben øverst.', '«Tonight» lists those sitting in the pub first.']
+    ]],
     ['pub-svart-021226', '02.12.2026', 'Puben, naustet og skiltene', 'The pub, the boathouse and the signs', [
        ['På iPhone og iPad var den øvre delen av puben og naustet svart. Nå ser du hele rommet.', 'On iPhone and iPad the upper part of the pub and the boathouse was black. Now you see the whole room.'],
        ['Quiztavla på puben står ikke lenger speilvendt.', 'The quiz board in the pub is no longer mirrored.'],

@@ -32,9 +32,14 @@ const PUB3 = (() => {
     'void main(){vec2 q=mod(gl_FragCoord.xy,64.0);float n=fract(52.9829189*fract(dot(q,vec2(0.06711056,0.00583715))))-0.5;gl_FragColor=vec4(vC+n/255.0,uA);}';
   const VT = 'attribute vec3 aP;attribute vec2 aU;uniform mat4 uVP;varying vec2 vU;void main(){vU=aU;gl_Position=uVP*vec4(aP,1.0);}';
   const FT = 'precision mediump float;varying vec2 vU;uniform sampler2D uTex;uniform float uK;void main(){vec4 c=texture2D(uTex,vU);gl_FragColor=vec4(c.rgb*uK,c.a);}';
-  function prog(vs, fs){
+  // the other players (Puben 2 P2): the game's figure (vessel3d.js figureVB on the player's look), its colours lit by the lamps' warm
+  // light from above and in front and the fire's flicker; the room's fragment shader (FS) draws them, so the dither is the same
+  const VF = 'attribute vec3 aP;attribute vec4 aC;attribute vec3 aN;uniform mat4 uVP;uniform float uK;varying vec3 vC;' +
+    'void main(){float l=0.46+0.5*max(dot(normalize(aN),vec3(-0.27,0.82,0.5)),0.0);vC=aC.rgb*l*vec3(1.0,0.85,0.68)*uK;gl_Position=uVP*vec4(aP,1.0);}';
+  function prog(vs, fs, attrs){
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+    (attrs || []).forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++){ const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
     return {p, u};
@@ -86,6 +91,8 @@ const PUB3 = (() => {
       if (!gl) throw new Error('no webgl');
       const pr = prog(VS, FS), pt = prog(VT, FT), M = load(); if (!M) throw new Error('no model');
       P = Object.assign(M, {pr, pt, sq:signQuad(M.A), stex:null, sname:''});
+      try { P.pf = prog(VF, FS, ['aP', 'aC', 'aN']); } catch (e){ P.pf = null; console.error('pub folk', e); }   // (without it the room as before)
+      PL.mesh.clear(); PL.seat.clear();
       return true;
     } catch (e){ failed = true; gl = null; console.error('pub 3d', e); return false; }   // (the error trap sends it: the page falls back to the flat picture)
   }
@@ -131,6 +138,7 @@ const PUB3 = (() => {
     const R = P.parts.room, W = P.parts.wheel, Gp = P.parts.glass;
     drawPart(R, TS(R.t, R.s), 1);
     if (W){ const c = P.A.wheel.c; drawPart(W, mul(mul(TS(c, [1, 1, 1]), RZ(-WH.a)), TS(W.t, W.s)), 1); }
+    drawPlayers();
     // the name board, then the glass
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     if (Gp) drawPart(Gp, TS(Gp.t, Gp.s), 0.1);
@@ -146,6 +154,81 @@ const PUB3 = (() => {
   }
   const placeName = () => { const pt = portById(S.boat.port); return pt ? String(pt.place || pt.name || '').replace(/\s+(fiskemottak|mottak|fiskebruk)$/i, '') : ''; };
 
+  // ---------- the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
+  // player's name over the figure and the boat's under it) ----------
+  // Who: the players the relay says are in this pub (ui/10h-world.js rtPubIds; the state byte 11 a game sends while its pub is open).
+  // Where: the free seats, in pub.py's frame (x, y into the room, z up; the game's x, z, -y): the stool left of the player's, the third
+  // chair at the cards, the fiskarlag's benches, the fourth chair at the crew's table. A player keeps the seat she got while she stays;
+  // a new one takes the first that is free. At most eight are drawn (nine seats). The name is the one the database gives with her boat
+  // (pos_world: the player's name as the leaderboards, never free text), and with none yet only the figure stands there.
+  const PL = {ids:[], seat:new Map(), mesh:new Map(), lab:new Map()};
+  const SEATS = (() => {
+    const out = [[-1.2, 5.53, 0.81, 0]];   // the stool: facing the bar
+    const at = (cx, cy, r, a, z) => { const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a); return [x, y, z, Math.atan2(-(cx - x), cy - y)]; };
+    out.push(at(3.7, 2.9, 0.72, Math.PI / 2 + 0.3, 0.47));   // the cards
+    for (const [x, y] of [[0.15, 1.02], [1.25, 2.38], [1.25, 1.02], [0.15, 2.38], [0.7, 1.02], [0.7, 2.38]]) out.push([x, y, 0.45, y < 1.7 ? 0 : Math.PI]);   // the benches
+    out.push(at(-3.3, 2.5, 0.78, Math.PI * 5 / 4, 0.47));   // the crew's table
+    return out;
+  })();
+  const PL_MAX = 8;
+  function playersSync(){
+    const pt = portById(S.boat.port), ids = typeof rtPubIds === 'function' ? rtPubIds(pt).slice(0, PL_MAX) : [];
+    for (const id of [...PL.seat.keys()]) if (!ids.includes(id)) PL.seat.delete(id);
+    for (const id of ids) if (!PL.seat.has(id)){ const used = new Set(PL.seat.values()), k = SEATS.findIndex((_, i) => !used.has(i)); if (k >= 0) PL.seat.set(id, k); }
+    PL.ids = ids.filter(id => PL.seat.has(id));
+  }
+  // her name, boat and look from the database's list (PEERS, ui/10h-world.js worldTick); a look not known becomes one from her id
+  function playerOf(id){
+    const q = typeof PEERS !== 'undefined' ? PEERS.find(e => e.id === id) : null;
+    let look = q && q.lk && typeof lookFromKey === 'function' ? lookFromKey(q.lk) : null;
+    if (!look && typeof lookFromSeed === 'function'){ const r = lookRng(lookHash('pub|' + id)); look = lookFromSeed('pub|' + id, r() < 0.3 ? 'f' : 'm', 25 + Math.floor(r() * 35), 'quay'); }
+    return {user:q && q.user ? peerName(q.user).slice(0, 20) : '', boat:q && q.boat ? peerName(q.boat) : '', look, lk:q && q.lk || ''};
+  }
+  // her figure in the room's frame: built once for her look and seat, turned and moved on the CPU into one buffer
+  function playerMesh(id, k, who){
+    const key = k + '|' + (who.lk || 'seed'), old = PL.mesh.get(id); if (old && old.key === key) return old;
+    if (old) for (const b of old.b) gl.deleteBuffer(b);
+    if (typeof VB !== 'function' || typeof figureVB !== 'function' || (typeof glbHas === 'function' && !glbHas('worker'))) return null;
+    const B = VB(); figureVB(B, 0, 0, 0, true, null, who.look);
+    const [sx, sy, sz, h] = SEATS[k], c = Math.cos(h), sn = Math.sin(h), n = B.p.length / 3, p = new Float32Array(n * 3), nn = new Float32Array(n * 3);
+    // (the figure faces -z; turned by h about the up axis, so pub.py's heading h faces the same way: x' = x c + z s, z' = -x s + z c)
+    for (let i = 0; i < n; i++){
+      const x = B.p[i * 3], y = B.p[i * 3 + 1], z = B.p[i * 3 + 2], a = B.n[i * 3], b = B.n[i * 3 + 1], d = B.n[i * 3 + 2];
+      p[i * 3] = sx + x * c + z * sn; p[i * 3 + 1] = sz - 0.36 + y; p[i * 3 + 2] = -sy - x * sn + z * c;   // (seated: the hips 0.46 over the feet's level, pub.py's 0.1 over the seat)
+      nn[i * 3] = a * c + d * sn; nn[i * 3 + 1] = b; nn[i * 3 + 2] = -a * sn + d * c;
+    }
+    const up = a => { const o = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); return o; };
+    const M = {key, n, b:[up(p), up(new Float32Array(B.c)), up(nn)], head:[sx, sz + 1.05, -sy]};
+    PL.mesh.set(id, M); return M;
+  }
+  function drawPlayers(){
+    for (const [id, M] of PL.mesh) if (!PL.seat.has(id)){ for (const b of M.b) gl.deleteBuffer(b); PL.mesh.delete(id); }
+    if (!P.pf || !PL.ids.length) return;
+    const f = P.pf; gl.useProgram(f.p); gl.uniformMatrix4fv(f.u.uVP, false, VP); gl.uniform1f(f.u.uK, 0.86 + 0.08 * flick); gl.uniform1f(f.u.uA, 1);
+    gl.enableVertexAttribArray(2);
+    for (const id of PL.ids){
+      const M = playerMesh(id, PL.seat.get(id), playerOf(id)); if (!M) continue;
+      gl.bindBuffer(gl.ARRAY_BUFFER, M.b[0]); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, M.b[1]); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, M.b[2]); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, M.n);
+    }
+    gl.useProgram(P.pr.p);   // (the room's program again for the glass and the board)
+  }
+  // the name over the figure and the boat under it; a tap opens «I kveld», where she can be greeted
+  function playerLabels(lay){
+    for (const [id, b] of PL.lab) if (!PL.ids.includes(id)){ b.remove(); PL.lab.delete(id); }
+    for (const id of PL.ids){
+      const M = PL.mesh.get(id), who = playerOf(id); if (!M) continue;
+      let b = PL.lab.get(id);
+      if (!b){ b = document.createElement('button'); b.className = 'pb-pl'; b.dataset.s = 'who'; b.dataset.p = id; lay.appendChild(b); PL.lab.set(id, b); }
+      const txt = (who.user ? '<b>' + esc(who.user) + '</b>' : '') + (who.boat ? '<small>«' + esc(who.boat) + '»</small>' : '');
+      if (b.dataset.t !== txt){ b.innerHTML = txt; b.dataset.t = txt; }
+      const s = project(M.head), vis = !!txt && s && s[0] > -60 && s[0] < cv.clientWidth + 60 && s[1] > 30 && s[1] < cv.clientHeight - 20;
+      b.style.display = vis && !panelKey ? '' : 'none'; if (vis) b.style.transform = 'translate(' + Math.round(s[0]) + 'px,' + Math.round(s[1]) + 'px) translate(-50%,-100%)';
+    }
+  }
+
   // ---------- what can be tapped ----------
   const SPOTS = {wheel:['Lykkehjulet', 'The wheel'], bartender:['Bartenderen', 'The bartender'], board:['Oppslagstavla', 'Notice board'], crew:['Ledige folk', 'Hands for hire'],
     lag:['Fiskarlaget', 'The fishing club'], quiz:['Ukas quiz', 'This week\'s quiz'], cards:['Kortspillerne', 'The card players'], fire:['Peisen', 'The fireplace'], door:['Gå ut', 'Leave']};
@@ -153,6 +236,7 @@ const PUB3 = (() => {
     if (w <= 0.05) return null; return [(x / w * 0.5 + 0.5) * cv.clientWidth, (0.5 - y / w * 0.5) * cv.clientHeight]; }
   function labels(){
     const lay = el.querySelector('.pb-lab'); if (!lay) return;
+    playerLabels(lay);
     for (const [k, c, r] of P.A.spots || []){
       let b = lay.querySelector('[data-s="' + k + '"]');
       if (!b){ b = document.createElement('button'); b.dataset.s = k; b.textContent = L(...SPOTS[k] || [k, k]); lay.appendChild(b); }
@@ -324,7 +408,7 @@ const PUB3 = (() => {
   const clockStr = H => { const m = Math.floor(((H % 24) + 24) % 24 * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   // once a second: the clock, and out at closing time or if the boat is gone
   function tick(){
-    renderTop();
+    playersSync(); renderTop();
     if (S.boat.status !== 'port' || !pubOpen(H_())){ toast(L('Bartenderen roper siste runde. Puben stenger.', 'The bartender calls last orders. The pub closes.')); close(); }
   }
 
@@ -371,5 +455,5 @@ const PUB3 = (() => {
     if (typeof renderActs === 'function') renderActs();
   }
   return {open, close, isOpen:() => on, get panel(){ return panelKey; }, refresh(){ if (on && panelKey && PANELS[panelKey]) PANELS[panelKey](); }, openSpot, spin, get wheelA(){ return WH.a; }, get busy(){ return WH.busy; }, look(y, p){ cam.yaw = y; cam.pitch = p; },
-    get anchors(){ return P ? P.A : null; }, kjentFind, get cam(){ return cam; }, project:c => VP ? project(c) : null};
+    get anchors(){ return P ? P.A : null; }, kjentFind, get players(){ return PL.ids.map(id => ({id, seat:PL.seat.get(id), mesh:!!PL.mesh.get(id), head:PL.mesh.get(id) ? PL.mesh.get(id).head : null, tris:PL.mesh.get(id) ? PL.mesh.get(id).n / 3 : 0, label:(PL.lab.get(id) || {}).textContent || ''})); }, seats:SEATS, get cam(){ return cam; }, project:c => VP ? project(c) : null};
 })();

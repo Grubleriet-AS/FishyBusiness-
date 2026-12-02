@@ -288,7 +288,10 @@ const RT_STALE = 1500;   // ms past the newest report (at the drawn time) before
 const RT_MOVE = 200, RT_STILL = 1000;   // ms between reports under way and lying still
 const RT_GLIDE = 2000;   // ms to glide from the 15 s track onto the relay's (half a second behind it: she slows by a quarter for a moment)
 // the boat's state as one byte (tools/server/rt/server.mjs keeps 0–15)
-const RT_ST = ['', 'sailing', 'fishing', 'port', 'idle', 'adrift', 'tow', 'ptow', 'aground', 'engine', 'unmooring'];
+// 11, 'pub' (Puben 2 P2, 02.12.2026; docs/planer/puben-2.md): the boat in port and her skipper in the pub (PUB3 open). The relay passes it
+// on as any state (it keeps 0-15); a game here takes it as 'port' for the boat and as «in the pub» for the player (rtPubIds), and an
+// older game takes it as no state and keeps the one it had. So the relay and the database are as before: nothing but the byte.
+const RT_ST = ['', 'sailing', 'fishing', 'port', 'idle', 'adrift', 'tow', 'ptow', 'aground', 'engine', 'unmooring', 'pub'];
 function rtUrl(){
   if (typeof location === 'undefined' || typeof WebSocket === 'undefined') return null;
   // a stand-in relay for the tests (tests/rttest.py), only on a local test server (as the seed, Ø6 funn 14)
@@ -328,7 +331,8 @@ function rtSend(now){
   const ws = RT.ws, b = S.boat; if (!ws || ws.readyState !== 1 || !b || now - RT.sent < RT_MOVE - 30) return;
   let L = null; try { L = typeof livePose === 'function' ? livePose() : null; } catch (e){ L = null; }
   const p = L && L.p && isFinite(L.p.x) && isFinite(L.p.y) && dist(L.p, b.pos) < 2 ? L.p : b.pos, hd = ptAng(0, L && isFinite(L.hd) ? L.hd : b.heading || 0);
-  const st = Math.max(0, RT_ST.indexOf(String(b.status || ''))), v = b.status === 'sailing' ? Math.max(0, Math.min(60, b.v || 0)) : 0;
+  const inPub = b.status === 'port' && typeof PUB3 !== 'undefined' && PUB3.isOpen();
+  const st = Math.max(0, RT_ST.indexOf(inPub ? 'pub' : String(b.status || ''))), v = b.status === 'sailing' ? Math.max(0, Math.min(60, b.v || 0)) : 0;
   const o = RT.last, moved = !o || o.st !== st || Math.hypot(p.x - o.x, p.y - o.y) > 0.001;
   if (!(v > 0.2) && !moved && now - RT.sent < RT_STILL) return;
   const buf = new ArrayBuffer(18), d = new DataView(buf);
@@ -349,15 +353,23 @@ function rtRecv(data){
   const T = d.getFloat64(3, true); rtClock(T, p);
   for (let i = 0; i < n; i++){
     const o = 11 + 20 * i, id = hid(o);
-    const s = {t:T - d.getUint16(o + 5, true), st:RT_ST[d.getUint8(o + 7)] || '', v:d.getUint16(o + 8, true) / 100, x:d.getInt32(o + 10, true) / 1e4, y:d.getInt32(o + 14, true) / 1e4, hd:d.getInt16(o + 18, true) / 1e4};
+    const raw = RT_ST[d.getUint8(o + 7)] || '';
+    const s = {t:T - d.getUint16(o + 5, true), st:raw === 'pub' ? 'port' : raw, v:d.getUint16(o + 8, true) / 100, x:d.getInt32(o + 10, true) / 1e4, y:d.getInt32(o + 14, true) / 1e4, hd:d.getInt16(o + 18, true) / 1e4};
     let R = RT.peers.get(id); if (!R) RT.peers.set(id, R = {buf:[], gone:false, seen:p});
     const B = R.buf; if (B.length && s.t <= B[B.length - 1].t) continue;   // (late, or the same again)
     B.push(s); while (B.length > 2 && B[0].t < s.t - 3000) B.shift(); if (B.length > 40) B.shift();
-    R.gone = false; R.seen = p; RT.down++;
+    R.gone = false; R.seen = p; R.pub = raw === 'pub'; RT.down++;
     // what she does and her speed on the AIS card at once; a boat the 15 s list does not have yet is fetched with it (name, type, paint)
     const q = PEERS.find(e => e.id === id); if (q){ if (s.st) q.st = s.st; q.v = s.v; } else RT.unknown = true;
   }
   if (RT.unknown && !WORLDP.busy && Date.now() - WORLDP.last > 5000){ RT.unknown = false; worldTick(); }
+}
+// the players in the pub at port pt (Puben 2 P2): heard through the relay in the last 4 s, their newest report «in the pub» and their boat
+// within 2 km of the port (as PUBSOC.here); without the relay, none (the boats in the harbour are still listed in «I kveld»)
+function rtPubIds(pt){
+  const out = [], p = performance.now(); if (!pt || RT.st !== 'open') return out;
+  for (const [id, R] of RT.peers){ const L = R.buf[R.buf.length - 1]; if (R.pub && !R.gone && p - R.seen < 4000 && L && Math.hypot(L.x - pt.p.x, L.y - pt.p.y) < 2) out.push(id); }
+  return out.sort();
 }
 // her motion at report i (km per ms): from the reports either side, or from the one before at the newest; none across a jump or a gap
 function rtVel(B, i){

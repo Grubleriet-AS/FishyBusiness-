@@ -11,7 +11,10 @@ const PUBSOC = (() => {
   // ---------- who is here tonight: the players' boats lying in this harbour ----------
   function here(){
     const pt = portById(S.boat.port); if (!pt || typeof peerStates !== 'function') return [];
-    return peerStates().filter(n => n.st === 'port' && dist(n.p, pt.p) < 2).map(n => ({id:n.id.slice(1), user:n.user, boat:n.name}));
+    // (those sitting in the pub first, Puben 2 P2: ui/10h-world.js rtPubIds; then the boats in the harbour as before)
+    const inPub = typeof rtPubIds === 'function' ? rtPubIds(pt) : [];
+    return peerStates().filter(n => n.st === 'port' && dist(n.p, pt.p) < 2).map(n => ({id:n.id.slice(1), user:n.user, boat:n.name, pub:inPub.includes(n.id.slice(1))}))
+      .sort((a, b) => (b.pub ? 1 : 0) - (a.pub ? 1 : 0));
   }
   const GREET = [['Skål!', 'Cheers!'], ['God fangst i dag?', 'Good catch today?'], ['Takk for sist!', 'Good to see you again!'], ['Lykke til i morra!', 'Good luck tomorrow!'],
     ['Godt levert!', 'Well landed!'], ['Ses på feltet!', 'See you on the grounds!']];
@@ -35,7 +38,7 @@ const PUBSOC = (() => {
       h.push('<p>' + L('Spillere med båten i ' + (pt ? pt.name : 'havna') + ' i kveld:', 'Players with their boat in ' + (pt ? pt.name : 'the harbour') + ' tonight:') + '</p><ul class="pb-who">');
       for (const p of H){
         const nm = p.user ? esc(p.user) : L('Ukjent', 'Unknown'), wait = G.sent[p.id] && Date.now() - G.sent[p.id] < 300000;
-        h.push('<li><b>' + nm + '</b> <small>«' + esc(p.boat) + '»</small>' + (typeof FRIENDS !== 'undefined' ? ' ' + FRIENDS.chip(p.id) : '') + (cloudOn() ? '<div class="pb-gr">' + GREET.map((g, i) => btn('g:' + p.id + ':' + i, esc(L(g[0], g[1])), wait)).join('') + '</div>' : '') + '</li>');
+        h.push('<li' + (p.pub ? ' class="in"' : '') + '><b>' + nm + '</b> <small>«' + esc(p.boat) + '»</small>' + (p.pub ? ' <i>' + L('i puben', 'in the pub') + '</i>' : '') + (typeof FRIENDS !== 'undefined' ? ' ' + FRIENDS.chip(p.id) : '') + (cloudOn() ? '<div class="pb-gr">' + GREET.map((g, i) => btn('g:' + p.id + ':' + i, esc(L(g[0], g[1])), wait)).join('') + '</div>' : '') + '</li>');
       }
       h.push('</ul>');
       if (!cloudOn()) h.push('<p class="pb-why">' + L('Logg inn for å hilse på de andre.', 'Sign in to greet the others.') + '</p>');
