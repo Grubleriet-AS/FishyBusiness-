@@ -485,7 +485,7 @@ Planen og målingene: `docs/planer/dtm-detaljkart.md` («D1 bygd», «D2 bygd»)
 - **Målt** (`tests/dtmtest.py`, Finnsnes, hele kysten med laget):
   - Lav og Middels henter ingen `dtm`-pakke, og det gjør heller ikke Høy med `#dtm0`.
   - Høy henter 4 pakker (4,25 MB), akkurat de innen 6 km, og pakker ingen ut. De andre pakkene er de samme med og uten laget.
-  - JS-minnet er 308 MB med laget og 313 MB uten, altså innenfor støyen. Kartbufferen er 28,3 MB i begge.
+  - Pakkene ligger i minnet som egne bytes: 4,25 MB ved Finnsnes. Etter en tur til Gryllefjord er Finnsnes-pakkene sluppet, og Gryllefjords 2,33 MB ligger der. Kartbufferen er 28,3 MB med og uten laget.
   - Ingen `MAPD.miss` og ingen sidefeil.
 - **Tester:** `tests/unit/dtm.test.mjs` leser en ekte pakke (`tests/unit/dtm-85-35.fasit.wasm`, blokk 85,35 ved Malangen) og får de samme planene som `dtm.py` (SHA-256), og `tests/dtmtest.py` sjekker hvem som henter. `tests/dtmbake.py` dekker bakingen.
 

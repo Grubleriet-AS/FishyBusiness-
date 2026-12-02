@@ -119,9 +119,10 @@ Systemdokumentet er `docs/systemer/kart-og-terreng.md` 4.6g.
 - **Utrullingen:** filene med hash i navnet får en fast mtime i bygget, så `rsync -a` ikke skriver dem på nytt hver gang og utgavene på serveren deler pakkene som harde lenker. Uten det ville hver utgave hatt sin egen kopi på 1,8 GB.
 - **Målt:**
   - **Hentet per sted** (regnet for hele kysten etter regelen): median 3,1 MB, 95. persentil 6,3 MB, høyst 13,2 MB. Bergen 7,6 MB, Finnsnes 4,3, Hammerfest 3,3, Reine 3,1 og Ålesund 3,9.
-  - **I nettleseren ved Finnsnes på Høy:** 4 pakker og 4,25 MB, som regnet. Minnet er uendret innenfor støyen (JS 308 MB mot 313 uten laget, kartbufferen 28,3 MB i begge), fordi ingenting pakkes ut før D3. Lav og Middels henter ingenting.
+  - **I nettleseren ved Finnsnes på Høy:** 4 pakker og 4,25 MB, som regnet, og de ligger i minnet som pakkenes egne bytes. JS-minnet målt av `usedJSHeapSize` (324 MB med laget, 347 uten) og kartbufferen (28,3 MB i begge) viser ingen forskjell, fordi ingenting pakkes ut før D3. Lav og Middels henter ingenting.
+  - **Etter en tur til Gryllefjord** (rundt 40 km): de fire pakkene fra Finnsnes er sluppet, og de fire ved Gryllefjord ligger i minnet (2,33 MB).
   - **Manifestet** for hele kysten vokser fra 33 kB til 85 kB komprimert.
-- **Tester:** `tests/unit/dtm.test.mjs` (20 OK, en ekte pakke, samme planer som `dtm.py`) og `tests/dtmtest.py` (7 OK). Begge ble sett røde først, se commit-meldingen.
+- **Tester:** `tests/unit/dtm.test.mjs` (20 OK, en ekte pakke, samme planer som `dtm.py`) og `tests/dtmtest.py` (8 OK, med turen). Begge ble sett røde først, se commit-meldingen.
 
 ### Per flis (fastlandet, run 10)
 
