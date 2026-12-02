@@ -1,0 +1,40 @@
+# Kartverket's terrain model at 10 m for the ground's detail in 3D (tools/map/dtm.py; 3d-verden.md 4.11b2): Geonorge is closed to the
+# cloud session, open here. Started by a push that changes tools/map/dtm.json (on any branch). mode 'probe' looks for the service,
+# 'fetch' fetches the areas and keeps them as a release dtm-<run number>.
+name: DTM til detaljkartet
+on:
+  push:
+    paths: ['tools/map/dtm.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  PYTHONUNBUFFERED: '1'
+jobs:
+  dtm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - id: seen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/seen.py dtm tools/map/dtm.json
+      - if: steps.seen.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - if: steps.seen.outputs.skip != 'true'
+        run: pip install numpy requests pyproj tifffile imagecodecs
+      - if: steps.seen.outputs.skip != 'true'
+        name: Probe or fetch
+        run: python3 tools/map/dtm.py "$(python3 -c "import json;print(json.load(open('tools/map/dtm.json'))['mode'])")" dtm
+      - name: The release
+        if: steps.seen.outputs.skip != 'true' && hashFiles('dtm/manifest.json') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=dtm-${{ github.run_number }}
+          tar czf dtm.tgz dtm
+          gh release create "$TAG" dtm.tgz --target "${{ github.sha }}" --title "DTM $TAG" \
+            --notes "Kartverkets terrengmodell (Geonorge WCS) for detaljkartet, tools/map/dtm.py, commit ${{ github.sha }}. ${{ steps.seen.outputs.mark }}"
