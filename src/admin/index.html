@@ -161,12 +161,19 @@ async function auth(path, body, tok){
   const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error_description || j.message || ('HTTP ' + r.status)); return j;
 }
 async function rpc(fn, args){
-  await fresh(); const {__retry, ...body} = args || {};
+  await fresh(); const {__retry, __slow, ...body} = args || {};
   const r = await fetch(CFG.supabaseUrl.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, {method:'POST', headers:{'Content-Type':'application/json', apikey:CFG.supabaseAnon, Authorization:'Bearer ' + SES.access_token}, body:JSON.stringify(body)});
   if (r.status === 401){ if (!args || !args.__retry){ try { await refresh(true); return rpc(fn, {...args, __retry:1}); } catch (e){} } sesClear(); render(); throw new Error('utlogget'); }
   // a function that returns nothing (admin_feedback_set) answers 204 with an empty body: that is a success, not bad JSON
-  const tx = await r.text(); if (!r.ok) throw new Error(tx.slice(0, 200)); return tx ? JSON.parse(tx) : null;
+  const tx = await r.text();
+  if (!r.ok){
+    // the database stopped the statement after the API's 8 s (57014): it was rolled back, so asking once more is safe, and the second
+    // time the tables are in memory (admin_dashboard took 5.9 s cold and 1.2 s warm, 01.12.2026); a second stop says so in words
+    if (/57014|statement timeout/.test(tx)){ if (!__slow) return rpc(fn, {...args, __slow:1}); throw new Error(SLOW); }
+    throw new Error(tx.slice(0, 200)); }
+  return tx ? JSON.parse(tx) : null;
 }
+const SLOW = 'Databasen brukte for lang tid på å svare. Prøv igjen om litt.';
 // t0: when the second factor was passed (set by mfa); a renewal keeps it, so the 14 days run from the code, not from the last renewal
 function keep(s, t0){ s.t0 = t0 || (SES && SES.t0) || 0; if (s.expires_in && !s.expires_at) s.expires_at = Math.floor(Date.now() / 1000) + s.expires_in; SES = s;
   try { if (s.t0) localStorage.setItem(SES_KEY, JSON.stringify(s)); } catch (e){} }
@@ -203,7 +210,9 @@ async function mfa(){
 // ---------- the numbers ----------
 async function load(){
   try { DATA = DEMO ? demo() : await rpc('admin_dashboard', {days:DAYS}); render(); }
-  catch (e){ if (SES){ $('#app').innerHTML = '<main><div class="card warn">' + esc(e.message) + '</div><button id="reLogin">Logg inn på nytt</button></main>';
+  catch (e){ if (SES){ const slow = e.message === SLOW;   // a slow database is no reason to sign in again: try again comes first
+    $('#app').innerHTML = '<main><div class="card warn">' + esc(e.message) + '</div>' + (slow ? '<button class="p" id="again">Prøv igjen</button> ' : '') + '<button id="reLogin">Logg inn på nytt</button></main>';
+    if (slow) $('#again').onclick = () => { DATA = null; render(); };
     $('#reLogin').onclick = () => { sesClear(); TR = null; FN = null; render(); }; } }   // (no onclick in the HTML: the page's CSP allows only its own script)
 }
 const TABS = [['status', 'Status'], ['oversikt', 'Nøkkeltall'], ['trakt', 'Trakt'], ['tid', 'Spilletid'], ['frafall', 'Frafall'], ['bruk', 'Spillbruk'], ['okonomi', 'Økonomi i spillet'], ['penger', 'Penger'], ['teknikk', 'Teknikk'], ['geo', 'Geografi'], ['tilbake', 'Tilbakemeldinger'], ['agent', 'Agent'], ['lansering', 'Lansering'], ['logoer', 'Logoer'], ['navn', 'Brukernavn'], ['avis', 'Kystposten'], ['merker', 'Merker'], ['juks', 'Juks'], ['korr', 'Korrigering'], ['kapplop', 'Kappløp'], ['kommer', 'Kommer'], ['sponsorer', 'Sponsorer'], ['mediekort', 'Mediekort']];
@@ -235,7 +244,7 @@ function render(){
   if (TAB === 'avis') nwWire();
   if (TAB === 'merker' && $('#acR')) $('#acR').onclick = () => { AC = null; render(); };
   if (TAB === 'okonomi') havWire();
-  if (TAB === 'trakt' && $('#fnR')) $('#fnR').onclick = () => { FN = null; TU = null; HBF = null; RGF = null; render(); };
+  if (TAB === 'trakt' && $('#fnR')) $('#fnR').onclick = () => { FN = null; OPN = null; TU = null; HBF = null; RGF = null; render(); };
 }
 
 const card = (title, body, note) => '<div class="card"><h3>' + title + '</h3>' + body + (note ? '<p class="note">' + note + '</p>' : '') + '</div>';
@@ -1120,8 +1129,40 @@ VIEW.trakt = () => {
     card('Per uke de startet', table(FN.weeks, [['wk', 'Uke fra', v => esc(String(v).slice(0, 10))], ['start', 'Startet'], ['catch', 'Fangst', (v, x) => r(v, x.start)], ['land1', '1. levering', (v, x) => r(v, x.start)],
       ['land3', '3. levering', (v, x) => r(v, x.start)], ['reg', 'Registrert', (v, x) => r(v, x.start)], ['d1', 'Dag 1', (v, x) => r(v, x.d1n)], ['d7', 'Dag 7', (v, x) => r(v, x.d7n)], ['d30', 'Dag 30', (v, x) => r(v, x.d30n)],
       ['tier', 'Trinn ≤ dag 7', (v, x) => v == null ? '–' : r(v, x.start)]]),
-      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + tuView() + ttView() + hbView() + rgView();
+      'Andel av dem som startet den uka. Dag 1, 7 og 30 regnes av dem som har hatt så lang tid. «Trinn ≤ dag 7» er kjøpt kniv, høtt eller et annet trinn innen sju dager (fra 07.11.2026); en uke som ikke er sju dager gammel, er ikke ferdig.') + opView() + tuView() + ttView() + hbView() + rgView();
 };
+// ---------- the opening for every new player, from the saves (supabase/migrations/20261201230000_apning.sql; core/05-vessels.js openSum;
+// Jonas 01.12.2026 «Tell fra lagringene») ----------
+// The usage statistics see only those who consent, and the consent is asked after the letter and the boat's name, so the first minute is
+// blind there. This is read from the summary every save carries: of the accounts made in the last days, how many saved at all, took over
+// the boat, picked the start, got the naust, did each step of the first trip, got the first fish, landed and finished. Games begun before
+// (no «op» in the summary) are left out. The link a game came by (?fra=, one per video or ad) gives the table under it.
+let OPN = null; const OPN_DAYS = 14;
+async function opLoad(){ await null; try { OPN = DEMO ? opDemo() : await rpc('admin_opening', {days:OPN_DAYS}); } catch (e){ OPN = {err:e.message}; } if (TAB === 'trakt') render(); }
+function opDemo(){ const st = {}; let n = 640; for (const [id] of TUT_STEPS){ n = Math.round(n * 0.97); st[id] = n; }
+  return {days:14, since:'2026-12-03', accounts:1400, nosave:114, old:3, saved:1286, tk:780, pk:700, mp:690, naust:640, no3d:22, f1:Math.round(st.sail * 0.99), ln1:Math.round(st.cast2 * 0.99), ln3:300, dn:st.goal, st,
+    fra:[{fra:'tt-trailer', n:520, tk:330, pk:300, mp:296, naust:280, f1:240, ln1:220, dn:200}, {fra:'tt-nordlys', n:180, tk:100, pk:92, mp:91, naust:85, f1:70, ln1:60, dn:52}]}; }
+function opView(){
+  if (!OPN){ opLoad(); return '<p class="note">Henter …</p>'; }
+  if (OPN.err) return card('Åpningen for alle nye', '<p class="warn">' + esc(OPN.err) + '</p>', 'Er migreringen supabase/migrations/20261201230000_apning.sql kjørt?');
+  const O = OPN, st = O.st || {}, base = Math.max(1, O.accounts || 0);
+  const steps = [['accounts', 'Nye kontoer', O.accounts], ['saved', 'Første lagring', O.saved], ['tk', '«Ta over» (brevet lest)', O.tk], ['pk', '«Start her»', O.pk], ['mp', 'Kartet lastet', O.mp],
+    ['naust', 'Naustet' + (O.no3d ? ' (' + nf(O.no3d, 0) + ' uten 3D)' : ''), O.naust]];
+  // (the first fish comes aboard while the step «fish» is on, and the first landing before «land» is marked done: each goes before its step)
+  for (const [id, nm] of TUT_STEPS){ if (id === 'fish') steps.push(['f1', 'Første fisk om bord', O.f1]); if (id === 'land') steps.push(['ln1', 'Første levering', O.ln1]); steps.push(['t_' + id, 'Første tur: ' + nm, st[id]]); }
+  steps.push(['dn', 'Første tur ferdig', O.dn], ['ln3', 'Tredje levering', O.ln3]);
+  let prev = null, worst = null;
+  const rows = steps.map(([k, nm, n], i) => { n = n || 0; const w = Math.round(n / base * 100), fall = prev ? 1 - n / prev : 0;
+    if (prev && n < prev && k !== 'ln3' && (!worst || fall > worst.fall)) worst = {nm, fall};
+    const of = prev ? Math.round(n / prev * 100) + ' %' : ''; if (k !== 'ln3') prev = n || prev;
+    return '<tr><td>' + esc(nm) + '</td><td>' + nf(n, 0) + '</td><td style="width:30%"><div class="bar"><i style="width:' + Math.min(100, w) + '%"></i></div></td><td class="note" style="white-space:nowrap">' + w + ' %</td><td class="note" style="white-space:nowrap">' + of + '</td></tr>'; }).join('');
+  const pct = (v, x) => nf(v || 0, 0) + (x.n ? ' <span class="note" style="white-space:nowrap">' + Math.round((v || 0) / x.n * 100) + ' %</span>' : '');
+  return card('Åpningen for alle nye (fra lagringene)', '<p class="note">Kontoer laget de siste ' + (O.days || OPN_DAYS) + ' dagene' + (O.since ? ' (fra ' + esc(String(O.since).slice(0, 10)) + ', da den første nye starten kom)' : '') + ', også de som ikke deler statistikk. Lest fra sammendraget i lagringen, ingenting hentet fra enheten.' +
+      (O.old ? ' ' + nf(O.old, 0) + ' spill begynt før dette er holdt utenfor.' : '') + '</p><table><tr><th>Steg</th><th>Spillere</th><th></th><th>Av nye</th><th>Av forrige</th></tr>' + rows + '</table>',
+      (worst ? 'Størst frafall før ' + (/^«/.test(worst.nm) ? esc(worst.nm) : '«' + esc(worst.nm) + '»') + ': ' + Math.round(worst.fall * 100) + ' % kommer ikke videre. ' : '') + '«Første lagring» mangler for dem som gikk før spillet rakk å lagre. Første tur ferdig teller som alle trinnene.') +
+    card('Per lenke (?fra=)', table(O.fra || [], [['fra', 'Lenke', v => esc(v)], ['n', 'Spill med lagring'], ['tk', '«Ta over»', pct], ['pk', '«Start her»', pct], ['mp', 'Kartet', pct], ['naust', 'Naustet', pct], ['f1', 'Første fisk', pct], ['ln1', 'Levert', pct], ['dn', 'Første tur ferdig', pct]]),
+      'Én lenke per video eller annonse, for eksempel detstorebla.no/?fra=tt-fratil-v2. Lenka lagres i spillet når det begynner, så en konto som gikk før første lagring, har ingen lenke. Trinnene i første tur per lenke står ikke her, bare hovedstegene.');
+}
 // ---------- the first trip's steps (supabase/migrations/20261010100000_tut_steps.sql; the game's ui/07b-first-trip.js; docs/onboarding.md) ----------
 // Each step of the guided first trip in the game's order: how many reached it of those who began the guide, and the median real
 // seconds it took. Where the count falls off, or the seconds pile up, is where the guide is changed next.

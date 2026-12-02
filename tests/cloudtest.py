@@ -105,6 +105,8 @@ async def main():
         # every vessel's type and the rights' value (core/03-simulation.js saveWorth)
         check(isinstance(sm.get('bank'), int) and isinstance(sm.get('debt'), int) and isinstance(sm.get('licv'), int) and sm.get('types') == [sm.get('type')] * sm.get('fleet', 1),
               'the summary has the accounts, the loans, the vessel types and the value of the rights', {k: sm.get(k) for k in ('cash', 'bank', 'debt', 'types', 'licv', 'type', 'fleet')})
+        # (01.12.2026: a new game's summary says how far it has come in the opening, for the server's funnel, admin_opening; no link here)
+        check(isinstance(sm.get('op'), dict) and sm['op'].get('dn') == 0 and 'fra' not in sm['op'], 'a new game\'s summary has how far it has come in the opening (op), and no link without one', sm.get('op'))
         check(r['card'], 'the account card is in Settings, with the e-mail')
         check(not r['admIcon'] and not r['admApp'], 'an account without the admin flag has no Admin app on the phone and cannot open it', {'icon': r['admIcon'], 'app': r['admApp']})
         # the account has moved on (another device saved) with an older save: one game per account (08.10.2026), the one saved

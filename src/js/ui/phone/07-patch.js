@@ -1,5 +1,16 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['3d-nettbrett-021226', '02.12.2026', '3D på flere nettbrett', '3D on more tablets', [
+       ['På noen nettbrett startet ikke 3D-visningen. Nå starter den, og figurene om bord tegnes slik de var før der de nye ikke virker.', 'On some tablets the 3D view did not start. Now it does, and the people aboard are drawn as before where the new ones do not work.']
+    ]],
+    ['innbytte-021226', '02.12.2026', 'Innbytte og juksamaskiner', 'Trade-ins and jigging reels', [
+       ['Bytter du inn båten mot en med plass til færre juksamaskiner, tas de som ikke får plass, i land og betales tilbake. Kjøpsboksen sier det før du bekrefter.', 'When you trade in your boat for one with room for fewer jigging reels, the ones that do not fit are taken ashore and paid back. The purchase box says so before you confirm.'],
+       ['Er innbyttet verdt mer enn den nye båten, sier kjøpsboksen hva du får i mellomlegg.', 'When the trade-in is worth more than the new boat, the purchase box says what you get back.']
+    ]],
+    ['fjell-011226', '01.12.2026', 'Fjellsidene', 'The mountainsides', [
+       ['Fjellsidene har ikke lenger virvlede, marmorerte mønstre eller striper nedover stupene.', 'The mountainsides no longer show swirling, marbled patterns or streaks down the cliffs.'],
+       ['Bakkens mønster har ikke lenger rette skjøter langs kartrutene.', 'The ground\'s pattern no longer has straight seams along the map grid.'],
+    ]],
     ['banken-011226', '01.12.2026', 'Banken: tydeligere lån, egenkapital og selskapsverdi', 'The bank: loans, equity and company worth made plainer', [
        ['Du kan betale ned et valgfritt beløp på lånet i Bank-appen, ikke bare 10 000 kr om gangen.', 'You can pay down any amount on the loan in the Bank app, not only 10 000 kr at a time.'],
        ['Sier banken nei fordi gjelda blir for stor, står det hvordan det er regnet og hvor mye du mangler.', 'When the bank says no because the debt would be too large, it says how it is counted and how much you are short.'],
