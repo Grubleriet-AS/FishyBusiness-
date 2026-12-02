@@ -40,7 +40,14 @@ Hentet av en forskningsagent fra søkemotorens sammendrag; fulltekstene hos `cob
 - **Fuglemodus i radaren:** Furuno 4–6 nm i gode forhold (furuno.com); en DRS4D-NXT-radom rundt 2 nm, åpen antenne rundt 5 nm, «open arrays beat radomes» (Salt Water Sportsman); Simrad Halo20+ radom 1,5 nm på stupende havsuler; Raymarine: fugleekko kommer og går tilfeldig med korte spor (raymarine.com).
 - **Ikke funnet, satt i spillet:** hvor lenge havsula ligger på sjøen etter et stup (4–12 s), tilløpets lengde (rundt 15 m), sirklingen før stupet, at en tredjedel av måkene ligger på sjøen, og norske flokkstørrelser.
 
-## Målingen i R2 (01.12.2026)
+## Målingen i R2 (01.–02.12.2026)
 
-Overflatefisken der en flokk står, mot tilfeldige sjøpunkter innen 9 km av Senjas seks første felt, kl. 9–14 (`tests/fugletest.py`): juli 19,9 mot 15,4 kg/t (1,29), januar 225 mot 168 (1,34), september 31,5 mot 25,1 (1,25); det juksa tar: 1,14, 1,15, 1,17. Målet i startmeldingen var 1,5. Fiskemodellen varierer ikke mer enn rundt 1,3 på få kilometer: flere steder per celle og et strengere krav ga det samme. Med flokkene jevnt fordelt var forholdet 1,05.
+Overflatefisken (makrell, sei, sild) der en flokk står, mot tilfeldige sjøpunkter innen 9 km av Senjas seks første felt, kl. 9–14 (`tests/fugletest.py`), med flokkene bygd på det som er felles for alle (fiskemodellens felt av verdensklokka, sesongen og stedet fra sluttsedlene, kjernens land; 02.12.2026):
 
+| Måned | Overflatefisk ved flokken mot tilfeldig | Det juksa tar | Flokker per titt innen 9 km |
+|---|---|---|---|
+| Juli | 35,8 mot 21,4 kg/t (1,67) | 30,9 mot 19,8 (1,56) | 0,46 |
+| Januar | 312 mot 186 (1,67, silda) | 24,9 mot 28,7 (0,87: silda tar ikke juksa) | 0,60 |
+| September | 48,4 mot 31,5 (1,54) | 43,1 mot 31,5 (1,37) | 0,52 |
+
+Målet i startmeldingen, 1,5, holder. Før (01.12.2026): med `density` (som også leser spillerens egen bestand og kystpakkene som er lastet) ble det rundt 1,3, og med flokkene jevnt fordelt 1,05. Stikkprøve langs kysten 12. juli kl. 9–15: Bergen 2, Hitra 2 og Hammerfest 14 flokk-øyeblikk, alle fire artene; ingen havsule i Oslofjorden.

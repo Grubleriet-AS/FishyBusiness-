@@ -57,10 +57,10 @@ async def main():
             R = await pg.evaluate(MEASURE); print('   målingen:', json.dumps(R))
             j = R['juli']
             check(j['flocks'] > 10, 'det står flokker langs Senja om sommeren (%d flokk-øyeblikk)' % j['flocks'])
-            # (the target in the start message was 1.5; the fish model varies no more than about 1.3 on the scale of a few km, measured
-            # 01.12.2026 with four and with six places a cell and a stricter ratio: 1.29, 1.29. With the flocks spread evenly it was 1.05)
+            # (the start message's 1.5: reached 02.12.2026 once the birds' food was the fish model's own fields of the clock, 1.54-1.67;
+            # with density and its depth and exposure it stayed at 1.3, and with the flocks spread evenly it was 1.05)
             for nm in ('juli', 'januar', 'september'):
-                q = R[nm]; check(q['surfFlock'] > 1.2 * q['surfRand'], '%s: der en flokk står, er det minst 20 %% mer overflatefisk enn i tilfeldige punkter (%.1f mot %.1f kg/t)' % (nm, q['surfFlock'], q['surfRand']))
+                q = R[nm]; check(q['surfFlock'] > 1.5 * q['surfRand'], '%s: der en flokk står, er det minst halvannen gang så mye overflatefisk som i tilfeldige punkter (%.1f mot %.1f kg/t)' % (nm, q['surfFlock'], q['surfRand']))
             check(j['allFlock'] >= j['allRand'], 'og ikke mindre fisk for juksa (%.1f mot %.1f kg/t)' % (j['allFlock'], j['allRand']))
             # the same for everyone: the player's own stock and what has been asked before do not move a flock (the kontroll of steg 182)
             same = await pg.evaluate("""async () => { const H = (Date.UTC(2027, 6, 12, 11) - EPOCH) / 36e5, f = () => JSON.stringify(GROUNDS.slice(0, 6).flatMap(g => fuglFlocks(g.p, H, 9)).map(q => [q.id, q.n, +q.p.x.toFixed(4)]));
