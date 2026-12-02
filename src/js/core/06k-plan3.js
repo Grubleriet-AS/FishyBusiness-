@@ -67,7 +67,7 @@ function plan3Spots(o){
     const q = {x:c.x + dx, y:c.y + dy}; let d;
     try { if (isLand(q)) continue; d = depthF(q); } catch (e){ continue; }
     if (!(d >= band[0] && d <= band[1])) continue;
-    const why = kind ? ruBlockMsg({p:q, len:BOAT.len, gear:o.rig === 'teiner' ? 'teiner' : kind, sp:kind === 'teine' ? potSp() : null, egn:p2Auto(o), H:p2Sno(o) ? p2SnoSeason(S.t / 60, 0).openAt : S.t / 60})
+    const why = kind ? ruBlockMsg({p:q, len:BOAT.len, gear:o.rig === 'teiner' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(undefined, undefined, q) : null, egn:p2Auto(o), H:p2Sno(o) ? p2SnoSeason(S.t / 60, 0).openAt : S.t / 60})
       : ruBlockMsg({p:q, len:BOAT.len, gear:'juksa', sp:o.tackle === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)});
     if (why) continue;
     // (the middle of the band first: the log of the depth against the log of the band's middle, as depthFactor reads a depth)
@@ -242,7 +242,8 @@ const plan3Sig = erf => { const [a, b] = DRP3.sok.sig; return a + (b - a) * clam
 function plan3Take(o, H){
   const kind = p2Kind(o), w = {}, bait = o.bait || (S.pgear && S.pgear.baitPref) || 'makrell';
   if (!kind){ for (const sp of SP){ const f = jigTake(sp, H, o.tackle || 'mark'); if (f > 0) w[sp] = f; } return w; }
-  if (kind === 'teine'){ const sp = potSp(); w[sp] = baitF(bait, sp); if (sp === 'krabbe') w.taskekrabbe = baitF(bait, 'krabbe') * TK.q / KC.q; return w; }   // (the brown crab in the same pots, MK2: the plan looks for both)
+  if (kind === 'teine'){ const sp = potSp(); if (sp === 'sjokreps'){ const b = baitF(bait, 'krabbe'); return {sjokreps:b * KR.q / KC.q, krabbe:b * KR.crab, taskekrabbe:b * KR.crab * TK.q / KC.q}; }   // (the pots set for the Norway lobster, S6: the plan looks for it, and for the crab they still take)
+    w[sp] = baitF(bait, sp); if (sp === 'krabbe') w.taskekrabbe = baitF(bait, 'krabbe') * TK.q / KC.q; return w; }   // (the brown crab in the same pots, MK2: the plan looks for both)
   const ty = kind === 'garn' ? ((S.pgear && S.pgear.nets[0]) || {}).ty : null, key = kind === 'line' ? 'line:' + (o.lk || 'hyse') : ty && ty !== 'bunn' ? 'garn:' + ty : 'garn', sel = SELQ[key] || {};
   for (const sp in sel) if (sel[sp] > 0) w[sp] = sel[sp] * (kind === 'line' ? baitF(bait, sp) : 1);
   return w;
@@ -325,7 +326,7 @@ const plan3Ends = (o, q, at, h) => { const half = plan3StrKm(o, q) / 2, ux = Mat
 // the headings the string can lie in at a spot, in the order tried (reads the map; plan3SokPrep keeps them)
 function plan3Heads(o, q, at){
   const kind = p2Kind(o), out = []; if (!(plan3StrKm(o, q) > 0.01)) return out;
-  const c = o.ring, h0 = kmTrue(at, c) > 0.05 ? Math.atan2(c.x - at.x, -(c.y - at.y)) : 0, sp = kind === 'teine' ? potSp() : null, gear = kind === 'teine' ? 'teiner' : kind;
+  const c = o.ring, h0 = kmTrue(at, c) > 0.05 ? Math.atan2(c.x - at.x, -(c.y - at.y)) : 0, sp = kind === 'teine' ? potSp(undefined, undefined, c) : null, gear = kind === 'teine' ? 'teiner' : kind;
   for (const dh of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.57]) for (const flip of [0, Math.PI]){
     const h = ((h0 + dh + flip) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), {st, e} = plan3Ends(o, q, at, h);
     try { if (isLand(st) || isLand(e) || depthF(st) < 5 || depthF(e) < 5 || !legClear(st, e) || !plan3Clean(q, st)) continue;
