@@ -81,10 +81,14 @@ async function cloudToken(force){ if (force){ if (Date.now() - (CLOUD.forceAt ||
 // and again each time the page comes back on the screen while it lasts; the saves to the account wait meanwhile (cloudSaveSoon).
 // The error says what we know of why (a refresh or a token asked for; the app or a tab; how long since the page came on the screen
 // and since the last save reached the account), in a few fixed steps so the errors group.
+// (kept on the device: a game played here while the sign-in was gone, and the account saved from another device since, is the player's
+// to pick at the next sign-in, cloudSync; the clock says nothing then, as every save here set it to now and no beat told this one
+// that the other had taken the game)
+const lostKey = () => 'dsb_lost_' + ((CLOUD.user && CLOUD.user.id) || '');
 const secStep = s => s < 0 ? '?' : s < 30 ? '<30 s' : s < 300 ? '<5 min' : s < 3600 ? '<1 t' : '>1 t';
 function cloudLost(why){
   if (CLOUD.lost || CLOUD.out || CLOUD.guest || !CLOUD.on || !CLOUD.user || CLOUD.user.guest) return;
-  CLOUD.lost = {why, at:Date.now()};
+  CLOUD.lost = {why, at:Date.now()}; try { localStorage.setItem(lostKey(), String(CLOUD.lost.at)); } catch (e){}
   const s = t => t ? Math.round((Date.now() - t) / 1000) : -1;
   console.error(new Error('Innloggingen gikk ut midt i spillet (' + why + ', ' + (appMode() ? 'app' : 'fane') + ', synlig ' + secStep(s(CLOUD.visAt)) + ', lagret ' + secStep(s(CLOUD.okAt)) + ')'));
   cloudStatus('lost'); cloudLostShow();
@@ -228,6 +232,7 @@ async function worldSync(){
     if (d && t1 - t0 < 5000) WCLOCK.off = d + 500 - (t0 + t1) / 2; } catch (e){}
 }
 async function cloudGate(){
+  CLOUD.visAt = Date.now();   // (the page is on the screen as it starts: cloudLost tells how long since)
   await worldSync();
   if (!cloudOn()) return;
   CLOUD.on = true;
@@ -659,6 +664,7 @@ async function cloudSync(cs){
   // too, sets it to now, so a PC left open since the day before read as «played here since», was the last by the clock, and wrote its
   // day-old game over the one played on the phone all day (tilbakemelding 376, 23.11.2026)
   const passed = (() => { try { return !!localStorage.getItem(passKey()); } catch (e){ return false; } })(); passSet(false);
+  const lostAt = (() => { try { const v = +localStorage.getItem(lostKey()) || 0; localStorage.removeItem(lostKey()); return v; } catch (e){ return 0; } })();
   if (passed && lo && cs.device && cs.device !== deviceId() && sessionStorage.getItem('dsb_pulled') !== rev){
     cloudEvLater('sync_pick', {pick:'cloud', how:'passed'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs, true); }
   // the game here is older than the one this device sent (a page left open wrote its game back over it): the account's, whatever else
@@ -696,12 +702,18 @@ async function cloudSync(cs){
   if (!sync){ cloudKeptNote('cloud'); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }
   // both have been played since they were last in step: the last save goes on, whatever either game has come to (Jonas 11.10.2026: «alltid den
   // siste lagringen»); the other is kept in the history
+  // the sign-in ran out here while it played (cloudLost), and another device has saved to the account since: the player picks
+  if (lostAt && cs.device && cs.device !== deviceId() && Date.parse(cs.updated_at || rev) > lostAt){
+    const k = await cloudChoose(saveSum(lo), cs.summary, cs.updated_at || rev, true); cloudEvLater('sync_pick', {pick:k, how:'lost'});
+    if (k === 'cloud'){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs, true); }
+    CLOUD.forceNext = true; syncSet(rev, 0, cs.rev); return; }
   const pick = Date.parse(cs.updated_at || rev) > local ? 'cloud' : 'here'; cloudKeptNote(pick);   // (the server's own time of the save when it tells it)
   cloudEvLater('sync_pick', {pick, how:'start'});
   if (pick === 'cloud'){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }
   CLOUD.forceNext = true; syncSet(rev, 0, cs.rev);   // the game here goes on; its first save replaces the account's (kept in the history)
 }
 async function cloudSaveSoon(closing, manual){
+  if (CLOUD.lost && manual){ save(); cloudStatus('lost'); return; }   // (the sign-in ran out: «Lagre nå» saves on the device, and says why not on the account)
   if (!CLOUD.on || !CLOUD.user || !S.lastReal || CLOUD.saving || cloudChoosing() || TAB.lost || TAB.held || SAVE_OFF || CLOUD.banned || CLOUD.lost) return;   // (CLOUD.lost: the sign-in ran out, cloudLost; SAVE_OFF: another game is about to be loaded here; CLOUD.banned: the account is closed, ui/10w-fix.js banCheck)
   if (manual) save();
   if (S.lastReal === CLOUD.lastSave){ if (manual) cloudStatus('ok'); return; }
@@ -940,7 +952,7 @@ function cloudCard(){
     '<label><span>' + L2('Del bruksstatistikk', 'Share usage statistics') + '</span><input type="checkbox" data-pa="cloudStat"' + (CLOUD.consent ? ' checked' : '') + '></label>' +
     '<p class="ph-note">' + [['vilkar', 'Vilkår', 'Terms'], ['personvern', 'Personvern', 'Privacy'], ['kilder', 'Kilder', 'Sources'], ['kontakt', 'Kontakt', 'Contact']]
       .map(([f, no, en]) => '<a href="' + f + '.html" target="_blank" rel="noopener">' + L2(no, en) + '</a>').join(' · ') + '</p></div>';
-  return '<div class="ph-card"><h4>' + L2('Konto', 'Account') + '</h4><p class="ph-note">' + L2('Logget inn som ', 'Signed in as ') + (u.email || '').replace(/</g, '&lt;') + '. ' +
+  return '<div class="ph-card"><h4>' + L2('Konto', 'Account') + '</h4><p class="ph-note">' + (CLOUD.lost ? L2('Innloggingen gikk ut for ', 'The sign-in ran out for ') : L2('Logget inn som ', 'Signed in as ')) + (u.email || '').replace(/</g, '&lt;') + '. ' +
     L2('Spillet lagres også på kontoen, så du kan fortsette på en annen enhet.', 'The game is also saved to the account, so you can go on from another device.') + '</p><p class="ph-note" id="syncNote">' + cloudStatusText() + '</p>' +
     (CLOUD.lost ? '<button class="ph-btn p" data-pa="cloudRelog">' + L2('Logg inn igjen', 'Sign in again') + '</button>' : '') +
     '<button class="ph-btn alt" data-pa="cloudSaveNow">' + L2('Lagre nå', 'Save now') + '</button>' + histRows() +

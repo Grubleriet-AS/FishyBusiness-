@@ -9,9 +9,12 @@ for hours per player), and nothing told the player. One device against a stand-i
   4. «Logg inn» saves the game on the device first, then goes to WorkOS
   5. back signed in (the page loaded again): the game played on the device since goes on and reaches the account
   6. the same found without AuthKit's word (a getAccessToken that throws «No access token available»): told the same way
-  7. signing out is not taken for a lost sign-in; no page errors
+  7. another device saved to the account while the sign-in was gone here, and the game here was saved after it (its clock says
+     «last»): at the next sign-in the player picks, and the account's game can be had (before, the clock picked the one here, and a
+     day's play on the other device went to «Tidligere lagringer»)
+  8. signing out is not taken for a lost sign-in; no page errors; the AuthKit in src/vendor/ still has what the game listens for
 KYST_LITE=1 python3 tests/innloggtest.py. Prints OK or FEIL lines."""
-import asyncio, json, time
+import asyncio, json, os, time
 from datetime import datetime, timezone
 from _env import GAME, boot
 from playwright.async_api import async_playwright
@@ -56,7 +59,7 @@ async def handle(route):
     if fn == 'tm_hello': r = {'consent': False, 'owned': []}
     elif fn == 'save_get': r = DB['row']
     elif fn in ('save_head', 'save_beat'): r = head()
-    elif fn == 'save_claim': r = {'ok': bool(DB['row']), 'rev': DB['row'] and DB['row']['rev'], 'now': iso(), 'prev_dev': DB['row'] and DB['row']['device'], 'prev_age': 0}
+    elif fn == 'save_claim': r = {'ok': bool(DB['row']), 'rev': DB['row'] and DB['row']['rev'], 'now': iso(), 'prev_dev': DB['row'] and DB['row']['device'], 'prev_age': DB.get('prev_age', 0)}
     elif fn in ('save_put4', 'save_put3'): r = put4(b)
     else: r = ''
     await route.fulfill(status=200, content_type='application/json', body=r if isinstance(r, str) else json.dumps(r))
@@ -109,11 +112,29 @@ async def main():
         bare6 = [c for c in DB['calls'][n6:] if not c[1] and c[0] not in ('tm_error', 'tm_perf')]
         check(bool(g6) and g6['inn'] and 'gått ut' in await pg.evaluate("cloudStatusText()") and not bare6 and any('Innloggingen gikk ut midt i spillet (token' in c for c in cons),
               '6. the same found by a token asked for: told the same way, and no call went without a token (the error report and the frame rate may)', {'g6': bool(g6), 'bare': bare6[:4], 'r6': r6})
-        # 7. signing out (the account card's «Logg ut»; the stand-in's signOut drops the session and stays on the page) is not a lost sign-in
+        # 7. another device saves while the sign-in is gone here; then the game here is saved (its clock after the other's)
+        other = {'data': DB['row']['data'], 'saved_at': iso(), 'game_t': 99999, 'summary': {'t': 99999, 'day': 70, 'cash': 999000, 'boat': 'Telefonen', 'type': 'trebat', 'fleet': 1},
+                 'base_rev': None, 'force': True, 'device': 'd_telefon', 'device_name': 'Telefonen'}
+        put4(other); rev7 = DB['row']['rev']
+        DB['prev_age'] = 600   # (the phone was last heard from ten minutes ago: the start does not wait for it to hand the game over)
+        await pg.wait_for_timeout(50)
+        # (the game here as played for minutes since it was last in step: the sync's time put back five minutes)
+        await pg.evaluate("() => { save(); const k = syncKey(), s = JSON.parse(localStorage.getItem(k)); s.at -= 300000; localStorage.setItem(k, JSON.stringify(s)); }")
+        await pg.reload(); await pg.wait_for_selector('#cgCloud', timeout=240000)
+        g7 = await pg.evaluate("() => ({text:document.getElementById('cloudGate').innerText, here:!!document.getElementById('cgHere')})")
+        await pg.click('#cgCloud'); await pg.wait_for_function(READY, timeout=240000)
+        a7 = await pg.evaluate("({cash:S.cash, lostMark:Object.keys(localStorage).filter(k => k.startsWith('dsb_lost_'))})")
+        check(g7['here'] and 'To spill på kontoen din' in g7['text'] and a7['cash'] == 999000 and not a7['lostMark'] and DB['row']['rev'] == rev7,
+              '7. another device saved while the sign-in was gone here: at the next sign-in the player picks, and the account\'s game is had', {'g7': g7['text'][:160], 'a7': a7})
+        # 8. signing out (the account card's «Logg ut»; the stand-in's signOut drops the session and stays on the page) is not a lost sign-in
         await pg.reload(); await pg.wait_for_function(READY, timeout=240000)
         r7 = await pg.evaluate("(async () => { cloudAct('cloudOut'); await cloudToken(); await new Promise(r => setTimeout(r, 200)); return {outs:__AK.outs, lost:!!CLOUD.lost, gate:!!document.getElementById('cloudGate')}; })()")
-        check(r7['outs'] == 1 and not r7['lost'] and not r7['gate'], '7. signing out is not taken for a lost sign-in', r7)
-        check(not errs, '7. no page errors', errs[:3])
+        check(r7['outs'] == 1 and not r7['lost'] and not r7['gate'], '8. signing out is not taken for a lost sign-in', r7)
+        check(not errs, '8. no page errors', errs[:3])
+        # (the stand-in above plays AuthKit: the vendored copy must still say what the game listens for, or this test proves nothing)
+        ak = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'vendor', 'authkit.js')).read()
+        check('"No access token available"' in ak and 'onRefreshFailure' in ak and '_onRefreshFailure).call(this' in ak,
+              '8. the AuthKit in src/vendor/ throws «No access token available» and calls onRefreshFailure, as the stand-in does')
         await br.close()
     print('FEIL: ' + ', '.join(FAIL) if FAIL else 'alt OK')
 if __name__ == "__main__": asyncio.run(main())

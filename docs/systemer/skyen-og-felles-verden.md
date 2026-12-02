@@ -701,7 +701,7 @@ Jonas 17.11.2026: «driften og kostnadene … så billige men stabile som mulig,
 - **Én enhet om gangen:** `save_beat` går hvert 15. s (`BEAT_MS` i `ui/10f-cloud.js`; var 5). En enhet som har mistet spillet, merker det innen 15 s, og skrivingen er fortsatt sikret med revisjonen (`base_rev`). Grensene som hører til, er beatet pluss rundt 20 s: `prev_age` 35 s i `cloudClaim`, `active_age` 45 s og `fresh` 35 s i `cloudPassed`.
 - **De andres båter:** mens reléet er åpent (`RT.st`), går `pos_put` og `pos_world` hvert 45. eller 60. s: 15-sekundersrunden sender når det har gått 44 s (`WORLD_RT_MS` i `ui/10h-world.js`). Lista over de andre (`PEERS`) tømmes først etter 90 s uten svar. Uten reléet går de hvert 15. s som før. En endring (`worldSig`) sendes med en gang. Båtene langt unna gjettes videre i 125 s (`PT_MAX` i `core/05-vessels.js`), innenfor serverens to minutter i `pos_world`.
 - **`cloudRpc`:** tidsavbrudd på 15 s (60 s for `RPC_SLOW`). Kallene i `RPC_BG`, de spillet gjør selv på en timer, venter etter en feil (5 s, så dobbelt så lenge, opptil 2 minutter; `RPCB`) og kaster `<fn> wait` uten å sende. `online` nullstiller ventetidene. Det spilleren gjør, `keep` og `opt.now` holdes aldri tilbake. `opt.now` brukes for lagringen spilleren ber om selv og lagringen når siden lukkes (`cloudSaveSoon`), for overleveringen i `cloudPassed`, for `save_head` mens en enhet venter på overleveringen i `cloudClaim` (beatet pluss 15 s, 30 s), og for beatet etter at siden har sovet (`cloudWake`).
-- **401:** `cloudToken(force)` gir ny token (WorkOS `forceRefresh`, gjestens `refresh_token`), høyst én gang i minuttet, og kallet prøves én gang til. En gjest får ikke ny gjestekonto når fornyingen svarer 429.
+- **401:** `cloudToken(force)` gir ny token (WorkOS `forceRefresh`, gjestens `refresh_token`), høyst én gang i minuttet, og kallet prøves én gang til. En gjest får ikke ny gjestekonto når fornyingen svarer 429. En innlogging som er borte for godt (WorkOS avviste fornyingen), er ikke en 401 som går over: se «Innloggingen går ut midt i spillet» (02.12.2026).
 - Testen er `tests/nedetest.py`.
 
 ## En enhet som mistet spillet, tar kontoens spill ved oppstart (25.11.2026)
@@ -723,3 +723,27 @@ Jonas 17.11.2026: «driften og kostnadene … så billige men stabile som mulig,
 - **Ikke endret:** en lagring fra en annen enhet og merket `dsb_passed`. Et spill her som ligger bak det enheten sist fikk svar på (`sq`: en side som sto åpen og skrev spillet sitt tilbake), går heller ikke videre i den nye grenen: da hentes kontoens, som før.
 - **Kjent grense:** stilles enhetens klokke tilbake mellom en lagring uten svar og den neste, kan `cloudConflict` velge kontoens kopi (lagringens `saved_at` ligger da etter klokka). Tapet er høyst det som er spilt siden den lagringen, og kopien som byttes ut, ligger i `kystfiske_v2_prev`.
 - Testen er punkt 2, 3 og 3b i `tests/hoppskytest.py`.
+
+## Innloggingen går ut midt i spillet (02.12.2026)
+
+- **Funnet i produksjonen:** rundt 1 % av `save_put4` ble avvist (401, «permission denied for function save_put4», 1 283 på et døgn; 88 % fra iPhone og iPad, 110 IP-er). Kallene hadde ingen token. Per enhet gikk lagringene, så ble hver lagring avvist i 15 min til 3 timer, til siden ble lastet på nytt.
+- **Årsaken:** når WorkOS avviser en fornying for godt (ikke nett eller 5xx, som AuthKit regner som forbigående), sletter AuthKit økta og går i tilstanden `ERROR`. Etter det kaster `getAccessToken` «No access token available» (`LoginRequiredError`). `cloudToken` gjorde det om til `null`, og alt ble sendt som anon. Spilleren fikk ikke vite noe. **Hvorfor WorkOS avviser, er ikke kjent** (en fornying som ble brukt opp da iOS frøs siden midt i den, er det sannsynligste); feilen under samler det.
+- **Nå** (`ui/10f-cloud.js`):
+  - **Oppdagelsen:** `cloudLost` kalles fra AuthKits `onRefreshFailure` eller fra den feilen i `cloudToken`. Gjester, utlogging og sletting av konto (`CLOUD.out`) regnes ikke med.
+  - **Beskjeden:** spilleren ser straks «Innloggingen har gått ut», med «Logg inn» og «Senere». Den kommer igjen hver gang siden kommer på skjermen. Statuslinja og kontokortet sier det, og kontokortet har «Logg inn igjen».
+  - **Lagringene:** lagringene til kontoen venter. «Lagre nå» lagrer på enheten.
+  - **Ingen kall som anon:** `cloudRpc` sender ingenting som anon, bortsett fra `tm_error` og `tm_perf` (`RPC_ANON`, de eneste anon har rett til).
+  - **Ny innlogging:** «Logg inn» lagrer på enheten først. Tilbake fra WorkOS går spillet her videre (`cloudSync`: kontoen har den lagringen enheten sist fikk svar på).
+  - **Rapporten:** feilen sendes én gang, i faste trinn så den grupperes: `refresh` eller `token`, `app` eller `fane`, tid siden siden ble synlig og siden siste lagring nådde kontoen.
+- **To enheter:** enheten merker tidspunktet (`dsb_lost_<bruker>`). Har en annen enhet lagret til kontoen etter det, velger spilleren ved neste innlogging (`cloudChoose`, `sync_pick` med `how: 'lost'`). Klokka sier ingenting da: hver lagring her satte den til nå, og ingen `save_beat` fortalte denne enheten at den andre hadde tatt spillet.
+- **Testen:** `tests/innloggtest.py`. Den bruker en stand-in for AuthKit og sjekker at kopien i `src/vendor/` fortsatt har teksten og tilbakekallet stand-in-en etterligner.
+
+## Funksjoner med UPDATE eller DELETE uten WHERE (02.12.2026)
+
+- **Sperren:** Supabase laster pg-safeupdate i PostgREST-øktene. En `UPDATE` eller `DELETE` uten `WHERE` i en funksjon som kalles over `/rest/v1/rpc` stoppes derfor med «UPDATE requires a WHERE clause». Fra `psql` og `pg_cron` går den gjennom.
+- **Feilene:**
+  - `ban_mail_check` (fra save-audit) feilet på hvert kall fra 01.12 22:04 UTC: rundt 240 i timen, uten at noen merket det.
+  - `admin_ban_cfg` og `admin_bok_set` hadde samme feil.
+  - Rettet i `20261202160000_safeupdate_where.sql` med `where id`, siden tabellene har én rad.
+- **Vakten:** `tests/sqltest.py` sjekker alle sql- og plpgsql-funksjonene i `public`. Ingen `UPDATE` eller `DELETE` uten egen `WHERE` er lov, og en `WHERE` i en underspørring teller ikke. SQL bygd som tekst (`EXECUTE`) ser sjekken ikke.
+

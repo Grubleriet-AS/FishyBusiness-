@@ -74,17 +74,37 @@ def main():
         # pg-safeupdate (02.12.2026, 20261202160000_safeupdate_where.sql): Supabase refuses an UPDATE or a DELETE without WHERE that comes
         # through PostgREST (21000, «UPDATE requires a WHERE clause»), so a function the game, an edge function or the dashboard calls over
         # /rest/v1/rpc fails though psql and pg_cron (and this test) let it pass. ban_mail_check failed so on every call for a day. Every
-        # function in public as the migrations leave it, its body without comments, split at «;»: an update … set or a delete from needs
-        # a where (an «on conflict do update» and «for update» are not statements of their own). The rows come as name:base64 joined by
-        # «,», which neither holds: sql() keeps the last line, and Python's splitlines also splits at the control characters \x1c–\x1e.
+        # sql and plpgsql function in public as the migrations leave it: its comments and strings blanked, each update … set (an alias,
+        # «as», «only» and a quoted name too) and delete from up to its «;», with what stands in brackets taken out (a WHERE in a
+        # sub-select is not the statement's own), needs a where. Not statements of their own: «do update», «for update», «on update»,
+        # «update of» (a trigger). Not seen: SQL built as text (EXECUTE; none in the migrations, 02.12.2026). The rows come as
+        # name:base64 joined by «,», which neither holds: sql() keeps the last line, and splitlines also splits at \x1c–\x1e.
+        UPD = re.compile(r'(?<![\w.$"])(?:update\s+(?:only\s+)?(?:"[^"]+"|[\w.]+)(?:\s+(?:as\s+)?(?!set\b)\w+)?\s+set\b|delete\s+from\b)', re.I)
+        def nowhere_of(src):
+            src = re.sub(r'/\*.*?\*/', ' ', src, flags=re.S); src = re.sub(r'--[^\n]*', '', src); src = re.sub(r"'(?:[^']|'')*'", "''", src)
+            out = []
+            for m in UPD.finditer(src):
+                if re.search(r'\b(?:do|for|on|of)\s+$', src[max(0, m.start() - 12):m.start()], re.I): continue
+                st = src[m.start():(src.find(';', m.end()) + 1 or len(src) + 1) - 1]
+                while True:
+                    s2 = re.sub(r'\([^()]*\)', ' _ ', st)
+                    if s2 == st: break
+                    st = s2
+                if not re.search(r'\bwhere\b', st, re.I): out.append(' '.join(st.split())[:90])
+            return out
+        # (the check itself first, on what it must find and what it must leave)
+        probe = {"begin update c set a = 1; end": 1, "update t as c set a = 1;": 1, 'update "T" set a = 1;': 1, "delete from t;": 1,
+                 "if exists (select 1 from x where y) then update t set a = 1; end if;": 1, "update t set a = (select max(b) from u where k);": 1,
+                 "update t c set a = 1 where c.id;": 0, "insert into t values (1) on conflict (id) do update set a = 1;": 0,
+                 "select 1 from t where id = 1 for update;": 0, "raise notice 'update t set a = 1';": 0, "/* update t set a = 1; */ select 1;": 0,
+                 "delete from t using u where t.id = u.id;": 0}
+        probeBad = [q for q, n in probe.items() if len(nowhere_of(q)) != n]
         nowhere = []
         for row in sql("select coalesce(string_agg(p.proname || ':' || translate(encode(convert_to(p.prosrc, 'utf8'), 'base64'), E'\\n', ''), ','), '') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prolang in (select oid from pg_language where lanname in ('sql', 'plpgsql'))").split(','):
             if not row: continue
-            fn, src = row.split(':'); src = re.sub(r'--[^\n]*', '', __import__('base64').b64decode(src).decode())
-            for st in src.split(';'):
-                if re.search(r'(?:^|[^\w.])(?:update\s+[\w.]+(?:\s+(?!set\b)\w+)?\s+set\b|delete\s+from\b)', st, re.I) and not re.search(r'\b(?:on|for|do)\s+update\b', st, re.I) and not re.search(r'\bwhere\b', st, re.I):
-                    nowhere.append(fn + ': ' + ' '.join(st.split())[:90])
-        print(ok(not nowhere), 'no function in public has an UPDATE or a DELETE without WHERE (pg-safeupdate refuses them over PostgREST):', nowhere or '')
+            fn, src = row.split(':')
+            nowhere += [fn + ': ' + st for st in nowhere_of(__import__('base64').b64decode(src).decode())]
+        print(ok(not nowhere and not probeBad), 'no function in public has an UPDATE or a DELETE without WHERE (pg-safeupdate refuses them over PostgREST):', nowhere or '', ('the check itself misreads: %s' % probeBad) if probeBad else '')
         # Black Week (27.11.2026, 20261127130000_blackweek.sql, docs/planer/svart-fredag.md): the pack is sold till its end and refused from
         # it with nobody there to switch it off; every account here when the file runs gets the gift once, a second run gives no more, an
         # account that registers while the offer lasts gets it with its welcome gift, a guest and one that comes after the end do not;
