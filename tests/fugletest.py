@@ -46,7 +46,7 @@ FORCE = """async ([mix, n]) => { const b = S.boat, g = GROUNDS[0];
 
 
 async def main():
-    klipp = '--klipp' in sys.argv
+    klipp = '--klipp' in sys.argv or '--stup' in sys.argv; stup = '--stup' in sys.argv
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         errs = []
@@ -76,6 +76,22 @@ async def main():
             await pg.evaluate(LOOK); await pg.wait_for_timeout(4000)
             await pg.evaluate("() => { const r = performance.now.bind(performance); window.__T = r(); performance.now = () => window.__T; }")
             files = []; t0 = time.time()
+            if stup:
+                # on until a gannet plunges within FLK.near and on the screen, then six frames of it, each cut out round the bird
+                from PIL import Image
+                for _ in range(600):
+                    await pg.evaluate("() => { window.__T += 125; }"); await pg.evaluate(LOOK); await pg.wait_for_timeout(250)
+                    st = await pg.evaluate("G3._debug.flk.st")
+                    if st and st.get('scr') and 0.05 < st['scr'][0] < 0.95 and 0.05 < st['scr'][1] < 0.95 and st['scr'][3] > 6: break
+                print('   stupet funnet:', st)
+                for k in range(8):
+                    st = await pg.evaluate("G3._debug.flk.st"); f = os.path.join(OUT, 'fugl', 'stup_%d.png' % k); await pg.screenshot(path=f)
+                    if st and st.get('scr'):
+                        im = Image.open(f); W, Hh = im.size; cx, cy = st['scr'][0] * W, st['scr'][1] * Hh
+                        im.crop((int(cx - 160), int(cy - 120), int(cx + 160), int(cy + 120))).resize((640, 480)).save(os.path.join(OUT, 'fugl', 'stup_crop_%d.png' % k))
+                    print('   ', k, st)
+                    await pg.evaluate("() => { window.__T += 125; }"); await pg.evaluate(LOOK); await pg.wait_for_timeout(1500)
+                await pg.evaluate("() => { fuglFlocks = window.__ff; }"); check(errs == [], 'ingen sidefeil', errs[:3]); await br.close(); return
             for k in range(48):
                 await pg.evaluate("() => { window.__T += 125; }"); await pg.evaluate(LOOK)
                 await pg.wait_for_timeout(1200)
