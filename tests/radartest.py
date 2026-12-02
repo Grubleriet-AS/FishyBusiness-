@@ -63,6 +63,12 @@ async def picture(pg, tag):
     check(s['n'] >= 1 and s['d'] >= 1, f'{tag}: båten som kommer rett mot, males og får ARPA-ringen (fare for sammenstøt)', {'n': s['n'], 'd': s['d']})
     await pg.screenshot(path=f'radar_{tag}_arpa.png')
     await pg.evaluate("() => { npcStates = window.__np; renderDyn(); }")
+    # the seabird flocks (steg 182): two forced 3 km off, the dome sees them as flickering small echoes
+    await pg.evaluate("() => { window.__ff = fuglFlocks; const b = S.boat; fuglFlocks = () => [{id:'a', p:{x:b.pos.x + 2.6, y:b.pos.y - 1.5}, n:60, mix:{sule:1}, age:0.5, str:1}, {id:'b', p:{x:b.pos.x - 2.0, y:b.pos.y - 2.4}, n:40, mix:{maake:1}, age:0.5, str:1}]; RADV.fT = 0; }")
+    await pg.wait_for_timeout(3500); nf = await pg.evaluate("+radCv.dataset.f || 0")
+    check(nf == 2, f'{tag}: fugleflokkene står som ekko i radarbildet', nf)
+    await pg.screenshot(path=f'radar_{tag}_fugl.png')
+    await pg.evaluate("() => { fuglFlocks = window.__ff; RADV.fT = 0; }")
     # off and on again with the button
     await pg.evaluate("() => plotSetOpen(true)"); await pg.click('#plotSet [data-act=radar][data-on="0"]'); await pg.wait_for_timeout(300)
     await pg.screenshot(path=f'radar_{tag}_innstillinger.png')

@@ -18,7 +18,7 @@ const RADAR = {
     ship:{nm:8, beam:1.2, h:12, small:4, bird:6}},        // the ship's own (from 21 m, where radarA no longer fits)
   // bird: how far (nm) the radar's bird mode sees a feeding flock of seabirds (steg 182): radomes 1.5-3 nm, open arrays 5-8 nm
   // (Furuno: 4-6 nm in good conditions, furuno.com/en/technology/radar/display; skippers in Salt Water Sportsman: a DRS4D-NXT radome
-  // about 2 nm, an open array about 5 nm, «open arrays beat radomes»; Simrad Halo20+ radome 1.5 nm on diving gannets)        // the ship's own (from 21 m, where radarA no longer fits)
+  // about 2 nm, an open array about 5 nm, «open arrays beat radomes»; Simrad Halo20+ radome 1.5 nm on diving gannets)
   rpm:24,          // the antenna's turns a minute (real time: the antenna is a thing on board, not a clock in the world)
   spokes:360,      // the picture's bearings (a degree each)
   bins:80,         // the steps out along a bearing

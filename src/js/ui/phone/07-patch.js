@@ -1,7 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
     ['fugler-011226', '01.12.2026', 'Sjøfugl over stimene', 'Seabirds over the schools', [
-       ['Sjøfugl samler seg der makrell, sei og sild står nær overflaten: havsula stuper loddrett fra høyt oppe, krykkja og måkene dypper og ligger på sjøen. Der fuglene er, er det mer fisk.', 'Seabirds gather where mackerel, saithe and herring stand near the surface: the gannet plunges straight down from high up, kittiwakes and gulls dip and sit on the water. Where the birds are, there is more fish.'],
+       ['Sjøfugl samler seg der makrell, sei og sild står nær overflaten: havsula stuper loddrett fra høyt oppe, krykkja og ternene står og dypper, og måkene plukker i overflaten og ligger på sjøen. Der fuglene er, er det mer fisk.', 'Seabirds gather where mackerel, saithe and herring stand near the surface: the gannet plunges straight down from high up, kittiwakes and terns hover and dip, and gulls pick at the surface and sit on the water. Where the birds are, there is more fish.'],
        ['Radaren viser fugleflokkene som små, flimrende ekko: kuppelen rundt 2,5 nm, den åpne antennen rundt 6 nm.', 'The radar shows the bird flocks as small, flickering echoes: the dome about 2.5 nm, the open array about 6 nm.']]],
     ['banken-011226', '01.12.2026', 'Banken: tydeligere lån, egenkapital og selskapsverdi', 'The bank: loans, equity and company worth made plainer', [
        ['Du kan betale ned et valgfritt beløp på lånet i Bank-appen, ikke bare 10 000 kr om gangen.', 'You can pay down any amount on the loan in the Bank app, not only 10 000 kr at a time.'],

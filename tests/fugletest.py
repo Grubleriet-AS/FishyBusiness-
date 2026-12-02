@@ -62,6 +62,17 @@ async def main():
             for nm in ('juli', 'januar', 'september'):
                 q = R[nm]; check(q['surfFlock'] > 1.2 * q['surfRand'], '%s: der en flokk står, er det minst 20 %% mer overflatefisk enn i tilfeldige punkter (%.1f mot %.1f kg/t)' % (nm, q['surfFlock'], q['surfRand']))
             check(j['allFlock'] >= j['allRand'], 'og ikke mindre fisk for juksa (%.1f mot %.1f kg/t)' % (j['allFlock'], j['allRand']))
+            # the same for everyone: the player's own stock and what has been asked before do not move a flock (the kontroll of steg 182)
+            same = await pg.evaluate("""async () => { const g = GROUNDS[1], H = (Date.UTC(2027, 6, 12, 11) - EPOCH) / 36e5, f = () => JSON.stringify(fuglFlocks(g.p, H, 9).map(q => [q.id, q.n, +q.p.x.toFixed(4)]));
+              FUGL_STR.clear(); FUGL_SPOT.clear(); const a = f(); const keep = S.stock; S.stock = stockFill(0.15); FUGL_STR.clear(); FUGL_SPOT.clear(); const b = f(); S.stock = keep; return [a === b, a.length > 2]; }""")
+            check(same[0] and same[1], 'flokkene er de samme med en annen spillers bestand (den felles verdenen)', same)
+            # along the coast (the national core only in this build): flocks in summer south, middle and north; no gannet in the Oslofjord
+            st = await pg.evaluate("""async () => { const R = {}; for (const [k, la, lo] of [['Bergen', 60.40, 4.95], ['Hitra', 63.62, 8.55], ['Hammerfest', 70.70, 23.45]]){ const p = P(la, lo); let n = 0, sp = {};
+              for (let h = 9; h <= 15; h += 0.5){ const H = (Date.UTC(2027, 6, 12, h) - EPOCH) / 36e5; for (const f of fuglFlocks(p, H, 9)){ n++; for (const s in f.mix) sp[s] = 1; } } R[k] = {n, sp:Object.keys(sp).sort().join(',')}; }
+              R.oslofjord = fuglMix(6, 59.8, 10.6); return R; }""")
+            print('   langs kysten:', json.dumps(st))
+            check(all(st[k]['n'] > 0 for k in ('Bergen', 'Hitra', 'Hammerfest')), 'flokker om sommeren i sør, midt og nord (%s)' % ', '.join('%s %d' % (k, st[k]['n']) for k in ('Bergen', 'Hitra', 'Hammerfest')))
+            check('sule' not in st['oslofjord'], 'ingen havsule i Oslofjorden (ingen kolonier i Skagerrak)', st['oslofjord'])
         # ---- part 2: the 3D view ----
         await pg.wait_for_function("G3.isActive()", timeout=180000)
         await pg.evaluate(FORCE, [{'sule': 0.45, 'krykkje': 0.25, 'maake': 0.30}, 40])
@@ -92,7 +103,7 @@ async def main():
                     print('   ', k, st)
                     await pg.evaluate("() => { window.__T += 125; }"); await pg.evaluate(LOOK); await pg.wait_for_timeout(1500)
                 await pg.evaluate("() => { fuglFlocks = window.__ff; }"); check(errs == [], 'ingen sidefeil', errs[:3]); await br.close(); return
-            for k in range(48):
+            for k in range(40):
                 await pg.evaluate("() => { window.__T += 125; }"); await pg.evaluate(LOOK)
                 await pg.wait_for_timeout(1200)
                 f = os.path.join(OUT, 'fugl', '%03d.png' % k); await pg.screenshot(path=f); files.append(f)

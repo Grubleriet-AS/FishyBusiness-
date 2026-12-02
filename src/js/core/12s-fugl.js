@@ -21,17 +21,25 @@ const FUGL = {
   drift:0.6,         // km an hour the flock moves with the school
   SURF:{makrell:1, sei:0.8, sild:1},   // the species that bring the birds, and how much (the saithe stand deeper than the mackerel)
 };
-// the surface fish at p (kg an hour for one jig, as the heat map's scale): the species near the surface, each weighed by FUGL.SURF;
-// den(sp, p, H) the fish model (density by default; the unit tests give their own)
+// the surface fish at p for the birds (on the heat map's scale, kg an hour for one jig): the species near the surface, each weighed by
+// FUGL.SURF. Only what is the same for every player (the kontroll of steg 182: density reads the player's own S.stock, the first trip's
+// bonus, and the coast with detail where its pack is in, so two players could get different flocks): the fish model's fields of the
+// world clock (hotspot, school), the season and the place from the landing notes (fkAvail by the location, 03f-fiske.js), the species'
+// own level (k, base), and the national core's land (isLandFar). den(sp, p, H): a stand-in fish model for the unit tests
 function fuglFood(p, H, den){
-  den = den || density; let F = 0;
-  for (const sp in FUGL.SURF){ let v = 0; try { v = den(sp, p, H) || 0; } catch (e){ v = 0; } F += 30 * FUGL.SURF[sp] * v; }
+  let F = 0;
+  if (den){ for (const sp in FUGL.SURF){ let v = 0; try { v = den(sp, p, H) || 0; } catch (e){ v = 0; } F += 30 * FUGL.SURF[sp] * v; } return F; }
+  if (isLandFar(p)) return 0;
+  const T = denTime(H), q = {p, c:lokOfCell(p), d:80, E:0.5, skr:-1};
+  for (const sp in FUGL.SURF){ const s = SPECIES[sp];
+    const av = FK_SP[sp] ? fkAvail(sp, q, T) : T[sp].av;
+    F += 30 * FUGL.SURF[sp] * 1.6 * s.k * s.base * 0.6 * hotspot(sp, p, H) * school(sp, p, H) * av; }
   return F;
 }
 // the species in a flock by the month (0-11) and the latitude, as shares that add up to 1 (FUGL_MIX, filled from the sources below)
-function fuglMix(mo, lat){
+function fuglMix(mo, lat, lon){
   const M = FUGL_MIX, out = {}; let s = 0;
-  for (const k in M){ const r = M[k]; if (lat < r.lat[0] || lat > r.lat[1]) continue; const w = r.mo[mo] || 0; if (w > 0){ out[k] = w; s += w; } }
+  for (const k in M){ const r = M[k]; if (lat < r.lat[0] || lat > r.lat[1]) continue; if (r.west && lat < 61 && (lon == null ? 5 : lon) > r.west) continue; const w = r.mo[mo] || 0; if (w > 0){ out[k] = w; s += w; } }
   if (!s) return {maake:1};
   for (const k in out) out[k] /= s;
   return out;
@@ -43,7 +51,7 @@ function fuglMix(mo, lat){
 // to August-September (snl.no); the herring and the great black-backed gulls are along the whole coast all year, and the wintering
 // herring in the fjords of Troms draws «mainly gulls» (snl.no, PMC5493372).
 const FUGL_MIX = {
-  sule:   {mo:[0.15, 0.15, 0.5, 1, 1, 1, 1, 1, 0.8, 0.4, 0.2, 0.15], lat:[59.5, 71.5]},   // northern gannet (havsule)
+  sule:   {mo:[0.15, 0.15, 0.5, 1, 1, 1, 1, 1, 0.8, 0.4, 0.2, 0.15], lat:[59.5, 71.5], west:6.5},   // northern gannet (havsule); south of 61° only west of 6.5° E (not the Skagerrak or the Oslofjord)
   krykkje:{mo:[0.05, 0.05, 0.2, 0.6, 1, 1, 1, 0.7, 0.4, 0.15, 0.05, 0.05], lat:[57.8, 71.5]},   // black-legged kittiwake (krykkje)
   terne:  {mo:[0, 0, 0, 0.1, 0.8, 1, 1, 0.8, 0.3, 0, 0, 0], lat:[57.8, 71.5]},              // common and arctic tern (makrellterne, rødnebbterne)
   maake:  {mo:[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], lat:[57.8, 71.5]},                      // herring gull and great black-backed gull
@@ -54,7 +62,7 @@ function fuglFlocks(p, H, r, den){
   const out = []; if (!p) return out;
   let dark = false; try { dark = sunAt(H, p).el < -6; } catch (e){ dark = false; } if (dark) return out;
   const C = FUGL.cell, i0 = Math.floor((p.x - r) / C), i1 = Math.floor((p.x + r) / C), j0 = Math.floor((p.y - r) / C), j1 = Math.floor((p.y + r) / C);
-  let mo = 0, lat = 65; try { mo = gDate(H).getUTCMonth(); lat = LL(p).lat; } catch (e){}
+  let mo = 0, lat = 65, lon = 15; try { mo = gDate(H).getUTCMonth(); const ll = LL(p); lat = ll.lat; lon = ll.lon; } catch (e){}
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++){
     const id = (i * 73856093) ^ (j * 19349663), off = hash(id ^ 0x5bd1e995), k = Math.floor(H / FUGL.T + off), sh = h2(id, k);
     const L = FUGL.life[0] + (FUGL.life[1] - FUGL.life[0]) * h2(id, k + 303), t0 = (k - off) * FUGL.T + (1 - L) * FUGL.T * h2(id, k + 404), t1 = t0 + L * FUGL.T;
@@ -66,11 +74,11 @@ function fuglFlocks(p, H, r, den){
     if (!(str > 0) || sh >= FUGL.pmax * str) continue;
     // drifting with the school since it began
     let a = 0; try { a = schoolHeading('sei', c0, H); } catch (e){ a = 0; }
-    const d = FUGL.drift * (H - t0), q = {x:c0.x + Math.sin(a) * d, y:c0.y - Math.cos(a) * d};
+    const d = FUGL.drift * (H - t0); let q = {x:c0.x + Math.sin(a) * d, y:c0.y - Math.cos(a) * d}; if (!den && isLandFar(q)) q = c0;   // (never drifted onto land)
     if (Math.hypot(q.x - p.x, q.y - p.y) > r) continue;
     // (the birds: 37 on average and 2-543 in the one count found, not Norwegian; here 8 to about 120)
     const n = Math.round(8 + 110 * str * str * (0.4 + 0.6 * h2(id, k + 505)));
-    out.push({id:'fl' + i + '_' + j + '_' + k, p:q, n, mix:fuglMix(mo, lat), age:(H - t0) / (t1 - t0), str, t0, t1, hd:a});
+    out.push({id:'fl' + i + '_' + j + '_' + k, p:q, n, mix:fuglMix(mo, lat, lon), age:(H - t0) / (t1 - t0), str, t0, t1, hd:a});
   }
   return out;
 }
@@ -89,8 +97,10 @@ const FUGL_STR = new Map();
 function fuglStr(key, c0, t0, den){
   if (!den && FUGL_STR.has(key)) return FUGL_STR.get(key);
   const F = fuglFood(c0, t0, den); let str = 0;
-  if (F >= FUGL.F0){ let m = 0; for (let q = 0; q < 4; q++){ const a = q * Math.PI / 2 + 0.4; m += fuglFood({x:c0.x + Math.cos(a) * FUGL.ring, y:c0.y + Math.sin(a) * FUGL.ring}, t0, den); }
-    m = Math.max(0.5, m / 4); str = Math.max(0, Math.min(1, (F / m - FUGL.R0) / (FUGL.R1 - FUGL.R0))); }
+  // (the ring's points on land are left out: counted as no fish they made every flock by the shore look rich, the kontroll of steg 182)
+  if (F >= FUGL.F0){ let m = 0, n = 0; for (let q = 0; q < 4; q++){ const a = q * Math.PI / 2 + 0.4, r = {x:c0.x + Math.cos(a) * FUGL.ring, y:c0.y + Math.sin(a) * FUGL.ring};
+      if (!den && isLandFar(r)) continue; m += fuglFood(r, t0, den); n++; }
+    if (n >= 2){ m = Math.max(0.5, m / n); str = Math.max(0, Math.min(1, (F / m - FUGL.R0) / (FUGL.R1 - FUGL.R0))); } }
   if (!den){ if (FUGL_STR.size > 4000) FUGL_STR.clear(); FUGL_STR.set(key, str); }
   return str;
 }
