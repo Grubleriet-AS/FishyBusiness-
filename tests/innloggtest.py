@@ -1,0 +1,119 @@
+"""The sign-in lost while the game runs (02.12.2026, ui/10f-cloud.js cloudLost). WorkOS turns down a refresh of the session; AuthKit
+then drops it for good, and getAccessToken throws «No access token available» from then on. Before, cloudToken took that for «no
+token» and every call went as anon, refused with 401 (some 1 300 refused saves a day in production, 88 % from iPhones and iPads,
+for hours per player), and nothing told the player. One device against a stand-in for WorkOS and the database:
+  1. signed in, a save reaches the account with the token
+  2. WorkOS turns the refresh down (AuthKit's onRefreshFailure): the player is told at once, with «Logg inn» and «Senere», the status
+     line says it, the error is reported with what we know of why, and no save goes to the account without a token
+  3. «Senere» closes it, and it comes back when the page is on the screen again
+  4. «Logg inn» saves the game on the device first, then goes to WorkOS
+  5. back signed in (the page loaded again): the game played on the device since goes on and reaches the account
+  6. the same found without AuthKit's word (a getAccessToken that throws «No access token available»): told the same way
+  7. signing out is not taken for a lost sign-in; no page errors
+KYST_LITE=1 python3 tests/innloggtest.py. Prints OK or FEIL lines."""
+import asyncio, json, time
+from datetime import datetime, timezone
+from _env import GAME, boot
+from playwright.async_api import async_playwright
+
+CFG = {'hosts': ['127.0.0.1', 'localhost'], 'supabaseUrl': 'https://sb.test', 'supabaseAnon': 'anon_test', 'workosClientId': 'client_test'}
+# the stand-in for AuthKit: window.__AK.lost makes getAccessToken throw as AuthKit does once the session is gone; fail is the
+# onRefreshFailure the game gave createClient (none before 02.12.2026)
+STUB = """window.DSB_CLOUD = %s;
+window.__AK = {lost:false, signIns:0, outs:0, fail:null};
+window.DSB_AUTHKIT = {createClient: async (id, o) => { __AK.fail = (o || {}).onRefreshFailure || null; return {
+  getUser: () => ({id:'user_inn', email:'inn@test.no'}),
+  getAccessToken: async () => { if (__AK.lost) throw new Error('No access token available'); return 'tok_inn'; },
+  signIn: () => { __AK.signIns++; }, signUp: () => {}, signOut: () => { __AK.outs++; __AK.lost = true; }}; }};""" % json.dumps(CFG)
+READY = "typeof SIMREADY !== 'undefined' && SIMREADY && !document.getElementById('cloudGate')"
+FAIL = []
+def check(ok, what, info=None):
+    print(('OK ' if ok else 'FEIL ') + what + ('' if info is None else ' ' + json.dumps(info, ensure_ascii=False, default=str)[:600]))
+    if not ok: FAIL.append(what)
+
+# the account: one save row with its revision, as save_put4 counts it; a call without a token is refused as the database does (anon
+# has no right to the game's functions but tm_error and tm_perf: «permission denied», 401 through PostgREST)
+DB = {'row': None, 'calls': []}
+iso = lambda: datetime.fromtimestamp(time.time(), timezone.utc).isoformat()
+HEAD = ('rev', 'saved_at', 'game_t', 'summary', 'device', 'device_name', 'updated_at', 'active_dev', 'active_name', 'active_since')
+def head(): return dict({k: DB['row'][k] for k in HEAD}, now=iso(), active_age=0) if DB['row'] else None
+def put4(b):
+    cur = DB['row']
+    if cur and not b.get('force') and cur['rev'] != b.get('base_rev'): return {'ok': False, 'moved': False, 'taken': False, 'cloud': {k: cur[k] for k in HEAD}}
+    rev = (cur['rev'] if cur else 0) + 1
+    DB['row'] = {'data': b['data'], 'saved_at': b['saved_at'], 'game_t': b['game_t'], 'summary': b['summary'], 'rev': rev, 'device': b['device'],
+                 'device_name': b['device_name'], 'updated_at': iso(), 'active_dev': b['device'], 'active_name': b['device_name'], 'active_since': iso()}
+    return {'ok': True, 'rev': rev, 'saved_at': b['saved_at'], 'updated_at': DB['row']['updated_at']}
+
+async def handle(route):
+    req = route.request; fn = req.url.split('?')[0].rsplit('/', 1)[-1]
+    try: b = json.loads(req.post_data or '{}')
+    except Exception: b = {}
+    tok = 'tok_inn' in (req.headers.get('authorization') or '')
+    DB['calls'].append((fn, tok))
+    if not tok and fn not in ('tm_error', 'tm_perf'):
+        return await route.fulfill(status=401, content_type='application/json', body='{"code":"42501","message":"permission denied for function %s"}' % fn)
+    if fn == 'tm_hello': r = {'consent': False, 'owned': []}
+    elif fn == 'save_get': r = DB['row']
+    elif fn in ('save_head', 'save_beat'): r = head()
+    elif fn == 'save_claim': r = {'ok': bool(DB['row']), 'rev': DB['row'] and DB['row']['rev'], 'now': iso(), 'prev_dev': DB['row'] and DB['row']['device'], 'prev_age': 0}
+    elif fn in ('save_put4', 'save_put3'): r = put4(b)
+    else: r = ''
+    await route.fulfill(status=200, content_type='application/json', body=r if isinstance(r, str) else json.dumps(r))
+
+PLAYED = """async (cash) => { for (let i = 0; i < 200 && CLOUD.saving; i++) await new Promise(r => setTimeout(r, 50));
+  S.t = Math.max(S.t || 0, 900) + 60; S.boatName = S.boatName || 'Havbris'; S.intro = true; S.tut = 0; S.cash = cash;
+  save(); CLOUD.headT = 0; await cloudSaveSoon(false, true); return {rv:TAB.rv, text:cloudStatusText()}; }"""
+GATE = "() => { const g = document.getElementById('cloudGate'); return g ? {text:g.innerText, inn:!!document.getElementById('cgIn'), later:!!document.getElementById('cgLater')} : null; }"
+
+async def main():
+    async with async_playwright() as p:
+        br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        ctx = await br.new_context(viewport={'width': 1100, 'height': 800}); pg = await ctx.new_page(); errs = []; cons = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.on('console', lambda m: cons.append(m.text) if m.type == 'error' else None)
+        await pg.add_init_script(STUB); await pg.route('https://sb.test/**', handle)
+        await boot(pg)
+        # 1. signed in: the save reaches the account with the token
+        r1 = await pg.evaluate(PLAYED, 101000)
+        check(DB['row'] and (DB['row']['summary'] or {}).get('cash') == 101000 and 'Lagret i skyen' in r1['text'], '1. signed in, the save reaches the account', {'r1': r1})
+        # 2. WorkOS turns the refresh down
+        n0 = len(DB['calls'])
+        await pg.evaluate("() => { __AK.lost = true; if (__AK.fail) __AK.fail({signIn:() => {}}); }")
+        await pg.wait_for_timeout(300)
+        g2 = await pg.evaluate(GATE)
+        r2 = await pg.evaluate(PLAYED, 202000)
+        bare = [c for c in DB['calls'][n0:] if not c[1] and c[0] not in ('tm_error', 'tm_perf')]
+        told = [c for c in cons if 'Innloggingen gikk ut midt i spillet (refresh' in c]
+        check(bool(g2) and g2['inn'] and g2['later'] and 'Innloggingen har gått ut' in g2['text'], '2. the refresh turned down: the player is told at once, with «Logg inn» and «Senere»', {'g2': g2})
+        check('gått ut' in r2['text'] and (DB['row']['summary'] or {}).get('cash') == 101000 and not bare, '2. the status line says it, and nothing goes to the account without a token', {'r2': r2, 'bare': bare[:5]})
+        check(len(told) == 1, '2. the error is reported once, with what we know of why', told[:2] or cons[-3:])
+        # 3. «Senere» closes it; back on the screen, it comes again
+        await pg.click('#cgLater'); g3a = await pg.evaluate(GATE)
+        await pg.evaluate("() => { Object.defineProperty(document, 'hidden', {configurable:true, get:() => false}); document.dispatchEvent(new Event('visibilitychange')); }")
+        g3b = await pg.evaluate(GATE)
+        check(g3a is None and bool(g3b) and g3b['inn'], '3. «Senere» closes it, and it comes back when the page is on the screen again', {'after': g3a, 'back': bool(g3b)})
+        # 4. «Logg inn»: the game saved on the device first, then to WorkOS
+        await pg.evaluate("() => { S.cash = 303000; }")
+        await pg.click('#cgIn')
+        r4 = await pg.evaluate("() => ({ins:__AK.signIns, cash:JSON.parse(localStorage.getItem(KEY)).cash})")
+        check(r4['ins'] == 1 and r4['cash'] == 303000, '4. «Logg inn» saves the game on the device, then goes to WorkOS', r4)
+        # 5. back signed in: the game played here since goes on, and reaches the account
+        await pg.reload(); await pg.wait_for_function(READY, timeout=240000)   # (the stand-in starts signed in again, as back from WorkOS)
+        r5 = await pg.evaluate("(async () => { for (let i = 0; i < 200 && CLOUD.saving; i++) await new Promise(r => setTimeout(r, 50)); const c = S.cash; save(); CLOUD.headT = 0; await cloudSaveSoon(false, true); return {cash:c, lost:!!CLOUD.lost, text:cloudStatusText()}; })()")
+        check(r5['cash'] == 303000 and not r5['lost'] and (DB['row']['summary'] or {}).get('cash') == 303000, '5. back signed in: the game played on the device goes on and reaches the account', {'r5': r5, 'row': DB['row']['summary']})
+        # 6. without AuthKit's word: the first call that asks for a token finds it
+        n6 = len(DB['calls'])
+        await pg.evaluate("() => { __AK.lost = true; }")
+        r6 = await pg.evaluate(PLAYED, 404000); await pg.wait_for_timeout(300); g6 = await pg.evaluate(GATE)
+        bare6 = [c for c in DB['calls'][n6:] if not c[1] and c[0] not in ('tm_error', 'tm_perf')]
+        check(bool(g6) and g6['inn'] and 'gått ut' in await pg.evaluate("cloudStatusText()") and not bare6 and any('Innloggingen gikk ut midt i spillet (token' in c for c in cons),
+              '6. the same found by a token asked for: told the same way, and no call went without a token (the error report and the frame rate may)', {'g6': bool(g6), 'bare': bare6[:4], 'r6': r6})
+        # 7. signing out (the account card's «Logg ut»; the stand-in's signOut drops the session and stays on the page) is not a lost sign-in
+        await pg.reload(); await pg.wait_for_function(READY, timeout=240000)
+        r7 = await pg.evaluate("(async () => { cloudAct('cloudOut'); await cloudToken(); await new Promise(r => setTimeout(r, 200)); return {outs:__AK.outs, lost:!!CLOUD.lost, gate:!!document.getElementById('cloudGate')}; })()")
+        check(r7['outs'] == 1 and not r7['lost'] and not r7['gate'], '7. signing out is not taken for a lost sign-in', r7)
+        check(not errs, '7. no page errors', errs[:3])
+        await br.close()
+    print('FEIL: ' + ', '.join(FAIL) if FAIL else 'alt OK')
+if __name__ == "__main__": asyncio.run(main())

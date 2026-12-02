@@ -70,7 +70,37 @@ function cloudMeta(){
 
 // ---------- talking to Supabase ----------
 // force: a 401 with this token (cloudRpc) asks for a new one, at most once a minute, so a refused token cannot set off a storm of refreshes
-async function cloudToken(force){ if (force){ if (Date.now() - (CLOUD.forceAt || 0) < 60000) force = false; else CLOUD.forceAt = Date.now(); } try { return CLOUD.guest ? await guestToken(force) : CLOUD.ak ? await CLOUD.ak.getAccessToken(force ? {forceRefresh:true} : undefined) : null; } catch (e){ return null; } }
+async function cloudToken(force){ if (force){ if (Date.now() - (CLOUD.forceAt || 0) < 60000) force = false; else CLOUD.forceAt = Date.now(); } try { return CLOUD.guest ? await guestToken(force) : CLOUD.ak ? await CLOUD.ak.getAccessToken(force ? {forceRefresh:true} : undefined) : null; }
+  catch (e){ if (!CLOUD.guest && CLOUD.ak && /No access token available/.test(String(e && e.message))) cloudLost('token'); return null; } }
+// ---------- the sign-in lost while the game runs (02.12.2026) ----------
+// WorkOS turned down a refresh of the session (AuthKit's onRefreshFailure; or a LoginRequiredError from getAccessToken, which is what
+// is left once it has): AuthKit then drops the session for good, and every call after went without a token, as anon, refused with
+// 401 («permission denied for function save_put4», some 1 300 a day, 88 % from iPhones and iPads), and nothing told the player that
+// the game no longer reached the account, for hours on end. The game on the device is untouched; signing in again brings it along
+// (cloudSync: the account still has the save this device last had answered, so the game here goes on). The player is told once,
+// and again each time the page comes back on the screen while it lasts; the saves to the account wait meanwhile (cloudSaveSoon).
+// The error says what we know of why (a refresh or a token asked for; the app or a tab; how long since the page came on the screen
+// and since the last save reached the account), in a few fixed steps so the errors group.
+const secStep = s => s < 0 ? '?' : s < 30 ? '<30 s' : s < 300 ? '<5 min' : s < 3600 ? '<1 t' : '>1 t';
+function cloudLost(why){
+  if (CLOUD.lost || CLOUD.out || CLOUD.guest || !CLOUD.on || !CLOUD.user || CLOUD.user.guest) return;
+  CLOUD.lost = {why, at:Date.now()};
+  const s = t => t ? Math.round((Date.now() - t) / 1000) : -1;
+  console.error(new Error('Innloggingen gikk ut midt i spillet (' + why + ', ' + (appMode() ? 'app' : 'fane') + ', synlig ' + secStep(s(CLOUD.visAt)) + ', lagret ' + secStep(s(CLOUD.okAt)) + ')'));
+  cloudStatus('lost'); cloudLostShow();
+}
+function cloudLostShow(){
+  if (!CLOUD.lost || document.getElementById('cloudGate')) return;
+  cloudGateShow('<p class="cg-lead">' + cloudL('Innloggingen har gått ut', 'Your sign-in has run out') + '</p><p class="cg-small">' +
+    cloudL('Spillet ditt er trygt på denne enheten, men det lagres ikke på kontoen før du logger inn igjen. Logg inn nå, så fortsetter du der du er.',
+      'Your game is safe on this device, but it is not saved to your account until you sign in again. Sign in now, and you go on where you are.') + '</p>' +
+    '<div class="cg-btns">' + cloudBtn('cgIn', cloudL('Logg inn', 'Sign in'), true) + cloudBtn('cgLater', cloudL('Senere', 'Later')) + '</div>');
+  document.getElementById('cgIn').onclick = cloudRelog;
+  document.getElementById('cgLater').onclick = () => cloudGateHide();
+}
+// the game saved on the device first; back from WorkOS, cloudGate and cloudSync take it from there
+function cloudRelog(){ try { if (typeof save === 'function') save(); } catch (e){} try { CLOUD.ak.signIn(); } catch (e){ console.error(e); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; CLOUD.visAt = Date.now(); if (CLOUD.lost) cloudLostShow(); });
 // ---------- guests (06.10.2026; Jonas: «nye brukere ikke trenger å logge inn til å starte med», the account after the third landing) ----------
 // A new player starts at the envelope with no sign-in: a Supabase anonymous sign-in in the background (supabase/migrations/
 // 20261006180000_guest.sql), so the guest is in the shared world like everyone else and the game is kept in the cloud too. Registering
@@ -147,6 +177,7 @@ const isGuest = () => !!(CLOUD.on && CLOUD.guest);
 const RPC_BG = new Set(['save_beat', 'save_head', 'save_put4', 'pos_put', 'pos_world', 'pos_near', 'gear_put', 'gear_near', 'gear_near2', 'hails_get',
   'tm_batch', 'tm_perf', 'tm_error', 'marks_get', 'friends_get', 'news_get', 'tow_open', 'top_list', 'broker_pending', 'world_get', 'bygde_top', 'km_week', 'push_claim']);
 const RPC_SLOW = new Set(['save_put4', 'save_get', 'save_claim', 'guest_merge']);   // a whole game up or down: a slow line needs longer
+const RPC_ANON = new Set(['tm_error', 'tm_perf']);   // granted to anon too (the rest of the game's functions only to authenticated)
 const RPCB = new Map();   // fn -> {n: failures in a row, until: ms}
 const RPC_B0 = 5000, RPC_BMAX = 120000;
 // save_beat (cloudBeat): the limits in cloudClaim and cloudPassed (prev_age, active_age, fresh) go with it, each the beat and some 20 s more
@@ -157,6 +188,8 @@ async function cloudRpc(fn, args, opt){
   const keep = !!(opt && opt.keep), bg = RPC_BG.has(fn) && !keep && !(opt && opt.now), b = RPCB.get(fn);
   if (bg && b && Date.now() < b.until) throw new Error(fn + ' wait');
   const c = CLOUD_CFG, tok = opt && opt.anon ? null : await cloudToken(opt && opt.fresh);
+  // (the sign-in lost, cloudLost: nothing more goes as anon to be refused, but the error report and the frame rate, which anon may send)
+  if (!tok && CLOUD.lost && !(opt && opt.anon) && !RPC_ANON.has(fn)) throw new Error(fn + ' 401');
   // a publishable key (sb_publishable_…) is not a JWT and goes only as apikey; the old anon key (a JWT) also as the bearer
   const bearer = tok || (/^eyJ/.test(c.supabaseAnon) ? c.supabaseAnon : null);
   // a request sent as the page closes (keepalive) is never cut off: it has to outlive the page
@@ -203,7 +236,8 @@ async function cloudGate(){
     const AK = window.DSB_AUTHKIT || (typeof AuthKit !== 'undefined' ? AuthKit : null);   // DSB_AUTHKIT: a stand-in for tests
     if (!AK) throw new Error('AuthKit missing');
     CLOUD.ak = await AK.createClient(c.workosClientId, {redirectUri:location.origin + location.pathname, apiHostname:c.workosApiHostname || undefined,
-      devMode:c.workosApiHostname ? false : c.workosDevMode !== false, onRedirectCallback:() => history.replaceState(null, '', location.pathname)});
+      devMode:c.workosApiHostname ? false : c.workosDevMode !== false, onRedirectCallback:() => history.replaceState(null, '', location.pathname),
+      onRefreshFailure:() => cloudLost('refresh')});
     CLOUD.user = CLOUD.ak.getUser();
   } catch (e){
     console.error(e);
@@ -566,6 +600,7 @@ function cloudStatusText(){
   const L2 = cloudL, pending = typeof S !== 'undefined' && S && S.lastReal && S.lastReal !== CLOUD.lastSave;
   if (navigator.onLine === false || CLOUD.stat === 'offline') return L2('Ikke lagret i skyen ennå: ingen nett. Spillet lagres på kontoen så snart du er på nett igjen. Vent med å bytte enhet til det står «Lagret».', 'Not saved to the cloud yet: no network. The game is saved to the account as soon as you are online again. Wait with switching devices until it says «Saved».');
   if (CLOUD.stat === 'banned' || CLOUD.banned) return L2('Kontoen er stengt: spillet lagres bare på denne enheten.', 'The account is closed: the game is saved on this device only.');
+  if (CLOUD.lost) return L2('Innloggingen har gått ut: spillet lagres bare på denne enheten til du logger inn igjen.', 'Your sign-in has run out: the game is saved on this device only until you sign in again.');
   if (CLOUD.stat === 'error') return L2('Lagringen til kontoen feilet. Prøver igjen om litt.', 'Saving to the account failed. Trying again soon.');
   if (CLOUD.stat === 'saving') return L2('Lagrer …', 'Saving …');
   if (CLOUD.okAt){ const t = new Date(CLOUD.okAt).toLocaleTimeString(L2('nb-NO', 'en-GB'), {hour:'2-digit', minute:'2-digit'}); return L2('Lagret i skyen kl. ', 'Saved to the cloud at ') + t + (pending ? L2('. Det som har skjedd siden, lagres snart.', '. What has happened since is saved soon.') : L2('. Du kan bytte enhet.', '. You can switch devices.')); }
@@ -667,7 +702,7 @@ async function cloudSync(cs){
   CLOUD.forceNext = true; syncSet(rev, 0, cs.rev);   // the game here goes on; its first save replaces the account's (kept in the history)
 }
 async function cloudSaveSoon(closing, manual){
-  if (!CLOUD.on || !CLOUD.user || !S.lastReal || CLOUD.saving || cloudChoosing() || TAB.lost || TAB.held || SAVE_OFF || CLOUD.banned) return;   // (SAVE_OFF: another game is about to be loaded here; CLOUD.banned: the account is closed, ui/10w-fix.js banCheck)
+  if (!CLOUD.on || !CLOUD.user || !S.lastReal || CLOUD.saving || cloudChoosing() || TAB.lost || TAB.held || SAVE_OFF || CLOUD.banned || CLOUD.lost) return;   // (CLOUD.lost: the sign-in ran out, cloudLost; SAVE_OFF: another game is about to be loaded here; CLOUD.banned: the account is closed, ui/10w-fix.js banCheck)
   if (manual) save();
   if (S.lastReal === CLOUD.lastSave){ if (manual) cloudStatus('ok'); return; }
   CLOUD.saving = true; if (!closing) cloudStatus('saving');
@@ -907,6 +942,7 @@ function cloudCard(){
       .map(([f, no, en]) => '<a href="' + f + '.html" target="_blank" rel="noopener">' + L2(no, en) + '</a>').join(' · ') + '</p></div>';
   return '<div class="ph-card"><h4>' + L2('Konto', 'Account') + '</h4><p class="ph-note">' + L2('Logget inn som ', 'Signed in as ') + (u.email || '').replace(/</g, '&lt;') + '. ' +
     L2('Spillet lagres også på kontoen, så du kan fortsette på en annen enhet.', 'The game is also saved to the account, so you can go on from another device.') + '</p><p class="ph-note" id="syncNote">' + cloudStatusText() + '</p>' +
+    (CLOUD.lost ? '<button class="ph-btn p" data-pa="cloudRelog">' + L2('Logg inn igjen', 'Sign in again') + '</button>' : '') +
     '<button class="ph-btn alt" data-pa="cloudSaveNow">' + L2('Lagre nå', 'Save now') + '</button>' + histRows() +
     '<label><span>' + L2('Del bruksstatistikk', 'Share usage statistics') + '</span><input type="checkbox" data-pa="cloudStat"' + (CLOUD.consent ? ' checked' : '') + '></label>' + pushCardRow() + refRow() +
     '<div class="acc-name"><label for="accUser">' + L2('Brukernavn', 'Player name') + (S.user ? ': <b>' + gEsc(S.user) + '</b>' : '') + '</label><input id="accUser" maxlength="20" autocomplete="off" placeholder="' + L2('Vises ved båten din', 'Shown beside your boat') + '"><button class="ph-btn alt" data-pa="cloudName">' + L2('Lagre', 'Save') + '</button></div><p class="ph-note" id="accUserNote">' + L2('Ett ord, 3–20 tegn: bokstaver, tall, punktum, bindestrek eller understrek.', 'One word, 3–20 characters: letters, digits, dots, hyphens or underscores.') + '</p>' +
@@ -959,7 +995,8 @@ function cloudAct(a, d){
   if (a === 'cloudStat'){ cloudConsent(!CLOUD.consent, null); return true; }
   if (a === 'cloudPush'){ pushToggle(); return true; }
   if (a === 'cloudPushCat'){ pushCatToggle(d && d.k); return true; }
-  if (a === 'cloudOut'){ cloudSaveSoon(); localStorage.removeItem(CLOUD_SIGNED); CLOUD.ak.signOut({returnTo:location.origin + location.pathname}); return true; }
+  if (a === 'cloudRelog'){ cloudRelog(); return true; }
+  if (a === 'cloudOut'){ CLOUD.out = true; cloudSaveSoon(); localStorage.removeItem(CLOUD_SIGNED); CLOUD.ak.signOut({returnTo:location.origin + location.pathname}); return true; }
   if (a === 'cloudDel'){
     // the game on this device goes too (Jonas 05.10.2026: deleting the account to begin again kept the old game here, and the new
     // account went on with it, without Father's letter or the boathouse); the next sign-in starts a new game with the letter
@@ -971,7 +1008,7 @@ function cloudAct(a, d){
       try { sessionStorage.removeItem('dsb_pulled'); sessionStorage.removeItem('dsb_force'); } catch (e){}
       // the user is gone at WorkOS too, so no trip to its sign-out page (it shows a blank page for a user that no longer exists): the session
       // here is cleared and the game says it in its own words, with a way back to the start
-      Promise.resolve().then(() => CLOUD.ak.signOut({navigate:false})).catch(() => {}).then(() => {
+      CLOUD.out = true; Promise.resolve().then(() => CLOUD.ak.signOut({navigate:false})).catch(() => {}).then(() => {
         cloudGateShow('<p class="cg-lead">' + cloudL('Kontoen er slettet.', 'The account is deleted.') + '</p><p class="cg-small">' +
           cloudL('Spillet, statistikken og innloggingen din er fjernet. Kjøp beholdes uten navn i regnskapet. Du kan begynne på nytt når du vil.', 'Your game, statistics and sign-in are removed. Purchases are kept without a name for the books. You can begin again whenever you like.') + '</p>' +
           '<div class="cg-btns">' + cloudBtn('cgDone', cloudL('Til forsiden', 'To the start'), true) + '</div>');

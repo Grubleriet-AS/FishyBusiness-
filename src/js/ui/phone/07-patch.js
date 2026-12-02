@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['innlogging-021226', '02.12.2026', 'Innloggingen', 'Signing in', [
+       ['Går innloggingen ut mens du spiller, sier spillet fra med en gang og lar deg logge inn igjen. Spillet på enheten blir med og lagres på kontoen når du er logget inn.', 'If your sign-in runs out while you play, the game says so at once and lets you sign in again. The game on the device comes along and is saved to your account once you are signed in.']
+    ]],
     ['jobb-021226', '02.12.2026', 'Arbeid på båten', 'Work on the boat', [
        ['En jobb som venter på ledige folk eller på havn, sier det i stripa «Arbeid på båten». Tida står da stille i stedet for å telle ned og hoppe opp igjen.', 'A job waiting for free hands or for port says so in the «Work on the boat» strip. The time then stands still instead of counting down and jumping back.'],
        ['«Kjør dit» og «Kast loss» venter til lasta og arbeidet i køen er ferdig, som «Start» gjør. Lasting og lossing blir ikke lenger med ut på sjøen.', '«Go there» and «Cast off» wait until the freight and the work in the queue are done, as «Start» does. Loading and landing no longer go to sea with the boat.'],
