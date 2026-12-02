@@ -200,12 +200,19 @@
   // the knives and the gaff above tier 1 (OPP1): the boat's, as the crew uses and hones them, so they go with the boat traded in and the
   // new one has tier 1 (prinsipp 5 of docs/planer/oppgraderinger.md: «De følger båten ved innbytte og salg»; OPP4). Before, the tier came
   // along, and the knives bought per gutting place on a wooden boat went to a 14.99 m vessel with three places for nothing
+  // the reels aboard over what type k has room for (taken ashore and paid back in switchVessel; boatConfirmBox says so first)
+  const reelsOver = k => Math.max(0, Math.round(+S.equip.jukse || 0) - ((VESSELS[k] || {}).jukseMax || 0));
   const swapTiers = () => Object.keys(EQUIP).filter(q => EQUIP[q].tiers && equipLv(q) > 1);
   function switchVessel(k){
     const b = S.boat, old = VESSELS[b.type], left = swapLeaves(k), tiers = swapTiers();
     setTimeout(() => BUYM.show(), 60);   // the moment she is yours, once the purchase has set her up (M5)
     if (left.length) log('Utstyr som ikke passer den nye båten, ble med ' + old.name.no + ': ' + left.map(q => EQUIP[q].name.no).join(', ') + '.', 'Equipment that does not suit the new vessel went with the ' + old.name.en + ': ' + left.map(q => EQUIP[q].name.en).join(', ') + '.');
     if (tiers.length) log('Ble med ' + old.name.no + ': ' + tiers.map(q => lc1(EQUIP[q].tiers[equipLv(q) - 1].no) + ' (trinn ' + equipLv(q) + ')').join(', ') + '. Den nye båten har det hun har om bord, trinn 1.', 'Went with the ' + old.name.en + ': ' + tiers.map(q => lc1(EQUIP[q].tiers[equipLv(q) - 1].en) + ' (tier ' + equipLv(q) + ')').join(', ') + '. The new boat has what she has aboard, tier 1.');
+    // the jigging reels the new boat has no room for are taken ashore and paid back at what they cost, their tiers with them (Jonas
+    // 02.12.2026: «Betal dem tilbake»; before, the reels over were cut away for nothing, below; core/10-gear.js jigAshore does the same when
+    // a datasheet changes). Before the tiers go, as equipKr reads them
+    { const n = reelsOver(k); if (n > 0){ const back = equipKr('jukse') * n; S.equip.jukse -= n; book('redskap', back, 'Juksamaskiner tatt i land', 'Jigging reels taken ashore');
+      log(VESSELS[k].name.no + ' har plass til ' + (VESSELS[k].jukseMax || 0) + ' juksamaskiner. ' + n + ' er tatt i land og betalt tilbake med ' + kr(back) + '.', 'The ' + VESSELS[k].name.en + ' has room for ' + (VESSELS[k].jukseMax || 0) + ' jigging reels. ' + n + ' were taken ashore and paid back with ' + kr(back) + '.'); } }
     for (const q of Object.keys(EQUIP)) if (EQUIP[q].tiers) delete S.equip[q];
     // the yard's work is the old hull's and stays with her (OPP3; before 12.11.2026 the new boat took over the bigger engine, the rebuilt
     // hold and the rebuilds for nothing): the engine, the propeller, the hold and UPGS start from the new boat's own
