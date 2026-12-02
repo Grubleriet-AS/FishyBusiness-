@@ -7022,6 +7022,70 @@
 2026-12-01 21:23	ccr-b54a158a-5jgb66	11f5e80+	boktest	OK	9	lite	samtidig	
 2026-12-01 21:25	ccr-b7b2f394-jdf54x	89de2d5	guidetest	OK	9	lite	samtidig	
 2026-12-01 21:25	ccr-b7b2f394-jdf54x	89de2d5	trip2	OK	12	lite	samtidig	
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	worktest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	decktest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	opsowntest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	selfcrew	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	opptest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	mannskapshot	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	mobtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	turtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	autolinetest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	lotttest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	boktest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	slidertest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	keeptest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	cashfxtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	sidetab	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	fartstidtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	trip2	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	r4test	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	docktest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	booktest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	shoptest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	boottest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	worldtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	rundshot	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	turlinjetest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	utryggtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	helmtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	itemcardtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	icestep	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	jobbstripe	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	hailltest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	kjoptest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	bwtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	telefonflate	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	uishots	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	navbarshot	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	dockrow	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	roetest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	hudtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	kapplopshot	FEIL	0	3d	alene	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	trackfollow	FEIL	0	3d	alene	avsluttet med kode 1
+2026-12-02 01:51	ccr-396ea779-cizv1d	f3356df+	kinotest	FEIL	0	3d	alene	avsluttet med kode 1
+2026-12-02 01:53	ccr-396ea779-cizv1d	f3356df+	jobbstripe	OK	86	lite	samtidig	
+2026-12-02 01:53	ccr-396ea779-cizv1d	f3356df+	turtest	OK	7	lite	samtidig	
+2026-12-02 01:53	ccr-396ea779-cizv1d	f3356df+	helmtest	OK	25	lite	samtidig	
+2026-12-02 01:53	ccr-396ea779-cizv1d	f3356df+	worktest	OK	7	lite	samtidig	
+2026-12-02 01:53	ccr-396ea779-cizv1d	f3356df+	docktest	OK	62	lite	samtidig	
+2026-12-02 01:54	ccr-396ea779-cizv1d	f3356df+	jobbstripe	FEIL	32	lite	alene	avsluttet med kode 1
+2026-12-02 01:55	ccr-396ea779-cizv1d	f3356df+	jobbstripe	FEIL	32	lite	alene	FEIL liggende: ingen på jobben: tida står og stripa sier at den venter  [{'t': '03:25', 'k': 'ferdig kl. 06:23', 'wait': False, 'j': False}, {'t': '03:21', 'k':
+2026-12-02 01:55	ccr-396ea779-cizv1d	f3356df+	jobbstripe	FEIL	33	lite	alene	avsluttet med kode 1
+2026-12-02 01:58	ccr-396ea779-cizv1d	f3356df+	jobbstripe	OK	145	lite	alene	
+2026-12-02 02:00	ccr-396ea779-cizv1d	f3356df+	jobbstripe	FEIL	145	lite	alene	FEIL liggende: ingen på jobben: tida står og stripa sier at den venter  [{'t': '03:24', 'k': 'ferdig kl. 06:23', 'wait': False, 'j': False}, {'t': '03:30', 'k':
+2026-12-02 02:04	ccr-396ea779-cizv1d	f3356df+	jobbstripe	FEIL	208	lite	alene	FEIL liggende: ingen på jobben: tida står og stripa sier at den venter  [{'t': '03:24', 'k': 'ferdig kl. 06:23', 'wait': False, 'j': False}, {'t': '03:30', 'k':
+2026-12-02 02:07	ccr-396ea779-cizv1d	f3356df+	jobbstripe	OK	145	lite	alene	
+2026-12-02 02:09	ccr-396ea779-cizv1d	f3356df+	jobbstripe	OK	145	lite	alene	
+2026-12-02 02:35	ccr-396ea779-cizv1d	3505e69+	jobbstripe	OK	146	lite	samtidig	
+2026-12-02 02:35	ccr-396ea779-cizv1d	3505e69+	skipdrift	OK	21	lite	samtidig	
+2026-12-02 02:53	ccr-396ea779-cizv1d	74bad6d	havplantest	FEIL	1168	lite	samtidig	FEIL three days without you aboard: the lenker set, hauled and set again, the catch aboard [0, 0]
+2026-12-02 02:53	ccr-396ea779-cizv1d	74bad6d	fleet2test	OK	14	lite	samtidig	
+2026-12-02 02:53	ccr-396ea779-cizv1d	74bad6d	driftsplan3test	FEIL	25	lite	samtidig	FEIL G two days open and closed with the same seed: the same spots, the same searches and the sets where they were [[[869.398, 370.94], [870.324, 370.94]], [[86
+2026-12-02 02:54	ccr-396ea779-cizv1d	74bad6d	driftsplan2test	OK	80	lite	alene	
+2026-12-02 03:14	ccr-396ea779-cizv1d	74bad6d	havplantest	FEIL	1168	lite	samtidig	FEIL three days without you aboard: the lenker set, hauled and set again, the catch aboard [0, 0]
+2026-12-02 03:14	ccr-396ea779-cizv1d	74bad6d	driftsplan3test	OK	27	lite	samtidig	
+2026-12-02 03:14	ccr-396ea779-cizv1d	74bad6d	driftsplan3test	OK	25	lite	alene	
 2026-12-01 21:40	ccr-2ec8dc79-padlft	53ebf540+	guesttest	FEIL	116	lite	samtidig	avsluttet med kode 1
 2026-12-01 21:40	ccr-2ec8dc79-padlft	53ebf540+	cloudtest	OK	67	lite	samtidig	
 2026-12-01 21:41	ccr-2ec8dc79-padlft	53ebf540+	csptest	OK	96	lite	samtidig	
@@ -7059,3 +7123,8 @@
 2026-12-02 15:35	ccr-b7b2f394-jdf54x	a0ce2c8+	opptest	OK	41	lite	samtidig	
 2026-12-02 15:36	ccr-b7b2f394-jdf54x	a0ce2c8+	bktest	OK	7	lite	samtidig	
 2026-12-02 15:36	ccr-b7b2f394-jdf54x	a0ce2c8+	selltest	LES	10	lite	samtidig	
+2026-12-02 09:39	ccr-396ea779-cizv1d	35bb9d3+	jobbstripe	OK	153	lite	samtidig	
+2026-12-02 09:39	ccr-396ea779-cizv1d	35bb9d3+	turtest	OK	16	lite	samtidig	
+2026-12-02 09:39	ccr-396ea779-cizv1d	35bb9d3+	helmtest	OK	27	lite	samtidig	
+2026-12-02 09:17	ccr-5e1ba2f4-pusvyd	83df8ec+	dtmbake	OK	0	lite	alene	
+2026-12-02 11:20	ccr-5e1ba2f4-pusvyd	d0c2e59	dtmbake	OK	1	lite	alene	
