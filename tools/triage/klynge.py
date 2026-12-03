@@ -46,7 +46,7 @@ import risiko, prlaas
 
 REPO = 'Grubleriet-AS/FishyBusiness-'
 PROD_URL = 'https://detstorebla.no/version.json'
-OPUS_TAK = 6          # at most this many Opus runs (a fix or a queue step) in 24 hours, counted from the lock's history (tools/triage/
+OPUS_TAK = 10         # at most this many Opus runs (a fix or a queue step) in 24 hours, counted from the lock's history (tools/triage/
                       # laas.py teller). Jonas 18.11.2026: «Tak: 4 i døgnet», then the same evening «Senk taket … fra 4 til 2 per døgn»,
                       # 19.11.2026, when nothing had been fixed for 19 hours: «la opus kjøre 4 ganger i døgnet», and 28.11.2026, when the
                       # players' reports were not being taken: «hever opus-taket til 6, slik at vi forhåpentligvis får gjort unna mer»

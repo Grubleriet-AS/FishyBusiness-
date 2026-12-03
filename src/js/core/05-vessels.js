@@ -732,6 +732,7 @@ function step(){
   if (S.t % 60 === 0) for (const pid in S.market) for (const sp in S.market[pid]) S.market[pid][sp] *= 0.97;
   if (S.t % 60 === 0 && S.stock) stockHour(H);
   if (S.t % 60 === 0) gearHour(H);
+  if (S.t % 2 === 0 && S.sets && S.sets.some(s => s.drift)) eachVessel(radarGearScan);   // the company's radars look for gear adrift (steg 183, 12r-radar.js)
   if (S.t % 60 === 0){ seasonDay(H); pressDay(H); bkNews(H); lbNews(H); openAddNews(H); }   // ... and the Greenland halibut's opening and stop (03d-quota.js)   // the seasons' news and the skrei festival (09c-seasons.js), a record price (09h-press.js)
   folkPort(H);                        // Edvard on the quay in the home harbour (09d-folk.js)
   eachVessel(() => vesselStep(H));

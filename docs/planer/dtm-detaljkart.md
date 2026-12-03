@@ -88,7 +88,7 @@ Skrevet med `/planlegg` i Jonas' økt (grenen `ccr-2602fccf-y3w173`). Prototypen
 
 ## D1 bygd (steg 185, 02.12.2026)
 
-Releasen er **`dtm-11`**, pinnet som `"dtm"` i `tools/map/kart-release.json`. Den inneholder `manifest.json`, `plan.json` og `dtm-packs-0.tar` (1 376 MB, `packs/dtm-tx-ty-<hash>.wasm`). Formatet står i hodet på `tools/map/dtm.py` («THE LAYER 'dtm'»). Spillet leser den ikke ennå; det er D2.
+Releasen er **`dtm-16`**, pinnet som `"dtm"` i `tools/map/kart-release.json`. Den inneholder `manifest.json`, `plan.json` og `dtm-packs-0.tar` (1 380 MB, `packs/dtm-bx-by-<hash>.wasm`): **én pakke per blokk på 10 km**, 2 055 pakker, median 0,69 MB og størst 1,65 MB. `dtm-11` hadde én pakke per flis på 50 km (median 7,6 MB, Bergen 61 MB). Jonas spurte samme dag hva 1,38 GB betyr for spillerne og sa «Kjør på videre» til anbefalingen: en båt på Høy henter 1–4 blokker innen 6 km, altså noen MB og ikke en flis på 100 MB. `dtm-16` er laget av de samme delene fra run 10 (`mode: release`), uten ny henting. Formatet står i hodet på `tools/map/dtm.py` («THE LAYER 'dtm'»). Spillet leser den ikke ennå; det er D2.
 
 - **Slik er den laget** (`dtm.py plan | part | join`, `.github/workflows/dtm.yml`):
   - **Planen:** fra kart-31-masken på 25 m, slått sammen til 100 m (land = minst én landcelle, sjø = minst én sjøcelle), med naboflisene 5 km rundt. Den gir blokkene på 10 km med land innen 5 km fra sjøen (valg A1), og per blokk de 100 m-cellene som beholdes: land innen 5 km, og sjø innen 200 m fra land. Resultatet er 212 fliser, 2 830 blokker og 114 110 km² land, hvorav fastlandet er 145 fliser, 2 055 blokker og 88 658 km². Innsjøene er land i masken.
@@ -108,6 +108,21 @@ Releasen er **`dtm-11`**, pinnet som `"dtm"` i `tools/map/kart-release.json`. De
 - **Slik hentes kysten på nytt:** sett `"mode": "coast"` i `tools/map/dtm.json` (det tar rundt en time). `"mode": "release"` med `"from": <run-id>` slipper delene fra en tidligere kjøring på nytt; artefaktene ligger i 5 dager. `dtm.json` står nå på `geo` (run 14), som ikke lager noen release.
 - **Test:** `tests/dtmbake.py` (13 OK; i `LITE` og `COVER` i `tests/run.py`). Den dekker skråplanet, sletta, dalen, ingen data, bytene lest tilbake og pakken. Den ble sett rød med fire feil satt inn for hånd.
 - **Ikke med:** land innen 5 km i fliser kart-31 ikke har. Kontrollen fant 0,2–1 km² ved Lakselv (22,5), Stjørdal (11,20) og (7,25); der har spillet ingen flis.
+
+## D2 bygd (steg 186, 02.12.2026)
+
+Systemdokumentet er `docs/systemer/kart-og-terreng.md` 4.6g.
+
+- **Bygget:** `release.py fetch_dtm` og `game.py` tar pakkene fra `dtm-16` og laget inn i bygget for hele kysten. Lasteren (`core/01b-mapdata.js`) kjenner `u8x3p`, legger pakkene under blokka og leser dem bare gjennom `dtmBlock` og `dtmAt`, uten å telle noe i `MAPD.miss`.
+- **Hentingen** (`dtmStream`): pakkene innen 6 km, bare på Høy og Ultra (B1). Pakker lenger unna enn 15 km slippes fra minnet, og pakkene går ikke i IndexedDB. En pakke som ikke kommer, logges som feil én gang og prøves igjen etter to minutter.
+- **Høy risiko i en egen PR til Jonas:** taket i service workeren (de 200 nyeste) og `KYST_DTM=0` for datakjøringene som ikke trenger laget (`autonav`, `ferje`, `mottak`, `regler`). Begge deler (`src/pwa/` og `.github/`) har høy risiko i `tools/ci/risiko.py`.
+- **Utrullingen:** filene med hash i navnet får en fast mtime i bygget, så `rsync -a` ikke skriver dem på nytt hver gang og utgavene på serveren deler pakkene som harde lenker. Uten det ville hver utgave hatt sin egen kopi på 1,8 GB.
+- **Målt:**
+  - **Hentet per sted** (regnet for hele kysten etter regelen): median 3,1 MB, 95. persentil 6,3 MB, høyst 13,2 MB. Bergen 7,6 MB, Finnsnes 4,3, Hammerfest 3,3, Reine 3,1 og Ålesund 3,9.
+  - **I nettleseren ved Finnsnes på Høy:** 4 pakker og 4,25 MB, som regnet, og de ligger i minnet som pakkenes egne bytes. JS-minnet målt av `usedJSHeapSize` (324 MB med laget, 347 uten) og kartbufferen (28,3 MB i begge) viser ingen forskjell, fordi ingenting pakkes ut før D3. Lav og Middels henter ingenting.
+  - **Etter en tur til Gryllefjord** (rundt 40 km): de fire pakkene fra Finnsnes er sluppet, og de fire ved Gryllefjord ligger i minnet (2,33 MB).
+  - **Manifestet** for hele kysten vokser fra 33 kB til 85 kB komprimert.
+- **Tester:** `tests/unit/dtm.test.mjs` (20 OK, en ekte pakke, samme planer som `dtm.py`) og `tests/dtmtest.py` (8 OK, med turen). Begge ble sett røde først, se commit-meldingen.
 
 ### Per flis (fastlandet, run 10)
 
@@ -263,4 +278,5 @@ Releasen er **`dtm-11`**, pinnet som `"dtm"` i `tools/map/kart-release.json`. De
 
 - 02.12.2026: prototypen i Gryllefjord er bygd (`dtm-3`, `#dtm1`).
 - 02.12.2026, Jonas' svar: **A1** (5 km), **B1** (Høy og Ultra først), **C1** (egen release `dtm-N`), **D1** (krumningen regnes i spillet). Stegene 185–188 i køen; startmeldingen for D1 er `docs/planer/start/dtm-d1.md`.
-- 02.12.2026: **D1 ferdig** (steg 185): `dtm-11` for hele kysten, pinnet i `kart-release.json`. Startmeldingen for D2 er `docs/planer/start/dtm-d2.md`.
+- 02.12.2026: **D1 ferdig** (steg 185): `dtm-11` for hele kysten, pinnet i `kart-release.json`. Samme dag pakket om til én pakke per blokk: `dtm-16`.
+- 02.12.2026: **D2 ferdig** (steg 186): pakkene i bygget og lasteren, hentet innen 6 km på Høy og Ultra. Startmeldingen for D3 er `docs/planer/start/dtm-d3.md`. Startmeldingen for D2 er `docs/planer/start/dtm-d2.md`.

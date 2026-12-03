@@ -33,7 +33,11 @@
 #             2  the share of the sky the texel sees (8 directions out to 300 m), 1..255 for 0..1; 0 = NO DATA here (the sea beyond
 #                the foreshore, land more than 5 km from the sea, or no terrain model): the game takes the mesh's normal there.
 #           The curvature is not baked (choice D1): the game reckons it from the normals in its window.
-#   packs   'dtm-tx-ty-<hash>.wasm' per 50 km tile (kind 'dtm'), a block only where it has a texel with data.
+#   packs   one per 10 km block (Jonas 02.12.2026, after the sizes: a 50 km tile was up to 61 MB at Bergen, a block is 0.67 MB on
+#           average, so a boat on High fetches 1-4 blocks, a few MB, not a tile's 100 MB): 'dtm-bx-by-<hash>.wasm', kind 'dtm', its
+#           header {kind, tile: [tx, ty] (the 50 km tile it lies in), block: [bx, by], blocks: [['dtm', bx, by, offset, length]]}, and
+#           in the manifest {file, hash, kind, tile, block, box (the block's km), bytes, tar}; only blocks with a texel with data.
+#           The parts write a pack per tile (tile_pack); join splits them into the blocks' packs, the blocks' bytes unchanged.
 import os, re, sys, json, time, zlib, hashlib, requests
 HERE = os.path.dirname(os.path.abspath(__file__))
 S = requests.Session(); S.headers['User-Agent'] = 'kystfiske-dtm/1 (github.com/Grubleriet-AS/FishyBusiness-)'
@@ -245,6 +249,9 @@ def compare(bx, by, Tx, H):
     r = {'block': [bx, by], 'deg_mean': round(float(ang.mean()), 2), 'deg_p95': round(float(np.percentile(ang, 95)), 2), 'sky_mean': round(float(np.abs(a[3] - b[3])[d].mean()), 4),
          'mb_10m': round(got / 1e6, 1), 's_10m': round(s10, 1), 'steep_5m': round(float((a[1][d] < np.cos(np.radians(40))).mean()), 4), 'steep_10m': round(float((b[1][d] < np.cos(np.radians(40))).mean()), 4)}
     print('  compare 5 m / 10 m', r, flush=True); return r
+def block_pack(tx, ty, bx, by, z):   # a block's own pack (THE LAYER: packs)
+    hd = {'kind': 'dtm', 'tile': [tx, ty], 'block': [bx, by], 'blocks': [['dtm', bx, by, 0, len(z)]]}
+    hj = json.dumps(hd, separators=(',', ':')).encode(); return b'KMP1' + len(hj).to_bytes(4, 'little') + hj + z
 def tile_pack(tx, ty, blocks):
     hd = {'kind': 'dtm', 'tile': [tx, ty], 'blocks': []}; body = []; off = 0
     for bx, by, z in blocks: hd['blocks'].append(['dtm', bx, by, off, len(z)]); body.append(z); off += len(z)
@@ -299,15 +306,19 @@ def join(out):
     P = json.load(open(os.path.join(out, 'plan.json'))); tiles = {}; secs = []; comp = []; geos = []
     for f in sorted(glob.glob(os.path.join(out, 'part-*.json'))):
         r = json.load(open(f)); tiles.update(r['tiles']); secs.append(r.get('s')); comp += r.get('compare', []); geos.append(r.get('geo'))
-    packs = []
-    for t, R in sorted(tiles.items()):
+    packs = []; bd = os.path.join(out, 'blocks'); os.makedirs(bd, exist_ok=True)
+    for t, R in sorted(tiles.items()):   # every tile's pack split into its blocks' packs
         if not R.get('file'): continue
-        tx, ty = map(int, t.split(',')); assert os.path.exists(os.path.join(out, 'packs', R['file'])), R['file']
-        packs.append(dict(file=R['file'], hash=R['file'].split('-')[-1].split('.')[0], kind='dtm', tile=[tx, ty], box=[tx * 50, ty * 50, tx * 50 + 50, ty * 50 + 50], bytes=R['bytes']))
+        tx, ty = map(int, t.split(',')); f = os.path.join(out, 'packs', R['file']); assert os.path.exists(f), R['file']
+        data = open(f, 'rb').read(); hl = int.from_bytes(data[4:8], 'little'); hd = json.loads(data[8:8 + hl]); at = 8 + hl
+        for l, bx, by, o, ln, *_ in sorted(hd['blocks'], key=lambda e: (e[2], e[1])):
+            b = block_pack(tx, ty, bx, by, data[at + o:at + o + ln]); fn = f'dtm-{bx}-{by}-{hashlib.sha256(b).hexdigest()[:12]}.wasm'
+            open(os.path.join(bd, fn), 'wb').write(b)
+            packs.append(dict(file=fn, hash=fn.split('-')[-1].split('.')[0], kind='dtm', tile=[tx, ty], block=[bx, by], box=[bx * 10, by * 10, bx * 10 + 10, by * 10 + 10], bytes=len(b)))
     want = set(CFG['only']) & set(P['tiles']) if CFG.get('only') else set(P['tiles']); missing = sorted(want - set(tiles)); failed = {t: R['failed'] for t, R in tiles.items() if R['failed']}
-    sums = dict(tiles_planned=len(want), trial=bool(CFG.get('only')), tiles_done=len(tiles), tiles_missing=missing, tiles_with_data=len(packs), blocks_planned=P['blocks'],
+    sums = dict(tiles_planned=len(want), trial=bool(CFG.get('only')), tiles_done=len(tiles), tiles_missing=missing, tiles_with_data=sum(1 for R in tiles.values() if R.get('file')), blocks_planned=P['blocks'],
                 blocks=sum(R['blocks'] for R in tiles.values()), blocks_empty=sum(R['empty'] for R in tiles.values()), blocks_refused=sum(R.get('refused', 0) for R in tiles.values()), blocks_failed=sum(len(v) for v in failed.values()),
-                mb=round(sum(p['bytes'] for p in packs) / 1e6, 1), mb_fetched=round(sum(R['mb'] for R in tiles.values()), 1), requests=sum(R['req'] for R in tiles.values()),
+                mb=round(sum(p['bytes'] for p in packs) / 1e6, 1), packs=len(packs), mb_block_max=round(max([p['bytes'] for p in packs] or [0]) / 1e6, 2), mb_fetched=round(sum(R['mb'] for R in tiles.values()), 1), requests=sum(R['req'] for R in tiles.values()),
                 s_geonorge=round(sum(R.get('s_get', 0) for R in tiles.values())), s_tiles=round(sum(R['s'] for R in tiles.values())), s_parts=secs, km2=P['km2'],
                 geo_checked=sum(g['checked'] for g in geos if g), geo_off=sum(g['off'] for g in geos if g))
     man = dict(v=2, frame='utm33', block=10, tile=50, kart=P['kart'], reach=P['reach'], shore=P['shore'],
@@ -325,7 +336,7 @@ def join(out):
         if not g: continue
         name = f'dtm-packs-{i}.tar'
         with tarfile.open(os.path.join(out, name), 'w') as t:
-            for p in g: t.add(os.path.join(out, 'packs', p['file']), arcname='packs/' + p['file']); p['tar'] = name
+            for p in g: t.add(os.path.join(out, 'blocks', p['file']), arcname='packs/' + p['file']); p['tar'] = name
     json.dump(man, open(os.path.join(out, 'manifest.json'), 'w'), separators=(',', ':'))
     print('joined', json.dumps(sums), flush=True)
 

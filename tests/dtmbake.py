@@ -55,3 +55,21 @@ print(ok(data[:4] == b'KMP1' and hd['kind'] == 'dtm' and hd['tile'] == [16, 6] a
 # the layer in the frame: 10 m texels over the 25 m mask's frame, whole blocks
 Lr = dict(c=0.01, ix0=-15000, iy0=-95000, nx=160000, ny=267000, n=1000)
 print(ok(all(Lr[k] % Lr['n'] == 0 for k in ('ix0', 'iy0', 'nx', 'ny')) and dtm.NB == Lr['n'] and dtm.block_box(80, 30) == (550000, 7740000, 560000, 7750000)), 'rammen: blokk (80, 30) er E 550-560 km, N 7740-7750 km')
+
+# 6. a pack per 10 km block (02.12.2026): join splits the parts' tile packs into the blocks' own packs, the bytes unchanged, each
+#    with its block and its box in the manifest, and the tars hold them
+import tempfile, tarfile
+with tempfile.TemporaryDirectory() as o:
+    os.makedirs(os.path.join(o, 'packs')); z2 = dtm.encode_block(dtm.texels(1000 + 0.1 * Y, keep))
+    tp = dtm.tile_pack(16, 6, [(80, 30, z), (81, 31, z2)]); open(os.path.join(o, 'packs', 'dtm-16-6-x.wasm'), 'wb').write(tp)
+    json.dump({'kart': 'kart-0', 'reach': 5000, 'shore': 200, 'layer': Lr, 'tiles': {'16,6': {'blocks': [[80, 30, 1], [81, 31, 1]], 'km2': 1}}, 'blocks': 2, 'km2': 1}, open(os.path.join(o, 'plan.json'), 'w'))
+    json.dump({'part': 0, 'of': 1, 's': 1, 'tiles': {'16,6': {'planned': 2, 'blocks': 2, 'empty': 0, 'refused': 0, 'cover': 1.0, 'bytes': len(tp), 'req': 3, 'mb': 1.0, 's': 1, 's_get': 1, 'failed': [], 'file': 'dtm-16-6-x.wasm'}}}, open(os.path.join(o, 'part-0.json'), 'w'))
+    only = dtm.CFG.pop('only', None); dtm.join(o)
+    if only: dtm.CFG['only'] = only
+    m = json.load(open(os.path.join(o, 'manifest.json'))); P2 = {tuple(p.get('block', [])): p for p in m['packs']}
+    good = len(m['packs']) == 2 and set(P2) == {(80, 30), (81, 31)} and P2[(81, 31)]['box'] == [810, 310, 820, 320] and P2[(80, 30)]['tile'] == [16, 6]
+    if good:
+        with tarfile.open(os.path.join(o, P2[(81, 31)]['tar'])) as t: b = t.extractfile('packs/' + P2[(81, 31)]['file']).read()
+        f2 = os.path.join(o, 'b.wasm'); open(f2, 'wb').write(b); hb = json.loads(b[8:8 + int.from_bytes(b[4:8], 'little')])
+        good = hb['block'] == [81, 31] and dtm.kmp_blocks(f2, 'dtm') == {(81, 31): zlib.decompress(z2, -15)} and len(b) == P2[(81, 31)]['bytes']
+    print(ok(good), 'en pakke per blokk: join deler flispakkene, bytene uendret, blokken og boksen i manifestet', [p['file'] for p in m['packs']])

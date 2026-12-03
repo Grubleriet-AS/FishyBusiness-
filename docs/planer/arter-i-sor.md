@@ -2,7 +2,7 @@
 
 Jonas 30.11.2026: «Ja, sørlandet må ha noe fisk, men vi må samtidig være realistiske. Jeg tenker at vi skal innføre flere arter i spillet som feks makrell og andre arter også som gjør det mulig å fiske andre steder enn i nord.»
 
-**Status: plan, ikke bygd. Venter på Jonas' valg.**
+**Status (02.12.2026):** S1 makrell (steg 178) og S2 taskekrabbe (steg 179) er bygd og sluppet 01.12.2026. Valgene 1–4 er besvart (A, A, A, A). S3 er ferdig (steg 189, 02.12.2026), og makrellen betales nå kystflåtens krokpris. S6 sjøkreps i teiner er bygd (steg 190, 02.12.2026; Jonas: «Valg når teina settes»).
 
 ## Hvorfor
 
@@ -25,7 +25,7 @@ Makrellen landes mai–oktober med toppen i august–september. Taskekrabben lan
 - **Teiner** (`POTS` i `core/10-gear.js`, `soakPot`, § 18-røkting, rømmingshull for snøkrabbe) og teineplassene på båtene finnes.
 - **Juksa** har valg av oppsett (`S.target`, `jigChoose`, `jigSets`): markkroker, høyt i sjøen, kveitepilk.
 - **Kvoter og grupper** (`core/03d-quota.js`, `licQ`, `landConf`) og mottakenes arter per havn (`pt.mk.sp`, `src/data/mottak.json`).
-- **Ikke i dataene:** hummer, leppefisk, sjøkreps, reker, breiflabb, brisling. De må hentes fra sedlene på nytt (`tools/npc/fiske.py`, `tools/mottak/mottak.py`).
+- **Hummer, leppefisk, sjøkreps, breiflabb og brisling** står i `src/data/fiske-arter.json` (S3, 02.12.2026). Fila er i siden fra S6 (steg 190) for sjøkrepsen, men utenfor innsatsen i `fkBuild`. Reker er ikke hentet (bare trål, som spilleren ikke har).
 
 ## Reglene (lest 30.11.2026 fra sidene selv)
 
@@ -45,6 +45,16 @@ Makrellen landes mai–oktober med toppen i august–september. Taskekrabben lan
 
 **Leppefisk** (J-246-2025): sesong 13. juli (sør for 62° N) eller 27. juli til 20. oktober; lukket gruppe 50 000 stykk, åpen gruppe 10 000 stykk for fartøy under 11 m med leveringsavtale; 100 teiner til og med Agder, 400 fra Rogaland og nordover; røkting daglig; minstemål per art. Den selges levende til oppdrett som rensefisk.
 
+**Sjøkreps** (lest 02.12.2026 fra Lovdata, FOR-2021-12-23-3910, høstingsforskriften; hi.no «Sjøkreps», oppdatert 01.12.2025; fiskeridir.no J-140-2026 om hummer):
+- Ingen kvote og ingen deltakerbegrensning for sjøkreps langs kysten (HI: «Det norske sjøkrepsfisket reguleres av konsesjons- og utøvelsesforskriftene. Det fastsettes ingen kvoter. Minstemål er 13 cm.»; sjøkreps står ikke i deltakerforskriften for 2026, FOR-2025-12-19-2811). EU har kvote i den norske sonen i Nordsjøen, ikke for spilleren.
+- Minstemål 13 cm (§ 47 nr. 22), målt «fra spissen av pannehornet til bakre kant av midterste svømmelapp» (§ 46). Sør for 62° N kan inntil 15 % av sjøkrepsen i en fangst være under minstemålet, i antall (§ 49).
+- Teiner satt ut til fangst av sjøkreps skal ha rømmingshull etter vedlegg 3 (§ 29 tredje ledd). Vedlegg 3c (yrkesfiske, lest 02.12.2026): «Alle teiner som benyttes til fangst av sjøkreps skal ha rømmingshull som holdes lukket av bomullstråd», ubehandlet og høyst 4 mm, så stort at en sylinder på minst 10 cm går gjennom når tråden ryker. Fluktåpningene i § 29 første ledd gjelder teiner «satt ut til fangst av krabbe».
+- Røkting minst hver sjuende dag (§ 18 første ledd; ikke noe eget krav for sjøkreps).
+- Ingen grense for antall teiner for sjøkreps funnet (§ 28 har grensene for kongekrabbe, snøkrabbe og reker; hummerforskriftens 100 teiner gjelder hummer). Ingen fredningstid funnet.
+- § 27 (fartøy over 21,5 m innenfor 4 nm) gjelder «kongekrabbe eller annen krabbe», ikke sjøkreps. Trål etter sjøkreps er forbudt innenfor 4 nm utenom Skagerrak (§ 16); spilleren har ikke trål.
+- HI: «Arten lever på 20–800 meters dyp», på «bløtbunn av sandblandet mudder eller leire hvor den graver huler 20–30 cm ned i sedimentet»; gjemmer seg på dagtid, nattaktiv på grunt vann; fangstene er mest hanner. Bestandene ved Norskerenna og i Skagerrak–Kattegat; utbredelse til Troms.
+- Ikke funnet: noen regel om teineutforming for sjøkreps ut over rømmingshullet, og en minstepris. Fiskeridirektoratets egen side om sjøkreps (fritidsfiske) gir 404.
+
 Ikke lest: salgslagenes egne regler og priser for makrell og skalldyr (sildelaget.no, fiskehav.no og vestnorskfiskesalslag.no er sperret i nettverket). HI oppgir ikke fangstdyp eller kystsesong for makrell.
 
 ## Fasene
@@ -57,6 +67,7 @@ Hver fase er én økt, med «Ferdig når» skrevet i startmeldingen før bygging
 | **S2 Taskekrabbe i teiner** | Taskekrabben tilbake som egen art ved siden av kongekrabben: der sedlene har den (Trøndelag, Nordland, Rogaland mest), hele året, i de samme krabbeteinene med 80/70 mm fluktåpning, minstemål 13/11 cm, ingen kvote. Mottakene som tar krabbe. | `core/02-species-gear.js` (ny art), `core/10-gear.js` (`POTS`, `SELQ.teine`), `core/03e-rules.js`, mottaksdataene | Kilo per teine og døgn mot sedlene der de har landinger per fartøy; en teinebåt i Rogaland en uke; reglene i `rulestest` |
 | **S3 Dataene for resten** | `tools/npc/fiske.py` og `tools/mottak/mottak.py` henter hummer, leppefisk, sjøkreps, breiflabb og brisling fra sedlene, så vi ser hva som er stort nok og hvor. Ingen spillendring. | `tools/npc/fiske.py`, `src/data/fiske.json` | Tabellen per område og redskap; `tests/unit/fiske.test.mjs` |
 | **S4 Hummer** (om S3 viser at den bærer) | Høstfisket 1. oktober–30. november med påmelding, 100 teiner, minste- og maksmål, rognhummer ut igjen. Få kilo, høy pris. | som S2 | som S2 |
+| **S6 Sjøkreps i teiner** (Jonas 02.12.2026) | Sjøkrepsen som art i teiner: der og når sedlene har den (`fiske-arter.json`: Møre, Skagerrak, Vestlandet, Rogaland; hele året), dypet og bunnen fra HI, egen teine eller krabbeteina etter regelverket, minstemål og fluktåpning fra Lovdata og Fiskeridirektoratet, prisen fra sedlene (198 kr/kg, 169–239 gjennom året). | som S2, og `fiske-arter.json` inn i siden eller arten inn i `fiske.json` `sp` | Kilo per teinelanding mot sedlene i 07 og 09; `tests/sormaal.py` før og etter; reglene i `rulestest` |
 | **S5 Leppefisk** (om Jonas vil) | Sommerfisket i teiner, kvote i stykk, levende levering. Krever at «stykk» og levende fisk til oppdrett finnes som salg. | større: salg i stykk, levende last | egen plan |
 
 Rekkefølgen er etter hva som gir mest til flest i sør: makrellen (mest fisk, snøre på liten båt, sommer), så krabben (hele året, teiner), så det som trenger nye data.
@@ -77,13 +88,90 @@ Rekkefølgen er etter hva som gir mest til flest i sør: makrellen (mest fisk, s
    - **A (anbefalt): nei**, nye arter er det realistiske svaret; mål på nytt etter S1 og S2.
    - B: ja, et gulv på rundt to tredeler av resten av kysten for håndjuksa nær havn. Bryter med sedlene.
 
+## S3: de nye artene i sedlene (steg 189, 02.12.2026)
+
+`tools/npc/fiske.py` henter dem fra de samme sluttsedlene (fangstdata 2024–2025) til `src/data/fiske-arter.json` (`python3 tools/npc/fiske.py arter`). Fila er ikke i siden: `core/03f-fiske.js` teller landingene til hver art i `fiske.json` `sp` som innsatsen på en lokasjon, så de nye artene der ville flyttet spillets fisk. Den fasen som tar en art inn i spillet, tar med fila eller flytter arten inn i `sp`. Totalene stemmer med Fiskeridirektoratets tabell F.06.002 innenfor 1 % (`tests/unit/fiske.test.mjs`).
+
+Kystflåten under 28 m, snitt i året 2024–2025. «Landinger» er én båt ved ett mottak én dag. Prisen er fangstverdien delt på rundvekten for båter under 28 m (2025).
+
+| Art | Tonn i året (alle båter) | Område: tonn, landinger, kg per landing | Redskap | Måneder | Pris 2025 |
+|---|---|---|---|---|---|
+| **Hummer** | 53 (64) | Rogaland (08) 17 t, 435, 38 kg · Skagerrak (09) 15 t, 654, 22 kg · Møre (07) 14 t, 377, 36 kg · Vestlandet (28) 5 t, 123, 43 kg | teine 98 %, båter under 11 m 98 % | oktober 44 %, november 29 %, desember 26 % (Skagerrak 56/27/16) | 344 kr/kg, 223 kr per stykk |
+| **Leppefisk** | 387 (390) | Rogaland (08) 266 t, 2 987, 89 kg · Vestlandet (28) 75 t, 753, 100 kg · Møre (07) 31 t, 576, 53 kg · Skagerrak (09) 14 t, 530, 26 kg | teine 100 %, under 11 m 99 % | juli 42 %, august 35 %, september 19 %, oktober 5 % | 346 kr/kg, 18 kr per stykk; 5,4 mill. stykk i 2025 (9,9 i 2024): grønngylt 75 %, bergnebb 20 %, berggylt 5 % av stykkene |
+| **Sjøkreps** | 695 (768) | Møre (07) teine 394 t, 3 623, 109 kg · Skagerrak (09) trål 130 t, 4 326, 30 kg, og teine 35 t, 1 557, 22 kg · Vestlandet (28) teine 48 t, 860, 56 kg · Rogaland (08) trål 42 t og teine 35 t, 1 032, 34 kg | teine 74 %, trål 25 % | hele året, 5–12 % i måneden | 198 kr/kg (169–239 gjennom året) |
+| **Breiflabb** | 4 989 (5 957) | Møre (07) garn 1 435 t, 5 035, 285 kg · Helgeland (06) garn 999 t, 4 413, 226 kg · Røstbanken–Malangsgrunnen (05) garn 748 t, 5 624, 133 kg · Vestfjorden (00) garn 481 t, 4 386, 110 kg · Vestlandet (28) 358 t · Rogaland (08) trål 246 t og garn 167 t · Skagerrak (09) 192 t | garn 91 %, trål 6 % | juni–oktober (september 22 %, oktober 17 %) | 37 kr/kg |
+| **Brisling** (kystbrisling) | 1 650 (1 661) | Skagerrak (09) 624 t, 42 landinger, 15 t · Rogaland (08) 606 t, 26, 24 t · Vestlandet (28) 384 t, 18, 21 t | not 100 %, båter på 11–15 m 58 % og 21–28 m 34 % | september–januar | 12 kr/kg (37–44 i juni–august) |
+| Havbrisling | 0 (5 335) | bare båter på 28 m og over (Nordsjøen) | | | |
+
+Måneder per område (andel av områdets kilo): **sjøkreps** Møre 8–11 % i januar–mai, 5–8 % ellers; Skagerrak 7–12 % i februar–oktober, 4–5 % i desember–januar; Vestlandet 6–12 % hele året; Rogaland 16 % i september, 4–10 % ellers. **Breiflabb** Møre juni–oktober (september 21 %), Helgeland august–oktober (september 27 %), Røstbanken–Malangsgrunnen og Vestfjorden september–oktober (25–30 %). **Hummer** oktober–desember overalt (Skagerrak 56/27/16 %, Rogaland 39/30/29, Møre 40/31/28, Vestlandet 39/25/35). **Leppefisk** juli–september (Rogaland 46/33/17 %, Møre 9/58/30 i juli–september).
+
+**Hvem som bærer en egen fase:**
+- **Sjøkreps i teiner**: størst av dem målt i landinger fra små båter (rundt 7 100 teinelandinger i året), hele året, og det fisket Skagerrak-kysten har mest av etter trålen. Møre har de største landingene. En ny fase, **S6**, om Jonas vil.
+- **Hummer** (S4): lite (53 t), men 1 600 landinger i året til 344 kr/kg, nesten bare båter under 11 m, i oktober–desember. Det er høstfisket på Sørlandet og Vestlandet.
+- **Leppefisk** (S5): størst i Rogaland om sommeren (2 987 landinger, 89 kg til 18 kr stykket, rundt 30 000 kr per landing), men selges levende per stykk til oppdrett. Det krever salg i stykk og levende last.
+- **Breiflabb**: størst i tonn, langs hele kysten fra Møre til Lofoten, med garn i juni–oktober. Den passer som en art i garna (`SELQ.garn`) heller enn som en egen fase for sør.
+- **Brisling**: nei. Bare not, med 15–24 tonn per landing fra båter på 11–28 m.
+
+## Sørlandet målt på nytt (steg 189, 02.12.2026)
+
+Målingen fra AR4 (`docs/systemer/fiskerimodellen.md`) gjort på nytt med makrellen og taskekrabben, nå i `tests/sormaal.py`, som kjøres for hånd med hele kysten i bygget. Ved hver av de 161 mottakshavnene (14 i Rogaland og på Sørlandet, ikke 15 som startmeldingen sa) er snittet av den beste firedelen av sjøpunktene innen 8 km, på 8–120 m, målt hver måned. Mål: håndjuksa (én mann), makrellharpa, og 12 krabbeteiner i et døgn. Tallene er fangsten modellen venter uten terning, flaks og vær, og kroner til spillets pris, med makrellen til kystflåtens krokpris (målt på nytt etter at prisen ble byttet, se under). Under står medianen av havnene. Årstidene er sedlenes kvartaler.
+
+| | Vinter | Vår | Sommer | Høst | Året |
+|---|---|---|---|---|---|
+| Håndjuksa, kg i timen, uten makrell (AR4s mål): Sørlandet / resten | 37 / 77 | 31 / 61 | 32 / 60 | 35 / 71 | 33 / 68 |
+| Håndjuksa med makrellen (vanlig juksa tar 0,15 av den) | 37 / 77 | 33 / 61 | 43 / 65 | 37 / 71 | 37 / 69 |
+| Beste snøre, kr i timen (juksa eller harpa): Sørlandet / resten | 1 151 / 2 691 | 1 053 / 1 798 | **2 987** / 1 812 | 1 655 / 2 219 | 1 672 / 2 265 |
+| – Rogaland (7 havner vest for 7° Ø) | 1 468 | 1 575 | 4 539 | 2 524 | 2 559 |
+| – Agder (7 havner øst for 7° Ø) | 1 000 | 826 | 1 164 | 1 238 | 1 085 |
+| Krabbeteiner, kr per teine og døgn: Sørlandet / resten uten Finnmark | **515** / 194 | 467 / 346 | 449 / 541 | 422 / 530 | 466 / 485 |
+| – Rogaland / Agder | 624 / 413 | 570 / 301 | 528 / 304 | 605 / 249 | 595 / 323 |
+
+Uten makrellen er Sørlandet på 0,49 av resten (33 mot 68 kg i timen). AR4 målte 0,55 (38,5 mot rundt 70) med et skript som ikke ble tatt vare på, så nivåene er ikke helt like. Retningen og forholdet er det samme.
+
+**Svaret på valg 4:** «la stå» står. **Rogaland** er nå over medianen for resten av kysten (2 559 mot 2 265 kr i timen i året med beste snøre; Møre 2 899 og Vestlandet 3 052 ligger over, de andre regionene 1 963–2 419 under, Vest-Finnmark 3 313): makrellen gir sommeren og høsten (4 539 kr i timen om sommeren mot 1 812), og taskekrabben gir hele året, mest om vinteren, da resten av kysten nesten ikke har krabbe. **Agder** ligger fortsatt på rundt halvparten hele året. Det gjør sedlene også: Skagerrak har lite hvitfisk og lite makrell på krok (50 t i året). Det Agder-kysten faktisk fisker med små båter, er hummer om høsten (654 landinger i året) og sjøkreps (1 557 teinelandinger, pluss trål). Et løft i hvitfisken ville brutt med sedlene. Svaret er neste fase, ikke en ny runde om valg 4.
+
+**Makrellprisen** (funnet i målingen, byttet etter Jonas' valg 2): spillet betalte havflåtens pris (`pm`, båter på 28 m og over). Sedlene for 2025 gir kystflåtens krokpris, båter under 28 m med juksa og snøre: juni 27,1, juli 23,4, august 26,2, september 30,7, oktober 38,0, november 38,2 kr/kg. Spillets pris var 14,7 / 14,4 / 37,4 / 42,1 / 48,2 / 41,4. Vektet med kystflåtens krokfangst (august–oktober) betalte spillet rundt 35 % for mye (42,7 mot 31,7 kr/kg). MK1 skrev «antatt lik»; det holdt ikke. Med havflåtens pris var Rogaland 2 763 kr i timen i året og 5 439 om sommeren; tabellen over er målt med kystprisen. Svaret på valg 4 er det samme.
+
+## S6: sjøkreps i teiner (steg 190, 02.12.2026)
+
+Jonas valgte at teinene settes for sjøkreps eller krabbe når de settes («Valg når teina settes»; A var samme teine som taskekrabben, C egen krepseteine i butikken). Reglene står under «Reglene» over. Bygd:
+
+- `SPECIES.sjokreps` sist i `ALLSP`, pris per måned fra sedlene (169–239 kr/kg), minstemål 13 cm (35 g, regnet fra lengde–vekt for SV-Irland).
+- `krepsAv` (`core/03f-fiske.js`) leser `fiske-arter.json`, som nå er i siden, men utenfor innsatsen i `fkBuild` (enhetstesten bygger tabellene med og uten fila). Hovedområde og måned som `taskeAv`, de lokasjonene sedlene har sjøkreps i får alt, naboene halvparten, resten 0,15; ikke grunnere enn rundt 20 m.
+- Teinene satt «for sjøkreps» (`s.kr`): fluktåpningene stengt, sjøkreps i teina, krabbe 0,3 av det vanlige. Valget i «Sett ut» der det er sjøkreps; driftsplanen bruker det spilleren valgte sist.
+- Reglene (`kr47`), juksesjekken (`cheat_sp`, migreringen «ok»), Fiskeguiden (arten og redskapssiden «Teiner for sjøkreps»), ekkoloddet (kanal 13), merket (trinn 13) og patchnotatet.
+
+**Kilo per teinelanding** (12 teiner et døgn, det beste stedet innen 20 km, snittet av året) mot sedlenes for båter under 11 m: Møre 84–97 kg ved 24 havner (sedlene 97), Skagerrak 20–24 ved seks (23), Rogaland 29–40 ved 13 (35), Vestlandet 39–41 ved to (38). Alle innenfor en faktor 1,5.
+
+**Målt på nytt med `tests/sormaal.py`** (kroner per teine og døgn, de beste 25 % av stedene innen 8 km; krabbeteinene på 8–120 m, teinene for sjøkreps på 20–300 m; medianen av havnene). Før S6 var det ingen sjøkreps (0 kg); krabbeteinene er de samme som i MK3.
+
+| | Vinter | Vår | Sommer | Høst | Året |
+|---|---|---|---|---|---|
+| Agder: krabbeteiner / for sjøkreps | 413 / 343 | 301 / 293 | 304 / 272 | 249 / 243 | 323 / 294 |
+| – sjøkreps, kg per teine og døgn | 1,1 | 1,1 | 1,0 | 0,9 | 1,0 |
+| Rogaland: krabbeteiner / for sjøkreps | 624 / 508 | 570 / 415 | 528 / 371 | 605 / 426 | 595 / 426 |
+| Møre: krabbeteiner / for sjøkreps | 200 / 1 107 | 623 / 1 043 | 890 / 793 | 613 / 904 | 589 / 980 |
+| Trøndelag: krabbeteiner / for sjøkreps | 179 / 963 | 556 / 749 | 874 / 696 | 660 / 776 | 553 / 854 |
+| Vestlandet: krabbeteiner / for sjøkreps | 578 / 531 | 530 / 485 | 517 / 383 | 568 / 423 | 558 / 438 |
+
+**Svaret:** sjøkrepsen løfter ikke Agder. Skagerraks sjøkreps i teiner er liten i sedlene (23 kg per landing, 1 557 landinger i året), og krabbeteina gir litt mer der (323 mot 294 kr per teine og døgn). Det sjøkrepsen gir, er vinterfiske i Møre og Trøndelag, der krabben nesten er borte fra desember til mars (1 107 mot 200 kr). Det Agder-kysten har igjen i sedlene, er hummeren om høsten (S4: 654 landinger i året i Skagerrak, 344 kr/kg).
+
+## Valgene for neste fase (besvart 02.12.2026: A, A, A)
+
+1. **Neste fase.** A (anbefalt): S6 sjøkreps i teiner (hele året, Møre og Skagerrak mest); B: S4 hummer (oktober–desember, Rogaland, Skagerrak og Møre); C: S5 leppefisk (sommer i Rogaland, salg i stykk og levende last); D: breiflabb i garna langs hele kysten.
+2. **Makrellprisen.** A (anbefalt): kystflåtens krokpris fra sedlene for 2025; B: la stå.
+3. **De nye artene i egen fil.** A (anbefalt): `fiske-arter.json` utenfor siden til en fase tar dem inn; B: inn i `fiske.json` nå (420 kB, over testens grense på 400, og innsatsen i `03f-fiske.js` må holde dem ute).
+
 ## Antatt og usikkert
 
-- **Prisene** for makrell og taskekrabbe er ikke lest (salgslagene er sperret i nettverket). De må hentes fra Fiskeridirektoratets seddeldata (verdi per kilo) eller ved at vertene åpnes.
+- **Prisene** er lest fra sluttsedlenes fangstverdi (S2 for taskekrabben, S3 for de nye artene og kystflåtens makrellpris). Salgslagenes egne prislister er fortsatt sperret i nettverket.
 - **Makrellens dyp og døgn** har ikke kilde hos HI ut over «pelagisk» og «de øverste 200 meterne»; tallene blir spillets egne og merkes slik.
 - **Kilo per snøredag** for makrell må regnes fra sedlene (kilo per landing, båter under 11 m), som for torsken. Sedlene slår små celler sammen til «blandet», så de minste fiskeriene er undertalt (kontrollen av AR4).
 - **Makrellkvoten i lukket gruppe** krever en hjemmel i spillet; om den skal kunne kjøpes i Kvotemarkedet, er ikke vurdert.
 - **Mottakene:** hvilke mottak som tar makrell og krabbe, leses fra sedlene; i sør kan det bety nye mottak eller at dagens tar flere arter.
+
+- **Sjøkrepsens vekt ved 13 cm (35 g)** er regnet fra lengde–vekt-sammenhengen fra SV-Irland (W = 0,00020 CL^3,32 for hanner, 0,00067 CL^2,96 for hunner) og 30 mm ryggskjold ved 101 mm totallengde (irsk materiale), lest i søkeresultater 02.12.2026 og ikke i artiklene selv; størrelsene (median 60 g) er spillets. At krabbeteiner satt for sjøkreps tar 0,3 av krabben, er spillets tall.
+- **Bunnen:** spillet har ikke bunntypen. Sjøkrepsens plass innen hovedområdet følger lokasjonene der sedlene har den, og dypet.
 
 ## Det planen ikke gjør
 
