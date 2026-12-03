@@ -121,7 +121,9 @@ const PUB3 = (() => {
   }
   function frame(now){
     raf = on ? requestAnimationFrame(frame) : 0; if (!on || !gl || document.hidden) return;
-    const t = clk != null ? clk : now / 1000, dt = Math.min(0.1, t - (tLast || t)); tLast = t; if (dt > 0){ PFT.sum += dt; PFT.n++; }
+    // (dt for the motion: at most 0.1 s, never back; the frame counter takes the real step, at most 1 s: a device under 4 frames a second
+    // never reached the half second the step down counts over when it took the clamped one, kontrollen 03.12.2026)
+    const t = clk != null ? clk : now / 1000, raw = Math.max(0, t - (tLast || t)), dt = Math.min(0.1, raw); tLast = t; if (raw > 0){ PFT.sum += Math.min(1, raw); PFT.n++; }
     // the canvas at the screen's size (at most 2 pixels a point)
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
     if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
@@ -210,10 +212,14 @@ const PUB3 = (() => {
   // carry it, today's figure (vessel3d.js figureVB) sits in the same place, built once; «#pubfolk=f2» or «=vb» holds either.
   // The setup (rule 6: every number here, none inside the reckoning), in metres and degrees in the figure's frame (x right, y up, z back):
   const FOLK = {
-    S:typeof WK_S === 'number' ? WK_S : 0.95,   // the figures' size: the people's on board (vessel3d.js WK_S), as P2's players were
+    S:0.95,                                     // the figures' size: the people's on board (vessel3d.js WK_S, read when the pub's canvas starts: that script comes after this one), as P2's players were
     HIP:0.1,                                    // the hip joints over the seat (pub.py person)
+    STAND:{hip:0.004, knee:[0.5, 0.4], foot:0.01},   // standing: the hips this much under their rest height, the knee's side (up from the floor, forward), the feet this much wider than the hips
+    MID:{seat:0.5, stand:1.2},                  // the chest over the seat or the floor: where the lamps that light a figure most are reckoned from
+    HEAD:{seat:0.95, stand:1.85, over:0.3},     // the head over the seat or the floor before the first pose, and a player's name this far over the head's joint
+    BUILD:2,                                    // figures built a frame at most (their buffers and the hands measured on the mesh), so the pub opens without a stall
     BREATH:[0.24, 1.4],                         // the chest's rise: Hz, degrees forward and back
-    SWAY:[0.09, 0.012],                         // the one standing shifts his weight: Hz, the hips to the side (m)
+    SWAY:[0.09, 0.012, 1.7],                    // the one standing shifts his weight: Hz, the hips to the side (m), its phase against the breath's
     LEAN:{seat:9, stand:3, hips:6},             // the chest forward over the table or the bar, the pelvis rolled back on the seat (deg)
     LEG:{knee:[0.13, 0.3, 0.44], foot:[0.14, 0.40, 0.5]},   // seated: the knee's side (out, up from the hips, forward), the ankle (out, forward on a rail, forward on the floor)
     ELBOW:[0.4, 0.1, 0.25],                     // the elbow's side: out, under the middle of shoulder and hand, back
@@ -249,7 +255,7 @@ const PUB3 = (() => {
     'vC=aC.rgb*l*' + FOLK.LIGHT.top.toFixed(3) + '/(' + (FOLK.LIGHT.top - 1).toFixed(3) + '+l)*uK;' +
     'gl_Position=uVP*vec4(w,1.0);}';
   function fkInit(){
-    FK.figs.clear(); FK.mode = ''; FK.prog = null; FK.grip = {};
+    FK.figs.clear(); FK.mode = ''; FK.prog = null; FK.grip = {}; if (typeof WK_S === 'number') FOLK.S = WK_S;
     if (typeof figGL !== 'function' || typeof figPalette !== 'function') return;
     try {
       FK.maxV = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) || 128; const m = /folk2pal=(\d+)/.exec(location.hash || '');
@@ -282,12 +288,12 @@ const PUB3 = (() => {
   }
   function fkNew(w){
     if (w.kind === 'npc') w.look = fkLook(w.src);
-    const c = Math.cos(w.h), s = Math.sin(w.h), r = lookRng(lookHash('pubfolk|' + w.id)), sit = w.seat != null, mid = [w.p[0], sit ? w.seat + 0.5 : 1.2, w.p[2]];
+    const c = Math.cos(w.h), s = Math.sin(w.h), r = lookRng(lookHash('pubfolk|' + w.id)), sit = w.seat != null, mid = [w.p[0], sit ? w.seat + FOLK.MID.seat : FOLK.MID.stand, w.p[2]];
     // the two lamps of the bake that light it most (from its chest), and the fire (the last), as [x, y, z, brightness]
     const Ls = (P.A.lamps || []).slice(0, -1).map(q => ({q, k:q[3] / (1 + (q[0] - mid[0]) ** 2 + (q[1] - mid[1]) ** 2 + (q[2] - mid[2]) ** 2)})).sort((a, b) => b.k - a.k).slice(0, 2).map(o => o.q);
     const fire = (P.A.lamps || []).slice(-1)[0];
     const uL = new Float32Array(12); [Ls[0], Ls[1], fire].forEach((q, i) => { if (q){ uL.set([q[0], q[1], q[2], q[3] * FOLK.LIGHT.k], i * 4); } });
-    return Object.assign(w, {c, s, sit, ph:r() * 6.28, rng:r, uL, fireW:fire ? fire[3] * FOLK.LIGHT.k : 0, yaw:{x:0, v:0}, pitch:{x:0, v:0}, tgt:[0, 0], next:0, gpu:null, head:[w.p[0], (sit ? w.seat + 0.95 : 1.85), w.p[2]]});
+    return Object.assign(w, {c, s, sit, ph:r() * 2 * Math.PI, rng:r, uL, fireW:fire ? fire[3] * FOLK.LIGHT.k : 0, yaw:{x:0, v:0}, pitch:{x:0, v:0}, tgt:[0, 0], next:0, gpu:null, head:[w.p[0], (sit ? w.seat + FOLK.HEAD.seat : FOLK.HEAD.stand), w.p[2]]});
   }
   function fkFree(f){ if (f.gpu && gl){ for (const b of f.gpu.bufs) gl.deleteBuffer(b); } f.gpu = null; }
   const fkUp = a => { const o = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); return o; };
@@ -349,8 +355,8 @@ const PUB3 = (() => {
   // the joints of a figure this frame (figFromJoints's J, in the figure's units: metres / FOLK.S), with its head on the spring
   function fkJoints(f, t, dt, g0){
     const g = g0 || f.gpu, LN = g.LN, S = FOLK.S, X = [-1, 0, 0], Y = [0, 1, 0], LK = FOLK.LOOK, sit = f.sit;
-    const br = Math.sin(2 * Math.PI * FOLK.BREATH[0] * t + f.ph) * FOLK.BREATH[1], sway = sit ? 0 : Math.sin(2 * Math.PI * FOLK.SWAY[0] * t + f.ph * 1.7) * FOLK.SWAY[1];
-    const hipY = sit ? (f.seat + FOLK.HIP) / S : LN.hip - 0.004;
+    const br = Math.sin(2 * Math.PI * FOLK.BREATH[0] * t + f.ph) * FOLK.BREATH[1], sway = sit ? 0 : Math.sin(2 * Math.PI * FOLK.SWAY[0] * t + f.ph * FOLK.SWAY[2]) * FOLK.SWAY[1];
+    const hipY = sit ? (f.seat + FOLK.HIP) / S : LN.hip - FOLK.STAND.hip;
     // a new glance now and then: round the room and a little down, or at the player when she is within its turn
     if (t >= f.next){
       f.next = t + LK.every[0] + f.rng() * (LK.every[1] - LK.every[0]);
@@ -366,7 +372,7 @@ const PUB3 = (() => {
       const h = f.hands[i], hy = h[1] - FOLK.HAND.surf + g.below[sd] + FOLK.HAND.gap, wr = [h[0] / S, hy / S, h[2] / S], E = FOLK.ELBOW, Lg = FOLK.LEG;
       J.arms[sd] = {wr, el:[sg * E[0], (hipY + LN.sh[0] + wr[1]) / 2 - E[1], E[2]], hand:g.flat[sd]};
       J.legs[sd] = sit ? {knee:[sg * Lg.knee[0] / S, hipY + Lg.knee[1] / S, -Lg.knee[2] / S], foot:[sg * Lg.foot[0] / S, f.foot / S + LN.ankle, -(f.foot ? Lg.foot[1] : Lg.foot[2]) / S]}
-        : {knee:[sg * LN.hipX, 0.5, -0.4], foot:[sg * (LN.hipX + 0.01), LN.ankle, 0]};
+        : {knee:[sg * LN.hipX, FOLK.STAND.knee[0], -FOLK.STAND.knee[1]], foot:[sg * (LN.hipX + FOLK.STAND.foot), LN.ankle, 0]};
     }
     return J;
   }
@@ -374,17 +380,17 @@ const PUB3 = (() => {
   function fkPose(f, t, dt){
     const g = f.gpu, o = figFromJoints(g.sk, fkJoints(f, t, dt)); Object.assign(o.local, g.grip);
     const Q = figPose(g.sk, o.local, o.root), hi = g.sk.ix.head * 3, S = FOLK.S, hx = Q.J[hi] * S, hy = Q.J[hi + 1] * S, hz = Q.J[hi + 2] * S;
-    f.head = [f.p[0] + hx * f.c + hz * f.s, hy + 0.3, f.p[2] - hx * f.s + hz * f.c]; f.J = Q.J;
+    f.head = [f.p[0] + hx * f.c + hz * f.s, hy + FOLK.HEAD.over, f.p[2] - hx * f.s + hz * f.c]; f.J = Q.J;
     return Q.M;
   }
   function fkDraw(t, dt){
     if (!FK.figs.size || !FK.mode) return;
-    const t0 = performance.now(); let tris = 0, draws = 0;
+    const t0 = performance.now(); let tris = 0, draws = 0, built = 0;
     if (FK.mode === 'f2'){
       const p = FK.prog, u = p.u; gl.useProgram(p.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uA, 1);
       gl.enableVertexAttribArray(3); gl.enableVertexAttribArray(4);
       for (const f of FK.figs.values()){
-        if (!f.gpu) f.gpu = fkBuild(f); if (!f.gpu || !f.gpu.f2) continue;
+        if (!f.gpu && built < FOLK.BUILD){ f.gpu = fkBuild(f); built++; } if (!f.gpu || !f.gpu.f2) continue;
         const M = fkPose(f, t, dt); f.uL[11] = f.fireW * flick;
         gl.uniform4f(u.uO, f.p[0], f.p[1], f.p[2], FOLK.S); gl.uniform2f(u.uH, f.c, f.s); gl.uniform4fv(u['uL[0]'], f.uL);
         for (const d of f.gpu.draws){
@@ -400,7 +406,7 @@ const PUB3 = (() => {
     } else if (P.pf){
       const p = P.pf; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform1f(p.u.uK, 0.86 + 0.08 * flick); gl.uniform1f(p.u.uA, 1);
       for (const f of FK.figs.values()){
-        if (!f.gpu) f.gpu = fkBuild(f); if (!f.gpu || f.gpu.f2) continue;
+        if (!f.gpu && built < FOLK.BUILD){ f.gpu = fkBuild(f); built++; } if (!f.gpu || f.gpu.f2) continue;
         gl.bindBuffer(gl.ARRAY_BUFFER, f.gpu.bufs[0]); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, f.gpu.bufs[1]); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, f.gpu.bufs[2]); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);

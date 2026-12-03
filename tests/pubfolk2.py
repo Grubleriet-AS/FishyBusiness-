@@ -32,7 +32,7 @@ SWEEP = """(([ts, plant]) => { const SURF = 0.025;
   const seg = (p, a, b) => { const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ap = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], l2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2, k = l2 ? Math.max(0, Math.min(1, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / l2)) : 0;
     return Math.hypot(ap[0] - ab[0] * k, ap[1] - ab[1] * k, ap[2] - ab[2] * k); };
   const W = (f, v) => [f.p[0] + v[0] * f.c + v[2] * f.s, v[1], f.p[2] - v[0] * f.s + v[2] * f.c];
-  const worst = {}, miss = {}, sink = {}; let n = 0, prev = null;
+  const worst = {}, miss = {}, sink = {}, glass = {}, GL = PUB3.anchors.glasses || []; let n = 0, prev = null;
   if (plant){ const f = F.find(q => q.id === plant[0]); plant.push(f.hands[1].slice()); f.hands[1].splice(0, 3, ...plant[1]); }
   try {
   for (const t of ts){
@@ -48,6 +48,9 @@ SWEEP = """(([ts, plant]) => { const SURF = 0.025;
       const h = a.f.hands[sd === 'R' ? 1 : 0], want = W(a.q, h), d = Math.hypot(a.wr[sd][0] - want[0], a.wr[sd][1] - want[1], a.wr[sd][2] - want[2]);
       const mk = a.f.id + ' ' + sd; if (!miss[mk] || !(d * 100 <= miss[mk][0])) miss[mk] = [+(d * 100).toFixed(1), t];
       // the hand into what it rests on: the surface is SURF under the wrist's place (pub.py's hands: the bar's top + 0.02-0.03, the tables' + 0.03)
+      // and into a beer on the bar or the table (pub.py GLASSES: a cylinder from its surface up)
+      for (const g of GL){ let dp = 0; for (const p of a.hp[sd]) if (p[1] > g[1] && p[1] < g[1] + g[4]) dp = Math.max(dp, g[3] - Math.hypot(p[0] - g[0], p[2] - g[2]));
+        if (dp > 0.002 && (!glass[mk] || dp * 100 > glass[mk][0])) glass[mk] = [+(dp * 100).toFixed(1), t, g.slice(0, 3)]; }
       let lo = 9; for (const p of a.hp[sd]) lo = Math.min(lo, p[1]); const sk2 = (h[1] - SURF) - lo; if (!sink[mk] || !(sk2 * 100 <= sink[mk][0])) sink[mk] = [+(sk2 * 100).toFixed(1), t];
       for (const b of Object.values(P)) for (const c of b.caps){
         if (b === a && c[3] === 'arm') continue;
@@ -58,7 +61,7 @@ SWEEP = """(([ts, plant]) => { const SURF = 0.025;
     prev = t; n++;
   }
   } finally { if (plant){ const f = F.find(q => q.id === plant[0]); f.hands[1].splice(0, 3, ...plant[2]); } }
-  return {n, figs:F.length, worst, miss, sink};
+  return {n, figs:F.length, worst, miss, sink, glass};
 })"""
 
 async def frames_ms(pg, n=40):
@@ -96,6 +99,14 @@ async def main():
         check(len(r['miss']) == 18 and not far, 'every hand rests where it was put (the bar, the table): the wrist within 5 cm all through (the farthest)', far or dict(sorted(r['miss'].items(), key=lambda q: -q[1][0])[:4]))
         dip = {k: v for k, v in r['sink'].items() if not (v[0] <= 1)}
         check(len(r['sink']) == 18 and not dip, 'no hand more than 1 cm down into the bar or the table it rests on (the deepest)', dip or dict(sorted(r['sink'].items(), key=lambda q: -q[1][0])[:4]))
+        check(not r['glass'], 'no hand in a beer on the bar or a table', r['glass'])
+        # every hand's place is on a real surface: the bar's top or a table's (pub.py TOPS), SURF under the place it is given
+        tops = await pg.evaluate("PUB3.anchors.tops"); off = {}
+        for f in fk['list']:
+            for i, h in enumerate(f['hands']):
+                d = min(abs(h[1] - 0.025 - v) for v in tops.values())
+                if d > 0.01: off[f['id'] + ' ' + 'LR'[i]] = round(d * 100, 1)
+        check(tops and not off, 'every hand is put on the bar or a table, none in the air over it (cm off the nearest surface)', off)
         # the guard seen red: the bartender's right hand put into his own chest
         red = await pg.evaluate(SWEEP, [[0, 0.25, 0.5], ['bartender', [0.02, 1.2, 0.02]]])
         caught = {k: v for k, v in red['worst'].items() if k.startswith('bartender R') and v[0] > 10}
@@ -134,6 +145,19 @@ async def main():
         check(vb['n'] == 9 and not any(f['f2'] for f in vb['list']), 'today\'s figure stands in on the same nine places when Folk 2 is held off', {k: vb[k] for k in ('mode', 'n', 'built', 'tris', 'draws')})
         print('MÅLT', json.dumps({'folk2': {'ms_per_bilde': round(ms2, 1), 'js_ms_folk': f2['ms'], 'trekanter': f2['tris'], 'tegnekall': f2['draws'], 'bein_per_kall': f2['pal']},
                                   'dagens': {'ms_per_bilde': round(msv, 1), 'js_ms_folk': vb['ms'], 'trekanter': vb['tris'], 'tegnekall': vb['draws']}, 'swiftshader': True}, ensure_ascii=False), flush=True)
+        # «#prof»: the line over the room says what the people cost
+        await pg.evaluate("history.replaceState(null, '', location.href.replace('pubfolk=vb', 'pubfolk=f2') + ',prof')")
+        await pg.wait_for_function("PUB3.folk.mode === 'f2' && PUB3.folk.built >= 9", timeout=30000); await pg.wait_for_timeout(2500)
+        prof = await pg.evaluate("(document.querySelector('#pub3 .pb-prof') || {}).textContent || ''")
+        await pg.screenshot(path='pubfolk2_prof.png')
+        print('PROF', prof, flush=True)
+        check(prof.startswith('folk f2 · 9 fig') and ' b/s' in prof and ' ms JS' in prof, 'with #prof the pub shows what the people cost (figure, how many, draw calls, triangles, JS, frames a second)', prof)
+        # a device under 4 frames a second steps down to today's figure (the page held at about 3 frames a second for 7 s)
+        await pg.evaluate("history.replaceState(null, '', location.href.replace('pubfolk=f2', 'pubfolk=au'))")
+        await pg.evaluate("window.__burn = true; (function f(){ if (!window.__burn) return; const t = performance.now(); while (performance.now() - t < 300); requestAnimationFrame(f); })()")
+        await pg.wait_for_timeout(7000)
+        slow = await pg.evaluate("(() => { window.__burn = false; const f = PUB3.folk; return {mode:f.mode, down:f.down, fps:f.fps}; })()")
+        check(slow['down'] == 1 and slow['mode'] == 'vb', 'a device under 4 frames a second steps down to today\'s figure', slow)
         check(not errs, 'sidefeil', errs[:3])
         await br.close()
 

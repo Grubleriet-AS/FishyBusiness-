@@ -360,13 +360,12 @@ def tables(A):
     A.poly([(x, y, 1.1), (x, y, 0.92), (x + 0.3, y, 1.01)], C['pennant'], (0, -1, 0)); A.poly([(x, y + 0.002, 1.1), (x, y + 0.002, 0.92), (x + 0.3, y + 0.002, 1.01)], C['pennant'], (0, 1, 0))
     A.poly([(x + 0.02, y - 0.002, 1.04), (x + 0.02, y - 0.002, 0.98), (x + 0.16, y - 0.002, 1.01)], C['pennant2'], (0, -1, 0))
     # things on the tables: beers, the cards
-    for gx, gy in ((-0.2, 0.15), (0.18, 0.2), (0.05, -0.25)): glass_of_beer(A, T_CREW[0] + gx, T_CREW[1] + gy, 0.74)
-    for gx, gy in ((-0.15, 0.1), (0.2, -0.1)): glass_of_beer(A, T_CARD[0] + gx, T_CARD[1] + gy, 0.74)
+    for (gx, gy, gz, full) in GLASSES[3:8]: glass_of_beer(A, gx, gy, gz, full)
     for k in range(9):
         cx = T_CARD[0] + rr.uniform(-0.18, 0.18); cy = T_CARD[1] + rr.uniform(-0.15, 0.15); a = rr.uniform(0, math.pi)
         c, s = math.cos(a) * 0.045, math.sin(a) * 0.045
         A.poly([(cx - c + s * 0.7, cy - s - c * 0.7, 0.742 + k * 0.0005), (cx + c + s * 0.7, cy + s - c * 0.7, 0.742 + k * 0.0005), (cx + c - s * 0.7, cy + s + c * 0.7, 0.742 + k * 0.0005), (cx - c - s * 0.7, cy - s + c * 0.7, 0.742 + k * 0.0005)], C['card'], (0, 0, 1))
-    for gx in (-0.5, 0.4): glass_of_beer(A, x + gx, y + 0.15, 0.75)
+    for (gx, gy, gz, full) in GLASSES[8:]: glass_of_beer(A, gx, gy, gz, full)
 
 
 # ---------- the fireplace, the lamps and the things on the walls ----------
@@ -563,17 +562,27 @@ def wheel():
 # (they had changed since the last bake: the bartender's head came out broken).
 # Each: who, x, y (pub.py's frame), h (turns it; 0 = facing +y), the seat's height (None: standing), the feet's height, the hands
 # {side: (x right, y forward, z up from the floor) in the figure's own frame}, the hat. The same places and hands as the baked figures had,
-# except the second regular's right hand: it held nothing up at 1.38 m, and now rests by his glass on the bar.
+# except: the second regular's right hand held nothing up at 1.38 m; the regulars' right hands and the third at the crew's table's left
+# lay over their beers (the flat hand reaches further than the old figures' fist); the card players' left hands were 9 cm over the table.
+# tests/pubfolk2.py holds them on the bar or a table and out of the beers (anchors 'tops', 'glasses').
 def _folk():
     out = [('bartender', -0.15, 7.0, math.pi, None, 0.0, {-1: (-0.28, 0.42, BT + 0.02), 1: (0.3, 0.38, BT + 0.02)}, None),
-           ('regular1', -2.4, BF - 0.42, 0.12, 0.81, 0.22, {-1: (-0.16, 0.5, BT + 0.03), 1: (0.16, 0.42, BT + 0.03)}, 'beanie'),
-           ('regular2', 1.6, BF - 0.42, -0.25, 0.81, 0.22, {-1: (-0.18, 0.48, BT + 0.03), 1: (0.08, 0.46, BT + 0.03)}, 'skippercap')]
+           ('regular1', -2.4, BF - 0.42, 0.12, 0.81, 0.22, {-1: (-0.16, 0.5, BT + 0.03), 1: (0.30, 0.40, BT + 0.03)}, 'beanie'),
+           ('regular2', 1.6, BF - 0.42, -0.25, 0.81, 0.22, {-1: (-0.18, 0.48, BT + 0.03), 1: (0.22, 0.42, BT + 0.03)}, 'skippercap')]
     for k, (a, hat) in enumerate(((math.pi / 4, 'beanie'), (math.pi * 3 / 4, None), (math.pi * 7 / 4, 'beanie'))):
-        out.append(('crew%d' % k, T_CREW[0] + 0.78 * math.cos(a), T_CREW[1] + 0.78 * math.sin(a), a + math.pi / 2, 0.47, 0.0, {-1: (-0.16, 0.42, 0.77), 1: (0.17, 0.4, 0.77)}, hat))
+        out.append(('crew%d' % k, T_CREW[0] + 0.78 * math.cos(a), T_CREW[1] + 0.78 * math.sin(a), a + math.pi / 2, 0.47, 0.0, {-1: (-0.26, 0.38, 0.77) if k == 2 else (-0.16, 0.42, 0.77), 1: (0.17, 0.4, 0.77)}, hat))
     for k, (a, hat) in enumerate(((0.3, 'beanie'), (math.pi + 0.3, None))):
-        out.append(('cards%d' % k, T_CARD[0] + 0.72 * math.cos(a), T_CARD[1] + 0.72 * math.sin(a), a + math.pi / 2, 0.47, 0.0, {-1: (-0.12, 0.36, 0.86), 1: (0.15, 0.4, 0.77)}, hat))
+        out.append(('cards%d' % k, T_CARD[0] + 0.72 * math.cos(a), T_CARD[1] + 0.72 * math.sin(a), a + math.pi / 2, 0.47, 0.0, {-1: (-0.12, 0.36, 0.77), 1: (0.15, 0.4, 0.77)}, hat))
     return out
 FOLK = _folk()
+# the beers in the room, one list for the bake and for the game (anchors 'glasses': the hands are kept out of them): x, y, z (the
+# surface it stands on), how full. On the bar the player's own and the two regulars'; three on the crew's table, two at cards, two on
+# the fiskarlag's table
+GLASSES = [(EYE[0] + 0.05, BF + 0.16, BT, 0.85), (-2.3, BF + 0.12, BT, 0.5), (1.75, BF + 0.1, BT, 0.7)] + \
+    [(T_CREW[0] + gx, T_CREW[1] + gy, 0.74, 0.85) for gx, gy in ((-0.2, 0.15), (0.18, 0.2), (0.05, -0.25))] + \
+    [(T_CARD[0] + gx, T_CARD[1] + gy, 0.74, 0.85) for gx, gy in ((-0.15, 0.1), (0.2, -0.1))] + \
+    [(T_LAG[0] + gx, T_LAG[1] + 0.15, 0.75, 0.85) for gx in (-0.5, 0.4)]
+TOPS = {'bar': BT, 'round': 0.74, 'lag': 0.75}     # the surfaces the hands rest on (bar(), table_round(), tables())
 
 def _box(name, M, x0, x1, y0, y1, z0, z1):
     v = [M @ V((x, y, z)) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
@@ -631,8 +640,7 @@ def build():
     for x in (-2.4, -1.2, 0.0, 1.6):
         stool(A, x, BF - 0.42)
     tables(A); fireplace(A); lamps(A); walls_dressing(A); wheel_board(A); outside(A)
-    glass_of_beer(A, EYE[0] + 0.05, BF + 0.16, BT)        # the player's own beer
-    glass_of_beer(A, -2.3, BF + 0.12, BT, 0.5); glass_of_beer(A, 1.75, BF + 0.1, BT, 0.7)
+    for (gx, gy, gz, full) in GLASSES[:3]: glass_of_beer(A, gx, gy, gz, full)   # the player's own beer, and the two regulars'
     room = A.done(40); glass = Gl.done(40)
     figs = shadow_bodies()
     return room, glass, figs
@@ -784,6 +792,8 @@ def anchors():
             # game's -z); the hands in the figure's own frame (x right, y up from the floor, z back), metres
             'folk': [{'id': who, 'p': G((x, y, 0)), 'h': round(h, 4), 'seat': seat, 'foot': foot, 'hat': hat,
                       'hands': [[round(hands[s_][0], 3), round(hands[s_][2], 3), round(-hands[s_][1], 3)] for s_ in (-1, 1)]} for (who, x, y, h, seat, foot, hands, hat) in FOLK],
+            # the beers (GLASSES) as [x, y of the surface, z, radius, height] and the surfaces' heights (TOPS), in the game's frame
+            'glasses': [G((gx, gy, gz)) + [0.04, 0.15] for (gx, gy, gz, full) in GLASSES], 'tops': TOPS,
             # the lamps of the bake (lights()): [x, y, z, watts] in the game's frame, the fire last
             'lamps': [G(q) + [70] for q in LAMPS] + [G(q) + [55] for q in TABLE_LAMPS] + [G(q) + [22] for q in SCONCES] + [G((FIRE[0] + 0.45, (FIRE[1] + FIRE[2]) / 2, 0.35)) + [160]]}
 

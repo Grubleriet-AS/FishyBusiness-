@@ -101,7 +101,7 @@ Ordnet etter hva som gir spilleren noe å gjøre nå, i dag og denne uka:
 
 - **Juss:** om spillkroner som ikke kan tas ut, er «økonomisk verdi» etter pengespilloven § 2, er ikke slått opp i forarbeidene eller hos Lotteritilsynet. Lovteksten bør leses på Lovdata (lov 18. mars 2022 nr. 12) før P3 bygges. *Åpent fordi: ekte penger eller juss.*
 - **PEGI** setter ikke aldersgrensen for et nettspill uten butikk-app, men den viser hvordan bransjen ser det. App-butikkene (om spillet kommer dit) har egne regler for simulerte kasinospill.
-- **Ytelsen** til ni Folk 2-figurer i puben på en vanlig telefon er ikke målt (03.12.2026: målt i SwiftShader, 58–65 ms mot 47–51 for dagens figur; telefonen i `docs/spill-dette/193.md`). Puben trapper selv ned til dagens figur når bildene er trege.
+- **Ytelsen** til ni Folk 2-figurer i puben på en vanlig telefon er ikke målt (03.12.2026: målt i SwiftShader, 58–65 ms mot 47–60 for dagens figur; telefonen i `docs/spill-dette/193.md`). Puben trapper selv ned til dagens figur når bildene er trege.
 - At det mørke området hos spillerne ikke hadde en annen årsak i tillegg, er ikke sett på en iPhone: linja stemmer med regnestykket på begge skjermbildene, men Jonas eller spillerne må se puben etter at rettingen er ute.
 
 ## Hva planen ikke gjør
