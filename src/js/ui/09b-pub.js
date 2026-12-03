@@ -10,7 +10,10 @@ const PUB3 = (() => {
   const L = (no, en) => S.lang === 'no' ? no : en, esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
   let el = null, cv = null, gl = null, P = null, on = false, raf = 0, failed = false;
   const cam = {yaw:0, pitch:-0.06, fov:1.0}, WH = {a:0, from:0, to:0, t0:0, dur:4.2, busy:false, done:null};
-  let panelKey = null, tLast = 0, flick = 1, drag = null, clk = null;   // (clk: the clock held by a test, s; the frames then go by it, not by the screen's)
+  let panelKey = null, tLast = 0, flick = 1, drag = null, clk = null;
+  // (seatEye: the eye at the card table while she plays, PKR in ui/09d-poker.js; the stool at the bar otherwise)
+  let seatEye = null; const EYE = () => seatEye || P.A.eye;
+  const pkOn = () => typeof PKR !== 'undefined' && PKR.isOn();   // (clk: the clock held by a test, s; the frames then go by it, not by the screen's)
 
   // ---------- the model: the GLB as it is (positions as 16-bit, colours as bytes), straight into the GPU ----------
   function parse(b64){
@@ -128,7 +131,7 @@ const PUB3 = (() => {
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
     if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); ASP = w / Math.max(1, h); FY = fovY(ASP) * cam.fov;
-    const E = P.A.eye || [0, 1.5, -5.3]; VP = mul(persp(FY, ASP, 0.04, 90), viewM(E));
+    const E = EYE() || [0, 1.5, -5.3]; VP = mul(persp(FY, ASP, 0.04, 90), viewM(E));
     // the fire flickers: a few beating waves and a drifting noise
     flick += ((1 + 0.13 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 13.7 + 1.3) + 0.05 * Math.sin(t * 23.1 + 0.4) + (Math.random() - 0.5) * 0.12) - flick) * Math.min(1, dt * 12);
     // the wheel: easing out to where the draw put it
@@ -150,6 +153,7 @@ const PUB3 = (() => {
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P.stex); gl.uniform1i(q.u.uTex, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, P.sq.b); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, P.sq.u); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 6); }
+    drawCards();
     gl.depthMask(true); gl.disable(gl.BLEND);
     labels();
     if (now - (frame.chk || 0) > 1000){ frame.chk = now; tick(); }
@@ -172,6 +176,68 @@ const PUB3 = (() => {
     out.push(at(-3.3, 2.5, 0.78, Math.PI * 5 / 4, 0.47));   // the crew's table
     return out;
   })();
+  // ---------- the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table ----------
+  // pub.py's frame (x, y, z up); the game's is (x, z, -y). The table's middle is the spot 'cards' (T_CARD in pub.py), its top 0.74 m
+  // (TOPS 'round'); the chairs at 0.3 (cards0), π + 0.3 (cards1) and π/2 + 0.3 (hers), 0.72 m out. A card is 72 by 100 mm (a little
+  // over a real one, 63 by 88, so its rank reads on a phone from the chair), lying 6 mm over the table (over the bake's loose cards at
+  // 742-746 mm), all turned to be read from her chair: the board across the middle, each hand 0.27 m out towards its chair.
+  const PK_SEAT = 1;
+  const PKC = {eye:1.42, in:-0.18, low:0.02, top:0.74, z:0.75, w:0.072, h:0.1, gap:0.078, bx:-0.06, by:0.04, hand:0.31, pair:0.042, ang:{me:Math.PI / 2 + 0.3, cards0:0.3, cards1:Math.PI + 0.3}};
+  // sit down (true) or get up (false): the eye over her chair, leaning in a little, looking at the table
+  function sit(v){
+    if (!P) return;
+    if (!v){ if (seatEye){ seatEye = null; turnTo('cards', 0.2); } return; }
+    const s = SEATS[PK_SEAT], sp = (P.A.spots || []).find(q => q[0] === 'cards'); if (!sp) return;
+    const c = sp[1], sx = s[0], sz = -s[1], dx = c[0] - sx, dz = c[2] - sz, len = Math.hypot(dx, dz) || 1;
+    seatEye = [sx + dx / len * PKC.in, PKC.eye, sz + dz / len * PKC.in];
+    cam.yaw = Math.atan2(-dx, -dz); cam.pitch = Math.atan2(PKC.top - PKC.eye, len - PKC.in) - PKC.low; cam.fov = 1;
+    for (const [id, k] of [...PL.seat]) if (k === PK_SEAT) PL.seat.delete(id);
+  }
+  // the card faces: one canvas of 13 × 4 faces and the back (cell 13 of the first row), drawn once
+  const CD = {tex:null, buf:null, uv:null, n:0, CW:128, CH:178};
+  function cardAtlas(){
+    const c = document.createElement('canvas'), W = CD.CW, Hh = CD.CH; c.width = W * 14; c.height = Hh * 4; const x = c.getContext('2d');
+    const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+    const SU = ['♣', '♦', '♥', '♠'], RK = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+    for (let r = 0; r < 13; r++) for (let su = 0; su < 4; su++){
+      const X = r * W, Y = su * Hh; rr(X + 3, Y + 3, W - 6, Hh - 6, 12); x.fillStyle = '#f7f3ea'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#8a7f6e'; x.stroke();
+      x.fillStyle = su === 1 || su === 2 ? '#c4161c' : '#16120e'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = '700 ' + (RK[r].length > 1 ? 60 : 72) + 'px Georgia, "Times New Roman", serif'; x.fillText(RK[r], X + W / 2, Y + 54);
+      x.font = '700 78px "DejaVu Sans", "Segoe UI Symbol", sans-serif'; x.fillText(SU[su], X + W / 2, Y + 128);
+    }
+    { const X = 13 * W, Y = 0; rr(X + 3, Y + 3, W - 6, Hh - 6, 12); x.fillStyle = '#f7f3ea'; x.fill(); rr(X + 11, Y + 11, W - 22, Hh - 22, 8); x.fillStyle = '#7d1e22'; x.fill();
+      x.strokeStyle = 'rgba(240,210,160,.55)'; x.lineWidth = 2; for (let k = -Hh; k < W; k += 14){ x.beginPath(); x.moveTo(X + 11 + k, Y + 11); x.lineTo(X + 11 + k + Hh, Y + Hh - 11); x.stroke(); } }
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    return t;
+  }
+  // this frame's cards from the table (PKR.view): two triangles each, in the texture shader (P.pt) with the sign's light
+  function drawCards(){
+    CD.n = 0; const V = typeof PKR !== 'undefined' && PKR.view ? PKR.view() : null; if (!V || !seatEye) return;
+    const sp = (P.A.spots || []).find(q => q[0] === 'cards'); if (!sp) return;
+    const cx = sp[1][0], cy = -sp[1][2], a0 = PKC.ang.me, d = [-Math.cos(a0), -Math.sin(a0)], r = [d[1], -d[0]];
+    const list = [];
+    V.board.forEach((c, k) => list.push([c, cx + r[0] * ((k - 2) * PKC.gap + PKC.bx) + d[0] * PKC.by, cy + r[1] * ((k - 2) * PKC.gap + PKC.bx) + d[1] * PKC.by]));
+    for (const id in V.hands){ const a = PKC.ang[id]; if (a == null) continue; const hx = cx + Math.cos(a) * PKC.hand, hy = cy + Math.sin(a) * PKC.hand;
+      V.hands[id].forEach((c, k) => list.push([c, hx + r[0] * (k - 0.5) * PKC.pair, hy + r[1] * (k - 0.5) * PKC.pair])); }
+    if (!list.length) return;
+    if (!CD.tex) CD.tex = cardAtlas();
+    const pos = new Float32Array(list.length * 18), uv = new Float32Array(list.length * 12), w2 = PKC.w / 2, h2 = PKC.h / 2;
+    list.forEach(([c, x, y], i) => {
+      const col = c < 0 ? 13 : c >> 2, row = c < 0 ? 0 : c & 3, u0 = col / 14, u1 = (col + 1) / 14, v0 = row / 4, v1 = (row + 1) / 4, z = PKC.z + i * 0.0004;
+      // corners: near left, near right, far right, far left (far is the card's top, away from her)
+      const Q = [[-w2, -h2, u0, v1], [w2, -h2, u1, v1], [w2, h2, u1, v0], [-w2, h2, u0, v0]].map(([a, b, u, v]) => [x + r[0] * a + d[0] * b, z, -(y + r[1] * a + d[1] * b), u, v]);
+      [0, 1, 2, 0, 2, 3].forEach((q, j) => { pos.set(Q[q].slice(0, 3), i * 18 + j * 3); uv.set(Q[q].slice(3), i * 12 + j * 2); });
+    });
+    if (!CD.buf){ CD.buf = gl.createBuffer(); CD.uv = gl.createBuffer(); }
+    const q = P.pt; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform1f(q.u.uK, 0.82 + 0.06 * flick);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, CD.tex); gl.uniform1i(q.u.uTex, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, CD.buf); gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, CD.uv); gl.bufferData(gl.ARRAY_BUFFER, uv, gl.DYNAMIC_DRAW); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, list.length * 6); CD.n = list.length;
+  }
   // at most eight, fewer on a device the 3D view has stepped down (its level, QUAL in view3d/00-head.js: 3 at low, 5 at mid); and two
   // fewer each time the pub's own frames have been slower than 28 a second for 3 s with players in it (down to two), so a phone that
   // cannot carry them draws fewer, not every phone (CLAUDE.md: rask start og jevn bildetakt foran tung grafikk)
@@ -189,8 +255,8 @@ const PUB3 = (() => {
   const PFT = {sum:0, n:0};   // the pub's frame times since the last tick
   function playersSync(){
     const pt = portById(S.boat.port), ids = typeof rtPubIds === 'function' ? rtPubIds(pt).slice(0, playersCap()) : [];
-    for (const id of [...PL.seat.keys()]) if (!ids.includes(id)) PL.seat.delete(id);
-    for (const id of ids) if (!PL.seat.has(id)){ const used = new Set(PL.seat.values()), k = SEATS.findIndex((_, i) => !used.has(i)); if (k >= 0) PL.seat.set(id, k); }
+    for (const id of [...PL.seat.keys()]) if (!ids.includes(id) || (seatEye && PL.seat.get(id) === PK_SEAT)) PL.seat.delete(id);
+    for (const id of ids) if (!PL.seat.has(id)){ const used = new Set(PL.seat.values()); if (seatEye) used.add(PK_SEAT); const k = SEATS.findIndex((_, i) => !used.has(i)); if (k >= 0) PL.seat.set(id, k); }
     PL.ids = ids.filter(id => PL.seat.has(id));
     PL.who.clear(); for (const id of PL.ids) PL.who.set(id, playerOf(id));   // (once a second, not every frame)
   }
@@ -361,7 +427,7 @@ const PUB3 = (() => {
     if (t >= f.next){
       f.next = t + LK.every[0] + f.rng() * (LK.every[1] - LK.every[0]);
       let yaw = (f.rng() - 0.5) * LK.wander, pitch = sit ? LK.down[0] : LK.down[1];
-      const E = P.A.eye; if (E && f.rng() < LK.me){ const dx = E[0] - f.head[0], dy = E[1] - f.head[1], dz = E[2] - f.head[2], lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c, a = Math.atan2(-lx, -lz) * 180 / Math.PI;
+      const E = EYE(); if (E && f.rng() < LK.me){ const dx = E[0] - f.head[0], dy = E[1] - f.head[1], dz = E[2] - f.head[2], lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c, a = Math.atan2(-lx, -lz) * 180 / Math.PI;
         if (Math.abs(a) <= LK.max){ yaw = a; pitch = -Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI; } }
       f.tgt = [yaw, pitch];
     }
@@ -435,7 +501,7 @@ const PUB3 = (() => {
       const txt = (who.user ? '<b>' + esc(who.user) + '</b>' : '') + (who.boat ? '<small>«' + esc(who.boat) + '»</small>' : '') + (say && txt0(who) ? '<span class="pb-say">' + esc(say) + '</span>' : '');
       if (b.dataset.t !== txt){ b.innerHTML = txt; b.dataset.t = txt; }
       const s = project(M.head), vis = !!txt && s && s[0] > -60 && s[0] < cv.clientWidth + 60 && s[1] > 30 && s[1] < cv.clientHeight - 20;
-      b.style.display = vis && !panelKey ? '' : 'none'; if (vis) b.style.transform = 'translate(' + Math.round(s[0]) + 'px,' + Math.round(s[1]) + 'px) translate(-50%,-100%)';
+      b.style.display = vis && !panelKey && !pkOn() ? '' : 'none'; if (vis) b.style.transform = 'translate(' + Math.round(s[0]) + 'px,' + Math.round(s[1]) + 'px) translate(-50%,-100%)';
     }
   }
 
@@ -447,17 +513,18 @@ const PUB3 = (() => {
   function labels(){
     const lay = el.querySelector('.pb-lab'); if (!lay) return;
     playerLabels(lay);
+    const hide = !!panelKey || pkOn();
     for (const [k, c, r] of P.A.spots || []){
       let b = lay.querySelector('[data-s="' + k + '"]');
       if (!b){ b = document.createElement('button'); b.dataset.s = k; b.textContent = L(...SPOTS[k] || [k, k]); lay.appendChild(b); }
       const lift = k === 'wheel' ? r + 0.12 : k === 'bartender' ? 0.55 : k === 'door' ? 1.3 : k === 'board' ? 0.55 : k === 'quiz' ? 0.5 : 0.2;
       const s = project([c[0], c[1] + lift, c[2]]), vis = s && s[0] > -40 && s[0] < cv.clientWidth + 40 && s[1] > 30 && s[1] < cv.clientHeight - 20;
-      b.style.display = vis && !panelKey ? '' : 'none'; if (vis) b.style.transform = 'translate(' + Math.round(s[0]) + 'px,' + Math.round(s[1]) + 'px) translate(-50%,-100%)';
+      b.style.display = vis && !hide ? '' : 'none'; if (vis) b.style.transform = 'translate(' + Math.round(s[0]) + 'px,' + Math.round(s[1]) + 'px) translate(-50%,-100%)';
     }
   }
   function pick(px, py){
     const x = px / cv.clientWidth * 2 - 1, y = 1 - py / cv.clientHeight * 2, ty = Math.tan(FY / 2), tx = ty * ASP, {f, r, u} = basis();
-    const d = [f[0] + r[0] * x * tx + u[0] * y * ty, f[1] + r[1] * x * tx + u[1] * y * ty, f[2] + r[2] * x * tx + u[2] * y * ty], dl = Math.hypot(...d), E = P.A.eye;
+    const d = [f[0] + r[0] * x * tx + u[0] * y * ty, f[1] + r[1] * x * tx + u[1] * y * ty, f[2] + r[2] * x * tx + u[2] * y * ty], dl = Math.hypot(...d), E = EYE();
     let best = null, bt = 1e9;
     for (const [k, c, rad] of P.A.spots || []){
       const o = [c[0] - E[0], c[1] - E[1], c[2] - E[2]], t = (o[0] * d[0] + o[1] * d[1] + o[2] * d[2]) / dl, d2 = o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - t * t;
@@ -493,7 +560,8 @@ const PUB3 = (() => {
     crew(){ panel('crew', crewHtml()); },
     lag(){ panel('lag', PUBSOC.lagHtml()); PUBSOC.lagFetch(() => { if (panelKey === 'lag') PANELS.lag(); }); },
     quiz(){ panel('quiz', PUBSOC.quizHtml()); },
-    cards(){ const st = lorePub(); panel('cards', '<p>' + esc(st ? st[S.lang === 'no' ? 0 : 1] : L('De er midt i en runde og vil ikke forstyrres.', 'They are in the middle of a hand and will not be disturbed.')) + '</p><p class="pb-why">' + L('Den ene ser opp: «Sett dæ ned en anna kveld, så ska du få være med.»', 'One of them looks up: «Sit down another evening, and you can join in.»') + '</p>'); },
+    // the card table (Puben 2 P3, steg 194): Texas hold'em with Alf and Kåre (ui/09d-poker.js); without it their words as before
+    cards(){ if (typeof PKR !== 'undefined'){ panel(null); PKR.open(); return; } const st = lorePub(); panel('cards', '<p>' + esc(st ? st[S.lang === 'no' ? 0 : 1] : L('De er midt i en runde og vil ikke forstyrres.', 'They are in the middle of a hand and will not be disturbed.')) + '</p><p class="pb-why">' + L('Den ene ser opp: «Sett dæ ned en anna kveld, så ska du få være med.»', 'One of them looks up: «Sit down another evening, and you can join in.»') + '</p>'); },
     fire(){ const st = lorePub(); panel('fire', '<p>' + L('Du varmer hendene ved peisen. ', 'You warm your hands at the fire. ') + (st ? esc(st[S.lang === 'no' ? 0 : 1]) : '') + '</p>'); },
     who(){ panel('who', PUBSOC.whoHtml()); PUBSOC.greetFetch(() => { if (panelKey === 'who') PANELS.who(); }); },
     // the chat (ui/09c-pubsoc.js CH): the list redrawn alone as lines come, so what is being written stays in the field
@@ -517,7 +585,7 @@ const PUB3 = (() => {
   }
   // the camera turns smoothly to a spot
   function turnTo(k, low){
-    if (!P) return; const s = (P.A.spots || []).find(q => q[0] === k); if (!s) return; const E = P.A.eye, dx = s[1][0] - E[0], dy = s[1][1] - E[1], dz = s[1][2] - E[2];
+    if (!P) return; const s = (P.A.spots || []).find(q => q[0] === k); if (!s) return; const E = EYE(), dx = s[1][0] - E[0], dy = s[1][1] - E[1], dz = s[1][2] - E[2];
     const yaw = Math.atan2(-dx, -dz), pitch = Math.atan2(dy, Math.hypot(dx, dz)) - (low || 0); let dyaw = ((yaw - cam.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
     const y0 = cam.yaw, p0 = cam.pitch, t0 = performance.now();
     const step = () => { const k2 = Math.min(1, (performance.now() - t0) / 700), e = k2 * k2 * (3 - 2 * k2); cam.yaw = y0 + dyaw * e; cam.pitch = p0 + (pitch - p0) * e; if (k2 < 1 && on) requestAnimationFrame(step); };
@@ -637,14 +705,14 @@ const PUB3 = (() => {
     document.getElementById('mapwrap').appendChild(el); cv = el.querySelector('canvas');
     // the context lost (klynge:b26b3468): on phones the browser takes it back when the page is hidden or the GPU is short of memory,
     // and gives it back after. Normal, so a trace and no error; with the pub open the room is built again when it comes back
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; P = null; failed = false; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-gl-mistet'); } catch (e2){} });
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; P = null; failed = false; CD.tex = CD.buf = CD.uv = null; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-gl-mistet'); } catch (e2){} });
     cv.addEventListener('webglcontextrestored', () => { try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-gl-tilbake'); } catch (e2){} if (on && !init()) close(); });
     // look round with a finger or the mouse; a short tap picks
     cv.addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY, yaw:cam.yaw, pitch:cam.pitch, moved:false, id:e.pointerId}; try { cv.setPointerCapture(e.pointerId); } catch (_){} });
     cv.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; const k = FY / Math.max(1, cv.clientHeight), dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true; cam.yaw = drag.yaw + dx * k; cam.pitch = clamp(drag.pitch + dy * k, -1.1, 0.9);
       const hn = el.querySelector('.pb-hint'); if (hn && drag.moved) hn.classList.add('off'); });
-    const up = e => { if (!drag || drag.id !== e.pointerId) return; const d = drag; drag = null; if (d.moved || !P) return; const r = cv.getBoundingClientRect(), k = pick(e.clientX - r.left, e.clientY - r.top); if (k) openSpot(k); else if (panelKey) panel(null); };
+    const up = e => { if (!drag || drag.id !== e.pointerId) return; const d = drag; drag = null; if (d.moved || !P || pkOn()) return; const r = cv.getBoundingClientRect(), k = pick(e.clientX - r.left, e.clientY - r.top); if (k) openSpot(k); else if (panelKey) panel(null); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; });
     cv.addEventListener('wheel', e => { e.preventDefault(); cam.fov = clamp(cam.fov * (e.deltaY > 0 ? 1.06 : 0.94), 0.55, 1.15); }, {passive:false});
     el.addEventListener('click', e => {
@@ -669,11 +737,11 @@ const PUB3 = (() => {
     fkSync(); tLast = 0; if (!raf) raf = requestAnimationFrame(frame);
   }
   function close(){
-    if (!on) return; on = false; if (el) el.hidden = true; document.body.classList.remove('in-pub'); panel(null); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-lukk'); } catch (e){}
+    if (!on) return; on = false; if (typeof PKR !== 'undefined' && PKR.isOn()) PKR.leave(); seatEye = null; if (el) el.hidden = true; document.body.classList.remove('in-pub'); panel(null); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-lukk'); } catch (e){}
     if (typeof G3 !== 'undefined' && G3.hold) G3.hold(false);
     if (typeof renderActs === 'function') renderActs();
   }
-  return {open, close, isOpen:() => on, get panel(){ return panelKey; }, refresh(){ if (on && panelKey && PANELS[panelKey]) PANELS[panelKey](); }, openSpot, spin, get wheelA(){ return WH.a; }, get busy(){ return WH.busy; }, look(y, p){ cam.yaw = y; cam.pitch = p; }, clock(t){ clk = t; },
+  return {open, close, isOpen:() => on, sit, get seatEye(){ return seatEye; }, get cardsDrawn(){ return CD.n; }, get panel(){ return panelKey; }, refresh(){ if (on && panelKey && PANELS[panelKey]) PANELS[panelKey](); }, openSpot, spin, get wheelA(){ return WH.a; }, get busy(){ return WH.busy; }, look(y, p){ cam.yaw = y; cam.pitch = p; }, clock(t){ clk = t; },
     get anchors(){ return P ? P.A : null; }, kjentFind, get playerCap(){ return PL.cap; }, chatRefresh, get players(){ return PL.ids.map(id => { const f = FK.figs.get('p:' + id); return {id, seat:PL.seat.get(id), mesh:!!(f && f.gpu), head:f && f.gpu ? f.head : null, tris:f && f.gpu ? f.gpu.tris : 0, label:(PL.lab.get(id) || {}).textContent || ''}; }); },
     get folk(){ return {mode:FK.mode, pal:FK.pal, maxV:FK.maxV, prog:!!FK.prog, down:FK.down, n:FK.figs.size, built:[...FK.figs.values()].filter(f => f.gpu).length, tris:FK.tris, draws:FK.draws, ms:+FK.ms.toFixed(2), fps:+FK.fps.toFixed(1),
       list:[...FK.figs.values()].map(f => ({id:f.id, kind:f.kind, sit:f.sit, p:f.p, h:f.h, head:f.head, hands:f.hands, look:f.look && lookKey(f.look), built:!!f.gpu, f2:!!(f.gpu && f.gpu.f2), tris:f.gpu ? f.gpu.tris : 0}))}; },
