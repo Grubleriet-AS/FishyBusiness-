@@ -338,7 +338,9 @@ BIG = 400   # an area with more corners than this, near the coast, is drawn thro
 # seine (4, 11, 13, 14, 32, 33, 35, 36). Of 0 the closed fields for conventional gear, of 7 the halibut area (§ 40). From H1b R4
 # (04.11.2026) Svalbard's are in: 26 the areas closed by høstingsforskriften § 58 (Bjørnøya 20 nm, the west of Spitsbergen 15 and 20 nm)
 # and 25 the vulnerable ecosystems round Svalbard (bottom gear: closed areas and new fishing areas).
-KEEP = {0, 1, 2, 5, 6, 7, 8, 12, 16, 18, 19, 24, 25, 26, 28, 29, 30, 31, 37, 38, 39}
+# (S4, steg 191, 03.12.2026: 9, the lobster's protected areas, forskrift 2006-07-06-883 with J-132-2026: §§ 1 and 3 nothing but hand
+# line, rod, jig, troll or purse seine; § 2 no pots or fyke nets down to 50 m; § 4 no lobster pots down to 50 m; Jonas: «Alle redskap»)
+KEEP = {0, 1, 2, 5, 6, 7, 8, 9, 12, 16, 18, 19, 24, 25, 26, 28, 29, 30, 31, 37, 38, 39}
 def keep_feat(lid, a):
     if lid == 0: return re.search(r'line|garn|konvensjonell|alle', (a.get('type_text') or '') + ' ' + (a.get('kat_ordning_text') or ''), re.I) is not None
     if lid == 7: return 'kveite' in (a.get('navn') or '').lower()
@@ -347,28 +349,46 @@ def layers(land):
     meta = json.load(open(os.path.join(CACHE, 'fd-meta.json'))); out = {}; log = []
     for m in meta['layers']:
         if m['service'] != 'Fiskerireguleringer': continue
-        lid = m['id']; feats = []
+        lid = m['id']
         if lid not in KEEP: continue
-        for g, p in fd(lid):
-            a = attrs(p)
-            if not keep_feat(lid, a): continue
-            poly = g.geom_type in ('Polygon', 'MultiPolygon')
-            n0 = shapely.get_num_coordinates(g); how = ''
-            far = g.bounds[0] > FRAME[2] or g.bounds[2] < FRAME[0] or g.bounds[1] > FRAME[3] or g.bounds[3] < FRAME[1]   # Bouvet
-            if far: continue
-            old = g.bounds[1] >= 0 and g.bounds[3] <= 1750 and g.bounds[0] >= 0 and g.bounds[2] <= 1450   # land200 is the old frame's
-            coast = poly and old and land.L200[int(max(0, g.bounds[1]) / 0.2):int(g.bounds[3] / 0.2) + 1, int(max(0, g.bounds[0]) / 0.2):int(g.bounds[2] / 0.2) + 1].any()
-            if coast and n0 > BIG:
-                g2, bad = through_land(land, g); how = f'gjennom land, {bad * 100:.2f} % av sjøcellene bytter side'
-            else:
-                g2 = g.simplify(0.2 if not old else 0.05 if poly and not coast else 0.02, preserve_topology=True)   # off the old frame: the open sea
-            f = {'a': a}
-            if poly: f['r'] = rings(g2)
-            elif g.geom_type in ('LineString', 'MultiLineString'): f['l'] = lines(g2)
-            else: f['p'] = [enc(np.array([pt.coords[0] for pt in getattr(g2, 'geoms', [g2])]))]
-            feats.append(f); log.append(f'{lid:>2} {n0:>7} -> {shapely.get_num_coordinates(g2):>6} {how}')
-        out[str(lid)] = dict(n=m['name'], d=m['desc'][:400], f=feats)
+        out[str(lid)], lg = layer_one(land, lid, m['name'], m['desc']); log += lg
     return out, log
+def layer_one(land, lid, name, desc):
+    feats, log = [], []
+    for g, p in fd(lid):
+        a = attrs(p)
+        if not keep_feat(lid, a): continue
+        poly = g.geom_type in ('Polygon', 'MultiPolygon')
+        n0 = shapely.get_num_coordinates(g); how = ''
+        far = g.bounds[0] > FRAME[2] or g.bounds[2] < FRAME[0] or g.bounds[1] > FRAME[3] or g.bounds[3] < FRAME[1]   # Bouvet
+        if far: continue
+        old = g.bounds[1] >= 0 and g.bounds[3] <= 1750 and g.bounds[0] >= 0 and g.bounds[2] <= 1450   # land200 is the old frame's
+        coast = poly and old and land.L200[int(max(0, g.bounds[1]) / 0.2):int(g.bounds[3] / 0.2) + 1, int(max(0, g.bounds[0]) / 0.2):int(g.bounds[2] / 0.2) + 1].any()
+        if coast and n0 > BIG:
+            g2, bad = through_land(land, g); how = f'gjennom land, {bad * 100:.2f} % av sjøcellene bytter side'
+        else:
+            g2 = g.simplify(0.2 if not old else 0.05 if poly and not coast else 0.02, preserve_topology=True)   # off the old frame: the open sea
+        f = {'a': a}
+        if poly: f['r'] = rings(g2)
+        elif g.geom_type in ('LineString', 'MultiLineString'): f['l'] = lines(g2)
+        else: f['p'] = [enc(np.array([pt.coords[0] for pt in getattr(g2, 'geoms', [g2])]))]
+        feats.append(f); log.append(f'{lid:>2} {n0:>7} -> {shapely.get_num_coordinates(g2):>6} {how}')
+    return dict(n=name, d=desc[:400], f=feats), log
+# (S4, steg 191) one regulation layer fetched now and put into the rules.json there is, the rest untouched (as --skag): a layer the game
+# did not read before, without the weekly changes of the others coming along
+#   python3 tools/rules/regler.py --layer 9 [map dir]
+def layer_only(lid, md):
+    sys.path.insert(0, HERE); import fetch
+    R = json.load(open(OUT, encoding='utf-8')); land = Land(md); os.makedirs(CACHE, exist_ok=True)
+    info = fetch.get(f'{fetch.FD}/Fiskerireguleringer/MapServer/{lid}', params={'f': 'json'}).json()
+    fs = fetch.query('Fiskerireguleringer', lid)
+    json.dump({'type': 'FeatureCollection', 'features': fs}, open(os.path.join(CACHE, f'fd-fiske-{lid}.geojson'), 'w'), ensure_ascii=False)
+    desc = re.sub(r'<[^>]+>', ' ', info.get('description') or '').strip()[:600]
+    R['L'][str(lid)], log = layer_one(land, lid, info['name'], desc)
+    R['src'][f'L{lid}'] = f'Fiskeridirektoratet, Yggdrasil/Fiskerireguleringer lag {lid} «{info["name"]}» (NLOD), hentet ' + time.strftime('%Y-%m-%d')
+    for l in log: print(l)
+    s = json.dumps(R, separators=(',', ':'), ensure_ascii=False); open(OUT, 'w').write(s)
+    print(f'{OUT}: {len(s) / 1e6:.2f} MB, lag {lid}: {len(R["L"][str(lid)]["f"])} objekter')
 # ---------- the seas off the coast (H1b R4, 04.11.2026) ----------
 # The zones the rules tell apart beyond the mainland's baseline zones: Norway's own (NØS, the fisheries protection zone at Svalbard,
 # the fishery zone at Jan Mayen, the territorial waters of Svalbard and Jan Mayen, the continental shelf) exactly as Kartverket draws
@@ -577,4 +597,7 @@ def main():
     open(OUT, 'w').write(s)
     print(f'{OUT}: {len(s) / 1e6:.2f} MB, {time.time() - t0:.0f} s')
 if __name__ == '__main__':
-    skag_only() if '--skag' in sys.argv else main()
+    if '--layer' in sys.argv:
+        i = sys.argv.index('--layer'); rest = [a for a in sys.argv[i + 2:] if not a.startswith('--')]
+        layer_only(int(sys.argv[i + 1]), rest[0] if rest else os.path.join(ROOT, 'tools', 'map', 'out', 'game'))
+    else: skag_only() if '--skag' in sys.argv else main()

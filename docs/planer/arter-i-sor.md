@@ -2,7 +2,7 @@
 
 Jonas 30.11.2026: «Ja, sørlandet må ha noe fisk, men vi må samtidig være realistiske. Jeg tenker at vi skal innføre flere arter i spillet som feks makrell og andre arter også som gjør det mulig å fiske andre steder enn i nord.»
 
-**Status (02.12.2026):** S1 makrell (steg 178) og S2 taskekrabbe (steg 179) er bygd og sluppet 01.12.2026. Valgene 1–4 er besvart (A, A, A, A). S3 er ferdig (steg 189, 02.12.2026), og makrellen betales nå kystflåtens krokpris. S6 sjøkreps i teiner er bygd (steg 190, 02.12.2026; Jonas: «Valg når teina settes»).
+**Status (02.12.2026):** S1 makrell (steg 178) og S2 taskekrabbe (steg 179) er bygd og sluppet 01.12.2026. Valgene 1–4 er besvart (A, A, A, A). S3 er ferdig (steg 189, 02.12.2026), og makrellen betales nå kystflåtens krokpris. S6 sjøkreps i teiner er bygd (steg 190, 02.12.2026; Jonas: «Valg når teina settes»). S4 hummer er bygd (steg 191, 03.12.2026), med fredningsområdene for hummer i reglene.
 
 ## Hvorfor
 
@@ -41,7 +41,17 @@ Makrellen landes mai–oktober med toppen i august–september. Taskekrabben lan
 - Fluktåpninger 80 mm (70 mm for yrkesfiskere fra svenskegrensa til og med Rogaland; yrkesfiskere i Trøndelag og Nordland unntatt), rømmingshull med bomullstråd, røkting minst hver sjuende dag, vak merket med registreringsmerket. Fartøy over 21,5 m ikke med krabbeteiner innenfor 4 nm.
 - HI: hard bunn og tareskog, 30–50 m om vinteren, opp i fjæra sommer og høst; hovedfisket august–oktober, de fleste fartøyene under 11 m.
 
-**Hummer** (J-140-2026): sesong 1. oktober–30. november fra svenskegrensa til og med Vestland, til 31. desember ellers; påmelding hver sesong; 100 teiner for yrkesfiskere; ryggskjold minst 90 mm, og under 115 mm fra svenskegrensa til og med Agder; rognhummer fredet; fredningsområder (J-132-2026). HI: 5–40 m, hardbunn.
+**Hummer** (lest 02.12.2026 på Lovdata: forskrift om høsting av hummer, FOR-2021-12-23-3890, sist endret med J-140-2026 / FOR-2026-09-08-1745):
+- § 1–2: forbudt å høste hummer uten å være påmeldt til Fiskeridirektoratet; påmeldingen gjelder én sesong og gir et deltakernummer.
+- § 3: hver teine skal ha et vak merket med deltakernummeret og fartøyets registreringsmerke.
+- § 4: hummer kan bare høstes med teiner, med minst én sirkelformet fluktåpning på hver side, «minst 60 mm», helt nede ved bunnen. (Krabbeteinene har 80 mm, 70 mm for yrkesfiskere fra svenskegrensa til og med Rogaland, «slik at hummeren lett kan ta seg ut», høstingsforskriften § 29.)
+- § 5: rømmingshull etter vedlegget til høstingsforskriften. § 6: inntil 100 teiner for manntallsførte fiskere med merkeregistrert fartøy (10 for andre, 5 innenfor grunnlinjen fra Telemark til svenskegrensa). § 7: røktes minst en gang per uke.
+- § 8: teiner til høsting av hummer bare fra 1. oktober kl. 08.00 til og med 30. november fra svenskegrensa til og med Vestland, og til og med 31. desember i resten av landet.
+- § 9–10: ryggskjoldet måles fra bakre del av øyehulen til bakkanten av ryggskjoldet; forbudt med ryggskjold under 90 mm, og fra svenskegrensa til og med Agder med 115 mm eller mer.
+- § 11–12: rognhummer er fredet; hummer tatt i strid med forskriften slippes straks ut. § 13: ikke oppbevare hummer i sjøen fra 1. januar til 1. oktober.
+- HI: hummeren lever på hard bunn, 5–40 m.
+
+**Fredningsområdene for hummer** (forskrift om fredningsområder for hummer, FOR-2006-07-06-883, med J-132-2026, lest 02.12.2026 på fiskeridir.no; Fiskeridirektoratets kartlag «Hummer - fredningsområder», Yggdrasil/Fiskerireguleringer lag 9, 78 områder, hentet 03.12.2026, med lenke til J-154-2025; de to områdene J-132-2026 la til, Tvedestrandsfjorden og Askerøya, er med): § 1 og § 3 forbyr alle redskaper unntatt håndsnøre, fiskestang, juksa, dorg og snurpenot (66 områder); § 2 forbyr teiner og ruser langs sjølinja ned til 50 m (9); § 4 forbyr hummerteiner ned til 50 m, og all hummer settes tilbake (3). Laget «Hummer - maksimalmål område» (lag 10) er ikke tatt inn: spillet trekker linja for maksmålet selv (øst for 6,45° Ø på Sørlandet).
 
 **Leppefisk** (J-246-2025): sesong 13. juli (sør for 62° N) eller 27. juli til 20. oktober; lukket gruppe 50 000 stykk, åpen gruppe 10 000 stykk for fartøy under 11 m med leveringsavtale; 100 teiner til og med Agder, 400 fra Rogaland og nordover; røkting daglig; minstemål per art. Den selges levende til oppdrett som rensefisk.
 
@@ -156,6 +166,31 @@ Jonas valgte at teinene settes for sjøkreps eller krabbe når de settes («Valg
 
 **Svaret:** sjøkrepsen løfter ikke Agder. Skagerraks sjøkreps i teiner er liten i sedlene (23 kg per landing, 1 557 landinger i året), og krabbeteina gir litt mer der (323 mot 294 kr per teine og døgn). Det sjøkrepsen gir, er vinterfiske i Møre og Trøndelag, der krabben nesten er borte fra desember til mars (1 107 mot 200 kr). Det Agder-kysten har igjen i sedlene, er hummeren om høsten (S4: 654 landinger i året i Skagerrak, 344 kr/kg).
 
+## S4: hummer i teiner (steg 191, 03.12.2026)
+
+Jonas valgte 03.12.2026: teinene settes «for hummer» som et tredje valg i «Sett ut» (A; B var at krabbeteina tar hummer, C en egen hummerteine), påmeldingen skjer automatisk første gang i sesongen (A; B en egen knapp, C bare tekst), og fredningsområdene for hummer tas inn for alle redskap (A; B bare hummerteinene, C ikke nå). Reglene står under «Reglene» over. Bygd:
+
+- `SPECIES.hummer` sist i `ALLSP`, levende, pris fra sedlene i oktober–desember (327–348 kr/kg), minstemål 90 mm (0,42 kg), maksmål under 115 mm (0,85 kg) fra svenskegrensa til og med Agder, rognhummer ut (en tidel).
+- `hummerAv` (felles `teineAv` med sjøkrepsen) fra `fiske-arter.json`; hard bunn, ikke dypere enn rundt 60 m; sesongen `hummerOpen` (§ 8).
+- Teinene satt «for hummer» (`s.hu`): 60 mm fluktåpninger, hummer i sesongen, krabben som før. Valget bare i sesongen og der det er hummer; driftsplanen og «Trekk og sett ut igjen» bruker det.
+- Påmeldingen (`hummerReg`) med deltakernummer i dekksdagboka og Regler.
+- Fredningsområdene (Fiskeridirektoratets lag 9, 78 områder) i `rules.json` med `regler.py --layer 9`, og i `rulesAt` for alle redskap.
+- Reglene (`hu8`, `hu10`, `hf1`, `hf2`, `hf4`), juksesjekken (migreringen «ok»), Fiskeguiden (arten og siden «Teiner for hummer»), ekkoloddet (kanal 14), merket (trinn 14) og patchnotatet.
+
+**Kilo per teinelanding** (12 teiner et døgn, det beste stedet innen 20 km, 5–60 m, oktober og november) mot sedlenes for båter under 11 m: Skagerrak 25 kg ved seks havner (22), Rogaland 31,5 ved 13 (38), Møre 36 ved 24 (36), Vestlandet 50 ved to (43). Alle innenfor en faktor 1,5, også hver havn for seg.
+
+**Målt på nytt med `tests/sormaal.py`** (kroner per teine og døgn, de beste 25 % av stedene innen 8 km, medianen av havnene; før S4 var det ingen hummer):
+
+| | Oktober | November | Desember |
+|---|---|---|---|
+| Agder: for hummer / krabbeteiner (hummer, kg per teine og døgn) | 619 / 256 (1,1) | 452 / 219 (0,9) | stengt / 265 |
+| Rogaland | 1 189 / 648 (1,7) | 1 018 / 548 (1,5) | stengt / 654 |
+| Vestlandet | 994 / 536 (1,4) | 1 046 / 536 (1,6) | stengt / 602 |
+| Møre | 1 266 / 804 (1,6) | 985 / 602 (1,6) | 903 / 402 (1,6) |
+| Trøndelag | 1 215 / 859 (1,1) | 964 / 703 (1,2) | 802 / 366 (1,4) |
+
+**Svaret:** hummeren løfter Agder om høsten, til rundt 2,4 ganger krabbeteinene i oktober og 2 ganger i november. Det er fortsatt bare to måneder; resten av året er Agder der sedlene har det.
+
 ## Valgene for neste fase (besvart 02.12.2026: A, A, A)
 
 1. **Neste fase.** A (anbefalt): S6 sjøkreps i teiner (hele året, Møre og Skagerrak mest); B: S4 hummer (oktober–desember, Rogaland, Skagerrak og Møre); C: S5 leppefisk (sommer i Rogaland, salg i stykk og levende last); D: breiflabb i garna langs hele kysten.
@@ -172,6 +207,8 @@ Jonas valgte at teinene settes for sjøkreps eller krabbe når de settes («Valg
 
 - **Sjøkrepsens vekt ved 13 cm (35 g)** er regnet fra lengde–vekt-sammenhengen fra SV-Irland (W = 0,00020 CL^3,32 for hanner, 0,00067 CL^2,96 for hunner) og 30 mm ryggskjold ved 101 mm totallengde (irsk materiale), lest i søkeresultater 02.12.2026 og ikke i artiklene selv; størrelsene (median 60 g) er spillets. At krabbeteiner satt for sjøkreps tar 0,3 av krabben, er spillets tall.
 - **Bunnen:** spillet har ikke bunntypen. Sjøkrepsens plass innen hovedområdet følger lokasjonene der sedlene har den, og dypet.
+
+- **Hummerens vekt ved 90 og 115 mm** (0,42 og 0,85 kg) er regnet fra Bannister m.fl. (1983) slik en britisk metoderapport gjengir dem (hann W = 0,000447 CL^3,01, hunn 0,001086 CL^2,896), ikke fra artikkelen. Andelen rognhummer i fangsten (en tidel) er spillets anslag. Linjene for sesongen (62,2° N) og maksmålet (6,45° Ø) er spillets.
 
 ## Det planen ikke gjør
 
