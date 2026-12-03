@@ -566,6 +566,7 @@ function cloudStatusText(){
   const L2 = cloudL, pending = typeof S !== 'undefined' && S && S.lastReal && S.lastReal !== CLOUD.lastSave;
   if (navigator.onLine === false || CLOUD.stat === 'offline') return L2('Ikke lagret i skyen ennå: ingen nett. Spillet lagres på kontoen så snart du er på nett igjen. Vent med å bytte enhet til det står «Lagret».', 'Not saved to the cloud yet: no network. The game is saved to the account as soon as you are online again. Wait with switching devices until it says «Saved».');
   if (CLOUD.stat === 'banned' || CLOUD.banned) return L2('Kontoen er stengt: spillet lagres bare på denne enheten.', 'The account is closed: the game is saved on this device only.');
+  if (CLOUD.stat === 'auth') return L2('Innloggingen har gått ut, så spillet lagres bare på denne enheten nå. Logg inn igjen, så lagres det på kontoen.', 'The sign-in has run out, so the game is saved on this device only for now. Sign in again, and it is saved to the account.');
   if (CLOUD.stat === 'error') return L2('Lagringen til kontoen feilet. Prøver igjen om litt.', 'Saving to the account failed. Trying again soon.');
   if (CLOUD.stat === 'saving') return L2('Lagrer …', 'Saving …');
   if (CLOUD.okAt){ const t = new Date(CLOUD.okAt).toLocaleTimeString(L2('nb-NO', 'en-GB'), {hour:'2-digit', minute:'2-digit'}); return L2('Lagret i skyen kl. ', 'Saved to the cloud at ') + t + (pending ? L2('. Det som har skjedd siden, lagres snart.', '. What has happened since is saved soon.') : L2('. Du kan bytte enhet.', '. You can switch devices.')); }
@@ -705,15 +706,18 @@ async function cloudSaveSoon(closing, manual){
     // (the server or the network let it down: a time-out, a 5xx, a 408 or 429, a 401 a fresh token did not mend. The game stays on the
     // device and goes with the next round, the status says so, and it is not a fault of the game for the error log; klynge:471787f3.
     // A 401 that comes back three rounds in a row is the sign-in that has run out, and the save no longer reaches the account: that one
-    // is logged, once per streak, so it stays in sight; Jonas 18.11.2026)
+    // is logged, once per streak, so it stays in sight; Jonas 18.11.2026. An account (not a guest, whose token makes a new guest by
+    // itself) is told so at the same time, and the account card offers to sign in again; until 03.12.2026 the game only said «trying
+    // again soon», and a page left open played on for days without the account; klynge:c54b497b)
   } catch (e){
     const m = e.message || '';
-    if (/ 401$/.test(m)){ CLOUD.e401 = (CLOUD.e401 || 0) + 1; if (CLOUD.e401 === 3) console.error(new Error('save_put4 401 tre ganger på rad: innloggingen er trolig utløpt')); }
+    if (/ 401$/.test(m)){ CLOUD.e401 = (CLOUD.e401 || 0) + 1; if (CLOUD.e401 === 3){ console.error(new Error('save_put4 401 tre ganger på rad: innloggingen er trolig utløpt'));
+      if (CLOUD.ak && !CLOUD.guest) toast(cloudL('Innloggingen har gått ut. Spillet er lagret på denne enheten. Logg inn igjen under Innstillinger, Konto, så lagres det på kontoen.', 'The sign-in has run out. The game is saved on this device. Sign in again under Settings, Account, and it is saved to the account.'), 9000); } }
     else if (!/ wait$/.test(m)) CLOUD.e401 = 0;
     // (a closed account's save is refused, steg 180: asked, and logged only when that is not why)
     if (/^save_put4 400$/.test(m) && typeof banCheck === 'function'){ try { await banCheck(true); } catch (e2){} if (!CLOUD.banned) console.error(e); }
     else if (!/ (wait|timeout|401|408|429|5\d\d)$/.test(m)) console.error(e);
-    cloudStatus(navigator.onLine === false ? 'offline' : 'error');
+    cloudStatus(navigator.onLine === false ? 'offline' : CLOUD.e401 >= 3 && CLOUD.ak && !CLOUD.guest ? 'auth' : 'error');
   } finally { CLOUD.saving = false; }
 }
 // a save soon after what matters (a landing, casting off), not only on the minute: what a player does just before switching device
@@ -907,6 +911,7 @@ function cloudCard(){
       .map(([f, no, en]) => '<a href="' + f + '.html" target="_blank" rel="noopener">' + L2(no, en) + '</a>').join(' · ') + '</p></div>';
   return '<div class="ph-card"><h4>' + L2('Konto', 'Account') + '</h4><p class="ph-note">' + L2('Logget inn som ', 'Signed in as ') + (u.email || '').replace(/</g, '&lt;') + '. ' +
     L2('Spillet lagres også på kontoen, så du kan fortsette på en annen enhet.', 'The game is also saved to the account, so you can go on from another device.') + '</p><p class="ph-note" id="syncNote">' + cloudStatusText() + '</p>' +
+    (CLOUD.stat === 'auth' ? '<button class="ph-btn p" data-pa="cloudSignIn">' + L2('Logg inn igjen', 'Sign in again') + '</button>' : '') +
     '<button class="ph-btn alt" data-pa="cloudSaveNow">' + L2('Lagre nå', 'Save now') + '</button>' + histRows() +
     '<label><span>' + L2('Del bruksstatistikk', 'Share usage statistics') + '</span><input type="checkbox" data-pa="cloudStat"' + (CLOUD.consent ? ' checked' : '') + '></label>' + pushCardRow() + refRow() +
     '<div class="acc-name"><label for="accUser">' + L2('Brukernavn', 'Player name') + (S.user ? ': <b>' + gEsc(S.user) + '</b>' : '') + '</label><input id="accUser" maxlength="20" autocomplete="off" placeholder="' + L2('Vises ved båten din', 'Shown beside your boat') + '"><button class="ph-btn alt" data-pa="cloudName">' + L2('Lagre', 'Save') + '</button></div><p class="ph-note" id="accUserNote">' + L2('Ett ord, 3–20 tegn: bokstaver, tall, punktum, bindestrek eller understrek.', 'One word, 3–20 characters: letters, digits, dots, hyphens or underscores.') + '</p>' +
@@ -948,7 +953,8 @@ async function cloudMediaDel(){
 }
 function cloudAct(a, d){
   if (a === 'cloudSaveNow'){ cloudSaveSoon(false, true).then(() => { toast(cloudStatusText()); }); return true; }
-  if (a === 'cloudSignIn'){ if (isGuest()) guestRegister(true); return true; }
+  // (an account whose sign-in has run out, cloudSaveSoon: the game saved here first, then the sign-in, which comes back to this game)
+  if (a === 'cloudSignIn'){ if (isGuest()) guestRegister(true); else if (CLOUD.stat === 'auth'){ save(); guestLogin('relogin'); } return true; }
   if (a === 'cloudReg'){ guestAsk(guestDue() ? 'due' : 'soft'); return true; }
   if (a === 'cloudHist'){ cloudHist(); return true; }
   if (a === 'cloudRefShare'){ refShare(); return true; }
