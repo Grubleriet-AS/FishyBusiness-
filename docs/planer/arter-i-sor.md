@@ -65,6 +65,16 @@ Makrellen landes mai–oktober med toppen i august–september. Taskekrabben lan
 - HI: «Arten lever på 20–800 meters dyp», på «bløtbunn av sandblandet mudder eller leire hvor den graver huler 20–30 cm ned i sedimentet»; gjemmer seg på dagtid, nattaktiv på grunt vann; fangstene er mest hanner. Bestandene ved Norskerenna og i Skagerrak–Kattegat; utbredelse til Troms.
 - Ikke funnet: noen regel om teineutforming for sjøkreps ut over rømmingshullet, og en minstepris. Fiskeridirektoratets egen side om sjøkreps (fritidsfiske) gir 404.
 
+**Breiflabb** (lest 03.12.2026 på Lovdata: høstingsforskriften, FOR-2021-12-23-3910, sist endret med FOR-2026-10-02-1999; hi.no «Breiflabb», oppdatert 14.08.2025):
+- § 19: «Det er forbudt å bruke garn dersom maskestørrelsen er mindre enn fastsatt nedenfor: … b. Fiske etter breiflabb 360 mm» (torsk nord for 62° N 156 mm, kveite 470 mm, bunnsatte garn sør for 62° N 126 mm). Maskestørrelsen er to ganger stolpelengden.
+- § 18: «Garn og liner som brukes til fiske etter breiflabb og kveite skal røktes minst hver fjerde dag» (garn for torsk, hyse og sei daglig; blåkveite, hvitlange og brosme minst hver andre dag; ellers minst hver sjuende dag).
+- § 22: nord for 62° N høyst 150 garn til sammen ved fiske etter breiflabb og kveite (4 125 m); ved direktefiske etter breiflabb (over 50 % breiflabb i hver fangst og ved landing) inntil 500 garn (13 750 m), også sør for 62° N; utenfor 12 nm sør for 62° N inntil 800 garn (22 000 m).
+- § 39: «Det er forbudt å fiske breiflabb med garn nord for 62° N i tidsrommet fra og med 20. desember til og med 20. mai.» § 44: ved fiske med garn er inntil 5 % breiflabb i vekt tillatt uten hinder av § 39.
+- § 47 nr. 2: minstemål 60 cm ved fiske med garn, målt fra snutespissen til enden av halefinnen (§ 46). § 49: inntil 5 % breiflabb under minstemål i antall i garnfangsten.
+- § 15: forbudt å fiske breiflabb med trål og snurrevad (bifangst §§ 41–43); § 25: garn for breiflabb rapporteres med meter garn i hver lenke; § 51: død breiflabb skal i land.
+- Ingen kvote og ingen deltakerregulering for breiflabb funnet: ingen J-melding om breiflabb blant Fiskeridirektoratets gjeldende og utgåtte J-meldinger for bunnfisk (lest side 1–5 av de gjeldende, 03.12.2026), Lovdatas søk svarer ikke på automatiske kall, og fiskeridir.no-søket krever JavaScript. HI gir kvoteråd nord for Stad for 2026 (2 402 t), men det er et råd, ikke en kvote i spillet.
+- HI: «typisk botnfisk», «i strandsona og vidare nedover i djupe fjordar»; ligger i ro på bunnen og lokker byttet med den fremste finnestrålen; gyter på kontinentalskråningen, men også i norske fjorder og på dypere deler av sokkelen; kan bli 2 m og over 25 år. «Det norske fisket blir for det meste drive frå sjarkar med stormaska garn nær kysten både nord og sør for Stad.»
+
 Ikke lest: salgslagenes egne regler og priser for makrell og skalldyr (sildelaget.no, fiskehav.no og vestnorskfiskesalslag.no er sperret i nettverket). HI oppgir ikke fangstdyp eller kystsesong for makrell.
 
 ## Fasene

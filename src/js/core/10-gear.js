@@ -69,8 +69,14 @@ const potsN = n => { const P = potOf(); return n + ' ' + (n === 1 ? P.one[S.lang
 // three kinds of net (Jonas 08.10.2026; Fiskeridirektoratet's Redskapshefte 2.2): the bottom net for cod (the default), the floating net (flytegarn,
 // fished higher in the water for saithe) and the Greenland halibut net (big mesh). A net string carries `ty` ('bunn' when missing).
 // The 360 mm mesh and the selectivity are our estimates; the game's flytegarn takes the same mesh sizes as the cod net and ignores depth.
-const NETTY = {bunn:{no:'Torskegarn', en:'Cod net', price:1500}, flyt:{no:'Flytegarn', en:'Floating net', price:1700}, kveite:{no:'Blåkveitegarn', en:'Greenland halibut net', price:2400}};
-const NETOPT = [['bunn', 156], ['bunn', 180], ['bunn', 200], ['flyt', 156], ['flyt', 180], ['kveite', 360]];
+// (steg 192, 03.12.2026; Jonas: «Eget breiflabbgarn») the monkfish net: høstingsforskriften § 19 b, «Fiske etter breiflabb 360 mm»; it
+// stands two to four days (§ 18: «minst hver fjerde dag», SOAK.brf) and may not be set north of 62° N from 20 December to 20 May (§ 39,
+// brfClosed). The price is the game's
+const NETTY = {bunn:{no:'Torskegarn', en:'Cod net', price:1500}, flyt:{no:'Flytegarn', en:'Floating net', price:1700}, kveite:{no:'Blåkveitegarn', en:'Greenland halibut net', price:2400}, breiflabb:{no:'Breiflabbgarn', en:'Monkfish net', price:2200}};
+const NETOPT = [['bunn', 156], ['bunn', 180], ['bunn', 200], ['flyt', 156], ['flyt', 180], ['kveite', 360], ['breiflabb', 360]];
+// § 39: «Det er forbudt å fiske breiflabb med garn nord for 62° N i tidsrommet fra og med 20. desember til og med 20. mai» (the day in
+// Norwegian winter time, UTC+1; in May the line falls an hour before midnight in summer time)
+function brfClosed(p, H){ if (!p || natLL(p).lat < 62) return false; const g = gDate(H + 1), m = g.getUTCMonth(), d = g.getUTCDate(); return m < 4 || (m === 4 && d <= 20) || (m === 11 && d >= 20); }
 const netKey = (ty, mesh) => (ty && ty !== 'bunn' ? ty + ':' : '') + mesh;   // the shop's spec, and the key a string is joined by
 const netTy = l => (l && l.ty) || 'bunn';
 // one name for each kind of net everywhere: «torskegarn 180 mm» in the shop, the fan, the inventory and the log (spilltest 3, U9)
@@ -105,14 +111,20 @@ const AUTOSEL = {torsk:2.17, hyse:1.41, sei:0.03, lyr:0.05, lange:0.68, brosme:1
 // gave: the most the gear holds now is what it held after 24 hours before (line 8.05 / 2.525, nets 15.77 / 10.74), so the calibrations
 // against the landing notes stand (a tub and a net a day), and a shorter soak gives more than it did. One trial for the line: a
 // direction, not a proof. What the amphipods and the hagfish eat (eat, eatH) has no source and is as it was
-const SOAK = {line:{tau:3, k:3.19, eat:0.07}, garn:{tau:14, k:1.467, eat:0.03}, eatH:[20, 28], pot:{rise:6, tau:40, die:[[48, 0.02], [72, 0.05]]},
-  fresh:{line:[100, 2.5, 5, 4], garn:[84, 3], warm:0.3, cold:3, pot:90, day:24}};
-const soakEat = (kind, a) => (kind === 'line' ? SOAK.line.eat : SOAK.garn.eat) * sstep(SOAK.eatH[0], SOAK.eatH[1], a);
+// (steg 192; Jonas: «Står i 2–4 døgn») brf, the monkfish net: it fishes on over days (tau 40 h) and less is eaten off it (0.01 an hour),
+// so it holds the most after about two days; the anglerfish lives on in the meshes (HI: it lies still on the bottom), so its fish comes up
+// slower: brf [top, points an hour the net stood over a day, the share of the cod net's points an hour of age]. The numbers are the
+// game's (no trial was found); k only sets the scale, and SELQ['garn:breiflabb'] is calibrated on the landing notes (tests/garnkal.py)
+const SOAK = {line:{tau:3, k:3.19, eat:0.07}, garn:{tau:14, k:1.467, eat:0.03}, brf:{tau:40, k:1, eat:0.01}, eatH:[20, 28], pot:{rise:6, tau:40, die:[[48, 0.02], [72, 0.05]]},
+  fresh:{line:[100, 2.5, 5, 4], garn:[84, 3], brf:[90, 0.25, 0.12], warm:0.3, cold:3, pot:90, day:24}};
+// the soak curve a set follows: the monkfish net its own, else its kind's
+const soakKind = s => s.kind === 'garn' && s.ty === 'breiflabb' ? 'brf' : s.kind;
+const soakEat = (kind, a) => (kind === 'line' ? SOAK.line.eat : kind === 'brf' ? SOAK.brf.eat : SOAK.garn.eat) * sstep(SOAK.eatH[0], SOAK.eatH[1], a);
 const soakPot = a => Math.min(1, a / SOAK.pot.rise) * Math.exp(-a / SOAK.pot.tau);
 const soakDie = a => { let f = 0; for (const [h, v] of SOAK.pot.die) if (a > h) f = v; return f; };
 // the freshness of fish that hung `age` hours in gear that stood `soak` hours, in water of `sst` degrees (the nets)
 function soakFreshOf(kind, age, soak, sst){ const F = SOAK.fresh, over = Math.max(0, soak - F.day);
-  return clamp(kind === 'line' ? F.line[0] - F.line[1] * Math.max(0, age - F.line[2]) - F.line[3] * over : kind === 'garn' ? F.garn[0] - (1 + F.warm * Math.max(0, sst - F.cold)) * age - F.garn[1] * over : F.pot, 5, 100); }
+  return clamp(kind === 'line' ? F.line[0] - F.line[1] * Math.max(0, age - F.line[2]) - F.line[3] * over : kind === 'brf' ? F.brf[0] - F.brf[2] * (1 + F.warm * Math.max(0, sst - F.cold)) * age - F.brf[1] * over : kind === 'garn' ? F.garn[0] - (1 + F.warm * Math.max(0, sst - F.cold)) * age - F.garn[1] * over : F.pot, 5, 100); }
 // what stands in the gear after `hours`, with a full sea and room in the gear (1 = an hour's take when it was set): {kg, age (the mean
 // hours it has hung), dead (the crab dead in the pots)}; soakBest: the hour it holds the most, up to four days
 function soakCurve(kind, hours){ let kg = 0, ts = 0, dead = 0;
@@ -122,20 +134,26 @@ function soakCurve(kind, hours){ let kg = 0, ts = 0, dead = 0;
 function soakBest(kind){ let b = {h:1, kg:0}; for (let h = 1; h <= 96; h++){ const v = soakCurve(kind, h).kg; if (v > b.kg) b = {h, kg:v}; } return b; }
 const soakFresh = (kind, hours, sst) => soakFreshOf(kind, soakCurve(kind, hours).age, hours, sst);
 const SELQ = {
-  garn:{torsk:1.0, hyse:0.45, sei:0.7, lyr:0.6, lange:0.35, brosme:0.25, uer:0.3, kveite:0.35, blakveite:3.2},
+  // (steg 192) breiflabb: the cod net takes a little of it (§ 44: 5 % of a net catch may be anglerfish in its closed season): 0.15
+  // gives 30 cod nets for a day 2-30 kg of it off Ålesund and Bodø, about 1-2 % of their catch (the notes' winter in the north: 12-20 kg a
+  // net landing; tests/garnkal.py --torsk), the Greenland halibut net, of the same mesh as the monkfish net, as much as that
+  garn:{torsk:1.0, hyse:0.45, sei:0.7, lyr:0.6, lange:0.35, brosme:0.25, uer:0.3, kveite:0.35, blakveite:3.2, breiflabb:0.15},
   'garn:flyt':{sei:2.4, torsk:0.5, hyse:0.12, lyr:0.1, lange:0, brosme:0, uer:0.1, kveite:0, blakveite:0},
-  'garn:kveite':{blakveite:5.5, kveite:3.5, lange:0.7, brosme:0.4, torsk:0.2, hyse:0.02, sei:0.1, lyr:0, uer:0.2},
+  'garn:kveite':{blakveite:5.5, kveite:3.5, lange:0.7, brosme:0.4, torsk:0.2, hyse:0.02, sei:0.1, lyr:0, uer:0.2, breiflabb:1},
+  // the monkfish net (360 mm, steg 192): the anglerfish at 1 (its density's k is calibrated on the landing notes' kilos per net landing
+  // for boats under 11 m, tests/garnkal.py), the halibut and the big ling and tusk the big mesh holds, little else (the game's)
+  'garn:breiflabb':{breiflabb:1, kveite:2, lange:0.4, brosme:0.2, torsk:0.15, hyse:0, sei:0.05, lyr:0.05, uer:0.05, blakveite:1.5},
   'line:hyse':{torsk:0.7, hyse:2.6, sei:0.15, lyr:0.2, lange:0.8, brosme:1.0, uer:0.3, kveite:0.6, blakveite:2.5},
   // (AR4, 30.11.2026: ling 2.4 -> 2.0 and tusk 2.8 -> 3.8: the notes' line south of Lofoten is ling 30-44 % and tusk 18-38 %, the game's
   // bank line gave ling 57-74 % and tusk 9-16 %; after: ling 48-65 %, tusk 14-24 %)
-  'line:bank':{torsk:0.8, hyse:0.8, sei:0.1, lyr:0.15, lange:2.0, brosme:3.8, uer:0.4, kveite:1.8, blakveite:5.0},   // the Greenland halibut: line 49 %, nets 40 % of the coastal catch in 2026 (Råfisklaget); about 125 kg per
+  'line:bank':{torsk:0.8, hyse:0.8, sei:0.1, lyr:0.15, lange:2.0, brosme:3.8, uer:0.4, kveite:1.8, blakveite:5.0, breiflabb:0.05},   // (breiflabb, steg 192: now and then on a baited hook; the game's)   // the Greenland halibut: line 49 %, nets 40 % of the coastal catch in 2026 (Råfisklaget); about 125 kg per
   // 1000 hooks over 20 h on the edge off Andøya, so 30 tubs a day give a boat under 14 m about 7 t in its first week (docs/plan-blakveite.md B7)
   teine:{torsk:0.012, brosme:0.008},
   // the autoline (H2a): the catch of the ocean longliners, line 28 m and over in the landing notes 2024-2025 (fiske.json: cod 36 %,
   // haddock 21 %, tusk 21 %, ling 16 %, Greenland halibut 5 %), on the ocean grounds; calibrated in tests/unit/autoline.test.mjs
   'line:auto':AUTOSEL
 };
-const GK = {torsk:1, hyse:1.05, sei:1, lyr:1, lange:0.8, brosme:0.95, uer:1.15, kveite:0.7, blakveite:0.8};   // body shape in the mesh: optimal length per mm mesh
+const GK = {torsk:1, hyse:1.05, sei:1, lyr:1, lange:0.8, brosme:0.95, uer:1.15, kveite:0.7, blakveite:0.8, breiflabb:0.55};   // (breiflabb, steg 192: the broad head; 360 mm holds best about 6 kg, the median, the game's)   // body shape in the mesh: optimal length per mm mesh
 // king crab as it comes up in pots without escape vents (west of 26° E they are not allowed): the share of females and of damaged males,
 // the weights (kg) [median, log-spread] of males and females, the mean weight, how many more crabs than the old brown crab came, and the
 // freshness under which a crab is dead (an estimate from HI's catches in Porsanger 2020 and Varanger 2021: many small crabs and females)
@@ -446,7 +464,8 @@ function gearRules(kind, spec, p){
   if (depthF(p) < 5) return [gL('For grunt til å sette her.', 'Too shallow to set here.')];
   if (pg.kits.n < 1) return [gL('Du trenger et blåsesett: staur med flagg, blåse, kulerekke og dregg til hver ende.', 'You need a buoy set: a pole with a flag, a buoy, floats and an anchor for each end.')];
   let nets = 0, hooks = 0;
-  if (kind === 'garn'){ const l = pg.nets.find(x => x.id === spec.nid); if (!l) return [gL('Velg ei garnlenke.', 'Choose a string of nets.')]; nets = l.n; }
+  if (kind === 'garn'){ const l = pg.nets.find(x => x.id === spec.nid); if (!l) return [gL('Velg ei garnlenke.', 'Choose a string of nets.')]; nets = l.n;
+    if (netTy(l) === 'breiflabb' && brfClosed(p, S.t / 60)) return [gL('Det er forbudt å fiske breiflabb med garn nord for 62° N fra 20. desember til og med 20. mai (høstingsforskriften § 39).', 'Fishing anglerfish with nets north of 62° N is forbidden from 20 December to 20 May (høstingsforskriften § 39).')]; }
   else if (kind === 'line' && isAuto(spec.lk)){ const L0 = autoL(pg), kg = spec.n * LINE_KINDS.auto.baitKg;
     if (!L0 || spec.n < 1 || L0.n < spec.n) return [gL('Du har ikke så mange lenker autoline på magasinene.', 'You do not have that many lenker of autoline on the magazines.')];
     if (spec.bait && BAITS[spec.bait] ? (baitOf(pg)[spec.bait] || 0) < kg - 1e-9 : !baitPick(pg, kg)) return [gL('Egnemaskinen trenger ' + fmt(kg, 0) + ' kg agn' + (spec.bait && BAITS[spec.bait] ? ' ' + BAITS[spec.bait].no.toLowerCase() : '') + ' i frysen. Agn kjøper du på fiskemottaket.', 'The baiting machine needs ' + fmt(kg, 0) + ' kg of bait' + (spec.bait && BAITS[spec.bait] ? ' (' + BAITS[spec.bait].en.toLowerCase() + ')' : '') + ' in the freezer. You buy bait at the fish plant.')];
@@ -670,7 +689,7 @@ function haulUnit(g, H, SL){
     if (sp === 'krabbe'){ landCrabs(g, n, kg); continue; }
     if (sp === 'snokrabbe'){ landSno(g, n); continue; }   // the sorting on deck (10d-snokrabbe.js)
     const age = kg > 0 ? S.t / 60 - ts / kg : 0;
-    const fresh = soakFreshOf(s.kind, age, g.soak, s.kind === 'garn' ? seaTemp(H, setMid(s)) : 0);
+    const fresh = soakFreshOf(soakKind(s), age, g.soak, s.kind === 'garn' ? seaTemp(H, setMid(s)) : 0);
     if (g.thief){ const t = kg * g.thief.f; g.stolen = (g.stolen || 0) + t; if (!g.told){ g.told = true; log(g.thief.k === 'hval' ? 'Spermhvalen følger båten og tar fisk av lina.' : 'Håkjerring har tatt fisk av lina.', g.thief.k === 'hval' ? 'A sperm whale is following the boat and taking fish off the line.' : 'Greenland sharks have taken fish off the line.'); } g.kg += landFish(sp, kg - t, gearKey(s), s.mesh, mid, H, hook, fresh, g); continue; }
     g.kg += landFish(sp, kg, gearKey(s), s.mesh, mid, H, hook, fresh, g);
   }
@@ -854,7 +873,7 @@ function soakHour(s, H){
   }
   const key = gearKey(s), sel = SELQ[key], G = GEAR[s.kind];
   const nNow = Object.values(acc).reduce((q, x) => q + x.n, 0), kgNow = Object.values(acc).reduce((q, x) => q + x.kg, 0);
-  const hc = haillCap(), f = s.kind === 'line' ? SOAK.line.k * Math.exp(-a / SOAK.line.tau) * Math.max(0, 1 - nNow / (s.hooks * 0.35 * hc)) : SOAK.garn.k * Math.exp(-a / SOAK.garn.tau) * Math.max(0, 1 - kgNow / ((G.cap || 80) * s.n * hc));   // (the room grows with the haill, haillCap)
+  const hc = haillCap(), f = s.kind === 'line' ? SOAK.line.k * Math.exp(-a / SOAK.line.tau) * Math.max(0, 1 - nNow / (s.hooks * 0.35 * hc)) : SOAK[soakKind(s)].k * Math.exp(-a / SOAK[soakKind(s)].tau) * Math.max(0, 1 - kgNow / ((G.cap || 80) * s.n * hc));   // (the monkfish net its own curve, soakKind, steg 192)   // (the room grows with the haill, haillCap)
   const units = s.kind === 'line' ? s.hooks / 100 : s.n, cond = s.kind === 'garn' ? 0.5 + 0.5 * (s.cond || 1) : s.kind === 'line' ? lineQ(s) : 1;
   // a line's bait: the tubs' kinds weighed by how many (an old set without them: makrell, as the old bait)
   const bw = s.kind === 'line' ? (s.baitW || {makrell:s.n}) : null, bwN = bw ? Object.values(bw).reduce((a, v) => a + v, 0) || 1 : 1, lineB = sp => { if (!bw) return 1; let v = 0; for (const k in bw) v += bw[k] * baitF(k, sp); return v / bwN; };
@@ -867,7 +886,7 @@ function soakHour(s, H){
   for (const sp in sel){ const r = 30 * G.q * qA * (sp === 'torsk' ? skN : 1) * units * sel[sp] * density(sp, mid, H) * luck(sp) * lineB(sp) * f * cond * gearVertF(sp, key, mid, H); if (r > 0){ add(sp, r, r / SPECIES[sp].size[0]); tot += r; if (!SPECIES[sp].stk) gen += r; else if (!s.dry) takeStock(mid, r, sp); } }
   if (!s.dry) takeStock(mid, gen);
   // amphipods (marflo) and hagfish eat what hangs dead in the gear after the first day
-  const loss = soakEat(s.kind, a);
+  const loss = soakEat(soakKind(s), a);
   if (loss > 0) for (const sp in acc){ const A = acc[sp]; A.kg *= 1 - loss; A.n *= 1 - loss; A.ts *= 1 - loss; }
   return tot;
 }

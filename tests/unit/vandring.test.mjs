@@ -59,7 +59,7 @@ export default function (t){
   // the mackerel is the player's from MK1 (steg 178, 01.12.2026), and keeps its place among them (ocean)
   t.ok(K.SPECIES.makrell.ocean && K.SP.includes('makrell') && PLAYSP.includes('makrell') && K.spCatchable('makrell', H(7, 15)), 'makrellen kan fiskes av spilleren fra MK1, og står på sin gamle plass');
   // they are last in ALLSP, so no other species' seeds move: the crab is still the ninth, the Greenland halibut right before them
-  t.eq(ALLSP.slice(-7), ['blakveite', 'sild', 'makrell', 'snokrabbe', 'taskekrabbe', 'sjokreps', 'hummer'], 'de nye artene ligger sist i ALLSP, etter blåkveita (taskekrabben fra MK2, sjøkrepsen fra S6 og hummeren fra S4 sist)');
+  t.eq(ALLSP.slice(-8), ['blakveite', 'sild', 'makrell', 'snokrabbe', 'taskekrabbe', 'sjokreps', 'hummer', 'breiflabb'], 'de nye artene ligger sist i ALLSP, etter blåkveita (taskekrabben fra MK2, sjøkrepsen fra S6, hummeren fra S4 og breiflabben fra steg 192 sist)');
   t.eq(ALLSP.indexOf('krabbe'), 8, 'krabben er fortsatt den niende');
   K.set('S', K.newState()); t.ok(K.recList().length === PLAYSP.length && K.recList().every(r => !K.SPECIES[r.sp].npc), 'rekordene viser ikke de nye artene');
 
