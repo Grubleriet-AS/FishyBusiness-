@@ -317,4 +317,5 @@ async def main():
         except Exception: relay.kill()
 
 
-asyncio.run(main())
+if __name__ == '__main__':   # (tests/pubfolk.py takes the relay, the tickets and the small client from here)
+    asyncio.run(main())

@@ -11,7 +11,10 @@ const PUBSOC = (() => {
   // ---------- who is here tonight: the players' boats lying in this harbour ----------
   function here(){
     const pt = portById(S.boat.port); if (!pt || typeof peerStates !== 'function') return [];
-    return peerStates().filter(n => n.st === 'port' && dist(n.p, pt.p) < 2).map(n => ({id:n.id.slice(1), user:n.user, boat:n.name}));
+    // (those sitting in the pub first, Puben 2 P2: ui/10h-world.js rtPubIds; then the boats in the harbour as before)
+    const inPub = typeof rtPubIds === 'function' ? rtPubIds(pt) : [];
+    return peerStates().filter(n => n.st === 'port' && dist(n.p, pt.p) < 2).map(n => ({id:n.id.slice(1), user:n.user, boat:n.name, pub:inPub.includes(n.id.slice(1))}))
+      .sort((a, b) => (b.pub ? 1 : 0) - (a.pub ? 1 : 0));
   }
   const GREET = [['Skål!', 'Cheers!'], ['God fangst i dag?', 'Good catch today?'], ['Takk for sist!', 'Good to see you again!'], ['Lykke til i morra!', 'Good luck tomorrow!'],
     ['Godt levert!', 'Well landed!'], ['Ses på feltet!', 'See you on the grounds!']];
@@ -35,7 +38,7 @@ const PUBSOC = (() => {
       h.push('<p>' + L('Spillere med båten i ' + (pt ? pt.name : 'havna') + ' i kveld:', 'Players with their boat in ' + (pt ? pt.name : 'the harbour') + ' tonight:') + '</p><ul class="pb-who">');
       for (const p of H){
         const nm = p.user ? esc(p.user) : L('Ukjent', 'Unknown'), wait = G.sent[p.id] && Date.now() - G.sent[p.id] < 300000;
-        h.push('<li><b>' + nm + '</b> <small>«' + esc(p.boat) + '»</small>' + (typeof FRIENDS !== 'undefined' ? ' ' + FRIENDS.chip(p.id) : '') + (cloudOn() ? '<div class="pb-gr">' + GREET.map((g, i) => btn('g:' + p.id + ':' + i, esc(L(g[0], g[1])), wait)).join('') + '</div>' : '') + '</li>');
+        h.push('<li' + (p.pub ? ' class="in"' : '') + '><b>' + nm + '</b> <small>«' + esc(p.boat) + '»</small>' + (p.pub ? ' <i>' + L('i puben', 'in the pub') + '</i>' : '') + (typeof FRIENDS !== 'undefined' ? ' ' + FRIENDS.chip(p.id) : '') + (cloudOn() ? '<div class="pb-gr">' + GREET.map((g, i) => btn('g:' + p.id + ':' + i, esc(L(g[0], g[1])), wait)).join('') + '</div>' : '') + '</li>');
       }
       h.push('</ul>');
       if (!cloudOn()) h.push('<p class="pb-why">' + L('Logg inn for å hilse på de andre.', 'Sign in to greet the others.') + '</p>');
@@ -213,8 +216,93 @@ const PUBSOC = (() => {
     save();
   }
 
+  // ---------- the pub's chat (Jonas 03.12.2026: «Tenker puben må ha en fysisk chat der spillere kan snakke sammen», «Fritekst nå»;
+  // supabase/migrations/20261203100000_pub_chat.sql). The lines in the pub's room come every 3 s while someone else sits here or the
+  // panel is open, else every 10 s; a line from one sitting in the pub stands as a bubble over her figure for 8 s (ui/09b-pub.js).
+  // The filter, the pace, the reports, the blocking and who may write are the server's; the game says what the server answered.
+  // A guest reads and cannot write (as greetings). Everything from the players goes through esc().
+  const CH = {room:'', after:0, lines:[], busy:false, at:0, unread:0, sending:false, rep:null, blocks:null};
+  const CH_KEEP = 15 * 60e3, CH_MAX = 140;
+  // the room: the pub's place in plain letters, as the relay's «in the pub» (ui/10h-world.js pubPlace): two receivers in one town share it
+  function chatRoom(){
+    const pt = portById(S.boat.port), p = typeof pubPlace === 'function' ? pubPlace(pt) : String(pt ? pt.place || pt.name || '' : '').toLowerCase();
+    return p.replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/å/g, 'a').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  }
+  const chatCan = () => typeof CLOUD !== 'undefined' && CLOUD.on && CLOUD.user;
+  function chatFetch(cb){
+    const room = chatRoom(); if (!chatCan() || !room || CH.busy) return;
+    if (room !== CH.room){ CH.room = room; CH.after = 0; CH.lines = []; CH.unread = 0; }
+    CH.busy = true;
+    cloudRpc('pub_chat_get', {room, after:CH.after}).then(r => {
+      if (CH.room !== room || !r || !Array.isArray(r.lines)) return; const now = Date.now();
+      // (the lines hidden since by reports or the admin, or from a writer silenced, banned or blocked, go from the list too)
+      if (Array.isArray(r.gone) && r.gone.length){ const g = new Set(r.gone); CH.lines = CH.lines.filter(x => !g.has(x.id)); }
+      for (const x of r.lines){ if (!x || !(x.id > CH.after)) continue; CH.after = x.id;
+        CH.lines.push({id:x.id, from:String(x.from || ''), user:peerName(x.user || ''), body:String(x.body || '').slice(0, CH_MAX), me:!!x.me, at:now - (+x.age || 0) * 1000});
+        if (!x.me && (+x.age || 0) < 30) CH.unread++; }
+      CH.lines = CH.lines.filter(x => now - x.at < CH_KEEP).slice(-60);
+      if (cb) cb();
+    }).catch(() => {}).finally(() => { CH.busy = false; CH.at = Date.now(); });
+  }
+  // once a second from the pub's tick: fetch when it is time (3 s with others here or the panel open, else 10 s)
+  function chatTick(busy, cb){ if (Date.now() - CH.at >= (busy ? 3000 : 10000)) chatFetch(cb); }
+  // the newest line from a player (her id as the relay's) the last 8 s, for the bubble over her figure
+  function chatBubble(id){ const now = Date.now(); for (let i = CH.lines.length - 1; i >= 0; i--){ const x = CH.lines[i]; if (now - x.at > 8000) return ''; if (x.from === id) return x.body; } return ''; }
+  const CH_WHY = {guest:['Logg inn for å skrive i puben.', 'Sign in to write in the pub.'], name:['Velg et brukernavn under Innstillinger for å skrive i puben.', 'Choose a player name in Settings to write in the pub.'],
+    banned:['Kontoen er stengt.', 'The account is closed.'], wait:['Vent litt før du skriver igjen.', 'Wait a little before writing again.'], bad:['Meldingen kom ikke fram.', 'The message did not get through.'],
+    no:['Meldingen kom ikke fram.', 'The message did not get through.']};
+  const CH_FILTER = {word:['Meldingen har et ord som ikke er lov her.', 'The message has a word that is not allowed here.'],
+    link:['Lenker og e-postadresser er ikke lov i puben.', 'Links and e-mail addresses are not allowed in the pub.'],
+    contact:['Telefonnummer, brukernavn i andre apper og invitasjoner dit er ikke lov i puben.', 'Phone numbers, handles in other apps and invitations there are not allowed in the pub.']};
+  function chatSay(input){
+    const t = String(input && input.value || '').replace(/\s+/g, ' ').trim().slice(0, CH_MAX); if (!t || CH.sending) return;
+    if (!cloudOn()){ toast(L(...CH_WHY.guest)); return; }
+    const room = chatRoom(); if (!room) return; CH.sending = true;
+    cloudRpc('pub_say', {room, body:t}).then(r => {
+      if (r && r.ok){ if (input) input.value = ''; CH.at = 0; chatFetch(() => { if (typeof PUB3 !== 'undefined') PUB3.chatRefresh(); }); return; }
+      const why = r && r.why, w = why === 'filter' ? CH_FILTER[r.what] || CH_FILTER.word : why === 'muted' ? [L('Du kan ikke skrive i puben før ', 'You cannot write in the pub until ') + new Date(r.until).toLocaleString(S.lang === 'no' ? 'nb-NO' : 'en-GB'), ''] : CH_WHY[why] || CH_WHY.no;
+      toast(why === 'muted' ? w[0] : L(w[0], w[1]));
+    }).catch(() => toast(L(...CH_WHY.no))).finally(() => { CH.sending = false; });
+  }
+  const REP_WHY = [['Plaging', 'Bullying'], ['Stygt språk', 'Foul language'], ['Seksuelt', 'Sexual'], ['Annet', 'Other']];
+  function chatReport(id, why){
+    CH.rep = null; if (!cloudOn()) return;
+    cloudRpc('pub_chat_report', {line:id, why}).then(r => toast(r === 'ok' ? L('Takk. Meldingen er rapportert.', 'Thank you. The message is reported.') : r === 'again' ? L('Du har rapportert den før.', 'You have reported it before.') : L(...CH_WHY.no))).catch(() => toast(L(...CH_WHY.no)));
+  }
+  function chatBlock(who){
+    CH.rep = null; if (!cloudOn()) return;
+    cloudRpc('pub_block', {who, on_:true}).then(r => { if (r === 'ok'){ CH.lines = CH.lines.filter(x => x.from !== who); chatBlocksFetch(() => { if (typeof PUB3 !== 'undefined') PUB3.chatRefresh(); }); if (typeof PUB3 !== 'undefined') PUB3.chatRefresh(); toast(L('Spilleren er blokkert. Du ser ikke meldingene hennes lenger.', 'The player is blocked. You no longer see her messages.')); } else toast(L(...CH_WHY.no)); })
+      .catch(() => toast(L(...CH_WHY.no)));
+  }
+  // the players I have blocked, with «Opphev» (fetched when the panel opens)
+  function chatBlocksFetch(cb){ if (!cloudOn()) return; cloudRpc('pub_blocks', {}).then(r => { CH.blocks = Array.isArray(r) ? r : []; if (cb) cb(); }).catch(() => {}); }
+  function chatUnblock(who){ cloudRpc('pub_block', {who, on_:false}).then(() => { CH.at = 0; CH.after = 0; CH.lines = []; chatBlocksFetch(() => { if (typeof PUB3 !== 'undefined') PUB3.chatRefresh(); }); chatFetch(() => { if (typeof PUB3 !== 'undefined') PUB3.chatRefresh(); }); }).catch(() => toast(L(...CH_WHY.no))); }
+  // the panel's list (redrawn alone, so what is being written stays in the field)
+  function chatList(){
+    const now = Date.now(), ago = x => { const m = Math.round((now - x.at) / 60000); return m < 1 ? L('nå', 'now') : L(m + ' min', m + ' min'); };
+    const bl = CH.blocks && CH.blocks.length ? '<p class="pb-why">' + L('Blokkert: ', 'Blocked: ') + CH.blocks.map(b => esc(b.user || '–') + ' ' + btn('cub:' + b.who, L('Opphev', 'Unblock'))).join(' ') + '</p>' : '';
+    if (!CH.lines.length) return '<p class="pb-why">' + L('Ingen har sagt noe her de siste 15 minuttene.', 'Nobody has said anything here in the last 15 minutes.') + '</p>' + bl;
+    return bl + '<ul class="pb-chat">' + CH.lines.map(x => '<li' + (x.me ? ' class="me"' : '') + '><b>' + esc(x.me ? L('Deg', 'You') : x.user || '–') + '</b> ' + esc(x.body) + ' <small>' + ago(x) + '</small>' +
+      (!x.me && cloudOn() ? (CH.rep === x.id ? '<div class="pb-rep">' + REP_WHY.map((w, i) => btn('crw:' + x.id + ':' + i, esc(L(w[0], w[1])))).join('') + btn('cb:' + x.from, esc(L('Blokker ' + (x.user || ''), 'Block ' + (x.user || ''))), false, 'warn') + btn('crx', '✕') + '</div>'
+        : ' ' + btn('cr:' + x.id, '⚑', false, 'pb-flag')) : '') + '</li>').join('') + '</ul>';
+  }
+  function chatHtml(){
+    CH.unread = 0;
+    return '<div class="pb-chat-list">' + chatList() + '</div>' +
+      (cloudOn() ? '<div class="pb-chat-f"><input class="pb-chat-in" type="text" maxlength="' + CH_MAX + '" enterkeyhint="send" autocomplete="off" placeholder="' + esc(L('Si noe til de andre i puben …', 'Say something to the others in the pub …')) + '">' + btn('cs', L('Send', 'Send'), false, 'pri') + '</div>'
+        : '<p class="pb-why">' + L(...CH_WHY.guest) + '</p>') +
+      '<p class="pb-why">' + L('Vær grei. Del aldri telefonnummer, adresse eller brukernavn i andre apper. Trykk ⚑ for å rapportere eller blokkere. Meldingene slettes etter 30 dager.',
+        'Be kind. Never share a phone number, address or handle in other apps. Tap ⚑ to report or block. Messages are deleted after 30 days.') + '</p>';
+  }
+
   // the buttons in the pub's panels that are the social side's: true when one was handled
-  function act(q){
+  function act(q, b){
+    if (q === 'cs'){ chatSay(b && b.closest('.pb-chat-f') ? b.closest('.pb-chat-f').querySelector('.pb-chat-in') : null); return false; }
+    if (q.startsWith('cr:')){ CH.rep = +q.slice(3); return 'chat'; }
+    if (q === 'crx'){ CH.rep = null; return 'chat'; }
+    if (q.startsWith('crw:')){ const [, id, w] = q.split(':'); chatReport(+id, +w); return 'chat'; }
+    if (q.startsWith('cb:')){ chatBlock(q.slice(3)); return 'chat'; }
+    if (q.startsWith('cub:')){ chatUnblock(q.slice(4)); return 'chat'; }
     if (q.startsWith('g:')){ const [, id, k] = q.split(':'); greet(id, +k); return true; }
     if (q.startsWith('gbSign:') && typeof GBOOK !== 'undefined'){ GBOOK.sign(String(S.boat.port || ''), +q.slice(7)); return true; }   // the guestbook (ui/10m-guestbook.js)
     if (q === 'lagjoin'){ lagJoin(String(S.boat.port || '')); return true; }
@@ -238,5 +326,6 @@ const PUBSOC = (() => {
       ((d.members || []).length ? '<table class="ph-tbl"><tr><th>' + L('Båt', 'Boat') + '</th><th>kg</th></tr>' + (d.members || []).slice(0, 8).map(m => '<tr' + (m.me ? ' class="here"' : '') + '><td>' + (m.me ? L('Deg', 'You') : esc(m.user ? peerName(m.user) : L('Ukjent', 'Unknown'))) + '</td><td>' + fmt(m.kg || 0, 0) + '</td></tr>').join('') + '</table>' : '') +
       (LB.got.length ? '<p class="ph-note" style="margin-top:6px"><b>' + L('Tavla', 'The board') + '</b></p>' + lagBoardHtml(3, false) : '') + '</div>';
   }
-  return {here, whoHtml, greetFetch, lagHtml, lagFetch, lagCard, lagBoardFetch, lagLine, lagMine, quizHtml, act, enter, GREET, QUIZ, LAG_LINES, quizSet, _lg:LG, _lb:LB, _g:G};
+  return {here, whoHtml, greetFetch, lagHtml, lagFetch, lagCard, lagBoardFetch, lagLine, lagMine, quizHtml, act, enter, GREET, QUIZ, LAG_LINES, quizSet, _lg:LG, _lb:LB, _g:G,
+    chatRoom, chatFetch, chatTick, chatBubble, chatHtml, chatList, chatBlocksFetch, chatSeen(){ CH.unread = 0; }, get chatUnread(){ return CH.unread; }, _ch:CH};
 })();

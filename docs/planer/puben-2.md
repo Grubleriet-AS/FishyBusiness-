@@ -1,0 +1,123 @@
+# Puben 2: det sosiale midtpunktet (plan 02.12.2026)
+
+Status: **P0 og P2 bygd (02.–03.12.2026, Jonas' økt, grenen `ccr-85220637-dlec2d`), med chatten i puben (fritekst, Jonas 03.12.2026).** Valgene: V1 C, V2 B, V3 A, V4 A, og 03.12.2026 gjester usynlige, ingen reserve over Supabase, fritekst nå. I køen som steg 192–196; neste er 193 (P1).
+
+## Hva Jonas ba om
+
+Jonas 02.12.2026, med to skjermbilder fra Discord (spillere: «Puben har vært slik hos meg siden jeg startet og spille», «Sånn der syn har eg også hatt på pubkveld i Rørvik»):
+
+> Puben virker å være litt fucked for enkeltspillere der halve skjermen er svart. Kan du sjekke opp i dette?
+>
+> Jeg tenker også at hele pubben trenger å oppgraderes. Her er noen tanker:
+> - Folkene der inne må ha samme nye modellene som i #folk2.
+> - Vi må åpne for at spillere kan spille poker (texas hold'em) med pengene sine, ikke ekte penger. De skal kunne spille mot NPC eller ekte spillere samt se hverandre i puben med navn over figuren.
+> - QUIZ må speilvendes for nå står det ZIUQ på tavla tydeligvis.
+> - Kom gjerne med flere forslag til forbedringer som vil gjøre pubben til et sosialt midtpunkt i spillet
+
+## Hva som finnes i dag
+
+- **Rommet:** `tools/harbour/pub.py` → `src/data/pub.b64`: ett rom med lyset bakt inn i hjørnefargene med Cycles. Bartenderen, to faste gjester, tre ledige fiskere og to kortspillere er figurene fra `arbeider.py`, **bakt inn i rommets mesh** (`join([room] + figs, 'ROOM')`). De står stille.
+- **Scenen:** `ui/09b-pub.js` (`PUB3`): et eget lite WebGL 1-lerret, egne skyggeleggere, trykkpunkter fra `anchors.spots`, panelene (hjulet, bartenderen med kjentmannen, oppslagstavla, mannskapsbørsen, kortspillerne, peisen, fiskarlaget, quizen, «I kveld»).
+- **Det sosiale:** `ui/09c-pubsoc.js` (`PUBSOC`): «I kveld» lister de andre båtene i havna (`peerStates`, under 2 km), seks faste hilsener (`pub_greets`), fiskarlaget med ukemål og lapper, ukas quiz (fem spørsmål av 30, 400 kr per riktig). Ingen ser hverandre i rommet.
+- **Folk 2:** den nye figuren (`folk2.b64`, `figpose.js`, skinningen i `view3d/18-setup.js` bak `#folk2`), med garderoben. Den tegnes i 3D-visningen (`G3`), ikke i pubens eget lerret.
+- **Sanntid:** reléet (`tools/server/rt/server.mjs`) bærer bare båtposisjoner (18 byte opp, 20 ned), ingen navn og ingen rom. Navn kommer fra `pos_world` og `names` (moderert).
+- **Penger mellom spillere:** båtsalget (`listings`, `broker_ledger`) er den eneste veien spillkroner går fra én lagring til en annen i dag. Kontantene ligger i lagringen (`S.cash`), og juksesjekken (`cheat_cash`) vokter dem.
+- **Alder:** fødselsåret er frivillig og lagres bare med samtykke (`players.birth_year`, `tm_consent`); spillet vet ikke alderen til alle.
+
+## P0: feilene (bygd 02.12.2026)
+
+- **Den svarte halvdelen.** Årsaken: støyen i skyggeleggeren (`sin(dot(gl_FragCoord.xy, (12.99, 78.23))) · 43758`) i `mediump`. Apple-GPU-er (iPhone, iPad) holder `mediump` som 16-biters flyttall, og summen går over 65 504 i den øvre delen av en høy skjerm: uendelig, NaN, svart. Linja går der 12,99·x + 78,23·y = 65 504 i bildepunkter fra bunnen: på en iPhone Pro Max (860 × 1864 med dpr 2) fra 55 % av høyden til venstre til 63 % til høyre, akkurat som på begge skjermbildene. Skiltet over baren har sin egen skyggelegger og sto alene i mørket. Andre enheter (Android, PC) regner `mediump` som 32 bit og så aldri feilen. Naustet (`ui/09c-naust3d.js`) hadde samme skyggelegger og samme feil. Rettet med interleaved gradient noise på `mod(gl_FragCoord.xy, 64)` (ingen mellomverdi over 53); enhetstesten `tests/unit/dither16.test.mjs` regner støyen i 16-biters tall over 2048 × 2048 punkter (rød mot den gamle koden: 188 653 gale punkter per fil).
+- **ZIUQ.** Tavla henger på venstre vegg og vender mot +x; ordet ble lagt ut langs −y, som er venstre for den som ser på den. Rettet i `pub.py` (høyrevektoren (0, 1, 0)), og kritlinjene begynner nå fra venstre kant. Krever ny baking av rommet (rundt 15 min, `python3.11 tools/harbour/pub.py fast`).
+
+## Fasene
+
+Hver fase er én økt.
+
+### P1: Folk 2 i puben
+
+- Figurene ut av bakingen: rommet bakes uten folk (skyggene de kaster på gulv og disk bakes som en egen myk mørk flekk, så de ikke svever), og bartenderen, gjestene, de ledige og kortspillerne blir Folk 2-figurer i pubens eget lerret, hver med sitt utseende fra garderobens deler.
+- Pubens lerret får skinnprogrammet fra `view3d/18-setup.js` (samme `figpose.js`, samme `LITN_SKIN_VS`, WebGL 1 med 37 bein der enheten er trang), og et enkelt lys som stemmer med bakingen: lampene over disken, peisen (som flakker) og skumringen.
+- Stillinger og små bevegelser fra «Arkitekturen for bevegelsen» i `folk-2.md`: sittende på krakk og stol, bartenderen som tørker glass og tapper, kortspillerne som legger kort, pust, vektskift og blikk. Hendene eier ingen ting som går inn i kroppen (`folk2maal.py` som vakt).
+- **Måles på telefonen før den går ut** (CLAUDE.md: rask start og jevn bildetakt foran grafikk): ni skinnede figurer i et lite rom. Ikke gjettet: målt med `#prof` på en vanlig telefon, og med færre figurer for en enhet som ikke tåler det.
+- Filer: `tools/harbour/pub.py`, `src/data/pub.b64`, `ui/09b-pub.js`, kanskje en delt skinnmodul ut av `view3d/` (kjernemekanikk: `middels`). Tester: `pubtest` (3D), `figpose`-enhetstestene, bildeklipp av bevegelsen til `ask_gemini` med ja/nei-spørsmål.
+
+### P2: spillerne ser hverandre i puben
+
+- Hver pub er et rom (havnas id). Spilleren som går inn, får en plass (krakk ved disken, stol ved et bord) og vises for de andre i samme pub som sin egen figur fra garderoben, med navnet over (spillernavnet fra `names`, det modererte, aldri fritekst; spillere fra 13 år).
+- Veien: et lite rom-lag i reléet (`server.mjs`: bli med, gå, plass, en av de faste hilsenene/gestene: skål, vink, nikk), ingen posisjoner med tekst, samme billett som i dag. Uten relé: `pub_here` hvert 10. sekund via Supabase (ny funksjon, bare tillegg).
+- «I kveld» får de som sitter i puben øverst, så båtene i havna som før.
+- Gjester ser de andre, men vises uten navn (som i dag: gjester kan ikke sende hilsener).
+- Filer: `tools/server/rt/server.mjs`, `ui/09b-pub.js`, `ui/09c-pubsoc.js`, ny migrering (bare tillegg). Tester: `rttest` med pubrommet, to sider i samme pub.
+
+### P3: poker mot NPC
+
+- Texas hold'em ved kortbordet: motoren som rene funksjoner i `core/` (stokking med spillets frø, innsatsrunder, side-potter, håndrangering), enhetstestet mot kjente hender. NPC-ene spiller etter håndstyrke og bordets bilde, med litt bløff, ulike typer (forsiktig, løs, fisker-Kåre som aldri kaster).
+- Spillkroner med tak (V2), aldri haill, aldri noe kjøpt.
+- Kortene på bordet i 3D, hendene dine nede på skjermen; tydelige knapper (kast, sjekk, syn, høyn) på minst 48 px i tommelsonen, i begge formater.
+- Filer: ny `core/09q-poker.js`, `ui/09d-poker.js`, malen. Tester: enhetstester, en ny `pokertest.py` (LITE) i begge formater.
+
+### P4: poker mellom spillere
+
+- Bordet styres av serveren: stokking med kryptografisk tilfeldighet på serveren, hver spiller får bare sine egne kort, tidsfrist per trekk (frakobling er kast). Naturlig hjem: reléet, som alt holder spillerne åpne.
+- Oppgjøret flytter spillkroner mellom lagringer slik båtsalget gjør (en hovedbok på serveren, hentet inn i lagringen ved neste start, som `broker_ledger`). Det rører lagret spillerdata: `hoy` i `tools/ci/risiko.py`, PR til Jonas.
+- Vern mot å flytte penger mellom egne kontoer gjennom potten (chip dumping): tak per kveld, samme person ikke ved samme bord fra to kontoer, uvanlige tap mot samme motspiller til `cheat_cash`.
+- Filer: `tools/server/rt/`, ny migrering, `ui/09d-poker.js`. Tester: `sqltest`, `rttest` med et bord med to stedfortredere.
+
+### P5: puben som midtpunkt (forslagene)
+
+Ordnet etter hva som gir spilleren noe å gjøre nå, i dag og denne uka:
+
+1. **Kveldens skrøne:** ukas største fisk fra hver båt i havna (fra `recCatch`, ekte og sjekket) henger på veggen bak disken med båtnavnet; de andre kan «skåle» for den (fast gest). Status uten penger.
+2. **Spander en runde på alle:** for spillkroner, til alle som sitter i puben akkurat nå; det står i deres hilsener («Måken spanderte en runde»). Gjensidighet gjør det sosialt.
+3. **Live-quiz på fast tid:** én gang i uka (fredag kveld spilltid, likt for alle i den felles verdenen) går quizen med dem som er i puben, med spørsmålet på tavla og svarene i sanntid; den vanlige ukesquizen står som før for dem som ikke kommer.
+4. **Fiskarlagets bord lever:** lagets ukemål som stolpe på vimpelen, og medlemmene som er i puben, setter seg ved langbordet.
+5. **Havnas rekordvegg:** største fisk landet i havna denne sesongen, per art (fra `landings`).
+6. **Pila og armbrytingen** (står under «Senere» i 5.41): korte ferdighetsspill mot NPC og spillere, uten innsats.
+7. **Lyset etter tida på døgnet og årstida:** vinduene viser ikke lenger skumring midt på sommeren (en kjent svakhet).
+8. **Jukeboksen:** et stykke musikk alle i puben hører, for spillkroner.
+
+## Valgene
+
+**V1. Poker og alder.** Poker med spillkroner er «simulert pengespill». PEGI gir 18 år til spill som simulerer kasinospill uten ekte penger. Den regelen ble finjustert i februar 2025, men gjelder fortsatt for kasino og spillehaller. Spillet har 13-årsgrense, og spillkronene kan indirekte økes med ting kjøpt for ekte penger (Skippertak, Turbotrim, haill). Pengespilloven § 2 gjelder spill der deltakerne mot en innsats kan vinne «en premie av økonomisk verdi»; om spillkroner som ikke kan tas ut, er det, er ikke avklart for oss.
+- **A (anbefalt):** poker bare for innloggede som har oppgitt fødselsår og er 18 år eller eldre; andre kan se på ved bordet. *Holder spillet for 13-åringer utenfor simulert pengespill og er det forsvarlige før juristen har sett på det.*
+- **B:** poker for alle fra 13 år med gratis sjetonger per kveld (ingen spillkroner), bare ære og en toppliste.
+- **C:** poker med spillkroner for alle.
+
+**V2. Taket på innsatsen (gjelder A og C).**
+- **A (anbefalt):** høyst 5 000 kr inn per bord og kveld, og høyst 20 000 kr tapt per spilldøgn. *Puben skal ikke bli en snarvei rundt fisket eller en vei å tømme rederiet på.*
+- **B:** ingen tak, bare det du har.
+- **C:** fast innkjøp på 1 000 kr per kveld.
+
+**V3. Rekkefølgen.**
+- **A (anbefalt):** P2 (se hverandre) → P1 (Folk 2) → P3 (poker mot NPC) → P5 (punkt 1–3) → P4 (poker mellom spillere). *Det sosiale gir mest per økt, og P4 rører lagret spillerdata og er størst.*
+- **B:** P1 først, slik ønsket ble ramset opp.
+- **C:** P3 først (poker mot NPC kan bygges uten server).
+
+**V4. Navnet over figuren.**
+- **A (anbefalt):** spillernavnet fra `names` (det modererte), og båtnavnet under i mindre skrift.
+- **B:** bare båtnavnet.
+
+## Antatt eller usikkert
+
+- **Juss:** om spillkroner som ikke kan tas ut, er «økonomisk verdi» etter pengespilloven § 2, er ikke slått opp i forarbeidene eller hos Lotteritilsynet. Lovteksten bør leses på Lovdata (lov 18. mars 2022 nr. 12) før P3 bygges. *Åpent fordi: ekte penger eller juss.*
+- **PEGI** setter ikke aldersgrensen for et nettspill uten butikk-app, men den viser hvordan bransjen ser det. App-butikkene (om spillet kommer dit) har egne regler for simulerte kasinospill.
+- **Ytelsen** til ni Folk 2-figurer i puben på en vanlig telefon er ikke målt.
+- At det mørke området hos spillerne ikke hadde en annen årsak i tillegg, er ikke sett på en iPhone: linja stemmer med regnestykket på begge skjermbildene, men Jonas eller spillerne må se puben etter at rettingen er ute.
+
+## Hva planen ikke gjør
+
+- Ingen poker for ekte penger, ingen kjøp av sjetonger, ingen haill i potten.
+- ~~Ingen fritekst (chat) mellom spillere; bare de faste linjene og gestene.~~ Endret 03.12.2026: Jonas valgte «Fritekst nå» (se Status). Chatten har filter, takt, rapporter, blokkering og demping på serveren (`20261203100000_pub_chat.sql`).
+- Ingen nye handelssteder: puben selger ingenting for ekte penger.
+
+## Kilder
+
+- Lov 18. mars 2022 nr. 12 om pengespill (pengespilloven) § 2 (definisjonen, sitert fra regjeringens høringsnotat om nettpoker): https://www.regjeringen.no/contentassets/e36483a5672a41848338a296ea409198/horingsnotat-endringer-i-pengespillforskriften-nettpoker-m.m.-.pdf
+- PEGI og simulert pengespill (PEGI 18 siden 2020, Balatro-avgjørelsen februar 2025): https://www.pcgamer.com/games/card-games/balatro-finally-escapes-its-silly-18-age-rating-pegi-promises-a-more-granular-set-of-classification-criteria-for-gambling-themed-games-in-the-future , https://www.askaboutgames.com/news/pegi-rating-for-gambling-is-now-always-18
+
+## Status
+
+- 02.12.2026: P0 bygd (den svarte halvdelen i puben og naustet på Apple-GPU-er, QUIZ-tavla). Planen skrevet.
+- 02.12.2026: Jonas svarte i økta (spørsmålsverktøyet): **V1 C** («Alle, spillkroner»), **V2 B** («Ingen tak»), **V3 A** (P2 → P1 → P3 → P5 → P4), **V4 A** (spillernavn og båtnavn). Følger av V1 C og V2 B: uten tak er vernet mot å flytte penger mellom egne kontoer gjennom potten (P4) det eneste som holder pokeren fra å bli en vei rundt juksesjekken, så det bygges før P4 går ut, og den juridiske avklaringen (pengespilloven § 2, spill for 13-åringer om spillkroner som indirekte kan økes med kjøp) står åpen til Jonas har fått den. *Åpent fordi: ekte penger eller juss.* P2 venter på «kjør på».
+- 02.12.2026: P2 bygd (steg 192; Jonas: «Start neste steg»). Spillerne i samme pub ser hverandre på de ledige plassene med spillernavn og båtnavn, gjennom tilstand 11 i reléets byte, uten endring i reléet eller databasen. Gjester tegnes ikke for andre (som båtene deres), og reserven over Supabase (`pub_here`) er ikke bygd; begge kan snus (`haill-pub-og-bonus.md` 5.41). Neste: P1 (steg 193).
+- 03.12.2026 (etter kontrollen, spørsmålsverktøyet): **gjester** «Som nå, usynlig (Anbefalt)»; **reserven** «Nei, bare reléet (Anbefalt)»; **gestene**: Jonas svarte «Tenker puben må ha en fysisk chat der spillere kan snakke sammen. Hva tror du?», og da faste linjer, fritekst planlagt og fritekst nå ble lagt fram: **«Fritekst nå»**. Bygd samme dag som PR til Jonas (database og personvern, `hoy`): `pub_say`, `pub_chat_get`, rapporter, blokkering, demping og ordlista på serveren, panelet «Praten» og boblene over figurene i spillet, fanen «Pubpraten» i /admin og et utkast i personvernerklæringen. Gestene (skål, vink, nikk) er ikke bygd: chatten tar plassen deres, og en animasjon hører til P1.

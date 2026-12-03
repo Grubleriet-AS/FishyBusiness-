@@ -24,13 +24,22 @@ const PUB3 = (() => {
     'if(fl>0.5){float h=max(w.y-0.16,0.0)*3.0;w.x+=sin(uT*7.0+w.z*23.0)*0.012*h;w.z+=cos(uT*6.1+w.x*31.0)*0.012*h;w.y+=sin(uT*11.0+w.z*17.0)*0.01*h;}' +
     // the fire's share of the light (_PAINT[1]) follows its flicker
     'float f=1.0+aQ.y/255.0*(uFl-1.0);vC=aC.rgb*(fl>0.5?(0.75+0.45*uFl):f);gl_Position=uVP*w;}';
+  // the dither (±½ step) from the pixel's place, as interleaved gradient noise on the place mod 64: every step stays under 53. The hash
+  // before, sin(dot(gl_FragCoord.xy, (12.99, 78.23))) · 43758, had a dot product past 65 504 in the upper part of a tall screen, and a GPU that keeps
+  // mediump as 16-bit floats (Apple's: iPhone, iPad) gave infinity and NaN there: the room black above a slanting line from 55 % of the
+  // height on the left to 63 % on the right, the name board (its own shader) alone in the dark (players on Discord 02.12.2026)
   const FS = 'precision mediump float;varying vec3 vC;uniform float uA;' +
-    'void main(){float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5;gl_FragColor=vec4(vC+n/255.0,uA);}';
+    'void main(){vec2 q=mod(gl_FragCoord.xy,64.0);float n=fract(52.9829189*fract(dot(q,vec2(0.06711056,0.00583715))))-0.5;gl_FragColor=vec4(vC+n/255.0,uA);}';
   const VT = 'attribute vec3 aP;attribute vec2 aU;uniform mat4 uVP;varying vec2 vU;void main(){vU=aU;gl_Position=uVP*vec4(aP,1.0);}';
   const FT = 'precision mediump float;varying vec2 vU;uniform sampler2D uTex;uniform float uK;void main(){vec4 c=texture2D(uTex,vU);gl_FragColor=vec4(c.rgb*uK,c.a);}';
-  function prog(vs, fs){
+  // the other players (Puben 2 P2): the game's figure (vessel3d.js figureVB on the player's look), its colours lit by the lamps' warm
+  // light from above and in front and the fire's flicker; the room's fragment shader (FS) draws them, so the dither is the same
+  const VF = 'attribute vec3 aP;attribute vec4 aC;attribute vec3 aN;uniform mat4 uVP;uniform float uK;varying vec3 vC;' +
+    'void main(){float l=0.46+0.5*max(dot(normalize(aN),vec3(-0.27,0.82,0.5)),0.0);vC=aC.rgb*l*vec3(1.0,0.85,0.68)*uK;gl_Position=uVP*vec4(aP,1.0);}';
+  function prog(vs, fs, attrs){
     const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+    (attrs || []).forEach((a, i) => gl.bindAttribLocation(p, i, a)); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (let i = 0; i < n; i++){ const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
     return {p, u};
@@ -82,6 +91,8 @@ const PUB3 = (() => {
       if (!gl) throw new Error('no webgl');
       const pr = prog(VS, FS), pt = prog(VT, FT), M = load(); if (!M) throw new Error('no model');
       P = Object.assign(M, {pr, pt, sq:signQuad(M.A), stex:null, sname:''});
+      try { P.pf = prog(VF, FS, ['aP', 'aC', 'aN']); } catch (e){ P.pf = null; console.error('pub folk', e); }   // (without it the room as before)
+      PL.mesh.clear(); PL.seat.clear();
       return true;
     } catch (e){ failed = true; gl = null; console.error('pub 3d', e); return false; }   // (the error trap sends it: the page falls back to the flat picture)
   }
@@ -110,7 +121,7 @@ const PUB3 = (() => {
   }
   function frame(now){
     raf = on ? requestAnimationFrame(frame) : 0; if (!on || !gl || document.hidden) return;
-    const t = now / 1000, dt = Math.min(0.1, t - (tLast || t)); tLast = t;
+    const t = now / 1000, dt = Math.min(0.1, t - (tLast || t)); tLast = t; if (dt > 0){ PFT.sum += dt; PFT.n++; }
     // the canvas at the screen's size (at most 2 pixels a point)
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
     if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
@@ -127,6 +138,7 @@ const PUB3 = (() => {
     const R = P.parts.room, W = P.parts.wheel, Gp = P.parts.glass;
     drawPart(R, TS(R.t, R.s), 1);
     if (W){ const c = P.A.wheel.c; drawPart(W, mul(mul(TS(c, [1, 1, 1]), RZ(-WH.a)), TS(W.t, W.s)), 1); }
+    drawPlayers();
     // the name board, then the glass
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     if (Gp) drawPart(Gp, TS(Gp.t, Gp.s), 0.1);
@@ -142,6 +154,94 @@ const PUB3 = (() => {
   }
   const placeName = () => { const pt = portById(S.boat.port); return pt ? String(pt.place || pt.name || '').replace(/\s+(fiskemottak|mottak|fiskebruk)$/i, '') : ''; };
 
+  // ---------- the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
+  // player's name over the figure and the boat's under it) ----------
+  // Who: the players the relay says are in this pub (ui/10h-world.js rtPubIds; the state byte 11 a game sends while its pub is open).
+  // Where: the free seats, in pub.py's frame (x, y into the room, z up; the game's x, z, -y): the stool left of the player's, the third
+  // chair at the cards, the fiskarlag's benches, the fourth chair at the crew's table. A player keeps the seat she got while she stays;
+  // a new one takes the first that is free. At most eight are drawn (nine seats). The name is the one the database gives with her boat
+  // (pos_world: the player's name as the leaderboards, never free text), and with none yet only the figure stands there.
+  const PL = {ids:[], seat:new Map(), mesh:new Map(), lab:new Map(), who:new Map(), cap:0, slow:0};
+  const SEATS = (() => {
+    const out = [[-1.2, 5.53, 0.81, 0]];   // the stool: facing the bar
+    const at = (cx, cy, r, a, z) => { const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a); return [x, y, z, Math.atan2(-(cx - x), cy - y)]; };
+    out.push(at(3.7, 2.9, 0.72, Math.PI / 2 + 0.3, 0.47));   // the cards
+    for (const [x, y] of [[0.15, 1.02], [1.25, 2.38], [1.25, 1.02], [0.15, 2.38], [0.7, 1.02], [0.7, 2.38]]) out.push([x, y, 0.45, y < 1.7 ? 0 : Math.PI]);   // the benches
+    out.push(at(-3.3, 2.5, 0.78, Math.PI * 5 / 4, 0.47));   // the crew's table
+    return out;
+  })();
+  // at most eight, fewer on a device the 3D view has stepped down (its level, QUAL in view3d/00-head.js: 3 at low, 5 at mid); and two
+  // fewer each time the pub's own frames have been slower than 28 a second for 3 s with players in it (down to two), so a phone that
+  // cannot carry them draws fewer, not every phone (CLAUDE.md: rask start og jevn bildetakt foran tung grafikk)
+  const PL_MAX = 8;
+  function playersCap(){
+    if (!PL.cap){ let q = null; try { q = typeof G3 !== 'undefined' && G3.quality ? G3.quality() : null; } catch (e){ q = null; } PL.cap = q && q.lvl === 0 ? 3 : q && q.lvl === 1 ? 5 : PL_MAX; }
+    if (PL.ids.length && PFT.n >= 20){ PL.slow = PFT.sum / PFT.n > 1 / 28 ? PL.slow + 1 : 0; if (PL.slow >= 3 && PL.cap > 2){ PL.cap = Math.max(2, PL.cap - 2); PL.slow = 0; } }
+    PFT.sum = 0; PFT.n = 0;
+    return PL.cap;
+  }
+  const PFT = {sum:0, n:0};   // the pub's frame times since the last tick
+  function playersSync(){
+    const pt = portById(S.boat.port), ids = typeof rtPubIds === 'function' ? rtPubIds(pt).slice(0, playersCap()) : [];
+    for (const id of [...PL.seat.keys()]) if (!ids.includes(id)) PL.seat.delete(id);
+    for (const id of ids) if (!PL.seat.has(id)){ const used = new Set(PL.seat.values()), k = SEATS.findIndex((_, i) => !used.has(i)); if (k >= 0) PL.seat.set(id, k); }
+    PL.ids = ids.filter(id => PL.seat.has(id));
+    PL.who.clear(); for (const id of PL.ids) PL.who.set(id, playerOf(id));   // (once a second, not every frame)
+  }
+  // her name, boat and look from the database's list (PEERS, ui/10h-world.js worldTick); a look not known becomes one from her id
+  function playerOf(id){
+    const q = typeof PEERS !== 'undefined' ? PEERS.find(e => e.id === id) : null;
+    let look = q && q.lk && typeof lookFromKey === 'function' ? lookFromKey(q.lk) : null;
+    if (!look && typeof lookFromSeed === 'function'){ const r = lookRng(lookHash('pub|' + id)); look = lookFromSeed('pub|' + id, r() < 0.3 ? 'f' : 'm', 25 + Math.floor(r() * 35), 'quay'); }
+    return {user:q && q.user ? peerName(q.user).slice(0, 20) : '', boat:q && q.boat ? peerName(q.boat) : '', look, lk:q && q.lk || ''};
+  }
+  // her figure in the room's frame: built once for her look and seat, turned and moved on the CPU into one buffer
+  function playerMesh(id, k, who){
+    const key = k + '|' + (who.lk || 'seed'), old = PL.mesh.get(id); if (old && old.key === key) return old;
+    if (old) for (const b of old.b) gl.deleteBuffer(b);
+    if (typeof VB !== 'function' || typeof figureVB !== 'function' || (typeof glbHas === 'function' && !glbHas('worker'))) return null;
+    const B = VB(); figureVB(B, 0, 0, 0, true, null, who.look);
+    const [sx, sy, sz, h] = SEATS[k], c = Math.cos(h), sn = Math.sin(h), n = B.p.length / 3, p = new Float32Array(n * 3), nn = new Float32Array(n * 3);
+    // (the figure faces -z; turned by h about the up axis, so pub.py's heading h faces the same way: x' = x c + z s, z' = -x s + z c)
+    for (let i = 0; i < n; i++){
+      const x = B.p[i * 3], y = B.p[i * 3 + 1], z = B.p[i * 3 + 2], a = B.n[i * 3], b = B.n[i * 3 + 1], d = B.n[i * 3 + 2];
+      p[i * 3] = sx + x * c + z * sn; p[i * 3 + 1] = sz - 0.36 + y; p[i * 3 + 2] = -sy - x * sn + z * c;   // (seated: the hips 0.46 over the feet's level, pub.py's 0.1 over the seat)
+      nn[i * 3] = a * c + d * sn; nn[i * 3 + 1] = b; nn[i * 3 + 2] = -a * sn + d * c;
+    }
+    const up = a => { const o = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); return o; };
+    const M = {key, n, b:[up(p), up(new Float32Array(B.c)), up(nn)], head:[sx, sz + 1.05, -sy]};
+    PL.mesh.set(id, M); return M;
+  }
+  function drawPlayers(){
+    for (const [id, M] of PL.mesh) if (!PL.seat.has(id)){ for (const b of M.b) gl.deleteBuffer(b); PL.mesh.delete(id); }
+    if (!P.pf || !PL.ids.length) return;
+    const f = P.pf; gl.useProgram(f.p); gl.uniformMatrix4fv(f.u.uVP, false, VP); gl.uniform1f(f.u.uK, 0.86 + 0.08 * flick); gl.uniform1f(f.u.uA, 1);
+    gl.enableVertexAttribArray(2);
+    for (const id of PL.ids){
+      const who = PL.who.get(id); if (!who) continue; const M = playerMesh(id, PL.seat.get(id), who); if (!M) continue;
+      gl.bindBuffer(gl.ARRAY_BUFFER, M.b[0]); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, M.b[1]); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, M.b[2]); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, M.n);
+    }
+    gl.useProgram(P.pr.p);   // (the room's program again for the glass and the board)
+  }
+  const txt0 = who => !!(who.user || who.boat);
+  // the name over the figure and the boat under it; a tap opens «I kveld», where she can be greeted
+  function playerLabels(lay){
+    for (const [id, b] of PL.lab) if (!PL.ids.includes(id)){ b.remove(); PL.lab.delete(id); }
+    for (const id of PL.ids){
+      const M = PL.mesh.get(id), who = PL.who.get(id); if (!M || !who) continue;
+      let b = PL.lab.get(id);
+      if (!b){ b = document.createElement('button'); b.className = 'pb-pl'; b.dataset.s = 'who'; b.dataset.p = id; lay.appendChild(b); PL.lab.set(id, b); }
+      const say = PUBSOC.chatBubble(id);   // (what she said the last 8 s, as a bubble over the name)
+      const txt = (who.user ? '<b>' + esc(who.user) + '</b>' : '') + (who.boat ? '<small>«' + esc(who.boat) + '»</small>' : '') + (say && txt0(who) ? '<span class="pb-say">' + esc(say) + '</span>' : '');
+      if (b.dataset.t !== txt){ b.innerHTML = txt; b.dataset.t = txt; }
+      const s = project(M.head), vis = !!txt && s && s[0] > -60 && s[0] < cv.clientWidth + 60 && s[1] > 30 && s[1] < cv.clientHeight - 20;
+      b.style.display = vis && !panelKey ? '' : 'none'; if (vis) b.style.transform = 'translate(' + Math.round(s[0]) + 'px,' + Math.round(s[1]) + 'px) translate(-50%,-100%)';
+    }
+  }
+
   // ---------- what can be tapped ----------
   const SPOTS = {wheel:['Lykkehjulet', 'The wheel'], bartender:['Bartenderen', 'The bartender'], board:['Oppslagstavla', 'Notice board'], crew:['Ledige folk', 'Hands for hire'],
     lag:['Fiskarlaget', 'The fishing club'], quiz:['Ukas quiz', 'This week\'s quiz'], cards:['Kortspillerne', 'The card players'], fire:['Peisen', 'The fireplace'], door:['Gå ut', 'Leave']};
@@ -149,6 +249,7 @@ const PUB3 = (() => {
     if (w <= 0.05) return null; return [(x / w * 0.5 + 0.5) * cv.clientWidth, (0.5 - y / w * 0.5) * cv.clientHeight]; }
   function labels(){
     const lay = el.querySelector('.pb-lab'); if (!lay) return;
+    playerLabels(lay);
     for (const [k, c, r] of P.A.spots || []){
       let b = lay.querySelector('[data-s="' + k + '"]');
       if (!b){ b = document.createElement('button'); b.dataset.s = k; b.textContent = L(...SPOTS[k] || [k, k]); lay.appendChild(b); }
@@ -175,7 +276,7 @@ const PUB3 = (() => {
     pn.innerHTML = '<div class="pb-ph"><b>' + esc(L(...(SPOTS[key] || PANEL_T[key] || [key, key]))) + '</b><button data-q="x" aria-label="' + L('Lukk', 'Close') + '">✕</button></div><div class="pb-pb">' + html + '</div>';
     pn.hidden = false;
   }
-  const PANEL_T = {who:['I kveld', 'Tonight']};
+  const PANEL_T = {who:['I kveld', 'Tonight'], chat:['Praten', 'Chat']};
   const H_ = () => S.t / 60;
   const ev = () => pubEvening(H_());
   function openSpot(k){
@@ -197,7 +298,9 @@ const PUB3 = (() => {
     quiz(){ panel('quiz', PUBSOC.quizHtml()); },
     cards(){ const st = lorePub(); panel('cards', '<p>' + esc(st ? st[S.lang === 'no' ? 0 : 1] : L('De er midt i en runde og vil ikke forstyrres.', 'They are in the middle of a hand and will not be disturbed.')) + '</p><p class="pb-why">' + L('Den ene ser opp: «Sett dæ ned en anna kveld, så ska du få være med.»', 'One of them looks up: «Sit down another evening, and you can join in.»') + '</p>'); },
     fire(){ const st = lorePub(); panel('fire', '<p>' + L('Du varmer hendene ved peisen. ', 'You warm your hands at the fire. ') + (st ? esc(st[S.lang === 'no' ? 0 : 1]) : '') + '</p>'); },
-    who(){ panel('who', PUBSOC.whoHtml()); PUBSOC.greetFetch(() => { if (panelKey === 'who') PANELS.who(); }); }
+    who(){ panel('who', PUBSOC.whoHtml()); PUBSOC.greetFetch(() => { if (panelKey === 'who') PANELS.who(); }); },
+    // the chat (ui/09c-pubsoc.js CH): the list redrawn alone as lines come, so what is being written stays in the field
+    chat(){ panel('chat', PUBSOC.chatHtml()); chatRefresh(); PUBSOC.chatFetch(chatRefresh); PUBSOC.chatBlocksFetch(chatRefresh); }
   };
   // (HS4 11.11.2026: with the cloud the wheel is drawn on the server, PUBW.round; no round came of it: its words in the panel)
   async function spin(){
@@ -210,6 +313,10 @@ const PUB3 = (() => {
     // look at the wheel while it turns, a little low so it stands above the panel
     turnTo('wheel', 0.2);
     PANELS.wheel(); renderTop();
+  }
+  function chatRefresh(){
+    if (panelKey === 'chat'){ const l = el.querySelector('.pb-chat-list'); if (l){ const end = l.scrollHeight - l.scrollTop - l.clientHeight < 40; l.innerHTML = PUBSOC.chatList(); if (end) l.scrollTop = l.scrollHeight; } PUBSOC.chatSeen(); }
+    renderTop();
   }
   // the camera turns smoothly to a spot
   function turnTo(k, low){
@@ -316,18 +423,19 @@ const PUB3 = (() => {
     if (!el) return; const t = el.querySelector('.pb-t'), H = H_();
     if (t) t.innerHTML = esc(L('Puben i ', 'The pub in ') + (placeName() || '')) + '<small>' + esc(clockStr(H)) + ' · ' + esc(kr(S.cash)) + '</small>';
     const w = el.querySelector('[data-q="who"]'); if (w){ const n = PUBSOC.here().length; w.textContent = '👥 ' + (n ? L(n + ' her i kveld', n + ' here tonight') : L('I kveld', 'Tonight')); }
+    const c = el.querySelector('[data-q="chat"]'); if (c){ const u = panelKey === 'chat' ? 0 : PUBSOC.chatUnread; c.textContent = '💬' + (u ? ' ' + Math.min(u, 99) : ''); c.classList.toggle('new', !!u); c.setAttribute('aria-label', L('Praten', 'Chat') + (u ? ' (' + u + ')' : '')); }
   }
   const clockStr = H => { const m = Math.floor(((H % 24) + 24) % 24 * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   // once a second: the clock, and out at closing time or if the boat is gone
   function tick(){
-    renderTop();
+    playersSync(); renderTop(); PUBSOC.chatTick(PL.ids.length > 0 || panelKey === 'chat', chatRefresh);
     if (S.boat.status !== 'port' || !pubOpen(H_())){ toast(L('Bartenderen roper siste runde. Puben stenger.', 'The bartender calls last orders. The pub closes.')); close(); }
   }
 
   // ---------- open and close ----------
   function build(){
     el = document.createElement('div'); el.id = 'pub3'; el.hidden = true;
-    el.innerHTML = '<canvas></canvas><div class="pb-lab"></div><div class="pb-top"><div class="pb-t"></div><button data-q="who">👥</button><button data-q="out">' + L('Gå ut', 'Leave') + '</button></div>' +
+    el.innerHTML = '<canvas></canvas><div class="pb-lab"></div><div class="pb-top"><div class="pb-t"></div><button data-q="who">👥</button><button data-q="chat" aria-label="Praten">💬</button><button data-q="out">' + L('Gå ut', 'Leave') + '</button></div>' +
       '<div class="pb-hint">' + L('Dra for å se deg rundt. Trykk på det du vil.', 'Drag to look around. Tap what you like.') + '</div><div class="pb-panel" hidden></div>';
     document.getElementById('mapwrap').appendChild(el); cv = el.querySelector('canvas');
     // the context lost (klynge:b26b3468): on phones the browser takes it back when the page is hidden or the GPU is short of memory,
@@ -345,10 +453,12 @@ const PUB3 = (() => {
     el.addEventListener('click', e => {
       const s = e.target.closest('.pb-lab [data-s]'); if (s){ openSpot(s.dataset.s); return; }
       const b = e.target.closest('[data-q]'); if (!b || b.disabled) return; const q = b.dataset.q;
-      if (q === 'out') close(); else if (q === 'x') panel(null); else if (q === 'who') PANELS.who(); else if (q === 'spin') spin(); else if (q === 'round') crewRound(); else if (q.startsWith('kjent:')) kjentBuy(q.slice(6));
+      if (q === 'out') close(); else if (q === 'x') panel(null); else if (q === 'who') PANELS.who(); else if (q === 'chat') PANELS.chat(); else if (q === 'spin') spin(); else if (q === 'round') crewRound(); else if (q.startsWith('kjent:')) kjentBuy(q.slice(6));
       else if (q.startsWith('o:')){ const a = q.slice(2); if (PHONE.DRAWER && PHONE.DRAWER.has(a)) PHONE.open(a); else { PHONE.show(true); PHONE.open(a); } }
-      else if (PUBSOC.act(q, b)){ if (panelKey && PANELS[panelKey]) PANELS[panelKey](); renderTop(); }
+      else { const r = PUBSOC.act(q, b); if (r === 'chat') chatRefresh(); else if (r){ if (panelKey && PANELS[panelKey]) PANELS[panelKey](); renderTop(); } }
     });
+    // Enter in the chat's field sends it
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('pb-chat-in')){ e.preventDefault(); PUBSOC.act('cs', e.target); } });
   }
   function open(){
     if (!el) build();
@@ -367,5 +477,5 @@ const PUB3 = (() => {
     if (typeof renderActs === 'function') renderActs();
   }
   return {open, close, isOpen:() => on, get panel(){ return panelKey; }, refresh(){ if (on && panelKey && PANELS[panelKey]) PANELS[panelKey](); }, openSpot, spin, get wheelA(){ return WH.a; }, get busy(){ return WH.busy; }, look(y, p){ cam.yaw = y; cam.pitch = p; },
-    get anchors(){ return P ? P.A : null; }, kjentFind, get cam(){ return cam; }, project:c => VP ? project(c) : null};
+    get anchors(){ return P ? P.A : null; }, kjentFind, get playerCap(){ return PL.cap; }, chatRefresh, get players(){ return PL.ids.map(id => ({id, seat:PL.seat.get(id), mesh:!!PL.mesh.get(id), head:PL.mesh.get(id) ? PL.mesh.get(id).head : null, tris:PL.mesh.get(id) ? PL.mesh.get(id).n / 3 : 0, label:(PL.lab.get(id) || {}).textContent || ''})); }, seats:SEATS, get cam(){ return cam; }, project:c => VP ? project(c) : null};
 })();

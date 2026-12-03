@@ -2,6 +2,18 @@
   const PATCH = [
     ['innlogging-021226', '02.12.2026', 'Innloggingen', 'Signing in', [
        ['Går innloggingen ut mens du spiller, sier spillet fra med en gang og lar deg logge inn igjen. Spillet på enheten blir med og lagres på kontoen når du er logget inn.', 'If your sign-in runs out while you play, the game says so at once and lets you sign in again. The game on the device comes along and is saved to your account once you are signed in.']
+    ['pub-prat-031226', '03.12.2026', 'Praten i puben', 'Chat in the pub', [
+       ['Puben har fått en prat. Trykk 💬 for å skrive til de andre i puben. Det du skriver, vises som en boble over figuren din for dem som sitter der.', 'The pub has a chat. Tap 💬 to write to the others in the pub. What you write shows as a bubble over your figure for those sitting there.'],
+       ['Trykk ⚑ ved en melding for å rapportere den eller blokkere den som skrev. Del aldri telefonnummer eller brukernavn i andre apper.', 'Tap ⚑ by a message to report it or block whoever wrote it. Never share phone numbers or handles in other apps.']
+    ]],
+    ['pub-folk-021226', '02.12.2026', 'Spillerne i puben', 'Players in the pub', [
+       ['Andre spillere som er i puben samtidig med deg, sitter nå der inne, med navnet over seg og båtnavnet under. Trykk på navnet for å hilse.', 'Other players in the pub at the same time as you now sit in there, with their name above them and their boat\'s name below. Tap the name to greet them.'],
+       ['«I kveld» viser dem som sitter i puben øverst.', '«Tonight» lists those sitting in the pub first.']
+    ]],
+    ['pub-svart-021226', '02.12.2026', 'Puben, naustet og skiltene', 'The pub, the boathouse and the signs', [
+       ['På iPhone og iPad var den øvre delen av puben og naustet svart. Nå ser du hele rommet.', 'On iPhone and iPad the upper part of the pub and the boathouse was black. Now you see the whole room.'],
+       ['Quiztavla på puben står ikke lenger speilvendt.', 'The quiz board in the pub is no longer mirrored.'],
+       ['På iPhone og iPad fikk skilt, flagg og bøyer langt unna tåkas farge. Nå ser du dem som de er.', 'On iPhone and iPad far-off signs, flags and buoys took on the colour of the fog. Now you see them as they are.']
     ]],
     ['hummer-031226', '03.12.2026', 'Hummer i teinene', 'Lobster in the pots', [
        ['Hummeren er kommet i spillet. I sesongen og der den finnes, har Sett ut et nytt valg for krabbeteinene: «for hummer». Da får teinene fluktåpninger på 60 mm, så hummeren blir i teina. Første gang blir båten meldt på hummerfisket og får et deltakernummer.', 'The lobster is in the game. In the season and where it lives, Set has a new choice for the crab pots: «for lobster». The pots then get escape vents of 60 mm, so the lobster stays in the pot. The first time, the boat is signed up for the lobster fishery and gets a participant number.'],
