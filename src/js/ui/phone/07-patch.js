@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['landfast-031226', '03.12.2026', 'Løs fra land', 'Free of the land', [
+       ['Ble båten liggende med midten et par meter inn på land, for eksempel etter et støt mot en flytebrygge ved stranda, sa Autonav «Fant ingen rute dit» og båten kom ikke løs. Nå går Autonav ut til vannet like ved og videre derfra.', 'If the boat was left with her middle a few metres on land, for instance after a knock against a floating dock by the shore, Autonav said «Found no route there» and she could not get free. Now Autonav goes out to the water close by and on from there.'],
+    ]],
     ['radar-boyer-021226', '02.12.2026', 'Redskapet på radaren', 'Your gear on the radar', [
        ['Bøyestengene på ditt eget redskap har radarreflektor og står som små ekko i radarbildet, også i tåke og mørke: kuppelen ser dem rundt 1,7 nm unna, den åpne antennen rundt 2,3 nm, kortere i grov sjø.', 'The pole buoys on your own gear have radar reflectors and show as small echoes on the radar picture, also in fog and darkness: the dome sees them about 1.7 nm off, the open array about 2.3 nm, less in a rough sea.'],
        ['Redskap som slipper i storm, driver nå bort fra der det sto. Med radar kan du lete det opp og trekke det i rundt to døgn før bøyestengene går under. Uten radar er det tapt som før.', 'Gear that breaks loose in a storm now drifts away from where it stood. With a radar you can find it and haul it for about two days before the pole buoys go under. Without a radar it is lost as before.']]],
