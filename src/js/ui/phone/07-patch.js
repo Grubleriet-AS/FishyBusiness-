@@ -2,6 +2,7 @@
   const PATCH = [
     ['innlogging-021226', '02.12.2026', 'Innloggingen', 'Signing in', [
        ['Går innloggingen ut mens du spiller, sier spillet fra med en gang og lar deg logge inn igjen. Spillet på enheten blir med og lagres på kontoen når du er logget inn.', 'If your sign-in runs out while you play, the game says so at once and lets you sign in again. The game on the device comes along and is saved to your account once you are signed in.']
+    ]],
     ['pub-prat-031226', '03.12.2026', 'Praten i puben', 'Chat in the pub', [
        ['Puben har fått en prat. Trykk 💬 for å skrive til de andre i puben. Det du skriver, vises som en boble over figuren din for dem som sitter der.', 'The pub has a chat. Tap 💬 to write to the others in the pub. What you write shows as a bubble over your figure for those sitting there.'],
        ['Trykk ⚑ ved en melding for å rapportere den eller blokkere den som skrev. Del aldri telefonnummer eller brukernavn i andre apper.', 'Tap ⚑ by a message to report it or block whoever wrote it. Never share phone numbers or handles in other apps.']
@@ -14,6 +15,7 @@
        ['På iPhone og iPad var den øvre delen av puben og naustet svart. Nå ser du hele rommet.', 'On iPhone and iPad the upper part of the pub and the boathouse was black. Now you see the whole room.'],
        ['Quiztavla på puben står ikke lenger speilvendt.', 'The quiz board in the pub is no longer mirrored.'],
        ['På iPhone og iPad fikk skilt, flagg og bøyer langt unna tåkas farge. Nå ser du dem som de er.', 'On iPhone and iPad far-off signs, flags and buoys took on the colour of the fog. Now you see them as they are.']
+    ]],
     ['landfast-031226', '03.12.2026', 'Løs fra land', 'Free of the land', [
        ['Ble båten liggende med midten et par meter inn på land, for eksempel etter et støt mot en flytebrygge ved stranda, sa Autonav «Fant ingen rute dit» og båten kom ikke løs. Nå går Autonav ut til vannet like ved og videre derfra.', 'If the boat was left with her middle a few metres on land, for instance after a knock against a floating dock by the shore, Autonav said «Found no route there» and she could not get free. Now Autonav goes out to the water close by and on from there.'],
     ]],

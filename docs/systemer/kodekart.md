@@ -18,7 +18,7 @@ THE ERROR TRAP (02.11.2026; Jonas: «det viktigste er at vi klarer å fange opp 
   - 60 `natP(lat, lon)`
   - 61 `natLL(p)`
 
-## `src/js/core/01-world.js` (640 linjer)
+## `src/js/core/01-world.js` (644 linjer)
 
   - 21 `calMigrate(o)`
 - **67** one clock for everyone (05.10.2026, the shared world V1)
@@ -31,46 +31,46 @@ THE ERROR TRAP (02.11.2026; Jonas: «det viktigste er at vi klarer å fange opp 
   - 160 `dcCellFar(p)`
   - 167 `b64bytes(s)`
   - 168 `varints(b)`
-  - 176 `loadFine()`
-  - 184 `loadRoads()`
-  - 200 `inHarbour(p)`
-  - 207 `legHazard(a, c, sd)`
-  - 220 `legHazardMemo(a, c, sd)`
-  - 225 `draftHazards()`
-  - 240 `legReady(a, c)`
-- **248** THE NAMES OF THE FISHING GROUNDS IN THE TEXTS (Ø14 F3 of docs/planer/fangstfelt.md, 11.11.2026)
-  - 268 `feltNameAt(p, lim = 1.5 * NM)`
-  - 281 `placeAt(p)`
-  - 290 `feltNear(p, R)`
-  - 301 `feltLawful(sp, p, H)`
-  - 304 `nearestPlace(p)`
-  - 310 `groundCheck(a, c, sq = 0)`
-  - 349 `runAground(p)`
-  - 378 `rocksNear(a, b, r)`
-  - 388 `rocksIn(x0, y0, x1, y1)`
-  - 396 `rocksAlong(a, b, r)`
-  - 410 `coastDist(p)`
-  - 411 `coastDistFar(p)`
-  - 417 `decodeContours()`
-  - 426 `isLand(p)`
-  - 432 `landNat0(p)`
-  - 439 `isLandHarbour(p)`
-  - 444 `isLandFar(p)`
-  - 450 `isLandUI(p)`
-  - 456 `inHarbourPocket(p)`
-  - 462 `harbourNear(x, z)`
-  - 468 `qPockets()`
-  - 469 `pocketHit(US, QS, x, z)`
-  - 476 `pocketsIn(x0, y0, x1, y1)`
-  - 485 `legClear(a, b)`
-  - 499 `legClearMemo(a, b)`
-  - 530 `portLabel(p)`
-- **546** the harbour unit (02.10.2026)
-  - 587 `fillOut(U, lx, lz)`
-  - 600 `onUnitGround(p)`
-  - 607 `unitCovers(x, z, m)`
-  - 615 `bridgeUnderUnit(br, extra)`
-  - 620 `portApproach(pt)`
+  - 178 `loadFine()`
+  - 187 `loadRoads()`
+  - 204 `inHarbour(p)`
+  - 211 `legHazard(a, c, sd)`
+  - 224 `legHazardMemo(a, c, sd)`
+  - 229 `draftHazards()`
+  - 244 `legReady(a, c)`
+- **252** THE NAMES OF THE FISHING GROUNDS IN THE TEXTS (Ø14 F3 of docs/planer/fangstfelt.md, 11.11.2026)
+  - 272 `feltNameAt(p, lim = 1.5 * NM)`
+  - 285 `placeAt(p)`
+  - 294 `feltNear(p, R)`
+  - 305 `feltLawful(sp, p, H)`
+  - 308 `nearestPlace(p)`
+  - 314 `groundCheck(a, c, sq = 0)`
+  - 353 `runAground(p)`
+  - 382 `rocksNear(a, b, r)`
+  - 392 `rocksIn(x0, y0, x1, y1)`
+  - 400 `rocksAlong(a, b, r)`
+  - 414 `coastDist(p)`
+  - 415 `coastDistFar(p)`
+  - 421 `decodeContours()`
+  - 430 `isLand(p)`
+  - 436 `landNat0(p)`
+  - 443 `isLandHarbour(p)`
+  - 448 `isLandFar(p)`
+  - 454 `isLandUI(p)`
+  - 460 `inHarbourPocket(p)`
+  - 466 `harbourNear(x, z)`
+  - 472 `qPockets()`
+  - 473 `pocketHit(US, QS, x, z)`
+  - 480 `pocketsIn(x0, y0, x1, y1)`
+  - 489 `legClear(a, b)`
+  - 503 `legClearMemo(a, b)`
+  - 534 `portLabel(p)`
+- **550** the harbour unit (02.10.2026)
+  - 591 `fillOut(U, lx, lz)`
+  - 604 `onUnitGround(p)`
+  - 611 `unitCovers(x, z, m)`
+  - 619 `bridgeUnderUnit(br, extra)`
+  - 624 `portApproach(pt)`
 
 ## `src/js/core/01b-mapdata.js` (334 linjer)
 
@@ -2645,7 +2645,7 @@ MANUAL HELM (the user's wish 03.10.2026)
   - 63 `helmCast()`
   - 69 `helmCastDone(pid, kind)`
 
-## `src/js/core/16b-dyn.js` (1161 linjer)
+## `src/js/core/16b-dyn.js` (1167 linjer)
 
 HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
 
@@ -2715,19 +2715,19 @@ HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
   - 751 `landSail(pl, b)`
   - 769 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
   - 828 `dynHandsPast(T, pl, L)`
-  - 839 `dynHandsOn(pl)`
-  - 841 `dynHands(T, k)`
-  - 847 `dynTight(T, c)`
-  - 861 `dynLineAt(T, s)`
-  - 867 `dynSeg(T, s)`
-  - 868 `dynSegHd(T, i)`
-  - 869 `dynLineProj(T, x, z, s0, back = 30)`
-  - 879 `dynLineHd(T, s, r0)`
-  - 886 `dynGroundAhead(T, s, look)`
-  - 902 `dynAvoid(d, P)`
-- **928** the autopilot
-  - 929 `dynAuto(d, dtG)`
-  - 1160 `dynTrackView()`
+  - 845 `dynHandsOn(pl)`
+  - 847 `dynHands(T, k)`
+  - 853 `dynTight(T, c)`
+  - 867 `dynLineAt(T, s)`
+  - 873 `dynSeg(T, s)`
+  - 874 `dynSegHd(T, i)`
+  - 875 `dynLineProj(T, x, z, s0, back = 30)`
+  - 885 `dynLineHd(T, s, r0)`
+  - 892 `dynGroundAhead(T, s, look)`
+  - 908 `dynAvoid(d, P)`
+- **934** the autopilot
+  - 935 `dynAuto(d, dtG)`
+  - 1166 `dynTrackView()`
 
 ## `src/js/core/16e-anvtreff.js` (60 linjer)
 
@@ -3030,7 +3030,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 880 `portByLabel(pt)`
   - 885 `addWaypoint(pt)`
 
-## `src/js/ui/03b-route.js` (379 linjer)
+## `src/js/ui/03b-route.js` (388 linjer)
 
 ---------- the route editor: waypoint names, a timeline for the list, undo and redo, moving and inserting points ----------
 
@@ -3062,15 +3062,15 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
 - **155** «Autonav» (the button in the chart plotter, and the dock's Auto-nav): the next tap on the chart is where to go, and the route
   - 158 `leiaArm(on)`
   - 168 `draftWay(start, goal, aPort, gPort, atN, port, nt)`
-  - 213 `leiaTo(pt, buoy, act)`
-  - 272 `deepNear(p, maxKm)`
-  - 284 `draftToLeia()`
-  - 303 `leiaStops()`
-  - 308 `leiaCompare()`
-- **325** the sea along the route (Ø8, 06.11.2026): the wave height on each leg at the minute the boat is there, as the local forecast gives it
-  - 333 `draftSea(tl)`
-  - 352 `routeSeaWatch()`
-  - 357 `routeSeaDraw()`
+  - 222 `leiaTo(pt, buoy, act)`
+  - 281 `deepNear(p, maxKm)`
+  - 293 `draftToLeia()`
+  - 312 `leiaStops()`
+  - 317 `leiaCompare()`
+- **334** the sea along the route (Ø8, 06.11.2026): the wave height on each leg at the minute the boat is there, as the local forecast gives it
+  - 342 `draftSea(tl)`
+  - 361 `routeSeaWatch()`
+  - 366 `routeSeaDraw()`
 
 ## `src/js/ui/03g-planmap.js` (71 linjer)
 
@@ -3326,12 +3326,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1933 linjer)
+## `src/js/ui/phone/07-patch.js` (1951 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1921 `patch()`
+  - 1939 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3776,7 +3776,7 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **63** the little renderer
 
-## `src/js/ui/08-actions.js` (534 linjer)
+## `src/js/ui/08-actions.js` (535 linjer)
 
 actions
 
@@ -3797,18 +3797,18 @@ actions
   - 348 `awayEnd()`
   - 349 `showAway(A)`
 - **411** time
-  - 420 `playMinutes(n, away, ms)`
-  - 424 `catchUp(realMs, ms)`
-  - 436 `tick()`
-  - 473 `deliverOrder()`
-- **483** chrome
-  - 484 `applyLang()`
-- **497** screens: full-screen 3D, or the chart plotter for route planning
-  - 498 `setBodyView(v3d)`
-  - 504 `openPlotter()`
-  - 509 `plotSetRender()`
-  - 513 `plotSetOpen(on)`
-  - 526 `kinoUi()`
+  - 421 `playMinutes(n, away, ms)`
+  - 425 `catchUp(realMs, ms)`
+  - 437 `tick()`
+  - 474 `deliverOrder()`
+- **484** chrome
+  - 485 `applyLang()`
+- **498** screens: full-screen 3D, or the chart plotter for route planning
+  - 499 `setBodyView(v3d)`
+  - 505 `openPlotter()`
+  - 510 `plotSetRender()`
+  - 514 `plotSetOpen(on)`
+  - 527 `kinoUi()`
 
 ## `src/js/ui/08b-letter.js` (127 linjer)
 
@@ -3839,44 +3839,46 @@ actions
 
 - **1** fishing by hand: jig, strike on the bite, reel without snapping the line
 
-## `src/js/ui/09b-pub.js` (372 linjer)
+## `src/js/ui/09b-pub.js` (482 linjer)
 
 ---------- the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026) ----------
 
 - **1** the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026)
 - **15** the model: the GLB as it is (positions as 16-bit, colours as bytes), straight into the GPU
-- **89** matrices (column-major)
-- **101** a frame
-- **145** what can be tapped
-- **171** the panels
-- **223** the bartender: the evening's talk in the place's dialect, and a round for the crew
-- **248** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
-- **296** the notice board: Kystposten, the week's best, the trips
-- **307** the round table: the hands looking for a berth (the crew exchange)
-- **314** the top bar
-- **327** open and close
+- **100** matrices (column-major)
+- **112** a frame
+- **157** the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
+- **245** what can be tapped
+- **272** the panels
+- **330** the bartender: the evening's talk in the place's dialect, and a round for the crew
+- **355** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
+- **403** the notice board: Kystposten, the week's best, the trips
+- **414** the round table: the hands looking for a berth (the crew exchange)
+- **421** the top bar
+- **435** open and close
 
-## `src/js/ui/09c-naust3d.js` (303 linjer)
+## `src/js/ui/09c-naust3d.js` (304 linjer)
 
 ---------- Father's naust in 3D: the trophy wall with the biggest fish of each species (Jonas 09.10.2026) ----------
 
 - **1** Father's naust in 3D: the trophy wall with the biggest fish of each species (Jonas 09.10.2026)
 - **18** the model, as the pub reads it
-- **91** matrices (column-major)
-- **104** a frame
-- **162** what can be tapped
-- **198** the panels
-- **250** the top bar, open and close
+- **92** matrices (column-major)
+- **105** a frame
+- **163** what can be tapped
+- **199** the panels
+- **251** the top bar, open and close
 
-## `src/js/ui/09c-pubsoc.js` (243 linjer)
+## `src/js/ui/09c-pubsoc.js` (332 linjer)
 
 ---------- the pub's social side (ui/09b-pub.js; supabase/migrations/20261009120000_pub.sql) ----------
 
 - **1** the pub's social side (ui/09b-pub.js; supabase/migrations/20261009120000_pub.sql)
 - **11** who is here tonight: the players' boats lying in this harbour
-- **57** the harbour's fiskarlag
-- **73** the club's notice board: fixed lines, never free text (F2, 20261030160000_lag_board.sql)
-- **155** the week's quiz: five questions from the bank, the same for everyone in a game week
+- **60** the harbour's fiskarlag
+- **76** the club's notice board: fixed lines, never free text (F2, 20261030160000_lag_board.sql)
+- **158** the week's quiz: five questions from the bank, the same for everyone in a game week
+- **219** the pub's chat (Jonas 03.12.2026: «Tenker puben må ha en fysisk chat der spillere kan snakke sammen», «Fritekst nå»;
 
 ## `src/js/ui/10-rod-acts.js` (113 linjer)
 
@@ -4083,7 +4085,7 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 201 `pushCatToggle(k)`
   - 206 `pushToggle()`
 
-## `src/js/ui/10h-world.js` (430 linjer)
+## `src/js/ui/10h-world.js` (447 linjer)
 
 ---------- the shared world V3: the other players' boats (05.10.2026; supabase/migrations/20261005220000_presence.sql) ----------
 
@@ -4106,19 +4108,20 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 230 `lopSync()`
   - 265 `lopTop(wk)`
 - **275** the real-time relay (Ø16, S2 in docs/planer/sanntid-posisjoner.md, 05.11.2026; Jonas «kjør på» 03.11.2026: «like smooth som når
-  - 292 `rtUrl()`
-  - 299 `rtWant()`
-  - 300 `rtTick()`
-  - 308 `rtRetry(ms)`
-  - 309 `rtClose(code, ms)`
-  - 310 `rtOpen()`
-  - 327 `rtSend(now)`
-  - 341 `rtClock(T, p)`
-  - 342 `rtRecv(data)`
-  - 363 `rtVel(B, i)`
-  - 369 `rtPose(id)`
-  - 382 `rtTurn(B)`
-  - 416 `worldStart()`
+  - 295 `rtUrl()`
+  - 302 `rtWant()`
+  - 303 `rtTick()`
+  - 311 `rtRetry(ms)`
+  - 312 `rtClose(code, ms)`
+  - 313 `rtOpen()`
+  - 330 `rtSend(now)`
+  - 345 `rtClock(T, p)`
+  - 346 `rtRecv(data)`
+  - 372 `rtPubIds(pt)`
+  - 380 `rtVel(B, i)`
+  - 386 `rtPose(id)`
+  - 399 `rtTurn(B)`
+  - 433 `worldStart()`
 
 ## `src/js/ui/10i-shop.js` (508 linjer)
 
@@ -4278,7 +4281,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 87 `fixBackNow()`
   - 92 `fixClaim()`
 
-## `src/js/ui/11-boot.js` (467 linjer)
+## `src/js/ui/11-boot.js` (469 linjer)
 
 ---------- boot ----------
 
@@ -4313,7 +4316,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 216 `bootMapLoad()`
   - 247 `chart0Load()`
   - 248 `bootGame()`
-  - 449 `bootFail(e)`
+  - 451 `bootFail(e)`
 
 ## `src/js/ui/11b-watchdog.js` (91 linjer)
 
@@ -4712,7 +4715,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 395 `obox(nb, c, u, n, len, wid, y0, h, k)`
   - 401 `buildHarbourFittings()`
 
-## `src/js/view3d/06-buildings-lights.js` (415 linjer)
+## `src/js/view3d/06-buildings-lights.js` (417 linjer)
 
 ---------- real buildings (OpenStreetMap), streamed in 1 km chunks inside the terrain corridor ----------
 
@@ -4720,28 +4723,28 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 6 `bldCells(key)`
   - 14 `vecBldIn(t, key)`
   - 18 `loadBuildings()`
-  - 39 `onQuayStrip(x, z)`
-  - 48 `bldNear(x, z, r)`
-  - 55 `bldOnUnit(B, i)`
-  - 67 `buildChunk(key, detail)`
-- **104** details: chimney, windows, doors (only close to the boat)
-  - 148 `addTrees(m, key, srcs, snowy, c)`
-  - 183 `addRoads(m, key, snowy)`
-  - 204 `freeChunk(c)`
-  - 205 `updateChunks(maxBuilds)`
-  - 222 `drawBuildings(TM)`
-  - 245 `lightBridgeY(o)`
-  - 248 `lightY(L, x, z)`
-  - 252 `lightOn(L, t)`
-  - 253 `drawSeaLights(VP, eye, t, near)`
-- **268** lights that light up round them at night (the user's wish 03.10.2026)
-  - 273 `pickLights(eye, t)`
-  - 298 `plSet(u)`
-  - 303 `drawBeams(VP, eye, t)`
-  - 354 `workLights(type, G)`
-  - 371 `airGlow()`
-  - 372 `drawWorkCones(VP, eye, t, BMrel, VG)`
-  - 408 `drawChunkLights(VP, eye)`
+  - 41 `onQuayStrip(x, z)`
+  - 50 `bldNear(x, z, r)`
+  - 57 `bldOnUnit(B, i)`
+  - 69 `buildChunk(key, detail)`
+- **106** details: chimney, windows, doors (only close to the boat)
+  - 150 `addTrees(m, key, srcs, snowy, c)`
+  - 185 `addRoads(m, key, snowy)`
+  - 206 `freeChunk(c)`
+  - 207 `updateChunks(maxBuilds)`
+  - 224 `drawBuildings(TM)`
+  - 247 `lightBridgeY(o)`
+  - 250 `lightY(L, x, z)`
+  - 254 `lightOn(L, t)`
+  - 255 `drawSeaLights(VP, eye, t, near)`
+- **270** lights that light up round them at night (the user's wish 03.10.2026)
+  - 275 `pickLights(eye, t)`
+  - 300 `plSet(u)`
+  - 305 `drawBeams(VP, eye, t)`
+  - 356 `workLights(type, G)`
+  - 373 `airGlow()`
+  - 374 `drawWorkCones(VP, eye, t, BMrel, VG)`
+  - 410 `drawChunkLights(VP, eye)`
 
 ## `src/js/view3d/07-harbour-unit.js` (271 linjer)
 
@@ -4964,40 +4967,40 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 31 `nearestBunker(eye)`
   - 32 `drawBunker(B, eye, VP, T, BMrel)`
 
-## `src/js/view3d/12-skiff.js` (479 linjer)
+## `src/js/view3d/12-skiff.js` (481 linjer)
 
 ---------- boat ----------
 
 - **1** boat
 - **3** the starter boat: a 19 ft centre-console skiff, modelled in detail
-  - 92 `NB()`
-  - 101 `seaLook(l, helm)`
-  - 105 `lookMesh(look)`
-- **112** the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
-  - 117 `figGrips(ex, sex)`
-  - 118 `figOf(K)`
-  - 124 `figFree(K)`
-  - 127 `drawFig(f, Mb, M)`
-  - 136 `nSetup(VP)`
-  - 139 `nUni(u, VP)`
-  - 145 `wearOn(t)`
-  - 146 `wearOff()`
-  - 154 `wetTick(key, M, sv, len, beam, top, spd)`
-  - 165 `lifeOn(key, M, sv, type, age, keep, spd, G)`
-  - 173 `lifeOff()`
-  - 177 `bendOn(Fl)`
-  - 178 `bendOff()`
-  - 181 `drawN(m, M)`
-  - 183 `texStrip(Pb, Pt)`
-  - 184 `texQuad(P0, P1, P2, P3)`
-  - 185 `mkTex()`
-  - 186 `upTex(t, cv)`
-  - 187 `drawTexQuad(q, tex, M, VP, lit, nrm)`
-- **195** the open boats worked by hand: one kit per type
-  - 205 `refreshPeople(K)`
-  - 219 `useHand(t)`
-  - 225 `handKit(t)`
-  - 250 `buildSkiff()`
+  - 94 `NB()`
+  - 103 `seaLook(l, helm)`
+  - 107 `lookMesh(look)`
+- **114** the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
+  - 119 `figGrips(ex, sex)`
+  - 120 `figOf(K)`
+  - 126 `figFree(K)`
+  - 129 `drawFig(f, Mb, M)`
+  - 138 `nSetup(VP)`
+  - 141 `nUni(u, VP)`
+  - 147 `wearOn(t)`
+  - 148 `wearOff()`
+  - 156 `wetTick(key, M, sv, len, beam, top, spd)`
+  - 167 `lifeOn(key, M, sv, type, age, keep, spd, G)`
+  - 175 `lifeOff()`
+  - 179 `bendOn(Fl)`
+  - 180 `bendOff()`
+  - 183 `drawN(m, M)`
+  - 185 `texStrip(Pb, Pt)`
+  - 186 `texQuad(P0, P1, P2, P3)`
+  - 187 `mkTex()`
+  - 188 `upTex(t, cv)`
+  - 189 `drawTexQuad(q, tex, M, VP, lit, nrm)`
+- **197** the open boats worked by hand: one kit per type
+  - 207 `refreshPeople(K)`
+  - 221 `useHand(t)`
+  - 227 `handKit(t)`
+  - 252 `buildSkiff()`
 
 ## `src/js/view3d/13-instruments.js` (839 linjer)
 
