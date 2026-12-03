@@ -734,7 +734,7 @@ function denSp(sp, q, H, T){
   const day = 0.75 + 0.5 * vn(H / 24 + p.x * 0.05, 300 + ALLSP.indexOf(sp));
   // the season and the place from the landing notes and the migrations (areaF, 03f-fiske.js), where the one table av and the skrei
   // pulse were the same from Lindesnes to Vardø until B2 (01.11.2026); the Greenland halibut and the king crab keep their own areas
-  let av = FK_SP[sp] ? fkAvail(sp, q, T) : sp === 'taskekrabbe' ? T[sp].av * taskeAv(q.c, H, T.fk) : sp === 'sjokreps' ? T[sp].av * krepsAv(q.c, H, T.fk) : sp === 'hummer' ? T[sp].av * hummerAv(q.c, H, T.fk) : sp === 'breiflabb' ? T[sp].av * breiflabbAv(q.c, H, T.fk) : T[sp].av;   // (the brown crab, the Norway lobster, the lobster and the anglerfish by main area from the notes, MK2, S6, S4, steg 192)
+  let av = FK_SP[sp] ? fkAvail(sp, q, T) : sp === 'taskekrabbe' ? T[sp].av * taskeAv(q.c, H, T.fk) : sp === 'sjokreps' ? T[sp].av * krepsAv(q.c, H, T.fk) : sp === 'hummer' ? T[sp].av * hummerAv(q.c, H, T.fk) : sp === 'breiflabb' ? T[sp].av * breiflabbAv(q.c, H, T.fk) : sp === 'leppefisk' ? T[sp].av * lepAv(q.c, H, T.fk) : T[sp].av;   // (the brown crab, the Norway lobster, the lobster and the anglerfish by main area from the notes, MK2, S6, S4, steg 192)
   if (sp === 'uer' && !T.uerOpen) av *= 0.15;
   if (sp === 'krabbe') v *= kingArea(p); else if (!s.shell) v *= school(sp, p, H);   // (the brown crab's place is the notes', taskeAv, MK2)
   if (s.area) v *= AREAS[s.area](p, q.d, H, q.E);
@@ -760,7 +760,8 @@ function eggaArea(p, d, H, E){
 }
 // the Norway lobster (S6): none shallower than about 20 m (HI: «Arten lever på 20–800 meters dyp»); half at 20 m, all from 25 m
 // the lobster (S4): hard bottom 5-40 m (HI); none deeper than about 60 m, half at 50 m
-const AREAS = {egga:eggaArea, kreps:(p, d) => sstep(15, 25, d), hum:(p, d) => 1 - sstep(40, 60, d)};
+// the wrasse (S5): the kelp and the rocky shore, none deeper than about 40 m, half at 32 m (the game's: HI's depth not read)
+const AREAS = {egga:eggaArea, kreps:(p, d) => sstep(15, 25, d), hum:(p, d) => 1 - sstep(40, 60, d), lep:(p, d) => 1 - sstep(25, 40, d)};
 // The first trip's guaranteed catch is a real patch of skrei on the guide's ground while the guarantee lasts, so the heat map and
 // the echo sounder show what the boat gets. It comes on top of the stock and is not fished down; the species mix is the mix the
 // guarantee tops up with. Full strength within half the ring's radius, a tenth at its edge.

@@ -400,10 +400,10 @@
   }
   function drawPots(BMrel, t, g, G, HP, sx, d, skiff, seg){
     const PS = skiff ? null : potSet(); if (!PS) return;
-    const s = g.op === 'haul' ? (S.sets || []).find(x => x.id === g.sid) : g.s, ps = 1, X = GB.px || {}, XP = PS.X, KP = potPlaces(G, d, HP, sx, PS); if (!KP) return;
+    const s = g.op === 'haul' ? (S.sets || []).find(x => x.id === g.sid) : g.s, lep = !!(s && s.pot === 'lep'), ps = lep ? POTS.lep.dim[0] / POTS.big.dim[0] : 1, X = GB.px || {}, XP = PS.X, KP = potPlaces(G, d, HP, sx, PS); if (!KP) return;
     // (the snow crab vessel: no davit, the line over the hauler at her side; the coastal boats: over the davit's block)
     const ph = (XP.h || 0.7) * ps, pw = (XP.r || 0.725) * ps, gw = G.gw || d.y + 0.9, D = potDeck(G, HP, sx, d, pw, null, ph), PM = PS.one;
-    const base = potsAboard();   // the pots aboard besides those of this set
+    const base = lep ? 0 : potsAboard();   // the pots aboard besides those of this set (S5: the small wrasse pots, the crab pot drawn at their size, in their own stack)
     if (POTA.g !== g || g.done !== POTA.done){
       if (POTA.g === g && g.done === POTA.done + 1) POTA.dur = clamp(t - POTA.t0, 2, 40);
       else { let m = 1.2; try { m = gopUnitMin(g, S.t / 60, hsAt(S.boat.pos, S.t / 60)); } catch (e){} POTA.dur = clamp(m * 60 / simRate(), 2, 40); }

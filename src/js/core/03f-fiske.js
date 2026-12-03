@@ -240,6 +240,10 @@ const HUMMER_AV = {sp:'hummer', ref:43, n:30, mo:0.1, nb:0.5, lo:0.1};
 // September, Vestfjorden 216, Vestlandet 343 in August). The north's winter months (12-20 kg a landing) are the cod nets' bycatch, as
 // the notes have it. A fish of the bottom along the whole coast (HI), so the rest of the main area keeps 0.3 and the neighbours 0.6
 const BREIF_AV = {sp:'breiflabb', g:0, ref:300, n:30, mo:0.1, nb:0.6, lo:0.3};
+// (S5, steg 193, 03.12.2026) the wrasse the same way, from the pot landings of boats under 11 m against 100 kg (Vestlandet's in July-
+// September, 100; Rogaland 89, Møre 53, the Skagerrak 26). It keeps to the kelp and the rocky shore of its own stretch of coast (HI),
+// so the rest of the main area a fifth and the neighbours half; the months are the notes' (July-October: the season, lepOpen)
+const LEPPE_AV = {sp:'leppefisk', ref:100, n:30, mo:0.1, nb:0.5, lo:0.2};
 // (T.g: the gear in the notes' code, gear × 6 + length group: 4 the pots, 0 the nets)
 function teineAv(T, c, H, fk){
   if (!T.t){ T.t = {}; T.lok = null; const D = fkaData(), o = D && D.sp && D.sp[T.sp];
@@ -265,6 +269,8 @@ function krepsHere(p){ return teineHere(KREPS_AV, p); }
 function hummerAv(c, H, fk){ return teineAv(HUMMER_AV, c, H, fk); }
 function hummerHere(p){ return teineHere(HUMMER_AV, p); }
 function breiflabbAv(c, H, fk){ return teineAv(BREIF_AV, c, H, fk); }
+function lepAv(c, H, fk){ return teineAv(LEPPE_AV, c, H, fk); }
+function lepHere(p){ return teineHere(LEPPE_AV, p); }
 function jigMakF(sp, p, H){ return sp === 'makrell' ? 1 / SPECIES.makrell.jig : jigHighF(sp, p, H) / 3; }
 function gearVertF(sp, key, p, H){
   const v = VERT[sp]; if (!v) return 1; const n = cellNight(lokOfCell(p), H).nt, zm = (v[0] + v[1]) / 2;

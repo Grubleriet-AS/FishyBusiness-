@@ -168,6 +168,8 @@
     if (nP){ h.push(kv(L('Stand', 'Condition'), pctOf(pg.potc.cond) + ' · ' + L('tak ', 'ceiling ') + pctOf(pg.potc.max)) + cbar(pg.potc.cond));
       if (inPort){ const qp = careQuote('pot', 0, false); if (qp) h.push('<div class="ph-btncol">' + cbtn('carepot', 'data-m="self"', L('Reparer teinene selv', 'Mend the pots yourselves') + qTxt(qp), true) + '</div>'); } }
     if (showP) h.push('</div>');
+    // (S5) the wrasse pots: aboard, in the sea against § 16, and the year's quota
+    { const nL = lepAboard(pg), sL = lepInSea(); if (nL || sL) h.push('<div class="ph-card"><h4>' + L('Leppefiskteiner', 'Wrasse pots') + '</h4>' + kv(L('Om bord', 'Aboard'), nL) + kv(L('I sjøen', 'In the sea'), sL) + kv(L('Kvote igjen i år', 'Quota left this year'), fmtC(lepLeft()) + ' ' + L('av', 'of') + ' ' + fmtC(LEP.q) + L(' stk.', '')) + '</div>'); }
     // the jig: the pilk and hooks that are mounted, and the spare sets (not on a vessel that cannot jig, vesselJigs)
     if ((b.gear || b.kgear) && vesselJigs()){ h.push('<div class="ph-card"><h4>' + L('Juksa', 'Jig') + '</h4>'); const js = jigSets();
       for (const k of ['mark', 'kveite']){ if (k === 'mark' ? !b.gear : !b.kgear) continue; const J = pg.jig[k], js1 = js.find(x => x.k === k), on = js1 ? js1.on : jigKind() === k, qj = 1;
@@ -218,9 +220,9 @@
       const shore = pg.shore.filter(j => j.ready); if (shore.length) h.push('<div class="ph-card"><h4>' + L('På land', 'Ashore') + '</h4>' + shore.map(j => kv(j.kind === 'egn' ? j.n + ' ' + L('stamper i egnebua', 'tubs at the baiting shed') : j.n + ' ' + L('garn på bøteriet', 'nets at the net loft'), portById(j.port).name + ', ' + L('klar ', 'ready ') + (S.t >= j.ready ? L('nå', 'now') : hm(j.ready / 60)))).join('') + '</div>');
     } else {
       // quantities follow the room aboard: a skiff gets fewer nets per button than a sjark
-      const room = k => gearRoom(k), cap = w => w === 'net' ? room('garn') : w === 'stamp' ? room('line') : w === 'pot' ? room('teine') : w === 'kit' ? kitRoomNow() : 1e9;
-      const gated = new Set(), buy = (w, s, n0, lbl, unit) => { const gate = buyGate(w, s), gk = w === 'jig' ? w + s : w; if (gate){ if (gated.has(gk)) return ''; gated.add(gk); return '<p class="ph-note"><b>' + gate[0] + '</b></p>'; }   // the one rule for what can be bought (core/10-gear.js buyGate)
-        const n = Math.max(1, Math.min(n0, cap(w))), price = n * unit, ok = cap(w) >= 1 && price <= spendable() && inPortNow;
+      const room = k => gearRoom(k), cap = (w, s) => w === 'net' ? room('garn') : w === 'stamp' ? room('line') : w === 'pot' ? (s === 'lep' ? lepRoom() : room('teine')) : w === 'kit' ? kitRoomNow() : 1e9;   // (the wrasse pots their own room, S5)
+      const gated = new Set(), buy = (w, s, n0, lbl, unit) => { const gate = buyGate(w, s), gk = w === 'jig' || (w === 'pot' && s === 'lep') ? w + s : w; if (gate){ if (gated.has(gk)) return ''; gated.add(gk); return '<p class="ph-note"><b>' + gate[0] + '</b></p>'; }   // the one rule for what can be bought (core/10-gear.js buyGate)
+        const n = Math.max(1, Math.min(n0, cap(w, s))), price = n * unit, ok = cap(w, s) >= 1 && price <= spendable() && inPortNow;
         return '<button class="ph-btn' + (ok ? ' p' : '') + '"' + (ok ? '' : ' disabled') + ' data-pa="grbuy" data-w="' + w + '" data-s="' + s + '" data-n="' + n + '">' + lbl(n) + ' · ' + kr(price) + '</button>'; };
       if (!inPortNow) h.push('<div class="ph-card"><p class="ph-note">' + L('Redskap kjøpes i havn.', 'Gear is bought in port.') + '</p></div>');
       // no room line where no hauler fits the boat: the gate says why instead (spilltest 3, F3)
@@ -256,6 +258,10 @@
         btns:buy('pot', 'sno', SNOC.lenke, n => n % SNOC.lenke ? potsN(n) : n / SNOC.lenke + ' ' + L(n === SNOC.lenke ? 'lenke' : 'lenker', n === SNOC.lenke ? 'string' : 'strings') + ' (' + potsN(n) + ')', POTS.sno.price)}));
       else h.push(itemCard({k:'pot', name:L('Krabbeteiner', 'Crab pots'), price:POTS.big.price, have:own('pot', pg.pots.big, 'teiner', 'pots'), body:'<p class="ic-have">' + KC_WHERE() + '</p>' + roomTxt(room('teine'), 'teiner', 'pots'),
         btns:buy('pot', 'big', 20, potsN, POTS.big.price)}));
+      // (S5, Jonas 03.12.2026: «Egen leppefiskteine») the small wrasse pots, hauled by hand, for the summer's wrasse (not the ocean vessels)
+      if (lepCap()) h.push(itemCard({k:'pot', name:L('Leppefiskteiner', 'Wrasse pots'), price:POTS.lep.price, have:own('pot', lepAboard(pg), 'leppefiskteiner', 'wrasse pots'),
+        body:'<p class="ic-have">' + L('Små teiner for leppefisk, trekkes for hånd uten agn. Fisket er åpent fra midten av juli til 20. oktober, og leppefisken selges levende per stykk til oppdrett.', 'Small pots for wrasse, hauled by hand without bait. The fishery is open from mid July to 20 October, and the wrasse is sold alive by the piece to the fish farms.') + '</p><p class="ic-have">' + L('Plass til ' + lepRoom() + ' til', 'Room for ' + lepRoom() + ' more') + '</p>',
+        btns:buy('pot', 'lep', 50, n => n + ' ' + L(n === 1 ? 'leppefiskteine' : 'leppefiskteiner', n === 1 ? 'wrasse pot' : 'wrasse pots'), POTS.lep.price)}));
       // bait is sold at the fish plant, not here (docs/handelssteder.md; buyGear refuses it at the shop)
       h.push(itemCard({k:'kit', name:L('Blåsesett: staur, blåse og dregg', 'Buoy set: pole, buoy and anchor'), price:GPRICE.kit, anchor:L('tung dregg ', 'heavy anchor ') + kr(GPRICE.heavy), have:own('kit', pg.kits.n, 'sett', 'sets'),
         btns:buy('kit', 0, 1, () => L('Blåsesett', 'Buoy set'), GPRICE.kit) + (pg.kits.heavy < pg.kits.n ? buy('heavy', 0, 1, () => L('Tung dregg', 'Heavy anchor'), GPRICE.heavy) : ''), note:L('Agn selges på fiskemottaket.', 'Bait is sold at the fish plant.')}));

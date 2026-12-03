@@ -161,7 +161,20 @@ const SPECIES = {
   // monkfish nets for 48 hours at the best place within 20 km against the notes' kilos per net landing for boats under 11 m; with k 1 the
   // game gave 2.1-2.6 times the notes in Møre, Helgeland and Vestfjorden in June-October, fiskerimodellen.md «Breiflabb»)
   breiflabb:{no:'Breiflabb', en:'Anglerfish', whole:true, tail:true, jig:0.03, k:0.24, base:0.6, prod:0.5, dep:[100, 1.0], av:[1,1,1,1,1,1,1,1,1,1,1,1],
-    pm:[37.89,37.72,36.95,38.78,37.43,37.54,36.76,36.52,34.96,36.04,38.23,38.5], sig:0.04, size:[6, 0.5], minKg:2.47, lw:[0.01585, 2.92], uh:1, cls:[[0, 34.96, 'Breiflabb']], ref:0, nomod:true}
+    pm:[37.89,37.72,36.95,38.78,37.43,37.54,36.76,36.52,34.96,36.04,38.23,38.5], sig:0.04, size:[6, 0.5], minKg:2.47, lw:[0.01585, 2.92], uh:1, cls:[[0, 34.96, 'Breiflabb']], ref:0, nomod:true},
+  // (S5, steg 193, 03.12.2026; Jonas: «Egen leppefiskteine», «Per stykk, levende», «Én art, tre slag», «Åpen gruppe, 10 000 stk»;
+  // docs/planer/arter-i-sor.md S5) the wrasse (leppefisk), caught alive in the small wrasse pots (POTS.lep, 10-gear.js) in summer and sold
+  // by the piece to the fish farms as cleaner fish. One species for the quota and the gear (J-246-2025 and J-201-2026: «leppefisk», the
+  // quota does not tell the kinds apart), but each fish is drawn as one of three kinds (LEP.k: grønngylt, bergnebb, berggylt) with its own
+  // size rule (§ 8) and price a piece; the kind is the lot's class (cls), and a lot weighs its pieces times the kind's mean weight (LEP.w),
+  // so the price a kilo of the class pays the price a piece (clsPrice, 03-simulation.js) and every sum of the hold stays a sum of kilos.
+  // shell: pot-only, landed alive and with a stock of its own near the coast as the crabs (takeStock, cheat_sp.nocatch). Where and when:
+  // the notes' pot landings by main area and month (lepAv in 03f-fiske.js, fiske-arter.json), shallow (area lep: HI, the kelp and the hard
+  // bottom of the shore; the game's dep, best about 8 m, none deeper than about 35 m), only in the season (lepOpen). pm: the kr a kilo of
+  // grønngylt, the notes' kr a kilo by month in 2025 for boats under 28 m (fiske-arter.json meta krm) times 1.0765 (16.8 kr a piece at 45 g,
+  // against the year's 346.5 kr a kilo at 52 g), 373 outside the season; the floors the season's lowest month. tail: after the anglerfish
+  leppefisk:{no:'Leppefisk', en:'Wrasse', shell:true, live:true, whole:true, tail:true, stkSale:true, k:1, base:0.6, prod:0.5, dep:[8, 0.9, 0.4, 0.15], area:'lep', av:[1,1,1,1,1,1,1,1,1,1,1,1],
+    pm:[373,373,373,373,373,373,364.8,372.5,396.3,357.3,373,373], sig:0.05, size:[0.052, 0.3], minKg:0, uh:1, cls:[[0, 357.3, 'Grønngylt'], [0, 670.6, 'Bergnebb'], [0, 144.1, 'Berggylt']], ref:0, nomod:true}
 };
 // pmF (cod, haddock, saithe): the price of fish frozen at sea, by month, from the landing notes for 2025 from vessels of 28 m and over
 // (Fiskeridirektoratet, fangstdata 2025, NLOD; kroner a kilo round weight, the frozen lots only; November and December filled between
@@ -215,12 +228,42 @@ function hummerOpen(p, H){ const g = gDate(H), m = g.getUTCMonth(), d = g.getUTC
   if (m < 9 || (m === 9 && d === 1 && h < 6)) return false;   // (08:00 Norwegian summer time on 1 October is 06:00 UTC)
   const L = gDate(H + 1); if (L.getUTCFullYear() !== g.getUTCFullYear()) return false;   // (the end in Norwegian time, UTC+1 in November and December)
   return L.getUTCMonth() < 11 || !hummerSouth(p); }
+// (S5) the wrasse (J-246-2025 for 2026 and J-201-2026 for 2027, read on fiskeridir.no 03.12.2026). § 4: closed south of 62° N until
+// 13 July 08:00 (2027: 12 July) and north of it until 27 July 08:00 (2027: 26 July), and everywhere from 20 October 20:00 (Norwegian
+// summer time, UTC+2); later years keep 2027's dates (the game's). § 8: no wrasse under 11 cm, grønngylt under 12 cm, berggylt under 22
+// or over 28 cm. § 3: the open group's maximum quota 10 000 a vessel (q; the player has no closed-group right, Jonas: «Åpen gruppe»).
+// § 16: at most 100 pots from Sweden to and with Agder, 400 from Rogaland north (n; Agder's line the lobster's, hummerAgder).
+// The kinds k (grønngylt, bergnebb, berggylt): w the mean weight of a piece landed in 2025 (fiske-arter.json meta art: 183 t and 4.06
+// million, 26 t and 1.07 million, 72 t and 0.27 million), cm the length drawn for each fish (mean and spread, the game's), min and max
+// § 8. The shares of the kept pieces by region (sh: south of Lista, Lista to 62° N, north of 62° N) are sak 19/2025's table 2.3 for
+// 2025 (Fiskeridirektoratet): 11/229/18, 4 043/534/217 and 0/302/35 thousand; the pots take them before the size rule, so each is
+// divided by its kind's share kept (lepDraw)
+const LEP = {q:10000, n:[100, 400], k:['grønngylt', 'bergnebb', 'berggylt'], no:['Grønngylt', 'Bergnebb', 'Berggylt'], en:['Corkwing wrasse', 'Goldsinny wrasse', 'Ballan wrasse'],
+  w:[0.045, 0.024, 0.266], cm:[[14, 2], [13, 1.6], [25, 5]], min:[12, 11, 22], max:[0, 0, 28], sh:[[11, 229, 18], [4043, 534, 217], [0, 302, 35]],
+  open:{2026:[[6, 13], [6, 27]], 2027:[[6, 12], [6, 26]]}, lista:6.65};
+// the region of the quota for the kinds: 0 south of Varnes fyr on Lista (east of 6.65° E south of 59° N), 1 Lista to 62° N, 2 north of it
+const lepReg = p => { if (!p) return 1; const ll = natLL(p); return ll.lat >= 62 ? 2 : ll.lat < 59 && ll.lon > LEP.lista ? 0 : 1; };
+function lepOpen(p, H){ const g = gDate(H), y = g.getUTCFullYear(), O = LEP.open[y] || LEP.open[2027], o = O[p && natLL(p).lat >= 62 ? 1 : 0];
+  const a = Date.UTC(y, o[0], o[1], 6), b = Date.UTC(y, 9, 20, 18); return +g >= a && +g < b; }
+// the next opening as words, from the season's year (this year's until it closes, else next year's) [no, en], and its J-melding
+function lepWhen(p, H){ const g = gDate(H), y0 = g.getUTCFullYear(), y = +g >= Date.UTC(y0, 9, 20, 18) ? y0 + 1 : y0, o = (LEP.open[y] || LEP.open[2027])[p && natLL(p).lat >= 62 ? 1 : 0];
+  return [o[1] + '. juli ' + y + ' kl. 08', o[1] + ' July ' + y + ' at 08:00', y >= 2027 ? 'J-201-2026' : 'J-246-2025']; }
+// the share of a kind that passes § 8 (the normal spread of LEP.cm between min and max)
+const lepKeep = k => { const [m, sd] = LEP.cm[k], F = x => 0.5 * (1 + Math.tanh(0.7978845 * (x + 0.044715 * x * x * x))); return (LEP.max[k] ? F((LEP.max[k] - m) / sd) : 1) - F((LEP.min[k] - m) / sd); };
+// the region's mix in the pots: p the share of each kind caught (before § 8), w the mean weight of a fish caught (the pots fill by it,
+// soakHour), kn the share kept and kw the kilos kept, per fish caught (the calibration, tests/leppekal.py)
+function lepMix(p){ const r = lepReg(p), M = LEP.mix || (LEP.mix = []); if (M[r]) return M[r]; const v = LEP.sh[r].map((x, k) => x / lepKeep(k)), tot = v.reduce((a, x) => a + x, 0), q = v.map(x => x / tot);
+  return M[r] = {p:q, w:q.reduce((a, x, k) => a + x * LEP.w[k], 0), kn:q.reduce((a, x, k) => a + x * lepKeep(k), 0), kw:q.reduce((a, x, k) => a + x * lepKeep(k) * LEP.w[k], 0)}; }
+// one wrasse as it comes up: its kind (the region's shares before the size rule) and length; ok whether § 8 lets it be kept
+function lepDraw(p){ const q = lepMix(p).p; let r = Math.random(), k = 0;
+  while (k < 2 && r >= q[k]){ r -= q[k]; k++; } const cm = Math.round((LEP.cm[k][0] + LEP.cm[k][1] * gauss(Math.random(), Math.random())) * 10) / 10;
+  return {k, cm, w:LEP.w[k], ok:cm >= LEP.min[k] && !(LEP.max[k] && cm > LEP.max[k])}; }
 function minKgAt(sp, p){ if (sp === 'taskekrabbe') return TASKE.kg[taskeSouth(p) ? 1 : 0]; const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, min47Cm(sp, p)); }
 for (const sp in MIN47) SPECIES[sp].minKg = minKgAt(sp);
 // a fish that goes over the side as it comes up: under the minimum size where it was caught, a halibut over maxKg (100 kg, about 200 cm)
 // or in its closed season (§ 39, kveiteClosed in 03-simulation.js). The jig, the jig game, the gear in the sea and the first trip ask this
 function letGo(sp, w, p, H){ const s = SPECIES[sp]; return w < minKgAt(sp, p) || !!(s.maxKg && w > s.maxKg) || (sp === 'kveite' && kveiteClosed(H)) ||
-  (sp === 'hummer' && ((hummerAgder(p) && w >= HUM.kg[1]) || Math.random() < HUM.rogn || (H != null && !hummerOpen(p, H)))); }   // (S4: the maximum in the south, the roe, the season; § 12: let go at once)
+  (sp === 'hummer' && ((hummerAgder(p) && w >= HUM.kg[1]) || Math.random() < HUM.rogn || (H != null && !hummerOpen(p, H)))) || (sp === 'leppefisk' && H != null && !lepOpen(p, H)); }   // (S5: the wrasse's closed season, § 4; its sizes are the kind's, lepDraw in landFish)   // (S4: the maximum in the south, the roe, the season; § 12: let go at once)
 // ---------- vessels, equipment, crew ----------
 // The vessels, from the open starter boat to the ocean fleet. Every rule reads these fields, never the key:
 //  len, beam, draft (m), disp (displacement loaded, tonnes; an estimate), holdCap, iceCap (kg), fuelCap (L), hp, vmax, vcruise (kn),

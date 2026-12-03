@@ -651,3 +651,8 @@ for _f in ('src/js/view3d/17-draw.js', 'src/js/view3d/01-shaders.js', 'src/js/vi
 
 if __name__ == '__main__':
     main()
+
+# S5 (steg 193, 03.12.2026): the wrasse in its own pots, played through near Egersund (needs the whole coast: release.py, game.py, build);
+# leppekal.py is the calibration, run by hand. On lines of their own for the merges
+LITE += ['leppetest']; COVER['tests/leppetest.py'] = ['leppetest']; COVER['tests/unit/leppefisk.test.mjs'] = []
+for _f in ('src/js/core/10-gear.js', 'src/js/core/02-species-gear.js', 'src/js/ui/08-actions.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['leppetest']))

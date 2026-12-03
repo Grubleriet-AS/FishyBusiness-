@@ -7,7 +7,7 @@ export default function (t){
   K.set('S', K.newState()); t.ok(K.fkBuild(), 'fiske.json leses');
   const S = K.get('S'), T = K.SPECIES.breiflabb, SELQ = K.get('SELQ');
   t.ok(T && !T.shell && !T.live && T.whole && T.tail && T.nomod && !T.stk && !T.nostk, 'breiflabben er en fisk i fellesbestanden, landes rund, sist i ALLSP, uten 3D-modell');
-  t.eq(K.get('ALLSP').slice(-2), ['hummer', 'breiflabb'], 'breiflabben sist i ALLSP, etter hummeren');
+  { const A = K.get('ALLSP'), i = A.indexOf('breiflabb'); t.eq(A.slice(i - 1, i + 1), ['hummer', 'breiflabb'], 'breiflabben i ALLSP etter hummeren (og før leppefisken, S5)'); }
   t.ok(K.get('SP').includes('breiflabb') && K.get('PLAYSP').includes('breiflabb'), 'breiflabben er en av spillerens fisk (SP, PLAYSP)');
   t.ok(Math.min(...T.pm) >= 34 && Math.max(...T.pm) <= 39 && T.cls[0][1] <= Math.min(...T.pm), 'prisen fra sedlene (35–39 kr/kg i 2025), gulvet ikke over den laveste måneden');
   // § 47 nr. 2: 60 cm with nets, 2.47 kg by the length-weight; let go under it (the dice held still)
