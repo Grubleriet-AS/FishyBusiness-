@@ -221,7 +221,7 @@ const PUBSOC = (() => {
   // panel is open, else every 10 s; a line from one sitting in the pub stands as a bubble over her figure for 8 s (ui/09b-pub.js).
   // The filter, the pace, the reports, the blocking and who may write are the server's; the game says what the server answered.
   // A guest reads and cannot write (as greetings). Everything from the players goes through esc().
-  const CH = {room:'', after:0, lines:[], busy:false, at:0, unread:0, sending:false, rep:null};
+  const CH = {room:'', after:0, lines:[], busy:false, at:0, unread:0, sending:false, rep:null, blocks:null};
   const CH_KEEP = 15 * 60e3, CH_MAX = 140;
   // the room: the pub's place in plain letters, as the relay's «in the pub» (ui/10h-world.js pubPlace): two receivers in one town share it
   function chatRoom(){
@@ -234,8 +234,10 @@ const PUBSOC = (() => {
     if (room !== CH.room){ CH.room = room; CH.after = 0; CH.lines = []; CH.unread = 0; }
     CH.busy = true;
     cloudRpc('pub_chat_get', {room, after:CH.after}).then(r => {
-      if (CH.room !== room || !Array.isArray(r)) return; const now = Date.now();
-      for (const x of r){ if (!x || !(x.id > CH.after)) continue; CH.after = x.id;
+      if (CH.room !== room || !r || !Array.isArray(r.lines)) return; const now = Date.now();
+      // (the lines hidden since by reports or the admin, or from a writer silenced, banned or blocked, go from the list too)
+      if (Array.isArray(r.gone) && r.gone.length){ const g = new Set(r.gone); CH.lines = CH.lines.filter(x => !g.has(x.id)); }
+      for (const x of r.lines){ if (!x || !(x.id > CH.after)) continue; CH.after = x.id;
         CH.lines.push({id:x.id, from:String(x.from || ''), user:peerName(x.user || ''), body:String(x.body || '').slice(0, CH_MAX), me:!!x.me, at:now - (+x.age || 0) * 1000});
         if (!x.me && (+x.age || 0) < 30) CH.unread++; }
       CH.lines = CH.lines.filter(x => now - x.at < CH_KEEP).slice(-60);
@@ -269,14 +271,18 @@ const PUBSOC = (() => {
   }
   function chatBlock(who){
     CH.rep = null; if (!cloudOn()) return;
-    cloudRpc('pub_block', {who, on_:true}).then(r => { if (r === 'ok'){ CH.lines = CH.lines.filter(x => x.from !== who); if (typeof PUB3 !== 'undefined') PUB3.chatRefresh(); toast(L('Spilleren er blokkert. Du ser ikke meldingene hennes lenger.', 'The player is blocked. You no longer see her messages.')); } else toast(L(...CH_WHY.no)); })
+    cloudRpc('pub_block', {who, on_:true}).then(r => { if (r === 'ok'){ CH.lines = CH.lines.filter(x => x.from !== who); chatBlocksFetch(() => { if (typeof PUB3 !== 'undefined') PUB3.chatRefresh(); }); if (typeof PUB3 !== 'undefined') PUB3.chatRefresh(); toast(L('Spilleren er blokkert. Du ser ikke meldingene hennes lenger.', 'The player is blocked. You no longer see her messages.')); } else toast(L(...CH_WHY.no)); })
       .catch(() => toast(L(...CH_WHY.no)));
   }
+  // the players I have blocked, with «Opphev» (fetched when the panel opens)
+  function chatBlocksFetch(cb){ if (!cloudOn()) return; cloudRpc('pub_blocks', {}).then(r => { CH.blocks = Array.isArray(r) ? r : []; if (cb) cb(); }).catch(() => {}); }
+  function chatUnblock(who){ cloudRpc('pub_block', {who, on_:false}).then(() => { CH.at = 0; CH.after = 0; CH.lines = []; chatBlocksFetch(() => { if (typeof PUB3 !== 'undefined') PUB3.chatRefresh(); }); chatFetch(() => { if (typeof PUB3 !== 'undefined') PUB3.chatRefresh(); }); }).catch(() => toast(L(...CH_WHY.no))); }
   // the panel's list (redrawn alone, so what is being written stays in the field)
   function chatList(){
     const now = Date.now(), ago = x => { const m = Math.round((now - x.at) / 60000); return m < 1 ? L('nå', 'now') : L(m + ' min', m + ' min'); };
-    if (!CH.lines.length) return '<p class="pb-why">' + L('Ingen har sagt noe her de siste 15 minuttene.', 'Nobody has said anything here in the last 15 minutes.') + '</p>';
-    return '<ul class="pb-chat">' + CH.lines.map(x => '<li' + (x.me ? ' class="me"' : '') + '><b>' + esc(x.me ? L('Deg', 'You') : x.user || '–') + '</b> ' + esc(x.body) + ' <small>' + ago(x) + '</small>' +
+    const bl = CH.blocks && CH.blocks.length ? '<p class="pb-why">' + L('Blokkert: ', 'Blocked: ') + CH.blocks.map(b => esc(b.user || '–') + ' ' + btn('cub:' + b.who, L('Opphev', 'Unblock'))).join(' ') + '</p>' : '';
+    if (!CH.lines.length) return '<p class="pb-why">' + L('Ingen har sagt noe her de siste 15 minuttene.', 'Nobody has said anything here in the last 15 minutes.') + '</p>' + bl;
+    return bl + '<ul class="pb-chat">' + CH.lines.map(x => '<li' + (x.me ? ' class="me"' : '') + '><b>' + esc(x.me ? L('Deg', 'You') : x.user || '–') + '</b> ' + esc(x.body) + ' <small>' + ago(x) + '</small>' +
       (!x.me && cloudOn() ? (CH.rep === x.id ? '<div class="pb-rep">' + REP_WHY.map((w, i) => btn('crw:' + x.id + ':' + i, esc(L(w[0], w[1])))).join('') + btn('cb:' + x.from, esc(L('Blokker ' + (x.user || ''), 'Block ' + (x.user || ''))), false, 'warn') + btn('crx', '✕') + '</div>'
         : ' ' + btn('cr:' + x.id, '⚑', false, 'pb-flag')) : '') + '</li>').join('') + '</ul>';
   }
@@ -296,6 +302,7 @@ const PUBSOC = (() => {
     if (q === 'crx'){ CH.rep = null; return 'chat'; }
     if (q.startsWith('crw:')){ const [, id, w] = q.split(':'); chatReport(+id, +w); return 'chat'; }
     if (q.startsWith('cb:')){ chatBlock(q.slice(3)); return 'chat'; }
+    if (q.startsWith('cub:')){ chatUnblock(q.slice(4)); return 'chat'; }
     if (q.startsWith('g:')){ const [, id, k] = q.split(':'); greet(id, +k); return true; }
     if (q.startsWith('gbSign:') && typeof GBOOK !== 'undefined'){ GBOOK.sign(String(S.boat.port || ''), +q.slice(7)); return true; }   // the guestbook (ui/10m-guestbook.js)
     if (q === 'lagjoin'){ lagJoin(String(S.boat.port || '')); return true; }
@@ -320,5 +327,5 @@ const PUBSOC = (() => {
       (LB.got.length ? '<p class="ph-note" style="margin-top:6px"><b>' + L('Tavla', 'The board') + '</b></p>' + lagBoardHtml(3, false) : '') + '</div>';
   }
   return {here, whoHtml, greetFetch, lagHtml, lagFetch, lagCard, lagBoardFetch, lagLine, lagMine, quizHtml, act, enter, GREET, QUIZ, LAG_LINES, quizSet, _lg:LG, _lb:LB, _g:G,
-    chatRoom, chatFetch, chatTick, chatBubble, chatHtml, chatList, chatSeen(){ CH.unread = 0; }, get chatUnread(){ return CH.unread; }, _ch:CH};
+    chatRoom, chatFetch, chatTick, chatBubble, chatHtml, chatList, chatBlocksFetch, chatSeen(){ CH.unread = 0; }, get chatUnread(){ return CH.unread; }, _ch:CH};
 })();

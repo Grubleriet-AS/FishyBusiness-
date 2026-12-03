@@ -7214,3 +7214,6 @@
 2026-12-03 05:03	ccr-85220637-dlec2d	c7563eef+	docktest	OK	67	lite	samtidig	
 2026-12-03 05:03	ccr-85220637-dlec2d	c7563eef+	cloudtest	OK	33	lite	samtidig	
 2026-12-03 05:04	ccr-85220637-dlec2d	c7563eef+	admintest	OK	16	lite	alene	
+2026-12-03 05:19	ccr-85220637-dlec2d	cc80ded2+	admintest	OK	16	lite	alene	
+2026-12-03 05:20	ccr-85220637-dlec2d	cc80ded2+	pubfolk	FEIL	117	3d	alene	avsluttet med kode 1
+2026-12-03 05:23	ccr-85220637-dlec2d	cc80ded2+	pubfolk	OK	123	3d	alene	

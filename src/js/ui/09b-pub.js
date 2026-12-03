@@ -300,7 +300,7 @@ const PUB3 = (() => {
     fire(){ const st = lorePub(); panel('fire', '<p>' + L('Du varmer hendene ved peisen. ', 'You warm your hands at the fire. ') + (st ? esc(st[S.lang === 'no' ? 0 : 1]) : '') + '</p>'); },
     who(){ panel('who', PUBSOC.whoHtml()); PUBSOC.greetFetch(() => { if (panelKey === 'who') PANELS.who(); }); },
     // the chat (ui/09c-pubsoc.js CH): the list redrawn alone as lines come, so what is being written stays in the field
-    chat(){ panel('chat', PUBSOC.chatHtml()); chatRefresh(); PUBSOC.chatFetch(chatRefresh); }
+    chat(){ panel('chat', PUBSOC.chatHtml()); chatRefresh(); PUBSOC.chatFetch(chatRefresh); PUBSOC.chatBlocksFetch(chatRefresh); }
   };
   // (HS4 11.11.2026: with the cloud the wheel is drawn on the server, PUBW.round; no round came of it: its words in the panel)
   async function spin(){

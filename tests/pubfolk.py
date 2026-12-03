@@ -39,13 +39,15 @@ async def main():
                 # the pub's chat (supabase/migrations/20261203100000_pub_chat.sql): what the server would answer
                 if fn in ('pub_chat_get', 'pub_say', 'pub_chat_report', 'pub_block'):
                     a = json.loads(route.request.post_data or '{}')
-                    if fn == 'pub_chat_get': r = [x for x in W['chat'] if x['id'] > (a.get('after') or 0)]
+                    if fn == 'pub_chat_get': r = {'lines': [x for x in W['chat'] if x['id'] > (a.get('after') or 0)], 'gone': W.get('gone', [])}
                     elif fn == 'pub_say':
                         W['said'].append(a); r = {'ok': False, 'why': 'filter', 'what': 'contact'} if 'snap' in a.get('body', '') else {'ok': True, 'id': 100 + len(W['said'])}
                         if r['ok']: W['chat'].append({'id': r['id'], 'from': 'bbbbbbbbbb', 'user': 'Meg', 'body': a.get('body'), 'age': 0, 'me': True})
                     elif fn == 'pub_chat_report': W['rep'].append(a); r = 'ok'
                     else: W['block'].append(a); r = 'ok'
                     return await route.fulfill(status=200, content_type='application/json', body=json.dumps(r))
+                if fn == 'pub_blocks':
+                    return await route.fulfill(status=200, content_type='application/json', body=json.dumps([{'who': b['who'], 'user': 'Kari Kyst'} for b in W['block'] if b.get('on_')]))
                 r = replies.get(fn, 404 if fn in ('save_put3', 'save_head', 'save_put4', 'save_claim', 'save_beat') else '')
                 if r == 404: return await route.fulfill(status=404, content_type='application/json', body='{"code":"PGRST202"}')
                 await route.fulfill(status=200, content_type='application/json', body=r if isinstance(r, str) else json.dumps(r))
@@ -134,6 +136,12 @@ async def main():
             left = await pg.evaluate("[...document.querySelectorAll('#pub3 .pb-chat li')].map(li => li.textContent).join(' | ')")
             check(opts[:4] == ['Plaging', 'Stygt språk', 'Seksuelt', 'Annet'] and any('Blokker' in o for o in opts) and W['rep'] == [{'line': 7, 'why': 0}]
                   and W['block'] == [{'who': 'c1c1c1c1c1', 'on_': True}] and 'Skål' not in left, 'a line is reported with a reason, and its writer blocked: her lines are gone from the list', {'opts': opts, 'rep': W['rep'], 'block': W['block'], 'left': left})
+            # a line hidden since (by reports or the admin) goes from the list of one who has it; the blocked list has «Opphev»
+            W['chat'].append({'id': 200, 'from': 'c2c2c2c2c2', 'user': 'Ola Hav', 'body': 'Godt levert i dag', 'age': 0, 'me': False})
+            await pg.wait_for_function("[...document.querySelectorAll('#pub3 .pb-chat li')].some(li => li.textContent.includes('Godt levert'))", timeout=15000)
+            W['gone'] = [200]; await pg.wait_for_timeout(4500)
+            g2 = await pg.evaluate("({left:[...document.querySelectorAll('#pub3 .pb-chat li')].map(li => li.textContent).join(' | '), unb:!!document.querySelector('#pub3 [data-q=\"cub:c1c1c1c1c1\"]')})")
+            check('Godt levert' not in g2['left'] and g2['unb'], 'a line hidden since goes from the list of one who already has it, and the blocked player stands with «Opphev»', g2)
             await pg.evaluate("(() => { const b = document.querySelector('#pub3 .pb-panel [data-q=\"x\"]'); if (b) b.click(); })()")
 
             # she leaves the pub (back to «in port»): her figure and her name go

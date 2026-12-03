@@ -75,33 +75,51 @@ create table if not exists public.chat_words (
 alter table public.chat_words enable row level security;
 revoke all on public.chat_words from anon, authenticated;
 
--- a text folded for the word list: lower case, the leetspeak digits and signs as letters, everything else a space, repeated letters once
+-- a text made plain (the kontroll 03.12.2026: the filter was got round with letters from other alphabets, accents, full-width and
+-- mathematical letters and invisible characters): NFKC (full-width and mathematical letters become the plain ones), lower case, the
+-- accents and the Cyrillic and Greek letters that look like Latin ones as those, and the invisible characters (soft hyphen, joiners,
+-- the direction marks, variation selectors, the Hangul and Braille blanks, the tags) out
+create or replace function public.chat_norm(t text) returns text language sql immutable set search_path = '' as $$
+  select regexp_replace(translate(lower(normalize(coalesce(t, ''), NFKC)), 'áàâäãāăéèêëēėíìîïīóòôõōöúùûüūýÿçñšžаеорсухіјѕкмтвнԁɡαεορτυνικ', 'aaaaaaaeeeeeeiiiiioooooøuuuuuyycnszaeopcyxijskmtbhdgaeoptuvik'),
+    '[\u00ad\u034f\u0300-\u036f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\U000e0000-\U000e007f]', '', 'g')
+$$;
+-- a plain text folded for the word list: everything but letters a space, repeated letters once
 create or replace function public.chat_fold(t text) returns text language sql immutable set search_path = '' as $$
-  select regexp_replace(regexp_replace(translate(lower(coalesce(t, '')), '0134578@$!', 'oieastbasi'), '[^a-zæøå]+', ' ', 'g'), '([a-zæøå])\1+', '\1', 'g')
+  select regexp_replace(regexp_replace(coalesce(t, ''), '[^a-zæøå]+', ' ', 'g'), '([a-zæøå])\1+', '\1', 'g')
 $$;
 
 -- the words, folded as chat_fold folds the text (so 'fitte' is kept as 'fite'); the admin adds more with admin_chat_word. Slurs, and
--- sexual and degrading words. Not words that are also plain talk (kreft, drep), and not talk of suicide: a child asking for help must
--- get through
+-- sexual and degrading words. Not words that are also plain talk (kreft, drep; fag, slutt and nynorsk heil fold to fag, slut, heil),
+-- and not talk of suicide: a child asking for help must get through
 insert into public.chat_words (word, stem)
-select btrim(public.chat_fold(w)), s from (values
+select btrim(public.chat_fold(public.chat_norm(w))), s from (values
   ('neger', true), ('nigger', true), ('nigga', true), ('pakkis', true), ('svarting', true), ('homse', true), ('soper', true), ('faggot', true),
-  ('fag', false), ('retard', true), ('mongo', false), ('spast', true), ('hore', false), ('horer', false), ('horunge', true), ('whore', true),
-  ('slut', true), ('bitch', true), ('fitte', true), ('kuk', false), ('kuken', false), ('pule', true), ('knulle', true), ('runke', true),
+  ('retard', true), ('mongo', false), ('spast', true), ('hore', false), ('horer', false), ('horunge', true), ('whore', true),
+  ('bitch', true), ('fitte', true), ('kuk', false), ('kuken', false), ('pule', true), ('knulle', true), ('runke', true),
   ('cunt', true), ('dick', false), ('cock', true), ('pussy', true), ('porn', true), ('sex', false), ('sexy', false), ('naken', true),
-  ('nudes', true), ('nude', false), ('rape', true), ('voldta', true), ('pedo', true), ('heil', false), ('nazi', true)) v(w, s)
+  ('nudes', true), ('nude', false), ('rape', true), ('voldta', true), ('pedo', true), ('nazi', true)) v(w, s)
 on conflict (word) do nothing;
 
--- the reason a line is refused, or null: a word on the list, a link, an address, a phone number, a handle or an app to talk elsewhere
+-- the reason a line is refused, or null. The text made plain is read three ways: without its signs, with the leetspeak read as letters
+-- (0 o, 1 i, 3 e, 4 a, 5 s, 7 t, 8 b, @ a, $ s, ! i), and both without spaces for the words of five letters or more and the apps
+-- (n i g g e r, n.i.g.g.e.r, ni*ger); the signs at the end of a word («hore!») are only signs in the first way. Then a link, an e-mail
+-- address, a phone number (eight digits with up to two signs between, after the amounts with kr, kg, tonn and the like are taken out),
+-- a handle (@name, name#1234) and an app to talk elsewhere. Short words inside longer ones are not looked for (profitere, skrape)
 create or replace function public.chat_bad(body text) returns text language sql stable security definer set search_path = public as $$
-  with b as (select lower(coalesce(body, '')) as l, ' ' || chat_fold(body) || ' ' as f)
+  with n as (select chat_norm(body) as n),
+       v as (select n, ' ' || chat_fold(n) || ' ' as a, ' ' || chat_fold(translate(n, '0134578@$!', 'oieastbasi')) || ' ' as b from n),
+       w as (select n, a, b, regexp_replace(replace(a, ' ', ''), '([a-zæøå])\1+', '\1', 'g') as ca, regexp_replace(replace(b, ' ', ''), '([a-zæøå])\1+', '\1', 'g') as cb,
+                    regexp_replace(n, '\d[\d .,]*\s*((kr|kroner|nok|kg|kilo|tonn|meter|m|nm|knop|mil|timer|t|min)\M|,-|%)', ' ', 'g') as m from v)
   select case
-    when exists (select 1 from chat_words w, b where b.f like '% ' || w.word || ' %' or (w.stem and b.f like '% ' || w.word || '%')) then 'word'
-    when (select l from b) ~ '(https?://|www\.|\m[a-z0-9-]+\.(com|no|net|org|io|gg|app|me|se|dk|tv|ly|link|co)\M)' then 'link'
-    when (select l from b) ~ '[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}' then 'link'
-    when (select l from b) ~ '(\+?\d[ .-]?){8,}(?!\s*(kr|kroner|nok|,-|kg|tonn))' then 'contact'
-    when (select l from b) ~ '(^|[^a-z0-9])@[a-z0-9_.]{3,}' or (select l from b) ~ '#\d{4}\M' then 'contact'
-    when (select f from b) ~ ' (snap|snapchat|insta|instagram|whatsapp|watsap|telegram|kik|wickr|onlyfans|omegle) ' then 'contact'
+    when exists (select 1 from chat_words cw, w where w.a like '% ' || cw.word || ' %' or w.b like '% ' || cw.word || ' %'
+                   or (cw.stem and (w.a like '% ' || cw.word || '%' or w.b like '% ' || cw.word || '%'))
+                   or (char_length(cw.word) >= 5 and (w.ca like '%' || cw.word || '%' or w.cb like '%' || cw.word || '%'))) then 'word'
+    when (select n from w) ~ '(https?|www\.|\m[a-z0-9-]+ ?(\.|\mdot\M|\mpunktum\M|\mprikk\M) ?(com|no|net|org|io|gg|app|me|se|dk|tv|ly|link|co|be|uk|de|xyz|info|ru)\M|\mgg ?/)' then 'link'
+    when (select n from w) ~ '[a-z0-9._%+-]+ ?@ ?[a-z0-9.-]+ ?\. ?[a-z]{2,}' or (select a from w) ~ ' (gmail|hotmail|outlook|icloud|yahoo|proton|protonmail) ' then 'link'
+    when (select m from w) ~ '(\d[^a-z0-9æøå]{0,2}){7,}\d' then 'contact'
+    when (select n from w) ~ '@ ?[a-z0-9_.]{3,}' or (select n from w) ~ '# ?\d{4}\M' then 'contact'
+    when (select a from w) ~ ' (snap|insta|kik|skype|viber|wechat) ' or (select b from w) ~ ' (snap|insta|kik|skype|viber) '
+      or (select ca || ' ' || cb from w) ~ '(snapchat|instagram|whatsap|watsap|telegram|discord|tiktok|onlyfans|omegle|mesenger|wechat)' then 'contact'
     else null end
 $$;
 
@@ -117,7 +135,11 @@ begin
   select until into m from chat_mutes where player_id = p and until > now();
   if m is not null then return jsonb_build_object('ok', false, 'why', 'muted', 'until', m); end if;
   if pub_say.room is null or pub_say.room !~ '^[a-z0-9-]{1,40}$' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
-  t := btrim(regexp_replace(regexp_replace(coalesce(pub_say.body, ''), '[[:cntrl:]​-‏ -‮⁠-⁯﻿]', '', 'g'), '\s+', ' ', 'g'));
+  t := btrim(regexp_replace(regexp_replace(normalize(coalesce(pub_say.body, ''), NFC), '[[:cntrl:]\u00ad\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\U000e0000-\U000e007f]', '', 'g'), '\s+', ' ', 'g'));
+  -- (a line of nothing but blanks that look like something, or marks with no letter under them, is no line)
+  if btrim(chat_norm(t)) = '' or btrim(chat_norm(t)) !~ '[[:alnum:][:punct:]]' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
+  -- one call at a time per player, so calls sent together cannot all pass the pace before any is written (the kontroll 03.12.2026)
+  perform pg_advisory_xact_lock(hashtextextended('pub_say:' || p, 0));
   if char_length(t) < 1 or char_length(t) > 140 then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
   if exists (select 1 from chat_lines where player_id = p and at > now() - interval '2 seconds')
      or (select count(*) from chat_lines where player_id = p and at > now() - interval '1 minute') >= 12
@@ -133,19 +155,21 @@ begin
   return jsonb_build_object('ok', true, 'id', nid);
 end $$;
 
--- the lines in room after id «after» from the last 15 minutes, oldest first, at most 60:
--- [{id, from (as pos_world: left(md5('dsb' || player), 10)), user (player name), body, age (s), me}]
+-- the lines in room after id «after» from the last 15 minutes, oldest first, at most 60, and the ids in the window that are gone since
+-- (hidden by reports or the admin, from a writer silenced, banned or blocked by me), so a game that has them takes them away:
+-- {lines:[{id, from (as pos_world: left(md5('dsb' || player), 10)), user (player name), body, age (s), me}], gone:[id]}
 create or replace function public.pub_chat_get(room text, after bigint default 0) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'from', left(md5('dsb' || x.player_id), 10), 'user', x.name, 'body', x.body,
-           'age', round(extract(epoch from (now() - x.at))::numeric), 'me', x.player_id = pid()) order by x.id), '[]'::jsonb)
-    from (select c.id, c.player_id, c.body, c.at, nm.name from chat_lines c
-            join names nm on nm.player_id = c.player_id and nm.removed_at is null
-           where c.room = pub_chat_get.room and c.id > coalesce(pub_chat_get.after, 0) and c.at > now() - interval '15 minutes' and not c.hidden
-             and not exists (select 1 from chat_blocks b where b.player_id = pid() and b.target_id = c.player_id)
-             and not exists (select 1 from chat_mutes mu where mu.player_id = c.player_id and mu.until > now())
-             and not banned(c.player_id)
-           order by c.id desc limit 60) x
+  with win as (select c.id, c.player_id, c.body, c.at, c.hidden, nm.name,
+                      c.hidden or exists (select 1 from chat_blocks b where b.player_id = pid() and b.target_id = c.player_id)
+                        or exists (select 1 from chat_mutes mu where mu.player_id = c.player_id and mu.until > now()) or banned(c.player_id) or nm.name is null as off
+                 from chat_lines c left join names nm on nm.player_id = c.player_id and nm.removed_at is null
+                where c.room = pub_chat_get.room and c.at > now() - interval '15 minutes')
+  select jsonb_build_object(
+    'lines', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'from', left(md5('dsb' || x.player_id), 10), 'user', x.name, 'body', x.body,
+               'age', round(extract(epoch from (now() - x.at))::numeric), 'me', x.player_id = pid()) order by x.id)
+        from (select * from win where not off and id > coalesce(pub_chat_get.after, 0) order by id desc limit 60) x), '[]'::jsonb),
+    'gone', coalesce((select jsonb_agg(id order by id) from win where off and id <= coalesce(pub_chat_get.after, 0)), '[]'::jsonb))
 $$;
 
 -- report a line (why: 0 bullying, 1 foul language, 2 sexual, 3 other): 'ok', 'again' (reported it before) or 'no'; two accounts hide it
@@ -153,10 +177,14 @@ create or replace function public.pub_chat_report(line bigint, why int) returns 
 language plpgsql security definer set search_path = public as $$
 declare p text := pid(); c chat_lines%rowtype;
 begin
+  -- (the kontroll 03.12.2026: one person with two accounts could hide any line; now only an account with a name that is not banned or
+  -- silenced reports, only a line it could see, from the last day and not hidden already, and the admin sees who reported)
   if p is null or is_guest() or not exists (select 1 from players where id = p and not guest) then return 'no'; end if;
+  if banned(p) or exists (select 1 from chat_mutes where player_id = p and until > now()) or not exists (select 1 from names where player_id = p and removed_at is null) then return 'no'; end if;
   if pub_chat_report.why is null or pub_chat_report.why < 0 or pub_chat_report.why > 3 then return 'no'; end if;
-  select * into c from chat_lines where id = pub_chat_report.line;
+  select * into c from chat_lines where id = pub_chat_report.line and at > now() - interval '1 day' and not hidden;
   if c.id is null or c.player_id = p then return 'no'; end if;
+  if exists (select 1 from chat_blocks where player_id = p and target_id = c.player_id) then return 'no'; end if;
   if (select count(*) from chat_reports where reporter_id = p and at > now() - interval '1 hour') >= 30 then return 'no'; end if;
   insert into chat_reports (line_id, reporter_id, writer_id, room, body, why) values (c.id, p, c.player_id, c.room, c.body, pub_chat_report.why)
     on conflict (line_id, reporter_id) do nothing;
@@ -186,7 +214,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- ---------- the admin (/admin, «Pubpraten») ----------
--- the reports, newest first, one row per line: {line, room, body, who (writer), user, n (reports), why (counts per reason), hidden, muted, at, seen}
+-- the reports, newest first, one row per line: {line, room, body, who (writer), user, n (reports), why (counts per reason), hidden, muted, at, seen, by (the reporters)}
 create or replace function public.admin_chat_reports(lim int default 200) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -195,7 +223,7 @@ begin
     select jsonb_build_object('line', cr.line_id, 'room', max(cr.room), 'body', max(cr.body), 'who', left(md5('dsb' || max(cr.writer_id)), 10),
              'user', coalesce(max(nm.name), ''), 'n', count(*), 'why', jsonb_build_array(count(*) filter (where cr.why = 0), count(*) filter (where cr.why = 1),
              count(*) filter (where cr.why = 2), count(*) filter (where cr.why = 3)), 'hidden', coalesce(bool_or(cl.hidden), true),
-             'muted', max(mu.until), 'at', max(cr.at), 'seen', bool_and(cr.seen_at is not null)) as r
+             'muted', max(mu.until), 'at', max(cr.at), 'seen', bool_and(cr.seen_at is not null), 'by', jsonb_agg(distinct left(md5('dsb' || cr.reporter_id), 10))) as r
       from chat_reports cr left join chat_lines cl on cl.id = cr.line_id left join names nm on nm.player_id = cr.writer_id and nm.removed_at is null
       left join chat_mutes mu on mu.player_id = cr.writer_id and mu.until > now()
      group by cr.line_id order by max(cr.at) desc limit least(greatest(coalesce(lim, 200), 1), 1000)) q), '[]'::jsonb);
@@ -218,8 +246,9 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not is_admin() then raise exception 'not admin'; end if;
   update chat_lines set hidden = coalesce(admin_chat_hide.hide, true) where id = admin_chat_hide.line;
+  if not found then return false; end if;
   update chat_reports set seen_at = now() where line_id = admin_chat_hide.line and seen_at is null;
-  return found;
+  return true;
 end $$;
 
 -- silence a writer for days (0: lift it), with a reason; the reports on her lines are marked seen
@@ -241,7 +270,7 @@ end $$;
 create or replace function public.admin_chat_word(word text default null, stem boolean default false, on_ boolean default true) returns jsonb
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
-declare w text := btrim(chat_fold(admin_chat_word.word));
+declare w text := btrim(chat_fold(chat_norm(admin_chat_word.word)));
 begin
   if not is_admin() then raise exception 'not admin'; end if;
   if w <> '' and w ~ '^[a-zæøå]{2,30}$' then
@@ -251,9 +280,19 @@ begin
   return coalesce((select jsonb_agg(jsonb_build_object('word', cw.word, 'stem', cw.stem) order by cw.word) from chat_words cw), '[]'::jsonb);
 end $$;
 
-revoke all on function public.chat_fold(text), public.chat_bad(text), public.pub_say(text, text), public.pub_chat_get(text, bigint), public.pub_chat_report(bigint, int),
+-- (the helpers for no player, not even signed in: chat_bad would let anyone try lines against the list without the pace; the kontroll 03.12.2026)
+revoke all on function public.chat_norm(text), public.chat_fold(text), public.chat_bad(text) from public, anon, authenticated;
+revoke all on function public.pub_say(text, text), public.pub_chat_get(text, bigint), public.pub_chat_report(bigint, int),
   public.pub_block(text, boolean), public.pub_blocks(), public.admin_chat_reports(int), public.admin_chat_recent(text, int), public.admin_chat_hide(bigint, boolean),
   public.admin_chat_mute(text, int, text), public.admin_chat_word(text, boolean, boolean) from public, anon;
 grant execute on function public.pub_say(text, text), public.pub_chat_get(text, bigint), public.pub_chat_report(bigint, int), public.pub_block(text, boolean),
   public.pub_blocks(), public.admin_chat_reports(int), public.admin_chat_recent(text, int), public.admin_chat_hide(bigint, boolean), public.admin_chat_mute(text, int, text),
   public.admin_chat_word(text, boolean, boolean) to authenticated;
+
+-- ---------- kept for 30 days, the reports for 180, a silencing till it is over (personvern.html), also when nobody writes ----------
+do $$ begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule('dsb-chat') where exists (select 1 from cron.job where jobname = 'dsb-chat');
+  perform cron.schedule('dsb-chat', '41 3 * * *', $c$ delete from public.chat_lines where at < now() - interval '30 days'; delete from public.chat_reports where at < now() - interval '180 days'; delete from public.chat_mutes where until < now() - interval '1 day'; $c$);
+exception when others then raise notice 'pg_cron is not enabled: turn it on under Database → Extensions and run this block again';
+end $$;

@@ -2723,7 +2723,8 @@ def main():
                 if nm: sql("select public.name_claim('%s')" % nm, u, 'authenticated')
             jsq = lambda q, u: json.loads(sql(q, u, 'authenticated') or 'null')
             say = lambda u, t, room='finnsnes': jsq("select public.pub_say('%s', $t$%s$t$)" % (room, t), u)
-            get = lambda u, room='finnsnes': jsq("select public.pub_chat_get('%s', 0)" % room, u)
+            getr = lambda u, room='finnsnes', after=0: jsq("select public.pub_chat_get('%s', %d)" % (room, after), u)
+            get = lambda u, room='finnsnes': getr(u, room)['lines']
             pause = lambda: sql("update public.chat_lines set at = at - interval '3 seconds'")
             CH['say'] = say(C1, 'Hei! God fangst i dag?'); pause()
             g2 = get(C2); CH['read'] = [[r['user'], r['body'], r['me']] for r in g2]
@@ -2732,12 +2733,19 @@ def main():
             CH['fast'] = [say(C1, 'en').get('ok'), say(C1, 'to').get('why')]; pause()
             F = {}
             for k, t in (('word', 'din fitte'), ('leet', 'h0r3'), ('stretch', 'fiiiitte'), ('link', 'se www.eksempel.com'), ('mail', 'skriv til kari@eksempel.no'),
-                         ('phone', 'ring 912 34 567'), ('handle', 'legg til @karikyst'), ('handle2', 'kari#1234'), ('app', 'snap meg'), ('app2', 'har du insta?')):
+                         ('phone', 'ring 912 34 567'), ('handle', 'legg til @karikyst'), ('handle2', 'kari#1234'), ('app', 'snap meg'), ('app2', 'har du insta?'),
+                         # (the kontroll 03.12.2026: what got through before)
+                         ('whatsapp', 'WhatsApp me'), ('discord', 'legg meg til på discord: kari123'), ('tiktok', 'følg meg på tiktok'), ('bang', 'du er en hore!'),
+                         ('spaced', 'n i g g e r'), ('dotted', 'n.i.g.g.e.r'), ('cyr', 'nіgger'), ('wide', 'ｆｉｔｔｅ'), ('accent', 'fítte'), ('zw', 'fi\u200btte'), ('shy', 'nig\u00adger'),
+                         ('phone2', '91/23/45/67'), ('phone3', '９１２３４５６７'), ('dot', 'eksempel dot com'), ('be', 'youtu.be/x'), ('gmail', 'kari at gmail dot com'), ('at', '@ karikyst'), ('hash', 'kari # 1234')):
                 F[k] = say(C1, t).get('what'); pause()
             P = {}
-            for k, t in (('money', 'fikk 12 500 000 kr for båten'), ('talk', 'Torsken står på 40 meter ved Gryllefjord'), ('horisont', 'ser horisonten herfra'), ('skal', 'skål for fangsten!')):
+            for k, t in (('money', 'fikk 12 500 000 kr for båten'), ('talk', 'Torsken står på 40 meter ved Gryllefjord'), ('horisont', 'ser horisonten herfra'), ('skal', 'skål for fangsten!'),
+                         ('money2', 'båten kostet 125 000 000 kr'), ('slutt', 'slutt for i dag'), ('profit', 'det skal profitere'), ('skrape', 'vi måtte skrape bunnen'), ('fag', 'fagbrev i fiske')):
                 P[k] = say(C1, t).get('ok'); pause()
             CH['filter'] = F; CH['pass'] = P
+            CH['blank'] = say(C1, '\u3164\u2800').get('why'); pause()
+            CH['helper'] = sql("select public.chat_bad('x')", C2, 'authenticated', expect_err=True)[0]
             CH['other'] = len(get(C2, 'tromso'))
             # blocking
             who1 = sql("select left(md5('dsb' || 'user_01CH1'), 10)")
@@ -2750,9 +2758,11 @@ def main():
             CH['again'] = sql("select public.pub_chat_report(%d, 1)" % lid, C2, 'authenticated')
             CH['rep2'] = sql("select public.pub_chat_report(%d, 0)" % lid, C3, 'authenticated'); CH['after2'] = any(r['id'] == lid for r in get(C2))
             CH['guestRep'] = sql("select public.pub_chat_report(%d, 0)" % lid, CG, 'authenticated')
+            CH['nameRep'] = sql("select public.pub_chat_report(%d, 0)" % lid, C4, 'authenticated')
+            mx = sql("select max(id) from public.chat_lines"); CH['gone'] = lid in getr(C2, 'finnsnes', int(mx))['gone']
             # the admin
             rp = json.loads(sql("select public.admin_chat_reports(50)", AD2, 'authenticated'))
-            CH['adm'] = [[r['body'], r['user'], r['n'], r['why'], r['hidden']] for r in rp if r['line'] == lid]
+            CH['adm'] = [[r['body'], r['user'], r['n'], r['why'], r['hidden'], len(r.get('by') or [])] for r in rp if r['line'] == lid]
             CH['admNo'] = [sql("select public.admin_chat_reports(50)", C2, 'authenticated', expect_err=True)[0], sql("select public.admin_chat_reports(50)", AD1, 'authenticated', expect_err=True)[0]]
             sql("select public.admin_chat_mute('%s', 7, 'Plaging i puben')" % who1, AD2, 'authenticated')
             CH['muted'] = say(C1, 'hallo igjen').get('why'); CH['mutedSeen'] = sum(1 for r in get(C2) if r['from'] == who1)
@@ -2763,24 +2773,27 @@ def main():
             CH['tables'] = [sql("select count(*) from public.%s" % t, C2, 'authenticated', expect_err=True)[0] for t in ('chat_lines', 'chat_reports', 'chat_blocks', 'chat_mutes', 'chat_words')]
             CH['anon'] = sql("select public.pub_chat_get('finnsnes', 0)", {}, 'anon', expect_err=True)[0]
             sql("delete from public.players where id = 'user_01CH1'")
-            CH['gone'] = [sql("select count(*) from public.chat_lines where player_id = 'user_01CH1'"), sql("select count(*) from public.chat_reports where writer_id = 'user_01CH1'")]
+            CH['deleted'] = [sql("select count(*) from public.chat_lines where player_id = 'user_01CH1'"), sql("select count(*) from public.chat_reports where writer_id = 'user_01CH1'")]
         except Exception as e:
             CH['err'] = str(e)[:400]
         print(ok(not CH.get('err') and CH.get('say', {}).get('ok') and CH.get('read') == [['Kari_Kyst', 'Hei! God fangst i dag?', False]] and CH.get('guestRead', 0) >= 1
                  and CH.get('guestSay') == 'guest' and CH.get('noName') == 'name' and CH.get('wait') == 'wait' and CH.get('fast') == [True, 'wait'] and CH.get('other') == 0),
               'the pub\'s chat: an account with a name writes, the others in the room read it with her player name, a guest reads and cannot write, one without a name cannot, too fast and the same line again wait, another room sees nothing',
               {k: CH.get(k) for k in ('err', 'say', 'read', 'guestRead', 'guestSay', 'noName', 'wait', 'fast', 'other')})
-        print(ok(CH.get('filter') == {'word': 'word', 'leet': 'word', 'stretch': 'word', 'link': 'link', 'mail': 'link', 'phone': 'contact', 'handle': 'contact', 'handle2': 'contact', 'app': 'contact', 'app2': 'contact'}
-                 and CH.get('pass') == {'money': True, 'talk': True, 'horisont': True, 'skal': True}),
-              'the chat\'s filter refuses a word on the list (also in leetspeak and stretched), a link, an e-mail, a phone number, a handle and an app to talk elsewhere, and lets money, plain talk and words that only start alike through',
-              {'filter': CH.get('filter'), 'pass': CH.get('pass')})
+        print(ok(CH.get('filter') == {'word': 'word', 'leet': 'word', 'stretch': 'word', 'link': 'link', 'mail': 'link', 'phone': 'contact', 'handle': 'contact', 'handle2': 'contact', 'app': 'contact', 'app2': 'contact',
+                                      'whatsapp': 'contact', 'discord': 'contact', 'tiktok': 'contact', 'bang': 'word', 'spaced': 'word', 'dotted': 'word', 'cyr': 'word', 'wide': 'word', 'accent': 'word', 'zw': 'word', 'shy': 'word',
+                                      'phone2': 'contact', 'phone3': 'contact', 'dot': 'link', 'be': 'link', 'gmail': 'link', 'at': 'contact', 'hash': 'contact'}
+                 and CH.get('pass') == {'money': True, 'talk': True, 'horisont': True, 'skal': True, 'money2': True, 'slutt': True, 'profit': True, 'skrape': True, 'fag': True}
+                 and CH.get('blank') == 'bad' and CH.get('helper') is True),
+              'the chat\'s filter refuses a word on the list (also in leetspeak, stretched, spaced, dotted, with Cyrillic, full-width or accented letters, a soft hyphen or a zero-width space, and with a ! after), a link (also «dot com»), an e-mail, a phone number (also with / and in full-width digits), a handle and an app to talk elsewhere (WhatsApp, Discord, TikTok), refuses a line of blanks, and lets money, plain talk and words that only start alike through; no player calls the filter itself',
+              {'filter': CH.get('filter'), 'pass': CH.get('pass'), 'blank': CH.get('blank'), 'helper': CH.get('helper')})
         print(ok(CH.get('block') == 'ok' and CH.get('blocked') == 0 and CH.get('unblocked') and CH.get('ownRep') == 'no' and CH.get('rep1') == 'ok' and CH.get('after1')
-                 and CH.get('again') == 'again' and CH.get('rep2') == 'ok' and CH.get('after2') is False and CH.get('guestRep') == 'no'
-                 and CH.get('adm') == [['dette er en stygg melding', 'Kari_Kyst', 2, [1, 1, 0, 0], True]] and CH.get('admNo') == [True, True]
+                 and CH.get('again') == 'again' and CH.get('rep2') == 'ok' and CH.get('after2') is False and CH.get('guestRep') == 'no' and CH.get('nameRep') == 'no' and CH.get('gone') is True
+                 and CH.get('adm') == [['dette er en stygg melding', 'Kari_Kyst', 2, [1, 1, 0, 0], True, 2]] and CH.get('admNo') == [True, True]
                  and CH.get('muted') == 'muted' and CH.get('mutedSeen') == 0 and CH.get('unmuted') and CH.get('newWord') == 'word'
-                 and CH.get('tables') == [True] * 5 and CH.get('anon') is True and CH.get('gone') == ['0', '0']),
-              'the chat\'s safety: a blocked writer is not seen by the one who blocked her; two reports from two accounts hide a line, one does not; nobody reports her own line twice or as a guest; the admin sees the reports with the line and the reasons, silences a writer and lifts it, and adds a word; no player reads the tables; deleting the account takes her lines and the reports',
-              {k: CH.get(k) for k in ('block', 'blocked', 'unblocked', 'ownRep', 'rep1', 'after1', 'again', 'rep2', 'after2', 'guestRep', 'adm', 'admNo', 'muted', 'mutedSeen', 'unmuted', 'newWord', 'tables', 'anon', 'gone')})
+                 and CH.get('tables') == [True] * 5 and CH.get('anon') is True and CH.get('deleted') == ['0', '0']),
+              'the chat\'s safety: a blocked writer is not seen by the one who blocked her; two reports from two accounts hide a line, one does not, and a game that has it is told it is gone; nobody reports her own line, twice, as a guest or without a name; the admin sees the reports with the line and the reasons, silences a writer and lifts it, and adds a word; no player reads the tables; deleting the account takes her lines and the reports',
+              {k: CH.get(k) for k in ('block', 'blocked', 'unblocked', 'ownRep', 'rep1', 'after1', 'again', 'rep2', 'after2', 'guestRep', 'nameRep', 'gone', 'adm', 'admNo', 'muted', 'mutedSeen', 'unmuted', 'newWord', 'tables', 'anon', 'deleted')})
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
