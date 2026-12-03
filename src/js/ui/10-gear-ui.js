@@ -62,7 +62,7 @@ function setBaitTxt(s){
 function setWhat(s){
   const n = s.n + ' ' + unitName(s.kind, s.n, s.lk);
   if (s.kind === 'line' && LINE_KINDS[s.lk]) return GL(LINE_KINDS[s.lk].no, LINE_KINDS[s.lk].en) + ', ' + n + ' · ' + setBaitTxt(s);
-  if (s.kind === 'teine') return GEAR.teine[S.lang] + ', ' + n + ' · ' + setBaitTxt(s) + (s.kr ? GL(' · for sjøkreps', ' · for Norway lobster') : '');
+  if (s.kind === 'teine') return GEAR.teine[S.lang] + ', ' + n + ' · ' + setBaitTxt(s) + (s.kr ? GL(' · for sjøkreps', ' · for Norway lobster') : s.hu ? GL(' · for hummer', ' · for lobster') : '');
   if (s.kind === 'garn') return GEAR.garn[S.lang] + ', ' + n + ' · ' + GL(netNo(s), netEn(s));
   return GEAR[s.kind][S.lang] + ', ' + n;
 }
@@ -91,9 +91,11 @@ function setChoices(all){
   for (const pot of [potK()]){ const np = pg.pots[pot] || 0; if (!np) continue; const B = baitOf(pg), P = POTS[pot], pb = potBaitKg(pot);
     // (S6, Jonas 02.12.2026: «Valg når teina settes») where the Norway lobster is, the crab pots can be set for it too: «… · for sjøkreps»
     // (the vents closed, the lobster funnels in, KR in 10-gear.js); the rig chosen last comes first
-    const krOk = !P.sno && krepsHere(S.boat && S.boat.pos), rigs = krOk ? (potRigKr() ? [true, false] : [false, true]) : [false];
-    for (const kr of rigs) for (const k of Object.keys(B).filter(k => BAITS[k] && B[k] >= pb - 1e-9).sort((a, b) => B[b] - B[a])){ const n = Math.min(np, Math.floor(B[k] / pb + 1e-9), P.sno ? SNOC.lenke : Infinity);
-      out.push({kind:'teine', spec:Object.assign({pot, n, bait:k}, P.sno ? {} : {kr}), n, bait:k, lbl:P.sno ? ['1 lenke · ' + n + ' ' + P.no.toLowerCase() + ' · ' + BAITS[k].no.toLowerCase(), '1 string · ' + n + ' ' + P.en.toLowerCase() + ' · ' + BAITS[k].en.toLowerCase()] : [n + ' ' + P.no.toLowerCase() + ' · ' + BAITS[k].no.toLowerCase() + (kr ? ' · for sjøkreps' : ''), n + ' ' + P.en.toLowerCase() + ' · ' + BAITS[k].en.toLowerCase() + (kr ? ' · for Norway lobster' : '')]}); }
+    // (S4, Jonas 03.12.2026: «Valg «for hummer»») and in the lobster's season where it is: «… · for hummer» (60 mm vents, HU)
+    const RIGT = {kreps:[' · for sjøkreps', ' · for Norway lobster'], hummer:[' · for hummer', ' · for lobster']}, last = potRig();
+    const rigs = [null].concat(P.sno ? [] : ['hummer', 'kreps'].filter(r => rigOk(r))).sort((a, b) => (b === last) - (a === last));
+    for (const rg of rigs) for (const k of Object.keys(B).filter(k => BAITS[k] && B[k] >= pb - 1e-9).sort((a, b) => B[b] - B[a])){ const n = Math.min(np, Math.floor(B[k] / pb + 1e-9), P.sno ? SNOC.lenke : Infinity), t = RIGT[rg] || ['', ''];
+      out.push({kind:'teine', spec:Object.assign({pot, n, bait:k}, P.sno ? {} : {kr:rg === 'kreps', hu:rg === 'hummer'}), n, bait:k, lbl:P.sno ? ['1 lenke · ' + n + ' ' + P.no.toLowerCase() + ' · ' + BAITS[k].no.toLowerCase(), '1 string · ' + n + ' ' + P.en.toLowerCase() + ' · ' + BAITS[k].en.toLowerCase()] : [n + ' ' + P.no.toLowerCase() + ' · ' + BAITS[k].no.toLowerCase() + t[0], n + ' ' + P.en.toLowerCase() + ' · ' + BAITS[k].en.toLowerCase() + t[1]]}); }
     if (all && !out.some(c => c.kind === 'teine')) out.push({kind:'teine', off:true, n:np, lbl:[np + ' ' + P.no.toLowerCase() + ' · uten agn', np + ' ' + P.en.toLowerCase() + ' · no bait']}); }
   return out.filter(c => c.kind === r);
 }
