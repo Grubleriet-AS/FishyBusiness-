@@ -268,7 +268,9 @@ HI om artene, dyp og bunn er ikke lest ennå (sperret fra økta 02.12.; prøves 
 4. Kalibreringen: `tests/leppekal.py` (fra `teinekal.py`) mot sedlenes 89 kg per landing i Rogaland og 100 kg på Vestlandet i juli–september, innen en faktor 1,5, og `tests/sormaal.py` for sør og vest før og etter.
 5. Det som følger en art (steg 192): Fiskeguiden, ekkoloddet (kanal 16), merket (trinn 16), juksesjekken (`cheat_sp`, migrering «ok»), patchnotatet, `guidetest.py` og rekkefølgetestene.
 
-### Valgene
+### Valgene (besvart 03.12.2026: A, A, A, A)
+
+Jonas valgte «Egen leppefiskteine», «Per stykk, levende», «Én art, tre slag» og «Åpen gruppe, 10 000 stk».
 
 1. **Teinene.** A (anbefalt): en egen leppefiskteine i utstyrsbutikken, liten og lett (spillets tall: rundt 3 kg og 450 kr), med egen plass som også de åpne båtene har (snekka, færingen), kalibrert med rundt 100 teiner per landing. Det er slik fisket drives: mange små teiner fra små båter. B: «For leppefisk» som fjerde valg i «Sett ut» på krabbeteinene, kalibrert med 12 teiner per landing; enkelt, men hver teine tar da rundt 140 fisk, og bare båter med teineplass kan fiske. C: som B, kalibrert per teine (under 1 kg teina og døgn); ærlig per teine, men 12 krabbeteiner gir et par hundrelapper om dagen.
 2. **Salget og den levende lasten.** A (anbefalt): per stykk på fiskemottakene (pris per stykk fra sedlene), levende som krabbene (død fisk betales ikke), og leveringsavtalen inngås av seg selv første gang teinene settes, som hummerpåmeldingen. B: som A, men bare båter med tank eller kar med sjøvann kan ta den. C: per kilo som annen fisk (346 kr/kg), stykkene bare vist; enklest, men da betaler en berggylt 11 ganger en bergnebb, mens virkeligheten betaler under tre ganger.
