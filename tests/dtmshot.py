@@ -1,6 +1,6 @@
 """The detail map from the terrain model in 3D (DTM D3, steg 187, 03.12.2026; view3d/17-draw.js DTMW, terFS in view3d/01-shaders.js;
-docs/planer/dtm-detaljkart.md «D3 bygd»). On High («#qfix»), with the whole coast and the layer in the build, at Gryllefjord, Bergen and
-Hammerfest on an October day:
+docs/planer/dtm-detaljkart.md «D3 bygd»). On High («#qfix»), with the whole coast and the layer in the build, at Gryllefjord, Kristiansund,
+Bergen and Hammerfest on an October day:
   the window (1024² texels of 10 m round the boat) is made from the blocks, has data, and is put up in slices of a few ms
   pictures with the window and without it (the same frame, the window hidden: the mesh's normal as before), low over the sea and from a
   drone, tests/out/dtm_<place>_<lav|hoy>.png and dtm_<place>_<lav|hoy>_uten.png; the share of pixels that differ
@@ -8,7 +8,7 @@ Hammerfest on an October day:
 At Gryllefjord also:
   the window made again with the CPU slowed 4× (CDP): its time in all, its slices and the longest, and the frames meanwhile
   the boat runs 3.5 km over open water, so the window is changed on the way: the frames while the new one is made and before
-Then on Middle: no window and no texture (Low and Middle draw as before). No GL errors and no page errors.
+Then on Middle: not drawn (terFS has it on MATQ 2 only), and after 30 s no window and no texture. No GL errors and no page errors.
 Prints the numbers that dtm-detaljkart.md keeps. Needs the whole coast with the layer (python3 tools/map/release.py, python3
 tools/map/game.py, node build.mjs); a build without it says so and stops."""
 import asyncio, base64, json, os, sys
@@ -17,7 +17,7 @@ from _env import *
 
 def check(c, what, extra=''): print(('OK  ' if c else 'FEIL') + ' ' + what + (('  ' + str(extra)) if extra else ''))
 
-PLACES = [('gryllefjord', 69.365, 17.07), ('bergen', 60.395, 5.30), ('hammerfest', 70.664, 23.68)]
+PLACES = [('gryllefjord', 69.365, 17.07), ('kristiansund', 63.11, 7.73), ('bergen', 60.395, 5.30), ('hammerfest', 70.664, 23.68)]
 
 # the frames over ms: their mean, 95th percentile and longest (ms), and how many
 FRAMES = """(ms) => new Promise(res => { const d = []; const t0 = performance.now(); let t = t0;
@@ -74,7 +74,7 @@ async def report(R, errs, b):
     s = R.get('strupet4x') or {'last': None}
     if 'strupet4x' in R: check((s['last'] or {}).get('maxSlice', 99) <= 12, 'strupet 4x: den lengste biten (ms; tidsbudsjettet er 3 ms, en rad kan gå over)', s['last'])
     mid = R.get('middels')
-    if mid: check(mid['lvl'] == 1 and not mid['on'] and not mid['tex'] and not mid['job'], 'på Middels: intet vindu og ingen tekstur', mid)
+    if mid: check(mid['lvl'] == 1 and not mid['on'] and not mid['tex'] and not mid['job'] and not mid['cpu'], 'på Middels: etter 30 s intet vindu, ingen tekstur og ingen buffere', mid)
     check(R.get('gl', 0) == 0 and R.get('gl2', 0) == 0, 'ingen GL-feil', [R.get('gl'), R.get('gl2')])
     check(not errs, 'ingen sidefeil', errs[:2])
     print(json.dumps({k: v for k, v in R.items() if k in ('strupet4x', 'tur', 'minne')}))
@@ -135,9 +135,17 @@ async def main():
         R['strupet4x'] = {'last': slow['last'], 'maxSlice': slow['maxSlice'], 'frames_under': slow_fr, 'frames_etter': slow_base, 'frames_ustrupet': base}
         print('strupet4x', json.dumps(R['strupet4x']))
         # the run: a straight line over the sea (every 100 m at least 150 m from the land), 100 m a step
-        line = await pg.evaluate("""() => { const b = S.boat.pos; for (let k = 0; k < 36; k++){ const a = k / 36 * 2 * Math.PI; let ok = true;
-            for (let r = 0.1; r <= 3.6 && ok; r += 0.1){ const q = {x:b.x + Math.sin(a) * r, y:b.y - Math.cos(a) * r}; if (isLand(q) || coastDist(q) < 0.15) ok = false; }
-            if (ok) return a; } return null; }""")
+        LINE = """() => { const b = S.boat.pos; for (let k = 0; k < 72; k++){ const a = k / 72 * 2 * Math.PI; let ok = true;
+            for (let r = 0.1; r <= 3.6 && ok; r += 0.1){ const q = {x:b.x + Math.sin(a) * r, y:b.y - Math.cos(a) * r}; if (isLandFar(q) || coastDistFar(q) < 0.08) ok = false; }
+            if (ok) return a; } return null; }"""
+        line = await pg.evaluate(LINE)
+        if line is None:   # off the fjord's mouth, farther from the land
+            q2 = await pg.evaluate(SEA, [69.365, 17.07, 1.5])
+            if q2:
+                await pg.evaluate("(q) => mapNeed(q, MAPD.simR)", q2)
+                await pg.evaluate("(q) => { const b = S.boat; b.pos = {x:q.x, y:q.y}; b.v = 0; }", q2)
+                await pg.wait_for_function(WIN, timeout=600000, polling=1000)
+                line = await pg.evaluate(LINE)
         if line is None:
             check(False, 'fant en rett linje over sjøen ved Gryllefjord for turen');
         else:
@@ -158,6 +166,8 @@ async def main():
         print('minne', json.dumps(R['minne']))
         # Middle: no window
         await pg.evaluate("() => { G3._debug.QUAL.fix = false; S.settings.q3d = 'mid'; }"); await pg.wait_for_timeout(4000)
+        R['middels_straks'] = await pg.evaluate("(() => ({...G3._debug.dtmWin, lvl:G3._debug.QUAL.lvl}))()")
+        await pg.wait_for_timeout(32000)   # (the window is let go when Middle has held 30 s: on 'auto' it may come and go)
         R['middels'] = mid = await pg.evaluate("(() => ({...G3._debug.dtmWin, lvl:G3._debug.QUAL.lvl}))()")
         await pg.evaluate("() => { S.settings.q3d = 'auto'; G3._debug.QUAL.fix = true; }")
         R['gl2'] = await pg.evaluate("G3._debug.glErr()")

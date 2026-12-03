@@ -746,14 +746,15 @@
     '\n#endif\n' +
     // the detail map from the terrain model (DTM D3, steg 187, 03.12.2026; 4.11b3; the window DTMW in 17-draw.js, on High and Ultra only,
     // so compiled for MATQ 2 alone): the real ground's normal at 10 m takes over the mesh's, its share of the sky dims the sky's light,
-    // its steep faces are bare rock and shed their snow, and the snow stays in its gullies (the curvature, the alpha 128-255, concave < 0).
+    // its steep faces are bare rock and shed their snow, and the snow stays in its gullies (the curvature, the alpha 128-255, concave < 0;
+    // where the alpha is under 0.5 it is blended with «no data», which would read as concave, so the curvature fades out there).
     // Its weight dw falls to the mesh's normal softly over the window's last 0.06 (uv, about 600 m), where it has no data (alpha 0, as
     // the window's mipmaps keep it), and, for DTMFADE after a new window takes over, where the old one did not reach (uDOld, uDFade)
     'float dAO=1.0;' +
     '\n#if MATQ>1\n' +
     'if(uDOn>0.5){vec2 du=(vW.xz-uDRect.xy)*uDRect.zw;vec4 dt4=texture2D(uDtm,clamp(du,0.0,1.0));vec2 dm=min(du,1.0-du);vec2 dq=(vW.xz-uDOld.xy)*uDOld.zw;vec2 dn=min(dq,1.0-dq);' +
     'float dw=smoothstep(0.0,0.06,min(dm.x,dm.y))*mix(smoothstep(0.0,0.06,min(dn.x,dn.y)),1.0,uDFade)*smoothstep(0.3,0.48,dt4.a);' +
-    'if(dw>0.0){vec3 nd=vec3(dt4.r*2.0-1.0,0.0,dt4.g*2.0-1.0);nd.y=sqrt(max(1.0-dot(nd.xz,nd.xz),0.0));n=normalize(mix(n,nd,dw*0.9));float dst=1.0-nd.y;float dcv=clamp((dt4.a*255.0-191.5)/63.5,-1.0,1.0)*dw;dAO=mix(1.0,dt4.b,dw);' +
+    'if(dw>0.0){vec3 nd=vec3(dt4.r*2.0-1.0,0.0,dt4.g*2.0-1.0);nd.y=sqrt(max(1.0-dot(nd.xz,nd.xz),0.0));n=normalize(mix(n,nd,dw*0.9));float dst=1.0-nd.y;float dcv=clamp((dt4.a*255.0-191.5)/63.5,-1.0,1.0)*dw*smoothstep(0.46,0.5,dt4.a);dAO=mix(1.0,dt4.b,dw);' +
     'float de=(nw(wp*0.0908203+31.0,vec2(372.0))-0.5)*0.16+(nw(wp*0.3500977+17.0,vec2(1434.0))-0.5)*0.08*FD(0.35);float dsx=dst+de;' +
     'R=max(R,smoothstep(0.3,0.42,dsx)*dw*smoothstep(2.0,3.2,h));S*=1.0-smoothstep(0.33,0.41,dsx+min(dcv,0.0)*0.4)*dw*0.95;rc*=(1.0+dcv*0.3)*(0.85+0.3*(de/0.24+0.5));}}' +
     '\n#endif\n' +

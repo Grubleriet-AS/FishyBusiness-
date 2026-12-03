@@ -70,8 +70,8 @@
   // over the texels with data only (generateMipmap would mix «no data» into the sky as a dark rim widening with each level), and
   // uploaded in bands to a texture of its own. The one in use stands until the new one is whole; then the new one takes over, and
   // what it shows outside the old window comes in over DTMFADE s (uDOld, uDFade in terFS), so the far side does not pop in.
-  const DTMN = 1024, DTMC = 10, DTMMOVE = 3000, DTMSLICE = 3, DTMFADE = 1500, DTMBAND = 64, DTMWAITW = 8000;
-  const DTMW = {tex:null, r:null, cx:NaN, cz:NaN, oldR:null, fadeT0:-1e9, job:null, miss:[], t:-1e9, w0:0, lv:null, hide:false, builds:0, last:null, maxSlice:0};
+  const DTMN = 1024, DTMC = 10, DTMMOVE = 3000, DTMSLICE = 3, DTMFADE = 1500, DTMBAND = 64, DTMWAITW = 8000, DTMOFF = 30000;
+  const DTMW = {tex:null, r:null, cx:NaN, cz:NaN, oldR:null, fadeT0:-1e9, job:null, miss:[], t:-1e9, w0:0, lv:null, hide:false, force:false, off:0, builds:0, last:null, maxSlice:0};
   const dtmOn = () => !DTM0 && !!MAPD.L.dtm && QUAL.lvl >= 2 && (MATQ_FIX === undefined || +MATQ_FIX >= 2);
   function dtmFree(){
     if (DTMW.tex) gl.deleteTexture(DTMW.tex); if (DTMW.job && DTMW.job.tex) gl.deleteTexture(DTMW.job.tex);
@@ -147,17 +147,20 @@
   }
   // each frame (updateNear): a new window when one is due, and a slice of the one being made
   function dtmStep(){
-    if (!dtmOn()){ if (DTMW.tex || DTMW.job || DTMW.lv) dtmFree(); return; }
+    // (off: on 'auto' Middle may come and go, so the window is let go when it has been off DTMOFF ms; not drawn meanwhile, terFS has it
+    // only on MATQ 2, and nothing is made)
     const now = performance.now();
+    if (!dtmOn()){ if (!DTMW.off) DTMW.off = now; if ((DTMW.tex || DTMW.job || DTMW.lv) && (now - DTMW.off > DTMOFF || DTM0 || !MAPD.L.dtm)) dtmFree(); return; }
+    DTMW.off = 0;
     if (!DTMW.job && now - DTMW.t > 1000){
-      const far = !DTMW.r || Math.max(Math.abs(bv.x - DTMW.cx), Math.abs(bv.z - DTMW.cz)) > DTMMOVE, got = DTMW.miss.some(pk => pk.buf);
-      if (far || got){ DTMW.t = now; const ix0 = Math.round(bv.x / DTMC) - DTMN / 2, iz0 = Math.round(bv.z / DTMC) - DTMN / 2, {have, miss} = dtmBlocksOf(ix0, iz0);
+      const far = !DTMW.r || DTMW.force || Math.max(Math.abs(bv.x - DTMW.cx), Math.abs(bv.z - DTMW.cz)) > DTMMOVE, got = DTMW.miss.some(pk => pk.buf);
+      if (far || got){ DTMW.t = now; DTMW.force = false; const ix0 = Math.round(bv.x / DTMC) - DTMN / 2, iz0 = Math.round(bv.z / DTMC) - DTMN / 2, {have, miss} = dtmBlocksOf(ix0, iz0);
         // (a new window waits up to DTMWAITW ms for the packs still on their way, dtmStream asks for all of them: a block that comes
         // after the window is made pops in where it lies, the fade covers only what was outside the old window)
         if (far && miss.length && now - (DTMW.w0 || (DTMW.w0 = now)) < DTMWAITW) return;
         DTMW.w0 = 0;
         if (have.length){ const J = {ix0, iz0, have, miss, t0:now, ms:0, slices:0, maxSlice:0, blocks:0, tex:null, ph:'', phMax:{}}; J.g = dtmJob(J); DTMW.job = J; }
-        else if (!miss.length && DTMW.tex){ gl.deleteTexture(DTMW.tex); DTMW.tex = DTMW.r = DTMW.oldR = null; DTMW.cx = DTMW.cz = NaN; DTMW.miss = []; } } }   // (out of the layer: none)
+        else if (!miss.length && (DTMW.tex || DTMW.lv)){ if (DTMW.tex) gl.deleteTexture(DTMW.tex); DTMW.tex = DTMW.r = DTMW.oldR = DTMW.lv = DTMW.dv = null; DTMW.cx = DTMW.cz = NaN; DTMW.miss = []; } } }   // (out of the layer: none, and the buffers go)
     const J = DTMW.job; if (!J) return;
     const t0 = performance.now(), until = t0 + DTMSLICE, ph = J.ph; let r;
     let a = t0, b; do { r = J.g.next(); b = performance.now(); } while (!r.done && r.value !== true && b + (b - a) < until && (a = b));   // (a step starts only if one as long as the last fits)
