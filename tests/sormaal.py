@@ -45,7 +45,7 @@ MEASURE_JS = r"""async ([id, y]) => {
   const pots = (q, H0, rig) => { const s = {kind:'teine', pot:'big', n:12, a:q, b:q, tSet:Math.round(H0 * 60), acc:{}, dead:0, dry:true, bait:'makrell', cond:1}; if (rig) s[rig === true ? 'kr' : rig] = 1;
     for (let h = 1; h <= 24; h++){ S.t = s.tSet + h * 60; soakHour(s, H0 + h); } let kr0 = 0; for (const sp in s.acc) kr0 += s.acc[sp].kg * (marketPrice(sp, H0) || 0); return {A:s.acc, kr:kr0}; };
   // (steg 192) a string of 30 nets: the monkfish net for 48 hours, the cod net (180 mm) for 24
-  const nets = (q, H0, bf) => { if (bf && brfClosed(q, H0)) return {A:{}, kr:0}; const s = {kind:'garn', ty:bf ? 'breiflabb' : 'bunn', mesh:bf ? 360 : 180, n:30, a:q, b:{x:q.x + 0.9, y:q.y}, tSet:Math.round(H0 * 60), acc:{}, dry:true, cond:1};
+  const nets = (q, H0, bf) => { if (bf && (typeof brfClosed !== 'function' || brfClosed(q, H0))) return {A:{}, kr:0};   // (a build before steg 192: no monkfish net, 0) const s = {kind:'garn', ty:bf ? 'breiflabb' : 'bunn', mesh:bf ? 360 : 180, n:30, a:q, b:{x:q.x + 0.9, y:q.y}, tSet:Math.round(H0 * 60), acc:{}, dry:true, cond:1};
     for (let h = 1; h <= (bf ? 48 : 24); h++){ S.t = s.tSet + h * 60; soakHour(s, H0 + h); } let kr0 = 0; for (const sp in s.acc) kr0 += s.acc[sp].kg * (marketPrice(sp, H0) || 0); return {A:s.acc, kr:kr0}; };
   const luck0 = luck, take0 = takeStock, t0 = S.t, tg0 = S.target; luck = () => 1; takeStock = () => {};
   const SPS = SP.filter(sp => sp !== 'makrell'), out = {id, n:Q.length, s:[]};

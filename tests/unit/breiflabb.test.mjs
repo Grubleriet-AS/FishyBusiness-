@@ -33,6 +33,7 @@ export default function (t){
   // the soak (§ 18, Jonas «Står i 2–4 døgn»): its own curve, best after about two days, where the cod net's is about a day
   { const b = K.soakBest('brf').h, g = K.soakBest('garn').h; t.ok(b >= 40 && b <= 72 && g < 36, `breiflabbgarnet holder mest etter ${b} timer, torskegarnet etter ${g}`);
     t.ok(K.soakFresh('brf', 72, 12) >= 40 && K.soakFresh('garn', 72, 12) < 40, 'etter tre døgn i sommervann (12 grader) er breiflabben B, garnfisken i torskegarn dårligere'); }
+  t.ok(K.heatSoakShare('brf', 12) < K.heatSoakShare('garn', 12) && K.heatSoakShare('brf', 24) === 1, 'fangstmerkene regner breiflabbgarnet med dets egen kurve (et kort sett gir mindre av et døgn enn torskegarnet)');
   // a string in the sea: the monkfish net soaks on its own curve (soakKind), and takes about the share SELQ gives against the cod net
   { const d0 = K.get('density'), luck0 = K.get('luck'), q = P(69.4, 17.2);   // (at Senja, whose map the unit tests have)
     const sk0 = K.get('skreiShare'), gv0 = K.get('gearVertF');
