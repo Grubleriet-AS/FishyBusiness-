@@ -227,9 +227,17 @@
       DYNP = buf(new Float32Array(4000 * 3), gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); DYNA = buf(new Float32Array(4000), gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW);
       return true;
   }
+  // A context lost while the shaders are made (klynge:5d49815b, Windows on Direct3D 11, Intel and NVIDIA alike, 26.11-03.12.2026: the
+  // driver gave up on the middle sea): the lost listener above has set the simpler sea for the next try, and the start waits for the
+  // browser to give the context back (GLBACK ms) and goes on with it once, instead of failing, turning the view to the chart and coming
+  // back on its own when the context did. Not back in time, it fails as before (and the listener still starts it when it comes).
+  const GLBACK = 12000;
+  const glBack = () => new Promise(r => { if (!gl.isContextLost()) return r(true);
+    const f = () => { clearTimeout(t); setTimeout(() => r(true), 0); }, t = setTimeout(() => { canvas.removeEventListener('webglcontextrestored', f); r(false); }, GLBACK);
+    canvas.addEventListener('webglcontextrestored', f, {once:true}); });
   async function init(){
     if (ready) return true; if (failed) return false;
-    try {
+    for (let again = true; ; again = false) try {
       if (glP) await glP.catch(() => {});   // the letter's prep, still under way
       if (failed) return false;
       if (glErr){ const e = glErr; glErr = null; throw e; }
@@ -243,6 +251,7 @@
       buildLabels();
       ready = true; return true;
     } catch (e){
+      if (again && stage === 'shadere' && gl && gl.isContextLost() && await glBack()) continue;
       // a start that failed on WebGL 2 with the context still there: this device goes on WebGL 1 from now on (until GL1_VER changes),
       // and the page loads again once (at most every ten minutes) to start on it; the cloud is told why
       if (GL2 && gl && !gl.isContextLost()){ let last = 0; try { localStorage.setItem(GL1_KEY, GL1_VER); last = +sessionStorage.getItem('dsb_gl1_reload') || 0; } catch (e2){}
