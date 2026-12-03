@@ -423,6 +423,15 @@ function rulesAt(q){
   // Kamøyfjorden and Magerøysundet south-east of its line, is the quota area, for vessels registered in Finnmark whose owner lives there;
   // west of it the fishing is free: no quota and no minimum size, but all king crab caught must be landed (§ 5: it is forbidden to put
   // it back) and the pots must be without escape vents. Closed 1-9 November 2026 in the box 71°09′-71°14′ N, 25°20′-26° E (§ 10).
+  // (S6, steg 190, 02.12.2026) the Norway lobster in the crab pots set for it (KR in 10-gear.js), read on Lovdata 02.12.2026 (FOR-2021-12-23-3910):
+  // no quota (HI; not in the participation regulation for 2026) and no limit on pots; § 47 nr. 22: 13 cm, measured from the tip of the
+  // rostrum to the back of the middle tail fan (§ 46); § 29: the pots set for it need the release opening of vedlegg 3c (read 02.12.2026:
+  // held shut by untreated cotton thread of at most 4 mm, opening to let a 10 cm cylinder through when it breaks), and the escape
+  // vents are asked only of pots set for crab; § 18: tended at least every seventh day. § 27 (vessels over 21.5 m) speaks of king crab
+  // «eller annen krabbe», not of the lobster. § 49 lets 15 % under the minimum size stay in a catch south of 62° N; the game lets all of them go
+  if (sp === 'sjokreps' && (!gear || gear === 'teiner')){
+    if (krepsAv(lokOfCell(p), H) > 0) add('ok', 'kr47', 'Sjøkreps: ingen kvote og ingen grense for antall teiner. Minstemål 13 cm fra pannehornet til halen; mindre kreps slippes ut. Teiner satt for sjøkreps skal ha rømmingshull lukket med bomullstråd (vedlegg 3c) og røktes minst hver sjuende dag.', 'Norway lobster: no quota and no limit on pots. Minimum size 13 cm from the rostrum to the tail; smaller ones are let go. Pots set for Norway lobster must have a release opening closed with cotton thread (annex 3c) and be tended at least every seventh day.', 'Høstingsforskriften §§ 18, 29 og 47', RU_HF);
+  }
   if ((sp === 'krabbe' || sp === 'taskekrabbe') && (!gear || gear === 'teiner')){
     // høstingsforskriften § 27 (H3a, read 06.11.2026): no vessel over 21.5 m with pots for king crab «eller annen krabbe» within 4 nm of the
     // baselines along the coast from Sweden to Russia, and none over 21.35 m within 6 nm in Finnmark from 1 November to 31 March (no
@@ -546,7 +555,7 @@ const RU_SHORT = {lb28:['Lange og brosme over 28 m', 'Ling and tusk over 28 m'],
   oslog:['Bare håndredskap her', 'Hand gear only here'], lopp:['Verneområde', 'Protected area'], kv39:['Kveita er fredet', 'Halibut is protected'], kv40:['Forbudsområde for kveite', 'No-fishing area for halibut'],
   uer39:['Uer er ikke lov', 'Redfish not allowed'], f33:['Høyst 5 000 kroker', 'At most 5,000 hooks'], f33a:['Høyst 80 torskegarn', 'At most 80 cod nets'], j32by:['Bifangst høyst 20 %', 'Bycatch at most 20%'],
   lofot:['Felleshav: om bord 10–17', 'Common ground: aboard 10–17'], raet:['Raet: egne regler', 'Raet: own rules'], oslot:['Høyst 10 teiner', 'At most 10 pots'],
-  kc2:['Kvoteområde for kongekrabbe', 'King crab quota area'], kc10:['Stengt for kongekrabbe', 'Closed to king crab'], kc5:['Fritt fiske: alt landes', 'Free fishing: land all'], tk47:['Taskekrabbe: minstemål', 'Brown crab: minimum size'],
+  kr47:['Sjøkreps', 'Norway lobster'], kc2:['Kvoteområde for kongekrabbe', 'King crab quota area'], kc10:['Stengt for kongekrabbe', 'Closed to king crab'], kc5:['Fritt fiske: alt landes', 'Free fishing: land all'], tk47:['Taskekrabbe: minstemål', 'Brown crab: minimum size'],
   bk1000:['Over 1000 m: egen tillatelse', 'Over 1000 m: permit needed'], bk5o:['Blåkveite: direktefiske åpent', 'Greenland halibut: open'], bk5c:['Blåkveite: bare bifangst', 'Greenland halibut: bycatch only'],
   bkB:['Blåkveite: krever blad B', 'Greenland halibut: needs blad B'], bk7:['Blåkveite: bare bifangst over 28 m', 'Greenland halibut: bycatch only over 28 m'],
   f31h:['Andre arter enn torsk er lov', 'Species other than cod allowed'], f31a:['Andre arter enn torsk er lov', 'Species other than cod allowed'], f33b:['Ingen krokgrense nå', 'No hook limit now'],
@@ -564,7 +573,7 @@ const RU_SHORT = {lb28:['Lange og brosme over 28 m', 'Ling and tusk over 28 m'],
   f27:['Ikke krabbeteiner innenfor 4 nm', 'No crab pots within 4 nm'], f27b:['Ikke krabbeteiner innenfor 6 nm nå', 'No crab pots within 6 nm now'],
   skag:['Ikke torsk i Skagerrak her', 'No cod in the Skagerrak here'], skag4:['Skagerrak: juksa, høyst 3 t torsk', 'Skagerrak: jig, at most 3 t cod'], skag5:['Høyst 5 % torsk som bifangst', 'At most 5% cod as bycatch'], skagby:['Over 5 % torsk: flytt', 'Over 5% cod: move']};
 function ruCtx(){ const b = S.boat; return {p:b.status === 'port' && typeof portById === 'function' && b.port ? portById(b.port).p : b.pos, len:BOAT.len, gear:b.rig || 'juksa', hav:S.lic && S.lic.hav ? S.lic.id : null,
-  sp:b.rig === 'teiner' ? potSp() : S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}; }
+  sp:b.rig === 'teiner' ? potSp(undefined, undefined, b.pos) : S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}; }
 // the answer for your boat now, kept for 10 game minutes and 50 m
 let RU_NOW = null;
 function ruNow(){ const q = ruCtx(), k = [q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey()].join('|');
@@ -593,7 +602,7 @@ function ruLayerBlock(bx, by, q, budget, tail){
 // R4 (05.10.2026, Jonas: «Ja, kjør på»): a warning before the mistake, not after it. The question for a planned stop: a fishing point
 // asks for the jig (the boat jigs on its fishing hours), a point that sets gear asks for that gear
 function ruWpQ(w){ const c = ruCtx(), p = {x:w.x, y:w.y};
-  if (w.act && (w.act.op === 'set' || w.act.op === 'cycle') && w.act.kind){ const k = w.act.kind; return {p, len:c.len, gear:k === 'teine' ? 'teiner' : k, sp:k === 'teine' ? potSp() : null, hand:c.hand, hav:c.hav}; }
+  if (w.act && (w.act.op === 'set' || w.act.op === 'cycle') && w.act.kind){ const k = w.act.kind; return {p, len:c.len, gear:k === 'teine' ? 'teiner' : k, sp:k === 'teine' ? potSp(undefined, undefined, p) : null, hand:c.hand, hav:c.hav}; }
   return {p, len:c.len, gear:'juksa', sp:S.target === 'kveite' ? 'kveite' : null, hand:c.hand, hav:c.hav}; }
 // what stops the boat at a planned stop (null when it may fish or set there), kept per point, boat and day
 const RU_WP = new Map();

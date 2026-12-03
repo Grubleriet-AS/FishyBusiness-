@@ -140,12 +140,13 @@ function vecFinish(r){
   t.at = vecNow(); VEC.tiles.set(k, t); VEC.ver++; for (const f of VEC.came) f(t);
   return t;
 }
-// the worker, from the source of vecDecode and pierBoxes; null when it cannot start (it is tried once)
+// the worker, from the source of vecDecode and pierBoxes; null when it cannot start (it is tried once). It writes the bytes straight into
+// the DecompressionStream: iOS Safari can fail to read a Blob's stream (NotReadableError, klynge:695a13c5), which the worker used before
 function vecWorker(){
   if (VEC.worker !== null) return VEC.worker || null;
   try {
     const src = pierBoxes.toString() + '\n' + vecDecode.toString() + '\n' +
-      'const inflate = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());\n' +
+      'const inflate = async b => { const ds = new DecompressionStream("deflate-raw"), w = ds.writable.getWriter(); w.write(b).catch(() => {}); w.close().catch(() => {}); return new Uint8Array(await new Response(ds.readable).arrayBuffer()); };\n' +
       'onmessage = async e => { const D = e.data; try { for (const n of ["bld", "road", "bridge", "pier", "quay", "npc"]) if (D[n]) D[n] = await inflate(D[n]); const r = vecDecode(D), tr = []; for (const o of [r.bld, r.roads]) if (o) for (const v of Object.values(o)) if (ArrayBuffer.isView(v)) tr.push(v.buffer); postMessage({id:D.id, r}, tr); } catch (err){ postMessage({id:D.id, err:String(err)}); } };';
     const w = new Worker(URL.createObjectURL(new Blob([src], {type:'text/javascript'})));
     w.onmessage = e => { const {id, r, err} = e.data, q = VEC.wait.get(id); VEC.wait.delete(id); if (!q) return; if (err){ console.error('vec: ' + err); vecDecodeHere(q.pk); return; } VEC.ms += performance.now() - q.t0; q.pk.vecQ = false; vecFinish(r); };
