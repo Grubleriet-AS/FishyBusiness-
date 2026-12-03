@@ -228,6 +228,66 @@ Jonas valgte 03.12.2026: et eget breiflabbgarn på 360 mm (A; B var breiflabben 
 
 **Svaret:** breiflabben gir garnbåtene noe å fiske uten kvote fra juni til oktober langs hele kysten fra Møre til Troms, og hele året i sør. Breiflabbgarnet gir rundt halvparten av torskegarnas kroner per døgn (det står to døgn), så det blir det spilleren går til når torskekvoten er tatt eller torsken står tynt om sommeren, ikke noe som slår torsken. En god del av kronene i breiflabbgarnet er kveite (`SELQ['garn:breiflabb'].kveite` 2, spillets tall).
 
+## S5: leppefisk i teiner (steg 193, plan 03.12.2026)
+
+Jonas 03.12.2026: «S5 leppefisk». Fasen er merket «større: salg i stykk, levende last» (Fasene over), så planen og valgene kommer før noe bygges.
+
+### Regelverket (lest 03.12.2026)
+
+Fra J-246-2025, «Forskrift om regulering av fisket etter leppefisk i 2026» (fastsatt 22.12.2025, gjelder 2026; fiskeridir.no/yrkesfiske/j-meldinger/j-246-2025), og J-201-2026 for 2027 (fastsatt 11.11.2026, gjelder fra 1.1.2027; fiskeridir.no/yrkesfiske/j-meldinger/J-201-2026). Spillets klokke er i desember 2026, så sesongen spilleren møter først, er 2027-forskriftens:
+
+- **Sesongen** (§ 4): stengt sør for 62° N til 13. juli kl. 08 og fra 20. oktober kl. 20 (2027: til 12. juli kl. 08); nord for 62° N til 27. juli kl. 08 (2027: 26. juli). Sluttdatoen er felles for hele landet.
+- **Kvotene** (§§ 2–3): totalkvote 18 millioner leppefisk, 90 % til lukket gruppe og 10 % til åpen gruppe (som også dekker fritids- og ungdomsfisket); i 2026 fordelt med 4 mill. på Sørlandet (svenskegrensa til Varnes fyr på Lista), 10 mill. på Vestlandet (Lista til 62° N) og 4 mill. nord for 62° N, i 2027 uten fordeling. Lukket gruppe har fartøykvote på 50 000 stk., åpen gruppe maksimalkvote på 10 000 stk. Kvoten kan ikke overføres (§ 15). Vilkårene for gruppene står i deltakerforskriften (§ 42 for åpen gruppe); fartøy i åpen gruppe må sende inn en leveringsavtale (sak 19/2025, 2.2.2).
+- **Teiner** (§ 16): høyst 100 teiner og ruser til sammen fra svenskegrensa til og med Agder, 400 fra Rogaland og nordover. Ruser er forbudt fra svenskegrensa til og med Møre og Romsdal (§ 17, med unntak for historikk som faller bort i 2028).
+- **Røkting** (§ 18): teinene røktes daglig, unntatt søndager og helligdager.
+- **Minstemål** (§ 8, fra snutespissen til enden av halefinnen): 11 cm for alle leppefisk unntatt grønngylt (12 cm) og berggylt (minst 22 og høyst 28 cm).
+- **Fluktåpninger** (§ 19): minst 12 × 70 mm, tre i det innerste kammeret og to i hvert av de andre; **inngangen** (§ 20) skal ikke slippe gjennom en sylinder på 70 mm.
+- **Bifangst** (§ 9): ingen bifangst kan beholdes fra teiner satt for leppefisk, heller ikke krabbe. Fisk tatt i strid med reglene settes ut (§ 10).
+- **Mellomlagring** (§§ 7, 12): merdene meldes til Kystvakten med posisjon, og alt skal være levert innen 23. oktober kl. 20 (lukket gruppe).
+- **Seddelen** (§ 11): vekt og antall av hver art.
+- **Posisjonen** (§ 13): AIS eller posisjonsrapportering hele sesongen.
+
+Fra sak 19/2025 (Fiskeridirektoratet, reguleringsmøtet november 2025): 353 fartøy i lukket gruppe (259 på Vestlandet); 5,4 mill. fisk og 97 mill. kr i 2025 (9,9 mill. og 182 mill. i 2024); grønngylt nesten bare på Vestlandet (4,04 av 4,05 mill. i 2025), bergnebb også på Sørlandet og nord for 62° N, berggylt rundt 45 kr stykket i 2024 og de andre lavere; prisene lavest på Sørlandet. Utnyttelsen av kvoten i 2024: Vestlandet 87 %, nord for 62° N 22 %, Sørlandet 9 %.
+
+Fra sedlene (`fiske-arter.json` `meta.art`, 2025): grønngylt 183 t og 4,06 mill. stk. (45 g stykket), bergnebb 26 t og 1,07 mill. (24 g), berggylt 72 t og 0,27 mill. (266 g), gressgylt nesten ingenting. Snittet er 346 kr/kg og 18 kr stykket, og prisen per kilo er derfor svært ulik mellom artene: rundt 370 kr/kg for grønngylt, 700 for bergnebb og 150 for berggylt, hvis berggylten går til 40 kr stykket.
+
+HI om artene, dyp og bunn er ikke lest ennå (sperret fra økta 02.12.; prøves i byggeøkta). Kjent fra før: leppefisken står grunt i tareskog og på hard bunn, de fleste under 20 m.
+
+### Det som finnes i dag
+
+- `src/data/fiske-arter.json` har leppefisken per lokasjon og måned i teiner (`teineAv`-mønsteret i `core/03f-fiske.js`), og `meta.art`, `meta.stk` og `meta.krs` med stykk og pris per stykk.
+- Teinene: `POTS.big` (krabbeteina, 1,45 m, 45 kg, 2 200 kr) og `POTS.sno` i `core/10-gear.js`; et valg i «Sett ut» setter dem for sjøkreps (`s.kr`) eller hummer (`s.hu`), og `hummerReg` melder båten på. En sjark har plass til 6–12 krabbeteiner (`gearMax.teine`), og de åpne båtene har ingen.
+- Levende last: `live` på krabbene og hummeren; `fresh` synker i lasten (`05-vessels.js`), og en død krabbe betales ikke (`04-crew.js`, salget). Alt selges per kilo (`clsPrice`); ingenting selges per stykk i dag.
+- Kvoter i stykk finnes ikke; kvotene er kilo (`03d-quota.js`).
+
+### Det fasen bygger
+
+1. `SPECIES.leppefisk` sist i `ALLSP` (`tail`), levende, sesong og minstemål etter § 4 og § 8, kvote i stykk (valg 4), pris per stykk (valg 2).
+2. Teinene for leppefisk (valg 1) med § 16 (100/400) og § 9 (ingen bifangst) i `rulesAt` og i «Sett ut».
+3. Salget per stykk på fiskemottaket (valg 2) og kvoten i stykk i dekksdagboka og Regler.
+4. Kalibreringen: `tests/leppekal.py` (fra `teinekal.py`) mot sedlenes 89 kg per landing i Rogaland og 100 kg på Vestlandet i juli–september, innen en faktor 1,5, og `tests/sormaal.py` for sør og vest før og etter.
+5. Det som følger en art (steg 192): Fiskeguiden, ekkoloddet (kanal 16), merket (trinn 16), juksesjekken (`cheat_sp`, migrering «ok»), patchnotatet, `guidetest.py` og rekkefølgetestene.
+
+### Valgene
+
+1. **Teinene.** A (anbefalt): en egen leppefiskteine i utstyrsbutikken, liten og lett (spillets tall: rundt 3 kg og 450 kr), med egen plass som også de åpne båtene har (snekka, færingen), kalibrert med rundt 100 teiner per landing. Det er slik fisket drives: mange små teiner fra små båter. B: «For leppefisk» som fjerde valg i «Sett ut» på krabbeteinene, kalibrert med 12 teiner per landing; enkelt, men hver teine tar da rundt 140 fisk, og bare båter med teineplass kan fiske. C: som B, kalibrert per teine (under 1 kg teina og døgn); ærlig per teine, men 12 krabbeteiner gir et par hundrelapper om dagen.
+2. **Salget og den levende lasten.** A (anbefalt): per stykk på fiskemottakene (pris per stykk fra sedlene), levende som krabbene (død fisk betales ikke), og leveringsavtalen inngås av seg selv første gang teinene settes, som hummerpåmeldingen. B: som A, men bare båter med tank eller kar med sjøvann kan ta den. C: per kilo som annen fisk (346 kr/kg), stykkene bare vist; enklest, men da betaler en berggylt 11 ganger en bergnebb, mens virkeligheten betaler under tre ganger.
+3. **Artene.** A (anbefalt): én art «Leppefisk» i `ALLSP` (kvoten og redskapen skiller dem ikke), men hver fisk trekkes som grønngylt, bergnebb eller berggylt etter andelene per område i sak 19/2025, med eget minstemål (og berggyltens maksmål) og egen stykkpris; sorteringen og seddelen viser dem. B: én art med snittet (52 g, 18 kr), og minstemålene som en andel som settes ut. C: tre arter i `ALLSP`, hver med egen side i Fiskeguiden, kanal i ekkoloddet og trinn i merket.
+4. **Kvotegruppen.** A (anbefalt): åpen gruppe, 10 000 stk. i året (spilleren har ikke deltakeradgang i lukket gruppe, som krever historikk); rundt 180 000 kr i sesongen. B: lukket gruppe, 50 000 stk., for alle. C: åpen gruppe nå, og en hjemmel for lukket gruppe i Kvotemarkedet senere (egen fase).
+
+### Antatt og usikkert
+
+- Teinas størrelse, vekt og pris, og hvor mange teiner en landing er, er spillets tall; sedlene har verken antall teiner eller ståtid.
+- Stykkprisen per art er regnet fra snittet og sak 19/2025 (berggylt rundt 40 kr); figuren med pris per art og region i saken er et bilde og ble ikke lest.
+- HI om dyp og bunn er ikke lest ennå.
+- Mottakene: hvilke mottak som tar leppefisk, leses fra sedlene (lokasjonene); i virkeligheten kjøper oppdretterne og brønnbåtene den på kaia.
+
+### Det fasen ikke gjør
+
+- Ingen merd eller mellomlagring i sjøen (§ 7, § 12) og ingen brønnbåt.
+- Ingen ruser.
+- Ingen lukket gruppe å kjøpe (valg 4 C er en egen fase).
+
 ## Valgene for neste fase (besvart 02.12.2026: A, A, A)
 
 1. **Neste fase.** A (anbefalt): S6 sjøkreps i teiner (hele året, Møre og Skagerrak mest); B: S4 hummer (oktober–desember, Rogaland, Skagerrak og Møre); C: S5 leppefisk (sommer i Rogaland, salg i stykk og levende last); D: breiflabb i garna langs hele kysten.
