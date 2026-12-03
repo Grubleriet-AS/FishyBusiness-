@@ -7324,3 +7324,24 @@
 2026-12-03 12:25	ccr-0cdb21bb-vccr38	1e896c0+	fangstboot	FEIL	12	lite	alene	FEIL fangsten meldes alt når tida borte spilles av ved oppstart (WSH.rec på i catchUp) {'rec': False, 'q': 0}
 2026-12-03 12:26	ccr-0cdb21bb-vccr38	1e896c0+	fangstboot	OK	11	lite	alene	
 2026-12-03 12:29	ccr-0cdb21bb-vccr38	1e896c0+	fangstboot	OK	11	lite	alene	
+2026-12-03 13:01	ccr-5e1ba2f4-pusvyd	7700db3+	guidetest	FEIL	9	lite	samtidig	FEIL January: the halibut is closed, dimmed and last {'sp': 'kveite', 'dim': True, 'chips': ['Fredet']}
+2026-12-03 13:01	ccr-5e1ba2f4-pusvyd	7700db3+	heatpick	OK	7	lite	samtidig	
+2026-12-03 13:01	ccr-5e1ba2f4-pusvyd	7700db3+	merketest	OK	6	lite	samtidig	
+2026-12-03 13:02	ccr-5e1ba2f4-pusvyd	f64cddf	geartest	OK	29	lite	samtidig	
+2026-12-03 13:02	ccr-5e1ba2f4-pusvyd	f64cddf	rulestest	OK	6	lite	samtidig	
+2026-12-03 13:02	ccr-5e1ba2f4-pusvyd	f64cddf	itemcardtest	FEIL	15	lite	samtidig	FEIL hvert kort har «Mer» til Håndboka  ['potlep']
+2026-12-03 13:03	ccr-5e1ba2f4-pusvyd	f64cddf	docktest	OK	68	lite	samtidig	
+2026-12-03 13:03	ccr-5e1ba2f4-pusvyd	f64cddf	booktest	OK	24	lite	samtidig	
+2026-12-03 13:03	ccr-5e1ba2f4-pusvyd	f64cddf	driftsplan3test	FEIL	30	lite	samtidig	FEIL G two days open and closed with the same seed: the same spots, the same searches and the sets where they were [[[869.398, 370.94], [870.324, 370.94]], [[86
+2026-12-03 13:03	ccr-5e1ba2f4-pusvyd	f64cddf	trip2	OK	12	lite	samtidig	
+2026-12-03 13:03	ccr-5e1ba2f4-pusvyd	f64cddf	snokrabbetest	OK	11	lite	samtidig	
+2026-12-03 13:04	ccr-5e1ba2f4-pusvyd	f64cddf+	driftsplan3test	FEIL	35	lite	alene	FEIL G two days open and closed with the same seed: the same spots, the same searches and the sets where they were [[[869.398, 370.94], [870.324, 370.94]], [[86
+2026-12-03 13:05	ccr-5e1ba2f4-pusvyd	f64cddf+	guidetest	OK	14	lite	samtidig	
+2026-12-03 13:05	ccr-5e1ba2f4-pusvyd	f64cddf+	itemcardtest	OK	20	lite	samtidig	
+2026-12-03 13:05	ccr-5e1ba2f4-pusvyd	f64cddf+	driftsplan2test	OK	112	lite	alene	
+2026-12-03 13:26	ccr-5e1ba2f4-pusvyd	f64cddf+	driftsplan3test	OK	29	lite	alene	
+2026-12-03 13:27	ccr-5e1ba2f4-pusvyd	f64cddf+	geartest	OK	32	lite	samtidig	
+2026-12-03 13:27	ccr-5e1ba2f4-pusvyd	f64cddf+	itemcardtest	OK	16	lite	samtidig	
+2026-12-03 13:27	ccr-5e1ba2f4-pusvyd	f64cddf+	guidetest	OK	9	lite	samtidig	
+2026-12-03 13:27	ccr-5e1ba2f4-pusvyd	f64cddf+	caretest	OK	6	lite	samtidig	
+2026-12-03 13:27	ccr-5e1ba2f4-pusvyd	f64cddf+	booktest	OK	24	lite	samtidig	

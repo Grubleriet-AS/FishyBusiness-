@@ -475,7 +475,8 @@ function buyGear(what, spec, n){
   if (what === 'net'){ const o = NETOPT.find(x => netKey(x[0], x[1]) === String(spec)); pg.nets.push({id:gid('n'), mesh:o[1], ty:o[0], n, cond:1, max:0.95}); }
   else if (what === 'stamp' && isAuto(spec)){ const L = autoL(pg), tot = L.n + n; L.cond = careRound((L.cond * L.n + n) / tot); L.miss = careRound(L.miss * L.n / tot); L.bent = careRound(L.bent * L.n / tot); L.n = tot; L.baited = tot; }
   else if (what === 'stamp'){ const L = pg.lines[spec], tot = L.n + n; L.cond = careRound((L.cond * L.n + n) / tot); L.miss = careRound(L.miss * L.n / tot); L.bent = careRound(L.bent * L.n / tot); L.max = careRound((L.max * L.n + n) / tot); L.n = tot; }   // new line comes complete with its hooks
-  else if (what === 'pot'){ const c = pg.potc, h = pg.pots[spec] || 0, tot = h + n; c.cond = careRound((c.cond * h + n) / tot); c.max = careRound((c.max * h + n) / tot); pg.pots[spec] = tot;
+  // (one condition for all the pots aboard, the wrasse pots too: weighed by all of them, S5)
+  else if (what === 'pot'){ const c = pg.potc, h = Object.values(pg.pots).reduce((a, v) => a + (v || 0), 0), tot = h + n; c.cond = careRound((c.cond * h + n) / tot); c.max = careRound((c.max * h + n) / tot); pg.pots[spec] = (pg.pots[spec] || 0) + n;
     if (POTS[spec].sno){ const k = Math.ceil(n / SNOC.lenke); pg.kits.n += k; pg.kits.heavy += k; } }   // (a snow crab string comes with its anchor and buoy at each end)
   else if (what === 'kit') pg.kits.n += n;
   else if (what === 'heavy') pg.kits.heavy += n;
@@ -771,22 +772,23 @@ function landFish(sp, kg, key, mesh, p, H, hook, fresh, g){
   }
   return got;
 }
-// (S5) the wrasse one by one as the pots are emptied: its kind and length (lepDraw), § 8's sizes and the season back into the sea, and
-// once the year's quota is aboard the rest too (§ 3); a kept one comes aboard alive at its kind's mean weight as the lot's class, so the
+// (S5) the wrasse one by one as the pots are emptied: its kind and length (lepDraw), § 8's sizes back into the sea (what the pots took
+// before 20 October 20:00 is kept when they are hauled after it: soakHour takes none out of the season), and once the year's quota is
+// aboard the rest too (§ 3); a kept one comes aboard alive at its kind's mean weight as the lot's class, so the
 // price a kilo of the class pays its price a piece (SPECIES.leppefisk). g.lepN counts the haul's kinds kept, put back and over the quota
 function landLep(kg, p, H, g){
   const G = g || S, acc = G.fa || (G.fa = {}); let got = 0, room = capHold() - holdLoad(); acc.leppefisk = (acc.leppefisk || 0) + kg;
   const L = g ? (g.lepN || (g.lepN = {k:[0, 0, 0], rel:0, over:0})) : null, q = quotaState();
   while (room > 0.01){
     const f = G.lf || (G.lf = lepDraw(p)); if (acc.leppefisk < f.w) break;
+    if (f.ok && (q.lep || 0) < LEP.q && room < f.w) break;   // (a whole fish or none: a piece is a piece, and the rest waits on the haul)
     acc.leppefisk -= f.w; G.lf = null;
-    if (!f.ok || !lepOpen(p, H)){ S.stats.released = (S.stats.released || 0) + 1; if (g){ g.rel++; L.rel++; } continue; }
+    if (!f.ok){ S.stats.released = (S.stats.released || 0) + 1; if (g){ g.rel++; L.rel++; } continue; }
     if ((q.lep || 0) >= LEP.q){ if (L) L.over++; continue; }
-    const k = Math.min(f.w, room); room -= k; addCatch('leppefisk', k, f.k, false, {fresh:100, how:'teine'}); got += k; q.lep = (q.lep || 0) + 1;
-    if (k < f.w) acc.leppefisk += f.w - k;
+    const k = f.w; room -= k; addCatch('leppefisk', k, f.k, false, {fresh:100, how:'teine'}); got += k; q.lep = (q.lep || 0) + 1;
     if (L) L.k[f.k]++;
     if (g){ const sq = g.spKg || (g.spKg = {}); sq.leppefisk = (sq.leppefisk || 0) + k; }
-    if (typeof window !== 'undefined'){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp:'leppefisk', kg:k, t:performance.now()}); }
+    // (not into window.CATCHQ: the wrasse has no model of its own, and 3D would draw it as a crab)
   }
   return got;
 }
@@ -832,7 +834,8 @@ function finishHaul(g, H){
     log('Leppefisk: ' + fmtC(n) + ' stk. beholdt' + (n ? ' (' + part(0) + ')' : '') + (L.rel ? ', ' + fmtC(L.rel) + ' satt ut (minstemål og maksmål, § 8)' : '') + (L.over ? ', ' + fmtC(L.over) + ' satt ut fordi kvoten er tatt' : '') + '. Kvoten: ' + fmtC(lepLeft()) + ' av ' + fmtC(LEP.q) + ' stk. igjen.',
       'Wrasse: ' + fmtC(n) + ' kept' + (n ? ' (' + part(1) + ')' : '') + (L.rel ? ', ' + fmtC(L.rel) + ' put back (the size limits, § 8)' : '') + (L.over ? ', ' + fmtC(L.over) + ' put back as the quota is taken' : '') + '. Quota: ' + fmtC(lepLeft()) + ' of ' + fmtC(LEP.q) + ' left.'); }
   // the crew remarks on a good or a poor haul (kg per unit against a fair haul for the gear)
-  { const per = g.kg / Math.max(1, g.n), fair = (isLepSet(s) ? LPQ.fair : HEATG.fair[s.kind] || 1) * heatSoakShare(soakKind(s), g.soak || HEATG.T);   // (a wrasse pot's fair day is about a kilo, S5) crewSay(null, per > fair * 1.4 ? 'haulGood' : per < fair * 0.35 ? 'haulBad' : null);
+  // (a wrasse pot's fair day is about a kilo, S5: LPQ.fair)
+  { const per = g.kg / Math.max(1, g.n), fair = (isLepSet(s) ? LPQ.fair : HEATG.fair[s.kind] || 1) * heatSoakShare(soakKind(s), g.soak || HEATG.T); crewSay(null, per > fair * 1.4 ? 'haulGood' : per < fair * 0.35 ? 'haulBad' : null);
     // the trip's line (Ø8b S2): the haul against a fair one for the gear and the soak (HEATG, the catch mark's colour), and what the luck
     // and the fishing down took or gave while it stood (soakHour's fx). The snow crab's strings are the ocean vessel's and stay out
     if (!g.sno){ const T = tripOf(b), G = T.g || (T.g = {n:0, kg:0, fair:0, r:0, rL:0, r0:0, k:{}}); G.n++; G.kg += g.kg || 0; G.fair += fair * Math.max(1, g.n); G.k[s.kind] = 1;
@@ -924,7 +927,7 @@ function soakHour(s, H){
   // they stand, filling the pot's room in pieces; after two days they start to die in the pots as the crab does
   if (isLepSet(s)){ const P = POTS.lep, nIn = (acc.leppefisk || {}).n || 0;
     const lam = lepOpen(mid, H) ? LPQ.q * KC.q * GEAR.teine.q * 30 * s.n * P.f * density('leppefisk', mid, H) * luck('leppefisk') * soakPot(a) * Math.max(0, 1 - nIn / (P.cap * s.n * haillCap())) * potQ(s) : 0;
-    const mw = lepMix(mid).w; if (lam > 0){ add('leppefisk', lam * mw, lam); tot += lam * mw; if (!s.dry) takeStock(mid, lam * mw, 'leppefisk'); }   // (the kinds' mean weight where they stand: landLep takes them out by it)
+    const M = lepMix(mid), mw = M.w; if (lam > 0){ add('leppefisk', lam * mw, lam); tot += lam * mw; if (!s.dry) takeStock(mid, lam * M.kw, 'leppefisk'); }   // (the kinds' mean weight where they stand: landLep takes them out by it; the stock loses what is kept, the rest goes back alive)   // (the kinds' mean weight where they stand: landLep takes them out by it)
     if (soakDie(a) > 0 && acc.leppefisk && acc.leppefisk.n > 0){ const fr = soakDie(a), K = acc.leppefisk; s.dead += K.n * fr; K.n *= 1 - fr; K.kg *= 1 - fr; K.ts *= 1 - fr; }
     return tot; }
   if (s.kind === 'teine'){

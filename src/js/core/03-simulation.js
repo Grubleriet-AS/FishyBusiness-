@@ -760,7 +760,8 @@ function eggaArea(p, d, H, E){
 }
 // the Norway lobster (S6): none shallower than about 20 m (HI: «Arten lever på 20–800 meters dyp»); half at 20 m, all from 25 m
 // the lobster (S4): hard bottom 5-40 m (HI); none deeper than about 60 m, half at 50 m
-// the wrasse (S5): the kelp and the rocky shore, none deeper than about 40 m, half at 32 m (the game's: HI's depth not read)
+// the wrasse (S5): the kelp and the rocky shore, none deeper than about 40 m, half at 32 m (HI's reports: the corkwing at 0-10 m, the
+// goldsinny and the ballan down to about 30 m)
 const AREAS = {egga:eggaArea, kreps:(p, d) => sstep(15, 25, d), hum:(p, d) => 1 - sstep(40, 60, d), lep:(p, d) => 1 - sstep(25, 40, d)};
 // The first trip's guaranteed catch is a real patch of skrei on the guide's ground while the guarantee lasts, so the heat map and
 // the echo sounder show what the boat gets. It comes on top of the stock and is not fished down; the species mix is the mix the
@@ -861,6 +862,8 @@ function stockHour(H){
   // crab comes back more slowly, and does not wander far
   if (S.cstk){ const c = {}; for (const k in S.cstk){ const v = S.cstk[k]; stkSet(c, k, Math.round(Math.min(1, v + Math.max((1 - v) * 0.0015, 0.0001)) * 1e4) / 1e4); } S.cstk = c; }
   // the Greenland halibut grows slowly and lives long (M 0.12-0.16): its cells come back slower still
+  // the wrasse (S5) as the crab
+  if (S.lstk){ const c = {}; for (const k in S.lstk){ const v = S.lstk[k]; stkSet(c, k, Math.round(Math.min(1, v + Math.max((1 - v) * 0.0015, 0.0001)) * 1e4) / 1e4); } S.lstk = c; }
   if (S.bstk){ const c = {}; for (const k in S.bstk){ const v = S.bstk[k]; stkSet(c, k, Math.round(Math.min(1, v + Math.max((1 - v) * 0.001, 0.0001)) * 1e4) / 1e4); } S.bstk = c; }
   // the snow crab moves about on the bank and fills a fished cell from round it within a couple of weeks (SNOC.back, 10d-snokrabbe.js; an
   // assumption: HI's tagging finds the crab moving some kilometres, no rate was found)

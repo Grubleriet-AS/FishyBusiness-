@@ -242,6 +242,7 @@ Fra J-246-2025, «Forskrift om regulering av fisket etter leppefisk i 2026» (fa
 - **Røkting** (§ 18): teinene røktes daglig, unntatt søndager og helligdager.
 - **Minstemål** (§ 8, fra snutespissen til enden av halefinnen): 11 cm for alle leppefisk unntatt grønngylt (12 cm) og berggylt (minst 22 og høyst 28 cm).
 - **Fluktåpninger** (§ 19): minst 12 × 70 mm, tre i det innerste kammeret og to i hvert av de andre; **inngangen** (§ 20) skal ikke slippe gjennom en sylinder på 70 mm.
+- **Høstingsforskriften** (FOR-2021-12-23-3910): § 29 fjerde ledd krever etter et sammendrag av Lovdata-siden at «teiner som fanger fisk» har rømmingshull etter vedlegg 3g; paragrafteksten og vedlegget ble ikke lest ordrett (Lovdata kutter siden før § 29 for automatiske kall, og vedleggene er PDF-er), og § 29 endres 1. juli 2027. Leppefiskens egne fluktåpninger og minstemål står i J-meldingen (§§ 8, 19, 20), ikke i § 47. Spillet modellerer ikke rømmingshullet (det er for tapte teiner).
 - **Bifangst** (§ 9): ingen bifangst kan beholdes fra teiner satt for leppefisk, heller ikke krabbe. Fisk tatt i strid med reglene settes ut (§ 10).
 - **Mellomlagring** (§§ 7, 12): merdene meldes til Kystvakten med posisjon, og alt skal være levert innen 23. oktober kl. 20 (lukket gruppe).
 - **Seddelen** (§ 11): vekt og antall av hver art.
@@ -251,7 +252,7 @@ Fra sak 19/2025 (Fiskeridirektoratet, reguleringsmøtet november 2025): 353 fart
 
 Fra sedlene (`fiske-arter.json` `meta.art`, 2025): grønngylt 183 t og 4,06 mill. stk. (45 g stykket), bergnebb 26 t og 1,07 mill. (24 g), berggylt 72 t og 0,27 mill. (266 g), gressgylt nesten ingenting. Snittet er 346 kr/kg og 18 kr stykket, og prisen per kilo er derfor svært ulik mellom artene: rundt 370 kr/kg for grønngylt, 700 for bergnebb og 150 for berggylt, hvis berggylten går til 40 kr stykket.
 
-HI om artene, dyp og bunn er ikke lest ennå (sperret fra økta 02.12.; prøves i byggeøkta). Kjent fra før: leppefisken står grunt i tareskog og på hard bunn, de fleste under 20 m.
+HI om artene, dyp og bunn (lest i søkeresultater 03.12.2026, rapportene fra Havforskningsinstituttet om leppefisket i Skagerrak og kvoterådene på fiskeridir.no; hi.no selv ga ikke treff): grønngylt er tettest på 0–10 m, bergnebb og berggylt går ned mot 30 m, og bergnebb var tettere på 10 og 18 m enn på 5 m. Berggylten blir kjønnsmoden ved 20–22 cm og skifter kjønn når den blir stor. En rist med 12 mm spiler slipper ut undermåls bergnebb og grønngylt. Spillet setter leppefisken best rundt 8 m og borte fra rundt 40 m (`dep`, `AREAS.lep`).
 
 ### Det som finnes i dag
 
@@ -279,16 +280,51 @@ Jonas valgte «Egen leppefiskteine», «Per stykk, levende», «Én art, tre sla
 
 ### Antatt og usikkert
 
-- Teinas størrelse, vekt og pris, og hvor mange teiner en landing er, er spillets tall; sedlene har verken antall teiner eller ståtid.
-- Stykkprisen per art er regnet fra snittet og sak 19/2025 (berggylt rundt 40 kr); figuren med pris per art og region i saken er et bilde og ble ikke lest.
-- HI om dyp og bunn er ikke lest ennå.
-- Mottakene: hvilke mottak som tar leppefisk, leses fra sedlene (lokasjonene); i virkeligheten kjøper oppdretterne og brønnbåtene den på kaia.
+- Teinas størrelse, vekt og pris, plassen om bord, og hvor mange teiner en landing er, er spillets tall; sedlene har verken antall teiner eller ståtid.
+- Stykkprisen per art er regnet fra snittet og sak 19/2025 (berggylt rundt 40 kr); figuren med pris per art og region i saken er et bilde og ble ikke lest. Grønngylt og bergnebb har samme stykkpris i spillet.
+- Lengdefordelingen per slag (grønngylt 14 ± 2 cm, bergnebb 13 ± 1,6, berggylt 25 ± 5) er spillets; andelen som settes ut følger av den.
+- At leppefiskteina settes uten agn, er spillets forenkling.
+- Mottakene: alle fiskemottak tar leppefisk i spillet; i virkeligheten kjøper oppdretterne og brønnbåtene den på kaia.
+- Vestlandet (28) har bare to mottakshavner i spillet (Bøvågen og Kalvåg), så kalibreringen der hviler på to steder.
 
 ### Det fasen ikke gjør
 
 - Ingen merd eller mellomlagring i sjøen (§ 7, § 12) og ingen brønnbåt.
 - Ingen ruser.
 - Ingen lukket gruppe å kjøpe (valg 4 C er en egen fase).
+
+### Bygd (steg 193, 03.12.2026)
+
+- `SPECIES.leppefisk` sist i `ALLSP` (`tail`, etter breiflabben): `shell` (bare i teiner, ingen fangst meldt til den felles verdenen), et eget bestandslag (`stk:'lstk'`, krabbenes størrelse og gjenvekst, så leppefisken, krabben og hummeren i samme rute ikke fisker hverandre ned; bestanden mister det som beholdes, det som settes ut, lever), `live`, `whole`, `nomod`, `stkSale`. Pris per kilo for grønngylt per måned fra sedlene (357–396 kr/kg i juli–oktober), og klassene er de tre slagene: bergnebb 1,88 og berggylt 0,40 ganger grønngyltens kilopris, så stykkprisen blir rundt 17, 17 og 40 kr.
+- De tre slagene (`LEP`, `lepMix`, `lepDraw` i `core/02-species-gear.js`): andelene per område fra sak 19/2025 tabell 2.3, delt på andelen som holder § 8, lengden trukket per fisk (spillets fordeling) og testet mot minstemålet og berggyltens maksmål. Et parti veier stykk ganger slagets snittvekt fra sedlene (45, 24 og 266 g), så kiloprisen betaler stykkprisen og alt som summerer lasten, virker som før.
+- `lepAv` (den felles `teineAv` med teinelandingene, `LEPPE_AV`, uten nabomåneder) og `AREAS.lep` (borte fra rundt 40 m); `lepOpen` (§ 4, 2026 og 2027, senere år som 2027) og `letGo` utenfor sesongen.
+- Leppefiskteina (`POTS.lep`, 450 kr, 3 kg, plass til 60 fisk, uten agn, for hånd: 0,25 min å sette og 1,2 min å trekke per teine, 12 m mellom teinene, høyst 50 i en lenke). Plass: ti per meter båtlengde, eller ti per krabbeteineplass om det er mer, høyst 400, ingen på havbåtene og båter over 22 m (`lepCap`). Settes uansett rigg, på 2 m eller mer. `gearRules` nekter utenfor sesongen, når kvoten er tatt, og over 100 teiner i sjøen til og med Agder (400 ellers). Påminnelse etter 26 timer (§ 18).
+- Åpen gruppe, 10 000 stk. i året (`LEP.q`, telles i `quotaState().lep` når fisken beholdes), leveringsavtalen første gang i året (`lepAgree`). Ingen bifangst beholdes (§ 9): leppefiskteina tar bare leppefisk.
+- Salget: levende som krabbene (død fisk betales ikke), per stykk på sluttseddelen (stykk og pris per stykk), i alle mottak.
+- Butikken (kortet «Leppefiskteiner»), Om bord (teinene, i sjøen, kvoten igjen), Sett ut, Regler (`lp3`, `lp4`), juksesjekken (`20261203220000_cheat_leppefisk.sql`, 800 kr/kg fordi bergnebben betales 744 kr/kg i september; `migsjekk`: ok), Fiskeguiden (arten med pris per stykk, siden «Leppefiskteiner»), ekkoloddet (kanal 16, `LEPSC` 3), merket (trinn 16), patchnotatet.
+
+**Rettet etter kontrollen (03.12.2026):** to kommentarer hadde slukt kode på samme linje (mannskapets kommentar til hvert trekk, for alt redskap, og kjøpet av teiner); en båt med bare leppefiskteiner fikk ikke kjøpt blåsesett (`kitMax`); teinenes felles stand ble vektet med feil antall ved kjøp og når teinene kom tilbake (én ny leppefiskteine satte krabbeteinenes stand til 1); leppefisken delte bestandslag med krabbene og hummeren (nå `S.lstk`); en delvis fisk når lasten er full, telte som et helt stykk (nå hele fisker eller ingen); fisk fanget før 20. oktober kl. 20, men trukket etter, ble satt ut (nå beholdt); 3D tegnet leppefisken som en krabbe når den kom om bord (nå ikke tegnet).
+
+**Kilo per teinelanding** (`tests/leppekal.py`: 100 leppefiskteiner et døgn, det beste stedet innen 20 km på 2–40 m, 15. juli, august og september, snittet, medianen av mottakshavnene) mot sedlenes for båter under 11 m:
+
+| Område | Havner | Spillet | Sedlene | Forhold |
+|---|---|---|---|---|
+| Rogaland (08) | 13 | 100 kg, 1 896 stk. | 89 kg | 1,12 |
+| Vestlandet (28) | 2 | 126 kg, 2 390 stk. | 100 kg | 1,26 |
+| Skagerrak (09) | 6 | 27 kg, 646 stk. | 26 kg | 1,04 |
+| Møre (07) | 24 | 41 kg (juli stengt nord for 62° N til 26. juli; august–september 59–65) | 53 kg | 0,77 |
+
+Med `LPQ.q` 1 var det 2,1–3 ganger sedlene. Én landing er 100 teiner trukket etter ett døgn; det er spillets antakelse, sedlene har verken antall teiner eller ståtid.
+
+**Målt med `tests/sormaal.py`** (regionene sør, vest og Møre, de beste 25 % av stedene innen 8 km på 2–40 m, medianen av havnene; før steg 193 ingen leppefisk): 100 leppefiskteiner et døgn, mot 12 krabbeteiner (den beste riggen) og 30 torskegarn.
+
+| Region | Juli | August | September | Oktober | Krabbeteiner om sommeren | Torskegarn om sommeren |
+|---|---|---|---|---|---|---|
+| Sør (Rogaland og Agder) | 735 stk., 14 290 kr | 768 stk., 15 922 kr | 816 stk., 16 614 kr | 866 stk., 14 966 kr | 5 387 kr | 11 591 kr |
+| Vest | 1 126 stk., 21 542 kr | 1 102 stk., 22 525 kr | 1 021 stk., 20 463 kr | 942 stk., 15 925 kr | 6 206 kr | 14 227 kr |
+| Møre | stengt (fra 26. juli) | 596 stk., 13 121 kr | 670 stk., 14 456 kr | 586 stk., 10 579 kr | 11 500 kr | 15 546 kr |
+
+**Svaret:** leppefisken blir sommerens beste fiske for de små båtene i sør og vest, 2–3 ganger krabbeteinene og mer enn torskegarna, men kvoten i åpen gruppe (10 000 stk.) er tatt etter 9–13 slike dager, rundt 190 000 kr i sesongen.
 
 ## Valgene for neste fase (besvart 02.12.2026: A, A, A)
 

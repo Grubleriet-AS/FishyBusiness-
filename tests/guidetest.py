@@ -32,7 +32,8 @@ async def main():
         await tap('.gd-mon button[data-m="9"]'); okt = await rows()
         f = lambda L, sp: next(x for x in L if x['sp'] == sp)
         print(ok(mar[0]['sp'] == 'torsk' and 'Skrei' in f(mar, 'torsk')['chips'] and 'Bare bifangst' in f(mar, 'uer')['chips']), 'March: the cod first with the skrei marked, redfish by-catch only', [x['sp'] for x in mar[:3]])
-        print(ok(f(jan, 'kveite')['dim'] and 'Fredet' in f(jan, 'kveite')['chips'] and jan[-1]['sp'] == 'kveite'), 'January: the halibut is closed, dimmed and last', f(jan, 'kveite'))
+        cl = [x['sp'] for x in jan if 'Fredet' in x['chips']]
+        print(ok(f(jan, 'kveite')['dim'] and 'Fredet' in f(jan, 'kveite')['chips'] and 'kveite' in cl and 'leppefisk' in cl and [x['sp'] for x in jan[-len(cl):]] == cl), 'January: the halibut (and the wrasse, S5) closed, dimmed and last', [f(jan, 'kveite'), cl])
         print(ok(not f(jul, 'uer')['chips'] and 'Skrei' not in f(jul, 'torsk')['chips'] and not f(jul, 'kveite')['dim']), 'July: the redfish open, no skrei, the halibut open', f(jul, 'uer'))
         print(ok(any('21. april' in c for c in f(apr, 'kveite')['chips']) and f(apr, 'kveite')['chips'] and not f(apr, 'kveite')['dim']), 'April: the halibut opens on the 21st', f(apr, 'kveite')['chips'])
         # 3. the year view: ten rows of twelve, the closed months striped (3 of the halibut), the redfish' nine by-catch months

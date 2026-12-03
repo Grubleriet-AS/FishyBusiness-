@@ -68,8 +68,8 @@ function careBack(s, n, W){
   if (s.kind === 'line'){ if (isAuto(s.lk) && !pg.lines.auto) pg.lines.auto = {n:0, baited:0, bt:{}, cond:1, max:1, bent:0, miss:0, sharp:0}; const L = pg.lines[s.lk], w = W || {cond:s.cond == null ? 1 : s.cond, miss:s.miss || 0, bent:s.bent || 0}, tot = L.n + n;
     L.cond = careRound((L.cond * L.n + w.cond * n) / tot); L.miss = careRound((L.miss * L.n + (w.miss || 0) * n) / tot); L.bent = careRound((L.bent * L.n + (w.bent || 0) * n) / tot);
     if (s.sharp) L.sharp = Math.max(0, (L.sharp || 0) - 1); L.n = tot; if (isAuto(s.lk)){ L.baited = tot; autoFixSpend(); } }   // (the hooks changed as it comes in: autoFixSpend)
-  else if (s.kind === 'teine'){ const c = pg.potc, w = W ? W.cond : (s.cond == null ? 1 : s.cond), tot = (pg.pots[s.pot] || 0) + n;
-    c.cond = careRound((c.cond * (pg.pots[s.pot] || 0) + w * n) / tot); pg.pots[s.pot] = tot; }
+  else if (s.kind === 'teine'){ const c = pg.potc, w = W ? W.cond : (s.cond == null ? 1 : s.cond), h = Object.values(pg.pots).reduce((a, v) => a + (v || 0), 0), tot = h + n;   // (weighed by all the pots aboard, S5)
+    c.cond = careRound((c.cond * h + w * n) / Math.max(1e-9, tot)); pg.pots[s.pot] = (pg.pots[s.pot] || 0) + n; }
 }
 
 // ---- buying (the tackle shop): hooks in packs and spare jig sets
@@ -108,7 +108,7 @@ function autoFixSpend(){
   pg.hooks -= n; b.autoBank -= n; b.autoFix = (b.autoFix || 0) + n;
 }
 // the buoy sets and anchors one can use: a string of one unit at the least, so no more sets than units of line, nets and pots (the sets in the sea count)
-const kitMax = () => ownedUnits('line') + ownedUnits('garn') + ownedUnits('teine');
+const kitMax = () => ownedUnits('line') + ownedUnits('garn') + ownedUnits('teine') + lepAboard() + lepInSea();   // (the wrasse pots have their own room, S5)
 const kitRoomNow = () => Math.max(0, kitMax() - S.pgear.kits.n - mySets().length);
 
 // ---- the crew's work in port (and the shop's, in half the time for a fee): hooks, line, pots, jig tackle, nets

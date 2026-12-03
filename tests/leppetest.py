@@ -19,8 +19,10 @@ JS = r"""async () => { const R = {}, H = (y, m, d, h) => (Date.UTC(y, m, d, h) -
   R.shop = shop ? (typeof shop.name === 'string' ? shop.name : shop.name.no) : null;
   R.capSnekke = lepCap(); R.gateSnekke = buyGate('pot', 'lep'); R.gateCrab = !!buyGate('pot', 'big'); R.capHav = lepCap('autoliner');
   R.buy = buyGear('pot', 'lep', 60); R.buyOver = !!buyGear('pot', 'lep', lepCap()); R.aboard = lepAboard();
+  // the buoy sets go with the wrasse pots too (kitMax), and one condition for all the pots: a new pot is weighed by all of them
+  R.kit = buyGear('kit', 0, 2); R.kits = S.pgear.kits.n; S.pgear.potc.cond = 0.5; buyGear('pot', 'lep', 1); R.cond = S.pgear.potc.cond; S.pgear.pots.lep -= 1; S.pgear.potc.cond = 1;
   let best = null, bv = -1; for (let gy = -10; gy <= 10; gy++) for (let gx = -10; gx <= 10; gx++){ const p = {x:c.x + gx, y:c.y + gy}; try { if (isLand(p)) continue; const d = depthF(p); if (d < 4 || d > 30) continue; const v = density('leppefisk', p, S.t / 60); if (v > bv){ bv = v; best = p; } } catch (e){} }
-  b.status = 'idle'; b.port = null; b.pos = {...best}; b.heading = 1.2; b.gop = null; S.pgear.kits.n = 4;
+  b.status = 'idle'; b.port = null; b.pos = {...best}; b.heading = 1.2; b.gop = null;
   const ch = setChoices(); R.choice = ch.filter(x => x.lep).map(x => x.lbl[0]);
   R.set = startSet('teine', {pot:'lep', n:50}); for (let i = 0; i < 600 && b.gop; i++) step();
   R.sets = S.sets.filter(isLepSet).map(s => [s.n, s.pot, !!s.bait]); R.reg = S.lepReg && S.lepReg.y; R.logAgree = (S.log || []).some(l => /Leveringsavtale for leppefisk/.test(JSON.stringify(l)));
@@ -31,8 +33,9 @@ JS = r"""async () => { const R = {}, H = (y, m, d, h) => (Date.UTC(y, m, d, h) -
   { const t0 = S.t; S.t = Math.round(H(2027, 10, 5, 12) * 60); R.rClosed = (gearRules('teine', {pot:'lep', n:5}, p) || [''])[0]; S.t = t0; }
   // a day in the sea, then the haul
   for (let i = 0; i < 24 * 60; i++) step();
-  const s = S.sets.find(isLepSet); R.soakN = Math.round(((s && s.acc.leppefisk) || {}).n || 0); R.midD = Math.round(depthF(setMid(s)));
-  b.pos = {...s.a}; b.status = 'idle'; R.haul = startHaul(s.id); for (let i = 0; i < 900 && b.gop; i++) step();
+  const s = S.sets.find(isLepSet); if (!s) return R; R.soakN = Math.round(((s && s.acc.leppefisk) || {}).n || 0); R.midD = Math.round(depthF(setMid(s)));
+  const cs0 = crewSay; R.said = 0; crewSay = (...a) => { R.said++; return cs0(...a); };
+  b.pos = {...s.a}; b.status = 'idle'; R.haul = startHaul(s.id); for (let i = 0; i < 900 && b.gop; i++) step(); crewSay = cs0;
   const L = S.hold.filter(x => x.sp === 'leppefisk'); R.lots = L.map(x => [x.cls, x.n, +(x.kg / x.n).toFixed(3)]);
   R.n = L.reduce((a, x) => a + x.n, 0); R.quota = quotaState().lep; R.back = lepAboard();
   R.logHaul = (S.log || []).map(l => JSON.stringify(l)).filter(l => /Leppefisk: /.test(l)).slice(-1)[0] || '';
@@ -49,13 +52,15 @@ async def main():
         pg = await br.new_page(viewport={'width': 1100, 'height': 800}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
         await boot(pg, URL)
         r = await pg.evaluate(JS); print(json.dumps(r, ensure_ascii=False))
+        for k in ['soakN', 'haul', 'lots', 'n', 'quota', 'back', 'logHaul', 'said', 'saleLn', 'saleSum', 'exp', 'perPiece']: r.setdefault(k, None if k in ('haul',) else ([] if k in ('lots', 'saleLn', 'perPiece') else ('' if k == 'logHaul' else -1)))
         print(ok(r['shop'] and r['capSnekke'] >= 60 and r['gateSnekke'] is None and r['gateCrab'] and r['capHav'] == 0), 'the snekke has room for wrasse pots but none for crab pots; the ocean vessel none', [r['shop'], r['capSnekke'], r['capHav']])
         print(ok(r['buy'] is None and r['aboard'] == 60 and r['buyOver']), 'the wrasse pots are bought, never over her room', r['aboard'])
+        print(ok(r['kit'] is None and r['kits'] == 2 and 0.5 < r['cond'] < 0.52), 'buoy sets for the wrasse pots, and a new pot does not mend the others (one condition, weighed by all)', [r['kit'], r['kits'], r['cond']])
         print(ok(len(r['choice']) == 1 and '50 leppefiskteiner' in r['choice'][0] and 'uten agn' in r['choice'][0]), 'Set offers a string of 50 wrasse pots without bait while she is rigged for the jig', r['choice'])
         print(ok(r['set'] is None and r['sets'] == [[50, 'lep', False]] and r['reg'] == 2027 and r['logAgree']), 'the string goes out without bait, and the delivery agreement is sent the first time (§ 3)', [r['set'], r['sets'], r['reg']])
         print(ok(r['agder'] and '100 teiner' in r['r100'] and 'kvoten' in r['rQuota'].lower() and 'stengt' in r['rClosed'] and '12. juli 2028' in r['rClosed']), 'the rules: 100 pots in Agder (§ 16), the quota taken (§ 3), the closed season with the next opening (§ 4: November 2027, so July 2028)', [r['r100'][:60], r['rQuota'][:60], r['rClosed'][:80]])
         w = {0: 0.045, 1: 0.024, 2: 0.266}
-        print(ok(r['haul'] is None and r['n'] > 100 and all(abs(x[2] - w[x[0]]) < 1e-3 for x in r['lots']) and r['quota'] == r['n'] and r['back'] == 60 and 'stk. beholdt' in r['logHaul']), 'the haul sorts the wrasse into its kinds at their weights, the quota counts the pieces, the pots come back', [r['n'], r['quota'], r['lots'][:4], r['logHaul'][:160]])
+        print(ok(r['haul'] is None and r['soakN'] >= 0 and r['n'] > 100 and all(abs(x[2] - w[x[0]]) < 1e-3 for x in r['lots']) and r['quota'] == r['n'] and r['back'] == 60 and 'stk. beholdt' in r['logHaul'] and r['said'] >= 1), 'the haul sorts the wrasse into its kinds at their weights, the quota counts the pieces, the pots come back', [r['n'], r['quota'], r['lots'][:4], r['logHaul'][:160]])
         print(ok(abs(r['saleSum'] - r['exp']) <= len(r['saleLn']) + 1 and all(12 <= x <= 60 for x in r['perPiece']) and any(x[2] == 0 for x in r['saleLn'])), 'the landing pays by the piece (about 17 kr, ballan about 40, by the plant and the week), a dead lot nothing', [r['saleSum'], r['exp'], r['perPiece']])
         print(ok(errs == []), 'page errors', errs[:3])
         await br.close()

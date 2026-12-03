@@ -37,4 +37,8 @@ export default function (t){
   t.ok(caps.every(([k, c]) => c <= 400 && (V[k].cls === 'hav' || V[k].len > 22 ? c === 0 : c > 0 || V[k].len < 5.5)), 'plass til leppefiskteiner på kystbåtene, høyst 400, ingen på havbåtene');
   t.ok(K.lepCap('snekke') > 0 && K.lepCap('snekke') < K.lepCap('sjark'), `snekka har plass (${K.lepCap('snekke')}), sjarken mer (${K.lepCap('sjark')})`);
   t.ok(LEP.q === 10000 && LEP.n[0] === 100 && LEP.n[1] === 400, 'åpen gruppe 10 000 stk., 100 teiner til og med Agder og 400 lenger nord');
+  // its own stock layer: the wrasse and the crabs in one cell do not fish each other down
+  { const S = K.get('S'); S.cstk = {}; S.lstk = {}; const l0 = K.stockAt(EGE, 'leppefisk'), c0 = K.stockAt(EGE, 'taskekrabbe'); K.takeStock(EGE, 300, 'leppefisk', true);
+    const l1 = K.stockAt(EGE, 'leppefisk'), c1 = K.stockAt(EGE, 'taskekrabbe'); K.takeStock(EGE, 300, 'taskekrabbe', true);
+    t.ok(l1 < l0 && c1 === c0 && K.stockAt(EGE, 'leppefisk') === l1 && T.stk === 'lstk', `egen bestand: leppefisken ${l0}→${l1.toFixed(3)}, krabben urørt (${c1}), og krabbens uttak rører ikke leppefisken`); }
 }

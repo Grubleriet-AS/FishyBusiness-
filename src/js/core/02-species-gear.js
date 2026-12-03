@@ -168,12 +168,14 @@ const SPECIES = {
   // quota does not tell the kinds apart), but each fish is drawn as one of three kinds (LEP.k: grønngylt, bergnebb, berggylt) with its own
   // size rule (§ 8) and price a piece; the kind is the lot's class (cls), and a lot weighs its pieces times the kind's mean weight (LEP.w),
   // so the price a kilo of the class pays the price a piece (clsPrice, 03-simulation.js) and every sum of the hold stays a sum of kilos.
-  // shell: pot-only, landed alive and with a stock of its own near the coast as the crabs (takeStock, cheat_sp.nocatch). Where and when:
-  // the notes' pot landings by main area and month (lepAv in 03f-fiske.js, fiske-arter.json), shallow (area lep: HI, the kelp and the hard
-  // bottom of the shore; the game's dep, best about 8 m, none deeper than about 35 m), only in the season (lepOpen). pm: the kr a kilo of
+  // shell: pot-only and landed alive as the crabs; stk: a stock layer of its own (S.lstk, the crabs' size and regrowth), so the wrasse,
+  // the crabs and the lobster in one cell do not fish each other down (takeStock, cheat_sp.nocatch). Where and when: the notes' pot
+  // landings by main area and month (lepAv in 03f-fiske.js, fiske-arter.json), shallow (HI's reports: the corkwing thickest at 0-10 m,
+  // the goldsinny and the ballan down to about 30 m; the game's dep best about 8 m, area lep half at 32 m and none deeper than about
+  // 40 m), only in the season (lepOpen). pm: the kr a kilo of
   // grønngylt, the notes' kr a kilo by month in 2025 for boats under 28 m (fiske-arter.json meta krm) times 1.0765 (16.8 kr a piece at 45 g,
   // against the year's 346.5 kr a kilo at 52 g), 373 outside the season; the floors the season's lowest month. tail: after the anglerfish
-  leppefisk:{no:'Leppefisk', en:'Wrasse', shell:true, live:true, whole:true, tail:true, stkSale:true, k:1, base:0.6, prod:0.5, dep:[8, 0.9, 0.4, 0.15], area:'lep', av:[1,1,1,1,1,1,1,1,1,1,1,1],
+  leppefisk:{no:'Leppefisk', en:'Wrasse', shell:true, stk:'lstk', stkK:0.25, live:true, whole:true, tail:true, stkSale:true, k:1, base:0.6, prod:0.5, dep:[8, 0.9, 0.4, 0.15], area:'lep', av:[1,1,1,1,1,1,1,1,1,1,1,1],
     pm:[373,373,373,373,373,373,364.8,372.5,396.3,357.3,373,373], sig:0.05, size:[0.052, 0.3], minKg:0, uh:1, cls:[[0, 357.3, 'Grønngylt'], [0, 670.6, 'Bergnebb'], [0, 144.1, 'Berggylt']], ref:0, nomod:true}
 };
 // pmF (cod, haddock, saithe): the price of fish frozen at sea, by month, from the landing notes for 2025 from vessels of 28 m and over
