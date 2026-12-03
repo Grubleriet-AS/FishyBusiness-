@@ -7190,3 +7190,77 @@
 2026-12-02 17:27	ccr-013bxxie-183	ddb1f6f	geartest	FEIL	26	lite	samtidig	FEIL king crab: all of it is kept (J-138-2026 § 5) and sorted by sex, weight and damage into Fiskesalgslaget’s classes
 2026-12-02 17:27	ccr-013bxxie-183	ddb1f6f	trip2	OK	11	lite	samtidig	
 2026-12-02 17:30	ccr-013bxxie-183	ddb1f6f	geartest	OK	25	lite	alene	
+2026-12-03 05:00	ccr-5e1ba2f4-pusvyd	d25dd6f2+	rulestest	OK	5	lite	samtidig	
+2026-12-03 05:00	ccr-5e1ba2f4-pusvyd	d25dd6f2+	sonetest	OK	8	lite	samtidig	
+2026-12-03 05:00	ccr-5e1ba2f4-pusvyd	d25dd6f2+	trip2	OK	11	lite	samtidig	
+2026-12-03 05:00	ccr-5e1ba2f4-pusvyd	d25dd6f2+	autolinetest	OK	9	lite	samtidig	
+2026-12-03 05:00	ccr-5e1ba2f4-pusvyd	d25dd6f2+	selltest	LES	10	lite	samtidig	
+2026-12-03 05:00	ccr-5e1ba2f4-pusvyd	d25dd6f2+	shoptest	OK	14	lite	samtidig	
+2026-12-03 05:00	ccr-5e1ba2f4-pusvyd	d25dd6f2+	vesseltest	OK	8	lite	samtidig	
+2026-12-03 05:00	ccr-5e1ba2f4-pusvyd	d25dd6f2+	fuelcal	OK	5	lite	samtidig	
+2026-12-03 05:00	ccr-5e1ba2f4-pusvyd	d25dd6f2+	bktest	OK	7	lite	samtidig	
+2026-12-03 05:01	ccr-5e1ba2f4-pusvyd	d25dd6f2+	opptest	OK	42	lite	samtidig	
+2026-12-03 05:01	ccr-5e1ba2f4-pusvyd	d25dd6f2+	tutfull	OK	6	lite	samtidig	
+2026-12-03 05:01	ccr-5e1ba2f4-pusvyd	d25dd6f2+	skattetest	OK	7	lite	samtidig	
+2026-12-03 05:01	ccr-5e1ba2f4-pusvyd	d25dd6f2+	lotttest	OK	8	lite	samtidig	
+2026-12-03 05:01	ccr-5e1ba2f4-pusvyd	d25dd6f2+	boktest	OK	8	lite	samtidig	
+2026-12-03 05:01	ccr-5e1ba2f4-pusvyd	d25dd6f2+	keeptest	OK	5	lite	samtidig	
+2026-12-03 05:01	ccr-5e1ba2f4-pusvyd	d25dd6f2+	decktest	OK	5	lite	samtidig	
+2026-12-03 05:01	ccr-5e1ba2f4-pusvyd	d25dd6f2+	simday	LES	6	lite	samtidig	
+2026-12-03 05:01	ccr-5e1ba2f4-pusvyd	d25dd6f2+	calib	LES	6	lite	samtidig	
+2026-12-03 05:01	ccr-5e1ba2f4-pusvyd	d25dd6f2+	tidetest	OK	23	lite	samtidig	
+2026-12-03 05:01	ccr-5e1ba2f4-pusvyd	d25dd6f2+	climtest	OK	5	lite	samtidig	
+2026-12-03 05:01	ccr-5e1ba2f4-pusvyd	d25dd6f2+	yardupgtest	FEIL	6	lite	samtidig	FEIL the Trim app promises the top speed each trim gives, on the speed sjark with propeller 3 and engine 2 [[], [52.7, 52.7, 52.7, 52.7, 41.7, 47.2, 52.7]]
+2026-12-03 05:01	ccr-5e1ba2f4-pusvyd	d25dd6f2+	kvfulltest	OK	10	lite	samtidig	
+2026-12-03 05:03	ccr-5e1ba2f4-pusvyd	d25dd6f2+	bwtest	OK	71	lite	samtidig	
+2026-12-03 05:03	ccr-5e1ba2f4-pusvyd	d25dd6f2+	skagtest	OK	15	lite	samtidig	
+2026-12-03 05:03	ccr-5e1ba2f4-pusvyd	d25dd6f2+	sor62test	FEIL	25	lite	samtidig	FEIL the log says once that the North Sea quota is full  0
+2026-12-03 05:03	ccr-5e1ba2f4-pusvyd	d25dd6f2+	snokrabbetest	OK	10	lite	samtidig	
+2026-12-03 05:03	ccr-5e1ba2f4-pusvyd	d25dd6f2+	r4test	OK	5	lite	samtidig	
+2026-12-03 05:03	ccr-5e1ba2f4-pusvyd	d25dd6f2+	geartest	OK	27	lite	samtidig	
+2026-12-03 05:03	ccr-5e1ba2f4-pusvyd	d25dd6f2+	kvtest	LES	6	lite	samtidig	
+2026-12-03 05:03	ccr-5e1ba2f4-pusvyd	d25dd6f2+	krabbefabrikktest	OK	19	lite	samtidig	
+2026-12-03 05:03	ccr-5e1ba2f4-pusvyd	d25dd6f2+	fabrikktest	OK	14	lite	samtidig	
+2026-12-03 05:03	ccr-5e1ba2f4-pusvyd	d25dd6f2+	skiptest	OK	16	lite	samtidig	
+2026-12-03 05:03	ccr-5e1ba2f4-pusvyd	d25dd6f2+	fleet2test	OK	17	lite	samtidig	
+2026-12-03 05:03	ccr-5e1ba2f4-pusvyd	d25dd6f2+	opsowntest	OK	15	lite	samtidig	
+2026-12-03 05:03	ccr-5e1ba2f4-pusvyd	d25dd6f2+	worktest	OK	8	lite	samtidig	
+2026-12-03 05:04	ccr-5e1ba2f4-pusvyd	d25dd6f2+	crewlifetest	OK	8	lite	samtidig	
+2026-12-03 05:04	ccr-5e1ba2f4-pusvyd	d25dd6f2+	selfcrew	OK	6	lite	samtidig	
+2026-12-03 05:04	ccr-5e1ba2f4-pusvyd	d25dd6f2+	lybtest	OK	15	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	mobtest	OK	203	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	turlinjetest	OK	5	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	avtaleshot	OK	12	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	driftsplan3test	OK	25	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	merketest	OK	5	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	fartstidtest	OK	7	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	fasittest	OK	42	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	haillplass	OK	5	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	turtest	OK	6	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	booktest	OK	22	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	caretest	OK	4	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	jigalongtest	OK	5	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	heatgeartest	OK	5	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	heatpick	OK	5	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	guidetest	OK	7	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	slidertest	OK	14	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	cashfxtest	OK	7	lite	samtidig	
+2026-12-03 05:07	ccr-5e1ba2f4-pusvyd	d25dd6f2+	sidetab	OK	11	lite	samtidig	
+2026-12-03 05:08	ccr-5e1ba2f4-pusvyd	d25dd6f2+	docktest	OK	64	lite	samtidig	
+2026-12-03 05:08	ccr-5e1ba2f4-pusvyd	d25dd6f2+	boottest	OK	10	lite	samtidig	
+2026-12-03 05:08	ccr-5e1ba2f4-pusvyd	d25dd6f2+	worldtest	OK	18	lite	samtidig	
+2026-12-03 05:08	ccr-5e1ba2f4-pusvyd	d25dd6f2+	rundshot	OK	13	lite	samtidig	
+2026-12-03 05:08	ccr-5e1ba2f4-pusvyd	d25dd6f2+	utryggtest	OK	10	lite	samtidig	
+2026-12-03 05:08	ccr-5e1ba2f4-pusvyd	d25dd6f2+	peergear	OK	4	lite	samtidig	
+2026-12-03 05:08	ccr-5e1ba2f4-pusvyd	d25dd6f2+	crewclip	FEIL	19	lite	samtidig	FEIL no foot walking put down in a wall, a tub or the kit, nor on his other foot or anyone else's (FB3; 5284 feet put down on every boat) {'pelagisk': ['me:i ti
+2026-12-03 05:10	ccr-5e1ba2f4-pusvyd	d25dd6f2+	unittest	OK	119	3d	alene	
+2026-12-03 05:17	ccr-5e1ba2f4-pusvyd	d25dd6f2+	trackfollow	FEIL	436	3d	alene	FEIL she keeps to the line all the way, at most 9 m off it in the corners (the model turns on her own radius), and never goes back along it  {"off": 10.32, "bac
+2026-12-03 05:21	ccr-5e1ba2f4-pusvyd	d25dd6f2+	kinotest	OK	194	3d	alene	
+2026-12-03 05:46	ccr-5e1ba2f4-pusvyd	d25dd6f2+	kapplopshot	OK	1540	3d	alene	
+2026-12-03 05:57	ccr-5e1ba2f4-pusvyd	d25dd6f2+	deckshot	OK	645	3d	alene	
+2026-12-03 06:06	ccr-5e1ba2f4-pusvyd	d25dd6f2+	workshot	FEIL	518	3d	alene	FEIL i den åpne båten bløgger skipperen fisken ved rekka før den går i karet  0
+2026-12-03 06:08	ccr-5e1ba2f4-pusvyd	d25dd6f2+	sprelltest	OK	160	3d	alene	
+2026-12-03 06:23	ccr-5e1ba2f4-pusvyd	d25dd6f2+	h3dshot	FEIL	900	3d	alene	gikk ut på tid
+2026-12-03 06:36	ccr-5e1ba2f4-pusvyd	d25dd6f2+	oppshot	OK	740	3d	alene	
+2026-12-03 06:41	ccr-5e1ba2f4-pusvyd	d25dd6f2+	trytest	OK	324	3d	alene	
+2026-12-03 06:48	ccr-5e1ba2f4-pusvyd	d25dd6f2+	stamper3d	OK	419	3d	alene	

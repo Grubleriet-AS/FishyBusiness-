@@ -134,7 +134,18 @@ const SPECIES = {
   // pm: kr/kg by month in 2025 for boats under 28 m from the landing notes (fiske-arter.json meta krm; 198 kr/kg over the year), the
   // floor (cls) the year's lowest month: no minimum price was read. tail: after the brown crab in ALLSP, so no species' seed moves.
   sjokreps:{no:'Sjøkreps', en:'Norway lobster', shell:true, whole:true, tail:true, k:1, base:0.6, prod:1, dep:[100, 1, 0, 0.3], area:'kreps', av:[1,1,1,1,1,1,1,1,1,1,1,1],
-    pm:[223.21,195.68,200.99,203.53,200.46,202.68,198.65,168.81,184.64,188.88,203.5,239.29], sig:0.05, size:[0.06, 0.35], minKg:0.035, uh:1, cls:[[0, 168.8, 'Sjøkreps']], ref:0}
+    pm:[223.21,195.68,200.99,203.53,200.46,202.68,198.65,168.81,184.64,188.88,203.5,239.29], sig:0.05, size:[0.06, 0.35], minKg:0.035, uh:1, cls:[[0, 168.8, 'Sjøkreps']], ref:0, nomod:true},
+  // (S4, steg 191, 03.12.2026; Jonas: «S4 hummer», «Valg «for hummer»», «Automatisk» påmelding; docs/planer/arter-i-sor.md S4) the
+  // European lobster (hummer, Homarus gammarus), in the crab pots set for it (s.hu, 10-gear.js: escape vents of 60 mm, hummerforskriften
+  // § 4, where the crab pots' 70/80 mm let it out, § 29). Only in its season (hummerOpen) and where the notes have it in pots (hummerAv in
+  // 03f-fiske.js, fiske-arter.json), on hard bottom 5-40 m (HI), none deeper than about 60 m (area hum). Landed alive (live: dead
+  // lobster is not paid, as the crabs). The minimum size 90 mm carapace and the maximum under 115 mm from Sweden to Agder (§ 10); their
+  // weights, 0.42 and 0.85 kg, are the mean of male and female by Bannister et al. (1983), W = 0.000447 CL^3.01 g (males) and
+  // 0.001086 CL^2.896 (females), read in a UK assessment of the methods 03.12.2026, not in the paper. size: the notes' 0.65 kg a lobster
+  // (344 kr/kg, 223 kr a lobster, 2025). pm: the notes' kr/kg in October-December 2025 for boats under 28 m (fiske-arter.json meta krm),
+  // the year's 344 outside the season (no lawful landings then); the floor the season's lowest. tail: after the Norway lobster in ALLSP
+  hummer:{no:'Hummer', en:'European lobster', shell:true, live:true, whole:true, tail:true, k:1, base:0.6, prod:0.4, dep:[20, 0.9, 0.3, 0.2], area:'hum', av:[1,1,1,1,1,1,1,1,1,1,1,1],
+    pm:[344,344,344,344,344,344,344,344,344,348.03,334.32,326.62], sig:0.05, size:[0.65, 0.35], minKg:0.42, uh:1, cls:[[0, 326.6, 'Hummer']], ref:0, nomod:true}
 };
 // pmF (cod, haddock, saithe): the price of fish frozen at sea, by month, from the landing notes for 2025 from vessels of 28 m and over
 // (Fiskeridirektoratet, fangstdata 2025, NLOD; kroner a kilo round weight, the frozen lots only; November and December filled between
@@ -175,11 +186,21 @@ function min47Cm(sp, p){ const M = MIN47[sp]; if (!M) return 0; if (!p) return M
 // Vestland on the coast, is the game's). The weight at those widths, 0.3 and 0.2 kg, is the game's estimate: no source was found
 const TASKE = {cm:[13, 11], lat:59.5, kg:[0.3, 0.2]};
 const taskeSouth = p => !!p && natLL(p).lat < TASKE.lat;
+// (S4) the lobster (hummerforskriften §§ 8, 10, 11, read on Lovdata 02.12.2026, FOR-2021-12-23-3890 with J-140-2026): the season from
+// 1 October 08:00 to 30 November from Sweden to and with Vestland (north to about 62.2° N on the coast, the game's line), to 31 December
+// north of it; the minimum 90 mm carapace (0.42 kg) everywhere and the maximum under 115 mm (0.85 kg) from Sweden to and with Agder (east
+// of about 6.45° E on the south coast, the game's line); rogn: the share of the catch that carries roe (§ 11: let go), the game's estimate
+const HUM = {kg:[0.42, 0.85], south:62.2, agderLon:6.45, agderLat:59.95, rogn:0.1};
+const hummerAgder = p => { if (!p) return false; const ll = natLL(p); return ll.lat < HUM.agderLat && ll.lon > HUM.agderLon; };
+function hummerOpen(p, H){ const g = gDate(H), m = g.getUTCMonth(), d = g.getUTCDate(), h = g.getUTCHours();
+  if (m < 9 || (m === 9 && d === 1 && h < 6)) return false;   // (08:00 Norwegian summer time on 1 October is 06:00 UTC)
+  return m < 11 || !(p && natLL(p).lat < HUM.south); }
 function minKgAt(sp, p){ if (sp === 'taskekrabbe') return TASKE.kg[taskeSouth(p) ? 1 : 0]; const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, min47Cm(sp, p)); }
 for (const sp in MIN47) SPECIES[sp].minKg = minKgAt(sp);
 // a fish that goes over the side as it comes up: under the minimum size where it was caught, a halibut over maxKg (100 kg, about 200 cm)
 // or in its closed season (§ 39, kveiteClosed in 03-simulation.js). The jig, the jig game, the gear in the sea and the first trip ask this
-function letGo(sp, w, p, H){ const s = SPECIES[sp]; return w < minKgAt(sp, p) || !!(s.maxKg && w > s.maxKg) || (sp === 'kveite' && kveiteClosed(H)); }
+function letGo(sp, w, p, H){ const s = SPECIES[sp]; return w < minKgAt(sp, p) || !!(s.maxKg && w > s.maxKg) || (sp === 'kveite' && kveiteClosed(H)) ||
+  (sp === 'hummer' && ((hummerAgder(p) && w >= HUM.kg[1]) || Math.random() < HUM.rogn || (H != null && !hummerOpen(p, H)))); }   // (S4: the maximum in the south, the roe, the season; § 12: let go at once)
 // ---------- vessels, equipment, crew ----------
 // The vessels, from the open starter boat to the ocean fleet. Every rule reads these fields, never the key:
 //  len, beam, draft (m), disp (displacement loaded, tonnes; an estimate), holdCap, iceCap (kg), fuelCap (L), hp, vmax, vcruise (kn),
