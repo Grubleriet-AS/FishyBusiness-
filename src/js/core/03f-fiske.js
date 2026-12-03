@@ -243,7 +243,7 @@ const BREIF_AV = {sp:'breiflabb', g:0, ref:300, n:30, mo:0.1, nb:0.6, lo:0.3};
 // (S5, steg 193, 03.12.2026) the wrasse the same way, from the pot landings of boats under 11 m against 100 kg (Vestlandet's in July-
 // September, 100; Rogaland 89, Møre 53, the Skagerrak 26). It keeps to the kelp and the rocky shore of its own stretch of coast (HI),
 // so the rest of the main area a fifth and the neighbours half; the months are the notes' (July-October: the season, lepOpen)
-const LEPPE_AV = {sp:'leppefisk', ref:100, n:30, mo:0.1, nb:0.5, lo:0.2};
+const LEPPE_AV = {sp:'leppefisk', ref:100, n:30, mo:0, nb:0.5, lo:0.2};   // (mo 0: no share from the neighbouring months, which would fill June and November from July's and October's landings)
 // (T.g: the gear in the notes' code, gear × 6 + length group: 4 the pots, 0 the nets)
 function teineAv(T, c, H, fk){
   if (!T.t){ T.t = {}; T.lok = null; const D = fkaData(), o = D && D.sp && D.sp[T.sp];
