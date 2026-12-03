@@ -23,7 +23,7 @@ def check(c, what, val=''): print(ok(c), what, json.dumps(val, ensure_ascii=Fals
 
 # one sweep: every hand's corners against the bodies, and the wrists against their places. In the figure's frame a capsule is a segment
 # between two joints and a radius (m): generous, so a depth is never smaller than the truth
-SWEEP = """(([ts, plant]) => {
+SWEEP = """(([ts, plant]) => { const SURF = 0.025;
   const F = PUB3.folk.list.filter(f => f.f2), ex = glbLoad('folk2').ex, B = ex.bones, ix = {}; B.forEach((n, i) => { ix[n] = i; });
   const CAP = [['hips', 'neck', 0.16, 'trunk'], ['head', null, 0.12, 'head'], ['thigh_R', 'shin_R', 0.085, 'thigh'], ['thigh_L', 'shin_L', 0.085, 'thigh'], ['shin_R', 'foot_R', 0.065, 'shin'], ['shin_L', 'foot_L', 0.065, 'shin'],
     ['uarm_R', 'farm_R', 0.06, 'arm'], ['uarm_L', 'farm_L', 0.06, 'arm']];
@@ -32,7 +32,7 @@ SWEEP = """(([ts, plant]) => {
   const seg = (p, a, b) => { const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ap = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], l2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2, k = l2 ? Math.max(0, Math.min(1, (ap[0] * ab[0] + ap[1] * ab[1] + ap[2] * ab[2]) / l2)) : 0;
     return Math.hypot(ap[0] - ab[0] * k, ap[1] - ab[1] * k, ap[2] - ab[2] * k); };
   const W = (f, v) => [f.p[0] + v[0] * f.c + v[2] * f.s, v[1], f.p[2] - v[0] * f.s + v[2] * f.c];
-  const worst = {}, miss = {}; let n = 0, prev = null;
+  const worst = {}, miss = {}, sink = {}; let n = 0, prev = null;
   if (plant){ const f = F.find(q => q.id === plant[0]); plant.push(f.hands[1].slice()); f.hands[1].splice(0, 3, ...plant[1]); }
   try {
   for (const t of ts){
@@ -47,6 +47,8 @@ SWEEP = """(([ts, plant]) => {
       // the wrist against where it was put
       const h = a.f.hands[sd === 'R' ? 1 : 0], want = W(a.q, h), d = Math.hypot(a.wr[sd][0] - want[0], a.wr[sd][1] - want[1], a.wr[sd][2] - want[2]);
       const mk = a.f.id + ' ' + sd; if (!miss[mk] || !(d * 100 <= miss[mk][0])) miss[mk] = [+(d * 100).toFixed(1), t];
+      // the hand into what it rests on: the surface is SURF under the wrist's place (pub.py's hands: the bar's top + 0.02-0.03, the tables' + 0.03)
+      let lo = 9; for (const p of a.hp[sd]) lo = Math.min(lo, p[1]); const sk2 = (h[1] - SURF) - lo; if (!sink[mk] || !(sk2 * 100 <= sink[mk][0])) sink[mk] = [+(sk2 * 100).toFixed(1), t];
       for (const b of Object.values(P)) for (const c of b.caps){
         if (b === a && c[3] === 'arm') continue;
         let dp = 0; for (const p of a.hp[sd]){ const r = c[1] ? seg(p, c[0], c[1]) : Math.hypot(p[0] - c[0][0], p[1] - c[0][1], p[2] - c[0][2]); dp = Math.max(dp, c[2] - r); }
@@ -56,7 +58,7 @@ SWEEP = """(([ts, plant]) => {
     prev = t; n++;
   }
   } finally { if (plant){ const f = F.find(q => q.id === plant[0]); f.hands[1].splice(0, 3, ...plant[2]); } }
-  return {n, figs:F.length, worst, miss};
+  return {n, figs:F.length, worst, miss, sink};
 })"""
 
 async def frames_ms(pg, n=40):
@@ -92,6 +94,8 @@ async def main():
         check(r['n'] == len(ts) and r['figs'] == 9 and not deep, 'no hand more than 10 cm into a body, its own or another\'s, over 8 s (the deepest)', deep or top)
         far = {k: v for k, v in r['miss'].items() if not (v[0] <= 5)}   # (NaN is red)
         check(len(r['miss']) == 18 and not far, 'every hand rests where it was put (the bar, the table): the wrist within 5 cm all through (the farthest)', far or dict(sorted(r['miss'].items(), key=lambda q: -q[1][0])[:4]))
+        dip = {k: v for k, v in r['sink'].items() if not (v[0] <= 1)}
+        check(len(r['sink']) == 18 and not dip, 'no hand more than 1 cm down into the bar or the table it rests on (the deepest)', dip or dict(sorted(r['sink'].items(), key=lambda q: -q[1][0])[:4]))
         # the guard seen red: the bartender's right hand put into his own chest
         red = await pg.evaluate(SWEEP, [[0, 0.25, 0.5], ['bartender', [0.02, 1.2, 0.02]]])
         caught = {k: v for k, v in red['worst'].items() if k.startswith('bartender R') and v[0] > 10}
@@ -114,6 +118,14 @@ async def main():
                     await pg.screenshot(path='pubklipp/%s_%02d.png' % (nm, i))
             await pg.evaluate("PUB3.clock(null)")
 
+        # the pub is the same in every harbour (the same model, the people from its anchors): three ports far apart in the build
+        seen = []
+        for k in (0, 0.5, 1):
+            nm = await pg.evaluate("""(k => { PUB3.close(); const M = PORTS.filter(q => q.mottak).sort((a, b) => a.p.y - b.p.y), q = M[Math.min(M.length - 1, Math.round(k * (M.length - 1)))];
+              S.boat.port = q.id; S.boat.pos = {...q.p}; S.boat.status = 'port'; PUB3.open(); return q.place || q.name; })(%s)""" % k)
+            await pg.wait_for_function("PUB3.isOpen() && PUB3.folk.built >= 9", timeout=60000); await pg.wait_for_timeout(600)
+            q = await pg.evaluate("PUB3.folk"); seen.append([nm, q['built'], q['mode'], len({f['look'] for f in q['list']})])
+        check(len({s[0] for s in seen}) == 3 and all(s[1] == 9 and s[2] == 'f2' and s[3] == 9 for s in seen), 'the same nine people in the pub in three harbours far apart (north to south in the build)', seen)
         await pg.evaluate("history.replaceState(null, '', location.href.replace('pubfolk=f2', 'pubfolk=vb'))")
         await pg.wait_for_function("PUB3.folk.mode === 'vb' && PUB3.folk.built >= 9", timeout=30000)
         await pg.evaluate("PUB3.look(2.2, -0.15)"); await pg.wait_for_timeout(1200)

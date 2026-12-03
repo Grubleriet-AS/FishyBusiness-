@@ -217,6 +217,7 @@ const PUB3 = (() => {
     LEAN:{seat:9, stand:3, hips:6},             // the chest forward over the table or the bar, the pelvis rolled back on the seat (deg)
     LEG:{knee:[0.13, 0.3, 0.44], foot:[0.14, 0.40, 0.5]},   // seated: the knee's side (out, up from the hips, forward), the ankle (out, forward on a rail, forward on the floor)
     ELBOW:[0.4, 0.1, 0.25],                     // the elbow's side: out, under the middle of shoulder and hand, back
+    HAND:{inward:0.35, down:0.05, surf:0.025, gap:0.003},   // a hand resting on the bar or a table lies flat on it, palm down (rule 7: the surface owns the grip): its fingers forward, this much in towards the middle and down; the surface this far under the place pub.py gives the hand, and the hand's lowest point this far over it
     LOOK:{hz:0.9, zeta:0.8, max:65, every:[3.5, 9], me:0.45, wander:40, down:[12, 6]},   // the head's spring (Hz, damping), how far it turns (deg), a new glance every 3.5-9 s, the share at the player, how far it looks round otherwise, down at the table or the bar (seated, standing)
     STOOL:{foot:0.22, hands:[[-0.16, 1.11, -0.45], [0.16, 1.11, -0.42]]},   // a player on a stool: the feet on the rail, the hands on the bar
     TABLE:{foot:0, hands:[[-0.15, 0.77, -0.38], [0.16, 0.77, -0.37]]},      // on a chair or a bench: the hands on the table
@@ -252,7 +253,7 @@ const PUB3 = (() => {
     if (typeof figGL !== 'function' || typeof figPalette !== 'function') return;
     try {
       FK.maxV = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) || 128; const m = /folk2pal=(\d+)/.exec(location.hash || '');
-      FK.pal = m ? Math.max(12, Math.min(FIG_BONES, +m[1])) : figPalette(FK.maxV, 12);   // (uVP, uO, uH, uL and uK: 10 vectors)
+      FK.pal = m ? Math.max(12, Math.min(FIG_BONES, +m[1])) : figPalette(FK.maxV, 16);   // (uVP, uO, uH, uL and uK take 10 vectors; 16 kept, as the wardrobe: 37 bones on WebGL 1)
       FK.prog = prog(VS2(FK.pal), FS, ['aP', 'aC', 'aN', 'aJ', 'aW']);
     } catch (e){ FK.prog = null; console.error('pub folk2', e); }   // (without it today's figures)
   }
@@ -295,9 +296,11 @@ const PUB3 = (() => {
     if (FK.mode === 'f2'){
       // (bare hands indoors: no work gloves at the bar)
       const M = figMesh(f.look, {bare:true}); if (!M || !M.cnt) return null; const sk = figSkelOf(M.sex); if (!sk) return null;
-      if (!FK.grip[M.sex]) FK.grip[M.sex] = figGrip(glbLoad('folk2').ex, M.sex, 'relax', {});
+      // (the fingers in the file's grip 'flat': a hand lying on the bar or the table; 'relax' curled them 5 cm down into it)
+      if (!FK.grip[M.sex]) FK.grip[M.sex] = figGrip(glbLoad('folk2').ex, M.sex, 'flat', {});
       const draws = figDraws(M, FK.pal).map(D => ({pb:fkUp(D.p), nb:fkUp(D.n), cb:fkUp(D.c), jb:fkUp(D.j), wb:fkUp(D.w), cnt:D.cnt, bones:D.bones}));
-      return {f2:true, sk, LN:figLens(sk), grip:FK.grip[M.sex], draws, bufs:[].concat(...draws.map(d => [d.pb, d.nb, d.cb, d.jb, d.wb])), tris:M.cnt / 3};
+      const g = fkRest(f, M, sk);
+      return {f2:true, sk, LN:g.LN, grip:g.grip, flat:g.flat, below:g.below, draws, bufs:[].concat(...draws.map(d => [d.pb, d.nb, d.cb, d.jb, d.wb])), tris:M.cnt / 3};
     }
     if (typeof VB !== 'function' || typeof figureVB !== 'function' || (typeof glbHas === 'function' && !glbHas('worker'))) return null;
     // (today's figure: seated with its hips 0.46 over its feet, so lifted to put them at the seat's; the hands where Folk 2's rest)
@@ -312,9 +315,40 @@ const PUB3 = (() => {
     const bufs = [fkUp(p), fkUp(new Float32Array(B.c)), fkUp(nn)];
     return {f2:false, n, bufs, tris:n / 3};
   }
+  // the hands' turn lying flat on a surface, for each side: from the hand's rest frame in the skeleton (the fingers from the wrist to
+  // the middle knuckle, across from the little finger's knuckle to the index's) to the palm down with the fingers forward and a little in.
+  // Without it the hand went on along the forearm, which slopes down from the elbow, and its fingers went 5-11 cm into the bar and the
+  // tables (ask_gemini saw the bartender's, 03.12.2026; tests/pubfolk2.py)
+  function fkFlat(sk){
+    const r = n => sk.rest[sk.ix[n]], o = {};
+    for (const [sd, sg] of [['R', 1], ['L', -1]]){
+      const f0 = figNrm(figSub(r('middle1_' + sd), r('hand_' + sd))), x0 = figSub(r('index1_' + sd), r('little1_' + sd)), a0 = figNrm(figSub(x0, figScl(f0, figDot(x0, f0))));
+      const f1 = figNrm([-sg * FOLK.HAND.inward, -FOLK.HAND.down, -1]), x1 = [-sg, 0, 0], a1 = figNrm(figSub(x1, figScl(f1, figDot(x1, f1))));
+      o[sd] = figMul3(figCols(f1, a1, figCrs(f1, a1)), figT3(figCols(f0, a0, figCrs(f0, a0))));
+    }
+    return o;
+  }
+  // How the hands lie on the surface, worked out once on the figure's own mesh (rule 10: measured on the mesh that is drawn): the hand
+  // flat (fkFlat) with its fingers in the file's grip 'flat', the thumb laid into the palm's plane (it hung 8 cm under the wrist and went
+  // into the bar), and how far the hand's lowest corner is under the wrist then, so the wrist is put that far over the surface.
+  function fkRest(f, M, sk){
+    const ix = sk.ix, ex = glbLoad('folk2').ex, g = {sk, LN:figLens(sk), grip:Object.assign({}, FK.grip[M.sex]), flat:fkFlat(sk), below:{R:0, L:0}}, B = ex.bones;
+    const hv = {R:[], L:[]};
+    for (let i = 0; i < M.cnt; i++){ let bw = -1, bb = 0; for (let k = 0; k < 4; k++) if (M.w[i * 4 + k] > bw){ bw = M.w[i * 4 + k]; bb = M.j[i * 4 + k]; }
+      const nm = B[bb]; if (/^(hand|thumb|index|middle|ring|little)_/.test(nm)) hv[nm.slice(-1)].push(i); }
+    const pose = () => { const o = figFromJoints(sk, fkJoints(f, 0, 0, g)); Object.assign(o.local, g.grip); return figPose(sk, o.local, o.root); }, Jp = (Q, n) => [Q.J[ix[n] * 3], Q.J[ix[n] * 3 + 1], Q.J[ix[n] * 3 + 2]];
+    let Q = pose();
+    for (const sd of ['R', 'L']){
+      const Gh = Q.R[ix['hand_' + sd]], v = figSub(Jp(Q, 'thumb3_' + sd), Jp(Q, 'thumb1_' + sd)), T = figTo(v, [v[0], 0, v[2]]);
+      g.grip['thumb1_' + sd] = figMul3(figMul3(figT3(Gh), figMul3(T, Gh)), g.grip['thumb1_' + sd] || FIG_I3);
+    }
+    Q = pose(); const P = figSkin(M.p, null, M.j, M.w, Q.M);
+    for (const sd of ['R', 'L']){ let lo = 1e9; for (const i of hv[sd]) lo = Math.min(lo, P.p[i * 3 + 1]); if (lo < 1e8) g.below[sd] = (Q.J[ix['hand_' + sd] * 3 + 1] - lo) * FOLK.S; }
+    return g;
+  }
   // the joints of a figure this frame (figFromJoints's J, in the figure's units: metres / FOLK.S), with its head on the spring
-  function fkJoints(f, t, dt){
-    const g = f.gpu, LN = g.LN, S = FOLK.S, X = [-1, 0, 0], Y = [0, 1, 0], LK = FOLK.LOOK, sit = f.sit;
+  function fkJoints(f, t, dt, g0){
+    const g = g0 || f.gpu, LN = g.LN, S = FOLK.S, X = [-1, 0, 0], Y = [0, 1, 0], LK = FOLK.LOOK, sit = f.sit;
     const br = Math.sin(2 * Math.PI * FOLK.BREATH[0] * t + f.ph) * FOLK.BREATH[1], sway = sit ? 0 : Math.sin(2 * Math.PI * FOLK.SWAY[0] * t + f.ph * 1.7) * FOLK.SWAY[1];
     const hipY = sit ? (f.seat + FOLK.HIP) / S : LN.hip - 0.004;
     // a new glance now and then: round the room and a little down, or at the player when she is within its turn
@@ -329,8 +363,8 @@ const PUB3 = (() => {
     const J = {pelvis:[sway / S, hipY, 0], hipsR:sit ? figRot(X, FOLK.LEAN.hips) : FIG_I3, chestR:figRot(X, (sit ? FOLK.LEAN.seat : FOLK.LEAN.stand) + br),
       headR:figMul3(figRot(Y, f.yaw.x), figRot(X, f.pitch.x)), arms:{}, legs:{}};
     for (const [sd, sg, i] of [['R', 1, 1], ['L', -1, 0]]){
-      const h = f.hands[i], wr = [h[0] / S, h[1] / S, h[2] / S], E = FOLK.ELBOW, Lg = FOLK.LEG;
-      J.arms[sd] = {wr, el:[sg * E[0], (hipY + LN.sh[0] + wr[1]) / 2 - E[1], E[2]]};
+      const h = f.hands[i], hy = h[1] - FOLK.HAND.surf + g.below[sd] + FOLK.HAND.gap, wr = [h[0] / S, hy / S, h[2] / S], E = FOLK.ELBOW, Lg = FOLK.LEG;
+      J.arms[sd] = {wr, el:[sg * E[0], (hipY + LN.sh[0] + wr[1]) / 2 - E[1], E[2]], hand:g.flat[sd]};
       J.legs[sd] = sit ? {knee:[sg * Lg.knee[0] / S, hipY + Lg.knee[1] / S, -Lg.knee[2] / S], foot:[sg * Lg.foot[0] / S, f.foot / S + LN.ankle, -(f.foot ? Lg.foot[1] : Lg.foot[2]) / S]}
         : {knee:[sg * LN.hipX, 0.5, -0.4], foot:[sg * (LN.hipX + 0.01), LN.ankle, 0]};
     }
