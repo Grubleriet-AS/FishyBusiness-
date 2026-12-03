@@ -9,7 +9,7 @@ const HEAT = {
     basic:{r:0.5 * NM, cs:0.1, every:10, pick:false},    // the simple sounder every boat has: 1 nm across, coarse
     chirp:{r:0.75 * NM, cs:0.06, every:5, pick:true},    // CHIRP: 1.5 nm across, sharper, and it tells the species apart
     sonar:{r:1.5 * NM, cs:0.08, every:2, pick:true}},    // sonar: 3 nm across, and quick enough to see the schools move
-  glow:30, slice:5, sp:['torsk', 'hyse', 'sei', 'lyr', 'lange', 'brosme', 'uer', 'kveite', 'blakveite', 'krabbe', 'makrell', 'taskekrabbe'], maxCells:40000};
+  glow:30, slice:5, sp:['torsk', 'hyse', 'sei', 'lyr', 'lange', 'brosme', 'uer', 'kveite', 'blakveite', 'krabbe', 'makrell', 'taskekrabbe', 'sjokreps'], maxCells:40000};
 
 // which instrument draws the heat now, if any: the sonar when it is fitted and on, else the echo sounder unless it is off
 function heatTier(){
@@ -26,7 +26,7 @@ function heatSpecies(){ const t = heatTier(), v = S.settings && S.settings.heatS
 // (10 is the king crab, tilbakemelding 08.10.2026: it has its own model with the pots, and is not part of «all fish»)
 // (MK1, steg 178) the mackerel its own channel, and not in «all fish»: it stands high in the water and the jig for the bottom fish takes
 // little of it, so «all» stays the bottom fish the plain jig fishes; picked on CHIRP and sonar it shows on its own
-const HEATI = {torsk:0, hyse:1, sei:2, blakveite:4, lyr:5, lange:6, brosme:7, uer:8, kveite:9, krabbe:10, makrell:11, taskekrabbe:12};
+const HEATI = {torsk:0, hyse:1, sei:2, blakveite:4, lyr:5, lange:6, brosme:7, uer:8, kveite:9, krabbe:10, makrell:11, taskekrabbe:12, sjokreps:13};   // (the Norway lobster its own channel too, S6)
 // What colour a species' kg an hour gets when it is picked (tilbakemelding 08.10.2026: pollack, ling, tusk, redfish, halibut and Greenland
 // halibut never reached the first colour, 10 kg an hour, though they are all over their ground): each is shown against its own level,
 // so that the thickest 2 % of the places where it is found sit at the green/yellow edge (30 kg an hour on the scale) and the best spots
@@ -35,9 +35,9 @@ const HEATI = {torsk:0, hyse:1, sei:2, blakveite:4, lyr:5, lange:6, brosme:7, ue
 // and with them the catch, are as they were.
 // (AR1, steg 172, 30.11.2026: the four whose depth and k moved stand thicker where they are thickest, so their scale went down by that:
 // pollack x 1.5 at 60-100 m, ling x 1.76 at 300 m, tusk and redfish x 1.31; reckoned from k and depthFactor, not measured over the coast again)
-const HEATSC = {hyse:4, lyr:10, lange:7, brosme:8.4, uer:15, kveite:30, blakveite:5, krabbe:3, makrell:0.35, taskekrabbe:3};   // (makrell: the best places off Egersund in August about 100 kg an hour on the plain scale, MK1)
+const HEATSC = {hyse:4, lyr:10, lange:7, brosme:8.4, uer:15, kveite:30, blakveite:5, krabbe:3, makrell:0.35, taskekrabbe:3, sjokreps:1};   // (sjokreps, S6: the thickest 2 % of its places round Ålesund over four seasons are 30 kg an hour on the plain scale, Skagerrak's 7; makrell: the best places off Egersund in August about 100 kg an hour on the plain scale, MK1)
 function heatSample(p, H){
-  const out = new Float64Array(13), q = denPlace(p); if (!q) return out;
+  const out = new Float64Array(14), q = denPlace(p); if (!q) return out;
   const T = denTime(H);
   for (const sp of SP){ const k = 30 * denSp(sp, q, H, T), i = HEATI[sp]; if ((i === undefined || i > 4) && !SPECIES[sp].ocean) out[3] += k; if (i !== undefined) out[i] += k; }
   for (const sp of SHELL){ const i = HEATI[sp]; if (i !== undefined) out[i] += 30 * denSp(sp, q, H, T); }

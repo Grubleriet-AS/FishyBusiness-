@@ -13,13 +13,17 @@ const RADV = {
   sp:[],                  // per bearing: {e (the land's echo per step), sh (the shadow, km), p (where she was), k (the scale, km)}
   shown:new Uint8Array(0),// the bearings drawn in the picture since its last rebuild
   off:document.createElement('canvas'), oc:null, opx:0, ok:'', // the land picture, its centre (km), pixels a km, and what it was built for
+  fl:new Map(), F:[], fT:0, // the seabird flocks the radar sees (steg 182): id -> {dots, t (painted), f}
+  bo:new Map(), B:[], bT:0, // the pole buoys of the company's gear (steg 183): id:end -> {p, t (painted), q}
   tg:new Map(),           // the vessels: id -> {trail [{x, y, t}], t (the last plot), a (the last bearing it was painted at)}
   T:[], tT:0,             // the targets of the last plot, and when (performance.now)
   ms:0, n:0,              // the time the last frame took (ms), frames since the page opened (tests/radartest.py reads them)
   // (the land drawn opaque in its own picture and laid over the chart at LANDA, so the rounded strokes that merge the bearings do not
   // add up where they overlap; a deep orange that stands apart from the chart's tan land, Gemini's review 01.12.2026)
-  COL:{land:'#ff7a00', echo:'rgba(255,150,0,0.95)', ring:'rgba(220,100,0,0.62)', sweep:'rgba(240,120,0,0.85)', danger:'#e0322b'}, LANDA:0.62,
+  COL:{land:'#ff7a00', echo:'rgba(255,150,0,0.95)', bird:'#ffb300', ring:'rgba(220,100,0,0.62)', buoyEdge:'rgba(150,60,0,0.9)', sweep:'rgba(240,120,0,0.85)', danger:'#e0322b'}, LANDA:0.62,
 };
+// (steg 183) and the pole buoys at the ends of the gear in the sea, the company's own, with their radar reflectors: small point echoes
+// where they stand, also a set adrift where it has drifted (the core finds it, radarGearScan in 12r-radar.js)
 // the radar the picture is for now, or null (the boat's radar, on, out of port, the 2D plotter shown)
 function radarShown(){
   const k = radarKind(); if (!k) return null;
@@ -91,7 +95,7 @@ function radarFrame(now){
   RADV.t = 0;
   const k = radarShown(); if (!k){ RADV.run = false; RADV.kind = null; radarClear(); return; }
   const t0 = performance.now();
-  if (k !== RADV.kind){ RADV.kind = k; RADV.sp = []; RADV.ok = ''; RADV.oc = null; RADV.nx = null; RADV.tg.clear(); RADV.last = now; }
+  if (k !== RADV.kind){ RADV.kind = k; RADV.sp = []; RADV.ok = ''; RADV.oc = null; RADV.nx = null; RADV.tg.clear(); RADV.fl.clear(); RADV.fT = 0; RADV.bo.clear(); RADV.bT = 0; RADV.last = now; }
   const r = svg.getBoundingClientRect(), mr = svg.parentNode.getBoundingClientRect();
   if (r.width && r.height){
     radCv.style.left = (r.left - mr.left) + 'px'; radCv.style.top = (r.top - mr.top) + 'px'; radCv.style.width = r.width + 'px'; radCv.style.height = r.height + 'px';
@@ -116,6 +120,29 @@ function radarFrame(now){
     // the vessels: the plot a few times a second, each painted when the sweep passes its bearing
     if (now - RADV.tT > 250){ RADV.tT = now; const A = sjvOwn(), gs = gridScale(A.p);
       RADV.T = radarTargets(A, typeof AISNOW !== 'undefined' && AISNOW ? AISNOW : [], k, radarShadow, gs); }
+    // the seabird flocks (steg 182): looked for every two seconds, each painted anew as a scatter of small echoes when the sweep passes it,
+    // so it flickers as a flock does on a real radar's bird mode
+    if (now - (RADV.fT || 0) > 2000){ RADV.fT = now; let F = []; try { F = fuglFlocks(p, (S.t + liveFrac()) / 60, rk); } catch (e){ F = []; }
+      RADV.F = radarFlocks(k, p, F, radarShadow, gridScale(p)); }
+    for (const f of RADV.F || []){
+      let o = RADV.fl.get(f.id); if (!o){ o = {dots:[], t:0}; RADV.fl.set(f.id, o); } o.f = f; o.seen = now;
+      const b = ((f.brg % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), d = (((b - a0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      if ((a1 - a0) >= 2 * Math.PI || (d > 0 && d <= a1 - a0) || !o.dots.length){
+        const m = Math.max(3, Math.min(14, Math.round(f.n / 6))), sp = 0.06 + 0.002 * f.n; o.dots = []; o.t = now;
+        for (let q = 0; q < m; q++){ const u = Math.random() * 2 * Math.PI, v = Math.sqrt(Math.random()) * sp; o.dots.push({x:f.p.x + Math.cos(u) * v, y:f.p.y + Math.sin(u) * v, a:0.35 + 0.5 * Math.random()}); }
+      }
+    }
+    for (const [id, o] of RADV.fl) if (now - o.seen > 5000) RADV.fl.delete(id);
+    // the pole buoys of the company's gear (steg 183): looked for every second (the sea's clutter where the boat is), each a small point
+    // echo painted where it stands when the sweep passes it; a set adrift shows where it has drifted (the core finds it: radarGearScan)
+    if (now - (RADV.bT || 0) > 1000){ RADV.bT = now; let hs = 0; try { hs = hsAt(p, S.t / 60); } catch (e){ hs = 0; }
+      RADV.B = radarBuoys(k, p, S.sets, radarShadow, gridScale(p), hs); }
+    { const seenB = new Set();
+      for (const q of RADV.B || []){
+        const id = q.id + ':' + q.end; seenB.add(id); let o = RADV.bo.get(id); if (!o){ o = {t:0}; RADV.bo.set(id, o); } o.q = q;
+        const b = ((q.brg % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), d = (((b - a0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        if ((a1 - a0) >= 2 * Math.PI || (d > 0 && d <= a1 - a0)){ o.p = {x:q.p.x, y:q.p.y}; o.t = now; } }
+      for (const [id, o] of RADV.bo) if (!seenB.has(id) && now - o.t > 60000 / RADAR.rpm) RADV.bo.delete(id); }
     const seen = new Set();
     for (const q of RADV.T){
       seen.add(q.id); let o = RADV.tg.get(q.id); if (!o){ o = {trail:[], a:null}; RADV.tg.set(q.id, o); }
@@ -143,6 +170,23 @@ function radarFrame(now){
       g.strokeStyle = RADV.COL.sweep; g.lineWidth = 1.5 * dpr; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(sa) * R0, cy + Math.sin(sa) * R0); g.stroke();
       // the vessels' echoes: the beam's width across, a little deep, the trail fading behind; the ARPA's ring, vector and CPA on a risk
       const half = RADAR.kinds[k].beam / 2 * Math.PI / 180, rot = 60000 / RADAR.rpm, win = SJV.fog ? SJV.TWF : SJV.TW;
+      // the flocks: small soft echoes, fading through the turn
+      for (const o of RADV.fl.values()){
+        const age = (now - o.t) / rot; if (age > 1.2) continue;
+        g.fillStyle = RADV.COL.bird;
+        for (const e of o.dots){ g.globalAlpha = e.a * Math.max(0.15, 1 - age * 0.7); g.beginPath(); g.arc(X(e.x), Y(e.y), 2.2 * dpr, 0, 2 * Math.PI); g.fill(); }
+        g.globalAlpha = 1;
+      }
+      // the pole buoys: a point echo smeared across the beam and a little deep (at least about 22 × 10 px, so it stands out round the
+      // chart's own buoy marks of the same orange on top of it, and with a darker edge so it holds on the pale sea in sunlight: Gemini's
+      // review 02.12.2026 could not tell a 10 × 6 px echo from the marks), fading through the turn
+      for (const o of RADV.bo.values()){
+        if (!o.p) continue; const age = (now - o.t) / rot; if (age > 1.2) continue;
+        const ex = X(o.p.x), ey = Y(o.p.y), d = Math.max(1, Math.hypot(ex - cx, ey - cy)), ba = Math.atan2(ey - cy, ex - cx), dep = 10 * dpr, hw = Math.min(0.4, Math.max(half, 11 * dpr / d));
+        g.globalAlpha = 0.8 * Math.max(0.2, 1 - age * 0.6); g.fillStyle = RADV.COL.echo; g.strokeStyle = RADV.COL.buoyEdge; g.lineWidth = 1.5 * dpr;
+        g.beginPath(); g.arc(cx, cy, d + dep / 2, ba - hw, ba + hw); g.arc(cx, cy, Math.max(0, d - dep / 2), ba + hw, ba - hw, true); g.closePath(); g.fill(); g.stroke();
+      }
+      g.globalAlpha = 1;
       for (const o of RADV.tg.values()){
         const L = o.trail.length; if (!L) continue;
         for (let m = 0; m < L; m++){
@@ -160,7 +204,7 @@ function radarFrame(now){
         }
       }
     }
-    radCv.dataset.on = k; radCv.dataset.r = (R0 / dpr).toFixed(1); radCv.dataset.n = String(RADV.tg.size);
+    radCv.dataset.on = k; radCv.dataset.r = (R0 / dpr).toFixed(1); radCv.dataset.n = String(RADV.tg.size); radCv.dataset.f = String(RADV.fl.size); radCv.dataset.b = String([...RADV.bo.values()].filter(o => o.p).length);
     radCv.dataset.d = String([...RADV.tg.values()].filter(o => o.q && radarDanger(o.q, SJV.fog ? SJV.TWF : SJV.TW)).length);
   }
   RADV.ms = performance.now() - t0; RADV.n++;

@@ -14,6 +14,9 @@ one is kept so it can be run again.
     mackerel (what AR4 measured), «harp» the mackerel harp (S.target 'makrell', jigMakF); kr an hour at marketPrice;
   - the crab pots: 12 pots set for a day on the point (soakHour, the big crab pots, mackerel bait, nothing taken from the stock), kg of
     crab (king and brown) a pot and day, and kr of the whole catch;
+  - (S6, steg 190) the same pots set for the Norway lobster (s.kr) on the places 20-300 m deep within 8 km (it lives from about 20 m,
+    HI): «kreps» kg of Norway lobster a pot and day, «krepskr» kr of the whole catch, and «potkr» the better of the two rigs (the crab
+    pots' «teinekr» or the lobster rig's «krepskr», each the best quarter of its own places);
 Needs the whole coast in the build (python3 tools/map/release.py, python3 tools/map/game.py, node build.mjs). Not in run.py's lists: a
 measurement, run by hand (about five minutes).
   python3 tests/sormaal.py            one JSON line per harbour, the table per region and season; writes tests/out/sormaal.json
@@ -31,16 +34,18 @@ PORTS_JS = """() => PORTS.filter(q => q.mottak && q.p).map(q => { const ll = nat
 MEASURE_JS = r"""async ([id, y]) => {
   const pt = PORTS.find(q => q.id === id); await mapNeed(pt.p, 10);
   // the places: a 1 km grid within 8 km, sea, 8-120 m
-  const Q = [];
+  const Q = [], QK = [];
   for (let gy = -8; gy <= 8; gy++) for (let gx = -8; gx <= 8; gx++){ if (gx * gx + gy * gy > 64) continue;
-    const q = {x:pt.p.x + gx, y:pt.p.y + gy}; try { if (isLand(q)) continue; const d = depthF(q); if (d >= 8 && d <= 120) Q.push(q); } catch (e){} }
+    const q = {x:pt.p.x + gx, y:pt.p.y + gy}; try { if (isLand(q)) continue; const d = depthF(q); if (d >= 8 && d <= 120) Q.push(q); if (d >= 20 && d <= 300) QK.push(q); } catch (e){} }
+  const pots = (q, H0, kr) => { const s = {kind:'teine', pot:'big', n:12, a:q, b:q, tSet:Math.round(H0 * 60), acc:{}, dead:0, dry:true, bait:'makrell', cond:1}; if (kr) s.kr = 1;
+    for (let h = 1; h <= 24; h++){ S.t = s.tSet + h * 60; soakHour(s, H0 + h); } let kr0 = 0; for (const sp in s.acc) kr0 += s.acc[sp].kg * (marketPrice(sp, H0) || 0); return {A:s.acc, kr:kr0}; };
   const luck0 = luck, take0 = takeStock, t0 = S.t, tg0 = S.target; luck = () => 1; takeStock = () => {};
   const SPS = SP.filter(sp => sp !== 'makrell'), out = {id, n:Q.length, s:[]};
   const best = v => { const a = v.slice().sort((x, z) => z - x), k = Math.max(1, Math.ceil(a.length / 4)); return a.length ? a.slice(0, k).reduce((x, z) => x + z, 0) / k : 0; };
   try {
     for (let m = 1; m <= 12; m++){
       const hrs = []; for (let d = 14; d <= 16; d++) for (const h of [8, 12, 16]) hrs.push((Date.UTC(y, m - 1, d, h) - EPOCH) / 3.6e6);
-      const V = {jukse:[], jukse0:[], harp:[], juksekr:[], harpkr:[], teine:[], teinekr:[], tk:[]};
+      const V = {jukse:[], jukse0:[], harp:[], juksekr:[], harpkr:[], teine:[], teinekr:[], tk:[], kreps:[], krepskr:[]};
       for (const q of Q){
         let j = 0, j0 = 0, hp = 0, jk = 0, hk = 0;
         for (const H of hrs){
@@ -52,17 +57,16 @@ MEASURE_JS = r"""async ([id, y]) => {
             j += a; hp += b; jk += a * pr; hk += b * pr; if (sp !== 'makrell') j0 += a; } }
         const n = hrs.length; V.jukse.push(j / n); V.jukse0.push(j0 / n); V.harp.push(hp / n); V.juksekr.push(jk / n); V.harpkr.push(hk / n);
         // 12 crab pots for a day, from the first of the hours
-        const H0 = hrs[0], s = {kind:'teine', pot:'big', n:12, a:q, b:q, tSet:Math.round(H0 * 60), acc:{}, dead:0, dry:true, bait:'makrell', cond:1};
-        for (let h = 1; h <= 24; h++){ S.t = s.tSet + h * 60; soakHour(s, H0 + h); }
-        const A = s.acc, ck = ((A.krabbe || {}).kg || 0) + ((A.taskekrabbe || {}).kg || 0); let kr = 0;
-        for (const sp in A) kr += A[sp].kg * (marketPrice(sp, H0) || 0);
+        const H0 = hrs[0], {A, kr} = pots(q, H0, false), ck = ((A.krabbe || {}).kg || 0) + ((A.taskekrabbe || {}).kg || 0);
         V.teine.push(ck / 12); V.teinekr.push(kr / 12); V.tk.push(((A.taskekrabbe || {}).kg || 0) / 12); }
-      const r = {m}; for (const k in V) r[k] = +best(V[k]).toFixed(1); out.s.push(r); }
+      // (S6) the pots set for the Norway lobster, on the 20-300 m places
+      for (const q of QK){ const {A, kr} = pots(q, hrs[0], true); V.kreps.push(((A.sjokreps || {}).kg || 0) / 12); V.krepskr.push(kr / 12); }
+      const r = {m}; for (const k in V) r[k] = +best(V[k]).toFixed(1); r.potkr = Math.max(r.teinekr, r.krepskr); out.s.push(r); }
   } finally { luck = luck0; takeStock = take0; S.t = t0; S.target = tg0; }
   return out; }"""
 
 SEASON = {'vinter': [1, 2, 3], 'vår': [4, 5, 6], 'sommer': [7, 8, 9], 'høst': [10, 11, 12], 'år': list(range(1, 13))}
-KEYS = ['jukse0', 'jukse', 'harp', 'juksekr', 'harpkr', 'teine', 'teinekr']
+KEYS = ['jukse0', 'jukse', 'harp', 'juksekr', 'harpkr', 'teine', 'teinekr', 'kreps', 'krepskr', 'potkr']
 
 
 def med(v):
@@ -91,7 +95,7 @@ async def main():
     for r in res:
         if r['reg'] not in regs: regs.append(r['reg'])
     print('\nmedian per region of the harbours (the best quarter of the places within 8 km, 8-120 m): kg an hour (hand jig without mackerel, '
-          'with, harp), kr an hour (hand jig, harp), crab kg and kr a pot and day')
+          'with, harp), kr an hour (hand jig, harp), crab kg and kr a pot and day, Norway lobster kg and kr a pot and day (20-300 m), the better rig in kr')
     tab = {}
     for g in regs:
         R = [r for r in res if r['reg'] == g and r['n']]

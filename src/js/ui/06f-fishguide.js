@@ -14,12 +14,12 @@ const GUIDE = (() => {
   const nowM = () => gDate(S.t / 60).getUTCMonth();
   const st = {tab:'mnd', m:null, sp:null, g:null};   // what is shown (not saved): the view, the month (null: this one), the species card
   const month = () => st.m == null ? nowM() : st.m;
-  const COL = {torsk:'#c98a3a', hyse:'#6b7bb8', sei:'#4a6a7a', lyr:'#6b8f4a', lange:'#8a5a7a', brosme:'#7a6a4a', uer:'#d0503a', kveite:'#2a8a8a', blakveite:'#1f4e79', krabbe:'#c0392b', makrell:'#2e8b57', taskekrabbe:'#d35400'};
+  const COL = {torsk:'#c98a3a', hyse:'#6b7bb8', sei:'#4a6a7a', lyr:'#6b8f4a', lange:'#8a5a7a', brosme:'#7a6a4a', uer:'#d0503a', kveite:'#2a8a8a', blakveite:'#1f4e79', krabbe:'#c0392b', makrell:'#2e8b57', taskekrabbe:'#d35400', sjokreps:'#e07b6a'};
   // the species, and a short word for where each stands (the card has the rest)
   const SHORT = {torsk:['bankene (skrei) og kysten', 'the banks (skrei) and the coast'], hyse:['banker og kanter', 'banks and edges'], sei:['grunt, nær land', 'shallow, near land'],
     lyr:['grunt, ytre felt', 'shallow, outer grounds'], lange:['dypt, bankekanter', 'deep, bank edges'], brosme:['dypt, bratt bunn', 'deep, steep ground'], uer:['dypt vann', 'deep water'],
     kveite:['eksponerte felt', 'exposed grounds'], blakveite:['Egga, fra Møre og nordover', 'the shelf edge, from Møre northwards'], krabbe:['Finnmark', 'Finnmark'],
-    makrell:['høyt i sjøen, Møre og sørover', 'high in the water, Møre and south'], taskekrabbe:['Nordland og sørover', 'Nordland and south']};
+    makrell:['høyt i sjøen, Møre og sørover', 'high in the water, Møre and south'], taskekrabbe:['Nordland og sørover', 'Nordland and south'], sjokreps:['bløtbunn i fjordene, Møre og sørover', 'soft bottom in the fjords, Møre and south']};
   const WHERE = {
     torsk:['Skreien (gytetorsken) står på åpne banker 40–250 m utenfor fjordene, helst på kanten mot dypet. Ellers lever torsken nær land hele året, også inne i fjordene (se fjordlinjene i Regler).',
       'The skrei (spawning cod) stands on open banks 40–250 m outside the fjords, most of all on the edge towards the deep. Otherwise the cod lives near land all year, in the fjords too (see the fjord lines in Rules).'],
@@ -34,12 +34,13 @@ const GUIDE = (() => {
       'The shelf edge towards the deep, 300–1100 m. Next to none south of 62° N, a little from Storegga to Helgeland and Træna. The main grounds run from Lofoten and Vesterålen (Bleiksdjupet) to Malangsdjupet, Fugløybanken and Tromsøflaket. Less in Finnmark, most in the east (Berlevåg, Vardø). In winter the spawning fish gather north of 70° N, so the south thins and the north fills.'],
     krabbe:['Teiner på 40–175 m. Ingen i Troms, litt fra Sørøya, mest fra Nordkapp og østover. Fritt fiske vest for 26° Ø, kvoteområde for Finnmarks egne øst for linja.', 'Pots at 40–175 m. None in Troms, a little from Sørøya, most from the North Cape eastwards. Free fishing west of 26° E, a quota area for Finnmark\'s own east of it.'],
     makrell:['Pelagisk, høyt i sjøen der strømmen samler åte. Under land fra juni til oktober, mest fra Møre og sørover og tettest i Rogaland og på Vestlandet; i august når den Helgeland og Lofoten. Ingen langs kysten fra desember til april. Fiskes med makrellharp.', 'Pelagic, high in the water where the current gathers its food. Near the coast from June to October, most from Møre and south and thickest in Rogaland and Western Norway; in August it reaches Helgeland and Lofoten. None along the coast from December to April. Fished with the mackerel harp.'],
-    taskekrabbe:['I krabbeteinene på hard bunn og i tareskogen, 5–50 m; om sommeren og høsten grunt, om vinteren dypere. Mest i Trøndelag og på Helgeland fra juni til november, og i Rogaland hele året; litt i Skagerrak og på Vestlandet, ingen i Troms og Finnmark. Der kongekrabben er, tar teinene den i stedet.', 'In the crab pots on hard ground and in the kelp, 5–50 m; shallow in summer and autumn, deeper in winter. Most in Trøndelag and Helgeland from June to November, and in Rogaland all year; a little in the Skagerrak and Western Norway, none in Troms and Finnmark. Where the king crab is, the pots take it instead.']};
+    taskekrabbe:['I krabbeteinene på hard bunn og i tareskogen, 5–50 m; om sommeren og høsten grunt, om vinteren dypere. Mest i Trøndelag og på Helgeland fra juni til november, og i Rogaland hele året; litt i Skagerrak og på Vestlandet, ingen i Troms og Finnmark. Der kongekrabben er, tar teinene den i stedet.', 'In the crab pots on hard ground and in the kelp, 5–50 m; shallow in summer and autumn, deeper in winter. Most in Trøndelag and Helgeland from June to November, and in Rogaland all year; a little in the Skagerrak and Western Norway, none in Troms and Finnmark. Where the king crab is, the pots take it instead.'],
+    sjokreps:['På bløtbunn av mudder og leire, der den graver seg huler, fra rundt 20 m og dypere; mest i fjordbassengene. Mest i Møre hele året, mindre i Rogaland, på Vestlandet og i Skagerrak, nesten ingen fra Helgeland og nordover. Den tas bare i teiner satt for sjøkreps: velg «for sjøkreps» under Sett ut, så stenges fluktåpningene.', 'On soft bottom of mud and clay, where it digs burrows, from about 20 m and deeper; most in the fjord basins. Most in Møre all year, less in Rogaland, Western Norway and the Skagerrak, next to none from Helgeland north. It is only taken in pots set for Norway lobster: choose «for Norway lobster» under Set, and the escape vents are closed.']};
   // (MK1) the mackerel's table av is flat (its season is the migration's, MIG.makrell in 03f-fiske.js); the guide reads the months from
   // that curve on the coast of Western Norway (60° N), where the season is longest
   const MAK_AV = [0, 0, 0, 0, 0.05, 0.45, 0.95, 1, 0.9, 0.45, 0.05, 0];
-  let TK_AV = null;   // (MK2: the brown crab's months, the coast's shape from the notes, taskeAv in 03f-fiske.js)
-  const avM = (sp, m) => { const s = SPECIES[sp]; return sp === 'makrell' ? MAK_AV[m] : sp === 'taskekrabbe' ? (TK_AV || (TK_AV = taskeAv('nat')))[m] : s.av[m] + (sp === 'torsk' ? s.skrei[m] : 0); };
+  let TK_AV = null, KR_AV = null;   // (MK2 and S6: the brown crab's and the Norway lobster's months, the coast's shape from the notes, taskeAv and krepsAv in 03f-fiske.js)
+  const avM = (sp, m) => { const s = SPECIES[sp]; return sp === 'makrell' ? MAK_AV[m] : sp === 'taskekrabbe' ? (TK_AV || (TK_AV = taskeAv('nat')))[m] : sp === 'sjokreps' ? (KR_AV || (KR_AV = krepsAv('nat')))[m] : s.av[m] + (sp === 'torsk' ? s.skrei[m] : 0); };
   const bestAv = sp => Math.max(...MI.map(m => avM(sp, m)));
   const MI = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   const rel = (sp, m) => avM(sp, m) / bestAv(sp);
@@ -57,6 +58,7 @@ const GUIDE = (() => {
     if (sp === 'krabbe') return kingArea(p) < 0.1;
     if (sp === 'blakveite') return natLL(p).lat < 62;
     if (sp === 'taskekrabbe'){ const c = lokOfCell(p), v = taskeAv(c, S.t / 60); return v < 0.1; }   // (MK2: none in Troms and Finnmark)
+    if (sp === 'sjokreps') return krepsAv(lokOfCell(p), S.t / 60) < 0.05;   // (S6: none from Nordland north)
     return false;
   }
   function chip(sp, m){
@@ -84,11 +86,13 @@ const GUIDE = (() => {
   // (targetF); nets and lines by what they keep (SELQ), the lines with the best bait for the species (baitF). Dots against the species'
   // best gear (3: it or near it, 2: good, 1: some), and «–» where the gear takes next to none of it (under a tenth of the plain jig), so a
   // gear that does not work says so instead of being left out. Shellfish are for the pots alone
-  const GEARS = [['jig', 'Juksa', 'Jig', 'markkroker og pilk', 'fly hooks and pilk'], ['jig:hoyt', 'Juksa høyt i sjøen', 'Jig high in the water', 'samme markkroker', 'the same fly hooks'], ['jig:makrell', 'Makrellharp', 'Mackerel harp', 'juni–oktober', 'June–October'], ['jig:kveite', 'Kveitepilk', 'Halibut pilk', 'krever kveiteutstyr', 'needs the halibut gear'], ['garn', 'Garn', 'Nets'], ['garn:flyt', 'Flytegarn', 'Floating net'], ['garn:kveite', 'Blåkveitegarn', 'Greenland halibut net'], ['line:hyse', 'Hyseline', 'Haddock line'], ['line:bank', 'Bankline', 'Bank line'], ['teine', 'Teiner', 'Pots']];
+  const GEARS = [['jig', 'Juksa', 'Jig', 'markkroker og pilk', 'fly hooks and pilk'], ['jig:hoyt', 'Juksa høyt i sjøen', 'Jig high in the water', 'samme markkroker', 'the same fly hooks'], ['jig:makrell', 'Makrellharp', 'Mackerel harp', 'juni–oktober', 'June–October'], ['jig:kveite', 'Kveitepilk', 'Halibut pilk', 'krever kveiteutstyr', 'needs the halibut gear'], ['garn', 'Garn', 'Nets'], ['garn:flyt', 'Flytegarn', 'Floating net'], ['garn:kveite', 'Blåkveitegarn', 'Greenland halibut net'], ['line:hyse', 'Hyseline', 'Haddock line'], ['line:bank', 'Bankline', 'Bank line'], ['teine:kreps', 'Teiner for sjøkreps', 'Pots for Norway lobster', 'uten fluktåpninger', 'without escape vents'], ['teine', 'Teiner', 'Pots']];
   const bestBait = sp => Object.keys(BAITS).map(k => [k, baitF(k, sp)]).sort((a, b) => b[1] - a[1])[0];
   function take(sp, g){
     const s = SPECIES[sp], H = S.t / 60;
-    if (g === 'teine') return s.shell ? 1 : 0;
+    // (S6) the crab pots let the Norway lobster out through the vents; set for it they keep it, and take less crab (KR in 10-gear.js)
+    if (g === 'teine') return s.shell && sp !== 'sjokreps' ? 1 : 0;
+    if (g === 'teine:kreps') return sp === 'sjokreps' ? 1 : s.shell ? KR.crab : 0;
     if (s.shell) return 0;
     if (g === 'jig') return jigTake(sp, H, 'mark');
     if (g === 'jig:hoyt') return jigTake(sp, H, 'hoyt');   // (AR2: the mean of day and night)
@@ -98,7 +102,7 @@ const GUIDE = (() => {
     const q = (SELQ[g] || {})[sp] || 0; return g.startsWith('line:') ? q * bestBait(sp)[1] : q;
   }
   function gearRows(sp){
-    const s = SPECIES[sp], gs = GEARS.filter(g => s.shell ? g[0] === 'teine' : g[0] !== 'teine'), v = gs.map(g => [g, take(sp, g[0])]), best = Math.max(...v.map(x => x[1]), 1e-9);
+    const s = SPECIES[sp], gs = GEARS.filter(g => !!s.shell === g[0].startsWith('teine')), v = gs.map(g => [g, take(sp, g[0])]), best = Math.max(...v.map(x => x[1]), 1e-9);
     return v.map(([g, x]) => [g, x, x < 0.1 ? 0 : x / best >= 0.75 ? 3 : x / best >= 0.35 ? 2 : 1]).sort((a, b) => b[2] - a[2] || b[1] - a[1]);
   }
   const dots = n => n ? '<b class="gd-dots">' + '●'.repeat(n) + '<span>' + '●'.repeat(3 - n) + '</span></b>' : '<b class="gd-dots none" aria-label="' + L('virker ikke', 'does not work') + '">–</b>';
@@ -138,6 +142,8 @@ const GUIDE = (() => {
     if (sp === 'makrell') return '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + L('ikke på krok (§ 48)', 'none on hooks (§ 48)') + '</span></div>';
     // (MK2) the brown crab by the carapace, 13 cm and 11 cm from Rogaland to Sweden (§ 47 nr. 28-29)
     if (sp === 'taskekrabbe') return '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + L('13 cm (11 cm fra Rogaland)', '13 cm (11 cm from Rogaland)') + '</span></div>';
+    // (S6) the Norway lobster from the tip of the rostrum to the back of the tail (§ 47 nr. 22, § 46)
+    if (sp === 'sjokreps') return '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + L('13 cm, pannehornet til halen', '13 cm, rostrum to tail') + '</span></div>';
     if (!M) return s.minKg ? '<div class="ph-kv"><span>' + L('Minstemål', 'Minimum size') + '</span><span>' + fmt(s.minKg, 1) + ' kg</span></div>' : '';
     const cm = p ? min47Cm(sp, p) : M.n, kg = p ? minKgAt(sp, p) : s.minKg, z = [];
     if (M.n4 != null) z.push(L(M.n + ' cm nord for 62° N (' + M.n4 + ' cm innenfor 4 nm av grunnlinjene)', M.n + ' cm north of 62° N (' + M.n4 + ' cm within 4 nm of the baselines)'));
@@ -202,14 +208,16 @@ const GUIDE = (() => {
       how:['Stampene må egnes før de settes: i egnebua eller selv om bord. Agnet velger du da. Legg deg der lina skal begynne, og velg stampene under Sett ut.', 'The tubs must be baited before they are set: at the baiting shed or yourselves aboard. You choose the bait then. Lie where the line is to start and choose the tubs under Set.'], buy:['Stamper kjøpes i utstyrsbutikken, agnet på fiskemottaket.', 'Tubs are bought at the tackle shop, the bait at the fish plant.']},
     'line:bank':{k:'line', lk:'bank', no:'Bankline', en:'Bank line', lead:['Line med færre og større kroker, for dypt vann. Den tar lange, brosme og kveite.', 'A line with fewer and bigger hooks, for deep water. It takes ling, tusk and halibut.'],
       how:['Egnes og settes som hyseline, men på dypere vann og bratt bunn.', 'Baited and set as the haddock line, but in deeper water and on steep ground.'], buy:['Stamper kjøpes i utstyrsbutikken, agnet på fiskemottaket.', 'Tubs are bought at the tackle shop, the bait at the fish plant.']},
-    'teine':{k:'teine', no:'Krabbeteiner', en:'Crab pots', lead:['Teiner med agn for kongekrabbe. Fisk går nesten ikke i dem.', 'Baited pots for king crab. Hardly any fish go into them.'],
-      how:['Teinene trenger agn om bord. Velg agnet under Sett ut. Krabben må være levende når den leveres.', 'The pots need bait aboard. Choose the bait under Set. The crab must be alive when it is landed.'], buy:['Teiner kjøpes i utstyrsbutikken, agnet på fiskemottaket.', 'Pots are bought at the tackle shop, the bait at the fish plant.']}};
+    'teine':{k:'teine', no:'Krabbeteiner', en:'Crab pots', lead:['Teiner med agn for krabbe: kongekrabbe i Finnmark, taskekrabbe fra Nordland og sørover. Fisk går nesten ikke i dem, og sjøkrepsen går ut gjennom fluktåpningene.', 'Baited pots for crab: king crab in Finnmark, brown crab from Nordland south. Hardly any fish go into them, and the Norway lobster walks out through the escape vents.'],
+      how:['Teinene trenger agn om bord. Velg agnet under Sett ut. Krabben må være levende når den leveres.', 'The pots need bait aboard. Choose the bait under Set. The crab must be alive when it is landed.'], buy:['Teiner kjøpes i utstyrsbutikken, agnet på fiskemottaket.', 'Pots are bought at the tackle shop, the bait at the fish plant.']},
+    'teine:kreps':{k:'teine', no:'Teiner for sjøkreps', en:'Pots for Norway lobster', lead:['De samme krabbeteinene, satt med fluktåpningene stengt og smale innganger, så sjøkrepsen blir i teina. De tar mindre krabbe. Sjøkrepsen står på bløtbunn fra rundt 20 m og dypere, mest i fjordene i Møre, og ellers fra Vestlandet til Skagerrak.', 'The same crab pots, set with the escape vents closed and narrow funnels, so the Norway lobster stays in the pot. They take less crab. The lobster stands on soft bottom from about 20 m and deeper, most in the fjords of Møre, and otherwise from Western Norway to the Skagerrak.'],
+      how:['Der det er sjøkreps, har Sett ut et valg til for teinene: «for sjøkreps». Driftsplanen bruker det du valgte sist. Teinene skal ha rømmingshull og røktes minst hver sjuende dag. Ingen kvote; kreps under 13 cm slippes ut.', 'Where there is Norway lobster, Set has another choice for the pots: «for Norway lobster». The standing plan uses the one you chose last. The pots must have a release opening and be tended at least every seventh day. No quota; lobsters under 13 cm are let go.'], buy:['Ingenting nytt å kjøpe: det er krabbeteinene. Agnet kjøpes på fiskemottaket.', 'Nothing new to buy: they are the crab pots. The bait is bought at the fish plant.']}};
   const GDK = Object.keys(GD), grade = v => v >= 85 ? 'E' : v >= 65 ? 'A' : v >= 40 ? 'B' : v >= 15 ? 'X' : 'V';
   // the species a gear takes, most first: [sp, what it keeps, dots against the gear's best], and how the cod stands among them
   // (against the everyday species: the Greenland halibut and the halibut are kept well by many gears but stand in few places, and with
   // them as the yardstick the cod nets read as a gear for Greenland halibut with «little cod»; the halibut's own gears are read as they are)
   const RARE = {blakveite:1, kveite:1}, own = g => g === 'jig:kveite' || g === 'garn:kveite';
-  function gearSp(g){ const sps = g === 'teine' ? PLAYSP.filter(sp => SPECIES[sp].shell) : fish(), v = sps.map(sp => [sp, take(sp, g)]), best = Math.max(...v.filter(x => own(g) || !RARE[x[0]]).map(x => x[1]), 1e-9);
+  function gearSp(g){ const sps = g.startsWith('teine') ? PLAYSP.filter(sp => SPECIES[sp].shell) : fish(), v = sps.map(sp => [sp, take(sp, g)]), best = Math.max(...v.filter(x => own(g) || !RARE[x[0]]).map(x => x[1]), 1e-9);
     return v.map(([sp, x]) => [sp, x, x < 0.1 ? 0 : x / best >= 0.75 ? 3 : x / best >= 0.35 ? 2 : 1]).sort((a, b) => (own(g) ? 0 : (RARE[a[0]] || 0) - (RARE[b[0]] || 0)) || b[1] - a[1]); }
   const codOf = g => { const r = gearSp(g).find(x => x[0] === 'torsk'); return r ? r[2] : 0; };
   const hrs = n => n + L(' timer', ' hours'), sstHere = () => { try { return seaTemp(S.t / 60, S.boat.pos); } catch (e){ return 5; } };
@@ -275,10 +283,10 @@ const GUIDE = (() => {
     const rig = canUse;
     const item = g => { const D = GD[g], rows = gearSp(g).filter(r => r[2] >= 2 && (own(g) || !RARE[r[0]])).slice(0, 3), c = codOf(g), b = D.k ? payBest(D.k) : null;
       return '<button class="gd-row gd-gr' + (rig(D.k) ? '' : ' dim') + '" data-pa="gdG" data-g="' + g + '"><span class="gd-rn" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left"><b>' + L(D.no, D.en) + '</b><small>' + rows.map(r => L(SPECIES[r[0]].no, SPECIES[r[0]].en).toLowerCase()).join(', ') + (b ? ' · ' + L('best etter ', 'best after ') + b[0] + '–' + hrs(b[1]) : '') + (rig(D.k) ? '' : ' · ' + L('ikke på båten din', 'not on your boat')) + '</small></span>' +
-        (g === 'teine' ? '' : '<em class="gd-chip ' + (c >= 3 ? 'w' : c === 2 ? '' : 'ok') + '">' + L(c >= 3 ? 'mye torsk' : c === 2 ? 'noe torsk' : 'lite torsk', c >= 3 ? 'much cod' : c === 2 ? 'some cod' : 'little cod') + '</em>') + '</button>'; };
+        (g.startsWith('teine') ? '' : '<em class="gd-chip ' + (c >= 3 ? 'w' : c === 2 ? '' : 'ok') + '">' + L(c >= 3 ? 'mye torsk' : c === 2 ? 'noe torsk' : 'lite torsk', c >= 3 ? 'much cod' : c === 2 ? 'some cod' : 'little cod') + '</em>') + '</button>'; };
     // the cod quota full: the gears that keep least of the cod, with what they take instead and the depth it stands at
     const ev = g => fish().filter(sp => !RARE[sp] && sp !== 'torsk').map(sp => [sp, take(sp, g)]).sort((a, b) => b[1] - a[1]);
-    const away = GDK.filter(g => g !== 'teine' && g !== 'jig:kveite' && g !== 'garn:kveite' && codOf(g) <= 2).sort((a, b) => take('torsk', a) / Math.max(1e-9, ev(a)[0][1]) - take('torsk', b) / Math.max(1e-9, ev(b)[0][1]))
+    const away = GDK.filter(g => !g.startsWith('teine') && g !== 'jig:kveite' && g !== 'garn:kveite' && codOf(g) <= 2).sort((a, b) => take('torsk', a) / Math.max(1e-9, ev(a)[0][1]) - take('torsk', b) / Math.max(1e-9, ev(b)[0][1]))
       .map(g => { const r = ev(g).filter(x => x[1] >= 0.6 * ev(g)[0][1]).slice(0, 2); return kv('<b>' + L(GD[g].no, GD[g].en) + '</b>', r.map(x => L(SPECIES[x[0]].no, SPECIES[x[0]].en).toLowerCase() + ' ' + depthTxt(x[0])).join(', ')); }).join('');
     return '<div class="ph-card" id="gdAway"><h4>' + L('Vil du unngå torsk?', 'Want to keep clear of the cod?') + '</h4>' + away +
       '<p class="ph-note">' + L('Juksa og torskegarn tar mest torsk. Når kvoten er full, er det redskapet og dypet som avgjør: flytegarn der seien står, hyseline der hysa står, bankline på dypt vann. I skreisesongen står torsken tett nesten overalt, så noe torsk får du likevel, og den blir inndratt. Utover våren og sommeren tynnes den ut.', 'The jig and the cod nets take most cod. When the quota is full, the gear and the depth decide: floating nets where the saithe stands, the haddock line where the haddock stands, the bank line in deep water. In the skrei season the cod stands thick almost everywhere, so some cod comes all the same, and it is confiscated. Through the spring and the summer it thins out.') + '</p></div>' +
