@@ -14,6 +14,8 @@
        ['På iPhone og iPad var den øvre delen av puben og naustet svart. Nå ser du hele rommet.', 'On iPhone and iPad the upper part of the pub and the boathouse was black. Now you see the whole room.'],
        ['Quiztavla på puben står ikke lenger speilvendt.', 'The quiz board in the pub is no longer mirrored.'],
        ['På iPhone og iPad fikk skilt, flagg og bøyer langt unna tåkas farge. Nå ser du dem som de er.', 'On iPhone and iPad far-off signs, flags and buoys took on the colour of the fog. Now you see them as they are.']
+    ['landfast-031226', '03.12.2026', 'Løs fra land', 'Free of the land', [
+       ['Ble båten liggende med midten et par meter inn på land, for eksempel etter et støt mot en flytebrygge ved stranda, sa Autonav «Fant ingen rute dit» og båten kom ikke løs. Nå går Autonav ut til vannet like ved og videre derfra.', 'If the boat was left with her middle a few metres on land, for instance after a knock against a floating dock by the shore, Autonav said «Found no route there» and she could not get free. Now Autonav goes out to the water close by and on from there.'],
     ]],
     ['hummer-031226', '03.12.2026', 'Hummer i teinene', 'Lobster in the pots', [
        ['Hummeren er kommet i spillet. I sesongen og der den finnes, har Sett ut et nytt valg for krabbeteinene: «for hummer». Da får teinene fluktåpninger på 60 mm, så hummeren blir i teina. Første gang blir båten meldt på hummerfisket og får et deltakernummer.', 'The lobster is in the game. In the season and where it lives, Set has a new choice for the crab pots: «for lobster». The pots then get escape vents of 60 mm, so the lobster stays in the pot. The first time, the boat is signed up for the lobster fishery and gets a participant number.'],
