@@ -646,3 +646,7 @@ for _f in ('src/js/core/01b-mapdata.js', 'src/js/view3d/04-vec-packs.js', 'tools
 
 if __name__ == '__main__':
     main()
+# DTM D3 (steg 187, 03.12.2026): the detail map's window in 3D (view3d/17-draw.js DTMW, terFS). dtmshot (3D, needs the whole coast with
+# the layer): pictures with and without it at Gryllefjord, Bergen and Hammerfest, the slices, the CPU slowed 4×, a run over a window's edge
+D3 += ['dtmshot']; LONG['dtmshot'] = 2400; COVER['tests/dtmshot.py'] = ['dtmshot']
+for _f in ('src/js/view3d/17-draw.js', 'src/js/view3d/01-shaders.js', 'src/js/view3d/04-vec-packs.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['dtmshot']))

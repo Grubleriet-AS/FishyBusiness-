@@ -628,7 +628,7 @@
     'if(uDbg>0.5){gl_FragColor=vec4(vec3(clamp(foam,0.0,1.0)),1.0);return;}' +
     'col=mix(col,fc,clamp(foam,0.0,1.0)*0.85);gl_FragColor=vec4(fin(col,vW),1.0);}');
   const terFS = q => SUNV('#extension GL_OES_standard_derivatives : enable\n#define MATQ ' + q + '\nprecision highp float;uniform vec3 uSun;uniform vec3 uSunCol;uniform vec3 uAmb;uniform vec3 uGnd;uniform vec3 uFog;uniform float uFogD;uniform vec4 uHole;uniform vec4 uNSea;' +
-    'uniform sampler2D uGround;uniform sampler2D uLand;uniform vec4 uGRect;uniform float uGOn;uniform float uLOn;uniform float uTideY;uniform float uSwash;uniform vec3 uSand;uniform vec2 uWet;uniform float uExpo;varying vec3 vW;varying vec3 vC;varying vec3 vN;varying vec3 vP;varying float vS;varying vec4 vM;varying vec4 vV;uniform vec4 uMP;uniform vec4 uMQ;uniform sampler2D uDtm;uniform vec4 uDRect;uniform float uDOn;' + NOISE + PLG + AIR +
+    'uniform sampler2D uGround;uniform sampler2D uLand;uniform vec4 uGRect;uniform float uGOn;uniform float uLOn;uniform float uTideY;uniform float uSwash;uniform vec3 uSand;uniform vec2 uWet;uniform float uExpo;varying vec3 vW;varying vec3 vC;varying vec3 vN;varying vec3 vP;varying float vS;varying vec4 vM;varying vec4 vV;uniform vec4 uMP;uniform vec4 uMQ;uniform sampler2D uDtm;uniform vec4 uDRect;uniform float uDOn;uniform vec4 uDOld;uniform float uDFade;' + NOISE + PLG + AIR +
     // nw: value noise on a lattice that repeats every N cells; tn: from above on flat ground and from the side on a steep face (c cells per
     // 4096 m across, o an offset); sn: the side projections only, kh cells per 4096 m along the face and kv a metre up it (0.5 where flat)
     'float nw(vec2 p,vec2 N){vec2 i=floor(p),f=fract(p);vec2 u=f*f*(3.0-2.0*f);vec2 a=i-N*floor((i+0.5)/N),b=i+1.0-N*floor((i+1.5)/N);return mix(mix(hs(a),hs(vec2(b.x,a.y)),u.x),mix(hs(vec2(a.x,b.y)),hs(b),u.x),u.y);}' +
@@ -744,12 +744,19 @@
     // MATQ 0: the old sideways tilt, on flat and sloping ground only (tw.y), so a cliff is plain and not streaked
     'n=normalize(n+vec3(b1*0.5+b3,0.0,b2*0.5-b3*0.6)*(0.2+st*0.7)*det*tw.y);' +
     '\n#endif\n' +
-    // the detail map from the terrain model (prototype, #dtm1; 4.11b3): the real ground's normal at 10 m takes over the mesh's, its share
-    // of the sky dims the sky's light, its steep faces are bare rock and shed their snow, and the snow stays in its gullies (concave)
-    'vec2 du=(vW.xz-uDRect.xy)*uDRect.zw;vec4 dt4=texture2D(uDtm,clamp(du,0.0,1.0));float dw=uDOn*step(0.0,du.x)*step(0.0,du.y)*step(du.x,1.0)*step(du.y,1.0)*smoothstep(0.0,0.03,min(min(du.x,du.y),min(1.0-du.x,1.0-du.y)));' +
-    'float dAO=1.0;if(dw>0.0){vec3 nd=vec3(dt4.r*2.0-1.0,0.0,dt4.g*2.0-1.0);nd.y=sqrt(max(1.0-dot(nd.xz,nd.xz),0.0));n=normalize(mix(n,nd,dw*0.9));float dst=1.0-nd.y;float dcv=(dt4.a*2.0-1.0)*dw;dAO=mix(1.0,dt4.b,dw);' +
+    // the detail map from the terrain model (DTM D3, steg 187, 03.12.2026; 4.11b3; the window DTMW in 17-draw.js, on High and Ultra only,
+    // so compiled for MATQ 2 alone): the real ground's normal at 10 m takes over the mesh's, its share of the sky dims the sky's light,
+    // its steep faces are bare rock and shed their snow, and the snow stays in its gullies (the curvature, the alpha 128-255, concave < 0).
+    // Its weight dw falls to the mesh's normal softly over the window's last 0.06 (uv, about 600 m), where it has no data (alpha 0, as
+    // the window's mipmaps keep it), and, for DTMFADE after a new window takes over, where the old one did not reach (uDOld, uDFade)
+    'float dAO=1.0;' +
+    '\n#if MATQ>1\n' +
+    'if(uDOn>0.5){vec2 du=(vW.xz-uDRect.xy)*uDRect.zw;vec4 dt4=texture2D(uDtm,clamp(du,0.0,1.0));vec2 dm=min(du,1.0-du);vec2 dq=(vW.xz-uDOld.xy)*uDOld.zw;vec2 dn=min(dq,1.0-dq);' +
+    'float dw=smoothstep(0.0,0.06,min(dm.x,dm.y))*mix(smoothstep(0.0,0.06,min(dn.x,dn.y)),1.0,uDFade)*smoothstep(0.3,0.48,dt4.a);' +
+    'if(dw>0.0){vec3 nd=vec3(dt4.r*2.0-1.0,0.0,dt4.g*2.0-1.0);nd.y=sqrt(max(1.0-dot(nd.xz,nd.xz),0.0));n=normalize(mix(n,nd,dw*0.9));float dst=1.0-nd.y;float dcv=clamp((dt4.a*255.0-191.5)/63.5,-1.0,1.0)*dw;dAO=mix(1.0,dt4.b,dw);' +
     'float de=(nw(wp*0.0908203+31.0,vec2(372.0))-0.5)*0.16+(nw(wp*0.3500977+17.0,vec2(1434.0))-0.5)*0.08*FD(0.35);float dsx=dst+de;' +
-    'R=max(R,smoothstep(0.3,0.42,dsx)*dw*smoothstep(2.0,3.2,h));S*=1.0-smoothstep(0.33,0.41,dsx+min(dcv,0.0)*0.4)*dw*0.95;rc*=(1.0+dcv*0.3)*(0.85+0.3*(de/0.24+0.5));}' +
+    'R=max(R,smoothstep(0.3,0.42,dsx)*dw*smoothstep(2.0,3.2,h));S*=1.0-smoothstep(0.33,0.41,dsx+min(dcv,0.0)*0.4)*dw*0.95;rc*=(1.0+dcv*0.3)*(0.85+0.3*(de/0.24+0.5));}}' +
+    '\n#endif\n' +
     'c=mix(c,rc,R);c=mix(c,sc,S);vec2 uv=(vW.xz-uGRect.xy)*uGRect.zw;float ins=step(0.0,uv.x)*step(0.0,uv.y)*step(uv.x,1.0)*step(uv.y,1.0);float ef=smoothstep(0.0,0.06,min(min(uv.x,uv.y),min(1.0-uv.x,1.0-uv.y)));' +
 'float sand=(1.0-smoothstep(1.2,2.1,h+b1*0.8))*step(0.05,h);c=mix(c,uSand,sand*0.7);' +
     // the tidal zone along the whole coast: rockweed up to about the high water and a pale band of barnacles above it, never under
