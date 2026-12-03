@@ -81,7 +81,7 @@ const ACHL = [
   {id:'sos', n:['Hjelp i havsnød', 'Help in distress'], tiers:[1, 3, 10], unit:'', nogift:true, v:() => achC('sos')},
   {id:'safe', n:['Turer uten skade', 'Trips without harm'], tiers:[1, 10, 50, 100, 250], unit:'', v:() => achC('safe')},
   {id:'venner', n:['Venner', 'Friends'], tiers:[1, 5, 10, 25], unit:'', v:() => typeof FRIENDS !== 'undefined' ? FRIENDS.count() : 0},
-  {id:'arter', n:['Arter levert', 'Species landed'], tiers:[3, 5, 8, 10, 11, 12, 13], unit:'', v:() => Object.keys((S.ach && S.ach.sp) || {}).length},   // (the species a coastal boat can land: the last step is all of them, Kystkartet K2; 11 with the mackerel from MK1 and 12 with the brown crab from MK2, 13 with the Norway lobster from S6, a step added each time so no step reached is lost)
+  {id:'arter', n:['Arter levert', 'Species landed'], tiers:[3, 5, 8, 10, 11, 12, 13, 14], unit:'', v:() => Object.keys((S.ach && S.ach.sp) || {}).length},   // (the species a coastal boat can land: the last step is all of them, Kystkartet K2; 11 with the mackerel from MK1 and 12 with the brown crab from MK2, 13 with the Norway lobster from S6, 14 with the lobster from S4, a step added each time so no step reached is lost)
   {id:'nm', n:['Nautiske mil om bord', 'Nautical miles aboard'], tiers:[250, 1000, 2500, 5000, 10000], unit:'nm', v:() => (S.tat && S.tat.nm) || 0},
   {id:'natt', n:['Nattfiske', 'Night fishing'], tiers:[1, 10, 50], unit:'', v:() => achC('night')},
   {id:'peer', n:['Andre spillere møtt på sjøen', 'Other players met at sea'], tiers:[1, 10, 50], unit:'', v:() => Object.keys((S.ach && S.ach.peers) || {}).length},

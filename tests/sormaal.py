@@ -17,6 +17,8 @@ one is kept so it can be run again.
   - (S6, steg 190) the same pots set for the Norway lobster (s.kr) on the places 20-300 m deep within 8 km (it lives from about 20 m,
     HI): «kreps» kg of Norway lobster a pot and day, «krepskr» kr of the whole catch, and «potkr» the better of the two rigs (the crab
     pots' «teinekr» or the lobster rig's «krepskr», each the best quarter of its own places);
+  - (S4, steg 191) the pots set for the lobster (s.hu) on the places 5-60 m deep within 8 km, in October-December (its season; the other
+    months 0): «hum» kg of lobster a pot and day, «humkr» kr of the whole catch; «potkr» takes it as a third rig;
 Needs the whole coast in the build (python3 tools/map/release.py, python3 tools/map/game.py, node build.mjs). Not in run.py's lists: a
 measurement, run by hand (about five minutes).
   python3 tests/sormaal.py            one JSON line per harbour, the table per region and season; writes tests/out/sormaal.json
@@ -34,10 +36,10 @@ PORTS_JS = """() => PORTS.filter(q => q.mottak && q.p).map(q => { const ll = nat
 MEASURE_JS = r"""async ([id, y]) => {
   const pt = PORTS.find(q => q.id === id); await mapNeed(pt.p, 10);
   // the places: a 1 km grid within 8 km, sea, 8-120 m
-  const Q = [], QK = [];
+  const Q = [], QK = [], QH = [];
   for (let gy = -8; gy <= 8; gy++) for (let gx = -8; gx <= 8; gx++){ if (gx * gx + gy * gy > 64) continue;
-    const q = {x:pt.p.x + gx, y:pt.p.y + gy}; try { if (isLand(q)) continue; const d = depthF(q); if (d >= 8 && d <= 120) Q.push(q); if (d >= 20 && d <= 300) QK.push(q); } catch (e){} }
-  const pots = (q, H0, kr) => { const s = {kind:'teine', pot:'big', n:12, a:q, b:q, tSet:Math.round(H0 * 60), acc:{}, dead:0, dry:true, bait:'makrell', cond:1}; if (kr) s.kr = 1;
+    const q = {x:pt.p.x + gx, y:pt.p.y + gy}; try { if (isLand(q)) continue; const d = depthF(q); if (d >= 8 && d <= 120) Q.push(q); if (d >= 20 && d <= 300) QK.push(q); if (d >= 5 && d <= 60) QH.push(q); } catch (e){} }
+  const pots = (q, H0, rig) => { const s = {kind:'teine', pot:'big', n:12, a:q, b:q, tSet:Math.round(H0 * 60), acc:{}, dead:0, dry:true, bait:'makrell', cond:1}; if (rig) s[rig === true ? 'kr' : rig] = 1;
     for (let h = 1; h <= 24; h++){ S.t = s.tSet + h * 60; soakHour(s, H0 + h); } let kr0 = 0; for (const sp in s.acc) kr0 += s.acc[sp].kg * (marketPrice(sp, H0) || 0); return {A:s.acc, kr:kr0}; };
   const luck0 = luck, take0 = takeStock, t0 = S.t, tg0 = S.target; luck = () => 1; takeStock = () => {};
   const SPS = SP.filter(sp => sp !== 'makrell'), out = {id, n:Q.length, s:[]};
@@ -45,7 +47,7 @@ MEASURE_JS = r"""async ([id, y]) => {
   try {
     for (let m = 1; m <= 12; m++){
       const hrs = []; for (let d = 14; d <= 16; d++) for (const h of [8, 12, 16]) hrs.push((Date.UTC(y, m - 1, d, h) - EPOCH) / 3.6e6);
-      const V = {jukse:[], jukse0:[], harp:[], juksekr:[], harpkr:[], teine:[], teinekr:[], tk:[], kreps:[], krepskr:[]};
+      const V = {jukse:[], jukse0:[], harp:[], juksekr:[], harpkr:[], teine:[], teinekr:[], tk:[], kreps:[], krepskr:[], hum:[], humkr:[]};
       for (const q of Q){
         let j = 0, j0 = 0, hp = 0, jk = 0, hk = 0;
         for (const H of hrs){
@@ -61,12 +63,14 @@ MEASURE_JS = r"""async ([id, y]) => {
         V.teine.push(ck / 12); V.teinekr.push(kr / 12); V.tk.push(((A.taskekrabbe || {}).kg || 0) / 12); }
       // (S6) the pots set for the Norway lobster, on the 20-300 m places
       for (const q of QK){ const {A, kr} = pots(q, hrs[0], true); V.kreps.push(((A.sjokreps || {}).kg || 0) / 12); V.krepskr.push(kr / 12); }
-      const r = {m}; for (const k in V) r[k] = +best(V[k]).toFixed(1); r.potkr = Math.max(r.teinekr, r.krepskr); out.s.push(r); }
+      // (S4) the pots set for the lobster, on the 5-60 m places, in its season (October-December; from the 15th at 08:00 local)
+      if (m >= 10) for (const q of QH){ const {A, kr} = pots(q, hrs[0], 'hu'); V.hum.push(((A.hummer || {}).kg || 0) / 12); V.humkr.push(kr / 12); }
+      const r = {m}; for (const k in V) r[k] = +best(V[k]).toFixed(1); r.potkr = Math.max(r.teinekr, r.krepskr, r.hum != null ? r.humkr : 0); out.s.push(r); }
   } finally { luck = luck0; takeStock = take0; S.t = t0; S.target = tg0; }
   return out; }"""
 
 SEASON = {'vinter': [1, 2, 3], 'vår': [4, 5, 6], 'sommer': [7, 8, 9], 'høst': [10, 11, 12], 'år': list(range(1, 13))}
-KEYS = ['jukse0', 'jukse', 'harp', 'juksekr', 'harpkr', 'teine', 'teinekr', 'kreps', 'krepskr', 'potkr']
+KEYS = ['jukse0', 'jukse', 'harp', 'juksekr', 'harpkr', 'teine', 'teinekr', 'kreps', 'krepskr', 'hum', 'humkr', 'potkr']
 
 
 def med(v):
