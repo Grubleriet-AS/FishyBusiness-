@@ -187,14 +187,18 @@ function min47Cm(sp, p){ const M = MIN47[sp]; if (!M) return 0; if (!p) return M
 const TASKE = {cm:[13, 11], lat:59.5, kg:[0.3, 0.2]};
 const taskeSouth = p => !!p && natLL(p).lat < TASKE.lat;
 // (S4) the lobster (hummerforskriften §§ 8, 10, 11, read on Lovdata 02.12.2026, FOR-2021-12-23-3890 with J-140-2026): the season from
-// 1 October 08:00 to 30 November from Sweden to and with Vestland (north to about 62.2° N on the coast, the game's line), to 31 December
-// north of it; the minimum 90 mm carapace (0.42 kg) everywhere and the maximum under 115 mm (0.85 kg) from Sweden to and with Agder (east
-// of about 6.45° E on the south coast, the game's line); rogn: the share of the catch that carries roe (§ 11: let go), the game's estimate
-const HUM = {kg:[0.42, 0.85], south:62.2, agderLon:6.45, agderLat:59.95, rogn:0.1};
-const hummerAgder = p => { if (!p) return false; const ll = natLL(p); return ll.lat < HUM.agderLat && ll.lon > HUM.agderLon; };
+// 1 October 08:00 to 30 November from Sweden to and with Vestland, to 31 December north of it. Vestland's border with Møre og Romsdal (the
+// game's line): north of 62.2° N is Møre, and between 62.0° and 62.2° N east of 5.45° E (Vanylven, Volda, Ørsta, Hjørundfjorden and
+// Geirangerfjorden are Møre; Stad is Vestland). The minimum 90 mm carapace (0.42 kg) everywhere and the maximum under 115 mm (0.85 kg)
+// from Sweden to and with Agder (the game's line: east of 6.45° E south of 58.5° N, Agder's coast from Åna-Sira, and east of 8° E up to the
+// Oslo fjord; inner Ryfylke, Lysefjorden to Sandsfjorden, is Rogaland's); rogn: the share of the catch that carries roe (§ 11: let go), the game's estimate
+const HUM = {kg:[0.42, 0.85], rogn:0.1};
+const hummerAgder = p => { if (!p) return false; const ll = natLL(p); return ll.lat < 59.95 && (ll.lon > 8 || (ll.lon > 6.45 && ll.lat < 58.5)); };
+const hummerSouth = p => { if (!p) return false; const ll = natLL(p); return !(ll.lat >= 62.2 || (ll.lat >= 62 && ll.lon >= 5.45)); };
 function hummerOpen(p, H){ const g = gDate(H), m = g.getUTCMonth(), d = g.getUTCDate(), h = g.getUTCHours();
   if (m < 9 || (m === 9 && d === 1 && h < 6)) return false;   // (08:00 Norwegian summer time on 1 October is 06:00 UTC)
-  return m < 11 || !(p && natLL(p).lat < HUM.south); }
+  const L = gDate(H + 1); if (L.getUTCFullYear() !== g.getUTCFullYear()) return false;   // (the end in Norwegian time, UTC+1 in November and December)
+  return L.getUTCMonth() < 11 || !hummerSouth(p); }
 function minKgAt(sp, p){ if (sp === 'taskekrabbe') return TASKE.kg[taskeSouth(p) ? 1 : 0]; const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, min47Cm(sp, p)); }
 for (const sp in MIN47) SPECIES[sp].minKg = minKgAt(sp);
 // a fish that goes over the side as it comes up: under the minimum size where it was caught, a halibut over maxKg (100 kg, about 200 cm)

@@ -13,6 +13,10 @@ export default function (t){
   const ARE = P(58.46, 8.78), EGE = P(58.45, 5.99), TRD = P(63.6, 9.3), FIN = P(70.98, 25.97);
   t.ok(!K.hummerOpen(ARE, H(8, 30)) && !K.hummerOpen(ARE, H(9, 1, 5)) && K.hummerOpen(ARE, H(9, 1, 7)) && K.hummerOpen(ARE, H(10, 30)), 'sesongen åpner 1. oktober kl. 08 (ikke 30. september, ikke kl. 07)');
   t.ok(!K.hummerOpen(ARE, H(11, 15)) && K.hummerOpen(TRD, H(11, 15)) && !K.hummerOpen(TRD, H(0, 5)), 'stengt i desember fra Vestland og sørover, åpen i Trøndelag til nyttår');
+  // (the independent check) Vestland's border with Møre inside the fjords, the end in Norwegian time, and the Agder line off inner Ryfylke
+  t.ok(K.hummerOpen(P(62.15, 6.07), H(11, 15)) && K.hummerOpen(P(62.1, 7.2), H(11, 15)) && !K.hummerOpen(P(62.15, 5.2), H(11, 15)), 'Volda og Geirangerfjorden er Møre (åpen i desember), Stad er Vestland (stengt)');
+  t.ok(K.hummerOpen(ARE, H(10, 30, 22)) && !K.hummerOpen(ARE, H(10, 30, 23)) && K.hummerOpen(TRD, H(11, 31, 22)) && !K.hummerOpen(TRD, H(11, 31, 23)), 'sesongen slutter ved midnatt norsk tid (kl. 23 UTC), 30. november i sør og 31. desember i nord');
+  t.ok(K.hummerAgder(P(58.03, 7.46)) && K.hummerAgder(P(59.1, 10.2)) && !K.hummerAgder(P(59.45, 6.6)) && !K.hummerAgder(EGE), 'maksmålet: Mandal og Vestfold ja, indre Ryfylke (Hylsfjorden) og Egersund nei');
   // where (the notes' pot landings): the Skagerrak and Rogaland in October, none in Finnmark
   const best = (la0, la1, lo0, lo1, h) => { let v = 0; for (let la = la0; la <= la1; la += 0.05) for (let lo = lo0; lo <= lo1; lo += 0.1) v = Math.max(v, K.hummerAv(K.lokOfCell(P(la, lo)), h)); return v; };
   const sk = best(58.0, 59.1, 7.0, 11.0, H(9, 15)), ro = best(58.3, 59.4, 5.0, 6.4, H(9, 15)), sk6 = best(58.0, 59.1, 7.0, 11.0, H(5, 15));
@@ -62,4 +66,9 @@ export default function (t){
     let hit = null; if (L) for (const f of L.f){ if (!/andre redskaper enn/i.test(f.a.merknader || '')) continue; const c = {x:(f.bb[0] + f.bb[2]) / 2, y:(f.bb[1] + f.bb[3]) / 2}; if (K.ruAt(9, c).length){ hit = c; break; } }
     const has = (g, k) => JSON.stringify(K.rulesAt({p:hit, H:H(5, 15), len:10, gear:g})).includes('"k":"' + k + '"');
     t.ok(hit && has('garn', 'hf1') && has('teiner', 'hf1') && !has('juksa', 'hf1'), 'i et fredningsområde for hummer (§ 1): garn og teiner sperret, juksa lov'); }
+  // (the independent check) the § 1/§ 3 areas «langs hele sjølinjen ned til 50 meters dyp» stop the nets only to 50 m
+  { const L = K.get('RU').L[9], d0 = K.get('depthF'); let c50 = null;
+    for (const f of L.f){ if (!/andre redskaper enn/i.test(f.a.merknader || '') || !/50 meters dyp/i.test(f.a.merknader || '')) continue; const c = {x:(f.bb[0] + f.bb[2]) / 2, y:(f.bb[1] + f.bb[3]) / 2}; if (K.ruAt(9, c).length){ c50 = c; break; } }
+    const has = (k, dep) => { K.set('depthF', () => dep); try { return JSON.stringify(K.rulesAt({p:c50, H:H(5, 15), len:10, gear:'garn'})).includes('"k":"' + k + '"'); } finally { K.set('depthF', d0); } };
+    t.ok(c50 && has('hf1', 20) && !has('hf1', 80), 'et område «ned til 50 meters dyp»: garn sperret på 20 m, lov på 80 m'); }
 }

@@ -50,7 +50,7 @@ const GUIDE = (() => {
   function status(sp, m){
     if (sp === 'kveite'){ if (m <= 2) return 'closed'; if (m === 3 || m === 11) return 'part'; }
     if (sp === 'uer' && (m < 5 || m > 7)) return 'bycatch';
-    if (sp === 'hummer'){ if (m < 9) return 'closed'; if (m === 9 || m === 11) return 'part'; }   // (S4: opens 1 October 08:00; closes 30 November from Vestland south, 31 December north of it)
+    if (sp === 'hummer'){ if (m < 9) return 'closed'; if (m === 11) return 'part'; }   // (S4: opens 1 October 08:00; closes 30 November from Vestland south, 31 December north of it)
     return 'open';
   }
   const skreiM = (sp, m) => sp === 'torsk' && SPECIES.torsk.skrei[m] >= 0.5;
@@ -67,7 +67,7 @@ const GUIDE = (() => {
   function chip(sp, m){
     const s = status(sp, m);
     if (s === 'closed') return ['x', L('Fredet', 'Closed')];
-    if (s === 'part' && sp === 'hummer') return ['w', m === 9 ? L('Åpner 1. okt kl. 08', 'Opens 1 Oct 08:00') : L('Stengt i sør, åpen nord for Vestland', 'Closed in the south, open north of Vestland')];   // (S4, hummerforskriften § 8)
+    if (s === 'part' && sp === 'hummer') return ['w', L('Stengt i sør, åpen nord for Vestland', 'Closed in the south, open north of Vestland')];   // (S4, hummerforskriften § 8)
     if (s === 'part') return ['w', m === 3 ? L('Åpner 21. april', 'Opens 21 April') : L('Fredet fra 20. des', 'Closed from 20 Dec')];
     if (s === 'bycatch') return ['w', L('Bare bifangst', 'By-catch only')];
     if (skreiM(sp, m)) return ['', L('Skrei', 'Skrei')];
