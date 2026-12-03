@@ -1,6 +1,6 @@
 # Puben 2: det sosiale midtpunktet (plan 02.12.2026)
 
-Status: **P0 bygd i denne økta (02.12.2026, Jonas' økt, grenen `ccr-85220637-dlec2d`).** Valgene tatt samme dag: V1 C, V2 B, V3 A, V4 A. P2 er neste og venter på «kjør på». Ikke lagt i køen.
+Status: **P0 og P2 bygd (02.–03.12.2026, Jonas' økt, grenen `ccr-85220637-dlec2d`), med chatten i puben (fritekst, Jonas 03.12.2026).** Valgene: V1 C, V2 B, V3 A, V4 A, og 03.12.2026 gjester usynlige, ingen reserve over Supabase, fritekst nå. I køen som steg 192–196; neste er 193 (P1).
 
 ## Hva Jonas ba om
 
@@ -107,7 +107,7 @@ Ordnet etter hva som gir spilleren noe å gjøre nå, i dag og denne uka:
 ## Hva planen ikke gjør
 
 - Ingen poker for ekte penger, ingen kjøp av sjetonger, ingen haill i potten.
-- Ingen fritekst (chat) mellom spillere; bare de faste linjene og gestene.
+- ~~Ingen fritekst (chat) mellom spillere; bare de faste linjene og gestene.~~ Endret 03.12.2026: Jonas valgte «Fritekst nå» (se Status). Chatten har filter, takt, rapporter, blokkering og demping på serveren (`20261203100000_pub_chat.sql`).
 - Ingen nye handelssteder: puben selger ingenting for ekte penger.
 
 ## Kilder
@@ -120,3 +120,4 @@ Ordnet etter hva som gir spilleren noe å gjøre nå, i dag og denne uka:
 - 02.12.2026: P0 bygd (den svarte halvdelen i puben og naustet på Apple-GPU-er, QUIZ-tavla). Planen skrevet.
 - 02.12.2026: Jonas svarte i økta (spørsmålsverktøyet): **V1 C** («Alle, spillkroner»), **V2 B** («Ingen tak»), **V3 A** (P2 → P1 → P3 → P5 → P4), **V4 A** (spillernavn og båtnavn). Følger av V1 C og V2 B: uten tak er vernet mot å flytte penger mellom egne kontoer gjennom potten (P4) det eneste som holder pokeren fra å bli en vei rundt juksesjekken, så det bygges før P4 går ut, og den juridiske avklaringen (pengespilloven § 2, spill for 13-åringer om spillkroner som indirekte kan økes med kjøp) står åpen til Jonas har fått den. *Åpent fordi: ekte penger eller juss.* P2 venter på «kjør på».
 - 02.12.2026: P2 bygd (steg 192; Jonas: «Start neste steg»). Spillerne i samme pub ser hverandre på de ledige plassene med spillernavn og båtnavn, gjennom tilstand 11 i reléets byte, uten endring i reléet eller databasen. Gjester tegnes ikke for andre (som båtene deres), og reserven over Supabase (`pub_here`) er ikke bygd; begge kan snus (`haill-pub-og-bonus.md` 5.41). Neste: P1 (steg 193).
+- 03.12.2026 (etter kontrollen, spørsmålsverktøyet): **gjester** «Som nå, usynlig (Anbefalt)»; **reserven** «Nei, bare reléet (Anbefalt)»; **gestene**: Jonas svarte «Tenker puben må ha en fysisk chat der spillere kan snakke sammen. Hva tror du?», og da faste linjer, fritekst planlagt og fritekst nå ble lagt fram: **«Fritekst nå»**. Bygd samme dag som PR til Jonas (database og personvern, `hoy`): `pub_say`, `pub_chat_get`, rapporter, blokkering, demping og ordlista på serveren, panelet «Praten» og boblene over figurene i spillet, fanen «Pubpraten» i /admin og et utkast i personvernerklæringen. Gestene (skål, vink, nikk) er ikke bygd: chatten tar plassen deres, og en animasjon hører til P1.

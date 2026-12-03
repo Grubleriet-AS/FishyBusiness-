@@ -364,11 +364,16 @@ function rtRecv(data){
   }
   if (RT.unknown && !WORLDP.busy && Date.now() - WORLDP.last > 5000){ RT.unknown = false; worldTick(); }
 }
-// the players in the pub at port pt (Puben 2 P2): heard through the relay in the last 4 s, their newest report «in the pub» and their boat
-// within 2 km of the port (as PUBSOC.here); without the relay, none (the boats in the harbour are still listed in «I kveld»)
+// the players in the pub at port pt (Puben 2 P2): heard through the relay in the last 4 s, their newest report «in the pub», their boat
+// within 2 km of the port (as PUBSOC.here) and her nearest port in the same place (the pub is the place's: two receivers in one town
+// share it, two places under 2 km apart do not, as Olderdalen and Rotsund at 1.9 km); without the relay, none (the boats in the
+// harbour are still listed in «I kveld»)
+const pubPlace = q => q ? String(q.place || q.name || '').replace(/\s+(fiskemottak|mottak|fiskebruk)$/i, '').toLowerCase() : '';
 function rtPubIds(pt){
   const out = [], p = performance.now(); if (!pt || RT.st !== 'open') return out;
-  for (const [id, R] of RT.peers){ const L = R.buf[R.buf.length - 1]; if (R.pub && !R.gone && p - R.seen < 4000 && L && Math.hypot(L.x - pt.p.x, L.y - pt.p.y) < 2) out.push(id); }
+  const key = pubPlace(pt);
+  for (const [id, R] of RT.peers){ const L = R.buf[R.buf.length - 1];
+    if (R.pub && !R.gone && p - R.seen < 4000 && L && Math.hypot(L.x - pt.p.x, L.y - pt.p.y) < 2 && pubPlace(nearestPort(L)) === key) out.push(id); }
   return out.sort();
 }
 // her motion at report i (km per ms): from the reports either side, or from the one before at the newest; none across a jump or a gap

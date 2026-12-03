@@ -7202,3 +7202,15 @@
 2026-12-02 23:50	ccr-85220637-dlec2d	077547ee+	rttest	FEIL	43	lite	alene	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.04]
 2026-12-02 23:57	ccr-85220637-dlec2d	077547ee+	pubfolk	OK	77	3d	alene	
 2026-12-02 23:58	ccr-85220637-dlec2d	077547ee+	pubfolk	OK	75	3d	alene	
+2026-12-03 04:57	ccr-85220637-dlec2d	c7563eef+	pubfolk	OK	133	3d	alene	
+2026-12-03 04:59	ccr-85220637-dlec2d	c7563eef+	lagtest	OK	9	lite	samtidig	
+2026-12-03 04:59	ccr-85220637-dlec2d	c7563eef+	cloudtest	OK	33	lite	samtidig	
+2026-12-03 04:59	ccr-85220637-dlec2d	c7563eef+	peergear	OK	6	lite	samtidig	
+2026-12-03 04:59	ccr-85220637-dlec2d	c7563eef+	eventtest	OK	6	lite	samtidig	
+2026-12-03 04:59	ccr-85220637-dlec2d	c7563eef+	admintest	OK	17	lite	samtidig	
+2026-12-03 05:00	ccr-85220637-dlec2d	c7563eef+	docktest	OK	65	lite	samtidig	
+2026-12-03 05:01	ccr-85220637-dlec2d	c7563eef+	pubtest	OK	67	3d	alene	
+2026-12-03 05:03	ccr-85220637-dlec2d	c7563eef+	admintest	FEIL	16	lite	samtidig	FEIL every tab of the dashboard draws in the demo  {"status": 2793, "oversikt": 598, "trakt": 8924, "tid": 553, "frafall": 838, "bruk": 598, "merker": 1069, "ka
+2026-12-03 05:03	ccr-85220637-dlec2d	c7563eef+	docktest	OK	67	lite	samtidig	
+2026-12-03 05:03	ccr-85220637-dlec2d	c7563eef+	cloudtest	OK	33	lite	samtidig	
+2026-12-03 05:04	ccr-85220637-dlec2d	c7563eef+	admintest	OK	16	lite	alene	
