@@ -3320,12 +3320,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1925 linjer)
+## `src/js/ui/phone/07-patch.js` (1941 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1913 `patch()`
+  - 1929 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3833,44 +3833,47 @@ actions
 
 - **1** fishing by hand: jig, strike on the bite, reel without snapping the line
 
-## `src/js/ui/09b-pub.js` (372 linjer)
+## `src/js/ui/09b-pub.js` (682 linjer)
 
 ---------- the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026) ----------
 
 - **1** the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026)
 - **15** the model: the GLB as it is (positions as 16-bit, colours as bytes), straight into the GPU
-- **89** matrices (column-major)
-- **101** a frame
-- **145** what can be tapped
-- **171** the panels
-- **223** the bartender: the evening's talk in the place's dialect, and a round for the crew
-- **248** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
-- **296** the notice board: Kystposten, the week's best, the trips
-- **307** the round table: the hands looking for a berth (the crew exchange)
-- **314** the top bar
-- **327** open and close
+- **100** matrices (column-major)
+- **112** a frame
+- **159** the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
+- **204** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
+- **442** what can be tapped
+- **469** the panels
+- **527** the bartender: the evening's talk in the place's dialect, and a round for the crew
+- **552** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
+- **600** the notice board: Kystposten, the week's best, the trips
+- **611** the round table: the hands looking for a berth (the crew exchange)
+- **618** the top bar
+- **632** open and close
 
-## `src/js/ui/09c-naust3d.js` (303 linjer)
+## `src/js/ui/09c-naust3d.js` (304 linjer)
 
 ---------- Father's naust in 3D: the trophy wall with the biggest fish of each species (Jonas 09.10.2026) ----------
 
 - **1** Father's naust in 3D: the trophy wall with the biggest fish of each species (Jonas 09.10.2026)
 - **18** the model, as the pub reads it
-- **91** matrices (column-major)
-- **104** a frame
-- **162** what can be tapped
-- **198** the panels
-- **250** the top bar, open and close
+- **92** matrices (column-major)
+- **105** a frame
+- **163** what can be tapped
+- **199** the panels
+- **251** the top bar, open and close
 
-## `src/js/ui/09c-pubsoc.js` (243 linjer)
+## `src/js/ui/09c-pubsoc.js` (332 linjer)
 
 ---------- the pub's social side (ui/09b-pub.js; supabase/migrations/20261009120000_pub.sql) ----------
 
 - **1** the pub's social side (ui/09b-pub.js; supabase/migrations/20261009120000_pub.sql)
 - **11** who is here tonight: the players' boats lying in this harbour
-- **57** the harbour's fiskarlag
-- **73** the club's notice board: fixed lines, never free text (F2, 20261030160000_lag_board.sql)
-- **155** the week's quiz: five questions from the bank, the same for everyone in a game week
+- **60** the harbour's fiskarlag
+- **76** the club's notice board: fixed lines, never free text (F2, 20261030160000_lag_board.sql)
+- **158** the week's quiz: five questions from the bank, the same for everyone in a game week
+- **219** the pub's chat (Jonas 03.12.2026: «Tenker puben må ha en fysisk chat der spillere kan snakke sammen», «Fritekst nå»;
 
 ## `src/js/ui/10-rod-acts.js` (113 linjer)
 
@@ -4073,7 +4076,7 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 201 `pushCatToggle(k)`
   - 206 `pushToggle()`
 
-## `src/js/ui/10h-world.js` (430 linjer)
+## `src/js/ui/10h-world.js` (447 linjer)
 
 ---------- the shared world V3: the other players' boats (05.10.2026; supabase/migrations/20261005220000_presence.sql) ----------
 
@@ -4096,19 +4099,20 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 230 `lopSync()`
   - 265 `lopTop(wk)`
 - **275** the real-time relay (Ø16, S2 in docs/planer/sanntid-posisjoner.md, 05.11.2026; Jonas «kjør på» 03.11.2026: «like smooth som når
-  - 292 `rtUrl()`
-  - 299 `rtWant()`
-  - 300 `rtTick()`
-  - 308 `rtRetry(ms)`
-  - 309 `rtClose(code, ms)`
-  - 310 `rtOpen()`
-  - 327 `rtSend(now)`
-  - 341 `rtClock(T, p)`
-  - 342 `rtRecv(data)`
-  - 363 `rtVel(B, i)`
-  - 369 `rtPose(id)`
-  - 382 `rtTurn(B)`
-  - 416 `worldStart()`
+  - 295 `rtUrl()`
+  - 302 `rtWant()`
+  - 303 `rtTick()`
+  - 311 `rtRetry(ms)`
+  - 312 `rtClose(code, ms)`
+  - 313 `rtOpen()`
+  - 330 `rtSend(now)`
+  - 345 `rtClock(T, p)`
+  - 346 `rtRecv(data)`
+  - 372 `rtPubIds(pt)`
+  - 380 `rtVel(B, i)`
+  - 386 `rtPose(id)`
+  - 399 `rtTurn(B)`
+  - 433 `worldStart()`
 
 ## `src/js/ui/10i-shop.js` (508 linjer)
 
@@ -4954,40 +4958,40 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 31 `nearestBunker(eye)`
   - 32 `drawBunker(B, eye, VP, T, BMrel)`
 
-## `src/js/view3d/12-skiff.js` (479 linjer)
+## `src/js/view3d/12-skiff.js` (481 linjer)
 
 ---------- boat ----------
 
 - **1** boat
 - **3** the starter boat: a 19 ft centre-console skiff, modelled in detail
-  - 92 `NB()`
-  - 101 `seaLook(l, helm)`
-  - 105 `lookMesh(look)`
-- **112** the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
-  - 117 `figGrips(ex, sex)`
-  - 118 `figOf(K)`
-  - 124 `figFree(K)`
-  - 127 `drawFig(f, Mb, M)`
-  - 136 `nSetup(VP)`
-  - 139 `nUni(u, VP)`
-  - 145 `wearOn(t)`
-  - 146 `wearOff()`
-  - 154 `wetTick(key, M, sv, len, beam, top, spd)`
-  - 165 `lifeOn(key, M, sv, type, age, keep, spd, G)`
-  - 173 `lifeOff()`
-  - 177 `bendOn(Fl)`
-  - 178 `bendOff()`
-  - 181 `drawN(m, M)`
-  - 183 `texStrip(Pb, Pt)`
-  - 184 `texQuad(P0, P1, P2, P3)`
-  - 185 `mkTex()`
-  - 186 `upTex(t, cv)`
-  - 187 `drawTexQuad(q, tex, M, VP, lit, nrm)`
-- **195** the open boats worked by hand: one kit per type
-  - 205 `refreshPeople(K)`
-  - 219 `useHand(t)`
-  - 225 `handKit(t)`
-  - 250 `buildSkiff()`
+  - 94 `NB()`
+  - 103 `seaLook(l, helm)`
+  - 107 `lookMesh(look)`
+- **114** the new people (Folk 2, FB7, steg 125): a look's whole figure as one skinned mesh (vessel3d.js figMesh), or two or three
+  - 119 `figGrips(ex, sex)`
+  - 120 `figOf(K)`
+  - 126 `figFree(K)`
+  - 129 `drawFig(f, Mb, M)`
+  - 138 `nSetup(VP)`
+  - 141 `nUni(u, VP)`
+  - 147 `wearOn(t)`
+  - 148 `wearOff()`
+  - 156 `wetTick(key, M, sv, len, beam, top, spd)`
+  - 167 `lifeOn(key, M, sv, type, age, keep, spd, G)`
+  - 175 `lifeOff()`
+  - 179 `bendOn(Fl)`
+  - 180 `bendOff()`
+  - 183 `drawN(m, M)`
+  - 185 `texStrip(Pb, Pt)`
+  - 186 `texQuad(P0, P1, P2, P3)`
+  - 187 `mkTex()`
+  - 188 `upTex(t, cv)`
+  - 189 `drawTexQuad(q, tex, M, VP, lit, nrm)`
+- **197** the open boats worked by hand: one kit per type
+  - 207 `refreshPeople(K)`
+  - 221 `useHand(t)`
+  - 227 `handKit(t)`
+  - 252 `buildSkiff()`
 
 ## `src/js/view3d/13-instruments.js` (839 linjer)
 
