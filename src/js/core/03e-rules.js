@@ -362,9 +362,10 @@ function rulesAt(q){
   // fredningsområder for hummer, FOR-2006-07-06-883 with J-132-2026, read 02.12.2026): §§ 1 and 3 nothing but hand line, rod, jig, troll
   // or purse seine; § 2 no pots or fyke nets along the shore down to 50 m; § 4 no lobster pots along the shore down to 50 m, and all
   // lobster caught there put back. The kind is read from the layer's text (merknader); the depth is the game's chart depth at the point
-  for (const f of ruAt(9, p)){ const t = f.a.merknader || f.a.info || '', n = f.a.navn || f.a.omraade || 'Fredningsområde for hummer', U = f.a.forskrift || f.a.url || RU_FD + 'j-132-2026', R = 'Forskrift om fredningsområder for hummer (J-132-2026)';
+  // (14 of the § 1/§ 3 areas say «langs hele sjølinjen ned til 50 meters dyp»: those only to 50 m; the independent check)
+  for (const f of ruAt(9, p)){ const t = f.a.merknader || f.a.info || '', n = f.a.navn || f.a.omraade || 'Fredningsområde for hummer', U = RU_FD + 'j-132-2026', R = 'Forskrift om fredningsområder for hummer (J-132-2026)';
     let d = null; try { d = depthF(p); } catch (e){} const shore = d == null || d <= 50;
-    if (/andre redskaper enn/i.test(t)){ if (!gear || gear !== 'juksa') add(gear ? 'no' : 'warn', 'hf1', n + ': fredningsområde for hummer. Bare håndsnøre, fiskestang, juksa og dorg er lov.', n + ': a protected area for lobster. Only hand line, rod, jig and troll are allowed.', R + ' § 1 og § 3', U, !!gear); }
+    if (/andre redskaper enn/i.test(t)){ if ((!/50 meters dyp/i.test(t) || shore) && (!gear || gear !== 'juksa')) add(gear ? 'no' : 'warn', 'hf1', n + ': fredningsområde for hummer. Bare håndsnøre, fiskestang, juksa og dorg er lov' + (/50 meters dyp/i.test(t) ? ' langs sjølinja ned til 50 m.' : '.'), n + ': a protected area for lobster. Only hand line, rod, jig and troll are allowed' + (/50 meters dyp/i.test(t) ? ' along the shore down to 50 m.' : '.'), R + ' § 1 og § 3', U, !!gear); }
     else if (/hummerteiner/i.test(t)){ if (shore && (!gear || gear === 'teiner') && (!sp || sp === 'hummer')) add(sp === 'hummer' ? 'no' : 'warn', 'hf4', n + ': fredningsområde for hummer. Ingen hummerteiner ned til 50 m, og all hummer settes tilbake.', n + ': a protected area for lobster. No lobster pots down to 50 m, and all lobster is put back.', R + ' § 4', U, sp === 'hummer'); }
     else if (/teiner og ruser/i.test(t)){ if (shore && (!gear || gear === 'teiner')) add(gear === 'teiner' ? 'no' : 'warn', 'hf2', n + ': fredningsområde for hummer. Ingen teiner eller ruser ned til 50 m.', n + ': a protected area for lobster. No pots or fyke nets down to 50 m.', R + ' § 2', U, gear === 'teiner'); } }
   if (ruIn2(md, 701, 1231)) for (const f of ruAt(19, p)){ if (!ruSeaNo(p)) continue; const n = f.a.navn || 'Oppvekstområde', R = 'J-99-2026 § 2 og § 3 (forskrift om forbud mot fiske i oppvekstområder for torsk i Norges økonomiske sone sør for 62° N i 2026)', U = RU_FD + 'j-99-2026';
@@ -445,7 +446,7 @@ function rulesAt(q){
   // 30 November from Sweden to and with Vestland, to 31 December north of it; § 10 at least 90 mm carapace, under 115 mm from Sweden to
   // and with Agder; § 11 no lobster with roe. Shown where the notes have lobster (hummerAv over the year: hummerHere)
   if (sp === 'hummer' && (!gear || gear === 'teiner')){
-    const R = 'Forskrift om høsting av hummer', U = 'https://lovdata.no/forskrift/2021-12-23-3890', south = ll.lat < HUM.south, ag = hummerAgder(p);
+    const R = 'Forskrift om høsting av hummer', U = 'https://lovdata.no/forskrift/2021-12-23-3890', south = hummerSouth(p), ag = hummerAgder(p);
     if (!hummerOpen(p, H)) add('no', 'hu8', 'Fredningstid for hummer: teiner for hummer kan bare settes fra 1. oktober kl. 08 til ' + (south ? '30. november' : '31. desember') + ' her.', 'The lobster\'s closed season: pots for lobster may only be set from 1 October 08:00 to ' + (south ? '30 November' : '31 December') + ' here.', R + ' § 8', U, true);
     else if (hummerHere(p)){ const reg = S.humReg && S.humReg.y === gDate(H).getUTCFullYear() ? S.humReg.nr : null;
       add('ok', 'hu10', 'Hummer: sesongen er åpen til ' + (south ? '30. november' : '31. desember') + '. Minstemål 90 mm ryggskjold' + (ag ? ', og under 115 mm fra svenskegrensa til og med Agder' : '') + '; rognhummer og mindre' + (ag ? ' eller større' : '') + ' hummer slippes ut. Teinene skal ha fluktåpninger på minst 60 mm og rømmingshull, høyst 100 teiner, og røktes minst en gang i uka. ' + (reg ? 'Påmeldt: deltakernummer ' + reg + '.' : 'Påmelding: båten meldes på første gang teinene settes for hummer.'),
@@ -598,7 +599,7 @@ function ruCtx(){ const b = S.boat; return {p:b.status === 'port' && typeof port
   sp:b.rig === 'teiner' ? potSp(undefined, undefined, b.pos) : S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}; }
 // the answer for your boat now, kept for 10 game minutes and 50 m
 let RU_NOW = null;
-function ruNow(){ const q = ruCtx(), k = [q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey()].join('|');
+function ruNow(){ const q = ruCtx(), k = [q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey(), q.sp === 'hummer' && S.humReg ? S.humReg.nr + S.humReg.y : ''].join('|');   // (S4: the lobster's participant number once signed up)
   if (RU_NOW && RU_NOW.k === k && Math.abs(RU_NOW.t - S.t) < 10 && Math.hypot(RU_NOW.p.x - q.p.x, RU_NOW.p.y - q.p.y) < 0.05) return RU_NOW.r;
   const r = rulesAt(q); RU_NOW = {k, t:S.t, p:{x:q.p.x, y:q.p.y}, r}; return r; }
 const ruShort = it => it ? gL(...(RU_SHORT[it.k] || [it.no, it.en])) : '';

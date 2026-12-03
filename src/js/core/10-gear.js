@@ -511,8 +511,9 @@ function startSet(kind, spec, fishAfter, hdg){
   let n, km, s = {kind};
   if (kind === 'garn'){ const l = pg.nets.find(x => x.id === spec.nid); n = l.n; km = n * GEAR.garn.km; Object.assign(s, {mesh:l.mesh, ty:l.ty, lid:l.id, cond:l.cond}); }
   else if (kind === 'line'){ n = spec.n; km = lineKm(spec.lk, n * LINE_KINDS[spec.lk].hooks); { const L1 = isAuto(spec.lk) ? autoL() : careG().lines[spec.lk]; Object.assign(s, {lk:spec.lk, hooks:n * LINE_KINDS[spec.lk].hooks, cond:L1.cond, miss:L1.miss, bent:L1.bent, sharp:L1.sharp > 0}); } }
-  else { n = spec.n; km = n * GEAR.teine.km; Object.assign(s, {pot:spec.pot, cond:careG().potc.cond}); const rg = !(POTS[spec.pot] || {}).sno && specRig(spec, b.pos); if (rg === 'kreps') s.kr = 1; else if (rg === 'hummer'){ s.hu = 1; hummerReg(); } }
+  else { n = spec.n; km = n * GEAR.teine.km; Object.assign(s, {pot:spec.pot, cond:careG().potc.cond}); const rg = !(POTS[spec.pot] || {}).sno && specRig(spec, b.pos); if (rg === 'kreps') s.kr = 1; else if (rg === 'hummer') s.hu = 1; }
   const geo = hdg != null ? setGeomExact(b.pos, hdg, km) : setGeom(b.pos, b.heading || 0, km); if (!geo) return [gL('Det er ikke plass til redskapet her. Prøv lenger ut.', 'There is no room for the gear here. Try further out.')];
+  if (s.hu) hummerReg();   // (S4: signed up once the pots can go out, not before a set that is stopped; the independent check)
   // the gear leaves the deck as it goes over the side; it is reserved now
   if (kind === 'garn') pg.nets.splice(pg.nets.findIndex(x => x.id === spec.nid), 1);
   else if (kind === 'line' && isAuto(spec.lk)){ const L0 = autoL(pg), kg = n * LINE_KINDS.auto.baitKg, k = spec.bait && BAITS[spec.bait] && (baitOf(pg)[spec.bait] || 0) >= kg - 1e-9 ? spec.bait : baitPick(pg, kg);

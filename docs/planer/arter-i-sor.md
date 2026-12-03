@@ -51,7 +51,7 @@ Makrellen landes mai–oktober med toppen i august–september. Taskekrabben lan
 - § 11–12: rognhummer er fredet; hummer tatt i strid med forskriften slippes straks ut. § 13: ikke oppbevare hummer i sjøen fra 1. januar til 1. oktober.
 - HI: hummeren lever på hard bunn, 5–40 m.
 
-**Fredningsområdene for hummer** (forskrift om fredningsområder for hummer, FOR-2006-07-06-883, med J-132-2026, lest 02.12.2026 på fiskeridir.no; Fiskeridirektoratets kartlag «Hummer - fredningsområder», Yggdrasil/Fiskerireguleringer lag 9, 78 områder, hentet 03.12.2026, med lenke til J-154-2025; de to områdene J-132-2026 la til, Tvedestrandsfjorden og Askerøya, er med): § 1 og § 3 forbyr alle redskaper unntatt håndsnøre, fiskestang, juksa, dorg og snurpenot (66 områder); § 2 forbyr teiner og ruser langs sjølinja ned til 50 m (9); § 4 forbyr hummerteiner ned til 50 m, og all hummer settes tilbake (3). Laget «Hummer - maksimalmål område» (lag 10) er ikke tatt inn: spillet trekker linja for maksmålet selv (øst for 6,45° Ø på Sørlandet).
+**Fredningsområdene for hummer** (forskrift om fredningsområder for hummer, FOR-2006-07-06-883, med J-132-2026, lest 02.12.2026 på fiskeridir.no; Fiskeridirektoratets kartlag «Hummer - fredningsområder», Yggdrasil/Fiskerireguleringer lag 9, 78 områder, hentet 03.12.2026, med lenke til J-154-2025; de to områdene J-132-2026 la til, Tvedestrandsfjorden og Askerøya, er med): § 1 og § 3 forbyr alle redskaper unntatt håndsnøre, fiskestang, juksa, dorg og snurpenot (66 områder); § 2 forbyr teiner og ruser langs sjølinja ned til 50 m (9); § 4 forbyr hummerteiner ned til 50 m, og all hummer settes tilbake (3). Laget «Hummer - maksimalmål område» (lag 10) er ikke tatt inn: spillet trekker linja for maksmålet selv (øst for 6,45° Ø sør for 58,5° N, og øst for 8° Ø).
 
 **Leppefisk** (J-246-2025): sesong 13. juli (sør for 62° N) eller 27. juli til 20. oktober; lukket gruppe 50 000 stykk, åpen gruppe 10 000 stykk for fartøy under 11 m med leveringsavtale; 100 teiner til og med Agder, 400 fra Rogaland og nordover; røkting daglig; minstemål per art. Den selges levende til oppdrett som rensefisk.
 
@@ -177,7 +177,7 @@ Jonas valgte 03.12.2026: teinene settes «for hummer» som et tredje valg i «Se
 - Fredningsområdene (Fiskeridirektoratets lag 9, 78 områder) i `rules.json` med `regler.py --layer 9`, og i `rulesAt` for alle redskap.
 - Reglene (`hu8`, `hu10`, `hf1`, `hf2`, `hf4`), juksesjekken (migreringen «ok»), Fiskeguiden (arten og siden «Teiner for hummer»), ekkoloddet (kanal 14), merket (trinn 14) og patchnotatet.
 
-**Kilo per teinelanding** (12 teiner et døgn, det beste stedet innen 20 km, 5–60 m, oktober og november) mot sedlenes for båter under 11 m: Skagerrak 25 kg ved seks havner (22), Rogaland 31,5 ved 13 (38), Møre 36 ved 24 (36), Vestlandet 50 ved to (43). Alle innenfor en faktor 1,5, også hver havn for seg.
+**Kilo per teinelanding** (12 teiner et døgn, det beste stedet innen 20 km, 5–60 m, snittet av oktober og november, medianen av havnene) mot sedlenes for båter under 11 m: Skagerrak 25 kg ved seks havner (22), Rogaland 31,5 ved 13 (38), Møre 36 ved 24 (36), Vestlandet 40,5 og 50 ved to (43). Alle innenfor en faktor 1,5, også hver havn for seg; enkeltmåneder går ned til 20 kg i Rogaland og opp til 59 kg i Møre.
 
 **Målt på nytt med `tests/sormaal.py`** (kroner per teine og døgn, de beste 25 % av stedene innen 8 km, medianen av havnene; før S4 var det ingen hummer):
 
@@ -208,7 +208,7 @@ Jonas valgte 03.12.2026: teinene settes «for hummer» som et tredje valg i «Se
 - **Sjøkrepsens vekt ved 13 cm (35 g)** er regnet fra lengde–vekt-sammenhengen fra SV-Irland (W = 0,00020 CL^3,32 for hanner, 0,00067 CL^2,96 for hunner) og 30 mm ryggskjold ved 101 mm totallengde (irsk materiale), lest i søkeresultater 02.12.2026 og ikke i artiklene selv; størrelsene (median 60 g) er spillets. At krabbeteiner satt for sjøkreps tar 0,3 av krabben, er spillets tall.
 - **Bunnen:** spillet har ikke bunntypen. Sjøkrepsens plass innen hovedområdet følger lokasjonene der sedlene har den, og dypet.
 
-- **Hummerens vekt ved 90 og 115 mm** (0,42 og 0,85 kg) er regnet fra Bannister m.fl. (1983) slik en britisk metoderapport gjengir dem (hann W = 0,000447 CL^3,01, hunn 0,001086 CL^2,896), ikke fra artikkelen. Andelen rognhummer i fangsten (en tidel) er spillets anslag. Linjene for sesongen (62,2° N) og maksmålet (6,45° Ø) er spillets.
+- **Hummerens vekt ved 90 og 115 mm** (0,42 og 0,85 kg) er regnet fra Bannister m.fl. (1983) slik en britisk metoderapport gjengir dem (hann W = 0,000447 CL^3,01, hunn 0,001086 CL^2,896), ikke fra artikkelen. Andelen rognhummer i fangsten (en tidel) er spillets anslag. Linjene for sesongen (grensa Vestland–Møre: nord for 62,2° N, og 62,0–62,2° N øst for 5,45° Ø) og maksmålet (øst for 6,45° Ø sør for 58,5° N, og øst for 8° Ø) er spillets.
 
 ## Det planen ikke gjør
 
