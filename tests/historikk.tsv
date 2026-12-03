@@ -7321,3 +7321,6 @@
 2026-12-03 09:24	ccr-5e1ba2f4-pusvyd	e953cb6+	jigalongtest	FEIL	5	lite	alene	FEIL after the landing the rest is hauled, with what stood on it [None, 0, 241, 250]
 2026-12-03 09:24	ccr-5e1ba2f4-pusvyd	e953cb6+	jigalongtest	OK	5	lite	alene	
 2026-12-03 09:24	ccr-5e1ba2f4-pusvyd	e953cb6+	jigalongtest	OK	6	lite	alene	
+2026-12-03 12:25	ccr-0cdb21bb-vccr38	1e896c0+	fangstboot	FEIL	12	lite	alene	FEIL fangsten meldes alt når tida borte spilles av ved oppstart (WSH.rec på i catchUp) {'rec': False, 'q': 0}
+2026-12-03 12:26	ccr-0cdb21bb-vccr38	1e896c0+	fangstboot	OK	11	lite	alene	
+2026-12-03 12:29	ccr-0cdb21bb-vccr38	1e896c0+	fangstboot	OK	11	lite	alene	
