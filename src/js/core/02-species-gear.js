@@ -145,7 +145,23 @@ const SPECIES = {
   // (344 kr/kg, 223 kr a lobster, 2025). pm: the notes' kr/kg in October-December 2025 for boats under 28 m (fiske-arter.json meta krm),
   // the year's 344 outside the season (no lawful landings then); the floor the season's lowest. tail: after the Norway lobster in ALLSP
   hummer:{no:'Hummer', en:'European lobster', shell:true, live:true, whole:true, tail:true, k:1, base:0.6, prod:0.4, dep:[20, 0.9, 0.3, 0.2], area:'hum', av:[1,1,1,1,1,1,1,1,1,1,1,1],
-    pm:[344,344,344,344,344,344,344,344,344,348.03,334.32,326.62], sig:0.05, size:[0.65, 0.35], minKg:0.42, uh:1, cls:[[0, 326.6, 'Hummer']], ref:0, nomod:true}
+    pm:[344,344,344,344,344,344,344,344,344,348.03,334.32,326.62], sig:0.05, size:[0.65, 0.35], minKg:0.42, uh:1, cls:[[0, 326.6, 'Hummer']], ref:0, nomod:true},
+  // (steg 192, 03.12.2026; Jonas: «Breiflabb i garna», «Eget breiflabbgarn», «Står i 2–4 døgn», «Garnet kan ikke settes»; docs/planer/
+  // arter-i-sor.md «Breiflabb») the anglerfish (breiflabb, Lophius piscatorius), a fish of the bottom (HI: «typisk botnfisk», from the
+  // shore down into the deep fjords), taken in the big-mesh monkfish net (NETTY.breiflabb, 360 mm, høstingsforskriften § 19), a little in
+  // the cod nets and next to none on the jig and the lines. Where and when: the landing notes' net fishery by main area and month
+  // (breiflabbAv in 03f-fiske.js, fiske-arter.json): Møre in June-October, Helgeland, Røstbanken and Vestfjorden in August-October, and
+  // through the year in the south. It has its place in the common stock (no stk), so its catch is the shared world's as the cod's is
+  // (cheat_sp.nocatch false). The minimum size 60 cm with nets (§ 47 nr. 2, MIN47): with FishBase's Bayesian length-weight for the
+  // species (a 0.01585, b 2.92, cm total length; read in a search result 03.12.2026, not on FishBase itself) 2.47 kg. size (6 kg median)
+  // and dep (best about 100 m, a third left on either side) are the game's: no weight in the landings and no depth for the net fishery in
+  // HI's pages. Landed round (whole), paid by round weight. pm: kr/kg by month in 2025 for boats under 28 m (fiske-arter.json meta krm,
+  // 35-39); the floor the year's lowest month: no minimum price was read. No 3D model of its own (nomod: the nets and the deck do not draw
+  // it). tail: after the lobster in ALLSP, so no species' seed moves. k: the scale, calibrated with tests/garnkal.py (a string of 30
+  // monkfish nets for 48 hours at the best place within 20 km against the notes' kilos per net landing for boats under 11 m; with k 1 the
+  // game gave 2.1-2.6 times the notes in Møre, Helgeland and Vestfjorden in June-October, fiskerimodellen.md «Breiflabb»)
+  breiflabb:{no:'Breiflabb', en:'Anglerfish', whole:true, tail:true, jig:0.03, k:0.24, base:0.6, prod:0.5, dep:[100, 1.0], av:[1,1,1,1,1,1,1,1,1,1,1,1],
+    pm:[37.89,37.72,36.95,38.78,37.43,37.54,36.76,36.52,34.96,36.04,38.23,38.5], sig:0.04, size:[6, 0.5], minKg:2.47, lw:[0.01585, 2.92], uh:1, cls:[[0, 34.96, 'Breiflabb']], ref:0, nomod:true}
 };
 // pmF (cod, haddock, saithe): the price of fish frozen at sea, by month, from the landing notes for 2025 from vessels of 28 m and over
 // (Fiskeridirektoratet, fangstdata 2025, NLOD; kroner a kilo round weight, the frozen lots only; November and December filled between
@@ -166,7 +182,7 @@ const SP = Object.keys(SPECIES).filter(sp => !SPECIES[sp].shell && !SPECIES[sp].
 // none. Saithe with purse seine (nr. 20 c) is not the player's gear. King crab (13 cm in the quota area east of 26° E) is fished in the
 // game only west of it (03e-rules.js kc2), where there is none; the snow crab has SNOC.minCW (10d-snokrabbe.js); the ocean fleet's
 // herring and mackerel (npc) keep their minKg. Inside the baselines is within 4 nm (blNm is 0 there).
-const MIN47 = {torsk:{n:44, s:40, n4:55}, hyse:{n:40, s:32}, sei:{n:45, s:40}, uer:{n:30, s:30, i12:32}, kveite:{n:84, s:84, kg:7.2}, blakveite:{n:45, s:45}};
+const MIN47 = {torsk:{n:44, s:40, n4:55}, hyse:{n:40, s:32}, sei:{n:45, s:40}, uer:{n:30, s:30, i12:32}, kveite:{n:84, s:84, kg:7.2}, blakveite:{n:45, s:45}, breiflabb:{n:60, s:60}};   // (breiflabb, steg 192: § 47 nr. 2, 60 cm with nets)
 // length to weight, W in kg for L in cm: W = a L^b g with the species' lw, or LW0, the model's curve for the rest (0.0068 L^3.1 g, Fulton's
 // condition about 0.9-1.0 at 40-55 cm). netLen in 10-gear.js is LW0's inverse, so for every species without an lw of its own the length
 // the nets select by and the length the rule measures are the same (the Greenland halibut's nets still go by LW0, as before). The species' own curves from HI or FishBase were not reachable from the session that set this (backloggen)

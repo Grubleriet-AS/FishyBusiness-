@@ -65,6 +65,16 @@ Makrellen landes mai–oktober med toppen i august–september. Taskekrabben lan
 - HI: «Arten lever på 20–800 meters dyp», på «bløtbunn av sandblandet mudder eller leire hvor den graver huler 20–30 cm ned i sedimentet»; gjemmer seg på dagtid, nattaktiv på grunt vann; fangstene er mest hanner. Bestandene ved Norskerenna og i Skagerrak–Kattegat; utbredelse til Troms.
 - Ikke funnet: noen regel om teineutforming for sjøkreps ut over rømmingshullet, og en minstepris. Fiskeridirektoratets egen side om sjøkreps (fritidsfiske) gir 404.
 
+**Breiflabb** (lest 03.12.2026 på Lovdata: høstingsforskriften, FOR-2021-12-23-3910, sist endret med FOR-2026-10-02-1999; hi.no «Breiflabb», oppdatert 14.08.2025):
+- § 19: «Det er forbudt å bruke garn dersom maskestørrelsen er mindre enn fastsatt nedenfor: … b. Fiske etter breiflabb 360 mm» (torsk nord for 62° N 156 mm, kveite 470 mm, bunnsatte garn sør for 62° N 126 mm). Maskestørrelsen er to ganger stolpelengden.
+- § 18: «Garn og liner som brukes til fiske etter breiflabb og kveite skal røktes minst hver fjerde dag» (garn for torsk, hyse og sei daglig; blåkveite, hvitlange og brosme minst hver andre dag; ellers minst hver sjuende dag).
+- § 22: nord for 62° N høyst 150 garn til sammen ved fiske etter breiflabb og kveite (4 125 m); ved direktefiske etter breiflabb (over 50 % breiflabb i hver fangst og ved landing) inntil 500 garn (13 750 m), også sør for 62° N; utenfor 12 nm sør for 62° N inntil 800 garn (22 000 m).
+- § 39: «Det er forbudt å fiske breiflabb med garn nord for 62° N i tidsrommet fra og med 20. desember til og med 20. mai.» § 44: ved fiske med garn er inntil 5 % breiflabb i vekt tillatt uten hinder av § 39.
+- § 47 nr. 2: minstemål 60 cm ved fiske med garn, målt fra snutespissen til enden av halefinnen (§ 46). § 49: inntil 5 % breiflabb under minstemål i antall i garnfangsten.
+- § 15: forbudt å fiske breiflabb med trål og snurrevad (bifangst §§ 41–43); § 25: garn for breiflabb rapporteres med meter garn i hver lenke; § 51: død breiflabb skal i land.
+- Ingen kvote og ingen deltakerregulering for breiflabb funnet: ingen J-melding om breiflabb blant Fiskeridirektoratets gjeldende og utgåtte J-meldinger for bunnfisk (lest side 1–5 av de gjeldende, 03.12.2026), Lovdatas søk svarer ikke på automatiske kall, og fiskeridir.no-søket krever JavaScript. HI gir kvoteråd nord for Stad for 2026 (2 402 t), men det er et råd, ikke en kvote i spillet. Nærings- og fiskeridepartementet fulgte i mai 2025 opp høringen om kveite og breiflabb (regjeringen.no, «Følger opp høring om reguleringer i fisket etter kveite og breiflabb», lest i et søkeresultat 03.12.2026): fredningstidene for breiflabb og kveite harmoniseres mellom 62 og 64° N, garnfiske etter breiflabb i kveitas gytetid sør for 62° N vurderes i arbeidet med turistfisket, og for garnfisket nord for 62° N «iverksettes ikke tiltak nå». Fiskeridirektoratet tar breiflabb med som prioritert bestand i 2026 (økosystembasert forvaltning, reguleringsmøtet juni 2025). Spillet har ingen kvote eller deltakerregel for breiflabb.
+- HI: «typisk botnfisk», «i strandsona og vidare nedover i djupe fjordar»; ligger i ro på bunnen og lokker byttet med den fremste finnestrålen; gyter på kontinentalskråningen, men også i norske fjorder og på dypere deler av sokkelen; kan bli 2 m og over 25 år. «Det norske fisket blir for det meste drive frå sjarkar med stormaska garn nær kysten både nord og sør for Stad.»
+
 Ikke lest: salgslagenes egne regler og priser for makrell og skalldyr (sildelaget.no, fiskehav.no og vestnorskfiskesalslag.no er sperret i nettverket). HI oppgir ikke fangstdyp eller kystsesong for makrell.
 
 ## Fasene
@@ -119,7 +129,7 @@ Måneder per område (andel av områdets kilo): **sjøkreps** Møre 8–11 % i j
 - **Sjøkreps i teiner**: størst av dem målt i landinger fra små båter (rundt 7 100 teinelandinger i året), hele året, og det fisket Skagerrak-kysten har mest av etter trålen. Møre har de største landingene. En ny fase, **S6**, om Jonas vil.
 - **Hummer** (S4): lite (53 t), men 1 600 landinger i året til 344 kr/kg, nesten bare båter under 11 m, i oktober–desember. Det er høstfisket på Sørlandet og Vestlandet.
 - **Leppefisk** (S5): størst i Rogaland om sommeren (2 987 landinger, 89 kg til 18 kr stykket, rundt 30 000 kr per landing), men selges levende per stykk til oppdrett. Det krever salg i stykk og levende last.
-- **Breiflabb**: størst i tonn, langs hele kysten fra Møre til Lofoten, med garn i juni–oktober. Den passer som en art i garna (`SELQ.garn`) heller enn som en egen fase for sør.
+- **Breiflabb**: størst i tonn, langs hele kysten fra Møre til Lofoten, med garn i juni–oktober. Bygd i steg 192 med et eget breiflabbgarn (se «Breiflabb i garna» under).
 - **Brisling**: nei. Bare not, med 15–24 tonn per landing fra båter på 11–28 m.
 
 ## Sørlandet målt på nytt (steg 189, 02.12.2026)
@@ -191,6 +201,33 @@ Jonas valgte 03.12.2026: teinene settes «for hummer» som et tredje valg i «Se
 
 **Svaret:** hummeren løfter Agder om høsten, til rundt 2,4 ganger krabbeteinene i oktober og 2 ganger i november. Det er fortsatt bare to måneder; resten av året er Agder der sedlene har det.
 
+## Breiflabb i garna (steg 192, 03.12.2026)
+
+Jonas valgte 03.12.2026: et eget breiflabbgarn på 360 mm (A; B var breiflabben i torskegarna, som bryter § 19, C at blåkveitegarnet tok den), som står i 2–4 døgn (A; B samme kurve som torskegarna), og som ikke kan settes nord for 62° N i fredningstida (A; B bare i Regler). Reglene står under «Reglene» over. Bygd:
+
+- `SPECIES.breiflabb` sist i `ALLSP`, en fisk i fellesbestanden (fangsten meldes til den felles verdenen), rund, pris per måned fra sedlene (35–39 kr/kg), minstemål 60 cm (2,47 kg), ingen 3D-modell.
+- `breiflabbAv` (den felles `teineAv` med garnlandingene, `BREIF_AV.g` 0) fra `fiske-arter.json`: lokasjonene med breiflabb alt, naboene 0,6, resten 0,3.
+- Breiflabbgarnet (`NETTY.breiflabb`, 360 mm) med egen ståtidskurve (`SOAK.brf`: best betalt etter 34–60 timer i 12 grader, 34–79 i 6 grader), nektet nord for 62° N 20.12.–20.5. (`brfClosed`); torskegarna tar litt (0,15), juksa og line nesten ikke.
+- Reglene (`bf19`, `bf39`), juksesjekken (migreringen «ok»), Fiskeguiden (arten og siden «Breiflabbgarn»), ekkoloddet (kanal 15), merket (trinn 15) og patchnotatet.
+
+**Kilo per garnlanding** (`tests/garnkal.py`: 30 breiflabbgarn i 48 timer, det beste stedet innen 20 km, juni–oktober) mot sedlenes for båter under 11 m: Møre 1,0 / 1,21 / 1,11 av sedlene (Ålesund, Averøy, Bud), Helgeland 0,96 / 1,09 / 0,98 (Rørvik, Træna, Lurøy), Vestfjorden 1,05 / 1,10 / 0,99 (Bodø, Reine, Svolvær). Én enkeltmåned over 1,5: Bud i oktober (336 mot 216 kg). Én landing er én lenke på 30 garn trukket etter to døgn; det er spillets antakelse, sedlene har verken antall garn eller ståtid.
+
+**Målt med `tests/sormaal.py`** ved alle 161 mottakshavner (de beste 25 % av stedene innen 8 km på 20–300 m, medianen av havnene; før steg 192 var det ingen breiflabb): breiflabb i kilo og hele fangsten i kroner for 30 breiflabbgarn i 48 timer, mot kroner for 30 torskegarn (180 mm) i 24 timer.
+
+| Region | Vinter | Vår | Sommer | Høst |
+|---|---|---|---|---|
+| Møre | stengt / 19 844 | 73 kg, 4 540 / 22 123 | 202 kg, 10 937 / 15 546 | 96 kg, 8 345 / 23 226 |
+| Trøndelag | stengt / 21 329 | 62 kg, 3 544 / 22 527 | 194 kg, 10 051 / 12 632 | 104 kg, 8 555 / 13 147 |
+| Helgeland | stengt / 25 744 | 37 kg, 4 491 / 22 102 | 141 kg, 12 939 / 15 768 | 89 kg, 12 784 / 16 190 |
+| Lofoten og Vesterålen | stengt / 32 978 | 20 kg, 2 782 / 18 565 | 99 kg, 9 343 / 14 973 | 73 kg, 12 876 / 22 495 |
+| Troms | stengt / 41 076 | 22 kg, 3 148 / 20 158 | 120 kg, 15 003 / 20 390 | 74 kg, 15 221 / 18 936 |
+| Vestlandet | 70 kg, 4 994 / 18 341 | 72 kg, 5 718 / 17 097 | 120 kg, 7 195 / 14 227 | 85 kg, 7 378 / 20 181 |
+| Rogaland og Agder | 64 kg, 4 504 / 12 283 | 69 kg, 4 702 / 11 619 | 111 kg, 5 766 / 11 591 | 50 kg, 4 732 / 13 610 |
+
+(«Stengt»: nord for 62° N fra 20. desember til og med 20. mai, § 39; våren nord for 62° N er bare juni. Vest- og Øst-Finnmark: 106 og 3 kg om sommeren.)
+
+**Svaret:** breiflabben gir garnbåtene noe å fiske uten kvote fra juni til oktober langs hele kysten fra Møre til Troms, og hele året i sør. Breiflabbgarnet gir rundt halvparten av torskegarnas kroner per døgn (det står to døgn), så det blir det spilleren går til når torskekvoten er tatt eller torsken står tynt om sommeren, ikke noe som slår torsken. En god del av kronene i breiflabbgarnet er kveite (`SELQ['garn:breiflabb'].kveite` 2, spillets tall).
+
 ## Valgene for neste fase (besvart 02.12.2026: A, A, A)
 
 1. **Neste fase.** A (anbefalt): S6 sjøkreps i teiner (hele året, Møre og Skagerrak mest); B: S4 hummer (oktober–desember, Rogaland, Skagerrak og Møre); C: S5 leppefisk (sommer i Rogaland, salg i stykk og levende last); D: breiflabb i garna langs hele kysten.
@@ -209,6 +246,8 @@ Jonas valgte 03.12.2026: teinene settes «for hummer» som et tredje valg i «Se
 - **Bunnen:** spillet har ikke bunntypen. Sjøkrepsens plass innen hovedområdet følger lokasjonene der sedlene har den, og dypet.
 
 - **Hummerens vekt ved 90 og 115 mm** (0,42 og 0,85 kg) er regnet fra Bannister m.fl. (1983) slik en britisk metoderapport gjengir dem (hann W = 0,000447 CL^3,01, hunn 0,001086 CL^2,896), ikke fra artikkelen. Andelen rognhummer i fangsten (en tidel) er spillets anslag. Linjene for sesongen (grensa Vestland–Møre: nord for 62,2° N, og 62,0–62,2° N øst for 5,45° Ø) og maksmålet (øst for 6,45° Ø sør for 58,5° N, og øst for 8° Ø) er spillets.
+
+- **Breiflabben** (steg 192): størrelsen (median 6 kg), dypet (best rundt 100 m), ståtidskurven og ferskheten i garnet, hva breiflabbgarnet tar av kveite, lange og torsk, og bifangsten i torskegarna er spillets tall. Lengde–vekt er FishBases bayesiske for arten (a 0,01585, b 2,92), lest i et søkeresultat (FishBase er sperret i nettet). Ingen J-melding om breiflabb ble funnet (Lovdatas søk og fiskeridir.no-søket svarer ikke på automatiske kall); § 22 (150 garn nord for 62° N, 500 ved direktefiske) holdes av båtenes garnplass (høyst 240), og er ikke egen kode.
 
 ## Det planen ikke gjør
 

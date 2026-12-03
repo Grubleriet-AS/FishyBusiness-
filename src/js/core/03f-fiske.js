@@ -235,11 +235,17 @@ const KREPS_AV = {sp:'sjokreps', ref:97, n:30, mo:0.1, nb:0.5, lo:0.15};
 // half, the rest of the main area a tenth (it keeps to the hard bottom of its own skerries and points, HI). The months are the notes'
 // (October-December: the season, hummerOpen); a tenth from each neighbouring month, which the season's rule cuts off
 const HUMMER_AV = {sp:'hummer', ref:43, n:30, mo:0.1, nb:0.5, lo:0.1};
+// (steg 192, 03.12.2026) the anglerfish the same way, from the net landings (g 0, gear garn in fiske.py) of boats under 11 m against
+// 300 kg (Møre's season: 321-403 kg in June-July, 310 in September; Helgeland 264-314 in June-September, Røstbanken–Malangsgrunnen 283 in
+// September, Vestfjorden 216, Vestlandet 343 in August). The north's winter months (12-20 kg a landing) are the cod nets' bycatch, as
+// the notes have it. A fish of the bottom along the whole coast (HI), so the rest of the main area keeps 0.3 and the neighbours 0.6
+const BREIF_AV = {sp:'breiflabb', g:0, ref:300, n:30, mo:0.1, nb:0.6, lo:0.3};
+// (T.g: the gear in the notes' code, gear × 6 + length group: 4 the pots, 0 the nets)
 function teineAv(T, c, H, fk){
   if (!T.t){ T.t = {}; T.lok = null; const D = fkaData(), o = D && D.sp && D.sp[T.sp];
     if (o){ const M = D.meta, ny = M.ny || 1, kg = {}, n = {}, nAll = {}, at = (code, m, cl) => { const h = code.slice(0, 2);
         kg[h] = kg[h] || new Float64Array(12); n[h] = n[h] || new Float64Array(12); nAll[h] = nAll[h] || new Float64Array(12);
-        for (let i = 0; i < cl.length; i += 3){ const g = Math.floor(cl[i] / 6), lg = cl[i] % 6; if (g !== 4) continue; nAll[h][m] += cl[i + 2]; if (lg === 0){ kg[h][m] += cl[i + 1]; n[h][m] += cl[i + 2]; } } };
+        for (let i = 0; i < cl.length; i += 3){ const g = Math.floor(cl[i] / 6), lg = cl[i] % 6; if (g !== (T.g == null ? 4 : T.g)) continue; nAll[h][m] += cl[i + 2]; if (lg === 0){ kg[h][m] += cl[i + 1]; n[h][m] += cl[i + 2]; } } };
       for (const [a, ms] of o.k) for (let m = 0; m < 12; m++) at(M.lok[a], m, ms[m]);
       for (const [a, ms] of o.h) for (let m = 0; m < 12; m++) at(M.hom[a], m, ms[m]);
       const s = X => { const Y = new Float64Array(12); for (let m = 0; m < 12; m++) Y[m] = X[m] + T.mo * (X[(m + 11) % 12] + X[(m + 1) % 12]); return Y; };
@@ -258,6 +264,7 @@ function krepsAv(c, H, fk){ return teineAv(KREPS_AV, c, H, fk); }
 function krepsHere(p){ return teineHere(KREPS_AV, p); }
 function hummerAv(c, H, fk){ return teineAv(HUMMER_AV, c, H, fk); }
 function hummerHere(p){ return teineHere(HUMMER_AV, p); }
+function breiflabbAv(c, H, fk){ return teineAv(BREIF_AV, c, H, fk); }
 function jigMakF(sp, p, H){ return sp === 'makrell' ? 1 / SPECIES.makrell.jig : jigHighF(sp, p, H) / 3; }
 function gearVertF(sp, key, p, H){
   const v = VERT[sp]; if (!v) return 1; const n = cellNight(lokOfCell(p), H).nt, zm = (v[0] + v[1]) / 2;

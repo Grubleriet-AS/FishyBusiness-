@@ -7,7 +7,7 @@ export default function (t){
   K.set('S', K.newState()); t.ok(K.fkBuild(), 'fiske.json leses');
   const S = K.get('S'), T = K.SPECIES.hummer;
   t.ok(T && T.shell && T.live && T.whole && T.tail && T.nomod, 'hummeren er et skalldyr som landes levende og rund, sist i ALLSP, uten 3D-modell');
-  t.eq(K.get('ALLSP').slice(-3), ['taskekrabbe', 'sjokreps', 'hummer'], 'hummeren sist i ALLSP, etter sjøkrepsen');
+  { const A = K.get('ALLSP'), i = A.indexOf('hummer'); t.eq(A.slice(i - 2, i + 1), ['taskekrabbe', 'sjokreps', 'hummer'], 'hummeren i ALLSP etter sjøkrepsen (og før breiflabben, steg 192)'); }
   t.ok(T.pm[9] > 340 && T.pm[10] > 330 && T.pm[11] > 320 && T.cls[0][1] <= Math.min(T.pm[9], T.pm[10], T.pm[11]), 'prisen i sesongen fra sedlene (oktober–desember 2025), gulvet ikke over den laveste');
   // the season (§ 8): 1 October 08:00 (06:00 UTC), to 30 November from Vestland south, to 31 December north of it
   const ARE = P(58.46, 8.78), EGE = P(58.45, 5.99), TRD = P(63.6, 9.3), FIN = P(70.98, 25.97);

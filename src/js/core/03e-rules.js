@@ -455,6 +455,16 @@ function rulesAt(q){
   if (sp === 'sjokreps' && (!gear || gear === 'teiner')){
     if (krepsAv(lokOfCell(p), H) > 0) add('ok', 'kr47', 'Sjøkreps: ingen kvote og ingen grense for antall teiner. Minstemål 13 cm fra pannehornet til halen; mindre kreps slippes ut. Teiner satt for sjøkreps skal ha rømmingshull lukket med bomullstråd (vedlegg 3c) og røktes minst hver sjuende dag.', 'Norway lobster: no quota and no limit on pots. Minimum size 13 cm from the rostrum to the tail; smaller ones are let go. Pots set for Norway lobster must have a release opening closed with cotton thread (annex 3c) and be tended at least every seventh day.', 'Høstingsforskriften §§ 18, 29 og 47', RU_HF);
   }
+  // (steg 192, 03.12.2026) the anglerfish in nets, read on Lovdata 03.12.2026 (høstingsforskriften, FOR-2021-12-23-3910): § 19 b, nets for
+  // anglerfish at least 360 mm mesh (the monkfish net, NETTY.breiflabb); § 18, tended at least every fourth day; § 22, at most 150 nets
+  // north of 62° N for anglerfish and halibut together, 500 in a direct fishery (over half anglerfish in each catch and landing), also
+  // south of 62° N; § 39, no nets for anglerfish north of 62° N from 20 December to 20 May (the monkfish net is stopped in gearRules), and
+  // § 44 lets 5 % of a net catch be anglerfish then; § 47 nr. 2, 60 cm with nets. No quota and no participation rule was found (no
+  // J-melding about anglerfish). Shown where the notes have it in nets (breiflabbAv over the year), for nets or with no gear asked
+  if ((!gear || gear === 'garn') && (!sp || sp === 'breiflabb') && teineHere(BREIF_AV, p)){
+    if (brfClosed(p, H)) add('warn', 'bf39', 'Fredningstid for breiflabb: breiflabbgarn kan ikke settes nord for 62° N fra 20. desember til og med 20. mai. I andre garn kan inntil 5 % av fangsten være breiflabb.', 'The anglerfish\'s closed season: monkfish nets may not be set north of 62° N from 20 December to 20 May. In other nets up to 5 % of the catch may be anglerfish.', 'Høstingsforskriften §§ 39 og 44', RU_HF);
+    else add('ok', 'bf19', 'Breiflabb: ingen kvote. Garn for breiflabb skal ha minst 360 mm maskevidde og røktes minst hver fjerde dag; høyst 150 garn nord for 62° N, eller 500 når over halvparten av fangsten er breiflabb. Minstemål 60 cm med garn; mindre breiflabb slippes ut.', 'Anglerfish: no quota. Nets for anglerfish must have a mesh of at least 360 mm and be tended at least every fourth day; at most 150 nets north of 62° N, or 500 when over half the catch is anglerfish. Minimum size 60 cm with nets; smaller ones are let go.', 'Høstingsforskriften §§ 18, 19, 22, 39 og 47', RU_HF);
+  }
   if ((sp === 'krabbe' || sp === 'taskekrabbe') && (!gear || gear === 'teiner')){
     // høstingsforskriften § 27 (H3a, read 06.11.2026): no vessel over 21.5 m with pots for king crab «eller annen krabbe» within 4 nm of the
     // baselines along the coast from Sweden to Russia, and none over 21.35 m within 6 nm in Finnmark from 1 November to 31 March (no

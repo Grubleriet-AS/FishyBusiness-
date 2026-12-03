@@ -734,7 +734,7 @@ function denSp(sp, q, H, T){
   const day = 0.75 + 0.5 * vn(H / 24 + p.x * 0.05, 300 + ALLSP.indexOf(sp));
   // the season and the place from the landing notes and the migrations (areaF, 03f-fiske.js), where the one table av and the skrei
   // pulse were the same from Lindesnes to Vardø until B2 (01.11.2026); the Greenland halibut and the king crab keep their own areas
-  let av = FK_SP[sp] ? fkAvail(sp, q, T) : sp === 'taskekrabbe' ? T[sp].av * taskeAv(q.c, H, T.fk) : sp === 'sjokreps' ? T[sp].av * krepsAv(q.c, H, T.fk) : sp === 'hummer' ? T[sp].av * hummerAv(q.c, H, T.fk) : T[sp].av;   // (the brown crab, the Norway lobster and the lobster by main area from the notes, MK2, S6, S4)
+  let av = FK_SP[sp] ? fkAvail(sp, q, T) : sp === 'taskekrabbe' ? T[sp].av * taskeAv(q.c, H, T.fk) : sp === 'sjokreps' ? T[sp].av * krepsAv(q.c, H, T.fk) : sp === 'hummer' ? T[sp].av * hummerAv(q.c, H, T.fk) : sp === 'breiflabb' ? T[sp].av * breiflabbAv(q.c, H, T.fk) : T[sp].av;   // (the brown crab, the Norway lobster, the lobster and the anglerfish by main area from the notes, MK2, S6, S4, steg 192)
   if (sp === 'uer' && !T.uerOpen) av *= 0.15;
   if (sp === 'krabbe') v *= kingArea(p); else if (!s.shell) v *= school(sp, p, H);   // (the brown crab's place is the notes', taskeAv, MK2)
   if (s.area) v *= AREAS[s.area](p, q.d, H, q.E);
