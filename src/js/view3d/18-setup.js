@@ -248,9 +248,14 @@
       if (GL2 && gl && !gl.isContextLost()){ let last = 0; try { localStorage.setItem(GL1_KEY, GL1_VER); last = +sessionStorage.getItem('dsb_gl1_reload') || 0; } catch (e2){}
         if (typeof cloudErr === 'function') cloudErr('3D WebGL 2 feilet, tar WebGL 1 · ' + stage + ': ' + String(e && e.message || e).slice(0, 160) + ' · ' + GPU, 'view3d init', String(e && e.stack || ''));
         if (Date.now() - last > 600000 && !/gl2/.test(location.hash)){ try { sessionStorage.setItem('dsb_gl1_reload', String(Date.now())); } catch (e2){} if (typeof save === 'function') save(); setTimeout(() => location.reload(), 300); } }
-      console.error(e); failed = true; failWhy = stage + ': ' + String(e && e.message || e).replace(/\s+/g, ' ').slice(0, 160) + (GPU ? ' · ' + GPU : '');
+      // a context lost while starting (klynge:87990057: Direct3D drivers that gave up on the middle sea's shaders) is not a fault here:
+      // the lost listener above sees it, marks the sea and the start goes again when the browser gives the context back. So no
+      // console.error (the error trap sent each one as a fault), and the player keeps the listener's words, not the shader's name
+      const lost = !!gl && gl.isContextLost(), why = stage + ': ' + String(e && e.message || e).replace(/\s+/g, ' ').slice(0, 160) + (GPU ? ' · ' + GPU : '');
+      if (!lost) console.error(e); failed = true;
+      failWhy = !lost ? why : failWhy || (stage === 'shadere' ? (S.lang === 'en' ? 'the graphics driver gave up while starting. Reload the page and the game tries a simpler sea' : 'grafikkdriveren ga opp under oppstarten. Last siden på nytt, så prøver spillet en enklere sjø') : (S.lang === 'en' ? 'the WebGL context was lost' : 'WebGL-konteksten ble mistet'));
       // to the cloud's error log with the GPU and its limits, so a phone it fails on can be looked into
-      if (typeof cloudErr === 'function'){ let lim = ''; try { lim = ['MAX_FRAGMENT_UNIFORM_VECTORS', 'MAX_VERTEX_UNIFORM_VECTORS', 'MAX_VARYING_VECTORS', 'MAX_VERTEX_TEXTURE_IMAGE_UNITS'].map(k => k.replace('MAX_', '').toLowerCase() + '=' + gl.getParameter(gl[k])).join(' '); } catch (e2){} cloudErr('3D ' + failWhy, 'view3d init', lim + '\n' + String(e && e.stack || '')); }
+      if (typeof cloudErr === 'function'){ let lim = ''; try { lim = ['MAX_FRAGMENT_UNIFORM_VECTORS', 'MAX_VERTEX_UNIFORM_VECTORS', 'MAX_VARYING_VECTORS', 'MAX_VERTEX_TEXTURE_IMAGE_UNITS'].map(k => k.replace('MAX_', '').toLowerCase() + '=' + gl.getParameter(gl[k])).join(' '); } catch (e2){} cloudErr('3D ' + why, 'view3d init', lim + '\n' + String(e && e.stack || '')); }
       return false;
     }
   }
