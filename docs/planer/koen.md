@@ -24,7 +24,7 @@ Spillet er live. Porten for de første brukerne og lanseringslinja er arkivert (
 ## Øktene som kjører
 
 - `ccr-5e1ba2f4-pusvyd` (Jonas' økt 03.12.2026): steg 192 breiflabb i garna. Eier `core/02-species-gear.js`, `core/03f-fiske.js`, `core/10-gear.js` (`SELQ`), `core/03e-rules.js`, `core/12-heat.js`, `core/09f-merker.js`, `ui/06f-fishguide.js`, `tools/npc/fiske.py`, ny `tests/garnkal.py`, `tests/sormaal.py`, ny cheat_sp-migrering; én linje i `ui/phone/07-patch.js`.
-- `ccr-5e1ba2f4-pusvyd` (Jonas' økt 03.12.2026): steg 187 DTM D3, detaljkartet i 3D. Eier `view3d/17-draw.js` (`DTMP`, `dtmLoad` og dtm-vinduet), `terFS` i `view3d/01-shaders.js`, ny `tests/dtmshot.py`.
+- `ccr-5e1ba2f4-pusvyd` (Jonas' økt 03.12.2026): steg 187 DTM D3, detaljkartet i 3D. Eier `view3d/17-draw.js` (dtm-vinduet), `terFS` i `view3d/01-shaders.js`, `mapBlockWarm`/`mapDecodeOff` i `core/01b-mapdata.js`, `dtmStep`-kallet i `view3d/04-vec-packs.js`, `dtmWin` i `view3d/25-controls.js`, `tests/dtmtest.py`, ny `tests/dtmshot.py`.
 - `ccr-013bxxie-121` (Jonas' økt 16.11.2026): steg 121 FB3, føttene i gange. Eier `src/js/deckcrew.js`, `src/js/view3d/08-plants.js` (`drawWorker` og sjøbein-hjelperne over den), i `src/js/view3d/20-trawl-seine.js` bare `drawDeckCrew` og `npcCrewDraw`, `tests/crewwalk.py`, `tests/sjobein.py`, ny `tests/unit/fotgli.test.mjs` og ny `tests/fotgli.py`. Ikke `ui/phone/07-patch.js` (118 eier den; patchnotatet står i raden).
 
 
