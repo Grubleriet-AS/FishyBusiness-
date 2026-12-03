@@ -2248,6 +2248,18 @@ Kappløpet Lindesnes–Nordkapp, the core (KL1, steg 116a; docs/planer/kapplop.m
   - 379 `lopTaskEnd(m, ok, how)`
   - 399 `lopLegClose(r, j)`
 
+## `src/js/core/09q-poker.js` (169 linjer)
+
+The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas 02.12.2026 V1 C «Alle, spillkroner», V2 B «Ingen tak»)
+
+- **1** The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas 02.12.2026 V1 C «Alle, spillkroner», V2 B «Ingen tak»)
+- **18** the ranking: the best five of five to seven cards as one number, higher better
+- **44** the deck
+- **46** the pots: what each put in (folded or not) as a main pot and side pots, each with the seats that can win it
+- **55** a hand
+- **130** the strength of a hand: the share it wins against n hands not seen, on the cards still to come
+- **142** the NPCs
+
 ## `src/js/core/11-route.js` (755 linjer)
 
 ---------- Autonav (once «Følg leia»): a route along the fairway ----------
@@ -3320,12 +3332,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1941 linjer)
+## `src/js/ui/phone/07-patch.js` (1944 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1929 `patch()`
+  - 1932 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3833,24 +3845,25 @@ actions
 
 - **1** fishing by hand: jig, strike on the bite, reel without snapping the line
 
-## `src/js/ui/09b-pub.js` (682 linjer)
+## `src/js/ui/09b-pub.js` (753 linjer)
 
 ---------- the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026) ----------
 
 - **1** the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026)
-- **15** the model: the GLB as it is (positions as 16-bit, colours as bytes), straight into the GPU
-- **100** matrices (column-major)
-- **112** a frame
-- **159** the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
-- **204** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
-- **442** what can be tapped
-- **469** the panels
-- **527** the bartender: the evening's talk in the place's dialect, and a round for the crew
-- **552** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
-- **600** the notice board: Kystposten, the week's best, the trips
-- **611** the round table: the hands looking for a berth (the crew exchange)
-- **618** the top bar
-- **632** open and close
+- **18** the model: the GLB as it is (positions as 16-bit, colours as bytes), straight into the GPU
+- **103** matrices (column-major)
+- **115** a frame
+- **164** the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
+- **180** the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table
+- **273** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
+- **511** what can be tapped
+- **539** the panels
+- **598** the bartender: the evening's talk in the place's dialect, and a round for the crew
+- **623** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
+- **671** the notice board: Kystposten, the week's best, the trips
+- **682** the round table: the hands looking for a berth (the crew exchange)
+- **689** the top bar
+- **703** open and close
 
 ## `src/js/ui/09c-naust3d.js` (304 linjer)
 
@@ -3874,6 +3887,16 @@ actions
 - **76** the club's notice board: fixed lines, never free text (F2, 20261030160000_lag_board.sql)
 - **158** the week's quiz: five questions from the bank, the same for everyone in a game week
 - **219** the pub's chat (Jonas 03.12.2026: «Tenker puben må ha en fysisk chat der spillere kan snakke sammen», «Fritekst nå»;
+
+## `src/js/ui/09d-poker.js` (253 linjer)
+
+---------- the card table in the pub: Texas hold'em against the bygd's card players (Puben 2 P3, steg 194; docs/planer/puben-2.md) ----------
+
+- **1** the card table in the pub: Texas hold'em against the bygd's card players (Puben 2 P3, steg 194; docs/planer/puben-2.md)
+- **53** the money
+- **73** a hand
+- **124** sitting down and getting up
+- **173** the screen: the two at the top, her cards and the buttons at the bottom (in the thumb's reach), all 48 px or more
 
 ## `src/js/ui/10-rod-acts.js` (113 linjer)
 
