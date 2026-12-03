@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['pub-folk2-031226', '03.12.2026', 'Nye folk i puben', 'New people in the pub', [
+       ['Bartenderen, stamgjestene og de andre i puben har fått de nye figurene. De puster, ser seg rundt og kikker bort på deg av og til. De andre spillerne i puben har sitt eget utseende fra garderoben.', 'The bartender, the regulars and the others in the pub have the new figures. They breathe, look around and now and then glance at you. The other players in the pub wear their own look from the wardrobe.']
+    ]],
     ['pub-prat-031226', '03.12.2026', 'Praten i puben', 'Chat in the pub', [
        ['Puben har fått en prat. Trykk 💬 for å skrive til de andre i puben. Det du skriver, vises som en boble over figuren din for dem som sitter der.', 'The pub has a chat. Tap 💬 to write to the others in the pub. What you write shows as a bubble over your figure for those sitting there.'],
        ['Trykk ⚑ ved en melding for å rapportere den eller blokkere den som skrev. Del aldri telefonnummer eller brukernavn i andre apper.', 'Tap ⚑ by a message to report it or block whoever wrote it. Never share phone numbers or handles in other apps.']
