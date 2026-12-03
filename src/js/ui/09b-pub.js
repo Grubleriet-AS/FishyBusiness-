@@ -131,6 +131,7 @@ const PUB3 = (() => {
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
     if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); ASP = w / Math.max(1, h); FY = fovY(ASP) * cam.fov;
+    if (seatEye && (ASP < 1) !== PKC.wasTall) sit(true);   // (the screen turned while she sits at the cards)
     const E = EYE() || [0, 1.5, -5.3]; VP = mul(persp(FY, ASP, 0.04, 90), viewM(E));
     // the fire flickers: a few beating waves and a drifting noise
     flick += ((1 + 0.13 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 13.7 + 1.3) + 0.05 * Math.sin(t * 23.1 + 0.4) + (Math.random() - 0.5) * 0.12) - flick) * Math.min(1, dt * 12);
@@ -182,15 +183,17 @@ const PUB3 = (() => {
   // over a real one, 63 by 88, so its rank reads on a phone from the chair), lying 6 mm over the table (over the bake's loose cards at
   // 742-746 mm), all turned to be read from her chair: the board across the middle, each hand 0.27 m out towards its chair.
   const PK_SEAT = 1;
-  const PKC = {eye:1.42, in:-0.18, low:0.02, top:0.74, z:0.75, w:0.072, h:0.1, gap:0.078, bx:-0.06, by:0.04, hand:0.31, pair:0.042, ang:{me:Math.PI / 2 + 0.3, cards0:0.3, cards1:Math.PI + 0.3}};
+  const PKC = {eye:1.42, in:-0.18, low:0.02, tall:{eye:1.58, in:-0.5, low:0.04}, wasTall:null, top:0.74, z:0.75, w:0.072, h:0.1, gap:0.078, bx:-0.06, by:0.04, hand:0.31, pair:0.042, ang:{me:Math.PI / 2 + 0.3, cards0:0.3, cards1:Math.PI + 0.3}};
   // sit down (true) or get up (false): the eye over her chair, leaning in a little, looking at the table
   function sit(v){
     if (!P) return;
     if (!v){ if (seatEye){ seatEye = null; turnTo('cards', 0.2); } return; }
     const s = SEATS[PK_SEAT], sp = (P.A.spots || []).find(q => q[0] === 'cards'); if (!sp) return;
     const c = sp[1], sx = s[0], sz = -s[1], dx = c[0] - sx, dz = c[2] - sz, len = Math.hypot(dx, dz) || 1;
-    seatEye = [sx + dx / len * PKC.in, PKC.eye, sz + dz / len * PKC.in];
-    cam.yaw = Math.atan2(-dx, -dz); cam.pitch = Math.atan2(PKC.top - PKC.eye, len - PKC.in) - PKC.low; cam.fov = 1;
+    // (in portrait the eye stands farther back and higher, so both the others' heads are in the narrower picture; turned, it moves)
+    const tall = cv.clientHeight > cv.clientWidth, K = tall ? PKC.tall : PKC; PKC.wasTall = tall;
+    seatEye = [sx + dx / len * K.in, K.eye, sz + dz / len * K.in];
+    cam.yaw = Math.atan2(-dx, -dz); cam.pitch = Math.atan2(PKC.top - K.eye, len - K.in) - K.low; cam.fov = 1;
     for (const [id, k] of [...PL.seat]) if (k === PK_SEAT) PL.seat.delete(id);
   }
   // the card faces: one canvas of 13 × 4 faces and the back (cell 13 of the first row), drawn once

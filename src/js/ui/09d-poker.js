@@ -181,9 +181,10 @@ const PKR = (() => {
   function tag(id){
     const st = pkS(), H = T.H, k = T.order ? T.order.indexOf(id) : -1, inH = H && k >= 0;
     const stack = inH ? H.stacks[k] : id === ME ? T.stack : st[id], q = T.last && T.last[id], turn = inH && !H.done && H.toAct === k;
-    const say = !inH && id !== ME && st[id] <= 0 ? L('tom for i kveld', 'out for tonight') : inH && H.folded[k] ? L('kastet', 'folded') : q ? L(SAY[q.t][0], SAY[q.t][1]) + (q.t === 'raise' || q.t === 'call' || q.t === 'sb' || q.t === 'bb' ? ' ' + kr(q.x) : '') : '';
+    const won = inH && H.done && H.won[k] - H.total[k] > 0;
+    const say = won ? L('vinner ', 'wins ') + kr(H.won[k]) + (H.show ? ', ' + clsName(H.score[k]).toLowerCase() : '') : !inH && id !== ME && st[id] <= 0 ? L('tom for i kveld', 'out for tonight') : inH && H.folded[k] ? L('kastet', 'folded') : q ? L(SAY[q.t][0], SAY[q.t][1]) + (q.t === 'raise' || q.t === 'call' || q.t === 'sb' || q.t === 'bb' ? ' ' + kr(q.x) : '') : '';
     const show = inH && H.done && H.show && !H.folded[k] && id !== ME ? '<span class="pk-hc">' + H.holes[k].map(c => cardHtml(c)).join('') + '</span>' : '';
-    return '<div class="pk-tag' + (turn ? ' turn' : '') + (inH && H.dealer === k ? ' btn' : '') + '" data-id="' + id + '"><b>' + esc(nameOf(id)) + (inH && H.dealer === k ? ' <em>D</em>' : '') + '</b><small>' + esc(kr(stack)) + '</small>' + (say ? '<i>' + esc(say) + '</i>' : '') + show + '</div>';
+    return '<div class="pk-tag' + (turn ? ' turn' : '') + (won ? ' won' : '') + (inH && H.dealer === k ? ' btn' : '') + '" data-id="' + id + '"><b>' + esc(nameOf(id)) + (inH && H.dealer === k ? ' <em>D</em>' : '') + '</b><small>' + esc(kr(stack)) + '</small>' + (say ? '<i>' + esc(say) + '</i>' : '') + show + '</div>';
   }
   function render(){
     if (!el || el.hidden) return; const b = el.querySelector('.pk-bot'), top = el.querySelector('.pk-top');
@@ -213,7 +214,7 @@ const PKR = (() => {
     if (H.done) acts = '<div class="pk-act"><button data-k="up">' + L('Reis deg', 'Get up') + '</button><button data-k="next" class="pri">' + L('Neste hånd', 'Next hand') + '</button></div>';
     else if (turn){
       const rt = g.canRaise && T.order.length > 1 ? raiseTo(T.size) : 0, canR = rt > H.curBet;
-      acts = (canR ? '<div class="pk-size">' + [['half', L('½ pott', '½ pot')], ['pot', L('Pott', 'Pot')], ['all', L('Alt inn', 'All in')]].map(([k, t]) => '<button data-k="size:' + k + '"' + (T.size === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' : '') +
+      acts = (canR ? '<div class="pk-size"><span>' + L('Høyn med', 'Raise by') + '</span>' + [['half', L('½ pott', '½ pot')], ['pot', L('Pott', 'Pot')], ['all', L('Alt inn', 'All in')]].map(([k, t]) => '<button data-k="size:' + k + '"' + (T.size === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' : '') +
         '<div class="pk-act"><button data-k="fold" class="bad"' + (g.canCheck ? ' disabled' : '') + '>' + L('Kast', 'Fold') + '</button>' +
         (g.canCheck ? '<button data-k="check">' + L('Sjekk', 'Check') + '</button>' : '<button data-k="call">' + (g.call >= H.stacks[me] ? L('Syn, alt inn', 'Call, all in') : L('Syn', 'Call')) + ' <small>' + esc(kr(g.call)) + '</small></button>') +
         (canR ? '<button data-k="raise" class="pri">' + (rt >= g.maxTo ? L('Alt inn', 'All in') : H.curBet ? L('Høyn til', 'Raise to') : L('By', 'Bet')) + ' <small>' + esc(kr(rt)) + '</small></button>' : '') + '</div>';
