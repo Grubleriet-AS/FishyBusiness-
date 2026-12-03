@@ -10,7 +10,7 @@ const PUB3 = (() => {
   const L = (no, en) => S.lang === 'no' ? no : en, esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
   let el = null, cv = null, gl = null, P = null, on = false, raf = 0, failed = false;
   const cam = {yaw:0, pitch:-0.06, fov:1.0}, WH = {a:0, from:0, to:0, t0:0, dur:4.2, busy:false, done:null};
-  let panelKey = null, tLast = 0, flick = 1, drag = null;
+  let panelKey = null, tLast = 0, flick = 1, drag = null, clk = null;   // (clk: the clock held by a test, s; the frames then go by it, not by the screen's)
 
   // ---------- the model: the GLB as it is (positions as 16-bit, colours as bytes), straight into the GPU ----------
   function parse(b64){
@@ -92,7 +92,7 @@ const PUB3 = (() => {
       const pr = prog(VS, FS), pt = prog(VT, FT), M = load(); if (!M) throw new Error('no model');
       P = Object.assign(M, {pr, pt, sq:signQuad(M.A), stex:null, sname:''});
       try { P.pf = prog(VF, FS, ['aP', 'aC', 'aN']); } catch (e){ P.pf = null; console.error('pub folk', e); }   // (without it the room as before)
-      PL.mesh.clear(); PL.seat.clear();
+      PL.seat.clear(); fkInit();
       return true;
     } catch (e){ failed = true; gl = null; console.error('pub 3d', e); return false; }   // (the error trap sends it: the page falls back to the flat picture)
   }
@@ -121,7 +121,7 @@ const PUB3 = (() => {
   }
   function frame(now){
     raf = on ? requestAnimationFrame(frame) : 0; if (!on || !gl || document.hidden) return;
-    const t = now / 1000, dt = Math.min(0.1, t - (tLast || t)); tLast = t; if (dt > 0){ PFT.sum += dt; PFT.n++; }
+    const t = clk != null ? clk : now / 1000, dt = Math.min(0.1, t - (tLast || t)); tLast = t; if (dt > 0){ PFT.sum += dt; PFT.n++; }
     // the canvas at the screen's size (at most 2 pixels a point)
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
     if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
@@ -138,7 +138,7 @@ const PUB3 = (() => {
     const R = P.parts.room, W = P.parts.wheel, Gp = P.parts.glass;
     drawPart(R, TS(R.t, R.s), 1);
     if (W){ const c = P.A.wheel.c; drawPart(W, mul(mul(TS(c, [1, 1, 1]), RZ(-WH.a)), TS(W.t, W.s)), 1); }
-    drawPlayers();
+    fkDraw(t, dt);
     // the name board, then the glass
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     if (Gp) drawPart(Gp, TS(Gp.t, Gp.s), 0.1);
@@ -161,7 +161,7 @@ const PUB3 = (() => {
   // chair at the cards, the fiskarlag's benches, the fourth chair at the crew's table. A player keeps the seat she got while she stays;
   // a new one takes the first that is free. At most eight are drawn (nine seats). The name is the one the database gives with her boat
   // (pos_world: the player's name as the leaderboards, never free text), and with none yet only the figure stands there.
-  const PL = {ids:[], seat:new Map(), mesh:new Map(), lab:new Map(), who:new Map(), cap:0, slow:0};
+  const PL = {ids:[], seat:new Map(), lab:new Map(), who:new Map(), cap:0, slow:0};
   const SEATS = (() => {
     const out = [[-1.2, 5.53, 0.81, 0]];   // the stool: facing the bar
     const at = (cx, cy, r, a, z) => { const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a); return [x, y, z, Math.atan2(-(cx - x), cy - y)]; };
@@ -176,7 +176,11 @@ const PUB3 = (() => {
   const PL_MAX = 8;
   function playersCap(){
     if (!PL.cap){ let q = null; try { q = typeof G3 !== 'undefined' && G3.quality ? G3.quality() : null; } catch (e){ q = null; } PL.cap = q && q.lvl === 0 ? 3 : q && q.lvl === 1 ? 5 : PL_MAX; }
-    if (PL.ids.length && PFT.n >= 20){ PL.slow = PFT.sum / PFT.n > 1 / 28 ? PL.slow + 1 : 0; if (PL.slow >= 3 && PL.cap > 2){ PL.cap = Math.max(2, PL.cap - 2); PL.slow = 0; } }
+    // (Puben 2 P1: the first step down on a slow device is today's figure for everyone in the room, then fewer players; «#pubfolk=» holds the figure)
+    // (counted over half a second or more, not 20 frames: a device under 20 frames a second never stepped down before, 03.12.2026)
+    if (PFT.n && PFT.sum >= 0.5) FK.fps = PFT.n / PFT.sum;
+    if (FK.figs.size && PFT.n && PFT.sum >= 0.5){ PL.slow = PFT.sum / PFT.n > 1 / FOLK.SLOW[0] ? PL.slow + 1 : 0;
+      if (PL.slow >= FOLK.SLOW[1]){ PL.slow = 0; if (FK.mode === 'f2' && !fkPin()) FK.down = 1; else if (PL.ids.length && PL.cap > 2) PL.cap = Math.max(2, PL.cap - 2); } }
     PFT.sum = 0; PFT.n = 0;
     return PL.cap;
   }
@@ -195,43 +199,196 @@ const PUB3 = (() => {
     if (!look && typeof lookFromSeed === 'function'){ const r = lookRng(lookHash('pub|' + id)); look = lookFromSeed('pub|' + id, r() < 0.3 ? 'f' : 'm', 25 + Math.floor(r() * 35), 'quay'); }
     return {user:q && q.user ? peerName(q.user).slice(0, 20) : '', boat:q && q.boat ? peerName(q.boat) : '', look, lk:q && q.lk || ''};
   }
-  // her figure in the room's frame: built once for her look and seat, turned and moved on the CPU into one buffer
-  function playerMesh(id, k, who){
-    const key = k + '|' + (who.lk || 'seed'), old = PL.mesh.get(id); if (old && old.key === key) return old;
-    if (old) for (const b of old.b) gl.deleteBuffer(b);
+  // ---------- the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2») ----------
+  // The bartender, the two regulars, the three at the crew's table and the two at cards are where pub.py put them (its anchors 'folk';
+  // since 03.12.2026 the room is baked without them, with the soft dark patch each casts), and the other players on the free seats (P2).
+  // Each is a Folk 2 figure (folk2.b64) with its own look, skinned in this canvas as the wardrobe does it (figpose.js figGL), and posed
+  // every frame from where its hips, feet and hands are (figpose.js figFromJoints: two-link IK, rule 1 and 3 of «Arkitekturen for
+  // bevegelsen», docs/planer/folk-2.md). The hands stay where they rest on the bar or the table and the feet where they stand (rule 5);
+  // over them the chest breathes, the bartender shifts his weight, and the head turns on a spring solved in closed form (rule 9), now
+  // and then to the player. Without Folk 2 (the file not in yet, «#folk1», a local build without «#folk2»), or on a device that cannot
+  // carry it, today's figure (vessel3d.js figureVB) sits in the same place, built once; «#pubfolk=f2» or «=vb» holds either.
+  // The setup (rule 6: every number here, none inside the reckoning), in metres and degrees in the figure's frame (x right, y up, z back):
+  const FOLK = {
+    S:typeof WK_S === 'number' ? WK_S : 0.95,   // the figures' size: the people's on board (vessel3d.js WK_S), as P2's players were
+    HIP:0.1,                                    // the hip joints over the seat (pub.py person)
+    BREATH:[0.24, 1.4],                         // the chest's rise: Hz, degrees forward and back
+    SWAY:[0.09, 0.012],                         // the one standing shifts his weight: Hz, the hips to the side (m)
+    LEAN:{seat:9, stand:3, hips:6},             // the chest forward over the table or the bar, the pelvis rolled back on the seat (deg)
+    LEG:{knee:[0.13, 0.3, 0.44], foot:[0.14, 0.40, 0.5]},   // seated: the knee's side (out, up from the hips, forward), the ankle (out, forward on a rail, forward on the floor)
+    ELBOW:[0.4, 0.1, 0.25],                     // the elbow's side: out, under the middle of shoulder and hand, back
+    LOOK:{hz:0.9, zeta:0.8, max:65, every:[3.5, 9], me:0.45, wander:40, down:[12, 6]},   // the head's spring (Hz, damping), how far it turns (deg), a new glance every 3.5-9 s, the share at the player, how far it looks round otherwise, down at the table or the bar (seated, standing)
+    STOOL:{foot:0.22, hands:[[-0.16, 1.11, -0.45], [0.16, 1.11, -0.42]]},   // a player on a stool: the feet on the rail, the hands on the bar
+    TABLE:{foot:0, hands:[[-0.15, 0.77, -0.38], [0.16, 0.77, -0.37]]},      // on a chair or a bench: the hands on the table
+    LIGHT:{k:0.03, amb:0.3, top:1.6, warm:[1.0, 0.74, 0.46], fire:[1.0, 0.5, 0.18], amc:[1.0, 0.85, 0.68]},   // the bake's lamps to light: brightness a watt at 1 m, what the room gives from all round, the colours
+    SLOW:[28, 3],                               // slower than 28 frames a second for 3 s in a row: a step down
+    // the people's looks from the wardrobe's parts (core/09i-look.js lookFromSeed): sex, age, and the bartender's sweater
+    LOOKS:{bartender:['m', 46, 'sweater', 0], regular1:['m', 63], regular2:['m', 56], crew0:['m', 24], crew1:['f', 31], crew2:['m', 38], cards0:['m', 69], cards1:['m', 58]}
+  };
+  const FK = {mode:'', prog:null, pal:0, maxV:0, figs:new Map(), grip:{}, down:0, ms:0, fps:0, tris:0, draws:0};
+  const fkPin = () => { const m = /pubfolk=(f2|vb)/.exec(location.hash || ''); return m ? m[1] : null; };
+  const fkF2ok = () => typeof FOLK2 !== 'undefined' && FOLK2 && typeof glbHas === 'function' && glbHas('folk2') && typeof figMesh === 'function' && !!FK.prog;
+  // which figure the room takes: Folk 2 where it can, today's on a device stepped down (the 3D view's lowest level, or slow frames here)
+  function fkWant(){
+    const pin = fkPin(); if (pin) return pin === 'f2' && fkF2ok() ? 'f2' : 'vb';
+    if (FK.down || !fkF2ok()) return 'vb';
+    let q = null; try { q = typeof G3 !== 'undefined' && G3.quality ? G3.quality() : null; } catch (e){ q = null; }
+    return q && q.lvl === 0 ? 'vb' : 'f2';
+  }
+  // the new figure's vertex shader: bent by its bones, turned to its heading and moved to its place (uO: x, y, z, size; uH: cos, sin),
+  // lit by the two lamps of the bake nearest it and the fire (uL: x, y, z, brightness), as the room's colours are. The pixels are the
+  // room's (FS: its dither, under 53 at every step for a 16-bit mediump)
+  const f3 = a => a.map(v => v.toFixed(3)).join(',');
+  const VS2 = nb => figGL(nb) + 'attribute vec3 aP;attribute vec3 aN;attribute vec4 aC;uniform mat4 uVP;uniform vec4 uO;uniform vec2 uH;uniform vec4 uL[3];uniform float uK;varying vec3 vC;' +
+    'vec3 turn(vec3 v){return vec3(v.x*uH.x+v.z*uH.y,v.y,-v.x*uH.y+v.z*uH.x);}' +
+    'float lamp(vec4 L,vec3 w,vec3 n){vec3 d=L.xyz-w;float r2=dot(d,d);return max(dot(n,d)*inversesqrt(r2),0.0)*L.w/(1.0+r2);}' +
+    'void main(){vec3 w=turn(figP(aP)*uO.w)+uO.xyz,n=normalize(turn(figN(aN)));' +
+    'vec3 l=' + FOLK.LIGHT.amb.toFixed(3) + '*vec3(' + f3(FOLK.LIGHT.amc) + ')+(lamp(uL[0],w,n)+lamp(uL[1],w,n))*vec3(' + f3(FOLK.LIGHT.warm) + ')+lamp(uL[2],w,n)*vec3(' + f3(FOLK.LIGHT.fire) + ');' +
+    // (a soft shoulder, as the bake's tone: 1 stays 1, right under a lamp no more than the shoulder's top)
+    'vC=aC.rgb*l*' + FOLK.LIGHT.top.toFixed(3) + '/(' + (FOLK.LIGHT.top - 1).toFixed(3) + '+l)*uK;' +
+    'gl_Position=uVP*vec4(w,1.0);}';
+  function fkInit(){
+    FK.figs.clear(); FK.mode = ''; FK.prog = null; FK.grip = {};
+    if (typeof figGL !== 'function' || typeof figPalette !== 'function') return;
+    try {
+      FK.maxV = gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS) || 128; const m = /folk2pal=(\d+)/.exec(location.hash || '');
+      FK.pal = m ? Math.max(12, Math.min(FIG_BONES, +m[1])) : figPalette(FK.maxV, 12);   // (uVP, uO, uH, uL and uK: 10 vectors)
+      FK.prog = prog(VS2(FK.pal), FS, ['aP', 'aC', 'aN', 'aJ', 'aW']);
+    } catch (e){ FK.prog = null; console.error('pub folk2', e); }   // (without it today's figures)
+  }
+  // a damped spring towards x1 over dt, solved in closed form (rule 9: stable at one frame a second and true to time): s = {x, v}
+  function spring(s, x1, dt, hz, z){
+    const w = 2 * Math.PI * hz, wd = w * Math.sqrt(1 - z * z), x0 = s.x - x1, e = Math.exp(-z * w * dt), c = Math.cos(wd * dt), sn = Math.sin(wd * dt), v0 = s.v;
+    s.x = x1 + e * (x0 * c + (v0 + z * w * x0) / wd * sn); s.v = e * (v0 * c - (z * w * v0 + w * w * x0) / wd * sn); return s.x;
+  }
+  // one of the bygd's people: its look from the wardrobe's parts, the hat as the bake had it
+  function fkLook(f){
+    const d = FOLK.LOOKS[f.id] || ['m', 40], L = lookFromSeed('pub|' + f.id, d[0], d[1], 'sea');
+    L.ht = f.hat || 'none'; if (d[2]) L.tp = d[2]; if (d[3] != null) L.tk = d[3];
+    return lookClean(L);
+  }
+  // who is in the room: the bygd's people and the players on their seats (once a second, from tick)
+  function fkSync(){
+    if (!P) return; const want = new Map();
+    for (const f of P.A.folk || []) want.set('n:' + f.id, {kind:'npc', id:f.id, p:f.p, h:f.h, seat:f.seat, foot:f.foot || 0, hands:f.hands, look:null, lk:'npc', src:f});
+    for (const id of PL.ids){
+      const k = PL.seat.get(id), who = PL.who.get(id), s = SEATS[k]; if (!who || !s) continue; const st = s[2] > 0.7 ? FOLK.STOOL : FOLK.TABLE;
+      want.set('p:' + id, {kind:'pl', id, p:[s[0], 0, -s[1]], h:s[3], seat:s[2], foot:st.foot, hands:st.hands, look:who.look, lk:k + '|' + (who.lk || 'seed')});
+    }
+    for (const [k, f] of FK.figs){ const w = want.get(k); if (!w || w.lk !== f.lk){ fkFree(f); FK.figs.delete(k); } }
+    for (const [k, w] of want) if (!FK.figs.has(k)) FK.figs.set(k, fkNew(w));
+    const m = fkWant(); if (m !== FK.mode){ for (const f of FK.figs.values()) fkFree(f); FK.mode = m; }
+  }
+  function fkNew(w){
+    if (w.kind === 'npc') w.look = fkLook(w.src);
+    const c = Math.cos(w.h), s = Math.sin(w.h), r = lookRng(lookHash('pubfolk|' + w.id)), sit = w.seat != null, mid = [w.p[0], sit ? w.seat + 0.5 : 1.2, w.p[2]];
+    // the two lamps of the bake that light it most (from its chest), and the fire (the last), as [x, y, z, brightness]
+    const Ls = (P.A.lamps || []).slice(0, -1).map(q => ({q, k:q[3] / (1 + (q[0] - mid[0]) ** 2 + (q[1] - mid[1]) ** 2 + (q[2] - mid[2]) ** 2)})).sort((a, b) => b.k - a.k).slice(0, 2).map(o => o.q);
+    const fire = (P.A.lamps || []).slice(-1)[0];
+    const uL = new Float32Array(12); [Ls[0], Ls[1], fire].forEach((q, i) => { if (q){ uL.set([q[0], q[1], q[2], q[3] * FOLK.LIGHT.k], i * 4); } });
+    return Object.assign(w, {c, s, sit, ph:r() * 6.28, rng:r, uL, fireW:fire ? fire[3] * FOLK.LIGHT.k : 0, yaw:{x:0, v:0}, pitch:{x:0, v:0}, tgt:[0, 0], next:0, gpu:null, head:[w.p[0], (sit ? w.seat + 0.95 : 1.85), w.p[2]]});
+  }
+  function fkFree(f){ if (f.gpu && gl){ for (const b of f.gpu.bufs) gl.deleteBuffer(b); } f.gpu = null; }
+  const fkUp = a => { const o = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); return o; };
+  // the figure's buffers for the room's mode: Folk 2's draw calls (figDraws) with its skeleton, or today's figure built once in place
+  function fkBuild(f){
+    if (FK.mode === 'f2'){
+      // (bare hands indoors: no work gloves at the bar)
+      const M = figMesh(f.look, {bare:true}); if (!M || !M.cnt) return null; const sk = figSkelOf(M.sex); if (!sk) return null;
+      if (!FK.grip[M.sex]) FK.grip[M.sex] = figGrip(glbLoad('folk2').ex, M.sex, 'relax', {});
+      const draws = figDraws(M, FK.pal).map(D => ({pb:fkUp(D.p), nb:fkUp(D.n), cb:fkUp(D.c), jb:fkUp(D.j), wb:fkUp(D.w), cnt:D.cnt, bones:D.bones}));
+      return {f2:true, sk, LN:figLens(sk), grip:FK.grip[M.sex], draws, bufs:[].concat(...draws.map(d => [d.pb, d.nb, d.cb, d.jb, d.wb])), tris:M.cnt / 3};
+    }
     if (typeof VB !== 'function' || typeof figureVB !== 'function' || (typeof glbHas === 'function' && !glbHas('worker'))) return null;
-    const B = VB(); figureVB(B, 0, 0, 0, true, null, who.look);
-    const [sx, sy, sz, h] = SEATS[k], c = Math.cos(h), sn = Math.sin(h), n = B.p.length / 3, p = new Float32Array(n * 3), nn = new Float32Array(n * 3);
+    // (today's figure: seated with its hips 0.46 over its feet, so lifted to put them at the seat's; the hands where Folk 2's rest)
+    const y0 = f.sit ? f.seat + FOLK.HIP - 0.46 : 0, B = VB(); figureVB(B, 0, 0, 0, f.sit, f.hands.map(h => [h[0], h[1] - y0, h[2]]), f.look);
+    const n = B.p.length / 3, p = new Float32Array(n * 3), nn = new Float32Array(n * 3), c = f.c, s = f.s;
     // (the figure faces -z; turned by h about the up axis, so pub.py's heading h faces the same way: x' = x c + z s, z' = -x s + z c)
     for (let i = 0; i < n; i++){
       const x = B.p[i * 3], y = B.p[i * 3 + 1], z = B.p[i * 3 + 2], a = B.n[i * 3], b = B.n[i * 3 + 1], d = B.n[i * 3 + 2];
-      p[i * 3] = sx + x * c + z * sn; p[i * 3 + 1] = sz - 0.36 + y; p[i * 3 + 2] = -sy - x * sn + z * c;   // (seated: the hips 0.46 over the feet's level, pub.py's 0.1 over the seat)
-      nn[i * 3] = a * c + d * sn; nn[i * 3 + 1] = b; nn[i * 3 + 2] = -a * sn + d * c;
+      p[i * 3] = f.p[0] + x * c + z * s; p[i * 3 + 1] = y0 + y; p[i * 3 + 2] = f.p[2] - x * s + z * c;
+      nn[i * 3] = a * c + d * s; nn[i * 3 + 1] = b; nn[i * 3 + 2] = -a * s + d * c;
     }
-    const up = a => { const o = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, o); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW); return o; };
-    const M = {key, n, b:[up(p), up(new Float32Array(B.c)), up(nn)], head:[sx, sz + 1.05, -sy]};
-    PL.mesh.set(id, M); return M;
+    const bufs = [fkUp(p), fkUp(new Float32Array(B.c)), fkUp(nn)];
+    return {f2:false, n, bufs, tris:n / 3};
   }
-  function drawPlayers(){
-    for (const [id, M] of PL.mesh) if (!PL.seat.has(id)){ for (const b of M.b) gl.deleteBuffer(b); PL.mesh.delete(id); }
-    if (!P.pf || !PL.ids.length) return;
-    const f = P.pf; gl.useProgram(f.p); gl.uniformMatrix4fv(f.u.uVP, false, VP); gl.uniform1f(f.u.uK, 0.86 + 0.08 * flick); gl.uniform1f(f.u.uA, 1);
-    gl.enableVertexAttribArray(2);
-    for (const id of PL.ids){
-      const who = PL.who.get(id); if (!who) continue; const M = playerMesh(id, PL.seat.get(id), who); if (!M) continue;
-      gl.bindBuffer(gl.ARRAY_BUFFER, M.b[0]); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, M.b[1]); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, M.b[2]); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
-      gl.drawArrays(gl.TRIANGLES, 0, M.n);
+  // the joints of a figure this frame (figFromJoints's J, in the figure's units: metres / FOLK.S), with its head on the spring
+  function fkJoints(f, t, dt){
+    const g = f.gpu, LN = g.LN, S = FOLK.S, X = [-1, 0, 0], Y = [0, 1, 0], LK = FOLK.LOOK, sit = f.sit;
+    const br = Math.sin(2 * Math.PI * FOLK.BREATH[0] * t + f.ph) * FOLK.BREATH[1], sway = sit ? 0 : Math.sin(2 * Math.PI * FOLK.SWAY[0] * t + f.ph * 1.7) * FOLK.SWAY[1];
+    const hipY = sit ? (f.seat + FOLK.HIP) / S : LN.hip - 0.004;
+    // a new glance now and then: round the room and a little down, or at the player when she is within its turn
+    if (t >= f.next){
+      f.next = t + LK.every[0] + f.rng() * (LK.every[1] - LK.every[0]);
+      let yaw = (f.rng() - 0.5) * LK.wander, pitch = sit ? LK.down[0] : LK.down[1];
+      const E = P.A.eye; if (E && f.rng() < LK.me){ const dx = E[0] - f.head[0], dy = E[1] - f.head[1], dz = E[2] - f.head[2], lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c, a = Math.atan2(-lx, -lz) * 180 / Math.PI;
+        if (Math.abs(a) <= LK.max){ yaw = a; pitch = -Math.atan2(dy, Math.hypot(dx, dz)) * 180 / Math.PI; } }
+      f.tgt = [yaw, pitch];
+    }
+    spring(f.yaw, f.tgt[0], dt, LK.hz, LK.zeta); spring(f.pitch, f.tgt[1], dt, LK.hz, LK.zeta);
+    const J = {pelvis:[sway / S, hipY, 0], hipsR:sit ? figRot(X, FOLK.LEAN.hips) : FIG_I3, chestR:figRot(X, (sit ? FOLK.LEAN.seat : FOLK.LEAN.stand) + br),
+      headR:figMul3(figRot(Y, f.yaw.x), figRot(X, f.pitch.x)), arms:{}, legs:{}};
+    for (const [sd, sg, i] of [['R', 1, 1], ['L', -1, 0]]){
+      const h = f.hands[i], wr = [h[0] / S, h[1] / S, h[2] / S], E = FOLK.ELBOW, Lg = FOLK.LEG;
+      J.arms[sd] = {wr, el:[sg * E[0], (hipY + LN.sh[0] + wr[1]) / 2 - E[1], E[2]]};
+      J.legs[sd] = sit ? {knee:[sg * Lg.knee[0] / S, hipY + Lg.knee[1] / S, -Lg.knee[2] / S], foot:[sg * Lg.foot[0] / S, f.foot / S + LN.ankle, -(f.foot ? Lg.foot[1] : Lg.foot[2]) / S]}
+        : {knee:[sg * LN.hipX, 0.5, -0.4], foot:[sg * (LN.hipX + 0.01), LN.ankle, 0]};
+    }
+    return J;
+  }
+  // a figure's pose this frame: the bones' matrices, and where its head is in the room (for the name over a player)
+  function fkPose(f, t, dt){
+    const g = f.gpu, o = figFromJoints(g.sk, fkJoints(f, t, dt)); Object.assign(o.local, g.grip);
+    const Q = figPose(g.sk, o.local, o.root), hi = g.sk.ix.head * 3, S = FOLK.S, hx = Q.J[hi] * S, hy = Q.J[hi + 1] * S, hz = Q.J[hi + 2] * S;
+    f.head = [f.p[0] + hx * f.c + hz * f.s, hy + 0.3, f.p[2] - hx * f.s + hz * f.c]; f.J = Q.J;
+    return Q.M;
+  }
+  function fkDraw(t, dt){
+    if (!FK.figs.size || !FK.mode) return;
+    const t0 = performance.now(); let tris = 0, draws = 0;
+    if (FK.mode === 'f2'){
+      const p = FK.prog, u = p.u; gl.useProgram(p.p); gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform1f(u.uK, 1); gl.uniform1f(u.uA, 1);
+      gl.enableVertexAttribArray(3); gl.enableVertexAttribArray(4);
+      for (const f of FK.figs.values()){
+        if (!f.gpu) f.gpu = fkBuild(f); if (!f.gpu || !f.gpu.f2) continue;
+        const M = fkPose(f, t, dt); f.uL[11] = f.fireW * flick;
+        gl.uniform4f(u.uO, f.p[0], f.p[1], f.p[2], FOLK.S); gl.uniform2f(u.uH, f.c, f.s); gl.uniform4fv(u['uL[0]'], f.uL);
+        for (const d of f.gpu.draws){
+          gl.uniform4fv(u['uB[0]'], figPal(M, d.bones));
+          gl.bindBuffer(gl.ARRAY_BUFFER, d.pb); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, d.cb); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, d.nb); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, d.jb); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, d.wb); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 0, 0);
+          gl.drawArrays(gl.TRIANGLES, 0, d.cnt); draws++;
+        }
+        tris += f.gpu.tris;
+      }
+      gl.disableVertexAttribArray(3); gl.disableVertexAttribArray(4);
+    } else if (P.pf){
+      const p = P.pf; gl.useProgram(p.p); gl.uniformMatrix4fv(p.u.uVP, false, VP); gl.uniform1f(p.u.uK, 0.86 + 0.08 * flick); gl.uniform1f(p.u.uA, 1);
+      for (const f of FK.figs.values()){
+        if (!f.gpu) f.gpu = fkBuild(f); if (!f.gpu || f.gpu.f2) continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, f.gpu.bufs[0]); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, f.gpu.bufs[1]); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, f.gpu.bufs[2]); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.TRIANGLES, 0, f.gpu.n); draws++; tris += f.gpu.tris;
+      }
     }
     gl.useProgram(P.pr.p);   // (the room's program again for the glass and the board)
+    FK.ms = FK.ms * 0.9 + (performance.now() - t0) * 0.1; FK.tris = tris; FK.draws = draws;
+  }
+  // with «#prof» in the address (steg 193): what the people cost, over the room: the figure, how many, draw calls, triangles, the JS of
+  // their poses and draws (ms a frame), the frames a second, the bones a draw call against what the device has
+  function fkProf(){
+    if (!el || !/prof/.test(location.hash || '')) return; let d = el.querySelector('.pb-prof');
+    if (!d){ d = document.createElement('div'); d.className = 'pb-prof'; el.appendChild(d); }
+    d.textContent = 'folk ' + (FK.mode || '-') + ' · ' + FK.figs.size + ' fig · ' + FK.draws + ' kall · ' + Math.round(FK.tris) + ' tri · ' + FK.ms.toFixed(1) + ' ms JS · ' + FK.fps.toFixed(0) + ' b/s · ' + FK.pal + '/' + FK.maxV;
   }
   const txt0 = who => !!(who.user || who.boat);
   // the name over the figure and the boat under it; a tap opens «I kveld», where she can be greeted
   function playerLabels(lay){
     for (const [id, b] of PL.lab) if (!PL.ids.includes(id)){ b.remove(); PL.lab.delete(id); }
     for (const id of PL.ids){
-      const M = PL.mesh.get(id), who = PL.who.get(id); if (!M || !who) continue;
+      const M = FK.figs.get('p:' + id), who = PL.who.get(id); if (!M || !M.gpu || !who) continue;
       let b = PL.lab.get(id);
       if (!b){ b = document.createElement('button'); b.className = 'pb-pl'; b.dataset.s = 'who'; b.dataset.p = id; lay.appendChild(b); PL.lab.set(id, b); }
       const say = PUBSOC.chatBubble(id);   // (what she said the last 8 s, as a bubble over the name)
@@ -428,7 +585,7 @@ const PUB3 = (() => {
   const clockStr = H => { const m = Math.floor(((H % 24) + 24) % 24 * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   // once a second: the clock, and out at closing time or if the boat is gone
   function tick(){
-    playersSync(); renderTop(); PUBSOC.chatTick(PL.ids.length > 0 || panelKey === 'chat', chatRefresh);
+    playersSync(); fkSync(); fkProf(); renderTop(); PUBSOC.chatTick(PL.ids.length > 0 || panelKey === 'chat', chatRefresh);
     if (S.boat.status !== 'port' || !pubOpen(H_())){ toast(L('Bartenderen roper siste runde. Puben stenger.', 'The bartender calls last orders. The pub closes.')); close(); }
   }
 
@@ -469,13 +626,16 @@ const PUB3 = (() => {
     cam.yaw -= 0.18; cam.fov = 1;
     if (typeof G3 !== 'undefined' && G3.hold) G3.hold(true);
     S.pubVisit = (S.pubVisit || 0) + 1; if (S.boat.port && typeof achState === 'function') achState().pub[S.boat.port] = 1; renderTop(); PUBSOC.enter();
-    tLast = 0; if (!raf) raf = requestAnimationFrame(frame);
+    fkSync(); tLast = 0; if (!raf) raf = requestAnimationFrame(frame);
   }
   function close(){
     if (!on) return; on = false; if (el) el.hidden = true; document.body.classList.remove('in-pub'); panel(null); try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-lukk'); } catch (e){}
     if (typeof G3 !== 'undefined' && G3.hold) G3.hold(false);
     if (typeof renderActs === 'function') renderActs();
   }
-  return {open, close, isOpen:() => on, get panel(){ return panelKey; }, refresh(){ if (on && panelKey && PANELS[panelKey]) PANELS[panelKey](); }, openSpot, spin, get wheelA(){ return WH.a; }, get busy(){ return WH.busy; }, look(y, p){ cam.yaw = y; cam.pitch = p; },
-    get anchors(){ return P ? P.A : null; }, kjentFind, get playerCap(){ return PL.cap; }, chatRefresh, get players(){ return PL.ids.map(id => ({id, seat:PL.seat.get(id), mesh:!!PL.mesh.get(id), head:PL.mesh.get(id) ? PL.mesh.get(id).head : null, tris:PL.mesh.get(id) ? PL.mesh.get(id).n / 3 : 0, label:(PL.lab.get(id) || {}).textContent || ''})); }, seats:SEATS, get cam(){ return cam; }, project:c => VP ? project(c) : null};
+  return {open, close, isOpen:() => on, get panel(){ return panelKey; }, refresh(){ if (on && panelKey && PANELS[panelKey]) PANELS[panelKey](); }, openSpot, spin, get wheelA(){ return WH.a; }, get busy(){ return WH.busy; }, look(y, p){ cam.yaw = y; cam.pitch = p; }, clock(t){ clk = t; },
+    get anchors(){ return P ? P.A : null; }, kjentFind, get playerCap(){ return PL.cap; }, chatRefresh, get players(){ return PL.ids.map(id => { const f = FK.figs.get('p:' + id); return {id, seat:PL.seat.get(id), mesh:!!(f && f.gpu), head:f && f.gpu ? f.head : null, tris:f && f.gpu ? f.gpu.tris : 0, label:(PL.lab.get(id) || {}).textContent || ''}; }); },
+    get folk(){ return {mode:FK.mode, pal:FK.pal, maxV:FK.maxV, prog:!!FK.prog, down:FK.down, n:FK.figs.size, built:[...FK.figs.values()].filter(f => f.gpu).length, tris:FK.tris, draws:FK.draws, ms:+FK.ms.toFixed(2), fps:+FK.fps.toFixed(1),
+      list:[...FK.figs.values()].map(f => ({id:f.id, kind:f.kind, sit:f.sit, p:f.p, h:f.h, head:f.head, hands:f.hands, look:f.look && lookKey(f.look), built:!!f.gpu, f2:!!(f.gpu && f.gpu.f2), tris:f.gpu ? f.gpu.tris : 0}))}; },
+    folkPose:(id, t, dt) => { const f = [...FK.figs.values()].find(q => q.id === id); if (!f || !f.gpu || !f.gpu.f2) return null; const M = fkPose(f, t == null ? performance.now() / 1000 : t, dt || 0); return {M:Array.from(M), J:Array.from(f.J), sex:f.look.b, look:lookKey(f.look), p:f.p, c:f.c, s:f.s, S:FOLK.S}; }, seats:SEATS, get cam(){ return cam; }, project:c => VP ? project(c) : null};
 })();

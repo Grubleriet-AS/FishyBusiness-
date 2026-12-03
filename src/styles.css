@@ -212,6 +212,7 @@ body.booting :is(#modal,#toast,#tip,#tutDim,#tutRing,#phone,#book,#showChip,#tur
 #pub3 .pb-top button{border:1px solid rgba(255,255,255,.25);background:rgba(10,8,6,.6);color:#fff;font:700 13px var(--sans);padding:8px 12px;border-radius:12px;cursor:pointer}
 #pub3 .pb-hint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);background:rgba(10,8,6,.6);color:#f2e6cc;font:600 13px var(--sans);padding:7px 14px;border-radius:14px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
 #pub3 .pb-hint.off{opacity:0}
+#pub3 .pb-prof{position:absolute;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 56px);background:rgba(0,0,0,.6);color:#9f9;font:11px ui-monospace,monospace;padding:3px 6px;border-radius:4px;pointer-events:none}
 #pub3 .pb-panel{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:min(94vw,460px);max-height:58%;overflow:auto;background:rgba(28,20,13,.94);color:#f5ead4;border:1px solid rgba(255,220,150,.28);border-radius:16px;box-shadow:0 10px 34px rgba(0,0,0,.55);padding:0 14px 12px}
 #pub3 .pb-panel[hidden]{display:none}
 #pub3 .pb-top button.new{border-color:#9fd29a;background:rgba(40,70,36,.75)}
