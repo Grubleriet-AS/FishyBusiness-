@@ -52,7 +52,7 @@ Hver fase er én økt.
 ### P3: poker mot NPC
 
 - Texas hold'em ved kortbordet: motoren som rene funksjoner i `core/` (stokking med spillets frø, innsatsrunder, side-potter, håndrangering), enhetstestet mot kjente hender. NPC-ene spiller etter håndstyrke og bordets bilde, med litt bløff, ulike typer (forsiktig, løs, fisker-Kåre som aldri kaster).
-- Spillkroner med tak (V2), aldri haill, aldri noe kjøpt.
+- Spillkroner fra brukskontoen uten tak på innsatsen (V2 B), aldri haill, aldri noe kjøpt.
 - Kortene på bordet i 3D, hendene dine nede på skjermen; tydelige knapper (kast, sjekk, syn, høyn) på minst 48 px i tommelsonen, i begge formater.
 - Filer: ny `core/09q-poker.js`, `ui/09d-poker.js`, malen. Tester: enhetstester, en ny `pokertest.py` (LITE) i begge formater.
 
@@ -99,7 +99,9 @@ Ordnet etter hva som gir spilleren noe å gjøre nå, i dag og denne uka:
 
 ## Antatt eller usikkert
 
-- **Juss:** om spillkroner som ikke kan tas ut, er «økonomisk verdi» etter pengespilloven § 2, er ikke slått opp i forarbeidene eller hos Lotteritilsynet. Lovteksten bør leses på Lovdata (lov 18. mars 2022 nr. 12) før P3 bygges. *Åpent fordi: ekte penger eller juss.*
+- **Juss:** om spillkroner som ikke kan tas ut, er «økonomisk verdi» etter pengespilloven § 2, er ikke slått opp i forarbeidene eller hos Lotteritilsynet. *Åpent fordi: ekte penger eller juss.* Det som lukker det: en jurist eller Lotteritilsynet svarer på om spillkroner som indirekte kan økes med kjøp, er en «premie av økonomisk verdi».
+  - **Lovteksten, lest 03.12.2026** (steg 194; Lovdata, LOV-2022-03-18-12, `https://lovdata.no/dokument/NL/lov/2022-03-18-12`, i kraft 01.01.2023, sist endret ved LOV-2024-12-06-74 fra 01.01.2025). § 2 «Hva loven gjelder»: «Loven gjelder pengespill der deltakere mot en innsats kan vinne en premie av økonomisk verdi, og resultatet er helt eller delvis tilfeldig.» Det er tre vilkår: (1) en innsats, (2) en premie av økonomisk verdi, (3) et utfall som er helt eller delvis tilfeldig. Loven har ingen egen definisjon av «pengespill», «innsats», «premie» eller «økonomisk verdi», og den sier ingenting om virtuell valuta eller premier som ikke kan veksles til penger. § 4 forbyr å tilby pengespill uten tillatelse, så § 2 avgjør hvor langt forbudet går. § 1 (formålet): forebygge spilleproblemer, sikre ansvarlig og trygg gjennomføring, og la overskuddet gå til ideelle formål.
+  - **Hva det betyr for P3:** vilkår 1 og 3 er oppfylt (innsatsen er spillkroner, kortene er delvis tilfeldige). Om vilkår 2 er oppfylt, er ikke avgjort av lovteksten: spillkronene kan ikke tas ut, selges eller overføres til en annen spiller ved bordet (P3 er bare mot NPC-ene), men de kan indirekte økes med ting kjøpt for ekte penger (haill, Skippertak, Turbotrim), og det taler for at de har en økonomisk verdi for spilleren. Svaret står i forarbeidene (Prop. 220 L (2020–2021), Innst. 163 L (2021–2022)) og i Lotteritilsynets praksis, som ikke er lest. Jonas valgte 03.12.2026 «Spillkroner nå» og tar risikoen; steget er bygd uten å vente. P4 (poker mellom spillere) gjør vilkår 2 sterkere, fordi spillkroner da går mellom ekte kontoer.
 - **PEGI** setter ikke aldersgrensen for et nettspill uten butikk-app, men den viser hvordan bransjen ser det. App-butikkene (om spillet kommer dit) har egne regler for simulerte kasinospill.
 - **Ytelsen** til ni Folk 2-figurer i puben på en vanlig telefon er ikke målt (03.12.2026: målt i SwiftShader, 58–65 ms mot 47–60 for dagens figur; telefonen i `docs/spill-dette/193.md`). Puben trapper selv ned til dagens figur når bildene er trege.
 - At det mørke området hos spillerne ikke hadde en annen årsak i tillegg, er ikke sett på en iPhone: linja stemmer med regnestykket på begge skjermbildene, men Jonas eller spillerne må se puben etter at rettingen er ute.

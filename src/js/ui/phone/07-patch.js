@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['pub-poker-031226', '03.12.2026', 'Kortbordet i puben', 'The card table in the pub', [
+       ['Trykk på kortspillerne i puben og sett deg ved bordet. Du kan spille Texas hold\'em mot Alf og Kåre.', 'Tap the card players in the pub and sit down at the table. You can play Texas hold\'em against Alf and Kåre.']
+    ]],
     ['pub-folk2-031226', '03.12.2026', 'Nye folk i puben', 'New people in the pub', [
        ['Bartenderen, stamgjestene og de andre i puben har fått de nye figurene. De puster, ser seg rundt og kikker bort på deg av og til. De andre spillerne i puben har sitt eget utseende fra garderoben.', 'The bartender, the regulars and the others in the pub have the new figures. They breathe, look around and now and then glance at you. The other players in the pub wear their own look from the wardrobe.']
     ]],

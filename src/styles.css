@@ -265,6 +265,7 @@ body.booting :is(#modal,#toast,#tip,#tutDim,#tutRing,#phone,#book,#showChip,#tur
 #pk .pk-c.back{background:repeating-linear-gradient(45deg,#7d1e22 0 6px,#9a2b30 6px 12px);border:2px solid #f7f3ea}
 #pk .pk-c.none{background:rgba(255,255,255,.08);border:1px dashed rgba(255,255,255,.28)}
 #pk .pk-hc{display:flex;gap:3px;margin-top:4px}
+body.in-pk #toast{bottom:auto!important;top:calc(env(safe-area-inset-top,0px) + 168px)}
 body.in-pub #dock,body.in-pub #dockFan,body.in-pub #dockInfo,body.in-pub .ov,body.in-pub #hud,body.in-pub #miniPlot,body.in-pub #logbook{display:none!important}
 #pubUI .pubodds{font-size:11px;opacity:.7;margin:10px 0 0}.haill{color:#e0b93c}.ph-row2{display:flex;gap:6px;margin:4px 0 8px}.ph-row2 .ph-btn{flex:1;margin:0}
 .qbar{height:8px;border-radius:4px;background:rgba(127,127,127,.25);margin:2px 0 8px;overflow:hidden}.qbar i{display:block;height:100%;background:#1e8c6e}
