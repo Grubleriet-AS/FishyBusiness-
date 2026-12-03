@@ -10,8 +10,8 @@ core/09q-poker.js). Without 3D (LITE): the table opens on its own over the game 
 - A page reloaded in the middle of a hand: the sitting is settled from the save the next time the game runs (what was in the pot of the
   hand not finished is lost, as a fold), so a reload never gives anything back.
 - The cash check on the server (cheat_cash) lets the winnings through: the most an evening at the tables can raise the account (30 000 kr:
-  the two bring no more to a hand than is left of it) is within what it lets through in the two real hours of a pub evening for
-  the smallest fleet, read from the migration (one hold at 30 kr a kg an hour, at least 500 kg, and a bucket of the same).
+  the two bring no more to a hand than is left of it), as one posting, twelve evenings a real day, grows its sum slower than the sum
+  leaks, with the numbers read from the migration (the rate, the bucket, the leak and the mark).
 - After 30 000 kr won in an evening no one will play her again before the next.
 - Every button 48 px or more, the buttons in the lower part of the screen (the thumb's reach), in both formats (pictures).
 Prints OK or FEIL."""
@@ -130,16 +130,23 @@ async def main():
         await pg.evaluate(SETUP, 50000); await pg.evaluate("(() => { PKR.why(); S.pk.got = PKR.PK.NIGHT; })()")
         r = await pg.evaluate("(() => { PKR.open(); PKR.sit(5000); const o = {why:PKR.why(), on:PKR.state.on}; PKR.leave(); return o; })()")
         check(bool(r['why']) and not r['on'], 'after 30 000 kr won in an evening no one will play her again before the next', r)
+        # the server's check (cheat_cash, 20261130120000_cheat_shared.sql): a rise from one save to the next over what the time explains
+        # (rate × hours since the save before, rate = the fleet's hold, at least 500 kg, at 30 kr) is taken first by a bucket of one
+        # hour's rate (filled again at the rate an hour); the rest goes into a sum that leaks 300 000 kr a day, and the account is marked
+        # when the sum passes 300 000. The worst for the tables: each evening's 30 000 as one posting in one save, the bucket full (it is
+        # full again after the two real hours of an evening), twelve evenings a real day: the sum must not grow faster than it leaks.
         sql = open(os.path.join(ROOT, 'supabase', 'migrations', '20261130120000_cheat_shared.sql'), encoding='utf-8').read()
         m = re.search(r"greatest\(coalesce\(\(select v\.hold from cheat_vt v[^;]*?\), 0\), (\d+)\)\), \d+\) \* ([\d.]+) into rate", sql)
-        bucket = 'tok := least(rate,' in sql
+        bucket = 'tok := least(rate,' in sql and 'used := least(tok, rest)' in sql
+        leak = re.search(r"coalesce\(cc\.kr, 0\) - ([\d.]+) \* greatest", sql); mark = re.search(r"if acc > (\d+) then", sql)
         k = await pg.evaluate("({PK:PKR.PK, rate:GAME_RATE, open:[15, 3]})")
         hours = ((24 - k['open'][0]) + k['open'][1]) * 60 / k['rate'] / 60   # (the pub's evening in real hours: 15:00-03:00 game time)
         rate = int(m.group(1)) * float(m.group(2)) if m else 0
-        most = k['PK']['NIGHT']
-        check(bool(m) and bucket and rate > 0 and most <= rate * hours + rate,
-              'the cash check lets the winnings through: the most an evening at the tables can raise the account is within what cheat_cash lets through in a pub evening for the smallest fleet',
-              {'most': most, 'lets through': rate * hours + rate if m else None, 'kr an hour': rate, 'hours': hours})
+        evenings = 24 / hours if hours else 0
+        grow = evenings * max(0, k['PK']['NIGHT'] - rate)
+        check(bool(m and leak and mark) and bucket and rate > 0 and hours >= 1 and grow < float(leak.group(1)),
+              'the cash check lets the winnings through: an evening\'s 30 000 as one posting, twelve evenings a day, grows its sum slower than it leaks (no mark)',
+              {'kr an hour': rate, 'evening hours': hours, 'growth a day': grow, 'leak a day': float(leak.group(1)) if leak else None, 'mark over': int(mark.group(1)) if mark else None})
         check(not errs, 'no page errors', errs[:5])
         await br.close()
 

@@ -1,6 +1,6 @@
 # Puben 2: det sosiale midtpunktet (plan 02.12.2026)
 
-Status: **P0 og P2 bygd (02.–03.12.2026, Jonas' økt, grenen `ccr-85220637-dlec2d`), med chatten i puben (fritekst, Jonas 03.12.2026); P1 bygd 03.12.2026 (steg 193), P3 bygd 03.12.2026 (steg 194).** Valgene: V1 C, V2 B, V3 A, V4 A, og 03.12.2026 gjester usynlige, ingen reserve over Supabase, fritekst nå. I køen som steg 192–196; neste er 193 (P1).
+Status: **P0 og P2 bygd (02.–03.12.2026, Jonas' økt, grenen `ccr-85220637-dlec2d`), med chatten i puben (fritekst, Jonas 03.12.2026); P1 bygd 03.12.2026 (steg 193), P3 bygd 03.12.2026 (steg 194).** Valgene: V1 C, V2 B, V3 A, V4 A, og 03.12.2026 gjester usynlige, ingen reserve over Supabase, fritekst nå. I køen som steg 192–196; neste er 195 (P5).
 
 ## Hva Jonas ba om
 

@@ -1,8 +1,9 @@
 // ---------- the card table in the pub: Texas hold'em against the bygd's card players (Puben 2 P3, steg 194; docs/planer/puben-2.md) ----------
 // Jonas 02.12.2026: V1 C «Alle, spillkroner», V2 B «Ingen tak»; 03.12.2026 «Spillkroner nå». The player sits down in the third chair at
 // the card table (SEATS[1] in ui/09b-pub.js; the camera moves there and the cards lie on the table in the pub's own canvas) and plays
-// the two at cards, Alf and Kåre, for game money from the current account (S.cash): never haill, never anything bought, never the
-// overdraft. She takes what she likes to the table, all of it if she wants (no cap); what she can win is what the two have with them.
+// the two at cards, Alf and Kåre, for game money from the current account (S.cash): never haill, never anything bought, and no more
+// to the table than is in the account (not the overdraft). What the account pays on its own while she sits (the harbour due, a plan)
+// is not held back from it, so a sitting lost to the last krone can leave the account a little under zero when it is settled. She takes what she likes to the table, all of it if she wants (no cap); what she can win is what the two have with them.
 // The engine is core/09q-poker.js (pure functions, tests/unit/poker.test.mjs).
 // The money: what she takes to the table stays in the account while she plays; her stack at the table is kept in the save after every
 // move (S.pk.sess: what she brought, what is in front of her now, a krone put in the pot gone from it at once), and when she gets up
@@ -52,9 +53,9 @@ const PKR = (() => {
 
   // ---------- the money ----------
   // her stack at the table into the save, after every move that changed it (a krone in the pot is gone from it at once)
-  function keep(){
+  function keep(later){
     const H = T.H, i = H ? T.order.indexOf(ME) : -1; if (i >= 0) T.stack = H.stacks[i];
-    if (S.pk && S.pk.sess && S.pk.sess.tbl !== T.stack){ S.pk.sess.tbl = T.stack; save(); }
+    if (S.pk && S.pk.sess && S.pk.sess.tbl !== T.stack){ S.pk.sess.tbl = T.stack; if (!later) save(); }
   }
   // the sitting into the account: what is in front of her less what she brought (sess), as one posting; tonight's sums with it
   function payOut(sess){
@@ -66,7 +67,7 @@ const PKR = (() => {
   function settle(){
     const H = T.H, st = pkS();
     T.order.forEach((id, k) => { if (id !== ME) st[id] = H.stacks[k] + (T.side[id] || 0); });
-    S.pk.n = (S.pk.n || 0) + 1; T.hands++; keep(); save();
+    S.pk.n = (S.pk.n || 0) + 1; T.hands++; keep(true); save();   // (one save at the end of a hand)
     try { if (typeof PUB3 !== 'undefined' && PUB3.isOpen()) PUB3.refresh(); } catch (e){}
   }
 
@@ -177,12 +178,12 @@ const PKR = (() => {
   const sessTxt = () => { const n = sessNet(); return n ? ' · ' + L('økta ', 'sitting ') + (n > 0 ? '+' : '−') + kr(Math.abs(n)) : ''; };
   const cardHtml = (c, big) => c == null || c < 0 ? '<span class="pk-c back' + (big ? ' big' : '') + '"></span>'
     : '<span class="pk-c' + ((c & 3) === 1 || (c & 3) === 2 ? ' red' : '') + (big ? ' big' : '') + '"><b>' + (POKER.RANKS[c >> 2] === 'T' ? '10' : POKER.RANKS[c >> 2]) + '</b><i>' + SUIT[c & 3] + '</i></span>';
-  const SAY = {fold:['kaster', 'folds'], check:['sjekker', 'checks'], call:['syner', 'calls'], raise:['høyner til', 'raises to'], allin:['all in', 'all in'], sb:['lilleblind', 'small blind'], bb:['storeblind', 'big blind']};
+  const SAY = {fold:['kaster', 'folds'], check:['sjekker', 'checks'], call:['syner', 'calls'], raise:['høyner til', 'raises to'], bet:['byr', 'bets'], allin:['all in', 'all in'], sb:['lilleblind', 'small blind'], bb:['storeblind', 'big blind']};
   function tag(id){
     const st = pkS(), H = T.H, k = T.order ? T.order.indexOf(id) : -1, inH = H && k >= 0;
     const stack = inH ? H.stacks[k] : id === ME ? T.stack : st[id], q = T.last && T.last[id], turn = inH && !H.done && H.toAct === k;
     const won = inH && H.done && H.won[k] - H.total[k] > 0;
-    const say = won ? L('vinner ', 'wins ') + kr(H.won[k]) + (H.show ? ', ' + clsName(H.score[k]).toLowerCase() : '') : !inH && id !== ME && st[id] <= 0 ? L('tom for i kveld', 'out for tonight') : inH && H.folded[k] ? L('kastet', 'folded') : q ? L(SAY[q.t][0], SAY[q.t][1]) + (q.t === 'raise' || q.t === 'call' || q.t === 'sb' || q.t === 'bb' ? ' ' + kr(q.x) : '') : '';
+    const say = won ? L('vinner ', 'wins ') + kr(H.won[k]) + (H.show ? ', ' + clsName(H.score[k]).toLowerCase() : '') : !inH && id !== ME && st[id] <= 0 ? L('tom for i kveld', 'out for tonight') : inH && H.folded[k] ? L('kastet', 'folded') : q ? L(SAY[q.t][0], SAY[q.t][1]) + (q.t === 'raise' || q.t === 'bet' || q.t === 'call' || q.t === 'sb' || q.t === 'bb' ? ' ' + kr(q.x) : '') : '';
     const show = inH && H.done && H.show && !H.folded[k] && id !== ME ? '<span class="pk-hc">' + H.holes[k].map(c => cardHtml(c)).join('') + '</span>' : '';
     return '<div class="pk-tag' + (turn ? ' turn' : '') + (won ? ' won' : '') + (inH && H.dealer === k ? ' btn' : '') + '" data-id="' + id + '"><b>' + esc(nameOf(id)) + (inH && H.dealer === k ? ' <em>D</em>' : '') + '</b><small>' + esc(kr(stack)) + '</small>' + (say ? '<i>' + esc(say) + '</i>' : '') + show + '</div>';
   }
@@ -213,14 +214,14 @@ const PKR = (() => {
     let acts;
     if (H.done) acts = '<div class="pk-act"><button data-k="up">' + L('Reis deg', 'Get up') + '</button><button data-k="next" class="pri">' + L('Neste hånd', 'Next hand') + '</button></div>';
     else if (turn){
-      const rt = g.canRaise && T.order.length > 1 ? raiseTo(T.size) : 0, canR = rt > H.curBet;
+      const answer = T.order.some((id, k) => k !== me && !H.folded[k] && !H.allin[k]), rt = g.canRaise && answer ? raiseTo(T.size) : 0, canR = rt > H.curBet;   // (a raise no one can answer means nothing)
       acts = (canR ? '<div class="pk-size"><span>' + L('Høyn med', 'Raise by') + '</span>' + [['half', L('½ pott', '½ pot')], ['pot', L('Pott', 'Pot')], ['all', L('Alt inn', 'All in')]].map(([k, t]) => '<button data-k="size:' + k + '"' + (T.size === k ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' : '') +
         '<div class="pk-act"><button data-k="fold" class="bad"' + (g.canCheck ? ' disabled' : '') + '>' + L('Kast', 'Fold') + '</button>' +
         (g.canCheck ? '<button data-k="check">' + L('Sjekk', 'Check') + '</button>' : '<button data-k="call">' + (g.call >= H.stacks[me] ? L('Syn, alt inn', 'Call, all in') : L('Syn', 'Call')) + ' <small>' + esc(kr(g.call)) + '</small></button>') +
         (canR ? '<button data-k="raise" class="pri">' + (rt >= g.maxTo ? L('Alt inn', 'All in') : H.curBet ? L('Høyn til', 'Raise to') : L('By', 'Bet')) + ' <small>' + esc(kr(rt)) + '</small></button>' : '') + '</div>';
     } else acts = '<div class="pk-act wait"><span>' + esc(L(nameOf(T.order[H.toAct]) + ' tenker …', nameOf(T.order[H.toAct]) + ' is thinking …')) + '</span></div>';
     b.innerHTML = '<div class="pk-me"><span class="pk-mine">' + mine.map(c => cardHtml(c, true)).join('') + '</span><div class="pk-info"><b>' + esc(hn) + '</b><small>' + esc(L('Foran deg: ', 'In front of you: ') + kr(H.stacks[me]) + sessTxt()) + (H.dealer === me ? ' · <em>D</em>' : '') + '</small></div>' +
-      '<button data-k="up" class="pk-x" aria-label="' + L('Reis deg', 'Get up') + '">' + L('Reis deg', 'Get up') + '</button></div>' + (H.done ? '<p class="pk-msg">' + esc(T.msg) + '</p>' : '') + acts;
+      (H.done ? '' : '<button data-k="up" class="pk-x" aria-label="' + L('Reis deg', 'Get up') + '">' + L('Reis deg', 'Get up') + '</button>') + '</div>' + (H.done ? '<p class="pk-msg">' + esc(T.msg) + '</p>' : '') + acts;
   }
   function build(){
     el = document.createElement('div'); el.id = 'pk'; el.hidden = true;

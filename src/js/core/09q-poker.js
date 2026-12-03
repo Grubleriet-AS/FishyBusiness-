@@ -90,8 +90,8 @@ const POKER = (() => {
     const i = H.toAct, g = legal(H); let t = a && a.t;
     if (t === 'check' && !g.canCheck) t = 'fold';
     if (t === 'raise'){ const to = Math.max(g.minTo, Math.min(g.maxTo, Math.round(+a.to || 0))); if (to <= H.curBet) t = 'call';
-      else { const size = to - H.curBet; if (size >= H.minRaise) H.minRaise = size; H.curBet = to; put(H, i, to - H.bets[i]); H.raises++;
-        for (let j = 0; j < H.n; j++) if (j !== i) H.acted[j] = false; H.log.push({i, t:H.allin[i] ? 'allin' : 'raise', x:to, s:H.street}); } }
+      else { const first = H.curBet === 0, size = to - H.curBet; if (size >= H.minRaise) H.minRaise = size; H.curBet = to; put(H, i, to - H.bets[i]); H.raises++;
+        for (let j = 0; j < H.n; j++) if (j !== i) H.acted[j] = false; H.log.push({i, t:H.allin[i] ? 'allin' : first ? 'bet' : 'raise', x:to, s:H.street}); } }
     if (t === 'call'){ const x = put(H, i, g.call); H.log.push({i, t:x === 0 ? 'check' : H.allin[i] ? 'allin' : 'call', x, s:H.street}); }
     else if (t === 'check') H.log.push({i, t:'check', x:0, s:H.street});
     else if (t !== 'raise'){ H.folded[i] = true; H.log.push({i, t:'fold', x:0, s:H.street}); }

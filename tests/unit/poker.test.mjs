@@ -82,7 +82,7 @@ export default function (t){
   g = P.legal(Hb); t.eq(Hb.toAct, 2, 'storeblinden får sin sjanse'); t.ok(g.canCheck, 'storeblinden kan sjekke');
   P.act(Hb, {t:'check'}); t.eq(Hb.street, 1, 'alle har betalt: floppen'); t.eq(Hb.board.length, 3, 'tre kort på bordet');
   t.eq(Hb.toAct, 1, 'etter floppen handler lilleblinden først');
-  P.act(Hb, {t:'raise', to:200}); P.act(Hb, {t:'fold'}); g = P.legal(Hb);
+  P.act(Hb, {t:'raise', to:200}); t.eq(Hb.log[Hb.log.length - 1].t, 'bet', 'det første budet i en runde står som et bud, ikke som en høyning'); P.act(Hb, {t:'fold'}); g = P.legal(Hb);
   t.eq(Hb.toAct, 0, 'etter en høyning og et kast går turen videre');
   P.act(Hb, {t:'fold'});
   t.ok(Hb.done, 'alle andre kastet: hånda er ferdig');

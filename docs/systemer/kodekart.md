@@ -3888,15 +3888,15 @@ actions
 - **158** the week's quiz: five questions from the bank, the same for everyone in a game week
 - **219** the pub's chat (Jonas 03.12.2026: «Tenker puben må ha en fysisk chat der spillere kan snakke sammen», «Fritekst nå»;
 
-## `src/js/ui/09d-poker.js` (253 linjer)
+## `src/js/ui/09d-poker.js` (254 linjer)
 
 ---------- the card table in the pub: Texas hold'em against the bygd's card players (Puben 2 P3, steg 194; docs/planer/puben-2.md) ----------
 
 - **1** the card table in the pub: Texas hold'em against the bygd's card players (Puben 2 P3, steg 194; docs/planer/puben-2.md)
-- **53** the money
-- **73** a hand
-- **124** sitting down and getting up
-- **173** the screen: the two at the top, her cards and the buttons at the bottom (in the thumb's reach), all 48 px or more
+- **54** the money
+- **74** a hand
+- **125** sitting down and getting up
+- **174** the screen: the two at the top, her cards and the buttons at the bottom (in the thumb's reach), all 48 px or more
 
 ## `src/js/ui/10-rod-acts.js` (113 linjer)
 
