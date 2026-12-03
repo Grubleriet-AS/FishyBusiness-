@@ -5,8 +5,8 @@
 export default function (t){
   const K = t.K, P = K.P, H = (m, d) => (Date.UTC(2028, m, d, 12) - K.EPOCH) / 3.6e6;
   K.set('S', K.newState()); t.ok(K.fkBuild(), 'fiske.json leses');
-  const T = K.SPECIES.sjokreps; t.ok(T && T.shell && T.whole && T.tail && !T.live, 'sjøkrepsen er et skalldyr som landes rund (ikke levende), og står sist i ALLSP');
-  t.eq(K.get('ALLSP').slice(-2), ['taskekrabbe', 'sjokreps'], 'sjøkrepsen sist i ALLSP, etter taskekrabben');
+  const T = K.SPECIES.sjokreps; t.ok(T && T.shell && T.whole && T.tail && !T.live, 'sjøkrepsen er et skalldyr som landes rund (ikke levende), og står blant de siste i ALLSP');
+  t.eq(K.get('ALLSP').slice(-3, -1), ['taskekrabbe', 'sjokreps'], 'sjøkrepsen i ALLSP etter taskekrabben (og før hummeren, S4)');
   t.ok(K.get('PLAYSP').includes('sjokreps') && K.get('SHELL').includes('sjokreps'), 'den er spillerens');
   // the price from the notes (2025, boats under 28 m): 198 kr/kg over the year, 169-239 by month
   t.ok(Math.min(...T.pm) > 160 && Math.max(...T.pm) < 245 && T.cls[0][1] <= Math.min(...T.pm), `prisen per måned fra sedlene (${Math.min(...T.pm)}–${Math.max(...T.pm)} kr/kg), gulvet ikke over den laveste`);

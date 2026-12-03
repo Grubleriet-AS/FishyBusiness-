@@ -298,8 +298,8 @@
   // fish in the meshes or on the hooks coming up while hauling (plan E2): as many as the set still holds, the species in proportion
   function haulFish(g){
     const s = (S.sets || []).find(x => x.id === g.sid); if (!s || g.op !== 'haul') return null;
-    let kg = 0, nF = 0; const cum = []; for (const sp in s.acc){ if (sp === 'krabbe' || sp === 'sjokreps') continue; const k = s.acc[sp].kg || 0; if (k > 0){ kg += k; nF += s.acc[sp].n || k / 3; cum.push([sp, kg]); } }
-    if (kg <= 0) return null;   // (the Norway lobster has no model of its own and is not drawn, S6)
+    let kg = 0, nF = 0; const cum = []; for (const sp in s.acc){ if (sp === 'krabbe' || (SPECIES[sp] || {}).nomod) continue; const k = s.acc[sp].kg || 0; if (k > 0){ kg += k; nF += s.acc[sp].n || k / 3; cum.push([sp, kg]); } }
+    if (kg <= 0) return null;   // (the Norway lobster and the lobster have no model of their own and are not drawn, nomod, S6 and S4)
     // the real fish per hook (per metre of net) on what is left of the string, shown a little thicker so it reads at a glance, and at
     // least one in eight while anything is left (tilbakemelding #30: «flere fisk synes på krokene»)
     const left = Math.max(0.2, (g.n - g.done) - (g.sub || 0) / (g.sl || 1)), unit = g.kind === 'garn' ? 30 : Math.max(10, g.hooksPer || 30);
@@ -417,7 +417,7 @@
     const RG = XP.ring != null ? XP.ring : 0.45, ring = (p, rz) => [p[0] - Math.sin(rz || 0) * (ph + RG), p[1] + Math.cos(rz || 0) * (ph + RG), p[2]];
     const bridle = p => { const R = ring(p); for (const c of XP.bridle || []) drawN(GB.float, chain(BMrel, limbM([p[0] + c[0] * ps, p[1] + c[1] * ps, p[2] + c[2] * ps], R, 0.006))); };
     // the crabs in the pot now: the set's catch shared over its pots, at most five drawn
-    const csp = Object.keys((s && s.acc) || {}).find(k => SPECIES[k] && SPECIES[k].shell && k !== 'sjokreps' && s.acc[k].n > 0) || 'krabbe', crabN = s && s.acc && s.acc[csp] ? Math.min(5, Math.max(SPECIES[csp].npc ? 2 : 0, Math.round(s.acc[csp].n / Math.max(1, s.n)))) : 0;   // (the ocean's crab: at least two seen)
+    const csp = Object.keys((s && s.acc) || {}).find(k => SPECIES[k] && SPECIES[k].shell && !SPECIES[k].nomod && s.acc[k].n > 0) || 'krabbe', crabN = s && s.acc && s.acc[csp] ? Math.min(5, Math.max(SPECIES[csp].npc ? 2 : 0, Math.round(s.acc[csp].n / Math.max(1, s.n)))) : 0;   // (the ocean's crab: at least two seen)
     const crabsIn = (p, left) => { for (let k = 0; k < left; k++) drawN(fishOf(csp), chain(BMrel, M4.T(p[0] + (hash(k * 5 + 1) - 0.5) * pw, p[1] + 0.02, p[2] + (hash(k * 7 + 2) - 0.5) * pw), M4.RY(hash(k * 3) * 6.3), M4.S(0.8 * (0.85 + 0.3 * hash(k * 11))))); };
     // the hauler on its davit: the sheave turns while the rope runs
     const running = g.op === 'haul' ? u < 0.55 : u > 0.55;
