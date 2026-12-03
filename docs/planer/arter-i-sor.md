@@ -228,7 +228,7 @@ Jonas valgte 03.12.2026: et eget breiflabbgarn på 360 mm (A; B var breiflabben 
 
 **Svaret:** breiflabben gir garnbåtene noe å fiske uten kvote fra juni til oktober langs hele kysten fra Møre til Troms, og hele året i sør. Breiflabbgarnet gir rundt halvparten av torskegarnas kroner per døgn (det står to døgn), så det blir det spilleren går til når torskekvoten er tatt eller torsken står tynt om sommeren, ikke noe som slår torsken. En god del av kronene i breiflabbgarnet er kveite (`SELQ['garn:breiflabb'].kveite` 2, spillets tall).
 
-## S5: leppefisk i teiner (steg 193, plan 03.12.2026)
+## S5: leppefisk i teiner (steg 193, 03.12.2026; ferdig, versjon c5bb12ef271e på testadressen)
 
 Jonas 03.12.2026: «S5 leppefisk». Fasen er merket «større: salg i stykk, levende last» (Fasene over), så planen og valgene kommer før noe bygges.
 
