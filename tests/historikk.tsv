@@ -7345,3 +7345,7 @@
 2026-12-03 13:27	ccr-5e1ba2f4-pusvyd	f64cddf+	guidetest	OK	9	lite	samtidig	
 2026-12-03 13:27	ccr-5e1ba2f4-pusvyd	f64cddf+	caretest	OK	6	lite	samtidig	
 2026-12-03 13:27	ccr-5e1ba2f4-pusvyd	f64cddf+	booktest	OK	24	lite	samtidig	
+2026-12-04 17:58	ccr-f2bb5c38-rawtb7	b86c262	sea3d	FEIL	833	3d	alene	FEIL running in towards the shore, the energy that goes into the surf keeps the height (3 m against 20 m) 0.762 want 1.159
+2026-12-04 17:58	ccr-f2bb5c38-rawtb7	b86c262	dbg23o	OK	44	3d	alene	
+2026-12-04 17:59	ccr-f2bb5c38-rawtb7	b86c262	mellomsjotest	OK	31	lite	alene	
+2026-12-04 18:03	ccr-f2bb5c38-rawtb7	b86c262	seatrytest	OK	217	3d	alene	
