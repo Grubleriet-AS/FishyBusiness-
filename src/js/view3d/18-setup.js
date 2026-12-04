@@ -9,9 +9,10 @@
   // Direct3D's compiler when they are linked, and the full sea can take it so long that the browser restarts the GPU and the page loses
   // its context (Intel Iris Xe, Chrome on Windows, 05.10.2026: «sjø link: ingen logg», then every later try failed and «WebGL-konteksten
   // ble mistet»). A context lost while the shaders are made sets the next level for the next try (the restored context, or a reload);
-  // Intel on Direct3D starts at 1. #sealvl=N in the address forces one (the tests).
+  // #sealvl=N in the address forces one (the tests).
   // Every Direct3D 11 so far has lost it on the full sea, whatever the maker (Intel Iris Xe in Chrome, NVIDIA GTX 980 in Firefox,
-  // 05.10.2026), so Direct3D starts at 1. And as the driver may take the whole GPU process with it before the browser says the context
+  // 05.10.2026), so Direct3D started at 1, until 04.12.2026: the cause was the wake's code in the sea's shaders, which Direct3D's
+  // compiler crashed on; written another way, it links, and Direct3D starts on the full sea (SEA_KEY below). And as the driver may take the whole GPU process with it before the browser says the context
   // is lost (Firefox: every compile after it fails with no log, isContextLost still false), the level being tried is written down first
   // (SEA_TRY) and cleared when it has worked: a try that never came back puts the next load a level down.
   // (05.11.2026, Jonas: the wake was gone on his Adreno 642L. Every tab of the site shares these marks, and a page that started while
@@ -35,14 +36,14 @@
   let SEAWAIT = false;   // (G3._debug.seaWait, for the test)
   async function seaMarksSettle(){ const t0 = Date.now(); while ((markOther(SEA_TRY) || markOther(SEA_MIDTRY)) && Date.now() - t0 < SEA_FRESH + 2000){ SEAWAIT = true; await new Promise(r => setTimeout(r, 250)); } SEAWAIT = false; }
   // The full sea once more (steg 58, Jonas 07.11.2026: «A», prøv full sjø igjen én gang, den nye målingen avgjør): a device on level 1
-  // (dsb_sea) not on Direct3D, put there by the false crashes before 05.11.2026 (Jonas' Adreno 642L 04.11), starts once on the full sea
+  // (dsb_sea) not on the basic renderer (WARP; until 04.12.2026 not on Direct3D at all), put there by the false crashes before 05.11.2026 (Jonas' Adreno 642L 04.11), starts once on the full sea
   // again (SEA_RE), with the fresh marks of other pages waited out first (seaMarksSettle). Only the full sea's two programs are tried
   // (with and without the sea-state texture in the vertex shader), not the far ones: those are below the middle sea. If it links and
   // the context lives, the device stays on level 0 ('r1:ok'); if it does not link, the same start goes on with level 1 as before, and a
   // try that never came back, or a context lost on it, leaves it on level 1 ('r1:no'). The mark is written before the try ('r1:try',
   // with whose and when), so it is one try per device; and every step from 0 to 1 from now on writes 'r1:no', so a device that has
   // failed on the full sea since then never gets one. (No step from 0 to 1 is in the error log 05.11–09.11.2026.)
-  const SEA_RE = 'dsb_sea_re', SEA_RE_VER = 'r2'; let seaRe = false;
+  const SEA_RE = 'dsb_sea_re', SEA_RE_VER = 'r2'; let seaRe = false, seaReFrom = 1;   // (seaReFrom: the stored level the try came from, which a failed try goes back to)
   const seaReGet = () => { try { const v = localStorage.getItem(SEA_RE) || ''; return v.startsWith(SEA_RE_VER + ':') ? v.slice(SEA_RE_VER.length + 1) : ''; } catch (e){ return 'no'; } };
   const seaReSet = st => { try { localStorage.setItem(SEA_RE, SEA_RE_VER + ':' + st); } catch (e){} };
   const goneGet = k => { try { return +localStorage.getItem(k) || 0; } catch (e){ return 0; } };
@@ -57,7 +58,7 @@
     if (re.startsWith('try')){ const p = re.split(':');   // the try of the full sea once more: another page's right now, or one that never came back
       if (!(p[1] !== SEAID && Math.abs(Date.now() - (+p[2] || 0)) < SEA_FRESH)){ seaReSet('no');
         if (typeof cloudErr === 'function') cloudErr('3D full sjø på nytt: forsøket kom ikke tilbake, blir på sjønivå 1 · ' + GPU, 'view3d init', ''); } }
-    else if (v >= 1 && !re && !/Basic Render/i.test(GPU)){ seaRe = true; return 0; }
+    else if (v >= 1 && !re && !/Basic Render/i.test(GPU)){ seaRe = true; seaReFrom = Math.min(2, v); return 0; }
     return Math.min(2, /Basic Render/i.test(GPU) ? Math.max(v, 1) : v); };
   // the sea program that linked on this device when the full one did not, for this version of the sea's shaders (SEA_VER: change it
   // when they change, so every device tries the full sea again); #sealite in the address forces the lite one (the tests)
@@ -68,7 +69,7 @@
   const seaTryMark = on => { if (/sealvl=/.test(location.hash)) return; try { if (on) localStorage.setItem(SEA_TRY, seaLvl + ':' + SEAID + ':' + Date.now()); else localStorage.removeItem(SEA_TRY); } catch (e){} };
   // The middle sea on level 1 (tilbakemelding #106, 01.11.2026: Firefox on a GTX 980, «Havet vises ikke»; Jonas: «Det er viktig at
   // spillet oppleves så likt som mulig uansett hvilken enhet eller nettleser»): level 1 drew the near sea with the far pass's shader, with
-  // no short waves, ripples, wake, foam or lanterns on the water, and every Direct3D starts there. It now first tries the lite vertex
+  // no short waves, ripples, wake, foam or lanterns on the water, and every Direct3D started there (until 04.12.2026). It now first tries the lite vertex
   // shader (the four longest wind waves and the swell, the part a driver choked on: Adreno 642L 05.10.2026, «VS alene feil, FS alene
   // ok») with the full fragment shader, and the far pass on the lite vertex shader too. A device that loses its context on it, or its GPU
   // process twice in a row (SEA_MIDTRY left behind), is marked (SEA_MID) and starts on the old level 1 next time, without a level bump.
@@ -146,9 +147,9 @@
           // the next start would take it for a try that never came back, klynge:c25c6d05)
           if (!wasReady && stage === 'shadere' && seaMidTry){ seaMidFailed('konteksten mistet'); seaTryMark(false);
             failWhy = S.lang === 'en' ? 'the graphics driver gave up while starting. Reload the page and the game tries a simpler sea' : 'grafikkdriveren ga opp under oppstarten. Last siden på nytt, så prøver spillet en enklere sjø'; }
-          else if (!wasReady && stage === 'shadere' && seaLvl < 2){ try { localStorage.setItem(SEA_KEY, String(seaLvl + 1)); } catch (e2){} if (seaLvl === 0) seaReSet('no');
+          else if (!wasReady && stage === 'shadere' && seaLvl < 2){ try { localStorage.setItem(SEA_KEY, String(seaRe ? Math.max(seaReFrom, 1) : seaLvl + 1)); } catch (e2){} if (seaLvl === 0) seaReSet('no');   // (the full sea once more: back to the level it came from)
             failWhy = S.lang === 'en' ? 'the graphics driver gave up while starting. Reload the page and the game tries a simpler sea' : 'grafikkdriveren ga opp under oppstarten. Last siden på nytt, så prøver spillet en enklere sjø';
-            if (typeof cloudErr === 'function') cloudErr('3D konteksten mistet i shaderne, sjønivå ' + seaLvl + ' → ' + (seaLvl + 1) + ' · ' + GPU, 'view3d init', ''); }
+            if (typeof cloudErr === 'function') cloudErr('3D konteksten mistet i shaderne, sjønivå ' + seaLvl + ' → ' + (seaRe ? Math.max(seaReFrom, 1) : seaLvl + 1) + ' · ' + GPU, 'view3d init', ''); }
           else { failWhy = 'WebGL-konteksten ble mistet'; if (wasReady) qmDown('kontekst'); qmAlive(false); if (wasReady && typeof cloudErr === 'function') cloudErr('3D konteksten mistet under spill · ' + GPU + ' · ' + glDiag(), 'view3d', ''); } });
         // lost in play, every buffer, texture and program is gone with it: the game saves and loads the page again, which builds them
         // anew, at most once in ten minutes (sessionStorage), so a driver that keeps failing does not reload the page over and over
@@ -192,8 +193,8 @@
           try { PS = await programA((nosst ? '#define NOSST\n' : SHT_VS ? '' : '#define NOSHT\n') + SEA_VS, SEAF(SEA_FS), ['aXZ'], 'sjø'); SST_VS = !nosst; PS.far = false; PS.lite = false;   // (NOSHT: F4's shoal texture needs a third unit)
             seaOkSet(why.length ? [nosst, false, false].join() : null); seaWhy.push(...why); break; }
           catch (e){ if (gl.isContextLost()) throw e; why.push(e.message); if (/ingen logg/.test(e.message)) await glSettle(); } }
-        if (!PS){ seaRe = false; seaReSet('no'); seaLvl = 1; seaTryMark(true);
-          if (typeof cloudErr === 'function') cloudErr('3D full sjø på nytt lenket ikke, blir på sjønivå 1 · ' + GPU, 'view3d init', why.join('\n')); } }
+        if (!PS){ seaRe = false; seaReSet('no'); seaLvl = seaReFrom; seaTryMark(true);
+          if (typeof cloudErr === 'function') cloudErr('3D full sjø på nytt lenket ikke, blir på sjønivå ' + seaLvl + ' · ' + GPU, 'view3d init', why.join('\n')); } }
       // [no texture in the vertex shader, the far pass's waves, the lite vertex shader]; the one that worked on this device last time with
       // these shaders (SEA_OK) is where it starts, so a phone does not link the ones its driver refused at every start
       let seaTry = (PS || seaLvl >= 2 ? [] : seaLvl === 1 ? [[true, true, false], [true, true, true]] : [[!SST_VS, false, false], [true, false, false], [true, true, false], [true, true, true]])

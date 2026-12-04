@@ -656,3 +656,4 @@ if __name__ == '__main__':
 # leppekal.py is the calibration, run by hand. On lines of their own for the merges
 LITE += ['leppetest']; COVER['tests/leppetest.py'] = ['leppetest']; COVER['tests/unit/leppefisk.test.mjs'] = []
 for _f in ('src/js/core/10-gear.js', 'src/js/core/02-species-gear.js', 'src/js/ui/08-actions.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['leppetest']))
+COVER['tests/mellomsjotest.py'] = ['mellomsjotest']; COVER['src/js/view3d/18-setup.js'] = COVER.get('src/js/view3d/18-setup.js', []) + ['mellomsjotest']; COVER['src/js/view3d/01-shaders.js'] = COVER.get('src/js/view3d/01-shaders.js', []) + ['mellomsjotest']; D3 += ['mellomsjotest']   # the sea on Direct3D starts full, the middle sea and the old level 1 (04.12.2026)
