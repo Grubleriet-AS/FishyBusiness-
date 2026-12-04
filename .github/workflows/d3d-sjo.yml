@@ -29,14 +29,16 @@ jobs:
       - name: Chrome (ANGLE on D3D11)
         env:
           D3D_CHANNEL: chrome
-        run: python tools/d3d/kompiler.py "^(mid_hel|g_|mid_far_pass)"
+        run: python tools/d3d/kompiler.py "^(mid_hel|full|niva1|mid_far_pass|prog_)"
+      - name: Build
+        if: always()
+        shell: bash
+        run: node build.mjs && ls -la dist | head -20
       - name: The game on D3D11 (a plain start and the full sea)
         if: always()
         env:
           D3D_CHANNEL: chrome
-        run: |
-          node build.mjs
-          python tools/d3d/spill.py
+        run: python tools/d3d/spill.py
       - name: Keep Chrome's answer
         if: always()
         shell: pwsh
