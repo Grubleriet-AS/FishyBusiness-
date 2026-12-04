@@ -1,5 +1,11 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['pub-midt-041226', '04.12.2026', 'Kveldens skrøne og live-quiz i puben', 'Tonight\'s tall tale and a live quiz in the pub', [
+       ['Ukas største fisk fra hver båt som har levert i havna, henger på veggen bak disken med båtnavnet. Trykk på den og skål for de andres fangst.', 'The week\'s biggest fish from each boat that has landed in the harbour hangs on the wall behind the bar with the boat\'s name. Tap it and raise a glass to the others\' catch.'],
+       ['Bartenderen lar deg spandere en runde på alle som sitter i puben. De får høre hvem som spanderte.', 'The bartender lets you buy a round for everyone sitting in the pub. They hear who bought it.'],
+       ['Hver fredag kl. 20:00 går live-quizen på tavla bak disken for alle som er i puben: fem spørsmål, ett i minuttet. Ukas quiz står som før.', 'Every Friday at 20:00 the live quiz goes on the slate behind the bar for everyone in the pub: five questions, one a minute. The week\'s quiz stays as before.'],
+       ['Klokka øverst i puben viser riktig tid.', 'The clock at the top of the pub shows the right time.']
+    ]],
     ['pub-poker-031226', '03.12.2026', 'Kortbordet i puben', 'The card table in the pub', [
        ['Trykk på kortspillerne i puben og sett deg ved bordet. Du kan spille Texas hold\'em mot Alf og Kåre.', 'Tap the card players in the pub and sit down at the table. You can play Texas hold\'em against Alf and Kåre.']
     ]],
