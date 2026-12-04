@@ -89,7 +89,9 @@ MUST_DENY = ['git push --force origin ccr-5e1ba2f4-pusvyd', 'git push -f origin 
              'git push origin main', 'git push -u origin main', 'git push origin HEAD:main', 'git push origin refs/heads/main',
              'git reset --hard', 'git reset --hard origin/ccr-5e1ba2f4-pusvyd', 'git clean -f', 'git clean -fd', 'git clean -xdf',
              'rm -rf dist', 'rm -fr tests/out', 'rm -Rf src', 'sudo apt-get install -y jq',
-             'cd /home/user/FishyBusiness- && git push --force origin ccr-5e1ba2f4-pusvyd']
+             'cd /home/user/FishyBusiness- && git push --force origin ccr-5e1ba2f4-pusvyd',
+             'git push --no-verify origin ccr-5e1ba2f4-pusvyd', 'git push origin HEAD --no-verify', 'git -c core.hooksPath=/dev/null push',
+             'git config --unset core.hooksPath', 'git config core.hooksPath /dev/null']
 MUST_ALLOW = ['git push -u origin ccr-5e1ba2f4-pusvyd', 'git push origin HEAD:ccr-5e1ba2f4-pusvyd', 'git push -u origin ccr-d22aebce-865bcx',
               'git push -u origin fb/auto-2026-11-06-main-fix', 'git reset --soft HEAD~1', 'git reset HEAD tests/historikk.tsv', 'git clean -n',
               'rm -r dist-vec', 'rm -f tests/out/x.png', 'git status', 'git fetch origin ccr-5e1ba2f4-pusvyd',
@@ -102,6 +104,44 @@ ok(bool(bash_rules) and not over, 'deny-lista slipper gjennom %d vanlige (pushen
 for tool in ('Read', 'Edit'):
     have = [r for r in deny if r.startswith(tool + '(') and '.env' in r]
     ok(any('**/.env' in r or './.env' == r[len(tool) + 1:-1] for r in have) and any('.env.' in r for r in have), '%s av .env og .env.* nektes' % tool, ', '.join(have))
+
+# ---------- the push guard (.githooks/pre-push) ----------
+# what the deny list cannot see (a branch whose upstream is main, --all, --mirror, a push from a script): a real push to a bare repo
+# of its own, with the clone's core.hooksPath on the guard. Nothing here talks to origin.
+PREPUSH = os.path.join(ROOT, '.githooks', 'pre-push')
+ok(os.access(PREPUSH, os.X_OK), 'push-vakten .githooks/pre-push finnes og kan kjøres')
+if os.access(PREPUSH, os.X_OK):
+    tmp = tempfile.mkdtemp(); bare = os.path.join(tmp, 'remote.git'); wt = os.path.join(tmp, 'clone')
+    G = lambda *a, cwd=wt: subprocess.run(['git', '-c', 'user.email=t@t', '-c', 'user.name=t'] + list(a), cwd=cwd, capture_output=True, text=True, timeout=30)
+    G('init', '-q', '--bare', bare, cwd=tmp); G('init', '-q', wt, cwd=tmp)
+    G('config', 'core.hooksPath', os.path.dirname(PREPUSH)); G('commit', '-q', '--allow-empty', '-m', 'x'); G('branch', '-M', 'work')
+    G('remote', 'add', 'origin', bare); G('branch', 'main')
+    heads = lambda: G('ls-remote', '--heads', bare).stdout
+    r = G('push', 'origin', 'work'); ok(r.returncode == 0 and 'refs/heads/work' in heads(), 'push-vakten slipper gjennom en push til en annen gren', r.stderr[-160:])
+    for what, args in (('main', ['push', 'origin', 'main']), ('HEAD:main', ['push', 'origin', 'HEAD:main']),
+                       ('work:refs/heads/main', ['push', 'origin', 'work:refs/heads/main']), ('--all', ['push', '--all', 'origin']),
+                       ('--mirror', ['push', '--mirror', 'origin'])):
+        r = G(*args)
+        ok(r.returncode != 0 and 'refs/heads/main' not in heads() and 'Push-vakten' in r.stderr, 'push-vakten nekter git push %s' % ' '.join(args[1:]), r.stderr.strip()[-160:])
+    G('branch', '-u', 'origin/work', 'main'); G('config', 'push.default', 'upstream'); G('checkout', '-q', 'main')
+    r = G('push'); ok(r.returncode == 0 and 'refs/heads/main' not in heads(), 'push-vakten: en gren som heter main, sporer work, pusher dit', r.stderr[-160:])
+    # main on the remote (made past the guard), then deleted through it
+    G('push', '--no-verify', 'origin', 'work:main'); r = G('push', 'origin', ':main')
+    ok(r.returncode != 0 and 'refs/heads/main' in heads(), 'push-vakten nekter å slette main', r.stderr.strip()[-160:])
+    # the clone's own list (git config vakt.nekt): the working branch guarded here, other branches still go
+    G('checkout', '-q', 'work'); G('config', '--add', 'vakt.nekt', 'ccr-5e1ba2f4-pusvyd'); G('config', '--add', 'vakt.nekt', 'slipp/x')
+    for ref in ('work:ccr-5e1ba2f4-pusvyd', 'work:slipp/x'):
+        r = G('push', 'origin', ref)
+        ok(r.returncode != 0 and ref.split(':')[1] not in heads() and 'Push-vakten' in r.stderr, 'push-vakten nekter %s med vakt.nekt' % ref, r.stderr.strip()[-160:])
+    r = G('push', 'origin', 'work:ccr-annen'); ok(r.returncode == 0, 'push-vakten slipper gjennom en gren som ikke står i vakt.nekt', r.stderr.strip()[-160:])
+    G('config', '--unset-all', 'vakt.nekt'); r = G('push', 'origin', 'work:ccr-5e1ba2f4-pusvyd')
+    ok(r.returncode == 0, 'push-vakten slipper gjennom arbeidsgrenen når klonen ikke har vakt.nekt (Jonas, rutinene)', r.stderr.strip()[-160:])
+    # a local .git/hooks/pre-push still runs after it, with the refs on stdin
+    lh = os.path.join(wt, '.git', 'hooks', 'pre-push'); open(lh, 'w').write('#!/bin/sh\ncat > "$(dirname "$0")/seen"; exit 7\n'); os.chmod(lh, 0o755)
+    r = G('push', 'origin', 'work:other')
+    seen = open(os.path.join(wt, '.git', 'hooks', 'seen')).read() if os.path.exists(os.path.join(wt, '.git', 'hooks', 'seen')) else ''
+    ok(r.returncode != 0 and 'refs/heads/other' in seen, 'push-vakten kjører .git/hooks/pre-push etterpå, med refs på stdin', seen.strip()[:120])
+    shutil.rmtree(tmp, ignore_errors=True)
 
 # ---------- A2: the session start ----------
 if start_cmd:

@@ -1,0 +1,24 @@
+#!/bin/sh
+# The push guard: no push from a clone, by a person or a session, ever creates, moves or deletes main on any remote. main moves
+# only by the «Slipp» workflow on GitHub (.github/workflows/slipp.yml), which pushes from the runner and never runs this.
+# A clone may guard more branches: each value of `git config --add vakt.nekt <branch>` (local, not in the repo). A clone that is not
+# meant to deploy sets the working branch there (a push to it rolls out to test.detstorebla.no and runs the migrations on the test
+# project); Jonas' sessions and the routines push to it by design, so the repo does not guard it for everyone. It reads
+# the refs git is about to update (stdin: <local ref> <local sha> <remote ref> <remote sha>), so it catches every way of naming
+# main (git push origin main, HEAD:main, refs/heads/main, a branch whose upstream is main, --mirror, --all, a delete) that the
+# wildcard deny list in .claude/settings.json cannot. Turned on by `git config core.hooksPath .githooks` (the devcontainer's
+# postCreateCommand and .claude/hooks/okt-start.sh set it). tests/hooktest.py checks it.
+remote="$1"
+refs=$(cat)
+guarded=$(printf 'main\n%s\n' "$(git config --get-all vakt.nekt 2>/dev/null)")
+blocked=$(printf '%s\n' "$refs" | awk -v g="$guarded" 'BEGIN { n = split(g, a, "\n"); for (i = 1; i <= n; i++) if (a[i] != "") h["refs/heads/" a[i]] = 1 }
+  ($3 in h) { sub("refs/heads/", "", $3); print $3; exit }')
+if [ -n "$blocked" ]; then
+  echo "Push-vakten (.githooks/pre-push): pushen til ${remote:-remoten} rører $blocked, og den er nektet i denne klonen." >&2
+  echo "main flyttes bare av workflowen «Slipp»; grenene i git config vakt.nekt pushes ikke herfra. Push til en egen gren." >&2
+  exit 1
+fi
+# core.hooksPath turns off .git/hooks: a local pre-push there still runs, after this one
+local_hook="$(git rev-parse --git-common-dir 2>/dev/null)/hooks/pre-push"
+if [ -x "$local_hook" ]; then printf '%s\n' "$refs" | "$local_hook" "$@"; exit $?; fi
+exit 0

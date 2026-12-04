@@ -20,6 +20,10 @@ else echo "Øktstart (.claude/hooks/okt-start.sh${src:+, $src}):"; fi
     echo "- Gren: $b, $on.${behind:+ $behind bak og $ahead foran origin/$W (sist hentet; git fetch origin $W).} Ikke committet: ${dirty:-?} filer."
     echo "- Siste commits:"; git log --oneline -5 2>/dev/null | cut -c1-140 | sed 's/^/    /'
   fi
+  if [ -x .githooks/pre-push ] && [ "$(git config --get core.hooksPath)" != .githooks ]; then
+    if git config core.hooksPath .githooks; then echo "- Push-vakten: slått på nå (git config core.hooksPath .githooks); en push til main nektes."
+    else echo "- Push-vakten: AV, og kunne ikke slås på. Kjør git config core.hooksPath .githooks."; fi
+  fi
   if [ -f docs/BACKLOG.md ]; then
     items=$(awk '/^## Spillarbeid som venter/{on=1; next} /^## /{on=0} on && /^- \*\*/' docs/BACKLOG.md 2>/dev/null | sed -E 's/^- \*\*([^*]*)\*\*.*/\1/' | cut -c1-120)
     n=$(printf '%s\n' "$items" | grep -c .)
