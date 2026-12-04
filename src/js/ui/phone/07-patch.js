@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['plan-juksa-041226', '04.12.2026', 'Driftsplanen og juksa', 'The work plan and the jig', [
+       ['Driftsplanen fisker med juksautstyret du velger for den: markkroker, høyt i sjøen, makrellharp eller kveitepilk. Før gikk en plan som var laget for sei med høyt i sjøen, tilbake til markkrokene og kom hjem med torsk. Makrellharpa i planen gjelder bare med deg om bord.', 'The work plan fishes with the jig tackle you choose for it: mark hooks, high in the water, mackerel harp or halibut pilk. Before, a plan made for saithe high in the water went back to the mark hooks and came home with cod. The mackerel harp in a plan only works with you aboard.']]],
     ['sjo-pc-041226', '04.12.2026', 'Sjøen på PC', 'The sea on PC', [
        ['Sjøen på Windows-PC (Chrome, Edge, Opera og Firefox) har samme sjø som på mobilen: refleksjoner, korte bølger, kjølvann og skum. Før falt den tilbake til en enklere sjø.', 'The sea on Windows PCs (Chrome, Edge, Opera and Firefox) is the same as on mobile: reflections, short waves, wake and foam. Before, it fell back to a simpler sea.']]],
     ['leppefisk-031226', '03.12.2026', 'Leppefisk i teiner', 'Wrasse in the pots', [
