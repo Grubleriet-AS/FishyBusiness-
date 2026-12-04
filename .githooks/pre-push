@@ -6,19 +6,26 @@
 # project); Jonas' sessions and the routines push to it by design, so the repo does not guard it for everyone. It reads
 # the refs git is about to update (stdin: <local ref> <local sha> <remote ref> <remote sha>), so it catches every way of naming
 # main (git push origin main, HEAD:main, refs/heads/main, a branch whose upstream is main, --mirror, --all, a delete) that the
-# wildcard deny list in .claude/settings.json cannot. Turned on by `git config core.hooksPath .githooks` (the devcontainer's
-# postCreateCommand and .claude/hooks/okt-start.sh set it). tests/hooktest.py checks it.
+# wildcard deny list in .claude/settings.json cannot. Plain sh and git only, so no missing tool can let a push through.
+# Turned on by `git config core.hooksPath .githooks` (.claude/hooks/okt-start.sh sets it). tests/hooktest.py checks it.
+set -f   # branch names go through word splitting below; git forbids whitespace and glob characters in them
 remote="$1"
 refs=$(cat)
-guarded=$(printf 'main\n%s\n' "$(git config --get-all vakt.nekt 2>/dev/null)")
-blocked=$(printf '%s\n' "$refs" | awk -v g="$guarded" 'BEGIN { n = split(g, a, "\n"); for (i = 1; i <= n; i++) if (a[i] != "") h["refs/heads/" a[i]] = 1 }
-  ($3 in h) { sub("refs/heads/", "", $3); print $3; exit }')
+guarded="main $(git config --get-all vakt.nekt 2>/dev/null)"
+blocked=''
+while read -r _ _ remote_ref _; do
+  for b in $guarded; do
+    if [ "$remote_ref" = "refs/heads/$b" ]; then blocked=$b; break 2; fi
+  done
+done <<EOF
+$refs
+EOF
 if [ -n "$blocked" ]; then
   echo "Push-vakten (.githooks/pre-push): pushen til ${remote:-remoten} rører $blocked, og den er nektet i denne klonen." >&2
   echo "main flyttes bare av workflowen «Slipp»; grenene i git config vakt.nekt pushes ikke herfra. Push til en egen gren." >&2
   exit 1
 fi
-# core.hooksPath turns off .git/hooks: a local pre-push there still runs, after this one
-local_hook="$(git rev-parse --git-common-dir 2>/dev/null)/hooks/pre-push"
-if [ -x "$local_hook" ]; then printf '%s\n' "$refs" | "$local_hook" "$@"; exit $?; fi
+# core.hooksPath turns off .git/hooks: a local pre-push there still runs, after this one, with the same refs
+common=$(git rev-parse --git-common-dir 2>/dev/null)
+if [ -n "$common" ] && [ -x "$common/hooks/pre-push" ]; then printf '%s\n' "$refs" | "$common/hooks/pre-push" "$@"; exit $?; fi
 exit 0

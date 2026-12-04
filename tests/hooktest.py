@@ -110,38 +110,67 @@ for tool in ('Read', 'Edit'):
 # of its own, with the clone's core.hooksPath on the guard. Nothing here talks to origin.
 PREPUSH = os.path.join(ROOT, '.githooks', 'pre-push')
 ok(os.access(PREPUSH, os.X_OK), 'push-vakten .githooks/pre-push finnes og kan kjøres')
+
+
+def git(*a, cwd):
+    return subprocess.run(['git', '-c', 'user.email=t@t', '-c', 'user.name=t'] + list(a), cwd=cwd, capture_output=True, text=True, timeout=30)
+
+
 if os.access(PREPUSH, os.X_OK):
-    tmp = tempfile.mkdtemp(); bare = os.path.join(tmp, 'remote.git'); wt = os.path.join(tmp, 'clone')
-    G = lambda *a, cwd=wt: subprocess.run(['git', '-c', 'user.email=t@t', '-c', 'user.name=t'] + list(a), cwd=cwd, capture_output=True, text=True, timeout=30)
-    G('init', '-q', '--bare', bare, cwd=tmp); G('init', '-q', wt, cwd=tmp)
-    G('config', 'core.hooksPath', os.path.dirname(PREPUSH)); G('commit', '-q', '--allow-empty', '-m', 'x'); G('branch', '-M', 'work')
-    G('remote', 'add', 'origin', bare); G('branch', 'main')
-    heads = lambda: G('ls-remote', '--heads', bare).stdout
-    r = G('push', 'origin', 'work'); ok(r.returncode == 0 and 'refs/heads/work' in heads(), 'push-vakten slipper gjennom en push til en annen gren', r.stderr[-160:])
-    for what, args in (('main', ['push', 'origin', 'main']), ('HEAD:main', ['push', 'origin', 'HEAD:main']),
-                       ('work:refs/heads/main', ['push', 'origin', 'work:refs/heads/main']), ('--all', ['push', '--all', 'origin']),
-                       ('--mirror', ['push', '--mirror', 'origin'])):
-        r = G(*args)
-        ok(r.returncode != 0 and 'refs/heads/main' not in heads() and 'Push-vakten' in r.stderr, 'push-vakten nekter git push %s' % ' '.join(args[1:]), r.stderr.strip()[-160:])
-    G('branch', '-u', 'origin/work', 'main'); G('config', 'push.default', 'upstream'); G('checkout', '-q', 'main')
-    r = G('push'); ok(r.returncode == 0 and 'refs/heads/main' not in heads(), 'push-vakten: en gren som heter main, sporer work, pusher dit', r.stderr[-160:])
-    # main on the remote (made past the guard), then deleted through it
-    G('push', '--no-verify', 'origin', 'work:main'); r = G('push', 'origin', ':main')
-    ok(r.returncode != 0 and 'refs/heads/main' in heads(), 'push-vakten nekter å slette main', r.stderr.strip()[-160:])
-    # the clone's own list (git config vakt.nekt): the working branch guarded here, other branches still go
-    G('checkout', '-q', 'work'); G('config', '--add', 'vakt.nekt', 'ccr-5e1ba2f4-pusvyd'); G('config', '--add', 'vakt.nekt', 'slipp/x')
-    for ref in ('work:ccr-5e1ba2f4-pusvyd', 'work:slipp/x'):
-        r = G('push', 'origin', ref)
-        ok(r.returncode != 0 and ref.split(':')[1] not in heads() and 'Push-vakten' in r.stderr, 'push-vakten nekter %s med vakt.nekt' % ref, r.stderr.strip()[-160:])
-    r = G('push', 'origin', 'work:ccr-annen'); ok(r.returncode == 0, 'push-vakten slipper gjennom en gren som ikke står i vakt.nekt', r.stderr.strip()[-160:])
-    G('config', '--unset-all', 'vakt.nekt'); r = G('push', 'origin', 'work:ccr-5e1ba2f4-pusvyd')
-    ok(r.returncode == 0, 'push-vakten slipper gjennom arbeidsgrenen når klonen ikke har vakt.nekt (Jonas, rutinene)', r.stderr.strip()[-160:])
-    # a local .git/hooks/pre-push still runs after it, with the refs on stdin
-    lh = os.path.join(wt, '.git', 'hooks', 'pre-push'); open(lh, 'w').write('#!/bin/sh\ncat > "$(dirname "$0")/seen"; exit 7\n'); os.chmod(lh, 0o755)
-    r = G('push', 'origin', 'work:other')
-    seen = open(os.path.join(wt, '.git', 'hooks', 'seen')).read() if os.path.exists(os.path.join(wt, '.git', 'hooks', 'seen')) else ''
-    ok(r.returncode != 0 and 'refs/heads/other' in seen, 'push-vakten kjører .git/hooks/pre-push etterpå, med refs på stdin', seen.strip()[:120])
-    shutil.rmtree(tmp, ignore_errors=True)
+    tmp = tempfile.mkdtemp()
+    try:
+        bare = os.path.join(tmp, 'remote.git'); wt = os.path.join(tmp, 'clone')
+        G = lambda *a: git(*a, cwd=wt)
+        setup = [git('init', '-q', '--bare', bare, cwd=tmp), git('init', '-q', wt, cwd=tmp)]
+        setup += [G('config', 'core.hooksPath', os.path.dirname(PREPUSH)), G('commit', '-q', '--allow-empty', '-m', 'x'),
+                  G('branch', '-M', 'work'), G('remote', 'add', 'origin', bare), G('branch', 'main')]
+        ok(all(r.returncode == 0 for r in setup), 'push-vakten: prøverepoet er satt opp', '; '.join(r.stderr.strip() for r in setup if r.returncode)[:160])
+        heads = lambda: G('ls-remote', '--heads', bare).stdout
+        refused = lambda r: r.returncode != 0 and 'Push-vakten' in r.stderr
+        r = G('push', 'origin', 'work'); ok(r.returncode == 0 and 'refs/heads/work' in heads(), 'push-vakten slipper gjennom en push til en annen gren', r.stderr[-160:])
+        for args in (['main'], ['HEAD:main'], ['work:refs/heads/main'], ['--all'], ['--mirror']):
+            r = G('push', *(args if args[0].startswith('--') else ['origin'] + args), *(['origin'] if args[0].startswith('--') else []))
+            ok(refused(r) and 'refs/heads/main' not in heads(), 'push-vakten nekter git push %s' % ' '.join(args), r.stderr.strip()[-160:])
+        G('branch', '-u', 'origin/work', 'main'); G('config', 'push.default', 'upstream'); G('checkout', '-q', 'main')
+        r = G('push'); ok(r.returncode == 0 and 'refs/heads/main' not in heads(), 'push-vakten: en gren som heter main, sporer work, pusher dit', r.stderr[-160:])
+        # main on the remote (made past the guard), then deleted through it
+        made = G('push', '--no-verify', 'origin', 'work:main').returncode == 0 and 'refs/heads/main' in heads()
+        r = G('push', 'origin', ':main')
+        ok(made and refused(r) and 'refs/heads/main' in heads(), 'push-vakten nekter å slette main', r.stderr.strip()[-160:])
+        # the clone's own list (git config vakt.nekt): the working branch guarded here, other branches still go
+        G('checkout', '-q', 'work'); G('config', '--add', 'vakt.nekt', 'ccr-5e1ba2f4-pusvyd'); G('config', '--add', 'vakt.nekt', 'slipp/x')
+        for ref in ('work:ccr-5e1ba2f4-pusvyd', 'work:slipp/x'):
+            r = G('push', 'origin', ref)
+            ok(refused(r) and ref.split(':')[1] not in heads(), 'push-vakten nekter %s med vakt.nekt' % ref, r.stderr.strip()[-160:])
+        r = G('push', 'origin', 'work:ccr-annen'); ok(r.returncode == 0, 'push-vakten slipper gjennom en gren som ikke står i vakt.nekt', r.stderr.strip()[-160:])
+        G('config', '--unset-all', 'vakt.nekt'); r = G('push', 'origin', 'work:ccr-5e1ba2f4-pusvyd')
+        ok(r.returncode == 0, 'push-vakten slipper gjennom arbeidsgrenen når klonen ikke har vakt.nekt (Jonas, rutinene)', r.stderr.strip()[-160:])
+        # a local .git/hooks/pre-push still runs after it, with the refs on stdin, and its exit status counts
+        lh = os.path.join(wt, '.git', 'hooks', 'pre-push'); seen = os.path.join(wt, '.git', 'hooks', 'seen')
+        with open(lh, 'w') as f: f.write('#!/bin/sh\ncat > "$(dirname "$0")/seen"; exit 7\n')
+        os.chmod(lh, 0o755)
+        r = G('push', 'origin', 'work:other')
+        got = open(seen).read() if os.path.exists(seen) else ''
+        ok(r.returncode != 0 and 'refs/heads/other' in got and 'refs/heads/other' not in heads(), 'push-vakten kjører .git/hooks/pre-push etterpå, med refs på stdin', got.strip()[:120])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+# the session start turns it on: core.hooksPath set where it is empty, left alone (and said) where the clone has another
+if start_cmd and os.access(PREPUSH, os.X_OK):
+    tmp = tempfile.mkdtemp()
+    try:
+        shutil.copytree(os.path.dirname(START), os.path.join(tmp, '.claude', 'hooks')); shutil.copytree(os.path.dirname(PREPUSH), os.path.join(tmp, '.githooks'))
+        git('init', '-q', tmp, cwd=tmp)
+        out = hook(start_cmd, {'source': 'startup'}, project=tmp)[1]
+        hp = git('config', '--get', 'core.hooksPath', cwd=tmp).stdout.strip()
+        ok(hp == '.githooks' and 'Push-vakten: slått på' in out, 'øktstarten slår push-vakten på (core.hooksPath = .githooks)', hp)
+        out = hook(start_cmd, {'source': 'startup'}, project=tmp)[1]
+        ok('Push-vakten' not in out, 'øktstarten sier ingenting om push-vakten når den alt er på')
+        git('config', 'core.hooksPath', '.husky', cwd=tmp); out = hook(start_cmd, {'source': 'startup'}, project=tmp)[1]
+        hp = git('config', '--get', 'core.hooksPath', cwd=tmp).stdout.strip()
+        ok(hp == '.husky' and 'Push-vakten: AV' in out, 'øktstarten overskriver ikke en annen core.hooksPath, og sier at vakten er av', hp)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
 # ---------- A2: the session start ----------
 if start_cmd:
