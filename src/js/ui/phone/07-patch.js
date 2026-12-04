@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['lyd-trebat-041226', '04.12.2026', 'Motorlyden i trebåten', 'The engine sound in the wooden boat', [
+       ['Semidieselen i trebåten dunker jevnt også på telefoner som får det travelt. Før kunne motorlyden falle ut i korte stykker.', 'The wooden boat\'s semi-diesel thumps steadily also on phones that get busy. Before, the engine sound could drop out for short spells.']]],
     ['sjo-pc-041226', '04.12.2026', 'Sjøen på PC', 'The sea on PC', [
        ['Sjøen på Windows-PC (Chrome, Edge, Opera og Firefox) har samme sjø som på mobilen: refleksjoner, korte bølger, kjølvann og skum. Før falt den tilbake til en enklere sjø.', 'The sea on Windows PCs (Chrome, Edge, Opera and Firefox) is the same as on mobile: reflections, short waves, wake and foam. Before, it fell back to a simpler sea.']]],
     ['leppefisk-031226', '03.12.2026', 'Leppefisk i teiner', 'Wrasse in the pots', [
