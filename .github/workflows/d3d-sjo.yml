@@ -29,7 +29,7 @@ jobs:
       - name: Chrome (ANGLE on D3D11)
         env:
           D3D_CHANNEL: chrome
-        run: python tools/d3d/kompiler.py "^(mid_hel|full|niva1|mid_far_pass|prog_)"
+        run: python tools/d3d/kompiler.py "^(mid_hel|g_|mid_far_pass)"
       - name: The game on D3D11 (a plain start and the full sea)
         if: always()
         env:
