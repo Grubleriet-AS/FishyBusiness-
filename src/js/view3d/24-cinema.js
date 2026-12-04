@@ -298,6 +298,17 @@
     const jms = performance.now() - j0; JSMS = JSMS ? JSMS * 0.92 + jms * 0.08 : jms;
     if (jms > HFR.max){ HFR.max = jms; HFR.i = HFR.n; HFR.part = null;
       if (PROF.on && PROF.acc){ let b = null, v = 0; for (const k in PROF.acc.cpu) if (PROF.acc.cpu[k] > v){ v = PROF.acc.cpu[k]; b = k; } HFR.part = b; } } }
+  // the houses, roads and trees round the boat in 1 km chunks (06-buildings-lights.js updateChunks): two a frame as she goes, and while
+  // there are none yet (the view's first frames) as many as 60 ms of the frame holds, two at least, the nearest first, until all are in.
+  // They were all built in one frame (999): 36 at Høy, 144 zoomed out, a frame of seconds on a phone, sent as «Heng: spillet sto stille
+  // · 3d» right as the view came up (klynge:3d38e0da, tests/hengchunks.py)
+  let CHFILL = false;
+  function chunkStep(){
+    if (!CH.size) CHFILL = true;
+    if (!CHFILL){ updateChunks(2); return; }
+    const end = performance.now() + 60; let k = 0;
+    do { const n = CH.size; updateChunks(1); if (CH.size === n){ CHFILL = false; break; } } while (++k < 2 || performance.now() < end);
+  }
   let FRAMEN = 0;
   function frame0(){ FRAMEN++;
     if (!active){ raf = 0; return; }
@@ -313,7 +324,7 @@
     const now = FRAMEP || performance.now(), dt = Math.max(0, Math.min(0.1, (now - lastF) / 1000)), rdt = Math.max(1e-3, (now - lastF) / 1000); lastF = now;
     FPS.v = FPS.v ? FPS.v * 0.95 + 0.05 / rdt : 1 / rdt; FRAMEMS = FRAMEMS * 0.8 + Math.min(500, rdt * 1000) * 0.2; if (PROF.on) profBegin(rdt, j0F); if (BENCH.on){ if (BENCH.rec){ BENCH.sum += rdt; BENCH.cnt++; if (rdt > 1 / 50) BENCH.slow++; } } else if (!PROF.on) qualTick(dt, FPS.v, now); qmFrame(rdt, now); if (now - FPS.at > 500){ FPS.at = now; const fe = fpsEl(); if (fe) fe.textContent = Math.round(FPS.v) + ' bilder/s · ' + (1000 / FPS.v).toFixed(1) + ' ms · ' + ['Lav', 'Middels', 'Høy', 'Ultra'][QUAL.lvl]; }
     const t = (now - T0) / 1000, frac = currentFrac(), H = (S.t + frac) / 60;
-    computeEnv(H); updateBoat(dt, t, frac, rdt); updateWaves(dt, H); nfStep(); if (!STUDIO){ updateWake(); foamStep(dt, t); fftStep(t); updateNear(); ssStep(rdt); updateShadows(); updateChunks(CH.size ? 2 : 999); }   // (the white room needs no sea, no shadows and no land built: the boat and her people are what is looked at, Jonas 15.11.2026)
+    computeEnv(H); updateBoat(dt, t, frac, rdt); updateWaves(dt, H); nfStep(); if (!STUDIO){ updateWake(); foamStep(dt, t); fftStep(t); updateNear(); ssStep(rdt); updateShadows(); chunkStep(); }   // (the white room needs no sea, no shadows and no land built: the boat and her people are what is looked at, Jonas 15.11.2026)
     gfxNaN(null);
     // camera
     let eye, V, kfov = 0;
