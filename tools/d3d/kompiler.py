@@ -55,6 +55,18 @@ def variants():
     nt = fs.replace('if(uWkS.y>0.5&&', 'if(false&&')
     V['w_utenspor'] = wk(W3, 'three calls, the track along the way the boat came taken out', f=nt)
     V['w_1kall_full'] = wk('wh=wakeH(P,1.0);float wx=wh;float wz=wh;', 'the full sea (level 0) with one call of wakeH', f=full['fs'], vs=full['vs'])
+    # (round 4: the GPU process dies of a stack overflow, 0xC00000FD, in Direct3D's compiler with one call of wakeH in the FS)
+    one = V['w_1kall']['fs']
+    CUT = 'if(s0<-L-2.0||s>uWk1.w||q>max(s,0.0)*0.42+L*0.6+4.0)return 0.0;float h=0.0;'
+    assert one.count(CUT) == 1 and one.count('}}return h;}') == 1 and one.count('float wakeH(vec2 P,float bow){if(uWk3.w<0.5)return 0.0;') == 1
+    nr = one.replace('float wakeH(vec2 P,float bow){if(uWk3.w<0.5)return 0.0;', 'float wakeH(vec2 P,float bow){').replace(CUT, 'float h=0.0;if(!(s0<-L-2.0||s>uWk1.w||q>max(s,0.0)*0.42+L*0.6+4.0)){').replace('}}return h;}', '}}}return h;}')
+    V['w_noret'] = {'vs': mid['vs'], 'fs': nr, 'what': 'one call, wakeH with a single return'}
+    V['w_nobow'] = {'vs': mid['vs'], 'fs': one.replace('wh=wakeH(P,1.0);float wx=wh;', 'wh=wakeH(P,0.0);float wx=wh;'), 'what': 'one call, without the bow wave'}
+    a = one.find('if(s>0.0){float far='); b = one.find('}if(bow>0.5){', a)
+    V['w_nokelvin'] = {'vs': mid['vs'], 'fs': one[:a] + one[b + 1:], 'what': 'one call, without the Kelvin pattern (bow wave only)'}
+    a = one.find('if(uWkS.y>0.5&&'); b = one.find('}}}float wb=', a)
+    V['w_notrack2'] = {'vs': mid['vs'], 'fs': one[:a] + one[b + 3:], 'what': 'one call, the track code cut out of the text'}
+    V['w_stub'] = {'vs': mid['vs'], 'fs': one.replace('float wakeH(vec2 P,float bow){', 'float wakeH(vec2 P,float bow){return uWk1.y*sin(P.x+P.y);', 1), 'what': 'one call, wakeH returns at once (the rest dead)'}
     return V
 
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -109,8 +121,11 @@ async def main():
             try: await br.close()
             except Exception: pass
             try:
-                L = [l.rstrip() for l in open(clog, encoding='utf-8', errors='replace') if re.search(r'ERROR|error|ANGLE|HLSL|D3D|shader|Shader|lost|GPU process', l)]
-                for l in L[-25:]: print('   chrome:', l[:400])
+                A = [l.rstrip() for l in open(clog, encoding='utf-8', errors='replace')]; keep = set()
+                for i, l in enumerate(A):
+                    if 'HLSLCompiler' in l: keep.update(range(i, min(i + 12, len(A))))
+                    elif re.search(r'GPU process|exit_code|lost|X[0-9]{4}', l): keep.add(i)
+                for i in sorted(keep)[-40:]: print('   chrome:', A[i][:500])
             except Exception as e: print('   chrome log:', e)
     srv.shutdown()
 

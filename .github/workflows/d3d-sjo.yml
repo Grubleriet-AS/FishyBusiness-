@@ -28,8 +28,8 @@ jobs:
       - name: Chrome (ANGLE on D3D11)
         env:
           D3D_CHANNEL: chrome
-          D3D_DUMP: "^(w_1kall|niva1)$"
-        run: python tools/d3d/kompiler.py "^(w_1kall|niva1)$"
+          D3D_DUMP: "^w_noret$"
+        run: python tools/d3d/kompiler.py "^(w_1kall|w_noret|w_nobow|w_nokelvin|w_notrack2|w_stub)$"
       - name: Keep Chrome's answer
         if: always()
         shell: pwsh
