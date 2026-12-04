@@ -37,36 +37,12 @@ def variants():
     V['niva1'] = {'vs': far['vs'], 'fs': far['fs'], 'what': 'the old level 1 (NOSST full VS, FAR FS)'}
     V['full'] = {'vs': full['vs'], 'fs': full['fs'], 'what': 'the full sea, level 0'}
     V['mid_nofft'] = {'vs': mid['vs'], 'fs': '#version 300 es\n#define NOFFT\n' + fs.split('\n', 1)[1], 'what': 'middle sea without the FFT tiles in the FS'}
-    # (block 8, the foam map, reads what block 6, the crests' grain up close, declares: they go and come together)
-    NEED = {8: {6}}; USED = {6: {8}}
-    for k in range(n):
-        V['minus_%02d' % k] = {'vs': mid['vs'], 'fs': strip(fs, set(range(n)) - {k} - USED.get(k, set())), 'what': 'middle sea, FAR block %d taken away' % k}
-        V['plus_%02d' % k] = {'vs': mid['vs'], 'fs': strip(fs, {k} | NEED.get(k, set())), 'what': 'far pass FS with FAR block %d put back' % k}
-    # (round 2, 04.12.2026: block 4, the wake's normals, three calls of wakeH, is the one part that fails the link alone)
-    W3 = 'wh=wakeH(P,1.0);float wx=wakeH(P+vec2(0.2,0.0),1.0);float wz=wakeH(P+vec2(0.0,0.2),1.0);'
-    assert fs.count(W3) == 1
-    def wk(rep, what, f=fs, vs=mid['vs']): return {'vs': vs, 'fs': f.replace(W3, rep), 'what': what}
-    V['w_1kall'] = wk('wh=wakeH(P,1.0);float wx=wh;float wz=wh;', 'one call of wakeH (no normals from the wake)')
-    V['w_2kall'] = wk('wh=wakeH(P,1.0);float wx=wakeH(P+vec2(0.2,0.0),1.0);float wz=wh;', 'two calls of wakeH')
-    V['w_loop'] = wk('float wx=0.0;float wz=0.0;for(int i=0;i<3;i++){if(float(i)>=uWk3.w*3.0)break;vec2 o=i==1?vec2(0.2,0.0):i==2?vec2(0.0,0.2):vec2(0.0);float hh=wakeH(P+o,1.0);if(i==0)wh=hh;else if(i==1)wx=hh;else wz=hh;}',
-                     'three calls of wakeH in a loop the compiler cannot unroll (a uniform break)')
-    V['w_dfd'] = wk('wh=wakeH(P,1.0);vec2 gq=vec2(dFdx(P.x),dFdy(P.x));vec2 gz=vec2(dFdx(P.y),dFdy(P.y));vec2 gh=vec2(dFdx(wh),dFdy(wh));float det=gq.x*gz.y-gq.y*gz.x;float wx=wh;float wz=wh;if(abs(det)>1e-8){wx=wh+0.2*(gh.x*gz.y-gh.y*gz.x)/det;wz=wh+0.2*(gq.x*gh.y-gq.y*gh.x)/det;}',
-                    'one call, the slope from the screen derivatives')
-    nt = fs.replace('if(uWkS.y>0.5&&', 'if(false&&')
-    V['w_utenspor'] = wk(W3, 'three calls, the track along the way the boat came taken out', f=nt)
-    V['w_1kall_full'] = wk('wh=wakeH(P,1.0);float wx=wh;float wz=wh;', 'the full sea (level 0) with one call of wakeH', f=full['fs'], vs=full['vs'])
-    # (round 4: the GPU process dies of a stack overflow, 0xC00000FD, in Direct3D's compiler with one call of wakeH in the FS)
-    one = V['w_1kall']['fs']
-    CUT = 'if(s0<-L-2.0||s>uWk1.w||q>max(s,0.0)*0.42+L*0.6+4.0)return 0.0;float h=0.0;'
-    assert one.count(CUT) == 1 and one.count('}}return h;}') == 1 and one.count('float wakeH(vec2 P,float bow){if(uWk3.w<0.5)return 0.0;') == 1
-    nr = one.replace('float wakeH(vec2 P,float bow){if(uWk3.w<0.5)return 0.0;', 'float wakeH(vec2 P,float bow){').replace(CUT, 'float h=0.0;if(!(s0<-L-2.0||s>uWk1.w||q>max(s,0.0)*0.42+L*0.6+4.0)){').replace('}}return h;}', '}}}return h;}')
-    V['w_noret'] = {'vs': mid['vs'], 'fs': nr, 'what': 'one call, wakeH with a single return'}
-    V['w_nobow'] = {'vs': mid['vs'], 'fs': one.replace('wh=wakeH(P,1.0);float wx=wh;', 'wh=wakeH(P,0.0);float wx=wh;'), 'what': 'one call, without the bow wave'}
-    a = one.find('if(s>0.0){float far='); b = one.find('}if(bow>0.5){', a)
-    V['w_nokelvin'] = {'vs': mid['vs'], 'fs': one[:a] + one[b + 1:], 'what': 'one call, without the Kelvin pattern (bow wave only)'}
-    a = one.find('if(uWkS.y>0.5&&'); b = one.find('}}}float wb=', a)
-    V['w_notrack2'] = {'vs': mid['vs'], 'fs': one[:a] + one[b + 3:], 'what': 'one call, the track code cut out of the text'}
-    V['w_stub'] = {'vs': mid['vs'], 'fs': one.replace('float wakeH(vec2 P,float bow){', 'float wakeH(vec2 P,float bow){return uWk1.y*sin(P.x+P.y);', 1), 'what': 'one call, wakeH returns at once (the rest dead)'}
+    # (rounds 1-4, 04.12.2026, with the sources from before the fix: block 4, the wake's normals, alone failed the link; one call of
+    # wakeH in the FS killed the GPU process with a stack overflow (0xC00000FD) in Direct3D's compiler; wakeH with one return linked.
+    # The source now has one return: what is left is to show that every sea program links, and every other program the game makes)
+    for o in S.values():
+        if o['name'] not in ('seamid_07', 'sealvl0_07', 'sealvl0_08'): V['prog_' + o['name']] = {'vs': o['vs'], 'fs': o['fs'], 'what': 'the game program ' + o['name']}
+    V['mid_far_pass'] = {'vs': S['seamid_08']['vs'], 'fs': S['seamid_08']['fs'], 'what': 'the middle sea far pass'}
     return V
 
 class Q(http.server.SimpleHTTPRequestHandler):

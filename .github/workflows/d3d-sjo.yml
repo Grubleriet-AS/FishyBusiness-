@@ -5,7 +5,7 @@ name: D3D-sjøen
 on:
   push:
     branches: [ccr-f2bb5c38-rawtb7]
-    paths: ['tools/d3d/**', '.github/workflows/d3d-sjo.yml']
+    paths: ['tools/d3d/**', '.github/workflows/d3d-sjo.yml', 'src/js/view3d/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,8 +15,9 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          sparse-checkout: tools/d3d
+          node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -28,8 +29,14 @@ jobs:
       - name: Chrome (ANGLE on D3D11)
         env:
           D3D_CHANNEL: chrome
-          D3D_DUMP: "^w_noret$"
-        run: python tools/d3d/kompiler.py "^(w_1kall|w_noret|w_nobow|w_nokelvin|w_notrack2|w_stub)$"
+        run: python tools/d3d/kompiler.py "^(mid_hel|full|niva1|mid_far_pass|prog_)"
+      - name: The game on D3D11 (a plain start and the full sea)
+        if: always()
+        env:
+          D3D_CHANNEL: chrome
+        run: |
+          node build.mjs
+          python tools/d3d/spill.py
       - name: Keep Chrome's answer
         if: always()
         shell: pwsh
