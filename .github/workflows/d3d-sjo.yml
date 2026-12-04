@@ -28,7 +28,7 @@ jobs:
       - name: Chrome (ANGLE on D3D11)
         env:
           D3D_CHANNEL: chrome
-        run: python tools/d3d/kompiler.py
+        run: python tools/d3d/kompiler.py "^(mid_hel|niva1|w_)"
       - name: Keep Chrome's answer
         if: always()
         shell: pwsh
@@ -37,7 +37,7 @@ jobs:
         if: always()
         env:
           D3D_CHANNEL: msedge
-        run: python tools/d3d/kompiler.py mid_
+        run: python tools/d3d/kompiler.py "^(mid_hel|w_)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

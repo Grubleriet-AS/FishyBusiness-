@@ -42,6 +42,19 @@ def variants():
     for k in range(n):
         V['minus_%02d' % k] = {'vs': mid['vs'], 'fs': strip(fs, set(range(n)) - {k} - USED.get(k, set())), 'what': 'middle sea, FAR block %d taken away' % k}
         V['plus_%02d' % k] = {'vs': mid['vs'], 'fs': strip(fs, {k} | NEED.get(k, set())), 'what': 'far pass FS with FAR block %d put back' % k}
+    # (round 2, 04.12.2026: block 4, the wake's normals, three calls of wakeH, is the one part that fails the link alone)
+    W3 = 'wh=wakeH(P,1.0);float wx=wakeH(P+vec2(0.2,0.0),1.0);float wz=wakeH(P+vec2(0.0,0.2),1.0);'
+    assert fs.count(W3) == 1
+    def wk(rep, what, f=fs, vs=mid['vs']): return {'vs': vs, 'fs': f.replace(W3, rep), 'what': what}
+    V['w_1kall'] = wk('wh=wakeH(P,1.0);float wx=wh;float wz=wh;', 'one call of wakeH (no normals from the wake)')
+    V['w_2kall'] = wk('wh=wakeH(P,1.0);float wx=wakeH(P+vec2(0.2,0.0),1.0);float wz=wh;', 'two calls of wakeH')
+    V['w_loop'] = wk('float wx=0.0;float wz=0.0;for(int i=0;i<3;i++){if(float(i)>=uWk3.w*3.0)break;vec2 o=i==1?vec2(0.2,0.0):i==2?vec2(0.0,0.2):vec2(0.0);float hh=wakeH(P+o,1.0);if(i==0)wh=hh;else if(i==1)wx=hh;else wz=hh;}',
+                     'three calls of wakeH in a loop the compiler cannot unroll (a uniform break)')
+    V['w_dfd'] = wk('wh=wakeH(P,1.0);vec2 gq=vec2(dFdx(P.x),dFdy(P.x));vec2 gz=vec2(dFdx(P.y),dFdy(P.y));vec2 gh=vec2(dFdx(wh),dFdy(wh));float det=gq.x*gz.y-gq.y*gz.x;float wx=wh;float wz=wh;if(abs(det)>1e-8){wx=wh+0.2*(gh.x*gz.y-gh.y*gz.x)/det;wz=wh+0.2*(gq.x*gh.y-gq.y*gh.x)/det;}',
+                    'one call, the slope from the screen derivatives')
+    nt = fs.replace('if(uWkS.y>0.5&&', 'if(false&&')
+    V['w_utenspor'] = wk(W3, 'three calls, the track along the way the boat came taken out', f=nt)
+    V['w_1kall_full'] = wk('wh=wakeH(P,1.0);float wx=wh;float wz=wh;', 'the full sea (level 0) with one call of wakeH', f=full['fs'], vs=full['vs'])
     return V
 
 class Q(http.server.SimpleHTTPRequestHandler):
@@ -51,7 +64,7 @@ async def main():
     from playwright.async_api import async_playwright
     V = variants(); json.dump(V, open(os.path.join(HERE, 'varianter.json'), 'w'))
     flt = sys.argv[1] if len(sys.argv) > 1 else ''
-    names = [k for k in V if flt in k]
+    names = [k for k in V if re.search(flt, k)]
     srv = socketserver.ThreadingTCPServer(('127.0.0.1', 0), functools.partial(Q, directory=HERE)); port = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     angle = os.environ.get('D3D_ANGLE', 'd3d11'); res = []
@@ -81,6 +94,7 @@ async def main():
             res.append(R)
             print('%-12s link=%-7s ok=%-5s lost=%-5s secs=%-6s %s %s' % (nm, R.get('link'), R.get('ok_link'), R.get('lost') or bool(R.get('lostEvent')), R['secs'],
                   'TIMEOUT step=' + str(R.get('step')) if R.get('timeout') else '', (R.get('log_link') or R.get('log_fs') or R.get('err') or '')[:160].replace('\n', ' ')), flush=True)
+            if R.get('log_link') or R.get('log_fs'): print('   log:', (R.get('log_link') or '')[:600].replace('\n', ' | '), (R.get('log_fs') or '')[:300].replace('\n', ' | '), flush=True)
             if nm == names[0]: print('GPU:', R.get('gpu'), 'gl2:', R.get('gl2'), 'debug_shaders:', R.get('dbgShaders'), flush=True)
             json.dump(res, open(os.path.join(UT, 'resultat.json'), 'w'), indent=1)
             try: await br.close()
