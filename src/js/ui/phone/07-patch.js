@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['sjo-pc-041226', '04.12.2026', 'Sjøen på PC', 'The sea on PC', [
+       ['Sjøen på Windows-PC (Chrome, Edge, Opera og Firefox) har samme sjø som på mobilen: refleksjoner, korte bølger, kjølvann og skum. Før falt den tilbake til en enklere sjø.', 'The sea on Windows PCs (Chrome, Edge, Opera and Firefox) is the same as on mobile: reflections, short waves, wake and foam. Before, it fell back to a simpler sea.']]],
     ['leppefisk-031226', '03.12.2026', 'Leppefisk i teiner', 'Wrasse in the pots', [
        ['Leppefisken er kommet i spillet. Den tas i egne små leppefiskteiner, uten agn, grunt i tareskogen fra midten av juli til 20. oktober, mest i Rogaland og på Vestlandet. Teinene trekkes for hånd, også fra åpne båter.', 'The wrasse is in the game. It is taken in small wrasse pots of its own, without bait, shallow in the kelp from mid July to 20 October, most in Rogaland and Western Norway. The pots are hauled by hand, from open boats too.'],
        ['Leppefisken leveres levende og betales per stykk. Den sorteres i grønngylt, bergnebb og berggylt når den kommer opp, og fisk under minstemålet (og berggylt over 28 cm) settes ut. Kvoten er 10 000 stykk i året.', 'The wrasse is landed alive and paid by the piece. It is sorted into corkwing, goldsinny and ballan as it comes up, and fish under the minimum size (and ballan over 28 cm) go back. The quota is 10,000 a year.'],
