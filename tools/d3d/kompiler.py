@@ -42,6 +42,18 @@ def variants():
     # The source now has one return: what is left is to show that every sea program links, and every other program the game makes)
     for o in S.values():
         if o['name'] not in ('seamid_07', 'sealvl0_07', 'sealvl0_08'): V['prog_' + o['name']] = {'vs': o['vs'], 'fs': o['fs'], 'what': 'the game program ' + o['name']}
+    # (round 5: the fixed source, one return, still dies with three calls: the branches in main after inlining. Variants)
+    sys.path.insert(0, HERE); import wake_lean as WL
+    W3 = 'wh=wakeH(P,1.0);float wx=wakeH(P+vec2(0.2,0.0),1.0);float wz=wakeH(P+vec2(0.0,0.2),1.0);'
+    if fs.count(W3) == 1:
+        V['g_1kall'] = {'vs': mid['vs'], 'fs': fs.replace(W3, 'wh=wakeH(P,1.0);float wx=wh;float wz=wh;'), 'what': 'fixed source, one call'}
+        V['g_2kall'] = {'vs': mid['vs'], 'fs': fs.replace(W3, 'wh=wakeH(P,1.0);float wx=wakeH(P+vec2(0.2,0.0),1.0);float wz=wh;'), 'what': 'fixed source, two calls'}
+        V['g_noouter'] = {'vs': mid['vs'], 'fs': fs.replace('float wakeH(vec2 P,float bow){float h=0.0;if(uWk3.w>=0.5){', 'float wakeH(vec2 P,float bow){float h=0.0;{'), 'what': 'fixed source, three calls, no outer if'}
+        i = fs.find('float wakeH(vec2 P,float bow){')
+        for nm, sel in (('g_lean', True), ('g_lean_if', False)):
+            f2 = fs[:i] + WL.track(sel) + WL.HQ + fs[i:]
+            V[nm] = {'vs': mid['vs'], 'fs': f2.replace(W3, WL.CALL), 'what': 'the lean wake: the track once, three heights from it (%s)' % ('selects' if sel else 'ifs')}
+        V['g_lean_full'] = {'vs': full['vs'], 'fs': (full['fs'][:full['fs'].find('float wakeH(vec2 P,float bow){')] + WL.track(True) + WL.HQ + full['fs'][full['fs'].find('float wakeH(vec2 P,float bow){'):]).replace(W3, WL.CALL), 'what': 'the full sea with the lean wake'}
     V['mid_far_pass'] = {'vs': S['seamid_08']['vs'], 'fs': S['seamid_08']['fs'], 'what': 'the middle sea far pass'}
     return V
 

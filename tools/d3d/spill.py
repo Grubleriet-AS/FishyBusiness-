@@ -4,7 +4,7 @@ python tools/d3d/spill.py   (after node build.mjs; prints one line per start and
 import asyncio, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); UT = os.path.join(HERE, 'ut'); os.makedirs(UT, exist_ok=True)
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'tests'))
-from _env import GAME3D_MIN, boot
+from _env import GAME3D_MIN
 from playwright.async_api import async_playwright
 READ = """({active:G3.isActive(), why:G3.failWhy || '', lvl:G3._debug.seaLvl, basic:G3._debug.seaBasic, lite:G3._debug.seaLite, mid:G3._debug.seaMid,
   one:G3._debug.seaOne, vtf:G3._debug.sstVS, gpu:(() => { try { const c = document.createElement('canvas').getContext('webgl2'); const d = c.getExtension('WEBGL_debug_renderer_info'); return c.getParameter(d.UNMASKED_RENDERER_WEBGL); } catch (e){ return '?'; } })(),
@@ -16,10 +16,16 @@ async def main():
         for nm, h in STARTS:
             clog = os.path.join(UT, 'chrome-spill-%s.log' % nm)
             br = await p.chromium.launch(channel=os.environ.get('D3D_CHANNEL', 'chrome'), args=['--use-angle=' + os.environ.get('D3D_ANGLE', 'd3d11'), '--ignore-gpu-blocklist', '--enable-gpu', '--enable-logging', '--v=0', '--log-file=' + clog])
-            pg = await br.new_page(viewport={'width': 1280, 'height': 800}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+            pg = await br.new_page(viewport={'width': 1280, 'height': 800}); errs = []; con = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.on('console', lambda m: con.append(m.text[:200]))
             R = {}
             try:
-                await boot(pg, GAME3D_MIN + h)
+                # (as _env.boot, with more time: Microsoft's basic renderer draws on the CPU, and the first run 04.12.2026 never saw «Start» in 90 s)
+                pg.set_default_timeout(300000); await pg.goto(GAME3D_MIN + h)
+                try: await pg.wait_for_selector('#obGo', state='visible', timeout=300000)
+                except Exception:
+                    st = await pg.evaluate("({ready:document.readyState, ob:!!document.getElementById('obGo'), modal:!!document.getElementById('modal') && !document.getElementById('modal').hidden, boot:typeof bootStage !== 'undefined' ? String(bootStage) : '', body:document.body.innerText.slice(0, 300)})")
+                    print('   no Start:', json.dumps(st), con[-8:], flush=True); raise
+                await pg.click('#obGo')
                 await pg.wait_for_function("typeof G3 !== 'undefined' && (G3.isActive() || G3.failWhy)", timeout=400000)
                 await pg.wait_for_timeout(8000)   # (a few seconds of drawing: a driver may do its work at the first frames)
                 R = await pg.evaluate(READ)
