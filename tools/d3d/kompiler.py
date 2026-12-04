@@ -70,8 +70,10 @@ async def main():
     angle = os.environ.get('D3D_ANGLE', 'd3d11'); res = []
     async with async_playwright() as p:
         for nm in names:
+            clog = os.path.join(UT, 'chrome-%s.log' % nm)
             br = await p.chromium.launch(channel=os.environ.get('D3D_CHANNEL', 'chrome'), headless=os.environ.get('D3D_HEADED') != '1',
-                args=['--use-angle=' + angle, '--ignore-gpu-blocklist', '--enable-privileged-webgl-extensions', '--enable-gpu'])
+                args=['--use-angle=' + angle, '--ignore-gpu-blocklist', '--enable-privileged-webgl-extensions', '--enable-gpu',
+                      '--enable-logging', '--v=0', '--log-file=' + clog])
             pg = await br.new_page(); logs = []; pg.on('console', lambda m: logs.append(m.text[:300])); t0 = time.time()
             await pg.goto('http://127.0.0.1:%d/kompiler.html?v=%s' % (port, nm))
             R = None
@@ -90,6 +92,13 @@ async def main():
                 H = await pg.evaluate('window.__HLSL || {}')
                 for k, s in H.items(): open(os.path.join(UT, 'hlsl', '%s_%s.hlsl' % (nm, k)), 'w', encoding='utf-8').write(s)
             except Exception: pass
+            if os.environ.get('D3D_DUMP') and re.search(os.environ['D3D_DUMP'], nm):
+                import gzip, base64
+                for k in ('fs', 'vs'):
+                    f = os.path.join(UT, 'hlsl', '%s_%s.hlsl' % (nm, k))
+                    if os.path.exists(f):
+                        b = base64.b64encode(gzip.compress(open(f, 'rb').read(), 9)).decode()
+                        print('HLSL %s %s %d' % (nm, k, len(b))); [print('H|' + b[i:i + 4000]) for i in range(0, len(b), 4000)]; print('HLSL-END')
             R.update(name=nm, what=V[nm]['what'], secs=round(time.time() - t0, 1), console=logs[-5:], fs_len=len(V[nm]['fs']))
             res.append(R)
             print('%-12s link=%-7s ok=%-5s lost=%-5s secs=%-6s %s %s' % (nm, R.get('link'), R.get('ok_link'), R.get('lost') or bool(R.get('lostEvent')), R['secs'],
@@ -99,6 +108,10 @@ async def main():
             json.dump(res, open(os.path.join(UT, 'resultat.json'), 'w'), indent=1)
             try: await br.close()
             except Exception: pass
+            try:
+                L = [l.rstrip() for l in open(clog, encoding='utf-8', errors='replace') if re.search(r'ERROR|error|ANGLE|HLSL|D3D|shader|Shader|lost|GPU process', l)]
+                for l in L[-25:]: print('   chrome:', l[:400])
+            except Exception as e: print('   chrome log:', e)
     srv.shutdown()
 
 if __name__ == '__main__':

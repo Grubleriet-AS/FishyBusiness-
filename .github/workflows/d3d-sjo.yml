@@ -28,16 +28,12 @@ jobs:
       - name: Chrome (ANGLE on D3D11)
         env:
           D3D_CHANNEL: chrome
-        run: python tools/d3d/kompiler.py "^(mid_hel|niva1|w_)"
+          D3D_DUMP: "^(w_1kall|niva1)$"
+        run: python tools/d3d/kompiler.py "^(w_1kall|niva1)$"
       - name: Keep Chrome's answer
         if: always()
         shell: pwsh
         run: Copy-Item tools/d3d/ut/resultat.json tools/d3d/ut/resultat-chrome.json -ErrorAction SilentlyContinue
-      - name: Edge (ANGLE on D3D11), the middle sea and the old level 1
-        if: always()
-        env:
-          D3D_CHANNEL: msedge
-        run: python tools/d3d/kompiler.py "^(mid_hel|w_)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
