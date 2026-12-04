@@ -3340,12 +3340,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1940 linjer)
+## `src/js/ui/phone/07-patch.js` (1942 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1928 `patch()`
+  - 1930 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -4583,29 +4583,29 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 187 `ridged(x, y)`
   - 188 `rng(seed)`
 
-## `src/js/view3d/01-shaders.js` (986 linjer)
+## `src/js/view3d/01-shaders.js` (1006 linjer)
 
 ---------- shaders ----------
 
 - **1** shaders
 - **178** the sea by the shore (Fysikk 4, F4, 09.11.2026)
-- **308** the foam map (Fysikk 4, F1): the foam the boat and the sea leave in the water
-- **420** the boat's own foam, when she has way on
-- **428** where a slam and the spray land (F3b): four patches, fixed names
-- **430** the whitecaps, as the sea shader finds them (WCAPS, F3): where the waves break, the compression of the surface over the
-  - 874 `cloudStep(dt)`
-  - 881 `skyFrame(u, Hh, tn, bv)`
-  - 899 `glsl3(src, fs)`
-  - 912 `progStart(vs, fs, attrs, nm = '?')`
-  - 922 `progEnd(P)`
-  - 932 `program(vs, fs, attrs, nm = '?')`
-  - 934 `progWait(list)`
-  - 940 `programA(vs, fs, attrs, nm)`
-  - 941 `buf(data, target, usage)`
-  - 946 `airSet(u, terr)`
-  - 961 `sunT0()`
-  - 968 `attr(loc, b, size)`
-  - 984 `upload(pos, col, idx)`
+- **328** the foam map (Fysikk 4, F1): the foam the boat and the sea leave in the water
+- **440** the boat's own foam, when she has way on
+- **448** where a slam and the spray land (F3b): four patches, fixed names
+- **450** the whitecaps, as the sea shader finds them (WCAPS, F3): where the waves break, the compression of the surface over the
+  - 894 `cloudStep(dt)`
+  - 901 `skyFrame(u, Hh, tn, bv)`
+  - 919 `glsl3(src, fs)`
+  - 932 `progStart(vs, fs, attrs, nm = '?')`
+  - 942 `progEnd(P)`
+  - 952 `program(vs, fs, attrs, nm = '?')`
+  - 954 `progWait(list)`
+  - 960 `programA(vs, fs, attrs, nm)`
+  - 961 `buf(data, target, usage)`
+  - 966 `airSet(u, terr)`
+  - 981 `sunT0()`
+  - 988 `attr(loc, b, size)`
+  - 1004 `upload(pos, col, idx)`
 
 ## `src/js/view3d/02-mesh-terrain.js` (108 linjer)
 
@@ -5312,22 +5312,22 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 139 `drawRockFoam(VP, eye, t)`
   - 175 `rocksInfo(ax, az)`
 
-## `src/js/view3d/18-setup.js` (283 linjer)
+## `src/js/view3d/18-setup.js` (290 linjer)
 
 ---------- setup ----------
 
 - **1** setup
-  - 30 `seaMarksSettle()`
-  - 96 `prep()`
-  - 97 `initGL(pre)`
-  - 230 `init()`
-  - 261 `anchorAlarm3d(kind)`
-  - 264 `sayBoat(id, txt)`
-  - 266 `sayWorker(pid, idx, nm, no, en)`
-  - 270 `crewFx3d(c, kind, o)`
-  - 272 `say3d(c, no, en)`
-  - 276 `buildLabels()`
-  - 277 `resize()`
+  - 37 `seaMarksSettle()`
+  - 103 `prep()`
+  - 104 `initGL(pre)`
+  - 237 `init()`
+  - 268 `anchorAlarm3d(kind)`
+  - 271 `sayBoat(id, txt)`
+  - 273 `sayWorker(pid, idx, nm, no, en)`
+  - 277 `crewFx3d(c, kind, o)`
+  - 279 `say3d(c, no, en)`
+  - 283 `buildLabels()`
+  - 284 `resize()`
 
 ## `src/js/view3d/19-wildlife-npc.js` (367 linjer)
 

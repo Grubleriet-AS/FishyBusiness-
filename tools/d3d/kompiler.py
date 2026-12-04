@@ -1,5 +1,5 @@
 """The sea's shaders through Direct3D 11 (ANGLE) on a Windows machine, one program per browser (a lost context or a dead GPU process
-takes nothing else with it). Run by .github/workflows/d3d-sjo.yml on windows-latest; the sources come from tools/d3d/shadere.json
+takes nothing else with it). Run by .github/workflows/d3d-sjo.yml, on the session branch at 43bd984 only on windows-latest; the sources come from tools/d3d/shadere.json
 (tools/d3d/fang.py, caught from the game). Variants of the full sea's fragment shader take away one part at a time (minus_k) or put one
 part back on the far pass's shader (plus_k), so the part Direct3D's compiler cannot take shows itself.
 python tools/d3d/kompiler.py [filter] -> tools/d3d/ut/resultat.json, the translated sources in tools/d3d/ut/hlsl/."""

@@ -1,4 +1,4 @@
-"""The whole game started on Direct3D 11 (Chrome on Windows, tools/d3d/ and .github/workflows/d3d-sjo.yml): does the 3D view come up,
+"""The whole game started on Direct3D 11 (Chrome on Windows, tools/d3d/ and .github/workflows/d3d-sjo.yml, on the session branch at 43bd984 only): does the 3D view come up,
 which sea did it get, and did the GPU process live. Each start in a browser of its own (a fresh GPU process, a fresh localStorage).
 python tools/d3d/spill.py   (after node build.mjs; prints one line per start and OK/FEIL)"""
 import asyncio, json, os, re, sys
