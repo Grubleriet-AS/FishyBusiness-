@@ -83,6 +83,7 @@ Spillet er live med betalende spillere. Målet er lav churn, rask oppstart, jevn
 ## Bygg
 
 - `node build.mjs` setter `src/` sammen til `dist/index.html` og kopierer kartpakkene til `dist/map/` (hele kysten når `tools/map/out/game/` finnes, ellers Senja). `KYST_DIST=<mappe>` bygger dit, `KYST_VEC=1` tar med vec-pakkene, `KYST_ONE=1` gir én fil. `dist/` er ikke i git.
+- **Devcontaineren** (`.devcontainer/`): Python 3.12 med Playwright og Chromium, Node LTS, `gh` og Claude Code. Når den lages, slår den på push-vakten og verner arbeidsgrenen (`vakt.nekt`), og bygger. En klone som skal rulle ut, fjerner vernet med `git config --unset-all vakt.nekt`. **`tmp/`** er for skjermbilder og klipp som deles i en økt; alt der unntatt `tmp/README.md` er utenfor git.
 - `node --check <fil>` på hver JS-fil du endrer, og bygg etterpå. Test alltid `dist/index.html` over HTTP (`python3 tools/serve.py`); filene i `src/` kan ikke åpnes direkte.
 - `python3 tools/docs/kodekart.py` skriver kodekartet (`/lever` gjør det). Datarørledningene: `docs/systemer/datarorledninger.md`.
 
