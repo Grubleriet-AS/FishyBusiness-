@@ -99,6 +99,12 @@ async def main():
         print(ok(sl['p'] == 'quiz' and sl['q']), 'quizen: tavla bak disken åpner quizpanelet', sl)
         await pg.evaluate("document.querySelector('#pub3 [data-q=x]').click()"); await pg.wait_for_timeout(1500); await pg.screenshot(path='pubmidt_quiz_tavle_liggende.png')
         await pg.evaluate("PUB3.openSpot('quiz')"); await pg.wait_for_timeout(500)
+        # (kontrollen 04.12.2026) the panel is not drawn again every second: the button under the finger stays the same element
+        keep = await pg.evaluate("(async () => { const b = document.querySelector('#pub3 [data-q^=\"lq:\"]'); await new Promise(r => setTimeout(r, 2600)); return !!b && b.isConnected; })()")
+        print(ok(keep), 'quizen: panelet tegnes ikke på nytt hvert sekund, så knappen under fingeren står', keep)
+        # (kontrollen 04.12.2026) in the shared world the evening is read from the world's clock to the second, not the game's whole minute
+        wt = await pg.evaluate("(() => { const H = %s + 0.0123, on = WCLOCK.on, off = WCLOCK.off; WCLOCK.on = true; WCLOCK.off = WORLD_T0 + H * 600000 - Date.now(); const n = PUBSOC.liveNow(); WCLOCK.on = on; WCLOCK.off = off; return n; })()" % F)
+        print(ok(wt and wt['i'] == 0 and wt['open'] and wt['left'] == 38), 'quizen: i den felles verdenen leses klokka på sekundet (38 s igjen, ikke i steg på 10)', wt)
         c1 = await pg.evaluate("S.cash")
         await pg.evaluate("window.LIVE.push({id:'aaaaaaaaaa', user:'Kari_Kyst', q:0, k:%d, me:false}, {id:'cccccccccc', user:'Per', q:0, k:%d, me:false}); document.querySelector('#pub3 [data-q=\"lq:%d\"]').click()" % (q1['right'], (q1['right'] + 1) % 3, q1['right'])); await pg.wait_for_timeout(1500)
         an = json.loads(await pg.evaluate("JSON.stringify({a:CALLS.filter(c => c[0] === 'pub_live_answer').map(c => c[1]), mine:S.pubSoc.live && S.pubSoc.live.a, cash:S.cash, foot:PUBSOC.liveBoard().foot, dis:[...document.querySelectorAll('#pub3 [data-q^=\"lq:\"]')].every(b => b.disabled)})"))

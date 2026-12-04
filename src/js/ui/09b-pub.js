@@ -637,7 +637,7 @@ const PUB3 = (() => {
       let b = lay.querySelector('[data-s="' + k + '"]');
       if (k === 'slate' && !live){ if (b) b.style.display = 'none'; continue; }
       if (!b){ b = document.createElement('button'); b.dataset.s = k; b.textContent = L(...SPOTS[k] || [k, k]); lay.appendChild(b); }
-      const lift = k === 'wheel' ? r + 0.12 : k === 'bartender' ? 0.55 : k === 'door' ? 1.3 : k === 'board' ? 0.55 : k === 'quiz' ? 0.5 : k === 'brag' || k === 'slate' ? -0.32 : 0.2;
+      const lift = k === 'wheel' ? r + 0.12 : k === 'bartender' ? 0.55 : k === 'door' ? 1.3 : k === 'board' ? 0.55 : k === 'quiz' ? 0.5 : k === 'brag' || k === 'slate' ? -0.42 : 0.2;
       const s = project([c[0], c[1] + lift, c[2]]), vis = s && s[0] > -40 && s[0] < cv.clientWidth + 40 && s[1] > 30 && s[1] < cv.clientHeight - 20;
       b.style.display = vis && !hide ? '' : 'none'; if (vis) b.style.transform = 'translate(' + Math.round(s[0]) + 'px,' + Math.round(s[1]) + 'px) translate(-50%,-100%)';
     }
@@ -681,8 +681,8 @@ const PUB3 = (() => {
     board(){ panel('board', boardHtml()); },
     crew(){ panel('crew', crewHtml()); },
     lag(){ panel('lag', PUBSOC.lagHtml()); PUBSOC.lagFetch(() => { if (panelKey === 'lag') PANELS.lag(); }); },
-    quiz(){ panel('quiz', PUBSOC.quizHtml()); },
-    slate(){ panel('quiz', PUBSOC.quizHtml()); },
+    quiz(){ QZ.sig = PUBSOC.liveSig(); panel('quiz', PUBSOC.quizHtml()); },
+    slate(){ PANELS.quiz(); },
     // «Kveldens skrøne» on the wall behind the bar (Puben 2 P5, steg 195; ui/09c-pubsoc.js BR)
     brag(){ panel('brag', PUBSOC.bragHtml()); PUBSOC.bragFetch(() => { if (panelKey === 'brag') PANELS.brag(); }); },
     // the card table (Puben 2 P3, steg 194): Texas hold'em with Alf and Kåre (ui/09d-poker.js); without it their words as before
@@ -703,6 +703,12 @@ const PUB3 = (() => {
     // look at the wheel while it turns, a little low so it stands above the panel
     turnTo('wheel', 0.2);
     PANELS.wheel(); renderTop();
+  }
+  const QZ = {sig:''};
+  function quizRefresh(){
+    if (panelKey !== 'quiz') return;
+    if (PUBSOC.liveSig() !== QZ.sig){ PANELS.quiz(); return; }
+    const t = PUBSOC.liveLeft(); for (const e of el.querySelectorAll('.pb-lq-left')) if (e.textContent !== t) e.textContent = t;
   }
   function chatRefresh(){
     if (panelKey === 'chat'){ const l = el.querySelector('.pb-chat-list'); if (l){ const end = l.scrollHeight - l.scrollTop - l.clientHeight < 40; l.innerHTML = PUBSOC.chatList(); if (end) l.scrollTop = l.scrollHeight; } PUBSOC.chatSeen(); }
@@ -820,8 +826,9 @@ const PUB3 = (() => {
   // once a second: the clock, and out at closing time or if the boat is gone
   function tick(){
     playersSync(); fkSync(); fkProf(); renderTop(); PUBSOC.chatTick(PL.ids.length > 0 || panelKey === 'chat', chatRefresh);
-    // the live quiz on Friday evening (Puben 2 P5): its panel is drawn again every second while it runs (the clock, the answers coming in)
-    if (PUBSOC.liveTick(() => { if (panelKey === 'quiz') PANELS.quiz(); }) && panelKey === 'quiz') PANELS.quiz();
+    // the live quiz on Friday evening (Puben 2 P5): its panel is drawn again when what it shows has changed, the clock in place
+    if (PUBSOC.liveTick(quizRefresh)) quizRefresh();
+    if (PL.ids.length) PUBSOC.greetFetch();   // (the greetings while others sit here, so a round bought reaches them: at most every 20 s)
     if (panelKey === null && Date.now() - (tick.brag || 0) > 60000){ tick.brag = Date.now(); PUBSOC.bragFetch(); }   // (the wall, once a minute)
     if (S.boat.status !== 'port' || !pubOpen(H_())){ toast(L('Bartenderen roper siste runde. Puben stenger.', 'The bartender calls last orders. The pub closes.')); close(); }
   }

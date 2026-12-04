@@ -332,16 +332,20 @@ const PUBSOC = (() => {
     for (let i = ix.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [ix[i], ix[j]] = [ix[j], ix[i]]; }
     return ix.slice(0, LQ.N);
   }
+  // the game hour to the second: the shared world's clock (worldTf) where there is one, else the game's minute and its fraction. S.t
+  // steps in whole game minutes (10 real s), so the clock jumped 10 s at a time and the client held a question open 50 s while the
+  // server closes it after 48.6 (kontrollen 04.12.2026)
+  const liveH = () => typeof WCLOCK !== 'undefined' && WCLOCK.on && typeof worldTf === 'function' ? worldTf() / 60 : (S.t + (typeof currentFrac === 'function' ? currentFrac() : 0)) / 60;
   // where the evening is at game hour H: null outside it, else {w, ph ('pre', 'q' or 'post'), i (the question), open, left (real s)}
   function liveNow(H){
-    H = H == null ? H_() : H; const w = weekOf(H), t = H - (w * 168 + LQ.H), end = LQ.N * LQ.slot;
+    H = H == null ? liveH() : H; const w = weekOf(H), t = H - (w * 168 + LQ.H), end = LQ.N * LQ.slot;
     if (t < -LQ.pre || t >= end + LQ.post) return null;
     if (t < 0) return {w, ph:'pre', i:-1, open:false, left:Math.ceil(-t * LQ.rs)};
     if (t >= end) return {w, ph:'post', i:LQ.N, open:false, left:0};
     const i = Math.min(LQ.N - 1, Math.floor(t / LQ.slot)), into = t - i * LQ.slot, open = into < LQ.open;
     return {w, ph:'q', i, open, left:Math.max(0, Math.ceil(((open ? LQ.open : LQ.slot) - into) * LQ.rs))};
   }
-  const liveClosed = (w, i, H) => (H == null ? H_() : H) >= w * 168 + LQ.H + i * LQ.slot + LQ.open;
+  const liveClosed = (w, i, H) => (H == null ? liveH() : H) >= w * 168 + LQ.H + i * LQ.slot + LQ.open;
   const LV = {d:[], at:0, busy:false, key:'', sent:{}, week:false};
   function liveState(w){ const P = S.pubSoc || (S.pubSoc = {}); if (!P.live || P.live.w !== w) P.live = {w, a:{}, paid:{}}; return P.live; }
   function liveFetch(cb){
@@ -389,6 +393,11 @@ const PUBSOC = (() => {
   function liveCount(i){ const c = [0, 0, 0]; let n = 0; for (const x of LV.d) if (x.q === i && x.k >= 0 && x.k <= 2){ c[x.k]++; n++; } return {n, c}; }
   const mmss = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
   const ABC = ['A', 'B', 'C'];
+  // what the quiz panel shows apart from the clock: the panel is drawn again only when this changes, the clock in place every second
+  // (a panel drawn again every second took a tap that fell between the finger down and up: kontrollen 04.12.2026)
+  function liveSig(){ const N = liveNow(); if (!N) return ''; const Q = liveState(N.w);
+    return [N.w, N.ph, N.i, N.open, JSON.stringify(Q.a), LV.d.length, LV.week, cloudOn(), S.lang].join('|'); }
+  const liveLeft = () => { const N = liveNow(); return N ? mmss(N.left) : ''; };
   // what the chalkboard shows now (ui/09b-pub.js liveBoard draws it), or null outside the evening
   function liveBoard(){
     const N = liveNow(); if (!N) return null;
@@ -401,16 +410,17 @@ const PUBSOC = (() => {
   }
   function liveHtml(N){
     const Q = liveState(N.w), h = ['<div class="pb-card pb-live"><h5>' + L('Live-quiz i puben', 'Live quiz in the pub') + '</h5>'];
-    if (N.ph === 'pre') h.push('<p>' + L('Fredag kl. 20:00 går quizen på tavla, om ' + mmss(N.left) + '. Fem spørsmål, ett i minuttet, for alle som er i puben. ' + kr(QUIZ_PAY) + ' for hvert riktige svar.',
-      'On Friday at 20:00 the quiz goes on the board, in ' + mmss(N.left) + '. Five questions, one a minute, for everyone in the pub. ' + kr(QUIZ_PAY) + ' for each right answer.') + '</p>');
+    const left = '<span class="pb-lq-left">' + mmss(N.left) + '</span>';
+    if (N.ph === 'pre') h.push('<p>' + L('Fredag kl. 20:00 går quizen på tavla, om ' + left + '. Fem spørsmål, ett i minuttet, for alle som er i puben. ' + kr(QUIZ_PAY) + ' for hvert riktige svar.',
+      'On Friday at 20:00 the quiz goes on the board, in ' + left + '. Five questions, one a minute, for everyone in the pub. ' + kr(QUIZ_PAY) + ' for each right answer.') + '</p>');
     else if (N.ph === 'q'){
       const q = QUIZ[liveSet(N.w)[N.i]], mine = Q.a[N.i], c = liveCount(N.i);
-      h.push('<p class="pb-why">' + L('Spørsmål ' + (N.i + 1) + ' av ' + LQ.N, 'Question ' + (N.i + 1) + ' of ' + LQ.N) + ' · ' + (N.open ? L(mmss(N.left) + ' igjen', mmss(N.left) + ' left') : L('stengt', 'closed')) + ' · ' + L(c.n + ' har svart', c.n + ' answered') + '</p>' +
+      h.push('<p class="pb-why">' + L('Spørsmål ' + (N.i + 1) + ' av ' + LQ.N, 'Question ' + (N.i + 1) + ' of ' + LQ.N) + ' · ' + (N.open ? '<span class="pb-lq-left">' + mmss(N.left) + '</span>' + L(' igjen', ' left') : L('stengt', 'closed')) + ' · ' + L(c.n + ' har svart', c.n + ' answered') + '</p>' +
         '<p class="pb-say">' + esc(L(...q[0])) + '</p><div class="pb-qs">' + q[1].map((a, k) => {
           const cls = !N.open && k === q[2] ? 'pri' : mine === k ? 'on' : '';
           return btn('lq:' + k, ABC[k] + ' · ' + esc(L(...a)) + (!N.open ? ' (' + c.c[k] + ')' : ''), !N.open || mine != null || !cloudOn(), cls); }).join('') + '</div>');
       if (!cloudOn()) h.push('<p class="pb-why">' + L('Logg inn for å svare.', 'Sign in to answer.') + '</p>');
-      else if (!N.open) h.push('<p class="pb-why">' + (mine == null ? L('Du svarte ikke på dette.', 'You did not answer this one.') : mine === q[2] ? L('Riktig! +' + kr(QUIZ_PAY), 'Right! +' + kr(QUIZ_PAY)) : L('Feil. Riktig svar: ', 'Wrong. The answer: ') + esc(L(...q[1][q[2]]))) + ' ' + L('Neste spørsmål om ' + mmss(N.left) + '.', 'Next question in ' + mmss(N.left) + '.') + '</p>');
+      else if (!N.open) h.push('<p class="pb-why">' + (mine == null ? L('Du svarte ikke på dette.', 'You did not answer this one.') : mine === q[2] ? L('Riktig! +' + kr(QUIZ_PAY), 'Right! +' + kr(QUIZ_PAY)) : L('Feil. Riktig svar: ', 'Wrong. The answer: ') + esc(L(...q[1][q[2]]))) + ' ' + L('Neste spørsmål om ', 'Next question in ') + '<span class="pb-lq-left">' + mmss(N.left) + '</span>.' + '</p>');
     } else h.push('<p>' + L('Kveldens quiz er ferdig. Ny quiz neste fredag kl. 20:00.', 'Tonight\'s quiz is over. A new one next Friday at 20:00.') + '</p>');
     const sc = N.ph === 'pre' ? [] : liveScores(N.w);
     if (sc.length) h.push('<ol class="pb-live-top">' + sc.slice(0, 8).map(e => '<li' + (e.me ? ' class="here"' : '') + '>' + esc(e.user || '–') + ' · ' + e.n + '/' + LQ.N + '</li>').join('') + '</ol>');
@@ -531,7 +541,7 @@ const PUBSOC = (() => {
       ((d.members || []).length ? '<table class="ph-tbl"><tr><th>' + L('Båt', 'Boat') + '</th><th>kg</th></tr>' + (d.members || []).slice(0, 8).map(m => '<tr' + (m.me ? ' class="here"' : '') + '><td>' + (m.me ? L('Deg', 'You') : esc(m.user ? peerName(m.user) : L('Ukjent', 'Unknown'))) + '</td><td>' + fmt(m.kg || 0, 0) + '</td></tr>').join('') + '</table>' : '') +
       (LB.got.length ? '<p class="ph-note" style="margin-top:6px"><b>' + L('Tavla', 'The board') + '</b></p>' + lagBoardHtml(3, false) : '') + '</div>';
   }
-  return {roundHtml, roundState, ROUND_ALL, ROUND_K, bragHtml, bragFetch, bragPut, bragRows, bragPorts, liveNow, liveSet, liveBoard, liveTick, liveScores, LQ, _br:BR, _lv:LV,
+  return {roundHtml, roundState, ROUND_ALL, ROUND_K, bragHtml, bragFetch, bragPut, bragRows, bragPorts, liveNow, liveSet, liveBoard, liveTick, liveSig, liveLeft, liveScores, LQ, _br:BR, _lv:LV,
     here, whoHtml, greetFetch, lagHtml, lagFetch, lagCard, lagBoardFetch, lagLine, lagMine, quizHtml, act, enter, GREET, QUIZ, LAG_LINES, quizSet, _lg:LG, _lb:LB, _g:G,
     chatRoom, chatFetch, chatTick, chatBubble, chatHtml, chatList, chatBlocksFetch, chatSeen(){ CH.unread = 0; }, get chatUnread(){ return CH.unread; }, _ch:CH};
 })();
