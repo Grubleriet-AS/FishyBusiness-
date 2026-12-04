@@ -20,6 +20,12 @@
   // old from another page is waited for (seaMarksSettle; gone, it was a start beside this one), and a try that never came back steps
   // down only the second time in a row (SEA_GONE, SEA_MIDGONE; cleared when the sea comes through). A context lost while the shaders
   // are made is seen, and still steps down at once.
+  // (04.12.2026: it was never Direct3D's time. The sea's fragment shader inlined the wake's height (wakeH, 01-shaders.js) nested deep
+  // enough to crash Direct3D's HLSL compiler with a stack overflow, in every browser on Windows; found with tools/d3d/ on a Windows
+  // machine in Actions and rewritten. Jonas 04.12.2026 «Full sjø»: Direct3D starts on the full sea as every other device, the steps down
+  // above still standing for a device that fails; only Microsoft's basic renderer, Direct3D drawn by the CPU, starts on level 1. Every
+  // device on level 1 or 2 gets the full sea once more (SEA_RE r2), and the marks of the middle sea and of the lite sea from before are
+  // forgotten (SEA_VER u3): they were this crash.)
   const SEA_KEY = 'dsb_sea', SEA_TRY = 'dsb_sea_try'; let seaLvl = 0, seaBumped = false;
   const SEAID = Math.random().toString(36).slice(2, 10), SEA_GONE = 'dsb_sea_gone', SEA_MIDGONE = 'dsb_sea_midgone', SEA_FRESH = 15000;
   // a mark: 'level:page:time' (the old ones, a bare level, read as from no page and long ago)
@@ -36,7 +42,7 @@
   // try that never came back, or a context lost on it, leaves it on level 1 ('r1:no'). The mark is written before the try ('r1:try',
   // with whose and when), so it is one try per device; and every step from 0 to 1 from now on writes 'r1:no', so a device that has
   // failed on the full sea since then never gets one. (No step from 0 to 1 is in the error log 05.11–09.11.2026.)
-  const SEA_RE = 'dsb_sea_re', SEA_RE_VER = 'r1'; let seaRe = false;
+  const SEA_RE = 'dsb_sea_re', SEA_RE_VER = 'r2'; let seaRe = false;
   const seaReGet = () => { try { const v = localStorage.getItem(SEA_RE) || ''; return v.startsWith(SEA_RE_VER + ':') ? v.slice(SEA_RE_VER.length + 1) : ''; } catch (e){ return 'no'; } };
   const seaReSet = st => { try { localStorage.setItem(SEA_RE, SEA_RE_VER + ':' + st); } catch (e){} };
   const goneGet = k => { try { return +localStorage.getItem(k) || 0; } catch (e){ return 0; } };
@@ -51,11 +57,11 @@
     if (re.startsWith('try')){ const p = re.split(':');   // the try of the full sea once more: another page's right now, or one that never came back
       if (!(p[1] !== SEAID && Math.abs(Date.now() - (+p[2] || 0)) < SEA_FRESH)){ seaReSet('no');
         if (typeof cloudErr === 'function') cloudErr('3D full sjø på nytt: forsøket kom ikke tilbake, blir på sjønivå 1 · ' + GPU, 'view3d init', ''); } }
-    else if (v === 1 && !re && !/Direct3D/i.test(GPU)){ seaRe = true; return 0; }
-    return Math.min(2, /Direct3D/i.test(GPU) ? Math.max(v, 1) : v); };
+    else if (v >= 1 && !re && !/Basic Render/i.test(GPU)){ seaRe = true; return 0; }
+    return Math.min(2, /Basic Render/i.test(GPU) ? Math.max(v, 1) : v); };
   // the sea program that linked on this device when the full one did not, for this version of the sea's shaders (SEA_VER: change it
   // when they change, so every device tries the full sea again); #sealite in the address forces the lite one (the tests)
-  const SEA_OK = 'dsb_sea_ok', SEA_VER = 'u2';
+  const SEA_OK = 'dsb_sea_ok', SEA_VER = 'u3';
   const seaOkGet = () => { if (/sealite/.test(location.hash)) return 'true,true,true'; if (/sealvl=/.test(location.hash)) return null;
     try { const v = localStorage.getItem(SEA_OK) || ''; return v.startsWith(SEA_VER + ':') ? v.slice(SEA_VER.length + 1) : null; } catch (e){ return null; } };
   const seaOkSet = v => { if (/sealvl=|sealite/.test(location.hash)) return; try { if (v) localStorage.setItem(SEA_OK, SEA_VER + ':' + v); else localStorage.removeItem(SEA_OK); } catch (e){} };

@@ -38,6 +38,9 @@ async def main():
             res[nm] = R; print(nm, json.dumps(R), flush=True)
     json.dump(res, open(os.path.join(UT, 'spill.json'), 'w'), indent=1)
     v, f = res.get('vanlig', {}), res.get('full', {})
-    print(('OK  ' if v.get('active') and v.get('mid') and not v.get('crash') else 'FEIL') + ' a plain start on Direct3D gets the middle sea, and the GPU process lives')
+    # (the machine in Actions has no GPU: Microsoft's basic renderer, which starts on the old level 1 by design; a PC with a GPU gets
+    # the full sea, tests/mellomsjotest.py)
+    warp = 'Basic Render' in str(v.get('gpu'))
+    print(('OK  ' if v.get('active') and (v.get('lvl') == 1 if warp else v.get('lvl') == 0) and not v.get('crash') else 'FEIL') + ' a plain start on Direct3D: %s, and the GPU process lives' % ('the old level 1 on the basic renderer' if warp else 'the full sea'))
     print(('OK  ' if f.get('active') and f.get('lvl') == 0 and not f.get('lite') and not f.get('basic') and not f.get('crash') else 'FEIL') + ' #sealvl=0 on Direct3D: the full sea links and draws, and the GPU process lives')
 asyncio.run(main())
