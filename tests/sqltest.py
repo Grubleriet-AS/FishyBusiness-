@@ -68,6 +68,7 @@ def main():
             if os.environ.get('SQL_TOP') == '0' and m.endswith('_cheat_top.sql'): continue   # (the leaderboard's ceilings and the alert: their checks seen red without the file)
             if os.environ.get('SQL_SHARED') == '0' and m.endswith('_cheat_shared.sql'): continue   # (steg 159: its checks seen red without the file)
             if os.environ.get('SQL_CHAT') == '0' and m.endswith('_pub_chat.sql'): continue   # (the pub's chat: its checks seen red without the file)
+            if os.environ.get('SQL_MIDT') == '0' and m.endswith('_pub_midtpunkt.sql'): continue   # (Puben 2 P5: its checks seen red without the file)
             if (os.environ.get('SQL_BW') == '0' and m.endswith('_blackweek.sql')) or (os.environ.get('SQL_BW') in ('0', 'lop') and m.endswith('_lop_trim.sql')): continue   # (Black Week: its checks seen red without the file; SQL_BW=lop leaves out only the race's trim)
             p = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', m)
             print(ok(p.returncode == 0), 'the migration runs on PostgreSQL:', os.path.basename(m), p.stderr.strip()[-300:] if p.returncode else '')
@@ -2813,6 +2814,66 @@ def main():
                  and CH.get('tables') == [True] * 5 and CH.get('anon') is True and CH.get('deleted') == ['0', '0']),
               'the chat\'s safety: a blocked writer is not seen by the one who blocked her; two reports from two accounts hide a line, one does not, and a game that has it is told it is gone; nobody reports her own line, twice, as a guest or without a name; the admin sees the reports with the line and the reasons, silences a writer and lifts it, and adds a word; no player reads the tables; deleting the account takes her lines and the reports',
               {k: CH.get(k) for k in ('block', 'blocked', 'unblocked', 'ownRep', 'rep1', 'after1', 'again', 'rep2', 'after2', 'guestRep', 'nameRep', 'gone', 'adm', 'admNo', 'muted', 'mutedSeen', 'unmuted', 'newWord', 'tables', 'anon', 'deleted')})
+        # Puben 2 P5 (steg 195, 20261204140000_pub_midtpunkt.sql): «Kveldens skrøne» shows a fish only when the landings bear it out
+        # (landed at the pub's receivers that week, at least the fish's weight of the species, not a guest, not out by the cheat check),
+        # one «Skål» per account and fish, never one's own; the live quiz takes an answer only while its question is open by the
+        # server's clock, once; the others in the same room see it. A guest does neither; nothing of the tables is open. SQL_MIDT=0
+        # leaves the file out, to see the checks red without it.
+        MP = {}
+        try:
+            M1 = {'sub': 'user_01MP1', 'role': 'authenticated'}; M2 = {'sub': 'user_01MP2', 'role': 'authenticated'}; M3 = {'sub': 'user_01MP3', 'role': 'authenticated'}
+            MG = {'sub': '9a1c2a3e-0000-4000-8000-0000000000d9', 'role': 'authenticated', 'is_anonymous': True}
+            for u, nm in ((M1, 'MP_Kari'), (M2, 'MP_Ola'), (M3, 'MP_Per'), (MG, None)):
+                sql("select public.tm_hello('{}')", u, 'authenticated')
+                if nm: sql("select public.name_claim('%s')" % nm, u, 'authenticated')
+            jq = lambda q, u: json.loads(sql(q, u, 'authenticated') or 'null')
+            W = 500; G0 = W * 168
+            MP['put'] = [sql("select public.pub_brag_put(%d, 'kveite', 84.24, 'Måken<b>')" % W, M1, 'authenticated'), sql("select public.pub_brag_put(%d, 'torsk', 18.4, 'Havbris')" % W, M2, 'authenticated'),
+                         sql("select public.pub_brag_put(%d, 'sei', 12, 'Von')" % W, M3, 'authenticated'), sql("select public.pub_brag_put(%d, 'torsk', 5, 'Gjest')" % W, MG, 'authenticated'),
+                         sql("select public.pub_brag_put(%d, 'torsk', 900, 'Tung')" % W, M2, 'authenticated'), sql("select public.pub_brag_put(%d, 'Torsk!', 5, 'x')" % W, M2, 'authenticated')]
+            MP['anon'] = sql("select public.pub_brag_put(1, 'torsk', 5, 'x')", None, 'anon', expect_err=True)[0]
+            # M1 landed 90 kg halibut at finnsnes this week; M2 only 10 kg cod there (her 18.4 kg cod is not borne out); M3 landed her saithe
+            # at tromso only; M1 also last week (a landing outside the week does not count)
+            for pl, port, sp, kg, gh in (('user_01MP1', 'finnsnes', 'kveite', 90, G0 + 10), ('user_01MP2', 'finnsnes', 'torsk', 10, G0 + 20), ('user_01MP3', 'tromso', 'sei', 30, G0 + 30), ('user_01MP3', 'finnsnes', 'sei', 30, G0 - 5)):
+                sql("insert into public.landings (player_id, gh, y, port, sp, acc, kg, kgq) values ('%s', %s, 2027, '%s', '%s', 'open', %s, 0)" % (pl, gh, port, sp, kg))
+            wall = lambda u, ports="array['finnsnes','finnsnes-2']": jq("select public.pub_brag_get(%s, %d)" % (ports, W), u)
+            g3 = wall(M3); MP['wall'] = [[r['user'], r['boat'], r['sp'], r['kg'], r['sk'], r['me']] for r in g3]
+            MP['tromso'] = [r['user'] for r in wall(M1, "array['tromso']")]
+            mid = g3[0]['id'] if g3 else ''
+            MP['toast'] = [sql("select public.pub_brag_toast('%s', %d)" % (mid, W), M3, 'authenticated'), sql("select public.pub_brag_toast('%s', %d)" % (mid, W), M3, 'authenticated'),
+                           sql("select public.pub_brag_toast('%s', %d)" % (mid, W), M1, 'authenticated'), sql("select public.pub_brag_toast('%s', %d)" % (mid, W), MG, 'authenticated'),
+                           sql("select public.pub_brag_toast('%s', %d)" % (mid, W), M2, 'authenticated')]
+            MP['after'] = [[r['sk'], r['mine'], r['me']] for r in wall(M3)] + [[r['sk'], r['mine'], r['me']] for r in wall(M1)]
+            # the cheat check: an account marked (with the switch on) is off the wall
+            sql("update public.world_cfg set v = 'true'::jsonb where k = 'cheat_on'"); sql("select public.cheat_flag('user_01MP1', 'cash', 1000, '{}'::jsonb)")
+            MP['marked'] = len(wall(M3))
+            sql("update public.cheat_flags set cleared_at = now() where player_id = 'user_01MP1'"); sql("update public.world_cfg set v = 'false'::jsonb where k = 'cheat_on'")
+            # the live quiz: question 0 of week W is open from game hour W*168+110 to +0.075
+            clock = lambda h: sql("create or replace function public.pub_live_clock() returns double precision language sql stable set search_path = public as $$ select %r::double precision $$" % h)
+            ans = lambda u, q, k, room='finnsnes': sql("select public.pub_live_answer('%s', %d, %d, %d)" % (room, W, q, k), u, 'authenticated')
+            clock(G0 + 110.01)
+            MP['live'] = [ans(M1, 0, 1), ans(M1, 0, 2), ans(M1, 1, 0), ans(MG, 0, 1), ans(M2, 0, 7), ans(M2, 0, 0, 'Finn snes')]
+            clock(G0 + 110.09); MP['late'] = ans(M2, 0, 0)
+            clock(G0 + 110.11); MP['q1'] = ans(M2, 1, 2)
+            MP['liveGet'] = [[r['user'], r['q'], r['k'], r['me']] for r in jq("select public.pub_live_get('finnsnes', %d)" % W, M3)]
+            MP['other'] = len(jq("select public.pub_live_get('tromso', %d)" % W, M3))
+            sql("create or replace function public.pub_live_clock() returns double precision language sql stable set search_path = public as $$ select world_gh() $$")
+            MP['tables'] = [sql("select count(*) from public.%s" % t, M1, 'authenticated', expect_err=True)[0] for t in ('pub_brag', 'pub_brag_toasts', 'pub_live')]
+            MP['clockPriv'] = sql("select public.pub_live_clock()", M1, 'authenticated', expect_err=True)[0]
+            sql("delete from public.players where id = 'user_01MP1'")
+            MP['deleted'] = [sql("select count(*) from public.%s where %s = 'user_01MP1'" % (t, c)) for t, c in (('pub_brag', 'player_id'), ('pub_brag_toasts', 'to_id'), ('pub_live', 'player_id'))]
+        except Exception as e:
+            MP['err'] = str(e)[:400]
+        print(ok(not MP.get('err') and MP.get('put') == ['ok', 'ok', 'ok', 'no', 'no', 'no'] and MP.get('anon') is True
+                 and MP.get('wall') == [['MP_Kari', 'Måkenb', 'kveite', 84.2, 0, False]] and MP.get('tromso') == ['MP_Per'] and MP.get('marked') == 0),
+              'Puben 2 P5: skrøna viser bare fisk leveringene bærer (levert i havna den uka, minst vekten av arten), ikke gjest, ikke juksemerket, og navnet uten tegn', {k: MP.get(k) for k in ('err', 'put', 'anon', 'wall', 'tromso', 'marked')})
+        print(ok(MP.get('toast') == ['ok', 'again', 'no', 'no', 'ok'] and MP.get('after') == [[2, True, False], [2, False, True]]),
+              'Puben 2 P5: én skål per konto og fisk, aldri for egen, ikke for gjest; eieren ser antallet', {k: MP.get(k) for k in ('toast', 'after')})
+        print(ok(MP.get('live') == ['ok', 'again', 'late', 'no', 'no', 'no'] and MP.get('late') == 'late' and MP.get('q1') == 'ok'
+                 and MP.get('liveGet') == [['MP_Kari', 0, 1, False], ['MP_Ola', 1, 2, False]] and MP.get('other') == 0),
+              'Puben 2 P5: live-quizen tar et svar bare mens spørsmålet er åpent etter serverens klokke, én gang; de andre i rommet ser det', {k: MP.get(k) for k in ('live', 'late', 'q1', 'liveGet', 'other')})
+        print(ok(MP.get('tables') == [True] * 3 and MP.get('clockPriv') is True and MP.get('deleted') == ['0', '0', '0']),
+              'Puben 2 P5: tabellene er lukket, klokka kan ikke kalles, og radene går med kontoen', {k: MP.get(k) for k in ('tables', 'clockPriv', 'deleted')})
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
