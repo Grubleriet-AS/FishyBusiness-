@@ -94,6 +94,8 @@ const PUB3 = (() => {
       if (!gl) throw new Error('no webgl');
       const pr = prog(VS, FS), pt = prog(VT, FT), M = load(); if (!M) throw new Error('no model');
       P = Object.assign(M, {pr, pt, sq:signQuad(M.A), stex:null, sname:''});
+      if (P.A.spots && !P.A.spots.some(q => q[0] === 'brag')) P.A.spots.push(['brag', pg((BRAG_Q.x0 + BRAG_Q.x1) / 2, BRAG_Q.y, (BRAG_Q.z0 + BRAG_Q.z1) / 2), 0.7]);   // (Puben 2 P5: the wall's tall tale)
+      if (P.A.spots && !P.A.spots.some(q => q[0] === 'slate')) P.A.spots.push(['slate', pg((SLATE_Q.x0 + SLATE_Q.x1) / 2, SLATE_Q.y, (SLATE_Q.z0 + SLATE_Q.z1) / 2), 0.7]);   // (the quiz night's slate: only while it runs)
       try { P.pf = prog(VF, FS, ['aP', 'aC', 'aN']); } catch (e){ P.pf = null; console.error('pub folk', e); }   // (without it the room as before)
       PL.seat.clear(); fkInit();
       return true;
@@ -154,7 +156,7 @@ const PUB3 = (() => {
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, P.stex); gl.uniform1i(q.u.uTex, 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, P.sq.b); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, P.sq.u); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 6); }
-    drawCards();
+    drawCards(); drawWalls();
     gl.depthMask(true); gl.disable(gl.BLEND);
     labels();
     if (now - (frame.chk || 0) > 1000){ frame.chk = now; tick(); }
@@ -177,6 +179,119 @@ const PUB3 = (() => {
     out.push(at(-3.3, 2.5, 0.78, Math.PI * 5 / 4, 0.47));   // the crew's table
     return out;
   })();
+  // ---------- what the game paints on the room's walls (Puben 2 P5, steg 195): «Kveldens skrøne» and the live quiz ----------
+  // pub.py's frame (x right along the bar, y into the room, z up) to the game's (x, z, -y). The tall tale is a board on the back wall
+  // right of the name board, over the back bar's top shelf (SIGN in pub.py: x -1.6 to 0.8 at 2.38-2.72 m; the ceiling at 2.9; the shelf's bottles reach
+  // 2.44, the wheel starts at x 3.25), the live quiz a slate laid over the chalkboard on the left wall (CHALK: x -5.97, y 6.15-7.25,
+  // z 1.1-1.85) only while the evening runs. Both in the texture shader (P.pt) with the sign's light, as the cards; a canvas is drawn
+  // again only when what it shows has changed (sig), at most once a second for the quiz's clock.
+  const pg = (x, y, z) => [x, z, -y];
+  const BRAG_Q = {x0:0.95, x1:2.6, y:7.95, z0:2.46, z1:2.86, W:1024, H:248};
+  const CHALK_Q = {x:-5.945, y0:6.15, y1:7.25, z0:1.1, z1:1.85, W:1024, H:698};
+  // (the chalkboard is 6 m from the stool and behind the regular on the next stool: its text is some 8 px on a phone. On the quiz night
+  // the bartender also puts a slate on the back wall left of the name board, mirroring the tall tale, where it reads from the stool)
+  const SLATE_Q = {x0:-3.35, x1:-1.75, y:7.95, z0:2.44, z1:2.86, W:1024, H:268};
+  const WALL = {};
+  // corners bottom left, bottom right, top right, top left as seen from the room
+  const bragCorners = () => { const Q = BRAG_Q; return [pg(Q.x0, Q.y, Q.z0), pg(Q.x1, Q.y, Q.z0), pg(Q.x1, Q.y, Q.z1), pg(Q.x0, Q.y, Q.z1)]; };
+  const slateCorners = () => { const Q = SLATE_Q; return [pg(Q.x0, Q.y, Q.z0), pg(Q.x1, Q.y, Q.z0), pg(Q.x1, Q.y, Q.z1), pg(Q.x0, Q.y, Q.z1)]; };
+  const chalkCorners = () => { const Q = CHALK_Q; return [pg(Q.x, Q.y0, Q.z0), pg(Q.x, Q.y1, Q.z0), pg(Q.x, Q.y1, Q.z1), pg(Q.x, Q.y0, Q.z1)]; };
+  function wallQuad(key, corners, sig, paint, k){
+    const w = WALL[key] || (WALL[key] = {sig:null});
+    if (!w.b){ const C = corners(), p = [...C[0], ...C[1], ...C[2], ...C[0], ...C[2], ...C[3]], uv = [0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0];
+      w.b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, w.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p), gl.STATIC_DRAW);
+      w.u = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, w.u); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW); }
+    if (w.sig !== sig){ const c = paint(); if (!w.tex) w.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, w.tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); w.sig = sig; w.n = (w.n || 0) + 1; }
+    const q = P.pt; gl.useProgram(q.p); gl.uniformMatrix4fv(q.u.uVP, false, VP); gl.uniform1f(q.u.uK, k);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, w.tex); gl.uniform1i(q.u.uTex, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, w.b); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, w.u); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6); w.drawn = true;
+  }
+  // a fish's side as a silhouette in the box X, Y, w, h (the tail to the left)
+  function fishShape(x, c0, c1, X, Y, w, h){
+    x.save(); x.translate(X, Y + h / 2); x.beginPath();
+    x.moveTo(w, 0); x.bezierCurveTo(w * 0.86, -h * 0.5, w * 0.42, -h * 0.55, w * 0.2, -h * 0.12);
+    x.lineTo(0, -h * 0.5); x.lineTo(w * 0.06, 0); x.lineTo(0, h * 0.5); x.lineTo(w * 0.2, h * 0.12);
+    x.bezierCurveTo(w * 0.42, h * 0.55, w * 0.86, h * 0.5, w, 0); x.closePath();
+    const g = x.createLinearGradient(0, -h / 2, 0, h / 2); g.addColorStop(0, c0); g.addColorStop(1, c1); x.fillStyle = g; x.fill();
+    x.fillStyle = '#1a120a'; x.beginPath(); x.arc(w * 0.84, -h * 0.08, Math.max(2, h * 0.07), 0, 2 * Math.PI); x.fill(); x.restore();
+  }
+  const fitFont = (x, t, max, size, style) => { let fs = size; x.font = style.replace('%', fs); while (x.measureText(t).width > max && fs > 14){ fs -= 2; x.font = style.replace('%', fs); } return fs; };
+  // the tall tale's board: the title, the biggest fish large on the left, the next two on the right (all of them in the panel)
+  function bragPaint(rows){
+    const Q = BRAG_Q, c = document.createElement('canvas'); c.width = Q.W; c.height = Q.H; const x = c.getContext('2d'), W = Q.W, H = Q.H;
+    x.fillStyle = '#5a3b1c'; x.fillRect(0, 0, W, H); x.fillStyle = '#21160c'; x.fillRect(10, 10, W - 20, H - 20);
+    x.strokeStyle = '#b08d4a'; x.lineWidth = 3; x.strokeRect(18, 18, W - 36, H - 36);
+    x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillStyle = '#c9b178'; x.font = 'italic 600 30px Georgia, "Times New Roman", serif';
+    x.fillText('— ' + L('Kveldens skrøne', 'Tonight\'s tall tale') + ' —', W / 2, 42);
+    const gold = '#e9cf8a', cream = '#efe3c4', dim = '#bfa877', serif = 'Georgia, "Times New Roman", serif';
+    if (!rows.length){ x.fillStyle = cream; fitFont(x, L('Ingen fisk på veggen ennå denne uka', 'No fish on the wall yet this week'), W - 80, 40, '600 %px ' + serif);
+      x.fillText(L('Ingen fisk på veggen ennå denne uka', 'No fish on the wall yet this week'), W / 2, 130);
+      x.fillStyle = dim; fitFont(x, L('Ukas største fra hver båt i havna henger her', 'The week\'s biggest from each boat in the harbour hangs here'), W - 80, 28, 'italic %px ' + serif);
+      x.fillText(L('Ukas største fra hver båt i havna henger her', 'The week\'s biggest from each boat in the harbour hangs here'), W / 2, 188); return c; }
+    const top = rows[0], half = rows.length > 1 ? 560 : W - 40;
+    fishShape(x, '#c9d3d6', '#7d8a8f', 40, 80, 190, 92);
+    const t0 = top.name + ' ' + fmt(top.kg, 1) + ' kg', b = '«' + (top.boat || '–') + '»' + (top.user ? ' · ' + top.user : '');
+    x.textAlign = 'left'; x.fillStyle = gold; fitFont(x, t0, half - 260, 52, '700 %px ' + serif); x.fillText(t0, 250, 106);
+    x.fillStyle = cream; fitFont(x, b, half - 260, 32, '600 %px ' + serif); x.fillText(b, 250, 158);
+    x.fillStyle = dim; x.font = 'italic 30px ' + serif; x.fillText(L('skål ×' + top.sk, 'cheers ×' + top.sk), 250, 202);
+    if (rows.length > 1){ x.strokeStyle = 'rgba(176,141,74,.6)'; x.lineWidth = 2; x.beginPath(); x.moveTo(580, 70); x.lineTo(580, H - 32); x.stroke();
+      rows.slice(1, 3).forEach((r, i) => { const y = 94 + i * 76;
+        const t1 = (i + 2) + '. ' + r.name + ' ' + fmt(r.kg, 1) + ' kg', t2 = '«' + (r.boat || '–') + '» · ' + L('skål ×' + r.sk, 'cheers ×' + r.sk);
+        x.fillStyle = gold; fitFont(x, t1, 400, 38, '700 %px ' + serif); x.fillText(t1, 600, y);
+        x.fillStyle = cream; fitFont(x, t2, 390, 28, 'italic %px ' + serif); x.fillText(t2, 610, y + 32); }); }
+    return c;
+  }
+  // the slate over the chalkboard while the live quiz runs: chalk on a dark green board
+  function chalkPaint(B){
+    const Q = CHALK_Q, c = document.createElement('canvas'); c.width = Q.W; c.height = Q.H; const x = c.getContext('2d'), W = Q.W, H = Q.H, hand = '"Segoe Print", "Comic Sans MS", "DejaVu Sans", sans-serif';
+    x.fillStyle = '#1d2a22'; x.fillRect(0, 0, W, H); x.strokeStyle = '#4a3420'; x.lineWidth = 14; x.strokeRect(7, 7, W - 14, H - 14);
+    x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillStyle = '#f2efe4'; fitFont(x, B.title, W - 80, 64, '700 %px ' + hand); x.fillText(B.title, W / 2, 72);
+    // a text broken to the board's width, from y; the y after it
+    const wrap = (t, y, size, max, col, lineH) => { x.fillStyle = col; x.font = '600 ' + size + 'px ' + hand; const words = String(t).split(' '); let ln = '', yy = y;
+      for (const wd of words){ const tt = ln ? ln + ' ' + wd : wd; if (x.measureText(tt).width > max && ln){ x.fillText(ln, W / 2, yy); ln = wd; yy += lineH; } else ln = tt; }
+      if (ln) x.fillText(ln, W / 2, yy); return yy + lineH; };
+    if (B.ph === 'q'){
+      let y = wrap(B.q, 160, 44, W - 90, '#f2efe4', 54) + 12;
+      x.textAlign = 'left';
+      B.a.forEach((t, k) => { const on = B.right === k; x.fillStyle = on ? '#bff0a0' : '#e6e1cf'; fitFont(x, t, W - 160, 40, '600 %px ' + hand); x.fillText(t, 90, y);
+        if (on){ const tw = Math.min(W - 160, x.measureText(t).width); x.strokeStyle = '#bff0a0'; x.lineWidth = 4; x.beginPath(); x.ellipse(90 + tw / 2, y, tw / 2 + 30, 32, 0, 0, 2 * Math.PI); x.stroke(); }
+        y += 66; });
+      x.textAlign = 'center'; x.fillStyle = '#f0d98a'; fitFont(x, B.foot, W - 80, 40, '600 %px ' + hand); x.fillText(B.foot, W / 2, H - 56);
+    } else { let y = 210; for (const t of B.lines){ x.fillStyle = '#e6e1cf'; fitFont(x, t, W - 100, 50, '600 %px ' + hand); x.fillText(t, W / 2, y); y += 100; } }
+    return c;
+  }
+  // the slate behind the bar: the question and the three answers side by side, in chalk
+  function slatePaint(B){
+    const Q = SLATE_Q, c = document.createElement('canvas'); c.width = Q.W; c.height = Q.H; const x = c.getContext('2d'), W = Q.W, H = Q.H, hand = '"Segoe Print", "Comic Sans MS", "DejaVu Sans", sans-serif';
+    x.fillStyle = '#4a3420'; x.fillRect(0, 0, W, H); x.fillStyle = '#1d2a22'; x.fillRect(12, 12, W - 24, H - 24); x.textBaseline = 'middle';
+    // up to n lines of t in the box (cx the middle, w wide) from y, the font made smaller until it fits
+    const box = (t, cx, y, w, size, n, col, lh) => { x.fillStyle = col; let fs = size, lines;
+      for (;;){ x.font = '600 ' + fs + 'px ' + hand; lines = []; let ln = '';
+        for (const wd of String(t).split(' ')){ const tt = ln ? ln + ' ' + wd : wd; if (x.measureText(tt).width > w && ln){ lines.push(ln); ln = wd; } else ln = tt; }
+        if (ln) lines.push(ln); if ((lines.length <= n && lines.every(l => x.measureText(l).width <= w)) || fs <= 16) break; fs -= 2; }
+      lines.slice(0, n).forEach((l, i) => x.fillText(l, cx, y + i * fs * (lh || 1.15))); return fs; };
+    x.textAlign = 'center';
+    if (B.ph === 'q'){
+      x.textAlign = 'left'; x.fillStyle = '#f2efe4'; x.font = '700 30px ' + hand; x.fillText(B.title, 36, 42);
+      x.textAlign = 'right'; x.fillStyle = '#f0d98a'; x.font = '600 30px ' + hand; x.fillText(B.foot, W - 36, 42);
+      x.textAlign = 'center'; box(B.q, W / 2, 94, W - 80, 40, 2, '#f2efe4');
+      B.a.forEach((t, k) => { const cx = 36 + 158 + k * 318, on = B.right === k; box(t, cx, 196, 296, 30, 2, on ? '#bff0a0' : '#e6e1cf');
+        if (on){ x.strokeStyle = '#bff0a0'; x.lineWidth = 4; x.beginPath(); x.ellipse(cx, 212, 156, 46, 0, 0, 2 * Math.PI); x.stroke(); } });
+    } else { x.fillStyle = '#f2efe4'; x.font = '700 46px ' + hand; x.fillText(B.title, W / 2, 62); box(B.lines.join('   ·   '), W / 2, 150, W - 80, 40, 2, '#e6e1cf', 1.3); }
+    return c;
+  }
+  function drawWalls(){
+    if (!P || !P.pt || typeof PUBSOC === 'undefined') return;
+    const rows = PUBSOC.bragRows().slice(0, 4), sig = S.lang + JSON.stringify(rows.map(r => [r.name, r.kg, r.boat, r.user, r.sk]));
+    wallQuad('brag', bragCorners, sig, () => bragPaint(rows), 0.62 + 0.08 * flick);
+    const B = PUBSOC.liveBoard(); if (WALL.chalk) WALL.chalk.drawn = false; if (WALL.slate) WALL.slate.drawn = false;
+    if (B){ const sg = S.lang + JSON.stringify(B); wallQuad('chalk', chalkCorners, sg, () => chalkPaint(B), 0.7 + 0.06 * flick); wallQuad('slate', slateCorners, sg, () => slatePaint(B), 0.72 + 0.06 * flick); }
+  }
+
   // ---------- the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table ----------
   // pub.py's frame (x, y, z up); the game's is (x, z, -y). The table's middle is the spot 'cards' (T_CARD in pub.py), its top 0.74 m
   // (TOPS 'round'); the chairs at 0.3 (cards0), π + 0.3 (cards1) and π/2 + 0.3 (hers), 0.72 m out. A card is 72 by 100 mm (a little
@@ -510,17 +625,19 @@ const PUB3 = (() => {
 
   // ---------- what can be tapped ----------
   const SPOTS = {wheel:['Lykkehjulet', 'The wheel'], bartender:['Bartenderen', 'The bartender'], board:['Oppslagstavla', 'Notice board'], crew:['Ledige folk', 'Hands for hire'],
-    lag:['Fiskarlaget', 'The fishing club'], quiz:['Ukas quiz', 'This week\'s quiz'], cards:['Kortspillerne', 'The card players'], fire:['Peisen', 'The fireplace'], door:['Gå ut', 'Leave']};
+    lag:['Fiskarlaget', 'The fishing club'], quiz:['Ukas quiz', 'This week\'s quiz'], brag:['Kveldens skrøne', 'Tonight\'s tall tale'], slate:['Live-quiz', 'Live quiz'], cards:['Kortspillerne', 'The card players'], fire:['Peisen', 'The fireplace'], door:['Gå ut', 'Leave']};
   function project(c){ const x = VP[0] * c[0] + VP[4] * c[1] + VP[8] * c[2] + VP[12], y = VP[1] * c[0] + VP[5] * c[1] + VP[9] * c[2] + VP[13], w = VP[3] * c[0] + VP[7] * c[1] + VP[11] * c[2] + VP[15];
     if (w <= 0.05) return null; return [(x / w * 0.5 + 0.5) * cv.clientWidth, (0.5 - y / w * 0.5) * cv.clientHeight]; }
   function labels(){
     const lay = el.querySelector('.pb-lab'); if (!lay) return;
     playerLabels(lay);
     const hide = !!panelKey || pkOn();
+    const live = !!PUBSOC.liveNow();
     for (const [k, c, r] of P.A.spots || []){
       let b = lay.querySelector('[data-s="' + k + '"]');
+      if (k === 'slate' && !live){ if (b) b.style.display = 'none'; continue; }
       if (!b){ b = document.createElement('button'); b.dataset.s = k; b.textContent = L(...SPOTS[k] || [k, k]); lay.appendChild(b); }
-      const lift = k === 'wheel' ? r + 0.12 : k === 'bartender' ? 0.55 : k === 'door' ? 1.3 : k === 'board' ? 0.55 : k === 'quiz' ? 0.5 : 0.2;
+      const lift = k === 'wheel' ? r + 0.12 : k === 'bartender' ? 0.55 : k === 'door' ? 1.3 : k === 'board' ? 0.55 : k === 'quiz' ? 0.5 : k === 'brag' || k === 'slate' ? -0.32 : 0.2;
       const s = project([c[0], c[1] + lift, c[2]]), vis = s && s[0] > -40 && s[0] < cv.clientWidth + 40 && s[1] > 30 && s[1] < cv.clientHeight - 20;
       b.style.display = vis && !hide ? '' : 'none'; if (vis) b.style.transform = 'translate(' + Math.round(s[0]) + 'px,' + Math.round(s[1]) + 'px) translate(-50%,-100%)';
     }
@@ -529,7 +646,9 @@ const PUB3 = (() => {
     const x = px / cv.clientWidth * 2 - 1, y = 1 - py / cv.clientHeight * 2, ty = Math.tan(FY / 2), tx = ty * ASP, {f, r, u} = basis();
     const d = [f[0] + r[0] * x * tx + u[0] * y * ty, f[1] + r[1] * x * tx + u[1] * y * ty, f[2] + r[2] * x * tx + u[2] * y * ty], dl = Math.hypot(...d), E = EYE();
     let best = null, bt = 1e9;
+    const live = !!PUBSOC.liveNow();
     for (const [k, c, rad] of P.A.spots || []){
+      if (k === 'slate' && !live) continue;
       const o = [c[0] - E[0], c[1] - E[1], c[2] - E[2]], t = (o[0] * d[0] + o[1] * d[1] + o[2] * d[2]) / dl, d2 = o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - t * t;
       if (t > 0 && d2 < rad * rad && t < bt){ bt = t; best = k; }
     }
@@ -563,6 +682,9 @@ const PUB3 = (() => {
     crew(){ panel('crew', crewHtml()); },
     lag(){ panel('lag', PUBSOC.lagHtml()); PUBSOC.lagFetch(() => { if (panelKey === 'lag') PANELS.lag(); }); },
     quiz(){ panel('quiz', PUBSOC.quizHtml()); },
+    slate(){ panel('quiz', PUBSOC.quizHtml()); },
+    // «Kveldens skrøne» on the wall behind the bar (Puben 2 P5, steg 195; ui/09c-pubsoc.js BR)
+    brag(){ panel('brag', PUBSOC.bragHtml()); PUBSOC.bragFetch(() => { if (panelKey === 'brag') PANELS.brag(); }); },
     // the card table (Puben 2 P3, steg 194): Texas hold'em with Alf and Kåre (ui/09d-poker.js); without it their words as before
     cards(){ if (typeof PKR !== 'undefined'){ panel(null); PKR.open(); return; } const st = lorePub(); panel('cards', '<p>' + esc(st ? st[S.lang === 'no' ? 0 : 1] : L('De er midt i en runde og vil ikke forstyrres.', 'They are in the middle of a hand and will not be disturbed.')) + '</p><p class="pb-why">' + L('Den ene ser opp: «Sett dæ ned en anna kveld, så ska du få være med.»', 'One of them looks up: «Sit down another evening, and you can join in.»') + '</p>'); },
     fire(){ const st = lorePub(); panel('fire', '<p>' + L('Du varmer hendene ved peisen. ', 'You warm your hands at the fire. ') + (st ? esc(st[S.lang === 'no' ? 0 : 1]) : '') + '</p>'); },
@@ -618,7 +740,7 @@ const PUB3 = (() => {
     return '<p class="pb-say">«' + esc(hello) + '»</p>' + (tip ? '<p>«' + esc(tip) + '»</p>' : '') + (st ? '<p>' + esc(L(st[0], st[1])) + '</p>' : '') +
       (cr.length ? '<div class="pb-bt">' + btn('round', L('Spander en runde på mannskapet', 'Buy your crew a round') + ' · ' + kr(cost), had || spendable() < cost, 'pri') + '</div><p class="pb-why">' +
         (had ? L('Mannskapet har fått sin runde i kveld.', 'The crew have had their round tonight.') : spendable() < cost ? L('Du har ikke nok penger til en runde.', 'You do not have enough money for a round.') : L('En øl på deg løfter stemningen om bord, og de husker det en stund.', 'A beer on you lifts the mood aboard, and they remember it for a while.')) + '</p>'
-        : '<p class="pb-why">' + L('Har du mannskap, kan du spandere en runde på dem her.', 'With a crew, you can buy them a round here.') + '</p>') + kjentHtml();
+        : '<p class="pb-why">' + L('Har du mannskap, kan du spandere en runde på dem her.', 'With a crew, you can buy them a round here.') + '</p>') + PUBSOC.roundHtml() + kjentHtml();
   }
   // ---------- the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn») ----------
   // For game money, once a game day: he names the best place within 10 km of the harbour for the species you ask about, and how the others
@@ -693,10 +815,14 @@ const PUB3 = (() => {
     const w = el.querySelector('[data-q="who"]'); if (w){ const n = PUBSOC.here().length; w.textContent = '👥 ' + (n ? L(n + ' her i kveld', n + ' here tonight') : L('I kveld', 'Tonight')); }
     const c = el.querySelector('[data-q="chat"]'); if (c){ const u = panelKey === 'chat' ? 0 : PUBSOC.chatUnread; c.textContent = '💬' + (u ? ' ' + Math.min(u, 99) : ''); c.classList.toggle('new', !!u); c.setAttribute('aria-label', L('Praten', 'Chat') + (u ? ' (' + u + ')' : '')); }
   }
-  const clockStr = H => { const m = Math.floor(((H % 24) + 24) % 24 * 60); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  // (the hour of the day from the calendar, gDate: game hour 0 is 06:00, so H % 24 showed the clock six hours behind; steg 195)
+  const clockStr = H => { const d = gDate(H), m = d.getUTCHours() * 60 + d.getUTCMinutes(); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   // once a second: the clock, and out at closing time or if the boat is gone
   function tick(){
     playersSync(); fkSync(); fkProf(); renderTop(); PUBSOC.chatTick(PL.ids.length > 0 || panelKey === 'chat', chatRefresh);
+    // the live quiz on Friday evening (Puben 2 P5): its panel is drawn again every second while it runs (the clock, the answers coming in)
+    if (PUBSOC.liveTick(() => { if (panelKey === 'quiz') PANELS.quiz(); }) && panelKey === 'quiz') PANELS.quiz();
+    if (panelKey === null && Date.now() - (tick.brag || 0) > 60000){ tick.brag = Date.now(); PUBSOC.bragFetch(); }   // (the wall, once a minute)
     if (S.boat.status !== 'port' || !pubOpen(H_())){ toast(L('Bartenderen roper siste runde. Puben stenger.', 'The bartender calls last orders. The pub closes.')); close(); }
   }
 
@@ -708,7 +834,7 @@ const PUB3 = (() => {
     document.getElementById('mapwrap').appendChild(el); cv = el.querySelector('canvas');
     // the context lost (klynge:b26b3468): on phones the browser takes it back when the page is hidden or the GPU is short of memory,
     // and gives it back after. Normal, so a trace and no error; with the pub open the room is built again when it comes back
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; P = null; failed = false; CD.tex = CD.buf = CD.uv = null; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-gl-mistet'); } catch (e2){} });
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; P = null; failed = false; CD.tex = CD.buf = CD.uv = null; for (const k in WALL) delete WALL[k]; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-gl-mistet'); } catch (e2){} });
     cv.addEventListener('webglcontextrestored', () => { try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('pub-gl-tilbake'); } catch (e2){} if (on && !init()) close(); });
     // look round with a finger or the mouse; a short tap picks
     cv.addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY, yaw:cam.yaw, pitch:cam.pitch, moved:false, id:e.pointerId}; try { cv.setPointerCapture(e.pointerId); } catch (_){} });
@@ -745,7 +871,7 @@ const PUB3 = (() => {
     if (typeof renderActs === 'function') renderActs();
   }
   return {open, close, isOpen:() => on, sit, get seatEye(){ return seatEye; }, get cardsDrawn(){ return CD.n; }, get panel(){ return panelKey; }, refresh(){ if (on && panelKey && PANELS[panelKey]) PANELS[panelKey](); }, openSpot, spin, get wheelA(){ return WH.a; }, get busy(){ return WH.busy; }, look(y, p){ cam.yaw = y; cam.pitch = p; }, clock(t){ clk = t; },
-    get anchors(){ return P ? P.A : null; }, kjentFind, get playerCap(){ return PL.cap; }, chatRefresh, get players(){ return PL.ids.map(id => { const f = FK.figs.get('p:' + id); return {id, seat:PL.seat.get(id), mesh:!!(f && f.gpu), head:f && f.gpu ? f.head : null, tris:f && f.gpu ? f.gpu.tris : 0, label:(PL.lab.get(id) || {}).textContent || ''}; }); },
+    get anchors(){ return P ? P.A : null; }, get walls(){ const o = {}; for (const k in WALL) o[k] = {n:WALL[k].n || 0, drawn:!!WALL[k].drawn, sig:WALL[k].sig}; return o; }, kjentFind, get playerCap(){ return PL.cap; }, chatRefresh, get players(){ return PL.ids.map(id => { const f = FK.figs.get('p:' + id); return {id, seat:PL.seat.get(id), mesh:!!(f && f.gpu), head:f && f.gpu ? f.head : null, tris:f && f.gpu ? f.gpu.tris : 0, label:(PL.lab.get(id) || {}).textContent || ''}; }); },
     get folk(){ return {mode:FK.mode, pal:FK.pal, maxV:FK.maxV, prog:!!FK.prog, down:FK.down, n:FK.figs.size, built:[...FK.figs.values()].filter(f => f.gpu).length, tris:FK.tris, draws:FK.draws, ms:+FK.ms.toFixed(2), fps:+FK.fps.toFixed(1),
       list:[...FK.figs.values()].map(f => ({id:f.id, kind:f.kind, sit:f.sit, p:f.p, h:f.h, head:f.head, hands:f.hands, look:f.look && lookKey(f.look), built:!!f.gpu, f2:!!(f.gpu && f.gpu.f2), tris:f.gpu ? f.gpu.tris : 0}))}; },
     folkPose:(id, t, dt) => { const f = [...FK.figs.values()].find(q => q.id === id); if (!f || !f.gpu || !f.gpu.f2) return null; const M = fkPose(f, t == null ? performance.now() / 1000 : t, dt || 0); return {M:Array.from(M), J:Array.from(f.J), sex:f.look.b, look:lookKey(f.look), p:f.p, c:f.c, s:f.s, S:FOLK.S}; }, seats:SEATS, get cam(){ return cam; }, project:c => VP ? project(c) : null};

@@ -7232,3 +7232,11 @@
 2026-12-03 13:28	ccr-013bxxirf-194	19e5d27+	pokertest	OK	14	lite	alene	
 2026-12-04 00:31	ccr-013bxxirf-194	d4e3ae7	cloudtest	OK	29	lite	samtidig	
 2026-12-04 00:31	ccr-013bxxirf-194	d4e3ae7	pokertest	OK	16	lite	samtidig	
+2026-12-04 00:56	ccr-013bxxirf-195	7decf69+	pubmidt	FEIL	0	3d	alene	avsluttet med kode 1
+2026-12-04 00:58	ccr-013bxxirf-195	7decf69+	pubmidt	OK	73	3d	alene	
+2026-12-04 00:58	ccr-013bxxirf-195	7decf69+	sqltest	OK	68	lite	alene	
+2026-12-04 01:01	ccr-013bxxirf-195	7decf69+	pubmidt	FEIL	71	3d	alene	FEIL quizen: en time før står det på tavla og i panelet når den går {'ph': 'pre', 'title': 'LIVE-QUIZ', 'lines': ['Fredag kl. 20:00', 'om 9:51', 'Alle i puben e
+2026-12-04 01:05	ccr-013bxxirf-195	7decf69+	pubmidt	OK	70	3d	alene	
+2026-12-04 01:05	ccr-013bxxirf-195	7decf69+	pokertest	OK	14	lite	alene	
+2026-12-04 01:06	ccr-013bxxirf-195	7decf69+	pubtest	OK	53	3d	alene	
+2026-12-04 01:08	ccr-013bxxirf-195	7decf69+	pubfolk	OK	94	3d	alene	
