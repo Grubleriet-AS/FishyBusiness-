@@ -57,6 +57,7 @@ def main():
         for m in mig:
             if os.environ.get('SQL_LOP') == '0' and m.endswith('_kapplop.sql'): continue   # (KL3: the race's checks seen red without the file)
             if os.environ.get('SQL_RANK') == '0' and m.endswith('_rank_fs.sql'): continue   # (RANK1-c: the tab's checks seen red without the file)
+            if os.environ.get('SQL_POKER') == '0' and m.endswith('_poker_ledger.sql'): continue   # (Puben 2 P3: the card table's checks seen red without the file)
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
@@ -2085,6 +2086,24 @@ def main():
               'not yet updated and six hours of fishing, nor the first save that can be read of an account that has saved before', {k: HW[k] for k in 'mnoq'})
         print(ok([f['kind'] for f in HW['p']] == ['cash'] and HW['pIn'] == '1150000'), "HS5b: a purchase at the broker's lets the type bought in, and another boat written in beside it counts", {k: HW[k] for k in ('p', 'pIn')})
         print(ok(all(HW['priv'])), 'HS5b: a player cannot call the new helpers', HW['priv'])
+        # Puben 2 P3 (20261204100000_poker_ledger.sql; Jonas 04.12.2026 «Ingen tak, endre sjekken»): the card table's sittings explain a rise
+        # in the cash, at most what the two at one pub can have lost (poker_port, 24 000 kr a harbour in two hours); a sitting reported
+        # with more than that is still unexplained; the game's report is the only way in, and no one reads the rows but the check
+        PK = {}; HP = {k: {'sub': hid('P' + k), 'role': 'authenticated'} for k in ('1', '2', '3')}
+        for k in HP: sql("select public.tm_hello('{}')", HP[k], 'authenticated'); H['P' + k] = HP[k]
+        acc = lambda k: float(sql("select coalesce(max(kr), 0) from public.cheat_cash where player_id = '%s'" % hid('P' + k)) or 0)
+        hsave('P1', 15000); sql("select public.poker_put(20000, 12, 'finnsnes')", HP['1'], 'authenticated', expect_err=True); sql("select public.poker_put(20000, 9, 'tromso')", HP['1'], 'authenticated', expect_err=True)
+        hsave('P1', 55000); PK['won'] = [acc('1'), [f['kind'] for f in flags('P1')]]
+        hsave('P2', 15000); hsave('P2', 55000); PK['none'] = acc('2')
+        hsave('P3', 15000); sql("select public.poker_put(1000000, 5, 'finnsnes')", HP['3'], 'authenticated', expect_err=True); hsave('P3', 1015000); PK['forged'] = [acc('3'), [f['kind'] for f in flags('P3')]]
+        PK['anon'] = sql("select public.poker_put(1, 1, 'x')", None, 'anon', expect_err=True)[0]
+        PK['read'] = sql("select count(*) from public.poker_ledger", HP['1'], 'authenticated', expect_err=True)[0]
+        PK['bad'] = sql("select public.poker_put(5, -1, 'x')", HP['1'], 'authenticated', expect_err=True)[0]
+        PK['rows'] = sql("select count(*) || ':' || sum(kr) || ':' || string_agg(port, ',' order by id) from public.poker_ledger where player_id = '%s'" % hid('P1'), expect_err=True) if os.environ.get('SQL_POKER') == '0' else sql("select count(*) || ':' || sum(kr) || ':' || string_agg(port, ',' order by id) from public.poker_ledger where player_id = '%s'" % hid('P1'))
+        print(ok(PK['won'][0] == 0 and PK['won'][1] == [] and PK['none'] > 20000 and PK['rows'] == '2:40000:finnsnes,tromso'),
+              'Puben 2 P3: 40 000 kr won at two pubs explains the rise (nothing unexplained); the same rise without the sittings is unexplained', PK)
+        print(ok(PK['forged'][0] > 900000 and PK['forged'][1] == ['cash']), 'Puben 2 P3: a sitting reported with a million at one pub explains no more than the 24 000 the two there can lose: marked', PK['forged'])
+        print(ok(PK['anon'] and PK['read'] and PK['bad']), 'Puben 2 P3: anon cannot report a sitting, a player cannot read the rows, a sitting with negative hands is refused', [PK['anon'], PK['read'], PK['bad']])
         g = BK.get
         print(ok(not g('err') and g('next') is True and (g('whole') or {}).get('whole') is True and g('after') is False and g('row') == '5000:true'),
               'Steg 176: a save not read yet is handed to the audit once, and a whole one is noted with its drift', {k: g(k) for k in ('err', 'next', 'whole', 'after', 'row')})

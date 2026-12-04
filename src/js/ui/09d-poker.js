@@ -10,30 +10,29 @@
 // the account takes what she won or lost, as one posting (book 'annet' for a win, 'land', the pub's account, for a loss). A page
 // closed or reloaded in the middle is settled the same way the next time the game runs (pkPending, a second after the save is in):
 // what was in the pot of a hand not finished is lost, as a fold, so there is nothing to gain by it.
-// Why one posting and not a posting a pot: the cash check on the server (cheat_cash, supabase/migrations/20261130120000_cheat_shared.sql)
-// reads how the cash rose from one save in the cloud to the next (every 30 s) and counts no fall against a rise, so a pot of her own
-// money won back would count as money from nowhere. One posting a sitting gives it only what she won from them.
+// Why one posting and not a posting a pot: the cash check on the server (cheat_cash) reads how the cash rose from one save in the cloud
+// to the next (every 30 s) and counts no fall against a rise, so a pot of her own money won back would count as money from nowhere.
+// One posting a sitting gives it only what she won from them. And each sitting goes to the server (poker_put, queued in the save as
+// S.pk.q and sent like the landings; supabase/migrations/20261204100000_poker_ledger.sql), where the check takes what she won at a pub
+// as explained, up to what the two there can have lost (poker_port: 2 × PK.HAND a harbour in two hours); more stands unexplained as
+// any rise does. Jonas 04.12.2026, asked whether the evening's 30 000 kr the two could lose should stay: «Ingen tak, endre sjekken»:
+// no cap on the stake (V2 B) and none on the evening.
 // The two (FOLK.LOOKS in 09b-pub.js: cards0 69 years, cards1 58): Kåre never folds (the plan: «fisker-Kåre som aldri kaster»); Alf is
 // careful one evening and loose the next (the evening and the harbour decide). Each brings 4 000-12 000 kr an evening and takes no
 // more than 12 000 to a hand (what he has won over that he keeps in his pocket); when both have lost all, the table is done for the
-// evening. And no more than PK.NIGHT kroner can be won at the tables in one evening (the sittings she got up from with more than she
-// brought, in all the pubs, and the one she is in): the two bring no more to a hand than is left of it, and when it is gone they have
-// had enough of her (and the rumour goes ahead of her to the other pubs) till the next evening. So a pub evening (15:00-03:00 game time,
-// two real hours at six game minutes a real one) gives the cash check no more than 30 000 kr: within what it lets through for the
-// smallest fleet in two hours (15 000 kr an hour, one hold at 30 kr a kg, and a bucket of the same; tests/pokertest.py reads the
-// numbers from the migration).
+// evening.
 const PKR = (() => {
   const L = (no, en) => S.lang === 'no' ? no : en, esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
-  const PK = {SB:50, BB:100, MIN:2000, BUY:[2000, 5000, 10000], PURSE:[4000, 12000, 500], HAND:12000, NIGHT:30000, WAIT:[650, 1250], ITERS:160};
+  const PK = {SB:50, BB:100, MIN:2000, BUY:[2000, 5000, 10000], PURSE:[4000, 12000, 500], HAND:12000, WAIT:[650, 1250], ITERS:160};
   const NPC = {cards0:{no:'Alf', en:'Alf'}, cards1:{no:'Kåre', en:'Kåre'}};
   const ME = 'me', IDS = [ME, 'cards0', 'cards1'];
   let el = null, T = null, fast = /pkfast/.test(typeof location !== 'undefined' ? location.hash || '' : ''), timer = 0;
   const wait = () => fast ? 20 : PK.WAIT[0] + Math.random() * (PK.WAIT[1] - PK.WAIT[0]);
   const H_ = () => S.t / 60, ev = () => pubEvening(H_());
-  // the evening's state in the save: the two's stacks per harbour, what she has won and lost tonight (net), what the sittings she won
-  // brought in (got), and the sitting she is in (sess: {buy, tbl, port})
+  // the evening's state in the save: the two's stacks per harbour, what she has won and lost tonight (net), the sitting she is in
+  // (sess: {buy, tbl, port}), and the sittings not yet told to the server (q, kept across evenings)
   function pkS(){
-    const e = ev(); if (!S.pk || S.pk.e !== e) S.pk = {e, st:{}, net:0, got:0, n:(S.pk && S.pk.n) || 0, sess:S.pk && S.pk.sess || null};
+    const e = ev(); if (!S.pk || S.pk.e !== e) S.pk = {e, st:{}, net:0, n:(S.pk && S.pk.n) || 0, sess:S.pk && S.pk.sess || null, q:S.pk && S.pk.q || []};
     const port = S.boat.port || '', st = S.pk.st;
     if (!st[port]){ const r = lookRng(lookHash('pk|' + e + '|' + port)), P = PK.PURSE, k = (P[1] - P[0]) / P[2] + 1;
       st[port] = {cards0:P[0] + Math.floor(r() * k) * P[2], cards1:P[0] + Math.floor(r() * k) * P[2], alf:r() < 0.5 ? 'forsiktig' : 'los'}; }
@@ -45,7 +44,7 @@ const PKR = (() => {
   // why she cannot sit down now (null: she can)
   function why(){
     if (!pubOpen(H_())) return L('Puben er stengt.', 'The pub is closed.');
-    const st = pkS(); if ((S.pk.got || 0) >= PK.NIGHT) return L('Ryktet har gått foran deg. Ingen vil spille kort med deg mer i kveld.', 'Word has gone ahead of you. No one will play cards with you again tonight.');
+    const st = pkS();
     if (st.cards0 <= 0 && st.cards1 <= 0) return L('Alf og Kåre har spilt seg tomme for i kveld.', 'Alf and Kåre have nothing left to play with tonight.');
     if (cashNow() < PK.MIN) return L('Du har ikke penger nok til å sette deg. Det trengs minst ' + kr(PK.MIN) + ' på brukskontoen.', 'You do not have enough money to sit down. You need at least ' + kr(PK.MIN) + ' in the current account.');
     return null;
@@ -61,13 +60,14 @@ const PKR = (() => {
   function payOut(sess){
     const net = Math.round(sess.tbl - sess.buy);
     if (net > 0) book('annet', net, 'Poker på puben', 'Poker at the pub'); else if (net < 0) book('land', net, 'Poker på puben', 'Poker at the pub');
-    if (S.pk){ S.pk.net = (S.pk.net || 0) + net; if (net > 0) S.pk.got = (S.pk.got || 0) + net; S.pk.sess = null; }
+    if (S.pk){ S.pk.net = (S.pk.net || 0) + net; S.pk.sess = null; (S.pk.q = S.pk.q || []).push({kr:net, hands:sess.hands || 0, port:sess.port || ''}); if (S.pk.q.length > 50) S.pk.q.splice(0, S.pk.q.length - 50); }
+    pkSend();
     return net;
   }
   function settle(){
     const H = T.H, st = pkS();
-    T.order.forEach((id, k) => { if (id !== ME) st[id] = H.stacks[k] + (T.side[id] || 0); });
-    S.pk.n = (S.pk.n || 0) + 1; T.hands++; keep(true); save();   // (one save at the end of a hand)
+    T.order.forEach((id, k) => { if (id !== ME) st[id] = H.stacks[k]; });
+    S.pk.n = (S.pk.n || 0) + 1; T.hands++; if (S.pk.sess) S.pk.sess.hands = (S.pk.sess.hands || 0) + 1; keep(true); save();   // (one save at the end of a hand)
     try { if (typeof PUB3 !== 'undefined' && PUB3.isOpen()) PUB3.refresh(); } catch (e){}
   }
 
@@ -75,15 +75,10 @@ const PKR = (() => {
   function deal(){
     clearTimeout(timer); const st = pkS();
     for (const id of IDS) if (id !== ME && st[id] > PK.HAND) st[id] = PK.HAND;   // (what he won over 12 000 he keeps in his pocket)
-    // what is left of tonight's PK.NIGHT (the sittings won before, and this one so far): the two bring no more than that to the hand
-    // between them, so no hand takes the evening over it
-    const room = PK.NIGHT - (S.pk.got || 0) - Math.max(0, T.stack - ((S.pk.sess && S.pk.sess.buy) || T.stack)), npcs = IDS.filter(id => id !== ME && st[id] > 0);
-    T.capped = npcs.length > 0 && room < 2 * PK.BB;
-    T.order = T.capped ? [] : IDS.filter(id => id === ME ? T.stack > 0 : st[id] > 0);
+    T.order = IDS.filter(id => id === ME ? T.stack > 0 : st[id] > 0);
     if (T.order.length < 2 || T.order[0] !== ME){ T.H = null; render(); return; }
-    T.btn = (T.btn + 1) % T.order.length; T.msg = ''; T.side = {};
-    const bring = id => { const x = Math.min(st[id], Math.floor(room / npcs.length / PK.SB) * PK.SB || st[id]); T.side[id] = st[id] - x; return x; };
-    T.H = POKER.newHand({stacks:T.order.map(id => id === ME ? T.stack : bring(id)), dealer:T.btn, sb:PK.SB, bb:PK.BB, rnd:Math.random});
+    T.btn = (T.btn + 1) % T.order.length; T.msg = '';
+    T.H = POKER.newHand({stacks:T.order.map(id => id === ME ? T.stack : st[id]), dealer:T.btn, sb:PK.SB, bb:PK.BB, rnd:Math.random});
     T.seen = 0; T.h0 = T.stack; keep(); step();
   }
   // the NPCs' moves, one at a time with a little pause, until it is her turn or the hand is done
@@ -148,7 +143,7 @@ const PKR = (() => {
   // the sitting is settled into the account
   function leave(){
     clearTimeout(timer);
-    if (T && T.H && !T.H.done){ const i = T.order.indexOf(ME); if (i >= 0 && T.H.total[i] > 0) T.hands++; T.order.forEach((id, k) => { if (id !== ME) pkS()[id] = T.H.stacks[k] + T.H.total[k] + (T.side[id] || 0); }); }
+    if (T && T.H && !T.H.done){ const i = T.order.indexOf(ME); if (i >= 0 && T.H.total[i] > 0) T.hands++; T.order.forEach((id, k) => { if (id !== ME) pkS()[id] = T.H.stacks[k] + T.H.total[k]; }); }
     const sess = S.pk && S.pk.sess;
     if (T && T.on && sess){ const net = payOut(sess);
       msg('Puben', 'Du reiste deg fra kortbordet ' + (net >= 0 ? 'med ' + kr(net) + ' i pluss' : 'med ' + kr(-net) + ' i minus') + ' etter ' + T.hands + (T.hands === 1 ? ' hånd.' : ' hender.'),
@@ -167,8 +162,21 @@ const PKR = (() => {
     const net = payOut(sess); save();
     msg('Puben', 'Kortspillet ble avbrutt. Du gikk fra bordet ' + (net >= 0 ? 'med ' + kr(net) + ' i pluss.' : 'med ' + kr(-net) + ' i minus.'), 'The card game was cut short. You left the table ' + (net >= 0 ? kr(net) + ' up.' : kr(-net) + ' down.'));
   }
-  // (a second after the game has its save, and on: a save that comes from the cloud with a sitting in it is settled as well)
-  if (typeof setInterval === 'function') setInterval(() => { try { if (typeof S !== 'undefined' && S && S.pk && S.pk.sess && !(T && T.on) && typeof book === 'function') pkPending(); } catch (e){} }, 1000);
+  // the sittings to the server (poker_put), the oldest first, as the landings go (ui/10h-world.js worldShare): signed in and online;
+  // a sitting the database refuses (400) is dropped so it does not hold the rest; a database without the function yet (404) or a
+  // failure waits and tries again (10 min, 30 s); offline it all waits in the save
+  const SEND = {busy:false, off:0};
+  async function pkSend(){
+    const q = S && S.pk && S.pk.q; if (!q || !q.length || SEND.busy || Date.now() < SEND.off) return;
+    if (typeof cloudRpc !== 'function' || typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user) return;
+    SEND.busy = true;
+    try { while (q.length){ const o = q[0]; try { await cloudRpc('poker_put', {kr:o.kr, hands:o.hands, port:o.port}); } catch (e){ const m = String(e && e.message || '');
+        if (/ 400$/.test(m)){ q.shift(); continue; } SEND.off = Date.now() + (/ 404$/.test(m) ? 600000 : 30000); break; } q.shift(); } }
+    finally { SEND.busy = false; }
+  }
+  // (a second after the game has its save, and on: a save that comes from the cloud with a sitting in it is settled as well; the
+  // sittings not yet told are sent)
+  if (typeof setInterval === 'function') setInterval(() => { try { if (typeof S !== 'undefined' && S && S.pk && S.pk.sess && !(T && T.on) && typeof book === 'function') pkPending(); if (typeof S !== 'undefined' && S && S.pk && S.pk.q && S.pk.q.length) pkSend(); } catch (e){} }, 1000);
   const isOn = () => !!(el && !el.hidden);
 
   // ---------- the screen: the two at the top, her cards and the buttons at the bottom (in the thumb's reach), all 48 px or more ----------
@@ -205,8 +213,8 @@ const PKR = (() => {
     if (!H){
       const st = pkS(), gone = st.cards0 <= 0 && st.cards1 <= 0, cash = cashNow() - (S.pk.sess ? S.pk.sess.buy : 0);   // (what is not at the table already)
       b.innerHTML = '<div class="pk-hd"><b>' + esc(T.stack > 0 ? L('Bordet er tomt', 'The table is empty') : L('Du er tom', 'You are out')) + '</b></div><p class="pk-msg">' + esc(T.msg || '') + '</p><p>' +
-        esc(gone ? L('Alf og Kåre har spilt seg tomme for i kveld.', 'Alf and Kåre are out for tonight.') : T.capped ? L('Alf og Kåre har fått nok av deg for i kveld. «Du får gi oss en sjanse en anna kveld.»', 'Alf and Kåre have had enough of you for tonight. «Give us a chance another evening.»') : T.stack > 0 ? L('Det er ingen igjen å spille mot.', 'There is no one left to play.') : cash >= PK.MIN ? L('Vil du ta mer med til bordet? Du har ' + kr(cash) + ' til.', 'Bring more to the table? You have ' + kr(cash) + ' more.') : L('Du har ikke mer penger å ta med til bordet.', 'You have no more money to bring to the table.')) + '</p>' +
-        '<div class="pk-row">' + (!gone && !T.capped && T.stack <= 0 && cash >= PK.MIN && !why() ? PK.BUY.filter(v => v <= cash).map(v => '<button data-k="re:' + v + '">' + esc(kr(v)) + '</button>').join('') : '') + '<button data-k="up" class="pri">' + L('Reis deg', 'Get up') + '</button></div>';
+        esc(gone ? L('Alf og Kåre har spilt seg tomme for i kveld.', 'Alf and Kåre are out for tonight.') : T.stack > 0 ? L('Det er ingen igjen å spille mot.', 'There is no one left to play.') : cash >= PK.MIN ? L('Vil du ta mer med til bordet? Du har ' + kr(cash) + ' til.', 'Bring more to the table? You have ' + kr(cash) + ' more.') : L('Du har ikke mer penger å ta med til bordet.', 'You have no more money to bring to the table.')) + '</p>' +
+        '<div class="pk-row">' + (!gone && T.stack <= 0 && cash >= PK.MIN && !why() ? PK.BUY.filter(v => v <= cash).map(v => '<button data-k="re:' + v + '">' + esc(kr(v)) + '</button>').join('') : '') + '<button data-k="up" class="pri">' + L('Reis deg', 'Get up') + '</button></div>';
       return;
     }
     const mine = me >= 0 ? H.holes[me] : [], turn = !H.done && H.toAct === me, g = turn ? POKER.legal(H) : null;
@@ -245,7 +253,7 @@ const PKR = (() => {
     T.order.forEach((id, k) => { if (H.folded[k]) return; hands[id] = id !== ME && H.done && H.show ? H.holes[k].slice() : [-1, -1]; });
     return {board:H.board.slice(), hands};
   }
-  return {open, leave, sit, rebuy, pending:pkPending, isOn, view, get seated(){ return !!(T && T.on); }, why, PK, play, raiseTo, fast(v){ fast = !!v; },
+  return {open, leave, sit, rebuy, pending:pkPending, send:pkSend, isOn, view, get seated(){ return !!(T && T.on); }, why, PK, play, raiseTo, fast(v){ fast = !!v; },
     get state(){ if (!T) return null; const H = T.H; return {on:T.on, stack:T.stack, net:sessNet(), sess:S.pk && S.pk.sess ? Object.assign({}, S.pk.sess) : null, hands:T.hands, order:T.order ? T.order.slice() : [], turn:H && !H.done ? T.order[H.toAct] : null, dealer:H ? H.dealer : null, done:H ? H.done : null,
       street:H ? H.street : null, board:H ? H.board.slice() : [], holes:H ? H.holes.map(h => h.slice()) : [], stacks:H ? H.stacks.slice() : [], total:H ? H.total.slice() : [], won:H ? H.won.slice() : [],
       folded:H ? H.folded.slice() : [], score:H ? H.score.slice() : [], show:H ? H.show : false, pots:H && H.pots ? H.pots.map(p => ({amt:p.amt, win:p.win.slice(), refund:!!p.refund})) : [], legal:H && !H.done ? POKER.legal(H) : null, msg:T.msg, pk:S.pk ? JSON.parse(JSON.stringify(S.pk)) : null}; },

@@ -9,10 +9,10 @@ core/09q-poker.js). Without 3D (LITE): the table opens on its own over the game 
 - The account stands still while she plays and takes the sitting as one posting when she gets up: exactly what she won and lost.
 - A page reloaded in the middle of a hand: the sitting is settled from the save the next time the game runs (what was in the pot of the
   hand not finished is lost, as a fold), so a reload never gives anything back.
-- The cash check on the server (cheat_cash) lets the winnings through: the most an evening at the tables can raise the account (30 000 kr:
-  the two bring no more to a hand than is left of it), as one posting, twelve evenings a real day, grows its sum slower than the sum
-  leaks, with the numbers read from the migration (the rate, the bucket, the leak and the mark).
-- After 30 000 kr won in an evening no one will play her again before the next.
+- Each sitting is told to the server (poker_put, queued in the save as S.pk.q): the sitting's kroner, its hands and the harbour, sent
+  when the game is signed in (the call stubbed here: no cloud in the tests), so the cash check can take the win as explained
+  (tests/sqltest.py checks the server's side). No cap on the evening (Jonas 04.12.2026: «Ingen tak, endre sjekken»): a sitting after
+  more than 30 000 kr won tonight is played. What the server believes of a pub, poker_port in the migration, is the two's 2 × PK.HAND.
 - Every button 48 px or more, the buttons in the lower part of the screen (the thumb's reach), in both formats (pictures).
 Prints OK or FEIL."""
 import asyncio, json, os, re
@@ -99,8 +99,18 @@ async def main():
         check(not cons, 'no krone made or lost in a hand (what was won = what was put in)', cons[:3])
         check(not stackbad, 'her stack at the table moved with exactly what she won and lost, hand by hand, and stood in the save (S.pk.sess)', stackbad[:3] or {'net': net, 'stack': prev_stack})
         check(not cashmove, 'the account stood still while she played', cashmove[:3])
+        q0 = await pg.evaluate("S.pk.q.length")
         await pg.click('[data-k="up"]'); await pg.wait_for_timeout(200)
         r = await pg.evaluate("({cash:S.cash, n:(S.ledger || []).length, last:(S.ledger || []).slice(-1)[0], pk:S.pk, on:PKR.state.on})")
+        qq = r['pk']['q'][q0:] if r['pk'] else []
+        check(len(qq) == 1 and qq[0]['kr'] == net and qq[0]['hands'] == 10 and qq[0]['port'] == port, 'the sitting waits in the save for the server: its kroner, its hands and the harbour (S.pk.q)', qq)
+        # (the call to the server, stubbed: signed in, poker_put gets the sitting and the queue is empty)
+        r2 = await pg.evaluate("""(async () => { const calls = [], was = [window.cloudRpc, CLOUD.on, CLOUD.user];
+          window.cloudRpc = async (fn, a) => { calls.push([fn, a]); return {ok:true}; }; CLOUD.on = true; CLOUD.user = CLOUD.user || {id:'test'};
+          try { await PKR.send(); } finally { window.cloudRpc = was[0]; CLOUD.on = was[1]; CLOUD.user = was[2]; }
+          return {calls, left:S.pk.q.length}; })()""")
+        check(r2['left'] == 0 and any(c[0] == 'poker_put' and c[1]['kr'] == net and c[1]['hands'] == 10 and c[1]['port'] == port for c in r2['calls']),
+              'signed in, the sitting goes to the server (poker_put) and leaves the queue', r2)
         check(r['cash'] == cash0 + net and r['n'] == led0 + (1 if net else 0) and (not net or (r['last']['kr'] == net and r['last']['no'] == 'Poker på puben')) and not r['pk']['sess'] and not r['on'],
               'up from the table: the account took exactly what she won and lost, as one posting', {'net': net, 'cash': r['cash'], 'posting': r['last'] if net else None})
 
@@ -122,31 +132,15 @@ async def main():
         check(want is not None and r['cash'] == want and not r['sess'],
               'a page reloaded in the middle of a hand: the sitting is settled from the save when the game runs again, what was in the pot lost (nothing back from a reload)', {'before': c1, 'want': want, 'cash': r['cash'], 'msg': (r['msg'] or {}).get('no', '')})
 
-        # ---- the night's limit and the cash check ----
-        # 29 500 won tonight: the two bring no more than the 500 left between them to the next hand
-        await pg.evaluate(SETUP, 50000); await pg.evaluate("(() => { PKR.why(); S.pk.got = PKR.PK.NIGHT - 500; })()")
-        r = await pg.evaluate("(() => { PKR.open(); PKR.sit(5000); const st = PKR.state, o = {order:st.order, npc:st.order.reduce((a, id, k) => a + (id === 'me' ? 0 : st.stacks[k] + st.total[k]), 0)}; PKR.leave(); return o; })()")
-        check(len(r['order']) >= 2 and 0 < r['npc'] <= 500, 'with 29 500 kr won tonight the two bring no more than the 500 left to a hand (so no hand takes the evening over 30 000)', r)
-        await pg.evaluate(SETUP, 50000); await pg.evaluate("(() => { PKR.why(); S.pk.got = PKR.PK.NIGHT; })()")
-        r = await pg.evaluate("(() => { PKR.open(); PKR.sit(5000); const o = {why:PKR.why(), on:PKR.state.on}; PKR.leave(); return o; })()")
-        check(bool(r['why']) and not r['on'], 'after 30 000 kr won in an evening no one will play her again before the next', r)
-        # the server's check (cheat_cash, 20261130120000_cheat_shared.sql): a rise from one save to the next over what the time explains
-        # (rate × hours since the save before, rate = the fleet's hold, at least 500 kg, at 30 kr) is taken first by a bucket of one
-        # hour's rate (filled again at the rate an hour); the rest goes into a sum that leaks 300 000 kr a day, and the account is marked
-        # when the sum passes 300 000. The worst for the tables: each evening's 30 000 as one posting in one save, the bucket full (it is
-        # full again after the two real hours of an evening), twelve evenings a real day: the sum must not grow faster than it leaks.
-        sql = open(os.path.join(ROOT, 'supabase', 'migrations', '20261130120000_cheat_shared.sql'), encoding='utf-8').read()
-        m = re.search(r"greatest\(coalesce\(\(select v\.hold from cheat_vt v[^;]*?\), 0\), (\d+)\)\), \d+\) \* ([\d.]+) into rate", sql)
-        bucket = 'tok := least(rate,' in sql and 'used := least(tok, rest)' in sql
-        leak = re.search(r"coalesce\(cc\.kr, 0\) - ([\d.]+) \* greatest", sql); mark = re.search(r"if acc > (\d+) then", sql)
-        k = await pg.evaluate("({PK:PKR.PK, rate:GAME_RATE, open:[15, 3]})")
-        hours = ((24 - k['open'][0]) + k['open'][1]) * 60 / k['rate'] / 60   # (the pub's evening in real hours: 15:00-03:00 game time)
-        rate = int(m.group(1)) * float(m.group(2)) if m else 0
-        evenings = 24 / hours if hours else 0
-        grow = evenings * max(0, k['PK']['NIGHT'] - rate)
-        check(bool(m and leak and mark) and bucket and rate > 0 and hours >= 1 and grow < float(leak.group(1)),
-              'the cash check lets the winnings through: an evening\'s 30 000 as one posting, twelve evenings a day, grows its sum slower than it leaks (no mark)',
-              {'kr an hour': rate, 'evening hours': hours, 'growth a day': grow, 'leak a day': float(leak.group(1)) if leak else None, 'mark over': int(mark.group(1)) if mark else None})
+        # ---- no cap on the evening, and what the server believes of a pub ----
+        await pg.evaluate(SETUP, 50000); await pg.evaluate("(() => { PKR.why(); S.pk.net = 60000; })()")
+        r = await pg.evaluate("(() => { PKR.open(); PKR.sit(5000); const st = PKR.state, o = {why:PKR.why(), on:st.on, npc:st.order.reduce((a, id, k) => a + (id === 'me' ? 0 : st.stacks[k] + st.total[k]), 0), purse:PKR.state.pk.st}; PKR.leave(); return o; })()")
+        check(not r['why'] and r['on'] and r['npc'] >= 8000, 'no cap on the evening: with 60 000 kr won tonight she sits down and the two bring what they have', r)
+        sql = open(os.path.join(ROOT, 'supabase', 'migrations', '20261204100000_poker_ledger.sql'), encoding='utf-8').read()
+        m = re.search(r"function public\.poker_port\(\)[^$]*\$\$ select (\d+)::bigint", sql)
+        k = await pg.evaluate("PKR.PK")
+        check(bool(m) and int(m.group(1)) == 2 * k['HAND'] and 'pok' in sql and 'rest := rise - (land + led + pok + cap);' in sql,
+              'the server believes of a pub what the two there can lose (poker_port = 2 × PK.HAND), and the cash check counts it', {'poker_port': int(m.group(1)) if m else None, 'HAND': k['HAND']})
         check(not errs, 'no page errors', errs[:5])
         await br.close()
 
