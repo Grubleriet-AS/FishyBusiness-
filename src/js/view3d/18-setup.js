@@ -27,7 +27,7 @@
   // above still standing for a device that fails; only Microsoft's basic renderer, Direct3D drawn by the CPU, starts on level 1. Every
   // device on level 1 or 2 gets the full sea once more (SEA_RE r2), and the marks of the middle sea and of the lite sea from before are
   // forgotten (SEA_VER u3): they were this crash.)
-  const SEA_KEY = 'dsb_sea', SEA_TRY = 'dsb_sea_try'; let seaLvl = 0, seaBumped = false;
+  const SEA_KEY = 'dsb_sea', SEA_TRY = 'dsb_sea_try'; let seaLvl = 0, seaBumped = false, seaTryOn = false;
   const SEAID = Math.random().toString(36).slice(2, 10), SEA_GONE = 'dsb_sea_gone', SEA_MIDGONE = 'dsb_sea_midgone', SEA_FRESH = 15000;
   // a mark: 'level:page:time' (the old ones, a bare level, read as from no page and long ago)
   const markRead = k => { let t = null; try { t = localStorage.getItem(k); } catch (e){} if (t === null) return null; const p = t.split(':');
@@ -66,7 +66,7 @@
   const seaOkGet = () => { if (/sealite/.test(location.hash)) return 'true,true,true'; if (/sealvl=/.test(location.hash)) return null;
     try { const v = localStorage.getItem(SEA_OK) || ''; return v.startsWith(SEA_VER + ':') ? v.slice(SEA_VER.length + 1) : null; } catch (e){ return null; } };
   const seaOkSet = v => { if (/sealvl=|sealite/.test(location.hash)) return; try { if (v) localStorage.setItem(SEA_OK, SEA_VER + ':' + v); else localStorage.removeItem(SEA_OK); } catch (e){} };
-  const seaTryMark = on => { if (/sealvl=/.test(location.hash)) return; try { if (on) localStorage.setItem(SEA_TRY, seaLvl + ':' + SEAID + ':' + Date.now()); else localStorage.removeItem(SEA_TRY); } catch (e){} };
+  const seaTryMark = on => { seaTryOn = on; if (/sealvl=/.test(location.hash) || (on && document.hidden)) return; try { if (on) localStorage.setItem(SEA_TRY, seaLvl + ':' + SEAID + ':' + Date.now()); else localStorage.removeItem(SEA_TRY); } catch (e){} };
   // The middle sea on level 1 (tilbakemelding #106, 01.11.2026: Firefox on a GTX 980, «Havet vises ikke»; Jonas: «Det er viktig at
   // spillet oppleves så likt som mulig uansett hvilken enhet eller nettleser»): level 1 drew the near sea with the far pass's shader, with
   // no short waves, ripples, wake, foam or lanterns on the water, and every Direct3D started there (until 04.12.2026). It now first tries the lite vertex
@@ -83,7 +83,14 @@
   const seaMidFailed = why => { seaMidTry = false; if (/seamid/.test(location.hash)) return;
     try { localStorage.setItem(SEA_MID, SEA_VER + ':no2'); localStorage.removeItem(SEA_MIDTRY); } catch (e){} goneSet(SEA_MIDGONE, 0);
     if (typeof cloudErr === 'function') cloudErr('3D mellomsjø feilet (' + why + '), neste start på sjønivå 1 · ' + GPU, 'view3d init', ''); };
-  const seaMidMark = on => { seaMidTry = on; if (/seamid/.test(location.hash)) return; try { if (on) localStorage.setItem(SEA_MIDTRY, '1:' + SEAID + ':' + Date.now()); else localStorage.removeItem(SEA_MIDTRY); } catch (e){} };
+  const seaMidMark = on => { seaMidTry = on; if (/seamid/.test(location.hash) || (on && document.hidden)) return; try { if (on) localStorage.setItem(SEA_MIDTRY, '1:' + SEAID + ':' + Date.now()); else localStorage.removeItem(SEA_MIDTRY); } catch (e){} };
+  // (klynge:46fd07ca, iPhones 28.11.-05.12.2026: «a try that never came back» on one start in many, and the next start always came
+  // through. A page sent out of sight while the sea is made (another app, the screen locked, the PWA closed) has its timers stopped
+  // there, before the mark is cleared, and iOS may end it without a word: that is not a driver that gave up. The try marks are off
+  // while the page is out of sight and back when it is seen again, so only a try made in view counts.)
+  const seaSeen = hid => { if (hid){ try { if (seaTryOn) localStorage.removeItem(SEA_TRY); if (seaMidTry && !/seamid/.test(location.hash)) localStorage.removeItem(SEA_MIDTRY); } catch (e){} }
+    else { if (seaTryOn) seaTryMark(true); if (seaMidTry) seaMidMark(true); } };
+  document.addEventListener('visibilitychange', () => seaSeen(document.hidden)); addEventListener('pagehide', () => seaSeen(true));
   // a try of the middle sea that never came back: the second in a row marks it, the first is tried again; the level is not bumped for it
   const seaMidLeft = () => { if (!markRead(SEA_MIDTRY)) return;
     try { localStorage.removeItem(SEA_TRY); localStorage.removeItem(SEA_MIDTRY); } catch (e){}
