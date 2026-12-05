@@ -1294,7 +1294,7 @@ function bycConf(){ const b = S.boat, by = {}; let kg = 0, left = S.hold.reduce(
 // sum, as the snow crab, against that sum and itself). What the player has picked to see on the sounder plays no part. Gear standing in the
 // sea (nets, lines, pots) is read when it is set (V-B, finishSet in 10-gear.js: s.ti, the species that were on purpose then); the jig and
 // your own bites are read as they come aboard. The operations plan fishes through the same functions, so the same rule holds there (V-C).
-// A marked lot is confiscated without compensation at the landing (sell, confTiKr); a lot without the mark (also every lot from before the
+// A marked lot is confiscated without compensation at the landing (sell, confPay in 03l-room.js); a lot without the mark (also every lot from before the
 // rule, V-D) gets it as before. Species the sales organisation never confiscates (king crab, the wrasse with its count) are never marked.
 const TI = {share:0.5};
 // the sounder's «all fish» counts this species (heatSample: cod, haddock, saithe and the Greenland halibut, and every other bottom fish)

@@ -20,8 +20,8 @@ async def main():
           const land = (marked) => { S.t = Math.round((Date.UTC(2028, 2, 10, 9) - EPOCH) / 6e4); S.crew = []; S.quota = null; S.tripOwner = true;
             S.boat.status = 'port'; S.boat.port = 'husoy'; S.boat.pos = {...portById('husoy').p}; quotaState().torsk = codLimitNow(S.t / 60);
             const lot = ti => Object.assign({sp:'torsk', cls:1, kg:100, n:30, fresh:95, bled:true, iced:true, hr:Math.floor(S.t / 60) - 3, gut:true, hook:true}, ti ? {ti:1} : {});
-            S.hold = [lot(marked > 0), lot(marked > 1)]; sell(); const ls = S.lastSale, d = S.sales[S.sales.length - 1].d;
-            return {confKg:Math.round(ls.codKg), confKr:ls.codKr, ved:ls.vedKr, vtKg:ls.vtKg, vtKr:ls.vtKr, dVed:d.ved, dVt:d.vt}; };
+            S.hold = [lot(marked > 0), lot(marked > 1)]; const warn = landWarn(portById('husoy')).replace(/<[^>]+>/g, ''); sell(); const ls = S.lastSale, d = S.sales[S.sales.length - 1].d;
+            return {confKg:Math.round(ls.codKg), confKr:ls.codKr, ved:ls.vedKr, vtKg:ls.vtKg, vtKr:ls.vtKr, dVed:d.ved, dVt:d.vt, warn}; };
           R.none = land(0); R.half = land(1); R.all = land(2);
           return R; })()""")
         print(json.dumps(R, ensure_ascii=False))
@@ -30,6 +30,12 @@ async def main():
         check(h['confKg'] == 200 and h['vtKg'] == 100 and abs(h['ved'] - round(0.2 * (h['confKr'] - h['vtKr']))) <= 1 and h['ved'] > 0, 'halvparten merket: vederlag bare for den umerkede halvdelen', h)
         check(a['vtKg'] == 200 and a['ved'] == 0, 'alt merket tilsiktet: inndras uten vederlag', a)
         check(h['dVt'] == [h['vtKg'], h['vtKr']] and h['dVed'] == h['ved'], 'sluttseddelen i Salg-fanen har tallene (d.ved, d.vt)', [h['dVed'], h['dVt']])
+        import re
+        kr = lambda t: int(re.sub(r'\D', '', t)) if t else -1
+        wn = re.search(r'Du får ca\. ([\d\s\u00a0\u202f.]+) kr', n['warn']); wh = re.search(r'Du får ca\. ([\d\s\u00a0\u202f.]+) kr', h['warn'])
+        check(wn and abs(kr(wn.group(1)) - n['ved']) <= 0.01 * n['ved'] and 'gir ikke vederlag' not in n['warn'], 'kaia før levering, ingen merket: lover det sell betaler', [n['warn'][-260:], n['ved']])
+        check(wh and abs(kr(wh.group(1)) - h['ved']) <= 0.01 * h['ved'] and '100 kg av det' in h['warn'], 'kaia før levering, halvparten merket: sier at 100 kg ikke gir vederlag og lover det sell betaler', [h['warn'][-300:], h['ved']])
+        check('Du får ca.' not in a['warn'] and 'gir ikke vederlag' in a['warn'], 'kaia før levering, alt merket: lover ikke vederlag', a['warn'][-200:])
         # the landing note in the dialog has the row
         html = await pg.evaluate("(()=>{ const r = portSlip(); return typeof r === 'string' ? r : JSON.stringify(r); })()")
         check('uten vederlag' in html or 'no compensation' in html, 'sluttseddelen sier at det tilsiktede er uten vederlag')

@@ -185,7 +185,9 @@ function panelHold(){
   h.push('<tr class="sum"><td>' + t('total') + '</td><td></td><td>' + fmt(tot, 0) + '</td><td>' + kr(sum) + '</td></tr>');
   // (steg 150) what of the hold would be confiscated if it were landed now, per species, under the sum: the hold says it before the quay does
   try { const C = landConf(S.t / 60, quotaState(), access()); for (const sp of ALLSP){ const cs = C.confBy[sp] || 0; if (!cs) continue; const kg = rows.filter(r => r.sp === sp).reduce((a, r) => a + r.kg, 0) * cs, v = rows.filter(r => r.sp === sp).reduce((a, r) => a + (r.f ? r.v : r.kg * valueEst(r.sp, r.g)), 0) * cs;
-      if (kg > 0.5) h.push('<tr class="holdconf"><td colspan="2">' + spName(sp) + L(' du ikke får betalt for nå (inndras; du får 20 %)', ' you are not paid for now (confiscated; you get 20%)') + '</td><td>' + fmt(kg, 0) + '</td><td>−' + kr(v * (1 - CONF_PAY)) + '</td></tr>'); } } catch (e){}
+      // (steg 161: what was taken on purpose over the quota, and the species § 3 leaves out, get no compensation; confPay in core/03l-room.js)
+      const ved = confPay({[sp]:{kg, kr:v}}, {[sp]:{kg:C.tiKg[sp] || 0}}).ved;
+      if (kg > 0.5) h.push('<tr class="holdconf"><td colspan="2">' + spName(sp) + (ved > 0.5 ? L(' du ikke får betalt for nå (inndras; du får 20 %)', ' you are not paid for now (confiscated; you get 20%)') : L(' du ikke får betalt for nå (inndras uten vederlag)', ' you are not paid for now (confiscated without compensation)')) + '</td><td>' + fmt(kg, 0) + '</td><td>−' + kr(v - ved) + '</td></tr>'); } } catch (e){}
   h.push('</tbody></table>');
   h.push('<p class="note">' + t('hold_n') + '</p>');
   return h.join('');
@@ -391,9 +393,12 @@ function portSlip(){
 function landWarn(p){
   if (!S.hold.length) return '';
   const H = S.t / 60, acc = access(), C = landConf(H, quotaState(), acc), LN = (no, en) => S.lang === 'no' ? no : en;
-  let kg = 0, sum = 0;
-  for (const x of S.hold){ const cs = C.confBy[x.sp] || 0; if (!cs) continue; const c = x.cls != null ? x.cls : SPECIES[x.sp].ref, g = grade(x.fresh);
-    kg += x.kg * cs; sum += x.kg * cs * (g === 'V' ? 1 : clsPrice(p, x.sp, c, H, x.hook) * GM[g]); }
+  let kg = 0, sum = 0; const cm = {}, tm = {};
+  for (const x of S.hold){ const cs = C.confBy[x.sp] || 0; if (!cs) continue; const c = x.cls != null ? x.cls : SPECIES[x.sp].ref, g = grade(x.fresh), v = x.kg * cs * (g === 'V' ? 1 : clsPrice(p, x.sp, c, H, x.hook) * GM[g]);
+    kg += x.kg * cs; sum += v; const m = cm[x.sp] = cm[x.sp] || {kg:0, kr:0}; m.kg += x.kg * cs; m.kr += v; }
+  // (steg 161: the compensation as sell pays it, only for what was not taken on purpose, and none for the species § 3 leaves out)
+  for (const sp in C.tiKg) tm[sp] = {kg:C.tiKg[sp]};
+  const VP = confPay(cm, tm);
   if (kg < 0.5) return '';
   const why = C.zConf > 0.5 && C.zConf >= kg / 2 ? LN('I Skagerrak utenfor grunnlinjen kan torsk bare være bifangst, høyst 5 % av fangsten der; ' + fmt(C.zConf, 0) + ' kg torsk er over.', 'In the Skagerrak outside the baseline cod may only be a bycatch, at most 5% of the catch there; ' + fmt(C.zConf, 0) + ' kg of cod is over.')
     : C.sConf > 0.5 && C.sConf >= kg / 2 ? ((C.sBy.nsjo || 0) >= (C.sBy.skag4 || 0)
@@ -405,7 +410,8 @@ function landWarn(p){
   // (steg 150: the cod meter beside it, so the player sees where on the quota the hold lands)
   const qr = hudQuota(), qm = qr && qr.kind !== 'by' && isFinite(qr.limit) ? '<p class="landq"><span>' + LN('Torsk, ', 'Cod, ') + rmTerm(qr.kind === 'vessel' ? 'vessel' : qr.stopped ? 'guar' : 'max', true) + '</span>' + quotaBar(qr) + '<b>' + LN('levert ' + fmt(qr.used / 1000, 1) + ' t, om bord ' + fmt(qr.aboard / 1000, 1) + ' t. Taket er ' + fmt(qr.limit / 1000, 1) + ' t' + (qr.used + qr.aboard > qr.limit + 0.5 ? ': ' + fmt((qr.used + qr.aboard - qr.limit) / 1000, 1) + ' t over.' : '.'), 'landed ' + fmt(qr.used / 1000, 1) + ' t, aboard ' + fmt(qr.aboard / 1000, 1) + ' t. The limit is ' + fmt(qr.limit / 1000, 1) + ' t' + (qr.used + qr.aboard > qr.limit + 0.5 ? ': ' + fmt((qr.used + qr.aboard - qr.limit) / 1000, 1) + ' t over.' : '.')) + '</b></p>' : '';
   return qm + '<p class="bad landwarn">' + LN('Leverer du nå, blir ca. ' + fmt(kg, 0) + ' kg inndratt, verdi ca. ' + kr(Math.round(sum)) + '. ', 'If you land now, about ' + fmt(kg, 0) + ' kg is confiscated, worth about ' + kr(Math.round(sum)) + '. ') + why +
-    LN(' Du får 20 % av verdien, ca. ' + kr(Math.round(sum * CONF_PAY)) + ', i vederlag for å føre den i land.', ' You get 20% of the value, about ' + kr(Math.round(sum * CONF_PAY)) + ', as compensation for landing it.') + (C.sConf > 0.5 && C.sConf >= kg / 2 ? LN(' Se Kvote-appen.', ' See the Kvote app.') : LN(' Se Kvote-appen.', ' See the Kvote app.')) + '</p>';
+    (VP.tiKg > 0.5 ? LN(' Ca. ' + fmt(VP.tiKg, 0) + ' kg av det ble fisket der arten var hovedfangsten etter at kvoten var full, og gir ikke vederlag.', ' About ' + fmt(VP.tiKg, 0) + ' kg of it was fished where the species was the main catch after the quota was full, and earns no compensation.') : '') +
+    (VP.ved > 0.5 ? LN(' Du får ca. ' + kr(Math.round(VP.ved)) + ' i vederlag for å føre ' + (VP.tiKg > 0.5 ? 'resten' : 'den') + ' i land (20 % av verdien).', ' You get about ' + kr(Math.round(VP.ved)) + ' as compensation for landing ' + (VP.tiKg > 0.5 ? 'the rest' : 'it') + ' (20% of the value).') : '') + (C.sConf > 0.5 && C.sConf >= kg / 2 ? LN(' Se Kvote-appen.', ' See the Kvote app.') : LN(' Se Kvote-appen.', ' See the Kvote app.')) + '</p>';
 }
 // the queue at the plant (core/07-harbours.js LANDQ, K3): [the line, the short word]
 function landQText(short){

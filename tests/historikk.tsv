@@ -7350,3 +7350,31 @@
 2026-12-04 17:59	ccr-f2bb5c38-rawtb7	b86c262	mellomsjotest	OK	31	lite	alene	
 2026-12-04 18:03	ccr-f2bb5c38-rawtb7	b86c262	seatrytest	OK	217	3d	alene	
 2026-12-04 18:10	ccr-f2bb5c38-rawtb7	24c74c8	wakeshot	OK	145	3d	alene	
+2026-12-05 13:54	ccr-5e1ba2f4-pusvyd	42d84a7+	selltest	LES	11	lite	samtidig	
+2026-12-05 13:54	ccr-5e1ba2f4-pusvyd	42d84a7+	trip2	OK	13	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	geartest	OK	26	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	booktest	OK	26	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	r4test	OK	6	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	kvfulltest	OK	11	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	snokrabbetest	OK	12	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	decktest	OK	7	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	lotttest	OK	9	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	vederlagtest	OK	5	lite	alene	
+2026-12-05 13:56	ccr-5e1ba2f4-pusvyd	42d84a7+	vederlagtest	FEIL	5	lite	alene	FEIL ingen merket lott: alt inndras, og vederlaget er 20 % som før  {"confKg": 200, "confKr": 11988, "ved": 2398, "vtKg": null, "vtKr": null, "dVed": 2398, "dVt
+2026-12-05 13:58	ccr-5e1ba2f4-pusvyd	411c5df+	driftsplan2test	OK	100	lite	alene	
+2026-12-05 14:05	ccr-5e1ba2f4-pusvyd	411c5df+	docktest	OK	64	lite	alene	
+2026-12-05 14:06	ccr-5e1ba2f4-pusvyd	411c5df+	vederlagtest	FEIL	5	lite	alene	FEIL kaia før levering, ingen merket: lover det sell betaler  ["e)levert 8,4 t, om bord 0,2 t. Taket er 8,4 t: 0,2 t over.Leverer du nå, blir ca. 200 kg inndrat
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	vederlagtest	OK	5	lite	samtidig	
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	r4test	OK	7	lite	samtidig	
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	selltest	LES	11	lite	samtidig	
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	krabbefabrikktest	OK	20	lite	samtidig	
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	autolinetest	OK	10	lite	samtidig	
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	quotatest	OK	6	lite	samtidig	
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	romtest	OK	22	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	kvotemaal	OK	26	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	vederlagtest	OK	6	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	r4test	OK	7	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	turtest	OK	10	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	cashfxtest	OK	11	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	turtest	OK	9	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	cashfxtest	OK	10	lite	samtidig	

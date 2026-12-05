@@ -17,12 +17,15 @@ export default function (t){
 
   // ---- the pure part: what of a confiscation is on purpose, and the compensation for the rest
   t.eq(confTi({kg:100, kr:3000}, null), {kg:0, kr:0}, 'confTi: ingen merket fangst, ingenting tilsiktet');
-  t.eq(confTi({kg:100, kr:3000}, {kg:50, kr:1600}), {kg:50, kr:1600}, 'confTi: de merkede kiloene inndras først, med sin egen verdi');
-  t.eq(confTi({kg:100, kr:3000}, {kg:200, kr:6000}), {kg:100, kr:3000}, 'confTi: aldri mer enn det som inndras');
+  t.eq(confTi({kg:100, kr:3000}, {kg:50}), {kg:50, kr:1500}, 'confTi: de merkede kiloene inndras først, til det en inndratt kilo er verdt');
+  t.eq(confTi({kg:100, kr:3000}, {kg:200}), {kg:100, kr:3000}, 'confTi: aldri mer enn det som inndras');
+  // (kontrollen 05.12.2026: merkede lotter som er verdt mindre per kilo enn de umerkede, ga vederlag selv når alt inndratt var tilsiktet)
+  t.near(confPay({torsk:{kg:100, kr:3000}}, {torsk:{kg:100, kr:1000}}).ved, 0, 1e-9, 'confPay: alle inndratte kilo tilsiktet gir ikke vederlag, uansett hva de merkede lottene er verdt');
   t.near(confPay({torsk:{kg:100, kr:3000}}, {}).ved, 3000 * CONF_PAY, 1e-9, 'confPay: uten merker 20 % av alt som inndras, som før');
   t.near(confPay({torsk:{kg:100, kr:3000}}, {torsk:{kg:100, kr:3000}}).ved, 0, 1e-9, 'confPay: alt tilsiktet gir ikke vederlag');
   { const P = confPay({torsk:{kg:100, kr:3000}, sei:{kg:40, kr:400}}, {torsk:{kg:60, kr:1800}});
     t.near(P.ved, (1200 + 400) * CONF_PAY, 1e-9, 'confPay: vederlag for torsken som ikke var merket og for seien'); t.eq([P.tiKg, P.tiKr], [60, 1800], 'confPay: 60 kg og 1 800 kr tilsiktet'); }
+  t.near(confPay({makrell:{kg:500, kr:6000}}, {}).ved, 0, 1e-9, 'confPay: makrell over kvoten gir ikke vederlag (§ 3 tredje ledd)');
   t.eq(TI.share, 0.5, 'grensen for hovedarten er 50 % (V-A)');
 
   // ---- full quota and the main species: marked
@@ -60,6 +63,10 @@ export default function (t){
   t.eq(lots('torsk').length, 2, 'en merket og en umerket lott fra samme time står hver for seg');
   for (const x of lots('torsk').slice()) moveKg(x, x.kg, {gut:true});
   t.eq([lots('torsk').length, tiKg('torsk'), plainKg('torsk')], [2, 5, 5], 'sløyd: merket følger lotten, og de slås ikke sammen');
+  for (const x of lots('torsk').slice()) moveKg(x, x.kg, {iced:true});
+  t.eq([lots('torsk').length, tiKg('torsk'), plainKg('torsk')], [2, 5, 5], 'iset: det samme');
+  for (const x of lots('torsk').slice()) moveKg(x, x.kg, {iced:true, frozen:true});
+  t.eq([lots('torsk').filter(x => x.frozen).length, tiKg('torsk'), plainKg('torsk')], [2, 5, 5], 'fryst: det samme');
 
   // ---- gear in the sea is read when it was set (V-B)
   S = mk(); sea({torsk:10, hyse:1}); full();

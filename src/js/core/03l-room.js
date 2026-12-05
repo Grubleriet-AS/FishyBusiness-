@@ -17,23 +17,26 @@ const RM = {near:0.8, half:0.5};   // a meter turns yellow at 80 %; half the quo
 // skal setjast til 20 % av verdien av meirfangsten eller den ulovlege fangsten», given when the catch «ikkje var tilsikta». Since steg 161
 // (V1 of docs/planer/vederlag-tilsiktet.md) the game tells intent by its own rule: a lot that came aboard when the quota for the species was
 // full and the species was the main one where it was taken is marked (x.ti, 05-vessels.js catchIntent), and gets no compensation; the rest
-// of what is confiscated gets it as before (the regulation leaves out king crab over quota and the pelagic species; the game confiscates
-// neither). On the landing note as a row of its own, and in the total
+// of what is confiscated gets it as before. § 3 third paragraph leaves out the catch over the quota of mackerel, Norwegian spring-spawning
+// herring and king crab, among others (Lovdata, read 27.11.2026): the game confiscates mackerel over the open group's 10 t (makLimit), and
+// that gets no compensation (CONF_NOPAY; before steg 161 it got 20 %). On the landing note as a row of its own, and in the total
 const CONF_PAY = 0.2;
-// the part of a species' confiscation that was taken on purpose (steg 161): the marked kilos are the first to be confiscated, at their own
-// value. conf {kg, kr}: what is confiscated of the species; ti {kg, kr}: its marked lots, at their full value. Returns {kg, kr}, never more
-// than what is confiscated
+const CONF_NOPAY = ['makrell', 'sild', 'krabbe'];
+// the part of a species' confiscation that was taken on purpose (steg 161): the marked kilos are the first to be confiscated, valued at
+// what a kilo of the confiscation is worth (the sales organisation takes the same share of every lot, so the kilos are what tells).
+// conf {kg, kr}: what is confiscated of the species; ti {kg}: its marked kilos aboard. Returns {kg, kr}, never more than what is confiscated
 function confTi(conf, ti){
   if (!conf || !ti || !(conf.kg > 0) || !(ti.kg > 0)) return {kg:0, kr:0};
-  const f = Math.min(1, conf.kg / ti.kg);
-  return {kg:Math.min(conf.kg, ti.kg), kr:Math.min(conf.kr, ti.kr * f)};
+  const kg = Math.min(conf.kg, ti.kg);
+  return {kg, kr:(conf.kr || 0) * kg / conf.kg};
 }
-// the compensation for a landing: CONF_PAY of the value confiscated that was not taken on purpose. conf and ti are {sp:{kg, kr}}.
-// Returns {ved, tiKg, tiKr} (kr unrounded)
+// the compensation for a landing: CONF_PAY of the value confiscated that was not taken on purpose, and none for the species § 3 leaves
+// out (CONF_NOPAY). conf is {sp:{kg, kr}}, ti {sp:{kg}}. Returns {ved, tiKg, tiKr, by:{sp:ved}} (kr unrounded)
 function confPay(conf, ti){
-  let tiKg = 0, tiKr = 0, pay = 0;
-  for (const sp in conf){ const c = conf[sp], m = confTi(c, ti && ti[sp]); tiKg += m.kg; tiKr += m.kr; pay += Math.max(0, (c.kr || 0) - m.kr); }
-  return {ved:CONF_PAY * pay, tiKg, tiKr};
+  let tiKg = 0, tiKr = 0, pay = 0; const by = {};
+  for (const sp in conf){ const c = conf[sp], m = confTi(c, ti && ti[sp]); tiKg += m.kg; tiKr += m.kr;
+    by[sp] = CONF_NOPAY.includes(sp) ? 0 : CONF_PAY * Math.max(0, (c.kr || 0) - m.kr); pay += by[sp]; }
+  return {ved:pay, tiKg, tiKr, by};
 }
 function landConf(H, q, acc){
   const kgOf = sp => S.hold.filter(x => x.sp === sp).reduce((a, x) => a + x.kg, 0), wk = weekOfH(H), ffTot = q.ffW === wk ? q.ffTot : 0, ffCod = q.ffW === wk ? q.ffCod : 0;
