@@ -260,6 +260,7 @@
 <ul>
 <li>Regnskapet i lagringen din: pengene og det du eier, og hvordan det har endret seg. Serveren leser det hver gang lagringen kommer inn.</li>
 <li>Resultatet av hver økt ved kortbordet i puben: hvor mye du vant eller tapte, hvor mange hender og i hvilken havn. Serveren bruker det til å forklare at pengene dine har økt.</li>
+<li>Ved kortbordet med andre spillere: hvor mye du tok med til bordet og fra bordet, hvem du vant fra og tapte til i hver hånd, og om dere satt på samme nett. Mens du sitter ved bordet, også en tilfeldig ID for nettleseren din og en nøklet hash av IP-adressen du kom fra (laget med HMAC og en hemmelig nøkkel som bare serveren har; selve adressen lagres ikke). Serveren bruker det til å hindre at noen sitter ved samme bord med to kontoer, og til å se når penger flyttes mellom kontoer gjennom potten.</li>
 <li>Henger regnskapet ikke sammen: et merke med hva som ikke stemte og når, og lagringen som ble byttet ut da den ble satt tilbake, slik at den kan settes på plass igjen om merket var feil.</li>
 <li>Advarslene du har fått, når de ble gitt, og når spillet viste dem til deg.</li>
 <li>Et forslag om stengning eller en stengning: grunnen, hvem som avgjorde og når, og når den opphørte.</li>
@@ -276,6 +277,7 @@
 <li>En stengning står i 24 måneder og opphører så av seg selv. Hashen av e-postadressen slettes når stengningen opphører eller oppheves. Opplysningene om stengningen, uten hashen, slettes 24 måneder etter at den er over.</li>
 <li>Merkene og lagringen som ble byttet ut, står til du sletter kontoen, og slettes da. Det gjør advarslene også.</li>
 <li>Resultatene fra kortbordet slettes etter 30 dager, og når du sletter kontoen.</li>
+<li>ID-en for nettleseren og hashen av IP-adressen fra kortbordet med andre spillere slettes når du reiser deg. Hvem du vant fra og tapte til, slettes etter 30 dager, og innkjøpet og utbetalingen 90 dager etter at spillet har hentet dem. Alt slettes når du sletter kontoen.</li>
 </ul></dd>
 <dt>Når du sletter kontoen</dt><dd>Mens en stengning står, slettes ikke konto-ID-en og hashen på sperrelista, selv om du sletter kontoen eller ber om sletting. Ellers kunne en stengt spiller slette kontoen og lage en ny med samme e-postadresse med en gang, og stengningen ville ikke virke. De slettes når stengningen opphører eller oppheves, senest etter 24 måneder.</dd>
 <dt>Rettighetene dine</dt><dd>Du kan få innsyn i merkene, advarslene og en stengning, og i grunnen (art. 15). Du kan protestere mot behandlingen av grunner som gjelder din situasjon (art. 21); da vurderer et menneske saken din for seg. Mener du at vi behandler opplysningene i strid med reglene, kan du klage til <a href="https://www.datatilsynet.no">Datatilsynet</a>.</dd>

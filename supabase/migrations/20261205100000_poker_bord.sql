@@ -417,13 +417,15 @@ begin
   if not exists (select 1 from names where player_id = p and removed_at is null) then raise exception 'name'; end if;
   return p;
 end $$;
--- the network she comes from, as a one-way hash (never the address); kept while she sits, and only same or not in pk_flow
-create or replace function public.pk_iph() returns text language plpgsql stable set search_path = public as $$
-declare h json := nullif(current_setting('request.headers', true), '')::json; ip text;
+-- the network she comes from, as a keyed hash (HMAC with the server's secret in the Vault, rt_secret: an address cannot be worked back
+-- from it without the key), never the address; kept while she sits, and only same or not in pk_flow
+create or replace function public.pk_iph() returns text language plpgsql stable security definer set search_path = public as $$
+declare h json := nullif(current_setting('request.headers', true), '')::json; ip text; k text;
 begin
   ip := btrim(split_part(coalesce(h ->> 'cf-connecting-ip', h ->> 'x-real-ip', h ->> 'x-forwarded-for', ''), ',', 1));
   if ip = '' then return ''; end if;
-  return md5('dsb-pk|' || ip);
+  begin select v.decrypted_secret into k from vault.decrypted_secrets v where v.name = 'rt_secret' limit 1; exception when others then k := null; end;
+  return encode(extensions.hmac('dsb-pk|' || ip, coalesce(k, 'dsb-pk-' || current_database()), 'sha256'), 'hex');
 exception when others then return '';
 end $$;
 create or replace function public.pk_room_ok(r text) returns boolean language sql immutable set search_path = '' as $$ select r is not null and r ~ '^[a-z0-9-]{1,40}$' $$;
