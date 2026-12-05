@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['rettinger-051226', '05.12.2026', 'Rettinger fra spillerne', 'Fixes from the players', [
+       ['Stoppet motoren mens du satte eller trakk, og båten ble slept inn, kunne resten av lina havne fra feltet og inn til kaia, over land. Nå blir redskapet stående der det ble satt.', 'If the engine stopped while you were setting or hauling and the boat was towed in, the rest of the line could end up stretching from the grounds to the quay, over land. Now the gear stays where it was set.']]],
     ['sjo-pc-041226', '04.12.2026', 'Sjøen på PC', 'The sea on PC', [
        ['Sjøen på Windows-PC (Chrome, Edge, Opera og Firefox) har samme sjø som på mobilen: refleksjoner, korte bølger, kjølvann og skum. Før falt den tilbake til en enklere sjø.', 'The sea on Windows PCs (Chrome, Edge, Opera and Firefox) is the same as on mobile: reflections, short waves, wake and foam. Before, it fell back to a simpler sea.']]],
     ['leppefisk-031226', '03.12.2026', 'Leppefisk i teiner', 'Wrasse in the pots', [
