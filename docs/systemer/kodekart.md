@@ -1940,7 +1940,7 @@ Kystvakta: the inspection at the quay or on the field (Oppdrag 2 V1, 30.10.2026;
   - 314 `kvWhatSno(r)`
   - 333 `kvFinish()`
 
-## `src/js/core/10-gear.js` (1234 linjer)
+## `src/js/core/10-gear.js` (1237 linjer)
 
 passive gear: nets, line and pots that stand in the sea while the boat is away
 
@@ -2011,47 +2011,47 @@ passive gear: nets, line and pots that stand in the sea while the boat is away
   - 677 `gopAfter(b = S.boat)`
   - 681 `gearUnset(s, n)`
   - 691 `gopAbort(why)`
-  - 712 `gearBack(s, n, cond, W)`
-  - 719 `wearNets(s, g)`
-  - 728 `haulUnit(g, H, SL)`
-  - 749 `haulRest(g, s)`
-  - 756 `haulWaits(g)`
-  - 758 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
-  - 780 `landLep(kg, p, H, g)`
-  - 797 `netLen(w)`
-  - 798 `retain(sp, key, mesh, w)`
-  - 805 `sampleSel(sp, key, mesh, p, H)`
-  - 808 `landCrabs(g, n, kg)`
-  - 819 `finishHaul(g, H)`
-- **863** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
-  - 867 `cycleSpec(kind, want, n)`
-  - 885 `gearCycle(w, fishAfter)`
-  - 903 `opsGearNeeds(o)`
-  - 913 `opsGearAfter()`
-- **919** in the sea, every hour: catch, losses, weather and deadlines (company level)
-  - 920 `soakHour(s, H)`
-  - 984 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 988 `lepOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 989 `lepUnfit()`
-  - 993 `potsUnfit()`
-  - 1016 `gearHour(H)`
-- **1061** gear that drifts (steg 183, R3 of docs/planer/radar.md)
-  - 1072 `gearDriftStep(a, b, W, wd, c, h, land, gs)`
-  - 1079 `gearAdrift(s, kr)`
-  - 1085 `gearDriftHour(s, H, land)`
-  - 1098 `gearFound(s, k)`
-  - 1109 `reportLost(sid)`
-  - 1117 `netMended(l)`
-- **1118** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
-  - 1124 `egnOrder(lk, n, bait)`
-  - 1138 `egnHands()`
-  - 1147 `egnSelf(lk, n, bait)`
-  - 1168 `stripSelf(lk, bait, n, then)`
-  - 1182 `mendSelf(nid)`
-  - 1193 `botOrder(nid)`
-  - 1204 `gearJob(j)`
-  - 1216 `gearJobCancel(j)`
-  - 1223 `shoreTick()`
+  - 715 `gearBack(s, n, cond, W)`
+  - 722 `wearNets(s, g)`
+  - 731 `haulUnit(g, H, SL)`
+  - 752 `haulRest(g, s)`
+  - 759 `haulWaits(g)`
+  - 761 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
+  - 783 `landLep(kg, p, H, g)`
+  - 800 `netLen(w)`
+  - 801 `retain(sp, key, mesh, w)`
+  - 808 `sampleSel(sp, key, mesh, p, H)`
+  - 811 `landCrabs(g, n, kg)`
+  - 822 `finishHaul(g, H)`
+- **866** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
+  - 870 `cycleSpec(kind, want, n)`
+  - 888 `gearCycle(w, fishAfter)`
+  - 906 `opsGearNeeds(o)`
+  - 916 `opsGearAfter()`
+- **922** in the sea, every hour: catch, losses, weather and deadlines (company level)
+  - 923 `soakHour(s, H)`
+  - 987 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 991 `lepOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 992 `lepUnfit()`
+  - 996 `potsUnfit()`
+  - 1019 `gearHour(H)`
+- **1064** gear that drifts (steg 183, R3 of docs/planer/radar.md)
+  - 1075 `gearDriftStep(a, b, W, wd, c, h, land, gs)`
+  - 1082 `gearAdrift(s, kr)`
+  - 1088 `gearDriftHour(s, H, land)`
+  - 1101 `gearFound(s, k)`
+  - 1112 `reportLost(sid)`
+  - 1120 `netMended(l)`
+- **1121** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
+  - 1127 `egnOrder(lk, n, bait)`
+  - 1141 `egnHands()`
+  - 1150 `egnSelf(lk, n, bait)`
+  - 1171 `stripSelf(lk, bait, n, then)`
+  - 1185 `mendSelf(nid)`
+  - 1196 `botOrder(nid)`
+  - 1207 `gearJob(j)`
+  - 1219 `gearJobCancel(j)`
+  - 1226 `shoreTick()`
 
 ## `src/js/core/10b-gearcare.js` (274 linjer)
 
@@ -3358,12 +3358,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1991 linjer)
+## `src/js/ui/phone/07-patch.js` (1993 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1979 `patch()`
+  - 1981 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
