@@ -133,7 +133,7 @@ const PUB3 = (() => {
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
     if (cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); ASP = w / Math.max(1, h); FY = fovY(ASP) * cam.fov;
-    if (seatEye && (ASP < 1) !== PKC.wasTall) sit(true);   // (the screen turned while she sits at the cards)
+    if (seatEye && (ASP < 1) !== PKC.wasTall) sit(true, PKC.me);   // (the screen turned while she sits at the cards)
     const E = EYE() || [0, 1.5, -5.3]; VP = mul(persp(FY, ASP, 0.04, 90), viewM(E));
     // the fire flickers: a few beating waves and a drifting noise
     flick += ((1 + 0.13 * Math.sin(t * 7.3) + 0.08 * Math.sin(t * 13.7 + 1.3) + 0.05 * Math.sin(t * 23.1 + 0.4) + (Math.random() - 0.5) * 0.12) - flick) * Math.min(1, dt * 12);
@@ -171,12 +171,16 @@ const PUB3 = (() => {
   // a new one takes the first that is free. At most eight are drawn (nine seats). The name is the one the database gives with her boat
   // (pos_world: the player's name as the leaderboards, never free text), and with none yet only the figure stands there.
   const PL = {ids:[], seat:new Map(), lab:new Map(), who:new Map(), cap:0, slow:0};
+  const PL_FREE = 9;   // the seats a player in the room may get (the card chairs over it go only to those at the table)
   const SEATS = (() => {
     const out = [[-1.2, 5.53, 0.81, 0]];   // the stool: facing the bar
     const at = (cx, cy, r, a, z) => { const x = cx + r * Math.cos(a), y = cy + r * Math.sin(a); return [x, y, z, Math.atan2(-(cx - x), cy - y)]; };
     out.push(at(3.7, 2.9, 0.72, Math.PI / 2 + 0.3, 0.47));   // the cards
     for (const [x, y] of [[0.15, 1.02], [1.25, 2.38], [1.25, 1.02], [0.15, 2.38], [0.7, 1.02], [0.7, 2.38]]) out.push([x, y, 0.45, y < 1.7 ? 0 : Math.PI]);   // the benches
     out.push(at(-3.3, 2.5, 0.78, Math.PI * 5 / 4, 0.47));   // the crew's table
+    // (Puben 2 P4: the other three chairs at the cards, Alf's, Kåre's and Ottar's (pub.py CARD_CHAIRS), only for a player at the
+    // database's table: never handed out as a free seat, PL_FREE)
+    for (const a of [0.3, Math.PI + 0.3, -Math.PI / 2 + 0.3]) out.push(at(3.7, 2.9, 0.72, a, 0.47));
     return out;
   })();
   // ---------- what the game paints on the room's walls (Puben 2 P5, steg 195): «Kveldens skrøne» and the live quiz ----------
@@ -297,19 +301,24 @@ const PUB3 = (() => {
   // (TOPS 'round'); the chairs at 0.3 (cards0), π + 0.3 (cards1) and π/2 + 0.3 (hers), 0.72 m out. A card is 72 by 100 mm (a little
   // over a real one, 63 by 88, so its rank reads on a phone from the chair), lying 6 mm over the table (over the bake's loose cards at
   // 742-746 mm), all turned to be read from her chair: the board across the middle, each hand 0.27 m out towards its chair.
-  const PK_SEAT = 1;
-  const PKC = {eye:1.42, in:-0.18, low:0.02, tall:{eye:1.58, in:-0.5, low:0.04}, wasTall:null, top:0.74, z:0.75, w:0.072, h:0.1, gap:0.078, bx:-0.06, by:0.04, hand:0.31, pair:0.042, ang:{me:Math.PI / 2 + 0.3, cards0:0.3, cards1:Math.PI + 0.3}};
-  // sit down (true) or get up (false): the eye over her chair, leaning in a little, looking at the table
-  function sit(v){
+  // Four chairs since Puben 2 P4 (steg 196; Jonas 04.12.2026 «Kortbordet må ha 4 stoler»): ch is each chair's angle round the table, 0
+  // Alf's, 1 hers at the table alone, 2 Kåre's, 3 Ottar's (pub.py CARD_CHAIRS); CH_SEAT the chair in SEATS. At the database's table she
+  // may sit in any of them (PKR.view().me), and the board is turned to be read from there.
+  const PK_SEAT = 1, CH_SEAT = [9, 1, 10, 11], NPC_CH = {cards0:0, cards1:2, cards2:3};
+  const PKC = {eye:1.42, in:-0.18, low:0.02, tall:{eye:1.58, in:-0.5, low:0.04}, wasTall:null, top:0.74, z:0.75, w:0.072, h:0.1, gap:0.078, bx:-0.06, by:0.04, hand:0.31, pair:0.042,
+    ch:[0.3, Math.PI / 2 + 0.3, Math.PI + 0.3, -Math.PI / 2 + 0.3], me:1};
+  // sit down (true, in chair ch) or get up (false): the eye over her chair, leaning in a little, looking at the table
+  function sit(v, ch){
     if (!P) return;
     if (!v){ if (seatEye){ seatEye = null; turnTo('cards', 0.2); } return; }
-    const s = SEATS[PK_SEAT], sp = (P.A.spots || []).find(q => q[0] === 'cards'); if (!sp) return;
+    if (ch != null && ch >= 0 && ch < 4) PKC.me = ch;
+    const s = SEATS[CH_SEAT[PKC.me]], sp = (P.A.spots || []).find(q => q[0] === 'cards'); if (!sp) return;
     const c = sp[1], sx = s[0], sz = -s[1], dx = c[0] - sx, dz = c[2] - sz, len = Math.hypot(dx, dz) || 1;
     // (in portrait the eye stands farther back and higher, so both the others' heads are in the narrower picture; turned, it moves)
     const tall = cv.clientHeight > cv.clientWidth, K = tall ? PKC.tall : PKC; PKC.wasTall = tall;
     seatEye = [sx + dx / len * K.in, K.eye, sz + dz / len * K.in];
     cam.yaw = Math.atan2(-dx, -dz); cam.pitch = Math.atan2(PKC.top - K.eye, len - K.in) - K.low; cam.fov = 1;
-    for (const [id, k] of [...PL.seat]) if (k === PK_SEAT) PL.seat.delete(id);
+    for (const [id, k] of [...PL.seat]) if (k === CH_SEAT[PKC.me]) PL.seat.delete(id);
   }
   // the card faces: one canvas of 13 × 4 faces and the back (cell 13 of the first row), drawn once
   const CD = {tex:null, buf:null, uv:null, n:0, CW:128, CH:178};
@@ -335,10 +344,11 @@ const PUB3 = (() => {
   function drawCards(){
     CD.n = 0; const V = typeof PKR !== 'undefined' && PKR.view ? PKR.view() : null; if (!V || !seatEye) return;
     const sp = (P.A.spots || []).find(q => q[0] === 'cards'); if (!sp) return;
-    const cx = sp[1][0], cy = -sp[1][2], a0 = PKC.ang.me, d = [-Math.cos(a0), -Math.sin(a0)], r = [d[1], -d[0]];
+    if (V.me != null && V.me !== PKC.me) sit(true, V.me);
+    const cx = sp[1][0], cy = -sp[1][2], a0 = PKC.ch[PKC.me], d = [-Math.cos(a0), -Math.sin(a0)], r = [d[1], -d[0]];
     const list = [];
     V.board.forEach((c, k) => list.push([c, cx + r[0] * ((k - 2) * PKC.gap + PKC.bx) + d[0] * PKC.by, cy + r[1] * ((k - 2) * PKC.gap + PKC.bx) + d[1] * PKC.by]));
-    for (const id in V.hands){ const a = PKC.ang[id]; if (a == null) continue; const hx = cx + Math.cos(a) * PKC.hand, hy = cy + Math.sin(a) * PKC.hand;
+    for (const id in V.hands){ const a = PKC.ch[+id]; if (a == null) continue; const hx = cx + Math.cos(a) * PKC.hand, hy = cy + Math.sin(a) * PKC.hand;
       V.hands[id].forEach((c, k) => list.push([c, hx + r[0] * (k - 0.5) * PKC.pair, hy + r[1] * (k - 0.5) * PKC.pair])); }
     if (!list.length) return;
     if (!CD.tex) CD.tex = cardAtlas();
@@ -373,8 +383,13 @@ const PUB3 = (() => {
   const PFT = {sum:0, n:0};   // the pub's frame times since the last tick
   function playersSync(){
     const pt = portById(S.boat.port), ids = typeof rtPubIds === 'function' ? rtPubIds(pt).slice(0, playersCap()) : [];
-    for (const id of [...PL.seat.keys()]) if (!ids.includes(id) || (seatEye && PL.seat.get(id) === PK_SEAT)) PL.seat.delete(id);
-    for (const id of ids) if (!PL.seat.has(id)){ const used = new Set(PL.seat.values()); if (seatEye) used.add(PK_SEAT); const k = SEATS.findIndex((_, i) => !used.has(i)); if (k >= 0) PL.seat.set(id, k); }
+    // (the players at the database's table in their chairs at the cards, PKR.chairs)
+    const chs = typeof PKR !== 'undefined' && PKR.chairs ? PKR.chairs() : null, atT = new Map();
+    if (chs) chs.forEach((c, k) => { if (c && c.from && !c.me && ids.includes(c.from)) atT.set(c.from, CH_SEAT[k]); });
+    const mine = seatEye ? CH_SEAT[PKC.me] : -1;
+    for (const id of [...PL.seat.keys()]) if (!ids.includes(id) || PL.seat.get(id) === mine || (PL.seat.get(id) >= PL_FREE && atT.get(id) !== PL.seat.get(id))) PL.seat.delete(id);
+    for (const [id, k] of atT){ for (const [o, q] of [...PL.seat]) if (q === k && o !== id) PL.seat.delete(o); PL.seat.set(id, k); }
+    for (const id of ids) if (!PL.seat.has(id)){ const used = new Set(PL.seat.values()); if (seatEye) used.add(mine); const k = SEATS.findIndex((_, i) => i < PL_FREE && !used.has(i)); if (k >= 0) PL.seat.set(id, k); }
     PL.ids = ids.filter(id => PL.seat.has(id));
     PL.who.clear(); for (const id of PL.ids) PL.who.set(id, playerOf(id));   // (once a second, not every frame)
   }
@@ -414,7 +429,7 @@ const PUB3 = (() => {
     LIGHT:{k:0.03, amb:0.3, top:1.6, warm:[1.0, 0.74, 0.46], fire:[1.0, 0.5, 0.18], amc:[1.0, 0.85, 0.68]},   // the bake's lamps to light: brightness a watt at 1 m, what the room gives from all round, the colours
     SLOW:[28, 3],                               // slower than 28 frames a second for 3 s in a row: a step down
     // the people's looks from the wardrobe's parts (core/09i-look.js lookFromSeed): sex, age, and the bartender's sweater
-    LOOKS:{bartender:['m', 46, 'sweater', 0], regular1:['m', 63], regular2:['m', 56], crew0:['m', 24], crew1:['f', 31], crew2:['m', 38], cards0:['m', 69], cards1:['m', 58]}
+    LOOKS:{bartender:['m', 46, 'sweater', 0], regular1:['m', 63], regular2:['m', 56], crew0:['m', 24], crew1:['f', 31], crew2:['m', 38], cards0:['m', 69], cards1:['m', 58], cards2:['m', 47]}
   };
   const FK = {mode:'', prog:null, pal:0, maxV:0, figs:new Map(), grip:{}, down:0, ms:0, fps:0, tris:0, draws:0};
   const fkPin = () => { const m = /pubfolk=(f2|vb)/.exec(location.hash || ''); return m ? m[1] : null; };
@@ -461,7 +476,17 @@ const PUB3 = (() => {
   // who is in the room: the bygd's people and the players on their seats (once a second, from tick)
   function fkSync(){
     if (!P) return; const want = new Map();
-    for (const f of P.A.folk || []) want.set('n:' + f.id, {kind:'npc', id:f.id, p:f.p, h:f.h, seat:f.seat, foot:f.foot || 0, hands:f.hands, look:null, lk:'npc', src:f});
+    // (the three at the cards sit where the table says when she plays (PKR.chairs): gone when a player has the chair, in another chair
+    // when the database put them there; Ottar from a room baked before he came is placed from his chair)
+    const chs = typeof PKR !== 'undefined' && PKR.chairs ? PKR.chairs() : null, folk = (P.A.folk || []).slice();
+    if (!folk.some(f => f.id === 'cards2')){ const q = SEATS[CH_SEAT[3]]; folk.push({id:'cards2', p:[q[0], 0, -q[1]], h:q[3], seat:q[2], foot:FOLK.TABLE.foot, hands:FOLK.TABLE.hands, hat:'skippercap'}); }
+    for (const f of folk){
+      if (NPC_CH[f.id] != null && chs){
+        const c = chs.findIndex(x => x && x.npc === f.id); if (c < 0) continue;
+        if (c !== NPC_CH[f.id]){ const q = SEATS[CH_SEAT[c]]; want.set('n:' + f.id, {kind:'npc', id:f.id, p:[q[0], 0, -q[1]], h:q[3], seat:q[2], foot:FOLK.TABLE.foot, hands:FOLK.TABLE.hands, look:null, lk:'npc' + c, src:f}); continue; }
+      }
+      want.set('n:' + f.id, {kind:'npc', id:f.id, p:f.p, h:f.h, seat:f.seat, foot:f.foot || 0, hands:f.hands, look:null, lk:'npc', src:f});
+    }
     for (const id of PL.ids){
       const k = PL.seat.get(id), who = PL.who.get(id), s = SEATS[k]; if (!who || !s) continue; const st = s[2] > 0.7 ? FOLK.STOOL : FOLK.TABLE;
       want.set('p:' + id, {kind:'pl', id, p:[s[0], 0, -s[1]], h:s[3], seat:s[2], foot:st.foot, hands:st.hands, look:who.look, lk:k + '|' + (who.lk || 'seed')});

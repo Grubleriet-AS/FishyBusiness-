@@ -648,6 +648,7 @@ for _f in ('src/js/core/01b-mapdata.js', 'src/js/view3d/04-vec-packs.js', 'tools
 # Puben 2 P5 (steg 195, 04.12.2026): «Kveldens skrøne» on the wall, a round on everyone and the live quiz on Friday evening, against a
 # stand-in for the database (pubmidt, 3D: the wall and the chalkboard are painted in the room); the database's side in sqltest
 D3 += ['pubmidt']; COVER['tests/pubmidt.py'] = ['pubmidt']; COVER['supabase/migrations/20261204140000_pub_midtpunkt.sql'] = ['sqltest']
+COVER['supabase/migrations/20261205100000_poker_bord.sql'] = ['sqltest', 'pokertest']   # (Puben 2 P4: the table between players; pokertest reads poker_port from it)
 for _f in ('src/js/ui/09b-pub.js', 'src/js/ui/09c-pubsoc.js', 'src/js/ui/10h-world.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['pubmidt']))
 
 if __name__ == '__main__':
