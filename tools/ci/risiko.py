@@ -44,10 +44,10 @@ SAVES = re.compile(r'^(src/js/ui/10f-cloud\.js|src/js/ui/02-format-state\.js|sup
 SAVES_TEXT = re.compile(r'kystfiske_v2|kystfiske_proto_v1|\bsave_(put|get)\d*\b|\bKEY_(PREV|OWN|V1)\b')
 # the rest of what only Jonas lets out: the database, the admin page, the app's worker, the telemetry and the feedback (what the
 # routines read), the shared test harness (a fix must not make itself green by changing it), the workflows, the hooks, the routines,
-# the gates themselves and the server
+# the gates themselves, the server and the devcontainer (it runs on every developer's machine, with their GitHub login)
 HOY_PATH = re.compile(r'^(supabase/|src/admin/|src/pwa/|src/data/cloud\.json$|src/js/errtrap\.js$|src/js/lib/|'
                       r'src/js/ui/10g-push\.js$|src/js/ui/06e-feedback\.js$|tests/_env\.py$|tests/run\.py$|tests/unit/run\.mjs$|'
-                      r'\.github/|\.claude/|\.githooks/|CLAUDE\.md$|tools/(ci|autofix|release|feedback|plan|regresjon|server|saves)/|'
+                      r'\.github/|\.claude/|\.githooks/|\.devcontainer/|CLAUDE\.md$|tools/(ci|autofix|release|feedback|plan|regresjon|server|saves)/|'
                       r'docs/systemer/tilbakemelding-og-admin\.md$)')
 LAV_PATH = re.compile(r'^(src/js/ui/|src/styles\.css$|tests/|docs/)')
 # text only: verified by the build and the screenshots, no red test first
@@ -130,7 +130,7 @@ def selftest():
                     ('src/js/ui/10q-buymoment.js', HOY), ('supabase/functions/stripe-webhook/index.ts', HOY), ('src/legal/vilkar.html', HOY),
                     ('src/js/ui/10f-cloud.js', HOY), ('src/js/ui/02-format-state.js', HOY), ('supabase/migrations/x.sql', HOY),
                     ('supabase/functions/account-delete/index.ts', HOY), ('.github/workflows/autofix.yml', HOY), ('tools/autofix/gate.py', HOY),
-                    ('tools/ci/risiko.py', HOY), ('tests/run.py', HOY), ('src/pwa/sw.js', HOY), ('CLAUDE.md', HOY),
+                    ('tools/ci/risiko.py', HOY), ('tests/run.py', HOY), ('src/pwa/sw.js', HOY), ('CLAUDE.md', HOY), ('.devcontainer/devcontainer.json', HOY),
                     ('src/js/core/03-simulation.js', MIDDELS), ('src/js/view3d/18-setup.js', MIDDELS), ('src/js/vessel3d.js', MIDDELS),
                     ('src/index.html', MIDDELS), ('build.mjs', MIDDELS), ('tools/map/game.py', MIDDELS),
                     ('src/js/ui/08-actions.js', LAV), ('src/styles.css', LAV), ('tests/nytest.py', LAV), ('docs/BACKLOG.md', LAV)]:
