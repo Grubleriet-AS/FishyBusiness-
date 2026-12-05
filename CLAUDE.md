@@ -62,7 +62,7 @@ Spillet er live med betalende spillere. Målet er lav churn, rask oppstart, jevn
 - **Køen ordnes etter prioriteringen i «Live-drift»** (18.11.2026; porten for de første brukerne er arkivert). Rutinen tar det første klare steget i køens rekkefølge; Jonas flytter rader. Et steg som blir for stort, kuttes til det som trengs.
 - **Betaling, kontoer og lagret spillerdata krever alltid ett klikk fra Jonas** (18.11.2026; unntaket for feilrettinger fra 17.11.2026 er fjernet): ekte penger (`ui/10i-shop.js`, `ui/10q-buymoment.js`, `ui/10u-hopp.js`, `core/06j-hopp.js`, `ui/10j-paint.js`, Stripe, `shop_*`), kontoer og lagringer (`ui/10f-cloud.js`, `ui/02-format-state.js`, `kystfiske_v2`, `save_put*`, `account-delete`), `supabase/` og `src/legal/` (alt `hoy` i `tools/ci/risiko.py`). Endringen bygges, testes og gjøres helt ferdig automatisk, men rulles ikke ut og slippes ikke før Jonas har flettet PR-en eller satt `jonas-har-sett` på slipp-PR-en.
 - **Kjernemekanikken** (`middels`: `src/js/core/`, 3D-motoren, malen, bygget) går heller ikke ut av en automatisk retting: den blir en ferdig testet PR med merkelappen `venter-pa-jonas`.
-- **Hooks og deny-liste** (`.claude/settings.json`, `.claude/hooks/`): nekter `rm -rf`, `sudo`, `git push --force`, push til `main`, `git reset --hard`, `git clean -f` og `.env`. Lesevakten nekter en `Read` uten `offset` og `limit` av en `.md` eller `.js` over 60 KB under `docs/` og `src/js/`. Commit-vakten nekter modellnavn i meldingen og `dist/`, `dist-vec/`, `tests/out/` staget. `hooktest` dekker dem.
+- **Hooks og deny-liste** (`.claude/settings.json`, `.claude/hooks/`): nekter `rm -rf`, `sudo`, `git push --force`, push til `main`, `git reset --hard`, `git clean -f` og `.env`. Lesevakten nekter en `Read` uten `offset` og `limit` av en `.md` eller `.js` over 60 KB under `docs/` og `src/js/`. Commit-vakten nekter modellnavn i meldingen og `dist/`, `dist-vec/`, `tests/out/` staget. Push-vakten (`.githooks/pre-push`, slått på av øktstarten med `core.hooksPath`) nekter enhver push som rører `main`, og i en klone som ikke skal rulle ut også grenene i `git config vakt.nekt`; deny-lista nekter `git push --no-verify` og `core.hooksPath`. `hooktest` dekker dem.
 
 ## Tester
 
@@ -83,6 +83,7 @@ Spillet er live med betalende spillere. Målet er lav churn, rask oppstart, jevn
 ## Bygg
 
 - `node build.mjs` setter `src/` sammen til `dist/index.html` og kopierer kartpakkene til `dist/map/` (hele kysten når `tools/map/out/game/` finnes, ellers Senja). `KYST_DIST=<mappe>` bygger dit, `KYST_VEC=1` tar med vec-pakkene, `KYST_ONE=1` gir én fil. `dist/` er ikke i git.
+- **Devcontaineren** (`.devcontainer/`): Python 3.12 med Playwright og Chromium, Node LTS, `gh` og Claude Code. Når den lages, slår den på push-vakten og verner arbeidsgrenen (`vakt.nekt`), og bygger. En klone som skal rulle ut, fjerner vernet med `git config --unset-all vakt.nekt`. **`tmp/`** er for skjermbilder og klipp som deles i en økt; alt der unntatt `tmp/README.md` er utenfor git.
 - `node --check <fil>` på hver JS-fil du endrer, og bygg etterpå. Test alltid `dist/index.html` over HTTP (`python3 tools/serve.py`); filene i `src/` kan ikke åpnes direkte.
 - `python3 tools/docs/kodekart.py` skriver kodekartet (`/lever` gjør det). Datarørledningene: `docs/systemer/datarorledninger.md`.
 

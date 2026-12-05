@@ -36,14 +36,15 @@ const plan3GearWord = rig => { const gk = plan3GearKey(rig); if (gk === 'auto') 
   return rig === 'juksa' || !RIGS[rig] ? ['juksa', 'the jig'] : [RIGS[rig].no.toLowerCase(), RIGS[rig].en.toLowerCase()]; };
 const plan3RingKm = rig => DRP3.ring[plan3GearKey(rig)] * NM / 2;   // the ring's radius, true km
 // the gear the boat has aboard (and in the sea) and can rig for, with the choices under it: the bait (line and pots), the line's kind
-// (when she has both), the jig's tackle (the mark hooks, and the halibut pilk with that gear aboard). The nets have nothing under them, and
+// (when she has both), the jig's tackle (the mark hooks, the same hooks high in the water, the mackerel harp, and the halibut pilk with that
+// gear aboard; #340: the plan offered only the mark hooks and the pilk, so a plan for saithe fished the plain jig). The nets have nothing under them, and
 // the autoline and the snow crab take the fleet's bait (plan2Bait), so no choice there. Only what is aboard is offered (Jonas 16.11.2026).
 function plan3Gear(){
   const b = S.boat, out = [];
   for (const rig of Object.keys(RIGS)){
     const kind = RIGS[rig].kind, why = rig === rigOf() ? null : rigBlock(rig);   // (the rig she has is offered; rigBlock says «already rigged» for it)
     if (!kind){ const has = !!b.gear || ((S.equip && S.equip.jukse) || 0) > 0; if (!has || why || (typeof vesselJigs === 'function' && !vesselJigs())) continue;
-      out.push({rig, gk:'juksa', tackle:['mark'].concat(b.kgear ? ['kveite'] : []), bait:[], lk:[]}); continue; }
+      out.push({rig, gk:'juksa', tackle:['mark', 'hoyt'].concat((BOAT.len || 0) < MAKQ.len ? ['makrell'] : [], b.kgear ? ['kveite'] : []), bait:[], lk:[]}); continue; }
     if (why || ownedUnits(kind) < 1) continue;
     const gk = plan3GearKey(rig), lk = kind === 'line' && gk !== 'auto' ? ['hyse', 'bank'].filter(k => p2Units('line', k) > 0) : [];
     out.push({rig, gk, tackle:[], lk, bait:gk === 'auto' || gk === 'sno' || kind === 'garn' ? [] : Object.keys(BAITS)});
@@ -167,10 +168,23 @@ function plan3Derive(o, spots){
 }
 // the bait and the tackle the plan fishes with go on the boat's own gear (they are vessel fields: S.pgear, S.target), and the boat is
 // rigged and her harbour berth held, once the plan is made (nothing of it stays when the making fails)
+// the jig's tackle a plan fishes with ('mark', 'hoyt', 'makrell', 'kveite'), or null for a plan that names none: what it was made for, as far
+// as the trip allows. The halibut pilk only with the halibut gear aboard; the mackerel harp only where the mackerel may be kept (makLimit: the
+// open group's mackerel is the owner's, aboard, on a boat under 13 m), else the plain jig, not mackerel that is confiscated at the landing (#340)
+function plan3Tackle(o){
+  if (!o || o.rig !== 'juksa' || !o.tackle) return null;
+  const t = o.tackle;
+  if (t === 'kveite') return S.boat.kgear ? 'kveite' : 'mark';
+  if (t === 'makrell') return meAboard() && (BOAT.len || 0) < MAKQ.len && (S.lic || S.fleet && S.cur === openVesselId()) ? 'makrell' : 'mark';
+  return t === 'hoyt' ? 'hoyt' : 'mark';
+}
+// the same as S.target (jigChoose's values): set when the plan is made and at each departure (06h-plan2-engine.js), so the plan fishes what its
+// search (plan3Take) weighed the places for
+function plan3Target(o){ const t = plan3Tackle(o); return t === 'mark' ? 'mix' : t; }
 function plan3Apply(o){
   if (isBerth(o.home)) havnHold(o.home);
   if (o.bait && BAITS[o.bait] && S.pgear) S.pgear.baitPref = o.bait;
-  if (o.rig === 'juksa' && o.tackle) S.target = o.tackle === 'kveite' && S.boat.kgear ? 'kveite' : (S.target === 'kveite' ? null : S.target === 'hoyt' || S.target === 'makrell' ? 'mix' : S.target);   // (AR2: the plan's «Markkroker» is the plain jig, which its search weighs the places for (plan3Take); a boat left on «høyt i sjøen» would bring home under half without the plan saying why)
+  { const t = plan3Target(o); if (t) S.target = t; }
   if (rigOf() !== o.rig){ const w = rigSet(o.rig); if (w) return w[0]; }
   return null;
 }
@@ -241,7 +255,7 @@ const plan3Sig = erf => { const [a, b] = DRP3.sok.sig; return a + (b - a) * clam
 // bait for pots, jigTake for the jig); a weight a species, the sum against density is what the gear would see
 function plan3Take(o, H){
   const kind = p2Kind(o), w = {}, bait = o.bait || (S.pgear && S.pgear.baitPref) || 'makrell';
-  if (!kind){ for (const sp of SP){ const f = jigTake(sp, H, o.tackle || 'mark'); if (f > 0) w[sp] = f; } return w; }
+  if (!kind){ for (const sp of SP){ const f = jigTake(sp, H, plan3Tackle(o) || 'mark'); if (f > 0) w[sp] = f; } return w; }
   if (kind === 'teine'){ const sp = potSp(); if (sp === 'sjokreps'){ const b = baitF(bait, 'krabbe'); return {sjokreps:b * KR.q / KC.q, krabbe:b * KR.crab, taskekrabbe:b * KR.crab * TK.q / KC.q}; } if (sp === 'hummer'){ const b = baitF(bait, 'krabbe'); return {hummer:b * HU.q / KC.q, krabbe:b * HU.crab, taskekrabbe:b * HU.crab * TK.q / KC.q}; }   // (the pots set for the Norway lobster, S6: the plan looks for it, and for the crab they still take)
     w[sp] = baitF(bait, sp); if (sp === 'krabbe') w.taskekrabbe = baitF(bait, 'krabbe') * TK.q / KC.q; return w; }   // (the brown crab in the same pots, MK2: the plan looks for both)
   const ty = kind === 'garn' ? ((S.pgear && S.pgear.nets[0]) || {}).ty : null, key = kind === 'line' ? 'line:' + (o.lk || 'hyse') : ty && ty !== 'bunn' ? 'garn:' + ty : 'garn', sel = SELQ[key] || {};
@@ -251,11 +265,11 @@ function plan3Take(o, H){
 // the fish there for the gear: the plain truth the search tries to find (the unit test's yardstick)
 function plan3Truth(p, H, take, den){ den = den || density; let v = 0; for (const sp in take) v += take[sp] * den(sp, p, H); return v; }
 // what the sounder shows at a spot: the cell it falls in on the sounder's own grid (HEAT.tiers cs, as the heat map), all the fish together on
-// the simple sounder, which cannot tell them apart, and the species the gear takes on CHIRP and sonar; the sonar sees where the schools go,
-// so it reads them half a soak ahead
-function plan3See(p, H, tier, take, den, ahead){
+// the simple sounder, which cannot tell them apart (the mackerel, out in the open water, only when the plan fishes the harp: mak), and the
+// species the gear takes on CHIRP and sonar; the sonar sees where the schools go, so it reads them half a soak ahead
+function plan3See(p, H, tier, take, den, ahead, mak){
   den = den || density; const T = HEAT.tiers[tier] || HEAT.tiers.basic, cs = T.cs, c = {x:(Math.floor(p.x / cs) + 0.5) * cs, y:(Math.floor(p.y / cs) + 0.5) * cs};
-  if (!T.pick){ let v = 0; for (const sp of SP) if (!SPECIES[sp].ocean) v += den(sp, c, H); return v; }   // (not the mackerel: the plan fishes the plain jig, MK1)
+  if (!T.pick){ let v = 0; for (const sp of SP) if (!SPECIES[sp].ocean || mak && sp === 'makrell') v += den(sp, c, H); return v; }
   return plan3Truth(c, tier === 'sonar' ? H + (ahead || 0) : H, take, den);
 }
 // a straight hop in clean water (land every 10 m, the depth at the lowest water of the fortnight every 40 m, as plan2LegOk reads a leg)
@@ -369,7 +383,7 @@ function plan3Search(o, ids, H, opt){
   opt = opt || {}; const K = o.sok; if (!K || !K.cand || !K.cand.length) return [];
   const den = opt.den || density, tier = opt.tier || plan3Tier(), erf = opt.erf != null ? opt.erf : plan3Reader().erf, seed = (opt.seed != null ? opt.seed : o.sokSeed || 0) | 0, n = o.sokN = (o.sokN || 0) + 1;
   const take = plan3Take(o, H), ahead = p2Kind(o) ? p2SoakDef(o) / 2 : 0.5, sig = plan3Sig(erf), seen = new Set(K.seen[tier] || K.seen.basic || []), P = i => ({x:K.cand[i][0], y:K.cand[i][1]});
-  const raw = K.cand.map((c, i) => seen.has(i) ? plan3See(P(i), H, tier, take, den, ahead) : null);
+  const raw = K.cand.map((c, i) => seen.has(i) ? plan3See(P(i), H, tier, take, den, ahead, plan3Tackle(o) === 'makrell') : null);
   // (the simple sounder in four steps against the best it saw)
   let R = raw; if (!(HEAT.tiers[tier] || {}).pick){ const mx = Math.max(0, ...raw.filter(v => v != null)); R = raw.map(v => v == null ? null : mx > 0 ? Math.ceil(DRP3.sok.levels * v / mx - 1e-9) / DRP3.sok.levels : 0); }
   const s0 = (seed + Math.imul(n, 7919)) | 0, z = i => { const u1 = Math.max(1e-12, h2(s0, 2 * i + 1)), u2 = h2(s0, 2 * i + 2); return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); };

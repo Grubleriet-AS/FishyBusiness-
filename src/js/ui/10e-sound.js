@@ -22,7 +22,7 @@
 // half. In the 2D chart the ear is aboard, as before.
 const SNDREF = {eng:12, wash:10, haul:5, reel:4, slap:8, gull:12, crane:18, beep:20, chute:15, pump:6, alarm:8, npc:12, npcBig:30, air:350};
 const SND = (() => {
-  let ac = null, master = null, LP = null, RB = null, dest = null, roomOn = false, roomO = {}, L = null, started = false, lastIce = null, craneT = 0, beepT = 0, alarmT = 0, EAR = null, semiT = 0;
+  let ac = null, master = null, LP = null, RB = null, dest = null, roomOn = false, roomO = {}, L = null, started = false, lastIce = null, craneT = 0, beepT = 0, alarmT = 0, EAR = null, semiT = 0, tickAt = 0, tickGap = 0;
   const FIRES = [];   // the semi-diesel's firings ahead, as performance.now() times (the 3D view puffs black smoke at each)
   const LV = {};   // the levels set at the last tick (for the tests)
   const vol = () => S.settings.sound === false ? 0 : (S.settings.vol == null ? 0.6 : S.settings.vol);
@@ -193,6 +193,9 @@ const SND = (() => {
   }
   function tick(){
     if (!ac || ac.state !== 'running') return;
+    // the longest wait between two ticks lately (on the audio clock, which stands still while the context is suspended): a busy
+    // main thread on a slow phone holds the 100 ms tick back, and the semi-diesel's thumps (below) must reach past it
+    { const t = ac.currentTime; tickGap = Math.max(tickAt ? t - tickAt : 0, tickGap * 0.995); tickAt = t; }
     musTick(); roomTick();
     const b = S.boat, H = S.t / 60, p3 = typeof G3 !== 'undefined' && G3.isActive(), mv = vol() * (p3 ? 1 : 0.6);
     master.gain.setTargetAtTime(mv, ac.currentTime, 0.3); LV.master = mv; if (!mv){ if (typeof SJV !== 'undefined') SJV.sig.length = 0; return; }
@@ -218,8 +221,12 @@ const SND = (() => {
     if (semi) LV.eng = run ? 0.34 * (0.8 + 0.4 * frac) * aB.g : 0;   // the semi-diesel is its thumps (harder under load); its level is theirs
     if (semi && run && aB.g > 0.001){
       const R = BOAT.rpm || [340, 850], T = 120 / (R[0] + frac * (R[1] - R[0])); LV.semiT = T;
+      // scheduled a quarter of a second ahead, and a quarter beyond the longest wait (up to a second) where the ticks have come later
+      // than 150 ms: the engine is only these thumps, so a tick held back past them left it silent until the next (tilbakemelding
+      // #690, 04.12.2026: the wooden boat's engine came and went on an iPhone at 25 fps). Ticks on time leave it as it was
+      const ahead = tickGap > 0.15 ? Math.min(1, tickGap + 0.25) : 0.25; LV.semiLA = +ahead.toFixed(3);
       if (semiT < now) semiT = now + 0.03;
-      while (semiT < now + 0.25){ thump(semiT, T, aB, frac); semiT += T * (0.96 + Math.random() * 0.08); }
+      while (semiT < now + ahead){ thump(semiT, T, aB, frac); semiT += T * (0.96 + Math.random() * 0.08); }
     } else semiT = 0;
     // the sea round you, and the wash along her hull from where she is; the wind, the rain
     // (the sea, the wind and the rain are round the ear when it is down by the water; up in the air they die away with the camera's

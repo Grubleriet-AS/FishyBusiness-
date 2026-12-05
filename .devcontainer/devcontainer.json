@@ -1,0 +1,24 @@
+{
+  "name": "det-store-bla",
+  "build": { "dockerfile": "Dockerfile" },
+  "features": {
+    "ghcr.io/devcontainers/features/node:2": { "version": "lts" },
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+  },
+  // Claude Code's feature installs Node 18 (end of life) unless Node is already present.
+  "overrideFeatureInstallOrder": [
+    "ghcr.io/devcontainers/features/node",
+    "ghcr.io/anthropics/devcontainer-features/claude-code"
+  ],
+  // The host's gh login, read-only. Creating the source first keeps the build working on a host without one.
+  "initializeCommand": "mkdir -p \"$HOME/.config/gh\"",
+  "mounts": [
+    "source=${localEnv:HOME}/.config/gh,target=/home/vscode/.config/gh,type=bind,readonly",
+    "source=det-store-bla-claude-config,target=/home/vscode/.claude,type=volume"
+  ],
+  "forwardPorts": [8000],
+  "portsAttributes": { "8000": { "label": "game (tools/serve.py)" } },
+  // The push guard (.githooks/pre-push): no push to main, nor to the working branch (test.detstorebla.no), from this clone.
+  "postCreateCommand": "git config core.hooksPath .githooks && (git config --get-all vakt.nekt | grep -qx ccr-5e1ba2f4-pusvyd || git config --add vakt.nekt ccr-5e1ba2f4-pusvyd) && npm ci --no-audit --no-fund && node build.mjs"
+}

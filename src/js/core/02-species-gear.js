@@ -266,6 +266,39 @@ for (const sp in MIN47) SPECIES[sp].minKg = minKgAt(sp);
 // or in its closed season (§ 39, kveiteClosed in 03-simulation.js). The jig, the jig game, the gear in the sea and the first trip ask this
 function letGo(sp, w, p, H){ const s = SPECIES[sp]; return w < minKgAt(sp, p) || !!(s.maxKg && w > s.maxKg) || (sp === 'kveite' && kveiteClosed(H)) ||
   (sp === 'hummer' && ((hummerAgder(p) && w >= HUM.kg[1]) || Math.random() < HUM.rogn || (H != null && !hummerOpen(p, H)))) || (sp === 'leppefisk' && H != null && !lepOpen(p, H)); }   // (S5: the wrasse's closed season, § 4; its sizes are the kind's, lepDraw in landFish)   // (S4: the maximum in the south, the roe, the season; § 12: let go at once)
+// live fish over the quota goes back (#341; høstingsforskriften FOR-2021-12-23-3910 § 51 a, read on Lovdata 05.12.2026: «Levedyktig fangst
+// høstet i strid med bestemmelser gitt i eller med hjemmel i havressursloven. Slik fangst skal straks slippes på sjøen»): a fish that would
+// mostly be confiscated if it went in the hold now (confMore in 03l-room.js, landConf's own rules), and that is alive as it comes up. The
+// share alive by gear (how, addCatch's opt.how): the jig and the jig game always, the line a share (the rest is dead and landed: § 51 c
+// leaves the listed species no exception), nets and the rest never. Start values; no source gives a number. Shellfish are not let go here
+// (the snow crab over its minimum size is always landed)
+const RELEASE = {juksa:1, line:0.8};
+// the answer is kept while it cannot change, so a haul does not ask landConf for every fish (the control of #341: 10 µs a fish with 60 rows
+// in the hold, 0.3 ms with 3 000). Under the quota, a probe of RELW kg that would lose nothing lets that many kg of the species in without
+// asking again, while the boat, the group, the quota and the hour are the same and the hold has not shrunk (more of anything else only
+// widens the shares). Over it, fish let go one after another leave the hold as it was, so the answer stands. A failing landConf lets
+// nothing go: the fish is landed, as before #341
+const RELW = 200;
+let relRoom = null, relLast = null, relErr = false;
+function relLive(sp, kg, how, H){
+  const f = RELEASE[how]; if (!f || SPECIES[sp].shell) return false;
+  if (f < 1 && Math.random() >= f) return false;   // dead as it comes up: landed, whatever the quota
+  let tot = 0, mine = 0; for (const x of S.hold){ tot += x.kg; if (x.sp === sp) mine += x.kg; }
+  const k = S.cur + '|' + sp + '|' + how + '|' + Math.floor(S.t / 60) + '|' + access() + '|' + JSON.stringify(quotaState()), R = relRoom;
+  if (R && R.k === k && tot >= R.tot - 1e-9 && mine + kg - R.mine <= RELW){ R.tot = tot; return false; }
+  const hk = k + '|' + S.t + '|' + S.hold.length + '|' + tot.toFixed(4); if (relLast && relLast.k === hk) return relLast.r;
+  try {
+    if (confMore(sp, RELW, H, how) <= 1e-6){ relRoom = {k, tot, mine}; return false; }
+    relRoom = null; const r = confMore(sp, kg, H, how) > kg / 2; relLast = {k:hk, r}; return r;
+  } catch (e){ if (!relErr){ relErr = true; console.error(e); } return false; }
+}
+// counted, and said once a half day for each species (the line hauled while the game was shut lets many go at once)
+function relNote(sp, kg){
+  const R = S.stats.relQ || (S.stats.relQ = {}); R[sp] = (R[sp] || 0) + kg;
+  const T = S.relTold || (S.relTold = {}); if ((T[sp] || -1e9) > S.t - 720) return; T[sp] = S.t;
+  const n = SPECIES[sp].no || sp, ne = SPECIES[sp].en || n;
+  log(n + ' som ville blitt inndratt ved levering, slippes levende ut igjen, slik reglene krever (høstingsforskriften § 51 a).', ne + ' that would be confiscated at the landing goes back alive, as the rules require (harvesting regulations § 51 a).');
+}
 // ---------- vessels, equipment, crew ----------
 // The vessels, from the open starter boat to the ocean fleet. Every rule reads these fields, never the key:
 //  len, beam, draft (m), disp (displacement loaded, tonnes; an estimate), holdCap, iceCap (kg), fuelCap (L), hp, vmax, vcruise (kn),

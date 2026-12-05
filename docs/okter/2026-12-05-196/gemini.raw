@@ -1,0 +1,62 @@
+[gemini-4-hydrogen; files: image: docs/okter/2026-12-05-196/alene_staaende.png; image: docs/okter/2026-12-05-196/alene_liggende.png; image: docs/okter/2026-12-05-196/spillere_staaende.png; image: docs/okter/2026-12-05-196/spillere_liggende.png; image: docs/okter/2026-12-05-196/spillere_oppgjor_liggende.png; image: docs/okter/2026-12-05-196/flat_spillere_staaende.png; text: src/styles.css; 123654 prompt tokens]
+
+Her er vurderingen av skjermbildene av pokerbordet (test-toasten `✉ Puben/Edvard …` er holdt utenfor).
+
+---
+
+### Vurdering etter malen (1–5)
+
+#### (1) Tekststørrelse: **4 / 5**
+* **Sett:** Hovedtekstene i kontrollpanelet nederst (`#pk .pk-bot` i alle bildene) er tydelige og godt dimensjonert: kortverdiene på hånden er `27 px` (`29 px` symbol), håndnavn (`Høyt kort`, `Ett par`) er `17 px`, handlingsknappene (`Kast`, `Syn`, `Høyn til`) har `16 px` tittel og `14 px` undertittel, og turklokken (`Din tur: 27 s igjen` i `spillere_*` og `flat_spillere_staaende.png`) er `15 px`.
+* **Sett:** Spillerlappene øverst (`#pk .pk-tag`) har god størrelse på navn (`16 px`), saldo (`15 px`) og handling/blind (`14 px`), og pottbeløpet (`150 kr` / `300 kr` i `#pk .pk-pot`) er `18 px`.
+* **Sett:** De minste tekstene er `12 px` på tid/saldo under pubnavnet (`19:01 · 50 000 kr` i `.pb-t small` øverst til venstre i `alene_*` og `spillere_*`), `12 px` på dealer-merket `D` (`#pk em` hos `Bjørn` og ved `Foran deg: 5 000 kr · D`), og `13 px` på toppknappene (`I kveld`, `Gå ut`). Bordkortene i pottboksen (`A♣`, `10♦`, `7♥` i `spillere_oppgjor_liggende.png` og `flat_spillere_staaende.png`) er `17 px` / `18 px` inni `34×48 px` kort.
+* **Antatt:** Skjermbildene er tatt i `800×1280` og `1280×800`. På en smal mobilskjerm (`360–390 px` bredde) i stående format vil særlig `12 px`-teksten øverst til venstre, `13 px` på toppknappene og bordkortene på `34×48 px` virke merkbart mindre fysisk, og med tre spillerlapper i bredden (`max-width: 32%`) kan lengre statuslinjer som `storeblind 100 kr` og `høyner til 100 kr` lett bli trange eller brytes.
+
+#### (2) Kontrast: **4 / 5**
+* **Sett:** Innvendig i spillerlappene (`rgba(20,14,8,.9)`), pottboksen (`rgba(20,14,8,.88)`) og bunnpanelet (`rgba(28,20,13,.97)`) er kontrasten svært god mellom mørk bakgrunn og lys tekst (`#fff`, `#ffe9b8`, `#e2cfa8`, `#f0cf6e`). Det samme gjelder kortene (`#16120e` og `#c4161c` på `#f7f3ea`) samt primærknappene `Høyn til` (`#1d1710` på `#c9a227`), `Kast` (`#fff` på `#7a2e27`) og `Syn` (`#fff` på `#4a3a2a`).
+* **Sett:** Toppteksten øverst til venstre (`Puben i Finnsnes` / `19:01 · 50 000 kr` i `.pb-t`) mangler bakgrunnsplate og bruker kun svak tekstskygge rett over 3D-scenen. I `spillere_staaende.png` står `19:02 · 50 000 kr` rett over fargerike flaskehalser i baren, og i `alene_liggende.png` står teksten over lysere trepanel og ansiktet til figuren til venstre, noe som svekker lesbarheten.
+* **Sett:** I bunnpanelet (`pk-bot`) har `Reis deg` (`#3b2f23`) og uvalgte innsatsknapper (`½ pott`, `Alt inn` i `#3b2f23`) liten lysstyrkeforskjell mot den nesten like mørke bakgrunnen (`rgba(28,20,13,.97)`), spesielt `Reis deg` som ikke har ramme/kantlinje.
+* **Antatt:** Dersom kameraet i puben panoreres mot lysere flater (f.eks. vindu eller lamper), vil den uinnrammede toppteksten få enda svakere kontrast.
+
+#### (3) Trykkflater (minst 48 px): **5 / 5**
+* **Sett:** Alle synlige trykkflater i CSS og i skjermbildene oppfyller minst `48 px`: toppknappene (`I kveld`, chat-ikon, `Gå ut` i `#pub3 .pb-top button`) har `min-height: 48px; min-width: 48px`; `Reis deg` (`.pk-x`) har `min-height: 48px; min-width: 48px`; innsatsknappene (`½ pott`, `Pott`, `Alt inn` i `.pk-size button`) har `min-height: 48px`; og handlingsknappene nederst (`Kast`, `Syn`, `Høyn til` i `.pk-act button`) er ekstra romslige med `min-height: 60px`.
+* **Antatt:** Chat-knappen øverst til høyre ligger helt på nedre grense (`48×48 px`), og på smal mobil i stående format vil de tre knappene på `.pk-size`-raden (`½ pott`, `Pott`, `Alt inn`) bli smalere i bredden (men fortsatt `48 px` høye).
+
+#### (4) Tommelsonen: **4 / 5**
+* **Sett:** Hele spillkontrollen (`#pk .pk-bot` med `Reis deg`, `½ pott`/`Pott`/`Alt inn` og `Kast`/`Syn`/`Høyn til`) ligger forankret nederst på skjermen i både stående (`alene_staaende.png`, `spillere_staaende.png`, `flat_spillere_staaende.png`) og liggende format (`alene_liggende.png`, `spillere_liggende.png`, `spillere_oppgjor_liggende.png`). De tre viktigste handlingsknappene ligger helt nederst.
+* **Sett:** Knappene `I kveld`, chat og `Gå ut` ligger helt øverst i høyre hjørne, langt unna naturlig tommelsone i stående modus. I liggende visning (`1280×800`) er `pk-bot` sentrert midt på skjermen (`max-width: 560 px`), langt fra sidekantene.
+* **Antatt:** Ved enhåndsbruk på en stor telefon i stående format er alle pokerhandlinger lette å nå med tommelen, mens chat-knappen øverst krever omgrep eller bruk av begge hender. På nettbrett i liggende format må tommelen strekkes inn mot midten av skjermen for å nå `pk-bot`.
+
+#### (5) Overlapp: **2 / 5**
+* **Sett:** Selve UI-boksene i `#pk` (`pk-tags`, `pk-pot`, `pk-bot`) overlapper ikke hverandre i noen av bildene (når man ser bort fra test-toasten).
+* **Sett:** I liggende format oppstår det derimot tydelig overlapp mellom grensesnitt og 3D-scene:
+  * I `alene_liggende.png` kuttes hodene til alle tre figurene øverst av skjermkanten, samtidig som spillerlappene (`Alf`, `Ottar`, `Kåre`) ligger oppå skuldre/kinn/bryst, og `Puben i Finnsnes` overlapper pannen til Alf.
+  * I `spillere_liggende.png` og `spillere_oppgjor_liggende.png` ligger `Bjørn`-lappen over kjeven til figuren til venstre, mens figuren til høyre (`Ottar`) har hodet kuttet over haken og lappen lagt over kragen/halsen.
+  * I `spillere_liggende.png` overlapper toppen av bunnpanelet (`pk-bot`) den nederste fjerdedelen av dine egne røde kortbaksider på 3D-bordet (i `alene_liggende.png` tangerer den nederste kant).
+* **Sett:** I `flat_spillere_staaende.png` dekker `#pk.flat` (`z-index: 9` med heldekkende grønn bakgrunn) hele topplinjen fra `#pub3` (`z-index: 8`), slik at `Puben i Finnsnes`, `I kveld`, chat-knappen og `Gå ut` forsvinner helt (kun `Reis deg` er igjen for å gå ut av bordet).
+* **Sett:** I 3D-bordet i `spillere_*` stikker høyre spillers hånd gjennom ølkruset, og ølkrusene ligger oppå hvite kort på bordet (nærmere beskrevet under punkt e).
+* **Antatt:** På en smal telefon i stående modus med tre motspillere vil `.pk-tags` fortsatt ikke overlappe `.pk-pot` (fordi `.pk-pot` flyter under i dokumentflyten), men høyere tekstlinjer kan skyve pottboksen lenger ned mot hodet til den midtre figuren.
+
+#### (6) Lesbarhet i sollys: **3 / 5**
+* **Sett:** Den mørke bakgrunnen i `pk-bot`, `pk-pot` og `pk-tag`, kombinert med hvite/lysgule tall og lys kortbakgrunn (`#f7f3ea`), gir et solid utgangspunkt mot sterkt lys.
+* **Sett:** Fire forhold svekker lesbarheten utendørs: (1) Den uinnrammede `12 px`-teksten `19:01 · 50 000 kr` over urolig bakgrunn i `alene_*` og `spillere_*`; (2) mørkebrune knapper (`Reis deg` i `#3b2f23` uten kantlinje, og `Syn` i `#4a3a2a`) på nesten like mørk bakgrunn; (3) små røde kortsymboler (`10♦`, `7♥`) i `34×48 px`-kortene i `pk-pot`; og (4) lyse/hvite kort og brikker på 3D-bordet med svak kontrast mot hverandre (`alene_*`, `spillere_*`).
+* **Antatt:** På en blank mobilskjerm i direkte sollys vil skillelinjen rundt `Reis deg` og den lille tid/saldo-linjen øverst til venstre lett bli uleselige på grunn av skjermrefleksjoner, mens `Høyn til`, hullkortene og tallene i `pk-bot` fortsatt vil kunne leses.
+
+---
+
+### Ja/nei-spørsmål
+
+* **(a) Er det tydelig hvem sin tur det er og hvor lang tid som er igjen?**
+  **Nei.** I `spillere_staaende.png`, `spillere_liggende.png` og `flat_spillere_staaende.png` vises riktig nok `Din tur: 27 s igjen` nederst i `pk-bot` (sett), men i `alene_staaende.png` og `alene_liggende.png` mangler både turtekst og tidsur helt, og ingen av bildene viser hvem som har turen eller gjenstående tid når det er en motspillers tur (sett; antatt fra CSS `.pk-tag.turn` at motspiller kun får en grønn kantlinje uten nedtelling).
+
+* **(b) Kan bordkortene i pottboksen øverst leses?**
+  **Ja.** Når man ser bort fra test-toasten, er bordkortene (`A♣`, `10♦`, `7♥`) i pottboksen øverst i `spillere_oppgjor_liggende.png` og `flat_spillere_staaende.png` skarpe og fullt lesbare med god kontrast mot den lyse kortflaten (sett), selv om kortformatet (`34×48 px`) blir kompakt på mindre mobilskjermer (antatt).
+
+* **(c) Dekker noe av grensesnittet kortene på bordet i 3D slik at noe viktig skjules?**
+  **Nei.** Felleskortene midt på 3D-bordet (`A♣`, `10♦`, `7♥` i `spillere_*`) og motspillernes nedvendte kortbaksider ligger helt fritt i alle 3D-bildene (sett), og selv om bunnpanelet `pk-bot` dekker nederste del av dine egne nedvendte kortbaksider på bordet i `spillere_liggende.png` (og tangerer dem i `alene_liggende.png`), vises kortene dine tydelig inne i selve panelet (sett).
+
+* **(d) Er det tydelig hvilken av de tre lappene øverst som hører til hvilken figur ved bordet?**
+  **Ja.** De tre lappene øverst i `alene_staaende.png` og `alene_liggende.png` (`Alf`, `Ottar`, `Kåre`) samsvarer direkte med plasseringen venstre–midten–høyre rundt bordet (sett), selv om figurene i `alene_liggende.png` er beskåret øverst slik at lappene ligger delvis oppå skuldre og bryst (sett).
+
+* **(e) Ser det ut som noe stikker gjennom en kropp eller et glass?**
+  **Ja.** I `spillere_staaende.png`, `spillere_liggende.png` og `spillere_oppgjor_liggende.png` stikker venstrehånden/fingrene til spilleren til høyre (i oransje jakke) rett gjennom ølkruset i forgrunnen (sett), i tillegg til at ølkrusene står oppå og delvis gjennom hvite kort på bordet i alle 3D-bildene og flere håndledd har kantete overganger mot ermene (sett).
