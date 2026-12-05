@@ -440,7 +440,9 @@ SIMREADY = true; CONT_D = null; renderBase(); panelDirty = true;
 // played with it off, so a player who set nets, closed the game and came back to haul landed fish the server never heard was caught, and
 // the cheat check (cheat_land, why: catch) marked him (tests/fangstboot.py)
 if (typeof CLOUD !== 'undefined' && CLOUD.on) WSH.rec = true;
-if (AWAY){ catchUp(AWAY + Date.now() - BOOT_T); AWAY = 0; refreshAll(); } lastWall = Date.now();
+// (in bits of 250 ms, as the tick does, klynge:38184905: two weeks away played in one stretch here held a phone's page 14.5 s at the
+// start, «Heng: spillet sto stille · kart»; what is left waits in CATCH_LEFT and the tick plays it, tests/hengboot.py)
+if (AWAY){ catchUp(AWAY + Date.now() - BOOT_T, 250); AWAY = 0; refreshAll(); } lastWall = Date.now();
 bootgSay();   // the safe start's line in the log (BOOTG above), at the time the player is back
 loadRoads().then(r => { ROADS = r; scheduleStatic(); if (g3Live()) G3.roadsReady(); }).catch(e => console.error(e));
 loadFine().then(f => { FINE = f; if (g3Live()) G3.fineReady(); }).catch(e => console.error(e));

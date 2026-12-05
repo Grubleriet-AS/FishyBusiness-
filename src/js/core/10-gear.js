@@ -768,6 +768,7 @@ function landFish(sp, kg, key, mesh, p, H, hook, fresh, g){
     const w = nx[sp]; acc[sp] -= w; nx[sp] = 0;
     if (g && KV47[sp]) kvSampleFish(g, sp, w, p);   // the coast guard's sample of the catch as it comes up: every fish, kept or let go (09j-kystvakt.js)
     if (letGo(sp, w, p, H)){ S.stats.released = (S.stats.released || 0) + 1; if (g) g.rel++; continue; }   // § 47 where the gear stood (02-species-gear.js)
+    if (relLive(sp, w, String(key).split(':')[0], H)){ relNote(sp, w); if (g) g.rel++; continue; }   // (#341: alive over the quota)
     const k = Math.min(w, room); room -= k; addCatch(sp, k, clsOf(sp, w), hook, {fresh, how:String(key).split(':')[0]}); got += k;
     if (k < w) acc[sp] += w - k;   // the part of the last fish the hold had no room for is not aboard: it goes back with the rest (gopAbort)
     if (g){ const q = g.spKg || (g.spKg = {}); q[sp] = (q[sp] || 0) + k; }   // the haul's catch by species (the bycatch share in each catch, 09j-kystvakt.js)

@@ -4,7 +4,7 @@ catch_put only when WSH.rec is on. WSH.rec was set by worldStart, after the game
 set gear, closed the game and came back to haul landed fish the server never heard was caught, and the cheat check (cheat_land,
 why: catch) marked him: a trebåt with 4 498 kg landed in four days against 370 kg reported (merke 263, Ree_Master).
 The page is patched so the boot's catchUp takes 50 kg from the stock as it starts (standing in for the nets that soaked); the check
-is that WSH.rec is on then (only the boot's own call, which passes no ms; tick's passes 250, after worldStart), that the 50 kg is in the queue, and that it goes up with catch_put.
+is that WSH.rec is on then (the first call of catchUp is the boot's own: since klynge:38184905 it passes 250 ms like the tick's, so the first call is taken, not the one without ms), that the 50 kg is in the queue, and that it goes up with catch_put.
 Seen red before the fix in ui/11-boot.js: rec false, nothing queued, no catch_put. Prints OK or FEIL."""
 import os, re, asyncio, json, time
 from _env import GAME, boot
@@ -17,7 +17,7 @@ STUB = """window.DSB_CLOUD = %s;
 window.DSB_AUTHKIT = {createClient: async () => ({getUser: () => ({id:'user_test', email:'test@test.no'}), getAccessToken: async () => 'tok_test',
   signIn: () => {}, signUp: () => {}, signOut: () => {}})};""" % json.dumps(CFG)
 PATCH_FROM = 'function catchUp(realMs, ms){'
-PATCH_TO = PATCH_FROM + ' if (!window.__boot && ms === undefined && S && S.stock){ window.__boot = {rec:WSH.rec}; takeStock(S.boat.pos, 50); window.__boot.q = Object.values(wq().c).reduce((a, v) => a + v, 0); }'
+PATCH_TO = PATCH_FROM + ' if (!window.__boot && S && S.stock){ window.__boot = {rec:WSH.rec}; takeStock(S.boat.pos, 50); window.__boot.q = Object.values(wq().c).reduce((a, v) => a + v, 0); }'
 
 
 def patched():

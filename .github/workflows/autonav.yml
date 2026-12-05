@@ -43,7 +43,7 @@ jobs:
             if timeout 180 python3 -m playwright install-deps chromium; then break; fi
             if [ "$i" = 3 ]; then echo "::warning::Chromium's system packages could not be installed. Going on: the pairs say whether the browser starts."; else sleep 15; fi
           done
-          python3 tools/map/game.py
+          KYST_DTM=0 python3 tools/map/game.py   # (the detail map, 1.4 GB, is not needed here; DTM D2, steg 186)
           node build.mjs
       - name: Autonav between the plants
         env:

@@ -215,7 +215,7 @@ async function load(){
     if (slow) $('#again').onclick = () => { DATA = null; render(); };
     $('#reLogin').onclick = () => { sesClear(); TR = null; FN = null; render(); }; } }   // (no onclick in the HTML: the page's CSP allows only its own script)
 }
-const TABS = [['status', 'Status'], ['oversikt', 'Nøkkeltall'], ['trakt', 'Trakt'], ['tid', 'Spilletid'], ['frafall', 'Frafall'], ['bruk', 'Spillbruk'], ['okonomi', 'Økonomi i spillet'], ['penger', 'Penger'], ['teknikk', 'Teknikk'], ['geo', 'Geografi'], ['tilbake', 'Tilbakemeldinger'], ['agent', 'Agent'], ['lansering', 'Lansering'], ['logoer', 'Logoer'], ['navn', 'Brukernavn'], ['avis', 'Kystposten'], ['merker', 'Merker'], ['juks', 'Juks'], ['korr', 'Korrigering'], ['kapplop', 'Kappløp'], ['kommer', 'Kommer'], ['sponsorer', 'Sponsorer'], ['mediekort', 'Mediekort']];
+const TABS = [['status', 'Status'], ['oversikt', 'Nøkkeltall'], ['trakt', 'Trakt'], ['tid', 'Spilletid'], ['frafall', 'Frafall'], ['bruk', 'Spillbruk'], ['okonomi', 'Økonomi i spillet'], ['penger', 'Penger'], ['teknikk', 'Teknikk'], ['geo', 'Geografi'], ['tilbake', 'Tilbakemeldinger'], ['agent', 'Agent'], ['lansering', 'Lansering'], ['logoer', 'Logoer'], ['navn', 'Brukernavn'], ['pubprat', 'Pubpraten'], ['avis', 'Kystposten'], ['merker', 'Merker'], ['juks', 'Juks'], ['korr', 'Korrigering'], ['kapplop', 'Kappløp'], ['kommer', 'Kommer'], ['sponsorer', 'Sponsorer'], ['mediekort', 'Mediekort']];
 function render(){
   for (const k in CH) delete CH[k];
   if (!DEMO && !SES) return loginView();
@@ -238,6 +238,7 @@ function render(){
   if (TAB === 'sponsorer') spWire();
   if (TAB === 'mediekort' && $('#mkPrint')) $('#mkPrint').onclick = () => window.print();
   if (TAB === 'navn') nmWire();
+  if (TAB === 'pubprat') cpWire();
   if (TAB === 'juks') jkWire();
   if (TAB === 'korr') krWire();
   if (TAB === 'penger') sgWire();
@@ -284,7 +285,7 @@ const VIEW = {
 // ---------- the frame (17.11.2026): the tabs in groups, a short text on top of each saying what it shows, and the help behind each number ----------
 const LOGO = '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lgo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa3f0"/><stop offset="1" stop-color="#1b4f8f"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lgo)"/><path d="M5 19c3 0 3-2 5.5-2s2.5 2 5.5 2 3-2 5.5-2 2.5 2 5.5 2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M5 24c3 0 3-2 5.5-2s2.5 2 5.5 2 3-2 5.5-2 2.5 2 5.5 2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/><path d="M16 6l5 9h-10z" fill="#f2b33d"/></svg>';
 const GROUPS = [['Oversikt', ['status', 'oversikt']], ['Spillerne', ['trakt', 'tid', 'frafall', 'bruk', 'merker', 'kapplop', 'geo']], ['Økonomi', ['okonomi', 'penger']],
-  ['Drift', ['teknikk', 'tilbake', 'agent', 'juks', 'korr']], ['Innhold', ['lansering', 'navn', 'logoer', 'avis']], ['Partnere', ['sponsorer', 'mediekort']], ['Annet', ['kommer']]];
+  ['Drift', ['teknikk', 'tilbake', 'agent', 'juks', 'korr']], ['Innhold', ['lansering', 'navn', 'pubprat', 'logoer', 'avis']], ['Partnere', ['sponsorer', 'mediekort']], ['Annet', ['kommer']]];
 const INTRO = {
   status:['Status', 'Hvor spillet er på vei, på ett blikk. Hver graf viser én ting per dag i perioden du har valgt, med den grå linja for perioden før. Pilene sier om tallet har gått opp eller ned siden da.',
     [['Nye spillere', 'Folk som åpnet spillet for første gang den dagen (gjester og kontoer).'], ['Registreringer', 'Kontoer som ble laget den dagen. En gjest som registrerer seg, teller her.'], ['Aktive', 'Ulike spillere som spilte minst én økt den dagen.'], ['Spilletid', 'Timene spillerne faktisk var aktive (ikke tid med appen i bakgrunnen).'], ['Leveringer', 'Turer som endte med fisk solgt på et mottak.'], ['Kommer tilbake', 'Av dem som startet en uke: hvor mange som spilte igjen dagen etter (dag 1) og etter en uke (dag 7). Det beste tegnet på at spillet holder på folk.']]],
@@ -308,6 +309,7 @@ const INTRO = {
   juks:['Juks', 'Kontoer der serveren mener tallene ikke kan være ekte. Du avgjør om merket står eller fjernes.'],
   korr:['Korrigering', 'Rett noe i én spillers spill, for eksempel et båtkjøp som skal angres. Spillet gjør det selv neste gang det spør; lagringen røres ikke på serveren.'],
   lansering:['Lansering', 'Founders-merket og profilbildene som venter på godkjenning.'],
+  pubprat:['Pubpraten', 'Rapportene fra chatten i puben. Skjul en melding, demp den som skrev, eller legg til et ord i filteret.'],
   navn:['Brukernavn', 'Navnene spillerne har valgt. Fjern et navn som ikke hører hjemme i spillet.'],
   logoer:['Logoer', 'Logoene spillerne har lastet opp til båtene sine.'],
   avis:['Kystposten', 'Sakene i avisa i spillet. Fjern en sak som ikke skal stå.'],
@@ -867,6 +869,40 @@ VIEW.navn = () => {
       (r.removed ? '<span class="warn">Tatt bort' + (r.reason ? ': ' + esc(r.reason) : '') + '</span>' : '<input data-nmre maxlength="300" placeholder="Hvorfor (spilleren ser dette)"> <button data-nmdel="' + esc(r.who) + '">Ta bort</button>') + '</td></tr>').join('') + '</table>')
       : '<p class="note">Ingen brukernavn ennå.</p>');
 };
+// ---------- the pub's chat (supabase/migrations/20261203100000_pub_chat.sql; Jonas 03.12.2026 «Fritekst nå»): the reports, one row per
+// line with the reasons counted; «Skjul» or «Vis» the line, silence its writer for 7 or 30 days (or lift it), and the word list. Two
+// reports from two accounts have already hidden a line by themselves. Everything from the players goes through esc().
+let CP = null;
+const CP_WHY = ['Plaging', 'Stygt språk', 'Seksuelt', 'Annet'];
+async function cpLoad(){ await null;
+  try { CP = DEMO ? {rows:[{line:7, room:'finnsnes', body:'<b>stygg</b> melding', who:'a1b2c3d4e5', user:'Havfisker88', n:2, why:[1, 1, 0, 0], hidden:true, muted:null, at:new Date(Date.now() - 36e5).toISOString(), seen:false}], words:[{word:'fite', stem:true}]}
+    : {rows:await rpc('admin_chat_reports', {lim:300}), words:await rpc('admin_chat_word', {})}; } catch (e){ CP = {err:e.message}; }
+  if (TAB === 'pubprat') render(); }
+VIEW.pubprat = () => {
+  if (!CP){ cpLoad(); return '<p class="note">Henter …</p>'; }
+  if (CP.err) return card('Pubpraten', '<p class="warn">' + esc(CP.err) + '</p>', 'Er migreringen supabase/migrations/20261203100000_pub_chat.sql kjørt?');
+  const R = CP.rows || [], open = R.filter(r => !r.seen);
+  return '<div class="grid">' + kpi('Rapporterte meldinger', nf(R.length, 0), nf(open.length, 0) + ' ikke sett') + '</div>' +
+    '<div class="card"><button id="cpR">Oppdater</button> <span class="note">To rapporter fra to kontoer skjuler en melding med en gang. Meldingene slettes etter 30 dager, rapportene etter 180.</span></div>' +
+    (R.length ? card('Rapportene', '<table><tr><th>Melding</th><th>Skrevet av</th><th>Rapporter</th><th>Status</th><th></th></tr>' + R.map(r => '<tr class="cprow"><td>' + esc(r.body) + '<br><span class="note">' + esc(r.room) + ' · ' + new Date(r.at).toLocaleString('nb-NO') + '</span></td>' +
+      '<td>' + esc(r.user || '–') + '<br><span class="note">' + esc(r.who) + '</span></td><td>' + nf(+r.n || 0, 0) + '<br><span class="note">' + (r.why || []).map((n, i) => n ? CP_WHY[i] + ' ' + n : '').filter(Boolean).join(', ') + (r.by && r.by.length ? '<br>av ' + r.by.map(esc).join(', ') : '') + '</span></td>' +
+      '<td>' + (r.hidden ? '<span class="warn">Skjult</span>' : 'Synlig') + (r.muted ? '<br><span class="warn">Dempet til ' + new Date(r.muted).toLocaleDateString('nb-NO') + '</span>' : '') + (r.seen ? '' : '<br><b>Ikke sett</b>') + '</td>' +
+      '<td><button data-cphide="' + r.line + '" data-v="' + (r.hidden ? 0 : 1) + '">' + (r.hidden ? 'Vis' : 'Skjul') + '</button> <input data-cpre maxlength="300" placeholder="Hvorfor (for deg)"> ' +
+      '<button data-cpmute="' + esc(r.who) + '" data-d="7">Demp 7 d</button> <button data-cpmute="' + esc(r.who) + '" data-d="30">Demp 30 d</button>' + (r.muted ? ' <button data-cpmute="' + esc(r.who) + '" data-d="0">Opphev</button>' : '') + '</td></tr>').join('') + '</table>')
+      : card('Rapportene', '<p class="note">Ingen rapporter ennå.</p>')) +
+    card('Ordlista', '<p class="note">Ordene sjekkes etter at teksten er gjort om til små bokstaver, tall som bokstaver (0→o, 1→i, 3→e …) og doble bokstaver som én. «Også starten på et ord» stopper også lengre ord som begynner slik.</p>' +
+      '<p><input id="cpW" maxlength="30" placeholder="Nytt ord"> <label><input type="checkbox" id="cpS"> også starten på et ord</label> <button id="cpAdd">Legg til</button></p>' +
+      '<p>' + (CP.words || []).map(w => '<span class="chip">' + esc(w.word) + (w.stem ? '*' : '') + ' <button data-cpdel="' + esc(w.word) + '" aria-label="Ta bort">✕</button></span>').join(' ') + '</p>');
+};
+function cpWire(){
+  if ($('#cpR')) $('#cpR').onclick = () => { CP = null; render(); };
+  const go = async (b, fn) => { b.disabled = true; try { if (!DEMO) await fn(); CP = DEMO ? CP : null; render(); } catch (e){ b.disabled = false; alert(e.message); } };
+  document.querySelectorAll('[data-cphide]').forEach(b => b.onclick = () => go(b, () => rpc('admin_chat_hide', {line:+b.dataset.cphide, hide:b.dataset.v === '1'})));
+  document.querySelectorAll('[data-cpmute]').forEach(b => b.onclick = () => { const why = b.closest('.cprow').querySelector('[data-cpre]').value.trim();
+    go(b, () => rpc('admin_chat_mute', {who:b.dataset.cpmute, days:+b.dataset.d, reason:why})); });
+  if ($('#cpAdd')) $('#cpAdd').onclick = () => { const w = $('#cpW').value.trim(); if (!w) return; go($('#cpAdd'), async () => { CP.words = await rpc('admin_chat_word', {word:w, stem:$('#cpS').checked, on_:true}); }); };
+  document.querySelectorAll('[data-cpdel]').forEach(b => b.onclick = () => go(b, () => rpc('admin_chat_word', {word:b.dataset.cpdel, on_:false})));
+}
 // ---------- the marks (HS5, supabase/migrations/20261110160000_cheat_flags.sql and 20261127120000_cheat_worth.sql, docs/planer/haill-saldo.md) ----------
 // A save whose kroner rose more than the server's own numbers explain, or landings above what the fleet can have caught or the
 // account has reported as catch. Nothing is refused or deleted and the player is told nothing. With the switch on, an open mark

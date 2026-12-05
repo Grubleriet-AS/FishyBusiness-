@@ -30,15 +30,16 @@ const HEATI = {torsk:0, hyse:1, sei:2, blakveite:4, lyr:5, lange:6, brosme:7, ue
 // What colour a species' kg an hour gets when it is picked (tilbakemelding 08.10.2026: pollack, ling, tusk, redfish, halibut and Greenland
 // halibut never reached the first colour, 10 kg an hour, though they are all over their ground): each is shown against its own level,
 // so that the thickest 2 % of the places where it is found sit at the green/yellow edge (30 kg an hour on the scale) and the best spots
-// above. Measured 08.10.2026 over the coast from Rogaland to Varanger, four seasons and the shelf edge; the cod and the saithe are
-// already there (their 98th percentile is 20 and 25), «all fish» is the plain sum. Only the picture is scaled: the numbers behind it,
+// above. Measured 08.10.2026 over the coast from Rogaland to Varanger, four seasons and the shelf edge; «all fish» is the plain sum.
+// (05.12.2026, Egersund to Varanger, four seasons: the saithe's 98th percentile is 32, so it stays at 1; the cod's is 17, so a field
+// coloured under «all» came out white with cod picked, and cod got its own scale like the rest) Only the picture is scaled: the numbers behind it,
 // and with them the catch, are as they were.
 // (AR1, steg 172, 30.11.2026: the four whose depth and k moved stand thicker where they are thickest, so their scale went down by that:
 // pollack x 1.5 at 60-100 m, ling x 1.76 at 300 m, tusk and redfish x 1.31; reckoned from k and depthFactor, not measured over the coast again)
 // (S5) the wrasse's scale: the thickest 2 % of its places in August-September are 10 kg an hour on the plain scale off Egersund, 12.5
 // off Bergen, 7.6 round Ålesund and 4.3 off Arendal, so about 30 shown as the other species are
 const LEPSC = 3;
-const HEATSC = {hyse:4, lyr:10, lange:7, brosme:8.4, uer:15, kveite:30, blakveite:5, krabbe:3, makrell:0.35, taskekrabbe:3, sjokreps:1, hummer:1.5, breiflabb:7, leppefisk:LEPSC};   // (breiflabb, steg 192: the thickest 2 % of its places round Ålesund over four seasons are 4.2 kg an hour on the plain scale, Bodø's 3.1, Egersund's 2.6; sjokreps, S6: the thickest 2 % of its places round Ålesund over four seasons are 30 kg an hour on the plain scale, Skagerrak's 7; hummer, S4: 21 round Ålesund, 19 off Egersund, 14 off Arendal in October-November; makrell: the best places off Egersund in August about 100 kg an hour on the plain scale, MK1)
+const HEATSC = {torsk:1.7, hyse:4, lyr:10, lange:7, brosme:8.4, uer:15, kveite:30, blakveite:5, krabbe:3, makrell:0.35, taskekrabbe:3, sjokreps:1, hummer:1.5, breiflabb:7, leppefisk:LEPSC};   // (breiflabb, steg 192: the thickest 2 % of its places round Ålesund over four seasons are 4.2 kg an hour on the plain scale, Bodø's 3.1, Egersund's 2.6; sjokreps, S6: the thickest 2 % of its places round Ålesund over four seasons are 30 kg an hour on the plain scale, Skagerrak's 7; hummer, S4: 21 round Ålesund, 19 off Egersund, 14 off Arendal in October-November; makrell: the best places off Egersund in August about 100 kg an hour on the plain scale, MK1)
 function heatSample(p, H){
   const out = new Float64Array(17), q = denPlace(p); if (!q) return out;
   const T = denTime(H);

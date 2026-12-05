@@ -38,6 +38,7 @@ window.JIGG = (() => {
     while (left > 0 && n < 6){
       const f = pick(), room = capHold() - holdLoad(); if (room <= 0.05) break; left -= f.kg; n++;
       if (letGo(f.sp, f.kg, S.boat.pos, H)){ S.stats.released = (S.stats.released || 0) + 1; continue; }
+      if (relLive(f.sp, f.kg, 'juksa', H)){ relNote(f.sp, f.kg); continue; }   // (#341: alive over the quota)
       const kg = Math.min(f.kg, room); addCatch(f.sp, kg, clsOf(f.sp, f.kg), true); kgSum += kg; if (!SPECIES[f.sp].nostk) kgStk += kg;   // (the mackerel has no local stock, MK1)
       const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp:f.sp, kg, t:performance.now()});
     }

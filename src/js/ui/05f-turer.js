@@ -44,7 +44,7 @@ function turCard(m, act, det){
     kv0(m.k === 'slep' ? L0('Bergelønn', 'Salvage') : L0('Belønning', 'Reward'), m.k === 'slep' && m.stage !== 'tow' ? kr(m.payLo) + ' – ' + kr(m.payHi) : kr(m.k === 'slep' ? turSalvage(m, m.danger || 0) : m.pay) + ((m.k === 'prove' || m.k === 'lete') && m.bonusMax ? L0(' + inntil ', ' + up to ') + kr(m.bonusMax) : '')) + (act ? kv0(L0('Frist', 'Deadline'), dayStr(m.due / 60) + ' ' + hm(m.due / 60) + ' · ' + inReal(m.due - S.t)) : kv0(L0('Tid til rådighet', 'Time allowed'), L0('ca. ', 'about ') + turDur(m.hTot))) +
     '<div class="tur-b">' + (act ? (m.k === 'prove' && m.stage === 'measure' ? '<button class="ph-btn p" data-pa="turmeas" data-id="' + m.id + '">' + L0('Mål fisken', 'Measure the fish') + '</button>' : '') +
       (m.k === 'foto' && !turG3() && dist(S.boat.pos, m.fyr) <= TUR.fotoR ? '<button class="ph-btn p" data-pa="turfoto" data-id="' + m.id + '">' + L0('Ta bilde', 'Take the picture') + '</button>' : '') +
-      (m.k === 'prove' && m.stage === 'measure' ? '' : '<button class="ph-btn' + (m.k === 'foto' && dist(S.boat.pos, m.fyr) <= TUR.fotoR ? '' : ' p') + '" data-pa="turgo" data-id="' + m.id + '">' + L0('Kjør dit', 'Go there') + '</button>') + '<button class="ph-btn" data-pa="turdrop" data-id="' + m.id + '">' + L0('Gi fra deg', 'Give up') + '</button>'
+      (m.k === 'prove' && m.stage === 'measure' ? '' : '<button class="ph-btn' + (m.k === 'foto' && dist(S.boat.pos, m.fyr) <= TUR.fotoR ? '' : ' p') + '" data-pa="turgo" data-id="' + m.id + '">' + L0('Kjør dit', 'Go there') + '</button>') + '<button class="ph-btn alt" data-pa="turdrop" data-id="' + m.id + '">' + L0('Gi fra deg', 'Give up') + '</button>'
       : '<button class="ph-btn p" data-pa="turtake" data-id="' + m.id + '">' + L0('Ta oppdraget', 'Take the mission') + '</button>') + '</div></div>';
 }
 // the asks for a tow from other players near (ui/10o-ptow.js, within 30 nm), on the board too (30.10.2026, gap-analysen 3.5: the missions were
@@ -178,10 +178,12 @@ function turFotoKeep(id, img){ try { const a = JSON.parse(localStorage.getItem(T
 function turFotoSrc(id){ try { const x = JSON.parse(localStorage.getItem(TUR_FOTO_KEY) || '[]').find(q => q.id === id); return x ? x.img : null; } catch (e){ return null; } }
 function turFotoUi(){
   const btn = $('fotoBtn'); if (!btn) return;
-  const on = turG3() && !!turFotoAt(); if (btn.hidden === on) btn.hidden = !on;
+  // (any of the company's boats takes it: the missions are the company's and the card sends whichever is bound; turFotoAt, the
+  // core's, asks for the boat that took it, so the shutter never came on another, tilbakemelding #353)
+  const on = turG3() && turActs().some(m => m.k === 'foto' && dist(S.boat.pos, m.fyr) <= TUR.fotoR); if (btn.hidden === on) btn.hidden = !on;
 }
 async function turFotoShoot(id){
-  const m = turActs().find(x => (id == null || String(x.id) === String(id)) && x.k === 'foto' && x.vid === S.cur && dist(S.boat.pos, x.fyr) <= TUR.fotoR); if (!m) return;   // (the race's picture too, KL2)
+  const m = turActs().find(x => (id == null || String(x.id) === String(id)) && x.k === 'foto' && dist(S.boat.pos, x.fyr) <= TUR.fotoR); if (!m) return;   // (the race's picture too, KL2; from any of the boats, as turFotoUi)
   let seen = null, img = null;
   if (turG3()){ seen = G3.seen(m.fyr.x, m.fyr.y, m.fyr.h);
     if (seen && seen.front && seen.clear){ const fl = $('fotoFlash'); if (fl){ fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); } try { img = await G3.snap(720); } catch (e){ console.error(e); } } }

@@ -26,7 +26,7 @@ jobs:
           python-version: '3.11'
       - run: pip install numpy scipy shapely pyproj requests contourpy pillow
       - name: The game's land (the newest kart- release, joined with Senja's)
-        run: python3 tools/map/game.py
+        run: KYST_DTM=0 python3 tools/map/game.py  # (the detail map, 1.4 GB, is not needed here; DTM D2, steg 186)
       - name: The sources
         run: python3 tools/rules/fetch.py --force
       - name: rules.json

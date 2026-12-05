@@ -39,7 +39,7 @@ jobs:
         run: |
           pip install numpy requests pyproj playwright==1.63.0   # (1.56.0 does not support chromium on Ubuntu 26.04, ubuntu-latest since 16.11.2026)
           python3 -m playwright install --with-deps chromium || python3 -m playwright install chromium   # (apt on the runner fails now and then; the runner has the libraries)
-          python3 tools/map/game.py
+          KYST_DTM=0 python3 tools/map/game.py   # (the detail map, 1.4 GB, is not needed here; DTM D2, steg 186)
       - if: steps.seen.outputs.skip != 'true'
         name: ferje.json (the timetable and the fairways in the 25 m mask)
         run: python3 tools/npc/ferje.py
