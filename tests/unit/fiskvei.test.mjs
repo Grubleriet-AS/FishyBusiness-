@@ -50,4 +50,14 @@ export default function (t){
   { const L = F.fresh(); F.bled(L); F.bled(L); F.gut(L, 'g', 0); F.clear(L); const w1 = F.where(L, 1); F.leave(L, 'g', 1); F.clear(L); const w2 = F.where(L, 2);
     t.ok(w1.tub + w1.hand === 2 && w2.tub === 0 && w2.out === 2 + 0 && L.n.back === 1, 'karet tømmes med spillet bare når ingen sløyer (' + JSON.stringify([w1, w2]) + ')'); }
   t.ok(a.worked > 0, 'sløyeren arbeider når det er fisk i karet');
+  // (tilbakemelding #724) the tub gutted empty while the game still has catch waiting for the knife and none comes aboard (after the haul,
+  // on the way in): it is filled again from what waits, so he guts on as the game does; not while a fish is in it or in his hands, nor
+  // with less than one fish waiting. Seen red 05.12.2026 before FISKVEI.refill: 0 rounds after the seeded fish, with 165 kg waiting
+  { const L = F.fresh(), refill = typeof F.refill === 'function' ? F.refill : () => {}; F.seed(L, 40); let now = 0, got = 0;
+    for (; now < 60; now += dt) F.gut(L, 'g', now);   // (the 7 seeded fish gutted, the tub empty)
+    const tub0 = L.tub, seen = new Set(); for (; now < 90; now += dt){ refill(L, 165); const g = F.gut(L, 'g', now); if (g) seen.add(g.n); } got = seen.size;
+    const w = F.where(L, now);
+    t.ok(tub0 === 0 && got >= 4 && w.tub + w.hand + w.table + w.air + w.out === L.n.seed + L.n.bled, 'karet fylles fra fangsten som venter når ingen ny fisk kommer, og han sløyer videre (' + got + ' fisk på 30 s, karet ' + w.tub + ')');
+    const L2 = F.fresh(); F.bled(L2); refill(L2, 165); const L3 = F.fresh(); refill(L3, 5); const L4 = F.fresh(); F.bled(L4); F.gut(L4, 'g', 0); refill(L4, 7);
+    t.ok(L2.tub === 1 && L3.tub === 0 && L4.tub === 0, 'ikke når det er fisk i karet, under én fisk venter, eller den ene er i hånda hans (' + [L2.tub, L3.tub, L4.tub] + ')'); }
 }
