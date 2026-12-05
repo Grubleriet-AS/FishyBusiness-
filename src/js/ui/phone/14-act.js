@@ -335,7 +335,9 @@
       else if (o === 'firm'){ A.morale -= 10; if (A.traits.includes('kranglefant') || A.traits.includes('stolt')) A.morale -= 6; }
       for (const c of S.crew) c.morale = clamp(c.morale, 0, 100); S.cevt = null; }
     else if (a === 'turtake'){ const e = turTake(+d.id); if (e) toast(e); }
-    else if (a === 'turdrop'){ turDrop(+d.id); }
+    else if (a === 'turdrop'){ const m = turState().act.find(x => x.id === +d.id); if (!m) return; const w = turWhat(m), pn = m.to && portById(m.to) ? portById(m.to).name : '';   // (asks first: the button sat where a delivery was looked for, #436)
+      if (!confirm(L('Gi fra deg oppdraget «' + w[0] + '»? Det kan ikke angres.', 'Give up the mission «' + w[1] + '»? It cannot be undone.') + (m.k === 'best' && pn ? ' ' + L('Bestillingen leverer du ved å selge fisken på mottaket i ' + pn + '.', 'The order is delivered by selling the fish at the plant in ' + pn + '.') : m.k === 'sesong' ? ' ' + L('Fisken leverer du ved å selge den på mottakene der fisken står.', 'The fish is delivered by selling it at the plants where it stands.') : ''))) return;
+      turDrop(m.id); }
     else if (a === 'ukecard'){ show(false); if (typeof DOCK !== 'undefined' && DOCK.page === 'oppdrag') DOCK.close(); ukeShow(+d.w); return false; }   // Ukas fangst (ui/05i-ukas.js)
     else if (a === 'kkmap'){ show(false); if (typeof DOCK !== 'undefined' && DOCK.page === 'oppdrag') DOCK.close(); kkChart(true); return false; }   // Kystkartet over the chart (ui/05h-kystkart.js)
     // (a mission's id is a number, a race task's text, 'lnk-1:2f': turGo, turMeasure and turFotoShoot compare them as text, KL2)
