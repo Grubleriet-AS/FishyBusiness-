@@ -2248,7 +2248,7 @@ Kappløpet Lindesnes–Nordkapp, the core (KL1, steg 116a; docs/planer/kapplop.m
   - 379 `lopTaskEnd(m, ok, how)`
   - 399 `lopLegClose(r, j)`
 
-## `src/js/core/09q-poker.js` (169 linjer)
+## `src/js/core/09q-poker.js` (172 linjer)
 
 The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas 02.12.2026 V1 C «Alle, spillkroner», V2 B «Ingen tak»)
 
@@ -3332,12 +3332,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1950 linjer)
+## `src/js/ui/phone/07-patch.js` (1955 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1938 `patch()`
+  - 1943 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3845,7 +3845,7 @@ actions
 
 - **1** fishing by hand: jig, strike on the bite, reel without snapping the line
 
-## `src/js/ui/09b-pub.js` (886 linjer)
+## `src/js/ui/09b-pub.js` (919 linjer)
 
 ---------- the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026) ----------
 
@@ -3854,17 +3854,17 @@ actions
 - **105** matrices (column-major)
 - **117** a frame
 - **166** the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
-- **182** what the game paints on the room's walls (Puben 2 P5, steg 195): «Kveldens skrøne» and the live quiz
-- **295** the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table
-- **388** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
-- **626** what can be tapped
-- **658** the panels
-- **726** the bartender: the evening's talk in the place's dialect, and a round for the crew
-- **751** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
-- **799** the notice board: Kystposten, the week's best, the trips
-- **810** the round table: the hands looking for a berth (the crew exchange)
-- **817** the top bar
-- **836** open and close
+- **186** what the game paints on the room's walls (Puben 2 P5, steg 195): «Kveldens skrøne» and the live quiz
+- **299** the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table
+- **403** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
+- **657** what can be tapped
+- **689** the panels
+- **759** the bartender: the evening's talk in the place's dialect, and a round for the crew
+- **784** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
+- **832** the notice board: Kystposten, the week's best, the trips
+- **843** the round table: the hands looking for a berth (the crew exchange)
+- **850** the top bar
+- **869** open and close
 
 ## `src/js/ui/09c-naust3d.js` (304 linjer)
 
@@ -3892,15 +3892,17 @@ actions
 - **320** the live quiz on Friday evening (Puben 2 P5, punkt 3, steg 195; 20261204140000_pub_midtpunkt.sql)
 - **430** the pub's chat (Jonas 03.12.2026: «Tenker puben må ha en fysisk chat der spillere kan snakke sammen», «Fritekst nå»;
 
-## `src/js/ui/09d-poker.js` (262 linjer)
+## `src/js/ui/09d-poker.js` (494 linjer)
 
 ---------- the card table in the pub: Texas hold'em against the bygd's card players (Puben 2 P3, steg 194; docs/planer/puben-2.md) ----------
 
 - **1** the card table in the pub: Texas hold'em against the bygd's card players (Puben 2 P3, steg 194; docs/planer/puben-2.md)
-- **53** the money
-- **74** a hand
-- **120** sitting down and getting up
-- **182** the screen: the two at the top, her cards and the buttons at the bottom (in the thumb's reach), all 48 px or more
+- **68** the money
+- **89** a hand
+- **136** sitting down and getting up
+- **201** the table with other players, in the database (Puben 2 P4, steg 196)
+- **336** the screen: the two at the top, her cards and the buttons at the bottom (in the thumb's reach), all 48 px or more
+- **394** the database's table on the screen: the others round it from her left, the pot and the board, her cards and the buttons
 
 ## `src/js/ui/10-rod-acts.js` (113 linjer)
 
