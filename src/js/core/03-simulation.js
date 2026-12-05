@@ -726,16 +726,22 @@ function denTime(H){
   for (const sp of ALLSP){ const s = SPECIES[sp], f = stockF(sp, H); T[sp] = {av:seasonal(s.av, H) * f, sf:f}; }
   DENT.H = H; DENT.T = T; return T;
 }
+// How much of a species a place has at this time of year, before the spot, the depth, the schools and the stock in it. The sea
+// (denSp) and the Fiskeguide (ui/06f-fishguide.js) ask the same, so the guide cannot promise a month the sea does not have (#358)
+function denAv(sp, q, H, T){
+  // the season and the place from the landing notes and the migrations (areaF, 03f-fiske.js), where the one table av and the skrei
+  // pulse were the same from Lindesnes to Vardø until B2 (01.11.2026); the Greenland halibut and the king crab keep their own areas
+  let av = FK_SP[sp] ? fkAvail(sp, q, T) : sp === 'taskekrabbe' ? T[sp].av * taskeAv(q.c, H, T.fk) : sp === 'sjokreps' ? T[sp].av * krepsAv(q.c, H, T.fk) : sp === 'hummer' ? T[sp].av * hummerAv(q.c, H, T.fk) : sp === 'breiflabb' ? T[sp].av * breiflabbAv(q.c, H, T.fk) : sp === 'leppefisk' ? T[sp].av * lepAv(q.c, H, T.fk) : T[sp].av;   // (the brown crab, the Norway lobster, the lobster and the anglerfish by main area from the notes, MK2, S6, S4, steg 192)
+  if (sp === 'uer' && !T.uerOpen) av *= 0.15;
+  return av;
+}
 function denSp(sp, q, H, T){
   const s = SPECIES[sp], p = q.p;
   // the fishing grounds in their season lift the good spots (03j-felt.js, Ø14 F2), and the location's mean lift is divided out, so the
   // location has the fish it had and only where in it they stand moves (Senja's six grounds had a circle of their own here until then)
   let v = s.base * (s.prod + (1 - s.prod) * q.E) * (0.6 + 0.4 * q.edge) * hotspot(sp, p, H, feltLiftP(sp, q, H, T)) / feltWl(q.c, sp, T) * 0.95;
   const day = 0.75 + 0.5 * vn(H / 24 + p.x * 0.05, 300 + ALLSP.indexOf(sp));
-  // the season and the place from the landing notes and the migrations (areaF, 03f-fiske.js), where the one table av and the skrei
-  // pulse were the same from Lindesnes to Vardø until B2 (01.11.2026); the Greenland halibut and the king crab keep their own areas
-  let av = FK_SP[sp] ? fkAvail(sp, q, T) : sp === 'taskekrabbe' ? T[sp].av * taskeAv(q.c, H, T.fk) : sp === 'sjokreps' ? T[sp].av * krepsAv(q.c, H, T.fk) : sp === 'hummer' ? T[sp].av * hummerAv(q.c, H, T.fk) : sp === 'breiflabb' ? T[sp].av * breiflabbAv(q.c, H, T.fk) : sp === 'leppefisk' ? T[sp].av * lepAv(q.c, H, T.fk) : T[sp].av;   // (the brown crab, the Norway lobster, the lobster and the anglerfish by main area from the notes, MK2, S6, S4, steg 192)
-  if (sp === 'uer' && !T.uerOpen) av *= 0.15;
+  const av = denAv(sp, q, H, T);
   if (sp === 'krabbe') v *= kingArea(p); else if (!s.shell) v *= school(sp, p, H);   // (the brown crab's place is the notes', taskeAv, MK2)
   if (s.area) v *= AREAS[s.area](p, q.d, H, q.E);
   return 1.6 * s.k * v * day * av * depthFactor(sp, q.d, tempDepthK(sp, q.c, H)) * stockAt(p, sp, H) * (q.h || 1) + tutBonus(sp, p);   // k: calibration to 2025 catches per boat in Lofoten–Tromsø

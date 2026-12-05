@@ -26,7 +26,7 @@ jobs:
           python-version: '3.11'
       - run: pip install numpy requests pyproj   # tools/map/frame.py turns the receivers into the game's frame
       - name: The game's map packs (the newest kart- release, joined with Senja's)
-        run: python3 tools/map/game.py
+        run: KYST_DTM=0 python3 tools/map/game.py  # (the detail map, 1.4 GB, is not needed here; DTM D2, steg 186)
       - name: mottak.json
         run: KYST_MOTTAK=mottak.json python3 tools/mottak/mottak.py
       - name: The release

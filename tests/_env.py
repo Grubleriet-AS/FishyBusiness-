@@ -2,6 +2,12 @@
 # and screenshots and other output land in tests/out/.
 import os, threading, functools, http.server
 
+# the browser is headless and draws with SwiftShader: a Wayland socket handed in from the host (VS Code's Dev Containers sets
+# WAYLAND_DISPLAY) makes Chromium ask Vulkan for a Wayland surface, the GPU process fails, and the page has no WebGL, so the game falls
+# back to the chart with no dock and every 3D test is red (docktest, 04.12.2026). Popped before Playwright starts its driver, which the
+# browser inherits the environment from
+os.environ.pop('WAYLAND_DISPLAY', None)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 # the game is served over HTTP from dist/ (it fetches its map data from dist/map/, which a file:// page cannot), by a server of
 # this test's own on a free port; each test gets its own origin, so its own localStorage

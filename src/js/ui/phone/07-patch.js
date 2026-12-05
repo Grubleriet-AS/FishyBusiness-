@@ -1,5 +1,30 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['pub-poker2-051226', '05.12.2026', 'Poker mot andre spillere', 'Poker against other players', [
+       ['Kortbordet i puben har fått en fjerde stol, og Ottar fra bygda sitter der.', 'The card table in the pub has a fourth chair, and Ottar from the village sits there.'],
+       ['Du kan spille Texas hold\'em mot andre spillere i samme pub. Folk fra bygda sitter på de ledige stolene og reiser seg når en spiller vil inn.', 'You can play Texas hold\'em against other players in the same pub. People from the village sit in the free chairs and get up when a player wants in.'],
+       ['Ved bordet med andre spillere har hvert trekk 30 sekunder. Svarer du ikke to ganger på rad, reiser du deg fra bordet.', 'At the table with other players each move has 30 seconds. If you do not answer twice in a row, you get up from the table.']
+    ]],
+    ['pub-midt-041226', '04.12.2026', 'Kveldens skrøne og live-quiz i puben', 'Tonight\'s tall tale and a live quiz in the pub', [
+       ['Ukas største fisk fra hver båt som har levert i havna, henger på veggen bak disken med båtnavnet. Trykk på den og skål for de andres fangst.', 'The week\'s biggest fish from each boat that has landed in the harbour hangs on the wall behind the bar with the boat\'s name. Tap it and raise a glass to the others\' catch.'],
+       ['Bartenderen lar deg spandere en runde på alle som sitter i puben. De får høre hvem som spanderte.', 'The bartender lets you buy a round for everyone sitting in the pub. They hear who bought it.'],
+       ['Hver fredag kl. 20:00 går live-quizen på tavla bak disken for alle som er i puben: fem spørsmål, ett i minuttet. Ukas quiz står som før.', 'Every Friday at 20:00 the live quiz goes on the slate behind the bar for everyone in the pub: five questions, one a minute. The week\'s quiz stays as before.'],
+       ['Klokka øverst i puben viser riktig tid.', 'The clock at the top of the pub shows the right time.']
+    ]],
+    ['pub-poker-031226', '03.12.2026', 'Kortbordet i puben', 'The card table in the pub', [
+       ['Trykk på kortspillerne i puben og sett deg ved bordet. Du kan spille Texas hold\'em mot Alf og Kåre.', 'Tap the card players in the pub and sit down at the table. You can play Texas hold\'em against Alf and Kåre.']
+    ]],
+    ['pub-folk2-031226', '03.12.2026', 'Nye folk i puben', 'New people in the pub', [
+       ['Bartenderen, stamgjestene og de andre i puben har fått de nye figurene. De puster, ser seg rundt og kikker bort på deg av og til. De andre spillerne i puben har sitt eget utseende fra garderoben.', 'The bartender, the regulars and the others in the pub have the new figures. They breathe, look around and now and then glance at you. The other players in the pub wear their own look from the wardrobe.']
+    ]],
+    ['plan-juksa-041226', '04.12.2026', 'Driftsplanen og juksa', 'The work plan and the jig', [
+       ['Driftsplanen fisker med juksautstyret du velger for den: markkroker, høyt i sjøen, makrellharp eller kveitepilk. Før gikk en plan som var laget for sei med høyt i sjøen, tilbake til markkrokene og kom hjem med torsk. Makrellharpa i planen gjelder bare med deg om bord.', 'The work plan fishes with the jig tackle you choose for it: mark hooks, high in the water, mackerel harp or halibut pilk. Before, a plan made for saithe high in the water went back to the mark hooks and came home with cod. The mackerel harp in a plan only works with you aboard.']]],
+    ['slipp-kvote-051226', '05.12.2026', 'Levende fisk over kvoten', 'Live fish over the quota', [
+       ['Levende fisk som ellers ville blitt inndratt ved levering (over kvoten eller bifangstgrensene, også når mannskapet fisker uten deg om bord), slippes ut igjen i stedet for å fylle lasterommet: all fisk på juksa, og det meste på line. Fisk som er død, landes som før. Loggen sier fra.', 'Live fish that would otherwise be confiscated at the landing (over the quota or the bycatch limits, also when the crew fish without you aboard) goes back to the sea instead of filling the hold: all fish on the jig, and most on the line. Dead fish is landed as before. The log tells you.']]],
+    ['ekko-torsk-051226', '05.12.2026', 'Torsken på ekkoloddet', 'Cod on the echo sounder', [
+       ['Når du velger torsk på CHIRP-ekkoloddet, vises den nå like tydelig som de andre artene. Før kunne et felt være blått under «Alle» og hvitt med torsk valgt, selv om det meste der var torsk.', 'When you pick cod on the CHIRP sounder, it now shows as clearly as the other species. Before, a field could be blue under «All» and white with cod picked, though most of it was cod.']]],
+    ['guide-omrade-051226', '05.12.2026', 'Fiskeguiden der du er', 'The fish guide where you are', [
+       ['Fiskeguiden viser nå sesongen der båten er, ikke for hele kysten. «Lite der du er» står på hver art det nesten ikke er av der den måneden, for eksempel sei i Vest-Finnmark om våren.', 'The fish guide now shows the season where the boat is, not for the whole coast. «Little where you are» is on every species there is next to none of there that month, such as saithe in West Finnmark in spring.']]],
     ['lyd-trebat-041226', '04.12.2026', 'Motorlyden i trebåten', 'The engine sound in the wooden boat', [
        ['Semidieselen i trebåten dunker jevnt også på telefoner som får det travelt. Før kunne motorlyden falle ut i korte stykker.', 'The wooden boat\'s semi-diesel thumps steadily also on phones that get busy. Before, the engine sound could drop out for short spells.']]],
     ['sjo-pc-041226', '04.12.2026', 'Sjøen på PC', 'The sea on PC', [
@@ -16,6 +41,24 @@
        ['Breiflabben er kommet i spillet. Den tas i breiflabbgarn med 360 mm maske, som kan stå to til fire døgn: breiflabben lever lenge i garnet. Torskegarna tar litt av den.', 'The anglerfish is in the game. It is taken in monkfish nets of 360 mm mesh, which can stand two to four days: the anglerfish lives long in the net. The cod nets take a little of it.'],
        ['Mest i Møre og på Helgeland fra juni til oktober, på Røstbanken og i Vestfjorden om høsten, og litt hele året fra Vestlandet til Skagerrak. Minstemålet er 60 cm. Nord for 62° N kan breiflabbgarn ikke settes fra 20. desember til og med 20. mai.', 'Most in Møre and Helgeland from June to October, on Røstbanken and in Vestfjorden in autumn, and a little all year from Western Norway to the Skagerrak. The minimum size is 60 cm. North of 62° N monkfish nets may not be set from 20 December to 20 May.'],
        ['Fiskeguiden har breiflabben og en side for breiflabbgarnet, ekkoloddet har breiflabben, og merket «Arter levert» har fått et trinn til.', 'The Fiskeguide has the anglerfish and a page for the monkfish net, the echo sounder has the anglerfish, and the badge «Species landed» has one more step.']]],
+    ['pub-prat-031226', '03.12.2026', 'Praten i puben', 'Chat in the pub', [
+       ['Puben har fått en prat. Trykk 💬 for å skrive til de andre i puben. Det du skriver, vises som en boble over figuren din for dem som sitter der.', 'The pub has a chat. Tap 💬 to write to the others in the pub. What you write shows as a bubble over your figure for those sitting there.'],
+       ['Trykk ⚑ ved en melding for å rapportere den eller blokkere den som skrev. Del aldri telefonnummer eller brukernavn i andre apper.', 'Tap ⚑ by a message to report it or block whoever wrote it. Never share phone numbers or handles in other apps.']
+    ]],
+    ['pub-folk-021226', '02.12.2026', 'Spillerne i puben', 'Players in the pub', [
+       ['Andre spillere som er i puben samtidig med deg, sitter nå der inne, med navnet over seg og båtnavnet under. Trykk på navnet for å hilse.', 'Other players in the pub at the same time as you now sit in there, with their name above them and their boat\'s name below. Tap the name to greet them.'],
+       ['«I kveld» viser dem som sitter i puben øverst.', '«Tonight» lists those sitting in the pub first.']
+    ]],
+    ['pub-svart-021226', '02.12.2026', 'Puben, naustet og skiltene', 'The pub, the boathouse and the signs', [
+       ['På iPhone og iPad var den øvre delen av puben og naustet svart. Nå ser du hele rommet.', 'On iPhone and iPad the upper part of the pub and the boathouse was black. Now you see the whole room.'],
+       ['Quiztavla på puben står ikke lenger speilvendt.', 'The quiz board in the pub is no longer mirrored.'],
+       ['På iPhone og iPad fikk skilt, flagg og bøyer langt unna tåkas farge. Nå ser du dem som de er.', 'On iPhone and iPad far-off signs, flags and buoys took on the colour of the fog. Now you see them as they are.']
+    ]],
+    ['innlogging-021226', '02.12.2026', 'Innloggingen', 'Signing in', [
+       ['Går innloggingen ut mens du spiller, sier spillet fra med en gang og lar deg logge inn igjen. Spillet på enheten blir med og lagres på kontoen når du er logget inn.', 'If your sign-in runs out while you play, the game says so at once and lets you sign in again. The game on the device comes along and is saved to your account once you are signed in.']
+    ]],
+    ['borte-031226', '03.12.2026', 'Tilbake etter lang tid', 'Back after a long time', [
+       ['Åpnet du spillet etter flere dager borte, kunne kartet stå stille i mange sekunder mens tida som hadde gått, ble spilt. Nå svarer skjermen hele tida, og alt som skjedde mens du var borte, kommer som før.', 'When you opened the game after several days away, the chart could stand still for many seconds while the time that had passed was played. Now the screen answers all the time, and everything that happened while you were away comes as before.']]],
     ['hummer-031226', '03.12.2026', 'Hummer i teinene', 'Lobster in the pots', [
        ['Hummeren er kommet i spillet. I sesongen og der den finnes, har Sett ut et nytt valg for krabbeteinene: «for hummer». Da får teinene fluktåpninger på 60 mm, så hummeren blir i teina. Første gang blir båten meldt på hummerfisket og får et deltakernummer.', 'The lobster is in the game. In the season and where it lives, Set has a new choice for the crab pots: «for lobster». The pots then get escape vents of 60 mm, so the lobster stays in the pot. The first time, the boat is signed up for the lobster fishery and gets a participant number.'],
        ['Sesongen er fra 1. oktober kl. 08 til 30. november fra svenskegrensa til og med Vestland, og til 31. desember lenger nord. Hummer under 90 mm ryggskjold og rognhummer slippes ut, og fra svenskegrensa til og med Agder også hummer på 115 mm eller mer.', 'The season is from 1 October 08:00 to 30 November from the Swedish border to and with Vestland, and to 31 December further north. Lobsters under 90 mm carapace and lobsters with roe are let go, and from the Swedish border to and with Agder also lobsters of 115 mm or more.'],

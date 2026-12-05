@@ -64,6 +64,16 @@ function landConf(H, q, acc){
   return {saleKg, codKg, confBy, codFF, codQ, codConf, byCod, bkOk, zConf:Z.kg, zBy:Z.by, sConf:SQ.kg, sBy:SQ.by, sOk:SQ.ok};
 }
 
+// what landConf would confiscate more of a species if one more fish of kg went in the hold now (relLive, #341). Asked with the fish in the
+// hold and in the bycatch count for a moment, so the fresh-fish allowance, the quota and every share in landConf count it as they would
+// at the landing; the hold and the count are as they were after
+function confMore(sp, kg, H, how){
+  const b = S.boat, q = quotaState(), acc = access(), byc = b.byc ? JSON.stringify(b.byc) : null;
+  const conf = () => (landConf(H, q, acc).confBy[sp] || 0) * S.hold.reduce((a, x) => a + (x.sp === sp ? x.kg : 0), 0);
+  const before = conf(); bycAdd(sp, kg, how || 'juksa'); S.hold.push({sp, cls:SPECIES[sp].ref, kg, n:1, bled:true, iced:false, hr:Math.floor(S.t / 60), fresh:100, hook:true});   // (bycAdd first, as addCatch: it clears a count left from an emptied hold)
+  try { return conf() - before; } finally { S.hold.pop(); if (byc) b.byc = JSON.parse(byc); else delete b.byc; }
+}
+
 // ---- the stage (plan 4.2): 1 the open group, 2 blad B reached, 3 a right in the company, 4 a coastal vessel, several boats or a
 // structure quota, 5 an ocean permit. Derived from what the save already holds, and from what stays (blad B, the company, the types
 // owned), so it does not fall when a boat is sold. Nothing is stored
