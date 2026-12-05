@@ -31,7 +31,7 @@ async def main():
         await tap('.gd-mon button[data-m="3"]'); apr = await rows()
         await tap('.gd-mon button[data-m="9"]'); okt = await rows()
         f = lambda L, sp: next(x for x in L if x['sp'] == sp)
-        print(ok(mar[0]['sp'] == 'torsk' and 'Skrei' in f(mar, 'torsk')['chips'] and 'Bare bifangst' in f(mar, 'uer')['chips']), 'March: the cod first with the skrei marked, redfish by-catch only', [x['sp'] for x in mar[:3]])
+        print(ok('Skrei' in f(mar, 'torsk')['chips'] and 'Bare bifangst' in f(mar, 'uer')['chips']), 'March: the skrei marked, redfish by-catch only (which comes first is the place\'s: off Hasvik below, #358)', [x['sp'] for x in mar[:3]])
         cl = [x['sp'] for x in jan if 'Fredet' in x['chips']]
         print(ok(f(jan, 'kveite')['dim'] and 'Fredet' in f(jan, 'kveite')['chips'] and 'kveite' in cl and 'leppefisk' in cl and [x['sp'] for x in jan[-len(cl):]] == cl), 'January: the halibut (and the wrasse, S5) closed, dimmed and last', [f(jan, 'kveite'), cl])
         print(ok(not f(jul, 'uer')['chips'] and 'Skrei' not in f(jul, 'torsk')['chips'] and not f(jul, 'kveite')['dim']), 'July: the redfish open, no skrei, the halibut open', f(jul, 'uer'))
@@ -48,10 +48,10 @@ async def main():
         print(ok(tb['tab'] == 'mnd' and tb['m'] in (1, None) and tb['rows'] == 16), 'a letter in the year view takes you to that month in the month view', tb)
         # 4. the species card: the cod with the skrei, the Greenland halibut with its shelf edge, the king crab with its pots; the way back
         await tap('.gd-row[data-sp=torsk]')
-        c = await pg.evaluate("""(() => { const t = document.querySelector('.ph-appv').innerText; return {cols:document.querySelectorAll('.gd-col').length, sk:document.querySelectorAll('.gd-col u.sk').length,
+        c = await pg.evaluate("""(() => { const t = document.querySelector('.ph-appv').innerText; return {cols:document.querySelectorAll('.gd-col').length, sk:document.querySelectorAll('.gd-col u.sk').length, skM:[...document.querySelectorAll('.gd-col')].map((x, i) => x.querySelector('u.sk') ? i : -1).filter(i => i >= 0),
           best:t.includes('feb–mar') || t.includes('feb'), where:t.includes('Skreien'), gear:t.includes('Juksa') && t.includes('Garn'), bait:t.includes('Reke'), price:/kr\\/kg/.test(t), rules:t.includes('Minstemål'), back:!!document.querySelector('.gd-back')}; })()""")
         print(json.dumps(c, ensure_ascii=False))
-        print(ok(c['cols'] == 12 and c['sk'] == 5 and c['best'] and c['where'] and c['gear'] and c['bait'] and c['price'] and c['rules'] and c['back']), 'the cod card: twelve bars with the skrei in five (December to April), where, gear, bait, price, rules, and a way back', c)
+        print(ok(c['cols'] == 12 and 1 <= c['sk'] <= 5 and all(i in (0, 1, 2, 3, 11) for i in c['skM']) and c['best'] and c['where'] and c['gear'] and c['bait'] and c['price'] and c['rules'] and c['back']), 'the cod card: twelve bars with the skrei only in its months (December to April, where the place\'s cod stands over its summer level, #358), where, gear, bait, price, rules, and a way back', c)
         await tap('.gd-back')
         await tap('.gd-row[data-sp=blakveite]')
         bk = await pg.evaluate("""(() => { const t = document.querySelector('.ph-appv').innerText, none = g => !!document.querySelector('.gd-g[data-g="' + g + '"] .gd-dots.none');
@@ -103,6 +103,23 @@ async def main():
         hi = lambda t: int(t.split('–')[1].split()[0]) if '–' in t else 0
         print(ok(hi(g2['garn']) <= 30 and hi(g2['line']) <= 30 and 40 <= hi(g2['pot']) <= 60), '«Best» follows what the catch pays: nets and line within about a day (not the day and a half the nets hold most), the pots two days', [g2['garn'], g2['line'], g2['pot']])
         print(ok('tredje uke' in g2['sno'] and 'Død krabbe' not in g2['sno'] and g2['jigDim']), 'a snow crab vessel: the pots tended every third week, none of the king crab\'s hours, and the jig marked as not hers', g2['sno'][:120])
+        # (#358) the season where the boat is, from the sea itself (denAv): off Hasvik (Sørøya) in April next to no saithe or pollack, and the
+        # guide says so; off Bergen the same month it has them; the cod is there in both
+        here = await pg.evaluate("""(async () => { const R = {}, p0 = {...S.boat.pos};
+          for (const [k, lat, lon] of [['hasvik', 70.47, 22.25], ['bergen', 60.40, 4.85], ['egersund', 58.42, 5.85]]){ const p = P(lat, lon); try { await mapNeed(p, 2); } catch (e){}
+            S.boat.pos = {...p}; PHONE.dact('guide', 'gdTab', {t:'mnd'}); PHONE.dact('guide', 'gdMon', {m:3}); PHONE.render();
+            const low = sp => { const r = document.querySelector('#phone .gd-row[data-sp=' + sp + ']'); return !!r && /Lite der du er/.test(r.innerText); };
+            R[k] = {sei:low('sei'), lyr:low('lyr'), torsk:low('torsk'), relSei:+GUIDE.rel('sei', 3).toFixed(2), head:(document.querySelector('#phone .gd-now small') || {}).textContent || '', top:(document.querySelector('#phone .gd-now p') || {}).textContent || ''};
+            PHONE.dact('guide', 'gdMon', {m:2}); PHONE.render(); R[k].mar = (document.querySelector('#phone .gd-row') || {dataset:{}}).dataset.sp; }
+          S.boat.pos = p0; PHONE.render(); return R; })()""")
+        print(json.dumps(here, ensure_ascii=False))
+        print(ok(here['hasvik']['sei'] and here['hasvik']['lyr'] and not here['hasvik']['torsk'] and not here['bergen']['sei'] and not here['bergen']['lyr'] and here['hasvik']['relSei'] < here['bergen']['relSei']),
+              'the guide reads the season where the boat is (#358): off Hasvik in April «Lite der du er» on the saithe and the pollack, not the cod; off Bergen neither', here)
+        print(ok(not any(x in here['egersund']['top'] for x in ('Kongekrabbe', 'Blåkveite')) and here['egersund']['top']),
+              'off Egersund in April «Mest å hente» names neither king crab nor Greenland halibut: the sea has none there (kingArea, eggaArea)', here['egersund']['top'])
+        print(ok(here['hasvik']['top'].startswith('Torsk') and 'Sei' not in here['hasvik']['top'] and 'Lyr' not in here['hasvik']['top']), '«Mest å hente» off Hasvik in April: the cod first, and none the guide says there is little of', here['hasvik']['top'])
+        print(ok(here['hasvik']['mar'] == 'torsk'), 'off Hasvik in March, in the skrei, the cod comes first', here['hasvik']['mar'])
+        print(ok('april' in here['hasvik']['head'] and len(here['hasvik']['head']) > len('april') + 3 and here['hasvik']['head'] != here['bergen']['head']), 'and it says where it is reckoned for', [here['hasvik']['head'], here['bergen']['head']])
         print(ok(not errs), 'no page errors', errs[:3])
         await b.close()
 

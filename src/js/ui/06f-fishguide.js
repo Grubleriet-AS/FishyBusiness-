@@ -44,10 +44,41 @@ const GUIDE = (() => {
   const MAK_AV = [0, 0, 0, 0, 0.05, 0.45, 0.95, 1, 0.9, 0.45, 0.05, 0];
   let TK_AV = null, KR_AV = null, HU_AV = null, BF_AV = null, LP_AV = null;   // (MK2 and S6: the brown crab's and the Norway lobster's months, the coast's shape from the notes, taskeAv and krepsAv in 03f-fiske.js)
   const avM = (sp, m) => { const s = SPECIES[sp]; return sp === 'makrell' ? MAK_AV[m] : sp === 'taskekrabbe' ? (TK_AV || (TK_AV = taskeAv('nat')))[m] : sp === 'sjokreps' ? (KR_AV || (KR_AV = krepsAv('nat')))[m] : sp === 'hummer' ? (HU_AV || (HU_AV = hummerAv('nat')))[m] : sp === 'breiflabb' ? (BF_AV || (BF_AV = breiflabbAv('nat')))[m] : sp === 'leppefisk' ? (LP_AV || (LP_AV = lepAv('nat')))[m] : s.av[m] + (sp === 'torsk' ? s.skrei[m] : 0); };
-  const bestAv = sp => Math.max(...MI.map(m => avM(sp, m)));
+  // (#358) the cod's best without the skrei: the skrei is a few places' peak, and against it the cod everywhere else read «little»
+  const bestAv = sp => Math.max(...MI.map(m => sp === 'torsk' ? SPECIES.torsk.av[m] : avM(sp, m)));
   const MI = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-  const rel = (sp, m) => avM(sp, m) / bestAv(sp);
-  const pot = (sp, m) => { const s = SPECIES[sp]; return s.k * s.base * avM(sp, m); };   // what the month gives next to the other species (calibration x base)
+  // (#358) the season where the boat is: what the sea itself has there (denAv, core/03-simulation.js; the landing notes' season and level by
+  // location since B2), the 15th of each month, the months already gone this year for the season ahead. The area, not the spot: the skrei
+  // at the location's mean spot (skreiSpot about 0.6, as fkAvail reckons it), the king crab by kingArea, the Greenland halibut by the shelf
+  // edge's area where there is water over 300 m within 20 km. Kept per position and game day; the coast's table only where the place cannot be read
+  const HERE = {k:'', S:null, v:null, nm:null, dk:'', deep:false};
+  function deepNear(p){
+    const k = Math.round(p.x / 2) + ',' + Math.round(p.y / 2); if (HERE.dk === k) return HERE.deep; let deep = false;
+    for (const r of [3, 6, 10, 15, 20]) for (let i = 0; i < 16 && !deep; i++){ try { deep = depthF({x:p.x + r * Math.cos(i * Math.PI / 8), y:p.y + r * Math.sin(i * Math.PI / 8)}) >= 300; } catch (e){} }
+    HERE.dk = k; HERE.deep = deep; return deep;
+  }
+  function hereAv(){
+    const p = S.boat && S.boat.pos; if (!p) return null;
+    const g = gDate(S.t / 60), y = g.getUTCFullYear(), now = g.getUTCMonth(), k = p.x.toFixed(2) + ',' + p.y.toFixed(2) + '|' + Math.floor(S.t / 1440);
+    if (HERE.k === k && HERE.S === S) return HERE.v;
+    HERE.k = k; HERE.S = S; HERE.v = null; HERE.nm = null;
+    let q = null; try { q = denPlace(p); } catch (e){ q = null; }
+    if (!q) return null;
+    const a = Object.assign({}, q, {skr:0.6}), king = kingArea(p), deep = deepNear(p), v = {};
+    for (let m = 0; m < 12; m++){ const H = (Date.UTC(m < now ? y + 1 : y, m, 15, 12) - EPOCH) / 36e5, T = denTime(H);
+      for (const sp of PLAYSP){ let x = denAv(sp, a, H, T); if (sp === 'krabbe') x *= king; else if (sp === 'blakveite') x *= deep ? eggaArea(p, 700, H, q.E) : 0; (v[sp] = v[sp] || [])[m] = x; } }
+    try { HERE.nm = nearestPlace(p); } catch (e){ HERE.nm = null; }
+    HERE.v = v; return v;
+  }
+  const avAt = (sp, m) => { const v = hereAv(); return v ? v[sp][m] : avM(sp, m); };
+  // against the species' best month on the coast, so a place with little of it reads low instead of «its own best month»; without a place,
+  // the coast's table against its own best, as before
+  const bestNat = sp => Math.max(...MI.map(m => avM(sp, m)));
+  const rel = (sp, m) => { const v = hereAv(); return v ? Math.min(1, v[sp][m] / bestAv(sp)) : avM(sp, m) / bestNat(sp); };
+  const pot = (sp, m) => { const s = SPECIES[sp]; return s.k * s.base * avAt(sp, m); };   // what the month gives next to the other species (calibration x base)
+  // under a fifth of the coast's best the sounder next to never shows it (05.12.2026: 2 of 304 area-months over nine areas Egersund-Varanger)
+  const LOW_HERE = 0.2;
+  const hereName = () => hereAv() && HERE.nm ? L(HERE.nm.no, HERE.nm.en) : '';
   // the rules' dates, as kveiteClosed and uerOpen: 'closed', 'part' (closes or opens within the month), 'bycatch' or 'open'
   function status(sp, m){
     if (sp === 'kveite'){ if (m <= 2) return 'closed'; if (m === 3 || m === 11) return 'part'; }
@@ -59,8 +90,9 @@ const GUIDE = (() => {
   }
   const skreiM = (sp, m) => sp === 'torsk' && SPECIES.torsk.skrei[m] >= 0.5;
   // the sea tells the Greenland halibut and the king crab by place: little where the boat is now (kingArea, eggaArea's 62° N)
-  function lowHere(sp){
+  function lowHere(sp, m){
     const p = S.boat && S.boat.pos; if (!p) return false;
+    if (hereAv() && rel(sp, m) < LOW_HERE) return true;
     if (sp === 'krabbe') return kingArea(p) < 0.1;
     if (sp === 'blakveite') return natLL(p).lat < 62;
     if (sp === 'taskekrabbe'){ const c = lokOfCell(p), v = taskeAv(c, S.t / 60); return v < 0.1; }   // (MK2: none in Troms and Finnmark)
@@ -127,7 +159,7 @@ const GUIDE = (() => {
   const baitTxt = sp => Object.keys(BAITS).map(k => [k, baitF(k, sp)]).filter(x => x[1] >= 1.1).sort((a, b) => b[1] - a[1]).map(x => L(BAITS[x[0]].no, BAITS[x[0]].en)).join(', ');
   // ----- the month view
   function row(sp, m){
-    const r = rel(sp, m), c = chip(sp, m), s = status(sp, m), low = lowHere(sp);
+    const r = rel(sp, m), c = chip(sp, m), s = status(sp, m), low = lowHere(sp, m);
     return '<button class="gd-row' + (s === 'closed' ? ' dim' : '') + '" data-pa="gdSp" data-sp="' + sp + '"><span class="gd-dot" style="background:' + COL[sp] + '"></span>' +
       '<span class="gd-nm"><b>' + L(SPECIES[sp].no, SPECIES[sp].en) + '</b><small>' + depthTxt(sp) + ' · ' + L(SHORT[sp][0], SHORT[sp][1]) + '</small></span>' +
       '<span class="gd-st"><i class="gd-bar"><u style="width:' + Math.round(r * 100) + '%"></u></i>' + (c ? '<em class="gd-chip ' + c[0] + '">' + c[1] + '</em>' : '') +
@@ -136,10 +168,10 @@ const GUIDE = (() => {
   const monthBar = m => '<div class="gd-mon">' + MI.map(i => '<button class="' + (i === m ? 'on' : '') + (i === nowM() ? ' now' : '') + '" data-pa="gdMon" data-m="' + i + '">' + mshort(i) + '</button>').join('') + '</div>';
   function monthView(){
     const m = month(), order = PLAYSP.slice().sort((a, b) => (status(a, m) === 'closed') - (status(b, m) === 'closed') || pot(b, m) - pot(a, m));
-    return monthBar(m) + '<div class="ph-card gd-now"><small>' + (m === nowM() ? L('Nå', 'Now') + ' · ' : '') + mname(m) + '</small><h4>' + L('Mest å hente', 'Most to be had') + '</h4>' +
-      '<p>' + order.filter(sp => status(sp, m) !== 'closed').slice(0, 3).map(sp => '<b style="color:' + COL[sp] + '">' + L(SPECIES[sp].no, SPECIES[sp].en) + '</b>').join(' · ') + '</p></div>' +
+    return monthBar(m) + '<div class="ph-card gd-now"><small>' + (m === nowM() ? L('Nå', 'Now') + ' · ' : '') + mname(m) + (hereName() ? ' · ' + hereName() : '') + '</small><h4>' + L('Mest å hente', 'Most to be had') + '</h4>' +
+      '<p>' + order.filter(sp => status(sp, m) !== 'closed' && !lowHere(sp, m)).slice(0, 3).map(sp => '<b style="color:' + COL[sp] + '">' + L(SPECIES[sp].no, SPECIES[sp].en) + '</b>').join(' · ') + '</p></div>' +
       order.map(sp => row(sp, m)).join('') +
-      '<p class="ph-note">' + L('Linja viser hvor mye fisk det er denne måneden mot artens beste måned. Rekkefølgen viser hva som gir mest å hente akkurat da. Trykk på en art for hvor, hvordan og hva den betaler.', 'The line shows how much fish there is this month against the species\' best month. The order shows what gives the most just then. Tap a species for where, how and what it pays.') + '</p>';
+      '<p class="ph-note">' + L('Linja viser hvor mye fisk det er der du er denne måneden, mot artens beste måned langs kysten. Rekkefølgen viser hva som gir mest å hente akkurat da. Trykk på en art for hvor, hvordan og hva den betaler.', 'The line shows how much fish there is where you are this month, against the species\' best month on the coast. The order shows what gives the most just then. Tap a species for where, how and what it pays.') + '</p>';
   }
   // ----- the year view
   function yearView(){
@@ -147,7 +179,7 @@ const GUIDE = (() => {
     return '<div class="ph-card gd-yr"><div class="gd-yrow gd-yh"><span></span>' + MI.map(i => '<button class="' + (i === m ? 'on' : '') + (i === nowM() ? ' now' : '') + '" data-pa="gdMonY" data-m="' + i + '">' + mshort(i).slice(0, 1).toUpperCase() + '</button>').join('') + '</div>' +
       PLAYSP.map(sp => '<button class="gd-yrow" data-pa="gdSp" data-sp="' + sp + '"><span class="gd-sp"><span class="gd-dot" style="background:' + COL[sp] + '"></span>' + L(SPECIES[sp].no, SPECIES[sp].en) + '</span>' +
         MI.map(i => '<i class="' + (i === m ? 'on' : '') + (status(sp, i) === 'closed' ? ' cl' : status(sp, i) === 'bycatch' ? ' by' : '') + '" style="background:' + (status(sp, i) === 'closed' ? '' : 'rgba(30,140,110,' + (0.08 + 0.92 * rel(sp, i)).toFixed(2) + ')') + '"></i>').join('') + '</button>').join('') + '</div>' +
-      '<p class="ph-note">' + L('Mørkere farge: mer fisk den måneden, mot artens beste. Stripet: fredet. Prikkete: bare bifangst. Trykk på en bokstav for å se en annen måned, eller på en art for å lese om den.', 'Darker: more fish that month against the species\' best. Striped: closed. Dotted: by-catch only. Tap a letter to see another month, or a species to read about it.') + '</p>';
+      '<p class="ph-note">' + L('Der du er' + (hereName() ? ' (' + hereName() + ')' : '') + '. Mørkere farge: mer fisk den måneden, mot artens beste langs kysten. Stripet: fredet. Prikkete: bare bifangst. Trykk på en bokstav for å se en annen måned, eller på en art for å lese om den.', 'Where you are' + (hereName() ? ' (' + hereName() + ')' : '') + '. Darker: more fish that month against the species\' best on the coast. Striped: closed. Dotted: by-catch only. Tap a letter to see another month, or a species to read about it.') + '</p>';
   }
   // ----- the species card
   // the minimum size (høstingsforskriften § 47, MIN47 in core/02-species-gear.js, steg 59): where the boat is, in cm and kg, and the rule's zones
@@ -172,19 +204,22 @@ const GUIDE = (() => {
     return '<div class="ph-kv"><span>' + (p ? L('Minstemål her', 'Minimum size here') : L('Minstemål', 'Minimum size')) + '</span><span>' + cm + ' cm · ' + fmt(kg, 1) + ' kg</span></div>' +
       '<p class="ph-note">' + (z.length ? z.join('; ') + '. ' : '') + note + '</p>'; }
   function card(sp){
-    const s = SPECIES[sp], m = month(), r = rel(sp, m), c = chip(sp, m), mx = bestAv(sp), pm = s.pm;
-    const bars = MI.map(i => { const a = (sp === 'torsk' ? s.av[i] : avM(sp, i)) / mx, k = sp === 'torsk' ? s.skrei[i] / mx : 0, cl = status(sp, i) === 'closed';
+    const s = SPECIES[sp], m = month(), r = rel(sp, m), c = chip(sp, m), pm = s.pm;
+    // the bars where the boat is, against its own best month or the coast's, whichever is higher; the cod's skrei is what stands over the
+    // place's summer level in the skrei months, as fkAvail shares it
+    const loc = i => avAt(sp, i), top = Math.max(bestAv(sp), ...MI.map(loc)), base = sp === 'torsk' ? Math.min(...[5, 6, 7, 8].map(loc)) : Infinity;
+    const bars = MI.map(i => { const t = loc(i), k = sp === 'torsk' && s.skrei[i] > 0 ? Math.max(0, t - base) / top : 0, a = t / top - k, cl = status(sp, i) === 'closed';
       return '<button class="gd-col' + (cl ? ' cl' : '') + (i === m ? ' on' : '') + '" data-pa="gdMon" data-m="' + i + '"><u style="height:' + Math.round(a * 100) + '%"></u>' + (k ? '<u class="sk" style="height:' + Math.round(k * 100) + '%"></u>' : '') + '</button>'; }).join('');
     const best = monthsTxt(sp, 0.75), good = monthsTxt(sp, 0.5), pb = pm.indexOf(Math.max(...pm)), pw = pm.indexOf(Math.min(...pm));
     const exp = depthOf(sp)[0] >= 100 || s.area || s.ocean || s.shell ? '' : s.prod <= 0.4 ? L('Helst på ytre, åpne felt. Lite i skjermede fjorder.', 'Mostly on the outer, open grounds. Little in sheltered fjords.') :
       s.prod <= 0.62 ? L('Best ute på åpen kyst og på bankene, men finnes også lenger inne.', 'Best out on the open coast and the banks, but also found further in.') : L('Finnes også i de mer skjermede farvannene.', 'Also found in the more sheltered waters.');
-    const bt = baitTxt(sp), low = lowHere(sp);
+    const bt = baitTxt(sp), low = lowHere(sp, m);
     return '<button class="gd-back" data-pa="gdBack">‹ ' + (st.tab === 'red' && st.g ? L('Tilbake til redskapet', 'Back to the gear') : L('Alle arter', 'All species')) + '</button>' +
       '<div class="ph-card gd-h" style="border-left:4px solid ' + COL[sp] + '"><h4>' + L(s.no, s.en) + '</h4><p>' + mname(m) + ': <b>' + verdict(r) + '</b>' + (c ? ' <em class="gd-chip ' + c[0] + '">' + c[1] + '</em>' : '') +
         (low ? ' <em class="gd-chip w">' + L('Lite der du er', 'Little where you are') + '</em>' : '') + '</p></div>' +
       '<div class="ph-card"><h4>' + L('Når', 'When') + '</h4><div class="gd-bars">' + bars + '</div><div class="gd-bl">' + MI.map(i => '<span class="' + (i === m ? 'on' : '') + '">' + mshort(i).slice(0, 1).toUpperCase() + '</span>').join('') + '</div>' +
         '<div class="ph-kv"><span>' + L('Best', 'Best') + '</span><span>' + best + '</span></div>' + (good && good !== best ? '<div class="ph-kv"><span>' + L('Bra', 'Good') + '</span><span>' + good + '</span></div>' : '') +
-        '<p class="ph-note">' + L('Trykk på en søyle for å se den måneden.', 'Tap a bar to see that month.') + (sp === 'torsk' ? ' ' + L('Blå del: skreien.', 'Blue part: the skrei.') : '') + '</p></div>' +
+        '<p class="ph-note">' + L('Søylene gjelder der du er', 'The bars are for where you are') + (hereName() ? ' (' + hereName() + ')' : '') + '. ' + L('Trykk på en søyle for å se den måneden.', 'Tap a bar to see that month.') + (sp === 'torsk' ? ' ' + L('Blå del: skreien.', 'Blue part: the skrei.') : '') + '</p></div>' +
       '<div class="ph-card"><h4>' + L('Hvor', 'Where') + '</h4><div class="ph-kv"><span>' + L('Dyp', 'Depth') + '</span><span>' + depthTxt(sp) + (s.area ? '' : ', ' + L('mest rundt', 'mostly around') + ' ' + nice(s.dep[0]) + ' m') + '</span></div>' +
         '<p>' + L(WHERE[sp][0], WHERE[sp][1]) + '</p>' + (exp ? '<p>' + exp + '</p>' : '') +
         (s.shell || s.ocean ? '' : '<p>' + L('Der bunnen faller bratt (kantene) er det mer fisk enn på flat bunn.', 'Where the bottom falls steeply (the edges) there is more fish than on flat ground.') + '</p>') +

@@ -214,7 +214,7 @@ Placeholder prices (NOK/kg, grade A) – to be tuned
   - 618 `reqFill(eq, type)`
   - 636 `lsaOf(V)`
 
-## `src/js/core/03-simulation.js` (1678 linjer)
+## `src/js/core/03-simulation.js` (1684 linjer)
 
 fleet: each vessel keeps its own state; the company holds the rest. The simulation steps through the vessels one at a
 
@@ -335,138 +335,139 @@ fleet: each vessel keeps its own state; the company holds the rest. The simulati
   - 708 `inBasin(p)`
   - 716 `harbourNote()`
   - 721 `denTime(H)`
-  - 729 `denSp(sp, q, H, T)`
-  - 743 `density(sp, p, H)`
-  - 750 `eggaArea(p, d, H, E)`
-  - 781 `tutBonus(sp, p)`
-  - 793 `stockIdx(p)`
-  - 795 `stockW(p)`
-  - 800 `stockFill(v)`
-  - 805 `stockAt(p, sp, H)`
-  - 819 `takeStock(p, kg, sp, npc)`
-- **828** the shared world V2 (05.10.2026; ui/10h-world.js, supabase/migrations/20261006000000_world_v2.sql): one sea, one quota and one
-  - 834 `wq()`
-  - 835 `wshOpen(y)`
-  - 836 `wshSat(pid, sp, H)`
-  - 837 `wshTake(k, kg)`
-  - 840 `wshLand(port, H, acc, kgSp, codQ, krSp)`
-  - 849 `initStock()`
-  - 850 `stockHour(H)`
-  - 881 `depthFit(sp, d, k = 1)`
-  - 882 `depthFloor(sp, d, k = 1)`
-  - 883 `depthFactor(sp, d, k = 1)`
-  - 888 `depthF(p)`
-  - 894 `depthHas(p)`
-  - 903 `deepAt(p)`
-  - 908 `offDepth(p)`
-  - 911 `tileDepth(p, d)`
-  - 918 `depthWater(p)`
-  - 930 `depthAt(p)`
-  - 931 `depthModel(p)`
-  - 932 `grade(f)`
-- **933** How the catch keeps (D3 of the operations plan, Jonas 23.10.2026, svar 15a: calibrated against the sources)
-  - 943 `keepDay(f)`
-  - 944 `keepF(day)`
-  - 947 `keepK(x, rrs)`
-  - 949 `keepHours(f, f2, k)`
-  - 951 `supplyFactor(H)`
-  - 958 `weekOfH(H)`
-  - 959 `weekDev(sp, H)`
-  - 965 `marketPrice(sp, H, fz)`
-  - 967 `clsPrice(port, sp, c, H, hook, fz)`
-  - 973 `price(port, sp, H)`
-  - 975 `avgPrice(sp, H, days)`
-- **976** quotas north of 62° N: the regulation and the year's figures are in 03d-quota.js
-  - 977 `doyH(H)`
-  - 978 `yearH(H)`
-  - 979 `quotaState()`
-  - 999 `licValue(l, H)`
-- **1016** the books (Økonomi 2, Ø1, 27.10.2026, docs/planer/okonomi/02-design.md)
-  - 1038 `bookMigrate()`
-  - 1046 `bookAll(parts, no, en, vid)`
-  - 1060 `bookResult(y)`
-- **1062** the bank's accounts (Økonomi 2, Ø3, 27.10.2026; Jonas: «Automatisk skatteavsetning, rente på sparekonto, kassakreditt med
-  - 1075 `bankS()`
-  - 1086 `bankMove(k, kr0, no, en)`
-  - 1089 `bankAfterIncome(inKr)`
-  - 1097 `taxPay(kr0, no, en)`
-  - 1100 `bankRelease()`
-  - 1104 `bankDay(H)`
-  - 1138 `taxOf(P, form, days, skj = 0, carry = 0)`
-  - 1148 `saldoOf(v)`
-  - 1157 `companyWorth()`
-  - 1175 `skjOf(frac, ri = 1)`
-  - 1179 `txInit(H, adv)`
-  - 1181 `yearFrac(H)`
-  - 1183 `txProfit(H)`
-  - 1186 `txNow(H = S.t / 60)`
-  - 1192 `taxOwed(H = S.t / 60)`
-  - 1197 `enkAdv(H)`
-  - 1203 `taxPlan(H = S.t / 60)`
-  - 1216 `asBase(y)`
-  - 1220 `txClose(H)`
-  - 1236 `taxDayMark(H)`
-  - 1242 `taxFix(H)`
-  - 1259 `taxTick(H)`
-  - 1297 `foundAS()`
-  - 1310 `mvaCheck(total)`
-  - 1319 `trekkOf(total, len)`
-  - 1324 `fmInit()`
-  - 1326 `fmLand(total)`
-  - 1340 `saveWorth(o)`
-  - 1347 `takeLoan(amount, months, k)`
-  - 1351 `payDown(x)`
-  - 1357 `deal(price, ti, inn)`
-  - 1367 `finance(x, months)`
-- **1370** an admin's correction: a vessel bought by trade-in, taken back (26.11.2026, Jonas: «Gi han tilbake båten og pengene som om kjøpet
-  - 1381 `undoBuyKr(to, from)`
-- **1393** an admin's correction after a save was written in from outside the game (30.11.2026; Jonas, about an account that wrote
-  - 1400 `resetWhy(d)`
-  - 1405 `resetApply(d)`
-  - 1427 `undoBuyWhy(d)`
-  - 1441 `undoBuyApply(d)`
-  - 1474 `lenGroup()`
-  - 1475 `codLimits(H)`
-  - 1480 `codOpen(H)`
-  - 1481 `codLimitNow(H)`
-- **1482** haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub.
-  - 1518 `haillBoost()`
-  - 1519 `haillLeft()`
-  - 1520 `haillStage()`
-  - 1522 `haillF()`
-  - 1523 `luck(sp)`
-  - 1527 `haillCap()`
-  - 1536 `haillInit()`
-  - 1544 `haillFromSrv(loc, srv, wait)`
-  - 1551 `srvToT(m, srvNow, t, world)`
-  - 1552 `tToSrv(m, srvNow, t, world)`
-  - 1555 `boostSrv(list, stack, now)`
-  - 1557 `haillMirror(list, used)`
-  - 1561 `haillStock(inv, srv, used)`
-  - 1566 `giveHaill(type, how, id)`
-  - 1571 `useHaill(type)`
-  - 1585 `pubEvening(H)`
-  - 1586 `pubOpen(H)`
-  - 1589 `capHold()`
-  - 1591 `cargoRoom()`
-  - 1593 `cargoMin(kg)`
-- **1594** the daily login bonus: each real calendar day you open the game adds a point to a bonus on the fish price; each day
-  - 1597 `streakState()`
-  - 1598 `streakPct()`
-  - 1599 `streakTouch()`
-- **1610** cold: effective temperature from air temperature and wind, plus wet from rain, snow and spray. Cold, wet hands fish worse;
-  - 1614 `effTemp(H)`
-  - 1615 `coldPen(H, hs)`
-- **1622** orders from buyers and customers: species, amount, quality, deadline and a price premium; reputation builds with each buyer
-  - 1637 `gradeOk(g, q)`
-  - 1638 `ordState()`
-  - 1641 `custNear(c)`
-  - 1646 `repOf(id)`
-  - 1648 `bkOrderable(H)`
-  - 1650 `bkPlant(id)`
-  - 1651 `custSp(c)`
-  - 1652 `spCatchable(sp, H)`
-  - 1654 `ordersTick(H)`
+  - 731 `denAv(sp, q, H, T)`
+  - 738 `denSp(sp, q, H, T)`
+  - 749 `density(sp, p, H)`
+  - 756 `eggaArea(p, d, H, E)`
+  - 787 `tutBonus(sp, p)`
+  - 799 `stockIdx(p)`
+  - 801 `stockW(p)`
+  - 806 `stockFill(v)`
+  - 811 `stockAt(p, sp, H)`
+  - 825 `takeStock(p, kg, sp, npc)`
+- **834** the shared world V2 (05.10.2026; ui/10h-world.js, supabase/migrations/20261006000000_world_v2.sql): one sea, one quota and one
+  - 840 `wq()`
+  - 841 `wshOpen(y)`
+  - 842 `wshSat(pid, sp, H)`
+  - 843 `wshTake(k, kg)`
+  - 846 `wshLand(port, H, acc, kgSp, codQ, krSp)`
+  - 855 `initStock()`
+  - 856 `stockHour(H)`
+  - 887 `depthFit(sp, d, k = 1)`
+  - 888 `depthFloor(sp, d, k = 1)`
+  - 889 `depthFactor(sp, d, k = 1)`
+  - 894 `depthF(p)`
+  - 900 `depthHas(p)`
+  - 909 `deepAt(p)`
+  - 914 `offDepth(p)`
+  - 917 `tileDepth(p, d)`
+  - 924 `depthWater(p)`
+  - 936 `depthAt(p)`
+  - 937 `depthModel(p)`
+  - 938 `grade(f)`
+- **939** How the catch keeps (D3 of the operations plan, Jonas 23.10.2026, svar 15a: calibrated against the sources)
+  - 949 `keepDay(f)`
+  - 950 `keepF(day)`
+  - 953 `keepK(x, rrs)`
+  - 955 `keepHours(f, f2, k)`
+  - 957 `supplyFactor(H)`
+  - 964 `weekOfH(H)`
+  - 965 `weekDev(sp, H)`
+  - 971 `marketPrice(sp, H, fz)`
+  - 973 `clsPrice(port, sp, c, H, hook, fz)`
+  - 979 `price(port, sp, H)`
+  - 981 `avgPrice(sp, H, days)`
+- **982** quotas north of 62° N: the regulation and the year's figures are in 03d-quota.js
+  - 983 `doyH(H)`
+  - 984 `yearH(H)`
+  - 985 `quotaState()`
+  - 1005 `licValue(l, H)`
+- **1022** the books (Økonomi 2, Ø1, 27.10.2026, docs/planer/okonomi/02-design.md)
+  - 1044 `bookMigrate()`
+  - 1052 `bookAll(parts, no, en, vid)`
+  - 1066 `bookResult(y)`
+- **1068** the bank's accounts (Økonomi 2, Ø3, 27.10.2026; Jonas: «Automatisk skatteavsetning, rente på sparekonto, kassakreditt med
+  - 1081 `bankS()`
+  - 1092 `bankMove(k, kr0, no, en)`
+  - 1095 `bankAfterIncome(inKr)`
+  - 1103 `taxPay(kr0, no, en)`
+  - 1106 `bankRelease()`
+  - 1110 `bankDay(H)`
+  - 1144 `taxOf(P, form, days, skj = 0, carry = 0)`
+  - 1154 `saldoOf(v)`
+  - 1163 `companyWorth()`
+  - 1181 `skjOf(frac, ri = 1)`
+  - 1185 `txInit(H, adv)`
+  - 1187 `yearFrac(H)`
+  - 1189 `txProfit(H)`
+  - 1192 `txNow(H = S.t / 60)`
+  - 1198 `taxOwed(H = S.t / 60)`
+  - 1203 `enkAdv(H)`
+  - 1209 `taxPlan(H = S.t / 60)`
+  - 1222 `asBase(y)`
+  - 1226 `txClose(H)`
+  - 1242 `taxDayMark(H)`
+  - 1248 `taxFix(H)`
+  - 1265 `taxTick(H)`
+  - 1303 `foundAS()`
+  - 1316 `mvaCheck(total)`
+  - 1325 `trekkOf(total, len)`
+  - 1330 `fmInit()`
+  - 1332 `fmLand(total)`
+  - 1346 `saveWorth(o)`
+  - 1353 `takeLoan(amount, months, k)`
+  - 1357 `payDown(x)`
+  - 1363 `deal(price, ti, inn)`
+  - 1373 `finance(x, months)`
+- **1376** an admin's correction: a vessel bought by trade-in, taken back (26.11.2026, Jonas: «Gi han tilbake båten og pengene som om kjøpet
+  - 1387 `undoBuyKr(to, from)`
+- **1399** an admin's correction after a save was written in from outside the game (30.11.2026; Jonas, about an account that wrote
+  - 1406 `resetWhy(d)`
+  - 1411 `resetApply(d)`
+  - 1433 `undoBuyWhy(d)`
+  - 1447 `undoBuyApply(d)`
+  - 1480 `lenGroup()`
+  - 1481 `codLimits(H)`
+  - 1486 `codOpen(H)`
+  - 1487 `codLimitNow(H)`
+- **1488** haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub.
+  - 1524 `haillBoost()`
+  - 1525 `haillLeft()`
+  - 1526 `haillStage()`
+  - 1528 `haillF()`
+  - 1529 `luck(sp)`
+  - 1533 `haillCap()`
+  - 1542 `haillInit()`
+  - 1550 `haillFromSrv(loc, srv, wait)`
+  - 1557 `srvToT(m, srvNow, t, world)`
+  - 1558 `tToSrv(m, srvNow, t, world)`
+  - 1561 `boostSrv(list, stack, now)`
+  - 1563 `haillMirror(list, used)`
+  - 1567 `haillStock(inv, srv, used)`
+  - 1572 `giveHaill(type, how, id)`
+  - 1577 `useHaill(type)`
+  - 1591 `pubEvening(H)`
+  - 1592 `pubOpen(H)`
+  - 1595 `capHold()`
+  - 1597 `cargoRoom()`
+  - 1599 `cargoMin(kg)`
+- **1600** the daily login bonus: each real calendar day you open the game adds a point to a bonus on the fish price; each day
+  - 1603 `streakState()`
+  - 1604 `streakPct()`
+  - 1605 `streakTouch()`
+- **1616** cold: effective temperature from air temperature and wind, plus wet from rain, snow and spray. Cold, wet hands fish worse;
+  - 1620 `effTemp(H)`
+  - 1621 `coldPen(H, hs)`
+- **1628** orders from buyers and customers: species, amount, quality, deadline and a price premium; reputation builds with each buyer
+  - 1643 `gradeOk(g, q)`
+  - 1644 `ordState()`
+  - 1647 `custNear(c)`
+  - 1652 `repOf(id)`
+  - 1654 `bkOrderable(H)`
+  - 1656 `bkPlant(id)`
+  - 1657 `custSp(c)`
+  - 1658 `spCatchable(sp, H)`
+  - 1660 `ordersTick(H)`
 
 ## `src/js/core/03b-sea.js` (313 linjer)
 
@@ -3357,12 +3358,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1982 linjer)
+## `src/js/ui/phone/07-patch.js` (1984 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1970 `patch()`
+  - 1972 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3710,16 +3711,16 @@ Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
 - **1** Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
-## `src/js/ui/06f-fishguide.js` (347 linjer)
+## `src/js/ui/06f-fishguide.js` (382 linjer)
 
 the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
 
 - **1** the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
-- **96** the gear (20.10.2026: read from the model, as it fishes): how much each takes of the species against the plain jig (1). The jig
-- **128** the month view
-- **144** the year view
-- **152** the species card
-- **208** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
+- **128** the gear (20.10.2026: read from the model, as it fishes): how much each takes of the species against the plain jig (1). The jig
+- **160** the month view
+- **176** the year view
+- **184** the species card
+- **243** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
 
 ## `src/js/ui/07-guide.js` (452 linjer)
 

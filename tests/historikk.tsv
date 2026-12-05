@@ -7575,3 +7575,24 @@
 2026-12-05 01:24	HEAD	794ad9ad	tut	FEIL	428	lite	alene	FEIL staaende: kaia sier hva sløying om bord gir ved første levering
 2026-12-05 01:26	fix/slipp-over-kvoten	db46f2f6+	geartest	OK	22	lite	alene	
 2026-12-05 10:42	fix/ekkolodd-torsk	794ad9ad+	docktest	OK	55	lite	alene	
+2026-12-05 11:09	fix/fiskeguide-omrade	794ad9ad+	autolinetest	OK	6	lite	samtidig	
+2026-12-05 11:09	fix/fiskeguide-omrade	794ad9ad+	tutfull	OK	3	lite	samtidig	
+2026-12-05 11:09	fix/fiskeguide-omrade	794ad9ad+	skattetest	OK	4	lite	samtidig	
+2026-12-05 11:09	fix/fiskeguide-omrade	794ad9ad+	lotttest	OK	5	lite	samtidig	
+2026-12-05 11:09	fix/fiskeguide-omrade	794ad9ad+	boktest	OK	6	lite	samtidig	
+2026-12-05 11:09	fix/fiskeguide-omrade	794ad9ad+	keeptest	OK	6	lite	samtidig	
+2026-12-05 11:09	fix/fiskeguide-omrade	794ad9ad+	decktest	OK	7	lite	samtidig	
+2026-12-05 11:09	fix/fiskeguide-omrade	794ad9ad+	simday	LES	7	lite	samtidig	
+2026-12-05 11:09	fix/fiskeguide-omrade	794ad9ad+	calib	LES	7	lite	samtidig	
+2026-12-05 11:09	fix/fiskeguide-omrade	794ad9ad+	vesseltest	OK	10	lite	samtidig	
+2026-12-05 11:09	fix/fiskeguide-omrade	794ad9ad+	fuelcal	OK	7	lite	samtidig	
+2026-12-05 11:10	fix/fiskeguide-omrade	794ad9ad+	tidetest	OK	15	lite	samtidig	
+2026-12-05 11:10	fix/fiskeguide-omrade	794ad9ad+	climtest	OK	8	lite	samtidig	
+2026-12-05 11:10	fix/fiskeguide-omrade	794ad9ad+	bktest	OK	3	lite	samtidig	
+2026-12-05 11:10	fix/fiskeguide-omrade	794ad9ad+	yardupgtest	FEIL	6	lite	samtidig	FEIL the Trim app promises the top speed each trim gives, on the speed sjark with propeller 3 and engine 2 [[], [52.7, 52.7, 52.7, 52.7, 41.7, 47.2, 52.7]]
+2026-12-05 11:10	fix/fiskeguide-omrade	794ad9ad+	kvfulltest	OK	12	lite	samtidig	
+2026-12-05 11:11	fix/fiskeguide-omrade	794ad9ad+	bwtest	OK	69	lite	samtidig	
+2026-12-05 11:11	fix/fiskeguide-omrade	794ad9ad+	guidetest	OK	5	lite	samtidig	
+2026-12-05 11:14	fix/fiskeguide-omrade	794ad9ad+	unittest	OK	177	3d	alene	
+2026-12-05 11:15	fix/fiskeguide-omrade	794ad9ad+	heattest	OK	100	3d	alene	
+2026-12-05 11:18	fix/fiskeguide-omrade	794ad9ad+	docktest	OK	54	lite	alene	
