@@ -3352,12 +3352,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1974 linjer)
+## `src/js/ui/phone/07-patch.js` (1976 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1962 `patch()`
+  - 1964 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3802,7 +3802,7 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **63** the little renderer
 
-## `src/js/ui/08-actions.js` (534 linjer)
+## `src/js/ui/08-actions.js` (535 linjer)
 
 actions
 
@@ -3823,18 +3823,18 @@ actions
   - 348 `awayEnd()`
   - 349 `showAway(A)`
 - **411** time
-  - 420 `playMinutes(n, away, ms)`
-  - 424 `catchUp(realMs, ms)`
-  - 436 `tick()`
-  - 473 `deliverOrder()`
-- **483** chrome
-  - 484 `applyLang()`
-- **497** screens: full-screen 3D, or the chart plotter for route planning
-  - 498 `setBodyView(v3d)`
-  - 504 `openPlotter()`
-  - 509 `plotSetRender()`
-  - 513 `plotSetOpen(on)`
-  - 526 `kinoUi()`
+  - 421 `playMinutes(n, away, ms)`
+  - 425 `catchUp(realMs, ms)`
+  - 437 `tick()`
+  - 474 `deliverOrder()`
+- **484** chrome
+  - 485 `applyLang()`
+- **498** screens: full-screen 3D, or the chart plotter for route planning
+  - 499 `setBodyView(v3d)`
+  - 505 `openPlotter()`
+  - 510 `plotSetRender()`
+  - 514 `plotSetOpen(on)`
+  - 527 `kinoUi()`
 
 ## `src/js/ui/08b-letter.js` (127 linjer)
 
@@ -4325,7 +4325,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 87 `fixBackNow()`
   - 92 `fixClaim()`
 
-## `src/js/ui/11-boot.js` (472 linjer)
+## `src/js/ui/11-boot.js` (474 linjer)
 
 ---------- boot ----------
 
@@ -4360,7 +4360,7 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
   - 216 `bootMapLoad()`
   - 247 `chart0Load()`
   - 248 `bootGame()`
-  - 454 `bootFail(e)`
+  - 456 `bootFail(e)`
 
 ## `src/js/ui/11b-watchdog.js` (91 linjer)
 
