@@ -281,7 +281,7 @@ function planDay(o, H0, st){
   if (watch){ const w = plan2Watch(t), R = plan2Roles(st); steps.push({t, k:'vakt', w:w.w, who:w.w === 'A' ? R.A : R.B, until:w.until}); }
   const go = (q, port) => { const h = legH(at, atPort, q, port); t += h; at = q; atPort = port || null; return h; };
   // bait for the pots (two rounds, for those aboard and in the sea); short for a re-set today, she goes to the plant first
-  const potsSea = kind === 'teine' ? st.sets.filter(x => x.kind === 'teine').reduce((a, x) => a + x.n, 0) : 0, baitRound = kind === 'teine' ? (st.aboard.teine + potsSea) * GPRICE.potBait : 0;
+  const potsSea = kind === 'teine' ? st.sets.filter(x => x.kind === 'teine' && !isLepSet(x)).reduce((a, x) => a + x.n, 0) : 0, baitRound = kind === 'teine' ? (st.aboard.teine + potsSea) * GPRICE.potBait : 0;
   const dueSoon = kind === 'teine' ? st.sets.filter(x => x.kind === 'teine' && (() => { const q = o.places.find(y => y.id === x.fid); return q && x.tSet / 60 + q.soak <= H0 + dayMax; })()).reduce((a, x) => a + x.n, 0) : 0;
   if (kind === 'teine' && dueSoon > 0 && st.aboard.bait < dueSoon * GPRICE.potBait - 1e-6 && plan2P(o, 'M') && !watch){ go(plan2P(o, 'M'), o.M); steps.push({t, k:'agn', port:o.M, kg:Math.ceil(baitRound * 2 - st.aboard.bait)}); t += DRP2.stockH; st = Object.assign({}, st, {aboard:Object.assign({}, st.aboard, {bait:baitRound * 2})}); }
   // Driftsplan 3 (DP3-2, 06k-plan3.js): the search with the echo sounder in the ring before the gear goes out, when a field has never been

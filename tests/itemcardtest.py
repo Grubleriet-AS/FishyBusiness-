@@ -42,7 +42,7 @@ async def main():
         check(all(c['img'] for c in cs), 'hvert kort har det malte bildet fra arket (pic-items)', [c['k'] for c in cs if not c['img']])
         check(all(c['more'] for c in cs), 'hvert kort har «Mer» til Håndboka', [c['k'] for c in cs if not c['more']])
         net = next(c for c in cs if c['k'] == 'net')
-        check(net['btns'] == 6 and '156 mm' in net['fx'], 'garnkortet har de seks garnvalgene og maskeviddene i linja', net)
+        check(net['btns'] == 7 and '156 mm' in net['fx'], 'garnkortet har de sju garnvalgene (breiflabbgarnet fra steg 192) og maskeviddene i linja', net)
         txt = await pg.evaluate("document.getElementById('drawerBody').textContent")
         check('foreløpig' not in txt and 'Minste lovlige maskevidde' not in txt, 'ingen «prisene er foreløpige» og ingen leksikontekst i butikken', [w for w in ['foreløpig', 'Minste lovlige maskevidde'] if w in txt])
 

@@ -435,6 +435,11 @@ mapOnReady(() => { setInterval(tick, 200); const go3d = () => { const lt = docum
   if (lt || document.getElementById('startPick')){ if (B3D.ltAt && performance.now() - B3D.ltAt > 2500 && G3.prep) G3.prep(); setTimeout(go3d, 400); } else G3.show(true, true); }; go3d(); });
 // the simulation's data are in (bootMap), so the clock may run, and the time away is played
 SIMREADY = true; CONT_D = null; renderBase(); panelDirty = true;
+// the fish the gear took while the game was closed is reported to the shared world like any other (WSH.rec, core takeStock): the cloud is
+// known since cloudGate, and worldStart, which also sets it, comes only after the game is built. Before 03.12.2026 the time away was
+// played with it off, so a player who set nets, closed the game and came back to haul landed fish the server never heard was caught, and
+// the cheat check (cheat_land, why: catch) marked him (tests/fangstboot.py)
+if (typeof CLOUD !== 'undefined' && CLOUD.on) WSH.rec = true;
 // (in bits of 250 ms, as the tick does, klynge:38184905: two weeks away played in one stretch here held a phone's page 14.5 s at the
 // start, «Heng: spillet sto stille · kart»; what is left waits in CATCH_LEFT and the tick plays it, tests/hengboot.py)
 if (AWAY){ catchUp(AWAY + Date.now() - BOOT_T, 250); AWAY = 0; refreshAll(); } lastWall = Date.now();

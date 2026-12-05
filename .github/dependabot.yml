@@ -1,0 +1,45 @@
+# Ukentlige, grupperte oppdateringer natt til mandag. Sikkerhetsoppdateringer kommer når et varsel kommer, uansett plan.
+version: 2
+updates:
+  # Utviklerverktøyene (package.json i rota)
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      time: "06:30"
+      timezone: Europe/Oslo
+    groups:
+      npm:
+        patterns: ["*"]
+
+  # Sanntidstjeneren (tools/server/rt)
+  - package-ecosystem: npm
+    directory: "/tools/server/rt"
+    schedule:
+      interval: weekly
+      time: "06:30"
+      timezone: Europe/Oslo
+    groups:
+      npm:
+        patterns: ["*"]
+
+  # Kartpipelinen (tools/map/requirements.txt)
+  - package-ecosystem: pip
+    directory: "/tools/map"
+    schedule:
+      interval: weekly
+      time: "06:30"
+      timezone: Europe/Oslo
+    groups:
+      python:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      time: "06:30"
+      timezone: Europe/Oslo
+    groups:
+      actions:
+        patterns: ["*"]

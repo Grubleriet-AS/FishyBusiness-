@@ -203,11 +203,29 @@ function mapBlockWarm(L, bx, by){
   const k = gridKey(bx, by) * 64 + L.id; if (MAPD.blk.has(k)) return Promise.resolve(true);
   const pk = mapPackOf(L, bx, by), e = pk && pk.buf && pk.idx && pk.idx.get(L.name + ':' + bx + ':' + by); if (!e || typeof fflate.inflate !== 'function') return Promise.resolve(false);
   const W = MAPD.warm || (MAPD.warm = new Map()); let w = W.get(k); if (w) return w; const gen = MAPD.gen;
-  w = new Promise(res => { try { fflate.inflate(pk.buf.slice(e[0], e[0] + e[1]), {consume:true}, (err, raw) => { W.delete(k);
+  w = new Promise(res0 => { const res = v => { W.delete(k); res0(v); };   // (asked for again while it is unpacked: the same promise)
+    try { fflate.inflate(pk.buf.slice(e[0], e[0] + e[1]), {consume:true}, (err, raw) => {
       if (err || MAPD.gen !== gen){ res(false); return; }
-      if (!MAPD.blk.has(k)){ const a = mapDecode(L, raw); MAPD.blk.set(k, a); MAPD.bytes += a.byteLength; for (const [kk, v] of MAPD.blk){ if (MAPD.bytes <= MAPD.budget) break; if (kk === k) continue; MAPD.blk.delete(kk); MAPD.bytes -= v.byteLength; } }
-      res(true); }); } catch (e2){ W.delete(k); res(false); } });
+      mapDecodeOff(L, raw).then(a => { if (!a || MAPD.gen !== gen){ res(false); return; }
+        if (!MAPD.blk.has(k)){ MAPD.blk.set(k, a); MAPD.bytes += a.byteLength; for (const [kk, v] of MAPD.blk){ if (MAPD.bytes <= MAPD.budget) break; if (kk === k) continue; MAPD.blk.delete(kk); MAPD.bytes -= v.byteLength; } }
+        res(true); }); }); } catch (e2){ res(false); } });
   W.set(k, w); return w;
+}
+// The detail map's three planes are unpacked off the page's thread as well (DTM D3, steg 187, 03.12.2026): med8 over 3 MB is 25 ms on a
+// PC and four times that on a phone, a stalled frame each time the 3D window takes a block. A worker of its own does it (the source is
+// med8 itself and DECW_MSG); the bytes go there and back as transfers. Without workers, or if the worker fails or does not answer in
+// DECW_WAIT ms, the block is unpacked here as before (or false, and the reader gets mapBlock's own answer). The other layers as before
+const DECW_WAIT = 15000, DECW_MSG = 'self.onmessage=function(e){var n=e.data.n,N=n*n,r=new Uint8Array(e.data.b),o=new Uint8Array(3*N);for(var k=0;k<3;k++)o.set(med8(r.subarray(k*N,(k+1)*N),n),k*N);self.postMessage({id:e.data.id,b:o.buffer},[o.buffer]);};';
+let DECW = null, DECN = 0;
+const DECQ = new Map();
+function mapDecodeOff(L, raw){
+  if (L.type !== 'u8x3p' || DECW === false || typeof Worker !== 'function' || typeof Blob !== 'function') return Promise.resolve(mapDecode(L, raw));
+  if (!DECW){ try { DECW = new Worker(URL.createObjectURL(new Blob([med8.toString() + ';' + DECW_MSG], {type:'text/javascript'})));
+      DECW.onmessage = e => { const f = DECQ.get(e.data.id); if (f) f(new Uint8Array(e.data.b)); };
+      DECW.onerror = () => { DECW = false; for (const f of DECQ.values()) f(null); }; } catch (e){ DECW = false; return Promise.resolve(mapDecode(L, raw)); } }
+  const id = ++DECN, b = raw.byteOffset || raw.byteLength !== raw.buffer.byteLength ? raw.slice().buffer : raw.buffer;
+  return new Promise(res => { const tm = setTimeout(() => { if (DECQ.delete(id)) res(null); }, DECW_WAIT);
+    DECQ.set(id, a => { clearTimeout(tm); DECQ.delete(id); res(a); }); DECW.postMessage({id, n:L.n, b}, [b]); });
 }
 // whether a cell is in the layer (the readers that pick cells themselves keep to it)
 const mapIn = (L, ix, iy) => ix >= L.ix0 && iy >= L.iy0 && ix < L.ix0 + L.nx && iy < L.iy0 + L.ny;
