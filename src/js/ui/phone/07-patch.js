@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['guide-omrade-051226', '05.12.2026', 'Fiskeguiden der du er', 'The fish guide where you are', [
+       ['Fiskeguiden viser nå sesongen der båten er, ikke for hele kysten. «Lite der du er» står på hver art det nesten ikke er av der den måneden, for eksempel sei i Vest-Finnmark om våren.', 'The fish guide now shows the season where the boat is, not for the whole coast. «Little where you are» is on every species there is next to none of there that month, such as saithe in West Finnmark in spring.']]],
     ['sjo-pc-041226', '04.12.2026', 'Sjøen på PC', 'The sea on PC', [
        ['Sjøen på Windows-PC (Chrome, Edge, Opera og Firefox) har samme sjø som på mobilen: refleksjoner, korte bølger, kjølvann og skum. Før falt den tilbake til en enklere sjø.', 'The sea on Windows PCs (Chrome, Edge, Opera and Firefox) is the same as on mobile: reflections, short waves, wake and foam. Before, it fell back to a simpler sea.']]],
     ['leppefisk-031226', '03.12.2026', 'Leppefisk i teiner', 'Wrasse in the pots', [
