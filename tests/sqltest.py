@@ -2883,14 +2883,14 @@ def main():
         PB = {}
         try:
             import random as _rnd
-            QU = {k: {'sub': 'user_01PB' + k, 'role': 'authenticated'} for k in ('1', '2', '3', '4', '5', '6', '7', '8', '9')}
+            QU = {k: {'sub': 'user_01PB' + k, 'role': 'authenticated'} for k in ('1', '2', '3', '4', '5', '6', '7', '8', '9', 'M', 'N')}
             QG = {'sub': '9a1c2a3e-0000-4000-8000-0000000000e1', 'role': 'authenticated', 'is_anonymous': True}
             for k, u in QU.items():
                 sql("select public.tm_hello('{}')", u, 'authenticated')
                 if k != '9': sql("select public.name_claim('PB_%s')" % ('Spiller' + k), u, 'authenticated')
             sql("select public.tm_hello('{}')", QG, 'authenticated')
             def qsave(k, cash): return sql("select public.save_put4('x', now(), 100, null, true, '%s', 'devQ', 'Q', false)" % json.dumps({'cash': cash, 'type': 'trebat', 'fleet': 1, 'bank': 0, 'debt': 0, 'types': ['trebat'], 'licv': 0}), QU[k], 'authenticated')
-            ipq = lambda ip: "set request.headers = '%s'; " % json.dumps({'x-forwarded-for': ip + ', 10.0.0.1'})
+            ipq = lambda ip: "set request.headers = '%s'; " % json.dumps({'cf-connecting-ip': ip, 'x-forwarded-for': '6.6.6.6, ' + ip})   # (a forged x-forwarded-for is not read)
             def call(k, q, ip='10.1.1.' , err=False):
                 u = QG if k == 'G' else QU[k]
                 r = sql(ipq(ip + (k if ip.endswith('.') else '')) + q, u, 'authenticated', expect_err=err)
@@ -3031,6 +3031,24 @@ def main():
             qsave('4', 10000); qsave('4', 1015000)
             PB['dumpF'] = [json.loads(sql("select coalesce(jsonb_agg(kind), '[]') from public.cheat_flags where player_id = 'user_01PB4'")), float(sql("select coalesce(max(kr), 0) from public.cheat_cash where player_id = 'user_01PB4'") or 0)]   # (the flag's data can be another check's: what this one left unexplained)
             PB['flows'] = sql("select count(*) || ':' || bool_or(same_ip) from public.pk_flow")
+            # money written in behind a buy-in (kontrollen 05.12.2026): a million in the save with a buy-in of a million applied between two
+            # saves shows no rise, and the payout after would explain it; the buy-in applied counts back on the rise. And an honest
+            # sitting (half a million in, the same out, split over three saves) is no rise at all
+            def fresh(k, cash):
+                qsave(k, cash); sql("delete from public.cheat_flags where player_id = 'user_01PB%s'; delete from public.cheat_cash where player_id = 'user_01PB%s'" % (k, k))
+            accq = lambda k: float(sql("select coalesce(max(kr), 0) from public.cheat_cash where player_id = 'user_01PB%s'" % k) or 0)
+            flq = lambda k: json.loads(sql("select coalesce(jsonb_agg(kind), '[]') from public.cheat_flags where player_id = 'user_01PB%s' and cleared_at is null" % k))
+            def applied(k):
+                ids = [r_['id'] for r_ in call(k, "select public.pk_pending()")]
+                if ids: call(k, "select public.pk_done(array[%s]::bigint[])" % ','.join(map(str, ids)))
+            fresh('M', 1000000); call('M', "select public.pk_sit('pbmask', 1000000, '%s')" % dev('M')); applied('M'); qsave('M', 1000000)
+            call('M', "select public.pk_leave('pbmask')"); applied('M'); qsave('M', 2000000)
+            PB['mask'] = [flq('M'), accq('M')]
+            sql("insert into public.pk_tables (room) values ('pbhonest') on conflict do nothing")
+            for n_ in ('alf', 'kare', 'ottar'): sql("insert into public.pk_npc (room, npc, purse, at) values ('pbhonest', '%s', 0, now()) on conflict (room, npc) do update set purse = 0, at = now()" % n_)
+            fresh('N', 1000000); call('N', "select public.pk_sit('pbhonest', 500000, '%s')" % dev('N')); applied('N'); qsave('N', 500000)
+            call('N', "select public.pk_leave('pbhonest')"); applied('N'); qsave('N', 1000000)
+            PB['honest'] = [flq('N'), accq('N')]
         except Exception as e:
             PB['err'] = str(e)[:300]
         print(ok(not PB.get('err') and PB.get('eval') == [403, 403]), 'Puben 2 P4: databasens rangering er den samme som spillets eval7 (403 hender)', {k: PB.get(k) for k in ('err', 'eval')})
@@ -3049,6 +3067,8 @@ def main():
               'Puben 2 P4: hovedboka hentes og merkes ferdig én gang; ingen spiller leser tabellene eller kaller det indre', {k: PB.get(k) for k in ('ledger', 'read', 'priv')})
         print(ok(PB.get('norm') == '8000:0' and PB.get('normF') == [[], 0.0] and PB.get('ip') == '6000:3000'),
               'Puben 2 P4: et vanlig spill (4 000 kr vunnet) er ikke uvanlig og ikke merket; alt mellom to på samme nett er uvanlig', {k: PB.get(k) for k in ('norm', 'normF', 'ip')})
+        print(ok(PB.get('mask') and PB['mask'][0] == ['cash'] and PB['mask'][1] > 300000 and PB.get('honest') == [[], 0.0]),
+              'Puben 2 P4: penger skrevet inn bak et innkjøp merkes (innkjøpet telles tilbake på økningen); et ærlig innkjøp og utbetaling over tre lagringer gir ingen økning', {k: PB.get(k) for k in ('mask', 'honest')})
         print(ok(PB.get('dump') == '1005000:950000' and PB.get('dumpF') and PB['dumpF'][0] == ['cash'] and PB['dumpF'][1] > 300000),
               'Puben 2 P4: en million dumpet fra én konto til en annen: 950 000 uvanlig, og økningen merkes', {k: PB.get(k) for k in ('dump', 'dumpF', 'flows')})
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs

@@ -154,14 +154,14 @@ async def main():
         FAKE = """(() => { const F = window.__pk = {calls:[], rows:[], done:[], want:false, seated:false, hand:41, buy:0, me:3, acted:false};
           const seats = () => [{seat:0, mode:'table', user:'Bjørn', from:'b0b0b0b0b0', stack:6100, in:true}, {seat:2, mode:'npc', npc:'ottar', stack:9000, in:true},
             {seat:F.me, mode:'table', user:'Meg', from:'m0m0m0m0m0', me:true, stack:F.buy - 100, in:true}];
-          const view = () => !F.seated ? {room:'x', live:false, seats:[{seat:0, mode:'table', user:'Bjørn', from:'b0b0b0b0b0', stack:6000, in:false}], me:null}
+          const view = () => !F.seated ? {room:'x', live:false, seats:[{seat:0, mode:F.om || 'table', user:'Bjørn', from:'b0b0b0b0b0', stack:6000, in:false}], me:null}
             : {room:'x', hand:F.hand, live:true, done:F.acted, street:1, board:[48, 33, 22], dealer:0, toAct:F.acted ? -1 : F.me, left:F.acted ? null : 27, me:F.me, mine:[51, 47], curBet:100, minRaise:100,
                legal:F.acted ? null : {i:F.me, call:100, canCheck:false, minTo:200, maxTo:F.buy - 100, canRaise:true, pot:300},
                bets:[100, 0, 0, 0], total:[100, 0, 100, 100], folded:[false, false, false, false], allin:[false, false, false, false], inh:[true, false, true, true], stacks:[6000, 0, 9000, F.buy - 100],
                won:F.acted ? [0, 0, 0, 400] : null, score:null, pots:F.acted ? [{amt:400, win:[3], refund:false}] : null, shown:null, log:[{i:0, t:'raise', x:100, s:1}], seats:seats()};
           CLOUD.on = true; CLOUD.user = 'u1'; CLOUD.guest = false;
           window.cloudRpc = async (fn, a) => { F.calls.push([fn, a]);
-            if (fn === 'pk_here') return {want:F.want, view:{seats:[{seat:0, mode:'table', user:'Bjørn'}, {seat:1, mode:'local', me:true}]}};
+            if (fn === 'pk_here') return {want:F.want, view:{seats:[{seat:F.hs == null ? 0 : F.hs, mode:F.hm || 'table', user:'Bjørn'}, {seat:1, mode:'local', me:true}]}};
             if (fn === 'pk_sit'){ F.seated = true; F.buy = a.buy; F.rows.push({id:900, kind:'buy', kr:-a.buy, room:a.room, data:{seat:F.me}}); return {ok:true, ledger:900, view:view()}; }
             if (fn === 'pk_state') return view();
             if (fn === 'pk_act'){ F.acted = true; return view(); }
@@ -203,6 +203,28 @@ async def main():
         await pg.evaluate("PKR.ledger(true)"); await pg.wait_for_timeout(300); again = await pg.evaluate("S.cash")
         check(not r4['srv'] and r4['leave'] >= 1 and r4['cash'] == cashA + 7000 and r4['ld'] == [900, 901] and 900 in r4['done'] and 901 in r4['done'] and not r4['srvSave'] and again == r4['cash'],
               'up from the players\' table: what she takes up (7 000) in the account once, 5 000 back and 2 000 won, the ledger marked done, and never twice', {'before': cashA, 'r4': r4, 'again': again})
+        # (kontrollen 05.12.2026) Bjørn sits alone at his own table: she, coming after, sits down at the players' table so he is asked,
+        # not alone beside him; a guest sees him and is told to sign in, and plays at a table of her own
+        await pg.evaluate(SETUP, 50000); await pg.evaluate("(() => { __pk.calls = []; __pk.rows = []; __pk.done = []; __pk.seated = false; __pk.om = 'local'; __pk.want = false; PKR.open(); })()"); await pg.wait_for_timeout(600)
+        t6 = await pg.evaluate("(document.querySelector('#pk .pk-bot p') || {}).textContent || ''")
+        await pg.click('[data-k="sit:5000"]'); await pg.wait_for_timeout(600)
+        r6 = await pg.evaluate("({sit:__pk.calls.filter(c => c[0] === 'pk_sit').length, srv:PKR.srv.on, local:PKR.state.on})")
+        await pg.evaluate("PKR.leave()"); await pg.wait_for_timeout(400)
+        await pg.evaluate(SETUP, 50000); await pg.evaluate("(() => { __pk.calls = []; __pk.seated = false; CLOUD.guest = true; PKR.open(); })()"); await pg.wait_for_timeout(600)
+        t7 = await pg.evaluate("(document.querySelector('#pk .pk-bot p') || {}).textContent || ''")
+        await pg.click('[data-k="sit:5000"]'); await pg.wait_for_timeout(400)
+        r7 = await pg.evaluate("({sit:__pk.calls.filter(c => c[0] === 'pk_sit').length, local:PKR.state.on, srv:PKR.srv.on})")
+        await pg.evaluate("(() => { PKR.leave(); CLOUD.guest = false; })()"); await pg.wait_for_timeout(300)
+        check('Bjørn' in t6 and r6['sit'] == 1 and r6['srv'] and not r6['local'] and 'Bjørn' in t7 and 'Logg inn' in t7 and r7['sit'] == 0 and r7['local'] and not r7['srv'],
+              'one alone at his own table: she sits down at the players\' table (so he is asked); a guest sees him, is told to sign in and plays at her own', {'t6': t6, 'r6': r6, 't7': t7, 'r7': r7})
+        # two alone at their own tables at once: the one in the higher chair goes over; the one in the lower stays and is asked later
+        await pg.evaluate(SETUP, 50000); await pg.evaluate("(() => { __pk.calls = []; __pk.om = 'table'; __pk.hm = 'local'; __pk.hs = 0; PKR.open(); PKR.sit(5000); })()"); await pg.wait_for_timeout(300)
+        await pg.evaluate("PKR.here(true)"); await pg.wait_for_timeout(300); r8 = await pg.evaluate("PKR.srv.want")
+        await pg.evaluate("PKR.leave()"); await pg.evaluate(SETUP, 50000)
+        await pg.evaluate("(() => { __pk.hs = 3; PKR.open(); PKR.sit(5000); })()"); await pg.wait_for_timeout(300)
+        await pg.evaluate("PKR.here(true)"); await pg.wait_for_timeout(300); r9 = await pg.evaluate("PKR.srv.want")
+        await pg.evaluate("(() => { PKR.leave(); __pk.hm = null; __pk.hs = null; })()")
+        check(r8 is True and r9 is False, 'two alone at their own tables at once: she in the higher chair (1 against 0) goes over, in the lower (1 against 3) she stays', {'higher': r8, 'lower': r9})
         # the server stood her up (two moves missed): she is told, and the table closes
         await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.evaluate(SETUP, 50000)
         await pg.evaluate("(() => { __pk.want = false; __pk.rows = []; __pk.done = []; __pk.acted = false; __pk.seated = true; __pk.buy = 5000; PKR.open(); })()"); await pg.wait_for_timeout(600)

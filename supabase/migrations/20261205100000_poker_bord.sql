@@ -422,7 +422,8 @@ end $$;
 create or replace function public.pk_iph() returns text language plpgsql stable security definer set search_path = public as $$
 declare h json := nullif(current_setting('request.headers', true), '')::json; ip text; k text;
 begin
-  ip := btrim(split_part(coalesce(h ->> 'cf-connecting-ip', h ->> 'x-real-ip', h ->> 'x-forwarded-for', ''), ',', 1));
+  -- (the address Cloudflare saw, as shop_gate reads its cf-ipcountry: not x-forwarded-for, whose first entry the client can write)
+  ip := btrim(coalesce(h ->> 'cf-connecting-ip', ''));
   if ip = '' then return ''; end if;
   begin select v.decrypted_secret into k from vault.decrypted_secrets v where v.name = 'rt_secret' limit 1; exception when others then k := null; end;
   return encode(extensions.hmac('dsb-pk|' || ip, coalesce(k, 'dsb-pk-' || current_database()), 'sha256'), 'hex');
@@ -534,18 +535,23 @@ begin
     elsif s.mode = 'table' and (s.leaving or s.misses >= 2) then perform pk_payout(t.room, s, s.stack, case when s.misses >= 2 then 'away' else 'up' end);
     end if;
   end loop;
-  t.live := false; t.done := false; t.inh := '{f,f,f,f}'; t.who := '{"","","",""}'; t.gone := '{f,f,f,f}';
+  t.live := false; t.done := false; t.inh := '{f,f,f,f}'; t.who := '{"","","",""}'; t.gone := '{f,f,f,f}'; t.iph := '{"","","",""}';   -- (who and the network out of the row once the hand is done)
   return t;
 end $$;
 
 -- the table moves on as far as it can now: the three's moves (one each 1.2 s, so the players see them), a move not made in 30 s is a
 -- fold (two in a row and she is up when the hand is done), a hand shown for 5 s gives way to the next
 create or replace function public.pk_tick(r text) returns void language plpgsql set search_path = public as $$
-declare t pk_tables; s pk_seats; q pk_npc; mv jsonb;
+declare t pk_tables; t0 pk_tables; s pk_seats; q pk_npc; mv jsonb;
 begin
   select * into t from pk_tables where room = r for update;
   if t.room is null then return; end if;
+  t0 := t;
   delete from pk_seats where room = r and mode = 'local' and seen_at < now() - interval '20 seconds';
+  -- (a player at the table not heard from in 90 s and not in the hand, an empty stack waiting for nothing: up, her stack to the ledger)
+  for s in select * from pk_seats x where x.room = r and x.mode = 'table' and x.seen_at < now() - interval '90 seconds' and not pk_mine(t, x.seat, x.player_id) loop
+    perform pk_payout(r, s, s.stack, 'away');
+  end loop;
   for step in 1..12 loop
     if t.live and not t.done then
       select * into s from pk_seats where room = r and seat = t.to_act;
@@ -570,8 +576,7 @@ begin
   end loop;
   -- (the log kept short)
   if jsonb_array_length(t.log) > 40 then t.log := (select jsonb_agg(x) from (select x from jsonb_array_elements(t.log) with ordinality a(x, o) order by o offset jsonb_array_length(t.log) - 40) q); end if;
-  t.updated_at := now();
-  perform pk_save(t);
+  if t is distinct from t0 then t.updated_at := now(); perform pk_save(t); end if;   -- (asked every 1.5 s: written only when it moved)
 end $$;
 
 -- every minute (pg_cron): the tables no one has asked about for 20 s, so a player gone away is folded and stood up, and her money paid out
@@ -626,6 +631,7 @@ begin
   insert into pk_tables (room) values (r) on conflict do nothing;
   perform 1 from pk_tables where pk_tables.room = r for update;
   select * into s from pk_seats x where x.player_id = p;
+  if s.seat is not null and s.room <> r and s.mode = 'local' then delete from pk_seats x where x.player_id = p and x.mode = 'local'; s := null; end if;   -- (a chair held alone in another pub: gone)
   if s.seat is not null and (s.room <> r or s.mode <> 'local') then raise exception 'seated'; end if;
   if s.seat is null then
     select i into free from generate_series(1, 4) i where not exists (select 1 from pk_seats x where x.room = r and x.seat = i) order by i <> 2, i limit 1;
@@ -650,6 +656,7 @@ begin
   insert into pk_tables (room) values (r) on conflict do nothing;
   select * into t from pk_tables where pk_tables.room = r for update;
   select * into mine from pk_seats x where x.player_id = p;
+  if mine.seat is not null and mine.room <> r and mine.mode = 'local' then delete from pk_seats x where x.player_id = p and x.mode = 'local'; mine := null; end if;
   if mine.seat is not null and mine.room = r and mine.mode = 'table' then return jsonb_build_object('ok', true, 'ledger', null, 'view', pk_view(r, p)); end if;
   if mine.seat is not null and (mine.room <> r or mine.mode <> 'local') then raise exception 'seated'; end if;
   -- the same device at the table under another account: no (Jonas «Enhet stopper, IP merkes»)
@@ -678,6 +685,7 @@ create or replace function public.pk_state(room text) returns jsonb language plp
 declare p text := pid();
 begin
   if p is null or not pk_room_ok(pk_state.room) then raise exception 'bad'; end if;
+  update pk_seats set seen_at = now() where pk_seats.room = pk_state.room and player_id = p and seen_at < now() - interval '5 seconds';
   perform pk_tick(pk_state.room);
   return pk_view(pk_state.room, p);
 end $$;
@@ -692,7 +700,7 @@ begin
   if t.room is not null and me is not null and t.live and not t.done and t.hand = pk_act.hand and t.to_act = me and pk_mine(t, me, p) then
     t := pk_move(t, pk_act.mv, pk_act.to_kr);
     perform pk_save(t);
-    update pk_seats set misses = 0 where pk_seats.room = r and seat = me;
+    update pk_seats set misses = 0, seen_at = now() where pk_seats.room = r and seat = me;
   end if;
   perform pk_tick(r);
   return pk_view(r, p);
@@ -756,7 +764,7 @@ AS $function$
 declare first boolean := (tg_op = 'INSERT'); osum jsonb; pl players; cc cheat_cash; since timestamptz; mkt jsonb; b record; st record; prior boolean;
   rise bigint; ain bigint := 0; aout bigint := 0; bsum jsonb; bkind text; hrs double precision; rate double precision; cap double precision;
   land double precision := 0; led bigint := 0; pok double precision := 0; rest double precision; tok double precision; used double precision; u double precision; acc double precision;
-  pko double precision := 0; pku double precision := 0; pkx double precision := 0;
+  pko double precision := 0; pku double precision := 0; pkx double precision := 0; pkb bigint := 0;
 begin
   if first then osum := null; else
     if new.player_id is distinct from old.player_id then return null; end if;
@@ -800,6 +808,12 @@ begin
     select * into st from cheat_step(b.s, new.summary, mkt, b.k = 'new');
     if rise is null or st.rise < rise then rise := st.rise; ain := st.a_in; aout := st.a_out; bsum := b.s; bkind := b.k; end if;
   end loop;
+  -- the table between players: a buy-in the game applied since the save before (pk_done, no slack) is money that must have been there,
+  -- so it counts back on the rise; else money written in could hide behind a buy-in and come out explained as the payout (kontrollen 05.12.2026)
+  if rise is not null then
+    select coalesce(sum(-g.kr), 0) into pkb from pk_ledger g where g.player_id = new.player_id and g.kind = 'buy' and g.done_at > since and g.done_at <= now();
+    rise := rise + pkb;
+  end if;
   if rise is null or rise <= 0 then return null; end if;   -- (null: the first readable save of an account that has saved before)
   hrs := least(greatest(extract(epoch from (now() - since)) / 3600.0, 0), 21 * 24);
   select coalesce(sum(greatest(coalesce((select v.hold from cheat_vt v where v.vtype = left(e, 16)), 0), 500)), 500) * 30.0 into rate
@@ -835,7 +849,7 @@ begin
       'cash0', cheat_kr(bsum), 'cash1', cheat_kr(new.summary), 'bank0', cheat_num(bsum, 'bank'), 'bank1', cheat_num(new.summary, 'bank'),
       'debt0', cheat_num(bsum, 'debt'), 'debt1', cheat_num(new.summary, 'debt'), 'w0', cheat_w(bsum), 'w1', cheat_w(new.summary),
       'in', ain, 'out', aout, 'rise', rise, 'hours', round(hrs::numeric, 2), 'land', round(land), 'ledger', led, 'poker', round(pok),
-      'table', round(pkx), 'unusual', round(pku), 'cap', round(cap), 'bucket', round(used),
+      'table', round(pkx), 'unusual', round(pku), 'buyin', pkb, 'cap', round(cap), 'bucket', round(used),
       'unexplained', round(u), 'day', round(acc), 'first', first, 'market', jsonb_array_length(mkt) > 0,
       'types0', left(coalesce((select string_agg(left(e, 16), ',') from jsonb_array_elements_text(bsum -> 'types') e), ''), 200),
       'types1', left(coalesce((select string_agg(left(e, 16), ',') from jsonb_array_elements_text(new.summary -> 'types') e), ''), 200)));

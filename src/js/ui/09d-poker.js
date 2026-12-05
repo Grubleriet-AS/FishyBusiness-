@@ -45,7 +45,8 @@ const PKR = (() => {
   // the evening's state in the save: the two's stacks per harbour, what she has won and lost tonight (net), the sitting she is in
   // (sess: {buy, tbl, port}), and the sittings not yet told to the server (q, kept across evenings)
   function pkS(){
-    const e = ev(); if (!S.pk || S.pk.e !== e) S.pk = {e, st:{}, net:0, n:(S.pk && S.pk.n) || 0, sess:S.pk && S.pk.sess || null, q:S.pk && S.pk.q || []};
+    // (the ledger's ids applied and a seat at the database's table go across evenings: a row applied once is never applied again)
+    const e = ev(); if (!S.pk || S.pk.e !== e) S.pk = {e, st:{}, net:0, n:(S.pk && S.pk.n) || 0, sess:S.pk && S.pk.sess || null, q:S.pk && S.pk.q || [], ld:S.pk && S.pk.ld || [], srv:S.pk && S.pk.srv || null};
     const port = S.boat.port || '', st = S.pk.st;
     if (!st[port]){ const r = lookRng(lookHash('pk|' + e + '|' + port)), P = PK.PURSE, k = (P[1] - P[0]) / P[2] + 1;
       st[port] = {cards0:P[0] + Math.floor(r() * k) * P[2], cards1:P[0] + Math.floor(r() * k) * P[2], alf:r() < 0.5 ? 'forsiktig' : 'los'}; }
@@ -204,7 +205,11 @@ const PKR = (() => {
   const SV = {on:false, room:'', v:null, at:0, table:null, busy:false, err:'', tm:0, look:0, here:0, hereBusy:false, size:'pot', dev:''};
   const room = () => { try { return typeof PUBSOC !== 'undefined' && PUBSOC.chatRoom ? PUBSOC.chatRoom() : ''; } catch (e){ return ''; } };
   const srvOk = () => typeof CLOUD !== 'undefined' && CLOUD.on && CLOUD.user && !(typeof isGuest === 'function' && isGuest()) && typeof cloudRpc === 'function' && !!room();
-  const srvPlayers = () => !!(SV.table && (SV.table.seats || []).some(x => x.mode === 'table' && !x.me));
+  // (other players at the table: at the database's table, or alone at their own and holding a chair there; kontrollen 05.12.2026: B,
+  // who came after A sat down alone, sat down alone too, and the two never met)
+  const signedIn = () => typeof CLOUD !== 'undefined' && CLOUD.on && CLOUD.user && typeof cloudRpc === 'function' && !!room();
+  const srvOthers = () => SV.table ? (SV.table.seats || []).filter(x => (x.mode === 'table' || x.mode === 'local') && !x.me) : [];
+  const srvPlayers = () => srvOthers().length > 0;
   // this browser's id (not the account's): the same device under two accounts is refused at the table
   function dev(){
     try { let d = localStorage.getItem('dsb_pkdev'); if (!d || !/^[A-Za-z0-9_-]{8,64}$/.test(d)){ d = Array.from(crypto.getRandomValues(new Uint8Array(14)), b => (b % 36).toString(36)).join(''); localStorage.setItem('dsb_pkdev', d); } return d; }
@@ -223,7 +228,7 @@ const PKR = (() => {
   const seatName = x => !x ? '' : x.npc ? L(NPC[NPCID[x.npc]].no, NPC[NPCID[x.npc]].en) : x.me ? L('Du', 'You') : (x.user || L('Spiller', 'Player'));
   // the table before she sits (who plays there), and again every 4 s while the table's screen is open and she does not sit there
   async function srvLook(){
-    clearTimeout(SV.look); if (!srvOk() || SV.on || !el || el.hidden) return;
+    clearTimeout(SV.look); if (!signedIn() || SV.on || !el || el.hidden) return;   // (a guest looks too: she sees who plays)
     try { const v = await cloudRpc('pk_state', {room:room()}); if (v && !SV.on){ SV.table = v; if (v.me != null && (v.seats || []).some(x => x.me && x.mode === 'table')){ SV.on = true; SV.room = room(); srvView(v); srvPoll(); try { if (typeof PUB3 !== 'undefined' && PUB3.isOpen()) PUB3.sit(true, v.me); } catch (e){} } render(); } }
     catch (e){ SV.table = null; }
     if (!SV.on && el && !el.hidden) SV.look = setTimeout(srvLook, 4000);
@@ -282,7 +287,10 @@ const PKR = (() => {
   async function hereTick(now){
     if (!T || !T.on || SV.on || !srvOk() || SV.hereBusy) return;
     if (!now && Date.now() - SV.here < PK.HERE) return; SV.here = Date.now(); SV.hereBusy = true;
-    try { const r = await cloudRpc('pk_here', {room:room(), device:dev()}); if (r && r.want && T && T.on && !T.want){ T.want = true; T.wantWho = ((r.view && r.view.seats) || []).filter(x => x.mode === 'table').map(seatName); render(); if (T.H && T.H.done) switchSrv(); } }
+    try { const r = await cloudRpc('pk_here', {room:room(), device:dev()}), seats = (r && r.view && r.view.seats) || [], mine = seats.find(x => x.me);
+      // (two alone at their own tables at once, neither at the database's: the one in the higher chair goes over, and the other is asked)
+      const alone = seats.filter(x => x.mode === 'local' && !x.me), first = mine && alone.length && alone.every(x => x.seat < mine.seat);
+      if (r && (r.want || first) && T && T.on && !T.want){ T.want = true; T.wantWho = (r.want ? seats.filter(x => x.mode === 'table') : alone).map(seatName); render(); if (T.H && T.H.done) switchSrv(); } }
     catch (e){} finally { SV.hereBusy = false; }
   }
   function hereFree(){ if (srvOk()) cloudRpc('pk_leave', {room:room()}).catch(() => {}); }
@@ -321,8 +329,10 @@ const PKR = (() => {
         D.push(r.id);
       }
       if (D.length > 80) D.splice(0, D.length - 80);
-      save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true); if (typeof renderHud === 'function') renderHud();
-      try { await cloudRpc('pk_done', {ids}); } catch (e){}
+      // (done before the save goes up: the cash check counts a buy-in done since the save before back on the rise, so the save that
+      // carries the fall must come after it)
+      save(); try { await cloudRpc('pk_done', {ids}); } catch (e){}
+      if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true); if (typeof renderHud === 'function') renderHud();
     } catch (e){ if (/ 404$/.test(String(e && e.message))) LG.off = Date.now() + 600000; }
     finally { LG.busy = false; }
   }
@@ -353,11 +363,11 @@ const PKR = (() => {
     if (!el || el.hidden) return; const b = el.querySelector('.pk-bot'), top = el.querySelector('.pk-top');
     if (SV.on && SV.v){ renderSrv(b, top); return; }
     if (!T.on){
-      const w = why(), cash = cashNow(), st = pkS(), pl = srvPlayers() ? SV.table.seats.filter(x => x.mode === 'table' && !x.me).map(seatName) : [];
+      const w = why(), cash = cashNow(), st = pkS(), pl = srvOthers().map(seatName), may = srvOk();
       top.innerHTML = '';
       b.innerHTML = '<div class="pk-hd"><b>' + L('Kortbordet', 'The card table') + '</b><button data-k="x" class="pk-x" aria-label="' + L('Lukk', 'Close') + '">✕</button></div>' +
-        (pl.length ? '<p>' + esc(L('Ved bordet spiller ' + pl.join(' og ') + ' Texas hold\'em om kronene' + (SV.table.seats.some(x => x.npc) ? ', med folk fra bygda på de ledige stolene' : '') + '. Blindene er ' + kr(PK.SB) + ' og ' + kr(PK.BB) + '. Du setter deg sammen med dem.',
-            pl.join(' and ') + ' play' + (pl.length === 1 ? 's' : '') + ' Texas hold\'em for money at the table' + (SV.table.seats.some(x => x.npc) ? ', with people from the village in the free chairs' : '') + '. The blinds are ' + kr(PK.SB) + ' and ' + kr(PK.BB) + '. You sit down with them.')) + '</p>'
+        (pl.length ? '<p>' + esc(L('Ved bordet spiller ' + pl.join(' og ') + ' Texas hold\'em om kronene' + (SV.table.seats.some(x => x.npc) ? ', med folk fra bygda på de ledige stolene' : '') + '. Blindene er ' + kr(PK.SB) + ' og ' + kr(PK.BB) + '. ' + (may ? 'Du setter deg sammen med dem.' : 'Logg inn med et spillernavn for å spille mot dem. Du kan spille mot Alf, Kåre og Ottar ved ditt eget bord.'),
+            pl.join(' and ') + ' play' + (pl.length === 1 ? 's' : '') + ' Texas hold\'em for money at the table' + (SV.table.seats.some(x => x.npc) ? ', with people from the village in the free chairs' : '') + '. The blinds are ' + kr(PK.SB) + ' and ' + kr(PK.BB) + '. ' + (may ? 'You sit down with them.' : 'Sign in with a player name to play them. You can play Alf, Kåre and Ottar at a table of your own.'))) + '</p>'
           : '<p>' + esc(L('Alf, Kåre og Ottar spiller Texas hold\'em om kronene. Blindene er ' + kr(PK.SB) + ' og ' + kr(PK.BB) + '. ' + (st.alf === 'los' ? 'Alf har fått et par øl og spiller løst i kveld.' : 'Alf spiller forsiktig, som han pleier.') + ' Kåre kaster aldri. Ottar kaster mye, men høyner hardt når han har noe.',
           'Alf, Kåre and Ottar play Texas hold\'em for money. The blinds are ' + kr(PK.SB) + ' and ' + kr(PK.BB) + '. ' + (st.alf === 'los' ? 'Alf has had a couple of beers and plays loose tonight.' : 'Alf plays carefully, as he always does.') + ' Kåre never folds. Ottar folds a lot, but raises hard when he has something.')) + '</p>') +
         (SV.err ? '<p class="pk-why">' + esc(SV.err) + '</p>' : '') +
@@ -482,6 +492,9 @@ const PKR = (() => {
   function chairs(){
     if (SV.on && SV.v){ const out = [null, null, null, null]; for (const x of SV.v.seats || []) out[x.seat] = x.npc ? {npc:NPCID[x.npc]} : {from:x.from, user:x.user || '', me:!!x.me}; return out; }
     if (T && T.on) return [{npc:'cards0'}, {me:true}, {npc:'cards1'}, {npc:'cards2'}];
+    // (looking on with the table open: the players at the database's table in their chairs, and the bygd's three where they sit there)
+    if (SV.table && (SV.table.seats || []).some(x => x.mode === 'table') && el && !el.hidden){ const out = [null, null, null, null];
+      for (const x of SV.table.seats || []) out[x.seat] = x.npc ? {npc:NPCID[x.npc]} : {from:x.from, user:x.user || '', me:false}; return out; }
     return null;
   }
   return {open, leave, sit, rebuy, pending:pkPending, send:pkSend, isOn, view, chairs, get seated(){ return !!(T && T.on) || SV.on; }, why, PK, play, raiseTo, raiseOf, fast(v){ fast = !!v; },

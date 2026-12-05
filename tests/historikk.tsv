@@ -7263,3 +7263,6 @@
 2026-12-05 09:34	ccr-013bxxirf-196	7d9f089	pubfolk	OK	117	3d	alene	
 2026-12-05 09:35	ccr-013bxxirf-196	7d9f089	pubmidt	OK	89	3d	alene	
 2026-12-05 09:39	ccr-013bxxirf-196	7d9f089+	sqltest	OK	141	lite	alene	
+2026-12-05 09:59	ccr-013bxxirf-196	7d33de4+	pokertest	OK	31	lite	alene	
+2026-12-05 10:00	ccr-013bxxirf-196	7d33de4+	pokertest	FEIL	31	lite	alene	FEIL one alone at his own table: she sits down at the players' table (so he is asked); a guest sees him, is told to sign in and plays at her own {"t6": "Alf, Kå
+2026-12-05 10:02	ccr-013bxxirf-196	7d33de4+	sqltest	OK	145	lite	alene	
