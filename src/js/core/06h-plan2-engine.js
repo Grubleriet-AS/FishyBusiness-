@@ -106,7 +106,8 @@ const plan2Say = (o, no, en) => { msg(p2SkName() || gL('Driftsplan', 'Operations
 // steg 162 (V-C: «planen sier fra i dagsmeldingen når den fisker tilsiktet over kvoten»): the plan's word once a day for each species it
 // sets or fishes on purpose over the quota (05-vessels.js addCatch, 10-gear.js finishSet), not only in the report at the landing
 function plan2TiSay(sps){
-  const o = plan2Ops(); if (!o || !o.on || !sps || !sps.length) return;
+  // (S.ops as it is, not plan2Ops(): that switches an older plan off, and a word must change nothing)
+  const o = S.ops; if (!o || !o.on || !sps || !sps.length) return;
   const d = gDate(S.t / 60).toISOString().slice(0, 10), D = o.tiDay && o.tiDay.d === d ? o.tiDay : (o.tiDay = {d, sp:[]}), nw = sps.filter(sp => !D.sp.includes(sp));
   if (!nw.length) return; D.sp.push(...nw); const w = tiWarn(nw);
   plan2Say(o, w[0] + ' Planen fisker videre der. Vil du unngå det, flytter du feltene eller bytter redskap.', w[1] + ' The plan fishes on there. To avoid it, move the fields or change the gear.');

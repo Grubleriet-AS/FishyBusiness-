@@ -19,6 +19,7 @@ export default function (t){
   t.eq(tiWarn(['torsk'])[0], 'Kvoten for torsk er full, og det er mest torsk her: torsk som tas her, inndras uten vederlag.', 'tiWarn: meldingen på norsk sier arten i klartekst');
   t.eq(tiWarn(['torsk'])[1], 'The quota for cod is full, and this is mostly cod: cod taken here is confiscated without compensation.', 'tiWarn: og på engelsk');
   t.ok(/^Kvotene for torsk og hyse er fulle/.test(tiWarn(['torsk', 'hyse'])[0]), 'tiWarn: to arter i flertall');
+  t.ok(/^The quota for Greenland halibut is full/.test(tiWarn(['blakveite'])[1]), 'tiWarn: Greenland halibut beholder stor forbokstav på engelsk');
   t.ok(TI_RULE[0].split(/[.;] /).length >= 2 && /20 %/.test(TI_RULE[0]) && /minst halvparten/.test(TI_RULE[0]) && /makrell/.test(TI_RULE[0]), 'TI_RULE: regelen med 20 %, grensen og makrellen');
   t.eq(TI_REF, 'FOR-2010-03-12-390 § 3', 'kilden er forskriften om inndraging, § 3');
   t.ok(/^tilsiktet over kvoten/.test(TI_WHY[0]) && /^intended over the quota/.test(TI_WHY[1]), 'TI_WHY: samme ord som sluttseddelen');
@@ -47,6 +48,17 @@ export default function (t){
   addCatch('torsk', 5, null, true, {how:'juksa'});
   t.eq([logs(/^Kvoten for torsk er full/), toasts.length], [0, 0], 'juksa: kvote igjen, ingen melding');
 
+  // ---- the toast from the simulation's fleet loop (kontrollen 05.12.2026: the loop set VTAG for every vessel, so `!VTAG` kept the toast
+  // off the screen for your own boat too): for the vessel you follow yes, for another of your vessels and while the time away is played no
+  S = mk(); sea({torsk:10}); full(); S.boat.status = 'fishing'; S.fsess = {x:500, y:300, t0:S.t, kg:0};
+  K.onVessel(K.curVessel(), () => addCatch('torsk', 5, null, true, {how:'juksa'}));
+  t.eq(toasts.length, 1, 'flåteløkka: toasten kommer for båten du følger');
+  { const v2 = {id:'v2'}; S.fleet.push(v2); K.storeVessel(v2); S.fleet[1] = Object.assign(JSON.parse(JSON.stringify(v2)), {id:'v2'});
+    t.eq(K.onVessel(S.fleet[1], () => K.vSeen()), false, 'flåteløkka: ikke for et annet av fartøyene dine');
+    t.eq(K.onVessel(K.curVessel(), () => K.vSeen()), true, 'flåteløkka: vSeen for båten du følger');
+    K.get('LANDQ').away = true; t.eq(K.onVessel(K.curVessel(), () => K.vSeen()), false, 'ikke mens tiden borte spilles inn'); K.get('LANDQ').away = false;
+    S.fleet.pop(); }
+
   // ---- gear: said as it is set (V-B), with what it fishes by
   K.set('depthF', () => 30); globalThis.coordStr = () => '69°N'; globalThis.gearLogEntry = s => ({id:s.id});   // (no map in Node: the depth, and the position in the line from ui/)
   S = mk(); sea({torsk:10}); full(); S.sets = [];
@@ -58,7 +70,7 @@ export default function (t){
   t.eq([logs(/^Kvoten for/), toasts.length], [0, 0], 'settingen: kvote igjen, ingen melding');
 
   // ---- the operations plan (V-C): its word once a day for each species, also when the boat is not followed
-  S = mk(); const o = {on:true}; K.set('plan2Ops', () => o); const say = () => S.msgs.filter(m => /^Kvoten for torsk er full.*Planen fisker videre der/.test(m.no)).length;
+  S = mk(); const o = {on:true}; S.ops = o; const say = () => S.msgs.filter(m => /^Kvoten for torsk er full.*Planen fisker videre der/.test(m.no)).length;
   plan2TiSay(['torsk']); plan2TiSay(['torsk']);
   t.eq(say(), 1, 'driftsplanen: én melding om dagen for arten');
   S.t += 24 * 60; plan2TiSay(['torsk']);
@@ -66,10 +78,10 @@ export default function (t){
   o.on = false; S.t += 24 * 60; plan2TiSay(['torsk']);
   t.eq(say(), 2, 'driftsplanen av: ingen melding');
   // (addCatch on a plan: the marked catch gives the day's word, the unmarked none)
-  S = mk(); o.on = true; o.tiDay = null; sea({torsk:10}); full(); S.boat.status = 'fishing'; S.fsess = {x:500, y:300, t0:S.t, kg:0};
+  S = mk(); S.ops = o; o.on = true; o.tiDay = null; sea({torsk:10}); full(); S.boat.status = 'fishing'; S.fsess = {x:500, y:300, t0:S.t, kg:0};
   addCatch('torsk', 5, null, true, {how:'juksa'});
   t.eq(S.msgs.filter(m => /Planen fisker videre der/.test(m.no)).length, 1, 'driftsplanen: tilsiktet fangst om bord gir dagsmeldingen');
-  S = mk(); o.tiDay = null; sea({torsk:10}); quotaState().torsk = 0; S.boat.status = 'fishing';
+  S = mk(); S.ops = o; o.tiDay = null; sea({torsk:10}); quotaState().torsk = 0; S.boat.status = 'fishing';
   addCatch('torsk', 5, null, true, {how:'juksa'});
   t.eq(S.msgs.filter(m => /Planen fisker videre der/.test(m.no)).length, 0, 'driftsplanen: kvote igjen, ingen melding');
 }

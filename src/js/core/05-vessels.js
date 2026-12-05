@@ -1145,7 +1145,7 @@ function fish(H, W, hs){
   if (b.deckStop){
     if (deckPending() > 0.5 && deckHands() > 0){ if (b.fishUntil != null && !b.deckEnd) b.fishUntil += 1; return; }
     b.deckStop = false; if (b.deckEnd){ const why = b.deckEnd; b.deckEnd = null; endFishing(why); return; }
-    log('Ferdig på dekk. Fisker videre.', 'Deck work done. Fishing on.'); if (hooks.onDeck && !VTAG) hooks.onDeck('go');
+    log('Ferdig på dekk. Fisker videre.', 'Deck work done. Fishing on.'); if (hooks.onDeck && vSeen()) hooks.onDeck('go');
   }
   const tot = holdLoad(), done = !b.gop && b.fishUntil != null && S.t >= b.fishUntil, full = !b.gop && tot >= capHold() - 0.01;
   if (done || full){
@@ -1153,7 +1153,7 @@ function fish(H, W, hs){
     if (S.settings.deckFirst !== false && handsAboard() < 2 && deckPending() > 0.5){ b.deckStop = true; b.deckEnd = full ? 'full' : 'done'; log('Tar unna fangsten før vi går videre.', 'Seeing to the catch before we move on.'); return; }
     endFishing(full ? 'full' : 'done'); return;
   }
-  if (deckPending() >= tubCap()){ b.deckStop = true; log('Bløggekaret er fullt. Stopper fisket for å sløye og ise.', 'The bleeding tub is full. Stopping to gut and ice.'); crewSay(null, 'tubFull'); if (hooks.onDeck && !VTAG) hooks.onDeck('stop'); return; }
+  if (deckPending() >= tubCap()){ b.deckStop = true; log('Bløggekaret er fullt. Stopper fisket for å sløye og ise.', 'The bleeding tub is full. Stopping to gut and ice.'); crewSay(null, 'tubFull'); if (hooks.onDeck && vSeen()) hooks.onDeck('stop'); return; }
   // setting or hauling passive gear takes the place of jigging
   if (b.gop){ gearOpMinute(H, W, hs); return; }
   // no jig line, no reels (the jig lost in rough sea, #60): nothing can bite, so fishing ends with the reason told instead of going on for nothing
@@ -1225,7 +1225,7 @@ function fish(H, W, hs){
   // (MK1) mackerel on a boat with no mackerel quota (13 m and over, or the owner not aboard): confiscated at the landing (J-191-2026 § 23:
   // no bycatch of mackerel unless it goes on the vessel's own quota). Said once a spell, so the player can change place or tackle
   if (gotFree > 0 && !S.fsess.mkTold && makLimit(access()) === 0){ S.fsess.mkTold = 1; const R = makNoAccess();
-    log(R[0], R[1]); if (typeof toast === 'function' && !VTAG) toast(S.lang === 'no' ? R[0] : R[1], 8000); }
+    log(R[0], R[1]); if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? R[0] : R[1], 8000); }
   // Ø10b: the cod where it may only be a bycatch (the Skagerrak outside the baseline, § 5: 5 % «i de enkelte fangster»). Over the share
   // in this spell on the place (S.fsess, from 20 kg), the game says so once for the spell, with the reason and the paragraph, and asks
   // the player to move; the boat is not stopped (the soft crab's way, sk5). The landing takes what is over (landConf)
@@ -1236,7 +1236,7 @@ function fish(H, W, hs){
       const pc = Math.round(fs.zc / fs.zk * 100), R = !fs.zTold && fs.zk >= 20 ? ruBycWarn(k, pc) : null;
       if (R && fs.zc > R.share * fs.zk){ fs.zTold = 1;
         log(R.no, R.en); msg('Regler', R.no + ' (' + R.ref + '; høstingsforskriften § 51)', R.en + ' (' + R.ref + '; høstingsforskriften § 51)');
-        if (typeof toast === 'function' && !VTAG) toast(S.lang === 'no' ? R.tNo : R.tEn, 8000); } } }
+        if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? R.tNo : R.tEn, 8000); } } }
   // a plan's jig places in turn (06f-plan.js, wp.jc; feedback #57): each hour's catch is weighed against the first hour's here, and when it
   // has fallen to half the crew move on to the next place, taking the hours left with them
   { const pl = S.plan, w = pl && pl.ops && pl.wps[pl.idx - 1], fs = S.fsess;
@@ -1348,7 +1348,9 @@ function tiHere(p, H){
 // the warning for the species sps where she is, [no, en] or null: the species named in words, so it holds without CHIRP too
 function tiWarn(sps){
   if (!sps || !sps.length) return null;
-  const nm = k => sps.map(sp => SPECIES[sp][k].toLowerCase()), no = nm('no'), en = nm('en'), two = sps.length > 1;
+  // (in English a name that begins with a place keeps its capital: Greenland halibut, Norway lobster, European lobster)
+  const low = (n, k) => k === 'en' && /^(Greenland|Norway|European)\b/.test(n) ? n : n.toLowerCase();
+  const nm = k => sps.map(sp => low(SPECIES[sp][k], k)), no = nm('no'), en = nm('en'), two = sps.length > 1;
   const jn = (a, w) => a.length > 1 ? a.slice(0, -1).join(', ') + ' ' + w + ' ' + a[a.length - 1] : a[0], N = jn(no, 'og'), E = jn(en, 'and');
   return [(two ? 'Kvotene for ' + N + ' er fulle' : 'Kvoten for ' + N + ' er full') + ', og det er mest ' + N + ' her: ' + N + ' som tas her, inndras uten vederlag.',
     (two ? 'The quotas for ' + E + ' are full' : 'The quota for ' + E + ' is full') + ', and this is mostly ' + E + ': ' + E + ' taken here is confiscated without compensation.'];
@@ -1358,7 +1360,7 @@ function tiTold(sp){
   const fs = S.fsess; if (!fs) return; fs.tiTold = fs.tiTold || [];
   if (fs.tiTold.includes(sp)) return; fs.tiTold.push(sp);
   const w = tiWarn([sp]); log(w[0], w[1]);
-  if (typeof toast === 'function' && !VTAG) toast(S.lang === 'no' ? w[0] : w[1], 8000);
+  if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? w[0] : w[1], 8000);
 }
 // is this catch on purpose: opt.ti when the caller knows; gear hauled reads what its set stored; the jig and your own bites the place now
 function catchTi(sp, kg, opt){
