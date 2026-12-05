@@ -103,6 +103,7 @@ async function worldShare(){
     const sold = Q.l.length;
     while (Q.l.length){ try { await cloudRpc('land_put', Q.l[0]); } catch (e){ if (!/ 400$/.test(e.message)) throw e; } Q.l.shift(); }
     if (sold) for (const k in WTOP) WTOP[k].at = 0;   // the leaderboard is fetched again with them
+    if (sold && typeof PUBSOC !== 'undefined') PUBSOC.bragPut();   // the week's biggest fish for the pubs' wall, after the landings that bear it out (Puben 2 P5)
     if (typeof PROF !== 'undefined') PROF.put();   // the profile's own figures, when they changed (ui/10v-profil.js)
     // the cells are taken out of the queue while they go, so fish taken meanwhile waits for the next time, and what did not go goes back
     const C = Q.c, cells = Object.entries(C).filter(([, kg]) => kg >= 0.05), gh = +(S.t / 60).toFixed(2); Q.c = {};

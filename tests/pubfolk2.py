@@ -79,26 +79,26 @@ async def main():
           window.rtPubIds = () => ['e1e1e1e1e1']; })()""")   # (one player in the pub: what the relay would say)
         await pg.wait_for_function("typeof glbHas === 'function' && glbHas('folk2')", timeout=60000)
         await pg.evaluate("doAct({dataset:{act:'pub'}, disabled:false})")
-        await pg.wait_for_function("PUB3.isOpen() && PUB3.folk.built >= 9", timeout=60000)
+        await pg.wait_for_function("PUB3.isOpen() && PUB3.folk.built >= 10", timeout=60000)
         fk = await pg.evaluate("PUB3.folk")
         A = await pg.evaluate("PUB3.anchors.folk")
         ids = sorted(f['id'] for f in fk['list'] if f['kind'] == 'npc')
         stand = [f['id'] for f in fk['list'] if not f['sit']]
-        check(sorted(a['id'] for a in A) == ['bartender', 'cards0', 'cards1', 'crew0', 'crew1', 'crew2', 'regular1', 'regular2'] and ids == sorted(a['id'] for a in A) and stand == ['bartender'],
-              'the bake has the people\'s places and not the people: the bartender standing, two on the stools, three at the crew\'s table, two at cards', {'npc': ids, 'standing': stand})
+        check(sorted(a['id'] for a in A) == ['bartender', 'cards0', 'cards1', 'cards2', 'crew0', 'crew1', 'crew2', 'regular1', 'regular2'] and ids == sorted(a['id'] for a in A) and stand == ['bartender'],
+              'the bake has the people\'s places and not the people: the bartender standing, two on the stools, three at the crew\'s table, three at cards (Ottar since Puben 2 P4)', {'npc': ids, 'standing': stand})
         looks = [f['look'] for f in fk['list']]
-        check(fk['mode'] == 'f2' and fk['n'] == 9 and all(f['f2'] for f in fk['list']) and len(set(looks)) == 9 and any(f['kind'] == 'pl' for f in fk['list']),
-              'nine figures, the player\'s on her seat among them, every one a Folk 2 figure with a look of its own', {k: fk[k] for k in ('mode', 'n', 'built', 'pal', 'maxV', 'tris', 'draws')})
+        check(fk['mode'] == 'f2' and fk['n'] == 10 and all(f['f2'] for f in fk['list']) and len(set(looks)) == 10 and any(f['kind'] == 'pl' for f in fk['list']),
+              'ten figures, the player\'s on her seat among them, every one a Folk 2 figure with a look of its own', {k: fk[k] for k in ('mode', 'n', 'built', 'pal', 'maxV', 'tris', 'draws')})
 
         ts = [round(i * 0.25, 2) for i in range(33)]
         r = await pg.evaluate(SWEEP, [ts, None])
         deep = {k: v for k, v in r['worst'].items() if v[0] > 10}
         top = dict(sorted(r['worst'].items(), key=lambda q: -q[1][0])[:6])
-        check(r['n'] == len(ts) and r['figs'] == 9 and not deep, 'no hand more than 10 cm into a body, its own or another\'s, over 8 s (the deepest)', deep or top)
+        check(r['n'] == len(ts) and r['figs'] == 10 and not deep, 'no hand more than 10 cm into a body, its own or another\'s, over 8 s (the deepest)', deep or top)
         far = {k: v for k, v in r['miss'].items() if not (v[0] <= 5)}   # (NaN is red)
-        check(len(r['miss']) == 18 and not far, 'every hand rests where it was put (the bar, the table): the wrist within 5 cm all through (the farthest)', far or dict(sorted(r['miss'].items(), key=lambda q: -q[1][0])[:4]))
+        check(len(r['miss']) == 20 and not far, 'every hand rests where it was put (the bar, the table): the wrist within 5 cm all through (the farthest)', far or dict(sorted(r['miss'].items(), key=lambda q: -q[1][0])[:4]))
         dip = {k: v for k, v in r['sink'].items() if not (v[0] <= 1)}
-        check(len(r['sink']) == 18 and not dip, 'no hand more than 1 cm down into the bar or the table it rests on (the deepest)', dip or dict(sorted(r['sink'].items(), key=lambda q: -q[1][0])[:4]))
+        check(len(r['sink']) == 20 and not dip, 'no hand more than 1 cm down into the bar or the table it rests on (the deepest)', dip or dict(sorted(r['sink'].items(), key=lambda q: -q[1][0])[:4]))
         check(not r['glass'], 'no hand in a beer on the bar or a table', r['glass'])
         # every hand's place is on a real surface: the bar's top or a table's (pub.py TOPS), SURF under the place it is given
         tops = await pg.evaluate("PUB3.anchors.tops"); off = {}
@@ -120,6 +120,27 @@ async def main():
         await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.wait_for_timeout(800)
         await pg.evaluate("PUB3.look(-0.2, -0.06)"); await pg.wait_for_timeout(1200); await pg.screenshot(path='pubfolk2_baren.png')
 
+        # ---- Puben 2 P4 (steg 196): four chairs at the cards; at the table alone the three sit there, at the players' table the chairs
+        # are the table's: a player in Alf's chair (Alf gone), Ottar moved to Kåre's (Kåre gone), she in Ottar's; the cards by chair ----
+        await pg.evaluate("(() => { PKR.fast(false); PKR.open(); PKR.sit(5000); })()"); await pg.wait_for_timeout(2500)
+        S4 = await pg.evaluate("PUB3.seats.slice(9).concat([PUB3.seats[1]])")
+        at = lambda q: [round(q[0], 2), round(-q[1], 2)]
+        r = await pg.evaluate("(() => { const V = PKR.view(); return {figs:PUB3.folk.list.filter(f => /^cards/.test(f.id)).map(f => [f.id, +f.p[0].toFixed(2), +f.p[2].toFixed(2)]).sort(), cards:PUB3.cardsDrawn, want:V ? V.board.length + 2 * Object.keys(V.hands).length : -1, chairs4:V ? Object.keys(V.hands).length : 0, eye:PUB3.seatEye, chairs:PKR.chairs()}; })()")
+        await pg.screenshot(path='pubfolk2_kortbord4.png')
+        check([f[0] for f in r['figs']] == ['cards0', 'cards1', 'cards2'] and r['cards'] == r['want'] and r['cards'] >= 4 and r['eye'] and [f[1:] for f in r['figs'] if f[0] == 'cards2'] == [at(S4[2])],
+              'at the table alone: Alf, Kåre and Ottar in their chairs (Ottar in the fourth), the hands of four on the table, the eye in her chair', r)
+        await pg.evaluate("""(() => { PKR.leave(); window.__c0 = [PKR.chairs, PKR.view]; window.rtPubIds = () => ['e1e1e1e1e1'];
+          PKR.chairs = () => [{from:'e1e1e1e1e1', user:'Bjørn', me:false}, null, {npc:'cards2'}, {me:true}];
+          PKR.view = () => ({board:[1, 2, 3], hands:{0:[-1, -1], 2:[-1, -1], 3:[-1, -1]}, me:3}); PUB3.sit(true, 3); })()""")
+        await pg.wait_for_timeout(2500)
+        r = await pg.evaluate("({figs:PUB3.folk.list.filter(f => /^cards/.test(f.id)).map(f => [f.id, +f.p[0].toFixed(2), +f.p[2].toFixed(2)]), pl:PUB3.players.map(q => [q.id, q.seat, q.mesh]), cards:PUB3.cardsDrawn, eye:PUB3.seatEye})")
+        g = await pg.evaluate(SWEEP, [[0, 2, 4, 6], None])   # (the hands of those in other chairs kept clear of the beers there)
+        await pg.screenshot(path='pubfolk2_spillerbord.png')
+        check([f[0] for f in r['figs']] == ['cards2'] and [f[1:] for f in r['figs']] == [at(S4[1])] and r['pl'] == [['e1e1e1e1e1', 9, True]] and r['cards'] == 9
+              and r['eye'] and abs(r['eye'][0] - S4[2][0]) < 0.6 and abs(r['eye'][2] + S4[2][1]) < 0.6 and not g['glass'],
+              'at the players\' table: the player in Alf\'s chair and Alf gone, Ottar moved to Kåre\'s chair and Kåre gone, she in Ottar\'s chair, three hands and the board, no hand in a beer', dict(r, glass=g['glass']))
+        await pg.evaluate("(() => { [PKR.chairs, PKR.view] = __c0; window.rtPubIds = () => ['e1e1e1e1e1']; PUB3.sit(false); })()"); await pg.wait_for_timeout(1500)
+
         if clip:
             os.makedirs('pubklipp', exist_ok=True)
             for nm, yaw, pitch in (('bord', 2.2, -0.2), ('bar', -0.2, -0.06)):
@@ -134,24 +155,24 @@ async def main():
         for k in (0, 0.5, 1):
             nm = await pg.evaluate("""(k => { PUB3.close(); const M = PORTS.filter(q => q.mottak).sort((a, b) => a.p.y - b.p.y), q = M[Math.min(M.length - 1, Math.round(k * (M.length - 1)))];
               S.boat.port = q.id; S.boat.pos = {...q.p}; S.boat.status = 'port'; PUB3.open(); return q.place || q.name; })(%s)""" % k)
-            await pg.wait_for_function("PUB3.isOpen() && PUB3.folk.built >= 9", timeout=60000); await pg.wait_for_timeout(600)
+            await pg.wait_for_function("PUB3.isOpen() && PUB3.folk.built >= 10", timeout=60000); await pg.wait_for_timeout(600)
             q = await pg.evaluate("PUB3.folk"); seen.append([nm, q['built'], q['mode'], len({f['look'] for f in q['list']})])
-        check(len({s[0] for s in seen}) == 3 and all(s[1] == 9 and s[2] == 'f2' and s[3] == 9 for s in seen), 'the same nine people in the pub in three harbours far apart (north to south in the build)', seen)
+        check(len({s[0] for s in seen}) == 3 and all(s[1] == 10 and s[2] == 'f2' and s[3] == 10 for s in seen), 'the same ten people in the pub in three harbours far apart (north to south in the build)', seen)
         await pg.evaluate("history.replaceState(null, '', location.href.replace('pubfolk=f2', 'pubfolk=vb'))")
-        await pg.wait_for_function("PUB3.folk.mode === 'vb' && PUB3.folk.built >= 9", timeout=30000)
+        await pg.wait_for_function("PUB3.folk.mode === 'vb' && PUB3.folk.built >= 10", timeout=30000)
         await pg.evaluate("PUB3.look(2.2, -0.15)"); await pg.wait_for_timeout(1200)
         msv = await frames_ms(pg); vb = await pg.evaluate("PUB3.folk")
         await pg.screenshot(path='pubfolk2_dagens.png')
-        check(vb['n'] == 9 and not any(f['f2'] for f in vb['list']), 'today\'s figure stands in on the same nine places when Folk 2 is held off', {k: vb[k] for k in ('mode', 'n', 'built', 'tris', 'draws')})
+        check(vb['n'] == 10 and not any(f['f2'] for f in vb['list']), 'today\'s figure stands in on the same ten places when Folk 2 is held off', {k: vb[k] for k in ('mode', 'n', 'built', 'tris', 'draws')})
         print('MÅLT', json.dumps({'folk2': {'ms_per_bilde': round(ms2, 1), 'js_ms_folk': f2['ms'], 'trekanter': f2['tris'], 'tegnekall': f2['draws'], 'bein_per_kall': f2['pal']},
                                   'dagens': {'ms_per_bilde': round(msv, 1), 'js_ms_folk': vb['ms'], 'trekanter': vb['tris'], 'tegnekall': vb['draws']}, 'swiftshader': True}, ensure_ascii=False), flush=True)
         # «#prof»: the line over the room says what the people cost
         await pg.evaluate("history.replaceState(null, '', location.href.replace('pubfolk=vb', 'pubfolk=f2') + ',prof')")
-        await pg.wait_for_function("PUB3.folk.mode === 'f2' && PUB3.folk.built >= 9", timeout=30000); await pg.wait_for_timeout(2500)
+        await pg.wait_for_function("PUB3.folk.mode === 'f2' && PUB3.folk.built >= 10", timeout=30000); await pg.wait_for_timeout(2500)
         prof = await pg.evaluate("(document.querySelector('#pub3 .pb-prof') || {}).textContent || ''")
         await pg.screenshot(path='pubfolk2_prof.png')
         print('PROF', prof, flush=True)
-        check(prof.startswith('folk f2 · 9 fig') and ' b/s' in prof and ' ms JS' in prof, 'with #prof the pub shows what the people cost (figure, how many, draw calls, triangles, JS, frames a second)', prof)
+        check(prof.startswith('folk f2 · 10 fig') and ' b/s' in prof and ' ms JS' in prof, 'with #prof the pub shows what the people cost (figure, how many, draw calls, triangles, JS, frames a second)', prof)
         # a device under 4 frames a second steps down to today's figure (the page held at about 3 frames a second for 7 s)
         await pg.evaluate("history.replaceState(null, '', location.href.replace('pubfolk=f2', 'pubfolk=au'))")
         await pg.evaluate("window.__burn = true; (function f(){ if (!window.__burn) return; const t = performance.now(); while (performance.now() - t < 300); requestAnimationFrame(f); })()")
