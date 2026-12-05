@@ -7455,3 +7455,29 @@
 2026-12-04 17:59	ccr-f2bb5c38-rawtb7	b86c262	mellomsjotest	OK	31	lite	alene	
 2026-12-04 18:03	ccr-f2bb5c38-rawtb7	b86c262	seatrytest	OK	217	3d	alene	
 2026-12-04 18:10	ccr-f2bb5c38-rawtb7	24c74c8	wakeshot	OK	145	3d	alene	
+2026-12-04 23:17	fix/plan-juksa-utstyr	794ad9ad+	planlaas_ui	OK	6	lite	samtidig	
+2026-12-04 23:17	fix/plan-juksa-utstyr	794ad9ad+	skipdrift	OK	13	lite	samtidig	
+2026-12-04 23:17	fix/plan-juksa-utstyr	794ad9ad+	driftsplan3test	OK	16	lite	samtidig	
+2026-12-04 23:17	fix/plan-juksa-utstyr	794ad9ad+	fleet2test	OK	10	lite	samtidig	
+2026-12-04 23:27	fix/plan-juksa-utstyr	794ad9ad+	havplantest	OK	587	lite	samtidig	
+2026-12-04 23:27	fix/plan-juksa-utstyr	794ad9ad+	driftsplan2kyst	OK	49	lite	samtidig	
+2026-12-04 23:27	fix/plan-juksa-utstyr	794ad9ad+	planstartkai	OK	5	lite	samtidig	
+2026-12-04 23:27	fix/plan-juksa-utstyr	794ad9ad+	driftsplan2ui	OK	7	lite	samtidig	
+2026-12-04 23:27	fix/plan-juksa-utstyr	794ad9ad+	rundshot	OK	11	lite	samtidig	
+2026-12-04 23:28	fix/plan-juksa-utstyr	794ad9ad+	driftsplan2test	OK	63	lite	alene	
+2026-12-04 23:32	fix/plan-juksa-utstyr	794ad9ad+	planlaas_ui	OK	4	lite	samtidig	
+2026-12-04 23:33	fix/plan-juksa-utstyr	794ad9ad+	skipdrift	OK	12	lite	samtidig	
+2026-12-04 23:33	fix/plan-juksa-utstyr	794ad9ad+	driftsplan3test	OK	16	lite	samtidig	
+2026-12-04 23:33	fix/plan-juksa-utstyr	794ad9ad+	fleet2test	OK	10	lite	samtidig	
+2026-12-04 23:41	fix/plan-juksa-utstyr	794ad9ad+	planlaas_ui	OK	4	lite	samtidig	
+2026-12-04 23:41	fix/plan-juksa-utstyr	794ad9ad+	skipdrift	OK	11	lite	samtidig	
+2026-12-04 23:42	fix/plan-juksa-utstyr	794ad9ad+	driftsplan3test	OK	15	lite	samtidig	
+2026-12-04 23:42	fix/plan-juksa-utstyr	794ad9ad+	fleet2test	OK	10	lite	samtidig	
+2026-12-04 23:51	fix/plan-juksa-utstyr	794ad9ad+	havplantest	OK	554	lite	samtidig	
+2026-12-04 23:51	fix/plan-juksa-utstyr	794ad9ad+	driftsplan2kyst	OK	47	lite	samtidig	
+2026-12-04 23:51	fix/plan-juksa-utstyr	794ad9ad+	planstartkai	OK	4	lite	samtidig	
+2026-12-04 23:51	fix/plan-juksa-utstyr	794ad9ad+	driftsplan2ui	OK	7	lite	samtidig	
+2026-12-04 23:51	fix/plan-juksa-utstyr	794ad9ad+	rundshot	OK	11	lite	samtidig	
+2026-12-04 23:51	fix/plan-juksa-utstyr	794ad9ad+	docktest	FEIL	69	lite	samtidig	FEIL viften for butikk
+2026-12-04 23:52	fix/plan-juksa-utstyr	794ad9ad+	driftsplan2test	OK	61	lite	alene	
+2026-12-04 23:53	fix/plan-juksa-utstyr	794ad9ad	docktest	FEIL	69	lite	alene	FEIL viften for butikk

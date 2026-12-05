@@ -1324,7 +1324,7 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 431 `p2Kits()`
   - 432 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (639 linjer)
+## `src/js/core/06h-plan2-engine.js` (640 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1372,14 +1372,14 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 369 `plan2Trip(o, D, i0)`
   - 458 `plan2JobsHold()`
   - 460 `plan2Go(o, H, i0)`
-  - 509 `plan2Sea(o, H)`
-  - 558 `plan2WorkStop(o, H, W, hs)`
-  - 569 `plan2WorkWait(o, H, wx, pts, port)`
-  - 580 `plan2Landed(pid, k)`
-  - 589 `plan2Report(pid, kg, total, landed)`
-  - 601 `plan2Bait(o, s)`
-  - 619 `plan2Egn(o, s)`
-  - 626 `plan2WatchTick(H)`
+  - 510 `plan2Sea(o, H)`
+  - 559 `plan2WorkStop(o, H, W, hs)`
+  - 570 `plan2WorkWait(o, H, wx, pts, port)`
+  - 581 `plan2Landed(pid, k)`
+  - 590 `plan2Report(pid, kg, total, landed)`
+  - 602 `plan2Bait(o, s)`
+  - 620 `plan2Egn(o, s)`
+  - 627 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -1396,49 +1396,51 @@ Driftsplan 2 for the snow crab vessel (H3c of docs/planer/havsteget-h3-snokrabbe
   - 204 `p2SnoText(o, s, pl, kl, at)`
   - 216 `p2SnoCheck(o, st, ER, Wn)`
 
-## `src/js/core/06k-plan3.js` (420 linjer)
+## `src/js/core/06k-plan3.js` (434 linjer)
 
 Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-3.md). Part 1 (DP3-1): the model and «find the plan».
 
 - **1** Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-3.md). Part 1 (DP3-1): the model and «find the plan».
   - 28 `plan3GearKey(rig)`
-  - 41 `plan3Gear()`
-  - 54 `plan3New(ring, rig, pick)`
-- **61** the ring's water: points on a grid inside it where the gear can stand (sea, deep enough and not too deep, open by the rules).
-  - 63 `plan3Spots(o)`
-  - 79 `plan3Split(o)`
-  - 92 `plan3Places(o, spots)`
-- **100** the home: the place by the ring the crew sleep well at, and you when you are aboard, the nearest of them; a rorbu's night counts a
-  - 102 `plan3HomeScore(c)`
-  - 103 `plan3Home(o)`
-  - 119 `plan3Rhythm(o)`
-  - 128 `plan3Wx()`
-  - 136 `plan3Roles()`
-  - 145 `plan3RingWhy(o, spots)`
-- **151** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
-  - 153 `plan3Derive(o, spots)`
-  - 170 `plan3Apply(o)`
-  - 178 `plan3Make(o, cb)`
-- **187** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
-  - 191 `plan3Retire(o)`
-- **216** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
-  - 226 `plan3Tier()`
-  - 230 `plan3Reader()`
-  - 242 `plan3Take(o, H)`
-  - 252 `plan3Truth(p, H, take, den)`
-  - 256 `plan3See(p, H, tier, take, den, ahead)`
-  - 262 `plan3Clean(a, b)`
-  - 273 `plan3SokPrep(o, spots)`
-  - 310 `plan3SokEnd0(o, tier)`
-  - 313 `plan3SnoFits(o, q, at)`
-  - 319 `plan3StrKm(o, q)`
-  - 327 `plan3Heads(o, q, at)`
-  - 339 `plan3Lay(o, q, at, segs, hs)`
-  - 346 `plan3SokEst(o)`
-  - 353 `plan3SokNeed(o, st)`
-  - 368 `plan3Search(o, ids, H, opt)`
-  - 394 `plan3SokEnd(o, tr, H)`
-  - 406 `plan3HaulWatch(o, H)`
+  - 42 `plan3Gear()`
+  - 55 `plan3New(ring, rig, pick)`
+- **62** the ring's water: points on a grid inside it where the gear can stand (sea, deep enough and not too deep, open by the rules).
+  - 64 `plan3Spots(o)`
+  - 80 `plan3Split(o)`
+  - 93 `plan3Places(o, spots)`
+- **101** the home: the place by the ring the crew sleep well at, and you when you are aboard, the nearest of them; a rorbu's night counts a
+  - 103 `plan3HomeScore(c)`
+  - 104 `plan3Home(o)`
+  - 120 `plan3Rhythm(o)`
+  - 129 `plan3Wx()`
+  - 137 `plan3Roles()`
+  - 146 `plan3RingWhy(o, spots)`
+- **152** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
+  - 154 `plan3Derive(o, spots)`
+  - 174 `plan3Tackle(o)`
+  - 183 `plan3Target(o)`
+  - 184 `plan3Apply(o)`
+  - 192 `plan3Make(o, cb)`
+- **201** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
+  - 205 `plan3Retire(o)`
+- **230** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
+  - 240 `plan3Tier()`
+  - 244 `plan3Reader()`
+  - 256 `plan3Take(o, H)`
+  - 266 `plan3Truth(p, H, take, den)`
+  - 270 `plan3See(p, H, tier, take, den, ahead, mak)`
+  - 276 `plan3Clean(a, b)`
+  - 287 `plan3SokPrep(o, spots)`
+  - 324 `plan3SokEnd0(o, tier)`
+  - 327 `plan3SnoFits(o, q, at)`
+  - 333 `plan3StrKm(o, q)`
+  - 341 `plan3Heads(o, q, at)`
+  - 353 `plan3Lay(o, q, at, segs, hs)`
+  - 360 `plan3SokEst(o)`
+  - 367 `plan3SokNeed(o, st)`
+  - 382 `plan3Search(o, ids, H, opt)`
+  - 408 `plan3SokEnd(o, tr, H)`
+  - 420 `plan3HaulWatch(o, H)`
 
 ## `src/js/core/06j-hopp.js` (159 linjer)
 
@@ -3352,12 +3354,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1976 linjer)
+## `src/js/ui/phone/07-patch.js` (1978 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1964 `patch()`
+  - 1966 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3533,17 +3535,17 @@ the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dek
   - 134 `lagCardHtml()`
   - 148 `energyUi()`
 
-## `src/js/ui/05d-plan2.js` (269 linjer)
+## `src/js/ui/05d-plan2.js` (272 linjer)
 
 The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
 
 - **1** The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
-- **25** Nå: the step she is on and when it ends, what she waits for and until when, or why she stopped
-- **53** the day: today's as the engine follows it (with «← nå»), or the next as planDay reckons it from the answers
-- **82** Driftsplan 3 (DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): two choices, Sted and Redskap (Jonas 16.11.2026: «Spilleren [får]
-- **153** the top: Start or Pause, Nå, and the button that fixes a stop
-- **171** the statistics (R9): today, the last seven days, and all
-- **188** the page
+- **27** Nå: the step she is on and when it ends, what she waits for and until when, or why she stopped
+- **55** the day: today's as the engine follows it (with «← nå»), or the next as planDay reckons it from the answers
+- **84** Driftsplan 3 (DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): two choices, Sted and Redskap (Jonas 16.11.2026: «Spilleren [får]
+- **156** the top: Start or Pause, Nå, and the button that fixes a stop
+- **174** the statistics (R9): today, the last seven days, and all
+- **191** the page
 
 ## `src/js/ui/05e-merker.js` (86 linjer)
 
