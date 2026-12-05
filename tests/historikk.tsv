@@ -7243,3 +7243,14 @@
 2026-12-04 01:18	ccr-013bxxirf-195	ca0aee5+	pubmidt	OK	71	3d	alene	
 2026-12-04 01:19	ccr-013bxxirf-195	ca0aee5+	pokertest	OK	13	lite	alene	
 2026-12-04 01:20	ccr-013bxxirf-195	ca0aee5+	pubtest	OK	51	3d	alene	
+2026-12-05 08:59	ccr-013bxxirf-196	f3e1e41+	pokertest	OK	19	lite	alene	
+2026-12-05 09:03	ccr-013bxxirf-196	f3e1e41+	pokertest	FEIL	148	lite	alene	FEIL alone at the table she holds her chair (pk_here, the device and the room); someone wants to play, the hand is played out, the sitting settled as before (po
+2026-12-05 09:03	ccr-013bxxirf-196	f3e1e41+	pokertest	FEIL	26	lite	alene	FEIL alone at the table she holds her chair (pk_here, the device and the room); someone wants to play, the hand is played out, the sitting settled as before (po
+2026-12-05 09:04	ccr-013bxxirf-196	f3e1e41+	pokertest	FEIL	26	lite	alene	FEIL a seat at the players' table is taken up again when the table opens; stood up by the server, she is told and the table closes {"a5": true, "r5": {"srv": fa
+2026-12-05 09:05	ccr-013bxxirf-196	f3e1e41+	pokertest	OK	26	lite	alene	
+2026-12-05 09:05	ccr-013bxxirf-196	f3e1e41+	pokertest	FEIL	17	lite	alene	avsluttet med kode 1
+2026-12-05 09:08	ccr-013bxxirf-196	c7be1dc+	pubfolk2	FEIL	99	3d	alene	FEIL no hand in a beer on the bar or a table {"cards2 R": [2.5, 8, [3.9, 0.74, -2.8]]}
+2026-12-05 09:09	ccr-013bxxirf-196	c7be1dc+	pubtest	OK	67	3d	alene	
+2026-12-05 09:11	ccr-013bxxirf-196	c7be1dc+	pubfolk	OK	117	3d	alene	
+2026-12-05 09:14	ccr-013bxxirf-196	c7be1dc+	pubfolk2	OK	96	3d	alene	
+2026-12-05 09:16	ccr-013bxxirf-196	c7be1dc+	pubfolk2	FEIL	98	3d	alene	FEIL at the table alone: Alf, Kåre and Ottar in their chairs (Ottar in the fourth), the hands of four on the table, the eye in her chair {"figs": [["cards0", 4.

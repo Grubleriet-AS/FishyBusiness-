@@ -1,5 +1,10 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['pub-poker2-051226', '05.12.2026', 'Poker mot andre spillere', 'Poker against other players', [
+       ['Kortbordet i puben har fått en fjerde stol, og Ottar fra bygda sitter der.', 'The card table in the pub has a fourth chair, and Ottar from the village sits there.'],
+       ['Du kan spille Texas hold\'em mot andre spillere i samme pub. Folk fra bygda sitter på de ledige stolene og reiser seg når en spiller vil inn.', 'You can play Texas hold\'em against other players in the same pub. People from the village sit in the free chairs and get up when a player wants in.'],
+       ['Ved bordet med andre spillere har hvert trekk 30 sekunder. Svarer du ikke to ganger på rad, reiser du deg fra bordet.', 'At the table with other players each move has 30 seconds. If you do not answer twice in a row, you get up from the table.']
+    ]],
     ['pub-midt-041226', '04.12.2026', 'Kveldens skrøne og live-quiz i puben', 'Tonight\'s tall tale and a live quiz in the pub', [
        ['Ukas største fisk fra hver båt som har levert i havna, henger på veggen bak disken med båtnavnet. Trykk på den og skål for de andres fangst.', 'The week\'s biggest fish from each boat that has landed in the harbour hangs on the wall behind the bar with the boat\'s name. Tap it and raise a glass to the others\' catch.'],
        ['Bartenderen lar deg spandere en runde på alle som sitter i puben. De får høre hvem som spanderte.', 'The bartender lets you buy a round for everyone sitting in the pub. They hear who bought it.'],
