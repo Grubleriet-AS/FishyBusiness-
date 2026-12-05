@@ -435,6 +435,11 @@ mapOnReady(() => { setInterval(tick, 200); const go3d = () => { const lt = docum
   if (lt || document.getElementById('startPick')){ if (B3D.ltAt && performance.now() - B3D.ltAt > 2500 && G3.prep) G3.prep(); setTimeout(go3d, 400); } else G3.show(true, true); }; go3d(); });
 // the simulation's data are in (bootMap), so the clock may run, and the time away is played
 SIMREADY = true; CONT_D = null; renderBase(); panelDirty = true;
+// the fish the gear took while the game was closed is reported to the shared world like any other (WSH.rec, core takeStock): the cloud is
+// known since cloudGate, and worldStart, which also sets it, comes only after the game is built. Before 03.12.2026 the time away was
+// played with it off, so a player who set nets, closed the game and came back to haul landed fish the server never heard was caught, and
+// the cheat check (cheat_land, why: catch) marked him (tests/fangstboot.py)
+if (typeof CLOUD !== 'undefined' && CLOUD.on) WSH.rec = true;
 if (AWAY){ catchUp(AWAY + Date.now() - BOOT_T); AWAY = 0; refreshAll(); } lastWall = Date.now();
 bootgSay();   // the safe start's line in the log (BOOTG above), at the time the player is back
 loadRoads().then(r => { ROADS = r; scheduleStatic(); if (g3Live()) G3.roadsReady(); }).catch(e => console.error(e));

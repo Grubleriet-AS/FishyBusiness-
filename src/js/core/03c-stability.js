@@ -68,7 +68,7 @@ function stabPull(b = S.boat){
 // the hull, the people at their stations, and the pull in the hauler
 function stabLoad(b = S.boat){
   const pg = S.pgear || {}, pots = pg.pots || {}, lines = pg.lines || {}, nets = (pg.nets || []).reduce((a, n) => a + n.n, 0);
-  const gp = {pot:(pots.big || 0) * STAB_W.potBig + (pots.sno || 0) * STAB_W.potSno, net:nets * STAB_W.net, tub:((lines.hyse || {}).n || 0) * STAB_W.tub + ((lines.bank || {}).n || 0) * STAB_W.tub, kit:((pg.kits || {}).n || 0) * STAB_W.kit};
+  const gp = {pot:(pots.big || 0) * STAB_W.potBig + (pots.sno || 0) * STAB_W.potSno + (pots.lep || 0) * POTS.lep.kg, net:nets * STAB_W.net, tub:((lines.hyse || {}).n || 0) * STAB_W.tub + ((lines.bank || {}).n || 0) * STAB_W.tub, kit:((pg.kits || {}).n || 0) * STAB_W.kit};
   const gear = gp.pot + gp.net + gp.tub + gp.kit, water = typeof hullWaterKg === 'function' ? hullWaterKg(b) : 0, deck = typeof deckPending === 'function' ? deckPending() : 0;
   // (holdLoad has the fish waiting on deck too: before 09.11.2026 they were counted twice, in the hold and on deck)
   const hold = Math.max(0, (typeof holdLoad === 'function' ? holdLoad() : 0) - deck) + water;

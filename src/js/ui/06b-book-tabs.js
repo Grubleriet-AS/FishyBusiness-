@@ -27,7 +27,7 @@ function bookSales(){
     for (const sp of Object.keys(bySp)){
       const sd = SPECIES[sp];
       bySp[sp].forEach(([, c, g, gut, kg, sum, n, fz], i) => { const cl = sd && sd.cls[c], wk = gut && sd ? kg / sd.uh : kg; sumKr += sum; sumKg += Math.round(wk); sumN += n || 0;
-        h += '<tr' + (i === 0 ? ' class="bk-new"' : '') + '><td class="hw">' + (i === 0 ? spName(sp) : '') + '</td><td>' + (cl ? cl[2] : '') + '</td><td>' + g + '</td><td>' + (gut && !(SPECIES[sp] || {}).whole ? BKL('sløyd', 'gutted') : BKL('rund', 'round')) + (fz ? BKL(', fryst', ', frozen') : '') + '</td><td>' + fmt(Math.round(wk), 0) + '</td><td>' + fmt(sum / Math.max(wk, 0.01), 2) + '</td><td>' + fmt(sum, 0) + '</td></tr>'; });
+        h += '<tr' + (i === 0 ? ' class="bk-new"' : '') + '><td class="hw">' + (i === 0 ? spName(sp) : '') + '</td><td>' + (cl ? cl[2] : '') + '</td><td>' + g + '</td><td>' + (gut && !(SPECIES[sp] || {}).whole ? BKL('sløyd', 'gutted') : BKL('rund', 'round')) + (fz ? BKL(', fryst', ', frozen') : '') + '</td><td>' + fmt(Math.round(wk), 0) + (sd && sd.stkSale && n ? ' (' + fmtC(n) + BKL(' stk.)', ' pcs)') : '') + '</td><td>' + (sd && sd.stkSale && n ? fmt(sum / n, 2) + BKL(' per stk.', ' a piece') : fmt(sum / Math.max(wk, 0.01), 2)) + '</td><td>' + fmt(sum, 0) + '</td></tr>'; });
     }
     h += '</tbody></table>';
     const row = (a, b, cls) => '<div class="bk-row' + (cls ? ' ' + cls : '') + '"><span>' + a + '</span><span class="hw">' + b + '</span></div>';

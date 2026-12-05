@@ -158,7 +158,7 @@ function sell(){
   for (const x of S.hold){
     const sp = x.sp, sd = SPECIES[sp], c = x.cls != null ? x.cls : sd.ref, g = grade(x.fresh);
     // king crab is paid by class while it lives (no grades), and nothing once dead (Råfisklaget: dead crab 0 kr)
-    const liveCrab = sp === 'krabbe' || sp === 'taskekrabbe', deadKC = liveCrab && (x.fresh || 0) < KC.dead;   // (the brown crab is landed and paid alive as the king crab, MK2)
+    const liveCrab = !!(sd.shell && sd.live), deadKC = liveCrab && (x.fresh || 0) < KC.dead;   // (the brown crab, MK2, and the lobster, S4, are landed and paid alive as the king crab)
     // (the snow crab, H3b: the clusters, the live crab by its size and the dead crab for meal at their own prices, 10e-krabbefabrikk.js)
     let ppk = liveCrab ? (deadKC ? 0 : clsPrice(port, sp, c, H, false)) : sp === 'snokrabbe' ? snoPrice(port, x, H) : g === 'V' ? 1 : clsPrice(port, sp, c, H, x.hook, x.frozen) * GM[g];   // (a frozen lot at the price of fish frozen at sea, pmF)
     if (x.gut && (sp === 'hyse' || sp === 'sei')) ppk += GUT_FEE;           // no gutting fee deducted

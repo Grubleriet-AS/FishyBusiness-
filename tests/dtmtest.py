@@ -1,8 +1,9 @@
 """The detail map from the terrain model (DTM D2, steg 186, 02.12.2026; the layer 'dtm', one pack a 10 km block): who fetches it. At the
 start (Finnsnes), with the 3D level chosen by hand:
   Low and Middle   no 'dtm' pack is asked of the network (Jonas' choice B1: High and Ultra first)
-  High             the packs within 6 km of the view come (view3d dtmStream), only those, none is unpacked yet (that is D3), and nothing
-                   counts in MAPD.miss; the other packs are the same as with «#dtm0». Then the boat goes to Gryllefjord (about 40 km):
+  High             the packs within 6 km of the view come (view3d dtmStream), only those, and nothing
+                   counts in MAPD.miss; the other packs are the same as with «#dtm0». The 3D window (D3, steg 187) is made from the
+                   blocks under it, and they are unpacked. Then the boat goes to Gryllefjord (about 40 km):
                    Finnsnes' packs are let go (farther than 15 km) and Gryllefjord's come, so a trip does not gather them in memory
   High, «#dtm0»    nothing is asked for
 It prints what each level fetched and holds (the packs by kind, MAPD.bytes, the JS memory), which docs/planer/dtm-detaljkart.md keeps.
@@ -42,12 +43,15 @@ async def one(p, lvl, extra='', trip=False):
     except Exception as e:
         print('   (venter fortsatt:', lvl, str(e)[:80], ')')
     await pg.wait_for_timeout(20000)   # dtmStream asks every 2 s; the packs are small
+    if lvl == 'high' and 'dtm0' not in extra:   # the window (D3) is made a slice a frame, and SwiftShader draws few
+        try: await pg.wait_for_function("(() => { const w = G3._debug.dtmWin; return !MAPD.L.dtm || (w.tex && !w.job); })()", timeout=240000, polling=1000)
+        except Exception as e: print('   (vinduet kom ikke:', str(e)[:80], ')')
     r = await pg.evaluate("""() => { const L = MAPD.L.dtm; let nb = 0, by = 0; if (L) for (const [k, a] of MAPD.blk) if (k % 64 === L.id){ nb++; by += a.byteLength; }
       const v = G3._debug.bv, x = v.x / 1000, z = v.z / 1000;
       const want = L ? mapPacksIn('dtm', x - 6, z - 6, x + 6, z + 6).map(p => p.file).sort() : [];
       const have = [...MAPD.byBlock.values()].filter(p => p.kind === 'dtm' && p.buf).map(p => p.file).sort();
       return {lag:!!L, pakkerIManifest:MAPD.byBlock.size, hentet:have, onsket:want, dtmBlokker:nb, dtmMB:+(by / 1e6).toFixed(2), mapdMB:+(MAPD.bytes / 1e6).toFixed(1),
-        jsMB:performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null, miss:MAPD.miss, sted:[+x.toFixed(2), +z.toFixed(2)]}; }""")
+        jsMB:performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null, miss:MAPD.miss, sted:[+x.toFixed(2), +z.toFixed(2)], vindu:G3._debug.dtmWin}; }""")
     r['holdt'] = await pg.evaluate(HOLD)
     snap = {k: list(v) for k, v in got.items()}   # (the start's network, before the trip: the levels are compared on it)
     if trip and r['lag']:   # to Gryllefjord: Finnsnes' packs go, Gryllefjord's come
@@ -68,13 +72,15 @@ async def main():
         R = {}
         for name, lvl, extra in (('lav', 'low', ''), ('middels', 'mid', ''), ('hoy', 'high', ''), ('hoy_dtm0', 'high', '#dtm0')):
             R[name] = r = await one(p, lvl, extra, trip=name == 'hoy')
-            print(name, json.dumps({k: (v if k != 'holdt' else {'n': v['n'], 'mb': v['mb']}) for k, v in r.items() if k not in ('hentet', 'onsket', 'tur')}, ensure_ascii=False), 'hentet', len(r['hentet']), 'ønsket', len(r['onsket']))
+            print(name, json.dumps({k: (v if k != 'holdt' else {'n': v['n'], 'mb': v['mb']}) for k, v in r.items() if k not in ('hentet', 'onsket', 'tur', 'vindu')}, ensure_ascii=False), 'hentet', len(r['hentet']), 'ønsket', len(r['onsket']))
         if not R['hoy']['lag']: print('bygget har ikke laget dtm: bare tallene over (hele kysten med dtm: release.py, game.py, build)'); print('sidefeil:', sum((r['feil'] for r in R.values()), [])); return
         for name in ('lav', 'middels', 'hoy_dtm0'):
-            r = R[name]; print(ok('dtm' not in r['nett'] and not r['hentet'] and r['dtmBlokker'] == 0), name + ': ingen dtm-pakke hentet', r['nett'].get('dtm'), len(r['hentet']))
+            r = R[name]; print(ok('dtm' not in r['nett'] and not r['hentet'] and r['dtmBlokker'] == 0 and not r['vindu']['tex']), name + ': ingen dtm-pakke hentet og intet vindu', r['nett'].get('dtm'), len(r['hentet']))
         r = R['hoy']
         print(ok('dtm' in r['nett'] and r['hentet'] and set(r['hentet']) <= set(r['onsket']) and len(r['hentet']) >= len(r['onsket']) - 1), 'hoy: pakkene innen 6 km kom, og bare de', r['nett'].get('dtm'), len(r['hentet']), 'av', len(r['onsket']))
-        print(ok(r['dtmBlokker'] == 0), 'hoy: ingen dtm-blokk pakket ut ennå (det gjør D3)', r['dtmBlokker'])
+        w = r['vindu']; wl = w.get('last') or {}
+        print(ok(w['tex'] and wl.get('blocks') and r['dtmBlokker'] >= wl['blocks']), 'hoy: vinduet i 3D (D3) er laget av blokkene under det, og de er pakket ut', {'blokker i vinduet': wl.get('blocks'), 'utpakket': r['dtmBlokker'], 'MB': r['dtmMB']})
+        print('hoy: vinduet ved starten', {'tekstur MB': w['mb'], 'CPU MB': w['cpu'], 'ms': wl.get('ms'), 'biter': wl.get('slices'), 'lengste': wl.get('maxSlice')})
         print('hoy: dtm-pakkene i minnet ved starten', r['holdt']['n'], 'pakker,', r['holdt']['mb'], 'MB')
         T = r.get('tur')
         if T:

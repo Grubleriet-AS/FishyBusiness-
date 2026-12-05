@@ -274,9 +274,72 @@ Systemdokumentet er `docs/systemer/kart-og-terreng.md` 4.6g.
 | 7,31 | 58.3° N 8.6° Ø | 12 | 437 | 7.62 | 1.000 | 162 |
 | 6,32 | 57.8° N 7.8° Ø | 2 | 3 | 0.07 | 1.000 | 2 |
 
+## D3 bygd (steg 187, 03.12.2026)
+
+Systemdokumentet er `docs/systemer/3d-verden.md` 4.11b3 (vinduet og skyggeleggeren), og `kart-og-terreng.md` 4.6g (utpakkingen i workeren).
+
+- **Vinduet:** 1 024 × 1 024 teksler på 10 m rundt båten, på Høy og Ultra. Det lages i biter på rundt 3 ms per bilde (`dtmJob` i `view3d/17-draw.js`) og byttes når båten har flyttet seg 3 km. Mipmappene regnes over tekslene med data. Det nye vinduet tones inn over 1,5 s der det gamle ikke nådde.
+- **Skyggeleggeren** er prototypens, nå i `terFS` bak `#if MATQ>1`, så Lav og Middels ikke kompilerer den. `#dtm1`, `DTMP` og `dtmLoad` er tatt bort.
+- **Krumningen** regnes fra normalene (valg D1): divergensen av helningen over ±2 teksler og en boks på 5 × 5. På blokk 85,35 følger den prototypens formel (−400 · Laplace av høydene glattet med σ = 2) med r = 0,99. Mettet: 17–18 % av tekslene, mot 16 % med prototypens formel. Uten boksen var det r = 0,84 og 28 %.
+- **«Ingen data»** står som alfa 0, med himmelbyten 255. Ved en grense filtreres det da mot nettets normal og ikke mot svart himmel. Det var Geminis funn fra koden. Krumningen tones ut der alfa er under 0,5; det fant kontrollen.
+- **På `auto`:** vinduet slippes først når Høy har vært borte i 30 s. Ute av laget slippes også bufferne.
+
+### Funn i lasteren, rettet i steget
+
+Startmeldingen sa at lasteren ikke skulle endres i D3, og at det som manglet der, var et funn. Jeg endret den likevel, fordi «Ferdig når» punkt 1 ikke kunne holde uten:
+
+- **Problemet:** `mapBlockWarm` pakket ut tallene (`med8`) på sidens tråd. For en `dtm`-blokk er det 25 ms på en PC (målt i node), og 60–110 ms i SwiftShader. Hvert vindu tar 4–9 blokker.
+- **Rettingen:** `mapDecodeOff` sender `u8x3p` til en egen worker. Uten worker pakkes blokka ut som før, og de andre lagene er urørt.
+- **Test:** `tests/unit/dtm.test.mjs`, rød før.
+- **Slik snus den:** ta bort `mapDecodeOff` og la `mapBlockWarm` kalle `mapDecode` igjen. Da kommer stoppene tilbake.
+
+Vinduet prøver dessuten `mapBlockWarm` inntil tre ganger, fordi det første svaret ved oppstarten er `false`: `MAPD.gen` skifter når manifestet kommer.
+
+### Målt
+
+**Fyllingen,** i SwiftShader, 1280 × 800 og full scene (`tests/dtmshot.py`):
+- Gryllefjord, Kristiansund, Bergen og Hammerfest: 84–101 ms CPU over 49–56 biter. Lengste bit 4,1 / 7,7 / 6,8 / 6,1 ms (siste kjøring; tidligere kjøringer 4,0–6,7).
+- Ved Finnsnes i `dtmtest`: 109 ms over 61 biter, lengste bit 9,1 ms.
+- I node på blokk 85,35, kald JIT: kopien 19–25 ms, krumningen 63–75 ms, mipmappene 25–51 ms.
+
+**Fyllingen med CPU strupet 4×** (CDP, `GAME3D_MIN`, 640 × 400, Gryllefjord, 4 blokker):
+- 262–316 ms CPU i alt, over 94–107 bilder (tre kjøringer).
+- Lengste bit 5,4–8,9 ms. Det er én rad (krumningen eller et mipnivå) som går over budsjettet; et nytt steg startes bare når det forrige fikk plass.
+- Bildetiden mens vinduet ble laget: 774–846 ms i snitt, mot 746–759 ms etterpå. SwiftShader tegner selv på CPU-en.
+- Forskjellen er større enn bitene forklarer. Trolig deler workerne (inflate og `med8`) og SwiftShader de fire kjernene når alt er strupet. På en telefon med GPU går workeren på en egen kjerne. Det er ikke målt på en telefon; det er Jonas'.
+
+**Byttet,** mens båten krysser en grense (`GAME3D_MIN`, 3,5 km i 120 steg, ett nytt vindu):
+- Bildetiden mens vinduet ble laget: snitt 683–684 ms, 95. persentil 795–831, lengst 851–861.
+- De andre bildene på turen: snitt 706–711 ms, 95. persentil 873–892, lengst 1 009–1 019 (to kjøringer).
+- Lengste bit 3,0 ms. Byttet rykker ikke i bildetiden.
+
+**Bildetakten med og uten** (vinduet skjult i samme scene med `dtmHide`; samme skyggelegger, grenen slått av):
+- Gryllefjord: 1 604 ms med, mot 1 519 ms uten.
+- Bergen: 1 403 mot 1 346 ms.
+- Hammerfest: 1 647 mot 1 666 ms.
+- Hvert tall er 4–5 bilder i SwiftShader, så forskjellen (−1 til +6 %) ligger innenfor støyen. Ett teksturoppslag per piksel er det som legges til.
+
+**Minnet på Høy ved Finnsnes** (`tests/dtmtest.py`):
+- Kartbufferen: 40,3 MB med laget, mot 28,3 MB med `#dtm0`. Forskjellen er de 4 blokkene under vinduet, 12 MB.
+- Pakkene i minnet: 4,25 MB.
+- Teksturen: 5,6 MB med mipmapper. I noen sekunder er det to, mens et nytt vindu lages.
+- CPU-bufferne: 7,7 MB (nivåene og krumningens `Int16Array`).
+- JS-minnet (`usedJSHeapSize`): 342 MB med laget, mot 335 MB uten.
+- Ved Gryllefjord: 5 blokker (15 MB) og en kartbuffer på 80,7 MB av 96.
+
+**Bildene** (`tests/out/dtm_<sted>_<lav|hoy>[_uten].png`, Gryllefjord, Kristiansund, Bergen og Hammerfest): fjellsidene får berg, renner og snø der de er bratte. Lavt fra sjøen i Hammerfest er landet langt unna, og forskjellen er liten.
+
+**Gemini** fikk parene og koden. Ett kall gikk ut på tid i MCP-verktøyet; ett svarte gjennom kommandolinja.
+- Funnet: ingen søm, ingen kantlinje langs kysten, ingen flimring. Mønsteret følger relieffet, og lyset stemmer med solen.
+- Fra koden: et mørkt bånd der data møter «ingen data». Det er rettet med alfamerket.
+- Påstanden om mediump er avvist: `terFS` har `precision highp float`.
+
+**Nettbrettet** er Jonas': `docs/spill-dette/dtm-d3.md`.
+
 ## Status
 
 - 02.12.2026: prototypen i Gryllefjord er bygd (`dtm-3`, `#dtm1`).
 - 02.12.2026, Jonas' svar: **A1** (5 km), **B1** (Høy og Ultra først), **C1** (egen release `dtm-N`), **D1** (krumningen regnes i spillet). Stegene 185–188 i køen; startmeldingen for D1 er `docs/planer/start/dtm-d1.md`.
 - 02.12.2026: **D1 ferdig** (steg 185): `dtm-11` for hele kysten, pinnet i `kart-release.json`. Samme dag pakket om til én pakke per blokk: `dtm-16`.
 - 02.12.2026: **D2 ferdig** (steg 186): pakkene i bygget og lasteren, hentet innen 6 km på Høy og Ultra. Startmeldingen for D3 er `docs/planer/start/dtm-d3.md`. Startmeldingen for D2 er `docs/planer/start/dtm-d2.md`.
+- 03.12.2026: **D3 ferdig** (steg 187): vinduet og skyggeleggeren i 3D på Høy og Ultra. Startmeldingen for D4 er `docs/planer/start/dtm-d4.md`.
