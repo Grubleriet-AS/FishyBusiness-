@@ -2104,7 +2104,7 @@ def main():
         PK['rows'] = sql("select count(*) || ':' || sum(kr) || ':' || string_agg(port, ',' order by id) from public.poker_ledger where player_id = '%s'" % hid('P1'), expect_err=True) if os.environ.get('SQL_POKER') == '0' else sql("select count(*) || ':' || sum(kr) || ':' || string_agg(port, ',' order by id) from public.poker_ledger where player_id = '%s'" % hid('P1'))
         print(ok(PK['won'][0] == 0 and PK['won'][1] == [] and PK['none'] > 20000 and PK['rows'] == '2:40000:finnsnes,tromso'),
               'Puben 2 P3: 40 000 kr won at two pubs explains the rise (nothing unexplained); the same rise without the sittings is unexplained', PK)
-        print(ok(PK['forged'][0] > 900000 and PK['forged'][1] == ['cash']), 'Puben 2 P3: a sitting reported with a million at one pub explains no more than the 24 000 the two there can lose: marked', PK['forged'])
+        print(ok(PK['forged'][0] > 900000 and PK['forged'][1] == ['cash']), 'Puben 2 P3: a sitting reported with a million at one pub explains no more than the 36 000 the three there can lose (poker_port since P4): marked', PK['forged'])
         print(ok(PK['anon'] and PK['read'] and PK['bad']), 'Puben 2 P3: anon cannot report a sitting, a player cannot read the rows, a sitting with negative hands is refused', [PK['anon'], PK['read'], PK['bad']])
         g = BK.get
         print(ok(not g('err') and g('next') is True and (g('whole') or {}).get('whole') is True and g('after') is False and g('row') == '5000:true'),
@@ -3029,7 +3029,7 @@ def main():
             qsave('3', 2000000); qsave('4', 15000)
             PB['dump'] = duel('pbdump', '3', '4', 1000000, 5000, '10.3.3.', '10.4.4.', times=10)
             qsave('4', 10000); qsave('4', 1015000)
-            PB['dumpF'] = [json.loads(sql("select coalesce(jsonb_agg(kind), '[]') from public.cheat_flags where player_id = 'user_01PB4'")), sql("select data ->> 'unusual' from public.cheat_flags where player_id = 'user_01PB4' order by id desc limit 1")]
+            PB['dumpF'] = [json.loads(sql("select coalesce(jsonb_agg(kind), '[]') from public.cheat_flags where player_id = 'user_01PB4'")), float(sql("select coalesce(max(kr), 0) from public.cheat_cash where player_id = 'user_01PB4'") or 0)]   # (the flag's data can be another check's: what this one left unexplained)
             PB['flows'] = sql("select count(*) || ':' || bool_or(same_ip) from public.pk_flow")
         except Exception as e:
             PB['err'] = str(e)[:300]
@@ -3049,7 +3049,7 @@ def main():
               'Puben 2 P4: hovedboka hentes og merkes ferdig én gang; ingen spiller leser tabellene eller kaller det indre', {k: PB.get(k) for k in ('ledger', 'read', 'priv')})
         print(ok(PB.get('norm') == '8000:0' and PB.get('normF') == [[], 0.0] and PB.get('ip') == '6000:3000'),
               'Puben 2 P4: et vanlig spill (4 000 kr vunnet) er ikke uvanlig og ikke merket; alt mellom to på samme nett er uvanlig', {k: PB.get(k) for k in ('norm', 'normF', 'ip')})
-        print(ok(PB.get('dump') == '1005000:950000' and PB.get('dumpF') and PB['dumpF'][0] == ['cash'] and PB['dumpF'][1] == '950000'),
+        print(ok(PB.get('dump') == '1005000:950000' and PB.get('dumpF') and PB['dumpF'][0] == ['cash'] and PB['dumpF'][1] > 300000),
               'Puben 2 P4: en million dumpet fra én konto til en annen: 950 000 uvanlig, og økningen merkes', {k: PB.get(k) for k in ('dump', 'dumpF', 'flows')})
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)

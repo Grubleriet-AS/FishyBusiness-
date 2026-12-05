@@ -7256,3 +7256,10 @@
 2026-12-05 09:16	ccr-013bxxirf-196	c7be1dc+	pubfolk2	FEIL	98	3d	alene	FEIL at the table alone: Alf, Kåre and Ottar in their chairs (Ottar in the fourth), the hands of four on the table, the eye in her chair {"figs": [["cards0", 4.
 2026-12-05 09:25	ccr-013bxxirf-196	5c49f6f+	pubfolk2	FEIL	97	3d	alene	FEIL at the players' table: the player in Alf's chair and Alf gone, Ottar moved to Kåre's chair and Kåre gone, she in Ottar's chair, three hands and the board, 
 2026-12-05 09:27	ccr-013bxxirf-196	5c49f6f+	pubfolk2	OK	98	3d	alene	
+2026-12-05 09:31	ccr-013bxxirf-196	7d9f089	sqltest	FEIL	144	lite	samtidig	FEIL Puben 2 P4: en million dumpet fra én konto til en annen: 950 000 uvanlig, og økningen merkes {'dump': '1005000:950000', 'dumpF': [['cash'], ''], 'flows': '
+2026-12-05 09:31	ccr-013bxxirf-196	7d9f089	pokertest	OK	27	lite	samtidig	
+2026-12-05 09:31	ccr-013bxxirf-196	7d9f089	fasittest	OK	46	lite	samtidig	
+2026-12-05 09:32	ccr-013bxxirf-196	7d9f089	pubtest	OK	65	3d	alene	
+2026-12-05 09:34	ccr-013bxxirf-196	7d9f089	pubfolk	OK	117	3d	alene	
+2026-12-05 09:35	ccr-013bxxirf-196	7d9f089	pubmidt	OK	89	3d	alene	
+2026-12-05 09:39	ccr-013bxxirf-196	7d9f089+	sqltest	OK	141	lite	alene	
