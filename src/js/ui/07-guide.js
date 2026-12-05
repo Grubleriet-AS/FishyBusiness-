@@ -135,7 +135,7 @@ function panelFish(){
   h.push('<h3>' + t('echo') + '</h3>');
   h.push(b.status === 'port' ? '<p class="note">' + t('echo_off') + '</p>' : echoSvg());
   // (steg 162: before the fish is taken, where a catch here would be taken on purpose over the quota; 03c-heat.js heatTi)
-  { const tw = heatTi(); if (tw) h.push('<p class="bad tiwarn">' + GL(tw[0], tw[1]) + '</p>'); }
+  { const tw = heatTi(); if (tw) h.push('<p class="ti-box tiwarn">' + GL(tw[0], tw[1]) + '</p>'); }
   h.push('<h3>' + t('fishing') + '</h3>');
   h.push('<div class="kv"><span>' + t('gear') + '</span><span class="' + (b.gear ? 'r0' : 'r2') + '">' + (b.gear ? t('gear_ok') : t('gear_lost')) + '</span></div>');
   if (b.status === 'fishing' && b.gop){ h.push('<p class="note">' + GL('Redskapsarbeid, se under.', 'Gear work, see below.') + '</p>'); }

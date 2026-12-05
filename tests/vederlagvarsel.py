@@ -46,7 +46,7 @@ async def main():
                   f'{tag}: ekkoloddfeltet sier det i klartekst, også med det enkle loddet (uten CHIRP), og står innenfor skjermen', r)
             await pg.screenshot(path=os.path.join(OUT, f'vederlagvarsel_lodd_{tag}.png'))
             # the fishing panel and the jig card in the dock row (3D view: the sounder's field is not shown there)
-            f = await pg.evaluate("(() => { setBodyView(true); renderPanel(); const h = panelFish(); DOCK.menu('jukse'); DOCK.render(); const c = document.querySelector('.dk-card .dk-ti'); return {panel:/class=\"bad tiwarn\"/.test(h) && h.includes('Kvoten for torsk er full'), card:c ? c.textContent : null, cvis:!!c && c.getBoundingClientRect().height > 0}; })()")
+            f = await pg.evaluate("(() => { setBodyView(true); renderPanel(); const h = panelFish(); DOCK.menu('jukse'); DOCK.render(); const c = document.querySelector('.dk-card .dk-ti'); return {panel:/class=\"ti-box tiwarn\"/.test(h) && h.includes('Kvoten for torsk er full'), card:c ? c.textContent : null, cvis:!!c && c.getBoundingClientRect().height > 0}; })()")
             check(f['panel'], f'{tag}: fiskepanelet sier det før fisken er tatt')
             check(f['cvis'] and (f['card'] or '').startswith('Kvoten for torsk er full'), f'{tag}: juksekortet sier det over «Start jukse»', f)
             await pg.wait_for_timeout(400); await pg.screenshot(path=os.path.join(OUT, f'vederlagvarsel_jukse_{tag}.png'))

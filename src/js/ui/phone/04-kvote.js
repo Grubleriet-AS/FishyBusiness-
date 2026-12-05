@@ -58,7 +58,7 @@
   // under KV1's card when a quota is full or such catch is aboard; else further down, shown from stage 3 and under «Mer» before that
   function kvTi(H, full){
     const p = S.boat.status === 'idle' || S.boat.status === 'fishing' ? S.boat.pos : null, w = p ? tiWarn(tiHere(p, H)) : null, ab = S.hold.some(x => x.ti);
-    const card = '<div class="ph-card" id="kvTi"><h4>' + L('Vederlag for fangst over kvoten', 'Compensation for catch over the quota') + '</h4>' + (w ? '<p class="ph-note bad"><b>' + L(w[0], w[1]) + '</b></p>' : '') +
+    const card = '<div class="ph-card" id="kvTi"><h4>' + L('Vederlag for fangst over kvoten', 'Compensation for catch over the quota') + '</h4>' + (w ? '<p class="ti-box">' + L(w[0], w[1]) + '</p>' : '') +
       '<p class="ph-note">' + L(TI_RULE[0], TI_RULE[1]) + '</p><p class="ph-note">' + L('Forskrift om inndraging av fangst, ', 'The regulation on confiscation of catch, ') + TI_REF + ' · <a href="' + TI_URL + '" target="_blank" rel="noopener">' + L('kilde', 'source') + '</a></p></div>';
     if (w || full || ab) return [card, ''];
     return ['', stShow(3) ? card : stMer('vederlag', L('Mer: vederlag for fangst over kvoten', 'More: compensation for catch over the quota'), card)];
