@@ -7482,3 +7482,95 @@
 2026-12-04 23:52	fix/plan-juksa-utstyr	794ad9ad+	driftsplan2test	OK	61	lite	alene	
 2026-12-04 23:53	fix/plan-juksa-utstyr	794ad9ad	docktest	FEIL	69	lite	alene	FEIL viften for butikk
 2026-12-04 23:59	fix/docktest	794ad9ad+	docktest	OK	55	lite	alene	
+2026-12-05 00:13	fix/slipp-over-kvoten	794ad9ad+	autolinetest	OK	6	lite	samtidig	
+2026-12-05 00:15	fix/slipp-over-kvoten	794ad9ad+	selltest	FEIL	124	lite	samtidig	avsluttet med kode 1
+2026-12-05 00:15	fix/slipp-over-kvoten	794ad9ad+	shoptest	OK	9	lite	samtidig	
+2026-12-05 00:15	fix/slipp-over-kvoten	794ad9ad+	vesseltest	OK	4	lite	samtidig	
+2026-12-05 00:15	fix/slipp-over-kvoten	794ad9ad+	fuelcal	OK	2	lite	samtidig	
+2026-12-05 00:15	fix/slipp-over-kvoten	794ad9ad+	bktest	FEIL	3	lite	samtidig	FEIL the jig hardly takes Greenland halibut on the edge; ten tubs of bank line over 20 hours do, and it is most of their catch
+2026-12-05 00:15	fix/slipp-over-kvoten	794ad9ad+	opptest	OK	33	lite	samtidig	
+2026-12-05 00:15	fix/slipp-over-kvoten	794ad9ad+	quotatest	OK	3	lite	samtidig	
+2026-12-05 00:15	fix/slipp-over-kvoten	794ad9ad+	r4test	OK	2	lite	samtidig	
+2026-12-05 00:15	fix/slipp-over-kvoten	794ad9ad+	kvotemaal	OK	16	lite	samtidig	
+2026-12-05 00:15	fix/slipp-over-kvoten	794ad9ad+	romtest	OK	11	lite	samtidig	
+2026-12-05 00:15	fix/slipp-over-kvoten	794ad9ad+	trinntest	OK	9	lite	samtidig	
+2026-12-05 00:15	fix/slipp-over-kvoten	794ad9ad+	tutfull	OK	3	lite	samtidig	
+2026-12-05 00:15	fix/slipp-over-kvoten	794ad9ad+	krabbefabrikktest	OK	13	lite	samtidig	
+2026-12-05 00:21	fix/slipp-over-kvoten	794ad9ad+	autolinetest	OK	6	lite	samtidig	
+2026-12-05 00:23	fix/slipp-over-kvoten	794ad9ad+	selltest	FEIL	124	lite	samtidig	avsluttet med kode 1
+2026-12-05 00:23	fix/slipp-over-kvoten	794ad9ad+	shoptest	OK	9	lite	samtidig	
+2026-12-05 00:23	fix/slipp-over-kvoten	794ad9ad+	vesseltest	OK	4	lite	samtidig	
+2026-12-05 00:23	fix/slipp-over-kvoten	794ad9ad+	fuelcal	OK	2	lite	samtidig	
+2026-12-05 00:23	fix/slipp-over-kvoten	794ad9ad+	bktest	FEIL	3	lite	samtidig	FEIL the jig hardly takes Greenland halibut on the edge; ten tubs of bank line over 20 hours do, and it is most of their catch
+2026-12-05 00:23	fix/slipp-over-kvoten	794ad9ad+	opptest	OK	33	lite	samtidig	
+2026-12-05 00:23	fix/slipp-over-kvoten	794ad9ad+	quotatest	OK	3	lite	samtidig	
+2026-12-05 00:23	fix/slipp-over-kvoten	794ad9ad+	r4test	OK	2	lite	samtidig	
+2026-12-05 00:23	fix/slipp-over-kvoten	794ad9ad+	kvotemaal	OK	16	lite	samtidig	
+2026-12-05 00:23	fix/slipp-over-kvoten	794ad9ad+	romtest	OK	11	lite	samtidig	
+2026-12-05 00:23	fix/slipp-over-kvoten	794ad9ad+	trinntest	OK	9	lite	samtidig	
+2026-12-05 00:23	fix/slipp-over-kvoten	794ad9ad+	tutfull	OK	2	lite	samtidig	
+2026-12-05 00:23	fix/slipp-over-kvoten	794ad9ad+	krabbefabrikktest	OK	13	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	colregtest	OK	727	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	keeptest	OK	3	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	autonavtest	OK	11	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	turtest	OK	3	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	decktest	OK	3	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	trip2	FEIL	42	lite	samtidig	avsluttet med kode 1
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	worktest	OK	3	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	npctest	OK	4	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	towtest	OK	3	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	tattest	OK	3	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	peergear	OK	2	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	mobtest	OK	200	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	turlinjetest	OK	3	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	kaiover	OK	113	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	haillplass	OK	3	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	snokrabbetest	FEIL	7	lite	samtidig	sidefeil: ['map: depth block 129,14 is not loaded (sim-25-2-9f8d5a1174b8.wasm)', 'map: depth block 129,14 is not loaded (sim-25-2-9f8d5a1174b8.wasm)', 'map: dep
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	geartest	FEIL	17	lite	samtidig	FEIL a haddock-line tub of 600 hooks comes aboard in six slices, several of them in the first tub
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	booktest	FEIL	15	lite	samtidig	FEIL boka har bare fanene Dagbok og Salg, og åpner i Dagbok
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	caretest	OK	2	lite	samtidig	
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	jigalongtest	FEIL	3	lite	samtidig	FEIL the Jig button is on the dock whatever the rig ['stopfish', 'deckstop', 'beh']
+2026-12-05 00:35	fix/slipp-over-kvoten	794ad9ad+	docktest	FEIL	69	lite	samtidig	FEIL viften for butikk
+2026-12-05 00:36	fix/slipp-over-kvoten	794ad9ad+	vectest	FEIL	63	3d	alene	avsluttet med kode 1
+2026-12-05 00:48	fix/slipp-over-kvoten	794ad9ad+	autolinetest	OK	6	lite	samtidig	
+2026-12-05 00:48	fix/slipp-over-kvoten	794ad9ad+	selltest	LES	9	lite	samtidig	
+2026-12-05 00:48	fix/slipp-over-kvoten	794ad9ad+	shoptest	OK	16	lite	samtidig	
+2026-12-05 00:48	fix/slipp-over-kvoten	794ad9ad+	vesseltest	OK	10	lite	samtidig	
+2026-12-05 00:48	fix/slipp-over-kvoten	794ad9ad+	fuelcal	OK	7	lite	samtidig	
+2026-12-05 00:48	fix/slipp-over-kvoten	794ad9ad+	bktest	OK	4	lite	samtidig	
+2026-12-05 00:49	fix/slipp-over-kvoten	794ad9ad+	opptest	OK	46	lite	samtidig	
+2026-12-05 00:49	fix/slipp-over-kvoten	794ad9ad+	quotatest	OK	7	lite	samtidig	
+2026-12-05 00:49	fix/slipp-over-kvoten	794ad9ad+	r4test	OK	7	lite	samtidig	
+2026-12-05 00:49	fix/slipp-over-kvoten	794ad9ad+	kvotemaal	OK	24	lite	samtidig	
+2026-12-05 00:49	fix/slipp-over-kvoten	794ad9ad+	romtest	OK	23	lite	samtidig	
+2026-12-05 00:49	fix/slipp-over-kvoten	794ad9ad+	trinntest	OK	19	lite	samtidig	
+2026-12-05 00:49	fix/slipp-over-kvoten	794ad9ad+	tutfull	OK	3	lite	samtidig	
+2026-12-05 00:49	fix/slipp-over-kvoten	794ad9ad+	krabbefabrikktest	OK	13	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	colregtest	OK	727	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	keeptest	OK	6	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	autonavtest	OK	11	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	turtest	OK	7	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	decktest	OK	5	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	trip2	OK	12	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	worktest	OK	8	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	npctest	OK	4	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	towtest	OK	6	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	tattest	OK	6	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	peergear	OK	2	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	mobtest	OK	200	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	turlinjetest	OK	3	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	kaiover	OK	113	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	haillplass	OK	3	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	snokrabbetest	OK	7	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	geartest	FEIL	21	lite	samtidig	FEIL a haddock-line tub of 600 hooks comes aboard in six slices, several of them in the first tub
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	booktest	OK	17	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	caretest	OK	6	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	jigalongtest	OK	7	lite	samtidig	
+2026-12-05 01:01	fix/slipp-over-kvoten	794ad9ad+	docktest	OK	55	lite	samtidig	
+2026-12-05 01:04	fix/slipp-over-kvoten	794ad9ad+	vectest	FEIL	164	3d	alene	FEIL en flis langt bak slippes, med det som ble bygd av den  {'tile': True, 'statics': True}
+2026-12-05 01:11	fix/slipp-over-kvoten	794ad9ad+	tut	FEIL	426	lite	alene	FEIL liggende: kaia sier hva sløying om bord gir ved første levering
+2026-12-05 01:13	fix/slipp-over-kvoten	794ad9ad+	heattest	OK	93	3d	alene	
+2026-12-05 01:14	HEAD	794ad9ad	geartest	OK	22	lite	alene	
+2026-12-05 01:16	HEAD	794ad9ad	vectest	FEIL	164	3d	alene	FEIL en flis langt bak slippes, med det som ble bygd av den  {'tile': True, 'statics': True}
+2026-12-05 01:24	HEAD	794ad9ad	tut	FEIL	428	lite	alene	FEIL staaende: kaia sier hva sløying om bord gir ved første levering
+2026-12-05 01:26	fix/slipp-over-kvoten	db46f2f6+	geartest	OK	22	lite	alene	

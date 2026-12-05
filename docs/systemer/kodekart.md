@@ -176,7 +176,7 @@ THE SEA MARKS ALONG THE WHOLE COAST (05.10.2026; Jonas: «Sjømerker må ordnes 
   - 129 `feltShapesFrom(bytes)`
   - 142 `feltShape(f)`
 
-## `src/js/core/02-species-gear.js` (610 linjer)
+## `src/js/core/02-species-gear.js` (643 linjer)
 
 Placeholder prices (NOK/kg, grade A) – to be tuned
 
@@ -191,26 +191,28 @@ Placeholder prices (NOK/kg, grade A) – to be tuned
   - 260 `lepDraw(p)`
   - 263 `minKgAt(sp, p)`
   - 267 `letGo(sp, w, p, H)`
-- **269** vessels, equipment, crew
-  - 427 `fuelWeek(w)`
-  - 429 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
-  - 521 `equipFits(k, type)`
-- **522** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
-  - 526 `upgSum(...p)`
-  - 531 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 535 `equipTier(k, eq, type)`
-  - 539 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 545 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 550 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 556 `knifeX(eq, type)`
-  - 557 `hookX(f, eq, type)`
-  - 560 `jigSlip(eq, type)`
-  - 563 `fuelBase(v, vmax, planing)`
-  - 564 `fuelKOf(V)`
-  - 566 `vesselDerive(V)`
-  - 579 `reqOf(V)`
-  - 585 `reqFill(eq, type)`
-  - 603 `lsaOf(V)`
+  - 283 `relLive(sp, kg, how, H)`
+  - 296 `relNote(sp, kg)`
+- **302** vessels, equipment, crew
+  - 460 `fuelWeek(w)`
+  - 462 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
+  - 554 `equipFits(k, type)`
+- **555** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
+  - 559 `upgSum(...p)`
+  - 564 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 568 `equipTier(k, eq, type)`
+  - 572 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 578 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 583 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 589 `knifeX(eq, type)`
+  - 590 `hookX(f, eq, type)`
+  - 593 `jigSlip(eq, type)`
+  - 596 `fuelBase(v, vmax, planing)`
+  - 597 `fuelKOf(V)`
+  - 599 `vesselDerive(V)`
+  - 612 `reqOf(V)`
+  - 618 `reqFill(eq, type)`
+  - 636 `lsaOf(V)`
 
 ## `src/js/core/03-simulation.js` (1678 linjer)
 
@@ -820,30 +822,31 @@ Kvotemarkedet, the core (KM1 of docs/planer/kvotemarkedet.md; Jonas 07.11.2026: 
   - 125 `hfftCapFit(o1, n1, s1, o2, n2, s2, gs, n, w2 = 1, two = false)`
   - 144 `hfftMips(out, N)`
 
-## `src/js/core/03l-room.js` (298 linjer)
+## `src/js/core/03l-room.js` (308 linjer)
 
 Handlingsrommet: one layer between the rules and the screen (steg 149, K1 of docs/planer/regler-i-klartekst.md)
 
 - **1** Handlingsrommet: one layer between the rules and the screen (steg 149, K1 of docs/planer/regler-i-klartekst.md)
   - 21 `landConf(H, q, acc)`
-- **67** the stage (plan 4.2): 1 the open group, 2 blad B reached, 3 a right in the company, 4 a coastal vessel, several boats or a
-  - 70 `rmStage()`
-- **79** the open group's cod limit now for a boat of this length (codLimitNow for a boat that is not the bound one)
-  - 80 `rmOpenLimit(len, H)`
-- **86** the meters: a row for each quota or cap that binds the bound boat now.
-  - 97 `rmMeters(H)`
-- **121** the rules where the boat is (ruNow), with her group and her cod quota laid on top. ruNow is not changed: it knows the place, the
-  - 127 `rmCod(H)`
-  - 138 `rmNow(H)`
-- **148** the warnings at sea (steg 150, K2): what is new to say about the quotas now, each once. A species' quota at 80 % (once a year),
-  - 153 `rmWarn(H)`
-- **167** what a purchase changes, worked out without changing anything (no vessel is bound: it reads the boats' own fields). offer:
-  - 177 `rmBuy(offer, H)`
-- **218** the words (plan 4.5, V3 A; Jonas 25.11.2026: «Vi må gjerne bytte ut ord til noe som er mer forståelig for brukerne … mens det
-  - 236 `rmTermL(key, first)`
-  - 237 `rmTerm(key, first)`
-- **239** why can I not? One table for the reasons a purchase or a move can give: the words deal() (notes, eq, cap), kmBuyWhy and kmWhy
-  - 292 `rmWhy(code, ctx)`
+  - 70 `confMore(sp, kg, H, how)`
+- **77** the stage (plan 4.2): 1 the open group, 2 blad B reached, 3 a right in the company, 4 a coastal vessel, several boats or a
+  - 80 `rmStage()`
+- **89** the open group's cod limit now for a boat of this length (codLimitNow for a boat that is not the bound one)
+  - 90 `rmOpenLimit(len, H)`
+- **96** the meters: a row for each quota or cap that binds the bound boat now.
+  - 107 `rmMeters(H)`
+- **131** the rules where the boat is (ruNow), with her group and her cod quota laid on top. ruNow is not changed: it knows the place, the
+  - 137 `rmCod(H)`
+  - 148 `rmNow(H)`
+- **158** the warnings at sea (steg 150, K2): what is new to say about the quotas now, each once. A species' quota at 80 % (once a year),
+  - 163 `rmWarn(H)`
+- **177** what a purchase changes, worked out without changing anything (no vessel is bound: it reads the boats' own fields). offer:
+  - 187 `rmBuy(offer, H)`
+- **228** the words (plan 4.5, V3 A; Jonas 25.11.2026: «Vi må gjerne bytte ut ord til noe som er mer forståelig for brukerne … mens det
+  - 246 `rmTermL(key, first)`
+  - 247 `rmTerm(key, first)`
+- **249** why can I not? One table for the reasons a purchase or a move can give: the words deal() (notes, eq, cap), kmBuyWhy and kmWhy
+  - 302 `rmWhy(code, ctx)`
 
 ## `src/js/core/04-crew.js` (735 linjer)
 
@@ -931,7 +934,7 @@ crew: people with skills, habits and moods
   - 722 `flyOut(c)`
   - 730 `flyTick()`
 
-## `src/js/core/05-vessels.js` (1583 linjer)
+## `src/js/core/05-vessels.js` (1584 linjer)
 
 ---------- other vessels (deterministic, so every player sees the same traffic) ----------
 
@@ -1016,36 +1019,36 @@ crew: people with skills, habits and moods
   - 1123 `catchFactors(H, W, hs)`
   - 1136 `stockDev(p, sp)`
   - 1142 `fish(H, W, hs)`
-  - 1256 `endFishing(why)`
-  - 1277 `bycHere(how)`
-  - 1281 `bycAdd(sp, kg, how)`
-  - 1285 `bycConf()`
-  - 1288 `addCatch(sp, kg, cls, hook, opt)`
-- **1310** work on deck: gutting and icing take hands and time
-  - 1326 `deckHands()`
-  - 1329 `deckPending()`
-  - 1330 `deckEta(hands)`
-  - 1335 `moveKg(x, kg, patch)`
-  - 1343 `iceMinute()`
-  - 1350 `iceOut(out)`
-  - 1356 `deckMinute()`
-- **1381** lying to in a storm (H1b R8, 05.11.2026)
-  - 1403 `quayFar(b)`
-  - 1407 `lieTo(W, hs)`
-  - 1414 `lieToStep(W, hs)`
-  - 1424 `risk(W, hs)`
-  - 1456 `hullRepair()`
-  - 1459 `svcOverdue()`
-- **1460** the rescue boat (plan E3, 05.10.2026)
-  - 1486 `rescueBases()`
-  - 1495 `rescueBase(p)`
-  - 1502 `rescueAis(H)`
-  - 1506 `rescue(keepCatch)`
-  - 1534 `towSea(p)`
-  - 1539 `towRoutes(b)`
-  - 1550 `towStep(H)`
-  - 1563 `towDone(t)`
-  - 1572 `towPose(frac)`
+  - 1257 `endFishing(why)`
+  - 1278 `bycHere(how)`
+  - 1282 `bycAdd(sp, kg, how)`
+  - 1286 `bycConf()`
+  - 1289 `addCatch(sp, kg, cls, hook, opt)`
+- **1311** work on deck: gutting and icing take hands and time
+  - 1327 `deckHands()`
+  - 1330 `deckPending()`
+  - 1331 `deckEta(hands)`
+  - 1336 `moveKg(x, kg, patch)`
+  - 1344 `iceMinute()`
+  - 1351 `iceOut(out)`
+  - 1357 `deckMinute()`
+- **1382** lying to in a storm (H1b R8, 05.11.2026)
+  - 1404 `quayFar(b)`
+  - 1408 `lieTo(W, hs)`
+  - 1415 `lieToStep(W, hs)`
+  - 1425 `risk(W, hs)`
+  - 1457 `hullRepair()`
+  - 1460 `svcOverdue()`
+- **1461** the rescue boat (plan E3, 05.10.2026)
+  - 1487 `rescueBases()`
+  - 1496 `rescueBase(p)`
+  - 1503 `rescueAis(H)`
+  - 1507 `rescue(keepCatch)`
+  - 1535 `towSea(p)`
+  - 1540 `towRoutes(b)`
+  - 1551 `towStep(H)`
+  - 1564 `towDone(t)`
+  - 1573 `towPose(frac)`
 
 ## `src/js/core/05b-ferje.js` (197 linjer)
 
@@ -1936,7 +1939,7 @@ Kystvakta: the inspection at the quay or on the field (Oppdrag 2 V1, 30.10.2026;
   - 314 `kvWhatSno(r)`
   - 333 `kvFinish()`
 
-## `src/js/core/10-gear.js` (1233 linjer)
+## `src/js/core/10-gear.js` (1234 linjer)
 
 passive gear: nets, line and pots that stand in the sea while the boat is away
 
@@ -2013,41 +2016,41 @@ passive gear: nets, line and pots that stand in the sea while the boat is away
   - 749 `haulRest(g, s)`
   - 756 `haulWaits(g)`
   - 758 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
-  - 779 `landLep(kg, p, H, g)`
-  - 796 `netLen(w)`
-  - 797 `retain(sp, key, mesh, w)`
-  - 804 `sampleSel(sp, key, mesh, p, H)`
-  - 807 `landCrabs(g, n, kg)`
-  - 818 `finishHaul(g, H)`
-- **862** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
-  - 866 `cycleSpec(kind, want, n)`
-  - 884 `gearCycle(w, fishAfter)`
-  - 902 `opsGearNeeds(o)`
-  - 912 `opsGearAfter()`
-- **918** in the sea, every hour: catch, losses, weather and deadlines (company level)
-  - 919 `soakHour(s, H)`
-  - 983 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 987 `lepOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 988 `lepUnfit()`
-  - 992 `potsUnfit()`
-  - 1015 `gearHour(H)`
-- **1060** gear that drifts (steg 183, R3 of docs/planer/radar.md)
-  - 1071 `gearDriftStep(a, b, W, wd, c, h, land, gs)`
-  - 1078 `gearAdrift(s, kr)`
-  - 1084 `gearDriftHour(s, H, land)`
-  - 1097 `gearFound(s, k)`
-  - 1108 `reportLost(sid)`
-  - 1116 `netMended(l)`
-- **1117** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
-  - 1123 `egnOrder(lk, n, bait)`
-  - 1137 `egnHands()`
-  - 1146 `egnSelf(lk, n, bait)`
-  - 1167 `stripSelf(lk, bait, n, then)`
-  - 1181 `mendSelf(nid)`
-  - 1192 `botOrder(nid)`
-  - 1203 `gearJob(j)`
-  - 1215 `gearJobCancel(j)`
-  - 1222 `shoreTick()`
+  - 780 `landLep(kg, p, H, g)`
+  - 797 `netLen(w)`
+  - 798 `retain(sp, key, mesh, w)`
+  - 805 `sampleSel(sp, key, mesh, p, H)`
+  - 808 `landCrabs(g, n, kg)`
+  - 819 `finishHaul(g, H)`
+- **863** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
+  - 867 `cycleSpec(kind, want, n)`
+  - 885 `gearCycle(w, fishAfter)`
+  - 903 `opsGearNeeds(o)`
+  - 913 `opsGearAfter()`
+- **919** in the sea, every hour: catch, losses, weather and deadlines (company level)
+  - 920 `soakHour(s, H)`
+  - 984 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 988 `lepOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 989 `lepUnfit()`
+  - 993 `potsUnfit()`
+  - 1016 `gearHour(H)`
+- **1061** gear that drifts (steg 183, R3 of docs/planer/radar.md)
+  - 1072 `gearDriftStep(a, b, W, wd, c, h, land, gs)`
+  - 1079 `gearAdrift(s, kr)`
+  - 1085 `gearDriftHour(s, H, land)`
+  - 1098 `gearFound(s, k)`
+  - 1109 `reportLost(sid)`
+  - 1117 `netMended(l)`
+- **1118** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
+  - 1124 `egnOrder(lk, n, bait)`
+  - 1138 `egnHands()`
+  - 1147 `egnSelf(lk, n, bait)`
+  - 1168 `stripSelf(lk, bait, n, then)`
+  - 1182 `mendSelf(nid)`
+  - 1193 `botOrder(nid)`
+  - 1204 `gearJob(j)`
+  - 1216 `gearJobCancel(j)`
+  - 1223 `shoreTick()`
 
 ## `src/js/core/10b-gearcare.js` (274 linjer)
 
@@ -3354,12 +3357,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1978 linjer)
+## `src/js/ui/phone/07-patch.js` (1980 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1966 `patch()`
+  - 1968 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3926,12 +3929,12 @@ actions
 - **346** the screen: the two at the top, her cards and the buttons at the bottom (in the thumb's reach), all 48 px or more
 - **404** the database's table on the screen: the others round it from her left, the pot and the board, her cards and the buttons
 
-## `src/js/ui/10-rod-acts.js` (113 linjer)
+## `src/js/ui/10-rod-acts.js` (114 linjer)
 
 ---------- the jig game: jigging by hand yourself, and the buttons and hooks around it ----------
 
 - **1** the jig game: jigging by hand yourself, and the buttons and hooks around it
-  - 111 `refreshAll()`
+  - 112 `refreshAll()`
 
 ## `src/js/ui/10-gear-ui.js` (250 linjer)
 
