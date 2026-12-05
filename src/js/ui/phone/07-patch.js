@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['fyrbilde-051226', '05.12.2026', 'Fyrbildet fra alle båtene', 'The lighthouse picture from every boat', [
+       ['Et fyroppdrag kan nå fullføres med hvilken som helst av båtene dine. Før kom ikke utløseren opp når du kom til fyret med en annen båt enn den som tok oppdraget, og «Ta bilde» i kortet gjorde ingenting. Takk for tipset!', 'A lighthouse mission can now be done with any of your boats. Before, the shutter did not come up when you reached the light with another boat than the one that took the mission, and «Take the picture» on the card did nothing. Thanks for the tip!']]],
     ['sjo-pc-041226', '04.12.2026', 'Sjøen på PC', 'The sea on PC', [
        ['Sjøen på Windows-PC (Chrome, Edge, Opera og Firefox) har samme sjø som på mobilen: refleksjoner, korte bølger, kjølvann og skum. Før falt den tilbake til en enklere sjø.', 'The sea on Windows PCs (Chrome, Edge, Opera and Firefox) is the same as on mobile: reflections, short waves, wake and foam. Before, it fell back to a simpler sea.']]],
     ['leppefisk-031226', '03.12.2026', 'Leppefisk i teiner', 'Wrasse in the pots', [
