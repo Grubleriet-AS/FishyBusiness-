@@ -37,7 +37,8 @@ Jonas: «Det neste vi må finne ut da er hvor grunnlinjen går langs hele kysten
   - **Resultat:** 82 soner. Den største er 6 324 km² og går fra Troms gjennom Vesterålen til indre Vestfjorden.
 - **Områdene** (lagene som angår spillet, `KEEP`): Flater som følger land i detalj (Oslofjorden, gytefeltene i sør, Henningsværboksen, Borgundfjorden), tegnes på samme måte gjennom land fra spillets 25 m-maske (50 m, eller 100 m for store flater). Da beholder de kantene ute i sjøen og mister detaljene langs fjæra. Oslofjordflata går fra 694 548 til 4 829 hjørner.
   - **Utelatt etter Jonas' ønske:**
-    - hummer (9, 10), flatøsters, leppefisk, snabeluer, rødspette og steinbit
+    - hummer (10, maksimalmålets område: spillet trekker linja selv, `HUM` i `core/02-species-gear.js`), flatøsters, leppefisk, snabeluer, rødspette og steinbit
+  - **Fredningsområdene for hummer (lag 9)** er med fra S4 (steg 191, 03.12.2026; Jonas: «Alle redskap», før utelatt etter hans ønske): 78 områder, tatt inn alene med `python3 tools/rules/regler.py --layer 9` (henter laget og legger det i den `rules.json` som finnes, resten urørt, som `--skag`), og i `KEEP` for de ukentlige kjøringene. `rulesAt` skiller dem på teksten (`merknader`): alt utenom håndsnøre, stang, juksa og dorg (`hf1`, § 1 og § 3), ingen teiner ned til 50 m (`hf2`, § 2), ingen hummerteiner ned til 50 m (`hf4`, § 4); dypet er spillets kartdyp der. Forskrift om fredningsområder for hummer (FOR-2006-07-06-883) med J-132-2026.
     - trål, snurrevad og seinot (4, 11, 13, 14, 32, 33, 35, 36)
     - havbeite (Svalbard er med fra H1b R4, 5.28b)
   - **Med:** Kongekrabbe (12, 30) er med, fordi arten skal inn. Av de stengte feltene (lag 0) er bare de for konvensjonelle redskap med.
