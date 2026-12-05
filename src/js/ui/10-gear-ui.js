@@ -62,6 +62,7 @@ function setBaitTxt(s){
 function setWhat(s){
   const n = s.n + ' ' + unitName(s.kind, s.n, s.lk);
   if (s.kind === 'line' && LINE_KINDS[s.lk]) return GL(LINE_KINDS[s.lk].no, LINE_KINDS[s.lk].en) + ', ' + n + ' · ' + setBaitTxt(s);
+  if (s.kind === 'teine' && s.pot === 'lep') return GL('Leppefiskteiner, ', 'Wrasse pots, ') + s.n + GL(' · uten agn', ' · no bait');   // (S5)
   if (s.kind === 'teine') return GEAR.teine[S.lang] + ', ' + n + ' · ' + setBaitTxt(s) + (s.kr ? GL(' · for sjøkreps', ' · for Norway lobster') : s.hu ? GL(' · for hummer', ' · for lobster') : '');
   if (s.kind === 'garn') return GEAR.garn[S.lang] + ', ' + n + ' · ' + GL(netNo(s), netEn(s));
   return GEAR[s.kind][S.lang] + ', ' + n;
@@ -74,7 +75,7 @@ function setLabel(s, short){
 // stamper bankline · makrell»), the pots by the bait there is for them. all: also what is aboard and cannot be set, as a row that says why
 // (off: «2 stamper bankline · ikke egnet», pots without bait), for the «Sett ut» fan; the plan and the route take only the settable ones
 function setChoices(all){
-  const pg = S.pgear, out = [], r = RIGS[rigOf()].kind; if (!pg || !r) return out;
+  const pg = S.pgear, out = [], r = RIGS[rigOf()].kind; if (!pg || (!r && !lepAboard(pg))) return out;   // (the wrasse pots whatever the rig, S5)
   for (const l of pg.nets) out.push({kind:'garn', spec:{nid:l.id}, n:l.n, lbl:netN(l, l.n)});
   // the autoline (H2a): two lenker (10,000 hooks, 13 km) a string with each bait in the freezer that is enough for them, and one lenke with
   // the first; the baiting machine takes the bait as the line runs out
@@ -97,7 +98,9 @@ function setChoices(all){
     for (const rg of rigs) for (const k of Object.keys(B).filter(k => BAITS[k] && B[k] >= pb - 1e-9).sort((a, b) => B[b] - B[a])){ const n = Math.min(np, Math.floor(B[k] / pb + 1e-9), P.sno ? SNOC.lenke : Infinity), t = RIGT[rg] || ['', ''];
       out.push({kind:'teine', spec:Object.assign({pot, n, bait:k}, P.sno ? {} : {kr:rg === 'kreps', hu:rg === 'hummer'}), n, bait:k, lbl:P.sno ? ['1 lenke · ' + n + ' ' + P.no.toLowerCase() + ' · ' + BAITS[k].no.toLowerCase(), '1 string · ' + n + ' ' + P.en.toLowerCase() + ' · ' + BAITS[k].en.toLowerCase()] : [n + ' ' + P.no.toLowerCase() + ' · ' + BAITS[k].no.toLowerCase() + t[0], n + ' ' + P.en.toLowerCase() + ' · ' + BAITS[k].en.toLowerCase() + t[1]]}); }
     if (all && !out.some(c => c.kind === 'teine')) out.push({kind:'teine', off:true, n:np, lbl:[np + ' ' + P.no.toLowerCase() + ' · uten agn', np + ' ' + P.en.toLowerCase() + ' · no bait']}); }
-  return out.filter(c => c.kind === r);
+  // (S5, Jonas 03.12.2026: «Egen leppefiskteine») the wrasse pots, a string of at most LEP_LENKE at a time, without bait; whatever the rig
+  { const nl = lepAboard(pg); if (nl){ const n = Math.min(nl, LEP_LENKE); out.push({kind:'teine', spec:{pot:'lep', n}, n, lep:true, lbl:[n + ' ' + (n === 1 ? 'leppefiskteine' : 'leppefiskteiner') + ' · uten agn', n + ' ' + (n === 1 ? 'wrasse pot' : 'wrasse pots') + ' · no bait']}); } }
+  return out.filter(c => c.kind === r || c.lep);
 }
 // what the boat is doing with gear, for the status line and the action bar
 function gopText(){
