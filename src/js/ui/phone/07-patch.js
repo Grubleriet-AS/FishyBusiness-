@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['fyrbilde-051226', '05.12.2026', 'Fyrbildet fra alle båtene', 'The lighthouse picture from every boat', [
+       ['Et fyroppdrag kan nå fullføres med hvilken som helst av båtene dine. Før kom ikke utløseren opp når du kom til fyret med en annen båt enn den som tok oppdraget, og «Ta bilde» i kortet gjorde ingenting. Takk for tipset!', 'A lighthouse mission can now be done with any of your boats. Before, the shutter did not come up when you reached the light with another boat than the one that took the mission, and «Take the picture» on the card did nothing. Thanks for the tip!']]],
     ['pub-poker2-051226', '05.12.2026', 'Poker mot andre spillere', 'Poker against other players', [
        ['Kortbordet i puben har fått en fjerde stol, og Ottar fra bygda sitter der.', 'The card table in the pub has a fourth chair, and Ottar from the village sits there.'],
        ['Du kan spille Texas hold\'em mot andre spillere i samme pub. Folk fra bygda sitter på de ledige stolene og reiser seg når en spiller vil inn.', 'You can play Texas hold\'em against other players in the same pub. People from the village sit in the free chairs and get up when a player wants in.'],

@@ -2,7 +2,7 @@
 
 Seksjonene og funksjonene i hver kildefil, med linjenummer, i rekkefølgen malen setter dem sammen i (`src/index.html`). Lages av `python3 tools/docs/kodekart.py` og skrives på nytt av `/lever`, så linjenumrene kan være litt gamle; navnene og rekkefølgen stemmer. Slå opp her og bruk `grep` i stedet for å lese en stor fil hel.
 
-## `src/js/errtrap.js` (108 linjer)
+## `src/js/errtrap.js` (118 linjer)
 
 THE ERROR TRAP (02.11.2026; Jonas: «det viktigste er at vi klarer å fange opp så mange feil automatisk som mulig slik at vi
 
@@ -18,7 +18,7 @@ THE ERROR TRAP (02.11.2026; Jonas: «det viktigste er at vi klarer å fange opp 
   - 60 `natP(lat, lon)`
   - 61 `natLL(p)`
 
-## `src/js/core/01-world.js` (640 linjer)
+## `src/js/core/01-world.js` (643 linjer)
 
   - 21 `calMigrate(o)`
 - **67** one clock for everyone (05.10.2026, the shared world V1)
@@ -31,46 +31,46 @@ THE ERROR TRAP (02.11.2026; Jonas: «det viktigste er at vi klarer å fange opp 
   - 160 `dcCellFar(p)`
   - 167 `b64bytes(s)`
   - 168 `varints(b)`
-  - 176 `loadFine()`
-  - 184 `loadRoads()`
-  - 200 `inHarbour(p)`
-  - 207 `legHazard(a, c, sd)`
-  - 220 `legHazardMemo(a, c, sd)`
-  - 225 `draftHazards()`
-  - 240 `legReady(a, c)`
-- **248** THE NAMES OF THE FISHING GROUNDS IN THE TEXTS (Ø14 F3 of docs/planer/fangstfelt.md, 11.11.2026)
-  - 268 `feltNameAt(p, lim = 1.5 * NM)`
-  - 281 `placeAt(p)`
-  - 290 `feltNear(p, R)`
-  - 301 `feltLawful(sp, p, H)`
-  - 304 `nearestPlace(p)`
-  - 310 `groundCheck(a, c, sq = 0)`
-  - 349 `runAground(p)`
-  - 378 `rocksNear(a, b, r)`
-  - 388 `rocksIn(x0, y0, x1, y1)`
-  - 396 `rocksAlong(a, b, r)`
-  - 410 `coastDist(p)`
-  - 411 `coastDistFar(p)`
-  - 417 `decodeContours()`
-  - 426 `isLand(p)`
-  - 432 `landNat0(p)`
-  - 439 `isLandHarbour(p)`
-  - 444 `isLandFar(p)`
-  - 450 `isLandUI(p)`
-  - 456 `inHarbourPocket(p)`
-  - 462 `harbourNear(x, z)`
-  - 468 `qPockets()`
-  - 469 `pocketHit(US, QS, x, z)`
-  - 476 `pocketsIn(x0, y0, x1, y1)`
-  - 485 `legClear(a, b)`
-  - 499 `legClearMemo(a, b)`
-  - 530 `portLabel(p)`
-- **546** the harbour unit (02.10.2026)
-  - 587 `fillOut(U, lx, lz)`
-  - 600 `onUnitGround(p)`
-  - 607 `unitCovers(x, z, m)`
-  - 615 `bridgeUnderUnit(br, extra)`
-  - 620 `portApproach(pt)`
+  - 177 `loadFine()`
+  - 186 `loadRoads()`
+  - 203 `inHarbour(p)`
+  - 210 `legHazard(a, c, sd)`
+  - 223 `legHazardMemo(a, c, sd)`
+  - 228 `draftHazards()`
+  - 243 `legReady(a, c)`
+- **251** THE NAMES OF THE FISHING GROUNDS IN THE TEXTS (Ø14 F3 of docs/planer/fangstfelt.md, 11.11.2026)
+  - 271 `feltNameAt(p, lim = 1.5 * NM)`
+  - 284 `placeAt(p)`
+  - 293 `feltNear(p, R)`
+  - 304 `feltLawful(sp, p, H)`
+  - 307 `nearestPlace(p)`
+  - 313 `groundCheck(a, c, sq = 0)`
+  - 352 `runAground(p)`
+  - 381 `rocksNear(a, b, r)`
+  - 391 `rocksIn(x0, y0, x1, y1)`
+  - 399 `rocksAlong(a, b, r)`
+  - 413 `coastDist(p)`
+  - 414 `coastDistFar(p)`
+  - 420 `decodeContours()`
+  - 429 `isLand(p)`
+  - 435 `landNat0(p)`
+  - 442 `isLandHarbour(p)`
+  - 447 `isLandFar(p)`
+  - 453 `isLandUI(p)`
+  - 459 `inHarbourPocket(p)`
+  - 465 `harbourNear(x, z)`
+  - 471 `qPockets()`
+  - 472 `pocketHit(US, QS, x, z)`
+  - 479 `pocketsIn(x0, y0, x1, y1)`
+  - 488 `legClear(a, b)`
+  - 502 `legClearMemo(a, b)`
+  - 533 `portLabel(p)`
+- **549** the harbour unit (02.10.2026)
+  - 590 `fillOut(U, lx, lz)`
+  - 603 `onUnitGround(p)`
+  - 610 `unitCovers(x, z, m)`
+  - 618 `bridgeUnderUnit(br, extra)`
+  - 623 `portApproach(pt)`
 
 ## `src/js/core/01b-mapdata.js` (352 linjer)
 
@@ -3358,12 +3358,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1987 linjer)
+## `src/js/ui/phone/07-patch.js` (1991 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1975 `patch()`
+  - 1979 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3521,7 +3521,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 226 `mgAfter(key, okNo, okEn)`
   - 228 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (425 linjer)
+## `src/js/ui/phone/14-act.js` (427 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
@@ -3566,7 +3566,7 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
   - 69 `achLong()`
   - 80 `achChip()`
 
-## `src/js/ui/05f-turer.js` (192 linjer)
+## `src/js/ui/05f-turer.js` (194 linjer)
 
 ---------- Turoppdrag in the Oppdrag app (core/09g-turer.js): the board made from where the boat is, and the missions taken ----------
 
@@ -3583,7 +3583,7 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
   - 177 `turFotoKeep(id, img)`
   - 178 `turFotoSrc(id)`
   - 179 `turFotoUi()`
-  - 183 `turFotoShoot(id)`
+  - 185 `turFotoShoot(id)`
 
 ## `src/js/ui/05g-press.js` (86 linjer)
 
@@ -4765,7 +4765,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 395 `obox(nb, c, u, n, len, wid, y0, h, k)`
   - 401 `buildHarbourFittings()`
 
-## `src/js/view3d/06-buildings-lights.js` (415 linjer)
+## `src/js/view3d/06-buildings-lights.js` (417 linjer)
 
 ---------- real buildings (OpenStreetMap), streamed in 1 km chunks inside the terrain corridor ----------
 
@@ -4773,28 +4773,28 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 6 `bldCells(key)`
   - 14 `vecBldIn(t, key)`
   - 18 `loadBuildings()`
-  - 39 `onQuayStrip(x, z)`
-  - 48 `bldNear(x, z, r)`
-  - 55 `bldOnUnit(B, i)`
-  - 67 `buildChunk(key, detail)`
-- **104** details: chimney, windows, doors (only close to the boat)
-  - 148 `addTrees(m, key, srcs, snowy, c)`
-  - 183 `addRoads(m, key, snowy)`
-  - 204 `freeChunk(c)`
-  - 205 `updateChunks(maxBuilds)`
-  - 222 `drawBuildings(TM)`
-  - 245 `lightBridgeY(o)`
-  - 248 `lightY(L, x, z)`
-  - 252 `lightOn(L, t)`
-  - 253 `drawSeaLights(VP, eye, t, near)`
-- **268** lights that light up round them at night (the user's wish 03.10.2026)
-  - 273 `pickLights(eye, t)`
-  - 298 `plSet(u)`
-  - 303 `drawBeams(VP, eye, t)`
-  - 354 `workLights(type, G)`
-  - 371 `airGlow()`
-  - 372 `drawWorkCones(VP, eye, t, BMrel, VG)`
-  - 408 `drawChunkLights(VP, eye)`
+  - 41 `onQuayStrip(x, z)`
+  - 50 `bldNear(x, z, r)`
+  - 57 `bldOnUnit(B, i)`
+  - 69 `buildChunk(key, detail)`
+- **106** details: chimney, windows, doors (only close to the boat)
+  - 150 `addTrees(m, key, srcs, snowy, c)`
+  - 185 `addRoads(m, key, snowy)`
+  - 206 `freeChunk(c)`
+  - 207 `updateChunks(maxBuilds)`
+  - 224 `drawBuildings(TM)`
+  - 247 `lightBridgeY(o)`
+  - 250 `lightY(L, x, z)`
+  - 254 `lightOn(L, t)`
+  - 255 `drawSeaLights(VP, eye, t, near)`
+- **270** lights that light up round them at night (the user's wish 03.10.2026)
+  - 275 `pickLights(eye, t)`
+  - 300 `plSet(u)`
+  - 305 `drawBeams(VP, eye, t)`
+  - 356 `workLights(type, G)`
+  - 373 `airGlow()`
+  - 374 `drawWorkCones(VP, eye, t, BMrel, VG)`
+  - 410 `drawChunkLights(VP, eye)`
 
 ## `src/js/view3d/07-harbour-unit.js` (271 linjer)
 

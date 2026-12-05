@@ -178,10 +178,12 @@ function turFotoKeep(id, img){ try { const a = JSON.parse(localStorage.getItem(T
 function turFotoSrc(id){ try { const x = JSON.parse(localStorage.getItem(TUR_FOTO_KEY) || '[]').find(q => q.id === id); return x ? x.img : null; } catch (e){ return null; } }
 function turFotoUi(){
   const btn = $('fotoBtn'); if (!btn) return;
-  const on = turG3() && !!turFotoAt(); if (btn.hidden === on) btn.hidden = !on;
+  // (any of the company's boats takes it: the missions are the company's and the card sends whichever is bound; turFotoAt, the
+  // core's, asks for the boat that took it, so the shutter never came on another, tilbakemelding #353)
+  const on = turG3() && turActs().some(m => m.k === 'foto' && dist(S.boat.pos, m.fyr) <= TUR.fotoR); if (btn.hidden === on) btn.hidden = !on;
 }
 async function turFotoShoot(id){
-  const m = turActs().find(x => (id == null || String(x.id) === String(id)) && x.k === 'foto' && x.vid === S.cur && dist(S.boat.pos, x.fyr) <= TUR.fotoR); if (!m) return;   // (the race's picture too, KL2)
+  const m = turActs().find(x => (id == null || String(x.id) === String(id)) && x.k === 'foto' && dist(S.boat.pos, x.fyr) <= TUR.fotoR); if (!m) return;   // (the race's picture too, KL2; from any of the boats, as turFotoUi)
   let seen = null, img = null;
   if (turG3()){ seen = G3.seen(m.fyr.x, m.fyr.y, m.fyr.h);
     if (seen && seen.front && seen.clear){ const fl = $('fotoFlash'); if (fl){ fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); } try { img = await G3.snap(720); } catch (e){ console.error(e); } } }
