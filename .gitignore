@@ -34,3 +34,11 @@ node_modules/
 
 # drafts from generate_game_asset (.mcp/gemini-server.mjs)
 tools/ui/out/
+
+# tools/d3d/ (the Windows runs): what a run writes
+tools/d3d/ut/
+tools/d3d/varianter.json
+
+# what we share in a session (screenshots, clips): tmp/README.md
+tmp/*
+!tmp/README.md

@@ -15,6 +15,11 @@
 //                         the sea on 12.5 m cells, half metres, where hgt has 25 m cells and 2 m steps over 10 m. Read only through
 //                         finH, below; only the 3D view's High and Ultra ask for the packs (view3d finStream), a tile need not have one
 //                         and a pack has only the blocks with a strip in them, so a block that is missing is never an error here
+//   dtm   dtm             the detail map from Kartverket's terrain model (DTM D1-D2, steg 185-186, 02.12.2026; tools/map/dtm.py): the
+//                         land within 5 km of the sea on 10 m texels, three bytes a texel (the normal's x and z as (v - 128) / 127, the
+//                         share of the sky 1-255, 0 «no data»), in a pack per 10 km block (not per tile: a tile was up to 61 MB). Read
+//                         only through dtmBlock, below; only the 3D view's High and Ultra ask for the packs (view3d dtmStream), and a
+//                         block that is missing is never an error here. The 3D view draws it from D3
 //   far   far             the ground at 200 m for the 3D view's far terrain, on the coast's 191 tiles with land (phase K8)
 //   chart coast1, coast2, names   the chart's vectors per tile (tools/map/chart.py; the core has coast0 and names0 for the whole
 //                         country): entries with a count as a sixth field, read with mapVec (ui/03a-chart.js draws them). Loaded
@@ -22,7 +27,7 @@
 // The layers are in the national frame (phase K4): a layer's cell (ix, iy) of size c covers x in [ix c, (ix + 1) c) km, the cells are
 // numbered from the frame's origin, and a layer has cells from (ix0, iy0) for nx by ny; blocks (bx, by) of n cells and tiles of
 // 50 km line up with the frame, so the packs of the whole coast fit together.
-const MAPD = {man:null, L:{}, packs:[], byTile:new Map(), core:null, chart0:null, blk:new Map(), bytes:0, budget:96e6, simR:4, base:'map/', db:undefined, miss:0, fetched:0, cached:0, gen:0, stale:false, staleQ:null};
+const MAPD = {man:null, L:{}, packs:[], byTile:new Map(), byBlock:new Map(), core:null, chart0:null, blk:new Map(), bytes:0, budget:96e6, simR:4, base:'map/', db:undefined, miss:0, fetched:0, cached:0, gen:0, stale:false, staleQ:null};
 function mapOnReady(f){ if (typeof document === 'undefined' || document.readyState !== 'loading') f(); else document.addEventListener('DOMContentLoaded', f); }
 // ---------- IndexedDB, by content ----------
 function mapIdb(){
@@ -34,7 +39,10 @@ async function mapFetch(pk){
   // the copy kept in IndexedDB, unless the store is slow to answer: a read waits behind the writes before it, and after a long jump
   // (a teleport, a new place on the map) tens of packs are being written, so a read could wait half a minute and the view's packs not
   // come at all (Tromsø 29.10.2026, the larger view packs of G3 and G4); after 1.5 s the network is asked instead
-  const kept = await Promise.race([idbDo('readonly', s => s.get(pk.hash)), new Promise(res => setTimeout(() => res(null), 1500))]);
+  // (the detail map's packs, 'dtm', 2 055 of them along the coast, are not kept in IndexedDB, which is never pruned: the browser's own
+  // cache keeps them, the server marks the packs immutable, and the app's service worker keeps the newest 200, sw.js DTM_KEEP)
+  const idb = pk.kind !== 'dtm';
+  const kept = idb ? await Promise.race([idbDo('readonly', s => s.get(pk.hash)), new Promise(res => setTimeout(() => res(null), 1500))]) : null;
   if (kept && kept.byteLength === pk.bytes){ MAPD.cached++; return new Uint8Array(kept); }
   // a pack that does not come (a slow or dropped connection, a proxy that cuts a large file, a hiccup on the server) is asked for again
   // up to three times, 0.7 s, 1.4 s and 2.1 s apart, before the player sees an error (08.10.2026: players stuck at «Kartet lastet ikke»)
@@ -47,7 +55,7 @@ async function mapFetch(pk){
   }
   if (!buf) throw err;
   MAPD.fetched++;
-  idbDo('readwrite', s => s.put(buf, pk.hash));
+  if (idb) idbDo('readwrite', s => s.put(buf, pk.hash));
   return new Uint8Array(buf);
 }
 // An old page and a new release (Ø13 K3, docs/planer/kartrelease-o13.md kap. 7 punkt 5): the packs have their hash in the name and a
@@ -90,6 +98,7 @@ async function mapStart(base){
     pk.buf = null; pk.idx = null; pk.load = null; MAPD.packs.push(pk);
     if (pk.kind === 'core'){ MAPD.core = pk; continue; }
     if (pk.kind === 'chart0'){ MAPD.chart0 = pk; continue; }   // coast0 for the whole frame (H1b R2): loaded after the start
+    if (pk.block){ MAPD.byBlock.set(pk.kind + ':' + pk.block[0] + ':' + pk.block[1], pk); continue; }   // a pack of one 10 km block (dtm)
     for (const t of pk.tiles || [pk.tile]) MAPD.byTile.set(pk.kind + ':' + t[0] + ':' + t[1], pk.tiles ? {file:pk.file, hash:pk.hash, kind:pk.kind, tile:t, bytes:pk.bytes, of:pk, buf:null, idx:null, load:null} : pk);
   }
   return man;
@@ -100,14 +109,15 @@ function mapLoad(pk){
   if (!pk.load) pk.load = mapFetch(pk).then(b => {
     if (String.fromCharCode(b[0], b[1], b[2], b[3]) !== 'KMP1') throw new Error('map: ' + pk.file + ' is not a map pack');
     const hl = b[4] | b[5] << 8 | b[6] << 16 | b[7] << 24, head = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + hl))), at = 8 + hl;
-    pk.idx = new Map(head.blocks.map(e => [e[0] + ':' + e[1] + ':' + e[2], [at + e[3], e[4], e[5]]])); pk.vec = {}; pk.buf = b; MAPD.gen++; return pk;
+    pk.idx = new Map(head.blocks.map(e => [e[0] + ':' + e[1] + ':' + e[2], [at + e[3], e[4], e[5]]])); pk.vec = {}; pk.buf = b; if (pk.kind !== 'dtm') MAPD.gen++; return pk;   // (a detail-map pack changes no other layer: the fine ground's «not here» and the blocks unpacked off the thread hold, mapBlockWarm)
   }).catch(e => { pk.load = null; throw e; });
   return pk.load;
 }
 // the pack that holds a layer's block, and the packs over a box of km (kinds: 'core', 'sim', 'view')
-function mapPackOf(L, bx, by){ if (L.kind === 'core') return MAPD.core; const bk = Math.round(L.n * L.c), T = MAPD.man.tile; return MAPD.byTile.get(L.kind + ':' + Math.floor(bx * bk / T) + ':' + Math.floor(by * bk / T)) || null; }
+function mapPackOf(L, bx, by){ if (L.kind === 'core') return MAPD.core; if (L.kind === 'dtm') return MAPD.byBlock.get('dtm:' + bx + ':' + by) || null; const bk = Math.round(L.n * L.c), T = MAPD.man.tile; return MAPD.byTile.get(L.kind + ':' + Math.floor(bx * bk / T) + ':' + Math.floor(by * bk / T)) || null; }
 function mapPacksIn(kind, x0, y0, x1, y1){
   if (kind === 'core') return MAPD.core ? [MAPD.core] : [];
+  if (kind === 'dtm'){ const B = MAPD.man.block, out = []; for (let by = Math.floor(y0 / B); by <= Math.floor(y1 / B); by++) for (let bx = Math.floor(x0 / B); bx <= Math.floor(x1 / B); bx++){ const pk = MAPD.byBlock.get('dtm:' + bx + ':' + by); if (pk) out.push(pk); } return out; }
   const T = MAPD.man.tile, out = [];
   for (let ty = Math.floor(y0 / T); ty <= Math.floor(y1 / T); ty++) for (let tx = Math.floor(x0 / T); tx <= Math.floor(x1 / T); tx++){ const pk = MAPD.byTile.get(kind + ':' + tx + ':' + ty); if (pk) out.push(pk); }
   return out;
@@ -163,6 +173,7 @@ function mapDecode(L, raw){
   const n = L.n, N = n * n;
   if (L.type === 'u8') return raw;
   if (L.type === 'u8p') return med8(raw, n);
+  if (L.type === 'u8x3p'){ const out = new Uint8Array(3 * N); for (let k = 0; k < 3; k++) out.set(med8(raw.subarray(k * N, (k + 1) * N), n), k * N); return out; }   // (dtm: three planes)
   if (L.type === 'f32') return new Float32Array(raw.byteOffset % 4 ? raw.slice().buffer : raw.buffer, raw.byteOffset % 4 ? 0 : raw.byteOffset, N);
   const q = med16(raw, n);
   if (L.kind === 'fin') return new Int16Array(q);   // the fine ground: half metres as they are (L.k = 0.5), 1.28 MB a block where Float32 is 2.56
@@ -192,11 +203,29 @@ function mapBlockWarm(L, bx, by){
   const k = gridKey(bx, by) * 64 + L.id; if (MAPD.blk.has(k)) return Promise.resolve(true);
   const pk = mapPackOf(L, bx, by), e = pk && pk.buf && pk.idx && pk.idx.get(L.name + ':' + bx + ':' + by); if (!e || typeof fflate.inflate !== 'function') return Promise.resolve(false);
   const W = MAPD.warm || (MAPD.warm = new Map()); let w = W.get(k); if (w) return w; const gen = MAPD.gen;
-  w = new Promise(res => { try { fflate.inflate(pk.buf.slice(e[0], e[0] + e[1]), {consume:true}, (err, raw) => { W.delete(k);
+  w = new Promise(res0 => { const res = v => { W.delete(k); res0(v); };   // (asked for again while it is unpacked: the same promise)
+    try { fflate.inflate(pk.buf.slice(e[0], e[0] + e[1]), {consume:true}, (err, raw) => {
       if (err || MAPD.gen !== gen){ res(false); return; }
-      if (!MAPD.blk.has(k)){ const a = mapDecode(L, raw); MAPD.blk.set(k, a); MAPD.bytes += a.byteLength; for (const [kk, v] of MAPD.blk){ if (MAPD.bytes <= MAPD.budget) break; if (kk === k) continue; MAPD.blk.delete(kk); MAPD.bytes -= v.byteLength; } }
-      res(true); }); } catch (e2){ W.delete(k); res(false); } });
+      mapDecodeOff(L, raw).then(a => { if (!a || MAPD.gen !== gen){ res(false); return; }
+        if (!MAPD.blk.has(k)){ MAPD.blk.set(k, a); MAPD.bytes += a.byteLength; for (const [kk, v] of MAPD.blk){ if (MAPD.bytes <= MAPD.budget) break; if (kk === k) continue; MAPD.blk.delete(kk); MAPD.bytes -= v.byteLength; } }
+        res(true); }); }); } catch (e2){ res(false); } });
   W.set(k, w); return w;
+}
+// The detail map's three planes are unpacked off the page's thread as well (DTM D3, steg 187, 03.12.2026): med8 over 3 MB is 25 ms on a
+// PC and four times that on a phone, a stalled frame each time the 3D window takes a block. A worker of its own does it (the source is
+// med8 itself and DECW_MSG); the bytes go there and back as transfers. Without workers, or if the worker fails or does not answer in
+// DECW_WAIT ms, the block is unpacked here as before (or false, and the reader gets mapBlock's own answer). The other layers as before
+const DECW_WAIT = 15000, DECW_MSG = 'self.onmessage=function(e){var n=e.data.n,N=n*n,r=new Uint8Array(e.data.b),o=new Uint8Array(3*N);for(var k=0;k<3;k++)o.set(med8(r.subarray(k*N,(k+1)*N),n),k*N);self.postMessage({id:e.data.id,b:o.buffer},[o.buffer]);};';
+let DECW = null, DECN = 0;
+const DECQ = new Map();
+function mapDecodeOff(L, raw){
+  if (L.type !== 'u8x3p' || DECW === false || typeof Worker !== 'function' || typeof Blob !== 'function') return Promise.resolve(mapDecode(L, raw));
+  if (!DECW){ try { DECW = new Worker(URL.createObjectURL(new Blob([med8.toString() + ';' + DECW_MSG], {type:'text/javascript'})));
+      DECW.onmessage = e => { const f = DECQ.get(e.data.id); if (f) f(new Uint8Array(e.data.b)); };
+      DECW.onerror = () => { DECW = false; for (const f of DECQ.values()) f(null); }; } catch (e){ DECW = false; return Promise.resolve(mapDecode(L, raw)); } }
+  const id = ++DECN, b = raw.byteOffset || raw.byteLength !== raw.buffer.byteLength ? raw.slice().buffer : raw.buffer;
+  return new Promise(res => { const tm = setTimeout(() => { if (DECQ.delete(id)) res(null); }, DECW_WAIT);
+    DECQ.set(id, a => { clearTimeout(tm); DECQ.delete(id); res(a); }); DECW.postMessage({id, n:L.n, b}, [b]); });
 }
 // whether a cell is in the layer (the readers that pick cells themselves keep to it)
 const mapIn = (L, ix, iy) => ix >= L.ix0 && iy >= L.iy0 && ix < L.ix0 + L.nx && iy < L.iy0 + L.ny;
@@ -264,6 +293,24 @@ function finH(x, z, h){
   if (c >= 0){ A += wc; s += wc * (c ? c * k : h); } if (d >= 0){ A += wd; s += wd * (d ? d * k : h); }
   if (!(A > 0)) return h;   // (a land cell with no weight, the point on the line between two sea cells: s / A is 0 / 0)
   return A >= 0.5 ? s / A : h + 2 * A * (s / A - h);
+}
+// ---------- the detail map from the terrain model (DTM D2, steg 186, 02.12.2026) ----------
+// dtmBlock(bx, by): block (bx, by) of the layer 'dtm' (10 km, 1000 x 1000 texels, rows north first) as three planes one after the other,
+// 3 MB: [0, N) the normal's x (east), [N, 2N) its z (south), both (v - 128) / 127, [2N, 3N) the sky, (v - 1) / 254, 0 «no data here,
+// take the mesh's normal»; N = n * n. null where there is no such block: no layer in the build, no pack for the block (the open sea,
+// farther than 5 km from it, Svalbard), or the pack not in (yet, or never on Low and Middle). None of those is an error, and none counts
+// in MAPD.miss. The block is kept in the map buffer as the others are (MAPD.budget, the least recently used goes first)
+function dtmBlock(bx, by){
+  const L = MAPD.L.dtm; if (!L) return null;
+  const pk = mapPackOf(L, bx, by); if (!pk || !pk.buf || !pk.idx.has('dtm:' + bx + ':' + by)) return null;
+  return mapBlock(L, bx, by);
+}
+// the texel at x, z (m) for the tests and the readers that want one: {nx, ny, nz, sky} or null where there is no data
+function dtmAt(x, z){
+  const L = MAPD.L.dtm; if (!L) return null; const cm = L.c * 1000, ix = Math.floor(x / cm), iz = Math.floor(z / cm), n = L.n, bx = Math.floor(ix / n), bz = Math.floor(iz / n);
+  const b = dtmBlock(bx, bz); if (!b) return null; const N = n * n, i = (iz - bz * n) * n + (ix - bx * n); if (!b[2 * N + i]) return null;
+  const nx = (b[i] - 128) / 127, nz = (b[N + i] - 128) / 127;
+  return {nx, ny:Math.sqrt(Math.max(0, 1 - nx * nx - nz * nz)), nz, sky:(b[2 * N + i] - 1) / 254};
 }
 // whether a view layer's blocks under a box of metres are in (the 3D draws a stand-in until they are)
 function mapHasM(L, x0, z0, x1, z1){

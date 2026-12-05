@@ -53,6 +53,9 @@ export default function (t){
   // 3. the jig (fish() in 05-vessels.js), one boat alone with a hand jig, the deck kept clear (the work aboard is not what is measured
   // here): each minute takes from the stock the catch without the luck, and nothing for the guide's skrei patch or the top-up
   const b = S.boat; S.lang = 'no'; S.tut = 0; S.fleet = S.fleet || []; b.type = 'trebat'; K.applyVessel();
+  // (the boat here belongs to no group, so most of its cod and mackerel would be confiscated and go back alive, #341: the stock is measured
+  // here, not the quota, so nothing is let go; slippover.test.mjs has the rule)
+  K.set('relLive', () => false);
   K.set('ruBlockMsg', () => null); K.set('recCatch', () => {}); K.set('biteF', () => 1); K.set('motionHere', () => ({f:1})); K.set('deckPending', () => 0); K.set('jigWear', () => {}); K.set('jigQ', () => 1);
   const JH = K.JIG.hand; K.set('workTeam', () => ({n:1, eff:1, sum:JH}));
   // (days: that many days on the same place, the hold landed between them and the stock carried over, as a player going back)

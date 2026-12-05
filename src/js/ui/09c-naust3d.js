@@ -25,7 +25,8 @@ const NAUST3D = (() => {
     'void main(){vec4 w=uM*vec4(aP,1.0);float fl=aQ.x>3.5?1.0:0.0;' +
     'if(fl>0.5){float h=max(w.y-0.2,0.0)*3.0;w.z+=sin(uT*7.0+w.y*23.0)*0.01*h;w.y+=sin(uT*11.0+w.z*17.0)*0.008*h;}' +
     'float f=1.0+aQ.y/255.0*(uFl-1.0);vC=aC.rgb*(fl>0.5?(0.75+0.45*uFl):f);gl_Position=uVP*w;}';
-  const FS = 'precision mediump float;varying vec3 vC;uniform float uA;void main(){float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5;gl_FragColor=vec4(vC+n/255.0,uA);}';
+  // (the dither as the pub's, ui/09b-pub.js: the old hash went past 16-bit floats on Apple's GPUs and blacked out the upper screen)
+  const FS = 'precision mediump float;varying vec3 vC;uniform float uA;void main(){vec2 q=mod(gl_FragCoord.xy,64.0);float n=fract(52.9829189*fract(dot(q,vec2(0.06711056,0.00583715))))-0.5;gl_FragColor=vec4(vC+n/255.0,uA);}';
   // the fish: the game's colours with a simple light from the lamp over the wall
   const VF = 'attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;uniform mat4 uVP,uM;uniform vec3 uL;uniform float uK;varying vec3 vC;' +
     'void main(){vec4 w=uM*vec4(aP,1.0);vec3 n=normalize((uM*vec4(aN,0.0)).xyz);float d=max(dot(n,uL),0.0);vC=aC*(0.34+0.66*d)*uK*vec3(1.0,0.9,0.76);gl_Position=uVP*w;}';
@@ -80,10 +81,10 @@ const NAUST3D = (() => {
     if (typeof MODELS !== 'undefined' && !MODELS.done) return false;      // the model is still on its way (ui/11-boot.js bootDataLate): the flat picture this time, not for good
     try {
       gl = cv.getContext('webgl', {antialias:true, alpha:false, powerPreference:'high-performance'}) || cv.getContext('experimental-webgl');
+      if (gl && gl.isContextLost()){ gl = null; return false; }      // still lost (klynge:daf65574): the flat page this time, the room when it is back
       if (!gl) throw new Error('no webgl');
       const pr = prog(VS, FS), pf = prog(VF, 'precision mediump float;varying vec3 vC;void main(){gl_FragColor=vec4(vC,1.0);}'), M = load(); if (!M) throw new Error('no model');
       P = Object.assign(M, {pr, pf, fish:loadFish()}); P.board = boardBuf(1.18, 0.4, 0.035);
-      cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; P = null; failed = false; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('naust-gl-mistet'); } catch (e){} console.error('naust 3d: konteksten mistet'); });   // (the error trap sends it)
       return true;
     } catch (e){ failed = true; gl = null; console.error('naust 3d', e); return false; }   // (the error trap sends it: the page falls back to the flat picture)
   }
@@ -261,11 +262,15 @@ const NAUST3D = (() => {
     el.innerHTML = '<canvas></canvas><div class="pb-lab"></div><div class="pb-top"><div class="pb-t"></div><button data-q="list">' + L('Liste', 'List') + '</button><button data-q="out">' + L('Gå ut', 'Leave') + '</button></div>' +
       '<div class="pb-hint">' + L('Dra for å se deg rundt. Trykk på fisken eller det du vil se.', 'Drag to look around. Tap a fish or anything you would like to see.') + '</div><div class="pb-panel" hidden></div>';
     document.getElementById('mapwrap').appendChild(el); cv = el.querySelector('canvas');
+    // the context lost (klynge:daf65574, as the pub): on phones the browser takes it back when the page is hidden or the GPU is short of
+    // memory, and gives it back after. Normal, so a trace and no error; with the naust open the room is built again when it comes back
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); gl = null; P = null; failed = false; try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('naust-gl-mistet'); } catch (e2){} });
+    cv.addEventListener('webglcontextrestored', () => { try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('naust-gl-tilbake'); } catch (e2){} if (on && !init()) close(); });
     cv.addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY, yaw:cam.yaw, pitch:cam.pitch, moved:false, id:e.pointerId}; try { cv.setPointerCapture(e.pointerId); } catch (_){} });
     cv.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; const k = FY / Math.max(1, cv.clientHeight), dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true; cam.yaw = drag.yaw + dx * k; cam.pitch = clamp(drag.pitch + dy * k, -1.1, 1.1);
       const hn = el.querySelector('.pb-hint'); if (hn && drag.moved) hn.classList.add('off'); });
-    const up = e => { if (!drag || drag.id !== e.pointerId) return; const d = drag; drag = null; if (d.moved) return; const r = cv.getBoundingClientRect(), k = pick(e.clientX - r.left, e.clientY - r.top); if (k) openSpot(k); else if (panelKey) panel(null); };
+    const up = e => { if (!drag || drag.id !== e.pointerId) return; const d = drag; drag = null; if (d.moved || !P) return; const r = cv.getBoundingClientRect(), k = pick(e.clientX - r.left, e.clientY - r.top); if (k) openSpot(k); else if (panelKey) panel(null); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; });
     cv.addEventListener('wheel', e => { e.preventDefault(); cam.fov = clamp(cam.fov * (e.deltaY > 0 ? 1.06 : 0.94), 0.55, 1.15); }, {passive:false});
     el.addEventListener('click', e => {

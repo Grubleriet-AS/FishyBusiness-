@@ -7,6 +7,8 @@
 # (01b-mapdata.js) files it under each of them.
 # From H1b R2 (03.11.2026) the release's ramme/ (ramme.py build, beside game/) adds the far heights and the land at 200 m of the tiles
 # off the old frame (Svalbard, Jan Mayen, Iceland, the Faroes, East Greenland, Russia), and the far layers then cover the wide frame.
+# From DTM D2 (steg 186, 02.12.2026) the detail map's packs ('dtm', one a 10 km block, release.fetch_dtm) come along with their layer;
+# KYST_DTM=0 leaves them out.
 #   python3 tools/map/game.py [release dir] [out]
 import os, sys, json, hashlib, shutil, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -59,7 +61,7 @@ def fix_vec(head, rest, rett, cut):
         blocks.append([l, bx, by, off, len(b)] + cnt); body.append(b); off += len(b)
     return (dict(head, blocks=blocks), b''.join(body)) if hit else (head, rest)
 
-def main(rel, out):
+def main(rel, out, dtm=None):
     src = json.load(open(os.path.join(SRC, 'manifest.json'))); nat = json.load(open(os.path.join(rel, 'manifest.json')))
     assert nat.get('profile') == 'game', rel + ' is not in the game format (coast.py game, from kart-2)'
     T = src['tile']; assert nat['tile'] == T and nat['block'] == src['block'] and nat['frame'] == src['frame']
@@ -116,6 +118,15 @@ def main(rel, out):
         tl = [list(t) for t, d, pk in mem]; xs = [t[0] for t in tl]; ys = [t[1] for t in tl]
         packs.append(dict(file=fn, hash=h, kind=kind, tile=tl[0], tiles=tl, box=[min(xs) * T, min(ys) * T, (max(xs) + 1) * T, (max(ys) + 1) * T], bytes=n))
     if cut: print(json.dumps({'rett': cut}))
+    # the detail map (DTM D2, steg 186): the pinned dtm- release's packs, one a 10 km block, as they are, and its layer; the build is as
+    # before when there is none (release.fetch_dtm: nothing pinned, or not fetched)
+    if dtm:
+        dm = json.load(open(os.path.join(dtm, 'manifest.json'))); D = dm['layers']['dtm']; M = layers['mask']
+        assert abs(D['c'] * 2.5 - M['c']) < 1e-12 and D['ix0'] * 2 == M['ix0'] * 5 and D['iy0'] * 2 == M['iy0'] * 5 and dm['block'] == nat['block'], 'dtm: the layer is not in the frame'
+        layers['dtm'] = D
+        for pk in dm['packs']:
+            shutil.copyfile(os.path.join(dtm, 'packs', pk['file']), os.path.join(out, pk['file']))
+            packs.append({k: pk[k] for k in ('file', 'hash', 'kind', 'tile', 'block', 'box', 'bytes')})
     packs.sort(key=lambda p: p['file'])
     tiles = sorted({tuple(p['tile']) for p in packs if p['kind'] == 'sim'})
     man = dict(v=2, frame=src['frame'], block=src['block'], tile=T, layers=layers, packs=packs, tiles=[list(t) for t in tiles],
@@ -130,4 +141,5 @@ if __name__ == '__main__':
     rel = sys.argv[1] if len(sys.argv) > 1 else None
     if not rel:
         sys.path.insert(0, HERE); import release; tag = release.pinned(); rel = release.fetch(tag); release.fetch_ramme(tag)
-    main(rel, sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'out', 'game'))
+    sys.path.insert(0, HERE); import release
+    main(rel, sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'out', 'game'), None if os.environ.get('KYST_DTM') == '0' else release.fetch_dtm())

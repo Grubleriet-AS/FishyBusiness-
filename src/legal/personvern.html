@@ -11,7 +11,7 @@
 <header><a href="./" class="logo"><!--@logo--></a></header>
 <main>
 <h1>Personvernerklæring</h1>
-<p class="meta">Sist endret 1. desember 2026</p>
+<p class="meta">Sist endret 4. desember 2026</p>
 
 <div class="card" id="endringer-2027">
 <h3>Endringer fra 15. januar 2027</h3>
@@ -84,6 +84,16 @@
 </div>
 
 <div class="card">
+<h3>Hvor langt nye spillere kommer i starten</h3>
+<dl>
+<dt>Hva</dt><dd>Lagringen av spillet ditt har et kort sammendrag. For et nytt spill står det der hvor langt du har kommet i starten: om brevet er lest og båten tatt over, om du har kommet til naustet, hvilke trinn i første tur du har gjort, om du har fått første fisk og levert. Kom du til spillet via en lenke med en kode (for eksempel fra en video), lagres koden i spillet. Vi leser bare summer av dette, for alle nye spillere sammen, aldri om deg alene.</dd>
+<dt>Hvorfor</dt><dd>For å se hvor nye spillere stopper opp, og gjøre starten bedre.</dd>
+<dt>Grunnlag</dt><dd>Vår berettigede interesse i en start som virker (art. 6 nr. 1 f). Det er de samme opplysningene som lagres for at du skal kunne spille videre, og ingenting mer hentes fra enheten din. Du kan protestere, se rettighetene nedenfor.</dd>
+<dt>Hvor lenge</dt><dd>Som lagringen: til du sletter kontoen.</dd>
+</dl>
+</div>
+
+<div class="card">
 <h3>Feilrapporter og ytelse</h3>
 <dl>
 <dt>Hva</dt><dd>Når noe går galt i spillet, sendes feilmeldingen, hvor i koden den oppsto, versjonen av spillet, nettleseren og typen enhet. Hvor jevnt spillet går (bilder per sekund og grafikknivå) måles også, og med det følger enheten: grafikkbrikken, antall prosessorkjerner og hvor mye minne nettleseren oppgir, og skjermstørrelsen. Har du ikke sagt ja til statistikk, lagres feilrapportene uten bruker-ID, og ytelsesmålingene lagres aldri med den.</dd>
@@ -132,6 +142,15 @@
 <dt>Hvorfor</dt><dd>Slik kan spillerne kjenne hverandre igjen på sjøen.</dd>
 <dt>Grunnlag</dt><dd>Avtalen med deg (art. 6 nr. 1 b).</dd>
 <dt>Hvor lenge</dt><dd>Til du velger et nytt, eller sletter kontoen. Et navn vi har tatt bort fordi det er støtende, kan ikke brukes igjen. Selve navnet blir da liggende i en sperreliste, uten kobling til deg.</dd>
+</dl>
+
+<h3>Det du skriver i puben</h3>
+<dl>
+<dt>Hva</dt><dd>Meldingene du skriver i praten i puben, hvilken pub de ble skrevet i, og når. Rapporterer du en melding, lagres hvem som rapporterte, hvorfor, og en kopi av meldingen og hvem som skrev den. Blokkerer du en spiller, lagres det. Bryter du reglene, kan vi dempe deg for en tid; da lagres hvor lenge og hvorfor. Gjester kan lese, men ikke skrive.</dd>
+<dt>Hvem ser det</dt><dd>Spillet viser meldingen din med brukernavnet ditt i 15 minutter til spillerne i samme pub, unntatt dem som har blokkert deg. Alle spillere som er logget inn, også gjester, kan hente praten i en pub. Vi ser meldinger som er rapportert, og kan se de siste meldingene rundt dem. Ingen ser hvem som har rapportert eller blokkert dem.</dd>
+<dt>Hvorfor</dt><dd>Slik kan spillerne snakke sammen i puben, og slik kan vi stoppe plaging og beskytte de yngste spillerne. Meldinger med stygge ord, lenker, telefonnummer, e-postadresser eller brukernavn i andre apper slipper ikke gjennom.</dd>
+<dt>Grunnlag</dt><dd>Avtalen med deg (art. 6 nr. 1 b) for selve praten, og vår berettigede interesse i et trygt spill (art. 6 nr. 1 f) for rapportene, blokkeringene og filteret.</dd>
+<dt>Hvor lenge</dt><dd>Meldingene slettes etter 30 dager, rapportene etter 180 dager. Blokkeringer står til du opphever dem, og en demping til den er over. Alt slettes med en gang når du sletter kontoen, også rapporter andre har sendt om meldingene dine.</dd>
 </dl>
 </div>
 
@@ -240,6 +259,8 @@
 <dt>Hva</dt><dd>
 <ul>
 <li>Regnskapet i lagringen din: pengene og det du eier, og hvordan det har endret seg. Serveren leser det hver gang lagringen kommer inn.</li>
+<li>Resultatet av hver økt ved kortbordet i puben: hvor mye du vant eller tapte, hvor mange hender og i hvilken havn. Serveren bruker det til å forklare at pengene dine har økt.</li>
+<li>Ved kortbordet med andre spillere: hvor mye du tok med til bordet og fra bordet, hvem du vant fra og tapte til i hver hånd, og om dere satt på samme nett. Mens du sitter ved bordet, også en tilfeldig ID for nettleseren din og en nøklet hash av IP-adressen du kom fra (laget med HMAC og en hemmelig nøkkel som bare serveren har; selve adressen lagres ikke). Serveren bruker det til å hindre at noen sitter ved samme bord med to kontoer, og til å se når penger flyttes mellom kontoer gjennom potten.</li>
 <li>Henger regnskapet ikke sammen: et merke med hva som ikke stemte og når, og lagringen som ble byttet ut da den ble satt tilbake, slik at den kan settes på plass igjen om merket var feil.</li>
 <li>Advarslene du har fått, når de ble gitt, og når spillet viste dem til deg.</li>
 <li>Et forslag om stengning eller en stengning: grunnen, hvem som avgjorde og når, og når den opphørte.</li>
@@ -255,6 +276,8 @@
 <li>Et forslag om stengning som ikke er avgjort, avsluttes etter 90 dager, og hashen slettes da.</li>
 <li>En stengning står i 24 måneder og opphører så av seg selv. Hashen av e-postadressen slettes når stengningen opphører eller oppheves. Opplysningene om stengningen, uten hashen, slettes 24 måneder etter at den er over.</li>
 <li>Merkene og lagringen som ble byttet ut, står til du sletter kontoen, og slettes da. Det gjør advarslene også.</li>
+<li>Resultatene fra kortbordet slettes etter 30 dager, og når du sletter kontoen.</li>
+<li>ID-en for nettleseren og hashen av IP-adressen fra kortbordet med andre spillere slettes når du reiser deg (fra hånda som pågår, når den er ferdig). Hvem du vant fra og tapte til, slettes etter 30 dager, og innkjøpet og utbetalingen 90 dager etter at spillet har hentet dem. Alt slettes når du sletter kontoen.</li>
 </ul></dd>
 <dt>Når du sletter kontoen</dt><dd>Mens en stengning står, slettes ikke konto-ID-en og hashen på sperrelista, selv om du sletter kontoen eller ber om sletting. Ellers kunne en stengt spiller slette kontoen og lage en ny med samme e-postadresse med en gang, og stengningen ville ikke virke. De slettes når stengningen opphører eller oppheves, senest etter 24 måneder.</dd>
 <dt>Rettighetene dine</dt><dd>Du kan få innsyn i merkene, advarslene og en stengning, og i grunnen (art. 15). Du kan protestere mot behandlingen av grunner som gjelder din situasjon (art. 21); da vurderer et menneske saken din for seg. Mener du at vi behandler opplysningene i strid med reglene, kan du klage til <a href="https://www.datatilsynet.no">Datatilsynet</a>.</dd>

@@ -256,9 +256,33 @@
       mapLoad(pk).then(() => { pk.want3d = false; if (FINU) staleOver(pk); }, e => { pk.want3d = false; console.error(e); });
     }
   }
+  // The detail map's packs (DTM D2, steg 186, 02.12.2026; 'dtm', one a 10 km block, 0.7 MB on the median): asked for within DTMV km
+  // of the boat on High and Ultra only (Jonas' choice B1), on the same terms as the fine ground: a level chosen by hand counts at once,
+  // 'auto' must have held High for 30 s. Nothing is unpacked here (the 3D window of D3 does that). A pack farther than DTMDROP km is let
+  // go (its bytes and any block of it in the map buffer): the browser's cache keeps it (the packs are immutable, and are not put in
+  // IndexedDB, mapFetch), so a long trip on High does not gather them in memory. A pack that does not come is told once (console.error,
+  // which the error trap sends) and asked for again after DTMWAIT ms, not every 2 s (the app without net). «#dtm0» asks for none
+  const DTM0 = /dtm0/.test(location.hash), DTMV = 6, DTMDROP = 15, DTMWAIT = 120000, DTMIN = new Set();
+  let dtmT = -1e9, dtmHeld = 0;
+  function dtmStream(){
+    const now = performance.now(); if (now - dtmT < 2000) return; const dt = Math.min(4, (now - dtmT) / 1000); dtmT = now;
+    if (DTM0 || !MAPD.L.dtm) return;
+    const x = bv.x / 1000, z = bv.z / 1000, L = MAPD.L.dtm;
+    for (const pk of DTMIN){ const b = pk.block, dx = Math.max(0, Math.abs(x - b[0] * 10 - 5) - 5), dz = Math.max(0, Math.abs(z - b[1] * 10 - 5) - 5);
+      if (dx > DTMDROP || dz > DTMDROP || !pk.buf){ DTMIN.delete(pk); if (!pk.buf) continue;
+        const k = gridKey(b[0], b[1]) * 64 + L.id, a = MAPD.blk.get(k); if (a){ MAPD.blk.delete(k); MAPD.bytes -= a.byteLength; if (L.bx === b[0] && L.by === b[1]){ L.b = null; L.bx = L.by = L.ox = L.oy = NaN; } }
+        pk.buf = null; pk.idx = null; pk.load = null; } }
+    const hand = qualSet() !== 'auto' || QUAL.fix;   // (qualSet first, as finStream: a level just chosen is in QUAL.lvl before it is read)
+    dtmHeld = QUAL.lvl >= 2 ? dtmHeld + dt : 0;
+    if (!(QUAL.lvl >= 2 && (dtmHeld >= 30 || hand))) return;
+    for (const pk of mapPacksIn('dtm', x - DTMV, z - DTMV, x + DTMV, z + DTMV)){
+      if (pk.buf || pk.want3d || now - (pk.failT || -1e9) < DTMWAIT) continue; pk.want3d = true;
+      mapLoad(pk).then(() => { pk.want3d = false; DTMIN.add(pk); }, e => { pk.want3d = false; if (!pk.failT) console.error(e); pk.failT = performance.now(); });
+    }
+  }
   function updateNear(){
     SLICE_END = performance.now() + meshSlice();
-    berthPits(); npcPits(); stream3d(); finStream(); nearWanted(); fineWanted(); updateMid(); updateFar(); if (GJOB) groundStep(); meshStep(); if (RCQ.length) recolorStep(); tileStep(); if (LMJOB) lmStep();   // the near mesh first when more than one is due
+    berthPits(); npcPits(); stream3d(); finStream(); dtmStream(); dtmStep(); nearWanted(); fineWanted(); updateMid(); updateFar(); if (GJOB) groundStep(); meshStep(); if (RCQ.length) recolorStep(); tileStep(); if (LMJOB) lmStep();   // the near mesh first when more than one is due
   }
   function nearWanted(){
     const span = QUAL.near[QUAL.lvl][cam.dist > 1200 ? 1 : 0], snap = span / 10, cx = Math.round(bv.x / snap) * snap, cz = Math.round(bv.z / snap) * snap;

@@ -5,6 +5,8 @@
 const PLAN2UI = (() => {
   const L = (no, en) => S.lang === 'no' ? no : en;
   const nm = id => (portById(id) || {name:'?'}).name;
+  // the jig's tackle a plan can fish with (plan3Gear, plan3Target), short for the chips (#340)
+  const TK3 = {mark:['Markkroker', 'Mark hooks'], hoyt:['Høyt i sjøen', 'High in the water'], makrell:['Makrellharp', 'Mackerel harp'], kveite:['Kveitepilk', 'Halibut pilk']};
   let open = null, busy0 = 0;
   // (the page's own «making» from Start until plan3Make answers; a make that never answers lets go after P2MAKE_MAX, as plan2Building does,
   // and an answer from a make given up is not heard: each make has its own mark, mk)
@@ -100,7 +102,7 @@ const PLAN2UI = (() => {
   const gearOf = o => plan3Gear().find(g => g.rig === o.rig) || null;
   function gearVal(o){
     const g = gearOf(o); if (!g) return L('ikke om bord', 'not aboard');
-    const x = [gName(g)]; if (o.lk && g.lk.length > 1) x.push(L(LINE_KINDS[o.lk].no, LINE_KINDS[o.lk].en).toLowerCase()); if (g.bait.length && o.bait && BAITS[o.bait]) x.push(L('agn: ', 'bait: ') + L(BAITS[o.bait].no, BAITS[o.bait].en).toLowerCase()); if (g.tackle.length > 1) x.push(o.tackle === 'kveite' ? L('kveitepilk', 'halibut pilk') : L('markkroker', 'mark hooks'));
+    const x = [gName(g)]; if (o.lk && g.lk.length > 1) x.push(L(LINE_KINDS[o.lk].no, LINE_KINDS[o.lk].en).toLowerCase()); if (g.bait.length && o.bait && BAITS[o.bait]) x.push(L('agn: ', 'bait: ') + L(BAITS[o.bait].no, BAITS[o.bait].en).toLowerCase()); if (g.tackle.length > 1){ const t = TK3[o.tackle] || TK3.mark; x.push(L(t[0], t[1]).toLowerCase()); }
     return x.join(' · ');
   }
   function gearBody(o){
@@ -111,7 +113,8 @@ const PLAN2UI = (() => {
       if (o.rig !== g.rig) continue;
       if (g.lk.length > 1) h.push('<div class="ph-kv dr-kv"><span>' + L('Line', 'Longline') + '</span><span>' + g.lk.map(k => T('p2-lk3', L(LINE_KINDS[k].no, LINE_KINDS[k].en), (o.lk || g.lk[0]) === k, 'data-v="' + k + '"')).join('') + '</span></div>');
       if (g.bait.length) h.push('<div class="ph-kv dr-kv"><span>' + L('Agn', 'Bait') + '</span><span>' + g.bait.map(k => T('p2-bait3', L(BAITS[k].no, BAITS[k].en), o.bait === k, 'data-v="' + k + '"')).join('') + '</span></div><p class="ph-note">' + L('Agnet kjøpes på mottaket når det trengs.', 'The bait is bought at the plant when it is needed.') + '</p>');
-      if (g.tackle.length > 1) h.push('<div class="ph-kv dr-kv"><span>' + L('Utstyr', 'Tackle') + '</span><span>' + g.tackle.map(k => T('p2-tk3', k === 'kveite' ? L('Kveitepilk', 'Halibut pilk') : L('Markkroker', 'Mark hooks'), (o.tackle || 'mark') === k, 'data-v="' + k + '"')).join('') + '</span></div>');
+      if (g.tackle.length > 1) h.push('<div class="ph-kv dr-kv"><span>' + L('Utstyr', 'Tackle') + '</span><span>' + g.tackle.map(k => T('p2-tk3', TK3[k] ? L(TK3[k][0], TK3[k][1]) : k, (o.tackle || 'mark') === k, 'data-v="' + k + '"')).join('') + '</span></div>');
+      if (o.tackle === 'makrell') h.push('<p class="ph-note">' + L('Makrellkvoten gjelder bare med deg om bord. Uten deg fisker planen med markkroker.', 'The mackerel quota applies only with you aboard. Without you, the plan fishes with mark hooks.') + '</p>');
       if (g.gk === 'auto' || g.gk === 'sno') h.push('<p class="ph-note">' + L('Agnet er flåtens eget (blekksprut og saury, eller akkar), kjøpt på mottaket for turen.', 'The bait is the fleet\'s own (squid and saury, or squid for the crab), bought at the plant for the trip.') + '</p>'); }
     return h.join('');
   }
@@ -189,7 +192,7 @@ const PLAN2UI = (() => {
   // a new plan: the gear she is rigged for (or the first aboard), and its bait or tackle; the place is chosen on the chart
   function fresh(){
     const G = plan3Gear(), g = G.find(x => x.rig === rigOf()) || G[0] || {rig:'juksa', lk:[], bait:[], tackle:['mark']};
-    const o = plan3New({x:S.boat.pos.x, y:S.boat.pos.y}, g.rig, {lk:g.lk[0] || null, bait:g.bait.length ? (BAITS[S.pgear && S.pgear.baitPref] ? S.pgear.baitPref : g.bait[0]) : null, tackle:g.tackle.length ? (S.target === 'kveite' && g.tackle.includes('kveite') ? 'kveite' : 'mark') : null});
+    const o = plan3New({x:S.boat.pos.x, y:S.boat.pos.y}, g.rig, {lk:g.lk[0] || null, bait:g.bait.length ? (BAITS[S.pgear && S.pgear.baitPref] ? S.pgear.baitPref : g.bait[0]) : null, tackle:g.tackle.length ? (g.tackle.includes(jigInUse()) ? jigInUse() : 'mark') : null});   // (#340: what the boat is rigged with)
     o.ring = null; o.on = false; return o;
   }
   function page(){
@@ -242,7 +245,7 @@ const PLAN2UI = (() => {
     if (a === 'p2-g3'){ const g = plan3Gear().find(x => x.rig === d.g); if (!g) return false; if (g.rig !== o.rig){ o.rig = g.rig; o.jig = g.rig === 'juksa'; o.lk = g.lk[0] || null; o.bait = g.bait.length ? (g.bait.includes(o.bait) ? o.bait : g.bait[0]) : null; o.tackle = g.tackle.length ? 'mark' : null; redo(o); } return true; }
     if (a === 'p2-lk3'){ if (!LINE_KINDS[d.v]) return false; o.lk = d.v; redo(o); return true; }
     if (a === 'p2-bait3'){ if (!BAITS[d.v]) return false; o.bait = d.v; redo(o); return true; }
-    if (a === 'p2-tk3'){ o.tackle = d.v === 'kveite' ? 'kveite' : 'mark'; redo(o); return true; }
+    if (a === 'p2-tk3'){ o.tackle = TK3[d.v] ? d.v : 'mark'; redo(o); return true; }
     if (a === 'p2-reset'){ askReset(o); return false; }
     return false;
   }

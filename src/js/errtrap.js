@@ -88,6 +88,14 @@
       if (err) put(parts.join(' ').trim(), 'warn', err.stack, 'warn');
     } catch (e){}
   };
+  // a script an app or the browser put into the page (on iOS an app's own browser; klynge:c889025a, 05.12.2026) runs as if it were on
+  // the page's first line, where the game has nothing (line 1 is <!doctype html>): a console.error whose every place is there is not
+  // the game's and is left out, as the extensions are for the CSP above
+  var PAGE = ''; try { PAGE = String(location.href).split(/[?#]/)[0]; } catch (e){}
+  function foreign(stack){
+    var ls = String(stack || '').split('\n').filter(function(l){ return /\S/.test(l); });
+    return !!PAGE && ls.length > 0 && ls.every(function(l){ var m = /(?:@|\bat\s+(?:.*\()?)(\S+?):1:\d+\)?\s*$/.exec(l); return !!m && m[1].split(/[?#]/)[0] === PAGE; });
+  }
   var ce = console.error;
   console.error = function(){
     ce.apply(console, arguments);
@@ -101,7 +109,9 @@
         else { try { parts.push(JSON.stringify(a).slice(0, 200)); } catch (e){ parts.push(String(a)); } }
       }
       // with no Error, where console.error was called from: the stack of a new one (its first line is this function)
-      put(parts.join(' '), 'console', err ? err.stack : String(new Error('console.error').stack || '').split('\n').slice(2).join('\n'), 'console');
+      var st = err ? err.stack : String(new Error('console.error').stack || '').split('\n').slice(2).join('\n');
+      if (foreign(st)) return;
+      put(parts.join(' '), 'console', st, 'console');
     } catch (e){}
   };
 })();

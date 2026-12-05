@@ -57,18 +57,58 @@ def main():
         for m in mig:
             if os.environ.get('SQL_LOP') == '0' and m.endswith('_kapplop.sql'): continue   # (KL3: the race's checks seen red without the file)
             if os.environ.get('SQL_RANK') == '0' and m.endswith('_rank_fs.sql'): continue   # (RANK1-c: the tab's checks seen red without the file)
+            if os.environ.get('SQL_POKER') == '0' and m.endswith('_poker_ledger.sql'): continue   # (Puben 2 P3: the card table's checks seen red without the file)
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
+            if os.environ.get('SQL_DASH') == '0' and m.endswith('_admin_dash_cache.sql'): continue   # (01.12.2026: its checks seen red without the file)
             if os.environ.get('SQL_REN') == '0' and m.endswith('_nullstill_ren.sql'): continue   # (01.12.2026: its check seen red without the file)
+            if os.environ.get('SQL_SAFE') == '0' and m.endswith('_safeupdate_where.sql'): continue   # (02.12.2026: the check below seen red without the file)
             if os.environ.get('SQL_BOK') == '0' and m.endswith('_bokrevisjon.sql'): continue   # (steg 176: its checks seen red without the file)
             if os.environ.get('SQL_WORTH') == '0' and m.endswith('_cheat_worth.sql'): continue   # (HS5b: its checks seen red against the check of 10.11.2026)
             if os.environ.get('SQL_TOP') == '0' and m.endswith('_cheat_top.sql'): continue   # (the leaderboard's ceilings and the alert: their checks seen red without the file)
             if os.environ.get('SQL_SHARED') == '0' and m.endswith('_cheat_shared.sql'): continue   # (steg 159: its checks seen red without the file)
+            if os.environ.get('SQL_CHAT') == '0' and m.endswith('_pub_chat.sql'): continue   # (the pub's chat: its checks seen red without the file)
+            if os.environ.get('SQL_MIDT') == '0' and m.endswith('_pub_midtpunkt.sql'): continue   # (Puben 2 P5: its checks seen red without the file)
+            if os.environ.get('SQL_PKB') == '0' and m.endswith('_poker_bord.sql'): continue   # (Puben 2 P4: the table's checks seen red without the file)
             if (os.environ.get('SQL_BW') == '0' and m.endswith('_blackweek.sql')) or (os.environ.get('SQL_BW') in ('0', 'lop') and m.endswith('_lop_trim.sql')): continue   # (Black Week: its checks seen red without the file; SQL_BW=lop leaves out only the race's trim)
             p = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', m)
             print(ok(p.returncode == 0), 'the migration runs on PostgreSQL:', os.path.basename(m), p.stderr.strip()[-300:] if p.returncode else '')
             if p.returncode: return
+        # pg-safeupdate (02.12.2026, 20261202160000_safeupdate_where.sql): Supabase refuses an UPDATE or a DELETE without WHERE that comes
+        # through PostgREST (21000, «UPDATE requires a WHERE clause»), so a function the game, an edge function or the dashboard calls over
+        # /rest/v1/rpc fails though psql and pg_cron (and this test) let it pass. ban_mail_check failed so on every call for a day. Every
+        # sql and plpgsql function in public as the migrations leave it: its comments and strings blanked, each update … set (an alias,
+        # «as», «only» and a quoted name too) and delete from up to its «;», with what stands in brackets taken out (a WHERE in a
+        # sub-select is not the statement's own), needs a where. Not statements of their own: «do update», «for update», «on update»,
+        # «update of» (a trigger). Not seen: SQL built as text (EXECUTE; none in the migrations, 02.12.2026). The rows come as
+        # name:base64 joined by «,», which neither holds: sql() keeps the last line, and splitlines also splits at \x1c–\x1e.
+        UPD = re.compile(r'(?<![\w.$"])(?:update\s+(?:only\s+)?(?:"[^"]+"|[\w.]+)(?:\s+(?:as\s+)?(?!set\b)\w+)?\s+set\b|delete\s+from\b)', re.I)
+        def nowhere_of(src):
+            src = re.sub(r'/\*.*?\*/', ' ', src, flags=re.S); src = re.sub(r'--[^\n]*', '', src); src = re.sub(r"'(?:[^']|'')*'", "''", src)
+            out = []
+            for m in UPD.finditer(src):
+                if re.search(r'\b(?:do|for|on|of)\s+$', src[max(0, m.start() - 12):m.start()], re.I): continue
+                st = src[m.start():(src.find(';', m.end()) + 1 or len(src) + 1) - 1]
+                while True:
+                    s2 = re.sub(r'\([^()]*\)', ' _ ', st)
+                    if s2 == st: break
+                    st = s2
+                if not re.search(r'\bwhere\b', st, re.I): out.append(' '.join(st.split())[:90])
+            return out
+        # (the check itself first, on what it must find and what it must leave)
+        probe = {"begin update c set a = 1; end": 1, "update t as c set a = 1;": 1, 'update "T" set a = 1;': 1, "delete from t;": 1,
+                 "if exists (select 1 from x where y) then update t set a = 1; end if;": 1, "update t set a = (select max(b) from u where k);": 1,
+                 "update t c set a = 1 where c.id;": 0, "insert into t values (1) on conflict (id) do update set a = 1;": 0,
+                 "select 1 from t where id = 1 for update;": 0, "raise notice 'update t set a = 1';": 0, "/* update t set a = 1; */ select 1;": 0,
+                 "delete from t using u where t.id = u.id;": 0}
+        probeBad = [q for q, n in probe.items() if len(nowhere_of(q)) != n]
+        nowhere = []
+        for row in sql("select coalesce(string_agg(p.proname || ':' || translate(encode(convert_to(p.prosrc, 'utf8'), 'base64'), E'\\n', ''), ','), '') from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prolang in (select oid from pg_language where lanname in ('sql', 'plpgsql'))").split(','):
+            if not row: continue
+            fn, src = row.split(':')
+            nowhere += [fn + ': ' + st for st in nowhere_of(__import__('base64').b64decode(src).decode())]
+        print(ok(not nowhere and not probeBad), 'no function in public has an UPDATE or a DELETE without WHERE (pg-safeupdate refuses them over PostgREST):', nowhere or '', ('the check itself misreads: %s' % probeBad) if probeBad else '')
         # Black Week (27.11.2026, 20261127130000_blackweek.sql, docs/planer/svart-fredag.md): the pack is sold till its end and refused from
         # it with nobody there to switch it off; every account here when the file runs gets the gift once, a second run gives no more, an
         # account that registers while the offer lasts gets it with its welcome gift, a guest and one that comes after the end do not;
@@ -925,6 +965,32 @@ def main():
         keys = ['overview', 'daily', 'heatmap', 'churn', 'rage', 'features', 'gear', 'boats', 'groundings', 'trips', 'economy', 'money', 'tech', 'geo']
         print(ok(all(k in D for k in keys) and D['overview']['players'] == 2 and D['overview']['sessions'] == 1 and D['rage']['share'] == 1 and D['trips']['avg_kr'] == 5400 and R['adminRead'] == '4'),
               'the admin with aal2 gets every panel of the dashboard and reads the tables', {k: D[k] for k in ('overview', 'rage', 'trips')})
+        # the dashboard worked out ahead (20261202090000_admin_dash_cache.sql, 01.12.2026): cron (as postgres) fills the cache, the admin
+        # gets the same answer from it with «spillere nå» counted live, an old cache or another window is worked out as before, and no
+        # player, aal1 or anon reads the cache or calls the two new functions
+        DC = {}
+        try:
+            sql("select public.admin_dash_refresh()")
+            strip = lambda d: {k: v for k, v in d.items() if k != 'generated'} | {'overview': {k: v for k, v in d['overview'].items() if k != 'active_now'}}
+            c1 = json.loads(sql("select public.admin_dashboard(30)", AD2, 'authenticated')); live = json.loads(sql("select public.admin_dashboard_calc(30)"))
+            DC['same'] = strip(c1) == strip(live); DC['gen'] = c1['generated'] == sql("select data ->> 'generated' from public.admin_dash_cache where days = 30")
+            n0 = c1['overview']['active_now']
+            sql("insert into public.players (id) values ('dash_live') on conflict do nothing")
+            sql("insert into public.sessions (id, player_id, started_at, last_beat) values (gen_random_uuid(), 'dash_live', now() - interval '1 minute', now())")
+            c2 = json.loads(sql("select public.admin_dashboard(30)", AD2, 'authenticated'))
+            DC['live'] = (n0, c2['overview']['active_now'], c2['generated'] == c1['generated'])
+            DC['w7'] = json.loads(sql("select public.admin_dashboard(7)", AD2, 'authenticated'))['days']
+            sql("update public.admin_dash_cache set at = now() - interval '20 minutes'")
+            DC['stale'] = json.loads(sql("select public.admin_dashboard(30)", AD2, 'authenticated'))['generated'] != c1['generated']
+            DC['no'] = [sql(q, who, role, expect_err=True)[0] for q, who, role in (
+                ("select count(*) from public.admin_dash_cache", AD2, 'authenticated'), ("select public.admin_dashboard_calc(30)", AD2, 'authenticated'),
+                ("select public.admin_dash_refresh()", AD2, 'authenticated'), ("select public.admin_dashboard(30)", AD1, 'authenticated'),
+                ("select public.admin_dashboard_calc(30)", {}, 'anon'), ("select public.admin_dashboard(30)", A, 'authenticated'))]
+        except Exception as e: DC['err'] = str(e)[:200]
+        sql("delete from public.sessions where player_id = 'dash_live'; delete from public.players where id = 'dash_live'")   # (the later checks count players)
+        print(ok(DC.get('same') and DC.get('gen') and DC.get('live', (0, 0, 0))[1] == DC.get('live', (0, 0, 0))[0] + 1 and DC.get('live', (0, 0, 0))[2]
+                 and DC.get('w7') == 7 and DC.get('stale') and all(DC.get('no') or [False])),
+              'the dashboard from the cache: the same panels as worked out live, its own time, «spillere nå» counted live, 7 days and an old cache worked out as before; no player, aal1 or anon reads the cache or calls the new functions', DC)
         print(ok(all(R[k][0] for k in ('anonTrunc', 'plTrunc', 'anonSave', 'anonSeq'))), "Supabase's default rights are taken back: no one empties the admin list, and the anonymous call no player function and touch no sequence", [R[k][1][:45] for k in ('anonTrunc', 'plTrunc', 'anonSave', 'anonSeq')])
         print(ok(R['pushBad'][0] and R['pushNoSub'] == '0' and R['pushPlan'] == '2' and all(R[k][0] for k in ('pushAnon', 'pushClaimPl', 'pushRead')) and R['pushClaim'] == '1/0' and R['pushReplan'] == '1/1'),
               'push: only the browsers\' push services; no plan without a subscription; only what is due within two days; players never read the tables or claim; the sender takes what is due once; a new plan replaces the old', {k: R[k] for k in ('pushNoSub', 'pushPlan', 'pushClaim', 'pushReplan')})
@@ -2057,6 +2123,24 @@ def main():
               'not yet updated and six hours of fishing, nor the first save that can be read of an account that has saved before', {k: HW[k] for k in 'mnoq'})
         print(ok([f['kind'] for f in HW['p']] == ['cash'] and HW['pIn'] == '1150000'), "HS5b: a purchase at the broker's lets the type bought in, and another boat written in beside it counts", {k: HW[k] for k in ('p', 'pIn')})
         print(ok(all(HW['priv'])), 'HS5b: a player cannot call the new helpers', HW['priv'])
+        # Puben 2 P3 (20261204100000_poker_ledger.sql; Jonas 04.12.2026 «Ingen tak, endre sjekken»): the card table's sittings explain a rise
+        # in the cash, at most what the two at one pub can have lost (poker_port, 24 000 kr a harbour in two hours); a sitting reported
+        # with more than that is still unexplained; the game's report is the only way in, and no one reads the rows but the check
+        PK = {}; HP = {k: {'sub': hid('P' + k), 'role': 'authenticated'} for k in ('1', '2', '3')}
+        for k in HP: sql("select public.tm_hello('{}')", HP[k], 'authenticated'); H['P' + k] = HP[k]
+        acc = lambda k: float(sql("select coalesce(max(kr), 0) from public.cheat_cash where player_id = '%s'" % hid('P' + k)) or 0)
+        hsave('P1', 15000); sql("select public.poker_put(20000, 12, 'finnsnes')", HP['1'], 'authenticated', expect_err=True); sql("select public.poker_put(20000, 9, 'tromso')", HP['1'], 'authenticated', expect_err=True)
+        hsave('P1', 55000); PK['won'] = [acc('1'), [f['kind'] for f in flags('P1')]]
+        hsave('P2', 15000); hsave('P2', 55000); PK['none'] = acc('2')
+        hsave('P3', 15000); sql("select public.poker_put(1000000, 5, 'finnsnes')", HP['3'], 'authenticated', expect_err=True); hsave('P3', 1015000); PK['forged'] = [acc('3'), [f['kind'] for f in flags('P3')]]
+        PK['anon'] = sql("select public.poker_put(1, 1, 'x')", None, 'anon', expect_err=True)[0]
+        PK['read'] = sql("select count(*) from public.poker_ledger", HP['1'], 'authenticated', expect_err=True)[0]
+        PK['bad'] = sql("select public.poker_put(5, -1, 'x')", HP['1'], 'authenticated', expect_err=True)[0]
+        PK['rows'] = sql("select count(*) || ':' || sum(kr) || ':' || string_agg(port, ',' order by id) from public.poker_ledger where player_id = '%s'" % hid('P1'), expect_err=True) if os.environ.get('SQL_POKER') == '0' else sql("select count(*) || ':' || sum(kr) || ':' || string_agg(port, ',' order by id) from public.poker_ledger where player_id = '%s'" % hid('P1'))
+        print(ok(PK['won'][0] == 0 and PK['won'][1] == [] and PK['none'] > 20000 and PK['rows'] == '2:40000:finnsnes,tromso'),
+              'Puben 2 P3: 40 000 kr won at two pubs explains the rise (nothing unexplained); the same rise without the sittings is unexplained', PK)
+        print(ok(PK['forged'][0] > 900000 and PK['forged'][1] == ['cash']), 'Puben 2 P3: a sitting reported with a million at one pub explains no more than the 36 000 the three there can lose (poker_port since P4): marked', PK['forged'])
+        print(ok(PK['anon'] and PK['read'] and PK['bad']), 'Puben 2 P3: anon cannot report a sitting, a player cannot read the rows, a sitting with negative hands is refused', [PK['anon'], PK['read'], PK['bad']])
         g = BK.get
         print(ok(not g('err') and g('next') is True and (g('whole') or {}).get('whole') is True and g('after') is False and g('row') == '5000:true'),
               'Steg 176: a save not read yet is handed to the audit once, and a whole one is noted with its drift', {k: g(k) for k in ('err', 'next', 'whole', 'after', 'row')})
@@ -2652,6 +2736,376 @@ def main():
               'the invite link: a code of 8 for a registered player and the same each time, none for a guest; a new account hands it in once (upper case too), not its own, not an unknown, not an account older than 14 days; nothing before a landing', VR)
         print(ok(not VR.get('err') and VR.get('landed') == 1 and VR.get('twice') == 1 and VR.get('before') == ['ok', 2] and VR.get('cap') == [5, '1'] and VR.get('mine5') == [5, 5, 0] and VR.get('pend') == ['ref_haill'] * 5 and VR.get('c7') == 0 and VR.get('merged') == 1 and VR.get('read') and VR.get('buy')),
               'the invite link: the takk-haill when the friend lands (once), at once for a friend who had landed, five a month and the sixth marked over, a guest\'s landings brought over count, nothing to read or call or buy for a player', VR)
+        # the opening's funnel from the saves (20261201230000_apning.sql, core/05-vessels.js openSum; Jonas 01.12.2026 «Tell fra lagringene»):
+        # the accounts of the last days, those that never saved, the games with «op» step by step and per link; a game begun before is «old»;
+        # the first trip done stands for its steps; a bad landing count or link does not break it; only the admin with aal2 reads it
+        OP = {}
+        try:
+            sql("update public.players set created_at = now() - interval '60 days'")   # (the players made by the checks above are out of the window)
+            sql("insert into public.players (id) values ('user_01OP1'), ('user_01OP2'), ('user_01OP3'), ('user_01OP4'), ('user_01OP5'), ('user_01OP6')")
+            # (an account from before the first game with «op», inside the 14 days, that never saved: not a new one)
+            sql("insert into public.players (id, created_at) values ('user_01OP7', now() - interval '3 days')")
+            rows = [('user_01OP1', {'cash': 2000, 'op': {'tk': 0, 'pk': 0, 'mp': 0, 'ns': 0, 'n3': 0, 'st': [], 'f1': 0, 'ln': 0, 'dn': 0, 'fra': 'tt-a'}}),
+                    ('user_01OP2', {'cash': 2000, 'op': {'tk': 1, 'pk': 1, 'mp': 1, 'ns': 1, 'n3': 0, 'st': ['n1', 'nout'], 'f1': 0, 'ln': 0, 'dn': 0, 'fra': 'tt-a'}}),
+                    ('user_01OP3', {'cash': 9000, 'op': {'tk': 1, 'pk': 1, 'mp': 1, 'ns': 0, 'n3': 1, 'st': ['n1', 'nout', 'fish'], 'f1': 1, 'ln': 'x', 'dn': 0, 'fra': 'BAD LINK'}}),
+                    ('user_01OP4', {'cash': 50000, 'op': {'tk': 1, 'pk': 1, 'mp': 1, 'ns': 0, 'n3': 0, 'st': [], 'f1': 0, 'ln': 4, 'dn': 1}}),
+                    ('user_01OP5', {'cash': 7000})]
+            for pid, sm in rows:
+                sql("insert into public.saves (player_id, data, saved_at, summary) values ('%s', 'x', now(), '%s') on conflict (player_id) do update set summary = excluded.summary" % (pid, json.dumps(sm)))
+            R = json.loads(sql("select public.admin_opening(14)", AD2, 'authenticated'))
+            OP['r'] = {k: R.get(k) for k in ('accounts', 'nosave', 'old', 'saved', 'tk', 'pk', 'mp', 'naust', 'no3d', 'f1', 'ln1', 'ln3', 'dn')}
+            OP['st'] = [R['st'].get(k) for k in ('n1', 'nout', 'fish', 'goal')]
+            OP['fra'] = R.get('fra')
+            OP['no'] = [sql("select public.admin_opening(14)", A, 'authenticated', expect_err=True)[0], sql("select public.admin_opening(14)", AD1, 'authenticated', expect_err=True)[0],
+                        sql("select public.admin_opening(14)", {}, 'anon', expect_err=True)[0]]
+        except Exception as e:
+            OP['err'] = str(e)[:300]
+        print(ok(not OP.get('err') and OP.get('r') == {'accounts': 5, 'nosave': 1, 'old': 1, 'saved': 4, 'tk': 3, 'pk': 3, 'mp': 3, 'naust': 3, 'no3d': 1, 'f1': 2, 'ln1': 1, 'ln3': 1, 'dn': 1}
+                 and OP.get('st') == [3, 3, 2, 1] and OP.get('fra') == [{'fra': 'tt-a', 'n': 2, 'tk': 1, 'pk': 1, 'mp': 1, 'naust': 1, 'f1': 0, 'ln1': 0, 'dn': 0}] and all(OP.get('no') or [False])),
+              'the opening\'s funnel from the saves: the accounts of the last days (from the first game with «op»: an account from before that never saved is not new) and those that never saved, the games with «op» step by step and per link, a game begun before left out as «old», the first trip done stands for its steps, a bad count or link breaks nothing, only the admin with aal2 reads it', OP)
+        # the pub's chat (Puben 2, 20261203100000_pub_chat.sql; Jonas 03.12.2026 «Fritekst nå»): an account with a name writes and the
+        # others in the room read it with her name; a guest reads and cannot write; one without a name cannot; the filter refuses a word on
+        # the list (also in leetspeak and stretched), a link, an e-mail, a phone number (not money), a handle and an app to talk elsewhere,
+        # and lets plain talk through; too fast and the same line again are 'wait'; another room does not see it; a blocked writer is not
+        # seen by the one who blocked her; two reports hide a line for everyone, one does not, the writer cannot report her own; the
+        # admin sees the reports, silences a writer (who then cannot write and is not seen) and lifts it; nobody but the functions reads the
+        # tables; deleting the account takes her lines and the reports on them
+        CH = {}
+        try:
+            C1 = {'sub': 'user_01CH1', 'role': 'authenticated'}; C2 = {'sub': 'user_01CH2', 'role': 'authenticated'}; C3 = {'sub': 'user_01CH3', 'role': 'authenticated'}
+            C4 = {'sub': 'user_01CH4', 'role': 'authenticated'}; CG = {'sub': '9a1c2a3e-0000-4000-8000-0000000000c9', 'role': 'authenticated', 'is_anonymous': True}
+            for u, nm in ((C1, 'Kari_Kyst'), (C2, 'Ola_Hav'), (C3, 'Per_Garn'), (C4, None), (CG, None)):
+                sql("select public.tm_hello('{}')", u, 'authenticated')
+                if nm: sql("select public.name_claim('%s')" % nm, u, 'authenticated')
+            jsq = lambda q, u: json.loads(sql(q, u, 'authenticated') or 'null')
+            say = lambda u, t, room='finnsnes': jsq("select public.pub_say('%s', $t$%s$t$)" % (room, t), u)
+            getr = lambda u, room='finnsnes', after=0: jsq("select public.pub_chat_get('%s', %d)" % (room, after), u)
+            get = lambda u, room='finnsnes': getr(u, room)['lines']
+            pause = lambda: sql("update public.chat_lines set at = at - interval '3 seconds'")
+            CH['say'] = say(C1, 'Hei! God fangst i dag?'); pause()
+            g2 = get(C2); CH['read'] = [[r['user'], r['body'], r['me']] for r in g2]
+            CH['guestRead'] = len(get(CG)); CH['guestSay'] = say(CG, 'hei').get('why'); CH['noName'] = say(C4, 'hei').get('why')
+            CH['wait'] = say(C1, 'Hei! God fangst i dag?').get('why'); pause()
+            CH['fast'] = [say(C1, 'en').get('ok'), say(C1, 'to').get('why')]; pause()
+            F = {}
+            for k, t in (('word', 'din fitte'), ('leet', 'h0r3'), ('stretch', 'fiiiitte'), ('link', 'se www.eksempel.com'), ('mail', 'skriv til kari@eksempel.no'),
+                         ('phone', 'ring 912 34 567'), ('handle', 'legg til @karikyst'), ('handle2', 'kari#1234'), ('app', 'snap meg'), ('app2', 'har du insta?'),
+                         # (the kontroll 03.12.2026: what got through before)
+                         ('whatsapp', 'WhatsApp me'), ('discord', 'legg meg til på discord: kari123'), ('tiktok', 'følg meg på tiktok'), ('bang', 'du er en hore!'),
+                         ('spaced', 'n i g g e r'), ('dotted', 'n.i.g.g.e.r'), ('cyr', 'nіgger'), ('wide', 'ｆｉｔｔｅ'), ('accent', 'fítte'), ('zw', 'fi\u200btte'), ('shy', 'nig\u00adger'),
+                         ('phone2', '91/23/45/67'), ('phone3', '９１２３４５６７'), ('dot', 'eksempel dot com'), ('be', 'youtu.be/x'), ('gmail', 'kari at gmail dot com'), ('at', '@ karikyst'), ('hash', 'kari # 1234')):
+                F[k] = say(C1, t).get('what'); pause()
+            P = {}
+            for k, t in (('money', 'fikk 12 500 000 kr for båten'), ('talk', 'Torsken står på 40 meter ved Gryllefjord'), ('horisont', 'ser horisonten herfra'), ('skal', 'skål for fangsten!'),
+                         ('money2', 'båten kostet 125 000 000 kr'), ('slutt', 'slutt for i dag'), ('profit', 'det skal profitere'), ('skrape', 'vi måtte skrape bunnen'), ('fag', 'fagbrev i fiske')):
+                P[k] = say(C1, t).get('ok'); pause()
+            CH['filter'] = F; CH['pass'] = P
+            CH['blank'] = say(C1, '\u3164\u2800').get('why'); pause()
+            CH['helper'] = sql("select public.chat_bad('x')", C2, 'authenticated', expect_err=True)[0]
+            CH['other'] = len(get(C2, 'tromso'))
+            # blocking
+            who1 = sql("select left(md5('dsb' || 'user_01CH1'), 10)")
+            CH['block'] = sql("select public.pub_block('%s', true)" % who1, C3, 'authenticated'); CH['blocked'] = sum(1 for r in get(C3) if r['from'] == who1)
+            sql("select public.pub_block('%s', false)" % who1, C3, 'authenticated'); CH['unblocked'] = sum(1 for r in get(C3) if r['from'] == who1) > 0
+            # reports
+            lid = say(C1, 'dette er en stygg melding')['id']; pause()
+            CH['ownRep'] = sql("select public.pub_chat_report(%d, 0)" % lid, C1, 'authenticated')
+            CH['rep1'] = sql("select public.pub_chat_report(%d, 1)" % lid, C2, 'authenticated'); CH['after1'] = any(r['id'] == lid for r in get(C3))
+            CH['again'] = sql("select public.pub_chat_report(%d, 1)" % lid, C2, 'authenticated')
+            CH['rep2'] = sql("select public.pub_chat_report(%d, 0)" % lid, C3, 'authenticated'); CH['after2'] = any(r['id'] == lid for r in get(C2))
+            CH['guestRep'] = sql("select public.pub_chat_report(%d, 0)" % lid, CG, 'authenticated')
+            CH['nameRep'] = sql("select public.pub_chat_report(%d, 0)" % lid, C4, 'authenticated')
+            mx = sql("select max(id) from public.chat_lines"); CH['gone'] = lid in getr(C2, 'finnsnes', int(mx))['gone']
+            # the admin
+            rp = json.loads(sql("select public.admin_chat_reports(50)", AD2, 'authenticated'))
+            CH['adm'] = [[r['body'], r['user'], r['n'], r['why'], r['hidden'], len(r.get('by') or [])] for r in rp if r['line'] == lid]
+            CH['admNo'] = [sql("select public.admin_chat_reports(50)", C2, 'authenticated', expect_err=True)[0], sql("select public.admin_chat_reports(50)", AD1, 'authenticated', expect_err=True)[0]]
+            sql("select public.admin_chat_mute('%s', 7, 'Plaging i puben')" % who1, AD2, 'authenticated')
+            CH['muted'] = say(C1, 'hallo igjen').get('why'); CH['mutedSeen'] = sum(1 for r in get(C2) if r['from'] == who1)
+            sql("select public.admin_chat_mute('%s', 0, '')" % who1, AD2, 'authenticated'); pause()
+            CH['unmuted'] = say(C1, 'hallo igjen').get('ok'); pause()
+            CH['words'] = len(json.loads(sql("select public.admin_chat_word('Skurk', false, true)", AD2, 'authenticated'))); CH['newWord'] = say(C1, 'din skurk').get('what'); pause()
+            # nothing open, and the account's deletion
+            CH['tables'] = [sql("select count(*) from public.%s" % t, C2, 'authenticated', expect_err=True)[0] for t in ('chat_lines', 'chat_reports', 'chat_blocks', 'chat_mutes', 'chat_words')]
+            CH['anon'] = sql("select public.pub_chat_get('finnsnes', 0)", {}, 'anon', expect_err=True)[0]
+            sql("delete from public.players where id = 'user_01CH1'")
+            CH['deleted'] = [sql("select count(*) from public.chat_lines where player_id = 'user_01CH1'"), sql("select count(*) from public.chat_reports where writer_id = 'user_01CH1'")]
+        except Exception as e:
+            CH['err'] = str(e)[:400]
+        print(ok(not CH.get('err') and CH.get('say', {}).get('ok') and CH.get('read') == [['Kari_Kyst', 'Hei! God fangst i dag?', False]] and CH.get('guestRead', 0) >= 1
+                 and CH.get('guestSay') == 'guest' and CH.get('noName') == 'name' and CH.get('wait') == 'wait' and CH.get('fast') == [True, 'wait'] and CH.get('other') == 0),
+              'the pub\'s chat: an account with a name writes, the others in the room read it with her player name, a guest reads and cannot write, one without a name cannot, too fast and the same line again wait, another room sees nothing',
+              {k: CH.get(k) for k in ('err', 'say', 'read', 'guestRead', 'guestSay', 'noName', 'wait', 'fast', 'other')})
+        print(ok(CH.get('filter') == {'word': 'word', 'leet': 'word', 'stretch': 'word', 'link': 'link', 'mail': 'link', 'phone': 'contact', 'handle': 'contact', 'handle2': 'contact', 'app': 'contact', 'app2': 'contact',
+                                      'whatsapp': 'contact', 'discord': 'contact', 'tiktok': 'contact', 'bang': 'word', 'spaced': 'word', 'dotted': 'word', 'cyr': 'word', 'wide': 'word', 'accent': 'word', 'zw': 'word', 'shy': 'word',
+                                      'phone2': 'contact', 'phone3': 'contact', 'dot': 'link', 'be': 'link', 'gmail': 'link', 'at': 'contact', 'hash': 'contact'}
+                 and CH.get('pass') == {'money': True, 'talk': True, 'horisont': True, 'skal': True, 'money2': True, 'slutt': True, 'profit': True, 'skrape': True, 'fag': True}
+                 and CH.get('blank') == 'bad' and CH.get('helper') is True),
+              'the chat\'s filter refuses a word on the list (also in leetspeak, stretched, spaced, dotted, with Cyrillic, full-width or accented letters, a soft hyphen or a zero-width space, and with a ! after), a link (also «dot com»), an e-mail, a phone number (also with / and in full-width digits), a handle and an app to talk elsewhere (WhatsApp, Discord, TikTok), refuses a line of blanks, and lets money, plain talk and words that only start alike through; no player calls the filter itself',
+              {'filter': CH.get('filter'), 'pass': CH.get('pass'), 'blank': CH.get('blank'), 'helper': CH.get('helper')})
+        print(ok(CH.get('block') == 'ok' and CH.get('blocked') == 0 and CH.get('unblocked') and CH.get('ownRep') == 'no' and CH.get('rep1') == 'ok' and CH.get('after1')
+                 and CH.get('again') == 'again' and CH.get('rep2') == 'ok' and CH.get('after2') is False and CH.get('guestRep') == 'no' and CH.get('nameRep') == 'no' and CH.get('gone') is True
+                 and CH.get('adm') == [['dette er en stygg melding', 'Kari_Kyst', 2, [1, 1, 0, 0], True, 2]] and CH.get('admNo') == [True, True]
+                 and CH.get('muted') == 'muted' and CH.get('mutedSeen') == 0 and CH.get('unmuted') and CH.get('newWord') == 'word'
+                 and CH.get('tables') == [True] * 5 and CH.get('anon') is True and CH.get('deleted') == ['0', '0']),
+              'the chat\'s safety: a blocked writer is not seen by the one who blocked her; two reports from two accounts hide a line, one does not, and a game that has it is told it is gone; nobody reports her own line, twice, as a guest or without a name; the admin sees the reports with the line and the reasons, silences a writer and lifts it, and adds a word; no player reads the tables; deleting the account takes her lines and the reports',
+              {k: CH.get(k) for k in ('block', 'blocked', 'unblocked', 'ownRep', 'rep1', 'after1', 'again', 'rep2', 'after2', 'guestRep', 'nameRep', 'gone', 'adm', 'admNo', 'muted', 'mutedSeen', 'unmuted', 'newWord', 'tables', 'anon', 'deleted')})
+        # Puben 2 P5 (steg 195, 20261204140000_pub_midtpunkt.sql): «Kveldens skrøne» shows a fish only when the landings bear it out
+        # (landed at the pub's receivers that week, at least the fish's weight of the species, not a guest, not out by the cheat check),
+        # one «Skål» per account and fish, never one's own; the live quiz takes an answer only while its question is open by the
+        # server's clock, once; the others in the same room see it. A guest does neither; nothing of the tables is open. SQL_MIDT=0
+        # leaves the file out, to see the checks red without it.
+        MP = {}
+        try:
+            M1 = {'sub': 'user_01MP1', 'role': 'authenticated'}; M2 = {'sub': 'user_01MP2', 'role': 'authenticated'}; M3 = {'sub': 'user_01MP3', 'role': 'authenticated'}
+            MG = {'sub': '9a1c2a3e-0000-4000-8000-0000000000d9', 'role': 'authenticated', 'is_anonymous': True}
+            for u, nm in ((M1, 'MP_Kari'), (M2, 'MP_Ola'), (M3, 'MP_Per'), (MG, None)):
+                sql("select public.tm_hello('{}')", u, 'authenticated')
+                if nm: sql("select public.name_claim('%s')" % nm, u, 'authenticated')
+            jq = lambda q, u: json.loads(sql(q, u, 'authenticated') or 'null')
+            W = 500; G0 = W * 168
+            MP['put'] = [sql("select public.pub_brag_put(%d, 'kveite', 84.24, 'Måken<b>')" % W, M1, 'authenticated'), sql("select public.pub_brag_put(%d, 'torsk', 18.4, 'Havbris')" % W, M2, 'authenticated'),
+                         sql("select public.pub_brag_put(%d, 'sei', 12, 'Von')" % W, M3, 'authenticated'), sql("select public.pub_brag_put(%d, 'torsk', 5, 'Gjest')" % W, MG, 'authenticated'),
+                         sql("select public.pub_brag_put(%d, 'torsk', 900, 'Tung')" % W, M2, 'authenticated'), sql("select public.pub_brag_put(%d, 'Torsk!', 5, 'x')" % W, M2, 'authenticated')]
+            MP['anon'] = sql("select public.pub_brag_put(1, 'torsk', 5, 'x')", None, 'anon', expect_err=True)[0]
+            # M1 landed 90 kg halibut at finnsnes this week; M2 only 10 kg cod there (her 18.4 kg cod is not borne out); M3 landed her saithe
+            # at tromso only; M1 also last week (a landing outside the week does not count)
+            for pl, port, sp, kg, gh in (('user_01MP1', 'finnsnes', 'kveite', 90, G0 + 10), ('user_01MP2', 'finnsnes', 'torsk', 10, G0 + 20), ('user_01MP3', 'tromso', 'sei', 30, G0 + 30), ('user_01MP3', 'finnsnes', 'sei', 30, G0 - 5)):
+                sql("insert into public.landings (player_id, gh, y, port, sp, acc, kg, kgq) values ('%s', %s, 2027, '%s', '%s', 'open', %s, 0)" % (pl, gh, port, sp, kg))
+            wall = lambda u, ports="array['finnsnes','finnsnes-2']": jq("select public.pub_brag_get(%s, %d)" % (ports, W), u)
+            g3 = wall(M3); MP['wall'] = [[r['user'], r['boat'], r['sp'], r['kg'], r['sk'], r['me']] for r in g3]
+            MP['tromso'] = [r['user'] for r in wall(M1, "array['tromso']")]
+            mid = g3[0]['id'] if g3 else ''
+            MP['toast'] = [sql("select public.pub_brag_toast('%s', %d)" % (mid, W), M3, 'authenticated'), sql("select public.pub_brag_toast('%s', %d)" % (mid, W), M3, 'authenticated'),
+                           sql("select public.pub_brag_toast('%s', %d)" % (mid, W), M1, 'authenticated'), sql("select public.pub_brag_toast('%s', %d)" % (mid, W), MG, 'authenticated'),
+                           sql("select public.pub_brag_toast('%s', %d)" % (mid, W), M2, 'authenticated')]
+            MP['after'] = [[r['sk'], r['mine'], r['me']] for r in wall(M3)] + [[r['sk'], r['mine'], r['me']] for r in wall(M1)]
+            # the cheat check: an account marked (with the switch on) is off the wall
+            sql("update public.world_cfg set v = 'true'::jsonb where k = 'cheat_on'"); sql("select public.cheat_flag('user_01MP1', 'cash', 1000, '{}'::jsonb)")
+            MP['marked'] = len(wall(M3))
+            sql("update public.cheat_flags set cleared_at = now() where player_id = 'user_01MP1'"); sql("update public.world_cfg set v = 'false'::jsonb where k = 'cheat_on'")
+            # the live quiz: question 0 of week W is open from game hour W*168+110 to +0.075
+            clock = lambda h: sql("create or replace function public.pub_live_clock() returns double precision language sql stable set search_path = public as $$ select %r::double precision $$" % h)
+            ans = lambda u, q, k, room='finnsnes': sql("select public.pub_live_answer('%s', %d, %d, %d)" % (room, W, q, k), u, 'authenticated')
+            clock(G0 + 110.01)
+            MP['live'] = [ans(M1, 0, 1), ans(M1, 0, 2), ans(M1, 1, 0), ans(MG, 0, 1), ans(M2, 0, 7), ans(M2, 0, 0, 'Finn snes')]
+            clock(G0 + 110.09); MP['late'] = ans(M2, 0, 0)
+            clock(G0 + 110.11); MP['q1'] = ans(M2, 1, 2)
+            MP['liveGet'] = [[r['user'], r['q'], r['k'], r['me']] for r in jq("select public.pub_live_get('finnsnes', %d)" % W, M3)]
+            MP['other'] = len(jq("select public.pub_live_get('tromso', %d)" % W, M3))
+            sql("create or replace function public.pub_live_clock() returns double precision language sql stable set search_path = public as $$ select world_gh() $$")
+            MP['tables'] = [sql("select count(*) from public.%s" % t, M1, 'authenticated', expect_err=True)[0] for t in ('pub_brag', 'pub_brag_toasts', 'pub_live')]
+            MP['clockPriv'] = sql("select public.pub_live_clock()", M1, 'authenticated', expect_err=True)[0]
+            sql("delete from public.players where id = 'user_01MP1'")
+            MP['deleted'] = [sql("select count(*) from public.%s where %s = 'user_01MP1'" % (t, c)) for t, c in (('pub_brag', 'player_id'), ('pub_brag_toasts', 'to_id'), ('pub_live', 'player_id'))]
+        except Exception as e:
+            MP['err'] = str(e)[:400]
+        print(ok(not MP.get('err') and MP.get('put') == ['ok', 'ok', 'ok', 'no', 'no', 'no'] and MP.get('anon') is True
+                 and MP.get('wall') == [['MP_Kari', 'Måkenb', 'kveite', 84.2, 0, False]] and MP.get('tromso') == ['MP_Per'] and MP.get('marked') == 0),
+              'Puben 2 P5: skrøna viser bare fisk leveringene bærer (levert i havna den uka, minst vekten av arten), ikke gjest, ikke juksemerket, og navnet uten tegn', {k: MP.get(k) for k in ('err', 'put', 'anon', 'wall', 'tromso', 'marked')})
+        print(ok(MP.get('toast') == ['ok', 'again', 'no', 'no', 'ok'] and MP.get('after') == [[2, True, False], [2, False, True]]),
+              'Puben 2 P5: én skål per konto og fisk, aldri for egen, ikke for gjest; eieren ser antallet', {k: MP.get(k) for k in ('toast', 'after')})
+        print(ok(MP.get('live') == ['ok', 'again', 'late', 'no', 'no', 'no'] and MP.get('late') == 'late' and MP.get('q1') == 'ok'
+                 and MP.get('liveGet') == [['MP_Kari', 0, 1, False], ['MP_Ola', 1, 2, False]] and MP.get('other') == 0),
+              'Puben 2 P5: live-quizen tar et svar bare mens spørsmålet er åpent etter serverens klokke, én gang; de andre i rommet ser det', {k: MP.get(k) for k in ('live', 'late', 'q1', 'liveGet', 'other')})
+        print(ok(MP.get('tables') == [True] * 3 and MP.get('clockPriv') is True and MP.get('deleted') == ['0', '0', '0']),
+              'Puben 2 P5: tabellene er lukket, klokka kan ikke kalles, og radene går med kontoen', {k: MP.get(k) for k in ('tables', 'clockPriv', 'deleted')})
+        # Puben 2 P4 (steg 196, 20261205100000_poker_bord.sql; Jonas' answers 04.12.2026 in puben-2.md): the table between players in the
+        # database. The ranking is the game's (eval7), the deck is the server's and each sees only her own cards, a move not made in 30 s
+        # is a fold and two are up, an NPC makes room at once, a player alone at her own table is waited for, no krone is made or lost at
+        # the table, the same device is refused, and the cash check takes off what one won from another over 50 000 kr net in seven
+        # days (and all between two on the same network): a dumping is marked, an ordinary game is not. SQL_PKB=0 leaves the file out.
+        PB = {}
+        try:
+            import random as _rnd
+            QU = {k: {'sub': 'user_01PB' + k, 'role': 'authenticated'} for k in ('1', '2', '3', '4', '5', '6', '7', '8', '9', 'M', 'N')}
+            QG = {'sub': '9a1c2a3e-0000-4000-8000-0000000000e1', 'role': 'authenticated', 'is_anonymous': True}
+            for k, u in QU.items():
+                sql("select public.tm_hello('{}')", u, 'authenticated')
+                if k != '9': sql("select public.name_claim('PB_%s')" % ('Spiller' + k), u, 'authenticated')
+            sql("select public.tm_hello('{}')", QG, 'authenticated')
+            def qsave(k, cash): return sql("select public.save_put4('x', now(), 100, null, true, '%s', 'devQ', 'Q', false)" % json.dumps({'cash': cash, 'type': 'trebat', 'fleet': 1, 'bank': 0, 'debt': 0, 'types': ['trebat'], 'licv': 0}), QU[k], 'authenticated')
+            ipq = lambda ip: "set request.headers = '%s'; " % json.dumps({'cf-connecting-ip': ip, 'x-forwarded-for': '6.6.6.6, ' + ip})   # (a forged x-forwarded-for is not read)
+            def call(k, q, ip='10.1.1.' , err=False):
+                u = QG if k == 'G' else QU[k]
+                r = sql(ipq(ip + (k if ip.endswith('.') else '')) + q, u, 'authenticated', expect_err=err)
+                return r if err else json.loads(r or 'null')
+            def st(k, room): return call(k, "select public.pk_state('%s')" % room)
+            dev = lambda k: 'dev' + k * 10
+            T = lambda room, col: sql("select %s from public.pk_tables where room = '%s'" % (col, room))
+            npcs = lambda room: int(sql("select count(*) from public.pk_seats where room = '%s' and mode = 'npc'" % room))
+            nudge = lambda room, a=2, d=6: sql("update public.pk_tables set act_at = act_at - interval '%d seconds', done_at = done_at - interval '%d seconds' where room = '%s'" % (a, d, room))
+            # the money at a table and round it: stacks, the pot of a hand in play, the three's purses, and the ledger (buy < 0, out > 0)
+            def money(room):
+                return int(sql("""select (select coalesce(sum(case when public.pk_mine(t, s.seat, coalesce(s.player_id, 'npc:' || s.npc)) then t.stacks[s.seat] else s.stack end), 0) from public.pk_seats s where s.room = t.room and s.mode <> 'local')
+                  + case when t.live and not t.done then (select sum(v) from unnest(t.total) v) else 0 end
+                  + (select coalesce(sum(purse), 0) from public.pk_npc n where n.room = t.room) + (select coalesce(sum(kr), 0) from public.pk_ledger g where g.room = t.room)
+                  from public.pk_tables t where t.room = '%s'""" % room))
+            # (the ranking: 400 hands of seven against the game's eval7, through node)
+            rnd = _rnd.Random(196); hands7 = [rnd.sample(range(52), 7) for _ in range(400)] + [[48, 0, 4, 8, 12, 33, 22], [51, 47, 43, 39, 35, 2, 6], [0, 1, 2, 3, 4, 5, 9]]
+            js = subprocess.run(['node', '-e', "const fs=require('fs');eval(fs.readFileSync(process.argv[1],'utf8')+';globalThis.P=POKER');console.log(JSON.stringify(JSON.parse(process.argv[2]).map(h=>P.eval7(h))))",
+                                 os.path.join(ROOT, 'src', 'js', 'core', '09q-poker.js'), json.dumps(hands7)], capture_output=True, text=True)
+            want7 = json.loads(js.stdout)
+            got7 = json.loads(sql("select json_agg(public.pk_eval7(h) order by o) from (select array(select (x)::int from jsonb_array_elements_text(e) x) h, o from jsonb_array_elements('%s'::jsonb) with ordinality a(e, o)) q" % json.dumps(hands7)))
+            PB['eval'] = [sum(1 for a, b in zip(want7, got7) if a == b), len(want7)]
+            for k, c in (('1', 15000), ('2', 15000), ('3', 15000), ('4', 15000), ('5', 15000), ('6', 15000), ('7', 15000), ('8', 15000)): qsave(k, c)
+            # who may sit: a guest, an account without a name, too much money, a bad buy-in
+            PB['who'] = [call('G', "select public.pk_sit('pbmix', 5000, '%s')" % dev('g'), err=True)[1][:40], call('9', "select public.pk_sit('pbmix', 5000, '%s')" % dev('9'), err=True)[1][:40],
+                         'cash' in call('1', "select public.pk_sit('pbmix', 100000, '%s')" % dev('1'), err=True)[1], 'bad buy' in call('1', "select public.pk_sit('pbmix', 1999, '%s')" % dev('1'), err=True)[1],
+                         call('1', "select public.pk_state('pbmix')", err=True)[0] is False]
+            PB['anon'] = sql("select public.pk_state('pbmix')", None, 'anon', expect_err=True)[0]
+            # Q1 alone at the server's table: the three take the other chairs; the hand is dealt; she sees two cards of her own
+            v1 = call('1', "select public.pk_sit('pbmix', 5000, '%s')" % dev('1'))
+            PB['sit1'] = [v1['ok'], v1['ledger'] is not None, v1['view']['me'], npcs('pbmix'), v1['view']['live'], len(v1['view']['mine']),
+                          sql("select kr from public.pk_ledger where id = %d" % v1['ledger'])]
+            # Q2 from the same device: no; from her own: a full table makes an NPC get up at once (its stack back in its purse)
+            PB['dev'] = 'device' in call('2', "select public.pk_sit('pbmix', 5000, '%s')" % dev('1'), err=True)[1]
+            purse0 = int(sql("select sum(purse) from public.pk_npc where room = 'pbmix'")); m0 = money('pbmix')   # (her buy-in and her stack cancel in the room's sum)
+            v2 = call('2', "select public.pk_sit('pbmix', 5000, '%s')" % dev('2'))
+            PB['room'] = [npcs('pbmix'), sorted(x['mode'] for x in v2['view']['seats']), int(sql("select sum(purse) from public.pk_npc where room = 'pbmix'")) > purse0, money('pbmix') == m0]
+            # each sees only her own cards: the views hold no other's cards before the showdown, and her own are hers in the deck
+            # (Q2 came in the middle of a hand: she is dealt in at the next)
+            for _ in range(40):
+                a1 = st('1', 'pbmix'); a2 = st('2', 'pbmix')
+                if a1['mine'] and a2['mine'] and not a1['done']: break
+                nudge('pbmix')
+            hv = json.loads(sql("select to_json(holes) from public.pk_tables where room = 'pbmix'"))
+            def holes_of(v): m = v['me'] + 1; return [hv[2 * m - 2], hv[2 * m - 1]]
+            PB['hidden'] = [a1['mine'] == holes_of(a1) and a2['mine'] == holes_of(a2), len(a2['mine']), a1.get('shown'), 'holes' in json.dumps(a1), 'five' in json.dumps(a1), a1['mine'] != a2['mine']]
+            # play on for a while (the players call or check, now and then raise or fold; the three by their rule), and hold the sum
+            sums = []; hands = set(); rng = _rnd.Random(7); acts = 0
+            for it in range(70):
+                for k in ('1', '2'):
+                    v = st(k, 'pbmix')
+                    if v['live'] and not v['done'] and v['toAct'] == v['me'] and v['legal']:
+                        g = v['legal']; r_ = rng.random()
+                        mv = ('raise', g['minTo']) if r_ < 0.15 and g['canRaise'] else ('fold', None) if r_ < 0.2 and not g['canCheck'] else ('check' if g['canCheck'] else 'call', None)
+                        call(k, "select public.pk_act('pbmix', %d, '%s', %s)" % (v['hand'], mv[0], mv[1] if mv[1] is not None else 'null')); acts += 1
+                    hands.add(v.get('hand'))
+                nudge('pbmix'); sums.append(money('pbmix'))
+                if int(sql("select count(*) from public.pk_seats where room = 'pbmix' and mode = 'table' and stack = 0 and not public.pk_mine((select t from public.pk_tables t where t.room = 'pbmix'), seat, player_id)")):
+                    for k in ('1', '2'):
+                        try: call(k, "select public.pk_rebuy('pbmix', 2000)")
+                        except Exception: pass
+            PB['play'] = [len(hands) >= 4, acts > 5, len(set(sums)) == 1 or [s_ - sums[0] for s_ in sums if s_ != sums[0]][:3]]
+            PB['sum'] = (sums[0], sums[-1])
+            # a move not made in 30 s: a fold, and two in a row she is up (her stack to the ledger) when the hand is done
+            # (until it is k's turn; the other player meanwhile checks or calls, so she misses nothing herself)
+            def wait_turn(k, room, n=40):
+                for _ in range(n):
+                    v = st(k, room)
+                    if v['live'] and not v['done'] and v['toAct'] == v['me']: return v
+                    for o in ('1', '2'):
+                        if o == k or sql("select count(*) from public.pk_seats where room = '%s' and player_id = 'user_01PB%s'" % (room, o)) == '0': continue
+                        u = st(o, room)
+                        if u['live'] and not u['done'] and u['toAct'] == u['me'] and u['legal']:
+                            call(o, "select public.pk_act('%s', %d, '%s', null)" % (room, u['hand'], 'check' if u['legal']['canCheck'] else 'call'))
+                    nudge(room)
+                return None
+            w = wait_turn('2', 'pbmix'); before = money('pbmix')
+            if w:
+                sql("update public.pk_tables set act_at = now() - interval '31 seconds' where room = 'pbmix'"); x = st('1', 'pbmix')
+                PB['late'] = [x['log'][-1]['t'] if x['log'] else None, x['log'][-1]['i'] == w['me'] if x['log'] else None, int(sql("select misses from public.pk_seats where player_id = 'user_01PB2'"))]
+                w = wait_turn('2', 'pbmix')
+                if w:
+                    sql("update public.pk_tables set act_at = now() - interval '31 seconds' where room = 'pbmix'"); st('1', 'pbmix')
+                    for _ in range(30):
+                        nudge('pbmix'); st('1', 'pbmix')
+                        if sql("select count(*) from public.pk_seats where player_id = 'user_01PB2'") == '0': break
+                PB['away'] = [sql("select count(*) from public.pk_seats where player_id = 'user_01PB2'"), sql("select data ->> 'why' from public.pk_ledger where player_id = 'user_01PB2' and kind = 'out' order by id desc limit 1"), money('pbmix') == before]
+            # up mid-hand: folded, what is in front of her to the ledger, the hand goes on, no krone lost
+            try: call('1', "select public.pk_rebuy('pbmix', 2000)")
+            except Exception: pass
+            w = wait_turn('1', 'pbmix'); before = money('pbmix'); PB['leave'] = ['no turn', sql("select stack from public.pk_seats where player_id = 'user_01PB1'")]
+            if w:
+                stk = w['stacks'][w['me']]; call('1', "select public.pk_leave('pbmix')")
+                PB['leave'] = [sql("select kr from public.pk_ledger where player_id = 'user_01PB1' and kind = 'out' order by id desc limit 1") == str(stk), money('pbmix') == before,
+                               sql("select count(*) from public.pk_seats where room = 'pbmix' and mode = 'table'")]
+            # alone at her own table (pk_here): she holds a chair; another who sits down waits for her; she comes into her own chair
+            h3 = call('3', "select public.pk_here('pblocal', '%s')" % dev('3')); PB['here'] = [h3['want'], h3['view']['me']]
+            v4 = call('4', "select public.pk_sit('pblocal', 5000, '%s')" % dev('4')); h3b = call('3', "select public.pk_here('pblocal', '%s')" % dev('3'))
+            PB['wait'] = [h3b['want'], v4['view']['live'], [x['want'] for x in v4['view']['seats'] if x['mode'] == 'local']]
+            v3 = call('3', "select public.pk_sit('pblocal', 5000, '%s')" % dev('3'))
+            PB['come'] = [v3['view']['me'] == h3['view']['me'], v3['view']['live'], sorted(x['mode'] for x in v3['view']['seats'])]
+            for k in ('3', '4'): call(k, "select public.pk_leave('pblocal')")
+            # the ledger into the save: pending, done once
+            pend = call('1', "select public.pk_pending()"); ids = [r_['id'] for r_ in pend]
+            call('1', "select public.pk_done(array[%s]::bigint[])" % ','.join(map(str, ids))); PB['ledger'] = [len(ids) >= 2, sorted(set(r_['kind'] for r_ in pend)), call('1', "select public.pk_pending()")]
+            PB['read'] = [sql("select count(*) from public.%s" % tb, QU['1'], 'authenticated', expect_err=True)[0] for tb in ('pk_tables', 'pk_seats', 'pk_ledger', 'pk_flow', 'pk_npc')]
+            PB['priv'] = [sql(q, QU['1'], 'authenticated', expect_err=True)[0] for q in ("select public.pk_tick('pbmix')", "select public.pk_tick_all()", "select public.pk_eval7(array[1,2,3,4,5])", "select public.pk_view('pbmix', 'user_01PB2')")]
+            # rigged hands between two players with no NPC (their purses empty): b wins a's stack all in
+            def duel(room, a, b, buy_a, buy_b, ip_a, ip_b, times=1):
+                sql("insert into public.pk_tables (room) values ('%s') on conflict do nothing" % room)
+                for n_ in ('alf', 'kare', 'ottar'): sql("insert into public.pk_npc (room, npc, purse, at) values ('%s', '%s', 0, now()) on conflict (room, npc) do update set purse = 0, at = now()" % (room, n_))
+                call(a, "select public.pk_sit('%s', %d, '%s')" % (room, buy_a, dev(a)), ip=ip_a); call(b, "select public.pk_sit('%s', %d, '%s')" % (room, buy_b, dev(b)), ip=ip_b)
+                for _ in range(times):
+                    va = call(a, "select public.pk_state('%s')" % room, ip=ip_a)
+                    if not va['live']: break
+                    ma, mb = va['me'] + 1, [x['seat'] for x in va['seats'] if x['mode'] == 'table' and not x['me']][0] + 1
+                    hz = [-1] * 8; hz[2 * ma - 2:2 * ma] = [20, 1]; hz[2 * mb - 2:2 * mb] = [51, 50]   # (7c 2d against two aces)
+                    sql("update public.pk_tables set holes = '{%s}', five = '{12,25,34,43,4}' where room = '%s'" % (','.join(map(str, hz)), room))
+                    for _ in range(6):
+                        for k_, ip_ in ((a, ip_a), (b, ip_b)):
+                            v = call(k_, "select public.pk_state('%s')" % room, ip=ip_)
+                            if v['live'] and not v['done'] and v['toAct'] == v['me']:
+                                call(k_, "select public.pk_act('%s', %d, '%s', %d)" % (room, v['hand'], 'raise' if k_ == a else 'call', 10 ** 9), ip=ip_)
+                    nudge(room); call(a, "select public.pk_state('%s')" % room, ip=ip_a)
+                for k_, ip_ in ((a, ip_a), (b, ip_b)): call(k_, "select public.pk_leave('%s')" % room, ip=ip_)
+                return sql("select kr || ':' || odd from public.pk_ledger where player_id = 'user_01PB%s' and kind = 'out' and room = '%s' order by id desc limit 1" % (b, room))
+            # an ordinary game: 4 000 kr won from another (different devices and networks): nothing unusual, and the rise is explained
+            qsave('5', 15000); qsave('6', 15000)
+            PB['norm'] = duel('pbnorm', '5', '6', 4000, 4000, '10.5.5.', '10.6.6.')
+            for k, c in (('5', 11000), ('6', 11000)): qsave(k, c)   # (the buy-ins taken in the saves)
+            qsave('6', 19000); PB['normF'] = [json.loads(sql("select coalesce(jsonb_agg(kind), '[]') from public.cheat_flags where player_id = 'user_01PB6'")), float(sql("select coalesce(max(kr), 0) from public.cheat_cash where player_id = 'user_01PB6'") or 0)]
+            # two on one network: all she won counts as unusual
+            PB['ip'] = duel('pbip', '7', '8', 3000, 3000, '10.7.7.7', '10.7.7.7')
+            # the dumping: one account brings a million and loses it all in to another, who takes it up: the unusual is all over 50 000,
+            # and the rise in her save is marked
+            qsave('3', 2000000); qsave('4', 15000)
+            PB['dump'] = duel('pbdump', '3', '4', 1000000, 5000, '10.3.3.', '10.4.4.', times=10)
+            qsave('4', 10000); qsave('4', 1015000)
+            PB['dumpF'] = [json.loads(sql("select coalesce(jsonb_agg(kind), '[]') from public.cheat_flags where player_id = 'user_01PB4'")), float(sql("select coalesce(max(kr), 0) from public.cheat_cash where player_id = 'user_01PB4'") or 0)]   # (the flag's data can be another check's: what this one left unexplained)
+            PB['flows'] = sql("select count(*) || ':' || bool_or(same_ip) from public.pk_flow")
+            # money written in behind a buy-in (kontrollen 05.12.2026): a million in the save with a buy-in of a million applied between two
+            # saves shows no rise, and the payout after would explain it; the buy-in applied counts back on the rise. And an honest
+            # sitting (half a million in, the same out, split over three saves) is no rise at all
+            def fresh(k, cash):
+                qsave(k, cash); sql("delete from public.cheat_flags where player_id = 'user_01PB%s'; delete from public.cheat_cash where player_id = 'user_01PB%s'" % (k, k))
+            accq = lambda k: float(sql("select coalesce(max(kr), 0) from public.cheat_cash where player_id = 'user_01PB%s'" % k) or 0)
+            flq = lambda k: json.loads(sql("select coalesce(jsonb_agg(kind), '[]') from public.cheat_flags where player_id = 'user_01PB%s' and cleared_at is null" % k))
+            def applied(k):
+                ids = [r_['id'] for r_ in call(k, "select public.pk_pending()")]
+                if ids: call(k, "select public.pk_done(array[%s]::bigint[])" % ','.join(map(str, ids)))
+            fresh('M', 1000000); call('M', "select public.pk_sit('pbmask', 1000000, '%s')" % dev('M')); applied('M'); qsave('M', 1000000)
+            call('M', "select public.pk_leave('pbmask')"); applied('M'); qsave('M', 2000000)
+            PB['mask'] = [flq('M'), accq('M')]
+            sql("insert into public.pk_tables (room) values ('pbhonest') on conflict do nothing")
+            for n_ in ('alf', 'kare', 'ottar'): sql("insert into public.pk_npc (room, npc, purse, at) values ('pbhonest', '%s', 0, now()) on conflict (room, npc) do update set purse = 0, at = now()" % n_)
+            fresh('N', 1000000); call('N', "select public.pk_sit('pbhonest', 500000, '%s')" % dev('N')); applied('N'); qsave('N', 500000)
+            call('N', "select public.pk_leave('pbhonest')"); applied('N'); qsave('N', 1000000)
+            PB['honest'] = [flq('N'), accq('N')]
+        except Exception as e:
+            PB['err'] = str(e)[:300]
+        print(ok(not PB.get('err') and PB.get('eval') == [403, 403]), 'Puben 2 P4: databasens rangering er den samme som spillets eval7 (403 hender)', {k: PB.get(k) for k in ('err', 'eval')})
+        print(ok(PB.get('who') and 'guest' in PB['who'][0] and 'name' in PB['who'][1] and PB['who'][2:] == [True, True, True] and PB.get('anon')),
+              'Puben 2 P4: gjest, konto uten navn, mer enn kontantene og et innkjøp under 2 000 nektes; anon kommer ikke inn', {k: PB.get(k) for k in ('who', 'anon')})
+        print(ok(PB.get('sit1') == [True, True, 1, 3, True, 2, '-5000'] and PB.get('dev') is True and PB.get('room') == [2, ['npc', 'npc', 'table', 'table'], True, True]),
+              'Puben 2 P4: alene ved bordet tar de tre de andre stolene; samme enhet nektes; en NPC reiser seg med en gang for en spiller', {k: PB.get(k) for k in ('sit1', 'dev', 'room')})
+        print(ok(PB.get('hidden') == [True, 2, None, False, False, True]),
+              'Puben 2 P4: hver ser bare sine egne kort før oppgjøret', PB.get('hidden'))
+        print(ok(PB.get('play') and PB['play'][:2] == [True, True] and PB['play'][2] is True), 'Puben 2 P4: hender spilt med to spillere og NPC-ene: ingen krone skapt eller borte', {k: PB.get(k) for k in ('play', 'sum')})
+        print(ok(PB.get('late') == ['fold', True, 1] and PB.get('away') == ['0', 'away', True]), 'Puben 2 P4: et trekk som ikke kommer på 30 s er kast; to på rad og hun reiser seg, stakken til hovedboka', {k: PB.get(k) for k in ('late', 'away')})
+        print(ok(PB.get('leave') and PB['leave'][:2] == [True, True]), 'Puben 2 P4: opp midt i en hånd: kastet, stakken til hovedboka, ingen krone borte', PB.get('leave'))
+        print(ok(PB.get('here') == [False, 1] and PB.get('wait') == [True, False, [True]] and PB.get('come') and PB['come'][:2] == [True, True] and PB['come'][2].count('table') == 2),
+              'Puben 2 P4: alene ved sitt eget bord holder hun stolen; den som setter seg, venter på henne; hun kommer i sin egen stol', {k: PB.get(k) for k in ('here', 'wait', 'come')})
+        print(ok(PB.get('ledger') and PB['ledger'][0] and PB['ledger'][1] == ['buy', 'out'] and PB['ledger'][2] == [] and all(PB.get('read') or [False]) and all(PB.get('priv') or [False])),
+              'Puben 2 P4: hovedboka hentes og merkes ferdig én gang; ingen spiller leser tabellene eller kaller det indre', {k: PB.get(k) for k in ('ledger', 'read', 'priv')})
+        print(ok(PB.get('norm') == '8000:0' and PB.get('normF') == [[], 0.0] and PB.get('ip') == '6000:3000'),
+              'Puben 2 P4: et vanlig spill (4 000 kr vunnet) er ikke uvanlig og ikke merket; alt mellom to på samme nett er uvanlig', {k: PB.get(k) for k in ('norm', 'normF', 'ip')})
+        print(ok(PB.get('mask') and PB['mask'][0] == ['cash'] and PB['mask'][1] > 300000 and PB.get('honest') == [[], 0.0]),
+              'Puben 2 P4: penger skrevet inn bak et innkjøp merkes (innkjøpet telles tilbake på økningen); et ærlig innkjøp og utbetaling over tre lagringer gir ingen økning', {k: PB.get(k) for k in ('mask', 'honest')})
+        print(ok(PB.get('dump') == '1005000:950000' and PB.get('dumpF') and PB['dumpF'][0] == ['cash'] and PB['dumpF'][1] > 300000),
+              'Puben 2 P4: en million dumpet fra én konto til en annen: 950 000 uvanlig, og økningen merkes', {k: PB.get(k) for k in ('dump', 'dumpF', 'flows')})
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
