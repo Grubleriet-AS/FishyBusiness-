@@ -328,7 +328,10 @@ function portSlip(){
       bk7:['over 7 % bifangst (direktefisket er stengt)', 'over 7 % bycatch (the direct fishery is closed)'], bkmax:['over maksimalkvoten', 'over the maximum quota']};
     if (ls.confRows) for (const [sp, k, v, w] of ls.confRows) h.push(row(LN('Inndratt: ', 'Confiscated: ') + spName(sp).toLowerCase() + ' ' + LN(WHY[w][0], WHY[w][1]), fmt(k, 0), '−' + fmt(v, 0)));
     else if (codKg > 0.5) h.push(row(ls.acc === 'none' ? LN('Inndratt over bifangstgrensen', 'Over the bycatch limit, confiscated') : LN('Inndratt over kvote eller bifangstgrense', 'Over quota or bycatch limit, confiscated'), fmt(codKg, 0), '−' + fmt(codKr, 0)));
-    if (ls.vedKr > 0.5) h.push(row(LN('Vederlag for ilandføring, 20 % av det inndratte', 'Compensation for landing, 20 % of what was confiscated'), '', fmt(ls.vedKr, 0)));
+    // (steg 161) the catch taken on purpose over the quota is confiscated without compensation: a row with its kilos, and the compensation
+    // says it is of the rest
+    if (ls.vedKr > 0.5) h.push(row(ls.vtKg > 0.5 ? LN('Vederlag for ilandføring, 20 % av det inndratte som ikke var tilsiktet', 'Compensation for landing, 20 % of what was confiscated and not intended') : LN('Vederlag for ilandføring, 20 % av det inndratte', 'Compensation for landing, 20 % of what was confiscated'), '', fmt(ls.vedKr, 0)));
+    if (ls.vtKg > 0.5) h.push(row(LN('Tilsiktet over kvoten (kvoten full, mest av arten der): uten vederlag', 'Intended over the quota (quota full, mostly that species there): no compensation'), fmt(ls.vtKg, 0), '0'));
     if (ls.gutKr > 0.5) h.push(row(LN('Sløyd på mottaket: rund hyse og sei, 0,30 kr/kg', 'Gutted by the buyer: round haddock and saithe, 0.30 kr/kg'), fmt(ls.gutKg || 0, 0), '−' + fmt(ls.gutKr, 0)));   // (R2)
     if (ls.crabKg > 0.05) h.push(row(LN('Krabbe under minstemål, inndratt', 'Undersized crab, confiscated'), fmt(ls.crabKg, 1), '−' + fmt(ls.crabKr, 0)));
     if (ls.crabDead > 0.05) h.push(row(LN('Død kongekrabbe, vraket', 'Dead king crab, discarded'), fmt(ls.crabDead, 1), '0'));

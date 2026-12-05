@@ -155,6 +155,8 @@ function sell(){
   // kroner and the total is the sum of the rows, so the note adds up and the cash gets exactly the total less the crew's share.
   let confKr = 0, confKg = 0, crabKr = 0, ordKr = 0, crabSmall = 0, crabDead = 0, gutKr = 0, gutKg = 0;
   const confSp = {};   // what is confiscated per species, so the note says which and why (spilltest 3, F1)
+  // the lots taken on purpose over the quota, at their full value (steg 161, x.ti): what of them is confiscated gets no compensation (confPay)
+  const tiSp = {};
   for (const x of S.hold){
     const sp = x.sp, sd = SPECIES[sp], c = x.cls != null ? x.cls : sd.ref, g = grade(x.fresh);
     // king crab is paid by class while it lives (no grades), and nothing once dead (Råfisklaget: dead crab 0 kr)
@@ -166,6 +168,7 @@ function sell(){
     // landing round cost (core/13-work.js gutFeeKg); the cash gets what it got before. What is confiscated goes off v, without the charge
     const gf = gutFeeKg(x); if (gf){ gutKr += x.kg * gf; gutKg += x.kg; }
     let v = x.kg * ppk, gross = v + x.kg * gf;
+    if (x.ti){ const m = tiSp[sp] = tiSp[sp] || {kg:0, kr:0}; m.kg += x.kg; m.kr += v; }
     if (deadKC) crabDead += x.kg;
     const cs = confBy[sp] || 0; if (cs > 0){ confKr += v * cs; confKg += x.kg * cs; const z = confSp[sp] = confSp[sp] || {kg:0, kr:0}; z.kg += x.kg * cs; z.kr += v * cs; v *= 1 - cs; }
     // orders for this harbour take matching fish first, at their premium (confiscated fish does not count)
@@ -193,7 +196,8 @@ function sell(){
   ordKr = Math.round(ordKr);
   const ex = {}; for (const [n, k2, pr] of extra){ ex[n] = ex[n] || {kg:0, sum:0}; ex[n].kg += k2; ex[n].sum += k2 * pr; }
   let exKr = 0; for (const n in ex){ ex[n].sum = Math.round(ex[n].sum); exKr += ex[n].sum; }
-  const vedKr = Math.round(CONF_PAY * confKr);   // (§ 3: 20 % of what was confiscated, for landing it)
+  // (§ 3: 20 % of what was confiscated, for landing it, when it was not taken on purpose; steg 161, core/03l-room.js confPay)
+  const VP = confPay(confSp, tiSp), vedKr = Math.round(VP.ved), vtKg = Math.round(VP.tiKg), vtKr = Math.round(VP.tiKr);
   const total = fishKr + stKr + ordKr + exKr + vedKr;
   // quota cooperation (§ 31): cod landed beyond your own vessel quota goes on the partner's, and he takes his share of its value
   let coopKr = 0; if (acc === 'lukket' && S.lic.coop && S.lic.coop.y === yearH(H) && codQ > 0){ const own = licQ({...S.lic, coop:null}, H).torsk, onP = Math.max(0, q.torsk + codQ - own) - Math.max(0, q.torsk - own);
@@ -244,7 +248,7 @@ function sell(){
   // the whole landing note goes with the sale, for the deck log's Salg tab (ui/06b-book-tabs.js)
   S.saleSeq = (S.saleSeq || 0) + 1;
   const det = {id:S.saleSeq, ln:arr.map(r => [r.sp, r.c, r.g, r.gut ? 1 : 0, Math.round(r.kg * 10) / 10, r.sum, Math.round(r.n || 0)].concat(r.fz ? [1] : [])), ex:Object.fromEntries(Object.entries(ex).map(([n, v]) => [n, [Math.round(v.kg * 10) / 10, v.sum]])),
-    st:[stPct, stKr], ord:ordKr, conf:[Math.round(confKg), confKr, Math.round(crabSmall * 10) / 10, crabKr], roe:roeCut, gf:gutKr, ved:vedKr, crew:LS.per.map(p => [p.c.name, p.lots, p.kr].concat(p.sk ? [1, p.x] : [])), lott, fk:[Math.round(fk.fuelL), fk.fuelKr, Math.round(fk.iceKg), fk.iceKr, fk.baitKr, fk.havnKr, fk.gearKr], dl:[LS.D, LS.M, LS.n, LS.own, LS.f], fine:0, tk:[tk.lag, tk.pens, tk.prod, tk.forsk, tk.ress, tk.ktrl], mva};
+    st:[stPct, stKr], ord:ordKr, conf:[Math.round(confKg), confKr, Math.round(crabSmall * 10) / 10, crabKr], roe:roeCut, gf:gutKr, ved:vedKr, vt:[vtKg, vtKr], crew:LS.per.map(p => [p.c.name, p.lots, p.kr].concat(p.sk ? [1, p.x] : [])), lott, fk:[Math.round(fk.fuelL), fk.fuelKr, Math.round(fk.iceKg), fk.iceKr, fk.baitKr, fk.havnKr, fk.gearKr], dl:[LS.D, LS.M, LS.n, LS.own, LS.f], fine:0, tk:[tk.lag, tk.pens, tk.prod, tk.forsk, tk.ress, tk.ktrl], mva};
   if (snoQ) det.sno = [Math.round(snoQ.tq), Math.round(snoQ.ord), Math.round(snoQ.live)];   // (the extra quota, the ordinary, the live crab; H3b)
   folkSold(port.id, kg);   // the plant's manager keeps count (09d-folk.js)
   S.sales.push({t:S.t, v:S.cur, port:port.id, kg:Math.round(kg), total, sp:ALLSP.map(sp => [sp, Math.round(arr.filter(r => r.sp === sp).reduce((a, r) => a + r.kg, 0))]).filter(r => r[1] > 0), d:det}); if (S.sales.length > 200) S.sales.shift();
@@ -274,13 +278,15 @@ function sell(){
   if (zConf > 0.5){ confSp.torsk.kg += zConf; confSp.torsk.kr += zKr; }
   if (sConf > 0.5){ confSp.torsk.kg += sConf; confSp.torsk.kr += sKr; }
   if (vedKr > 0) log('Vederlag for ilandføring av det inndratte: ' + kr(vedKr) + ' (20 % av verdien).', 'Compensation for landing what was confiscated: ' + kr(vedKr) + ' (20% of its value).');
+  // (steg 161) what was taken on purpose over the quota: confiscated without compensation
+  if (vtKg > 0.5) log(vtKg + ' kg var fisket der arten var hovedfangsten etter at kvoten var full. Den fangsten er tilsiktet og inndras uten vederlag.', vtKg + ' kg was fished where the species was the main catch after the quota was full. That catch was intended and is confiscated without compensation.');
   const confRows = Object.keys(confSp).filter(sp => confSp[sp].kg > 0.5).sort((a, c) => ALLSP.indexOf(a) - ALLSP.indexOf(c)).map(sp => [sp, Math.round(confSp[sp].kg), Math.round(confSp[sp].kr),
     sp === 'blakveite' ? (bkDirect(H, BOAT.len) ? 'bkmax' : 'bk7') : sp === 'torsk' && sConf > 0.5 && sConf >= confSp.torsk.kg - sConf ? (sK === 'nsjo' ? 'nsjo3' : 'skag3') : sp === 'torsk' && zConf > 0.5 && zConf >= confSp.torsk.kg - zConf ? 'byc5' : acc === 'none' ? 'byc10' : sp === 'torsk' ? 'kvote' : 'byclukket']);
   { const d = confRows.reduce((a, r) => a + r[2], 0) - confKr; if (confRows.length && d) confRows[confRows.length - 1][2] -= d; }   // the rows add up to the total taken off
   const crabFine = 0;
   if (crabDead > 0.05) msg(port.name, vt + fmt(crabDead, 1) + ' kg av kongekrabben var død og er vraket. Død krabbe betales ikke. Et krabbekar med sjøvann holder den levende i flere døgn.', vt + fmt(crabDead, 1) + ' kg of the king crab was dead and has been discarded. Dead crab is not paid for. A live crab tank keeps it alive for days.');
   // confKg and confKr count all that was confiscated (crab too); codKg and codKr are the cod, haddock and saithe rows on the note
-  S.lastSale = {qcod:acc !== 'none' && isFinite(codLimitNow(H)) ? [Math.round(q.torsk), Math.round(codLimitNow(H)), ffPct(H) > 0 ? 1 : 0] : null, port:port.id, t:S.t, lines:arr, total, ex, confKg:confKg + crabSmall, confKr:confKr + crabKr, codKg:confKg, codKr:confKr, vedKr, confRows, crabKg:crabSmall, crabKr, crabDead, ordKr, gutKr, gutKg:Math.round(gutKg), ffKg:codFF, field, lott, tk, mva, fk, ls:{D:LS.D, M:LS.M, n:LS.n, own:LS.own, tot:LS.tot, f:LS.f, ref:LS.ref, pot:LS.pot, mask:(S.equip && S.equip.jukse) || 0, per:LS.per.map(p => ({name:p.c.name, lots:p.lots, kr:p.kr, sk:p.sk, x:p.x, appr:p.appr}))}, coopKr, ord:ordLines, acc, crabFine, roeCut, streak:{pct:stPct, kr:stKr}, gear:Object.keys(b.tripGear || {}), sno:snoQ ? {tq:snoQ.tq, ord:snoQ.ord, live:snoQ.live} : null, why}; b.tripGear = {};
+  S.lastSale = {qcod:acc !== 'none' && isFinite(codLimitNow(H)) ? [Math.round(q.torsk), Math.round(codLimitNow(H)), ffPct(H) > 0 ? 1 : 0] : null, port:port.id, t:S.t, lines:arr, total, ex, confKg:confKg + crabSmall, confKr:confKr + crabKr, codKg:confKg, codKr:confKr, vedKr, vtKg, vtKr, confRows, crabKg:crabSmall, crabKr, crabDead, ordKr, gutKr, gutKg:Math.round(gutKg), ffKg:codFF, field, lott, tk, mva, fk, ls:{D:LS.D, M:LS.M, n:LS.n, own:LS.own, tot:LS.tot, f:LS.f, ref:LS.ref, pot:LS.pot, mask:(S.equip && S.equip.jukse) || 0, per:LS.per.map(p => ({name:p.c.name, lots:p.lots, kr:p.kr, sk:p.sk, x:p.x, appr:p.appr}))}, coopKr, ord:ordLines, acc, crabFine, roeCut, streak:{pct:stPct, kr:stKr}, gear:Object.keys(b.tripGear || {}), sno:snoQ ? {tq:snoQ.tq, ord:snoQ.ord, live:snoQ.live} : null, why}; b.tripGear = {};
   // (steg 153, the funnel: a landing with something confiscated, in three sizes and by the group; never the place or the boat. The share
   // of landings is this against the «sale» event every landing sends)
   { const ck = confKg + crabSmall; if (ck > 0.5 && typeof cloudEv === 'function') cloudEv('land_conf', {kg:ck < 100 ? 'u100' : ck < 500 ? 'u500' : 'o500', acc}); }   // (with the crab under the minimum size, as the note's own sum)

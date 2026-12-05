@@ -1285,12 +1285,64 @@ function bycAdd(sp, kg, how){ const b = S.boat; if (!S.hold.length) delete b.byc
 function bycConf(){ const b = S.boat, by = {}; let kg = 0, left = S.hold.reduce((a, x) => a + (x.sp === 'torsk' ? x.kg : 0), 0);
   for (const k in (b.byc || {})){ const o = Math.min(left, bycOver(k, b.byc[k])); if (o > 0.01){ by[k] = o; kg += o; left -= o; } }
   return {kg, by}; }
+// ---- the catch taken on purpose over the quota (steg 161, V1 of docs/planer/vederlag-tilsiktet.md; Jonas' choices V-A, V-B, V-C 29.11.2026)
+// Forskrift om inndraging av fangst (FOR-2010-03-12-390) § 3 gives the 20 % compensation (CONF_PAY, 03l-room.js) only when the catch over
+// the quota «ikkje var tilsikta», and does not say how that is decided. The game's rule: a lot is taken on purpose (x.ti) when, as it comes
+// aboard, (1) the quota for the species is full: with this catch in the hold, landConf would confiscate some of the species now (the
+// fresh-fish allowance and the bycatch rules are in it), and (2) the species is the main one where it is taken: at least TI.share of the
+// fish the echo sounder measures there (V-A; what the plain sounder sums as «all fish», 12-heat.js heatSample, and a species it does not
+// sum, as the snow crab, against that sum and itself). What the player has picked to see on the sounder plays no part. Gear standing in the
+// sea (nets, lines, pots) is read when it is set (V-B, finishSet in 10-gear.js: s.ti, the species that were on purpose then); the jig and
+// your own bites are read as they come aboard. The operations plan fishes through the same functions, so the same rule holds there (V-C).
+// A marked lot is confiscated without compensation at the landing (sell, confTiKr); a lot without the mark (also every lot from before the
+// rule, V-D) gets it as before. Species the sales organisation never confiscates (king crab, the wrasse with its count) are never marked.
+const TI = {share:0.5};
+// the sounder's «all fish» counts this species (heatSample: cod, haddock, saithe and the Greenland halibut, and every other bottom fish)
+const tiInAll = sp => SP.includes(sp) && ([0, 1, 2, 4].includes(HEATI[sp]) || !SPECIES[sp].ocean);
+// the species that are at least TI.share of what the sounder measures at p at the hour H (at most two)
+function tiMain(p, H){
+  const q = denPlace(p); if (!q) return [];
+  const T = denTime(H), own = {}; let all = 0;
+  for (const sp of SP.concat(SHELL)){ const d = denSp(sp, q, H, T); if (!(d > 0)) continue; own[sp] = d; if (tiInAll(sp)) all += d; }
+  const out = []; for (const sp in own){ const den = all + (tiInAll(sp) ? 0 : own[sp]); if (den > 0 && own[sp] / den >= TI.share) out.push(sp); }
+  return out;
+}
+// the quota for sp is full: kg more of it in the hold, and landConf would confiscate some of the species if she landed now
+function tiFull(sp, kg, H){
+  const lot = {sp, kg:Math.max(1, kg || 0), cls:SPECIES[sp].ref, n:1, fresh:100, bled:true, iced:false, hr:Math.floor(H), gut:false, hook:true};
+  S.hold.push(lot); let C = null;
+  try { C = landConf(H, quotaState(), access()); } catch (e){ C = null; }
+  S.hold.splice(S.hold.indexOf(lot), 1);
+  return !!(C && C.confBy[sp] > 0);
+}
+// the rule for one catch of sp at p: both parts hold. Asked once a game minute for each species and place (50 m), the vessel's own
+let TI_AT = null;
+function catchIntent(sp, p, H, kg){
+  if (!p || !SPECIES[sp]) return false;
+  if (!TI_AT || TI_AT.S !== S || TI_AT.v !== S.cur || TI_AT.t !== S.t || dist(TI_AT.p, p) > 0.05) TI_AT = {S, v:S.cur, t:S.t, p:{x:p.x, y:p.y}, main:null, full:{}};
+  if (!TI_AT.main) TI_AT.main = tiMain(p, H);
+  if (!TI_AT.main.includes(sp)) return false;
+  if (!(sp in TI_AT.full)) TI_AT.full[sp] = tiFull(sp, kg, H);
+  return TI_AT.full[sp];
+}
+// the species on purpose where a string is set (V-B): stored on the set, and the haul marks its catch by it
+function setIntent(p, H){ TI_AT = null; return tiMain(p, H).filter(sp => tiFull(sp, 1, H)); }
+// is this catch on purpose: opt.ti when the caller knows; gear hauled reads what its set stored; the jig and your own bites the place now
+function catchTi(sp, kg, opt){
+  if (opt && opt.ti != null) return !!opt.ti;
+  const how = opt && opt.how;
+  if (how && how !== 'juksa'){ const g = S.boat.gop, s = g && g.op === 'haul' && (S.sets || []).find(x => x.id === g.sid); return !!(s && s.ti && s.ti.includes(sp)); }
+  // (a rule that cannot be read here, a map block not loaded, never stops the catch: the lot is then not on purpose)
+  try { return catchIntent(sp, S.boat.pos, S.t / 60, kg); } catch (e){ return false; }
+}
 function addCatch(sp, kg, cls, hook, opt){
   if (cls == null) cls = SPECIES[sp].ref;
   // the jig's catch for the trip's line (Ø8b S2): fish()'s, and your own bites in the jig game (ui/10-rod-acts.js, no opt) only in a minute
   // fish() counted (J.tl), so bites while the boat waits on the deck or a rule add no kilos to hours not counted; not the gear's
   if (hook !== false){ const how = opt && opt.how; if (how === 'juksa') tripJ(tripOf(S.boat)).kg += kg; else if (!how){ const J = tripJ(tripOf(S.boat)); if (J.tl != null && J.tl >= S.t - 1) J.kg += kg; } }
   bycAdd(sp, kg, opt && opt.how);   // where cod is only a bycatch: the catch taken there, with its cod (Ø10b)
+  // taken on purpose over the quota (V1, catchTi above): asked after bycAdd, so the Skagerrak's bycatch share counts this catch
+  const ti = catchTi(sp, kg, opt);
   festCatch(sp, kg);   // the skrei festival's biggest cod (09c-seasons.js)
   achCatch(sp, cls);   // «Storfisken» (09f-merker.js)
   recCatch(sp, kg, opt && opt.how);   // the personal records (09b-records.js)
@@ -1301,8 +1353,8 @@ function addCatch(sp, kg, cls, hook, opt){
   // opt.rund, dead snow crab frozen round for meal, not split)
   const tank = !!(opt && opt.tank), rund = !!(opt && opt.rund);
   const bled = true, iced = holdRSW() && !SPECIES[sp].live && !tank, gut = !!SPECIES[sp].whole || rund, hr = Math.floor(S.t / 60), start = opt && opt.fresh != null ? opt.fresh : 100; hook = hook !== false;
-  let x = S.hold.find(h => h.sp === sp && h.cls === cls && h.bled === bled && h.iced === iced && !h.frozen && h.hr === hr && !!h.gut === gut && h.hook === hook && !!h.tank === tank && !!h.rund === rund);
-  if (!x){ x = {sp, cls, kg:0, n:0, bled, iced, hr, fresh:start, gut, hook}; if (tank) x.tank = true; if (rund) x.rund = true; S.hold.push(x); }
+  let x = S.hold.find(h => h.sp === sp && h.cls === cls && h.bled === bled && h.iced === iced && !h.frozen && h.hr === hr && !!h.gut === gut && h.hook === hook && !!h.tank === tank && !!h.rund === rund && !!h.ti === ti);
+  if (!x){ x = {sp, cls, kg:0, n:0, bled, iced, hr, fresh:start, gut, hook}; if (tank) x.tank = true; if (rund) x.rund = true; if (ti) x.ti = 1; S.hold.push(x); }
   x.n = (x.n || 0) + 1;
   x.fresh = (x.fresh * x.kg + start * kg) / (x.kg + kg); x.kg += kg;
   return x;
@@ -1332,9 +1384,10 @@ function deckEta(hands){
   const gp = gutPace(); let m = 0; for (const x of S.hold){ if (liveLot(x)) continue; if (cg && !x.gut && !x.iced) m += x.kg / gp; if (icing && !x.iced) m += x.kg / DECK.ice; } return m / e;
 }
 // move kg of a hold entry into the entry with the new state (gutted, iced), keeping its freshness
+// (a lot taken on purpose over the quota, x.ti, stays apart from one that was not: steg 161)
 function moveKg(x, kg, patch){
   if (kg <= 0.001) return; const y0 = {...x, ...patch}, n = (x.n || 0) * kg / x.kg;
-  let y = S.hold.find(h => h !== x && h.sp === y0.sp && h.cls === y0.cls && h.bled === y0.bled && h.iced === y0.iced && !!h.frozen === !!y0.frozen && h.hr === y0.hr && !!h.gut === !!y0.gut && h.hook === y0.hook);
+  let y = S.hold.find(h => h !== x && h.sp === y0.sp && h.cls === y0.cls && h.bled === y0.bled && h.iced === y0.iced && !!h.frozen === !!y0.frozen && h.hr === y0.hr && !!h.gut === !!y0.gut && h.hook === y0.hook && !!h.ti === !!y0.ti);
   if (!y){ y = {...y0, kg:0, n:0}; S.hold.push(y); }
   y.fresh = (y.fresh * y.kg + x.fresh * kg) / (y.kg + kg); y.kg += kg; y.n = (y.n || 0) + n; x.kg -= kg; x.n = (x.n || 0) - n;
   if (x.kg < 0.01) S.hold.splice(S.hold.indexOf(x), 1);

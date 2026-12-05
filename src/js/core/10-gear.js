@@ -662,6 +662,8 @@ function gearOpMinute(H, W, hs){
 }
 function finishSet(g, H){
   const b = S.boat, s = Object.assign(g.s, {id:gid('s'), vid:S.cur, a:g.a, b:g.b, tSet:S.t, depth:Math.round(depthF(setMid({a:g.a, b:g.b}))), acc:{}, dead:0, lost:null, rep:false, warn:0});
+  // the species taken on purpose over the quota where she set (steg 161, V-B: read when the gear is set, 05-vessels.js setIntent)
+  try { const ti = setIntent(setMid(s), H); if (ti.length) s.ti = ti; } catch (e){}
   S.sets = S.sets || []; S.sets.push(s);
   // the deck log's gear tab keeps every set, also after it is hauled (ui/06b-book-tabs.js)
   S.gearLog = S.gearLog || []; S.gearLog.push(gearLogEntry(s)); if (S.gearLog.length > 60) S.gearLog.shift();
