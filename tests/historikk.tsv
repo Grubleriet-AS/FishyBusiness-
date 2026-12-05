@@ -7132,6 +7132,35 @@
 2026-12-02 16:49	ccr-85220637-dlec2d	30687c8	naust3dtest	OK	140	3d	alene	
 2026-12-02 16:58	ccr-85220637-dlec2d	549b711+	dbg23o	OK	104	3d	alene	
 2026-12-02 17:06	ccr-85220637-dlec2d	549b711+	navnshot	OK	462	3d	alene	
+2026-12-02 15:24	ccr-ea0d2429-1gdqj7	0fd66e4+	innloggtest	FEIL	0	lite	alene	avsluttet med kode 1
+2026-12-02 15:27	ccr-ea0d2429-1gdqj7	01b6eb5+	innloggtest	FEIL	125	lite	alene	FEIL 2. the refresh turned down: the player is told at once, with «Logg inn» and «Senere» {"g2": null}
+2026-12-02 15:27	ccr-ea0d2429-1gdqj7	01b6eb5+	innloggtest	FEIL	9	lite	alene	FEIL 6. the same found by a token asked for: told the same way, and at most the one call that found it went without {"g6": true, "bare": [["save_put4", false], 
+2026-12-02 15:28	ccr-ea0d2429-1gdqj7	01b6eb5+	tabtest	OK	35	lite	samtidig	
+2026-12-02 15:29	ccr-ea0d2429-1gdqj7	23a6dc1	synctest	OK	74	lite	samtidig	
+2026-12-02 15:29	ccr-ea0d2429-1gdqj7	23a6dc1	cloudtest	FEIL	27	lite	samtidig	avsluttet med kode 1
+2026-12-02 15:29	ccr-ea0d2429-1gdqj7	23a6dc1	errtest	OK	23	lite	samtidig	
+2026-12-02 15:30	ccr-ea0d2429-1gdqj7	23a6dc1	guesttest	OK	67	lite	samtidig	
+2026-12-02 15:30	ccr-ea0d2429-1gdqj7	23a6dc1	pwatest	OK	32	lite	samtidig	
+2026-12-02 15:30	ccr-ea0d2429-1gdqj7	23a6dc1	boottest	OK	11	lite	samtidig	
+2026-12-02 15:30	ccr-ea0d2429-1gdqj7	23a6dc1	pushtest	OK	22	lite	samtidig	
+2026-12-02 15:32	ccr-ea0d2429-1gdqj7	23a6dc1	starttest	OK	159	lite	samtidig	
+2026-12-02 15:32	ccr-ea0d2429-1gdqj7	23a6dc1	bootgtest	OK	101	lite	samtidig	
+2026-12-02 15:33	ccr-ea0d2429-1gdqj7	23a6dc1	hengtest	OK	103	lite	samtidig	
+2026-12-02 15:33	ccr-ea0d2429-1gdqj7	23a6dc1	vervtest	OK	7	lite	samtidig	
+2026-12-02 15:33	ccr-ea0d2429-1gdqj7	23a6dc1	kanaltest	OK	37	lite	samtidig	
+2026-12-02 15:33	ccr-ea0d2429-1gdqj7	23a6dc1	nedetest	OK	22	lite	samtidig	
+2026-12-02 15:33	ccr-ea0d2429-1gdqj7	23a6dc1	lagrefeiltest	OK	7	lite	samtidig	
+2026-12-02 15:34	ccr-ea0d2429-1gdqj7	23a6dc1	hoppskytest	OK	36	lite	samtidig	
+2026-12-02 15:34	ccr-ea0d2429-1gdqj7	23a6dc1	innloggtest	OK	11	lite	samtidig	
+2026-12-02 15:35	ccr-ea0d2429-1gdqj7	23a6dc1	docktest	OK	65	lite	samtidig	
+2026-12-02 15:45	ccr-ea0d2429-1gdqj7	e34b333	sportest	OK	638	3d	alene	
+2026-12-02 15:46	ccr-ea0d2429-1gdqj7	38bf565	cloudtest	OK	32	lite	samtidig	
+2026-12-02 15:46	ccr-ea0d2429-1gdqj7	38bf565	innloggtest	FEIL	15	lite	samtidig	FEIL 7. another device saved while the sign-in was gone here: at the next sign-in the player picks, and the account's game is had {"g7": "KYSTFISKE LANGS NORSKE
+2026-12-02 15:47	ccr-ea0d2429-1gdqj7	38bf565+	innloggtest	FEIL	13	lite	alene	FEIL 7. another device saved while the sign-in was gone here: at the next sign-in the player picks, and the account's game is had {"g7": "KYSTFISKE LANGS NORSKE
+2026-12-02 15:47	ccr-ea0d2429-1gdqj7	38bf565+	innloggtest	OK	14	lite	alene	
+2026-12-02 15:51	ccr-ea0d2429-1gdqj7	38bf565+	innloggtest	FEIL	250	lite	alene	avsluttet med kode 1
+2026-12-02 15:52	ccr-ea0d2429-1gdqj7	38bf565+	innloggtest	OK	14	lite	alene	
+2026-12-02 16:02	ccr-ea0d2429-1gdqj7	38bf565+	innloggtest	OK	14	lite	alene	
 2026-12-02 16:35	ccr-013bxxie-183	5999e5b+	radartest	OK	361	lite	samtidig	
 2026-12-02 16:35	ccr-013bxxie-183	5999e5b+	geartest	OK	27	lite	samtidig	
 2026-12-02 16:35	ccr-013bxxie-183	5999e5b+	snokrabbetest	OK	11	lite	samtidig	

@@ -41,6 +41,8 @@
        ['På iPhone og iPad var den øvre delen av puben og naustet svart. Nå ser du hele rommet.', 'On iPhone and iPad the upper part of the pub and the boathouse was black. Now you see the whole room.'],
        ['Quiztavla på puben står ikke lenger speilvendt.', 'The quiz board in the pub is no longer mirrored.'],
        ['På iPhone og iPad fikk skilt, flagg og bøyer langt unna tåkas farge. Nå ser du dem som de er.', 'On iPhone and iPad far-off signs, flags and buoys took on the colour of the fog. Now you see them as they are.']
+    ['innlogging-021226', '02.12.2026', 'Innloggingen', 'Signing in', [
+       ['Går innloggingen ut mens du spiller, sier spillet fra med en gang og lar deg logge inn igjen. Spillet på enheten blir med og lagres på kontoen når du er logget inn.', 'If your sign-in runs out while you play, the game says so at once and lets you sign in again. The game on the device comes along and is saved to your account once you are signed in.']
     ]],
     ['hummer-031226', '03.12.2026', 'Hummer i teinene', 'Lobster in the pots', [
        ['Hummeren er kommet i spillet. I sesongen og der den finnes, har Sett ut et nytt valg for krabbeteinene: «for hummer». Da får teinene fluktåpninger på 60 mm, så hummeren blir i teina. Første gang blir båten meldt på hummerfisket og får et deltakernummer.', 'The lobster is in the game. In the season and where it lives, Set has a new choice for the crab pots: «for lobster». The pots then get escape vents of 60 mm, so the lobster stays in the pot. The first time, the boat is signed up for the lobster fishery and gets a participant number.'],
