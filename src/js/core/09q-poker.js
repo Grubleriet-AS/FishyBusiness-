@@ -146,7 +146,10 @@ const POKER = (() => {
   const TYPES = {
     forsiktig:{margin:0.07, raise:0.42, size:0.6, bluff:0.03, press:0.05},
     los:{margin:-0.07, raise:0.26, size:0.85, bluff:0.12, press:0.02},
-    kare:{margin:-1, raise:0.5, size:0.7, bluff:0.02, press:0, never:true}
+    kare:{margin:-1, raise:0.5, size:0.7, bluff:0.02, press:0, never:true},
+    // Ottar, the fourth at the table (Puben 2 P4, steg 196; Jonas 04.12.2026 «Ny NPC, stram og hard»): folds more than the careful one
+    // and raises bigger when he plays (the same numbers as the server's pk_npc_move in 20261205100000_poker_bord.sql)
+    hard:{margin:0.12, raise:0.3, size:1.1, bluff:0.03, press:0.04}
   };
   function npc(H, type, rnd, iters){
     const g = legal(H); if (!g) return {t:'check'};

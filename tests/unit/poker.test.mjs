@@ -111,6 +111,20 @@ export default function (t){
   t.eq(tot, hands, 'NPC-ene: ingen krone skapt eller borte (40 hender)');
   t.eq(folds.kare, 0, 'den som aldri kaster, kaster aldri');
   t.ok(folds.forsiktig > folds.los, 'den forsiktige kaster oftere enn den løse (' + folds.forsiktig + ' mot ' + folds.los + ')');
+  // the fourth at the table (Puben 2 P4, steg 196; Jonas 04.12.2026 «Ny NPC, stram og hard»): folds more than the careful one and
+  // raises bigger; four at a table, every move legal and no krone made or lost
+  const Hd = P.TYPES.hard, Fo = P.TYPES.forsiktig;
+  t.ok(!!Hd && Hd.margin > Fo.margin && Hd.size > Fo.size && !Hd.never, 'den stramme og harde: strammere enn den forsiktige og høyner større');
+  let bad4 = 0, tot4 = 0, f4 = {kare:0, forsiktig:0, los:0, hard:0};
+  for (let s = 1; s <= 40; s++){
+    const r = rng(300 + s), H = P.newHand({stacks:[3000, 3000, 3000, 3000], dealer:s % 4, sb:50, bb:100, rnd:r}), types = ['forsiktig', 'los', 'kare', 'hard'];
+    let k = 0; while (!H.done && k++ < 120){ const i = H.toAct, a = P.npc(H, types[i], r, 60), q = P.legal(H);
+      if (a.t === 'check' && !q.canCheck) bad4++; if (a.t === 'raise' && (a.to < Math.min(q.minTo, q.maxTo) || a.to > q.maxTo)) bad4++;
+      if (a.t === 'fold') f4[types[i]]++; P.act(H, a); }
+    tot4 += H.done && H.stacks.reduce((a, b) => a + b, 0) === 12000 ? 1 : 0;
+  }
+  t.eq(bad4, 0, 'fire ved bordet: bare lovlige trekk (40 hender)'); t.eq(tot4, 40, 'fire ved bordet: ingen krone skapt eller borte');
+  t.ok(f4.hard > f4.los, 'den stramme kaster oftere enn den løse (' + f4.hard + ' mot ' + f4.los + ')');
   // hand strength: a pair of aces beats a random hand most of the time, seven-two rarely
   const eq = (h, b) => P.equity(C(h), b ? C(b) : [], 1, rng(9), 400);
   t.ok(eq('As Ah') > 0.8, 'ess-par mot én tilfeldig hånd vinner over 80 % (' + eq('As Ah').toFixed(2) + ')');
