@@ -282,7 +282,7 @@
   }
   function updateNear(){
     SLICE_END = performance.now() + meshSlice();
-    berthPits(); npcPits(); stream3d(); finStream(); dtmStream(); nearWanted(); fineWanted(); updateMid(); updateFar(); if (GJOB) groundStep(); meshStep(); if (RCQ.length) recolorStep(); tileStep(); if (LMJOB) lmStep();   // the near mesh first when more than one is due
+    berthPits(); npcPits(); stream3d(); finStream(); dtmStream(); dtmStep(); nearWanted(); fineWanted(); updateMid(); updateFar(); if (GJOB) groundStep(); meshStep(); if (RCQ.length) recolorStep(); tileStep(); if (LMJOB) lmStep();   // the near mesh first when more than one is due
   }
   function nearWanted(){
     const span = QUAL.near[QUAL.lvl][cam.dist > 1200 ? 1 : 0], snap = span / 10, cx = Math.round(bv.x / snap) * snap, cz = Math.round(bv.z / snap) * snap;

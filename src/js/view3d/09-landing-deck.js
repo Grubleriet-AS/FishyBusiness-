@@ -892,8 +892,8 @@
   }
   // the share of each species in the whole catch in the tubs (the spec for a plan)
   // (the Norway lobster has no model of its own and is not drawn, S6: karShown is the share of the tubs' kilos that is drawn)
-  function karSpec(){ const o = {}; for (const x of S.hold || []) if (inTub(x) && x.sp !== 'sjokreps') o[x.sp] = (o[x.sp] || 0) + x.kg; if (!Object.keys(o).length) o.torsk = 1; return o; }
-  function karShown(){ let a = 0, b = 0; for (const x of S.hold || []) if (inTub(x)){ a += x.kg; if (x.sp !== 'sjokreps') b += x.kg; } return a > 0 ? b / a : 1; }
+  function karSpec(){ const o = {}; for (const x of S.hold || []) if (inTub(x) && !(SPECIES[x.sp] || {}).nomod) o[x.sp] = (o[x.sp] || 0) + x.kg; if (!Object.keys(o).length) o.torsk = 1; return o; }
+  function karShown(){ let a = 0, b = 0; for (const x of S.hold || []) if (inTub(x)){ a += x.kg; if (!(SPECIES[x.sp] || {}).nomod) b += x.kg; } return a > 0 ? b / a : 1; }
   // a tub with its load at M (the tub's frame on deck: the base's centre): load {kg, iced} or null (empty); key: the plan's
   function drawKarLoad(M, load, key, washed){
     const T = kit('fish', 'kar460'); if (!T) return false; drawN(T, M);

@@ -358,6 +358,16 @@ function rulesAt(q){
   // sets 126 mm for bottom nets south of 62° N and 148 mm outside 4 nm in the economic zone west of the line; all the game's nets are wider
   for (const f of ruAt(18, p)){ const g = RU_GYTE.find(g => g.re.test(f.a.navn || '')); if (!g || !ruIn2(md, g.per[0], g.per[1]) || !ruSeaNo(p)) continue;
     add('no', 'gyte18', g.n + ': alt fiske er forbudt ' + g.no + ' (gyteområde for torsk i Norges økonomiske sone sør for 62° N).', g.n + ': all fishing is banned ' + g.en + ' (a spawning area for cod in Norway\'s economic zone south of 62° N).', 'J-229-2025 § 2 (forskrift om forbud mot fiske i gyteområder for torsk i Norges økonomiske sone sør for 62° i 2026)', RU_FD + 'j-229-2025', true); }
+  // (S4, steg 191, 03.12.2026; Jonas: «Alle redskap») the lobster's protected areas (Fiskeridirektoratet's layer 9, forskrift om
+  // fredningsområder for hummer, FOR-2006-07-06-883 with J-132-2026, read 02.12.2026): §§ 1 and 3 nothing but hand line, rod, jig, troll
+  // or purse seine; § 2 no pots or fyke nets along the shore down to 50 m; § 4 no lobster pots along the shore down to 50 m, and all
+  // lobster caught there put back. The kind is read from the layer's text (merknader); the depth is the game's chart depth at the point
+  // (14 of the § 1/§ 3 areas say «langs hele sjølinjen ned til 50 meters dyp»: those only to 50 m; the independent check)
+  for (const f of ruAt(9, p)){ const t = f.a.merknader || f.a.info || '', n = f.a.navn || f.a.omraade || 'Fredningsområde for hummer', U = RU_FD + 'j-132-2026', R = 'Forskrift om fredningsområder for hummer (J-132-2026)';
+    let d = null; try { d = depthF(p); } catch (e){} const shore = d == null || d <= 50;
+    if (/andre redskaper enn/i.test(t)){ if ((!/50 meters dyp/i.test(t) || shore) && (!gear || gear !== 'juksa')) add(gear ? 'no' : 'warn', 'hf1', n + ': fredningsområde for hummer. Bare håndsnøre, fiskestang, juksa og dorg er lov' + (/50 meters dyp/i.test(t) ? ' langs sjølinja ned til 50 m.' : '.'), n + ': a protected area for lobster. Only hand line, rod, jig and troll are allowed' + (/50 meters dyp/i.test(t) ? ' along the shore down to 50 m.' : '.'), R + ' § 1 og § 3', U, !!gear); }
+    else if (/hummerteiner/i.test(t)){ if (shore && (!gear || gear === 'teiner') && (!sp || sp === 'hummer')) add(sp === 'hummer' ? 'no' : 'warn', 'hf4', n + ': fredningsområde for hummer. Ingen hummerteiner ned til 50 m, og all hummer settes tilbake.', n + ': a protected area for lobster. No lobster pots down to 50 m, and all lobster is put back.', R + ' § 4', U, sp === 'hummer'); }
+    else if (/teiner og ruser/i.test(t)){ if (shore && (!gear || gear === 'teiner')) add(gear === 'teiner' ? 'no' : 'warn', 'hf2', n + ': fredningsområde for hummer. Ingen teiner eller ruser ned til 50 m.', n + ': a protected area for lobster. No pots or fyke nets down to 50 m.', R + ' § 2', U, gear === 'teiner'); } }
   if (ruIn2(md, 701, 1231)) for (const f of ruAt(19, p)){ if (!ruSeaNo(p)) continue; const n = f.a.navn || 'Oppvekstområde', R = 'J-99-2026 § 2 og § 3 (forskrift om forbud mot fiske i oppvekstområder for torsk i Norges økonomiske sone sør for 62° N i 2026)', U = RU_FD + 'j-99-2026';
     if (gear === 'garn' && mesh != null && mesh < 160) add('no', 'opp19', n + ': oppvekstområde for torsk. Fra 1. juli til 31. desember er garn bare lov med maskevidde på minst 160 mm; garna dine er ' + mesh + ' mm.', n + ': a nursery area for cod. From 1 July to 31 December nets are only allowed with a mesh of at least 160 mm; your nets are ' + mesh + ' mm.', R, U, true);
     else if (gear === 'garn' && mesh != null) add('ok', 'opp19g', n + ': oppvekstområde for torsk 1. juli–31. desember. Garn med maskevidde på minst 160 mm er lov (dine: ' + mesh + ' mm); line og teiner er forbudt.', n + ': a nursery area for cod 1 July–31 December. Nets with a mesh of at least 160 mm are allowed (yours: ' + mesh + ' mm); line and pots are banned.', R, U);
@@ -429,8 +439,42 @@ function rulesAt(q){
   // held shut by untreated cotton thread of at most 4 mm, opening to let a 10 cm cylinder through when it breaks), and the escape
   // vents are asked only of pots set for crab; § 18: tended at least every seventh day. § 27 (vessels over 21.5 m) speaks of king crab
   // «eller annen krabbe», not of the lobster. § 49 lets 15 % under the minimum size stay in a catch south of 62° N; the game lets all of them go
+  // (S4, steg 191, 03.12.2026) the lobster in the crab pots set for it (HU in 10-gear.js), read on Lovdata 02.12.2026 (forskrift om høsting
+  // av hummer, FOR-2021-12-23-3890, with J-140-2026): § 2 signed up for the season (the game does it the first time, hummerReg); § 3 the
+  // participant number and the registration mark on the buoys; § 4 escape vents of at least 60 mm on each side; § 5 the release opening;
+  // § 6 up to 100 pots for the commercial fisher; § 7 tended at least once a week; § 8 pots for lobster only from 1 October 08:00 to
+  // 30 November from Sweden to and with Vestland, to 31 December north of it; § 10 at least 90 mm carapace, under 115 mm from Sweden to
+  // and with Agder; § 11 no lobster with roe. Shown where the notes have lobster (hummerAv over the year: hummerHere)
+  if (sp === 'hummer' && (!gear || gear === 'teiner')){
+    const R = 'Forskrift om høsting av hummer', U = 'https://lovdata.no/forskrift/2021-12-23-3890', south = hummerSouth(p), ag = hummerAgder(p);
+    if (!hummerOpen(p, H)) add('no', 'hu8', 'Fredningstid for hummer: teiner for hummer kan bare settes fra 1. oktober kl. 08 til ' + (south ? '30. november' : '31. desember') + ' her.', 'The lobster\'s closed season: pots for lobster may only be set from 1 October 08:00 to ' + (south ? '30 November' : '31 December') + ' here.', R + ' § 8', U, true);
+    else if (hummerHere(p)){ const reg = S.humReg && S.humReg.y === gDate(H).getUTCFullYear() ? S.humReg.nr : null;
+      add('ok', 'hu10', 'Hummer: sesongen er åpen til ' + (south ? '30. november' : '31. desember') + '. Minstemål 90 mm ryggskjold' + (ag ? ', og under 115 mm fra svenskegrensa til og med Agder' : '') + '; rognhummer og mindre' + (ag ? ' eller større' : '') + ' hummer slippes ut. Teinene skal ha fluktåpninger på minst 60 mm og rømmingshull, høyst 100 teiner, og røktes minst en gang i uka. ' + (reg ? 'Påmeldt: deltakernummer ' + reg + '.' : 'Påmelding: båten meldes på første gang teinene settes for hummer.'),
+        'Lobster: the season is open to ' + (south ? '30 November' : '31 December') + '. Minimum size 90 mm carapace' + (ag ? ', and under 115 mm from the Swedish border to and with Agder' : '') + '; lobsters with roe and smaller' + (ag ? ' or larger' : '') + ' ones are let go. The pots must have escape vents of at least 60 mm and a release opening, at most 100 pots, tended at least once a week. ' + (reg ? 'Signed up: participant number ' + reg + '.' : 'Sign-up: the boat is signed up the first time its pots are set for lobster.'), R + ' §§ 2–11', U); }
+  }
+  // (S5, steg 193, 03.12.2026) the wrasse in the wrasse pots (POTS.lep, 10-gear.js), read on fiskeridir.no 03.12.2026: J-246-2025 for 2026
+  // and J-201-2026 for 2027 (forskrift om regulering av fisket etter leppefisk). § 3 the open group's maximum quota 10 000 a vessel and
+  // the delivery agreement (lepAgree); § 4 the season; § 8 the sizes; § 9 no bycatch kept; § 16 at most 100 pots to and with Agder, 400
+  // from Rogaland north; § 18 tended every day but Sundays and holidays; § 19 escape openings of 12 × 70 mm. Shown where the notes have it
+  if (sp === 'leppefisk' && (!gear || gear === 'teiner')){
+    const w = lepWhen(p, H), R = 'Forskrift om regulering av fisket etter leppefisk (' + w[2] + ')', U = 'https://www.fiskeridir.no/yrkesfiske/j-meldinger/' + w[2].toLowerCase(), mx = LEP.n[hummerAgder(p) ? 0 : 1];
+    if (!lepOpen(p, H)) add('no', 'lp4', 'Leppefisket er stengt. Det åpner ' + w[0] + ' og stenger 20. oktober kl. 20.', 'The wrasse fishery is closed. It opens on ' + w[1] + ' and closes on 20 October at 20:00.', R + ' § 4', U, true);
+    else if (lepHere(p)){ const left = typeof lepLeft === 'function' ? lepLeft() : LEP.q;
+      add('ok', 'lp3', 'Leppefisk: åpen gruppe, høyst ' + fmtC(LEP.q) + ' stk. i året (' + fmtC(left) + ' igjen), med leveringsavtale. Minstemål 11 cm, grønngylt 12 cm, berggylt 22–28 cm; annen fangst i teinene slippes ut. Høyst ' + mx + ' teiner her, røktes hver dag unntatt søndager og helligdager. Stenger 20. oktober kl. 20.',
+        'Wrasse: the open group, at most ' + fmtC(LEP.q) + ' a year (' + fmtC(left) + ' left), with a delivery agreement. Minimum size 11 cm, corkwing 12 cm, ballan 22–28 cm; anything else in the pots is let go. At most ' + mx + ' pots here, tended every day but Sundays and holidays. Closes on 20 October at 20:00.', R + ' §§ 3, 8, 9, 16 og 18', U); }
+  }
   if (sp === 'sjokreps' && (!gear || gear === 'teiner')){
     if (krepsAv(lokOfCell(p), H) > 0) add('ok', 'kr47', 'Sjøkreps: ingen kvote og ingen grense for antall teiner. Minstemål 13 cm fra pannehornet til halen; mindre kreps slippes ut. Teiner satt for sjøkreps skal ha rømmingshull lukket med bomullstråd (vedlegg 3c) og røktes minst hver sjuende dag.', 'Norway lobster: no quota and no limit on pots. Minimum size 13 cm from the rostrum to the tail; smaller ones are let go. Pots set for Norway lobster must have a release opening closed with cotton thread (annex 3c) and be tended at least every seventh day.', 'Høstingsforskriften §§ 18, 29 og 47', RU_HF);
+  }
+  // (steg 192, 03.12.2026) the anglerfish in nets, read on Lovdata 03.12.2026 (høstingsforskriften, FOR-2021-12-23-3910): § 19 b, nets for
+  // anglerfish at least 360 mm mesh (the monkfish net, NETTY.breiflabb); § 18, tended at least every fourth day; § 22, at most 150 nets
+  // north of 62° N for anglerfish and halibut together, 500 in a direct fishery (over half anglerfish in each catch and landing), also
+  // south of 62° N; § 39, no nets for anglerfish north of 62° N from 20 December to 20 May (the monkfish net is stopped in gearRules), and
+  // § 44 lets 5 % of a net catch be anglerfish then; § 47 nr. 2, 60 cm with nets. No quota and no participation rule was found (no
+  // J-melding about anglerfish). Shown where the notes have it in nets (breiflabbAv over the year), for nets or with no gear asked
+  if ((!gear || gear === 'garn') && (!sp || sp === 'breiflabb') && teineHere(BREIF_AV, p)){
+    if (brfClosed(p, H)) add('warn', 'bf39', 'Fredningstid for breiflabb: breiflabbgarn kan ikke settes nord for 62° N fra 20. desember til og med 20. mai. I andre garn kan inntil 5 % av fangsten være breiflabb.', 'The anglerfish\'s closed season: monkfish nets may not be set north of 62° N from 20 December to 20 May. In other nets up to 5 % of the catch may be anglerfish.', 'Høstingsforskriften §§ 39 og 44', RU_HF);
+    else add('ok', 'bf19', 'Breiflabb: ingen kvote. Garn for breiflabb skal ha minst 360 mm maskevidde og røktes minst hver fjerde dag; høyst 150 garn nord for 62° N, eller 500 når over halvparten av fangsten er breiflabb. Minstemål 60 cm med garn; mindre breiflabb slippes ut.', 'Anglerfish: no quota. Nets for anglerfish must have a mesh of at least 360 mm and be tended at least every fourth day; at most 150 nets north of 62° N, or 500 when over half the catch is anglerfish. Minimum size 60 cm with nets; smaller ones are let go.', 'Høstingsforskriften §§ 18, 19, 22, 39 og 47', RU_HF);
   }
   if ((sp === 'krabbe' || sp === 'taskekrabbe') && (!gear || gear === 'teiner')){
     // høstingsforskriften § 27 (H3a, read 06.11.2026): no vessel over 21.5 m with pots for king crab «eller annen krabbe» within 4 nm of the
@@ -555,7 +599,7 @@ const RU_SHORT = {lb28:['Lange og brosme over 28 m', 'Ling and tusk over 28 m'],
   oslog:['Bare håndredskap her', 'Hand gear only here'], lopp:['Verneområde', 'Protected area'], kv39:['Kveita er fredet', 'Halibut is protected'], kv40:['Forbudsområde for kveite', 'No-fishing area for halibut'],
   uer39:['Uer er ikke lov', 'Redfish not allowed'], f33:['Høyst 5 000 kroker', 'At most 5,000 hooks'], f33a:['Høyst 80 torskegarn', 'At most 80 cod nets'], j32by:['Bifangst høyst 20 %', 'Bycatch at most 20%'],
   lofot:['Felleshav: om bord 10–17', 'Common ground: aboard 10–17'], raet:['Raet: egne regler', 'Raet: own rules'], oslot:['Høyst 10 teiner', 'At most 10 pots'],
-  kr47:['Sjøkreps', 'Norway lobster'], kc2:['Kvoteområde for kongekrabbe', 'King crab quota area'], kc10:['Stengt for kongekrabbe', 'Closed to king crab'], kc5:['Fritt fiske: alt landes', 'Free fishing: land all'], tk47:['Taskekrabbe: minstemål', 'Brown crab: minimum size'],
+  kr47:['Sjøkreps', 'Norway lobster'], lp4:['Leppefisket er stengt', 'The wrasse fishery is closed'], lp3:['Leppefisk', 'Wrasse'], hu8:['Fredningstid for hummer', 'Lobster closed season'], hu10:['Hummer', 'Lobster'], hf1:['Fredningsområde for hummer: bare juksa', 'Lobster reserve: jig only'], hf2:['Fredningsområde for hummer: ingen teiner', 'Lobster reserve: no pots'], hf4:['Fredningsområde for hummer: ingen hummerteiner', 'Lobster reserve: no lobster pots'], kc2:['Kvoteområde for kongekrabbe', 'King crab quota area'], kc10:['Stengt for kongekrabbe', 'Closed to king crab'], kc5:['Fritt fiske: alt landes', 'Free fishing: land all'], tk47:['Taskekrabbe: minstemål', 'Brown crab: minimum size'],
   bk1000:['Over 1000 m: egen tillatelse', 'Over 1000 m: permit needed'], bk5o:['Blåkveite: direktefiske åpent', 'Greenland halibut: open'], bk5c:['Blåkveite: bare bifangst', 'Greenland halibut: bycatch only'],
   bkB:['Blåkveite: krever blad B', 'Greenland halibut: needs blad B'], bk7:['Blåkveite: bare bifangst over 28 m', 'Greenland halibut: bycatch only over 28 m'],
   f31h:['Andre arter enn torsk er lov', 'Species other than cod allowed'], f31a:['Andre arter enn torsk er lov', 'Species other than cod allowed'], f33b:['Ingen krokgrense nå', 'No hook limit now'],
@@ -576,7 +620,7 @@ function ruCtx(){ const b = S.boat; return {p:b.status === 'port' && typeof port
   sp:b.rig === 'teiner' ? potSp(undefined, undefined, b.pos) : S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}; }
 // the answer for your boat now, kept for 10 game minutes and 50 m
 let RU_NOW = null;
-function ruNow(){ const q = ruCtx(), k = [q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey()].join('|');
+function ruNow(){ const q = ruCtx(), k = [q.len, q.gear, q.sp, q.hand, q.hav, ruZlicKey(), bladB(), ruCapKey(), q.sp === 'hummer' && S.humReg ? S.humReg.nr + S.humReg.y : ''].join('|');   // (S4: the lobster's participant number once signed up)
   if (RU_NOW && RU_NOW.k === k && Math.abs(RU_NOW.t - S.t) < 10 && Math.hypot(RU_NOW.p.x - q.p.x, RU_NOW.p.y - q.p.y) < 0.05) return RU_NOW.r;
   const r = rulesAt(q); RU_NOW = {k, t:S.t, p:{x:q.p.x, y:q.p.y}, r}; return r; }
 const ruShort = it => it ? gL(...(RU_SHORT[it.k] || [it.no, it.en])) : '';
