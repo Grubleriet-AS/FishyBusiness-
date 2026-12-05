@@ -47,7 +47,7 @@ SAVES_TEXT = re.compile(r'kystfiske_v2|kystfiske_proto_v1|\bsave_(put|get)\d*\b|
 # the gates themselves and the server
 HOY_PATH = re.compile(r'^(supabase/|src/admin/|src/pwa/|src/data/cloud\.json$|src/js/errtrap\.js$|src/js/lib/|'
                       r'src/js/ui/10g-push\.js$|src/js/ui/06e-feedback\.js$|tests/_env\.py$|tests/run\.py$|tests/unit/run\.mjs$|'
-                      r'\.github/|\.claude/|CLAUDE\.md$|tools/(ci|autofix|release|feedback|plan|regresjon|server|saves)/|'
+                      r'\.github/|\.claude/|\.githooks/|CLAUDE\.md$|tools/(ci|autofix|release|feedback|plan|regresjon|server|saves)/|'
                       r'docs/systemer/tilbakemelding-og-admin\.md$)')
 LAV_PATH = re.compile(r'^(src/js/ui/|src/styles\.css$|tests/|docs/)')
 # text only: verified by the build and the screenshots, no red test first

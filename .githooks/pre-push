@@ -1,0 +1,31 @@
+#!/bin/sh
+# The push guard: no push from a clone, by a person or a session, ever creates, moves or deletes main on any remote. main moves
+# only by the «Slipp» workflow on GitHub (.github/workflows/slipp.yml), which pushes from the runner and never runs this.
+# A clone may guard more branches: each value of `git config --add vakt.nekt <branch>` (local, not in the repo). A clone that is not
+# meant to deploy sets the working branch there (a push to it rolls out to test.detstorebla.no and runs the migrations on the test
+# project); Jonas' sessions and the routines push to it by design, so the repo does not guard it for everyone. It reads
+# the refs git is about to update (stdin: <local ref> <local sha> <remote ref> <remote sha>), so it catches every way of naming
+# main (git push origin main, HEAD:main, refs/heads/main, a branch whose upstream is main, --mirror, --all, a delete) that the
+# wildcard deny list in .claude/settings.json cannot. Plain sh and git only, so no missing tool can let a push through.
+# Turned on by `git config core.hooksPath .githooks` (.claude/hooks/okt-start.sh sets it). tests/hooktest.py checks it.
+set -f   # branch names go through word splitting below; git forbids whitespace and glob characters in them
+remote="$1"
+refs=$(cat)
+guarded="main $(git config --get-all vakt.nekt 2>/dev/null)"
+blocked=''
+while read -r _ _ remote_ref _; do
+  for b in $guarded; do
+    if [ "$remote_ref" = "refs/heads/$b" ]; then blocked=$b; break 2; fi
+  done
+done <<EOF
+$refs
+EOF
+if [ -n "$blocked" ]; then
+  echo "Push-vakten (.githooks/pre-push): pushen til ${remote:-remoten} rører $blocked, og den er nektet i denne klonen." >&2
+  echo "main flyttes bare av workflowen «Slipp»; grenene i git config vakt.nekt pushes ikke herfra. Push til en egen gren." >&2
+  exit 1
+fi
+# core.hooksPath turns off .git/hooks: a local pre-push there still runs, after this one, with the same refs
+common=$(git rev-parse --git-common-dir 2>/dev/null)
+if [ -n "$common" ] && [ -x "$common/hooks/pre-push" ]; then printf '%s\n' "$refs" | "$common/hooks/pre-push" "$@"; exit $?; fi
+exit 0

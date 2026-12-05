@@ -7596,3 +7596,5 @@
 2026-12-05 11:14	fix/fiskeguide-omrade	794ad9ad+	unittest	OK	177	3d	alene	
 2026-12-05 11:15	fix/fiskeguide-omrade	794ad9ad+	heattest	OK	100	3d	alene	
 2026-12-05 11:18	fix/fiskeguide-omrade	794ad9ad+	docktest	OK	54	lite	alene	
+2026-12-04 22:35	vakt/aldri-main	794ad9ad+	hooktest	OK	1	lite	alene	
+2026-12-04 22:44	vakt/aldri-main	658da29c+	hooktest	OK	1	lite	alene	
