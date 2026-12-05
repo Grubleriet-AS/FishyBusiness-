@@ -3358,12 +3358,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1985 linjer)
+## `src/js/ui/phone/07-patch.js` (1987 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1973 `patch()`
+  - 1975 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3892,7 +3892,7 @@ actions
 - **850** the top bar
 - **869** open and close
 
-## `src/js/ui/09c-naust3d.js` (304 linjer)
+## `src/js/ui/09c-naust3d.js` (308 linjer)
 
 ---------- Father's naust in 3D: the trophy wall with the biggest fish of each species (Jonas 09.10.2026) ----------
 
@@ -3983,14 +3983,14 @@ THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
 
 - **1** THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
 
-## `src/js/ui/10e-sound.js` (396 linjer)
+## `src/js/ui/10e-sound.js` (403 linjer)
 
 SOUND (the user's wish 03.10.2026)
 
 - **1** SOUND (the user's wish 03.10.2026)
 - **85** inside Father's naust (Jonas 09.10.2026: «Kjør på med lyd i naustet»; ui/09c-naust3d.js)
 - **144** the music (Jonas 05.10.2026: «rolig ambient instrumentaler som svak stemning i bakgrunnen. Må kunne skrus av i innstillinger»)
-- **312** the whistle and the bell (Ø11.2; sjøveisreglene FOR-1975-12-01-5 rules 32-35 and vedlegg III, read 06.11.2026)
+- **319** the whistle and the bell (Ø11.2; sjøveisreglene FOR-1975-12-01-5 rules 32-35 and vedlegg III, read 06.11.2026)
 
 ## `src/js/ui/10e-wake.js` (25 linjer)
 
@@ -4277,17 +4277,17 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** tuting and the six phrases at sea (Jonas 09.10.2026; supabase/migrations/20261009240000_hails.sql)
 
-## `src/js/ui/10o-ptow.js` (174 linjer)
+## `src/js/ui/10o-ptow.js` (176 linjer)
 
 ---------- towing between players (Jonas 09.10.2026; supabase/migrations/20261009260000_tows.sql) ----------
 
 - **1** towing between players (Jonas 09.10.2026; supabase/migrations/20261009260000_tows.sql)
-  - 15 `ptowTowing()`
-  - 17 `ptowStep()`
-- **32** the one who needs help
-- **71** the helper
-- **115** the polling
-- **129** the chart: the asks near, and the card
+  - 17 `ptowTowing()`
+  - 19 `ptowStep()`
+- **34** the one who needs help
+- **73** the helper
+- **117** the polling
+- **131** the chart: the asks near, and the card
 
 ## `src/js/ui/10p-install.js` (172 linjer)
 
