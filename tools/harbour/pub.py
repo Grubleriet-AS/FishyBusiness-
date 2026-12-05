@@ -39,6 +39,7 @@ BOARD = (5.97, 3.35, 4.65, 1.05, 1.85)            # the notice board on the righ
 CHALK = (-5.97, 6.15, 7.25, 1.1, 1.85)            # the quiz chalkboard on the left wall
 FIRE = (-6.0, 3.3, 5.1)                           # the fireplace on the left wall: x, y0, y1
 T_CREW, T_LAG, T_CARD = (-3.3, 2.5), (0.7, 1.7), (3.7, 2.9)
+CARD_CHAIRS = (0.3, math.pi / 2 + 0.3, math.pi + 0.3, -math.pi / 2 + 0.3)   # Alf, the player, Kåre, Ottar (ui/09b-pub.js PKC.ch)
 SIGN = (-1.6, 0.8, 7.97, 2.38, 2.72)              # the name board over the back bar: x0, x1, y, z0, z1
 WIN_F = [(-5.0, -3.75), (-2.25, -1.0), (0.5, 1.75)]; DOOR = (3.5, 4.5); WZ = (1.0, 2.25)
 WIN_R = [(1.25, 2.5)]; WIN_L = [(0.75, 2.0)]
@@ -347,7 +348,8 @@ def tables(A):
     for k in range(4):
         a = k * math.pi / 2 + math.pi / 4; chair(A, T_CREW[0] + 0.78 * math.cos(a), T_CREW[1] + 0.78 * math.sin(a), a + math.pi / 2)
     table_round(A, *T_CARD, r=0.45)
-    for a in (0.3, math.pi + 0.3, math.pi / 2 + 0.3):
+    # (four chairs since Puben 2 P4, steg 196; Jonas 04.12.2026: «Kortbordet må ha 4 stoler»: the fourth at -π/2 + 0.3, towards the front wall)
+    for a in CARD_CHAIRS:
         chair(A, T_CARD[0] + 0.72 * math.cos(a), T_CARD[1] + 0.72 * math.sin(a), a + math.pi / 2)
     # the fiskarlag's long table with benches and its pennant on a little stand
     x, y = T_LAG
@@ -360,13 +362,12 @@ def tables(A):
     A.poly([(x, y, 1.1), (x, y, 0.92), (x + 0.3, y, 1.01)], C['pennant'], (0, -1, 0)); A.poly([(x, y + 0.002, 1.1), (x, y + 0.002, 0.92), (x + 0.3, y + 0.002, 1.01)], C['pennant'], (0, 1, 0))
     A.poly([(x + 0.02, y - 0.002, 1.04), (x + 0.02, y - 0.002, 0.98), (x + 0.16, y - 0.002, 1.01)], C['pennant2'], (0, -1, 0))
     # things on the tables: beers, the cards
-    for gx, gy in ((-0.2, 0.15), (0.18, 0.2), (0.05, -0.25)): glass_of_beer(A, T_CREW[0] + gx, T_CREW[1] + gy, 0.74)
-    for gx, gy in ((-0.15, 0.1), (0.2, -0.1)): glass_of_beer(A, T_CARD[0] + gx, T_CARD[1] + gy, 0.74)
+    for (gx, gy, gz, full) in GLASSES[3:8]: glass_of_beer(A, gx, gy, gz, full)
     for k in range(9):
         cx = T_CARD[0] + rr.uniform(-0.18, 0.18); cy = T_CARD[1] + rr.uniform(-0.15, 0.15); a = rr.uniform(0, math.pi)
         c, s = math.cos(a) * 0.045, math.sin(a) * 0.045
         A.poly([(cx - c + s * 0.7, cy - s - c * 0.7, 0.742 + k * 0.0005), (cx + c + s * 0.7, cy + s - c * 0.7, 0.742 + k * 0.0005), (cx + c - s * 0.7, cy + s + c * 0.7, 0.742 + k * 0.0005), (cx - c - s * 0.7, cy - s + c * 0.7, 0.742 + k * 0.0005)], C['card'], (0, 0, 1))
-    for gx in (-0.5, 0.4): glass_of_beer(A, x + gx, y + 0.15, 0.75)
+    for (gx, gy, gz, full) in GLASSES[8:]: glass_of_beer(A, gx, gy, gz, full)
 
 
 # ---------- the fireplace, the lamps and the things on the walls ----------
@@ -555,61 +556,62 @@ def wheel():
     return A.done(40)
 
 
-# ---------- the people ----------
-def person(P, x, y, h, top, legs, hat='beanie', seat=None, foot=0.0, arms=None, reach=None):
-    """a figure from the worker's parts (arbeider.py): standing, or seated with the hips at seat + 0.1; arms {side: hand point in the
-    figure's own frame (x right, y forward, z up from the floor)}; h turns it (0 = facing +y)"""
-    out = []; R = mathutils.Matrix.Rotation(h, 4, 'Z'); T = mathutils.Matrix.Translation((x, y, 0))
-    hip = WK.HIP if seat is None else seat + 0.1; dz = hip - WK.HIP; TT = T @ mathutils.Matrix.Translation((0, 0, dz))
-    def cp(nm):
-        o = P[nm].copy(); o.data = P[nm].data.copy(); link(o); o.hide_render = False; out.append(o)
-        for i, m in enumerate(o.data.materials):
-            if m and m.name == 'suit': o.data.materials[i] = top
-            elif m and m.name == 'trousers': o.data.materials[i] = legs
-        return o
-    def put(o, M): o.matrix_world = M
-    put(cp('sweater'), TT @ R); put(cp('head'), TT @ R)
-    if hat: put(cp(hat), TT @ R)
-    else:
-        # short hair: the knitted cap's shape in the hair's colour, pushed down a little
-        o = cp('beanie'); o.data.materials.clear(); o.data.materials.append(WK.C['hair']); Z = mathutils.Matrix.Translation((0, 0, 1.797)); put(o, TT @ R @ mathutils.Matrix.Translation((0, -0.008, 0.004)) @ Z @ mathutils.Matrix.Diagonal((1.04, 1.05, 0.68, 1)) @ Z.inverted())
-    def seg(nm, a, b):
-        a = V(a); b = V(b); d = b - a; L = d.length; q = V((0, 0, 1)).rotation_difference(d.normalized())
-        put(cp(nm), T @ R @ mathutils.Matrix.Translation(a) @ q.to_matrix().to_4x4() @ mathutils.Matrix.Diagonal((1, 1, L, 1)))
-    for s in (-1, 1):
-        hp = (s * 0.11, 0, hip)
-        if seat is None: knee = (s * 0.115, 0.03, 0.50); ft = (s * 0.12, 0.0, 0.08); bt = (s * 0.12, 0, 0)
-        else: knee = (s * 0.13, 0.44, hip + 0.03); ft = (s * 0.14, 0.40 if foot else 0.5, foot + 0.08); bt = (ft[0], ft[1], foot)
-        seg('thigh', hp, knee); seg('shin', knee, ft)
-        put(cp('boot'), T @ R @ mathutils.Matrix.Translation(bt))
-        sh = (s * WK.SHO[0], 0, WK.SHO[1] + dz); hd = arms[s] if arms and s in arms else (s * 0.26, 0.02 if seat is None else 0.18, 0.82 + dz)
-        el = ((sh[0] + hd[0]) / 2 + s * 0.04, (sh[1] + hd[1]) / 2 - 0.05, (sh[2] + hd[2]) / 2 - 0.06)
-        seg('uarm', sh, el); seg('farm', el, hd)
-        d = (V(hd) - V(el)).normalized(); seg('hand', hd, tuple(V(hd) + d))
+# ---------- the people: their places, and the shadows they cast (Puben 2 P1, steg 193) ----------
+# Since 03.12.2026 the people are not baked into the room: the game draws them as Folk 2 figures in the pub's own canvas
+# (ui/09b-pub.js, docs/planer/puben-2.md P1), and their places go to it in the anchors ('folk'). What stays in the bake is the soft dark
+# patch each casts on the floor, the stool, the bench and the bar, so the figures do not float: a few boxes the size of a body at each
+# place, seen by the shadow rays only (not by the camera, nor by the bounced light). The bodies from arbeider.py are no longer built
+# (they had changed since the last bake: the bartender's head came out broken).
+# Each: who, x, y (pub.py's frame), h (turns it; 0 = facing +y), the seat's height (None: standing), the feet's height, the hands
+# {side: (x right, y forward, z up from the floor) in the figure's own frame}, the hat. The same places and hands as the baked figures had,
+# except: the second regular's right hand held nothing up at 1.38 m; the regulars' right hands and the third at the crew's table's left
+# lay over their beers (the flat hand reaches further than the old figures' fist); the card players' left hands were 9 cm over the table.
+# tests/pubfolk2.py holds them on the bar or a table and out of the beers (anchors 'tops', 'glasses').
+def _folk():
+    out = [('bartender', -0.15, 7.0, math.pi, None, 0.0, {-1: (-0.28, 0.42, BT + 0.02), 1: (0.3, 0.38, BT + 0.02)}, None),
+           ('regular1', -2.4, BF - 0.42, 0.12, 0.81, 0.22, {-1: (-0.16, 0.5, BT + 0.03), 1: (0.30, 0.40, BT + 0.03)}, 'beanie'),
+           ('regular2', 1.6, BF - 0.42, -0.25, 0.81, 0.22, {-1: (-0.18, 0.48, BT + 0.03), 1: (0.22, 0.42, BT + 0.03)}, 'skippercap')]
+    for k, (a, hat) in enumerate(((math.pi / 4, 'beanie'), (math.pi * 3 / 4, None), (math.pi * 7 / 4, 'beanie'))):
+        out.append(('crew%d' % k, T_CREW[0] + 0.78 * math.cos(a), T_CREW[1] + 0.78 * math.sin(a), a + math.pi / 2, 0.47, 0.0, {-1: (-0.26, 0.38, 0.77) if k == 2 else (-0.16, 0.42, 0.77), 1: (0.17, 0.4, 0.77)}, hat))
+    # (Ottar's right hand closer in: at 0.15 out it lay in the beer between him and Alf, pubfolk2 05.12.2026)
+    for k, (a, hat, rh) in enumerate(((0.3, 'beanie', (0.15, 0.4, 0.77)), (math.pi + 0.3, None, (0.15, 0.4, 0.77)), (-math.pi / 2 + 0.3, 'skippercap', (0.08, 0.34, 0.77)))):
+        out.append(('cards%d' % k, T_CARD[0] + 0.72 * math.cos(a), T_CARD[1] + 0.72 * math.sin(a), a + math.pi / 2, 0.47, 0.0, {-1: (-0.12, 0.36, 0.77), 1: rh}, hat))
     return out
+FOLK = _folk()
+# the beers in the room, one list for the bake and for the game (anchors 'glasses': the hands are kept out of them): x, y, z (the
+# surface it stands on), how full. On the bar the player's own and the two regulars'; three on the crew's table, two at cards, two on
+# the fiskarlag's table
+GLASSES = [(EYE[0] + 0.05, BF + 0.16, BT, 0.85), (-2.3, BF + 0.12, BT, 0.5), (1.75, BF + 0.1, BT, 0.7)] + \
+    [(T_CREW[0] + gx, T_CREW[1] + gy, 0.74, 0.85) for gx, gy in ((-0.2, 0.15), (0.18, 0.2), (0.05, -0.25))] + \
+    [(T_CARD[0] + gx, T_CARD[1] + gy, 0.74, 0.85) for gx, gy in ((-0.15, 0.1), (0.2, -0.1))] + \
+    [(T_LAG[0] + gx, T_LAG[1] + 0.15, 0.75, 0.85) for gx in (-0.5, 0.4)]
+TOPS = {'bar': BT, 'round': 0.74, 'lag': 0.75}     # the surfaces the hands rest on (bar(), table_round(), tables())
 
-def people():
-    P = WK.build_all()
-    for o in P.values(): o.hide_render = True; o.hide_viewport = True
-    KIT = [((0.12, 0.17, 0.30), (0.14, 0.15, 0.18)), ((0.45, 0.12, 0.10), (0.18, 0.20, 0.26)), ((0.42, 0.42, 0.40), (0.12, 0.13, 0.16)), ((0.18, 0.32, 0.22), (0.20, 0.17, 0.14)),
-           ((0.55, 0.50, 0.42), (0.13, 0.14, 0.17)), ((0.10, 0.10, 0.12), (0.22, 0.22, 0.24)), ((0.70, 0.62, 0.48), (0.16, 0.16, 0.20))]
-    M = [(mat('top%d' % i, t, 0.08), mat('legs%d' % i, l, 0.15)) for i, (t, l) in enumerate(KIT)]
-    shirt = mat('bartender_shirt', (0.20, 0.27, 0.36), 0.15); apron = mat('apron', (0.10, 0.10, 0.11), 0.2)
-    objs = []
-    # the bartender behind the bar, facing the player, his hands on the counter
-    objs += person(P, -0.15, 7.0, math.pi, shirt, apron, hat=None, arms={-1: (-0.28, 0.42, BT + 0.02), 1: (0.3, 0.38, BT + 0.02)})
-    # two regulars on the stools, one with his beer up
-    objs += person(P, -2.4, BF - 0.42, 0.12, *M[0], hat='beanie', seat=0.81, foot=0.22, arms={-1: (-0.16, 0.5, BT + 0.03), 1: (0.16, 0.42, BT + 0.03)})
-    objs += person(P, 1.6, BF - 0.42, -0.25, *M[1], hat='skippercap', seat=0.81, foot=0.22, arms={-1: (-0.18, 0.48, BT + 0.03), 1: (0.14, 0.3, 1.38)})
-    # the crew looking for a berth at the round table
-    for k, (a, mi, hat) in enumerate(((math.pi / 4, 2, 'beanie'), (math.pi * 3 / 4, 3, None), (math.pi * 7 / 4, 4, 'beanie'))):
-        cx = T_CREW[0] + 0.78 * math.cos(a); cy = T_CREW[1] + 0.78 * math.sin(a); h = a + math.pi / 2
-        objs += person(P, cx - 0.0 * math.cos(a), cy, h, *M[mi], hat=hat, seat=0.47, arms={-1: (-0.16, 0.42, 0.77), 1: (0.17, 0.4, 0.77)})
-    # two at cards
-    for a, mi in ((0.3, 5), (math.pi + 0.3, 6)):
-        cx = T_CARD[0] + 0.72 * math.cos(a); cy = T_CARD[1] + 0.72 * math.sin(a)
-        objs += person(P, cx, cy, a + math.pi / 2, *M[mi], hat='beanie' if mi == 5 else None, seat=0.47, arms={-1: (-0.12, 0.36, 0.86), 1: (0.15, 0.4, 0.77)})
-    return objs
+def _box(name, M, x0, x1, y0, y1, z0, z1):
+    v = [M @ V((x, y, z)) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
+    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    me = bpy.data.meshes.new(name); me.from_pydata([tuple(q) for q in v], [], f); me.update()
+    return link(bpy.data.objects.new(name, me))
+
+def shadow_bodies():
+    """a body of boxes at each place, standing or seated, seen only by the shadow rays: the soft patch under the figure in the bake"""
+    out = []
+    for (who, x, y, h, seat, foot, hands, hat) in FOLK:
+        M = mathutils.Matrix.Translation((x, y, 0)) @ mathutils.Matrix.Rotation(h, 4, 'Z'); B = []
+        if seat is None:
+            B += [(-0.17, 0.17, -0.1, 0.1, 0.05, 0.92), (-0.21, 0.21, -0.13, 0.12, 0.92, 1.48), (-0.1, 0.1, -0.11, 0.1, 1.48, 1.76)]
+        else:
+            hip = seat + 0.1
+            B += [(-0.19, 0.19, -0.16, 0.08, seat, hip + 0.55), (-0.1, 0.1, -0.12, 0.09, hip + 0.55, hip + 0.83),
+                  (-0.2, 0.2, -0.02, 0.44, seat + 0.02, hip + 0.06), (-0.19, 0.19, 0.34, 0.5, foot, hip)]
+        # the forearms out to the hands, a slab under them
+        for s in (-1, 1):
+            hx, hy, hz = hands[s]; B.append((min(hx, s * 0.2) - 0.05, max(hx, s * 0.2) + 0.05, 0.05, hy, hz - 0.05, hz + 0.04))
+        for k, b in enumerate(B):
+            o = _box('shadow_%s_%d' % (who, k), M, *b)
+            o.visible_camera = False; o.visible_diffuse = False; o.visible_glossy = False; o.visible_transmission = False; o.visible_volume_scatter = False; o.visible_shadow = True
+            out.append(o)
+    return out
 
 
 # ---------- outside the windows: the harbour at dusk ----------
@@ -641,10 +643,9 @@ def build():
     for x in (-2.4, -1.2, 0.0, 1.6):
         stool(A, x, BF - 0.42)
     tables(A); fireplace(A); lamps(A); walls_dressing(A); wheel_board(A); outside(A)
-    glass_of_beer(A, EYE[0] + 0.05, BF + 0.16, BT)        # the player's own beer
-    glass_of_beer(A, -2.3, BF + 0.12, BT, 0.5); glass_of_beer(A, 1.75, BF + 0.1, BT, 0.7)
+    for (gx, gy, gz, full) in GLASSES[:3]: glass_of_beer(A, gx, gy, gz, full)   # the player's own beer, and the two regulars'
     room = A.done(40); glass = Gl.done(40)
-    figs = people()
+    figs = shadow_bodies()
     return room, glass, figs
 
 def lights():
@@ -772,7 +773,9 @@ def baked_arrays(o, xf_p, xf_n, expo, fire=True, shift=(0, 0, 0)):
 def exposure(o):
     B = o.data.color_attributes['BAKE']; L = sorted(lum(d.color) for d in B.data)
     p = L[int(len(L) * 0.9)]
-    return float(os.environ.get('PUB_EXPO_K', '0.55')) / max(p, 1e-4)
+    # (1.2 since the people left the bake, 03.12.2026: their dark corners were 47 % of the room's and held the 90th percentile down;
+    # 0.55 before. Chosen so the floor, the bar and the walls far from the people come out as bright as in the bake before)
+    return float(os.environ.get('PUB_EXPO_K', '1.2')) / max(p, 1e-4)
 
 def G(p): return [round(v, 3) for v in to_game(p)]
 
@@ -787,7 +790,15 @@ def anchors():
             'spots': [['wheel', G(WC), WR + 0.1], ['bartender', G((-0.15, 7.0, 1.45)), 0.42], ['board', G((bx, (by0 + by1) / 2, (bz0 + bz1) / 2)), 0.7],
                       ['crew', G((T_CREW[0], T_CREW[1], 0.95)), 1.0], ['lag', G((T_LAG[0], T_LAG[1], 0.9)), 1.0], ['quiz', G((cx, (cy0 + cy1) / 2, (cz0 + cz1) / 2)), 0.6],
                       ['cards', G((T_CARD[0], T_CARD[1], 0.95)), 0.9], ['door', G(((DOOR[0] + DOOR[1]) / 2, Y0, 1.1)), 0.7], ['fire', G((FIRE[0] + 0.4, (FIRE[1] + FIRE[2]) / 2, 0.5)), 0.6]],
-            'fire': G((FIRE[0] + 0.4, (FIRE[1] + FIRE[2]) / 2, 0.4))}
+            'fire': G((FIRE[0] + 0.4, (FIRE[1] + FIRE[2]) / 2, 0.4)),
+            # the people the game draws (ui/09b-pub.js): where each stands or sits, in the game's frame; h as pub.py's (0 = facing the
+            # game's -z); the hands in the figure's own frame (x right, y up from the floor, z back), metres
+            'folk': [{'id': who, 'p': G((x, y, 0)), 'h': round(h, 4), 'seat': seat, 'foot': foot, 'hat': hat,
+                      'hands': [[round(hands[s_][0], 3), round(hands[s_][2], 3), round(-hands[s_][1], 3)] for s_ in (-1, 1)]} for (who, x, y, h, seat, foot, hands, hat) in FOLK],
+            # the beers (GLASSES) as [x, y of the surface, z, radius, height] and the surfaces' heights (TOPS), in the game's frame
+            'glasses': [G((gx, gy, gz)) + [0.04, 0.15] for (gx, gy, gz, full) in GLASSES], 'tops': TOPS,
+            # the lamps of the bake (lights()): [x, y, z, watts] in the game's frame, the fire last
+            'lamps': [G(q) + [70] for q in LAMPS] + [G(q) + [55] for q in TABLE_LAMPS] + [G(q) + [22] for q in SCONCES] + [G((FIRE[0] + 0.45, (FIRE[1] + FIRE[2]) / 2, 0.35)) + [160]]}
 
 
 SHOTS = [('bar', EYE, (EYE[0], EYE[1] + 3, EYE[2] - 0.15), 24), ('wheel', EYE, (WC[0], WC[1], WC[2]), 26), ('room', EYE, (EYE[0] - 1.0, 0.0, 1.1), 20),
@@ -834,8 +845,8 @@ def main():
     if 'look' in sys.argv or 'fast' not in sys.argv:
         renders('pub')
         if 'look' in sys.argv: return
-    # one object for the room with its people; the wheel on its own
-    room = join([room] + figs, 'ROOM'); white_tint(room)
+    # the room alone (the people's shadow bodies stay beside it for the bake and are not exported); the wheel on its own
+    room.name = 'ROOM'; room.data.name = 'ROOM'
     glass.hide_render = False
     sm = int(os.environ.get('PUB_SAMPLES', '160'))
     emissions(True); bake(room, 'BAKE', sm); bake(wh, 'BAKE', sm // 2)

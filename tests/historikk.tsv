@@ -7217,6 +7217,55 @@
 2026-12-03 05:19	ccr-85220637-dlec2d	cc80ded2+	admintest	OK	16	lite	alene	
 2026-12-03 05:20	ccr-85220637-dlec2d	cc80ded2+	pubfolk	FEIL	117	3d	alene	avsluttet med kode 1
 2026-12-03 05:23	ccr-85220637-dlec2d	cc80ded2+	pubfolk	OK	123	3d	alene	
+2026-12-03 08:40	ccr-013bxxirf-193	3391176	fasittest	OK	41	lite	samtidig	
+2026-12-03 08:41	ccr-013bxxirf-193	3391176	docktest	OK	63	lite	samtidig	
+2026-12-03 08:42	ccr-013bxxirf-193	136d60d	pubtest	OK	56	3d	alene	
+2026-12-03 08:43	ccr-013bxxirf-193	136d60d	pubfolk	OK	102	3d	alene	
+2026-12-03 08:44	ccr-013bxxirf-193	136d60d	pubfolk2	OK	58	3d	alene	
+2026-12-03 08:57	ccr-013bxxirf-193	5e93b88	pubtest	OK	57	3d	alene	
+2026-12-03 08:59	ccr-013bxxirf-193	5e93b88	pubfolk	OK	97	3d	alene	
+2026-12-03 13:17	ccr-013bxxirf-194	b240a35	pokertest	OK	14	lite	alene	
+2026-12-03 13:18	ccr-013bxxirf-194	b240a35	pubtest	OK	55	3d	alene	
+2026-12-03 13:20	ccr-013bxxirf-194	bdf3752	pokertest	OK	14	lite	alene	
+2026-12-03 13:21	ccr-013bxxirf-194	1677fff	pubtest	OK	56	3d	alene	
+2026-12-03 13:23	ccr-013bxxirf-194	3671794	pubfolk2	OK	71	3d	alene	
+2026-12-03 13:28	ccr-013bxxirf-194	19e5d27+	pokertest	OK	14	lite	alene	
+2026-12-04 00:31	ccr-013bxxirf-194	d4e3ae7	cloudtest	OK	29	lite	samtidig	
+2026-12-04 00:31	ccr-013bxxirf-194	d4e3ae7	pokertest	OK	16	lite	samtidig	
+2026-12-04 00:56	ccr-013bxxirf-195	7decf69+	pubmidt	FEIL	0	3d	alene	avsluttet med kode 1
+2026-12-04 00:58	ccr-013bxxirf-195	7decf69+	pubmidt	OK	73	3d	alene	
+2026-12-04 00:58	ccr-013bxxirf-195	7decf69+	sqltest	OK	68	lite	alene	
+2026-12-04 01:01	ccr-013bxxirf-195	7decf69+	pubmidt	FEIL	71	3d	alene	FEIL quizen: en time før står det på tavla og i panelet når den går {'ph': 'pre', 'title': 'LIVE-QUIZ', 'lines': ['Fredag kl. 20:00', 'om 9:51', 'Alle i puben e
+2026-12-04 01:05	ccr-013bxxirf-195	7decf69+	pubmidt	OK	70	3d	alene	
+2026-12-04 01:05	ccr-013bxxirf-195	7decf69+	pokertest	OK	14	lite	alene	
+2026-12-04 01:06	ccr-013bxxirf-195	7decf69+	pubtest	OK	53	3d	alene	
+2026-12-04 01:08	ccr-013bxxirf-195	7decf69+	pubfolk	OK	94	3d	alene	
+2026-12-04 01:18	ccr-013bxxirf-195	ca0aee5+	pubmidt	OK	71	3d	alene	
+2026-12-04 01:19	ccr-013bxxirf-195	ca0aee5+	pokertest	OK	13	lite	alene	
+2026-12-04 01:20	ccr-013bxxirf-195	ca0aee5+	pubtest	OK	51	3d	alene	
+2026-12-05 08:59	ccr-013bxxirf-196	f3e1e41+	pokertest	OK	19	lite	alene	
+2026-12-05 09:03	ccr-013bxxirf-196	f3e1e41+	pokertest	FEIL	148	lite	alene	FEIL alone at the table she holds her chair (pk_here, the device and the room); someone wants to play, the hand is played out, the sitting settled as before (po
+2026-12-05 09:03	ccr-013bxxirf-196	f3e1e41+	pokertest	FEIL	26	lite	alene	FEIL alone at the table she holds her chair (pk_here, the device and the room); someone wants to play, the hand is played out, the sitting settled as before (po
+2026-12-05 09:04	ccr-013bxxirf-196	f3e1e41+	pokertest	FEIL	26	lite	alene	FEIL a seat at the players' table is taken up again when the table opens; stood up by the server, she is told and the table closes {"a5": true, "r5": {"srv": fa
+2026-12-05 09:05	ccr-013bxxirf-196	f3e1e41+	pokertest	OK	26	lite	alene	
+2026-12-05 09:05	ccr-013bxxirf-196	f3e1e41+	pokertest	FEIL	17	lite	alene	avsluttet med kode 1
+2026-12-05 09:08	ccr-013bxxirf-196	c7be1dc+	pubfolk2	FEIL	99	3d	alene	FEIL no hand in a beer on the bar or a table {"cards2 R": [2.5, 8, [3.9, 0.74, -2.8]]}
+2026-12-05 09:09	ccr-013bxxirf-196	c7be1dc+	pubtest	OK	67	3d	alene	
+2026-12-05 09:11	ccr-013bxxirf-196	c7be1dc+	pubfolk	OK	117	3d	alene	
+2026-12-05 09:14	ccr-013bxxirf-196	c7be1dc+	pubfolk2	OK	96	3d	alene	
+2026-12-05 09:16	ccr-013bxxirf-196	c7be1dc+	pubfolk2	FEIL	98	3d	alene	FEIL at the table alone: Alf, Kåre and Ottar in their chairs (Ottar in the fourth), the hands of four on the table, the eye in her chair {"figs": [["cards0", 4.
+2026-12-05 09:25	ccr-013bxxirf-196	5c49f6f+	pubfolk2	FEIL	97	3d	alene	FEIL at the players' table: the player in Alf's chair and Alf gone, Ottar moved to Kåre's chair and Kåre gone, she in Ottar's chair, three hands and the board, 
+2026-12-05 09:27	ccr-013bxxirf-196	5c49f6f+	pubfolk2	OK	98	3d	alene	
+2026-12-05 09:31	ccr-013bxxirf-196	7d9f089	sqltest	FEIL	144	lite	samtidig	FEIL Puben 2 P4: en million dumpet fra én konto til en annen: 950 000 uvanlig, og økningen merkes {'dump': '1005000:950000', 'dumpF': [['cash'], ''], 'flows': '
+2026-12-05 09:31	ccr-013bxxirf-196	7d9f089	pokertest	OK	27	lite	samtidig	
+2026-12-05 09:31	ccr-013bxxirf-196	7d9f089	fasittest	OK	46	lite	samtidig	
+2026-12-05 09:32	ccr-013bxxirf-196	7d9f089	pubtest	OK	65	3d	alene	
+2026-12-05 09:34	ccr-013bxxirf-196	7d9f089	pubfolk	OK	117	3d	alene	
+2026-12-05 09:35	ccr-013bxxirf-196	7d9f089	pubmidt	OK	89	3d	alene	
+2026-12-05 09:39	ccr-013bxxirf-196	7d9f089+	sqltest	OK	141	lite	alene	
+2026-12-05 09:59	ccr-013bxxirf-196	7d33de4+	pokertest	OK	31	lite	alene	
+2026-12-05 10:00	ccr-013bxxirf-196	7d33de4+	pokertest	FEIL	31	lite	alene	FEIL one alone at his own table: she sits down at the players' table (so he is asked); a guest sees him, is told to sign in and plays at her own {"t6": "Alf, Kå
+2026-12-05 10:02	ccr-013bxxirf-196	7d33de4+	sqltest	OK	145	lite	alene	
 2026-12-03 05:00	ccr-5e1ba2f4-pusvyd	d25dd6f2+	rulestest	OK	5	lite	samtidig	
 2026-12-03 05:00	ccr-5e1ba2f4-pusvyd	d25dd6f2+	sonetest	OK	8	lite	samtidig	
 2026-12-03 05:00	ccr-5e1ba2f4-pusvyd	d25dd6f2+	trip2	OK	11	lite	samtidig	
