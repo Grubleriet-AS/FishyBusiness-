@@ -38,6 +38,20 @@ export default function (t){
   full(); t.eq(tiHere(S.boat.pos, S.t / 60), [], 'tiHere: husket samme spillminutt');
   S.t++; t.eq(tiHere(S.boat.pos, S.t / 60), ['torsk'], 'tiHere: neste minutt leses kvoten på nytt');
 
+  // (the spot check 05.12.2026 at Kristiansand: inside the baseline east of Lindesnes the cod is free; a catch not taken yet is counted in
+  // the zone where it would be taken, as bycAdd does, so the place is not said to be on purpose, and the catch there is not marked either)
+  { const ruByc0 = K.get('ruByc'); K.set('ruByc', () => 'sorfri');
+    S = mk(); sea({torsk:10}); full();
+    t.eq([tiHere(S.boat.pos, S.t / 60), K.setIntent(S.boat.pos, S.t / 60, 'garn')], [[], []], 'sonen uten torskekvote (øst for Lindesnes): tiHere og setIntent sier ikke tilsiktet');
+    t.eq(S.boat.byc, undefined, 'og tellingen i sonen er som før (ingen byc lagt igjen)');
+    S.boat.status = 'fishing'; S.fsess = {x:500, y:300, t0:S.t, kg:0}; addCatch('torsk', 5, null, true, {how:'juksa'});
+    t.eq(S.hold.filter(x => x.ti).length, 0, 'og fangsten der merkes ikke');
+    K.set('ruByc', ruByc0); K.set('BYC_AT', null); }   // (bycHere keeps the zone ten minutes)
+  // (the spot check at Bodø: the count from a catch in the south, left with the hold empty after the landing, freed the cod in the north)
+  S = mk(); sea({torsk:10}); full(); S.boat.byc = {sorfri:{kg:500, cod:500}};
+  t.eq(tiHere(S.boat.pos, S.t / 60), ['torsk'], 'tom last: tellingen fra en fangst i sør før leveringen teller ikke');
+  t.eq(S.boat.byc, {sorfri:{kg:500, cod:500}}, 'og den står som den var (bycAdd tar den ved neste fangst)');
+
   // ---- the jig: said once a spell on the place, as the first catch taken on purpose comes aboard
   S = mk(); sea({torsk:10}); full(); S.boat.status = 'fishing'; S.fsess = {x:500, y:300, t0:S.t, kg:0};
   addCatch('torsk', 5, null, true, {how:'juksa'}); S.t++; addCatch('torsk', 5, null, true, {how:'juksa'});

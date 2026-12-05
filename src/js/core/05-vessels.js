@@ -1308,11 +1308,22 @@ function tiMain(p, H){
   return out;
 }
 // the quota for sp is full: kg more of it in the hold, and landConf would confiscate some of the species if she landed now
-function tiFull(sp, kg, H){
-  const lot = {sp, kg:Math.max(1, kg || 0), cls:SPECIES[sp].ref, n:1, fresh:100, bled:true, iced:false, hr:Math.floor(H), gut:false, hook:true};
+// at (a catch not taken yet: {p, gear}): it is counted in the zone where it would be taken, as bycAdd counts a catch that comes aboard
+// (steg 162, the spot check at Kristiansand: inside the baseline east of Lindesnes the cod is free, and the North Sea and the Skagerrak
+// count it against their caps, but without the zone a catch not taken yet went on the quota north of 62° N and was said to be on purpose)
+function tiFull(sp, kg, H, at){
+  const k0 = Math.max(1, kg || 0), lot = {sp, kg:k0, cls:SPECIES[sp].ref, n:1, fresh:100, bled:true, iced:false, hr:Math.floor(H), gut:false, hook:true};
+  // (with the hold empty the counts from before are gone, as bycAdd drops them at the next catch: left after a landing in the south they
+  // freed the cod of a place in the north, the spot check at Bodø)
+  const b = S.boat, byc0 = b.byc, gear = at && (at.gear || 'juksa');
+  // (only for a catch not taken yet: a catch coming aboard has its count from bycAdd already, with the old ones dropped)
+  if (at && !S.hold.length) delete b.byc;
+  if (at && !SPECIES[sp].shell && gear !== 'teine' && gear !== 'teiner'){ let z = null; try { z = ruByc({p:at.p, H, len:BOAT.len, gear}); } catch (e){}
+    if (z){ const by = JSON.parse(JSON.stringify(b.byc || {})), c = by[z] = by[z] || {kg:0, cod:0}; c.kg += k0; if (sp === 'torsk') c.cod += k0; b.byc = by; } }
   S.hold.push(lot); let C = null;
   try { C = landConf(H, quotaState(), access()); } catch (e){ C = null; }
   S.hold.splice(S.hold.indexOf(lot), 1);
+  if (byc0 === undefined) delete b.byc; else b.byc = byc0;
   return !!(C && C.confBy[sp] > 0);
 }
 // the rule for one catch of sp at p: both parts hold. Asked once a game minute for each species and place (50 m), the vessel's own
@@ -1326,7 +1337,7 @@ function catchIntent(sp, p, H, kg){
   return TI_AT.full[sp];
 }
 // the species on purpose where a string is set (V-B): stored on the set, and the haul marks its catch by it
-function setIntent(p, H){ TI_AT = null; return tiMain(p, H).filter(sp => tiFull(sp, 1, H)); }
+function setIntent(p, H, gear){ TI_AT = null; return tiMain(p, H).filter(sp => tiFull(sp, 1, H, {p, gear})); }
 // ---- the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
 // the source, and the rule in two sentences (the Kvote app and the Regler app)
 const TI_REF = 'FOR-2010-03-12-390 § 3', TI_URL = 'https://lovdata.no/dokument/SF/forskrift/2010-03-12-390';
@@ -1341,7 +1352,7 @@ function tiHere(p, H){
   const T = TI_HERE;
   if (T && T.S === S && T.v === S.cur && T.t === S.t && T.n === S.hold.length && dist(T.p, p) <= 0.05) return T.sp;
   let sp = [];
-  try { sp = tiMain(p, H).filter(x => tiFull(x, 1, H)); } catch (e){ sp = []; }
+  try { sp = tiMain(p, H).filter(x => tiFull(x, 1, H, {p, gear:'juksa'})); } catch (e){ sp = []; }
   TI_HERE = {S, v:S.cur, t:S.t, n:S.hold.length, p:{x:p.x, y:p.y}, sp};
   return sp;
 }
