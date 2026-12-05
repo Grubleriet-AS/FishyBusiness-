@@ -3892,17 +3892,17 @@ actions
 - **320** the live quiz on Friday evening (Puben 2 P5, punkt 3, steg 195; 20261204140000_pub_midtpunkt.sql)
 - **430** the pub's chat (Jonas 03.12.2026: «Tenker puben må ha en fysisk chat der spillere kan snakke sammen», «Fritekst nå»;
 
-## `src/js/ui/09d-poker.js` (494 linjer)
+## `src/js/ui/09d-poker.js` (507 linjer)
 
 ---------- the card table in the pub: Texas hold'em against the bygd's card players (Puben 2 P3, steg 194; docs/planer/puben-2.md) ----------
 
 - **1** the card table in the pub: Texas hold'em against the bygd's card players (Puben 2 P3, steg 194; docs/planer/puben-2.md)
-- **68** the money
-- **89** a hand
-- **136** sitting down and getting up
-- **201** the table with other players, in the database (Puben 2 P4, steg 196)
-- **336** the screen: the two at the top, her cards and the buttons at the bottom (in the thumb's reach), all 48 px or more
-- **394** the database's table on the screen: the others round it from her left, the pot and the board, her cards and the buttons
+- **69** the money
+- **90** a hand
+- **137** sitting down and getting up
+- **202** the table with other players, in the database (Puben 2 P4, steg 196)
+- **346** the screen: the two at the top, her cards and the buttons at the bottom (in the thumb's reach), all 48 px or more
+- **404** the database's table on the screen: the others round it from her left, the pot and the board, her cards and the buttons
 
 ## `src/js/ui/10-rod-acts.js` (113 linjer)
 
