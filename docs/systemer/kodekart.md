@@ -2383,23 +2383,23 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 90 `lnetExit(A, end, sd, st)`
   - 117 `lnetRoute(from, to, sd, st)`
 
-## `src/js/core/12-heat.js` (135 linjer)
+## `src/js/core/12-heat.js` (136 linjer)
 
 ---------- the echo-sounder heat map: how much fish there is around the boat ----------
 
 - **1** the echo-sounder heat map: how much fish there is around the boat
   - 15 `heatTier()`
   - 22 `heatSpecies()`
-  - 42 `heatSample(p, H)`
-  - 52 `heatValue(v, sp)`
-- **54** a usual haul, for the catch marks and the plan
-  - 64 `heatSoakShare(kind, T)`
-  - 69 `heatRigFactor()`
-  - 74 `heatReset()`
-  - 77 `heatTick()`
-  - 112 `heatWork()`
-  - 131 `heatAt(p)`
-  - 134 `schoolDrift(sp, p, H)`
+  - 43 `heatSample(p, H)`
+  - 53 `heatValue(v, sp)`
+- **55** a usual haul, for the catch marks and the plan
+  - 65 `heatSoakShare(kind, T)`
+  - 70 `heatRigFactor()`
+  - 75 `heatReset()`
+  - 78 `heatTick()`
+  - 113 `heatWork()`
+  - 132 `heatAt(p)`
+  - 135 `schoolDrift(sp, p, H)`
 
 ## `src/js/core/12r-radar.js` (176 linjer)
 
@@ -3357,12 +3357,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1980 linjer)
+## `src/js/ui/phone/07-patch.js` (1982 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1968 `patch()`
+  - 1970 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 

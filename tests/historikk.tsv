@@ -7574,3 +7574,4 @@
 2026-12-05 01:16	HEAD	794ad9ad	vectest	FEIL	164	3d	alene	FEIL en flis langt bak slippes, med det som ble bygd av den  {'tile': True, 'statics': True}
 2026-12-05 01:24	HEAD	794ad9ad	tut	FEIL	428	lite	alene	FEIL staaende: kaia sier hva sløying om bord gir ved første levering
 2026-12-05 01:26	fix/slipp-over-kvoten	db46f2f6+	geartest	OK	22	lite	alene	
+2026-12-05 10:42	fix/ekkolodd-torsk	794ad9ad+	docktest	OK	55	lite	alene	
