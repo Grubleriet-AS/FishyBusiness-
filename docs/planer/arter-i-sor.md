@@ -2,7 +2,7 @@
 
 Jonas 30.11.2026: «Ja, sørlandet må ha noe fisk, men vi må samtidig være realistiske. Jeg tenker at vi skal innføre flere arter i spillet som feks makrell og andre arter også som gjør det mulig å fiske andre steder enn i nord.»
 
-**Status (02.12.2026):** S1 makrell (steg 178) og S2 taskekrabbe (steg 179) er bygd og sluppet 01.12.2026. Valgene 1–4 er besvart (A, A, A, A). S3 er ferdig (steg 189, 02.12.2026), og makrellen betales nå kystflåtens krokpris. S6 sjøkreps i teiner er bygd (steg 190, 02.12.2026; Jonas: «Valg når teina settes»).
+**Status (02.12.2026):** S1 makrell (steg 178) og S2 taskekrabbe (steg 179) er bygd og sluppet 01.12.2026. Valgene 1–4 er besvart (A, A, A, A). S3 er ferdig (steg 189, 02.12.2026), og makrellen betales nå kystflåtens krokpris. S6 sjøkreps i teiner er bygd (steg 190, 02.12.2026; Jonas: «Valg når teina settes»). S4 hummer er bygd (steg 191, 03.12.2026), med fredningsområdene for hummer i reglene.
 
 ## Hvorfor
 
@@ -41,7 +41,17 @@ Makrellen landes mai–oktober med toppen i august–september. Taskekrabben lan
 - Fluktåpninger 80 mm (70 mm for yrkesfiskere fra svenskegrensa til og med Rogaland; yrkesfiskere i Trøndelag og Nordland unntatt), rømmingshull med bomullstråd, røkting minst hver sjuende dag, vak merket med registreringsmerket. Fartøy over 21,5 m ikke med krabbeteiner innenfor 4 nm.
 - HI: hard bunn og tareskog, 30–50 m om vinteren, opp i fjæra sommer og høst; hovedfisket august–oktober, de fleste fartøyene under 11 m.
 
-**Hummer** (J-140-2026): sesong 1. oktober–30. november fra svenskegrensa til og med Vestland, til 31. desember ellers; påmelding hver sesong; 100 teiner for yrkesfiskere; ryggskjold minst 90 mm, og under 115 mm fra svenskegrensa til og med Agder; rognhummer fredet; fredningsområder (J-132-2026). HI: 5–40 m, hardbunn.
+**Hummer** (lest 02.12.2026 på Lovdata: forskrift om høsting av hummer, FOR-2021-12-23-3890, sist endret med J-140-2026 / FOR-2026-09-08-1745):
+- § 1–2: forbudt å høste hummer uten å være påmeldt til Fiskeridirektoratet; påmeldingen gjelder én sesong og gir et deltakernummer.
+- § 3: hver teine skal ha et vak merket med deltakernummeret og fartøyets registreringsmerke.
+- § 4: hummer kan bare høstes med teiner, med minst én sirkelformet fluktåpning på hver side, «minst 60 mm», helt nede ved bunnen. (Krabbeteinene har 80 mm, 70 mm for yrkesfiskere fra svenskegrensa til og med Rogaland, «slik at hummeren lett kan ta seg ut», høstingsforskriften § 29.)
+- § 5: rømmingshull etter vedlegget til høstingsforskriften. § 6: inntil 100 teiner for manntallsførte fiskere med merkeregistrert fartøy (10 for andre, 5 innenfor grunnlinjen fra Telemark til svenskegrensa). § 7: røktes minst en gang per uke.
+- § 8: teiner til høsting av hummer bare fra 1. oktober kl. 08.00 til og med 30. november fra svenskegrensa til og med Vestland, og til og med 31. desember i resten av landet.
+- § 9–10: ryggskjoldet måles fra bakre del av øyehulen til bakkanten av ryggskjoldet; forbudt med ryggskjold under 90 mm, og fra svenskegrensa til og med Agder med 115 mm eller mer.
+- § 11–12: rognhummer er fredet; hummer tatt i strid med forskriften slippes straks ut. § 13: ikke oppbevare hummer i sjøen fra 1. januar til 1. oktober.
+- HI: hummeren lever på hard bunn, 5–40 m.
+
+**Fredningsområdene for hummer** (forskrift om fredningsområder for hummer, FOR-2006-07-06-883, med J-132-2026, lest 02.12.2026 på fiskeridir.no; Fiskeridirektoratets kartlag «Hummer - fredningsområder», Yggdrasil/Fiskerireguleringer lag 9, 78 områder, hentet 03.12.2026, med lenke til J-154-2025; de to områdene J-132-2026 la til, Tvedestrandsfjorden og Askerøya, er med): § 1 og § 3 forbyr alle redskaper unntatt håndsnøre, fiskestang, juksa, dorg og snurpenot (66 områder); § 2 forbyr teiner og ruser langs sjølinja ned til 50 m (9); § 4 forbyr hummerteiner ned til 50 m, og all hummer settes tilbake (3). Laget «Hummer - maksimalmål område» (lag 10) er ikke tatt inn: spillet trekker linja for maksmålet selv (øst for 6,45° Ø sør for 58,5° N, og øst for 8° Ø).
 
 **Leppefisk** (J-246-2025): sesong 13. juli (sør for 62° N) eller 27. juli til 20. oktober; lukket gruppe 50 000 stykk, åpen gruppe 10 000 stykk for fartøy under 11 m med leveringsavtale; 100 teiner til og med Agder, 400 fra Rogaland og nordover; røkting daglig; minstemål per art. Den selges levende til oppdrett som rensefisk.
 
@@ -54,6 +64,16 @@ Makrellen landes mai–oktober med toppen i august–september. Taskekrabben lan
 - § 27 (fartøy over 21,5 m innenfor 4 nm) gjelder «kongekrabbe eller annen krabbe», ikke sjøkreps. Trål etter sjøkreps er forbudt innenfor 4 nm utenom Skagerrak (§ 16); spilleren har ikke trål.
 - HI: «Arten lever på 20–800 meters dyp», på «bløtbunn av sandblandet mudder eller leire hvor den graver huler 20–30 cm ned i sedimentet»; gjemmer seg på dagtid, nattaktiv på grunt vann; fangstene er mest hanner. Bestandene ved Norskerenna og i Skagerrak–Kattegat; utbredelse til Troms.
 - Ikke funnet: noen regel om teineutforming for sjøkreps ut over rømmingshullet, og en minstepris. Fiskeridirektoratets egen side om sjøkreps (fritidsfiske) gir 404.
+
+**Breiflabb** (lest 03.12.2026 på Lovdata: høstingsforskriften, FOR-2021-12-23-3910, sist endret med FOR-2026-10-02-1999; hi.no «Breiflabb», oppdatert 14.08.2025):
+- § 19: «Det er forbudt å bruke garn dersom maskestørrelsen er mindre enn fastsatt nedenfor: … b. Fiske etter breiflabb 360 mm» (torsk nord for 62° N 156 mm, kveite 470 mm, bunnsatte garn sør for 62° N 126 mm). Maskestørrelsen er to ganger stolpelengden.
+- § 18: «Garn og liner som brukes til fiske etter breiflabb og kveite skal røktes minst hver fjerde dag» (garn for torsk, hyse og sei daglig; blåkveite, hvitlange og brosme minst hver andre dag; ellers minst hver sjuende dag).
+- § 22: nord for 62° N høyst 150 garn til sammen ved fiske etter breiflabb og kveite (4 125 m); ved direktefiske etter breiflabb (over 50 % breiflabb i hver fangst og ved landing) inntil 500 garn (13 750 m), også sør for 62° N; utenfor 12 nm sør for 62° N inntil 800 garn (22 000 m).
+- § 39: «Det er forbudt å fiske breiflabb med garn nord for 62° N i tidsrommet fra og med 20. desember til og med 20. mai.» § 44: ved fiske med garn er inntil 5 % breiflabb i vekt tillatt uten hinder av § 39.
+- § 47 nr. 2: minstemål 60 cm ved fiske med garn, målt fra snutespissen til enden av halefinnen (§ 46). § 49: inntil 5 % breiflabb under minstemål i antall i garnfangsten.
+- § 15: forbudt å fiske breiflabb med trål og snurrevad (bifangst §§ 41–43); § 25: garn for breiflabb rapporteres med meter garn i hver lenke; § 51: død breiflabb skal i land.
+- Ingen kvote og ingen deltakerregulering for breiflabb funnet: ingen J-melding om breiflabb blant Fiskeridirektoratets gjeldende og utgåtte J-meldinger for bunnfisk (lest side 1–5 av de gjeldende, 03.12.2026), Lovdatas søk svarer ikke på automatiske kall, og fiskeridir.no-søket krever JavaScript. HI gir kvoteråd nord for Stad for 2026 (2 402 t), men det er et råd, ikke en kvote i spillet. Nærings- og fiskeridepartementet fulgte i mai 2025 opp høringen om kveite og breiflabb (regjeringen.no, «Følger opp høring om reguleringer i fisket etter kveite og breiflabb», lest i et søkeresultat 03.12.2026): fredningstidene for breiflabb og kveite harmoniseres mellom 62 og 64° N, garnfiske etter breiflabb i kveitas gytetid sør for 62° N vurderes i arbeidet med turistfisket, og for garnfisket nord for 62° N «iverksettes ikke tiltak nå». Fiskeridirektoratet tar breiflabb med som prioritert bestand i 2026 (økosystembasert forvaltning, reguleringsmøtet juni 2025). Spillet har ingen kvote eller deltakerregel for breiflabb.
+- HI: «typisk botnfisk», «i strandsona og vidare nedover i djupe fjordar»; ligger i ro på bunnen og lokker byttet med den fremste finnestrålen; gyter på kontinentalskråningen, men også i norske fjorder og på dypere deler av sokkelen; kan bli 2 m og over 25 år. «Det norske fisket blir for det meste drive frå sjarkar med stormaska garn nær kysten både nord og sør for Stad.»
 
 Ikke lest: salgslagenes egne regler og priser for makrell og skalldyr (sildelaget.no, fiskehav.no og vestnorskfiskesalslag.no er sperret i nettverket). HI oppgir ikke fangstdyp eller kystsesong for makrell.
 
@@ -109,7 +129,7 @@ Måneder per område (andel av områdets kilo): **sjøkreps** Møre 8–11 % i j
 - **Sjøkreps i teiner**: størst av dem målt i landinger fra små båter (rundt 7 100 teinelandinger i året), hele året, og det fisket Skagerrak-kysten har mest av etter trålen. Møre har de største landingene. En ny fase, **S6**, om Jonas vil.
 - **Hummer** (S4): lite (53 t), men 1 600 landinger i året til 344 kr/kg, nesten bare båter under 11 m, i oktober–desember. Det er høstfisket på Sørlandet og Vestlandet.
 - **Leppefisk** (S5): størst i Rogaland om sommeren (2 987 landinger, 89 kg til 18 kr stykket, rundt 30 000 kr per landing), men selges levende per stykk til oppdrett. Det krever salg i stykk og levende last.
-- **Breiflabb**: størst i tonn, langs hele kysten fra Møre til Lofoten, med garn i juni–oktober. Den passer som en art i garna (`SELQ.garn`) heller enn som en egen fase for sør.
+- **Breiflabb**: størst i tonn, langs hele kysten fra Møre til Lofoten, med garn i juni–oktober. Bygd i steg 192 med et eget breiflabbgarn (se «Breiflabb i garna» under).
 - **Brisling**: nei. Bare not, med 15–24 tonn per landing fra båter på 11–28 m.
 
 ## Sørlandet målt på nytt (steg 189, 02.12.2026)
@@ -156,6 +176,156 @@ Jonas valgte at teinene settes for sjøkreps eller krabbe når de settes («Valg
 
 **Svaret:** sjøkrepsen løfter ikke Agder. Skagerraks sjøkreps i teiner er liten i sedlene (23 kg per landing, 1 557 landinger i året), og krabbeteina gir litt mer der (323 mot 294 kr per teine og døgn). Det sjøkrepsen gir, er vinterfiske i Møre og Trøndelag, der krabben nesten er borte fra desember til mars (1 107 mot 200 kr). Det Agder-kysten har igjen i sedlene, er hummeren om høsten (S4: 654 landinger i året i Skagerrak, 344 kr/kg).
 
+## S4: hummer i teiner (steg 191, 03.12.2026)
+
+Jonas valgte 03.12.2026: teinene settes «for hummer» som et tredje valg i «Sett ut» (A; B var at krabbeteina tar hummer, C en egen hummerteine), påmeldingen skjer automatisk første gang i sesongen (A; B en egen knapp, C bare tekst), og fredningsområdene for hummer tas inn for alle redskap (A; B bare hummerteinene, C ikke nå). Reglene står under «Reglene» over. Bygd:
+
+- `SPECIES.hummer` sist i `ALLSP`, levende, pris fra sedlene i oktober–desember (327–348 kr/kg), minstemål 90 mm (0,42 kg), maksmål under 115 mm (0,85 kg) fra svenskegrensa til og med Agder, rognhummer ut (en tidel).
+- `hummerAv` (felles `teineAv` med sjøkrepsen) fra `fiske-arter.json`; hard bunn, ikke dypere enn rundt 60 m; sesongen `hummerOpen` (§ 8).
+- Teinene satt «for hummer» (`s.hu`): 60 mm fluktåpninger, hummer i sesongen, krabben som før. Valget bare i sesongen og der det er hummer; driftsplanen og «Trekk og sett ut igjen» bruker det.
+- Påmeldingen (`hummerReg`) med deltakernummer i dekksdagboka og Regler.
+- Fredningsområdene (Fiskeridirektoratets lag 9, 78 områder) i `rules.json` med `regler.py --layer 9`, og i `rulesAt` for alle redskap.
+- Reglene (`hu8`, `hu10`, `hf1`, `hf2`, `hf4`), juksesjekken (migreringen «ok»), Fiskeguiden (arten og siden «Teiner for hummer»), ekkoloddet (kanal 14), merket (trinn 14) og patchnotatet.
+
+**Kilo per teinelanding** (12 teiner et døgn, det beste stedet innen 20 km, 5–60 m, snittet av oktober og november, medianen av havnene) mot sedlenes for båter under 11 m: Skagerrak 25 kg ved seks havner (22), Rogaland 31,5 ved 13 (38), Møre 36 ved 24 (36), Vestlandet 40,5 og 50 ved to (43). Alle innenfor en faktor 1,5, også hver havn for seg; enkeltmåneder går ned til 20 kg i Rogaland og opp til 59 kg i Møre.
+
+**Målt på nytt med `tests/sormaal.py`** (kroner per teine og døgn, de beste 25 % av stedene innen 8 km, medianen av havnene; før S4 var det ingen hummer):
+
+| | Oktober | November | Desember |
+|---|---|---|---|
+| Agder: for hummer / krabbeteiner (hummer, kg per teine og døgn) | 619 / 256 (1,1) | 452 / 219 (0,9) | stengt / 265 |
+| Rogaland | 1 189 / 648 (1,7) | 1 018 / 548 (1,5) | stengt / 654 |
+| Vestlandet | 994 / 536 (1,4) | 1 046 / 536 (1,6) | stengt / 602 |
+| Møre | 1 266 / 804 (1,6) | 985 / 602 (1,6) | 903 / 402 (1,6) |
+| Trøndelag | 1 215 / 859 (1,1) | 964 / 703 (1,2) | 802 / 366 (1,4) |
+
+**Svaret:** hummeren løfter Agder om høsten, til rundt 2,4 ganger krabbeteinene i oktober og 2 ganger i november. Det er fortsatt bare to måneder; resten av året er Agder der sedlene har det.
+
+## Breiflabb i garna (steg 192, 03.12.2026)
+
+Jonas valgte 03.12.2026: et eget breiflabbgarn på 360 mm (A; B var breiflabben i torskegarna, som bryter § 19, C at blåkveitegarnet tok den), som står i 2–4 døgn (A; B samme kurve som torskegarna), og som ikke kan settes nord for 62° N i fredningstida (A; B bare i Regler). Reglene står under «Reglene» over. Bygd:
+
+- `SPECIES.breiflabb` sist i `ALLSP`, en fisk i fellesbestanden (fangsten meldes til den felles verdenen), rund, pris per måned fra sedlene (35–39 kr/kg), minstemål 60 cm (2,47 kg), ingen 3D-modell.
+- `breiflabbAv` (den felles `teineAv` med garnlandingene, `BREIF_AV.g` 0) fra `fiske-arter.json`: lokasjonene med breiflabb alt, naboene 0,6, resten 0,3.
+- Breiflabbgarnet (`NETTY.breiflabb`, 360 mm) med egen ståtidskurve (`SOAK.brf`: best betalt etter 34–60 timer i 12 grader, 34–79 i 6 grader), nektet nord for 62° N 20.12.–20.5. (`brfClosed`); torskegarna tar litt (0,15), juksa og line nesten ikke.
+- Reglene (`bf19`, `bf39`), juksesjekken (migreringen «ok»), Fiskeguiden (arten og siden «Breiflabbgarn»), ekkoloddet (kanal 15), merket (trinn 15) og patchnotatet.
+
+**Kilo per garnlanding** (`tests/garnkal.py`: 30 breiflabbgarn i 48 timer, det beste stedet innen 20 km, juni–oktober) mot sedlenes for båter under 11 m: Møre 1,0 / 1,21 / 1,11 av sedlene (Ålesund, Averøy, Bud), Helgeland 0,96 / 1,09 / 0,98 (Rørvik, Træna, Lurøy), Vestfjorden 1,05 / 1,10 / 0,99 (Bodø, Reine, Svolvær). Én enkeltmåned over 1,5: Bud i oktober (336 mot 216 kg). Én landing er én lenke på 30 garn trukket etter to døgn; det er spillets antakelse, sedlene har verken antall garn eller ståtid.
+
+**Målt med `tests/sormaal.py`** ved alle 161 mottakshavner (de beste 25 % av stedene innen 8 km på 20–300 m, medianen av havnene; før steg 192 var det ingen breiflabb): breiflabb i kilo og hele fangsten i kroner for 30 breiflabbgarn i 48 timer, mot kroner for 30 torskegarn (180 mm) i 24 timer.
+
+| Region | Vinter | Vår | Sommer | Høst |
+|---|---|---|---|---|
+| Møre | stengt / 19 844 | 73 kg, 4 540 / 22 123 | 202 kg, 10 937 / 15 546 | 96 kg, 8 345 / 23 226 |
+| Trøndelag | stengt / 21 329 | 62 kg, 3 544 / 22 527 | 194 kg, 10 051 / 12 632 | 104 kg, 8 555 / 13 147 |
+| Helgeland | stengt / 25 744 | 37 kg, 4 491 / 22 102 | 141 kg, 12 939 / 15 768 | 89 kg, 12 784 / 16 190 |
+| Lofoten og Vesterålen | stengt / 32 978 | 20 kg, 2 782 / 18 565 | 99 kg, 9 343 / 14 973 | 73 kg, 12 876 / 22 495 |
+| Troms | stengt / 41 076 | 22 kg, 3 148 / 20 158 | 120 kg, 15 003 / 20 390 | 74 kg, 15 221 / 18 936 |
+| Vestlandet | 70 kg, 4 994 / 18 341 | 72 kg, 5 718 / 17 097 | 120 kg, 7 195 / 14 227 | 85 kg, 7 378 / 20 181 |
+| Rogaland og Agder | 64 kg, 4 504 / 12 283 | 69 kg, 4 702 / 11 619 | 111 kg, 5 766 / 11 591 | 50 kg, 4 732 / 13 610 |
+
+(«Stengt»: nord for 62° N fra 20. desember til og med 20. mai, § 39; våren nord for 62° N er bare juni. Vest- og Øst-Finnmark: 106 og 3 kg om sommeren.)
+
+**Svaret:** breiflabben gir garnbåtene noe å fiske uten kvote fra juni til oktober langs hele kysten fra Møre til Troms, og hele året i sør. Breiflabbgarnet gir rundt halvparten av torskegarnas kroner per døgn (det står to døgn), så det blir det spilleren går til når torskekvoten er tatt eller torsken står tynt om sommeren, ikke noe som slår torsken. En god del av kronene i breiflabbgarnet er kveite (`SELQ['garn:breiflabb'].kveite` 2, spillets tall).
+
+## S5: leppefisk i teiner (steg 193, 03.12.2026; ferdig, versjon c5bb12ef271e på testadressen)
+
+Jonas 03.12.2026: «S5 leppefisk». Fasen er merket «større: salg i stykk, levende last» (Fasene over), så planen og valgene kommer før noe bygges.
+
+### Regelverket (lest 03.12.2026)
+
+Fra J-246-2025, «Forskrift om regulering av fisket etter leppefisk i 2026» (fastsatt 22.12.2025, gjelder 2026; fiskeridir.no/yrkesfiske/j-meldinger/j-246-2025), og J-201-2026 for 2027 (fastsatt 11.11.2026, gjelder fra 1.1.2027; fiskeridir.no/yrkesfiske/j-meldinger/J-201-2026). Spillets klokke er i desember 2026, så sesongen spilleren møter først, er 2027-forskriftens:
+
+- **Sesongen** (§ 4): stengt sør for 62° N til 13. juli kl. 08 og fra 20. oktober kl. 20 (2027: til 12. juli kl. 08); nord for 62° N til 27. juli kl. 08 (2027: 26. juli). Sluttdatoen er felles for hele landet.
+- **Kvotene** (§§ 2–3): totalkvote 18 millioner leppefisk, 90 % til lukket gruppe og 10 % til åpen gruppe (som også dekker fritids- og ungdomsfisket); i 2026 fordelt med 4 mill. på Sørlandet (svenskegrensa til Varnes fyr på Lista), 10 mill. på Vestlandet (Lista til 62° N) og 4 mill. nord for 62° N, i 2027 uten fordeling. Lukket gruppe har fartøykvote på 50 000 stk., åpen gruppe maksimalkvote på 10 000 stk. Kvoten kan ikke overføres (§ 15). Vilkårene for gruppene står i deltakerforskriften (§ 42 for åpen gruppe); fartøy i åpen gruppe må sende inn en leveringsavtale (sak 19/2025, 2.2.2).
+- **Teiner** (§ 16): høyst 100 teiner og ruser til sammen fra svenskegrensa til og med Agder, 400 fra Rogaland og nordover. Ruser er forbudt fra svenskegrensa til og med Møre og Romsdal (§ 17, med unntak for historikk som faller bort i 2028).
+- **Røkting** (§ 18): teinene røktes daglig, unntatt søndager og helligdager.
+- **Minstemål** (§ 8, fra snutespissen til enden av halefinnen): 11 cm for alle leppefisk unntatt grønngylt (12 cm) og berggylt (minst 22 og høyst 28 cm).
+- **Fluktåpninger** (§ 19): minst 12 × 70 mm, tre i det innerste kammeret og to i hvert av de andre; **inngangen** (§ 20) skal ikke slippe gjennom en sylinder på 70 mm.
+- **Høstingsforskriften** (FOR-2021-12-23-3910): § 29 fjerde ledd krever etter et sammendrag av Lovdata-siden at «teiner som fanger fisk» har rømmingshull etter vedlegg 3g; paragrafteksten og vedlegget ble ikke lest ordrett (Lovdata kutter siden før § 29 for automatiske kall, og vedleggene er PDF-er), og § 29 endres 1. juli 2027. Leppefiskens egne fluktåpninger og minstemål står i J-meldingen (§§ 8, 19, 20), ikke i § 47. Spillet modellerer ikke rømmingshullet (det er for tapte teiner).
+- **Bifangst** (§ 9): ingen bifangst kan beholdes fra teiner satt for leppefisk, heller ikke krabbe. Fisk tatt i strid med reglene settes ut (§ 10).
+- **Mellomlagring** (§§ 7, 12): merdene meldes til Kystvakten med posisjon, og alt skal være levert innen 23. oktober kl. 20 (lukket gruppe).
+- **Seddelen** (§ 11): vekt og antall av hver art.
+- **Posisjonen** (§ 13): AIS eller posisjonsrapportering hele sesongen.
+
+Fra sak 19/2025 (Fiskeridirektoratet, reguleringsmøtet november 2025): 353 fartøy i lukket gruppe (259 på Vestlandet); 5,4 mill. fisk og 97 mill. kr i 2025 (9,9 mill. og 182 mill. i 2024); grønngylt nesten bare på Vestlandet (4,04 av 4,05 mill. i 2025), bergnebb også på Sørlandet og nord for 62° N, berggylt rundt 45 kr stykket i 2024 og de andre lavere; prisene lavest på Sørlandet. Utnyttelsen av kvoten i 2024: Vestlandet 87 %, nord for 62° N 22 %, Sørlandet 9 %.
+
+Fra sedlene (`fiske-arter.json` `meta.art`, 2025): grønngylt 183 t og 4,06 mill. stk. (45 g stykket), bergnebb 26 t og 1,07 mill. (24 g), berggylt 72 t og 0,27 mill. (266 g), gressgylt nesten ingenting. Snittet er 346 kr/kg og 18 kr stykket, og prisen per kilo er derfor svært ulik mellom artene: rundt 370 kr/kg for grønngylt, 700 for bergnebb og 150 for berggylt, hvis berggylten går til 40 kr stykket.
+
+HI om artene, dyp og bunn (lest i søkeresultater 03.12.2026, rapportene fra Havforskningsinstituttet om leppefisket i Skagerrak og kvoterådene på fiskeridir.no; hi.no selv ga ikke treff): grønngylt er tettest på 0–10 m, bergnebb og berggylt går ned mot 30 m, og bergnebb var tettere på 10 og 18 m enn på 5 m. Berggylten blir kjønnsmoden ved 20–22 cm og skifter kjønn når den blir stor. En rist med 12 mm spiler slipper ut undermåls bergnebb og grønngylt. Spillet setter leppefisken best rundt 8 m og borte fra rundt 40 m (`dep`, `AREAS.lep`).
+
+### Det som finnes i dag
+
+- `src/data/fiske-arter.json` har leppefisken per lokasjon og måned i teiner (`teineAv`-mønsteret i `core/03f-fiske.js`), og `meta.art`, `meta.stk` og `meta.krs` med stykk og pris per stykk.
+- Teinene: `POTS.big` (krabbeteina, 1,45 m, 45 kg, 2 200 kr) og `POTS.sno` i `core/10-gear.js`; et valg i «Sett ut» setter dem for sjøkreps (`s.kr`) eller hummer (`s.hu`), og `hummerReg` melder båten på. En sjark har plass til 6–12 krabbeteiner (`gearMax.teine`), og de åpne båtene har ingen.
+- Levende last: `live` på krabbene og hummeren; `fresh` synker i lasten (`05-vessels.js`), og en død krabbe betales ikke (`04-crew.js`, salget). Alt selges per kilo (`clsPrice`); ingenting selges per stykk i dag.
+- Kvoter i stykk finnes ikke; kvotene er kilo (`03d-quota.js`).
+
+### Det fasen bygger
+
+1. `SPECIES.leppefisk` sist i `ALLSP` (`tail`), levende, sesong og minstemål etter § 4 og § 8, kvote i stykk (valg 4), pris per stykk (valg 2).
+2. Teinene for leppefisk (valg 1) med § 16 (100/400) og § 9 (ingen bifangst) i `rulesAt` og i «Sett ut».
+3. Salget per stykk på fiskemottaket (valg 2) og kvoten i stykk i dekksdagboka og Regler.
+4. Kalibreringen: `tests/leppekal.py` (fra `teinekal.py`) mot sedlenes 89 kg per landing i Rogaland og 100 kg på Vestlandet i juli–september, innen en faktor 1,5, og `tests/sormaal.py` for sør og vest før og etter.
+5. Det som følger en art (steg 192): Fiskeguiden, ekkoloddet (kanal 16), merket (trinn 16), juksesjekken (`cheat_sp`, migrering «ok»), patchnotatet, `guidetest.py` og rekkefølgetestene.
+
+### Valgene (besvart 03.12.2026: A, A, A, A)
+
+Jonas valgte «Egen leppefiskteine», «Per stykk, levende», «Én art, tre slag» og «Åpen gruppe, 10 000 stk».
+
+1. **Teinene.** A (anbefalt): en egen leppefiskteine i utstyrsbutikken, liten og lett (spillets tall: rundt 3 kg og 450 kr), med egen plass som også de åpne båtene har (snekka, færingen), kalibrert med rundt 100 teiner per landing. Det er slik fisket drives: mange små teiner fra små båter. B: «For leppefisk» som fjerde valg i «Sett ut» på krabbeteinene, kalibrert med 12 teiner per landing; enkelt, men hver teine tar da rundt 140 fisk, og bare båter med teineplass kan fiske. C: som B, kalibrert per teine (under 1 kg teina og døgn); ærlig per teine, men 12 krabbeteiner gir et par hundrelapper om dagen.
+2. **Salget og den levende lasten.** A (anbefalt): per stykk på fiskemottakene (pris per stykk fra sedlene), levende som krabbene (død fisk betales ikke), og leveringsavtalen inngås av seg selv første gang teinene settes, som hummerpåmeldingen. B: som A, men bare båter med tank eller kar med sjøvann kan ta den. C: per kilo som annen fisk (346 kr/kg), stykkene bare vist; enklest, men da betaler en berggylt 11 ganger en bergnebb, mens virkeligheten betaler under tre ganger.
+3. **Artene.** A (anbefalt): én art «Leppefisk» i `ALLSP` (kvoten og redskapen skiller dem ikke), men hver fisk trekkes som grønngylt, bergnebb eller berggylt etter andelene per område i sak 19/2025, med eget minstemål (og berggyltens maksmål) og egen stykkpris; sorteringen og seddelen viser dem. B: én art med snittet (52 g, 18 kr), og minstemålene som en andel som settes ut. C: tre arter i `ALLSP`, hver med egen side i Fiskeguiden, kanal i ekkoloddet og trinn i merket.
+4. **Kvotegruppen.** A (anbefalt): åpen gruppe, 10 000 stk. i året (spilleren har ikke deltakeradgang i lukket gruppe, som krever historikk); rundt 180 000 kr i sesongen. B: lukket gruppe, 50 000 stk., for alle. C: åpen gruppe nå, og en hjemmel for lukket gruppe i Kvotemarkedet senere (egen fase).
+
+### Antatt og usikkert
+
+- Teinas størrelse, vekt og pris, plassen om bord, og hvor mange teiner en landing er, er spillets tall; sedlene har verken antall teiner eller ståtid.
+- Stykkprisen per art er regnet fra snittet og sak 19/2025 (berggylt rundt 40 kr); figuren med pris per art og region i saken er et bilde og ble ikke lest. Grønngylt og bergnebb har samme stykkpris i spillet.
+- Lengdefordelingen per slag (grønngylt 14 ± 2 cm, bergnebb 13 ± 1,6, berggylt 25 ± 5) er spillets; andelen som settes ut følger av den.
+- At leppefiskteina settes uten agn, er spillets forenkling.
+- Mottakene: alle fiskemottak tar leppefisk i spillet; i virkeligheten kjøper oppdretterne og brønnbåtene den på kaia.
+- Vestlandet (28) har bare to mottakshavner i spillet (Bøvågen og Kalvåg), så kalibreringen der hviler på to steder.
+
+### Det fasen ikke gjør
+
+- Ingen merd eller mellomlagring i sjøen (§ 7, § 12) og ingen brønnbåt.
+- Ingen ruser.
+- Ingen lukket gruppe å kjøpe (valg 4 C er en egen fase).
+
+### Bygd (steg 193, 03.12.2026)
+
+- `SPECIES.leppefisk` sist i `ALLSP` (`tail`, etter breiflabben): `shell` (bare i teiner, ingen fangst meldt til den felles verdenen), et eget bestandslag (`stk:'lstk'`, krabbenes størrelse og gjenvekst, så leppefisken, krabben og hummeren i samme rute ikke fisker hverandre ned; bestanden mister det som beholdes, det som settes ut, lever), `live`, `whole`, `nomod`, `stkSale`. Pris per kilo for grønngylt per måned fra sedlene (357–396 kr/kg i juli–oktober), og klassene er de tre slagene: bergnebb 1,88 og berggylt 0,40 ganger grønngyltens kilopris, så stykkprisen blir rundt 17, 17 og 40 kr.
+- De tre slagene (`LEP`, `lepMix`, `lepDraw` i `core/02-species-gear.js`): andelene per område fra sak 19/2025 tabell 2.3, delt på andelen som holder § 8, lengden trukket per fisk (spillets fordeling) og testet mot minstemålet og berggyltens maksmål. Et parti veier stykk ganger slagets snittvekt fra sedlene (45, 24 og 266 g), så kiloprisen betaler stykkprisen og alt som summerer lasten, virker som før.
+- `lepAv` (den felles `teineAv` med teinelandingene, `LEPPE_AV`, uten nabomåneder) og `AREAS.lep` (borte fra rundt 40 m); `lepOpen` (§ 4, 2026 og 2027, senere år som 2027) og `letGo` utenfor sesongen.
+- Leppefiskteina (`POTS.lep`, 450 kr, 3 kg, plass til 60 fisk, uten agn, for hånd: 0,25 min å sette og 1,2 min å trekke per teine, 12 m mellom teinene, høyst 50 i en lenke). Plass: ti per meter båtlengde, eller ti per krabbeteineplass om det er mer, høyst 400, ingen på havbåtene og båter over 22 m (`lepCap`). Settes uansett rigg, på 2 m eller mer. `gearRules` nekter utenfor sesongen, når kvoten er tatt, og over 100 teiner i sjøen til og med Agder (400 ellers). Påminnelse etter 26 timer (§ 18).
+- Åpen gruppe, 10 000 stk. i året (`LEP.q`, telles i `quotaState().lep` når fisken beholdes), leveringsavtalen første gang i året (`lepAgree`). Ingen bifangst beholdes (§ 9): leppefiskteina tar bare leppefisk.
+- Salget: levende som krabbene (død fisk betales ikke), per stykk på sluttseddelen (stykk og pris per stykk), i alle mottak.
+- Butikken (kortet «Leppefiskteiner»), Om bord (teinene, i sjøen, kvoten igjen), Sett ut, Regler (`lp3`, `lp4`), juksesjekken (`20261203220000_cheat_leppefisk.sql`, 800 kr/kg fordi bergnebben betales 744 kr/kg i september; `migsjekk`: ok), Fiskeguiden (arten med pris per stykk, siden «Leppefiskteiner»), ekkoloddet (kanal 16, `LEPSC` 3), merket (trinn 16), patchnotatet.
+
+**Rettet etter kontrollen (03.12.2026):** to kommentarer hadde slukt kode på samme linje (mannskapets kommentar til hvert trekk, for alt redskap, og kjøpet av teiner); en båt med bare leppefiskteiner fikk ikke kjøpt blåsesett (`kitMax`); teinenes felles stand ble vektet med feil antall ved kjøp og når teinene kom tilbake (én ny leppefiskteine satte krabbeteinenes stand til 1); leppefisken delte bestandslag med krabbene og hummeren (nå `S.lstk`); en delvis fisk når lasten er full, telte som et helt stykk (nå hele fisker eller ingen); fisk fanget før 20. oktober kl. 20, men trukket etter, ble satt ut (nå beholdt); 3D tegnet leppefisken som en krabbe når den kom om bord (nå ikke tegnet).
+
+**Kilo per teinelanding** (`tests/leppekal.py`: 100 leppefiskteiner et døgn, det beste stedet innen 20 km på 2–40 m, 15. juli, august og september, snittet, medianen av mottakshavnene) mot sedlenes for båter under 11 m:
+
+| Område | Havner | Spillet | Sedlene | Forhold |
+|---|---|---|---|---|
+| Rogaland (08) | 13 | 100 kg, 1 896 stk. | 89 kg | 1,12 |
+| Vestlandet (28) | 2 | 126 kg, 2 390 stk. | 100 kg | 1,26 |
+| Skagerrak (09) | 6 | 27 kg, 646 stk. | 26 kg | 1,04 |
+| Møre (07) | 24 | 41 kg (juli stengt nord for 62° N til 26. juli; august–september 59–65) | 53 kg | 0,77 |
+
+Med `LPQ.q` 1 var det 2,1–3 ganger sedlene. Én landing er 100 teiner trukket etter ett døgn; det er spillets antakelse, sedlene har verken antall teiner eller ståtid.
+
+**Målt med `tests/sormaal.py`** (regionene sør, vest og Møre, de beste 25 % av stedene innen 8 km på 2–40 m, medianen av havnene; før steg 193 ingen leppefisk): 100 leppefiskteiner et døgn, mot 12 krabbeteiner (den beste riggen) og 30 torskegarn.
+
+| Region | Juli | August | September | Oktober | Krabbeteiner om sommeren | Torskegarn om sommeren |
+|---|---|---|---|---|---|---|
+| Sør (Rogaland og Agder) | 735 stk., 14 290 kr | 768 stk., 15 922 kr | 816 stk., 16 614 kr | 866 stk., 14 966 kr | 5 387 kr | 11 591 kr |
+| Vest | 1 126 stk., 21 542 kr | 1 102 stk., 22 525 kr | 1 021 stk., 20 463 kr | 942 stk., 15 925 kr | 6 206 kr | 14 227 kr |
+| Møre | stengt (fra 26. juli) | 596 stk., 13 121 kr | 670 stk., 14 456 kr | 586 stk., 10 579 kr | 11 500 kr | 15 546 kr |
+
+**Svaret:** leppefisken blir sommerens beste fiske for de små båtene i sør og vest, 2–3 ganger krabbeteinene og mer enn torskegarna, men kvoten i åpen gruppe (10 000 stk.) er tatt etter 9–13 slike dager, rundt 190 000 kr i sesongen.
+
 ## Valgene for neste fase (besvart 02.12.2026: A, A, A)
 
 1. **Neste fase.** A (anbefalt): S6 sjøkreps i teiner (hele året, Møre og Skagerrak mest); B: S4 hummer (oktober–desember, Rogaland, Skagerrak og Møre); C: S5 leppefisk (sommer i Rogaland, salg i stykk og levende last); D: breiflabb i garna langs hele kysten.
@@ -172,6 +342,10 @@ Jonas valgte at teinene settes for sjøkreps eller krabbe når de settes («Valg
 
 - **Sjøkrepsens vekt ved 13 cm (35 g)** er regnet fra lengde–vekt-sammenhengen fra SV-Irland (W = 0,00020 CL^3,32 for hanner, 0,00067 CL^2,96 for hunner) og 30 mm ryggskjold ved 101 mm totallengde (irsk materiale), lest i søkeresultater 02.12.2026 og ikke i artiklene selv; størrelsene (median 60 g) er spillets. At krabbeteiner satt for sjøkreps tar 0,3 av krabben, er spillets tall.
 - **Bunnen:** spillet har ikke bunntypen. Sjøkrepsens plass innen hovedområdet følger lokasjonene der sedlene har den, og dypet.
+
+- **Hummerens vekt ved 90 og 115 mm** (0,42 og 0,85 kg) er regnet fra Bannister m.fl. (1983) slik en britisk metoderapport gjengir dem (hann W = 0,000447 CL^3,01, hunn 0,001086 CL^2,896), ikke fra artikkelen. Andelen rognhummer i fangsten (en tidel) er spillets anslag. Linjene for sesongen (grensa Vestland–Møre: nord for 62,2° N, og 62,0–62,2° N øst for 5,45° Ø) og maksmålet (øst for 6,45° Ø sør for 58,5° N, og øst for 8° Ø) er spillets.
+
+- **Breiflabben** (steg 192): størrelsen (median 6 kg), dypet (best rundt 100 m), ståtidskurven og ferskheten i garnet, hva breiflabbgarnet tar av kveite, lange og torsk, og bifangsten i torskegarna er spillets tall. Lengde–vekt er FishBases bayesiske for arten (a 0,01585, b 2,92), lest i et søkeresultat (FishBase er sperret i nettet). Ingen J-melding om breiflabb ble funnet (Lovdatas søk og fiskeridir.no-søket svarer ikke på automatiske kall); § 22 (150 garn nord for 62° N, 500 ved direktefiske) holdes av båtenes garnplass (høyst 240), og er ikke egen kode.
 
 ## Det planen ikke gjør
 

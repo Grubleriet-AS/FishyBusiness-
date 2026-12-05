@@ -608,7 +608,7 @@ function plan2Bait(o, s){
     for (const [k, n] of [['blekksprut', half], ['saury', kg - half]]){ if (n < 1) continue; const why = buyGear('bait', k, n); if (why) log('Fikk ikke kjøpt agn: ' + why[0], 'Could not buy bait: ' + why[0]); else got.push(n + ' kg ' + BAITS[k].no.toLowerCase()); }
     if (got.length) log('Kjøpte agn for turen: ' + got.join(' og ') + ' for ' + kr(Math.round(c0 - S.cash)) + '.', 'Bought bait for the trip: ' + kg + ' kg for ' + kr(Math.round(c0 - S.cash)) + '.'); return; }
   const k = BAITS[pg.baitPref] ? pg.baitPref : 'makrell', have = baitOf(pg)[k] || 0;
-  const potsSea = mySets().filter(x => x.kind === 'teine').reduce((a, x) => a + x.n, 0);
+  const potsSea = mySets().filter(x => x.kind === 'teine' && !isLepSet(x)).reduce((a, x) => a + x.n, 0);   // (not the wrasse pots, which take no bait, S5)
   const need = kind === 'teine' ? (potsAboard(pg) + potsSea) * potBaitKg(potK()) * 2 - have : kind === 'line' ? ((pg.lines.hyse.n - pg.lines.hyse.baited) * LINE_KINDS.hyse.baitKg + (pg.lines.bank.n - pg.lines.bank.baited) * LINE_KINDS.bank.baitKg) - have : 0;
   if (need <= 0.01) return;
   const c0 = S.cash, why = buyGear('bait', k, Math.ceil(need));
