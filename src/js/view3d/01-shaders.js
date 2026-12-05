@@ -244,22 +244,42 @@
   // going astern), and s, q are measured along that track and off it (the nearest of its pieces) instead of along a straight line;
   // the first piece reaches on forward (the bow wave), the last on back. uWkS.y 0: a straight line, as before. Written out with fixed
   // indices (no loop over a uniform array: Adreno 642L, Direct3D 11).
+  // The track found once per pixel (04.12.2026; the error log: 68 players on Windows in 30 days, «mellomsjø feilet (konteksten mistet)»).
+  // Direct3D's HLSL compiler (d3dcompiler_47, under ANGLE in every browser on Windows) crashed the GPU process while the sea was linked
+  // (0xC00000FD, stack overflow; with one return 0xC0000005) as soon as the fragment shader inlined wakeH, nested in its outer if and
+  // inside main's own: the context lost on the middle sea and the full sea alike, and every Windows PC fell to the old level 1 with no
+  // wake, foam or short waves. Found with tools/d3d/ on a Windows machine in Actions (Chrome, ANGLE on D3D11). So the wake is two parts:
+  // wakeTrack, (s, q) along the track and off it with their gradients (the seven pieces as selects, no branch), and wakeHq, the height
+  // from them with one return; the fragment shader finds the track once and takes the two offset points' (s, q) to first order (0.2 m
+  // apart; the blend's own slope and a piece's edge are left out, q kept off the wrong side of the track with abs; their s0, q0 exact;
+  // the same wake to the eye, wakeshot.py), three heights for the normal from one track instead of three. wakeH is the two at
+  // once, for the vertex shader and the foam, where it linked as before.
   const WAKE_GLSL = 'uniform vec4 uWk0;uniform vec4 uWk1;uniform vec4 uWk2;uniform vec4 uWk3;uniform vec4 uWkT[4];uniform vec2 uWkS;' +
-    'float wakeH(vec2 P,float bow){if(uWk3.w<0.5)return 0.0;vec2 r=P-uWk0.xy;float s=-dot(r,uWk0.zw);float q=abs(r.x*uWk0.w-r.y*uWk0.z);float L=uWk2.x;float s0=s;float q0=q;' +
-    'if(uWkS.y>0.5&&dot(r,r)<pow(uWk1.w+L+20.0,2.0)){float bd=1e9;' + '{vec2 A=uWk0.xy;vec2 B=uWkT[0].xy;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=min(t,1.0);float d=length(P-A-ab*t);if(d<bd){bd=d;s=0.0*uWkS.x+t*l;q=d;}}{vec2 A=uWkT[0].xy;vec2 B=uWkT[0].zw;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=clamp(t,0.0,1.0);float d=length(P-A-ab*t);if(d<bd){bd=d;s=1.0*uWkS.x+t*l;q=d;}}{vec2 A=uWkT[0].zw;vec2 B=uWkT[1].xy;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=clamp(t,0.0,1.0);float d=length(P-A-ab*t);if(d<bd){bd=d;s=2.0*uWkS.x+t*l;q=d;}}{vec2 A=uWkT[1].xy;vec2 B=uWkT[1].zw;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=clamp(t,0.0,1.0);float d=length(P-A-ab*t);if(d<bd){bd=d;s=3.0*uWkS.x+t*l;q=d;}}{vec2 A=uWkT[1].zw;vec2 B=uWkT[2].xy;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=clamp(t,0.0,1.0);float d=length(P-A-ab*t);if(d<bd){bd=d;s=4.0*uWkS.x+t*l;q=d;}}{vec2 A=uWkT[2].xy;vec2 B=uWkT[2].zw;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=clamp(t,0.0,1.0);float d=length(P-A-ab*t);if(d<bd){bd=d;s=5.0*uWkS.x+t*l;q=d;}}{vec2 A=uWkT[2].zw;vec2 B=uWkT[3].xy;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=max(t,0.0);float d=length(P-A-ab*t);if(d<bd){bd=d;s=6.0*uWkS.x+t*l;q=d;}}' + '}' +
+    'void wakeTrack(vec2 P,out vec4 SQ,out vec4 G){vec2 r=P-uWk0.xy;float s0=-dot(r,uWk0.zw);float cr=r.x*uWk0.w-r.y*uWk0.z;float q0=abs(cr);' +
+    'vec2 gs0=-uWk0.zw;vec2 gq0=(cr<0.0?-1.0:1.0)*vec2(uWk0.w,-uWk0.z);float s=s0;float q=q0;vec2 gs=gs0;vec2 gq=gq0;float L=uWk2.x;' +
+    'if(uWkS.y>0.5&&dot(r,r)<pow(uWk1.w+L+20.0,2.0)){float bd=1e9;' +
+    '{vec2 A=uWk0.xy;vec2 B=uWkT[0].xy;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=min(t,1.0);vec2 dv=P-A-ab*t;float d=length(dv);bool c=d<bd;bd=c?d:bd;s=c?0.0*uWkS.x+t*l:s;q=c?d:q;gs=c?ab/l:gs;gq=c?dv/max(d,1e-4):gq;}' +
+    '{vec2 A=uWkT[0].xy;vec2 B=uWkT[0].zw;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=clamp(t,0.0,1.0);vec2 dv=P-A-ab*t;float d=length(dv);bool c=d<bd;bd=c?d:bd;s=c?1.0*uWkS.x+t*l:s;q=c?d:q;gs=c?ab/l:gs;gq=c?dv/max(d,1e-4):gq;}' +
+    '{vec2 A=uWkT[0].zw;vec2 B=uWkT[1].xy;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=clamp(t,0.0,1.0);vec2 dv=P-A-ab*t;float d=length(dv);bool c=d<bd;bd=c?d:bd;s=c?2.0*uWkS.x+t*l:s;q=c?d:q;gs=c?ab/l:gs;gq=c?dv/max(d,1e-4):gq;}' +
+    '{vec2 A=uWkT[1].xy;vec2 B=uWkT[1].zw;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=clamp(t,0.0,1.0);vec2 dv=P-A-ab*t;float d=length(dv);bool c=d<bd;bd=c?d:bd;s=c?3.0*uWkS.x+t*l:s;q=c?d:q;gs=c?ab/l:gs;gq=c?dv/max(d,1e-4):gq;}' +
+    '{vec2 A=uWkT[1].zw;vec2 B=uWkT[2].xy;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=clamp(t,0.0,1.0);vec2 dv=P-A-ab*t;float d=length(dv);bool c=d<bd;bd=c?d:bd;s=c?4.0*uWkS.x+t*l:s;q=c?d:q;gs=c?ab/l:gs;gq=c?dv/max(d,1e-4):gq;}' +
+    '{vec2 A=uWkT[2].xy;vec2 B=uWkT[2].zw;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=clamp(t,0.0,1.0);vec2 dv=P-A-ab*t;float d=length(dv);bool c=d<bd;bd=c?d:bd;s=c?5.0*uWkS.x+t*l:s;q=c?d:q;gs=c?ab/l:gs;gq=c?dv/max(d,1e-4):gq;}' +
+    '{vec2 A=uWkT[2].zw;vec2 B=uWkT[3].xy;vec2 ab=B-A;float l=max(length(ab),1e-3);float t=dot(P-A,ab)/(l*l);t=max(t,0.0);vec2 dv=P-A-ab*t;float d=length(dv);bool c=d<bd;bd=c?d:bd;s=c?6.0*uWkS.x+t*l:s;q=c?d:q;gs=c?ab/l:gs;gq=c?dv/max(d,1e-4):gq;}' +
+    '}' +
     // by the hull the pattern lies in her own frame (her heading now), going over to the track from half a length to two lengths
     // and 10 m astern (Jonas 04.11.2026: in a turn the V sat off to the side of the boat: the stern swings out, and the track's first
     // piece, which the bow wave was carried forward along, pointed elsewhere than her bow)
-    'float wb=smoothstep(0.5*L,2.0*L+10.0,s0);s=mix(s0,s,wb);q=mix(q0,q,wb);' +
-    'if(s0<-L-2.0||s>uWk1.w||q>max(s,0.0)*0.42+L*0.6+4.0)return 0.0;float h=0.0;' +
+    'float wb=smoothstep(0.5*L,2.0*L+10.0,s0);SQ=vec4(mix(s0,s,wb),mix(q0,q,wb),s0,q0);G=vec4(mix(gs0,gs,wb),mix(gq0,gq,wb));}' +
+    'float wakeHq(vec4 SQ,float bow){float s=SQ.x;float q=SQ.y;float s0=SQ.z;float q0=SQ.w;float L=uWk2.x;float h=0.0;' +
+    'if(!(s0<-L-2.0||s>uWk1.w||q>max(s,0.0)*0.42+L*0.6+4.0)){' +
     'if(s>0.0){float far=1.0-smoothstep(uWk1.w*0.55,uWk1.w,s);float a=uWk1.y*far*smoothstep(0.0,1.2,s);' +
     'float qn=q*0.3536/min(0.3536,tan(0.2/max(uWk2.w,0.2)));float d2=s*s-8.0*qn*qn;float sq=sqrt(max(d2,0.0));float qq=max(qn,1e-3);' +
     'float tt=(s-sq)/(4.0*qq);float td=(s+sq)/(4.0*qq);float pt=uWk1.x*sqrt(1.0+tt*tt)*(s+qn*tt);float pd=uWk1.x*sqrt(1.0+td*td)*(s+qn*td);' +
     'float cb=pow(s*s/(max(d2,0.0)+0.35*s*s),0.25);float ow=d2<0.0?exp(d2/(0.18*s*s+30.0)):1.0;' +
     'h+=uWk1.z*a*inversesqrt(1.0+s/L)*cos(pt)*cb*ow*0.6;' +
-    'h+=a*pow(1.0+s/L,-0.333)*cos(pd)*cb*ow*(1.0-smoothstep(1.0,1.5,td))*0.5;}' +
-    'if(bow>0.5){float u=s0+L;if(u>-0.5&&u<L*1.5){float lw=0.2+max(u,0.0)*0.466;h+=uWk2.y*exp(-pow((q0-lw)/(0.35+max(u,0.0)*0.06),2.0))*exp(-max(u,0.0)/(0.6*L))*smoothstep(-0.5,0.3,u);}}' +
-    'return h;}';
+    'h+=a*pow(1.0+s/L,-0.333)*cos(pd)*cb*ow*(1.0-smoothstep(1.0,1.5,td))*0.5;}if(bow>0.5){float u=s0+L;if(u>-0.5&&u<L*1.5){float lw=0.2+max(u,0.0)*0.466;' +
+    'h+=uWk2.y*exp(-pow((q0-lw)/(0.35+max(u,0.0)*0.06),2.0))*exp(-max(u,0.0)/(0.6*L))*smoothstep(-0.5,0.3,u);}}}return h;}' +
+    'float wakeH(vec2 P,float bow){vec4 SQ;vec4 G;wakeTrack(P,SQ,G);return uWk3.w<0.5?0.0:wakeHq(SQ,bow);}';
   // 13 waves: 0-9 the wind sea (longest first), 10-12 the swell. The loops over them are written out with fixed indices, here and in the
   // fragment shader: a phone's driver (Adreno 642L) and Direct3D 11's compiler would link no sea program, and the vertex shader alone
   // failed with no word why (05.10.2026); it was the only one in the game indexing uniform arrays in a loop. The waves are the same.
@@ -526,7 +546,7 @@
     'float paw=mix(smoothstep(0.45,0.75,nsP(P*0.013+uPaw)),1.0,smoothstep(1.6,4.0,uWind));float ra=(0.0015+0.0042*min(uWind,2.0)+0.0034*max(uWind-2.0,0.0))*gust*paw;\n#ifdef FAR\n{float rf=1.0-uFftP.z*smoothstep(2.0,6.0,uWind);lost+=ra*ra*6.0*rf*rf;}\n#else\n' +
     'ra*=1.0-uFftP.z*smoothstep(2.0,6.0,uWind);' + RIP.map((r, j) => '{vec2 dir=w*' + wc5(Math.cos(r.ang)) + '+wp*(' + wc5(Math.sin(r.ang)) + ');float k=' + wc5(r.k) + ';float att=smoothstep(2.0,7.0,' + wc5(r.L) + '/px);float f=k*dot(dir,P)+uRp' + (j >> 2) + '.' + 'xyzw'[j & 3] + ';float sl=ra*cos(f);N.x-=dir.x*sl*att;N.z-=dir.y*sl*att;lost+=sl*sl*(1.0-att)*0.5+ra*ra*0.5*(1.0-att);}').join('') + '\n#endif\n' +
     // the boat's own waves: their slopes (the short ones too, as shading), and the bow wave and the stern wave breaking white when steep
-    'float wh=0.0;\n#ifndef FAR\nif(uFlat<0.5&&uWk3.w>0.5){wh=wakeH(P,1.0);float wx=wakeH(P+vec2(0.2,0.0),1.0);float wz=wakeH(P+vec2(0.0,0.2),1.0);float wl=smoothstep(1.0,4.0,6.2832/(uWk1.x*px));N.x-=(wx-wh)*5.0*wl;N.z-=(wz-wh)*5.0*wl;}\n#endif\n' +
+    'float wh=0.0;\n#ifndef FAR\nif(uFlat<0.5&&uWk3.w>0.5){vec4 SQ;vec4 G;wakeTrack(P,SQ,G);wh=wakeHq(SQ,1.0);vec2 rx=P+vec2(0.2,0.0)-uWk0.xy;vec2 rz=P+vec2(0.0,0.2)-uWk0.xy;float wx=wakeHq(vec4(SQ.x+0.2*G.x,abs(SQ.y+0.2*G.z),-dot(rx,uWk0.zw),abs(rx.x*uWk0.w-rx.y*uWk0.z)),1.0);float wz=wakeHq(vec4(SQ.x+0.2*G.y,abs(SQ.y+0.2*G.w),-dot(rz,uWk0.zw),abs(rz.x*uWk0.w-rz.y*uWk0.z)),1.0);float wl=smoothstep(1.0,4.0,6.2832/(uWk1.x*px));N.x-=(wx-wh)*5.0*wl;N.z-=(wz-wh)*5.0*wl;}\n#endif\n' +
     'N=normalize(N);float crest=y*inversesqrt(sa);float crS=uFftP.z>0.5?(yL+yF)*inversesqrt(saL+uFftQ.w*fs*fs):crest;float ndv=max(dot(N,V),0.0);float fr=0.02+0.98*pow(1.0-ndv,5.0);vec3 R=reflect(-V,N);R.y=abs(R.y);' +
     'vec3 sky=mix(uHor,uZen,pow(clamp(R.y,0.0,1.0),0.5));' +
     'vec3 body=uDeep*(uAmb*1.7+uSunCol*0.3*max(dot(N,uSun),0.0));' +

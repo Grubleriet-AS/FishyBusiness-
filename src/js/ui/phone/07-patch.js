@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['sjo-pc-041226', '04.12.2026', 'Sjøen på PC', 'The sea on PC', [
+       ['Sjøen på Windows-PC (Chrome, Edge, Opera og Firefox) har samme sjø som på mobilen: refleksjoner, korte bølger, kjølvann og skum. Før falt den tilbake til en enklere sjø.', 'The sea on Windows PCs (Chrome, Edge, Opera and Firefox) is the same as on mobile: reflections, short waves, wake and foam. Before, it fell back to a simpler sea.']]],
     ['gifra-031226', '03.12.2026', 'Oppdrag gis ikke fra deg ved et uhell', 'Missions are not given up by accident', [
        ['«Gi fra deg» på et oppdrag spør nå først, og knappen er den lyse ved siden av «Kjør dit». Spørsmålet sier også hvor en bestilling leveres: ved å selge fisken på mottaket den er til.', '«Give up» on a mission now asks first, and the button is the light one beside «Go there». The question also says where an order is delivered: by selling the fish at the plant it is for.']]],
     ['leppefisk-031226', '03.12.2026', 'Leppefisk i teiner', 'Wrasse in the pots', [
