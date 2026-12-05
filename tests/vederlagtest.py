@@ -33,9 +33,9 @@ async def main():
         import re
         kr = lambda t: int(re.sub(r'\D', '', t)) if t else -1
         wn = re.search(r'Du får ca\. ([\d\s\u00a0\u202f.]+) kr', n['warn']); wh = re.search(r'Du får ca\. ([\d\s\u00a0\u202f.]+) kr', h['warn'])
-        check(wn and abs(kr(wn.group(1)) - n['ved']) <= 0.01 * n['ved'] and 'gir ikke vederlag' not in n['warn'], 'kaia før levering, ingen merket: lover det sell betaler', [n['warn'][-260:], n['ved']])
-        check(wh and abs(kr(wh.group(1)) - h['ved']) <= 0.01 * h['ved'] and '100 kg av det' in h['warn'], 'kaia før levering, halvparten merket: sier at 100 kg ikke gir vederlag og lover det sell betaler', [h['warn'][-300:], h['ved']])
-        check('Du får ca.' not in a['warn'] and 'gir ikke vederlag' in a['warn'], 'kaia før levering, alt merket: lover ikke vederlag', a['warn'][-200:])
+        check(wn and abs(kr(wn.group(1)) - n['ved']) <= 0.01 * n['ved'] and 'inndras uten vederlag' not in n['warn'], 'kaia før levering, ingen merket: lover det sell betaler', [n['warn'][-260:], n['ved']])
+        check(wh and abs(kr(wh.group(1)) - h['ved']) <= 0.01 * h['ved'] and '100 kg av det er tilsiktet over kvoten' in h['warn'] and 'inndras uten vederlag' in h['warn'], 'kaia før levering, halvparten merket: sier med samme ord som resten at 100 kg er tilsiktet over kvoten og inndras uten vederlag (steg 162) og lover det sell betaler', [h['warn'][-300:], h['ved']])
+        check('Du får ca.' not in a['warn'] and 'inndras uten vederlag' in a['warn'], 'kaia før levering, alt merket: lover ikke vederlag', a['warn'][-200:])
         # the landing note in the dialog has the row
         html = await pg.evaluate("(()=>{ const r = portSlip(); return typeof r === 'string' ? r : JSON.stringify(r); })()")
         check('uten vederlag' in html or 'no compensation' in html, 'sluttseddelen sier at det tilsiktede er uten vederlag')

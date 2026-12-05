@@ -7,8 +7,12 @@ function bindVessel(v){ for (const k of VKEYS) S[k] = v[k]; S.cur = v.id; applyV
 function ensureFleet(){ if (!S.fleet || !S.fleet.length){ const v = {id:'v1'}; storeVessel(v); S.fleet = [v]; S.cur = 'v1'; } else bindVessel(curVessel()); if (!S.fleet.some(v => v.id === S.me)) S.me = S.cur; }
 function withVessel(v, fn){ const c = curVessel(); if (v === c) return fn(); storeVessel(c); bindVessel(v); try { return fn(); } finally { storeVessel(v); bindVessel(c); } }
 // log lines written while the fleet loop works on a vessel get its name, once the company has more than one
-let VTAG = false;
-function onVessel(v, fn){ const was = VTAG; VTAG = true; try { return withVessel(v, fn); } finally { VTAG = was; } }
+let VTAG = false, VFOL = null;
+function onVessel(v, fn){ const was = VTAG, wf = VFOL; if (!VTAG) VFOL = S.cur; VTAG = true; try { return withVessel(v, fn); } finally { VTAG = was; VFOL = wf; } }
+// a word on the screen (a toast, a sound) from the simulation is for the vessel the player follows: outside the fleet loop, or the loop
+// works on that vessel (VFOL, the vessel bound when the loop began; steg 162, kontrollen 05.12.2026: the fleet loop sets VTAG for every
+// vessel, so `!VTAG` kept these words off the screen for your own boat too), and not while the time away is played (LANDQ.away)
+const vSeen = () => (!VTAG || S.cur === VFOL) && !(typeof LANDQ !== 'undefined' && LANDQ.away);
 function eachVessel(fn){ for (const v of S.fleet.slice()) onVessel(v, fn); }
 // a vessel's own field; the bound vessel's live values are in S
 function vget(v, k){ return v.id === S.cur ? S[k] : v[k]; }

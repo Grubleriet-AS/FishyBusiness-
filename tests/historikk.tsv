@@ -7378,3 +7378,39 @@
 2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	cashfxtest	OK	11	lite	samtidig	
 2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	turtest	OK	9	lite	samtidig	
 2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	cashfxtest	OK	10	lite	samtidig	
+2026-12-05 15:43	ccr-5e1ba2f4-pusvyd-162	49203baa+	vederlagvarsel	OK	20	lite	samtidig	
+2026-12-05 15:43	ccr-5e1ba2f4-pusvyd-162	49203baa+	vederlagtest	OK	12	lite	samtidig	
+2026-12-05 15:44	ccr-5e1ba2f4-pusvyd-162	49203baa+	vederlagvarsel	FEIL	15	lite	alene	FEIL staaende: ekkoloddfeltet sier det i klartekst, også med det enkle loddet (uten CHIRP), og står innenfor skjermen  {"ti": "Kvoten for torsk er full, og det 
+2026-12-05 15:45	ccr-5e1ba2f4-pusvyd-162	49203baa+	vederlagvarsel	OK	15	lite	alene	
+2026-12-05 15:45	ccr-5e1ba2f4-pusvyd-162	49203baa+	vederlagvarsel	OK	15	lite	alene	
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	heatpick	OK	7	lite	samtidig	
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	kvfulltest	OK	12	lite	samtidig	
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	quotatest	OK	7	lite	samtidig	
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	kystvakttest	FEIL	8	lite	samtidig	FEIL havsjekken trenger hele kysten i tools/map/out/game (release.py og game.py)
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	rulestest	FEIL	7	lite	samtidig	FEIL R3: the Regler app: here and now with the grid of species and gear, a tap shows the check, and nine rules told plainly (the sea off the coast from H1b R4) 
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	sonetest	OK	10	lite	samtidig	
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	geartest	FEIL	32	lite	samtidig	FEIL standing plan: the net station is hauled and set again every day, and the catch is landed
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	selltest	LES	13	lite	samtidig	
+2026-12-05 15:47	ccr-5e1ba2f4-pusvyd-162	401200e5+	docktest	OK	70	lite	samtidig	
+2026-12-05 15:47	ccr-5e1ba2f4-pusvyd-162	401200e5+	dockrow	OK	47	lite	samtidig	
+2026-12-05 15:49	ccr-5e1ba2f4-pusvyd-162	3a8136c8	telefonflate	OK	105	lite	samtidig	
+2026-12-05 15:49	ccr-5e1ba2f4-pusvyd-162	3a8136c8	uishots	OK	98	lite	samtidig	
+2026-12-05 15:49	ccr-5e1ba2f4-pusvyd-162	3a8136c8	trip2	OK	13	lite	samtidig	
+2026-12-05 15:52	ccr-5e1ba2f4-pusvyd-162	3a8136c8	heattest	OK	182	3d	alene	
+2026-12-05 15:54	ccr-5e1ba2f4-pusvyd-162	3a8136c8	driftsplan2test	OK	106	lite	alene	
+2026-12-05 15:55	ccr-5e1ba2f4-pusvyd-162	3a8136c8	geartest	OK	29	lite	alene	
+2026-12-05 15:56	ccr-5e1ba2f4-pusvyd-162	3a8136c8+	geartest	OK	28	lite	alene	
+2026-12-05 16:04	ccr-5e1ba2f4-pusvyd-162	c7602909	geartest	OK	32	lite	samtidig	
+2026-12-05 16:04	ccr-5e1ba2f4-pusvyd-162	c7602909	rulestest	OK	8	lite	samtidig	
+2026-12-05 16:04	ccr-5e1ba2f4-pusvyd-162	c7602909	vederlagvarsel	OK	17	lite	samtidig	
+2026-12-05 16:04	ccr-5e1ba2f4-pusvyd-162	c7602909	vederlagtest	OK	5	lite	samtidig	
+2026-12-05 16:05	ccr-5e1ba2f4-pusvyd-162	c7602909	docktest	OK	70	lite	samtidig	
+2026-12-05 16:06	ccr-5e1ba2f4-pusvyd-162	c7602909	hudtest	OK	130	lite	samtidig	
+2026-12-05 16:06	ccr-5e1ba2f4-pusvyd-162	c7602909	dockrow	OK	47	lite	samtidig	
+2026-12-05 16:06	ccr-5e1ba2f4-pusvyd-162	c7602909	trip2	OK	12	lite	samtidig	
+2026-12-05 16:07	ccr-5e1ba2f4-pusvyd-162	c7602909	telefonflate	OK	93	lite	samtidig	
+2026-12-05 16:09	ccr-5e1ba2f4-pusvyd-162	c7602909	driftsplan2test	OK	107	lite	alene	
+2026-12-05 16:26	ccr-5e1ba2f4-pusvyd-162	ac438718	vederlagvarsel	OK	16	lite	samtidig	
+2026-12-05 16:26	ccr-5e1ba2f4-pusvyd-162	ac438718	vederlagtest	OK	6	lite	samtidig	
+2026-12-05 16:26	ccr-5e1ba2f4-pusvyd-162	ac438718	geartest	OK	30	lite	samtidig	
+2026-12-05 16:27	ccr-5e1ba2f4-pusvyd-162	863463e4	kystvakttest	OK	9	lite	alene	
