@@ -27,7 +27,8 @@
     // Mine kvoter: the quota first (it stood under the papers), then blad B, the next thing to reach; the other papers and, before stage 3,
     // the tabs not shown yet, under «Mer»
     if (t === 'mine'){ const kvRem = !!((S.kv || {}).log || [])[0] && !S.kv.log[0].ok, pap = papPermit() + papZlic() + (kvRem ? '' : papKv()) + (rederiOpen() ? '' : papBiz()),   /* (a remark from the coast guard is never folded) */ go = later.map(x => '<button class="ph-btn alt" data-pa="sub" data-s="' + x[0] + '">' + L(x[1], x[2]) + ' ›</button>').join('');
-      return top + '<div class="ph-c">' + kvFull(H) + '</div>' + salg('kvote') + '<div class="ph-c">' + kvSor() +   /* (KV1's card when the cod quota is full stands first, never folded) */ '<h4 style="margin:4px 2px 6px">' + L('Papirer', 'Papers') + '</h4>' + papBladB() + (kvRem ? papKv() : '') + (stShow(3) ? pap : stMer('papirer', L('Mer: de andre papirene', 'More: the other papers'), pap)) + (go ? stMer('faner', L('Mer: sesongen, bestanden og markedet', 'More: the season, the stocks and the market'), '<div class="ph-btncol">' + go + '</div>') : '') + '</div>'; }
+      const kf = kvFull(H), kt = kvTi(H, !!kf);
+      return top + '<div class="ph-c">' + kf + kt[0] + '</div>' + salg('kvote') + '<div class="ph-c">' + kvSor() + kt[1] +   /* (KV1's card when the cod quota is full stands first, never folded) */ '<h4 style="margin:4px 2px 6px">' + L('Papirer', 'Papers') + '</h4>' + papBladB() + (kvRem ? papKv() : '') + (stShow(3) ? pap : stMer('papirer', L('Mer: de andre papirene', 'More: the other papers'), pap)) + (go ? stMer('faner', L('Mer: sesongen, bestanden og markedet', 'More: the season, the stocks and the market'), '<div class="ph-btncol">' + go + '</div>') : '') + '</div>'; }
     return top + '<div class="ph-c">' + (t === 'open' ? kvOpen(H) : t === 'stock' ? kvStock(H) : kvMkt(H)) + '</div>'; }
   // KV1 (steg 148, 25.11.2026): the open group's cod quota is full. Most of the first week's wishes were about this («må vente», «kjøpe
   // mer kvote»): the card says what is open now and when the next things come, with the dates, at the top of Mine kvoter. Nothing here is
@@ -51,6 +52,16 @@
     return '<div class="ph-card papc" id="kvFull"><div class="pap-h" style="background:#a8432f">' + (landed ? L('Torskekvoten er full', 'The cod quota is full') : L('Torsken om bord fyller kvoten', 'The cod aboard fills the quota')) + '</div>' + rows.map(([a, b]) => kv(a, b)).join('') +
       '<p class="ph-note">' + now + L('Vil du fiske mer torsk hele året, trenger du en båt med hjemmel i lukket gruppe: den har sin egen fartøykvote. Det krever blad B.', 'To fish more cod all year you need a boat with a right in the closed group: it has a vessel quota of its own. That needs blad B.') + '</p>' +
       '<button class="ph-btn alt" data-pa="sub" data-s="mkt">' + L('Se hjemlene i Marked', 'See the rights in Market') + '</button></div>';
+  }
+  // steg 162 (V2 of docs/planer/vederlag-tilsiktet.md): the rule for the compensation in two sentences and its source (core/05-vessels.js
+  // TI_RULE). [at the top, further down]: at the top with the warning when a catch where the boat lies now would be taken on purpose, or
+  // under KV1's card when a quota is full or such catch is aboard; else further down, shown from stage 3 and under «Mer» before that
+  function kvTi(H, full){
+    const p = S.boat.status === 'idle' || S.boat.status === 'fishing' ? S.boat.pos : null, w = p ? tiWarn(tiHere(p, H)) : null, ab = S.hold.some(x => x.ti);
+    const card = '<div class="ph-card" id="kvTi"><h4>' + L('Vederlag for fangst over kvoten', 'Compensation for catch over the quota') + '</h4>' + (w ? '<p class="ph-note bad"><b>' + L(w[0], w[1]) + '</b></p>' : '') +
+      '<p class="ph-note">' + L(TI_RULE[0], TI_RULE[1]) + '</p><p class="ph-note">' + L('Forskrift om inndraging av fangst, ', 'The regulation on confiscation of catch, ') + TI_REF + ' · <a href="' + TI_URL + '" target="_blank" rel="noopener">' + L('kilde', 'source') + '</a></p></div>';
+    if (w || full || ab) return [card, ''];
+    return ['', stShow(3) ? card : stMer('vederlag', L('Mer: vederlag for fangst over kvoten', 'More: compensation for catch over the quota'), card)];
   }
   // KV2 (steg 171, 30.11.2026): the same card for the closed group's vessel quota (22 of 71 players there had filled it after 3.8 days,
   // and three quarters of what they landed after was still cod, confiscated). What is left of haddock and saithe (the maximum quota, then
@@ -84,7 +95,7 @@
     h.push('<div class="ph-card"><h4>' + L('Torsk sør for 62° N', 'Cod south of 62° N') + '</h4><p class="ph-note"><b>' + L('Nordsjøen, ' + rmTerm('open', true), 'The North Sea, ' + rmTerm('open', true)) + '</b> ' + L('(vest for Lindesnes, fjordene også)', '(west of Lindesnes, the fjords too)') + '</p>');
     if (acc === 'none') h.push('<p class="ph-note">' + L(sorWhy(acc)[0] + '. Torsk kan bare være bifangst, høyst 15 % av fangsten.', sorWhy(acc)[1] + '. Cod may only be a bycatch, at most 15% of the catch.') + '</p>');
     else h.push(kv(cap1(rmTerm('max', true)), kg(SORQ.nsjo.max)) + kv(L('Landet', 'Landed'), kg(q.nsjo || 0)) + (ab('nsjo') > 0.5 ? kv(L('Om bord derfra', 'Aboard from there'), kg(ab('nsjo'))) : '') + kv(L('Igjen', 'Left'), kg(sorLeft('nsjo'))) +
-      '<p class="ph-note">' + L('2 tonn har du uansett. Når kvoten er fisket, kan torsk bare være bifangst, høyst 15 % av fangsten derfra, og resten får du bare 20 % for (inndratt).', '2 tonnes are guaranteed. When the quota is fished, cod may only be a bycatch, at most 15% of the catch from there, and the rest is confiscated.') + '</p>');
+      '<p class="ph-note">' + L('2 tonn har du uansett. Når kvoten er fisket, kan torsk bare være bifangst, høyst 15 % av fangsten derfra, og resten inndras: du får 20 % i vederlag for det som ikke var tilsiktet.', '2 tonnes are guaranteed. When the quota is fished, cod may only be a bycatch, at most 15% of the catch from there, and the rest is confiscated: you get 20% as compensation for what was not intended.') + '</p>');
     if (BOAT.len < 11 && (bladB() || q.skag4 > 0)) h.push('<p class="ph-note"><b>' + L('Skagerrak utenfor grunnlinjen, juksa 1. april–30. juni', 'The Skagerrak outside the baseline, jig 1 April–30 June') + '</b></p>' + kv(L('Tak i år', 'Cap this year'), kg(SORQ.skag4.max)) + kv(L('Landet', 'Landed'), kg(q.skag4 || 0)) + (ab('skag4') > 0.5 ? kv(L('Om bord derfra', 'Aboard from there'), kg(ab('skag4'))) : '') + kv(L('Igjen', 'Left'), kg(Math.max(0, SORQ.skag4.max - (q.skag4 || 0) - ab('skag4')))) +
       '<p class="ph-note">' + L('Ellers er torsk der bare bifangst, høyst 5 %.', 'Otherwise cod there is only a bycatch, at most 5%.') + '</p>');
     h.push('<p class="ph-note">' + L('Innenfor grunnlinjen øst for Lindesnes er det ingen kvote på torsk (i Oslofjorden er torsk forbudt). Kilde: forskrift om regulering av fisket etter torsk i Nordsjøen og Skagerrak i 2026.', 'Inside the baseline east of Lindesnes there is no quota for cod (in the Oslo fjord cod is banned). Source: the regulation of the cod fishery in the North Sea and the Skagerrak in 2026.') + '</p></div>');

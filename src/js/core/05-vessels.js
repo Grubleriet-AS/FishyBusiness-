@@ -1327,6 +1327,39 @@ function catchIntent(sp, p, H, kg){
 }
 // the species on purpose where a string is set (V-B): stored on the set, and the haul marks its catch by it
 function setIntent(p, H){ TI_AT = null; return tiMain(p, H).filter(sp => tiFull(sp, 1, H)); }
+// ---- the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
+// the source, and the rule in two sentences (the Kvote app and the Regler app)
+const TI_REF = 'FOR-2010-03-12-390 § 3', TI_URL = 'https://lovdata.no/dokument/SF/forskrift/2010-03-12-390';
+const TI_RULE = ['Fangst over kvoten inndras ved levering; var den ikke tilsiktet, får du 20 % av verdien i vederlag for å føre den i land (ikke for makrell). Fisker du der arten er minst halvparten av fisken etter at kvoten for den er full, er fangsten tilsiktet og inndras uten vederlag; garn, line og teiner regnes etter hvordan det var da de ble satt.',
+  'Catch over the quota is confiscated at the landing; if it was not intended, you get 20% of its value as compensation for landing it (not for mackerel). If you fish where the species is at least half of the fish after its quota is full, the catch is intended and is confiscated without compensation; nets, lines and pots count by how it was when they were set.'];
+// what a marked catch is, where the hold list, the quay and the landing note name it
+const TI_WHY = ['tilsiktet over kvoten: fisket der arten var minst halvparten av fisken etter at kvoten for den var full', 'intended over the quota: fished where the species was at least half of the fish after its quota was full'];
+// the species a catch at p would be taken on purpose now (as setIntent), kept a game minute for the vessel, the place (50 m) and the hold
+let TI_HERE = null;
+function tiHere(p, H){
+  if (!p) return [];
+  const T = TI_HERE;
+  if (T && T.S === S && T.v === S.cur && T.t === S.t && T.n === S.hold.length && dist(T.p, p) <= 0.05) return T.sp;
+  let sp = [];
+  try { sp = tiMain(p, H).filter(x => tiFull(x, 1, H)); } catch (e){ sp = []; }
+  TI_HERE = {S, v:S.cur, t:S.t, n:S.hold.length, p:{x:p.x, y:p.y}, sp};
+  return sp;
+}
+// the warning for the species sps where she is, [no, en] or null: the species named in words, so it holds without CHIRP too
+function tiWarn(sps){
+  if (!sps || !sps.length) return null;
+  const nm = k => sps.map(sp => SPECIES[sp][k].toLowerCase()), no = nm('no'), en = nm('en'), two = sps.length > 1;
+  const jn = (a, w) => a.length > 1 ? a.slice(0, -1).join(', ') + ' ' + w + ' ' + a[a.length - 1] : a[0], N = jn(no, 'og'), E = jn(en, 'and');
+  return [(two ? 'Kvotene for ' + N + ' er fulle' : 'Kvoten for ' + N + ' er full') + ', og det er mest ' + N + ' her: ' + N + ' som tas her, inndras uten vederlag.',
+    (two ? 'The quotas for ' + E + ' are full' : 'The quota for ' + E + ' is full') + ', and this is mostly ' + E + ': ' + E + ' taken here is confiscated without compensation.'];
+}
+// the jig and your own bites: said once a fishing spell, when the first catch taken on purpose comes aboard (the field and the deck said it before)
+function tiTold(sp){
+  const fs = S.fsess; if (!fs) return; fs.tiTold = fs.tiTold || [];
+  if (fs.tiTold.includes(sp)) return; fs.tiTold.push(sp);
+  const w = tiWarn([sp]); log(w[0], w[1]);
+  if (typeof toast === 'function' && !VTAG) toast(S.lang === 'no' ? w[0] : w[1], 8000);
+}
 // is this catch on purpose: opt.ti when the caller knows; gear hauled reads what its set stored; the jig and your own bites the place now
 function catchTi(sp, kg, opt){
   if (opt && opt.ti != null) return !!opt.ti;
@@ -1343,6 +1376,8 @@ function addCatch(sp, kg, cls, hook, opt){
   bycAdd(sp, kg, opt && opt.how);   // where cod is only a bycatch: the catch taken there, with its cod (Ø10b)
   // taken on purpose over the quota (V1, catchTi above): asked after bycAdd, so the Skagerrak's bycatch share counts this catch
   const ti = catchTi(sp, kg, opt);
+  // (steg 162: the jig says it as it is taken, and an operations plan says it in its word once a day, V-C; gear in the sea said it when it was set)
+  if (ti){ const how = opt && opt.how; if (!how || how === 'juksa') tiTold(sp); plan2TiSay([sp]); }
   festCatch(sp, kg);   // the skrei festival's biggest cod (09c-seasons.js)
   achCatch(sp, cls);   // «Storfisken» (09f-merker.js)
   recCatch(sp, kg, opt && opt.how);   // the personal records (09b-records.js)

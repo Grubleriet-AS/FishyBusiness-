@@ -279,7 +279,7 @@ function sell(){
   if (sConf > 0.5){ confSp.torsk.kg += sConf; confSp.torsk.kr += sKr; }
   if (vedKr > 0) log('Vederlag for ilandføring av det inndratte: ' + kr(vedKr) + ' (20 % av verdien).', 'Compensation for landing what was confiscated: ' + kr(vedKr) + ' (20% of its value).');
   // (steg 161) what was taken on purpose over the quota: confiscated without compensation
-  if (vtKg > 0.5) log(vtKg + ' kg var fisket der arten var hovedfangsten etter at kvoten var full. Den fangsten er tilsiktet og inndras uten vederlag.', vtKg + ' kg was fished where the species was the main catch after the quota was full. That catch was intended and is confiscated without compensation.');
+  if (vtKg > 0.5) log(vtKg + ' kg var ' + TI_WHY[0] + '. Det inndras uten vederlag.', vtKg + ' kg was ' + TI_WHY[1] + '. It is confiscated without compensation.');
   const confRows = Object.keys(confSp).filter(sp => confSp[sp].kg > 0.5).sort((a, c) => ALLSP.indexOf(a) - ALLSP.indexOf(c)).map(sp => [sp, Math.round(confSp[sp].kg), Math.round(confSp[sp].kr),
     sp === 'blakveite' ? (bkDirect(H, BOAT.len) ? 'bkmax' : 'bk7') : sp === 'torsk' && sConf > 0.5 && sConf >= confSp.torsk.kg - sConf ? (sK === 'nsjo' ? 'nsjo3' : 'skag3') : sp === 'torsk' && zConf > 0.5 && zConf >= confSp.torsk.kg - zConf ? 'byc5' : acc === 'none' ? 'byc10' : sp === 'torsk' ? 'kvote' : 'byclukket']);
   { const d = confRows.reduce((a, r) => a + r[2], 0) - confKr; if (confRows.length && d) confRows[confRows.length - 1][2] -= d; }   // the rows add up to the total taken off
