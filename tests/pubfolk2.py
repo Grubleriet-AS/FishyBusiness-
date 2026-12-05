@@ -134,10 +134,11 @@ async def main():
           PKR.view = () => ({board:[1, 2, 3], hands:{0:[-1, -1], 2:[-1, -1], 3:[-1, -1]}, me:3}); PUB3.sit(true, 3); })()""")
         await pg.wait_for_timeout(2500)
         r = await pg.evaluate("({figs:PUB3.folk.list.filter(f => /^cards/.test(f.id)).map(f => [f.id, +f.p[0].toFixed(2), +f.p[2].toFixed(2)]), pl:PUB3.players.map(q => [q.id, q.seat, q.mesh]), cards:PUB3.cardsDrawn, eye:PUB3.seatEye})")
+        g = await pg.evaluate(SWEEP, [[0, 2, 4, 6], None])   # (the hands of those in other chairs kept clear of the beers there)
         await pg.screenshot(path='pubfolk2_spillerbord.png')
         check([f[0] for f in r['figs']] == ['cards2'] and [f[1:] for f in r['figs']] == [at(S4[1])] and r['pl'] == [['e1e1e1e1e1', 9, True]] and r['cards'] == 9
-              and r['eye'] and abs(r['eye'][0] - S4[2][0]) < 0.6 and abs(r['eye'][2] + S4[2][1]) < 0.6,
-              'at the players\' table: the player in Alf\'s chair and Alf gone, Ottar moved to Kåre\'s chair and Kåre gone, she in Ottar\'s chair, three hands and the board', r)
+              and r['eye'] and abs(r['eye'][0] - S4[2][0]) < 0.6 and abs(r['eye'][2] + S4[2][1]) < 0.6 and not g['glass'],
+              'at the players\' table: the player in Alf\'s chair and Alf gone, Ottar moved to Kåre\'s chair and Kåre gone, she in Ottar\'s chair, three hands and the board, no hand in a beer', dict(r, glass=g['glass']))
         await pg.evaluate("(() => { [PKR.chairs, PKR.view] = __c0; window.rtPubIds = () => ['e1e1e1e1e1']; PUB3.sit(false); })()"); await pg.wait_for_timeout(1500)
 
         if clip:

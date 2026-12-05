@@ -311,7 +311,7 @@ const PUB3 = (() => {
   function sit(v, ch){
     if (!P) return;
     if (!v){ if (seatEye){ seatEye = null; turnTo('cards', 0.2); } return; }
-    if (ch != null && ch >= 0 && ch < 4) PKC.me = ch;
+    if (ch != null && ch >= 0 && ch < 4) PKC.me = ch; turnId++;
     const s = SEATS[CH_SEAT[PKC.me]], sp = (P.A.spots || []).find(q => q[0] === 'cards'); if (!sp) return;
     const c = sp[1], sx = s[0], sz = -s[1], dx = c[0] - sx, dz = c[2] - sz, len = Math.hypot(dx, dz) || 1;
     // (in portrait the eye stands farther back and higher, so both the others' heads are in the narrower picture; turned, it moves)
@@ -474,6 +474,8 @@ const PUB3 = (() => {
     return lookClean(L);
   }
   // who is in the room: the bygd's people and the players on their seats (once a second, from tick)
+  // the anchor of the bygd man whose own chair at the cards c is (his place and his hands), or null
+  const chairAt = (folk, c) => folk.find(f => NPC_CH[f.id] === c) || null;
   function fkSync(){
     if (!P) return; const want = new Map();
     // (the three at the cards sit where the table says when she plays (PKR.chairs): gone when a player has the chair, in another chair
@@ -483,13 +485,17 @@ const PUB3 = (() => {
     for (const f of folk){
       if (NPC_CH[f.id] != null && chs){
         const c = chs.findIndex(x => x && x.npc === f.id); if (c < 0) continue;
-        if (c !== NPC_CH[f.id]){ const q = SEATS[CH_SEAT[c]]; want.set('n:' + f.id, {kind:'npc', id:f.id, p:[q[0], 0, -q[1]], h:q[3], seat:q[2], foot:FOLK.TABLE.foot, hands:FOLK.TABLE.hands, look:null, lk:'npc' + c, src:f}); continue; }
+        // (in another's chair he sits as that one was placed, with the hands kept clear of the beers there: Gemini 05.12.2026 saw a hand through a beer)
+        if (c !== NPC_CH[f.id]){ const a = chairAt(folk, c), q = SEATS[CH_SEAT[c]]; want.set('n:' + f.id, a ? {kind:'npc', id:f.id, p:a.p, h:a.h, seat:a.seat, foot:a.foot || 0, hands:a.hands, look:null, lk:'npc' + c, src:f}
+          : {kind:'npc', id:f.id, p:[q[0], 0, -q[1]], h:q[3], seat:q[2], foot:FOLK.TABLE.foot, hands:FOLK.TABLE.hands, look:null, lk:'npc' + c, src:f}); continue; }
       }
       want.set('n:' + f.id, {kind:'npc', id:f.id, p:f.p, h:f.h, seat:f.seat, foot:f.foot || 0, hands:f.hands, look:null, lk:'npc', src:f});
     }
     for (const id of PL.ids){
       const k = PL.seat.get(id), who = PL.who.get(id), s = SEATS[k]; if (!who || !s) continue; const st = s[2] > 0.7 ? FOLK.STOOL : FOLK.TABLE;
-      want.set('p:' + id, {kind:'pl', id, p:[s[0], 0, -s[1]], h:s[3], seat:s[2], foot:st.foot, hands:st.hands, look:who.look, lk:k + '|' + (who.lk || 'seed')});
+      const a = k >= PL_FREE ? chairAt(folk, CH_SEAT.indexOf(k)) : null;   // (at the cards in a bygd man's chair: placed as he is)
+      want.set('p:' + id, a ? {kind:'pl', id, p:a.p, h:a.h, seat:a.seat, foot:a.foot || 0, hands:a.hands, look:who.look, lk:k + '|' + (who.lk || 'seed')}
+        : {kind:'pl', id, p:[s[0], 0, -s[1]], h:s[3], seat:s[2], foot:st.foot, hands:st.hands, look:who.look, lk:k + '|' + (who.lk || 'seed')});
     }
     for (const [k, f] of FK.figs){ const w = want.get(k); if (!w || w.lk !== f.lk){ fkFree(f); FK.figs.delete(k); } }
     for (const [k, w] of want) if (!FK.figs.has(k)) FK.figs.set(k, fkNew(w));
@@ -740,11 +746,13 @@ const PUB3 = (() => {
     renderTop();
   }
   // the camera turns smoothly to a spot
+  // (a turn still running when she sits down at the cards is stopped there: sit() takes turnId on, 05.12.2026)
+  let turnId = 0;
   function turnTo(k, low){
-    if (!P) return; const s = (P.A.spots || []).find(q => q[0] === k); if (!s) return; const E = EYE(), dx = s[1][0] - E[0], dy = s[1][1] - E[1], dz = s[1][2] - E[2];
+    if (!P) return; const id = ++turnId; const s = (P.A.spots || []).find(q => q[0] === k); if (!s) return; const E = EYE(), dx = s[1][0] - E[0], dy = s[1][1] - E[1], dz = s[1][2] - E[2];
     const yaw = Math.atan2(-dx, -dz), pitch = Math.atan2(dy, Math.hypot(dx, dz)) - (low || 0); let dyaw = ((yaw - cam.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
     const y0 = cam.yaw, p0 = cam.pitch, t0 = performance.now();
-    const step = () => { const k2 = Math.min(1, (performance.now() - t0) / 700), e = k2 * k2 * (3 - 2 * k2); cam.yaw = y0 + dyaw * e; cam.pitch = p0 + (pitch - p0) * e; if (k2 < 1 && on) requestAnimationFrame(step); };
+    const step = () => { if (id !== turnId) return; const k2 = Math.min(1, (performance.now() - t0) / 700), e = k2 * k2 * (3 - 2 * k2); cam.yaw = y0 + dyaw * e; cam.pitch = p0 + (pitch - p0) * e; if (k2 < 1 && on) requestAnimationFrame(step); };
     step();
   }
 
