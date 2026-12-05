@@ -1697,6 +1697,10 @@ const FISKVEI = {
   fresh(){ return {tub:0, gut:{}, seeded:false, n:{seed:0, bled:0, taken:0, back:0, out:0, clear:0}}; },
   // the account begun from the game's waiting catch (kg), once: the tub is not empty when you come aboard in the middle of a haul
   seed(L, kg){ if (L.seeded) return; L.seeded = true; const n = Math.min(FISKVEI.MAX, Math.ceil(Math.max(0, kg) / FISKVEI.PER - 1e-9)); L.tub += n; L.n.seed += n; },
+  // the tub gutted empty while the game still has catch waiting for the knife (kg) and none is coming aboard (the caller knows: after
+  // the haul, on the way in): filled again from what waits, less the fish already in the gutters' hands, as seed began it (tilbakemelding
+  // #724: the gutter stood with his hands at rest while the game gutted on)
+  refill(L, kg){ if (L.tub > 0) return; const n = Math.min(FISKVEI.MAX, Math.floor(Math.max(0, kg) / FISKVEI.PER)) - Object.keys(L.gut).length; if (n > 0){ L.tub += n; L.n.seed += n; } },
   // a bled fish has landed in the tub
   bled(L){ L.tub++; L.n.bled++; },
   // the gutter id's round at now (s): the fish he works ({s, n}: s into his round, n the fish's number), or null while he waits for one.
