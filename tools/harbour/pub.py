@@ -39,6 +39,7 @@ BOARD = (5.97, 3.35, 4.65, 1.05, 1.85)            # the notice board on the righ
 CHALK = (-5.97, 6.15, 7.25, 1.1, 1.85)            # the quiz chalkboard on the left wall
 FIRE = (-6.0, 3.3, 5.1)                           # the fireplace on the left wall: x, y0, y1
 T_CREW, T_LAG, T_CARD = (-3.3, 2.5), (0.7, 1.7), (3.7, 2.9)
+CARD_CHAIRS = (0.3, math.pi / 2 + 0.3, math.pi + 0.3, -math.pi / 2 + 0.3)   # Alf, the player, Kåre, Ottar (ui/09b-pub.js PKC.ch)
 SIGN = (-1.6, 0.8, 7.97, 2.38, 2.72)              # the name board over the back bar: x0, x1, y, z0, z1
 WIN_F = [(-5.0, -3.75), (-2.25, -1.0), (0.5, 1.75)]; DOOR = (3.5, 4.5); WZ = (1.0, 2.25)
 WIN_R = [(1.25, 2.5)]; WIN_L = [(0.75, 2.0)]
@@ -347,7 +348,8 @@ def tables(A):
     for k in range(4):
         a = k * math.pi / 2 + math.pi / 4; chair(A, T_CREW[0] + 0.78 * math.cos(a), T_CREW[1] + 0.78 * math.sin(a), a + math.pi / 2)
     table_round(A, *T_CARD, r=0.45)
-    for a in (0.3, math.pi + 0.3, math.pi / 2 + 0.3):
+    # (four chairs since Puben 2 P4, steg 196; Jonas 04.12.2026: «Kortbordet må ha 4 stoler»: the fourth at -π/2 + 0.3, towards the front wall)
+    for a in CARD_CHAIRS:
         chair(A, T_CARD[0] + 0.72 * math.cos(a), T_CARD[1] + 0.72 * math.sin(a), a + math.pi / 2)
     # the fiskarlag's long table with benches and its pennant on a little stand
     x, y = T_LAG
@@ -571,8 +573,9 @@ def _folk():
            ('regular2', 1.6, BF - 0.42, -0.25, 0.81, 0.22, {-1: (-0.18, 0.48, BT + 0.03), 1: (0.22, 0.42, BT + 0.03)}, 'skippercap')]
     for k, (a, hat) in enumerate(((math.pi / 4, 'beanie'), (math.pi * 3 / 4, None), (math.pi * 7 / 4, 'beanie'))):
         out.append(('crew%d' % k, T_CREW[0] + 0.78 * math.cos(a), T_CREW[1] + 0.78 * math.sin(a), a + math.pi / 2, 0.47, 0.0, {-1: (-0.26, 0.38, 0.77) if k == 2 else (-0.16, 0.42, 0.77), 1: (0.17, 0.4, 0.77)}, hat))
-    for k, (a, hat) in enumerate(((0.3, 'beanie'), (math.pi + 0.3, None))):
-        out.append(('cards%d' % k, T_CARD[0] + 0.72 * math.cos(a), T_CARD[1] + 0.72 * math.sin(a), a + math.pi / 2, 0.47, 0.0, {-1: (-0.12, 0.36, 0.77), 1: (0.15, 0.4, 0.77)}, hat))
+    # (Ottar's right hand closer in: at 0.15 out it lay in the beer between him and Alf, pubfolk2 05.12.2026)
+    for k, (a, hat, rh) in enumerate(((0.3, 'beanie', (0.15, 0.4, 0.77)), (math.pi + 0.3, None, (0.15, 0.4, 0.77)), (-math.pi / 2 + 0.3, 'skippercap', (0.08, 0.34, 0.77)))):
+        out.append(('cards%d' % k, T_CARD[0] + 0.72 * math.cos(a), T_CARD[1] + 0.72 * math.sin(a), a + math.pi / 2, 0.47, 0.0, {-1: (-0.12, 0.36, 0.77), 1: rh}, hat))
     return out
 FOLK = _folk()
 # the beers in the room, one list for the bake and for the game (anchors 'glasses': the hands are kept out of them): x, y, z (the

@@ -233,7 +233,9 @@ body.booting :is(#modal,#toast,#tip,#tutDim,#tutRing,#phone,#book,#showChip,#tur
 #pub3 .pb-got{list-style:none;padding:0}#pub3 .pb-got small{color:#bfae8c}
 #pub3 .pb-goal{height:10px;border-radius:5px;background:#3a2f24;overflow:hidden;margin:8px 0 2px}#pub3 .pb-goal div{height:100%;background:linear-gradient(90deg,#c9a227,#e6c862)}#phone .pb-goal{height:10px;border-radius:5px;background:#3a2f24;overflow:hidden;margin:8px 0 2px}#phone .pb-goal div{height:100%;background:linear-gradient(90deg,#c9a227,#e6c862)}
 #phone .pb-got{list-style:none;padding:0;margin:4px 0}#phone .pb-got li{padding:4px 0;border-top:1px solid rgba(0,0,0,.08);font-size:13px}#phone .pb-got small{color:var(--m-muted,#6c6356)}
-#pub3 .pb-qs{display:flex;flex-direction:column;gap:6px;margin:8px 0}#pub3 .pb-qs button{text-align:left}#pub3 .pb-qa small{color:#cdbb98}
+#pub3 .pb-qs{display:flex;flex-direction:column;gap:6px;margin:8px 0}#pub3 .pb-qs button{text-align:left}
+/* Puben 2 P5 (steg 195): the cheer and the live quiz's answers big enough for a thumb, the answer given marked */
+#pub3 .pb-qs button,#pub3 .pb-brag button,#pub3 .pb-round button,#pub3 .pb-live ~ .pb-bt button{min-height:48px}#pub3 .pb-pb button.on{outline:2px solid #c9a227;outline-offset:1px}#pub3 .pb-live-top{margin:6px 0 0 18px;padding:0;font-size:14px}#pub3 .pb-live-top .here{color:#f0d98a;font-weight:700}#pub3 .pb-qa small{color:#cdbb98}
 /* the card table in the pub (Puben 2 P3, steg 194, ui/09d-poker.js): the two at the top, her cards and the buttons at the bottom in the thumb's reach, every button 48 px or more */
 #pk{position:absolute;inset:0;z-index:9;pointer-events:none;font-family:var(--sans);color:#f5ead4}#pk[hidden]{display:none}
 #pk.flat{background:radial-gradient(ellipse at 50% 35%,#2f5a3c,#13261a 72%);pointer-events:auto}
@@ -246,6 +248,10 @@ body.booting :is(#modal,#toast,#tip,#tutDim,#tutRing,#phone,#book,#showChip,#tur
 #pk .pk-pot{text-align:center;background:rgba(20,14,8,.88);border-radius:14px;padding:6px 12px;min-width:84px}#pk .pk-pot:empty{display:none}
 #pk .pk-pot small{display:block;font:600 14px var(--sans);color:#e2cfa8}#pk .pk-pot b{font:800 18px var(--sans);color:#fff}
 #pk .pk-board{display:flex;gap:4px;margin-top:6px;justify-content:center}
+#pk .pk-top>.pk-pot{width:max-content;max-width:100%;box-sizing:border-box;margin:8px auto 0}#pk .pk-tag{max-width:32%}
+#pk .pk-note{pointer-events:auto;margin:8px auto 0;max-width:min(92vw,520px);background:rgba(20,14,8,.92);border:1px solid #9fd29a;border-radius:12px;padding:8px 12px;font:600 15px var(--sans);color:#e9f5e3;text-align:center}
+#pk .pk-me .pk-x,#pk .pk-hd .pk-x{border:1px solid rgba(255,220,150,.5)}
+#pk .pk-clock{margin:6px 0 0;font:700 15px var(--sans);color:#f0cf6e;text-align:center}
 #pk .pk-bot{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:min(96vw,560px);box-sizing:border-box;background:rgba(28,20,13,.97);border:1px solid rgba(255,220,150,.28);border-radius:18px;box-shadow:0 10px 34px rgba(0,0,0,.55);padding:10px 12px 12px;pointer-events:auto}
 #pk .pk-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:17px;color:#ffe2a6}
 #pk p{margin:6px 0;font-size:15px;line-height:1.4}#pk .pk-why{color:#f0cf6e}#pk .pk-sub{color:#e2cfa8}#pk .pk-msg{font-weight:700;font-size:16px;color:#fff2d6}

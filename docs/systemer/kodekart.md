@@ -2268,7 +2268,7 @@ Kappløpet Lindesnes–Nordkapp, the core (KL1, steg 116a; docs/planer/kapplop.m
   - 379 `lopTaskEnd(m, ok, how)`
   - 399 `lopLegClose(r, j)`
 
-## `src/js/core/09q-poker.js` (169 linjer)
+## `src/js/core/09q-poker.js` (172 linjer)
 
 The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas 02.12.2026 V1 C «Alle, spillkroner», V2 B «Ingen tak»)
 
@@ -3352,12 +3352,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1961 linjer)
+## `src/js/ui/phone/07-patch.js` (1972 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1949 `patch()`
+  - 1960 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3865,25 +3865,26 @@ actions
 
 - **1** fishing by hand: jig, strike on the bite, reel without snapping the line
 
-## `src/js/ui/09b-pub.js` (753 linjer)
+## `src/js/ui/09b-pub.js` (919 linjer)
 
 ---------- the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026) ----------
 
 - **1** the pub in 3D: a stool at the bar, seen in first person (Jonas 08.10.2026)
 - **18** the model: the GLB as it is (positions as 16-bit, colours as bytes), straight into the GPU
-- **103** matrices (column-major)
-- **115** a frame
-- **164** the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
-- **180** the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table
-- **273** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
-- **511** what can be tapped
-- **539** the panels
-- **598** the bartender: the evening's talk in the place's dialect, and a round for the crew
-- **623** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
-- **671** the notice board: Kystposten, the week's best, the trips
-- **682** the round table: the hands looking for a berth (the crew exchange)
-- **689** the top bar
-- **703** open and close
+- **105** matrices (column-major)
+- **117** a frame
+- **166** the other players in the pub (Puben 2 P2, 02.12.2026; Jonas: «se hverandre i puben med navn over figuren», V4 A: the
+- **186** what the game paints on the room's walls (Puben 2 P5, steg 195): «Kveldens skrøne» and the live quiz
+- **299** the card table (Puben 2 P3, steg 194): she sits in its third chair (SEATS[1]) and the cards lie on the table
+- **403** the people in the room (Puben 2 P1, steg 193; Jonas 02.12.2026: «Folkene der inne må ha samme nye modellene som i #folk2»)
+- **657** what can be tapped
+- **689** the panels
+- **759** the bartender: the evening's talk in the place's dialect, and a round for the crew
+- **784** the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn»)
+- **832** the notice board: Kystposten, the week's best, the trips
+- **843** the round table: the hands looking for a berth (the crew exchange)
+- **850** the top bar
+- **869** open and close
 
 ## `src/js/ui/09c-naust3d.js` (304 linjer)
 
@@ -3897,26 +3898,31 @@ actions
 - **199** the panels
 - **251** the top bar, open and close
 
-## `src/js/ui/09c-pubsoc.js` (332 linjer)
+## `src/js/ui/09c-pubsoc.js` (548 linjer)
 
 ---------- the pub's social side (ui/09b-pub.js; supabase/migrations/20261009120000_pub.sql) ----------
 
 - **1** the pub's social side (ui/09b-pub.js; supabase/migrations/20261009120000_pub.sql)
 - **11** who is here tonight: the players' boats lying in this harbour
-- **60** the harbour's fiskarlag
-- **76** the club's notice board: fixed lines, never free text (F2, 20261030160000_lag_board.sql)
-- **158** the week's quiz: five questions from the bank, the same for everyone in a game week
-- **219** the pub's chat (Jonas 03.12.2026: «Tenker puben må ha en fysisk chat der spillere kan snakke sammen», «Fritekst nå»;
+- **63** a round on everyone in the pub (Puben 2 P5, punkt 2, steg 195; docs/planer/puben-2.md «P5»)
+- **96** «Kveldens skrøne» (Puben 2 P5, punkt 1, steg 195; 20261204140000_pub_midtpunkt.sql)
+- **155** the harbour's fiskarlag
+- **171** the club's notice board: fixed lines, never free text (F2, 20261030160000_lag_board.sql)
+- **253** the week's quiz: five questions from the bank, the same for everyone in a game week
+- **320** the live quiz on Friday evening (Puben 2 P5, punkt 3, steg 195; 20261204140000_pub_midtpunkt.sql)
+- **430** the pub's chat (Jonas 03.12.2026: «Tenker puben må ha en fysisk chat der spillere kan snakke sammen», «Fritekst nå»;
 
-## `src/js/ui/09d-poker.js` (262 linjer)
+## `src/js/ui/09d-poker.js` (507 linjer)
 
 ---------- the card table in the pub: Texas hold'em against the bygd's card players (Puben 2 P3, steg 194; docs/planer/puben-2.md) ----------
 
 - **1** the card table in the pub: Texas hold'em against the bygd's card players (Puben 2 P3, steg 194; docs/planer/puben-2.md)
-- **53** the money
-- **74** a hand
-- **120** sitting down and getting up
-- **182** the screen: the two at the top, her cards and the buttons at the bottom (in the thumb's reach), all 48 px or more
+- **69** the money
+- **90** a hand
+- **137** sitting down and getting up
+- **202** the table with other players, in the database (Puben 2 P4, steg 196)
+- **346** the screen: the two at the top, her cards and the buttons at the bottom (in the thumb's reach), all 48 px or more
+- **404** the database's table on the screen: the others round it from her left, the pot and the board, her cards and the buttons
 
 ## `src/js/ui/10-rod-acts.js` (113 linjer)
 
@@ -4119,7 +4125,7 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 201 `pushCatToggle(k)`
   - 206 `pushToggle()`
 
-## `src/js/ui/10h-world.js` (447 linjer)
+## `src/js/ui/10h-world.js` (448 linjer)
 
 ---------- the shared world V3: the other players' boats (05.10.2026; supabase/migrations/20261005220000_presence.sql) ----------
 
@@ -4130,32 +4136,32 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 79 `peerLogo(hid, ver)`
 - **89** the shared world V2 (05.10.2026; core/03-simulation.js WSH): one sea, one quota and one market. Every ten minutes, and soon
   - 98 `worldShare()`
-- **124** the leaderboards (05.10.2026; Salgslaget → Toppliste; supabase/migrations/20261006020000_toplist.sql): the players of the whole
-  - 139 `worldTop(w, grp, kind, mo)`
-  - 164 `worldTopMoreOk(e)`
-  - 168 `worldTopMore(e)`
-  - 181 `worldTopWatch(e)`
-  - 193 `bygdeTop(w)`
-  - 206 `evTop(ev, y)`
-  - 217 `evCloseTick()`
-- **223** the race Lindesnes–Nordkapp in the cloud (KL3, steg 118; supabase/migrations/20261113200000_kapplop.sql, core/09o-kapplop.js)
-  - 230 `lopSync()`
-  - 265 `lopTop(wk)`
-- **275** the real-time relay (Ø16, S2 in docs/planer/sanntid-posisjoner.md, 05.11.2026; Jonas «kjør på» 03.11.2026: «like smooth som når
-  - 295 `rtUrl()`
-  - 302 `rtWant()`
-  - 303 `rtTick()`
-  - 311 `rtRetry(ms)`
-  - 312 `rtClose(code, ms)`
-  - 313 `rtOpen()`
-  - 330 `rtSend(now)`
-  - 345 `rtClock(T, p)`
-  - 346 `rtRecv(data)`
-  - 372 `rtPubIds(pt)`
-  - 380 `rtVel(B, i)`
-  - 386 `rtPose(id)`
-  - 399 `rtTurn(B)`
-  - 433 `worldStart()`
+- **125** the leaderboards (05.10.2026; Salgslaget → Toppliste; supabase/migrations/20261006020000_toplist.sql): the players of the whole
+  - 140 `worldTop(w, grp, kind, mo)`
+  - 165 `worldTopMoreOk(e)`
+  - 169 `worldTopMore(e)`
+  - 182 `worldTopWatch(e)`
+  - 194 `bygdeTop(w)`
+  - 207 `evTop(ev, y)`
+  - 218 `evCloseTick()`
+- **224** the race Lindesnes–Nordkapp in the cloud (KL3, steg 118; supabase/migrations/20261113200000_kapplop.sql, core/09o-kapplop.js)
+  - 231 `lopSync()`
+  - 266 `lopTop(wk)`
+- **276** the real-time relay (Ø16, S2 in docs/planer/sanntid-posisjoner.md, 05.11.2026; Jonas «kjør på» 03.11.2026: «like smooth som når
+  - 296 `rtUrl()`
+  - 303 `rtWant()`
+  - 304 `rtTick()`
+  - 312 `rtRetry(ms)`
+  - 313 `rtClose(code, ms)`
+  - 314 `rtOpen()`
+  - 331 `rtSend(now)`
+  - 346 `rtClock(T, p)`
+  - 347 `rtRecv(data)`
+  - 373 `rtPubIds(pt)`
+  - 381 `rtVel(B, i)`
+  - 387 `rtPose(id)`
+  - 400 `rtTurn(B)`
+  - 434 `worldStart()`
 
 ## `src/js/ui/10i-shop.js` (508 linjer)
 
