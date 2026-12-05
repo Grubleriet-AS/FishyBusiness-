@@ -69,6 +69,7 @@ def main():
             if os.environ.get('SQL_SHARED') == '0' and m.endswith('_cheat_shared.sql'): continue   # (steg 159: its checks seen red without the file)
             if os.environ.get('SQL_CHAT') == '0' and m.endswith('_pub_chat.sql'): continue   # (the pub's chat: its checks seen red without the file)
             if os.environ.get('SQL_MIDT') == '0' and m.endswith('_pub_midtpunkt.sql'): continue   # (Puben 2 P5: its checks seen red without the file)
+            if os.environ.get('SQL_PKB') == '0' and m.endswith('_poker_bord.sql'): continue   # (Puben 2 P4: the table's checks seen red without the file)
             if (os.environ.get('SQL_BW') == '0' and m.endswith('_blackweek.sql')) or (os.environ.get('SQL_BW') in ('0', 'lop') and m.endswith('_lop_trim.sql')): continue   # (Black Week: its checks seen red without the file; SQL_BW=lop leaves out only the race's trim)
             p = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', m)
             print(ok(p.returncode == 0), 'the migration runs on PostgreSQL:', os.path.basename(m), p.stderr.strip()[-300:] if p.returncode else '')
@@ -2874,6 +2875,182 @@ def main():
               'Puben 2 P5: live-quizen tar et svar bare mens spørsmålet er åpent etter serverens klokke, én gang; de andre i rommet ser det', {k: MP.get(k) for k in ('live', 'late', 'q1', 'liveGet', 'other')})
         print(ok(MP.get('tables') == [True] * 3 and MP.get('clockPriv') is True and MP.get('deleted') == ['0', '0', '0']),
               'Puben 2 P5: tabellene er lukket, klokka kan ikke kalles, og radene går med kontoen', {k: MP.get(k) for k in ('tables', 'clockPriv', 'deleted')})
+        # Puben 2 P4 (steg 196, 20261205100000_poker_bord.sql; Jonas' answers 04.12.2026 in puben-2.md): the table between players in the
+        # database. The ranking is the game's (eval7), the deck is the server's and each sees only her own cards, a move not made in 30 s
+        # is a fold and two are up, an NPC makes room at once, a player alone at her own table is waited for, no krone is made or lost at
+        # the table, the same device is refused, and the cash check takes off what one won from another over 50 000 kr net in seven
+        # days (and all between two on the same network): a dumping is marked, an ordinary game is not. SQL_PKB=0 leaves the file out.
+        PB = {}
+        try:
+            import random as _rnd
+            QU = {k: {'sub': 'user_01PB' + k, 'role': 'authenticated'} for k in ('1', '2', '3', '4', '5', '6', '7', '8', '9')}
+            QG = {'sub': '9a1c2a3e-0000-4000-8000-0000000000e1', 'role': 'authenticated', 'is_anonymous': True}
+            for k, u in QU.items():
+                sql("select public.tm_hello('{}')", u, 'authenticated')
+                if k != '9': sql("select public.name_claim('PB_%s')" % ('Spiller' + k), u, 'authenticated')
+            sql("select public.tm_hello('{}')", QG, 'authenticated')
+            def qsave(k, cash): return sql("select public.save_put4('x', now(), 100, null, true, '%s', 'devQ', 'Q', false)" % json.dumps({'cash': cash, 'type': 'trebat', 'fleet': 1, 'bank': 0, 'debt': 0, 'types': ['trebat'], 'licv': 0}), QU[k], 'authenticated')
+            ipq = lambda ip: "set request.headers = '%s'; " % json.dumps({'x-forwarded-for': ip + ', 10.0.0.1'})
+            def call(k, q, ip='10.1.1.' , err=False):
+                u = QG if k == 'G' else QU[k]
+                r = sql(ipq(ip + (k if ip.endswith('.') else '')) + q, u, 'authenticated', expect_err=err)
+                return r if err else json.loads(r or 'null')
+            def st(k, room): return call(k, "select public.pk_state('%s')" % room)
+            dev = lambda k: 'dev' + k * 10
+            T = lambda room, col: sql("select %s from public.pk_tables where room = '%s'" % (col, room))
+            npcs = lambda room: int(sql("select count(*) from public.pk_seats where room = '%s' and mode = 'npc'" % room))
+            nudge = lambda room, a=2, d=6: sql("update public.pk_tables set act_at = act_at - interval '%d seconds', done_at = done_at - interval '%d seconds' where room = '%s'" % (a, d, room))
+            # the money at a table and round it: stacks, the pot of a hand in play, the three's purses, and the ledger (buy < 0, out > 0)
+            def money(room):
+                return int(sql("""select (select coalesce(sum(case when public.pk_mine(t, s.seat, coalesce(s.player_id, 'npc:' || s.npc)) then t.stacks[s.seat] else s.stack end), 0) from public.pk_seats s where s.room = t.room and s.mode <> 'local')
+                  + case when t.live and not t.done then (select sum(v) from unnest(t.total) v) else 0 end
+                  + (select coalesce(sum(purse), 0) from public.pk_npc n where n.room = t.room) + (select coalesce(sum(kr), 0) from public.pk_ledger g where g.room = t.room)
+                  from public.pk_tables t where t.room = '%s'""" % room))
+            # (the ranking: 400 hands of seven against the game's eval7, through node)
+            rnd = _rnd.Random(196); hands7 = [rnd.sample(range(52), 7) for _ in range(400)] + [[48, 0, 4, 8, 12, 33, 22], [51, 47, 43, 39, 35, 2, 6], [0, 1, 2, 3, 4, 5, 9]]
+            js = subprocess.run(['node', '-e', "const fs=require('fs');eval(fs.readFileSync(process.argv[1],'utf8')+';globalThis.P=POKER');console.log(JSON.stringify(JSON.parse(process.argv[2]).map(h=>P.eval7(h))))",
+                                 os.path.join(ROOT, 'src', 'js', 'core', '09q-poker.js'), json.dumps(hands7)], capture_output=True, text=True)
+            want7 = json.loads(js.stdout)
+            got7 = json.loads(sql("select json_agg(public.pk_eval7(h) order by o) from (select array(select (x)::int from jsonb_array_elements_text(e) x) h, o from jsonb_array_elements('%s'::jsonb) with ordinality a(e, o)) q" % json.dumps(hands7)))
+            PB['eval'] = [sum(1 for a, b in zip(want7, got7) if a == b), len(want7)]
+            for k, c in (('1', 15000), ('2', 15000), ('3', 15000), ('4', 15000), ('5', 15000), ('6', 15000), ('7', 15000), ('8', 15000)): qsave(k, c)
+            # who may sit: a guest, an account without a name, too much money, a bad buy-in
+            PB['who'] = [call('G', "select public.pk_sit('pbmix', 5000, '%s')" % dev('g'), err=True)[1][:40], call('9', "select public.pk_sit('pbmix', 5000, '%s')" % dev('9'), err=True)[1][:40],
+                         'cash' in call('1', "select public.pk_sit('pbmix', 100000, '%s')" % dev('1'), err=True)[1], 'bad buy' in call('1', "select public.pk_sit('pbmix', 1999, '%s')" % dev('1'), err=True)[1],
+                         call('1', "select public.pk_state('pbmix')", err=True)[0] is False]
+            PB['anon'] = sql("select public.pk_state('pbmix')", None, 'anon', expect_err=True)[0]
+            # Q1 alone at the server's table: the three take the other chairs; the hand is dealt; she sees two cards of her own
+            v1 = call('1', "select public.pk_sit('pbmix', 5000, '%s')" % dev('1'))
+            PB['sit1'] = [v1['ok'], v1['ledger'] is not None, v1['view']['me'], npcs('pbmix'), v1['view']['live'], len(v1['view']['mine']),
+                          sql("select kr from public.pk_ledger where id = %d" % v1['ledger'])]
+            # Q2 from the same device: no; from her own: a full table makes an NPC get up at once (its stack back in its purse)
+            PB['dev'] = 'device' in call('2', "select public.pk_sit('pbmix', 5000, '%s')" % dev('1'), err=True)[1]
+            purse0 = int(sql("select sum(purse) from public.pk_npc where room = 'pbmix'")); m0 = money('pbmix')   # (her buy-in and her stack cancel in the room's sum)
+            v2 = call('2', "select public.pk_sit('pbmix', 5000, '%s')" % dev('2'))
+            PB['room'] = [npcs('pbmix'), sorted(x['mode'] for x in v2['view']['seats']), int(sql("select sum(purse) from public.pk_npc where room = 'pbmix'")) > purse0, money('pbmix') == m0]
+            # each sees only her own cards: the views hold no other's cards before the showdown, and her own are hers in the deck
+            # (Q2 came in the middle of a hand: she is dealt in at the next)
+            for _ in range(40):
+                a1 = st('1', 'pbmix'); a2 = st('2', 'pbmix')
+                if a1['mine'] and a2['mine'] and not a1['done']: break
+                nudge('pbmix')
+            hv = json.loads(sql("select to_json(holes) from public.pk_tables where room = 'pbmix'"))
+            def holes_of(v): m = v['me'] + 1; return [hv[2 * m - 2], hv[2 * m - 1]]
+            PB['hidden'] = [a1['mine'] == holes_of(a1) and a2['mine'] == holes_of(a2), len(a2['mine']), a1.get('shown'), 'holes' in json.dumps(a1), 'five' in json.dumps(a1), a1['mine'] != a2['mine']]
+            # play on for a while (the players call or check, now and then raise or fold; the three by their rule), and hold the sum
+            sums = []; hands = set(); rng = _rnd.Random(7); acts = 0
+            for it in range(70):
+                for k in ('1', '2'):
+                    v = st(k, 'pbmix')
+                    if v['live'] and not v['done'] and v['toAct'] == v['me'] and v['legal']:
+                        g = v['legal']; r_ = rng.random()
+                        mv = ('raise', g['minTo']) if r_ < 0.15 and g['canRaise'] else ('fold', None) if r_ < 0.2 and not g['canCheck'] else ('check' if g['canCheck'] else 'call', None)
+                        call(k, "select public.pk_act('pbmix', %d, '%s', %s)" % (v['hand'], mv[0], mv[1] if mv[1] is not None else 'null')); acts += 1
+                    hands.add(v.get('hand'))
+                nudge('pbmix'); sums.append(money('pbmix'))
+                if int(sql("select count(*) from public.pk_seats where room = 'pbmix' and mode = 'table' and stack = 0 and not public.pk_mine((select t from public.pk_tables t where t.room = 'pbmix'), seat, player_id)")):
+                    for k in ('1', '2'):
+                        try: call(k, "select public.pk_rebuy('pbmix', 2000)")
+                        except Exception: pass
+            PB['play'] = [len(hands) >= 4, acts > 5, len(set(sums)) == 1 or [s_ - sums[0] for s_ in sums if s_ != sums[0]][:3]]
+            PB['sum'] = (sums[0], sums[-1])
+            # a move not made in 30 s: a fold, and two in a row she is up (her stack to the ledger) when the hand is done
+            # (until it is k's turn; the other player meanwhile checks or calls, so she misses nothing herself)
+            def wait_turn(k, room, n=40):
+                for _ in range(n):
+                    v = st(k, room)
+                    if v['live'] and not v['done'] and v['toAct'] == v['me']: return v
+                    for o in ('1', '2'):
+                        if o == k or sql("select count(*) from public.pk_seats where room = '%s' and player_id = 'user_01PB%s'" % (room, o)) == '0': continue
+                        u = st(o, room)
+                        if u['live'] and not u['done'] and u['toAct'] == u['me'] and u['legal']:
+                            call(o, "select public.pk_act('%s', %d, '%s', null)" % (room, u['hand'], 'check' if u['legal']['canCheck'] else 'call'))
+                    nudge(room)
+                return None
+            w = wait_turn('2', 'pbmix'); before = money('pbmix')
+            if w:
+                sql("update public.pk_tables set act_at = now() - interval '31 seconds' where room = 'pbmix'"); x = st('1', 'pbmix')
+                PB['late'] = [x['log'][-1]['t'] if x['log'] else None, x['log'][-1]['i'] == w['me'] if x['log'] else None, int(sql("select misses from public.pk_seats where player_id = 'user_01PB2'"))]
+                w = wait_turn('2', 'pbmix')
+                if w:
+                    sql("update public.pk_tables set act_at = now() - interval '31 seconds' where room = 'pbmix'"); st('1', 'pbmix')
+                    for _ in range(30):
+                        nudge('pbmix'); st('1', 'pbmix')
+                        if sql("select count(*) from public.pk_seats where player_id = 'user_01PB2'") == '0': break
+                PB['away'] = [sql("select count(*) from public.pk_seats where player_id = 'user_01PB2'"), sql("select data ->> 'why' from public.pk_ledger where player_id = 'user_01PB2' and kind = 'out' order by id desc limit 1"), money('pbmix') == before]
+            # up mid-hand: folded, what is in front of her to the ledger, the hand goes on, no krone lost
+            try: call('1', "select public.pk_rebuy('pbmix', 2000)")
+            except Exception: pass
+            w = wait_turn('1', 'pbmix'); before = money('pbmix'); PB['leave'] = ['no turn', sql("select stack from public.pk_seats where player_id = 'user_01PB1'")]
+            if w:
+                stk = w['stacks'][w['me']]; call('1', "select public.pk_leave('pbmix')")
+                PB['leave'] = [sql("select kr from public.pk_ledger where player_id = 'user_01PB1' and kind = 'out' order by id desc limit 1") == str(stk), money('pbmix') == before,
+                               sql("select count(*) from public.pk_seats where room = 'pbmix' and mode = 'table'")]
+            # alone at her own table (pk_here): she holds a chair; another who sits down waits for her; she comes into her own chair
+            h3 = call('3', "select public.pk_here('pblocal', '%s')" % dev('3')); PB['here'] = [h3['want'], h3['view']['me']]
+            v4 = call('4', "select public.pk_sit('pblocal', 5000, '%s')" % dev('4')); h3b = call('3', "select public.pk_here('pblocal', '%s')" % dev('3'))
+            PB['wait'] = [h3b['want'], v4['view']['live'], [x['want'] for x in v4['view']['seats'] if x['mode'] == 'local']]
+            v3 = call('3', "select public.pk_sit('pblocal', 5000, '%s')" % dev('3'))
+            PB['come'] = [v3['view']['me'] == h3['view']['me'], v3['view']['live'], sorted(x['mode'] for x in v3['view']['seats'])]
+            for k in ('3', '4'): call(k, "select public.pk_leave('pblocal')")
+            # the ledger into the save: pending, done once
+            pend = call('1', "select public.pk_pending()"); ids = [r_['id'] for r_ in pend]
+            call('1', "select public.pk_done(array[%s]::bigint[])" % ','.join(map(str, ids))); PB['ledger'] = [len(ids) >= 2, sorted(set(r_['kind'] for r_ in pend)), call('1', "select public.pk_pending()")]
+            PB['read'] = [sql("select count(*) from public.%s" % tb, QU['1'], 'authenticated', expect_err=True)[0] for tb in ('pk_tables', 'pk_seats', 'pk_ledger', 'pk_flow', 'pk_npc')]
+            PB['priv'] = [sql(q, QU['1'], 'authenticated', expect_err=True)[0] for q in ("select public.pk_tick('pbmix')", "select public.pk_tick_all()", "select public.pk_eval7(array[1,2,3,4,5])", "select public.pk_view('pbmix', 'user_01PB2')")]
+            # rigged hands between two players with no NPC (their purses empty): b wins a's stack all in
+            def duel(room, a, b, buy_a, buy_b, ip_a, ip_b, times=1):
+                sql("insert into public.pk_tables (room) values ('%s') on conflict do nothing" % room)
+                for n_ in ('alf', 'kare', 'ottar'): sql("insert into public.pk_npc (room, npc, purse, at) values ('%s', '%s', 0, now()) on conflict (room, npc) do update set purse = 0, at = now()" % (room, n_))
+                call(a, "select public.pk_sit('%s', %d, '%s')" % (room, buy_a, dev(a)), ip=ip_a); call(b, "select public.pk_sit('%s', %d, '%s')" % (room, buy_b, dev(b)), ip=ip_b)
+                for _ in range(times):
+                    va = call(a, "select public.pk_state('%s')" % room, ip=ip_a)
+                    if not va['live']: break
+                    ma, mb = va['me'] + 1, [x['seat'] for x in va['seats'] if x['mode'] == 'table' and not x['me']][0] + 1
+                    hz = [-1] * 8; hz[2 * ma - 2:2 * ma] = [20, 1]; hz[2 * mb - 2:2 * mb] = [51, 50]   # (7c 2d against two aces)
+                    sql("update public.pk_tables set holes = '{%s}', five = '{12,25,34,43,4}' where room = '%s'" % (','.join(map(str, hz)), room))
+                    for _ in range(6):
+                        for k_, ip_ in ((a, ip_a), (b, ip_b)):
+                            v = call(k_, "select public.pk_state('%s')" % room, ip=ip_)
+                            if v['live'] and not v['done'] and v['toAct'] == v['me']:
+                                call(k_, "select public.pk_act('%s', %d, '%s', %d)" % (room, v['hand'], 'raise' if k_ == a else 'call', 10 ** 9), ip=ip_)
+                    nudge(room); call(a, "select public.pk_state('%s')" % room, ip=ip_a)
+                for k_, ip_ in ((a, ip_a), (b, ip_b)): call(k_, "select public.pk_leave('%s')" % room, ip=ip_)
+                return sql("select kr || ':' || odd from public.pk_ledger where player_id = 'user_01PB%s' and kind = 'out' and room = '%s' order by id desc limit 1" % (b, room))
+            # an ordinary game: 4 000 kr won from another (different devices and networks): nothing unusual, and the rise is explained
+            qsave('5', 15000); qsave('6', 15000)
+            PB['norm'] = duel('pbnorm', '5', '6', 4000, 4000, '10.5.5.', '10.6.6.')
+            for k, c in (('5', 11000), ('6', 11000)): qsave(k, c)   # (the buy-ins taken in the saves)
+            qsave('6', 19000); PB['normF'] = [json.loads(sql("select coalesce(jsonb_agg(kind), '[]') from public.cheat_flags where player_id = 'user_01PB6'")), float(sql("select coalesce(max(kr), 0) from public.cheat_cash where player_id = 'user_01PB6'") or 0)]
+            # two on one network: all she won counts as unusual
+            PB['ip'] = duel('pbip', '7', '8', 3000, 3000, '10.7.7.7', '10.7.7.7')
+            # the dumping: one account brings a million and loses it all in to another, who takes it up: the unusual is all over 50 000,
+            # and the rise in her save is marked
+            qsave('3', 2000000); qsave('4', 15000)
+            PB['dump'] = duel('pbdump', '3', '4', 1000000, 5000, '10.3.3.', '10.4.4.', times=10)
+            qsave('4', 10000); qsave('4', 1015000)
+            PB['dumpF'] = [json.loads(sql("select coalesce(jsonb_agg(kind), '[]') from public.cheat_flags where player_id = 'user_01PB4'")), sql("select data ->> 'unusual' from public.cheat_flags where player_id = 'user_01PB4' order by id desc limit 1")]
+            PB['flows'] = sql("select count(*) || ':' || bool_or(same_ip) from public.pk_flow")
+        except Exception as e:
+            PB['err'] = str(e)[:300]
+        print(ok(not PB.get('err') and PB.get('eval') == [403, 403]), 'Puben 2 P4: databasens rangering er den samme som spillets eval7 (403 hender)', {k: PB.get(k) for k in ('err', 'eval')})
+        print(ok(PB.get('who') and 'guest' in PB['who'][0] and 'name' in PB['who'][1] and PB['who'][2:] == [True, True, True] and PB.get('anon')),
+              'Puben 2 P4: gjest, konto uten navn, mer enn kontantene og et innkjøp under 2 000 nektes; anon kommer ikke inn', {k: PB.get(k) for k in ('who', 'anon')})
+        print(ok(PB.get('sit1') == [True, True, 1, 3, True, 2, '-5000'] and PB.get('dev') is True and PB.get('room') == [2, ['npc', 'npc', 'table', 'table'], True, True]),
+              'Puben 2 P4: alene ved bordet tar de tre de andre stolene; samme enhet nektes; en NPC reiser seg med en gang for en spiller', {k: PB.get(k) for k in ('sit1', 'dev', 'room')})
+        print(ok(PB.get('hidden') == [True, 2, None, False, False, True]),
+              'Puben 2 P4: hver ser bare sine egne kort før oppgjøret', PB.get('hidden'))
+        print(ok(PB.get('play') and PB['play'][:2] == [True, True] and PB['play'][2] is True), 'Puben 2 P4: hender spilt med to spillere og NPC-ene: ingen krone skapt eller borte', {k: PB.get(k) for k in ('play', 'sum')})
+        print(ok(PB.get('late') == ['fold', True, 1] and PB.get('away') == ['0', 'away', True]), 'Puben 2 P4: et trekk som ikke kommer på 30 s er kast; to på rad og hun reiser seg, stakken til hovedboka', {k: PB.get(k) for k in ('late', 'away')})
+        print(ok(PB.get('leave') and PB['leave'][:2] == [True, True]), 'Puben 2 P4: opp midt i en hånd: kastet, stakken til hovedboka, ingen krone borte', PB.get('leave'))
+        print(ok(PB.get('here') == [False, 1] and PB.get('wait') == [True, False, [True]] and PB.get('come') and PB['come'][:2] == [True, True] and PB['come'][2].count('table') == 2),
+              'Puben 2 P4: alene ved sitt eget bord holder hun stolen; den som setter seg, venter på henne; hun kommer i sin egen stol', {k: PB.get(k) for k in ('here', 'wait', 'come')})
+        print(ok(PB.get('ledger') and PB['ledger'][0] and PB['ledger'][1] == ['buy', 'out'] and PB['ledger'][2] == [] and all(PB.get('read') or [False]) and all(PB.get('priv') or [False])),
+              'Puben 2 P4: hovedboka hentes og merkes ferdig én gang; ingen spiller leser tabellene eller kaller det indre', {k: PB.get(k) for k in ('ledger', 'read', 'priv')})
+        print(ok(PB.get('norm') == '8000:0' and PB.get('normF') == [[], 0.0] and PB.get('ip') == '6000:3000'),
+              'Puben 2 P4: et vanlig spill (4 000 kr vunnet) er ikke uvanlig og ikke merket; alt mellom to på samme nett er uvanlig', {k: PB.get(k) for k in ('norm', 'normF', 'ip')})
+        print(ok(PB.get('dump') == '1005000:950000' and PB.get('dumpF') and PB['dumpF'][0] == ['cash'] and PB['dumpF'][1] == '950000'),
+              'Puben 2 P4: en million dumpet fra én konto til en annen: 950 000 uvanlig, og økningen merkes', {k: PB.get(k) for k in ('dump', 'dumpF', 'flows')})
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
