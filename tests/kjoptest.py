@@ -418,6 +418,10 @@ async def main():
                 await pg.evaluate("document.querySelector('#phone [data-pa=kbbuy][data-k=hp_h1]').click()")   # (the Boostere tab is on from the line above)
             co = [c for c in calls if c[0] == 'checkout']
             check(co and co[-1][1].get('product') == 'haill' and co[-1][1].get('boat') == cur and co[-1][2] == 'Bearer tok_test' and 'checkout.stripe.test' in pg.url, 'a tap asks shop-checkout for the haill with the player\'s token and boat, and goes straight to Stripe', {'call': co[-1][1] if co else None, 'url': pg.url})
+            # (07.12.2026: the account's e-mail goes with the purchase, so the payment page opens with it filled in, and the line under the
+            # button names the ways to pay this browser has, Chromium here: Google Pay or card, not «paid by card»)
+            check(co and co[-1][1].get('email') == 'spiller@test.no', 'the tap sends the account\'s e-mail with the purchase, for the payment page to open with', {'email': co[-1][1].get('email') if co else None})
+            check(r['fine'] and 'Betal med Google Pay eller kort.' in r['fine'] and 'betalt med kort' not in r['fine'], 'the line under the button names the fast way to pay on this browser before the card', r['fine'])
             # 3. back from Stripe: the grants are given, the server told, nothing twice
             st['grants'] = [{'id': 7, 'product': 'haill', 'data': {'give': 'haill', 'type': 'haill'}},
                              {'id': 8, 'product': 'trim_turbo', 'data': {'give': 'trim', 'k': 'turbo', 'boat': cur}},
