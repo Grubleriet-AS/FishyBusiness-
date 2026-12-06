@@ -20,7 +20,7 @@
 import Stripe from 'npm:stripe@23.0.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { serveReported } from '../_shared/report.ts';   // a throw or a 5xx goes to the game's error list (02.11.2026)
-import { sessionVerdict, checkoutEmail } from '../_shared/kjop.mjs';   // what verify does with Stripe's session (tilbakemelding #185); the e-mail the page opens with
+import { sessionVerdict, checkoutEmail, createSession } from '../_shared/kjop.mjs';   // what verify does with Stripe's session (tilbakemelding #185); the e-mail the page opens with
 
 const SK = Deno.env.get('STRIPE_SECRET_KEY') || '';
 const MANAGED = Deno.env.get('STRIPE_MANAGED') === '1', TAX = Deno.env.get('STRIPE_TAX') === '1';
@@ -79,11 +79,8 @@ serveReported('shop-checkout', async (req) => {
   // comes for a boat no longer held, Jonas 12.11.2026: «Når brukeren trykker på hopp-knappen stopper båten momentant som om den var fryst i tiden»
   if (hop) params.expires_at = Math.floor(Date.now() / 1000) + 31 * 60;
   let s: Stripe.Checkout.Session;
-  try {
-    try { s = await stripe.checkout.sessions.create(params); }
-    // (an address Stripe will not take must never cost a purchase: the page is made once more without it, and asks for it)
-    catch (e){ if (!params.customer_email) throw e; console.error('stripe, with the e-mail', (e as Error).message); delete params.customer_email; s = await stripe.checkout.sessions.create(params); }
-  }
+  // (an address Stripe will not take must never cost a purchase: the page is made once more without it, and asks for it. createSession)
+  try { s = await createSession((p: Stripe.Checkout.SessionCreateParams) => stripe.checkout.sessions.create(p), params, (m: string) => console.error('stripe would not take the e-mail', m)); }
   // what went wrong stays in the function's log; the player is told only that the payment is not available (no keys or ids shown)
   catch (e){ console.error('stripe', (e as Error).message); return json({error: 'unavailable'}, 502); }
 

@@ -36,3 +36,18 @@ export function checkoutEmail(raw){
   if (/@privaterelay\.appleid\.com$/i.test(s)) return null;
   return s;
 }
+
+// The Checkout session made with the e-mail, and once more without it when Stripe will not take the address: an address must never cost a
+// purchase. Only a request Stripe calls invalid is tried again, and only when an address was sent: Stripe down or busy is answered as
+// before, with one call (two would double the wait behind «Åpner betalingen …»). `create` is stripe.checkout.sessions.create; `say`
+// gets the first refusal's words for the function's log. The params given are not changed.
+/** @template T  @param {(p: any) => Promise<T>} create  @param {any} params  @param {(m: string) => void} [say]  @returns {Promise<T>} */
+export async function createSession(create, params, say){
+  try { return await create(params); }
+  catch (e){
+    if (!params || !params.customer_email || !e || e.type !== 'StripeInvalidRequestError') throw e;
+    if (say) say(String(e.message || e));
+    const p = Object.assign({}, params); delete p.customer_email;
+    return await create(p);
+  }
+}

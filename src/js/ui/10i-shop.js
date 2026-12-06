@@ -78,13 +78,19 @@ function payBuy(k, give, extra){
 }
 // the ways to pay this device has, the fast one first (07.12.2026: a first payment was finished by 42 % on an iPhone, 29 % on a PC and
 // 19 % on Android, and nearly all who left were back in the game within 40 s, having tried nothing, docs/planer/abonnement.md «Salget»;
-// «paid by card» told the one with Apple Pay or Google Pay to go and find a card). Apple Pay in every browser on iOS and iPadOS and in
-// Safari on a Mac, Google Pay in Chrome (Android and desktop; not promised in Edge, Opera or Samsung's browser), else the card alone
+// «paid by card» told the one with Apple Pay or Google Pay to go and find a card). Apple Pay in the browsers on iOS and iPadOS and in
+// Safari on a Mac, Google Pay in Chrome itself (Android and desktop). Neither is promised where it may not be: a browser inside another
+// app (a WebView, «; wv)», and Facebook, Instagram, TikTok and Snapchat on either system), Edge, Opera, Samsung's, Huawei's and Amazon's
+// browsers get the card alone. shopPayKind takes the user agent and the touch points, so it can be asked about any device (kjoptest)
+function shopPayKind(ua, touch){
+  ua = ua || '';
+  if (/; wv\)|FB_IAB|FBAV|FBAN|Instagram|musical_ly|Bytedance|TikTok|Snapchat/.test(ua)) return 'card';
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (touch > 1 || (/Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua))))) return 'apple';
+  return /Chrome\//.test(ua) && !/Edg\/|EdgA\/|OPR\/|SamsungBrowser|HuaweiBrowser|Silk\//.test(ua) ? 'google' : 'card';
+}
 function shopPayWay(){
-  const ua = navigator.userAgent || '', mac = /Macintosh/.test(ua);
-  const apple = /iPhone|iPad|iPod/.test(ua) || (mac && (navigator.maxTouchPoints > 1 || (/Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua))));
-  const google = !apple && /Chrome\//.test(ua) && !/Edg\/|OPR\/|SamsungBrowser/.test(ua);
-  return apple ? shopL('Apple Pay eller kort', 'Apple Pay or card') : google ? shopL('Google Pay eller kort', 'Google Pay or card') : shopL('kort', 'card');
+  const k = shopPayKind(navigator.userAgent, navigator.maxTouchPoints);
+  return k === 'apple' ? shopL('Apple Pay eller kort', 'Apple Pay or card') : k === 'google' ? shopL('Google Pay eller kort', 'Google Pay or card') : shopL('kort', 'card');
 }
 // the small line under a buy button when the shop is live
 function shopFine(){

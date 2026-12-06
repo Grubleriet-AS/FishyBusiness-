@@ -414,6 +414,30 @@ async def main():
               const f = document.querySelector('#phone .shop-fine'), cs = f && getComputedStyle(f); return {mode:shopMode(), lab:b.textContent, fine:f && f.textContent, size:cs && parseFloat(cs.fontSize), op:cs && +cs.opacity, cur:S.cur}; })()""")
             check(r['mode'] == 'live' and r['lab'] == 'Kjøp · 💎 39 kr' and r['fine'] and 'angreretten' in r['fine'] and r['size'] <= 11 and r['op'] < 0.8, 'set up: the button shows the price, with a small quiet line on the right of withdrawal under it', r)
             cur = r['cur']
+            # (the way to pay per device, shopPayKind: Apple Pay and Google Pay only where the browser can have them; a browser inside another
+            # app, Edge, Opera and the phone makers' own browsers get the card alone, the control 07.12.2026)
+            UAS = {'iphone': ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1', 5, 'apple'],
+              'iphone chrome': ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.0.0 Mobile/15E148 Safari/604.1', 5, 'apple'],
+              'ipad as mac': ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15', 5, 'apple'],
+              'mac safari': ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15', 0, 'apple'],
+              'mac chrome': ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', 0, 'google'],
+              'iphone instagram': ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 360.0.0.30.80 (iPhone15,2; iOS 18_1; nb_NO; nb; scale=3.00; 1179x2556; 670000000)', 5, 'card'],
+              'iphone tiktok': ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 musical_ly_37.0.0 JsSdk/2.0 NetType/WIFI Channel/App Store ByteLocale/nb Region/NO BytedanceWebview/d8a21c6', 5, 'card'],
+              'iphone snapchat': ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Snapchat/13.20.0.40 (like Safari/8620.1.16.10.11, panda)', 5, 'card'],
+              'android chrome': ['Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36', 5, 'google'],
+              'android webview': ['Mozilla/5.0 (Linux; Android 14; SM-A546B Build/UP1A.231005.007; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.39 Mobile Safari/537.36', 5, 'card'],
+              'android facebook': ['Mozilla/5.0 (Linux; Android 14; SM-A546B Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.6778.39 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/489.0.0.66.81;]', 5, 'card'],
+              'android samsung': ['Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36', 5, 'card'],
+              'android edge': ['Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 EdgA/131.0.0.0', 5, 'card'],
+              'android firefox': ['Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0', 5, 'card'],
+              'windows chrome': ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36', 0, 'google'],
+              'windows edge': ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0', 0, 'card'],
+              'windows opera': ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36 OPR/115.0.0.0', 0, 'card'],
+              'windows firefox': ['Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0', 0, 'card'],
+              'none': ['', 0, 'card']}
+            got = await pg.evaluate("u => Object.fromEntries(Object.entries(u).map(([k, v]) => [k, shopPayKind(v[0], v[1])]))", UAS)
+            wrong = {k: [got.get(k), v[2]] for k, v in UAS.items() if got.get(k) != v[2]}
+            check(not wrong, 'the way to pay per device: Apple Pay on Apple\'s own browsers, Google Pay in Chrome itself, the card alone inside another app and in Edge, Opera, Samsung\'s and Firefox', wrong or len(UAS))
             async with pg.expect_navigation(url='**/checkout.stripe.test/**', timeout=45000):
                 await pg.evaluate("document.querySelector('#phone [data-pa=kbbuy][data-k=hp_h1]').click()")   # (the Boostere tab is on from the line above)
             co = [c for c in calls if c[0] == 'checkout']

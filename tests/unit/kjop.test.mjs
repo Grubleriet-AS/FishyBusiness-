@@ -2,9 +2,9 @@
 // (supabase/functions/_shared/kjop.mjs sessionVerdict). Booked only when paid and nothing taken back; never a session refunded in part or in
 // whole, or disputed, so a purchase refunded while the webhook was missing never gives the ware after the money is back; not when the
 // charge cannot be read; and a payment that confirms later (unpaid at the end of Checkout) is left to the webhook.
-import { sessionVerdict, checkoutEmail } from '../../supabase/functions/_shared/kjop.mjs';
+import { sessionVerdict, checkoutEmail, createSession } from '../../supabase/functions/_shared/kjop.mjs';
 
-export default function (t){
+export default async function (t){
   const pi = ch => ({id:'pi_1', latest_charge:ch});
   const ok = {refunded:false, amount_refunded:0, disputed:false};
   t.eq(sessionVerdict({status:'complete', payment_status:'paid', payment_intent:pi(ok)}), 'book', 'betalt og ingenting tatt tilbake: bokføres');
@@ -37,4 +37,24 @@ export default function (t){
   t.eq(checkoutEmail('a'.repeat(250) + '@example.no'), null, 'for lang: ingen');
   t.eq(checkoutEmail('abc123@privaterelay.appleid.com'), null, 'Apples skjulte adresse: ingen (spilleren kjenner den ikke igjen, og siden låser feltet)');
   t.eq(checkoutEmail('abc123@PrivateRelay.AppleID.com'), null, 'Apples skjulte adresse, store bokstaver: ingen');
+  // the page made with the e-mail, and once more without it when Stripe will not take the address (createSession): an address must never
+  // cost a purchase, and nothing else is tried twice (Stripe down or busy is answered as before, with one call)
+  const bad = () => Object.assign(new Error('Invalid email address'), {type:'StripeInvalidRequestError'});
+  const run = async (params, fail) => { const calls = [], said = []; let r = null, err = null;
+    try { r = await createSession(async p => { calls.push(Object.assign({}, p)); const e = fail(p, calls.length); if (e) throw e; return {id:'cs_test_1', n:calls.length}; }, params, m => said.push(m)); } catch (e){ err = e; }
+    return {r, err, calls, said}; };
+  const P = {mode:'payment', customer_email:'kari@example.no'};
+  let x = await run(P, () => null);
+  t.eq([x.calls.length, x.calls[0].customer_email, x.r && x.r.id, x.err], [1, 'kari@example.no', 'cs_test_1', null], 'Stripe tar adressen: ett kall, med adressen');
+  x = await run(P, p => p.customer_email ? bad() : null);
+  t.eq([x.calls.length, x.calls[1] && 'customer_email' in x.calls[1], x.calls[1] && x.calls[1].mode, x.r && x.r.id, x.err, x.said.length], [2, false, 'payment', 'cs_test_1', null, 1], 'Stripe avviser adressen: siden lages en gang til uten den, resten likt, og avslaget er logget');
+  t.eq(P.customer_email, 'kari@example.no', 'parameterne som ble sendt inn, er ikke endret');
+  x = await run(P, () => Object.assign(new Error('down'), {type:'StripeAPIError'}));
+  t.eq([x.calls.length, x.err && x.err.message, x.r], [1, 'down', null], 'Stripe nede: ett kall, feilen videre som før');
+  x = await run(P, () => Object.assign(new Error('busy'), {type:'StripeRateLimitError'}));
+  t.eq([x.calls.length, x.err && x.err.message], [1, 'busy'], 'Stripe opptatt: ikke prøvd to ganger');
+  x = await run({mode:'payment'}, () => bad());
+  t.eq([x.calls.length, !!x.err], [1, true], 'uten adresse: en avvist forespørsel prøves ikke på nytt');
+  x = await run(P, (p, n) => n === 1 ? bad() : Object.assign(new Error('still bad'), {type:'StripeInvalidRequestError'}));
+  t.eq([x.calls.length, x.err && x.err.message], [2, 'still bad'], 'avvist også uten adressen: den siste feilen videre, ikke et tredje kall');
 }

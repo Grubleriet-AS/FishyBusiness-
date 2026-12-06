@@ -19,6 +19,11 @@ Jonas: «hele spillet skal være free-to-play, men med betalte boostere i form a
   1. Kjøpsknappen går rett til betalingen, uten noe vindu imellom (`payBuy`, `shopGo`, ikke `shopBuy`, som er butikken på kaia).
   2. Edge Function `shop-checkout` henter varen med spillerens egen innlogging (`shop_quote`), lager en Stripe Checkout-side i NOK med prisen inkludert MVA og skatteklassen `txcd_10201001`, og skriver kjøpet som åpent (`purchases`, med båten i `data`).
   3. Stripe sender spilleren tilbake med `?kjop=<økt>`.
+- **Første betaling skal gå fort** (07.12.2026, Jonas: «kjøp burde gå så fort og sømløst som overhodet mulig»). Første forsøk ble fullført av 33 %, senere av 82–94 %, og de som gikk, var tilbake i spillet etter 20 sekunder uten å ha prøvd (tallene står i `docs/planer/abonnement.md`, «Salget»).
+  - **E-posten er fylt inn.** Spillet sender kontoens e-post med kjøpet, og `shop-checkout` setter `customer_email` når den er en vanlig adresse (`checkoutEmail` i `_shared/kjop.mjs`). Alt annet gir siden som før. Apples skjulte adresse (`privaterelay.appleid.com`) sendes ikke, for Stripe låser feltet og spilleren kjenner den ikke igjen. Avviser Stripe adressen, lages siden én gang til uten den (`createSession`); Stripe nede eller opptatt prøves ikke to ganger.
+  - **Linja under knappen og meldingen ved åpning nevner betalingsmåten** (`shopPayWay`, `shopPayKind`): «Apple Pay eller kort» i nettleserne på iPhone og iPad og i Safari på Mac, «Google Pay eller kort» i Chrome, ellers «kort». Ingenting loves der det kan mangle: nettlesere inne i andre apper (WebView, Facebook, Instagram, TikTok, Snapchat), Edge, Opera og Samsungs, Huaweis og Amazons nettlesere får «kort».
+  - `kjoptest` sjekker e-posten i kallet, teksten og regelen for 19 enheter; `tests/unit/kjop.test.mjs` sjekker `checkoutEmail` og `createSession`.
+  - Personvernerklæringen sier ikke at spillet sender e-posten til Stripe; det venter på Jonas (`src/legal/`).
 - **Bokføringen** (Edge Function `stripe-webhook`, signaturen sjekkes først):
   - Betalt: `shop_paid` bokfører kjøpet og lager én `grants`-rad per kjøp, uansett hvor mange ganger Stripe sier fra.
   - Utløpt eller feilet: `shop_ended`.
