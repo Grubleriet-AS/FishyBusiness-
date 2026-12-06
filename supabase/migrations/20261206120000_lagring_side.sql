@@ -15,6 +15,8 @@
 --     kroner leaves that save be (an open correction); the save it replaces is kept as 'conflict' first, so a restore can be undone.
 -- save_put4, save_hist_list and save_hist_get, which released versions call, are not touched.
 
+-- (save_hist is written on every save: a lock waited for at most a few seconds, never a queue behind it; 01.12.2026 it deadlocked)
+select set_config('lock_timeout', '5s', true);
 alter table public.save_hist add column if not exists kind text not null default 'auto';
 alter table public.save_hist add column if not exists device_name text;
 
@@ -28,6 +30,13 @@ create table if not exists public.save_side (
 create index if not exists save_side_player on public.save_side (player_id, created_at desc);
 alter table public.save_side enable row level security;
 revoke all on public.save_side from anon, authenticated;
+-- (a closed account writes nothing here either, as on the other tables the game writes: 20261201170000_utestenging.sql)
+do $$ begin
+  if to_regprocedure('public.ban_block()') is not null and not exists (select 1 from pg_trigger g where g.tgname = 'ban_block' and g.tgrelid = 'public.save_side'::regclass) then
+    create trigger ban_block before insert or update on public.save_side for each statement execute function public.ban_block();
+  end if;
+end $$;
+select set_config('lock_timeout', '0', true);
 
 -- (as before, and the kept kinds other than 'auto' out of the ten and gone after 30 days)
 create or replace function public.save_keep(p text, d text, sa timestamptz, gt bigint, sm jsonb, keep boolean) returns void
@@ -128,10 +137,12 @@ begin
   insert into save_hist (player_id, saved_at, game_t, summary, data, kind, device_name)
     values (p, cur.saved_at, cur.game_t, coalesce(cur.summary, '{}'::jsonb), cur.data, 'conflict', cur.device_name);
   r := coalesce(cur.rev, 0) + 1;
+  -- (the open correction first: the check of the kroner, saves_cheat_check, is an AFTER trigger on the update below and leaves a save
+  -- with an open correction be; written after it, the restore would be flagged as cheating)
+  insert into fixes (player_id, kind, data, note) values (p, 'tilbake', jsonb_build_object('why', 'admin', 'saved_at', sa), nullif(trim(admin_save_restore.note), ''));
   update saves set data = d, summary = sm, saved_at = sa, game_t = gt, bytes = length(d), rev = r, updated_at = now(),
          device = null, device_name = null, device_at = null, active_dev = null, active_name = null, active_at = null, active_since = null
    where player_id = p;
-  insert into fixes (player_id, kind, data, note) values (p, 'tilbake', jsonb_build_object('why', 'admin', 'saved_at', sa), nullif(trim(admin_save_restore.note), ''));
   return jsonb_build_object('ok', true, 'rev', r);
 end $$;
 

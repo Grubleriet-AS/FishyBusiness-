@@ -2656,11 +2656,20 @@ def main():
             sql("update public.save_hist set created_at = now() - interval '31 days' where player_id = '%s' and kind = 'conflict'" % SP['sub'])
             sql("select public.save_keep('%s', 'd13', now(), 13, '{}', true)" % SP['sub'])
             SD['old'] = sql("select count(*) from public.save_hist where player_id = '%s' and kind = 'conflict'" % SP['sub'])
+            # (a game put back by support far richer than the account's is not flagged by the check of the kroner: the open correction is
+            # written before the update its AFTER trigger reads; seen red with the insert after the update, 06.12.2026)
+            SR = {'sub': 'user_01SIDE3', 'role': 'authenticated'}; sm = lambda c: json.dumps({'cash': c, 'bank': 0, 'debt': 0, 'types': ['sjark'], 'day': 9})
+            sql("select public.tm_hello('{}')", SR, 'authenticated'); sql("update public.players set created_at = now() - interval '30 days' where id = '%s'" % SR['sub'])
+            sql("select public.save_put4('q0', now() - interval '2 hours', 1, null, false, '%s', 'devQ', 'PC', false)" % sm(1000), SR, 'authenticated')
+            sql("update public.saves set updated_at = now() - interval '1 hour' where player_id = '%s'" % SR['sub'])
+            rid = json.loads(sql("select public.save_side_put('q1', now(), 5, '%s', 'local', 'Android')::text" % sm(50000000), SR, 'authenticated'))['id']
+            sql("select public.admin_save_restore('%s', 'side', %d, null)" % (SR['sub'], rid), AD2, 'authenticated')
+            SD['flag'] = sql("select count(*) from public.cheat_flags where player_id = '%s' and cleared_at is null" % SR['sub'])
         except RuntimeError as e: SD['err'] = str(e)[:300]
         print(ok(not SD.get('err') and SD.get('keep') is True and SD.get('kinds') == 'auto:10,conflict:1' and SD.get('side', {}).get('ok') and SD.get('badKind') and SD.get('guest') and SD.get('anon')
                  and SD.get('list') and SD.get('get') == 'dl' and SD.get('other') == 'null' and SD.get('tab') and SD.get('admPl') and SD.get('admAal1') and SD.get('admList')
-                 and SD.get('restore') is True and SD.get('after') == 'dl|-' and SD.get('fix') == 'tilbake|admin' and SD.get('kept') == '1' and SD.get('twice') and SD.get('old') == '0'),
-              "steg 197: the unchosen version outlives the ten for 30 days; a device's own game goes to save_side, listed with when it goes, read by no one else, written by no guest or anon; only the admin with aal2 lists and puts one back, as 'tilbake' with why 'admin', keeping what it replaced, one at a time", SD)
+                 and SD.get('restore') is True and SD.get('after') == 'dl|-' and SD.get('fix') == 'tilbake|admin' and SD.get('kept') == '1' and SD.get('twice') and SD.get('old') == '0' and SD.get('flag') == '0'),
+              "steg 197: the unchosen version outlives the ten for 30 days; a device's own game goes to save_side, listed with when it goes, read by no one else, written by no guest or anon; only the admin with aal2 lists and puts one back, as 'tilbake' with why 'admin', keeping what it replaced, one at a time, and never flagged as cheating", SD)
         # RANK1-c (20261116200000_rank_fs.sql, steg 134; Jonas 16.11.2026, V4 A): top_list kind 'fs', the tab Fartstid. The registered
         # players by players.fs, highest first, with the level in years as fsOf counts it; guests and the marked accounts (cheat_on) out,
         # a guest sees only themselves; no field about haill or the skills. SQL_RANK=0 leaves the file out, to see the checks red without it.
