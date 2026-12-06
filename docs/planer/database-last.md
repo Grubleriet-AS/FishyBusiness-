@@ -27,6 +27,8 @@ Tre ting peker seg ut:
 
 Lagringshistorikken (`save_hist`: de ti nyeste per konto, rundt hvert 30. min) er 1 076 MB av databasens 2 107 MB.
 
+**Målt på nytt i ro** (06.12.2026, 23 minutter fra 8 til 31 minutter etter omstarten, 155 spillere): databasen brukte 18 % av én kjerne på spørringene (Medium har to). Av det: `save_put4` 30 % (1,2 lagringer per spiller i minuttet, 17 ms per kall, 39 MB WAL i minuttet), `top_list` 22 % (28 kall i minuttet, 88 ms), `pos_world` 11 %, `news_get` 8 %, `save_beat` 5 %, `world_get` 4 %, `bygde_top` 3 %, `hails_get` 3 %. Det som veltet Micro var altså ikke prosessoren, men minnet (2,1 GB database på 1 GB) og skrivingen. Det er lagringene (K1) og størrelsen på historikken (K5) som avgjør om en mindre maskin holder.
+
 ## Fasene (én økt hver)
 
 **K1. Lagringen til skyen går når noe har skjedd, ikke hvert 30. sekund.** `ui/10f-cloud.js` (`hoy`: PR til Jonas).
@@ -47,7 +49,7 @@ Lagringshistorikken (`save_hist`: de ti nyeste per konto, rundt hvert 30. min) e
 **K3. `world_get`, `news_get` og `bygde_top` på serveren.** `supabase/migrations/`.
 - `EXPLAIN` på hver i produksjon, så en indeks eller en omskriving. 135, 39 og 48 ms per kall og tusenvis av blokker tyder på at de leser hele tabeller. Til sammen 18 % av tida.
 - Bare tillegg (indekser, kropper), ingen signatur endres.
-- **Ferdig når:** (1) planen for hvert kall er lest i produksjon og står i commit-meldingen; (2) hvert kall leser under en tidel av blokkene det leste, målt på samme måte; (3) `sqltest` for kallene er grønn og svaret uendret; (4) `migsjekk` sier «ok».
+- **Målt 06.12.2026, ingenting bygd:** planene er lest i produksjon (`EXPLAIN ANALYZE` på spørringene inni funksjonene). Ingen av dem mangler en indeks. Tabellene er små (`landings` 19 MB, `catches` 19 MB, `news` 2 MB), og tida går til selve arbeidet: `world_get` summerer tre døgn med fangster (73 000 rader, 104 ms) når et spill spør første gang, og `news_get` og `bygde_top` sorterer og summerer et døgns landinger (12 og 40 ms). Til sammen er de 15 % av 18 % av én kjerne. Å gjøre dem billigere krever at de holdes ferdige slik topplista nå gjør, og det rører fiskens fordeling og prisene i mottakene. Det lønner seg ikke nå. Det tas opp igjen hvis de tre til sammen går over en fjerdedel av databasens tid i målingen. Alle tre leser hele `players` for å finne gjestene (det var de 45 000 lesingene); det koster 1,5 ms per kall og er ikke verdt en endring alene.
 
 **K4. Færre faste kall.** `ui/10n-hail.js`, `ui/10l-share.js`, `ui/10k-friends.js`, `ui/10o-ptow.js`, `ui/10h-world.js`, og et nytt kall ved siden av `save_beat`.
 - `hails_get` følger med i svaret fra hjerteslaget (en ny `save_beat2`, den gamle står), eller går hvert 60. s.
@@ -75,7 +77,6 @@ Samme lette spørring mot `pg_stat_statements` før og etter hver fase (andel av
 - Andelene gjelder tida i spørringene. Dashbordet viste 69 % CPU rett etter oppgraderingen; resten er PostgREST, WAL og autovacuum, som ikke er målt per kall.
 - Om Small (2 GB) holder etter K1–K4, vet vi først når databasens størrelse og minnebruken er målt etterpå. Databasen er 2,1 GB og må få plass til det som leses ofte.
 - Hvor ofte iOS dreper en fane uten at `pagehide` eller `visibilitychange` rekker å sende, er ikke målt. Det avgjør hvor ofte V1 faktisk koster noe.
-- Hvorfor `players` ble lest i sin helhet 45 000 ganger på 13 timer, er ikke funnet. Det tas i K3.
 
 ## Hva planen ikke gjør
 
@@ -87,4 +88,6 @@ Samme lette spørring mot `pg_stat_statements` før og etter hver fase (andel av
 ## Status
 
 - 06.12.2026: planen skrevet. Jonas valgte V1 A (5 minutter), V2 A (Magnus bygger K1) og V3 A, og sa «kjør på» for K2 og K3.
-- 06.12.2026: K2 og K3 pågår i Jonas' økt (grenen `ccr-9e9f4fc5-ytfeh5`).
+- 06.12.2026: **K2 bygd** (`supabase/migrations/20261206150000_top_cache.sql`, sjekkene «the kept leaderboard» i `tests/sqltest.py`), i PR #386 som venter på Jonas (`hoy`). Virkningen kan først måles når den er sluppet: `top_list` skal falle fra 22 % til under 2 % av tida i målingen.
+- 06.12.2026: **K3 målt og lukket uten endring** (se fasen).
+- K1 og K5: Magnus (V2 A). K4: ikke startet, venter på måling etter K1 og K2.
