@@ -32,7 +32,13 @@ Tallene er lest i produksjonsdatabasen 06.12.2026 (`purchases`, `grants`, `playe
 - **Kjøpelysten faller fort.** Av de 65 som kjøpte første gang for minst 14 dager siden: 64 kjøpte i første uke (21 872 kr), 24 i andre (37 %, 8 247 kr), 14 i tredje (22 %, 6 426 kr). 48 av de 65 spiller fortsatt (sett siste 7 dager), og **28 av dem har ikke kjøpt noe den siste uka** (187 kr i snitt i alt). 16 er borte.
 - **De som blir, betaler.** Andelen kjøpere blant registrerte etter antall dager spilt: 1 dag 4,6 %, 2 dager 9,6 %, 3–6 dager 21 %, 7–13 dager 33 %, 14 dager eller mer 48,5 % (33 av 68, 724 kr i snitt).
 - **Kosmetikken selger ikke.** Fem kjøp på tre uker. Betalingsviljen for kosmetikk alene er altså kjent nå, og den er lav slik den selges i dag.
-- **Halvparten fullfører ikke betalingen.** 332 spillere har startet en betaling hos Stripe, 157 har betalt: 175 (53 %) gjorde det aldri. Hvorfor er ikke undersøkt (prissjekk, betalingsmåten, omveien ut av spillet).
+- **Halvparten fullfører ikke betalingen.** 332 spillere har startet en betaling hos Stripe, 157 har betalt: 175 (53 %) gjorde det aldri. Undersøkt 06.12.2026 (`purchases` og `events`, ikke Stripe):
+  - **Det er den første betalingen som stopper dem.** Et forsøk fra en som aldri har betalt, fullføres i 33 % av tilfellene (159 av 483); har spilleren betalt én gang, er det 82 %, og etter tre betalinger 92–94 %.
+  - **Enheten avgjør.** Første forsøk fullføres av 42 % på iPhone (25 s fra trykk til betalt), 29 % på PC og 19 % på Android (52 s). Fra andre kjøp er alle på 87–96 % og 16–25 s: betalingsmåten er da lagret.
+  - **De ser på siden og går.** Tre av fire som avbryter, er tilbake i spillet innen 40 sekunder (medianen 20 s). Bare 17 % blir lenger enn 40 sekunder; det er der avviste kort og BankID i tilfelle ligger.
+  - **De fleste prøvde én gang, på det billigste:** 144 av de 175 har ett forsøk, 113 så aldri på noe over 19 kr, og «Ferdig nå» (153) og hoppet (110) er første forsøk for 263 av 334. 152 av de 175 har vært inne siste 7 dager.
+  - **Ingen feil hos oss forklarer det:** én `shop-checkout` 500 i feillista. Webhooken har svart 500 sju ganger 05.–06.12 («db: upstream request timeout»); det forsinker leveringen, ikke betalingen.
+  - Ikke sett: hvilke betalingsmåter Stripe viser, og hvor mange som begynte å skrive inn kort. Det står bare i Stripe.
 - **Veksten:** 7 646 nye spillere uka fra 30.11 (rundt 1 500 om dagen fra 02.12), mot 756 og 442 ukene før. Av de 756 fra uka 16.11 kom minst 130 (17 %) tilbake etter 7 dager og minst 87 (11,5 %) etter 14. Hvor mange av de nye som blir, vet vi først om en til to uker.
 
 ### Tilbakemeldingene (771, 05.10–06.12.2026, alle lest)
@@ -165,7 +171,7 @@ Hver fase er én økt. Alt i AB1–AB3 er `hoy` og blir PR-er Jonas fletter.
 ## Hva planen ikke gjør
 
 - Endrer ingen priser og ingen varer i dagens butikk.
-- Retter ikke de 53 % som ikke fullfører betalingen. Det er trolig verdt mer enn abonnementet og bør undersøkes for seg (hvor i Stripe-flyten de faller av).
+- Retter ikke de 53 % som ikke fullfører betalingen (se «Salget»: den første betalingen er muren, særlig på Android og PC). Det er trolig verdt mer enn abonnementet, og begynner i Stripe: hvilke betalingsmåter som er slått på.
 - Bygger ikke årsabonnement, gaveabonnement, familiedeling eller prøveperiode.
 - Rører ikke kvotene, Driftsplanens automatikk, chat eller rederi med venner.
 
