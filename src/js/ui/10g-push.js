@@ -181,7 +181,16 @@ function pushPlan(away){
   if (!S.settings.push || !pushHas() || TAB.held || TAB.lost) return;
   const items = away ? pushItems() : [], sig = JSON.stringify(items);
   if (sig === PUSH.last) return; PUSH.last = sig;
-  cloudRpc('push_plan', {items}, {keep:true}).catch(e => { PUSH.last = ''; console.error(e); });
+  // (the server or the network let it down: a time-out, a 5xx, a 408 or 429. Not a fault of the game for the error log, as with the save
+  // (klynge:471787f3; push_plan 504, klynge:a9c4e72d): tried once more after 15 s if the plan is still the one to send, then left for the
+  // next change of the screen. Anything else is logged as before)
+  const send = n => cloudRpc('push_plan', {items}, {keep:true}).catch(e => {
+    if (PUSH.last !== sig) return;
+    const soft = / (timeout|408|429|5\d\d)$/.test(e && e.message || '');
+    if (soft && !n){ setTimeout(() => { if (PUSH.last === sig) send(1); }, 15000); return; }
+    PUSH.last = ''; if (!soft) console.error(e);
+  });
+  send(0);
 }
 function pushStart(){
   if (!pushHas()) return;
