@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['kystvakt-drift-061226', '06.12.2026', 'Kystvakta ved siden av deg', 'The coast guard alongside', [
+       ['Når Kystvakta kommer for kontroll mens du ligger og fisker, driver skipet nå med båten din. Før kunne båten drive inn under skroget hennes mellom hvert minutt.', 'When the coast guard comes for an inspection while you lie fishing, her ship now drifts with your boat. Before, your boat could drift in under her hull between the minutes.']]],
     ['rettinger-051226', '05.12.2026', 'Rettinger fra spillerne', 'Fixes from the players', [
        ['Stoppet motoren mens du satte eller trakk, og båten ble slept inn, kunne resten av lina havne fra feltet og inn til kaia, over land. Nå blir redskapet stående der det ble satt.', 'If the engine stopped while you were setting or hauling and the boat was towed in, the rest of the line could end up stretching from the grounds to the quay, over land. Now the gear stays where it was set.']]],
     ['fyrbilde-051226', '05.12.2026', 'Fyrbildet fra alle båtene', 'The lighthouse picture from every boat', [
