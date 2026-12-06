@@ -58,12 +58,128 @@
   }
   const MATQ_FIX = (location.hash.match(/mat(\d)/) || [])[1];
   const MATP = {p:[0.5, 0.4, 0.65, 0.6], q:[0.4, 0.6, 2, 0]};   // chosen from the variant sheets 18.10.2026 (matvar.py in the session)   // the material shader's tuning (terFS uMP, uMQ)
+  // The detail map from Kartverket's terrain model in 3D (DTM D3, steg 187, 03.12.2026; docs/planer/dtm-detaljkart.md, 3d-verden.md
+  // 4.11b3, kart-og-terreng.md 4.6g): a window of DTMN² texels of 10 m (10.24 km) round the boat on TEXTURE4, made from the blocks of the
+  // layer 'dtm' (dtmBlock; dtmStream in 04-vec-packs.js asks for their packs within 6 km) on High and Ultra only (Jonas' choice B1),
+  // and made again when the boat is DTMMOVE m from its centre or a block that was missing has come. RGBA8: the normal's x and z as the
+  // layer has them, the sky's byte, and in the alpha the curvature as 128-255 (concave 128, flat 192, convex 255), reckoned here from
+  // the normals in the window (choice D1), and 0 where there is no data (the mesh's normal there; its sky 255, an open sky). With the
+  // mark of «no data» in the alpha, the filtering at a border blends towards the open sky and a flat normal as the weight falls, not
+  // towards a black sky at full weight (Gemini 03.12.2026: with the mark in the sky's byte, dAO went to 0.06 where dw was still 1). Made a slice of at most DTMSLICE ms a frame (dtmJob, a generator; as lmStep): the
+  // blocks are unpacked off the page's thread (mapBlockWarm), copied a row at a time, the curvature reckoned, the mipmaps averaged here
+  // over the texels with data only (generateMipmap would mix «no data» into the sky as a dark rim widening with each level), and
+  // uploaded in bands to a texture of its own. The one in use stands until the new one is whole; then the new one takes over, and
+  // what it shows outside the old window comes in over DTMFADE s (uDOld, uDFade in terFS), so the far side does not pop in.
+  const DTMN = 1024, DTMC = 10, DTMMOVE = 3000, DTMSLICE = 3, DTMFADE = 1500, DTMBAND = 64, DTMWAITW = 8000, DTMOFF = 30000;
+  const DTMW = {tex:null, r:null, cx:NaN, cz:NaN, oldR:null, fadeT0:-1e9, job:null, miss:[], t:-1e9, w0:0, lv:null, hide:false, force:false, off:0, builds:0, last:null, maxSlice:0};
+  const dtmOn = () => !DTM0 && !!MAPD.L.dtm && QUAL.lvl >= 2 && (MATQ_FIX === undefined || +MATQ_FIX >= 2);
+  function dtmFree(){
+    if (DTMW.tex) gl.deleteTexture(DTMW.tex); if (DTMW.job && DTMW.job.tex) gl.deleteTexture(DTMW.job.tex);
+    DTMW.tex = DTMW.r = DTMW.oldR = DTMW.job = DTMW.lv = DTMW.dv = null; DTMW.cx = DTMW.cz = NaN; DTMW.miss = [];
+  }
+  // the blocks under a window whose first texel is (ix0, iz0): those whose pack is in, and the packs that are still to come
+  function dtmBlocksOf(ix0, iz0){
+    const L = MAPD.L.dtm, n = L.n, have = [], miss = [];
+    for (let by = Math.floor(iz0 / n); by <= Math.floor((iz0 + DTMN - 1) / n); by++) for (let bx = Math.floor(ix0 / n); bx <= Math.floor((ix0 + DTMN - 1) / n); bx++){
+      const pk = mapPackOf(L, bx, by); if (!pk) continue;
+      if (!pk.buf){ miss.push(pk); continue; } if (pk.idx.has('dtm:' + bx + ':' + by)) have.push([bx, by]); }
+    return {have, miss};
+  }
+  function* dtmJob(J){
+    const L = MAPD.L.dtm, n = L.n, N = n * n, W = DTMN, {ix0, iz0} = J;
+    // the blocks, unpacked off this thread (yield true: waiting, nothing more this frame)
+    const B = new Map(); J.ph = 'blokker';
+    // (warmed again when it came back false: the packs changed meanwhile, MAPD.gen, as they do once at the start; dtmBlock would then
+    // unpack it here, 60-110 ms in SwiftShader)
+    for (const [bx, by] of J.have){ let ok = false;
+      for (let k = 0; k < 3 && !ok; k++){ let done = false; mapBlockWarm(L, bx, by).then(v => { ok = v; done = true; }, () => { done = true; }); while (!done) yield true; }
+      const a = dtmBlock(bx, by); if (a) B.set(bx + ',' + by, a); yield; }
+    J.blocks = B.size; J.ph = 'lag'; yield true;
+    // level 0: the texels as the layer has them; no data is a flat normal, an open sky (255) and alpha 0
+    const lv = DTMW.lv || (DTMW.lv = (() => { const o = []; for (let s = W; s >= 1; s >>= 1) o.push(new Uint8Array(s * s * 4)); return o; })()), T = lv[0];
+    J.ph = 'kopi'; yield true;
+    for (let j = 0; j < W; j++){
+      const iz = iz0 + j, by = Math.floor(iz / n); let ix = ix0, o = j * W * 4;
+      while (ix < ix0 + W){ const bx = Math.floor(ix / n), end = Math.min(ix0 + W, (bx + 1) * n), a = B.get(bx + ',' + by);
+        if (a){ let i = (iz - by * n) * n + (ix - bx * n);
+          for (let x = ix; x < end; x++, i++, o += 4){ const sk = a[2 * N + i]; if (sk){ T[o] = a[i]; T[o + 1] = a[N + i]; T[o + 2] = sk; T[o + 3] = 192; } else { T[o] = T[o + 1] = 128; T[o + 2] = 255; T[o + 3] = 0; } } }
+        else for (let x = ix; x < end; x++, o += 4){ T[o] = T[o + 1] = 128; T[o + 2] = 255; T[o + 3] = 0; }
+        ix = end; }
+      yield;
+    }
+    // the curvature from the normals (choice D1): the divergence of the slope (p, q) = (nx, nz) / ny, the height's negative Laplacian,
+    // over ±2 texels and then a box of 5 × 5, scaled as tools/map/dtm.py baked the prototype's (clip(-400 Δh), Δh in 1/m, of the heights
+    // blurred by σ = 2 texels): on block 85,35 it follows that at r = 0.99 (16 % of the texels at the clip there, 18 % here; without the
+    // box r = 0.84 and 28 %). 0 where a neighbour has no data. Pass 1: the slopes of five rows at a time (a ring), the divergence (clipped at
+    // ±3) summed over the row's five in Int16 (× 2000); pass 2: the box down the rows, into the alpha
+    const R = Array.from({length:5}, () => new Float32Array(W * 2)), D = DTMW.dv || (DTMW.dv = new Int16Array(W * W)), row = new Float32Array(W), slope = (j, d) => { if (j < 0 || j >= W){ d.fill(NaN); return; } let o = j * W * 4;
+      for (let x = 0; x < W; x++, o += 4){ if (!T[o + 3]){ d[2 * x] = d[2 * x + 1] = NaN; continue; } const nx = (T[o] - 128) / 127, nz = (T[o + 1] - 128) / 127, ny = Math.sqrt(Math.max(0.0025, 1 - nx * nx - nz * nz)); d[2 * x] = nx / ny; d[2 * x + 1] = nz / ny; } };
+    J.ph = 'krumning'; for (let j = -2; j < 2; j++) slope(j, R[(j + 5) % 5]);
+    for (let j = 0; j < W; j++){
+      slope(j + 2, R[(j + 2) % 5]); const up = R[(j + 3) % 5], dn = R[(j + 2) % 5], me = R[j % 5];
+      for (let x = 0; x < W; x++){ const v = x < 2 || x >= W - 2 ? NaN : 10 * (me[2 * x + 4] - me[2 * x - 4] + dn[2 * x + 1] - up[2 * x + 1]); row[x] = v === v ? Math.max(-3, Math.min(3, v)) : 0; }
+      let acc = row[0] + row[1] + row[2], o = j * W; for (let x = 0; x < W; x++){ D[o + x] = Math.round(acc * 2000); if (x + 3 < W) acc += row[x + 3]; if (x - 2 >= 0) acc -= row[x - 2]; }
+      yield;
+    }
+    for (let j = 0; j < W; j++){ const j0 = Math.max(0, j - 2), j1 = Math.min(W - 1, j + 2); let o = j * W * 4;
+      for (let x = 0; x < W; x++, o += 4){ if (!T[o + 3]) continue; let a = 0; for (let k = j0; k <= j1; k++) a += D[k * W + x];
+        T[o + 3] = 128 + Math.round((Math.max(-1, Math.min(1, a / 5e4)) + 1) * 63.5); }   // (D holds a row's sum of five × 2000: 25 texels × 2000)
+      yield;
+    }
+    // the mipmaps: a texel has data where two of its four have, and their mean
+    J.ph = 'mip';
+    for (let l = 1; l < lv.length; l++){ const S = W >> (l - 1), s = S >> 1, P = lv[l - 1], Q = lv[l];
+      for (let y = 0; y < s; y++){ for (let x = 0; x < s; x++){ const q = (y * s + x) * 4; let c = 0, r = 0, g = 0, b = 0, a = 0;
+          for (let k = 0; k < 4; k++){ const p = ((2 * y + (k >> 1)) * S + 2 * x + (k & 1)) * 4; if (P[p + 3]){ c++; r += P[p]; g += P[p + 1]; b += P[p + 2]; a += P[p + 3]; } }
+          if (c >= 2){ Q[q] = Math.round(r / c); Q[q + 1] = Math.round(g / c); Q[q + 2] = Math.round(b / c); Q[q + 3] = Math.round(a / c); } else { Q[q] = Q[q + 1] = 128; Q[q + 2] = 255; Q[q + 3] = 0; } }
+        yield; }
+    }
+    // up in bands of DTMBAND rows to a texture of its own
+    J.ph = 'tekstur'; const t = J.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    for (let l = 0; l < lv.length; l++){ const s = W >> l; gl.texImage2D(gl.TEXTURE_2D, l, gl.RGBA, s, s, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.activeTexture(gl.TEXTURE0);
+    yield; J.ph = 'opp';
+    for (let l = 0; l < lv.length; l++){ const s = W >> l;
+      for (let y = 0; y < s; y += DTMBAND){ const h = Math.min(DTMBAND, s - y); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texSubImage2D(gl.TEXTURE_2D, l, 0, y, s, h, gl.RGBA, gl.UNSIGNED_BYTE, lv[l].subarray(y * s * 4, (y + h) * s * 4)); gl.activeTexture(gl.TEXTURE0); yield; } }
+  }
+  // each frame (updateNear): a new window when one is due, and a slice of the one being made
+  function dtmStep(){
+    // (off: on 'auto' Middle may come and go, so the window is let go when it has been off DTMOFF ms; not drawn meanwhile, terFS has it
+    // only on MATQ 2, and nothing is made)
+    const now = performance.now();
+    if (!dtmOn()){ if (!DTMW.off) DTMW.off = now; if ((DTMW.tex || DTMW.job || DTMW.lv) && (now - DTMW.off > DTMOFF || DTM0 || !MAPD.L.dtm)) dtmFree(); return; }
+    DTMW.off = 0;
+    if (!DTMW.job && now - DTMW.t > 1000){
+      const far = !DTMW.r || DTMW.force || Math.max(Math.abs(bv.x - DTMW.cx), Math.abs(bv.z - DTMW.cz)) > DTMMOVE, got = DTMW.miss.some(pk => pk.buf);
+      if (far || got){ DTMW.t = now; DTMW.force = false; const ix0 = Math.round(bv.x / DTMC) - DTMN / 2, iz0 = Math.round(bv.z / DTMC) - DTMN / 2, {have, miss} = dtmBlocksOf(ix0, iz0);
+        // (a new window waits up to DTMWAITW ms for the packs still on their way, dtmStream asks for all of them: a block that comes
+        // after the window is made pops in where it lies, the fade covers only what was outside the old window)
+        if (far && miss.length && now - (DTMW.w0 || (DTMW.w0 = now)) < DTMWAITW) return;
+        DTMW.w0 = 0;
+        if (have.length){ const J = {ix0, iz0, have, miss, t0:now, ms:0, slices:0, maxSlice:0, blocks:0, tex:null, ph:'', phMax:{}}; J.g = dtmJob(J); DTMW.job = J; }
+        else if (!miss.length && (DTMW.tex || DTMW.lv)){ if (DTMW.tex) gl.deleteTexture(DTMW.tex); DTMW.tex = DTMW.r = DTMW.oldR = DTMW.lv = DTMW.dv = null; DTMW.cx = DTMW.cz = NaN; DTMW.miss = []; } } }   // (out of the layer: none, and the buffers go)
+    const J = DTMW.job; if (!J) return;
+    const t0 = performance.now(), until = t0 + DTMSLICE, ph = J.ph; let r;
+    let a = t0, b; do { r = J.g.next(); b = performance.now(); } while (!r.done && r.value !== true && b + (b - a) < until && (a = b));   // (a step starts only if one as long as the last fits)
+    const dt = performance.now() - t0; J.ms += dt; J.slices++; J.maxSlice = Math.max(J.maxSlice, dt); J.phMax[ph] = Math.max(J.phMax[ph] || 0, Math.round(dt * 100) / 100); DTMW.maxSlice = Math.max(DTMW.maxSlice, dt);
+    if (!r.done) return;
+    // whole: it takes over, and what was outside the old window comes in over DTMFADE
+    if (DTMW.tex) gl.deleteTexture(DTMW.tex);
+    DTMW.oldR = DTMW.r; DTMW.fadeT0 = performance.now(); DTMW.tex = J.tex; DTMW.r = [J.ix0 * DTMC, J.iz0 * DTMC, 1 / (DTMN * DTMC), 1 / (DTMN * DTMC)];
+    DTMW.cx = (J.ix0 + DTMN / 2) * DTMC; DTMW.cz = (J.iz0 + DTMN / 2) * DTMC; DTMW.miss = J.miss; DTMW.job = null; DTMW.builds++;
+    DTMW.last = {ms:Math.round(J.ms * 10) / 10, wall:Math.round(performance.now() - J.t0), slices:J.slices, maxSlice:Math.round(J.maxSlice * 100) / 100, blocks:J.blocks, miss:J.miss.length, phMax:J.phMax};
+  }
+  const NODTM = new Float32Array([1e9, 1e9, 1e-9, 1e-9]);
   function drawTerrain(TM, eye, VP, near){
     AIRE = [((eye[0] % 4096) + 4096) % 4096, ((eye[2] % 4096) + 4096) % 4096, eye[1]];
     const PQ = terProg(MATQ_FIX !== undefined ? +MATQ_FIX : Math.min(2, QUAL.lvl)) || PT; gl.useProgram(PQ.p); const u = PQ.u; plSet(u);
     if (u.uMP){ gl.uniform4fv(u.uMP, MATP.p); gl.uniform4fv(u.uMQ, MATP.q); }
     gl.uniformMatrix4fv(u.uVP, false, VP); gl.uniform3fv(u.uSun, env.lightDir); gl.uniform3fv(u.uSunCol, env.sunCol); gl.uniform3fv(u.uAmb, env.amb); gl.uniform3fv(u.uGnd, env.gnd); gl.uniform3fv(u.uFog, env.fog); gl.uniform1f(u.uFogD, env.fogD); airSet(u);
     gl.uniform3fv(u.uSand, snowNow == null || snowNow < 5 ? [0.84, 0.86, 0.88] : [0.74, 0.71, 0.6]); if (u.uWet) gl.uniform2f(u.uWet, WETON ? env.wet || 0 : 0, 0); if (u.uExpo){ let e = 0.5; try { e = expoFar({x:bv.x / 1000, y:bv.z / 1000}) / 255; } catch (er){} gl.uniform1f(u.uExpo, e); } gl.uniformMatrix4fv(u.uM, false, TM);
+    const dR = DTMW.r, dO = DTMW.oldR, dtmU = DTMW.tex && dR && u.uDOn && !DTMW.hide ? [[dR[0] - eye[0], dR[1] - eye[2], dR[2], dR[3]], dO ? [dO[0] - eye[0], dO[1] - eye[2], dO[2], dO[3]] : NODTM, clamp((performance.now() - DTMW.fadeT0) / DTMFADE, 0, 1)] : null;   // (the detail map's window, the old one and the fade)
     const thr = dryThr(eye, near || !NEARM);   // (with no near grid yet the far one is drawn in both passes: one height for it, the lower)
     const one = (m, hole, ground) => {
       const D = thr !== null && m.gn && m.h ? dryIdx(m, thr) : null; if (D && !D.n) return;
@@ -71,6 +187,7 @@
       gl.uniformMatrix4fv(u.uM, false, relM(m)); gl.uniform3fv(u.uPO, [m.o[0] - RO.x, 0, m.o[1] - RO.z]); gl.uniform4fv(u.uHole, hole || NOHOLE); gl.uniform1f(u.uGOn, ground && GTEX ? 1 : 0); gl.uniform1f(u.uLOn, ground && LMTEX && LMON ? 1 : 0); gl.uniform1f(u.uTideY, Math.min(env.tide || 0, COAST3.top - 0.15)); gl.uniform1f(u.uSwash, clamp(0.5 * (WV.hs + WV.swHs), 0, COAST3.swash));
       if (ground && LMTEX){ gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, LMTEX); gl.uniform1i(u.uLand, 2); gl.activeTexture(gl.TEXTURE0); }
       if (LRECT) gl.uniform4fv(u.uGRect, [LRECT[0] - eye[0], LRECT[1] - eye[2], LRECT[2], LRECT[3]]);
+      if (u.uDOn){ gl.uniform1f(u.uDOn, dtmU ? 1 : 0); if (dtmU){ gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, DTMW.tex); gl.uniform1i(u.uDtm, 4); gl.uniform4fv(u.uDRect, dtmU[0]); gl.uniform4fv(u.uDOld, dtmU[1]); gl.uniform1f(u.uDFade, dtmU[2]); gl.activeTexture(gl.TEXTURE0); } }
       if (ground && GTEX){ gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, GTEX); gl.uniform1i(u.uGround, 0); gl.uniform4fv(u.uGRect, [GRECT[0] - eye[0], GRECT[1] - eye[2], GRECT[2], GRECT[3]]); }
       attr(0, m.pb, 3); attr(1, m.cb, 3); attr(2, m.nb, 3); attr(3, m.sb, 1); attr(4, m.mb, 4); if (m.vb) attr(5, m.vb, 4); else { gl.disableVertexAttribArray(5); gl.vertexAttrib4f(5, 0, 0, 0, 0); } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, D ? D.ib : m.ib); gl.drawElements(gl.TRIANGLES, D ? D.n : m.n, m.i32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, 0);
     };

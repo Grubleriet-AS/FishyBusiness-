@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>d3d shader</title></head><body><canvas id="c" width="64" height="64"></canvas>
+<script>
+// One program per page (tools/d3d/kompiler.py): ?v=<variant> from varianter.json. Compiles the two stages, takes the translated source
+// (WEBGL_debug_shaders, with --enable-privileged-webgl-extensions) before the link, links, and says how long each step took and whether
+// the context was lost. window.__R is the answer; window.__HLSL the translated sources.
+(async () => {
+  const R = window.__R = {step:'start'}; const name = new URLSearchParams(location.search).get('v');
+  try {
+    const V = (await (await fetch('varianter.json')).json())[name]; R.name = name;
+    const cv = document.getElementById('c'); cv.addEventListener('webglcontextlost', e => { R.lostEvent = performance.now(); e.preventDefault(); });
+    const gl = cv.getContext('webgl2', {antialias:false}) || cv.getContext('webgl'); R.gl2 = !!(window.WebGL2RenderingContext && gl instanceof WebGL2RenderingContext);
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info'); R.gpu = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    const ds = gl.getExtension('WEBGL_debug_shaders'); R.dbgShaders = !!ds; window.__HLSL = {};
+    const mk = (t, s, k) => { R.step = 'compile ' + k; const t0 = performance.now(), sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+      const ok = gl.getShaderParameter(sh, gl.COMPILE_STATUS); R['c_' + k] = Math.round(performance.now() - t0); R['ok_' + k] = ok;
+      if (!ok) R['log_' + k] = String(gl.getShaderInfoLog(sh) || '').slice(0, 600);
+      if (ds) try { window.__HLSL[k] = ds.getTranslatedShaderSource(sh) || ''; } catch (e){}
+      return sh; };
+    const vs = mk(gl.VERTEX_SHADER, V.vs, 'vs'), fs = mk(gl.FRAGMENT_SHADER, V.fs, 'fs');
+    R.step = 'link'; await new Promise(r => setTimeout(r, 50));   // (the translated sources are read out by the driver before the link)
+    window.__ready = true; await new Promise(r => setTimeout(r, 200));
+    const p = gl.createProgram(); gl.attachShader(p, vs); gl.attachShader(p, fs); gl.bindAttribLocation(p, 0, 'aXZ');
+    const t0 = performance.now(); gl.linkProgram(p); const ok = gl.getProgramParameter(p, gl.LINK_STATUS); R.link = Math.round(performance.now() - t0); R.ok_link = ok;
+    if (!ok) R.log_link = String(gl.getProgramInfoLog(p) || '').slice(0, 600);
+    R.lost = gl.isContextLost();
+    // a draw with it, as the game would (a driver may defer the work to the first use)
+    if (ok && !R.lost){ R.step = 'draw'; const t1 = performance.now(); gl.useProgram(p); const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); const px = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); R.draw = Math.round(performance.now() - t1); R.lost = gl.isContextLost(); }
+    R.step = 'done';
+  } catch (e){ R.err = String(e && e.message || e); }
+  R.fin = true;
+})();
+</script></body></html>

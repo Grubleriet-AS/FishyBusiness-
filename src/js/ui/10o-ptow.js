@@ -12,7 +12,9 @@ const PTOW_PAY = 25000, PTOW_WAIT = 20 * 60000, PTOW_BACK = 0.05;   // kr; real 
 // the reward by the way towed (16.11.2026, the economy check before the launch: two friends could make 25 000 kr by a tow of 200 m off
 // the quay, three a day): 2 500 kr a nautical mile from where she lay to the harbour, nothing under one mile, at most PTOW_PAY
 const PTOW_NM = 2500, ptowPay = nm => nm < 1 ? 0 : Math.min(PTOW_PAY, Math.round(nm * PTOW_NM / 100) * 100);
-function ptowTowing(){ return !!(S && S.ptowH && S.ptowH.st === 'tow'); }
+// (S.ptowH is the company's; the boat that made the line fast tows, not every boat the fleet loop binds: tilbakemelding #404. A tow
+// made fast before the boat was kept goes with the boat you are aboard)
+function ptowTowing(){ const H = S && S.ptowH; return !!(H && H.st === 'tow' && (H.vid || S.me || S.cur) === S.cur); }
 // the towed boat each game minute: behind where the helper is now, carried on from her last report
 function ptowStep(){
   const b = S.boat, t = S.ptow, h = t && t.h; if (!h) return;
@@ -79,9 +81,9 @@ const PTOW = (() => {
     }).catch(() => toast(L('Fikk ikke kontakt. Prøv igjen.', 'No connection. Try again.')));
   }
   function hook(){
-    const H = S.ptowH; if (!H) return;
+    const H = S.ptowH, vid = S.cur; if (!H) return;
     rpc('tow_hook', {id:H.id}).then(r => {
-      if (r === 'ok'){ H.st = 'tow'; H.pid = peerAt(H.x, H.y); save(); msg('Slep', 'Slepet er festet. Gå til en havn og fortøy, så er jobben gjort. Farten er begrenset mens du sleper.', 'The tow is made fast. Go to a harbour and moor, and the job is done. Your speed is limited while towing.'); if (typeof refreshAll === 'function') refreshAll(); }
+      if (r === 'ok'){ H.st = 'tow'; H.vid = vid; H.pid = peerAt(H.x, H.y); save(); msg('Slep', 'Slepet er festet. Gå til en havn og fortøy, så er jobben gjort. Farten er begrenset mens du sleper.', 'The tow is made fast. Go to a harbour and moor, and the job is done. Your speed is limited while towing.'); if (typeof refreshAll === 'function') refreshAll(); }
       else toast(r === 'far' ? L('Du må ligge nærmere båten.', 'You must lie closer to the boat.') : L('Slepet finnes ikke lenger.', 'The tow is gone.'));
     }).catch(() => toast(L('Fikk ikke kontakt. Prøv igjen.', 'No connection. Try again.')));
   }
@@ -89,9 +91,9 @@ const PTOW = (() => {
     const H = S.ptowH; if (!H) return; S.ptowH = null; save(); rpc('tow_cancel', {id:H.id}).catch(() => {});
     msg('Slep', 'Du ga fra deg slepet. Andre kan ta det.', 'You gave up the tow. Others can take it.'); if (typeof refreshAll === 'function') refreshAll();
   }
-  // moored in a harbour with a tow (core/05-vessels.js dock)
+  // moored in a harbour with a tow (core/05-vessels.js dock): the boat that tows, not another of the fleet
   function docked(pid){
-    const H = S.ptowH; if (!H || H.st !== 'tow') return;
+    const H = S.ptowH; if (!ptowTowing()) return;
     rpc('tow_done', {id:H.id, port:String(pid)}).then(r => {
       S.ptowH = null; save(); if (!r || !r.ok) return;
       const pt = portById(pid), who = nm(H) + ' ' + bt(H), pay = ptowPay(pt && H.x != null ? dist({x:H.x, y:H.y}, pt.p) / NM : 0);

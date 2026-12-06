@@ -4,7 +4,7 @@
 // and the open group's 10 t a year (J-191-2026 § 17) for a boat under 13 m with the owner aboard.
 export default function (t){
   const K = t.K;
-  t.eq(K.get('ALLSP').join(' '), 'torsk hyse sei lyr lange brosme uer kveite krabbe blakveite sild makrell snokrabbe taskekrabbe', 'ALLSP står i samme rekkefølge som før (taskekrabben sist, MK2)');
+  t.eq(K.get('ALLSP').join(' '), 'torsk hyse sei lyr lange brosme uer kveite krabbe blakveite sild makrell snokrabbe taskekrabbe sjokreps hummer breiflabb leppefisk', 'ALLSP står i samme rekkefølge som før (taskekrabben fra MK2, sjøkrepsen fra S6, hummeren fra S4, breiflabben fra steg 192 og leppefisken fra S5 sist)');
   t.ok(K.get('SP').includes('makrell') && K.get('PLAYSP').includes('makrell') && !K.get('SP').includes('sild') && !K.get('PLAYSP').includes('snokrabbe'), 'makrellen er spillerens art; silda og snøkrabben er havflåtens som før');
   const M = K.SPECIES.makrell; t.ok(M.whole && M.nostk && M.jig === 0.15, 'makrellen landes rund, har ingen lokal bestand, og vanlig juksa tar 0,15 av den');
   // the harp: the mackerel at its full, little else
@@ -27,4 +27,10 @@ export default function (t){
   q.makrell = 10000; C = K.landConf(1000, q, 'open'); t.near(C.confBy.makrell, 1, 1e-9, 'kvoten tatt: all makrell inndras');
   q.makrell = 0; B.len = 14; C = K.landConf(1000, q, 'open'); t.near(C.confBy.makrell, 1, 1e-9, 'båt på 14 m: all makrell inndras');
   B.len = len0; S.hold = [];
+  // (MK3, steg 189, 02.12.2026; Jonas: «Kystprisen fra sedlene») the price is the coast fleet's on hooks, not the ocean fleet's: the
+  // landing notes 2025, boats under 28 m, Fangstverdi over Rundvekt, the jig and line where they landed 5 t or more in the month (June-
+  // November), else all their gears. MK1 had the ocean fleet's (28 m and over): 14.5 in June-July and 37-48 in August-October.
+  const pm = K.SPECIES.makrell.pm;
+  t.eq(pm.join(' '), '19.7 24.1 20 42.8 26.7 27.1 23.4 26.2 30.7 38 38.2 43.5', 'makrellprisen er kystflåtens fra sedlene 2025 (krok juni–november)');
+  t.ok(pm[7] < 30 && pm[8] < 35 && pm[5] > 20, 'august og september under havflåtens pris, juni over');
 }

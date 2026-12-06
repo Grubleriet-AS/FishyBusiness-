@@ -465,6 +465,31 @@ Jonas: «Sjømerker må ordnes langs hele kysten. Alt senja har, må resten av n
 - **Tester:** `tests/unit/fin.test.mjs` (lesingen, med en ekte pakke) og `tests/fintest.py` (hvem som henter pakken). `tests/finshot.py` tar bildene før og etter.
 - **Minnet i spillernes bygg (12.11.2026, engangsrunden mot testutgaven, versjon `97b13cec726d`):** på Høy ved Finnsnes holder kartbufferen 15 blokker `fin` (19,2 MB; hele bufferen 41 av 96 MB) etter starten, ikke 4–9 som K1 regnet med. Alt i 3D leser bakken gjennom `finH`, så broene (`bridgeInto`), innsjøene (`waterTile`), lysene og dyrelivet opptil 25 km unna pakker ut blokkene sine. Det lokale Senja-bygget har ikke de dataene og holder 5, også etter fire minutter; med vec-pakkene stoppet er det fortsatt 15. Jonas 12.11.2026: «A: Behold, K2 avgjør» (om laget skal gjelde Høy eller bare Ultra, sammen med målingen hans på nettbrettet). `fintest` har grensa 9 i Senja-bygget og 16 med hele kysten.
 
+## 4.6g Pakkeslaget `dtm`: detaljkartet fra terrengmodellen (DTM D2, steg 186, 02.12.2026)
+
+Planen og målingene: `docs/planer/dtm-detaljkart.md` («D1 bygd», «D2 bygd»). Dataene er Kartverkets Nasjonal høydemodell, bakt av `tools/map/dtm.py`. Formatet står i hodet på fila («THE LAYER 'dtm'»).
+
+- **Laget** `dtm`: `c` 0,01 (10 m), `n` 1 000 (en blokk på 10 km), `type` `u8x3p` (tre plan, hvert gjennom medianprediktoren som `u8p`), `kind` `dtm`. Laget gjelder land innen 5 km fra sjøen (Jonas' valg A1). En teksel har tre byte:
+  - normalens x (øst) og z (sør), kodet som (v − 128) / 127;
+  - himmellyset, 1–255, der 0 betyr «ingen data her, bruk nettets normal».
+- **Pakkene:** én per blokk på 10 km, `dtm-bx-by-hash.wasm`, 2 055 langs kysten. Median 0,69 MB, størst 1,65 MB, 1,38 GB til sammen. Manifestet har `block` og `box` per pakke. Lasteren legger dem under blokka (`MAPD.byBlock`), ikke under flisa: per flis på 50 km var Bergen 61 MB (Jonas 02.12.2026, «Kjør på videre» til anbefalingen). `mapPackOf` og `mapPacksIn('dtm', …)` går per blokk.
+- **Bygget:** `release.py fetch_dtm` henter releasen som `kart-release.json` pinner som `"dtm"` (nå `dtm-16`, uten noen «nyeste»), og pakker ut tar-fila. `game.py` kopierer pakkene og legger laget i manifestet i `tools/map/out/game/`, som `build.mjs` tar. `KYST_DTM=0` utelater dem. Uten pinne bygges alt som før. Manifestet for hele kysten vokser fra 150 kB til 416 kB (fra 33 kB til 85 kB komprimert). Utrullingen (`deploy.yml`) laster releasen ned ved hver kjøring. Til serveren går det bare første gang, siden pakkene har hashen i navnet.
+- **Utpakkingen utenfor sidens tråd** (D3, steg 187, 03.12.2026): `mapBlockWarm` sender de tre planene til en egen worker (`mapDecodeOff`, kilden er `med8` selv og `DECW_MSG`), med bytene som overføring. Medianprediktoren over 3 MB tok 25 ms per blokk på en PC (målt i node), rundt fire ganger det på en telefon, og 60–110 ms i SwiftShader. Uten worker, eller om den feiler eller ikke svarer på 15 s, pakkes blokka ut som før. De andre lagene er urørt. `tests/unit/dtm.test.mjs` sjekker at det blir de samme bytene.
+- **Lesingen:** bare gjennom `dtmBlock(bx, by)`, som gir de tre planene etter hverandre (3 MB) eller `null`, og `dtmAt(x, z)`, som gir `{nx, ny, nz, sky}` eller `null`. Ingen pakke for blokka (sjøen, mer enn 5 km fra den, Svalbard), en pakke som ikke er hentet, eller et bygg uten laget gir `null`. Ingen av dem er en feil, og ingen telles i `MAPD.miss`. En utpakket blokk ligger i kartbufferen som de andre (`MAPD.budget`).
+- **Hentingen** (`dtmStream` i `view3d/04-vec-packs.js`): pakkene innen 6 km fra visningen, bare på Høy og Ultra (Jonas' valg B1), på samme vilkår som `fin`. Et trinn valgt for hånd gjelder straks; på `auto` må Høy ha holdt i 30 s. Vinduet i 3D (D3, `3d-verden.md` 4.11b3) pakker ut blokkene under seg. `#dtm0` i adressen henter ingenting.
+  - Regnet for hele kysten: median 3,1 MB per sted, 95. persentil 6,3 MB, høyst 13,2 MB (9 blokker).
+  - Per sted: Bergen 7,6 MB, Finnsnes 4,3, Hammerfest 3,3, Reine 3,1 og Ålesund 3,9.
+- **Lagringen:** pakkene går ikke i IndexedDB (`kyst-map`), som aldri ryddes. Serveren merker dem `immutable`, så nettleserens egen cache holder dem.
+  - Taket i appens service worker (`sw.js`, `DTM_KEEP`, de 200 nyeste, rundt 140 MB, den eldste går først) ligger i en PR til Jonas, fordi `src/pwa/` har høy risiko (`tools/ci/risiko.py`). Til den er flettet, beholder appen alle `dtm`-pakkene den har hentet, som de andre kartpakkene, til en ny release fjerner dem.
+  - I minnet slipper `dtmStream` pakker lenger unna enn 15 km. De hentes igjen fra nettleserens cache når båten kommer tilbake.
+- **Utrullingen:** `build.mjs` gir alle filer med hash i navnet (`map/*.wasm`, `data/*.bin`) en fast mtime (`HASHT`, 1. januar 2026). Opplastingen er `rsync -a`, som sammenligner størrelse og mtime. Før skrev hver bygging pakkene på nytt i `neste/`, så hver utgave på serveren fikk sin egen kopi i stedet for en hard lenke (`tools/server/utgave.py`). Med detaljkartet ville det vært 1,8 GB per utgave. Samme navn betyr samme bytes, så samme mtime sier ikke noe galt. `release.py fetch_dtm` lar bygget gå videre uten laget hvis nedlastingen feiler.
+- **Målt** (`tests/dtmtest.py`, Finnsnes, hele kysten med laget):
+  - Lav og Middels henter ingen `dtm`-pakke, og det gjør heller ikke Høy med `#dtm0`.
+  - Høy henter 4 pakker (4,25 MB), akkurat de innen 6 km, og pakker ingen ut. De andre pakkene er de samme med og uten laget.
+  - Pakkene ligger i minnet som egne bytes: 4,25 MB ved Finnsnes. Etter en tur til Gryllefjord er Finnsnes-pakkene sluppet, og Gryllefjords 2,33 MB ligger der. Kartbufferen er 28,3 MB med og uten laget.
+  - Ingen `MAPD.miss` og ingen sidefeil.
+- **Tester:** `tests/unit/dtm.test.mjs` leser en ekte pakke (`tests/unit/dtm-85-35.fasit.wasm`, blokk 85,35 ved Malangen) og får de samme planene som `dtm.py` (SHA-256), og `tests/dtmtest.py` sjekker hvem som henter. `tests/dtmbake.py` dekker bakingen.
+
 ## 4.19 Vektorkysten gjelder (04.10.2026)
 
 Jonas: «Jeg vil ha bort det som er i magenta», og vannlinja skal være nøyaktig nok til at skjær og moloer stemmer. Fra nå er vektorkysten (`coast2`) fasiten for land og sjø i hele spillet, ikke 25 m-masken.

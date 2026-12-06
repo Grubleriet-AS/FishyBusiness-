@@ -306,7 +306,7 @@ async def main():
         print(ok((fl.get('sei', 0) / max(1, fl.get('torsk', 1))) > (bu.get('sei', 0) / max(1, bu.get('torsk', 1))) * 2 and (fl.get('hyse', 0) < bu.get('hyse', 1)) and (kv.get('blakveite', 0) + kv.get('kveite', 0)) > (bu.get('blakveite', 0) + bu.get('kveite', 0))), 'the floating net takes much more saithe against cod than the bottom net, the halibut net more Greenland halibut and halibut')
         # 7. the catch comes aboard in slices as the string comes over the rail (tilbakemelding #30), not all at the end of a unit, and the
         #     haul slows as the bleeding tub fills
-        r = await pg.evaluate("""(()=>{ const R = {}, b = S.boat; S.sets = []; S.hold = []; S.pgear = newPGear(); S.pgear.kits.n = 4; S.crew = [hand()]; S.me = S.cur;
+        r = await pg.evaluate("""(()=>{ const R = {}, b = S.boat; S.sets = []; S.hold = []; S.pgear = newPGear(); S.pgear.kits.n = 4; S.crew = [hand()]; S.me = S.cur; S.tripOwner = true;   // (the owner aboard: without, the boat has no access and most of the line's haddock goes back alive, #341)
           S.equip.garnhaler = true; S.equip.linehaler = true; S.t = Math.round(HOUR(2028, 2, 5, 6) * 60); S.settings.gut = true; S.settings.ice = true; b.ice = 500;
           S.pgear.nets.push({id:'n1', mesh:180, n:6, cond:1}); S.pgear.lines.hyse = {n:2, baited:2};
           const g0 = GROUNDS[2].p; atSea(g0); b.rig = 'garn'; startSet('garn', {nid:'n1'}, 0); hStep(300); b.status = 'idle'; b.pos = {x:g0.x + 1.5, y:g0.y}; if (isLand(b.pos)) b.pos = {x:g0.x - 1.5, y:g0.y};

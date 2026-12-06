@@ -381,11 +381,13 @@ for (const v of S.fleet) withVessel(v, () => { const V = S.boat && VESSELS[S.boa
       log('«' + S.boatName + '» har plass til ' + V.jukseMax + ' juksamaskiner, og én person passer dem uten ' + lc1(EQUIP.jukseLv.tiers[lv - 1].no.replace(/^Juksamaskiner med /, '')) + '. Trinnet er kjøpt tilbake for ' + kr(kr0) + '.', 'The «' + S.boatName + '» has room for ' + V.jukseMax + ' reels, and one person tends them without ' + EQUIP.jukseLv.tiers[lv - 1].en.replace(/^Reels with /, '') + '. The tier was bought back for ' + kr(kr0) + '.'); } }
   // (OB12, the kyst15 from eight reels to four: a tier that gives nothing at the new count is paid back for every reel, and the tiers
   // she keeps for the reels that go ashore, core/10-gear.js jigTierBack; before only a tier that did not fit the boat at all was)
-  { const n0 = S.equip.jukse || 0, lv1 = Math.round(+S.equip.jukseLv || 1), B = n0 > 0 && lv1 > 1 ? jigTierBack(S.boat.type, n0, lv1) : null;
-    if (B && B.kr > 0){ if (B.lv > 1) S.equip.jukseLv = B.lv; else delete S.equip.jukseLv; book('redskap', B.kr, 'Trinnet på juksamaskinene kjøpt tilbake', 'The reels\' tier bought back');
+  // (and the reels over at their plain price, core/10-gear.js jigAshore: their tiers are in B.kr already, 02.12.2026)
+  const A = jigAshore(S.boat.type, S.equip.jukse || 0, Math.round(+S.equip.jukseLv || 1));
+  { const B = {lv:A.lv, kr:A.tierKr};
+    if (B.kr > 0){ if (B.lv > 1) S.equip.jukseLv = B.lv; else delete S.equip.jukseLv; book('redskap', B.kr, 'Trinnet på juksamaskinene kjøpt tilbake', 'The reels\' tier bought back');
       log('«' + S.boatName + '» har plass til ' + V.jukseMax + ' juksamaskiner. Det du betalte for trinn på maskinene som ikke gir noe med så mange, er kjøpt tilbake for ' + kr(B.kr) + '.', 'The «' + S.boatName + '» has room for ' + V.jukseMax + ' jigging reels. What you paid for tiers on the reels that give nothing with that many was bought back for ' + kr(B.kr) + '.'); } }
-  const over = (S.equip.jukse || 0) - (V.jukseMax || 0);
-  if (over > 0){ const kr0 = equipKr('jukse') * over; S.equip.jukse -= over; book('redskap', kr0, 'Juksamaskiner tatt i land', 'Jigging reels taken ashore');
+  const over = A.over;
+  if (over > 0){ const kr0 = A.reelKr; S.equip.jukse -= over; book('redskap', kr0, 'Juksamaskiner tatt i land', 'Jigging reels taken ashore');
     log('«' + S.boatName + '» har plass til ' + V.jukseMax + ' juksamaskiner. ' + over + ' er tatt i land og kjøpt tilbake for ' + kr(kr0) + '.', 'The «' + S.boatName + '» has room for ' + V.jukseMax + ' jigging reels. ' + over + ' were taken ashore and bought back for ' + kr(kr0) + '.'); }
   while (S.crew && S.crew.length > (V.crewMax || 0)){ const c = S.crew.pop(); log(c.name + ' har mønstret av «' + S.boatName + '»: båten har plass til ' + (V.crewMax || 0) + ' i mannskapet.', c.name + ' has signed off the «' + S.boatName + '»: the boat has room for ' + (V.crewMax || 0) + ' crew.'); } });
 // «Kaffe på kaia» was replaced by the daily login bonus on 01.10.2026: unused free pub rounds are paid out, borrowed deck tubs
@@ -433,7 +435,14 @@ mapOnReady(() => { setInterval(tick, 200); const go3d = () => { const lt = docum
   if (lt || document.getElementById('startPick')){ if (B3D.ltAt && performance.now() - B3D.ltAt > 2500 && G3.prep) G3.prep(); setTimeout(go3d, 400); } else G3.show(true, true); }; go3d(); });
 // the simulation's data are in (bootMap), so the clock may run, and the time away is played
 SIMREADY = true; CONT_D = null; renderBase(); panelDirty = true;
-if (AWAY){ catchUp(AWAY + Date.now() - BOOT_T); AWAY = 0; refreshAll(); } lastWall = Date.now();
+// the fish the gear took while the game was closed is reported to the shared world like any other (WSH.rec, core takeStock): the cloud is
+// known since cloudGate, and worldStart, which also sets it, comes only after the game is built. Before 03.12.2026 the time away was
+// played with it off, so a player who set nets, closed the game and came back to haul landed fish the server never heard was caught, and
+// the cheat check (cheat_land, why: catch) marked him (tests/fangstboot.py)
+if (typeof CLOUD !== 'undefined' && CLOUD.on) WSH.rec = true;
+// (in bits of 250 ms, as the tick does, klynge:38184905: two weeks away played in one stretch here held a phone's page 14.5 s at the
+// start, «Heng: spillet sto stille · kart»; what is left waits in CATCH_LEFT and the tick plays it, tests/hengboot.py)
+if (AWAY){ catchUp(AWAY + Date.now() - BOOT_T, 250); AWAY = 0; refreshAll(); } lastWall = Date.now();
 bootgSay();   // the safe start's line in the log (BOOTG above), at the time the player is back
 loadRoads().then(r => { ROADS = r; scheduleStatic(); if (g3Live()) G3.roadsReady(); }).catch(e => console.error(e));
 loadFine().then(f => { FINE = f; if (g3Live()) G3.fineReady(); }).catch(e => console.error(e));

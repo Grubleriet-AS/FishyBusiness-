@@ -86,9 +86,12 @@ const SPECIES = {
   // k: the player's scale (no other part of the game reads the mackerel's density): the best quarter of the places within 20 km of
   // Egersund in August, one hand with the harp, about 195 kg an hour, so a day of eight hours is the landing notes' kilos per landing on
   // the jig for boats under 11 m there (Rogaland, fiske.json 2024-2025: 1 556 kg in August, 1 961 in September). jig: what the plain jig
-  // takes of it (feathers and pilk for cod, some mackerel when it stands there; the game's own figure)
+  // takes of it (feathers and pilk for cod, some mackerel when it stands there; the game's own figure). pm (MK3, steg 189, 02.12.2026;
+  // Jonas: «Kystprisen fra sedlene»): the coast fleet's price, the landing notes 2025 for boats under 28 m (Fangstverdi over Rundvekt), on
+  // the jig and line in the months they landed 5 t or more (June-November), else all their gears; before, the ocean fleet's (28 m and
+  // over: 14.5 kr in June-July, 37-48 in August-October), which paid about 35 % too much in the jig's season
   makrell:{no:'Makrell', en:'Mackerel', ocean:true, whole:true, nostk:true, jig:0.15, k:0.29, base:1, prod:0.5, dep:[40, 1.4], av:[1,1,1,1,1,1,1,1,1,1,1,1],
-    pm:[27.7,27.5,23.2,18.9,14.5,14.7,14.4,37.4,42.1,48.2,41.4,34.5], sig:0.05, size:[0.45, 0.25], minKg:0, uh:1, cls:[[0, 14.4, 'Makrell']], ref:0},
+    pm:[19.7,24.1,20.0,42.8,26.7,27.1,23.4,26.2,30.7,38.0,38.2,43.5], sig:0.05, size:[0.45, 0.25], minKg:0, uh:1, cls:[[0, 14.4, 'Makrell']], ref:0},
   // (H3a of docs/planer/havsteget-h3-snokrabbe.md, 06.11.2026) the snow crab is fished by the player's snow crab vessel too: lic names
   // the permit that may take it (the pots' catch, 10d-snokrabbe.js, not the jig or the fish guide, so it stays npc and last in ALLSP);
   // stk its own stock layer (S.sstk, stkK its size against the fish's). Each crab is drawn with sex, carapace width and weight (SNOC), so
@@ -117,7 +120,63 @@ const SPECIES = {
   // male and female crab of at least 13 cm (rundskriv 8/2025). size and the weight at the minimum size (TASKE) are the game's: no
   // length-weight relation was found in HI's pages and reports (they cite Woll et al. 2006 without the figures)
   taskekrabbe:{no:'Taskekrabbe', en:'Brown crab', shell:true, live:true, whole:true, tail:true, k:1, base:0.6, prod:0.4, dep:[25, 0.9], av:[1,1,1,1,1,1,1,1,1,1,1,1],
-    pm:[13.69,13.16,12.99,13.44,15.14,15.14,15.32,15.05,14.88,14.79,14.50,14.54], sig:0.05, size:[0.55, 0.3], minKg:0.3, uh:1, cls:[[0, 15, 'Taskekrabbe']], ref:0}
+    pm:[13.69,13.16,12.99,13.44,15.14,15.14,15.32,15.05,14.88,14.79,14.50,14.54], sig:0.05, size:[0.55, 0.3], minKg:0.3, uh:1, cls:[[0, 15, 'Taskekrabbe']], ref:0},
+  // (S6, steg 190, 02.12.2026; Jonas: «Sjøkreps i teiner», «Valg når teina settes»; docs/planer/arter-i-sor.md S6) the Norway lobster
+  // (sjøkreps, Nephrops norvegicus), in the crab pots set for it (s.kr, 10-gear.js: without the escape vents, which it would walk out
+  // of). Where and when: the landing notes' pot fishery by main area and month (krepsAv in 03f-fiske.js, fiske-arter.json), and only
+  // deeper than about 20 m (area kreps, 03-simulation.js; HI: «Arten lever på 20–800 meters dyp», on soft bottom of sandy mud or clay
+  // where it digs burrows; hi.no, read 02.12.2026). dep: the game's, best around 100 m (Møre's fjords; no depth for the pot fishery in
+  // HI's pages), none shallower, a third left deeper. No quota (HI: «Det fastsettes ingen kvoter»; not in the participation regulation
+  // for 2026) and no limit on pots; the minimum size 13 cm from the tip of the rostrum to the back of the tail (høstingsforskriften
+  // § 47 nr. 22, § 46). The weight at 13 cm, 35 g (minKg): 13 cm total length is about 38-39 mm carapace (30 mm at 101 mm in Irish
+  // material) and W = 0.00020 CL^3.32 g for males, 0.00067 CL^2.96 for females (SW Ireland), 37 and 33 g; read in search results
+  // 02.12.2026, not in the papers themselves. size (60 g median, the pots take mostly males) is the game's.
+  // pm: kr/kg by month in 2025 for boats under 28 m from the landing notes (fiske-arter.json meta krm; 198 kr/kg over the year), the
+  // floor (cls) the year's lowest month: no minimum price was read. tail: after the brown crab in ALLSP, so no species' seed moves.
+  sjokreps:{no:'Sjøkreps', en:'Norway lobster', shell:true, whole:true, tail:true, k:1, base:0.6, prod:1, dep:[100, 1, 0, 0.3], area:'kreps', av:[1,1,1,1,1,1,1,1,1,1,1,1],
+    pm:[223.21,195.68,200.99,203.53,200.46,202.68,198.65,168.81,184.64,188.88,203.5,239.29], sig:0.05, size:[0.06, 0.35], minKg:0.035, uh:1, cls:[[0, 168.8, 'Sjøkreps']], ref:0, nomod:true},
+  // (S4, steg 191, 03.12.2026; Jonas: «S4 hummer», «Valg «for hummer»», «Automatisk» påmelding; docs/planer/arter-i-sor.md S4) the
+  // European lobster (hummer, Homarus gammarus), in the crab pots set for it (s.hu, 10-gear.js: escape vents of 60 mm, hummerforskriften
+  // § 4, where the crab pots' 70/80 mm let it out, § 29). Only in its season (hummerOpen) and where the notes have it in pots (hummerAv in
+  // 03f-fiske.js, fiske-arter.json), on hard bottom 5-40 m (HI), none deeper than about 60 m (area hum). Landed alive (live: dead
+  // lobster is not paid, as the crabs). The minimum size 90 mm carapace and the maximum under 115 mm from Sweden to Agder (§ 10); their
+  // weights, 0.42 and 0.85 kg, are the mean of male and female by Bannister et al. (1983), W = 0.000447 CL^3.01 g (males) and
+  // 0.001086 CL^2.896 (females), read in a UK assessment of the methods 03.12.2026, not in the paper. size: the notes' 0.65 kg a lobster
+  // (344 kr/kg, 223 kr a lobster, 2025). pm: the notes' kr/kg in October-December 2025 for boats under 28 m (fiske-arter.json meta krm),
+  // the year's 344 outside the season (no lawful landings then); the floor the season's lowest. tail: after the Norway lobster in ALLSP
+  hummer:{no:'Hummer', en:'European lobster', shell:true, live:true, whole:true, tail:true, k:1, base:0.6, prod:0.4, dep:[20, 0.9, 0.3, 0.2], area:'hum', av:[1,1,1,1,1,1,1,1,1,1,1,1],
+    pm:[344,344,344,344,344,344,344,344,344,348.03,334.32,326.62], sig:0.05, size:[0.65, 0.35], minKg:0.42, uh:1, cls:[[0, 326.6, 'Hummer']], ref:0, nomod:true},
+  // (steg 192, 03.12.2026; Jonas: «Breiflabb i garna», «Eget breiflabbgarn», «Står i 2–4 døgn», «Garnet kan ikke settes»; docs/planer/
+  // arter-i-sor.md «Breiflabb») the anglerfish (breiflabb, Lophius piscatorius), a fish of the bottom (HI: «typisk botnfisk», from the
+  // shore down into the deep fjords), taken in the big-mesh monkfish net (NETTY.breiflabb, 360 mm, høstingsforskriften § 19), a little in
+  // the cod nets and next to none on the jig and the lines. Where and when: the landing notes' net fishery by main area and month
+  // (breiflabbAv in 03f-fiske.js, fiske-arter.json): Møre in June-October, Helgeland, Røstbanken and Vestfjorden in August-October, and
+  // through the year in the south. It has its place in the common stock (no stk), so its catch is the shared world's as the cod's is
+  // (cheat_sp.nocatch false). The minimum size 60 cm with nets (§ 47 nr. 2, MIN47): with FishBase's Bayesian length-weight for the
+  // species (a 0.01585, b 2.92, cm total length; read in a search result 03.12.2026, not on FishBase itself) 2.47 kg. size (6 kg median)
+  // and dep (best about 100 m, a third left on either side) are the game's: no weight in the landings and no depth for the net fishery in
+  // HI's pages. Landed round (whole), paid by round weight. pm: kr/kg by month in 2025 for boats under 28 m (fiske-arter.json meta krm,
+  // 35-39); the floor the year's lowest month: no minimum price was read. No 3D model of its own (nomod: the nets and the deck do not draw
+  // it). tail: after the lobster in ALLSP, so no species' seed moves. k: the scale, calibrated with tests/garnkal.py (a string of 30
+  // monkfish nets for 48 hours at the best place within 20 km against the notes' kilos per net landing for boats under 11 m; with k 1 the
+  // game gave 2.1-2.6 times the notes in Møre, Helgeland and Vestfjorden in June-October, fiskerimodellen.md «Breiflabb»)
+  breiflabb:{no:'Breiflabb', en:'Anglerfish', whole:true, tail:true, jig:0.03, k:0.24, base:0.6, prod:0.5, dep:[100, 1.0], av:[1,1,1,1,1,1,1,1,1,1,1,1],
+    pm:[37.89,37.72,36.95,38.78,37.43,37.54,36.76,36.52,34.96,36.04,38.23,38.5], sig:0.04, size:[6, 0.5], minKg:2.47, lw:[0.01585, 2.92], uh:1, cls:[[0, 34.96, 'Breiflabb']], ref:0, nomod:true},
+  // (S5, steg 193, 03.12.2026; Jonas: «Egen leppefiskteine», «Per stykk, levende», «Én art, tre slag», «Åpen gruppe, 10 000 stk»;
+  // docs/planer/arter-i-sor.md S5) the wrasse (leppefisk), caught alive in the small wrasse pots (POTS.lep, 10-gear.js) in summer and sold
+  // by the piece to the fish farms as cleaner fish. One species for the quota and the gear (J-246-2025 and J-201-2026: «leppefisk», the
+  // quota does not tell the kinds apart), but each fish is drawn as one of three kinds (LEP.k: grønngylt, bergnebb, berggylt) with its own
+  // size rule (§ 8) and price a piece; the kind is the lot's class (cls), and a lot weighs its pieces times the kind's mean weight (LEP.w),
+  // so the price a kilo of the class pays the price a piece (clsPrice, 03-simulation.js) and every sum of the hold stays a sum of kilos.
+  // shell: pot-only and landed alive as the crabs; stk: a stock layer of its own (S.lstk, the crabs' size and regrowth), so the wrasse,
+  // the crabs and the lobster in one cell do not fish each other down (takeStock, cheat_sp.nocatch). Where and when: the notes' pot
+  // landings by main area and month (lepAv in 03f-fiske.js, fiske-arter.json), shallow (HI's reports: the corkwing thickest at 0-10 m,
+  // the goldsinny and the ballan down to about 30 m; the game's dep best about 8 m, area lep half at 32 m and none deeper than about
+  // 40 m), only in the season (lepOpen). pm: the kr a kilo of
+  // grønngylt, the notes' kr a kilo by month in 2025 for boats under 28 m (fiske-arter.json meta krm) times 1.0765 (16.8 kr a piece at 45 g,
+  // against the year's 346.5 kr a kilo at 52 g), 373 outside the season; the floors the season's lowest month. tail: after the anglerfish
+  leppefisk:{no:'Leppefisk', en:'Wrasse', shell:true, stk:'lstk', stkK:0.25, live:true, whole:true, tail:true, stkSale:true, k:1, base:0.6, prod:0.5, dep:[8, 0.9, 0.4, 0.15], area:'lep', av:[1,1,1,1,1,1,1,1,1,1,1,1],
+    pm:[373,373,373,373,373,373,364.8,372.5,396.3,357.3,373,373], sig:0.05, size:[0.052, 0.3], minKg:0, uh:1, cls:[[0, 357.3, 'Grønngylt'], [0, 670.6, 'Bergnebb'], [0, 144.1, 'Berggylt']], ref:0, nomod:true}
 };
 // pmF (cod, haddock, saithe): the price of fish frozen at sea, by month, from the landing notes for 2025 from vessels of 28 m and over
 // (Fiskeridirektoratet, fangstdata 2025, NLOD; kroner a kilo round weight, the frozen lots only; November and December filled between
@@ -138,7 +197,7 @@ const SP = Object.keys(SPECIES).filter(sp => !SPECIES[sp].shell && !SPECIES[sp].
 // none. Saithe with purse seine (nr. 20 c) is not the player's gear. King crab (13 cm in the quota area east of 26° E) is fished in the
 // game only west of it (03e-rules.js kc2), where there is none; the snow crab has SNOC.minCW (10d-snokrabbe.js); the ocean fleet's
 // herring and mackerel (npc) keep their minKg. Inside the baselines is within 4 nm (blNm is 0 there).
-const MIN47 = {torsk:{n:44, s:40, n4:55}, hyse:{n:40, s:32}, sei:{n:45, s:40}, uer:{n:30, s:30, i12:32}, kveite:{n:84, s:84, kg:7.2}, blakveite:{n:45, s:45}};
+const MIN47 = {torsk:{n:44, s:40, n4:55}, hyse:{n:40, s:32}, sei:{n:45, s:40}, uer:{n:30, s:30, i12:32}, kveite:{n:84, s:84, kg:7.2}, blakveite:{n:45, s:45}, breiflabb:{n:60, s:60}};   // (breiflabb, steg 192: § 47 nr. 2, 60 cm with nets)
 // length to weight, W in kg for L in cm: W = a L^b g with the species' lw, or LW0, the model's curve for the rest (0.0068 L^3.1 g, Fulton's
 // condition about 0.9-1.0 at 40-55 cm). netLen in 10-gear.js is LW0's inverse, so for every species without an lw of its own the length
 // the nets select by and the length the rule measures are the same (the Greenland halibut's nets still go by LW0, as before). The species' own curves from HI or FishBase were not reachable from the session that set this (backloggen)
@@ -158,11 +217,88 @@ function min47Cm(sp, p){ const M = MIN47[sp]; if (!M) return 0; if (!p) return M
 // Vestland on the coast, is the game's). The weight at those widths, 0.3 and 0.2 kg, is the game's estimate: no source was found
 const TASKE = {cm:[13, 11], lat:59.5, kg:[0.3, 0.2]};
 const taskeSouth = p => !!p && natLL(p).lat < TASKE.lat;
+// (S4) the lobster (hummerforskriften §§ 8, 10, 11, read on Lovdata 02.12.2026, FOR-2021-12-23-3890 with J-140-2026): the season from
+// 1 October 08:00 to 30 November from Sweden to and with Vestland, to 31 December north of it. Vestland's border with Møre og Romsdal (the
+// game's line): north of 62.2° N is Møre, and between 62.0° and 62.2° N east of 5.45° E (Vanylven, Volda, Ørsta, Hjørundfjorden and
+// Geirangerfjorden are Møre; Stad is Vestland). The minimum 90 mm carapace (0.42 kg) everywhere and the maximum under 115 mm (0.85 kg)
+// from Sweden to and with Agder (the game's line: east of 6.45° E south of 58.5° N, Agder's coast from Åna-Sira, and east of 8° E up to the
+// Oslo fjord; inner Ryfylke, Lysefjorden to Sandsfjorden, is Rogaland's); rogn: the share of the catch that carries roe (§ 11: let go), the game's estimate
+const HUM = {kg:[0.42, 0.85], rogn:0.1};
+const hummerAgder = p => { if (!p) return false; const ll = natLL(p); return ll.lat < 59.95 && (ll.lon > 8 || (ll.lon > 6.45 && ll.lat < 58.5)); };
+const hummerSouth = p => { if (!p) return false; const ll = natLL(p); return !(ll.lat >= 62.2 || (ll.lat >= 62 && ll.lon >= 5.45)); };
+function hummerOpen(p, H){ const g = gDate(H), m = g.getUTCMonth(), d = g.getUTCDate(), h = g.getUTCHours();
+  if (m < 9 || (m === 9 && d === 1 && h < 6)) return false;   // (08:00 Norwegian summer time on 1 October is 06:00 UTC)
+  const L = gDate(H + 1); if (L.getUTCFullYear() !== g.getUTCFullYear()) return false;   // (the end in Norwegian time, UTC+1 in November and December)
+  return L.getUTCMonth() < 11 || !hummerSouth(p); }
+// (S5) the wrasse (J-246-2025 for 2026 and J-201-2026 for 2027, read on fiskeridir.no 03.12.2026). § 4: closed south of 62° N until
+// 13 July 08:00 (2027: 12 July) and north of it until 27 July 08:00 (2027: 26 July), and everywhere from 20 October 20:00 (Norwegian
+// summer time, UTC+2); later years keep 2027's dates (the game's). § 8: no wrasse under 11 cm, grønngylt under 12 cm, berggylt under 22
+// or over 28 cm. § 3: the open group's maximum quota 10 000 a vessel (q; the player has no closed-group right, Jonas: «Åpen gruppe»).
+// § 16: at most 100 pots from Sweden to and with Agder, 400 from Rogaland north (n; Agder's line the lobster's, hummerAgder).
+// The kinds k (grønngylt, bergnebb, berggylt): w the mean weight of a piece landed in 2025 (fiske-arter.json meta art: 183 t and 4.06
+// million, 26 t and 1.07 million, 72 t and 0.27 million), cm the length drawn for each fish (mean and spread, the game's), min and max
+// § 8. The shares of the kept pieces by region (sh: south of Lista, Lista to 62° N, north of 62° N) are sak 19/2025's table 2.3 for
+// 2025 (Fiskeridirektoratet): 11/229/18, 4 043/534/217 and 0/302/35 thousand; the pots take them before the size rule, so each is
+// divided by its kind's share kept (lepDraw)
+const LEP = {q:10000, n:[100, 400], k:['grønngylt', 'bergnebb', 'berggylt'], no:['Grønngylt', 'Bergnebb', 'Berggylt'], en:['Corkwing wrasse', 'Goldsinny wrasse', 'Ballan wrasse'],
+  w:[0.045, 0.024, 0.266], cm:[[14, 2], [13, 1.6], [25, 5]], min:[12, 11, 22], max:[0, 0, 28], sh:[[11, 229, 18], [4043, 534, 217], [0, 302, 35]],
+  open:{2026:[[6, 13], [6, 27]], 2027:[[6, 12], [6, 26]]}, lista:6.65};
+// the region of the quota for the kinds: 0 south of Varnes fyr on Lista (east of 6.65° E south of 59° N), 1 Lista to 62° N, 2 north of it
+const lepReg = p => { if (!p) return 1; const ll = natLL(p); return ll.lat >= 62 ? 2 : ll.lat < 59 && ll.lon > LEP.lista ? 0 : 1; };
+function lepOpen(p, H){ const g = gDate(H), y = g.getUTCFullYear(), O = LEP.open[y] || LEP.open[2027], o = O[p && natLL(p).lat >= 62 ? 1 : 0];
+  const a = Date.UTC(y, o[0], o[1], 6), b = Date.UTC(y, 9, 20, 18); return +g >= a && +g < b; }
+// the next opening as words, from the season's year (this year's until it closes, else next year's) [no, en], and its J-melding
+function lepWhen(p, H){ const g = gDate(H), y0 = g.getUTCFullYear(), y = +g >= Date.UTC(y0, 9, 20, 18) ? y0 + 1 : y0, o = (LEP.open[y] || LEP.open[2027])[p && natLL(p).lat >= 62 ? 1 : 0];
+  return [o[1] + '. juli ' + y + ' kl. 08', o[1] + ' July ' + y + ' at 08:00', y >= 2027 ? 'J-201-2026' : 'J-246-2025']; }
+// the share of a kind that passes § 8 (the normal spread of LEP.cm between min and max)
+const lepKeep = k => { const [m, sd] = LEP.cm[k], F = x => 0.5 * (1 + Math.tanh(0.7978845 * (x + 0.044715 * x * x * x))); return (LEP.max[k] ? F((LEP.max[k] - m) / sd) : 1) - F((LEP.min[k] - m) / sd); };
+// the region's mix in the pots: p the share of each kind caught (before § 8), w the mean weight of a fish caught (the pots fill by it,
+// soakHour), kn the share kept and kw the kilos kept, per fish caught (the calibration, tests/leppekal.py)
+function lepMix(p){ const r = lepReg(p), M = LEP.mix || (LEP.mix = []); if (M[r]) return M[r]; const v = LEP.sh[r].map((x, k) => x / lepKeep(k)), tot = v.reduce((a, x) => a + x, 0), q = v.map(x => x / tot);
+  return M[r] = {p:q, w:q.reduce((a, x, k) => a + x * LEP.w[k], 0), kn:q.reduce((a, x, k) => a + x * lepKeep(k), 0), kw:q.reduce((a, x, k) => a + x * lepKeep(k) * LEP.w[k], 0)}; }
+// one wrasse as it comes up: its kind (the region's shares before the size rule) and length; ok whether § 8 lets it be kept
+function lepDraw(p){ const q = lepMix(p).p; let r = Math.random(), k = 0;
+  while (k < 2 && r >= q[k]){ r -= q[k]; k++; } const cm = Math.round((LEP.cm[k][0] + LEP.cm[k][1] * gauss(Math.random(), Math.random())) * 10) / 10;
+  return {k, cm, w:LEP.w[k], ok:cm >= LEP.min[k] && !(LEP.max[k] && cm > LEP.max[k])}; }
 function minKgAt(sp, p){ if (sp === 'taskekrabbe') return TASKE.kg[taskeSouth(p) ? 1 : 0]; const M = MIN47[sp]; if (!M) return SPECIES[sp].minKg || 0; return M.kg != null ? M.kg : lwKg(sp, min47Cm(sp, p)); }
 for (const sp in MIN47) SPECIES[sp].minKg = minKgAt(sp);
 // a fish that goes over the side as it comes up: under the minimum size where it was caught, a halibut over maxKg (100 kg, about 200 cm)
 // or in its closed season (§ 39, kveiteClosed in 03-simulation.js). The jig, the jig game, the gear in the sea and the first trip ask this
-function letGo(sp, w, p, H){ const s = SPECIES[sp]; return w < minKgAt(sp, p) || !!(s.maxKg && w > s.maxKg) || (sp === 'kveite' && kveiteClosed(H)); }
+function letGo(sp, w, p, H){ const s = SPECIES[sp]; return w < minKgAt(sp, p) || !!(s.maxKg && w > s.maxKg) || (sp === 'kveite' && kveiteClosed(H)) ||
+  (sp === 'hummer' && ((hummerAgder(p) && w >= HUM.kg[1]) || Math.random() < HUM.rogn || (H != null && !hummerOpen(p, H)))) || (sp === 'leppefisk' && H != null && !lepOpen(p, H)); }   // (S5: the wrasse's closed season, § 4; its sizes are the kind's, lepDraw in landFish)   // (S4: the maximum in the south, the roe, the season; § 12: let go at once)
+// live fish over the quota goes back (#341; høstingsforskriften FOR-2021-12-23-3910 § 51 a, read on Lovdata 05.12.2026: «Levedyktig fangst
+// høstet i strid med bestemmelser gitt i eller med hjemmel i havressursloven. Slik fangst skal straks slippes på sjøen»): a fish that would
+// mostly be confiscated if it went in the hold now (confMore in 03l-room.js, landConf's own rules), and that is alive as it comes up. The
+// share alive by gear (how, addCatch's opt.how): the jig and the jig game always, the line a share (the rest is dead and landed: § 51 c
+// leaves the listed species no exception), nets and the rest never. Start values; no source gives a number. Shellfish are not let go here
+// (the snow crab over its minimum size is always landed)
+const RELEASE = {juksa:1, line:0.8};
+// the answer is kept while it cannot change, so a haul does not ask landConf for every fish (the control of #341: 10 µs a fish with 60 rows
+// in the hold, 0.3 ms with 3 000). Under the quota, a probe of RELW kg that would lose nothing lets that many kg of the species in without
+// asking again, while the boat, the group, the quota and the hour are the same and the hold has not shrunk (more of anything else only
+// widens the shares). Over it, fish let go one after another leave the hold as it was, so the answer stands. A failing landConf lets
+// nothing go: the fish is landed, as before #341
+const RELW = 200;
+let relRoom = null, relLast = null, relErr = false;
+function relLive(sp, kg, how, H){
+  const f = RELEASE[how]; if (!f || SPECIES[sp].shell) return false;
+  if (f < 1 && Math.random() >= f) return false;   // dead as it comes up: landed, whatever the quota
+  let tot = 0, mine = 0; for (const x of S.hold){ tot += x.kg; if (x.sp === sp) mine += x.kg; }
+  const k = S.cur + '|' + sp + '|' + how + '|' + Math.floor(S.t / 60) + '|' + access() + '|' + JSON.stringify(quotaState()), R = relRoom;
+  if (R && R.k === k && tot >= R.tot - 1e-9 && mine + kg - R.mine <= RELW){ R.tot = tot; return false; }
+  const hk = k + '|' + S.t + '|' + S.hold.length + '|' + tot.toFixed(4); if (relLast && relLast.k === hk) return relLast.r;
+  try {
+    if (confMore(sp, RELW, H, how) <= 1e-6){ relRoom = {k, tot, mine}; return false; }
+    relRoom = null; const r = confMore(sp, kg, H, how) > kg / 2; relLast = {k:hk, r}; return r;
+  } catch (e){ if (!relErr){ relErr = true; console.error(e); } return false; }
+}
+// counted, and said once a half day for each species (the line hauled while the game was shut lets many go at once)
+function relNote(sp, kg){
+  const R = S.stats.relQ || (S.stats.relQ = {}); R[sp] = (R[sp] || 0) + kg;
+  const T = S.relTold || (S.relTold = {}); if ((T[sp] || -1e9) > S.t - 720) return; T[sp] = S.t;
+  const n = SPECIES[sp].no || sp, ne = SPECIES[sp].en || n;
+  log(n + ' som ville blitt inndratt ved levering, slippes levende ut igjen, slik reglene krever (høstingsforskriften § 51 a).', ne + ' that would be confiscated at the landing goes back alive, as the rules require (harvesting regulations § 51 a).');
+}
 // ---------- vessels, equipment, crew ----------
 // The vessels, from the open starter boat to the ocean fleet. Every rule reads these fields, never the key:
 //  len, beam, draft (m), disp (displacement loaded, tonnes; an estimate), holdCap, iceCap (kg), fuelCap (L), hp, vmax, vcruise (kn),

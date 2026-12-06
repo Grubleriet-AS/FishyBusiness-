@@ -24,7 +24,7 @@ async def main():
             if t in ('status', 'oversikt', 'tid', 'penger', 'mediekort', 'kapplop'): await pg.wait_for_timeout(300 if t == 'mediekort' else 0); await pg.screenshot(path='admin_%s.png' % t, full_page=True)
         demo = await pg.evaluate("!!document.querySelector('.demo') && !document.getElementById('login')")
         # (22 tabs from 17.11.2026: Status first; Lansering, the founders' count and the profile pictures from 16.11.2026; Kappløp from KL3)
-        check(len(tabs) == 23 and tabs[0] == "status" and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
+        check(len(tabs) == 24 and tabs[0] == "status" and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
         # steg 153 (K5 of docs/planer/regler-i-klartekst.md, admin_regler): the share of landings with something confiscated, the reasons the
         # grey buttons showed, the «Mer» folds opened, the days from blad B to the first right, and the new tips in the handbook's list
         await pg.click('nav button[data-t="trakt"]'); await pg.wait_for_timeout(400); rg = await pg.evaluate("document.querySelector('main').innerText")
@@ -149,8 +149,8 @@ async def main():
         # the sign-in kept for 14 days (17.11.2026): a session from the second factor in localStorage outlives the tab; an access token about
         # to run out is renewed with the refresh token before the first call (the 14 days run from the code, t0 is kept); a 401 renews once
         # and calls again; after 14 days it asks for the sign-in without fetching anything
-        async def keyed(sess, deny=None):
-            pg3 = await br.new_page(); seen = []
+        async def keyed(sess, deny=None, slow=0):
+            pg3 = await br.new_page(); seen = []; left = [slow]
             async def sb(route):
                 rq = route.request; u = rq.url; auth = rq.headers.get('authorization', ''); seen.append((u.split('sb.test')[1].split('?')[0], auth[-2:], (rq.post_data or '')[:60]))
                 if 'grant_type=refresh_token' in u:
@@ -158,20 +158,32 @@ async def main():
                 if '/rest/v1/rpc/' in u:
                     if deny and auth.endswith(deny): return await route.fulfill(status=401, content_type='application/json', body='{"message":"JWT expired"}')
                     fn = u.split('/rpc/')[1]
+                    if fn == 'admin_dashboard' and left[0] > 0:   # the database's stop after 8 s, as PostgREST sends it
+                        left[0] -= 1; return await route.fulfill(status=500, content_type='application/json', body='{"code":"57014","details":null,"hint":null,"message":"canceling statement due to statement timeout"}')
                     body = {'admin_dashboard': {'generated': '2026-11-17T02:00:00Z', 'overview': {'players': 5}, 'daily': []}, 'admin_trend': {'rows': [], 'base': {'players': 0, 'reg': 0}}, 'admin_funnel': {'weeks': []}}.get(fn, {})
                     return await route.fulfill(status=200, content_type='application/json', body=json.dumps(body))
                 await route.fulfill(status=404, body='{}')
             await pg3.route('https://sb.test/**', sb)
             await pg3.route(BASE + 'admin/x', lambda route: route.fulfill(status=200, content_type='text/html', body=html))
             await pg3.add_init_script('localStorage.setItem("dsbAdmin", %s)' % json.dumps(json.dumps(sess)))
-            await pg3.goto(BASE + 'admin/x'); await pg3.wait_for_selector('#login, header .ht', timeout=10000); await pg3.wait_for_timeout(400)
-            r = await pg3.evaluate("({login:!!document.getElementById('login'), ses:JSON.parse(localStorage.getItem('dsbAdmin') || 'null')})"); await pg3.close(); return r, seen
+            await pg3.goto(BASE + 'admin/x'); await pg3.wait_for_selector('#login, header .ht, #reLogin', timeout=10000); await pg3.wait_for_timeout(400)
+            r = await pg3.evaluate("({login:!!document.getElementById('login'), ses:JSON.parse(localStorage.getItem('dsbAdmin') || 'null'), drawn:!!document.querySelector('header .ht'), again:!!document.getElementById('again'), text:document.getElementById('app').innerText.slice(0, 160)})")
+            if r['again']:   # «Prøv igjen» asks once more and draws the dashboard
+                await pg3.click('#again'); await pg3.wait_for_selector('header .ht', timeout=10000); r['drawnAfter'] = True
+            await pg3.close(); return r, seen
         import time as _t
         now = int(_t.time())
         k1, s1 = await keyed({'access_token': 'A1', 'refresh_token': 'R1', 'expires_at': now + 60, 't0': (now - 13 * 86400) * 1000})
         k2, s2 = await keyed({'access_token': 'A1', 'refresh_token': 'R1', 'expires_at': now + 3000, 't0': (now - 86400) * 1000}, deny='A1')
         k3, s3 = await keyed({'access_token': 'A1', 'refresh_token': 'R1', 'expires_at': now + 3000, 't0': (now - 15 * 86400) * 1000})
         rpc1 = [x for x in s1 if '/rpc/' in x[0]]
+        # the database's timeout (57014, 01.12.2026): asked once more by itself, and after a second stop a message in words with «Prøv igjen»
+        # first, never the raw JSON
+        k4, s4 = await keyed({'access_token': 'A1', 'refresh_token': 'R1', 'expires_at': now + 3000, 't0': (now - 86400) * 1000}, slow=1)
+        k5, s5 = await keyed({'access_token': 'A1', 'refresh_token': 'R1', 'expires_at': now + 3000, 't0': (now - 86400) * 1000}, slow=2)
+        n4 = sum(1 for x in s4 if x[0].endswith('/admin_dashboard'))
+        check(k4['drawn'] and n4 == 2 and not k5['drawn'] and k5['again'] and 'for lang tid' in k5['text'] and '57014' not in k5['text'] and k5.get('drawnAfter'),
+              'a database timeout on the dashboard: asked again by itself once, then «Databasen brukte for lang tid» with «Prøv igjen», which draws it', {'n4': n4, 'k5': k5['text'][:90], 'again': k5['again']})
         check(not k1['login'] and s1 and 'refresh_token' in s1[0][2] and rpc1 and all(x[1] == 'A2' for x in rpc1) and k1['ses'] and k1['ses']['refresh_token'] == 'R2' and k1['ses']['t0'] == (now - 13 * 86400) * 1000
               and not k2['login'] and any(x[1] == 'A1' for x in s2) and any('refresh_token' in x[2] for x in s2) and k2['ses']['refresh_token'] == 'R2'
               and k3['login'] and not s3 and k3['ses'] is None,

@@ -49,11 +49,29 @@ Jonas 17.11.2026: «Jeg vil at driften og kostnadene av spillet skal være så b
 - **V2, `pos_put` og `pos_world` når reléet er oppe:** A) hvert 60. s (anbefalt: båtene langt unna på AIS oppdateres hvert minutt, de nære er live uansett); B) hvert 30. s; C) som i dag.
 - **V3, hvordan varselet når Jonas:** A) push gjennom ntfy.sh, gratis app, uten konto og uten spillerdata (anbefalt: virker selv når Supabase er nede); B) e-post gjennom Hetzner-serveren (trenger en avsender som ikke blir spam); C) bare status.supabase.com.
 - **Compute:** behold Micro nå (anbefalt). Gå opp til Small når p95-svartida ligger over 300 ms ved vanlig last, eller når dashbordet i Supabase viser CPU eller minne over 70 % over tid. Det koster ekte penger og er Jonas' valg.
+  - **06.12.2026: Medium (4 GB), valgt av Jonas.** Micro holdt ikke lenger. Se «Databasen gikk tom for minne» under.
+
+## Databasen gikk tom for minne (05.–06.12.2026)
+
+Jonas 06.12.2026, med bilder fra Discord: «Spillere opplever mye trøbbel her nå». Spillerne så «Lagringen til kontoen feilet. Prøver igjen om litt.», enheter som ikke synket, og innlogginger som hang.
+
+- **Det som skjedde:** fra 05.12 rundt 13:30 UTC svarte databasen tregt eller ikke. Feillista gikk fra 0–5 nettfeil i timen til 130–640 (tidsavbrudd og 50x; «tm_hello timeout» 3 302 hos 242 spillere og «tm_consent timeout» 1 589 hos 219 på to døgn). Postgres ble startet på nytt uten ren stopp tre ganger (rundt 18, 20 og 22:44 UTC), og alle `pg_cron`-jobbene sto i seks minutter 22:30. Korte forvarsler 02.12 kl. 18, 03.12 kl. 20 og 04.12 kl. 22 UTC.
+- **Ikke en utgivelse og ikke flere spillere:** samme versjon siden 03.12 og 50–100 spillere i timen som dagene før.
+- **Årsaken:** databasen vokste fra 69 MB (17.11) til 2 107 MB (06.12) på en instans med 1 GB minne og 256 MB `shared_buffers`. `save_hist` er 1 076 MB, `events` 400 MB og `saves` 356 MB. En spørring som leste `events` (189 MB) sto over 70 s i `DataFileRead`, altså under 3 MB/s fra disken. **Ikke sett:** dashbordets tall for minne, CPU og «Disk IO % consumed»; at det var diskbudsjettet som var brukt opp, er sluttet av ventetidene, ikke lest av.
+- **Lasten, målt på tretten timer** (`pg_stat_statements` og `pg_statio_user_tables` etter omstarten 05.12 22:44 UTC):
+  - `save_put4`: 55 000 kall (rundt 70 i minuttet), 10 GB WAL. Hver lagring er rundt 220 KB tekst, som skrives på nytt i TOAST. Autovacuum av TOAST-tabellen til `saves` leste rundt 10 GB fra disk.
+  - `top_list`: 9 100 kall à 19 500 blokker (153 MB) i minnet, og 50 kall med `off` og `n` à 2 millioner blokker (3,7 s). `landings` (10 MB) ble lest 285 millioner blokker.
+  - `tm_consent` leste hele `errors` for hvert nei (731 MB på 111 kall): indeksen `errors_player` (`20261206130000_errors_player_idx.sql`).
+  - `players` ble lest fra ende til annen 45 000 ganger. Hvilket kall, er ikke funnet.
+- **Følgen for lagringene:** når oppstartskallene feiler, spilles spillet på enheten innlogget og kan skrive over kontoen (hull 1 i steg 197, PR #385). Overbelastningen gjorde at det hullet ble truffet mye oftere enn ellers.
+- **Etter oppgraderingen** (06.12 kl. 13:10 UTC): `shared_buffers` 1 GB, `effective_cache_size` 3 GB, 120 tilkoblinger. De to første minuttene: 93 lagringer, `save_put4` 41 ms i snitt (117 før).
+- **Gå ned igjen** til Small først når databasen får plass i minnet der (2 GB) med god margin, etter at historikken er tynnet (utenfor PR #385, egen PR) og `top_list` leser mindre.
+- **Varselet som manglet:** feilvarselet (`err_alert`) kjører i den samme databasen og hang sammen med den. Et varsel om at databasen er treg, må komme utenfra (V3).
 
 ## Antatt eller usikkert
 
 - At 17.11 var Supabases feil, er ikke bekreftet (statussiden kan ikke leses fra økta).
-- Compute-størrelsen er lest ut av innstillingene, ikke sett i dashbordet.
+- Compute-størrelsen er lest ut av innstillingene, ikke sett i dashbordet (06.12.2026: Medium, lest på samme måte).
 - Årsaken til 401 er ikke funnet.
 - Besparelsen i D1 er regnet, ikke målt.
 - Prisene hos Supabase og Hetzner er ikke slått opp. Kostnaden i kroner før og etter står derfor ikke her.

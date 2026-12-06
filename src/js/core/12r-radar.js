@@ -13,15 +13,26 @@
 // The sea-going ships have their own radar as part of the ship (EQUIP's note: they cannot fit the bought ones), 'ship' below.
 const RADAR = {
   kinds:{
-    radar:{nm:6, beam:3.9, h:3.5, small:2.5},     // the radome on the wheelhouse roof (up to 12 m)
-    radarA:{nm:8, beam:1.9, h:6, small:3.5},      // the open array on the mast (10-21 m)
-    ship:{nm:8, beam:1.2, h:12, small:4}},        // the ship's own (from 21 m, where radarA no longer fits)
+    radar:{nm:6, beam:3.9, h:3.5, small:2.5, bird:2.5},     // the radome on the wheelhouse roof (up to 12 m)
+    radarA:{nm:8, beam:1.9, h:6, small:3.5, bird:6},      // the open array on the mast (10-21 m)
+    ship:{nm:8, beam:1.2, h:12, small:4, bird:6}},        // the ship's own (from 21 m, where radarA no longer fits)
+  // bird: how far (nm) the radar's bird mode sees a feeding flock of seabirds (steg 182): radomes 1.5-3 nm, open arrays 5-8 nm
+  // (Furuno: 4-6 nm in good conditions, furuno.com/en/technology/radar/display; skippers in Salt Water Sportsman: a DRS4D-NXT radome
+  // about 2 nm, an open array about 5 nm, «open arrays beat radomes»; Simrad Halo20+ radome 1.5 nm on diving gannets)
   rpm:24,          // the antenna's turns a minute (real time: the antenna is a thing on board, not a clock in the world)
   spokes:360,      // the picture's bearings (a degree each)
   bins:80,         // the steps out along a bearing
   face:4,          // how many steps of land the face of a coast echoes before the land shadows what is behind it
   rown:2.4,        // km: where Autonav's manoeuvre under rule 19 begins with a radar (7 b, the early warning; SJV.ROWNF 1.8 without),
                    // under the 2.5 km a manoeuvre ends at (sjvEval)
+  // (steg 183) the pole buoys at the ends of the gear carry a radar reflector (the coast's blåsestake and the ocean's havstang in
+  // tools/gear/blaase.py, the snow crab's boye in tools/gear/snoteine.py; høstingsforskriften § 68). refl: its echo against a 10 m boat's
+  // (m², an estimate: a small corner reflector of about 2 m² against about 10 m² for the boat); the range goes as its fourth root (the
+  // radar equation), so the dome sees a pole about 1.7 nm off and the open array about 2.3. clut: how much of that a rough sea takes
+  // (rule 6 b iii, the sea state's effect on what the radar detects, and 6 b iv, «små fartøy, is og andre flytende gjenstander»): the
+  // range falls by clut for each metre of sea over 1 m, to at most a third left (an estimate)
+  refl:2, clut:0.12,
+  notice:20,       // game minutes after it broke loose before a set adrift can be found (radarGearScan)
 };
 // the radar the boat has, or null: the bought ones where they fit her (the open array before the dome), the ship's own from 21 m
 function radarKind(eq, type){
@@ -79,18 +90,75 @@ function radarTargets(A, list, k, shadowAt, gs){
 // land (radarLandCore by default: the coast where its pack is in, else the national core; a block not in counts as water). gs: the
 // grid's scale. Autonav's rule 19 asks it, so a vessel in the shadow of an island is met as without a radar (6 b iv, 7 c)
 function radarSeesTarget(k, p, n, gs, land){
-  if (!RADAR.kinds[k] || !n || !n.p || !p) return false; gs = gs || 1; land = land || radarLandCore;
+  if (!RADAR.kinds[k] || !n || !n.p || !p) return false; gs = gs || 1;
   const rng = Math.hypot(n.p.x - p.x, n.p.y - p.y) / gs; if (rng > radarSeesKm(k, n.L || 10)) return false;
-  const st = Math.max(1, Math.ceil(rng / 0.1));
+  return radarLos(p, n.p, rng, land);
+}
+// no land on the line from p to q (grid km; rng the real km between them), sampled every 100 m with the first and last 60 m left out
+function radarLos(p, q, rng, land){
+  land = land || radarLandCore; const st = Math.max(1, Math.ceil(rng / 0.1));
   for (let i = 1; i < st; i++){ const f = i / st, d = f * rng; if (d < 0.06 || rng - d < 0.06) continue;
-    let L = false; try { L = !!land({x:p.x + (n.p.x - p.x) * f, y:p.y + (n.p.y - p.y) * f}); } catch (e){ L = false; } if (L) return false; }
+    let L = false; try { L = !!land({x:p.x + (q.x - p.x) * f, y:p.y + (q.y - p.y) * f}); } catch (e){ L = false; } if (L) return false; }
   return true;
+}
+// ---- the pole buoys on the radar (steg 183, R3 of docs/planer/radar.md) ----
+// how far (km) the radar of kind k sees a pole buoy's reflector with hs m of sea: under what it sees a 10 m boat at (RADAR.refl), less in
+// a rough sea (RADAR.clut)
+function radarReflKm(k, hs){
+  if (!RADAR.kinds[k]) return 0;
+  return radarSeesKm(k, 10) * Math.pow(RADAR.refl / 10, 0.25) * Math.max(1 / 3, 1 - RADAR.clut * Math.max(0, (hs || 0) - 1));
+}
+// whether the radar of kind k at p sees a pole buoy at q (grid km): within radarReflKm, and no land between (land as radarSeesTarget)
+function radarSeesBuoy(k, p, q, gs, hs, land){
+  if (!RADAR.kinds[k] || !p || !q) return false; gs = gs || 1;
+  const rng = Math.hypot(q.x - p.x, q.y - p.y) / gs; return rng <= radarReflKm(k, hs) && radarLos(p, q, rng, land);
+}
+// the pole buoys the picture shows from p: both ends of each of the company's gear in the sea, and of a set adrift where it has drifted
+// (s.drift); not what is lost for good. Within radarReflKm, not in the land's shadow (shadowAt as radarTargets). Each {id, end, p, rng,
+// brg, drift}
+function radarBuoys(k, p, sets, shadowAt, gs, hs){
+  const out = []; if (!RADAR.kinds[k] || !p) return out; gs = gs || 1; const R = radarReflKm(k, hs);
+  for (const s of sets || []){
+    if (!s || (s.lost && !s.drift)) continue; const E = s.drift ? [s.drift.a, s.drift.b] : [s.a, s.b];
+    E.forEach((q, i) => { if (!q) return; const dx = q.x - p.x, dy = q.y - p.y, rng = Math.hypot(dx, dy) / gs, brg = Math.atan2(dx, -dy);
+      if (rng > R || (shadowAt && rng > shadowAt(brg))) return;
+      out.push({id:s.id, end:i, p:q, rng, brg, drift:!!s.drift}); });
+  }
+  return out;
+}
+// the radar of the vessel bound now looks for the company's gear adrift (step(), every other game minute while any drifts, for each
+// vessel in turn, from RADAR.notice minutes after it broke loose): a set with a pole buoy it sees (radarSeesBuoy, the sea where she is) is found (gearFound, 10-gear.js). Without a radar,
+// or in port, nothing (as before). land: radarLandCore by default. Returns how many it found
+// whether a vessel in the company has a radar (any of them can find the company's gear adrift: radarGearScan runs for each)
+function fleetRadar(){ return (S.fleet || []).some(v => !!radarKind(vget(v, 'equip') || {}, (vget(v, 'boat') || {}).type || '-')); }
+// (a set is looked for from RADAR.notice game minutes after it broke loose: it must drift off its place before an echo there tells
+// anything, and the loss and the find do not come in the same breath when a boat lies close by; an estimate)
+function radarGearScan(land){
+  const b = S.boat; if (!b || !b.pos || b.status === 'port' || !S.sets) return 0;
+  const k = radarKind(); if (!k) return 0;
+  let n = 0, gs = 0, hs = 0;
+  for (const s of S.sets.slice()){ if (!s.drift || S.t - s.drift.t0 < RADAR.notice) continue;   // (s.drift only while it is lost)
+    if (!gs){ gs = gridScale(b.pos); try { hs = hsAt(b.pos, S.t / 60); } catch (e){ hs = 0; } }
+    if (radarSeesBuoy(k, b.pos, s.drift.a, gs, hs, land) || radarSeesBuoy(k, b.pos, s.drift.b, gs, hs, land)){ gearFound(s, k); n++; } }
+  return n;
 }
 // land for the radar in the core: the coast with detail where its pack is in, else the national core's 200 m; never asks for a pack
 function radarLandCore(q){
   if (!(q.x >= MAPB.x0 && q.y >= MAPB.y0 && q.x < MAPB.x1 && q.y < MAPB.y1)) return true;
   if (mapSimAt(q)){ try { return landNat0(q); } catch (e){ /* the block is not in: the core below */ } }
   return isLandFar(q);
+}
+// the flocks of seabirds the radar sees from p (steg 182, core/12s-fugl.js): within its bird range, the bigger flocks a little further
+// (the range grows with the root of the flock's size against 40 birds), and not in the land's shadow (shadowAt as radarTargets)
+function radarFlocks(k, p, flocks, shadowAt, gs){
+  const R = RADAR.kinds[k], out = []; if (!R || !p) return out; gs = gs || 1;
+  for (const f of flocks || []){
+    const dx = f.p.x - p.x, dy = f.p.y - p.y, rng = Math.hypot(dx, dy) / gs, brg = Math.atan2(dx, -dy);
+    if (rng > R.bird * NM * Math.min(1.3, Math.sqrt(Math.max(1, f.n) / 40))) continue;
+    if (shadowAt && rng > shadowAt(brg)) continue;
+    out.push({id:f.id, p:f.p, n:f.n, rng, brg, str:f.str});
+  }
+  return out;
 }
 // the ARPA's alarm: a target with a risk of collision within the window (game minutes; the warning's, SJV.TW, or SJV.TWF in fog)
 function radarDanger(t, win){ return !!(t && t.risk && t.tcpa > 0 && t.tcpa <= win); }
