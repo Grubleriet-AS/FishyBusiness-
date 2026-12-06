@@ -1,5 +1,10 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['lagring-061226', '06.12.2026', 'Spillet følger deg mellom enhetene', 'Your game follows you between devices', [
+       ['Logger du inn på en ny enhet, eller etter at informasjonskapslene er slettet, henter spillet alltid det som ligger på kontoen din. Et nytt spill på enheten skriver ikke lenger over det.', 'When you sign in on a new device, or after clearing cookies, the game always loads what is on your account. A new game on the device no longer writes over it.'],
+       ['Får ikke spillet kontakt med kontoen når det starter, sier det fra og lar deg prøve igjen eller spille uten nett. Ingenting lagres på kontoen før den svarer.', 'If the game cannot reach your account when it starts, it says so and lets you try again or play offline. Nothing is saved to the account until it answers.'],
+       ['Er spillet spilt videre på to enheter, viser det begge med dag, penger og båt, og du velger. Den du ikke velger, ligger under Tidligere lagringer i 30 dager.', 'If the game was played on two devices, it shows both with day, money and boat, and you choose. The one you do not pick stays under Earlier saves for 30 days.'],
+       ['«Logg ut» lagrer først og sier fra hvis det ikke gikk. Så ryddes spillet bort fra enheten.', '«Sign out» saves first and tells you if it did not work. Then the game is cleared from the device.']]],
     ['rettinger-051226', '05.12.2026', 'Rettinger fra spillerne', 'Fixes from the players', [
        ['Stoppet motoren mens du satte eller trakk, og båten ble slept inn, kunne resten av lina havne fra feltet og inn til kaia, over land. Nå blir redskapet stående der det ble satt.', 'If the engine stopped while you were setting or hauling and the boat was towed in, the rest of the line could end up stretching from the grounds to the quay, over land. Now the gear stays where it was set.']]],
     ['fyrbilde-051226', '05.12.2026', 'Fyrbildet fra alle båtene', 'The lighthouse picture from every boat', [
