@@ -7628,3 +7628,9 @@
 2026-12-06 12:28	ccr-5e1ba2f4-pusvyd-197	57866e01+	lagrefeiltest	OK	5	lite	samtidig	
 2026-12-06 12:29	ccr-5e1ba2f4-pusvyd-197	57866e01+	korrtest	OK	3	lite	samtidig	
 2026-12-06 12:29	ccr-5e1ba2f4-pusvyd-197	57866e01+	lagringtest	OK	30	lite	samtidig	
+2026-12-06 12:30	ccr-5e1ba2f4-pusvyd-197	2890a0b8	errtest	OK	23	lite	samtidig	
+2026-12-06 12:30	ccr-5e1ba2f4-pusvyd-197	2890a0b8	pwatest	OK	17	lite	samtidig	
+2026-12-06 12:30	ccr-5e1ba2f4-pusvyd-197	2890a0b8	boottest	OK	12	lite	samtidig	
+2026-12-06 12:30	ccr-5e1ba2f4-pusvyd-197	2890a0b8	pushtest	OK	16	lite	samtidig	
+2026-12-06 12:32	ccr-5e1ba2f4-pusvyd-197	2890a0b8	bootgtest	OK	93	lite	samtidig	
+2026-12-06 12:33	ccr-5e1ba2f4-pusvyd-197	2890a0b8	sportest	OK	81	3d	alene	
