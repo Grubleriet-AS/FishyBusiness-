@@ -132,6 +132,10 @@ function plan2Pause(o){
   if (atSea && !b.anch){ const sp = anchorSpot(b.pos); if (sp.ok) dropAnchor(true); if (!b.anch) drift = sp.ok ? 'nomap' : sp.why; }
   o.paused = {t:S.t, sea:atSea, cut:sea, drift};
 }
+// «Slett driftsplanen» (ui/05d-plan2.js), also while the plan is on (06.12.2026; before, the button did nothing then): the trip she is
+// on for the plan ends where she is, as Pause ends it (anchored where it can; the gear in the sea stays), and the plan is gone. True when
+// a trip was cut. Nothing of the trip is left as a route of your own, which would hold the next plan («Venter: du har tatt over båten»)
+function plan2Delete(o){ const hm = o.home, cut = !!(S.plan && S.plan.ops); if (cut) plan2Pause(o); S.ops = null; if (isBerth(hm)) havnFree(hm); return cut; }
 // Start: a plan paused at sea (or started there) lays the day from where she lies, after the rest if the day's work is spent (plan2Spent);
 // an anchor Pause dropped comes up when she goes (depart weighs it), so she lies at anchor through that rest instead of drifting
 function plan2Start(o){
@@ -139,7 +143,20 @@ function plan2Start(o){
   o.on = true; o.stop = null; o.held = null; o.hold = 0; o.paused = null; if (o.t0 == null) o.t0 = S.t;
   o.run = sea ? {day:null, i:0, trip:null, wait:null, replan:true, dayN:(o.run && o.run.dayN) || 0} : null;
 }
-function plan2Resume(o){ o.held = null; o.hold = 0; if (o.run){ o.run.wait = null; o.run.trip = null; o.run.replan = true; } }
+// «Gi båten tilbake til planen»: what you have in hand ends where she is, as «Stopp båten» ends it (your own route, the helm), and so does
+// a jigging by hand; a set or a haul in hand is finished first, and the plan's own trips (her way to shelter too) and a tow are left alone.
+// A route of yours she cannot leave this minute (casting off, the engine stopped) stands, and the page says so (drTook after the call). The day is laid again from
+// where she lies. Before 06.12.2026 only the plan's side was let go: on your own route or at the helm the plan was held again the same
+// minute, and with you jigging by hand it was neither held nor going for the hours the jigging had left, «på» all the while and the boat
+// drifting where she lay (tilbakemelding #624 and #708, and the same player on Discord 05.12.2026)
+function plan2HandJig(){ const b = S.boat; return b.status === 'fishing' && !b.gop && !(S.plan && S.plan.ops); }
+function plan2Resume(o){
+  const b = S.boat;
+  if (plan2HandJig()){ S.plan = null; endFishing('move'); }
+  else if (b.status === 'sailing' && !b.tow && !S.shelter && ((S.plan && !S.plan.ops) || (typeof helmOn === 'function' && helmOn()))){
+    S.plan = null; if (typeof helmOff === 'function') helmOff(); b.status = 'idle'; b.v = 0; }
+  o.held = null; o.hold = 0; if (o.run){ o.run.wait = null; o.run.trip = null; o.run.replan = true; }
+}
 // who sails her: null when she can go; {wait} when she waits; else what is missing. The watch asleep in the bunks counts as aboard
 function plan2CrewWhy(o, work){
   // nets need two aboard (GEAR.garn.crewMin, 10-gear.js): you alone, the plan waits rather than go out and not haul (Ø12 D); only while

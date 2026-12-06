@@ -43,7 +43,9 @@ function plan3Gear(){
   const b = S.boat, out = [];
   for (const rig of Object.keys(RIGS)){
     const kind = RIGS[rig].kind, why = rig === rigOf() ? null : rigBlock(rig);   // (the rig she has is offered; rigBlock says «already rigged» for it)
-    if (!kind){ const has = !!b.gear || ((S.equip && S.equip.jukse) || 0) > 0; if (!has || why || (typeof vesselJigs === 'function' && !vesselJigs())) continue;
+    // (the jig needs no rig, so it is offered also when the rig cannot be changed: with nets, lines or pots in the sea a jig plan could
+    // not be chosen or started, «ikke om bord», and the one that ran stopped on the rig; tilbakemelding #627, the independent check 06.12.2026)
+    if (!kind){ const has = !!b.gear || ((S.equip && S.equip.jukse) || 0) > 0; if (!has || (typeof vesselJigs === 'function' && !vesselJigs())) continue;
       out.push({rig, gk:'juksa', tackle:['mark', 'hoyt'].concat((BOAT.len || 0) < MAKQ.len ? ['makrell'] : [], b.kgear ? ['kveite'] : []), bait:[], lk:[]}); continue; }
     if (why || ownedUnits(kind) < 1) continue;
     const gk = plan3GearKey(rig), lk = kind === 'line' && gk !== 'auto' ? ['hyse', 'bank'].filter(k => p2Units('line', k) > 0) : [];
@@ -185,7 +187,7 @@ function plan3Apply(o){
   if (isBerth(o.home)) havnHold(o.home);
   if (o.bait && BAITS[o.bait] && S.pgear) S.pgear.baitPref = o.bait;
   { const t = plan3Target(o); if (t) S.target = t; }
-  if (rigOf() !== o.rig){ const w = rigSet(o.rig); if (w) return w[0]; }
+  if (rigOf() !== o.rig){ const w = rigSet(o.rig); if (w && RIGS[o.rig] && RIGS[o.rig].kind) return w[0]; }   // (a jig plan goes on rigged as she is, as plan2Go does)
   return null;
 }
 // make it: the ring's map in, the answers derived, then Driftsplan 2's legs (plan2Make). From anywhere: at sea or in port, aboard or not

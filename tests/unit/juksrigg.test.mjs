@@ -24,6 +24,12 @@ export default function (t){
   sets = [];
   o = go('juksa');
   t.eq([o.on, o.stop && o.stop.k, trips, K.rigOf()], [true, null, 1, 'juksa'], 'garna tatt opp: planen går, og båten er rigget for juksa igjen');
+  // 2b. and the jig plan can be chosen and started with the nets in the sea (the independent check 06.12.2026: plan3Gear left the jig
+  // out when the rig could not be changed, so the page said «ikke om bord» and Start was «Ikke klar ennå», and plan3Apply refused)
+  b.rig = 'garn'; sets = [{kind:'garn', n:2, fid:'f1'}]; b.gear = true;
+  t.ok(K.plan3Gear().some(g => g.rig === 'juksa'), 'juksa kan velges til planen mens garna står i sjøen', K.plan3Gear().map(g => g.rig));
+  t.eq(K.plan3Apply(K.plan3New({x:500, y:300}, 'juksa', {tackle:'mark'})), null, 'og planen kan startes: riggen står som den er');
+  t.ok(typeof K.plan3Apply(K.plan3New({x:500, y:300}, 'line', {lk:'hyse', bait:'sild'})) === 'string', 'en lineplan kan fortsatt ikke startes med garn i sjøen');
   // 3. a plan with gear of another kind than the nets in the sea (a line plan) still stops with the reason, as before
   b.rig = 'garn'; sets = [{kind:'garn', n:2, fid:'f1'}];
   o = go('line');
