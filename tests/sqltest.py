@@ -2746,6 +2746,17 @@ def main():
                 TC['guestOut'] = [sql("select count(*) from public.top_base('%s', 'all', 29, null, null) b where b.player_id = '%s'" % (kind, CG['sub'])) for kind in ('kg', 'tot')]
                 sql("update public.top_cfg set ttl_s = 0 where one")
             cland(C['D'], 50); TC['zero'] = wk(C['B'])                   # (0: counted at every call, D is there at once)
+            # (twelve calls at once for a list never counted, and again when it is old: one counts, the others wait or read what stands,
+            # every one gets the whole list and nothing fails. A guard: the body before the file passes it too)
+            if topc: sql("update public.top_cfg set ttl_s = 60 where one")
+            def many():
+                pre = "set role authenticated; set request.jwt.claims = '%s'; " % json.dumps(C['B'])
+                ps = [subprocess.Popen(['psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt', '-c', pre + "select public.top_list('kg', 29, 'lukket', 0, 100) ->> 'n'"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(12)]
+                return sorted(set((q.communicate()[0].strip(), q.returncode) for q in ps))
+            TC['many'] = [many()]
+            if topc: sql("update public.top_keys set at = at - interval '2 minutes' where key like 'kg|lukket|%'")
+            TC['many'].append(many())
+            if topc: sql("update public.top_cfg set ttl_s = 0 where one")
             TC['priv'] = [sql(q, C['A'], 'authenticated', expect_err=True)[0] for q in ("select count(*) from public.top_cache", "select count(*) from public.top_keys", "update public.top_cfg set ttl_s = 0 where one",
                                                                                     "select count(*) from public.top_base('kg', 'all', 29, null, null)")]
         except Exception as e:
@@ -2759,8 +2770,8 @@ def main():
                  and TC.get('guest') == [('G', 1, 500), ('A', 2, 100)] and TC.get('fresh') == [('C', 1, 300), ('B', 2, 200), ('A', 3, 100)] and TC.get('mine') == {'rank': 3, 'kg': 100, 'kr': 500}),
               'the kept leaderboard: another\'s landing shows when the list is a minute old, one\'s own at once with its place, the guest sees itself and no one else sees the guest, kg and kr are one kept list', TC)
         TC['rerun'] = SH.get('topc')
-        print(ok(not TC.get('err') and TC.get('rerun') == 0 and TC.get('same') == [] and TC.get('guestOut') == ['0', '0'] and TC.get('zero') == [('C', 1, 300), ('B', 2, 200), ('A', 3, 100), ('D', 4, 50)] and TC.get('priv') == [True] * 4),
-              'the kept leaderboard: the rows counted for one player are the rows counted for all (kg, in total, sea time), 0 seconds counts at every call, no player reads the tables or top_base, the file runs twice', {k: TC.get(k) for k in ('same', 'guestOut', 'zero', 'priv', 'rerun', 'err')})
+        print(ok(not TC.get('err') and TC.get('rerun') == 0 and TC.get('same') == [] and TC.get('guestOut') == ['0', '0'] and TC.get('many') == [[('4', 0)], [('4', 0)]] and TC.get('zero') == [('C', 1, 300), ('B', 2, 200), ('A', 3, 100), ('D', 4, 50)] and TC.get('priv') == [True] * 4),
+              'the kept leaderboard: the rows counted for one player are the rows counted for all (kg, in total, sea time), 0 seconds counts at every call, no player reads the tables or top_base, twelve calls at once all get the list, the file runs twice', {k: TC.get(k) for k in ('same', 'guestOut', 'zero', 'priv', 'many', 'rerun', 'err')})
         # the invite link (#132, 20261117180000_verv.sql): a code per registered player, handed in once by a new account, the takk-haill
         # to the one who invited when the friend has landed fish (also landings brought over from a guest), at most five a month
         VR = {}
