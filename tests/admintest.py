@@ -132,6 +132,14 @@ async def main():
           r.differ = b(); r.msg = g(); set('krFromMail', 'A@b.no '); r.same = b(); document.getElementById('krSeen').checked = false; document.getElementById('krSeen').dispatchEvent(new Event('change')); r.unticked = b(); return r; })()""")
         check(kr['start'] and kr['differ'] and 'ikke like' in kr['msg'] and not kr['same'] and kr['unticked'],
               'Korrigering: «Legg inn» stays shut until the WorkOS e-mail equals the one the player wrote from and the box is ticked', kr)
+        # steg 197: the account's kept saves, each with «Sett tilbake», shut behind the same account check
+        await pg.click('#krSList'); await pg.wait_for_timeout(300)
+        ks = await pg.evaluate("""(() => { const bs = () => [...document.querySelectorAll('.krsave')], set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input')); };
+          const r = {rows:bs().length, text:document.body.innerText.includes('enhetens spill') && document.body.innerText.includes('ikke valgt'), start:bs().every(b => b.disabled)};
+          set('krSMail', 'a@b.no'); set('krSFromMail', 'a@b.no'); r.unticked = bs().every(b => b.disabled);
+          document.getElementById('krSSeen').checked = true; document.getElementById('krSSeen').dispatchEvent(new Event('change')); r.open = bs().every(b => !b.disabled); return r; })()""")
+        check(ks['rows'] == 3 and ks['text'] and ks['start'] and ks['unticked'] and ks['open'],
+              'Korrigering: Lagringer lists the kept saves with their kind, and «Sett tilbake» opens only after the account check', ks)
         # with keys: the sign-in comes first, nothing is fetched before it
         await pg.add_init_script("")
         raw = await (await pg.request.get(BASE + 'admin/')).text()

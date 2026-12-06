@@ -60,6 +60,7 @@ def main():
             if os.environ.get('SQL_POKER') == '0' and m.endswith('_poker_ledger.sql'): continue   # (Puben 2 P3: the card table's checks seen red without the file)
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
+            if os.environ.get('SQL_SIDE') == '0' and m.endswith('_lagring_side.sql'): continue   # (steg 197: its checks seen red without the file)
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
             if os.environ.get('SQL_DASH') == '0' and m.endswith('_admin_dash_cache.sql'): continue   # (01.12.2026: its checks seen red without the file)
             if os.environ.get('SQL_REN') == '0' and m.endswith('_nullstill_ren.sql'): continue   # (01.12.2026: its check seen red without the file)
@@ -2620,6 +2621,55 @@ def main():
                  and FX['otherClose'] == 1 and FX['wait'] == 1 and FX['after'] == 0 and FX['list'][0].get('result', {}).get('kr') == 8405000 and FX['list'][0].get('done')
                  and FX['revoked'] == 0 and FX['nobody'] == {'found': False} and FX.get('undo', 0) > 0),
               "fixes: the admin with aal2 finds an account by either id and adds one correction at a time; the game gets its own only, a wait keeps it open, done closes it with what it did; a player adds none, reads no table, closes no other's; a revoked one is gone", {k: FX.get(k) for k in ('err', 'mine', 'other', 'otherClose', 'wait', 'after', 'revoked')})
+        # steg 197 (20261206120000_lagring_side.sql): the version a player did not choose is kept 30 days whatever comes after (save_hist
+        # kind 'conflict' outlives the ten 'auto'); a device's own game goes to save_side, never into save_hist (the check of the kroner
+        # reads that as a baseline); the list shows both with when they go; no one else reads them, guests and anon cannot write them;
+        # only the admin with aal2 lists them and puts one back, as a row 'tilbake' with why 'admin', keeping what it replaced; one at a
+        # time. SQL_SIDE=0 leaves the file out (seen red)
+        SD = {}; SP = {'sub': 'user_01SIDE1', 'role': 'authenticated'}; SQ = {'sub': 'user_01SIDE2', 'role': 'authenticated'}
+        SG = {'sub': '9a1c2a3e-0000-4000-8000-0000000001a7', 'role': 'authenticated', 'is_anonymous': True}
+        try:
+            for c in (SP, SQ, SG): sql("select public.tm_hello('{}')", c, 'authenticated')
+            sql("update public.players set guest = true where id = '%s'" % SG['sub'])
+            sql("""select public.save_put4('d0', now() - interval '1 hour', 1, null, false, '{"cash":1}', 'devA', 'PC', false)""", SP, 'authenticated')
+            SD['keep'] = json.loads(sql("select public.save_keep_cloud()::text", SP, 'authenticated')).get('ok')
+            for i in range(1, 13): sql("select public.save_keep('%s', 'd%d', now(), %d, '{}', true)" % (SP['sub'], i, i))
+            SD['kinds'] = sql("select string_agg(kind || ':' || n, ',' order by kind) from (select kind, count(*) n from public.save_hist where player_id = '%s' group by kind) x" % SP['sub'])
+            SD['side'] = json.loads(sql("""select public.save_side_put('dl', now(), 5, '{"cash":2}', 'local', 'Android')::text""", SP, 'authenticated'))
+            SD['badKind'] = sql("select public.save_side_put('dl', now(), 5, '{}', 'auto', 'x')", SP, 'authenticated', expect_err=True)[0]
+            SD['guest'] = sql("select public.save_side_put('x', now(), 1, '{}', 'local', 'x')", SG, 'authenticated', expect_err=True)[0]
+            SD['anon'] = sql("select public.save_list2()", None, 'anon', expect_err=True)[0]
+            L = json.loads(sql("select public.save_list2()::text", SP, 'authenticated'))
+            SD['list'] = len(L) == 12 and any(x['src'] == 'side' and x['kind'] == 'local' and x['gone'] for x in L) and any(x['kind'] == 'conflict' and x['gone'] for x in L) and all(x['gone'] is None for x in L if x['kind'] == 'auto')
+            SD['get'] = json.loads(sql("select public.save_side_get(%d)::text" % SD['side']['id'], SP, 'authenticated')).get('data')
+            SD['other'] = sql("select public.save_side_get(%d)::text" % SD['side']['id'], SQ, 'authenticated')
+            SD['tab'] = sql("select count(*) from public.save_side", SP, 'authenticated', expect_err=True)[0]
+            SD['admPl'] = sql("select public.admin_save_list('%s')" % SP['sub'], SQ, 'authenticated', expect_err=True)[0]
+            SD['admAal1'] = sql("select public.admin_save_list('%s')" % SP['sub'], AD1, 'authenticated', expect_err=True)[0]
+            AL = json.loads(sql("select public.admin_save_list('%s')::text" % hashlib.md5(('dsb' + SP['sub']).encode()).hexdigest()[:10], AD2, 'authenticated'))
+            SD['admList'] = AL.get('id') == SP['sub'] and bool(AL.get('cur')) and len(AL.get('list') or []) >= 12
+            SD['restore'] = json.loads(sql("select public.admin_save_restore('%s', 'side', %d, 'test')::text" % (SP['sub'], SD['side']['id']), AD2, 'authenticated')).get('ok')
+            SD['after'] = sql("select data || '|' || coalesce(device, '-') from public.saves where player_id = '%s'" % SP['sub'])
+            SD['fix'] = sql("select kind || '|' || (data ->> 'why') from public.fixes where player_id = '%s' and done_at is null" % SP['sub'])
+            SD['kept'] = sql("select count(*) from public.save_hist where player_id = '%s' and kind = 'conflict' and data = 'd0'" % SP['sub'])
+            SD['twice'] = sql("select public.admin_save_restore('%s', 'side', %d, null)" % (SP['sub'], SD['side']['id']), AD2, 'authenticated', expect_err=True)[0]
+            sql("update public.save_hist set created_at = now() - interval '31 days' where player_id = '%s' and kind = 'conflict'" % SP['sub'])
+            sql("select public.save_keep('%s', 'd13', now(), 13, '{}', true)" % SP['sub'])
+            SD['old'] = sql("select count(*) from public.save_hist where player_id = '%s' and kind = 'conflict'" % SP['sub'])
+            # (a game put back by support far richer than the account's is not flagged by the check of the kroner: the open correction is
+            # written before the update its AFTER trigger reads; seen red with the insert after the update, 06.12.2026)
+            SR = {'sub': 'user_01SIDE3', 'role': 'authenticated'}; sm = lambda c: json.dumps({'cash': c, 'bank': 0, 'debt': 0, 'types': ['sjark'], 'day': 9})
+            sql("select public.tm_hello('{}')", SR, 'authenticated'); sql("update public.players set created_at = now() - interval '30 days' where id = '%s'" % SR['sub'])
+            sql("select public.save_put4('q0', now() - interval '2 hours', 1, null, false, '%s', 'devQ', 'PC', false)" % sm(1000), SR, 'authenticated')
+            sql("update public.saves set updated_at = now() - interval '1 hour' where player_id = '%s'" % SR['sub'])
+            rid = json.loads(sql("select public.save_side_put('q1', now(), 5, '%s', 'local', 'Android')::text" % sm(50000000), SR, 'authenticated'))['id']
+            sql("select public.admin_save_restore('%s', 'side', %d, null)" % (SR['sub'], rid), AD2, 'authenticated')
+            SD['flag'] = sql("select count(*) from public.cheat_flags where player_id = '%s' and cleared_at is null" % SR['sub'])
+        except RuntimeError as e: SD['err'] = str(e)[:300]
+        print(ok(not SD.get('err') and SD.get('keep') is True and SD.get('kinds') == 'auto:10,conflict:1' and SD.get('side', {}).get('ok') and SD.get('badKind') and SD.get('guest') and SD.get('anon')
+                 and SD.get('list') and SD.get('get') == 'dl' and SD.get('other') == 'null' and SD.get('tab') and SD.get('admPl') and SD.get('admAal1') and SD.get('admList')
+                 and SD.get('restore') is True and SD.get('after') == 'dl|-' and SD.get('fix') == 'tilbake|admin' and SD.get('kept') == '1' and SD.get('twice') and SD.get('old') == '0' and SD.get('flag') == '0'),
+              "steg 197: the unchosen version outlives the ten for 30 days; a device's own game goes to save_side, listed with when it goes, read by no one else, written by no guest or anon; only the admin with aal2 lists and puts one back, as 'tilbake' with why 'admin', keeping what it replaced, one at a time, and never flagged as cheating", SD)
         # RANK1-c (20261116200000_rank_fs.sql, steg 134; Jonas 16.11.2026, V4 A): top_list kind 'fs', the tab Fartstid. The registered
         # players by players.fs, highest first, with the level in years as fsOf counts it; guests and the marked accounts (cheat_on) out,
         # a guest sees only themselves; no field about haill or the skills. SQL_RANK=0 leaves the file out, to see the checks red without it.

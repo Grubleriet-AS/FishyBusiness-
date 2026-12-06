@@ -32,12 +32,17 @@ async function fixBack(f){
   if (!cs || !cs.data) return false;
   const off0 = SAVE_OFF;
   try {
-    const said = cloudL('Lagringen på kontoen var endret utenfor spillet. Spillet er satt tilbake til den siste lagringen der regnskapet stemte.', 'The save on the account had been changed outside the game. The game is set back to the last save whose books were whole.'), sn = strikeNote(f.data);
-    // (a warning is a box the player closes, after the start: cloudStart; without one, the short note as before)
-    if (sn) sessionStorage.setItem('dsb_warn', said + sn); else sessionStorage.setItem('dsb_note', said);
+    // (steg 197: a save support put back for the player, admin_save_restore, is said as that, in a box of its own)
+    if (f.data && f.data.why === 'admin') sessionStorage.setItem('dsb_info', cloudL('Support har satt spillet ditt tilbake til en tidligere lagring, slik du ba om. Spillet du hadde, er tatt vare på under Innstillinger › Tidligere lagringer i 30 dager.',
+      'Support has set your game back to an earlier save, as you asked. The game you had is kept under Settings › Earlier saves for 30 days.'));
+    else {
+      const said = cloudL('Lagringen på kontoen var endret utenfor spillet. Spillet er satt tilbake til den siste lagringen der regnskapet stemte.', 'The save on the account had been changed outside the game. The game is set back to the last save whose books were whole.'), sn = strikeNote(f.data);
+      // (a warning is a box the player closes, after the start: cloudStart; without one, the short note as before)
+      if (sn) sessionStorage.setItem('dsb_warn', said + sn); else sessionStorage.setItem('dsb_note', said);
+    }
     SAVE_OFF = true; cloudRpc('fix_done', {fid:f.id, res:{ok:true, at:new Date().toISOString()}, done:true}).catch(e => console.error(e));
     await cloudTake(Object.assign({}, cs, {device:null}), false); return true;
-  } catch (e){ console.error(e); SAVE_OFF = off0; try { sessionStorage.removeItem('dsb_note'); sessionStorage.removeItem('dsb_warn'); } catch (e2){} return false; }
+  } catch (e){ console.error(e); SAVE_OFF = off0; try { sessionStorage.removeItem('dsb_note'); sessionStorage.removeItem('dsb_warn'); sessionStorage.removeItem('dsb_info'); } catch (e2){} return false; }
 }
 // steg 180 (20261201170000_utestenging.sql): the server counts each new breach as one warning and gives its number with the row
 // ('strike' of 'max'); the one past the last warning is put to a person, who may close the account. Nothing when the row has no number
@@ -48,10 +53,10 @@ function strikeNote(d){
   return ' ' + cloudL('Det har skjedd ' + n + ' ganger, etter ' + m + ' advarsler, og saken er sendt til vurdering. Et menneske ser på den før kontoen eventuelt stenges. Du kan svare under Tilbakemelding.', 'It has happened ' + n + ' times, after ' + m + ' warnings, and the case has been sent for review. A person looks at it before the account is closed, if it is. You can reply under Feedback.');
 }
 // the warning laid by fixBack, shown once the game is up and no other box is open (asked again every two seconds, at most a minute)
-function strikeShow(text, tries){
+function strikeShow(text, tries, head){
   const m = typeof $ === 'function' && $('modal');
-  if (!m || !m.hidden || (typeof booting === 'function' && booting())){ if ((tries || 0) < 30) setTimeout(() => strikeShow(text, (tries || 0) + 1), 2000); else toast(text, 15000); return; }
-  modal('<div class="ob"><h2>' + cloudL('Advarsel', 'Warning') + '</h2><p>' + String(text).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]) + '</p><div class="btns"><button class="btn primary" data-close>' + cloudL('Jeg forstår', 'I understand') + '</button></div></div>');
+  if (!m || !m.hidden || (typeof booting === 'function' && booting())){ if ((tries || 0) < 30) setTimeout(() => strikeShow(text, (tries || 0) + 1, head), 2000); else toast(text, 15000); return; }
+  modal('<div class="ob"><h2>' + (head || cloudL('Advarsel', 'Warning')) + '</h2><p>' + String(text).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]) + '</p><div class="btns"><button class="btn primary" data-close>' + cloudL('Jeg forstår', 'I understand') + '</button></div></div>');
 }
 // a closed account (bans 'aktiv'): the server refuses its saves and what it writes to the shared world (ban_block). The game says so
 // once per page, with the way to appeal, and stops sending saves (CLOUD.banned, cloudSaveSoon); it can still be played on the device.

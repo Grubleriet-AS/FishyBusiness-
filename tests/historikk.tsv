@@ -7598,3 +7598,39 @@
 2026-12-05 11:18	fix/fiskeguide-omrade	794ad9ad+	docktest	OK	54	lite	alene	
 2026-12-04 22:35	vakt/aldri-main	794ad9ad+	hooktest	OK	1	lite	alene	
 2026-12-04 22:44	vakt/aldri-main	658da29c+	hooktest	OK	1	lite	alene	
+2026-12-06 12:02	ccr-5e1ba2f4-pusvyd-197	57866e01+	lagringtest	OK	25	lite	samtidig	
+2026-12-06 12:03	ccr-5e1ba2f4-pusvyd-197	57866e01+	synctest	OK	73	lite	samtidig	
+2026-12-06 12:03	ccr-5e1ba2f4-pusvyd-197	57866e01+	hoppskytest	OK	39	lite	samtidig	
+2026-12-06 12:03	ccr-5e1ba2f4-pusvyd-197	57866e01+	innloggtest	FEIL	18	lite	samtidig	FEIL 6. the same found by a token asked for: told the same way, and no call went without a token (the error report and the frame rate may) {"g6": true, "bare": 
+2026-12-06 12:03	ccr-5e1ba2f4-pusvyd-197	57866e01+	korrtest	OK	3	lite	samtidig	
+2026-12-06 12:04	ccr-5e1ba2f4-pusvyd-197	57866e01+	cloudtest	FEIL	21	lite	samtidig	avsluttet med kode 1
+2026-12-06 12:04	ccr-5e1ba2f4-pusvyd-197	57866e01+	guesttest	OK	61	lite	samtidig	
+2026-12-06 12:04	ccr-5e1ba2f4-pusvyd-197	57866e01+	tabtest	OK	41	lite	samtidig	
+2026-12-06 12:05	ccr-5e1ba2f4-pusvyd-197	57866e01+	starttest	OK	42	lite	samtidig	
+2026-12-06 12:05	ccr-5e1ba2f4-pusvyd-197	57866e01+	nedetest	OK	19	lite	samtidig	
+2026-12-06 12:05	ccr-5e1ba2f4-pusvyd-197	57866e01+	lagrefeiltest	FEIL	4	lite	samtidig	FEIL a save that meets 504 stays on the device and is not reported as a fault  {"logged": [], "saved": false, "stat": null}
+2026-12-06 12:06	ccr-5e1ba2f4-pusvyd-197	57866e01+	innloggtest	FEIL	17	lite	samtidig	FEIL 6. the same found by a token asked for: told the same way, and no call went without a token (the error report and the frame rate may) {"g6": true, "bare": 
+2026-12-06 12:08	ccr-5e1ba2f4-pusvyd-197	57866e01+	cloudtest	FEIL	142	lite	samtidig	avsluttet med kode 1
+2026-12-06 12:08	ccr-5e1ba2f4-pusvyd-197	57866e01+	lagrefeiltest	OK	4	lite	samtidig	
+2026-12-06 12:09	ccr-5e1ba2f4-pusvyd-197	57866e01+	innloggtest	FEIL	17	lite	samtidig	FEIL 6. the same found by a token asked for: told the same way, and no call went without a token (the error report and the frame rate may) {"g6": true, "bare": 
+2026-12-06 12:09	ccr-5e1ba2f4-pusvyd-197	57866e01+	cloudtest	FEIL	27	lite	samtidig	FEIL played here while the account moved on elsewhere with less: the player picks, the game here marked as further along, and goes on with one click  {"best": f
+2026-12-06 12:10	ccr-5e1ba2f4-pusvyd-197	57866e01+	innloggtest	OK	17	lite	samtidig	
+2026-12-06 12:11	ccr-5e1ba2f4-pusvyd-197	57866e01+	cloudtest	OK	29	lite	samtidig	
+2026-12-06 12:27	ccr-5e1ba2f4-pusvyd-197	57866e01+	synctest	OK	73	lite	samtidig	
+2026-12-06 12:27	ccr-5e1ba2f4-pusvyd-197	57866e01+	hoppskytest	OK	38	lite	samtidig	
+2026-12-06 12:27	ccr-5e1ba2f4-pusvyd-197	57866e01+	innloggtest	OK	17	lite	samtidig	
+2026-12-06 12:27	ccr-5e1ba2f4-pusvyd-197	57866e01+	korrtest	FEIL	3	lite	samtidig	FEIL the account set back by the server: told done, the note laid, the account's save loaded and nothing saved over it; the row after it waits for the next star
+2026-12-06 12:27	ccr-5e1ba2f4-pusvyd-197	57866e01+	cloudtest	OK	29	lite	samtidig	
+2026-12-06 12:28	ccr-5e1ba2f4-pusvyd-197	57866e01+	guesttest	OK	61	lite	samtidig	
+2026-12-06 12:28	ccr-5e1ba2f4-pusvyd-197	57866e01+	tabtest	OK	41	lite	samtidig	
+2026-12-06 12:28	ccr-5e1ba2f4-pusvyd-197	57866e01+	starttest	OK	42	lite	samtidig	
+2026-12-06 12:28	ccr-5e1ba2f4-pusvyd-197	57866e01+	nedetest	OK	19	lite	samtidig	
+2026-12-06 12:28	ccr-5e1ba2f4-pusvyd-197	57866e01+	lagrefeiltest	OK	5	lite	samtidig	
+2026-12-06 12:29	ccr-5e1ba2f4-pusvyd-197	57866e01+	korrtest	OK	3	lite	samtidig	
+2026-12-06 12:29	ccr-5e1ba2f4-pusvyd-197	57866e01+	lagringtest	OK	30	lite	samtidig	
+2026-12-06 12:30	ccr-5e1ba2f4-pusvyd-197	2890a0b8	errtest	OK	23	lite	samtidig	
+2026-12-06 12:30	ccr-5e1ba2f4-pusvyd-197	2890a0b8	pwatest	OK	17	lite	samtidig	
+2026-12-06 12:30	ccr-5e1ba2f4-pusvyd-197	2890a0b8	boottest	OK	12	lite	samtidig	
+2026-12-06 12:30	ccr-5e1ba2f4-pusvyd-197	2890a0b8	pushtest	OK	16	lite	samtidig	
+2026-12-06 12:32	ccr-5e1ba2f4-pusvyd-197	2890a0b8	bootgtest	OK	93	lite	samtidig	
+2026-12-06 12:33	ccr-5e1ba2f4-pusvyd-197	2890a0b8	sportest	OK	81	3d	alene	
