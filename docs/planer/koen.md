@@ -23,6 +23,7 @@ Spillet er live. Porten for de første brukerne og lanseringslinja er arkivert (
 
 ## Øktene som kjører
 
+- `ccr-9e9f4fc5-ytfeh5` (Jonas' økt 06.12.2026): databasens last, K2 og K3 i `docs/planer/database-last.md`. Eier `supabase/migrations/20261206*` (`top_list`, `world_get`, `news_get`, `bygde_top`) og sjekkene for dem i `tests/sqltest.py`. Rører ikke `ui/10f-cloud.js` (PR #385).
 - PR #368 (grenen `ccr-5e1ba2f4-pusvyd-161`, steg 161, venter på Jonas): rører `core/05-vessels.js` (`addCatch`, `moveKg`), `core/03l-room.js`, `core/10-gear.js` (`finishSet`), `core/10e-krabbefabrikk.js` (`snoDeadLot`), `core/06h-plan2-engine.js` (driftsrapporten), `ui/08-actions.js` (`sell`), `ui/07-guide.js` (sluttseddelen, `landWarn`, lastelista), `ui/06b-book-tabs.js`, `ui/phone/07-patch.js` (`vederlag-051226`). Steg 162 startes når den er flettet.
 - `ccr-013bxxie-121` (Jonas' økt 16.11.2026): steg 121 FB3, føttene i gange. Eier `src/js/deckcrew.js`, `src/js/view3d/08-plants.js` (`drawWorker` og sjøbein-hjelperne over den), i `src/js/view3d/20-trawl-seine.js` bare `drawDeckCrew` og `npcCrewDraw`, `tests/crewwalk.py`, `tests/sjobein.py`, ny `tests/unit/fotgli.test.mjs` og ny `tests/fotgli.py`. Ikke `ui/phone/07-patch.js` (118 eier den; patchnotatet står i raden).
 

@@ -22,7 +22,7 @@ Målt i produksjon 06.12.2026, de første 8 minuttene etter omstarten på Medium
 Tre ting peker seg ut:
 
 - **Lagringen.** Spillet lagrer på enheten hvert 5. sekund (`ui/08-actions.js` `lastSave`). Hver slik lagring setter `S.lastReal`, så `cloudSaveSoon` ser alltid noe nytt og sender hele lagringen (67 KB i snitt, opptil 347 KB) til skyen hvert 30. sekund, uansett om noe viktig har skjedd. Det ga 514 MB WAL på 8 minutter, nesten all skrivingen i databasen. Det er dette som bruker opp «Disk IO Budget» i Supabase-dashbordet.
-- **Topplista.** `top_list` (`supabase/migrations/20261129220000_cheat_top.sql`) regner hele lista fra `landings` hver gang noen ser på den: 65 000 blokker (rundt 500 MB) lest per kall. Den vokser med hver landing som legges til.
+- **Topplista.** `top_list` (nyeste kropp i `supabase/migrations/20261130120000_cheat_shared.sql`) regner hele lista hver gang noen ser på den: 65 000 blokkoppslag per kall (i minnet, ikke fra disken: `landings` er bare 19 MB, men alle spillerne, merkene og landingene slås opp rad for rad). Spillet henter den selv ved hvert salg (`ui/08-actions.js`), i ukekortet (`ui/05i-ukas.js`) og på puben, så noen få nøkler står for nesten alle kallene.
 - **Antallet kall.** Rundt 19 kall i minuttet per spiller. Hvert kall koster også utenfor spørringen (PostgREST, token, tilkobling), som ikke står i tabellen.
 
 Lagringshistorikken (`save_hist`: de ti nyeste per konto, rundt hvert 30. min) er 1 076 MB av databasens 2 107 MB.
@@ -39,13 +39,15 @@ Lagringshistorikken (`save_hist`: de ti nyeste per konto, rundt hvert 30. min) e
 - Tester: en ny som teller `save_put4` over ti spilte minutter (sett rød mot dagens kode: 20 kall), og testen for to enheter som tar spillet fra hverandre.
 
 **K2. Topplista regnes én gang i minuttet, ikke per kall.** `supabase/migrations/` (`hoy`: PR til Jonas).
-- En ny tabell holder den ferdige lista per nøkkel (type, uke eller måned, gruppe). `top_list` leser den, og regner den på nytt bare når den er over 60 s gammel. «Meg»-merket settes når den leses. Signaturen og svaret er som før, og reglene mot juks (steg 158) flyttes uendret.
+- En ny tabell (`top_cache`, nøklene i `top_keys`) holder den ferdige lista per nøkkel (type, uke eller måned, gruppe). `top_list` leser den, og regner den på nytt bare når den er over 60 s gammel. Spillerens egen rad regnes alltid fersk, så et salg synes i egen plass med en gang; de andres rader er opptil 60 s gamle. Signaturen og svaret er som før, og reglene mot juks (steg 158 og 159) flyttes uendret.
+- **Ferdig når:** (1) `sqltest` har samme svar som før for kg, kr, totalt og fartstid, også for en gjest og en merket konto; (2) en annen spillers nye landing synes ikke før lista er 60 s gammel, og egen landing synes straks (sett rød mot dagens kropp); (3) `migsjekk` sier «ok»; (4) alle topplistesjekkene som fantes fra før, er grønne.
 - Ventet virkning: 19 % av tida og over halvparten av all lesing borte. Kostnaden slutter å vokse med antall landinger.
 - Tester: `sqltest` for topplista (samme svar før og etter, også for en merket konto), og en som viser at to kall innen 60 s ikke regner to ganger.
 
 **K3. `world_get`, `news_get` og `bygde_top` på serveren.** `supabase/migrations/`.
 - `EXPLAIN` på hver i produksjon, så en indeks eller en omskriving. 135, 39 og 48 ms per kall og tusenvis av blokker tyder på at de leser hele tabeller. Til sammen 18 % av tida.
 - Bare tillegg (indekser, kropper), ingen signatur endres.
+- **Ferdig når:** (1) planen for hvert kall er lest i produksjon og står i commit-meldingen; (2) hvert kall leser under en tidel av blokkene det leste, målt på samme måte; (3) `sqltest` for kallene er grønn og svaret uendret; (4) `migsjekk` sier «ok».
 
 **K4. Færre faste kall.** `ui/10n-hail.js`, `ui/10l-share.js`, `ui/10k-friends.js`, `ui/10o-ptow.js`, `ui/10h-world.js`, og et nytt kall ved siden av `save_beat`.
 - `hails_get` følger med i svaret fra hjerteslaget (en ny `save_beat2`, den gamle står), eller går hvert 60. s.
@@ -84,4 +86,5 @@ Samme lette spørring mot `pg_stat_statements` før og etter hver fase (andel av
 
 ## Status
 
-- 06.12.2026: planen skrevet. Ingenting bygd. Venter på «kjør på» og V1–V3.
+- 06.12.2026: planen skrevet. Jonas valgte V1 A (5 minutter), V2 A (Magnus bygger K1) og V3 A, og sa «kjør på» for K2 og K3.
+- 06.12.2026: K2 og K3 pågår i Jonas' økt (grenen `ccr-9e9f4fc5-ytfeh5`).
