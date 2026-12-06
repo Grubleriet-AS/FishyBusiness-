@@ -68,6 +68,7 @@ def main():
             if os.environ.get('SQL_WORTH') == '0' and m.endswith('_cheat_worth.sql'): continue   # (HS5b: its checks seen red against the check of 10.11.2026)
             if os.environ.get('SQL_TOP') == '0' and m.endswith('_cheat_top.sql'): continue   # (the leaderboard's ceilings and the alert: their checks seen red without the file)
             if os.environ.get('SQL_SHARED') == '0' and m.endswith('_cheat_shared.sql'): continue   # (steg 159: its checks seen red without the file)
+            if os.environ.get('SQL_TOPC') == '0' and m.endswith('_top_cache.sql'): continue   # (06.12.2026, the kept leaderboard: its checks seen red without the file)
             if os.environ.get('SQL_CHAT') == '0' and m.endswith('_pub_chat.sql'): continue   # (the pub's chat: its checks seen red without the file)
             if os.environ.get('SQL_MIDT') == '0' and m.endswith('_pub_midtpunkt.sql'): continue   # (Puben 2 P5: its checks seen red without the file)
             if os.environ.get('SQL_PKB') == '0' and m.endswith('_poker_bord.sql'): continue   # (Puben 2 P4: the table's checks seen red without the file)
@@ -75,6 +76,11 @@ def main():
             p = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', m)
             print(ok(p.returncode == 0), 'the migration runs on PostgreSQL:', os.path.basename(m), p.stderr.strip()[-300:] if p.returncode else '')
             if p.returncode: return
+        # The kept leaderboard (06.12.2026, 20261206150000_top_cache.sql) counts a list again when it is top_cfg.ttl_s old (60 s). Every check
+        # below this line that lands fish and reads the list in the same breath runs with 0, «count at every call», so they go through
+        # the new body and must answer as they did; the kept rows have their own checks (TC, after the long list), with 60.
+        topc = sql("select to_regclass('public.top_cfg') is not null") == 't'
+        if topc: sql("update public.top_cfg set ttl_s = 0 where one")
         # pg-safeupdate (02.12.2026, 20261202160000_safeupdate_where.sql): Supabase refuses an UPDATE or a DELETE without WHERE that comes
         # through PostgREST (21000, «UPDATE requires a WHERE clause»), so a function the game, an edge function or the dashboard calls over
         # /rest/v1/rpc fails though psql and pg_cron (and this test) let it pass. ban_mail_check failed so on every call for a day. Every
@@ -2447,6 +2453,9 @@ def main():
         if os.environ.get('SQL_SHARED') == '0': sql("drop function if exists public.cheat_old_from()")   # (the check's own stand-in, where the file did not make it)
         if os.environ.get('SQL_SHARED') != '0':   # (the date back as the file has it)
             run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261130120000_cheat_shared.sql'))
+            # (that file puts its own top_list back, the one that counts at every call: the kept leaderboard's file after it again, as in
+            # the real order, so the checks of the list below go through the body the game gets; ttl_s stays 0, the file changes no row)
+            if topc: SH['topc'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261206150000_top_cache.sql')).returncode
             SH['date'] = sql("select public.cheat_old_from() = timestamptz '2026-12-06 00:00:00+01'")
         print(ok(SH.get('cap') == ['400000/4000000/100000', '100000/1000000/100000', '60000/600000/100000'] and SH.get('capWeek') == [(60000, 600000), (100000, 1000000), (400000, 4000000)] and SH.get('capPriv')
                  and SH.get('free') == '60000/600000/1' and SH.get('bucket') == '400000' and SH.get('merge') == '400000/4000000'),
@@ -2704,6 +2713,65 @@ def main():
               'the long list: top_list pages with off and n follow on without a gap or a repeat, n capped at 100, the old call gives 20, the other kinds page too', TL)
         print(ok(not TL.get('err') and TL.get('mkg') == ['tm_a', 'tm_b'] and TL.get('mkr') == ['tm_b', 'tm_a'] and TL.get('badm') and TL.get('tkg') == ['tkg', ['tm_a'], ['tm_b']] and TL.get('worth') == [123456, False]),
               'the periods: a game month by kg and by kr (a landing outside it not counted, more than 32 days refused), all time by kilos (tkg) and by kroner, the company\'s worth on the all time lists only', {k: TL.get(k) for k in ('mkg', 'mkr', 'badm', 'tkg', 'worth', 'err')})
+        # The kept leaderboard (K2 in docs/planer/database-last.md, 20261206150000_top_cache.sql; Jonas 06.12.2026, V3 A: the list the
+        # others see may be a minute old). With 60 s: another player's landing does not show until the list is counted again, one's own
+        # shows at once (and a guest sees itself, the others never the guest), kg and kr of a week are one kept list, the rows counted
+        # for one player alone are the rows counted for all, 0 counts at every call, and no player reads the tables or top_base.
+        TC = {}
+        try:
+            C = {k: {'sub': 'user_01TC' + k, 'role': 'authenticated'} for k in 'ABCD'}; cid = lambda k: 'user_01TC' + k
+            CG = {'sub': '9a1c2a3e-0000-4000-8000-0000000007c0', 'role': 'authenticated', 'is_anonymous': True}
+            for k in C: sql("select public.tm_hello('{}')", C[k], 'authenticated')
+            sql("select public.tm_hello('{}')", CG, 'authenticated')
+            ch = {sql("select left(md5('dsb' || '%s'), 10)" % cid(k)): k for k in C}; ch[sql("select left(md5('dsb' || '%s'), 10)" % CG['sub'])] = 'G'
+            cland = lambda who, kg: sql("""select public.land_put(5000, 2025, 'tcport', 'lukket', '[{"sp":"sei","kg":%d,"kgq":0,"kr":%d}]', 'TC')""" % (kg, kg * 5), who, 'authenticated')
+            wk = lambda who, kind='kg': [(ch.get(r['hid']), r['rank'], r['kg']) for r in json.loads(sql("select public.top_list('%s', 29, 'all', 0, 100)" % kind, who, 'authenticated'))['rows'] if r['hid'] in ch]
+            old = lambda: sql("update public.top_keys set at = at - interval '2 minutes' where key like 'kg|%'") if topc else None
+            if topc: sql("update public.top_cfg set ttl_s = 60 where one")
+            cland(C['A'], 100); TC['first'] = wk(C['B'])
+            cland(C['C'], 300); TC['kept'] = wk(C['B'])                 # (C's landing came after the list was counted)
+            TC['own'] = wk(C['C'])                                       # (C sees it at once, and the place it gives)
+            cland(C['B'], 200); TC['own2'] = wk(C['B'])                  # (B's own on top of the kept rows)
+            TC['kr'] = wk(C['B'], 'kr')                                  # (the same kept list, ranked by the kroner)
+            TC['keys'] = sql("select count(*) from public.top_keys where key like 'kg|all|w29'") if topc else None
+            cland(CG, 500); TC['guest'] = wk(CG)                         # (the guest sees itself on top of the kept rows)
+            old(); TC['fresh'] = wk(C['B'])                              # (a minute on: all three, and never the guest)
+            TC['mine'] = json.loads(sql("select public.top_list('kg', 29, 'all', 0, 100)", C['A'], 'authenticated'))['mine']
+            # (the rows counted for one player alone against the rows counted for all, for every kind)
+            if topc:
+                sql("update public.players set fs = 100 + length(id) where id like 'user_01TC%'")
+                one = lambda kind, k: sql("select coalesce(jsonb_agg(to_jsonb(b)), '[]') from public.top_base('%s', 'all', 29, null, null, '%s') b" % (kind, cid(k)))
+                alle = lambda kind, k: sql("select coalesce(jsonb_agg(to_jsonb(b)), '[]') from public.top_base('%s', 'all', 29, null, null) b where b.player_id = '%s'" % (kind, cid(k)))
+                TC['same'] = [kind + k for kind in ('kg', 'tot', 'fs') for k in 'ABC' if one(kind, k) != alle(kind, k) or one(kind, k) == '[]']
+                TC['guestOut'] = [sql("select count(*) from public.top_base('%s', 'all', 29, null, null) b where b.player_id = '%s'" % (kind, CG['sub'])) for kind in ('kg', 'tot')]
+                sql("update public.top_cfg set ttl_s = 0 where one")
+            cland(C['D'], 50); TC['zero'] = wk(C['B'])                   # (0: counted at every call, D is there at once)
+            # (twelve calls at once for a list never counted, and again when it is old: one counts, the others wait or read what stands,
+            # every one gets the whole list and nothing fails. A guard: the body before the file passes it too)
+            if topc: sql("update public.top_cfg set ttl_s = 60 where one")
+            def many():
+                pre = "set role authenticated; set request.jwt.claims = '%s'; " % json.dumps(C['B'])
+                ps = [subprocess.Popen(['psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qAt', '-c', pre + "select public.top_list('kg', 29, 'lukket', 0, 100) ->> 'n'"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for _ in range(12)]
+                return sorted(set((q.communicate()[0].strip(), q.returncode) for q in ps))
+            TC['many'] = [many()]
+            if topc: sql("update public.top_keys set at = at - interval '2 minutes' where key like 'kg|lukket|%'")
+            TC['many'].append(many())
+            if topc: sql("update public.top_cfg set ttl_s = 0 where one")
+            TC['priv'] = [sql(q, C['A'], 'authenticated', expect_err=True)[0] for q in ("select count(*) from public.top_cache", "select count(*) from public.top_keys", "update public.top_cfg set ttl_s = 0 where one",
+                                                                                    "select count(*) from public.top_base('kg', 'all', 29, null, null)")]
+        except Exception as e:
+            TC['err'] = str(e)[:300]
+        finally:
+            try:
+                if topc: sql("update public.top_cfg set ttl_s = 0 where one")
+            except Exception: pass
+        print(ok(not TC.get('err') and TC.get('first') == [('A', 1, 100)] and TC.get('kept') == [('A', 1, 100)] and TC.get('own') == [('C', 1, 300), ('A', 2, 100)]
+                 and TC.get('own2') == [('B', 1, 200), ('A', 2, 100)] and TC.get('kr') == [('B', 1, 200), ('A', 2, 100)] and TC.get('keys') == '1'
+                 and TC.get('guest') == [('G', 1, 500), ('A', 2, 100)] and TC.get('fresh') == [('C', 1, 300), ('B', 2, 200), ('A', 3, 100)] and TC.get('mine') == {'rank': 3, 'kg': 100, 'kr': 500}),
+              'the kept leaderboard: another\'s landing shows when the list is a minute old, one\'s own at once with its place, the guest sees itself and no one else sees the guest, kg and kr are one kept list', TC)
+        TC['rerun'] = SH.get('topc')
+        print(ok(not TC.get('err') and TC.get('rerun') == 0 and TC.get('same') == [] and TC.get('guestOut') == ['0', '0'] and TC.get('many') == [[('4', 0)], [('4', 0)]] and TC.get('zero') == [('C', 1, 300), ('B', 2, 200), ('A', 3, 100), ('D', 4, 50)] and TC.get('priv') == [True] * 4),
+              'the kept leaderboard: the rows counted for one player are the rows counted for all (kg, in total, sea time), 0 seconds counts at every call, no player reads the tables or top_base, twelve calls at once all get the list, the file runs twice', {k: TC.get(k) for k in ('same', 'guestOut', 'zero', 'priv', 'many', 'rerun', 'err')})
         # the invite link (#132, 20261117180000_verv.sql): a code per registered player, handed in once by a new account, the takk-haill
         # to the one who invited when the friend has landed fish (also landings brought over from a guest), at most five a month
         VR = {}
