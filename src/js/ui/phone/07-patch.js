@@ -1,5 +1,9 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['fiskarlag-071226', '07.12.2026', 'Fiskarlag', 'Fishing clubs', [
+       ['Ny app på telefonen: Fiskarlag. Stift ditt eget lag med navn og farge, eller bli med i et lag andre spillere har stiftet. Laget gjelder hele kysten og har formann, styre og inntil 30 medlemmer.', 'A new app on the phone: Fiskarlag. Found your own fishing club with a name and a colour, or join one other players have founded. The club is for the whole coast and has a chair, a board and up to 30 members.'],
+       ['Lagets navn står i AIS-kortet når du trykker på båten til en spiller. Der kan du bli med i laget, eller invitere spilleren til ditt. Venner kan inviteres fra Venner-appen.', 'The club’s name stands on the AIS card when you tap a player’s boat. There you can join the club, or invite the player to yours. Friends can be invited from the Friends app.'],
+       ['Laget i puben går som før inntil videre.', 'The harbour club in the pub goes on as before for now.']]],
     ['kystvakt-drift-061226', '06.12.2026', 'Kystvakta ved siden av deg', 'The coast guard alongside', [
        ['Når Kystvakta kommer for kontroll mens du ligger og fisker, driver skipet nå med båten din. Før kunne båten drive inn under skroget hennes mellom hvert minutt.', 'When the coast guard comes for an inspection while you lie fishing, her ship now drifts with your boat. Before, your boat could drift in under her hull between the minutes.']]],
     ['vederlag-051226', '05.12.2026', 'Vederlaget for inndratt fangst', 'Compensation for confiscated catch', [

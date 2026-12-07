@@ -62,6 +62,7 @@
     else if (/^gd[A-Z]/.test(a)){ if (!GUIDE.act(a, d)) return false; }   // the fish guide (ui/06f-fishguide.js)
     else if (/^fb[A-Z]/.test(a)){ if (!FEEDBACK.act(a, d)) return false; }
     else if (/^fr[A-Z]/.test(a)){ if (!FRIENDS.act(a, d)) return false; }
+    else if (/^lg[A-Z]/.test(a)){ if (!LAG2.act(a, d)) return false; }   // the Fiskarlag app (ui/10x-lag.js)
     else if (/^gb[A-Z]/.test(a)){ if (!GBOOK.act(a, d)) return false; }
     else if (/^pt[A-Z]/.test(a)){ PTOW.act(a); }   // a tow from another player (ui/10o-ptow.js)   // the guestbook (ui/10m-guestbook.js)   // the Venner app (ui/10k-friends.js)   // the feedback app (ui/06e-feedback.js)
     else if (/^pnt/.test(a)){ if (!PAINT.act(a, d)) return false; }   // the paint shop (ui/10j-paint.js)

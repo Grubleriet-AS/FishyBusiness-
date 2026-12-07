@@ -223,6 +223,7 @@ const PUBSOC = (() => {
   const lagSum = d => d.kg != null ? d.kg : (d.members || []).reduce((a, m) => a + (m.kg || 0), 0);
   function lagHtml(){
     const pt = portById(S.boat.port), nm = pt ? pt.name : '', h = [];
+    if (typeof LAG2 !== 'undefined') h.push(LAG2.pubHtml() + '<div class="pb-bt">' + btn('o:lag', L('Åpne Fiskarlag-appen', 'Open the Fiskarlag app'), false, 'pri') + '</div><h5>' + L('Laget i havna', 'The harbour club') + '</h5>');   // (Fiskarlag 2 FL1: ui/10x-lag.js)
     h.push('<p>' + L('Fiskarlaget i ' + nm + ' samler fiskerne som hører til her. Hver uke har laget et felles mål: 1 500 kg for hver som har levert. Når laget når det, får alle som er med ' + kr(LAG_PAY) + '. Den som ikke har fisket, trekker ikke målet opp.',
       'The fishing club of ' + nm + ' gathers the fishers who belong here. Every week the club has a shared goal: 1,500 kg for each who has landed. When the club reaches it, everyone in it gets ' + kr(LAG_PAY) + '. One who has not fished does not raise the goal.') + '</p>');
     if (!cloudOn()) return h.join('') + '<p class="pb-why">' + L('Fiskarlaget krever at du er logget inn.', 'The fishing club needs you to be signed in.') + '</p>';
