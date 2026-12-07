@@ -3033,7 +3033,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 190 `chartNamesOf(pk, entry, sc, ox, oy)`
   - 203 `chartNamesSvg(vx0, vy0, vx1, vy1, u, taken, part)`
 
-## `src/js/ui/03-map.js` (935 linjer)
+## `src/js/ui/03-map.js` (938 linjer)
 
 ---------- map ----------
 
@@ -3082,13 +3082,13 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 667 `curArrowsOf(q, u, H, lab, halo)`
   - 680 `curArrowsSvg(u)`
   - 698 `renderDyn()`
-  - 787 `pinAdd(mp)`
-  - 792 `pinOpen(id, fresh)`
-  - 812 `pinKb()`
-  - 843 `ptrUp(e)`
-  - 873 `unzoom()`
-  - 880 `portByLabel(pt)`
-  - 885 `addWaypoint(pt)`
+  - 790 `pinAdd(mp)`
+  - 795 `pinOpen(id, fresh)`
+  - 815 `pinKb()`
+  - 846 `ptrUp(e)`
+  - 876 `unzoom()`
+  - 883 `portByLabel(pt)`
+  - 888 `addWaypoint(pt)`
 
 ## `src/js/ui/03b-route.js` (380 linjer)
 
@@ -3389,12 +3389,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2022 linjer)
+## `src/js/ui/phone/07-patch.js` (2026 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2010 `patch()`
+  - 2014 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -4293,7 +4293,7 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (553 linjer)
+## `src/js/ui/10x-lag.js` (646 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
@@ -4301,6 +4301,7 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 - **158** the pages
 - **241** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
 - **336** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
+- **483** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
 
 ## `src/js/ui/10l-share.js` (89 linjer)
 

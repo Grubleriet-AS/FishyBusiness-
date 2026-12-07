@@ -660,6 +660,23 @@ Planen: `docs/planer/fiskarlag-2.md`. Jonas 07.12.2026: «det må være synlig o
 - **Åpent for Jonas:** personvernerklæringen (`src/legal/personvern.html`) nevner ikke at medlemmene i et lag ser hverandres spillernavn, båtnavn og omtrent når de sist var i spillet (heller ikke Venner). Teksten er hans.
 - **Testene:** `sqltest` (seks sjekker merket «fiskarlag 2», de fire første sett røde med `SQL_LAG2=0`) og `lag2test` (22 sjekker med en falsk database, skjermbilder `lag2-*.png` i 800×1280 og 1280×800, trykkflatene målt til minst 48 px på alle sidene og på AIS-kortet, stifting og innmelding trykket i begge formater; de nye sjekkene sett røde mot bygget fra før rettingene).
 
+## Fiskarlag 2: lagets kanal og laget i kartet (FL2, steg 199, 07.12.2026)
+
+Jonas 07.12.2026 (V2): «Fritekst på opp til 420 tegn. Trenger ikke moderering.» Spurt om hva det betyr for det automatiske vernet: «Behold det automatiske vernet».
+
+- **Kanalen** (`supabase/migrations/20261208000000_lag2_kanal.sql`, tabellen `lag2_chat`): fritekst på inntil 420 tegn mellom medlemmene i ett lag. Pubens `chat_lines` har et tak på 140 tegn som ikke kan endres i et automatisk spor, så kanalen har sin egen tabell. Linjene kan leses i sju døgn og slettes etter tretti.
+- **Vernet er pubens, og ingen leser:** `lag2_chat_send` bruker `chat_bad` (ordlista, lenker, e-post, telefonnumre, brukernavn og apper), samme takt (to sekunder mellom linjene, tolv i minuttet, 120 i timen, ikke samme linje to ganger), og den som er dempet (`chat_mutes`) eller utestengt, kan ikke skrive. Gjester og kontoer uten spillernavn skriver ikke.
+- **Melding og blokkering:** ⚑ på en linje åpner fire grunner og «Blokker». To medlemmer som melder en linje, skjuler den for alle (`lag2_chat_report`); meldingene ligger i pubens `chat_reports` med negativ linje-id og rommet `lag:<id>`, så de står i admin under «Pubpraten» også. Blokkeringen er pubens egen liste (`pub_block`): den som er blokkert, synes verken i puben eller i kanalen.
+- **Dagens beskjed** (`kind` 1): formannen og styret kan sende en linje som dagens beskjed. Den nyeste fra siste døgn står øverst i kanalen.
+- **Lesingen** (`lag2_chat_get(p_after)`): linjene etter den siste klienten har, de åtti nyeste, og id-ene som er borte siden (skjult, eller fra en som er dempet, utestengt eller blokkert), så de tas bort hos den som har dem. Bare for medlemmer; den som går ut av laget, leser ikke mer.
+- **Appen** (`ui/10x-lag.js`, fanen «Kanal»): dagens beskjed, linjene med hvem og når, et felt på 420 tegn, og fem ferdige linjer med ett trykk. Lista tegnes om alene når det kommer linjer, så det som skrives, står. Sendetasten på telefonens tastatur sender.
+- **Henting og belastning:** kanalen hentes hvert tolvte sekund mens fanen er åpen, og ellers ikke. Tallet på ulest (`lag2_chat_n`, høyst 99) kommer når laget hentes (annethvert minutt med appen åpen, hvert tiende ellers), og står på appens flis og på fanen. Hvor langt spilleren har lest, ligger i lagringen (`S.lgChat`). Ingen push. Blir kanalen tung, kan den legges på reléet (`tools/server/rt/`).
+- **Kartet** (`ui/03-map.js`): en båt fra spillerens eget lag har en ring i lagets farge utenfor den vanlige ringen (`LAG2.is`, `LAG2.col`). Medlemmer med lukket spill tegnes ikke (venter på Jonas, se planen).
+- **Admin** (fanen «Fiskarlag», `admin_lag2_chat`, `admin_lag2_chat_hide`): linjene som er meldt, med «Skjul» og «Vis igjen».
+- **Personvernet:** fritekst er personopplysninger. Avsnittet i `src/legal/personvern.html` er Jonas' (juss); forslaget står i `docs/spill-dette/199.md`.
+- **Ikke i steget:** delte fangstmerker til laget og slepropet «Fra laget» er flyttet til FL7.
+- **Testene:** `sqltest` (sju sjekker «fiskarlag 2 kanalen»: bare medlemmer leser, filteret, 420 tegn, takten, dagens beskjed, to meldinger skjuler, blokkering, admin, puben som før) og `lag2kanal` (15 sjekker med en falsk database: ulest-tallet, sending, avslag, henting hvert tolvte sekund uten å røre feltet, melding og blokkering, ringen i kartet; skjermbilder `lag2-kanal-*.png` og `lag2-kart-*.png`).
+
 ## Fiskarlag 2: avtalene med mottakene (FL3, steg 200, 07.12.2026)
 
 Jonas 07.12.2026: avtalene skal ligge «i fiskar-appen eller hos de forskjellige fiskemottakene, fordi mange fiskere ikke er i hjemmehavna», og «det viktige er at å delta i et aktivt og bra fiskarlag kan være lønnsomt om alle drar i samme retning … og at suksessen blir synlig». Valgene: V5 formannen og styret tegner (anbefalingen), V6 4, 7 og 10 % (Jonas).

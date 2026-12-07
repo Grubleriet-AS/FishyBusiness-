@@ -82,7 +82,7 @@ async def main():
           R.sizes = [...cards[1].querySelectorAll('.lg-sizes')].map(z => [...z.querySelectorAll('button')].map(b => b.dataset.pa + ':' + b.dataset.z)).slice(0, 1);
           const hs = [...document.querySelectorAll('#phView .ph-btn, #phView .ph-sub button, #phView input')].map(e => Math.round(e.getBoundingClientRect().height)).filter(h => h > 0); R.minH = Math.min(...hs); R.nH = hs.length;
           return R; })()""")
-        print(ok(r['tabs'][:2] == ['Laget', 'Avtaler · 1'] and r['claimCard'] and r['lost'] and r['week'] and r['cur'] and r['bar'] == '32%'),
+        print(ok(r['tabs'][:3] == ['Laget', 'Kanal', 'Avtaler · 1'] and r['claimCard'] and r['lost'] and r['week'] and r['cur'] and r['bar'] == '32%'),
               'the tab «Avtaler» counts the bonus to fetch; the bonus with the lag\'s name; last week\'s agreement that was not filled, with nothing lost; this week\'s with the bar, what is missing, who has landed her share and the member\'s own bonus', [r['tabs'], r['bar'], r['page'][:400]])
         print(ok(len(r['msgs']) == 1 and r['once'] == 1), 'a bonus to fetch is said in a message, once', [r['msgs'], r['once']])
         print(ok(r['ports'][:2] == [P['here'], P['far']] and r['offers'][0] == r['offers'][1] and r['offers'][2] == r['offers'][3] and len(r['offers'][3]) >= 1 and r['where'] and r['sizes'] == [['lgSign:1', 'lgSign:2', 'lgSign:3']]),
