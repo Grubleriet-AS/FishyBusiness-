@@ -12,15 +12,20 @@
 --    that year as the server has it (landings), and less what she lands before a member takes it.
 --  * a member of the same lag takes it (lag2_coop_take), with what is left of her own quota then. One row per account per quota
 --    year, as owner or as the one who fishes (the two unique indexes and the checks).
---  * what goes on the owner's quota is worked out here, from landings (lag2_coop_tick): the cod the one who fishes has landed in the
---    closed group in the quota year from the moment she took it, in the order it came, beyond what was left of her own quota and up
---    to the kilos lent. Half the value of those kilos is the owner's (the split is the game's assumption, as with the NPC owner).
+--  * what goes on the owner's quota (lag2_coop_tick): the game says with each landing of cod in the closed group how many of its kilos
+--    went on the partner's quota (landings.kgq, which the closed group did not use before: core/03-simulation.js wshLand; the game's
+--    rule is the one it takes the owner's half by, ui/08-actions.js sell: the cod counted on the vessel quota beyond her own, for the
+--    boat with the cooperation only). Here they count in the order they came, from the moment she took it, in the quota year, never
+--    more than the landing's cod and up to the kilos lent. Half the value of those kilos is the owner's (the split is the game's
+--    assumption, as with the NPC owner). The first build worked the kilos out here from all her cod, which was not what the game took
+--    the half of (the fresh-fish scheme, a second boat: the kontroll 07.12.2026).
 --  * the hole closed (kap. «Hullet» of the plan): both sides are written in one ledger row per landing, in one statement: the owner's
 --    half, which she fetches in two steps (lag2_coop_claim says the kroner, the same answer until lag2_coop_done says they are
 --    booked: an answer lost on the way loses nothing and doubles nothing), and the same kroner off what the landing explains for the
 --    one who fishes in the check of the kroner (saves_cheat_check at the end: land less her rows, and the owner's rows explained as
 --    the lag's bonus is). The value counted is held to what the check allows for the kilos (twice cheat_sp's price), so the two
---    together are never explained more kroner than the landing was before this file. The game takes the same half off the one who
+--    together are not explained more kroner for a landing than it was before this file, once the owner's game has said the row is
+--    booked (until then her row explains at each save, as a bonus not yet fetched does, lag2_pay). The game takes the same half off the one who
 --    fishes when she lands (ui/08-actions.js sell); a game that does not, stands with kroner the check does not explain.
 --  * ending (lag2_coop_end): either of the two, at any time; an offer nobody has taken is taken back and does not use the year. The
 --    row of an ended one stands, so neither enters a new one that year. What is in the ledger stays the owner's, with no time limit,
@@ -74,6 +79,10 @@ revoke all on public.lag2_coop_ledger from anon, authenticated;
 create or replace function public.lag2_coop_cap(p_hj text) returns int language sql immutable set search_path = '' as $$
   select round(2 * 8417.2 * case p_hj when 'u7' then 1.2623 when 'h7' then 1.4918 when 'h8' then 1.7734 when 'h9' then 2.1698 when 'h10' then 2.3471 end)::int
 $$;
+-- the quota year now: the game's calendar year on the shared clock (as world_land works it out, 20261130120000_cheat_shared.sql)
+create or replace function public.lag2_coop_y() returns int language sql stable set search_path = public as $$
+  select extract(year from timestamp '2025-04-21 06:00' + make_interval(secs => world_gh() * 3600))::int
+$$;
 -- the share of the value the owner takes (COOP.share in the game)
 create or replace function public.lag2_coop_share() returns numeric language sql immutable set search_path = '' as $$ select 0.5 $$;
 
@@ -88,9 +97,10 @@ begin
   insert into lag2_coop_ledger (coop, landing, owner, fisher, kg, kr, l_at)
     select c.id, r.id, c.owner, c.fisher, r.cnt, round(lag2_coop_share() * least(r.kr, r.kg * pmax) * r.cnt / r.kg), r.at
       from (select d.id, d.at, d.kg::numeric as kg, greatest(coalesce(d.kr, 0), 0)::numeric as kr,
-                   greatest(0, least(sum(d.kg::numeric) over w, c.own_left + c.q_kg) - greatest(sum(d.kg::numeric) over w - d.kg::numeric, c.own_left)) as cnt
+                   greatest(0, least(sum(least(d.kgq, d.kg)::numeric) over w, c.q_kg) - (sum(least(d.kgq, d.kg)::numeric) over w - least(d.kgq, d.kg)::numeric)) as cnt
               from landings d
-             where d.player_id = c.fisher and d.y = c.y and d.sp = 'torsk' and d.acc = 'lukket' and d.at >= c.took_at and (c.ended_at is null or d.at < c.ended_at)
+             -- (an hour after the end: a landing made before it that waited in the game's queue)
+             where d.player_id = c.fisher and d.y = c.y and d.sp = 'torsk' and d.acc = 'lukket' and d.kgq > 0 and d.at >= c.took_at and (c.ended_at is null or d.at < c.ended_at + interval '1 hour')
             window w as (order by d.at, d.id)) r
      where r.cnt > 0 and r.kg > 0
     on conflict (landing) do nothing;
@@ -105,7 +115,8 @@ declare p text := pid(); l bigint; cap int := lag2_coop_cap(p_hj); landed numeri
 begin
   if p is null then return 'no'; end if;
   if cap is null then return 'grp'; end if;
-  if p_y is null or p_y < 2026 or p_y > 2027 + floor(world_gh() / 8760) then return 'bad'; end if;
+  if p_y is distinct from lag2_coop_y() then return 'bad'; end if;
+  perform pg_advisory_xact_lock(7199, hashtext(p));   -- (one at a time per account: an offer and a take of hers cannot both get through)
   select m.lag into l from lag2_members m where m.player_id = p;
   if l is null or lag2_banned(p) or coalesce((select pl.guest from players pl where pl.id = p), true) then return 'no'; end if;
   select s.summary into sm from saves s where s.player_id = p;
@@ -119,7 +130,7 @@ begin
   return 'ok';
 end $$;
 
--- a member of the owner's lag takes the offer, with her own quota length and what is left of her own cod quota: 'ok', 'grp', 'have',
+-- a member of the owner's lag takes the offer, with her own quota length and what is left of her own cod quota (kept, not counted by): 'ok', 'grp', 'have',
 -- 'taken' (another member took it), 'gone' (taken back, or the owner has landed it herself), 'no'
 create or replace function public.lag2_coop_take(p_id bigint, p_hj text, p_own_left int) returns text
 language plpgsql security definer set search_path = public as $$
@@ -127,9 +138,10 @@ declare p text := pid(); c lag2_coop; cap int := lag2_coop_cap(p_hj); sm jsonb; 
 begin
   if p is null then return 'no'; end if;
   if cap is null then return 'grp'; end if;
+  perform pg_advisory_xact_lock(7199, hashtext(p));
   perform pg_advisory_xact_lock(7198, (coalesce(p_id, 0) % 2000000000)::int);
   select * into c from lag2_coop where id = p_id;
-  if c.id is null then return 'gone'; end if;
+  if c.id is null or c.y <> lag2_coop_y() then return 'gone'; end if;
   if c.owner = p or lag2_banned(p) or coalesce((select pl.guest from players pl where pl.id = p), true) then return 'no'; end if;
   if c.fisher is not null then return 'taken'; end if;
   if not exists (select 1 from lag2_members a join lag2_members b on b.lag = a.lag where a.player_id = p and b.player_id = c.owner) then return 'no'; end if;
@@ -172,7 +184,7 @@ declare p text := pid(); l bigint; x record;
 begin
   if p is null then return null; end if;
   for x in select c.id from lag2_coop c where (c.owner = p or c.fisher = p) and c.fisher is not null
-              and (c.ended_at is null or c.used_kg < c.q_kg and c.ended_at > now() - interval '1 day') order by c.id desc limit 4
+              and (c.ended_at is null or c.ended_at > now() - interval '1 day') order by c.id desc limit 4
   loop perform lag2_coop_tick(x.id); end loop;
   select m.lag into l from lag2_members m where m.player_id = p;
   return jsonb_build_object(
@@ -293,7 +305,7 @@ begin
     from jsonb_array_elements_text(new.summary -> 'types') e;
   cap := rate * hrs;
   if rise <= cap then return null; end if;
-  for cx in select c.id from lag2_coop c where c.fisher = new.player_id and c.ended_at is null loop perform lag2_coop_tick(cx.id); end loop;
+  for cx in select c.id from lag2_coop c where c.fisher = new.player_id and (c.ended_at is null or c.ended_at > now() - interval '1 day') loop perform lag2_coop_tick(cx.id); end loop;
   select coalesce(sum(l.kg * 2 * coalesce((select s.kr from cheat_sp s where s.sp = l.sp), 150)), 0) into land
     from landings l where l.player_id = new.player_id and l.at > since - interval '15 minutes';
   select coalesce(sum(g.kr), 0) into led from broker_ledger g where g.player_id = new.player_id and g.kr > 0
@@ -340,7 +352,7 @@ exception when others then return null;   -- a check must never stop a save
 end $function$;
 
 
-revoke all on function public.lag2_coop_cap(text), public.lag2_coop_share(), public.lag2_coop_tick(bigint) from public, anon, authenticated;
+revoke all on function public.lag2_coop_cap(text), public.lag2_coop_share(), public.lag2_coop_y(), public.lag2_coop_tick(bigint) from public, anon, authenticated;
 revoke all on function public.lag2_coop_offer(text, int, int), public.lag2_coop_take(bigint, text, int), public.lag2_coop_end(bigint), public.lag2_coop_get(),
   public.lag2_coop_claim(bigint), public.lag2_coop_done(bigint), public.admin_lag2_coop() from public, anon, authenticated;
 grant execute on function public.lag2_coop_offer(text, int, int), public.lag2_coop_take(bigint, text, int), public.lag2_coop_end(bigint), public.lag2_coop_get(),

@@ -7870,3 +7870,8 @@
 2026-12-07 16:05	ccr-202b-kvotesamarbeid	95dd386+	kvotemarkedtest	OK	29	lite	samtidig	
 2026-12-07 16:05	ccr-202b-kvotesamarbeid	95dd386+	lag2coop	OK	26	lite	samtidig	
 2026-12-07 16:05	ccr-202b-kvotesamarbeid	95dd386+	quotatest	OK	6	lite	samtidig	
+2026-12-07 16:14	ccr-202b-kvotesamarbeid	b872c32+	lag2coop	OK	28	lite	samtidig	
+2026-12-07 16:14	ccr-202b-kvotesamarbeid	b872c32+	kvotemarkedtest	OK	31	lite	samtidig	
+2026-12-07 16:15	ccr-202b-kvotesamarbeid	b872c32+	megletest	OK	27	lite	samtidig	
+2026-12-07 16:15	ccr-202b-kvotesamarbeid	b872c32+	quotatest	OK	7	lite	samtidig	
+2026-12-07 16:15	ccr-202b-kvotesamarbeid	b872c32+	selltest	LES	12	lite	samtidig	

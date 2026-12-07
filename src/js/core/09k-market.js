@@ -49,7 +49,9 @@ function mbWhy(v){
   if (!v) return 'gone'; const b = vget(v, 'boat');
   if (b.sale) return 'listed'; if (v.id === S.me) return 'aboard'; if (S.fleet.length < 2) return 'only'; if (!mbSellable(b.type)) return 'type';
   if (b.status !== 'port') return 'sea'; if (b.land || b.landQ) return 'busy';
-  if (lentOn(vget(v, 'lic'), yearH(S.t / 60))) return 'coop';   // (the passive boat of a quota cooperation with a member, § 31)
+  // (her right has been lent in a quota cooperation with a member this year, § 31: the passive boat lies still while it lasts, and after
+  // it the kilos fished on the right follow it the year out, so it does not leave with a boat sold; the kontroll 07.12.2026)
+  { const l = vget(v, 'lic'); if (l && l.lent && l.lent.y === yearH(S.t / 60)) return 'coop'; }
   if ((vget(v, 'hold') || []).some(x => x.kg > 0.5)) return 'hold';
   if ((S.sets || []).some(s => s.vid === v.id && !s.lost)) return 'gear';
   if ((mktState().del || []).some(d => d.vid === v.id)) return 'del';
@@ -180,7 +182,7 @@ function mbWishHits(list){ const W = mktState().wish; if (!W) return [];
   return (list || []).filter(L => !L.mine && VESSELS[L.type] && (!W.cls || VESSELS[L.type].cls === W.cls) && Math.min(mbNext(L), L.buynow || Infinity) <= W.max); }
 // ---- the quick sale (B4): to the broker for 90 % of her value, at once, from anywhere she lies in port; the loans are paid first
 function mbQuickWhy(v){ if (!v) return 'gone'; const b = vget(v, 'boat'); if (b.sale) return 'listed'; if (v.id === S.me) return 'aboard'; if (S.fleet.length < 2) return 'only';
-  if (b.status !== 'port') return 'sea'; if (lentOn(vget(v, 'lic'), yearH(S.t / 60))) return 'coop'; if (S.order && S.order.vid !== null && (S.order.vid || S.cur) === v.id) return 'order'; return null; }
+  if (b.status !== 'port') return 'sea'; { const l = vget(v, 'lic'); if (l && l.lent && l.lent.y === yearH(S.t / 60)) return 'coop'; } if (S.order && S.order.vid !== null && (S.order.vid || S.cur) === v.id) return 'order'; return null; }
 // a boat leaving the fleet (sold): followed, she gives way to the boat you are aboard; the open group's catch follows the owner (§ 29);
 // a delivery of her is off
 function mbDrop(v){

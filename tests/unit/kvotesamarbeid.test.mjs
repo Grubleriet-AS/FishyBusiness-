@@ -53,12 +53,19 @@ export default function (t){
   t.eq(mbWhy(v), 'coop', 'og båten kan ikke legges ut for salg');
   vget(v, 'lic').lent.end = true;
   t.eq(kmWhy({v, kind:'right'}, H), 'coop', 'etter slutten kan hjemmelen fortsatt ikke selges i år (som NPC-samarbeidet)');
-  t.ok(mbWhy(v) !== 'coop', 'men båten er fri');
+  t.eq(mbWhy(v), 'coop', 'og båten kan ikke selges med hjemmelen: kiloene som ble fisket, følger hjemmelen året ut');
+  vget(v, 'lic').lent.y = y - 1; t.ok(mbWhy(v) !== 'coop', 'året etter er båten fri');
   // depart: the boat you are aboard
   { const keep = S.lic, plan = S.plan; S.lic = L('h9', {lent:{y, srv:7, q:5000, used:0}}); S.plan = {x:1}; const n = (S.log || []).length;
     t.eq(depart(), false, 'den passive båten går ikke ut'); t.eq(S.plan, null, 'og planen hennes slås av');
     t.ok((S.log || []).length > n && /J-209-2026 § 31/.test(JSON.stringify((S.log || []).slice(n))), 'loggen sier hvorfor, med kilden');
     S.lic = keep; S.plan = plan; }
+
+  // ---- the landing says the kilos on the partner's quota to the server (kgq, closed group only), never more than the cod landed
+  { const WSH = K.get('WSH'), wq = K.wq, rec0 = WSH.rec; WSH.rec = true; const n0 = wq().l.length;
+    K.wshLand('x', H, 'lukket', {torsk:1000, sei:300}, 0, {torsk:40000, sei:3000}, 500); K.wshLand('x', H, 'lukket', {torsk:1000}, 0, {torsk:40000}, 0); K.wshLand('x', H, 'lukket', {torsk:200}, 0, {torsk:8000}, 900);
+    const it = wq().l.slice(n0).map(e => (e.items || e.i || []).map(x => [x.sp, x.kgq])); WSH.rec = rec0; wq().l.length = n0;
+    t.eq(JSON.stringify(it), JSON.stringify([[['torsk', 500], ['sei', 0]], [['torsk', 0]], [['torsk', 200]]]), 'landingen sier kiloene på partnerens kvote (bare torsk, aldri mer enn landet)'); }
 
   // ---- the new year clears both sides
   { const a = newVesselObj('sjark', port, L('h8', {lent:{y:y - 1, srv:3, q:4000, used:4000}})), b = newVesselObj('sjark', port, L('h10', {coop:{y:y - 1, id:'h8', name:'Oda', crew:991, srv:3, kg:4000}}));

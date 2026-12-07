@@ -214,7 +214,7 @@ Placeholder prices (NOK/kg, grade A) – to be tuned
   - 618 `reqFill(eq, type)`
   - 636 `lsaOf(V)`
 
-## `src/js/core/03-simulation.js` (1688 linjer)
+## `src/js/core/03-simulation.js` (1690 linjer)
 
 fleet: each vessel keeps its own state; the company holds the rest. The simulation steps through the vessels one at a
 
@@ -350,124 +350,124 @@ fleet: each vessel keeps its own state; the company holds the rest. The simulati
   - 845 `wshOpen(y)`
   - 846 `wshSat(pid, sp, H)`
   - 847 `wshTake(k, kg)`
-  - 850 `wshLand(port, H, acc, kgSp, codQ, krSp)`
-  - 859 `initStock()`
-  - 860 `stockHour(H)`
-  - 891 `depthFit(sp, d, k = 1)`
-  - 892 `depthFloor(sp, d, k = 1)`
-  - 893 `depthFactor(sp, d, k = 1)`
-  - 898 `depthF(p)`
-  - 904 `depthHas(p)`
-  - 913 `deepAt(p)`
-  - 918 `offDepth(p)`
-  - 921 `tileDepth(p, d)`
-  - 928 `depthWater(p)`
-  - 940 `depthAt(p)`
-  - 941 `depthModel(p)`
-  - 942 `grade(f)`
-- **943** How the catch keeps (D3 of the operations plan, Jonas 23.10.2026, svar 15a: calibrated against the sources)
-  - 953 `keepDay(f)`
-  - 954 `keepF(day)`
-  - 957 `keepK(x, rrs)`
-  - 959 `keepHours(f, f2, k)`
-  - 961 `supplyFactor(H)`
-  - 968 `weekOfH(H)`
-  - 969 `weekDev(sp, H)`
-  - 975 `marketPrice(sp, H, fz)`
-  - 977 `clsPrice(port, sp, c, H, hook, fz)`
-  - 983 `price(port, sp, H)`
-  - 985 `avgPrice(sp, H, days)`
-- **986** quotas north of 62° N: the regulation and the year's figures are in 03d-quota.js
-  - 987 `doyH(H)`
-  - 988 `yearH(H)`
-  - 989 `quotaState()`
-  - 1009 `licValue(l, H)`
-- **1026** the books (Økonomi 2, Ø1, 27.10.2026, docs/planer/okonomi/02-design.md)
-  - 1048 `bookMigrate()`
-  - 1056 `bookAll(parts, no, en, vid)`
-  - 1070 `bookResult(y)`
-- **1072** the bank's accounts (Økonomi 2, Ø3, 27.10.2026; Jonas: «Automatisk skatteavsetning, rente på sparekonto, kassakreditt med
-  - 1085 `bankS()`
-  - 1096 `bankMove(k, kr0, no, en)`
-  - 1099 `bankAfterIncome(inKr)`
-  - 1107 `taxPay(kr0, no, en)`
-  - 1110 `bankRelease()`
-  - 1114 `bankDay(H)`
-  - 1148 `taxOf(P, form, days, skj = 0, carry = 0)`
-  - 1158 `saldoOf(v)`
-  - 1167 `companyWorth()`
-  - 1185 `skjOf(frac, ri = 1)`
-  - 1189 `txInit(H, adv)`
-  - 1191 `yearFrac(H)`
-  - 1193 `txProfit(H)`
-  - 1196 `txNow(H = S.t / 60)`
-  - 1202 `taxOwed(H = S.t / 60)`
-  - 1207 `enkAdv(H)`
-  - 1213 `taxPlan(H = S.t / 60)`
-  - 1226 `asBase(y)`
-  - 1230 `txClose(H)`
-  - 1246 `taxDayMark(H)`
-  - 1252 `taxFix(H)`
-  - 1269 `taxTick(H)`
-  - 1307 `foundAS()`
-  - 1320 `mvaCheck(total)`
-  - 1329 `trekkOf(total, len)`
-  - 1334 `fmInit()`
-  - 1336 `fmLand(total)`
-  - 1350 `saveWorth(o)`
-  - 1357 `takeLoan(amount, months, k)`
-  - 1361 `payDown(x)`
-  - 1367 `deal(price, ti, inn)`
-  - 1377 `finance(x, months)`
-- **1380** an admin's correction: a vessel bought by trade-in, taken back (26.11.2026, Jonas: «Gi han tilbake båten og pengene som om kjøpet
-  - 1391 `undoBuyKr(to, from)`
-- **1403** an admin's correction after a save was written in from outside the game (30.11.2026; Jonas, about an account that wrote
-  - 1410 `resetWhy(d)`
-  - 1415 `resetApply(d)`
-  - 1437 `undoBuyWhy(d)`
-  - 1451 `undoBuyApply(d)`
-  - 1484 `lenGroup()`
-  - 1485 `codLimits(H)`
-  - 1490 `codOpen(H)`
-  - 1491 `codLimitNow(H)`
-- **1492** haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub.
-  - 1528 `haillBoost()`
-  - 1529 `haillLeft()`
-  - 1530 `haillStage()`
-  - 1532 `haillF()`
-  - 1533 `luck(sp)`
-  - 1537 `haillCap()`
-  - 1546 `haillInit()`
-  - 1554 `haillFromSrv(loc, srv, wait)`
-  - 1561 `srvToT(m, srvNow, t, world)`
-  - 1562 `tToSrv(m, srvNow, t, world)`
-  - 1565 `boostSrv(list, stack, now)`
-  - 1567 `haillMirror(list, used)`
-  - 1571 `haillStock(inv, srv, used)`
-  - 1576 `giveHaill(type, how, id)`
-  - 1581 `useHaill(type)`
-  - 1595 `pubEvening(H)`
-  - 1596 `pubOpen(H)`
-  - 1599 `capHold()`
-  - 1601 `cargoRoom()`
-  - 1603 `cargoMin(kg)`
-- **1604** the daily login bonus: each real calendar day you open the game adds a point to a bonus on the fish price; each day
-  - 1607 `streakState()`
-  - 1608 `streakPct()`
-  - 1609 `streakTouch()`
-- **1620** cold: effective temperature from air temperature and wind, plus wet from rain, snow and spray. Cold, wet hands fish worse;
-  - 1624 `effTemp(H)`
-  - 1625 `coldPen(H, hs)`
-- **1632** orders from buyers and customers: species, amount, quality, deadline and a price premium; reputation builds with each buyer
-  - 1647 `gradeOk(g, q)`
-  - 1648 `ordState()`
-  - 1651 `custNear(c)`
-  - 1656 `repOf(id)`
-  - 1658 `bkOrderable(H)`
-  - 1660 `bkPlant(id)`
-  - 1661 `custSp(c)`
-  - 1662 `spCatchable(sp, H)`
-  - 1664 `ordersTick(H)`
+  - 852 `wshLand(port, H, acc, kgSp, codQ, krSp, coQ)`
+  - 861 `initStock()`
+  - 862 `stockHour(H)`
+  - 893 `depthFit(sp, d, k = 1)`
+  - 894 `depthFloor(sp, d, k = 1)`
+  - 895 `depthFactor(sp, d, k = 1)`
+  - 900 `depthF(p)`
+  - 906 `depthHas(p)`
+  - 915 `deepAt(p)`
+  - 920 `offDepth(p)`
+  - 923 `tileDepth(p, d)`
+  - 930 `depthWater(p)`
+  - 942 `depthAt(p)`
+  - 943 `depthModel(p)`
+  - 944 `grade(f)`
+- **945** How the catch keeps (D3 of the operations plan, Jonas 23.10.2026, svar 15a: calibrated against the sources)
+  - 955 `keepDay(f)`
+  - 956 `keepF(day)`
+  - 959 `keepK(x, rrs)`
+  - 961 `keepHours(f, f2, k)`
+  - 963 `supplyFactor(H)`
+  - 970 `weekOfH(H)`
+  - 971 `weekDev(sp, H)`
+  - 977 `marketPrice(sp, H, fz)`
+  - 979 `clsPrice(port, sp, c, H, hook, fz)`
+  - 985 `price(port, sp, H)`
+  - 987 `avgPrice(sp, H, days)`
+- **988** quotas north of 62° N: the regulation and the year's figures are in 03d-quota.js
+  - 989 `doyH(H)`
+  - 990 `yearH(H)`
+  - 991 `quotaState()`
+  - 1011 `licValue(l, H)`
+- **1028** the books (Økonomi 2, Ø1, 27.10.2026, docs/planer/okonomi/02-design.md)
+  - 1050 `bookMigrate()`
+  - 1058 `bookAll(parts, no, en, vid)`
+  - 1072 `bookResult(y)`
+- **1074** the bank's accounts (Økonomi 2, Ø3, 27.10.2026; Jonas: «Automatisk skatteavsetning, rente på sparekonto, kassakreditt med
+  - 1087 `bankS()`
+  - 1098 `bankMove(k, kr0, no, en)`
+  - 1101 `bankAfterIncome(inKr)`
+  - 1109 `taxPay(kr0, no, en)`
+  - 1112 `bankRelease()`
+  - 1116 `bankDay(H)`
+  - 1150 `taxOf(P, form, days, skj = 0, carry = 0)`
+  - 1160 `saldoOf(v)`
+  - 1169 `companyWorth()`
+  - 1187 `skjOf(frac, ri = 1)`
+  - 1191 `txInit(H, adv)`
+  - 1193 `yearFrac(H)`
+  - 1195 `txProfit(H)`
+  - 1198 `txNow(H = S.t / 60)`
+  - 1204 `taxOwed(H = S.t / 60)`
+  - 1209 `enkAdv(H)`
+  - 1215 `taxPlan(H = S.t / 60)`
+  - 1228 `asBase(y)`
+  - 1232 `txClose(H)`
+  - 1248 `taxDayMark(H)`
+  - 1254 `taxFix(H)`
+  - 1271 `taxTick(H)`
+  - 1309 `foundAS()`
+  - 1322 `mvaCheck(total)`
+  - 1331 `trekkOf(total, len)`
+  - 1336 `fmInit()`
+  - 1338 `fmLand(total)`
+  - 1352 `saveWorth(o)`
+  - 1359 `takeLoan(amount, months, k)`
+  - 1363 `payDown(x)`
+  - 1369 `deal(price, ti, inn)`
+  - 1379 `finance(x, months)`
+- **1382** an admin's correction: a vessel bought by trade-in, taken back (26.11.2026, Jonas: «Gi han tilbake båten og pengene som om kjøpet
+  - 1393 `undoBuyKr(to, from)`
+- **1405** an admin's correction after a save was written in from outside the game (30.11.2026; Jonas, about an account that wrote
+  - 1412 `resetWhy(d)`
+  - 1417 `resetApply(d)`
+  - 1439 `undoBuyWhy(d)`
+  - 1453 `undoBuyApply(d)`
+  - 1486 `lenGroup()`
+  - 1487 `codLimits(H)`
+  - 1492 `codOpen(H)`
+  - 1493 `codLimitNow(H)`
+- **1494** haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub.
+  - 1530 `haillBoost()`
+  - 1531 `haillLeft()`
+  - 1532 `haillStage()`
+  - 1534 `haillF()`
+  - 1535 `luck(sp)`
+  - 1539 `haillCap()`
+  - 1548 `haillInit()`
+  - 1556 `haillFromSrv(loc, srv, wait)`
+  - 1563 `srvToT(m, srvNow, t, world)`
+  - 1564 `tToSrv(m, srvNow, t, world)`
+  - 1567 `boostSrv(list, stack, now)`
+  - 1569 `haillMirror(list, used)`
+  - 1573 `haillStock(inv, srv, used)`
+  - 1578 `giveHaill(type, how, id)`
+  - 1583 `useHaill(type)`
+  - 1597 `pubEvening(H)`
+  - 1598 `pubOpen(H)`
+  - 1601 `capHold()`
+  - 1603 `cargoRoom()`
+  - 1605 `cargoMin(kg)`
+- **1606** the daily login bonus: each real calendar day you open the game adds a point to a bonus on the fish price; each day
+  - 1609 `streakState()`
+  - 1610 `streakPct()`
+  - 1611 `streakTouch()`
+- **1622** cold: effective temperature from air temperature and wind, plus wet from rain, snow and spray. Cold, wet hands fish worse;
+  - 1626 `effTemp(H)`
+  - 1627 `coldPen(H, hs)`
+- **1634** orders from buyers and customers: species, amount, quality, deadline and a price premium; reputation builds with each buyer
+  - 1649 `gradeOk(g, q)`
+  - 1650 `ordState()`
+  - 1653 `custNear(c)`
+  - 1658 `repOf(id)`
+  - 1660 `bkOrderable(H)`
+  - 1662 `bkPlant(id)`
+  - 1663 `custSp(c)`
+  - 1664 `spCatchable(sp, H)`
+  - 1666 `ordersTick(H)`
 
 ## `src/js/core/03b-sea.js` (313 linjer)
 
@@ -2171,7 +2171,7 @@ the snow crab aboard: the factory for the clusters and the live crab in the tank
 - **115** the trip of a snow crab vessel (tripLeft, 04-crew.js): the bait for the pots at the trip's pace (a pot baited at each setting, half
   - 118 `snoTrip(R, b, d)`
 
-## `src/js/core/09k-market.js` (374 linjer)
+## `src/js/core/09k-market.js` (376 linjer)
 
 Kystmegleren: boat sales between players (B1–B8 in docs/planer/etter-tonys-test.md; Jonas 07.11.2026, V4 A, V5 A, V6 A)
 
@@ -2184,34 +2184,34 @@ Kystmegleren: boat sales between players (B1–B8 in docs/planer/etter-tonys-tes
   - 44 `mbValue(v)`
   - 45 `mbOpsOn(v)`
   - 48 `mbWhy(v)`
-  - 63 `mbPack(v, yard)`
-  - 73 `mbCond(P)`
-  - 76 `mbUnpack(P, port)`
-  - 94 `mbLock(v, r, o, yard)`
-- **100** KM4 (docs/planer/kvotemarkedet.md kap. 4.4; Jonas 07.11.2026, V2 A: the seller chooses whether the right follows the boat, taking
-  - 110 `mbMoveWhy(src, to, H)`
-  - 126 `mbMoveLen(src, to, H)`
-  - 136 `mbMove(src, to, H)`
-  - 170 `mbBuyWhy(L, kr0)`
-  - 179 `mbWishHits(list)`
-- **181** the quick sale (B4): to the broker for 90 % of her value, at once, from anywhere she lies in port; the loans are paid first
-  - 182 `mbQuickWhy(v)`
-  - 186 `mbDrop(v)`
-  - 194 `mbQuickSell(vid)`
-- **204** the quota market in the save (KM3 of docs/planer/kvotemarkedet.md; the goods and the rules are core/03i-kvotemarked.js, the server
-  - 208 `kmState()`
-  - 213 `kmKey(src)`
-  - 219 `kmSrcOf(key, item)`
-  - 229 `kmPutWhy(src, H)`
-  - 241 `kmLock(src, r, o, key)`
-  - 248 `kmUnlock(key, lid)`
-  - 258 `mbKm(r, d, k, M)`
-- **302** the ledger (broker_pending): every krone bound, given back or paid, every boat handed over, applied once (S.mkt.mb.done keeps
-  - 306 `mbApply(rows)`
-- **354** delivery (10.2b «Få henne levert»): a skipper from the yard sails a boat of yours that nobody is aboard to the port you choose, for
-  - 358 `mktDelWhy(v, to)`
-  - 359 `mktDeliver(vid, to)`
-  - 365 `mktHour(H)`
+  - 65 `mbPack(v, yard)`
+  - 75 `mbCond(P)`
+  - 78 `mbUnpack(P, port)`
+  - 96 `mbLock(v, r, o, yard)`
+- **102** KM4 (docs/planer/kvotemarkedet.md kap. 4.4; Jonas 07.11.2026, V2 A: the seller chooses whether the right follows the boat, taking
+  - 112 `mbMoveWhy(src, to, H)`
+  - 128 `mbMoveLen(src, to, H)`
+  - 138 `mbMove(src, to, H)`
+  - 172 `mbBuyWhy(L, kr0)`
+  - 181 `mbWishHits(list)`
+- **183** the quick sale (B4): to the broker for 90 % of her value, at once, from anywhere she lies in port; the loans are paid first
+  - 184 `mbQuickWhy(v)`
+  - 188 `mbDrop(v)`
+  - 196 `mbQuickSell(vid)`
+- **206** the quota market in the save (KM3 of docs/planer/kvotemarkedet.md; the goods and the rules are core/03i-kvotemarked.js, the server
+  - 210 `kmState()`
+  - 215 `kmKey(src)`
+  - 221 `kmSrcOf(key, item)`
+  - 231 `kmPutWhy(src, H)`
+  - 243 `kmLock(src, r, o, key)`
+  - 250 `kmUnlock(key, lid)`
+  - 260 `mbKm(r, d, k, M)`
+- **304** the ledger (broker_pending): every krone bound, given back or paid, every boat handed over, applied once (S.mkt.mb.done keeps
+  - 308 `mbApply(rows)`
+- **356** delivery (10.2b «Få henne levert»): a skipper from the yard sails a boat of yours that nobody is aboard to the port you choose, for
+  - 360 `mktDelWhy(v, to)`
+  - 361 `mktDeliver(vid, to)`
+  - 367 `mktHour(H)`
 
 ## `src/js/core/09l-sponsor.js` (72 linjer)
 
@@ -4295,7 +4295,7 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (822 linjer)
+## `src/js/ui/10x-lag.js` (832 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 

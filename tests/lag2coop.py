@@ -90,7 +90,8 @@ async def main():
         await pg.set_viewport_size({'width': 800, 'height': 1280}); await ev("PHONE.render()"); await pg.wait_for_timeout(200)
 
         # the landing: of a tonne of cod, 500 kg are beyond her own quota: half their value is the owner's. Then the server's count, and the end
-        r = await ev("""(async () => { const R = {}, lt0 = S.t, c0 = S.cash; S.hold = [{sp:'torsk', kg:1000, fresh:90, bled:true, iced:true, c:1, g:'A'}]; sell(); const ls = S.lastSale || {};
+        r = await ev("""(async () => { const R = {}, lt0 = S.t, c0 = S.cash, rec0 = WSH.rec; WSH.rec = true; const n0 = wq().l.length; S.hold = [{sp:'torsk', kg:1000, fresh:90, bled:true, iced:true, c:1, g:'A'}]; sell(); const ls = S.lastSale || {};
+          R.sent = wq().l.slice(n0).map(e => e.items.filter(x => x.sp === 'torsk').map(x => [x.kg, x.kgq]))[0]; WSH.rec = rec0;
           const cod = (ls.lines || []).filter(x => x.sp === 'torsk').reduce((a, x) => a + x.sum, 0), kg = (ls.lines || []).filter(x => x.sp === 'torsk').reduce((a, x) => a + x.kg, 0);
           R.coopKr = ls.coopKr; R.want = Math.round(0.5 * 500 * cod / Math.max(1, kg)); R.kg = kg;
           R.log = /får .* for torsken på kvoten sin \\(kvotesamarbeid, halve verdien\\)/.test(S.log.filter(e => e.t >= lt0).map(e => e.no).join(' '));
@@ -103,7 +104,7 @@ async def main():
                    msg:S.msgs.slice(m0).filter(m => m.from === 'Fiskarlag').length, card:/er avsluttet\\. Du fisket 500 kg torsk på kvoten/.test(__card()), noBtn:!document.querySelector('[data-pa="lgCoOffer"]') && !document.querySelector('[data-pa="lgCoEnd"]')};
           await __sync(); R.endOnce = S.msgs.slice(m0).filter(m => m.from === 'Fiskarlag').length;
           return R; })()""")
-        print(ok(r['coopKr'] == r['want'] and r['want'] > 0 and r['kg'] == 1000 and r['log'] and r['used']), 'of a tonne of cod landed with 500 kg left of her own quota, half the value of the other 500 kg is the owner\'s; the log says so, and the card shows the server\'s count', [r['coopKr'], r['want'], r['kg'], r['log'], r['used']])
+        print(ok(r['coopKr'] == r['want'] and r['want'] > 0 and r['kg'] == 1000 and r['log'] and r['used'] and r['sent'] == [[1000, 500]]), 'of a tonne of cod landed with 500 kg left of her own quota, half the value of the other 500 kg is the owner\'s; the landing tells the server the 500 kg, the log says so, and the card shows the server\'s count', [r['coopKr'], r['want'], r['kg'], r['log'], r['used'], r['sent']])
         print(ok(r['kvote'] and r['kvH'] >= 48 and r['back']), 'the Kvote app has the cooperation, the owner\'s share and the source, and one tap opens the card in the Fiskarlag app', [r['kvote'], r['kvH'], r['back']])
         print(ok(r['endArm'] and r['endNot'] == 0 and r['end'] == {'call': {'p_id': 5}, 'end': True, 'kg': 500, 'crew': 0, 'why': 'have', 'quota': r['end']['quota'], 'msg': 1, 'card': True, 'noBtn': True} and abs(r['end']['quota'] - 500) <= 1 and r['endOnce'] == 1),
               'she ends it with two taps: the owner goes ashore, the 500 kg fished stay on her quota and the rest is gone, one message says so, and her right cannot enter a new one this year', r['end'])
@@ -112,6 +113,7 @@ async def main():
         r = await ev("""(async () => { const R = {}; S.lic = __lic('h9'); __fresh(); __DB.mine = []; __DB.offers = []; __calls.length = 0; const own = licQ(S.lic).torsk; R.own = own; quotaState().torsk = 2000;
           await __sync(); R.none = /Ingen i laget tilbyr kvoten sin nå/.test(__card());
           S.hold = [{sp:'sei', kg:40, fresh:90, bled:true, iced:true, c:1, g:'A'}]; PHONE.render(); await __w(80); R.hold = document.querySelector('[data-pa="lgCoOffer"]').disabled && /Lever fangsten om bord først/.test(__card()); S.hold = [];
+          const sets0 = S.sets; S.sets = [{id:'sx', vid:S.cur}]; PHONE.render(); await __w(80); R.gear = document.querySelector('[data-pa="lgCoOffer"]').disabled && /Ta inn redskapen som står i sjøen først/.test(__card()); S.sets = sets0;
           PHONE.render(); await __w(80); __tap('[data-pa="lgCoOffer"]'); await __w(120); R.arm = /Trykk igjen for å tilby/.test(__card()) && /blir liggende til kai/.test(__card()); R.notYet = __fn('lag2_coop_offer').length;
           S.plan = {x:1}; __tap('[data-pa="lgCoOffer"]'); await __w(700); await __sync();
           R.call = __fn('lag2_coop_offer')[0]; R.lent = S.lic.lent ? {y:S.lic.lent.y === __DB.y, srv:S.lic.lent.srv, q:S.lic.lent.q, taken:!!S.lic.lent.taken} : null; R.plan = S.plan; R.quota = licQ(S.lic).torsk;
@@ -119,8 +121,8 @@ async def main():
           R.km = kmWhy({v:S.fleet.find(v => v.id === S.cur), kind:'right'}); R.card = /Du har tilbudt laget torskekvoten din for i år/.test(__card()) && /Ingen har tatt den ennå/.test(__card()) && /ligger til kai så lenge det varer/.test(__card());
           __tap('[data-pa="lgCoEnd"]'); await __w(120); __tap('[data-pa="lgCoEnd"]'); await __w(700); await __sync(); R.back = [S.lic.lent, coopWhy(S.lic, __DB.y), licQ(S.lic).torsk === own, !!document.querySelector('[data-pa="lgCoOffer"]')];
           return R; })()""")
-        print(ok(r['none'] and r['hold'] and r['arm'] and r['notYet'] == 0 and r['call'] == {'p_hj': 'h9', 'p_y': P['y'], 'p_q': r['own']} and r['lent'] == {'y': True, 'srv': 6, 'q': r['own'] - 2000, 'taken': False} and r['plan'] is None and r['quota'] == 2000),
-              'the owner offers her quota with two taps (not with catch aboard): the year\'s quota goes to the server, which takes off what she has landed; what is left to her is what she has landed, and her plan is off', {k: r[k] for k in ('call', 'lent', 'plan', 'quota', 'own')})
+        print(ok(r['none'] and r['hold'] and r['gear'] and r['arm'] and r['notYet'] == 0 and r['call'] == {'p_hj': 'h9', 'p_y': P['y'], 'p_q': r['own']} and r['lent'] == {'y': True, 'srv': 6, 'q': r['own'] - 2000, 'taken': False} and r['plan'] is None and r['quota'] == 2000),
+              'the owner offers her quota with two taps (not with catch aboard or gear in the sea): the year\'s quota goes to the server, which takes off what she has landed; what is left to her is what she has landed, and her plan is off', {k: r[k] for k in ('call', 'lent', 'plan', 'quota', 'own')})
         print(ok(r['depart'] is False and r['departLog'] and r['km'] == 'coop' and r['card'] and r['back'] == [None, None, True, True]),
               'while it is offered her boat does not go out and the right cannot be sold; she takes the offer back with two taps, and the year is not used', {k: r[k] for k in ('depart', 'departLog', 'km', 'card', 'back')})
 

@@ -651,7 +651,9 @@ const LAG2 = (() => {
   }
   function coClaim(D){
     const due = D && D.due; if (!due || !(due.n > 0) || CO.claiming || !cloudOn()) return;
-    const st = S.lgCo || (S.lgCo = {upto:0}), after = +st.upto || 0;
+    // (the last row booked is this account's: a save that came from another account starts from none)
+    const me = String(CLOUD.user && CLOUD.user.id || ''); if (!S.lgCo || (S.lgCo.u && S.lgCo.u !== me)) S.lgCo = {upto:0}; S.lgCo.u = me;
+    const st = S.lgCo, after = +st.upto || 0;
     if (due.upto <= after){ cloudRpc('lag2_coop_done', {p_upto:after}).catch(() => {}); return; }   // (booked, but the server was not told: said now)
     CO.claiming = true;
     cloudRpc('lag2_coop_claim', {p_after:after}).then(r => {
@@ -670,6 +672,14 @@ const LAG2 = (() => {
     if (w) return L(...COOP_WHY[w]);
     if (!b || b.status !== 'port') return L('Båten må ligge i havn.', 'The boat must lie in port.');
     if (b.sale) return L('Båten ligger til salgs.', 'The boat is for sale.');
+    return null;
+  }
+  // what stands in the way of offering the quota now, beside coNow (a text pair), or null: the boat will lie in port, so the catch is
+  // landed, the gear is aboard and her plan is off first
+  function coHold(){
+    if ((S.hold || []).some(x => x.kg > 0.5)) return ['Lever fangsten om bord først.', 'Land the catch aboard first.'];
+    if ((S.sets || []).some(s => s.vid === S.cur && !s.lost)) return ['Ta inn redskapen som står i sjøen først: båten blir liggende til kai.', 'Take in the gear in the sea first: the boat will lie in port.'];
+    try { const o = typeof plan2Ops === 'function' ? plan2Ops() : null; if (o && o.on) return ['Slå av driftsplanen hennes først.', 'Turn her plan off first.']; } catch (e){}
     return null;
   }
   const coSrc = () => '<p class="ph-note lg-soon">' + L('Kilde: forskrift om regulering av fisket etter torsk, hyse og sei nord for 62° N i 2026, § 31 (' + COOP.law.replace(' § 31', '') + ').', 'Source: the regulation of the fishery for cod, haddock and saithe north of 62° N in 2026, § 31 (' + COOP.law.replace(' § 31', '') + ').') + '</p>';
@@ -699,9 +709,9 @@ const LAG2 = (() => {
         h.push('<div class="fr-row lg-ivr"><span><b>' + esc(coNm(o.user)) + '</b> · ' + coTonn(o.q) + ' ' + L('torsk', 'cod') + ' · ' + esc(HJ[o.hj] ? HJ[o.hj].hl : '') + '</span><span>' + btn('lgCoTake', a ? L('Trykk igjen', 'Tap again') : L('Fisk kvoten', 'Fish the quota'), a ? 'p' : '', ' data-id="' + (+o.id) + '"' + (why ? ' disabled' : '')) + '</span></div>'); }
       if (!offers.length) h.push('<p class="ph-note">' + (D ? L('Ingen i laget tilbyr kvoten sin nå.', 'Nobody in the club offers their quota now.') : L('Henter …', 'Loading …')) + '</p>');
       if (why) h.push('<p class="ph-note"><b>' + why + '</b></p>');
-      else { const q = coopLend(S.lic, S.t / 60, quotaState().torsk), a = armed('coOffer'), hold = (S.hold || []).some(x => x.kg > 0.5);
+      else { const q = coopLend(S.lic, S.t / 60, quotaState().torsk), a = armed('coOffer'), hold = coHold();
         h.push('<div class="ph-btncol">' + btn('lgCoOffer', a ? L('Trykk igjen for å tilby ' + coTonn(q), 'Tap again to offer ' + coTonn(q)) : L('Tilby torskekvoten min til laget', 'Offer my cod quota to the club'), a ? 'p' : 'alt', q < COOP.min || hold ? ' disabled' : '') + '</div>' +
-          (hold ? '<p class="ph-note">' + L('Lever fangsten om bord først.', 'Land the catch aboard first.') + '</p>' : q < COOP.min ? '<p class="ph-note">' + L('Du har under 500 kg igjen av torskekvoten: det er ingenting å tilby.', 'You have under 500 kg left of the cod quota: there is nothing to offer.') + '</p>'
+          (hold ? '<p class="ph-note">' + L(...hold) + '</p>' : q < COOP.min ? '<p class="ph-note">' + L('Du har under 500 kg igjen av torskekvoten: det er ingenting å tilby.', 'You have under 500 kg left of the cod quota: there is nothing to offer.') + '</p>'
             : a ? '<p class="ph-note">' + L('«' + S.boatName + '» blir liggende til kai til du trekker tilbudet eller samarbeidet er over. Hjemmelen kan bare være i ett samarbeid i år.', 'The «' + S.boatName + '» will lie in port until you take the offer back or the cooperation is over. The right can be in only one cooperation this year.') + '</p>' : '')); }
     }
     h.push(coSrc() + '</div>');
@@ -711,7 +721,7 @@ const LAG2 = (() => {
     empty:['Det er under 500 kg igjen å tilby.', 'There is under 500 kg left to offer.'], taken:['Et annet medlem tok kvoten først.', 'Another member took the quota first.'], gone:['Tilbudet er trukket tilbake.', 'The offer has been taken back.'], bad:['Det gikk ikke. Prøv igjen.', 'That did not work. Try again.']};
   const coSay = r => toast(CO_WHY[r] ? L(...CO_WHY[r]) : why(r));
   function coOffer(){
-    if (coNow() || (S.hold || []).some(x => x.kg > 0.5)) return; const y = coY(), l = S.lic, H = S.t / 60, full = licQ({...l, coop:null, lent:null}, H).torsk, q = coopLend(l, H, quotaState().torsk);
+    if (coNow() || coHold()) return; const y = coY(), l = S.lic, H = S.t / 60, full = licQ({...l, coop:null, lent:null}, H).torsk, q = coopLend(l, H, quotaState().torsk);
     rpc('lag2_coop_offer', {p_hj:l.id, p_y:y, p_q:Math.round(full)}, r => {
       if (r !== 'ok'){ if (r === 'grp' && typeof cloudSaveSoon === 'function') cloudSaveSoon(true); coSay(r); return; }
       l.lent = {y, srv:null, q:Math.round(q), used:0, name:''}; S.lgCoOn = 1; if (S.plan) S.plan = null; ev('lag2_coop_offer', {kg:Math.round(q)});
