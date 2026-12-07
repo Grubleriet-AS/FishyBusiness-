@@ -132,6 +132,10 @@ function plan2Pause(o){
   if (atSea && !b.anch){ const sp = anchorSpot(b.pos); if (sp.ok) dropAnchor(true); if (!b.anch) drift = sp.ok ? 'nomap' : sp.why; }
   o.paused = {t:S.t, sea:atSea, cut:sea, drift};
 }
+// «Slett driftsplanen» (ui/05d-plan2.js), also while the plan is on (06.12.2026; before, the button did nothing then): the trip she is
+// on for the plan ends where she is, as Pause ends it (anchored where it can; the gear in the sea stays), and the plan is gone. True when
+// a trip was cut. Nothing of the trip is left as a route of your own, which would hold the next plan («Venter: du har tatt over båten»)
+function plan2Delete(o){ const hm = o.home, cut = !!(S.plan && S.plan.ops); if (cut) plan2Pause(o); S.ops = null; if (isBerth(hm)) havnFree(hm); return cut; }
 // Start: a plan paused at sea (or started there) lays the day from where she lies, after the rest if the day's work is spent (plan2Spent);
 // an anchor Pause dropped comes up when she goes (depart weighs it), so she lies at anchor through that rest instead of drifting
 function plan2Start(o){
@@ -139,7 +143,20 @@ function plan2Start(o){
   o.on = true; o.stop = null; o.held = null; o.hold = 0; o.paused = null; if (o.t0 == null) o.t0 = S.t;
   o.run = sea ? {day:null, i:0, trip:null, wait:null, replan:true, dayN:(o.run && o.run.dayN) || 0} : null;
 }
-function plan2Resume(o){ o.held = null; o.hold = 0; if (o.run){ o.run.wait = null; o.run.trip = null; o.run.replan = true; } }
+// «Gi båten tilbake til planen»: what you have in hand ends where she is, as «Stopp båten» ends it (your own route, the helm), and so does
+// a jigging by hand; a set or a haul in hand is finished first, and the plan's own trips (her way to shelter too) and a tow are left alone.
+// A route of yours she cannot leave this minute (casting off, the engine stopped) stands, and the page says so (drTook after the call). The day is laid again from
+// where she lies. Before 06.12.2026 only the plan's side was let go: on your own route or at the helm the plan was held again the same
+// minute, and with you jigging by hand it was neither held nor going for the hours the jigging had left, «på» all the while and the boat
+// drifting where she lay (tilbakemelding #624 and #708, and the same player on Discord 05.12.2026)
+function plan2HandJig(){ const b = S.boat; return b.status === 'fishing' && !b.gop && !(S.plan && S.plan.ops); }
+function plan2Resume(o){
+  const b = S.boat;
+  if (plan2HandJig()){ S.plan = null; endFishing('move'); }
+  else if (b.status === 'sailing' && !b.tow && !S.shelter && ((S.plan && !S.plan.ops) || (typeof helmOn === 'function' && helmOn()))){
+    S.plan = null; if (typeof helmOff === 'function') helmOff(); b.status = 'idle'; b.v = 0; }
+  o.held = null; o.hold = 0; if (o.run){ o.run.wait = null; o.run.trip = null; o.run.replan = true; }
+}
 // who sails her: null when she can go; {wait} when she waits; else what is missing. The watch asleep in the bunks counts as aboard
 function plan2CrewWhy(o, work){
   // nets need two aboard (GEAR.garn.crewMin, 10-gear.js): you alone, the plan waits rather than go out and not haul (Ø12 D); only while
@@ -473,7 +490,9 @@ function plan2Go(o, H, i0){
       if (hours == null && here.port && isRorbu(here.port) && spendable() < RORBU.kr){ plan2Wait(o, 'energy', 'Du har ' + Math.round(S.energy) + ' % energi og trenger ' + Math.round(need) + ' % til dagen, men ikke ' + kr(RORBU.kr) + ' til en natt på rorbua. Planen venter til du har pengene.', 'You have ' + Math.round(S.energy) + ' % energy and need ' + Math.round(need) + ' % for the day, but not ' + kr(RORBU.kr) + ' for a night at the rorbu. The plan waits until you have the money.', H + 1); return; }
       if (hours == null){ plan2Wait(o, 'energy', 'Du har ' + Math.round(S.energy) + ' % energi og trenger ' + Math.round(need) + ' % til dagen. Hvil i naustet, på en rorbu eller i køya først.', 'You have ' + Math.round(S.energy) + ' % energy and need ' + Math.round(need) + ' % for the day. Rest in the boathouse, at a rorbu or in the bunk first.', H + 1); return; }
       const at = H + hours; plan2Wait(o, 'energy', 'Du må hvile til kl. ' + driftClock(driftHod(at)) + ' før dagen kan begynne (' + Math.round(S.energy) + ' % energi, dagen trenger ' + Math.round(need) + ' %).', 'You must rest until ' + driftClock(driftHod(at)) + ' before the day can begin (' + Math.round(S.energy) + ' % energy, the day needs ' + Math.round(need) + ' %).', at); return; } }
-  if (rigOf() !== o.rig){ const why = rigSet(o.rig); if (why){ plan2Stop(o, 'rig', 'kan ikke rigge om til ' + rigName(o.rig).toLowerCase() + ': ' + why[0], 'cannot re-rig for ' + rigName(o.rig).toLowerCase() + ': ' + why[0], 'rig'); return; } }
+  // (a jig plan needs no rig: the jig is worked on any rig, with nets, lines or pots in the sea too (05-vessels.js), so it goes on rigged
+  // as she is when she cannot re-rig; it stopped for good with nets in the sea, #627)
+  if (rigOf() !== o.rig){ const why = rigSet(o.rig); if (why && RIGS[o.rig] && RIGS[o.rig].kind){ plan2Stop(o, 'rig', 'kan ikke rigge om til ' + rigName(o.rig).toLowerCase() + ': ' + why[0], 'cannot re-rig for ' + rigName(o.rig).toLowerCase() + ': ' + why[0], 'rig'); return; } }
   const T = plan2Trip(o, D, i0);
   if (!T){ r.i = D.steps.length; return plan2Boundary(o, H); }
   if (T.need){ plan2Wait(o, 'route', 'Finner veien …', 'Finding the way …', H + 10 / 60); drFetch(o, T.need); return; }
