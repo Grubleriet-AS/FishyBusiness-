@@ -316,7 +316,7 @@ const RM_WHY = {
   'mb.open':{t:['Rederiet kan bare ha én båt på felleskvoten for småbåter (åpen gruppe).', 'The company can only have one boat on the small boats\' shared quota (the open group).'], fix:['Kjøp en båt med kvoterett, eller selg båten din først.', 'Buy a boat with a quota right, or sell your boat first.'], law:'Deltakerforskriften (J-30-2026)'}};
 // mbMoveWhy and mbBuyWhy share the quota market's words where they mean the same
 for (const k of ['gone', 'none', 'hav', 'listed', 'sea', 'busy', 'coop', 'drift', 'two', 'short', 'boat', 'type', 'haslic', 'len', 'hold', 'ops']) RM_WHY['mv.' + k] = RM_WHY['km.' + k];
-for (const k of ['listed', 'type', 'sea', 'busy', 'hold', 'ops', 'many']) RM_WHY['mb.' + k] = RM_WHY['km.' + k];
+for (const k of ['listed', 'type', 'sea', 'busy', 'hold', 'ops', 'many', 'coop']) RM_WHY['mb.' + k] = RM_WHY['km.' + k];   // (coop: the passive boat of a quota cooperation, mbWhy)
 RM_WHY['mb.order'] = RM_WHY['mv.order'];
 for (const k of ['gone', 'own']) RM_WHY['mb.' + k] = RM_WHY['km.' + k];
 RM_WHY['mb.bladb'] = RM_WHY['km.bladb'] = RM_WHY.bladb; RM_WHY['mb.cash'] = RM_WHY['km.cash'] = RM_WHY.cash;

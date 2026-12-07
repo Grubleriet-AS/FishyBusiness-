@@ -746,6 +746,9 @@ function renderDyn(){
     const pl = n.player, fr = pl && typeof FRIENDS !== 'undefined' && FRIENDS.is(String(n.id).slice(1)), cls = pl ? 'ais player' + (fr ? ' friend' : '') : n.rs ? 'ais rs' : n.fleet || n.coast ? 'ais fish' : 'ais pass', sel = AISSEL === n.id ? ' sel' : '', moored = n.st === 'port' || (!n.fleet && !n.coast && n.v === 0);
     const sw = (sel ? 2.4 : pl ? 1.6 : 1.1) * u;
     if (pl) g.push('<circle cx="' + n.p.x + '" cy="' + n.p.y + '" r="' + ((moored ? 7 : 12) * u) + '" class="ais-halo' + (fr ? ' friend' : '') + '" stroke-width="' + (1.4 * u) + '"/>');
+    // (a boat of the player's own fiskarlag: a ring in the lag's colour outside the halo, Fiskarlag 2 FL2)
+    if (pl && typeof LAG2 !== 'undefined' && LAG2.is && LAG2.is(String(n.id).slice(1))) { const rr = (moored ? 12.5 : 18) * u;   // (a dark edge under it, so the lag's colour stands out on land, sea and the yellow halo alike)
+      g.push('<circle cx="' + n.p.x + '" cy="' + n.p.y + '" r="' + rr + '" class="ais-halo lagm0" stroke-width="' + (5.6 * u) + '"/><circle cx="' + n.p.x + '" cy="' + n.p.y + '" r="' + rr + '" class="ais-halo lagm" style="stroke:' + LAG2.col() + '" stroke-width="' + (3.4 * u) + '"/>'); }
     if (moored) g.push('<circle cx="' + n.p.x + '" cy="' + n.p.y + '" r="' + ((pl ? 4.4 : 3.2) * u) + '" class="' + cls + sel + ' moor" stroke-width="' + sw + '"/>');
     else { const k = (n.type === 'coastal' ? 10 : n.type === 'ferry' ? 8.5 : pl ? 8.2 : n.fleet || n.coast ? 5.2 + n.L * 0.13 : 6.5) * u, dg = (n.cog !== undefined ? n.cog : n.hd) * 180 / Math.PI;
       g.push('<g transform="translate(' + n.p.x + ' ' + n.p.y + ') rotate(' + dg.toFixed(1) + ')"><path d="M0,' + (-k * 1.25) + ' L' + (0.55 * k) + ',' + (k * 0.8) + ' L0,' + (k * 0.45) + ' L' + (-0.55 * k) + ',' + (k * 0.8) + ' Z" class="' + cls + sel + '" stroke-width="' + sw + '"/></g>'); }

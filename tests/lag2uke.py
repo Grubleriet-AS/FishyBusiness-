@@ -72,7 +72,7 @@ async def main():
         print(ok(r['card'] and r['bar'] == '43%' and r['marks'] == ['20%', '53%'] and r['steps'] == ['300*', '800', '1500']), 'the week\'s card on «Laget»: the lag\'s points on a bar with the three steps, the step reached, and what is missing to the next', [r['bar'], r['marks'], r['steps'], r['page'][:260]])
         print(ok(r['me'] and r['place'] and P['kr'][0] > 0 and P['kr'][1] > P['kr'][0]), 'the member\'s own points with her kilos and what gives 100 for her boat, the prize they give at the step reached and at the next, and the lag\'s place this week and its last week', [r['meTxt'], P])
         print(ok(r['msgs'] == 1 and r['once'] == 1), 'a step the lag has reached is said in a message, once', [r['msgs'], r['once']])
-        print(ok(r['tabs'] == ['Laget', 'Avtaler', 'Medlemmer (4)', 'Topplista'] and r['minH'] >= 48), 'four tabs, and everything to tap on «Laget» is at least 48 px', [r['tabs'], r['minH']])
+        print(ok(r['tabs'] == ['Laget', 'Kanal', 'Avtaler', 'Medlemmer (4)', 'Topplista'] and r['minH'] >= 48), 'five tabs, and everything to tap on «Laget» is at least 48 px', [r['tabs'], r['minH']])
         print(ok(r['line'] == ['Fiskarlaget Nordavind', '640 poeng denne uka, trinn 1 nådd, nr. 4 blant lagene']), 'the Sunday card\'s line of the lag', r['line'])
         await ev("document.getElementById('phView').scrollTop = 0"); await shot('lag2-uke-staaende.png')
         await pg.set_viewport_size({'width': 1280, 'height': 800}); await ev("PHONE.render()"); await pg.wait_for_timeout(250); await shot('lag2-uke-liggende.png')
@@ -101,7 +101,7 @@ async def main():
         # the prize to fetch: on «Laget», booked once under its own name; the second step brings a gift from the coast
         r = await ev("""(async () => { const R = {}, m0 = S.msgs.length;
           __DB.A.due = [{id:81, port:'', sp:'', w:47, pct:0, kr:9100, name:'Nordavind', step:2}]; await __sync();
-          R.tabs = [...document.querySelectorAll('.lg-tabs button')].map(b => b.textContent).slice(0, 2); const t = __txt();
+          R.tabs = [...document.querySelectorAll('.lg-tabs button')].map(b => b.textContent).slice(0, 3); const t = __txt();
           R.card = /Lagets uke: trinn 2 nådd/.test(t) && /Premien din for uka \\(Fiskarlaget Nordavind\\): etter båten din og poengene du ga laget\\./.test(t) && /Hent premien · 9\\s100 kr/.test(t) && t.indexOf('Lagets uke: trinn 2 nådd') < t.indexOf('medlemmer');
           R.said = S.msgs.slice(m0).filter(m => /Uka er omme, og laget nådde trinn 2\\. Premien din kan hentes i Fiskarlag-appen\\./.test(m.no)).length;
           __tap('[data-pa="lgTab"][data-t="avt"]'); await __w(200); R.notAvt = !document.querySelector('[data-pa="lgClaim"]'); __tap('[data-pa="lgTab"][data-t="lag"]'); await __w(150);
@@ -114,7 +114,7 @@ async def main():
           __DB.A.due = [{id:82, port:'', sp:'', w:46, pct:0, kr:2800, name:'Nordavind', step:1}]; await __sync(); const c1 = S.cash; __tap('[data-pa="lgClaim"]'); await __w(500);
           R.first = [S.cash - c1, !(S.ach && S.ach.g && S.ach.g['lagu82']) && !(S.ach && (S.ach.owe || []).some(o => o[0] === 'lagu82'))]; await __sync(); await __sync();
           return R; })()""")
-        print(ok(r['tabs'] == ['Laget · 1', 'Avtaler'] and r['card'] and r['said'] == 1 and r['notAvt']), 'a prize of the lag\'s week to fetch stands first on «Laget» (the tab counts it), not on «Avtaler», and is said once', [r['tabs'], r['card'], r['said'], r['notAvt']])
+        print(ok(r['tabs'] == ['Laget · 1', 'Kanal', 'Avtaler'] and r['card'] and r['said'] == 1 and r['notAvt']), 'a prize of the lag\'s week to fetch stands first on «Laget» (the tab counts it), not on «Avtaler», and is said once', [r['tabs'], r['card'], r['said'], r['notAvt']])
         print(ok(r['claim'] == [[{'p_id': 81}], [{'p_id': 81}]] and r['cash'] >= 9100 and len(r['led']) == 1 and r['led'][0][0] == 'Premie fra fiskarlagets uke' and r['gone']), 'the prize is booked once, as «Premie fra fiskarlagets uke»', [r['claim'], r['cash'], r['led']])
         print(ok(r['gift'] and r['paidMsg'] and r['first'][0] == 2800 and r['first'][1]), 'the second step brings a gift from the coast with the prize; the first step\'s prize has none', [r['giftTxt'], r['pm'], r['first']])
 

@@ -179,7 +179,7 @@ const isGuest = () => !!(CLOUD.on && CLOUD.guest);
 // last save as the page closes) is never held back. A 401 gets a fresh token and one more go; a second 401 is a failure like a 5xx, so a
 // lapsed sign-in does not go round every few seconds (1 400 such in a day before this).
 const RPC_BG = new Set(['save_beat', 'save_head', 'save_put4', 'pos_put', 'pos_world', 'pos_near', 'gear_put', 'gear_near', 'gear_near2', 'hails_get',
-  'tm_batch', 'tm_perf', 'tm_error', 'marks_get', 'friends_get', 'news_get', 'tow_open', 'top_list', 'broker_pending', 'world_get', 'bygde_top', 'km_week', 'push_claim', 'pk_state', 'pk_here', 'pk_pending']);   // (pk_*: the card table, Puben 2 P4)
+  'tm_batch', 'tm_perf', 'tm_error', 'marks_get', 'friends_get', 'news_get', 'tow_open', 'top_list', 'broker_pending', 'world_get', 'bygde_top', 'km_week', 'push_claim', 'pk_state', 'pk_here', 'pk_pending', 'lag2_get', 'lag2_of', 'lag2_avtale_get', 'lag2_mottak_top', 'lag2_top', 'lag2_chat_get', 'lag2_chat_n']);   // (pk_*: the card table, Puben 2 P4; lag2_*: what the Fiskarlag app fetches by itself)
 const RPC_SLOW = new Set(['save_put4', 'save_get', 'save_claim', 'guest_merge']);   // a whole game up or down: a slow line needs longer
 const RPC_ANON = new Set(['tm_error', 'tm_perf']);   // granted to anon too (the rest of the game's functions only to authenticated)
 const RPCB = new Map();   // fn -> {n: failures in a row, until: ms}
@@ -619,6 +619,8 @@ function saveSum(o){
   // kroner, core/03-simulation.js saveWorth. A summary without them is one the check cannot read: the kroner are not checked on it, and
   // from 6.12.2026 the account is out of the lists until a save has them again, 20261130120000_cheat_shared.sql)
   try { if (typeof saveWorth === 'function' && (o.fleet || []).length) Object.assign(m, saveWorth(o)); } catch (e){}
+  // (07.12.2026: the fleet's quota lengths, for the quota cooperation between members, 20261208010000_lag2_coop.sql: who can lend or take)
+  try { m.hj = (o.fleet || []).map(v => v.id === o.cur ? o.lic : v.lic).filter(l => l && l.id).map(l => String(l.id).slice(0, 8)).slice(0, 12); } catch (e){}
   // (01.12.2026: how far a new game has come in the opening, for the server's funnel, core/05-vessels.js openSum; Jonas «Tell fra lagringene»)
   try { const op = typeof openSum === 'function' ? openSum(o, typeof TSTEPS !== 'undefined' ? TSTEPS.map(s => s.id) : []) : null; if (op) m.op = op; } catch (e){}
   return m;
