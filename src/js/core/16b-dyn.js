@@ -498,7 +498,7 @@ function gearWatch(b){
   const nb = gearBuoyNear(b.pos), far = !!(nb && nb.d > GEARLIE.alarm);
   if (far && !b.gearFar && ['idle', 'adrift', 'fishing'].includes(b.status)){
     log('Båten har drevet ' + fmt1(nb.d / NM) + ' nm fra blåsa.', 'The boat has drifted ' + fmt1(nb.d / NM) + ' nm from the buoy.', 'nav');
-    if (hooks.onGearFar && !VTAG) hooks.onGearFar(nb);
+    if (hooks.onGearFar && vSeen()) hooks.onGearFar(nb);
   }
   b.gearFar = far;
 }

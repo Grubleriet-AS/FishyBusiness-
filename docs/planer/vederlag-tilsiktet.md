@@ -1,6 +1,6 @@
 # Vederlaget for inndratt fangst: bare når fangsten ikke var tilsiktet (plan 27.11.2026)
 
-Status: **plan, venter på klarsignal.** Ingenting er bygd.
+Status: **V1 bygd** (steg 161, 05.12.2026, Jonas' økt; PR til arbeidsgrenen som Jonas fletter, kjernen er `middels`). **V2 bygd** (steg 162, 05.12.2026, Jonas' økt; PR mot V1-grenen, flettes sammen med V1). V3 venter. Det som ble bygd, står i «Vederlaget bare for det som ikke var tilsiktet» i `docs/systemer/kvoter-og-regler.md`. To ting kom med i V1 som planen ikke hadde: kaia og lastelista regner beløpet riktig (ellers lovet de 20 % som ikke ble betalt), og makrell over kvoten gir ikke vederlag (§ 3 tredje ledd, funnet av kontrollen).
 
 ## Hva Jonas ba om
 

@@ -61,15 +61,16 @@ const SNOT = {h0:0.0064, rho0:100, tau:10, t0:4, tk:0.2, soft:4, still:20};
 function snoDayF(x, H, rho, T, flow){ const age = Math.max(0, H - x.hr) / 24, sf = x.kg > 0 ? (x.sk || 0) / x.kg : 0;
   return SNOT.h0 * (1 + age / SNOT.tau) * Math.max(0.1, rho / SNOT.rho0) * Math.exp(SNOT.tk * Math.max(0, T - SNOT.t0)) * (1 + (SNOT.soft - 1) * sf) * (flow ? 1 : SNOT.still); }
 // the round lot of dead crab for the freezer this hour (frozen by the deck's freezing, not split: rund)
-function snoDeadLot(hr){ let y = S.hold.find(h => h.sp === 'snokrabbe' && h.rund && !h.frozen && h.hr === hr);
-  if (!y){ y = {sp:'snokrabbe', cls:2, kg:0, n:0, bled:true, iced:false, hr, fresh:100, gut:true, hook:false, rund:true}; S.hold.push(y); } return y; }
+// (ti: the crab was taken on purpose over the quota, steg 161; it stays so when it dies)
+function snoDeadLot(hr, ti){ ti = !!ti; let y = S.hold.find(h => h.sp === 'snokrabbe' && h.rund && !h.frozen && h.hr === hr && !!h.ti === ti);
+  if (!y){ y = {sp:'snokrabbe', cls:2, kg:0, n:0, bled:true, iced:false, hr, fresh:100, gut:true, hook:false, rund:true}; if (ti) y.ti = 1; S.hold.push(y); } return y; }
 // an hour in the tanks (vesselStep, at the full hour): the dead crab out of each lot and into the freezer, round
 function snoTankHour(H){
   if (!snoTanks()) return 0; const T = S.hold.filter(x => x.tank && x.kg > 0); if (!T.length) return 0;
   const b = S.boat, rho = tankLoad() / Math.max(1, BOAT.tank.m3), Tw = seaTemp(H, b.pos), flow = b.fuel > 0, hr = Math.floor(H); let dead = 0;
   for (const x of T){ const f = Math.min(1, snoDayF(x, H, rho, Tw, flow) / 24), kg = x.kg * f, n = (x.n || 0) * f; if (kg <= 1e-6) continue;
     x.kg -= kg; x.n = (x.n || 0) - n; if (x.sk) x.sk = Math.max(0, x.sk - kg * Math.min(1, SNOT.soft * x.sk / Math.max(1e-9, x.kg + kg)));
-    const y = snoDeadLot(hr); y.kg += kg; y.n += n; dead += kg; if (x.kg < 0.01) S.hold.splice(S.hold.indexOf(x), 1); }
+    const y = snoDeadLot(hr, x.ti); y.kg += kg; y.n += n; dead += kg; if (x.kg < 0.01) S.hold.splice(S.hold.indexOf(x), 1); }
   const tr = tripOf(b); tr.tankDead = (tr.tankDead || 0) + dead; return dead;
 }
 // ---- the stowing of a crab the sorting kept (landSno, 10d-snokrabbe.js): the dead to the freezer round, a live trip's crab into the
