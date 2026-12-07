@@ -1,11 +1,17 @@
 # Fiskarlag 2: den sosiale planen (plan 07.12.2026)
 
-Status: **plan, ingenting bygd. Venter på valgene V1–V7 og «kjør på».**
+Status: **plan, ingenting bygd. Endret 07.12.2026 etter Jonas' svar (avtalene med mottakene, ingen vimpel, ingen kosmetikk nå). Venter på valgene V1–V7 og «kjør på».**
 
 ## Hva Jonas ba om
 
 - 07.12.2026: «Vi skal jobbe med det sosiale aspektet av spillet og guild-mechanics som vil gjøre spillet til en sosial arena. Jeg tenker Fiskarlag er veien å gå.»
 - 07.12.2026: «la oss sette opp den ultimate sosiale planen for hvordan vi kan bruke hva vi har lært av hvordan andre spill løser guild-mechanics til å gjøre "det store blå" og fiskarlag til noe spillerne kommer til å elske! Husk at det kan bli et viktig element av spillet og at det må være synlig og enkelt å starte, feks med en egen app i telefonen på spillet.»
+- 07.12.2026, etter første utkast:
+  - Om storbestillingen i hjemhavna: «Jeg mener oppdraget burde ligge i fiskar-appen eller hos de forskjellige fiskemottakene, fordi mange fiskere ikke er i hjemmehavna, de kan ha startet spillet på vestlandet, men holder 99% av tiden til i finnmark feks.» (Han mente Fiskarlag-appen.)
+  - «Hvem burde velge ukesoppdragene til fiskemottaket? Formannen?»
+  - «Jeg liker ikke vimpel-konseptet, mest fordi jeg synes rederi-logoene i spillet er ganske dårlige på dette stadiet.»
+  - «Kosmetikk trenger vi heller ikke tenke så mye på for øyeblikket.»
+  - «Det viktige er at å delta i et aktivt og bra fiskarlag kan være lønnsomt om alle drar i samme retning tenker jeg, og at suksessen blir synlig ovenfor andre spillere og fiskarlag for å skape konkurranse.»
 - Fra før (30.10.2026, `oppdrag-2.md`): «Ja, dette med fiskarlag må vi satse fullt ut på. Det kan vi et av de viktigste sosiale elementene i spillet.»
 
 ## Hva som finnes i dag
@@ -15,6 +21,7 @@ Status: **plan, ingenting bygd. Venter på valgene V1–V7 og «kjør på».**
 - **Venner** (`ui/10k-friends.js`, `friends_get`), **delte fangstmerker** (`ui/10l-share.js`, `mark_share` med `scope 'l'` for laget), **tuting og faste hilsener** (`ui/10n-hail.js`), **slep mellom spillere** (`ui/10o-ptow.js`).
 - **Pubpraten** (Puben 2 P2, `20261203100000_pub_chat.sql`, `pub_chat_get` i `ui/09c-pubsoc.js`): fritekst med filter (`chat_words`, lenker, telefonnumre, andre apper), rapportering, blokkering og demping. Koden ligger i arbeidsgrenen; tabellene finnes ikke i produksjonen (sjekket 07.12.2026).
 - **Topplista** (`top_list` med `kr`, `kg`, `tot`, `tkg`, `fs`; `ui/phone/09-vaer-post-salg-redning.js`), **flagg og rederiflagg på andres båter** (TP1, `flagOf` i `ui/10j-paint.js`, de seks nærmeste innen 250 m), **juksesjekken** (`cheat_out_*`) som alt holder merkede kontoer ute av lagets mål.
+- **Mottakene husker alt** for hver spiller: bestyrerens bestillinger fra tredje levering (`T.rep`, `turAsk` i `core/09g-turer.js`) og fast kunde (`core/09d-folk.js`, `FOLKAPP.page`). Avtalene i FL3 er det samme for et lag.
 - **Telefonen:** appene står i `APPS` og `GROUPS` i `ui/phone/00-shell.js`; `appShown` og `appUnlock` i `ui/07c-handbook.js` styrer når en app vises.
 
 ### Tallene fra produksjonen (07.12.2026, bare antall)
@@ -40,16 +47,16 @@ Fra hukommelsen, ikke slått opp 07.12.2026; enkelttall kan være utdaterte.
 
 | Mønster | Hvor | Hva vi gjør |
 |---|---|---|
-| Navn og merke som vises overalt | WoW | Navn og vimpel i AIS-kortet, på båten, på topplista og på kaia (FL1) |
+| Navn som vises overalt | WoW | Lagets navn i AIS-kortet, på topplista, hos mottakene og i Kystposten (FL1, FL3, FL4) |
 | Ranger, og en leder som kan byttes når han er borte | WoW | Formann, styre, medlem; formannen byttes automatisk etter 14 døgn borte (FL1) |
 | Egen kanal og dagens beskjed | WoW, FFXIV | Lagets kanal i appen (FL2) |
-| Felles mål med trinn, hver for seg | Clash of Clans, Hay Day | Lagets uke (FL3) |
-| Tak per medlem, så laget trenger bredde | Destiny 2 | Høyst 100 poeng per medlem per uke (FL3) |
-| Minimum for å hente lagets premie | Clash of Clans | 20 poeng selv (FL3) |
-| Be om og gi små ting med dagstak | Clash of Clans | «Be laget» (FL4) |
+| Felles mål med trinn, hver for seg | Clash of Clans, Hay Day | Avtalene med mottakene (FL3) og lagets uke (FL4) |
+| Tak per medlem, så laget trenger bredde | Destiny 2 | Høyst 100 poeng per medlem per uke (FL4), og minst tre medlemmer på hver avtale (FL3) |
+| Minimum for å hente lagets premie | Clash of Clans | 20 poeng selv (FL4) |
+| Be om og gi små ting med dagstak | Clash of Clans | «Be laget» (FL7) |
 | Liga mellom lag på samme nivå | Clash of Clans, Hay Day | Lagligaen, de ti beste teller (FL5) |
-| Noe felles som varer | WoW, Guild Wars 2 | Sjøhuset (FL6) |
-| Lag tilbys rett etter opplæringen | mobilspill | Forslag rett etter registreringen (FL1), fadder og verving (FL7) |
+| Noe felles som varer | WoW, Guild Wars 2 | Lagets omdømme hos mottakene, «Fast leverandør» (FL6) |
+| Lag tilbys rett etter opplæringen | mobilspill | Forslag rett etter registreringen (FL1), fadder og verving (FL8) |
 
 Det vi lar ligge, og hvorfor:
 
@@ -60,9 +67,26 @@ Det vi lar ligge, og hvorfor:
 
 ## Slik blir det for spilleren
 
-- **Nå (30–90 sekunder):** se hvem i laget som er på sjøen, svare i kanalen, gi is eller agn til en som ber, se stolpen for uka flytte seg etter egen levering.
-- **I dag:** fylle sine poeng, levere på storbestillingen, hjelpe en lærling.
-- **Denne uka:** nå trinn 3 sammen, klatre i ligaen, bygge neste nivå på sjøhuset.
+- **Nå (30–90 sekunder):** se hvem i laget som er på sjøen, svare i kanalen, se avtalen flytte seg etter egen levering.
+- **I dag:** levere på en av lagets avtaler, fylle sine poeng, gi is eller agn til en som ber.
+- **Denne uka:** fylle avtalene sammen og få tillegget, klatre i ligaen, bli ukas leverandør hos et mottak.
+
+## Lønnsomt og synlig (Jonas 07.12.2026)
+
+**Det som lønner seg**, i den rekkefølgen det merkes:
+
+1. **Avtaletillegget** (FL3): en fylt avtale gir hvert medlem et tillegg i prosent av det hun selv leverte på den. Det er lagets viktigste inntekt, og det kommer bare når flere drar i samme retning.
+2. **Ukas trinn** (FL4): kroner etter båtens egen kurve når laget når trinnene.
+3. **Fast leverandør** (FL6): et lag som fyller avtaler hos samme mottak uke etter uke, får bedre vilkår der.
+4. **Delte méd, «Be laget» og fadderen** (FL2, FL7, FL8): bedre fiske og lavere utgifter.
+
+**Det som synes for andre:**
+
+- Lagets navn i AIS-kortet, med divisjonen og plassen.
+- Hvert mottaks tavle: lagene som leverer der denne uka, «Ukas leverandør» øverst, og «Fast leverandør» på mottakets kort i kartet.
+- Topplista for lag: uka, sesongen og landsdelen.
+- Kystposten: fylte avtaler med lagets navn, og «Ukas fiskarlag» i hver landsdel. Ukas varsel nevner det.
+- «Finn et lag» er ordnet etter resultatene, så et lag som gjør det bra, får flere søkere.
 
 ## Fasene
 
@@ -71,19 +95,20 @@ Hver fase er én økt. Alle har en migrering og er `hoy` i `tools/ci/risiko.py`:
 ### FL1: laget og appen
 
 - **Bygger:**
-  - Serveren: `lag2` (navn, vimpel, hjemhavn, åpent/søknad/lukket, språk), `lag2_members` (rang), `lag2_req` (søknader og invitasjoner), og funksjonene `lag2_create`, `lag2_find`, `lag2_join`, `lag2_answer`, `lag2_leave`, `lag2_rank`, `lag2_get`, `lag2_world` (hvem som er i hvilket lag, for kartet).
-  - Appen **Fiskarlag** (`lag`) på telefonen, først i gruppa «Verden», synlig for alle registrerte. Uten lag: «Finn et lag» (åpne lag nær hjemhavna, med aktive medlemmer og språk, ett trykk for å bli med) og «Stift et lag» (navn, vimpel, hjemhavn: tre trykk, gratis). Med lag: Laget, Medlemmer, og plass til fanene som kommer.
-  - Vimpelen: tre former, to farger og ett av rundt 24 tegn. Ingen opplasting.
+  - Serveren: `lag2` (navn, farge, åpent/søknad/lukket, språk), `lag2_members` (rang), `lag2_req` (søknader og invitasjoner), og funksjonene `lag2_create`, `lag2_find`, `lag2_join`, `lag2_answer`, `lag2_leave`, `lag2_rank`, `lag2_get`, `lag2_world` (hvem som er i hvilket lag, for kartet).
+  - Appen **Fiskarlag** (`lag`) på telefonen, først i gruppa «Verden», synlig for alle registrerte. Uten lag: «Finn et lag» (åpne lag som leverer der spilleren selv leverer, med aktive medlemmer, språk og resultater, ett trykk for å bli med) og «Stift et lag» (navn og farge: to trykk, gratis). Med lag: Laget, Medlemmer, og plass til fanene som kommer.
+  - Laget har et navn og én farge (for kartet og listene). Ingen vimpel og ingen logo (Jonas 07.12.2026).
+  - Laget har ingen hjemhavn. Appen viser «Leverer mest i …», regnet fra medlemmenes landinger.
   - Rangene formann, styre (inntil tre) og medlem. Formannen byttes automatisk til den i styret som har vært lengst med, når han har vært borte i 14 ekte døgn.
   - Inntil 30 medlemmer. En som har vært borte i 30 døgn, står «på land» og teller ikke mot taket; plassen er hennes når hun kommer tilbake. Ingen kastes ut automatisk.
-  - Synligheten: forslag om lag rett etter registreringen, lagets navn og vimpel i AIS-kortet med «Søk om plass» og «Inviter til laget», «Inviter til laget» i Venner, fanen «Lag» på topplista (tom til FL3), og pubens langbord og Sesong-kortet åpner appen.
-  - De 189 som er i et havnelag i dag: ingen flyttes. De får ett kort («Fiskarlaget er nytt») med lagene som har hjemhavn der de var medlem, og merket for uker med levering (`lagw`) teller videre.
+  - Synligheten: forslag om lag rett etter registreringen, lagets navn i AIS-kortet med «Søk om plass» og «Inviter til laget», «Inviter til laget» i Venner, fanen «Lag» på topplista (tom til FL3), og pubens langbord og Sesong-kortet åpner appen.
+  - De 189 som er i et havnelag i dag: ingen flyttes. De får ett kort («Fiskarlaget er nytt») med lagene som leverer der de selv leverer, og merket for uker med levering (`lagw`) teller videre.
 - **Filer:** ny migrering, ny `ui/10x-lag.js` (`LAG2`), ny del `ui/phone/15-lag.js`, `ui/phone/00-shell.js`, `ui/07c-handbook.js`, `ui/10h-world.js` (AIS-kortet), `ui/10k-friends.js`, `ui/09c-pubsoc.js` (langbordet), `ui/06d-season-folk.js`, malen, `tools/server/` (admin: lagene, gi nytt navn).
 - **Tester:** ny `tests/lag2test.py` (LITE, falsk database som `lagtest`, begge formater), `sqltest` for funksjonene, `friendtest`, `pubtest`.
 - **Måles:** `lag2_create`, `lag2_join`, `lag2_leave`; ny rute i admin: andelen registrerte i et lag, lag med fem eller flere aktive, og tilbake dag 7 og 30 for medlemmer mot resten.
 - **Ferdig når:**
-  1. En registrert spiller stifter et lag på tre trykk og en annen blir med på ett, i begge formater.
-  2. Lagets navn og vimpel står i AIS-kortet hos en tredje spiller.
+  1. En registrert spiller stifter et lag på to trykk og en annen blir med på ett, i begge formater.
+  2. Lagets navn står i AIS-kortet hos en tredje spiller.
   3. En formann som har vært borte i 14 døgn, er byttet, og `sqltest` viser det.
   4. Et navn som er en ekte organisasjon eller på filterlista, blir nektet (V3).
   5. En gammel klient som kaller `lag_join` og `lag_get`, får samme svar som før.
@@ -95,7 +120,7 @@ Hver fase er én økt. Alle har en migrering og er `hoy` i `tools/ci/risiko.py`:
   - Lagets kanal i appen: fritekst på inntil 140 tegn med pubpratens filter, rapportering, blokkering og demping (`lag2_chat_send`, `lag2_chat_get` på `chat_lines` med rommet `lag-<id>`, bare for medlemmer). De siste sju døgnene kan leses. De faste linjene (`LAG_LINES`) blir hurtigknapper.
   - Dagens beskjed fra formannen eller styret, øverst i appen.
   - Tall for ulest på appens flis. Ingen push (se «Planen gjør ikke»).
-  - Kartet: lagets båter i lagets farge med vimpelen, og en som har lukket spillet, står der båten sist lå (som venner). «Hvem er på sjøen» i appen.
+  - Kartet: lagets båter i lagets farge, og en som har lukket spillet, står der båten sist lå (som venner). «Hvem er på sjøen» i appen.
   - Delte fangstmerker til laget går til det nye laget (`lag2_mark_share`), og et rop om slep fra et medlem merkes «Fra laget» i kartet og kanalen.
 - **Filer:** ny migrering, `ui/10x-lag.js`, `ui/phone/15-lag.js`, `ui/03-map.js` eller `ui/03a-chart.js` (båtene), `ui/10l-share.js`, `ui/10o-ptow.js`, `src/legal/personvern.html` (ett avsnitt), admin («Pubpraten» får lagkanalene).
 - **Tester:** `lag2test`, `sqltest` (filteret, bare medlemmer leser), `sharetest`, `ptowtest`.
@@ -106,26 +131,77 @@ Hver fase er én økt. Alle har en migrering og er `hoy` i `tools/ci/risiko.py`:
   3. To rapporter fra to kontoer skjuler linja for alle.
   4. Lagets båter står i lagets farge i kartet, i begge formater.
 
-### FL3: lagets uke
+### FL3: avtalene med mottakene
 
 - **Bygger:**
-  - **Uka** er en ekte uke, mandag 06:00 til søndag 20:00 norsk tid (V4).
-  - **Ukepoeng:** bidraget måles mot båtens eget lasterom, så en sjark og en tråler kan gi like mye. 1 poeng per 1 % av «ukeslasten» (fem fulle lasterom, startverdi), høyst 100 poeng per medlem per uke. Regelen står ett sted (`lagPoeng` i ny `core/09r-lag.js`) og regnes på serveren fra `landings`.
+  - **Tilbudene:** hvert fiskemottak langs kysten har hver ekte uke (V4) tilbud til fiskarlag: inntil to arter som er i sesong der og som mottaket tar imot, hver i tre størrelser. Startverdier for hvitfisk: liten 10 tonn med 4 % tillegg, middels 30 tonn med 7 %, stor 80 tonn med 10 %; andre arter etter prisen (V6).
+  - **Hvor de står:** i fanen «Avtaler» i Fiskarlag-appen (ordnet etter hvor medlemmene er og leverer, med søk på art og landsdel), og hos hvert mottak når båten ligger der. Ingen avtale er knyttet til en hjemhavn.
+  - **Hvem som tegner (V5):** formannen og styret tegner inntil tre avtaler i uka. Hvert medlem kan «ønske» et tilbud med ett trykk, og styret ser tallene. Har ingen tegnet innen tirsdag 06:00, får laget selv den mellomste avtalen hos mottaket og for arten medlemmene leverte mest av uka før. En tegnet avtale står uka ut.
+  - **Fyllingen:** alt medlemmene leverer av arten til det mottaket fra de ble medlem, teller, fra `landings`. Minst tre medlemmer må ha levert, ellers gis ikke tillegget.
+  - **Tillegget:** når avtalen er fylt før søndag 20:00, får hvert medlem prosenten av verdien hun selv leverte på den. Er den minst 60 % fylt, gis halve prosenten. Under det skjer ingenting. Tillegget hentes i appen med serverens tall («Hent tillegget», som dagens lagpremie).
+  - **På skjermen:** leveringsskjermen og sluttseddelen hos mottaket viser «På lagets avtale: 12,4 av 30 tonn, +7 % når den er fylt». En som ikke er i et lag, ser at fiskarlag leverer på avtale der, med inngang til appen.
+  - **Mottakets tavle:** lagene som leverer der denne uka, etter kilo, med «Ukas leverandør» øverst. Kortet til mottaket i kartet viser ukas leverandør.
+  - **Kystposten** skriver om en fylt stor avtale med lagets navn.
+- **Filer:** ny migrering (`lag2_avtale`, `lag2_avtale_sign`, `lag2_avtale_get`, `lag2_mottak_top`), ny `core/09r-lag.js` (tilbudene per mottak og uke, regnet likt hos alle fra uka og mottakets id; størrelsene og prosentene i én tabell som serveren også har), `ui/10x-lag.js`, `ui/phone/15-lag.js`, `ui/07-guide.js` (sluttseddelen), `ui/08-actions.js` (`sell`), `core/09h-press.js`, kartets kort for mottak.
+- **Tester:** ny `tests/unit/lag.test.mjs` (tilbudene: bare arter i sesong som mottaket tar; fyllingen, 60 %-regelen, tre medlemmer), `lag2test`, `sqltest` (serveren nekter en størrelse eller prosent utenfor tabellen; bare formann og styre tegner), `posttest`. `/stikkprove`: tilbudene sett hos mottak i sør, midt og nord.
+- **Måles:** `lag2_avtale` (tegnet, fylt, størrelsen), andelen lag med minst én fylt avtale, medlemmer per fylt avtale, og kronene betalt i tillegg per uke mot all levert verdi.
+- **Ferdig når:**
+  1. Et lag tegner en avtale hos et mottak i Finnmark og en i Vestlandet, og medlemmer begge steder ser sin avtale på leveringsskjermen.
+  2. Tre medlemmer fyller en avtale, og hver får prosenten av sin egen levering, én gang.
+  3. Et lag uten formann på plass har en avtale tirsdag morgen.
+  4. Et medlem alene som fyller avtalen, gir ikke tillegg (`sqltest`).
+  5. Mottakets tavle viser lagene etter kilo hos en spiller som ikke er i noe lag.
+
+### FL4: lagets uke og topplista for lag
+
+- **Bygger:**
+  - **Ukepoeng:** bidraget måles mot båtens eget lasterom, så en sjark og en tråler kan gi like mye. 1 poeng per 1 % av «ukeslasten» (fem fulle lasterom, startverdi), høyst 100 poeng per medlem per uke, uansett hvor på kysten det leveres. Regelen står ett sted (`lagPoeng` i `core/09r-lag.js`) og regnes på serveren fra `landings`.
   - **Tre trinn:** 300, 800 og 1 500 poeng for laget (startverdier). Alles poeng teller, så ingen trekker ned. Et lag med tre aktive når trinn 1.
-  - **Premien** per trinn til hvert medlem som har minst 20 poeng selv: kroner etter båtens egen kurve (balanseregelen i `oppdrag-og-kystposten.md`), et drypp fra kysten på trinn 2, og byggepoeng til sjøhuset på trinn 3. Den flate premien på 3 000 kr går ut for nye klienter.
-  - **Storbestillingen:** mottaket i lagets hjemhavn bestiller hver uke én art i sesong som medlemmenes redskap kan ta, i en mengde etter lagets størrelse, levert dit før søndag kveld. De som leverte, deler en premie etter andelen sin, og Kystposten skriver om laget med navn. Mislykkes den, skjer ingenting.
-  - Fanen «Uka» i appen: stolpen med trinnene, hvert medlems poeng, storbestillingen. Fanen «Lag» på topplista fylles.
-- **Filer:** ny migrering (`lag2_week`, `lag2_order`), ny `core/09r-lag.js`, `core/09h-press.js` (saken), `ui/10x-lag.js`, `ui/phone/15-lag.js`, `ui/phone/09-vaer-post-salg-redning.js`, `ui/05i-ukas.js` (lagets linje på søndagskortet).
-- **Tester:** ny `tests/unit/lag.test.mjs` (poengregelen, taket, trinnene), `lag2test`, `sqltest`, `posttest`.
-- **Måles:** `lag2_trinn` (lag per trinn per uke), andelen medlemmer over 20 poeng, storbestillinger fylt. Trinnene justeres etter to uker.
+  - **Premien** per trinn til hvert medlem som har minst 20 poeng selv: kroner etter båtens egen kurve (balanseregelen i `oppdrag-og-kystposten.md`), og et drypp fra kysten på trinn 2 og 3. Den flate premien på 3 000 kr går ut for nye klienter.
+  - Fanen «Uka» i appen: stolpen med trinnene, hvert medlems poeng og avtalene.
+  - **Topplista for lag** (fanen «Lag»): uka, sesongen og landsdelen, med poengene og antall fylte avtaler. AIS-kortet viser lagets plass.
+  - **Lagets rekorder** i appen: største fisk per art blant medlemmene (fra `recCatch`).
+  - **«Ukas fiskarlag»** i hver landsdel i Kystposten søndag kveld, og i ukas varsel.
+- **Filer:** ny migrering (`lag2_week`, `lag2_top`), `core/09r-lag.js`, `core/09h-press.js`, `ui/10x-lag.js`, `ui/phone/15-lag.js`, `ui/phone/09-vaer-post-salg-redning.js`, `ui/05i-ukas.js` (lagets linje på søndagskortet), `ui/10h-world.js`.
+- **Tester:** `lag.test.mjs` (poengregelen, taket, trinnene), `lag2test`, `sqltest`, `posttest`.
+- **Måles:** `lag2_trinn` (lag per trinn per uke), andelen medlemmer over 20 poeng. Trinnene justeres etter to uker.
 - **Ferdig når:**
   1. En sjark og en havgående båt som begge leverer ett fullt lasterom, får like mange poeng (enhetstest).
   2. Et medlem over 100 poeng gir laget 100, og et medlem som ikke har levert, endrer ingenting.
   3. Premien betales én gang per trinn, bare til medlemmer med 20 poeng.
-  4. Merkede kontoer teller ikke i lagets sum (`cheat_out_*`), og haill vises ingen steder.
-  5. Storbestillingen velger aldri en art utenfor sesong eller som ingen i laget har redskap til (enhetstest).
+  4. Merkede kontoer teller ikke i lagets sum eller på topplista (`cheat_out_*`), og haill vises ingen steder.
 
-### FL4: «Be laget»
+### FL5: lagligaen
+
+- **Bygger:**
+  - Sesonger på fire ekte uker. Lagets ligapoeng en uke er summen av de ti medlemmene med flest ukepoeng (høyst 1 000), pluss 100, 200 eller 300 for hver fylt avtale etter størrelsen. Et lag på tolv kan måle seg med et på tretti, og ingen trekker ned ved å være borte.
+  - Divisjoner på 20 lag. De tre beste rykker opp og de tre siste ned; ingenting annet går tapt.
+  - Premier: kroner til medlemmene i de tre beste lagene i hver divisjon (etter båtens kurve), sak i Kystposten, og divisjonen og plassen ved lagets navn overalt det vises.
+  - Fanen «Liga» i appen, og sesonghendelsene (Lofotfisket og de andre) får en tavle for lag.
+- **Filer:** ny migrering (`lag2_liga`), `ui/10x-lag.js`, `ui/phone/15-lag.js`, `core/09r-lag.js`, `core/09h-press.js`, `core/09c-seasons.js`.
+- **Tester:** `lag.test.mjs` (de ti beste, avtalepoengene, opprykk), `lag2test`, `sqltest`, `posttest`.
+- **Måles:** lag per divisjon, andelen lag som leverer alle fire ukene, tilbake dag 30 for medlemmer i liga mot resten.
+- **Ferdig når:**
+  1. Et lag med 12 og et med 30 medlemmer der de ti beste er like, får samme poeng.
+  2. Sesongen lukkes på serveren én gang, med opprykk og nedrykk, også når ingen klient er åpen.
+  3. Divisjonen og plassen står ved lagets navn i AIS-kortet og på mottakets tavle.
+
+### FL6: omdømmet og «Fast leverandør»
+
+- **Bygger:**
+  - Laget får et omdømme hos hvert mottak, i fem nivåer, bygd av fylte avtaler der (som bestyrerens hukommelse for én spiller, `T.rep`). Omdømmet synker ikke når laget er borte.
+  - Hvert nivå gir bedre vilkår hos det mottaket: ett prosentpoeng mer i tillegg per nivå fra nivå 2 (høyst +4), og fra nivå 3 en fjerde størrelse («Hovedleverandør»).
+  - **Fast leverandør:** laget som fylte flest avtaler hos mottaket forrige sesong (minst tre av fire uker), står med navn på mottakets kort i kartet og øverst på tavla hele neste sesong.
+  - Fanen «Avtaler» viser lagets omdømme per mottak.
+- **Filer:** ny migrering (`lag2_rep`), `core/09r-lag.js`, `ui/10x-lag.js`, `ui/phone/15-lag.js`, kartets kort for mottak.
+- **Tester:** `lag.test.mjs` (nivåene, taket på +4), `lag2test`, `sqltest`.
+- **Måles:** lag med nivå 3 eller høyere et sted, mottak med en fast leverandør, tillegget i kroner per uke.
+- **Ferdig når:**
+  1. Tre fylte avtaler hos samme mottak løfter laget ett nivå der, og tillegget neste uke er ett prosentpoeng høyere.
+  2. Et lag med 3 og et med 30 medlemmer får samme vilkår på samme nivå.
+  3. «Fast leverandør» står på mottakets kort hos en spiller uten lag, sett på tre steder (sør, midt, nord).
+
+### FL7: «Be laget»
 
 - **Bygger:**
   - Et medlem ber laget om én ting: is, agn eller bøting av garn. Inntil tre medlemmer gir hver sin del, av eget lager eller for en liten sum.
@@ -140,37 +216,7 @@ Hver fase er én økt. Alle har en migrering og er `hoy` i `tools/ci/risiko.py`:
   2. Det ellevte forsøket på å gi samme døgn blir nektet på serveren.
   3. Ingen vei gjennom «Be laget» flytter spillkroner eller utstyr (`sqltest`).
 
-### FL5: lagligaen
-
-- **Bygger:**
-  - Sesonger på fire ekte uker. Lagets ligapoeng en uke er summen av de ti medlemmene med flest ukepoeng (høyst 1 000), så et lag på tolv kan måle seg med et på tretti, og ingen trekker ned ved å være borte.
-  - Divisjoner på 20 lag. De tre beste rykker opp og de tre siste ned; ingenting annet går tapt.
-  - Premier: en sesongstripe på lagets vimpel (varig), plass på troféhylla for de tre beste, sak i Kystposten, og vinnerlagets vimpel på kaia i hjemhavna hele neste sesong.
-  - Fanen «Liga» i appen, og sesonghendelsene (Lofotfisket og de andre) får en tavle for lag.
-- **Filer:** ny migrering (`lag2_liga`), `ui/10x-lag.js`, `ui/phone/15-lag.js`, `core/09h-press.js`, `core/09c-seasons.js`, `view3d/` (vimpelen på kaia).
-- **Tester:** `lag.test.mjs` (de ti beste, opprykk), `lag2test`, `sqltest`, `posttest`; vimpelen på kaia i `GAME3D_MIN` med ett bilde.
-- **Måles:** lag per divisjon, andelen lag som leverer alle fire ukene, tilbake dag 30 for medlemmer i liga mot resten.
-- **Ferdig når:**
-  1. Et lag med 12 og et med 30 medlemmer der de ti beste er like, får samme poeng.
-  2. Sesongen lukkes på serveren én gang, med opprykk og nedrykk, også når ingen klient er åpen.
-  3. Vinnerens vimpel henger på kaia i hjemhavna, sett i 3D på tre steder (sør, midt, nord).
-
-### FL6: sjøhuset
-
-- **Bygger:**
-  - Lagets hus i hjemhavna med fem nivåer, bygd av byggepoeng (alle ukepoeng, trinn 3 og ligaen) og frivillige innskudd i spillkroner med et dagstak per medlem.
-  - Siden «Sjøhuset» i appen: huset som vokser, rekordveggen (lagets største fisk per art, fra `recCatch`), troféhylla og sesongstripene.
-  - I 3D: lagenes vimpler på en rekke stenger på kaia i hjemhavna, høyst seks, ordnet etter ligaen (V6).
-  - Små felles fordeler per nivå, som ikke kan kjøpes og ikke vokser med antall medlemmer (V5): delte méd står to spilldøgn, «Be laget» tar fem givere, og hvile i sjøhuset som på rorbua. Sjøhuset selger ingenting (`docs/handelssteder.md`).
-- **Filer:** ny migrering (`lag2_hus`), `ui/10x-lag.js`, `ui/phone/15-lag.js`, `view3d/` (stengene), `core/09r-lag.js`; bildene av huset med `generate_game_asset` (ett per nivå).
-- **Tester:** `lag2test`, `lag.test.mjs` (nivåene), ett bilde av kaia; bildetakten på en vanlig telefon måles av Jonas (`docs/spill-dette/`).
-- **Måles:** `lag2_hus` (nivå per lag), innskudd per uke.
-- **Ferdig når:**
-  1. Byggepoeng fra en uke løfter huset til riktig nivå, likt for alle medlemmene.
-  2. Fordelen på hvert nivå virker for et lag på 3 og et på 30 på samme måte.
-  3. Seks stenger på kaia koster ikke målbar bildetakt i `GAME3D_MIN`.
-
-### FL7: fadder og verving
+### FL8: fadder og verving
 
 - **Bygger:**
   - **Fadder:** et medlem med minst ti års fartstid kan si «Jeg tar imot lærlinger». En ny spiller som blir med, får en fadder. Fadderen ser lærlingens milepæler i «Første uke på sjøen», og får merket «Læremester» og et drypp når lærlingen fullfører et kapittel. Lærlingen får første is og agn fra fadderen.
@@ -183,14 +229,10 @@ Hver fase er én økt. Alle har en migrering og er `hoy` i `tools/ci/risiko.py`:
   2. Den sjette vervegaven samme uke blir nektet på serveren.
   3. Fadderen får merket når lærlingen fullfører kapittel 1, én gang.
 
-### FL8: lagets kosmetikk for ekte penger
-
-- Vimpeldesign og lagets stripe på skroget, som ett medlem kan kjøpe til hele laget, med navnet til den som spanderte (V7). Ingen spillfordel. Bygges først når tallene fra FL1–FL5 er lest. Ekte penger: egen PR til Jonas, og prisen settes av ham.
-
 ## Valgene
 
 **V1. Hvem eier laget?**
-- **A (anbefalt):** spillerne stifter lag med hjemhavn; havna beholder bygdekampen. *189 medlemmer på 94 havnelag viser at ett lag per havn blir for smått.*
+- **A (anbefalt):** spillerne stifter lag som gjelder hele kysten; havna beholder bygdekampen. *189 medlemmer på 94 havnelag viser at ett lag per havn blir for smått.*
 - B: ett lag per havn som i dag, slått sammen til større områder.
 - C: begge deler.
 
@@ -207,24 +249,30 @@ Hver fase er én økt. Alle har en migrering og er `hoy` i `tools/ci/risiko.py`:
 - **A (anbefalt):** ekte uker, og sesonger på fire. *Folk samles etter sin egen uke, som i kappløpet.*
 - B: spilluka på 28 ekte timer.
 
-**V5. Hva gir laget utover status?**
-- A: bare status og kosmetikk.
-- **B (anbefalt):** også små felles fordeler fra sjøhuset, som ikke kan kjøpes og ikke vokser med antall medlemmer. *Kosmetikk er 0,2 % av salget, så status alene motiverer trolig for lite.*
+**V5. Hvem tegner avtalene med mottakene?**
+- **A (anbefalt):** formannen og styret, etter medlemmenes ønsker, og laget får en avtale av seg selv om ingen har tegnet innen tirsdag morgen. *Lederen får en jobb som betyr noe, men laget står aldri uten avtale fordi én er borte.*
+- B: medlemmene stemmer, og flertallet avgjør.
+- C: helt automatisk, etter hvor medlemmene leverte uka før.
 
-**V6. Sjøhuset.**
-- **A (anbefalt):** en side i appen og vimpler på kaia i 3D nå; et eget bygg i 3D først etter måling på telefon. *Inntil 200 lag kan ikke få hvert sitt bygg innenfor reglene for plassering og bildetakt.*
-- B: ett felles bygg per havn i 3D fra starten, med lagenes vimpler.
+**V6. Hvor mye skal en fylt avtale lønne seg?**
+- **A (anbefalt):** 4, 7 og 10 % tillegg for liten, middels og stor avtale, og inntil 4 prosentpoeng til fra omdømmet. *Det merkes på sluttseddelen, men er langt under haill (+100 %), så det tar ikke salget.*
+- B: halvparten (2, 4 og 5 %).
+- C: det dobbelte (8, 14 og 20 %).
 
-**V7. Kosmetikk et medlem kjøper til hele laget (FL8).**
-- **A (anbefalt):** ja, til slutt, med navnet til den som spanderte. *Kosmetikk skal synes, og å spandere på laget er et kjøp de andre ser.*
-- B: nei, lagets utseende er alltid gratis.
+**V7. Sjøhuset.**
+- **A (anbefalt):** ut av planen nå. Lagets omdømme hos mottakene (FL6) er det felles som varer. *Sjøhuset var mest pynt, og omdømmet er både lønnsomt og synlig.*
+- B: behold sjøhuset som en side i appen, i tillegg til omdømmet.
 
-Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 døgn, opprykk og nedrykk i ligaen, ingen flytting av dagens medlemmer.
+Avgjort av Jonas 07.12.2026: ingen vimpel eller logo for laget, ingen kosmetikk i denne planen, avtalene ligger i Fiskarlag-appen og hos mottakene og ikke i en hjemhavn, et godt lag skal lønne seg, og suksessen skal synes for andre.
+
+Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 døgn, inntil tre avtaler i uka, minst tre medlemmer på en avtale, opprykk og nedrykk i ligaen, ingen hjemhavn for laget, ingen flytting av dagens medlemmer.
 
 ## Antatt eller usikkert
 
-- **Poengregelen:** «ukeslasten» på fem fulle lasterom er ikke målt. Serveren kjenner i dag ikke lasterommet per båttype; FL3 må gi den det (en liten tabell skrevet av bygget fra `VESSELS`). Om leveringene fra mannskapet mens spillet er lukket skal telle fullt, er ikke avgjort; planen teller dem fullt.
-- **Trinnene** (300, 800, 1 500) og tallene i «Be laget» er startverdier. De leses av etter to uker.
+- **Økonomien i avtalene:** størrelsene (10, 30 og 80 tonn) og prosentene er ikke regnet mot hva lagene faktisk leverer. FL3 måler kronene betalt i tillegg mot all levert verdi, og tallene justeres etter to uker. Serveren kjenner ikke sesongene; den sjekker bare at størrelsen og prosenten står i tabellen, og teller landingene.
+- **Store båter og små:** en avtale telles i tonn, så et lag med havgående båter fyller den lettere enn et lag med sjarker. De tre størrelsene er svaret i første runde; om det holder, vises av hvilke lag som fyller hva.
+- **Poengregelen:** «ukeslasten» på fem fulle lasterom er ikke målt. Serveren kjenner i dag ikke lasterommet per båttype; FL4 må gi den det (en liten tabell skrevet av bygget fra `VESSELS`). Om leveringene fra mannskapet mens spillet er lukket skal telle fullt, er ikke avgjort; planen teller dem fullt.
+- **Trinnene** (300, 800, 1 500), ligapoengene for avtaler og tallene i «Be laget» er startverdier. De leses av etter to uker.
 - **Belastningen:** kanalen hentet hvert 15. sekund av flere tusen spillere er ikke målt mot databasen. FL2 måler den, og går over reléet (`tools/server/rt/`) om den er for høy.
 - **Modereringen:** fritekst i opptil 200 kanaler gir mer å se over enn puben. Hvor mange rapporter det blir, vet vi først etter FL2.
 - **Andre spill:** mønstrene i tabellen er fra hukommelsen, ikke fra kilder.
@@ -238,7 +286,8 @@ Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 
 - Spillkroner, utstyr eller båter mellom medlemmer, og båter laget eier sammen.
 - Oppmøtekrav, automatisk utkastelse og alt som straffer den som er borte.
 - Territorium som kan tapes.
-- Et eget 3D-bygg per lag.
+- Vimpel, logo, sjøhus og annen kosmetikk for laget (Jonas 07.12.2026).
+- En hjemhavn for laget.
 - Abonnementet (`abonnement.md`): laget er gratis å stifte og være med i.
 - Endringer i bygdekampen, venner og puben utover inngangene til appen.
 
@@ -250,3 +299,4 @@ Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 
 ## Status
 
 - 07.12.2026: planen skrevet. Venter på V1–V7 og «kjør på».
+- 07.12.2026: endret etter Jonas' svar: avtalene med mottakene (FL3) i stedet for storbestillingen i hjemhavna, lønnsomt og synlig som eget avsnitt, omdømmet og «Fast leverandør» (FL6) i stedet for sjøhuset, vimpelen, hjemhavna og kosmetikken (FL8, gamle V6 og V7) ut. V5–V7 er nye.
