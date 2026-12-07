@@ -65,6 +65,7 @@
   }, true);
   addEventListener('unhandledrejection', function(e){
     var r = e.reason;
+    if (r && r.stack && foreign(r.stack)) return;   // rejected in a script an app or the browser put into the page (foreign, below)
     put(r && r.message ? (r.name && r.name !== 'Error' ? r.name + ': ' : '') + r.message : String(r), 'promise', r && r.stack, 'promise');
   });
   // something the page's Content-Security-Policy stopped (L1e, 11.11.2026, build.mjs CSP_OF): the policy is made from what a first
@@ -90,11 +91,14 @@
   };
   // a script an app or the browser put into the page (on iOS an app's own browser; klynge:c889025a, 05.12.2026) runs as if it were on
   // the page's first line, where the game has nothing (line 1 is <!doctype html>): a console.error whose every place is there is not
-  // the game's and is left out, as the extensions are for the CSP above
+  // the game's and is left out, as the extensions are for the CSP above. WebKit may also name such a script «user-script:<n>»
+  // (klynge:cfd1e53f, 07.12.2026: a promise an iOS app's browser rejected, 1881 times); the browser's own [native code] between is no place
   var PAGE = ''; try { PAGE = String(location.href).split(/[?#]/)[0]; } catch (e){}
   function foreign(stack){
-    var ls = String(stack || '').split('\n').filter(function(l){ return /\S/.test(l); });
-    return !!PAGE && ls.length > 0 && ls.every(function(l){ var m = /(?:@|\bat\s+(?:.*\()?)(\S+?):1:\d+\)?\s*$/.exec(l); return !!m && m[1].split(/[?#]/)[0] === PAGE; });
+    var ls = String(stack || '').split('\n').filter(function(l){ return /\S/.test(l) && !/@\[native code\]\s*$/.test(l); });
+    return ls.length > 0 && ls.every(function(l){
+      if (/(?:@|\bat\s+(?:.*\()?)user-script:\d/.test(l)) return true;
+      var m = /(?:@|\bat\s+(?:.*\()?)(\S+?):1:\d+\)?\s*$/.exec(l); return !!PAGE && !!m && m[1].split(/[?#]/)[0] === PAGE; });
   }
   var ce = console.error;
   console.error = function(){
