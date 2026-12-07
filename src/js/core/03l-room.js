@@ -95,6 +95,10 @@ function confMore(sp, kg, H, how){
   const before = conf(); bycAdd(sp, kg, how || 'juksa'); S.hold.push({sp, cls:SPECIES[sp].ref, kg, n:1, bled:true, iced:false, hr:Math.floor(S.t / 60), fresh:100, hook:true});   // (bycAdd first, as addCatch: it clears a count left from an emptied hold)
   try { return conf() - before; } finally { S.hold.pop(); if (byc) b.byc = JSON.parse(byc); else delete b.byc; }
 }
+// would a live fish of sp taken on the jig now go back to the sea: relLive's own test (02-species-gear.js), without the line's chance of
+// a dead fish. The status box and the quota warning say «slippes ut» only when it is so (south of 62° N a cap with room takes the cod)
+const RELP = 10;
+function relNow(sp, H){ if (SPECIES[sp].shell) return false; try { return confMore(sp, RELP, H == null ? S.t / 60 : H, 'juksa') > RELP / 2; } catch (e){ return false; } }
 
 // ---- the stage (plan 4.2): 1 the open group, 2 blad B reached, 3 a right in the company, 4 a coastal vessel, several boats or a
 // structure quota, 5 an ocean permit. Derived from what the save already holds, and from what stays (blad B, the company, the types
@@ -163,6 +167,8 @@ function rmCod(H){
   if (RM_COD.k !== k || H != null){ let r = null; try { r = rmMeters(H).find(x => x.sp === 'torsk' && (x.kind === 'by' || x.kind === 'open' || x.kind === 'vessel')) || null; } catch (e){ r = null; } if (H != null) return r; RM_COD = {k, r}; }
   return RM_COD.r;
 }
+// relNow('torsk') for the status box, kept with rmCod's row (a new key there clears it)
+function rmRel(){ rmCod(); if (RM_COD.rel == null) RM_COD.rel = relNow('torsk'); return RM_COD.rel; }
 const RM_NOW = {
   acc:{k:'rmacc', v:'warn', no:'Bare bifangst: båten har ingen kvote', en:'Bycatch only: the boat has no quota', short:['Bare bifangst', 'Bycatch only']},
   owner:{k:'rmowner', v:'warn', no:'Bare bifangst: du er ikke om bord', en:'Bycatch only: you are not aboard', short:['Bare bifangst', 'Bycatch only']},
@@ -189,7 +195,9 @@ function rmWarn(H){
   for (const r of rmMeters(H)){ if (!['open', 'vessel', 'max'].includes(r.kind) || r.state === 'none' || !isFinite(r.limit)) continue;
     const lvl = r.conf > 0.5 ? 2 : r.state === 'full' && r.kind !== 'max' && !r.ff ? 2 : r.state === 'near' || r.state === 'full' ? 1 : 0, n = nm(r.sp), lc = [SPECIES[r.sp].no.toLowerCase(), SPECIES[r.sp].en.toLowerCase()];
     if (lvl === 2 && W.full[r.sp] !== day){ W.full[r.sp] = day; W.near[r.sp] = 1;
-      out.push({sp:r.sp, lvl, t:r.conf > 0.5 ? [n[0] + ' er full. ' + fmtC(r.conf, 0) + ' kg ' + lc[0] + ' om bord får du bare 20 % for (inndratt).', n[1] + ' is full. For ' + fmtC(r.conf, 0) + ' kg of the ' + lc[1] + ' aboard you get only 20% (confiscated).']
+      const live = relNow(r.sp, H);   // (only when relLive would let a live one go now)
+      out.push({sp:r.sp, lvl, t:r.conf > 0.5 ? [n[0] + ' er full. ' + fmtC(r.conf, 0) + ' kg ' + lc[0] + ' om bord får du bare 20 % for (inndratt).' + (live ? ' Levende ' + lc[0] + ' du tar på juksa og line nå, slippes ut igjen.' : ''), n[1] + ' is full. For ' + fmtC(r.conf, 0) + ' kg of the ' + lc[1] + ' aboard you get only 20% (confiscated).' + (live ? ' Live ' + lc[1] + ' you take on the jig and line now goes back to the sea.' : '')]
+        : live ? [n[0] + ' er full. Levende ' + lc[0] + ' du tar på juksa og line nå, slippes ut igjen; annen ' + lc[0] + ' blir inndratt ved levering.', n[1] + ' is full. Live ' + lc[1] + ' you take on the jig and line now goes back to the sea; other ' + lc[1] + ' is confiscated at the landing.']
         : [n[0] + ' er full. ' + SPECIES[r.sp].no + ' du tar nå, får du bare 20 % for (inndratt).', n[1] + ' is full. For ' + lc[1] + ' you take now you get only 20% (confiscated).']}); }
     else if (lvl === 1 && !W.near[r.sp]){ W.near[r.sp] = 1;
       out.push({sp:r.sp, lvl, t:[n[0] + ': ' + t1(Math.max(0, r.limit - r.used - r.aboard)) + ' igjen av ' + t1(r.limit) + ' når det som er om bord, er levert.', n[1] + ': ' + t1(Math.max(0, r.limit - r.used - r.aboard)) + ' left of ' + t1(r.limit) + ' once what is aboard is landed.']}); } }

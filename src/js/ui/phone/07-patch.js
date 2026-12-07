@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['slippkvote-071226', '07.12.2026', 'Når kvoten er full', 'When the quota is full', [
+       ['Når kvoten eller bifangstgrensen er nådd, står det i statusboksen under kvoten at levende fisk på juksa og line slippes ut, og at resten tas inn og inndras. Varselet på sjøen, kortet i Kvote-appen og Regler › Lær mer sier det samme.', 'When the quota or the bycatch limit is reached, the status box says under the quota that live fish on the jig and line is released and that the rest is kept and confiscated. The warning at sea, the card in the Kvote app and Rules › Learn say the same.']]],
     ['kjolvann-071226', '07.12.2026', 'Mykere kjølvann', 'A softer wake', [
        ['Bølgene bak båten tegnes ikke lenger som skarpe, hvite striper, men som myke rygger.', 'The waves behind the boat no longer draw as sharp white stripes, but as soft ridges.'],
        ['Skumstripa bak båten varer etter båten: kort bak en liten trebåt, lengre bak en stor båt og en båt i plan.', 'The foam trail behind the boat lasts by the boat: short behind a small wooden boat, longer behind a big boat and one on the plane.']]],
