@@ -347,6 +347,7 @@ const INSTR = (() => {
     const pose = livePose(), b = S.boat, H = (S.t + pose.frac) / 60, g0 = COGNOW = b.status === 'tow' || b.status === 'port' ? null : dynSog(b), sog = g0 ? g0.kn : b.status === 'tow' && b.tow && b.tow.ph === 'tow' ? b.v : 0, ll = gpsLL(pose.p), no = S.lang === 'no', nv = navOf(pose, H, b.status === 'sailing' ? Math.max(sog, 1) : 0);   // (the route's times from her way over the ground under way, never from a drift)
     if (v3){ render3d(pose, H, sog, ll, nv); return; }
     const nav = !!nv;
+    chartRose(pose.hd);
     if (document.body.classList.contains('navon') !== nav) document.body.classList.toggle('navon', nav);
     if (nav){
       $('ecWptL').textContent = 'WPT ' + nv.n + ' · ' + nv.at; $('ecWpt').textContent = nv.wpt;
@@ -390,6 +391,21 @@ window.addEventListener('resize', () => { if (hudCard) hudCardOpen(false); });
 // (D6: the box or the strip follows the way the screen stands, at once and not on the next tick: the sheet upright starts under the strip)
 if (HUDUP && HUDUP.addEventListener) HUDUP.addEventListener('change', () => { if (S && S.boat) renderHud(); });
 // the status box and the little chart each fold to a strip (S.settings.hudMin, plotMin), and «Vis HUD» in the settings takes them all
+// The compass rose on the chart plotter (07.12.2026, a player's wish on Discord: «Er det mulig å få kompass ved navigasjonsskjermen
+// (kartet)?»). The chart's «up» is the grid's north (UTM 33), which is true north only near 15° E: the rose is turned to true north where
+// the chart is looked at (gridGamma at the view's centre, some 14° in Varanger and -8° in Rogaland), and the needle is the way the bow
+// points. Built once; only the two turns are set, and only when they have moved a fifth of a degree.
+const CROSE = {el:null, g:NaN, h:NaN};
+function chartRose(hd){
+  const el = CROSE.el || (CROSE.el = $('chartRose')); if (!el) return;
+  if (!el.firstChild){ const tk = [45, 90, 135, 180, 225, 270, 315].map(a => '<line x1="36" y1="' + (a % 90 ? 9 : 7) + '" x2="36" y2="' + (a % 90 ? 12 : 14) + '" transform="rotate(' + a + ' 36 36)" stroke="#cfe6f2" stroke-width="' + (a % 90 ? 1 : 1.8) + '"/>').join('');
+    el.innerHTML = '<svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="33" fill="rgba(8,20,30,.78)" stroke="#3b6f8c" stroke-width="1.4"/><g id="crN">' + tk + '<path d="M36 5 L40.5 15 L31.5 15 Z" fill="#ff5a5f"/><text x="36" y="26" text-anchor="middle" font-size="10" font-weight="700" fill="#f2fbf7" font-family="sans-serif">N</text></g>' +
+      '<g id="crH"><path d="M36 14 L41 44 L36 39 L31 44 Z" fill="#ffd166" fill-opacity=".9" stroke="#0a1620" stroke-width="1" stroke-linejoin="round"/></g><circle cx="36" cy="36" r="2" fill="#0a1620"/></svg>'; }
+  let g = 0; try { g = gridGamma({x:view.cx, y:view.cy}) || 0; } catch (e){ g = 0; }
+  const h = (hd || 0) * 180 / Math.PI;
+  if (!(Math.abs(g - CROSE.g) < 0.2)){ CROSE.g = g; const n = el.querySelector('#crN'); if (n) n.setAttribute('transform', 'rotate(' + (-g).toFixed(1) + ' 36 36)'); }
+  if (!(Math.abs(h - CROSE.h) < 0.2)){ CROSE.h = h; const k = el.querySelector('#crH'); if (k) k.setAttribute('transform', 'rotate(' + h.toFixed(1) + ' 36 36)'); }
+}
 // away (hudOff): the status box, the little chart, its GPS strip and the compass. hudstrip and hudcard say what the box is right now
 // (renderHud: upright it is always the strip); without them the classes stand as they are
 function hudClasses(stripOn, cardOn){

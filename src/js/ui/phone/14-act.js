@@ -73,9 +73,10 @@
     else if (a === 'wakeSet') wakeSet(d.v === '1');
     else if (a === 'visAlt'){ S.settings.rmAll = d.v === '1'; if (typeof cloudEv === 'function') cloudEv('vis_alt', {on:d.v === '1' ? 1 : 0}); }   // (steg 152; the funnel, K5)
     else if (a === 'move'){
-      if (S.moved) return true;
+      // (07.12.2026: any number of moves, the first free and the later ones for game money, homeMoveKr in core/07c-naust.js; the picker
+      // says what it is, has nothing chosen beforehand and can be left, ui/08c-start.js)
       show(false); const from = (portById(S.home || S.boat.port) || PORTS[0]).name; START_HOMEONLY = true;
-      showStart(() => { START_HOMEONLY = false; S.moved = true; const to = (portById(S.home) || PORTS[0]).name; log('Nytt hjemsted: ' + to + ' (før ' + from + '). Seil dit når du vil.', 'New home: ' + to + ' (was ' + from + '). Sail there when you like.'); save(); refreshAll(); });
+      showStart(() => { START_HOMEONLY = false; const to = (portById(S.home) || PORTS[0]).name, k = homeMoved(to); log('Nytt hjemsted: ' + to + ' (før ' + from + ')' + (k ? ', flyttelasset kostet ' + kr(k) : '') + '. Seil dit når du vil.', 'New home: ' + to + ' (was ' + from + ')' + (k ? ', the move cost ' + kr(k) : '') + '. Sail there when you like.'); save(); refreshAll(); });
       return true;
     }
     else if (a === 'mus'){ S.settings.music = +d.v; if (+d.v > 0) SND.start(); }

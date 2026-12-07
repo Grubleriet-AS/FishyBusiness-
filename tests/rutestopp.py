@@ -1,0 +1,51 @@
+# The rest of your own route becomes the draft again when you stop her under way or stop the fishing at one of its places
+# (ui/08-actions.js routeRest, routeKeep; 07.12.2026, a player's wish: to add a place to a route already going). Before, the stop threw
+# the route away. Without 3D (LITE). The plan's own trips and a way back leave no draft.
+import asyncio, json
+from playwright.async_api import async_playwright
+from _env import boot
+ok = lambda c: 'OK  ' if c else 'FEIL'
+
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+        pg = await (await b.new_context(viewport={'width': 1100, 'height': 800})).new_page(); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        await boot(pg)
+        r = await pg.evaluate(r"""async () => { TAB.held = true; S.tut = 0; S.settings.autoOn = false; const b = S.boat, P = portById(S.home || HOME0).p; await mapNeed(P, 12);
+          // three places in open water in a row off the home harbour, 0.8 km apart, and she lies still 0.8 km before the first
+          const sea = q => { try { return !isLand(q) && depthF(q) > 15 && coastDist(q) > 0.3; } catch (e){ return false; } };
+          let line = null; for (let a = 0; a < 24 && !line; a++) for (let r0 = 1.5; r0 < 6 && !line; r0 += 0.5){ const u = {x:Math.sin(a * 0.26), y:-Math.cos(a * 0.26)}, pts = [0, 1, 2, 3, 4].map(k => ({x:P.x + u.x * (r0 + k * 0.8), y:P.y + u.y * (r0 + k * 0.8)})); if (pts.every(sea)) line = pts; }
+          if (!line) return {err:'no open water'};
+          const R = {}, wp = (q, fish) => ({x:q.x, y:q.y, port:null, fish:fish || 0});
+          const put = () => { b.status = 'idle'; b.port = null; b.anch = null; b.pos = {...line[0]}; b.v = 0; S.plan = null; S.draft = []; S.energy = 100; b.fuel = BOAT.fuelCap; b.gear = true; };
+          const go = () => doAct({dataset:{act:'start', ruok:'1', hzok:'1'}, disabled:false});
+          const act = a => doAct({dataset:{act:a}, disabled:false});
+          const same = (A, B) => A.length === B.length && A.every((w, i) => Math.abs(w.x - B[i].x) < 1e-6 && Math.abs(w.y - B[i].y) < 1e-6);
+          // 1. under way to the first of three: «Stopp» keeps all three as the draft
+          put(); S.draft = [wp(line[1]), wp(line[2]), wp(line[3])]; S.draftSpeed = 6; go(); R.started = [b.status, S.plan && S.plan.wps.length, S.draft.length];
+          for (let i = 0; i < 2; i++) step(); R.under = b.status; const log0 = S.log.length;
+          act('stop'); for (let i = 0; i < 6 && b.status === 'sailing'; i++) step();
+          R.stop = {st:b.status, plan:!!S.plan, n:S.draft.length, same:same(S.draft, [line[1], line[2], line[3]]), said:S.log.slice(log0).some(e => /Resten av ruta/.test(e.no || ''))};
+          // a place more at the end, and off again: the plan is the draft with the new place
+          S.draft.push(wp(line[4])); go(); R.again = [b.status, S.plan && S.plan.wps.length, S.plan && same(S.plan.wps.slice(-1), [line[4]]), S.draft.length];
+          // 2. fishing at the first place of three (two hours): «Stopp fisket» keeps the two still ahead
+          put(); b.pos = {...line[1]}; S.plan = {wps:[wp(line[1], 2), wp(line[2]), wp(line[3])], idx:1, speed:6, full:false, returning:false, unsafe:[]}; b.status = 'fishing'; b.fishUntil = S.t + 120;
+          act('stopfish'); R.fish = {st:b.status, plan:!!S.plan, n:S.draft.length, same:same(S.draft, [line[2], line[3]])};
+          // 3. the plan's own trip and a way back: nothing kept
+          put(); S.plan = {wps:[wp(line[1]), wp(line[2])], idx:0, speed:6, returning:false, ops:true, unsafe:[]}; b.status = 'sailing'; b.v = 5; act('stop'); for (let i = 0; i < 6 && b.status === 'sailing'; i++) step(); R.ops = S.draft.length;
+          put(); S.plan = {wps:[wp(line[1]), wp(line[2])], idx:0, speed:6, returning:true, unsafe:[]}; b.status = 'sailing'; b.v = 5; act('stop'); for (let i = 0; i < 6 && b.status === 'sailing'; i++) step(); R.back = S.draft.length;
+          // 4. a draft already there is never written over
+          put(); S.draft = [wp(line[4])]; S.plan = {wps:[wp(line[1]), wp(line[2])], idx:0, speed:6, returning:false, unsafe:[]}; b.status = 'sailing'; b.v = 5; act('stop'); R.own = [S.draft.length, same(S.draft, [line[4]])];
+          S.plan = null; S.draft = []; b.status = 'idle'; return R; }""")
+        if r.get('err'): print('FEIL', r)
+        else:
+            print(ok(r['started'] == ['sailing', 3, 0] and r['under'] == 'sailing'), 'she is under way on a route of three places, the draft empty', r['started'], r['under'])
+            print(ok(r['stop']['st'] == 'idle' and not r['stop']['plan'] and r['stop']['n'] == 3 and r['stop']['same'] and r['stop']['said']), '«Stopp» under way: she lies still, and the three places still ahead are the draft again, said in the log', r['stop'])
+            print(ok(r['again'][0] == 'sailing' and r['again'][1] == 4 and r['again'][2] and r['again'][3] == 0), 'a place more at the end and «Kast loss»: she goes on with all four', r['again'])
+            print(ok(r['fish']['st'] == 'idle' and not r['fish']['plan'] and r['fish']['n'] == 2 and r['fish']['same']), '«Stopp fisket» at the first place: the two still ahead are the draft', r['fish'])
+            print(ok(r['ops'] == 0 and r['back'] == 0), 'the plan\'s own trip and a way back leave no draft', [r['ops'], r['back']])
+            print(ok(r['own'] == [1, True]), 'a draft already there is not written over', r['own'])
+        print(json.dumps(errs))
+        await b.close()
+asyncio.run(main())

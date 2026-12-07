@@ -65,7 +65,11 @@ function showStart(done){
   // letter, «Heng: spillet sto stille · kart», klynge:38184905, tests/hengstart.py. The box is #startPick from the start, so the 3D view
   // still waits for the choice, ui/11-boot.js go3d)
   const el = document.createElement('div'); el.id = 'startPick'; el.className = 'stp';   // not 'st': that is the HUD's status line
-  const head = '<h2>' + L('Hvor står fars naust?', 'Where is Father’s boathouse?') + '</h2>';
+  // (mv: the picker opened from Settings to move the home, START_HOMEONLY. Before 07.12.2026 it was the new game's picker as it stood:
+  // «Hvor står fars naust?», a place chosen beforehand, «Start her» and no way out, and the one move there was could be spent on a tap)
+  const mv = START_HOMEONLY, cost = mv && typeof homeMoveKr === 'function' ? homeMoveKr() : 0;
+  const leave = () => { START_HOMEONLY = false; el.remove(); };
+  const head = '<h2>' + (mv ? L('Flytt fars naust', 'Move Father’s boathouse') : L('Hvor står fars naust?', 'Where is Father’s boathouse?')) + '</h2>';
   el.innerHTML = '<div class="st-box">' + head + '<p class="st-lead">' + L('Ser på været langs kysten …', 'Looking at the weather along the coast …') + '</p></div>';
   document.body.appendChild(el);
   const H0 = S.t / 60, all0 = PORTS.filter(q => q.mottak || q.id === HOME0), ports0 = [];
@@ -90,11 +94,14 @@ function showStart(done){
   const best = ports.filter(x => x.wx.ok).slice(0, TOP).map((x, i) => item(x, i)).join('');
   const byReg = REGIONS.map(r => { const xs = ports.filter(x => x.region === r[0]); return xs.length ? '<details class="st-reg"><summary>' + L(r[1], r[2]) + ' <span>' + xs.length + '</span></summary>' + xs.map(x => item(x)).join('') + '</details>' : ''; }).join('');
   el.innerHTML = '<div class="st-box">' + head + '<p class="st-lead">' +
-    L('Velg hvor langs kysten du tar over. Øverst står stedene der det er mest å tjene akkurat nå. Vil du heller starte nær der du bor, kan du søke eller bla etter landsdel. Steder med uvær akkurat nå står grått, med når det ventes å løye.', 'Choose where along the coast you take over. At the top are the places where there is most to earn right now. If you would rather start near where you live, search or browse by region. Places with heavy weather right now are grey, with when it is expected to ease.') +
+    (mv ? L('Velg det nye hjemstedet. Fars naust og hjemhavna flyttes dit, men båten flyttes ikke: du seiler dit selv. ' + (cost ? 'Flyttelasset koster ' + kr(cost) + '.' : 'Denne flyttingen er gratis.'), 'Choose the new home. Father’s boathouse and your home harbour go there, but the boat is not moved: you sail there yourself. ' + (cost ? 'The move costs ' + kr(cost) + '.' : 'This move is free.')) :
+    L('Velg hvor langs kysten du tar over. Øverst står stedene der det er mest å tjene akkurat nå. Vil du heller starte nær der du bor, kan du søke eller bla etter landsdel. Steder med uvær akkurat nå står grått, med når det ventes å løye.', 'Choose where along the coast you take over. At the top are the places where there is most to earn right now. If you would rather start near where you live, search or browse by region. Places with heavy weather right now are grey, with when it is expected to ease.')) +
+    (mv ? '<p class="st-lead"><button class="btn" id="stNo">' + L('Avbryt', 'Cancel') + '</button></p>' : '') +
     '</p><input type="search" id="stQ" class="st-q" autocomplete="off" placeholder="' + L('Søk etter et sted', 'Search for a place') + '">' +
     '<div class="st-list" id="stHits" hidden></div><div class="st-list" id="stAll"><h3 class="st-h">' + L('Best akkurat nå', 'Best right now') + '</h3>' + best +
     '<h3 class="st-h">' + L('Alle steder etter landsdel', 'All places by region') + '</h3>' + byReg + '</div>' +
-    '<div class="st-pick" id="stPick" hidden><div id="stPickTx"></div><button class="btn primary" id="stGo">' + L('Start her', 'Start here') + '</button></div></div>';
+    '<div class="st-pick" id="stPick" hidden><div id="stPickTx"></div><button class="btn primary" id="stGo">' + (mv ? L('Flytt hit', 'Move here') + (cost ? ' · ' + kr(cost) : '') : L('Start her', 'Start here')) + '</button></div></div>';
+  if (mv){ const no = el.querySelector('#stNo'); if (no) no.addEventListener('click', leave); }
   let sel = null;
   const pick = id => {
     const c = ports.find(x => x.pt.id === id); if (!c || !c.wx.ok) return; sel = c;
@@ -109,9 +116,11 @@ function showStart(done){
     const xs = ports.filter(x => x.pt.name.toLowerCase().includes(v)).sort((a, b) => (b.pt.name.toLowerCase().startsWith(v) ? 1 : 0) - (a.pt.name.toLowerCase().startsWith(v) ? 1 : 0) || b.score - a.score);
     hits.innerHTML = xs.length ? xs.slice(0, 30).map(x => item(x)).join('') : '<p class="st-lead">' + L('Ingen mottak med det navnet. Prøv et sted i nærheten.', 'No plant by that name. Try a place nearby.') + '</p>';
     if (sel) hits.querySelectorAll('[data-id="' + sel.pt.id + '"]').forEach(e => e.classList.add('on')); });
-  pick(ports[0].pt.id);
+  if (!mv) pick(ports[0].pt.id);   // (a move has nothing chosen until the player chooses)
   el.querySelector('#stGo').addEventListener('click', async () => {
-    if (!sel) return; const b = el.querySelector('#stGo'), tx = el.querySelector('#stPickTx'); b.disabled = true; if (S.tutT && !S.intro) S.tutT.pick = Date.now(); b.textContent = L('Laster kartet …', 'Loading the map …');
+    if (!sel) return; const b = el.querySelector('#stGo'), tx = el.querySelector('#stPickTx');
+    if (mv){ const why = homeMoveWhy(sel.pt.id); if (why){ toast(why === 'same' ? L('Du holder til her fra før.', 'This is your home already.') : L('Flyttelasset koster ' + kr(cost) + ', og du har ikke nok.', 'The move costs ' + kr(cost) + ', and you do not have enough.')); return; } }
+    b.disabled = true; if (S.tutT && !S.intro) S.tutT.pick = Date.now(); b.textContent = L('Laster kartet …', 'Loading the map …');
     try { await chooseStart(sel.pt, (n, m) => { b.textContent = L('Laster kartet · ', 'Loading the map · ') + n + L(' av ', ' of ') + m; }); }
     catch (e){   // no map, no start: the player is told, and tries again (Jonas 10.10.2026)
       console.error(e); b.disabled = false; b.textContent = L('Prøv igjen', 'Try again');

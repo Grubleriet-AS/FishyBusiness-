@@ -488,6 +488,11 @@ body.vplot #logbook{display:none}
 .tip-arrow{position:absolute;width:14px;height:14px;background:var(--m-tint-warn,#fffbe9);transform:rotate(45deg)}
 .ob label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px} .ob input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:15px;background:var(--paper);color:var(--ink)}
 #ecdisTop{display:none}
+/* the compass rose on the chart plotter (07.12.2026, a player's wish): true north, which the chart's own «up» is not far east or west
+   (the grid's north), and the way the bow points; never in the way of a finger */
+#chartRose{display:none}
+body.vplot #chartRose{display:block;position:absolute;z-index:5;top:calc(var(--ecH) + 10px);right:12px;width:72px;height:72px;pointer-events:none}
+#chartRose svg{width:100%;height:100%;display:block}
 /* the bar's height counts the notch: with the inset inside a fixed 46 px the fields were squeezed to nothing and spilled onto the chart (iPhone 13.10.2026) */
 body.vplot{--ecH:calc(46px + env(safe-area-inset-top,0px))}
 body.vplot #ecdisTop{position:absolute;z-index:6;left:0;right:0;top:0;height:var(--ecH);padding-top:env(safe-area-inset-top,0px);display:flex;align-items:stretch;gap:1px;background:#0a1620;border-bottom:1px solid var(--m-link,#1f3a4c);color:#dff3ea;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
@@ -676,6 +681,7 @@ body.vplot #instr{flex-wrap:wrap-reverse;max-width:calc(100% - var(--sidew) - 84
 #heatBox .hb-menu{position:absolute;z-index:9;right:0;top:100%;margin-top:4px;display:flex;flex-direction:column;min-width:140px;max-height:min(50vh,320px);overflow-y:auto;padding:4px;border-radius:10px;background:#0b1e2b;border:1px solid var(--m-link,#2c5269);box-shadow:0 8px 22px rgba(0,0,0,.45);-webkit-overflow-scrolling:touch}
 #heatBox .hb-menu button{height:40px;padding:0 12px;border:0;border-radius:7px;background:none;color:#e6f6ff;font:600 13px var(--sans);text-align:left;cursor:pointer;white-space:nowrap}
 #heatBox .hb-menu button.on{background:#1d4660;color:#f6e868}
+#heatBox .hb-menu .hb-note{margin:2px 4px 6px;padding:0 4px 6px;max-width:190px;border-bottom:1px solid #1f3a4c;color:#a9c7d6;font:500 12px/1.35 var(--sans);white-space:normal}
 /* (13.11.2026: upright on a tablet the fields beside the echo legend were squeezed 3-6 px narrower than their text; the fields keep their width, the legend gives way) */
 @media (max-width:980px){#ecdisTop .ec-f{flex:none;padding:0 7px} #ecdisTop .ec-echo{flex:1 1 0;overflow:hidden} #ecdisTop .ec-echo .hb-lab{display:none} #ecdisTop .ec-echo .hb-bar{width:64px}}
 #ecdisTop #ecSet.on{background:var(--m-tint-link,#e6f6ff);color:var(--m-ink,#0a1620)}
@@ -1056,6 +1062,8 @@ body.v3d #compass3d{width:min(440px,54vw,calc(100vw - 2 * (var(--hudW,176px) + 2
 .st-reg[open] summary{margin-bottom:4px} .st-reg .st-it{margin-bottom:6px}
 .st-pick{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px calc(env(safe-area-inset-bottom,0px) + 12px);background:#0b1824;border-top:1px solid var(--m-link,#23415a);box-shadow:0 -10px 30px rgba(0,0,0,.4)}
 .st-pick small{color:#93aebd} .st-pick .btn{min-height:46px;padding:0 22px;font-size:15px}
+/* the way out of the picker when it moves the home (07.12.2026) */
+.stp #stNo{min-height:48px;padding:0 20px;border-radius:10px;border:1px solid #2c5870;background:#16354a;color:#e6f6ff;font:600 15px var(--sans);cursor:pointer}
 @media (max-width:640px){.st-main{grid-template-columns:1fr} .st-mapw{position:static} .st-map{max-height:42vh;margin:0 auto} .stp h2{font-size:22px}}
 /* Father's notebook and the trophy wall (ui/06c-notebook.js) */
 .nb-paper{padding:6px 14px 16px 30px;background:linear-gradient(90deg,transparent 20px,#e3a9a4 20px 21px,transparent 21px)}
