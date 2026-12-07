@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['bestkvalitet-071226', '07.12.2026', 'Bestillinger og kvalitet', 'Orders and quality', [
+       ['Leverer du fisk til en bestilling og den ikke holder kvaliteten bestillingen krever, sier mottaket nå hvor mye som ikke telte og hvorfor. Kvaliteten er hvor fersk fisken er.', 'If you land fish for an order and it does not hold the quality the order asks for, the plant now says how much did not count and why. The quality is how fresh the fish is.']]],
     ['laghjemmel-071226', '07.12.2026', 'Hjemler til laget først', 'Rights to the club first', [
        ['Legger du ut en hjemmel i Kvotemarkedet, kan du la medlemmene i fiskarlaget ditt få se den og by et døgn før alle andre. Etterpå går den ut til alle, og tiden du valgte, løper fra da.', 'When you put a right out in the quota market, you can let the members of your fishing club see it and bid for a day before everyone else. Then it goes out to everyone, and the time you chose runs from then.']]],
     ['slippkvote-071226', '07.12.2026', 'Når kvoten er full', 'When the quota is full', [
