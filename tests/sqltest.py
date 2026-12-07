@@ -62,6 +62,7 @@ def main():
             if os.environ.get('SQL_AVT') == '0' and m.endswith('_lag2_avtale.sql'): continue   # (Fiskarlag 2 FL3: the agreements' checks seen red without the file)
             if (os.environ.get('SQL_UKE') == '0' or os.environ.get('SQL_AVT') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_uke.sql'): continue   # (Fiskarlag 2 FL4: the week's checks seen red without the file)
             if (os.environ.get('SQL_KANAL') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_kanal.sql'): continue   # (Fiskarlag 2 FL2: the channel's checks seen red without the file)
+            if (os.environ.get('SQL_COOP') == '0' or os.environ.get('SQL_AVT') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_coop.sql'): continue   # (Fiskarlag 2 FL4b B: the quota cooperation's checks seen red without the file)
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
@@ -2464,7 +2465,7 @@ def main():
             # that carry the check after it again, in the real order, so the checks of the kroner below stand against the check the game
             # gets. Before 07.12.2026 everything below ran against the check of 30.11.2026)
             SH['later'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', f)).returncode
-                           for f, env in (('20261204100000_poker_ledger.sql', ('SQL_POKER',)), ('20261205100000_poker_bord.sql', ('SQL_PKB',)), ('20261207230000_lag2_avtale.sql', ('SQL_AVT', 'SQL_LAG2')), ('20261207235000_lag2_uke.sql', ('SQL_UKE', 'SQL_AVT', 'SQL_LAG2')))   # (the channel's file, 20261208000000_lag2_kanal.sql, carries nothing the earlier ones do)
+                           for f, env in (('20261204100000_poker_ledger.sql', ('SQL_POKER',)), ('20261205100000_poker_bord.sql', ('SQL_PKB',)), ('20261207230000_lag2_avtale.sql', ('SQL_AVT', 'SQL_LAG2')), ('20261207235000_lag2_uke.sql', ('SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208010000_lag2_coop.sql', ('SQL_COOP', 'SQL_AVT', 'SQL_LAG2')))   # (the channel's file, 20261208000000_lag2_kanal.sql, carries nothing the earlier ones do)
                            if not any(os.environ.get(e) == '0' for e in env)]
             SH['date'] = sql("select public.cheat_old_from() = timestamptz '2026-12-06 00:00:00+01'")
             print(ok(not any(SH['later'])), 'the files that carry the check of the kroner after 20261130120000_cheat_shared.sql run again in their order, so the checks below stand against the check the game gets', SH['later'])
@@ -3342,6 +3343,92 @@ def main():
                  and CH.get('tables') == [True] * 5 and CH.get('anon') is True and CH.get('deleted') == ['0', '0']),
               'the chat\'s safety: a blocked writer is not seen by the one who blocked her; two reports from two accounts hide a line, one does not, and a game that has it is told it is gone; nobody reports her own line, twice, as a guest or without a name; the admin sees the reports with the line and the reasons, silences a writer and lifts it, and adds a word; no player reads the tables; deleting the account takes her lines and the reports',
               {k: CH.get(k) for k in ('block', 'blocked', 'unblocked', 'ownRep', 'rep1', 'after1', 'again', 'rep2', 'after2', 'guestRep', 'nameRep', 'gone', 'adm', 'admNo', 'muted', 'mutedSeen', 'unmuted', 'newWord', 'tables', 'anon', 'deleted')})
+        # Fiskarlag 2 FL4b part B (steg 202, 20261208010000_lag2_coop.sql; docs/planer/fiskarlag-2-kvotesamarbeid.md): quota cooperation
+        # between two members of a lag (§ 31). Only a quota length under 11 m can lend or take, with the ground; one per account per
+        # quota year, as owner or as the one who fishes; what the owner has landed herself is not lent; a member of another lag cannot
+        # take it; only cod landed in the closed group in the quota year after she took it, beyond her own quota and up to the kilos
+        # lent, goes on the owner's quota, and the owner's half of its value is written once per landing; she fetches it with the same
+        # answer until the game says it is booked, and what comes after is fetched by itself; the check of the kroner takes the same
+        # kroner off what the landings explain for the one who fished and explains them for the owner; either ends it, what is landed
+        # after counts on nothing, and neither enters a new one that year; an offer taken back does not use the year; the tables are
+        # closed and only the admin reads the sums. SQL_COOP=0 leaves the file out, to see the checks red without it.
+        CO = {}
+        try:
+            K = {k: {'sub': 'user_01CO' + k, 'role': 'authenticated'} for k in 'OFGHX'}
+            for k, nm in (('O', 'Coop_Oda'), ('F', 'Coop_Finn'), ('G', 'Coop_Geir'), ('H', 'Coop_Hege'), ('X', 'Coop_Xander')):
+                sql("select public.tm_hello('{}')", K[k], 'authenticated'); sql("select public.name_claim('%s')" % nm, K[k], 'authenticated')
+            j2 = lambda q, u: json.loads(sql(q, u, 'authenticated') or 'null'); t2 = lambda q, u: sql(q, u, 'authenticated')
+            lc = j2("select public.lag2_create('Kvotelaget')", K['O'])['id']
+            for k in 'FGH': t2("select public.lag2_join(%d)" % lc, K[k])
+            j2("select public.lag2_create('Naboene')", K['X'])
+            cland = lambda k, kg, kr, sp='torsk', y=2026, acc='lukket': sql("insert into public.landings (player_id, gh, y, port, sp, acc, kg, kr) values ('user_01CO%s', 0, %d, 'cohavn', '%s', '%s', %s, %s)" % (k, y, sp, acc, kg, kr))
+            off = lambda k, hj, q, y=2026: t2("select public.lag2_coop_offer('%s', %d, %d)" % (hj, y, q), K[k])
+            take = lambda k, i, hj, left: t2("select public.lag2_coop_take(%d, '%s', %d)" % (i, hj, left), K[k])
+            cid = lambda k, y=2026: int(sql("select coalesce((select id from public.lag2_coop where owner = 'user_01CO%s' and y = %d), 0)" % (k, y)))
+            CO['cap'] = sql("select concat_ws('/', public.lag2_coop_cap('u7'), public.lag2_coop_cap('h10'), coalesce(public.lag2_coop_cap('h11')::text, 'null'), coalesce(public.lag2_coop_cap('open')::text, 'null'), public.lag2_coop_share())")
+            # who can offer: not 11 m and over, not the open group, not one in no lag … and the owner's own landings come off: she has
+            # 12 tonnes for the year and has landed 9, so 3 tonnes are lent; with under 500 kg left there is nothing to lend
+            cland('O', 9000, 400000); cland('G', 12300, 500000)
+            CO['offer'] = [off('O', 'h11', 20000), off('O', 'open', 20000), t2("select public.lag2_coop_offer('h8', 2026, 12000)", {'sub': 'user_01COZ', 'role': 'authenticated'}), off('O', 'h8', 12000, y=1999),
+                           off('G', 'h8', 12500), off('O', 'h8', 12000), off('O', 'h8', 12000)]
+            c1 = cid('O'); CO['q'] = sql("select q_kg || '/' || coalesce(fisher, '-') from public.lag2_coop where id = %d" % c1)
+            CO['offers'] = [[(x['hj'], x['q'], x['user']) for x in j2("select public.lag2_coop_get()", K[k])['offers']] for k in 'FOX']
+            # who can take: not the owner, not a member of another lag, not 11 m and over; one takes it, the next is too late; and the one
+            # who took it can neither take nor offer another that year
+            CO['take'] = [take('O', c1, 'h8', 0), take('X', c1, 'h8', 0), take('F', c1, 'h14', 0), take('F', c1, 'h9', 2000), take('G', c1, 'h9', 0), off('F', 'h9', 15000), take('F', 0, 'h9', 0)]
+            # F had 2 tonnes left of her own: 1.5 tonnes go on her own quota; of the next tonne 500 kg go on the owner's (half of 20 000 kr);
+            # saithe, cod in another year and cod in the open group count on nothing; of the last 4 tonnes 2.5 fill the owner's 3 tonnes
+            cland('F', 1500, 60000); cland('F', 1000, 40000); cland('F', 3000, 60000, sp='sei'); cland('F', 800, 30000, y=2027); cland('F', 700, 30000, acc='open'); cland('F', 4000, 160000)
+            gO = j2("select public.lag2_coop_get()", K['O']); gF = j2("select public.lag2_coop_get()", K['F'])
+            CO['led'] = sql("select string_agg(round(kg) || ':' || kr, ',' order by id) from public.lag2_coop_ledger where coop = %d" % c1)
+            CO['mine'] = [[(x['role'], x['hj'], x['q'], x['used'], x['taken'], x['ended'], x['user']) for x in g['mine']] for g in (gO, gF)]
+            CO['due'] = [gO['due'], gF['due']['kr']]
+            # the check of the kroner: F and H have landed the same cod, and the same rise is read for both: F's landings explain 60 000 kr
+            # less (the owner's half), and the owner has 60 000 kr explained. G has no cooperation
+            for k in 'FH':
+                if k == 'H': cland('H', 1500, 60000); cland('H', 1000, 40000); cland('H', 3000, 60000, sp='sei'); cland('H', 800, 30000, y=2027); cland('H', 700, 30000, acc='open'); cland('H', 4000, 160000)
+            for k in 'FHO':
+                for cash in (20000, 9020000): sql("select public.save_put4('x', now(), 100, null, true, '%s', 'devC', 'C', false)" % json.dumps({'cash': cash, 'type': 'trebat', 'fleet': 1, 'bank': 0, 'debt': 0, 'types': ['trebat'], 'licv': 0}), K[k], 'authenticated')
+            fl = lambda k: [int(float(x)) for x in sql("select coalesce((select concat_ws(',', f.data ->> 'land', coalesce(f.data ->> 'coop', '-1'), coalesce(f.data ->> 'coopcut', '-1')) from public.cheat_flags f where f.player_id = 'user_01CO%s' and f.kind = 'cash' order by f.id desc limit 1), '-1,-1,-1')" % k).split(',')]
+            CO['cash'] = [fl('F'), fl('H'), fl('O')]
+            sql("delete from public.cheat_flags where player_id like 'user_01CO%'; delete from public.cheat_cash where player_id like 'user_01CO%'")
+            # the owner fetches her half: the same answer until the game says it is booked; nobody else has anything to fetch
+            cl = lambda k, a=0: j2("select public.lag2_coop_claim(%d)" % a, K[k]); dn = lambda k, u: t2("select public.lag2_coop_done(%d)" % u, K[k])
+            a1 = cl('O'); a2 = cl('O'); up = a1.get('upto', 0)
+            CO['claim'] = [{k: a1.get(k) for k in ('ok', 'kr', 'kg')}, a1 == a2, cl('F').get('ok'), dn('F', up), cl('O').get('ok'), dn('O', up), cl('O').get('ok'), dn('O', up), j2("select public.lag2_coop_get()", K['O'])['due']['kr']]
+            # ended by the one who fishes: what she lands after counts on nothing, and neither enters a new one that year (the next year both can)
+            CO['end'] = [t2("select public.lag2_coop_end(%d)" % c1, K['G']), t2("select public.lag2_coop_end(%d)" % c1, K['F']), t2("select public.lag2_coop_end(%d)" % c1, K['O'])]
+            cland('F', 300, 12000); j2("select public.lag2_coop_get()", K['F'])
+            CO['after'] = [sql("select count(*) || '/' || round(sum(kg)) from public.lag2_coop_ledger where coop = %d" % c1), sql("select ended_by from public.lag2_coop where id = %d" % c1), off('O', 'h8', 12000), off('F', 'h9', 15000), off('O', 'h8', 12000, y=2027)]
+            # a new row after the game has booked the first ones: fetched by itself, after the last row booked
+            c2 = cid('O', 2027); take('H', c2, 'h7', 0); cland('H', 1000, 50000, y=2027)
+            j2("select public.lag2_coop_get()", K['O']); b1 = cl('O', up); CO['next'] = [{k: b1.get(k) for k in ('ok', 'kr', 'kg')}, b1.get('upto', 0) > up]
+            # an offer taken back does not use the year; nobody takes back another's
+            CO['back'] = [off('G', 'h10', 30000, y=2027), t2("select public.lag2_coop_end(%d)" % cid('G', 2027), K['F']), t2("select public.lag2_coop_end(%d)" % cid('G', 2027), K['G']), cid('G', 2027), off('G', 'h10', 30000, y=2027)]
+            CO['shut'] = [sql("select * from public.lag2_coop", K['O'], 'authenticated', expect_err=True)[0], sql("select * from public.lag2_coop_ledger", K['O'], 'authenticated', expect_err=True)[0],
+                          sql("select public.lag2_coop_tick(%d)" % c1, K['O'], 'authenticated', expect_err=True)[0], sql("select public.admin_lag2_coop()", K['O'], 'authenticated', expect_err=True)[0]]
+            ad = {x['y']: x for x in json.loads(sql("select public.admin_lag2_coop()", AD2, 'authenticated'))}
+            CO['admin'] = [[ad[y][k] for k in ('offers', 'taken', 'active', 'ended', 'kg', 'kr', 'fetched')] for y in (2026, 2027)]
+            # the owner's half stands after she has left the lag
+            t2("select public.lag2_leave()", K['O']); CO['left'] = cl('O', up).get('kr')
+        except Exception as e: CO['err'] = str(e)[:400]
+        print(ok(CO.get('cap') == '21250/39512/null/null/0.5' and CO.get('offer') == ['grp', 'grp', 'no', 'bad', 'empty', 'ok', 'have'] and CO.get('q') == '3000/-'
+                 and CO.get('offers') == [[('h8', 3000, 'Coop_Oda')], [], []]),
+              'fiskarlag 2 kvotesamarbeid: only a quota length under 11 m can lend (not 11 m and over, not the open group, not one in no lag); what the owner has landed herself is not lent, and under 500 kg is nothing to lend; the offer is seen by her lag only', {k: CO.get(k) for k in ('cap', 'offer', 'q', 'offers', 'err')})
+        print(ok(CO.get('take') == ['no', 'no', 'grp', 'ok', 'taken', 'have', 'gone']),
+              'fiskarlag 2 kvotesamarbeid: a member of the same lag with a quota length under 11 m takes it, once; not the owner, not another lag, not 11 m and over; one cooperation per account per quota year', CO.get('take'))
+        print(ok(CO.get('led') == '500:10000,2500:50000' and CO.get('mine') == [[('owner', 'h8', 3000, 3000, True, False, 'Coop_Finn')], [('fisher', 'h8', 3000, 3000, True, False, 'Coop_Oda')]]
+                 and CO.get('due') == [{'kr': 60000, 'kg': 3000, 'n': 2, 'upto': CO.get('due', [{}])[0].get('upto')}, 0]),
+              'fiskarlag 2 kvotesamarbeid: only the cod landed in the closed group in the quota year, beyond her own quota and up to the kilos lent, goes on the owner\'s quota, and half its value is the owner\'s, once per landing', {k: CO.get(k) for k in ('led', 'mine', 'due')})
+        print(ok((lambda c: bool(c) and c[1][0] - c[0][0] == 60000 and c[0][2] == 60000 and c[1][2] == 0 and c[2][1] == 60000 and c[0][1] == 0)(CO.get('cash'))),
+              'fiskarlag 2 kvotesamarbeid: the check of the kroner takes the owner\'s half off what the landings explain for the one who fished (60 000 kr less than for one who landed the same without a cooperation) and explains the same kroner for the owner', CO.get('cash'))
+        print(ok(CO.get('claim') == [{'ok': True, 'kr': 60000, 'kg': 3000}, True, False, 'ok', True, 'ok', False, 'ok', 0] and CO.get('next') == [{'ok': True, 'kr': 25000, 'kg': 1000}, True] and CO.get('left') == 25000),
+              'fiskarlag 2 kvotesamarbeid: the owner\'s half is fetched with the same answer until the game says it is booked, nobody books another\'s, what comes after is fetched by itself, and it is hers after she has left the lag', {k: CO.get(k) for k in ('claim', 'next', 'left')})
+        print(ok(CO.get('end') == ['no', 'ok', 'ok'] and CO.get('after') == ['2/3000', 'fisher', 'have', 'have', 'ok'] and CO.get('back') == ['ok', 'no', 'ok', 0, 'ok']),
+              'fiskarlag 2 kvotesamarbeid: either of the two ends it, what is landed after counts on nothing, and neither enters a new one that quota year; an offer taken back does not use the year', {k: CO.get(k) for k in ('end', 'after', 'back')})
+        print(ok(CO.get('shut') == [True] * 4 and CO.get('admin') == [[0, 1, 0, 1, 3000, 60000, 60000], [1, 1, 1, 0, 1000, 25000, 0]]),
+              'fiskarlag 2 kvotesamarbeid: the tables and the helper are closed, and only the admin reads the sums per quota year', {k: CO.get(k) for k in ('shut', 'admin')})
+
         # Puben 2 P5 (steg 195, 20261204140000_pub_midtpunkt.sql): «Kveldens skrøne» shows a fish only when the landings bear it out
         # (landed at the pub's receivers that week, at least the fish's weight of the species, not a guest, not out by the cheat check),
         # one «Skål» per account and fish, never one's own; the live quiz takes an answer only while its question is open by the

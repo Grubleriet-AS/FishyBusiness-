@@ -36,7 +36,7 @@ const mbSale = v => { const b = v && vget(v, 'boat'); return (b && b.sale) || nu
 // the right as it leaves with a boat sold (KM4): without the quota cooperation (the seller's agreement with a partner) and without the
 // second quota from the special scheme under 11 m, which falls away when the vessel is sold for continued fishing, replaced or the right
 // moved (kvoteforskriften kap. 2 § 6: «faller kvote for deltakeradgang som er oppgitt etter § 4 annet ledd bokstav c bort»)
-function mbLicSold(lic){ if (!lic) return null; const L0 = Object.assign({}, lic); delete L0.coop; if (L0.two){ delete L0.two; if (HJ[L0.id]) licExtra(L0); } return L0; }
+function mbLicSold(lic){ if (!lic) return null; const L0 = Object.assign({}, lic); delete L0.coop; delete L0.lent; if (L0.two){ delete L0.two; if (HJ[L0.id]) licExtra(L0); } return L0; }
 // the right's part of her value (vesselValue's 95 % of licValue), told to the server with the value; without the second quota
 const mbLicKr = v => Math.round(licValue(mbLicSold(vget(v, 'lic'))) * 0.95);
 // her value at a sale (the broker's listing, the quick sale, the yard's trade-in): vesselValue, less the part of it that is the second
@@ -49,6 +49,7 @@ function mbWhy(v){
   if (!v) return 'gone'; const b = vget(v, 'boat');
   if (b.sale) return 'listed'; if (v.id === S.me) return 'aboard'; if (S.fleet.length < 2) return 'only'; if (!mbSellable(b.type)) return 'type';
   if (b.status !== 'port') return 'sea'; if (b.land || b.landQ) return 'busy';
+  if (lentOn(vget(v, 'lic'), yearH(S.t / 60))) return 'coop';   // (the passive boat of a quota cooperation with a member, § 31)
   if ((vget(v, 'hold') || []).some(x => x.kg > 0.5)) return 'hold';
   if ((S.sets || []).some(s => s.vid === v.id && !s.lost)) return 'gear';
   if ((mktState().del || []).some(d => d.vid === v.id)) return 'del';
@@ -179,7 +180,7 @@ function mbWishHits(list){ const W = mktState().wish; if (!W) return [];
   return (list || []).filter(L => !L.mine && VESSELS[L.type] && (!W.cls || VESSELS[L.type].cls === W.cls) && Math.min(mbNext(L), L.buynow || Infinity) <= W.max); }
 // ---- the quick sale (B4): to the broker for 90 % of her value, at once, from anywhere she lies in port; the loans are paid first
 function mbQuickWhy(v){ if (!v) return 'gone'; const b = vget(v, 'boat'); if (b.sale) return 'listed'; if (v.id === S.me) return 'aboard'; if (S.fleet.length < 2) return 'only';
-  if (b.status !== 'port') return 'sea'; if (S.order && S.order.vid !== null && (S.order.vid || S.cur) === v.id) return 'order'; return null; }
+  if (b.status !== 'port') return 'sea'; if (lentOn(vget(v, 'lic'), yearH(S.t / 60))) return 'coop'; if (S.order && S.order.vid !== null && (S.order.vid || S.cur) === v.id) return 'order'; return null; }
 // a boat leaving the fleet (sold): followed, she gives way to the boat you are aboard; the open group's catch follows the owner (§ 29);
 // a delivery of her is off
 function mbDrop(v){

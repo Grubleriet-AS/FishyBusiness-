@@ -37,7 +37,7 @@ var KMC = (() => {
   async function load(force){
     if (!on() || st.busy) return st.data; if (!force && st.at && Date.now() - st.at < 30000) return st.data;
     st.busy = true;
-    try { const r = await cloudRpc('listings_get', {x:null, y:null, r:null, kind:'km'}); if (r && Array.isArray(r.list)){ st.data = r; st.at = Date.now(); st.err = null; if (r.now) MBC._st.skew = Date.parse(r.now) - Date.now(); wishTell(); heal(); } }
+    try { const r = await cloudRpc('listings_get', {x:null, y:null, r:null, kind:'km'}); if (r && Array.isArray(r.list)){ st.data = r; st.at = Date.now(); st.err = null; if (r.now) MBC._st.skew = Date.parse(r.now) - Date.now(); wishTell(); heal(); } else st.at = Date.now(); }   // (an answer that is no list is not asked for again at every redraw: the page spun, seen in tests/lag2coop.py 07.12.2026)
     catch (e){ st.err = e; st.at = Date.now(); if (/ 404$/.test(String(e && e.message))) st.off = true; }
     finally { st.busy = false; }
     MBC.redraw(); return st.data;
