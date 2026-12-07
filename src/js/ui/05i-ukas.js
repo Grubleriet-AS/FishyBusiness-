@@ -43,6 +43,8 @@ function ukeLines(w){
       L.push([UL('Fiskarlaget i ' + ukeEsc(nm), 'The fishing club of ' + ukeEsc(nm)), ukeT(d.kg || 0) + (goal ? UL(' av ', ' of ') + ukeT(goal) : '') + ', ' + act + UL(' båter leverte', ' boats landed') + (d.hit || (goal && d.kg >= goal) ? UL('. Målet ble nådd.', '. The goal was reached.') : '.')]);
       const nb = (d.members || []).filter(x => !x.me && x.kg > 0).slice(0, 3);
       if (nb.length) L.push([UL('Naboene', 'The neighbours'), nb.map(x => ukeEsc(x.user ? peerName(x.user) : UL('en båt', 'a boat')) + ' ' + ukeT(x.kg)).join(', ')]); }
+    // (the player's own fiskarlag: its real week as it stands now, ui/10x-lag.js)
+    if (typeof LAG2 !== 'undefined' && LAG2.ukeLine){ const l2 = LAG2.ukeLine(); if (l2) L.push(l2); }
     for (const v of ukeEvents(w)){ const dm = v.t && v.t.data && v.t.data.mine; if (dm) L.push([UL(v.e.no, v.e.en) + ' ' + v.y, UL('nummer ', 'number ') + dm.rank + UL(' med ', ' with ') + ukeT(dm.kg)]); }
   }
   return L;

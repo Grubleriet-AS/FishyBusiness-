@@ -45,3 +45,18 @@ function lagTilbud(port, w, months){
   return pool.map(sp => [lagHash(w + ':' + port.id + ':' + sp), sp]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).slice(0, LAG_AVT.pick)
     .map(([, sp]) => ({sp, sizes:[1, 2, 3].map(size => ({size, kg:lagAvtKg(sp, size), pct:lagAvtPct(size)}))}));
 }
+
+// ---------- FL4: the lag's week (steg 201; supabase/migrations/20261207235000_lag2_uke.sql has the same numbers, lag2_uke_pts,
+// lag2_uke_step, lag2_uke_hours and lag2_uke_kr, and tests/unit/lag.test.mjs holds the two together) ----------
+//  * each member gives points for what she lands in the week, anywhere on the coast, against her own boat: 1 point for each per cent
+//    of five full holds, 100 at the most. A small boat and a trawler that both land five holds give the same, and one who has not
+//    landed gives 0: nobody pulls the lag down. Measured in production 07.12.2026: half of the players landed 1.4 holds or more in
+//    a week, a quarter 5.7 or more, so a typical member gives about 50 points.
+//  * three steps for the lag: 300, 800 and 1 500 points. When the week is over each member with 20 points or more gets a prize for
+//    the step reached: a share of what her boat earns in an hour (the missions' curve, turCapOf in 09g-turer.js), in step with her
+//    own points. With 100 points it is a quarter, a half and a whole hour: about 5, 10 and 20 % of what five holds bring.
+const LAG_UKE = {loads:5, cap:100, steps:[300, 800, 1500], min:20, hours:[0.25, 0.5, 1], holdMin:500};
+const lagPoeng = (kg, hold) => Math.min(LAG_UKE.cap, Math.floor(Math.max(0, +kg || 0) * 100 / (LAG_UKE.loads * Math.max(LAG_UKE.holdMin, +hold || 0))));
+const lagTrinn = pts => LAG_UKE.steps.filter(s => pts >= s).length;
+const lagUkeKr = (hold, step, pts) => !(pts >= LAG_UKE.min) || !LAG_UKE.hours[step - 1] ? 0
+  : Math.round(turCapOf(Math.max(100, +hold || 0)) * LAG_UKE.hours[step - 1] * Math.min(pts, LAG_UKE.cap) / 100 / 100) * 100;

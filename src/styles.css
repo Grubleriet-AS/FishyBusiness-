@@ -1403,6 +1403,14 @@ body.vplot .depc{display:none}
 .lg-top{list-style:none;margin:6px 0 0;padding:0;counter-reset:lgt} .lg-top li{counter-increment:lgt;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px 0;border-top:1px solid var(--m-line,#dfe6ea);font-size:13px}
 .lg-top li::before{content:counter(lgt) '.';min-width:18px;font-weight:700} .lg-top li span{margin-left:auto} .lg-top li.me b{text-decoration:underline} .lg-top small{opacity:.8}
 .lg-dock{margin:6px 0} .lg-dock .lg-dot{vertical-align:-1px}
+/* the lag's week and the leaderboard of the lags (Fiskarlag 2 FL4): the bar with the three steps, and the list */
+.lg-uke{border-left:4px solid var(--m-link,#4f9bc4)} .lg-uke p{margin:6px 0;font-size:15px} .lg-ubar{position:relative;height:14px;overflow:visible;margin:10px 0 2px} .lg-ubar div{border-radius:7px}
+.lg-ubar i{position:absolute;top:-3px;width:2px;height:20px;background:var(--m-ink,#dfe8ee);opacity:.75;margin-left:-1px}
+.lg-ustep{position:relative;height:20px;font:600 13px var(--sans)} .lg-ustep span{position:absolute;transform:translateX(-50%);opacity:.75;white-space:nowrap} .lg-ustep span:last-child{transform:translateX(-100%)} .lg-ustep span.on{opacity:1;color:var(--m-ok,#2e9d5f)}
+.lg-urow{margin-top:6px;font-size:14px;gap:8px} .lg-urow .ph-btn{margin:0;white-space:nowrap} .lg-pts{font-weight:700} .lg-mnote{margin:2px 2px 8px}
+.lg-lt{list-style:none;margin:0;padding:0} .lg-lt li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--m-line,#dfe6ea);font-size:14px} .lg-lt li:first-child{border-top:0}
+.lg-lt li>div{flex:1;min-width:0} .lg-lt li>div b{display:block;font-size:15px} .lg-lt small{display:block;font-size:13px;opacity:.8;margin-top:2px} .lg-pl{min-width:26px;font:700 16px var(--sans);text-align:right}
+.lg-lt li.me{background:rgba(79,155,196,.24);margin:0 -8px;padding:10px 8px 10px 4px;border-radius:8px;border-left:4px solid var(--m-link,#4f9bc4)} .lg-lt li.me small{opacity:1} .lg-ltw,.lg-ltr{flex-wrap:wrap}
 .ais.player.friend{fill:#3ccf86;stroke:#0f5a35} .ais-halo.friend{stroke:#3ccf86} .ais.player.friend.off{fill:none;stroke-dasharray:3 2;opacity:.8}
 .lbl-ais.fr.off{fill:#1f8a57;font-weight:600;opacity:.85}
 #map.plot .ais.player.friend{fill:#5fe3a1;stroke:#d6ffe9} #map.plot .ais-halo.friend{stroke:#5fe3a1} #map.plot .lbl-ais.fr.off{fill:#7ff0b6}

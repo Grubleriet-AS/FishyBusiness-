@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export default function (t){
-  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtMin, lagAvtF, lagAvtTillegg, lagTilbud, lagMonths, lagRegSp, PORTS, SPECIES, landsdel, gDate, newState} = t.K;
+  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtMin, lagAvtF, lagAvtTillegg, lagTilbud, lagMonths, lagRegSp, PORTS, SPECIES, landsdel, gDate, newState, LAG_UKE, lagPoeng, lagTrinn, lagUkeKr, VESSELS, TUR, turCapOf} = t.K;
   t.K.set('S', newState());
   // the server's table (supabase/migrations/20261207230000_lag2_avtale.sql) against the game's
   const sql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261207230000_lag2_avtale.sql'), 'utf8');
@@ -70,4 +70,27 @@ export default function (t){
   t.eq(lagTilbud({id:'kongemottak', mottak:true, mk:{sp:{kongekrabbe:{kg:80000, months:4095}}}}, 1, [6, 7]).map(x => x.sp).join(), 'krabbe', 'et mottak som tar kongekrabbe, tilbyr kongekrabbe');
   // the months a real week touches: 42 days in the game
   const ms0 = lagMonths(0), m0 = gDate(0).getUTCMonth(); t.ok(ms0[0] === m0 && ms0.length >= 2 && ms0.length <= 3 && ms0[1] === (m0 + 1) % 12, 'en ekte uke rører to eller tre av spillets måneder: ' + ms0.join(','));
+  // FL4, the lag's week (supabase/migrations/20261207235000_lag2_uke.sql against LAG_UKE)
+  const usql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261207235000_lag2_uke.sql'), 'utf8');
+  const mp = usql.match(/select least\((\d+), floor\(greatest\(coalesce\(p_kg, 0\), 0\) \* 100 \/ \((\d+) \* greatest\(coalesce\(p_hold, 0\), (\d+)\)\)\)\)::int/);
+  t.ok(mp && +mp[1] === LAG_UKE.cap && +mp[2] === LAG_UKE.loads && +mp[3] === LAG_UKE.holdMin, 'poengregelen (100 poeng for fem lasterom, lasterommet minst 500 kg) er lik i spillet og på serveren');
+  const ms = usql.match(/case when p_pts >= (\d+) then 3 when p_pts >= (\d+) then 2 when p_pts >= (\d+) then 1 else 0 end/);
+  t.eq(ms ? [ms[3], ms[2], ms[1]].join() : '', LAG_UKE.steps.join(), 'trinnene (300, 800 og 1 500 poeng) er like i spillet og på serveren');
+  const mh = usql.match(/case p_step when 1 then ([\d.]+) when 2 then ([\d.]+) when 3 then ([\d.]+) else 0 end/);
+  t.eq(mh ? mh.slice(1).map(Number).join() : '', LAG_UKE.hours.join(), 'premiens timer per trinn er like i spillet og på serveren');
+  const mk = usql.match(/coalesce\(p_pts, 0\) < (\d+) then 0 else\s+\(round\((\d+) \* power\(greatest\(100, coalesce\(p_hold, 0\)\)::double precision \/ (\d+), ([\d.]+)\)/);
+  t.ok(mk && +mk[1] === LAG_UKE.min && +mk[2] === TUR.rate0 && turCapOf(350) === TUR.rate0 && Math.abs(turCapOf(3500) - TUR.rate0 * Math.pow(10, +mk[4])) < 1e-6 && +mk[3] === 350,
+    'premien følger båtens kurve (turCapOf: ' + TUR.rate0 + ' kr ved 350 kg, opphøyd i 0,6), og grensa på 20 poeng er lik på serveren');
+  t.ok(/'steps', jsonb_build_array\(300, 800, 1500\), 'min', 20, 'loads', 5/.test(usql), 'svaret til appen har de samme trinnene, grensa og lasterommene');
+  // a small boat and a seagoing one that both land one full hold give the same; five holds give 100, and more gives no more
+  const holds = Object.entries(VESSELS).map(([k, v]) => [k, v.holdCap]).filter(e => e[1] > 0);
+  t.ok(holds.length >= 12 && holds.every(([, h]) => lagPoeng(h, h) === 20 && lagPoeng(5 * h, h) === 100 && lagPoeng(50 * h, h) === 100), 'ett fullt lasterom gir 20 poeng og fem gir 100 i hver av de ' + holds.length + ' båttypene, og mer gir ikke mer');
+  t.eq([lagPoeng(0, 500), lagPoeng(-5, 500), lagPoeng(1249, 500), lagPoeng(1250, 500), lagPoeng(100, 0), lagPoeng(NaN, 500)].join(), '0,0,49,50,4,0', 'poengene rundes ned; ingenting levert gir 0; en båt uten kjent lasterom måles mot 500 kg');
+  t.eq([0, 299, 300, 799, 800, 1499, 1500, 3000].map(lagTrinn).join(), '0,0,1,1,2,2,3,3', 'trinnene nås på 300, 800 og 1 500 poeng');
+  // the prize: nothing under 20 points, in step with the member's own points, and larger for a larger boat but not in step with the hold
+  t.eq([lagUkeKr(500, 1, 100), lagUkeKr(500, 2, 100), lagUkeKr(500, 3, 100), lagUkeKr(500, 3, 19), lagUkeKr(500, 0, 100), lagUkeKr(500, 3, 50), lagUkeKr(500, 3, 400)].join(), '2800,5600,11100,0,0,5600,11100',
+    'premien for 500 kg lasterom: 2 800, 5 600 og 11 100 kr med 100 poeng; ingenting under 20 poeng eller uten trinn; halvparten med 50 poeng');
+  t.ok(lagUkeKr(6500, 3, 100) > 4 * lagUkeKr(500, 3, 100) && lagUkeKr(6500, 3, 100) < 13 * lagUkeKr(500, 3, 100), 'en sjark får mer enn en trebåt, men ikke i takt med lasterommet: ' + lagUkeKr(6500, 3, 100));
+  // against what five holds bring: the prize of the third step is under a quarter of it for every vessel (the balance rule: the fishing is the income)
+  t.ok(LAG_UKE.hours[2] / LAG_UKE.loads <= 0.25 && LAG_UKE.hours[0] < LAG_UKE.hours[1] && LAG_UKE.hours[1] < LAG_UKE.hours[2], 'vakt på tallene: tredje trinn er høyst en firedel av det fem lasterom gir (' + LAG_UKE.hours[2] + ' time mot ' + LAG_UKE.loads + '), og trinnene stiger');
 }
