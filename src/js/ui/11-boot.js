@@ -9,12 +9,27 @@ const g3Live = () => typeof G3 !== 'undefined' && G3.isActive();
 // at the sign-in gate (the player's own) and in the background (a tab loads slowly there). Over 30 s is sent as «Treg oppstart» with
 // the time of each step; a start still not done after 90 s on the screen as «Oppstarten står fast», with the step it stands in, and
 // at once (errStart: the game it waits for may never come). The times go as the event 'boot' too (cloudBegin), with the consent.
-const BOOTW = {stage:'kart og data', steps:{}, gate:0, gateAt:0, hid:0, hidAt:document.hidden ? performance.now() : 0, done:false, stuck:false, res:null};
+const BOOTW = {stage:'kart og data', steps:{}, gate:0, gateAt:0, hid:0, hidAt:document.hidden ? performance.now() : 0, frz:0, tick:performance.now(), away0:0, done:false, stuck:false, res:null};
+// Two kinds of time away were counted as the start's own (07.12.2026, klynge:fa51a4c9: 260 «Treg oppstart» in a week, one with 941 s
+// and hid_s 0, and none of those over 120 s had said «står fast» first, so the page was not running in that time):
+//   the background before this script ran (the page is 6 MB: a phone put away while it came in). The error trap, the first script on
+//   the page, writes the screen hidden and shown in its trace (errtrap.js T.spor: seconds since the page began, from its first bytes,
+//   responseStart); that time is taken out here, never more than the time before this script;
+//   a page frozen or a device asleep while on the screen (no visibilitychange): frz, from the start's own timer (BOOT_WATCH below).
+{ let sp = null, o = 0; try { sp = window.DSB_ERRTRAP && DSB_ERRTRAP.spor && DSB_ERRTRAP.spor(); } catch (e){}
+  try { const e = performance.getEntriesByType('navigation')[0]; if (e && e.responseStart > 0) o = e.responseStart; } catch (e){}
+  if (Array.isArray(sp)){
+    const n = performance.now(); let at = null, h = 0, seen = false;
+    for (const e of sp){ if (e[1] === 'skjult'){ seen = true; if (at === null) at = o + e[0] * 1000; } else if (e[1] === 'synlig'){ seen = true; if (at !== null){ h += o + e[0] * 1000 - at; at = null; } } }
+    if (document.hidden && at === null && !seen) at = o;   // (hidden from the first bytes on: opened in the background)
+    if (document.hidden && at !== null) h += n - at;   // (and on from here: hidAt)
+    BOOTW.hid = BOOTW.away0 = Math.min(Math.max(h, 0), n);
+  } }
 function bootStep(next){ const n = performance.now(); BOOTW.steps[BOOTW.stage] = Math.round(n - (BOOTW.last || 0)); BOOTW.last = n; BOOTW.stage = next; }
-function bootAway(){ const n = performance.now(); return BOOTW.gate + (BOOTW.gateAt ? n - BOOTW.gateAt : 0) + BOOTW.hid + (BOOTW.hidAt ? n - BOOTW.hidAt : 0); }
+function bootAway(){ const n = performance.now(); return BOOTW.gate + (BOOTW.gateAt ? n - BOOTW.gateAt : 0) + BOOTW.hid + (BOOTW.hidAt ? n - BOOTW.hidAt : 0) + BOOTW.frz; }
 function bootGate(on){ const n = performance.now(); if (on && !BOOTW.gateAt) BOOTW.gateAt = n; else if (!on && BOOTW.gateAt){ BOOTW.gate += n - BOOTW.gateAt; BOOTW.gateAt = 0; } }
 document.addEventListener('visibilitychange', () => { if (BOOTW.done) return; const n = performance.now(); if (document.hidden){ if (!BOOTW.hidAt) BOOTW.hidAt = n; } else if (BOOTW.hidAt){ BOOTW.hid += n - BOOTW.hidAt; BOOTW.hidAt = 0; } });
-function bootInfo(){ return {s:Math.round((performance.now() - bootAway()) / 100) / 10, stage:BOOTW.stage, steps:BOOTW.steps, gate_s:Math.round(BOOTW.gate / 1000), hid_s:Math.round(BOOTW.hid / 1000),
+function bootInfo(){ return {s:Math.round((performance.now() - bootAway()) / 100) / 10, stage:BOOTW.stage, steps:BOOTW.steps, gate_s:Math.round(BOOTW.gate / 1000), hid_s:Math.round(BOOTW.hid / 1000), frz_s:Math.round(BOOTW.frz / 1000),
   net:(navigator.connection && navigator.connection.effectiveType) || null, mem:navigator.deviceMemory || null}; }
 function bootDone(){
   if (BOOTW.done) return; bootStep('ferdig'); BOOTW.done = true;
@@ -24,6 +39,11 @@ function bootDone(){
 }
 const BOOT_WATCH = setInterval(() => {
   if (BOOTW.done){ clearInterval(BOOT_WATCH); return; }
+  // (30 s or more between two of its 5 s ticks, on the screen and away from the gate all the while: the timer stood still with the
+  // page, as the watchdog's own does, 11b-watchdog.js; a main thread that stands that long is told by the watchdog as a hang)
+  { const n = performance.now(), a = BOOTW.hid + BOOTW.gate;
+    if (n - BOOTW.tick > 30000 && !BOOTW.hidAt && !BOOTW.gateAt && a === BOOTW.away0) BOOTW.frz += n - BOOTW.tick - 5000;
+    BOOTW.tick = n; BOOTW.away0 = a; }
   if (BOOTW.stuck || BOOTW.gateAt || document.hidden || performance.now() - bootAway() < 90000) return;
   BOOTW.stuck = true;
   try { if (typeof cloudErr === 'function') cloudErr('Oppstarten står fast: ' + BOOTW.stage, 'boot', JSON.stringify(bootInfo()), 'slow'); if (typeof errStart === 'function') errStart(); } catch (e){}
