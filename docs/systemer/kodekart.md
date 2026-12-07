@@ -1340,7 +1340,7 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 431 `p2Kits()`
   - 432 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (672 linjer)
+## `src/js/core/06h-plan2-engine.js` (676 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1377,28 +1377,28 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 270 `plan2RulesOpenAt(o, H)`
 - **271** the engine: each minute, on each vessel (05-vessels.js calls it)
   - 273 `plan2Step(H)`
-  - 291 `plan2Decide(o, H)`
-  - 322 `plan2MeRest(o, H)`
-  - 334 `plan2SkipGiven()`
-  - 344 `p2DayEnd(d)`
-  - 346 `plan2Boundary(o, H)`
-  - 365 `plan2Spent(o, H)`
-  - 374 `plan2NewDay(o, H)`
-  - 391 `plan2CostDay(o, r)`
-  - 394 `plan2Caught(o, tr)`
-  - 395 `plan2StatDay(o, d)`
-- **396** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 397 `plan2Trip(o, D, i0)`
-  - 486 `plan2JobsHold()`
-  - 488 `plan2Go(o, H, i0)`
-  - 540 `plan2Sea(o, H)`
-  - 589 `plan2WorkStop(o, H, W, hs)`
-  - 600 `plan2WorkWait(o, H, wx, pts, port)`
-  - 611 `plan2Landed(pid, k)`
-  - 620 `plan2Report(pid, kg, total, landed)`
-  - 634 `plan2Bait(o, s)`
-  - 652 `plan2Egn(o, s)`
-  - 659 `plan2WatchTick(H)`
+  - 295 `plan2Decide(o, H)`
+  - 326 `plan2MeRest(o, H)`
+  - 338 `plan2SkipGiven()`
+  - 348 `p2DayEnd(d)`
+  - 350 `plan2Boundary(o, H)`
+  - 369 `plan2Spent(o, H)`
+  - 378 `plan2NewDay(o, H)`
+  - 395 `plan2CostDay(o, r)`
+  - 398 `plan2Caught(o, tr)`
+  - 399 `plan2StatDay(o, d)`
+- **400** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 401 `plan2Trip(o, D, i0)`
+  - 490 `plan2JobsHold()`
+  - 492 `plan2Go(o, H, i0)`
+  - 544 `plan2Sea(o, H)`
+  - 593 `plan2WorkStop(o, H, W, hs)`
+  - 604 `plan2WorkWait(o, H, wx, pts, port)`
+  - 615 `plan2Landed(pid, k)`
+  - 624 `plan2Report(pid, kg, total, landed)`
+  - 638 `plan2Bait(o, s)`
+  - 656 `plan2Egn(o, s)`
+  - 663 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -1927,7 +1927,7 @@ looks: how the people of the game look (Jonas 10.10.2026: character customisatio
   - 104 `lookQuay(id, i)`
   - 111 `lookFromKey(s)`
 
-## `src/js/core/09j-kystvakt.js` (352 linjer)
+## `src/js/core/09j-kystvakt.js` (358 linjer)
 
 Kystvakta: the inspection at the quay or on the field (Oppdrag 2 V1, 30.10.2026; docs/planer/oppdrag-2.md, docs/systemer/kvoter-og-regler.md 5.30)
 
@@ -1950,14 +1950,14 @@ Kystvakta: the inspection at the quay or on the field (Oppdrag 2 V1, 30.10.2026;
   - 205 `kvPose(b)`
   - 225 `kvSide(b)`
   - 226 `kvMinute()`
-  - 235 `kvNpcs()`
-  - 239 `kvSums(sets, inside)`
-  - 241 `kvMostSp(sets)`
-  - 246 `kvCheck(b)`
-  - 288 `kvWhat(r)`
-  - 300 `kvWhatHav(r)`
-  - 314 `kvWhatSno(r)`
-  - 333 `kvFinish()`
+  - 239 `kvNpcs(H)`
+  - 245 `kvSums(sets, inside)`
+  - 247 `kvMostSp(sets)`
+  - 252 `kvCheck(b)`
+  - 294 `kvWhat(r)`
+  - 306 `kvWhatHav(r)`
+  - 320 `kvWhatSno(r)`
+  - 339 `kvFinish()`
 
 ## `src/js/core/10-gear.js` (1243 linjer)
 
@@ -2072,7 +2072,7 @@ passive gear: nets, line and pots that stand in the sea while the boat is away
   - 1225 `gearJobCancel(j)`
   - 1232 `shoreTick()`
 
-## `src/js/core/10b-gearcare.js` (274 linjer)
+## `src/js/core/10b-gearcare.js` (276 linjer)
 
 gear care: wear, mending, hooks, jig tackle, and the tackle shop's service and buy-back (Jonas 08.10.2026)
 
@@ -2107,15 +2107,15 @@ gear care: wear, mending, hooks, jig tackle, and the tackle shop's service and b
   - 171 `netShop(nid)`
   - 181 `jigJob(k)`
   - 189 `jigChoose(k)`
-  - 191 `careJobDone(j)`
-  - 200 `careJobCancel(j)`
-- **208** the shop buys gear back: a quarter of the new price times the condition (never above it)
-  - 209 `sellValue(what, key, n)`
-  - 220 `sellGear(what, key, n)`
-- **234** upkeep by the crew when the boat lies in port with nothing else to do: once an hour, one job at a time, from what is in the store
-  - 236 `careTick()`
-- **259** what the crew says about the gear (Jonas 09.10.2026: «Tidvis kan mannskapet komme med kommentarer tilknyttet dette som feks å kommentere
-  - 262 `gearTalk()`
+  - 193 `careJobDone(j)`
+  - 202 `careJobCancel(j)`
+- **210** the shop buys gear back: a quarter of the new price times the condition (never above it)
+  - 211 `sellValue(what, key, n)`
+  - 222 `sellGear(what, key, n)`
+- **236** upkeep by the crew when the boat lies in port with nothing else to do: once an hour, one job at a time, from what is in the store
+  - 238 `careTick()`
+- **261** what the crew says about the gear (Jonas 09.10.2026: «Tidvis kan mannskapet komme med kommentarer tilknyttet dette som feks å kommentere
+  - 264 `gearTalk()`
 
 ## `src/js/core/10c-pick.js` (62 linjer)
 
@@ -2696,7 +2696,7 @@ MANUAL HELM (the user's wish 03.10.2026)
   - 63 `helmCast()`
   - 69 `helmCastDone(pid, kind)`
 
-## `src/js/core/16b-dyn.js` (1161 linjer)
+## `src/js/core/16b-dyn.js` (1162 linjer)
 
 HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
 
@@ -2745,40 +2745,40 @@ HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
   - 495 `gearLieCrew()`
   - 497 `gearWatch(b)`
   - 505 `lieDrift(H)`
-- **554** the state, in step with the boat the rest of the game reads
-  - 555 `dynState(b)`
-  - 566 `dynWrite(b, d)`
-  - 571 `dynCan()`
-  - 577 `dynLive()`
-  - 582 `dynPose()`
-  - 591 `dynRest()`
-  - 592 `dynLivePose(frac)`
-  - 594 `dynHaltNeed()`
-- **595** the tick
-  - 596 `dynTick(dt)`
-  - 610 `dynMinute(H, W)`
-- **617** by hand (16-helm.js): the throttle and the rudder into the model
-  - 618 `dynHelm(d, dtG)`
-- **639** the line she follows: out from the quay, the route's waypoints as the chart plotter draws them, to the harbour she ends in
-  - 641 `dynLineBuild(pl, dep)`
-  - 714 `dynLineNudge(P, wpAt, pl, iEnd, iOut, bz)`
-  - 733 `landPush(a, b, ok)`
-  - 751 `landSail(pl, b)`
-  - 769 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
-  - 828 `dynHandsPast(T, pl, L)`
-  - 839 `dynHandsOn(pl)`
-  - 841 `dynHands(T, k)`
-  - 847 `dynTight(T, c)`
-  - 861 `dynLineAt(T, s)`
-  - 867 `dynSeg(T, s)`
-  - 868 `dynSegHd(T, i)`
-  - 869 `dynLineProj(T, x, z, s0, back = 30)`
-  - 879 `dynLineHd(T, s, r0)`
-  - 886 `dynGroundAhead(T, s, look)`
-  - 902 `dynAvoid(d, P)`
-- **928** the autopilot
-  - 929 `dynAuto(d, dtG)`
-  - 1160 `dynTrackView()`
+- **555** the state, in step with the boat the rest of the game reads
+  - 556 `dynState(b)`
+  - 567 `dynWrite(b, d)`
+  - 572 `dynCan()`
+  - 578 `dynLive()`
+  - 583 `dynPose()`
+  - 592 `dynRest()`
+  - 593 `dynLivePose(frac)`
+  - 595 `dynHaltNeed()`
+- **596** the tick
+  - 597 `dynTick(dt)`
+  - 611 `dynMinute(H, W)`
+- **618** by hand (16-helm.js): the throttle and the rudder into the model
+  - 619 `dynHelm(d, dtG)`
+- **640** the line she follows: out from the quay, the route's waypoints as the chart plotter draws them, to the harbour she ends in
+  - 642 `dynLineBuild(pl, dep)`
+  - 715 `dynLineNudge(P, wpAt, pl, iEnd, iOut, bz)`
+  - 734 `landPush(a, b, ok)`
+  - 752 `landSail(pl, b)`
+  - 770 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
+  - 829 `dynHandsPast(T, pl, L)`
+  - 840 `dynHandsOn(pl)`
+  - 842 `dynHands(T, k)`
+  - 848 `dynTight(T, c)`
+  - 862 `dynLineAt(T, s)`
+  - 868 `dynSeg(T, s)`
+  - 869 `dynSegHd(T, i)`
+  - 870 `dynLineProj(T, x, z, s0, back = 30)`
+  - 880 `dynLineHd(T, s, r0)`
+  - 887 `dynGroundAhead(T, s, look)`
+  - 903 `dynAvoid(d, P)`
+- **929** the autopilot
+  - 930 `dynAuto(d, dtG)`
+  - 1161 `dynTrackView()`
 
 ## `src/js/core/16e-anvtreff.js` (60 linjer)
 
@@ -3380,12 +3380,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2010 linjer)
+## `src/js/ui/phone/07-patch.js` (2012 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1998 `patch()`
+  - 2000 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
