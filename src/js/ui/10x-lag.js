@@ -106,7 +106,7 @@ const LAG2 = (() => {
   function join(id, how){
     id = +id; if (!id) return;
     rpc('lag2_join', {p_lag:id}, r => {
-      if (r === 'ok'){ ev('lag2_join', {how:how || 'find'}); G.tab = 'lag'; G.find = null; G.of = {}; G.ofAt = {}; toast(L('Du er med i laget.', 'You are in the club.')); }
+      if (r === 'ok'){ ev('lag2_join', {how:how || 'find'}); G.tab = 'lag'; G.find = null; G.of = {}; G.ofAt = {}; ligaReset(); toast(L('Du er med i laget.', 'You are in the club.')); }
       else if (r === 'asked'){ ev('lag2_ask', {how:how || 'find'}); toast(L('Du har søkt om plass. Formannen eller styret svarer.', 'You have asked for a place. The chair or the board answers.')); }
       else toast(why(r)); });
   }
@@ -421,16 +421,19 @@ const LAG2 = (() => {
   // The largest fish of each species among the members. The game tells the server its own records (core/09b-records.js) when it is in a
   // lag and one of them has grown since it last told (once a session at the least), and reads the lag's every tenth minute while the
   // app is open. A weight over the species' ceiling is not sent: the server would not take it.
+  // (another lag or another account in the same page begins from nothing: the old lag's records and table are not shown, and the
+  // records are told again)
+  const ligaReset = () => { G.rc.d = null; G.rc.at = 0; G.rc.sent = null; G.rc.fail = 0; G.lg.c = {}; G.lg.div = 0; };
   function recSync(force){
-    const R = G.rc; if (!cloudOn() || held() || G.off || R.off || !lag() || R.busy) return;
+    const R = G.rc, u = CLOUD.user && CLOUD.user.id; if (R.u !== u){ R.u = u; ligaReset(); }
+    if (!cloudOn() || held() || G.off || R.off || !lag() || R.busy || (R.fail && Date.now() - R.fail < 120000)) return;
     const mine = {}; try { for (const r of Object.values(recState())) if (r && r.kg > 0 && lagRecCap(r.sp) && r.kg <= lagRecCap(r.sp)) mine[r.sp] = Math.round(r.kg * 10) / 10; } catch (e){}
     const news = Object.keys(mine).filter(k => !R.sent || !(R.sent[k] >= mine[k])).map(k => ({sp:k, kg:mine[k]}));
     const read = () => { if (!force && R.d && Date.now() - R.at < 600000) return; R.busy = true;
-      cloudRpc('lag2_rec_get', {}).then(d => { R.d = Array.isArray(d) ? d : []; R.at = Date.now(); rerender(); }).catch(e => { R.at = Date.now() - 480000; if (/ 404$/.test(e.message)) R.off = true; }).finally(() => { R.busy = false; }); };
+      cloudRpc('lag2_rec_get', {}).then(d => { R.d = Array.isArray(d) ? d : []; R.at = Date.now(); R.fail = 0; rerender(); }).catch(e => { R.fail = Date.now(); if (/ 404$/.test(e.message)) R.off = true; }).finally(() => { R.busy = false; }); };
     if (!news.length){ read(); return; }
     R.busy = true;
-    cloudRpc('lag2_rec_put', {p_recs:news.slice(0, 40)}).then(() => { R.sent = Object.assign(R.sent || {}, mine); R.at = 0; }).catch(e => { if (/ 404$/.test(e.message)) R.off = true; })
-      .finally(() => { R.busy = false; if (!R.off) read(); });
+    cloudRpc('lag2_rec_put', {p_recs:news.slice(0, 40)}).then(() => { R.sent = Object.assign(R.sent || {}, mine); R.at = 0; R.busy = false; read(); }).catch(e => { R.busy = false; R.fail = Date.now(); if (/ 404$/.test(e.message)) R.off = true; });
   }
   function recCard(){
     const R = G.rc; if (R.off) return ''; recSync(false);
@@ -448,23 +451,24 @@ const LAG2 = (() => {
   const ligaTxt = o => !o || !(o.div > 0) ? '' : divTxt(o.div) + (o.pts > 0 && o.place > 0 ? L(', nr. ', ', no. ') + (+o.place) : '');
   function lgFetch(force){
     const k = String(G.lg.div || 0), e = G.lg.c[k] || (G.lg.c[k] = {d:null, at:0, busy:false});
-    if (!cloudOn() || held() || G.off || avOff() || e.busy || (!force && Date.now() - e.at < 120000)) return e;
+    if (!cloudOn() || held() || G.off || G.lg.off || e.busy || (!force && Date.now() - e.at < 120000)) return e;
     e.busy = true;
     cloudRpc('lag2_liga_get', {p_div:G.lg.div || null}).then(d => { e.d = d && typeof d === 'object' ? d : null; e.at = Date.now(); rerender(); })
-      .catch(() => { e.at = Date.now() - 90000; }).finally(() => { e.busy = false; });
+      .catch(x => { e.at = Date.now() - 90000; if (/ 404$/.test(x.message)){ G.lg.off = true; rerender(); } }).finally(() => { e.busy = false; });
     return e;
   }
   function pageLiga(){
     const e = lgFetch(false), d = e.d, h = [];
+    if (G.lg.off) return '<div class="ph-card"><p class="ph-note">' + L('Ligaen er ikke klar på serveren ennå. Prøv igjen senere.', 'The league is not ready on the server yet. Try again later.') + '</p></div>';
     if (!d) return '<div class="ph-card"><p class="ph-note">' + (e.busy || !e.at ? L('Henter ligaen …', 'Fetching the league …') : L('Fikk ikke hentet ligaen nå.', 'Could not fetch the league now.')) + '</p></div>';
     const rows = d.rows || [], up = d.up || LAG_LIGA.move, dn = d.down || LAG_LIGA.move, nd = d.divs || 0, my = d.my, me = d.me, wn = Math.max(1, Math.min(LAG_LIGA.weeks, +d.wn || 1)), over = !d.open;
     h.push('<div class="ph-card lg-uke"><div class="fr-row"><h4>' + L('Lagligaen', 'The league') + '</h4><small>' + (over ? L('sesongen er over', 'the season is over') : L('uke ', 'week ') + wn + L(' av ', ' of ') + LAG_LIGA.weeks) + '</small></div>' +
       (my ? '<p><b>' + esc(ligaTxt(my) || divTxt(my.div)) + '</b> · ' + pts(my.pts) + L(' i sesongen', ' in the season') + '</p>' : '<p class="ph-note">' + L('Laget kommer inn i ligaen, i nederste divisjon, den første uka det har poeng.', 'The club enters the league, in the lowest division, the first week it has points.') + '</p>'));
     if (my && my.div === d.div && my.pts > 0){ const above = rows.find(r => r.place === my.place - 1);
       if (above && !over) h.push('<p class="ph-note">' + L('Mangler ', 'Needs ') + pts(Math.max(1, above.pts - my.pts + 1)) + L(' for å gå forbi ', ' to pass ') + esc(full(peerName(above.name))) + '.</p>'); }
-    if (me && my){ const min = d.min || LAG_LIGA.min, k = me.kr || [], pz = d.prizes == null ? LAG_LIGA.move : +d.prizes, best = pz === 1 ? L('vinner divisjonen', 'wins the division') : L('ender blant de ', 'ends among the ') + (pz === 2 ? L('to', 'two') : L('tre', 'three')) + L(' beste i divisjonen', ' best of the division');
+    if (me && my){ const min = d.min || LAG_LIGA.min, k = me.kr || [], pz = my.prizes != null ? +my.prizes : d.prizes == null || my.div !== d.div ? LAG_LIGA.move : +d.prizes, best = pz === 1 ? L('vinner divisjonen', 'wins the division') : L('ender blant de ', 'ends among the ') + (pz === 2 ? L('to', 'two') : L('tre', 'three')) + L(' beste i divisjonen', ' best of the division');
       h.push('<p class="ph-note">' + L('Du har gitt ', 'You have given ') + pts(me.pts) + L(' i sesongen. ', ' in the season. ') + (!pz ? L('Divisjonen har for få lag til premie denne sesongen: det trengs minst tre.', 'The division has too few clubs for a prize this season: it takes three at least.')
-        : me.pts >= min ? L('Premien din om laget ', 'Your prize if the club ') + best + ': ' + [0, 1, 2].slice(0, pz).map(i => L('nr. ', 'no. ') + (i + 1) + ' <span class="lg-nw">' + kr(k[i] || 0) + '</span>').join(', ') + '.'
+        : me.pts >= min ? L('Premien din om laget ', 'Your prize if the club ') + best + ': ' + [0, 1, 2].slice(0, pz).map(i => '<span class="lg-nw">' + L('nr. ', 'no. ') + (i + 1) + ' ' + kr(k[i] || 0) + '</span>').join(', ') + '.'
         : L('Med ', 'With ') + min + L(' poeng eller mer får du premie om laget ', ' points or more you get a prize if the club ') + best + '.') + '</p>'); }
     if (d.prev) h.push('<p class="ph-note">' + L('Forrige sesong: nr. ', 'Last season: no. ') + (+d.prev.place) + L(' i ', ' in ') + divTxt(d.prev.div) + (d.prev.mv > 0 ? L(', og laget rykket opp.', ', and the club went up.') : d.prev.mv < 0 ? L(', og laget rykket ned.', ', and the club went down.') : '.') + '</p>');
     h.push('</div>');
@@ -477,10 +481,10 @@ const LAG2 = (() => {
         const goUp = d.div > 1 && r.place <= up && r.pts > 0, goDn = d.div < nd && r.place > up && r.place > n - dn, moved = d.done ? r.mv : 0;
         const tag = d.done ? (moved > 0 ? L('rykker opp', 'goes up') : moved < 0 ? L('rykker ned', 'goes down') : '') : goUp ? L('opprykksplass', 'going up') : goDn ? L('nedrykksplass', 'going down') : '';
         li.push('<li class="' + [r.mine ? 'me' : '', (d.done ? moved > 0 : goUp) ? 'up' : (d.done ? moved < 0 : goDn) ? 'dn' : ''].filter(Boolean).join(' ') + '"><span class="lg-pl">' + (+r.place) + '</span><div><b>' + dot(r.col) + esc(full(peerName(r.name))) + '</b><small>' +
-          [r.mine ? L('Ditt lag', 'Your club') : '', tag, L('uke for uke: ', 'week by week: ') + (r.wk || []).slice(0, over ? LAG_LIGA.weeks : wn).map(v => fmt(v, 0)).join(' · ')].filter(Boolean).map(esc).join(' · ') + '</small></div><b class="lg-nw">' + fmt(r.pts, 0) + ' p</b></li>'); }
+          [r.mine ? L('Ditt lag', 'Your club') : '', tag, (r.wk || []).slice(0, over ? LAG_LIGA.weeks : wn).map((v, i) => L('uke ', 'week ') + (i + 1) + ': ' + fmt(v, 0)).join(' · ')].filter(Boolean).map(esc).join(' · ') + '</small></div><b class="lg-nw">' + fmt(r.pts, 0) + ' p</b></li>'); }
       h.push('<div class="ph-card"><ol class="lg-lt lg-liga">' + li.join('') + '</ol></div>'); }
-    h.push('<p class="ph-note">' + L('Ligapoengene en uke er summen av de ti medlemmene med flest poeng, høyst 1 000, pluss 100, 200 eller 300 for hver avtale laget fyller, etter størrelsen. Et lite lag kan derfor måle seg med et stort. Sesongen er fire uker. De tre beste i hver divisjon rykker opp og de tre siste ned; ingenting annet går tapt. Medlemmene i de tre beste lagene får en premie etter båten sin og poengene de ga, også den som har gått ut av laget; i en divisjon med få lag er det én premieplass for hvert tredje lag.',
-      'The league points of a week are the sum of the ten members with most points, 1 000 at the most, plus 100, 200 or 300 for each agreement the club fills, by its size. So a small club can measure itself against a large one. The season is four weeks. The three best of each division go up and the three last go down; nothing else is lost. The members of the three best clubs get a prize by their boat and the points they gave, also one who has left the club; in a division with few clubs there is one prize place for each three clubs.') + '</p>');
+    h.push('<p class="ph-note">' + L('Ligapoengene en uke er summen av de ti medlemmene med flest poeng, høyst 1 000, pluss 100, 200 eller 300 for hver avtale laget fyller, etter størrelsen. Et lite lag kan derfor måle seg med et stort. Sesongen er fire uker. De tre beste i hver divisjon rykker opp og de tre siste ned; ingenting annet går tapt. Medlemmene i de tre beste lagene får en premie etter båten sin og poengene de ga i ukene som er omme, også den som har gått ut av laget siden; i en divisjon med få lag er det én premieplass for hvert tredje lag.',
+      'The league points of a week are the sum of the ten members with most points, 1 000 at the most, plus 100, 200 or 300 for each agreement the club fills, by its size. So a small club can measure itself against a large one. The season is four weeks. The three best of each division go up and the three last go down; nothing else is lost. The members of the three best clubs get a prize by their boat and the points they gave in the weeks that are over, also one who has left the club since; in a division with few clubs there is one prize place for each three clubs.') + '</p>');
     return h.join('');
   }
   // the season events' board for the lags (lag2_ev_top; the Sesong app's card, ui/06d-season-folk.js): the lags by what their members
@@ -899,7 +903,7 @@ const LAG2 = (() => {
     if (a === 'lgRank'){ rpc('lag2_rank', {p_target:d.id, p_rank:+d.r}, r => toast(r === 'ok' ? L('Vervet er endret.', 'The rank is changed.') : r === 'full' ? L('Styret har tre medlemmer.', 'The board has three members.') : why(r))); return false; }
     if (a === 'lgGive'){ if (!arm('give' + d.id)) return true; G.sel = null; rpc('lag2_rank', {p_target:d.id, p_rank:2}, r => toast(r === 'ok' ? L('Formannsvervet er gitt videre.', 'The chair is handed over.') : why(r))); return false; }
     if (a === 'lgKick'){ if (!arm('kick' + d.id)) return true; G.sel = null; rpc('lag2_kick', {p_target:d.id}, r => toast(r === 'ok' ? L('Medlemmet er tatt ut av laget.', 'The member is taken out of the club.') : why(r))); return false; }
-    if (a === 'lgLeave'){ if (!arm('leave')) return true; rpc('lag2_leave', {}, r => { if (r === 'ok'){ ev('lag2_leave', {}); G.tab = 'lag'; G.set = false; G.find = null; G.of = {}; G.ofAt = {}; CH.lines = []; CH.after = 0; CH.notice = null; CH.n = 0; CH.got = false; toast(L('Du har gått ut av laget.', 'You have left the club.')); } else toast(why(r)); }); return false; }
+    if (a === 'lgLeave'){ if (!arm('leave')) return true; rpc('lag2_leave', {}, r => { if (r === 'ok'){ ev('lag2_leave', {}); ligaReset(); G.tab = 'lag'; G.set = false; G.find = null; G.of = {}; G.ofAt = {}; CH.lines = []; CH.after = 0; CH.notice = null; CH.n = 0; CH.got = false; toast(L('Du har gått ut av laget.', 'You have left the club.')); } else toast(why(r)); }); return false; }
     return false;
   }
   // the pub's long table and the Sesong app point to the app (ui/09c-pubsoc.js lagHtml, ui/06d-season-folk.js)

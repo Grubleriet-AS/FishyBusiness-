@@ -5,7 +5,7 @@ season's result; another division is asked for and shown; when the season is clo
 the league to fetch stands on «Laget», is said once and booked once under its own name; the division and the place stand by the
 lag's name on the AIS card, on the plant's board, on the leaderboard, on the week's card and on the Sunday card; the Sesong app has the
 lags' board of a season event; Kystposten's story of a division's winner has the lag's name and no player's. Everything to tap is
-48 px in both formats. A mock stands in for the database. Pictures in both formats (lag2-liga-*.png, lag2-ligaais-*.png).
+48 px in both formats. A mock stands in for the database. Pictures in both formats (lag2-liga-*.png, lag2-ligaais-*.png, lag2-ligatavle-*.png).
 Prints OK or FEIL per check."""
 from _env import GAME, OUT, boot
 import asyncio, os
@@ -21,9 +21,9 @@ MOCK = """(() => { window.__calls = []; window.__real = cloudRpc; window.__c0 = 
     A:{lag:true, w:49, from:now - 3 * 86400, to:now + 3 * 86400 + 5 * 3600, now, gh:S.t / 60, rank:0, left:3, open:true, due:[], cur:[], prev:[], wishes:[], ports:[], liga:{div:2, place:4, pts:2070, s:12},
        uke:{pts:640, step:1, n:3, steps:[300, 800, 1500], min:20, loads:5, place:4, of:23, prev:null, me:{kg:hold, hold, pts:20, kr:[0, 0, 0]}, members:[{id:'c0ffee0001', pts:20}, {id:'c0ffee0002', pts:100}]}},
     L:{2:{s:12, w:49, wn:2, from:now - 10 * 86400, to:now + 17 * 86400, now, open:true, done:false, divs:3, div:2, n:20, size:20, up:3, down:3, hours:[2, 1, 0.5], min:20, full:400, prizes:3,
-          my:{div:2, place:4, pts:2070}, me:{pts:146, hold, kr:[lagLigaKr(hold, 1, 146), lagLigaKr(hold, 2, 146), lagLigaKr(hold, 3, 146)]}, prev:{s:11, div:3, place:2, pts:1900, mv:1}, rows:rows2},
+          my:{div:2, place:4, pts:2070, prizes:3}, me:{pts:146, hold, kr:[lagLigaKr(hold, 1, 146), lagLigaKr(hold, 2, 146), lagLigaKr(hold, 3, 146)]}, prev:{s:11, div:3, place:2, pts:1900, mv:1}, rows:rows2},
        1:{s:12, w:49, wn:2, from:now - 10 * 86400, to:now + 17 * 86400, now, open:true, done:false, divs:3, div:1, n:2, size:20, up:3, down:3, hours:[2, 1, 0.5], min:20, full:400,
-          my:{div:2, place:4, pts:2070}, me:{pts:146, hold, kr:[1, 1, 1]}, prev:null, rows:[{place:1, id:301, name:'Toppen', col:1, pts:3900, fyl:6, mv:0, mine:false, wk:[2000, 1900, 0, 0]}, {place:2, id:302, name:'Ryggen', col:2, pts:10, fyl:0, mv:0, mine:false, wk:[10, 0, 0, 0]}]},
+          prizes:0, my:{div:2, place:4, pts:2070, prizes:3}, me:{pts:146, hold, kr:[lagLigaKr(hold, 1, 146), lagLigaKr(hold, 2, 146), lagLigaKr(hold, 3, 146)]}, prev:null, rows:[{place:1, id:301, name:'Toppen', col:1, pts:3900, fyl:6, mv:0, mine:false, wk:[2000, 1900, 0, 0]}, {place:2, id:302, name:'Ryggen', col:2, pts:10, fyl:0, mv:0, mine:false, wk:[10, 0, 0, 0]}]},
        3:{s:12, w:49, wn:2, from:now - 10 * 86400, to:now + 17 * 86400, now, open:true, done:false, divs:3, div:3, n:0, size:20, up:3, down:3, hours:[2, 1, 0.5], min:20, full:400, my:{div:2, place:4, pts:2070}, me:null, prev:null, rows:[]}},
     ev:[{rank:1, id:7, name:'Skarven', col:5, kg:84200, n:12, mine:false}, {rank:2, id:9, name:'Nordavind', col:3, kg:31900, n:3, mine:true}]};
   window.cloudRpc = async (fn, a) => { __calls.push([fn, a]);
@@ -71,7 +71,7 @@ async def main():
           R.prev = /Forrige sesong: nr\\. 2 i 3\\. divisjon, og laget rykket opp\\./.test(t);
           const li = [...document.querySelectorAll('.lg-liga li')]; R.n = li.length; R.rows = li.map(x => x.innerText.replace(/\\s+/g, ' ').trim());
           R.up = li.filter(x => x.classList.contains('up')).map(x => x.querySelector('.lg-pl').textContent); R.dn = li.filter(x => x.classList.contains('dn')).map(x => x.querySelector('.lg-pl').textContent); R.mine = li.filter(x => x.classList.contains('me')).map(x => x.querySelector('.lg-pl').textContent);
-          R.words = /^1 Fiskarlaget Havsula opprykksplass · uke for uke: 1\\s300 · 1\\s100 2\\s400 p$/.test(R.rows[0]) && /^4 Fiskarlaget Nordavind Ditt lag · uke for uke: 1\\s120 · 950 2\\s070 p$/.test(R.rows[3]) && /^18 Fiskarlaget Tangen nedrykksplass · /.test(R.rows[17]) && /^20 Fiskarlaget Grunnen nedrykksplass · uke for uke: 0 · 0 0 p$/.test(R.rows[19]);
+          R.words = /^1 Fiskarlaget Havsula opprykksplass · uke 1: 1\\s300 · uke 2: 1\\s100 2\\s400 p$/.test(R.rows[0]) && /^4 Fiskarlaget Nordavind Ditt lag · uke 1: 1\\s120 · uke 2: 950 2\\s070 p$/.test(R.rows[3]) && /^18 Fiskarlaget Tangen nedrykksplass · /.test(R.rows[17]) && /^20 Fiskarlaget Grunnen nedrykksplass · uke 1: 0 · uke 2: 0 0 p$/.test(R.rows[19]);
           R.rule = /Ligapoengene en uke er summen av de ti medlemmene med flest poeng, høyst 1\\s000, pluss 100, 200 eller 300 for hver avtale laget fyller/.test(t) && /De tre beste i hver divisjon rykker opp og de tre siste ned; ingenting annet går tapt/.test(t);
           R.nav = [...document.querySelectorAll('.lg-divnav .ph-btn')].map(b => b.textContent.trim() + (b.disabled ? '!' : '')); R.minH = __minH();
           return R; })()""")
@@ -85,22 +85,22 @@ async def main():
         print(ok(r['nav'] == ['‹ 1. divisjon', '3. divisjon ›'] and r['minH'][0] >= 48 and r['minH'][1] >= 8 and hL[0] >= 48), 'the divisions above and below can be opened, and everything to tap on «Liga» is at least 48 px in both formats', [r['nav'], r['minH'], hL])
 
         r = await ev("""(async () => { const R = {}; const rows = () => [...document.querySelectorAll('.lg-liga li')].map(x => x.innerText.replace(/\\s+/g, ' ').trim());
-          __calls.length = 0; __tap('.lg-divnav [data-d="1"]'); await __w(300); R.d1 = [__fn('lag2_liga_get'), rows(), [...document.querySelectorAll('.lg-divnav .ph-btn')].map(b => b.textContent.trim() + (b.disabled ? '!' : '')), document.querySelectorAll('.lg-liga li.up, .lg-liga li.dn').length];
+          __calls.length = 0; __tap('.lg-divnav [data-d="1"]'); await __w(300); R.own = /Premien din om laget ender blant de tre beste i divisjonen: nr\\. 1 /.test(__txt()) && !/for få lag/.test(__txt()); R.d1 = [__fn('lag2_liga_get'), rows(), [...document.querySelectorAll('.lg-divnav .ph-btn')].map(b => b.textContent.trim() + (b.disabled ? '!' : '')), document.querySelectorAll('.lg-liga li.up, .lg-liga li.dn').length];
           __tap('.lg-divnav [data-d="2"]'); await __w(250); __calls.length = 0; __tap('.lg-divnav [data-d="3"]'); await __w(300); R.d3 = [__fn('lag2_liga_get'), /Ingen lag er i ligaen ennå/.test(__txt())];
           // the season is closed (Sunday night after the fourth week): who goes up and down as the server fixed it
           const L2 = __DB.L[2], keep = JSON.stringify(L2); L2.open = false; L2.done = true; L2.wn = 4; L2.rows[0].mv = 1; L2.rows[1].mv = 1; L2.rows[2].mv = 1; L2.rows[17].mv = 0; L2.rows[18].mv = -1; L2.rows[19].mv = -1;
           LAG2._G.lg.c = {}; __tap('[data-pa="lgTab"][data-t="lig"]'); await __w(300); const t = __txt(), rr = rows();
-          R.over = /sesongen er over/.test(t) && !/Mangler/.test(t) && /^1 Fiskarlaget Havsula rykker opp · /.test(rr[0]) && !/rykker|plass ·/.test(rr[17].replace(/^18 /, '')) && /^19 Fiskarlaget Sundet rykker ned · /.test(rr[18]) && /uke for uke: 1\\s300 · 1\\s100 · 0 · 0/.test(rr[0]);
+          R.over = /sesongen er over/.test(t) && !/Mangler/.test(t) && /^1 Fiskarlaget Havsula rykker opp · /.test(rr[0]) && !/rykker|plass ·/.test(rr[17].replace(/^18 /, '')) && /^19 Fiskarlaget Sundet rykker ned · /.test(rr[18]) && /uke 1: 1\\s300 · uke 2: 1\\s100 · uke 3: 0 · uke 4: 0/.test(rr[0]);
           __DB.L[2] = JSON.parse(keep); LAG2._G.lg.c = {};
           // a lag that is not in the league yet
           const my = __DB.L[2].my, lg = __DB.A.liga; __DB.L[2].my = null; __DB.L[2].me = null; __DB.L[2].rows[3].mine = false; __DB.A.liga = null; __tap('[data-pa="lgTab"][data-t="lig"]'); await __w(300);
           R.out = /Laget kommer inn i ligaen, i nederste divisjon, den første uka det har poeng\\./.test(__txt()) && !/Du har gitt/.test(__txt());
           __DB.L[2] = JSON.parse(keep); __DB.A.liga = lg; LAG2._G.lg.c = {};
           // a division with few lags: one prize place for each three, none under three
-          __DB.L[2].prizes = 1; __tap('[data-pa="lgTab"][data-t="lig"]'); await __w(300); R.one = /Premien din om laget vinner divisjonen: nr\\. 1 [\\d\\s]+kr\\./.test(__txt()) && !/nr\\. 2 [\\d\\s]+kr/.test(__txt());
-          __DB.L[2].prizes = 0; LAG2._G.lg.c = {}; __tap('[data-pa="lgTab"][data-t="lig"]'); await __w(300); R.zero = /Divisjonen har for få lag til premie denne sesongen: det trengs minst tre\\./.test(__txt());
+          __DB.L[2].prizes = 1; __DB.L[2].my.prizes = 1; __tap('[data-pa="lgTab"][data-t="lig"]'); await __w(300); R.one = /Premien din om laget vinner divisjonen: nr\\. 1 [\\d\\s]+kr\\./.test(__txt()) && !/nr\\. 2 [\\d\\s]+kr/.test(__txt());
+          __DB.L[2].prizes = 0; __DB.L[2].my.prizes = 0; LAG2._G.lg.c = {}; __tap('[data-pa="lgTab"][data-t="lig"]'); await __w(300); R.zero = /Divisjonen har for få lag til premie denne sesongen: det trengs minst tre\\./.test(__txt());
           __DB.L[2] = JSON.parse(keep); LAG2._G.lg.c = {}; return R; })()""")
-        print(ok(r['d1'][0] == [{'p_div': 1}] and len(r['d1'][1]) == 2 and r['d1'][2] == ['‹!', '2. divisjon ›'] and r['d1'][3] == 0 and r['d3'] == [[{'p_div': 3}], True]), 'another division is asked for and shown; nobody goes up from the first division, and nobody down from a division with three lags or fewer; an empty division says so', [r['d1'], r['d3']])
+        print(ok(r['own'] and r['d1'][0] == [{'p_div': 1}] and len(r['d1'][1]) == 2 and r['d1'][2] == ['‹!', '2. divisjon ›'] and r['d1'][3] == 0 and r['d3'] == [[{'p_div': 3}], True]), 'another division is asked for and shown; nobody goes up from the first division, and nobody down from a division with three lags or fewer; an empty division says so; the prize line is my own division\'s whichever division is shown', [r['own'], r['d1'], r['d3']])
         print(ok(r['over'] and r['out'] and r['one'] and r['zero']), 'when the season is closed the table says who goes up and down as the server fixed it; a lag that is not in the league yet is told how it enters; a division with few lags has fewer prize places, and says so', [r['over'], r['out'], r['one'], r['zero']])
 
         # the prize of the league: on «Laget», said once, booked once under its own name
@@ -130,10 +130,23 @@ async def main():
           return Object.assign(R, {port:pl.id}); })()""")
         b = await ev("""(async () => { const R = {}; const G = LAG2._G; const b = document.querySelector('[data-pa="lgTop"]'); if (b){ b.click(); await __w(400); }
           const ol = document.querySelector('.lg-top'); R.board = ol ? [...ol.querySelectorAll('li')].map(li => li.innerText.replace(/\\s+/g, ' ').trim()) : []; R.has = !!b; return R; })()""")
+        a = await ev("""(async () => { const R = {}, g = S.boat.pos, now = Date.now(); PEERS.length = 0;
+          PEERS.push({id:'aaaaaaaaaa', boat:'Fjordbris', vtype:'skiff', x:g.x + 1, y:g.y, hd:0, v:0, st:'port', user:'Ola', fs:0, at:now});
+          PHONE.show(false); openPlotter(); renderBase(); renderDyn(); await __w(60); AISSEL = 'paaaaaaaaaa'; renderAisCard(); await __w(300);
+          const c = document.getElementById('aisCard'), q = c.getBoundingClientRect(), l = c.querySelector('.lg-ais'), lq = l ? l.getBoundingClientRect() : null; R.txt = l ? l.innerText.replace(/\\s+/g, ' ') : '';
+          R.inside = !!lq && q.top >= 0 && q.bottom <= innerHeight && lq.left >= q.left - 1 && lq.right <= q.right + 1 && l.scrollWidth <= l.clientWidth + 1; return R; })()""")
+        await shot('lag2-ligaais-staaende.png')
+        await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.wait_for_timeout(300); await ev("renderAisCard()"); await pg.wait_for_timeout(200)
+        aL = await ev("(() => { const c = document.getElementById('aisCard'), q = c.getBoundingClientRect(), l = c.querySelector('.lg-ais'), lq = l ? l.getBoundingClientRect() : null; return !!lq && q.top >= 0 && q.bottom <= innerHeight && lq.left >= q.left - 1 && lq.right <= q.right + 1 && l.scrollWidth <= l.clientWidth + 1; })()")
+        await shot('lag2-ligaais-liggende.png'); await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.wait_for_timeout(200)
+        await ev("(async () => { AISSEL = null; if (typeof closePlotter === 'function') closePlotter(); PHONE.show(true); PHONE.open('lag'); await __w(150); })()")
+        print(ok('1. divisjon, nr. 3' in a['txt'] and a['inside'] and aL), 'the AIS card drawn in the chart has the division and the place by the lag\'s name, inside the card in both formats', [a, aL])
         print(ok(r['chipOk']), 'the AIS card has the division and the place by the lag\'s name; a lag with no points yet has the division alone, and one outside the league neither', r['chip'])
         print(ok(r['topOk']), 'the leaderboard has each lag\'s division', r['top'])
         print(ok(b['has'] and len(b['board']) == 3 and '1. divisjon, nr. 3' in b['board'][0] and '2. divisjon, nr. 4' in b['board'][1] and 'divisjon' not in b['board'][2]), 'the plant\'s board has the division and the place by each lag\'s name', b)
-        await shot('lag2-ligatavle-staaende.png')
+        await ev("document.querySelector('.lg-top') && document.querySelector('.lg-top').scrollIntoView({block:'center'})"); await shot('lag2-ligatavle-staaende.png')
+        await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.wait_for_timeout(250); await ev("document.querySelector('.lg-top') && document.querySelector('.lg-top').scrollIntoView({block:'center'})"); await shot('lag2-ligatavle-liggende.png')
+        await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.wait_for_timeout(200)
         r = await ev("""(async () => { const R = {};
           const e0 = EVENTS[0], y = yearH(S.t / 60); LAG2.evHtml(e0.id, y); await __w(300); const h = LAG2.evHtml(e0.id, y); R.calls = __fn('lag2_ev_top').slice(-1);
           R.ev = h.replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim(); R.evOk = /Fiskarlagene i sesongen # Lag kg båter 1 Skarven 84\\s200 12 2 Nordavind 31\\s900 3/.test(R.ev) && /class="here"/.test(h); __DB.ev = []; LAG2._G.evt = {}; LAG2.evHtml(e0.id, y); await __w(300); R.evNone = LAG2.evHtml(e0.id, y) === '';

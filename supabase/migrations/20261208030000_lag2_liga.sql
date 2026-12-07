@@ -15,8 +15,8 @@
 --    nothing). It is a row of lag2_pay (liga: the season), so it is fetched in two steps, has no time limit, follows her out of the
 --    lag, and the check of the kroner knows it already (saves_cheat_check sums all of lag2_pay, 20261208010000_lag2_coop.sql).
 --  * each member's points of a closed week are kept (lag2_uke_p), and the season's prize is counted from them: one who gave the lag
---    points and left it before the season was over has her prize all the same, and a member taken out in the last week loses nothing
---    (the independent control 07.12.2026). The prize is by the hold of the week she gave most points in.
+--    points in a week that is closed and left it (or was taken out) before the season was over has her prize for those weeks all the
+--    same (the independent control 07.12.2026); the points of a week that still runs follow the membership, as the week's own prize does. The prize is by the hold of the week she gave most points in.
 --  * a division with few lags has fewer prizes (lag2_liga_prizes: one for each three lags, three at the most), so the lowest division
 --    with one or two lags in it gives none (the control; a choice of the session, to be changed in one function).
 --  * when a week is closed, every lag's agreements of that week are settled first (until now only when a member looked at them), so
@@ -349,7 +349,7 @@ end $$;
 -- {s, w, wn (the week of the season, 1–4), from, to, now, open (the season runs), done (it is closed), divs (how many divisions),
 --  div, n (lags in it), size:20, up:3, down:3, hours:[2, 1, 0.5], min:20, full:400, prizes (the places that give a prize: one for each three lags),
 --  rows:[{place, id, name, col, pts, fyl, wk:[the league points of each week], mine, mv (1 up, -1 down, when closed)}],
---  my:{div, place, pts} (my lag, when it is in the league), me:{pts, hold, kr:[my prize at place 1, 2 and 3 with the points I have now]},
+--  my:{div, place, pts, prizes (the prize places of my own division)} (my lag, when it is in the league), me:{pts, hold, kr:[my prize at place 1, 2 and 3 with the points I have now]},
 --  prev:{s, div, place, pts, mv} (my lag's last season, when closed)}. The lags' names only, no players
 create or replace function public.lag2_liga_get(p_div int default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -360,7 +360,7 @@ begin
   begin perform lag2_uke_all(wk); exception when others then null; end;
   select m.lag into l from lag2_members m where m.player_id = p;
   if l is not null then
-    select jsonb_build_object('div', t.div, 'place', t.place, 'pts', t.pts) into my from lag2_liga g cross join lateral lag2_liga_tab(sn, g.div) t where g.lag = l and g.s = sn and t.lag = l;
+    select jsonb_build_object('div', t.div, 'place', t.place, 'pts', t.pts, 'prizes', lag2_liga_prizes((select count(*)::int from lag2_liga z where z.s = sn and z.div = g.div))) into my from lag2_liga g cross join lateral lag2_liga_tab(sn, g.div) t where g.lag = l and g.s = sn and t.lag = l;
     select jsonb_build_object('pts', m.pts, 'hold', m.hold, 'kr', jsonb_build_array(lag2_liga_kr(m.hold::numeric, 1, m.pts), lag2_liga_kr(m.hold::numeric, 2, m.pts), lag2_liga_kr(m.hold::numeric, 3, m.pts)))
       into me from lag2_liga_m(l, sn) m where m.player_id = p;
   end if;
@@ -448,6 +448,7 @@ declare sn int := lag2_liga_s(lag2_w());
 begin
   if not is_admin() then raise exception 'not admin'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('s', g.s, 'from', lag2_w_from(4 * g.s), 'done', exists (select 1 from lag2_liga_s q where q.s = g.s and q.done_at is not null),
+      'late', now() >= lag2_w_to(4 * g.s + 3) + interval '2 hours' and exists (select 1 from lag2_liga q where q.s = g.s) and not exists (select 1 from lag2_liga_s q where q.s = g.s and q.done_at is not null),   -- (over, with lags in it, and not closed: the job has failed)
       'lags', (select count(*) from lag2_liga q where q.s = g.s), 'divs', (select coalesce(max(q.div), 0) from lag2_liga q where q.s = g.s),
       'all4', (select count(*) from lag2_liga q where q.s = g.s and (select count(*) from lag2_uke u where u.lag = q.lag and u.w between 4 * g.s and 4 * g.s + 3 and u.lp > 0) = 4),
       'up', (select count(*) from lag2_liga q where q.s = g.s and q.mv = 1), 'down', (select count(*) from lag2_liga q where q.s = g.s and q.mv = -1),
