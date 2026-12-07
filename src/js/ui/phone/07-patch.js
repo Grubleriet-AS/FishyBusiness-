@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['kjolvann-071226', '07.12.2026', 'Mykere kjølvann', 'A softer wake', [
+       ['Bølgene bak båten tegnes ikke lenger som skarpe, hvite striper, men som myke rygger.', 'The waves behind the boat no longer draw as sharp white stripes, but as soft ridges.'],
+       ['Skumstripa bak båten varer etter båten: kort bak en liten trebåt, lengre bak en stor båt og en båt i plan.', 'The foam trail behind the boat lasts by the boat: short behind a small wooden boat, longer behind a big boat and one on the plane.']]],
     ['utgiver-071226', '07.12.2026', 'Hvem som lager spillet', 'Who makes the game', [
        ['Det Store Blå utvikles nå av Industrispill AS. Kontaktadressen er ny, og du finner den under Innstillinger → Konto → Om spillet → Kontakt.', 'Det Store Blå is now developed by Industrispill AS. The contact address is new, and you find it under Settings → Account → About the game → Contact.']]],
     ['laguke-071226', '07.12.2026', 'Lagets uke og topplista for lag', 'The club’s week and the clubs’ leaderboard', [
