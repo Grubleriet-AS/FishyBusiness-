@@ -3360,7 +3360,7 @@ Kvotemarkedet: Kvote → Marked (KM3 of docs/planer/kvotemarkedet.md; Jonas 07.1
   - 180 `kxBoatRow(v)`
   - 187 `kmAct(a, d)`
 
-## `src/js/ui/phone/05-rigg-innst-admin.js` (158 linjer)
+## `src/js/ui/phone/05-rigg-innst-admin.js` (164 linjer)
 
 the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none of the boat's gear is in the sea (D4, Jonas 13.11.2026:
 
@@ -3370,8 +3370,8 @@ the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none 
   - 44 `logg()`
   - 67 `fellesskap()`
   - 76 `innstGfx()`
-  - 98 `innst()`
-  - 133 `admin()`
+  - 104 `innst()`
+  - 139 `admin()`
 
 ## `src/js/ui/phone/06-render.js` (119 linjer)
 
@@ -3391,12 +3391,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2037 linjer)
+## `src/js/ui/phone/07-patch.js` (2040 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2025 `patch()`
+  - 2028 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3554,7 +3554,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 226 `mgAfter(key, okNo, okEn)`
   - 228 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (429 linjer)
+## `src/js/ui/phone/14-act.js` (430 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
@@ -5404,22 +5404,22 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 139 `drawRockFoam(VP, eye, t)`
   - 175 `rocksInfo(ax, az)`
 
-## `src/js/view3d/18-setup.js` (290 linjer)
+## `src/js/view3d/18-setup.js` (302 linjer)
 
 ---------- setup ----------
 
 - **1** setup
-  - 37 `seaMarksSettle()`
-  - 103 `prep()`
-  - 104 `initGL(pre)`
-  - 237 `init()`
-  - 268 `anchorAlarm3d(kind)`
-  - 271 `sayBoat(id, txt)`
-  - 273 `sayWorker(pid, idx, nm, no, en)`
-  - 277 `crewFx3d(c, kind, o)`
-  - 279 `say3d(c, no, en)`
-  - 283 `buildLabels()`
-  - 284 `resize()`
+  - 45 `seaMarksSettle()`
+  - 111 `prep()`
+  - 112 `initGL(pre)`
+  - 245 `init()`
+  - 280 `anchorAlarm3d(kind)`
+  - 283 `sayBoat(id, txt)`
+  - 285 `sayWorker(pid, idx, nm, no, en)`
+  - 289 `crewFx3d(c, kind, o)`
+  - 291 `say3d(c, no, en)`
+  - 295 `buildLabels()`
+  - 296 `resize()`
 
 ## `src/js/view3d/19-wildlife-npc.js` (367 linjer)
 
@@ -5591,7 +5591,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 664 `drawEffects(VP, eye, BM, dt, t)`
   - 802 `updateLabels(VP, eye, W, Hh)`
 
-## `src/js/view3d/25-controls.js` (291 linjer)
+## `src/js/view3d/25-controls.js` (295 linjer)
 
 ---------- controls ----------
 
