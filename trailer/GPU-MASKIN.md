@@ -62,7 +62,7 @@ winget install --id Gyan.FFmpeg -e
 
 ```powershell
 mkdir C:\trailer; cd C:\trailer
-git clone https://github.com/average01101010/FishyBusiness-.git
+git clone https://github.com/Grubleriet-AS/FishyBusiness-.git
 cd FishyBusiness-
 git checkout ccr-d0173bf9-nbjlos
 claude
