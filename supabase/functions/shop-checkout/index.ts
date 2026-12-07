@@ -24,7 +24,7 @@ import { sessionVerdict, checkoutEmail, createSession } from '../_shared/kjop.mj
 
 const SK = Deno.env.get('STRIPE_SECRET_KEY') || '';
 const MANAGED = Deno.env.get('STRIPE_MANAGED') === '1', TAX = Deno.env.get('STRIPE_TAX') === '1';
-const SITES = ['https://detstorebla.no', 'https://www.detstorebla.no'];   // (the old GitHub Pages address of a private account is out, 07.12.2026: the game is Industrispill AS's, and only its own addresses get a buyer back)
+const SITES = ['https://detstorebla.no', 'https://www.detstorebla.no', 'https://average01101010.github.io'];
 const TAX_CODE = 'txcd_10201001';   // Video Games, downloaded, not a subscription, with limited rights (also eligible for Managed Payments)
 const CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info'};
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), {status, headers: {...CORS, 'Content-Type': 'application/json'}});
@@ -40,7 +40,7 @@ serveReported('shop-checkout', async (req) => {
   try { body = await req.json(); } catch (_e){ return json({error: 'bad request'}, 400); }
   if (body.verify != null) return verify(String(body.verify), auth);
   const product = String(body.product || '').slice(0, 40), boat = String(body.boat || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), en = body.lang === 'en';
-  // back to the page the player came from, if it is one of the game's (the app at detstorebla.no)
+  // back to the page the player came from, if it is one of the game's (the app at detstorebla.no, or the PWA on GitHub Pages)
   let back = SITES[0] + '/';
   try { const u = new URL(String(body.back || '')); if (SITES.includes(u.origin)) back = u.origin + u.pathname; } catch (_e){ /* the main site */ }
 
