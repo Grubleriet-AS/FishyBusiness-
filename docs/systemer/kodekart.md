@@ -176,7 +176,7 @@ THE SEA MARKS ALONG THE WHOLE COAST (05.10.2026; Jonas: «Sjømerker må ordnes 
   - 129 `feltShapesFrom(bytes)`
   - 142 `feltShape(f)`
 
-## `src/js/core/02-species-gear.js` (643 linjer)
+## `src/js/core/02-species-gear.js` (649 linjer)
 
 Placeholder prices (NOK/kg, grade A) – to be tuned
 
@@ -191,28 +191,28 @@ Placeholder prices (NOK/kg, grade A) – to be tuned
   - 260 `lepDraw(p)`
   - 263 `minKgAt(sp, p)`
   - 267 `letGo(sp, w, p, H)`
-  - 283 `relLive(sp, kg, how, H)`
-  - 296 `relNote(sp, kg)`
-- **302** vessels, equipment, crew
-  - 460 `fuelWeek(w)`
-  - 462 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
-  - 554 `equipFits(k, type)`
-- **555** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
-  - 559 `upgSum(...p)`
-  - 564 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 568 `equipTier(k, eq, type)`
-  - 572 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 578 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
-  - 583 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
-  - 589 `knifeX(eq, type)`
-  - 590 `hookX(f, eq, type)`
-  - 593 `jigSlip(eq, type)`
-  - 596 `fuelBase(v, vmax, planing)`
-  - 597 `fuelKOf(V)`
-  - 599 `vesselDerive(V)`
-  - 612 `reqOf(V)`
-  - 618 `reqFill(eq, type)`
-  - 636 `lsaOf(V)`
+  - 289 `relLive(sp, kg, how, H)`
+  - 302 `relNote(sp, kg)`
+- **308** vessels, equipment, crew
+  - 466 `fuelWeek(w)`
+  - 468 `fuelPrice(H = S.t / 60, pid = S.boat && S.boat.port, diesel = BOAT.die…)`
+  - 560 `equipFits(k, type)`
+- **561** the upgrades in tiers (OPP1 of docs/planer/oppgraderinger.md, 07.11.2026)
+  - 565 `upgSum(...p)`
+  - 570 `equipLv(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 574 `equipTier(k, eq, type)`
+  - 578 `tierUnits(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 584 `tierKr(k, lv, type = S.boat && S.boat.type, eq = S.equip)`
+  - 589 `equipKr(k, eq = S.equip, type = S.boat && S.boat.type)`
+  - 595 `knifeX(eq, type)`
+  - 596 `hookX(f, eq, type)`
+  - 599 `jigSlip(eq, type)`
+  - 602 `fuelBase(v, vmax, planing)`
+  - 603 `fuelKOf(V)`
+  - 605 `vesselDerive(V)`
+  - 618 `reqOf(V)`
+  - 624 `reqFill(eq, type)`
+  - 642 `lsaOf(V)`
 
 ## `src/js/core/03-simulation.js` (1690 linjer)
 
@@ -825,7 +825,7 @@ Kvotemarkedet, the core (KM1 of docs/planer/kvotemarkedet.md; Jonas 07.11.2026: 
   - 125 `hfftCapFit(o1, n1, s1, o2, n2, s2, gs, n, w2 = 1, two = false)`
   - 144 `hfftMips(out, N)`
 
-## `src/js/core/03l-room.js` (330 linjer)
+## `src/js/core/03l-room.js` (338 linjer)
 
 Handlingsrommet: one layer between the rules and the screen (steg 149, K1 of docs/planer/regler-i-klartekst.md)
 
@@ -834,24 +834,26 @@ Handlingsrommet: one layer between the rules and the screen (steg 149, K1 of doc
   - 35 `confPay(conf, ti)`
   - 41 `landConf(H, q, acc)`
   - 92 `confMore(sp, kg, H, how)`
-- **99** the stage (plan 4.2): 1 the open group, 2 blad B reached, 3 a right in the company, 4 a coastal vessel, several boats or a
-  - 102 `rmStage()`
-- **111** the open group's cod limit now for a boat of this length (codLimitNow for a boat that is not the bound one)
-  - 112 `rmOpenLimit(len, H)`
-- **118** the meters: a row for each quota or cap that binds the bound boat now.
-  - 129 `rmMeters(H)`
-- **153** the rules where the boat is (ruNow), with her group and her cod quota laid on top. ruNow is not changed: it knows the place, the
-  - 159 `rmCod(H)`
-  - 170 `rmNow(H)`
-- **180** the warnings at sea (steg 150, K2): what is new to say about the quotas now, each once. A species' quota at 80 % (once a year),
-  - 185 `rmWarn(H)`
-- **199** what a purchase changes, worked out without changing anything (no vessel is bound: it reads the boats' own fields). offer:
-  - 209 `rmBuy(offer, H)`
-- **250** the words (plan 4.5, V3 A; Jonas 25.11.2026: «Vi må gjerne bytte ut ord til noe som er mer forståelig for brukerne … mens det
-  - 268 `rmTermL(key, first)`
-  - 269 `rmTerm(key, first)`
-- **271** why can I not? One table for the reasons a purchase or a move can give: the words deal() (notes, eq, cap), kmBuyWhy and kmWhy
-  - 324 `rmWhy(code, ctx)`
+  - 101 `relNow(sp, H)`
+- **103** the stage (plan 4.2): 1 the open group, 2 blad B reached, 3 a right in the company, 4 a coastal vessel, several boats or a
+  - 106 `rmStage()`
+- **115** the open group's cod limit now for a boat of this length (codLimitNow for a boat that is not the bound one)
+  - 116 `rmOpenLimit(len, H)`
+- **122** the meters: a row for each quota or cap that binds the bound boat now.
+  - 133 `rmMeters(H)`
+- **157** the rules where the boat is (ruNow), with her group and her cod quota laid on top. ruNow is not changed: it knows the place, the
+  - 163 `rmCod(H)`
+  - 171 `rmRel()`
+  - 176 `rmNow(H)`
+- **186** the warnings at sea (steg 150, K2): what is new to say about the quotas now, each once. A species' quota at 80 % (once a year),
+  - 191 `rmWarn(H)`
+- **207** what a purchase changes, worked out without changing anything (no vessel is bound: it reads the boats' own fields). offer:
+  - 217 `rmBuy(offer, H)`
+- **258** the words (plan 4.5, V3 A; Jonas 25.11.2026: «Vi må gjerne bytte ut ord til noe som er mer forståelig for brukerne … mens det
+  - 276 `rmTermL(key, first)`
+  - 277 `rmTerm(key, first)`
+- **279** why can I not? One table for the reasons a purchase or a move can give: the words deal() (notes, eq, cap), kmBuyWhy and kmWhy
+  - 332 `rmWhy(code, ctx)`
 
 ## `src/js/core/04-crew.js` (735 linjer)
 
@@ -3219,7 +3221,7 @@ Search in the chart plotter (Jonas 09.10.2026: «Kan du bygge inn en søke-knapp
   - 89 `srchCard()`
   - 113 `srchSvg(u)`
 
-## `src/js/ui/04-panels-instruments.js` (420 linjer)
+## `src/js/ui/04-panels-instruments.js` (421 linjer)
 
 ---------- estimates ----------
 
@@ -3232,25 +3234,25 @@ Search in the chart plotter (Jonas 09.10.2026: «Kan du bygge inn en søke-knapp
   - 37 `nextEvent()`
   - 55 `setHtml(el, h)`
 - **82** the cod meter (steg 150, K2 of docs/planer/regler-i-klartekst.md; Jonas 25.11.2026, V2 A: shown when it matters). The row is
-  - 90 `quotaBar(r)`
-  - 95 `quotaTxt(r)`
-  - 102 `hudRules()`
-  - 105 `hudKvote()`
-  - 108 `hudFigures()`
-  - 135 `hudShortEv(txt)`
-  - 136 `hudLine3(how)`
-  - 175 `hullWarn(b)`
-  - 184 `hudGoYard()`
-  - 193 `renderHud()`
-  - 263 `liveFrac()`
-  - 264 `livePose(frac)`
-  - 291 `vnoise2(x, y, s)`
-  - 297 `microBottom(p, d)`
-- **299** instruments: GPS and echo sounder
-  - 387 `hudCardOpen(on)`
-  - 399 `chartRose(hd)`
-  - 411 `hudClasses(stripOn, cardOn)`
-  - 415 `hudFold(which)`
+  - 89 `quotaBar(r)`
+  - 94 `quotaTxt(r)`
+  - 101 `hudRules()`
+  - 104 `hudKvote()`
+  - 107 `hudFigures()`
+  - 134 `hudShortEv(txt)`
+  - 135 `hudLine3(how)`
+  - 174 `hullWarn(b)`
+  - 183 `hudGoYard()`
+  - 192 `renderHud()`
+  - 264 `liveFrac()`
+  - 265 `livePose(frac)`
+  - 292 `vnoise2(x, y, s)`
+  - 298 `microBottom(p, d)`
+- **300** instruments: GPS and echo sounder
+  - 388 `hudCardOpen(on)`
+  - 400 `chartRose(hd)`
+  - 412 `hudClasses(stripOn, cardOn)`
+  - 416 `hudFold(which)`
 
 ## `src/js/ui/05-tattoo-art.js` (184 linjer)
 
@@ -3310,7 +3312,7 @@ the old tabs live on as phone apps
   - 53 `ordl()`
   - 54 `ordEarlier()`
 
-## `src/js/ui/phone/03-regler.js` (71 linjer)
+## `src/js/ui/phone/03-regler.js` (73 linjer)
 
 the Regler app (R3 of the rules plan, 05.10.2026): «Her og nå» answers «can I fish here?» for your boat, gear and target where she is,
 
@@ -3321,9 +3323,9 @@ the Regler app (R3 of the rules plan, 05.10.2026): «Her og nå» answers «can 
   - 25 `ruHere()`
   - 33 `ruCheck()`
   - 48 `ruLearn()`
-  - 65 `regler()`
+  - 67 `regler()`
 
-## `src/js/ui/phone/04-kvote.js` (178 linjer)
+## `src/js/ui/phone/04-kvote.js` (179 linjer)
 
 the Kvote app: your quotas, the open group's season, the stocks, and the market for rights (core/03d-quota.js)
 
@@ -3331,12 +3333,12 @@ the Kvote app: your quotas, the open group's season, the stocks, and the market 
   - 17 `stMer(key, label, html)`
   - 20 `kvote()`
   - 36 `kvFull(H)`
-  - 60 `kvTi(H, full)`
-  - 71 `kvFullLic(H)`
-  - 93 `kvSor()`
-  - 106 `kvOpen(H)`
-  - 124 `kvStock(H)`
-  - 142 `kvReg(H)`
+  - 61 `kvTi(H, full)`
+  - 72 `kvFullLic(H)`
+  - 94 `kvSor()`
+  - 107 `kvOpen(H)`
+  - 125 `kvStock(H)`
+  - 143 `kvReg(H)`
 
 ## `src/js/ui/phone/04b-kvotemarked.js` (231 linjer)
 
@@ -3391,12 +3393,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2042 linjer)
+## `src/js/ui/phone/07-patch.js` (2044 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2030 `patch()`
+  - 2032 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 

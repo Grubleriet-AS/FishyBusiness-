@@ -2348,6 +2348,7 @@ body.vplot #hud{background:rgba(11,23,32,.78)!important}
 .qm i{display:inline-block;height:100%;background:#4fb3e8;vertical-align:top}.qm i.ab{opacity:.5}
 .qm.r1 i{background:#ffcf7a}.qm.r2 i{background:#ff9b91}
 #hud .row.qlink{pointer-events:auto;cursor:pointer}#hud .row.qlink b{display:inline-flex;align-items:center;white-space:nowrap;min-width:0}#hud .row.qlink .qm{width:40px;flex:none}
+#hud .row.qrel{display:block;font-size:11px;line-height:1.3;color:rgba(230,240,245,.68);margin-top:-2px}
 #hud .row.qlink b.r1{color:#ffcf7a}#hud .row.qlink b.r2{color:#ff9b91}
 .landq{display:flex;align-items:center;gap:8px;margin:6px 0 2px;font-variant-numeric:tabular-nums}.landq .qm{flex:1;max-width:160px;height:8px;margin:0}
 .slipq{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.slipq .qm{width:90px;height:7px;margin:0}

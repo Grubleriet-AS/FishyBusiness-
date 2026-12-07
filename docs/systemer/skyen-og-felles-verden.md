@@ -769,7 +769,7 @@ Planen: `docs/planer/fiskarlag-2.md` FL4b: «en hjemmel som legges ut i kvotemar
 - **Klienten:** `KMC.put(src, start, buynow, hours, lagFirst)` kaller `km_put2` bare når valget er tatt (ellers `km_put` som før, så en server uten migreringen fortsatt tar en vanlig oppføring); låsen (`kmLock`) settes for døgnet og timene; en server uten `km_put2` (404) gir en melding, og markedet blir stående på. `KM_LAG_H` og `kmLagLeft` i `core/03i-kvotemarked.js`. Linja «Til laget ditt først. Ute til alle om …» står på kortet, i arket og i Dine (`kxLagLine` i `ui/phone/04b-kvotemarked.js`). Hendelsen `km_put` har `lag: 1`.
 - **Valg tatt av økta (kan gjøres om):** døgnet kommer i tillegg til tiden selgeren velger (ikke av den); bare hjemler; laget er det selgeren var i da hun la ut. Alle tre står i `km_put2` og kan endres uten å røre lagringer.
 - **Testene:** `sqltest` (to sjekker, `SQL_HJEMMEL=0` viser dem røde), `kvotemarkedtest` 8e (tre sjekker og bilder i tre formater, `kvotemarked_laget_*.png`), `tests/unit/kvotemarked.test.mjs` (`kmLagLeft`).
-- **Ikke bygd i del C:** lagets samlede kvoter (hvor mye hvert medlem har igjen per art). Se «Status» i `docs/planer/start/202.md`.
+- **Ikke bygd i del C:** lagets samlede kvoter (hvor mye hvert medlem har igjen per art). Jonas 07.12.2026: «Vent», til personvernteksten om fiskarlag er avklart. Se «Status» i `docs/planer/start/202.md`.
 
 ### Venner-appen etter registrering (Tonys spilltest 06.11.2026)
 

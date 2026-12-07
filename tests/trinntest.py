@@ -57,12 +57,12 @@ async def main():
             if nm == 'telefon': await pg.close(); continue
             b = await pg.evaluate(BOATS); r = await pg.evaluate(RULES)
             check(b['tabs'] == ['Småbåter', 'Med kvoterett'] and b['mer'] == ['Kystflåten', 'Havfiske'], nm + ': Båthandel: the small boats and the boats with a quota right, the bigger ones under «Mer»', b)
-            check(len(r['out']) == 4 and r['inn'] == 5 and 'Fjordlinjene' in r['out'] and r['par'] == 0, nm + ': Regler › Lær mer: four cards first, five under «Mer», and no paragraph sign without opening a fold', r)
+            check(len(r['out']) == 6 and r['inn'] == 5 and 'Fjordlinjene' in r['out'] and r['out'][-2:] == ['Levende fisk over kvoten', 'Fangst over kvoten'] and r['par'] == 0, nm + ': Regler › Lær mer: six cards first (the last two live fish and catch over the quota), five under «Mer», and no paragraph sign without opening a fold', r)
             # blad B: the market is a tab; a quota of her own: the season and the stocks too; a coastal vessel with a structure quota: everything, nothing folded
             t2 = await pg.evaluate("(() => { S.fm.b = true; return rmStage(); })()"); k2 = await pg.evaluate(KVOTE)
             check(t2 == 2 and k2['tabs'][-1] == 'Marked' and len(k2['tabs']) == 4, nm + ': blad B: the market is a tab', k2['tabs'])
             t4 = await pg.evaluate("(() => { S.boat.type = 'kyst15'; applyVessel(); S.owned.push('kyst15'); S.lic = {id:'h14', hl:HJ.h14.hl, since:2026, st:[{id:'h14', kf:4.7, from:2026, until:2046}]}; licExtra(S.lic); S.company = 'Test'; freshQuota(); return rmStage(); })()"); k4 = await pg.evaluate(KVOTE); b4 = await pg.evaluate(BOATS); r4 = await pg.evaluate(RULES)
-            check(t4 == 4 and len(k4['tabs']) == 6 and k4['mer'] == [] and len(b4['tabs']) == 4 and b4['mer'] == [] and r4['inn'] == 0 and len(r4['out']) == 9, nm + ': a coastal vessel with a structure quota sees everything, nothing folded', [k4['tabs'], k4['mer'], b4, r4['inn']])
+            check(t4 == 4 and len(k4['tabs']) == 6 and k4['mer'] == [] and len(b4['tabs']) == 4 and b4['mer'] == [] and r4['inn'] == 0 and len(r4['out']) == 11, nm + ': a coastal vessel with a structure quota sees everything, nothing folded', [k4['tabs'], k4['mer'], b4, r4['inn'], len(r4['out'])])
             await pg.evaluate("PHONE.open('kvote'); PHONE.dact('kvote', 'sub', {s:'mine'}); PHONE.render()"); await pg.wait_for_timeout(200); await pg.screenshot(path=os.path.join(OUT, 'kvote-kyst-%s.png' % nm)); await pg.evaluate("PHONE.show(false)")
             # what was shown once does not go away: back in the wooden boat without a right, the pages stay
             k5 = await pg.evaluate("(() => { S.boat.type = 'trebat'; applyVessel(); S.lic = null; S.company = ''; S.owned = ['trebat']; S.fm.b = false; freshQuota(); return rmStage(); })()"); k5k = await pg.evaluate(KVOTE)
