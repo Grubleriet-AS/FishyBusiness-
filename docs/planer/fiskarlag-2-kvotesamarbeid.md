@@ -50,3 +50,9 @@ Kronesjekken godtar i dag hele verdien av torsken som inntekt hos den som fisker
 ## Planen gjør ikke
 
 Kvotereglene endres ikke etter J-209. Lagets samlede kvoter per medlem vises bare for dem som har hjemmelen i sammendraget etter denne endringen. Del C (hjemler til laget først) er neste økt.
+
+## Status
+
+- 07.12.2026: Jonas svarte i spørsmålsverktøyet: «Kjør på, flett selv», V-B1 A (forenkling), V-B2 A (som i dag), V-B3 A (når som helst).
+- 07.12.2026: bygd på grenen `ccr-202b-kvotesamarbeid`. Avvik fra planen: kortet står på lagets side («Laget»), ikke i en egen fane «Kvoter»; eieren står om bord som figur bare når båten har plass; eierens del hentes av seg selv i stedet for med en knapp. Lagets samlede kvoter per medlem er ikke bygd: sammendraget har nå hjemmelslengdene (`hj`), men ikke hva som er igjen.
+- Om kronesjekken: den godtar opptil to ganger artens toppris for kiloene, så leddet gjør at de to kontoene til sammen ikke får forklart mer enn før, ikke at et manglende trekk alltid gir merke.

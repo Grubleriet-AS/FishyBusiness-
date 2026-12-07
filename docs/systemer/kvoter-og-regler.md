@@ -220,6 +220,16 @@ Kvotesystemet ligger i `core/03d-quota.js` (04.10.2026, plan Q1–Q6). Grunnlage
   - Ingen kvote.
 - **Uer:** Direktefiske bare med juksa i juni–august for båter under 15 m.
 
+## 5.5e Kvotesamarbeid mellom to spillere, og J-209-2026 (steg 202 del B, 07.12.2026)
+
+- **§ 31 mellom to medlemmer i et fiskarlag** er bygd som NPC-samarbeidet, med en ekte eier: se «Fiskarlag 2: kvotesamarbeid mellom medlemmer» i `skyen-og-felles-verden.md`. Kilden er J-209-2026 § 31 (lest 07.12.2026; uendret fra J-187-2026): to fartøy med ulike eiere i lukket gruppe, begge under 11 m hjemmelslengde; det passive fartøyet fisker og lander ikke; ett samarbeid per fartøy per kvoteår.
+- **Forenklinger (Jonas 07.12.2026):** eieren regnes som påmønstret hos den som fisker («begge eierne om bord», bokstav d); redusert overregulering (bokstav f) er ikke med; aktivitetskravet (bokstav c: adgang i 2024 eller 2025 og 4–8 tonn torsk etter hjemmelslengde) er i spillet «hjemmelen eid siden året før»; den skriftlige meldingen er ikke med. Delingen 50/50 er spillets antakelse; forskriften sier ingenting om oppgjøret.
+- **J-209-2026 mot spillet (gjeldende fra 27.11.2026; meldt til Jonas 07.12.2026, ikke rettet):**
+  1. § 18: hysas maksimalkvote i lukket gruppe er «Ubegrenset» for alle hjemmelslengder. Spillet har J-187-tallene for 11 m og over (`HJ`, f.eks. `h14` 308,849 / 164,720 t).
+  2. §§ 7, 9 og 13: hysa i havflåten er maksimalkvote 382 t (332 garantert) for torsketrål, 217 (189) for seitrål og 128 (107) for konvensjonelle havfiskefartøy per kvotefaktor. Spillet har 332 og 107 som fartøykvote (`HAVLIC.q26`).
+  3. §§ 17 og 25: ferskfiskordningen er 30 % fra 26.10 og 20 % fra 30.11 i lukket gruppe, og 20 % ned til 10 % fra 30.11 i åpen gruppe. Spillet trekker høstens satser per år fra historikken (`ffPlan`).
+  4. Henvisningene i spillet sier «J-187-2026» (`RU_J187`, Regler-appen, `km.coop`). §§ 19–24 og 26–31 er uendret.
+
 ## 5.5d Levende fisk over kvoten slippes (#341, 05.12.2026)
 
 Høstingsforskriften § 51 a (ordrett i 5.28d): «Levedyktig fangst høstet i strid med bestemmelser gitt i eller med hjemmel i havressursloven. Slik fangst skal straks slippes på sjøen.» Torsk, hyse, sei, kveite og makrell står på lista i § 51 c, så død fisk av dem skal i land. Ingen regel sier at båten må slutte å fiske eller flytte når kvoten er tatt.
