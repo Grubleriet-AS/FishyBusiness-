@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['discord-071226', '07.12.2026', 'Ny Discord-lenke', 'New Discord link', [
+       ['Lenken til Discord i Fellesskap-appen og under Om spillet er ny, og den går ikke ut.', 'The Discord link in the Fellesskap app and under About the game is new, and it does not expire.']]],
     ['kystvakt-drift-061226', '06.12.2026', 'Kystvakta ved siden av deg', 'The coast guard alongside', [
        ['Når Kystvakta kommer for kontroll mens du ligger og fisker, driver skipet nå med båten din. Før kunne båten drive inn under skroget hennes mellom hvert minutt.', 'When the coast guard comes for an inspection while you lie fishing, her ship now drifts with your boat. Before, your boat could drift in under her hull between the minutes.']]],
     ['vederlag-051226', '05.12.2026', 'Vederlaget for inndratt fangst', 'Compensation for confiscated catch', [

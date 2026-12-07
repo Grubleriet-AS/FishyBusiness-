@@ -52,7 +52,7 @@
   // Jeg tenker vi må ha en socials-side med linker»): the Fellesskap app and a line in «Om spillet». A channel without its address is
   // left out, so a new one is one line here
   const SOCIAL = [
-    {k:'discord', n:'Discord', url:'https://discord.gg/zHej7f8j6', no:'Snakk med andre skippere, meld feil og få nytt først.', en:'Talk with other skippers, report bugs and hear the news first.', c:'#5865f2',
+    {k:'discord', n:'Discord', url:'https://discord.gg/QBG65YbE8k', no:'Snakk med andre skippere, meld feil og få nytt først.', en:'Talk with other skippers, report bugs and hear the news first.', c:'#5865f2',
       ic:'<path d="M8.5 7.5c2.3-.7 4.7-.7 7 0M7 16.5c3.2 1.3 6.8 1.3 10 0M8.2 7.6C6.6 10 5.9 12.7 6 15.8c1 .9 2.1 1.5 3.3 1.9l.8-1.5M15.8 7.6c1.6 2.4 2.3 5.1 2.2 8.2-1 .9-2.1 1.5-3.3 1.9l-.8-1.5"/><circle cx="9.7" cy="12.6" r="1.1"/><circle cx="14.3" cy="12.6" r="1.1"/>'},
     {k:'tiktok', n:'TikTok', url:'https://www.tiktok.com/@det.store.bla', no:'Klipp fra kysten og fra det som bygges.', en:'Clips from the coast and from what is being built.', c:'#111',
       ic:'<path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.4 2.4 2 4 4.5 4.2"/>'},
