@@ -1,6 +1,6 @@
 # Fiskarlag 2: den sosiale planen (plan 07.12.2026)
 
-Status: **plan, ingenting bygd. Endret 07.12.2026 etter Jonas' svar (avtalene med mottakene, ingen vimpel, ingen kosmetikk nå). Venter på valgene V1–V7 og «kjør på».**
+Status: **plan, ingenting bygd. Endret 07.12.2026 etter Jonas' svar (avtalene med mottakene, ingen vimpel, ingen kosmetikk nå). Venter på valgene V1–V8 og «kjør på».**
 
 ## Hva Jonas ba om
 
@@ -12,6 +12,7 @@ Status: **plan, ingenting bygd. Endret 07.12.2026 etter Jonas' svar (avtalene me
   - «Jeg liker ikke vimpel-konseptet, mest fordi jeg synes rederi-logoene i spillet er ganske dårlige på dette stadiet.»
   - «Kosmetikk trenger vi heller ikke tenke så mye på for øyeblikket.»
   - «Det viktige er at å delta i et aktivt og bra fiskarlag kan være lønnsomt om alle drar i samme retning tenker jeg, og at suksessen blir synlig ovenfor andre spillere og fiskarlag for å skape konkurranse.»
+- 07.12.2026, om kvotene: «Hvordan tenker du vi burde løse dette med kvoter? Jeg antar at for mange kommer det til å bli et reellt problem at de blir begrenset fordi de ikke har kvote nok til å kunne fiske torsk. Her har vi mulighet til å blidgjøre spillere og skape reell verdi.»
 - Fra før (30.10.2026, `oppdrag-2.md`): «Ja, dette med fiskarlag må vi satse fullt ut på. Det kan vi et av de viktigste sosiale elementene i spillet.»
 
 ## Hva som finnes i dag
@@ -22,6 +23,7 @@ Status: **plan, ingenting bygd. Endret 07.12.2026 etter Jonas' svar (avtalene me
 - **Pubpraten** (Puben 2 P2, `20261203100000_pub_chat.sql`, `pub_chat_get` i `ui/09c-pubsoc.js`): fritekst med filter (`chat_words`, lenker, telefonnumre, andre apper), rapportering, blokkering og demping. Koden ligger i arbeidsgrenen; tabellene finnes ikke i produksjonen (sjekket 07.12.2026).
 - **Topplista** (`top_list` med `kr`, `kg`, `tot`, `tkg`, `fs`; `ui/phone/09-vaer-post-salg-redning.js`), **flagg og rederiflagg på andres båter** (TP1, `flagOf` i `ui/10j-paint.js`, de seks nærmeste innen 250 m), **juksesjekken** (`cheat_out_*`) som alt holder merkede kontoer ute av lagets mål.
 - **Mottakene husker alt** for hver spiller: bestyrerens bestillinger fra tredje levering (`T.rep`, `turAsk` i `core/09g-turer.js`) og fast kunde (`core/09d-folk.js`, `FOLKAPP.page`). Avtalene i FL3 er det samme for et lag.
+- **Kvotene** (`core/03d-quota.js`, 5.5 i `docs/systemer/kvoter-og-regler.md`): åpen gruppe har 4,0–6,4 tonn torsk, pluss 3,5 tonn i kystfiskeordningens kommuner og 2 tonn i alderstillegg; hyse og sei har ingen maksimalkvote der. Målt 25.11.2026: 48 av 330 spillere i åpen gruppe hadde fylt torskekvota, median fire ekte dager etter første levering. «Kvoten som tar slutt» er det spillerne klager mest på (20 tilbakemeldinger, `abonnement.md`). Kvotesamarbeid (§ 31) finnes med en NPC-eier (`COOP`, `coopOffer`), kvotemarkedet selger hjemler mellom spillere (`ui/phone/04b-kvotemarked.js`), og leie av kvote er ikke lov (§ 30).
 - **Telefonen:** appene står i `APPS` og `GROUPS` i `ui/phone/00-shell.js`; `appShown` og `appUnlock` i `ui/07c-handbook.js` styrer når en app vises.
 
 ### Tallene fra produksjonen (07.12.2026, bare antall)
@@ -171,6 +173,24 @@ Hver fase er én økt. Alle har en migrering og er `hoy` i `tools/ci/risiko.py`:
   3. Premien betales én gang per trinn, bare til medlemmer med 20 poeng.
   4. Merkede kontoer teller ikke i lagets sum eller på topplista (`cheat_out_*`), og haill vises ingen steder.
 
+### FL4b: kvotene i laget (forslag 07.12.2026, V8)
+
+Alt her finnes i regelverket spillet alt følger. Ingen ny kvote blir til.
+
+- **Bygger:**
+  - **Lagets kvoter** i appen: hvor mye hvert medlem har igjen per art, og summen for laget. Fanen «Avtaler» merker tilbudene som passer det laget har kvote til, og formannen ser det når han tegner.
+  - **Kortet «Torskekvoten er full»** (`kvFull`, `kvFullLic`) får knappen «Lagets avtaler på andre arter». Den som har fylt torsken, får en avtale på hyse eller sei med tillegg i stedet for en vegg.
+  - **Kvotesamarbeid mellom medlemmer** (§ 31, lukket gruppe under 11 m hjemmelslengde): et medlem som ikke fisker kvoten sin i år, tilbyr den til laget. Et annet medlem fisker den, og de deler verdien av torsken likt, som med NPC-eieren i dag. Eieren får sin del også når spillet er lukket, og den står i «Mens du var borte». Ett samarbeid per hjemmel per år.
+  - **Hjemler til laget først:** en hjemmel som legges ut i kvotemarkedet, kan tilbys lagets medlemmer i et døgn før den går ut til alle. Laget blir veien fra åpen til lukket gruppe.
+- **Filer:** ny migrering (`lag2_kvote`, `lag2_coop`, en hovedbok for eierens del som `broker_ledger`), `core/03d-quota.js` (`COOP` med et medlem som partner), `ui/phone/04-kvote.js`, `ui/phone/04b-kvotemarked.js`, `ui/10t-kvotemarked.js`, `ui/10x-lag.js`, `ui/phone/15-lag.js`. Rører lagret spillerdata: `hoy`.
+- **Tester:** `tests/unit/` (kvotesamarbeidet: delingen, ett per hjemmel per år, årsskiftet), `quotatest`, `kvfulltest`, `sqltest` (eierens del betales én gang, bare av landet torsk), `lag2test`.
+- **Måles:** andelen medlemmer med full torskekvote som leverer på en avtale uka etter, kvotesamarbeid per uke, tonn fisket på andres kvote, hjemler solgt innen laget, og tilbakemeldinger om kvote per uke.
+- **Ferdig når:**
+  1. Et medlem med full torskekvote kommer fra kvotekortet til en avtale på hyse eller sei på to trykk.
+  2. To medlemmer i lukket gruppe under 11 m inngår kvotesamarbeid, torsken landes på eierens kvote, og begge får halve verdien, eieren også med spillet lukket.
+  3. Samarbeidet nektes for åpen gruppe og for 11 m og over, med grunnen og kilden.
+  4. En hjemmel tilbudt laget først er usynlig for andre i et døgn og går så ut til alle.
+
 ### FL5: lagligaen
 
 - **Bygger:**
@@ -263,6 +283,11 @@ Hver fase er én økt. Alle har en migrering og er `hoy` i `tools/ci/risiko.py`:
 - **A (anbefalt):** ut av planen nå. Lagets omdømme hos mottakene (FL6) er det felles som varer. *Sjøhuset var mest pynt, og omdømmet er både lønnsomt og synlig.*
 - B: behold sjøhuset som en side i appen, i tillegg til omdømmet.
 
+**V8. Kvoten for den som er i åpen gruppe.**
+- **A (anbefalt):** bare det regelverket har (FL4b): avtaler på hyse og sei, kvotesamarbeid mellom medlemmer i lukket gruppe, og hjemler til laget først. *Kvoten er det som gir hjemlene og kvotemarkedet verdi, og spillet har til nå sagt nei til kvote uten hjemmel i forskriften.*
+- B: i tillegg en «avtalekvote»: et lag som fyller en avtale på torsk, får en liten ekstra torskekvote til medlemmene. Den er spillets egen regel og finnes ikke i forskriften for 2026.
+- C: rekrutteringskvotebonusen (§ 24, 16 tonn, av avsetningen på 450 tonn i kvotekjeden) deles ut gjennom lagligaen. Avsetningen og bonusen er ekte; at laget avgjør hvem som får den, er spillets egen regel. Jonas valgte bonusen bort 25.11.2026.
+
 Avgjort av Jonas 07.12.2026: ingen vimpel eller logo for laget, ingen kosmetikk i denne planen, avtalene ligger i Fiskarlag-appen og hos mottakene og ikke i en hjemhavn, et godt lag skal lønne seg, og suksessen skal synes for andre.
 
 Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 døgn, inntil tre avtaler i uka, minst tre medlemmer på en avtale, opprykk og nedrykk i ligaen, ingen hjemhavn for laget, ingen flytting av dagens medlemmer.
@@ -270,6 +295,8 @@ Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 
 ## Antatt eller usikkert
 
 - **Økonomien i avtalene:** størrelsene (10, 30 og 80 tonn) og prosentene er ikke regnet mot hva lagene faktisk leverer. FL3 måler kronene betalt i tillegg mot all levert verdi, og tallene justeres etter to uker. Serveren kjenner ikke sesongene; den sjekker bare at størrelsen og prosenten står i tabellen, og teller landingene.
+- **Kvotesamarbeidet:** § 31 krever at begge eierne er om bord. Med en NPC mønstrer han på; med et medlem som har lukket spillet, må figuren hennes gjøre det samme. Delingen 50/50 er en antakelse fra før. At ordningen gjelder lukket gruppe under 11 m hjemmelslengde, er lest i regjeringens omtale for 2025; § 31 for 2026 må leses ordrett før FL4b bygges.
+- **Åpen gruppe:** forslaget gir ikke mer torsk til den som er i åpen gruppe, bare noe lønnsomt å gjøre i stedet og en raskere vei til en hjemmel. Om det er nok til at klagene på kvoten går ned, vises først av tallene.
 - **Store båter og små:** en avtale telles i tonn, så et lag med havgående båter fyller den lettere enn et lag med sjarker. De tre størrelsene er svaret i første runde; om det holder, vises av hvilke lag som fyller hva.
 - **Poengregelen:** «ukeslasten» på fem fulle lasterom er ikke målt. Serveren kjenner i dag ikke lasterommet per båttype; FL4 må gi den det (en liten tabell skrevet av bygget fra `VESSELS`). Om leveringene fra mannskapet mens spillet er lukket skal telle fullt, er ikke avgjort; planen teller dem fullt.
 - **Trinnene** (300, 800, 1 500), ligapoengene for avtaler og tallene i «Be laget» er startverdier. De leses av etter to uker.
@@ -293,6 +320,7 @@ Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 
 
 ## Kilder
 
+- Samfiske (kvotesamarbeid) for lukket gruppe under 11 m: [Regjeringen, regulering av torsk, hyse og sei i nord i 2025](https://www.regjeringen.no/no/aktuelt/regulering-av-torsk-hyse-og-sei-i-nord-i-2025/id3081155/), søketreff 07.12.2026. Kvotene ellers: 5.5 i `docs/systemer/kvoter-og-regler.md` (J-161-2026).
 - Navn og oppbygning: [Store norske leksikon, Norges Fiskarlag](https://snl.no/Norges_Fiskarlag); [Norges Fiskarlag, engelsk side](https://fiskarlaget.no/english/); [Lokalhistoriewiki, Finnmark Fiskarlag](https://lokalhistoriewiki.no/wiki/Finnmark_Fiskarlag); [Lokalhistoriewiki, Sunnmøre Fiskarlag](https://lokalhistoriewiki.no/wiki/Sunnm%C3%B8re_Fiskarlag). Søketreff 07.12.2026, sidene er ikke lest i sin helhet.
 - Reglene: `CLAUDE.md` («Engasjement og inntekt»), `docs/engasjement.md`, `docs/handelssteder.md`, `docs/push-plan.md`.
 
@@ -300,3 +328,4 @@ Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 
 
 - 07.12.2026: planen skrevet. Venter på V1–V7 og «kjør på».
 - 07.12.2026: endret etter Jonas' svar: avtalene med mottakene (FL3) i stedet for storbestillingen i hjemhavna, lønnsomt og synlig som eget avsnitt, omdømmet og «Fast leverandør» (FL6) i stedet for sjøhuset, vimpelen, hjemhavna og kosmetikken (FL8, gamle V6 og V7) ut. V5–V7 er nye.
+- 07.12.2026: FL4b (kvotene i laget) og V8 lagt til som forslag etter Jonas' spørsmål om kvotene.
