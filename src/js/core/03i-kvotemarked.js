@@ -84,7 +84,7 @@ function kmWhy(src, H){
   if (src.kind === 'struct'){ const s = (l.st || [])[src.i]; if (!s) return 'gone'; return kmLeft(s, H) < KM.minLeft ? 'short' : null; }
   if (src.kind !== 'right') return 'gone';
   if (KM.drift && !(l.landY >= y - KM.driftY)) return 'drift';
-  if (l.coop && l.coop.y === y) return 'coop';
+  if ((l.coop && l.coop.y === y) || (l.lent && l.lent.y === y)) return 'coop';
   return null;
 }
 // ---- the good as it travels (to the server and the buyer): nothing about who. A right takes its structure quotas and this year's catch on
