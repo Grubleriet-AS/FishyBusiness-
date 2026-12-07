@@ -16,6 +16,9 @@ const DRP3 = {
   // the jig and nets on the banks and edges, the line deeper, crab pots shallow, the snow crab from 120 m, 06i-plan2-sno.js)
   depth:{juksa:[15, 150], line:[30, 400], garn:[10, 200], teiner:[5, 60], auto:[150, 1200], sno:[120, 500]},
   fieldsMax:4, perField:{line:4, teiner:15}, jigPlaces:2, spaceKm:0.4, autoPer:2,
+  // a second ring (07.12.2026, Jonas: «To ringer per plan», after a player's wish for more water when the ring is fished down): how far its
+  // middle may lie from the first ring's, in the ring's own radii (not nearly the same water, and not hours of sailing between two searches)
+  ring2:{min:1.5, max:6},
   // the home: how much worse (in km) a home is where the crew do not rest well, where you do not, and the rorbu's price (an estimate)
   homeKm:{noRest:40, noMe:20, rorbu:3}, homeR:40,
   // the search with the echo sounder (DP3-2, chapter 3 of the plan; start values for the play tests, measured in tests/unit/plan3.test.mjs):
@@ -35,6 +38,20 @@ function plan3GearKey(rig){
 const plan3GearWord = rig => { const gk = plan3GearKey(rig); if (gk === 'auto') return ['autoline', 'the autoline']; if (gk === 'sno') return ['snøkrabbeteiner', 'the snow crab pots'];
   return rig === 'juksa' || !RIGS[rig] ? ['juksa', 'the jig'] : [RIGS[rig].no.toLowerCase(), RIGS[rig].en.toLowerCase()]; };
 const plan3RingKm = rig => DRP3.ring[plan3GearKey(rig)] * NM / 2;   // the ring's radius, true km
+// The plan's water: one ring, or two (o.ring2, 07.12.2026). With two the boat searches both with the sounder and puts the gear where most
+// fish stood, so when one is fished down the search finds the other; nothing in the engine knows of rings, only of the places, the
+// candidates and the pattern kept when the plan is made (plan3Places, plan3SokPrep). Not the ocean vessels (their ring is 8 nm, DP3-4).
+const plan3Rings = o => [o.ring, o.ring2].filter(Boolean);
+const plan3Ring2Ok = o => !['auto', 'sno'].includes(plan3GearKey(o.rig));
+// why a second ring cannot lie at c, or null
+function plan3Ring2Why(o, c){
+  if (!o.ring) return gL('Velg den første ringen først.', 'Choose the first ring first.');
+  if (!plan3Ring2Ok(o)) return gL('Havfartøyenes plan har én ring.', 'An ocean vessel\'s plan has one ring.');
+  const r = plan3RingKm(o.rig), d = kmTrue(o.ring, c), nm = v => (Math.round(v / NM * 10) / 10).toString().replace('.', S.lang === 'no' ? ',' : '.');
+  if (d < DRP3.ring2.min * r) return gL('Ring 2 ligger nesten oppå den første. Legg den minst ' + nm(DRP3.ring2.min * r) + ' nm unna.', 'Ring 2 lies nearly on top of the first. Put it at least ' + nm(DRP3.ring2.min * r) + ' nm away.');
+  if (d > DRP3.ring2.max * r) return gL('Ring 2 ligger for langt fra den første. Legg den innen ' + nm(DRP3.ring2.max * r) + ' nm.', 'Ring 2 lies too far from the first. Put it within ' + nm(DRP3.ring2.max * r) + ' nm.');
+  return null;
+}
 // the gear the boat has aboard (and in the sea) and can rig for, with the choices under it: the bait (line and pots), the line's kind
 // (when she has both), the jig's tackle (the mark hooks, the same hooks high in the water, the mackerel harp, and the halibut pilk with that
 // gear aboard; #340: the plan offered only the mark hooks and the pilk, so a plan for saithe fished the plain jig). The nets have nothing under them, and
@@ -64,18 +81,21 @@ function plan3New(ring, rig, pick){
 // ---- the ring's water: points on a grid inside it where the gear can stand (sea, deep enough and not too deep, open by the rules).
 // Reads the map, so the ring's blocks must be in (plan3Make loads them); a block that is not in counts as no water there
 function plan3Spots(o){
-  const c = o.ring, r = c.r, gk = plan3GearKey(o.rig), band = DRP3.depth[gk], kind = p2Kind(o), out = [], step = r / 4;
-  for (let dx = -r; dx <= r + 1e-9; dx += step) for (let dy = -r; dy <= r + 1e-9; dy += step){
-    if (dx * dx + dy * dy > r * r) continue;
-    const q = {x:c.x + dx, y:c.y + dy}; let d;
-    try { if (isLand(q)) continue; d = depthF(q); } catch (e){ continue; }
-    if (!(d >= band[0] && d <= band[1])) continue;
-    const why = kind ? ruBlockMsg({p:q, len:BOAT.len, gear:o.rig === 'teiner' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(undefined, undefined, q) : null, egn:p2Auto(o), H:p2Sno(o) ? p2SnoSeason(S.t / 60, 0).openAt : S.t / 60})
-      : ruBlockMsg({p:q, len:BOAT.len, gear:'juksa', sp:o.tackle === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)});
-    if (why) continue;
-    // (the middle of the band first: the log of the depth against the log of the band's middle, as depthFactor reads a depth)
-    out.push({x:q.x, y:q.y, d, s:Math.abs(Math.log(d / Math.sqrt(band[0] * band[1])))});
-  }
+  const gk = plan3GearKey(o.rig), band = DRP3.depth[gk], kind = p2Kind(o), out = [];
+  // (g: the ring a spot is in, 0 or 1; the second ring's spots inside the first are the first's)
+  plan3Rings(o).forEach((c, g) => { const r = c.r, step = r / 4;
+    for (let dx = -r; dx <= r + 1e-9; dx += step) for (let dy = -r; dy <= r + 1e-9; dy += step){
+      if (dx * dx + dy * dy > r * r) continue;
+      const q = {x:c.x + dx, y:c.y + dy}; let d;
+      if (g && dist(q, o.ring) <= o.ring.r) continue;
+      try { if (isLand(q)) continue; d = depthF(q); } catch (e){ continue; }
+      if (!(d >= band[0] && d <= band[1])) continue;
+      const why = kind ? ruBlockMsg({p:q, len:BOAT.len, gear:o.rig === 'teiner' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(undefined, undefined, q) : null, egn:p2Auto(o), H:p2Sno(o) ? p2SnoSeason(S.t / 60, 0).openAt : S.t / 60})
+        : ruBlockMsg({p:q, len:BOAT.len, gear:'juksa', sp:o.tackle === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)});
+      if (why) continue;
+      // (the middle of the band first: the log of the depth against the log of the band's middle, as depthFactor reads a depth)
+      const sp = {x:q.x, y:q.y, d, s:Math.abs(Math.log(d / Math.sqrt(band[0] * band[1])))}; if (g) sp.g = g; out.push(sp);
+    } });
   return out;
 }
 // how many places the gear wants, and the units on each (never more than she owns, p2Left)
@@ -94,7 +114,10 @@ function plan3Split(o){
 // and the fixed point is the reserve when the search finds nothing
 function plan3Places(o, spots){
   const S3 = plan3Split(o), want = S3.k === 'juks' ? S3.places : S3.n.length, gap = Math.max(DRP3.spaceKm, o.ring.r / 3), got = [];
-  for (const q of spots.slice().sort((a, b) => a.s - b.s || a.x - b.x || a.y - b.y)){ if (got.length >= want) break; if (got.every(g => kmTrue(g, q) >= gap)) got.push(q); }
+  const srt = spots.slice().sort((a, b) => a.s - b.s || a.x - b.x || a.y - b.y);
+  // (two rings: the best spot of each first, so each has a place of its own whose legs are kept; the first ring's is the first place)
+  if (o.ring2 && want >= 2) for (const g of [0, 1]){ const q = srt.find(x => (x.g || 0) === g && got.every(z => kmTrue(z, x) >= gap)); if (q) got.push(q); }
+  for (const q of srt){ if (got.length >= want) break; if (!got.includes(q) && got.every(g => kmTrue(g, q) >= gap)) got.push(q); }
   // (a small ring may not hold the gap: the nearest spots then)
   for (const q of spots){ if (got.length >= want) break; if (!got.includes(q)) got.push(q); }
   const soak = p2SoakDef(o), lk = p2Kind(o) === 'line' ? (p2Auto(o) ? 'auto' : o.lk || 'hyse') : null;
@@ -148,7 +171,8 @@ function plan3Roles(){
 function plan3RingWhy(o, spots){
   const S3 = plan3Split(o);
   if (S3.k === 'felt' && !S3.n.length) return gL('Båten har ikke noe ' + rigName(o.rig).toLowerCase() + ' om bord.', 'The boat has no ' + rigName(o.rig).toLowerCase() + ' aboard.');
-  if (!spots.length){ const w = plan3GearWord(o.rig); return gL('Ringen har ingen plass for ' + w[0] + ': det er land, for grunt, for dypt eller stengt der. Flytt ringen.', 'The ring has no room for ' + w[1] + ': it is land, too shallow, too deep or closed there. Move the ring.'); }
+  if (!spots.some(q => !q.g)){ const w = plan3GearWord(o.rig); return gL('Ringen har ingen plass for ' + w[0] + ': det er land, for grunt, for dypt eller stengt der. Flytt ringen.', 'The ring has no room for ' + w[1] + ': it is land, too shallow, too deep or closed there. Move the ring.'); }
+  if (o.ring2 && !spots.some(q => q.g === 1)){ const w = plan3GearWord(o.rig); return gL('Ring 2 har ingen plass for ' + w[0] + ': det er land, for grunt, for dypt eller stengt der. Flytt den eller ta den bort.', 'Ring 2 has no room for ' + w[1] + ': it is land, too shallow, too deep or closed there. Move it or take it away.'); }
   return null;
 }
 // ---- «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
@@ -160,6 +184,9 @@ function plan3Derive(o, spots){
   o.home = plan3Home(o) || o.home; o.anchor = false;
   o.places = plan3Places(o, spots);
   o.sok = plan3SokPrep(o, spots); if (o.sokSeed == null) o.sokSeed = Math.floor(Math.random() * 2147483647);
+  // (two rings: the search goes in straight hops in clean water, so the simplest sounder's pattern must have seen spots of both; land or a
+  // shoal between them leaves the second unsearched, and the plan says so instead of being made)
+  if (o.ring2){ const K = o.sok, in1 = K && K.rg ? new Set((K.seen.basic || []).map(i => K.rg[i])) : new Set(); if (!(in1.has(0) && in1.has(1))){ o.places = []; o.sok = null; return gL('Båten finner ingen rett vei i rent vann mellom de to ringene: det ligger land eller grunne imellom. Flytt ring 2 eller ta den bort.', 'The boat finds no straight way in clean water between the two rings: land or a shoal lies between. Move ring 2 or take it away.'); } }
   o.wx = plan3Wx(); o.rhythm = plan3Rhythm(o); o.days = 3; o.dep = 5;
   const sno = p2Sno(o), hav = p2Hav() || p2Lag();
   // the landing: a day trip lands every trip (the fish fresh at the plant the same day), a trip of days on its last day, round the clock
@@ -194,7 +221,7 @@ function plan3Apply(o){
 async function plan3Make(o, cb){
   if (!o.ring){ const w = gL('Velg et sted for planen: trykk i kartplotteren der båten skal fiske.', 'Choose a place for the plan: tap the chart plotter where the boat is to fish.'); o.err = w; if (cb) cb(w); return; }
   // (out to where a string laid with its middle at the ring's edge ends, plan3Heads)
-  { const S3 = plan3Split(o), D = DRP2.sno, L = p2Sno(o) ? 2 * (6 + D.row * Math.ceil(Math.max(...(S3.n || [1])) / D.cols) + D.cols * D.col / 2) : Math.max(0, ...(S3.n || []).map(n => plan3StrKm(o, {n, lk:p2Auto(o) ? 'auto' : o.lk}))); try { await mapNeed(o.ring, o.ring.r + 2 + L / 2); } catch (e){} }
+  { const S3 = plan3Split(o), D = DRP2.sno, L = p2Sno(o) ? 2 * (6 + D.row * Math.ceil(Math.max(...(S3.n || [1])) / D.cols) + D.cols * D.col / 2) : Math.max(0, ...(S3.n || []).map(n => plan3StrKm(o, {n, lk:p2Auto(o) ? 'auto' : o.lk}))); try { await mapNeed(o.ring, o.ring.r + 2 + L / 2); if (o.ring2) await mapNeed(o.ring2, o.ring2.r + 2 + L / 2); } catch (e){} }
   // (the skipper and the mate the plan names, put back when the plan is not made)
   const was = (S.crew || []).map(c => [c, !!c.sk, !!c.mate]), back = () => { for (const [c, sk, mt] of was){ if (sk) c.sk = true; else delete c.sk; if (mt) c.mate = true; else delete c.mate; } };
   const why = plan3Derive(o); if (why){ back(); o.err = why; o.made = null; if (cb) cb(why); return; }
@@ -288,8 +315,10 @@ function plan3Clean(a, b){
 // and the places are, and a straight line between two points in a circle stays in it
 function plan3SokPrep(o, spots){
   const A = o.places, A0 = A[0]; if (!A0) return null;
-  const pts = spots.slice().sort((a, b) => a.s - b.s || a.x - b.x || a.y - b.y).slice(0, DRP3.sok.cand).map(q => [+q.x.toFixed(4), +q.y.toFixed(4)]);
-  for (const q of A) if (!pts.some(c => dist({x:c[0], y:c[1]}, q) < 0.005)) pts.push([+q.x.toFixed(4), +q.y.toFixed(4)]);
+  // (two rings: the best DRP3.sok.cand of each, and rg says which ring a candidate is in; one ring keeps what it had, with no rg)
+  const srt = spots.slice().sort((a, b) => a.s - b.s || a.x - b.x || a.y - b.y), two = !!o.ring2, take = two ? [0, 1].flatMap(g => srt.filter(q => (q.g || 0) === g).slice(0, DRP3.sok.cand)) : srt.slice(0, DRP3.sok.cand);
+  const pts = take.map(q => [+q.x.toFixed(4), +q.y.toFixed(4)]), rg = take.map(q => q.g || 0);
+  for (const q of A) if (!pts.some(c => dist({x:c[0], y:c[1]}, q) < 0.005)){ pts.push([+q.x.toFixed(4), +q.y.toFixed(4)]); rg.push(two && dist(q, o.ring) > o.ring.r ? 1 : 0); }
   const P = i => ({x:pts[i][0], y:pts[i][1]}), memo = new Map(), clean = (a, b, ka, kb) => { const k = ka < kb ? ka + '|' + kb : kb + '|' + ka; if (!memo.has(k)) memo.set(k, plan3Clean(a, b)); return memo.get(k); };
   const reach = {}, all = new Set();
   for (const q of A){ reach[q.id] = []; pts.forEach((c, i) => { if (clean(q, P(i), 'q' + q.id, i)) { reach[q.id].push(i); all.add(i); } }); }
@@ -300,7 +329,7 @@ function plan3SokPrep(o, spots){
     look(A0, A0);
     // (the next hop: the most the sounder sees anew per km on the way, of the candidates not seen yet with a clean hop to them)
     const gain = (a, b) => { const n = Math.max(1, Math.ceil(kmTrue(a, b) / 0.1)); let k = 0; for (const i of U){ for (let j = 0; j <= n; j++){ const p = {x:a.x + (b.x - a.x) * j / n, y:a.y + (b.y - a.y) * j / n}; if (kmTrue(p, P(i)) <= R){ k++; break; } } } return k; };
-    for (let g = 0; g < 60 && U.size; g++){ const cur = seq[seq.length - 1]; let nx = null, bs = -1;
+    for (let g = 0; g < (two ? 120 : 60) && U.size; g++){ const cur = seq[seq.length - 1]; let nx = null, bs = -1;
       for (const i of [...U].sort((x, y) => x - y)){ if (!clean(cur.p, P(i), cur.k, i)) continue; const sc = gain(cur.p, P(i)) / (kmTrue(cur.p, P(i)) + 0.3); if (sc > bs + 1e-12){ bs = sc; nx = i; } }
       if (nx == null) break; seq.push({p:P(nx), k:nx}); look(cur.p, P(nx)); }
     // the end: the nearest place with a clean hop from the last point, else back along the pattern to the first place
@@ -320,7 +349,7 @@ function plan3SokPrep(o, spots){
   // strings from crossing each other, so it reads nothing of the map and plays the same open and closed
   const lay = {};
   if (p2Kind(o)) for (const q of A) if (q.k === 'felt'){ lay[q.id] = {}; for (const i of reach[q.id]){ const hs = p2Sno(o) ? (plan3SnoFits(o, q, P(i)) ? [0] : []) : plan3Heads(o, q, P(i)); if (hs.length) lay[q.id][i] = hs.map(h => +h.toFixed(4)); } }
-  return {cand:pts, reach, track, end:ends, seen, km, lay};
+  return two ? {cand:pts, reach, track, end:ends, seen, km, lay, rg} : {cand:pts, reach, track, end:ends, seen, km, lay};
 }
 // where the search's pattern ends (a place's fixed point) for the sounder the boat has
 function plan3SokEnd0(o, tier){ const K = o.sok, id = K && K.end ? K.end[tier || plan3Tier()] : null; return o.places.find(q => q.id === id) || o.places[0]; }
@@ -370,7 +399,7 @@ function plan3SokNeed(o, st){
   if (!o.sok || !o.sok.cand || !o.sok.cand.length) return [];
   const kind = p2Kind(o), hav = p2Auto(o) || p2Sno(o), out = [], mine = (x, q) => x.fid === q.id || String(x.fid || '').startsWith(q.id + '#');
   for (const q of o.places){
-    if (q.k === 'juks'){ if (!kind && q.sokT == null) out.push(q.id); continue; }
+    if (q.k === 'juks'){ if (!kind && (q.sokT == null || q.move)) out.push(q.id); continue; }   // (q.move: its catch fell, plan3JigWatch)
     // (the ocean vessels' gear is ready by their own day: the lenker on the magazines, the strings of pots; DP3-4)
     if (!kind || st.sets.some(x => mine(x, q)) || (q.sokT != null && !q.move) || (!hav && plan2Ready(kind, st, q.lk) < 1)) continue;
     out.push(q.id);
@@ -413,6 +442,25 @@ function plan3SokEnd(o, tr, H){
   const pl = id => { const q = o.places.find(x => x.id === id), i = q ? o.places.filter(x => x.k === q.k).indexOf(q) + 1 : '?'; return q && q.k === 'juks' ? ['juksplass ' + i, 'jig place ' + i] : ['felt ' + i, 'field ' + i]; };
   const no = got.map(g => pl(g.id)[0]).join(', '), en = got.map(g => pl(g.id)[1]).join(', ');
   log('Søkte gjennom ringen med ' + T[0] + (R.who ? ', og ' + R.who + ' leste bildet' : '') + '. Redskapet settes der det sto mest fisk for det (' + no + ').', 'Searched the ring with ' + T[1] + (R.who ? ', and ' + R.who + ' read the picture' : '') + '. The gear is set where most fish stood for it (' + en + ').');
+  return true;
+}
+// a jig place whose catch fell (plan2Step, every minute of a v5 plan; 07.12.2026, a player on Discord: «ser at det blir tomt for fisk, så
+// har de ingen annen plass å gå»): a jig plan searched the ring once and jigged the two spots it found for good, however little they came
+// to give, while a field of nets or line is searched again when a haul falls (plan3HaulWatch below). The jigging at a place is watched
+// while it runs (o.p3j), and when it is over its catch mark (05-vessels.js endFishing, S.marks: kilos an hour against a usual hour) is held
+// against the first at the spot: under DRP3.sok.bad of it, the place is searched again before she next jigs there (plan3SokNeed, q.move),
+// and the search leaves the spot that fell (plan3Search). True when a place was marked
+function plan3JigWatch(o){
+  if (p2Kind(o)) return false;
+  const b = S.boat, pl = S.plan, w = pl && pl.ops && b.status === 'fishing' ? pl.wps[pl.idx - 1] : null, J = o.places.filter(q => q.k === 'juks'), cur = w && w.jc ? J[w.jc - 1] : null;
+  if (cur){ if (!o.p3j || o.p3j.id !== cur.id) o.p3j = {id:cur.id, t:S.t}; return false; }
+  const was = o.p3j; if (!was) return false; o.p3j = null;
+  const q = o.places.find(x => x.id === was.id); if (!q) return false;
+  const at = q.at || q, m = (S.marks || []).filter(x => x.t >= was.t && !x.g && dist(x, at) < 0.5).pop(); if (!m) return false;
+  if (q.q1 == null){ q.q1 = m.q; return false; }
+  if (!(m.q < DRP3.sok.bad * q.q1)) return false;
+  q.move = true;
+  plan2Say(o, 'Juksplass ' + (J.indexOf(q) + 1) + ' ga under halvparten av første gang der. Søker etter fisken ' + (o.ring2 ? 'i ringene' : 'i ringen') + ' før neste gang.', 'Jig place ' + (J.indexOf(q) + 1) + ' gave less than half of its first time there. Searching ' + (o.ring2 ? 'the rings' : 'the ring') + ' for the fish before the next time.');
   return true;
 }
 // a haul that fell (plan2Sea): the catch mark of the field's haul (10-gear.js finishHaul, S.marks: kilos a unit against a usual haul for the

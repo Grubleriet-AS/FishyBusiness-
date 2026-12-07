@@ -494,6 +494,7 @@ body.vplot #logbook{display:none}
 body.vplot #chartRose{display:block;position:absolute;z-index:5;top:calc(var(--ecH) + 10px);right:calc(var(--sidew,0px) + 12px);width:72px;height:72px;pointer-events:none}
 /* (beside the route list when it shows, as the chart's buttons are, .zoom below; the independent check 07.12.2026: it lay under the list) */
 body.vplot:not(.routing) #chartRose,body.vplot.sidehide #chartRose{right:12px}
+body.pm #chartRose{display:none}   /* (the plan's bar over the chart, ui/03g-planmap.js, is taller than the top bar and lay over it) */
 @media (max-width:700px){body.vplot #chartRose{right:12px}}
 #chartRose svg{width:100%;height:100%;display:block}
 /* the bar's height counts the notch: with the inset inside a fixed 46 px the fields were squeezed to nothing and spilled onto the chart (iPhone 13.10.2026) */

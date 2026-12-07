@@ -6,7 +6,7 @@
 // Hooked into 03-map.js: tap, grab, drag and renderDyn. (Driftsplan 2's pins, cards and drags were taken out with this step.)
 const PLANMAP = (() => {
   const L = (no, en) => S.lang === 'no' ? no : en;
-  let on = false, vid = null, busy = false, msg = null;
+  let on = false, vid = null, busy = false, msg = null, which = 1;   // (which: the ring a tap sets, 1 or 2; 07.12.2026)
   const bar = document.createElement('div'); bar.id = 'pmBar'; bar.hidden = true;
   $('aisCard').after(bar);
   const ops = () => { const o = typeof plan2Ops === 'function' ? plan2Ops() : null; return o && o.v === DRV3 && vid === S.cur ? o : null; };
@@ -15,14 +15,16 @@ const PLANMAP = (() => {
   // the chart round the ring (and home, when it is chosen), or round the boat when there is no ring yet
   function fit(o){
     const pts = [], c = o.ring; if (c){ pts.push({x:c.x - c.r, y:c.y - c.r}, {x:c.x + c.r, y:c.y + c.r}); } else pts.push(S.boat.pos);
+    if (o.ring2){ const c2 = o.ring2; pts.push({x:c2.x - c2.r, y:c2.y - c2.r}, {x:c2.x + c2.r, y:c2.y + c2.r}); } else if (which === 2 && c){ const m = DRP3.ring2.max * c.r / 2; pts.push({x:c.x - m, y:c.y - m}, {x:c.x + m, y:c.y + m}); }
     const hp = o.home && o.places.length ? portById(o.home) : null; if (hp) pts.push(hp.p);
     const xs = pts.map(p => p.x), ys = pts.map(p => p.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     view.cx = (x0 + x1) / 2; view.cy = (y0 + y1) / 2;
     const span = Math.max(x1 - x0, y1 - y0) * 1.5 + 4; view.z = clamp(view.z * PLOT_KM / Math.max(PLOT_KM, span), ZMIN, ZMAX);
     applyView(); scheduleStatic();
   }
-  function open(){
+  function open(v, w){
     const o = mine(); if (!o) return false;
+    which = w === 2 && o.ring && plan3Ring2Ok(o) ? 2 : 1;
     vid = S.cur; on = true; msg = null; document.body.classList.add('pm');   // (body.pm hides the HUD under the bar)
     if (typeof PHONE !== 'undefined' && PHONE.show) PHONE.show(false); if (typeof DOCK !== 'undefined' && DOCK.close) DOCK.close();
     openPlotter(); fit(o); render(); renderDyn(); return true;
@@ -30,12 +32,14 @@ const PLANMAP = (() => {
   // «Ferdig»: back to the page (D4: your own plan is in Om bord, whatever boat a page chose last: 'drift:own')
   function close(){ if (!on) return; on = false; msg = null; bar.hidden = true; document.body.classList.remove('pm'); if (typeof save === 'function') save(); renderDyn(); scheduleStatic(); if (typeof DOCK !== 'undefined' && DOCK.open) DOCK.open(vid === S.cur ? 'drift:own' : 'drift'); else if (typeof PHONE !== 'undefined' && PHONE.open) PHONE.open('drift'); }
   // a catch mark under a field's pin or the ring's middle hides its label (03-map.js, GUI review P2)
-  const covers = (p, r) => { const o = mine(); if (!o || !o.ring) return false; return dist(o.ring, p) < r || o.places.some(q => dist(spot(q), p) < r); };
+  const covers = (p, r) => { const o = mine(); if (!o || !o.ring) return false; return dist(o.ring, p) < r || (o.ring2 && dist(o.ring2, p) < r) || o.places.some(q => dist(spot(q), p) < r); };
   function render(){
     const o = ops(); if (!on || !o){ bar.hidden = true; return; }
     bar.hidden = false;
-    const d = fmt(DRP3.ring[plan3GearKey(o.rig)], 1), where = o.ring ? L('Ringen ligger ' + PLAN2UI.ringName(o.ring) + '. Trykk et annet sted for å flytte den.', 'The ring lies ' + PLAN2UI.ringName(o.ring) + '. Tap elsewhere to move it.') : L('Trykk i sjøen der båten skal fiske.', 'Tap the sea where the boat is to fish.');
-    bar.innerHTML = '<div class="pm-h"><b>' + L('Driftsplan: stedet for «', 'Operations plan: the place for «') + S.boatName + '»</b><button type="button" data-pm="done">' + L('Ferdig', 'Done') + '</button></div>' +
+    const d = fmt(DRP3.ring[plan3GearKey(o.rig)], 1), far = fmt(DRP3.ring2.max * plan3RingKm(o.rig) / NM, 1);
+    const where = which === 2 ? (o.ring2 ? L('Ring 2 ligger ' + PLAN2UI.ringName(o.ring2) + '. Trykk et annet sted for å flytte den.', 'Ring 2 lies ' + PLAN2UI.ringName(o.ring2) + '. Tap elsewhere to move it.') : L('Trykk i sjøen der ring 2 skal ligge, innen ' + far + ' nm fra den første og med åpent vann imellom.', 'Tap the sea where ring 2 is to lie, within ' + far + ' nm of the first and with open water between.'))
+      : o.ring ? L('Ringen ligger ' + PLAN2UI.ringName(o.ring) + '. Trykk et annet sted for å flytte den.', 'The ring lies ' + PLAN2UI.ringName(o.ring) + '. Tap elsewhere to move it.') : L('Trykk i sjøen der båten skal fiske.', 'Tap the sea where the boat is to fish.');
+    bar.innerHTML = '<div class="pm-h"><b>' + (which === 2 ? L('Driftsplan: ring 2 for «', 'Operations plan: ring 2 for «') : L('Driftsplan: stedet for «', 'Operations plan: the place for «')) + S.boatName + '»</b><button type="button" data-pm="done">' + L('Ferdig', 'Done') + '</button></div>' +
       '<div class="pm-t"><span class="pm-hint">' + (busy ? L('Sjekker ringen …', 'Checking the ring …') : where) + ' ' + L('Ringen er ' + d + ' nm over for ' + plan3GearWord(o.rig)[0] + '.', 'The ring is ' + d + ' nm across for ' + plan3GearWord(o.rig)[1] + '.') + '</span></div>' +
       (msg ? '<div class="pm-day pm-why">' + msg + '</div>' : '');
   }
@@ -44,7 +48,7 @@ const PLANMAP = (() => {
   function tap(mp){
     const o = ops(); if (!on || !o) return false; if (busy) return true;
     busy = true; msg = null; render();
-    PLAN2UI.ringPut(o, mp, why => { busy = false; msg = why || null; if (why) toast(why); render(); renderDyn(); scheduleStatic(); if (typeof PLAN2UI !== 'undefined' && PLAN2UI.rerender) PLAN2UI.rerender(); });
+    PLAN2UI.ringPut(o, mp, why => { busy = false; msg = why || null; if (why) toast(why); render(); renderDyn(); scheduleStatic(); if (typeof PLAN2UI !== 'undefined' && PLAN2UI.rerender) PLAN2UI.rerender(); }, which);
     return true;
   }
   const grab = () => null, dragMove = () => {}, dragEnd = () => {}, dragCancel = () => {};
@@ -56,6 +60,11 @@ const PLANMAP = (() => {
     g.push('<circle cx="' + n(c.x) + '" cy="' + n(c.y) + '" r="' + n(c.r) + '" fill="#ffd95e" fill-opacity=".08" stroke="#ffd95e" stroke-width="' + n(2.5 * u) + '" stroke-dasharray="' + n(8 * u) + ' ' + n(6 * u) + '" class="pm-ring"/>');
     g.push('<path d="M' + n(c.x - 6 * u) + ' ' + n(c.y) + 'h' + n(12 * u) + 'M' + n(c.x) + ' ' + n(c.y - 6 * u) + 'v' + n(12 * u) + '" stroke="#ffd95e" stroke-width="' + n(2 * u) + '"/>');
     g.push(txt({x:c.x - 30 * u, y:c.y + c.r + 16 * u}, L('Driftsplan', 'Plan') + ' · ' + fmt(DRP3.ring[plan3GearKey(o.rig)], 1) + ' nm', 'wpn', 12 * u, 'stroke-width="' + (3 * u) + '"'));
+    // (the second ring, 07.12.2026: the same ring, a shade lighter, with its own name)
+    if (o.ring2){ const c2 = o.ring2;
+      g.push('<circle cx="' + n(c2.x) + '" cy="' + n(c2.y) + '" r="' + n(c2.r) + '" fill="#ffd95e" fill-opacity=".05" stroke="#ffe9a3" stroke-width="' + n(2.5 * u) + '" stroke-dasharray="' + n(3 * u) + ' ' + n(6 * u) + '" class="pm-ring"/>');
+      g.push('<path d="M' + n(c2.x - 6 * u) + ' ' + n(c2.y) + 'h' + n(12 * u) + 'M' + n(c2.x) + ' ' + n(c2.y - 6 * u) + 'v' + n(12 * u) + '" stroke="#ffe9a3" stroke-width="' + n(2 * u) + '"/>');
+      g.push(txt({x:c2.x - 18 * u, y:c2.y + c2.r + 16 * u}, 'Ring 2', 'wpn', 12 * u, 'stroke-width="' + (3 * u) + '"')); }
     // (the label up to the right, or every second field's down to the left, so two fields close together do not write over each other)
     const pin = (p, s, col, left) => { g.push('<circle cx="' + n(p.x) + '" cy="' + n(p.y) + '" r="' + n(6.5 * u) + '" fill="' + col + '" stroke="#fff" stroke-width="' + n(2 * u) + '"/>'); g.push(txt(left ? {x:p.x - 9 * u, y:p.y + 18 * u} : {x:p.x + 9 * u, y:p.y - 7 * u}, s, 'wpn', 12 * u, 'stroke-width="' + (3 * u) + '"' + (left ? ' text-anchor="end"' : ''))); };
     if (o.places.length){ const fi = {felt:0, juks:0};
