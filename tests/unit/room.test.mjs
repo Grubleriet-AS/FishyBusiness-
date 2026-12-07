@@ -85,8 +85,19 @@ export default function (t){
     t.ok(w.length === 1 && w[0].sp === 'torsk' && w[0].lvl === 1 && /igjen av/.test(w[0].t[0]), '85 % med det som er om bord: ett varsel («' + (w[0] && w[0].t[0]) + '»)');
     t.eq(rmWarn(H3 + 30), [], 'og ikke en gang til dagen etter');
     S.hold = [fish('torsk', L3 * 0.7)]; w = rmWarn(H3 + 30); t.ok(w.length === 1 && w[0].lvl === 2 && /bare 20 %/.test(w[0].t[0]) && /inndratt/.test(w[0].t[0]), 'over kvoten: «' + (w[0] && w[0].t[0]) + '»');
+    // live fish over the quota goes back to the sea (#341, relLive): the warning says so, in both languages
+    t.ok(/Levende torsk du tar på juksa og line nå, slippes ut igjen/.test(w[0].t[0]) && /Live cod you take on the jig and line now goes back to the sea/.test(w[0].t[1]), 'over kvoten med torsk om bord: levende torsk slippes ut («' + w[0].t[0] + '»)');
     t.eq(rmWarn(H3 + 31), [], 'ikke igjen samme døgn'); t.eq(rmWarn(H3 + 60).length, 1, 'men igjen neste døgn');
     t.ok(typeof S.codWarn === 'object' && S.codWarn.y === yearH(H3), 'tilstanden står i båtens S.codWarn');
+    // the quota landed full and nothing aboard: what is taken now, live goes back and dead is confiscated
+    S = mk(H3); quotaState().torsk = codLimitNow(H3); S.hold = []; w = rmWarn(H3);
+    t.ok(w.length === 1 && w[0].lvl === 2 && /^Torskekvoten er full\. Levende torsk du tar på juksa og line nå, slippes ut igjen; annen torsk blir inndratt ved levering\.$/.test(w[0].t[0]) && /other cod is confiscated at the landing/.test(w[0].t[1]),
+      'kvoten levert full, tomt lasterom: levende slippes ut, annen inndras, uten et prosenttall som er feil for tilsiktet fangst («' + (w[0] && w[0].t[0]) + '»)');
+    // relNow: relLive's own test, so the box and the warning say «slippes ut» only when a live fish would go
+    t.ok(K.relNow('torsk', H3) === true && K.relNow('snokrabbe', H3) === false, 'relNow: torsk over full kvote slippes, skalldyr aldri');
+    S = mk(H3); t.ok(K.relNow('torsk', H3) === false, 'relNow: tom båt med kvote igjen: ingenting slippes');
+    S = mk(H3); quotaState().torsk = codLimitNow(H3); S.hold = [fish('torsk', 40)]; const h0 = JSON.stringify(S.hold), b0 = JSON.stringify(S.boat.byc || null);
+    K.relNow('torsk', H3); t.ok(JSON.stringify(S.hold) === h0 && JSON.stringify(S.boat.byc || null) === b0, 'relNow endrer ikke lasterommet eller bifangsttellingen');
     // October, the quota full, the fresh-fish scheme running: the old line never came then
     S = mk(H10); S.codWarn = 123456; quotaState().torsk = codLimitNow(H10); S.hold = [fish('torsk', 50), fish('sei', 2000)]; w = rmWarn(H10);
     t.ok(w.length === 1 && w[0].lvl === 1, 'oktober, torsken går på ferskfisktillegget: bare «nærmer seg», ikke «full» (og en gammel lagrings tall i S.codWarn tåles)');

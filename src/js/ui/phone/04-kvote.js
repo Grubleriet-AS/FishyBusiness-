@@ -51,6 +51,7 @@
         (nextFF ? L('Når ferskfiskordningen starter, kan en del av det du lander fersk hver uke, være torsk utenom kvoten. ', 'When the fresh-fish scheme starts, a share of what you land fresh each week may be cod outside the quota. ') : '');
     return '<div class="ph-card papc" id="kvFull"><div class="pap-h" style="background:#a8432f">' + (landed ? L('Torskekvoten er full', 'The cod quota is full') : L('Torsken om bord fyller kvoten', 'The cod aboard fills the quota')) + '</div>' + rows.map(([a, b]) => kv(a, b)).join('') +
       '<p class="ph-note">' + now + L('Vil du fiske mer torsk hele året, trenger du en båt med hjemmel i lukket gruppe: den har sin egen fartøykvote. Det krever blad B.', 'To fish more cod all year you need a boat with a right in the closed group: it has a vessel quota of its own. That needs blad B.') + '</p>' +
+      '<p class="ph-note">' + L(REL_RULE.long[0], REL_RULE.long[1]) + '</p>' +
       (typeof LAG2 !== 'undefined' && LAG2.kvBtn ? LAG2.kvBtn() : '') +   // (Fiskarlag 2 FL4b: the lag's agreements on other species, ui/10x-lag.js)
       '<button class="ph-btn alt" data-pa="sub" data-s="mkt">' + L('Se hjemlene i Marked', 'See the rights in Market') + '</button></div>';
   }
@@ -84,7 +85,7 @@
         (nextFF ? L('Når ferskfiskordningen starter, kan en del av det du lander fersk hver uke, være torsk utenom kvoten. ', 'When the fresh-fish scheme starts, a share of what you land fresh each week may be cod outside the quota. ') : '')) +
       L('Redskapet og dypet avgjør hvor mye torsk som følger med: flytegarn der seien står, hyseline der hysa står og bankline på dypt vann tar minst.', 'The gear and the depth decide how much cod comes along: floating nets where the saithe stand, haddock line where the haddock stand and bank line in deep water take least.');
     return '<div class="ph-card papc" id="kvFull"><div class="pap-h" style="background:#a8432f">' + (landed ? L('Torskekvoten er full', 'The cod quota is full') : L('Torsken om bord fyller kvoten', 'The cod aboard fills the quota')) + '</div>' + rows.map(([a, b]) => kv(a, b)).join('') +
-      '<p class="ph-note">' + now + '</p><div class="ph-btncol">' + (typeof LAG2 !== 'undefined' && LAG2.kvBtn ? LAG2.kvBtn() : '') + '<button class="ph-btn" data-pa="open" data-a="guide" data-s="red">' + L('Redskap som tar lite torsk', 'Gear that takes little cod') + '</button>' +
+      '<p class="ph-note">' + now + '</p><p class="ph-note">' + L(REL_RULE.long[0], REL_RULE.long[1]) + '</p><div class="ph-btncol">' + (typeof LAG2 !== 'undefined' && LAG2.kvBtn ? LAG2.kvBtn() : '') + '<button class="ph-btn" data-pa="open" data-a="guide" data-s="red">' + L('Redskap som tar lite torsk', 'Gear that takes little cod') + '</button>' +
       '<button class="ph-btn alt" data-pa="sub" data-s="mkt">' + L('Se Kvotemarkedet', 'See the quota market') + '</button></div></div>';
   }
   // Ø10c: the caps south of 62° N (core/03d-quota.js SORQ): the open group's 3 tonnes of cod in the North Sea and the jig exception's 3 tonnes
