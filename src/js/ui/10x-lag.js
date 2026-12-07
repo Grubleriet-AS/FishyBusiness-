@@ -486,7 +486,7 @@ const LAG2 = (() => {
   // and five lines to send with one tap. Nobody reads or approves the lines, but the pub's filter stands on the server, a member can
   // report a line (⚑, two accounts hide it) and block a writer (the same list as in the pub). Fetched every 12 seconds while the tab
   // is open, and not else; the number of lines not read comes with the lag (lag2_chat_n) and stands on the app and the tab.
-  const CH = {lines:[], after:0, at:0, busy:false, notice:null, rep:null, sending:false, note:false, n:0, timer:null, off:false, got:false};
+  const CH = {lines:[], after:0, at:0, busy:false, notice:null, rep:null, sending:false, note:false, n:0, timer:null, off:false, got:false, lag:0, blocks:[], low:false};
   const CH_MAX = 420, CH_QUICK = [['Jeg går ut i morgen tidlig.', 'I go out early tomorrow.'], ['Noen som vil slå følge ut?', 'Anyone want to go out together?'], ['Full last i dag!', 'Full hold today!'],
     ['Kuling i vente, jeg blir i havn.', 'A gale is coming, I stay in harbour.'], ['Takk for hjelpa i dag!', 'Thanks for the help today!']];
   const CH_WHY = {no:['Fikk ikke sendt nå. Prøv igjen.', 'Could not send now. Try again.'], guest:['Registrer deg for å skrive i kanalen.', 'Sign up to write in the channel.'],
@@ -496,11 +496,13 @@ const LAG2 = (() => {
     word:['Den linja kan ikke sendes: hold språket greit.', 'That line cannot be sent: keep the language decent.'], link:['Lenker og e-postadresser kan ikke deles i kanalen.', 'Links and e-mail addresses cannot be shared in the channel.'],
     contact:['Telefonnumre og brukernavn i andre apper kan ikke deles i kanalen.', 'Phone numbers and handles in other apps cannot be shared in the channel.']};
   const CH_REP = [['Plaging', 'Bullying'], ['Stygt språk', 'Foul language'], ['Seksuelt', 'Sexual'], ['Annet', 'Other']];
-  const chOpen = () => appOpen() && G.tab === 'kan' && !!lag();
+  const chOpen = () => appOpen() && G.tab === 'kan' && !!lag() && !(typeof document !== 'undefined' && document.hidden);   // (a page nobody looks at fetches nothing and reads nothing)
+  // the channel is one lag's: another lag (taken out of one and into another in the same sitting) starts from nothing
+  const chLag = () => { const g = lag(), id = g ? +g.id : 0; if (id !== CH.lag){ CH.lag = id; CH.lines = []; CH.after = 0; CH.notice = null; CH.n = 0; CH.got = false; CH.rep = null; CH.at = 0; } };
   const chSeen = () => { if (CH.after > (S.lgChat || 0)) S.lgChat = CH.after; CH.n = 0; };
   function chFetch(cb){
     if (!cloudOn() || held() || G.off || CH.off || CH.busy) return;
-    CH.busy = true;
+    chLag(); CH.busy = true; const first = !CH.got;
     cloudRpc('lag2_chat_get', {p_after:CH.after}).then(d => {
       CH.at = Date.now(); CH.got = true; if (!d || !d.lag){ CH.lines = []; CH.notice = null; CH.after = 0; if (lag()){ G.at = 0; fetch(true); } return; }   // (taken out of the lag while the tab was open: the lag is asked for again)
       const gone = new Set(d.gone || []), have = new Set(CH.lines.map(x => x.id));
@@ -511,46 +513,53 @@ const LAG2 = (() => {
       CH.notice = d.notice || null; if (CH.notice && gone.has(CH.notice.id)) CH.notice = null;
       if (chOpen()) chSeen();
     }).catch(e => { CH.at = Date.now(); if (/ 404$/.test(e.message)) CH.off = true; })
-      .finally(() => { CH.busy = false; chRefresh(); if (cb) cb(); });
+      .finally(() => { CH.busy = false; if (first) CH.low = true; chRefresh(); if (cb) cb(); });
   }
   // (the lines not read, for the number on the app: asked for when the lag is fetched, never while the tab is open)
   function chCount(){
     if (!cloudOn() || held() || G.off || CH.off || !lag() || chOpen()) return;
+    chLag();
     cloudRpc('lag2_chat_n', {p_after:Math.max(S.lgChat || 0, CH.after)}).then(n => { const v = Math.max(0, Math.min(99, +n || 0)); if (v !== CH.n){ CH.n = v; if (typeof PHONE !== 'undefined' && PHONE.isOpen()) rerender(); } })
       .catch(e => { if (/ 404$/.test(e.message)) CH.off = true; });
   }
   const chAgo = x => { const m = Math.round((Date.now() - x.at) / 60000); return m < 1 ? L('nå', 'now') : m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' ' + L('t', 'h') : Math.round(m / 1440) + ' ' + L('d', 'd'); };
+  const chRep = x => '<div class="lg-rep"><small>' + L('Rapporter linja:', 'Report the line:') + '</small>' + CH_REP.map((w, i) => btn('lgCWhy', L(w[0], w[1]), 'alt', ' data-id="' + (+x.id) + '" data-i="' + i + '"')).join('') +
+    btn('lgCBlock', G.arm === 'blk' + x.from ? L('Trykk igjen for å blokkere', 'Tap again to block') : L('Blokker ', 'Block ') + esc(x.user ? peerName(x.user) : ''), 'red', ' data-who="' + esc(x.from) + '"') + btn('lgCRep', L('Lukk', 'Close'), 'alt', ' data-id="0"') + '</div>';
+  const chFlag = x => '<button type="button" class="lg-flag" data-pa="lgCRep" data-id="' + (+x.id) + '" aria-label="' + L('Rapporter eller blokker', 'Report or block') + '">⚑</button>';
   function chList(){
-    const h = [];
-    if (CH.notice) h.push('<div class="lg-note"><small>' + L('Dagens beskjed fra ', 'The day’s word from ') + esc(CH.notice.user ? peerName(CH.notice.user) : '–') + '</small><p>' + esc(CH.notice.body) + '</p></div>');
-    const rows = CH.notice ? CH.lines.filter(x => x.id !== CH.notice.id) : CH.lines;   // (the day's word stands once: at the top while it is the notice)
-    if (!rows.length && CH.notice){}
-    else if (!CH.lines.length) h.push('<p class="ph-note">' + (CH.got ? L('Ingen har skrevet i kanalen de siste sju døgnene. Skriv den første linja.', 'Nobody has written in the channel in the last seven days. Write the first line.') : L('Henter …', 'Loading …')) + '</p>');
+    const h = [], N = CH.notice, old = Date.now() - 7 * 864e5;
+    if (CH.lines.length && CH.lines[0].at < old) CH.lines = CH.lines.filter(x => x.at >= old);   // (a page that lives long lets go of what is over seven days)
+    // (the day's word stands once, at the top while it is the notice, and can be reported and its writer blocked there as any line)
+    if (N) h.push('<div class="lg-note"><div><small>' + L('Dagens beskjed fra ', 'The day’s word from ') + esc(N.me ? L('deg', 'you') : N.user ? peerName(N.user) : '–') + '</small>' + (!N.me && N.from ? chFlag(N) : '') + '</div><p>' + esc(N.body) + '</p>' + (CH.rep === N.id && !N.me && N.from ? chRep(N) : '') + '</div>');
+    const rows = N ? CH.lines.filter(x => x.id !== N.id) : CH.lines;
+    if (!rows.length && N){}
+    else if (!rows.length) h.push('<p class="ph-note">' + (CH.got ? L('Ingen har skrevet i kanalen siden du ble med, eller de siste sju døgnene. Skriv den første linja.', 'Nobody has written in the channel since you joined, or in the last seven days. Write the first line.') : L('Henter …', 'Loading …')) + '</p>');
     else h.push('<ul class="lg-chat">' + rows.map(x => '<li class="' + (x.me ? 'me' : '') + (x.kind ? ' note' : '') + '"><div><b>' + esc(x.me ? L('Deg', 'You') : x.user ? peerName(x.user) : '–') + '</b><small>' + (x.kind ? L('dagens beskjed', 'the day’s word') + ' · ' : '') + chAgo(x) + '</small>' +
-        (!x.me ? '<button type="button" class="lg-flag" data-pa="lgCRep" data-id="' + (+x.id) + '" aria-label="' + L('Rapporter eller blokker', 'Report or block') + '">⚑</button>' : '') + '</div><p>' + esc(x.body) + '</p>' +
-        (CH.rep === x.id && !x.me ? '<div class="lg-rep"><small>' + L('Rapporter linja:', 'Report the line:') + '</small>' + CH_REP.map((w, i) => btn('lgCWhy', L(w[0], w[1]), 'alt', ' data-id="' + (+x.id) + '" data-i="' + i + '"')).join('') +
-          btn('lgCBlock', L('Blokker ', 'Block ') + esc(x.user ? peerName(x.user) : ''), 'red', ' data-who="' + esc(x.from) + '"') + btn('lgCRep', L('Lukk', 'Close'), 'alt', ' data-id="0"') + '</div>' : '') + '</li>').join('') + '</ul>');
+        (!x.me ? chFlag(x) : '') + '</div><p>' + esc(x.body) + '</p>' + (CH.rep === x.id && !x.me ? chRep(x) : '') + '</li>').join('') + '</ul>');
+    if (CH.blocks.length) h.push('<p class="ph-note lg-blk">' + L('Blokkert: ', 'Blocked: ') + CH.blocks.map(b => esc(b.user ? peerName(b.user) : '–') + ' ' + btn('lgCUnblock', L('Opphev', 'Unblock'), 'alt', ' data-who="' + esc(b.who) + '"')).join(' ') + '</p>');
     return h.join('');
   }
+  // the players I have blocked (the pub's own list), fetched when the tab is opened and after a block
+  function chBlocks(){ if (!cloudOn() || held()) return; cloudRpc('pub_blocks', {}).then(r => { CH.blocks = Array.isArray(r) ? r.slice(0, 20) : []; chRefresh(); }).catch(() => {}); }
   // the list alone is drawn again when lines come, so what is being written stays in the field; it follows the newest line when it
   // stood at the bottom
   function chRefresh(){
     const el = document.getElementById('lgChat'); if (!el || !chOpen()) return;
-    const v = document.getElementById('phView'), low = v ? v.scrollHeight - v.scrollTop - v.clientHeight < 80 : false;
+    const v = document.getElementById('phView'), low = CH.low || (v ? v.scrollHeight - v.scrollTop - v.clientHeight < 80 : false); CH.low = false;
     el.innerHTML = chList(); if (v && low) v.scrollTop = v.scrollHeight;
   }
   function pageKanal(d){
     if (CH.off) return '<div class="ph-card"><p class="ph-note">' + L('Kanalen er ikke klar på serveren ennå.', 'The channel is not ready on the server yet.') + '</p></div>';
-    if (Date.now() - CH.at > 12000) chFetch(); else chSeen();
-    if (!CH.timer) CH.timer = setInterval(() => { if (chOpen()) chFetch(); else { clearInterval(CH.timer); CH.timer = null; } }, 12000);
+    chLag(); const seen = !(typeof document !== 'undefined' && document.hidden); if (Date.now() - CH.at > 12000){ if (seen) chFetch(); } else if (seen) chSeen();
+    if (!CH.timer) CH.timer = setInterval(() => { if (chOpen()) chFetch(); else if (!(appOpen() && G.tab === 'kan' && lag())){ clearInterval(CH.timer); CH.timer = null; } }, 12000);   // (a hidden page waits; a closed tab ends it)
     const r = d.rank || 0;
     return '<div id="lgChat">' + chList() + '</div>' +
       '<div class="lg-cin"><textarea id="lgC" rows="2" maxlength="' + CH_MAX + '" enterkeyhint="send" autocomplete="off" aria-label="' + L('Skriv til laget', 'Write to the club') + '" placeholder="' + (CH.note ? L('Dagens beskjed til laget …', 'The day’s word to the club …') : L('Skriv til laget …', 'Write to the club …')) + '">' + esc(G.draft.lgC || '') + '</textarea>' +
         btn('lgCSend', CH.note ? L('Send beskjeden', 'Send the word') : L('Send', 'Send'), 'p') + '</div>' +
       (r >= 1 ? '<div class="ph-sub lg-mode"><button class="' + (CH.note ? 'on' : '') + '" data-pa="lgCNote">' + L('Skriv som dagens beskjed', 'Write as the day’s word') + '</button></div>' : '') +
       '<p class="ph-note lg-lbl">' + L('Send med ett trykk:', 'Send with one tap:') + '</p><div class="lg-quick">' + CH_QUICK.map((q, i) => btn('lgCQuick', L(q[0], q[1]), 'alt', ' data-i="' + i + '"')).join('') + '</div>' +
-      '<p class="ph-note">' + L('Bare medlemmene i laget ser kanalen. Vær grei, og del aldri telefonnummer, adresse eller brukernavn i andre apper. Trykk ⚑ for å rapportere en linje eller blokkere den som skrev. Linjene kan leses i sju døgn.',
-        'Only the members of the club see the channel. Be kind, and never share a phone number, an address or a handle in other apps. Tap ⚑ to report a line or block the one who wrote it. The lines can be read for seven days.') + '</p>';
+      '<p class="ph-note">' + L('Bare medlemmene i laget ser kanalen, og et nytt medlem ser linjene fra hun ble med. Vær grei, og del aldri telefonnummer, adresse eller brukernavn i andre apper. Trykk ⚑ for å rapportere en linje eller blokkere den som skrev. Linjene kan leses i sju døgn.',
+        'Only the members of the club see the channel, and a new member sees the lines from when she joined. Be kind, and never share a phone number, an address or a handle in other apps. Tap ⚑ to report a line or block the one who wrote it. The lines can be read for seven days.') + '</p>';
   }
   function chSay(text, kind){
     const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, CH_MAX); if (!t || CH.sending) return;
@@ -558,7 +567,7 @@ const LAG2 = (() => {
     if (held()) return;
     CH.sending = true;
     cloudRpc('lag2_chat_send', {p_body:t, p_kind:kind ? 1 : 0}).then(r => {
-      if (r && r.ok){ if (!text.quick){ G.draft.lgC = ''; const el = document.getElementById('lgC'); if (el) el.value = ''; } if (kind){ CH.note = false; } ev('lag2_chat', {kind:kind ? 1 : 0}); chFetch(() => { if (kind) rerender(); const v = document.getElementById('phView'); if (v && chOpen()) v.scrollTop = v.scrollHeight; }); return; }
+      if (r && r.ok){ if (!text.quick){ G.draft.lgC = ''; const el = document.getElementById('lgC'); if (el) el.value = ''; } if (kind){ CH.note = false; blurField(); } ev('lag2_chat', {kind:kind ? 1 : 0}); chFetch(() => { if (kind) rerender(); const v = document.getElementById('phView'); if (v && chOpen()) v.scrollTop = v.scrollHeight; }); return; }
       const why = r && r.why;
       toast(why === 'muted' ? L('Du kan ikke skrive før ', 'You cannot write until ') + new Date(r.until).toLocaleString(S.lang === 'no' ? 'nb-NO' : 'en-GB') : L(...(why === 'filter' ? CH_WHY[r.what] || CH_WHY.word : CH_WHY[why] || CH_WHY.no)));
     }).catch(() => toast(L(...CH_WHY.no))).finally(() => { CH.sending = false; });
@@ -588,16 +597,19 @@ const LAG2 = (() => {
   // a tap in the app: true draws the page again
   function act(a, d){
     const arm = k => { if (G.arm !== k || Date.now() - G.armAt > ARM_MS){ G.arm = k; G.armAt = Date.now(); return false; } G.arm = null; return true; };
-    if (a !== 'lgLeave' && a !== 'lgGive' && a !== 'lgKick' && a !== 'lgSign') G.arm = null;
+    if (a !== 'lgLeave' && a !== 'lgGive' && a !== 'lgKick' && a !== 'lgSign' && a !== 'lgCBlock') G.arm = null;
     keep();
-    if (a === 'lgTab'){ G.tab = TABS.includes(d.t) ? d.t : 'lag'; G.sel = null; if (G.tab === 'avt') avFetch(false); if (G.tab === 'top') ltFetch(false); if (G.tab === 'kan'){ chSeen(); }
+    if (a === 'lgTab'){ G.tab = TABS.includes(d.t) ? d.t : 'lag'; G.sel = null; if (G.tab === 'avt') avFetch(false); if (G.tab === 'top') ltFetch(false); if (G.tab === 'kan'){ CH.low = true; chBlocks(); setTimeout(() => { const v = document.getElementById('phView'); if (v && chOpen()) v.scrollTop = v.scrollHeight; }, 0); }
       if (G.tab === 'top'){ const v = document.getElementById('phView'); if (v) v.scrollTop = 0; } return true; }
     if (a === 'lgCSend'){ const el = document.getElementById('lgC'); chSay(el ? el.value : G.draft.lgC, CH.note); return false; }
     if (a === 'lgCQuick'){ const q = CH_QUICK[+d.i]; if (q){ const t = new String(L(q[0], q[1])); t.quick = true; chSay(t, false); } return false; }
     if (a === 'lgCNote'){ CH.note = !CH.note; return true; }
     if (a === 'lgCRep'){ CH.rep = CH.rep === +d.id || !+d.id ? null : +d.id; chRefresh(); return false; }
     if (a === 'lgCWhy'){ CH.rep = null; cloudRpc('lag2_chat_report', {p_line:+d.id, p_why:+d.i}).then(r => { toast(r === 'ok' ? L('Takk. Linja er rapportert.', 'Thank you. The line is reported.') : r === 'again' ? L('Du har rapportert den før.', 'You have reported it before.') : L(...CH_WHY.no)); chFetch(); }).catch(() => toast(L(...CH_WHY.no))); chRefresh(); return false; }
-    if (a === 'lgCBlock'){ CH.rep = null; cloudRpc('pub_block', {who:d.who, on_:true}).then(r => { if (r === 'ok'){ CH.lines = CH.lines.filter(x => x.from !== d.who); toast(L('Spilleren er blokkert. Du ser ikke linjene hennes lenger, her eller i puben.', 'The player is blocked. You no longer see her lines, here or in the pub.')); } else toast(L(...CH_WHY.no)); chRefresh(); }).catch(() => toast(L(...CH_WHY.no))); return false; }
+    if (a === 'lgCBlock'){ if (!arm('blk' + d.who)){ chRefresh(); return false; } CH.rep = null;
+      cloudRpc('pub_block', {who:d.who, on_:true}).then(r => { if (r === 'ok'){ CH.lines = CH.lines.filter(x => x.from !== d.who); if (CH.notice && CH.notice.from === d.who) CH.notice = null; chBlocks();
+        toast(L('Spilleren er blokkert. Du ser ikke linjene hennes lenger, her eller i puben. «Opphev» står nederst i kanalen.', 'The player is blocked. You no longer see her lines, here or in the pub. «Unblock» is at the bottom of the channel.')); } else toast(L(...CH_WHY.no)); chRefresh(); }).catch(() => toast(L(...CH_WHY.no))); return false; }
+    if (a === 'lgCUnblock'){ cloudRpc('pub_block', {who:d.who, on_:false}).then(() => { CH.lines = []; CH.after = 0; CH.notice = null; CH.got = false; chBlocks(); chFetch(); }).catch(() => toast(L(...CH_WHY.no))); return false; }
     if (a === 'lgLtW'){ G.lt.w = +d.w === -1 ? -1 : 0; ltFetch(false); return true; }
     if (a === 'lgLtR'){ G.lt.reg = typeof LANDSDEL !== 'undefined' && LANDSDEL[d.r] ? d.r : ''; ltFetch(false); return true; }
     if (a === 'lgAFind'){ blurField(); G.aq = clean(G.draft.lgAQ).slice(0, 24); return true; }

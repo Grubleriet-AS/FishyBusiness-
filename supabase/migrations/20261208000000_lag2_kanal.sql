@@ -8,7 +8,8 @@
 --
 -- The pub's chat_lines has a check of 140 signs that cannot be changed in an automatic track, so the channel has its own table. The
 -- reports go to the pub's chat_reports, with the line's id negative (the two tables count their ids each for itself) and the room
--- 'lag:<id>', so the admin's list of reports has them. The lines can be read for seven days and are deleted after thirty.
+-- 'lag:<id>', so the admin's list of reports has them. The lines can be read for seven days, by those who were members when they
+-- were written, and are deleted after thirty (a daily job, as for the pub's).
 --
 -- kind 1 is the day's word from the formann or the board: a line like the others, and the newest one of the last day stands at the top.
 --
@@ -44,7 +45,7 @@ begin
   select q.lag, q.rank into l, r from lag2_members q where q.player_id = p;
   if l is null then return jsonb_build_object('ok', false, 'why', 'lag'); end if;
   if k = 1 and r < 1 then return jsonb_build_object('ok', false, 'why', 'rank'); end if;
-  t := btrim(regexp_replace(regexp_replace(normalize(coalesce(p_body, ''), NFC), '[[:cntrl:]­͏ᅟᅠ឴឵᠋-᠏​-‏ -‮⁠-⁯⠀ㅤ︀-️﻿ﾠ\U000e0000-\U000e007f]', '', 'g'), '\s+', ' ', 'g'));
+  t := btrim(regexp_replace(regexp_replace(normalize(coalesce(p_body, ''), NFC), '[[:cntrl:]\u00ad\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0f\ufeff\uffa0\U000e0000-\U000e007f]', '', 'g'), '\s+', ' ', 'g'));
   if btrim(chat_norm(t)) = '' or btrim(chat_norm(t)) !~ '[[:alnum:][:punct:]]' then return jsonb_build_object('ok', false, 'why', 'bad'); end if;
   -- (one call at a time per player, so calls sent together cannot all pass the pace before any is written)
   perform pg_advisory_xact_lock(hashtextextended('lag2_chat:' || p, 0));
@@ -69,40 +70,46 @@ create or replace function public.lag2_chat_off(c public.lag2_chat, p text) retu
       or not exists (select 1 from names nm where nm.player_id = c.player_id and nm.removed_at is null)
 $$;
 
--- my lag's channel: the lines after id p_after from the last seven days, oldest first, the eighty newest at the most, and the ids in
--- the window that are gone since, so a game that has them takes them away:
+-- my lag's channel: the lines after id p_after from the last seven days and from when I joined the lag (one who joins an open lag
+-- does not read what was written before she came), oldest first, the eighty newest at the most, and the ids in the window that are
+-- gone since, so a game that has them takes them away:
 -- {lag:true, lines:[{id, from (the public id), user (player name), body, age (s), me, kind}], gone:[id],
---  notice:{id, user, body, age} (the newest day's word of the last 24 hours), rank}. In no lag: {lag:false}. Null when not signed in
+--  notice:{id, from, user, body, age, me} (the newest day's word of the last 24 hours), rank}. In no lag: {lag:false}. Null when not
+-- signed in. (What is off is worked out for each writer in the window, not for each line: a lag has thirty writers at the most)
 create or replace function public.lag2_chat_get(p_after bigint default 0) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare p text := pid(); l bigint; r int;
+declare p text := pid(); l bigint; r int; since timestamptz;
 begin
   if p is null then return null; end if;
-  select q.lag, q.rank into l, r from lag2_members q where q.player_id = p;
+  select q.lag, q.rank, greatest(q.at, now() - interval '7 days') into l, r, since from lag2_members q where q.player_id = p;
   if l is null then return jsonb_build_object('lag', false); end if;
   return (
-    with win as (select c.id, c.player_id, c.body, c.kind, c.at, lag2_chat_off(c, p) as off,
-                        (select nm.name from names nm where nm.player_id = c.player_id and nm.removed_at is null) as name
-                   from lag2_chat c where c.lag = l and c.at > now() - interval '7 days')
+    with win as (select c.id, c.player_id, c.body, c.kind, c.at, c.hidden from lag2_chat c where c.lag = l and c.at >= since order by c.id desc limit 400),
+         wr as (select d.player_id, (select nm.name from names nm where nm.player_id = d.player_id and nm.removed_at is null) as name,
+                       exists (select 1 from chat_blocks b where b.player_id = p and b.target_id = d.player_id)
+                         or exists (select 1 from chat_mutes mu where mu.player_id = d.player_id and mu.until > now()) or banned(d.player_id) as bad
+                  from (select distinct w.player_id from win w) d),
+         x as (select w.*, wr.name, (w.hidden or wr.bad or wr.name is null) as off from win w join wr on wr.player_id = w.player_id)
     select jsonb_build_object('lag', true, 'rank', r,
-      'lines', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'from', left(md5('dsb' || x.player_id), 10), 'user', x.name, 'body', x.body,
-                 'age', round(extract(epoch from (now() - x.at))::numeric), 'me', x.player_id = p, 'kind', x.kind) order by x.id)
-          from (select * from win where not off and id > coalesce(p_after, 0) order by id desc limit 80) x), '[]'::jsonb),
-      'gone', coalesce((select jsonb_agg(w.id order by w.id) from win w where w.off and w.id <= coalesce(p_after, 0)), '[]'::jsonb),
-      'notice', (select jsonb_build_object('id', w.id, 'user', w.name, 'body', w.body, 'age', round(extract(epoch from (now() - w.at))::numeric))
-                   from win w where w.kind = 1 and not w.off and w.at > now() - interval '24 hours' order by w.id desc limit 1)));
+      'lines', coalesce((select jsonb_agg(jsonb_build_object('id', y.id, 'from', left(md5('dsb' || y.player_id), 10), 'user', y.name, 'body', y.body,
+                 'age', round(extract(epoch from (now() - y.at))::numeric), 'me', y.player_id = p, 'kind', y.kind) order by y.id)
+          from (select * from x where not off and id > coalesce(p_after, 0) order by id desc limit 80) y), '[]'::jsonb),
+      'gone', coalesce((select jsonb_agg(x.id order by x.id) from x where x.off and x.id <= coalesce(p_after, 0)), '[]'::jsonb),
+      'notice', (select jsonb_build_object('id', x.id, 'from', left(md5('dsb' || x.player_id), 10), 'user', x.name, 'body', x.body, 'age', round(extract(epoch from (now() - x.at))::numeric), 'me', x.player_id = p)
+                   from x where x.kind = 1 and not x.off and x.at > now() - interval '24 hours' order by x.id desc limit 1)));
 end $$;
 
 -- how many lines there are in my lag's channel after id p_after that I have not written (for the number on the app), 99 at the most
 create or replace function public.lag2_chat_n(p_after bigint default 0) returns int
 language sql stable security definer set search_path = public as $$
   select count(*)::int from (select 1 from lag2_chat c join lag2_members q on q.lag = c.lag and q.player_id = pid()
-    where c.id > coalesce(p_after, 0) and c.player_id <> pid() and c.at > now() - interval '7 days' and not lag2_chat_off(c, pid()) limit 99) x
+    where c.id > coalesce(p_after, 0) and c.player_id <> pid() and c.at >= greatest(q.at, now() - interval '7 days') and not lag2_chat_off(c, pid()) limit 99) x
 $$;
 
 -- report a line in my lag's channel (why: 0 bullying, 1 foul language, 2 sexual, 3 other): 'ok', 'again' (reported it before) or 'no'.
 -- Two accounts hide it. As in the pub: only an account with a name that is not banned or silenced reports, only a line it can see
--- (of its own lag, from the last seven days, not hidden, not its own, not from one it has blocked), thirty an hour at the most
+-- (of its own lag, from the last seven days and from when it joined, not hidden, not its own, not from one it has blocked), thirty an
+-- hour at the most
 create or replace function public.lag2_chat_report(p_line bigint, p_why int) returns text
 language plpgsql security definer set search_path = public as $$
 declare p text := pid(); c lag2_chat%rowtype;
@@ -110,7 +117,7 @@ begin
   if p is null or is_guest() or not exists (select 1 from players where id = p and not guest) then return 'no'; end if;
   if banned(p) or exists (select 1 from chat_mutes where player_id = p and until > now()) or not exists (select 1 from names where player_id = p and removed_at is null) then return 'no'; end if;
   if p_why is null or p_why < 0 or p_why > 3 then return 'no'; end if;
-  select x.* into c from lag2_chat x join lag2_members q on q.lag = x.lag and q.player_id = p where x.id = p_line and x.at > now() - interval '7 days' and not x.hidden;
+  select x.* into c from lag2_chat x join lag2_members q on q.lag = x.lag and q.player_id = p where x.id = p_line and x.at >= greatest(q.at, now() - interval '7 days') and not x.hidden;
   if c.id is null or c.player_id = p then return 'no'; end if;
   if exists (select 1 from chat_blocks where player_id = p and target_id = c.player_id) then return 'no'; end if;
   if (select count(*) from chat_reports where reporter_id = p and at > now() - interval '1 hour') >= 30 then return 'no'; end if;
@@ -138,11 +145,31 @@ language plpgsql security definer set search_path = public as $$
 begin
   if not is_admin() then raise exception 'not admin'; end if;
   update lag2_chat set hidden = coalesce(p_hide, true) where id = p_line;
-  return found;
+  if not found then return false; end if;
+  update chat_reports set seen_at = now() where line_id = -p_line and seen_at is null;
+  return true;
+end $$;
+-- the admin: the numbers of the channels (counts only, never a line): the lines of the last day and the last seven, the lags with a
+-- line the last day of all lags, and the reports of the last seven days
+create or replace function public.admin_lag2_chat_tall() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return jsonb_build_object('lines1', (select count(*) from lag2_chat where at > now() - interval '1 day'), 'lines7', (select count(*) from lag2_chat where at > now() - interval '7 days'),
+    'lags1', (select count(distinct lag) from lag2_chat where at > now() - interval '1 day'), 'lags', (select count(*) from lag2),
+    'reports7', (select count(*) from chat_reports where line_id < 0 and at > now() - interval '7 days'));
 end $$;
 
 revoke all on function public.lag2_chat_off(public.lag2_chat, text) from public, anon, authenticated;
 revoke all on function public.lag2_chat_send(text, int), public.lag2_chat_get(bigint), public.lag2_chat_n(bigint), public.lag2_chat_report(bigint, int),
-  public.admin_lag2_chat(int), public.admin_lag2_chat_hide(bigint, boolean) from public, anon, authenticated;
+  public.admin_lag2_chat(int), public.admin_lag2_chat_hide(bigint, boolean), public.admin_lag2_chat_tall() from public, anon, authenticated;
 grant execute on function public.lag2_chat_send(text, int), public.lag2_chat_get(bigint), public.lag2_chat_n(bigint), public.lag2_chat_report(bigint, int),
-  public.admin_lag2_chat(int), public.admin_lag2_chat_hide(bigint, boolean) to authenticated;
+  public.admin_lag2_chat(int), public.admin_lag2_chat_hide(bigint, boolean), public.admin_lag2_chat_tall() to authenticated;
+
+-- ---------- kept for 30 days, also when nobody writes (as the pub's lines, 20261203100000_pub_chat.sql) ----------
+do $$ begin
+  create extension if not exists pg_cron;
+  perform cron.unschedule('dsb-lag2-chat') where exists (select 1 from cron.job where jobname = 'dsb-lag2-chat');
+  perform cron.schedule('dsb-lag2-chat', '47 3 * * *', $c$ delete from public.lag2_chat where at < now() - interval '30 days'; $c$);
+exception when others then raise notice 'pg_cron is not enabled: turn it on under Database → Extensions and run this block again';
+end $$;

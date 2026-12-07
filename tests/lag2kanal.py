@@ -19,15 +19,16 @@ MOCK = """(() => { window.__calls = []; window.__real = cloudRpc; window.__c0 = 
              {id:'bbbbbbbbbb', user:'Ola', boat:'Måken', rank:1, on:false, st:'port', days:2, land:false}],
     lines:[{id:10, from:'aaaaaaaaaa', user:'Kari', body:'Seien står tett utenfor Vardø i dag.', age:7200, me:false, kind:0}, {id:11, from:'bbbbbbbbbb', user:'Ola', body:'Jeg går ut i morgen tidlig. Noen som vil slå følge?', age:3600, me:false, kind:0},
            {id:12, from:'aaaaaaaaaa', user:'Kari', body:'Vi leverer sei i Vardø denne uka: avtalen mangler seks tonn.', age:1800, me:false, kind:1}, {id:13, from:'c0ffee0001', user:'Meg', body:'Jeg kommer med en last i kveld.', age:600, me:true, kind:0}],
-    gone:[]};
+    gone:[], blocked:[]};
   window.cloudRpc = async (fn, a) => { __calls.push([fn, a]);
     if (fn === 'lag2_get') return DB.lag ? {lag:DB.lag, rank:DB.rank, members:DB.members, asks:[], invs:[]} : {lag:null, inv:[], asked:[]};
     if (fn === 'lag2_chat_n') return DB.lag ? DB.lines.filter(x => x.id > a.p_after && !x.me).length : 0;
     if (fn === 'lag2_chat_get'){ if (!DB.lag) return {lag:false}; const nt = [...DB.lines].reverse().find(x => x.kind === 1);
-      return {lag:true, rank:DB.rank, lines:JSON.parse(JSON.stringify(DB.lines.filter(x => x.id > a.p_after))), gone:DB.gone.filter(id => id <= a.p_after), notice:nt ? {id:nt.id, user:nt.user, body:nt.body, age:nt.age} : null}; }
+      return {lag:true, rank:DB.rank, lines:JSON.parse(JSON.stringify(DB.lines.filter(x => x.id > a.p_after))), gone:DB.gone.filter(id => id <= a.p_after), notice:nt ? {id:nt.id, from:nt.from, user:nt.user, body:nt.body, age:nt.age, me:nt.me} : null}; }
     if (fn === 'lag2_chat_send'){ if (DB.refuse) return DB.refuse; const id = DB.next++; DB.lines.push({id, from:'c0ffee0001', user:'Meg', body:a.p_body, age:0, me:true, kind:a.p_kind}); return {ok:true, id}; }
     if (fn === 'lag2_chat_report') return 'ok';
-    if (fn === 'pub_block'){ DB.gone.push(...DB.lines.filter(x => x.from === a.who).map(x => x.id)); DB.lines = DB.lines.filter(x => x.from !== a.who); return 'ok'; }
+    if (fn === 'pub_block'){ if (a.on_){ DB.blocked.push({who:a.who, user:'Ola'}); DB.gone.push(...DB.lines.filter(x => x.from === a.who).map(x => x.id)); DB.lines = DB.lines.filter(x => x.from !== a.who); } else DB.blocked = DB.blocked.filter(b => b.who !== a.who); return 'ok'; }
+    if (fn === 'pub_blocks') return JSON.parse(JSON.stringify(DB.blocked));
     if (fn === 'lag2_of' ) return {}; if (fn === 'lag2_find' || fn === 'lag2_mottak_top') return [];
     if (fn === 'friend_code') return 'ABC234'; if (fn === 'friends_get') return {code:'ABC234', friends:[], in:[], out:[]};
     return 'ok'; };
@@ -59,11 +60,12 @@ async def main():
           R.note = !!nt && /Dagens beskjed fra Kari/.test(nt.innerText) && /avtalen mangler seks tonn/.test(nt.innerText) && nt.compareDocumentPosition(document.querySelector('.lg-chat')) & 4;
           R.list = R.rows.length === 3 && /^Kari 2 t ⚑ Seien står tett utenfor Vardø i dag\\.$/.test(R.rows[0]) && /^Ola 1 t ⚑ Jeg går ut i morgen tidlig/.test(R.rows[1]) && /^Deg 10 min Jeg kommer med en last i kveld\\.$/.test(R.rows[2]) && !R.rows.some(t => /Vi leverer sei/.test(t));
           R.read = [LAG2.unread(), S.lgChat, [...document.querySelectorAll('.lg-tabs button')].map(b => b.textContent)[1]];
+          R.noteFlag = !!document.querySelector('.lg-note .lg-flag[data-id="12"]'); const v0 = document.getElementById('phView'); R.bottom = v0.scrollHeight - v0.scrollTop - v0.clientHeight < 4;
           R.noNote = !document.querySelector('[data-pa="lgCNote"]'); R.quick = document.querySelectorAll('[data-pa="lgCQuick"]').length; R.max = document.getElementById('lgC').maxLength;
           const hs = [...document.querySelectorAll('#phView .ph-btn, #phView .ph-sub button, #phView .lg-flag, #phView textarea')].map(e => Math.round(e.getBoundingClientRect().height)).filter(h => h > 0); R.minH = Math.min(...hs); R.nH = hs.length;
           return R; })()""")
         print(ok(r['n'][0] == [{'p_after': 10}] and r['n'][1] == 2 and r['n'][2][1] == 'Kanal · 2' and r['tile'] == '2' and r['before'] == 0), 'the lines not read (two after the last one seen) stand on the app and on the tab «Kanal», and the channel itself is not fetched before the tab is opened', [r['n'], r['tile'], r['before']])
-        print(ok(r['get'] == [{'p_after': 0}] and r['note'] and r['list']), 'the tab «Kanal»: the day\'s word from the formann at the top (and not once more among the lines), and the lines with who wrote them and when, the player\'s own as «Deg» without ⚑', [r['get'], r['rows']])
+        print(ok(r['get'] == [{'p_after': 0}] and r['note'] and r['list'] and r['noteFlag'] and r['bottom']), 'the tab «Kanal»: the day\'s word from the formann at the top (and not once more among the lines), and the lines with who wrote them and when, the player\'s own as «Deg» without ⚑; the day\'s word has its own ⚑, and the tab opens at the newest line and the field', [r['get'], r['rows'], r['noteFlag'], r['bottom']])
         print(ok(r['read'] == [0, 13, 'Kanal'] ), 'opening the tab reads the lines: the count goes, and the save keeps how far', r['read'])
         print(ok(r['noNote'] and r['quick'] == 5 and r['max'] == 420 and r['minH'] >= 48 and r['nH'] >= 10), 'a field of 420 signs, five lines to send with one tap, no day\'s word for a member, and everything to tap is at least 48 px', [r['noNote'], r['quick'], r['max'], r['minH'], r['nH']])
         await ev("document.getElementById('phView').scrollTop = 0"); await shot('lag2-kanal-staaende.png')
@@ -90,7 +92,12 @@ async def main():
           __tap('.lg-chat li:nth-child(1) .lg-flag'); await __w(100); const rep = document.querySelector('.lg-rep'); R.repOpen = !!rep && rep.querySelectorAll('[data-pa="lgCWhy"]').length === 4 && /Blokker Ola/.test(rep.innerText);
           R.repH = rep ? Math.min(...[...rep.querySelectorAll('.ph-btn')].map(e => Math.round(e.getBoundingClientRect().height))) : 0;
           __calls.length = 0; __tap('.lg-rep [data-pa="lgCWhy"][data-i="1"]'); await __w(300); R.rep = [__fn('lag2_chat_report'), __took(), !document.querySelector('.lg-rep')];
-          __tap('.lg-chat li:nth-child(1) .lg-flag'); await __w(100); __calls.length = 0; __tap('.lg-rep [data-pa="lgCBlock"]'); await __w(400); R.block = [__fn('pub_block'), __rows().filter(t => /^Ola /.test(t)).length, __took()];
+          __tap('.lg-note .lg-flag'); await __w(100); __calls.length = 0; __tap('.lg-note .lg-rep [data-pa="lgCWhy"][data-i="0"]'); await __w(300); R.repNote = __fn('lag2_chat_report');
+          __tap('.lg-chat li:nth-child(1) .lg-flag'); await __w(100); __calls.length = 0; __tap('.lg-rep [data-pa="lgCBlock"]'); await __w(300); R.arm = [__fn('pub_block').length, (document.querySelector('.lg-rep [data-pa="lgCBlock"]') || {}).textContent];
+          __tap('.lg-rep [data-pa="lgCBlock"]'); await __w(500); R.block = [__fn('pub_block'), __rows().filter(t => /^Ola /.test(t)).length, __took()];
+          const ub = document.querySelector('[data-pa="lgCUnblock"]'); R.unb = [!!ub && /Blokkert: Ola/.test(document.querySelector('.lg-blk').innerText), ub ? Math.round(ub.getBoundingClientRect().height) : 0]; __calls.length = 0; if (ub) ub.click(); await __w(500); R.unblock = [__fn('pub_block'), !document.querySelector('[data-pa="lgCUnblock"]')];
+          // a page nobody looks at fetches nothing
+          Object.defineProperty(document, 'hidden', {configurable:true, get:() => true}); __calls.length = 0; LAG2._CH.at = 0; PHONE.render(); await __w(300); R.hidden = __fn('lag2_chat_get').length; delete document.hidden; await __again();
           return R; })()""")
         print(ok(r['send'] == [{'p_body': 'Fin sei på Østbanken, kom dere ut!', 'p_kind': 0}] and r['after'] == [{'p_after': 13}] and r['last'].startswith('Deg nå Fin sei på Østbanken') and r['empty']), 'a line is sent with its text (blanks tidied), comes on the list from the last id, and the field is emptied', [r['send'], r['after'], r['last']])
         print(ok(r['refused'][0].startswith('Telefonnumre og brukernavn i andre apper kan ikke deles') and r['refused'][1] == 'Ring meg på 912 34 567' and r['refused'][2] == 4 and r['wait'].startswith('Vent litt')), 'a line the filter refuses says why and stays in the field; too fast says wait', [r['refused'], r['wait']])
@@ -98,13 +105,15 @@ async def main():
         print(ok(r['poll'][0] == [{'p_after': r['poll'][1]}] and r['poll'][2].startswith('Ola nå ⚑ Jeg er med!') and r['poll'][3] == 'halvskrevet' and r['poll'][4] is True), 'while the tab is open the channel is fetched again by itself (within 12 seconds) from the last id; the new line comes, and the field being written in keeps its text and the cursor', r['poll'])
         print(ok(r['gone']), 'a line gone on the server (hidden, or from one silenced or blocked) goes from the list')
         print(ok(r['repOpen'] and r['repH'] >= 48 and r['rep'][0] == [{'p_line': 11, 'p_why': 1}] and r['rep'][1].startswith('Takk. Linja er rapportert') and r['rep'][2]), '⚑ opens the four reasons and «Blokker»; a reason sends the report and closes them', [r['repOpen'], r['repH'], r['rep']])
-        print(ok(r['block'][0] == [{'who': 'bbbbbbbbbb', 'on_': True}] and r['block'][1] == 0 and r['block'][2].startswith('Spilleren er blokkert')), '«Blokker» blocks the writer (the same list as in the pub) and takes her lines away', r['block'])
+        print(ok(r['repNote'] == [{'p_line': 12, 'p_why': 0}] and r['arm'] == [0, 'Trykk igjen for å blokkere'] and r['block'][0] == [{'who': 'bbbbbbbbbb', 'on_': True}] and r['block'][1] == 0 and r['block'][2].startswith('Spilleren er blokkert') and r['unb'][0] and r['unb'][1] >= 48 and r['unblock'] == [[{'who': 'bbbbbbbbbb', 'on_': False}], True]),
+              'the day\'s word is reported as any line; «Blokker» takes two taps, blocks the writer (the same list as in the pub) and takes her lines away; «Opphev» stands at the bottom of the channel and lets her through again', [r['repNote'], r['arm'], r['block'], r['unb'], r['unblock']])
+        print(ok(r['hidden'] == 0), 'a page nobody looks at (a tab in the background) fetches nothing', r['hidden'])
 
         # the formann: the day's word. A player in no lag: no channel
         r = await ev("""(async () => { const R = {}; __DB.rank = 2; await __sync(); PHONE.render(); await __w(100);
           R.btn = !!document.querySelector('[data-pa="lgCNote"]'); __tap('[data-pa="lgCNote"]'); await __w(120); R.on = !!document.querySelector('[data-pa="lgCNote"].on') && /Send beskjeden/.test(document.querySelector('[data-pa="lgCSend"]').textContent);
           document.getElementById('lgC').value = 'Møt opp ved mottaket i Vardø lørdag.'; __calls.length = 0; __tap('[data-pa="lgCSend"]'); await __w(500);
-          R.send = __fn('lag2_chat_send'); const nt = document.querySelector('.lg-note'); R.note = !!nt && /Dagens beskjed fra Meg/.test(nt.innerText) && /lørdag/.test(nt.innerText) && __rows().some(t => /^Kari dagens beskjed · .* Vi leverer sei/.test(t));   /* the earlier day's word is an ordinary line in the list now */ R.offAgain = !document.querySelector('[data-pa="lgCNote"].on');
+          R.send = __fn('lag2_chat_send'); const nt = document.querySelector('.lg-note'); R.note = !!nt && /Dagens beskjed fra deg/.test(nt.innerText) && /lørdag/.test(nt.innerText) && __rows().some(t => /^Kari dagens beskjed · .* Vi leverer sei/.test(t));   /* the earlier day's word is an ordinary line in the list now */ R.offAgain = !document.querySelector('[data-pa="lgCNote"].on');
           __DB.lag = null; await __sync(); R.noLag = !document.querySelector('.lg-tabs') && LAG2.unread() === 0 && !document.getElementById('lgC');
           return R; })()""")
         print(ok(r['btn'] and r['on'] and r['send'] == [{'p_body': 'Møt opp ved mottaket i Vardø lørdag.', 'p_kind': 1}] and r['note'] and r['offAgain']), 'the formann writes the day\'s word: it is sent as such and stands at the top, and the next line is an ordinary one again', [r['send'], r['note']])

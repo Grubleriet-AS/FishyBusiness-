@@ -3207,6 +3207,7 @@ def main():
             l1 = j2("select public.lag2_create('Kanallaget')", V['A'])['id']
             for k in 'BC': t2("select public.lag2_join(%d)" % l1, V[k])
             l2 = j2("select public.lag2_create('Naboringen')", V['D'])['id']
+            sql("update public.lag2_members set at = now() - interval '30 days' where lag in (%d, %d)" % (l1, l2))   # (a member reads the lines from when she joined: these have been members long)
             send = lambda k, body, kind=0: j2("select public.lag2_chat_send($q$%s$q$, %d)" % (body, kind), V[k])
             get = lambda k, after=0: j2("select public.lag2_chat_get(%d)" % after, V[k]); n = lambda k, after=0: int(t2("select public.lag2_chat_n(%d)" % after, V[k]))
             older = lambda: sql("update public.lag2_chat set at = at - interval '10 seconds' where at > now() - interval '1 hour'")   # (the pace is two seconds between a player's lines)
@@ -3228,6 +3229,10 @@ def main():
                            sql("select public.admin_lag2_chat()", V['A'], 'authenticated', expect_err=True)[0], sql("select public.admin_lag2_chat_hide(%d, true)" % s1, V['A'], 'authenticated', expect_err=True)[0]]
             KA['shut'] = [sql("select * from public.lag2_chat", V['A'], 'authenticated', expect_err=True)[0], sql("select public.lag2_chat_off(c, 'user_01KAA') from public.lag2_chat c", V['A'], 'authenticated', expect_err=True)[0],
                           sql("select public.lag2_chat_get(0)", {}, 'anon', expect_err=True)[0]]
+            # one who joins reads the lines from when she joined, not what was written before she came, and cannot report those; her
+            # own line is read by the others. The admin's hiding marks the reports as seen, and the numbers are counts only
+            t2("select public.lag2_join(%d)" % l1, V['E']); KA['late'] = [get('E')['lines'], get('E').get('notice'), n('E'), rp('E', s1), send('E', 'Hei, jeg er ny her').get('ok'), 'Hei, jeg er ny her' in [x['body'] for x in get('B')['lines']], [x['body'] for x in get('E')['lines']]]
+            tl = json.loads(sql("select public.admin_lag2_chat_tall()", AD2, 'authenticated')); KA['tall'] = [sql("select count(*) from public.chat_reports where line_id = %d and seen_at is not null" % -s1), sorted(tl.keys()), tl['lines1'] >= 5, tl['reports7'] >= 2, sql("select public.admin_lag2_chat_tall()", V['A'], 'authenticated', expect_err=True)[0]]
             # one who leaves the lag reads the channel no more; the pub is as it was, and its lines are not the channel's
             t2("select public.lag2_leave()", V['B']); KA['left'] = [get('B'), send('B', 'er jeg her?').get('why')]
             KA['pub'] = [j2("select public.pub_say('kanaltest', 'hei i puben fra kanaltesten')", V['A']).get('ok'), sql("select count(*) from public.lag2_chat where body like 'hei i puben%'"),
@@ -3248,6 +3253,8 @@ def main():
               'fiskarlag 2 kanalen: only the admin reads the reported lines and shows one again; the table and the helper are closed, and one not signed in reads nothing', KA.get('admin'), KA.get('shut'))
         print(ok(KA.get('left') == [{'lag': False}, 'lag'] and KA.get('pub') == [True, '0', True] and KA.get('rerun') == [0, True]),
               'fiskarlag 2 kanalen: one who has left the lag reads and writes no more; the pub answers as before and its lines are not the channel\'s; the file runs twice with nothing lost or doubled', KA.get('left'), KA.get('pub'), KA.get('rerun'))
+        print(ok(KA.get('late') == [[], None, 0, 'no', True, True, ['Hei, jeg er ny her']] and KA.get('tall') == ['2', ['lags', 'lags1', 'lines1', 'lines7', 'reports7'], True, True, True]),
+              'fiskarlag 2 kanalen: one who joins reads the lines from when she joined and nothing written before, and cannot report those; the admin\'s hiding marks the reports as seen, and the numbers of the channels are counts only, for the admin', KA.get('late'), KA.get('tall'))
         # the pub's chat (Puben 2, 20261203100000_pub_chat.sql; Jonas 03.12.2026 «Fritekst nå»): an account with a name writes and the
         # others in the room read it with her name; a guest reads and cannot write; one without a name cannot; the filter refuses a word on
         # the list (also in leetspeak and stretched), a link, an e-mail, a phone number (not money), a handle and an app to talk elsewhere,
