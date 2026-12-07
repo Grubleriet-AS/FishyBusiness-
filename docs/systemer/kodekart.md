@@ -3388,12 +3388,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2016 linjer)
+## `src/js/ui/phone/07-patch.js` (2018 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2004 `patch()`
+  - 2006 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3596,7 +3596,7 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
   - 69 `achLong()`
   - 80 `achChip()`
 
-## `src/js/ui/05f-turer.js` (194 linjer)
+## `src/js/ui/05f-turer.js` (240 linjer)
 
 ---------- Turoppdrag in the Oppdrag app (core/09g-turer.js): the board made from where the boat is, and the missions taken ----------
 
@@ -3608,12 +3608,12 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
   - 99 `turSail(end, toPort, o = {})`
   - 118 `turSvg(u, inV)`
 - **132** the measuring board (Havforskningsinstituttet's sample, core turProveFish): each fish lies with its snout against the board's
-  - 137 `turMeasure(id)`
-- **173** the lighthouse picture: the shutter shows within 3 km of the lighthouse while the 3D view is up; without it the card's button
-  - 177 `turFotoKeep(id, img)`
-  - 178 `turFotoSrc(id)`
-  - 179 `turFotoUi()`
-  - 185 `turFotoShoot(id)`
+  - 154 `turMeasure(id)`
+- **219** the lighthouse picture: the shutter shows within 3 km of the lighthouse while the 3D view is up; without it the card's button
+  - 223 `turFotoKeep(id, img)`
+  - 224 `turFotoSrc(id)`
+  - 225 `turFotoUi()`
+  - 231 `turFotoShoot(id)`
 
 ## `src/js/ui/05g-press.js` (86 linjer)
 
