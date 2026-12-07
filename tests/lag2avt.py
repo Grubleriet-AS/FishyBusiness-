@@ -124,6 +124,28 @@ async def main():
         print(ok(r['findReg'] and r['findSp'] and r['findNone']), 'the search finds plants by a part of the coast and by a species they offer, and says when there are none', [r['findReg'], r['findSp'], r['findNone']])
         print(ok(r['chart']), '«Vis mottaket i kartet» opens the chart on the plant')
 
+        # FL4b A (steg 202): the cod quota is full: from the card in the Kvote app to the lag's agreements on other species in two taps
+        r = await ev("""(async () => { const R = {}, H = S.t / 60, q = quotaState(), lim = codLimitNow(H); R.lim = isFinite(lim) && lim > 0; const q0 = JSON.stringify(S.quota);
+          R.before = [LAG2.codFull(), LAG2.kvBtn().includes('data-pa="lgKv"')]; q.torsk = lim; const q1 = JSON.stringify(S.quota);
+          __DB.A.cur.push({id:22, port:__DB.far, sp:'torsk', size:1, kg:3000, pct:4, min:150, auto:false, hit:false, got:900, n:1, me_kg:0, me_kr:0}); await __sync();
+          PHONE.show(true); PHONE.open('kvote'); await __w(250); const card = document.getElementById('kvFull'), b = card ? card.querySelector('[data-pa="lgKv"]') : null;
+          R.card = !!card && /Torskekvoten er full/.test(card.innerText) && !!b && /Lagets avtaler på andre arter/.test(b.textContent); R.btnH = b ? Math.round(b.getBoundingClientRect().height) : 0;
+          if (b) b.click(); await __w(350); const t = __txt();   // (the first tap)
+          R.open = PHONE.app === 'lag' && !!document.querySelector('.lg-tabs button.on[data-t="avt"]') && /Avtaler på andre arter enn torsk/.test(t) && /Torskekvoten din er full\\./.test(t) && /Laget har også 1 avtale på torsk\\./.test(t);
+          const cards = [...document.querySelectorAll('.lg-avt')].map(c => c.querySelector('.fr-row b').textContent); R.cur = cards; R.noCod = cards.length >= 1 && cards.every(c => !/^Torsk /.test(c)) && cards.some(c => /^Sei til /.test(c));
+          const sp = [...document.querySelectorAll('.lg-offer .lg-sp b')].map(e => e.textContent); R.offers = sp.length >= 1 && !sp.includes('Torsk'); R.nOff = sp.length;
+          window.__kv = {q0, q1}; return R; })()""")
+        await ev("document.getElementById('phView').scrollTop = 0"); await shot('lag2-kvote-staaende.png')
+        await pg.set_viewport_size({'width': 1280, 'height': 800}); await ev("PHONE.render()"); await pg.wait_for_timeout(250); await shot('lag2-kvote-liggende.png'); await pg.set_viewport_size({'width': 800, 'height': 1280}); await ev("PHONE.render()"); await pg.wait_for_timeout(200)
+        r.update(await ev("""(async () => { const R = {}, q0 = __kv.q0, q1 = __kv.q1;
+          __tap('.lg-avt [data-pa="lgPort"]'); await __w(200); R.second = document.body.classList.contains('vplot') && !PHONE.isOpen();   // (the second tap: the plant of the agreement on the chart)
+          PHONE.show(true); PHONE.open('lag'); await __w(150); __tap('[data-pa="lgKvAll"]'); await __w(200);
+          R.all = [...document.querySelectorAll('.lg-avt')].some(c => /^Torsk til /.test(c.querySelector('.fr-row b').textContent)) && !document.querySelector('.lg-kv') && /torskekvoten din er full/.test(__txt()) === [...document.querySelectorAll('.lg-offer .lg-sp b')].some(e => e.textContent === 'Torsk');
+          R.same = JSON.stringify(S.quota) === q1; S.quota = JSON.parse(q0); __DB.A.cur = __DB.A.cur.filter(x => x.id !== 22); await __sync(); R.after = LAG2.codFull(); return R; })()"""))
+        print(ok(r['lim'] and r['before'] == [False, True] and r['card'] and r['btnH'] >= 48 and r['open'] and r['noCod'] and r['offers'] and r['second']),
+              'the card «Torskekvoten er full» has «Lagets avtaler på andre arter»: one tap opens «Avtaler» with the cod set aside (the lag\'s agreement on saithe, and the plants\' other species), a second shows the plant on the chart', [r['before'], r['card'], r['btnH'], r['open'], r['cur'], r['nOff'], r['second']])
+        print(ok(r['all'] and r['same'] and r['after'] is False), '«Vis alle avtaler og tilbud» brings the cod back, marked where the quota is full; the quota itself is read and never written', [r['all'], r['same'], r['after']])
+
         # a member wishes and takes it back; a closed week has nothing to sign or wish for
         r = await ev("""(async () => { const R = {}; __DB.rank = 0; __tap('[data-pa="lgTab"][data-t="avt"]'); await __sync(); const b = () => [...document.querySelectorAll('.lg-offer')].map(c => c.querySelector('[data-pa="lgWish"]')).filter(Boolean)[0];
           R.wishBtn = !!b() && !document.querySelector('[data-pa="lgSign"]') && /Trykk på en størrelse for å ønske den/.test(__txt()); const d = Object.assign({}, b().dataset);

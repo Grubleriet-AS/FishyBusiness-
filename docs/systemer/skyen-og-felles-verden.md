@@ -728,6 +728,16 @@ Planen: `docs/planer/fiskarlag-2.md` (FL4). Uka er den samme som avtalenes (mand
 - **Ikke i steget:** lagets rekorder (største fisk per art blant medlemmene) er flyttet til FL5 i planen: rekordene ligger bare i spillerens egen lagring (`S.rec`), og trenger en egen vei til serveren. Havnelagets flate premie i puben er som før.
 - **Testene:** `tests/unit/lag.test.mjs` (regelen lik på begge sider, ett lasterom er 20 poeng i hver båttype, trinnene, premien), `sqltest` (åtte sjekker «fiskarlag 2 uka»: poeng og tak, medlem fra innmeldingen, merket konto, oppgjøret én gang, premien i to steg og i kronesjekken, Kystposten, svaret til appen, topplista med delt plass, låst lasterom, lukkede tabeller, admin) og `lag2uke` (16 sjekker med en falsk database, 48 px i begge formater, skjermbilder `lag2-uke-*.png` og `lag2-topp-*.png`).
 
+## Fiskarlag 2: fra full torskekvote til lagets avtaler (FL4b del A, steg 202, 07.12.2026)
+
+Jonas 07.12.2026 (V8 A): «bare det regelverket alt har». Del A lager ingen kvote og skriver ingenting i lagringen.
+
+- **Knappen** (`LAG2.kvBtn`, i `kvFull` og `kvFullLic` i `ui/phone/04-kvote.js`): kortet «Torskekvoten er full» i Kvote-appen har «Lagets avtaler på andre arter» (uten lag: «Fiskarlagenes avtaler på andre arter», som åpner appen med en linje om hva et lag gir). Bare når spilleren er logget inn og fiskarlagene finnes på serveren.
+- **Ett trykk** åpner fanen «Avtaler» med torsken satt til side (`G.other`): lagets avtaler på andre arter, og mottakene som tilbyr andre arter (de ti nærmeste i stedet for fire). Et kort øverst sier hvorfor, og «Vis alle avtaler og tilbud» tar torsken inn igjen. Å bytte fane nullstiller valget.
+- **Merket:** når torskekvoten er full, står «torskekvoten din er full» ved torsk i tilbudene (`LAG2.codFull`: `codLimitNow` og `quotaState` fra `core/03-simulation.js`, lest og aldri skrevet).
+- **Ikke i del A:** lagets samlede kvoter (hvor mye hvert medlem har igjen) krever at kvotene deles med serveren, og hører til del B sammen med kvotesamarbeidet (§ 31). Del C er hjemler til laget først. Se `docs/planer/start/202.md`.
+- **Testene:** `lag2avt` (to nye sjekker: fra kortet til avtalen på sei på to trykk, torsken tilbake med «Vis alle», og at `S.quota` er uendret; skjermbilder `lag2-kvote-*.png`), `kvfulltest` og `quotatest` som før.
+
 ### Venner-appen etter registrering (Tonys spilltest 06.11.2026)
 
 Nye spillere fikk «X vil bli venn med deg. Svar i Venner-appen» uten å finne appen: den kom først fra tredje landing (Onboarding 2, O5). Nå: `appShown('folk')` er sann for en registrert spiller utenfor første tur (`ui/07c-handbook.js`), og `news()` i `ui/10k-friends.js` kaller `appUnlock('folk')` når en forespørsel kommer. Gjester ser den fra tredje landing som før.
