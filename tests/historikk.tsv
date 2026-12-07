@@ -7748,3 +7748,6 @@
 2026-12-07 10:53	ccr-c34167f7-n3rigm	4411e25+	lag2test	OK	20	lite	alene	
 2026-12-07 10:53	ccr-c34167f7-n3rigm	4411e25+	lag2test	OK	20	lite	alene	
 2026-12-07 10:54	ccr-c34167f7-n3rigm	4411e25+	lag2test	OK	20	lite	alene	
+2026-12-07 11:40	ccr-4dae0b8f-9ww5wu	3d08f64+	admintest	OK	18	lite	samtidig	
+2026-12-07 11:41	ccr-4dae0b8f-9ww5wu	3d08f64+	cloudtest	OK	35	lite	samtidig	
+2026-12-07 11:43	ccr-4dae0b8f-9ww5wu	3d08f64+	kjoptest	OK	130	lite	samtidig	

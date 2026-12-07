@@ -3,6 +3,8 @@ Game-development
 
 ## Kystfiske
 
+Det Store Blå eies, utvikles og selges av Industrispill AS ([industrispill.no](https://industrispill.no)), et datterselskap av Grubleriet AS. Kontakt: jonas@grubleriet.no.
+
 Det Store Blå er et spill om kystfiske langs hele norskekysten. Det har kartplotter, 3D-visning i ren WebGL, mobil og dekksdagbok. Spillet kjører som én selvstendig HTML-side og publiseres som artifacten [«Kystfiske – prototype»](https://claude.ai/artifact/HHehndJQmtCYBJpQ1b8L6f).
 
 ### Bygg

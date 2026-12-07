@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['utgiver-071226', '07.12.2026', 'Hvem som lager spillet', 'Who makes the game', [
+       ['Det Store Blå utvikles nå av Industrispill AS. Kontaktadressen er ny, og du finner den under Innstillinger → Konto → Om spillet → Kontakt.', 'Det Store Blå is now developed by Industrispill AS. The contact address is new, and you find it under Settings → Account → About the game → Contact.']]],
     ['fiskarlag-071226', '07.12.2026', 'Fiskarlag', 'Fishing clubs', [
        ['Ny app på telefonen: Fiskarlag. Stift ditt eget lag med navn og farge, eller bli med i et lag andre spillere har stiftet. Laget gjelder hele kysten og har formann, styre og inntil 30 medlemmer.', 'A new app on the phone: Fiskarlag. Found your own fishing club with a name and a colour, or join one other players have founded. The club is for the whole coast and has a chair, a board and up to 30 members.'],
        ['Lagets navn står i AIS-kortet når du trykker på båten til en spiller. Der kan du bli med i laget, eller invitere spilleren til ditt. Venner kan inviteres fra Venner-appen.', 'The club’s name stands on the AIS card when you tap a player’s boat. There you can join the club, or invite the player to yours. Friends can be invited from the Friends app.'],

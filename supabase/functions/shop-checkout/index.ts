@@ -24,7 +24,7 @@ import { sessionVerdict, checkoutEmail, createSession } from '../_shared/kjop.mj
 
 const SK = Deno.env.get('STRIPE_SECRET_KEY') || '';
 const MANAGED = Deno.env.get('STRIPE_MANAGED') === '1', TAX = Deno.env.get('STRIPE_TAX') === '1';
-const SITES = ['https://detstorebla.no', 'https://www.detstorebla.no', 'https://average01101010.github.io'];
+const SITES = ['https://detstorebla.no', 'https://www.detstorebla.no'];   // (the old GitHub Pages address of a private account is out, 07.12.2026: the game is Industrispill AS's, and only its own addresses get a buyer back)
 const TAX_CODE = 'txcd_10201001';   // Video Games, downloaded, not a subscription, with limited rights (also eligible for Managed Payments)
 const CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info'};
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), {status, headers: {...CORS, 'Content-Type': 'application/json'}});

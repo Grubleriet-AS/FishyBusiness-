@@ -156,7 +156,7 @@ Jonas 08.10.2026 (`docs/lansering.md` B7), etter at en spillers skylagring ikke 
 
 Slik ble artifacten publisert da den ble oppdatert: `dist/index.html` til artifactens URL, slik at lenken beholdes.
 
-Appen for hjemskjermen (PWA, fra 03.10.2026) bygges med `KYST_PWA=1 node build.mjs` til `dist-pwa/`. Den legges ut på GitHub Pages av `.github/workflows/pwa.yml` hver gang en push endrer spillet, bygget eller kart-releasen: https://average01101010.github.io/FishyBusiness-/. Kartdata for hele kysten som ikke får plass i artifacten (256 MB), kommer bare i appen.
+Appen for hjemskjermen (PWA, fra 03.10.2026) bygges med `KYST_PWA=1 node build.mjs` til `dist-pwa/`. Den legges ut på GitHub Pages av `.github/workflows/pwa.yml` hver gang en push endrer spillet, bygget eller kart-releasen: https://average01101010.github.io/FishyBusiness-/ (historisk: fra 10.11.2026 har Pages bare flyttesiden, og etter at repoet ble flyttet til organisasjonen Grubleriet-AS er Pages-adressen https://grubleriet-as.github.io/FishyBusiness-/; den gamle, private adressen serveres ikke lenger av dette repoet). Kartdata for hele kysten som ikke får plass i artifacten (256 MB), kommer bare i appen.
 
 - Kartpakkene skal være med som `files`: `map/manifest.json` og hver `map/*.wasm` fra `dist/map/`.
 - Navnene har hashen, så en pakke som ikke er endret, har samme navn og trenger ikke sendes på nytt.

@@ -662,7 +662,7 @@ VIEW.tilbake = () => {
 // what the feedback agent noted (tools/feedback/RUTINE.md): its weight and note, and the status and reply it suggests; «Bruk forslaget»
 // only fills them in, Jonas saves
 // the links to the pull requests the agent opened, clickable (the text is escaped first; only github.com links)
-const links = t => t.replace(/https:\/\/github\.com\/[\w.\/#-]+/g, u => '<a href="' + u + '" target="_blank" rel="noopener">' + u.replace('https://github.com/average01101010/FishyBusiness-/pull/', 'PR #') + '</a>');
+const links = t => t.replace(/https:\/\/github\.com\/[\w.\/#-]+/g, u => '<a href="' + u + '" target="_blank" rel="noopener">' + u.replace(/^https:\/\/github\.com\/[^/]+\/FishyBusiness-\/pull\//, 'PR #') + '</a>');
 function fbAi(r){
   const a = r.ai; if (!a) return '';
   return '<div class="fbai"><b>Agenten</b>' + (a.score != null ? ' · vekt ' + nf(a.score, 1) : '') + (a.status ? ' · foreslår «' + esc(FBS[a.status] || a.status) + '»' : '') +
@@ -691,7 +691,7 @@ function fbWire(){
 let AG = null;
 async function agLoad(){ await null; try { AG = DEMO ? agDemo() : await rpc('admin_agent_runs', {lim:30}); } catch (e){ AG = {err:e.message}; } if (TAB === 'agent') render(); }
 const md = t => esc(t).split('\n').map(l => /^#{1,4} /.test(l) ? '<b>' + l.replace(/^#+ /, '') + '</b>' : l).join('\n').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
-const PRS = 'https://github.com/average01101010/FishyBusiness-/pulls';
+const PRS = 'https://github.com/Grubleriet-AS/FishyBusiness-/pulls';
 VIEW.agent = () => {
   if (!AG){ agLoad(); return '<p class="note">Henter …</p>'; }
   if (AG.err) return card('Agent', '<p class="warn">' + esc(AG.err) + '</p>', 'Er migreringen supabase/migrations/20261006120000_feedback_agent.sql kjørt?');
