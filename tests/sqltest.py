@@ -62,6 +62,7 @@ def main():
             if os.environ.get('SQL_AVT') == '0' and m.endswith('_lag2_avtale.sql'): continue   # (Fiskarlag 2 FL3: the agreements' checks seen red without the file)
             if (os.environ.get('SQL_UKE') == '0' or os.environ.get('SQL_AVT') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_uke.sql'): continue   # (Fiskarlag 2 FL4: the week's checks seen red without the file)
             if (os.environ.get('SQL_KANAL') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_kanal.sql'): continue   # (Fiskarlag 2 FL2: the channel's checks seen red without the file)
+            if (os.environ.get('SQL_LIGA') == '0' or os.environ.get('SQL_UKE') == '0' or os.environ.get('SQL_AVT') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_liga.sql'): continue   # (Fiskarlag 2 FL5: the league's checks seen red without the file)
             if (os.environ.get('SQL_COOP') == '0' or os.environ.get('SQL_AVT') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_coop.sql'): continue   # (Fiskarlag 2 FL4b B: the quota cooperation's checks seen red without the file)
             if (os.environ.get('SQL_HJEMMEL') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_hjemmel.sql'): continue   # (Fiskarlag 2 FL4b C: the lag's day in the quota market, its checks seen red without the file)
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
@@ -2466,7 +2467,7 @@ def main():
             # that carry the check after it again, in the real order, so the checks of the kroner below stand against the check the game
             # gets. Before 07.12.2026 everything below ran against the check of 30.11.2026)
             SH['later'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', f)).returncode
-                           for f, env in (('20261204100000_poker_ledger.sql', ('SQL_POKER',)), ('20261205100000_poker_bord.sql', ('SQL_PKB',)), ('20261207230000_lag2_avtale.sql', ('SQL_AVT', 'SQL_LAG2')), ('20261207235000_lag2_uke.sql', ('SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208010000_lag2_coop.sql', ('SQL_COOP', 'SQL_AVT', 'SQL_LAG2')))   # (the channel's file, 20261208000000_lag2_kanal.sql, carries nothing the earlier ones do)
+                           for f, env in (('20261204100000_poker_ledger.sql', ('SQL_POKER',)), ('20261205100000_poker_bord.sql', ('SQL_PKB',)), ('20261207230000_lag2_avtale.sql', ('SQL_AVT', 'SQL_LAG2')), ('20261207235000_lag2_uke.sql', ('SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208010000_lag2_coop.sql', ('SQL_COOP', 'SQL_AVT', 'SQL_LAG2')), ('20261208030000_lag2_liga.sql', ('SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')))   # (the channel's file, 20261208000000_lag2_kanal.sql, carries nothing the earlier ones do)
                            if not any(os.environ.get(e) == '0' for e in env)]
             SH['date'] = sql("select public.cheat_old_from() = timestamptz '2026-12-06 00:00:00+01'")
             print(ok(not any(SH['later'])), 'the files that carry the check of the kroner after 20261130120000_cheat_shared.sql run again in their order, so the checks below stand against the check the game gets', SH['later'])
@@ -3133,6 +3134,7 @@ def main():
             pay = lambda: sql("select coalesce(string_agg(right(y.player_id, 1) || ':' || y.kr || ':' || y.step || ':' || y.name || ':' || y.w, ',' order by y.player_id), '') from public.lag2_pay y where y.step > 0 and y.player_id like 'user_01UK%'")
             UK['pay'] = pay(); sql("select public.lag2_uke_close()"); UK['payAgain'] = pay() == UK['pay']
             UK['news'] = sql("select count(*) || ':' || coalesce(max(d ->> 'lag'), '') || ':' || coalesce(max(d ->> 'reg'), '') || ':' || coalesce(max(d ->> 'pts'), '') || ':' || coalesce(max(d ->> 'n'), '') || ':' || coalesce(max(x)::text, '') from public.news where kind = 'lagu'")
+            sql("delete from public.lag2_pay where liga is not null", expect_err=True)   # (FL5: when last week is the last of a season the leaving closed the season too; the league's prizes have their own checks, LG below)
             gC = j2("select public.lag2_avtale_get()", V['C']); UK['left'] = [gC.get('lag'), [(x['step'], x['kr'], x['name'], x['sp']) for x in gC['due']]]
             # the prize is fetched in two steps, as the bonus of an agreement: the same answer until the game says it is booked
             gA = j2("select public.lag2_avtale_get()", V['A']); dA = [x for x in gA['due'] if x.get('step')]; cl = lambda k, i: j2("select public.lag2_avtale_claim(%d)" % i, V[k])
@@ -3173,10 +3175,12 @@ def main():
                           sql("select public.lag2_uke_count(%d, %d)" % (l1, w), V['A'], 'authenticated', expect_err=True)[0], sql("select public.lag2_uke_all(%d, true)" % w, V['A'], 'authenticated', expect_err=True)[0],
                           sql("select public.lag2_uke_hold('user_01UKB')", V['A'], 'authenticated', expect_err=True)[0], sql("select public.admin_lag2_uke()", V['A'], 'authenticated', expect_err=True)[0],
                           sql("select * from public.lag2_uke_m", V['A'], 'authenticated', expect_err=True)[0], sql("select public.lag2_uke_close(false)", V['A'], 'authenticated', expect_err=True)[0]]
+            sql("delete from public.lag2_pay where liga is not null", expect_err=True)
             ad = {x['w']: x for x in json.loads(sql("select public.admin_lag2_uke(8)", AD2, 'authenticated'))}; own = sql("select coalesce(sum(kr), 0) || '/' || coalesce(sum(kr) filter (where got_at is not null), 0) from public.lag2_pay where step > 0 and w = %d and player_id like 'user_01UK%%'" % lw)
             UK['admin'] = [ad[lw]['done'], ad[lw]['lags'] >= 2, ad[lw]['steps'][0] >= 1, ad[lw]['act'] >= 6, ad[lw]['n20'] >= 4, own, ad[lw]['paid'] >= 18300, ad[lw]['fetched'] >= 2800, len(ad)]
             av = {x['w']: x for x in json.loads(sql("select public.admin_lag2_avtale(8)", AD2, 'authenticated'))}; UK['adminAvt'] = av[lw]['paid'] == int(sql("select coalesce(sum(kr), 0) from public.lag2_pay where step = 0 and w = %d" % lw))
             # the file runs again with nothing lost or doubled
+            sql("delete from public.news where kind = 'ligs'; delete from public.lag2_pay where liga is not null", expect_err=True)   # (FL5: this older file puts back the list of news kinds from before the league)
             n0 = sql("select (select count(*) from public.lag2_uke) || '/' || (select count(*) from public.lag2_pay) || '/' || (select count(*) from public.lag2_uke_w)")
             UK['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261207235000_lag2_uke.sql')).returncode,
                            n0 == sql("select (select count(*) from public.lag2_uke) || '/' || (select count(*) from public.lag2_pay) || '/' || (select count(*) from public.lag2_uke_w)")]
@@ -3195,6 +3199,91 @@ def main():
               'fiskarlag 2 uka: the leaderboard is the lags by points, this week, one part of the coast or last week, for a player in no lag too (not for one not signed in); lags with the same points share a place, on the list and on the card; the AIS card\'s answer has the lag\'s place; a larger boat bought in the week does not lower the points given', UK.get('top'), UK.get('anon'), UK.get('of'), UK.get('tie'), UK.get('fix'))
         print(ok(UK.get('shut') == [True] * 10 and UK.get('admin') == [True, True, True, True, True, '18300/2800', True, True, 8] and UK.get('adminAvt') is True and UK.get('rerun') == [0, True]),
               'fiskarlag 2 uka: the tables and the helpers are closed; only the admin reads the weeks (the lags on each step, the members who landed and who had 20 points, the prizes written down and fetched), and the agreements\' sums are the agreements\' own; the file runs twice with nothing lost or doubled', UK.get('shut'), UK.get('admin'), UK.get('adminAvt'), UK.get('rerun'))
+        # Fiskarlag 2 FL5 (steg 203, 20261208030000_lag2_liga.sql; docs/planer/fiskarlag-2-liga.md): the league. A lag's league points of
+        # a week are its ten best members' points and 100, 200 or 300 for each agreement filled, so a lag of twelve and one of thirty
+        # whose ten best are alike get the same; a lag enters the lowest division, a new one when that has twenty; the season (four
+        # weeks) is closed once with nobody signed in, the three best of a division up and the three last down, a hole filled from
+        # below; the members of the three best lags get the prize once, fetched in two steps, known to the check of the kroner.
+        # SQL_LIGA=0 leaves the file out, to see the checks red without it. (The season used lies three seasons back, so nothing else
+        # in this test has landed in it. The week's file was run again above and put its own bodies back: this file after it again.)
+        LG = {}
+        try:
+            if os.environ.get('SQL_LIGA') != '0': LG['again'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208030000_lag2_liga.sql')).returncode
+            j2 = lambda q, u: json.loads(sql(q, u, 'authenticated') or 'null'); t2 = lambda q, u: sql(q, u, 'authenticated')
+            LG['rule'] = sql("select concat_ws('/', public.lag2_liga_pts(1000, 0, 0, 0), public.lag2_liga_pts(1200, 1, 1, 1), public.lag2_liga_pts(0, 0, 0, 3), public.lag2_liga_s(48), public.lag2_liga_s(47), public.lag2_liga_s(-1), public.lag2_liga_kr(500, 1, 400), public.lag2_liga_kr(500, 2, 400), public.lag2_liga_kr(500, 3, 400), public.lag2_liga_kr(500, 1, 200), public.lag2_liga_kr(500, 1, 19), public.lag2_liga_kr(500, 4, 400), public.lag2_liga_kr(500, 1, 4000))")
+            sn = int(sql("select public.lag2_liga_s(public.lag2_w())")); S0 = sn - 3; w0 = 4 * S0
+            sql("delete from public.lag2_liga where true; delete from public.lag2_liga_s where true")
+            mk = lambda nm: int(sql("insert into public.lag2 (name, reg, reg_at, at) values ('%s', 'nord', now(), now() - interval '200 days') returning id" % nm))
+            # twenty lags in division 1 with 10 … 200 league points in the season's first week, and four that enter after them: a new division
+            F = [mk('Fyll %02d' % i) for i in range(1, 21)]
+            for i, l in enumerate(F): sql("insert into public.lag2_liga (lag, s, div) values (%d, %d, 1); insert into public.lag2_uke (lag, w, pts, lp) values (%d, %d, 0, %d)" % (l, S0, l, w0, (i + 1) * 10))
+            Gs = [mk('Gro %d' % i) for i in range(1, 5)]
+            for l in Gs: sql("select public.lag2_liga_enter(%d, %d)" % (l, S0))
+            sql("insert into public.lag2_uke (lag, w, pts, lp) values (%d, %d, 0, 50)" % (Gs[3], w0))
+            # a lag of twelve and a lag of thirty: in both the ten best land five holds (100 points each); the others 500 kg (20 points)
+            # in the small lag and 1 000 kg (40) in the large one
+            T12 = mk('Tolvlaget'); T30 = mk('Trettilaget'); ids = {T12: ['user_01LGa%02d' % i for i in range(12)], T30: ['user_01LGb%02d' % i for i in range(30)]}
+            for l, us in ids.items():
+                for u in us: sql("select public.tm_hello('{}')", {'sub': u, 'role': 'authenticated'}, 'authenticated')
+                sql("insert into public.lag2_members (player_id, lag, rank, at) select unnest(array[%s]), %d, 0, now() - interval '200 days'; update public.lag2_members set rank = 2 where player_id = '%s'" % (','.join("'%s'" % u for u in us), l, us[0]))
+                sql("insert into public.landings (player_id, at, gh, y, port, sp, kg, kr) select u, public.lag2_w_from(%d) + interval '1 day' + n * interval '1 minute', 0, 2026, 'u1', 'sei', case when n <= 10 then 2500 else %d end, 50000 from unnest(array[%s]) with ordinality as t(u, n)" % (w0, 500 if l == T12 else 1000, ','.join("'%s'" % u for u in us)))
+            # the large lag has an agreement that its landings fill, and nobody has looked at it; the small one has a middle one seen filled in the second week
+            sql("insert into public.lag2_avtale (lag, w, port, sp, size, kg, pct, x, y) values (%d, %d, 'u1', 'sei', 1, 6000, 4, 300, 400)" % (T30, w0))
+            sql("insert into public.lag2_avtale (lag, w, port, sp, size, kg, pct, x, y, hit_at) values (%d, %d, 'u1', 'hyse', 2, 15000, 7, 300, 400, now())" % (T12, w0 + 1))
+            sql("select public.lag2_uke_count(null, %d)" % w0)
+            LG['ten'] = sql("select string_agg(g.name || ':' || u.pts || ':' || u.lp, ',' order by g.name) from public.lag2_uke u join public.lag2 g on g.id = u.lag where u.w = %d and u.lag in (%d, %d)" % (w0, T12, T30))
+            LG['enter'] = sql("select string_agg(g.name || ':' || q.div, ',' order by g.name) from public.lag2_liga q join public.lag2 g on g.id = q.lag where q.s = %d and q.div > 1" % S0)
+            # the best lag of division 1 is gone before the season is closed: a hole
+            sql("delete from public.lag2 where id = %d" % F[19])
+            tab = lambda: sql("select string_agg(g.name || ':' || q.div || ':' || q.pts || ':' || q.place || ':' || q.mv, ',' order by q.div, q.place) from public.lag2_liga q join public.lag2 g on g.id = q.lag where q.s = %d" % S0) + ' | ' + \
+                          sql("select string_agg(g.name || ':' || q.div, ',' order by q.div, g.name) from public.lag2_liga q join public.lag2 g on g.id = q.lag where q.s = %d" % (S0 + 1))
+            pay = lambda: sql("select count(*) || '/' || coalesce(sum(kr), 0) || '/' || count(distinct player_id) || '/' || coalesce(string_agg(distinct name || ':' || div || ':' || plass || ':' || kr, ',' order by name || ':' || div || ':' || plass || ':' || kr), '') from public.lag2_pay where liga = %d" % S0)
+            # closed as the job does it, with nobody signed in; and again
+            sql("select public.lag2_liga_close(false)"); LG['tab'] = tab(); LG['pay'] = pay(); LG['done'] = sql("select count(*) from public.lag2_liga_s where s = %d and done_at is not null" % S0)
+            sql("select public.lag2_liga_close(false); select public.lag2_liga_close(true); select public.lag2_liga_close_s(%d, true)" % S0); LG['twice'] = [tab() == LG['tab'], pay() == LG['pay']]
+            LG['avt'] = sql("select (select count(*) from public.lag2_avtale where lag = %d and w = %d and hit_at is not null and done_at is not null) || '/' || (select count(*) from public.lag2_pay y where y.liga is null and y.step = 0 and y.w = %d and y.player_id like 'user_01LGb%%')" % (T30, w0, w0))   # (the first three landings fill the 6 tonnes: three bonuses)
+            LG['news'] = sql("select count(*) || ':' || coalesce(string_agg((d ->> 'lag') || ':' || (d ->> 'div') || ':' || (d ->> 'pts'), ','), '') from public.news where kind = 'ligs' and (d ->> 's')::int = %d" % S0)
+            # the prize is fetched in two steps; the check of the kroner knows one that is not fetched (B has the league's 5 600 kr and the
+            # prize of the lag's first week, step 2, another 5 600 kr; H is in no lag)
+            A = {'sub': ids[T12][0], 'role': 'authenticated'}; B = {'sub': ids[T12][1], 'role': 'authenticated'}; H = {'sub': 'user_01LGh', 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H, 'authenticated')
+            gA = j2("select public.lag2_avtale_get()", A); dA = [x for x in gA['due'] if x.get('liga') is not None]; cl = lambda u, i: j2("select public.lag2_avtale_claim(%d)" % i, u)
+            LG['claim'] = [[(x['liga'] == S0, x['div'], x['place'], x['kr'], x['step'], x['name']) for x in dA], cl(A, dA[0]['id']), cl(A, dA[0]['id']), t2("select public.lag2_avtale_done(%d)" % dA[0]['id'], A), cl(A, dA[0]['id']).get('why'), cl(B, dA[0]['id']).get('why'),
+                           [x for x in j2("select public.lag2_avtale_get()", A)['due'] if x.get('liga') is not None]]
+            for u in (B, H):
+                for cash in (20000, 941000): sql("select public.save_put4('x', now(), 100, null, true, '%s', 'devL', 'L', false)" % json.dumps({'cash': cash, 'type': 'trebat', 'fleet': 1, 'bank': 0, 'debt': 0, 'types': ['trebat'], 'licv': 0}), u, 'authenticated')
+            LG['cash'] = [int(float(sql("select coalesce((select f.data ->> 'lag' from public.cheat_flags f where f.player_id = '%s' and f.kind = 'cash' order by f.id desc limit 1), '-1')" % u['sub']))) for u in (B, H)]
+            sql("delete from public.cheat_flags where player_id like 'user_01LG%'; delete from public.cheat_cash where player_id like 'user_01LG%'")
+            # the app's answers: the league (the season that runs now: the lag went up and has been carried on), the AIS card and the plant's board
+            sql("insert into public.landings (player_id, at, gh, y, port, sp, kg, kr) values ('%s', now(), 0, 2026, 'u9lg', 'sei', 700, 9000)" % ids[T12][0])
+            sql("select public.lag2_uke_all(public.lag2_w(), true)")
+            g = j2("select public.lag2_liga_get()", A); gH = j2("select public.lag2_liga_get(1)", H); mine = [x for x in g['rows'] if x['mine']]
+            LG['get'] = [g['s'] == sn, g['div'], g['my']['div'], 1 <= g['wn'] <= 4, g['size'], g['up'], g['down'], g['hours'], g['min'], g['full'], len(mine), mine[0]['name'] if mine else '', len(mine[0]['wk']) if mine else 0, g['prev']['div'] if g.get('prev') else None,
+                         sorted(g['me'].keys()), gH['my'], gH['me'], gH['div'], len(gH['rows']) == g['n'], [x['place'] for x in g['rows']] == list(range(1, len(g['rows']) + 1))]
+            hA = sql("select left(md5('dsb' || '%s'), 10)" % ids[T12][0]); oA = j2("select public.lag2_of(array['%s'])" % hA, H)
+            mt = j2("select public.lag2_mottak_top('u9lg')", H); tp = [x for x in j2("select public.lag2_top(0, '')", H)['rows'] if x['name'] == 'Tolvlaget']
+            LG['shown'] = [[(o['name'], o['liga']['div'], o['liga']['place'] >= 1) for o in oA.values()], [(x['name'], x['liga']['div']) for x in mt], [x.get('div') for x in tp], (gA.get('liga') or {}).get('div')]
+            LG['anon'] = sql("select public.lag2_liga_get()", {}, 'anon', expect_err=True)[0] or sql("select coalesce(public.lag2_liga_get()::text, 'null')", {'role': 'anon'}, 'anon') == 'null'
+            LG['shut'] = [sql(q, A, 'authenticated', expect_err=True)[0] for q in ("select * from public.lag2_liga", "select * from public.lag2_liga_s", "select public.lag2_liga_close()", "select public.lag2_liga_close_s(%d, true)" % S0,
+                          "select public.lag2_liga_enter(%d, %d)" % (T12, sn), "select * from public.lag2_liga_tab(%d)" % S0, "select * from public.lag2_liga_m(%d, %d)" % (T12, S0), "select public.lag2_liga_place(%d)" % T12, "select public.lag2_uke_close_w(%d, true)" % w0, "select public.admin_lag2_liga()")]
+            ad = {x['s']: x for x in json.loads(sql("select public.admin_lag2_liga(6)", AD2, 'authenticated'))}
+            LG['admin'] = [ad[S0]['done'], ad[S0]['lags'], ad[S0]['divs'], ad[S0]['up'], ad[S0]['down'], ad[S0]['paid'], ad[S0]['fetched'], ad[S0]['all4'], len(ad)]
+            n0 = lambda: sql("select (select count(*) from public.lag2_liga) || '/' || (select count(*) from public.lag2_pay) || '/' || (select count(*) from public.lag2_liga_s) || '/' || (select coalesce(sum(lp), 0) from public.lag2_uke)")
+            n1 = n0(); LG['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208030000_lag2_liga.sql')).returncode, n0() == n1]
+        except Exception as e: LG['err'] = str(e)[:400]
+        fy = lambda a, b: ','.join('Fyll %02d' % i for i in range(a, b - 1, -1))
+        LGTAB = ','.join('Fyll %02d:1:%d:%d:0' % (i, i * 10, 20 - i) for i in range(19, 3, -1)) + ',Fyll 03:1:30:17:0,Fyll 02:1:20:18:-1,Fyll 01:1:10:19:-1,Tolvlaget:2:1200:1:1,Trettilaget:2:1100:2:1,Gro 4:2:50:3:1,Gro 1:2:0:4:0,Gro 2:2:0:5:0,Gro 3:2:0:6:0' + \
+                ' | ' + ','.join(sorted(['Fyll %02d:1' % i for i in range(3, 20)] + ['Gro 4:1', 'Tolvlaget:1', 'Trettilaget:1'])) + ',Fyll 01:2,Fyll 02:2,Gro 1:2,Gro 2:2,Gro 3:2'
+        print(ok(LG.get('rule') == '1000/1600/900/12/11/-1/22300/11100/5600/11100/0/0/22300' and LG.get('ten') == 'Tolvlaget:1040:1000,Trettilaget:1800:1000'),
+              'fiskarlag 2 ligaen: the league points of a week are the ten best members\' points (1 000 at the most) and 100, 200 or 300 for each agreement filled; a lag of twelve and one of thirty whose ten best are alike get the same; the prize is 2, 1 and 0.5 hours of the boat\'s curve by the member\'s points in the season, nothing under 20', LG.get('rule'), LG.get('ten'), LG.get('err'))
+        print(ok(LG.get('enter') == 'Gro 1:2,Gro 2:2,Gro 3:2,Gro 4:2,Tolvlaget:2,Trettilaget:2'), 'fiskarlag 2 ligaen: a lag enters the lowest division the first week it has points, a new division when the lowest has twenty', LG.get('enter'))
+        print(ok(LG.get('tab') == LGTAB and LG.get('done') == '1' and LG.get('twice') == [True, True] and LG.get('avt') == '1/3'),
+              'fiskarlag 2 ligaen: the season is closed once with nobody signed in: every lag\'s agreements of the week settled first, the three best of a division up and the three last down, a hole after a lag that is gone filled from below; closed again the table and the prizes are the same', LG.get('tab'), LG.get('done'), LG.get('twice'), LG.get('avt'))
+        print(ok(LG.get('pay') == '42/108200/42/Tolvlaget:2:1:1100,Tolvlaget:2:1:5600,Trettilaget:2:2:1100,Trettilaget:2:2:2800' and LG.get('claim') == [[(True, 2, 1, 5600, 0, 'Tolvlaget')], {'ok': True, 'kr': 5600}, {'ok': True, 'kr': 5600}, 'ok', 'paid', 'no', []] and LG.get('cash') == [11200, 0] and LG.get('news') == '1:Tolvlaget:2:1200'),
+              'fiskarlag 2 ligaen: each member of the three best lags of a division has her prize written down once, by her boat and her points; it is fetched with the same answer until the game says it is booked; the check of the kroner counts a prize to fetch as explained; the winner of a division is a story in Kystposten', LG.get('pay'), LG.get('claim'), LG.get('cash'), LG.get('news'))
+        print(ok(LG.get('get') == [True, 1, 1, True, 20, 3, 3, [2, 1, 0.5], 20, 400, 1, 'Tolvlaget', 4, 1, ['hold', 'kr', 'pts'], None, None, 1, True, True] and LG.get('shown') == [[('Tolvlaget', 1, True)], [('Tolvlaget', 1)], [1], 1] and LG.get('anon') is True),
+              'fiskarlag 2 ligaen: the app\'s answer has the division\'s table with my lag marked and each week\'s points, my own points and prize at each place, and last season\'s result, for a player in no lag too (not for one not signed in); the AIS card, the plant\'s board, the leaderboard and the lag\'s own answer have the division', LG.get('get'), LG.get('shown'), LG.get('anon'))
+        print(ok(LG.get('shut') == [True] * 10 and LG.get('admin') == [True, 25, 2, 3, 2, 108200, 5600, 0, 6] and LG.get('rerun') == [0, True] and LG.get('again', 0) == 0),
+              'fiskarlag 2 ligaen: the tables and the helpers are closed; only the admin reads the seasons (lags, divisions, up and down, prizes written down and fetched); the file runs twice with nothing lost or doubled', LG.get('shut'), LG.get('admin'), LG.get('rerun'), LG.get('again'))
         # Fiskarlag 2 FL2 (steg 199, 20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til 420 tegn», «Behold det automatiske
         # vernet»): the lag's channel. The members of a lag read each other's lines, and nobody else does; 420 signs and no more; the
         # pub's filter refuses a link, a phone number and a word on the list; the pace is the pub's; the day's word is the formann's and

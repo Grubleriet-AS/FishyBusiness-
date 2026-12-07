@@ -60,3 +60,25 @@ const lagPoeng = (kg, hold) => Math.min(LAG_UKE.cap, Math.floor(Math.max(0, +kg 
 const lagTrinn = pts => LAG_UKE.steps.filter(s => pts >= s).length;
 const lagUkeKr = (hold, step, pts) => !(pts >= LAG_UKE.min) || !LAG_UKE.hours[step - 1] ? 0
   : Math.round(turCapOf(Math.max(100, +hold || 0)) * LAG_UKE.hours[step - 1] * Math.min(pts, LAG_UKE.cap) / 100 / 100) * 100;
+
+// ---------- FL5: the league of the lags (steg 203; supabase/migrations/20261208030000_lag2_liga.sql has the same numbers, lag2_liga_pts,
+// lag2_liga_hours and lag2_liga_kr, and tests/unit/lag.test.mjs holds the two together; Jonas' choices L1 and L2, 07.12.2026) ----------
+//  * a season is four real weeks. A lag's league points of a week are the sum of its ten members with most points (1 000 at the most)
+//    and 100, 200 or 300 for each agreement filled, by its size: a lag of twelve can measure itself against one of thirty.
+//  * divisions of twenty lags, a ladder; the three best go up and the three last down, and nothing else is lost.
+//  * the members of the three best lags of a division get 2, 1 and 0.5 hours of what their boat earns, in step with their own points in
+//    the season (400 give all of it, under 20 nothing).
+const LAG_LIGA = {weeks:4, top:10, cap:1000, avt:[100, 200, 300], div:20, move:3, hours:[2, 1, 0.5], min:20, full:400};
+// pts: each member's points of the week; sizes: the sizes (1–3) of the agreements filled
+const lagLigaPoeng = (pts, sizes) => Math.min(LAG_LIGA.cap, (pts || []).map(v => Math.max(0, +v || 0)).sort((a, b) => b - a).slice(0, LAG_LIGA.top).reduce((a, b) => a + b, 0))
+  + (sizes || []).reduce((a, z) => a + (LAG_LIGA.avt[z - 1] || 0), 0);
+const lagLigaSesong = w => Math.floor(w / LAG_LIGA.weeks);
+const lagLigaKr = (hold, place, pts) => !(pts >= LAG_LIGA.min) || !LAG_LIGA.hours[place - 1] ? 0
+  : Math.round(turCapOf(Math.max(100, +hold || 0)) * LAG_LIGA.hours[place - 1] * Math.min(pts, LAG_LIGA.full) / LAG_LIGA.full / 100) * 100;
+// a closed division: rows [{id, div, place, pts}] of one season, nd the lowest division. Who goes up (1) and down (-1), as the server
+// says it before the holes are filled: up from a place among the three first with points, not from the top; down from among the three
+// last, not from the lowest division, and never one of the three first
+function lagLigaFlytt(rows, nd){
+  const n = {}; for (const r of rows) n[r.div] = (n[r.div] || 0) + 1;
+  return rows.map(r => ({id:r.id, mv:r.div > 1 && r.place <= LAG_LIGA.move && r.pts > 0 ? 1 : r.div < nd && r.place > LAG_LIGA.move && r.place > n[r.div] - LAG_LIGA.move ? -1 : 0}));
+}
