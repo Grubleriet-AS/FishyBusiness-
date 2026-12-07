@@ -213,6 +213,8 @@
     // the quality: with a setting ('auto', 'low', 'mid', 'high') it applies it; returns the level now and the frame rate
     // the player's graphics settings (PGFX, 00-head.js): with an object, the live ones apply at once and all are kept on the device
     gfx(set){ if (set){ Object.assign(PGFX, set, {off:Object.assign({}, PGFX.off, set.off || {})}); try { localStorage.setItem(PGFX_KEY, JSON.stringify(PGFX)); } catch (e){} if (active) resize(); } return JSON.parse(JSON.stringify(PGFX)); },
+    learned(){ const has2 = typeof WebGL2RenderingContext !== 'undefined'; return {down:!!gl && ((has2 && !GL2) || seaLvl > 0 || !!(PS && (PS.lite || PS.basic || PS.mid)) || QM.cap < 3)}; },
+    unlearn(){ for (const k of LEARNED()) try { localStorage.removeItem(k); } catch (e){} try { sessionStorage.removeItem(GL1_SESSION); } catch (e){} },
     quality(v){ if (v){ S.settings.q3d = v; QUAL.bad = QUAL.good = 0; QUAL.cap = 2; qualSet(); } return {lvl:QUAL.lvl, set:S.settings.q3d || 'auto', fps:FPS.v, ultra:UINT}; },
     show, toggle(){ return show(!active); },
     // (steg 139, ui/10f-cloud.js hangWatch: f1 the longest frame was the first drawn since the view was shown; the longest is reset)

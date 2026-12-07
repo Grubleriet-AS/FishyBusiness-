@@ -75,6 +75,7 @@
     ['fft', 'Detaljerte bølger', 'Detailed waves'], ['shore', 'Strand, skjær og småbåthavner', 'Beaches, skerries and marinas'], ['sun', 'Solglitter og skyskygger', 'Sun glitter and cloud shadows']];
   function innstGfx(){
     const g = typeof G3 !== 'undefined' && G3.gfx ? G3.gfx() : {res:1, fps:0, dist:1, shadow:true, off:{}}, now = typeof G3 !== 'undefined' && G3.quality ? G3.quality() : null;
+    const down = typeof G3 !== 'undefined' && G3.learned ? G3.learned().down : false;
     const q3 = S.settings.q3d || 'auto', ql = [['auto', L('Auto', 'Auto')], ['low', L('Lav', 'Low')], ['mid', L('Middels', 'Medium')], ['high', L('Høy', 'High')], ['ultra', L('Ultra', 'Ultra')]];
     const seg = (k, opts, cur) => '<div class="st-seg">' + opts.map(([v, l]) => '<button class="' + (String(cur) === String(v) ? 'on' : '') + '" data-pa="gfx" data-k="' + k + '" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
     const row = (name, note, ctl) => '<div class="st-row"><div class="st-l"><b>' + name + '</b>' + (note ? '<small>' + note + '</small>' : '') + '</div>' + ctl + '</div>';
@@ -93,7 +94,12 @@
       GFX_OFF.map(([k, no, en]) => row(L(no, en), '', '<div class="st-seg"><button class="' + (!P[k] ? 'on' : '') + '" data-pa="gfxOff" data-k="' + k + '" data-v="0">' + L('På', 'On') + '</button><button class="' + (P[k] ? 'on' : '') + '" data-pa="gfxOff" data-k="' + k + '" data-v="1">' + L('Av', 'Off') + '</button></div>')).join('') +
       '<div class="ph-btncol"><button class="ph-btn' + (dirty ? ' p' : ' alt') + '" data-pa="gfxApply"' + (dirty ? '' : ' disabled') + '>' + L('Bruk og start 3D på nytt', 'Apply and restart 3D') + '</button>' +
       (custom ? '<button class="ph-btn alt" data-pa="gfxReset">' + L('Tilbake til standard', 'Back to the defaults') + '</button>' : '') + '</div>' +
-      '<p class="ph-note">' + L('Innstillingene gjelder bare denne enheten.', 'The settings apply to this device only.') + '</p></div>';
+      '<p class="ph-note">' + L('Innstillingene gjelder bare denne enheten.', 'The settings apply to this device only.') + '</p></div>' +
+      '<div class="ph-card st-card"><h4>' + L('Full grafikk', 'Full graphics') + '</h4><p class="ph-note">' +
+      (down ? '<b>' + L('Denne enheten bruker nå enklere grafikk etter en feil i 3D-bildet.', 'This device now uses simpler graphics after a failure in the 3D view.') + '</b> ' : '') +
+      L('Bruk denne om havet ser flatt ut, bølgene mangler eller bildet ser enklere ut enn på andre enheter. Etter en feil i 3D-bildet kan spillet ha valgt enklere grafikk her og blitt der. Knappen laster spillet på nytt med full grafikk; feiler det igjen, går det tilbake av seg selv. Innstillingene og lagringen røres ikke.',
+        'Use this if the sea looks flat, the waves are missing or the picture looks plainer than on other devices. After a failure in the 3D view the game may have picked simpler graphics here and stayed there. The button loads the game again with full graphics; if that fails, it goes back by itself. Your settings and save are not touched.') + '</p>' +
+      '<div class="ph-btncol"><button class="ph-btn' + (down ? ' p' : ' alt') + '" data-pa="gfxRelearn">' + L('Prøv full grafikk igjen', 'Try full graphics again') + '</button></div></div>';
   }
   function innst(){
     const chk = (id, on) => '<input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '>';
