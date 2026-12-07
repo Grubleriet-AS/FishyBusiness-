@@ -262,7 +262,11 @@ function plan2RulesOpenAt(o, H){ for (let k = 1; k <= 31; k++) if (!plan2RulesWh
 // ---- the engine: each minute, on each vessel (05-vessels.js calls it)
 let P2_DEPTH = 0;
 function plan2Step(H){
-  const o = plan2Ops(), b = S.boat; if (!o || !o.on) return;
+  const o = plan2Ops(), b = S.boat;
+  // every vessel's minute (vesselStep): a boat on the halibut pilk in its closed season or without the halibut gear goes back to the fly hooks,
+  // as the catch already counts it (targetF); else the halibut pilk wore and the rules asked for halibut, the chart red everywhere (#327, #291)
+  if (S.target === 'kveite' && (!b.kgear || kveiteClosed(H))) S.target = 'mix';
+  if (!o || !o.on) return;
   if (!o.held && drTook()){ o.held = {t:S.t}; if (o.run) o.run.wait = null; log('Du har tatt over båten. Driftsplanen venter til du gir den tilbake.', 'You have taken the boat over. The plan waits until you give her back.'); }
   if (o.held) return;
   if (b.hove) return;   // lying to in the storm (05-vessels.js lieTo): the plan waits until it eases and she goes on (H2c)
@@ -512,7 +516,7 @@ function plan2Go(o, H, i0){
   }
   autoRestock();
   const tk = plan3Target(o);   // (#340: a plan with its own jig tackle fishes it on every trip; the halibut pilk below only for a plan without)
-  if (tk) S.target = tk; else if (!meAboard() && !S.lic && b.kgear && !kveiteClosed(H)) S.target = 'kveite';
+  if (tk) S.target = tk === 'kveite' && kveiteClosed(H) ? 'mix' : tk; else if (!meAboard() && !S.lic && b.kgear && !kveiteClosed(H)) S.target = 'kveite';
   const here = plan2Here(o);
   if (S.rest && S.rest.w === 'koye' && o.rhythm !== 'watch') restEnd();   // up from the bunk at anchor (ashore the departure ends the rest, depart)
   S.plan = {wps:T.wps, idx:0, speed:BOAT.vmax, full:true, returning:false, depAt:null, ops:true, opsK:T.kind, unsafe:[], noJig:!!T.noJig, p2:{from:i0, to:T.to, start:{x:here.p.x, y:here.p.y, port:here.port}}};
