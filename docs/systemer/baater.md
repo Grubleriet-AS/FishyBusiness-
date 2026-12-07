@@ -23,6 +23,7 @@
   - `vget(v, k)` leser et felt fra en hvilken som helst båt. For båten som er bundet, ligger de levende verdiene i `S`, ikke i fartøyobjektet.
   - `openVesselId()`, `meAboard()` og `access()` (`'lukket'`, `'open'` eller `'none'`) gir reglene i kapittel 9.
   - `onVessel(v, fn)` binder en båt og slår på båtnavn foran loggen. `eachVessel` bruker den.
+  - `vSeen()` (steg 162, 05.12.2026) sier om et ord på skjermen fra simuleringen (en toast eller en lyd) er for båten spilleren følger: utenfor flåteløkka, eller løkka arbeider med båten som var bundet da den begynte (`VFOL`), og ikke mens tiden borte spilles inn (`LANDQ.away`). Før sto `!VTAG` der, men `onVessel` setter `VTAG` for hver båt, også din egen, så toastene om fullt bløggekar, full last, redskap som driver fra båten, makrell uten kvote og torsk over bifangstgrensen i Skagerrak kom aldri (funnet av kontrollen i steg 162).
   - `newVesselObj(type, havn, lic)`, `vesselValue(v)` og `deliverOrder()` (verftet).
 - **Fase 3 la til** (i telefonen, `src/js/ui/05-phone.js`):
   - Appen `rederi` med flåtekort og varsler. `vSummary()` leser én båt mens den er bundet, og `PHONE.alerts()` gir varslene.

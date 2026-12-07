@@ -14,10 +14,30 @@ const RM = {near:0.8, half:0.5};   // a meter turns yellow at 80 %; half the quo
 // over its limits): the share of each species. Apart from sell() so the quay can show it before you land (R4); q is not changed
 // the compensation for landing what is confiscated (Jonas 11.11.2026: «Dette må inn. Jeg vet at fiskere utnytter seg av slikt regelverk
 // bevist, så det er realistisk»): forskrift om inndraging av fangst og bruk av inndregne midlar (FOR-2010-03-12-390) § 3, «Vederlaget
-// skal setjast til 20 % av verdien av meirfangsten eller den ulovlege fangsten», given when the catch «ikkje var tilsikta». The game
-// cannot tell intent, so every confiscation of fish and snow crab gets it (the regulation leaves out king crab over quota and the
-// pelagic species; the game confiscates neither). On the landing note as a row of its own, and in the total
+// skal setjast til 20 % av verdien av meirfangsten eller den ulovlege fangsten», given when the catch «ikkje var tilsikta». Since steg 161
+// (V1 of docs/planer/vederlag-tilsiktet.md) the game tells intent by its own rule: a lot that came aboard when the quota for the species was
+// full and the species was the main one where it was taken is marked (x.ti, 05-vessels.js catchIntent), and gets no compensation; the rest
+// of what is confiscated gets it as before. § 3 third paragraph leaves out the catch over the quota of mackerel, Norwegian spring-spawning
+// herring and king crab, among others (Lovdata, read 27.11.2026): the game confiscates mackerel over the open group's 10 t (makLimit), and
+// that gets no compensation (CONF_NOPAY; before steg 161 it got 20 %). On the landing note as a row of its own, and in the total
 const CONF_PAY = 0.2;
+const CONF_NOPAY = ['makrell', 'sild', 'krabbe'];
+// the part of a species' confiscation that was taken on purpose (steg 161): the marked kilos are the first to be confiscated, valued at
+// what a kilo of the confiscation is worth (the sales organisation takes the same share of every lot, so the kilos are what tells).
+// conf {kg, kr}: what is confiscated of the species; ti {kg}: its marked kilos aboard. Returns {kg, kr}, never more than what is confiscated
+function confTi(conf, ti){
+  if (!conf || !ti || !(conf.kg > 0) || !(ti.kg > 0)) return {kg:0, kr:0};
+  const kg = Math.min(conf.kg, ti.kg);
+  return {kg, kr:(conf.kr || 0) * kg / conf.kg};
+}
+// the compensation for a landing: CONF_PAY of the value confiscated that was not taken on purpose, and none for the species § 3 leaves
+// out (CONF_NOPAY). conf is {sp:{kg, kr}}, ti {sp:{kg}}. Returns {ved, tiKg, tiKr, by:{sp:ved}} (kr unrounded)
+function confPay(conf, ti){
+  let tiKg = 0, tiKr = 0, pay = 0; const by = {};
+  for (const sp in conf){ const c = conf[sp], m = confTi(c, ti && ti[sp]); tiKg += m.kg; tiKr += m.kr;
+    by[sp] = CONF_NOPAY.includes(sp) ? 0 : CONF_PAY * Math.max(0, (c.kr || 0) - m.kr); pay += by[sp]; }
+  return {ved:pay, tiKg, tiKr, by};
+}
 function landConf(H, q, acc){
   const kgOf = sp => S.hold.filter(x => x.sp === sp).reduce((a, x) => a + x.kg, 0), wk = weekOfH(H), ffTot = q.ffW === wk ? q.ffTot : 0, ffCod = q.ffW === wk ? q.ffCod : 0;
   // the fresh-fish allowance counts fish only (assumed: shellfish do not count), and fresh fish only (J-187-2026 § 25: the fresh landings;
@@ -61,7 +81,9 @@ function landConf(H, q, acc){
   { const k = kgOf('makrell'); if (k > 0){ const ok = Math.max(0, makLimit(acc) - (q.makrell || 0)); if (ok < k - 0.01) confBy.makrell = 1 - ok / k; } }
   const bkKg = kgOf('blakveite'), bkOk = bkKg > 0 ? bkAllow(H, bkKg, holdTotal()) : 0;
   if (bkKg > 0 && bkOk < bkKg - 0.01) confBy.blakveite = 1 - bkOk / bkKg;
-  return {saleKg, codKg, confBy, codFF, codQ, codConf, byCod, bkOk, zConf:Z.kg, zBy:Z.by, sConf:SQ.kg, sBy:SQ.by, sOk:SQ.ok};
+  // the kilos of each species aboard that were taken on purpose over the quota (steg 161, x.ti): confiscated without compensation
+  const tiKg = {}; for (const x of S.hold) if (x.ti) tiKg[x.sp] = (tiKg[x.sp] || 0) + x.kg;
+  return {saleKg, codKg, confBy, codFF, codQ, codConf, byCod, bkOk, zConf:Z.kg, zBy:Z.by, sConf:SQ.kg, sBy:SQ.by, sOk:SQ.ok, tiKg};
 }
 
 // what landConf would confiscate more of a species if one more fish of kg went in the hold now (relLive, #341). Asked with the fish in the

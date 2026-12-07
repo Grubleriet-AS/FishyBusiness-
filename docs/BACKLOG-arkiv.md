@@ -2,6 +2,11 @@
 
 Flyttet hit fra `docs/BACKLOG.md` 12.11.2026, så backloggen bare har det som er åpent. Nye «Strøket»-avsnitt skrives øverst her (dato, steg, gren, commit). Les med `grep`; fila leses aldri hel.
 
+## Strøket 05.12.2026 (steg 161, Jonas' økt, gren `ccr-5e1ba2f4-pusvyd`)
+
+- **Vederlaget for inndratt fangst lønnet seg mer enn lovlig fiske** (funnet 27.11.2026, steg 154). Rettet med V1 av `docs/planer/vederlag-tilsiktet.md`: fangst over kvoten som var tilsiktet (kvoten full og arten minst 50 % av fisken der redskapet ble satt eller juksa gikk), inndras uten vederlag, også på driftsplan; bare det som ikke var tilsiktet, gir 20 %. Makrell over kvoten gir ikke vederlag lenger (§ 3 tredje ledd). Står i «Vederlaget bare for det som ikke var tilsiktet» i `docs/systemer/kvoter-og-regler.md`. Varslene i klartekst før fangsten er V2 (steg 162), målingen i admin V3 (steg 163). Opprinnelig punkt:
+  **Vederlaget for inndratt fangst lønner seg mer enn lovlig fiske (funnet 27.11.2026, steg 154; `CONF_PAY` i `core/03l-room.js`, `sell` i `ui/08-actions.js`, `fine:0`).** Spillet betaler 20 % av verdien av alt som inndras, uten tak og uten bot. Én konto fisket med en 21-meter uten hjemmel og fikk 5,38 mill. kr i vederlag for 26,9 mill. kr inndratt på de siste 60 sluttsedlene (250 tonn inndratt på båten i år; serverens landinger viser rundt 618 av 748 tonn levert til under halv pris). Flere har det i mindre skala (15 til 59 tonn). Det er ikke juks i lagringen, men en strategi reglene tillater. Jonas valgte anbefalingen på V-A, V-B og V-C 29.11.2026. **Åpent fordi:** annen økt: stegene 161 til 163 i køen bygger planen `docs/planer/vederlag-tilsiktet.md` (27.11.2026). § 3 i forskriften er lest i Lovdata (vederlag bare når merfangsten «ikkje var tilsikta»); regelen som foreslås, leser kvoten og artsblandingen ekkoloddet måler på stedet, etter Jonas' spørsmål samme dag. Lukkes av fasene V1 til V3.
+
 ## Strøket 30.11.2026 (steg 159, Jonas' økt, gren `ccr-a5594d95-86ut9u`, 90df40e)
 
 - **En falsk landing telte i prisene på mottakene også fra en merket konto** (`world_get`, `mkt`; kjent fra HS5). Jonas 29.11.2026: «Merkede kontoer ute av prisene». Med bryteren på teller ikke en merket kontos landinger i prisene, og ikke fangsten i cellene; sluppet 30.11.2026.
