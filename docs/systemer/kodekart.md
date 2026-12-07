@@ -783,30 +783,30 @@ The fish on the fishing grounds as the good spots stand in the sea (Ø14 F2 of d
   - 60 `seaIceShut(p, H, V)`
   - 62 `seaIceOnLeg(a, b, H, V)`
 
-## `src/js/core/03i-kvotemarked.js` (171 linjer)
+## `src/js/core/03i-kvotemarked.js` (176 linjer)
 
 Kvotemarkedet, the core (KM1 of docs/planer/kvotemarkedet.md; Jonas 07.11.2026: V1 A, V2 A, V3 A, V4 B, V5 A)
 
 - **1** Kvotemarkedet, the core (KM1 of docs/planer/kvotemarkedet.md; Jonas 07.11.2026: V1 A, V2 A, V3 A, V4 B, V5 A)
-  - 36 `kmKf(item)`
-  - 38 `kmCod(item, H)`
-  - 42 `kmTakst(item, H)`
-- **54** the free right (V2 A, § 7): a right in the company without a boat, at most two game years, then back to the register
-  - 58 `kmFree(H)`
-  - 69 `kmFreeAdd(item, H)`
-- **72** why it cannot be put out (a word), or null. src = {v, kind:'right'|'struct'|'two', i} for a boat's, {free:i} for a free right
-  - 76 `kmWhy(src, H)`
-- **90** the good as it travels (to the server and the buyer): nothing about who. A right takes its structure quotas and this year's catch on
-  - 93 `kmPack(src, H)`
-  - 102 `kmShare(u, l, s)`
-- **103** the seller's side: the right or the structure quota leaves the boat (or the free right the company). The boat stays in the company
-  - 105 `kmOut(src, H)`
-- **118** the buyer's side. to = {v, how}: put (the right on a boat without one: she joins the closed group), struct (structured onto a boat
-  - 122 `kmApply(item, to, H)`
-  - 151 `kmStructWhy(l, item)`
-  - 158 `kmLenWhy(item, len)`
-- **159** why the buyer cannot take it (a word), or null. to = {v, how}; kr0 what the bid binds:
-  - 162 `kmBuyWhy(item, to, kr0)`
+  - 41 `kmKf(item)`
+  - 43 `kmCod(item, H)`
+  - 47 `kmTakst(item, H)`
+- **59** the free right (V2 A, § 7): a right in the company without a boat, at most two game years, then back to the register
+  - 63 `kmFree(H)`
+  - 74 `kmFreeAdd(item, H)`
+- **77** why it cannot be put out (a word), or null. src = {v, kind:'right'|'struct'|'two', i} for a boat's, {free:i} for a free right
+  - 81 `kmWhy(src, H)`
+- **95** the good as it travels (to the server and the buyer): nothing about who. A right takes its structure quotas and this year's catch on
+  - 98 `kmPack(src, H)`
+  - 107 `kmShare(u, l, s)`
+- **108** the seller's side: the right or the structure quota leaves the boat (or the free right the company). The boat stays in the company
+  - 110 `kmOut(src, H)`
+- **123** the buyer's side. to = {v, how}: put (the right on a boat without one: she joins the closed group), struct (structured onto a boat
+  - 127 `kmApply(item, to, H)`
+  - 156 `kmStructWhy(l, item)`
+  - 163 `kmLenWhy(item, len)`
+- **164** why the buyer cannot take it (a word), or null. to = {v, how}; kr0 what the bid binds:
+  - 167 `kmBuyWhy(item, to, kr0)`
 
 ## `src/js/core/03k-hav-fft.js` (153 linjer)
 
@@ -3338,27 +3338,27 @@ the Kvote app: your quotas, the open group's season, the stocks, and the market 
   - 124 `kvStock(H)`
   - 142 `kvReg(H)`
 
-## `src/js/ui/phone/04b-kvotemarked.js` (217 linjer)
+## `src/js/ui/phone/04b-kvotemarked.js` (231 linjer)
 
 Kvotemarkedet: Kvote → Marked (KM3 of docs/planer/kvotemarkedet.md; Jonas 07.11.2026 V1 A–V5 A, valg 15 A 10.11.2026)
 
 - **1** Kvotemarkedet: Kvote → Marked (KM3 of docs/planer/kvotemarkedet.md; Jonas 07.11.2026 V1 A–V5 A, valg 15 A 10.11.2026)
-  - 29 `kxQ(it, H)`
-  - 32 `kxCommon(H)`
-  - 39 `kxCard(Q)`
-  - 49 `kxBoats(it)`
-  - 53 `kxChoice(key, it, pa)`
-  - 64 `kxFacts(it, H)`
-  - 73 `kxSheet(Q)`
-  - 95 `kxForm(src)`
-  - 116 `kxOwn(src, H)`
-  - 125 `kxMine(H)`
-  - 145 `kxWishCard()`
-  - 155 `kxList(kind)`
-  - 163 `kxSold(H)`
-  - 169 `kvMkt(H)`
-  - 180 `kxBoatRow(v)`
-  - 187 `kmAct(a, d)`
+  - 33 `kxQ(it, H)`
+  - 36 `kxCommon(H)`
+  - 43 `kxCard(Q)`
+  - 54 `kxBoats(it)`
+  - 58 `kxChoice(key, it, pa)`
+  - 69 `kxFacts(it, H)`
+  - 78 `kxSheet(Q)`
+  - 101 `kxForm(src)`
+  - 128 `kxOwn(src, H)`
+  - 137 `kxMine(H)`
+  - 157 `kxWishCard()`
+  - 167 `kxList(kind)`
+  - 175 `kxSold(H)`
+  - 181 `kvMkt(H)`
+  - 192 `kxBoatRow(v)`
+  - 199 `kmAct(a, d)`
 
 ## `src/js/ui/phone/05-rigg-innst-admin.js` (164 linjer)
 
@@ -3391,12 +3391,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2040 linjer)
+## `src/js/ui/phone/07-patch.js` (2042 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2028 `patch()`
+  - 2030 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -4272,7 +4272,7 @@ Kystmegleren and the cloud (B1–B8 in docs/planer/etter-tonys-test.md, supabase
 
 - **1** Kystmegleren and the cloud (B1–B8 in docs/planer/etter-tonys-test.md, supabase/migrations/20261107140000_broker.sql)
 
-## `src/js/ui/10t-kvotemarked.js` (147 linjer)
+## `src/js/ui/10t-kvotemarked.js` (165 linjer)
 
 Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is KM2, supabase/migrations/20261108230000_kvotemarked.sql)
 

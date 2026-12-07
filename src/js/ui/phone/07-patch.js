@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['laghjemmel-071226', '07.12.2026', 'Hjemler til laget først', 'Rights to the club first', [
+       ['Legger du ut en hjemmel i Kvotemarkedet, kan du la medlemmene i fiskarlaget ditt få se den og by et døgn før alle andre. Etterpå går den ut til alle, og tiden du valgte, løper fra da.', 'When you put a right out in the quota market, you can let the members of your fishing club see it and bid for a day before everyone else. Then it goes out to everyone, and the time you chose runs from then.']]],
     ['grafikk-071226', '07.12.2026', 'Full grafikk igjen', 'Full graphics again', [
        ['Har 3D-bildet feilet én gang på en enhet, kunne spillet bli stående på enklere grafikk med flatere hav for godt. Nå prøver det full grafikk igjen, og flere PC-er og telefoner får de detaljerte bølgene tilbake.', 'If the 3D view failed once on a device, the game could stay on simpler graphics with a flatter sea for good. Now it tries full graphics again, and more PCs and phones get the detailed waves back.'],
        ['Ny knapp i Innstillinger → Grafikk: «Prøv full grafikk igjen». Bruk den om havet ser flatt ut eller bildet ser enklere ut enn på andre enheter.', 'A new button in Settings → Graphics: «Try full graphics again». Use it if the sea looks flat or the picture looks plainer than on other devices.']]],

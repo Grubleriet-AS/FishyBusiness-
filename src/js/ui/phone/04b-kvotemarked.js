@@ -27,8 +27,8 @@
   const kxNow = Q => Q.top != null ? Q.top : Q.start;
   // «laget først» (FL4b part C): a listing in its day with the seller's lag (the server sends it only to the lag): the line that says so
   const kxLag = Q => kmLagLeft(Q, Date.now() + MBC._st.skew) > 0;
-  const kxLagLine = Q => !kxLag(Q) ? '' : Q.mine ? L('Bare laget ditt ser den ennå. Ute til alle om ', 'Only your lag sees it yet. Out to everyone in ') + mbLeftTxt(MBC.left(Q.lag_until)) + '.'
-    : L('Til laget ditt først. Ute til alle om ', 'To your lag first. Out to everyone in ') + mbLeftTxt(MBC.left(Q.lag_until)) + '.';
+  const kxLagLine = Q => !kxLag(Q) ? '' : Q.mine ? L('Bare laget ditt ser den ennå. Ute til alle om ', 'Only your club sees it yet. Out to everyone in ') + mbLeftTxt(MBC.left(Q.lag_until)) + '.'
+    : L('Til laget ditt først. Ute til alle om ', 'To your club first. Out to everyone in ') + mbLeftTxt(MBC.left(Q.lag_until)) + '.';
   // the year's quota on a good: cod by its factors (kmCod), haddock and saithe the guaranteed part in the same proportion (licQ's)
   function kxQ(it, H){ const R = HJ[it.id], Y = yearQuota(yearH(H)), m = kmKf(it) / R.kf; return {torsk:kmCod(it, H), hyse:R.hyse[0] * Y.fh * m * 1000, sei:R.sei[0] * Y.fs * m * 1000}; }
   const kxUsed = (it, H) => it.used && it.y === yearH(H) ? it.used : {torsk:0, hyse:0, sei:0};
@@ -110,7 +110,7 @@
     // «laget først»: only a right, and only for a member of a fiskarlag (alone in the lag: the choice is grey and says why)
     if (it.kind === 'right' && typeof LAG2 !== 'undefined' && LAG2.inLag()){ const lw = KMC.lagWhy(it), on = !lw && !!sub.kmlag, nm = mgEsc((LAG2.mine() || {}).name || '');
       h.push('<div class="vsec kx-lagsec"><h5>' + L('Hvem får se den først', 'Who sees it first') + '</h5><div class="net-shops"><button class="chip-b' + (on ? '' : ' on') + '" data-pa="kmlag" data-on="0">' + L('Alle med en gang', 'Everyone at once') + '</button>' +
-        '<button class="chip-b' + (on ? ' on' : '') + '" data-pa="kmlag" data-on="1"' + (lw ? ' disabled data-why="' + mgEsc(KMC.why(lw)) + '"' : '') + '>' + L('Laget først, et døgn', 'The lag first, one day') + '</button></div><p class="ph-note">' +
+        '<button class="chip-b' + (on ? ' on' : '') + '" data-pa="kmlag" data-on="1"' + (lw ? ' disabled data-why="' + mgEsc(KMC.why(lw)) + '"' : '') + '>' + L('Laget først, et døgn', 'The club first, one day') + '</button></div><p class="ph-note">' +
         (lw ? KMC.why(lw) : on ? L('Bare medlemmene i ' + nm + ' ser den og kan by det første døgnet. Etterpå går den ut til alle, og tiden du valgte over, løper fra da: ' + mbHrs(hrs) + ' til.', 'Only the members of ' + nm + ' see it and can bid for the first day. Then it goes out to everyone, and the time you chose above runs from then: ' + mbHrs(hrs) + ' more.')
           : L('Du kan la medlemmene i ' + nm + ' få se den og by et døgn før alle andre.', 'You can let the members of ' + nm + ' see it and bid a day before everyone else.')) + '</p></div>'); }
     h.push('<p class="ph-note">' + (src.v ? L(nb + ' ligger til kai til salget er over, så det som er landet på ' + (it.kind === 'struct' ? 'kvoten' : 'hjemmelen') + ', står fast. ', 'The ' + nb + ' lies at the quay until the sale is over, so what is landed on the ' + (it.kind === 'struct' ? 'quota' : 'right') + ' stands. ') : '') +
@@ -207,7 +207,7 @@
       const st = Math.round(+(document.getElementById('kmStart') || {}).value || 0), bv = (document.getElementById('kmBuy') || {}).value, bn = bv === '' || bv == null || +bv <= 0 ? null : Math.round(+bv), hrs = MB.hours.includes(+sub.mbhrs) ? +sub.mbhrs : 24;
       const lagF = !!sub.kmlag && !KMC.lagWhy(kmPack(src));
       kxMsg.put = L('Sender …', 'Sending …');
-      KMC.put(src, st, bn, hrs, lagF).then(r => { if (r && r.ok){ delete kxMsg.put; kxPut = null; sub.kmlag = false; sub.kmtab = 'dine'; toast(lagF ? L('Lagt ut til laget først.', 'Put out to the lag first.') : L('Lagt ut i Kvotemarkedet.', 'Put out in the quota market.')); } else kxMsg.put = kxWhy(r && r.err, r); MBC.redraw(); });
+      KMC.put(src, st, bn, hrs, lagF).then(r => { if (r && r.ok){ delete kxMsg.put; kxPut = null; sub.kmlag = false; sub.kmtab = 'dine'; toast(lagF ? L('Lagt ut til laget først.', 'Put out to the club first.') : L('Lagt ut i Kvotemarkedet.', 'Put out in the quota market.')); } else kxMsg.put = kxWhy(r && r.err, r); MBC.redraw(); });
       return true; }
     if (a === 'kmquick'){ const src = kmSrcOf(d.k), it = src && kmPack(src); if (!it) return true; const w = KMC.quickWhy(src); if (w){ toast(kxWhy(w)); return true; }
       if (!confirm(L('Selge hjemmelen ' + it.hl + ' til registeret for ' + kr(kmQuick(it)) + ' (90 % av taksten)?' + (src.v ? ' Båten blir i rederiet uten hjemmel.' : ''), 'Sell the ' + it.hl + ' right to the register for ' + kr(kmQuick(it)) + ' (90 % of the valuation)?' + (src.v ? ' The boat stays in the company without a right.' : '')) + (debt() > 0 ? ' ' + L('Pengene går til kontoen, og lånet står som før.', 'The money goes to the account, and the loan stays as it is.') : ''))) return true;

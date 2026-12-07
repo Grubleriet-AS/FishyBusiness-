@@ -30,8 +30,8 @@ var KMC = (() => {
     if (/^low /.test(w)) return L('Budet må være minst ' + kr(+w.slice(4)) + '.', 'The bid must be at least ' + kr(+w.slice(4)) + '.');
     return ({'bad ref':L('Varen kan ikke legges ut.', 'The good cannot be put out.'), 'bad item':L('Varen kan ikke legges ut slik den er.', 'The good cannot be put out as it is.'),
       short:L('Strukturkvoten har under ett år igjen.', 'The structure quota has under a year left.'),
-      'no lag':L('Du må være i et fiskarlag med minst ett annet medlem for å tilby laget først.', 'You must be in a fiskarlag with at least one other member to offer the lag first.'),
-      'lag kind':L('Bare en hjemmel kan tilbys laget først.', 'Only a right can be offered to the lag first.'), 'bad value':L('Taksten stemmer ikke med registeret på land. Prøv igjen senere.', 'The valuation does not match the register ashore. Try again later.'),
+      'no lag':L('Du må være i et fiskarlag med minst ett annet medlem for å tilby laget først.', 'You must be in a fishing club with at least one other member to offer the club first.'),
+      'lag kind':L('Bare en hjemmel kan tilbys laget først.', 'Only a right can be offered to the club first.'), 'bad value':L('Taksten stemmer ikke med registeret på land. Prøv igjen senere.', 'The valuation does not match the register ashore. Try again later.'),
       'bad hours':L('Velg hvor lenge den skal ligge ute.', 'Choose how long it is to be out.'), listed:L('Den ligger alt ute, eller båten gjør det.', 'It is out already, or the boat is.'),
       'too many':L('For mange på kort tid, eller tre oppføringer ute alt.', 'Too many in a short time, or three listings out already.'), guest:L('Registrer deg for å handle i Kvotemarkedet.', 'Register to trade in the quota market.'),
       'not signed in':L('Logg inn for å handle i Kvotemarkedet.', 'Sign in to trade in the quota market.'), gone:L('Salget er over.', 'The sale is over.'), own:L('Det er din egen oppføring.', 'That is your own listing.'),
@@ -94,12 +94,12 @@ var KMC = (() => {
       save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true);
       const nm = (it.kind === 'struct' ? 'Strukturkvoten ' : 'Hjemmelen ') + it.hl, en = (it.kind === 'struct' ? 'The structure quota of ' : 'The right of ') + it.hl;
       log(nm + ' er lagt ut i Kvotemarkedet fra ' + kr(start) + (buynow ? ', «Kjøp nå» ' + kr(buynow) : '') + (lagFirst ? ', til laget først i et døgn' : '') + '.' + (src.v ? ' «' + vget(src.v, 'boatName') + '» ligger til kai til salget er over.' : ''),
-        en + ' is put out in the quota market from ' + kr(start) + (buynow ? ', buy now ' + kr(buynow) : '') + (lagFirst ? ', to the lag first for a day' : '') + '.' + (src.v ? ' The «' + vget(src.v, 'boatName') + '» lies at the quay until the sale is over.' : ''));
+        en + ' is put out in the quota market from ' + kr(start) + (buynow ? ', buy now ' + kr(buynow) : '') + (lagFirst ? ', to the club first for a day' : '') + '.' + (src.v ? ' The «' + vget(src.v, 'boatName') + '» lies at the quay until the sale is over.' : ''));
       if (typeof cloudEv === 'function') cloudEv('km_put', {kind:it.kind, id:it.id, hours, pc:Math.round(start / value * 100), bn:buynow ? Math.round(buynow / value * 100) : 0, lag:lagFirst ? 1 : 0});
       load(true); return {ok:true};
     } catch (e){ kmUnlock(key, null);
       // (a server without km_put2 has the market, but not «laget først»: the market stays on)
-      if (/ 404$/.test(String(e && e.message))){ if (lagFirst) return {err:'srv', text:L('«Laget først» er ikke åpnet ennå. Legg den ut til alle, eller prøv igjen senere.', '«The lag first» is not open yet. Put it out to everyone, or try again later.')}; st.off = true; }
+      if (/ 404$/.test(String(e && e.message))){ if (lagFirst) return {err:'srv', text:L('«Laget først» er ikke åpnet ennå. Legg den ut til alle, eller prøv igjen senere.', '«The club first» is not open yet. Put it out to everyone, or try again later.')}; st.off = true; }
       return {err:'srv', text:why(e)}; }
   }
   // the choice of boat kept with the bid, so the settlement knows where the good goes
