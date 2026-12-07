@@ -7725,3 +7725,18 @@
 2026-12-07 10:37	ccr-c34167f7-n3rigm	fa13799+	friendtest	OK	8	lite	samtidig	
 2026-12-07 10:37	ccr-c34167f7-n3rigm	fa13799+	lagtest	OK	10	lite	samtidig	
 2026-12-07 10:37	ccr-c34167f7-n3rigm	fa13799+	seasontest	OK	7	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	9d37aa8	admintest	OK	18	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	9d37aa8	maptest	OK	20	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	9d37aa8	hailtest	OK	8	lite	samtidig	
+2026-12-07 10:39	ccr-c34167f7-n3rigm	9d37aa8	csptest	OK	92	lite	samtidig	
+2026-12-07 10:39	ccr-c34167f7-n3rigm	9d37aa8	sharetest	OK	7	lite	samtidig	
+2026-12-07 10:39	ccr-c34167f7-n3rigm	9d37aa8	profiltest	OK	44	lite	samtidig	
+2026-12-07 10:39	ccr-c34167f7-n3rigm	9d37aa8	trip2	OK	12	lite	samtidig	
+2026-12-07 10:41	ccr-c34167f7-n3rigm	9d37aa8	sqltest	FEIL	162	lite	samtidig	FEIL HS5b: a summary from a game not yet updated marks nothing, and the next that can be read stands against the last that could {'jOld': ['old'], 'j': ['old', 
+2026-12-07 10:41	ccr-c34167f7-n3rigm	9d37aa8	lag2test	FEIL	21	lite	samtidig	FEIL the AIS card of a player's boat has her lag's name, and the formann invites the one without a lag; every button on the card is 48 px, and the card stays on
+2026-12-07 10:42	ccr-c34167f7-n3rigm	9d37aa8	pubtest	OK	61	3d	alene	
+2026-12-07 10:43	ccr-c34167f7-n3rigm	9d37aa8	lag2test	OK	21	lite	samtidig	
+2026-12-07 10:43	ccr-c34167f7-n3rigm	9d37aa8	maptest	OK	19	lite	samtidig	
+2026-12-07 10:43	ccr-c34167f7-n3rigm	9d37aa8	hailtest	OK	7	lite	samtidig	
+2026-12-07 10:43	ccr-c34167f7-n3rigm	9d37aa8	friendtest	OK	8	lite	samtidig	
+2026-12-07 10:43	ccr-c34167f7-n3rigm	9d37aa8	profiltest	OK	44	lite	samtidig	
