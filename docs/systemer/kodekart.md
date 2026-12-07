@@ -1328,7 +1328,7 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 431 `p2Kits()`
   - 432 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (640 linjer)
+## `src/js/core/06h-plan2-engine.js` (659 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1347,43 +1347,45 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 112 `plan2Wait(o, k, no, en, until, open)`
   - 118 `plan2Stop(o, k, no, en, fix)`
   - 128 `plan2Pause(o)`
-  - 137 `plan2Start(o)`
-  - 142 `plan2Resume(o)`
-  - 144 `plan2CrewWhy(o, work)`
-  - 157 `plan2Wx()`
-  - 162 `plan2WxAhead(o, H, dur, pts, L)`
-  - 171 `plan2WxWait(o, wx, H)`
-  - 178 `plan2WxFirstOk(o, H, dur, pts)`
-- **179** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
-  - 182 `plan2Shelter(W, hsOver)`
-  - 209 `plan2WxHome(o, H, wx)`
-  - 225 `plan2Cut(o, why)`
-  - 237 `plan2RulesWhy(o, H, placesOnly)`
-  - 244 `plan2RulesOpenAt(o, H)`
-- **245** the engine: each minute, on each vessel (05-vessels.js calls it)
-  - 247 `plan2Step(H)`
-  - 263 `plan2Decide(o, H)`
-  - 294 `plan2MeRest(o, H)`
-  - 306 `plan2SkipGiven()`
-  - 316 `p2DayEnd(d)`
-  - 318 `plan2Boundary(o, H)`
-  - 337 `plan2Spent(o, H)`
-  - 346 `plan2NewDay(o, H)`
-  - 363 `plan2CostDay(o, r)`
-  - 366 `plan2Caught(o, tr)`
-  - 367 `plan2StatDay(o, d)`
-- **368** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 369 `plan2Trip(o, D, i0)`
-  - 458 `plan2JobsHold()`
-  - 460 `plan2Go(o, H, i0)`
-  - 510 `plan2Sea(o, H)`
-  - 559 `plan2WorkStop(o, H, W, hs)`
-  - 570 `plan2WorkWait(o, H, wx, pts, port)`
-  - 581 `plan2Landed(pid, k)`
-  - 590 `plan2Report(pid, kg, total, landed)`
-  - 602 `plan2Bait(o, s)`
-  - 620 `plan2Egn(o, s)`
-  - 627 `plan2WatchTick(H)`
+  - 138 `plan2Delete(o)`
+  - 141 `plan2Start(o)`
+  - 152 `plan2HandJig()`
+  - 153 `plan2Resume(o)`
+  - 161 `plan2CrewWhy(o, work)`
+  - 174 `plan2Wx()`
+  - 179 `plan2WxAhead(o, H, dur, pts, L)`
+  - 188 `plan2WxWait(o, wx, H)`
+  - 195 `plan2WxFirstOk(o, H, dur, pts)`
+- **196** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
+  - 199 `plan2Shelter(W, hsOver)`
+  - 226 `plan2WxHome(o, H, wx)`
+  - 242 `plan2Cut(o, why)`
+  - 254 `plan2RulesWhy(o, H, placesOnly)`
+  - 261 `plan2RulesOpenAt(o, H)`
+- **262** the engine: each minute, on each vessel (05-vessels.js calls it)
+  - 264 `plan2Step(H)`
+  - 280 `plan2Decide(o, H)`
+  - 311 `plan2MeRest(o, H)`
+  - 323 `plan2SkipGiven()`
+  - 333 `p2DayEnd(d)`
+  - 335 `plan2Boundary(o, H)`
+  - 354 `plan2Spent(o, H)`
+  - 363 `plan2NewDay(o, H)`
+  - 380 `plan2CostDay(o, r)`
+  - 383 `plan2Caught(o, tr)`
+  - 384 `plan2StatDay(o, d)`
+- **385** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 386 `plan2Trip(o, D, i0)`
+  - 475 `plan2JobsHold()`
+  - 477 `plan2Go(o, H, i0)`
+  - 529 `plan2Sea(o, H)`
+  - 578 `plan2WorkStop(o, H, W, hs)`
+  - 589 `plan2WorkWait(o, H, wx, pts, port)`
+  - 600 `plan2Landed(pid, k)`
+  - 609 `plan2Report(pid, kg, total, landed)`
+  - 621 `plan2Bait(o, s)`
+  - 639 `plan2Egn(o, s)`
+  - 646 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -1400,51 +1402,51 @@ Driftsplan 2 for the snow crab vessel (H3c of docs/planer/havsteget-h3-snokrabbe
   - 204 `p2SnoText(o, s, pl, kl, at)`
   - 216 `p2SnoCheck(o, st, ER, Wn)`
 
-## `src/js/core/06k-plan3.js` (434 linjer)
+## `src/js/core/06k-plan3.js` (436 linjer)
 
 Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-3.md). Part 1 (DP3-1): the model and «find the plan».
 
 - **1** Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-3.md). Part 1 (DP3-1): the model and «find the plan».
   - 28 `plan3GearKey(rig)`
   - 42 `plan3Gear()`
-  - 55 `plan3New(ring, rig, pick)`
-- **62** the ring's water: points on a grid inside it where the gear can stand (sea, deep enough and not too deep, open by the rules).
-  - 64 `plan3Spots(o)`
-  - 80 `plan3Split(o)`
-  - 93 `plan3Places(o, spots)`
-- **101** the home: the place by the ring the crew sleep well at, and you when you are aboard, the nearest of them; a rorbu's night counts a
-  - 103 `plan3HomeScore(c)`
-  - 104 `plan3Home(o)`
-  - 120 `plan3Rhythm(o)`
-  - 129 `plan3Wx()`
-  - 137 `plan3Roles()`
-  - 146 `plan3RingWhy(o, spots)`
-- **152** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
-  - 154 `plan3Derive(o, spots)`
-  - 174 `plan3Tackle(o)`
-  - 183 `plan3Target(o)`
-  - 184 `plan3Apply(o)`
-  - 192 `plan3Make(o, cb)`
-- **201** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
-  - 205 `plan3Retire(o)`
-- **230** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
-  - 240 `plan3Tier()`
-  - 244 `plan3Reader()`
-  - 256 `plan3Take(o, H)`
-  - 266 `plan3Truth(p, H, take, den)`
-  - 270 `plan3See(p, H, tier, take, den, ahead, mak)`
-  - 276 `plan3Clean(a, b)`
-  - 287 `plan3SokPrep(o, spots)`
-  - 324 `plan3SokEnd0(o, tier)`
-  - 327 `plan3SnoFits(o, q, at)`
-  - 333 `plan3StrKm(o, q)`
-  - 341 `plan3Heads(o, q, at)`
-  - 353 `plan3Lay(o, q, at, segs, hs)`
-  - 360 `plan3SokEst(o)`
-  - 367 `plan3SokNeed(o, st)`
-  - 382 `plan3Search(o, ids, H, opt)`
-  - 408 `plan3SokEnd(o, tr, H)`
-  - 420 `plan3HaulWatch(o, H)`
+  - 57 `plan3New(ring, rig, pick)`
+- **64** the ring's water: points on a grid inside it where the gear can stand (sea, deep enough and not too deep, open by the rules).
+  - 66 `plan3Spots(o)`
+  - 82 `plan3Split(o)`
+  - 95 `plan3Places(o, spots)`
+- **103** the home: the place by the ring the crew sleep well at, and you when you are aboard, the nearest of them; a rorbu's night counts a
+  - 105 `plan3HomeScore(c)`
+  - 106 `plan3Home(o)`
+  - 122 `plan3Rhythm(o)`
+  - 131 `plan3Wx()`
+  - 139 `plan3Roles()`
+  - 148 `plan3RingWhy(o, spots)`
+- **154** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
+  - 156 `plan3Derive(o, spots)`
+  - 176 `plan3Tackle(o)`
+  - 185 `plan3Target(o)`
+  - 186 `plan3Apply(o)`
+  - 194 `plan3Make(o, cb)`
+- **203** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
+  - 207 `plan3Retire(o)`
+- **232** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
+  - 242 `plan3Tier()`
+  - 246 `plan3Reader()`
+  - 258 `plan3Take(o, H)`
+  - 268 `plan3Truth(p, H, take, den)`
+  - 272 `plan3See(p, H, tier, take, den, ahead, mak)`
+  - 278 `plan3Clean(a, b)`
+  - 289 `plan3SokPrep(o, spots)`
+  - 326 `plan3SokEnd0(o, tier)`
+  - 329 `plan3SnoFits(o, q, at)`
+  - 335 `plan3StrKm(o, q)`
+  - 343 `plan3Heads(o, q, at)`
+  - 355 `plan3Lay(o, q, at, segs, hs)`
+  - 362 `plan3SokEst(o)`
+  - 369 `plan3SokNeed(o, st)`
+  - 384 `plan3Search(o, ids, H, opt)`
+  - 410 `plan3SokEnd(o, tr, H)`
+  - 422 `plan3HaulWatch(o, H)`
 
 ## `src/js/core/06j-hopp.js` (159 linjer)
 
@@ -3358,12 +3360,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (1993 linjer)
+## `src/js/ui/phone/07-patch.js` (1996 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1981 `patch()`
+  - 1984 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3539,17 +3541,17 @@ the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dek
   - 134 `lagCardHtml()`
   - 148 `energyUi()`
 
-## `src/js/ui/05d-plan2.js` (272 linjer)
+## `src/js/ui/05d-plan2.js` (278 linjer)
 
 The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
 
 - **1** The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
 - **27** Nå: the step she is on and when it ends, what she waits for and until when, or why she stopped
-- **55** the day: today's as the engine follows it (with «← nå»), or the next as planDay reckons it from the answers
-- **84** Driftsplan 3 (DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): two choices, Sted and Redskap (Jonas 16.11.2026: «Spilleren [får]
-- **156** the top: Start or Pause, Nå, and the button that fixes a stop
-- **174** the statistics (R9): today, the last seven days, and all
-- **191** the page
+- **58** the day: today's as the engine follows it (with «← nå»), or the next as planDay reckons it from the answers
+- **87** Driftsplan 3 (DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): two choices, Sted and Redskap (Jonas 16.11.2026: «Spilleren [får]
+- **159** the top: Start or Pause, Nå, and the button that fixes a stop
+- **177** the statistics (R9): today, the last seven days, and all
+- **194** the page
 
 ## `src/js/ui/05e-merker.js` (86 linjer)
 
@@ -4173,7 +4175,7 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 400 `rtTurn(B)`
   - 434 `worldStart()`
 
-## `src/js/ui/10i-shop.js` (508 linjer)
+## `src/js/ui/10i-shop.js` (526 linjer)
 
 THE SHOP (05.10.2026; supabase/migrations/20261006040000_shop.sql, supabase/functions/shop-checkout and stripe-webhook)
 
@@ -4183,27 +4185,29 @@ THE SHOP (05.10.2026; supabase/migrations/20261006040000_shop.sql, supabase/func
   - 52 `shopLabel(nok)`
   - 57 `shopWhat(k, g)`
   - 72 `payBuy(k, give, extra)`
-  - 80 `shopFine()`
-  - 83 `shopGo(k, extra)`
-  - 102 `shopYard()`
-  - 106 `shopGive(g, srv)`
-  - 128 `shopThanks(rc)`
-  - 166 `shopBack(list)`
-  - 196 `haillProbe()`
-  - 204 `haillTell(now)`
-  - 210 `haillTell1()`
-- **232** HS4: the server is the truth
-  - 236 `srvOnly()`
-  - 239 `pubAsk()`
-  - 246 `achHaillAsk()`
-  - 251 `yardUsed()`
-  - 261 `srvImport(st)`
-  - 274 `shopClaim4()`
-  - 290 `srvApply(st)`
-  - 380 `shopWords(gifts, thanks, refs)`
-  - 390 `shopClaim()`
-  - 450 `shopVerify(sid)`
-  - 462 `shopStart()`
+  - 85 `shopPayKind(ua, touch)`
+  - 91 `shopPayWay()`
+  - 96 `shopFine()`
+  - 99 `shopGo(k, extra)`
+  - 120 `shopYard()`
+  - 124 `shopGive(g, srv)`
+  - 146 `shopThanks(rc)`
+  - 184 `shopBack(list)`
+  - 214 `haillProbe()`
+  - 222 `haillTell(now)`
+  - 228 `haillTell1()`
+- **250** HS4: the server is the truth
+  - 254 `srvOnly()`
+  - 257 `pubAsk()`
+  - 264 `achHaillAsk()`
+  - 269 `yardUsed()`
+  - 279 `srvImport(st)`
+  - 292 `shopClaim4()`
+  - 308 `srvApply(st)`
+  - 398 `shopWords(gifts, thanks, refs)`
+  - 408 `shopClaim()`
+  - 468 `shopVerify(sid)`
+  - 480 `shopStart()`
 
 ## `src/js/ui/10j-paint.js` (274 linjer)
 
