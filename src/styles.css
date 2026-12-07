@@ -116,6 +116,10 @@ body.vplot #gps::after{display:none}
 #dockFan .dk-b.sm{width:84px;font-size:11.5px} #dockFan .dk-b.sm .dk-l{max-width:84px}
 #dockFan .dk-b.wide{width:auto;min-width:66px;max-width:124px} #dockFan .dk-b.wide .dk-l{max-width:124px;white-space:normal;text-align:center}
 .dk-card{display:flex;flex-direction:column;gap:8px;min-width:200px;color:#fff;font:600 13px var(--sans)}
+.dk-ti,.ti-box{margin:0;max-width:300px;padding:7px 10px;border-radius:9px;background:#3a1512;border:1px solid #c0503f;color:#ffd9d2;font:600 13px/1.35 var(--sans)}
+.ti-box{max-width:none;margin:6px 0}
+/* steg 162 (Gemini 05.12.2026: no sign to know it without reading two lines): the warning sign before every warning of it */
+#heatBox .hb-ti::before,.dk-ti::before,.ti-box::before{content:'⚠ '}
 .dk-step{display:flex;align-items:center;justify-content:space-between;gap:10px} .dk-step b{font-size:17px} .dk-step b{text-align:center;line-height:1.15} .dk-step b small{display:block;font-size:11.5px;font-weight:500;opacity:.8}
 .dk-step button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font:700 20px var(--sans);cursor:pointer}
 .dk-go,.dk-tg{height:44px;border-radius:22px;border:0;background:var(--mag);color:#fff;font:700 14px var(--sans);cursor:pointer}
@@ -628,6 +632,10 @@ body.vplot #instr{flex-wrap:wrap-reverse;max-width:calc(100% - var(--sidew) - 84
 #ecdisTop .ec-echo .hb-lab{font:10px var(--sans);color:#9fc3d6;white-space:nowrap}
 #ecdisTop .ec-echo .hb-sp{height:22px;min-width:0;padding:0 8px;border-radius:6px;font:600 11px var(--sans);color:#f6e868}
 #heatBox{position:relative}
+/* steg 162: the warning when a catch here would be taken on purpose over the quota, under the top bar over the chart (fixed: the field
+   itself is overflow:hidden on screens under 980 px) */
+#heatBox .hb-ti{position:fixed;z-index:8;right:8px;top:calc(var(--ecH,45px) + 6px);margin:0;width:max-content;max-width:min(300px,calc(100vw - 24px));padding:7px 10px;border-radius:9px;background:#3a1512;border:1px solid #c0503f;color:#ffd9d2;font:600 13px/1.35 var(--sans);white-space:normal;box-shadow:0 6px 18px rgba(0,0,0,.4);pointer-events:none}
+@media (max-width:520px){#heatBox .hb-ti{top:auto;bottom:calc(140px + env(safe-area-inset-bottom,0px));left:8px;right:8px;width:auto;max-width:none}}   /* (a phone upright: the info box fills the top left, so the warning stands over the buttons at the bottom) */
 #heatBox .hb-menu{position:absolute;z-index:9;right:0;top:100%;margin-top:4px;display:flex;flex-direction:column;min-width:140px;max-height:min(50vh,320px);overflow-y:auto;padding:4px;border-radius:10px;background:#0b1e2b;border:1px solid var(--m-link,#2c5269);box-shadow:0 8px 22px rgba(0,0,0,.45);-webkit-overflow-scrolling:touch}
 #heatBox .hb-menu button{height:40px;padding:0 12px;border:0;border-radius:7px;background:none;color:#e6f6ff;font:600 13px var(--sans);text-align:left;cursor:pointer;white-space:nowrap}
 #heatBox .hb-menu button.on{background:#1d4660;color:#f6e868}

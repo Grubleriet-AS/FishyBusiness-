@@ -1145,7 +1145,7 @@ function fish(H, W, hs){
   if (b.deckStop){
     if (deckPending() > 0.5 && deckHands() > 0){ if (b.fishUntil != null && !b.deckEnd) b.fishUntil += 1; return; }
     b.deckStop = false; if (b.deckEnd){ const why = b.deckEnd; b.deckEnd = null; endFishing(why); return; }
-    log('Ferdig på dekk. Fisker videre.', 'Deck work done. Fishing on.'); if (hooks.onDeck && !VTAG) hooks.onDeck('go');
+    log('Ferdig på dekk. Fisker videre.', 'Deck work done. Fishing on.'); if (hooks.onDeck && vSeen()) hooks.onDeck('go');
   }
   const tot = holdLoad(), done = !b.gop && b.fishUntil != null && S.t >= b.fishUntil, full = !b.gop && tot >= capHold() - 0.01;
   if (done || full){
@@ -1153,7 +1153,7 @@ function fish(H, W, hs){
     if (S.settings.deckFirst !== false && handsAboard() < 2 && deckPending() > 0.5){ b.deckStop = true; b.deckEnd = full ? 'full' : 'done'; log('Tar unna fangsten før vi går videre.', 'Seeing to the catch before we move on.'); return; }
     endFishing(full ? 'full' : 'done'); return;
   }
-  if (deckPending() >= tubCap()){ b.deckStop = true; log('Bløggekaret er fullt. Stopper fisket for å sløye og ise.', 'The bleeding tub is full. Stopping to gut and ice.'); crewSay(null, 'tubFull'); if (hooks.onDeck && !VTAG) hooks.onDeck('stop'); return; }
+  if (deckPending() >= tubCap()){ b.deckStop = true; log('Bløggekaret er fullt. Stopper fisket for å sløye og ise.', 'The bleeding tub is full. Stopping to gut and ice.'); crewSay(null, 'tubFull'); if (hooks.onDeck && vSeen()) hooks.onDeck('stop'); return; }
   // setting or hauling passive gear takes the place of jigging
   if (b.gop){ gearOpMinute(H, W, hs); return; }
   // no jig line, no reels (the jig lost in rough sea, #60): nothing can bite, so fishing ends with the reason told instead of going on for nothing
@@ -1225,7 +1225,7 @@ function fish(H, W, hs){
   // (MK1) mackerel on a boat with no mackerel quota (13 m and over, or the owner not aboard): confiscated at the landing (J-191-2026 § 23:
   // no bycatch of mackerel unless it goes on the vessel's own quota). Said once a spell, so the player can change place or tackle
   if (gotFree > 0 && !S.fsess.mkTold && makLimit(access()) === 0){ S.fsess.mkTold = 1; const R = makNoAccess();
-    log(R[0], R[1]); if (typeof toast === 'function' && !VTAG) toast(S.lang === 'no' ? R[0] : R[1], 8000); }
+    log(R[0], R[1]); if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? R[0] : R[1], 8000); }
   // Ø10b: the cod where it may only be a bycatch (the Skagerrak outside the baseline, § 5: 5 % «i de enkelte fangster»). Over the share
   // in this spell on the place (S.fsess, from 20 kg), the game says so once for the spell, with the reason and the paragraph, and asks
   // the player to move; the boat is not stopped (the soft crab's way, sk5). The landing takes what is over (landConf)
@@ -1236,7 +1236,7 @@ function fish(H, W, hs){
       const pc = Math.round(fs.zc / fs.zk * 100), R = !fs.zTold && fs.zk >= 20 ? ruBycWarn(k, pc) : null;
       if (R && fs.zc > R.share * fs.zk){ fs.zTold = 1;
         log(R.no, R.en); msg('Regler', R.no + ' (' + R.ref + '; høstingsforskriften § 51)', R.en + ' (' + R.ref + '; høstingsforskriften § 51)');
-        if (typeof toast === 'function' && !VTAG) toast(S.lang === 'no' ? R.tNo : R.tEn, 8000); } } }
+        if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? R.tNo : R.tEn, 8000); } } }
   // a plan's jig places in turn (06f-plan.js, wp.jc; feedback #57): each hour's catch is weighed against the first hour's here, and when it
   // has fallen to half the crew move on to the next place, taking the hours left with them
   { const pl = S.plan, w = pl && pl.ops && pl.wps[pl.idx - 1], fs = S.fsess;
@@ -1308,11 +1308,22 @@ function tiMain(p, H){
   return out;
 }
 // the quota for sp is full: kg more of it in the hold, and landConf would confiscate some of the species if she landed now
-function tiFull(sp, kg, H){
-  const lot = {sp, kg:Math.max(1, kg || 0), cls:SPECIES[sp].ref, n:1, fresh:100, bled:true, iced:false, hr:Math.floor(H), gut:false, hook:true};
+// at (a catch not taken yet: {p, gear}): it is counted in the zone where it would be taken, as bycAdd counts a catch that comes aboard
+// (steg 162, the spot check at Kristiansand: inside the baseline east of Lindesnes the cod is free, and the North Sea and the Skagerrak
+// count it against their caps, but without the zone a catch not taken yet went on the quota north of 62° N and was said to be on purpose)
+function tiFull(sp, kg, H, at){
+  const k0 = Math.max(1, kg || 0), lot = {sp, kg:k0, cls:SPECIES[sp].ref, n:1, fresh:100, bled:true, iced:false, hr:Math.floor(H), gut:false, hook:true};
+  // (with the hold empty the counts from before are gone, as bycAdd drops them at the next catch: left after a landing in the south they
+  // freed the cod of a place in the north, the spot check at Bodø)
+  const b = S.boat, byc0 = b.byc, gear = at && (at.gear || 'juksa');
+  // (only for a catch not taken yet: a catch coming aboard has its count from bycAdd already, with the old ones dropped)
+  if (at && !S.hold.length) delete b.byc;
+  if (at && !SPECIES[sp].shell && gear !== 'teine' && gear !== 'teiner'){ let z = null; try { z = ruByc({p:at.p, H, len:BOAT.len, gear}); } catch (e){}
+    if (z){ const by = JSON.parse(JSON.stringify(b.byc || {})), c = by[z] = by[z] || {kg:0, cod:0}; c.kg += k0; if (sp === 'torsk') c.cod += k0; b.byc = by; } }
   S.hold.push(lot); let C = null;
   try { C = landConf(H, quotaState(), access()); } catch (e){ C = null; }
   S.hold.splice(S.hold.indexOf(lot), 1);
+  if (byc0 === undefined) delete b.byc; else b.byc = byc0;
   return !!(C && C.confBy[sp] > 0);
 }
 // the rule for one catch of sp at p: both parts hold. Asked once a game minute for each species and place (50 m), the vessel's own
@@ -1326,7 +1337,42 @@ function catchIntent(sp, p, H, kg){
   return TI_AT.full[sp];
 }
 // the species on purpose where a string is set (V-B): stored on the set, and the haul marks its catch by it
-function setIntent(p, H){ TI_AT = null; return tiMain(p, H).filter(sp => tiFull(sp, 1, H)); }
+function setIntent(p, H, gear){ TI_AT = null; return tiMain(p, H).filter(sp => tiFull(sp, 1, H, {p, gear})); }
+// ---- the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
+// the source, and the rule in two sentences (the Kvote app and the Regler app)
+const TI_REF = 'FOR-2010-03-12-390 § 3', TI_URL = 'https://lovdata.no/dokument/SF/forskrift/2010-03-12-390';
+const TI_RULE = ['Fangst over kvoten inndras ved levering; var den ikke tilsiktet, får du 20 % av verdien i vederlag for å føre den i land (ikke for makrell). Fisker du der arten er minst halvparten av fisken etter at kvoten for den er full, er fangsten tilsiktet og inndras uten vederlag; garn, line og teiner regnes etter hvordan det var da de ble satt.',
+  'Catch over the quota is confiscated at the landing; if it was not intended, you get 20% of its value as compensation for landing it (not for mackerel). If you fish where the species is at least half of the fish after its quota is full, the catch is intended and is confiscated without compensation; nets, lines and pots count by how it was when they were set.'];
+// what a marked catch is, where the hold list, the quay and the landing note name it
+const TI_WHY = ['tilsiktet over kvoten: fisket der arten var minst halvparten av fisken etter at kvoten for den var full', 'intended over the quota: fished where the species was at least half of the fish after its quota was full'];
+// the species a catch at p would be taken on purpose now (as setIntent), kept a game minute for the vessel, the place (50 m) and the hold
+let TI_HERE = null;
+function tiHere(p, H){
+  if (!p) return [];
+  const T = TI_HERE;
+  if (T && T.S === S && T.v === S.cur && T.t === S.t && T.n === S.hold.length && dist(T.p, p) <= 0.05) return T.sp;
+  let sp = [];
+  try { sp = tiMain(p, H).filter(x => tiFull(x, 1, H, {p, gear:'juksa'})); } catch (e){ sp = []; }
+  TI_HERE = {S, v:S.cur, t:S.t, n:S.hold.length, p:{x:p.x, y:p.y}, sp};
+  return sp;
+}
+// the warning for the species sps where she is, [no, en] or null: the species named in words, so it holds without CHIRP too
+function tiWarn(sps){
+  if (!sps || !sps.length) return null;
+  // (in English a name that begins with a place keeps its capital: Greenland halibut, Norway lobster, European lobster)
+  const low = (n, k) => k === 'en' && /^(Greenland|Norway|European)\b/.test(n) ? n : n.toLowerCase();
+  const nm = k => sps.map(sp => low(SPECIES[sp][k], k)), no = nm('no'), en = nm('en'), two = sps.length > 1;
+  const jn = (a, w) => a.length > 1 ? a.slice(0, -1).join(', ') + ' ' + w + ' ' + a[a.length - 1] : a[0], N = jn(no, 'og'), E = jn(en, 'and');
+  return [(two ? 'Kvotene for ' + N + ' er fulle' : 'Kvoten for ' + N + ' er full') + ', og det er mest ' + N + ' her: ' + N + ' som tas her, inndras uten vederlag.',
+    (two ? 'The quotas for ' + E + ' are full' : 'The quota for ' + E + ' is full') + ', and this is mostly ' + E + ': ' + E + ' taken here is confiscated without compensation.'];
+}
+// the jig and your own bites: said once a fishing spell, when the first catch taken on purpose comes aboard (the field and the deck said it before)
+function tiTold(sp){
+  const fs = S.fsess; if (!fs) return; fs.tiTold = fs.tiTold || [];
+  if (fs.tiTold.includes(sp)) return; fs.tiTold.push(sp);
+  const w = tiWarn([sp]); log(w[0], w[1]);
+  if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? w[0] : w[1], 8000);
+}
 // is this catch on purpose: opt.ti when the caller knows; gear hauled reads what its set stored; the jig and your own bites the place now
 function catchTi(sp, kg, opt){
   if (opt && opt.ti != null) return !!opt.ti;
@@ -1343,6 +1389,8 @@ function addCatch(sp, kg, cls, hook, opt){
   bycAdd(sp, kg, opt && opt.how);   // where cod is only a bycatch: the catch taken there, with its cod (Ø10b)
   // taken on purpose over the quota (V1, catchTi above): asked after bycAdd, so the Skagerrak's bycatch share counts this catch
   const ti = catchTi(sp, kg, opt);
+  // (steg 162: the jig says it as it is taken, and an operations plan says it in its word once a day, V-C; gear in the sea said it when it was set)
+  if (ti){ const how = opt && opt.how; if (!how || how === 'juksa') tiTold(sp); plan2TiSay([sp]); }
   festCatch(sp, kg);   // the skrei festival's biggest cod (09c-seasons.js)
   achCatch(sp, cls);   // «Storfisken» (09f-merker.js)
   recCatch(sp, kg, opt && opt.how);   // the personal records (09b-records.js)

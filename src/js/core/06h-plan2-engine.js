@@ -103,6 +103,15 @@ async function plan2Make(o, cb){
 // (who says it: the skipper you named, the ocean vessel's own skipper of the teams (H2c), or the plan)
 const p2SkName = () => { if (meAboard()) return null; const sk = crewSkipper(); return sk ? sk.name : p2Lag() ? gL('Skipperen', 'The skipper') : null; };
 const plan2Say = (o, no, en) => { msg(p2SkName() || gL('Driftsplan', 'Operations plan'), no, en); };
+// steg 162 (V-C: «planen sier fra i dagsmeldingen når den fisker tilsiktet over kvoten»): the plan's word once a day for each species it
+// sets or fishes on purpose over the quota (05-vessels.js addCatch, 10-gear.js finishSet), not only in the report at the landing
+function plan2TiSay(sps){
+  // (S.ops as it is, not plan2Ops(): that switches an older plan off, and a word must change nothing)
+  const o = S.ops; if (!o || !o.on || !sps || !sps.length) return;
+  const d = gDate(S.t / 60).toISOString().slice(0, 10), D = o.tiDay && o.tiDay.d === d ? o.tiDay : (o.tiDay = {d, sp:[]}), nw = sps.filter(sp => !D.sp.includes(sp));
+  if (!nw.length) return; D.sp.push(...nw); const w = tiWarn(nw);
+  plan2Say(o, w[0] + ' Planen fisker videre der. Vil du unngå det, flytter du feltene eller bytter redskap.', w[1] + ' The plan fishes on there. To avoid it, move the fields or change the gear.');
+}
 // a set or haul the boat could not do at the place (05-vessels.js, the waypoint's act refused: no buoy set, no bait, a hauler missing): said once, kept for the page, and the day goes on
 function plan2ActWhy(w, why){ const o = plan2Ops(); if (!o || !o.run) return; const what = w.act && w.act.only === 'set' ? ['sette', 'set'] : ['trekke', 'haul']; if (o.run.fail && o.run.fail.no === why[0]) return; o.run.fail = {t:S.t, no:why[0], en:why[1] || why[0]}; plan2Say(o, 'Kunne ikke ' + what[0] + ' redskapet: ' + why[0], 'Could not ' + what[1] + ' the gear: ' + (why[1] || why[0])); }
 // the trip she is on cut short where she is (the page's «Hent redskapet» at sea): the boat stops, and the engine lays the day again from here
@@ -595,7 +604,7 @@ function plan2Report(pid, kg, total, landed){
     for (const X of [D, M]){ X.trips++; X.kg += Math.round(kg); X.kr += Math.round(total); X.lott += Math.round(lott); X.conf += conf; X.port[pid] = (X.port[pid] || 0) + Math.round(kg); if (sale && sale.t === S.t) for (const [sp, k] of sale.sp || []) X.sp[sp] = (X.sp[sp] || 0) + k; }
     // (steg 161, V-C: what the plan fished on purpose over the quota is confiscated without compensation, and the report says so)
     const vt = L.t === S.t ? Math.round(L.vtKg || 0) : 0;
-    msg(sk || gL('Driftsplan', 'Operations plan'), 'Driftsrapport: ' + fmt(kg, 0) + ' kg levert i ' + port.name + ', ' + kr(Math.round(total)) + ' etter lott' + (conf ? ', ' + conf + ' kg inndratt' : '') + (vt ? ', av det ' + vt + ' kg uten vederlag fordi den ble fisket der arten var hovedfangsten etter at kvoten var full' : '') + '.', 'Operations report: ' + fmt(kg, 0) + ' kg landed at ' + port.name + ', ' + kr(Math.round(total)) + ' after shares' + (conf ? ', ' + conf + ' kg confiscated' : '') + (vt ? ', ' + vt + ' kg of it without compensation because it was fished where the species was the main catch after the quota was full' : '') + '.');
+    msg(sk || gL('Driftsplan', 'Operations plan'), 'Driftsrapport: ' + fmt(kg, 0) + ' kg levert i ' + port.name + ', ' + kr(Math.round(total)) + ' etter lott' + (conf ? ', ' + conf + ' kg inndratt' : '') + (vt ? ', av det ' + vt + ' kg uten vederlag (' + TI_WHY[0] + ')' : '') + '.', 'Operations report: ' + fmt(kg, 0) + ' kg landed at ' + port.name + ', ' + kr(Math.round(total)) + ' after shares' + (conf ? ', ' + conf + ' kg confiscated' : '') + (vt ? ', ' + vt + ' kg of it without compensation (' + TI_WHY[1] + ')' : '') + '.');
   }
   const r = o.run; if (r && r.day && r.day.steps[r.i] && r.day.steps[r.i].k === 'lever'){ r.i++; r.wait = null; o.hold = 0; }
 }
