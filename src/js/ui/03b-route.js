@@ -168,6 +168,15 @@ function leiaArm(on){
 // test asked the search alone and found no way from the naust at Sørarnøy, Hidrasund, Tufjord and Gjesvær, where the chart plotter has one)
 async function draftWay(start, goal, aPort, gPort, atN, port, nt){   // (nt: Father's naust as the end, naustTarget, whose route is the plant's with its berth last)
   let res = await leiaRoute({x:start.x, y:start.y}, goal, aPort, gPort);
+  // a boat lying with her middle a few metres on land at sea (a blow against a floating dock by the shore put her there): the search
+  // starts in no cell, so every tap said «Fant ingen rute dit» and she could not leave (Myre, tilbakemelding #497, 07.12.2026). The way
+  // then starts at the nearest water within 60 m, the first point of the route, which the autopilot reaches as from a quay
+  if (res.why && !aPort && !atN){ let onLand = false; try { onLand = isLand(start); } catch (e){}
+    if (onLand){ const wet = q => { try { return !isLand(q) && (inHarbour(q) || depthF(q) + tideCD(S.t / 60, q) >= BOAT.draft + LEIA.minOver); } catch (e){ return false; } };
+      let tries = 0;
+      for (let r = 0.004; r <= 0.06 && tries < 3; r += 0.004) for (let i = 0; i < 24 && tries < 3; i++){ const a = i * Math.PI / 12, q = {x:start.x + Math.sin(a) * r, y:start.y - Math.cos(a) * r}; if (!wet(q)) continue;
+        tries++; const r2 = await leiaRoute(q, goal, null, gPort); if (r2.why) continue;
+        res = {wps:[q].concat(r2.wps), nm:r2.nm + dist(start, q) / NM, st:Object.assign({}, r2.st, {offLand:Math.round(r * 1000)})}; r = 1; break; } } }
   // Father's naust in a basin the 100 m grid sees as shut to the sea (Øksfjord, tilbakemelding #39: no way found to the first trip's
   // ring): the way out is then the harbour's own, by its approach path
   // (from the naust a way with a leg over land counts as none: the route panel greys «Kast loss» for it, estimate().bad, and the first

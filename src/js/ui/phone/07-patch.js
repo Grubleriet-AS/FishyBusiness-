@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['landfast-071226', '07.12.2026', 'Løs fra land', 'Free of the land', [
+       ['Ble båten liggende med midten et par meter inn på land, for eksempel etter et støt mot en flytebrygge ved stranda, sa Autonav «Fant ingen rute dit» og båten kom ikke løs. Nå går Autonav ut til vannet like ved og videre derfra.', 'If the boat was left with her middle a few metres on land, for instance after a knock against a floating dock by the shore, Autonav said «Found no route there» and she could not get free. Now Autonav goes out to the water close by and on from there.'],
+    ]],
     ['kystvakt-drift-061226', '06.12.2026', 'Kystvakta ved siden av deg', 'The coast guard alongside', [
        ['Når Kystvakta kommer for kontroll mens du ligger og fisker, driver skipet nå med båten din. Før kunne båten drive inn under skroget hennes mellom hvert minutt.', 'When the coast guard comes for an inspection while you lie fishing, her ship now drifts with your boat. Before, your boat could drift in under her hull between the minutes.']]],
     ['vederlag-051226', '05.12.2026', 'Vederlaget for inndratt fangst', 'Compensation for confiscated catch', [
