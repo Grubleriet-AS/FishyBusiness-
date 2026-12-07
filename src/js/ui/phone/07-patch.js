@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['trang-utgang-071226', '07.12.2026', 'Trange havneutganger', 'Narrow harbour exits', [
+       ['Autonav og driftsplanen tar båten rolig gjennom smale åpninger på vei ut fra kaia, som ved Flatanger mottak. Før kunne hun bli stående og slingre i åpningen.', 'Autonav and the operations plan take the boat calmly through narrow gaps on her way out from the quay, as at Flatanger. Before, she could be left swinging from side to side in the gap.']]],
     ['grafikk-071226', '07.12.2026', 'Full grafikk igjen', 'Full graphics again', [
        ['Har 3D-bildet feilet én gang på en enhet, kunne spillet bli stående på enklere grafikk med flatere hav for godt. Nå prøver det full grafikk igjen, og flere PC-er og telefoner får de detaljerte bølgene tilbake.', 'If the 3D view failed once on a device, the game could stay on simpler graphics with a flatter sea for good. Now it tries full graphics again, and more PCs and phones get the detailed waves back.'],
        ['Ny knapp i Innstillinger → Grafikk: «Prøv full grafikk igjen». Bruk den om havet ser flatt ut eller bildet ser enklere ut enn på andre enheter.', 'A new button in Settings → Graphics: «Try full graphics again». Use it if the sea looks flat or the picture looks plainer than on other devices.']]],

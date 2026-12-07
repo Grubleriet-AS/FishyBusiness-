@@ -457,6 +457,17 @@ Rettingen av mønster 1 og 3 fra jakten (`docs/planer/autonav-null-treff.md`). J
 - **Tid:** `dynLineBuild` 60–330 ms ved avgang målt i jakten (første oppslag av trafikken på et nytt sted kommer i tillegg, og det betaler spillet uansett); ellers 0–20 ms.
 - **Testene:** `tests/unit/fastsjo.test.mjs`; jakten med `--only` for scenariene der det skjedde.
 
+### Trang utgang: hendene tar henne gjennom (07.12.2026, Jonas' økt)
+
+En spiller i Discord 07.12.2026: «Litt smalt i utgangen ut ifra Flatanger mottak … Driftsplan får ikke til og kjøre ut men manuel kjøring går». Jonas: «Ser du på dette?»
+
+- **Stedet:** Flatanger mottak (`mTL55`) ligger i et basseng der eneste vei ut er en åpning 25–30 m bred og 2–3 m dyp, 60 m fra kaia, med en sving på 45 grader før og 62 etter. Linja går 4–5 m fra land på den ene siden.
+- **Feilen:** `dynLineHarb` kaller ikke linja klar, og `fixWay` finner ingen annen vei, så `R.out` ble stående tom og alle båter seilte åpningen selv. Mellom bankene og det grunne vannet slingret de. Av de ni båtene som kan ligge der, ble seks stående i åpningen i 4–15 spillminutter (driftsplan fra mottaket, seilt med båtmodellen), den nye hurtigsjarken traff et merke og fikk ny rute, og de kom bare ut når siste utvei tok dem («stuck», «held», «tight»).
+- **Rettingen** (`core/16b-dyn.js` `dynLineHarb`, `narrowOn`): der linjas første 400 m ut går gjennom vann smalere enn `NW` på tvers (åtte bredder, minst 36 m, målt med `dynWall` som bankkraften bruker) og hendene ikke har noen egen strekning der, tar de henne gjennom det trange og halvannen båtlengde videre. Linja får `nw` (hvor langt ut det trange ligger, 0 = ikke noe) for testene. Veien inn er hendenes fra før (`R.in`) og ble seilt på 7–10 minutter uten støt både før og etter.
+- **Målt:** ved Flatanger er alle ni båtene 300 m ute fem spillminutter etter «Kast loss», uten støt og uten siste utvei (kystbåten på 15 m får fortsatt den planlagte «tight» i svingen etter åpningen). 44 av 370 steder har trangt vann der regelen slår inn for havsjarken; ved de fleste ligger det innen 30 m fra havnepunktet (kaia på den ene siden), og regelen forlenger da bare det hendene alt gjør med noen meter.
+- **Testen:** `tests/trangut.py` (plastsjark, ny hurtigsjark og kyst15 på driftsplan fra Flatanger; trenger hele kysten). Rød mot bygget før rettingen på alle tre (10–15 minutter, støt, «stuck»), grønn etter.
+- **Autonav 2.0** (4.12v–z) fører båten langs en bane der hele skroget er kontrollert, og trenger ikke dette; rettingen er for den gamle linja spillerne har til steg 147.
+
 ## 4.12s Baug- og hekkpropell (18.11.2026, Jonas' økt)
 
 Jonas: «Vil det hjelpe å gi de største båtene baugthruster-funksjonalitet? Jeg vil anta at de har dette på ekte», valgte at de følger båttypen, og «De kan ha hekkthruster også, så kan de gå rett sidelengs ved behov». Planen: `docs/planer/thrustere.md`.

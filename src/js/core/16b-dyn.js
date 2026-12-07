@@ -704,7 +704,7 @@ function dynLineBuild(pl, dep){
   // still backing off the berth; at Ålesund utstyrsbutikk the way out was laid before the breakwater by it was in, and ran onto its head)
   let vecWait = false; try { const T0 = MAPD.man ? MAPD.man.tile * 1000 : 0, chk = q => { if (!T0) return; for (const dx of [-500, 500]) for (const dz of [-500, 500]){ const tx = Math.floor((q[0] + dx) / T0), ty = Math.floor((q[1] + dz) / T0); if (vecHas(tx, ty) && !vecTile(tx, ty)) vecWait = true; } };
     if (dep) chk(P[0]); } catch (e){}   // (the end: the line is laid again 600 m from it, dynAuto)
-  return {plan:pl, n:pl.wps.length, sig:dynSig(pl), chk:0, P, L, end:L[L.length - 1], wpAt, stops, corners, bzS, iEnd, back, turnL:Math.max(10, Lb * 1.5), hd0, sOut, s:0, gchk:0, ghit:null, hzS:HZ.in != null ? L[HZ.in] : null, dep, vecWait, vecVer:VEC.ver};
+  return {plan:pl, n:pl.wps.length, sig:dynSig(pl), chk:0, P, L, end:L[L.length - 1], wpAt, stops, corners, bzS, iEnd, back, turnL:Math.max(10, Lb * 1.5), hd0, sOut, s:0, gchk:0, ghit:null, hzS:HZ.in != null ? L[HZ.in] : null, dep, vecWait, vecVer:VEC.ver, nw:HZ.nw || 0};   // (nw: how far out the narrow water the hands take her through lies, m; 0 none: for the tests)
 }
 // Off the shore by half her beam and 3 m where the line passes nearer (pattern 2 of the autonav routine, 18.11.2026: the route's legs are
 // checked along their middle, groundCheck and legClear, and passed 1-5 m off an islet at Vallersund and the shore at Forsøl, where her
@@ -799,6 +799,25 @@ function dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz){
   // put in there, so the hands stop at it (not for the stretch looked at, which goes to the leg's end: cut there, the way among the piers
   // at Ålesund started in the middle of Brosundet): on a route of one 5.6 km leg from Lebesby verft the hands took kyst21 the whole of it and held her at
   // its end for good, the hunt 18.11.2026)
+  // (07.12.2026, a player at Flatanger: «Litt smalt i utgangen ut ifra Flatanger mottak … Driftsplan får ikke til og kjøre ut men manuel
+  // kjøring går». The plant lies in a basin whose only way out is a gap 25-30 m wide and 2-3 m deep, 60 m from the quay, with a turn of
+  // 45 degrees before it and one of 62 after, and the line runs 4-5 m from the land on one side of it. The check here does not call the
+  // line clear and fixWay finds no other, so it stood as it was and every boat sailed it herself: between the banks and the shallow
+  // water she swung from side to side. Of the nine boats that can lie there six stood in the gap for 4 to 15 game minutes, one struck
+  // a mark, and they came out only when the last way out («stuck», «held», «tight») took them. Where the line's first 400 m out pass
+  // water narrower than NW across it and the hands have no stretch of their own, they take her through the narrow water and a length
+  // and a half past it: narrowOn gives how far along the line from k0 the last narrow water in its first `lim` metres lies, or -1 where there is none. The way
+  // in is the hands' already (R.in, the harbour's lines), and was sailed in 7 to 10 minutes without a knock before and after.)
+  const NW = Math.max(8 * B, 36);   // (m of water across the line: the model's own narrow sound is eight beams, dynBankAt; 36 m for the smallest)
+  const across = (X, Y, nx, nz) => { const O = dynObsNear(X, Y, NW + 60); let w = 0; for (const sg of [1, -1]){ let t = 0; for (let i = 0; i < 24 && t < NW; i++){ const r = dynWall(O, X + sg * nx * t, Y + sg * nz * t, NW); if (r < 0.5) break; t += Math.max(r, 0.5); } w += Math.min(t, NW); } return w; };
+  // (only the first `lim` metres are looked at: the leg that crosses 400 m may be kilometres long, and at Vesterøy verft narrow water
+  // 2.6 km on along it had the hands take her the first 400 m, seen in the first count of the places, 07.12.2026)
+  const narrowOn = (k0, k1, lim) => { let s = 0, hit = -1;
+    for (let i = k0; i < k1 && s < lim; i++){ const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.01) continue; const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, n = Math.max(1, Math.round(l / 6));
+      for (let j = 0; j <= n; j++){ const t = l * j / n; if (s + t > lim) break; let w = NW; try { w = across(a[0] + ux * t, a[1] + uz * t, -uz, ux); } catch (e){ w = NW; }   // (a tile not in yet: not narrow)
+        if (w < NW) hit = s + t; }
+      s += l; }
+    return hit; };
   const R = {in:null, out:null}, put = (k, f) => { const a = P[k], b = P[k + 1]; P.splice(k + 1, 0, [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
       for (let i = pl.idx; i <= iEnd; i++) if (wpAt[i] != null && wpAt[i] > k) wpAt[i]++;
       if (bz && bz.size){ const nb = [...bz].map(q => q > k ? q + 1 : q); bz.clear(); for (const q of nb) bz.add(q); } },
@@ -812,7 +831,11 @@ function dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz){
       // (a way found here: the hands take her the whole of it; a line clear as it was: its first 200 m on from the way out from the quay)
       if (k > iOut && !stopIn(f, k)){ let sw = false, ok = !bad(f, k) ? k : (sw = true, swap(f, k));
         if (ok < 0 && f < iOut){ sw = false; ok = !bad(iOut, k) ? k : (sw = true, swap(iOut, k)); }
-        if (ok >= 0) R.out = sw ? ok : big ? along(iOut, 1, pilot, ok, true) : null; } }
+        if (ok >= 0) R.out = sw ? ok : big ? along(iOut, 1, pilot, ok, true) : null;
+        // (a small boat on a line that is clear, or any boat on one no better way was found for: through the narrow water on it and a
+        // length and a half on, narrowOn. At Flatanger the line is not clear by the check here and fixWay finds no other, so it stood
+        // as it was, and the 15 m and 21 m boats too sailed it themselves till «tight» and «stuck» took them)
+        if (R.out == null){ const nr = narrowOn(iOut, k, look); if (nr >= 0){ R.out = along(iOut, 1, Math.min(look, nr + 1.5 * Lb), k, true); R.nw = Math.round(nr); } } } }
     // in: back along the line from the harbour point (not into the way out from the quay)
     const w = pl.wps[iEnd], e = wpAt[iEnd], i0 = R.out != null ? R.out : iOut;
     // (only where the harbour is within 1.5 km along the line: further off, the line is laid again 600 m from it, dynAuto, with the
