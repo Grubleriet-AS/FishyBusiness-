@@ -24,6 +24,8 @@ Jonas: «hele spillet skal være free-to-play, men med betalte boostere i form a
   - **Linja under knappen og meldingen ved åpning nevner betalingsmåten** (`shopPayWay`, `shopPayKind`): «Apple Pay eller kort» i nettleserne på iPhone og iPad og i Safari på Mac, «Google Pay eller kort» i Chrome, ellers «kort». Ingenting loves der det kan mangle: nettlesere inne i andre apper (WebView, Facebook, Instagram, TikTok, Snapchat), Edge, Opera og Samsungs, Huaweis og Amazons nettlesere får «kort».
   - `kjoptest` sjekker e-posten i kallet, teksten og regelen for 19 enheter; `tests/unit/kjop.test.mjs` sjekker `checkoutEmail` og `createSession`.
   - Personvernerklæringen sier ikke at spillet sender e-posten til Stripe; det venter på Jonas (`src/legal/`).
+  - **Utrullingen** (07.12.2026): PR #390 flettet av Jonas, klienten på testadressen (versjon `49f923f7da8e`). `shop-checkout` rullet ut til produksjon etter Jonas' ja samme natt (versjon 27, 00:25 UTC), som én fil med `_shared/report.ts` og `_shared/kjop.mjs` limt inn, slik den forrige utgaven var. Spillet i produksjon sender ingen e-post før neste slipp, så til da går alle kjøp som før, gjennom den nye koden.
+  - **Kjøpet kan ikke prøves på testadressen:** testprosjektet har ingen `shop-checkout` (404), så butikken er stengt der. Det prøves i produksjon etter slippet.
 - **Bokføringen** (Edge Function `stripe-webhook`, signaturen sjekkes først):
   - Betalt: `shop_paid` bokfører kjøpet og lager én `grants`-rad per kjøp, uansett hvor mange ganger Stripe sier fra.
   - Utløpt eller feilet: `shop_ended`.
