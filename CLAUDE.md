@@ -4,6 +4,8 @@ Et kystfiskespill langs hele norskekysten. Spillet heter **Det Store Blå** (det
 
 Dette er reglene, én linje hver. **Bakgrunnen (Jonas' ord, datoene, grunnene) står i `docs/regler-bakgrunn.md`**; slå opp der når en regel er uklar. En ny regel får den korte linja her og bakgrunnen der.
 
+**To eiere: Jonas og Magnus er likestilt (07.12.2026).** Overalt der reglene, rutinene og dokumentene sier «Jonas» om et valg, et klikk, en fletting, merkelappen `jonas-har-sett`, «slipp nå», en migrering for hånd eller det å se på noe, gjelder det Jonas eller Magnus, og én av dem er nok. En økt Magnus starter, er en interaktiv økt som en Jonas starter. Merkelappene og filnavnene (`jonas-har-sett`, `venter-pa-jonas`) heter det de heter. En rutine er fortsatt ingen av dem.
+
 ## Les først
 
 - `docs/INDEKS.md`, så dokumentet i `docs/systemer/` for systemet du skal endre, og `docs/BACKLOG.md` («Spillarbeid som venter» øverst med `offset` og `limit`, resten med `grep`; øktstarten viser de tolv øverste).
