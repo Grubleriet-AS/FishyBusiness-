@@ -14,6 +14,11 @@
 --    boat earns (the missions' curve, as the week's prize), in step with their own points in the season (400 give all of it, under 20
 --    nothing). It is a row of lag2_pay (liga: the season), so it is fetched in two steps, has no time limit, follows her out of the
 --    lag, and the check of the kroner knows it already (saves_cheat_check sums all of lag2_pay, 20261208010000_lag2_coop.sql).
+--  * each member's points of a closed week are kept (lag2_uke_p), and the season's prize is counted from them: one who gave the lag
+--    points and left it before the season was over has her prize all the same, and a member taken out in the last week loses nothing
+--    (the independent control 07.12.2026). The prize is by the hold of the week she gave most points in.
+--  * a division with few lags has fewer prizes (lag2_liga_prizes: one for each three lags, three at the most), so the lowest division
+--    with one or two lags in it gives none (the control; a choice of the session, to be changed in one function).
 --  * when a week is closed, every lag's agreements of that week are settled first (until now only when a member looked at them), so
 --    the agreements filled and the league points stand for a lag nobody opened too.
 --
@@ -48,6 +53,19 @@ create index if not exists lag2_liga_s_div on public.lag2_liga (s, div);
 alter table public.lag2_liga enable row level security;
 revoke all on public.lag2_liga from anon, authenticated;
 
+-- a member's points of a closed week, in the lag she gave them to (written when the week is closed; the season's prize is counted from these)
+create table if not exists public.lag2_uke_p (
+  player_id text not null references public.players(id) on delete cascade,
+  w int not null,
+  lag bigint not null references public.lag2(id) on delete cascade,
+  pts int not null,
+  hold real not null,
+  primary key (player_id, w)
+);
+create index if not exists lag2_uke_p_lag on public.lag2_uke_p (lag, w);
+alter table public.lag2_uke_p enable row level security;
+revoke all on public.lag2_uke_p from anon, authenticated;
+
 -- Kystposten's kinds, with 'ligs' (the winner of a division)
 alter table public.news drop constraint if exists news_kind_check;
 alter table public.news add constraint news_kind_check check (kind in ('boat', 'name', 'aground', 'rescue', 'salv', 'foto', 'fish', 'fs', 'ach', 'as', 'tur', 'kvote', 'lag', 'kv', 'sos', 'lop', 'avt', 'lagu', 'ligs'));
@@ -71,6 +89,11 @@ create or replace function public.lag2_liga_kr(p_hold numeric, p_place int, p_pt
     (round(9000 * power(greatest(100, coalesce(p_hold, 0))::double precision / 350, 0.6) * public.lag2_liga_hours(p_place)::double precision * least(p_pts, 400) / 400 / 100) * 100)::bigint end
 $$;
 
+-- how many places of a division give a prize: one for each three lags in it, three at the most
+create or replace function public.lag2_liga_prizes(p_n int) returns int language sql immutable set search_path = '' as $$
+  select least(3, greatest(coalesce(p_n, 0), 0) / 3)
+$$;
+
 -- a lag enters the league in season sn: the lowest division, or a new one under it when that has twenty. Not into a season that is
 -- closed, and not while an earlier season with lags in it is over and not yet closed (its close writes this season's divisions; the
 -- lag enters the next time it is counted). One at a time (the season's lock)
@@ -80,7 +103,7 @@ begin
   if exists (select 1 from lag2_liga g where g.lag = l and g.s >= sn) then return; end if;
   if exists (select 1 from lag2_liga_s q where q.s = sn and q.done_at is not null) then return; end if;
   if exists (select 1 from lag2_liga g where g.s < sn and not exists (select 1 from lag2_liga_s q where q.s = g.s and q.done_at is not null)) then return; end if;
-  perform pg_advisory_xact_lock(7198, sn);
+  perform pg_advisory_xact_lock(7203, sn);
   if exists (select 1 from lag2_liga g where g.lag = l and g.s >= sn) or exists (select 1 from lag2_liga_s q where q.s = sn and q.done_at is not null) then return; end if;
   select max(g.div) into d from lag2_liga g where g.s = sn;
   if d is null then d := 1; else
@@ -110,7 +133,8 @@ begin
   on conflict (lag, w) do update set pts = excluded.pts, n = excluded.n, act = excluded.act, fyl = excluded.fyl, step = excluded.step, lp = excluded.lp, at = excluded.at
     where lag2_uke.done_at is null;
   for r in select u.lag from lag2_uke u join lag2 g on g.id = u.lag
-            where u.w = wk and u.lp > 0 and (l is null or u.lag = l) and not exists (select 1 from lag2_liga q where q.lag = u.lag and q.s >= lag2_liga_s(wk)) order by g.at, g.id loop
+            where u.w = wk and (l is null or u.lag = l) and not exists (select 1 from lag2_liga q where q.lag = u.lag and q.s >= lag2_liga_s(wk))
+              and exists (select 1 from lag2_uke u2 where u2.lag = u.lag and u2.w between 4 * lag2_liga_s(wk) and 4 * lag2_liga_s(wk) + 3 and u2.lp > 0) order by g.at, g.id loop
     perform lag2_liga_enter(r.lag, lag2_liga_s(wk));
   end loop;
 end $$;
@@ -127,9 +151,12 @@ begin
   else select * into r from lag2_uke_w q where q.w = wk for update skip locked; end if;
   if not found then return false; end if;
   if r.done_at is not null then return true; end if;
-  for a in select q.id from lag2_avtale q where q.w = wk and q.done_at is null order by q.id loop perform lag2_avtale_tick(a.id); end loop;
+  for a in select q.id from lag2_avtale q where q.w = wk and q.done_at is null order by q.w, q.id loop perform lag2_avtale_tick(a.id); end loop;
   perform lag2_uke_count(null, wk);
   update lag2_uke u set done_at = now() where u.w = wk and u.done_at is null;
+  insert into lag2_uke_p (player_id, w, lag, pts, hold)
+    select s.player_id, wk, s.lag, s.pts, s.hold from lag2_uke_sum(null, wk) s join lag2 g2 on g2.id = s.lag where s.pts > 0 and not s.ut
+  on conflict (player_id, w) do nothing;
   insert into lag2_pay (avtale, player_id, kr, port, sp, w, pct, name, step)
     select null, s.player_id, lag2_uke_kr(s.hold::numeric, u.step, s.pts), '', '', wk, 0, g2.name, u.step
       from lag2_uke u join lag2 g2 on g2.id = u.lag cross join lateral lag2_uke_sum(u.lag, wk) s
@@ -172,11 +199,16 @@ language sql stable security definer set search_path = public as $$
             from lag2_liga g join lag2 l2 on l2.id = g.lag where g.s = sn and (p_div is null or g.div = p_div)) x
 $$;
 
--- each member's season: her points (the sum of her weeks' points, 400 at the most) and the largest hold she was measured against
+-- each member's season in a lag: her points (the weeks that are closed as they were kept, also for one who has left; the weeks that run
+-- as they stand now) and the hold of the week she gave most points in (the latest of them)
 create or replace function public.lag2_liga_m(l bigint, sn int) returns table(player_id text, pts int, hold real, ut boolean)
 language sql stable security definer set search_path = public as $$
-  select s.player_id, sum(s.pts)::int, max(s.hold)::real, bool_or(s.ut)
-    from generate_series(4 * sn, 4 * sn + 3) v(w) cross join lateral lag2_uke_sum(l, v.w) s group by s.player_id
+  select x.player_id, sum(x.pts)::int, (array_agg(x.hold order by x.pts desc, x.w desc))[1]::real, cheat_out_world(x.player_id)
+    from (select p.player_id, p.w, p.pts, p.hold from lag2_uke_p p where p.lag = l and p.w between 4 * sn and 4 * sn + 3
+          union all
+          select s.player_id, v.w, s.pts, s.hold from generate_series(4 * sn, least(4 * sn + 3, lag2_w())) v(w) cross join lateral lag2_uke_sum(l, v.w) s
+           where not s.ut and not exists (select 1 from lag2_uke_w q where q.w = v.w and q.done_at is not null)) x
+   group by x.player_id
 $$;
 
 -- a lag's division and place now: {div, place, pts, s}, or null for a lag that is not in the league
@@ -197,8 +229,8 @@ begin
   for wk in select v.x from generate_series(4 * sn, 4 * sn + 3) v(x) loop
     if not lag2_uke_close_w(wk, p_wait) then return false; end if;
   end loop;
-  if p_wait then perform pg_advisory_xact_lock(7198, sn);
-  elsif not pg_try_advisory_xact_lock(7198, sn) then return false; end if;
+  if p_wait then perform pg_advisory_xact_lock(7203, sn);
+  elsif not pg_try_advisory_xact_lock(7203, sn) then return false; end if;
   if exists (select 1 from lag2_liga_s q where q.s = sn and q.done_at is not null) then return true; end if;
   update lag2_liga q set pts = t.pts, fyl = t.fyl, place = t.place from lag2_liga_tab(sn) t where q.lag = t.lag and q.s = sn and q.place is null;
   select max(q.div) into nd from lag2_liga q where q.s = sn;
@@ -210,7 +242,8 @@ begin
   insert into lag2_pay (avtale, player_id, kr, port, sp, w, pct, name, step, liga, div, plass)
     select null, m.player_id, lag2_liga_kr(m.hold::numeric, q.place, m.pts), '', '', 4 * sn + 3, 0, g2.name, 0, sn, q.div, q.place
       from lag2_liga q join lag2 g2 on g2.id = q.lag cross join lateral lag2_liga_m(q.lag, sn) m
-     where q.s = sn and q.place <= 3 and q.pts > 0 and not m.ut and lag2_liga_kr(m.hold::numeric, q.place, m.pts) > 0
+     where q.s = sn and q.place <= lag2_liga_prizes((select count(*)::int from lag2_liga z where z.s = sn and z.div = q.div)) and q.pts > 0 and not m.ut and lag2_liga_kr(m.hold::numeric, q.place, m.pts) > 0
+     order by lag2_liga_kr(m.hold::numeric, q.place, m.pts) desc
   on conflict (player_id, liga) where liga is not null do nothing;
   for g in select g2.id, g2.name, g2.reg, q.div, q.pts from lag2_liga q join lag2 g2 on g2.id = q.lag where q.s = sn and q.place = 1 and q.pts > 0 and q.div <= 3 order by q.div loop
     px := null; py := null;
@@ -234,27 +267,29 @@ begin
 end $$;
 
 -- the weeks and the seasons that are over are closed: the weeks as before, then every season with lags in it that is over and not
--- closed, the oldest first. For the game's calls (they do not wait: p_wait false) and for the job each hour
+-- closed, the oldest first. Each part by itself: a season that cannot be closed now never undoes the weeks' closing, and is said in
+-- the server's log (the independent control 07.12.2026). For the game's calls (they do not wait: p_wait false) and the job each hour
 create or replace function public.lag2_liga_close(p_wait boolean default true) returns void language plpgsql security definer set search_path = public as $$
-declare sn int; i int := 0;
+declare sn int; i int := 0; okk boolean;
 begin
-  perform lag2_uke_close(p_wait);
+  begin perform lag2_uke_close(p_wait); exception when others then raise warning 'lag2_uke_close: %', sqlerrm; end;
   loop
     select min(g.s) into sn from lag2_liga g
-     where now() >= lag2_w_to(4 * g.s + 3) and not exists (select 1 from lag2_liga_s q where q.s = g.s and q.done_at is not null);
+     where g.s >= lag2_liga_s(lag2_w()) - 13 and now() >= lag2_w_to(4 * g.s + 3) and not exists (select 1 from lag2_liga_s q where q.s = g.s and q.done_at is not null);
     exit when sn is null or i >= 13;
-    exit when not lag2_liga_close_s(sn, p_wait);
+    begin okk := lag2_liga_close_s(sn, p_wait); exception when others then okk := false; raise warning 'lag2_liga_close_s(%): %', sn, sqlerrm; end;
+    exit when not okk;
     i := i + 1;
   end loop;
 end $$;
 
--- the lag's agreements whose week is over are closed, the week itself, and now the season: one who leaves after the season is over has
--- her prize written down first (20261207235000_lag2_uke.sql, as it was, with the season)
+-- the lag's agreements whose week is over are closed, and the week itself (20261207235000_lag2_uke.sql), as it was: the week's closing
+-- keeps her points (lag2_uke_p), so the season's prize finds one who leaves, and the season itself is not closed inside her call
 create or replace function public.lag2_avtale_close(l bigint) returns void language plpgsql security definer set search_path = public as $$
 declare a record;
 begin
-  for a in select q.id from lag2_avtale q where q.lag = l and q.done_at is null and now() >= lag2_w_to(q.w) loop perform lag2_avtale_tick(a.id); end loop;
-  begin perform lag2_liga_close(true); exception when others then null; end;
+  for a in select q.id from lag2_avtale q where q.lag = l and q.done_at is null and now() >= lag2_w_to(q.w) order by q.w, q.id loop perform lag2_avtale_tick(a.id); end loop;
+  begin perform lag2_uke_close(true); exception when others then null; end;
 end $$;
 
 -- my lag's agreements and my bonus to fetch (20261207235000_lag2_uke.sql), as it was, with the league: liga, div and place on a row of
@@ -266,12 +301,13 @@ begin
   if p is null then return null; end if;
   select m.lag, m.rank into l, r from lag2_members m where m.player_id = p;
   if l is not null then   -- (her own lag first, the week after: the lag's lock before the week's, as when one leaves)
-    for a in select q.id from lag2_avtale q where q.lag = l and q.w >= wk - 4 and q.done_at is null loop perform lag2_avtale_tick(a.id); end loop;
+    for a in select q.id from lag2_avtale q where q.lag = l and q.w >= wk - 4 and q.done_at is null order by q.w, q.id loop perform lag2_avtale_tick(a.id); end loop;
     perform lag2_avtale_auto(l, now());
   end if;
   -- (the weeks and the seasons that are over, and every lag at most each fifth minute so the lag's place stands against the others';
   -- neither waits for another caller, and neither may stop this answer)
-  begin perform lag2_liga_close(false); perform lag2_uke_all(wk); if l is not null then perform lag2_uke_count(l, wk); end if; exception when others then null; end;
+  begin perform lag2_liga_close(false); exception when others then null; end;
+  begin perform lag2_uke_all(wk); if l is not null then perform lag2_uke_count(l, wk); end if; exception when others then null; end;
   due := coalesce((select jsonb_agg(jsonb_build_object('id', y.id, 'port', y.port, 'sp', y.sp, 'w', y.w, 'pct', y.pct, 'kr', y.kr, 'name', y.name, 'step', y.step)
                                     || case when y.liga is not null then jsonb_build_object('liga', y.liga, 'div', y.div, 'place', y.plass) else '{}'::jsonb end order by y.at)
     from (select * from lag2_pay z where z.player_id = p and z.got_at is null order by z.at limit 20) y), '[]'::jsonb);
@@ -311,7 +347,7 @@ end $$;
 
 -- the league, for anyone signed in: one division's table (p_div; else my lag's, else the first):
 -- {s, w, wn (the week of the season, 1–4), from, to, now, open (the season runs), done (it is closed), divs (how many divisions),
---  div, n (lags in it), size:20, up:3, down:3, hours:[2, 1, 0.5], min:20, full:400,
+--  div, n (lags in it), size:20, up:3, down:3, hours:[2, 1, 0.5], min:20, full:400, prizes (the places that give a prize: one for each three lags),
 --  rows:[{place, id, name, col, pts, fyl, wk:[the league points of each week], mine, mv (1 up, -1 down, when closed)}],
 --  my:{div, place, pts} (my lag, when it is in the league), me:{pts, hold, kr:[my prize at place 1, 2 and 3 with the points I have now]},
 --  prev:{s, div, place, pts, mv} (my lag's last season, when closed)}. The lags' names only, no players
@@ -320,7 +356,8 @@ language plpgsql security definer set search_path = public as $$
 declare p text := pid(); wk int := lag2_w(); sn int := lag2_liga_s(lag2_w()); l bigint; my jsonb; d int; nd int; me jsonb;
 begin
   if p is null then return null; end if;
-  begin perform lag2_liga_close(false); perform lag2_uke_all(wk); exception when others then null; end;
+  begin perform lag2_liga_close(false); exception when others then null; end;
+  begin perform lag2_uke_all(wk); exception when others then null; end;
   select m.lag into l from lag2_members m where m.player_id = p;
   if l is not null then
     select jsonb_build_object('div', t.div, 'place', t.place, 'pts', t.pts) into my from lag2_liga g cross join lateral lag2_liga_tab(sn, g.div) t where g.lag = l and g.s = sn and t.lag = l;
@@ -332,7 +369,8 @@ begin
   return jsonb_build_object('s', sn, 'w', wk, 'wn', wk - 4 * sn + 1, 'from', round(extract(epoch from lag2_w_from(4 * sn))), 'to', round(extract(epoch from lag2_w_to(4 * sn + 3))), 'now', round(extract(epoch from now())),
     'open', now() < lag2_w_to(4 * sn + 3), 'done', exists (select 1 from lag2_liga_s q where q.s = sn and q.done_at is not null),
     'divs', nd, 'div', d, 'n', (select count(*) from lag2_liga g where g.s = sn and g.div = d),
-    'size', 20, 'up', 3, 'down', 3, 'hours', jsonb_build_array(2, 1, 0.5), 'min', 20, 'full', 400, 'my', my, 'me', me,
+    'size', 20, 'up', 3, 'down', 3, 'hours', jsonb_build_array(2, 1, 0.5), 'min', 20, 'full', 400,
+    'prizes', lag2_liga_prizes((select count(*)::int from lag2_liga g where g.s = sn and g.div = d)), 'my', my, 'me', me,
     'rows', coalesce((select jsonb_agg(jsonb_build_object('place', t.place, 'id', g.id, 'name', g.name, 'col', g.col, 'pts', t.pts, 'fyl', t.fyl, 'mv', t.mv, 'mine', coalesce(g.id = l, false),
                  'wk', (select jsonb_agg(coalesce((select u.lp from lag2_uke u where u.lag = g.id and u.w = v.w), 0) order by v.w) from generate_series(4 * sn, 4 * sn + 3) v(w))) order by t.place)
        from lag2_liga_tab(sn, d) t join lag2 g on g.id = t.lag), '[]'::jsonb),
@@ -342,11 +380,13 @@ end $$;
 -- the lag of each player asked for (20261207235000_lag2_uke.sql), as it was, with the lag's division and place in the league (liga)
 create or replace function public.lag2_of(p_ids text[]) returns jsonb
 language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_object_agg(q.h, jsonb_build_object('id', q.id, 'name', q.name, 'col', q.col, 'mode', q.mode, 'place', q.place, 'liga', lag2_liga_place(q.id))), '{}'::jsonb)
-    from (select left(md5('dsb' || m.player_id), 10) as h, g.id, g.name, g.col, g.mode,
-                 (select 1 + (select count(*) from lag2_uke u2 where u2.w = u.w and u2.pts > u.pts) from lag2_uke u where u.lag = g.id and u.w = lag2_w() and u.pts > 0) as place
-            from lag2_members m join lag2 g on g.id = m.lag
-           where pid() is not null and left(md5('dsb' || m.player_id), 10) = any((coalesce(p_ids, '{}'::text[]))[1:50])) q
+  with q as (select left(md5('dsb' || m.player_id), 10) as h, g.id, g.name, g.col, g.mode,
+                    (select 1 + (select count(*) from lag2_uke u2 where u2.w = u.w and u2.pts > u.pts) from lag2_uke u where u.lag = g.id and u.w = lag2_w() and u.pts > 0) as place
+               from lag2_members m join lag2 g on g.id = m.lag
+              where pid() is not null and left(md5('dsb' || m.player_id), 10) = any((coalesce(p_ids, '{}'::text[]))[1:50])),
+       lg as (select d.id, lag2_liga_place(d.id) as liga from (select distinct q.id from q) d)   -- (once for each lag, not for each boat)
+  select coalesce(jsonb_object_agg(q.h, jsonb_build_object('id', q.id, 'name', q.name, 'col', q.col, 'mode', q.mode, 'place', q.place, 'liga', lg.liga)), '{}'::jsonb)
+    from q join lg on lg.id = q.id
 $$;
 
 -- the plant's board (20261207230000_lag2_avtale.sql), as it was, with each lag's division and place in the league (liga)
@@ -367,7 +407,8 @@ declare p text := pid(); wk int := lag2_w() + case when p_w = -1 then -1 else 0 
   rg text := case when p_reg in ('nord', 'midt', 'vest', 'sor') then p_reg else '' end;
 begin
   if p is null then return null; end if;
-  begin perform lag2_liga_close(false); if wk = lag2_w() then perform lag2_uke_all(wk); end if; exception when others then null; end;
+  begin perform lag2_liga_close(false); exception when others then null; end;
+  begin if wk = lag2_w() then perform lag2_uke_all(wk); end if; exception when others then null; end;
   select m.lag into mine from lag2_members m where m.player_id = p;
   return jsonb_build_object('w', wk, 'reg', rg,
     'n', (select count(*) from lag2_uke u join lag2 g on g.id = u.lag where u.w = wk and u.pts > 0 and (rg = '' or g.reg = rg)),
@@ -414,7 +455,7 @@ begin
     from generate_series(sn - least(greatest(coalesce(p_seasons, 6), 1), 13) + 1, sn) g(s)), '[]'::jsonb);
 end $$;
 
-revoke all on function public.lag2_liga_s(int), public.lag2_liga_pts(int, int, int, int), public.lag2_liga_hours(int), public.lag2_liga_kr(numeric, int, int), public.lag2_liga_enter(bigint, int),
+revoke all on function public.lag2_liga_s(int), public.lag2_liga_pts(int, int, int, int), public.lag2_liga_hours(int), public.lag2_liga_kr(numeric, int, int), public.lag2_liga_prizes(int), public.lag2_liga_enter(bigint, int),
   public.lag2_uke_count(bigint, int), public.lag2_uke_close_w(int, boolean), public.lag2_uke_close(boolean), public.lag2_liga_tab(int, int), public.lag2_liga_m(bigint, int), public.lag2_liga_place(bigint),
   public.lag2_liga_close_s(int, boolean), public.lag2_liga_close(boolean), public.lag2_avtale_close(bigint) from public, anon, authenticated;
 revoke all on function public.lag2_avtale_get(), public.lag2_liga_get(int), public.lag2_of(text[]), public.lag2_mottak_top(text), public.lag2_top(int, text), public.admin_lag2_avtale(int), public.admin_lag2_liga(int) from public, anon, authenticated;

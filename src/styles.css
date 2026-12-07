@@ -1421,6 +1421,8 @@ body.vplot .depc{display:none}
 .lg-lt{list-style:none;margin:0;padding:0} .lg-lt li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--m-line,#dfe6ea);font-size:14px} .lg-lt li:first-child{border-top:0}
 .lg-lt li>div{flex:1;min-width:0} .lg-lt li>div b{display:block;font-size:15px} .lg-lt small{display:block;font-size:13px;opacity:.8;margin-top:2px} .lg-pl{min-width:26px;font:700 16px var(--sans);text-align:right}
 .lg-lt li.me{background:rgba(79,155,196,.24);margin:0 -8px;padding:10px 8px 10px 4px;border-radius:8px;border-left:4px solid var(--m-link,#4f9bc4)} .lg-lt li.me small{opacity:1} .lg-ltw,.lg-ltr{flex-wrap:wrap}
+.lg-liga li.up .lg-pl{border-bottom:3px solid #2e7d4f} .lg-liga li.dn .lg-pl{border-bottom:3px solid #b8402f} .lg-top small.lg-dv{margin-left:6px}
+.lg-divnav{display:flex;align-items:center;gap:8px;margin:10px 0 6px} .lg-divnav b{flex:1;text-align:center;font:700 15px var(--sans)} .lg-divnav .ph-btn{min-height:48px;min-width:48px;margin:0} .lg-evh{margin:10px 0 2px;font-weight:700}
 .ais.player.friend{fill:#3ccf86;stroke:#0f5a35} .ais-halo.friend{stroke:#3ccf86} .ais.player.friend.off{fill:none;stroke-dasharray:3 2;opacity:.8}
 .lbl-ais.fr.off{fill:#1f8a57;font-weight:600;opacity:.85}
 #map.plot .ais.player.friend{fill:#5fe3a1;stroke:#d6ffe9} #map.plot .ais-halo.friend{stroke:#5fe3a1} #map.plot .lbl-ais.fr.off{fill:#7ff0b6}

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export default function (t){
-  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtMin, lagAvtF, lagAvtTillegg, lagTilbud, lagMonths, lagRegSp, PORTS, SPECIES, landsdel, gDate, newState, LAG_UKE, lagPoeng, lagTrinn, lagUkeKr, VESSELS, TUR, turCapOf, LAG_LIGA, lagLigaPoeng, lagLigaSesong, lagLigaKr, lagLigaFlytt} = t.K;
+  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtMin, lagAvtF, lagAvtTillegg, lagTilbud, lagMonths, lagRegSp, PORTS, SPECIES, landsdel, gDate, newState, LAG_UKE, lagPoeng, lagTrinn, lagUkeKr, VESSELS, TUR, turCapOf, LAG_LIGA, lagLigaPoeng, lagLigaSesong, lagLigaKr, lagLigaFlytt, lagLigaPremier, lagRecCap} = t.K;
   t.K.set('S', newState());
   // the server's table (supabase/migrations/20261207230000_lag2_avtale.sql) against the game's
   const sql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261207230000_lag2_avtale.sql'), 'utf8');
@@ -105,8 +105,8 @@ export default function (t){
   t.ok(/select floor\(w::numeric \/ (\d+)\)::int/.test(lsql) && +lsql.match(/select floor\(w::numeric \/ (\d+)\)::int/)[1] === LAG_LIGA.weeks && /'size', 20, 'up', 3, 'down', 3, 'hours', jsonb_build_array\(2, 1, 0\.5\), 'min', 20, 'full', 400/.test(lsql)
     && /if n >= (\d+) then d := d \+ 1/.test(lsql) && +lsql.match(/if n >= (\d+) then d := d \+ 1/)[1] === LAG_LIGA.div, 'sesongen er fire uker og divisjonen tjue lag, likt på serveren og i svaret til appen');
   // a lag of twelve and a lag of thirty whose ten best are alike get the same
-  const ti = Array(10).fill(100), tolv = [...ti, 20, 20], tretti = [...ti, ...Array(20).fill(40)];
-  t.eq([lagLigaPoeng(tolv, []), lagLigaPoeng(tretti, [])].join(), '1000,1000', 'et lag på 12 og et på 30 der de ti beste er like, får samme ligapoeng');
+  const ti = Array(10).fill(50), tolv = [...ti, 20, 20], tretti = [...ti, ...Array(20).fill(40)];   // (540 and 1 300 points in all: the ceiling alone would not make them alike)
+  t.eq([lagLigaPoeng(tolv, []), lagLigaPoeng(tretti, [])].join(), '500,500', 'et lag på 12 og et på 30 der de ti beste er like, får samme ligapoeng');
   t.eq([lagLigaPoeng([50, 30, 0, 0], []), lagLigaPoeng([], [1, 2, 3]), lagLigaPoeng(Array(30).fill(100), [3, 3, 3]), lagLigaPoeng([40, -5, NaN], [4])].join(), '80,600,1900,40',
     'ligapoengene: de som ikke har levert, trekker ikke ned; 100, 200 og 300 per fylt avtale; høyst 1 000 fra medlemmene');
   t.eq([47, 48, 51, 52, 0, -1].map(lagLigaSesong).join(), '11,12,12,13,0,-1', 'uke 48 til 51 er sesong 12');
@@ -114,9 +114,19 @@ export default function (t){
     'sesongpremien for 500 kg lasterom: 22 300, 11 100 og 5 600 kr med 400 poeng; halvparten med 200; ingenting under 20 poeng eller under tredjeplass');
   // against the fishing: a season of 400 points is twenty holds; the winner's two hours are a tenth of that at the most
   t.ok(LAG_LIGA.hours[0] / (LAG_LIGA.full / 100 * LAG_UKE.loads) <= 0.1 && LAG_LIGA.hours[0] > LAG_LIGA.hours[1] && LAG_LIGA.hours[1] > LAG_LIGA.hours[2], 'vakt på tallene: vinnerens premie er høyst en tidel av timene tjue lasterom tar (' + LAG_LIGA.hours[0] + ' timer mot ' + (LAG_LIGA.full / 100 * LAG_UKE.loads) + ' lasterom)');
+  const lz = lsql.match(/select least\((\d+), greatest\(coalesce\(p_n, 0\), 0\) \/ (\d+)\)/);
+  t.ok(lz && [1, 2, 3, 5, 6, 8, 9, 20].map(lagLigaPremier).join() === '0,0,1,1,2,2,3,3' && +lz[1] === LAG_LIGA.move && +lz[2] === LAG_LIGA.per, 'premieplassene følger divisjonens størrelse (én for hvert tredje lag, høyst tre), likt på serveren');
   // up and down: three up (with points, not from the top), three down (not from the lowest), a small division keeps its three first
   const dv = (div, n, zero) => Array.from({length:n}, (_, i) => ({id:div + '-' + (i + 1), div, place:i + 1, pts:zero ? 0 : 100 - i}));
   const fl = Object.fromEntries(lagLigaFlytt([...dv(1, 20), ...dv(2, 20), ...dv(3, 5), ...dv(4, 4, true)], 4).map(r => [r.id, r.mv]));
   t.eq([fl['1-1'], fl['1-3'], fl['1-17'], fl['1-18'], fl['1-20'], fl['2-1'], fl['2-3'], fl['2-4'], fl['2-18'], fl['3-3'], fl['3-4'], fl['3-5'], fl['4-1'], fl['4-4']].join(), '0,0,0,-1,-1,1,1,0,-1,1,-1,-1,0,0',
     'tre opp og tre ned: ingen opp fra 1. divisjon, ingen ned fra den nederste, de tre første i en liten divisjon rykker ikke ned, og et lag uten poeng rykker ikke opp');
+  // FL5, the lag's records (supabase/migrations/20261208050000_lag2_rec.sql against lagRecCap)
+  const rsql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261208050000_lag2_rec.sql'), 'utf8');
+  const caps = Object.fromEntries([...rsql.match(/\(values (\('[a-z]+', \d+\)(?:, )?)+\) c\(sp, kg\)/)[0].matchAll(/\('([a-z]+)', (\d+)\)/g)].map(m => [m[1], +m[2]]));
+  const game = Object.fromEntries(Object.keys(SPECIES).map(k => [k, lagRecCap(k)]).filter(e => e[1]));
+  t.eq(JSON.stringify(Object.entries(caps).sort()), JSON.stringify(Object.entries(game).sort()), 'taket per art for lagets rekorder er likt i spillet og på serveren (' + Object.keys(caps).length + ' arter)');
+  t.ok(Object.keys(game).length >= 14 && Object.keys(SPECIES).filter(k => SPECIES[k].npc).every(k => lagRecCap(k) === null) && lagRecCap('finnesikke') === null, 'hver art spilleren fisker, har et tak, og havartene og ukjente arter har ingen');
+  t.ok(Object.entries(game).every(([k, c]) => c >= Math.min(SPECIES[k].maxKg || Infinity, SPECIES[k].size[0] * Math.exp(SPECIES[k].size[1] * 4)) && (!SPECIES[k].maxKg || c <= SPECIES[k].maxKg)) && game.kveite === SPECIES.kveite.maxKg && game.torsk >= SPECIES.torsk.skreiSize[0] * Math.exp(SPECIES.torsk.skreiSize[1] * 4),
+    'taket ligger minst fire standardavvik over artens midtfisk (skreien for torsk), og aldri over vekta en fisk slippes ut ved (kveite ' + game.kveite + ' kg)');
 }

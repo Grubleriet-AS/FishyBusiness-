@@ -1,6 +1,6 @@
 # Fiskarlag 2, FL5: lagligaen (steg 203)
 
-Status: **plan lagt fram 07.12.2026, venter på Jonas' svar på valgene L1–L4.** Hovedplanen: `docs/planer/fiskarlag-2.md` (FL5). Startmeldingen: `docs/planer/start/203.md`.
+Status: **bygd 07.12.2026 (steg 203). Valgene L1–L4: Jonas valgte A på alle (2, 1 og 0,5 time; nederste divisjon; rekordene nå; økta fletter selv).** Det som ble bygd, står i `docs/systemer/skyen-og-felles-verden.md` («Fiskarlag 2: lagligaen og lagets rekorder»).
 
 ## Hva Jonas ba om
 
@@ -68,3 +68,9 @@ Status: **plan lagt fram 07.12.2026, venter på Jonas' svar på valgene L1–L4.
 ## Planen gjør ikke
 
 - Ingen straff, ingen tap av noe laget eier, ingenting for ekte penger. Lagets samlede kvoter (venter på Jonas). FL6–FL8.
+
+## Status og avvik fra planen (07.12.2026)
+
+- Delene A, B og C er bygd i én PR (grenen `ccr-5e1ba2f4-pusvyd-203`), ikke tre: serveren og appen måtte ut sammen for at en ligapremie ikke skulle vises som et avtaletillegg.
+- Valg økta tok etter den uavhengige kontrollen (kan gjøres om i én funksjon hver): premieplassene følger divisjonens størrelse (én for hvert tredje lag, høyst tre: `lag2_liga_prizes`); sesongpremien regnes av ukepoengene slik de ble tatt vare på da uka ble lukket (`lag2_uke_p`), så den som går ut eller tas ut før sesongslutt, får sin; lasterommet er det fra uka hun ga flest poeng; vinnerne av de tre øverste divisjonene blir sak i Kystposten.
+- Å gå ut av laget lukker ukene som før, men ikke sesongen: den lukkes av jobben hver time eller av den neste som åpner appen.
