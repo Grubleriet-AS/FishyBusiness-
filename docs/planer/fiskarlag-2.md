@@ -1,6 +1,6 @@
 # Fiskarlag 2: den sosiale planen (plan 07.12.2026)
 
-Status: **plan, ingenting bygd. Endret 07.12.2026 etter Jonas' svar (avtalene med mottakene, ingen vimpel, ingen kosmetikk nå). Venter på valgene V1–V8 og «kjør på».**
+Status: **«Kjør på» fra Jonas 07.12.2026 (V8 A). FL1 pågår som steg 197; stegene 197–205 står i køen. V2 og V6 venter på Jonas og trengs først i FL2 og FL3.**
 
 ## Hva Jonas ba om
 
@@ -103,7 +103,7 @@ Hver fase er én økt. Alle har en migrering og er `hoy` i `tools/ci/risiko.py`:
   - Laget har ingen hjemhavn. Appen viser «Leverer mest i …», regnet fra medlemmenes landinger.
   - Rangene formann, styre (inntil tre) og medlem. Formannen byttes automatisk til den i styret som har vært lengst med, når han har vært borte i 14 ekte døgn.
   - Inntil 30 medlemmer. En som har vært borte i 30 døgn, står «på land» og teller ikke mot taket; plassen er hennes når hun kommer tilbake. Ingen kastes ut automatisk.
-  - Synligheten: forslag om lag rett etter registreringen, lagets navn i AIS-kortet med «Søk om plass» og «Inviter til laget», «Inviter til laget» i Venner, fanen «Lag» på topplista (tom til FL3), og pubens langbord og Sesong-kortet åpner appen.
+  - Synligheten: forslag om lag rett etter registreringen, lagets navn i AIS-kortet med «Søk om plass» og «Inviter til laget», «Inviter til laget» i Venner, og pubens langbord og Sesong-kortet åpner appen.
   - De 189 som er i et havnelag i dag: ingen flyttes. De får ett kort («Fiskarlaget er nytt») med lagene som leverer der de selv leverer, og merket for uker med levering (`lagw`) teller videre.
 - **Filer:** ny migrering, ny `ui/10x-lag.js` (`LAG2`), ny del `ui/phone/15-lag.js`, `ui/phone/00-shell.js`, `ui/07c-handbook.js`, `ui/10h-world.js` (AIS-kortet), `ui/10k-friends.js`, `ui/09c-pubsoc.js` (langbordet), `ui/06d-season-folk.js`, malen, `tools/server/` (admin: lagene, gi nytt navn).
 - **Tester:** ny `tests/lag2test.py` (LITE, falsk database som `lagtest`, begge formater), `sqltest` for funksjonene, `friendtest`, `pubtest`.
@@ -288,6 +288,8 @@ Alt her finnes i regelverket spillet alt følger. Ingen ny kvote blir til.
 - B: i tillegg en «avtalekvote»: et lag som fyller en avtale på torsk, får en liten ekstra torskekvote til medlemmene. Den er spillets egen regel og finnes ikke i forskriften for 2026.
 - C: rekrutteringskvotebonusen (§ 24, 16 tonn, av avsetningen på 450 tonn i kvotekjeden) deles ut gjennom lagligaen. Avsetningen og bonusen er ekte; at laget avgjør hvem som får den, er spillets egen regel. Jonas valgte bonusen bort 25.11.2026.
 
+**Jonas 07.12.2026: «Greit, da prøver vi med A først. Kjør på.»** V8 er A. V1, V3, V4, V5 og V7 er tatt etter anbefalingen (A) og kan snus. V2 og V6 står som valg 41 i køen.
+
 Avgjort av Jonas 07.12.2026: ingen vimpel eller logo for laget, ingen kosmetikk i denne planen, avtalene ligger i Fiskarlag-appen og hos mottakene og ikke i en hjemhavn, et godt lag skal lønne seg, og suksessen skal synes for andre.
 
 Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 døgn, inntil tre avtaler i uka, minst tre medlemmer på en avtale, opprykk og nedrykk i ligaen, ingen hjemhavn for laget, ingen flytting av dagens medlemmer.
@@ -329,3 +331,4 @@ Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 
 - 07.12.2026: planen skrevet. Venter på V1–V7 og «kjør på».
 - 07.12.2026: endret etter Jonas' svar: avtalene med mottakene (FL3) i stedet for storbestillingen i hjemhavna, lønnsomt og synlig som eget avsnitt, omdømmet og «Fast leverandør» (FL6) i stedet for sjøhuset, vimpelen, hjemhavna og kosmetikken (FL8, gamle V6 og V7) ut. V5–V7 er nye.
 - 07.12.2026: FL4b (kvotene i laget) og V8 lagt til som forslag etter Jonas' spørsmål om kvotene.
+- 07.12.2026: Jonas: «Greit, da prøver vi med A først. Kjør på.» Stegene 197–205 lagt i køen, FL1 startet (steg 197). Fanen «Lag» på topplista er flyttet fra FL1 til FL4, der den har noe å vise.
