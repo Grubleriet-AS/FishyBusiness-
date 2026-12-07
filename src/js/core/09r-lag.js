@@ -60,3 +60,38 @@ const lagPoeng = (kg, hold) => Math.min(LAG_UKE.cap, Math.floor(Math.max(0, +kg 
 const lagTrinn = pts => LAG_UKE.steps.filter(s => pts >= s).length;
 const lagUkeKr = (hold, step, pts) => !(pts >= LAG_UKE.min) || !LAG_UKE.hours[step - 1] ? 0
   : Math.round(turCapOf(Math.max(100, +hold || 0)) * LAG_UKE.hours[step - 1] * Math.min(pts, LAG_UKE.cap) / 100 / 100) * 100;
+
+// ---------- FL5: the league of the lags (steg 203; supabase/migrations/20261208030000_lag2_liga.sql has the same numbers, lag2_liga_pts,
+// lag2_liga_hours and lag2_liga_kr, and tests/unit/lag.test.mjs holds the two together; Jonas' choices L1 and L2, 07.12.2026) ----------
+//  * a season is four real weeks. A lag's league points of a week are the sum of its ten members with most points (1 000 at the most)
+//    and 100, 200 or 300 for each agreement filled, by its size: a lag of twelve can measure itself against one of thirty.
+//  * divisions of twenty lags, a ladder; the three best go up and the three last down, and nothing else is lost.
+//  * the members of the three best lags of a division get 2, 1 and 0.5 hours of what their boat earns, in step with their own points in
+//    the season (400 give all of it, under 20 nothing).
+const LAG_LIGA = {weeks:4, top:10, cap:1000, avt:[100, 200, 300], div:20, move:3, hours:[2, 1, 0.5], min:20, full:400, per:3};
+// pts: each member's points of the week; sizes: the sizes (1–3) of the agreements filled
+const lagLigaPoeng = (pts, sizes) => Math.min(LAG_LIGA.cap, (pts || []).map(v => Math.max(0, +v || 0)).sort((a, b) => b - a).slice(0, LAG_LIGA.top).reduce((a, b) => a + b, 0))
+  + (sizes || []).reduce((a, z) => a + (LAG_LIGA.avt[z - 1] || 0), 0);
+const lagLigaSesong = w => Math.floor(w / LAG_LIGA.weeks);
+const lagLigaKr = (hold, place, pts) => !(pts >= LAG_LIGA.min) || !LAG_LIGA.hours[place - 1] ? 0
+  : Math.round(turCapOf(Math.max(100, +hold || 0)) * LAG_LIGA.hours[place - 1] * Math.min(pts, LAG_LIGA.full) / LAG_LIGA.full / 100) * 100;
+// the places of a division that give a prize: one for each three lags in it, three at the most (a division of one or two gives none)
+const lagLigaPremier = n => Math.min(LAG_LIGA.move, Math.floor(Math.max(0, +n || 0) / LAG_LIGA.per));
+// a closed division: rows [{id, div, place, pts}] of one season, nd the lowest division. Who goes up (1) and down (-1), as the server
+// says it before the holes are filled: up from a place among the three first with points, not from the top; down from among the three
+// last, not from the lowest division, and never one of the three first
+function lagLigaFlytt(rows, nd){
+  const n = {}; for (const r of rows) n[r.div] = (n[r.div] || 0) + 1;
+  return rows.map(r => ({id:r.id, mv:r.div > 1 && r.place <= LAG_LIGA.move && r.pts > 0 ? 1 : r.div < nd && r.place > LAG_LIGA.move && r.place > n[r.div] - LAG_LIGA.move ? -1 : 0}));
+}
+
+// ---------- FL5: the lag's records (steg 203; supabase/migrations/20261208050000_lag2_rec.sql lag2_rec_cap has the same ceilings, and
+// tests/unit/lag.test.mjs holds the two together) ----------
+// The largest fish of each species among the members. The records lie in each player's own save (09b-records.js), so the game tells
+// the server its own (lag2_rec_put), and the server takes no weight over the species' ceiling: five standard deviations over the
+// middle fish of the species' size curve (sampleFish in 03-simulation.js; the skrei's curve for cod), never over the weight a fish is
+// let go at (maxKg, the halibut), rounded up to a whole kilo. A fish over it has not come from the game's own sea.
+const LAG_REC = {sd:5};
+function lagRecCap(sp){ const s = SPECIES[sp]; if (!s || s.npc || !s.size) return null;
+  const top = z => z[0] * Math.exp(z[1] * LAG_REC.sd), c = Math.max(top(s.size), s.skreiSize ? top(s.skreiSize) : 0);
+  return Math.ceil(s.maxKg ? Math.min(c, s.maxKg) : c); }
