@@ -41,7 +41,7 @@ const LAG2 = (() => {
   function fetch(force){
     if (!cloudOn() || held() || G.busy || G.off || (!force && Date.now() - G.at < (appOpen() ? 120000 : 600000))) return;
     G.busy = true;
-    cloudRpc('lag2_get', {}).then(d => { G.d = d && typeof d === 'object' ? d : {lag:null, inv:[], asked:[]}; G.at = Date.now(); news(); if (Date.now() - G.av.at > 1800000) avFetch(false); chCount(); rerender(); })
+    cloudRpc('lag2_get', {}).then(d => { G.d = d && typeof d === 'object' ? d : {lag:null, inv:[], asked:[]}; G.at = Date.now(); news(); if (Date.now() - G.av.at > 1800000) avFetch(false); coFetch(false); chCount(); rerender(); })
       .catch(e => { G.at = Date.now(); if (/ 404$/.test(e.message)) G.off = true; rerender(); })
       .finally(() => { G.busy = false; });
   }
@@ -198,6 +198,7 @@ const LAG2 = (() => {
       '<p class="ph-note">' + g.n + ' ' + L('av', 'of') + ' ' + (g.cap || CAP) + ' ' + L('medlemmer', 'members') + (g.reg ? ' · ' + L('leverer mest i ', 'lands most in ') + esc(regTxt(g.reg)) : '') + ' · ' + modeTxt(g.mode) + '</p>' +
       '<p class="ph-note">' + (r === 2 ? L('Du er formann.', 'You are the chair.') : r === 1 ? L('Du sitter i styret.', 'You are on the board.') : L('Du er medlem.', 'You are a member.')) + '</p></div>');
     h.push(ukeCard());
+    h.push(coCard());
     for (const q of (d.asks || [])) h.push('<div class="ph-card lg-inv"><div class="fr-row"><b>' + esc(nm(q)) + '</b><span>' + btn('lgYes', L('Ta inn', 'Let in'), 'p', ' data-id="' + esc(q.id) + '"') + btn('lgNay', L('Avslå', 'Decline'), 'alt', ' data-id="' + esc(q.id) + '"') + '</span></div><p class="ph-note">' + L('Vil bli med i laget', 'Wants to join the club') + '</p></div>');
     h.push('<div class="ph-card"><h4>' + L('På sjøen og i havn nå', 'At sea and in port now') + '</h4>' + (on.length ? '<ul class="lg-on">' + on.slice(0, 12).map(m => '<li><i class="fr-dot on"></i><b>' + esc(nm(m)) + '</b>' + (m.boat ? ' <small>«' + esc(peerName(m.boat)) + '»</small>' : '') + ' · ' + stTxt(m) + '</li>').join('') + '</ul>'
       : '<p class="ph-note">' + (ms.length > 1 ? L('Ingen andre i laget er i spillet akkurat nå.', 'Nobody else in the club is in the game right now.') : L('Du er alene i laget ennå. Inviter noen fra båten deres i kartet, eller fra Venner.', 'You are alone in the club so far. Invite someone from their boat on the chart, or from Friends.')) + '</p>') + '</div>');
@@ -599,6 +600,150 @@ const LAG2 = (() => {
   // the chart: a boat of my own lag (ui/03-map.js rings it in the lag's colour)
   const isMember = hid => { const d = G.d; return !!(d && d.lag && (d.members || []).some(m => m.id === hid && !m.me)); };
 
+  // ---------- FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
+  // two members (§ 31, core/03d-quota.js COOP). The owner offers her right's cod quota for the year to the lag, and her boat with the
+  // right lies in port while it lasts; a member with a quota length under 11 m takes it and fishes it, and half the value of the cod
+  // landed on the owner's quota is the owner's. The server works out the kilos and the kroner from the landings; the game holds the
+  // two sides in the save (lic.lent, lic.coop) and brings them in line with the server each time it has asked (coSync). The owner's
+  // half is fetched by itself, in two steps as the lag's bonus: the server says the kroner after the last row booked (S.lgCo.upto),
+  // the game books them once and says so; an answer lost on the way loses nothing and doubles nothing. ----------
+  const CO = {d:null, at:0, busy:false, offAt:0, claiming:false};
+  const coOff = () => CO.offAt > 0 && Date.now() - CO.offAt < 600000;
+  const coY = () => yearH(S.t / 60);
+  const coLics = () => (S.fleet || []).map(v => ({v, l:vget(v, 'lic')})).filter(x => x.l && HJ[x.l.id]);
+  const coTonn = kg => fmt(Math.round(kg / 100) / 10, 1) + ' t';
+  const coNm = n => n ? peerName(n) : L('et medlem', 'a member');
+  function coFetch(force){
+    if (!cloudOn() || held() || G.off || coOff() || CO.busy || !(lag() || S.lgCoOn) || (!force && Date.now() - CO.at < (appOpen() ? 120000 : 600000))) return;
+    CO.busy = true;
+    cloudRpc('lag2_coop_get', {}).then(d => { CO.d = d && typeof d === 'object' ? d : null; CO.at = Date.now(); CO.offAt = 0; if (CO.d) coSync(CO.d); rerender(); })
+      .catch(e => { CO.at = Date.now(); if (/ 404$/.test(e.message)) CO.offAt = Date.now(); })
+      .finally(() => { CO.busy = false; });
+  }
+  function coCrewOff(l, v){ const cr = vget(v, 'crew') || [], i = l.coop && l.coop.crew != null ? cr.findIndex(c => c.id === l.coop.crew) : -1; if (i >= 0) cr.splice(i, 1); }
+  // the save brought in line with the server's rows for this quota year
+  function coSync(D){
+    const y = coY(), rows = (D.mine || []).filter(r => r.y === y), ls = coLics(); let ch = false;
+    for (const r of rows){
+      if (r.role === 'owner'){
+        let x = ls.find(q => q.l.lent && q.l.lent.y === y && q.l.lent.srv === r.id) || ls.find(q => q.l.lent && q.l.lent.y === y && q.l.lent.srv == null) || ls.find(q => q.l.id === r.hj && !q.l.lent && !(q.l.coop && q.l.coop.y === y));
+        if (!x) continue; const t = x.l.lent || (x.l.lent = {y, srv:r.id, q:r.q, used:0, name:''}), was = JSON.stringify(t);
+        t.srv = r.id; t.q = r.q; t.used = r.used || 0; t.name = r.user || t.name || '';
+        if (r.taken && !t.taken){ t.taken = true; msg('Fiskarlag', coNm(t.name) + ' fisker nå torskekvoten din (' + coTonn(r.q) + ') i kvotesamarbeid. Du får halvparten av verdien av torsken som landes på den, også når spillet er lukket. Båten med hjemmelen ligger til kai så lenge det varer.', coNm(t.name) + ' now fishes your cod quota (' + coTonn(r.q) + ') in a quota cooperation. You get half the value of the cod landed on it, also with the game closed. The boat with the right lies in port while it lasts.'); }
+        if (r.ended && !t.end){ t.end = true; msg('Fiskarlag', 'Kvotesamarbeidet med ' + coNm(t.name) + ' er avsluttet. ' + fmt(t.used, 0) + ' kg torsk ble fisket på kvoten din; resten er din igjen, og båten kan gå ut. Hjemmelen kan ikke inngå i et nytt samarbeid i år.', 'The quota cooperation with ' + coNm(t.name) + ' is over. ' + fmt(t.used, 0) + ' kg of cod were fished on your quota; the rest is yours again, and the boat can go out. The right cannot enter a new cooperation this year.'); }
+        if (JSON.stringify(t) !== was) ch = true;
+      } else {
+        const x = ls.find(q => q.l.coop && q.l.coop.y === y && q.l.coop.srv === r.id) || (S.lic && HJ[S.lic.id] && coopWhy(S.lic, y) == null ? {v:(S.fleet || []).find(v => v.id === S.cur), l:S.lic} : null);
+        if (!x || !x.v) continue; const t = x.l.coop || (x.l.coop = {y, id:r.hj, name:r.user || '', srv:r.id, kg:r.q}), was = JSON.stringify(t);
+        t.srv = r.id; t.used = r.used || 0; if (r.user) t.name = r.user;
+        if (r.ended){ if (!t.end){ t.end = true; coCrewOff(x.l, x.v); msg('Fiskarlag', 'Kvotesamarbeidet med ' + coNm(t.name) + ' er avsluttet. ' + fmt(t.used, 0) + ' kg torsk ble fisket på kvoten. Hjemmelen din kan ikke inngå i et nytt samarbeid i år.', 'The quota cooperation with ' + coNm(t.name) + ' is over. ' + fmt(t.used, 0) + ' kg of cod were fished on the quota. Your right cannot enter a new cooperation this year.'); } t.kg = t.used; }
+        else t.kg = r.q;
+        if (JSON.stringify(t) !== was) ch = true;
+      }
+    }
+    // what the save has and the server no longer has: an offer taken back elsewhere, or the other's account is gone
+    for (const q of ls){
+      const t = q.l.lent; if (t && t.y === y && t.srv != null && !t.end && !rows.some(r => r.role === 'owner' && r.id === t.srv)){ if (t.taken) t.end = true; else q.l.lent = null; ch = true; }
+      const c = q.l.coop; if (c && c.y === y && c.srv != null && !c.end && !rows.some(r => r.role === 'fisher' && r.id === c.srv)){ c.end = true; c.kg = c.used || 0; coCrewOff(q.l, q.v); ch = true; }
+    }
+    if (ch){ if (typeof save === 'function') save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true); }
+    coClaim(D);
+  }
+  function coClaim(D){
+    const due = D && D.due; if (!due || !(due.n > 0) || CO.claiming || !cloudOn()) return;
+    // (the last row booked is this account's: a save that came from another account starts from none)
+    const me = String(CLOUD.user && CLOUD.user.id || ''); if (!S.lgCo || (S.lgCo.u && S.lgCo.u !== me)) S.lgCo = {upto:0}; S.lgCo.u = me;
+    const st = S.lgCo, after = +st.upto || 0;
+    if (due.upto <= after){ cloudRpc('lag2_coop_done', {p_upto:after}).catch(() => {}); return; }   // (booked, but the server was not told: said now)
+    CO.claiming = true;
+    cloudRpc('lag2_coop_claim', {p_after:after}).then(r => {
+      if (!(r && r.ok && r.upto > (+st.upto || 0))) return null;
+      st.upto = r.upto; S.lgCoOn = 1;
+      if (r.kr > 0){ book('annet', r.kr, 'Kvotesamarbeid: din del av torsken', 'Quota cooperation: your share of the cod'); if (typeof bankAfterIncome === 'function') bankAfterIncome(r.kr); }
+      const who = (coLics().map(q => q.l.lent).find(t => t && t.name) || {}).name;
+      msg('Fiskarlag', coNm(who) + ' har landet ' + fmt(r.kg, 0) + ' kg torsk på kvoten din. Din halvdel, ' + kr(r.kr) + ', er utbetalt.', coNm(who) + ' has landed ' + fmt(r.kg, 0) + ' kg of cod on your quota. Your half, ' + kr(r.kr) + ', is paid.');
+      ev('lag2_coop_pay', {kr:r.kr, kg:r.kg}); if (typeof save === 'function') save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true);
+      return cloudRpc('lag2_coop_done', {p_upto:r.upto}).catch(() => {});
+    }).catch(() => {}).finally(() => { CO.claiming = false; });
+  }
+  // why the boat you are aboard cannot offer or take now (a text), or null
+  function coNow(){
+    const b = S.boat, w = coopWhy(S.lic, coY());
+    if (w) return L(...COOP_WHY[w]);
+    if (!b || b.status !== 'port') return L('Båten må ligge i havn.', 'The boat must lie in port.');
+    if (b.sale) return L('Båten ligger til salgs.', 'The boat is for sale.');
+    return null;
+  }
+  // what stands in the way of offering the quota now, beside coNow (a text pair), or null: the boat will lie in port, so the catch is
+  // landed, the gear is aboard and her plan is off first
+  function coHold(){
+    if ((S.hold || []).some(x => x.kg > 0.5)) return ['Lever fangsten om bord først.', 'Land the catch aboard first.'];
+    if ((S.sets || []).some(s => s.vid === S.cur && !s.lost)) return ['Ta inn redskapen som står i sjøen først: båten blir liggende til kai.', 'Take in the gear in the sea first: the boat will lie in port.'];
+    try { const o = typeof plan2Ops === 'function' ? plan2Ops() : null; if (o && o.on) return ['Slå av driftsplanen hennes først.', 'Turn her plan off first.']; } catch (e){}
+    return null;
+  }
+  const coSrc = () => '<p class="ph-note lg-soon">' + L('Kilde: forskrift om regulering av fisket etter torsk, hyse og sei nord for 62° N i 2026, § 31 (' + COOP.law.replace(' § 31', '') + ').', 'Source: the regulation of the fishery for cod, haddock and saithe north of 62° N in 2026, § 31 (' + COOP.law.replace(' § 31', '') + ').') + '</p>';
+  function coCard(){
+    if (!cloudOn() || G.off || coOff()) return '';
+    coFetch(false);
+    const y = coY(), D = CO.d, ls = coLics(), lent = (ls.find(q => q.l.lent && q.l.lent.y === y) || {}).l, mine = (ls.find(q => q.l.coop && q.l.coop.y === y && q.l.coop.srv != null) || {}).l, h = [];
+    if (!lag() && !lent && !mine) return '';   // (one who has left the lag sees her cooperation, and can end it; nothing to offer or take)
+    const armed = k => G.arm === k && Date.now() - G.armAt <= ARM_MS;
+    h.push('<div class="ph-card lg-co"><h4>' + L('Kvotesamarbeid i laget (§ 31)', 'Quota cooperation in the club (§ 31)') + '</h4>');
+    if (lent && lent.lent.end) h.push('<p class="ph-note">' + L('Årets kvotesamarbeid med ', 'This year’s quota cooperation with ') + esc(coNm(lent.lent.name)) + L(' er avsluttet. ', ' is over. ') + fmt(lent.lent.used || 0, 0) + L(' kg torsk ble fisket på kvoten din.', ' kg of cod were fished on your quota.') + '</p>');
+    else if (lent){ const t = lent.lent, a = armed('coEnd');
+      h.push('<p class="ph-note">' + (t.taken ? '<b>' + esc(coNm(t.name)) + '</b>' + L(' fisker torskekvoten din: ', ' fishes your cod quota: ') + '<b>' + fmt(t.used || 0, 0) + ' ' + L('av', 'of') + ' ' + fmt(t.q, 0) + ' kg</b>' + L('. Du får halvparten av verdien av torsken som landes på den, også når spillet er lukket.', '. You get half the value of the cod landed on it, also with the game closed.')
+          : L('Du har tilbudt laget torskekvoten din for i år: ', 'You have offered the club your cod quota for this year: ') + '<b>' + coTonn(t.q) + '</b>' + L('. Ingen har tatt den ennå.', '. Nobody has taken it yet.')) + '</p>' +
+        '<p class="ph-note">' + L('Båten med hjemmelen ligger til kai så lenge det varer.', 'The boat with the right lies in port while it lasts.') + '</p>' +
+        (t.srv != null ? '<div class="ph-btncol">' + btn('lgCoEnd', a ? L('Trykk igjen for å bekrefte', 'Tap again to confirm') : t.taken ? L('Avslutt samarbeidet', 'End the cooperation') : L('Trekk tilbudet tilbake', 'Take the offer back'), a ? 'red' : 'alt', ' data-id="' + (+t.srv) + '"') + '</div>' +
+          (a && t.taken ? '<p class="ph-note">' + L('Resten av kvoten blir din igjen. Hjemmelen kan ikke inngå i et nytt samarbeid i år.', 'The rest of the quota is yours again. The right cannot enter a new cooperation this year.') + '</p>' : '') : '')); }
+    else if (mine && mine.coop.end) h.push('<p class="ph-note">' + L('Årets kvotesamarbeid med ', 'This year’s quota cooperation with ') + esc(coNm(mine.coop.name)) + L(' er avsluttet. Du fisket ', ' is over. You fished ') + fmt(mine.coop.used || 0, 0) + L(' kg torsk på kvoten.', ' kg of cod on the quota.') + '</p>');
+    else if (mine){ const t = mine.coop, a = armed('coEnd');
+      h.push('<p class="ph-note">' + L('Du fisker torskekvoten til ', 'You fish the cod quota of ') + '<b>' + esc(coNm(t.name)) + '</b>: <b>' + fmt(t.used || 0, 0) + ' ' + L('av', 'of') + ' ' + fmt(t.kg || 0, 0) + ' kg</b>' + L('. Torsk ut over din egen kvote går på den, og halvparten av verdien går til eieren.', '. Cod beyond your own quota goes on it, and half its value goes to the owner.') + '</p>' +
+        '<div class="ph-btncol">' + btn('lgCoEnd', a ? L('Trykk igjen for å bekrefte', 'Tap again to confirm') : L('Avslutt samarbeidet', 'End the cooperation'), a ? 'red' : 'alt', ' data-id="' + (+t.srv) + '"') + '</div>' +
+        (a ? '<p class="ph-note">' + L('Det som er igjen av kvoten, går tilbake til eieren. Hjemmelen din kan ikke inngå i et nytt samarbeid i år.', 'What is left of the quota goes back to the owner. Your right cannot enter a new cooperation this year.') + '</p>' : '')); }
+    else {
+      const why = coNow(), offers = D ? (D.offers || []).filter(o => o.y === y) : [];
+      h.push('<p class="ph-note">' + L('To medlemmer i lukket gruppe med hjemmelslengde under 11 m kan samarbeide om kvoten: den ene fisker den andres torskekvote, og de deler verdien av den torsken likt. Eierens båt ligger til kai så lenge det varer. Ett samarbeid per hjemmel per år.', 'Two members in the closed group with quota lengths under 11 m can cooperate on the quota: one fishes the other’s cod quota, and they split the value of that cod evenly. The owner’s boat lies in port while it lasts. One cooperation per right per year.') + '</p>');
+      for (const o of offers){ const a = armed('coTake' + o.id);
+        h.push('<div class="fr-row lg-ivr"><span><b>' + esc(coNm(o.user)) + '</b> · ' + coTonn(o.q) + ' ' + L('torsk', 'cod') + ' · ' + esc(HJ[o.hj] ? HJ[o.hj].hl : '') + '</span><span>' + btn('lgCoTake', a ? L('Trykk igjen', 'Tap again') : L('Fisk kvoten', 'Fish the quota'), a ? 'p' : '', ' data-id="' + (+o.id) + '"' + (why ? ' disabled' : '')) + '</span></div>'); }
+      if (!offers.length) h.push('<p class="ph-note">' + (D ? L('Ingen i laget tilbyr kvoten sin nå.', 'Nobody in the club offers their quota now.') : L('Henter …', 'Loading …')) + '</p>');
+      if (why) h.push('<p class="ph-note"><b>' + why + '</b></p>');
+      else { const q = coopLend(S.lic, S.t / 60, quotaState().torsk), a = armed('coOffer'), hold = coHold();
+        h.push('<div class="ph-btncol">' + btn('lgCoOffer', a ? L('Trykk igjen for å tilby ' + coTonn(q), 'Tap again to offer ' + coTonn(q)) : L('Tilby torskekvoten min til laget', 'Offer my cod quota to the club'), a ? 'p' : 'alt', q < COOP.min || hold ? ' disabled' : '') + '</div>' +
+          (hold ? '<p class="ph-note">' + L(...hold) + '</p>' : q < COOP.min ? '<p class="ph-note">' + L('Du har under 500 kg igjen av torskekvoten: det er ingenting å tilby.', 'You have under 500 kg left of the cod quota: there is nothing to offer.') + '</p>'
+            : a ? '<p class="ph-note">' + L('«' + S.boatName + '» blir liggende til kai til du trekker tilbudet eller samarbeidet er over. Hjemmelen kan bare være i ett samarbeid i år.', 'The «' + S.boatName + '» will lie in port until you take the offer back or the cooperation is over. The right can be in only one cooperation this year.') + '</p>' : '')); }
+    }
+    h.push(coSrc() + '</div>');
+    return h.join('');
+  }
+  const CO_WHY = {grp:['Serveren har ikke fått med seg hjemmelen din ennå. Prøv igjen om et minutt.', 'The server has not got your right yet. Try again in a minute.'], have:['Du har alt vært i et kvotesamarbeid i år.', 'You have been in a quota cooperation this year already.'],
+    empty:['Det er under 500 kg igjen å tilby.', 'There is under 500 kg left to offer.'], taken:['Et annet medlem tok kvoten først.', 'Another member took the quota first.'], gone:['Tilbudet er trukket tilbake.', 'The offer has been taken back.'], bad:['Det gikk ikke. Prøv igjen.', 'That did not work. Try again.']};
+  const coSay = r => toast(CO_WHY[r] ? L(...CO_WHY[r]) : why(r));
+  function coOffer(){
+    if (coNow() || coHold()) return; const y = coY(), l = S.lic, H = S.t / 60, full = licQ({...l, coop:null, lent:null}, H).torsk, q = coopLend(l, H, quotaState().torsk);
+    rpc('lag2_coop_offer', {p_hj:l.id, p_y:y, p_q:Math.round(full)}, r => {
+      if (r !== 'ok'){ if (r === 'grp' && typeof cloudSaveSoon === 'function') cloudSaveSoon(true); coSay(r); return; }
+      l.lent = {y, srv:null, q:Math.round(q), used:0, name:''}; S.lgCoOn = 1; if (S.plan) S.plan = null; ev('lag2_coop_offer', {kg:Math.round(q)});
+      if (typeof save === 'function') save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true); CO.at = 0; coFetch(true);
+      toast(L('Kvoten er tilbudt laget.', 'The quota is offered to the club.')); });
+  }
+  function coTake(id){
+    const o = CO.d && (CO.d.offers || []).find(q => +q.id === +id); if (!o || coNow()) return; const y = coY(), l = S.lic, H = S.t / 60, left = Math.max(0, Math.round(licQ({...l, coop:null, lent:null}, H).torsk - (quotaState().torsk || 0)));
+    rpc('lag2_coop_take', {p_id:+id, p_hj:l.id, p_own_left:left}, r => {
+      if (r !== 'ok'){ if (r === 'grp' && typeof cloudSaveSoon === 'function') cloudSaveSoon(true); CO.at = 0; coFetch(true); coSay(r); return; }
+      // the owner counts as signed on (Jonas 07.12.2026): aboard as the NPC owner is, when there is room, without a share of the lot
+      let c = null; if (S.crew.length + 1 < BOAT.crewMax){ c = Object.assign(genCrew(), {name:coNm(o.user), share:0, ask:0, morale:70, fatigue:10, traits:[], known:[true, true], coop:true}); S.crew.push(c); }
+      l.coop = {y, id:o.hj, name:o.user || '', crew:c ? c.id : null, srv:+id, kg:o.q, used:0}; S.lgCoOn = 1; ev('lag2_coop_take', {kg:o.q});
+      msg('Fiskarlag', 'Du fisker nå torskekvoten til ' + coNm(o.user) + ' (' + coTonn(o.q) + ') i kvotesamarbeid. Torsk ut over din egen kvote går på den, og halvparten av verdien går til eieren. Samarbeidet varer ut kvoteåret, eller til en av dere avslutter.', 'You now fish the cod quota of ' + coNm(o.user) + ' (' + coTonn(o.q) + ') in a quota cooperation. Cod beyond your own quota goes on it, and half its value goes to the owner. It lasts the quota year out, or until one of you ends it.');
+      if (typeof save === 'function') save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true); CO.at = 0; coFetch(true); });
+  }
+  function coEnd(id){
+    rpc('lag2_coop_end', {p_id:+id}, r => { if (r !== 'ok'){ coSay(r); return; }
+      // (an offer nobody had taken is gone at once; one that was taken is over when the server's row says so, coSync)
+      for (const q of coLics()){ const t = q.l.lent; if (t && t.srv === +id && !t.taken) q.l.lent = null; }
+      ev('lag2_coop_end', {}); if (typeof save === 'function') save(); CO.at = 0; coFetch(true); });
+  }
   function boardHere(){
     const b = S.boat, p = b && b.status === 'port' && typeof portById === 'function' ? portById(b.port) : null;
     if (!p || !p.mottak || avOff()) return '';
@@ -611,7 +756,7 @@ const LAG2 = (() => {
     if (!cloudOn()) return card(L('Et fiskarlag er et lag spillerne stifter selv, med navn, formann og styre, for hele kysten. Registrer deg under Innstillinger for å finne et lag eller stifte ditt eget.', 'A fiskarlag is a fishing club the players found themselves, with a name, a chair and a board, for the whole coast. Sign up under Settings to find one or found your own.'));
     if (G.off) return card(L('Fiskarlagene er ikke klare på serveren ennå. Prøv igjen senere.', 'The fishing clubs are not ready on the server yet. Try again later.'));
     const d = G.d; if (!d) return card(L('Henter …', 'Loading …'));
-    if (!d.lag){ avFetch(false); return '<div class="ph-c lg">' + dueHtml(G.av.d) + pageNone(d) + topHere() + boardHere() + '</div>'; }
+    if (!d.lag){ avFetch(false); return '<div class="ph-c lg">' + dueHtml(G.av.d) + coCard() + pageNone(d) + topHere() + boardHere() + '</div>'; }
     const n = (d.members || []).length, tab = TABS.includes(G.tab) ? G.tab : 'lag', due = G.av.d ? (G.av.d.due || []).filter(x => !(x.step > 0)).length : 0, prize = G.av.d ? (G.av.d.due || []).filter(x => x.step > 0).length : 0;
     return '<div class="ph-sub lg-tabs">' + [['lag', L('Laget', 'The club') + (prize ? ' · ' + prize : '')], ['kan', L('Kanal', 'Channel') + (CH.n && tab !== 'kan' ? ' · ' + CH.n : '')], ['avt', L('Avtaler', 'Agreements') + (due ? ' · ' + due : '')], ['med', L('Medlemmer', 'Members') + ' (' + n + ')'], ['top', L('Topplista', 'Leaderboard')]].map(([k, t]) => '<button class="' + (tab === k ? 'on' : '') + '" data-pa="lgTab" data-t="' + k + '">' + t + '</button>').join('') + '</div>' +
       '<div class="ph-c lg">' + (tab === 'med' ? pageMembers(d) : tab === 'avt' ? pageAvt(d) : tab === 'top' ? pageTop() : tab === 'kan' ? pageKanal(d) : dueU(G.av.d) + pageLag(d)) + '</div>';
@@ -619,7 +764,7 @@ const LAG2 = (() => {
   // a tap in the app: true draws the page again
   function act(a, d){
     const arm = k => { if (G.arm !== k || Date.now() - G.armAt > ARM_MS){ G.arm = k; G.armAt = Date.now(); return false; } G.arm = null; return true; };
-    if (a !== 'lgLeave' && a !== 'lgGive' && a !== 'lgKick' && a !== 'lgSign' && a !== 'lgCBlock') G.arm = null;
+    if (a !== 'lgLeave' && a !== 'lgGive' && a !== 'lgKick' && a !== 'lgSign' && a !== 'lgCBlock' && a !== 'lgCoOffer' && a !== 'lgCoTake' && a !== 'lgCoEnd') G.arm = null;
     keep();
     if (a === 'lgTab'){ G.tab = TABS.includes(d.t) ? d.t : 'lag'; G.sel = null; G.other = false; if (G.tab === 'avt') avFetch(false); if (G.tab === 'top') ltFetch(false); if (G.tab === 'kan'){ CH.low = true; chBlocks(); setTimeout(() => { const v = document.getElementById('phView'); if (v && chOpen()) v.scrollTop = v.scrollHeight; }, 0); }
       if (G.tab === 'top'){ const v = document.getElementById('phView'); if (v) v.scrollTop = 0; } return true; }
@@ -636,6 +781,10 @@ const LAG2 = (() => {
     if (a === 'lgLtR'){ G.lt.reg = typeof LANDSDEL !== 'undefined' && LANDSDEL[d.r] ? d.r : ''; ltFetch(false); return true; }
     if (a === 'lgKv'){ G.other = true; G.otherAt = Date.now(); G.aq = ''; G.draft.lgAQ = ''; G.tab = 'avt'; G.sel = null; ev('lag2_kv', {lag:lag() ? 1 : 0}); PHONE.show(true); PHONE.open('lag'); avFetch(false); return false; }
     if (a === 'lgKvAll'){ G.other = false; return true; }
+    if (a === 'lgCoOffer'){ if (!arm('coOffer')) return true; coOffer(); return false; }
+    if (a === 'lgCoTake'){ if (!arm('coTake' + (+d.id))) return true; coTake(+d.id); return false; }
+    if (a === 'lgCoEnd'){ if (!arm('coEnd')) return true; coEnd(+d.id); return false; }
+    if (a === 'lgCo'){ G.tab = 'lag'; G.sel = null; G.other = false; PHONE.show(true); PHONE.open('lag'); coFetch(true); return false; }
     if (a === 'lgAFind'){ blurField(); G.aq = clean(G.draft.lgAQ).slice(0, 24); return true; }
     if (a === 'lgSign'){ if (!arm('sign' + d.port + '|' + d.sp + '|' + d.z)) return true; sign(d.port, d.sp, +d.z); return false; }
     if (a === 'lgWish'){ const A = avA(), w = A && (A.wishes || []).find(x => x.mine), same = w && w.port === d.port && w.sp === d.sp && w.size === +d.z;
@@ -678,5 +827,5 @@ const LAG2 = (() => {
   }
   setInterval(() => fetch(false), 30000);
   if (typeof setTimeout === 'function') setTimeout(() => fetch(false), 8000);
-  return {page, act, chip, frBtn, need, fetch, pubHtml, seasonCard, nameWhy, dockLine, slipLine, avFetch, ukeLine, kvBtn, codFull, is:isMember, col:() => lag() ? col(lag().col) : '', unread:() => lag() ? CH.n : 0, _CH:CH, COLS, mine:() => lag(), rank, _G:G};
+  return {page, act, chip, frBtn, need, fetch, coFetch, inLag:() => !!lag(), _CO:CO, _coSync:coSync, pubHtml, seasonCard, nameWhy, dockLine, slipLine, avFetch, ukeLine, kvBtn, codFull, is:isMember, col:() => lag() ? col(lag().col) : '', unread:() => lag() ? CH.n : 0, _CH:CH, COLS, mine:() => lag(), rank, _G:G};
 })();

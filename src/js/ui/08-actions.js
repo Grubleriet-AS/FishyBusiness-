@@ -217,7 +217,7 @@ function sell(){
   const VP = confPay(confSp, tiSp), vedKr = Math.round(VP.ved), vtKg = Math.round(VP.tiKg), vtKr = Math.round(VP.tiKr);
   const total = fishKr + stKr + ordKr + exKr + vedKr;
   // quota cooperation (§ 31): cod landed beyond your own vessel quota goes on the partner's, and he takes his share of its value
-  let coopKr = 0; if (acc === 'lukket' && S.lic.coop && S.lic.coop.y === yearH(H) && codQ > 0){ const own = licQ({...S.lic, coop:null}, H).torsk, onP = Math.max(0, q.torsk + codQ - own) - Math.max(0, q.torsk - own);
+  let coopKr = 0, coopKg = 0; if (acc === 'lukket' && S.lic.coop && S.lic.coop.y === yearH(H) && !S.lic.coop.end && codQ > 0){ const own = licQ({...S.lic, coop:null}, H).torsk, onP = Math.max(0, q.torsk + codQ - own) - Math.max(0, q.torsk - own); if (S.lic.coop.srv != null) coopKg = onP;
     const codGross = Object.values(lines).filter(r => r.sp === 'torsk').reduce((a, r) => a + r.sum, 0); coopKr = Math.round(COOP.share * onP * codGross / Math.max(1, codKg)); }
   sorLanded(q, sOk);   // (Ø10c: the cod on the caps south of 62° N)
   q.torsk += codQ; q.hyse += kgOf('hyse') * (1 - (confBy.hyse || 0)); q.sei += kgOf('sei') * (1 - (confBy.sei || 0)); q.makrell = (q.makrell || 0) + kgOf('makrell') * (1 - (confBy.makrell || 0)); q.byCod = (q.byCod || 0) + byCod;
@@ -231,7 +231,7 @@ function sell(){
   const codGrp = acc === 'open' ? codGroupKg(q.torsk - codQ, codQ, codLimitNow(H), openAdd(H).kyst) : codQ;
   if (acc === 'open') qyAt(H).me += codGrp / 1000;
   bkLanded(H, bkOk || 0, holdTotal());   // the Greenland halibut's maximum quota and the week's 7 %
-  { const ks = {}, kr = {}; for (const x of S.hold) ks[x.sp] = (ks[x.sp] || 0) + x.kg; for (const r of Object.values(lines)) kr[r.sp] = (kr[r.sp] || 0) + (r.sum || 0) * (1 - ((confBy && confBy[r.sp]) || 0));   /* (the confiscated part does not count) */ wshLand(port.id, H, acc === 'lukket' && S.lic.hav ? 'hav' : acc, ks, codGrp, kr); if (WSH.rec) setTimeout(worldShare, 4000); }   // for the other players
+  { const ks = {}, kr = {}; for (const x of S.hold) ks[x.sp] = (ks[x.sp] || 0) + x.kg; for (const r of Object.values(lines)) kr[r.sp] = (kr[r.sp] || 0) + (r.sum || 0) * (1 - ((confBy && confBy[r.sp]) || 0));   /* (the confiscated part does not count) */ wshLand(port.id, H, acc === 'lukket' && S.lic.hav ? 'hav' : acc, ks, codGrp, kr, coopKg); if (WSH.rec) setTimeout(worldShare, 4000); }   // for the other players
   q.conf += confKg + crabSmall; q.confKr += confKr + crabKr;
   const arr = Object.values(lines).sort((a, c) => ALLSP.indexOf(a.sp) - ALLSP.indexOf(c.sp) || a.c - c.c || 'EABXV'.indexOf(a.g) - 'EABXV'.indexOf(c.g));
   // lott goes to those who were aboard; a crew member given time off gets none for this trip
@@ -260,7 +260,8 @@ function sell(){
   const cashBefore = S.cash;
   bookAll({fisk:fishKr, tillegg:stKr + ordKr + exKr + vedKr, trekk:-tk.sum, mannskap:-lott, kvote:-coopKr}, 'Levering, ' + port.name, 'Landing, ' + port.name);
   bankAfterIncome(net - lott - coopKr);   // the set-aside for the tax and the regular savings (core/03-simulation.js, Økonomi 2 Ø3)
-  if (coopKr > 0) log(S.lic.coop.name + ' fikk ' + kr(coopKr) + ' for torsken på kvoten hans.', S.lic.coop.name + ' got ' + kr(coopKr) + ' for the cod on his quota.'); S.stats.kg += kg; S.hold = []; delete b.byc;
+  if (coopKr > 0 && S.lic.coop.srv != null){ const nmC = S.lic.coop.name ? peerName(S.lic.coop.name) : null; log((nmC || 'Eieren') + ' får ' + kr(coopKr) + ' for torsken på kvoten sin (kvotesamarbeid, halve verdien).', (nmC || 'The owner') + ' gets ' + kr(coopKr) + ' for the cod on their quota (quota cooperation, half the value).'); if (typeof LAG2 !== 'undefined') setTimeout(() => { LAG2._CO.at = 0; LAG2.coFetch(true); }, 4000); }
+  else if (coopKr > 0) log(S.lic.coop.name + ' fikk ' + kr(coopKr) + ' for torsken på kvoten hans.', S.lic.coop.name + ' got ' + kr(coopKr) + ' for the cod on his quota.'); S.stats.kg += kg; S.hold = []; delete b.byc;
   const fs = S.marks.length ? S.marks[S.marks.length - 1] : null, field = fieldCode(S.fsess || fs || b.pos);
   // the whole landing note goes with the sale, for the deck log's Salg tab (ui/06b-book-tabs.js)
   S.saleSeq = (S.saleSeq || 0) + 1;

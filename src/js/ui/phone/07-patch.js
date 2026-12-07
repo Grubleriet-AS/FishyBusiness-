@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['lagkvote-071226', '07.12.2026', 'Kvotesamarbeid i fiskarlaget', 'Quota cooperation in the fishing club', [
+       ['To medlemmer i lukket gruppe med hjemmelslengde under 11 m kan samarbeide om torskekvoten. Den ene tilbyr kvoten sin til laget, og et annet medlem fisker den. De deler verdien av den torsken likt. Kortet står på lagets side i Fiskarlag-appen.', 'Two members in the closed group with quota lengths under 11 m can cooperate on the cod quota. One offers her quota to the club, and another member fishes it. They split the value of that cod evenly. The card stands on the club’s page in the Fiskarlag app.'],
+       ['Eieren får sin del også når spillet er lukket. Båten med hjemmelen ligger til kai så lenge samarbeidet varer, og hver hjemmel kan være i ett samarbeid per kvoteår. Begge kan avslutte når som helst.', 'The owner gets her share also with the game closed. The boat with the right lies in port while the cooperation lasts, and each right can be in one cooperation per quota year. Either can end it at any time.']]],
     ['discord-071226', '07.12.2026', 'Ny Discord-lenke', 'New Discord link', [
        ['Lenken til Discord i Fellesskap-appen og under Om spillet er ny, og den går ikke ut.', 'The Discord link in the Fellesskap app and under About the game is new, and it does not expire.']]],
     ['lagkanal-071226', '07.12.2026', 'Lagets kanal', 'The club’s channel', [
