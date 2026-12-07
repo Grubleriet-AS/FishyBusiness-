@@ -130,8 +130,25 @@ function turSvg(u, inV){
   return g.join('');
 }
 // ---- the measuring board (Havforskningsinstituttet's sample, core turProveFish): each fish lies with its snout against the board's
-// stop, and the board shows the 24 cm round the tail. Tap where the tail ends; the length is read in whole centimetres, total length
-// (the reference fleet measures the whole catch so). The fish's colour by species, a forked tail where it has one.
+// stop, and the board shows the 24 cm round the tail. Put the line at the tail's outermost point; the length is read in whole
+// centimetres, total length (the reference fleet measures the whole catch so). The fish's colour by species, a forked tail where it
+// has one.
+// 07.12.2026 (a player's question on Discord, Jonas: «Er måling av fisk for vanskelig eller for lite intuitivt?», «Kjør på»): the text
+// said «Trykk der halen slutter», which on a forked tail (TUR_FORK) is the tips or the fork, a centimetre apart; the word after a
+// reading gave the right length for a second without showing where it lay; and on a phone a centimetre is some 14 px under a finger,
+// with a tap as the only way to move the line. Now the text names the outermost point (the tips, on a forked tail), the line is
+// dragged as well as tapped, the right length stands as a green line while the word shows, and the average miss of each station is
+// sent as an event (tur_maal: by tail, the taps and whether the line was dragged), so the funnel shows whether it is too hard.
+// Found while testing it: the word about a reading was shown over the next fish (draw), which no reading of the code had seen.
+// The same day, Jonas on the first picture of it: «Den grønne streken bommer jo på den faktiske lengden på fisken da?». The fish has
+// its length to a tenth (81.6) and the line jumped to whole centimetres, so «right» was 82, past the tail. His choice («Jevn strek, én
+// desimal»): the line follows the finger without jumping, the reading has one decimal, a reading within half a centimetre of the
+// tail's end is right, and the green line stands on that end. The core is as it was: it takes the mean distance from each reading to
+// the fish's length, whatever decimals they have (a careful hand now comes near 0, where the whole centimetres gave some 0.25).
+// From the independent check: the timer after «Registrer» lived on when the board was closed, so the board opened itself again, and
+// in a narrow window a second «Send» paid the mission twice (older than this; TUR_MEAS_RUN and the guard in «Send» close it).
+let TUR_MEAS_RUN = 0;   // (each opening and each closing of the board takes a new number: a timer of an older one does nothing)
+const TUR_MEAS_N = {};   // (the taps and drags of a station while the page lives, for the event: by the mission's id, never in the save)
 const TUR_FISHC = {torsk:'#8b7d55', hyse:'#7f8892', sei:'#4f5e5b', lange:'#7a6b4b', brosme:'#8d6c3e', kveite:'#6b5b47', blakveite:'#3f3b37', uer:'#c2553d', steinbit:'#6f7375', makrell:'#3f7290', lysing:'#8e9599', breiflabb:'#6a5a44'};
 const TUR_FORK = ['sei', 'makrell', 'hyse', 'sild', 'lysing'];
 function turMeasure(id){
@@ -139,14 +156,28 @@ function turMeasure(id){
   turProveFish(m);
   let el = $('turMeas'); if (!el){ el = document.createElement('div'); el.id = 'turMeas'; document.body.appendChild(el); }
   const L0 = (no, en) => S.lang === 'en' ? en : no, PX = 15;
-  let read = null, fb = null;
-  const close = () => { el.hidden = true; el.innerHTML = ''; };
+  let read = null, fb = null, right = null, sent = false;
+  const N = TUR_MEAS_N[m.id] = TUR_MEAS_N[m.id] || {taps:0, drags:0, w:0};
+  const run = ++TUR_MEAS_RUN, cmS = v => fmt(v, 1) + ' cm';
+  const close = () => { if (run === TUR_MEAS_RUN) TUR_MEAS_RUN++; el.hidden = true; el.innerHTML = ''; };
   const draw = () => {
-    const i = m.meas.length;
+    // (while the word about a reading shows, the fish it is about stays on the board: until 07.12.2026 the next fish was drawn under
+    // «riktig er 60 cm», with the line on its scale, and the tenth fish got no word at all, the summary came at once)
+    if (run !== TUR_MEAS_RUN) return;   // (closed, or opened anew, since this was asked for)
+    const i = fb ? m.meas.length - 1 : m.meas.length;
     if (i >= m.fish.length){
       const err = m.fish.reduce((a, f, k) => a + Math.abs(m.meas[k] - f.cm), 0) / m.fish.length;
       el.innerHTML = '<div class="tm-box"><h4>' + L0('Ti fisk er målt', 'Ten fish measured') + '</h4><p>' + L0('I snitt ', 'On average ') + fmt(err, 1) + L0(' cm fra riktig lengde.', ' cm from the right length.') + '</p><div class="tm-b"><button class="ph-btn p" data-x="send">' + L0('Send til instituttet', 'Send to the institute') + '</button></div></div>';
-      el.querySelector('[data-x=send]').onclick = () => { turProveDone(m); close(); save(); if (typeof refreshAll === 'function') refreshAll(); };
+      el.querySelector('[data-x=send]').onclick = () => {
+        if (sent || m.stage !== 'measure'){ close(); return; }   // (sent already: never paid twice)
+        sent = true;
+        // (the event, before the mission is paid and gone: the miss by tail, the taps it took and the width the board had on the screen)
+        const part = fk => { const ix = m.fish.map((f, k) => k).filter(k => TUR_FORK.includes(m.fish[k].sp) === fk); return [ix.length, ix.length ? Math.round(ix.reduce((a, k) => a + Math.abs(m.meas[k] - m.fish[k].cm), 0) / ix.length * 100) / 100 : 0]; };
+        // (taps, drag and w are counted while the page lives, not kept in the mission: after a reload they count from there, and
+        // w 0 means no fish was read since)
+        if (typeof cloudEv === 'function') cloudEv('tur_maal', {id:m.id, err:Math.round(err * 100) / 100, klo:part(true), rund:part(false), taps:N.taps, drag:N.drags, w:N.w, lop:m.lop ? 1 : 0});
+        delete TUR_MEAS_N[m.id];
+        turProveDone(m); close(); save(); if (typeof refreshAll === 'function') refreshAll(); };
       el.hidden = false; return;
     }
     const f = m.fish[i], x = cm => (cm - f.c0) * PX, tip = x(f.cm), y0 = 104, pd = tip - 36, col = TUR_FISHC[f.sp] || '#7a7f80', fork = TUR_FORK.includes(f.sp);
@@ -155,17 +186,32 @@ function turMeasure(id){
     const tail = fork ? ' L' + tip + ',' + (y0 - 30) + ' L' + (tip - 15) + ',' + y0 + ' L' + tip + ',' + (y0 + 30) : ' L' + (tip - 4) + ',' + (y0 - 28) + ' Q' + (tip + 4) + ',' + y0 + ' ' + (tip - 4) + ',' + (y0 + 28);
     const fish = '<path d="M-20,' + (y0 - 36) + ' C' + (pd * 0.55) + ',' + (y0 - 36) + ' ' + (pd - 34) + ',' + (y0 - 10) + ' ' + pd + ',' + (y0 - 8) + tail + ' L' + pd + ',' + (y0 + 8) + ' C' + (pd - 34) + ',' + (y0 + 10) + ' ' + (pd * 0.55) + ',' + (y0 + 36) + ' -20,' + (y0 + 36) + ' Z" fill="' + col + '" stroke="rgba(0,0,0,.45)" stroke-width="1"/>' +
       '<path d="M-20,' + (y0 + 4) + ' C' + (pd * 0.5) + ',' + (y0 + 2) + ' ' + (pd - 20) + ',' + y0 + ' ' + pd + ',' + y0 + '" stroke="rgba(255,255,255,.35)" stroke-width="1.4" fill="none"/>';
-    const mk = read != null ? '<line x1="' + x(read) + '" y1="38" x2="' + x(read) + '" y2="148" stroke="#d0281e" stroke-width="2"/>' : '';
-    el.innerHTML = '<div class="tm-box"><h4>' + L0('Målebrettet · fisk ', 'The board · fish ') + (i + 1) + L0(' av 10', ' of 10') + '</h4><p>' + spName(f.sp) + '. ' + L0('Trykk der halen slutter.', 'Tap where the tail ends.') + '</p>' +
+    // the lines: the player's reading in red; once it is recorded the fish's own length stands in green on the tail's end, with a
+    // small arrowhead at the top (not told from the red by colour alone), and a right reading turns green itself
+    const hit = right != null && Math.abs(read - right) <= 0.5;
+    const mk = '<line class="tm-read" x1="' + x(read || 0) + '" y1="38" x2="' + x(read || 0) + '" y2="148" stroke="' + (hit ? '#1f8a4c' : '#d0281e') + '" stroke-width="2"' + (read == null ? ' visibility="hidden"' : '') + '/>' +
+      (right != null ? '<g class="tm-right" data-cm="' + right + '"><line x1="' + x(right) + '" y1="38" x2="' + x(right) + '" y2="148" stroke="#1f8a4c" stroke-width="2.5"/><path d="M' + (x(right) - 6) + ',38 L' + (x(right) + 6) + ',38 L' + x(right) + ',48 Z" fill="#1f8a4c"/></g>' : '');
+    const hint = fork ? L0('Sett streken på halespissene.', 'Put the line at the tips of the tail.') : L0('Sett streken ytterst på halen.', 'Put the line at the very end of the tail.');
+    el.innerHTML = '<div class="tm-box"><h4>' + L0('Målebrettet · fisk ', 'The board · fish ') + (i + 1) + L0(' av 10', ' of 10') + '</h4><p>' + spName(f.sp) + '. ' + hint + '</p>' +
       '<svg class="tm-svg" viewBox="0 0 360 150"><rect x="0" y="0" width="360" height="150" fill="#e9d9a8"/><rect x="0" y="0" width="360" height="64" fill="#f3e6bd"/>' + fish + tk + mk + '</svg>' +
-      '<div class="tm-r">' + (fb || (read != null ? L0('Lest: ', 'Read: ') + read + ' cm' : '&nbsp;')) + '</div>' +
+      '<div class="tm-r">' + (fb || (read != null ? L0('Lest: ', 'Read: ') + cmS(read) : L0('Trykk på brettet, eller dra.', 'Tap the board, or drag.'))) + '</div>' +
       '<div class="tm-b"><button class="ph-btn" data-x="later">' + L0('Senere', 'Later') + '</button><button class="ph-btn p" data-x="ok"' + (read == null || fb ? ' disabled' : '') + '>' + L0('Registrer', 'Record') + '</button></div></div>';
-    const sv = el.querySelector('svg');
-    sv.onpointerdown = e => { if (fb) return; const r = sv.getBoundingClientRect(); read = Math.round(f.c0 + (e.clientX - r.left) / r.width * 360 / PX); draw(); };
+    const sv = el.querySelector('svg'), ln = sv.querySelector('.tm-read'), rd = el.querySelector('.tm-r'), okB = el.querySelector('[data-x=ok]');
+    // (a tap puts the line, a drag moves it, and it follows the finger to a tenth of a centimetre: only the line and the reading are
+    // changed while the finger is down, so the board is not drawn anew under it and the drag is not lost; the reading stays inside
+    // the 24 cm the board shows)
+    const put = e => { const r = sv.getBoundingClientRect(), v = clamp(Math.round((f.c0 + (e.clientX - r.left) / r.width * 360 / PX) * 10) / 10, f.c0, f.c0 + 24);
+      N.w = Math.round(r.width); if (v === read) return false;
+      read = v; ln.setAttribute('x1', x(v)); ln.setAttribute('x2', x(v)); ln.removeAttribute('visibility'); rd.textContent = L0('Lest: ', 'Read: ') + cmS(v); okB.disabled = false; return true; };
+    let down = false, moved = false;
+    sv.onpointerdown = e => { if (fb) return; down = true; moved = false; N.taps++; try { sv.setPointerCapture(e.pointerId); } catch (_e){} put(e); };
+    sv.onpointermove = e => { if (down && !fb && put(e) && !moved){ moved = true; N.drags++; } };   // (drags: the gestures that moved the line, not the steps)
+    sv.onpointerup = sv.onpointercancel = () => { down = false; };
     el.querySelector('[data-x=later]').onclick = close;
-    el.querySelector('[data-x=ok]').onclick = () => { if (read == null) return; const d = Math.abs(read - f.cm);
-      fb = d <= 0.5 ? L0('Riktig: ', 'Right: ') + Math.round(f.cm) + ' cm' : L0('Du leste ', 'You read ') + read + L0(' cm, riktig er ', ' cm, the right length is ') + Math.round(f.cm) + ' cm';
-      m.meas.push(read); save(); draw(); setTimeout(() => { fb = null; read = null; draw(); }, 1100); };
+    okB.onclick = () => { if (read == null || fb) return; const ok = Math.abs(read - f.cm) <= 0.5;
+      right = f.cm;
+      fb = ok ? L0('Riktig: fisken er ', 'Right: the fish is ') + cmS(f.cm) : L0('Du leste ', 'You read ') + cmS(read) + L0(', fisken er ', ', the fish is ') + cmS(f.cm);
+      m.meas.push(read); save(); draw(); setTimeout(() => { if (run !== TUR_MEAS_RUN) return; fb = null; read = null; right = null; draw(); }, ok ? 1100 : 1900); };
     el.hidden = false;
   };
   draw();

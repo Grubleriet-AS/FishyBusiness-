@@ -446,9 +446,10 @@ function landPage(){
   else if (b.shift || b.fueling) h.push('<p class="note">' + quayText(false) + '</p>');
   else if (!plantFor(p, b.type)) h.push('<p class="note">' + t('no_mottak') + '</p>');
   else if (tutOn() && p.id !== tutLand()) h.push('<p class="note">' + LN('På første tur leverer du i ' + tutLandN() + '.', 'On the first trip you land in ' + tutLandN() + '.') + '</p>');
-  else if (tot > 0.5) h.push(landWarn(p) + '<div class="btns">' + (mottakOpen(S.t / 60) ? '<button class="btn primary" data-act="sell">' + t('sell', fmt(tot, 0)) + '</button>' : mottakShut()) + '</div>');
+  else if (tot > 0.5) h.push((typeof LAG2 !== 'undefined' ? LAG2.dockLine(p) : '') + landWarn(p) + '<div class="btns">' + (mottakOpen(S.t / 60) ? '<button class="btn primary" data-act="sell">' + t('sell', fmt(tot, 0)) + '</button>' : mottakShut()) + '</div>');
   h.push('<h3>' + LN('Last', 'Catch aboard') + '</h3>' + panelHold());
   h.push(portSlip());
+  if (typeof LAG2 !== 'undefined') h.push(LAG2.slipLine());   // (what of the landing went on the lag's agreement here: ui/10x-lag.js)
   return h.join('');
 }
 function panelLog(){
