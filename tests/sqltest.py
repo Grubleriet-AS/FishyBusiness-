@@ -63,6 +63,7 @@ def main():
             if (os.environ.get('SQL_UKE') == '0' or os.environ.get('SQL_AVT') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_uke.sql'): continue   # (Fiskarlag 2 FL4: the week's checks seen red without the file)
             if (os.environ.get('SQL_KANAL') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_kanal.sql'): continue   # (Fiskarlag 2 FL2: the channel's checks seen red without the file)
             if (os.environ.get('SQL_COOP') == '0' or os.environ.get('SQL_AVT') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_coop.sql'): continue   # (Fiskarlag 2 FL4b B: the quota cooperation's checks seen red without the file)
+            if (os.environ.get('SQL_HJEMMEL') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_hjemmel.sql'): continue   # (Fiskarlag 2 FL4b C: the lag's day in the quota market, its checks seen red without the file)
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
@@ -3434,6 +3435,67 @@ def main():
               'fiskarlag 2 kvotesamarbeid: either of the two ends it, what is landed after counts on nothing, and neither enters a new one that quota year; an offer taken back does not use the year', {k: CO.get(k) for k in ('end', 'after', 'back', 'old')})
         print(ok(CO.get('shut') == [True] * 4 and CO.get('admin') == [[1, 1, 0, 1, 3000, 60000, 60000], [0, 1, 1, 0, 1000, 25000, 0]]),
               'fiskarlag 2 kvotesamarbeid: the tables and the helper are closed, and only the admin reads the sums per quota year', {k: CO.get(k) for k in ('shut', 'admin')})
+
+        # Fiskarlag 2 FL4b part C (steg 202, 20261208020000_lag2_hjemmel.sql): a right put out «to the lag first» (km_put2 with lag_first)
+        # is in listings_get only for the seller and the members of her lag for one day, and nobody else can bid on it or buy it;
+        # «Ønsket hjemmel» is not told while it is the lag's; when the day is over it is in the market for everyone with the hours she
+        # chose left, and the wish is told once; only a right, only from a member of a lag with someone else in it; without lag_first
+        # km_put2 is km_put; a lag that ends lets the listing out at once. SQL_HJEMMEL=0 leaves the file out, to see the checks red.
+        LF = {}
+        try:
+            H = {k: {'sub': 'user_01LF' + k, 'role': 'authenticated'} for k in 'SMXYNA'}
+            for k, nm in (('S', 'Lagf_Siri'), ('M', 'Lagf_Mons'), ('X', 'Lagf_Xenia'), ('Y', 'Lagf_Ylva'), ('N', 'Lagf_Nora'), ('A', 'Lagf_Alene')):
+                sql("select public.tm_hello('{}')", H[k], 'authenticated'); sql("select public.name_claim('%s')" % nm, H[k], 'authenticated')
+            hj = lambda q, u: json.loads(sql(q, u, 'authenticated') or 'null')
+            ll = hj("select public.lag2_create('Hjemmellaget')", H['S'])['id']; sql("select public.lag2_join(%d)" % ll, H['M'], 'authenticated')
+            lx = hj("select public.lag2_create('Utenforlaget')", H['X'])['id']; sql("select public.lag2_join(%d)" % lx, H['Y'], 'authenticated')
+            la = hj("select public.lag2_create('Alenelaget')", H['A'])['id']
+            sql("insert into public.saves (player_id, data, saved_at, summary) values %s on conflict (player_id) do update set summary = excluded.summary" % ', '.join("('user_01LF%s', 'x', now(), '{\"cash\":90000000}')" % k for k in 'MXYN'))
+            sy2 = int(sql("select public.km_year()")); o14 = round(5.2289 * 7.2662 * 1000 * 260); Jl = lambda o: "'%s'::jsonb" % json.dumps(o, ensure_ascii=False)
+            R1 = {'kind': 'right', 'id': 'h14', 'hl': 'x', 'flen': 14.5, 'st': [], 'landY': sy2, 'used': {'torsk': 0, 'hyse': 0, 'sei': 0}, 'y': sy2}
+            Q1 = {'kind': 'struct', 'id': 'h14', 'hl': 'x', 'kf': 4.70601, 'from': sy2, 'until': sy2 + 20, 'used': None, 'y': sy2}; vq = round(4.70601 * 7.2662 * 1000 * 260)
+            def p2(k, vid, it, val, lagf, hours=6):
+                r = sql("select public.km_put2('%s', %s, %d, %d, %d, %d, 'Lagrederi', %s)" % (vid, Jl(it), val, round(val * 0.5), round(val * 1.5), hours, lagf), H[k], 'authenticated', expect_err=True)
+                return r[1].split('ERROR:')[1].strip().split('\n')[0] if r[0] else 'ok'
+            ids = lambda k, kind='km': sorted(x['id'] for x in hj("select public.listings_get(null, null, null, '%s')" % kind, H[k])['list'])
+            act = lambda k, f, a: (lambda r: r[1].split('ERROR:')[1].strip().split('\n')[0] if r[0] else 'ok')(sql("select public.%s(%s)" % (f, a), H[k], 'authenticated', expect_err=True))
+            # the wish of one outside the lag, with a push subscription: told only when the day is over
+            sql("insert into public.push_subs (endpoint, player_id, p256dh, auth, lang) values ('https://fcm.googleapis.com/x/lfn', 'user_01LFN', 'k', 'a', 'nb') on conflict do nothing")
+            sql("select public.km_wish_set('h14', 'right', 90000000)", H['N'], 'authenticated')
+            wn = lambda: int(sql("select count(*) from public.push_queue where player_id = 'user_01LFN' and tag = 'km-wish'"))
+            LF['no'] = [p2('N', 'v1', R1, o14, 'true'), p2('A', 'v1', R1, o14, 'true'), p2('S', 'v1/s1', Q1, vq, 'true')]
+            w0 = wn()
+            r = hj("select public.km_put2('v1', %s, %d, %d, %d, 6, 'Lagrederi', true)" % (Jl(R1), o14, round(o14 * 0.5), round(o14 * 1.5)), H['S']); lf = r['id']
+            LF['times'] = sql("select round(extract(epoch from (lag_until - created_at)) / 3600) || '/' || round(extract(epoch from (until - created_at)) / 3600) || '/' || (lag = %d) from public.listings where id = %d" % (ll, lf))
+            LF['ret'] = bool(r.get('lag_until')) and bool(r.get('until'))
+            LF['see'] = [lf in ids(k) for k in 'SMXYNA'] + [lf in ids('X', 'right'), lf in ids('M', 'right')]
+            gm = [x for x in hj("select public.listings_get(null, null, null, 'km')", H['M'])['list'] if x['id'] == lf]
+            ms = [x for x in hj("select public.listings_get(null, null, null, 'km')", H['S'])['mine'] if x['id'] == lf]
+            LF['flag'] = [gm and gm[0].get('lag'), gm and bool(gm[0].get('lag_until')), ms and ms[0].get('lag'), 'lag' in json.dumps(gm[0]['item']) if gm else None]
+            LF['shut'] = [act('X', 'listing_bid', '%d, %d, null' % (lf, round(o14 * 0.6))), act('N', 'listing_buy', '%d, null' % lf), act('M', 'listing_bid', '%d, %d, null' % (lf, round(o14 * 0.6)))]
+            LF['wish0'] = wn() - w0
+            # the day is over: everyone sees it, the wish is told once, and one outside the lag bids
+            sql("update public.listings set lag_until = now() - interval '1 second' where id = %d" % lf); sql("select public.listing_settle()", None, 'service_role'); sql("select public.listing_settle()", None, 'service_role')
+            LF['open'] = [lf in ids(k) for k in 'XNA']; LF['wish1'] = wn() - w0
+            gx = [x for x in hj("select public.listings_get(null, null, null, 'km')", H['X'])['list'] if x['id'] == lf]
+            LF['flag1'] = [gx and gx[0].get('lag'), gx and bool(gx[0].get('lag_until'))]
+            LF['bid1'] = act('X', 'listing_bid', '%d, %d, null' % (lf, round(o14 * 0.7)))
+            # without lag_first it is km_put: seen by everyone at once, no lag's day; and a lag that ends lets its listing out
+            LF['plain'] = p2('S', 'v2', R1, o14, 'false'); pl = max(ids('N'))
+            gp = [x for x in hj("select public.listings_get(null, null, null, 'km')", H['N'])['list'] if x['id'] == pl]
+            LF['plainGet'] = [pl != lf, gp and 'lag' in gp[0], gp and 'lag_until' in gp[0]]
+            LF['put3'] = p2('X', 'v1', R1, o14, 'true'); l3 = max(ids('Y')); LF['see3'] = [l3 in ids('Y'), l3 in ids('N')]
+            sql("delete from public.lag2 where id = %d" % lx); LF['ended'] = l3 in ids('N')
+            LF['priv'] = [sql("select has_function_privilege('authenticated', 'public.%s', 'execute')" % f) for f in ('km_lag_sees(listings, text)', 'km_lag_open()', 'listing_settle()', 'km_put2(text, jsonb, bigint, bigint, bigint, int, text, boolean)')]
+        except Exception as e: LF['err'] = str(e)[:400]
+        print(ok(LF.get('no') == ['no lag', 'no lag', 'lag kind'] and LF.get('times') == '24/30/true' and LF.get('ret') and LF.get('see') == [True, True, False, False, False, False, False, True]
+                 and LF.get('flag') == [True, True, True, False] and LF.get('shut') == ['gone', 'gone', 'ok'] and LF.get('wish0') == 0),
+              'fiskarlag 2 hjemler til laget først: a right put out to the lag first is in the list only for the seller and the members of her lag for a day (the hours she chose come after it), nobody else can bid on it or buy it, and the wish of one outside is not told; only a right, only from a member of a lag with someone else in it',
+              {k: LF.get(k) for k in ('no', 'times', 'ret', 'see', 'flag', 'shut', 'wish0', 'err')})
+        print(ok(LF.get('open') == [True] * 3 and LF.get('wish1') == 1 and LF.get('flag1') == [False, True] and LF.get('bid1') == 'ok' and LF.get('plain') == 'ok' and LF.get('plainGet') == [True, False, False]
+                 and LF.get('put3') == 'ok' and LF.get('see3') == [True, False] and LF.get('ended') is True and LF.get('priv') == ['f', 'f', 'f', 't']),
+              'fiskarlag 2 hjemler til laget først: when the day is over it is in the market for everyone, the wish is told once and one outside the lag bids; without lag_first nothing is held back; a lag that ends lets its listing out; the helpers are closed',
+              {k: LF.get(k) for k in ('open', 'wish1', 'flag1', 'bid1', 'plain', 'plainGet', 'put3', 'see3', 'ended', 'priv', 'err')})
 
         # Puben 2 P5 (steg 195, 20261204140000_pub_midtpunkt.sql): «Kveldens skrøne» shows a fish only when the landings bear it out
         # (landed at the pub's receivers that week, at least the fish's weight of the species, not a guest, not out by the cheat check),

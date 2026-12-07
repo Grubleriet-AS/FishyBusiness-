@@ -7882,3 +7882,5 @@
 2026-12-07 16:15	ccr-202b-kvotesamarbeid	b872c32+	selltest	LES	12	lite	samtidig	
 2026-12-07 16:22	ccr-202b-kvotesamarbeid	c88cd30	lag2coop	OK	26	lite	samtidig	
 2026-12-07 16:22	ccr-202b-kvotesamarbeid	c88cd30	lag2test	OK	21	lite	samtidig	
+2026-12-07 17:23	ccr-202c-laget-forst	48d3ead+	kvotemarkedtest	FEIL	0	lite	alene	avsluttet med kode 1
+2026-12-07 17:24	ccr-202c-laget-forst	48d3ead+	kvotemarkedtest	OK	36	lite	alene	
