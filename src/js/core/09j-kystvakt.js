@@ -182,7 +182,7 @@ function kvHour(){
 // at sea aboard an ocean vessel she lies off and sends the inspectors over in the ship's boat, and the check takes longer (the catch, the
 // sample, the marking along the line; 90 minutes, assumed); the vessel goes on working meanwhile
 function kvArrive(){
-  const b = S.boat, K = kvState(), sea = kvHav() && b.status !== 'port'; K.visit = {t0:S.t, hav:sea || null}; const q = kvPose(b); K.visit.p = q.p; K.visit.hd = q.hd;
+  const b = S.boat, K = kvState(), sea = kvHav() && b.status !== 'port'; K.visit = {t0:S.t, hav:sea || null}; const q = kvPose(b); K.visit.p = q.p; K.visit.hd = q.hd; K.visit.b = b.status === 'port' ? null : {x:b.pos.x, y:b.pos.y};
   const nm = S.boatName || 'Havbris';
   if (sea) log('Kystvakta på VHF: «' + nm + '», dette er Kystvakta. Vi ligger av babord og setter over inspektører i lettbåten for kontroll. Fortsett arbeidet.', 'The coast guard on the VHF: «' + nm + '», this is the coast guard. We are lying off and sending inspectors over in the boat for an inspection. Carry on working.', 'nav');
   else log('Kystvakta på VHF: «' + nm + '», dette er Kystvakta. Vi kommer langs siden for kontroll.', 'The coast guard on the VHF: «' + nm + '», this is the coast guard. We are coming alongside for an inspection.', 'nav');
@@ -226,14 +226,20 @@ function kvSide(b){ return kvPose(b).p; }
 function kvMinute(){
   const K = S.kv; if (!K || !K.visit) return; const b = S.boat, v = K.visit;
   // (a check at sea goes on if the vessel comes into harbour: the ship stays where she lay outside, the inspectors finish by the boat)
-  const k = kvKey(b); if (k !== v.key && !(v.hav && b.status === 'port')){ const q = kvPose(b); v.p = q.p; v.hd = q.hd; v.key = k; }
+  const k = kvKey(b); if (k !== v.key && !(v.hav && b.status === 'port')){ const q = kvPose(b); v.p = q.p; v.hd = q.hd; v.key = k; v.b = b.status === 'port' ? null : {x:b.pos.x, y:b.pos.y}; }
   v.v = v.hav && b.status === 'port' ? 0 : b.status === 'sailing' ? b.v || 0 : 0;
   if (S.t - v.t0 >= (v.hav ? KVH.visitMin : KV.visitMin)) try { kvFinish(); } catch (e){ console.warn('kv', e); K.visit = null; }
 }
 // the coast guard's ship on the chart and in 3D while she lies alongside (05-vessels.js npcStates)
 // her own model (vtype: tools/boats/kv.py), length and beam; at sea her RIB's clock (rib.t0, kvRib)
-function kvNpcs(){ const K = S.kv; if (!K || !K.visit) return []; const v = K.visit, sh = kvShip(v.hav);
-  return [{id:'kv', name:'Kystvakta', type:'kyst', vtype:sh.t, p:v.p, hd:v.hd, cog:v.hd, v:Math.round((v.v || 0) * 10) / 10, st:v.v > 0.5 ? 'sailing' : 'idle', coast:true, kv:true, L:sh.L, B:sh.B, liv:1,
+// (off a boat that lies drifting, sets or hauls along a string, or swings at anchor, she goes with the boat between the minute steps, as
+// the boat is drawn along the minute's move (ui/04-panels-instruments.js livePose), from where the boat lay when her place was worked
+// out (v.b): kvMinute runs before the minute's drift is applied, so she stood up to two minutes' drift from the boat, and a boat drifting
+// toward her side went in under her hull, tilbakemelding #750; at the quay she stays where her place was worked out)
+function kvNpcs(H){ const K = S.kv; if (!K || !K.visit) return []; const v = K.visit, sh = kvShip(v.hav), b = S.boat; let p = v.p;
+  if (v.b && b && b.pos && b.status !== 'port'){ const f = H > 0 ? clamp(H * 60 - S.t, 0, 1) : 0, m = [b.anch && b.anch.mv, b.gop && b.gop.mv, b.drv && b.drv.st === b.status ? b.drv : null].find(q => q && q.t === S.t);
+    p = {x:v.p.x + b.pos.x - v.b.x + (m ? m.x * f : 0), y:v.p.y + b.pos.y - v.b.y + (m ? m.y * f : 0)}; }
+  return [{id:'kv', name:'Kystvakta', type:'kyst', vtype:sh.t, p, hd:v.hd, cog:v.hd, v:Math.round((v.v || 0) * 10) / 10, st:v.v > 0.5 ? 'sailing' : 'idle', coast:true, kv:true, L:sh.L, B:sh.B, liv:1,
     rib:v.hav && sh.rib ? {t0:v.t0, L:sh.rib.L, B:sh.rib.B} : null}]; }
 // the sums of gear in the sea where a predicate holds (§ 33 and § 33a inside the fjord lines); pure, for tests/unit
 function kvSums(sets, inside){ let nets = 0, hooks = 0; for (const s of sets || []){ if (!inside(s)) continue; if (s.kind === 'garn') nets += s.n || 0; else if (s.kind === 'line') hooks += s.hooks || 0; } return {nets, hooks}; }

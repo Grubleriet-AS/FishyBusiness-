@@ -540,7 +540,7 @@
       if (!n.player && !n.ptow && !(n.tur && n.st === 'tow')){
         const F = npcFollow(n, t), sp = Math.hypot(F.vx, F.vz), k = clamp((sp - 1) / 2, 0, 1);   // (m/s on the screen)
         n.p = {x:F.x / 1000, y:F.z / 1000};
-        if (k > 0) n.hd = n.hd + angDiff(n.hd, Math.atan2(F.vx, -F.vz)) * k;
+        if (k > 0 && !n.kv) n.hd = n.hd + angDiff(n.hd, Math.atan2(F.vx, -F.vz)) * k;   // (the coast guard alongside keeps the boat's heading as she goes with a drifting boat, sideways: turned to it, her ends swung in over the boat, #750)
         heel = clamp(-F.w * sp * 0.012, -0.12, 0.12) * (SHIPTY[n.type] ? 0.3 : 1);
       }
       if (!n.ptow && !(n.tur && n.st === 'tow')) n.hd = npcHead(n, t);
