@@ -7826,3 +7826,5 @@
 2026-12-07 13:46	ccr-c34167f7-n3rigm	30dc175+	admintest	OK	17	lite	samtidig	
 2026-12-07 13:46	ccr-c34167f7-n3rigm	30dc175+	cloudtest	OK	33	lite	samtidig	
 2026-12-07 13:46	ccr-c34167f7-n3rigm	30dc175+	errtest	OK	25	lite	samtidig	
+2026-12-07 13:47	ccr-c34167f7-n3rigm	1b18ae4+	lag2kanal	OK	26	lite	samtidig	
+2026-12-07 13:47	ccr-c34167f7-n3rigm	1b18ae4+	lag2test	OK	22	lite	samtidig	
