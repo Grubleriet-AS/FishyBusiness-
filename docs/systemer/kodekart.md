@@ -1880,7 +1880,7 @@ Turoppdrag: missions from where the boat is (07.10.2026; docs/engasjement.md poi
   - 1045 `turDepart()`
   - 1065 `turMechanic()`
 
-## `src/js/core/09h-press.js` (262 linjer)
+## `src/js/core/09h-press.js` (266 linjer)
 
 Kystposten: the coast's paper (07.10.2026)
 
@@ -1890,23 +1890,23 @@ Kystposten: the coast's paper (07.10.2026)
 - **37** the words
   - 41 `pressWho(it)`
   - 47 `pressStory(it)`
-  - 141 `pressTop()`
-  - 153 `pressBygde()`
-  - 166 `pressLand(local)`
-- **176** «Kvoteprisen denne uka» (KM5, steg 64): once a game week on the front page, the quota price (kpkAt in 03d-quota.js, the same
-  - 179 `pressKvote()`
-- **195** the market: a record price, the highest in a year (Jonas 07.10.2026: «Ta rekordpriser»)
-  - 200 `pressIx(sp, d)`
-  - 201 `pressHigh(sp, d)`
-  - 202 `pressRecords(d)`
-  - 203 `pressPrice(sp, d)`
-  - 218 `pressDay(H)`
-- **222** the year's first skrei: the first cod landing north of Stad (62° N) after the skrei season begins (09c-seasons.js), from the
-  - 224 `pressSkreiH(y)`
-  - 226 `pressSkrei()`
-  - 237 `pressList(local)`
-  - 260 `pressUnread()`
-  - 261 `pressSeen()`
+  - 145 `pressTop()`
+  - 157 `pressBygde()`
+  - 170 `pressLand(local)`
+- **180** «Kvoteprisen denne uka» (KM5, steg 64): once a game week on the front page, the quota price (kpkAt in 03d-quota.js, the same
+  - 183 `pressKvote()`
+- **199** the market: a record price, the highest in a year (Jonas 07.10.2026: «Ta rekordpriser»)
+  - 204 `pressIx(sp, d)`
+  - 205 `pressHigh(sp, d)`
+  - 206 `pressRecords(d)`
+  - 207 `pressPrice(sp, d)`
+  - 222 `pressDay(H)`
+- **226** the year's first skrei: the first cod landing north of Stad (62° N) after the skrei season begins (09c-seasons.js), from the
+  - 228 `pressSkreiH(y)`
+  - 230 `pressSkrei()`
+  - 241 `pressList(local)`
+  - 264 `pressUnread()`
+  - 265 `pressSeen()`
 
 ## `src/js/core/09i-look.js` (116 linjer)
 
@@ -2304,6 +2304,14 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
 - **55** a hand
 - **130** the strength of a hand: the share it wins against n hands not seen, on the cards still to come
 - **142** the NPCs
+
+## `src/js/core/09r-lag.js` (48 linjer)
+
+---------- Fiskarlag 2, FL3: the agreements between a lag and the fish plants (steg 200; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
+
+- **1** Fiskarlag 2, FL3: the agreements between a lag and the fish plants (steg 200; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
+  - 29 `lagMonths(gh)`
+  - 38 `lagTilbud(port, w, months)`
 
 ## `src/js/core/11-route.js` (755 linjer)
 
@@ -3380,12 +3388,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2014 linjer)
+## `src/js/ui/phone/07-patch.js` (2018 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2002 `patch()`
+  - 2006 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3744,7 +3752,7 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
 - **184** the species card
 - **243** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
 
-## `src/js/ui/07-guide.js` (465 linjer)
+## `src/js/ui/07-guide.js` (466 linjer)
 
   - 1 `renderClock()`
   - 10 `mottakShut()`
@@ -3769,9 +3777,9 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 421 `landQText(short)`
   - 429 `landQOthers()`
   - 438 `landPage()`
-  - 454 `panelLog()`
-  - 459 `renderPanel()`
-  - 463 `panelBusy()`
+  - 455 `panelLog()`
+  - 460 `renderPanel()`
+  - 464 `panelBusy()`
 
 ## `src/js/ui/07b-first-trip.js` (339 linjer)
 
@@ -4284,12 +4292,13 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (290 linjer)
+## `src/js/ui/10x-lag.js` (474 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
 - **1** Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 - **158** the pages
+- **238** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
 
 ## `src/js/ui/10l-share.js` (89 linjer)
 

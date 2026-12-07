@@ -1387,10 +1387,22 @@ body.vplot .depc{display:none}
 .lg-on{list-style:none;margin:4px 0 0;padding:0} .lg-on li{padding:5px 0;font-size:13px;border-top:1px solid var(--m-line,#dfe6ea)} .lg-on li:first-child{border-top:0} .lg-on .fr-dot.on{background:#2bb673}
 .lg-ivr{padding:6px 0;border-top:1px solid var(--m-line,#dfe6ea);font-size:13px} .lg-mem.land{opacity:.7} .lg-soon{margin:4px 2px 10px} .lg-mode{padding:0 0 4px} .lg-mode button{min-height:48px}
 .lg-tabs button{min-height:48px;padding:4px 14px}
-.lg .fr-row b,.lg .lg-on b{font-size:14px} .lg .fr-row small{font-size:12px} .lg .fr-row h4{margin:0}
+.lg .fr-row b,.lg .lg-on b{font-size:15px} .lg .fr-row h4{margin:0}
 .lg-aisbox{margin:10px 0 4px;padding:8px 0 10px;border-top:1px solid rgba(255,255,255,.18);border-bottom:1px solid rgba(255,255,255,.18)} .lg-aisbox .fr-chip{margin-top:8px}
 .lg-ais{font:600 13.5px var(--sans)} .lg-ais small{display:block;font:400 12px var(--sans);opacity:.8;margin:2px 0 0 19px} .ph-btn.lg-ask{margin-top:8px;display:block;min-height:48px}
 #pub3 .pb-lag2{margin-bottom:6px}
+/* the agreements with the plants (Fiskarlag 2 FL3): the bar of an agreement, the three sizes to sign or wish for, the plant's board,
+   and the lag's lines on the landing page */
+.lg-bar{height:12px;border-radius:6px;background:var(--m-card2,#e3eaee);overflow:hidden;margin:8px 0 4px} .lg-bar div{height:100%;background:var(--m-ok,#2e7d4f);border-radius:6px}
+.lg-avt.hit{border-left:4px solid var(--m-ok,#2e7d4f)} .lg-avt.hit .lg-bar div{background:#c9a227}
+.lg-sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 8px} .lg-size{margin:0;min-height:56px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.lg-size b{font:700 15px var(--sans)} .lg-size small{font:500 13px var(--sans);opacity:.95} .lg-size.on{outline:3px solid var(--m-ok,#2e7d4f)}
+.lg-size.act{border:1.5px solid var(--m-link,#4f9bc4)} .lg-size[disabled]{opacity:.55} .lg-nw{white-space:nowrap}
+.lg .ph-note{font-size:14px;line-height:1.4} .lg .fr-row small{font-size:13px}
+.lg-sp{margin:8px 0 2px;font-size:14px} .lg-offer .ph-btncol{margin-top:2px}
+.lg-top{list-style:none;margin:6px 0 0;padding:0;counter-reset:lgt} .lg-top li{counter-increment:lgt;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px 0;border-top:1px solid var(--m-line,#dfe6ea);font-size:13px}
+.lg-top li::before{content:counter(lgt) '.';min-width:18px;font-weight:700} .lg-top li span{margin-left:auto} .lg-top li.me b{text-decoration:underline} .lg-top small{opacity:.8}
+.lg-dock{margin:6px 0} .lg-dock .lg-dot{vertical-align:-1px}
 .ais.player.friend{fill:#3ccf86;stroke:#0f5a35} .ais-halo.friend{stroke:#3ccf86} .ais.player.friend.off{fill:none;stroke-dasharray:3 2;opacity:.8}
 .lbl-ais.fr.off{fill:#1f8a57;font-weight:600;opacity:.85}
 #map.plot .ais.player.friend{fill:#5fe3a1;stroke:#d6ffe9} #map.plot .ais-halo.friend{stroke:#5fe3a1} #map.plot .lbl-ais.fr.off{fill:#7ff0b6}
