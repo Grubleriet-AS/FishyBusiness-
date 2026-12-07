@@ -1,6 +1,6 @@
 # Fiskarlag 2: den sosiale planen (plan 07.12.2026)
 
-Status: **FL1 er bygd (steg 198) og venter på Jonas i PR #407. Valgene V1–V8 er tatt (07.12.2026). Neste: FL2 (steg 199) og FL3 (steg 200).**
+Status: **FL1 er flettet (steg 198, PR #407). FL3 er bygd (steg 200). Valgene V1–V8 er tatt (07.12.2026). Neste: FL4 (steg 201); FL2 (steg 199) venter på svar om det automatiske vernet.**
 
 ## Hva Jonas ba om
 
@@ -336,3 +336,5 @@ Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 
 - 07.12.2026: Jonas: «Greit, da prøver vi med A først. Kjør på.» Stegene 197–205 lagt i køen, FL1 startet (steg 198). Fanen «Lag» på topplista er flyttet fra FL1 til FL4, der den har noe å vise.
 - 07.12.2026: **FL1 bygd** (steg 198, grenen `ccr-c34167f7-n3rigm`, PR til Jonas: migreringen er `hoy`). `supabase/migrations/20261207200000_lag2.sql`, `ui/10x-lag.js` (`LAG2`), appen `lag` først i «Verden», AIS-kortet, Venner, pubens langbord, Sesong-kortet, fanen «Fiskarlag» i admin. Dokumentert i `docs/systemer/skyen-og-felles-verden.md` («Fiskarlag 2»). Avvik fra planen: `lag2_of` (lagene til de båtene spillet spør om) i stedet for `lag2_world` (alle), for å spare kall; `lag2_invite`, `lag2_decline`, `lag2_kick` og `lag2_set` kom til. Laget i puben (havnelaget) står som før til FL4, med inngangen til appen over. Tester: `sqltest` (seks sjekker), `lag2test` (22 sjekker, begge formater). Den uavhengige kontrollen fant tretten ting; det som ble rettet, står i systemdokumentet. Steder nektes nå på serveren (`lag2_place`, 471 navn fra `tools/lag/steder.py`).
 - 07.12.2026: PR #407 åpnet for FL1 etter Jonas' svar. V2 («Fritekst på opp til 420 tegn. Trenger ikke moderering.») og V6 (A) besvart og skrevet inn.
+- 07.12.2026: PR #407 flettet av økta etter Jonas' «Flett selv, og kjør på med neste steg når du er klar. La oss jobbe oss gjennom hele dette prosjektet.» Migreringen gikk av seg selv på testprosjektet.
+- 07.12.2026: **FL3 bygd** (steg 200). `supabase/migrations/20261207230000_lag2_avtale.sql`, `core/09r-lag.js`, fanen «Avtaler» i `ui/10x-lag.js`, linjene på leveringssiden, Kystposten (`avt`), admin. Avvik fra planen, med grunnen: størrelsene er 3, 10 og 30 tonn (ikke 10, 30 og 80) etter målingen av landingene; mottaket tilbyr artene det tar imot mest av (de tre største), ikke fem; kartet har ikke noe kort for et mottak, så ukas leverandør står på leveringssiden og i appen; den som går ut av laget før hun har hentet tillegget, mister det. Dokumentert i `docs/systemer/skyen-og-felles-verden.md`.
