@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['discord-071226', '07.12.2026', 'Ny Discord-lenke', 'New Discord link', [
+       ['Lenken til Discord i Fellesskap-appen og under Om spillet er ny, og den går ikke ut.', 'The Discord link in the Fellesskap app and under About the game is new, and it does not expire.']]],
     ['lagkanal-071226', '07.12.2026', 'Lagets kanal', 'The club’s channel', [
        ['Ny fane i Fiskarlag-appen: Kanal. Skriv til de andre i laget, eller send en ferdig linje med ett trykk. Bare medlemmene ser kanalen, og appen viser hvor mange linjer du ikke har lest.', 'A new tab in the Fiskarlag app: the channel. Write to the others in the club, or send a ready line with one tap. Only the members see the channel, and the app shows how many lines you have not read.'],
        ['Formannen og styret kan skrive dagens beskjed, som står øverst i kanalen. Trykk ⚑ på en linje for å rapportere den eller blokkere den som skrev.', 'The chair and the board can write the day’s word, which stands at the top of the channel. Tap ⚑ on a line to report it or block the one who wrote it.'],
