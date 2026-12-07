@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['utgiver-071226', '07.12.2026', 'Hvem som lager spillet', 'Who makes the game', [
+       ['Det Store Blå utvikles nå av Industrispill AS. Kontaktadressen er ny, og du finner den under Innstillinger → Konto → Om spillet → Kontakt.', 'Det Store Blå is now developed by Industrispill AS. The contact address is new, and you find it under Settings → Account → About the game → Contact.']]],
     ['laguke-071226', '07.12.2026', 'Lagets uke og topplista for lag', 'The club’s week and the clubs’ leaderboard', [
        ['Hvert medlem gir fiskarlaget poeng for det hun leverer i uka, målt mot sin egen båt: hvert kilo teller, og fem ganger båttypens lasterom gir 100 poeng, som er det meste. En liten båt teller like mye som en stor.', 'Each member gives the fishing club points for what she lands in the week, measured against her own boat: every kilo counts, and five times the boat type’s hold gives 100 points, the most. A small boat counts as much as a large one.'],
        ['Laget har tre trinn å nå: 300, 800 og 1 500 poeng. Når uka er omme, får hvert medlem med minst 20 poeng en premie for trinnet laget nådde. Den hentes i Fiskarlag-appen.', 'The club has three steps to reach: 300, 800 and 1,500 points. When the week is over, each member with at least 20 points gets a prize for the step the club reached. It is fetched in the Fiskarlag app.'],

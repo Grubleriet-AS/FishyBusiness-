@@ -26,7 +26,7 @@ git checkout -f ccr-2ec8dc79-padlft
 git reset --hard origin/ccr-2ec8dc79-padlft   # bare hvis checkout klager på lokale endringer i trailer/out eller control-m1
 ```
 
-Finnes ikke mappa: `git clone https://github.com/average01101010/FishyBusiness-.git` og så `git checkout ccr-2ec8dc79-padlft`. Python kjøres med `$env:PYTHONUTF8=1` (ellers leses filene som cp1252). Har `.b64`-filene fått `\r` (bygget stopper), sjekk ut på nytt med `core.autocrlf=false`.
+Finnes ikke mappa: `git clone https://github.com/Grubleriet-AS/FishyBusiness-.git` og så `git checkout ccr-2ec8dc79-padlft`. Python kjøres med `$env:PYTHONUTF8=1` (ellers leses filene som cp1252). Har `.b64`-filene fått `\r` (bygget stopper), sjekk ut på nytt med `core.autocrlf=false`.
 
 ## 2. Slett de gamle bildene (1 min)
 
