@@ -40,13 +40,15 @@ const plan3GearWord = rig => { const gk = plan3GearKey(rig); if (gk === 'auto') 
 const plan3RingKm = rig => DRP3.ring[plan3GearKey(rig)] * NM / 2;   // the ring's radius, true km
 // The plan's water: one ring, or two (o.ring2, 07.12.2026). With two the boat searches both with the sounder and puts the gear where most
 // fish stood, so when one is fished down the search finds the other; nothing in the engine knows of rings, only of the places, the
-// candidates and the pattern kept when the plan is made (plan3Places, plan3SokPrep). Not the ocean vessels (their ring is 8 nm, DP3-4).
+// candidates and the pattern kept when the plan is made (plan3Places, plan3SokPrep). The jig only, for now: with nets or line the rings are
+// 2 nm and up to 6 nm apart, the simplest sounder's search went from 7 km to some 30, and the making read the map four to six times as
+// much in one stretch (the independent check 07.12.2026, not measured on a phone); the ocean vessels' ring is 8 nm (DP3-4).
 const plan3Rings = o => [o.ring, o.ring2].filter(Boolean);
-const plan3Ring2Ok = o => !['auto', 'sno'].includes(plan3GearKey(o.rig));
+const plan3Ring2Ok = o => plan3GearKey(o.rig) === 'juksa';
 // why a second ring cannot lie at c, or null
 function plan3Ring2Why(o, c){
   if (!o.ring) return gL('Velg den første ringen først.', 'Choose the first ring first.');
-  if (!plan3Ring2Ok(o)) return gL('Havfartøyenes plan har én ring.', 'An ocean vessel\'s plan has one ring.');
+  if (!plan3Ring2Ok(o)) return gL('Bare en plan med juksa kan ha to ringer.', 'Only a plan with the jig can have two rings.');
   const r = plan3RingKm(o.rig), d = kmTrue(o.ring, c), nm = v => (Math.round(v / NM * 10) / 10).toString().replace('.', S.lang === 'no' ? ',' : '.');
   if (d < DRP3.ring2.min * r) return gL('Ring 2 ligger nesten oppå den første. Legg den minst ' + nm(DRP3.ring2.min * r) + ' nm unna.', 'Ring 2 lies nearly on top of the first. Put it at least ' + nm(DRP3.ring2.min * r) + ' nm away.');
   if (d > DRP3.ring2.max * r) return gL('Ring 2 ligger for langt fra den første. Legg den innen ' + nm(DRP3.ring2.max * r) + ' nm.', 'Ring 2 lies too far from the first. Put it within ' + nm(DRP3.ring2.max * r) + ' nm.');
@@ -186,7 +188,7 @@ function plan3Derive(o, spots){
   o.sok = plan3SokPrep(o, spots); if (o.sokSeed == null) o.sokSeed = Math.floor(Math.random() * 2147483647);
   // (two rings: the search goes in straight hops in clean water, so the simplest sounder's pattern must have seen spots of both; land or a
   // shoal between them leaves the second unsearched, and the plan says so instead of being made)
-  if (o.ring2){ const K = o.sok, in1 = K && K.rg ? new Set((K.seen.basic || []).map(i => K.rg[i])) : new Set(); if (!(in1.has(0) && in1.has(1))){ o.places = []; o.sok = null; return gL('Båten finner ingen rett vei i rent vann mellom de to ringene: det ligger land eller grunne imellom. Flytt ring 2 eller ta den bort.', 'The boat finds no straight way in clean water between the two rings: land or a shoal lies between. Move ring 2 or take it away.'); } }
+  if (o.ring2){ const K = o.sok, sees = t => { const g = new Set(((K && K.seen[t]) || []).map(i => K.rg[i])); return g.has(0) && g.has(1); }; if (!(K && K.rg && Object.keys(HEAT.tiers).every(sees))){ o.places = []; o.sok = null; return gL('Båten finner ingen rett vei i rent vann mellom de to ringene: det ligger land eller grunne imellom. Flytt ring 2 eller ta den bort.', 'The boat finds no straight way in clean water between the two rings: land or a shoal lies between. Move ring 2 or take it away.'); } }
   o.wx = plan3Wx(); o.rhythm = plan3Rhythm(o); o.days = 3; o.dep = 5;
   const sno = p2Sno(o), hav = p2Hav() || p2Lag();
   // the landing: a day trip lands every trip (the fish fresh at the plant the same day), a trip of days on its last day, round the clock
@@ -344,6 +346,15 @@ function plan3SokPrep(o, spots){
       const pp = [A0].concat(track[t2].map(c => ({x:c[0], y:c[1]}))), S2 = new Set(); for (let j = 0; j < pp.length; j++){ const a = pp[Math.max(0, j - 1)], b = pp[j], n = Math.max(1, Math.ceil(kmTrue(a, b) / 0.1)); for (let k = 0; k <= n; k++){ const p = {x:a.x + (b.x - a.x) * k / n, y:a.y + (b.y - a.y) * k / n}; for (const i of all) if (kmTrue(p, P(i)) <= R) S2.add(i); } }
       if (S2.size >= seen[t].length){ track[t] = track[t2].slice(); ends[t] = ends[t2]; km[t] = km[t2]; seen[t] = [...S2].sort((a, b) => a - b); } }
   }
+  // (two rings: a sounder that sees a whole ring from the first place may have no clean straight hop on to the other, where the simplest
+  // one's pattern, in shorter hops, found its way there; such a sounder sails the pattern of a shorter-ranged one that saw both, and
+  // sees at least as much along it. The independent check 07.12.2026: with a skerry by the first place the CHIRP and the sonar never looked
+  // into ring 2)
+  if (two){ const both = t => { const g = new Set(seen[t].map(i => rg[i])); return g.has(0) && g.has(1); };
+    for (const t of Object.keys(track)){ if (both(t)) continue; const R = HEAT.tiers[t].r;
+      for (const t2 of Object.keys(track).filter(x => x !== t && both(x) && HEAT.tiers[x].r <= R).sort((a, b) => km[a] - km[b])){
+        const pp = [A0].concat(track[t2].map(c => ({x:c[0], y:c[1]}))), S2 = new Set(); for (let j = 0; j < pp.length; j++){ const a = pp[Math.max(0, j - 1)], b = pp[j], n = Math.max(1, Math.ceil(kmTrue(a, b) / 0.1)); for (let k = 0; k <= n; k++){ const p = {x:a.x + (b.x - a.x) * k / n, y:a.y + (b.y - a.y) * k / n}; for (const i of all) if (kmTrue(p, P(i)) <= R) S2.add(i); } }
+        track[t] = track[t2].slice(); ends[t] = ends[t2]; km[t] = km[t2]; seen[t] = [...S2].sort((a, b) => a - b); break; } } }
   // the headings each field's string can lie in at each candidate it reaches, read from the map now (a string's end can be kilometres from
   // where the boat will be when she reads the search, outside the waters loaded round her, MAPD.simR); the search then only keeps the
   // strings from crossing each other, so it reads nothing of the map and plays the same open and closed
@@ -414,7 +425,9 @@ function plan3Search(o, ids, H, opt){
   opt = opt || {}; const K = o.sok; if (!K || !K.cand || !K.cand.length) return [];
   const den = opt.den || density, tier = opt.tier || plan3Tier(), erf = opt.erf != null ? opt.erf : plan3Reader().erf, seed = (opt.seed != null ? opt.seed : o.sokSeed || 0) | 0, n = o.sokN = (o.sokN || 0) + 1;
   const take = plan3Take(o, H), ahead = p2Kind(o) ? p2SoakDef(o) / 2 : 0.5, sig = plan3Sig(erf), seen = new Set(K.seen[tier] || K.seen.basic || []), P = i => ({x:K.cand[i][0], y:K.cand[i][1]});
-  const raw = K.cand.map((c, i) => seen.has(i) ? plan3See(P(i), H, tier, take, den, ahead, plan3Tackle(o) === 'makrell') : null);
+  // (a candidate whose waters are not loaded is not seen: with two rings the far one can lie outside the waters kept round the boat,
+  // MAPD.simR, after a reload in the middle of the search; simAreaReady asks for both rings while the plan is on)
+  const raw = K.cand.map((c, i) => { if (!seen.has(i)) return null; try { return plan3See(P(i), H, tier, take, den, ahead, plan3Tackle(o) === 'makrell'); } catch (e){ return null; } });
   // (the simple sounder in four steps against the best it saw)
   let R = raw; if (!(HEAT.tiers[tier] || {}).pick){ const mx = Math.max(0, ...raw.filter(v => v != null)); R = raw.map(v => v == null ? null : mx > 0 ? Math.ceil(DRP3.sok.levels * v / mx - 1e-9) / DRP3.sok.levels : 0); }
   const s0 = (seed + Math.imul(n, 7919)) | 0, z = i => { const u1 = Math.max(1e-12, h2(s0, 2 * i + 1)), u2 = h2(s0, 2 * i + 2); return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); };
@@ -441,7 +454,7 @@ function plan3SokEnd(o, tr, H){
   const R = plan3Reader(), got = plan3Search(o, tr.sok, H), T = P3TIER[plan3Tier()];
   const pl = id => { const q = o.places.find(x => x.id === id), i = q ? o.places.filter(x => x.k === q.k).indexOf(q) + 1 : '?'; return q && q.k === 'juks' ? ['juksplass ' + i, 'jig place ' + i] : ['felt ' + i, 'field ' + i]; };
   const no = got.map(g => pl(g.id)[0]).join(', '), en = got.map(g => pl(g.id)[1]).join(', ');
-  log('Søkte gjennom ringen med ' + T[0] + (R.who ? ', og ' + R.who + ' leste bildet' : '') + '. Redskapet settes der det sto mest fisk for det (' + no + ').', 'Searched the ring with ' + T[1] + (R.who ? ', and ' + R.who + ' read the picture' : '') + '. The gear is set where most fish stood for it (' + en + ').');
+  log('Søkte gjennom ' + (o.ring2 ? 'ringene' : 'ringen') + ' med ' + T[0] + (R.who ? ', og ' + R.who + ' leste bildet' : '') + '. Redskapet settes der det sto mest fisk for det (' + no + ').', 'Searched ' + (o.ring2 ? 'the rings' : 'the ring') + ' with ' + T[1] + (R.who ? ', and ' + R.who + ' read the picture' : '') + '. The gear is set where most fish stood for it (' + en + ').');
   return true;
 }
 // a jig place whose catch fell (plan2Step, every minute of a v5 plan; 07.12.2026, a player on Discord: «ser at det blir tomt for fisk, så

@@ -48,7 +48,7 @@ const PLAN2UI = (() => {
       // (Driftsplan 3, DP3-2: the search with the echo sounder, a trip of its own)
       if (pl.sok != null){ const T = P3TIER[plan3Tier()], ws = pl.wps.slice(Math.max(pl.idx, pl.sok)); let km = 0, p0 = pl.idx >= pl.sok ? b.pos : pl.wps[pl.sok - 1]; for (const w of ws){ km += kmTrue(p0, w); p0 = w; }
         const v = Math.max(1, BOAT.vcruise || 7), h = km / (v * NM), l = (() => { try { return fuelLph(v, 0) * h; } catch (e){ return 0; } })(), left = L(' (' + fmt(km, 1) + ' km, om lag ' + Math.max(1, Math.round(h * 60)) + ' min og ' + fmt(l, 0) + ' l igjen)', ' (' + km.toFixed(1) + ' km, about ' + Math.max(1, Math.round(h * 60)) + ' min and ' + Math.round(l) + ' l left)');
-        return pl.idx >= pl.sok ? [L('Søker etter fisken i ringen med ', 'Searching the ring for the fish with ') + L(T[0], T[1]) + left, ''] : [L('På vei ut til ringen for å søke med ', 'On the way out to the ring to search with ') + L(T[0], T[1]) + left, '']; }
+        return pl.idx >= pl.sok ? [L('Søker etter fisken ' + (o.ring2 ? 'i ringene' : 'i ringen') + ' med ', 'Searching ' + (o.ring2 ? 'the rings' : 'the ring') + ' for the fish with ') + L(T[0], T[1]) + left, ''] : [L('På vei ut til ringen for å søke med ', 'On the way out to the ring to search with ') + L(T[0], T[1]) + left, '']; }
       const left = pl.wps.slice(pl.idx).some(w => w.act || w.fish > 0); return left ? [L('På vei ut', 'On the way out'), ''] : [L('På vei til ', 'On the way to ') + (pl.wps[pl.wps.length - 1].port ? nm(pl.wps[pl.wps.length - 1].port) : L('ankerplassen', 'the anchorage')), ''];
     }
     if (r && r.wait) return [L(r.wait.no, r.wait.en), ['dep', 'rest', 'idle'].includes(r.wait.k) ? '' : 'wait'];
@@ -98,7 +98,7 @@ const PLAN2UI = (() => {
     if (locked(o)) return '<p class="ph-note">' + L('Sett planen på pause for å flytte ringen.', 'Pause the plan to move the ring.') + '</p>';
     return '<p class="ph-note">' + L('Trykk i kartplotteren der båten skal fiske. Ringen er ' + d + ' nm over for ' + plan3GearWord(o.rig)[0] + ', og båten søker etter fisken inne i den med ekkoloddet. Et nytt trykk flytter ringen.', 'Tap the chart plotter where the boat is to fish. The ring is ' + d + ' nm across for ' + plan3GearWord(o.rig)[1] + ', and the boat searches it for the fish with the echo sounder. Another tap moves the ring.') + '</p>' +
       (B('p2-map', o.ring ? L('Flytt ringen i kartet', 'Move the ring on the chart') : L('Velg sted i kartet', 'Choose the place on the chart'), '', 'p')) +
-      // (a second ring, 07.12.2026: more water for the search when one ring is fished down; not the ocean vessels)
+      // (a second ring, 07.12.2026: more water for the search when one ring is fished down; a plan with the jig only, plan3Ring2Ok)
       (o.ring && plan3Ring2Ok(o) ? '<p class="ph-note">' + (o.ring2 ? L('Planen har to ringer. Båten søker i begge og setter redskapet der det står mest fisk.', 'The plan has two rings. The boat searches both and puts the gear where most fish stands.') : L('Går ringen tom for fisk, kan planen få en ring til. Båten søker da i begge og setter redskapet der det står mest. Søket tar lengre tid.', 'If the ring is fished down, the plan can have one more ring. The boat then searches both and puts the gear where most fish stands. The search takes longer.')) + '</p>' +
         B('p2-map2', o.ring2 ? L('Flytt ring 2 i kartet', 'Move ring 2 on the chart') : L('Legg til en ring til', 'Add one more ring'), '', '') + (o.ring2 ? B('p2-ring2x', L('Ta bort ring 2', 'Take ring 2 away'), '', '') : '') : '');
   }
@@ -255,7 +255,7 @@ const PLAN2UI = (() => {
     // 06.12.2026 the button did nothing and said nothing while the plan was on; the player of tilbakemelding #708 pressed it so six times)
     if (a === 'p2-reset'){ if (plan2Building(o) || busy()) return false; askReset(o); return false; }
     if (locked(o)) return false;   // (the place and the gear change only while the plan is off)
-    if (a === 'p2-g3'){ const g = plan3Gear().find(x => x.rig === d.g); if (!g) return false; if (g.rig !== o.rig){ o.rig = g.rig; o.jig = g.rig === 'juksa'; o.lk = g.lk[0] || null; o.bait = g.bait.length ? (g.bait.includes(o.bait) ? o.bait : g.bait[0]) : null; o.tackle = g.tackle.length ? 'mark' : null; redo(o); } return true; }
+    if (a === 'p2-g3'){ const g = plan3Gear().find(x => x.rig === d.g); if (!g) return false; if (g.rig !== o.rig){ o.rig = g.rig; o.jig = g.rig === 'juksa'; o.lk = g.lk[0] || null; o.bait = g.bait.length ? (g.bait.includes(o.bait) ? o.bait : g.bait[0]) : null; o.tackle = g.tackle.length ? 'mark' : null; { const had = !!o.ring2; redo(o); if (had && !o.ring2) toast(L('Ring 2 er tatt bort: bare en plan med juksa kan ha to ringer.', 'Ring 2 has been taken away: only a plan with the jig can have two rings.')); } } return true; }
     if (a === 'p2-lk3'){ if (!LINE_KINDS[d.v]) return false; o.lk = d.v; redo(o); return true; }
     if (a === 'p2-bait3'){ if (!BAITS[d.v]) return false; o.bait = d.v; redo(o); return true; }
     if (a === 'p2-tk3'){ o.tackle = TK3[d.v] ? d.v : 'mark'; redo(o); return true; }
