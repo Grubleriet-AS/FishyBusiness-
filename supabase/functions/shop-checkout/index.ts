@@ -40,7 +40,7 @@ serveReported('shop-checkout', async (req) => {
   try { body = await req.json(); } catch (_e){ return json({error: 'bad request'}, 400); }
   if (body.verify != null) return verify(String(body.verify), auth);
   const product = String(body.product || '').slice(0, 40), boat = String(body.boat || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), en = body.lang === 'en';
-  // back to the page the player came from, if it is one of the game's (the app at detstorebla.no, or the PWA on GitHub Pages)
+  // back to the page the player came from, if it is one of the game's (the app at detstorebla.no)
   let back = SITES[0] + '/';
   try { const u = new URL(String(body.back || '')); if (SITES.includes(u.origin)) back = u.origin + u.pathname; } catch (_e){ /* the main site */ }
 

@@ -140,7 +140,7 @@ Spillet skal ligge på Hetzner-serveren din, ikke på GitHub Pages (se G).
 
 - **Personvernerklæring og vilkår (utkast 04.10.2026):** `src/legal/personvern.html` og `src/legal/vilkar.html`, bygget til `personvern.html` og `vilkar.html` ved siden av spillet (`/personvern` og `/vilkar` på serveren, som Googles innloggingsskjerm lenker til). De bygger på det spillet faktisk lagrer, og det gule står igjen for deg:
   - Selskapet (Industrispill AS, organisasjonsnummer 938 952 353, et datterselskap av Grubleriet AS), adressen (Sandvikveien 131, 9300 Finnsnes) og e-posten (jonas@grubleriet.no) er fylt inn (07.12.2026, da spillet gikk over fra enkeltpersonforetaket til aksjeselskapet).
-  - Aktiviteten i Enhetsregisteret er skipper- og matrostjenester. Spillsalg bør legges til med Samordnet registermelding i Altinn (sjekk næringskoden for utgivelse av dataspill).
+  - (Gjaldt enkeltpersonforetaket, før 07.12.2026; Industrispill AS har næringskoden 62.100 og aktiviteten programvareutvikling.) Aktiviteten i Enhetsregisteret er skipper- og matrostjenester. Spillsalg bør legges til med Samordnet registermelding i Altinn (sjekk næringskoden for utgivelse av dataspill).
   - regionen Supabase-prosjektet ligger i: Irland (AWS eu-west-1, lest av databasens adresse 02.11.2026), skrevet inn
   - varselet før nedleggelse: 90 dager, skrevet inn
   - Google Fonts er borte: skriftene ligger i appen (05.10.2026). Kildesiden (`kilder.html`) og kontaktsiden (`kontakt.html`) er laget, og lenkes fra kontokortet i Innstillinger og fra vilkårene og personvernerklæringen.
