@@ -193,11 +193,14 @@ def fn_wait(base, head, files, offline):
     release changes (their own files, or a _shared file they import) that tools/release/funksjoner-ute.json, read from the head, does
     not hold with the head's fingerprint. One new in the release that already answers in production does not wait (01.12.2026). Until
     07.12.2026 every changed function and any change in _shared/ waited, with nothing that could say it was out: a release with one
-    never went in the night."""
+    never went in the night. `files` is used only without a base."""
     if not base:                                      # (--last N: no base tree; by the files, as before)
         funcs, shared = fn_files(files)
         return funcs + (['_shared'] if shared else [])
-    return funksjoner.waits(funksjoner.changed(base, head), funksjoner.record(head), None if offline else fn_live)
+    # (a function the release removes, and a file under supabase/functions/ that no function reaches by an import that can be followed,
+    # wait whatever the file says: what the fingerprint cannot know stops the release, as every change there did before)
+    r = funksjoner.release(base, head)
+    return funksjoner.waits(r['changed'], funksjoner.record(head), None if offline else fn_live, r['deleted'], r['loose'])
 
 
 def pr_now(auto, dry, last, stop, kinds):
@@ -208,19 +211,27 @@ def pr_now(auto, dry, last, stop, kinds):
     return not auto or not stop or 'jonas' in kinds
 
 
-def stands(now, n, arrived, jonas, fresh):
+def exit_code(auto, stop, pr_failed):
+    """1 when a night run says no, also when the pull request it tried to make for Jonas could not be made; 3 when the gate holds or
+    nobody asked it, and the pull request could not be made; else 0."""
+    return 1 if auto and stop else 3 if pr_failed else 0
+
+
+def stands(now, n, arrived, jonas, fresh, hold=()):
     """The lines for Jonas when a release has stood more than a day (07.12.2026: 285 commits stood six days, and nothing told him why
     in words he saw). `now` and `arrived` are unix times: `arrived` is when the oldest change that waits reached the working branch.
     `jonas` is what the gate waits for from him; `fresh` is whether the test edition was too young in the night's window. [] when there
-    is nothing to say: nothing waits, it has stood under a day, or it goes by itself tonight."""
+    is nothing to say: nothing waits, it has stood under a day, or it goes by itself tonight. `hold` is what else stops the script's
+    gate now, apart from the clock and the test edition's age (the roll-out to the test edition red, its version not answering)."""
     if not n or not arrived: return []
     days = (now - arrived) / 86400
     if days < 1: return []
-    head = 'SLIPPET STÅR: %d endringer venter på spillerne, den eldste i %s døgn.' % (n, ('%.1f' % days).replace('.', ','))
+    head = 'SLIPPET STÅR: %d %s venter på spillerne, den eldste i %s døgn.' % (n, 'endring' if n == 1 else 'endringer', ('%.1f' % days).replace('.', ','))
     if jonas: return [head, 'Venter på deg: ' + '; '.join(dict.fromkeys(jonas)) + '.', 'Eller si «slipp nå» i en økt.']
     if days < 2: return []
+    if hold: return [head, 'Ingenting venter på deg, men porten holder ikke: ' + '; '.join(dict.fromkeys(hold)) + '.', 'Si fra i en økt, så ser den på det.']
     if fresh: return [head, 'Ingenting venter på deg: arbeidsgrenen fikk nye endringer sent på kvelden, så testutgaven var for fersk mellom 03 og 05 (kravet er %d timer).' % HOURS_ON_TEST,
-                      'Si «slipp nå» i en økt, eller la arbeidsgrenen stå fra kl. 21.']
+                      'Si «slipp nå» i en økt, eller la arbeidsgrenen stå fra kl. 22.']
     return [head, 'Skriptets port holder nå: se Driftens melding fra i natt for hva som stoppet det (feillista, køen), eller si «slipp nå» i en økt.']
 
 
@@ -235,12 +246,14 @@ def jonas_todo(stop, kinds):
 
 
 def fresh_last_night(now, times):
-    """Whether the test edition was too young in the last night's window: the last change that rolls out before 05 came after 23
-    (`times`: unix times of the commits that roll out; `now`: an aware datetime in Norwegian time)."""
+    """Whether the test edition was too young in the last night's window: the last change that rolls out before 05 came after 22:45
+    (`times`: unix times of the commits that roll out; `now`: an aware datetime in Norwegian time). The routine's last run in the window
+    is at 04:58, and the build stands on the test edition some six minutes after the commit: one after 22:52 is under six hours old
+    then; 22:45 leaves a little room."""
     end = now.replace(hour=NIGHT[1], minute=0, second=0, microsecond=0)
     if now < end: end -= datetime.timedelta(days=1)
     before = [t for t in times if t <= end.timestamp()]
-    return bool(before) and max(before) > end.timestamp() - HOURS_ON_TEST * 3600
+    return bool(before) and max(before) > end.timestamp() - HOURS_ON_TEST * 3600 - 15 * 60
 
 
 def oslo_now():
@@ -250,7 +263,7 @@ def oslo_now():
     except Exception:                                 # (no tz database: summer time from the last Sunday of March to that of October, 01 UTC)
         u = datetime.datetime.now(datetime.timezone.utc)
         last_sun = lambda m: max(d for d in (datetime.datetime(u.year, m, x, 1, tzinfo=datetime.timezone.utc) for x in range(25, 32)) if d.weekday() == 6)
-        return u + datetime.timedelta(hours=2 if last_sun(3) <= u < last_sun(10) else 1)
+        return u.astimezone(datetime.timezone(datetime.timedelta(hours=2 if last_sun(3) <= u < last_sun(10) else 1)))
 
 
 def main():
@@ -338,6 +351,7 @@ def main():
     # the Edge Functions the release changes (their own files or a _shared file they import), and which of them still wait
     funcs, shared = (sorted(funksjoner.changed(base, head)), False) if base else fn_files(files)
     fnw = fn_wait(base, head, files, a.offline)
+    fn_other = [f for f in fnw if f not in funcs] if base else []   # (removed functions, and files no function reaches)
     server = [f for f in files if f.startswith('tools/server/') and not f.startswith('tools/server/rt/')]
 
     tv, pv = ({}, {}) if a.offline else (version(TEST_URL), version(PROD_URL))
@@ -373,9 +387,10 @@ def main():
         for f in mig_chg: L.append('   - `%s` (**endret** etter at den ble skrevet: les diffen før den kjøres på nytt)' % os.path.basename(f))
     else:
         L.append('%d. Ingen nye migreringer.' % n); n += 1
-    if funcs or shared:
-        L.append('%d. **Edge Functions deployes i produksjon:** %s%s. En funksjon føres som ute med `python3 tools/release/funksjoner.py ute <navn>` når den er deployet og kilden i produksjon er lest tilbake.' % (
-            n, ', '.join('`%s` (%s)' % (f, '**ikke ute**' if f in fnw else 'ute') for f in funcs) or 'alle som bruker `_shared/`', ' (og `_shared/` er endret: alle som bruker den)' if shared and funcs else '')); n += 1
+    if funcs or shared or fn_other:
+        L.append('%d. **Edge Functions må være ute i produksjon før `main` flyttes:** %s%s. En funksjon føres som ute med `python3 tools/release/funksjoner.py ute <navn>` når den er deployet og kilden i produksjon er lest tilbake.' % (
+            n, ', '.join(['`%s` (%s)' % (f, '**ikke ute**' if f in fnw else 'ute') for f in funcs] + ['`%s` (**må ses på: kan ikke føres som ute**)' % f for f in fn_other]) or 'alle som bruker `_shared/`',
+            ' (og `_shared/` er endret: alle som bruker den)' if shared and funcs else '')); n += 1
     if server:
         L.append('%d. **`setup.sh` kjøres på serveren som root** (utrullingen tar ikke Caddyfilen og tjenestene): %s.' % (n, ', '.join('`%s`' % f for f in server[:6]))); n += 1
     L.append('%d. Porten: «Appen på Hetzner» grønn på `%s`, testutgaven har stått minst %d timer uten en ny feil i feilvarselet, og ingenting i slippet venter på Jonas. Lagringsporten kjører i «Appen på Hetzner» på `main` etter flyttingen (hver spillers lagring startes med bygget før opplastingen; én som ikke starter, stopper slippet, og detstorebla.no står da som før).' % (n, head[:8], HOURS_ON_TEST)); n += 1
@@ -400,9 +415,10 @@ def main():
 
     # the gate for a release nobody asked for (V2 A)
     stop = []; kinds = []; seen = None
-    def halt(kind, text): stop.append(text); kinds.append(kind)   # kind: jonas (his to do), klokke, test
+    def halt(kind, text): stop.append(text); kinds.append(kind)   # kind: jonas (his to do), klokke, test (its age), bygg (the roll-out to it)
     if (money or legal or saves) and base and not a.offline: seen = jonas_seen(base, head)
-    if seen and seen[0]: print('Jonas har sett: ' + seen[1] + '.')
+    if seen and seen[0]:
+        if not a.staar: print('Jonas har sett: ' + seen[1] + '.')
     else:
         tail = (' (%s)' % seen[1]) if seen else ''
         if money: halt('jonas', 'rører ekte penger: venter på Jonas' + tail)
@@ -412,7 +428,7 @@ def main():
     nb = {} if a.offline else version(PROD_URL.rsplit('/', 1)[0] + '/nodbrems.json?t=%d' % int(datetime.datetime.now().timestamp()))
     if nb.get('aktiv'): halt('jonas', 'nødbremsen står (rullet %s tilbake til %s: %s): bare Jonas slipper nå' % (nb.get('fra'), nb.get('til'), str(nb.get('grunn', ''))[:80]))
     if not (NIGHT[0] <= now.hour < NIGHT[1]): halt('klokke', 'klokka er %s norsk tid, slippet går %02d–%02d' % (now.strftime('%H:%M'), NIGHT[0], NIGHT[1]))
-    if hours is None: halt('test', 'testutgavens alder er ukjent (%s)' % (tv.get('err') or 'ikke spurt'))
+    if hours is None: halt('bygg', 'testutgavens alder er ukjent (%s)' % (tv.get('err') or 'ikke spurt'))
     elif hours < HOURS_ON_TEST: halt('test', 'testutgaven har stått %.1f timer, kravet er %d' % (hours, HOURS_ON_TEST))
     # the migrations (live-drift fase 3, 18.11.2026): ok by migsjekk (only expansion, safe twice) run from the gate's server in the
     # release (slipp.yml «migreringer: hetzner»); one that is jonas or stopp waits for Jonas to run it by hand
@@ -429,14 +445,14 @@ def main():
     lastsrc = git('log', '-1', '--format=%ct', head, '--', *DEPLOYS, ok=False).strip()
     if tv.get('at') and lastsrc and hours is not None:
         built = datetime.datetime.fromisoformat(tv['at'].replace('Z', '+00:00')).timestamp()
-        if int(lastsrc) > built: halt('test', 'siste endring som ruller ut, er nyere enn bygget på testadressen (kjøringen går ennå, eller den er rød)')
+        if int(lastsrc) > built: halt('bygg', 'siste endring som ruller ut, er nyere enn bygget på testadressen (kjøringen går ennå, eller den er rød)')
 
     if a.staar and not base: sys.exit('--staar trenger main å regne fra (ikke med --last).')
     if a.staar:                                       # (07.12.2026) the morning's word to Jonas, from what the gate waits for
         t1 = [int(x) for x in git('log', '--first-parent', '--format=%ct', base + '..' + head, ok=False).split()]
         t2 = [int(x) for x in git('log', '--first-parent', '--format=%ct', base + '..' + head, '--', *DEPLOYS, ok=False).split()]
         say = stands(datetime.datetime.now(datetime.timezone.utc).timestamp(), len(cs), min(t1) if t1 else None,
-                     jonas_todo(stop, kinds), fresh_last_night(now, t2))
+                     jonas_todo(stop, kinds), fresh_last_night(now, t2), [x for x, k in zip(stop, kinds) if k == 'bygg'])
         print('\n'.join(say) if say else 'SLIPPET STÅR IKKE'); return 0
     print(title); print(); print(body)
     make = pr_now(a.auto, a.dry, a.last, stop, kinds)
@@ -447,7 +463,7 @@ def main():
     if money or legal or saves: print('VENTER PÅ JONAS: slippet rører %s.' % ('ekte penger' if money else 'src/legal/' if legal else 'kontoer eller lagret spillerdata'))
     if a.auto or a.dry:
         print('Automatisk slipp (V2 A): ' + ('porten her holder; resten står i tools/plan/RUTINE.md («Slippet»).' if not stop else 'NEI: ' + '; '.join(stop) + '.'))
-    code = 1 if a.auto and stop else 0
+    code = exit_code(a.auto, stop, False)
     def tell():
         if a.json: print(json.dumps({'title': title, 'base': base, 'head': head, 'commits': len(cs), 'first': first, 'money': money, 'legal': legal, 'saves': saves,
                           'marked': [c['h'] for c, w in marked if w], 'migrations': [os.path.basename(f) for f in mig_new + mig_chg], 'mig_check': {os.path.basename(f): a for f, a in mig_check.items()},
@@ -464,8 +480,12 @@ def main():
         if not r or not r.get('number'): raise RuntimeError('gh api svarte ikke')
         print('PR-en: #%s %s' % (r['number'], r.get('html_url', '')))
     except Exception as e:
-        print('gh laget ikke PR-en (%s). Beskrivelsen står i %s: lag den med gh api (POST repos/%s/pulls, base %s, head %s, tittel «%s»), eller oppdater den åpne (PATCH).' % (e, out, REPO, PROD, WORK, title))
-        tell(); return 3
+        print('gh laget ikke PR-en (%s). Beskrivelsen står i %s (en nattkjøring som sier nei, skriver den ikke til fil: kjør uten --auto): lag den med gh api (POST repos/%s/pulls, base %s, head %s, tittel «%s»), eller oppdater den åpne (PATCH).' % (e, out, REPO, PROD, WORK, title))
+        tell(); return exit_code(a.auto, stop, True)
+    finally:
+        if out.startswith(tempfile.gettempdir()) and not a.out:
+            try: os.unlink(out)
+            except OSError: pass
     tell(); return code
 
 
@@ -517,6 +537,8 @@ def selftest():
     chk(pr_now(True, False, 0, ['x'], ['klokke', 'test']) is False, 'pr_now: --auto that stops on the clock or the test edition alone does not', '')
     chk(pr_now(True, True, 0, ['x'], ['jonas']) is False and pr_now(False, True, 0, [], []) is False, 'pr_now: a dry run never does', '')
     chk(pr_now(False, False, 0, [], []) is True and pr_now(True, False, 0, [], []) is True, 'pr_now: a plain run and an --auto that says yes do, as before', '')
+    chk(exit_code(True, ['x'], True) == 1 and exit_code(True, ['x'], False) == 1 and exit_code(True, [], True) == 3 and exit_code(False, ['x'], True) == 3 and exit_code(False, [], False) == 0 and exit_code(True, [], False) == 0,
+        'exit_code: a night run that says no is 1 also when the pull request could not be made; 3 only when the gate held or nobody asked it', '')
     # the morning's word (07.12.2026): only when something has stood more than a day, and what it says
     D = 86400; T = 1_800_000_000
     chk(stands(T, 0, T - 9 * D, ['x'], False) == [] and stands(T, 5, None, ['x'], False) == [] and stands(T, 5, T - 0.9 * D, ['x'], True) == [], 'stands: nothing to release, or under a day: nothing said', '')
@@ -525,17 +547,40 @@ def selftest():
         'stands: over a day and something is Jonas\' to do: how many, how long, each thing once, and the way out', s1)
     chk(stands(T, 9, T - 1.5 * D, [], True) == [] and stands(T, 9, T - 1.5 * D, [], False) == [], 'stands: one night missed with nothing for Jonas: it goes tonight, nothing said', '')
     s2 = stands(T, 9, T - 2.5 * D, [], True); s3 = stands(T, 9, T - 2.5 * D, [], False)
-    chk(len(s2) == 3 and 'for fersk' in s2[1] and 'kl. 21' in s2[2], 'stands: two days and the test edition too young each night: says so, and what helps', s2)
+    chk(len(s2) == 3 and 'for fersk' in s2[1] and 'kl. 22' in s2[2], 'stands: two days and the test edition too young each night: says so, and what helps', s2)
     chk(len(s3) == 2 and 'Driftens melding' in s3[1], 'stands: two days and the script\'s gate holds: points to the routine\'s own word', s3)
+    s4 = stands(T, 9, T - 2.8 * D, [], True, ['siste endring som ruller ut, er nyere enn bygget på testadressen'])
+    chk(len(s4) == 3 and 'holder ikke' in s4[1] and 'nyere enn bygget' in s4[1] and 'for fersk' not in s4[1], 'stands: two days and the roll-out to the test edition is what holds: says that, not that the gate holds', s4)
+    chk(stands(T, 1, T - 3 * D, ['x'], False)[0].startswith('SLIPPET STÅR: 1 endring venter'), 'stands: one change is «1 endring»', '')
     jt = jonas_todo(['rører ekte penger: venter på Jonas (slipp-PR #9 mangler merkelappen jonas-har-sett)', 'rører src/legal/: venter på Jonas (slipp-PR #9 mangler merkelappen jonas-har-sett)',
                      'klokka er 08:58 norsk tid, slippet går 03–05', 'Edge Functions må deployes i produksjon først (shop-checkout): venter på Jonas'], ['jonas', 'jonas', 'klokke', 'jonas'])
     chk(jt == ['merkelappen jonas-har-sett på slipp-PR-en: slippet rører ekte penger og src/legal/ (slipp-PR #9 mangler merkelappen jonas-har-sett)', 'Edge Functions må deployes i produksjon først (shop-checkout)'],
         'jonas_todo: the label once for all it covers, the clock left out, the function as it is', jt)
     chk(jonas_todo(['klokka'], ['klokke']) == [], 'jonas_todo: nothing of his: nothing', '')
     oslo = datetime.timezone(datetime.timedelta(hours=1)); n8 = datetime.datetime(2026, 12, 7, 8, 58, tzinfo=oslo); at = lambda d, h, m=0: datetime.datetime(2026, 12, d, h, m, tzinfo=oslo).timestamp()
-    chk(fresh_last_night(n8, [at(6, 12), at(7, 1, 7)]) is True and fresh_last_night(n8, [at(6, 12), at(6, 22, 59)]) is False, 'fresh_last_night: a change at 01:07 made the test edition too young for 03-05, one at 22:59 did not', '')
+    chk(fresh_last_night(n8, [at(6, 12), at(7, 1, 7)]) is True and fresh_last_night(n8, [at(6, 12), at(6, 22, 59)]) is True and fresh_last_night(n8, [at(6, 12), at(6, 22, 30)]) is False,
+        'fresh_last_night: a change at 01:07 or 22:59 made the test edition too young for the last run at 04:58, one at 22:30 did not', '')
     chk(fresh_last_night(n8, [at(6, 12), at(7, 7, 33)]) is False and fresh_last_night(n8, []) is False, 'fresh_last_night: a change after the window does not count, and no change at all is not young', '')
     chk(fresh_last_night(datetime.datetime(2026, 12, 7, 4, 0, tzinfo=oslo), [at(6, 1, 7)]) is True, 'fresh_last_night: asked before 05, the night before is the one', '')
+    # the reserve of oslo_now (no tz database): an aware time with Norway's offset, so its timestamp is the real one
+    import builtins
+    real_import = builtins.__import__
+    def no_zone(name, *a2, **k2):
+        if name == 'zoneinfo': raise ImportError('no tz')
+        return real_import(name, *a2, **k2)
+    builtins.__import__ = no_zone
+    try: o = oslo_now()
+    finally: builtins.__import__ = real_import
+    chk(o.utcoffset() in (datetime.timedelta(hours=1), datetime.timedelta(hours=2)) and abs(o.timestamp() - datetime.datetime.now(datetime.timezone.utc).timestamp()) < 5,
+        'oslo_now without the tz database: Norway\'s offset, and the same moment', (str(o.utcoffset()),))
+    # the whole script, without the net: --staar says only its own lines, and --auto that says no ends with 1 and the JSON last
+    if has('4c4576e4') and has('a7ed626c'):
+        run = lambda *x: subprocess.run([sys.executable, os.path.abspath(__file__), '--no-fetch', '--offline', '--base', '4c4576e4', '--head', 'a7ed626c'] + list(x), cwd=ROOT, capture_output=True, text=True)
+        r1 = run('--staar'); l1 = r1.stdout.strip().splitlines()
+        chk(r1.returncode == 0 and l1 and l1[0].startswith('SLIPPET STÅR: 285 endringer') and len(l1) == 3 and 'shop-checkout' in l1[1], '--staar on the release of 07.12.2026: three lines, the first SLIPPET STÅR, the function named', l1[:1])
+        r2 = run('--auto', '--dry', '--json'); j2 = json.loads(r2.stdout.strip().splitlines()[-1])
+        chk(r2.returncode == 1 and j2['fn_wait'] == ['shop-checkout'] and 'jonas' in j2['kinds'] and j2['money'] and j2['migrations'], '--auto --dry on it: says no with 1, the JSON on the last line with what waits', (r2.returncode, j2['fn_wait']))
+    else: print('--   the whole script: the commits are not in this clone, not checked')
     chk(fn_live('push-send') is True and fn_live('finnes-ikke-' + str(os.getpid())) is False, 'fn_live: a deployed function answers, one that is not there does not', '')
     print('%s slipp.py --selftest' % ('OK  ' if not bad else 'FEIL')); return 1 if bad else 0
 
