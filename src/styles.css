@@ -1411,6 +1411,7 @@ body.vplot .depc{display:none}
 .lg-note{border-left:4px solid #c9a227;background:rgba(201,162,39,.14);border-radius:8px;padding:8px 10px;margin:0 0 8px} .lg-note>div{display:flex;align-items:center;gap:8px} .lg-note small{font-size:13px;opacity:.85;flex:1} .lg-blk .ph-btn{margin:0 6px 0 2px} .lg-note p{margin:2px 0 0;font-size:15px;overflow-wrap:anywhere}
 .lg-cin{display:flex;gap:8px;align-items:stretch;margin:4px 0 8px} .lg-cin textarea{flex:1;min-width:0;min-height:56px;font:500 16px var(--sans);padding:10px;border:1px solid var(--m-line,#b9c4cc);border-radius:8px;resize:none;background:var(--m-card2,#0f1b23);color:inherit}
 .lg-cin .ph-btn{margin:0;min-width:84px} .lg-quick{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px} .lg-quick .ph-btn{margin:0;font-size:14px}
+.ph-btn.lg-kvb{min-height:48px} .papc>.ph-btn.lg-kvb{margin:6px 6px 0 12px} .ph-appv .ph-card.lg-kv{border-left:4px solid #a8432f} .lg-kvf{color:#e08a76;font-size:13px}
 .ais-halo.lagm{fill:none;opacity:1} .ais-halo.lagm0{fill:none;stroke:#06121a;opacity:.7} #map.plot .ais-halo.lagm0{stroke:#eef4f7;opacity:.9}
 /* the lag's week and the leaderboard of the lags (Fiskarlag 2 FL4): the bar with the three steps, and the list */
 .lg-uke{border-left:4px solid var(--m-link,#4f9bc4)} .lg-uke p{margin:6px 0;font-size:15px} .lg-ubar{position:relative;height:14px;overflow:visible;margin:10px 0 2px} .lg-ubar div{border-radius:7px}

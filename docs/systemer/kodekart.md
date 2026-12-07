@@ -3321,7 +3321,7 @@ the Regler app (R3 of the rules plan, 05.10.2026): «Her og nå» answers «can 
   - 48 `ruLearn()`
   - 65 `regler()`
 
-## `src/js/ui/phone/04-kvote.js` (169 linjer)
+## `src/js/ui/phone/04-kvote.js` (170 linjer)
 
 the Kvote app: your quotas, the open group's season, the stocks, and the market for rights (core/03d-quota.js)
 
@@ -3329,12 +3329,12 @@ the Kvote app: your quotas, the open group's season, the stocks, and the market 
   - 17 `stMer(key, label, html)`
   - 20 `kvote()`
   - 36 `kvFull(H)`
-  - 59 `kvTi(H, full)`
-  - 70 `kvFullLic(H)`
-  - 92 `kvSor()`
-  - 105 `kvOpen(H)`
-  - 123 `kvStock(H)`
-  - 141 `kvReg(H)`
+  - 60 `kvTi(H, full)`
+  - 71 `kvFullLic(H)`
+  - 93 `kvSor()`
+  - 106 `kvOpen(H)`
+  - 124 `kvStock(H)`
+  - 142 `kvReg(H)`
 
 ## `src/js/ui/phone/04b-kvotemarked.js` (217 linjer)
 
@@ -3389,12 +3389,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2028 linjer)
+## `src/js/ui/phone/07-patch.js` (2029 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2016 `patch()`
+  - 2017 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -4293,15 +4293,16 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (659 linjer)
+## `src/js/ui/10x-lag.js` (683 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
 - **1** Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 - **158** the pages
-- **241** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
-- **336** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
-- **483** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
+- **242** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
+- **312** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
+- **353** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
+- **505** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
 
 ## `src/js/ui/10l-share.js` (89 linjer)
 

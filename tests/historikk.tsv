@@ -7828,3 +7828,20 @@
 2026-12-07 13:46	ccr-c34167f7-n3rigm	30dc175+	errtest	OK	25	lite	samtidig	
 2026-12-07 13:47	ccr-c34167f7-n3rigm	1b18ae4+	lag2kanal	OK	26	lite	samtidig	
 2026-12-07 13:47	ccr-c34167f7-n3rigm	1b18ae4+	lag2test	OK	22	lite	samtidig	
+2026-12-07 13:51	ccr-c34167f7-n3rigm	93e7073+	lag2avt	FEIL	20	lite	alene	FEIL the card «Torskekvoten er full» has «Lagets avtaler på andre arter»: one tap opens «Avtaler» with the cod set aside (the lag's agreement on saithe, and the
+2026-12-07 13:51	ccr-c34167f7-n3rigm	93e7073+	lag2avt	OK	21	lite	samtidig	
+2026-12-07 13:51	ccr-c34167f7-n3rigm	93e7073+	kvfulltest	OK	11	lite	samtidig	
+2026-12-07 13:51	ccr-c34167f7-n3rigm	93e7073+	quotatest	OK	7	lite	samtidig	
+2026-12-07 13:52	ccr-c34167f7-n3rigm	93e7073+	lag2kanal	OK	25	lite	samtidig	
+2026-12-07 13:52	ccr-c34167f7-n3rigm	93e7073+	lag2uke	OK	19	lite	samtidig	
+2026-12-07 13:52	ccr-c34167f7-n3rigm	93e7073+	lag2test	OK	20	lite	samtidig	
+2026-12-07 13:52	ccr-c34167f7-n3rigm	93e7073+	lag2avt	OK	21	lite	alene	
+2026-12-07 13:53	ccr-c34167f7-n3rigm	93e7073+	lag2avt	OK	22	lite	samtidig	
+2026-12-07 13:53	ccr-c34167f7-n3rigm	93e7073+	kvfulltest	OK	12	lite	samtidig	
+2026-12-07 14:17	ccr-c34167f7-n3rigm	cf784ff+	lag2avt	OK	23	lite	alene	
+2026-12-07 14:18	ccr-c34167f7-n3rigm	cf784ff+	lag2avt	OK	24	lite	samtidig	
+2026-12-07 14:18	ccr-c34167f7-n3rigm	cf784ff+	kvfulltest	OK	11	lite	samtidig	
+2026-12-07 14:18	ccr-c34167f7-n3rigm	cf784ff+	quotatest	OK	7	lite	samtidig	
+2026-12-07 14:18	ccr-c34167f7-n3rigm	cf784ff+	lag2kanal	OK	25	lite	samtidig	
+2026-12-07 14:18	ccr-c34167f7-n3rigm	cf784ff+	lag2uke	OK	18	lite	samtidig	
+2026-12-07 14:19	ccr-c34167f7-n3rigm	cf784ff+	lag2test	OK	20	lite	samtidig	
