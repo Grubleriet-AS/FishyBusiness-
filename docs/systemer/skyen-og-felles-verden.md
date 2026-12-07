@@ -16,7 +16,7 @@ Jonas' valg: gratis å spille med kjøp via Stripe, påkrevd innlogging med Work
   - Spillet skriver bare gjennom funksjonene `tm_hello`, `tm_consent`, `tm_batch`, `tm_error`, `tm_perf`, `save_get`, `save_put2` (før `save_put`), `save_hist_list`, `save_hist_get` og `delete_me` og `delete_me2` (security definer; den siste navngir kontoen for Edge Function `account-delete`, som også sletter brukeren hos WorkOS, se docs/lansering.md). Funksjonene sjekker WorkOS-ID-en (`pid()`, tokenets `sub`) og samtykket.
   - Under 13 år teller ikke et ja som samtykke.
   - **Admin-appen i spillet** (05.10.2026, Jonas: «admin-appen på telefonen skal kun være tilgjengelig på min konto»):
-    - `players.game_admin` er satt for WorkOS-kontoen til Jonas, og bare der. Ingen spiller kan sette den selv, fordi tabellen ikke har skrivetilgang for spillere.
+    - `players.game_admin` er satt for WorkOS-kontoen til Jonas, og fra 07.12.2026 også for Magnus' (Jonas: «Ja, på kontoen han spiller på i dag»; kontoen slås opp på WorkOS-ID-en fra WorkOS-dashbordet, for `players` har ingen e-post). Ingen spiller kan sette den selv, fordi tabellen ikke har skrivetilgang for spillere. Flagget gjør kontoen til en utviklerkonto: utenfor juksesjekken og butikksperren, trim uten butikken, og push ved feil, nedetid og juksefunn.
     - `tm_hello` gir `admin`, og `adminOk()` i `ui/10f-cloud.js` skjuler appen og handlingene uten flagget. Det gjelder på vertene i `cloud.json` (også med `#nocloud` og uten nett) og på GitHub Pages.
     - Artifacten og lokale bygg for testene har appen.
     - En ny admin settes i SQL Editor: `update public.players set game_admin = true where id = '<WorkOS-ID>'`.
