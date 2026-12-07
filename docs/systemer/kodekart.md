@@ -4284,12 +4284,12 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (274 linjer)
+## `src/js/ui/10x-lag.js` (290 linjer)
 
----------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 197; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
+---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
-- **1** Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 197; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
-- **142** the pages
+- **1** Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
+- **158** the pages
 
 ## `src/js/ui/10l-share.js` (89 linjer)
 

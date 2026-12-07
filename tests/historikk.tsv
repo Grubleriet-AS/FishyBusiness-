@@ -7684,3 +7684,44 @@
 2026-12-07 10:09	ccr-c34167f7-n3rigm	8311a1e+	trip2	OK	13	lite	samtidig	
 2026-12-07 10:10	ccr-c34167f7-n3rigm	8311a1e+	docktest	FEIL	69	lite	samtidig	FEIL telefonen har appene, med Kvote, Regler, Kaiboden, Patchnotes og Admin i rekkefølge  ['rederi', 'drift', 'ordl', 'nett', 'kvote', 'regler', 'kaiboden', 'pr
 2026-12-07 10:10	ccr-c34167f7-n3rigm	8311a1e+	csptest	OK	92	lite	samtidig	
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	colregtest	FEIL	599	lite	samtidig	FEIL TB1: hele kysten i bygget (python3 tools/map/release.py og game.py) for møtet ved Tromsø
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	driftsplan2map	OK	40	lite	samtidig	
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	npctest	FEIL	0	lite	samtidig	FEIL hele kysten i tools/map/out/game (python3 tools/map/release.py og game.py)
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	placetest	FEIL	6	lite	samtidig	FEIL the rorbuer by the harbours stand 1.5-4 km from the plant 1 {'mottak': 161, 'butikk': 65, 'verft': 129, 'rorbu': 517, 'rorbu0': 148}
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	sidetab	OK	14	lite	samtidig	
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	etikett	FEIL	0	lite	samtidig	FEIL hele kysten i tools/map/out/game
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	legmemotest	OK	6	lite	samtidig	
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	mobtest	OK	204	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	farttest	OK	384	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	havkart	OK	18	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	uketest	OK	9	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	seasontest	OK	8	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	eventtest	OK	7	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	lagtest	OK	10	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	friendtest	OK	8	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	lag2test	OK	17	lite	samtidig	
+2026-12-07 10:23	ccr-c34167f7-n3rigm	fa13799	telefonflate	FEIL	104	lite	samtidig	FEIL stående nettbrett: alle appene er på hjemskjermen med navnet sitt  {'lag': 'Fiskarlag'}
+2026-12-07 10:23	ccr-c34167f7-n3rigm	fa13799	bwtest	OK	72	lite	samtidig	
+2026-12-07 10:23	ccr-c34167f7-n3rigm	fa13799	skiptest	OK	18	lite	samtidig	
+2026-12-07 10:23	ccr-c34167f7-n3rigm	fa13799	turtest	OK	8	lite	samtidig	
+2026-12-07 10:23	ccr-c34167f7-n3rigm	fa13799	adminbuytest	OK	11	lite	samtidig	
+2026-12-07 10:24	ccr-c34167f7-n3rigm	fa13799	opptest	OK	45	lite	samtidig	
+2026-12-07 10:24	ccr-c34167f7-n3rigm	fa13799	romtest	OK	23	lite	samtidig	
+2026-12-07 10:24	ccr-c34167f7-n3rigm	fa13799	megletest	OK	26	lite	samtidig	
+2026-12-07 10:24	ccr-c34167f7-n3rigm	fa13799	aerendshot	OK	16	lite	samtidig	
+2026-12-07 10:24	ccr-c34167f7-n3rigm	fa13799	laerlingshot	OK	19	lite	samtidig	
+2026-12-07 10:24	ccr-c34167f7-n3rigm	fa13799	avtaleshot	OK	18	lite	samtidig	
+2026-12-07 10:26	ccr-c34167f7-n3rigm	fa13799	uishots	OK	97	lite	samtidig	
+2026-12-07 10:26	ccr-c34167f7-n3rigm	fa13799	navbarshot	OK	33	lite	samtidig	
+2026-12-07 10:26	ccr-c34167f7-n3rigm	fa13799	dockrow	OK	47	lite	samtidig	
+2026-12-07 10:28	ccr-c34167f7-n3rigm	fa13799	roetest	OK	127	lite	samtidig	
+2026-12-07 10:28	ccr-c34167f7-n3rigm	fa13799+	hudtest	OK	127	lite	samtidig	
+2026-12-07 10:31	ccr-c34167f7-n3rigm	fa13799+	lag2test	FEIL	18	lite	alene	FEIL a name with a real organisation in it, a place's name and a name of the wrong form are refused before the server is asked ['Laget kan ikke hete det samme s
+2026-12-07 10:31	ccr-c34167f7-n3rigm	fa13799+	lag2test	FEIL	20	lite	alene	FEIL the AIS card of a boat in a lag that asks has «Søk om plass i laget», and says so when the request is sent [False, [], True]
+2026-12-07 10:32	ccr-c34167f7-n3rigm	fa13799+	lag2test	OK	20	lite	alene	
+2026-12-07 10:35	ccr-c34167f7-n3rigm	fa13799+	lag2test	OK	20	lite	alene	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	fa13799+	docktest	OK	68	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	fa13799+	telefonflate	OK	97	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	fa13799+	friendtest	OK	8	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	fa13799+	lagtest	OK	10	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	fa13799+	seasontest	OK	7	lite	samtidig	

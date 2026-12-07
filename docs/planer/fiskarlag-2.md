@@ -1,6 +1,6 @@
 # Fiskarlag 2: den sosiale planen (plan 07.12.2026)
 
-Status: **«Kjør på» fra Jonas 07.12.2026 (V8 A). FL1 pågår som steg 197; stegene 197–205 står i køen. V2 og V6 venter på Jonas og trengs først i FL2 og FL3.**
+Status: **«Kjør på» fra Jonas 07.12.2026 (V8 A). FL1 pågår som steg 198; stegene 197–205 står i køen. V2 og V6 venter på Jonas og trengs først i FL2 og FL3.**
 
 ## Hva Jonas ba om
 
@@ -331,5 +331,5 @@ Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 
 - 07.12.2026: planen skrevet. Venter på V1–V7 og «kjør på».
 - 07.12.2026: endret etter Jonas' svar: avtalene med mottakene (FL3) i stedet for storbestillingen i hjemhavna, lønnsomt og synlig som eget avsnitt, omdømmet og «Fast leverandør» (FL6) i stedet for sjøhuset, vimpelen, hjemhavna og kosmetikken (FL8, gamle V6 og V7) ut. V5–V7 er nye.
 - 07.12.2026: FL4b (kvotene i laget) og V8 lagt til som forslag etter Jonas' spørsmål om kvotene.
-- 07.12.2026: Jonas: «Greit, da prøver vi med A først. Kjør på.» Stegene 197–205 lagt i køen, FL1 startet (steg 197). Fanen «Lag» på topplista er flyttet fra FL1 til FL4, der den har noe å vise.
-- 07.12.2026: **FL1 bygd** (steg 197, grenen `ccr-c34167f7-n3rigm`, PR til Jonas: migreringen er `hoy`). `supabase/migrations/20261207200000_lag2.sql`, `ui/10x-lag.js` (`LAG2`), appen `lag` først i «Verden», AIS-kortet, Venner, pubens langbord, Sesong-kortet, fanen «Fiskarlag» i admin. Dokumentert i `docs/systemer/skyen-og-felles-verden.md` («Fiskarlag 2»). Avvik fra planen: `lag2_of` (lagene til de båtene spillet spør om) i stedet for `lag2_world` (alle), for å spare kall; `lag2_invite`, `lag2_decline`, `lag2_kick` og `lag2_set` kom til. Laget i puben (havnelaget) står som før til FL4, med inngangen til appen over. Tester: `sqltest` (fire sjekker, sett røde med `SQL_LAG2=0`), `lag2test` (16 sjekker, begge formater).
+- 07.12.2026: Jonas: «Greit, da prøver vi med A først. Kjør på.» Stegene 197–205 lagt i køen, FL1 startet (steg 198). Fanen «Lag» på topplista er flyttet fra FL1 til FL4, der den har noe å vise.
+- 07.12.2026: **FL1 bygd** (steg 198, grenen `ccr-c34167f7-n3rigm`, PR til Jonas: migreringen er `hoy`). `supabase/migrations/20261207200000_lag2.sql`, `ui/10x-lag.js` (`LAG2`), appen `lag` først i «Verden», AIS-kortet, Venner, pubens langbord, Sesong-kortet, fanen «Fiskarlag» i admin. Dokumentert i `docs/systemer/skyen-og-felles-verden.md` («Fiskarlag 2»). Avvik fra planen: `lag2_of` (lagene til de båtene spillet spør om) i stedet for `lag2_world` (alle), for å spare kall; `lag2_invite`, `lag2_decline`, `lag2_kick` og `lag2_set` kom til. Laget i puben (havnelaget) står som før til FL4, med inngangen til appen over. Tester: `sqltest` (seks sjekker), `lag2test` (22 sjekker, begge formater). Den uavhengige kontrollen fant tretten ting; det som ble rettet, står i systemdokumentet. Steder nektes nå på serveren (`lag2_place`, 471 navn fra `tools/lag/steder.py`).

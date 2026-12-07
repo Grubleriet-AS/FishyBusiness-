@@ -44,7 +44,7 @@ LITE += ['lagrefeiltest']   # the save to the account when the cloud fails (klyn
 LITE += ['planstartkai']   # the plan started at a quay that is not its home has the ways from there (06h-plan2-engine.js plan2Make, 25.11.2026)
 # OPP1 (07.11.2026): the knives and the gaff in tiers at the tackle shop
 LITE += ['opptest']
-LITE += ['lag2test']   # the Fiskarlag app: the players' own lags (Fiskarlag 2 FL1, steg 197)
+LITE += ['lag2test']   # the Fiskarlag app: the players' own lags (Fiskarlag 2 FL1, steg 198)
 LITE += ['radartest']   # the radar's picture on the chart plotter and Autonav in fog with it (steg 181)
 D3 += ['fugletest']   # the seabird flocks: the measurement and the birds in 3D (steg 182)
 LITE += ['havkart']   # an ocean vessel in the chart: places she is not sent to are toned down and say why (steg 142, 28.11.2026)

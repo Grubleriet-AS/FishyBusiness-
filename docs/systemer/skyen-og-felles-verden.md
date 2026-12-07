@@ -618,23 +618,26 @@ Jonas valgte dem fra lista (nr. 5 og 7).
   - Båtene følger dermed hverandre jevnt, selv om rapportene kommer hvert 15. sekund. Tauet henger litt, som ved slep av NPC-båter.
 - **Testene:** `ptowtest` (begge rollene, med en falsk database) og slep i `sqltest`.
 
-## Fiskarlag 2: lagene spillerne stifter selv (FL1, steg 197, 07.12.2026)
+## Fiskarlag 2: lagene spillerne stifter selv (FL1, steg 198, 07.12.2026)
 
 Planen: `docs/planer/fiskarlag-2.md`. Jonas 07.12.2026: «det må være synlig og enkelt å starte, feks med en egen app i telefonen på spillet», og «Kjør på». Målt samme dag: 189 av 5 892 aktive var med i havnelaget i puben (3 %), fordelt på 94 lag, og 45 av dem hadde én aktiv.
 
 - **Laget:** et navn og én farge (tolv å velge mellom), for hele kysten. Ingen hjemhavn, vimpel eller logo (Jonas 07.12.2026). Navnet vises som «Fiskarlaget <navn>».
 - **Appen «Fiskarlag»** (`lag`, `ui/10x-lag.js`, `LAG2`) står først i gruppa «Verden».
   - **Uten lag:** invitasjonene til deg, «Stift et lag» (navn og farge, gratis, du blir formann) og «Finn et lag» med søk. Lagene som leverer i samme landsdel som deg de siste 14 døgnene, står først, så de med flest i spillet siste uke. Ett trykk på «Bli med» (åpent lag) eller «Søk om plass».
-  - **Med lag:** fanene Laget (hvem som er på sjøen og i havn nå, søknadene, invitasjonene, innstillingene) og Medlemmer (vervet og sist i spillet).
+  - **Med lag:** fanene Laget (hvem som er på sjøen og i havn nå, søknadene, invitasjonene, innstillingene) og Medlemmer (vervet, og om medlemmet er i spillet nå eller for hvor mange hele døgn siden; aldri klokkeslettet).
+  - Det som er skrevet i navne- og søkefeltene, står igjen når siden tegnes på nytt, og et trykk på en knapp slipper feltet først, så siden viser laget etter stiftingen også på en telefon der feltet beholder fokus.
   - **Gjester** og spillere uten sky får én linje om å registrere seg. En database uten funksjonene (404) gir «ikke klare på serveren ennå».
 - **Vervene:** formann (én), styret (inntil tre) og medlemmer.
   - Formannen setter styret, gir vervet videre, tar medlemmer ut og bytter navn. Styret tar inn dem som søker, inviterer, tar ut vanlige medlemmer og endrer farge, språk og hvordan man blir med (åpent, søknad, bare inviterte).
   - **Formannen byttes** når han har vært borte i 14 døgn og en annen ikke har det: den i styret som har vært lengst med, ellers et medlem (`lag2_fix`, kjørt når et medlem henter laget). Han går inn i styret. Det samme skjer når han går ut (`lag2_heir`).
-  - Gi fra seg vervet, ta ut et medlem og gå ut av laget krever to trykk.
+  - Gi fra seg vervet, ta ut et medlem og gå ut av laget krever to trykk innen åtte sekunder.
+- **«I spillet»** er det seneste av siste oppstart (`players.last_seen`) og båtens siste rapport (`presence.at`), så et spill som står åpent i ukevis, teller (`lag2_seen`).
 - **Størrelsen:** 30 medlemmer som har vært i spillet de siste 30 døgnene (`lag2_n`). En som har vært borte lenger, står «på land», beholder plassen og teller ikke mot de 30. Ingen kastes ut av klokka. Den siste som går ut, legger ned laget, og navnet blir ledig.
 - **Navnet** (valg V3 A): 3 til 24 tegn (bokstaver, tall, mellomrom, bindestrek), unikt uten hensyn til store og små bokstaver.
-  - Serveren (`lag2_name_bad`) nekter navn med en ekte organisasjon i seg (`fiskarlag`, `fiskebåt`, `-fisklag`, `-salgslag`, `forbund`, `forening`, `kystvakt`, `direktorat`, `havforskning`, `redningsselskap`, `Norges`, `norsk`), landsdelsnavnene alene («Nord», «Sør-Norge»), navn admin har sperret (`names_banned`) og ord pubpratens filter nekter (`chat_bad`).
-  - Spillet nekter i tillegg et navn som er likt et sted i `PORTS` («Fiskarlaget Vardø» ville lest som et ekte lokallag). Den sjekken kan omgås av en som går utenom spillet; admin kan gi laget nytt navn.
+  - Serveren (`lag2_name_bad`) nekter navn med en ekte organisasjon i seg (`fiskarlag`, `fiskebåt`, `-fisklag`, `-salgslag`, `forbund`, `forening`, `kystvakt`, `direktorat`, `havforskning`, `redningsselskap`, `sjømat`, `Norges`, `norsk`), himmelretningene alene («Nord»), navn admin har sperret (`names_banned`) og ord pubpratens filter nekter (`chat_bad`).
+  - **Steder nektes på serveren** (`lag2_place`): «Fiskarlaget Vardø» ville lest som et ekte lokallag. Lista har 471 navn og skrives av `tools/lag/steder.py`: kommunene og fylkene til spillets havner (`tools/regions/fylke.json`), stedene til mottakene, verftene og butikkene, og landsdelene og regionene («Norge», «Finnmark», «Sunnmøre», «Lofoten»). Bindestrek teller som mellomrom, og «kommune», «fylke», «og omegn» og lignende til slutt tas bort før sammenligningen. Spillet sjekker de samme ordene og sine egne havner før det spør, så svaret kommer med en gang.
+  - Lista dekker ikke hvert stedsnavn i landet (en bygd uten mottak, verft eller butikk står ikke i den). Admin kan gi et lag nytt navn.
 - **Synligheten:**
   - Én melding første gang («Kysten har fått fiskarlag …»), én per invitasjon, og én til formannen og styret per søker (`S.lgSeen`).
   - **AIS-kortet** til en spillerbåt viser lagets navn og farge. Den uten lag får «Bli med i laget» eller «Søk om plass i laget»; formannen og styret får «Inviter til laget» på en spiller uten lag (`LAG2.chip`, `lag2_of`, spurt én gang per båt og holdt i fem minutter).
@@ -644,12 +647,18 @@ Planen: `docs/planer/fiskarlag-2.md`. Jonas 07.12.2026: «det må være synlig o
 - **Skyen** (`supabase/migrations/20261207200000_lag2.sql`, bare tillegg, «ok» i `tools/ci/migsjekk.py`):
   - Tabellene `lag2`, `lag2_members` og `lag2_req` (søknader og invitasjoner). Ingen er åpne.
   - Funksjonene `lag2_create`, `lag2_find`, `lag2_join`, `lag2_answer`, `lag2_decline`, `lag2_invite`, `lag2_leave`, `lag2_rank`, `lag2_kick`, `lag2_set`, `lag2_get` og `lag2_of`.
-  - Gjester og utestengte kan ikke være med. Høyst tre stiftede lag i døgnet, ti søknader og tjue invitasjoner i timen.
+  - Gjester og utestengte kan ikke være med, og en utestengt blir verken tatt inn eller invitert.
+  - Høyst tre stiftede lag i døgnet, ti søknader og tjue invitasjoner i timen. De telles i `lag2_log`, så å stifte og gå ut, eller invitere og angre, ikke starter tellingen på nytt.
+  - Alt som endrer hvem som er med eller vervene, tar lagets lås først (`lag2_lock`), og et lag kan bare ha én formann (indeksen `lag2_formann`): to kall i samme øyeblikk gir ikke 31 medlemmer, fire i styret eller to formenn.
+  - Når en konto slettes, går medlemskapet, søknadene og tellingen med, og laget glemmer hvem som stiftet det og hvem som inviterte (`on delete set null`).
+  - `lag2_find` leser lagets landsdel fra `lag2.reg`, som `lag2_get` regner på nytt når den er seks timer gammel.
   - Spillerne er bare kjent ved samme hash som i `pos_world`.
-- **Henting:** `lag2_get` når appen åpnes og annethvert minutt mens den er åpen, ellers hvert tiende minutt. `lag2_find` høyst annethvert minutt.
+- **Henting:** `lag2_get` når appen åpnes og annethvert minutt mens den er åpen, ellers hvert tiende minutt. `lag2_find` høyst annethvert minutt. En side som ikke har spillet (en annen enhet styrer), henter ingenting.
 - **Admin** (fanen «Fiskarlag», `admin_lag2`, `admin_lag2_name`): lagene med formann og antall, nytt navn til et lag, og tallene planen leser: andelen registrerte i et lag, lag med fem eller flere i spillet siste uke, og tilbake dag 7 og dag 30 for dem i lag mot resten. Tallene viser forskjellen, ikke årsaken: den som er i et lag i dag, telles som «i lag» uansett når hun ble med.
 - **Hendelsene:** `lag2_create`, `lag2_join` (med `how`: `find`, `inv` eller `ais`), `lag2_ask`, `lag2_take`, `lag2_invite`, `lag2_leave`.
-- **Testene:** `sqltest` (fire sjekker merket «fiskarlag 2», sett røde med `SQL_LAG2=0`) og `lag2test` (16 sjekker med en falsk database, skjermbilder `lag2-*.png` i 800×1280 og 1280×800, trykkflatene målt til minst 48 px).
+- **Den uavhengige kontrollen** (07.12.2026) fant at siden kunne bli stående på «Stift et lag» etter stiftingen når navnefeltet hadde fokus, at «Norge», «Finnmark» og «Sunnmøre» slapp gjennom og at steder bare ble sjekket i spillet, at takene kunne omgås ved å slette radene de telte, at to samtidige kall kunne gi 31 medlemmer eller to formenn, at utestengte ble ujevnt håndtert, at stifterens id sto igjen etter kontosletting, at medlemmene fikk «sist i spillet» på sekundet, og at knapper var 44 og 36 px. Alt er rettet og står i testene.
+- **Åpent for Jonas:** personvernerklæringen (`src/legal/personvern.html`) nevner ikke at medlemmene i et lag ser hverandres spillernavn, båtnavn og omtrent når de sist var i spillet (heller ikke Venner). Teksten er hans.
+- **Testene:** `sqltest` (seks sjekker merket «fiskarlag 2», de fire første sett røde med `SQL_LAG2=0`) og `lag2test` (22 sjekker med en falsk database, skjermbilder `lag2-*.png` i 800×1280 og 1280×800, trykkflatene målt til minst 48 px på alle sidene og på AIS-kortet, stifting og innmelding trykket i begge formater; de nye sjekkene sett røde mot bygget fra før rettingene).
 
 ### Venner-appen etter registrering (Tonys spilltest 06.11.2026)
 
