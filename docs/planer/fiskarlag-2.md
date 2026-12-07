@@ -1,6 +1,6 @@
 # Fiskarlag 2: den sosiale planen (plan 07.12.2026)
 
-Status: **FL1 er flettet (steg 198, PR #407). FL3 er bygd og kontrollert (steg 200, PR #410). Valgene V1–V8 er tatt (07.12.2026). Neste: FL4 (steg 201); FL2 (steg 199) venter på svar om det automatiske vernet.**
+Status: **FL1 (steg 198, PR #407) og FL3 (steg 200, PR #410) er flettet. FL4 (steg 201) pågår. Valgene V1–V8 er tatt (07.12.2026). Deretter FL2 (steg 199: det automatiske vernet beholdes, Jonas 07.12.2026).**
 
 ## Hva Jonas ba om
 
@@ -339,3 +339,4 @@ Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 
 - 07.12.2026: PR #407 flettet av økta etter Jonas' «Flett selv, og kjør på med neste steg når du er klar. La oss jobbe oss gjennom hele dette prosjektet.» Migreringen gikk av seg selv på testprosjektet.
 - 07.12.2026: **FL3 bygd** (steg 200). `supabase/migrations/20261207230000_lag2_avtale.sql`, `core/09r-lag.js`, fanen «Avtaler» i `ui/10x-lag.js`, linjene på leveringssiden, Kystposten (`avt`), admin. Avvik fra planen, med grunnen: størrelsene er 3, 10 og 30 tonn (ikke 10, 30 og 80) etter målingen av landingene; mottaket tilbyr artene det tar imot mest av (de tre største), ikke fem; kartet har ikke noe kort for et mottak, så ukas leverandør står på leveringssiden og i appen; Dokumentert i `docs/systemer/skyen-og-felles-verden.md`.
 - 07.12.2026: **FL3 etter den uavhengige kontrollen** (samme steg). Rettet: tillegget hentes i to steg, så et svar som blir borte, verken taper eller dobler det; sjekken av kronene kjenner tillegget; tilbudene er de tre største artene (lista ble ikke ordnet), i sesong hele uka, med riktig krabbe; fyllingen teller kiloene topplistene teller. Valg økta tok, som kan snus med ett tall hver: tillegget gis bare for kiloene som fylte avtalen (ellers ville en liten avtale gitt prosenten på alt et stort lag leverte); minst tre må ha levert sin del, 5 % av avtalen og høyst 500 kg (ellers fyller én alene med to som leverer ett kilo); tillegget har ingen frist og følger spilleren ut av laget (ingen straff for fravær).
+- 07.12.2026: **PR #410 (FL3) flettet** av økta. Jonas, spurt med spørsmålsverktøyet: «Flett selv, alle stegene» (fiskarlag-PR-ene flettes av økta når testene og kontrollen holder; produksjonen endres fortsatt bare av et slipp), og for lagets kanal (V2): «Behold det automatiske vernet».
