@@ -1,6 +1,6 @@
 # Fiskarlag 2: den sosiale planen (plan 07.12.2026)
 
-Status: **FL1 er flettet (steg 198, PR #407). FL3 er bygd og kontrollert (steg 200, PR #410). Valgene V1–V8 er tatt (07.12.2026). Neste: FL4 (steg 201); FL2 (steg 199) venter på svar om det automatiske vernet.**
+Status: **FL1 (steg 198, PR #407) og FL3 (steg 200, PR #410) er flettet. FL4 (steg 201) pågår. Valgene V1–V8 er tatt (07.12.2026). Deretter FL2 (steg 199: det automatiske vernet beholdes, Jonas 07.12.2026).**
 
 ## Hva Jonas ba om
 
@@ -162,7 +162,6 @@ Hver fase er én økt. Alle har en migrering og er `hoy` i `tools/ci/risiko.py`:
   - **Premien** per trinn til hvert medlem som har minst 20 poeng selv: kroner etter båtens egen kurve (balanseregelen i `oppdrag-og-kystposten.md`), og et drypp fra kysten på trinn 2 og 3. Den flate premien på 3 000 kr går ut for nye klienter.
   - Fanen «Uka» i appen: stolpen med trinnene, hvert medlems poeng og avtalene.
   - **Topplista for lag** (fanen «Lag»): uka, sesongen og landsdelen, med poengene og antall fylte avtaler. AIS-kortet viser lagets plass.
-  - **Lagets rekorder** i appen: største fisk per art blant medlemmene (fra `recCatch`).
   - **«Ukas fiskarlag»** i hver landsdel i Kystposten søndag kveld, og i ukas varsel.
 - **Filer:** ny migrering (`lag2_week`, `lag2_top`), `core/09r-lag.js`, `core/09h-press.js`, `ui/10x-lag.js`, `ui/phone/15-lag.js`, `ui/phone/09-vaer-post-salg-redning.js`, `ui/05i-ukas.js` (lagets linje på søndagskortet), `ui/10h-world.js`.
 - **Tester:** `lag.test.mjs` (poengregelen, taket, trinnene), `lag2test`, `sqltest`, `posttest`.
@@ -198,6 +197,7 @@ Alt her finnes i regelverket spillet alt følger. Ingen ny kvote blir til.
   - Divisjoner på 20 lag. De tre beste rykker opp og de tre siste ned; ingenting annet går tapt.
   - Premier: kroner til medlemmene i de tre beste lagene i hver divisjon (etter båtens kurve), sak i Kystposten, og divisjonen og plassen ved lagets navn overalt det vises.
   - Fanen «Liga» i appen, og sesonghendelsene (Lofotfisket og de andre) får en tavle for lag.
+  - **Lagets rekorder** i appen (flyttet hit fra FL4, 07.12.2026): største fisk per art blant medlemmene. Rekordene ligger i dag bare i spillerens egen lagring (`recCatch`, `S.rec`), og nyhetstypen `fish` sendes ikke av spillet, så steget trenger en egen vei til serveren (`lag2_rec_put`, med et tak per art fra `SPECIES`) før laget kan vise dem.
 - **Filer:** ny migrering (`lag2_liga`), `ui/10x-lag.js`, `ui/phone/15-lag.js`, `core/09r-lag.js`, `core/09h-press.js`, `core/09c-seasons.js`.
 - **Tester:** `lag.test.mjs` (de ti beste, avtalepoengene, opprykk), `lag2test`, `sqltest`, `posttest`.
 - **Måles:** lag per divisjon, andelen lag som leverer alle fire ukene, tilbake dag 30 for medlemmer i liga mot resten.
@@ -339,3 +339,6 @@ Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 
 - 07.12.2026: PR #407 flettet av økta etter Jonas' «Flett selv, og kjør på med neste steg når du er klar. La oss jobbe oss gjennom hele dette prosjektet.» Migreringen gikk av seg selv på testprosjektet.
 - 07.12.2026: **FL3 bygd** (steg 200). `supabase/migrations/20261207230000_lag2_avtale.sql`, `core/09r-lag.js`, fanen «Avtaler» i `ui/10x-lag.js`, linjene på leveringssiden, Kystposten (`avt`), admin. Avvik fra planen, med grunnen: størrelsene er 3, 10 og 30 tonn (ikke 10, 30 og 80) etter målingen av landingene; mottaket tilbyr artene det tar imot mest av (de tre største), ikke fem; kartet har ikke noe kort for et mottak, så ukas leverandør står på leveringssiden og i appen; Dokumentert i `docs/systemer/skyen-og-felles-verden.md`.
 - 07.12.2026: **FL3 etter den uavhengige kontrollen** (samme steg). Rettet: tillegget hentes i to steg, så et svar som blir borte, verken taper eller dobler det; sjekken av kronene kjenner tillegget; tilbudene er de tre største artene (lista ble ikke ordnet), i sesong hele uka, med riktig krabbe; fyllingen teller kiloene topplistene teller. Valg økta tok, som kan snus med ett tall hver: tillegget gis bare for kiloene som fylte avtalen (ellers ville en liten avtale gitt prosenten på alt et stort lag leverte); minst tre må ha levert sin del, 5 % av avtalen og høyst 500 kg (ellers fyller én alene med to som leverer ett kilo); tillegget har ingen frist og følger spilleren ut av laget (ingen straff for fravær).
+- 07.12.2026: **PR #410 (FL3) flettet** av økta. Jonas, spurt med spørsmålsverktøyet: «Flett selv, alle stegene» (fiskarlag-PR-ene flettes av økta når testene og kontrollen holder; produksjonen endres fortsatt bare av et slipp), og for lagets kanal (V2): «Behold det automatiske vernet».
+- 07.12.2026: **FL4 bygd** (steg 201). `supabase/migrations/20261207235000_lag2_uke.sql`, `LAG_UKE` i `core/09r-lag.js`, kortet «Lagets uke», poengene på «Medlemmer» og fanen «Topplista» i `ui/10x-lag.js`, lagets plass i AIS-kortet, linja på søndagskortet, Kystposten (`lagu`), admin. Målt først: i egne lasterom leverer spillerne 1,0 / 1,4 / 5,7 i uka (kvartilene), så planens fem lasterom og trinnene 300, 800 og 1 500 står. Valg økta tok: premien er 0,25, 0,5 og 1 time av båtens kurve, i takt med medlemmets egne poeng (ellers ville ett lasterom gitt samme premie som fem); lasterommet er rederiets største båt (landingene har ikke båttypen); uka står på «Laget», ikke i egen fane. Lagets rekorder er flyttet til FL5: rekordene ligger bare i spillerens egen lagring, og trenger en egen vei til serveren.
+- 07.12.2026: **FL4 etter den uavhengige kontrollen** (seks punkter, femten funn). Rettet: tellingen av alle lag er én spørring, og de som leser, venter ikke på oppgjøret; lasterommet låses for uka, så en større båt kjøpt midt i uka ikke senker poengene; lag med like poeng deler plass overalt; en spiller uten lag har hele topplista med valgene; en merket konto synes ikke på medlemslista; kortet viser det låste resultatet fra søndag kl. 20; «ukas fiskarlag» har alltid en plass i Kystposten; uker ingen spurte i, lukkes også; `sqltest` viser at kronesjekken kjenner premien. Står som det er, med grunnen i systemdokumentet: serveren kjenner ikke verftets utvidelse av lasterommet; oppgjøret går i et spillerkall til det må flyttes til en planlagt jobb.
