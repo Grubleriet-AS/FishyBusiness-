@@ -76,16 +76,34 @@ function payBuy(k, give, extra){
   if (m === 'off'){ toast(shopL('Butikken åpner snart.', 'The shop opens soon.')); return; }
   shopGo(k, extra);
 }
+// the ways to pay this device has, the fast one first (07.12.2026: a first payment was finished by 42 % on an iPhone, 29 % on a PC and
+// 19 % on Android, and nearly all who left were back in the game within 40 s, having tried nothing, docs/planer/abonnement.md «Salget»;
+// «paid by card» told the one with Apple Pay or Google Pay to go and find a card). Apple Pay in the browsers on iOS and iPadOS and in
+// Safari on a Mac, Google Pay in Chrome itself (Android and desktop). Neither is promised where it may not be: a browser inside another
+// app (a WebView, «; wv)», and Facebook, Instagram, TikTok and Snapchat on either system), Edge, Opera, Samsung's, Huawei's and Amazon's
+// browsers get the card alone. shopPayKind takes the user agent and the touch points, so it can be asked about any device (kjoptest)
+function shopPayKind(ua, touch){
+  ua = ua || '';
+  if (/; wv\)|FB_IAB|FBAV|FBAN|Instagram|musical_ly|Bytedance|TikTok|Snapchat/.test(ua)) return 'card';
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (touch > 1 || (/Safari\//.test(ua) && !/Chrome\/|Chromium\/|Edg\//.test(ua))))) return 'apple';
+  return /Chrome\//.test(ua) && !/Edg\/|EdgA\/|OPR\/|SamsungBrowser|HuaweiBrowser|Silk\//.test(ua) ? 'google' : 'card';
+}
+function shopPayWay(){
+  const k = shopPayKind(navigator.userAgent, navigator.maxTouchPoints);
+  return k === 'apple' ? shopL('Apple Pay eller kort', 'Apple Pay or card') : k === 'google' ? shopL('Google Pay eller kort', 'Google Pay or card') : shopL('kort', 'card');
+}
 // the small line under a buy button when the shop is live
 function shopFine(){
-  return shopMode() === 'live' ? '<p class="ph-note shop-fine">' + shopL('\u{1F48E} betyr ekte penger, betalt med kort. ', '\u{1F48E} means real money, paid by card. ') + shopL('Leveres i spillet med én gang. Når du kjøper, ber du om det, og angreretten faller da bort.', 'Delivered in the game at once. By buying you ask for that, and the right of withdrawal then ends.') + '</p>' : '';
+  return shopMode() === 'live' ? '<p class="ph-note shop-fine">' + shopL('\u{1F48E} betyr ekte penger. Betal med ', '\u{1F48E} means real money. Pay with ') + shopPayWay() + '. ' + shopL('Leveres i spillet med én gang. Når du kjøper, ber du om det, og angreretten faller da bort.', 'Delivered in the game at once. By buying you ask for that, and the right of withdrawal then ends.') + '</p>' : '';
 }
 async function shopGo(k, extra){
-  if (SHOP.busy) return; SHOP.busy = true; toast(shopL('Åpner betalingen …', 'Opening the payment …'));
+  if (SHOP.busy) return; SHOP.busy = true; toast(shopL('Åpner betalingen (', 'Opening the payment (') + shopPayWay() + ') …');
   try {
     const tok = await cloudToken(); if (!tok) throw new Error(shopL('du er ikke logget inn', 'you are not signed in'));
     const r = await fetch(shopFn(), {method:'POST', headers:{'Content-Type':'application/json', apikey:CLOUD_CFG.supabaseAnon, Authorization:'Bearer ' + tok},
-      body:JSON.stringify(Object.assign({product:SHOP_PRODUCT[k], boat:S.cur, lang:S.lang, back:location.origin + location.pathname}, extra || {}))});
+      // (the account's e-mail goes with it, so the payment page opens with it filled in: one field less at a first payment; the server
+      // passes on only a plain address, supabase/functions/_shared/kjop.mjs checkoutEmail)
+      body:JSON.stringify(Object.assign({product:SHOP_PRODUCT[k], boat:S.cur, lang:S.lang, back:location.origin + location.pathname, email:(CLOUD.user && CLOUD.user.email) || undefined}, extra || {}))});
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.url) throw new Error(j.error === 'unavailable' || r.status >= 500 ? shopL('betalingen er ikke tilgjengelig akkurat nå. Prøv igjen senere.', 'the payment is not available just now. Try again later.') : j.error || String(r.status));
     save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true);   // the game as it is, before the page goes to Stripe
