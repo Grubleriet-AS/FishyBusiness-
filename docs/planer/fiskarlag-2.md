@@ -1,6 +1,6 @@
 # Fiskarlag 2: den sosiale planen (plan 07.12.2026)
 
-Status: **FL1 er flettet (steg 198, PR #407). FL3 er bygd (steg 200). Valgene V1–V8 er tatt (07.12.2026). Neste: FL4 (steg 201); FL2 (steg 199) venter på svar om det automatiske vernet.**
+Status: **FL1 er flettet (steg 198, PR #407). FL3 er bygd og kontrollert (steg 200, PR #410). Valgene V1–V8 er tatt (07.12.2026). Neste: FL4 (steg 201); FL2 (steg 199) venter på svar om det automatiske vernet.**
 
 ## Hva Jonas ba om
 
