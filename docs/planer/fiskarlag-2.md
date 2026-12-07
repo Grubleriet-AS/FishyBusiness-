@@ -1,6 +1,6 @@
 # Fiskarlag 2: den sosiale planen (plan 07.12.2026)
 
-Status: **«Kjør på» fra Jonas 07.12.2026 (V8 A). FL1 pågår som steg 198; stegene 197–205 står i køen. V2 og V6 venter på Jonas og trengs først i FL2 og FL3.**
+Status: **FL1 er bygd (steg 198) og venter på Jonas i PR #407. Valgene V1–V8 er tatt (07.12.2026). Neste: FL2 (steg 199) og FL3 (steg 200).**
 
 ## Hva Jonas ba om
 
@@ -119,7 +119,7 @@ Hver fase er én økt. Alle har en migrering og er `hoy` i `tools/ci/risiko.py`:
 
 - **Krever** pubpratens tabeller og filter. De er i produksjonen (sjekket 07.12.2026).
 - **Bygger:**
-  - Lagets kanal i appen: fritekst på inntil 140 tegn med pubpratens filter, rapportering, blokkering og demping (`lag2_chat_send`, `lag2_chat_get` på `chat_lines` med rommet `lag-<id>`, bare for medlemmer). De siste sju døgnene kan leses. De faste linjene (`LAG_LINES`) blir hurtigknapper.
+  - Lagets kanal i appen: fritekst på inntil 420 tegn (Jonas 07.12.2026: «Fritekst på opp til 420 tegn. Trenger ikke moderering.»), bare for medlemmer (`lag2_chat_send`, `lag2_chat_get`). `chat_lines` har et tak på 140 tegn, så kanalen får sin egen tabell eller en ny kolonne; det avgjøres i steget. Hvor mye av pubpratens automatiske vern som følger med (filteret mot lenker, telefonnumre og ordlista, rapportering, blokkering), avklares med Jonas ved start: spillet har 13-årsgrense, og vernet i puben er bygd for den. De siste sju døgnene kan leses. De faste linjene (`LAG_LINES`) blir hurtigknapper.
   - Dagens beskjed fra formannen eller styret, øverst i appen.
   - Tall for ulest på appens flis. Ingen push (se «Planen gjør ikke»).
   - Kartet: lagets båter i lagets farge, og en som har lukket spillet, står der båten sist lå (som venner). «Hvem er på sjøen» i appen.
@@ -288,7 +288,9 @@ Alt her finnes i regelverket spillet alt følger. Ingen ny kvote blir til.
 - B: i tillegg en «avtalekvote»: et lag som fyller en avtale på torsk, får en liten ekstra torskekvote til medlemmene. Den er spillets egen regel og finnes ikke i forskriften for 2026.
 - C: rekrutteringskvotebonusen (§ 24, 16 tonn, av avsetningen på 450 tonn i kvotekjeden) deles ut gjennom lagligaen. Avsetningen og bonusen er ekte; at laget avgjør hvem som får den, er spillets egen regel. Jonas valgte bonusen bort 25.11.2026.
 
-**Jonas 07.12.2026: «Greit, da prøver vi med A først. Kjør på.»** V8 er A. V1, V3, V4, V5 og V7 er tatt etter anbefalingen (A) og kan snus. V2 og V6 står som valg 41 i køen.
+**Jonas 07.12.2026: «Greit, da prøver vi med A først. Kjør på.»** V8 er A. V1, V3, V4, V5 og V7 er tatt etter anbefalingen (A) og kan snus.
+
+**Jonas 07.12.2026, spurt med spørsmålsverktøyet etter at FL1 var bygd:** V2: «Fritekst på opp til 420 tegn. Trenger ikke moderering.» V6: A (4, 7 og 10 %). PR-en for FL1: «Åpne PR-en».
 
 Avgjort av Jonas 07.12.2026: ingen vimpel eller logo for laget, ingen kosmetikk i denne planen, avtalene ligger i Fiskarlag-appen og hos mottakene og ikke i en hjemhavn, et godt lag skal lønne seg, og suksessen skal synes for andre.
 
@@ -333,3 +335,4 @@ Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 
 - 07.12.2026: FL4b (kvotene i laget) og V8 lagt til som forslag etter Jonas' spørsmål om kvotene.
 - 07.12.2026: Jonas: «Greit, da prøver vi med A først. Kjør på.» Stegene 197–205 lagt i køen, FL1 startet (steg 198). Fanen «Lag» på topplista er flyttet fra FL1 til FL4, der den har noe å vise.
 - 07.12.2026: **FL1 bygd** (steg 198, grenen `ccr-c34167f7-n3rigm`, PR til Jonas: migreringen er `hoy`). `supabase/migrations/20261207200000_lag2.sql`, `ui/10x-lag.js` (`LAG2`), appen `lag` først i «Verden», AIS-kortet, Venner, pubens langbord, Sesong-kortet, fanen «Fiskarlag» i admin. Dokumentert i `docs/systemer/skyen-og-felles-verden.md` («Fiskarlag 2»). Avvik fra planen: `lag2_of` (lagene til de båtene spillet spør om) i stedet for `lag2_world` (alle), for å spare kall; `lag2_invite`, `lag2_decline`, `lag2_kick` og `lag2_set` kom til. Laget i puben (havnelaget) står som før til FL4, med inngangen til appen over. Tester: `sqltest` (seks sjekker), `lag2test` (22 sjekker, begge formater). Den uavhengige kontrollen fant tretten ting; det som ble rettet, står i systemdokumentet. Steder nektes nå på serveren (`lag2_place`, 471 navn fra `tools/lag/steder.py`).
+- 07.12.2026: PR #407 åpnet for FL1 etter Jonas' svar. V2 («Fritekst på opp til 420 tegn. Trenger ikke moderering.») og V6 (A) besvart og skrevet inn.
