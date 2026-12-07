@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['grafikk-071226', '07.12.2026', 'Full grafikk igjen', 'Full graphics again', [
+       ['Har 3D-bildet feilet én gang på en enhet, kunne spillet bli stående på enklere grafikk med flatere hav for godt. Nå prøver det full grafikk igjen, og flere PC-er og telefoner får de detaljerte bølgene tilbake.', 'If the 3D view failed once on a device, the game could stay on simpler graphics with a flatter sea for good. Now it tries full graphics again, and more PCs and phones get the detailed waves back.'],
+       ['Ny knapp i Innstillinger → Grafikk: «Prøv full grafikk igjen». Bruk den om havet ser flatt ut eller bildet ser enklere ut enn på andre enheter.', 'A new button in Settings → Graphics: «Try full graphics again». Use it if the sea looks flat or the picture looks plainer than on other devices.']]],
     ['kjolvann-071226', '07.12.2026', 'Mykere kjølvann', 'A softer wake', [
        ['Bølgene bak båten tegnes ikke lenger som skarpe, hvite striper, men som myke rygger.', 'The waves behind the boat no longer draw as sharp white stripes, but as soft ridges.'],
        ['Skumstripa bak båten varer etter båten: kort bak en liten trebåt, lengre bak en stor båt og en båt i plan.', 'The foam trail behind the boat lasts by the boat: short behind a small wooden boat, longer behind a big boat and one on the plane.']]],

@@ -51,6 +51,7 @@ LITE += ['lag2uke']   # the lag's week and the leaderboard of the lags (Fiskarla
 LITE += ['lag2kanal']   # the lag's channel and the lag on the chart (Fiskarlag 2 FL2, steg 199)
 LITE += ['radartest']   # the radar's picture on the chart plotter and Autonav in fog with it (steg 181)
 D3 += ['fugletest']   # the seabird flocks: the measurement and the birds in 3D (steg 182)
+D3 += ['gl1test']   # the fall back to WebGL 1 and «Prøv full grafikk igjen» (07.12.2026)
 LITE += ['havkart']   # an ocean vessel in the chart: places she is not sent to are toned down and say why (steg 142, 28.11.2026)
 LITE += ['autonav2']   # Autonav 2.0 behind #autonav2: the plan onto banes at «Kast loss» (steg 143, 17d-styr.js)
 LITE += ['driftsplan3test']   # Driftsplan 3, ringen og redskapet (DP3-1, steg 129)
@@ -163,6 +164,9 @@ for _f in ('src/js/view3d/13-instruments.js', 'src/js/view3d/20-trawl-seine.js',
     COVER[_f] = COVER.get(_f, []) + ['flaggshot']
 COVER['src/js/core/05e-sjovei.js'] = COVER['src/js/core/05e-sjovei.js'] + ['hulltest', 'lanterntest', 'anchorlight3d']
 COVER['src/js/core/05e-sjovei.js'] += ['radartest']   # (steg 181: 19 e, the reach and the safe speed with a radar)
+COVER['tests/gl1test.py'] = ['gl1test']
+for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/14-act.js'):
+    COVER[_f] = COVER.get(_f, []) + ['gl1test']
 # the item cards' painted pictures (13.11.2026): the atlas and the script that cuts it
 COVER['src/data/items.b64'] = ['itemcardtest']; COVER['src/data/tat.b64'] = ['tattest']; COVER['tools/ui/tatoveringer.py'] = ['tattest']; COVER['tools/ui/butikkbilder.py'] = ['itemcardtest']
 # H3d1 (07.11.2026): the snow crab vessel rebuilt (krabbe50.py), her gear (snoteine.py), the snow crab and its clusters (fisk.py), the
