@@ -265,6 +265,7 @@ Jonas 16.11.2026: «Kan du fikse innstillinger-siden slik at den har faner øver
     - `shadow`: solskyggene i `01-shaders.js` og byggenes skygger i `04-vec-packs.js`.
   - **Etter «Bruk og start 3D på nytt»** (siden lastes på nytt): `off.trees` (trær og vind), `off.life`, `off.foam` (skum, brottsjø og NPC-skum), `off.fft` (detaljerte bølger), `off.shore` (strand, skjær og marina) og `off.sun`. De er de samme bryterne som testenes `#trees0` og lignende.
   - «Egendefinert» vises når noe er endret, og «Tilbake til standard» setter alt tilbake og Auto.
+  - **«Prøv full grafikk igjen»** (07.12.2026, Magnus): eget kort nederst. Glemmer det enheten har lært etter en feil (`LEARNED` i `view3d/18-setup.js`: WebGL 1-merket, sjønivået og merkene rundt det, ultra og nivået Auto falt til; `G3.unlearn`) og laster siden på nytt. Spillerens egne valg (`kystfiske_gfx`) og lagringen røres ikke. Når enheten nå går under det den kan (WebGL 1 der WebGL 2 finnes, enklere sjø, Auto holdt nede; `G3.learned().down`), står det med fet skrift og knappen er blå. Teksten sier når den brukes (flatt hav, manglende bølger, enklere bilde enn på andre enheter) og at en ny feil tar enheten tilbake til det enklere av seg selv. Test: `gl1test`.
 
 ## Kvotemåleren i statusboksen (steg 150, 25.11.2026)
 
