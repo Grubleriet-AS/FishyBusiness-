@@ -29,6 +29,11 @@ const KM = {
 };
 // the top of each quota length (a right «under 11 m» is under 11, 15 and 21; 14–14.9 m is under 15 and 21)
 const KM_TOP = {u7:7, h7:8, h8:9, h9:10, h10:11, h14:15, h20:21};
+// «laget først» (Fiskarlag 2 FL4b part C): the hours a right is the seller's lag's alone before the market gets it (the server's is the
+// one that counts: km_put2 in supabase/migrations/20261208020000_lag2_hjemmel.sql)
+const KM_LAG_H = 24;
+// the hours left of a listing's day with the lag (0: in the market for everyone), from the listing as listings_get gives it and the server's now
+const kmLagLeft = (Q, now) => Q && Q.lag && Q.lag_until ? Math.max(0, (Date.parse(Q.lag_until) - now) / 3600e3) || 0 : 0;
 const kmF = (n, d) => typeof fmt === 'function' ? fmt(n, d) : (+n).toFixed(d);   // (fmt is the UI's; the unit tests run the core alone)
 const kmYear = H => yearH(H) + doyH(H) / 365;   // the game year with its fraction (for the years a structure quota has left)
 const kmLeft = (s, H) => clamp(s.until - kmYear(H), 0, STRUCT.years);

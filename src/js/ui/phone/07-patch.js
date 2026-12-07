@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['laghjemmel-071226', '07.12.2026', 'Hjemler til laget først', 'Rights to the club first', [
+       ['Legger du ut en hjemmel i Kvotemarkedet, kan du la medlemmene i fiskarlaget ditt få se den og by et døgn før alle andre. Etterpå går den ut til alle, og tiden du valgte, løper fra da.', 'When you put a right out in the quota market, you can let the members of your fishing club see it and bid for a day before everyone else. Then it goes out to everyone, and the time you chose runs from then.']]],
     ['slippkvote-071226', '07.12.2026', 'Når kvoten er full', 'When the quota is full', [
        ['Når kvoten eller bifangstgrensen er nådd, står det i statusboksen under kvoten at levende fisk på juksa og line slippes ut, og at resten tas inn og inndras. Varselet på sjøen, kortet i Kvote-appen og Regler › Lær mer sier det samme.', 'When the quota or the bycatch limit is reached, the status box says under the quota that live fish on the jig and line is released and that the rest is kept and confiscated. The warning at sea, the card in the Kvote app and Rules › Learn say the same.']]],
     ['grafikk-071226', '07.12.2026', 'Full grafikk igjen', 'Full graphics again', [

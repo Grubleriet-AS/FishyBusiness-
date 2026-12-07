@@ -140,4 +140,12 @@ export default function (t){
     try { const e = boat('sjark'); kmApply({kind:'right', id:'h9', flen:9, y, used:{torsk:1, hyse:0, sei:0}}, {v:e, how:'put'}, S.t / 60); } catch (err){ ok = String(err); }
     if (f0) globalThis.fmt = f0; else delete globalThis.fmt;
     t.ok(ok === true && /\d,\d\d tonn/.test(S.msgs[S.msgs.length - 1].no), 'meldingen bruker sidens tallformat (fmt) når den finnes', ok); }
+  // ---- «laget først» (Fiskarlag 2 FL4b part C): the hours left of a listing's day with the lag, from what listings_get gives
+  { const now = Date.parse('2026-12-08T12:00:00Z'), at = h => new Date(now + h * 3600e3).toISOString();
+    t.eq(K.get('KM_LAG_H'), 24, 'laget har hjemmelen alene i et døgn');
+    t.near(K.kmLagLeft({lag:true, lag_until:at(5)}, now), 5, 1e-9, 'fem timer igjen av lagets døgn');
+    t.eq(K.kmLagLeft({lag:true, lag_until:at(-1)}, now), 0, 'døgnet er over: ute til alle');
+    t.eq(K.kmLagLeft({lag:false, lag_until:at(5)}, now), 0, 'serveren sier at den er ute til alle (laget er oppløst): 0');
+    t.eq(K.kmLagLeft({until:at(5)}, now), 0, 'en vanlig oppføring har ikke noe døgn med laget');
+    t.eq(K.kmLagLeft({lag:true, lag_until:'x'}, now), 0, 'en dato som ikke kan leses, gir 0'); t.eq(K.kmLagLeft(null, now), 0, 'ingen oppføring: 0'); }
 }

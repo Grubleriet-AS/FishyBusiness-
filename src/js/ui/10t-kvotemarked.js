@@ -8,6 +8,9 @@
 // The buyer chooses the boat when he bids (put on a boat without a right, or structured onto one in the same group); the choice is kept
 // per listing in the save (S.mkt.km.to), so the settlement finds it also when the game was closed. Without the cloud the market has
 // nothing from other players, and the register sells as before.
+// «Laget først» (Fiskarlag 2 FL4b part C, steg 202): a member of a fiskarlag may put a right out to her lag for one day before the
+// market gets it (km_put2 with lag_first; supabase/migrations/20261208020000_lag2_hjemmel.sql). The server alone decides who sees it:
+// a listing in its lag's day is in the list only for the lag, with lag: true and lag_until. lagWhy says why the choice is not open.
 var KMC = (() => {
   const L = (no, en) => typeof S !== 'undefined' && S && S.lang === 'en' ? en : no;
   const st = {data:null, at:0, busy:false, err:null, off:false};
@@ -22,11 +25,13 @@ var KMC = (() => {
   const item = Q => Q && Q.item ? Object.assign({}, Q.item, {mine:!!Q.mine}) : null;
   // what the server said, in words (the errors are single words, 'low N' with the lowest bid), about a right or a structure quota
   function why(e){
-    const m = String((e && e.message) || e || ''), w = (m.match(/(?:^|[\s"'])(low \d+|too many|bad value|bad hours|bad ref|bad item|short|no buynow|not yours|not signed in|guest|gone|own|top|buynow|cash|start|listed|bids)(?:$|[\s"',.])/) || [])[1] || '';
+    const m = String((e && e.message) || e || ''), w = (m.match(/(?:^|[\s"'])(low \d+|too many|bad value|bad hours|bad ref|bad item|short|no lag|lag kind|no buynow|not yours|not signed in|guest|gone|own|top|buynow|cash|start|listed|bids)(?:$|[\s"',.])/) || [])[1] || '';
     if (/ 404$/.test(m)) return L('Kvotemarkedet er ikke åpent ennå.', 'The quota market is not open yet.');
     if (/^low /.test(w)) return L('Budet må være minst ' + kr(+w.slice(4)) + '.', 'The bid must be at least ' + kr(+w.slice(4)) + '.');
     return ({'bad ref':L('Varen kan ikke legges ut.', 'The good cannot be put out.'), 'bad item':L('Varen kan ikke legges ut slik den er.', 'The good cannot be put out as it is.'),
-      short:L('Strukturkvoten har under ett år igjen.', 'The structure quota has under a year left.'), 'bad value':L('Taksten stemmer ikke med registeret på land. Prøv igjen senere.', 'The valuation does not match the register ashore. Try again later.'),
+      short:L('Strukturkvoten har under ett år igjen.', 'The structure quota has under a year left.'),
+      'no lag':L('Du må være i et fiskarlag med minst ett annet medlem for å tilby laget først.', 'You must be in a fishing club with at least one other member to offer the club first.'),
+      'lag kind':L('Bare en hjemmel kan tilbys laget først.', 'Only a right can be offered to the club first.'), 'bad value':L('Taksten stemmer ikke med registeret på land. Prøv igjen senere.', 'The valuation does not match the register ashore. Try again later.'),
       'bad hours':L('Velg hvor lenge den skal ligge ute.', 'Choose how long it is to be out.'), listed:L('Den ligger alt ute, eller båten gjør det.', 'It is out already, or the boat is.'),
       'too many':L('For mange på kort tid, eller tre oppføringer ute alt.', 'Too many in a short time, or three listings out already.'), guest:L('Registrer deg for å handle i Kvotemarkedet.', 'Register to trade in the quota market.'),
       'not signed in':L('Logg inn for å handle i Kvotemarkedet.', 'Sign in to trade in the quota market.'), gone:L('Salget er over.', 'The sale is over.'), own:L('Det er din egen oppføring.', 'That is your own listing.'),
@@ -64,25 +69,38 @@ var KMC = (() => {
     for (const x of hits.slice(0, 3)){ seen.push(x.id); msg('Kvotemarkedet', (x.kind === 'struct' ? 'En strukturkvote ' : 'En hjemmel ') + HJ[x.item.id].hl + ' som passer ønsket ditt, er til salgs. Se Kvote → Marked.', (x.kind === 'struct' ? 'A structure quota of ' : 'A right of ') + HJ[x.item.id].hl + ' quota length that suits your wish is for sale. See Quota → Market.'); }
     if (seen.length > 60) seen.splice(0, seen.length - 60);
   }
-  // put a right or a structure quota out: checked here as on the server, then locked (kmLock: the boat lies in port until it is over)
-  async function put(src, start, buynow, hours){
+  // «laget først»: why it is not open for this good (a word), or null. Only a right, from a member of a lag with someone else in it
+  function lagWhy(it){
+    if (!it || it.kind !== 'right') return 'lag kind';
+    return typeof LAG2 !== 'undefined' && LAG2.inLag() && LAG2.others() > 0 ? null : 'no lag';
+  }
+  // put a right or a structure quota out: checked here as on the server, then locked (kmLock: the boat lies in port until it is over).
+  // lagFirst: the lag's alone for KM_LAG_H hours first, then everyone's for the hours chosen
+  async function put(src, start, buynow, hours, lagFirst){
     const w = kmPutWhy(src); if (w) return {err:w};
     const it = kmPack(src), key = kmKey(src); if (!it || !key) return {err:'gone'};
+    lagFirst = !!lagFirst; if (lagFirst && lagWhy(it)) return {err:'srv', text:why(lagWhy(it))};
+    const all = hours + (lagFirst ? KM_LAG_H : 0);
     const value = kmTakst(it), bad = mbPriceWhy(value, start, buynow); if (bad) return {err:bad};
     if (!MB.hours.includes(hours)) return {err:'hours'}; if (!on()) return {err:'cloud'}; if (guest()) return {err:'guest'};
     // (locked before the call, so nothing happens to it while the answer is on its way: she cannot leave, and it cannot be sold elsewhere)
-    kmLock(src, {id:null, until:new Date(Date.now() + hours * 3600e3).toISOString()}, {start, buynow, hours, value, item:it}, key);
+    kmLock(src, {id:null, until:new Date(Date.now() + all * 3600e3).toISOString()}, {start, buynow, hours, value, item:it}, key);
     try {
-      const r = await cloudRpc('km_put', {vid:key, item:it, value, start_kr:Math.round(start), buynow:buynow == null ? null : Math.round(buynow), hours, seller_name:S.company || ''});
+      // (km_put as before for an ordinary listing, so a server from before «laget først» still takes it)
+      const a = {vid:key, item:it, value, start_kr:Math.round(start), buynow:buynow == null ? null : Math.round(buynow), hours, seller_name:S.company || ''};
+      const r = lagFirst ? await cloudRpc('km_put2', Object.assign(a, {lag_first:true})) : await cloudRpc('km_put', a);
       if (!r || r.id == null){ kmUnlock(key, null); return {err:'server'}; }
       const now = kmSrcOf(key, it); if (now) kmLock(now, r, {start, buynow, hours, value, item:it}, key); else kmState().out[key].lid = r.id;   // (found again by its key: an index may have moved)
       save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true);
       const nm = (it.kind === 'struct' ? 'Strukturkvoten ' : 'Hjemmelen ') + it.hl, en = (it.kind === 'struct' ? 'The structure quota of ' : 'The right of ') + it.hl;
-      log(nm + ' er lagt ut i Kvotemarkedet fra ' + kr(start) + (buynow ? ', «Kjøp nå» ' + kr(buynow) : '') + '.' + (src.v ? ' «' + vget(src.v, 'boatName') + '» ligger til kai til salget er over.' : ''),
-        en + ' is put out in the quota market from ' + kr(start) + (buynow ? ', buy now ' + kr(buynow) : '') + '.' + (src.v ? ' The «' + vget(src.v, 'boatName') + '» lies at the quay until the sale is over.' : ''));
-      if (typeof cloudEv === 'function') cloudEv('km_put', {kind:it.kind, id:it.id, hours, pc:Math.round(start / value * 100), bn:buynow ? Math.round(buynow / value * 100) : 0});
+      log(nm + ' er lagt ut i Kvotemarkedet fra ' + kr(start) + (buynow ? ', «Kjøp nå» ' + kr(buynow) : '') + (lagFirst ? ', til laget først i et døgn' : '') + '.' + (src.v ? ' «' + vget(src.v, 'boatName') + '» ligger til kai til salget er over.' : ''),
+        en + ' is put out in the quota market from ' + kr(start) + (buynow ? ', buy now ' + kr(buynow) : '') + (lagFirst ? ', to the club first for a day' : '') + '.' + (src.v ? ' The «' + vget(src.v, 'boatName') + '» lies at the quay until the sale is over.' : ''));
+      if (typeof cloudEv === 'function') cloudEv('km_put', {kind:it.kind, id:it.id, hours, pc:Math.round(start / value * 100), bn:buynow ? Math.round(buynow / value * 100) : 0, lag:lagFirst ? 1 : 0});
       load(true); return {ok:true};
-    } catch (e){ kmUnlock(key, null); if (/ 404$/.test(String(e && e.message))) st.off = true; return {err:'srv', text:why(e)}; }
+    } catch (e){ kmUnlock(key, null);
+      // (a server without km_put2 has the market, but not «laget først»: the market stays on)
+      if (/ 404$/.test(String(e && e.message))){ if (lagFirst) return {err:'srv', text:L('«Laget først» er ikke åpnet ennå. Legg den ut til alle, eller prøv igjen senere.', '«The club first» is not open yet. Put it out to everyone, or try again later.')}; st.off = true; }
+      return {err:'srv', text:why(e)}; }
   }
   // the choice of boat kept with the bid, so the settlement knows where the good goes
   function choose(lid, to){ if (to && to.v) kmState().to[lid] = {vid:to.v.id, how:to.how, t:Date.now()}; }
@@ -142,5 +160,5 @@ var KMC = (() => {
     save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true); if (typeof refreshAll === 'function') refreshAll();
     return {ok:true};
   }
-  return {on, guest, list, byId, item, mine, bids, sold, load, after, put, bid, buy, cancel, wish, wishHits, take, quick, quickWhy, freeTo, why, get loaded(){ return !!st.data; }, get err(){ return st.err; }, _st:st};
+  return {on, guest, list, byId, item, mine, bids, sold, load, after, lagWhy, put, bid, buy, cancel, wish, wishHits, take, quick, quickWhy, freeTo, why, get loaded(){ return !!st.data; }, get err(){ return st.err; }, _st:st};
 })();
