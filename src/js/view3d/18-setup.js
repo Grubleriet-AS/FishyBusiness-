@@ -2,8 +2,16 @@
   // What stopped the 3D view, shown with the message so a device it fails on tells why (the user's phone 04.10.2026: «3D-visning
   // støttes ikke» with no more to go on): the step and the error, or the shader's log
   let failWhy = '', stage = '', GPU = '', glWatch = false, GL2 = false;
-  // WebGL 2 or 1 (GL2); a device where the start on WebGL 2 failed is kept on WebGL 1 (dsb_gl1) for this version of the way it is set up
-  const GL1_KEY = 'dsb_gl1', GL1_VER = 'a';
+  // WebGL 2 or 1 (GL2). A start on WebGL 2 that fails in the context or the shaders is a strike (dsb_gl1 'b:1'): this session goes on
+  // WebGL 1 (dsb_gl1_s), the next tries WebGL 2 again, and a second strike in a row keeps the device on WebGL 1 (dsb_gl1 'b') for this
+  // version. Before 07.12.2026 ('a') any error did it at once, also a terrain or a boat that fails the same on WebGL 1, and WebGL 1 has no
+  // FFT sea: a strong PC drew the plain sea for good (tests/unit/webgl1.test.mjs)
+  const GL1_KEY = 'dsb_gl1', GL1_SESSION = 'dsb_gl1_s', GL1_VER = 'b';
+  const gl1Mark = (prev, stage) => stage !== 'webgl' && stage !== 'shadere' ? null : prev === GL1_VER + ':1' || prev === GL1_VER ? GL1_VER : GL1_VER + ':1';
+  const gl1Want2 = (hash, stored, session) => !/gl1/.test(hash) && (/gl2/.test(hash) || (stored !== GL1_VER && !session));
+  // what the device has learned from a failure, which «Prøv full grafikk igjen» in the settings forgets (G3.learned, G3.unlearn): never
+  // the player's own settings (PGFX_KEY) or the save
+  const LEARNED = () => [GL1_KEY, SEA_KEY, SEA_TRY, SEA_GONE, SEA_MIDGONE, SEA_MID, SEA_MIDTRY, SEA_RE, SEA_OK, ULTRA_KEY, QM_KEY];
   // How heavy a sea this device has managed, kept on the device (dsb_sea): 0 the full sea, 1 the far pass's simpler sea for both passes
   // (no sea-state texture in the vertex shader, four wind waves, no ripples), 2 the flat basic sea. On a PC the shaders are compiled by
   // Direct3D's compiler when they are linked, and the full sea can take it so long that the browser restarts the GPU and the page loses
@@ -108,7 +116,7 @@
       // WebGL 2 first (docs/planer/grafikk-batmodeller.md F1, valg 1 A, 30.10.2026), WebGL 1 where there is none, where #gl1 is in the
       // address, or where a start on WebGL 2 failed before on this device (GL1_KEY, set below): the same shaders and the same picture
       const ctxTry = o => { try { return (want2 && canvas.getContext('webgl2', o)) || canvas.getContext('webgl', o) || canvas.getContext('experimental-webgl', o); } catch (e){ return null; } };
-      let want2 = !/gl1/.test(location.hash) && typeof WebGL2RenderingContext !== 'undefined'; try { if (!/gl2/.test(location.hash) && localStorage.getItem(GL1_KEY) === GL1_VER) want2 = false; } catch (e){}
+      let want2 = typeof WebGL2RenderingContext !== 'undefined' && !/gl1/.test(location.hash); try { want2 = want2 && gl1Want2(location.hash, localStorage.getItem(GL1_KEY), !!sessionStorage.getItem(GL1_SESSION)); } catch (e){}
       gl = ctxTry({antialias:true, alpha:false, powerPreference:'high-performance'}) || ctxTry({antialias:false, alpha:false}) || ctxTry({alpha:false, failIfMajorPerformanceCaveat:false}) || ctxTry(undefined);
       GL2 = !!gl && typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
       // (what the GPU holds of ours, roughly: the buffers' and textures' bytes as they are uploaded and deleted, for the crash report;
@@ -241,6 +249,7 @@
       if (failed) return false;
       if (glErr){ const e = glErr; glErr = null; throw e; }
       if (!GLOK) await glRun(false);
+      if (GL2) try { if (localStorage.getItem(GL1_KEY) === GL1_VER + ':1') localStorage.removeItem(GL1_KEY); } catch (e){}   // (the shaders came through on WebGL 2: the strike is gone)
       // the ground's heights and the forest (map/, the view packs): until they are in, the land is a flat stand-in
       HG = true;   // the ground comes in packs round the boat as it goes (stream3d); until a pack is in, its land is a stand-in
       stage = 'bygg'; try { BLD = await loadBuildings(); } catch (e){ console.error(e); BLD = null; }
@@ -250,10 +259,11 @@
       buildLabels();
       ready = true; return true;
     } catch (e){
-      // a start that failed on WebGL 2 with the context still there: this device goes on WebGL 1 from now on (until GL1_VER changes),
-      // and the page loads again once (at most every ten minutes) to start on it; the cloud is told why
-      if (GL2 && gl && !gl.isContextLost()){ let last = 0; try { localStorage.setItem(GL1_KEY, GL1_VER); last = +sessionStorage.getItem('dsb_gl1_reload') || 0; } catch (e2){}
-        if (typeof cloudErr === 'function') cloudErr('3D WebGL 2 feilet, tar WebGL 1 · ' + stage + ': ' + String(e && e.message || e).slice(0, 160) + ' · ' + GPU, 'view3d init', String(e && e.stack || ''));
+      // a start that failed on WebGL 2 in the context or the shaders, with the context still there: a strike (gl1Mark), and the page loads
+      // again once (at most every ten minutes) to start on WebGL 1; the cloud is told why
+      let mark = null; try { mark = GL2 && gl && !gl.isContextLost() ? gl1Mark(localStorage.getItem(GL1_KEY), stage) : null; } catch (e2){}
+      if (mark){ let last = 0; try { localStorage.setItem(GL1_KEY, mark); sessionStorage.setItem(GL1_SESSION, '1'); last = +sessionStorage.getItem('dsb_gl1_reload') || 0; } catch (e2){}
+        if (typeof cloudErr === 'function') cloudErr('3D WebGL 2 feilet, tar WebGL 1 (' + (mark === GL1_VER ? 'for godt' : '1 av 2') + ') · ' + stage + ': ' + String(e && e.message || e).slice(0, 160) + ' · ' + GPU, 'view3d init', String(e && e.stack || ''));
         if (Date.now() - last > 600000 && !/gl2/.test(location.hash)){ try { sessionStorage.setItem('dsb_gl1_reload', String(Date.now())); } catch (e2){} if (typeof save === 'function') save(); setTimeout(() => location.reload(), 300); } }
       console.error(e); failed = true; failWhy = stage + ': ' + String(e && e.message || e).replace(/\s+/g, ' ').slice(0, 160) + (GPU ? ' · ' + GPU : '');
       // to the cloud's error log with the GPU and its limits, so a phone it fails on can be looked into
