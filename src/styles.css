@@ -189,6 +189,10 @@ body.booting :is(#modal,#toast,#tip,#tutDim,#tutRing,#phone,#book,#showChip,#tur
 .ais{fill:rgba(31,154,103,.18);stroke:#1f9a67} .ais.fish{fill:#ff8a65;stroke:#7a2e14} .ais.pass{fill:#4c8df0;stroke:#123a78} .ais.player{fill:#f2b33d;stroke:#6b4a00} .ais.rs{fill:#ff5a1f;stroke:#5a1d00} .ais.sel{stroke:#ffe14d} .ais.moor{opacity:.7} .aistrack{fill:none;stroke:#ff8a65}
 #aisCard{position:absolute;z-index:7;left:8px;bottom:14px;width:250px;background:rgba(10,22,32,.94);color:#e7f4ee;border:1px solid var(--m-link,#2c5870);border-radius:10px;padding:8px 10px;font:12.5px var(--sans);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #aisCard[hidden]{display:none}
+/* (the card of a player's boat is tall: on a low screen it scrolls inside itself instead of running off the top, 07.12.2026) */
+#aisCard{max-height:calc(100% - 28px);overflow-y:auto;overscroll-behavior:contain}
+/* the card's buttons are 48 px to tap (the rule of 18.11.2026): the greetings were under 30 px, «Legg til som venn» and «Se profilen» 36, the cross 20 */
+#aisCard .ph-btn{min-height:48px} #aisCard .hl-lines button{min-height:48px;padding:5px 10px} #aisCard .ai-h button{min-width:48px;min-height:48px;margin:-10px -8px -10px 0}
 #pinCard{position:absolute;z-index:7;left:8px;bottom:14px;width:250px;background:rgba(10,22,32,.94);color:#e7f4ee;border:1px solid var(--m-warn,#6b5a1e);border-radius:10px;padding:8px 10px;font:12.5px var(--sans);box-shadow:0 6px 18px rgba(0,0,0,.35)} #pinCard[hidden],body.v3d #pinCard{display:none} #pinCard .ai-h{display:flex;justify-content:space-between;align-items:center;font-size:15px} #pinCard .ai-h button{background:none;border:0;color:#cde;font-size:20px;cursor:pointer;padding:0 4px} #pinCard input{width:100%;box-sizing:border-box;margin:6px 0 4px;padding:7px 8px;border-radius:7px;border:1px solid var(--m-link,#2c5870);background:#0d2230;color:#fff;font:14px var(--sans)} #pinCard .ai-t{color:#8fc7e4;font-size:11.5px;margin-bottom:6px} #pinCard .pin-b{display:flex;gap:8px} #pinCard .pin-b button{flex:1;padding:8px 0;border-radius:7px;border:1px solid var(--m-link,#2c5870);background:#173447;color:#e7f4ee;font:600 13px var(--sans)} #pinCard .pin-b button[data-p=del]{border-color:var(--m-bad,#7a3b3b);background:#3a1c1c}
 .pinflag{fill:#ffcf33;stroke:#3a2a00;stroke-linejoin:round} .pinflag.sel{fill:#ff8a2b} .pinfoot{fill:#3a2a00} .lbl-pin{font-family:var(--sans);font-weight:600;fill:#ffd95e;paint-order:stroke;stroke:var(--sea)}
 .cold{color:#8fd3ff}
@@ -1370,6 +1374,23 @@ body.vplot .depc{display:none}
 .fr-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa5ad;margin-right:7px;vertical-align:1px} .fr.on .fr-dot{background:#2bb673}
 .fr-chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:rgba(43,182,115,.16);color:var(--m-ok,#1f8a57);margin-top:6px}
 .ph-btn.fr-ask{margin-top:8px} #pub3 .fr-chip{color:#9be3bd} #pub3 .ph-btn.fr-ask{padding:4px 10px;font-size:12px;margin:4px 0 0}
+/* the Fiskarlag app (Fiskarlag 2 FL1, ui/10x-lag.js): the lag's colour as a dot, the twelve colours to choose from (48 px to tap), the
+   name field after the fixed word, the lags to join, the members, and the lag's row on the AIS card */
+.lg-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px;box-shadow:0 0 0 1.5px rgba(255,255,255,.75),0 0 0 2.5px rgba(0,0,0,.18)}
+.lg-cols{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:8px 0 4px}
+.lg-sw{height:48px;min-width:0;border-radius:10px;border:3px solid transparent;cursor:pointer;padding:0;color:#fff;font:700 20px var(--sans);text-shadow:0 1px 2px rgba(0,0,0,.5)} .lg-sw.on{border-color:var(--m-ink,#15252f);box-shadow:0 0 0 2px var(--m-card,#fff) inset}
+.lg-lbl{margin:8px 0 0} .lg h4.fr-h{font:700 16px var(--sans);margin:16px 2px 8px}
+.lg-name{display:flex;align-items:center;gap:8px;margin:8px 0 2px} .lg-name span{font:700 15px var(--sans);white-space:nowrap}
+.lg-name input,.lg-find input{flex:1;min-width:0;font:600 16px var(--sans);padding:11px 10px;min-height:48px;border:1px solid var(--m-line,#b9c4cc);border-radius:8px;letter-spacing:0;text-transform:none}
+.lg .ph-btn{min-height:48px} .lg-make .ph-btn{width:100%;margin:8px 0 0} .lg-find{margin-bottom:8px}
+.lg-row.near{border-left:4px solid var(--m-ok,#2e7d4f)} .lg-inv{border-left:4px solid var(--a-primary,#b5227a)} .lg-new{border-left:4px solid var(--m-link,#1f4e79)}
+.lg-on{list-style:none;margin:4px 0 0;padding:0} .lg-on li{padding:5px 0;font-size:13px;border-top:1px solid var(--m-line,#dfe6ea)} .lg-on li:first-child{border-top:0} .lg-on .fr-dot.on{background:#2bb673}
+.lg-ivr{padding:6px 0;border-top:1px solid var(--m-line,#dfe6ea);font-size:13px} .lg-mem.land{opacity:.7} .lg-soon{margin:4px 2px 10px} .lg-mode{padding:0 0 4px} .lg-mode button{min-height:48px}
+.lg-tabs button{min-height:48px;padding:4px 14px}
+.lg .fr-row b,.lg .lg-on b{font-size:14px} .lg .fr-row small{font-size:12px} .lg .fr-row h4{margin:0}
+.lg-aisbox{margin:10px 0 4px;padding:8px 0 10px;border-top:1px solid rgba(255,255,255,.18);border-bottom:1px solid rgba(255,255,255,.18)} .lg-aisbox .fr-chip{margin-top:8px}
+.lg-ais{font:600 13.5px var(--sans)} .lg-ais small{display:block;font:400 12px var(--sans);opacity:.8;margin:2px 0 0 19px} .ph-btn.lg-ask{margin-top:8px;display:block;min-height:48px}
+#pub3 .pb-lag2{margin-bottom:6px}
 .ais.player.friend{fill:#3ccf86;stroke:#0f5a35} .ais-halo.friend{stroke:#3ccf86} .ais.player.friend.off{fill:none;stroke-dasharray:3 2;opacity:.8}
 .lbl-ais.fr.off{fill:#1f8a57;font-weight:600;opacity:.85}
 #map.plot .ais.player.friend{fill:#5fe3a1;stroke:#d6ffe9} #map.plot .ais-halo.friend{stroke:#5fe3a1} #map.plot .lbl-ais.fr.off{fill:#7ff0b6}

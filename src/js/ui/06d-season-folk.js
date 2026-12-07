@@ -33,6 +33,7 @@ const SEASONAPP = (() => {
           : t && t.err ? '<p class="ph-note">' + L('Tavla er ikke å få tak i nå.', 'The board cannot be reached now.') + '</p>' : t ? '<p class="ph-note">' + L('Henter tavla …', 'Fetching the board …') + '</p>' : '<p class="ph-note">' + L('Tavla trenger nett og innlogging.', 'The board needs the net and a sign-in.') + '</p>') +
         (B && B.badge ? '<p><b>' + L('Merket «' + ev.badge[0] + ' ' + y + '» er ditt', 'The badge «' + ev.badge[1] + ' ' + y + '» is yours') + (B.rank ? ' · ' + L('nummer ', 'number ') + B.rank : '') + '</b></p>' : '') + '</div>'); }
     // the fiskarlag's week (ui/09c-pubsoc.js PUBSOC.lagCard; docs/planer/oppdrag-2.md F1)
+    if (typeof LAG2 !== 'undefined') h.push(LAG2.seasonCard());   // (Fiskarlag 2 FL1: the players' own lag, ui/10x-lag.js)
     if (typeof PUBSOC !== 'undefined' && PUBSOC.lagCard) h.push(PUBSOC.lagCard());
     h.push(bygdeCard(H));
     if (typeof lopSeasonCard === 'function') h.push(lopSeasonCard());   // the race this week (ui/05l-kapplop.js, KL2)

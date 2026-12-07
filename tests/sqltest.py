@@ -58,6 +58,7 @@ def main():
             if os.environ.get('SQL_LOP') == '0' and m.endswith('_kapplop.sql'): continue   # (KL3: the race's checks seen red without the file)
             if os.environ.get('SQL_RANK') == '0' and m.endswith('_rank_fs.sql'): continue   # (RANK1-c: the tab's checks seen red without the file)
             if os.environ.get('SQL_POKER') == '0' and m.endswith('_poker_ledger.sql'): continue   # (Puben 2 P3: the card table's checks seen red without the file)
+            if os.environ.get('SQL_LAG2') == '0' and m.endswith('_lag2.sql'): continue   # (Fiskarlag 2 FL1: the lag's checks seen red without the file)
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
@@ -2831,6 +2832,124 @@ def main():
         print(ok(not OP.get('err') and OP.get('r') == {'accounts': 5, 'nosave': 1, 'old': 1, 'saved': 4, 'tk': 3, 'pk': 3, 'mp': 3, 'naust': 3, 'no3d': 1, 'f1': 2, 'ln1': 1, 'ln3': 1, 'dn': 1}
                  and OP.get('st') == [3, 3, 2, 1] and OP.get('fra') == [{'fra': 'tt-a', 'n': 2, 'tk': 1, 'pk': 1, 'mp': 1, 'naust': 1, 'f1': 0, 'ln1': 0, 'dn': 0}] and all(OP.get('no') or [False])),
               'the opening\'s funnel from the saves: the accounts of the last days (from the first game with «op»: an account from before that never saved is not new) and those that never saved, the games with «op» step by step and per link, a game begun before left out as «old», the first trip done stands for its steps, a bad count or link breaks nothing, only the admin with aal2 reads it', OP)
+        # Fiskarlag 2 FL1 (20261207200000_lag2.sql, steg 198; docs/planer/fiskarlag-2.md): a player founds a lag with a name and a colour
+        # and is its formann; a name with a real organisation in it, a barred word or the wrong form is refused, and a guest cannot; an open
+        # lag is joined at once, one that asks waits for the formann or the board, a closed one takes an invitation; the board (three)
+        # invites and takes a member out, a member does neither; a formann away 14 days hands over to the one of the board longest in the
+        # lag, and when he leaves the lag goes on; the last one out ends it and frees the name; 30 who have been in the game the last 30
+        # days, and one away longer does not count; the tables and the helpers are closed; the admin reads the numbers and gives a new
+        # name; the old harbour club answers as before. SQL_LAG2=0 leaves the file out, to see the checks red without it.
+        L2 = {}
+        try:
+            U = {k: {'sub': 'user_01L2' + k, 'role': 'authenticated'} for k in 'ABCDEFG'}
+            UG = {'sub': '9a1c2a3e-0000-4000-8000-0000000000d1', 'role': 'authenticated', 'is_anonymous': True}
+            for k, nm in (('A', 'Lag_Anna'), ('B', 'Lag_Bjorn'), ('C', 'Lag_Cato'), ('D', 'Lag_Dina'), ('E', None), ('F', 'Lag_Frode'), ('G', 'Lag_Gro')):
+                sql("select public.tm_hello('{}')", U[k], 'authenticated')
+                if nm: sql("select public.name_claim('%s')" % nm, U[k], 'authenticated')
+            sql("select public.tm_hello('{}')", UG, 'authenticated')
+            h2 = lambda k: sql("select left(md5('dsb' || 'user_01L2%s'), 10)" % k)
+            j2 = lambda q, u: json.loads(sql(q, u, 'authenticated') or 'null')
+            t2 = lambda q, u: sql(q, u, 'authenticated')
+            mk = lambda n, u, col=0: j2("select public.lag2_create($t$%s$t$, %d)" % (n, col), u)
+            L2['names'] = [mk(n, U['A']).get('why') for n in ('ab', 'Hav--bris', 'Vardø Fiskarlag', 'Norges Beste', 'Nord', 'Sjømat Vest', 'Fiskebåt Vest', 'Kystens forbund', 'Hore')]
+            # a place on the coast would read as a real local fiskarlag: the municipalities, the counties, the regions and the harbours' places, also with «kommune» after
+            L2['places'] = [mk(n, U['A']).get('why') for n in ('Vardø', 'FINNMARK', 'Sunnmøre', 'Norge', 'Sør-Norge', 'Nord Troms', 'Båtsfjord kommune', 'Lofoten og omegn', 'Henningsvær', 'Senja')]
+            L2['guest'] = mk('Gjestelaget', UG).get('why')
+            mA = mk('Nordavind', U['A'], 3); L2['make'] = mA.get('ok'); lid = mA.get('id') or 0
+            L2['again'] = mk('Sunnavind', U['A']).get('why'); L2['taken'] = mk('NORDAVIND', U['B']).get('why')
+            L2['join'] = t2("select public.lag2_join(%d)" % lid, U['B']) + '/' + t2("select public.lag2_join(%d)" % lid, U['B']) + '/' + t2("select public.lag2_join(%d)" % lid, UG)
+            L2['ask'] = t2("select public.lag2_set(null, 'ask')", U['A']) + '/' + t2("select public.lag2_set(null, 'open')", U['B']) + '/' + t2("select public.lag2_join(%d)" % lid, U['C'])
+            gA = j2("select public.lag2_get()", U['A']); L2['asks'] = [r['id'] for r in gA['asks']] == [h2('C')] and gA['rank'] == 2 and gA['lag']['name'] == 'Nordavind' and gA['lag']['col'] == 3 and gA['lag']['mode'] == 'ask'
+            L2['asksB'] = j2("select public.lag2_get()", U['B'])['asks'] == []
+            L2['answer'] = t2("select public.lag2_answer('%s', true)" % h2('C'), U['B']) + '/' + t2("select public.lag2_answer('%s', true)" % h2('C'), U['A'])
+            L2['board'] = t2("select public.lag2_rank('%s', 1)" % h2('B'), U['B']) + '/' + t2("select public.lag2_rank('%s', 1)" % h2('B'), U['A'])
+            L2['inv'] = t2("select public.lag2_invite('%s')" % h2('D'), U['C']) + '/' + t2("select public.lag2_invite('%s')" % h2('D'), U['B']) + '/' + t2("select public.lag2_invite('%s')" % h2('C'), U['B'])
+            gD = j2("select public.lag2_get()", U['D']); L2['invD'] = gD['lag'] is None and [(r['name'], r['by'], r['n']) for r in gD['inv']] == [('Nordavind', 'Lag_Bjorn', 3)]
+            L2['invJoin'] = t2("select public.lag2_join(%d)" % lid, U['D'])
+            L2['closed'] = t2("select public.lag2_set(null, 'closed')", U['A']) + '/' + t2("select public.lag2_join(%d)" % lid, U['E']) + '/' + str(len(j2("select public.lag2_find()", U['F'])))
+            t2("select public.lag2_set(7, 'open', 'en')", U['A'])
+            fF = j2("select public.lag2_find('ordav')", U['F']); L2['find'] = [(r['name'], r['n'], r['act'], r['col'], r['lang'], r['mode']) for r in fF] == [('Nordavind', 4, 4, 7, 'en', 'open')] and j2("select public.lag2_find('finnes ikke')", U['F']) == []
+            oF = j2("select public.lag2_of(array['%s', '%s'])" % (h2('B'), h2('F')), U['F']); L2['of'] = list(oF.keys()) == [h2('B')] and oF[h2('B')]['name'] == 'Nordavind'
+            L2['kick'] = t2("select public.lag2_kick('%s')" % h2('A'), U['B']) + '/' + t2("select public.lag2_kick('%s')" % h2('B'), U['C']) + '/' + t2("select public.lag2_kick('%s')" % h2('D'), U['B'])
+            # the board has three: D, E and G come in (the lag is A, B on the board, C, D, E, G), D and E go on the board, G is the fourth; a request can be
+            # taken back, and an invitation too; an invitation to one who has asked lets her in
+            for k in 'DEG': t2("select public.lag2_join(%d)" % lid, U[k])
+            L2['board3'] = '/'.join(t2("select public.lag2_rank('%s', 1)" % h2(k), U['A']) for k in 'DEG') + '/' + sql("select count(*) from public.lag2_members where lag = %d and rank = 1" % lid)
+            t2("select public.lag2_leave()", U['G']); t2("select public.lag2_set(null, 'ask')", U['A'])
+            L2['undo'] = t2("select public.lag2_join(%d)" % lid, U['G']) + '/' + t2("select public.lag2_decline(%d)" % lid, U['G']) + '/' + str(len(j2("select public.lag2_get()", U['A'])['asks']))
+            L2['invUndo'] = t2("select public.lag2_invite('%s')" % h2('G'), U['A']) + '/' + t2("select public.lag2_invite('%s', true)" % h2('G'), U['A']) + '/' + str(len(j2("select public.lag2_get()", U['G'])['inv']))
+            L2['invAsked'] = t2("select public.lag2_join(%d)" % lid, U['G']) + '/' + t2("select public.lag2_invite('%s')" % h2('G'), U['A']) + '/' + str(j2("select public.lag2_get()", U['G'])['rank'])
+            t2("select public.lag2_leave()", U['G']); t2("select public.lag2_set(null, 'open')", U['A'])
+            # the name: the formann only, refused as when founding, and taken when another lag has it; a lag everyone has left gives its name back
+            mk('Sunnavind', U['F']); L2['rename'] = t2("select public.lag2_set(null, null, null, 'Havørn')", U['B']) + '/' + t2("select public.lag2_set(null, null, null, 'Vardø')", U['A']) + '/' + t2("select public.lag2_set(null, null, null, 'SUNNAVIND')", U['A'])
+            t2("select public.lag2_leave()", U['F']); L2['rename'] += '/' + t2("select public.lag2_set(null, null, null, 'Sunnavind')", U['A']) + '/' + t2("select public.lag2_set(null, null, null, 'Nordavind')", U['A'])
+            # what the members see of each other: in the game now or the whole days since, never the hour
+            sql("insert into public.presence (player_id, x, y, st, at) values ('user_01L2B', 500, 500, 'fishing', now()) on conflict (player_id) do update set st = 'fishing', at = now()")
+            sql("update public.players set last_seen = now() - interval '50 hours' where id = 'user_01L2D'")
+            mm = {m['user']: m for m in j2("select public.lag2_get()", U['A'])['members']}
+            L2['seen'] = [mm['Lag_Bjorn']['on'], mm['Lag_Bjorn']['st'], mm['Lag_Dina']['on'], mm['Lag_Dina']['days'], 'age' in mm['Lag_Dina'], mm['Lag_Cato']['days']]
+            sql("update public.players set last_seen = now() where id = 'user_01L2D'")
+            # the formann hands the lag over to a member (C): C is the formann, A joins the members (the board is full: B, D, E), and there is one formann
+            L2['give'] = t2("select public.lag2_rank('%s', 2)" % h2('C'), U['A']) + '/' + sql("select string_agg(right(player_id, 1) || rank, ',' order by player_id) from public.lag2_members where lag = %d" % lid)
+            t2("select public.lag2_rank('%s', 2)" % h2('A'), U['C']); t2("select public.lag2_rank('%s', 0)" % h2('D'), U['A']); t2("select public.lag2_rank('%s', 0)" % h2('E'), U['A'])
+            L2['two'] = sql("update public.lag2_members set rank = 2 where player_id = 'user_01L2B'", expect_err=True)[0]
+            # the formann away 14 days: the board before a member who has been in the lag longer (E on the board takes over, not B or C who came before
+            # her), and of two on the board the one longest in the lag (B before E). A joins the board
+            t2("select public.lag2_rank('%s', 0)" % h2('B'), U['A']); t2("select public.lag2_rank('%s', 1)" % h2('E'), U['A'])
+            sql("update public.players set last_seen = now() - interval '15 days' where id = 'user_01L2A'")
+            gC = j2("select public.lag2_get()", U['C']); L2['heirBoard'] = [(m['user'] or 'E', m['rank']) for m in gC['members']][:2] == [('E', 2), ('Lag_Anna', 1)]
+            sql("update public.players set last_seen = now() where id = 'user_01L2A'"); t2("select public.lag2_rank('%s', 2)" % h2('A'), U['E']); t2("select public.lag2_rank('%s', 1)" % h2('B'), U['A'])
+            sql("update public.players set last_seen = now() - interval '15 days' where id = 'user_01L2A'")
+            gC = j2("select public.lag2_get()", U['C']); L2['heir'] = [(m['user'] or 'E', m['rank']) for m in gC['members']][:3] == [('Lag_Bjorn', 2), ('Lag_Anna', 1), ('E', 1)]
+            # a game left open for weeks counts as being in the game: the boat's reports (presence.at) are as good as a start
+            t2("select public.lag2_rank('%s', 2)" % h2('A'), U['B'])
+            sql("insert into public.presence (player_id, x, y, st, at) values ('user_01L2A', 500, 500, 'port', now()) on conflict (player_id) do update set at = now()")
+            L2['open'] = j2("select public.lag2_get()", U['C'])['members'][0]['user'] == 'Lag_Anna'
+            sql("delete from public.presence where player_id = 'user_01L2A'"); j2("select public.lag2_get()", U['C'])
+            t2("select public.lag2_leave()", U['D']); t2("select public.lag2_leave()", U['E'])
+            L2['leave'] = t2("select public.lag2_leave()", U['B']); gC = j2("select public.lag2_get()", U['C'])
+            L2['heir2'] = [(m['user'], m['rank']) for m in gC['members']] == [('Lag_Cato', 2), ('Lag_Anna', 1)] and gC['rank'] == 2 and [m['me'] for m in gC['members']] == [True, False]
+            # 30 in the game the last 30 days: the 31st is 'full', and one away longer gives the place
+            sql("insert into public.players (id, guest, last_seen) select 'user_01L2x' || g, false, now() from generate_series(1, 28) g on conflict do nothing")
+            sql("insert into public.lag2_members (player_id, lag) select 'user_01L2x' || g, %d from generate_series(1, 28) g" % lid)
+            sql("update public.players set last_seen = now() where id = 'user_01L2A'")
+            L2['full'] = t2("select public.lag2_join(%d)" % lid, U['G'])
+            sql("update public.players set last_seen = now() - interval '31 days' where id = 'user_01L2x1'")
+            L2['land'] = t2("select public.lag2_join(%d)" % lid, U['G']) + '/' + str(j2("select public.lag2_get()", U['G'])['lag']['n'])
+            sql("delete from public.lag2_members where player_id like 'user_01L2x%'"); t2("select public.lag2_leave()", U['G'])
+            # the last one out ends the lag and frees the name
+            L2['end'] = t2("select public.lag2_leave()", U['C']) + '/' + t2("select public.lag2_leave()", U['A']) + '/' + sql("select count(*) from public.lag2 where id = %d" % lid) + '/' + str(mk('Nordavind', U['F']).get('ok'))
+            L2['shut'] = [sql("select * from public.lag2", U['A'], 'authenticated', expect_err=True)[0], sql("select * from public.lag2_members", U['A'], 'authenticated', expect_err=True)[0],
+                          sql("select public.lag2_name_bad('x')", U['A'], 'authenticated', expect_err=True)[0], sql("select public.lag2_fix(1)", U['A'], 'authenticated', expect_err=True)[0]]
+            aL = json.loads(sql("select public.admin_lag2()", AD2, 'authenticated')); fid = [g['id'] for g in aL['lags'] if g['name'] == 'Nordavind'][0]
+            L2['admin'] = [sql("select public.admin_lag2()", U['A'], 'authenticated', expect_err=True)[0], aL['stat']['members'] >= 1 and aL['stat']['lags'] >= 1 and len(aL['stat']['d7_in']) == 2,
+                           sql("select public.admin_lag2_name(%d, 'Havsula')" % fid, AD2, 'authenticated'), j2("select public.lag2_get()", U['F'])['lag']['name']]
+            # the old harbour club is as it was, and the new lag knows of it
+            L2['old'] = t2("select public.lag_join('l2havn')", U['E']) + '/' + str(j2("select public.lag2_get()", U['E']).get('old'))
+            # how often: founding and leaving does not start the count again (three lags a day), nor does inviting and taking it back (twenty an hour)
+            w = [mk('Tellelag %d' % i, U['G']).get('why') or t2("select public.lag2_leave()", U['G']) for i in range(1, 5)]; L2['waitMake'] = w
+            ws = [t2("select public.lag2_invite('%s')" % h2('B'), U['F']) + t2("select public.lag2_invite('%s', true)" % h2('B'), U['F']) for i in range(21)]; L2['waitInv'] = [ws[19], ws[20]]
+            # a banned account founds nothing and is not let in; an account deleted takes its membership and its count with it, the lag forgets who founded it and gets a new formann
+            sql("insert into public.bans (player_id, status, reason) values ('user_01L2G', 'aktiv', '{}')")
+            L2['ban'] = [mk('Utestengt', U['G']).get('why'), t2("select public.lag2_join(%d)" % fid, U['G']), t2("select public.lag2_invite('%s')" % h2('G'), U['F'])]
+            sql("delete from public.bans where player_id = 'user_01L2G'")
+            t2("select public.lag2_join(%d)" % fid, U['B']); sql("delete from public.players where id = 'user_01L2F'")
+            gB = j2("select public.lag2_get()", U['B']); L2['gone'] = [gB['rank'], len(gB['members']), sql("select coalesce(made_by, 'null') || ':' || (select count(*) from public.lag2_log where player_id = 'user_01L2F') from public.lag2 where id = %d" % fid)]
+        except Exception as e: L2['err'] = str(e)[:300]
+        print(ok(L2.get('names') == ['bad', 'bad', 'org', 'org', 'org', 'org', 'org', 'org', 'word'] and L2.get('places') == ['place'] * 10 and L2.get('guest') == 'guest' and L2.get('make') is True and L2.get('again') == 'in' and L2.get('taken') == 'taken'),
+              'fiskarlag 2: a lag is founded with a name and a colour; a name of the wrong form, with a real organisation in it or a barred word is refused, a guest cannot, one lag at a time, a name once', {k: L2.get(k) for k in ('names', 'places', 'guest', 'make', 'again', 'taken', 'err')})
+        print(ok(L2.get('join') == 'ok/in/guest' and L2.get('ask') == 'ok/no/asked' and L2.get('asks') and L2.get('asksB') and L2.get('answer') == 'no/ok' and L2.get('board') == 'no/ok'
+                 and L2.get('inv') == 'no/ok/in' and L2.get('invD') and L2.get('invJoin') == 'ok' and L2.get('closed') == 'ok/closed/0' and L2.get('find') and L2.get('of') and L2.get('kick') == 'no/no/ok'),
+              'fiskarlag 2: open is joined at once, ask waits for the formann or the board, closed takes an invitation; the board invites and takes a member out, a member cannot; the list of lags and the lag of a boat', {k: L2.get(k) for k in ('join', 'ask', 'asks', 'asksB', 'answer', 'board', 'inv', 'invD', 'invJoin', 'closed', 'find', 'of', 'kick')})
+        print(ok(L2.get('board3') == 'ok/ok/full/3' and L2.get('undo') == 'asked/ok/0' and L2.get('invUndo') == 'ok/ok/0' and L2.get('invAsked') == 'asked/joined/0'
+                 and L2.get('rename') == 'no/place/taken/ok/ok' and L2.get('seen') == [True, 'fishing', False, 2, False, 0] and L2.get('give') == 'ok/A0,B1,C2,D1,E1' and L2.get('two') is True),
+              'fiskarlag 2: three on the board; a request and an invitation can be taken back, and an invitation to one who has asked lets her in; the formann renames (a place and a taken name refused, a name of a lag everyone left is free); the members see who is in the game now and else whole days; the lag is handed over, and there is one formann', {k: L2.get(k) for k in ('board3', 'undo', 'invUndo', 'invAsked', 'rename', 'seen', 'give', 'two')})
+        print(ok(L2.get('heirBoard') and L2.get('heir') and L2.get('open') and L2.get('leave') == 'ok' and L2.get('heir2') and L2.get('full') == 'full' and L2.get('land') == 'ok/30' and L2.get('end') == 'ok/ok/0/True'),
+              'fiskarlag 2: a formann away 14 days hands over to the board before a member who has been in the lag longer, and to the one of the board longest in the lag; a boat that reports counts as in the game; when he leaves the lag goes on; 30 in the game the last 30 days and one away longer gives the place; the last one out ends the lag and frees the name', {k: L2.get(k) for k in ('heirBoard', 'heir', 'open', 'leave', 'heir2', 'full', 'land', 'end')})
+        print(ok(L2.get('waitMake') == ['ok', 'ok', 'ok', 'wait'] and L2.get('waitInv') == ['okok', 'waitok'] and L2.get('ban') == ['banned', 'banned', 'no'] and L2.get('gone') == [2, 1, 'null:0']),
+              'fiskarlag 2: three lags a day and twenty invitations an hour, also when they are left and taken back; a banned account founds nothing and is not let in or invited; a deleted account leaves the lag with a new formann and no trace of who founded it', {k: L2.get(k) for k in ('waitMake', 'waitInv', 'ban', 'gone')})
+        print(ok(L2.get('shut') == [True] * 4 and L2.get('admin') == [True, True, 'ok', 'Havsula'] and L2.get('old') == 'ok/l2havn'),
+              'fiskarlag 2: the tables and the helpers are closed, only the admin reads the numbers and gives a new name, and the old harbour club answers as before', {k: L2.get(k) for k in ('shut', 'admin', 'old')})
         # the pub's chat (Puben 2, 20261203100000_pub_chat.sql; Jonas 03.12.2026 «Fritekst nå»): an account with a name writes and the
         # others in the room read it with her name; a guest reads and cannot write; one without a name cannot; the filter refuses a word on
         # the list (also in leetspeak and stretched), a link, an e-mail, a phone number (not money), a handle and an app to talk elsewhere,
