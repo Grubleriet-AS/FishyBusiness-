@@ -654,7 +654,7 @@
   // Foam where the slam and the spray land (Fysikk 4 F3b, from F2): the slam's beaten water round the forefoot, and each drop of the
   // slam's sheet and of the bow spray that falls back into the sea, queued here (world metres, a radius and an amount) for the next
   // foamStep (14-sea.js), which gathers them into four patches the foam map's pass lays in the wake's channels (r and g), so they lie
-  // in the water as the wash does and age with its tau (14 s). Only while the map is on; at most 64 a frame. WKS: which of the spray's
+  // in the water as the wash does and age with its tau (the boat's, wakeFoamTau in 14-sea.js). Only while the map is on; at most 64 a frame. WKS: which of the spray's
   // particles (wk, 16-motion.js) are the bow spray that lands (the planing sheet's are the wings the map lays itself, the rooster tail's
   // the band astern); they land on the sea as it stands at the bow this frame (wk.bowSea: the spray falls within a few metres of the
   // stem, where the waves of tens of metres hardly differ, so no sea height is looked up per drop)

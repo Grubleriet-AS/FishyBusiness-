@@ -7801,6 +7801,11 @@
 2026-12-07 13:01	ccr-c34167f7-n3rigm	f22526a+	sqltest	FEIL	173	lite	samtidig	FEIL HS5b: a summary from a game not yet updated marks nothing, and the next that can be read stands against the last that could {'jOld': ['old'], 'j': ['old', 
 2026-12-07 13:07	ccr-c34167f7-n3rigm	f22526a+	lag2uke	OK	19	lite	samtidig	
 2026-12-07 13:07	ccr-c34167f7-n3rigm	f22526a+	admintest	OK	17	lite	samtidig	
+2026-12-07 14:22	fix/kjolvann-skum	6d08e58f+	f1test	OK	134	3d	alene	
+2026-12-07 14:24	fix/kjolvann-skum	6d08e58f+	wakeshot	OK	134	3d	alene	
+2026-12-07 14:29	fix/kjolvann-skum	6d08e58f+	f1test	OK	117	3d	alene	
+2026-12-07 14:54	fix/kjolvann-skum	6d08e58f+	hull3d	OK	1494	3d	alene	
+2026-12-07 14:56	fix/kjolvann-skum	6d08e58f+	skumkant	OK	131	3d	alene	
 2026-12-07 13:14	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	FEIL	6	lite	alene	avsluttet med kode 1
 2026-12-07 13:15	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	FEIL	23	lite	alene	FEIL the tab «Kanal»: the day's word from the formann at the top, and the lines with who wrote them and when, the player's own as «Deg» without ⚑ [[{'p_after': 
 2026-12-07 13:15	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	OK	23	lite	alene	

@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['kjolvann-071226', '07.12.2026', 'Mykere kjølvann', 'A softer wake', [
+       ['Bølgene bak båten tegnes ikke lenger som skarpe, hvite striper, men som myke rygger.', 'The waves behind the boat no longer draw as sharp white stripes, but as soft ridges.'],
+       ['Skumstripa bak båten varer etter båten: kort bak en liten trebåt, lengre bak en stor båt og en båt i plan.', 'The foam trail behind the boat lasts by the boat: short behind a small wooden boat, longer behind a big boat and one on the plane.']]],
     ['lagkvote-071226', '07.12.2026', 'Kvotesamarbeid i fiskarlaget', 'Quota cooperation in the fishing club', [
        ['To medlemmer i lukket gruppe med hjemmelslengde under 11 m kan samarbeide om torskekvoten. Den ene tilbyr kvoten sin til laget, og et annet medlem fisker den. De deler verdien av den torsken likt. Kortet står på lagets side i Fiskarlag-appen.', 'Two members in the closed group with quota lengths under 11 m can cooperate on the cod quota. One offers her quota to the club, and another member fishes it. They split the value of that cod evenly. The card stands on the club’s page in the Fiskarlag app.'],
        ['Eieren får sin del også når spillet er lukket. Båten med hjemmelen ligger til kai så lenge samarbeidet varer, og hver hjemmel kan være i ett samarbeid per kvoteår. Begge kan avslutte når som helst.', 'The owner gets her share also with the game closed. The boat with the right lies in port while the cooperation lasts, and each right can be in one cooperation per quota year. Either can end it at any time.']]],
