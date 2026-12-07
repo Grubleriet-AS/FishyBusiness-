@@ -261,8 +261,10 @@
     } catch (e){
       // a start that failed on WebGL 2 in the context or the shaders, with the context still there: a strike (gl1Mark), and the page loads
       // again once (at most every ten minutes) to start on WebGL 1; the cloud is told why
-      let mark = null; try { mark = GL2 && gl && !gl.isContextLost() ? gl1Mark(localStorage.getItem(GL1_KEY), stage) : null; } catch (e2){}
-      if (mark){ let last = 0; try { localStorage.setItem(GL1_KEY, mark); sessionStorage.setItem(GL1_SESSION, '1'); last = +sessionStorage.getItem('dsb_gl1_reload') || 0; } catch (e2){}
+      // (each storage on its own: a full localStorage must not keep the session from its fall back)
+      let prev = null; try { prev = localStorage.getItem(GL1_KEY); } catch (e2){}
+      const mark = GL2 && gl && !gl.isContextLost() ? gl1Mark(prev, stage) : null;
+      if (mark){ let last = 0; try { sessionStorage.setItem(GL1_SESSION, '1'); last = +sessionStorage.getItem('dsb_gl1_reload') || 0; } catch (e2){} try { localStorage.setItem(GL1_KEY, mark); } catch (e2){}
         if (typeof cloudErr === 'function') cloudErr('3D WebGL 2 feilet, tar WebGL 1 (' + (mark === GL1_VER ? 'for godt' : '1 av 2') + ') · ' + stage + ': ' + String(e && e.message || e).slice(0, 160) + ' · ' + GPU, 'view3d init', String(e && e.stack || ''));
         if (Date.now() - last > 600000 && !/gl2/.test(location.hash)){ try { sessionStorage.setItem('dsb_gl1_reload', String(Date.now())); } catch (e2){} if (typeof save === 'function') save(); setTimeout(() => location.reload(), 300); } }
       console.error(e); failed = true; failWhy = stage + ': ' + String(e && e.message || e).replace(/\s+/g, ' ').slice(0, 160) + (GPU ? ' · ' + GPU : '');
