@@ -7801,3 +7801,30 @@
 2026-12-07 13:01	ccr-c34167f7-n3rigm	f22526a+	sqltest	FEIL	173	lite	samtidig	FEIL HS5b: a summary from a game not yet updated marks nothing, and the next that can be read stands against the last that could {'jOld': ['old'], 'j': ['old', 
 2026-12-07 13:07	ccr-c34167f7-n3rigm	f22526a+	lag2uke	OK	19	lite	samtidig	
 2026-12-07 13:07	ccr-c34167f7-n3rigm	f22526a+	admintest	OK	17	lite	samtidig	
+2026-12-07 13:14	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	FEIL	6	lite	alene	avsluttet med kode 1
+2026-12-07 13:15	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	FEIL	23	lite	alene	FEIL the tab «Kanal»: the day's word from the formann at the top, and the lines with who wrote them and when, the player's own as «Deg» without ⚑ [[{'p_after': 
+2026-12-07 13:15	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	OK	23	lite	alene	
+2026-12-07 13:22	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	FEIL	6	lite	alene	avsluttet med kode 1
+2026-12-07 13:25	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	FEIL	21	lite	alene	avsluttet med kode 1
+2026-12-07 13:26	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	OK	23	lite	alene	
+2026-12-07 13:26	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	OK	24	lite	samtidig	
+2026-12-07 13:26	ccr-c34167f7-n3rigm	69e4d2a+	lag2uke	OK	18	lite	samtidig	
+2026-12-07 13:26	ccr-c34167f7-n3rigm	69e4d2a+	lag2avt	OK	18	lite	samtidig	
+2026-12-07 13:27	ccr-c34167f7-n3rigm	69e4d2a+	lag2test	OK	20	lite	samtidig	
+2026-12-07 13:27	ccr-c34167f7-n3rigm	69e4d2a+	friendtest	OK	7	lite	samtidig	
+2026-12-07 13:28	ccr-c34167f7-n3rigm	69e4d2a+	telefonflate	OK	90	lite	samtidig	
+2026-12-07 13:28	ccr-c34167f7-n3rigm	69e4d2a+	admintest	OK	17	lite	samtidig	
+2026-12-07 13:29	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	OK	23	lite	alene	
+2026-12-07 13:36	ccr-c34167f7-n3rigm	30dc175+	lag2kanal	FEIL	26	lite	alene	FEIL a page nobody looks at (a tab in the background) fetches nothing 1
+2026-12-07 13:37	ccr-c34167f7-n3rigm	30dc175+	lag2kanal	OK	25	lite	alene	
+2026-12-07 13:44	ccr-c34167f7-n3rigm	30dc175+	lag2kanal	OK	26	lite	samtidig	
+2026-12-07 13:44	ccr-c34167f7-n3rigm	30dc175+	lag2uke	OK	19	lite	samtidig	
+2026-12-07 13:44	ccr-c34167f7-n3rigm	30dc175+	lag2avt	OK	18	lite	samtidig	
+2026-12-07 13:44	ccr-c34167f7-n3rigm	30dc175+	lag2test	OK	21	lite	samtidig	
+2026-12-07 13:44	ccr-c34167f7-n3rigm	30dc175+	friendtest	OK	8	lite	samtidig	
+2026-12-07 13:46	ccr-c34167f7-n3rigm	30dc175+	telefonflate	OK	97	lite	samtidig	
+2026-12-07 13:46	ccr-c34167f7-n3rigm	30dc175+	admintest	OK	17	lite	samtidig	
+2026-12-07 13:46	ccr-c34167f7-n3rigm	30dc175+	cloudtest	OK	33	lite	samtidig	
+2026-12-07 13:46	ccr-c34167f7-n3rigm	30dc175+	errtest	OK	25	lite	samtidig	
+2026-12-07 13:47	ccr-c34167f7-n3rigm	1b18ae4+	lag2kanal	OK	26	lite	samtidig	
+2026-12-07 13:47	ccr-c34167f7-n3rigm	1b18ae4+	lag2test	OK	22	lite	samtidig	

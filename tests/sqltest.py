@@ -61,6 +61,7 @@ def main():
             if os.environ.get('SQL_LAG2') == '0' and (m.endswith('_lag2.sql') or m.endswith('_lag2_avtale.sql')): continue   # (Fiskarlag 2 FL1: the lag's checks seen red without the file)
             if os.environ.get('SQL_AVT') == '0' and m.endswith('_lag2_avtale.sql'): continue   # (Fiskarlag 2 FL3: the agreements' checks seen red without the file)
             if (os.environ.get('SQL_UKE') == '0' or os.environ.get('SQL_AVT') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_uke.sql'): continue   # (Fiskarlag 2 FL4: the week's checks seen red without the file)
+            if (os.environ.get('SQL_KANAL') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_kanal.sql'): continue   # (Fiskarlag 2 FL2: the channel's checks seen red without the file)
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
@@ -2463,7 +2464,7 @@ def main():
             # that carry the check after it again, in the real order, so the checks of the kroner below stand against the check the game
             # gets. Before 07.12.2026 everything below ran against the check of 30.11.2026)
             SH['later'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', f)).returncode
-                           for f, env in (('20261204100000_poker_ledger.sql', ('SQL_POKER',)), ('20261205100000_poker_bord.sql', ('SQL_PKB',)), ('20261207230000_lag2_avtale.sql', ('SQL_AVT', 'SQL_LAG2')), ('20261207235000_lag2_uke.sql', ('SQL_UKE', 'SQL_AVT', 'SQL_LAG2')))
+                           for f, env in (('20261204100000_poker_ledger.sql', ('SQL_POKER',)), ('20261205100000_poker_bord.sql', ('SQL_PKB',)), ('20261207230000_lag2_avtale.sql', ('SQL_AVT', 'SQL_LAG2')), ('20261207235000_lag2_uke.sql', ('SQL_UKE', 'SQL_AVT', 'SQL_LAG2')))   # (the channel's file, 20261208000000_lag2_kanal.sql, carries nothing the earlier ones do)
                            if not any(os.environ.get(e) == '0' for e in env)]
             SH['date'] = sql("select public.cheat_old_from() = timestamptz '2026-12-06 00:00:00+01'")
             print(ok(not any(SH['later'])), 'the files that carry the check of the kroner after 20261130120000_cheat_shared.sql run again in their order, so the checks below stand against the check the game gets', SH['later'])
@@ -3192,6 +3193,68 @@ def main():
               'fiskarlag 2 uka: the leaderboard is the lags by points, this week, one part of the coast or last week, for a player in no lag too (not for one not signed in); lags with the same points share a place, on the list and on the card; the AIS card\'s answer has the lag\'s place; a larger boat bought in the week does not lower the points given', UK.get('top'), UK.get('anon'), UK.get('of'), UK.get('tie'), UK.get('fix'))
         print(ok(UK.get('shut') == [True] * 10 and UK.get('admin') == [True, True, True, True, True, '18300/2800', True, True, 8] and UK.get('adminAvt') is True and UK.get('rerun') == [0, True]),
               'fiskarlag 2 uka: the tables and the helpers are closed; only the admin reads the weeks (the lags on each step, the members who landed and who had 20 points, the prizes written down and fetched), and the agreements\' sums are the agreements\' own; the file runs twice with nothing lost or doubled', UK.get('shut'), UK.get('admin'), UK.get('adminAvt'), UK.get('rerun'))
+        # Fiskarlag 2 FL2 (steg 199, 20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til 420 tegn», «Behold det automatiske
+        # vernet»): the lag's channel. The members of a lag read each other's lines, and nobody else does; 420 signs and no more; the
+        # pub's filter refuses a link, a phone number and a word on the list; the pace is the pub's; the day's word is the formann's and
+        # the board's; two reports from two members hide a line for all, and a member's block hides the writer for her; only the admin
+        # reads the reported lines, and shows one again; the pub answers as before. SQL_KANAL=0 leaves the file out.
+        KA = {}
+        try:
+            V = {k: {'sub': 'user_01KA' + k, 'role': 'authenticated'} for k in 'ABCDE'}
+            for k, nm in (('A', 'Kan_Anna'), ('B', 'Kan_Bjorn'), ('C', 'Kan_Cato'), ('D', 'Kan_Dina'), ('E', 'Kan_Even')):
+                sql("select public.tm_hello('{}')", V[k], 'authenticated'); sql("select public.name_claim('%s')" % nm, V[k], 'authenticated')
+            j2 = lambda q, u: json.loads(sql(q, u, 'authenticated') or 'null'); t2 = lambda q, u: sql(q, u, 'authenticated')
+            l1 = j2("select public.lag2_create('Kanallaget')", V['A'])['id']
+            for k in 'BC': t2("select public.lag2_join(%d)" % l1, V[k])
+            l2 = j2("select public.lag2_create('Naboringen')", V['D'])['id']
+            sql("update public.lag2_members set at = now() - interval '30 days' where lag in (%d, %d)" % (l1, l2))   # (a member reads the lines from when she joined: these have been members long)
+            send = lambda k, body, kind=0: j2("select public.lag2_chat_send($q$%s$q$, %d)" % (body, kind), V[k])
+            get = lambda k, after=0: j2("select public.lag2_chat_get(%d)" % after, V[k]); n = lambda k, after=0: int(t2("select public.lag2_chat_n(%d)" % after, V[k]))
+            older = lambda: sql("update public.lag2_chat set at = at - interval '10 seconds' where at > now() - interval '1 hour'")   # (the pace is two seconds between a player's lines)
+            hA = sql("select left(md5('dsb' || 'user_01KAA'), 10)")
+            s1 = send('A', '  Jeg går ut   i morgen tidlig  ')['id']
+            KA['see'] = [[(x['user'], x['body'], x['me'], x['kind'], x['from'] == hA) for x in get(k)['lines']] for k in 'BA']
+            KA['out'] = [get('D')['lines'], get('D')['lag'], get('E'), send('E', 'hei').get('why'), n('E'), n('B'), n('A'), n('B', s1)]
+            KA['pace'] = send('A', 'en linje til').get('why'); older()
+            sql("insert into public.chat_words (word, stem) values ('kanaltestord', false) on conflict do nothing")
+            KA['filter'] = [send('A', 'se www.fiskeprat.no for mer').get('what'), send('A', 'ring meg på 912 34 567').get('what'), send('A', 'du er en kanaltestord').get('what'), send('A', '5 tonn sei til 26 kr kiloet').get('ok')]
+            KA['len'] = [send('B', 'x' * 420).get('ok'), send('C', 'y' * 421).get('why'), send('C', '   ').get('why')]; older()
+            KA['note'] = [send('B', 'Jeg bestemmer', 1).get('why'), send('A', 'Møt opp ved mottaket lørdag', 1).get('ok'), (get('B').get('notice') or {}).get('body'), (get('D').get('notice') or {}).get('body')]
+            rp = lambda k, i, why=1: t2("select public.lag2_chat_report(%d, %d)" % (i, why), V[k]); has = lambda k: s1 in [x['id'] for x in get(k)['lines']]
+            KA['rep'] = [rp('B', s1), rp('B', s1), rp('A', s1), rp('D', s1), rp('E', s1), has('C'), rp('C', s1, 0), has('C'), has('A'), s1 in get('B', s1 + 50)['gone'],
+                         sql("select count(*) || ':' || min(line_id) || ':' || min(room) from public.chat_reports where line_id = %d" % -s1) == '2:%d:lag:%d' % (-s1, l1)]
+            KA['block'] = [t2("select public.pub_block('%s', true)" % hA, V['C']), sorted({x['user'] for x in get('C')['lines']}), sorted({x['user'] for x in get('B')['lines']}), n('C'), n('B')]
+            ad = json.loads(sql("select public.admin_lag2_chat(50)", AD2, 'authenticated')); a0 = [x for x in ad if x['id'] == s1]
+            KA['admin'] = [[(x['name'], x['user'], x['reports'], x['hidden'], x['body']) for x in a0], sql("select public.admin_lag2_chat_hide(%d, false)" % s1, AD2, 'authenticated'), has('B'),
+                           sql("select public.admin_lag2_chat()", V['A'], 'authenticated', expect_err=True)[0], sql("select public.admin_lag2_chat_hide(%d, true)" % s1, V['A'], 'authenticated', expect_err=True)[0]]
+            KA['shut'] = [sql("select * from public.lag2_chat", V['A'], 'authenticated', expect_err=True)[0], sql("select public.lag2_chat_off(c, 'user_01KAA') from public.lag2_chat c", V['A'], 'authenticated', expect_err=True)[0],
+                          sql("select public.lag2_chat_get(0)", {}, 'anon', expect_err=True)[0]]
+            # one who joins reads the lines from when she joined, not what was written before she came, and cannot report those; her
+            # own line is read by the others. The admin's hiding marks the reports as seen, and the numbers are counts only
+            t2("select public.lag2_join(%d)" % l1, V['E']); KA['late'] = [get('E')['lines'], get('E').get('notice'), n('E'), rp('E', s1), send('E', 'Hei, jeg er ny her').get('ok'), 'Hei, jeg er ny her' in [x['body'] for x in get('B')['lines']], [x['body'] for x in get('E')['lines']]]
+            tl = json.loads(sql("select public.admin_lag2_chat_tall()", AD2, 'authenticated')); KA['tall'] = [sql("select count(*) from public.chat_reports where line_id = %d and seen_at is not null" % -s1), sorted(tl.keys()), tl['lines1'] >= 5, tl['reports7'] >= 2, sql("select public.admin_lag2_chat_tall()", V['A'], 'authenticated', expect_err=True)[0]]
+            # one who leaves the lag reads the channel no more; the pub is as it was, and its lines are not the channel's
+            t2("select public.lag2_leave()", V['B']); KA['left'] = [get('B'), send('B', 'er jeg her?').get('why')]
+            KA['pub'] = [j2("select public.pub_say('kanaltest', 'hei i puben fra kanaltesten')", V['A']).get('ok'), sql("select count(*) from public.lag2_chat where body like 'hei i puben%'"),
+                         any(x['body'].startswith('hei i puben fra kanaltesten') for x in j2("select public.pub_chat_get('kanaltest', 0)", V['D'])['lines'])]
+            n0 = sql("select (select count(*) from public.lag2_chat) || '/' || (select count(*) from public.chat_reports)")
+            KA['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208000000_lag2_kanal.sql')).returncode,
+                           n0 == sql("select (select count(*) from public.lag2_chat) || '/' || (select count(*) from public.chat_reports)")]
+        except Exception as e: KA['err'] = str(e)[:400]
+        print(ok(KA.get('see') == [[('Kan_Anna', 'Jeg går ut i morgen tidlig', False, 0, True)], [('Kan_Anna', 'Jeg går ut i morgen tidlig', True, 0, True)]] and KA.get('out') == [[], True, {'lag': False}, 'lag', 0, 1, 0, 0]),
+              'fiskarlag 2 kanalen: the members of a lag read each other\'s lines (blanks tidied, the writer under her public id); another lag reads none of them, a player in no lag has no channel and cannot write; the lines not read are counted for the others, not for the writer', KA.get('see'), KA.get('out'), KA.get('err'))
+        print(ok(KA.get('filter') == ['link', 'contact', 'word', True] and KA.get('len') == [True, 'bad', 'bad'] and KA.get('pace') == 'wait'),
+              'fiskarlag 2 kanalen: the pub\'s filter refuses a link, a phone number and a word on the list, and lets kilos and kroner through; 420 signs pass, 421 do not, nor does a line of blanks; two lines within two seconds wait', KA.get('filter'), KA.get('len'), KA.get('pace'))
+        print(ok(KA.get('note') == ['rank', True, 'Møt opp ved mottaket lørdag', None]), 'fiskarlag 2 kanalen: the day\'s word is the formann\'s and the board\'s, and stands as the lag\'s notice, for the lag only', KA.get('note'))
+        print(ok(KA.get('rep') == ['ok', 'again', 'no', 'no', 'no', True, 'ok', False, False, True, True]),
+              'fiskarlag 2 kanalen: one report hides nothing, two from two members hide the line for all (a game that has it is told it is gone); the writer, another lag and a player in no lag cannot report it; the reports stand in the pub\'s list with the lag as the room', KA.get('rep'))
+        print(ok(KA.get('block') == ['ok', ['Kan_Bjorn'], ['Kan_Anna', 'Kan_Bjorn'], 1, 2]), 'fiskarlag 2 kanalen: a member who blocks a writer (the pub\'s own list) sees none of her lines and does not count them; the others do', KA.get('block'))
+        print(ok(KA.get('admin') == [[('Kanallaget', 'Kan_Anna', 2, True, 'Jeg går ut i morgen tidlig')], 't', True, True, True] and KA.get('shut') == [True, True, True]),
+              'fiskarlag 2 kanalen: only the admin reads the reported lines and shows one again; the table and the helper are closed, and one not signed in reads nothing', KA.get('admin'), KA.get('shut'))
+        print(ok(KA.get('left') == [{'lag': False}, 'lag'] and KA.get('pub') == [True, '0', True] and KA.get('rerun') == [0, True]),
+              'fiskarlag 2 kanalen: one who has left the lag reads and writes no more; the pub answers as before and its lines are not the channel\'s; the file runs twice with nothing lost or doubled', KA.get('left'), KA.get('pub'), KA.get('rerun'))
+        print(ok(KA.get('late') == [[], None, 0, 'no', True, True, ['Hei, jeg er ny her']] and KA.get('tall') == ['2', ['lags', 'lags1', 'lines1', 'lines7', 'reports7'], True, True, True]),
+              'fiskarlag 2 kanalen: one who joins reads the lines from when she joined and nothing written before, and cannot report those; the admin\'s hiding marks the reports as seen, and the numbers of the channels are counts only, for the admin', KA.get('late'), KA.get('tall'))
         # the pub's chat (Puben 2, 20261203100000_pub_chat.sql; Jonas 03.12.2026 «Fritekst nå»): an account with a name writes and the
         # others in the room read it with her name; a guest reads and cannot write; one without a name cannot; the filter refuses a word on
         # the list (also in leetspeak and stretched), a link, an e-mail, a phone number (not money), a handle and an app to talk elsewhere,

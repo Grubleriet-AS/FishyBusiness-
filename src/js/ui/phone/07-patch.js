@@ -1,5 +1,9 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['lagkanal-071226', '07.12.2026', 'Lagets kanal', 'The club’s channel', [
+       ['Ny fane i Fiskarlag-appen: Kanal. Skriv til de andre i laget, eller send en ferdig linje med ett trykk. Bare medlemmene ser kanalen, og appen viser hvor mange linjer du ikke har lest.', 'A new tab in the Fiskarlag app: the channel. Write to the others in the club, or send a ready line with one tap. Only the members see the channel, and the app shows how many lines you have not read.'],
+       ['Formannen og styret kan skrive dagens beskjed, som står øverst i kanalen. Trykk ⚑ på en linje for å rapportere den eller blokkere den som skrev.', 'The chair and the board can write the day’s word, which stands at the top of the channel. Tap ⚑ on a line to report it or block the one who wrote it.'],
+       ['Båtene til laget ditt har en ring i lagets farge i kartet.', 'The boats of your club have a ring in the club’s colour on the chart.']]],
     ['utgiver-071226', '07.12.2026', 'Hvem som lager spillet', 'Who makes the game', [
        ['Det Store Blå utvikles nå av Industrispill AS. Kontaktadressen er ny, og du finner den under Innstillinger → Konto → Om spillet → Kontakt.', 'Det Store Blå is now developed by Industrispill AS. The contact address is new, and you find it under Settings → Account → About the game → Contact.']]],
     ['laguke-071226', '07.12.2026', 'Lagets uke og topplista for lag', 'The club’s week and the clubs’ leaderboard', [
