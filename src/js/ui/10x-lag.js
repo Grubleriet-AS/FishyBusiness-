@@ -178,7 +178,7 @@ const LAG2 = (() => {
       (r.by ? esc(peerName(r.by)) + ' ' + L('har invitert deg', 'has invited you') : L('Laget har invitert deg', 'The club has invited you')) + ' · ' + r.n + ' ' + L('medlemmer', 'members') + '</p><div class="fr-row"><span>' +
       btn('lgJoin', L('Bli med', 'Join'), 'p', ' data-id="' + (+r.id) + '" data-how="inv"') + btn('lgNo', L('Nei takk', 'No thanks'), 'alt', ' data-id="' + (+r.id) + '"') + '</span></div></div>');
     for (const r of (d.asked || [])) h.push('<div class="ph-card"><div class="fr-row"><b>' + dot(r.col) + esc(full(peerName(r.name))) + '</b><span>' + btn('lgNo', L('Angre søknaden', 'Withdraw'), 'alt', ' data-id="' + (+r.id) + '"') + '</span></div><p class="ph-note">' + L('Du har søkt om plass. Formannen eller styret svarer.', 'You have asked for a place. The chair or the board answers.') + '</p></div>');
-    if (G.other) h.push('<div class="ph-card lg-kv"><p class="ph-note">' + L('Et fiskarlag tegner avtaler med mottakene, også på hyse, sei og andre arter enn torsk, og medlemmene får et tillegg når laget fyller dem. Bli med i et lag under, eller stift ditt eget.', 'A fishing club signs agreements with the plants, on haddock, saithe and other species than cod too, and the members get a bonus when the club fills them. Join a club below, or found your own.') + '</p></div>');
+    if (otherOn()) h.push('<div class="ph-card lg-kv"><p class="ph-note">' + L('Et fiskarlag tegner avtaler med mottakene, også på hyse, sei og andre arter enn torsk, og medlemmene får et tillegg når laget fyller dem. Bli med i et lag under, eller stift ditt eget.', 'A fishing club signs agreements with the plants, on haddock, saithe and other species than cod too, and the members get a bonus when the club fills them. Join a club below, or found your own.') + '</p></div>');
     // found a lag: a name and a colour
     h.push('<div class="ph-card lg-make"><h4>' + L('Stift et lag', 'Found a club') + '</h4><p class="ph-note">' + L('Gi laget et navn og velg en farge. Det er gratis, og du blir formann. Laget gjelder hele kysten.', 'Give the club a name and choose a colour. It is free, and you become the chair. The club is for the whole coast.') + '</p>' +
       '<div class="lg-name"><span>Fiskarlaget</span><input id="lgName" aria-label="' + L('Lagets navn', 'The club’s name') + '" maxlength="24" autocomplete="off" spellcheck="false" placeholder="' + L('Navn', 'Name') + '" value="' + esc(G.draft.lgName) + '"></div><p class="ph-note lg-lbl">' + L('Lagets farge', 'The club’s colour') + '</p>' + swatches(G.col, 'lgCol') +
@@ -305,26 +305,32 @@ const LAG2 = (() => {
     if (b && b.status === 'port') add(portById(b.port));
     for (const x of (A.cur || [])) add(portById(x.port));
     for (const x of (A.ports || []).slice(0, 3)) add(portById(x.port));
-    if (typeof plantsNear === 'function' && b && b.pos) for (const x of plantsNear(b.pos, G.other ? 10 : 4)) add(x.pt);
-    if (G.other){ const ms = lagMonths(A.gh || 0); return out.filter(p => lagTilbud(p, A.w, ms).some(o => o.sp !== 'torsk')).slice(0, 8); }
+    if (typeof plantsNear === 'function' && b && b.pos) for (const x of plantsNear(b.pos, otherOn() ? 10 : 4)) add(x.pt);
+    if (otherOn()){ const ms = lagMonths(A.gh || 0); return out.filter(p => lagTilbud(p, A.w, ms).some(o => o.sp !== 'torsk' || !n62(p))).slice(0, 8); }
     return out.slice(0, 8);
   }
   // ---------- FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species ----------
   // The card «Torskekvoten er full» in the Kvote app (ui/phone/04-kvote.js) has a button that opens «Avtaler» with the cod set
-  // aside: the lag's agreements on other species first, and the plants that offer other species. Nothing new is counted and no quota
-  // is made: the rule is the game's own (codLimitNow and quotaState, core/03-simulation.js), read and never written.
+  // aside: the lag's agreements on other species first, and the plants that offer other species. No quota is made and nothing new
+  // is counted: the rule is the game's own, asked as the card asks it (codLimitNow and quotaState, core/03-simulation.js; the same
+  // «25 kg left» as the card's «landed»). It is the cod north of 62° N only: south of it the cod counts on other caps (the North Sea
+  // and the Skagerrak, core/03d-quota.js), so a plant there keeps its cod, and the other species' quotas are not marked (kontrollen
+  // 07.12.2026). The view lasts ten minutes, or until a tab is chosen, so it never hides the cod after the reason is gone.
   const codFull = () => { try { const lim = codLimitNow(S.t / 60), q = quotaState(); return isFinite(lim) && lim > 0 && lim - (q.torsk || 0) <= 25; } catch (e){ return false; } };
+  const n62 = p => { try { return LL(p.p).lat >= 62; } catch (e){ return true; } };
+  const otherOn = () => { if (G.other && Date.now() - (G.otherAt || 0) > 600000) G.other = false; return !!G.other; };
+  const noCod = p => otherOn() && !G.aq && n62(p);   // (the cod set aside at this plant; a search shows everything)
   function kvBtn(){
     if (!cloudOn() || G.off || avOff()) return '';
-    return '<button class="ph-btn lg-kvb" data-pa="lgKv">' + (lag() ? L('Lagets avtaler på andre arter', 'The club’s agreements on other species') : L('Fiskarlagenes avtaler på andre arter', 'The clubs’ agreements on other species')) + '</button>';
+    return '<button class="ph-btn lg-kvb" data-pa="lgKv">' + (lag() ? L('Lagets avtaler på andre arter', 'The club’s agreements on other species') : G.d ? L('Fiskarlagenes avtaler på andre arter', 'The clubs’ agreements on other species') : L('Fiskarlagets avtaler på andre arter', 'The club’s agreements on other species')) + '</button>';
   }
   function offerCard(p, A){
-    const r = rank(), can = r >= 1 && A.open && A.left > 0, full = codFull(), offers = lagTilbud(p, A.w, lagMonths(A.gh || 0)).filter(o => !(G.other && o.sp === 'torsk')), b = S.boat, nm = b && b.pos ? dist(b.pos, p.p) / NM : null, h = [];
+    const r = rank(), can = r >= 1 && A.open && A.left > 0, full = codFull(), offers = lagTilbud(p, A.w, lagMonths(A.gh || 0)).filter(o => !(o.sp === 'torsk' && noCod(p))), b = S.boat, nm = b && b.pos ? dist(b.pos, p.p) / NM : null, h = [];
     h.push('<div class="ph-card lg-offer"><div class="fr-row"><b>' + esc(p.name) + '</b><small>' + (nm != null ? (nm < 0.3 ? L('du ligger her', 'you lie here') : fmt(nm, nm < 10 ? 1 : 0) + ' nm ' + L('unna', 'away')) : '') + (typeof landsdel === 'function' && typeof LANDSDEL !== 'undefined' && LANDSDEL[landsdel(p.p)] ? ' · ' + L(...LANDSDEL[landsdel(p.p)]) : '') + '</small></div>');
     if (!offers.length) h.push('<p class="ph-note">' + L('Mottaket har ingen tilbud denne uka.', 'The plant has no offers this week.') + '</p>');
     for (const o of offers){
       const have = (A.cur || []).find(x => x.port === p.id && x.sp === o.sp);
-      h.push('<p class="ph-note lg-sp"><b>' + esc(spNm(o.sp)) + '</b>' + (have ? ' · <span class="fr-chip">' + L('Tegnet: ', 'Signed: ') + tonn(have.kg) + '</span>' : '') + (full && o.sp === 'torsk' ? ' · <small class="lg-kvf">' + L('torskekvoten din er full', 'your cod quota is full') + '</small>' : '') + '</p>');
+      h.push('<p class="ph-note lg-sp"><b>' + esc(spNm(o.sp)) + '</b>' + (have ? ' · <span class="fr-chip">' + L('Tegnet: ', 'Signed: ') + tonn(have.kg) + '</span>' : '') + (full && o.sp === 'torsk' && n62(p) ? ' · <small class="lg-kvf">' + L('torskekvoten din er full', 'your cod quota is full') + '</small>' : '') + '</p>');
       if (!have) h.push('<div class="lg-sizes">' + o.sizes.map(z => { const key = p.id + '|' + o.sp + '|' + z.size, w = (A.wishes || []).find(x => x.port === p.id && x.sp === o.sp && x.size === z.size), arm = G.arm === 'sign' + key && Date.now() - G.armAt <= ARM_MS;
         const lbl = '<b>' + tonn(z.kg) + '</b><small>+' + z.pct + ' %' + (w ? ' · ' + w.n + ' ' + (w.n === 1 ? L('ønske', 'wish') : L('ønsker', 'wishes')) : '') + '</small>';
         return can ? '<button class="ph-btn lg-size act' + (arm ? ' red' : '') + '" data-pa="lgSign" data-port="' + esc(p.id) + '" data-sp="' + esc(o.sp) + '" data-z="' + z.size + '">' + (arm ? L('Trykk igjen: står uka ut', 'Tap again: stands the week out') : lbl) + '</button>'
@@ -416,7 +422,7 @@ const LAG2 = (() => {
         : L('Avtalen ble ikke fylt: ', 'The agreement was not filled: ') + tonn(x.got || 0) + ' ' + L('av', 'of') + ' ' + tonn(x.kg) + L('. Ingenting er tapt.', '. Nothing is lost.')) + '</p></div>');
     h.push('<div class="ph-card lg-week"><h4>' + L('Ukas avtaler', 'This week’s agreements') + '</h4><p class="ph-note">' + leftTxt(A) + '</p><p class="ph-note">' +
       L('Laget tegner inntil tre avtaler i uka. En avtale er fylt når kiloene er levert og minst tre medlemmer har levert sin del. Da får hver et tillegg på kiloene sine som fylte avtalen. Fra 60 % gis halvt tillegg.', 'The club signs up to three agreements a week. An agreement is filled when the kilos are landed and at least three members have landed their share. Then each gets a bonus on her kilos that filled it. From 60 % half the bonus is given.') + '</p></div>');
-    const other = !!G.other, cur = other ? (A.cur || []).filter(x => x.sp !== 'torsk') : (A.cur || []), cod = other ? (A.cur || []).length - cur.length : 0;
+    const other = otherOn(), codAt = x => x.sp === 'torsk' && n62(portById(x.port) || {p:null}), cur = other ? (A.cur || []).filter(x => !codAt(x)) : (A.cur || []), cod = other ? (A.cur || []).length - cur.length : 0;
     if (other) h.unshift('<div class="ph-card lg-kv"><h4>' + L('Avtaler på andre arter enn torsk', 'Agreements on other species than cod') + '</h4><p class="ph-note">' +
       (codFull() ? L('Torskekvoten din er full. ', 'Your cod quota is full. ') : '') + L('Det du leverer av arten til mottaket i en avtale, gir tillegg når laget fyller den.', 'What you land of the species at the plant of an agreement gives a bonus when the club fills it.') +
       (cod ? ' ' + L('Laget har også ', 'The club also has ') + cod + (cod === 1 ? L(' avtale på torsk.', ' agreement on cod.') : L(' avtaler på torsk.', ' agreements on cod.')) : '') + '</p><div class="ph-btncol">' + btn('lgKvAll', L('Vis alle avtaler og tilbud', 'Show all agreements and offers'), 'alt') + '</div></div>');
@@ -628,7 +634,7 @@ const LAG2 = (() => {
     if (a === 'lgCUnblock'){ cloudRpc('pub_block', {who:d.who, on_:false}).then(() => { CH.lines = []; CH.after = 0; CH.notice = null; CH.got = false; chBlocks(); chFetch(); }).catch(() => toast(L(...CH_WHY.no))); return false; }
     if (a === 'lgLtW'){ G.lt.w = +d.w === -1 ? -1 : 0; ltFetch(false); return true; }
     if (a === 'lgLtR'){ G.lt.reg = typeof LANDSDEL !== 'undefined' && LANDSDEL[d.r] ? d.r : ''; ltFetch(false); return true; }
-    if (a === 'lgKv'){ G.other = true; G.aq = ''; G.draft.lgAQ = ''; G.tab = 'avt'; G.sel = null; ev('lag2_kv', {lag:lag() ? 1 : 0}); PHONE.show(true); PHONE.open('lag'); avFetch(false); return false; }
+    if (a === 'lgKv'){ G.other = true; G.otherAt = Date.now(); G.aq = ''; G.draft.lgAQ = ''; G.tab = 'avt'; G.sel = null; ev('lag2_kv', {lag:lag() ? 1 : 0}); PHONE.show(true); PHONE.open('lag'); avFetch(false); return false; }
     if (a === 'lgKvAll'){ G.other = false; return true; }
     if (a === 'lgAFind'){ blurField(); G.aq = clean(G.draft.lgAQ).slice(0, 24); return true; }
     if (a === 'lgSign'){ if (!arm('sign' + d.port + '|' + d.sp + '|' + d.z)) return true; sign(d.port, d.sp, +d.z); return false; }
