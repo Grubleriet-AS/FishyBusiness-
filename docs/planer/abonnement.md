@@ -1,6 +1,6 @@
 # Abonnement: Rederikontoret (plan 06.12.2026)
 
-Status: **plan, ingenting bygd. Venter på valgene V1–V5 og «kjør på».**
+Status: **plan, ingenting bygd. Venter på valgene V1–V6 og «kjør på».** Jonas 07.12.2026 heller mot V1 D (Kystrapporten).
 
 ## Hva Jonas ba om
 
@@ -95,6 +95,56 @@ Ett månedsabonnement. Medlemmet får rederiets kontor: oversikten, verktøyene 
 - **Dypere automatikk i Driftsplanen.** Mest ønsket og mest ustabilt (28 feilrapporter). Den må virke for alle før noe rundt den selges, og mer automatikk mens man er borte, er framdrift for penger. Vurderes etter AB5.
 - **Chat og rederi med venner.** Sosialt skal være additivt og åpent; et rederi der bare betalende kan være med, deler vennegjenger.
 
+## Ny retning: Kystrapporten (Jonas 07.12.2026)
+
+Jonas 07.12.2026: «jeg tenker fortsatt at det kan være en god ide å lage et abonnement, men da kanskje med fangstdata, rapporter samt andre ting som gjør det lettere å finne fisk eller sånne ting. Kanskje noe som skaper synergi-effekter med de andre betalte boosterne vi har i spillet i dag, fordi det kan stimulere til mersalg».
+
+Dette er V1 D under. Det er ikke lenger et abonnement uten spillfordel: medlemmet kjøper kunnskap. Tanken som bærer det: **boosterne selger timer, abonnementet sier hvor og når timene er verdt mest.** Da øker hver booster i verdi i stedet for å bli erstattet.
+
+### Hva spillet alt har, og hvor abonnementet legger seg
+
+- **Lokalt, for spillkroner:** ekkoloddet (1 nm), CHIRP (1,5 nm, 13 900 kr) og sonaren (3 nm, 150 000 kr) tegner varmekartet rundt båten (`HEAT.tiers`, `docs/systemer/baater.md`). Fiskeguiden har artene og sesongene, puben gir et rykte en sjelden gang, og «Vær» har varselet (`hsAtFc`).
+- **Abonnementet er det regionale laget:** hvor langs kysten det lønner seg å dra, og når. Det erstatter ikke utstyret: rapporten sier hvilket felt, ekkoloddet sier hvor på feltet. Utstyret for spillkroner beholder verdien sin.
+
+### Innholdet, og hva hver del selger
+
+| Del | Hva medlemmet får | Synergien |
+|---|---|---|
+| **Kystrapporten** | Hver spilldag: de beste feltene per art i regionen og langs kysten, i kg per time, fra det flåten faktisk leverte det siste døgnet (`landings`) og fiskerimodellen (`density`, bestanden) | Gode felt ligger ofte langt unna: **hopp og trim** |
+| **Haill-rådet** | På feltet: «her og nå gir en haill rundt 41 000 kr ekstra de neste 24 timene», regnet av fisken, været og båten | **Haill** kjøpt i rett øyeblikk; færre «aktivert, men ingen fisk» (#268, #60) |
+| **Værvinduet** | Når sjøen holder båten ved kai de neste to døgnene, sett mot boosterne som går | **Alle tidsboosterne**: ingen starter 72 timer rett før en storm (#550, #305) |
+| **Prisvarselet** | Hvilket mottak som betaler best for det som ligger i rommet nå, med avstand og tid | Lengre leveringsturer: **hopp og trim** |
+| **Fangstdagboka** | Egne tall per felt, redskap og tur, med hva hver booster ga («haillen ga 412 kg ekstra», «trimmen sparte 3 t 10 min») | Kvitteringen som gjør neste kjøp lett |
+| **Synlig** | Vimpel og merke, som før | – |
+
+- **Ærlig vare:** rapporten bygger på ekte leveringer og samme modell som fangsten. Mange medlemmer på samme felt fisker det ned (bestanden er spillernes avvik, `STK`), så rådet er ferskvare og balanserer seg selv.
+- **Aldri hvem:** bare felt og tall, ingen båter og ingen spillere. Haill-bruk synes aldri; tallene i rapporten regnes uten haill.
+- **Alt kan fortsatt nås uten å betale:** den som leser Fiskeguiden, følger flåten på AIS og bruker ekkoloddet, finner de samme feltene. Medlemmet sparer letingen.
+- **Fortsatt ingen forbruksvarer og ingen rabatt** i abonnementet. Synergien er at boosterne blir mer verdt, ikke billigere.
+
+### Det som må avgjøres på nytt
+
+- **Merket på topplista (V6).** Regelen fra 18.11.2026 sier at abonnementsstatus synes, og at bare kjøpte spillfordeler aldri synes. Med Kystrapporten er abonnementet en spillfordel. A (anbefalt): merket synes som planlagt; det er et medlemskap, ikke en booster, og fordelen er kunnskap alle kan skaffe seg. B: merket skjules.
+- **V4 får en ny side.** Timer som står stille når båten ligger værfast, er den sterkeste synergien som finnes («værgaranti»: medlemmets boostere brenner aldri i uvær). Det taler for V4 B. Mot: den som betalte 499 kr for en pakke, må da betale mer for å få det han trodde han kjøpte. Værvinduet over gir medlemmet varselet uansett valg.
+- **V3 prisen.** Med spillfordel tåler abonnementet 79 kr (det en luksushaill koster) bedre enn 59 kr.
+
+### Usikkert ved denne retningen
+
+- **Kan ta fra hoppet.** Bedre kunnskap kan også gi kortere turer. Jeg tror det motsatte, men det er ikke målt; AB5 måler det.
+- **Serverlasten.** Rapporten må regnes én gang i timen til en liten tabell (som `top_cache`), aldri per spiller: databasen hadde tidsavbrudd 5.–6. desember.
+- **Haill-rådets tall** må stemme godt nok med det spilleren faktisk får, ellers blir det en klage. Det trenger en test mot simuleringen før det vises.
+- **Ingen har bedt om abonnement,** men én spiller foreslo selv å selge «ekkolodd rapport» for et valgt område (#58), og 17 ber om oversikt og statistikk.
+
+### Fasene med denne retningen
+
+AB1 og AB2 (serveren, klienten og vilkårene) er som under. Så:
+
+- **AB3 Fangstdagboka med booster-kvitteringen.** Mest på klienten, ingen ny serverlast. Viser verdien av boosterne fra første dag.
+- **AB4 Kystrapporten og prisvarselet.** En tabell regnet hver time på serveren, lest av medlemmene. Stikkprøver sør, midt og nord.
+- **AB5 Haill-rådet og værvinduet.** Kjernen regner; enhetstester mot simuleringen.
+- **AB6 Målingen** (som AB5 under): medlemmenes enkeltkjøp før og etter, mot kontrollgruppa. Her avgjøres om synergien er ekte.
+- Vimpelen, medlemskatalogen i Malerverkstedet og støttespillersiden tas etterpå, om de tas.
+
 ## Fasene
 
 Hver fase er én økt. Alt i AB1–AB3 er `hoy` og blir PR-er Jonas fletter.
@@ -133,6 +183,8 @@ Hver fase er én økt. Alt i AB1–AB3 er `hoy` og blir PR-er Jonas fletter.
 - **A (anbefalt): Rederikontoret som over,** uten forbruksvarer og uten rabatt. Det eneste som sikkert ikke tar fra dagens salg.
 - B: A pluss en månedlig tildeling (for eksempel to haill og én «Ferdig nå»). Lettere å selge, men de 34 som står for 78 %, får da billigere det de i dag betaler full pris for.
 - C: A pluss 10–15 % medlemsrabatt på enkeltkjøp. Samme tap, og det skalerer med de største kjøperne.
+
+- **D (anbefalt fra 07.12.2026): Kystrapporten** (se «Ny retning»): kunnskap om hvor og når, som gjør boosterne mer verdt. Ingen forbruksvarer og ingen rabatt. Selger trolig bedre enn A, fordi det som selger i dag er framdrift, ikke utseende; til gjengjeld er det en spillfordel, og virkningen på hoppet er ikke målt.
 
 **V2 Formen.**
 - **A (anbefalt): løpende, måned for måned,** med oppsigelse i ett trykk som virker ut perioden. Det er dette som gir fast inntekt.
@@ -180,3 +232,4 @@ Hver fase er én økt. Alt i AB1–AB3 er `hoy` og blir PR-er Jonas fletter.
 ## Status
 
 - 06.12.2026: planen skrevet. Ingenting bygd.
+- 07.12.2026: ny retning fra Jonas (Kystrapporten, V1 D). Ingenting bygd.
