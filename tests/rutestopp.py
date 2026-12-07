@@ -25,7 +25,8 @@ async def main():
           // 1. under way to the first of three: «Stopp» keeps all three as the draft
           put(); S.draft = [wp(line[1]), wp(line[2]), wp(line[3])]; S.draftSpeed = 6; go(); R.started = [b.status, S.plan && S.plan.wps.length, S.draft.length];
           for (let i = 0; i < 2; i++) step(); R.under = b.status; const log0 = S.log.length;
-          act('stop'); for (let i = 0; i < 6 && b.status === 'sailing'; i++) step();
+          act('stop'); R.easing = !!(S.plan && S.plan.halt); if (R.easing){ routePause(); R.pause = [S.draft.length, b.status]; }   // (⏸ while she eases off leaves the rest where it is)
+          for (let i = 0; i < 6 && b.status === 'sailing'; i++) step();
           R.stop = {st:b.status, plan:!!S.plan, n:S.draft.length, same:same(S.draft, [line[1], line[2], line[3]]), said:S.log.slice(log0).some(e => /Resten av ruta/.test(e.no || ''))};
           // a place more at the end, and off again: the plan is the draft with the new place
           S.draft.push(wp(line[4])); go(); R.again = [b.status, S.plan && S.plan.wps.length, S.plan && same(S.plan.wps.slice(-1), [line[4]]), S.draft.length];
@@ -37,6 +38,10 @@ async def main():
           put(); S.plan = {wps:[wp(line[1]), wp(line[2])], idx:0, speed:6, returning:true, unsafe:[]}; b.status = 'sailing'; b.v = 5; act('stop'); for (let i = 0; i < 6 && b.status === 'sailing'; i++) step(); R.back = S.draft.length;
           // 4. a draft already there is never written over
           put(); S.draft = [wp(line[4])]; S.plan = {wps:[wp(line[1]), wp(line[2])], idx:0, speed:6, returning:false, unsafe:[]}; b.status = 'sailing'; b.v = 5; act('stop'); R.own = [S.draft.length, same(S.draft, [line[4]])];
+          // 5. a place with fishing hours 40 m ahead, nearer than she needs to stop: it is kept, not counted as passed
+          put(); { const u = {x:(line[1].x - line[0].x) / 0.8, y:(line[1].y - line[0].y) / 0.8}, near = {x:line[0].x + u.x * 0.04, y:line[0].y + u.y * 0.04};
+            S.plan = {wps:[wp(near, 2), wp(line[2])], idx:0, speed:6, full:false, returning:false, unsafe:[]}; b.status = 'sailing'; b.v = 6; b.heading = Math.atan2(u.x, -u.y);
+            act('stop'); R.near = [S.draft.length, S.draft[0] && S.draft[0].fish]; }
           S.plan = null; S.draft = []; b.status = 'idle'; return R; }""")
         if r.get('err'): print('FEIL', r)
         else:
@@ -46,6 +51,8 @@ async def main():
             print(ok(r['fish']['st'] == 'idle' and not r['fish']['plan'] and r['fish']['n'] == 2 and r['fish']['same']), '«Stopp fisket» at the first place: the two still ahead are the draft', r['fish'])
             print(ok(r['ops'] == 0 and r['back'] == 0), 'the plan\'s own trip and a way back leave no draft', [r['ops'], r['back']])
             print(ok(r['own'] == [1, True]), 'a draft already there is not written over', r['own'])
+            print(ok(not r['easing'] or r['pause'] == [3, 'idle']), 'pause while she eases off after «Stopp» leaves the rest in the draft', [r['easing'], r.get('pause')])
+            print(ok(r['near'] == [2, 2]), 'a place with fishing hours nearer than she needs to stop is kept in the draft', r['near'])
         print(json.dumps(errs))
         await b.close()
 asyncio.run(main())

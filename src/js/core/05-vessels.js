@@ -970,7 +970,8 @@ function sailReplan(pl, b, gp){
 function iceWhy(p, tried){ const w = seaIceWords(p); return tried ? [w.no + ' Autonav fant ingen vei rundt. Båten ligger stille. Legg en ny rute.', w.en + ' Autonav found no way round. The boat lies still. Set a new route.'] : [w.no + ' Båten ligger stille. Legg en ny rute.', w.en + ' The boat lies still. Set a new route.']; }
 // the boat stops where she is, and what is left of the route goes back to the draft (as «pause» does, ui/03b-route.js routePause)
 function sailStop(pl, b, why){
-  S.draft = pl.wps.slice(pl.idx).map(w => ({...w})); S.draftSpeed = pl.speed || S.draftSpeed; if (pl.full != null) S.draftFull = !!pl.full; if (typeof draftForget === 'function') draftForget();
+  // (a stop while she eases off after «Stopp», pl.halt: the rest of her route is in the draft already, ui/08-actions.js routeKeep)
+  if (!pl.halt){ S.draft = pl.wps.slice(pl.idx).map(w => ({...w})); S.draftSpeed = pl.speed || S.draftSpeed; if (pl.full != null) S.draftFull = !!pl.full; if (typeof draftForget === 'function') draftForget(); }
   S.plan = null; b.status = 'idle'; b.v = 0;
   log(why[0], why[1], 'nav'); if (typeof toast === 'function') toast(S.lang === 'en' ? why[1] : why[0]);
 }

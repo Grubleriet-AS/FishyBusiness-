@@ -221,7 +221,7 @@ const HOME_MOVE = {kr:15000};
 const homeMoves = () => S.moved === true ? 1 : +S.moved || 0;
 const homeMoveKr = () => homeMoves() > 0 ? HOME_MOVE.kr : 0;
 // why not: 'same' (the place she is based at) or 'money'; null when the move can be made. The words are the page's (ui/08c-start.js)
-function homeMoveWhy(pid){ if (pid && pid === (S.home || HOME0)) return 'same'; return homeMoveKr() > spendable() ? 'money' : null; }
+function homeMoveWhy(pid){ if (pid && pid === (S.home || HOME0)) return 'same'; const k = homeMoveKr(); return k > 0 && k > spendable() ? 'money' : null; }   // (the free one is free also under zero, the independent check 07.12.2026)
 // (the home is set by the picker, chooseStart; this pays for the move and counts it, and gives what it cost)
 function homeMoved(to){ const k = homeMoveKr(); if (k) book('land', -k, 'Flyttelass til ' + to, 'Moving to ' + to); S.moved = homeMoves() + 1; return k; }
 const NAUST_UP = [

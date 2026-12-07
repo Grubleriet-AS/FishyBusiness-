@@ -29,11 +29,12 @@ function jobsHold(){
 // and «Kast loss» takes her on. Not the plan's trips, a way back or to shelter, a planned departure, the man overboard or the first trip.
 function routeRest(skip){
   const pl = S.plan; if (!pl || pl.ops || pl.returning || pl.mob || pl.halt || pl.depAt || S.draft.length || tutOn()) return null;
-  const rest = pl.wps.slice(pl.idx + (skip || 0)).map(w => ({...w})); return rest.length ? {wps:rest, speed:pl.speed, full:!!pl.full} : null;
+  // (skip: the plain points the easing off passes; a place with fishing hours, a gear act or a harbour is kept though it is that near)
+  const rest = pl.wps.slice(pl.idx).filter((w, i) => i >= (skip || 0) || w.fish > 0 || w.act || w.port).map(w => ({...w})); return rest.length ? {wps:rest, speed:pl.speed, full:!!pl.full} : null;
 }
 function routeKeep(rest){
   if (!rest || S.draft.length) return;
-  S.draft = rest.wps; if (rest.speed) S.draftSpeed = rest.speed; S.draftFull = rest.full; S.draftDep = null;
+  S.draft = rest.wps; if (rest.speed) S.draftSpeed = rest.speed; S.draftFull = rest.full; S.draftDep = null; if (typeof draftForget === 'function') draftForget();
   log('Resten av ruta ligger i kartet. Legg til eller endre punkter, og kast loss igjen når du vil.', 'The rest of the route lies on the chart. Add or change points, and cast off again when you like.');
   if (typeof routeChanged === 'function') routeChanged();
 }

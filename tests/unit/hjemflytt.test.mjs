@@ -4,6 +4,7 @@
 export default function (t){
   const K = t.K; K.set('S', K.newState()); const S = K.get('S'), {homeMoveKr, homeMoveWhy, homeMoved, HOME_MOVE} = K;
   S.lang = 'no'; S.cash = 100000; S.home = 'senjahopen'; S.moved = undefined;
+  S.cash = -500; t.eq(homeMoveWhy('husoy'), null, 'den gratis flyttingen går også når kassa står under null'); S.cash = 100000;
   t.eq([homeMoveKr(), homeMoveWhy('husoy')], [0, null], 'første flytting er gratis');
   t.eq(homeMoveWhy('senjahopen'), 'same', 'stedet du holder til på, er ingen flytting');
   let c0 = S.cash; const k1 = homeMoved('Husøy');
