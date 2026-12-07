@@ -224,12 +224,12 @@ Rekkefølgen er den fasene trenger dem i. Hemmeligheter (nøkler, passord) skriv
    - nytt endepunkt `https://<testprosjektet>.supabase.co/functions/v1/stripe-webhook` med hendelsene `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_failed` og `charge.refunded`
    - legg `whsec_…` og `sk_test_…` inn i testprosjektet: Edge Functions → Secrets, `STRIPE_WEBHOOK_SECRET` og `STRIPE_SECRET_KEY`
 5. **Stripe-kontoen i produksjon** (før L2).
-   - [Settings → Business](https://dashboard.stripe.com/settings/account): Johansen Havbruksdrift, org.nr. 935 600 820, adressen og nettstedet `https://detstorebla.no`.
+   - [Settings → Business](https://dashboard.stripe.com/settings/account): Industrispill AS, org.nr. 938 952 353 (fra 07.12.2026; før det enkeltpersonforetaket), adressen og nettstedet `https://detstorebla.no`.
    - [Settings → Payouts](https://dashboard.stripe.com/settings/payouts): kontoen utbetalingene går til, helst en egen konto for spillet (`lansering.md` A2).
    - [Settings → Customer emails](https://dashboard.stripe.com/settings/emails): slå på «Successful payments», så kjøperen får kvittering.
    - Databehandleravtalen: Stripes DPA er en del av avtalen ([stripe.com/legal/dpa](https://stripe.com/legal/dpa)); sjekk at den gjelder kontoen.
 6. **MVA** (før L2, med regnskapsfører).
-   - Sjekk om foretaket alt er MVA-registrert: [Enhetsregisteret, 935 600 820](https://virksomhet.brreg.no/oppslag/enheter/935600820).
+   - Sjekk om foretaket alt er MVA-registrert: [Enhetsregisteret, 938 952 353](https://virksomhet.brreg.no/nb/oppslag/enheter/938952353).
    - Er det ikke det, gjelder grensen på 50 000 kr på tolv måneder for alt MVA-pliktig salg til sammen ([Skatteetaten: registrering i Merverdiavgiftsregisteret](https://www.skatteetaten.no/bedrift-og-organisasjon/avgifter/mva/registrering/)).
    - Registreringen og næringskoden (punkt 8) gjøres i samme Samordnet registermelding i Altinn ([altinn.no](https://www.altinn.no/), søk «Samordnet registermelding»).
 7. **Non-Union OSS for EU-moms** (før L2, før salg til forbrukere i EU). Et foretak uten etablering i EU registrerer seg i ett EU-land det velger, og leverer én kvartalsvis oppgave for alle EU-landene ([EU: One Stop Shop](https://vat-one-stop-shop.ec.europa.eu/), [Your Europe](https://europa.eu/youreurope/business/taxation/vat/vat-digital-services-moss-scheme/index_en.htm), [Skatteetatens melding om EU-reglene](https://www.skatteetaten.no/nn/rettskilder/type/skattedirektoratets-meldinger/merverdiavgift-og-elektronisk-handel--nye-regler-i-eu-om-registrering-for-merverdiavgift-ved-omsetning-av-visse-elektroniske-tjenester-til-private/)). Sjekk med regnskapsfører hvilket land, og om terskelen på 10 000 euro gjelder for et foretak utenfor EU (den gjør trolig ikke det). Legg registreringene inn i [Stripe Tax → Registrations](https://dashboard.stripe.com/tax/registrations): Norge når foretaket er MVA-registrert, og OSS-landet. Si fra, så slår L2 på `STRIPE_TAX=1`.
@@ -253,7 +253,7 @@ Rekkefølgen er den fasene trenger dem i. Hemmeligheter (nøkler, passord) skriv
     - [WorkOS](https://dashboard.workos.com/)
     - Webhuset
     - e-posten
-14. **Kjør `setup.sh` på serveren** etter L1a, og **en gang til etter L1e** (11.11.2026: Caddyfile sender nå `frame-ancestors 'none'` for hele siden; til da virker resten av CSP-en, som ligger i siden, men spillet kan vises i en annens ramme). Logg inn med SSH fra iMacen og kjør `curl -fsSL https://raw.githubusercontent.com/average01101010/FishyBusiness-/ccr-5e1ba2f4-pusvyd/tools/server/setup.sh | bash -s detstorebla.no` som root. Den beholder deploy-nøkkelen.
+14. **Kjør `setup.sh` på serveren** etter L1a, og **en gang til etter L1e** (11.11.2026: Caddyfile sender nå `frame-ancestors 'none'` for hele siden; til da virker resten av CSP-en, som ligger i siden, men spillet kan vises i en annens ramme). Logg inn med SSH fra iMacen og kjør `curl -fsSL https://raw.githubusercontent.com/Grubleriet-AS/FishyBusiness-/ccr-5e1ba2f4-pusvyd/tools/server/setup.sh | bash -s detstorebla.no` som root. Den beholder deploy-nøkkelen.
 15. **Slipp-PR-ene** (V1 A): i GitHub-appen → repoet → Pull requests → «Slipp <dato>» → Merge. Det trengs bare for slipp som rører ekte penger eller `src/legal/`, eller alle slipp etter V2 B.
 16. **Spilltesten i L3** på nettbrettet, på testadressen, og karakterene.
 

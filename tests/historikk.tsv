@@ -7748,6 +7748,9 @@
 2026-12-07 10:53	ccr-c34167f7-n3rigm	4411e25+	lag2test	OK	20	lite	alene	
 2026-12-07 10:53	ccr-c34167f7-n3rigm	4411e25+	lag2test	OK	20	lite	alene	
 2026-12-07 10:54	ccr-c34167f7-n3rigm	4411e25+	lag2test	OK	20	lite	alene	
+2026-12-07 11:40	ccr-4dae0b8f-9ww5wu	3d08f64+	admintest	OK	18	lite	samtidig	
+2026-12-07 11:41	ccr-4dae0b8f-9ww5wu	3d08f64+	cloudtest	OK	35	lite	samtidig	
+2026-12-07 11:43	ccr-4dae0b8f-9ww5wu	3d08f64+	kjoptest	OK	130	lite	samtidig	
 2026-12-07 11:35	ccr-c34167f7-n3rigm	50faeec+	lag2avt	FEIL	17	lite	alene	FEIL the boat lies at a fish plant, and another plant is far away {'here': 'Finnsnes', 'hereId': 'finnsnes', 'far': 'Lindesnes', 'farId': 'mVA2', 'mottak': Fals
 2026-12-07 11:35	ccr-c34167f7-n3rigm	50faeec+	lag2avt	FEIL	12	lite	alene	FEIL the plant's board opens under the plant: the lags by kilos, the first the supplier of the week, your own marked [[{'p_port': 'botnhamn'}], False]
 2026-12-07 11:36	ccr-c34167f7-n3rigm	50faeec+	lag2avt	OK	13	lite	samtidig	
@@ -7765,6 +7768,10 @@
 2026-12-07 12:14	ccr-c34167f7-n3rigm	be9616a+	admintest	OK	17	lite	samtidig	
 2026-12-07 12:15	ccr-c34167f7-n3rigm	be9616a+	docktest	OK	68	lite	samtidig	
 2026-12-07 12:16	ccr-c34167f7-n3rigm	be9616a+	telefonflate	OK	94	lite	samtidig	
+2026-12-07 13:08	ccr-4dae0b8f-9ww5wu	e24ca8a	admintest	OK	21	lite	samtidig	
+2026-12-07 13:08	ccr-4dae0b8f-9ww5wu	e24ca8a	cloudtest	OK	38	lite	samtidig	
+2026-12-07 13:10	ccr-4dae0b8f-9ww5wu	e24ca8a	kjoptest	OK	133	lite	samtidig	
+2026-12-07 13:10	ccr-4dae0b8f-9ww5wu	e24ca8a	docktest	OK	70	lite	samtidig	
 2026-12-07 12:17	ccr-c34167f7-n3rigm	3a9f7d7	lag2avt	OK	20	lite	samtidig	
 2026-12-07 12:17	ccr-c34167f7-n3rigm	3a9f7d7	lag2test	OK	22	lite	samtidig	
 2026-12-07 12:32	ccr-c34167f7-n3rigm	f22526a+	lag2uke	OK	18	lite	alene	
