@@ -198,7 +198,7 @@ async def one(p, name, vw, vh):
     for i in range(10):
         f = await J("(id) => { const m = S.lop.run.tasks.find(x => x.id === id), f = m.fish[m.meas.length], sv = document.querySelector('#turMeas svg'); if (!f || !sv) return null; const q = sv.getBoundingClientRect(); return {x:q.left + (Math.round(f.cm) - f.c0 + 0.0) * 15 / 360 * q.width, y:q.top + q.height * 0.7}; }", s['id'])
         if not f: break
-        await tap_xy(f['x'], f['y']); await tap('#turMeas [data-x="ok"]'); await pg.wait_for_timeout(1300)
+        await tap_xy(f['x'], f['y']); await tap('#turMeas [data-x="ok"]'); await pg.wait_for_timeout(1600)   # (1600: the word about the last fish stands 1100 ms before the summary, 07.12.2026)
     await tap('#turMeas [data-x="send"]'); await pg.wait_for_timeout(400)
     r = await J(RUN); st = [x for x in r['tasks'] if x[0] == s['id']]
     check(st and st[0][4] == 'done' and st[0][6] < 0, name + ': 4b. målebrettet fylt ut med berøring og sendt: oppgaven gjort, tid trukket fra', st)
