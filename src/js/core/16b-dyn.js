@@ -806,7 +806,7 @@ function dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz){
   // water she swung from side to side. Of the nine boats that can lie there six stood in the gap for 4 to 15 game minutes, one struck
   // a mark, and they came out only when the last way out («stuck», «held», «tight») took them. Where the line's first 400 m out pass
   // water narrower than NW across it and the hands have no stretch of their own, they take her through the narrow water and a length
-  // and a half past it: narrowOn gives how far along the line from k0 the last narrow water in its first `lim` metres lies, or -1 where there is none. The way
+  // and a half past it (and the turn's length the way out from the quay always has, turnL): narrowOn gives how far along the line from k0 the last narrow water in its first `lim` metres lies, or -1 where there is none. The way
   // in is the hands' already (R.in, the harbour's lines), and was sailed in 7 to 10 minutes without a knock before and after.)
   const NW = Math.max(8 * B, 36);   // (m of water across the line: the model's own narrow sound is eight beams, dynBankAt; 36 m for the smallest)
   const across = (X, Y, nx, nz) => { const O = dynObsNear(X, Y, NW + 60); let w = 0; for (const sg of [1, -1]){ let t = 0; for (let i = 0; i < 24 && t < NW; i++){ const r = dynWall(O, X + sg * nx * t, Y + sg * nz * t, NW); if (r < 0.5) break; t += Math.max(r, 0.5); } w += Math.min(t, NW); } return w; };
@@ -815,6 +815,7 @@ function dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz){
   const narrowOn = (k0, k1, lim) => { let s = 0, hit = -1;
     for (let i = k0; i < k1 && s < lim; i++){ const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 0.01) continue; const ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l, n = Math.max(1, Math.round(l / 6));
       for (let j = 0; j <= n; j++){ const t = l * j / n; if (s + t > lim) break; let w = NW; try { w = across(a[0] + ux * t, a[1] + uz * t, -uz, ux); } catch (e){ w = NW; }   // (a tile not in yet: not narrow)
+        if (w < B) return -1;   // (the line itself in or hard by something fast: not a gap to be taken through, left as it was)
         if (w < NW) hit = s + t; }
       s += l; }
     return hit; };
@@ -835,7 +836,7 @@ function dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz){
         // (a small boat on a line that is clear, or any boat on one no better way was found for: through the narrow water on it and a
         // length and a half on, narrowOn. At Flatanger the line is not clear by the check here and fixWay finds no other, so it stood
         // as it was, and the 15 m and 21 m boats too sailed it themselves till «tight» and «stuck» took them)
-        if (R.out == null){ const nr = narrowOn(iOut, k, look); if (nr >= 0){ R.out = along(iOut, 1, Math.min(look, nr + 1.5 * Lb), k, true); R.nw = Math.round(nr); } } } }
+        if (R.out == null){ const nr = narrowOn(iOut, k, look); if (nr >= 0){ R.out = along(iOut, 1, Math.min(look, nr + 1.5 * Lb), k, true); R.nw = Math.max(1, Math.round(nr)); } } } }
     // in: back along the line from the harbour point (not into the way out from the quay)
     const w = pl.wps[iEnd], e = wpAt[iEnd], i0 = R.out != null ? R.out : iOut;
     // (only where the harbour is within 1.5 km along the line: further off, the line is laid again 600 m from it, dynAuto, with the
@@ -992,7 +993,11 @@ function dynAuto(d, dtG){
     // out from the quay: astern on the line, turning over to the way out, and on along it to the harbour point and round on to the
     // route, at a knot and a half, then three (not the model's: the fenders and a hand on the quay do that, and she has neither
     // yet; the turn at the harbour point is often a hairpin, which the old follower pivoted through too)
-    const sScr = Math.max(T.back + T.turnL, T.sOut + T.turnL);
+    // (never past the next stop: the hands out from the quay do not stop for a stop that is no harbour, so where one lay inside their
+    // stretch, a place to jig or a route's end just outside the harbour, she was carried onto it and stood there under way for good,
+    // the route never ended. Older than 07.12.2026 for a way found among the piers and for a boat of 14 m and more; the narrow water
+    // gave it to every boat, and the independent check found it. Half a metre short of the stop the model has her and brings her up)
+    const sScr = Math.min(Math.max(T.back + T.turnL, T.sOut + T.turnL), Math.max(T.back + T.turnL, sStop - 0.5));
     // stuck against a quay, a pier or a breakwater on the way (13.11.2026, tests/allesteder.py: the 21 m coastal vessel at Skjervøy, Fredvang,
     // Uthaug, Roan and Nordmela knocked against the quay by the line for good, «Smell i kaia» every minute and no way on: the line passes
     // a corner closer than she turns): the same hands take her on along the line for three of her lengths (60 m at least), as they do
