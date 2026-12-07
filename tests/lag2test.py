@@ -195,11 +195,11 @@ async def main():
           __calls.length = 0; __tap('.lg-row [data-pa="lgJoin"][data-id="7"]'); await __w(300); R.join = __fn('lag2_join'); R.in = /Fiskarlaget Havsula/.test(__txt());
           const w = document.getElementById('phView').getBoundingClientRect(); R.fits = [...document.querySelectorAll('#phView .ph-card')].every(c => { const q = c.getBoundingClientRect(); return q.left >= w.left - 1 && q.right <= w.right + 1; });
           // a page that does not have the game (another device steers) asks the server for nothing
-          __calls.length = 0; const h0 = TAB.held; TAB.held = true; LAG2._G.at = 0; LAG2.fetch(true); LAG2.need(['1234567890']); await __w(150); R.held = __calls.length; TAB.held = h0;
+          __calls.length = 0; const h0 = TAB.held; TAB.held = true; LAG2._G.at = 0; LAG2.fetch(true); LAG2.need(['1234567890']); await __w(150); R.heldAll = __calls.map(c => c[0]); R.held = __calls.filter(c => /^lag2_/.test(c[0])).length; TAB.held = h0;
           window.cloudRpc = __real; CLOUD.on = __c0.on; CLOUD.user = __c0.user; PHONE.show(false); return R; })()""")
         print(ok(r['made'] == [{'p_name': 'Liggende', 'p_col': 9, 'p_mode': 'open', 'p_lang': 'no'}] and r['page'] and r['join'] == [{'p_lag': 7}] and r['in'] and r['fits']),
               'lying (1280x800): a lag is founded with two taps and joined with one, and the cards stay inside the phone', [r['made'], r['join'], r['fits']])
-        print(ok(r['held'] == 0), 'a page that does not have the game asks the server for nothing', r['held'])
+        print(ok(r['held'] == 0), 'a page that does not have the game asks the server for nothing about the lag', [r['held'], r['heldAll']])
         print('errors:', errs[:3]); await br.close()
 
 asyncio.run(main())

@@ -7740,3 +7740,11 @@
 2026-12-07 10:43	ccr-c34167f7-n3rigm	9d37aa8	hailtest	OK	7	lite	samtidig	
 2026-12-07 10:43	ccr-c34167f7-n3rigm	9d37aa8	friendtest	OK	8	lite	samtidig	
 2026-12-07 10:43	ccr-c34167f7-n3rigm	9d37aa8	profiltest	OK	44	lite	samtidig	
+2026-12-07 10:51	ccr-c34167f7-n3rigm	4411e25	lag2test	FEIL	22	lite	samtidig	FEIL a page that does not have the game asks the server for nothing 1
+2026-12-07 10:51	ccr-c34167f7-n3rigm	4411e25	docktest	OK	71	lite	samtidig	
+2026-12-07 10:52	ccr-c34167f7-n3rigm	4411e25	telefonflate	OK	101	lite	samtidig	
+2026-12-07 10:52	ccr-c34167f7-n3rigm	4411e25	trip2	OK	13	lite	samtidig	
+2026-12-07 10:52	ccr-c34167f7-n3rigm	4411e25	friendtest	OK	9	lite	samtidig	
+2026-12-07 10:53	ccr-c34167f7-n3rigm	4411e25+	lag2test	OK	20	lite	alene	
+2026-12-07 10:53	ccr-c34167f7-n3rigm	4411e25+	lag2test	OK	20	lite	alene	
+2026-12-07 10:54	ccr-c34167f7-n3rigm	4411e25+	lag2test	OK	20	lite	alene	
