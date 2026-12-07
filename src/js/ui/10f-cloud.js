@@ -1214,12 +1214,19 @@ async function guestRegister(signIn){
   toast(cloudL('Åpner registreringen …', 'Opening the registration …'));
   try {
     save(); await cloudSaveSoon(true);   // the guest's game up first, so it is on the account at once after
-    const code = await cloudRpc('guest_claim', {});
+    // (a time-out, a 5xx or no answer is the line or the server for a moment, klynge:30039b60: asked once more before the player is told)
+    let code;
+    for (let i = 0; ; i++){ try { code = await cloudRpc('guest_claim', {}); break; } catch (e){ if (i || !/ (timeout|408|429|5\d\d)$|fetch|network|load failed/i.test(String(e && e.message))) throw e; } }
     localStorage.setItem(GUEST_CODE, JSON.stringify({code, gid:CLOUD.user && CLOUD.user.id}));
     cloudEv('reg_go', {lands:S.landN || 0}); if (CLOUD.sid) await cloudFlush(true);
     if (signIn) CLOUD.ak.signIn(); else CLOUD.ak.signUp();
     setTimeout(() => { if (!document.hidden) toast(cloudL('Åpner ikke registreringen? Sjekk nettet, og at nettleseren ikke blokkerer den, og prøv igjen. Spillet ditt ligger trygt her.', 'Does the registration not open? Check the network and that the browser is not blocking it, and try again. Your game is safe here.')); }, 9000);
-  } catch (e){ console.error(e); toast(cloudL('Kunne ikke åpne registreringen nå. Sjekk nettet og prøv igjen.', 'Could not open the registration now. Check the network and try again.')); }
+  } catch (e){
+    // (the server or the line that let it down twice is not a fault of the game for the error log: counted, and the player told)
+    const m = String(e && e.message);
+    if (/^guest_claim (timeout|408|429|5\d\d)$/.test(m)) cloudEv('reg_fail', {e:m.slice(12)}); else console.error(e);
+    toast(cloudL('Kunne ikke åpne registreringen nå. Sjekk nettet og prøv igjen.', 'Could not open the registration now. Check the network and try again.'));
+  }
 }
 // once back from registering: the welcome gift. The game gives nothing itself (HS1 10.11.2026; the key on the device used to be the
 // gift, so a key set by hand gave a new one at every start): the gift is a grant the server makes once per account (tm_hello,
