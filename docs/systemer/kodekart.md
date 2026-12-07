@@ -3260,12 +3260,12 @@ The item card (M1 in docs/planer/butikker-og-sponsorer.md, 30.10.2026)
   - 149 `icTierLine(k, lv)`
   - 177 `itemCard(o)`
 
-## `src/js/ui/phone/00-shell.js` (75 linjer)
+## `src/js/ui/phone/00-shell.js` (76 linjer)
 
 ---------- the phone ----------
 
 - **1** the phone
-  - 74 `setBadge()`
+  - 75 `setBadge()`
 
 ## `src/js/ui/phone/01-haill-fiske-service.js` (231 linjer)
 
@@ -3380,12 +3380,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2006 linjer)
+## `src/js/ui/phone/07-patch.js` (2010 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 1994 `patch()`
+  - 1998 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3543,7 +3543,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 226 `mgAfter(key, okNo, okEn)`
   - 228 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (428 linjer)
+## `src/js/ui/phone/14-act.js` (429 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
@@ -3721,7 +3721,7 @@ Father's naust: setting it to rights and the trophy wall (core/07c-naust.js, cor
 
 - **1** Father's naust: setting it to rights and the trophy wall (core/07c-naust.js, core/09b-records.js)
 
-## `src/js/ui/06d-season-folk.js` (79 linjer)
+## `src/js/ui/06d-season-folk.js` (80 linjer)
 
 the phone's Sesong and Folk apps (05.10.2026; the rules are in core/09c-seasons.js and core/09d-folk.js)
 
@@ -3928,7 +3928,7 @@ actions
 - **199** the panels
 - **251** the top bar, open and close
 
-## `src/js/ui/09c-pubsoc.js` (548 linjer)
+## `src/js/ui/09c-pubsoc.js` (549 linjer)
 
 ---------- the pub's social side (ui/09b-pub.js; supabase/migrations/20261009120000_pub.sql) ----------
 
@@ -3938,9 +3938,9 @@ actions
 - **96** «Kveldens skrøne» (Puben 2 P5, punkt 1, steg 195; 20261204140000_pub_midtpunkt.sql)
 - **155** the harbour's fiskarlag
 - **171** the club's notice board: fixed lines, never free text (F2, 20261030160000_lag_board.sql)
-- **253** the week's quiz: five questions from the bank, the same for everyone in a game week
-- **320** the live quiz on Friday evening (Puben 2 P5, punkt 3, steg 195; 20261204140000_pub_midtpunkt.sql)
-- **430** the pub's chat (Jonas 03.12.2026: «Tenker puben må ha en fysisk chat der spillere kan snakke sammen», «Fritekst nå»;
+- **254** the week's quiz: five questions from the bank, the same for everyone in a game week
+- **321** the live quiz on Friday evening (Puben 2 P5, punkt 3, steg 195; 20261204140000_pub_midtpunkt.sql)
+- **431** the pub's chat (Jonas 03.12.2026: «Tenker puben må ha en fysisk chat der spillere kan snakke sammen», «Fritekst nå»;
 
 ## `src/js/ui/09d-poker.js` (507 linjer)
 
@@ -4278,11 +4278,18 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 - **144** the chart plotter (ui/03-map.js renderDyn): the mark, the line to it, the lifebuoy and the person
 - **166** the Sikkerhet card in the Redning app (Ø11.7 SK6): the near misses with the day, the place, what each teaches and its source,
 
-## `src/js/ui/10k-friends.js` (134 linjer)
+## `src/js/ui/10k-friends.js` (135 linjer)
 
 ---------- Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql) ----------
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
+
+## `src/js/ui/10x-lag.js` (274 linjer)
+
+---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 197; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
+
+- **1** Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 197; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
+- **142** the pages
 
 ## `src/js/ui/10l-share.js` (89 linjer)
 

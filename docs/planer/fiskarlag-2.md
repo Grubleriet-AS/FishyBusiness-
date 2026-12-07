@@ -20,7 +20,7 @@ Status: **«Kjør på» fra Jonas 07.12.2026 (V8 A). FL1 pågår som steg 197; s
 - **Fiskarlaget per havn** (F1–F3 i `oppdrag-2.md`, bygd 31.10.2026; `ui/09c-pubsoc.js`: `PUBSOC.lagCard`, `lagHit`, `LAG_LINES`, `lagBoardHtml`, `lagPost`, `lagMine`, `lagWeek`). Serveren: `lag_members`, `lag_join(port, w)`, `lag_get(w, x, y)` (`20261009120000_pub.sql`, `20261030140000_lag_goal.sql`), `lag_posts`, `lag_post`, `lag_board` (`20261030160000_lag_board.sql`). Laget er havnas id, uten navn. Innmelding bare i puben. Ukemålet er 1 500 kg per medlem som har levert, premien 3 000 kr. Tavla har faste lapper.
 - **Bygdekampen** (`bygde_top(w)`, `bygdeCard` i `ui/06d-season-folk.js`): mottak mot mottak per landsdel.
 - **Venner** (`ui/10k-friends.js`, `friends_get`), **delte fangstmerker** (`ui/10l-share.js`, `mark_share` med `scope 'l'` for laget), **tuting og faste hilsener** (`ui/10n-hail.js`), **slep mellom spillere** (`ui/10o-ptow.js`).
-- **Pubpraten** (Puben 2 P2, `20261203100000_pub_chat.sql`, `pub_chat_get` i `ui/09c-pubsoc.js`): fritekst med filter (`chat_words`, lenker, telefonnumre, andre apper), rapportering, blokkering og demping. Koden ligger i arbeidsgrenen; tabellene finnes ikke i produksjonen (sjekket 07.12.2026).
+- **Pubpraten** (Puben 2 P2, `20261203100000_pub_chat.sql`, `pub_chat_get` i `ui/09c-pubsoc.js`): fritekst med filter (`chat_words`, lenker, telefonnumre, andre apper), rapportering, blokkering og demping. Koden ligger i arbeidsgrenen. Tabellene og funksjonene (`chat_lines`, `chat_words`, `chat_bad`, `pub_say`) finnes i produksjonen (sjekket på nytt 07.12.2026 under byggingen av FL1; den første sjekken samme dag leste feil og sa at de manglet).
 - **Topplista** (`top_list` med `kr`, `kg`, `tot`, `tkg`, `fs`; `ui/phone/09-vaer-post-salg-redning.js`), **flagg og rederiflagg på andres båter** (TP1, `flagOf` i `ui/10j-paint.js`, de seks nærmeste innen 250 m), **juksesjekken** (`cheat_out_*`) som alt holder merkede kontoer ute av lagets mål.
 - **Mottakene husker alt** for hver spiller: bestyrerens bestillinger fra tredje levering (`T.rep`, `turAsk` i `core/09g-turer.js`) og fast kunde (`core/09d-folk.js`, `FOLKAPP.page`). Avtalene i FL3 er det samme for et lag.
 - **Kvotene** (`core/03d-quota.js`, 5.5 i `docs/systemer/kvoter-og-regler.md`): åpen gruppe har 4,0–6,4 tonn torsk, pluss 3,5 tonn i kystfiskeordningens kommuner og 2 tonn i alderstillegg; hyse og sei har ingen maksimalkvote der. Målt 25.11.2026: 48 av 330 spillere i åpen gruppe hadde fylt torskekvota, median fire ekte dager etter første levering. «Kvoten som tar slutt» er det spillerne klager mest på (20 tilbakemeldinger, `abonnement.md`). Kvotesamarbeid (§ 31) finnes med en NPC-eier (`COOP`, `coopOffer`), kvotemarkedet selger hjemler mellom spillere (`ui/phone/04b-kvotemarked.js`), og leie av kvote er ikke lov (§ 30).
@@ -117,7 +117,7 @@ Hver fase er én økt. Alle har en migrering og er `hoy` i `tools/ci/risiko.py`:
 
 ### FL2: kanalen og laget i kartet
 
-- **Krever** at pubpratens tabeller er i produksjonen (Puben 2 P2 sluppet).
+- **Krever** pubpratens tabeller og filter. De er i produksjonen (sjekket 07.12.2026).
 - **Bygger:**
   - Lagets kanal i appen: fritekst på inntil 140 tegn med pubpratens filter, rapportering, blokkering og demping (`lag2_chat_send`, `lag2_chat_get` på `chat_lines` med rommet `lag-<id>`, bare for medlemmer). De siste sju døgnene kan leses. De faste linjene (`LAG_LINES`) blir hurtigknapper.
   - Dagens beskjed fra formannen eller styret, øverst i appen.
@@ -257,7 +257,7 @@ Alt her finnes i regelverket spillet alt følger. Ingen ny kvote blir til.
 - C: begge deler.
 
 **V2. Fritekst i lagets kanal?**
-- **A (anbefalt):** ja, med pubpratens vern. *Uten prat blir det ikke en sosial arena.* Krever at Puben 2 P2 slippes først.
+- **A (anbefalt):** ja, med pubpratens vern. *Uten prat blir det ikke en sosial arena.* Pubpratens tabeller og filter er alt i produksjonen.
 - B: bare faste linjer.
 
 **V3. Lagets navn.**
@@ -332,3 +332,4 @@ Valg økta har tatt selv, som kan snus: 30 medlemmer, formannen byttes etter 14 
 - 07.12.2026: endret etter Jonas' svar: avtalene med mottakene (FL3) i stedet for storbestillingen i hjemhavna, lønnsomt og synlig som eget avsnitt, omdømmet og «Fast leverandør» (FL6) i stedet for sjøhuset, vimpelen, hjemhavna og kosmetikken (FL8, gamle V6 og V7) ut. V5–V7 er nye.
 - 07.12.2026: FL4b (kvotene i laget) og V8 lagt til som forslag etter Jonas' spørsmål om kvotene.
 - 07.12.2026: Jonas: «Greit, da prøver vi med A først. Kjør på.» Stegene 197–205 lagt i køen, FL1 startet (steg 197). Fanen «Lag» på topplista er flyttet fra FL1 til FL4, der den har noe å vise.
+- 07.12.2026: **FL1 bygd** (steg 197, grenen `ccr-c34167f7-n3rigm`, PR til Jonas: migreringen er `hoy`). `supabase/migrations/20261207200000_lag2.sql`, `ui/10x-lag.js` (`LAG2`), appen `lag` først i «Verden», AIS-kortet, Venner, pubens langbord, Sesong-kortet, fanen «Fiskarlag» i admin. Dokumentert i `docs/systemer/skyen-og-felles-verden.md` («Fiskarlag 2»). Avvik fra planen: `lag2_of` (lagene til de båtene spillet spør om) i stedet for `lag2_world` (alle), for å spare kall; `lag2_invite`, `lag2_decline`, `lag2_kick` og `lag2_set` kom til. Laget i puben (havnelaget) står som før til FL4, med inngangen til appen over. Tester: `sqltest` (fire sjekker, sett røde med `SQL_LAG2=0`), `lag2test` (16 sjekker, begge formater).

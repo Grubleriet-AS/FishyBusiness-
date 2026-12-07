@@ -7678,3 +7678,9 @@
 2026-12-05 16:26	ccr-5e1ba2f4-pusvyd-162	ac438718	vederlagtest	OK	6	lite	samtidig	
 2026-12-05 16:26	ccr-5e1ba2f4-pusvyd-162	ac438718	geartest	OK	30	lite	samtidig	
 2026-12-05 16:27	ccr-5e1ba2f4-pusvyd-162	863463e4	kystvakttest	OK	9	lite	alene	
+2026-12-07 10:06	ccr-c34167f7-n3rigm	8311a1e+	lag2test	FEIL	0	lite	alene	avsluttet med kode 1
+2026-12-07 10:07	ccr-c34167f7-n3rigm	8311a1e+	lag2test	OK	17	lite	alene	
+2026-12-07 10:09	ccr-c34167f7-n3rigm	8311a1e+	admintest	OK	18	lite	samtidig	
+2026-12-07 10:09	ccr-c34167f7-n3rigm	8311a1e+	trip2	OK	13	lite	samtidig	
+2026-12-07 10:10	ccr-c34167f7-n3rigm	8311a1e+	docktest	FEIL	69	lite	samtidig	FEIL telefonen har appene, med Kvote, Regler, Kaiboden, Patchnotes og Admin i rekkefølge  ['rederi', 'drift', 'ordl', 'nett', 'kvote', 'regler', 'kaiboden', 'pr
+2026-12-07 10:10	ccr-c34167f7-n3rigm	8311a1e+	csptest	OK	92	lite	samtidig	

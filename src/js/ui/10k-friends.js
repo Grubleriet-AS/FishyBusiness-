@@ -90,11 +90,12 @@ const FRIENDS = (() => {
     }
     h.push('<h4 class="fr-h">' + L('Venner', 'Friends') + (d.friends.length ? ' (' + d.friends.length + ')' : '') + '</h4>');
     if (!d.friends.length) h.push('<p class="ph-note">' + (F.d ? L('Ingen venner ennå. Del koden din, eller trykk på en spillerbåt i kartet.', 'No friends yet. Share your code, or tap a player’s boat on the chart.') : L('Henter …', 'Loading …')) + '</p>');
+    if (typeof LAG2 !== 'undefined' && LAG2.rank() >= 1) LAG2.need(d.friends.map(f => f.id));   // (the formann and the board invite a friend: ui/10x-lag.js)
     for (const f of d.friends){
       const on = f.age != null && f.age < ONLINE, rm = F.rm === f.id;
       h.push('<div class="ph-card fr' + (on ? ' on' : '') + '"><div class="fr-row"><b><i class="fr-dot"></i>' + esc(nm(f)) + '</b><small>' + (f.boat ? '«' + esc(peerName(f.boat)) + '»' : '') + '</small></div>' +
         '<p class="ph-note">' + stTxt(f) + (f.x != null ? ' · ' + esc(where(f)) : '') + '</p><div class="ph-btncol">' +
-        (f.x != null ? btn('frShow', L('Vis i kartet', 'Show on the chart'), '', ' data-id="' + esc(f.id) + '"') : '') +
+        (f.x != null ? btn('frShow', L('Vis i kartet', 'Show on the chart'), '', ' data-id="' + esc(f.id) + '"') : '') + (typeof LAG2 !== 'undefined' ? LAG2.frBtn(f.id) : '') +
         btn('frRm', rm ? L('Trykk igjen for å fjerne', 'Tap again to remove') : L('Fjern venn', 'Remove friend'), rm ? 'red' : 'alt', ' data-id="' + esc(f.id) + '"') + '</div></div>');
     }
     if ((d.out || []).length){

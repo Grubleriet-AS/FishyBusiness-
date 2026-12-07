@@ -618,6 +618,39 @@ Jonas valgte dem fra lista (nr. 5 og 7).
   - Båtene følger dermed hverandre jevnt, selv om rapportene kommer hvert 15. sekund. Tauet henger litt, som ved slep av NPC-båter.
 - **Testene:** `ptowtest` (begge rollene, med en falsk database) og slep i `sqltest`.
 
+## Fiskarlag 2: lagene spillerne stifter selv (FL1, steg 197, 07.12.2026)
+
+Planen: `docs/planer/fiskarlag-2.md`. Jonas 07.12.2026: «det må være synlig og enkelt å starte, feks med en egen app i telefonen på spillet», og «Kjør på». Målt samme dag: 189 av 5 892 aktive var med i havnelaget i puben (3 %), fordelt på 94 lag, og 45 av dem hadde én aktiv.
+
+- **Laget:** et navn og én farge (tolv å velge mellom), for hele kysten. Ingen hjemhavn, vimpel eller logo (Jonas 07.12.2026). Navnet vises som «Fiskarlaget <navn>».
+- **Appen «Fiskarlag»** (`lag`, `ui/10x-lag.js`, `LAG2`) står først i gruppa «Verden».
+  - **Uten lag:** invitasjonene til deg, «Stift et lag» (navn og farge, gratis, du blir formann) og «Finn et lag» med søk. Lagene som leverer i samme landsdel som deg de siste 14 døgnene, står først, så de med flest i spillet siste uke. Ett trykk på «Bli med» (åpent lag) eller «Søk om plass».
+  - **Med lag:** fanene Laget (hvem som er på sjøen og i havn nå, søknadene, invitasjonene, innstillingene) og Medlemmer (vervet og sist i spillet).
+  - **Gjester** og spillere uten sky får én linje om å registrere seg. En database uten funksjonene (404) gir «ikke klare på serveren ennå».
+- **Vervene:** formann (én), styret (inntil tre) og medlemmer.
+  - Formannen setter styret, gir vervet videre, tar medlemmer ut og bytter navn. Styret tar inn dem som søker, inviterer, tar ut vanlige medlemmer og endrer farge, språk og hvordan man blir med (åpent, søknad, bare inviterte).
+  - **Formannen byttes** når han har vært borte i 14 døgn og en annen ikke har det: den i styret som har vært lengst med, ellers et medlem (`lag2_fix`, kjørt når et medlem henter laget). Han går inn i styret. Det samme skjer når han går ut (`lag2_heir`).
+  - Gi fra seg vervet, ta ut et medlem og gå ut av laget krever to trykk.
+- **Størrelsen:** 30 medlemmer som har vært i spillet de siste 30 døgnene (`lag2_n`). En som har vært borte lenger, står «på land», beholder plassen og teller ikke mot de 30. Ingen kastes ut av klokka. Den siste som går ut, legger ned laget, og navnet blir ledig.
+- **Navnet** (valg V3 A): 3 til 24 tegn (bokstaver, tall, mellomrom, bindestrek), unikt uten hensyn til store og små bokstaver.
+  - Serveren (`lag2_name_bad`) nekter navn med en ekte organisasjon i seg (`fiskarlag`, `fiskebåt`, `-fisklag`, `-salgslag`, `forbund`, `forening`, `kystvakt`, `direktorat`, `havforskning`, `redningsselskap`, `Norges`, `norsk`), landsdelsnavnene alene («Nord», «Sør-Norge»), navn admin har sperret (`names_banned`) og ord pubpratens filter nekter (`chat_bad`).
+  - Spillet nekter i tillegg et navn som er likt et sted i `PORTS` («Fiskarlaget Vardø» ville lest som et ekte lokallag). Den sjekken kan omgås av en som går utenom spillet; admin kan gi laget nytt navn.
+- **Synligheten:**
+  - Én melding første gang («Kysten har fått fiskarlag …»), én per invitasjon, og én til formannen og styret per søker (`S.lgSeen`).
+  - **AIS-kortet** til en spillerbåt viser lagets navn og farge. Den uten lag får «Bli med i laget» eller «Søk om plass i laget»; formannen og styret får «Inviter til laget» på en spiller uten lag (`LAG2.chip`, `lag2_of`, spurt én gang per båt og holdt i fem minutter).
+  - **Venner-appen:** «Inviter til laget» på en venn uten lag (`LAG2.frBtn`).
+  - **Pubens langbord** og **Sesong-appen** har inngangen til appen over havnelaget.
+- **Havnelaget i puben** (`lag_members`, `lag_join`, `lag_get`, tavla) er ikke rørt og går som før til lagets uke kommer (FL4). De som er med der, får et kort i appen. To ting heter fiskarlag i mellomtida; pubens panel kaller det gamle «Laget i havna».
+- **Skyen** (`supabase/migrations/20261207200000_lag2.sql`, bare tillegg, «ok» i `tools/ci/migsjekk.py`):
+  - Tabellene `lag2`, `lag2_members` og `lag2_req` (søknader og invitasjoner). Ingen er åpne.
+  - Funksjonene `lag2_create`, `lag2_find`, `lag2_join`, `lag2_answer`, `lag2_decline`, `lag2_invite`, `lag2_leave`, `lag2_rank`, `lag2_kick`, `lag2_set`, `lag2_get` og `lag2_of`.
+  - Gjester og utestengte kan ikke være med. Høyst tre stiftede lag i døgnet, ti søknader og tjue invitasjoner i timen.
+  - Spillerne er bare kjent ved samme hash som i `pos_world`.
+- **Henting:** `lag2_get` når appen åpnes og annethvert minutt mens den er åpen, ellers hvert tiende minutt. `lag2_find` høyst annethvert minutt.
+- **Admin** (fanen «Fiskarlag», `admin_lag2`, `admin_lag2_name`): lagene med formann og antall, nytt navn til et lag, og tallene planen leser: andelen registrerte i et lag, lag med fem eller flere i spillet siste uke, og tilbake dag 7 og dag 30 for dem i lag mot resten. Tallene viser forskjellen, ikke årsaken: den som er i et lag i dag, telles som «i lag» uansett når hun ble med.
+- **Hendelsene:** `lag2_create`, `lag2_join` (med `how`: `find`, `inv` eller `ais`), `lag2_ask`, `lag2_take`, `lag2_invite`, `lag2_leave`.
+- **Testene:** `sqltest` (fire sjekker merket «fiskarlag 2», sett røde med `SQL_LAG2=0`) og `lag2test` (16 sjekker med en falsk database, skjermbilder `lag2-*.png` i 800×1280 og 1280×800, trykkflatene målt til minst 48 px).
+
 ### Venner-appen etter registrering (Tonys spilltest 06.11.2026)
 
 Nye spillere fikk «X vil bli venn med deg. Svar i Venner-appen» uten å finne appen: den kom først fra tredje landing (Onboarding 2, O5). Nå: `appShown('folk')` er sann for en registrert spiller utenfor første tur (`ui/07c-handbook.js`), og `news()` i `ui/10k-friends.js` kaller `appUnlock('folk')` når en forespørsel kommer. Gjester ser den fra tredje landing som før.

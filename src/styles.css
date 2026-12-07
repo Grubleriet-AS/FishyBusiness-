@@ -1370,6 +1370,21 @@ body.vplot .depc{display:none}
 .fr-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa5ad;margin-right:7px;vertical-align:1px} .fr.on .fr-dot{background:#2bb673}
 .fr-chip{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:rgba(43,182,115,.16);color:var(--m-ok,#1f8a57);margin-top:6px}
 .ph-btn.fr-ask{margin-top:8px} #pub3 .fr-chip{color:#9be3bd} #pub3 .ph-btn.fr-ask{padding:4px 10px;font-size:12px;margin:4px 0 0}
+/* the Fiskarlag app (Fiskarlag 2 FL1, ui/10x-lag.js): the lag's colour as a dot, the twelve colours to choose from (48 px to tap), the
+   name field after the fixed word, the lags to join, the members, and the lag's row on the AIS card */
+.lg-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:7px;vertical-align:-1px;box-shadow:0 0 0 1.5px rgba(255,255,255,.75),0 0 0 2.5px rgba(0,0,0,.18)}
+.lg-cols{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:8px 0 4px}
+.lg-sw{height:48px;min-width:0;border-radius:10px;border:3px solid transparent;cursor:pointer;padding:0} .lg-sw.on{border-color:var(--m-ink,#15252f);box-shadow:0 0 0 2px var(--m-card,#fff) inset}
+.lg-name{display:flex;align-items:center;gap:8px;margin:8px 0 2px} .lg-name span{font:700 15px var(--sans);white-space:nowrap}
+.lg-name input,.lg-find input{flex:1;min-width:0;font:600 16px var(--sans);padding:11px 10px;min-height:48px;border:1px solid var(--m-line,#b9c4cc);border-radius:8px;letter-spacing:0;text-transform:none}
+.lg .ph-btn{min-height:48px} .lg-make .ph-btn{width:100%;margin:8px 0 0} .lg-find{margin-bottom:8px}
+.lg-row.near{border-left:4px solid var(--m-ok,#2e7d4f)} .lg-inv{border-left:4px solid var(--a-primary,#b5227a)} .lg-new{border-left:4px solid var(--m-link,#1f4e79)}
+.lg-on{list-style:none;margin:4px 0 0;padding:0} .lg-on li{padding:5px 0;font-size:13px;border-top:1px solid var(--m-line,#dfe6ea)} .lg-on li:first-child{border-top:0} .lg-on .fr-dot.on{background:#2bb673}
+.lg-ivr{padding:6px 0;border-top:1px solid var(--m-line,#dfe6ea);font-size:13px} .lg-mem.land{opacity:.7} .lg-soon{margin:4px 2px 10px} .lg-mode{padding:0 0 4px} .lg-mode button{min-height:44px}
+.lg-tabs button{min-height:44px;padding:4px 14px}
+.lg .fr-row b,.lg .lg-on b{font-size:14px} .lg .fr-row small{font-size:12px} .lg .fr-row h4{margin:0}
+.lg-ais{margin-top:8px;font:600 13px var(--sans)} .ph-btn.lg-ask{margin-top:8px;display:block}
+#pub3 .pb-lag2{margin-bottom:6px}
 .ais.player.friend{fill:#3ccf86;stroke:#0f5a35} .ais-halo.friend{stroke:#3ccf86} .ais.player.friend.off{fill:none;stroke-dasharray:3 2;opacity:.8}
 .lbl-ais.fr.off{fill:#1f8a57;font-weight:600;opacity:.85}
 #map.plot .ais.player.friend{fill:#5fe3a1;stroke:#d6ffe9} #map.plot .ais-halo.friend{stroke:#5fe3a1} #map.plot .lbl-ais.fr.off{fill:#7ff0b6}
