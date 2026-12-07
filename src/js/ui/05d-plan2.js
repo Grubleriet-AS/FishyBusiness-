@@ -48,7 +48,7 @@ const PLAN2UI = (() => {
       // (Driftsplan 3, DP3-2: the search with the echo sounder, a trip of its own)
       if (pl.sok != null){ const T = P3TIER[plan3Tier()], ws = pl.wps.slice(Math.max(pl.idx, pl.sok)); let km = 0, p0 = pl.idx >= pl.sok ? b.pos : pl.wps[pl.sok - 1]; for (const w of ws){ km += kmTrue(p0, w); p0 = w; }
         const v = Math.max(1, BOAT.vcruise || 7), h = km / (v * NM), l = (() => { try { return fuelLph(v, 0) * h; } catch (e){ return 0; } })(), left = L(' (' + fmt(km, 1) + ' km, om lag ' + Math.max(1, Math.round(h * 60)) + ' min og ' + fmt(l, 0) + ' l igjen)', ' (' + km.toFixed(1) + ' km, about ' + Math.max(1, Math.round(h * 60)) + ' min and ' + Math.round(l) + ' l left)');
-        return pl.idx >= pl.sok ? [L('Søker etter fisken i ringen med ', 'Searching the ring for the fish with ') + L(T[0], T[1]) + left, ''] : [L('På vei ut til ringen for å søke med ', 'On the way out to the ring to search with ') + L(T[0], T[1]) + left, '']; }
+        return pl.idx >= pl.sok ? [L('Søker etter fisken ' + (o.ring2 ? 'i ringene' : 'i ringen') + ' med ', 'Searching ' + (o.ring2 ? 'the rings' : 'the ring') + ' for the fish with ') + L(T[0], T[1]) + left, ''] : [L('På vei ut til ringen for å søke med ', 'On the way out to the ring to search with ') + L(T[0], T[1]) + left, '']; }
       const left = pl.wps.slice(pl.idx).some(w => w.act || w.fish > 0); return left ? [L('På vei ut', 'On the way out'), ''] : [L('På vei til ', 'On the way to ') + (pl.wps[pl.wps.length - 1].port ? nm(pl.wps[pl.wps.length - 1].port) : L('ankerplassen', 'the anchorage')), ''];
     }
     if (r && r.wait) return [L(r.wait.no, r.wait.en), ['dep', 'rest', 'idle'].includes(r.wait.k) ? '' : 'wait'];
@@ -91,13 +91,16 @@ const PLAN2UI = (() => {
   // (where the ring lies: «ved Husøy», or out at sea, the ocean vessels' ring often hundreds of nm out, «230 nm NØ av Gamvik» in true bearing)
   const ringName = c => { const p = nearestPort(c); if (!p) return '?'; const d = kmTrue(p.p, c) / NM; if (d < 20) return L('ved ', 'near ') + p.name;
     const k = Math.round(trueDeg(Math.atan2(c.x - p.p.x, p.p.y - c.y), p.p) / 45) % 8; return fmt(d, 0) + ' nm ' + DIRS[S.lang === 'no' ? 'no' : 'en'][k] + L(' av ', ' of ') + p.name; };
-  const ringVal = o => o.ring ? (w => w[0].toUpperCase() + w.slice(1))(ringName(o.ring)) + ' · ' + fmt(DRP3.ring[plan3GearKey(o.rig)], 1) + L(' nm ring · ', ' nm ring · ') + fmt(kmTrue(S.boat.pos, o.ring) / NM, 1) + L(' nm unna', ' nm away') : L('ikke valgt', 'not chosen');
+  const ringVal = o => o.ring ? (w => w[0].toUpperCase() + w.slice(1))(ringName(o.ring)) + ' · ' + fmt(DRP3.ring[plan3GearKey(o.rig)], 1) + L(' nm ring · ', ' nm ring · ') + fmt(kmTrue(S.boat.pos, o.ring) / NM, 1) + L(' nm unna', ' nm away') + (o.ring2 ? L(' · ring 2 ', ' · ring 2 ') + ringName(o.ring2) : '') : L('ikke valgt', 'not chosen');
   const locked = o => o.on || plan2Building(o) || busy();
   function stedBody(o){
     const d = fmt(DRP3.ring[plan3GearKey(o.rig)], 1);
     if (locked(o)) return '<p class="ph-note">' + L('Sett planen på pause for å flytte ringen.', 'Pause the plan to move the ring.') + '</p>';
     return '<p class="ph-note">' + L('Trykk i kartplotteren der båten skal fiske. Ringen er ' + d + ' nm over for ' + plan3GearWord(o.rig)[0] + ', og båten søker etter fisken inne i den med ekkoloddet. Et nytt trykk flytter ringen.', 'Tap the chart plotter where the boat is to fish. The ring is ' + d + ' nm across for ' + plan3GearWord(o.rig)[1] + ', and the boat searches it for the fish with the echo sounder. Another tap moves the ring.') + '</p>' +
-      (B('p2-map', o.ring ? L('Flytt ringen i kartet', 'Move the ring on the chart') : L('Velg sted i kartet', 'Choose the place on the chart'), '', 'p'));
+      (B('p2-map', o.ring ? L('Flytt ringen i kartet', 'Move the ring on the chart') : L('Velg sted i kartet', 'Choose the place on the chart'), '', 'p')) +
+      // (a second ring, 07.12.2026: more water for the search when one ring is fished down; a plan with the jig only, plan3Ring2Ok)
+      (o.ring && plan3Ring2Ok(o) ? '<p class="ph-note">' + (o.ring2 ? L('Planen har to ringer. Båten søker i begge og setter redskapet der det står mest fisk.', 'The plan has two rings. The boat searches both and puts the gear where most fish stands.') : L('Går ringen tom for fisk, kan planen få en ring til. Båten søker da i begge og setter redskapet der det står mest. Søket tar lengre tid.', 'If the ring is fished down, the plan can have one more ring. The boat then searches both and puts the gear where most fish stands. The search takes longer.')) + '</p>' +
+        B('p2-map2', o.ring2 ? L('Flytt ring 2 i kartet', 'Move ring 2 on the chart') : L('Legg til en ring til', 'Add one more ring'), '', '') + (o.ring2 ? B('p2-ring2x', L('Ta bort ring 2', 'Take ring 2 away'), '', '') : '') : '');
   }
   // the gear: what is aboard and can be rigged (plan3Gear), and under it the bait, the line's kind or the jig's tackle
   const gName = g => g.gk === 'auto' ? L('Autoline', 'Autoline') : g.gk === 'sno' ? L('Snøkrabbeteiner', 'Snow crab pots') : g.rig === 'juksa' ? L('Juksa', 'Jigging') : rigName(g.rig);
@@ -146,7 +149,9 @@ const PLAN2UI = (() => {
     return {ok:true, errors:[], go:[], warnings:[]};
   }
   // a change of the place or the gear: what the plan found goes, and it is found again at Start
-  function redo(o){ o.places = []; o.made = null; o.sok = null; o.err = null; o.run = null; o.derived = null; if (o.ring) o.ring.r = plan3RingKm(o.rig); }
+  function redo(o){ o.places = []; o.made = null; o.sok = null; o.err = null; o.run = null; o.derived = null; if (o.ring) o.ring.r = plan3RingKm(o.rig);
+    // (the second ring follows the gear's size, and goes when the gear or the first ring leaves it no place: an ocean vessel's gear, too near, too far)
+    if (o.ring2){ if (!o.ring || plan3Ring2Why(o, o.ring2)) o.ring2 = null; else o.ring2.r = plan3RingKm(o.rig); } }
   // the way to the nearest tackle shop or yard (U9 A, U13: the buoy sets are bought at the shop and the hauler fitted at the yard, there and
   // only there, docs/handelssteder.md): Autonav, as the trade pages have it, or the page itself when the boat lies there
   const PLACEPG = {butikk:['fiske', 'utstyrsbutikken', 'the tackle shop'], verft:['utstyr', 'verftet', 'the yard']};
@@ -244,11 +249,13 @@ const PLAN2UI = (() => {
     if (a === 'p2-go'){ const g = d.go; if (g === 'mannskap'){ PHONE.open('arbeid'); return false; } if (g === 'quota'){ PHONE.open('kvote'); return false; }
       open = g === 'gear' || g === 'rig' ? 'gear' : 'sted'; return true; }
     if (a === 'p2-map'){ if (locked(o)) return false; if (typeof PLANMAP !== 'undefined') PLANMAP.open(S.cur); return true; }
+    if (a === 'p2-map2'){ if (locked(o) || !o.ring || !plan3Ring2Ok(o)) return false; if (typeof PLANMAP !== 'undefined') PLANMAP.open(S.cur, 2); return true; }
+    if (a === 'p2-ring2x'){ if (locked(o) || !o.ring2) return false; o.ring2 = null; redo(o); if (typeof save === 'function') save(); return true; }
     // (Slett, also while the plan is on: the dialog says that she stops where she is, and plan2Delete cuts the trip as Pause does. Before
     // 06.12.2026 the button did nothing and said nothing while the plan was on; the player of tilbakemelding #708 pressed it so six times)
     if (a === 'p2-reset'){ if (plan2Building(o) || busy()) return false; askReset(o); return false; }
     if (locked(o)) return false;   // (the place and the gear change only while the plan is off)
-    if (a === 'p2-g3'){ const g = plan3Gear().find(x => x.rig === d.g); if (!g) return false; if (g.rig !== o.rig){ o.rig = g.rig; o.jig = g.rig === 'juksa'; o.lk = g.lk[0] || null; o.bait = g.bait.length ? (g.bait.includes(o.bait) ? o.bait : g.bait[0]) : null; o.tackle = g.tackle.length ? 'mark' : null; redo(o); } return true; }
+    if (a === 'p2-g3'){ const g = plan3Gear().find(x => x.rig === d.g); if (!g) return false; if (g.rig !== o.rig){ o.rig = g.rig; o.jig = g.rig === 'juksa'; o.lk = g.lk[0] || null; o.bait = g.bait.length ? (g.bait.includes(o.bait) ? o.bait : g.bait[0]) : null; o.tackle = g.tackle.length ? 'mark' : null; { const had = !!o.ring2; redo(o); if (had && !o.ring2) toast(L('Ring 2 er tatt bort: bare en plan med juksa kan ha to ringer.', 'Ring 2 has been taken away: only a plan with the jig can have two rings.')); } } return true; }
     if (a === 'p2-lk3'){ if (!LINE_KINDS[d.v]) return false; o.lk = d.v; redo(o); return true; }
     if (a === 'p2-bait3'){ if (!BAITS[d.v]) return false; o.bait = d.v; redo(o); return true; }
     if (a === 'p2-tk3'){ o.tackle = TK3[d.v] ? d.v : 'mark'; redo(o); return true; }
@@ -256,12 +263,20 @@ const PLAN2UI = (() => {
   }
   // the ring set on the chart (PLANMAP, ui/03g-planmap.js): checked for water for the gear (plan3RingWhy), the map round it loaded first.
   // cb(why) with null when it is set
-  async function ringPut(o, p, cb){
+  // (which: 2 for the second ring, 07.12.2026: within DRP3.ring2 of the first, with room for the gear in it; whether the search reaches
+  // it in clean water is found when the plan is made, plan3Derive, where both rings' map is in)
+  async function ringPut(o, p, cb, which){
     if (locked(o)){ cb(L('Sett planen på pause for å flytte ringen.', 'Pause the plan to move the ring.')); return; }
     const ring = {x:p.x, y:p.y, r:plan3RingKm(o.rig)}; try { await mapNeed(ring, ring.r + 0.5); } catch (e){}
-    const t = Object.assign({}, o, {ring}), why = plan3RingWhy(t, plan3Spots(t));
+    if (which === 2){
+      const w2 = plan3Ring2Why(o, ring); if (w2){ cb(w2); return; }
+      const t2 = Object.assign({}, o, {ring2:ring}), why2 = plan3RingWhy(t2, plan3Spots(t2)); if (why2){ cb(why2); return; }
+      o.ring2 = ring; redo(o); if (typeof save === 'function') save(); cb(null); return;
+    }
+    const t = Object.assign({}, o, {ring, ring2:null}), why = plan3RingWhy(t, plan3Spots(t));
     if (why){ cb(why); return; }
-    o.ring = ring; redo(o); if (typeof save === 'function') save(); cb(null);
+    const had = !!o.ring2; o.ring = ring; redo(o); if (typeof save === 'function') save();
+    cb(null); if (had && !o.ring2) toast(L('Ring 2 lå ikke lenger riktig i forhold til den første og er tatt bort.', 'Ring 2 no longer lay right for the first and has been taken away.'));
   }
   // Slett (GUI review P7 A): the game's own dialog, with the plan by its boat's name and what becomes of the gear in the sea
   function askReset(o){

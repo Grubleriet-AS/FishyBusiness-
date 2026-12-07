@@ -127,7 +127,7 @@ function plan2Stop(o, k, no, en, fix){
 // awake aboard); o.paused.drift says why she could not anchor
 function plan2Pause(o){
   const sea = !!(S.plan && S.plan.ops); plan2Abort(o);
-  o.on = false; o.stop = null; o.held = null; o.hold = 0; o.fetch = null; if (o.run) o.run.wait = null;
+  o.on = false; o.stop = null; o.held = null; o.hold = 0; o.fetch = null; o.p3j = null; if (o.run) o.run.wait = null;
   const b = S.boat, atSea = b.status !== 'port'; let drift = null;
   if (atSea && !b.anch){ const sp = anchorSpot(b.pos); if (sp.ok) dropAnchor(true); if (!b.anch) drift = sp.ok ? 'nomap' : sp.why; }
   o.paused = {t:S.t, sea:atSea, cut:sea, drift};
@@ -263,9 +263,11 @@ function plan2RulesOpenAt(o, H){ for (let k = 1; k <= 31; k++) if (!plan2RulesWh
 let P2_DEPTH = 0;
 function plan2Step(H){
   const o = plan2Ops(), b = S.boat; if (!o || !o.on) return;
-  if (!o.held && drTook()){ o.held = {t:S.t}; if (o.run) o.run.wait = null; log('Du har tatt over båten. Driftsplanen venter til du gir den tilbake.', 'You have taken the boat over. The plan waits until you give her back.'); }
+  if (!o.held && drTook()){ o.held = {t:S.t}; o.p3j = null; if (o.run) o.run.wait = null;   // (p3j: a jigging you took over is not the plan's to judge, 06k-plan3.js plan3JigWatch)
+    log('Du har tatt over båten. Driftsplanen venter til du gir den tilbake.', 'You have taken the boat over. The plan waits until you give her back.'); }
   if (o.held) return;
   if (b.hove) return;   // lying to in the storm (05-vessels.js lieTo): the plan waits until it eases and she goes on (H2c)
+  if (o.v === DRV3) plan3JigWatch(o);   // (a jig place whose catch fell is searched again, 06k-plan3.js)
   if (S.plan && S.plan.ops){ plan2Sea(o, H); return; }
   if (!['port', 'idle'].includes(b.status) || S.shelter || S.plan || b.land || b.shift || (b.status === 'port' && portBusy(b))) return;
   if (b.status === 'port' && b.landWait && b.port === b.landWait) return;

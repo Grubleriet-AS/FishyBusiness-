@@ -136,6 +136,32 @@ async def main():
         print('I målt:', json.dumps(r, ensure_ascii=False)[:600])
         if not r.get('err'):
             nh = len(r['hauls']); print(ok(nh >= 2 and r['moved'] <= max(1, nh // 2) and r['on'] and not r['stop']), 'I four days of nets: the plan moves a field only when the catch falls, not at every haul', [nh, r['moved'], r['sokN']])
+        # J (07.12.2026, Jonas: «To ringer per plan»): a jig plan with a second ring three radii from the first, set through the page's own
+        # ringPut (PLAN2UI): candidates of both rings in the search, a jig place in each, the search before the first jigging goes through
+        # both, the day is played closed with fish aboard and the plan still on, and the same day open puts the places at the same spots.
+        # The second ring refused where it lies on the first or too far off.
+        J = r"""(async (mode) => { D2.reset(9); const home = D2.boat('sjark', 2, true); S.equip.jukse = 2; await mapNeed(portById(home).p, 16);
+          const C = D2.spots(1, 4, 9)[0], o = S.ops = plan3New(C, 'juksa', {tackle:'mark'}), r = o.ring.r, put = (p, w) => new Promise(res => PLAN2UI.ringPut(o, p, res, w));
+          const R = {near:await put({x:C.x + 0.5 * r, y:C.y}, 2), far:await put({x:C.x + (DRP3.ring2.max + 2) * r, y:C.y}, 2), dir:null};
+          // (the first direction the plan can be made in: room for the jig in ring 2 and clean water between)
+          for (let a = 0; a < 12 && R.dir == null; a++){ const p = {x:C.x + 3 * r * Math.sin(a * Math.PI / 6), y:C.y - 3 * r * Math.cos(a * Math.PI / 6)}; if (await put(p, 2)) continue; const err = await new Promise(res => plan3Make(o, e => res(e || null))); if (!err) R.dir = a; else { o.ring2 = null; } }
+          if (R.dir == null) return {R, err:'no second ring found'};
+          const K = o.sok, n0 = K.rg.filter(g => g === 0).length, n1 = K.rg.filter(g => g === 1).length, in2 = q => dist(q, o.ring2) <= o.ring2.r + 0.01, in1 = q => dist(q, o.ring) <= o.ring.r + 0.01;
+          R.cand = [n0, n1]; R.places = o.places.map(q => in1(q) ? 1 : in2(q) ? 2 : 0); R.km = K.km[plan3Tier()];
+          plan2Start(o); const L = await D2.run(1440, mode, 'J');
+          R.sok = L.log.filter(e => /Søkte gjennom ringen/.test(e[1])).length; R.at = o.places.map(q => q.at ? [+q.at.x.toFixed(3), +q.at.y.toFixed(3), in1(q.at) ? 1 : in2(q.at) ? 2 : 0] : null);
+          R.on = o.on; R.stop = o.stop; R.kg = Math.round(holdTotal() + (o.stats.days || []).reduce((a2, d) => a2 + (d.kg || 0), 0)); R.day = L.days[0] ? (L.days[0].text.filter(x => /Søker/.test(x))[0] || null) : null;
+          return {R}; })"""
+        rc = await pg.evaluate(J, 'closed'); ro = await pg.evaluate(J, 'open')
+        print('J målt:', json.dumps(rc, ensure_ascii=False)[:900])
+        if not rc.get('err') and not ro.get('err'):
+            a, b2 = rc['R'], ro['R']
+            print(ok(a['near'] and 'oppå' in a['near'] and a['far'] and 'for langt' in a['far']), 'J a second ring on top of the first or too far off is refused with the reason', [a['near'], a['far']])
+            print(ok(a['cand'][0] > 5 and a['cand'][1] > 5 and sorted(a['places']) == [1, 2]), 'J two rings: candidates of both in the search and a jig place in each', [a['cand'], a['places'], a['km']])
+            print(ok(a['sok'] >= 1 and a['day'] and 'ringene' in a['day'] and all(x and x[2] in (1, 2) for x in a['at'])), 'J the search goes through both rings before the first jigging, and the places are put in them', [a['sok'], a['day'], a['at']])
+            print(ok(a['on'] and not a['stop'] and a['kg'] > 50), 'J a day closed: fish taken and the plan still on', [a['kg'], a['on'], a['stop']])
+            print(ok(a['at'] == b2['at']), 'J the same day open puts the jig places at the same spots', [a['at'], b2['at']])
+        else: print('FEIL J', rc.get('err'), ro.get('err'), rc.get('R'))
         print('sidefeil:', errs[:5])
         await b.close()
 

@@ -405,8 +405,8 @@ function planDayText(o, day){
     else if (s.k === 'vakt'){ no = 'Vakt ' + s.w + ' til ' + kl(s.until) + ': ' + s.who.join(', '); en = 'Watch ' + s.w + ' until ' + at(s.until) + ': ' + s.who.join(', '); }
     else if (s.k === 'ut'){ no = 'Ut igjen'; en = 'Out again'; }
     else if (s.k === 'sok'){ const T = P3TIER[s.tier] || P3TIER.basic, m = Math.max(1, Math.round(s.h * 60)), fu = BOAT.diesel === false ? ['bensin', 'petrol'] : ['diesel', 'diesel'];
-      no = 'Søker etter fisken i ringen med ' + T[0] + ': ' + fmt(s.km, 1) + ' km, om lag ' + m + ' min og ' + fmt(s.l, 0) + ' l ' + fu[0] + ' (' + (s.who ? s.who + ' leser bildet' : 'du leser bildet') + ')';
-      en = 'Searches the ring for the fish with ' + T[1] + ': ' + (+s.km).toFixed(1) + ' km, about ' + m + ' min and ' + Math.round(s.l) + ' l of ' + fu[1] + ' (' + (s.who ? s.who + ' reads the picture' : 'you read the picture') + ')'; }
+      no = 'Søker etter fisken ' + (o.ring2 ? 'i ringene' : 'i ringen') + ' med ' + T[0] + ': ' + fmt(s.km, 1) + ' km, om lag ' + m + ' min og ' + fmt(s.l, 0) + ' l ' + fu[0] + ' (' + (s.who ? s.who + ' leser bildet' : 'du leser bildet') + ')';
+      en = 'Searches ' + (o.ring2 ? 'the rings' : 'the ring') + ' for the fish with ' + T[1] + ': ' + (+s.km).toFixed(1) + ' km, about ' + m + ' min and ' + Math.round(s.l) + ' l of ' + fu[1] + ' (' + (s.who ? s.who + ' reads the picture' : 'you read the picture') + ')'; }
     out.push([c, no, en]);
   }
   const cap = x => x.charAt(0).toUpperCase() + x.slice(1);   // («Field 1: …», not «field 1: …», GUI review P6)

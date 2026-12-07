@@ -122,7 +122,9 @@ function heatBox(on){
   // the species button opens a small list to pick from
   el.innerHTML = '<small>' + title.toUpperCase() + ' · ' + range + '</small><span class="hb-row"><span class="hb-lab">' + L('lite', 'little') + '</span><span class="hb-bar" style="background-image:' + heatBar(tier === 'basic') + '"></span><span class="hb-lab">' + L('mye fisk', 'much fish') + '</span>' +
     (pick ? '<button type="button" class="hb-sp" data-hm="1" aria-expanded="' + !!HP.menu + '">' + nm(sp) + ' ' + (HP.menu ? '▴' : '▾') + '</button>' : '') + '</span>' +
-    (pick && HP.menu ? '<div class="hb-menu">' + ['all'].concat(HEAT.sp).map(k => '<button type="button" data-act="hsp" data-s="' + k + '"' + (k === sp ? ' class="on"' : '') + '>' + nm(k) + '</button>').join('') + '</div>' : '');
+    // (the note, 07.12.2026: a player read white as «null sei» and landed 248 kg of it; each species is drawn against its own level,
+    // HEATSC in core/12-heat.js, and white is the scale's «lite», not an empty sea)
+    (pick && HP.menu ? '<div class="hb-menu"><p class="hb-note">' + L('Hver art vises mot sitt eget nivå. Hvitt betyr lite fisk, ikke tomt.', 'Each species is shown against its own level. White means little fish, not none.') + '</p>' + ['all'].concat(HEAT.sp).map(k => '<button type="button" data-act="hsp" data-s="' + k + '"' + (k === sp ? ' class="on"' : '') + '>' + nm(k) + '</button>').join('') + '</div>' : '');
   el.title = '';
 }
 $('heatBox').addEventListener('click', e => {

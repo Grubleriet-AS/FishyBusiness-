@@ -77,12 +77,25 @@ async def main():
         await boot(pg, GAME)
         await pg.evaluate("(() => { delete S.home; S.moved = false; PHONE.open('innst'); document.querySelector('[data-pa=move]').click(); })()")
         await pg.wait_for_selector('#startPick', timeout=20000)
-        await pg.wait_for_selector('#stGo', state='visible', timeout=60000)   # (the list comes once the coast's sea is worked out, in bits behind the box: ui/08c-start.js)
+        await pg.wait_for_selector('#stQ', timeout=60000)   # (the list comes once the coast's sea is worked out, in bits behind the box: ui/08c-start.js; a move has no place chosen beforehand, so its button shows only when one is)
         to = await pg.evaluate("(() => { const t = [...document.querySelectorAll('#startPick .st-it.rec')].find(e => e.dataset.id !== 'finnsnes'); t.click(); return t.dataset.id; })()")
         await pg.click('#stGo')
         await pg.wait_for_function("!document.getElementById('startPick')", timeout=90000)
         mv = await pg.evaluate("(() => { PHONE.open('innst'); return {port:S.boat.port, home:S.home, moved:S.moved, again:!!document.querySelector('[data-pa=move]'), log:S.log.slice(-3).map(e => e.no).join(' | ')}; })()")
-        print(ok(mv['port'] == 'finnsnes' and mv['home'] == to and mv['moved'] and not mv['again'] and 'Nytt hjemsted' in mv['log']), 'a game from before chooses a new home once from Settings; the boat stays in Finnsnes (no fast travel), and the button is gone', mv)
+        # (07.12.2026, Jonas: «Flytt når som helst mot spillpenger»: the first move is free and the button stays; the next one costs
+        # game money, says so on its button, has nothing chosen beforehand and can be left with «Avbryt» with nothing changed)
+        print(ok(mv['port'] == 'finnsnes' and mv['home'] == to and mv['moved'] == 1 and mv['again'] and 'Nytt hjemsted' in mv['log']), 'a game from before chooses a new home from Settings, the first time free; the boat stays in Finnsnes (no fast travel), and the button stays', mv)
+        await pg.evaluate("(() => { S.cash = 50000; document.querySelector('[data-pa=move]').click(); })()")
+        await pg.wait_for_selector('#stNo', timeout=60000)
+        m2 = await pg.evaluate("(() => { const el = document.getElementById('startPick'), c0 = S.cash, h0 = S.home, r = {head:el.querySelector('h2').textContent, bar:getComputedStyle(el.querySelector('#stPick')).display, chosen:el.querySelectorAll('.on').length}; const t = [...el.querySelectorAll('.st-it.rec')].find(e => e.dataset.id !== h0 && !e.disabled); t.click(); r.btn = el.querySelector('#stGo').textContent; el.querySelector('#stNo').click(); r.left = !document.getElementById('startPick') && S.home === h0 && S.cash === c0 && S.moved === 1; return r; })()")
+        await pg.evaluate("(() => { PHONE.open('innst'); document.querySelector('[data-pa=move]').click(); })()")
+        await pg.wait_for_selector('#stNo', timeout=60000)
+        to2 = await pg.evaluate("(() => { const t = [...document.querySelectorAll('#startPick .st-it.rec')].find(e => e.dataset.id !== S.home && !e.disabled); t.click(); return t.dataset.id; })()")
+        await pg.click('#stGo')
+        await pg.wait_for_function("!document.getElementById('startPick')", timeout=90000)
+        m3 = await pg.evaluate("(() => ({home:S.home, cash:Math.round(S.cash), moved:S.moved, kr:HOME_MOVE.kr, port:S.boat.port}))()")
+        print(ok('Flytt fars naust' in m2['head'] and m2['bar'] == 'none' and m2['chosen'] == 0 and '15' in m2['btn'] and m2['left']), 'the second time: «Flytt fars naust», nothing chosen beforehand and the bar hidden until a place is, the price on the button, and «Avbryt» leaves everything as it was', m2)
+        print(ok(m3['home'] == to2 and m3['cash'] == 50000 - m3['kr'] and m3['moved'] == 2 and m3['port'] == 'finnsnes'), 'the second move is paid in game money and counted; the boat still lies in Finnsnes', m3)
         # 4. wherever you start (Jonas 05.10.2026): Father's naust by the plant, the tackle shop by the naust, and the first trip's patch
         # near enough that the start boat fishes and sells on the fuel she has; every 8th plant along the coast
         sv = await pg.evaluate("""(async () => { const C = PORTS.filter(q => q.coastal && q.mottak), out = [], b = S.boat, v = Math.max(3, BOAT.vmax * 0.8);

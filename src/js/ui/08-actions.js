@@ -22,6 +22,22 @@ function jobsHold(){
   toast(jobsFreight() ? L('Lasta er ikke på plass før kl. ' + hm((jobsDone() || S.t) / 60) + '.', 'The freight is not in place until ' + hm((jobsDone() || S.t) / 60) + '.') : t(jobsCrewOnly() ? 'crew_busy' : 'yard_busy', hm((jobsDone() || S.t) / 60)));
   return true;
 }
+// The rest of your own route becomes the draft again when you stop her under way, or stop the fishing at one of its places (07.12.2026,
+// a player's wish on Discord: «Når man har plottet en rute og satt båten på kurs … men har glemt å legge til losseplass, kan dere legge
+// til muligheten for å legge til flere punkt på den eksisterende ruten?»). Before, the stop threw the route away, and the places still
+// ahead had to be drawn again. As a draft the rest is changed with the tools there are (a point more, Autonav, move, delete, the bin),
+// and «Kast loss» takes her on. Not the plan's trips, a way back or to shelter, a planned departure, the man overboard or the first trip.
+function routeRest(skip){
+  const pl = S.plan; if (!pl || pl.ops || pl.returning || pl.mob || pl.halt || pl.depAt || S.draft.length || tutOn()) return null;
+  // (skip: the plain points the easing off passes; a place with fishing hours, a gear act or a harbour is kept though it is that near)
+  const rest = pl.wps.slice(pl.idx).filter((w, i) => i >= (skip || 0) || w.fish > 0 || w.act || w.port).map(w => ({...w})); return rest.length ? {wps:rest, speed:pl.speed, full:!!pl.full} : null;
+}
+function routeKeep(rest){
+  if (!rest || S.draft.length) return;
+  S.draft = rest.wps; if (rest.speed) S.draftSpeed = rest.speed; S.draftFull = rest.full; S.draftDep = null; if (typeof draftForget === 'function') draftForget();
+  log('Resten av ruta ligger i kartet. Legg til eller endre punkter, og kast loss igjen når du vil.', 'The rest of the route lies on the chart. Add or change points, and cast off again when you like.');
+  if (typeof routeChanged === 'function') routeChanged();
+}
 function doAct(el){
   const act = el.dataset.act, i = +el.dataset.i, b = S.boat, L = (no, en) => S.lang === 'no' ? no : en;
   if (act === 'gset' || act === 'ghaul' || act === 'gstop') gearDoAct(act, el);
@@ -90,8 +106,9 @@ function doAct(el){
     // Held while the anchor comes up (06e-anchor.js), she has no way on: she stops at once and the anchor goes on coming up
     // (tilbakemelding #120: the route waited for the anchor, and «Stopp båten» only made a halt that waited for it too)
     const held = !!b.anch, h = !held && !helmOn() && S.plan && !S.plan.halt ? haltPlan(G3.haltNeed()) : null;
-    if (h){ S.plan = h; log('Slakker av og stopper.', 'Easing off to a stop.'); }
-    else if (held || !(S.plan && S.plan.halt && b.status === 'sailing')){ S.plan = null; helmOff(); b.status = 'idle'; b.v = 0; log('Stoppet båten.', 'Stopped the boat.'); }
+    const rest = routeRest(h ? h.wps.length - 1 : 0);   // (the points the easing off passes are behind her when she lies still)
+    if (h){ S.plan = h; log('Slakker av og stopper.', 'Easing off to a stop.'); routeKeep(rest); }
+    else if (held || !(S.plan && S.plan.halt && b.status === 'sailing')){ S.plan = null; helmOff(); b.status = 'idle'; b.v = 0; log('Stoppet båten.', 'Stopped the boat.'); routeKeep(rest); }
   }
   else if (act === 'retrace'){ if (tutOn() || jobsHold()) return; startReturn(false); }   // (from the quay too, the independent check 02.12.2026)
   else if (act === 'tow') rescue(true);
@@ -100,7 +117,7 @@ function doAct(el){
     if (!vesselJigs()){ toast(L('Et havfiskefartøy fisker ikke med juksa.', 'An ocean vessel does not fish with the jig.')); return; }
     // there is no rod: without a hand jig, reels or halibut gear for halibut nobody can fish
     if (!b.gear && !(S.equip && S.equip.jukse > 0) && !(S.target === 'kveite' && b.kgear)){ toast(L('Du har ingen juksa. Kjøp håndjuksa i butikken på kaia.', 'You have no jig. Buy a hand jig in the shop on the quay.')); return; } { const rb = ruBlockMsg({p:b.pos, len:BOAT.len, gear:'juksa', sp:S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}); if (rb){ toast(rb); return; } } b.status = 'fishing'; b.fishUntil = S.t + S.fishPlanH * 60; log('Starter fiske i ' + S.fishPlanH + ' t.', 'Fishing for ' + S.fishPlanH + ' h.'); }
-  else if (act === 'stopfish'){ if (b.gop) gopAbort('stop'); b.fishUntil = S.t; S.plan = null; endFishing('done'); }
+  else if (act === 'stopfish'){ if (b.gop) gopAbort('stop'); const rest = routeRest(0); b.fishUntil = S.t; S.plan = null; endFishing('done'); routeKeep(rest); }
   else if (act === 'deckstop'){ if (b.status === 'fishing'){ b.deckStop = true; log('Stopper fisket for å sløye og ise.', 'Stopping fishing to gut and ice.'); } }
   else if (act === 'deckgo'){ b.deckStop = false; b.deckEnd = null; }
   else if (act === 'sell'){ if (!tutAllow('sell')) return; if (berthKind(b) === 'naust'){ toast(L(NAUST_SAIL[0], NAUST_SAIL[1])); return; } if (!mottakOpen(S.t / 60)){ toast(L('Mottaket er stengt. Det åpner ', 'The plant is closed. It opens ') + mottakWhen(S.t / 60, S.lang === 'no') + '.'); return; } startLanding(false); }
