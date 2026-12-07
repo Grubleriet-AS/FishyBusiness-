@@ -7755,3 +7755,13 @@
 2026-12-07 11:39	ccr-c34167f7-n3rigm	50faeec+	lag2avt	OK	12	lite	alene	
 2026-12-07 11:40	ccr-c34167f7-n3rigm	50faeec+	lag2avt	OK	13	lite	samtidig	
 2026-12-07 11:41	ccr-c34167f7-n3rigm	50faeec+	lag2test	OK	21	lite	samtidig	
+2026-12-07 12:00	ccr-c34167f7-n3rigm	be9616a+	lag2avt	OK	12	lite	alene	
+2026-12-07 12:02	ccr-c34167f7-n3rigm	be9616a+	lag2avt	FEIL	7	lite	alene	avsluttet med kode 1
+2026-12-07 12:05	ccr-c34167f7-n3rigm	be9616a+	lag2avt	FEIL	19	lite	samtidig	FEIL the bonus is booked once (12 600 kr in the cash and the ledger); when the word that it is booked does not get through, a second tap books nothing more, and
+2026-12-07 12:05	ccr-c34167f7-n3rigm	be9616a+	lag2test	OK	21	lite	samtidig	
+2026-12-07 12:06	ccr-c34167f7-n3rigm	be9616a+	lag2avt	OK	18	lite	alene	
+2026-12-07 12:14	ccr-c34167f7-n3rigm	be9616a+	lag2avt	OK	20	lite	samtidig	
+2026-12-07 12:14	ccr-c34167f7-n3rigm	be9616a+	lag2test	OK	23	lite	samtidig	
+2026-12-07 12:14	ccr-c34167f7-n3rigm	be9616a+	admintest	OK	17	lite	samtidig	
+2026-12-07 12:15	ccr-c34167f7-n3rigm	be9616a+	docktest	OK	68	lite	samtidig	
+2026-12-07 12:16	ccr-c34167f7-n3rigm	be9616a+	telefonflate	OK	94	lite	samtidig	

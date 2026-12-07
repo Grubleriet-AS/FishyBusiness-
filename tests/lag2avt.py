@@ -1,39 +1,45 @@
 """Fiskarlag 2 FL3, the agreements with the fish plants (steg 200; ui/10x-lag.js, core/09r-lag.js, supabase/migrations/
-20261207230000_lag2_avtale.sql, docs/planer/fiskarlag-2.md): the tab «Avtaler» in the Fiskarlag app. The bonus of a finished agreement
-is fetched once and booked; this week's agreements show how far they are, how many have landed and what the member's own share gives;
-the plants' offers are the ones the core draws for the week (in season, the same for all), listed where the boat lies, where the lag
-has an agreement or lands most, and the nearest, or by search; the formann signs with two taps (the plant's place goes along), a member
-wishes and takes the wish back; a closed week offers nothing to sign; the plant's board opens under the plant; the landing page at a
-plant says how far the lag's agreement there is and who leads the board, also for a player in no lag, and after the landing what went on
-the agreement; an agreement filled and a bonus to fetch are said once; Kystposten's story has the lag's name. Everything to tap is 48 px.
-A mock stands in for the database. Pictures in both formats (lag2-avtaler-*.png). Prints OK or FEIL per check."""
+20261207230000_lag2_avtale.sql, docs/planer/fiskarlag-2.md): the tab «Avtaler» in the Fiskarlag app. A lag has an agreement at a plant
+in Finnmark and signs one on Vestlandet, and the landing page at each says how far it is. The bonus written down for a member is
+fetched in two steps and booked once: an answer lost on the way loses nothing and books nothing twice. This week's agreements show how
+far they are, how many have landed their share and what the member's own share gives; last week's say how they ended; the plants'
+offers are the ones the core draws for the week (in season the whole week, the same for all), listed where the boat lies, where the
+lag has an agreement or lands most, and the nearest, or by a search for a plant, a species or a part of the coast; the formann signs
+with two taps (the plant's place goes along, and the page says before the tap that it cannot be undone), a member wishes and takes
+the wish back; a closed week offers nothing to sign and the landing page says nothing of the agreement; the plant's board opens under
+the plant; «Vis mottaket i kartet» opens the chart on it; after a landing the page says what went on the agreement; a player in no
+lag sees the supplier of the week at the plant, the plant's board in the app, and a bonus she has to fetch from a lag she has left;
+nothing of it on the first trip; an agreement filled and a bonus to fetch are said once; Kystposten's story has the lag's name.
+Everything to tap is 48 px. A mock stands in for the database. Pictures in both formats (lag2-avtaler-*.png, lag2-tilbud-*.png,
+lag2-levering-*.png). Prints OK or FEIL per check."""
 from _env import GAME, OUT, boot
 import asyncio, json, os
 from playwright.async_api import async_playwright
 
 ok = lambda c: 'OK  ' if c else 'FEIL'
 
-MOCK = """(() => { const b = S.boat; window.__calls = []; window.__real = cloudRpc; window.__c0 = {on:CLOUD.on, user:CLOUD.user};
-  // (the test's harbour has no fish plant: the boat is put at the quay of the nearest one)
-  const here = plantsNear(b.pos, 1)[0].pt; b.port = here.id; b.status = 'port'; b.pos = {x:here.p.x, y:here.p.y};
-  const far = PORTS.filter(p => p.mottak && p.id !== here.id).sort((x, y) => dist(y.p, b.pos) - dist(x.p, b.pos))[0];
+MOCK = """(() => { const b = S.boat; window.__calls = []; window.__real = cloudRpc; window.__c0 = {on:CLOUD.on, user:CLOUD.user}; window.__doneFail = 0;
+  // a fish plant in Finnmark (north of 70° N), where the boat is put at the quay, and one on Vestlandet
+  const plants = PORTS.filter(p => p.mottak), here = plants.filter(p => landsdel(p.p) === 'nord' && natLL(p.p).lat > 70.2).sort((x, y) => (x.name < y.name ? -1 : 1))[0], far = plants.filter(p => landsdel(p.p) === 'vest').sort((x, y) => (x.name < y.name ? -1 : 1))[0];
+  b.port = here.id; b.status = 'port'; b.pos = {x:here.p.x, y:here.p.y};
   const now = Math.round(Date.now() / 1000);
   const DB = window.__DB = {here:here.id, far:far.id, rank:2, lag:{id:9, name:'Nordavind', col:3, mode:'open', lang:'no', at:'', n:4, cap:30, reg:'nord'},
     members:[{id:'c0ffee0001', user:'Meg', boat:'Havbris', rank:2, me:true, on:true, st:'port', days:0, land:false}],
-    A:{w:48, from:now - 3 * 86400, to:now + 3 * 86400 + 5 * 3600, now, gh:S.t / 60, rank:2, left:2, open:true,
-       cur:[{id:21, port:here.id, sp:'sei', size:2, kg:20000, pct:7, auto:false, hit:false, got:6400, n:4, me_kg:1000, me_kr:20000}],
-       prev:[{id:11, w:47, port:far.id, sp:'hyse', size:1, kg:4500, pct:4, got:5100, n:3, f:1, me_kr:315000, kr:12600, paid:false},
-             {id:12, w:47, port:here.id, sp:'lyr', size:1, kg:6000, pct:4, got:2000, n:3, f:0, me_kr:10000, kr:0, paid:false}],
+    A:{lag:true, w:48, from:now - 3 * 86400, to:now + 3 * 86400 + 5 * 3600, now, gh:S.t / 60, rank:2, left:2, open:true,
+       due:[{id:71, port:far.id, sp:'hyse', w:47, pct:4, kr:12600, name:'Nordavind'}],
+       cur:[{id:21, port:here.id, sp:'sei', size:2, kg:20000, pct:7, min:500, auto:false, hit:false, got:6400, n:4, me_kg:1000, me_kr:20000}],
+       prev:[{id:12, port:here.id, sp:'lyr', size:1, kg:6000, pct:4, got:2000, n:3, f:0}],
        wishes:[], ports:[{port:far.id, kg:9000}]},
     top:{}};
   DB.top[here.id] = [{id:5, name:'Havsula', col:2, kg:12400, n:6, mine:false}, {id:9, name:'Nordavind', col:3, kg:6400, n:4, mine:true}];
   window.cloudRpc = async (fn, a) => { __calls.push([fn, a]);
     if (fn === 'lag2_get') return DB.lag ? {lag:DB.lag, rank:DB.rank, members:DB.members, asks:[], invs:[]} : {lag:null, inv:[], asked:[]};
-    if (fn === 'lag2_avtale_get') return DB.lag ? JSON.parse(JSON.stringify(Object.assign({}, DB.A, {rank:DB.rank}))) : null;
+    if (fn === 'lag2_avtale_get') return DB.lag ? JSON.parse(JSON.stringify(Object.assign({}, DB.A, {rank:DB.rank}))) : {lag:false, due:JSON.parse(JSON.stringify(DB.A.due))};
     if (fn === 'lag2_avtale_sign'){ if (!DB.A.open) return 'late'; if (DB.A.left < 1) return 'full';
-      DB.A.cur.push({id:30 + DB.A.cur.length, port:a.p_port, sp:a.p_sp, size:a.p_size, kg:lagAvtKg(a.p_sp, a.p_size), pct:lagAvtPct(a.p_size), auto:false, hit:false, got:0, n:0, me_kg:0, me_kr:0}); DB.A.left--; return 'ok'; }
+      DB.A.cur.push({id:30 + DB.A.cur.length, port:a.p_port, sp:a.p_sp, size:a.p_size, kg:lagAvtKg(a.p_sp, a.p_size), pct:lagAvtPct(a.p_size), min:lagAvtMin(lagAvtKg(a.p_sp, a.p_size)), auto:false, hit:false, got:0, n:0, me_kg:0, me_kr:0}); DB.A.left--; return 'ok'; }
     if (fn === 'lag2_avtale_wish'){ DB.A.wishes = a.p_port ? [{port:a.p_port, sp:a.p_sp, size:a.p_size, n:1, mine:true}] : []; return 'ok'; }
-    if (fn === 'lag2_avtale_claim'){ const x = DB.A.prev.find(q => q.id === a.p_id); if (!x || x.paid) return {ok:false, why:'paid'}; x.paid = true; return {ok:true, kr:x.kr}; }
+    if (fn === 'lag2_avtale_claim'){ const x = DB.A.due.find(q => q.id === a.p_id); return x ? {ok:true, kr:x.kr} : {ok:false, why:'paid'}; }
+    if (fn === 'lag2_avtale_done'){ if (__doneFail > 0){ __doneFail--; throw new Error('rpc lag2_avtale_done 503'); } DB.A.due = DB.A.due.filter(q => q.id !== a.p_id); return 'ok'; }
     if (fn === 'lag2_mottak_top') return DB.top[a.p_port] || [];
     if (fn === 'lag2_find') return []; if (fn === 'lag2_of') return {};
     if (fn === 'friend_code') return 'ABC234'; if (fn === 'friends_get') return {code:'ABC234', friends:[], in:[], out:[]};
@@ -43,7 +49,7 @@ MOCK = """(() => { const b = S.boat; window.__calls = []; window.__real = cloudR
   window.__took = () => { const t = document.getElementById('toast'); return t ? t.textContent : ''; };
   window.__fn = n => __calls.filter(c => c[0] === n).map(c => c[1]);
   window.__sync = async () => { LAG2._G.at = 0; LAG2.fetch(true); await __w(150); LAG2._G.av.at = 0; LAG2.avFetch(true); await __w(200); PHONE.render(); await __w(60); };
-  return {here:here.name, hereId:here.id, far:far.name, farId:far.id, mottak:!!here.mottak}; })()"""
+  return {here:here.name, hereId:here.id, hereLat:Math.round(natLL(here.p).lat * 10) / 10, far:far.name, farId:far.id, farReg:landsdel(far.p), mottak:!!here.mottak && !!far.mottak}; })()"""
 
 
 async def main():
@@ -54,32 +60,33 @@ async def main():
         await boot(pg, GAME)
         P = await pg.evaluate(MOCK); ev = pg.evaluate
         shot = lambda n: pg.screenshot(path=os.path.join(OUT, n))
-        print(ok(P['mottak']), 'the boat lies at a fish plant, and another plant is far away', P)
+        print(ok(P['mottak'] and P['hereLat'] > 70.2 and P['farReg'] == 'vest'), 'the boat lies at a fish plant in Finnmark, and the other plant is on Vestlandet', P)
 
-        # the formann: the tab, the bonus to fetch, this week's agreement, the offers
-        r = await ev("""(async () => { const R = {}, m0 = S.msgs.length; CLOUD.on = true; CLOUD.user = {id:'user_x', email:'x@y.no'}; S.lgSeen = {hint:1};
+        # the formann: the tab, the bonus to fetch, last week's, this week's agreement, the offers
+        r = await ev("""(async () => { const R = {}, m0 = S.msgs.length; CLOUD.on = true; CLOUD.user = {id:'user_x', email:'x@y.no'}; S.lgSeen = {hint:1}; S.lgPaid = {};
           PHONE.show(true); PHONE.open('lag'); await __sync(); R.tabs = [...document.querySelectorAll('.lg-tabs button')].map(b => b.textContent);
-          __tap('[data-pa="lgTab"][data-t="avt"]'); await __w(250); const t = __txt(); R.page = t.slice(0, 700);
-          R.claimCard = /Hyse til /.test(t) && /Avtalen ble fylt: 5,1 tonn av 4,5 tonn/.test(t) && /Hent tillegget · 12\\s600 kr/.test(t);
-          R.lost = /Lyr til /.test(t) && /Avtalen ble ikke fylt: 2 tonn av 6 tonn\\. Ingenting er tapt/.test(t);
-          R.week = /Ukas avtaler/.test(t) && /Uka går til søndag kl\\. 20: 3 døgn og \\d+ timer igjen/.test(t);
-          R.cur = /Sei til /.test(t) && /Middels · \\+7 %/.test(t) && /6,4 tonn av 20 tonn/.test(t) && /4 medlemmer har levert/.test(t) && /mangler 13,6 tonn/.test(t) && /Du har levert 1 tonn for 20\\s000 kr\\. Tillegget ditt når avtalen er fylt: 1\\s400 kr, og mer for hvert kilo/.test(t) && /En tegnet avtale står uka ut og kan ikke angres/.test(t);
+          __tap('[data-pa="lgTab"][data-t="avt"]'); await __w(250); const t = __txt(); R.page = t.slice(0, 900);
+          R.claimCard = /Hyse til /.test(t) && /Tillegg fra avtalen \\(Fiskarlaget Nordavind\\): 4 % av det du leverte på den/.test(t) && /Hent tillegget · 12\\s600 kr/.test(t);
+          R.lost = /Lyr til /.test(t) && /forrige uke/.test(t) && /Avtalen ble ikke fylt: 2 tonn av 6 tonn\\. Ingenting er tapt/.test(t);
+          R.week = /Ukas avtaler/.test(t) && /Uka går til søndag kl\\. 20: 3 døgn og \\d+ timer igjen/.test(t) && /minst tre medlemmer har levert sin del/.test(t);
+          R.cur = /Sei til /.test(t) && /Middels · \\+7 %/.test(t) && /6,4 tonn av 20 tonn · mangler 13,6 tonn/.test(t) && /4 av minst tre medlemmer har levert sin del \\(500 kg hver\\)/.test(t)
+            && /Du har levert 1 tonn\\. Tillegget ditt når avtalen er fylt: 1\\s400 kr, og mer for hvert kilo du leverer til den er fylt/.test(t) && /En tegnet avtale står uka ut og kan ikke angres/.test(t);
           R.bar = document.querySelector('.lg-avt .lg-bar div').style.width;
           R.msgs = S.msgs.slice(m0).filter(m => m.from === 'Fiskarlag').map(m => m.no.slice(0, 44)); await __sync(); R.once = S.msgs.slice(m0).filter(m => m.from === 'Fiskarlag').length;
           // the offers: the plant where the boat lies first, then the one the lag lands most at; what each offers is what the core draws
           const cards = [...document.querySelectorAll('.lg-offer')]; R.ports = cards.map(c => c.querySelector('b').textContent).slice(0, 3);
-          const A = LAG2._G.av.d, want = pid => lagTilbud(portById(pid), A.w, lagMonth(A.gh)).map(o => o.sp);
+          const A = LAG2._G.av.d, want = pid => lagTilbud(portById(pid), A.w, lagMonths(A.gh)).map(o => o.sp);
           const got = c => [...c.querySelectorAll('.lg-sp b')].map(e => e.textContent);
           R.offers = [got(cards[0]), want(__DB.here).map(s => SPECIES[s].no), got(cards[1]), want(__DB.far).map(s => SPECIES[s].no)];
-          R.signed = /Tegnet: 20 tonn/.test(cards[0].innerText) || !want(__DB.here).includes('sei');
+          R.where = /du ligger her/.test(cards[0].innerText) && / nm unna · Vestlandet/.test(cards[1].innerText) && /Lagene som leverer her denne uka/.test(cards[0].innerText);
           R.sizes = [...cards[1].querySelectorAll('.lg-sizes')].map(z => [...z.querySelectorAll('button')].map(b => b.dataset.pa + ':' + b.dataset.z)).slice(0, 1);
           const hs = [...document.querySelectorAll('#phView .ph-btn, #phView .ph-sub button, #phView input')].map(e => Math.round(e.getBoundingClientRect().height)).filter(h => h > 0); R.minH = Math.min(...hs); R.nH = hs.length;
           return R; })()""")
         print(ok(r['tabs'][:2] == ['Laget', 'Avtaler · 1'] and r['claimCard'] and r['lost'] and r['week'] and r['cur'] and r['bar'] == '32%'),
-              'the tab «Avtaler» counts the bonus to fetch; last week\'s agreements (filled with the bonus, and not filled with nothing lost); this week\'s with the bar, who has landed and the member\'s own bonus', [r['tabs'], r['bar'], r['page'][:260]])
+              'the tab «Avtaler» counts the bonus to fetch; the bonus with the lag\'s name; last week\'s agreement that was not filled, with nothing lost; this week\'s with the bar, what is missing, who has landed her share and the member\'s own bonus', [r['tabs'], r['bar'], r['page'][:400]])
         print(ok(len(r['msgs']) == 1 and r['once'] == 1), 'a bonus to fetch is said in a message, once', [r['msgs'], r['once']])
-        print(ok(r['ports'][:2] == [P['here'], P['far']] and r['offers'][0] == r['offers'][1] and r['offers'][2] == r['offers'][3] and len(r['offers'][3]) >= 1 and r['signed'] and r['sizes'] == [['lgSign:1', 'lgSign:2', 'lgSign:3']]),
-              'the offers: where the boat lies, then where the lag lands most; each plant offers what the core draws for the week, in three sizes the formann can sign', [r['ports'], r['offers'], r['sizes']])
+        print(ok(r['ports'][:2] == [P['here'], P['far']] and r['offers'][0] == r['offers'][1] and r['offers'][2] == r['offers'][3] and len(r['offers'][3]) >= 1 and r['where'] and r['sizes'] == [['lgSign:1', 'lgSign:2', 'lgSign:3']]),
+              'the offers: where the boat lies, then where the lag lands most (with the distance and the part of the coast); each plant offers what the core draws for the week, in three sizes the formann can sign', [r['ports'], r['offers'], r['sizes']])
         print(ok(r['minH'] >= 48 and r['nH'] >= 12), 'everything to tap on the tab is at least 48 px', [r['minH'], r['nH']])
         await ev("document.getElementById('phView').scrollTop = 0"); await shot('lag2-avtaler-staaende.png')
         await pg.set_viewport_size({'width': 1280, 'height': 800}); await ev("PHONE.render()"); await pg.wait_for_timeout(250); await shot('lag2-avtaler-liggende.png')
@@ -87,59 +94,83 @@ async def main():
         await pg.set_viewport_size({'width': 800, 'height': 1280}); await ev("PHONE.render()"); await pg.wait_for_timeout(200)
         await ev("document.querySelector('.lg-offer').scrollIntoView()"); await pg.wait_for_timeout(150); await shot('lag2-tilbud-staaende.png')
 
-        # the bonus is fetched once and booked; signing takes two taps and sends the plant's place; the plant's board
+        # the bonus: booked once, also when the word that it is booked does not get through; then signing on Vestlandet, the board, the chart
         r = await ev("""(async () => { const R = {}, c0 = S.cash, l0 = (S.ledger || []).length, m0 = S.msgs.length;
-          __calls.length = 0; __tap('[data-pa="lgClaim"]'); await __w(400); R.claim = __fn('lag2_avtale_claim'); R.cash = S.cash - c0; R.led = (S.ledger || []).slice(l0).map(x => [x.no || x.t || '', x.kr || x.sum || 0]).slice(0, 2);
-          R.msg = S.msgs.slice(m0).filter(m => m.from === 'Fiskarlag').map(m => m.no); R.gone = !document.querySelector('[data-pa="lgClaim"]') && /Tillegget er hentet/.test(__txt());
-          
-          const card = [...document.querySelectorAll('.lg-offer')][1], btn = () => [...document.querySelectorAll('.lg-offer')][1].querySelector('[data-pa="lgSign"][data-z="1"]'), sp = btn().dataset.sp, port = btn().dataset.port;
+          __doneFail = 99; __calls.length = 0; __tap('[data-pa="lgClaim"]'); await __w(500); R.claim = __fn('lag2_avtale_claim'); R.cash1 = S.cash - c0; R.done1 = __fn('lag2_avtale_done').length;
+          R.led = (S.ledger || []).slice(l0).map(x => [x.no || x.t || '', x.kr || x.sum || 0]).slice(0, 3); R.paid = S.lgPaid[71];
+          // (the server still lists it: a second tap books nothing more, and the next look says it is booked)
+          R.still = !!document.querySelector('[data-pa="lgClaim"]'); if (R.still){ __tap('[data-pa="lgClaim"]'); await __w(500); } R.cash2 = S.cash - c0;
+          __doneFail = 0; __calls.length = 0; await __sync(); R.done3 = __fn('lag2_avtale_done'); await __sync(); R.cash3 = S.cash - c0; R.gone = !document.querySelector('[data-pa="lgClaim"]') && !/Avtaler · 1/.test(__txt());
+          R.msg = S.msgs.slice(m0).filter(m => /utbetalt/.test(m.no)).map(m => m.no);
+          const btn = () => [...document.querySelectorAll('.lg-offer')][1].querySelector('[data-pa="lgSign"][data-z="1"]'), sp = btn().dataset.sp, port = btn().dataset.port;
           __calls.length = 0; btn().click(); await __w(80); R.sign1 = __fn('lag2_avtale_sign').length; R.armed = /Trykk igjen: står uka ut/.test([...document.querySelectorAll('.lg-offer')][1].innerText);
           btn().click(); await __w(400); R.sign2 = __fn('lag2_avtale_sign'); const q = portById(port); R.xy = R.sign2.length === 1 && Math.abs(R.sign2[0].p_x - q.p.x) < 1e-6 && Math.abs(R.sign2[0].p_y - q.p.y) < 1e-6 && R.sign2[0].p_port === __DB.far && R.sign2[0].p_sp === sp && R.sign2[0].p_size === 1;
           const t = __txt(); R.after = new RegExp(SPECIES[sp].no + ' til ' + q.name).test(t) && /Tegnet: /.test([...document.querySelectorAll('.lg-offer')][1].innerText) && /Du kan tegne 1 til denne uka/.test(t);
-          __calls.length = 0; R.topLbl = /Lagene som leverer her denne uka/.test(document.querySelector('.lg-offer [data-pa="lgTop"]').textContent) && /du ligger her/.test(document.querySelector('.lg-offer').innerText) && / nm unna/.test([...document.querySelectorAll('.lg-offer')][1].innerText);
-          __tap('.lg-offer [data-pa="lgTop"]'); await __w(300); R.top = __fn('lag2_mottak_top'); const bd = document.querySelector('.lg-top');
+          __calls.length = 0; __tap('.lg-offer [data-pa="lgTop"]'); await __w(300); R.top = __fn('lag2_mottak_top'); const bd = document.querySelector('.lg-top');
           R.board = !!bd && /Fiskarlaget Havsula/.test(bd.innerText) && /ukas leverandør/.test(bd.innerText) && /12,4 tonn · 6 båter/.test(bd.innerText) && /Fiskarlaget Nordavind/.test(bd.innerText) && bd.querySelectorAll('li.me').length === 1;
-          return R; })()""")
-        print(ok(r['claim'] == [{'p_id': 11}] and r['cash'] == 12600 and r['gone'] and len(r['msg']) == 1 and '12' in r['msg'][0] and len(r['led']) == 1 and r['led'][0][1] == 12600),
-              'the bonus is fetched with one tap, booked once (12 600 kr in the cash and the ledger), and said', [r['claim'], r['cash'], r['led'], r['msg']])
-        print(ok(r['sign1'] == 0 and r['armed'] and r['xy'] and r['after']), 'signing takes a second tap, sends the plant, the species, the size and the plant\'s place, and the agreement stands on the tab', [r['sign1'], r['sign2'], r['after']])
-        print(ok(r['top'] == [{'p_port': P['hereId']}] and r['board'] and r['topLbl']), 'the plant\'s board opens under the plant: the lags by kilos, the first the supplier of the week, your own marked', [r['top'], r['board']])
+          // the landing page at the plant on Vestlandet has the agreement signed there
+          const far = portById(__DB.far), b = S.boat, keep = {port:b.port, pos:b.pos}; b.port = far.id; b.pos = {x:far.p.x, y:far.p.y}; __DB.top[far.id] = [];
+          LAG2.dockLine(far); await __w(250); R.dockFar = LAG2.dockLine(far).replace(/<[^>]+>/g, ''); b.port = keep.port; b.pos = keep.pos;
+          // search: a part of the coast, and a species
+          const find = async q => { document.getElementById('lgAQ').value = q; __tap('[data-pa="lgAFind"]'); await __w(120); return [...document.querySelectorAll('.lg-offer')].map(c => [c.querySelector('.fr-row small').textContent, [...c.querySelectorAll('.lg-sp b')].map(e => e.textContent)]); };
+          const fv = await find('vestlandet'); R.findReg = fv.length >= 2 && fv.every(c => /Vestlandet/.test(c[0])); const fs = await find('lyr'); R.findSp = fs.length >= 1 && fs.every(c => c[1].includes('Lyr')); R.findNone = (await find('qqqq')).length === 0 && /Fant ingen mottak for det søket/.test(__txt()); await find('');
+          __tap('.lg-avt [data-pa="lgPort"]'); await __w(200); const h = portById(__DB.here); R.chart = document.body.classList.contains('vplot') && Math.abs(view.cx - h.p.x) < 0.01 && Math.abs(view.cy - h.p.y) < 0.01 && !PHONE.isOpen();
+          PHONE.show(true); PHONE.open('lag'); await __w(100); return R; })()""")
+        print(ok(r['claim'] == [{'p_id': 71}] and r['cash1'] == 12600 and r['paid'] == 12600 and r['done1'] >= 1 and r['still'] and r['cash2'] == 12600 and r['done3'] == [{'p_id': 71}] and r['cash3'] == 12600 and r['gone'] and len(r['msg']) == 1 and len(r['led']) == 1 and r['led'][0][1] == 12600),
+              'the bonus is booked once (12 600 kr in the cash and the ledger); when the word that it is booked does not get through, a second tap books nothing more, and the next look says it', [r['claim'], r['cash1'], r['done1'], r['still'], r['cash2'], r['done3'], r['cash3'], r['led'], r['msg']])
+        print(ok(r['sign1'] == 0 and r['armed'] and r['xy'] and r['after']), 'signing on Vestlandet takes a second tap, sends the plant, the species, the size and the plant\'s place, and the agreement stands on the tab', [r['sign1'], r['sign2'], r['after']])
+        print(ok(r['top'] == [{'p_port': P['hereId']}] and r['board']), 'the lags that land at the plant open under it: by kilos, the first the supplier of the week, your own marked', [r['top'], r['board']])
+        print(ok('På lagets avtale' in r['dockFar'] and '0 tonn av' in r['dockFar'] and '+4 %' in r['dockFar']), 'the landing page at the plant on Vestlandet has the agreement signed there', r['dockFar'])
+        print(ok(r['findReg'] and r['findSp'] and r['findNone']), 'the search finds plants by a part of the coast and by a species they offer, and says when there are none', [r['findReg'], r['findSp'], r['findNone']])
+        print(ok(r['chart']), '«Vis mottaket i kartet» opens the chart on the plant')
 
         # a member wishes and takes it back; a closed week has nothing to sign or wish for
-        r = await ev("""(async () => { const R = {}; __DB.rank = 0; await __sync(); const b = () => [...document.querySelectorAll('.lg-offer')][1].querySelector('[data-pa="lgWish"]');
+        r = await ev("""(async () => { const R = {}; __DB.rank = 0; __tap('[data-pa="lgTab"][data-t="avt"]'); await __sync(); const b = () => [...document.querySelectorAll('.lg-offer')].map(c => c.querySelector('[data-pa="lgWish"]')).filter(Boolean)[0];
           R.wishBtn = !!b() && !document.querySelector('[data-pa="lgSign"]') && /Trykk på en størrelse for å ønske den/.test(__txt()); const d = Object.assign({}, b().dataset);
           __calls.length = 0; b().click(); await __w(400); R.wish = __fn('lag2_avtale_wish'); R.on = !!document.querySelector('.lg-size.on') && /1 ønske/.test(document.querySelector('.lg-size.on').innerText);
           __calls.length = 0; document.querySelector('.lg-size.on').click(); await __w(400); R.unwish = __fn('lag2_avtale_wish'); R.off = !document.querySelector('.lg-size.on');
-          R.d = [d.port === __DB.far, +d.z];
-          __DB.A.open = false; __DB.rank = 2; await __sync(); R.closed = !document.querySelector('[data-pa="lgSign"]') && !document.querySelector('[data-pa="lgWish"]') && /Nye avtaler kan tegnes fra mandag kl\\. 06/.test(__txt()) && document.querySelectorAll('.lg-size[disabled]').length >= 3;
+          R.d = [d.port, +d.z];
+          __DB.A.open = false; __DB.rank = 2; await __sync(); const t = __txt();
+          R.closed = !document.querySelector('[data-pa="lgSign"]') && !document.querySelector('[data-pa="lgWish"]') && /Nye avtaler kan tegnes fra mandag kl\\. 06/.test(t) && document.querySelectorAll('.lg-size[disabled]').length >= 3 && !/og mer for hvert kilo/.test(t);
+          R.dockClosed = LAG2.dockLine(portById(__DB.here)).replace(/<[^>]+>/g, '');
+          S.lastSale = {port:__DB.here, t:S.t, lines:[{sp:'sei', kg:1200, kr:24000}], total:24000}; R.slipClosed = LAG2.slipLine(); S.lastSale = null;
           __DB.A.open = true; return R; })()""")
-        print(ok(r['wishBtn'] and len(r['wish']) == 1 and r['wish'][0]['p_port'] == P['farId'] and r['on'] and r['unwish'] == [{'p_port': None}] and r['off']),
+        print(ok(r['wishBtn'] and len(r['wish']) == 1 and r['wish'][0]['p_port'] == r['d'][0] and r['wish'][0]['p_size'] == r['d'][1] and r['on'] and r['unwish'] == [{'p_port': None}] and r['off']),
               'a member wishes for a size with one tap, the board sees the count, and the same tap takes the wish back', [r['wish'], r['unwish']])
-        print(ok(r['closed']), 'when the week\'s agreements are closed there is nothing to sign or wish for, and the app says when the next week opens')
+        print(ok(r['closed'] and 'På lagets avtale' not in r['dockClosed'] and r['slipClosed'] == ''), 'when the week\'s agreements are closed there is nothing to sign or wish for, the app says when the next week opens, and the landing page says nothing of the agreement', [r['dockClosed'], r['slipClosed']])
 
         # the landing page at the plant, and the note after the landing; an agreement filled is said once
-        r = await ev("""(async () => { const R = {}, here = portById(__DB.here), m0 = S.msgs.length; __DB.A.cur[0].hit = true; await __sync();
-          R.hitMsg = S.msgs.slice(m0).filter(m => /Laget har fylt avtalen: sei til /.test(m.no)).length; await __sync(); R.hitOnce = S.msgs.slice(m0).filter(m => /Laget har fylt avtalen/.test(m.no)).length;
+        r = await ev("""(async () => { const R = {}, here = portById(__DB.here), m0 = S.msgs.length; await __sync();
           __calls.length = 0; LAG2._G.topAt = {}; LAG2._G.top = {}; let d = LAG2.dockLine(here); await __w(300); d = LAG2.dockLine(here); R.dock = d.replace(/<[^>]+>/g, '');
           R.dockOk = /På lagets avtale: Sei, 6,4 tonn av 20 tonn, \\+7 % når den er fylt/.test(R.dock) && /Ukas leverandør her: Fiskarlaget Havsula \\(12,4 tonn\\)/.test(R.dock) && !/Fiskarlag-appen/.test(R.dock);
           R.topOnce = __fn('lag2_mottak_top').length; R.notPlant = LAG2.dockLine({id:'x', mottak:false}) === '' && LAG2.dockLine(null) === '';
           S.hold.push({sp:'sei', kg:480, cls:1, n:100, fresh:100, bled:true, iced:true, hr:0}); R.aboard = /Du har 480 kg om bord/.test(LAG2.dockLine(here).replace(/<[^>]+>/g, ''));
           try { const pg = landPage(); R.inPage = /På lagets avtale/.test(pg) && pg.indexOf('På lagets avtale') < pg.indexOf('data-act="sell"'); } catch (e){ R.inPage = 'err ' + e.message; }
-          S.hold.pop();
+          const tv = S.tut ? S.tut.v : undefined; S.tut = Object.assign(S.tut || {}, {v:2}); R.firstTrip = LAG2.dockLine(here); if (tv === undefined) delete S.tut.v; else S.tut.v = tv;
+          PHONE.open('lever'); await __w(150); return R; })()""")
+        await shot('lag2-levering-staaende.png')
+        await pg.set_viewport_size({'width': 1280, 'height': 800}); await ev("PHONE.render()"); await pg.wait_for_timeout(250); await shot('lag2-levering-liggende.png'); await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.wait_for_timeout(200)
+        r2 = await ev("""(async () => { const R = {}, here = portById(__DB.here), m0 = S.msgs.length; S.hold.pop();
           S.lastSale = {port:here.id, t:S.t, lines:[{sp:'sei', kg:1200, kr:24000}, {sp:'torsk', kg:300, kr:15000}], total:39000}; const sl = LAG2.slipLine().replace(/<[^>]+>/g, '');
           R.slip = sl; R.slipOk = /Levert på lagets avtale: 1\\s200 kg sei\\. Tillegget på 7 % kommer når avtalen er fylt og uka er omme/.test(sl) && !/torsk/.test(sl);
-          S.lastSale.t = S.t - 500; R.slipOld = LAG2.slipLine(); S.lastSale = null;
-          // a player in no lag: the supplier of the week, and where the lags are
-          __DB.lag = null; await __sync(); const n = LAG2.dockLine(here).replace(/<[^>]+>/g, '');
+          S.lastSale.t = S.t - 500; R.slipOld = LAG2.slipLine(); S.lastSale.t = S.t;
+          __DB.A.cur[0].hit = true; __DB.A.cur[0].got = 20500; await __sync(); R.hitMsg = S.msgs.slice(m0).filter(m => /Laget har fylt avtalen: sei til /.test(m.no)).length; await __sync(); R.hitOnce = S.msgs.slice(m0).filter(m => /Laget har fylt avtalen/.test(m.no)).length;
+          PHONE.open('lag'); __tap('[data-pa="lgTab"][data-t="avt"]'); await __w(150); const t = __txt();
+          R.hitCard = /20,5 tonn av 20 tonn · fylt/.test(t) && /Avtalen er fylt, så det som leveres nå, gir ikke mer tillegg/.test(t); R.hitDock = /Avtalen er fylt\\./.test(LAG2.dockLine(here).replace(/<[^>]+>/g, '')); R.hitSlip = LAG2.slipLine(); S.lastSale = null;
+          // a player in no lag, who has a bonus to fetch from the lag she has left: the bonus, the supplier of the week at the plant, and the plant's lags in the app
+          __DB.lag = null; __DB.A.due = [{id:72, port:__DB.far, sp:'sei', w:47, pct:7, kr:3500, name:'Nordavind'}]; await __sync(); const n = LAG2.dockLine(here).replace(/<[^>]+>/g, '');
           R.noLag = /Ukas leverandør her: Fiskarlaget Havsula/.test(n) && /Lagene står i Fiskarlag-appen på telefonen/.test(n) && !/På lagets avtale/.test(n);
+          PHONE.open('lag'); await __w(300); const tn = __txt(); R.noLagApp = /Hent tillegget · 3\\s500 kr/.test(tn) && /Stift et lag/.test(tn) && /Lagene som leverer i /.test(tn) && /Fiskarlaget Havsula/.test(tn) && /ukas leverandør/.test(tn);
+          const c0 = S.cash; __tap('[data-pa="lgClaim"]'); await __w(500); R.noLagClaim = S.cash - c0;
           // Kystposten
           const st = pressStory({kind:'avt', d:{lag:'Nord<b>avind', port:here.id, sp:'sei', kg:60000, n:5}, x:here.p.x, y:here.p.y, gh:S.t / 60});
           R.story = !!st && st.h[0] === 'Fiskarlaget Nordbavind fylte avtalen med mottaket i ' + here.name && /5 medlemmer leverte 60 tonn sei/.test(st.ing[0]) && st.big === true && pressStory({kind:'avt', d:{lag:'', port:here.id, sp:'sei', kg:1, n:3}, x:0, y:0, gh:0}) === null;
           window.cloudRpc = __real; CLOUD.on = __c0.on; CLOUD.user = __c0.user; PHONE.show(false); return R; })()""")
-        print(ok(r['hitMsg'] == 1 and r['hitOnce'] == 1), 'an agreement the lag has filled is said in a message, once', [r['hitMsg'], r['hitOnce']])
-        print(ok(r['dockOk'] and r['topOnce'] == 1 and r['notPlant'] and r['aboard'] and r['inPage'] is True), 'the landing page at the plant says how far the lag\'s agreement is, what you have aboard of it, and who leads the plant\'s board (asked for once), above «Lever»', [r['dock'], r['topOnce'], r['inPage']])
+        r.update(r2)
+        print(ok(r['dockOk'] and r['topOnce'] == 1 and r['notPlant'] and r['aboard'] and r['inPage'] is True and r['firstTrip'] == ''), 'the landing page at the plant in Finnmark says how far the lag\'s agreement is, what you have aboard of it, and who leads the plant\'s board (asked for once), above «Lever»; nothing of it on the first trip', [r['dock'], r['topOnce'], r['inPage'], r['firstTrip']])
         print(ok(r['slipOk'] and r['slipOld'] == ''), 'after the landing the page says what went on the agreement, for a few hours', r['slip'])
-        print(ok(r['noLag']), 'a player in no lag sees the supplier of the week at the plant, and where the lags are')
+        print(ok(r['hitMsg'] == 1 and r['hitOnce'] == 1 and r['hitCard'] and r['hitDock'] and r['hitSlip'] == ''), 'an agreement the lag has filled is said in a message, once; the card and the landing page say it is filled, and that what is landed now gives no more bonus', [r['hitMsg'], r['hitOnce'], r['hitCard'], r['hitDock']])
+        print(ok(r['noLag'] and r['noLagApp'] and r['noLagClaim'] == 3500), 'a player in no lag sees the supplier of the week at the plant and the plant\'s lags in the app, and fetches a bonus from the lag she has left', [r['noLag'], r['noLagApp'], r['noLagClaim']])
         print(ok(r['story']), 'Kystposten\'s story of a large agreement filled has the lag\'s name (signs that could be code taken out) and no player\'s')
         print('errors:', errs[:3]); await br.close()
 

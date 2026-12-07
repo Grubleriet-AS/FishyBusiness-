@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export default function (t){
-  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtF, lagAvtTillegg, lagTilbud, lagMonth, PORTS, SPECIES, landsdel, gDate, newState} = t.K;
+  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtMin, lagAvtF, lagAvtTillegg, lagTilbud, lagMonths, lagRegSp, PORTS, SPECIES, landsdel, gDate, newState} = t.K;
   t.K.set('S', newState());
   // the server's table (supabase/migrations/20261207230000_lag2_avtale.sql) against the game's
   const sql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261207230000_lag2_avtale.sql'), 'utf8');
@@ -18,6 +18,8 @@ export default function (t){
   t.eq(JSON.stringify(Object.entries(fs).sort()), JSON.stringify(Object.entries(LAG_AVT.f).sort()), 'artene og faktorene er like i spillet og på serveren');
   t.eq(JSON.stringify(pcts), JSON.stringify(LAG_AVT.pct), 'prosentene er like i spillet og på serveren');
   t.ok(/when done_kg >= kg then 1 when done_kg >= 0\.6 \* kg then 0\.5 else 0/.test(sql) && /coalesce\(done_n, 0\) < 3 then 0/.test(sql) && LAG_AVT.half === 0.6 && LAG_AVT.min === 3, 'regelen for fylt, 60 % og tre medlemmer er lik i spillet og på serveren');
+  t.ok(/select least\(500, round\(p_kg \* 0\.05\)\)::int/.test(sql) && LAG_AVT.share === 0.05 && LAG_AVT.shareMax === 500, 'medlemmets andel (5 %, høyst 500 kg) er lik i spillet og på serveren');
+  t.eq(JSON.stringify([lagAvtMin(3000), lagAvtMin(6000), lagAvtMin(10000), lagAvtMin(75000)]), '[150,300,500,500]', 'andelen er 5 % av avtalen, høyst 500 kg');
   // the sizes
   t.eq(lagAvtKg('torsk', 1), 3000, 'liten torskeavtale er 3 tonn'); t.eq(lagAvtKg('torsk', 3), 30000, 'stor torskeavtale er 30 tonn');
   t.eq(lagAvtKg('sei', 2), 20000, 'middels seiavtale er 20 tonn (dobbelt så mange kilo som torsk)'); t.eq(lagAvtKg('kveite', 2), 5000, 'middels kveiteavtale er 5 tonn');
@@ -28,29 +30,44 @@ export default function (t){
   t.eq(lagAvtF(6000, 3, 10000), 0.5, '60 % fylt gir halve'); t.eq(lagAvtF(5999, 3, 10000), 0, 'under 60 % gir ingenting');
   t.eq(lagAvtF(20000, 2, 10000), 0, 'to medlemmer som fyller den alene, gir ingenting'); t.eq(lagAvtF(20000, 1, 10000), 0, 'ett medlem alene gir ingenting'); t.eq(lagAvtF(0, 3, 10000), 0, 'ingenting levert gir ingenting');
   t.eq(lagAvtTillegg(100000, 7, 1), 7000, '7 % av 100 000 kr er 7 000 kr'); t.eq(lagAvtTillegg(100000, 7, 0.5), 3500, 'halve prosenten gir 3 500 kr'); t.eq(lagAvtTillegg(-5, 7, 1), 0, 'et negativt beløp gir ingenting'); t.eq(lagAvtTillegg(100000, 10, 0), 0, 'en avtale som ikke ble fylt, gir ingenting');
-  // the offers: along the whole coast, every month, six weeks
+  // the offers: along the whole coast, every month the week can begin in, six weeks
   const plants = PORTS.filter(p => p.mottak), bad = [], none = [], reg = {nord:0, midt:0, vest:0, sor:0};
-  let n = 0, differs = 0;
+  const top3 = (p, ms) => Object.entries(p.mk.sp).map(([k, v]) => [lagRegSp(k), v.kg || 0]).filter(e => e[1] > 0 && SPECIES[e[0]] && !SPECIES[e[0]].npc && LAG_AVT.f[e[0]] && ms.every(m => !SPECIES[e[0]].av || SPECIES[e[0]].av[m] >= 0.7)).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 3).map(e => e[0]);
+  let n = 0, differs = 0, sorted = 0;
   for (const p of plants){ let last = null;
-    for (let m = 0; m < 12; m++) for (let w = 0; w < 6; w++){ const o = lagTilbud(p, w, m), again = lagTilbud(p, w, m); n++;
+    for (let m = 0; m < 12; m++) for (let w = 0; w < 6; w++){ const ms = [m, (m + 1) % 12], o = lagTilbud(p, w, ms), again = lagTilbud(p, w, ms); n++;
       if (JSON.stringify(o) !== JSON.stringify(again)) bad.push(p.id + ' ikke lik to ganger');
       if (o.length > 2) bad.push(p.id + ' mer enn to arter');
       if (new Set(o.map(x => x.sp)).size !== o.length) bad.push(p.id + ' samme art to ganger');
+      const want = p.mk && p.mk.sp ? top3(p, ms) : null;
       for (const x of o){ const S2 = SPECIES[x.sp];
         if (!S2 || S2.npc || !LAG_AVT.f[x.sp]) bad.push(p.id + ' ' + x.sp + ' uten størrelse');
-        else if (S2.av && S2.av[m] < 0.7) bad.push(p.id + ' ' + x.sp + ' utenfor sesong i måned ' + m);
+        else if (S2.av && ms.some(q => S2.av[q] < 0.7)) bad.push(p.id + ' ' + x.sp + ' utenfor sesong i måned ' + ms.join('/'));
+        if (want && want.length && !want.includes(x.sp)) bad.push(p.id + ' ' + x.sp + ' er ikke blant de tre mottaket tar mest av (' + want.join(',') + ')');
         if (x.sizes.length !== 3 || x.sizes.some((z, i) => z.size !== i + 1 || z.kg !== lagAvtKg(x.sp, i + 1) || z.pct !== lagAvtPct(i + 1))) bad.push(p.id + ' ' + x.sp + ' feil størrelser'); }
+      if (want && want.length) sorted++;
       if (!o.length) none.push(p.id + ':' + m);
       if (m === 0){ const k = o.map(x => x.sp).join(); if (last != null && k !== last) differs++; last = k; } }
     reg[landsdel(p.p)] = (reg[landsdel(p.p)] || 0) + 1; }
   t.ok(plants.length >= 10, 'kjernen har fiskemottak å prøve (' + plants.length + ')');
-  t.eq(bad.slice(0, 5).join('; '), '', 'tilbudene (' + n + ' prøvd) har høyst to arter, i sesong, med størrelse i tabellen, og er like hver gang');
-  t.eq(none.slice(0, 5).join(' '), '', 'hvert mottak har et tilbud hver måned');
+  t.eq(bad.slice(0, 5).join('; '), '', 'tilbudene (' + n + ' prøvd) har høyst to arter, i sesong i begge månedene uka rører, med størrelse i tabellen, blant de tre mottaket tar mest av, og er like hver gang');
+  t.ok(sorted > n / 2, 'de fleste mottakene har egen artsliste, så «de tre mottaket tar mest av» er prøvd (' + sorted + ' av ' + n + ')');
+  t.ok(none.length < n / 20, 'nesten alle mottak har et tilbud hver måned (uten: ' + none.length + ' av ' + n + ')');
   t.ok(differs > 0, 'et mottaks tilbud skifter fra uke til uke (' + differs + ' skifter)');
-  t.ok(Object.values(reg).filter(v => v > 0).length >= 1, 'mottakene som er prøvd, per landsdel: ' + JSON.stringify(reg));
+  t.ok(Object.values(reg).every(v => v > 0), 'mottakene som er prøvd, ligger i alle fire landsdeler: ' + JSON.stringify(reg));
   t.eq(JSON.stringify(lagTilbud({id:'x', mottak:false}, 1, 0)), '[]', 'et sted uten fiskemottak har ingen tilbud'); t.eq(JSON.stringify(lagTilbud(null, 1, 0)), '[]', 'ingen plass, ingen tilbud');
   const noMk = lagTilbud({id:'utenliste', mottak:true}, 3, 5); t.ok(noMk.length >= 1 && noMk.every(x => ['torsk', 'hyse', 'sei'].includes(x.sp)), 'et mottak uten egen liste tilbyr torsk, hyse eller sei i sesong');
-  // a plant whose own species are all out of season in a month offers cod, haddock or saithe instead, never the species out of season
-  const out = lagTilbud({id:'bareuer', mottak:true, mk:{sp:{kveite:[5000]}}}, 2, 0); t.ok(out.every(x => x.sp !== 'kveite'), 'kveite tilbys ikke i januar (utenfor sesong), også der mottaket bare tar kveite');
-  t.eq(lagMonth(0), gDate(0).getUTCMonth(), 'spillets måned regnes fra spillets time'); t.eq(lagMonth(24 * 45), (gDate(0).getUTCMonth() + 1 + (gDate(24 * 45).getUTCMonth() === (gDate(0).getUTCMonth() + 2) % 12 ? 1 : 0)) % 12, '45 døgn senere er det en senere måned');
+  // the three a plant takes most of, by kilos (mk.sp is {kg, months}); a species out of season in the week's second month is not offered
+  const big = {id:'storst', mottak:true, mk:{sp:{lyr:{kg:400, months:4095}, torsk:{kg:900000, months:4095}, brosme:{kg:50000, months:4095}, lange:{kg:20000, months:4095}, uer:{kg:300, months:4095}}}};
+  const seen = new Set(); for (let w = 0; w < 40; w++) for (const x of lagTilbud(big, w, [8, 9])) seen.add(x.sp);
+  t.eq([...seen].sort().join(), 'brosme,lange,torsk', 'mottaket tilbyr de tre artene det tar mest av (torsk, brosme, lange), ikke lyr og uer med noen hundre kilo');
+  t.ok(lagTilbud({id:'bareseien', mottak:true, mk:{sp:{sei:{kg:5000, months:4095}}}}, 2, [1, 2]).every(x => x.sp !== 'sei'), 'sei tilbys ikke i en uke som går fra februar til mars (0,9 og 0,5): sesongen gjelder hele uka');
+  t.ok(lagTilbud({id:'bareseien', mottak:true, mk:{sp:{sei:{kg:5000, months:4095}}}}, 2, [4, 5]).some(x => x.sp === 'sei'), 'sei tilbys i mai og juni');
+  // the register's crab is the brown crab, and its king crab the game's 'krabbe'
+  t.eq(lagRegSp('krabbe') + '/' + lagRegSp('kongekrabbe') + '/' + lagRegSp('sei'), 'taskekrabbe/krabbe/sei', 'registerets krabbe er taskekrabbe, og kongekrabben er spillets krabbe');
+  const crab = lagTilbud({id:'krabbemottak', mottak:true, mk:{sp:{krabbe:{kg:80000, months:4095}}}}, 1, [6, 7]).map(x => x.sp);
+  t.eq(crab.join(), 'taskekrabbe', 'et mottak som tar taskekrabbe, tilbyr taskekrabbe, ikke kongekrabbe');
+  t.eq(lagTilbud({id:'kongemottak', mottak:true, mk:{sp:{kongekrabbe:{kg:80000, months:4095}}}}, 1, [6, 7]).map(x => x.sp).join(), 'krabbe', 'et mottak som tar kongekrabbe, tilbyr kongekrabbe');
+  // the months a real week touches: 42 days in the game
+  const ms0 = lagMonths(0), m0 = gDate(0).getUTCMonth(); t.ok(ms0[0] === m0 && ms0.length >= 2 && ms0.length <= 3 && ms0[1] === (m0 + 1) % 12, 'en ekte uke rører to eller tre av spillets måneder: ' + ms0.join(','));
 }
