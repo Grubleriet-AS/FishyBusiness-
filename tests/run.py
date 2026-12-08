@@ -689,3 +689,11 @@ if __name__ == '__main__':
 LITE += ['leppetest']; COVER['tests/leppetest.py'] = ['leppetest']; COVER['tests/unit/leppefisk.test.mjs'] = []
 for _f in ('src/js/core/10-gear.js', 'src/js/core/02-species-gear.js', 'src/js/ui/08-actions.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['leppetest']))
 COVER['tests/mellomsjotest.py'] = ['mellomsjotest']; COVER['src/js/view3d/18-setup.js'] = COVER.get('src/js/view3d/18-setup.js', []) + ['mellomsjotest']; COVER['src/js/view3d/01-shaders.js'] = COVER.get('src/js/view3d/01-shaders.js', []) + ['mellomsjotest']; D3 += ['mellomsjotest']   # the sea on Direct3D starts full, the middle sea and the old level 1 (04.12.2026)
+# Three tests from the fixes checked before the release (08.12.2026): the order says why fish below its quality did not count (PR #432),
+# the first 3D frame builds the six nearest squares of houses (PR #430), a boat a few metres up on land is pulled off by the tap (PR #409).
+# Merged after those three PRs. On lines of their own for the merges
+LITE += ['ordkvalitet', 'landfast']; D3 += ['chunkstart']
+COVER['tests/ordkvalitet.py'] = ['ordkvalitet']; COVER['tests/chunkstart.py'] = ['chunkstart']; COVER['tests/landfast.py'] = ['landfast']
+for _f, _t in (('src/js/ui/08-actions.js', 'ordkvalitet'), ('src/js/core/03-simulation.js', 'ordkvalitet'), ('src/js/view3d/24-cinema.js', 'chunkstart'),
+               ('src/js/view3d/06-buildings-lights.js', 'chunkstart'), ('src/js/core/05-vessels.js', 'landfast'), ('src/js/ui/03b-route.js', 'landfast')):
+    COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + [_t]))
