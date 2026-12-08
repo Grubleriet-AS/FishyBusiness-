@@ -6,7 +6,8 @@
 // the lag's channel to the members of the same fiskarlag wherever they are on the coast. Its own service beside the position relay
 // (tools/server/rt), so the sound's load and a fault here never take the boats' positions down.
 //
-// Nothing is kept: no sound, no file, no database, no log of who talked or who heard whom. Only counts, in /stats and in the journal.
+// Nothing is kept: no sound, no file, no log of who talked or who heard whom. Only counts: in /stats, in the journal, and the hour's
+// counts (talk seconds, overs, active channels, connections) to the database for the admin (V4, below).
 //
 // It runs behind Caddy on the same server (tools/server/Caddyfile: wss://detstorebla.no/vhf and wss://test.detstorebla.no/vhf ->
 // 127.0.0.1:8788), started by systemd (tools/server/setup.sh: dsb-vhf.service), uploaded by .github/workflows/deploy.yml and swapped
@@ -31,6 +32,11 @@
 //   'P' (0x50) the position, once a second: [0] 'P' [1] 0 [2-5] x km×1e4 (i32 LE) [6-9] y km×1e4 (i32 LE); 10 bytes
 //   'C' (0x43) the channel: [0] 'C' [1] 0 off (hears nothing), 16, 6, 72, 77, or 255 the lag's channel; 2 bytes
 //   'T' (0x54) a fresh ticket: [0] 'T' [1..] the ticket in ASCII
+//   'M' (0x4D) a silence, now (steg 210, V4): [0] 'M' [1..] «M1.<id>.<expiry>.<nonce>.<hmac>» in ASCII, made by the database
+//       (vhf_report in supabase/migrations/20261208200000_vhf_rapport.sql) when three players have reported the same one within a
+//       day, and passed on by the game of the one who reported last. Signed with the same secret as the tickets, 60 s, each once.
+//       The player it names may not send from then on that connection (an over going on stops: its listeners get the end, she is
+//       told «nosend» and her game asks for a fresh ticket, which says 'muted' with until); without it the silence holds at the next ticket.
 // Down, binary: the sound, [0-4] the sender's public id (5 bytes) [5] the distance, 0-255 for 0-1 [6..] the frame as it came; the
 // game hands it to VHFA.recv(frame, id, distance / 255). Down, text (JSON, seldom):
 //   {"t":"hi","v":1,"send":bool,"lag":bool,"chs":[16,6,72,77],"lagch":255,"max_s":30,"clear_nm":20,"range_nm":30}   on opening
@@ -58,7 +64,13 @@
 //
 // GET /stats (only straight on 127.0.0.1, not through Caddy) gives the counts: connections, the ones who may talk, the overs now and
 // in all, frames in and out, bytes out, refused overs (busy, nopos, nosend), cut overs, frames held back from a listener who already
-// hears another (capt) or cannot keep up (slow).
+// hears another (capt) or cannot keep up (slow), silences passed on (mute), and the hour's counts per realm.
+//
+// The hour's counts go to the realm's database (steg 210, V4; vhf_stats_put, for the admin's tab «VHF»): the seconds of talk, the
+// overs, the active channels (a public channel in a 60 km square, or a lag's channel) and the most connections, every ten minutes and
+// when the hour turns, signed with the realm's secret(s). Counts only: no id, no place, no channel. Without VHF_DB_URL and VHF_DB_KEY
+// (VHF_TEST_DB_URL and VHF_TEST_DB_KEY for the test project: the Supabase URL and the game's publishable key, src/data/cloud.json)
+// nothing is sent.
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { WebSocketServer } from 'ws';
@@ -68,8 +80,11 @@ const PORT = +ENV.VHF_PORT || 8788, HOST = ENV.VHF_HOST || '127.0.0.1';
 const keys = s => String(s || '').split(/[\s,]+/).filter(k => /^[0-9a-f]{64,}$/.test(k));
 const list = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
 // the two realms: the production's database and the test project's, each with its own secret and its own pages
-const REALMS = [{r:'p', keys:keys(ENV.VHF_SECRET), origins:list(ENV.VHF_ORIGINS || 'https://detstorebla.no,https://www.detstorebla.no')},
-                {r:'t', keys:keys(ENV.VHF_TEST_SECRET), origins:list(ENV.VHF_TEST_ORIGINS || 'https://test.detstorebla.no')}].filter(x => x.keys.length);
+const db = (u, k) => /^https?:\/\/[^\s]+$/.test(String(u || '')) && k ? {url:String(u).replace(/\/$/, ''), key:String(k)} : null;
+const REALMS = [{r:'p', keys:keys(ENV.VHF_SECRET), origins:list(ENV.VHF_ORIGINS || 'https://detstorebla.no,https://www.detstorebla.no'), db:db(ENV.VHF_DB_URL, ENV.VHF_DB_KEY)},
+                {r:'t', keys:keys(ENV.VHF_TEST_SECRET), origins:list(ENV.VHF_TEST_ORIGINS || 'https://test.detstorebla.no'), db:db(ENV.VHF_TEST_DB_URL, ENV.VHF_TEST_DB_KEY)}].filter(x => x.keys.length);
+const STATS_MS = +ENV.VHF_STATS_MS || 600000;   // (shorter only in vhftest)
+const PROC = crypto.randomBytes(6).toString('hex');   // this process: the database keeps each process's counts for the hour apart
 const MAX_CONNS = +ENV.VHF_MAX || 6000, PER_IP = +ENV.VHF_PER_IP || 16;
 const NM = 1.852, CLEAR_KM = 20 * NM, RANGE_KM = 30 * NM, CELL = 60;   // km: a square is wider than the range, so the eight round it hold all within reach
 const PUBLIC = [16, 6, 72, 77], LAGCH = 255;
@@ -87,7 +102,9 @@ const CH = new Map();        // realm|channel|square -> the connections listenin
 const NOOP = new Map();      // the same, only those who cannot play Opus (so a sender finds them quickly)
 const LAGS = new Map();      // realm|lag -> the connections on that lag's channel
 const ACTIVE = new Map();    // realm|channel -> the overs on air on a public channel; realm|L|lag -> the over on air on a lag's channel
-const ST = {in:0, out:0, bytes:0, overs:0, busy:0, nopos:0, nosend:0, cut:0, capt:0, slow:0, drop:0, rej:0, adpcm:0, renew:0, t0:Date.now()};
+const ST = {in:0, out:0, bytes:0, overs:0, busy:0, nopos:0, nosend:0, cut:0, capt:0, slow:0, drop:0, rej:0, adpcm:0, renew:0, mute:0, pushed:0, push_err:0, t0:Date.now()};
+const RC = new Map();        // realm -> connections now
+const HOUR = new Map();      // realm -> the hour's counts {h, talk, overs, chans (a Set of keys, never sent), peak}
 
 function kick(c, code, why){ try { c.ws.close(code, why); } catch (e){} setTimeout(() => { try { c.ws.terminate(); } catch (e){} }, 1000).unref(); }
 function say(c, o){ if (c.ws.readyState === 1) try { c.ws.send(JSON.stringify(o)); } catch (e){} }
@@ -123,6 +140,30 @@ function ticket(t, realm, nowS){
   if (USED.has(m[6])) return null; USED.set(m[6], exp);
   return {id:m[2], send:m[3] === '1', lag:m[4] === '0' ? null : m[4]};
 }
+// the silence word from the database (vhf_report): the id it names, or null unless it is well formed, signed, not run out and new
+function muteWord(t, realm, nowS){
+  if (typeof t !== 'string' || t.length > 120) return null;
+  const m = /^(M1\.([0-9a-f]{10})\.(\d{10})\.([0-9a-f]{16}))\.([0-9a-f]{64})$/.exec(t); if (!m) return null;
+  const sig = Buffer.from(m[5], 'hex');
+  if (!realm.keys.some(k => crypto.timingSafeEqual(crypto.createHmac('sha256', k).update(m[1]).digest(), sig))) return null;
+  const exp = +m[3]; if (exp < nowS || exp > nowS + 300) return null;
+  if (USED.has('m' + m[4])) return null; USED.set('m' + m[4], exp);
+  return m[2];
+}
+// ---- the hour's counts, to the realm's database ----
+function hourOf(realm, now){
+  const h = Math.floor(now / 3600e3) * 3600; let o = HOUR.get(realm);
+  if (!o || o.h !== h){ if (o) push(realm, o); o = {h, talk:0, overs:0, chans:new Set(), peak:RC.get(realm) || 0}; HOUR.set(realm, o); }
+  return o;
+}
+function push(realm, o){
+  const R = REALMS.find(x => x.r === realm); if (!R || !R.db) return;
+  const body = JSON.stringify({v:1, p:PROC, h:o.h, talk_s:Math.round(o.talk * 10) / 10, overs:o.overs, chans:o.chans.size, peak:o.peak});
+  const sig = R.keys.map(k => crypto.createHmac('sha256', k).update(body).digest('hex')).join('.');
+  fetch(R.db.url + '/rest/v1/rpc/vhf_stats_put', {method:'POST', headers:{'Content-Type':'application/json', apikey:R.db.key, Authorization:'Bearer ' + R.db.key},
+    body:JSON.stringify({body, sig}), signal:AbortSignal.timeout(10000)})
+    .then(r => { if (r.ok) ST.pushed++; else ST.push_err++; return r.arrayBuffer(); }).catch(() => { ST.push_err++; });
+}
 function clientIp(req, sock){
   const ra = sock.remoteAddress || '', xf = String(req.headers['x-forwarded-for'] || '');
   return (/^(127\.|::1$|::ffff:127\.)/.test(ra) && xf ? xf.split(',').pop().trim() : ra) || '?';
@@ -146,6 +187,7 @@ function overStop(o){
 }
 function overEnd(o){
   if (o.done) return; o.done = true;
+  hourOf(o.c.realm, Date.now()).talk += (o.last - o.t0 + 60) / 1000;
   const a = ACTIVE.get(o.key); if (a){ a.delete(o); if (!a.size) ACTIVE.delete(o.key); }
   if (o.c.ov === o) o.c.ov = null;
 }
@@ -194,6 +236,7 @@ function frameIn(c, d, now){
     adpcmCheck(c);
     o = c.ov = {c, n, ch:c.ch, key:activeKey(c), t0:now, last:now, frames:0, lastOpus:0, codec:0, seq:0, heard:new Set(), rcpt:null, rcptAt:0, done:false};
     setAdd(ACTIVE, o.key, o); ST.overs++; c.no = -1;
+    const H = hourOf(c.realm, now); H.overs++; H.chans.add(c.ch === LAGCH ? 'L' + c.lag : c.ch + '|' + sq(c.x) + '|' + sq(c.y));
   }
   o.last = now; o.frames++; o.codec = codec; o.seq = d[2] | (d[3] << 8); if (codec === 1) o.lastOpus = now;
   if (now - o.t0 > MAX_OVER_MS + OVER_GRACE_MS || o.frames > OVER_FRAMES){   // 30 s: the listeners get the end, the sender is told
@@ -234,6 +277,15 @@ function renewIn(c, d){
   if (who.lag !== c.lag){ c.lag = who.lag; if (c.ov && c.ov.ch === LAGCH){ c.no = c.ov.n; overStop(c.ov); } if (c.ch === LAGCH && !c.lag){ c.ch = 0; say(c, {t:'ch', ch:0}); } relist(c); }
   adpcmCheck(c);
 }
+function muteIn(c, d){
+  const id = muteWord(d.subarray(1).toString('latin1'), c.R, Math.floor(Date.now() / 1000));
+  if (!id){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
+  ST.mute++;
+  const t = BYID.get(c.realm + ':' + id); if (!t) return;
+  t.send = false;
+  if (t.ov){ t.no = t.ov.n; overStop(t.ov); }
+  say(t, {t:'nosend'});
+}
 function onMsg(c, d, bin){
   if (!bin || !d.length){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   const now = Date.now();
@@ -245,6 +297,7 @@ function onMsg(c, d, bin){
     case 0x50: return posIn(c, d);
     case 0x43: return chIn(c, d);
     case 0x54: return renewIn(c, d);
+    case 0x4d: return muteIn(c, d);
     default: if (++c.bad > 20) kick(c, 1008, 'bad');
   }
 }
@@ -255,6 +308,7 @@ function open(ws, R, who, ip, opus){
   const c = {ws, R, realm:R.r, id:who.id, idb:Buffer.from(who.id, 'hex'), send:who.send, lag:who.lag, opus, ip, ch:0, pos:false, x:0, y:0, key:null, lagKey:null,
              ov:null, no:-1, quiet:0, cap:null, adpcm:false, tok:BURST, tokAt:now, over:0, bad:0, seen:now, tAt:now, asked:false, alive:true};
   CONNS.add(c); BYID.set(k, c); IPS.set(ip, (IPS.get(ip) || 0) + 1);
+  RC.set(R.r, (RC.get(R.r) || 0) + 1); const H = hourOf(R.r, now); if (RC.get(R.r) > H.peak) H.peak = RC.get(R.r);
   ws.on('message', (d, bin) => { c.seen = Date.now(); onMsg(c, d, bin); });
   ws.on('pong', () => { c.alive = true; });
   ws.on('close', () => drop(c));
@@ -263,6 +317,7 @@ function open(ws, R, who, ip, opus){
 }
 function drop(c){
   if (!CONNS.delete(c)) return;
+  RC.set(c.realm, Math.max(0, (RC.get(c.realm) || 1) - 1));
   const n = (IPS.get(c.ip) || 1) - 1; if (n > 0) IPS.set(c.ip, n); else IPS.delete(c.ip);
   const k = c.realm + ':' + c.id; if (BYID.get(k) === c) BYID.delete(k);
   if (c.ov) overStop(c.ov);
@@ -275,7 +330,9 @@ const server = http.createServer((req, res) => {
     let air = 0; for (const a of ACTIVE.values()) air += a.size;
     res.writeHead(200, {'Content-Type':'application/json', 'Cache-Control':'no-store'});
     return res.end(JSON.stringify({conns:CONNS.size, talk, opus, on, air, overs:ST.overs, in:ST.in, out:ST.out, bytes:ST.bytes, busy:ST.busy, nopos:ST.nopos, nosend:ST.nosend,
-      cut:ST.cut, capt:ST.capt, slow:ST.slow, drop:ST.drop, rej:ST.rej, adpcm:ST.adpcm, renew:ST.renew, realms:REALMS.map(x => x.r).join(''), up_s:Math.round((Date.now() - ST.t0) / 1000)}));
+      cut:ST.cut, capt:ST.capt, slow:ST.slow, drop:ST.drop, rej:ST.rej, adpcm:ST.adpcm, renew:ST.renew, mute:ST.mute, pushed:ST.pushed, push_err:ST.push_err,
+      hour:Object.fromEntries([...HOUR].map(([r, o]) => [r, {talk_s:Math.round(o.talk * 10) / 10, overs:o.overs, chans:o.chans.size, peak:o.peak}])),
+      realms:REALMS.map(x => x.r).join(''), up_s:Math.round((Date.now() - ST.t0) / 1000)}));
   }
   res.writeHead(404, {'Content-Type':'text/plain'}); res.end('');
 });
@@ -306,8 +363,11 @@ setInterval(() => {
   }
   const s = now / 1000; for (const [n, e] of USED) if (e < s) USED.delete(n);
 }, PING_MS);
+// the hour's counts to the databases, every ten minutes (a turned hour goes first, from hourOf)
+setInterval(() => { const now = Date.now(); for (const R of REALMS) if (R.db) push(R.r, hourOf(R.r, now)); }, STATS_MS);
 // a line in the journal every ten minutes: counts only, never who, where or what
 setInterval(() => console.log('vhf: ' + CONNS.size + ' connections, ' + ST.overs + ' overs, ' + ST.in + ' frames in, ' + ST.out + ' out, ' + ST.busy + ' busy, ' + ST.cut + ' cut, ' + ST.slow + ' slow, ' + ST.rej + ' refused'), 600000);
-const stop = () => { for (const c of CONNS) c.ws.close(1012, 'restart'); server.close(); setTimeout(() => process.exit(0), 500); };
+const stop = () => { for (const c of CONNS) c.ws.close(1012, 'restart'); for (const a of ACTIVE.values()) for (const o of a) overEnd(o);
+  const now = Date.now(); for (const R of REALMS) if (R.db) push(R.r, hourOf(R.r, now)); server.close(); setTimeout(() => process.exit(0), 800); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);
 server.listen(PORT, HOST, () => console.log('vhf: listening on ' + HOST + ':' + PORT + ', realms ' + REALMS.map(x => x.r + ' (' + x.origins.join(' ') + ', ' + x.keys.length + ' key(s))').join(', ')));

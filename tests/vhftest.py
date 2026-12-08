@@ -16,6 +16,10 @@ as vhf_ticket makes them (supabase/migrations/20261208090000_vhf_ticket.sql; sql
   listener gets the codec she can play; an ADPCM-only sender is heard by all.
 - Bad frames, a flood and text close the connection; the same player twice: the newest wins; the connection asks for a new ticket
   and closes without one; /stats has counts only and is not reached through Caddy; the relay writes no file and logs no id.
+- (steg 210, V4) The silence word from vhf_report ('M'), passed on by another player's game: an over going on stops at once (the
+  listener gets its end, the sender «nosend», the rest goes to no one); a word with a wrong key, run out, or used before does nothing.
+  The hour's counts go to the database (a stand-in here) signed with the realm's secret: talk seconds, overs, active channels, the
+  most connections, and no id; the test realm without a database sends nothing.
 Needs Node and the relay's ws (npm ci in tools/server/vhf; run here if it is missing). Prints OK or FEIL."""
 import base64, hashlib, hmac, json, math, os, secrets, select, socket, struct, subprocess, sys, threading, time, urllib.request
 
@@ -43,11 +47,33 @@ def free_port():
 PORT = free_port()
 
 
+# the database's stand-in for the hour's counts (vhf_stats_put): what the relay posts, with its headers
+DBPOSTS = []
+
+
+def db_start():
+    import http.server
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            n = int(self.headers.get('Content-Length') or 0); body = self.rfile.read(n)
+            DBPOSTS.append({'path': self.path, 'apikey': self.headers.get('apikey'), 'auth': self.headers.get('Authorization'), 'body': body.decode()})
+            self.send_response(200); self.send_header('Content-Type', 'application/json'); self.end_headers(); self.wfile.write(b'true')
+        def log_message(self, *a): pass
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv.server_address[1]
+
+
+def mword(p, key=KEY, exp=None, nonce=None):
+    pay = 'M1.%s.%d.%s' % (p, exp or int(time.time()) + 60, nonce or secrets.token_hex(8))
+    return b'M' + (pay + '.' + hmac.new(key.encode(), pay.encode(), hashlib.sha256).hexdigest()).encode()
+
+
 def relay_start():
     if not os.path.isdir(os.path.join(VDIR, 'node_modules', 'ws')):
         subprocess.run(['npm', 'ci', '--omit=dev', '--no-audit', '--no-fund'], cwd=VDIR, capture_output=True)
+    dbp = db_start()
     env = dict(os.environ, VHF_SECRET=KEY, VHF_TEST_SECRET=TKEY, VHF_PORT=str(PORT), VHF_HOST='127.0.0.1', VHF_ORIGINS=ORIGIN, VHF_TEST_ORIGINS=TORIGIN,
-               VHF_PER_IP='200', VHF_PING_MS='1000', VHF_RENEW_MS='3000', VHF_AGE_MS='6000')
+               VHF_PER_IP='200', VHF_PING_MS='1000', VHF_RENEW_MS='3000', VHF_AGE_MS='6000', VHF_DB_URL='http://127.0.0.1:%d/' % dbp, VHF_DB_KEY='anon_test', VHF_STATS_MS='1500')
     p = subprocess.Popen(['node', os.path.join(VDIR, 'server.mjs')], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     for _ in range(100):
         try: urllib.request.urlopen('http://127.0.0.1:%d/stats' % PORT, timeout=1).read(); return p
@@ -294,6 +320,39 @@ def main():
         check(RES['guard'] == [1008, 1008, 1008, True, 4001, None, [{'t': 'renew'}], 4002],
               'bad frames, text and a flood close the connection (the flood is dropped first); the same player twice: the newest page wins; the connection asks for a fresh ticket, and without one it closes (4002)', RES['guard'])
 
+        # ---- (steg 210, V4) the silence word: another player's game passes it on, and the over going on stops at once ----
+        Ms, Ml, Mo = WS(ticket(pid())), WS(ticket(pid())), WS(ticket(pid()))
+        msid = None
+        for w in (Ms, Ml, Mo): tune(w, X + 4400, Y + (0 if w is Ms else 2 * NM))
+        Ml.clear(); Ms.clear()
+        mu0 = stats().get('mute', 0)
+        over(Ms, 2, 3, end=False); n0 = len(Ml.snd)
+        # (the sender's id is what the listener got in front of the sound)
+        msid = Ml.snd[0][1] if Ml.snd else None
+        Mo.send(mword(msid, key=TKEY)); Mo.send(mword(msid, exp=int(time.time()) - 5)); time.sleep(0.2)
+        bad = [len(Ml.snd) - n0, Ms.says('nosend'), stats().get('mute', 0) - mu0]
+        w = mword(msid); Mo.send(w); time.sleep(0.25)
+        after = [[x[3][4] for x in Ml.snd[n0:]], Ms.says('nosend')]
+        over(Ms, 2, 3, end=False); time.sleep(0.2); n1 = len(Ml.snd)
+        Mo.send(w); time.sleep(0.2)
+        RES['mword'] = {'bad': bad, 'heard': n0, 'after': after, 'more': n1 - n0, 'again': stats().get('mute', 0) - mu0, 'open': [Mo.close_code, Ms.close_code]}
+        check(RES['mword'] == {'bad': [0, [], 0], 'heard': 3, 'after': [[2], [{'t': 'nosend'}]], 'more': 1, 'again': 1, 'open': [None, None]},
+              'the silence word (vhf_report, passed on by another game as M): the over going on stops at once (the listener gets its end, the sender «nosend», the rest goes to no one); a wrong key, a word run out and a word used before do nothing', RES['mword'])
+        for w_ in (Ms, Ml, Mo): w_.close()
+        # ---- (steg 210, V4) the hour's counts to the database, signed ----
+        wait(lambda: any('"overs"' in x['body'] for x in DBPOSTS), 4)
+        P = [x for x in DBPOSTS if x['path'] == '/rest/v1/rpc/vhf_stats_put']
+        last = json.loads(P[-1]['body']) if P else {}
+        body = last.get('body') or ''; B = json.loads(body) if body else {}
+        sigok = bool(body) and hmac.new(KEY.encode(), body.encode(), hashlib.sha256).hexdigest() in str(last.get('sig')).split('.')
+        tsig = any(hmac.new(TKEY.encode(), (json.loads(x['body']).get('body') or '').encode(), hashlib.sha256).hexdigest() in str(json.loads(x['body']).get('sig')) for x in P)
+        ids = [x for x in (a, b, u, rid, msid) if x and any(x in y['body'] for y in P)]
+        RES['db'] = {'n': len(P), 'keys': sorted(B.keys()), 'sig': sigok, 'test': tsig, 'apikey': P[-1]['apikey'] if P else None, 'auth': P[-1]['auth'] if P else None, 'ids': ids,
+                     'h': B.get('h') == int(time.time()) // 3600 * 3600, 'nums': [B.get('talk_s', 0) > 1, B.get('overs', 0) >= 10, B.get('chans', 0) >= 2, B.get('peak', 0) >= 5], 'p': B.get('p')}
+        check(RES['db']['n'] >= 1 and RES['db']['keys'] == ['chans', 'h', 'overs', 'p', 'peak', 'talk_s', 'v'] and sigok and not tsig and RES['db']['apikey'] == 'anon_test' and RES['db']['auth'] == 'Bearer anon_test'
+              and not ids and RES['db']['h'] and all(RES['db']['nums']),
+              "the hour's counts go to the database signed with the realm's secret (talk seconds, overs, active channels, the most connections; no id); the test realm without a database sends nothing", RES['db'])
+
         # ---- /stats, and nothing kept ----
         s = stats()
         via = urllib.request.Request('http://127.0.0.1:%d/stats' % PORT, headers={'X-Forwarded-For': '1.2.3.4'})
@@ -303,7 +362,7 @@ def main():
         src = open(os.path.join(VDIR, 'server.mjs')).read()
         ids_logged = [x for x in (a, b, u, rid) if x in out]
         RES['stats'] = {'keys': sorted(s.keys()), 'via': viaC, 'logged': ids_logged, 'fs': [k for k in ("from 'node:fs'", "require('fs')", 'writeFile', 'appendFile', 'createWriteStream') if k in src], 'out': out[-300:]}
-        check(viaC == 404 and not ids_logged and not RES['stats']['fs'] and all(isinstance(s[k], (int, str)) for k in s) and s['overs'] >= 10 and s['busy'] >= 2 and s['nosend'] >= 1,
+        check(viaC == 404 and not ids_logged and not RES['stats']['fs'] and all(isinstance(s[k], (int, str)) or k == 'hour' and all(isinstance(v, (int, float)) for o in s[k].values() for v in o.values()) for k in s) and s['overs'] >= 10 and s['busy'] >= 2 and s['nosend'] >= 1,
               '/stats has counts only and is not reached through Caddy (X-Forwarded-For); the relay has no file to write and logs no id', RES['stats'])
     finally:
         try: p.kill()

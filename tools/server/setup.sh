@@ -205,6 +205,15 @@ VHFENV=/etc/dsb-vhf.env; NEWVHF=0; NEWVHFT=0
 (umask 077; touch "$VHFENV")
 if ! grep -qE '^VHF_SECRET=[0-9a-f]{64}' "$VHFENV"; then (umask 077; printf 'VHF_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$VHFENV"); NEWVHF=1; fi
 if ! grep -qE '^VHF_TEST_SECRET=[0-9a-f]{64}' "$VHFENV"; then (umask 077; printf 'VHF_TEST_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$VHFENV"); NEWVHFT=1; fi
+# (steg 210, V4) where the relay sends the hour's counts for the admin (vhf_stats_put): the two databases' URLs and the game's
+# publishable keys, from src/data/cloud.json (nothing secret: the same as in every player's page), written once
+if ! grep -qE '^VHF_DB_URL=' "$VHFENV"; then
+  if [ -n "$HERE" ] && [ -f "$(dirname "$HERE")/../../src/data/cloud.json" ]; then CJ=$(cat "$(dirname "$HERE")/../../src/data/cloud.json"); else CJ=$(curl -fsSL "${RAW%/tools/server}/src/data/cloud.json" || true); fi
+  VDB=$(printf '%s' "$CJ" | $NODE -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const c=JSON.parse(s),t=c.test||{};console.log([c.supabaseUrl,c.supabaseAnon,t.supabaseUrl,t.supabaseAnon].map(x=>x||"").join(" "))}catch(e){}})')
+  read -r VU VK VTU VTK <<<"$VDB"
+  if [ -n "${VU:-}" ] && [ -n "${VK:-}" ]; then (umask 077; printf 'VHF_DB_URL=%s\nVHF_DB_KEY=%s\n' "$VU" "$VK" >> "$VHFENV"); fi
+  if [ -n "${VTU:-}" ] && [ -n "${VTK:-}" ]; then (umask 077; printf 'VHF_TEST_DB_URL=%s\nVHF_TEST_DB_KEY=%s\n' "$VTU" "$VTK" >> "$VHFENV"); fi
+fi
 chown root:root "$VHFENV"; chmod 600 "$VHFENV"
 install -d -m 755 -o root -g root /opt/dsb-vhf
 install -d -m 755 -o root -g root "$SITE/vhf-status"
