@@ -1,6 +1,6 @@
 # Fiskarlag 2: den sosiale planen (plan 07.12.2026)
 
-Status: **FL1 (steg 198, PR #407), FL2 (steg 199, PR #414), FL3 (steg 200, PR #410) og FL4 (steg 201, PR #411) er flettet. FL4b (steg 202) er ferdig (PR #415, #426, #428; lagets samlede kvoter venter på personvernteksten). FL5 (steg 203) er bygd (`fiskarlag-2-liga.md`). FL6 (steg 204) er bygd (08.12.2026; Jonas' valg: nivåene 3, 8, 15 og 25, «Hovedleverandør» 60 tonn med 12 %, +4 står; se systemdokumentet). Valgene V1–V8 er tatt (07.12.2026). FL7 (steg 205) er bygd (08.12.2026; `fiskarlag-2-be-laget.md`). Deretter FL8 (206).**
+Status: **FL1 (steg 198, PR #407), FL2 (steg 199, PR #414), FL3 (steg 200, PR #410) og FL4 (steg 201, PR #411) er flettet. FL4b (steg 202) er ferdig (PR #415, #426, #428; lagets samlede kvoter venter på personvernteksten). FL5 (steg 203) er bygd (`fiskarlag-2-liga.md`). FL6 (steg 204) er bygd (08.12.2026; Jonas' valg: nivåene 3, 8, 15 og 25, «Hovedleverandør» 60 tonn med 12 %, +4 står; se systemdokumentet). Valgene V1–V8 er tatt (07.12.2026). FL7 (steg 205) er bygd (08.12.2026; `fiskarlag-2-be-laget.md`). FL8 (steg 206) er bygd (08.12.2026; `fiskarlag-2-fadder.md`), PR venter på Jonas. Alle fasene FL1–FL8 er bygd.**
 
 ## Hva Jonas ba om
 
