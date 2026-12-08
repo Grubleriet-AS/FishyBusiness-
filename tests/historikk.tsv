@@ -8027,3 +8027,9 @@
 2026-12-08 13:02	ccr-5e1ba2f4-pusvyd-209	8e1daa3+	lag2fadder	OK	37	lite	alene	
 2026-12-08 13:03	ccr-5e1ba2f4-pusvyd-209	8e1daa3+	lag2avt	OK	38	lite	alene	
 2026-12-08 13:03	ccr-5e1ba2f4-pusvyd-209	8e1daa3+	lag2test	OK	22	lite	alene	
+2026-12-08 13:06	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lagtest	FEIL	10	lite	alene	avsluttet med kode 1
+2026-12-08 13:06	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lag2test	FEIL	23	lite	alene	FEIL the Sesong app's card and the pub's long table open the Fiskarlag app {'season': True, 'opens': True, 'pub': False, 'off': True}
+2026-12-08 13:08	ccr-5e1ba2f4-pusvyd-210	4878bc4+	pubtest	FEIL	76	3d	alene	FEIL lagets tavle i puben: lappene med art og sted, og knappene {'on': True, 't': False, 'sei': False, 'btn': False}
+2026-12-08 13:09	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lagtest	FEIL	16	lite	alene	FEIL in a lag the table has the lag's name, who of it sits at the table and lies in the harbour (not a stranger), how many are in the game, and the week with th
+2026-12-08 13:10	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lagtest	OK	16	lite	alene	
+2026-12-08 13:10	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lag2test	FEIL	21	lite	alene	FEIL the Sesong app's card and Stambordet in the pub open the Fiskarlag app {'season': True, 'opens': True, 'pub': False, 'off': True}

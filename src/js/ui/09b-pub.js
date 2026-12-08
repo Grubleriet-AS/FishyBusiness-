@@ -656,7 +656,7 @@ const PUB3 = (() => {
 
   // ---------- what can be tapped ----------
   const SPOTS = {wheel:['Lykkehjulet', 'The wheel'], bartender:['Bartenderen', 'The bartender'], board:['Oppslagstavla', 'Notice board'], crew:['Ledige folk', 'Hands for hire'],
-    lag:['Fiskarlaget', 'The fishing club'], quiz:['Ukas quiz', 'This week\'s quiz'], brag:['Kveldens skrøne', 'Tonight\'s tall tale'], slate:['Live-quiz', 'Live quiz'], cards:['Kortspillerne', 'The card players'], fire:['Peisen', 'The fireplace'], door:['Gå ut', 'Leave']};
+    lag:['Stambordet', 'Stambordet'], quiz:['Ukas quiz', 'This week\'s quiz'], brag:['Kveldens skrøne', 'Tonight\'s tall tale'], slate:['Live-quiz', 'Live quiz'], cards:['Kortspillerne', 'The card players'], fire:['Peisen', 'The fireplace'], door:['Gå ut', 'Leave']};
   function project(c){ const x = VP[0] * c[0] + VP[4] * c[1] + VP[8] * c[2] + VP[12], y = VP[1] * c[0] + VP[5] * c[1] + VP[9] * c[2] + VP[13], w = VP[3] * c[0] + VP[7] * c[1] + VP[11] * c[2] + VP[15];
     if (w <= 0.05) return null; return [(x / w * 0.5 + 0.5) * cv.clientWidth, (0.5 - y / w * 0.5) * cv.clientHeight]; }
   function labels(){
@@ -711,7 +711,7 @@ const PUB3 = (() => {
     bartender(){ panel('bartender', barHtml()); },
     board(){ panel('board', boardHtml()); },
     crew(){ panel('crew', crewHtml()); },
-    lag(){ panel('lag', PUBSOC.lagHtml()); PUBSOC.lagFetch(() => { if (panelKey === 'lag') PANELS.lag(); }); },
+    lag(){ if (typeof LAG2 !== 'undefined' && LAG2.bordDraw) LAG2.bordDraw(() => { if (panelKey === 'lag') panel('lag', PUBSOC.lagHtml()); }); panel('lag', PUBSOC.lagHtml()); },
     quiz(){ QZ.sig = PUBSOC.liveSig(); panel('quiz', PUBSOC.quizHtml()); },
     slate(){ PANELS.quiz(); },
     // «Kveldens skrøne» on the wall behind the bar (Puben 2 P5, steg 195; ui/09c-pubsoc.js BR)

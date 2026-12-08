@@ -78,8 +78,8 @@ async def main():
           window.cloudRpc = async (fn, a) => fn === 'lag_get' ? lag : fn === 'lag_board' ? board : fn === 'lag_post' ? 'ok' : null; CLOUD.on = true; CLOUD.user = 'u1'; CLOUD.guest = false; S.pubSoc = {};
           PUBSOC._lg.d = null; PUBSOC._lg.at = 0; PUBSOC._lb.at = 0; PUBSOC.lagFetch(); PUBSOC.lagBoardFetch(); })()"""); await pg.wait_for_timeout(300)
         await pg.evaluate("PUB3.openSpot('lag')"); await pg.wait_for_timeout(500); await pg.evaluate("PUB3.openSpot('lag')"); await pg.wait_for_timeout(300)
-        lagP = await pg.evaluate("JSON.stringify({on:PUB3.panel === 'lag', t:/Tavla/.test(document.querySelector('#pub3 .pb-panel').textContent), sei:/Seien står ved/.test(document.querySelector('#pub3 .pb-panel').textContent), btn:!!document.querySelector('#pub3 .pb-panel [data-q=\"lp:0\"]')})")
-        lagP = json.loads(lagP); print(ok(lagP['on'] and lagP['t'] and lagP['sei'] and lagP['btn']), 'lagets tavle i puben: lappene med art og sted, og knappene', lagP)
+        lagP = await pg.evaluate("JSON.stringify({on:PUB3.panel === 'lag', t:/Stambordet/.test(document.querySelector('#pub3 .pb-panel').textContent), sei:/fiskarlagets faste bord/.test(document.querySelector('#pub3 .pb-panel').textContent), btn:!/1 500 kg/.test(document.querySelector('#pub3 .pb-panel').textContent)})")
+        lagP = json.loads(lagP); print(ok(lagP['on'] and lagP['t'] and lagP['sei'] and lagP['btn']), 'Stambordet i puben: bordet heter Stambordet og sier hva det er, og det gamle havnelagets ukemål står der ikke (Fiskarlag 2 FL9, steg 210)', lagP)
         await pg.screenshot(path='pub_lag_liggende.png')
         await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.wait_for_timeout(600); await pg.evaluate("PUB3.openSpot('lag')"); await pg.wait_for_timeout(400); await pg.screenshot(path='pub_lag_staaende.png')
         await pg.set_viewport_size({'width': 1000, 'height': 640}); await pg.wait_for_timeout(600)

@@ -1,7 +1,14 @@
-"""The fiskarlag's week, shared, and its notice board (F2: fixed lines with the boat's own species and place, three a day, the weeks badge; 20261030160000_lag_board.sql) (30.10.2026; supabase/migrations/20261030140000_lag_goal.sql, ui/09c-pubsoc.js lagCard/lagHit, ui/06d-season-folk.js,
-core/09h-press.js 'lag'): the club's card in the Sesong app with the server's goal and sum, the pub's panel with the same, a switch of club
-refused until the week is over, the word and the event when the goal is reached (once a week), and Kystposten's story of it. A mock stands
-in for the database. Prints OK or FEIL per check."""
+"""Stambordet, the fiskarlag's table in every pub (Fiskarlag 2 FL9, steg 210; ui/10x-lag.js bordHtml and bordAct, ui/09c-pubsoc.js lagHtml,
+docs/planer/fiskarlag-2-samlingssted.md; Jonas 08.12.2026: «et samlingsted og sosial arena for fiskarlaget», V1 «Stambordet», V2 the old
+harbour club's weekly goal goes, V3 the table and what happens at it, V4 a round costs 120 kr a member at the table). Without an account
+the table says how to get one; without a lag it points to the Fiskarlag app, and nobody joins the old harbour club; in a lag it has the
+lag's name, who of the lag sits at the table and lies in the harbour, the week with the step, the place and the agreements filled, the
+channel's last lines with the quick lines, the lag's records, a toast for the step reached and for an agreement filled (one tap, a fixed
+line in the channel, once each), and a round on the members at the table (120 kr each from her own money to the game, once an evening,
+said in the channel; not when nobody sits there or she cannot afford it). A week with points counts for the badge of the weeks. The old
+harbour club: a goal reached in the game week Stambordet came is collected once, and after that week it is asked about no more; its card
+in the Sesong app is gone. A page that does not have the game does nothing. The village contest's card in the Sesong app is as before.
+A mock stands in for the database. Pictures of the table's text are in pubtest. Prints OK or FEIL per check."""
 from _env import GAME, OUT, boot
 import asyncio, json, os
 from playwright.async_api import async_playwright
@@ -14,62 +21,83 @@ async def main():
         pg = await (await b.new_context(viewport={'width': 800, 'height': 1280})).new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         await boot(pg, GAME)
-        r = await pg.evaluate("""(async () => { S.tut = 0; const q = portById(S.boat.port) || PORTS.find(x => x.mottak); S.boat.status = 'port'; S.boat.port = q.id; S.boat.pos = {...q.p};
-          const calls = []; let lag = {port:q.id, n:9, goal:13500, kg:14200, active:9, hit:true, hitAt:1, members:[{user:'Kari', kg:4100, me:false}, {user:'', kg:2300, me:true}, {user:'Per', kg:1800, me:false}]};
-          let joinR = 'wait', postR = 'ok'; const board = [{user:'Kari', boat:'Måken', k:2, sp:'sei', place:q.id, nm:0.8, age:600, me:false}, {user:'Per', boat:'Von', k:4, sp:null, place:null, nm:null, age:7200, me:false}, {user:'', boat:'Havbris', k:0, sp:null, place:null, nm:null, age:30, me:true}];
-          window.cloudRpc = async (fn, a) => { calls.push([fn, a]); if (fn === 'lag_get') return lag; if (fn === 'lag_join') return joinR; if (fn === 'lag_board') return board; if (fn === 'lag_post') return postR; if (fn === 'bygde_top') return bygde; return null; };
+        r = await pg.evaluate("""(async () => { const R = {}; S.tut = 0; const q = portById(S.boat.port) || PORTS.find(x => x.mottak); S.boat.status = 'port'; S.boat.port = q.id; S.boat.pos = {...q.p}; S.cash = 50000;
+          const w = ms => new Promise(f => setTimeout(f, ms)), n = v => String(v || '').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ');
+          const calls = window.__calls = []; const fn = k => calls.filter(c => c[0] === k).map(c => c[1]);
+          const DB = {lag:null, lines:[{id:1, from:'aaaaaaaaaa', user:'Oda_Nord', body:'Full last i dag!', me:false, kind:0, age:300}], old:{port:q.id, n:3, goal:4500, kg:5200, active:3, hit:true, hitAt:1, members:[{user:'Kari', kg:3000, me:false}, {user:'', kg:2200, me:true}]}};
+          const MEM = [{id:'c0ffee0001', user:'Meg', boat:'Havbris', rank:0, me:true, on:true, st:'port', days:0, land:false}, {id:'aaaaaaaaaa', user:'Oda_Nord', boat:'Fjordbris', rank:2, me:false, on:true, st:'port', days:0, land:false},
+            {id:'bbbbbbbbbb', user:'Kari_Vest', boat:'Nordlys', rank:0, me:false, on:true, st:'port', days:0, land:false}, {id:'cccccccccc', user:'Per_Sor', boat:'Von', rank:0, me:false, on:false, st:'', days:2, land:false}];
           const reg = landsdel(q.p), others = PORTS.filter(x => x.mottak && x.id !== q.id).slice(0, 6); const bygde = {[reg]:{n:7, rows:others.slice(0, 5).map((x, i) => ({port:x.id, kg:9000 - i * 1500, n:4 - (i > 2 ? 2 : 0), me:false, rank:i + 1})).concat([{port:q.id, kg:1200, n:1, me:true, rank:6}]), mine:{port:q.id, kg:1200, rank:6}}};
-          CLOUD.on = true; CLOUD.user = 'u1'; CLOUD.guest = false; S.pubSoc = {}; const m0 = S.msgs.length; const EV = []; const keepEv = cloudEv; cloudEv = (k, d) => EV.push({k, d});
-          // the Sesong app: the club's card with the server's numbers
-          PUBSOC._lg.d = null; PUBSOC._lg.at = 0; PHONE.show(true); PHONE.open('sesong'); PHONE.render(); await new Promise(r => setTimeout(r, 200)); PHONE.render();
-          const txt = document.getElementById('phView').innerText;
-          const card = /Fiskarlaget i /.test(txt) && /14,2 \\/ 13,5 tonn denne uka/.test(txt) && /9 båter har levert/.test(txt) && /du: 2\\u00a0300 kg/.test(txt) && /Ukas mål er nådd/.test(txt) && /Kari/.test(txt);
-          const getCall = calls.find(c => c[0] === 'lag_get'), withPlace = !!(getCall && getCall[1].x != null && getCall[1].y != null);
-          // the word once, and the event
-          const said = S.msgs.slice(m0).filter(x => /Fiskarlaget i/.test(x.from)).length, ev = EV.filter(e => e.k === 'lag_goal_hit').length;
-          PUBSOC._lg.at = 0; PUBSOC.lagFetch(); await new Promise(r => setTimeout(r, 100)); const saidAgain = S.msgs.slice(m0).filter(x => /Fiskarlaget i/.test(x.from)).length;
-          // the pub's panel uses the same numbers
-          const pub = PUBSOC.lagHtml(); const pubOk = /14\\u00a0200 \\/ 13\\u00a0500 kg/.test(pub);
-          // a switch this week is refused with a word
-          const t0 = document.getElementById('toast').textContent; PUBSOC.act('lagjoin'); await new Promise(r => setTimeout(r, 100)); const toastW = document.getElementById('toast').textContent;
-          const joinCall = calls.find(c => c[0] === 'lag_join'); const withW = !!(joinCall && typeof joinCall[1].w === 'number');
-          // not a member: the card says where to join
-          lag = {port:null}; PUBSOC._lg.d = null; PUBSOC._lg.at = 0; PHONE.render(); await new Promise(r => setTimeout(r, 200)); PHONE.render(); const txt2 = document.getElementById('phView').innerText; const joinHint = /Bli med i puben/.test(txt2);
-          // Kystposten's story of the club (as the server writes it: no names)
-          const st = pressStory({id:1, kind:'lag', gh:100, x:q.p.x, y:q.p.y, d:{port:q.id, kg:14200, n:9}}); const story = !!(st && /Fiskarlaget i .* nådde ukemålet/.test(st.h[0]) && /14\\u00a0200 kg levert av 9 båter/.test(st.ing[0]));
-          // the board (F2): the lines read with the boat's species and place, the buttons, three a day, the badge for weeks with a landing
-          lag = {port:q.id, n:9, goal:13500, kg:14200, active:9, hit:true, hitAt:1, members:[{user:'Kari', kg:4100, me:false}, {user:'', kg:2300, me:true}]}; PUBSOC._lg.d = null; PUBSOC._lg.at = 0; PUBSOC._lb.at = 0; PUBSOC.lagFetch(); PUBSOC.lagBoardFetch(); await new Promise(r => setTimeout(r, 150));
-          S.sales = [{t:S.t, port:q.id, kg:400, total:9000, sp:[['sei', 300], ['torsk', 100]]}]; S.marks = [{x:q.p.x + 1.2, y:q.p.y, t:S.t, kgph:50}];
-          const pubH = PUBSOC.lagHtml(); const seiLine = new RegExp('Kari.*«Måken».*Seien står ved ' + q.name); const boardOk = /Tavla/.test(pubH) && seiLine.test(pubH) && /Per.*Noen som vil dele garn\?/.test(pubH) && /Deg.*Jeg går ut i morgen tidlig/.test(pubH) && /data-q="lp:0"/.test(pubH) && !/disabled/.test(pubH.slice(pubH.indexOf('lp:0') - 40, pubH.indexOf('lp:0')));
-          const mine = PUBSOC.lagMine(); const mineOk = mine.sp === 'sei' && !!portById(mine.place) && mine.nm > 0;
-          calls.length = 0; PUBSOC.act('lp:2'); await new Promise(r => setTimeout(r, 100)); const pc = calls.find(c => c[0] === 'lag_post'); const postOk = !!(pc && pc[1].k === 2 && pc[1].sp === 'sei' && pc[1].place === mine.place && pc[1].nm > 0 && typeof pc[1].boat === 'string'); const toastP = document.getElementById('toast').textContent;
-          calls.length = 0; PUBSOC.act('lp:0'); await new Promise(r => setTimeout(r, 100)); const pc0 = calls.find(c => c[0] === 'lag_post'); const plainOk = !!(pc0 && pc0[1].k === 0 && pc0[1].sp == null && pc0[1].place == null);
-          postR = 'wait'; PUBSOC.act('lp:1'); await new Promise(r => setTimeout(r, 100)); const toastW2 = document.getElementById('toast').textContent;
-          const lagwN = ACHL.find(a => a.id === 'lagw').v(), wkMark = !!((S.pubSoc.lagWk || {})[weekOf(S.t / 60)]);
-          PHONE.show(true); PHONE.open('sesong'); PHONE.render(); await new Promise(r => setTimeout(r, 200)); PHONE.render(); const txt3 = document.getElementById('phView').innerText; const cardBoard = /Tavla/.test(txt3) && new RegExp('Seien står ved ' + q.name).test(txt3);
-          const bygdeParts = [new RegExp('Bygdekampen i ' + LANDSDEL[reg][0]).test(txt3), new RegExp('Ditt mottak, ' + q.name + ', er nummer 6 av 7').test(txt3), txt3.includes('1\\t' + others[0].name + '\\t9\\u00a0000\\t4'), txt3.includes('6\\t' + q.name + '\\t1\\u00a0200\\t1'), !/^4\t/m.test(txt3)], bygdeOk = bygdeParts.every(Boolean);
-          [...document.querySelectorAll('#phView .ph-card')].find(c => /Fiskarlaget i/.test(c.textContent)).scrollIntoView();
-          return {card, withPlace, boardOk, mineOk, mine, bygdeOk, bygdeParts, postOk, toastP, plainOk, toastW2, lagwN, wkMark, cardBoard, said, ev, saidAgain, pubOk, toastW, withW, joinHint, story, txt:txt.slice(0, 200), t3:txt3.slice(txt3.indexOf('Bygdekampen'), txt3.indexOf('Bygdekampen') + 260)}; })()""")
-        print(json.dumps(r, ensure_ascii=False)[:800]); print('T3', json.dumps(r.get('t3', '')))
-        print(ok(r['card'] and r['withPlace']), "the Sesong app shows the club's week with the server's goal and sum, the boats and your kilos, and the harbour's place goes with the call")
-        print(ok(r['said'] == 1 and r['ev'] == 1 and r['saidAgain'] == 1), 'the goal reached is said once a week, with the event')
-        print(ok(r['pubOk']), "the pub's panel uses the server's goal and sum")
-        print(ok('bytte lag når uka er over' in r['toastW'] and r['withW']), 'a switch of club this week is refused with a word, and the join carries the week')
-        print(ok(r['joinHint']), 'not a member: the card says to join in the pub')
-        print(ok(r['story']), "Kystposten's story of the club names the harbour, the kilos and the boats, no names")
-        print(ok(r['boardOk'] and r['mineOk']), "the board in the pub reads the lines with the boat's species and place, and offers the fixed lines")
-        print(ok(r['postOk'] and 'Lappen henger' in r['toastP'] and r['plainOk']), 'a note goes up with the species and the place only when the line needs them, with the boat\'s name')
-        print(ok('Tre lapper om dagen' in r['toastW2']), 'the fourth note of the day is refused with a word')
-        print(ok(r['lagwN'] == 1 and r['wkMark']), 'a week with a landing as a member counts for the badge')
-        print(ok(r['cardBoard']), "the Sesong app's club card shows the board's last lines")
-        print(ok(r['bygdeOk']), "the village contest's card names the part of the coast, the three plants above and your own plant's place")
-        await pg.screenshot(path=os.path.join(OUT, 'lag-staaende.png'))
-        await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.evaluate("PHONE.render(); [...document.querySelectorAll('#phView .ph-card')].find(c => /Fiskarlaget i/.test(c.textContent)).scrollIntoView()"); await pg.wait_for_timeout(200)
-        await pg.screenshot(path=os.path.join(OUT, 'lag-liggende.png'))
-        await pg.evaluate("[...document.querySelectorAll('#phView .ph-card')].find(c => /Bygdekampen/.test(c.textContent)).scrollIntoView()"); await pg.wait_for_timeout(150); await pg.screenshot(path=os.path.join(OUT, 'bygde-liggende.png'))
-        await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.evaluate("PHONE.render(); [...document.querySelectorAll('#phView .ph-card')].find(c => /Bygdekampen/.test(c.textContent)).scrollIntoView()"); await pg.wait_for_timeout(200); await pg.screenshot(path=os.path.join(OUT, 'bygde-staaende.png'))
-        # (the pub's own panel needs 3D: pubtest.py takes its pictures of the board, pub_lag_*.png)
-        print('errors:', errs[:3])
-        await b.close()
+          window.cloudRpc = async (f, a) => { calls.push([f, a]);
+            if (f === 'lag2_get') return DB.lag ? {lag:{id:9, name:'Nordavind', col:3, mode:'open', lang:'no', at:'', n:4, cap:30, reg:'nord'}, rank:0, members:MEM, asks:[], invs:[]} : {lag:null, inv:[], asked:[]};
+            if (f === 'lag2_avtale_get') return {lag:!!DB.lag, w:48, from:0, to:0, now:0, gh:0, rank:0, left:3, open:true, due:[], cur:[{id:71, port:q.id, sp:'sei', size:1, kg:3000, pct:5, done_kg:3000, hit:true}, {id:72, port:q.id, sp:'hyse', size:1, kg:3000, pct:5, done_kg:100, hit:false}], prev:[], wishes:[], ports:[],
+              uke:{pts:310, gp:12, gp_me:0, step:1, n:3, done:false, steps:[300, 800, 1500], min:20, loads:5, members:[], me:{kg:1000, hold:5000, pts:40, kr:[0, 0, 0]}, place:2, of:5}};
+            if (f === 'lag2_chat_get') return {lag:true, lines:DB.lines.filter(x => x.id > (a.p_after || 0)), gone:[], notice:null, rank:0};
+            if (f === 'lag2_chat_send'){ DB.lines.push({id:DB.lines.length + 1, from:'c0ffee0001', user:'Meg', body:a.p_body, me:true, kind:0, age:0}); return {ok:true}; }
+            if (f === 'lag2_rec_get') return [{sp:'torsk', kg:24.6, user:'Oda_Nord', me:false}, {sp:'kveite', kg:61.2, user:'', me:true}]; if (f === 'lag2_rec_put') return 'ok';
+            if (f === 'lag2_help_get') return {lag:!!DB.lag, w:48, due:{n:0, upto:0}, asks:[], left:{asks:3, gifts:10, kr:4000}, gave:[], got:[], thanks:[], members:[], gp:0};
+            if (f === 'lag2_coop_get') return {mine:[], offers:[], due:{kr:0, kg:0, n:0, upto:0}}; if (f === 'lag2_chat_n') return 0; if (f === 'pub_blocks') return [];
+            if (f === 'lag2_fadder_get' || f === 'lag2_kvote_get' || f === 'lag2_lenke_get') return {lag:false, ok:false}; if (f === 'lag2_pos' || f === 'lag2_tows' || f === 'lag2_marks_get' || f === 'lag2_find') return []; if (f === 'lag2_of') return {};
+            if (f === 'lag_get') return DB.old; if (f === 'bygde_top') return bygde; return null; };
+          // who is here: Oda sits in the pub, Kari lies in the harbour (the pub's own list reads these two)
+          peerStates = () => [{id:'paaaaaaaaaa', st:'port', p:{...q.p}, user:'Oda_Nord', name:'Fjordbris'}, {id:'pbbbbbbbbbb', st:'port', p:{...q.p}, user:'Kari_Vest', name:'Nordlys'}, {id:'pdddddddddd', st:'port', p:{...q.p}, user:'Fremmed', name:'Annen'}];
+          let SIT = ['aaaaaaaaaa', 'dddddddddd']; rtPubIds = () => SIT;
+          // not signed in
+          CLOUD.on = false; R.noCloud = n(PUBSOC.lagHtml());
+          CLOUD.on = true; CLOUD.user = {id:'user_x'}; CLOUD.guest = false; S.pubSoc = {}; LAG2._G.off = false; LAG2._G.d = null; LAG2._G.at = 0;
+          // no lag: the way to the app, and nothing of the old harbour club to join
+          PUBSOC.lagHtml(); await w(400); const h0 = PUBSOC.lagHtml(); R.noLag = [/Stambordet er fiskarlagets faste bord/.test(n(h0)), /Du er ikke med i et fiskarlag ennå/.test(n(h0)), /data-q="sb:app"/.test(h0), /lagjoin|Bli med i fiskarlaget|1 500 kg/.test(h0)];
+          PHONE.show(false); PUBSOC.act('sb:app', null); await w(200); R.app = [PHONE.isOpen(), PHONE.app]; PHONE.show(false);
+          // in a lag
+          DB.lag = true; LAG2._G.at = 0; LAG2.fetch(true); await w(500); PUBSOC.lagHtml(); await w(700); const h1 = PUBSOC.lagHtml(), t1 = n(h1);
+          R.table = [/Fiskarlaget Nordavind/.test(t1), /Ved bordet nå: Oda_Nord/.test(t1), /I havna: Kari_Vest/.test(t1), !/Fremmed/.test(t1), /2 medlemmer er i spillet nå/.test(t1), /322 poeng denne uka · trinn 1 nådd · nr\\. 2 blant lagene · 1 av 2 avtaler fylt/.test(t1)];
+          R.kanal = [/Oda_Nord : Full last i dag!/.test(t1), (h1.match(/data-q="sb:q:/g) || []).length, /data-q="sb:kan"/.test(h1)];
+          R.rec = [/Lagets rekorder på veggen/.test(t1), /Torsk · 24,6 kg · Oda_Nord/.test(t1), /Kveite · 61,2 kg · deg/.test(t1)];
+          R.lagw = [Object.keys(S.pubSoc.lagWk || {}), achC('lag')];
+          // the toast: one for the step and one for the agreement filled; one tap sends the fixed line, once
+          const sk = [...h1.matchAll(/data-q="sb:(skal:[^"]+)"/g)].map(m => m[1]); R.skal0 = [sk.length, /Skål! Laget har nådd trinn 1 denne uka\\./.test(t1), /Skål! Laget har fylt avtalen på sei til /.test(t1)];
+          calls.length = 0; const cash0 = S.cash; PUBSOC.act('sb:' + sk[0], null); await w(1500); const h2 = PUBSOC.lagHtml();
+          R.skal1 = [fn('lag2_chat_send').map(a => a.p_body), [...h2.matchAll(/data-q="sb:(skal:[^"]+)"/g)].length, S.cash === cash0, /Deg : Skål! Laget har nådd trinn 1/.test(n(h2)), Object.keys(S.lgSkal).length];
+          PUBSOC.act('sb:' + sk[0], null); await w(300); R.skalOnce = fn('lag2_chat_send').length;
+          // a quick line
+          calls.length = 0; PUBSOC.act('sb:q:2', null); await w(1500); R.quick = fn('lag2_chat_send').map(a => a.p_body);
+          // the round: 120 kr for each member at the table (one: the stranger is no member), once an evening, said in the channel
+          const hr = PUBSOC.lagHtml(); R.round0 = [/Spander en runde på laget · 120 kr/.test(n(hr)), /120 kr per medlem ved bordet, én gang i kvelden/.test(n(hr)), /data-q="sb:runde"(?! disabled)/.test(hr)];
+          calls.length = 0; const m0 = S.msgs.length; PUBSOC.act('sb:runde', null); await w(1500); const hr2 = PUBSOC.lagHtml();
+          R.round1 = [cash0 - S.cash, fn('lag2_chat_send').map(a => a.p_body), /data-q="sb:runde" disabled/.test(hr2), /Du har spandert en runde på laget i kveld/.test(n(hr2)), S.msgs.slice(m0).filter(m => /spanderte en runde på laget/.test(m.no)).length, fn('pub_greet').length];
+          PUBSOC.act('sb:runde', null); await w(300); R.roundOnce = [cash0 - S.cash, fn('lag2_chat_send').length];
+          // nobody at the table, and not enough money
+          S.pubSoc.roundLagE = null; SIT = ['dddddddddd']; const hn = PUBSOC.lagHtml(); R.roundNone = [/data-q="sb:runde" disabled/.test(hn), /Ingen andre fra laget sitter ved bordet akkurat nå/.test(n(hn))];
+          SIT = ['aaaaaaaaaa']; S.cash = 20; const kk = typeof kkLimit === 'function' ? kkLimit() : 0; const hp = PUBSOC.lagHtml(); R.roundPoor = [kk, kk > 100 || /data-q="sb:runde" disabled/.test(hp)]; S.cash = 50000;
+          // «Skriv i kanalen» opens the app on the channel
+          PHONE.show(false); PUBSOC.act('sb:kan', null); await w(300); R.kan = [PHONE.isOpen(), PHONE.app, LAG2._G.tab]; PHONE.show(false);
+          // a page that does not have the game does nothing
+          calls.length = 0; S.pubSoc.roundLagE = null; TAB.held = true; const c1 = S.cash; PUBSOC.act('sb:runde', null); PUBSOC.act('sb:q:0', null); await w(300); TAB.held = false; R.held = [c1 - S.cash, fn('lag2_chat_send').length];
+          // the old harbour club: a goal reached in the game week Stambordet came is collected once; the next week it is asked about no more
+          calls.length = 0; PUBSOC._lg.d = null; PUBSOC._lg.at = 0; PUBSOC.enter(); await w(400); const ho = PUBSOC.lagHtml(), c2 = S.cash;
+          R.old = [fn('lag_get').length, /Det gamle havnelaget nådde ukas mål/.test(n(ho)), /data-q="lagpay"/.test(ho), fn('lag_join').length];
+          PUBSOC.act('lagpay', null); await w(200); R.oldPay = [S.cash - c2, /data-q="lagpay"/.test(PUBSOC.lagHtml())]; PUBSOC.act('lagpay', null); R.oldOnce = S.cash - c2;
+          S.t += 7 * 24 * 60; calls.length = 0; PUBSOC._lg.at = 0; PUBSOC.enter(); await w(400); R.oldNext = [fn('lag_get').length, /data-q="lagpay"/.test(PUBSOC.lagHtml()), /havnelaget/.test(n(PUBSOC.lagHtml()))];
+          R.seasonCard = PUBSOC.lagCard();
+          // the village contest's card in the Sesong app, as before
+          PHONE.show(true); PHONE.open('sesong'); PHONE.render(); await w(500); PHONE.render(); await w(200); const txt3 = document.getElementById('phView').innerText;
+          R.bygde = [new RegExp('Bygdekampen i ' + LANDSDEL[reg][0]).test(txt3), new RegExp('Ditt mottak, ' + q.name + ', er nummer 6 av 7').test(txt3), txt3.includes('1\\t' + others[0].name + '\\t9\\u00a0000\\t4'), txt3.includes('6\\t' + q.name + '\\t1\\u00a0200\\t1')];
+          R.seasonOld = /Fiskarlaget i /.test(txt3) || /1 500 kg for hver/.test(txt3); R.port = q.name;
+          return R; })()""")
+        print(ok('Registrer deg for å være med i et fiskarlag' in r['noCloud'] and 'Stambordet er fiskarlagets faste bord' in r['noCloud']), 'without an account Stambordet says what it is and how to get an account', r['noCloud'][:160])
+        print(ok(r['noLag'] == [True, True, True, False] and r['app'] == [True, 'lag']), 'without a lag the table points to the Fiskarlag app, and nothing of the old harbour club is offered', r['noLag'], r['app'])
+        print(ok(r['table'] == [True] * 6), 'in a lag the table has the lag\'s name, who of it sits at the table and lies in the harbour (not a stranger), how many are in the game, and the week with the step, the place and the agreements filled', r['table'])
+        print(ok(r['kanal'] == [True, 5, True] and r['rec'] == [True, True, True]), 'the channel\'s last lines stand on the table with the five quick lines and the way to write, and the lag\'s records hang on the wall', r['kanal'], r['rec'])
+        print(ok(r['skal0'] == [2, True, True] and r['skal1'] == [['Skål! Laget har nådd trinn 1 denne uka.'], 1, True, True, 1] and r['skalOnce'] == 1), 'a toast for the step reached and one for the agreement filled: one tap says the fixed line in the channel, once, and costs nothing', r['skal0'], r['skal1'], r['skalOnce'])
+        print(ok(r['quick'] == ['Full last i dag!']), 'a quick line is one tap at the table', r['quick'])
+        print(ok(r['round0'] == [True, True, True] and r['round1'] == [120, ['Runden er på meg ved Stambordet i ' + r['port'] + '!'], True, True, 1, 0] and r['roundOnce'] == [120, 1]),
+              'a round on the lag costs 120 kr for each member at the table (a stranger in the pub is not counted), is said in the channel, and is once an evening; the kroner go to the game and nobody is sent anything', r['round0'], r['round1'], r['roundOnce'])
+        print(ok(r['roundNone'] == [True, True] and r['roundPoor'][1]), 'no round when nobody of the lag sits at the table, or she cannot afford it', r['roundNone'], r['roundPoor'])
+        print(ok(r['kan'] == [True, 'lag', 'kan'] and r['held'] == [0, 0]), '«Skriv i kanalen» opens the Fiskarlag app on the channel; a page that does not have the game does nothing at the table', r['kan'], r['held'])
+        print(ok(r['lagw'][0] == ['l48']), 'a week with points in the lag counts for the badge of the weeks, as a week in the old harbour club did', r['lagw'])
+        print(ok(r['old'] == [1, True, True, 0] and r['oldPay'] == [3000, False] and r['oldOnce'] == 3000 and r['oldNext'] == [0, False, False]),
+              'the old harbour club: a goal reached in the game week Stambordet came is collected once; the week after it is asked about no more, and nobody joins it', r['old'], r['oldPay'], r['oldOnce'], r['oldNext'])
+        print(ok(r['seasonCard'] == '' and not r['seasonOld'] and all(r['bygde'])), 'the old club\'s card is gone from the Sesong app, and the village contest\'s card is as before', r['seasonCard'], r['seasonOld'], r['bygde'])
+        print('errors:', errs[:3]); await b.close()
 
 asyncio.run(main())

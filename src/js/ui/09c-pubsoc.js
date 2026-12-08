@@ -221,24 +221,17 @@ const PUBSOC = (() => {
   // (the server's goal and sum when it has them, 20261030140000_lag_goal.sql; the same rule counted here for a server from before)
   const lagGoal = d => d.goal > 0 ? d.goal : LAG_PER * Math.max(1, (d.members || []).filter(m => m.kg > 0).length);
   const lagSum = d => d.kg != null ? d.kg : (d.members || []).reduce((a, m) => a + (m.kg || 0), 0);
+  // Stambordet (Fiskarlag 2 FL9, steg 210; Jonas 08.12.2026: V1 «Stambordet», V2 the harbour club's weekly goal goes): the long table is
+  // the table of the fiskarlag the players found themselves (ui/10x-lag.js bordHtml). The old harbour club is shown no more and nobody
+  // joins it; a goal it had reached that this player has not collected is paid one last time (the server's functions stand: a released
+  // game still calls them).
+  // (the old club is asked about only in the game week Stambordet came to this game: a goal reached then can be collected, and after it nothing)
+  const sbOldWeek = () => { const P = S.pubSoc || (S.pubSoc = {}); if (P.lagSbW == null) P.lagSbW = wk(); return P.lagSbW === wk(); };
   function lagHtml(){
-    const pt = portById(S.boat.port), nm = pt ? pt.name : '', h = [];
-    if (typeof LAG2 !== 'undefined') h.push(LAG2.pubHtml() + '<div class="pb-bt">' + btn('o:lag', L('Åpne Fiskarlag-appen', 'Open the Fiskarlag app'), false, 'pri') + '</div><h5>' + L('Laget i havna', 'The harbour club') + '</h5>');   // (Fiskarlag 2 FL1: ui/10x-lag.js)
-    h.push('<p>' + L('Fiskarlaget i ' + nm + ' samler fiskerne som hører til her. Hver uke har laget et felles mål: 1 500 kg for hver som har levert. Når laget når det, får alle som er med ' + kr(LAG_PAY) + '. Den som ikke har fisket, trekker ikke målet opp.',
-      'The fishing club of ' + nm + ' gathers the fishers who belong here. Every week the club has a shared goal: 1,500 kg for each who has landed. When the club reaches it, everyone in it gets ' + kr(LAG_PAY) + '. One who has not fished does not raise the goal.') + '</p>');
-    if (!cloudOn()) return h.join('') + '<p class="pb-why">' + L('Fiskarlaget krever at du er logget inn.', 'The fishing club needs you to be signed in.') + '</p>';
-    const d = LG.d;
-    if (!d) return h.join('') + '<p class="pb-why">' + (LG.err ? L('Fikk ikke kontakt med laget nå.', 'Could not reach the club now.') : L('Henter laget …', 'Fetching the club …')) + '</p>';
-    if (!d.port) return h.join('') + '<div class="pb-bt">' + btn('lagjoin', L('Bli med i fiskarlaget', 'Join the fishing club'), false, 'pri') + '</div>';
-    if (d.port !== S.boat.port){ const q = portById(d.port);
-      return h.join('') + '<p>' + L('Du er med i fiskarlaget i ' + (q ? q.name : d.port) + '.', 'You are in the fishing club of ' + (q ? q.name : d.port) + '.') + '</p><div class="pb-bt">' + btn('lagjoin', L('Bytt til laget her', 'Switch to the club here'), false, 'pri') + '</div>'; }
-    const goal = lagGoal(d), sum = lagSum(d), pc = Math.min(100, Math.round(sum / goal * 100)), w = wk(), P = S.pubSoc || {};
-    h.push('<div class="pb-goal"><div style="width:' + pc + '%"></div></div><p><b>' + fmt(sum, 0) + ' / ' + fmt(goal, 0) + ' kg</b> ' + L('denne uka', 'this week') + '</p>');
-    if (sum >= goal) h.push(P.lagW === w ? '<p class="pb-why">' + L('Ukas mål er nådd, og du har fått din del. Nytt mål neste uke.', 'This week\'s goal is reached and you have had your share. A new goal next week.') + '</p>' : '<div class="pb-bt">' + btn('lagpay', L('Hent din del', 'Collect your share') + ' · ' + kr(LAG_PAY), false, 'pri') + '</div>');
-    h.push('<ul class="pb-who">' + (d.members || []).map(m => '<li>' + (m.me ? '<b>' + L('Deg', 'You') + '</b>' : esc(m.user ? peerName(m.user) : L('Ukjent', 'Unknown'))) + ' · ' + fmt(m.kg, 0) + ' kg</li>').join('') + '</ul>');
-    h.push('<h5>' + L('Tavla', 'The board') + '</h5>' + lagBoardHtml(30, true));
-    if (!LB.at) lagBoardFetch(() => { if (PUB3.panel === 'lag') PUB3.openSpot('lag'); });
-    h.push('<div class="pb-bt">' + btn('lagleave', L('Gå ut av laget', 'Leave the club')) + '</div>');
+    const h = [typeof LAG2 !== 'undefined' && LAG2.bordHtml ? LAG2.bordHtml(here()) : ''];
+    const d = cloudOn() && sbOldWeek() ? LG.d : null, w = wk(), P = S.pubSoc || {};
+    if (d && d.port && lagSum(d) >= lagGoal(d) && P.lagW !== w && (d.members || []).some(m => m.me && m.kg > 0)) h.push('<div class="pb-card"><p class="pb-why">' + L('Det gamle havnelaget nådde ukas mål før Stambordet kom. Din del står igjen.', 'The old harbour club reached the week’s goal before Stambordet came. Your share is waiting.') + '</p><div class="pb-bt">' +
+      btn('lagpay', L('Hent din del', 'Collect your share') + ' · ' + kr(LAG_PAY), false, 'pri') + '</div></div>');
     return h.join('');
   }
   function lagJoin(port){
@@ -517,10 +510,8 @@ const PUBSOC = (() => {
     if (q.startsWith('cub:')){ chatUnblock(q.slice(4)); return 'chat'; }
     if (q.startsWith('g:')){ const [, id, k] = q.split(':'); greet(id, +k); return true; }
     if (q.startsWith('gbSign:') && typeof GBOOK !== 'undefined'){ GBOOK.sign(String(S.boat.port || ''), +q.slice(7)); return true; }   // the guestbook (ui/10m-guestbook.js)
-    if (q === 'lagjoin'){ lagJoin(String(S.boat.port || '')); return true; }
-    if (q === 'lagleave'){ lagJoin(null); return true; }
+    if (q.startsWith('sb:')) return typeof LAG2 !== 'undefined' && LAG2.bordAct ? LAG2.bordAct(q.slice(3), here()) : false;   // (Stambordet, ui/10x-lag.js)
     if (q === 'lagpay'){ lagPay(); return true; }
-    if (q.startsWith('lp:')){ lagPost(+q.slice(3)); return true; }
     if (q.startsWith('qz:')){ quizAnswer(+q.slice(3)); return true; }
     if (q.startsWith('lq:')){ liveAnswer(+q.slice(3)); return true; }
     if (q === 'qweek'){ LV.week = true; return true; }
@@ -528,9 +519,10 @@ const PUBSOC = (() => {
     if (q === 'roundall'){ roundAll(); return true; }
     return false;
   }
-  function enter(){ greetFetch(); LG.at = 0; lagFetch(); LB.at = 0; lagBoardFetch(); bragPut(); BR.at = 0; bragFetch(); livePay(); }
+  function enter(){ greetFetch(); if (sbOldWeek()){ LG.at = 0; lagFetch(); } bragPut(); BR.at = 0; bragFetch(); livePay(); }
   // the club's card for the Sesong app (ui/06d-season-folk.js): the week's goal and the boats, or where to join
   function lagCard(){
+    return '';   // (the old harbour club's card in the Sesong app is gone with Stambordet, steg 210: LAG2.seasonCard stands there)
     if (!cloudOn()) return '';
     if (!LB.at) lagBoardFetch(() => { if (PHONE.isOpen() && PHONE.app === 'sesong') PHONE.render(); });
     const d = LG.d; if (!d) { lagFetch(() => { if (PHONE.isOpen() && PHONE.app === 'sesong') PHONE.render(); }); return '<div class="ph-card"><h4>' + L('Fiskarlaget', 'The fishing club') + '</h4><p class="ph-note">' + (LG.err ? L('Fikk ikke kontakt med laget nå.', 'Could not reach the club now.') : L('Henter laget …', 'Fetching the club …')) + '</p></div>'; }
