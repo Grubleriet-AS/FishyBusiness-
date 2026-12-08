@@ -1,0 +1,377 @@
+"""The VHF radio in the game (steg 209, VHF3; ui/10y-vhf.js, docs/planer/vhf-tale.md V3), against stand-ins for WorkOS and Supabase
+(as rttest.py), first a stand-in relay in the page (a WebSocket that records what the game sends and answers what the test says), then
+the relay itself on this machine (tools/server/vhf/server.mjs, started as vhftest.py starts it) with small WebSocket clients in Python.
+
+- Nothing before the talk is used: without #vhf no radio at all; with it only the button: no ticket, no connection, no microphone.
+- Without a VHF on the boat she follows, the panel says where it is bought (the tackle shop), and nothing connects.
+- On: a ticket, /vhf?t=…&o=…, the channel (C) and the position (P) once a second; the birth year asked once when the ticket says
+  'age', saved with vhf_birth_year, and a fresh ticket (T) on the open connection; the channels 16, 06, 72, 77 and the lag's; the
+  lag's lost: back to 16.
+- The PTT: frames while held, the end when let go; ADPCM too while the relay asks; busy, nosend, nopos and cut shown; renew answered.
+- Who talks: the name and the boat from the world's list; the dashboard's VHF shows the channel and TX/RX (G3._debug.vhfPaint).
+- Closed when the talk is off, the page hidden, the game on another page, the boat without a VHF; not back soon after «replaced».
+- The PTT at least 64 px in the thumb's reach, every other target at least 48 px, nothing over the phone's button, the dock or the
+  throttle, in 800×1280 and 1280×800 (screenshots in tests/out/vhfui-*.png).
+- The relay on this machine: the game is heard by an Opus and an ADPCM listener (the relay asks for ADPCM, the game sends both), and
+  hears a sender in Python.
+Prints OK or FEIL."""
+from _env import GAME, BASE, OUT, boot
+import asyncio, base64, hashlib, hmac, json, math, os, secrets, select, socket, struct, subprocess, sys, threading, time, urllib.request, wave
+from playwright.async_api import async_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VDIR = os.path.join(ROOT, 'tools', 'server', 'vhf')
+ORIGIN = BASE.rstrip('/')
+TKEY = secrets.token_hex(32)
+URL = (GAME if 'no3d' in GAME else GAME.replace('#notut', ',no3d#notut'))
+URLV = URL.replace('#notut', ',vhf#notut')
+
+
+def check(ok, what, extra=''):
+    print(('OK  ' if ok else 'FEIL') + ' ' + what + (('  ' + json.dumps(extra, ensure_ascii=False, default=str)[:700]) if extra != '' else ''))
+
+
+def ticket(pid, send=1, lag=0, key=TKEY):
+    pay = 'V1.%s.%d.%d.%d.%s' % (pid, send, lag, int(time.time()) + 60, secrets.token_hex(8))
+    return pay + '.' + hmac.new(key.encode(), pay.encode(), hashlib.sha256).hexdigest()
+
+
+def free_port():
+    s = socket.socket(); s.bind(('127.0.0.1', 0)); p = s.getsockname()[1]; s.close(); return p
+
+
+PORT = free_port()
+
+
+def tone_wav(path, hz=1000, secs=4, rate=48000):
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+        w.writeframes(b''.join(struct.pack('<h', int(12000 * math.sin(2 * math.pi * hz * i / rate))) for i in range(int(secs * rate))))
+
+
+class WS:
+    """A small WebSocket client (as vhftest.py's): binary and text up, the sound down as (id, distance, frame) and the text as dicts."""
+    def __init__(self, tk, opus=1):
+        self.sock = socket.create_connection(('127.0.0.1', PORT), timeout=5); self.buf = b''; self.snd = []; self.txt = []; self.closed = False; self.lock = threading.Lock()
+        req = ('GET /vhf?t=%s&o=%d HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\n'
+               'Sec-WebSocket-Version: 13\r\nOrigin: %s\r\n\r\n') % (tk, opus, PORT, base64.b64encode(os.urandom(16)).decode(), ORIGIN)
+        self.sock.sendall(req.encode())
+        while b'\r\n\r\n' not in self.buf:
+            c = self.sock.recv(4096)
+            if not c: break
+            self.buf += c
+        head, _, self.buf = self.buf.partition(b'\r\n\r\n')
+        self.status = int(head.split()[1]) if head.startswith(b'HTTP/') else 0
+        if self.status == 101: threading.Thread(target=self._read, daemon=True).start()
+
+    def send(self, data, op=2):
+        n = len(data); mask = os.urandom(4)
+        hdr = bytes([0x80 | op]) + (bytes([0x80 | n]) if n < 126 else bytes([0x80 | 126]) + struct.pack('>H', n))
+        try:
+            with self.lock: self.sock.sendall(hdr + mask + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
+        except OSError: pass
+
+    def _read(self):
+        while not self.closed:
+            try:
+                r, _, _ = select.select([self.sock], [], [], 0.1)
+                if r:
+                    c = self.sock.recv(65536)
+                    if not c: self.closed = True; break
+                    self.buf += c
+            except OSError: self.closed = True; break
+            while len(self.buf) >= 2:
+                op, n, o = self.buf[0] & 15, self.buf[1] & 127, 2
+                if n == 126:
+                    if len(self.buf) < 4: break
+                    n = struct.unpack('>H', self.buf[2:4])[0]; o = 4
+                if len(self.buf) < o + n: break
+                pl, self.buf = self.buf[o:o + n], self.buf[o + n:]
+                if op == 9: self.send(pl, 10)
+                elif op == 8: self.closed = True; break
+                elif op == 2: self.snd.append((pl[:5].hex(), pl[5], pl[6:]))
+                elif op == 1: self.txt.append(json.loads(pl.decode()))
+
+    def close(self):
+        self.send(struct.pack('>H', 1000), 8); time.sleep(0.05)
+        try: self.sock.close()
+        except OSError: pass
+        self.closed = True
+
+    def pos(self, x, y): self.send(struct.pack('<BBii', 0x50, 0, int(round(x * 1e4)), int(round(y * 1e4))))
+    def ch(self, n): self.send(bytes([0x43, n]))
+
+
+def relay_start():
+    if not os.path.isdir(os.path.join(VDIR, 'node_modules', 'ws')):
+        subprocess.run(['npm', 'ci', '--omit=dev', '--no-audit', '--no-fund'], cwd=VDIR, capture_output=True)
+    env = dict(os.environ, VHF_SECRET=secrets.token_hex(32), VHF_TEST_SECRET=TKEY, VHF_PORT=str(PORT), VHF_HOST='127.0.0.1', VHF_ORIGINS='https://detstorebla.no',
+               VHF_TEST_ORIGINS=ORIGIN, VHF_PER_IP='200')
+    p = subprocess.Popen(['node', os.path.join(VDIR, 'server.mjs')], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for _ in range(100):
+        try: urllib.request.urlopen('http://127.0.0.1:%d/stats' % PORT, timeout=1).read(); return p
+        except Exception: time.sleep(0.1)
+    p.kill(); print('FEIL the relay did not start'); return None
+
+
+def stats():
+    return json.loads(urllib.request.urlopen('http://127.0.0.1:%d/stats' % PORT, timeout=2).read())
+
+
+CFG = {'hosts': ['127.0.0.1', 'localhost'], 'supabaseUrl': 'https://sb.test', 'supabaseAnon': 'anon_test', 'workosClientId': 'client_test'}
+AUTH = "window.DSB_AUTHKIT = {createClient: async () => ({getUser: () => ({id:'user_vhf', email:'vhf@test.no'}), getAccessToken: async () => 'tok_test', signIn: () => {}, signUp: () => {}, signOut: () => {}})};"
+# the stand-in relay: a WebSocket for /vhf that records what is sent and is driven by the test (__ws[i]._open(), _text(o), _bin(a), _drop(code));
+# and the microphone counted
+FAKE = """(() => { const Real = window.WebSocket; window.__ws = []; window.__gum = 0;
+  const md = navigator.mediaDevices; if (md && md.getUserMedia){ const g = md.getUserMedia.bind(md); md.getUserMedia = c => { window.__gum++; return g(c); }; }
+  class F { constructor(u){ this.url = u; this.readyState = 0; this.sent = []; this.binaryType = 'blob'; window.__ws.push(this); }
+    send(b){ this.sent.push(typeof b === 'string' ? b : Array.from(b instanceof ArrayBuffer ? new Uint8Array(b) : new Uint8Array(b.buffer, b.byteOffset, b.byteLength))); }
+    close(c){ if (this.readyState === 3) return; this.readyState = 3; this.closedBy = c || 1000; setTimeout(() => this.onclose && this.onclose({code:c || 1000}), 0); }
+    _open(){ this.readyState = 1; this.onopen && this.onopen({}); }
+    _text(o){ this.onmessage && this.onmessage({data:JSON.stringify(o)}); }
+    _bin(a){ this.onmessage && this.onmessage({data:new Uint8Array(a).buffer}); }
+    _drop(code){ this.readyState = 3; this.onclose && this.onclose({code}); } }
+  if (window.__fakeVhf) window.WebSocket = function(u, p){ if (/\\/vhf(\\?|$)/.test(String(u))) return new F(u); return new Real(u, p); };
+  if (window.__fakeVhf) Object.assign(window.WebSocket, {CONNECTING:0, OPEN:1, CLOSING:2, CLOSED:3});
+})();"""
+
+
+def adpcm_frame(over, seq, flags=0):
+    return [0x56, 2, seq & 255, seq >> 8, flags, over] + ([] if flags & 2 else [0, 0, 0] + [0x37] * 240)
+
+
+async def layout(pg, tag):
+    """The targets measured: the PTT, the radio's button and the panel's, and what they must not cover."""
+    return await pg.evaluate("""() => { const r = e => { if (!e) return null; const b = e.getBoundingClientRect(); return b.width && b.height && getComputedStyle(e).visibility !== 'hidden' ? {x:b.x, y:b.y, w:b.width, h:b.height} : null; };
+      const pan = document.getElementById('vhfPanel'), W = innerWidth, H = innerHeight;
+      const small = pan && !pan.hidden ? [...pan.querySelectorAll('button, input')].map(e => [e.dataset.v || e.id, r(e)]).filter(x => x[1] && (x[1].h < 48 || x[1].w < 48)).map(x => [x[0], Math.round(x[1].w), Math.round(x[1].h)]) : [];
+      const others = [...document.querySelectorAll('#phoneFab, #dock .dk-b, #helmThr, #logbook, #miniPlot, #hud')].map(e => [e.id || e.className, r(e)]).filter(x => x[1]);
+      const mine = [['ptt', r(document.getElementById('vhfPtt'))], ['btn', r(document.getElementById('vhfBtn'))], ['line', r(document.getElementById('vhfLine'))]].filter(x => x[1]);
+      const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      const over = []; for (const [n, a] of mine) for (const [m, b] of others) if (hit(a, b)) over.push([n, m]);
+      if (pan && !pan.hidden){ const pb = r(pan); for (const [n, a] of mine) if (n !== 'btn' && pb && hit(a, pb)) over.push([n, 'panel']); }
+      return {W, H, ptt:r(document.getElementById('vhfPtt')), btn:r(document.getElementById('vhfBtn')), panel:r(pan), small, over}; }""")
+
+
+def thumb(L):
+    """The PTT's middle in the thumb's reach: the lower right in portrait, the right side's lower two thirds in landscape."""
+    p = L['ptt']
+    if not p: return False
+    cx, cy = p['x'] + p['w'] / 2, p['y'] + p['h'] / 2
+    return (cx > 0.6 * L['W'] and cy > 0.55 * L['H']) if L['H'] > L['W'] else (cx > 0.75 * L['W'] and cy > 0.35 * L['H'])
+
+
+async def main():
+    wav = os.path.join(OUT, 'vhfui-tone.wav'); tone_wav(wav)
+    async with async_playwright() as p:
+        br = await p.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + wav,
+                                           '--autoplay-policy=no-user-gesture-required'])
+        W = {'ticket': 0, 'year': [], 'send': False, 'why': 'age', 'lag': True, 'until': None, 'real': False}
+        peers = []
+
+        async def handle(route):
+            req = route.request; fn = req.url.rsplit('/', 1)[-1]
+            if fn == 'vhf_ticket':
+                W['ticket'] += 1
+                tk = ticket('bbbbbbbbbb', 1 if W['send'] else 0, 7 if W['lag'] else 0) if W['real'] else 'V1.bbbbbbbbbb.%d.%d.%d.%s.%s' % (1 if W['send'] else 0, 7 if W['lag'] else 0, int(time.time()) + 60, '0' * 16, 'f' * 64)
+                return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'t': tk, 'send': W['send'], 'why': None if W['send'] else W['why'], 'until': W['until'], 'lag': W['lag']}))
+            if fn == 'vhf_birth_year':
+                y = json.loads(req.post_data or '{}').get('y'); W['year'].append(y)
+                if y and y <= time.localtime().tm_year - 13: W['send'] = True; W['why'] = None; return await route.fulfill(status=200, content_type='application/json', body='{"ok":true,"why":null}')
+                return await route.fulfill(status=200, content_type='application/json', body='{"ok":false,"why":"young"}')
+            if fn in ('pos_world', 'pos_near'): return await route.fulfill(status=200, content_type='application/json', body=json.dumps(peers))
+            if fn == 'tm_hello': return await route.fulfill(status=200, content_type='application/json', body='{"consent":true,"owned":[]}')
+            if fn == 'save_get': return await route.fulfill(status=200, content_type='application/json', body='null')
+            if fn == 'save_put2': return await route.fulfill(status=200, content_type='application/json', body='{"ok":true,"saved_at":"2026-12-08T10:00:00+00:00"}')
+            if fn in ('rt_ticket', 'save_put3', 'save_head', 'save_put4', 'save_claim', 'save_beat'): return await route.fulfill(status=404, content_type='application/json', body='{"code":"PGRST202"}')
+            await route.fulfill(status=200, content_type='application/json', body='null')
+
+        async def page(url, vw, vh, fake=True, extra=''):
+            ctx = await br.new_context(viewport={'width': vw, 'height': vh}, has_touch=True); pg = await ctx.new_page(); errs = []
+            pg.on('pageerror', lambda e: errs.append(str(e)))
+            await pg.add_init_script(('window.__fakeVhf = true; window.DSB_VHF = "ws://127.0.0.1:9/vhf";' if fake else '') + 'window.DSB_CLOUD = %s;' % json.dumps(CFG) + AUTH + extra + FAKE)
+            await pg.route('https://sb.test/**', handle)
+            await boot(pg, url)
+            return ctx, pg, errs
+
+        # ---- without #vhf: no radio at all ----
+        ctx, pg, errs = await page(URL, 1280, 800)
+        await pg.evaluate("S.equip.vhf = true"); await pg.wait_for_timeout(2500)
+        a = await pg.evaluate("({dock:!!document.getElementById('vhfDock'), ws:__ws.length, gum:__gum, on:vhfOn(), st:VHFR.state.st, a:VHFA.state})")
+        check(not a['dock'] and a['ws'] == 0 and a['gum'] == 0 and not a['on'] and W['ticket'] == 0 and not any(a['a'].values()), 'uten #vhf: ingen radio, ingen billett, ingen forbindelse, ingen mikrofon', a)
+        hp = await pg.evaluate("(async () => { const hb = HB.some(t => t.id === 'vhftale'); PHONE.open('patch'); await new Promise(r => setTimeout(r, 400)); const t = document.getElementById('phone').innerText; PHONE.show(false); return {hb, patch:t.includes('VHF-tale')}; })()")
+        check(hp == {'hb': False, 'patch': False}, 'uten #vhf: ingen VHF-tale i håndboka eller patchnotes', hp)
+        check(errs == [], 'sidefeil uten #vhf', errs); await ctx.close()
+
+        shots = {}
+        for (vw, vh) in ((800, 1280), (1280, 800)):
+            tag = '%dx%d' % (vw, vh); W.update(ticket=0, year=[], send=False, why='age', lag=True, until=None)
+            ctx, pg, errs = await page(URLV, vw, vh)
+            await pg.evaluate("localStorage.removeItem('kystfiske_vhf'); S.equip.vhf = false; VHFR.render()")
+            me = await pg.evaluate("({x:S.boat.pos.x, y:S.boat.pos.y})")
+            peers[:] = [{'id': 'aaaaaaaaaa', 'boat': 'Havbris', 'vtype': 'sjark', 'x': me['x'] + 0.5, 'y': me['y'], 'hd': 0, 'v': 0, 'st': 'port', 'age': 0, 'user': 'Ola', 'fs': 0}]
+            await pg.evaluate("worldTick()"); await pg.wait_for_timeout(1500)
+            # ---- nothing before it is used; without a VHF the panel says where it is bought ----
+            a = await pg.evaluate("({dock:!!document.getElementById('vhfDock'), btn:!document.getElementById('vhfBtn').hidden, ptt:!document.getElementById('vhfPtt').hidden, ws:__ws.length, gum:__gum, a:VHFA.state, peers:PEERS.length})")
+            await pg.click('#vhfBtn'); await pg.wait_for_timeout(300)
+            txt = await pg.inner_text('#vhfPanel'); L0 = await layout(pg, tag)
+            await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-utenvhf.png' % tag))
+            check(a['dock'] and a['btn'] and not a['ptt'] and a['ws'] == 0 and a['gum'] == 0 and W['ticket'] == 0 and not any(a['a'].values()) and 'utstyrsbutikken' in txt and 'VHF-tale' not in txt.split('\n')[1:2],
+                  tag + ': med #vhf bare knappen; ingen billett, forbindelse eller mikrofon; uten VHF på båten står det at den kjøpes i utstyrsbutikken', {'a': a, 'txt': txt[:160]})
+            if tag == '800x1280':
+                hp = await pg.evaluate("(async () => { const hb = HB.find(t => t.id === 'vhftale'); PHONE.open('patch'); await new Promise(r => setTimeout(r, 400)); const t = document.getElementById('phone').innerText; PHONE.show(false); return {hb:!!hb, ch:hb && hb.ch, patch:t.includes('VHF-tale') && t.includes('PTT')}; })()")
+                check(hp == {'hb': True, 'ch': 6, 'patch': True}, 'med #vhf: VHF-tale i håndboka (Sosialt og økonomi) og øverst i patchnotes', hp)
+                await pg.click('#vhfBtn'); await pg.wait_for_timeout(200)
+            # ---- the VHF on the boat: off by default, nothing connects till it is turned on ----
+            await pg.evaluate("S.equip.vhf = true; VHFR.render()"); await pg.wait_for_timeout(1300)
+            off = await pg.evaluate("({ws:__ws.length, tog:document.querySelector('#vhfPanel [data-v=on]') ? document.querySelector('#vhfPanel [data-v=on]').getAttribute('aria-pressed') : null})")
+            await pg.click('#vhfPanel [data-v=on]'); await pg.wait_for_function("__ws.length === 1", timeout=10000)
+            u = await pg.evaluate("__ws[0].url"); await pg.evaluate("__ws[0]._open(); __ws[0]._text({t:'hi', v:1, send:false, lag:true})")
+            await pg.wait_for_timeout(3200)
+            sent = await pg.evaluate("__ws[0].sent")
+            P = [m for m in sent if isinstance(m, list) and m[0] == 0x50]; C = [m for m in sent if isinstance(m, list) and m[0] == 0x43]
+            px = struct.unpack('<ii', bytes(P[0][2:10])) if P else None
+            check(off['ws'] == 0 and off['tog'] == 'false' and W['ticket'] == 1 and '/vhf?t=V1.bbbbbbbbbb.0.7.' in u and ('&o=1' in u or '&o=0' in u) and C and C[0] == [0x43, 16]
+                  and 3 <= len(P) <= 5 and all(len(m) == 10 for m in P) and px and abs(px[0] / 1e4 - me['x']) < 0.01 and abs(px[1] / 1e4 - me['y']) < 0.01,
+                  tag + ': av som standard; slått på: én billett, /vhf?t=…&o=…, kanal 16 og posisjonen én gang i sekundet fra båten', {'off': off, 'url': u[:60], 'C': C[:2], 'P': len(P), 'px': px})
+            # ---- the birth year: asked once, in the panel, saved, and a fresh ticket on the open connection ----
+            yr = await pg.evaluate("!!document.getElementById('vhfYear')")
+            await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-fodselsar.png' % tag)); L1 = await layout(pg, tag)
+            await pg.fill('#vhfYear', '1990'); await pg.click('#vhfPanel [data-v=year]')
+            await pg.wait_for_function("VHFR.state.send", timeout=10000); await pg.wait_for_timeout(300)
+            T = [m for m in await pg.evaluate("__ws[0].sent") if isinstance(m, list) and m[0] == 0x54]
+            yr2 = await pg.evaluate("!!document.getElementById('vhfYear')")
+            check(yr and W['year'] == [1990] and W['ticket'] == 2 and len(T) == 1 and bytes(T[0][1:]).decode().startswith('V1.bbbbbbbbbb.1.') and not yr2,
+                  tag + ': fødselsåret spørres i panelet når billetten sier «age», lagres med vhf_birth_year, og den nye billetten går på forbindelsen (T)', {'year': W['year'], 'tickets': W['ticket'], 'T': len(T), 'asked_after': yr2})
+            # ---- the channels; the lag's lost: back to 16 ----
+            n0 = len(await pg.evaluate("__ws[0].sent"))
+            await pg.click('#vhfPanel [data-v=ch][data-c="72"]'); await pg.click('#vhfPanel [data-v=ch][data-c="255"]'); await pg.wait_for_timeout(200)
+            await pg.evaluate("__ws[0]._text({t:'ch', ch:0})"); await pg.wait_for_timeout(300)
+            C2 = [m for m in (await pg.evaluate("__ws[0].sent"))[n0:] if isinstance(m, list) and m[0] == 0x43]
+            chips = await pg.evaluate("[...document.querySelectorAll('#vhfPanel [data-v=ch]')].map(e => e.textContent)")
+            check([m[1] for m in C2] == [72, 255, 16] and chips == ['16', '06', '72', '77', 'Laget'] and await pg.evaluate("VHFR.state.ch") == 16,
+                  tag + ': kanalene 16, 06, 72, 77 og lagets; valgt kanal går til reléet, og uten lag går den tilbake til 16', {'C': C2, 'chips': chips})
+            await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-panel.png' % tag)); L2 = await layout(pg, tag)
+            await pg.click('#vhfPanel [data-v=x]'); await pg.wait_for_timeout(200)
+            # ---- the PTT: frames while held, the end when let go; the dashboard says TX ----
+            b = await pg.evaluate("(() => { const r = document.getElementById('vhfPtt').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
+            n0 = len(await pg.evaluate("__ws[0].sent"))
+            await pg.mouse.move(*b); await pg.mouse.down(); await pg.wait_for_timeout(1300)
+            mid = await pg.evaluate("(() => { const c = document.createElement('canvas'); c.width = 256; c.height = 140; return {line:document.getElementById('vhfLine').textContent, tx:document.getElementById('vhfPtt').classList.contains('tx'), dash:G3._debug.vhfPaint(c), img:c.toDataURL()}; })()")
+            await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-sender.png' % tag)); L3 = await layout(pg, tag)
+            await pg.mouse.up(); await pg.wait_for_timeout(600)
+            V = [m for m in (await pg.evaluate("__ws[0].sent"))[n0:] if isinstance(m, list) and m[0] == 0x56]
+            check(len(V) >= 12 and V[-1][4] & 2 and len({m[5] for m in V}) == 1 and mid['tx'] and 'Sender' in mid['line'] and mid['dash'] == {'ch': '16', 'mode': 'TX'},
+                  tag + ': PTT holdt sender rammer og sluttrammen når den slippes; linja sier «Sender på 16», og dashbordets VHF viser 16 og TX', {'frames': len(V), 'line': mid['line'], 'dash': mid['dash']})
+            if tag == '1280x800':
+                import base64 as b64
+                open(os.path.join(OUT, 'vhfui-dash-tx.png'), 'wb').write(b64.b64decode(mid['img'].split(',', 1)[1]))
+            # ---- a tap, not a hold: the line says the button is held ----
+            await pg.mouse.down(); await pg.wait_for_timeout(120); await pg.mouse.up(); await pg.wait_for_timeout(300)
+            tap = await pg.evaluate("document.getElementById('vhfLine').textContent")
+            check('Hold knappen inne' in tap, tag + ': et kort trykk på PTT sier at knappen skal holdes inne', tap)
+            # ---- ADPCM too while the relay asks ----
+            await pg.evaluate("__ws[0]._text({t:'adpcm', on:true})"); n0 = len(await pg.evaluate("__ws[0].sent"))
+            await pg.mouse.down(); await pg.wait_for_timeout(1200); await pg.mouse.up(); await pg.wait_for_timeout(500)
+            V = [m for m in (await pg.evaluate("__ws[0].sent"))[n0:] if isinstance(m, list) and m[0] == 0x56 and not (m[4] & 2)]
+            k1, k2 = sum(1 for m in V if m[1] == 1), sum(1 for m in V if m[1] == 2)
+            await pg.evaluate("__ws[0]._text({t:'adpcm', on:false})"); ad = await pg.evaluate("VHFA.adpcm")
+            opus = await pg.evaluate("VHFA.caps().then(c => c.opusEnc && c.opusDec)")
+            check((k1 >= 10 and abs(k1 - k2) <= 2 if opus else k2 >= 10) and len({m[5] for m in V}) == 1 and ad is False,
+                  tag + ': mens reléet ber om ADPCM, sender PTT begge kodekene i samme sending; etterpå bare Opus igjen', {'opus': k1, 'adpcm': k2, 'opus_caps': opus})
+            # ---- busy, nosend, nopos, cut: shown short and plain ----
+            async def answer(o, hold=True):
+                if hold: await pg.mouse.down(); await pg.wait_for_timeout(500)
+                await pg.evaluate("__ws[0]._text(%s)" % json.dumps(o)); await pg.wait_for_timeout(400)
+                r = await pg.evaluate("({line:document.getElementById('vhfLine').hidden ? '' : document.getElementById('vhfLine').textContent, tx:VHFA.state.tx})")
+                if hold: await pg.mouse.up(); await pg.wait_for_timeout(300)
+                return r
+            busy = await answer({'t': 'busy', 'ch': 16}); cut = await answer({'t': 'cut'}); nopos = await answer({'t': 'nopos'})
+            W.update(send=False, why='muted', until='2026-12-09T10:00:00+00:00'); t0 = W['ticket']
+            nos = await answer({'t': 'nosend'}); await pg.wait_for_timeout(500)
+            T = [m for m in await pg.evaluate("__ws[0].sent") if isinstance(m, list) and m[0] == 0x54]
+            check('Opptatt' in busy['line'] and not busy['tx'] and '30 sekunder' in cut['line'] and not cut['tx'] and 'posisjonen' in nopos['line'] and 'dempet' in nos['line'] and not nos['tx'] and W['ticket'] == t0 + 1 and len(T) == 2,
+                  tag + ': svarene opptatt, 30 s, ingen posisjon og ikke lov å sende vises kort, og sendingen stopper', {'busy': busy, 'cut': cut, 'nopos': nopos, 'nosend': nos})
+            W.update(send=True, why=None, until=None)
+            # ---- renew: a fresh ticket on the open connection ----
+            t0 = W['ticket']; await pg.evaluate("__ws[0]._text({t:'renew'})"); await pg.wait_for_timeout(600)
+            T2 = [m for m in await pg.evaluate("__ws[0].sent") if isinstance(m, list) and m[0] == 0x54]
+            check(W['ticket'] == t0 + 1 and len(T2) == 3 and await pg.evaluate("VHFR.state.send"), tag + ': reléet ber om ny billett, og spillet sender den (T)', {'tickets': W['ticket'] - t0, 'T': len(T2)})
+            # ---- who talks: the name and the boat; the dashboard says RX ----
+            await pg.evaluate("__ws[0]._bin([0xaa,0xaa,0xaa,0xaa,0xaa,0].concat(%s))" % json.dumps(adpcm_frame(9, 0, 1)))
+            for i in range(1, 6): await pg.evaluate("__ws[0]._bin([0xaa,0xaa,0xaa,0xaa,0xaa,0].concat(%s))" % json.dumps(adpcm_frame(9, i)))
+            await pg.wait_for_timeout(250)
+            rx = await pg.evaluate("(() => { const c = document.createElement('canvas'); c.width = 256; c.height = 140; return {line:document.getElementById('vhfLine').textContent, cls:document.getElementById('vhfLine').className, rx:VHFR.state.rx, played:VHFA.stats().played, dash:G3._debug.vhfPaint(c)}; })()")
+            await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-mottar.png' % tag)); L4 = await layout(pg, tag)
+            await pg.evaluate("__ws[0]._bin([0xaa,0xaa,0xaa,0xaa,0xaa,0].concat(%s))" % json.dumps(adpcm_frame(9, 6, 2))); await pg.wait_for_timeout(300)
+            rx2 = await pg.evaluate("VHFR.state.rx")
+            check(rx['rx'] == 'aaaaaaaaaa' and rx['line'] == 'Ola · Havbris' and 'rx' in rx['cls'] and rx['played'] >= 4 and rx['dash'] == {'ch': '16', 'mode': 'RX'} and rx2 is None,
+                  tag + ': den som snakker, står med spillernavn og båtnavn (ingen haill), lyden spilles, dashbordet viser RX, og sluttrammen tar det bort', {'rx': rx, 'after': rx2})
+            # ---- the layout: the PTT in the thumb's reach, the targets big enough, nothing covered; in helm mode over the throttle ----
+            await pg.evaluate("document.body.classList.add('v3d', 'helm')"); await pg.wait_for_timeout(200)
+            await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-ror.png' % tag)); L5 = await layout(pg, tag)
+            await pg.evaluate("document.body.classList.remove('v3d', 'helm')")
+            Ls = {'utenvhf': L0, 'fodselsar': L1, 'panel': L2, 'sender': L3, 'mottar': L4, 'ror': L5}
+            bad = {k: {'small': v['small'], 'over': v['over']} for k, v in Ls.items() if v['small'] or v['over']}
+            pt = L3['ptt']; shots[tag] = {k: (v['ptt'], v['btn']) for k, v in Ls.items()}
+            check(pt and pt['w'] >= 64 and pt['h'] >= 64 and thumb(L3) and thumb(L5) and L0['btn']['w'] >= 48 and L0['btn']['h'] >= 48 and L3['btn']['h'] >= 48 and not bad,
+                  tag + ': PTT er minst 64 px i tommelsonen (også over gasshendelen ved rattet), alle andre trykkflater minst 48 px, og ingenting dekker telefonknappen, knappelinja eller gassen', {'ptt': pt, 'ror': L5['ptt'], 'btn': L0['btn'], 'bad': bad})
+            # ---- closed: hidden, the game on another page, no VHF, off; «replaced» is not retried soon ----
+            async def closes(do, undo):
+                n = await pg.evaluate("__ws.length"); await pg.evaluate(do); await pg.wait_for_timeout(1500)
+                shut = await pg.evaluate("__ws[%d].readyState === 3" % (n - 1)); await pg.evaluate(undo); await pg.wait_for_timeout(2600)
+                back = await pg.evaluate("__ws.length") > n
+                if back: await pg.evaluate("__ws[__ws.length - 1]._open(); __ws[__ws.length - 1]._text({t:'hi', v:1, send:true, lag:true})"); await pg.wait_for_timeout(200)
+                return [shut, back]
+            hid = await closes("Object.defineProperty(document, 'hidden', {configurable:true, get:() => true}); document.dispatchEvent(new Event('visibilitychange'))",
+                               "delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+            tab = await closes("TAB.held = true", "TAB.held = false")
+            nov = await closes("S.equip.vhf = false", "S.equip.vhf = true")
+            pttHid = await pg.evaluate("S.equip.vhf = false; VHFR.render(); const h = document.getElementById('vhfPtt').hidden; S.equip.vhf = true; VHFR.render(); h")
+            n = await pg.evaluate("__ws.length"); await pg.evaluate("__ws[%d]._drop(4001)" % (n - 1)); await pg.wait_for_timeout(4000)
+            rep = await pg.evaluate("__ws.length") == n
+            await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(200); await pg.click('#vhfPanel [data-v=on]'); await pg.wait_for_timeout(300)
+            n = await pg.evaluate("__ws.length"); await pg.wait_for_timeout(2500); offs = await pg.evaluate("({n:__ws.length, last:__ws[__ws.length - 1].readyState, mic:VHFA.state.mic, st:VHFR.state.st})")
+            check(hid == [True, True] and tab == [True, True] and nov == [True, True] and pttHid and rep and offs['n'] == n and offs['last'] == 3 and offs['st'] == 'off',
+                  tag + ': forbindelsen lukkes når siden skjules, spillet tas av en annen side, båten mangler VHF og talen slås av, og kommer tilbake når det går; «replaced» prøves ikke straks igjen',
+                  {'hidden': hid, 'tab': tab, 'novhf': nov, 'ptt_hidden': pttHid, 'replaced': rep, 'off': offs})
+            check(errs == [], tag + ': sidefeil', errs)
+            await ctx.close()
+
+        # ---- the relay on this machine: the game heard by an Opus and an ADPCM listener, and hearing a sender ----
+        relay = relay_start()
+        if relay:
+            try:
+                W.update(ticket=0, year=[], send=True, why=None, lag=False, until=None, real=True)
+                ctx, pg, errs = await page(URLV, 1280, 800, fake=False, extra="window.DSB_VHF = 'ws://127.0.0.1:%d/vhf';" % PORT)
+                me = await pg.evaluate("({x:S.boat.pos.x, y:S.boat.pos.y})")
+                lo, la, tx = WS(ticket('c1c1c1c1c1'), opus=1), WS(ticket('c2c2c2c2c2'), opus=0), WS(ticket('c3c3c3c3c3'), opus=0)
+                for w, dx in ((lo, 1.0), (la, 2.0), (tx, 3.0)): w.pos(me['x'] + dx, me['y']); w.ch(16)
+                await pg.evaluate("S.equip.vhf = true; VHFR.panel(true)"); await pg.wait_for_timeout(300); await pg.click('#vhfPanel [data-v=on]'); await pg.click('#vhfPanel [data-v=x]')
+                await pg.wait_for_function("VHFR.state.st === 'open'", timeout=20000); await pg.wait_for_timeout(1500)
+                s0 = stats(); ad = await pg.evaluate("VHFA.adpcm")
+                b = await pg.evaluate("(() => { const r = document.getElementById('vhfPtt').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
+                await pg.mouse.move(*b); await pg.mouse.down(); await pg.wait_for_timeout(1500); await pg.mouse.up(); await pg.wait_for_timeout(800)
+                got_o = [f for i, d, f in lo.snd if i == 'bbbbbbbbbb']; got_a = [f for i, d, f in la.snd if i == 'bbbbbbbbbb']
+                opus = await pg.evaluate("VHFA.caps().then(c => c.opusEnc && c.opusDec)")
+                check(s0['conns'] == 4 and s0['on'] == 4 and ad and len(got_a) >= 15 and all(f[1] == 2 for f in got_a if not f[4] & 2) and (not opus or sum(1 for f in got_o if f[1] == 1) >= 15) and got_a[-1][4] & 2,
+                      'mot reléet lokalt: spillet kobler til med billetten, reléet ber om ADPCM fordi en lytter ikke har Opus, og PTT høres av begge, hver i sin kodek, med slutten',
+                      {'stats': {k: s0[k] for k in ('conns', 'on', 'opus')}, 'adpcm_asked': ad, 'opus_listener': [f[1] for f in got_o], 'adpcm_listener': len(got_a), 'opus_caps': opus})
+                await pg.wait_for_timeout(600)
+                for i in range(8):
+                    tx.send(struct.pack('<BBHBB', 0x56, 2, i, 1 if i == 0 else 0, 3) + bytes(3) + bytes([0x37]) * 240); await asyncio.sleep(0.06)
+                await pg.wait_for_timeout(200)
+                heard = await pg.evaluate("({rx:VHFR.state.rx, played:VHFA.stats().played})")
+                tx.send(struct.pack('<BBHBB', 0x56, 2, 8, 2, 3)); await pg.wait_for_timeout(500)
+                check(heard['rx'] == 'c3c3c3c3c3' and heard['played'] >= 7, 'mot reléet lokalt: spillet hører en sender på kanal 16 (ADPCM) og vet hvem det er', heard)
+                await pg.evaluate("Object.defineProperty(document, 'hidden', {configurable:true, get:() => true}); document.dispatchEvent(new Event('visibilitychange'))")
+                await pg.wait_for_timeout(1500); s1 = stats()
+                check(s1['conns'] == 3, 'mot reléet lokalt: skjules siden, lukkes forbindelsen', s1['conns'])
+                check(errs == [], 'sidefeil mot reléet', errs)
+                for w in (lo, la, tx): w.close()
+                await ctx.close()
+            finally:
+                relay.kill()
+        await br.close()
+
+asyncio.run(main())

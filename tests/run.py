@@ -171,6 +171,12 @@ COVER['src/js/core/05e-sjovei.js'] += ['radartest']   # (steg 181: 19 e, the rea
 COVER['tests/gl1test.py'] = ['gl1test']
 COVER['src/js/ui/10y-vhf-audio.js'] = ['vhfaudio']; COVER['tests/vhfaudio.py'] = ['vhfaudio']
 COVER['src/js/ui/10e-sound.js'] = COVER.get('src/js/ui/10e-sound.js', []) + ['vhfaudio']   # (SND.ac, steg 207)
+# the radio in the game (steg 209, VHF3): the panel, the PTT, the relay (a stand-in and the real one on this machine), the dashboard's VHF,
+# the handbook's tip and the patch notes behind #vhf
+LITE += ['vhfui']
+COVER['src/js/ui/10y-vhf.js'] = ['vhfui']; COVER['tests/vhfui.py'] = ['vhfui']; COVER['supabase/migrations/20261208160000_vhf_alder.sql'] = ['sqltest']
+COVER['src/js/ui/10y-vhf-audio.js'] = COVER['src/js/ui/10y-vhf-audio.js'] + ['vhfui']; COVER['tools/server/vhf/server.mjs'] = COVER.get('tools/server/vhf/server.mjs', []) + ['vhfui']
+for _f in ('src/js/view3d/13-instruments.js', 'src/js/ui/07c-handbook.js', 'src/js/ui/phone/07-patch.js', 'src/styles.css'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['vhfui']))
 for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/14-act.js'):
     COVER[_f] = COVER.get(_f, []) + ['gl1test']
 # the item cards' painted pictures (13.11.2026): the atlas and the script that cuts it
