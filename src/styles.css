@@ -2431,6 +2431,10 @@ body.v3d.helm .vhf-panel{bottom:calc(env(safe-area-inset-bottom,0px) + 420px);ma
 /* a low screen (a phone on its side, under 560 px high): the PTT stays low, beside the throttle at the helm rather than over it, and the
    panel hangs from the top over the right side, as high as the screen lets it (the kontroll of steg 209: over the throttle it left the screen) */
 @media (max-height:560px){
+  /* (found with the radio, steg 209: on a phone on its side the throttle reached up over the camera and Kaiboden buttons and the joystick
+     into the status box; both lower and smaller here, the throttle between the phone's button and the column of buttons above) */
+  #helmThr{bottom:calc(env(safe-area-inset-bottom,0px) + 86px);height:max(120px,calc(100vh - 256px))}
+  #helmJoy{left:48px;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);width:112px;height:112px}
   body.v3d.helm #vhfDock{--vhfB:calc(env(safe-area-inset-bottom,0px) + 94px);right:96px}
   .vhf-panel,body.v3d.helm .vhf-panel{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;max-height:calc(100% - 16px)}
 }

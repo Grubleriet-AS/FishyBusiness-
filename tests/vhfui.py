@@ -153,6 +153,17 @@ async def layout(pg, tag):
       return {W, H, ptt:r(document.getElementById('vhfPtt')), btn:r(document.getElementById('vhfBtn')), panel:r(pan), small, over}; }""")
 
 
+async def set_helm(pg, on):
+    """The boat steered by hand, as the screen has it: body.v3d.helm, held on while it is measured (ui/10d-helm.js takes 'helm' away at
+    every tick when the hand is not on the helm, and the test has no 3D, so without this the throttle's place was never measured)."""
+    await pg.evaluate("""on => { if (window.__helmKeep){ window.__helmKeep.disconnect(); window.__helmKeep = null; }
+      const add = () => { if (!document.body.classList.contains('helm') || !document.body.classList.contains('v3d')) document.body.classList.add('v3d', 'helm'); };
+      if (on){ add(); window.__helmKeep = new MutationObserver(add); window.__helmKeep.observe(document.body, {attributes:true, attributeFilter:['class']}); }
+      else document.body.classList.remove('v3d', 'helm'); }""", on)
+    await pg.wait_for_timeout(250)
+    return await pg.evaluate("getComputedStyle(document.getElementById('helmThr')).display")
+
+
 def thumb(L):
     """The PTT's middle in the thumb's reach: the lower right in portrait, the right side's lower two thirds in landscape."""
     p = L['ptt']
@@ -318,28 +329,35 @@ async def main():
             check(rx['rx'] == 'aaaaaaaaaa' and rx['line'] == 'Ola · Havbris' and 'rx' in rx['cls'] and rx['played'] >= 4 and rx['dash'] == {'ch': '16', 'mode': 'RX'} and rx2 is None,
                   tag + ': den som snakker, står med spillernavn og båtnavn (ingen haill), lyden spilles, dashbordet viser RX, og sluttrammen tar det bort', {'rx': rx, 'after': rx2})
             # ---- the layout: the PTT in the thumb's reach, the targets big enough, nothing covered; in helm mode over the throttle ----
-            await pg.evaluate("document.body.classList.add('v3d', 'helm')"); await pg.wait_for_timeout(200)
+            thr = await set_helm(pg, True)
             await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-ror.png' % tag)); L5 = await layout(pg, tag)
-            await pg.evaluate("document.body.classList.remove('v3d', 'helm')")
+            await set_helm(pg, False)
             Ls = {'utenvhf': L0, 'fodselsar': L1, 'panel': L2, 'sender': L3, 'mottar': L4, 'ror': L5}
             bad = {k: {'small': v['small'], 'over': v['over']} for k, v in Ls.items() if v['small'] or v['over']}
             pt = L3['ptt']; shots[tag] = {k: (v['ptt'], v['btn']) for k, v in Ls.items()}
-            check(pt and pt['w'] >= 64 and pt['h'] >= 64 and thumb(L3) and thumb(L5) and L0['btn']['w'] >= 48 and L0['btn']['h'] >= 48 and L3['btn']['h'] >= 48 and not bad,
-                  tag + ': PTT er minst 64 px i tommelsonen (også over gasshendelen ved rattet), alle andre trykkflater minst 48 px, og ingenting dekker telefonknappen, knappelinja eller gassen', {'ptt': pt, 'ror': L5['ptt'], 'btn': L0['btn'], 'bad': bad})
+            check(thr == 'block' and L5['ptt']['y'] + L5['ptt']['h'] < L3['ptt']['y'] and pt and pt['w'] >= 64 and pt['h'] >= 64 and thumb(L3) and thumb(L5) and L0['btn']['w'] >= 48 and L0['btn']['h'] >= 48 and L3['btn']['h'] >= 48 and not bad,
+                  tag + ': PTT er minst 64 px i tommelsonen (også over gasshendelen ved rattet), alle andre trykkflater minst 48 px, og ingenting dekker telefonknappen, knappelinja eller gassen', {'ptt': pt, 'ror': L5['ptt'], 'gass': thr, 'btn': L0['btn'], 'bad': bad})
             if tag == '1280x800':
                 # a phone on its side (844×390): the PTT, the line and the panel on the screen, at the helm too, beside the throttle
                 await pg.set_viewport_size({'width': 844, 'height': 390}); await pg.wait_for_timeout(300)
                 low = {}
                 for helm in (False, True):
-                    if helm: await pg.evaluate("document.body.classList.add('v3d', 'helm')")
+                    if helm: await set_helm(pg, True)
                     await pg.wait_for_timeout(200); a = await layout(pg, 'lav')
                     await pg.screenshot(path=os.path.join(OUT, 'vhfui-844x390%s.png' % ('-ror' if helm else '')))
                     await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(300); b = await layout(pg, 'lav')
                     await pg.screenshot(path=os.path.join(OUT, 'vhfui-844x390%s-panel.png' % ('-ror' if helm else '')))
                     await pg.evaluate("VHFR.panel(false)")
                     inside = lambda r: r and r['x'] >= 0 and r['y'] >= 0 and r['x'] + r['w'] <= a['W'] + 0.5 and r['y'] + r['h'] <= a['H'] + 0.5
+                    if helm:
+                        low['gass'] = await pg.evaluate("""() => { const r = id => { const e = document.getElementById(id); if (!e) return null; const b = e.getBoundingClientRect(); return b.width && getComputedStyle(e).display !== 'none' ? b : null; };
+                          const hit = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+                          const T = r('helmThr'), J = r('helmJoy'); return {thr:['camBtn', 'kinoBtn', 'kbBtn', 'phoneFab'].filter(k => hit(T, r(k))), joy:['hud', 'miniPlot', 'logbook'].filter(k => hit(J, r(k))), thrH:T && Math.round(T.height), joyW:J && Math.round(J.width)}; }""")
                     low['ror' if helm else 'vanlig'] = {'ptt': inside(a['ptt']), 'panel': inside(b['panel']), 'h': b['panel'] and round(b['panel']['h']), 'thumb': thumb(a), 'over': a['over'], 'small': b['small']}
-                await pg.evaluate("document.body.classList.remove('v3d', 'helm')"); await pg.set_viewport_size({'width': vw, 'height': vh}); await pg.wait_for_timeout(300)
+                await set_helm(pg, False); await pg.set_viewport_size({'width': vw, 'height': vh}); await pg.wait_for_timeout(300)
+                G = low.pop('gass', {})
+                check(not G.get('thr') and not G.get('joy') and G.get('thrH', 0) >= 120 and G.get('joyW', 0) >= 100,
+                      '844x390 ved rattet: gasshendelen dekker ikke knappene oppe til høyre eller telefonknappen, og styrespaken ikke statusboksen eller kartet', G)
                 check(all(v['ptt'] and v['panel'] and v['h'] >= 200 and v['thumb'] and not v['over'] and not v['small'] for v in low.values()),
                       '844x390 (telefon på tvers): PTT og panelet er på skjermen og nås med tommelen, også ved rattet ved siden av gassen, uten overlapp', low)
             # ---- closed: hidden, the game on another page, no VHF, off; «replaced» is not retried soon ----
