@@ -140,6 +140,11 @@ async def main():
           document.getElementById('krSSeen').checked = true; document.getElementById('krSSeen').dispatchEvent(new Event('change')); r.open = bs().every(b => !b.disabled); return r; })()""")
         check(ks['rows'] == 3 and ks['text'] and ks['start'] and ks['unticked'] and ks['open'],
               'Korrigering: Lagringer lists the kept saves with their kind, and «Sett tilbake» opens only after the account check', ks)
+        # (/kontroll before the release, 08.12.2026, Magnus' choice: label, not block) a device's game came from the device and was never
+        # checked by the server, and a restore of it skips the check of the kroner: the row says so, the others do not
+        sd = await pg.evaluate("[...document.querySelectorAll('.krsave')].map(b => [b.dataset.krsave.split(':')[0], b.closest('tr').innerText.includes('ikke sjekket')])")
+        check(sd and all(lab == (src == 'side') for src, lab in sd) and any(src == 'side' for src, _ in sd),
+              'Korrigering: Lagringer marks a device\'s game «fra enheten, ikke sjekket», and only that one', sd)
         # with keys: the sign-in comes first, nothing is fetched before it
         await pg.add_init_script("")
         raw = await (await pg.request.get(BASE + 'admin/')).text()
