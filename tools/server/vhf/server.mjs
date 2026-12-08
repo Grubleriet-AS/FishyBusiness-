@@ -21,8 +21,9 @@
 // a name), the id of her lag (0 in none), the expiry 60 s on, a random nonce, and the HMAC-SHA256 of the rest with the secret. The
 // relay checks it without asking the database, takes each ticket once, and lets no one choose another id. One who may not talk is
 // let in and hears the others; what she sends goes to no one. Every five minutes the relay asks for a fresh ticket on the open
-// connection ({"t":"renew"}; the game sends it as 'T'), so a silence or a new lag takes effect without a break in the sound; a
-// connection that has not sent one within seven minutes is closed (4002) and the game comes back with a new one.
+// connection ({"t":"renew"}; the game sends it as 'T'), so a silence or a new lag takes effect without a break in the sound (a fresh
+// ticket that may not talk stops an over at once); a connection that has not sent one within seven minutes is closed (4002) and the
+// game comes back with a new one, so a silence holds within five minutes for a game that renews and seven and a half for one that does not.
 //
 // The messages. Up (from the game), binary:
 //   'V' (0x56) a frame of an over, exactly as VHFA makes it: [0] 'V' [1] codec 1 Opus, 2 ADPCM [2-3] the frame's number in the over
@@ -46,11 +47,14 @@
 //   - One at a time: the one who sends holds the channel in her area (on a public channel within 30 nm of her, on the lag's channel
 //     the whole lag); another who presses there gets «busy» and is not passed on. A listener between two who are far enough apart to
 //     both send hears the first she caught until that over ends (the capture of an FM receiver), never two at once.
-//   - An over is at most 30 s; the relay ends it there whatever the game does. An over whose frames stop is over after 1.5 s.
+//   - An over is at most 30 s; the relay ends it there whatever the game does, and the sender may not start another for 3 s, so the
+//     others get the channel (0.4 s after she lets go herself). An over whose frames stop is over after 1.5 s. An over that ends
+//     without its own end (cut, the sender gone or silent, her right to talk taken away by a fresh ticket) gives its listeners one.
 //   - The distance: on a public channel 0-0.4 up to 20 nm, 0.4-1 from 20 to 30 nm (VHFA's hiss, fading and lost frames come from it),
 //     and nothing beyond; on the lag's channel the same up to 0.4 and no further, so the lag hears each other all along the coast.
-//   - Opus or ADPCM: each listener gets the codec she can play (o=1 on her connection: Opus from an Opus sender; else ADPCM), and the
-//     end of an over goes to everyone who heard it.
+//   - Opus or ADPCM: each listener gets the codec she can play (o=1 on her connection: Opus while the sender sends Opus; else ADPCM),
+//     and the end of an over goes to everyone who heard it. The ask for ADPCM may come in the middle of an over (a listener without
+//     Opus comes into range); the frames follow at once.
 //
 // GET /stats (only straight on 127.0.0.1, not through Caddy) gives the counts: connections, the ones who may talk, the overs now and
 // in all, frames in and out, bytes out, refused overs (busy, nopos, nosend), cut overs, frames held back from a listener who already
@@ -70,6 +74,8 @@ const MAX_CONNS = +ENV.VHF_MAX || 6000, PER_IP = +ENV.VHF_PER_IP || 16;
 const NM = 1.852, CLEAR_KM = 20 * NM, RANGE_KM = 30 * NM, CELL = 60;   // km: a square is wider than the range, so the eight round it hold all within reach
 const PUBLIC = [16, 6, 72, 77], LAGCH = 255;
 const MAX_OVER_MS = 30000, OVER_GRACE_MS = 1000, OVER_FRAMES = 1040, OVER_IDLE_MS = 1500;   // 30 s of 60 ms frames is 500, both codecs together 1000: the time is the limit, the count only stops a flood
+const CUT_QUIET_MS = 3000, END_QUIET_MS = 400;   // after her over is cut, and after she lets go, the others get the channel first
+const OPUS_WAIT_MS = 250;   // an Opus sender's ADPCM goes to an Opus listener only when no Opus has come for this long
 const RCPT_MS = 1000;        // who hears an over is worked out again once a second (the positions come once a second)
 const PING_MS = +ENV.VHF_PING_MS || 20000, IDLE_MS = 45000, RENEW_MS = +ENV.VHF_RENEW_MS || 5 * 60e3, AGE_MS = +ENV.VHF_AGE_MS || 7 * 60e3;   // (shorter only in vhftest)
 const RATE = 50, BURST = 100;   // messages a second (an over is 17 frames a second, 34 with both codecs, and a position)
@@ -130,6 +136,14 @@ function held(c){
   for (const o of a){ if (o.c === c) continue; if (c.ch === LAGCH) return true; if (Math.hypot(o.c.x - c.x, o.c.y - c.y) <= RANGE_KM) return true; }
   return false;
 }
+// an over that ends without its own end frame (cut at 30 s, the sender gone or silent, her right to talk taken away): the listeners
+// who heard it get an end, so their squelch closes at once
+function overStop(o){
+  if (o.done) return;
+  const e = Buffer.from([0x56, o.codec || 1, o.seq & 255, (o.seq >> 8) & 255, 2, o.n]);
+  for (const r of o.heard) if (CONNS.has(r) && r.cap === o) send(r, o.c.idb, 0, e);
+  overEnd(o);
+}
 function overEnd(o){
   if (o.done) return; o.done = true;
   const a = ACTIVE.get(o.key); if (a){ a.delete(o); if (!a.size) ACTIVE.delete(o.key); }
@@ -173,18 +187,17 @@ function frameIn(c, d, now){
   if (!o){
     if (c.no === n || last) return;   // the rest of an over that was not let out, or the end of one that is gone
     if (!c.ch) return;
+    if (now < c.quiet){ c.no = n; ST.busy++; return say(c, {t:'busy', ch:c.ch}); }   // right after her own over: the others get the channel first
     if (!c.send){ c.no = n; ST.nosend++; return say(c, {t:'nosend'}); }
     if (c.ch !== LAGCH && !c.pos){ c.no = n; ST.nopos++; return say(c, {t:'nopos'}); }
     if (held(c)){ c.no = n; ST.busy++; return say(c, {t:'busy', ch:c.ch}); }
     adpcmCheck(c);
-    o = c.ov = {c, n, ch:c.ch, key:activeKey(c), t0:now, last:now, frames:0, dual:c.opus && c.adpcm, heard:new Set(), rcpt:null, rcptAt:0, done:false};
+    o = c.ov = {c, n, ch:c.ch, key:activeKey(c), t0:now, last:now, frames:0, lastOpus:0, codec:0, seq:0, heard:new Set(), rcpt:null, rcptAt:0, done:false};
     setAdd(ACTIVE, o.key, o); ST.overs++; c.no = -1;
   }
-  o.last = now; o.frames++;
+  o.last = now; o.frames++; o.codec = codec; o.seq = d[2] | (d[3] << 8); if (codec === 1) o.lastOpus = now;
   if (now - o.t0 > MAX_OVER_MS + OVER_GRACE_MS || o.frames > OVER_FRAMES){   // 30 s: the listeners get the end, the sender is told
-    const e = Buffer.from([0x56, codec, d[2], d[3], 2, n]);
-    for (const r of o.heard) if (CONNS.has(r)) send(r, c.idb, 0, e);
-    overEnd(o); c.no = n; ST.cut++; return say(c, {t:'cut'});
+    overStop(o); c.no = n; c.quiet = now + CUT_QUIET_MS; ST.cut++; return say(c, {t:'cut'});
   }
   ST.in++;
   const list = now - o.rcptAt >= RCPT_MS || !o.rcpt ? rcpt(o, now) : o.rcpt;
@@ -192,11 +205,12 @@ function frameIn(c, d, now){
     if (!CONNS.has(r) || r.ch !== o.ch) continue;
     if (r.cap && r.cap !== o && !r.cap.done){ ST.capt++; continue; }   // she hears another over now
     if (last){ if (o.heard.has(r)) send(r, c.idb, dByte, d); continue; }   // the end goes to all who heard it, whatever the codec
-    // Opus from an Opus sender to one who plays Opus; ADPCM to the rest, and to all when the sender sends only ADPCM
-    if (codec === 1 ? !r.opus : (r.opus && o.dual)) continue;
+    // Opus to one who plays Opus; ADPCM to the rest, and to her too while the sender sends no Opus (an ADPCM-only sender, or an
+    // Opus sender whose encoder failed); an Opus sender's first frames wait OPUS_WAIT_MS for her Opus, which the encoder gives a little later
+    if (codec === 1 ? !r.opus : (r.opus && (c.opus || o.lastOpus) && now - (o.lastOpus || o.t0) <= OPUS_WAIT_MS)) continue;
     r.cap = o; o.heard.add(r); send(r, c.idb, dByte, d);
   }
-  if (last) overEnd(o);
+  if (last){ overEnd(o); c.quiet = now + END_QUIET_MS; }
 }
 
 function posIn(c, d){
@@ -209,14 +223,15 @@ function chIn(c, d){
   if (d.length !== 2){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   let ch = d[1]; if (!(ch === 0 || PUBLIC.includes(ch) || ch === LAGCH)){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   if (ch === LAGCH && !c.lag) ch = 0;
-  if (ch !== c.ch){ if (c.ov) overEnd(c.ov); c.ch = ch; c.cap = null; c.no = -1; relist(c); adpcmCheck(c); }
+  if (ch !== c.ch){ if (c.ov) overStop(c.ov); c.ch = ch; c.cap = null; c.no = -1; relist(c); adpcmCheck(c); }
   say(c, {t:'ch', ch});
 }
 function renewIn(c, d){
   const who = ticket(d.subarray(1).toString('latin1'), c.R, Math.floor(Date.now() / 1000));
   if (!who || who.id !== c.id){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   c.send = who.send; c.tAt = Date.now(); c.asked = false; ST.renew++;
-  if (who.lag !== c.lag){ c.lag = who.lag; if (c.ov) overEnd(c.ov); if (c.ch === LAGCH && !c.lag){ c.ch = 0; say(c, {t:'ch', ch:0}); } relist(c); }
+  if (!c.send && c.ov){ c.no = c.ov.n; overStop(c.ov); say(c, {t:'nosend'}); }   // silenced or banned now: the over stops here
+  if (who.lag !== c.lag){ c.lag = who.lag; if (c.ov && c.ov.ch === LAGCH){ c.no = c.ov.n; overStop(c.ov); } if (c.ch === LAGCH && !c.lag){ c.ch = 0; say(c, {t:'ch', ch:0}); } relist(c); }
   adpcmCheck(c);
 }
 function onMsg(c, d, bin){
@@ -238,7 +253,7 @@ function open(ws, R, who, ip, opus){
   const k = R.r + ':' + who.id, old = BYID.get(k); if (old) kick(old, 4001, 'replaced');   // one page has the game at a time; the newest wins
   const now = Date.now();
   const c = {ws, R, realm:R.r, id:who.id, idb:Buffer.from(who.id, 'hex'), send:who.send, lag:who.lag, opus, ip, ch:0, pos:false, x:0, y:0, key:null, lagKey:null,
-             ov:null, no:-1, cap:null, adpcm:false, tok:BURST, tokAt:now, over:0, bad:0, seen:now, tAt:now, asked:false, alive:true};
+             ov:null, no:-1, quiet:0, cap:null, adpcm:false, tok:BURST, tokAt:now, over:0, bad:0, seen:now, tAt:now, asked:false, alive:true};
   CONNS.add(c); BYID.set(k, c); IPS.set(ip, (IPS.get(ip) || 0) + 1);
   ws.on('message', (d, bin) => { c.seen = Date.now(); onMsg(c, d, bin); });
   ws.on('pong', () => { c.alive = true; });
@@ -250,7 +265,7 @@ function drop(c){
   if (!CONNS.delete(c)) return;
   const n = (IPS.get(c.ip) || 1) - 1; if (n > 0) IPS.set(c.ip, n); else IPS.delete(c.ip);
   const k = c.realm + ':' + c.id; if (BYID.get(k) === c) BYID.delete(k);
-  if (c.ov) overEnd(c.ov);
+  if (c.ov) overStop(c.ov);
   unlist(c);
 }
 
@@ -280,7 +295,7 @@ server.on('upgrade', (req, sock, head) => {
 });
 
 // an over whose frames stopped (the end frame lost, the page gone) gives the channel back
-setInterval(() => { const now = Date.now(); for (const a of ACTIVE.values()) for (const o of a) if (now - o.last > OVER_IDLE_MS) overEnd(o); }, 250);
+setInterval(() => { const now = Date.now(); for (const a of ACTIVE.values()) for (const o of a) if (now - o.last > OVER_IDLE_MS) overStop(o); }, 250);
 setInterval(() => {
   const now = Date.now();
   for (const c of CONNS){

@@ -232,10 +232,17 @@ def main():
         # a fresh ticket on the open connection: may talk now; one of another player is not taken; the lag follows the ticket
         Rn = WS(ticket(rid := pid(), send=0)); tune(Rn, X + 3 * NM, Y); L1.clear()
         Rn.renew(send=1, lag=42); time.sleep(0.2); over(Rn, 1, 2); time.sleep(0.2); heard = len(L1.snd)
-        Rn.renew(other=pid()); time.sleep(0.2); L1.clear(); over(Rn, 2, 2); time.sleep(0.2); still = len(L1.snd)
+        Rn.renew(other=pid()); time.sleep(0.5); L1.clear(); over(Rn, 2, 2); time.sleep(0.2); still = len(L1.snd)
         Rn.renew(lag=0); Rn.ch(255); time.sleep(0.3)
         RES['renew'] = [heard, still, Rn.says('ch')[-1]['ch'], stats()['renew']]
         check(RES['renew'][:3] == [3, 3, 0] and RES['renew'][3] >= 2, 'a fresh ticket on the open connection takes effect at once (may talk now), one of another player is not taken, and the lag follows the ticket', RES['renew'])
+        # a fresh ticket that may not talk (silenced, banned) stops the over at once; a sender who goes stops hers; the listener gets the end
+        Rv = WS(ticket(pid())); tune(Rv, X + 4 * NM, Y); L1.clear(); Rv.clear()
+        over(Rv, 1, 3, end=False); n0 = len(L1.snd); Rv.renew(send=0); time.sleep(0.2); over(Rv, 1, 3, end=False); time.sleep(0.2)
+        rv = [n0, [x[3][4] for x in L1.snd[n0:]], Rv.says('nosend')]
+        time.sleep(0.5); Dp = WS(ticket(pid())); tune(Dp, X + 4 * NM, Y); L1.clear(); over(Dp, 1, 3, end=False); Dp.close(); time.sleep(0.4)
+        RES['stop'] = rv + [[x[3][4] for x in L1.snd]]
+        check(RES['stop'] == [3, [2], [{'t': 'nosend'}], [1, 0, 0, 2]], 'a fresh ticket that may not talk stops an over at once (the listener gets its end, the rest goes to no one); a sender who leaves mid-over gives the listeners its end', RES['stop'])
 
         # ---- Opus or ADPCM ----
         Po, La, Lo = WS(ticket(pid()), opus=1), WS(ticket(pid()), opus=0), WS(ticket(pid()), opus=1)
@@ -250,11 +257,15 @@ def main():
         Pa = WS(ticket(pid()), opus=0); La2 = WS(ticket(pid()), opus=0); tune(Pa, X + 2000, Y - 5 * NM); tune(La2, X + 2000 - 1, Y - 5 * NM); Lo.clear(); time.sleep(1.6)
         over(Pa, 1, 3, codec=2); time.sleep(0.2); RES['codec']['adpcmOnly'] = [cod(Lo), cod(La2), Pa.says('adpcm')]
         Pa.close(); La2.close(); time.sleep(0.2)
-        Lo.clear(); over(Po, 4, 3, codec=2); time.sleep(0.2); RES['codec']['fallback'] = cod(Lo)
+        # an Opus sender whose encoder fails mid-over goes on in ADPCM: the Opus listener gets it after 0.25 s without Opus; an Opus sender
+        # asked for ADPCM mid-over sends both, and the Opus listener still gets only Opus
+        Lo.clear(); over(Po, 4, 3, end=False); time.sleep(0.4); [Po.send(vframe(4, 3 + i, 2)) or time.sleep(0.06) for i in range(3)]; Po.send(vframe(4, 6, 2, 2)); time.sleep(0.2)
+        RES['codec']['fallback'] = cod(Lo)
+        time.sleep(0.5); Lo.clear(); over(Po, 5, 3, end=False); over(Po, 5, 3, dual=True); time.sleep(0.2); RES['codec']['midask'] = cod(Lo)
         c = RES['codec']
         check(c['before'] == [] and c['asked'] == [{'t': 'adpcm', 'on': True}] and c['La'] == [2, 2, 2, 2, 1] and c['Lo'] == [1, 1, 1, 1, 1] and c['endLa'] == [2] and c['endLo'] == [2]
-              and c['off'] == [{'t': 'adpcm', 'on': False}] and c['adpcmOnly'] == [[2, 2, 2, 2], [2, 2, 2, 2], []] and c['fallback'] == [2, 2, 2, 2],
-              'Opus or ADPCM: an Opus sender is asked for ADPCM too when one in range cannot play Opus, and told when no one needs it; the listener without Opus gets ADPCM, the one with Opus gets Opus, both the end; an ADPCM-only sender is heard by all; an Opus sender who falls back to ADPCM by herself is heard in it', c)
+              and c['off'] == [{'t': 'adpcm', 'on': False}] and c['adpcmOnly'] == [[2, 2, 2, 2], [2, 2, 2, 2], []] and c['fallback'] == [1, 1, 1, 2, 2, 2, 2] and c['midask'] == [1, 1, 1, 1, 1, 1, 1],
+              'Opus or ADPCM: an Opus sender is asked for ADPCM too when one in range cannot play Opus, and told when no one needs it; the listener without Opus gets ADPCM, the one with Opus gets Opus, both the end; an ADPCM-only sender is heard by all; an Opus sender whose Opus fails mid-over is heard in ADPCM, and one who adds ADPCM mid-over is still heard in Opus by the Opus listener', c)
 
         # ---- the 30 s ----
         C1, CL = WS(ticket(pid())), WS(ticket(pid())); tune(C1, X + 3000, Y); tune(CL, X + 3000 + 1, Y); C1.clear(); CL.clear()
@@ -265,9 +276,11 @@ def main():
         tcut = time.time() - t0; n_at = len(CL.snd)
         for j in range(5): C1.send(vframe(8, i + j)); time.sleep(0.06)
         time.sleep(0.2)
-        RES['cut'] = {'cut_s': round(tcut, 1), 'said': C1.says('cut'), 'last_flag': CL.snd[n_at - 1][3][4] if n_at else None, 'after': len(CL.snd) - n_at, 'frames': n_at, 'st': stats()['cut']}
-        check(30.0 <= tcut <= 31.6 and RES['cut']['said'] == [{'t': 'cut'}] and RES['cut']['last_flag'] == 2 and RES['cut']['after'] == 0 and RES['cut']['st'] == 1,
-              'an over is cut at 30 s: the sender is told, the listeners get its end, and what she sends after it goes to no one', RES['cut'])
+        after = len(CL.snd) - n_at
+        C1.send(vframe(9, 0, 1, 1)); C2 = WS(ticket(pid())); tune(C2, X + 3000 + 2, Y); over(C2, 1, 2); time.sleep(0.2)
+        RES['cut'] = {'again': C1.says('busy'), 'other': C2.says('busy'), 'cut_s': round(tcut, 1), 'said': C1.says('cut'), 'last_flag': CL.snd[n_at - 1][3][4] if n_at else None, 'after': after, 'frames': n_at, 'st': stats()['cut']}
+        check(30.0 <= tcut <= 31.6 and RES['cut']['again'] == [{'t': 'busy', 'ch': 16}] and RES['cut']['other'] == [] and RES['cut']['said'] == [{'t': 'cut'}] and RES['cut']['last_flag'] == 2 and RES['cut']['after'] == 0 and RES['cut']['st'] == 1,
+              'an over is cut at 30 s: the sender is told, the listeners get its end, what she sends after it goes to no one, she may not start again at once, and another may', RES['cut'])
 
         # ---- bad frames, a flood, text, the same player twice, the ticket asked for again ----
         Bd = WS(ticket(pid())); [Bd.send(b'V\x09' + b'\x00' * 10) for _ in range(25)]; wait(lambda: Bd.close_code, 3)
