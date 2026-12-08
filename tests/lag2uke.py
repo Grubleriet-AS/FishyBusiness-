@@ -72,7 +72,7 @@ async def main():
         print(ok(r['card'] and r['bar'] == '43%' and r['marks'] == ['20%', '53%'] and r['steps'] == ['300*', '800', '1500']), 'the week\'s card on «Laget»: the lag\'s points on a bar with the three steps, the step reached, and what is missing to the next', [r['bar'], r['marks'], r['steps'], r['page'][:260]])
         print(ok(r['me'] and r['place'] and P['kr'][0] > 0 and P['kr'][1] > P['kr'][0]), 'the member\'s own points with her kilos and what gives 100 for her boat, the prize they give at the step reached and at the next, and the lag\'s place this week and its last week', [r['meTxt'], P])
         print(ok(r['msgs'] == 1 and r['once'] == 1), 'a step the lag has reached is said in a message, once', [r['msgs'], r['once']])
-        print(ok(r['tabs'] == ['Laget', 'Kanal', 'Avtaler', 'Medlemmer (4)', 'Topplista'] and r['minH'] >= 48), 'five tabs, and everything to tap on «Laget» is at least 48 px', [r['tabs'], r['minH']])
+        print(ok(r['tabs'] == ['Laget', 'Kanal', 'Avtaler', 'Medlemmer (4)', 'Topplista', 'Liga'] and r['minH'] >= 48), 'six tabs, and everything to tap on «Laget» is at least 48 px', [r['tabs'], r['minH']])
         print(ok(r['line'] == ['Fiskarlaget Nordavind', '640 poeng denne uka, trinn 1 nådd, nr. 4 blant lagene']), 'the Sunday card\'s line of the lag', r['line'])
         await ev("document.getElementById('phView').scrollTop = 0"); await shot('lag2-uke-staaende.png')
         await pg.set_viewport_size({'width': 1280, 'height': 800}); await ev("PHONE.render()"); await pg.wait_for_timeout(250); await shot('lag2-uke-liggende.png')

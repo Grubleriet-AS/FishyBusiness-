@@ -14,8 +14,8 @@ const LAG2 = (() => {
   const cloudOn = () => typeof CLOUD !== 'undefined' && CLOUD.on && CLOUD.user && !(typeof isGuest === 'function' && isGuest());
   // the twelve colours a lag can have (lag2.col): far apart, and readable as a dot on the phone's cards in both palettes
   const COLS = ['#1f6f8c', '#b8402f', '#2e7d4f', '#c9971c', '#5a4fa3', '#d0672f', '#12909c', '#8a5a2b', '#b5227a', '#4a5560', '#6a8f1f', '#0f4c81'];
-  const CAP = 30, OF_TTL = 300000, TABS = ['lag', 'kan', 'avt', 'med', 'top'];
-  const G = {lt:{w:0, reg:'', c:{}}, d:null, at:0, busy:false, off:false, tab:'lag', find:null, findAt:0, findBusy:false, findAgain:false, q:'', col:0, sel:null, arm:null, armAt:0, set:false, of:{}, ofAt:{}, ofBusy:false, sent:{},
+  const CAP = 30, OF_TTL = 300000, TABS = ['lag', 'kan', 'avt', 'med', 'top', 'lig'];
+  const G = {lt:{w:0, reg:'', c:{}}, lg:{div:0, c:{}}, evt:{}, rc:{d:null, at:0, busy:false, sent:null, off:false}, d:null, at:0, busy:false, off:false, tab:'lag', find:null, findAt:0, findBusy:false, findAgain:false, q:'', col:0, sel:null, arm:null, armAt:0, set:false, of:{}, ofAt:{}, ofBusy:false, sent:{},
     draft:{lgName:'', lgNew:'', lgQ:'', lgAQ:''}, av:{d:null, at:0, busy:false}, aq:'', top:{}, topAt:{}, topBusy:{}, topOpen:null};
   const ARM_MS = 8000;   // a second tap (leave, hand over, take out) must come within this
   const held = () => typeof TAB !== 'undefined' && (TAB.held || TAB.lost || TAB.wait);   // (a page that does not have the game sends nothing)
@@ -41,7 +41,7 @@ const LAG2 = (() => {
   function fetch(force){
     if (!cloudOn() || held() || G.busy || G.off || (!force && Date.now() - G.at < (appOpen() ? 120000 : 600000))) return;
     G.busy = true;
-    cloudRpc('lag2_get', {}).then(d => { G.d = d && typeof d === 'object' ? d : {lag:null, inv:[], asked:[]}; G.at = Date.now(); news(); if (Date.now() - G.av.at > 1800000) avFetch(false); coFetch(false); chCount(); rerender(); })
+    cloudRpc('lag2_get', {}).then(d => { G.d = d && typeof d === 'object' ? d : {lag:null, inv:[], asked:[]}; G.at = Date.now(); news(); if (Date.now() - G.av.at > 1800000) avFetch(false); coFetch(false); hpFetch(false); chCount(); rerender(); })
       .catch(e => { G.at = Date.now(); if (/ 404$/.test(e.message)) G.off = true; rerender(); })
       .finally(() => { G.busy = false; });
   }
@@ -66,7 +66,7 @@ const LAG2 = (() => {
       const n = peerName(r.name); msg('Fiskarlag', full(n) + ' vil ha deg med. Svar i Fiskarlag-appen.', full(n) + ' wants you to join. Answer in the Fiskarlag app.'); }
     for (const r of (d.asks || [])) if (!seen['a' + r.id]){ seen['a' + r.id] = 1; const who = nm(r);
       msg('Fiskarlag', who + ' vil bli med i laget. Svar i Fiskarlag-appen.', who + ' wants to join the club. Answer in the Fiskarlag app.'); }
-    const keys = Object.keys(seen); if (keys.length > 200) for (const k of keys.slice(0, keys.length - 150)) if (k !== 'hint') delete seen[k];
+    const keys = Object.keys(seen); if (keys.length > 200) for (const k of keys.slice(0, keys.length - 150)) if (k !== 'hint' && k !== 'rep0') delete seen[k];
   }
   const WHY = {
     no:['Det gikk ikke nå.', 'That did not work now.'], guest:['Registrer deg for å være med i et fiskarlag.', 'Sign up to be in a fishing club.'],
@@ -106,7 +106,7 @@ const LAG2 = (() => {
   function join(id, how){
     id = +id; if (!id) return;
     rpc('lag2_join', {p_lag:id}, r => {
-      if (r === 'ok'){ ev('lag2_join', {how:how || 'find'}); G.tab = 'lag'; G.find = null; G.of = {}; G.ofAt = {}; toast(L('Du er med i laget.', 'You are in the club.')); }
+      if (r === 'ok'){ ev('lag2_join', {how:how || 'find'}); G.tab = 'lag'; G.find = null; G.of = {}; G.ofAt = {}; ligaReset(); toast(L('Du er med i laget.', 'You are in the club.')); }
       else if (r === 'asked'){ ev('lag2_ask', {how:how || 'find'}); toast(L('Du har søkt om plass. Formannen eller styret svarer.', 'You have asked for a place. The chair or the board answers.')); }
       else toast(why(r)); });
   }
@@ -137,7 +137,7 @@ const LAG2 = (() => {
     if (!G.d) fetch(false);
     if (!known(hid)){ need([hid]); return ''; }
     const o = G.of[hid], mine = lag(), h = [];
-    if (o) h.push('<div class="lg-ais">' + dot(o.col) + esc(full(peerName(o.name))) + '<small>' + (o.place > 0 ? L('Nr. ', 'No. ') + (+o.place) + L(' blant lagene denne uka', ' among the clubs this week') + ' · ' : '') + (o.mode === 'open' ? L('Åpent for alle', 'Open to all') : o.mode === 'ask' ? L('Tar inn etter søknad', 'Takes in by request') : L('Tar bare inn inviterte', 'Takes in the invited only')) + '</small></div>');
+    if (o) h.push('<div class="lg-ais">' + dot(o.col) + esc(full(peerName(o.name))) + '<small>' + (o.liga ? esc(ligaTxt(o.liga)) + ' · ' : '') + (o.place > 0 ? L('Nr. ', 'No. ') + (+o.place) + L(' blant lagene denne uka', ' among the clubs this week') + ' · ' : '') + (o.mode === 'open' ? L('Åpent for alle', 'Open to all') : o.mode === 'ask' ? L('Tar inn etter søknad', 'Takes in by request') : L('Tar bare inn inviterte', 'Takes in the invited only')) + '</small></div>');
     if (o && G.d && !mine && o.mode === 'ask' && (G.d.asked || []).some(r => r.id === o.id)) h.push('<span class="fr-chip">' + L('Du har søkt om plass', 'You have asked for a place') + '</span>');
     else if (o && G.d && !mine && o.mode !== 'closed') h.push('<button type="button" class="ph-btn lg-ask" data-lgj="' + (+o.id) + '">' + (o.mode === 'open' ? L('Bli med i laget', 'Join the club') : L('Søk om plass i laget', 'Ask for a place in the club')) + '</button>');
     if (!o && mine && rank() >= 1) h.push(invited(hid) ? '<span class="fr-chip">' + L('Invitert til laget', 'Invited to the club') + '</span>' : '<button type="button" class="ph-btn lg-ask" data-lgi="' + esc(hid) + '">' + L('Inviter til laget', 'Invite to the club') + '</button>');
@@ -198,6 +198,8 @@ const LAG2 = (() => {
       '<p class="ph-note">' + g.n + ' ' + L('av', 'of') + ' ' + (g.cap || CAP) + ' ' + L('medlemmer', 'members') + (g.reg ? ' · ' + L('leverer mest i ', 'lands most in ') + esc(regTxt(g.reg)) : '') + ' · ' + modeTxt(g.mode) + '</p>' +
       '<p class="ph-note">' + (r === 2 ? L('Du er formann.', 'You are the chair.') : r === 1 ? L('Du sitter i styret.', 'You are on the board.') : L('Du er medlem.', 'You are a member.')) + '</p></div>');
     h.push(ukeCard());
+    h.push(hpCard());
+    h.push(recCard());
     h.push(coCard());
     for (const q of (d.asks || [])) h.push('<div class="ph-card lg-inv"><div class="fr-row"><b>' + esc(nm(q)) + '</b><span>' + btn('lgYes', L('Ta inn', 'Let in'), 'p', ' data-id="' + esc(q.id) + '"') + btn('lgNay', L('Avslå', 'Decline'), 'alt', ' data-id="' + esc(q.id) + '"') + '</span></div><p class="ph-note">' + L('Vil bli med i laget', 'Wants to join the club') + '</p></div>');
     h.push('<div class="ph-card"><h4>' + L('På sjøen og i havn nå', 'At sea and in port now') + '</h4>' + (on.length ? '<ul class="lg-on">' + on.slice(0, 12).map(m => '<li><i class="fr-dot on"></i><b>' + esc(nm(m)) + '</b>' + (m.boat ? ' <small>«' + esc(peerName(m.boat)) + '»</small>' : '') + ' · ' + stTxt(m) + '</li>').join('') + '</ul>'
@@ -223,6 +225,7 @@ const LAG2 = (() => {
   function pageMembers(d){
     const r = d.rank || 0, ms = d.members || [], h = [], board = ms.filter(m => m.rank === 1).length, U = avU(), up = {};
     for (const x of (U && U.members || [])) up[x.id] = x.pts;
+    const hg = {}; for (const x of (HP.d && HP.d.members || [])) if (x.gitt > 0 || x.fatt > 0) hg[x.id] = x; hpFetch(false);
     if (U) h.push('<p class="ph-note lg-mnote">' + L('Poengene er ukas: inntil 100 per medlem, for fem ganger båttypens lasterom levert.', 'The points are the week’s: up to 100 a member, for five times the boat type’s hold landed.') + '</p>');
     if (G.arm && Date.now() - G.armAt > ARM_MS) G.arm = null;
     for (const m of ms){
@@ -234,7 +237,7 @@ const LAG2 = (() => {
         const a = G.arm === 'kick' + m.id; b.push(btn('lgKick', a ? L('Trykk igjen for å ta ut av laget', 'Tap again to take out of the club') : L('Ta ut av laget', 'Take out of the club'), a ? 'red' : 'alt', ' data-id="' + esc(m.id) + '"'));
       }
       h.push('<div class="ph-card fr lg-mem' + (on ? ' on' : '') + (m.land ? ' land' : '') + '"><div class="fr-row"><b><i class="fr-dot"></i>' + esc(m.me ? L('Deg', 'You') : nm(m)) + '</b><small>' + L(...RANK[m.rank] || RANK[0]) + (up[m.id] != null ? ' · <b class="lg-pts">' + (+up[m.id]) + ' ' + L('poeng', 'points') + '</b>' : '') + '</small></div>' +
-        '<p class="ph-note">' + (m.boat ? '«' + esc(peerName(m.boat)) + '» · ' : '') + (m.me ? L('I spillet nå', 'In the game now') : stTxt(m)) + '</p>' +
+        '<p class="ph-note">' + (m.boat ? '«' + esc(peerName(m.boat)) + '» · ' : '') + (m.me ? L('I spillet nå', 'In the game now') : stTxt(m)) + (hg[m.id] ? ' · ' + L('Be laget denne uka: gitt ', 'Ask the club this week: given ') + (+hg[m.id].gitt) + L(', fått ', ', got ') + (+hg[m.id].fatt) : '') + '</p>' +
         (can ? (sel ? '<div class="ph-btncol">' + b.join('') + '</div>' : '<div class="ph-btncol">' + btn('lgSel', L('Verv og medlemskap', 'Rank and membership'), 'alt', ' data-id="' + esc(m.id) + '"') + '</div>') : '') + '</div>');
     }
     return h.join('');
@@ -244,15 +247,38 @@ const LAG2 = (() => {
   // The tab «Avtaler»: the bonus to fetch from the weeks that are over, this week's agreements with how far they are and what the
   // member's own share gives, and what the plants offer: where the boat lies, where the lag lands most, and the nearest ones, or the
   // ones searched for. The formann and the board sign (two taps: a signed agreement stands the week out), a member wishes. Each
-  // plant's board (the lags by kilos this week) opens under it. The landing page at a plant says how far the lag's agreement there
-  // is and who leads the plant's board (dockLine), and after the landing what went on the agreement (slipLine).
+  // plant's board (the lags by kilos this week, the plant's fast leverandør first) opens under it. The landing page at a plant says how
+  // far the lag's agreement there is, who is the plant's fast leverandør and who leads its board (dockLine), and after the landing
+  // what went on the agreement (slipLine). The lag's standing with the plants (FL6) has its own card, and stands by each plant's offers.
   // Fetched when the tab is open (every other minute), at a plant's landing page (when a minute old), and every half hour else.
   const spNm = sp => SPECIES[sp] ? L(SPECIES[sp].no, SPECIES[sp].en) : String(sp);
   // (the landing page at a plant is drawn again when the lag's numbers come: the panel, and the phone's own page of it)
   const redock = () => { try { if (typeof renderPanel === 'function' && !(typeof panelBusy === 'function' && panelBusy())) renderPanel(); } catch (e){} if (typeof PHONE !== 'undefined' && PHONE.isOpen() && PHONE.app === 'lever') PHONE.render(); };
   const portNm = id => { const q = typeof portById === 'function' ? portById(id) : null; return q ? q.name : String(id); };
   const tonn = kg => fmt(kg / 1000, kg < 100000 && Math.round(kg / 100) % 10 ? 1 : 0) + ' ' + L('tonn', 't');   // (one decimal under 100 tonnes when there is one)
-  const SIZE = [['Liten', 'Small'], ['Middels', 'Middle'], ['Stor', 'Large']];
+  const SIZE = [['Liten', 'Small'], ['Middels', 'Middle'], ['Stor', 'Large'], ['Hovedleverandør', 'Main supplier']];
+  // FL6 (steg 204; core/09r-lag.js LAG_REP, supabase/migrations/20261208060000_lag2_rep.sql): the lag's standing with a plant, from the
+  // server's answer (rep: the plants the lag has an agreement with; a plant not on it is level 1), and the line that says it
+  const repOf = (A, port) => (A && A.rep || []).find(r => r.port === port) || null;
+  const lvlOf = (A, port) => { const r = repOf(A, port); return r ? Math.max(1, +r.lvl || 1) : 1; };
+  const LVLS = LAG_REP.at.length + 1;
+  const repTxt = r => { const n = +r.n || 0, lv = Math.max(1, +r.lvl || lagRepLvl(n)), nx = r.next != null ? +r.next : lagRepNext(n), ad = lagRepAdd(lv);
+    return L('Nivå ', 'Level ') + lv + L(' av ', ' of ') + LVLS + (ad ? ' · +' + ad + ' ' + L('prosentpoeng', ad === 1 ? 'percentage point' : 'percentage points') : '') +
+      (nx != null ? ' · ' + (nx - n) + ' ' + (nx - n === 1 ? L('fylt avtale', 'filled agreement') : L('fylte avtaler', 'filled agreements')) + L(' til nivå ', ' to level ') + (lv + 1) : ' · ' + L('høyeste nivå', 'the highest level')); };
+  function repCard(A){
+    const rs = (A.rep || []).filter(r => r.n > 0 || r.fast), h = [];
+    h.push('<div class="ph-card lg-omd"><h4>' + L('Lagets omdømme hos mottakene', 'The club’s standing with the plants') + '</h4><p class="ph-note">' +
+      L('Hver avtale laget fyller hos et mottak, bygger omdømmet der. Hvert nivå gir ett prosentpoeng mer i tillegg på nye avtaler hos det mottaket (høyst +' + LAG_REP.max + '), og fra nivå ' + LAG_REP.hoved + ' kan laget tegne «Hovedleverandør». Omdømmet synker aldri.',
+        'Each agreement the club fills with a plant builds its standing there. Each level gives one percentage point more bonus on new agreements with that plant (+' + LAG_REP.max + ' at the most), and from level ' + LAG_REP.hoved + ' the club can sign «Main supplier». The standing never sinks.') + '</p>');
+    if (!rs.length) h.push('<p class="ph-note"><b>' + L('Nivå 1 av ', 'Level 1 of ') + LVLS + L(' hos alle mottak.', ' with every plant.') + '</b> ' + L(LAG_REP.at[0] + ' fylte avtaler hos samme mottak gir nivå 2.', LAG_REP.at[0] + ' filled agreements with the same plant give level 2.') + '</p>');
+    for (const r of rs){ const n = +r.n || 0, lv = Math.max(1, +r.lvl || 1), nx = r.next != null ? +r.next : null, lo = lv > 1 ? LAG_REP.at[lv - 2] : 0;
+      // (the bar is the way to the next level, not the level: the line under it says so in numbers; Gemini 08.12.2026 read a longer bar on level 1 than on level 3 as the wrong way round)
+      const ad = lagRepAdd(lv), way = nx != null ? L('Mot nivå ', 'Towards level ') + (lv + 1) + ': ' + (n - lo) + L(' av ', ' of ') + (nx - lo) + ' ' + L('fylte avtaler', 'filled agreements') : L('Høyeste nivå', 'The highest level');
+      h.push('<div class="lg-omdr"><div class="fr-row"><b>' + esc(portNm(r.port)) + '</b><small>' + L('Nivå ', 'Level ') + lv + L(' av ', ' of ') + LVLS + (ad ? ' · +' + ad + ' ' + L('prosentpoeng', ad === 1 ? 'percentage point' : 'percentage points') : '') + '</small></div>' +
+        (r.fast ? '<p class="ph-note"><span class="fr-chip lg-fast">' + L('Fast leverandør denne sesongen', 'Regular supplier this season') + '</span></p>' : '') +
+        bar(nx != null ? n - lo : 1, nx != null ? nx - lo : 1) + '<p class="ph-note">' + way + ' · ' + n + ' ' + L('fylt i alt', 'filled in all') + '</p></div>'); }
+    h.push('</div>'); return h.join('');
+  }
   const avOff = () => !!(G.av.offAt && Date.now() - G.av.offAt < 600000);   // (a database without the agreements is asked again after ten minutes)
   const avA = () => G.av.d && G.av.d.lag ? G.av.d : null;                   // (the lag's agreements; without a lag the answer has only the bonus to fetch)
   function avFetch(force){
@@ -270,8 +296,20 @@ const LAG2 = (() => {
       msg('Fiskarlag', 'Laget har fylt avtalen: ' + SPECIES_NO(x.sp) + ' til ' + portNm(x.port) + '. Tillegget kan hentes når uka er omme.', 'The club has filled the agreement: ' + SPECIES_EN(x.sp) + ' to ' + portNm(x.port) + '. The bonus can be fetched when the week is over.'); }
     const U = D.uke; if (U && U.step > 0 && D.w != null && !seen['u' + D.w + '-' + U.step]){ for (let i = 1; i <= U.step; i++) seen['u' + D.w + '-' + i] = 1;
       msg('Fiskarlag', 'Laget har nådd trinn ' + U.step + ' denne uka (' + fmt(U.pts, 0) + ' poeng). Premien kan hentes når uka er omme, av alle med minst ' + (U.min || LAG_UKE.min) + ' poeng.', 'The club has reached step ' + U.step + ' this week (' + fmt(U.pts, 0) + ' points). The prize can be fetched when the week is over, by everyone with at least ' + (U.min || LAG_UKE.min) + ' points.'); }
+    // (the first time this game sees the lag's standing, what it has already is not news: one who joins a lag with a long history gets
+    // no row of messages, and the keys the list above has tidied away do not come again as news; the independent control 08.12.2026)
+    const lid = lag() ? lag().id : 0, first = !!(D.rep && lid) && seen.rep0 !== lid; if (first) seen.rep0 = lid;
+    for (const r of (D.rep || [])){
+      if (first){ for (let i = 2; i <= r.lvl; i++) seen['r' + r.port + ':' + i] = 1; if (r.fast && D.w != null) seen['f' + r.port + ':' + lagLigaSesong(D.w)] = 1; continue; }
+      if (r.lvl >= 2 && !seen['r' + r.port + ':' + r.lvl]){ for (let i = 2; i <= r.lvl; i++) seen['r' + r.port + ':' + i] = 1;
+        msg('Fiskarlag', 'Laget har nådd nivå ' + (+r.lvl) + ' hos ' + portNm(r.port) + ': nye avtaler der gir ' + lagRepAdd(+r.lvl) + ' prosentpoeng mer i tillegg' + (+r.lvl === LAG_REP.hoved ? ', og laget kan tegne «Hovedleverandør».' : '.'),
+          'The club has reached level ' + (+r.lvl) + ' with ' + portNm(r.port) + ': new agreements there give ' + lagRepAdd(+r.lvl) + ' percentage ' + (lagRepAdd(+r.lvl) === 1 ? 'point' : 'points') + ' more bonus' + (+r.lvl === LAG_REP.hoved ? ', and the club can sign «Main supplier».' : '.')); }
+      if (r.fast && D.w != null && !seen['f' + r.port + ':' + lagLigaSesong(D.w)]){ seen['f' + r.port + ':' + lagLigaSesong(D.w)] = 1;
+        msg('Fiskarlag', 'Laget er fast leverandør hos ' + portNm(r.port) + ' denne sesongen. Navnet står øverst på mottakets tavle.', 'The club is the regular supplier at ' + portNm(r.port) + ' this season. Its name stands at the top of the plant’s board.'); } }
     for (const x of (D.due || [])){
       if (paid[x.id]){ cloudRpc('lag2_avtale_done', {p_id:+x.id}).catch(() => {}); continue; }
+      if (!seen['k' + x.id] && x.liga != null){ seen['k' + x.id] = 1; if (typeof appUnlock === 'function') appUnlock('lag');
+        msg('Fiskarlag', 'Sesongen i lagligaen er over, og laget ble nr. ' + (+x.place) + ' i ' + (+x.div) + '. divisjon. Premien din kan hentes i Fiskarlag-appen.', 'The season of the league is over, and the club came no. ' + (+x.place) + ' in division ' + (+x.div) + '. Your prize can be fetched in the Fiskarlag app.'); }
       if (!seen['k' + x.id] && x.step > 0){ seen['k' + x.id] = 1; if (typeof appUnlock === 'function') appUnlock('lag');
         msg('Fiskarlag', 'Uka er omme, og laget nådde trinn ' + (+x.step) + '. Premien din kan hentes i Fiskarlag-appen.', 'The week is over, and the club reached step ' + (+x.step) + '. Your prize can be fetched in the Fiskarlag app.'); }
       if (!seen['k' + x.id]){ seen['k' + x.id] = 1; if (typeof appUnlock === 'function') appUnlock('lag');
@@ -287,7 +325,12 @@ const LAG2 = (() => {
   }
   const topHtml = port => { const t = G.top[port]; if (!t) return '<p class="ph-note">' + L('Henter tavla …', 'Fetching the board …') + '</p>';
     if (!t.length) return '<p class="ph-note">' + L('Ingen lag har levert her denne uka ennå.', 'No club has landed here this week yet.') + '</p>';
-    return '<ol class="lg-top">' + t.map((r, i) => '<li' + (r.mine ? ' class="me"' : '') + '>' + dot(r.col) + '<b>' + esc(full(peerName(r.name))) + '</b>' + (i === 0 ? ' <small>' + L('ukas leverandør', 'supplier of the week') + '</small>' : '') + '<span>' + tonn(r.kg) + ' · ' + r.n + ' ' + (r.n === 1 ? L('båt', 'boat') : L('båter', 'boats')) + '</span></li>').join('') + '</ol>'; };
+    // (the plant's fast leverandør stands first, also when it has not landed this week; the supplier of the week is the one with most kilos)
+    const lead = topLead(t);
+    return '<ol class="lg-top">' + t.map(r => '<li class="' + (r.mine ? 'me' : '') + (r.fast ? ' fast' : '') + '">' + dot(r.col) + '<b>' + esc(full(peerName(r.name))) + '</b>' + (r.fast ? ' <span class="fr-chip lg-fast">' + L('fast leverandør', 'regular supplier') + '</span>' : '') + (r === lead ? ' <small>' + L('ukas leverandør', 'supplier of the week') + '</small>' : '') + (r.liga ? ' <small class="lg-dv">' + esc(ligaTxt(r.liga)) + '</small>' : '') +
+      '<span>' + (r.kg > 0 ? tonn(r.kg) + ' · ' + r.n + ' ' + (r.n === 1 ? L('båt', 'boat') : L('båter', 'boats')) : L('ikke levert denne uka', 'not landed this week')) + '</span></li>').join('') + '</ol>' +
+      (t.some(r => r.fast) ? '<p class="ph-note lg-fastn">' + L('Fast leverandør er laget som fylte flest avtaler her forrige sesong. Ukas leverandør har levert mest denne uka.', 'The regular supplier is the club that filled most agreements here last season. The supplier of the week has landed most this week.') + '</p>' : ''); };
+  const topLead = t => (t || []).reduce((b, r) => r.kg > 0 && (!b || r.kg > b.kg) ? r : b, null);
   // how long the week's agreements have left, from the server's clock
   function leftTxt(A){
     const s = A.to - (A.now + (Date.now() - G.av.at) / 1000);
@@ -326,14 +369,15 @@ const LAG2 = (() => {
     return '<button class="ph-btn lg-kvb" data-pa="lgKv">' + (lag() ? L('Lagets avtaler på andre arter', 'The club’s agreements on other species') : G.d ? L('Fiskarlagenes avtaler på andre arter', 'The clubs’ agreements on other species') : L('Fiskarlagets avtaler på andre arter', 'The club’s agreements on other species')) + '</button>';
   }
   function offerCard(p, A){
-    const r = rank(), can = r >= 1 && A.open && A.left > 0, full = codFull(), offers = lagTilbud(p, A.w, lagMonths(A.gh || 0)).filter(o => !(o.sp === 'torsk' && noCod(p))), b = S.boat, nm = b && b.pos ? dist(b.pos, p.p) / NM : null, h = [];
+    const r = rank(), can = r >= 1 && A.open && A.left > 0, full = codFull(), rp = repOf(A, p.id), lvl = lvlOf(A, p.id), offers = lagTilbud(p, A.w, lagMonths(A.gh || 0), lvl).filter(o => !(o.sp === 'torsk' && noCod(p))), b = S.boat, nm = b && b.pos ? dist(b.pos, p.p) / NM : null, h = [];
     h.push('<div class="ph-card lg-offer"><div class="fr-row"><b>' + esc(p.name) + '</b><small>' + (nm != null ? (nm < 0.3 ? L('du ligger her', 'you lie here') : fmt(nm, nm < 10 ? 1 : 0) + ' nm ' + L('unna', 'away')) : '') + (typeof landsdel === 'function' && typeof LANDSDEL !== 'undefined' && LANDSDEL[landsdel(p.p)] ? ' · ' + L(...LANDSDEL[landsdel(p.p)]) : '') + '</small></div>');
+    if (rp && (rp.n > 0 || rp.fast)) h.push('<p class="ph-note lg-repl">' + L('Lagets omdømme her: ', 'The club’s standing here: ') + '<b>' + repTxt(rp) + '</b>' + (rp.fast ? ' · <span class="fr-chip lg-fast">' + L('Fast leverandør', 'Regular supplier') + '</span>' : '') + '</p>');
     if (!offers.length) h.push('<p class="ph-note">' + L('Mottaket har ingen tilbud denne uka.', 'The plant has no offers this week.') + '</p>');
     for (const o of offers){
       const have = (A.cur || []).find(x => x.port === p.id && x.sp === o.sp);
       h.push('<p class="ph-note lg-sp"><b>' + esc(spNm(o.sp)) + '</b>' + (have ? ' · <span class="fr-chip">' + L('Tegnet: ', 'Signed: ') + tonn(have.kg) + '</span>' : '') + (full && o.sp === 'torsk' && n62(p) ? ' · <small class="lg-kvf">' + L('torskekvoten din er full', 'your cod quota is full') + '</small>' : '') + '</p>');
-      if (!have) h.push('<div class="lg-sizes">' + o.sizes.map(z => { const key = p.id + '|' + o.sp + '|' + z.size, w = (A.wishes || []).find(x => x.port === p.id && x.sp === o.sp && x.size === z.size), arm = G.arm === 'sign' + key && Date.now() - G.armAt <= ARM_MS;
-        const lbl = '<b>' + tonn(z.kg) + '</b><small>+' + z.pct + ' %' + (w ? ' · ' + w.n + ' ' + (w.n === 1 ? L('ønske', 'wish') : L('ønsker', 'wishes')) : '') + '</small>';
+      if (!have) h.push('<div class="lg-sizes' + (o.sizes.length > 3 ? ' four' : '') + '">' + o.sizes.map(z => { const key = p.id + '|' + o.sp + '|' + z.size, w = (A.wishes || []).find(x => x.port === p.id && x.sp === o.sp && x.size === z.size), arm = G.arm === 'sign' + key && Date.now() - G.armAt <= ARM_MS;
+        const lbl = (z.size === 4 ? '<small class="lg-hov">' + L(...SIZE[3]) + '</small>' : '') + '<b>' + tonn(z.kg) + '</b><small>+' + z.pct + ' %' + (w ? ' · ' + w.n + ' ' + (w.n === 1 ? L('ønske', 'wish') : L('ønsker', 'wishes')) : '') + '</small>';
         return can ? '<button class="ph-btn lg-size act' + (arm ? ' red' : '') + '" data-pa="lgSign" data-port="' + esc(p.id) + '" data-sp="' + esc(o.sp) + '" data-z="' + z.size + '">' + (arm ? L('Trykk igjen: står uka ut', 'Tap again: stands the week out') : lbl) + '</button>'
           : r < 1 && A.open ? '<button class="ph-btn lg-size alt act' + (w && w.mine ? ' on' : '') + '" data-pa="lgWish" data-port="' + esc(p.id) + '" data-sp="' + esc(o.sp) + '" data-z="' + z.size + '"' + (w && w.mine ? ' aria-pressed="true"' : '') + '>' + lbl + '</button>'
           : '<button class="ph-btn lg-size alt" disabled>' + lbl + '</button>'; }).join('') + '</div>');
@@ -343,14 +387,18 @@ const LAG2 = (() => {
     return h.join('');
   }
   // the bonus to fetch: each agreement's own card, also for one who has left the lag
-  const dueHtml = D => (D && D.due || []).map(x => x.step > 0 ? '<div class="ph-card lg-inv lg-due"><h4>' + L('Lagets uke: trinn ', 'The club’s week: step ') + (+x.step) + L(' nådd', ' reached') + '</h4><p class="ph-note">' +
+  const dueHtml = D => (D && D.due || []).map(x => x.liga != null ? '<div class="ph-card lg-inv lg-due"><h4>' + L('Lagligaen: nr. ', 'The league: no. ') + (+x.place) + L(' i ', ' in ') + divTxt(x.div) + '</h4><p class="ph-note">' +
+      L('Premien din for sesongen', 'Your prize for the season') + (x.name ? ' (' + esc(full(peerName(x.name))) + ')' : '') + L(': etter båten din og poengene du ga laget i de fire ukene.', ': by your boat and the points you gave the club in the four weeks.') + '</p>' +
+      btn('lgClaim', L('Hent premien', 'Fetch the prize') + ' · <span class="lg-nw">' + kr(x.kr) + '</span>', 'p', ' data-id="' + (+x.id) + '"') + '</div>'
+    : x.step > 0 ? '<div class="ph-card lg-inv lg-due"><h4>' + L('Lagets uke: trinn ', 'The club’s week: step ') + (+x.step) + L(' nådd', ' reached') + '</h4><p class="ph-note">' +
       L('Premien din for uka', 'Your prize for the week') + (x.name ? ' (' + esc(full(peerName(x.name))) + ')' : '') + L(': etter båten din og poengene du ga laget.', ': by your boat and the points you gave the club.') + '</p>' +
       btn('lgClaim', L('Hent premien', 'Fetch the prize') + ' · <span class="lg-nw">' + kr(x.kr) + '</span>', 'p', ' data-id="' + (+x.id) + '"') + '</div>'
     : '<div class="ph-card lg-inv lg-due"><h4>' + esc(spNm(x.sp)) + ' ' + L('til', 'to') + ' ' + esc(portNm(x.port)) + '</h4><p class="ph-note">' +
       L('Tillegg fra avtalen', 'Bonus from the agreement') + (x.name ? ' (' + esc(full(peerName(x.name))) + ')' : '') + ': ' + (+x.pct) + ' % ' + L('av det du leverte på den.', 'of what you landed on it.') + '</p>' +
       btn('lgClaim', L('Hent tillegget', 'Fetch the bonus') + ' · <span class="lg-nw">' + kr(x.kr) + '</span>', 'p', ' data-id="' + (+x.id) + '"') + '</div>').join('');
   // (in a lag the agreements' bonus stands on «Avtaler» and the week's prize on «Laget»; without a lag both stand on the one page)
-  const dueA = D => dueHtml({due:(D && D.due || []).filter(x => !(x.step > 0))}), dueU = D => dueHtml({due:(D && D.due || []).filter(x => x.step > 0)});
+  const isPrize = x => x.step > 0 || x.liga != null;
+  const dueA = D => dueHtml({due:(D && D.due || []).filter(x => !isPrize(x))}), dueU = D => dueHtml({due:(D && D.due || []).filter(isPrize)});
   // ---------- FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
   // 20261207235000_lag2_uke.sql) ----------
   // The week's card on «Laget»: the lag's points against the three steps, what is missing to the next, the member's own points and
@@ -361,7 +409,7 @@ const LAG2 = (() => {
   function ukeCard(){
     avFetch(false);
     const A = avA(), U = avU(); if (!U) return '';
-    const st = U.steps || LAG_UKE.steps, top = st[st.length - 1], p = U.pts || 0, step = U.step || 0, next = st[step], me = U.me || null, over = !!U.done || !A.open, h = [];
+    const st = U.steps || LAG_UKE.steps, top = st[st.length - 1], gp = U.gp || 0, p = (U.pts || 0) + gp, step = U.step || 0, next = st[step], me = U.me || null, over = !!U.done || !A.open, h = [];
     h.push('<div class="ph-card lg-uke"><div class="fr-row"><h4>' + L('Lagets uke', 'The club’s week') + '</h4><small>' + (over ? L('uka er omme', 'the week is over') : step ? L('trinn ', 'step ') + step + L(' nådd', ' reached') : L('mot trinn 1', 'towards step 1')) + '</small></div>');
     h.push('<div class="lg-bar lg-ubar"><div style="width:' + Math.max(0, Math.min(100, Math.round(p / top * 100))) + '%"></div>' + st.slice(0, -1).map(v => '<i style="left:' + Math.round(v / top * 100) + '%"></i>').join('') + '</div>' +
       '<div class="lg-ustep">' + st.map((v, i) => '<span class="' + (step > i ? 'on' : '') + '" style="left:' + Math.round(v / top * 100) + '%">' + fmt(v, 0) + '</span>').join('') + '</div>');
@@ -373,16 +421,18 @@ const LAG2 = (() => {
       h.push('<p class="ph-note">' + L('Du har gitt ', 'You have given ') + pts(me.pts) + ': ' + fmt(me.kg || 0, 0) + ' kg ' + L('levert, og ', 'landed, and ') + fmt(full, 0) + ' kg ' + L('gir 100 poeng for båten din.', 'gives 100 points for your boat.') +
         (me.pts >= min ? ' ' + (step ? L('Premien din når uka er omme: ', 'Your prize when the week is over: ') : L('Premien din om laget når trinn 1: ', 'Your prize if the club reaches step 1: ')) + '<b class="lg-nw">' + kr(mk[show - 1] || 0) + '</b>' + (next && step ? L(', og ', ', and ') + '<span class="lg-nw">' + kr(mk[step] || 0) + '</span>' + L(' på trinn ', ' at step ') + (step + 1) : '') + '.'
           : ' ' + L('Med ', 'With ') + min + L(' poeng eller mer får du premie når laget når et trinn.', ' points or more you get a prize when the club reaches a step.')) + '</p>'); }
+    if (gp > 0) h.push('<p class="ph-note">' + L(fmt(gp, 0) + ' av poengene er for gaver i «Be laget». De teller i trinnet, ikke på topplista eller i ligaen.', fmt(gp, 0) + ' of the points are for gifts in «Ask the club». They count in the step, not on the leaderboard or in the league.') + '</p>');
     if (!over) h.push('<p class="ph-note">' + UKE_RULE() + ' ' + L('Uka går til søndag kl. 20 norsk tid.', 'The week runs to Sunday 20:00 Norwegian time.') + '</p>');
-    h.push('<div class="fr-row lg-urow"><span>' + (U.place > 0 ? L('Nr. ', 'No. ') + (+U.place) + L(' av ', ' of ') + Math.max(+U.of || 0, +U.place) + L(' lag denne uka', ' clubs this week') : L('Ingen poeng ennå denne uka', 'No points yet this week')) + (U.prev ? ' · ' + L('forrige uke: ', 'last week: ') + pts(U.prev.pts) + (U.prev.step ? L(', trinn ', ', step ') + U.prev.step : '') : '') + '</span><span>' +
-      btn('lgTab', L('Topplista', 'The leaderboard'), 'alt', ' data-t="top"') + '</span></div></div>');
+    h.push('<div class="fr-row lg-urow"><span>' + (U.place > 0 ? L('Nr. ', 'No. ') + (+U.place) + L(' av ', ' of ') + Math.max(+U.of || 0, +U.place) + L(' lag denne uka', ' clubs this week') : L('Ingen poeng ennå denne uka', 'No points yet this week')) + (U.prev ? ' · ' + L('forrige uke: ', 'last week: ') + pts((U.prev.pts || 0) + (U.prev.gp || 0)) + (U.prev.step ? L(', trinn ', ', step ') + U.prev.step : '') : '') + '</span><span>' +
+      btn('lgTab', L('Topplista', 'The leaderboard'), 'alt', ' data-t="top"') + '</span></div>' +
+      (A.liga ? '<div class="fr-row lg-urow"><span>' + L('Lagligaen: ', 'The league: ') + esc(ligaTxt(A.liga)) + '</span><span>' + btn('lgTab', L('Liga', 'League'), 'alt', ' data-t="lig"') + '</span></div>' : '') + '</div>');
     return h.join('');
   }
   // (the rule in one line: the hold is the boat type's own, as the server knows it, without what the yard has built on)
   const UKE_RULE = () => L('Hvert kilo teller: fem ganger båttypens lasterom gir 100 poeng, som er det meste et medlem kan gi i uka. Det er likt for alle båter, og uansett hvor på kysten du leverer.', 'Every kilo counts: five times the boat type’s hold gives 100 points, the most a member can give in a week. It is the same for every boat, wherever on the coast you land.');
   // the Sunday card (ui/05i-ukas.js): the lag's week in one line
   function ukeLine(){ const g = lag(), U = avU(); if (!g || !U) return null;
-    return [esc(full(peerName(g.name))), pts(U.pts) + L(' denne uka', ' this week') + (U.step ? L(', trinn ', ', step ') + U.step + L(' nådd', ' reached') : '') + (U.place > 0 ? L(', nr. ', ', no. ') + (+U.place) + L(' blant lagene', ' among the clubs') : '')]; }
+    return [esc(full(peerName(g.name))), pts(U.pts) + L(' denne uka', ' this week') + (U.step ? L(', trinn ', ', step ') + U.step + L(' nådd', ' reached') : '') + (U.place > 0 ? L(', nr. ', ', no. ') + (+U.place) + L(' blant lagene', ' among the clubs') : '') + (avA().liga ? ', ' + ligaTxt(avA().liga) : '')]; }
   const ltKey = () => G.lt.w + '|' + G.lt.reg;
   function ltFetch(force){
     const k = ltKey(), e = G.lt.c[k] || (G.lt.c[k] = {d:null, at:0, busy:false});
@@ -398,7 +448,7 @@ const LAG2 = (() => {
     const rows = (d.rows || []).filter(r => !limit || r.place <= limit || r.mine);
     if (!rows.length) return '<p class="ph-note">' + (G.lt.w ? L('Ingen lag fikk poeng den uka.', 'No club got points that week.') : L('Ingen lag har poeng ennå denne uka. Det første lasterommet som leveres, teller.', 'No club has points yet this week. The first hold landed counts.')) + '</p>';
     return '<ol class="lg-lt">' + rows.map(r => '<li' + (r.mine ? ' class="me"' : '') + '><span class="lg-pl">' + (+r.place) + '</span><div><b>' + dot(r.col) + esc(full(peerName(r.name))) + '</b><small>' +
-      [r.mine ? L('Ditt lag', 'Your club') : '', regTxt(r.reg), (+r.m) + ' ' + (r.m === 1 ? L('medlem leverte', 'member landed') : L('medlemmer leverte', 'members landed')), r.fyl ? (+r.fyl) + ' ' + (r.fyl === 1 ? L('avtale fylt', 'agreement filled') : L('avtaler fylt', 'agreements filled')) : '', r.step ? L('trinn ', 'step ') + (+r.step) : ''].filter(Boolean).map(esc).join(' · ') +
+      [r.mine ? L('Ditt lag', 'Your club') : '', r.div ? divTxt(r.div) : '', regTxt(r.reg), (+r.m) + ' ' + (r.m === 1 ? L('medlem leverte', 'member landed') : L('medlemmer leverte', 'members landed')), r.fyl ? (+r.fyl) + ' ' + (r.fyl === 1 ? L('avtale fylt', 'agreement filled') : L('avtaler fylt', 'agreements filled')) : '', r.step ? L('trinn ', 'step ') + (+r.step) : ''].filter(Boolean).map(esc).join(' · ') +
       '</small></div><b class="lg-nw">' + fmt(r.pts, 0) + ' p</b></li>').join('') + '</ol>' + (d.n > rows.length ? '<p class="ph-note">' + (+d.n) + ' ' + L('lag har poeng.', 'clubs have points.') : '');
   }
   function pageTop(limit){
@@ -409,6 +459,88 @@ const LAG2 = (() => {
   }
   // for a player in no lag: the first ten, with the same choices of week and part of the coast, under the lags to join
   const topHere = () => avOff() ? '' : '<h4 class="fr-h">' + L('Topplista for lag', 'The clubs’ leaderboard') + '</h4>' + pageTop(10);
+  // ---------- FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql) ----------
+  // The largest fish of each species among the members. The game tells the server its own records (core/09b-records.js) when it is in a
+  // lag and one of them has grown since it last told (once a session at the least), and reads the lag's every tenth minute while the
+  // app is open. A weight over the species' ceiling is not sent: the server would not take it.
+  // (another lag or another account in the same page begins from nothing: the old lag's records and table are not shown, and the
+  // records are told again)
+  const ligaReset = () => { G.rc.d = null; G.rc.at = 0; G.rc.sent = null; G.rc.fail = 0; G.lg.c = {}; G.lg.div = 0; };
+  function recSync(force){
+    const R = G.rc, u = CLOUD.user && CLOUD.user.id; if (R.u !== u){ R.u = u; ligaReset(); }
+    if (!cloudOn() || held() || G.off || R.off || !lag() || R.busy || (R.fail && Date.now() - R.fail < 120000)) return;
+    const mine = {}; try { for (const r of Object.values(recState())) if (r && r.kg > 0 && lagRecCap(r.sp) && r.kg <= lagRecCap(r.sp)) mine[r.sp] = Math.round(r.kg * 10) / 10; } catch (e){}
+    const news = Object.keys(mine).filter(k => !R.sent || !(R.sent[k] >= mine[k])).map(k => ({sp:k, kg:mine[k]}));
+    const read = () => { if (!force && R.d && Date.now() - R.at < 600000) return; R.busy = true;
+      cloudRpc('lag2_rec_get', {}).then(d => { R.d = Array.isArray(d) ? d : []; R.at = Date.now(); R.fail = 0; rerender(); }).catch(e => { R.fail = Date.now(); if (/ 404$/.test(e.message)) R.off = true; }).finally(() => { R.busy = false; }); };
+    if (!news.length){ read(); return; }
+    R.busy = true;
+    cloudRpc('lag2_rec_put', {p_recs:news.slice(0, 40)}).then(() => { R.sent = Object.assign(R.sent || {}, mine); R.at = 0; R.busy = false; read(); }).catch(e => { R.busy = false; R.fail = Date.now(); if (/ 404$/.test(e.message)) R.off = true; });
+  }
+  function recCard(){
+    const R = G.rc; if (R.off) return ''; recSync(false);
+    const d = (R.d || []).filter(r => SPECIES[r.sp] && r.kg > 0);
+    return '<div class="ph-card lg-rec"><h4>' + L('Lagets rekorder', 'The club’s records') + '</h4>' + (!R.d ? '<p class="ph-note">' + L('Henter …', 'Loading …') + '</p>'
+      : !d.length ? '<p class="ph-note">' + L('Ingen rekorder ennå. Den største fisken hvert medlem får om bord av hver art, kommer hit.', 'No records yet. The largest fish of each species a member gets aboard comes here.') + '</p>'
+      : '<table class="ph-tbl">' + d.map(r => '<tr' + (r.me ? ' class="here"' : '') + '><td>' + esc(spNm(r.sp)) + '</td><td class="lg-nw">' + fmt(r.kg, 1) + ' kg</td><td>' + (r.me ? L('Deg', 'You') : esc(r.user ? peerName(r.user) : L('Ukjent spiller', 'Unknown player'))) + '</td></tr>').join('') + '</table>' +
+        '<p class="ph-note">' + L('Den største fisken av hver art blant medlemmene nå.', 'The largest fish of each species among the members now.') + '</p>') + '</div>';
+  }
+  // ---------- FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql) ----------
+  // The tab «Liga»: the division's table (lag2_liga_get), with the line the three best go up over and the line the three last go down
+  // under, each week's points, my lag marked, what my own points give, and last season's result. The division and the place stand by
+  // the lag's name on the AIS card, on the plant's board and on the leaderboard (ligaTxt).
+  const divTxt = n => L((+n) + '. divisjon', 'Division ' + (+n));
+  const ligaTxt = o => !o || !(o.div > 0) ? '' : divTxt(o.div) + (o.pts > 0 && o.place > 0 ? L(', nr. ', ', no. ') + (+o.place) : '');
+  function lgFetch(force){
+    const k = String(G.lg.div || 0), e = G.lg.c[k] || (G.lg.c[k] = {d:null, at:0, busy:false});
+    if (!cloudOn() || held() || G.off || G.lg.off || e.busy || (!force && Date.now() - e.at < 120000)) return e;
+    e.busy = true;
+    cloudRpc('lag2_liga_get', {p_div:G.lg.div || null}).then(d => { e.d = d && typeof d === 'object' ? d : null; e.at = Date.now(); rerender(); })
+      .catch(x => { e.at = Date.now() - 90000; if (/ 404$/.test(x.message)){ G.lg.off = true; rerender(); } }).finally(() => { e.busy = false; });
+    return e;
+  }
+  function pageLiga(){
+    const e = lgFetch(false), d = e.d, h = [];
+    if (G.lg.off) return '<div class="ph-card"><p class="ph-note">' + L('Ligaen er ikke klar på serveren ennå. Prøv igjen senere.', 'The league is not ready on the server yet. Try again later.') + '</p></div>';
+    if (!d) return '<div class="ph-card"><p class="ph-note">' + (e.busy || !e.at ? L('Henter ligaen …', 'Fetching the league …') : L('Fikk ikke hentet ligaen nå.', 'Could not fetch the league now.')) + '</p></div>';
+    const rows = d.rows || [], up = d.up || LAG_LIGA.move, dn = d.down || LAG_LIGA.move, nd = d.divs || 0, my = d.my, me = d.me, wn = Math.max(1, Math.min(LAG_LIGA.weeks, +d.wn || 1)), over = !d.open;
+    h.push('<div class="ph-card lg-uke"><div class="fr-row"><h4>' + L('Lagligaen', 'The league') + '</h4><small>' + (over ? L('sesongen er over', 'the season is over') : L('uke ', 'week ') + wn + L(' av ', ' of ') + LAG_LIGA.weeks) + '</small></div>' +
+      (my ? '<p><b>' + esc(ligaTxt(my) || divTxt(my.div)) + '</b> · ' + pts(my.pts) + L(' i sesongen', ' in the season') + '</p>' : '<p class="ph-note">' + L('Laget kommer inn i ligaen, i nederste divisjon, den første uka det har poeng.', 'The club enters the league, in the lowest division, the first week it has points.') + '</p>'));
+    if (my && my.div === d.div && my.pts > 0){ const above = rows.find(r => r.place === my.place - 1);
+      if (above && !over) h.push('<p class="ph-note">' + L('Mangler ', 'Needs ') + pts(Math.max(1, above.pts - my.pts + 1)) + L(' for å gå forbi ', ' to pass ') + esc(full(peerName(above.name))) + '.</p>'); }
+    if (me && my){ const min = d.min || LAG_LIGA.min, k = me.kr || [], pz = my.prizes != null ? +my.prizes : d.prizes == null || my.div !== d.div ? LAG_LIGA.move : +d.prizes, best = pz === 1 ? L('vinner divisjonen', 'wins the division') : L('ender blant de ', 'ends among the ') + (pz === 2 ? L('to', 'two') : L('tre', 'three')) + L(' beste i divisjonen', ' best of the division');
+      h.push('<p class="ph-note">' + L('Du har gitt ', 'You have given ') + pts(me.pts) + L(' i sesongen. ', ' in the season. ') + (!pz ? L('Divisjonen har for få lag til premie denne sesongen: det trengs minst tre.', 'The division has too few clubs for a prize this season: it takes three at least.')
+        : me.pts >= min ? L('Premien din om laget ', 'Your prize if the club ') + best + ': ' + [0, 1, 2].slice(0, pz).map(i => '<span class="lg-nw">' + L('nr. ', 'no. ') + (i + 1) + ' ' + kr(k[i] || 0) + '</span>').join(', ') + '.'
+        : L('Med ', 'With ') + min + L(' poeng eller mer får du premie om laget ', ' points or more you get a prize if the club ') + best + '.') + '</p>'); }
+    if (d.prev) h.push('<p class="ph-note">' + L('Forrige sesong: nr. ', 'Last season: no. ') + (+d.prev.place) + L(' i ', ' in ') + divTxt(d.prev.div) + (d.prev.mv > 0 ? L(', og laget rykket opp.', ', and the club went up.') : d.prev.mv < 0 ? L(', og laget rykket ned.', ', and the club went down.') : '.') + '</p>');
+    h.push('</div>');
+    if (nd > 1) h.push('<div class="lg-divnav">' + btn('lgDiv', '‹ ' + (d.div > 1 ? divTxt(d.div - 1) : ''), 'alt', ' data-d="' + (d.div - 1) + '"' + (d.div > 1 ? '' : ' disabled')) + '<b>' + divTxt(d.div) + '</b>' +
+      btn('lgDiv', (d.div < nd ? divTxt(d.div + 1) : '') + ' ›', 'alt', ' data-d="' + (d.div + 1) + '"' + (d.div < nd ? '' : ' disabled')) + '</div>');
+    else h.push('<h4 class="fr-h">' + divTxt(d.div || 1) + '</h4>');
+    if (!rows.length) h.push('<div class="ph-card"><p class="ph-note">' + L('Ingen lag er i ligaen ennå. Det første lasterommet som leveres, teller.', 'No club is in the league yet. The first hold landed counts.') + '</p></div>');
+    else { const n = rows.length, li = [];
+      for (const r of rows){
+        const goUp = d.div > 1 && r.place <= up && r.pts > 0, goDn = d.div < nd && r.place > up && r.place > n - dn, moved = d.done ? r.mv : 0;
+        const tag = d.done ? (moved > 0 ? L('rykker opp', 'goes up') : moved < 0 ? L('rykker ned', 'goes down') : '') : goUp ? L('opprykksplass', 'going up') : goDn ? L('nedrykksplass', 'going down') : '';
+        li.push('<li class="' + [r.mine ? 'me' : '', (d.done ? moved > 0 : goUp) ? 'up' : (d.done ? moved < 0 : goDn) ? 'dn' : ''].filter(Boolean).join(' ') + '"><span class="lg-pl">' + (+r.place) + '</span><div><b>' + dot(r.col) + esc(full(peerName(r.name))) + '</b><small>' +
+          [r.mine ? L('Ditt lag', 'Your club') : '', tag, (r.wk || []).slice(0, over ? LAG_LIGA.weeks : wn).map((v, i) => L('uke ', 'week ') + (i + 1) + ': ' + fmt(v, 0)).join(' · ')].filter(Boolean).map(esc).join(' · ') + '</small></div><b class="lg-nw">' + fmt(r.pts, 0) + ' p</b></li>'); }
+      h.push('<div class="ph-card"><ol class="lg-lt lg-liga">' + li.join('') + '</ol></div>'); }
+    h.push('<p class="ph-note">' + L('Ligapoengene en uke er summen av de ti medlemmene med flest poeng, høyst 1 000, pluss 100, 200 eller 300 for hver avtale laget fyller, etter størrelsen. Et lite lag kan derfor måle seg med et stort. Sesongen er fire uker. De tre beste i hver divisjon rykker opp og de tre siste ned; ingenting annet går tapt. Medlemmene i de tre beste lagene får en premie etter båten sin og poengene de ga i ukene som er omme, også den som har gått ut av laget siden; i en divisjon med få lag er det én premieplass for hvert tredje lag.',
+      'The league points of a week are the sum of the ten members with most points, 1 000 at the most, plus 100, 200 or 300 for each agreement the club fills, by its size. So a small club can measure itself against a large one. The season is four weeks. The three best of each division go up and the three last go down; nothing else is lost. The members of the three best clubs get a prize by their boat and the points they gave in the weeks that are over, also one who has left the club since; in a division with few clubs there is one prize place for each three clubs.') + '</p>');
+    return h.join('');
+  }
+  // the season events' board for the lags (lag2_ev_top; the Sesong app's card, ui/06d-season-folk.js): the lags by what their members
+  // have landed in the event, fetched at most once a minute; a server without it is asked no more this session
+  function evHtml(evId, y){
+    if (!cloudOn() || G.off || G.evt.off) return '';
+    const k = evId + '|' + y, e = G.evt[k] || (G.evt[k] = {d:null, at:0, busy:false});
+    if (!e.busy && !held() && Date.now() - e.at > 60000){ e.busy = true;
+      cloudRpc('lag2_ev_top', {p_ev:evId, p_y:y}).then(d => { e.d = Array.isArray(d) ? d : []; }).catch(x => { if (/ 404$/.test(x.message)) G.evt.off = true; })
+        .finally(() => { e.busy = false; e.at = Date.now(); if (typeof PHONE !== 'undefined' && PHONE.isOpen() && PHONE.app === 'sesong') PHONE.render(); }); }
+    if (!e.d || !e.d.length) return '';
+    return '<p class="ph-note lg-evh">' + L('Fiskarlagene i sesongen', 'The fishing clubs in the season') + '</p><table class="ph-tbl"><tr><th>#</th><th>' + L('Lag', 'Club') + '</th><th>kg</th><th>' + L('båter', 'boats') + '</th></tr>' +
+      e.d.slice(0, 6).map(r => '<tr' + (r.mine ? ' class="here"' : '') + '><td>' + (+r.rank) + '</td><td>' + dot(r.col) + esc(peerName(r.name)) + '</td><td>' + fmt(r.kg, 0) + '</td><td>' + (+r.n || 0) + '</td></tr>').join('') + '</table>';
+  }
   function pageAvt(d){
     avFetch(false);
     const D = G.av.d, A = avA(), r = d.rank || 0, h = [];
@@ -440,6 +572,7 @@ const LAG2 = (() => {
     }
     if (other && !cur.length) h.push('<p class="ph-note lg-soon">' + (r >= 1 ? L('Laget har ingen avtale på andre arter denne uka. Tegn en hos et mottak under.', 'The club has no agreement on other species this week. Sign one at a plant below.') : L('Laget har ingen avtale på andre arter denne uka. Ønsk en under, så ser styret det.', 'The club has no agreement on other species this week. Wish for one below, and the board sees it.')) + '</p>');
     else if (!(A.cur || []).length) h.push('<p class="ph-note lg-soon">' + (r >= 1 ? L('Laget har ingen avtale denne uka. Tegn en hos et mottak under.', 'The club has no agreement this week. Sign one at a plant below.') : L('Laget har ingen avtale denne uka. Formannen eller styret tegner dem; ønsk en under.', 'The club has no agreement this week. The chair or the board signs them; wish for one below.')) + '</p>');
+    h.push(repCard(A));
     // the offers
     h.push('<h4 class="fr-h">' + L('Tilbud fra mottakene', 'Offers from the plants') + '</h4><p class="ph-note lg-soon">' + (r >= 1 ? (A.open ? (A.left > 0 ? L('Du kan tegne ' + A.left + ' til denne uka. Trykk på en størrelse for å tegne den: større avtale, høyere tillegg. En tegnet avtale står uka ut og kan ikke angres.', 'You can sign ' + A.left + ' more this week. Tap a size to sign it: a larger agreement, a higher bonus. A signed agreement stands the week out and cannot be undone.') : L('Laget har tegnet tre avtaler denne uka.', 'The club has signed three agreements this week.')) : L('Nye avtaler kan tegnes fra mandag kl. 06.', 'New agreements can be signed from Monday at 06.'))
       : A.open ? L('Trykk på en størrelse for å ønske den. Styret ser ønskene.', 'Tap a size to wish for it. The board sees the wishes.') : L('Nye avtaler kan tegnes fra mandag kl. 06.', 'New agreements can be signed from Monday at 06.')) + '</p>' +
@@ -454,28 +587,30 @@ const LAG2 = (() => {
     rpc('lag2_avtale_sign', {p_port:port, p_sp:sp, p_size:size, p_x:p.p ? p.p.x : null, p_y:p.p ? p.p.y : null}, r => { if (r === 'ok') ev('lag2_sign', {size, sp}); G.av.at = 0; avFetch(true);
       toast(r === 'ok' ? L('Avtalen er tegnet: ' + SPECIES_NO(sp) + ' til ' + p.name + '.', 'The agreement is signed: ' + SPECIES_EN(sp) + ' to ' + p.name + '.') : r === 'have' ? L('Laget har alt den avtalen.', 'The club has that agreement already.')
         : r === 'full' ? L('Laget har tegnet tre avtaler denne uka.', 'The club has signed three agreements this week.') : r === 'late' ? L('Ukas avtaler er stengt. Ny uke mandag kl. 06.', 'This week’s agreements are closed. A new week Monday at 06.')
+        : r === 'lvl' ? L('«Hovedleverandør» krever nivå ' + LAG_REP.hoved + ' hos mottaket.', '«Main supplier» takes level ' + LAG_REP.hoved + ' with the plant.')
         : r === 'bad' ? L('Den avtalen finnes ikke.', 'There is no such agreement.') : why(r)); });
   }
   // the bonus is fetched in two steps, so a lost answer loses nothing: the server says the kroner (the same answer until it is told
   // they are booked), the game books them once (S.lgPaid, in the save beside the cash) and says so
   function claim(id){
     if (!cloudOn()) return; id = +id;
-    const row = (G.av.d && G.av.d.due || []).find(q => +q.id === id), step = row && row.step > 0 ? +row.step : 0;
+    const row = (G.av.d && G.av.d.due || []).find(q => +q.id === id), step = row && row.step > 0 ? +row.step : 0, lig = !!(row && row.liga != null);
     cloudRpc('lag2_avtale_claim', {p_id:id}).then(r => {
       const paid = S.lgPaid || (S.lgPaid = {});
       if (r && r.ok && r.kr > 0){
         if (!paid[id]){ paid[id] = r.kr; const ks = Object.keys(paid); if (ks.length > 80) for (const k of ks.slice(0, ks.length - 60)) delete paid[k];
-          if (step) book('annet', r.kr, 'Premie fra fiskarlagets uke', 'Prize from the club’s week'); else book('annet', r.kr, 'Tillegg fra fiskarlagets avtale', 'Bonus from the club’s agreement');
+          if (lig) book('annet', r.kr, 'Premie fra lagligaen', 'Prize from the league'); else if (step) book('annet', r.kr, 'Premie fra fiskarlagets uke', 'Prize from the club’s week'); else book('annet', r.kr, 'Tillegg fra fiskarlagets avtale', 'Bonus from the club’s agreement');
           if (typeof bankAfterIncome === 'function') bankAfterIncome(r.kr);
           // (the second and the third step: a gift from the coast with the prize, drawn as the badges' gifts are, core/09f-merker.js)
           let g = null; if (step >= 2 && typeof achGive === 'function'){ try { g = achGive('lagu' + id, step === 3 ? 1.5 : 1, ['Lagets uke', 'The club’s week']); } catch (e){ g = null; } }
           if (step) msg('Fiskarlag', 'Premien fra lagets uke er utbetalt: ' + kr(r.kr) + '.' + (g && g.t ? ' Med den fulgte en gave fra kysten: ' + String(g.t[0]).replace(/\.$/, '') + '.' : ''), 'The prize from the club’s week is paid: ' + kr(r.kr) + '.' + (g && g.t ? ' With it came a gift from the coast: ' + String(g.t[1]).replace(/\.$/, '') + '.' : ''));
+          else if (lig) msg('Fiskarlag', 'Premien fra lagligaen er utbetalt: ' + kr(r.kr) + '.', 'The prize from the league is paid: ' + kr(r.kr) + '.');
           else msg('Fiskarlag', 'Tillegget fra lagets avtale er utbetalt: ' + kr(r.kr) + '.', 'The bonus from the club’s agreement is paid: ' + kr(r.kr) + '.');
-          ev(step ? 'lag2_premie' : 'lag2_claim', {kr:r.kr, step}); if (typeof save === 'function') save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true);
+          ev(lig ? 'lag2_liga_premie' : step ? 'lag2_premie' : 'lag2_claim', {kr:r.kr, step}); if (typeof save === 'function') save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true);
           try { if (typeof SND !== 'undefined' && SND.coin) SND.coin(0.6); } catch (e){}
-          toast((step ? L('Premien er utbetalt: ', 'The prize is paid: ') : L('Tillegget er utbetalt: ', 'The bonus is paid: ')) + kr(r.kr)); }
+          toast((step || lig ? L('Premien er utbetalt: ', 'The prize is paid: ') : L('Tillegget er utbetalt: ', 'The bonus is paid: ')) + kr(r.kr)); }
         return cloudRpc('lag2_avtale_done', {p_id:id}).catch(() => {}); }
-      toast(r && r.why === 'paid' ? (step ? L('Premien er alt hentet.', 'The prize is fetched already.') : L('Tillegget er alt hentet.', 'The bonus is fetched already.')) : why('no'));
+      toast(r && r.why === 'paid' ? (step || lig ? L('Premien er alt hentet.', 'The prize is fetched already.') : L('Tillegget er alt hentet.', 'The bonus is fetched already.')) : why('no'));
     }).then(() => { G.av.at = 0; avFetch(true); }).catch(() => toast(L('Fikk ikke kontakt. Prøv igjen.', 'No connection. Try again.')));
   }
   // the landing page at a plant (ui/07-guide.js): how far the lag's agreement there is, and who leads the plant's board this week.
@@ -487,8 +622,9 @@ const LAG2 = (() => {
       for (const x of (A && A.open && A.cur || [])) if (x.port === p.id){ const ab = (S.hold || []).reduce((a, q) => a + (q.sp === x.sp ? q.kg : 0), 0);
         h.push('<p class="note lg-dock"><b>' + L('På lagets avtale: ', 'On the club’s agreement: ') + '</b>' + esc(spNm(x.sp)) + ', ' + tonn(x.got || 0) + ' ' + L('av', 'of') + ' ' + tonn(x.kg) +
           (x.hit ? L('. Avtalen er fylt.', '. The agreement is filled.') : ', +' + (+x.pct) + ' % ' + L('når den er fylt', 'when it is filled') + (ab > 0.5 ? L('. Du har ', '. You have ') + fmt(ab, 0) + ' kg ' + L('om bord.', 'aboard.') : '.')) + '</p>'); } }
-    const t = G.top[p.id];
-    if (t && t.length) h.push('<p class="note lg-dock">' + L('Ukas leverandør her: ', 'Supplier of the week here: ') + dot(t[0].col) + '<b>' + esc(full(peerName(t[0].name))) + '</b> (' + tonn(t[0].kg) + ')' + (lag() ? '' : L('. Lagene står i Fiskarlag-appen på telefonen.', '. The clubs are in the Fiskarlag app on the phone.')) + '</p>');
+    const t = G.top[p.id], fl = (t || []).find(r => r.fast), ld = topLead(t);
+    if (fl) h.push('<p class="note lg-dock">' + L('Fast leverandør her: ', 'Regular supplier here: ') + dot(fl.col) + '<b>' + esc(full(peerName(fl.name))) + '</b>' + (fl.mine ? L(' (laget ditt)', ' (your club)') : '') + (ld || lag() ? '' : L('. Lagene står i Fiskarlag-appen på telefonen.', '. The clubs are in the Fiskarlag app on the phone.')) + '</p>');
+    if (ld) h.push('<p class="note lg-dock">' + L('Ukas leverandør her: ', 'Supplier of the week here: ') + dot(ld.col) + '<b>' + esc(full(peerName(ld.name))) + '</b> (' + tonn(ld.kg) + ')' + (lag() ? '' : L('. Lagene står i Fiskarlag-appen på telefonen.', '. The clubs are in the Fiskarlag app on the phone.')) + '</p>');
     return h.join('');
   }
   // after a landing: what of it went on the lag's agreement at this plant (while the week's agreements are open and it is not filled).
@@ -569,14 +705,16 @@ const LAG2 = (() => {
   function chRefresh(){
     const el = document.getElementById('lgChat'); if (!el || !chOpen()) return;
     const v = document.getElementById('phView'), low = CH.low || (v ? v.scrollHeight - v.scrollTop - v.clientHeight < 80 : false); CH.low = false;
+    const tw = document.getElementById('lgTow'); if (tw) tw.innerHTML = towHtml();
     el.innerHTML = chList(); if (v && low) v.scrollTop = v.scrollHeight;
   }
   function pageKanal(d){
     if (CH.off) return '<div class="ph-card"><p class="ph-note">' + L('Kanalen er ikke klar på serveren ennå.', 'The channel is not ready on the server yet.') + '</p></div>';
     chLag(); const seen = !(typeof document !== 'undefined' && document.hidden); if (Date.now() - CH.at > 12000){ if (seen) chFetch(); } else if (seen) chSeen();
-    if (!CH.timer) CH.timer = setInterval(() => { if (chOpen()) chFetch(); else if (!(appOpen() && G.tab === 'kan' && lag())){ clearInterval(CH.timer); CH.timer = null; } }, 12000);   // (a hidden page waits; a closed tab ends it)
+    if (!CH.timer) CH.timer = setInterval(() => { if (chOpen()){ chFetch(); towFetch(); } else if (!(appOpen() && G.tab === 'kan' && lag())){ clearInterval(CH.timer); CH.timer = null; } }, 12000);   // (a hidden page waits; a closed tab ends it)
     const r = d.rank || 0;
-    return '<div id="lgChat">' + chList() + '</div>' +
+    towFetch();
+    return '<div id="lgTow">' + towHtml() + '</div><div id="lgChat">' + chList() + '</div>' +
       '<div class="lg-cin"><textarea id="lgC" rows="2" maxlength="' + CH_MAX + '" enterkeyhint="send" autocomplete="off" aria-label="' + L('Skriv til laget', 'Write to the club') + '" placeholder="' + (CH.note ? L('Dagens beskjed til laget …', 'The day’s word to the club …') : L('Skriv til laget …', 'Write to the club …')) + '">' + esc(G.draft.lgC || '') + '</textarea>' +
         btn('lgCSend', CH.note ? L('Send beskjeden', 'Send the word') : L('Send', 'Send'), 'p') + '</div>' +
       (r >= 1 ? '<div class="ph-sub lg-mode"><button class="' + (CH.note ? 'on' : '') + '" data-pa="lgCNote">' + L('Skriv som dagens beskjed', 'Write as the day’s word') + '</button></div>' : '') +
@@ -744,6 +882,136 @@ const LAG2 = (() => {
       for (const q of coLics()){ const t = q.l.lent; if (t && t.srv === +id && !t.taken) q.l.lent = null; }
       ev('lag2_coop_end', {}); if (typeof save === 'function') save(); CO.at = 0; coFetch(true); });
   }
+  // ---------- FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
+  // «Det dobbelte», «Bare eget lager», «Bare ukas trinn») ----------
+  // A member asks her lag for ice, bait or the mending of nets, and up to three others give one part each. The server holds every
+  // ceiling and says the amounts; the stocks lie in the saves, so the giver's part is taken out of hers before the server is asked
+  // (S.lgHp.out) and put back if it says no, or if the game was cut off and the server never got it (hpSync reads the asks she has
+  // given to). The one who asked fetches her parts in two steps (S.lgHp.upto); what does not fit aboard waits (S.lgHp.pend).
+  const HP = {d:null, at:0, busy:false, offAt:0, claiming:false, giving:false, tows:[], towAt:0, towBusy:false};
+  const hpOff = () => HP.offAt > 0 && Date.now() - HP.offAt < 600000;
+  const HP_K = {is:['is', 'ice'], agn:['agn', 'bait'], bot:['bøting av garn', 'net mending']};
+  const hpBait = k => BAITS[k] ? L(BAITS[k].no.toLowerCase(), BAITS[k].en.toLowerCase()) : L('agn', 'bait');
+  const hpQty = (kind, sub) => kind === 'is' ? LAG_HELP.qty.is + ' kg ' + L('is', 'ice') : kind === 'agn' ? LAG_HELP.qty.agn + ' kg ' + (sub ? hpBait(sub) : L('agn', 'bait')) : L('bøting av garn', 'net mending');
+  const hpSave = () => { if (typeof save === 'function') save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true); };
+  function hpFetch(force){
+    if (!cloudOn() || held() || G.off || hpOff() || HP.busy || !(lag() || S.lgHp) || (!force && Date.now() - HP.at < (appOpen() ? 60000 : 600000))) return;
+    HP.busy = true;
+    cloudRpc('lag2_help_get', {}).then(d => { HP.d = d && typeof d === 'object' ? d : null; HP.at = Date.now(); HP.offAt = 0; if (HP.d) hpSync(HP.d); rerender(); })
+      .catch(e => { HP.at = Date.now(); if (/ 404$/.test(e.message)) HP.offAt = Date.now(); })
+      .finally(() => { HP.busy = false; });
+  }
+  // what went aboard, said once
+  function hpPutMsg(o, from){
+    const no = [], en = [];
+    if (o.is > 0){ no.push(fmt(o.is, 0) + ' kg is'); en.push(fmt(o.is, 0) + ' kg of ice'); }
+    if (o.agn > 0){ no.push(fmt(o.agn, 0) + ' kg agn'); en.push(fmt(o.agn, 0) + ' kg of bait'); }
+    if (o.bot > 0){ no.push('bøting av ' + o.nets + ' garn'); en.push('mending of ' + o.nets + ' nets'); }
+    if (!no.length) return;
+    const P = lagHelpState().pend, wait = P.is > 0 || P.bot > 0;
+    msg('Fiskarlag', (from ? from + ' i laget har gitt deg en hjelpende hånd. ' : '') + 'Om bord nå: ' + no.join(', ') + '.' + (wait ? ' Resten venter til det er plass om bord, eller garn som trenger bøting.' : ''),
+      (from ? from + ' in the club gave you a hand. ' : '') + 'Aboard now: ' + en.join(', ') + '.' + (wait ? ' The rest waits until there is room aboard, or nets that need mending.' : ''));
+  }
+  function hpSync(D){
+    const me = String(CLOUD.user && CLOUD.user.id || ''), H = lagHelpState(); let ch = false;
+    if (H.u && H.u !== me){ H.upto = 0; H.out = []; ch = true; }   // (a save that came from another account starts from none)
+    H.u = me;
+    // a part of hers that was on its way when the game was cut off: given, if the server has it; else back in her stock
+    if (!HP.giving && Array.isArray(D.gave)){
+      for (const o of H.out.slice()){ if (Date.now() - (o.at || 0) < 20000) continue;
+        if (D.gave.includes(o.h)){ if (typeof achAdd === 'function') achAdd('hjelp'); } else lagHelpMove(o.k, o.s, 1);
+        H.out.splice(H.out.indexOf(o), 1); ch = true; }
+    }
+    const put = lagHelpPut(); if (put.is || put.agn || put.bot){ ch = true; hpPutMsg(put, ''); }
+    if (ch) hpSave();
+    hpClaim(D);
+  }
+  function hpClaim(D){
+    const due = D && D.due; if (!due || !(due.n > 0) || HP.claiming || !cloudOn()) return;
+    const H = lagHelpState(), after = H.upto;
+    if (due.upto <= after){ cloudRpc('lag2_help_done', {p_upto:after}).catch(() => {}); return; }   // (in the save, but the server was not told: said now)
+    HP.claiming = true;
+    cloudRpc('lag2_help_claim', {p_after:after}).then(r => {
+      if (!(r && r.ok && r.upto > H.upto)) return null;
+      lagHelpGot(r.rows); H.upto = r.upto;
+      const who = [...new Set((r.rows || []).map(x => coNm(x.user)))].slice(0, 3).join(', '), put = lagHelpPut();
+      if (put.is || put.agn || put.bot) hpPutMsg(put, who);
+      else msg('Fiskarlag', who + ' i laget har gitt deg en hjelpende hånd. Det venter til det er plass om bord, eller garn som trenger bøting.', who + ' in the club gave you a hand. It waits until there is room aboard, or nets that need mending.');
+      ev('lag2_fatt', {n:(r.rows || []).length}); hpSave(); if (typeof refreshAll === 'function') refreshAll();
+      return cloudRpc('lag2_help_done', {p_upto:r.upto}).catch(() => {});
+    }).catch(() => {}).finally(() => { HP.claiming = false; });
+  }
+  const HP_WHY = {open:['Du har alt et spørsmål om det samme ute.', 'You already have an ask for the same out.'], max:['Du har spurt tre ganger det siste døgnet. Prøv igjen senere.', 'You have asked three times in the last day. Try again later.'],
+    lag:['Du er ikke med i et fiskarlag.', 'You are not in a fishing club.'], bad:['Det kan ikke gis.', 'That cannot be given.'], gone:['Spørsmålet er ikke lenger åpent.', 'The ask is no longer open.'],
+    self:['Du kan ikke gi til ditt eget spørsmål.', 'You cannot give to your own ask.'], full:['Tre medlemmer har alt gitt.', 'Three members have already given.'], again:['Du har alt gitt til dette spørsmålet.', 'You have already given to this ask.'],
+    cap:['Medlemmet har fått det laget kan gi på ett døgn.', 'The member has got what the club can give in a day.']};
+  HP_WHY.gmax = ['Du har gitt ti ganger det siste døgnet. Takk! Prøv igjen senere.', 'You have given ten times in the last day. Thank you! Try again later.'];
+  const hpSay = (r, give) => toast(give && r === 'max' ? L(...HP_WHY.gmax) : HP_WHY[r] ? L(...HP_WHY[r]) : why(r));
+  function hpAsk(kind){
+    if (!cloudOn() || !LAG_HELP.qty[kind]) return;
+    cloudRpc('lag2_help_ask', {p_kind:kind}).then(r => { if (r === 'ok'){ ev('lag2_be', {k:kind}); toast(L('Spørsmålet står i laget et døgn, eller til tre har gitt.', 'The ask stands in the club for a day, or until three have given.')); } else hpSay(r, false); hpFetch(true); })
+      .catch(() => toast(L('Fikk ikke kontakt. Prøv igjen.', 'No connection. Try again.')));
+  }
+  // why she cannot give to this ask now (a text), or null
+  function hpNo(a){
+    if (lagHelpHave(a.kind)) return null;
+    return a.kind === 'is' ? L('Du har ikke ' + LAG_HELP.qty.is + ' kg is om bord.', 'You do not have ' + LAG_HELP.qty.is + ' kg of ice aboard.') : L('Du har ikke ' + LAG_HELP.qty.agn + ' kg av ett agn om bord.', 'You do not have ' + LAG_HELP.qty.agn + ' kg of one bait aboard.');
+  }
+  function hpGive(id){
+    const a = HP.d && (HP.d.asks || []).find(x => +x.id === +id); if (!a || a.me || HP.giving || !cloudOn()) return;
+    const sub = lagHelpHave(a.kind); if (!sub){ toast(hpNo(a)); return; }
+    const H = lagHelpState(), o = {h:+a.id, k:a.kind, s:a.kind === 'agn' ? sub : '', at:Date.now()};
+    if (!lagHelpMove(o.k, o.s, -1)) return;
+    H.out.push(o); hpSave(); HP.giving = true;
+    cloudRpc('lag2_help_give', {p_id:o.h, p_sub:o.s}).then(r => {
+      const i = H.out.indexOf(o); if (i >= 0) H.out.splice(i, 1);
+      if (r === 'ok'){ if (typeof achAdd === 'function') achAdd('hjelp'); ev('lag2_gi', {k:o.k});
+        toast(L('Du ga ' + hpQty(o.k, o.s) + ' til ' + coNm(a.user) + '. 2 poeng til lagets uke.', 'You gave ' + hpQty(o.k, o.s) + ' to ' + coNm(a.user) + '. 2 points to the club’s week.')); G.av.at = 0; }
+      else { lagHelpMove(o.k, o.s, 1); hpSay(r, true); }
+      hpSave(); if (typeof refreshAll === 'function') refreshAll();
+    }).catch(() => toast(L('Fikk ikke kontakt. Spillet sjekker om gaven kom fram.', 'No connection. The game checks whether the gift got through.')))   // (hpSync settles it)
+      .finally(() => { HP.giving = false; o.at = 0; hpFetch(true); });
+  }
+  function hpThank(id){ cloudRpc('lag2_help_thank', {p_id:+id}).then(r => { if (r === 'ok'){ ev('lag2_takk', {}); const g = HP.d && (HP.d.got || []).find(x => +x.id === +id); if (g) g.thanked = true; rerender(); } }).catch(() => {}); }
+  const hpAge = s => { const m = Math.round((+s || 0) / 60); return m < 1 ? L('nå', 'now') : m < 60 ? m + ' min' : Math.round(m / 60) + ' ' + L('t', 'h'); };
+  function hpCard(){
+    hpFetch(false);
+    if (hpOff() || !lag()) return '';
+    const D = HP.d, h = ['<div class="ph-card lg-hp"><div class="fr-row"><h4>' + L('Be laget', 'Ask the club') + '</h4><small>' + L('is, agn eller bøting', 'ice, bait or mending') + '</small></div>'];
+    lagHelpState();   // (one who has asked has the state in her save, so her parts are fetched also after she has left the lag)
+    if (!D || !D.lag){ h.push('<p class="ph-note">' + L('Henter …', 'Loading …') + '</p></div>'); return h.join(''); }
+    const asks = D.asks || [], mine = asks.filter(a => a.me), left = D.left || {}, P = lagHelpState().pend;
+    h.push('<div class="lg-hpb">' + ['is', 'agn', 'bot'].map(k => btn('lgHpAsk', L('Be om ' + HP_K[k][0], 'Ask for ' + HP_K[k][1]), 'alt', ' data-k="' + k + '"' + (mine.some(a => a.kind === k) || !(left.asks > 0) ? ' disabled' : ''))).join('') + '</div>');
+    h.push('<p class="ph-note">' + (left.asks > 0 ? L('Du kan spørre ' + left.asks + (left.asks === 1 ? ' gang' : ' ganger') + ' til det neste døgnet.', 'You can ask ' + left.asks + (left.asks === 1 ? ' more time' : ' more times') + ' in the next day.') : L('Du har spurt tre ganger det siste døgnet.', 'You have asked three times in the last day.')) + '</p>');
+    { const B = S.pgear ? baitOf(S.pgear) : {}, bk = Object.keys(B).filter(k => BAITS[k] && B[k] >= 1).sort((x, y) => B[y] - B[x])[0];   // (what a gift is taken from, said before she taps)
+      h.push('<p class="ph-note">' + L('Om bord nå: ', 'Aboard now: ') + fmt(S.boat.ice || 0, 0) + ' kg ' + L('is', 'ice') + (bk ? L(' og ', ' and ') + fmt(B[bk], 0) + ' kg ' + hpBait(bk) : L(', ikke noe agn', ', no bait')) + '.</p>'); }
+    for (const a of asks){
+      const no = a.me || a.mine ? null : hpNo(a), what = HP_K[a.kind] ? L(...HP_K[a.kind]) : esc(a.kind);
+      h.push('<div class="fr-row lg-hpr"><span><b>' + (a.me ? L('Du', 'You') : esc(nm(a))) + '</b> ' + L('ber om ', a.me ? 'ask for ' : 'asks for ') + what + ' · ' + (+a.n) + L(' av ', ' of ') + (+a.per || LAG_HELP.per) + L(' gaver gitt', ' gifts given') + ' · ' + hpAge(a.age) + '</span><span>' +
+        (a.me ? '' : a.mine ? '<small>' + L('Du har gitt', 'You have given') + '</small>' : btn('lgHpGive', L('Gi ', 'Give ') + hpQty(a.kind, a.kind === 'agn' ? lagHelpHave('agn') : ''), 'p', ' data-id="' + (+a.id) + '"' + (no || !(left.gifts > 0) || HP.giving ? ' disabled' : ''))) + '</span></div>' +
+        (no ? '<p class="ph-note lg-hpn">' + no + '</p>' : ''));
+    }
+    if (!asks.length) h.push('<p class="ph-note">' + L('Ingen i laget ber om noe nå.', 'Nobody in the club is asking for anything now.') + '</p>');
+    for (const g of (D.got || []).slice(0, 6)) h.push('<div class="fr-row lg-hpr lg-hpg"><span><b>' + esc(coNm(g.user)) + '</b> ' + L('ga deg ', 'gave you ') + hpQty(g.kind, g.sub) + ' · ' + hpAge(g.age) + '</span><span>' +
+      (g.thanked ? '<small>' + L('Takket', 'Thanked') + '</small>' : btn('lgHpThank', L('Takk', 'Thanks'), '', ' data-id="' + (+g.id) + '"')) + '</span></div>');
+    for (const g of (D.thanks || []).slice(0, 4)) h.push('<p class="ph-note lg-hpt"><b>' + esc(coNm(g.user)) + '</b> ' + L('takker for ', 'says thanks for the ') + (HP_K[g.kind] ? L(...HP_K[g.kind]) : '') + '.</p>');
+    const pa = Object.values(P.agn).reduce((a, v) => a + (+v || 0), 0);
+    if (P.is > 0 || P.bot > 0 || pa > 0) h.push('<p class="ph-note">' + L('Venter på plass om bord: ', 'Waiting for room aboard: ') + [P.is > 0 ? fmt(P.is, 0) + ' kg ' + L('is', 'ice') : '', pa > 0 ? fmt(pa, 0) + ' kg ' + L('agn', 'bait') : '', P.bot > 0 ? L('bøting av garn', 'net mending') : ''].filter(Boolean).join(', ') + '.</p>');
+    h.push('<p class="ph-note">' + L('Én gave er ' + LAG_HELP.qty.is + ' kg is eller ' + LAG_HELP.qty.agn + ' kg agn fra det du har om bord, eller bøting av garn, som er arbeid og ikke koster deg noe. Inntil tre medlemmer gir til hvert spørsmål. Hver gave gir ' + LAG_HELP.pts + ' poeng til lagets uke, høyst ' + LAG_HELP.ptsMax + ' i uka.',
+      'One gift is ' + LAG_HELP.qty.is + ' kg of ice or ' + LAG_HELP.qty.agn + ' kg of bait from what you have aboard, or net mending, which is work and costs you nothing. Up to three members give to each ask. Each gift gives ' + LAG_HELP.pts + ' points to the club’s week, ' + LAG_HELP.ptsMax + ' a week at the most.') +
+      (D.gp > 0 ? ' ' + L('Du har gitt ' + D.gp + ' poeng denne uka.', 'You have given ' + D.gp + ' points this week.') : '') + '</p></div>');
+    return h.join('');
+  }
+  // a member's call for a tow (ui/10o-ptow.js marks them «Fra laget» in the chart; the channel says them): the open asks of my lag
+  function towFetch(cb){
+    if (!cloudOn() || held() || G.off || hpOff() || !lag()){ HP.tows = []; if (cb) cb([]); return; }
+    if (HP.towBusy || Date.now() - HP.towAt < 25000){ if (cb) cb(HP.tows.map(t => t.id)); return; }
+    HP.towBusy = true;
+    cloudRpc('lag2_tows', {}).then(r => { const had = HP.tows.length; HP.tows = Array.isArray(r) ? r : []; HP.towAt = Date.now(); if (cb) cb(HP.tows.map(t => t.id)); if ((had || HP.tows.length) && appOpen() && G.tab === 'kan') chRefresh(); })
+      .catch(e => { HP.towAt = Date.now(); if (/ 404$/.test(e.message)) HP.offAt = Date.now(); if (cb) cb([]); }).finally(() => { HP.towBusy = false; });
+  }
+  const towHtml = () => HP.tows.map(t => '<div class="ph-card lg-inv lg-tow"><p><b class="lg-fra">' + L('Fra laget', 'From the club') + '</b> ' + esc(coNm(t.user)) + (t.boat ? ' «' + esc(peerName(t.boat)) + '»' : '') + ' ' +
+    L('roper om slep. Se merket i kartet eller tavla i Oppdrag-appen.', 'is calling for a tow. See the mark on the chart or the board in the Oppdrag app.') + '</p></div>').join('');
   function boardHere(){
     const b = S.boat, p = b && b.status === 'port' && typeof portById === 'function' ? portById(b.port) : null;
     if (!p || !p.mottak || avOff()) return '';
@@ -757,17 +1025,17 @@ const LAG2 = (() => {
     if (G.off) return card(L('Fiskarlagene er ikke klare på serveren ennå. Prøv igjen senere.', 'The fishing clubs are not ready on the server yet. Try again later.'));
     const d = G.d; if (!d) return card(L('Henter …', 'Loading …'));
     if (!d.lag){ avFetch(false); return '<div class="ph-c lg">' + dueHtml(G.av.d) + coCard() + pageNone(d) + topHere() + boardHere() + '</div>'; }
-    const n = (d.members || []).length, tab = TABS.includes(G.tab) ? G.tab : 'lag', due = G.av.d ? (G.av.d.due || []).filter(x => !(x.step > 0)).length : 0, prize = G.av.d ? (G.av.d.due || []).filter(x => x.step > 0).length : 0;
-    return '<div class="ph-sub lg-tabs">' + [['lag', L('Laget', 'The club') + (prize ? ' · ' + prize : '')], ['kan', L('Kanal', 'Channel') + (CH.n && tab !== 'kan' ? ' · ' + CH.n : '')], ['avt', L('Avtaler', 'Agreements') + (due ? ' · ' + due : '')], ['med', L('Medlemmer', 'Members') + ' (' + n + ')'], ['top', L('Topplista', 'Leaderboard')]].map(([k, t]) => '<button class="' + (tab === k ? 'on' : '') + '" data-pa="lgTab" data-t="' + k + '">' + t + '</button>').join('') + '</div>' +
-      '<div class="ph-c lg">' + (tab === 'med' ? pageMembers(d) : tab === 'avt' ? pageAvt(d) : tab === 'top' ? pageTop() : tab === 'kan' ? pageKanal(d) : dueU(G.av.d) + pageLag(d)) + '</div>';
+    const n = (d.members || []).length, tab = TABS.includes(G.tab) ? G.tab : 'lag', due = G.av.d ? (G.av.d.due || []).filter(x => !isPrize(x)).length : 0, prize = G.av.d ? (G.av.d.due || []).filter(isPrize).length : 0;
+    return '<div class="ph-sub lg-tabs">' + [['lag', L('Laget', 'The club') + (prize ? ' · ' + prize : '')], ['kan', L('Kanal', 'Channel') + (CH.n && tab !== 'kan' ? ' · ' + CH.n : '')], ['avt', L('Avtaler', 'Agreements') + (due ? ' · ' + due : '')], ['med', L('Medlemmer', 'Members') + ' (' + n + ')'], ['top', L('Topplista', 'Leaderboard')], ['lig', L('Liga', 'League')]].map(([k, t]) => '<button class="' + (tab === k ? 'on' : '') + '" data-pa="lgTab" data-t="' + k + '">' + t + '</button>').join('') + '</div>' +
+      '<div class="ph-c lg">' + (tab === 'med' ? pageMembers(d) : tab === 'avt' ? pageAvt(d) : tab === 'top' ? pageTop() : tab === 'lig' ? pageLiga() : tab === 'kan' ? pageKanal(d) : dueU(G.av.d) + pageLag(d)) + '</div>';
   }
   // a tap in the app: true draws the page again
   function act(a, d){
     const arm = k => { if (G.arm !== k || Date.now() - G.armAt > ARM_MS){ G.arm = k; G.armAt = Date.now(); return false; } G.arm = null; return true; };
     if (a !== 'lgLeave' && a !== 'lgGive' && a !== 'lgKick' && a !== 'lgSign' && a !== 'lgCBlock' && a !== 'lgCoOffer' && a !== 'lgCoTake' && a !== 'lgCoEnd') G.arm = null;
     keep();
-    if (a === 'lgTab'){ G.tab = TABS.includes(d.t) ? d.t : 'lag'; G.sel = null; G.other = false; if (G.tab === 'avt') avFetch(false); if (G.tab === 'top') ltFetch(false); if (G.tab === 'kan'){ CH.low = true; chBlocks(); setTimeout(() => { const v = document.getElementById('phView'); if (v && chOpen()) v.scrollTop = v.scrollHeight; }, 0); }
-      if (G.tab === 'top'){ const v = document.getElementById('phView'); if (v) v.scrollTop = 0; } return true; }
+    if (a === 'lgTab'){ G.tab = TABS.includes(d.t) ? d.t : 'lag'; G.sel = null; G.other = false; if (G.tab === 'avt') avFetch(false); if (G.tab === 'top') ltFetch(false); if (G.tab === 'lig'){ G.lg.div = 0; lgFetch(false); } if (G.tab === 'kan'){ CH.low = true; chBlocks(); setTimeout(() => { const v = document.getElementById('phView'); if (v && chOpen()) v.scrollTop = v.scrollHeight; }, 0); }
+      if (G.tab === 'top' || G.tab === 'lig'){ const v = document.getElementById('phView'); if (v) v.scrollTop = 0; } return true; }
     if (a === 'lgCSend'){ const el = document.getElementById('lgC'); chSay(el ? el.value : G.draft.lgC, CH.note); return false; }
     if (a === 'lgCQuick'){ const q = CH_QUICK[+d.i]; if (q){ const t = new String(L(q[0], q[1])); t.quick = true; chSay(t, false); } return false; }
     if (a === 'lgCNote'){ CH.note = !CH.note; return true; }
@@ -777,6 +1045,7 @@ const LAG2 = (() => {
       cloudRpc('pub_block', {who:d.who, on_:true}).then(r => { if (r === 'ok'){ CH.lines = CH.lines.filter(x => x.from !== d.who); if (CH.notice && CH.notice.from === d.who) CH.notice = null; chBlocks();
         toast(L('Spilleren er blokkert. Du ser ikke linjene hennes lenger, her eller i puben. «Opphev» står nederst i kanalen.', 'The player is blocked. You no longer see her lines, here or in the pub. «Unblock» is at the bottom of the channel.')); } else toast(L(...CH_WHY.no)); chRefresh(); }).catch(() => toast(L(...CH_WHY.no))); return false; }
     if (a === 'lgCUnblock'){ cloudRpc('pub_block', {who:d.who, on_:false}).then(() => { CH.lines = []; CH.after = 0; CH.notice = null; CH.got = false; chBlocks(); chFetch(); }).catch(() => toast(L(...CH_WHY.no))); return false; }
+    if (a === 'lgDiv'){ G.lg.div = Math.max(0, +d.d | 0); lgFetch(false); return true; }
     if (a === 'lgLtW'){ G.lt.w = +d.w === -1 ? -1 : 0; ltFetch(false); return true; }
     if (a === 'lgLtR'){ G.lt.reg = typeof LANDSDEL !== 'undefined' && LANDSDEL[d.r] ? d.r : ''; ltFetch(false); return true; }
     if (a === 'lgKv'){ G.other = true; G.otherAt = Date.now(); G.aq = ''; G.draft.lgAQ = ''; G.tab = 'avt'; G.sel = null; ev('lag2_kv', {lag:lag() ? 1 : 0}); PHONE.show(true); PHONE.open('lag'); avFetch(false); return false; }
@@ -784,6 +1053,9 @@ const LAG2 = (() => {
     if (a === 'lgCoOffer'){ if (!arm('coOffer')) return true; coOffer(); return false; }
     if (a === 'lgCoTake'){ if (!arm('coTake' + (+d.id))) return true; coTake(+d.id); return false; }
     if (a === 'lgCoEnd'){ if (!arm('coEnd')) return true; coEnd(+d.id); return false; }
+    if (a === 'lgHpAsk'){ hpAsk(d.k); return false; }
+    if (a === 'lgHpGive'){ hpGive(+d.id); return true; }
+    if (a === 'lgHpThank'){ hpThank(+d.id); return false; }
     if (a === 'lgCo'){ G.tab = 'lag'; G.sel = null; G.other = false; PHONE.show(true); PHONE.open('lag'); coFetch(true); return false; }
     if (a === 'lgAFind'){ blurField(); G.aq = clean(G.draft.lgAQ).slice(0, 24); return true; }
     if (a === 'lgSign'){ if (!arm('sign' + d.port + '|' + d.sp + '|' + d.z)) return true; sign(d.port, d.sp, +d.z); return false; }
@@ -811,7 +1083,7 @@ const LAG2 = (() => {
     if (a === 'lgRank'){ rpc('lag2_rank', {p_target:d.id, p_rank:+d.r}, r => toast(r === 'ok' ? L('Vervet er endret.', 'The rank is changed.') : r === 'full' ? L('Styret har tre medlemmer.', 'The board has three members.') : why(r))); return false; }
     if (a === 'lgGive'){ if (!arm('give' + d.id)) return true; G.sel = null; rpc('lag2_rank', {p_target:d.id, p_rank:2}, r => toast(r === 'ok' ? L('Formannsvervet er gitt videre.', 'The chair is handed over.') : why(r))); return false; }
     if (a === 'lgKick'){ if (!arm('kick' + d.id)) return true; G.sel = null; rpc('lag2_kick', {p_target:d.id}, r => toast(r === 'ok' ? L('Medlemmet er tatt ut av laget.', 'The member is taken out of the club.') : why(r))); return false; }
-    if (a === 'lgLeave'){ if (!arm('leave')) return true; rpc('lag2_leave', {}, r => { if (r === 'ok'){ ev('lag2_leave', {}); G.tab = 'lag'; G.set = false; G.find = null; G.of = {}; G.ofAt = {}; CH.lines = []; CH.after = 0; CH.notice = null; CH.n = 0; CH.got = false; toast(L('Du har gått ut av laget.', 'You have left the club.')); } else toast(why(r)); }); return false; }
+    if (a === 'lgLeave'){ if (!arm('leave')) return true; rpc('lag2_leave', {}, r => { if (r === 'ok'){ ev('lag2_leave', {}); ligaReset(); HP.d = null; HP.at = 0; HP.tows = []; G.tab = 'lag'; G.set = false; G.find = null; G.of = {}; G.ofAt = {}; CH.lines = []; CH.after = 0; CH.notice = null; CH.n = 0; CH.got = false; toast(L('Du har gått ut av laget.', 'You have left the club.')); } else toast(why(r)); }); return false; }
     return false;
   }
   // the pub's long table and the Sesong app point to the app (ui/09c-pubsoc.js lagHtml, ui/06d-season-folk.js)
@@ -827,5 +1099,5 @@ const LAG2 = (() => {
   }
   setInterval(() => fetch(false), 30000);
   if (typeof setTimeout === 'function') setTimeout(() => fetch(false), 8000);
-  return {page, act, chip, frBtn, need, fetch, coFetch, inLag:() => !!lag(), others:() => lag() ? ((G.d && G.d.members) || []).filter(m => !m.me).length : 0, _CO:CO, _coSync:coSync, pubHtml, seasonCard, nameWhy, dockLine, slipLine, avFetch, ukeLine, kvBtn, codFull, is:isMember, col:() => lag() ? col(lag().col) : '', unread:() => lag() ? CH.n : 0, _CH:CH, COLS, mine:() => lag(), rank, _G:G};
+  return {page, act, chip, frBtn, need, fetch, coFetch, inLag:() => !!lag(), others:() => lag() ? ((G.d && G.d.members) || []).filter(m => !m.me).length : 0, _CO:CO, _coSync:coSync, _HP:HP, hpFetch, towFetch, towIds:() => HP.tows.map(t => t.id), pubHtml, seasonCard, evHtml, recSync, nameWhy, dockLine, slipLine, avFetch, ukeLine, kvBtn, codFull, is:isMember, col:() => lag() ? col(lag().col) : '', unread:() => lag() ? CH.n : 0, _CH:CH, COLS, mine:() => lag(), rank, _G:G};
 })();

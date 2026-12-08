@@ -1398,6 +1398,8 @@ body.vplot .depc{display:none}
 .lg-sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 8px} .lg-size{margin:0;min-height:56px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .lg-size b{font:700 15px var(--sans)} .lg-size small{font:500 13px var(--sans);opacity:.95} .lg-size.on{outline:3px solid var(--m-ok,#2e7d4f)}
 .lg-size.act{border:1.5px solid var(--m-link,#4f9bc4)} .lg-size[disabled]{opacity:.55} .lg-nw{white-space:nowrap}
+.lg-sizes.four{grid-template-columns:repeat(2,1fr)} .lg-size small.lg-hov{font-weight:700} .lg-top .fr-chip.lg-fast{margin-top:0} .lg-fastn{margin-top:6px} .lg-dock .lg-dot{margin-left:4px} .fr-chip.lg-fast{background:#f4e7b8;color:#5c4700;font-weight:700}
+.lg-top li.fast{background:rgba(201,162,39,.14);border-radius:6px;padding-left:6px;padding-right:6px} .lg-omdr{border-top:1px solid var(--m-line,#dfe6ea);padding:8px 0 2px} .lg-omdr .ph-note{margin:2px 0}
 .lg .ph-note{font-size:14px;line-height:1.4} .lg .fr-row small{font-size:13px}
 .lg-sp{margin:8px 0 2px;font-size:14px} .lg-offer .ph-btncol{margin-top:2px}
 .lg-top{list-style:none;margin:6px 0 0;padding:0;counter-reset:lgt} .lg-top li{counter-increment:lgt;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px 0;border-top:1px solid var(--m-line,#dfe6ea);font-size:13px}
@@ -1417,10 +1419,17 @@ body.vplot .depc{display:none}
 .lg-uke{border-left:4px solid var(--m-link,#4f9bc4)} .lg-uke p{margin:6px 0;font-size:15px} .lg-ubar{position:relative;height:14px;overflow:visible;margin:10px 0 2px} .lg-ubar div{border-radius:7px}
 .lg-ubar i{position:absolute;top:-3px;width:2px;height:20px;background:var(--m-ink,#dfe8ee);opacity:.75;margin-left:-1px}
 .lg-ustep{position:relative;height:20px;font:600 13px var(--sans)} .lg-ustep span{position:absolute;transform:translateX(-50%);opacity:.75;white-space:nowrap} .lg-ustep span:last-child{transform:translateX(-100%)} .lg-ustep span.on{opacity:1;color:var(--m-ok,#2e9d5f)}
+/* «Be laget» (steg 205): the three asks, the rows of asks and gifts, and «Fra laget» on a call for a tow */
+.lg-hpb{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0} .lg-hpb .ph-btn{margin:0;flex:1 1 30%;min-height:48px}
+.lg-hpr{margin-top:8px;gap:8px;font-size:15px;align-items:center} .lg-hpr .ph-btn{margin:0;white-space:nowrap;min-height:48px} .lg-hpr small{white-space:nowrap}
+.lg-hpg{border-top:1px solid rgba(0,0,0,.12);padding-top:8px} .lg-hpn{margin:2px 0 0} .lg-hpt{margin:6px 0 0}
+.lg-fra{display:inline-block;padding:1px 7px;border-radius:9px;background:var(--m-ok,#2e7d4f);color:#fff;font-size:13px;font-weight:700} .lg-tow p{margin:0}
 .lg-urow{margin-top:6px;font-size:14px;gap:8px} .lg-urow .ph-btn{margin:0;white-space:nowrap} .lg-pts{font-weight:700} .lg-mnote{margin:2px 2px 8px}
 .lg-lt{list-style:none;margin:0;padding:0} .lg-lt li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--m-line,#dfe6ea);font-size:14px} .lg-lt li:first-child{border-top:0}
 .lg-lt li>div{flex:1;min-width:0} .lg-lt li>div b{display:block;font-size:15px} .lg-lt small{display:block;font-size:13px;opacity:.8;margin-top:2px} .lg-pl{min-width:26px;font:700 16px var(--sans);text-align:right}
 .lg-lt li.me{background:rgba(79,155,196,.24);margin:0 -8px;padding:10px 8px 10px 4px;border-radius:8px;border-left:4px solid var(--m-link,#4f9bc4)} .lg-lt li.me small{opacity:1} .lg-ltw,.lg-ltr{flex-wrap:wrap}
+.lg-liga li.up .lg-pl{border-bottom:4px solid #3fae6c} .lg-liga li.dn .lg-pl{border-bottom:4px solid #e0604c} .lg-top small.lg-dv{margin-left:6px}
+.lg-divnav{display:flex;align-items:center;gap:8px;margin:10px 0 6px} .lg-divnav b{flex:1;text-align:center;font:700 15px var(--sans)} .lg-divnav .ph-btn{min-height:48px;min-width:48px;margin:0} .lg-evh{margin:10px 0 2px;font-weight:700}
 .ais.player.friend{fill:#3ccf86;stroke:#0f5a35} .ais-halo.friend{stroke:#3ccf86} .ais.player.friend.off{fill:none;stroke-dasharray:3 2;opacity:.8}
 .lbl-ais.fr.off{fill:#1f8a57;font-weight:600;opacity:.85}
 #map.plot .ais.player.friend{fill:#5fe3a1;stroke:#d6ffe9} #map.plot .ais-halo.friend{stroke:#5fe3a1} #map.plot .lbl-ais.fr.off{fill:#7ff0b6}
@@ -1787,6 +1796,7 @@ body.kino-clean #catchFeed,body.hudoff #catchFeed{display:none!important}
 /* P5 (GUI review): with the drawer open the toast stands clear of it: at the top in a standing screen (over the tall form pages too,
    which begin at 12 %), in the free part beside it in a lying one */
 @media (orientation:portrait){body.dk-open #toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 8px)}}
+@media (orientation:portrait){body.dk-open.ph-on #toast{top:auto}}   /* (08.12.2026: with the drawer and the phone both open the toast had the drawer's top and the phone's bottom, and stood as a panel over the whole screen; the phone's place wins) */
 @media (orientation:landscape){body.dk-open #toast{left:calc((100% - var(--drw)) / 2);max-width:calc(100% - var(--drw) - 24px)}}
 
 /* ---------- UI 2, U2-1: the fixed zones in 3D (docs/planer/ui-2-staaende.md 4.1, 06.11.2026; V1 A: the phone upright is the measure) ----------
