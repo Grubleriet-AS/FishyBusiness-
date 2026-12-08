@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export default function (t){
-  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtMin, lagAvtF, lagAvtTillegg, lagTilbud, lagMonths, lagRegSp, PORTS, SPECIES, landsdel, gDate, newState, LAG_UKE, lagPoeng, lagTrinn, lagUkeKr, VESSELS, TUR, turCapOf, LAG_LIGA, lagLigaPoeng, lagLigaSesong, lagLigaKr, lagLigaFlytt, lagLigaPremier, lagRecCap, LAG_HELP, lagHelpPts, lagHelpBot, lagHelpHave, lagHelpMove, lagHelpGot, lagHelpPut, lagHelpState, GPRICE, BAITS, baitOf, BOAT, LAG_REP, lagRepLvl, lagRepNext, lagRepAdd, lagAvtPctAt, lagSizes, lagFast} = t.K;
+  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtMin, lagAvtF, lagAvtTillegg, lagTilbud, lagMonths, lagRegSp, PORTS, SPECIES, landsdel, gDate, newState, LAG_UKE, lagPoeng, lagTrinn, lagUkeKr, VESSELS, TUR, turCapOf, LAG_LIGA, lagLigaPoeng, lagLigaSesong, lagLigaKr, lagLigaFlytt, lagLigaPremier, lagRecCap, LAG_HELP, lagHelpPts, lagHelpBot, lagHelpHave, lagHelpMove, lagHelpGot, lagHelpPut, lagHelpState, GPRICE, BAITS, baitOf, BOAT, LAG_REP, lagRepLvl, lagRepNext, lagRepAdd, lagAvtPctAt, lagSizes, lagFast, LAG_FAD, lagFadCh, lagFadHave, lagFadMove, lagFadTicks, lagFadState, ACH, ACH_CH, ACH_OPEN} = t.K;
   t.K.set('S', newState());
   // the server's table (supabase/migrations/20261207230000_lag2_avtale.sql) against the game's
   const sql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261207230000_lag2_avtale.sql'), 'utf8');
@@ -186,4 +186,29 @@ export default function (t){
     lagHelpGot([{kind:'bot', sub:'', qty:600}]); pg.nets = [{id:1, n:1, cond:0.89, max:0.9}]; const o3 = lagHelpPut();
     t.ok(pg.nets[0].cond === 0.9 && o3.bot > 0 && o3.bot < 600 && lagHelpState().pend.bot === 600 - o3.bot, 'en lenke bøtes aldri over taket sitt, og resten av bøtingen venter (' + o3.bot + ' kr brukt)');
     pg.nets = []; t.eq(lagHelpPut().bot, 0, 'uten garn om bord venter bøtingen'); }
+  // FL8, fadder and recruitment (supabase/migrations/20261208080000_lag2_fadder.sql against LAG_FAD and ACH; Jonas' choices 08.12.2026)
+  { const fsql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261208080000_lag2_fadder.sql'), 'utf8');
+    const fm = fsql.match(/when 'vpts' then (\d+) when 'vweek' then (\d+) when 'fpts' then (\d+) when 'fweek' then (\d+) when 'lag' then (\d+) when 'years' then (\d+) when 'cap' then (\d+) when 'new' then (\d+) end/);
+    t.eq(fm ? fm.slice(1).map(Number).join() : '', [LAG_FAD.vpts, LAG_FAD.vweek, LAG_FAD.fpts, LAG_FAD.fweek, LAG_FAD.lag, LAG_FAD.years, LAG_FAD.cap, LAG_FAD.days].join(), 'tallene for verving og fadder (5 poeng, fem i uka, tre kapitler i uka, 100 per lag, ti år, tre lærlinger, 14 døgn) er like i spillet og på serveren');
+    const chs = [...fsql.matchAll(/when p_id in \(([^)]+)\) then (\d)/g)].map(m => [+m[2], m[1].replace(/[' ]/g, '').split(',').sort().join()]);
+    t.eq(JSON.stringify(chs), JSON.stringify(ACH_CH.map((_, ch) => [ch, ACH.filter(a => a.ch === ch).map(a => a.id).sort().join()])), 'serveren kjenner de samme milepælene per kapittel som «Første uke på sjøen» (sju i hvert av tre)');
+    const grant = (fsql.match(/grant execute on function ([\s\S]*?) to authenticated;/) || ['', ''])[1], args = [...grant.matchAll(/public\.(lag2_\w+)\(([^)]*)\)/g)].map(m => m[2]).join(',');
+    t.ok(grant.length > 0 && args.split(',').map(x => x.trim()).filter(Boolean).every(x => x === 'text' || x === 'boolean' || x === 'text[]') && !/\bp_(kr|amount|qty|kg)\b/.test(fsql), 'ingen funksjon en spiller kan kalle, tar et tall: bare en kode, en bryter, id-er og et agn');
+    t.ok(LAG_FAD.vpts * LAG_FAD.vweek + LAG_FAD.fpts * LAG_FAD.fweek <= LAG_UKE.steps[0] * 0.15 && LAG_FAD.lag <= LAG_UKE.steps[0] / 3, 'vakt på tallene: én spiller gir høyst 15 % av første trinn i uka med verving og fadder, og et lag høyst en tredel (' + LAG_FAD.lag + ' av ' + LAG_UKE.steps[0] + ')');
+    // what the fadder sees: the chapters that are open, with what is left by name; a hidden milestone is not named
+    const c0 = ACH.filter(a => a.ch === 0).map(a => a.id), c1 = ACH.filter(a => a.ch === 1).map(a => a.id);
+    const v1 = lagFadCh(c0.slice(0, 3)), v2 = lagFadCh(c0.slice(0, ACH_OPEN).concat(c1.slice(0, 1))), v3 = lagFadCh(['kroner', 'x']);
+    t.ok(v1.length === 1 && v1[0].n === 3 && v1[0].of === 7 && v1[0].left.length === 4, 'fadderen ser første kapittel med tre av sju, og de fire som gjenstår');
+    t.ok(v2.length === 2 && v2[1].n === 1 && v2[1].left.filter(a => a === null).length === ACH.filter(a => a.ch === 1 && a.hid).length, 'neste kapittel vises når fem av sju er tatt, og en skjult milepæl står uten navn');
+    t.ok(v3.length === 1 && v3[0].n === 0 && lagFadCh(null)[0].n === 0, 'ukjente id-er teller ikke');
+    // the first ice and bait: both or nothing, out of her own stock and back
+    const S = t.K.get('S'), b = S.boat, B = baitOf(S.pgear), cash0 = S.cash; for (const k in B) B[k] = 0;
+    b.ice = 500; B.sild = 10; t.eq(lagFadHave(), null, 'uten 20 kg av ett agn kan fadderen ikke gi');
+    B.sild = 30; b.ice = 100; t.eq(lagFadHave(), null, 'uten 200 kg is heller ikke'); t.ok(!lagFadMove('sild', -1) && b.ice === 100 && B.sild === 30, 'og ingenting tas ut');
+    b.ice = 500; t.eq(lagFadHave(), 'sild', 'med begge deler gis agnet hun har mest av');
+    t.ok(lagFadMove('sild', -1) && b.ice === 300 && B.sild === 10, 'første is og agn tas ut av fadderens eget lager (200 kg is, 20 kg agn)');
+    lagFadMove('sild', 1); t.ok(b.ice === 500 && B.sild === 30 && S.cash === cash0, 'og settes tilbake når serveren sier nei; ingen kroner flyttes');
+    B.sild = 30; b.ice = 500; B.reke = 0; t.ok(!lagFadMove('reke', -1) && b.ice === 500, 'mangler agnet, settes isen tilbake');
+    S.ach = {d:{took:5, land:9, kroner:1}, g:{}, ch:{}, l:{}, c:{}, sp:{}, owe:[]}; t.eq(lagFadTicks().join(), 'land,took', 'lærlingens spill sier bare id-ene til milepælene som er tatt');
+    delete S.ach; t.ok(Array.isArray(lagFadState().out) && lagFadState().sent === '', 'tilstanden i lagringen starter tom'); }
 }
