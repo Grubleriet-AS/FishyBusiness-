@@ -52,6 +52,7 @@ LITE += ['lag2coop']   # quota cooperation between two members of a lag (Fiskarl
 LITE += ['lag2uke']   # the lag's week and the leaderboard of the lags (Fiskarlag 2 FL4, steg 201)
 LITE += ['lag2liga']   # the league of the lags: the tab «Liga», the division by the lag's name (Fiskarlag 2 FL5, steg 203)
 LITE += ['lag2kanal']   # the lag's channel and the lag on the chart (Fiskarlag 2 FL2, steg 199)
+LITE += ['vhfaudio']   # the VHF's talk, the sound: microphone, Opus/ADPCM, the frames, the VHF's sound (steg 207, VHF1)
 LITE += ['radartest']   # the radar's picture on the chart plotter and Autonav in fog with it (steg 181)
 D3 += ['fugletest']   # the seabird flocks: the measurement and the birds in 3D (steg 182)
 D3 += ['gl1test']   # the fall back to WebGL 1 and «Prøv full grafikk igjen» (07.12.2026)
@@ -168,6 +169,8 @@ for _f in ('src/js/view3d/13-instruments.js', 'src/js/view3d/20-trawl-seine.js',
 COVER['src/js/core/05e-sjovei.js'] = COVER['src/js/core/05e-sjovei.js'] + ['hulltest', 'lanterntest', 'anchorlight3d']
 COVER['src/js/core/05e-sjovei.js'] += ['radartest']   # (steg 181: 19 e, the reach and the safe speed with a radar)
 COVER['tests/gl1test.py'] = ['gl1test']
+COVER['src/js/ui/10y-vhf-audio.js'] = ['vhfaudio']; COVER['tests/vhfaudio.py'] = ['vhfaudio']
+COVER['src/js/ui/10e-sound.js'] = COVER.get('src/js/ui/10e-sound.js', []) + ['vhfaudio']   # (SND.ac, steg 207)
 for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/14-act.js'):
     COVER[_f] = COVER.get(_f, []) + ['gl1test']
 # the item cards' painted pictures (13.11.2026): the atlas and the script that cuts it
