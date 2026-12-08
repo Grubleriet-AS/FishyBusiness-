@@ -1853,6 +1853,11 @@ def main():
         # back from the kept ones (f) are no marks; a million written in and paid on the loan (g) or spent on a boat (h) before the save
         # is one, a boat bought from another player is not (i), a summary from a game not yet updated marks nothing and hides nothing
         # (j), and a correction from the admin is no rise (k)
+        # (the checks of HS5b are from before the games not yet updated went out of the lists, cheat_old_from() 06.12.2026: on the real
+        # clock, every summary from such a game got the mark 'old' beside what is checked here, so the clock is set the day before it,
+        # and set back after; steg 159 below checks the mark itself)
+        OLD_FROM = sql("select to_regprocedure('public.cheat_old_from()') is not null") == 't'
+        if OLD_FROM: sql("create or replace function public.cheat_old_from() returns timestamptz language sql immutable set search_path = '' as $f$ select now() + interval '1 day' $f$")
         for k in 'abcdefghijklmnopq':
             H['W' + k] = {'sub': hid('W' + k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H['W' + k], 'authenticated')
         kinds = lambda k: [f['kind'] for f in flags('W' + k)]; HW = {}
@@ -1889,6 +1894,7 @@ def main():
         sql("update public.players set consent = true where id = '%s'" % hid('Wl')); nfl = lambda: int(sql("select count(*) from public.cash_flags where player_id = '%s'" % hid('Wl')))
         hsave('Wl', 20000, 'sjark', bank=600000, debt=600000); hsave('Wl', 520000, 'sjark', bank=100000, debt=600000); HW['lMove'] = nfl()
         hsave('Wl', 2020000, 'sjark', bank=100000, debt=600000); HW['lRise'] = nfl()
+        if OLD_FROM: sql("create or replace function public.cheat_old_from() returns timestamptz language sql immutable set search_path = '' as $f$ select timestamptz '2026-12-06 00:00:00+01' $f$")
         # Steg 176 (20261130150000_bokrevisjon.sql): the server reads the books of every save (the Edge Function save-audit; here its
         # answers are given as it gives them). A whole save is noted with its drift; a break in the chain or a drift that has risen is a
         # mark of the kind 'bok', once per breach; with the switch on the save is set back to the newest kept one from before a whole
@@ -2595,7 +2601,15 @@ def main():
             LP['news'] = json.loads(sql("select d::text from public.news where kind = 'lop' order by at desc limit 1") or 'null')
             # the file again, as the real order may run it twice: nothing lost, nothing doubled
             n0 = sql("select count(*) || '/' || (select count(*) from public.lop_legs) || '/' || (select count(*) from public.cheat_vt where vmax is not null) from public.lop_runs")
-            LP['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261113200000_kapplop.sql')).returncode, n0 == sql("select count(*) || '/' || (select count(*) from public.lop_legs) || '/' || (select count(*) from public.cheat_vt where vmax is not null) from public.lop_runs"), n0]
+            # (in a transaction that is rolled back: the file's functions as written on 13.11 would replace the newer ones, and the checks
+            # after this one read those; and with the list of the marks' kinds as it stands, since the kinds added later are in cheat_flags)
+            kl = open(os.path.join(ROOT, 'supabase', 'migrations', '20261113200000_kapplop.sql')).read(); kc = "check (kind in ('cash', 'land', 'lop'))"
+            assert kl.count(kc) == 1
+            kq = "select count(*) || '/' || (select count(*) from public.lop_legs) || '/' || (select count(*) from public.cheat_vt where vmax is not null) from public.lop_runs"
+            kf = tempfile.NamedTemporaryFile('w', suffix='.sql', delete=False)
+            kf.write('begin;\n' + kl.replace(kc, sql("select pg_get_constraintdef(oid) from pg_constraint where conname = 'cheat_flags_kind_check'")) + '\n' + kq + ';\nrollback;\n'); kf.close()
+            kr = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-t', '-A', '-f', kf.name); os.unlink(kf.name)
+            LP['rerun'] = [kr.returncode, n0 == ([x.strip() for x in kr.stdout.split('\n') if x.strip()] or [''])[-1], n0]
         except Exception as e:
             LP['err'] = str(e)[:300]
         print(ok(not LP.get('err') and LP.get('flags') == {'A': None, 'B': 'fast', 'C': 'trk', 'D': 'hopp', 'E': None, 'F': None, 'S': None, 'G': None, 'H': None}
