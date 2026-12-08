@@ -100,7 +100,10 @@
     const f = (((wdT % 360) + 360) % 360) / FETCH.sec; SSK = [Math.floor(f) % 36, (Math.floor(f) + 1) % 36]; SSU = f - Math.floor(f);
     // the inverse wave age at the boat, U / cp from the peak her fetch gives, for the spread (it eases over the same seconds as the sea)
     const q = hsParts(p, H), rF = Math.sqrt(q.F), Tb = Math.max(0.5, tpWind(U, Math.max(q.F, 0.05))), iaT = U * 2 * Math.PI / (9.81 * Tb);
-    WV.ia = fresh ? iaT : lerp(WV.ia, iaT, k); const wpB = 2 * Math.PI / Tb; WV.Tb = Tb;   // (Tb: the wind sea's peak period at the boat, for the surf, F4)
+    // (Tb eases too, by its logarithm (a period is a factor): by the shore the fetch at the boat changed from one 30 m to the next, Tb
+    // between 0.5 and 5.7 s, and the FFT tiles and the bands' spread snapped between a ripple and a grown sea up to twice a second, «many
+    // small tiny waves» and «big more proper waves» back and forth, Magnus 08.12.2026)
+    WV.ia = fresh ? iaT : lerp(WV.ia, iaT, k); WV.Tb = fresh || !(WV.Tb > 0) ? Tb : Math.exp(lerp(Math.log(WV.Tb), Math.log(Tb), k)); const wpB = 2 * Math.PI / WV.Tb;   // (Tb: the wind sea's peak period at the boat, for the surf, F4, and the FFT tiles)
     const L = [];
     WL.forEach((Lw, i) => { const kk = 2 * Math.PI / Lw, ang = WV.dir + clamp(WOFF[i] * spreadSd(JW[i] / wpB, WV.ia), -1.25, 1.25); L.push({Dx:Math.sin(ang), Dz:-Math.cos(ang), k:kk, wo:wo[i], wy:wy[i], swell:0, om:Math.sqrt(9.81 * kk), ph0:WPH[i]}); });
     const sn = Math.sqrt(SWW.reduce((a, c) => a + c * c, 0)) * 2.828, Tq = Math.max(1, Math.round(WV.swTp * 100) / 100), Ls = 1.56 * Tq * Tq;   // (B4: the swell's period in steps of 0.01 s, so its frequency is the same for everyone between the steps; a step moves a crest 500 m off by some 0.04 rad)

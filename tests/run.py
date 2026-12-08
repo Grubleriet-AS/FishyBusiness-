@@ -693,3 +693,5 @@ LITE += ['leppetest']; COVER['tests/leppetest.py'] = ['leppetest']; COVER['tests
 for _f in ('src/js/core/10-gear.js', 'src/js/core/02-species-gear.js', 'src/js/ui/08-actions.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['leppetest']))
 COVER['tests/mellomsjotest.py'] = ['mellomsjotest']; COVER['src/js/view3d/18-setup.js'] = COVER.get('src/js/view3d/18-setup.js', []) + ['mellomsjotest']; COVER['src/js/view3d/01-shaders.js'] = COVER.get('src/js/view3d/01-shaders.js', []) + ['mellomsjotest']; D3 += ['mellomsjotest']   # the sea on Direct3D starts full, the middle sea and the old level 1 (04.12.2026)
 COVER['tests/lagringtest.py'] = ['lagringtest']; COVER['supabase/migrations/20261206120000_lagring_side.sql'] = ['sqltest']; COVER['supabase/migrations/20261208130000_lagring_side_sjekk.sql'] = ['sqltest']   # steg 197: the save between devices fails loudly
+D3 += ['sjoflimmer']   # the sea by the shore does not snap between a ripple and a grown sea (WV.Tb eased, Magnus 08.12.2026)
+COVER['tests/sjoflimmer.py'] = ['sjoflimmer']; COVER['src/js/view3d/14-sea.js'] = COVER.get('src/js/view3d/14-sea.js', []) + ['sjoflimmer']
