@@ -7933,3 +7933,7 @@
 2026-12-08 10:10	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2test	OK	23	lite	samtidig	
 2026-12-08 10:11	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2hjelp	OK	25	lite	samtidig	
 2026-12-08 10:11	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2uke	OK	21	lite	samtidig	
+2026-12-08 10:43	ccr-5e1ba2f4-pusvyd-206	e830d57+	lag2fadder	FEIL	25	lite	alene	FEIL a registered player hands the code in once: she is in the lag, is told so in one message, the Fiskarlag app is on the phone, and the code is forgotten [[{'
+2026-12-08 10:44	ccr-5e1ba2f4-pusvyd-206	e830d57+	lag2fadder	FEIL	24	lite	alene	FEIL a registered player hands the code in once: she is in the lag, is told so in one message, the Fiskarlag app is on the phone, and the code is forgotten [[{'
+2026-12-08 10:45	ccr-5e1ba2f4-pusvyd-206	e830d57+	lag2fadder	OK	23	lite	alene	
+2026-12-08 10:45	ccr-5e1ba2f4-pusvyd-206	e830d57+	lag2fadder	FEIL	7	lite	alene	FEIL the link ?lag=<code> is kept on the device and taken out of the address; the rest of the address stands {'key': None, 'q': '?lag=ABCDEF0123&x=1', 'hash': T
