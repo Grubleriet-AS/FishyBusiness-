@@ -122,3 +122,49 @@ const LAG_REC = {sd:5};
 function lagRecCap(sp){ const s = SPECIES[sp]; if (!s || s.npc || !s.size) return null;
   const top = z => z[0] * Math.exp(z[1] * LAG_REC.sd), c = Math.max(top(s.size), s.skreiSize ? top(s.skreiSize) : 0);
   return Math.ceil(s.maxKg ? Math.min(c, s.maxKg) : c); }
+
+// ---------- FL7: «Be laget» (steg 205; supabase/migrations/20261208070000_lag2_help.sql has the same numbers, lag2_help_qty,
+// lag2_help_kr, lag2_help_max and lag2_help_pts, and tests/unit/lag.test.mjs holds the two together; Jonas' choices 08.12.2026) ----------
+//  * a member asks her lag for ice, bait or the mending of nets; up to three others give one part each: 200 kg of ice or 20 kg of bait
+//    from the giver's own stock, or mending worth 600 kr at the net loft's price, which is work and costs the giver nothing.
+//  * the ceilings are the server's: three asks a day, ten parts a day from one giver, and 4 000 kr of value a day to the one who asks
+//    (a quarter of the median landing, 16 600 kr, measured in production 08.12.2026). Never kroner, gear or anything bought.
+//  * the giver gets 2 points a part, 20 a week at the most, in the step of the lag's week (not in the league).
+//  * the stocks lie in each player's save: the giver's part is taken out of hers before the server is asked and put back if it says
+//    no (S.lgHp.out), and the one who asked fetches hers in two steps (S.lgHp.upto). What does not fit aboard waits (S.lgHp.pend).
+const LAG_HELP = {qty:{is:200, agn:20, bot:600}, kr:{is:300, agn:400, bot:600}, cap:4000, asks:3, per:3, gifts:10, pts:2, ptsMax:20};
+const lagHelpPts = n => Math.min(LAG_HELP.ptsMax, LAG_HELP.pts * Math.max(0, n | 0));
+// how much better a string of n nets gets for kr of mending (the net loft takes GPRICE.bot kr a net for each tenth)
+const lagHelpBot = (kr, n) => !(n > 0) ? 0 : Math.max(0, +kr || 0) / (GPRICE.bot * n) * 0.1;
+function lagHelpState(){ const H = S.lgHp || (S.lgHp = {}); H.upto = +H.upto || 0; H.out = Array.isArray(H.out) ? H.out : []; H.pend = H.pend || {};
+  H.pend.is = +H.pend.is || 0; H.pend.bot = +H.pend.bot || 0; H.pend.agn = H.pend.agn && typeof H.pend.agn === 'object' ? H.pend.agn : {}; return H; }
+// what the boat she is aboard has for one part: 'is', the bait she has most of, 'bot' (mending is work), or null
+function lagHelpHave(kind){
+  if (kind === 'bot') return 'bot';
+  if (kind === 'is') return (S.boat.ice || 0) >= LAG_HELP.qty.is ? 'is' : null;
+  if (kind !== 'agn' || !S.pgear) return null;
+  const B = baitOf(S.pgear); let best = null; for (const k in B) if (BAITS[k] && B[k] >= LAG_HELP.qty.agn && (best == null || B[k] > B[best])) best = k; return best;
+}
+// the giver's part out of her stock (dir -1) or back (dir 1); false when she does not have it
+function lagHelpMove(kind, sub, dir){
+  if (kind === 'bot') return true;
+  if (kind === 'is'){ const q = LAG_HELP.qty.is; if (dir < 0 && (S.boat.ice || 0) < q) return false; S.boat.ice = Math.max(0, (S.boat.ice || 0) + dir * q); return true; }
+  if (kind === 'agn' && S.pgear && BAITS[sub]){ const B = baitOf(S.pgear), q = LAG_HELP.qty.agn; if (dir < 0 && (B[sub] || 0) < q) return false; B[sub] = Math.max(0, (B[sub] || 0) + dir * q); return true; }
+  return false;
+}
+// a part she got is written in what waits for her (rows: the server's, [{kind, sub, qty}])
+function lagHelpGot(rows){ const P = lagHelpState().pend;
+  for (const r of rows || []){ const q = Math.max(0, Math.min(2000, +r.qty || 0)); if (r.kind === 'is') P.is += q; else if (r.kind === 'bot') P.bot += q; else if (r.kind === 'agn' && BAITS[r.sub]) P.agn[r.sub] = (P.agn[r.sub] || 0) + q; } }
+// what waits is put aboard the boat she is on as far as it fits: the ice to the room's ceiling, the bait as it is, and the mending on
+// the string aboard that is worst off, up to what it can be mended to. Returns what went aboard: {is, agn, bot (kr), nets}
+function lagHelpPut(){
+  const H = lagHelpState(), P = H.pend, b = S.boat, pg = S.pgear, out = {is:0, agn:0, bot:0, nets:0};
+  if (P.is > 0 && b){ const kg = Math.max(0, Math.min(P.is, Math.floor((BOAT.iceCap || 0) - (b.ice || 0)))); if (kg > 0){ b.ice = (b.ice || 0) + kg; P.is -= kg; out.is = kg; } }
+  if (pg){ const B = baitOf(pg); for (const k in P.agn){ const kg = P.agn[k]; if (kg > 0 && BAITS[k]){ B[k] = (B[k] || 0) + kg; out.agn += kg; } delete P.agn[k]; } }
+  for (let i = 0; i < 6 && P.bot > 0 && pg; i++){
+    const l = (pg.nets || []).filter(x => x.n > 0 && x.cond < nMax(x) - 0.001).sort((a, c) => a.cond - c.cond)[0]; if (!l) break;
+    const per = GPRICE.bot * l.n / 0.1, d = Math.min(nMax(l) - l.cond, P.bot / per), used = Math.min(P.bot, Math.ceil(d * per));
+    l.cond = careRound(Math.min(nMax(l), l.cond + d)); P.bot -= used; out.bot += used; out.nets += l.n;
+  }
+  return out;
+}
