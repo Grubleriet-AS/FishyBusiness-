@@ -122,9 +122,9 @@
       return h.join('') + '</div>';
     }
     if (tab === 'megler') return megler();
-    return netShop();
+    return netShopPage();
   }
-  function netShop(){
+  function netShopPage(){   // (not netShop: that is the core's mending at the shop, core/10b-gearcare.js, which act's grmend calls)
     const sp = pickShop(), spt = sp && portById(sp), b = S.boat, st = sub.nettab || 'gear', h = ['<div class="ph-c"><button class="ph-btn alt mkback" data-pa="sub" data-s="home" data-up>‹ ' + L('Nettet', 'The Net') + '</button>'];
     if (!spt) return h.join('') + '<p class="ph-note">' + L('Ingen utstyrsbutikk i nærheten.', 'No tackle shop nearby.') + '</p></div>';
     // where to fetch it: the three nearest shops, and the one chosen if it is further off
