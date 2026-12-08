@@ -234,6 +234,7 @@ body.booting :is(#modal,#toast,#tip,#tutDim,#tutRing,#phone,#book,#showChip,#tur
 #pub3 .pb-bt{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
 #pub3 .pb-pb button{border:0;border-radius:11px;padding:9px 13px;font:700 13.5px var(--sans);background:#4a3a2a;color:#fff;cursor:pointer}
 #pub3 .pb-pb button.pri{background:#c9a227;color:var(--m-ink,#1d1710)}#pub3 .pb-pb button:disabled{background:#3a332c;color:var(--m-muted,#8d857a);cursor:default}
+#pub3 .pb-sb button{min-height:48px}#pub3 .pb-sb .pb-gr button{font-size:13px}#pub3 .pb-sbh{font-size:16px;margin-bottom:4px}#pub3 .pb-sbh .lg-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:middle}#pub3 .pb-sbc li{padding:4px 0}
 #pub3 .pb-card{border-top:1px solid rgba(255,220,150,.18);padding:8px 0}#pub3 .pb-card:first-child{border-top:0}
 #pub3 h5{margin:6px 0 4px;font-size:13.5px;color:#ffe2a6}#pub3 ol,#pub3 ul{margin:4px 0;padding-left:20px;font-size:13.5px}
 #pub3 .pb-who{list-style:none;padding:0}#pub3 .pb-who li{padding:6px 0;border-top:1px solid rgba(255,255,255,.08)}#pub3 .pb-who small{color:#cdbb98}

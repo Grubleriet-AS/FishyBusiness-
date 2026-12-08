@@ -8034,3 +8034,15 @@
 2026-12-08 13:10	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lagtest	OK	16	lite	alene	
 2026-12-08 13:10	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lag2test	FEIL	21	lite	alene	FEIL the Sesong app's card and Stambordet in the pub open the Fiskarlag app {'season': True, 'opens': True, 'pub': False, 'off': True}
 2026-12-08 13:11	ccr-5e1ba2f4-pusvyd-210	b75a6d4	lag2fadder	OK	35	lite	alene	
+2026-12-08 13:11	ccr-5e1ba2f4-pusvyd-210	0effd1a	lag2kanal	OK	26	lite	alene	
+2026-12-08 13:12	ccr-5e1ba2f4-pusvyd-210	0effd1a	lag2uke	OK	19	lite	alene	
+2026-12-08 13:13	ccr-5e1ba2f4-pusvyd-210	0effd1a	pubmidt	OK	97	3d	alene	
+2026-12-08 13:14	ccr-5e1ba2f4-pusvyd-210	0effd1a	pubtest	OK	68	3d	alene	
+2026-12-08 13:17	ccr-5e1ba2f4-pusvyd-210	0effd1a+	lagtest	FEIL	34	lite	alene	FEIL a week with points in the lag counts for the badge of the weeks, as a week in the old harbour club did [['0', 'l48'], 0]
+2026-12-08 13:17	ccr-5e1ba2f4-pusvyd-210	0effd1a+	lag2test	OK	21	lite	alene	
+2026-12-08 13:18	ccr-5e1ba2f4-pusvyd-210	0effd1a+	lagtest	OK	34	lite	alene	
+2026-12-08 13:20	ccr-5e1ba2f4-pusvyd-210	0effd1a+	pubtest	OK	71	3d	alene	
+2026-12-08 13:21	ccr-5e1ba2f4-pusvyd-210	0effd1a+	pubmidt	OK	100	3d	alene	
+2026-12-08 13:21	ccr-5e1ba2f4-pusvyd-210	0effd1a+	uketest	OK	8	lite	alene	
+2026-12-08 13:22	ccr-5e1ba2f4-pusvyd-210	0effd1a+	lag2fadder	OK	35	lite	alene	
+2026-12-08 13:23	ccr-5e1ba2f4-pusvyd-210	0effd1a+	lag2kanal	OK	26	lite	alene	

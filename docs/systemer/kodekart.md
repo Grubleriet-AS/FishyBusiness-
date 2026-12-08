@@ -3414,12 +3414,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2068 linjer)
+## `src/js/ui/phone/07-patch.js` (2072 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2056 `patch()`
+  - 2060 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3671,25 +3671,24 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
   - 75 `kkBar()`
   - 84 `kkChart(on)`
 
-## `src/js/ui/05i-ukas.js` (124 linjer)
+## `src/js/ui/05i-ukas.js` (112 linjer)
 
 ---------- Ukas fangst: the Sunday card (core/09n-ukas.js; docs/planer/oppdrag-2.md U1) ----------
 
 - **1** Ukas fangst: the Sunday card (core/09n-ukas.js; docs/planer/oppdrag-2.md U1)
-  - 13 `ukeLag(w)`
-  - 21 `ukeEvents(w)`
-  - 29 `ukeLines(w)`
-  - 53 `ukeDates(w)`
-  - 55 `ukeHtml(w)`
-  - 62 `ukeShow(w)`
-  - 66 `ukeBind(w)`
-  - 67 `ukeRedraw()`
-  - 72 `ukeTick()`
-  - 81 `ukeSesongCard(H)`
-- **87** the picture: the card drawn on a canvas, 1080 x 1350, shared as a file or saved
-  - 88 `ukeCanvas(w)`
-  - 110 `ukeLogo()`
-  - 114 `ukeShare(w)`
+  - 13 `ukeEvents(w)`
+  - 21 `ukeLines(w)`
+  - 41 `ukeDates(w)`
+  - 43 `ukeHtml(w)`
+  - 50 `ukeShow(w)`
+  - 54 `ukeBind(w)`
+  - 55 `ukeRedraw()`
+  - 60 `ukeTick()`
+  - 69 `ukeSesongCard(H)`
+- **75** the picture: the card drawn on a canvas, 1080 x 1350, shared as a file or saved
+  - 76 `ukeCanvas(w)`
+  - 98 `ukeLogo()`
+  - 102 `ukeShare(w)`
 
 ## `src/js/ui/05j-catchfeed.js` (56 linjer)
 
@@ -3962,7 +3961,7 @@ actions
 - **199** the panels
 - **251** the top bar, open and close
 
-## `src/js/ui/09c-pubsoc.js` (549 linjer)
+## `src/js/ui/09c-pubsoc.js` (483 linjer)
 
 ---------- the pub's social side (ui/09b-pub.js; supabase/migrations/20261009120000_pub.sql) ----------
 
@@ -3971,10 +3970,9 @@ actions
 - **63** a round on everyone in the pub (Puben 2 P5, punkt 2, steg 195; docs/planer/puben-2.md «P5»)
 - **96** «Kveldens skrøne» (Puben 2 P5, punkt 1, steg 195; 20261204140000_pub_midtpunkt.sql)
 - **155** the harbour's fiskarlag
-- **171** the club's notice board: fixed lines, never free text (F2, 20261030160000_lag_board.sql)
-- **254** the week's quiz: five questions from the bank, the same for everyone in a game week
-- **321** the live quiz on Friday evening (Puben 2 P5, punkt 3, steg 195; 20261204140000_pub_midtpunkt.sql)
-- **431** the pub's chat (Jonas 03.12.2026: «Tenker puben må ha en fysisk chat der spillere kan snakke sammen», «Fritekst nå»;
+- **201** the week's quiz: five questions from the bank, the same for everyone in a game week
+- **268** the live quiz on Friday evening (Puben 2 P5, punkt 3, steg 195; 20261204140000_pub_midtpunkt.sql)
+- **378** the pub's chat (Jonas 03.12.2026: «Tenker puben må ha en fysisk chat der spillere kan snakke sammen», «Fritekst nå»;
 
 ## `src/js/ui/09d-poker.js` (507 linjer)
 
@@ -4319,22 +4317,23 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (1355 linjer)
+## `src/js/ui/10x-lag.js` (1453 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
 - **1** Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
-- **158** the pages
-- **246** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
-- **356** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
-- **407** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
-- **467** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
-- **493** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
-- **647** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
-- **768** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
-- **912** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
-- **1032** the rest of FL4b: the lag's quotas (steg 209; core/09r-lag.js lagKvRows, supabase/migrations/20261208100000_lag2_kvote.sql;
-- **1104** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
+- **161** the pages
+- **249** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
+- **359** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
+- **410** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
+- **470** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
+- **496** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
+- **651** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
+- **772** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
+- **916** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
+- **1036** the rest of FL4b: the lag's quotas (steg 209; core/09r-lag.js lagKvRows, supabase/migrations/20261208100000_lag2_kvote.sql;
+- **1108** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
+- **1343** FL9: Stambordet, the lag's table in every pub (steg 210; docs/planer/fiskarlag-2-samlingssted.md; Jonas 08.12.2026: «et
 
 ## `src/js/ui/10l-share.js` (93 linjer)
 
