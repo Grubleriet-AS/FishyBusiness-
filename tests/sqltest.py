@@ -2685,10 +2685,11 @@ def main():
             SD['admAal1'] = sql("select public.admin_save_list('%s')" % SP['sub'], AD1, 'authenticated', expect_err=True)[0]
             AL = json.loads(sql("select public.admin_save_list('%s')::text" % hashlib.md5(('dsb' + SP['sub']).encode()).hexdigest()[:10], AD2, 'authenticated'))
             SD['admList'] = AL.get('id') == SP['sub'] and bool(AL.get('cur')) and len(AL.get('list') or []) >= 12
+            kept0 = int(sql("select count(*) from public.save_hist where player_id = '%s' and kind = 'conflict' and data = 'd0'" % SP['sub']))   # (the game save_keep_cloud kept above is d0 too)
             SD['restore'] = json.loads(sql("select public.admin_save_restore('%s', 'side', %d, 'test')::text" % (SP['sub'], SD['side']['id']), AD2, 'authenticated')).get('ok')
             SD['after'] = sql("select data || '|' || coalesce(device, '-') from public.saves where player_id = '%s'" % SP['sub'])
             SD['fix'] = sql("select kind || '|' || (data ->> 'why') from public.fixes where player_id = '%s' and done_at is null" % SP['sub'])
-            SD['kept'] = sql("select count(*) from public.save_hist where player_id = '%s' and kind = 'conflict' and data = 'd0'" % SP['sub'])
+            SD['kept'] = int(sql("select count(*) from public.save_hist where player_id = '%s' and kind = 'conflict' and data = 'd0'" % SP['sub'])) - kept0
             SD['twice'] = sql("select public.admin_save_restore('%s', 'side', %d, null)" % (SP['sub'], SD['side']['id']), AD2, 'authenticated', expect_err=True)[0]
             sql("update public.save_hist set created_at = now() - interval '31 days' where player_id = '%s' and kind = 'conflict'" % SP['sub'])
             sql("select public.save_keep('%s', 'd13', now(), 13, '{}', true)" % SP['sub'])
@@ -2705,7 +2706,7 @@ def main():
         except RuntimeError as e: SD['err'] = str(e)[:300]
         print(ok(not SD.get('err') and SD.get('keep') is True and SD.get('kinds') == 'auto:10,conflict:1' and SD.get('side', {}).get('ok') and SD.get('badKind') and SD.get('guest') and SD.get('anon')
                  and SD.get('list') and SD.get('get') == 'dl' and SD.get('other') == 'null' and SD.get('tab') and SD.get('admPl') and SD.get('admAal1') and SD.get('admList')
-                 and SD.get('restore') is True and SD.get('after') == 'dl|-' and SD.get('fix') == 'tilbake|admin' and SD.get('kept') == '1' and SD.get('twice') and SD.get('old') == '0' and SD.get('flag') == '0'),
+                 and SD.get('restore') is True and SD.get('after') == 'dl|-' and SD.get('fix') == 'tilbake|admin' and SD.get('kept') == 1 and SD.get('twice') and SD.get('old') == '0' and SD.get('flag') == '0'),
               "steg 197: the unchosen version outlives the ten for 30 days; a device's own game goes to save_side, listed with when it goes, read by no one else, written by no guest or anon; only the admin with aal2 lists and puts one back, as 'tilbake' with why 'admin', keeping what it replaced, one at a time, and never flagged as cheating", SD)
         # RANK1-c (20261116200000_rank_fs.sql, steg 134; Jonas 16.11.2026, V4 A): top_list kind 'fs', the tab Fartstid. The registered
         # players by players.fs, highest first, with the level in years as fsOf counts it; guests and the marked accounts (cheat_on) out,
