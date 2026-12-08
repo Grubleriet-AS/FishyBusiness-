@@ -4472,11 +4472,11 @@ def main():
             VR['run'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208200000_vhf_rapport.sql')).returncode if os.environ.get('SQL_VRAP') != '0' else None
             VKEY3 = '6d' * 32
             sql("update vault.decrypted_secrets set decrypted_secret = '%s' where name = 'vhf_secret'" % VKEY3)
-            WR = {k: {'sub': 'user_01VR' + k, 'role': 'authenticated'} for k in 'TPQRSNG'}
-            for k in 'TPQRSNG':
+            WR = {k: {'sub': 'user_01VR' + k, 'role': 'authenticated'} for k in 'TPQRSUNG'}
+            for k in 'TPQRSUNG':
                 sql("select public.tm_hello('{}')", WR[k], 'authenticated'); sql("select public.name_claim('Vhr_%s')" % k, WR[k], 'authenticated')
                 sql("select public.tm_consent(true, 1980)", WR[k], 'authenticated')
-            sql("update public.players set created_at = now() - interval '3 days' where id in ('user_01VRP', 'user_01VRQ', 'user_01VRR', 'user_01VRS', 'user_01VRG')")
+            sql("update public.players set created_at = now() - interval '3 days' where id in ('user_01VRP', 'user_01VRQ', 'user_01VRR', 'user_01VRS', 'user_01VRU', 'user_01VRG')")
             sql("update public.players set guest = true where id = 'user_01VRG'")
             pubid = lambda k: _hl.md5(('dsbuser_01VR' + k).encode()).hexdigest()[:10]
             T = pubid('T'); clip = b'VC1' + bytes(range(256)) * 4; c64 = _b64.b64encode(clip).decode()
@@ -4486,14 +4486,15 @@ def main():
             VR['first'] = [short(rep('P')), short(rep('P')), short(rep('P', pubid('P'))), short(rep('P', 'ffffffffff')), short(rep('Q', why=4)),
                            short(rep('Q', cq="encode(decode(repeat('78', 600001), 'hex'), 'base64')")), tk('T')]
             VR['kept'] = sql("select clip = decode('%s', 'base64') and secs = 12.5 and ch = 16 and not guest from public.vhf_reports where reporter_id = 'user_01VRP'" % c64)
-            # a guest and an account made today report: kept, but no silence; the second reporter of age: none yet
-            VR['weak'] = [short(rep('G')), short(rep('N')), short(rep('Q', c=None)), tk('T')]
+            # a guest, an account made today and one of age without sound report: kept, but no silence; the second reporter of age with
+            # sound: none yet (the kontroll of steg 210: a report without sound counted, so three accounts could silence anyone by id)
+            VR['weak'] = [short(rep('G')), short(rep('N')), short(rep('Q', c=None)), short(rep('S')), tk('T')]
             third = rep('R')
             m = third.get('m') or ''; pay, _, sg = m.rpartition('.'); f = pay.split('.')
             VR['third'] = [short(third), f[:2] == ['M1', T], 58 <= int(f[2]) - int(time.time()) <= 62 if len(f) > 2 else False, len(f) == 4 and len(f[3]) == 16,
                            _hm.compare_digest(_hm.new(VKEY3.encode(), pay.encode(), _hl.sha256).hexdigest(), sg), tk('T'),
                            sql("select round(extract(epoch from until - now()) / 3600) from public.vhf_mutes where player_id = 'user_01VRT'")]
-            VR['fourth'] = short(rep('S'))   # (silenced already: no new word)
+            VR['fourth'] = short(rep('U'))   # (silenced already: no new word)
             # the admin: the reports with the sound; a player cannot ask; «seen» takes them out of the count and lifts the silence
             ADMV = {'sub': '00000000-0000-0000-0000-0000000000a9', 'role': 'authenticated', 'aal': 'aal2'}
             sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADMV['sub'])
@@ -4523,6 +4524,8 @@ def main():
                          sql("select count(*) || '/' || sum(talk_s) from public.vhf_stats")]
             ST = json.loads(sql("select public.admin_vhf_stats(3)", ADMV, 'authenticated'))
             VR['stats'] = [len(ST), ST[0]['talk_min'], ST[0]['overs'], ST[0]['chans'], ST[0]['reports'], ST[0]['per_1000']]
+            # a guest has 5 reports an hour (the kontroll of steg 210: cheap guest accounts could fill the table with clips); one is on T
+            VR['gcap'] = [short(rep('G', pubid(k))) for k in 'PQRSU']
             VR['priv'] = [sql("select has_function_privilege('%s', 'public.vhf_report(text, int, text, real, int)', 'execute')" % r) for r in ('anon', 'authenticated')] + \
                          [sql("select has_table_privilege('authenticated', 'public.vhf_reports', 'select')"), sql("select has_table_privilege('anon', 'public.vhf_stats', 'select')")]
             VR['anon'] = sql("select public.vhf_report('%s', 0)" % T, {}, 'anon', expect_err=True)[0]
@@ -4531,15 +4534,16 @@ def main():
         except Exception as e: VR['err'] = str(e)[:400]
         print(ok(VR.get('first') == [(True, None, False), (False, 'again', None), (False, 'self', None), (False, 'nobody', None), (False, 'bad', None), (False, 'big', None), (True, None, False)] and VR.get('kept') == 't'),
               'VHF-rapporten: lagres med lydklippet; samme spiller igjen innen timen, seg selv, en som ikke finnes, en grunn som ikke er en, og et klipp over 600 000 byte avvises; én rapport demper ingen', VR.get('first'), VR.get('kept'), VR.get('err'))
-        print(ok(VR.get('weak') == [(True, None, False), (True, None, False), (True, None, False), (True, None, False)] and VR.get('third', [0])[:7] == [(True, None, True), True, True, True, True, (False, 'muted', True), '24']
+        print(ok(VR.get('weak') == [(True, None, False), (True, None, False), (True, None, False), (True, None, False), (True, None, False)] and VR.get('third', [0])[:7] == [(True, None, True), True, True, True, True, (False, 'muted', True), '24']
                  and VR.get('fourth') == (True, None, False)),
-              'VHF-terskelen: tre ulike rapportører på et døgn gir 24 timer uten å sende (billetten «muted» med until) og et signert ord til reléet; en gjest, en ny konto og to rapportører gjør det ikke', VR.get('weak'), VR.get('third'), VR.get('fourth'))
-        print(ok(VR.get('adm', [0])[:6] == ['Vhr_T', 6, 6, [6, 0, 0, 0], True, 1] and VR.get('adm', [0] * 7)[6] is True and VR.get('noadm') == [True, True, True]
+              'VHF-terskelen: tre ulike rapportører med lyd på et døgn gir 24 timer uten å sende (billetten «muted» med until) og et signert ord til reléet; en gjest, en ny konto, en rapport uten lyd og to rapportører gjør det ikke', VR.get('weak'), VR.get('third'), VR.get('fourth'))
+        print(ok(VR.get('adm', [0])[:6] == ['Vhr_T', 7, 7, [7, 0, 0, 0], True, 1] and VR.get('adm', [0] * 7)[6] is True and VR.get('noadm') == [True, True, True]
                  and VR.get('seen') == ['t', (True, None, False)] and VR.get('after') == [(True, None, False), (True, None, False)]),
               'VHF i admin: rapportene med lyden og grunnene, ikke for en spiller eller uten aal2; «sett» tar dem ut av tellingen og opphever dempingen', VR.get('adm'), VR.get('noadm'), VR.get('seen'), VR.get('after'))
-        print(ok(VR.get('gone') == ['0', '1'] and VR.get('put') == ['t', 't', 'f', 'f', '1/600'] and VR.get('stats', [0])[:5] == [3, 10.0, 40, 3, 4] and VR.get('stats', [0] * 6)[5] == 400.0
-                 and VR.get('priv') == ['f', 't', 'f', 'f'] and VR.get('anon') and VR.get('rerun') == 0 and VR.get('rerun2', [0])[1] == (True, None, False)),
-              'VHF-rapportene slettes etter 90 dager; reléets tall tas bare signert (og to ganger er én), og admin får minutter, kanaler og rapporter per 1 000 minutter; ingen tabell for spillerne; fila kan kjøres to ganger', VR.get('gone'), VR.get('put'), VR.get('stats'), VR.get('priv'), VR.get('rerun'), VR.get('rerun2'))
+        print(ok(VR.get('gone') == ['0', '1'] and VR.get('put') == ['t', 't', 'f', 'f', '1/600'] and VR.get('stats', [0])[:5] == [3, 10.0, 40, 3, 5] and VR.get('stats', [0] * 6)[5] == 500.0
+                 and VR.get('priv') == ['f', 't', 'f', 'f'] and VR.get('anon') and VR.get('rerun') == 0 and VR.get('rerun2', [0])[1] == (True, None, False)
+                 and VR.get('gcap') == [(True, None, False)] * 4 + [(False, 'many', None)]),
+              'VHF-rapportene slettes etter 90 dager; reléets tall tas bare signert (og to ganger er én), og admin får minutter, kanaler og rapporter per 1 000 minutter; ingen tabell for spillerne; en gjest har fem rapporter i timen; fila kan kjøres to ganger', VR.get('gone'), VR.get('put'), VR.get('stats'), VR.get('priv'), VR.get('rerun'), VR.get('rerun2'), VR.get('gcap'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:

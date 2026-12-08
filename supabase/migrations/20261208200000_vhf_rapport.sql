@@ -8,13 +8,13 @@
 --
 -- vhf_report(who, why, clip, secs, ch): a report from the radio (ui/10y-vhf.js). who is the public id as the relay gives it (as
 --   pub_block's), why 0-3 as the pub's (Plaging, Stygt språk, Seksuelt, Annet), clip the frames heard from that player as base64
---   (at most 600 000 bytes; the format in ui/10y-vhf.js clipOf: «VC1», then per frame the ms since the first, the length and the
+--   (at most 600 000 bytes; a guest at most 5 reports an hour, an account 20; the format in ui/10y-vhf.js clipOf: «VC1», then per frame the ms since the first, the length and the
 --   frame as VHFA made it), secs the seconds of sound in it, ch the channel. The answer {ok, why, muted, m}: why null when kept, else
 --   'guest' only for one who is not signed in, 'self', 'nobody' (no such player), 'again' (the same player reported by the same
 --   reporter within the hour), 'many' (20 in an hour), 'big', 'bad'. Guests may report (a child who hears something must be able to),
 --   but count toward no threshold.
--- The threshold: three different reporters on the same player within a day (accounts older than a day, not guests, reports the admin
---   has not seen) give 24 hours without sending on the VHF (vhf_mutes, by 'auto'; the ticket says 'muted' with until). The answer then
+-- The threshold: three different reporters on the same player within a day (accounts older than a day, not guests, reports with
+--   sound, reports the admin has not seen; one process's restart in an hour counts the channels and connections once: max, not sum) give 24 hours without sending on the VHF (vhf_mutes, by 'auto'; the ticket says 'muted' with until). The answer then
 --   has muted true and m, a short signed word for the relay («M1.<id>.<expiry>.<nonce>.<hmac>» with vhf_secret, 60 s), which the
 --   reporter's game passes on at once ('M'), so an over going on stops there and then; without it the silence holds at the next ticket.
 --   The admin can lift it (admin_vhf_seen with lift) or silence longer (admin_chat_mute, the pub's list) or close the account
@@ -80,7 +80,7 @@ begin
   if t is null then return jsonb_build_object('ok', false, 'why', 'nobody'); end if;
   if t = p then return jsonb_build_object('ok', false, 'why', 'self'); end if;
   if exists (select 1 from public.vhf_reports r where r.reporter_id = p and r.target_id = t and r.at > now() - interval '1 hour') then return jsonb_build_object('ok', false, 'why', 'again'); end if;
-  if (select count(*) from public.vhf_reports r where r.reporter_id = p and r.at > now() - interval '1 hour') >= 20 then return jsonb_build_object('ok', false, 'why', 'many'); end if;
+  if (select count(*) from public.vhf_reports r where r.reporter_id = p and r.at > now() - interval '1 hour') >= (case when g then 5 else 20 end) then return jsonb_build_object('ok', false, 'why', 'many'); end if;
   if vhf_report.clip is not null and length(vhf_report.clip) > 0 then
     if length(vhf_report.clip) > 820000 then return jsonb_build_object('ok', false, 'why', 'big'); end if;
     begin b := decode(vhf_report.clip, 'base64'); exception when others then return jsonb_build_object('ok', false, 'why', 'bad'); end;
@@ -88,9 +88,10 @@ begin
   end if;
   insert into public.vhf_reports (reporter_id, target_id, why, clip, secs, ch, guest)
     values (p, t, vhf_report.why, b, least(greatest(coalesce(vhf_report.secs, 0), 0), 61), case when vhf_report.ch between 0 and 255 then vhf_report.ch end, g);
-  -- the threshold: three different reporters within a day, accounts older than a day, not guests, reports not seen by the admin
+  -- the threshold: three different reporters within a day, accounts older than a day, not guests, reports with sound (one who heard
+  -- the player; the public ids are seen by every boat, so a report without sound counts for the admin only), not seen by the admin
   select count(distinct r.reporter_id) into n from public.vhf_reports r join public.players pl on pl.id = r.reporter_id
-   where r.target_id = t and r.at > now() - interval '1 day' and r.seen_at is null and not r.guest and pl.created_at < now() - interval '1 day';
+   where r.target_id = t and r.at > now() - interval '1 day' and r.seen_at is null and not r.guest and coalesce(length(r.clip), 0) > 0 and pl.created_at < now() - interval '1 day';
   if n >= 3 and not exists (select 1 from public.vhf_mutes m where m.player_id = t and m.until > now()) then
     until_ := now() + interval '24 hours';
     insert into public.vhf_mutes (player_id, until, reason) values (t, until_, 'auto: ' || n || ' rapporter på et døgn')
@@ -209,7 +210,7 @@ begin
            'per_1000', case when coalesce(s.talk, 0) >= 60 then round(coalesce(r.n, 0) * 1000.0 / (s.talk::numeric / 60.0), 1) end) order by g.day desc)
     from (select generate_series(date_trunc('day', now()) - make_interval(days => d - 1), date_trunc('day', now()), interval '1 day')::date as day) g
     left join (select date_trunc('day', h.hour)::date as day, sum(h.talk) as talk, sum(h.overs) as overs, max(h.chans) as chans, max(h.peak) as peak
-                 from (select hour, sum(talk_s) as talk, sum(overs) as overs, sum(chans) as chans, sum(peak) as peak from vhf_stats group by hour) h group by 1) s on s.day = g.day
+                 from (select hour, sum(talk_s) as talk, sum(overs) as overs, max(chans) as chans, max(peak) as peak from vhf_stats group by hour) h group by 1) s on s.day = g.day
     left join (select date_trunc('day', at)::date as day, count(*) as n from vhf_reports group by 1) r on r.day = g.day), '[]'::jsonb);
 end $$;
 

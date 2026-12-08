@@ -358,6 +358,8 @@ async def main():
                   tag + ': etter sendingen står navnet med Demp, Blokker og Rapporter (minst 48 px) over PTT; telefonen holder bare det som er hørt fra den spilleren (ikke det jeg selv sa)', {'line': ln, 'heard': hd})
             # report: two taps on the line (report, a reason); the clip is exactly the frames heard; muted for me; the relay's word goes on
             await pg.click('#vhfLine [data-v=rep]'); await pg.wait_for_timeout(200)
+            # (the kontroll of steg 210: the reasons went away 8 s after the over; they stay till one is chosen)
+            if tag == '800x1280': await pg.wait_for_timeout(8500)
             lr = await pg.evaluate(LN); await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-rapport.png' % tag)); L7 = await layout(pg, tag)
             n0 = len(await pg.evaluate("__ws[0].sent")); await pg.click('#vhfLine [data-v=why][data-i="1"]'); await pg.wait_for_timeout(700)
             rp = W['reports'][-1] if W['reports'] else {}; raw = base64.b64decode(rp.get('clip') or ''); fr = []; o = 3
@@ -366,10 +368,10 @@ async def main():
             want = [adpcm_frame(9, 0, 1)] + [adpcm_frame(9, i) for i in range(1, 6)] + [adpcm_frame(9, 6, 2)]
             Mw = [m for m in (await pg.evaluate("__ws[0].sent"))[n0:] if isinstance(m, list) and m[0] == 0x4d]
             st = await pg.evaluate("({muted:VHFR.state.muted, save:(S.vhfMute || []).map(m => m.id), heard:VHFR.state.heard.map(h => [h.id, h.frames]), line:document.getElementById('vhfLine').textContent})")
-            check([b[0] for b in lr['bs']] == ['why'] * 4 + ['rep'] and 'why' in lr['cls'] and all(b[1] >= 48 and b[2] >= 48 for b in lr['bs']) and len(W['reports']) == 1
+            check(not lr['hid'] and lr['txt'].startswith('Rapporter Ola for:') and [b[0] for b in lr['bs']] == ['why'] * 4 + ['rep'] and 'why' in lr['cls'] and all(b[1] >= 48 and b[2] >= 48 for b in lr['bs']) and len(W['reports']) == 1
                   and rp.get('who') == 'aaaaaaaaaa' and rp.get('why') == 1 and rp.get('ch') == 16 and abs(rp.get('secs', 0) - 0.4) < 0.05 and raw[:3] == b'VC1' and fr == want
                   and len(Mw) == 1 and bytes(Mw[0][1:]).decode().startswith('M1.aaaaaaaaaa.') and st['muted'] == ['aaaaaaaaaa'] and st['save'] == ['aaaaaaaaaa'] and st['heard'] == [['aaaaaaaaaa', 0]] and 'Rapporten er sendt' in st['line'],
-                  tag + ': Rapporter er to trykk på linja (fire grunner, minst 48 px); rapporten har nøyaktig rammene som ble hørt, demper spilleren for meg, og ordet fra databasen går til reléet (M)',
+                  tag + ': Rapporter er to trykk på linja (fire grunner, minst 48 px, som står til en er valgt); rapporten har nøyaktig rammene som ble hørt, demper spilleren for meg, og ordet fra databasen går til reléet (M)',
                   {'reasons': lr['bs'], 'report': {k: v for k, v in rp.items() if k != 'clip'}, 'frames': len(fr), 'same': fr == want, 'M': len(Mw), 'st': st})
             # muted: not played, not kept, not shown
             p0 = await pg.evaluate("({p:VHFA.stats().played, d:VHFR.state.dropped})"); await over_from('aaaaaaaaaa', 10, 3)

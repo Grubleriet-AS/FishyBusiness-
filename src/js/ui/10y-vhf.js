@@ -166,11 +166,12 @@ const VHFR = (() => {
   // the frames heard, as they came, per sender: the last five who talked, the last 60 s of sound each, 30 minutes at most
   function keepHeard(id, fr){
     const now = Date.now(); let h = R.heard.find(x => x.id === id);
-    if (!h){ h = {id, n:null, at:now, fr:[], ms:0}; R.heard.unshift(h); if (R.heard.length > HEARD_N) R.heard.length = HEARD_N; }
+    if (!h){ h = {id, n:null, at:now, fr:[], ms:0, ch:R.ch}; R.heard.unshift(h); if (R.heard.length > HEARD_N) R.heard.length = HEARD_N; }
     else if (R.heard[0] !== h){ R.heard.splice(R.heard.indexOf(h), 1); R.heard.unshift(h); }
-    h.at = now; const n = who(id, true); if (n) h.n = n;
+    h.at = now; h.ch = R.ch; const n = who(id, true); if (n) h.n = n;
     const end = (fr[4] & 2) !== 0; h.fr.push({t:now, b:fr.slice(), end}); if (!end) h.ms += FR_MS;
-    while (h.ms > CLIP_MS && h.fr.length){ const f = h.fr.shift(); if (!f.end) h.ms -= FR_MS; }
+    // (the last 60 s of sound, and nothing older than 30 minutes even from one who talks often)
+    while (h.fr.length && (h.ms > CLIP_MS || now - h.fr[0].t > HEARD_MS)){ const f = h.fr.shift(); if (!f.end) h.ms -= FR_MS; }
   }
   // the clip as it goes in a report: «VC1», then per frame the ms since the first (u32 LE), the length (u16 LE) and the frame as
   // VHFA made it (codec, number, flags, over, sound); the admin page (src/admin, «VHF») plays it. Base64 for the database.
@@ -188,7 +189,7 @@ const VHFR = (() => {
     const h = R.heard.find(x => x.id === id), c = clipOf(h), n = nameOf(id);
     R.act = null; R.repBusy = true; render();
     try {
-      const r = await cloudRpc('vhf_report', {who:id, why, clip:c ? c.b64 : null, secs:c ? c.secs : 0, ch:R.ch});
+      const r = await cloudRpc('vhf_report', {who:id, why, clip:c ? c.b64 : null, secs:c ? c.secs : 0, ch:h ? h.ch : R.ch});   // (the channel it was heard on)
       if (r && r.ok){
         if (h){ h.fr = []; h.ms = 0; }   // (sent: not held any more)
         mute(id, true);
@@ -208,7 +209,7 @@ const VHFR = (() => {
     else if (v === 'unmute') mute(id, false);
     else if (v === 'block') block(id, true);
     else if (v === 'unblock') block(id, false);
-    else if (v === 'rep') R.act = R.act && R.act.id === id ? null : {id};
+    else if (v === 'rep') R.act = R.act && R.act.id === id ? null : {id, at:performance.now()};
     else if (v === 'why') report(id, Math.max(0, Math.min(3, +i || 0)));
     else return false;
     render(); return true;
@@ -335,7 +336,9 @@ const VHFR = (() => {
     ptt.hidden = !pOn; ptt.classList.toggle('tx', R.tx); ptt.classList.toggle('dim', !live || !R.send);
     // (the line is hidden while the panel is open: the panel says it itself). The one who talks, and eight seconds after, with mute,
     // block and report beside the name (V4); a message or «Sending» in its place
-    const cur = !msg && !R.tx ? (R.rx ? R.rx.id : R.last && now - R.last.at < LAST_MS && !gone(R.last.id) ? R.last.id : null) : null;
+    // (the reasons, once opened, stay till one is chosen or ✕, a minute at most: the kontroll of steg 210 found them gone after 8 s)
+    if (R.act && now - R.act.at > 60000) R.act = null;
+    const cur = !msg && !R.tx ? (R.rx ? R.rx.id : R.last && (now - R.last.at < LAST_MS || R.act && R.act.id === R.last.id) && !gone(R.last.id) ? R.last.id : null) : null;
     const txt = msg || (R.tx ? L('Sender på ', 'Sending on ') + chName(R.ch) : null);
     line.hidden = !pOn || !(txt || cur) || R.open;
     const lh = txt ? '<span class="vhf-who">' + esc(txt) + '</span>' : cur ? '<span class="vhf-who">' + (R.act && R.act.id === cur ? esc(L('Rapporter ' + nameOf(cur) + ' for:', 'Report ' + nameOf(cur) + ' for:')) : esc(who(cur))) + '</span>' + acts(cur, true) : '';
@@ -371,7 +374,7 @@ const VHFR = (() => {
         const ids = new Set(R.heard.map(x => x.id)), off = mutes().filter(m => !ids.has(m.id)).map(m => [m.id, m.n, 'unmute', L('Dempet · opphev', 'Muted · undo')])
           .concat(R.blockList.filter(b => !ids.has(b.who)).map(b => [b.who, b.user, 'unblock', L('Blokkert · opphev', 'Blocked · undo')]));
         if (off.length) h.push('<details class="vhf-off"><summary>' + L('Dempet og blokkert', 'Muted and blocked') + ' (' + off.length + ')</summary><ul class="vhf-heard">' + off.slice(0, 40).map(o =>
-          '<li><div class="vhf-hn"><b>' + esc(o[1] || L('En båt', 'A boat')) + '</b></div><div class="vhf-acts"><button type="button" class="vhf-a on" data-v="' + o[2] + '" data-id="' + o[0] + '">' + o[3] + '</button></div></li>').join('') + '</ul></details>');
+          '<li><div class="vhf-hn"><b>' + esc(o[1] || L('En båt', 'A boat')) + '</b></div><div class="vhf-acts"><button type="button" class="vhf-a on" data-v="' + o[2] + '" data-id="' + esc(o[0]) + '">' + o[3] + '</button></div></li>').join('') + '</ul></details>');
       } else h.push('<p class="vhf-note">' + L('Snakk med andre båter på VHF-en. Slå på, og hold PTT-knappen mens du snakker.', 'Talk with other boats on the VHF. Turn it on, and hold the PTT button while you talk.') + '</p>');
     }
     const html = h.join('');
