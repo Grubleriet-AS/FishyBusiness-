@@ -895,7 +895,7 @@ Poengene legges i `lag2_help_gp` (ny kropp, samme signatur), så `lag2_uke_count
 
 ## VHF-tale: talereléet og billetten (V2, steg 208, 08.12.2026)
 
-Planen: `docs/planer/vhf-tale.md` (V2, «Bygd i V2»). Ingenting synes for spillerne før radioen i spillet (V3, steg 209).
+Planen: `docs/planer/vhf-tale.md` (V2, «Bygd i V2»). Ingenting synes for spillerne før radioen i spillet (V3, steg 209, under) slippes.
 
 - **Billetten** (`vhf_ticket()`, `supabase/migrations/20261208090000_vhf_ticket.sql`, ved siden av `rt_ticket`, som ikke er endret): `{t, send, why, until, lag}`, der `t` er «V1.id.send.lag.utløp.nonce.hmac», signert med en egen hemmelighet (Vault `vhf_secret`; uten den `vhf off`). Sende får den som ikke er gjest, ikke utestengt (`banned`), ikke dempet (`chat_mutes`), har fødselsår og er minst 13 (samme regel som `tm_consent`: født i året for 13 år siden eller før), og har et spillernavn. Alle andre får en billett som bare lytter, og grunnen (`guest`, `banned`, `muted` med `until`, `age`, `name`), så V3 kan si hva som mangler og spørre om fødselsåret bare når det ikke er kjent. Lagets id står i billetten, så reléet slipper inn på lagkanalen uten å spørre databasen. Spillerens egen blokkering (`chat_blocks`) er ikke i billetten: den er V4 (spillet hopper over rammene fra en blokkert id; id-en står foran hver ramme).
 - **Reléet** (`tools/server/vhf/server.mjs`, `dsb-vhf`, 127.0.0.1:8788 bak `/vhf` i Caddy på detstorebla.no og testadressen): kanalene 16, 06, 72, 77 og 255 (lagets). Klienten melder posisjonen én gang i sekundet (`P`) og kanalen (`C`), og sender VHFA-rammene uendret (`V`); reléet legger avsenderens offentlige id og avstanden (0–255) foran. Offentlig kanal: klart til 20 nm (avstand 0–0,4), skurrende 20–30 nm (0,4–1), ingenting etter 30 nm; ruter på 60 km og de åtte rundt. Lagkanalen: alle medlemmer som har valgt den, uansett hvor, avstand høyst 0,4.
@@ -908,6 +908,14 @@ Planen: `docs/planer/vhf-tale.md` (V2, «Bygd i V2»). Ingenting synes for spill
 - **Målt** (`tests/lasttest_vhf.mjs`, 08.12.2026, i skyøkta, 4 kjerner Xeon 2,1 GHz): 2 000 lyttere, 50 sendinger samtidig uten pause, 10 % uten Opus (alle senderne sender begge): reléet 37 % av én kjerne i snitt (p95 43 %), 131 MB, 32 600 rammer og 30,5 Mbit/s ut, forsinkelse gjennom reléet p50 5 ms, p99 18 ms, ingen tapte rammer.
 - **Den uavhengige kontrollen** (08.12.2026) fant at kodekvalget ble låst når sendingen startet (ADPCM bedt om midt i en sending gikk også til Opus-lytterne, og en Opus-koder som sviktet ga stillhet), at en billett uten sendetillatelse ikke stoppet sendingen som pågikk, og at én sender kunne holde kanalen ved å starte en ny sending straks etter kuttet. Alt rettet og med egne sjekker. Også rettet: lytterne får slutten når senderen kobler fra, blir stille eller bytter kanal, og et lagbytte stopper bare en sending på lagkanalen. Ikke rettet, men lagt fram for Jonas: fødselsåret lagres bare med samtykke til målingen (`tm_consent`), se `docs/spill-dette/208.md`. Blokkeringen (`chat_blocks`) gjelder ikke på VHF ennå: det er V4.
 - **Testene:** `vhftest` (12 sjekker mot reléet lokalt, sett røde med feil lagt inn i reléet, og de tre som kom etter kontrollen røde mot reléet før rettingen), `sqltest` «VHF-billetten» (to sjekker, røde uten migreringen, `SQL_VHF=0`), `rt-roll-test.sh` (VHF-reléet gjennom samme skript, rødt med det gamle skriptet).
+
+## VHF-tale: radioen i spillet (V3, steg 209, 08.12.2026)
+
+Planen og detaljene: `docs/planer/vhf-tale.md` («Bygd i V3»). Fila er `ui/10y-vhf.js` (`VHFR`); bare med `#vhf` i adressen (`vhfOn()`) til V4 og V0 er ferdige.
+
+- **Av som standard, per enhet** (`localStorage['kystfiske_vhf']`). Forbindelsen til reléet åpnes bare når talen er på, spilleren er logget inn, siden har spillet og er synlig, og båten hun følger har VHF (`S.equip.vhf`); ellers lukkes den. Posisjonen (`P`) én gang i sekundet, kanalen (`C`), ny billett (`T`) på `renew`.
+- **Fødselsåret:** `vhf_birth_year(y)` (`20261208160000_vhf_alder.sql`) lagrer `players.talk_birth_year` uten samtykke til målingen (Jonas 08.12.2026, «Eget fødselsår»), bare fra 13 år og bare første gang; `vhf_ticket()` er erstattet med samme argumenter og leser samtykkets år eller talens. `tm_consent` er urørt. Personvernerklæringen (V0, Jonas) må si at året brukes til aldersgrensen på talen.
+- **Hvem som snakker:** spillernavnet og båtnavnet fra `PEERS` (`pos_world`), aldri haill.
 
 ## Spillets Content-Security-Policy (L1e, 11.11.2026)
 

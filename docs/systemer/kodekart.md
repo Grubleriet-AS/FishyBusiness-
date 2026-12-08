@@ -3410,12 +3410,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2072 linjer)
+## `src/js/ui/phone/07-patch.js` (2077 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2060 `patch()`
+  - 2065 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3836,22 +3836,22 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 308 `tipPlace(txt, T0, o)`
   - 333 `tipToast()`
 
-## `src/js/ui/07c-handbook.js` (296 linjer)
+## `src/js/ui/07c-handbook.js` (301 linjer)
 
 Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
 
 - **1** Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
   - 10 `hbState()`
-  - 223 `hbPick()`
-  - 231 `hbEv(id, how)`
-  - 232 `hbDone(id)`
-  - 233 `hbSkip(ch, id)`
-  - 235 `hbReady()`
-- **237** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
-  - 246 `appShown(id)`
-  - 253 `appUnlock(id)`
-  - 255 `appSeen(id)`
-  - 256 `hbUpdate()`
+  - 228 `hbPick()`
+  - 236 `hbEv(id, how)`
+  - 237 `hbDone(id)`
+  - 238 `hbSkip(ch, id)`
+  - 240 `hbReady()`
+- **242** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
+  - 251 `appShown(id)`
+  - 258 `appUnlock(id)`
+  - 260 `appSeen(id)`
+  - 261 `hbUpdate()`
 
 ## `src/js/ui/10g-wardrobe.js` (205 linjer)
 
@@ -4346,7 +4346,7 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 - **883** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
 - **1003** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
 
-## `src/js/ui/10y-vhf-audio.js` (280 linjer)
+## `src/js/ui/10y-vhf-audio.js` (283 linjer)
 
 VHF TALK, THE SOUND (steg 207, VHF1; docs/planer/vhf-tale.md V1)
 
@@ -4354,9 +4354,21 @@ VHF TALK, THE SOUND (steg 207, VHF1; docs/planer/vhf-tale.md V1)
 - **51** IMA ADPCM (plain JS; the fallback every browser can play)
 - **81** the frames
 - **94** the encoder: Opus where the browser has it both ways, else ADPCM; one per over, so an over still being flushed when the
-- **113** the microphone: band-limited to the VHF's band, down to 8 kHz, cut in frames of 60 ms while the button is held
-- **179** what is heard: the VHF's sound, built once in a context (also an OfflineAudioContext, for the tests)
-- **252** the test panel (#vhf only; the players get the radio in V3)
+- **115** the microphone: band-limited to the VHF's band, down to 8 kHz, cut in frames of 60 ms while the button is held
+- **181** what is heard: the VHF's sound, built once in a context (also an OfflineAudioContext, for the tests)
+- **254** the test panel (#vhfekko only; the players have the radio, ui/10y-vhf.js)
+
+## `src/js/ui/10y-vhf.js` (268 linjer)
+
+VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
+
+- **1** VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
+  - 28 `vhfOn()`
+- **54** the connection
+- **127** the button
+- **142** why one cannot talk, and the birth year
+- **167** what is seen
+- **249** once a second: open or close, the position, the channel
 
 ## `src/js/ui/10l-share.js` (93 linjer)
 
@@ -5152,7 +5164,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 227 `handKit(t)`
   - 252 `buildSkiff()`
 
-## `src/js/view3d/13-instruments.js` (839 linjer)
+## `src/js/view3d/13-instruments.js` (845 linjer)
 
 ---------- the skiff's live instruments ----------
 
@@ -5161,53 +5173,54 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 14 `paintPlotter()`
   - 66 `dial(g, cx, cy, r, v0, v1, v, a0, a1, ticks, labels, title, redFr…)`
   - 77 `paintGauges(dt)`
-  - 93 `paintVhf()`
-  - 105 `placeQ(t)`
-  - 108 `drawNames(t, M, VP, liv, nm, port, other, sty)`
-  - 129 `buyAt()`
-  - 134 `buyShow(nm)`
-  - 143 `markCanvas(cv, txt, light)`
-  - 149 `markTex(t, liv)`
-  - 157 `imgOf(src)`
-  - 158 `curLogo()`
-  - 159 `logoTexOf(L, img)`
-  - 167 `logoQ(t)`
-  - 168 `drawLogo(t, M, VP, L, img)`
-  - 173 `imgCors(src)`
-  - 177 `markQ(t)`
-  - 178 `drawMark(t, M, VP, liv)`
-  - 182 `callQ(t)`
-  - 183 `drawCall(t, M, VP, liv)`
-  - 197 `nameCanvas(cv, nm, ink, rv, font)`
-  - 225 `nameTex(nm, ink, aspect, mark, font)`
-  - 236 `revealTex(nm, ink, aspect, rv, font)`
-  - 244 `drawNPCNames(kit, VP)`
-  - 256 `paintHand()`
-  - 265 `limbM(A, B, r)`
-  - 274 `figLive(BMrel, fg)`
-  - 286 `armTo(BMrel, W, Sw, Hw, sd, sp)`
-  - 304 `skSpot(k)`
-  - 314 `skGrid()`
-  - 327 `skPath(A, Bp)`
-  - 345 `skPathAt(Pt, s)`
-  - 351 `skWalkStep(want)`
-  - 361 `skWalkDraw(BMrel)`
-  - 371 `gunTop(z, side)`
-  - 378 `drawSkiff(BMrel, VP, dt, showSkipper, showCrew)`
-  - 613 `drawSkiffGlass(BMrel, VP)`
-  - 623 `jigRail(t, G)`
-  - 656 `drawJigRail(BMrel, VP, t, G, dt)`
-  - 691 `drawGlass(m, BMrel, VP)`
-  - 710 `drawDrops(m, BMrel, VP, t)`
-  - 721 `buildBoat()`
-  - 747 `buildFlag()`
-  - 759 `flagTex()`
-  - 772 `mastTop(G)`
-  - 777 `clothInto(a, ph, appW)`
-  - 789 `clothStep(C, t, appW)`
-  - 790 `updateFlag(t, appW)`
-  - 803 `peerFlagTex(n)`
-  - 815 `drawPeerFlags(kit, VP, t, H)`
+  - 96 `paintVhfOn(cv)`
+  - 107 `paintVhf()`
+  - 111 `placeQ(t)`
+  - 114 `drawNames(t, M, VP, liv, nm, port, other, sty)`
+  - 135 `buyAt()`
+  - 140 `buyShow(nm)`
+  - 149 `markCanvas(cv, txt, light)`
+  - 155 `markTex(t, liv)`
+  - 163 `imgOf(src)`
+  - 164 `curLogo()`
+  - 165 `logoTexOf(L, img)`
+  - 173 `logoQ(t)`
+  - 174 `drawLogo(t, M, VP, L, img)`
+  - 179 `imgCors(src)`
+  - 183 `markQ(t)`
+  - 184 `drawMark(t, M, VP, liv)`
+  - 188 `callQ(t)`
+  - 189 `drawCall(t, M, VP, liv)`
+  - 203 `nameCanvas(cv, nm, ink, rv, font)`
+  - 231 `nameTex(nm, ink, aspect, mark, font)`
+  - 242 `revealTex(nm, ink, aspect, rv, font)`
+  - 250 `drawNPCNames(kit, VP)`
+  - 262 `paintHand()`
+  - 271 `limbM(A, B, r)`
+  - 280 `figLive(BMrel, fg)`
+  - 292 `armTo(BMrel, W, Sw, Hw, sd, sp)`
+  - 310 `skSpot(k)`
+  - 320 `skGrid()`
+  - 333 `skPath(A, Bp)`
+  - 351 `skPathAt(Pt, s)`
+  - 357 `skWalkStep(want)`
+  - 367 `skWalkDraw(BMrel)`
+  - 377 `gunTop(z, side)`
+  - 384 `drawSkiff(BMrel, VP, dt, showSkipper, showCrew)`
+  - 619 `drawSkiffGlass(BMrel, VP)`
+  - 629 `jigRail(t, G)`
+  - 662 `drawJigRail(BMrel, VP, t, G, dt)`
+  - 697 `drawGlass(m, BMrel, VP)`
+  - 716 `drawDrops(m, BMrel, VP, t)`
+  - 727 `buildBoat()`
+  - 753 `buildFlag()`
+  - 765 `flagTex()`
+  - 778 `mastTop(G)`
+  - 783 `clothInto(a, ph, appW)`
+  - 795 `clothStep(C, t, appW)`
+  - 796 `updateFlag(t, appW)`
+  - 809 `peerFlagTex(n)`
+  - 821 `drawPeerFlags(kit, VP, t, H)`
 
 ## `src/js/view3d/14-sea.js` (739 linjer)
 
