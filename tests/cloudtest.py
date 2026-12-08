@@ -124,10 +124,11 @@ async def main():
         puts3 = [c[1] for c in calls[n0:] if c[0] == 'save_put2']
         check(not c2['open'] and c2['told'] and puts3 and puts3[-1]['force'] is True and await pg.evaluate("!CLOUD.forceNext"), 'the account moved on with a game that has come less far: no choice, the game here goes on and is put up forced (the account keeps the other in its history), and the player is told', {'c2': c2, 'puts': [(q['base'], q['force']) for q in puts3]})
         # the earlier saves in Settings
+        replies['save_list2'] = 404   # (a database before steg 197: the list as before, from save_hist_list; the ids carry where they come from)
         replies['save_hist_list'] = [{'id': 7, 'saved_at': '2030-01-01T10:00:00+00:00', 'game_t': 99999, 'summary': {'day': 40, 'cash': 512000, 'boat': 'Havørn', 'type': 'sjark', 'fleet': 2}}]
         await pg.evaluate("(() => { (PHONE.open('innst'), PHONE.dact('innst', 'sub', {s:'konto'}), PHONE.render()); document.querySelector('#phone [data-pa=cloudHist]').click(); })()")
-        await pg.wait_for_selector('#phone [data-pa=cloudRestore][data-id="7"]', timeout=10000)
-        h = await pg.evaluate("""(() => { const r = document.querySelector('#phone [data-pa=cloudRestore][data-id="7"]').closest('.hrow'); const q = r.getBoundingClientRect(), p = document.getElementById('phone').getBoundingClientRect(); return {text:r.innerText, fits:q.right <= p.right + 1}; })()""")
+        await pg.wait_for_selector('#phone [data-pa=cloudRestore][data-id="hist:7"]', timeout=10000)
+        h = await pg.evaluate("""(() => { const r = document.querySelector('#phone [data-pa=cloudRestore][data-id="hist:7"]').closest('.hrow'); const q = r.getBoundingClientRect(), p = document.getElementById('phone').getBoundingClientRect(); return {text:r.innerText, fits:q.right <= p.right + 1}; })()""")
         check('Dag 40' in h['text'] and 'Havørn' in h['text'] and h['fits'], "«Tidligere lagringer» in Settings lists the account's earlier saves, each with «Hent»", h)
         await pg.evaluate("PHONE.show(false)")
         # the shared world V3: my boat goes up, the other players' boats near by come down and show on the AIS (05.10.2026)
@@ -297,9 +298,15 @@ async def main():
         replies['save_put2'] = {'ok': False, 'cloud': {'saved_at': '2026-01-02T10:00:00Z', 'game_t': 2}}
         n0 = len(calls); await pg.reload()
         replies['save_put2'] = {'ok': True, 'saved_at': '2031-01-01T10:09:00+00:00'}
+        # (steg 197, Magnus 06.12.2026: both played since they were last in step, so the player picks, guided; before, the last save went
+        # on by itself. The game here has come further, so it is marked and picked without being asked twice)
+        await pg.wait_for_selector('#cloudGate #cgHere', timeout=120000)
+        g = await pg.evaluate("({asked:!!document.getElementById('cgCloud'), text:document.getElementById('cloudGate').innerText})")
+        await pg.click('#cgHere')
+        try: await pg.click('#cgSure', timeout=3000)   # (asked once more only when the account's game is clearly further along)
+        except Exception: pass
         await pg.wait_for_function("typeof SIMREADY !== 'undefined' && SIMREADY && !document.getElementById('cloudGate')", timeout=120000)
-        g = await pg.evaluate("({asked:!!document.getElementById('cgHere')})")
-        check(not g['asked'], 'played here while the account moved on elsewhere with less: the game here starts without a choice', g)
+        check(g['asked'] and '77 000' in g['text'].replace('\u00a0', ' ') and '33 000' in g['text'].replace('\u00a0', ' '), 'played here while the account moved on elsewhere: the player picks, seeing both', g)
         r4 = await pg.evaluate("async () => { S.lastReal = Date.now(); save(); CLOUD.lastSave = 0; await cloudSaveSoon(); return {company:S.company}; }")
         puts4 = [c[1] for c in calls[n0:] if c[0] == 'save_put2']
         check(r4['company'] == 'Her AS' and puts4 and puts4[0]['force'] is True, 'the game furthest along starts and is put up forced', {'company': r4['company'], 'puts': [(q['base'], q['force']) for q in puts4]})
