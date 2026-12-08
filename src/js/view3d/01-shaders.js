@@ -398,7 +398,7 @@
     // A dry transom (tv) leaves a hollow behind it that the water closes from both sides: a dark channel down the middle between the
     // white of the transom's corners and the screws, which closes into a white rooster tail some 3 beams aft (lc)
     'if(a<st+0.5&&a>st-6.0-tv*hb*5.0){float back=st+0.5-a;float lc=tv*hb*(3.0+0.1*v);float ch=tv*(1.0-smoothstep(lc*0.7,lc,back))*(1.0-smoothstep(hb*0.25,hb*0.6,q));' +
-    'float rst=tv*exp(-hfSq((back-lc)/(0.8+0.3*hb)))*(1.0-smoothstep(hb*0.3,hb*0.9,q));float wb=(hullWh(st,H)+0.15+0.3+0.1*v*(1.0-0.6*pf)+pl*(1.0-0.8*pf)*(0.4+0.08*v))*(1.0+0.03*back)*(0.85+0.3*ns(Pb*0.45+vec2(4.0,9.0)));float band=1.0-smoothstep(wb*0.75,wb*1.1,q);float core=1.0-smoothstep(wb*0.2,wb*0.5,q);iw=max(iw,max((mix(0.45,0.7,max(tv,pl))*band+0.3*core)*(1.0-0.85*ch),rst)*clump*smoothstep(1.0,3.0,v)*(0.85+0.15*smoothstep(0.6,1.0,Fr)));}' +
+    'float rst=max(tv*exp(-hfSq((back-lc)/(0.8+0.3*hb)))*(1.0-smoothstep(hb*0.3,hb*0.9,q)),tv*smoothstep(lc*0.6,lc,back)*(1.0-smoothstep(hb*0.1,hb*0.3,q)));float wb=(hullWh(st,H)+0.15+0.3+0.1*v*(1.0-0.6*pf)+pl*(1.0-0.8*pf)*(0.4+0.08*v))*(1.0+0.03*back)*(0.85+0.3*ns(Pb*0.45+vec2(4.0,9.0)));float band=1.0-smoothstep(wb*0.75,wb*1.1,q);float core=1.0-smoothstep(wb*0.2,wb*0.5,q);iw=max(iw,max((mix(0.45,0.7,max(tv,pl))*(1.0-0.6*pf)*band+mix(0.3,0.55,tv)*core)*(1.0-0.85*ch),rst)*clump*smoothstep(1.0,3.0,v)*(0.5+0.5*smoothstep(0.25,0.9,Fr)));}' +
     'return iw;}' +
     // 5.20x (13.11.2026, Jonas: «Mer baugskum i fart»): the sea stands in the world and she crosses it at the game's rate, six times her
     // speed through the water, with a bow wave reckoned for that speed alone (and all but none on the plane). The foam at the bow as the
@@ -442,9 +442,12 @@
     'if(uWk3.w>0.5){' +
     'iw=hullFoam(Mg,Pb,uFB,uFH,uHull,uFSp.xyz);iw=max(iw,bowFoam(Mg,Pb,uFB,uFH,uHull,uFSp.xyz,uBowG));' +
     // the stern wave breaking along the Kelvin arms and the bow wave, as the sea shader breaks them (uWk0 is given in the map's metres)
-    'float wh=wakeH(Mg,1.0);if(wh>0.0){vec2 rr=Mg-uWk0.xy;float s=-dot(rr,uWk0.zw);float br=ns(Pb*1.4+vec2(uTime*1.3,0.0))*0.5+0.5;float lam=6.2832/uWk1.x;' +
-    'float arm=uWk3.y*smoothstep(0.45,0.9,wh/max(uWk1.y,0.02))*(1.0-smoothstep(0.0,lam,s))*step(0.0,s)*br;' +
-    'float bow=uWk3.x*smoothstep(0.35,0.85,wh/max(uWk2.y,0.02))*step(-uWk2.x-0.5,s)*step(s,0.2)*br;iw=max(iw,max(arm,bow)*0.9);}' +
+    'vec4 SQa;vec4 Ga;wakeTrack(Mg,SQa,Ga);float wh=wakeHq(SQa,1.0);if(wh>0.0){vec2 rr=Mg-uWk0.xy;float s=-dot(rr,uWk0.zw);float br=ns(Pb*1.4+vec2(uTime*1.3,0.0))*0.5+0.5;float lam=6.2832/uWk1.x;' +
+    'float bow=uWk3.x*smoothstep(0.35,0.85,wh/max(uWk2.y,0.02))*step(-uWk2.x-0.5,s)*step(s,0.2)*br;iw=max(iw,bow*0.9);}' +
+    'float sa=SQa.x;float ta=min(0.3536,tan(0.2/max(uWk2.w,0.2)));float La=max(uWk2.x,1.0);float lamA=6.2832/uWk1.x;' +
+    'float pfa=uFSp.z*smoothstep(0.6,1.2,uFSp.y);float ka=max(uWk3.y*smoothstep(2.0,5.5,uFSp.x),0.9*pfa);float rA=min(lamA*(3.0+5.0*ka)+6.0*La,uWk1.w);float wa=0.5+0.035*max(sa,0.0)+0.25*uWk2.z;' +
+    'float cla=exp(-pow((SQa.y-max(sa,0.0)*ta-uWk2.z*(0.6+1.4*pfa))/(wa*(1.0+0.6*pfa)),2.0));' +
+    'iw=max(iw,(0.88+0.1*pfa)*ka*cla*smoothstep(0.0,0.6*La,sa)*(1.0-smoothstep(0.3*rA,rA,sa))*(0.5+0.5*ns(Pb*0.9+vec2(uTime*0.7,3.0)))*(0.6+0.4*ns(Pb*2.3+vec2(5.0,8.0))));' +
     '}' +
     // --- where a slam and the spray land (F3b): four patches, fixed names ---
     'iw=max(iw,max(max(splF(Mg,Pb,uSp0),splF(Mg,Pb,uSp1)),max(splF(Mg,Pb,uSp2),splF(Mg,Pb,uSp3))));' +
@@ -551,7 +554,7 @@
     // pixel (wkPx, in wakeHq: the divergent crests are down to a third of the transverse ones' length), and the slope the light sees is
     // softly capped at 0.25 (0.1 stays 0.093, 0.4 becomes 0.21), where the sky in it turned every crest white; the height, and what the boat rides on, is the same)
     // (no branch for it in wakeHq, inlined three times here: one more level of nesting is what Direct3D's compiler overflowed on, 04.12.2026)
-    'float wh=0.0;\n#ifndef FAR\nif(uFlat<0.5&&uWk3.w>0.5){wkPx=px;vec4 SQ;vec4 G;wakeTrack(P,SQ,G);wh=wakeHq(SQ,1.0);vec2 rx=P+vec2(0.2,0.0)-uWk0.xy;vec2 rz=P+vec2(0.0,0.2)-uWk0.xy;float wx=wakeHq(vec4(SQ.x+0.2*G.x,abs(SQ.y+0.2*G.z),-dot(rx,uWk0.zw),abs(rx.x*uWk0.w-rx.y*uWk0.z)),1.0);float wz=wakeHq(vec4(SQ.x+0.2*G.y,abs(SQ.y+0.2*G.w),-dot(rz,uWk0.zw),abs(rz.x*uWk0.w-rz.y*uWk0.z)),1.0);float wl=smoothstep(1.0,4.0,6.2832/(uWk1.x*px));vec2 wg=vec2(wx-wh,wz-wh)*5.0*wl;wg*=inversesqrt(1.0+dot(wg,wg)*16.0);N.x-=wg.x;N.z-=wg.y;}\n#endif\n' +
+    'float wh=0.0;\n#ifndef FAR\nif(uFlat<0.5&&uWk3.w>0.5){wkPx=px;vec4 SQ;vec4 G;wakeTrack(P,SQ,G);wh=wakeHq(SQ,1.0);vec2 rx=P+vec2(0.2,0.0)-uWk0.xy;vec2 rz=P+vec2(0.0,0.2)-uWk0.xy;float wx=wakeHq(vec4(SQ.x+0.2*G.x,abs(SQ.y+0.2*G.z),-dot(rx,uWk0.zw),abs(rx.x*uWk0.w-rx.y*uWk0.z)),1.0);float wz=wakeHq(vec4(SQ.x+0.2*G.y,abs(SQ.y+0.2*G.w),-dot(rz,uWk0.zw),abs(rz.x*uWk0.w-rz.y*uWk0.z)),1.0);float wl=smoothstep(1.0,4.0,6.2832/(uWk1.x*px));vec2 wg=vec2(wx-wh,wz-wh)*5.0*wl;wg*=inversesqrt(1.0+dot(wg,wg)*30.0);N.x-=wg.x;N.z-=wg.y;}\n#endif\n' +
     'N=normalize(N);float crest=y*inversesqrt(sa);float crS=uFftP.z>0.5?(yL+yF)*inversesqrt(saL+uFftQ.w*fs*fs):crest;float ndv=max(dot(N,V),0.0);float fr=0.02+0.98*pow(1.0-ndv,5.0);vec3 R=reflect(-V,N);R.y=abs(R.y);' +
     'vec3 sky=mix(uHor,uZen,pow(clamp(R.y,0.0,1.0),0.5));' +
     'vec3 body=uDeep*(uAmb*1.7+uSunCol*0.3*max(dot(N,uSun),0.0));' +
@@ -603,8 +606,9 @@
     // (the wake's foam, aged texel by texel (awAt), read with the cubic B-spline (awB) at a place the noise has moved by up to 0.55 m, so
     // the trail's edge is a smooth, slightly ragged line and not the texels' steps; 12.11.2026, Jonas' pictures of the quilt and the edge)
     'vec2 fg=fu+uFoamG*uFoamRect.z+(vec2(ns(Pw*0.6+vec2(4.1,2.7)),ns(Pw*0.6+vec2(0.3,7.9)))-0.5)*1.1*uFoamRect.z;float aw=awB(fg);float ac=m.b*exp(-max(uFoamTc.x-c0,0.0)*uFoamTc.y/uFoamTc.z);' +
-    'float n1=ns(Pw*1.1+vec2(3.1,7.7));float n2=ns(Pw*2.9+vec2(1.3,9.2));float n4=ns(Pw*0.4+vec2(8.0,1.0));' +
-    'float dens=aw*(0.55+0.45*n4)*(0.6+0.4*n1);float fw=smoothstep(0.06,0.45,dens*(0.75+0.25*n2))*(0.6+0.4*min(aw*1.5,1.0))*lod;' +
+    'float n4=ns(Pw*0.4+vec2(8.0,1.0));vec2 Pl=Pw+(n4-0.5)*vec2(1.3,-0.9);float n1=ns(mat2(0.8,0.6,-0.6,0.8)*Pl*1.7+vec2(3.1,7.7));float n2=ns(mat2(0.39,-0.92,0.92,0.39)*Pl*4.3+vec2(1.3,9.2));' +
+    'float ag=max(uFoamT.x-b0,0.0)*uFoamT.y/uFoamT.z;float r1=1.0-abs(2.0*n1-1.0);float r2=1.0-abs(2.0*n2-1.0);float lc=mix(0.25,0.62*r1*r1,mid)+mix(0.13,0.38*r2*r2,fine);float cv=aw*(0.3+0.7*n4)*(1.05-0.6*smoothstep(0.0,0.45,ag));' +
+    'float fw=(smoothstep(0.92-cv,1.2-cv,lc)*0.88+0.16*smoothstep(0.1,0.7,cv))*smoothstep(0.02,0.2,aw)*(0.6+0.4*min(aw*1.5,1.0))*lod;' +
     // the whitecaps' foam (F3): what the breaking crests laid, left behind as the crest runs on (so the front, where the crest breaks
     // now, is sharp and the back a tail), thinning with its age into a lace of 0.3-3 m that streaks along the wind and drifts with it
     // (the grain in the frame the foam drifts in, uFoamCw); the crest itself the lines above draw
@@ -623,7 +627,7 @@
     'float sv=ns(vec2(dot(Pw,w)*0.4-uTime*4.0,dot(Pw,wp)*1.5));foam=max(foam,smoothstep(13.9,24.5,uWind)*max(r1,r2*0.65)*smoothstep(0.3,0.75,sv)*lod*0.55*fe);}' +
     // the bubbles the wake drives down glow turquoise under the surface once the white on top has thinned (sunlight scattered by the
     // bubbles through a few decimetres of water that takes the red), then the milky water as before
-    'float agw=max(uFoamT.x-b0,0.0)*uFoamT.y;vec3 tq=min(vec3(0.16,0.62,0.6)*(uAmb*1.4+uSunCol*0.7),vec3(0.8));col=mix(col,tq,clamp(aw*1.4,0.0,0.6)*smoothstep(0.036,0.29,agw/uFoamT.z)*(1.0-fw)*lod*fe);' +
+    'float agw=max(uFoamT.x-b0,0.0)*uFoamT.y;vec3 tq=min(vec3(0.16,0.62,0.6)*(uAmb*1.4+uSunCol*0.7),vec3(0.8));col=mix(col,tq,clamp(aw*1.6,0.0,0.6)*smoothstep(0.0,0.12,agw/uFoamT.z)*(1.0-smoothstep(0.35,1.2,agw/uFoamT.z))*(0.55+0.45*lc)*(1.0-fw)*lod*fe);' +
     'col=mix(col,fc*0.6+col*0.4,clamp(aw*0.25,0.0,0.3)*lod*fe);}}\n#endif\n' +
     // shallows and surf, the surf from the sea that reaches this shore
     'if(uSOn>0.5&&uHOn>0.5){vec2 su=(vW.xz-uSRect.xy)*uSRect.zw;if(su.x>0.0&&su.y>0.0&&su.x<1.0&&su.y<1.0){float ef=smoothstep(0.0,0.06,min(min(su.x,su.y),min(1.0-su.x,1.0-su.y)));' +
