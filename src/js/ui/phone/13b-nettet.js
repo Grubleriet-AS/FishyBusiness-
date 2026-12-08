@@ -125,7 +125,7 @@
     return netShop();
   }
   function netShop(){
-    const sp = pickShop(), spt = sp && portById(sp), b = S.boat, st = sub.nettab || 'gear', h = ['<div class="ph-c"><button class="ph-btn alt mkback" data-pa="sub" data-s="home">‹ ' + L('Nettet', 'The Net') + '</button>'];
+    const sp = pickShop(), spt = sp && portById(sp), b = S.boat, st = sub.nettab || 'gear', h = ['<div class="ph-c"><button class="ph-btn alt mkback" data-pa="sub" data-s="home" data-up>‹ ' + L('Nettet', 'The Net') + '</button>'];
     if (!spt) return h.join('') + '<p class="ph-note">' + L('Ingen utstyrsbutikk i nærheten.', 'No tackle shop nearby.') + '</p></div>';
     // where to fetch it: the three nearest shops, and the one chosen if it is further off
     const near = placesNear(b.pos, 'butikk', 3).map(x => x.pt); if (!near.some(p => p.id === sp)) near.push(spt);

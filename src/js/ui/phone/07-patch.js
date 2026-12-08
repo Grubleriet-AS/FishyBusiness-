@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['tilbake-081226', '08.12.2026', 'Tilbake i telefonen', 'Back in the phone', [
+       ['‹ i telefonen går ett steg tilbake: fra en art i Fiskeguiden til artslista, fra en artikkel til avisa, og til appen du kom fra, før den går til hjemskjermen.', '‹ in the phone goes one step back: from a species in the fish guide to the list, from an article to the paper, and to the app you came from, before it goes to the home screen.'],
+       ['Hjem-knappen midt i linja nederst er et hus, like stor som ‹ og ✕, og tar deg alltid til hjemskjermen.', 'The home button in the middle of the bottom line is a house, as large as ‹ and ✕, and always takes you to the home screen.']]],
     ['belaget-081226', '08.12.2026', 'Be laget', 'Ask the club', [
        ['Nytt kort i Fiskarlag-appen: «Be laget». Be medlemmene om is, agn eller bøting av garn. Inntil tre medlemmer kan gi hver sin del, og du kan si takk med ett trykk.', 'A new card in the Fiskarlag app: «Ask the club». Ask the members for ice, bait or net mending. Up to three members can give a part each, and you can say thanks with one tap.'],
        ['Is og agn gis fra det du selv har om bord. Hver gave gir poeng til lagets uke, og medlemslista viser hvem som har gitt og fått. Nytt merke: «Hjelpsom».', 'Ice and bait are given from what you have aboard yourself. Each gift gives points to the club’s week, and the member list shows who has given and got. A new badge: «Helpful».'],

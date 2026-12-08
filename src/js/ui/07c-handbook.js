@@ -273,7 +273,7 @@ const HBUI = (() => {
   function list(){
     const H = hbState(), f = q.trim().toLowerCase(), h = [];
     if (only && hbById(only)){ const t = hbById(only);
-      return '<div class="ph-card hb-t seen" id="hb-' + t.id + '"><h4>' + esc(hbL(t.t[0], t.t[1])) + '</h4><p>' + esc(hbL(t.no, t.en)) + '</p></div><button class="ph-btn alt" data-pa="hball">' + esc(hbL('Hele Håndboka', 'The whole handbook')) + '</button>'; }
+      return '<div class="ph-card hb-t seen" id="hb-' + t.id + '"><h4>' + esc(hbL(t.t[0], t.t[1])) + '</h4><p>' + esc(hbL(t.no, t.en)) + '</p></div><button class="ph-btn alt" data-pa="hball" data-up>' + esc(hbL('Hele Håndboka', 'The whole handbook')) + '</button>'; }
     for (const [c, no, en] of HB_CH){
       const tips = HB.filter(t => t.ch === c && (!f || (hbL(t.t[0], t.t[1]) + ' ' + hbL(t.no, t.en)).toLowerCase().includes(f))); if (!tips.length) continue;
       const n = HB.filter(t => t.ch === c && H.seen[t.id]).length, all = HB.filter(t => t.ch === c).length, lex = tips[0].lex;
