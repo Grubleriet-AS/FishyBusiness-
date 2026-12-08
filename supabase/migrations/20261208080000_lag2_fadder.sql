@@ -162,7 +162,7 @@ begin
    order by (c.player_id is not distinct from (select v.who from lag2_verv v where v.friend = p)) desc, c.n, c.at, c.player_id limit 1;
   if f is null then return; end if;
   insert into lag2_laerling (player_id, fadder, lag) values (p, f, l)
-    on conflict (player_id) do update set fadder = excluded.fadder, lag = excluded.lag, at = now();
+    on conflict (player_id) do update set fadder = excluded.fadder, lag = excluded.lag, at = now(), d = '{}';   -- (a new fadder starts with no ticks: the apprentice is told of her first)
 end $$;
 
 -- my link into my lag: {ok:true, code, mode, direct (a new player comes straight in with it), week (my recruitments that counted
@@ -209,7 +209,8 @@ begin
   end if;
   r := lag2_join(k.lag);
   if r in ('ok', 'asked') and exists (select 1 from players pl where pl.id = p and pl.created_at > now() - make_interval(days => lag2_fad_max('new'))) then
-    insert into lag2_verv (friend, who, lag) values (p, k.who, k.lag) on conflict do nothing;
+    insert into lag2_verv (friend, who, lag) values (p, k.who, k.lag)
+      on conflict (friend) do update set who = excluded.who, lag = excluded.lag, at = now() where lag2_verv.counted_at is null and not lag2_verv.over;   -- (a request that came to nothing does not use up her one gift)
   end if;
   if r = 'ok' then perform lag2_laer_assign(p); perform lag2_verv_check(p); end if;
   return r;
@@ -238,10 +239,11 @@ begin
   return 'ok';
 end $$;
 
--- the apprentice's game says which milestones are taken (the ids): {ok:true, vis} or {ok:false} (no fadder in her lag). Nothing is
+-- the apprentice's game says which milestones are taken (the ids), and for which fadder (p_to, her hashed id: the one the game has told
+-- the apprentice of; another fadder, one she got since, gets nothing and the answer is {ok:false}): {ok:true, vis} or {ok:false} (no fadder in her lag). Nothing is
 -- kept while she has turned it off. A chapter with all seven gives the fadder one event, once per apprentice and chapter, in order;
 -- the first chapter only when the server sees a landing on the account
-create or replace function public.lag2_laer_put(p_d text[]) returns jsonb
+create or replace function public.lag2_laer_put(p_d text[], p_to text) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare p text := pid(); r public.lag2_laerling; dd text[]; c int; wk int := lag2_w();
 begin
@@ -252,7 +254,8 @@ begin
   select * into r from lag2_laerling where player_id = p;
   if r.player_id is null or r.fadder is null or r.lag is null
      or not exists (select 1 from lag2_members m where m.player_id = p and m.lag = r.lag)
-     or not exists (select 1 from lag2_members m where m.player_id = r.fadder and m.lag = r.lag) then return jsonb_build_object('ok', false); end if;
+     or not exists (select 1 from lag2_members m where m.player_id = r.fadder and m.lag = r.lag)
+     or left(md5('dsb' || r.fadder), 10) is distinct from p_to then return jsonb_build_object('ok', false); end if;
   if not r.vis then return jsonb_build_object('ok', true, 'vis', false); end if;
   dd := array(select distinct x from unnest(coalesce(p_d, '{}'::text[])) x where lag2_ach_ch(x) is not null order by x);
   update lag2_laerling set d = dd where player_id = p;
@@ -298,8 +301,8 @@ end $$;
 -- fadder and recruitment for me: {lag, on (I take apprentices), years (my sea time, the server's), n (the chapters my apprentices
 -- have completed: the badge), gave:[the apprentices (hashed ids) I have given the first ice and bait], gp (my points of the week
 -- for recruitment and fadder), verv:{total, week, max, rows:[{id, user, st ('ok', 'over' or 'wait')}]} (the ones who came by my
--- link, ten at the most), fadder:{id, user, vis, gift} (mine, as an apprentice) or null, laer:[{id, user, vis, d (her ticks, empty
--- when she has turned it off), ch (the chapters completed), gift}] (my apprentices in my lag), max (the numbers)}. Null when not
+-- link, ten at the most), fadder:{id, user, vis, gift} (mine, as an apprentice) or null, laer:[{id, user, vis, d (her ticks) and ch (the
+-- chapters completed), both empty when she has turned it off, gift}] (my apprentices in my lag), max (the numbers)}. Null when not
 -- signed in. Gives a new member her fadder when she has none
 create or replace function public.lag2_fadder_get() returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -326,7 +329,7 @@ begin
     'laer', coalesce((select jsonb_agg(jsonb_build_object('id', left(md5('dsb' || x.player_id), 10),
           'user', coalesce((select nm.name from names nm where nm.player_id = x.player_id and nm.removed_at is null), ''), 'vis', x.vis,
           'd', case when x.vis then to_jsonb(x.d) else '[]'::jsonb end, 'gift', x.gift_at is not null,
-          'ch', coalesce((select jsonb_agg(e.ch order by e.ch) from lag2_fadder_ev e where e.laerling = x.player_id), '[]'::jsonb)) order by x.at desc)
+          'ch', case when x.vis then coalesce((select jsonb_agg(e.ch order by e.ch) from lag2_fadder_ev e where e.laerling = x.player_id), '[]'::jsonb) else '[]'::jsonb end) order by x.at desc)
         from (select q.* from lag2_laerling q join lag2_members qm on qm.player_id = q.player_id and qm.lag = l
                where q.fadder = p and q.lag = l and q.at > now() - interval '60 days' order by q.at desc limit 10) x), '[]'::jsonb),
     'max', jsonb_build_object('vpts', lag2_fad_max('vpts'), 'vweek', lag2_fad_max('vweek'), 'fpts', lag2_fad_max('fpts'), 'fweek', lag2_fad_max('fweek'),
@@ -351,7 +354,7 @@ end $$;
 
 revoke all on function public.lag2_fad_max(text), public.lag2_ach_ch(text), public.lag2_fad_gp_of(text, bigint, int), public.lag2_fad_gp(bigint, int), public.lag2_help_gp(bigint, int),
   public.lag2_verv_check(text), public.lag2_laer_assign(text) from public, anon, authenticated;
-revoke all on function public.lag2_lenke_get(), public.lag2_lenke_claim(text), public.lag2_fadder_set(boolean), public.lag2_laer_vis(boolean), public.lag2_laer_put(text[]),
+revoke all on function public.lag2_lenke_get(), public.lag2_lenke_claim(text), public.lag2_fadder_set(boolean), public.lag2_laer_vis(boolean), public.lag2_laer_put(text[], text),
   public.lag2_fadder_gift(text, text), public.lag2_fadder_get(), public.admin_lag2_fadder(int) from public, anon, authenticated;
-grant execute on function public.lag2_lenke_get(), public.lag2_lenke_claim(text), public.lag2_fadder_set(boolean), public.lag2_laer_vis(boolean), public.lag2_laer_put(text[]),
+grant execute on function public.lag2_lenke_get(), public.lag2_lenke_claim(text), public.lag2_fadder_set(boolean), public.lag2_laer_vis(boolean), public.lag2_laer_put(text[], text),
   public.lag2_fadder_gift(text, text), public.lag2_fadder_get(), public.admin_lag2_fadder(int) to authenticated;

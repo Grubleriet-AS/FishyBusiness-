@@ -156,7 +156,7 @@ async def main():
         r = await ev("""(async () => { const R = {}, m0 = S.msgs.length; __DB.fd.laer = []; __DB.fd.on = false; __DB.fd.fadder = {id:'aaaaaaaaaa', user:'Oda_Nord', vis:true, gift:true};
           achState().d = {took:1, fish:2, land:3, hemmelig:4}; S.lgFad.sent = ''; S.lgFad.to = '';
           __calls.length = 0; await __fd(); R.first = [__fn('lag2_laer_put').length, __msgs(m0).filter(x => /Oda_Nord i laget er fadderen din/.test(x) && /bare hakene/.test(x) && /slå det av/.test(x)).length];
-          await __fd(); const p1 = __fn('lag2_laer_put'); R.put = [p1.length, Object.keys(p1[0] || {}).join(), ((p1[0] || {}).p_d || []).every(id => typeof id === 'string' && ACH.some(a => a.id === id)), ((p1[0] || {}).p_d || []).includes('took'), ((p1[0] || {}).p_d || []).includes('hemmelig'), ((p1[0] || {}).p_d || []).includes('own')]; await __fd(); R.same = __fn('lag2_laer_put').length;
+          await __fd(); const p1 = __fn('lag2_laer_put'); R.to = (p1[0] || {}).p_to; R.put = [p1.length, Object.keys(p1[0] || {}).join(), ((p1[0] || {}).p_d || []).every(id => typeof id === 'string' && ACH.some(a => a.id === id)), ((p1[0] || {}).p_d || []).includes('took'), ((p1[0] || {}).p_d || []).includes('hemmelig'), ((p1[0] || {}).p_d || []).includes('own')]; await __fd(); R.same = __fn('lag2_laer_put').length;
           achState().d.own = 5; await __fd(); R.change = __fn('lag2_laer_put').map(a => a.p_d.includes('own')); R.told = __msgs(m0).filter(x => /fadderen din/.test(x)).length;
           PHONE.render(); await __w(100); const t = [...document.querySelectorAll('#phView .lg-fad')].map(c => __n(c.innerText)).join(' ');
           R.card = /Fadderen din/.test(t) && /Oda_Nord er fadderen din i laget/.test(t) && /bare hakene, ingen tall, kroner eller hvor du er/.test(t) && /Første is og agn fra fadderen står under «Be laget»/.test(t);
@@ -164,8 +164,8 @@ async def main():
           __calls.length = 0; __tap('#phView [data-pa="lgFdVis"]'); await __w(600); PHONE.render(); await __w(100); R.vis = [__fn('lag2_laer_vis'), /Fadderen ser ikke milepælene dine nå/.test(__txt()), !!document.querySelector('#phView [data-pa="lgFdVis"][data-on="1"]')];
           achState().d.l10 = 6; __calls.length = 0; await __fd(); await __fd(); R.offPut = __fn('lag2_laer_put').length;
           return R; })()""")
-        print(ok(r['first'] == [0, 1] and r['put'] == [1, 'p_d', True, True, False, False] and r['same'] == 1 and r['change'] == [False, True] and r['told'] == 1),
-              'an apprentice is told who her fadder is and what the fadder sees before her game says anything; then it says the ids of the milestones taken and nothing else, once per change', {k: r[k] for k in ('first', 'put', 'same', 'change', 'told')})
+        print(ok(r['first'] == [0, 1] and r['put'] == [1, 'p_d,p_to', True, True, False, False] and r['to'] == 'aaaaaaaaaa' and r['same'] == 1 and r['change'] == [False, True] and r['told'] == 1),
+              'an apprentice is told who her fadder is and what the fadder sees before her game says anything; then it says the ids of the milestones taken and which fadder they are for, and nothing else, once per change', {k: r[k] for k in ('first', 'put', 'to', 'same', 'change', 'told')})
         print(ok(r['card'] and r['h'] >= 48 and r['vis'] == [[{'p_on': False}], True, True] and r['offPut'] == 0), 'the apprentice\'s card names the fadder and what is seen, and one tap turns it off: after that her game says nothing', {k: r[k] for k in ('card', 'h', 'vis', 'offPut')})
 
         # lying
