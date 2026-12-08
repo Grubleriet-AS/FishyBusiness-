@@ -6,7 +6,7 @@ export default function (t){
   const a15 = K.lenArea(15);
   t.ok(a15.length === 1 && /torsk innenfor fjordlinjene/.test(a15[0].no) && a15[0].ref === 'Høstingsforskriften § 31', '15 m: ikke torsk innenfor fjordlinjene', a15);
   const a21 = K.lenArea(21);
-  t.ok(a21.length === 2 && /nord for Tysfjorden/.test(a21[0].no) && /innenfor grunnlinjen/.test(a21[1].no) && a21[1].ref === 'J-187-2026 § 32', '21 m: fjordlinjene nord for Tysfjorden og grunnlinjen', a21);
+  t.ok(a21.length === 2 && /nord for Tysfjorden/.test(a21[0].no) && /innenfor grunnlinjen/.test(a21[1].no) && a21[1].ref === 'J-209-2026 § 32', '21 m: fjordlinjene nord for Tysfjorden og grunnlinjen', a21);
   t.ok(/4 nautiske mil/.test(K.lenArea(28)[1].no), '28 m: 4 nm av grunnlinjen');
   // the boats in the game: the kyst21 (Julian 24.11.2026) gets both lines, the kyst15 the cod line, the sjarks none
   t.eq(K.lenArea(K.VESSELS.kyst21.len).length, 2, 'kyst21 får begge linjene');

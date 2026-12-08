@@ -172,7 +172,7 @@ function ruLineName(ref){ const k = ref[0], i = +ref.slice(1), id = {F:2, K:5, O
 // month and day as a number (MMDD) and the span test, both inclusive and across new year
 const ruMD = H => { const g = gDate(H); return (g.getUTCMonth() + 1) * 100 + g.getUTCDate(); };
 const ruIn2 = (md, a, b) => a <= b ? md >= a && md <= b : md >= a || md <= b;
-const RU_HF = 'https://lovdata.no/forskrift/2021-12-23-3910', RU_J187 = 'https://www.fiskeridir.no/Yrkesfiske/Regelverk-og-reguleringer/J-meldinger/Gjeldende-J-meldinger/j-209-2026';   // (J-209-2026 replaces J-209-2026 from 27.11.2026; the name of the constant is from before)
+const RU_HF = 'https://lovdata.no/forskrift/2021-12-23-3910', RU_J187 = 'https://www.fiskeridir.no/Yrkesfiske/Regelverk-og-reguleringer/J-meldinger/Gjeldende-J-meldinger/j-209-2026';   // (J-209-2026 replaces J-187-2026 from 27.11.2026; the name of the constant is from before)
 const RU_SK = 'https://lovdata.no/forskrift/2025-12-19-2805', RU_SKF = 'Forskrift om regulering av fisket etter torsk i Nordsjøen og Skagerrak i 2026 (FOR-2025-12-19-2805)';
 // the line in Vestfjorden (J-187-2026 § 32 tredje ledd): 28 m and over may fish haddock and saithe in area 00 on the outer side of it
 const RU_VF = [P(67 + 49.61 / 60, 12 + 49.25 / 60), P(67 + 15.20 / 60, 14 + 18.90 / 60)], RU_SVV = P(68.234, 14.568);

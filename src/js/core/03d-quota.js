@@ -300,7 +300,10 @@ function ffPlan(y, acc){
   if (u(7) < 0.05) P.push([doyOf(y, 11, 29), 0]);
   else if (u(8) < 0.6) P.push([doyOf(y, 12, 15) + Math.floor(u(9) * 10), 0.1]);
   return FFC[key] = P.sort((a, b) => a[0] - b[0]); }
-function ffPct(H){ const d = doyH(H); let p = 0; for (const [d0, v] of ffPlan(yearH(H))) if (d >= d0) p = v; return p; }
+// the share now for the boat that is bound (acc: for a group by name, as the open group's page shows it to everyone). An ocean permit
+// has no fresh-fish scheme: §§ 17 and 25 add to the coastal groups' quotas (§ 16 and §§ 21, 22 and 24), not to §§ 7 and 13
+function ffPct(H, acc){ if (acc == null && S.lic && HAVLIC[S.lic.id]) return 0;
+  const d = doyH(H); let p = 0; for (const [d0, v] of ffPlan(yearH(H), acc)) if (d >= d0) p = v; return p; }
 
 // ---- the closed group's register: a fixed number of rights (1 622 in the cod fishery north of 62° N on 17.10.2025, case document
 // 5/2025 table 8), split here on the quota lengths the game sells. Every right has an owner (NPCs in the game). You buy your way in

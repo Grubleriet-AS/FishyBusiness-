@@ -58,7 +58,12 @@ export default function (t){
     t.eq(JSON.stringify(ffPlan(2026, 'lukket')), JSON.stringify([[d(6, 29), 0.2], [d(10, 26), 0.3], [d(11, 30), 0.2]]), 'ferskfiskordningen 2026 i lukket gruppe: 20 % fra 29.6, 30 % fra 26.10, 20 % fra 30.11 (§ 17)');
     t.eq(JSON.stringify(ffPlan(2026, 'open')), JSON.stringify([[d(6, 29), 0.2], [d(11, 30), 0.1]]), 'ferskfiskordningen 2026 i åpen gruppe: 20 % fra 29.6, 10 % fra 30.11 (§ 25)');
     t.eq(JSON.stringify(ffPlan(2026, 'none')), JSON.stringify(ffPlan(2026, 'open')), 'en båt uten adgang leser den åpne gruppas plan, som før');
-    t.eq(JSON.stringify(ffPlan(2027, 'lukket')), JSON.stringify(ffPlan(2027, 'open')), 'et annet år trekkes fra historikken, likt for begge gruppene'); }
+    t.eq(JSON.stringify(ffPlan(2027, 'lukket')), JSON.stringify(ffPlan(2027, 'open')), 'et annet år trekkes fra historikken, likt for begge gruppene');
+    const {ffPct, EPOCH} = t.K, S = t.K.get('S'), Hd = (m, dd) => (Date.UTC(2026, m - 1, dd, 12) - EPOCH) / 36e5, lic0 = S.lic;
+    t.eq([ffPct(Hd(6, 1), 'open'), ffPct(Hd(7, 1), 'open'), ffPct(Hd(11, 1), 'open'), ffPct(Hd(12, 8), 'open')].join(), '0,0.2,0.2,0.1', 'åpen gruppe gjennom 2026: ingenting før 29.6, 20 %, og 10 % fra 30.11');
+    t.eq([ffPct(Hd(7, 1), 'lukket'), ffPct(Hd(11, 1), 'lukket'), ffPct(Hd(12, 8), 'lukket')].join(), '0.2,0.3,0.2', 'lukket gruppe gjennom 2026: 20 %, 30 % fra 26.10, 20 % fra 30.11');
+    S.lic = {id:'h14', since:2025}; const cl = ffPct(Hd(11, 1)); S.lic = {id:'tral', hav:true, kf:1}; const hv = ffPct(Hd(11, 1)); S.lic = lic0;
+    t.eq([cl, hv].join(), '0.3,0', 'båten som er bundet, avgjør: en kvoterett i lukket gruppe gir lukket gruppes sats, og en havtillatelse har ingen ferskfiskordning (§§ 17 og 25 legger til kystgruppenes kvoter)'); }
   t.eq(licQ({id:'h14'}, H26, 14.99).sei[0], 67140, 'h14 sei under 15 m');
   t.eq(licQ({id:'h14'}, H26, 15.00).sei[0], 44760, 'h14 sei fra 15 m');
   t.eq(licQ({id:'h20'}, H26, 20.9).sei[0], 91150, 'h20 sei under 21 m');
