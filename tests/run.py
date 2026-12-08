@@ -679,3 +679,6 @@ if __name__ == '__main__':
 LITE += ['leppetest']; COVER['tests/leppetest.py'] = ['leppetest']; COVER['tests/unit/leppefisk.test.mjs'] = []
 for _f in ('src/js/core/10-gear.js', 'src/js/core/02-species-gear.js', 'src/js/ui/08-actions.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['leppetest']))
 COVER['tests/mellomsjotest.py'] = ['mellomsjotest']; COVER['src/js/view3d/18-setup.js'] = COVER.get('src/js/view3d/18-setup.js', []) + ['mellomsjotest']; COVER['src/js/view3d/01-shaders.js'] = COVER.get('src/js/view3d/01-shaders.js', []) + ['mellomsjotest']; D3 += ['mellomsjotest']   # the sea on Direct3D starts full, the middle sea and the old level 1 (04.12.2026)
+# The first 3D frame builds the six nearest squares of houses, not all (klynge:3d38e0da, PR #430). On lines of their own for the merges
+D3 += ['chunkstart']; COVER['tests/chunkstart.py'] = ['chunkstart']
+for _f in ('src/js/view3d/24-cinema.js', 'src/js/view3d/06-buildings-lights.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['chunkstart']))
