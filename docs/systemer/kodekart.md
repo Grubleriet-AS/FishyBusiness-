@@ -4358,17 +4358,17 @@ VHF TALK, THE SOUND (steg 207, VHF1; docs/planer/vhf-tale.md V1)
 - **181** what is heard: the VHF's sound, built once in a context (also an OfflineAudioContext, for the tests)
 - **254** the test panel (#vhfekko only; the players have the radio, ui/10y-vhf.js)
 
-## `src/js/ui/10y-vhf.js` (268 linjer)
+## `src/js/ui/10y-vhf.js` (270 linjer)
 
 VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
 
 - **1** VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
-  - 28 `vhfOn()`
-- **54** the connection
-- **127** the button
-- **142** why one cannot talk, and the birth year
-- **167** what is seen
-- **249** once a second: open or close, the position, the channel
+  - 30 `vhfOn()`
+- **55** the connection
+- **128** the button
+- **143** why one cannot talk, and the birth year
+- **168** what is seen
+- **251** once a second: open or close, the position, the channel
 
 ## `src/js/ui/10l-share.js` (93 linjer)
 
