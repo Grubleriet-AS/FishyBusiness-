@@ -850,6 +850,49 @@ Et medlem ber laget om én ting, og inntil tre andre medlemmer gir hver sin del.
 - **Kjent følge av «Bare ukas trinn»:** gavepoengene løfter trinnet, og trinnet styrer ukepremien i kroner (fra spillet, til medlemmer med 20 leveringspoeng eller mer). Bøting koster giveren ingenting, så et fullt lag kan gi 600 poeng i uka uten å levere mer: trinn 1 (300) kan nås på gaver alene, trinn 2 (800) ikke. Premien per medlem følger fortsatt egne leveringer. Jonas ser tallene i admin; et tak på lagets gavepoeng er en ny migrering.
 - **Tester:** `sqltest` (tolv sjekker «fiskarlag 2 be laget», røde med `SQL_HELP=0`), `tests/lag2hjelp.py` (seksten sjekker, begge formater, omstart), `tests/sharetest.py` (den nye merkelista), `tests/unit/lag.test.mjs` (tallene mot SQL-fila, lagerfunksjonene).
 
+## Fiskarlag 2: fadder og verving (FL8, steg 206, 08.12.2026)
+
+En lenke rett inn i laget, og en fadder for nye medlemmer. Planen: `docs/planer/fiskarlag-2-fadder.md`. Migreringen: `supabase/migrations/20261208080000_lag2_fadder.sql`. Spillet: `LAG_FAD` og `lagFad*` i `core/09r-lag.js`, lenka i `ui/10f-cloud.js` (`LAGL_KEY`, `lagLinkClaim`, `lagLinkUrl`), kortene «Få med flere» og «Lærlinger»/«Fadderen din» i `ui/10x-lag.js` (`vervCard`, `fdCard`, `fdSync`, `fdGift`, `fdShare`), merkene `fadder` og `lverv` i `core/09f-merker.js`.
+
+**Jonas' valg 08.12.2026** (spørsmålsverktøyet): «Heder og ukepoeng» (dryppet er merke og poeng i ukas trinn, aldri kroner eller haill), «Alle deler, modus styrer» (lenka), «Bare haker, med beskjed» (fadderens innsyn).
+
+**Lenka** `detstorebla.no/?lag=<kode>`: én kode per medlem og lag (`lag2_lenke`, laget av `lag2_lenke_get`; koden til et lag hun har forlatt, slettes). Spillet tar koden ut av adressen og holder den på enheten (`dsb_lag`, høyst 30 døgn) gjennom første tur og registreringen. `lagLinkClaim` leverer den når spilleren er registrert, ikke i første tur, og siden har spillet; Fiskarlag-appens klokke spør hvert halve minutt. `lag2_lenke_claim` svarer det `lag2_join` svarer, pluss `unknown`, `self` og `gone` (den som delte, er ute av laget). Koden glemmes på alle svar unntatt `guest` og en feil i kallet.
+
+| Lagets modus | Lenke fra et medlem | Lenke fra formannen eller styret |
+|---|---|---|
+| Åpent | rett inn | rett inn |
+| Søknad | blir en søknad (`asked`) | rett inn (lenka skrives som en invitasjon i `lag2_req`) |
+| Bare inviterte | nektet (`closed`), og appen gir medlemmet ingen lenke | rett inn |
+
+En gjest settes aldri i et lag (`guest`), og en spiller som alt er i et lag, blir der hun er (`in`, uten melding).
+
+**Reglene, alle håndhevet på serveren** (tallene står i `lag2_fad_max` og `LAG_FAD`; `tests/unit/lag.test.mjs` holder dem like):
+
+| Regel | Verdi |
+|---|---|
+| Vervegaven | 5 poeng i ukas trinn når den nye er i lenkas lag og serveren ser en levering i `landings`; bare kontoer yngre enn 14 døgn, én gang per konto (`lag2_verv.friend` er unik) |
+| Vervegaver i uka per spiller | 5; den sjette merkes `over` og gir ingenting. Radene blir stående når laget legges ned eller kontoen slettes, så uka ikke kan telles på nytt |
+| Fadder | ti års fartstid etter serverens `players.fs` (`fs_years`), slått på med `lag2_fadder_set` (`lag2_members.fadder`) |
+| Lærlinger per fadder | 3 om gangen (de siste 30 døgnene) |
+| Hvem får fadder | en konto yngre enn 14 døgn som er i laget: den som vervet henne om hun tar imot lærlinger, ellers fadderen med færrest; ingen om alle har tre |
+| Kapittel | én hendelse per lærling og kapittel (`lag2_fadder_ev`, unik), i rekkefølge; kapittel 1 bare når serveren ser en levering. 5 poeng til fadderen, høyst tre i uka; den fjerde gir heder uten poeng |
+| Laget | verving og fadder gir til sammen høyst 100 poeng i uka |
+| Første is og agn | 200 kg is og 20 kg agn fra fadderens eget lager, én gang per lærling, som to rader i `lag2_help_ledger` (`help` er null), hentet av lærlingen med `lag2_help_claim` og `lag2_help_done` som alle gaver i «Be laget». Takene der gjelder: ti gaver i døgnet fra én, 4 000 kr i døgnet til én |
+
+Poengene legges i `lag2_help_gp` (ny kropp, samme signatur), så `lag2_uke_count` og `lag2_avtale_get` teller dem i trinnet uten å være endret. De teller ikke i lagets poeng, topplista eller ligaen. En konto som er utestengt, gjest eller ute av det delte (`cheat_out_world`), gir og får ingenting, og poengene hennes teller ikke mens hun er det. Poengene følger den som vervet eller er fadder: går hun ut av laget, mister laget dem.
+
+**Fadderens innsyn** er bare id-ene til milepælene i «Første uke på sjøen» (`lag2_laerling.d`, vasket mot `lag2_ach_ch`). Spillet sier ingenting før meldingen «… er fadderen din …» er lagt i meldingene (`S.lgSeen`), og deretter bare ved endring (`S.lgFad.sent`). Spillet sier også hvilken fadder hakene er til (`p_to`): har lærlingen fått en ny fadder siden, tar serveren ikke imot noe før spillet har vist beskjeden om henne, og en ny fadder starter uten haker. Lærlingen slår det av med `lag2_laer_vis(false)`: da glemmer serveren hakene, tar ikke imot nye, skriver ingen kapittelhendelser og viser ikke fadderen kapitlene som alt er fullført. Fadderen ser de åpne kapitlene med antall og navnene på det som gjenstår (en skjult milepæl uten navn), aldri tall, kroner eller posisjon.
+
+**Merkene** er bare heder (`nogift`): «Læremester i laget» (kapitler lærlingene har fullført) og «Verver» (nye med lenka som har levert). Tallene er serverens (`lag2_fadder_get`: `n` og `verv.total`), og spillet setter dem aldri ned. Navnet «Læremester» alene er merket `laer` fra før (lærlinger fra eget dekk).
+
+**Ingen kroner, haill, redskap eller båter flyttes:** ingen funksjon en spiller kan kalle, tar et tall (en kode, en bryter, id-er og et agn er alt). Kronesjekken er urørt.
+
+**Admin:** fanen «Fiskarlag», kortet «Verving og fadder» (`admin_lag2_fadder`): kom med lenke, vervegaver gitt, over taket, fikk fadder, kapitler, første is og agn, per døgn, bare antall. Hendelsene `lag2_lenke` (svaret), `lag2_lenke_del`, `lag2_fadder`, `lag2_fadder_gi` og `lag2_laer_vis` går til trakten.
+
+**Det som er svakt:** kapitlene er det lærlingens spill sier: bare kapittel 1 krever noe serveren selv ser (en levering), så en lærling som alt har fullført kapitler når hun får fadder, gir fadderen heder og poeng straks, innenfor takene. En konto har én vervegave for godt: en søknad som ikke blir til noe, kan tas over av en senere lenke, men en gave som er gitt eller nektet, står. Formannens og styrets lenke er en varig invitasjon så lenge de er i laget. Poengene i trinnet styrer ukepremien, og to kontoer hos samme person kan lage dem innenfor takene (25 i uka per verver, 15 per fadder, 100 per lag; trinn 1 er 300). Serveren ser ikke lagrene, så første is og agn er vernet av takene i «Be laget», ikke av at fadderen hadde isen. Startbåtene har isrom på 150 kg: en lærling på trebåten får 150 kg om bord, og resten venter («Venter på plass om bord»).
+
+**Tester:** `sqltest` (tretten sjekker, «fiskarlag 2 fadder og verving»; `SQL_FAD=0` kjører dem uten fila), `tests/lag2fadder.py` (lenka, kortene, gaven, merkene, lærlingen; begge formater), `tests/unit/lag.test.mjs`, og `KYST_TUT_LAG=<kode>` i `tests/tut.py` (første tur med lenka i adressen).
+
 ## Spillets Content-Security-Policy (L1e, 11.11.2026)
 
 Funn 7 i `docs/planer/sikkerhet-skyen.md`: WorkOS går i utviklermodus (Jonas' valg V6 A 10.11.2026: «behold `workosDevMode`, og vern innloggingen med en CSP for spillet og kortere økter hos WorkOS»), så fornyelsesnøkkelen ligger i `localStorage`, og gjestens nøkler i `dsb_guest`. Et skript som kom inn i siden (en tilbakemelding, et navn, en sponsors tekst som slapp forbi `esc()`), kunne lest dem og sendt dem ut. CSP-en gjør at et slikt skript ikke kjører, og at ingenting kan sendes til en fremmed vert.
@@ -966,7 +1009,7 @@ Jonas 17.11.2026: «driften og kostnadene … så billige men stabile som mulig,
   - **Ingen kall som anon:** `cloudRpc` sender ingenting som anon, bortsett fra `tm_error` og `tm_perf` (`RPC_ANON`, de eneste anon har rett til).
   - **Ny innlogging:** «Logg inn» lagrer på enheten først. Tilbake fra WorkOS går spillet her videre (`cloudSync`: kontoen har den lagringen enheten sist fikk svar på).
   - **Rapporten:** feilen sendes én gang, i faste trinn så den grupperes: `refresh` eller `token`, `app` eller `fane`, tid siden siden ble synlig og siden siste lagring nådde kontoen.
-- **To enheter:** enheten merker tidspunktet (`dsb_lost_<bruker>`). Har en annen enhet lagret til kontoen etter det, velger spilleren ved neste innlogging (`cloudChoose`, `sync_pick` med `how: 'lost'`). Klokka sier ingenting da: hver lagring her satte den til nå, og ingen `save_beat` fortalte denne enheten at den andre hadde tatt spillet.
+- **To enheter:** enheten merker tidspunktet (`dsb_lost_<bruker>`). Har en annen enhet lagret til kontoen etter det, velger spilleren ved neste innlogging (`cloudPick` fra 06.12.2026, før `cloudChoose`; `sync_pick` med `how: 'lost'`). Klokka sier ingenting da: hver lagring her satte den til nå, og ingen `save_beat` fortalte denne enheten at den andre hadde tatt spillet.
 - **Testen:** `tests/innloggtest.py`. Den bruker en stand-in for AuthKit og sjekker at kopien i `src/vendor/` fortsatt har teksten og tilbakekallet stand-in-en etterligner.
 
 ## Funksjoner med UPDATE eller DELETE uten WHERE (02.12.2026)
@@ -977,4 +1020,28 @@ Jonas 17.11.2026: «driften og kostnadene … så billige men stabile som mulig,
   - `admin_ban_cfg` og `admin_bok_set` hadde samme feil.
   - Rettet i `20261202160000_safeupdate_where.sql` med `where id`, siden tabellene har én rad.
 - **Vakten:** `tests/sqltest.py` sjekker alle sql- og plpgsql-funksjonene i `public`. Ingen `UPDATE` eller `DELETE` uten egen `WHERE` er lov, og en `WHERE` i en underspørring teller ikke. SQL bygd som tekst (`EXECUTE`) ser sjekken ikke.
+
+## Lagringen mellom enhetene feiler høylytt (steg 197, 06.12.2026, issue #379)
+
+- **Funnet:** flere spillere hadde en ny, nesten tom lagring som siste lagring på kontoen. Spillet var borte på alle enheter. Årsakene, lest av koden (ikke bekreftet i produksjonen):
+  1. **Oppstarten feilet åpent.** Svarte ikke `save_get` (tidsavbrudd, 5xx, 401), hoppet `cloudGate` over valget. Spillet på enheten ble spilt innlogget, og den første lagringen skrev det over kontoen.
+  2. **En enhet uten nøkkelen `dsb_sync_<bruker>`** (slettede informasjonskapsler, en gjest som logget inn) fikk to like knapper. «Spillet på denne enheten» skrev det nye spillet over kontoens.
+  3. **«Logg ut» lot spillet og nøkkelen ligge,** og siden startet som gjest. Logget spilleren inn igjen derfra, ble det gamle spillet tvunget over kontoen.
+- **Nå** (`ui/10f-cloud.js`, Magnus 06.12.2026: «Alltid fail loudly, si hvorfor, presenter fix-knapp, be bruker kontakte support via tilbakemelding»):
+  - **Oppstarten feiler lukket.** Ingenting går til kontoen før oppstartssjekken har lyktes (`CLOUD.ready`, sjekket i `cloudSaveSoon`, `cloudBeat`, `cloudCheckHead` og overleveringen). Feiler den, viser `cloudStartFail` hvorfor (`cloudWhy`: nett, tid, innlogging, server, annet), med «Prøv igjen», «Spill uten nett» og «Send tilbakemelding».
+  - **Uten nett ved innloggingen:** kan ikke innloggingen fornyes fordi enheten er uten nett, og det ligger et spill på enheten, har innloggingskortet også «Spill uten nett» (spillet går uten kontoen, `CLOUD.on = false`, som når innloggingen ikke svarer).
+  - **Uten kontakt:** en stripe (`syncBanner`) sier at spillet ikke er lagret på kontoen, og hva spilleren skal gjøre før de bytter enhet. Den kan foldes til en liten fane, men forsvinner ikke. Den står i feltet mellom kartplotteren og knappene til høyre, eller under kolonnen med kartplotteren og statuskortet når feltet er smalere enn 300 px (en telefon på høykant), og dekker aldri dem (`syncBannerPlace`). Kontoen spørres igjen hvert halve minutt, når nettet kommer tilbake og når siden vises (`cloudRecheck`), men bare fra siden spilleren har framme: en skjult side ville tatt spillet fra enheten som er i bruk (`cloudClaim`). Spillet står stille mens den spør, og et spill hentet fra Tidligere lagringer (`forceNext`, `dsb_force`) overlever en oppstart som feilet. Når kontoen svarer, gjøres det samme valget som ved oppstart (`cloudSync`) før noe lagres.
+  - **En enhet som aldri har vært i takt** (ingen synk-nøkkel) laster alltid kontoens spill, uten å spørre. Spillet på enheten sendes først til serveren som `save_side` med `kind 'local'` (`cloudSide`). Det gjelder både ved oppstart (`cloudSync`) og under spillet (`cloudConflict`).
+  - **En ekte konflikt** (begge spilt siden sist i takt): spilleren velger med veiledning (`cloudPick`). Begge utgavene vises med dag, penger, båt, enhet og tid. Den som har kommet klart lengst (mer enn 1 000 kr eller 5 % av `sumWorth`), er merket «Har kommet lengst», og velger spilleren den andre, spør spillet en gang til (`#cgSure`). Utgaven som ikke velges, tas vare på i 30 dager: kontoens som `save_hist` `kind 'conflict'` (`save_keep_cloud`), enhetens som `save_side` `kind 'conflict'`. Dette endrer Jonas' regel fra 11.10.2026 («alltid den siste lagringen») etter Magnus' avgjørelse.
+  - **«Logg ut»** (`cloudLogout`) lagrer først. Gikk ikke lagringen gjennom, sier `cloudOutAsk` det høyt, med «Prøv igjen» (eller «Logg inn igjen»), «Avbryt» og «Logg ut likevel». Så rydder `cloudWipe` spillene, synk-, passert- og mistet-nøklene og gjesten bort fra enheten. Enhetens ID, samtykket, hendelses- og feilkøen, innstillingene og `dsb_signed` blir; neste start er innloggingen, ikke et nytt gjestespill.
+  - **Tidligere lagringer** leser `save_list2`: historikken og det som tas vare på i 30 dager, med hvor mange dager som er igjen. Uten migreringen brukes `save_hist_list` som før.
+- **Serveren** (`20261206120000_lagring_side.sql`, bare tillegg; `save_put4` er ikke rørt):
+  - **`save_hist`** har fått `kind` (`auto` som før, eller `conflict`) og `device_name`. De ti nyeste `auto` beholdes som før, og de andre slettes etter 30 dager (`save_keep`).
+  - **`save_side`** holder det enheten sendte (`local`, `conflict`), med høyst ti om dagen per konto og 4 MB per lagring. Tabellen ligger med vilje utenfor `save_hist`: kronesjekken (`cheat_save`) leser sammendragene i `save_hist` som grunnlinje, og et sammendrag enheten har sendt, skal aldri bli det. Å hente en tilbake er en vanlig tvungen lagring som sjekkes som før.
+  - **Admin:** fanen Korrigering har kortet «Lagringer» (`admin_save_list`, `admin_save_restore`), bak den samme kontosjekken som angringen. «Sett tilbake» tar vare på kontoens lagring som `conflict`, skriver den valgte som kontoens og legger en rad `tilbake` med `why: 'admin'` i `fixes`. Spillet laster den straks (`fixBack`) og sier at support har gjort det. Raden i `fixes` skrives før lagringen byttes: kronesjekken (`saves_cheat_check`) er en AFTER-trigger på den oppdateringen og lar en lagring med åpen korrigering være. Sett rød med rekkefølgen snudd (kontoen fikk merket `cash`). En kopi spilleren henter selv fra lista, er en vanlig tvungen lagring og sjekkes som før. `save_side` har den samme `ban_block` som de andre tabellene spillet skriver.
+  - **Spillet fra en enhet er merket «fra enheten, ikke sjekket»** (Magnus 08.12.2026, kontrollen før slippet: «Label it in admin»). Et `save_side`-spill kom fra enheten slik den sendte det, sammendraget også, og serveren har aldri sjekket kronene i det; settes det tilbake, sjekkes de heller ikke (raden i `fixes` først). Valgt framfor å kjøre kronesjekken på det (kunne merke ekte framgang som juks) og framfor å bare sette tilbake fra historikken. Den som setter tilbake, ser merket og hjelpeteksten.
+  - **Rettet i kontrollen før slippet (08.12.2026):** en enhet uten synk-nøkkel der kontoens lagring er dens egen (svaret på den første `save_put4` kom aldri) går til «mine» og beholder det nyere spillet, ikke «aldri i takt»; og en gjest sender verken `save_side_put` eller `save_keep_cloud` (serveren svarer «not signed in»). `lagringtest` 4b og 4c. Etter kontrollen (Magnus 08.12.2026): kronesjekken (`saves_cheat_check`) måler bare fra de rullende lagringene (`kind = 'auto'`), ikke fra dem spilleren har tatt vare på selv, ellers kunne kronene brukes og skrives tilbake opp til en slik i 30 dager (`20261208130000_lagring_side_sjekk.sql`, `sqltest`); og `cloudRecheck` venter, som oppstarten, på den siste tilstanden fra en enhet som ble hørt nettopp (`cloudClaim(true)`), før kontoen leses (`lagringtest` 9b).
+- **Målingen:** `sync_fail` (`why`, og `at` som er `start`, `conflict` eller `logout`), `sync_offline`, `sync_ok` (sekunder uten kontakt), `conflict_show` (`best`), `sync_pick` (`how` er `never`, `asked`, `start` eller `lost`, pluss `best`), `side_put` og `logout` (`saved`).
+- **Ikke med:** uttynning av historikken (én per 30 sekunder i et døgn, så sjeldnere). Det kommer i en egen PR når tall for daglige spillere og spilletid fra admin-dashbordet er klare.
+- **Testene:** `tests/lagringtest.py` (to enheter: oppstart som feiler, stripa, ny sjekk, enhet uten nøkkel, veiledet valg, utlogging med og uten lagring, lagring satt tilbake av support), punkt 6 i `tests/synctest.py`, Lagringer-sjekken i `tests/admintest.py`, og blokken «steg 197» i `tests/sqltest.py`.
 

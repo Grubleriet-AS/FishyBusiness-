@@ -702,12 +702,14 @@ def selftest():
     eq('annenhver: en rød test går aldri foran', kan(R2[:1], [], [], [], iso(1), now, open_lock, (), REG, cov, last_fix='#12'), ['#21', 'bbbb2222', 'aaaa1111'])
     eq('forrige retting leses av låsens melding', [last_kind(x) for x in ('klynge:0123abcd', '#12', 'tilbakemelding #12', '', None, 'steg 143')], ['klynge', 'fb', 'fb', None, None, None])
     # the budget: 6 a day, at most 1 of them on a queue step, and a step only when one is left for a fix after it
-    eq('budsjett: ingen brukt', opus_budget(0, 0), (6, 1))
-    eq('budsjett: én retting brukt, ett steg igjen', opus_budget(1, 0), (5, 1))
-    eq('budsjett: ett steg brukt, ingen flere steg', opus_budget(1, 1), (5, 0))
-    eq('budsjett: fem brukt, den siste er reserven til en feil', opus_budget(5, 0), (1, 0))
-    eq('budsjett: seks brukt', opus_budget(6, 0), (0, 0))
-    eq('budsjett: aldri under null', opus_budget(7, 1), (-1, 0))
+    # (read from OPUS_TAK: the cap went from 6 to 10 on 02.12.2026 and these six stood red with the old number)
+    T = OPUS_TAK
+    eq('budsjett: ingen brukt', opus_budget(0, 0), (T, 1))
+    eq('budsjett: én retting brukt, ett steg igjen', opus_budget(1, 0), (T - 1, 1))
+    eq('budsjett: ett steg brukt, ingen flere steg', opus_budget(1, 1), (T - 1, 0))
+    eq('budsjett: alle unntatt én brukt, den siste er reserven til en feil', opus_budget(T - 1, 0), (1, 0))
+    eq('budsjett: alle brukt', opus_budget(T, 0), (0, 0))
+    eq('budsjett: aldri under null', opus_budget(T + 1, 1), (-1, 0))
     # the Opus cap: a fix waits when the day's runs are used, the triage goes on
     d = decide([], [], E, [], iso(6), now, open_lock)
     eq('taket nådd', (summary(d, [], 0, 0)['trenger_opus'], summary(d, [], 0, 0)['opus_taket_naadd'], summary(d, [], 0, 0)['ingenting']), (False, True, False))
