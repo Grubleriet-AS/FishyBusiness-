@@ -7971,3 +7971,8 @@
 2026-12-08 11:06	ccr-5e1ba2f4-pusvyd-206	a45882a	sqltest	FEIL	235	lite	samtidig	FEIL HS5b: a summary from a game not yet updated marks nothing, and the next that can be read stands against the last that could {'jOld': ['old'], 'j': ['old', 
 2026-12-08 11:10	ccr-5e1ba2f4-pusvyd-206	a45882a	sportest	FEIL	233	3d	alene	FEIL a hang in 3D is sent with the trace and the 3D (shown, how long up, frames, the longest frame, whether it was the first)  {}
 2026-12-08 11:20	ccr-5e1ba2f4-pusvyd-206	a45882a	tut	FEIL	628	lite	alene	FEIL liggende: kaia sier hva sløying om bord gir ved første levering
+2026-12-08 11:36	ccr-5e1ba2f4-pusvyd-206	346a9b8	lag2fadder	OK	23	lite	alene	
+2026-12-08 11:37	ccr-5e1ba2f4-pusvyd-206	346a9b8	lag2test	OK	20	lite	alene	
+2026-12-08 11:37	ccr-5e1ba2f4-pusvyd-206	346a9b8	lag2hjelp	OK	22	lite	alene	
+2026-12-08 11:37	ccr-5e1ba2f4-pusvyd-206	346a9b8	lag2uke	OK	19	lite	alene	
+2026-12-08 11:37	ccr-5e1ba2f4-pusvyd-206	346a9b8	merketest	OK	7	lite	alene	
