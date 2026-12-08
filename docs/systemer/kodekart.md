@@ -2713,7 +2713,7 @@ MANUAL HELM (the user's wish 03.10.2026)
   - 63 `helmCast()`
   - 69 `helmCastDone(pid, kind)`
 
-## `src/js/core/16b-dyn.js` (1162 linjer)
+## `src/js/core/16b-dyn.js` (1190 linjer)
 
 HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
 
@@ -2782,20 +2782,20 @@ HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
   - 734 `landPush(a, b, ok)`
   - 752 `landSail(pl, b)`
   - 770 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
-  - 829 `dynHandsPast(T, pl, L)`
-  - 840 `dynHandsOn(pl)`
-  - 842 `dynHands(T, k)`
-  - 848 `dynTight(T, c)`
-  - 862 `dynLineAt(T, s)`
-  - 868 `dynSeg(T, s)`
-  - 869 `dynSegHd(T, i)`
-  - 870 `dynLineProj(T, x, z, s0, back = 30)`
-  - 880 `dynLineHd(T, s, r0)`
-  - 887 `dynGroundAhead(T, s, look)`
-  - 903 `dynAvoid(d, P)`
-- **929** the autopilot
-  - 930 `dynAuto(d, dtG)`
-  - 1161 `dynTrackView()`
+  - 853 `dynHandsPast(T, pl, L)`
+  - 864 `dynHandsOn(pl)`
+  - 866 `dynHands(T, k)`
+  - 872 `dynTight(T, c)`
+  - 886 `dynLineAt(T, s)`
+  - 892 `dynSeg(T, s)`
+  - 893 `dynSegHd(T, i)`
+  - 894 `dynLineProj(T, x, z, s0, back = 30)`
+  - 904 `dynLineHd(T, s, r0)`
+  - 911 `dynGroundAhead(T, s, look)`
+  - 927 `dynAvoid(d, P)`
+- **953** the autopilot
+  - 954 `dynAuto(d, dtG)`
+  - 1189 `dynTrackView()`
 
 ## `src/js/core/16e-anvtreff.js` (60 linjer)
 
@@ -3397,12 +3397,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2049 linjer)
+## `src/js/ui/phone/07-patch.js` (2051 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2037 `patch()`
+  - 2039 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
