@@ -192,8 +192,10 @@ function plan3Derive(o, spots){
   o.wx = plan3Wx(); o.rhythm = plan3Rhythm(o); o.days = 3; o.dep = 5;
   const sno = p2Sno(o), hav = p2Hav() || p2Lag();
   // the landing: a day trip lands every trip (the fish fresh at the plant the same day), a trip of days on its last day, round the clock
-  // when the hold is full; the ocean vessels by their own rules (H2c, H3c). The freshness lands sooner in each (planDay mustFresh)
-  o.land = {mode:'near', port:null, when:sno ? 'days' : hav ? 'full' : o.rhythm === 'day' ? 'trip' : o.rhythm === 'multi' ? 'days' : 'full', days:sno ? DRP2.sno.days : hav ? DRP2.hav.days : o.days};
+  // when the hold is full; the ocean vessels by their own rules (H2c, H3c). The freshness lands sooner in each (planDay mustFresh). A home
+  // that is itself a plant is where she lands; before, plan2Make took the plant nearest the grounds and passed her own by (feedback 290)
+  const atHome = p2PlantOk(portById(o.home));
+  o.land = {mode:atHome ? 'port' : 'near', port:atHome ? o.home : null, when:sno ? 'days' : hav ? 'full' : o.rhythm === 'day' ? 'trip' : o.rhythm === 'multi' ? 'days' : 'full', days:sno ? DRP2.sno.days : hav ? DRP2.hav.days : o.days};
   o.derived = {t:S.t, roles:plan3Roles()};
   return null;
 }
