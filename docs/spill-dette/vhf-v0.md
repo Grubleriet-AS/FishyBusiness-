@@ -41,7 +41,7 @@ Risikoene og hva som demper dem:
 | Risiko | Sannsynlighet / alvor | Tiltak bygd | Tiltak foreslått (under) |
 |---|---|---|---|
 | Barn (13–17) møter voksne fremmede og blir plaget, lokket eller trakassert | Middels / høy | Bare PTT (ingen åpen mikrofon), ingen private samtaler, demp og blokker med ett trykk, rapport med lyd, terskelen, admin | Ingen egne vern (Jonas: C, se under) |
-| Falske rapporter fra en gruppe for å få noen dempet | Lav–middels / lav | Tre ulike kontoer eldre enn ett døgn, ikke gjester; 24 timer, ikke mer; admin kan oppheve | – |
+| Falske rapporter fra en gruppe for å få noen dempet | Middels / lav | Tre ulike kontoer eldre enn ett døgn, ikke gjester, og bare rapporter med lydklipp teller (den som rapporterer, må ha hørt spilleren); 24 timer, ikke mer; admin kan oppheve. Restrisiko: tre kontoer som har hørt noen, kan dempe vedkommende i 24 timer igjen og igjen; admin ser det i fanen | – |
 | Lydklippet havner hos feil person | Lav / middels | Tabellen er stengt for spillerne (RLS, ingen rettigheter); bare admin med to-faktor (aal2) | – |
 | Lyd lagres lenger enn sagt | Lav / middels | Slettes etter 90 dager av pg_cron; reléet lagrer ingenting | – |
 | Personopplysninger i tallene | Lav / lav | Bare tall per time, ingen id eller posisjon | – |
