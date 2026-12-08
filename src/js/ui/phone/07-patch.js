@@ -2,6 +2,8 @@
   const PATCH = [
     ['sjo-081226', '08.12.2026', 'Sjøen nær land', 'The sea near land', [
        ['Sjøen nær land hopper ikke lenger fram og tilbake mellom små krusninger og større bølger. Den skifter gradvis når du går inn i ly eller ut i åpent farvann.', 'The sea near land no longer jumps back and forth between small ripples and larger waves. It changes gradually as you move into shelter or out into open water.']]],
+    ['landfast-081226', '08.12.2026', 'Løs fra land', 'Free of the land', [
+       ['Ble båten liggende med midten et par meter inn på land, for eksempel etter et støt mot en flytebrygge ved stranda, kom hun ikke løs med Autonav. Nå dras hun ut på vannet like ved når du trykker i kartet, og ruta går derfra.', 'If the boat was left with her middle a couple of metres up on land, for example after a knock against a floating dock by the shore, Autonav could not get her loose. Now she is pulled out into the water close by when you tap the chart, and the route goes from there.']]],
     ['tilbake-081226', '08.12.2026', 'Tilbake i telefonen', 'Back in the phone', [
        ['‹ i telefonen går ett steg tilbake: fra en art i Fiskeguiden til artslista, fra en artikkel til avisa, og til appen du kom fra, før den går til hjemskjermen.', '‹ in the phone goes one step back: from a species in the fish guide to the list, from an article to the paper, and to the app you came from, before it goes to the home screen.'],
        ['Hjem-knappen midt i linja nederst er et hus, like stor som ‹ og ✕, og tar deg alltid til hjemskjermen.', 'The home button in the middle of the bottom line is a house, as large as ‹ and ✕, and always takes you to the home screen.'],
