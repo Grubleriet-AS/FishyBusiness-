@@ -44,3 +44,12 @@ Sjøveisreglene regel 32–35 og vedlegg III, lest ordrett på Lovdata 06.11.202
 - **Hvor det høres fra:** som de andre lydene, `(ref / d)^0,9` med lavpasset og panoreringen fra `at`. `ref` er 3,6 % av hørevidden i vedlegg III 1 c (0,5 mil under 20 m: 33 m; 1 mil: 67 m; 1,5 mil: 100 m), så fløyta er en hvisken ved grensa og under 0,03 ikke spilt. En båt på 10 m 400 m unna gir 0,11, kystruteskipet 2 km unna 0,07. I 3D er øret kameraet og egen båt `G3.sndSrc().boat`; i kartet er øret om bord og ser forover (en båt øst for deg når du går nordover høres til høyre). Egen båt spilles på 0,85, så tåkesignalet hennes hvert 110. spillsekund ikke tar over.
 - **Et øre som ikke er et tall** (et kamera gått NaN) høres nå om bord, og `set` og `place` hopper over et tall som ikke er endelig (backloggen 10.1, rettet i Ø11.2).
 - `soundtest.py` sjekker tonen etter lengden, lengden på mønstrene, egen båt for fullt, en båt på 10 m 400 m unna svakt og til høyre, ingen 2 km unna men kystruteskipet der, at et gammelt signal ikke spilles, hornvifta, og øret som er NaN; ikke hvordan det låter.
+
+## VHF-tale, lyden (steg 207, VHF1, 08.12.2026)
+
+Jonas 08.12.2026: «Vi kjører på med fullverdig PTT voice chat over VHF». Planen og alt om kodeken, rammeformatet og målingene: `docs/planer/vhf-tale.md` («Bygd i V1»).
+
+- **Fil:** `ui/10y-vhf-audio.js` (`VHFA`). Spiller fra spillets kontekst (`SND.ac`), med egen vei ut (ikke `master`), så talen høres også når lydeffektene er av. Styrken er fast 0,9 til V3 gir den en innstilling.
+- **Av til den brukes:** ingen mikrofon, ingen noder og ingen koder før knappen trykkes første gang. Mikrofonen slippes 20 s etter siste sending.
+- **Lyden:** båndpass 300–3000 Hz, myk klipping, sus etter avstanden, fading og brudd mot kanten av rekkevidden, squelch-hale.
+- **Test:** `vhfaudio.py` (LITE): ingenting laget etter oppstarten, ADPCM og Opus fram og tilbake, båndpasset og suset rendret uten høyttaler, mikrofonen (Chromiums falske mikrofon med en tone) gjennom hele kjeden og ekkoet, ingen sending etter slipp, slipp før mikrofonen er klar, mikrofonen sluppet etter 20 s, testpanelets knapp. Ikke hvordan det låter.

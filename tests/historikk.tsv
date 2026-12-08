@@ -7933,3 +7933,5 @@
 2026-12-08 10:10	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2test	OK	23	lite	samtidig	
 2026-12-08 10:11	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2hjelp	OK	25	lite	samtidig	
 2026-12-08 10:11	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2uke	OK	21	lite	samtidig	
+2026-12-08 12:31	ccr-c3c0033e-jmrt9n	838b7b2+	vhfaudio	FEIL	33	lite	alene	FEIL tonen sendt gjennom Opus og mottakssiden kommer tilbake på 1 kHz {'n': 51840, 'f': 0.0, 'lo': 0.0001, 'hi': 0.0}
+2026-12-08 12:32	ccr-c3c0033e-jmrt9n	838b7b2+	vhfaudio	OK	34	lite	alene	

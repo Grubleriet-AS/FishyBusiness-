@@ -4032,7 +4032,7 @@ THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
 
 - **1** THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
 
-## `src/js/ui/10e-sound.js` (403 linjer)
+## `src/js/ui/10e-sound.js` (404 linjer)
 
 SOUND (the user's wish 03.10.2026)
 
@@ -4323,6 +4323,18 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 - **642** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
 - **741** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
 - **885** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
+
+## `src/js/ui/10y-vhf-audio.js` (254 linjer)
+
+VHF TALK, THE SOUND (steg 207, VHF1; docs/planer/vhf-tale.md V1)
+
+- **1** VHF TALK, THE SOUND (steg 207, VHF1; docs/planer/vhf-tale.md V1)
+- **49** IMA ADPCM (plain JS; the fallback every browser can play)
+- **79** the frames
+- **92** the encoder: Opus where the browser has it, else ADPCM
+- **111** the microphone: band-limited to the VHF's band, down to 8 kHz, cut in frames of 60 ms while the button is held
+- **167** what is heard: the VHF's sound, built once in a context (also an OfflineAudioContext, for the tests)
+- **227** the test panel (#vhf only; the players get the radio in V3)
 
 ## `src/js/ui/10l-share.js` (93 linjer)
 
