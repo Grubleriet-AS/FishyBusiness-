@@ -1,5 +1,11 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    // (VHF talk, steg 209: only where the radio is, #vhf, till the talk is out for everyone with V4 and V0; then the condition goes)
+    ...(vhfOn() ? [['vhftale-081226', '08.12.2026', 'VHF-tale', 'VHF talk', [
+       ['Nå kan du snakke med andre båter på VHF-en. Trykk på VHF-knappen over telefonen, slå på talen og hold PTT mens du snakker.', 'You can now talk with other boats on the VHF. Tap the VHF button above the phone, turn the talk on and hold PTT while you talk.'],
+       ['Kanal 16, 06, 72 og 77 når båter innen 20–30 nautiske mil. Fiskarlaget har sin egen kanal, som når laget langs hele kysten.', 'Channels 16, 06, 72 and 77 reach boats within 20–30 nautical miles. The fishing club has a channel of its own, which reaches the club along the whole coast.'],
+       ['Navnet og båten til den som snakker, står ved knappen, og VHF-en på dashbordet viser kanalen og TX eller RX.', 'The name and boat of the one talking stand by the button, and the VHF on the dashboard shows the channel and TX or RX.'],
+       ['Ved navnet kan du dempe, blokkere eller rapportere den som snakker. Det samme står under «Hørt nylig» i VHF-panelet, der du også kan angre.', 'By the name you can mute, block or report the one talking. The same is under «Heard lately» in the VHF panel, where you can also undo it.']]]] : []),
     ['sjo-081226', '08.12.2026', 'Sjøen nær land', 'The sea near land', [
        ['Sjøen nær land hopper ikke lenger fram og tilbake mellom små krusninger og større bølger. Den skifter gradvis når du går inn i ly eller ut i åpent farvann.', 'The sea near land no longer jumps back and forth between small ripples and larger waves. It changes gradually as you move into shelter or out into open water.']]],
     ['landfast-081226', '08.12.2026', 'Løs fra land', 'Free of the land', [

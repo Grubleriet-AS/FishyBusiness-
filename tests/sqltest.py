@@ -74,6 +74,9 @@ def main():
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
             if os.environ.get('SQL_SIDE') == '0' and m.endswith('_lagring_side.sql'): continue   # (steg 197: its checks seen red without the file)
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
+            if os.environ.get('SQL_VHF') == '0' and m.endswith('_vhf_ticket.sql'): continue   # (steg 208: the VHF ticket's checks seen red without the file)
+            if os.environ.get('SQL_VALDER') == '0' and m.endswith('_vhf_alder.sql'): continue   # (steg 209: the talk's own birth year, its checks seen red without the file)
+            if os.environ.get('SQL_VRAP') == '0' and m.endswith('_vhf_rapport.sql'): continue   # (steg 210: the reports, the threshold and the counts, their checks seen red without the file)
             if os.environ.get('SQL_DASH') == '0' and m.endswith('_admin_dash_cache.sql'): continue   # (01.12.2026: its checks seen red without the file)
             if os.environ.get('SQL_REN') == '0' and m.endswith('_nullstill_ren.sql'): continue   # (01.12.2026: its check seen red without the file)
             if os.environ.get('SQL_SAFE') == '0' and m.endswith('_safeupdate_where.sql'): continue   # (02.12.2026: the check below seen red without the file)
@@ -1772,8 +1775,8 @@ def main():
         RY['anonTab'] = [sql("select count(*) from public.%s" % tb, {}, 'anon', expect_err=True)[0] for tb in ('berths', 'cash_flags', 'sponsors', 'sponsor_placements')]
         RY['anonYes'] = sql("select jsonb_typeof(public.sp_now())", {}, 'anon')
         print(ok(RY['err'][0] == RY['err'][1] and RY['err'][0] < 400 and RY['perf'][0] == RY['perf'][1] and RY['perf'][0] < NP and RY['ev'] == 'big={} small={"x": 1}'
-                 and RY['bSeen'] == [1, 0] and RY['bTake'] == 'ok' and RY['bBack'] == 'taken' and all(RY['anonNo']) and all(RY['authYes']) and RY['anonList'] == 'brems_tall,sp_now,sp_paint,tm_error,tm_perf' and all(RY['anonTab']) and RY['anonYes'] == 'array'),
-              "without a sign-in the errors and the frame rate stop at a ceiling that grows with the active players; an event's data has a size; a guest's berth gives way to an account and is not shown to it; anon runs only tm_error, tm_perf, sp_now, sp_paint (a paint design's colours, steg 44) and brems_tall (the emergency brake's counts, live-drift fase 4) (Ø6 funn 9, 10, 12)", RY)
+                 and RY['bSeen'] == [1, 0] and RY['bTake'] == 'ok' and RY['bBack'] == 'taken' and all(RY['anonNo']) and all(RY['authYes']) and RY['anonList'] in ('brems_tall,sp_now,sp_paint,tm_error,tm_perf', 'brems_tall,sp_now,sp_paint,tm_error,tm_perf,vhf_stats_put') and all(RY['anonTab']) and RY['anonYes'] == 'array'),
+              "without a sign-in the errors and the frame rate stop at a ceiling that grows with the active players; an event's data has a size; a guest's berth gives way to an account and is not shown to it; anon runs only tm_error, tm_perf, sp_now, sp_paint (a paint design's colours, steg 44), brems_tall (the emergency brake's counts, live-drift fase 4) and vhf_stats_put (the VHF relay's counts, signed, steg 210) (Ø6 funn 9, 10, 12)", RY)
         # Ø16 (20261105160000_rt_ticket.sql): the real-time relay's ticket. Without the secret in Vault it refuses; with it, a ticket of
         # «1.<id>.<guest>.<expiry>.<nonce>.<hmac>» signed with the secret (checked here as the relay checks it), the public id pos_world
         # gives, the guest flag for a guest, 60 s, a new nonce each time; anon cannot ask, nor a player who is not there
@@ -4372,6 +4375,175 @@ def main():
               'Puben 2 P4: penger skrevet inn bak et innkjøp merkes (innkjøpet telles tilbake på økningen); et ærlig innkjøp og utbetaling over tre lagringer gir ingen økning', {k: PB.get(k) for k in ('mask', 'honest')})
         print(ok(PB.get('dump') == '1005000:950000' and PB.get('dumpF') and PB['dumpF'][0] == ['cash'] and PB['dumpF'][1] > 300000),
               'Puben 2 P4: en million dumpet fra én konto til en annen: 950 000 uvanlig, og økningen merkes', {k: PB.get(k) for k in ('dump', 'dumpF', 'flows')})
+        # VHF talk V2 (steg 208, 20261208090000_vhf_ticket.sql; docs/planer/vhf-tale.md): the talk relay's ticket. Without its own secret in
+        # Vault it refuses; with it, a ticket of «V1.<id>.<send>.<lag>.<expiry>.<nonce>.<hmac>» signed with that secret (checked here as
+        # the relay checks it), the public id, the lag's id, 60 s, a new nonce each time. Talking is for one who is not a guest, not
+        # banned, not silenced, 13 or older by the birth year she gave, and has a name; each of the others gets a ticket to listen and
+        # the reason. anon cannot ask. SQL_VHF=0 leaves the file out (the checks seen red without it).
+        VH = {}
+        try:
+            import hashlib, hmac as _hmac
+            W = {k: {'sub': 'user_01VH' + k, 'role': 'authenticated'} for k in 'ABCDEFGHI'}
+            yr = int(sql("select extract(year from now())::int"))
+            for k, by in (('A', 1980), ('B', yr - 13), ('C', yr - 12), ('D', None), ('E', 1990), ('F', 1990), ('G', 1990), ('H', 1990), ('I', 1990)):
+                sql("select public.tm_hello('{}')", W[k], 'authenticated')
+                if by is not None: sql("select public.tm_consent(true, %d)" % by, W[k], 'authenticated')
+                if k != 'H': sql("select public.name_claim('Vhf_%s')" % k, W[k], 'authenticated')
+            VH['off'] = sql("select public.vhf_ticket()", W['A'], 'authenticated', expect_err=True)
+            VKEY = '6b' * 32
+            sql("insert into vault.decrypted_secrets (name, decrypted_secret) values ('vhf_secret', '%s')" % VKEY)
+            sql("update public.players set guest = true where id = 'user_01VHE'")
+            sql("insert into public.chat_mutes (player_id, until) values ('user_01VHF', now() + interval '1 day'), ('user_01VHI', now() - interval '1 minute')")
+            sql("insert into public.bans (player_id, status) values ('user_01VHG', 'aktiv')")
+            lid = VH['lid'] = json.loads(sql("select public.lag2_create('Radiolaget')", W['A'], 'authenticated'))['id']
+            def vt(k):
+                r = json.loads(sql("select public.vhf_ticket()", W[k], 'authenticated'))
+                pay, _, sig = r['t'].rpartition('.'); f = pay.split('.')
+                return {'ok': _hmac.compare_digest(_hmac.new(VKEY.encode(), pay.encode(), hashlib.sha256).hexdigest(), sig), 'f': f, 'n': len(r['t']), 'send': r['send'], 'why': r['why'], 'until': r.get('until'), 'lag': r['lag']}
+            now_s = int(time.time()); T = {k: vt(k) for k in 'ABCDEFGHI'}; tA2 = vt('A')
+            VH['all'] = {k: (t['ok'], t['f'][0], t['f'][2], t['send'], t['why'], t['lag'], t['f'][3]) for k, t in T.items()}
+            VH['A'] = [T['A']['f'][1] == hashlib.md5(b'dsbuser_01VHA').hexdigest()[:10], T['A']['f'][3] == str(lid), 58 <= int(T['A']['f'][4]) - now_s <= 62,
+                       len(T['A']['f'][5]) == 16, T['A']['f'][5] != tA2['f'][5], T['A']['n'] < 180]
+            VH['until'] = T['F']['until'] is not None and T['A']['until'] is None
+            VH['anon'] = sql("select public.vhf_ticket()", {}, 'anon', expect_err=True)[0]
+            VH['nobody'] = sql("select public.vhf_ticket()", {'sub': 'user_01NOPE', 'role': 'authenticated'}, 'authenticated', expect_err=True)[0]
+            VH['priv'] = [sql("select has_function_privilege('%s', 'public.vhf_ticket()', 'execute')" % r) for r in ('anon', 'authenticated')]
+            # its own secret: rt_ticket reads only rt_secret (made bad above), so it stays off with the VHF secret in
+            VH['rt'] = sql("select split_part(public.rt_ticket(), '.', 1)", W['A'], 'authenticated', expect_err=True)
+            n0 = sql("select count(*) from pg_proc where proname = 'vhf_ticket'")
+            VH['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208090000_vhf_ticket.sql')).returncode,
+                           n0 == sql("select count(*) from pg_proc where proname = 'vhf_ticket'"), vt('A')['ok']]
+            sql("update vault.decrypted_secrets set decrypted_secret = 'short' where name = 'vhf_secret'")
+            VH['bad'] = sql("select public.vhf_ticket()", W['A'], 'authenticated', expect_err=True)
+        except Exception as e: VH['err'] = str(e)[:400]
+        want = {'A': (True, 'V1', '1', True, None, True, str(VH.get('lid'))), 'B': (True, 'V1', '1', True, None, False, '0'), 'C': (True, 'V1', '0', False, 'age', False, '0'),
+                'D': (True, 'V1', '0', False, 'age', False, '0'), 'E': (True, 'V1', '0', False, 'guest', False, '0'), 'F': (True, 'V1', '0', False, 'muted', False, '0'),
+                'G': (True, 'V1', '0', False, 'banned', False, '0'), 'H': (True, 'V1', '0', False, 'name', False, '0'), 'I': (True, 'V1', '1', True, None, False, '0')}
+        print(ok(VH.get('off', [0])[0] and 'vhf off' in VH['off'][1] and VH.get('all') == want and VH.get('A') == [True] * 6 and VH.get('until')),
+              'VHF-billetten: refused without its own secret; signed with it; the public id, the lag\'s id, 60 s, a new nonce; talks: the adult with a name and one who turns 13 this year; listens only: under 13, no birth year, a guest, silenced (with until), banned, no name; a silence run out talks again', VH.get('off'), VH.get('all'), VH.get('A'), VH.get('err'))
+        print(ok(VH.get('anon') and VH.get('nobody') and VH.get('priv') == ['f', 't'] and VH.get('rerun') == [0, True, True] and VH.get('bad', [0])[0] and 'vhf off' in VH['bad'][1] and VH.get('rt', [1])[0] and 'rt off' in VH['rt'][1]),
+              'VHF-billetten: not for anon or a player who is not there; the file runs twice; a bad secret refuses; rt_ticket does not take the VHF secret', VH.get('anon'), VH.get('nobody'), VH.get('priv'), VH.get('rerun'), VH.get('bad'), VH.get('rt'))
+        # VHF talk V3 (steg 209, 20261208160000_vhf_alder.sql; Jonas 08.12.2026 «Eget fødselsår»): the birth year for the talk's age
+        # limit on its own, without the consent to the measuring. One with no year and no consent gives it once and may talk; a second
+        # year is not taken; a no to the measuring afterwards leaves the talk's year (the consent's is deleted as before); under 13, a
+        # year that is not a year, and a guest keep nothing; anon cannot ask; the file runs twice. SQL_VALDER=0 leaves the file out.
+        VA = {}
+        try:
+            # (the VHF ticket's checks above ran 20261208090000_vhf_ticket.sql again, which put the old vhf_ticket back: this file again
+            # first, as the database has them in order)
+            VA['first'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208160000_vhf_alder.sql')).returncode if os.environ.get('SQL_VALDER') != '0' else None
+            VKEY2 = '6c' * 32
+            sql("update vault.decrypted_secrets set decrypted_secret = '%s' where name = 'vhf_secret'" % VKEY2)
+            WA = {k: {'sub': 'user_01VA' + k, 'role': 'authenticated'} for k in 'JKL'}
+            for k in 'JKL':
+                sql("select public.tm_hello('{}')", WA[k], 'authenticated'); sql("select public.name_claim('Vha_%s')" % k, WA[k], 'authenticated')
+            tk = lambda w: (lambda r: (r['send'], r['why']))(json.loads(sql("select public.vhf_ticket()", w, 'authenticated')))
+            by = lambda w, y: (lambda r: (r['ok'], r['why']))(json.loads(sql("select public.vhf_birth_year(%s)" % y, w, 'authenticated')))
+            col = lambda k: sql("select coalesce(birth_year::text, '-') || '/' || coalesce(talk_birth_year::text, '-') from public.players where id = 'user_01VA%s'" % k)
+            VA['J'] = [tk(WA['J']), by(WA['J'], 1985), tk(WA['J']), by(WA['J'], 1970), col('J')]
+            sql("select public.tm_consent(false, null)", WA['J'], 'authenticated')
+            VA['Jno'] = [tk(WA['J']), col('J'), sql("select consent::text from public.players where id = 'user_01VAJ'")]
+            VA['K'] = [by(WA['K'], yr - 12), col('K'), tk(WA['K']), by(WA['K'], yr - 13), tk(WA['K'])]
+            VA['L'] = [by(WA['L'], 1800), by(WA['L'], yr + 1), by(WA['L'], 'null'), col('L')]
+            VA['guest'] = by(W['E'], 1980); VA['known'] = by(W['A'], 1970); VA['Aby'] = sql("select coalesce(talk_birth_year::text, '-') from public.players where id = 'user_01VHA'")
+            VA['anon'] = sql("select public.vhf_birth_year(1980)", {}, 'anon', expect_err=True)[0]
+            VA['priv'] = [sql("select has_function_privilege('%s', 'public.vhf_birth_year(int)', 'execute')" % r) for r in ('anon', 'authenticated')]
+            VA['rerun'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208160000_vhf_alder.sql')).returncode
+            VA['after'] = [tk(WA['J']), col('J')]
+        except Exception as e: VA['err'] = str(e)[:400]
+        print(ok(VA.get('J') == [(False, 'age'), (True, None), (True, None), (False, 'known'), '-/1985'] and VA.get('Jno') == [(True, None), '-/1985', 'false']),
+              'VHF-fødselsåret: uten samtykke og uten år er billetten «age»; året gitt én gang gir tale, et nytt år tas ikke; nei til målingen etterpå sletter ikke talens år', VA.get('J'), VA.get('Jno'), VA.get('err'))
+        print(ok(VA.get('K') == [(False, 'young'), '-/-', (False, 'age'), (True, None), (True, None)] and VA.get('L') == [(False, 'bad'), (False, 'bad'), (False, 'bad'), '-/-']
+                 and VA.get('guest') == (False, 'guest') and VA.get('known') == (False, 'known') and VA.get('Aby') == '-'),
+              'VHF-fødselsåret: under 13, et år som ikke er et år og en gjest lagrer ingenting; den som har året fra samtykket, får «known»; den som fyller 13 i år, kan snakke', VA.get('K'), VA.get('L'), VA.get('guest'), VA.get('known'), VA.get('Aby'))
+        print(ok(VA.get('anon') and VA.get('priv') == ['f', 't'] and VA.get('rerun') == 0 and VA.get('after') == [(True, None), '-/1985']),
+              'VHF-fødselsåret: ikke for anon; fila kan kjøres to ganger og endrer ingenting som er lagret', VA.get('anon'), VA.get('priv'), VA.get('rerun'), VA.get('after'))
+        # VHF talk V4 (steg 210, 20261208200000_vhf_rapport.sql; docs/planer/vhf-tale.md V4): the report with the last 60 s heard, the
+        # threshold, the admin and the relay's counts. A report keeps the clip as sent; the same reporter on the same player within the
+        # hour, oneself, a player who is not there, a reason that is not one, and a clip over 600 000 bytes are refused; a guest may
+        # report but counts toward nothing. Three different reporters within a day (accounts older than a day) give 24 h without sending
+        # (the ticket says 'muted' with until) and a word for the relay signed with vhf_secret; two do not, nor a new account or a guest
+        # as the third. The admin sees the reports with the sound, «seen» takes them out of the count and lifts the silence; the reports
+        # go after 90 days (the cron job's own statements run here), the counts are taken only when signed. SQL_VRAP=0 leaves the file out.
+        VR = {}
+        try:
+            import base64 as _b64, hashlib as _hl, hmac as _hm
+            # (the birth year's checks above ran 20261208160000_vhf_alder.sql again, which put its vhf_ticket back: this file again first)
+            VR['run'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208200000_vhf_rapport.sql')).returncode if os.environ.get('SQL_VRAP') != '0' else None
+            VKEY3 = '6d' * 32
+            sql("update vault.decrypted_secrets set decrypted_secret = '%s' where name = 'vhf_secret'" % VKEY3)
+            WR = {k: {'sub': 'user_01VR' + k, 'role': 'authenticated'} for k in 'TPQRSUNG'}
+            for k in 'TPQRSUNG':
+                sql("select public.tm_hello('{}')", WR[k], 'authenticated'); sql("select public.name_claim('Vhr_%s')" % k, WR[k], 'authenticated')
+                sql("select public.tm_consent(true, 1980)", WR[k], 'authenticated')
+            sql("update public.players set created_at = now() - interval '3 days' where id in ('user_01VRP', 'user_01VRQ', 'user_01VRR', 'user_01VRS', 'user_01VRU', 'user_01VRG')")
+            sql("update public.players set guest = true where id = 'user_01VRG'")
+            pubid = lambda k: _hl.md5(('dsbuser_01VR' + k).encode()).hexdigest()[:10]
+            T = pubid('T'); clip = b'VC1' + bytes(range(256)) * 4; c64 = _b64.b64encode(clip).decode()
+            rep = lambda k, who=T, why=0, c=c64, cq=None: json.loads(sql("select public.vhf_report('%s', %s, %s, 12.5, 16)" % (who, why, cq or ("'%s'" % c if c is not None else 'null')), WR[k], 'authenticated'))
+            short = lambda r: (r['ok'], r['why'], r.get('muted'))
+            tk = lambda k: (lambda r: (r['send'], r['why'], r.get('until') is not None))(json.loads(sql("select public.vhf_ticket()", WR[k], 'authenticated')))
+            VR['first'] = [short(rep('P')), short(rep('P')), short(rep('P', pubid('P'))), short(rep('P', 'ffffffffff')), short(rep('Q', why=4)),
+                           short(rep('Q', cq="encode(decode(repeat('78', 600001), 'hex'), 'base64')")), tk('T')]
+            VR['kept'] = sql("select clip = decode('%s', 'base64') and secs = 12.5 and ch = 16 and not guest from public.vhf_reports where reporter_id = 'user_01VRP'" % c64)
+            # a guest, an account made today and one of age without sound report: kept, but no silence; the second reporter of age with
+            # sound: none yet (the kontroll of steg 210: a report without sound counted, so three accounts could silence anyone by id)
+            VR['weak'] = [short(rep('G')), short(rep('N')), short(rep('Q', c=None)), short(rep('S')), tk('T')]
+            third = rep('R')
+            m = third.get('m') or ''; pay, _, sg = m.rpartition('.'); f = pay.split('.')
+            VR['third'] = [short(third), f[:2] == ['M1', T], 58 <= int(f[2]) - int(time.time()) <= 62 if len(f) > 2 else False, len(f) == 4 and len(f[3]) == 16,
+                           _hm.compare_digest(_hm.new(VKEY3.encode(), pay.encode(), _hl.sha256).hexdigest(), sg), tk('T'),
+                           sql("select round(extract(epoch from until - now()) / 3600) from public.vhf_mutes where player_id = 'user_01VRT'")]
+            VR['fourth'] = short(rep('U'))   # (silenced already: no new word)
+            # the admin: the reports with the sound; a player cannot ask; «seen» takes them out of the count and lifts the silence
+            ADMV = {'sub': '00000000-0000-0000-0000-0000000000a9', 'role': 'authenticated', 'aal': 'aal2'}
+            sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADMV['sub'])
+            L = json.loads(sql("select public.admin_vhf_reports(50)", ADMV, 'authenticated'))
+            row = [x for x in L if x['who'] == T][0]
+            rid = [r['id'] for r in row['reps'] if r['by'] == pubid('P')][0]
+            VR['adm'] = [row['user'], row['n'], row['by'], row['why'], row['vhf_until'] is not None, sum(1 for r in row['reps'] if r['guest']), sql("select public.admin_vhf_clip(%d)" % rid, ADMV, 'authenticated') == c64]
+            VR['noadm'] = [sql("select public.admin_vhf_reports(5)", WR['P'], 'authenticated', expect_err=True)[0], sql("select public.admin_vhf_seen('%s', true)" % T, WR['P'], 'authenticated', expect_err=True)[0],
+                           sql("select public.admin_vhf_clip(%d)" % rid, dict(ADMV, aal='aal1'), 'authenticated', expect_err=True)[0]]
+            VR['seen'] = [sql("select public.admin_vhf_seen('%s', true)" % T, ADMV, 'authenticated'), tk('T')]
+            # (seen reports count no more: a new reporter of age alone gives no silence)
+            sql("delete from public.vhf_reports where reporter_id = 'user_01VRP'")
+            VR['after'] = [short(rep('P')), tk('T')]
+            # 90 days: the cron job's own statements, read from the file, on a report 91 days old and one 89 days old
+            srcf = open(os.path.join(ROOT, 'supabase', 'migrations', '20261208200000_vhf_rapport.sql')).read() if os.environ.get('SQL_VRAP') != '0' else ''
+            job = re.search(r"cron\.schedule\('dsb-vhf', '[^']*', \$c\$(.*?)\$c\$", srcf, re.S)
+            sql("update public.vhf_reports set at = now() - interval '91 days' where reporter_id = 'user_01VRQ'; update public.vhf_reports set at = now() - interval '89 days' where reporter_id = 'user_01VRR'")
+            if job: sql(job.group(1))
+            VR['gone'] = [sql("select count(*) from public.vhf_reports where reporter_id = 'user_01VRQ'"), sql("select count(*) from public.vhf_reports where reporter_id = 'user_01VRR'")]
+            # the relay's counts: signed with the secret (one of two sigs is enough), a repeat changes nothing, unsigned or old is not taken
+            hr = int(time.time()) // 3600 * 3600
+            body = json.dumps({'v': 1, 'p': 'ab12cd34', 'h': hr, 'talk_s': 600.0, 'overs': 40, 'chans': 3, 'peak': 12}, separators=(',', ':'))
+            sg = _hm.new(VKEY3.encode(), body.encode(), _hl.sha256).hexdigest()
+            put = lambda b, s, w={}: sql("select public.vhf_stats_put('%s', '%s')" % (b.replace("'", "''"), s), w, 'anon')
+            old = json.dumps({'v': 1, 'p': 'ab12cd34', 'h': hr - 3 * 86400, 'talk_s': 1.0, 'overs': 1, 'chans': 1, 'peak': 1}, separators=(',', ':'))
+            VR['put'] = [put(body, ('0' * 64) + '.' + sg), put(body, sg), put(body, '0' * 64), put(old, _hm.new(VKEY3.encode(), old.encode(), _hl.sha256).hexdigest()),
+                         sql("select count(*) || '/' || sum(talk_s) from public.vhf_stats")]
+            ST = json.loads(sql("select public.admin_vhf_stats(3)", ADMV, 'authenticated'))
+            VR['stats'] = [len(ST), ST[0]['talk_min'], ST[0]['overs'], ST[0]['chans'], ST[0]['reports'], ST[0]['per_1000']]
+            # a guest has 5 reports an hour (the kontroll of steg 210: cheap guest accounts could fill the table with clips); one is on T
+            VR['gcap'] = [short(rep('G', pubid(k))) for k in 'PQRSU']
+            VR['priv'] = [sql("select has_function_privilege('%s', 'public.vhf_report(text, int, text, real, int)', 'execute')" % r) for r in ('anon', 'authenticated')] + \
+                         [sql("select has_table_privilege('authenticated', 'public.vhf_reports', 'select')"), sql("select has_table_privilege('anon', 'public.vhf_stats', 'select')")]
+            VR['anon'] = sql("select public.vhf_report('%s', 0)" % T, {}, 'anon', expect_err=True)[0]
+            VR['rerun'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208200000_vhf_rapport.sql')).returncode
+            VR['rerun2'] = [sql("select count(*) from public.vhf_reports"), tk('T')]
+        except Exception as e: VR['err'] = str(e)[:400]
+        print(ok(VR.get('first') == [(True, None, False), (False, 'again', None), (False, 'self', None), (False, 'nobody', None), (False, 'bad', None), (False, 'big', None), (True, None, False)] and VR.get('kept') == 't'),
+              'VHF-rapporten: lagres med lydklippet; samme spiller igjen innen timen, seg selv, en som ikke finnes, en grunn som ikke er en, og et klipp over 600 000 byte avvises; én rapport demper ingen', VR.get('first'), VR.get('kept'), VR.get('err'))
+        print(ok(VR.get('weak') == [(True, None, False), (True, None, False), (True, None, False), (True, None, False), (True, None, False)] and VR.get('third', [0])[:7] == [(True, None, True), True, True, True, True, (False, 'muted', True), '24']
+                 and VR.get('fourth') == (True, None, False)),
+              'VHF-terskelen: tre ulike rapportører med lyd på et døgn gir 24 timer uten å sende (billetten «muted» med until) og et signert ord til reléet; en gjest, en ny konto, en rapport uten lyd og to rapportører gjør det ikke', VR.get('weak'), VR.get('third'), VR.get('fourth'))
+        print(ok(VR.get('adm', [0])[:6] == ['Vhr_T', 7, 7, [7, 0, 0, 0], True, 1] and VR.get('adm', [0] * 7)[6] is True and VR.get('noadm') == [True, True, True]
+                 and VR.get('seen') == ['t', (True, None, False)] and VR.get('after') == [(True, None, False), (True, None, False)]),
+              'VHF i admin: rapportene med lyden og grunnene, ikke for en spiller eller uten aal2; «sett» tar dem ut av tellingen og opphever dempingen', VR.get('adm'), VR.get('noadm'), VR.get('seen'), VR.get('after'))
+        print(ok(VR.get('gone') == ['0', '1'] and VR.get('put') == ['t', 't', 'f', 'f', '1/600'] and VR.get('stats', [0])[:5] == [3, 10.0, 40, 3, 5] and VR.get('stats', [0] * 6)[5] == 500.0
+                 and VR.get('priv') == ['f', 't', 'f', 'f'] and VR.get('anon') and VR.get('rerun') == 0 and VR.get('rerun2', [0])[1] == (True, None, False)
+                 and VR.get('gcap') == [(True, None, False)] * 4 + [(False, 'many', None)]),
+              'VHF-rapportene slettes etter 90 dager; reléets tall tas bare signert (og to ganger er én), og admin får minutter, kanaler og rapporter per 1 000 minutter; ingen tabell for spillerne; en gjest har fem rapporter i timen; fila kan kjøres to ganger', VR.get('gone'), VR.get('put'), VR.get('stats'), VR.get('priv'), VR.get('rerun'), VR.get('rerun2'), VR.get('gcap'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:

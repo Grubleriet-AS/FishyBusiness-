@@ -90,15 +90,21 @@
     warn.forEach((w, i) => { g.fillStyle = w[1] ? '#e33' : '#3a1414'; g.beginPath(); g.arc(404 + i * 32, 214, 8, 0, Math.PI * 2); g.fill(); g.fillStyle = '#aab'; g.font = '9px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(w[0], 404 + i * 32, 236); g.textAlign = 'left'; });
     upTex(SK.tGauge, SK.cvG);
   }
-  function paintVhf(){
-    const g = SK.cvV.getContext('2d'), W = 256, Hc = 140, Hn = S.t / 60;
+  // the VHF on the dashboard: channel 16 as before, and while the VHF talk is on (ui/10y-vhf.js VHFR.dash, steg 209) the talk's channel
+  // ('L' the lag's) and TX (red, sending) or RX (green, hearing someone) over the clock; drawn on a canvas of its own so the tests can
+  // look at it without the 3D view (G3._debug.vhfPaint)
+  function paintVhfOn(cv){
+    const g = cv.getContext('2d'), W = 256, Hc = 140, Hn = S.t / 60, D = typeof VHFR !== 'undefined' ? VHFR.dash() : null;
     const bg = g.createLinearGradient(0, 0, 0, Hc); bg.addColorStop(0, '#ffb24a'); bg.addColorStop(1, '#f08a24'); g.fillStyle = bg; g.fillRect(0, 0, W, Hc);
     g.fillStyle = '#3a1c05'; g.font = '700 16px ui-monospace, monospace'; g.fillText('25W  DSC', 10, 22); g.fillText('G', 10, 118); g.font = '700 17px ui-monospace, monospace'; g.fillText(hm(Hn), 30, 118);
-    g.font = '800 78px ui-monospace, monospace'; g.textAlign = 'right'; g.fillText('16', W - 12, 92); g.textAlign = 'left';
+    g.font = '800 78px ui-monospace, monospace'; g.textAlign = 'right'; g.fillText(D ? D.ch : '16', W - 12, 92); g.textAlign = 'left';
     g.font = '600 12px ui-monospace, monospace'; g.fillText(windAt(Hn) >= 13.9 ? (S.lang === 'no' ? 'KULINGVARSEL' : 'GALE WARNING') : 'INT  SQL:2', 10, 44);
     g.fillText('CH ▲  CH ▼', 150, 130);
-    upTex(SK.tVhf, SK.cvV);
+    const mode = D && D.tx ? 'TX' : D && D.rx ? 'RX' : null;
+    if (mode){ g.fillStyle = mode === 'TX' ? '#c4231a' : '#126b34'; g.fillRect(10, 56, 46, 26); g.fillStyle = '#fff'; g.font = '800 18px ui-monospace, monospace'; g.fillText(mode, 15, 76); }
+    return {ch:D ? D.ch : '16', mode};
   }
+  function paintVhf(){ SK.vhfShown = paintVhfOn(SK.cvV); upTex(SK.tVhf, SK.cvV); }
   // the boat's name where boats carry it (vessel3d.js namePlaces): across the wheelhouse roof's front edge and on the transom with the home
   // port under it, or along the bows on an open boat; in block capitals, white or black by the paint under each line (nameInkLight)
   const PLACEQ = {};

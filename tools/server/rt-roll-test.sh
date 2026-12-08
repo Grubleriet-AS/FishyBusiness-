@@ -48,3 +48,18 @@ echo "RT_SECRET=topsecret" > "$T/secret"; rm -f "$DSB_SITE/rt/VERSION"; ln -s "$
 if grep -q '"v":"none","result":"failed","live":"'$G2'"' "$ST" && ! grep -q topsecret "$ST"; then echo "OK a VERSION that is a link is refused: $(cat "$ST")"
 else echo "FEIL a VERSION that is a link: $(cat "$ST")"; fi
 [ -e "$DSB_SITE/rt/STATUS" ] || [ -e "$DSB_SITE/rt/.STATUS.tmp" ] && echo "FEIL: something was written in the inbox" || echo "OK nothing was written in the inbox"
+# the VHF talk relay through the same script (steg 208): its own inbox, folders, service and /stats, as dsb-vhf-reload.service runs it;
+# the real-time relay and its answer are left as they were
+VH="$ROOT/vhf"
+if [ -d "$VH/node_modules/ws" ]; then
+  VPORT=$((PORT + 1)); mkdir -p "$DSB_SITE/vhf" "$T/state2"; cp -a "$VH/." "$DSB_SITE/vhf/"; echo 5555555555555555 > "$DSB_SITE/vhf/VERSION"
+  rt0=$(cat "$ST"); p0=$(cat "$T/state/pid")
+  FAKE_STATE="$T/state2" VHF_PORT=$VPORT VHF_HOST=127.0.0.1 VHF_SECRET=$RT_SECRET DSB_RT_IN="$DSB_SITE/vhf" DSB_RT_STATUS_DIR="$DSB_SITE/vhf-status" DSB_RT_BASE="$T/optvhf" \
+    DSB_RT_URL="http://127.0.0.1:$VPORT/stats" DSB_RT_LOCK="$T/lockvhf" bash "$ROOT/rt-roll.sh" >>"$T/state/roll" 2>&1
+  s=$(cat "$DSB_SITE/vhf-status/STATUS" 2>/dev/null)
+  if printf '%s' "$s" | grep -q '"v":"5555555555555555","result":"ok","live":"5555555555555555"' && curl -fsS --max-time 2 "http://127.0.0.1:$VPORT/stats" | grep -q '"realms":"p"' \
+     && [ "$(cat "$ST")" = "$rt0" ] && [ "$(cat "$T/state/pid")" = "$p0" ] && curl -fsS --max-time 2 "$DSB_RT_URL" >/dev/null
+  then echo "OK the VHF relay goes in through the same script with its own folders, and the real-time relay is left as it was: $s"
+  else echo "FEIL the VHF relay through the same script: $s"; sed 's/^/  /' "$T/state/roll" | tail -5; fi
+  [ -f "$T/state2/pid" ] && kill "$(cat "$T/state2/pid")" 2>/dev/null
+else echo "SKIP the VHF relay: run (cd tools/server/vhf && npm ci --omit=dev) first"; fi

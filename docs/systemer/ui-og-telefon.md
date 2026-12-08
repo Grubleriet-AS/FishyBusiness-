@@ -303,3 +303,8 @@ Før gikk ‹ alltid rett til hjemskjermen, og hjem-knappen var en strek på 110
 - **Hjem** tømmer veien tilbake. Det gjør også en telefon som åpnes på nytt (`show`), så et gammelt løp aldri henger igjen.
 - **Hjem-knappen** er et hus (strek som de andre ikonene, tegnet som maske på `::before`, i tekstens farge) i samme størrelse som ‹ og ✕: 44 × 30 px på telefonen, 64 × 44 px på nettbrett og PC.
 - **Test:** `tests/telefontilbake.py` (LITE): ‹ fra en art til lista og hjem, ‹ fra Regler (åpnet fra en art) tilbake til arten, lista og hjem, hjem tømmer veien, en telefon som åpnes på nytt har ingen gammel vei, hjem-knappen like stor som de andre i 1280 × 800, 800 × 1280 og 390 × 844. Sett rød på koden før rettingen.
+
+## VHF-radioen og rattet på lave skjermer (steg 209, 08.12.2026)
+
+- **VHF-knappen og PTT** (`ui/10y-vhf.js`, bare med `#vhf` til talen slippes) står over telefonknappen nede til høyre (PTT 76 px), og over gasshendelen når båten styres for hånd. Panelet åpnes over dem. Detaljene: `docs/planer/vhf-tale.md`, «Bygd i V3».
+- **Under 560 px høyde** (telefon på tvers): PTT står ved siden av gasshendelen, ikke over den, og panelet henger fra toppen. Gasshendelen er lavere (fra 86 px, høyst skjermhøyden minus 256 px, minst 120 px) og styrespaken mindre (112 px fra 80 px), fordi de i 844×390 dekket kamera- og Kaibod-knappene og statusboksen (funnet med radioen; `vhfui` måler det).

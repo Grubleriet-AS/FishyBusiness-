@@ -3,7 +3,9 @@
 # user that GitHub Actions uploads to over SSH and that can do nothing but rsync into /srv/detstorebla, a firewall with only SSH, 80
 # and 443 open, and automatic security updates. Since 05.11.2026 also the real-time relay (tools/server/rt, docs/planer/sanntid-posisjoner.md
 # S2): Node, a user of its own, its secret in /etc/dsb-rt.env (made here, printed once as the line for the database's Vault), and the
-# systemd service dsb-rt behind Caddy's /rt, restarted when GitHub uploads a new version. For Ubuntu or Debian. Run once as root, on
+# systemd service dsb-rt behind Caddy's /rt, restarted when GitHub uploads a new version. Since 08.12.2026 also the VHF talk relay
+# (tools/server/vhf, steg 208, docs/planer/vhf-tale.md V2): dsb-vhf behind Caddy's /vhf, its two secrets in /etc/dsb-vhf.env, swapped in by
+# the same dsb-rt-roll. For Ubuntu or Debian. Run once as root, on
 # the server, straight from GitHub:
 #
 #   curl -fsSL https://raw.githubusercontent.com/Grubleriet-AS/FishyBusiness-/ccr-5e1ba2f4-pusvyd/tools/server/setup.sh | bash -s detstorebla.no
@@ -191,6 +193,99 @@ fi
 if [ -f "$SITE/rt/server.mjs" ]; then /usr/local/sbin/dsb-rt-roll; echo "The relay: $(systemctl is-active dsb-rt.service || true); $(cat "$SITE/rt-status/STATUS" 2>/dev/null)"
 else echo "The relay's code comes with the next upload from GitHub; the service starts by itself then."; fi
 
+# ---------- the VHF talk relay: its user, its secrets and the service (tools/server/vhf/server.mjs, steg 208, docs/planer/vhf-tale.md V2) ----------
+say "The VHF talk relay"
+# as the real-time relay: Node from above, a user of its own with no shell and no home, the code uploaded by GitHub to $SITE/vhf and
+# swapped in with a health check by dsb-rt-roll (the same script, pointed at the vhf folders), listening only on 127.0.0.1:8788
+id dsbvhf >/dev/null 2>&1 || adduser --system --group --no-create-home --home /nonexistent --shell /usr/sbin/nologin dsbvhf
+install -d -m 755 -o deploy -g deploy "$SITE/vhf"
+# two secrets, made here once, readable only by root: VHF_SECRET for the production's database (Vault vhf_secret), VHF_TEST_SECRET for
+# the test project's (the test edition's players talk among themselves). Printed at the end as the lines for the two Vaults.
+VHFENV=/etc/dsb-vhf.env; NEWVHF=0; NEWVHFT=0
+(umask 077; touch "$VHFENV")
+if ! grep -qE '^VHF_SECRET=[0-9a-f]{64}' "$VHFENV"; then (umask 077; printf 'VHF_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$VHFENV"); NEWVHF=1; fi
+if ! grep -qE '^VHF_TEST_SECRET=[0-9a-f]{64}' "$VHFENV"; then (umask 077; printf 'VHF_TEST_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$VHFENV"); NEWVHFT=1; fi
+# (steg 210, V4) where the relay sends the hour's counts for the admin (vhf_stats_put): the two databases' URLs and the game's
+# publishable keys, from src/data/cloud.json (nothing secret: the same as in every player's page), written once
+if ! grep -qE '^VHF_DB_URL=' "$VHFENV"; then
+  if [ -n "$HERE" ] && [ -f "$(dirname "$HERE")/../../src/data/cloud.json" ]; then CJ=$(cat "$(dirname "$HERE")/../../src/data/cloud.json"); else CJ=$(curl -fsSL "${RAW%/tools/server}/src/data/cloud.json" || true); fi
+  VDB=$(printf '%s' "$CJ" | $NODE -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const c=JSON.parse(s),t=c.test||{};console.log([c.supabaseUrl,c.supabaseAnon,t.supabaseUrl,t.supabaseAnon].map(x=>x||"").join(" "))}catch(e){}})')
+  read -r VU VK VTU VTK <<<"$VDB"
+  if [ -n "${VU:-}" ] && [ -n "${VK:-}" ]; then (umask 077; printf 'VHF_DB_URL=%s\nVHF_DB_KEY=%s\n' "$VU" "$VK" >> "$VHFENV"); fi
+  if [ -n "${VTU:-}" ] && [ -n "${VTK:-}" ]; then (umask 077; printf 'VHF_TEST_DB_URL=%s\nVHF_TEST_DB_KEY=%s\n' "$VTU" "$VTK" >> "$VHFENV"); fi
+fi
+chown root:root "$VHFENV"; chmod 600 "$VHFENV"
+install -d -m 755 -o root -g root /opt/dsb-vhf
+install -d -m 755 -o root -g root "$SITE/vhf-status"
+cat > /etc/systemd/system/dsb-vhf.service <<EOF
+[Unit]
+Description=Det Store Blå: the VHF talk relay (tools/server/vhf)
+After=network.target
+ConditionPathExists=/opt/dsb-vhf/live/server.mjs
+
+[Service]
+User=dsbvhf
+Group=dsbvhf
+EnvironmentFile=$VHFENV
+Environment=VHF_HOST=127.0.0.1 VHF_PORT=8788 VHF_ORIGINS=https://$DOMAIN,https://www.$DOMAIN VHF_TEST_ORIGINS=https://test.$DOMAIN NODE_ENV=production
+ExecStart=$NODE /opt/dsb-vhf/live/server.mjs
+Restart=always
+RestartSec=2
+RestartPreventExitStatus=78
+# the boats' positions (dsb-rt, weight 100) go first when the machine is busy; the talk waits
+CPUWeight=50
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+MemoryMax=512M
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
+EOF
+VHFROLL="DSB_RT_IN=$SITE/vhf DSB_RT_STATUS_DIR=$SITE/vhf-status DSB_RT_BASE=/opt/dsb-vhf DSB_RT_SVC=dsb-vhf.service DSB_RT_URL=http://127.0.0.1:8788/stats DSB_RT_LOCK=/run/dsb-vhf-roll.lock"
+cat > /etc/systemd/system/dsb-vhf-reload.path <<EOF
+[Unit]
+Description=Det Store Blå: restart the VHF talk relay when GitHub has uploaded a new version
+
+[Path]
+PathChanged=$SITE/vhf/VERSION
+Unit=dsb-vhf-reload.service
+
+[Install]
+WantedBy=multi-user.target
+EOF
+cat > /etc/systemd/system/dsb-vhf-reload.service <<EOF
+[Unit]
+Description=Det Store Blå: swap in a new version of the VHF talk relay from GitHub, rolled back if it does not come up
+
+[Service]
+Type=oneshot
+TimeoutStartSec=180
+Environment=$VHFROLL
+ExecStart=/usr/local/sbin/dsb-rt-roll
+EOF
+systemctl daemon-reload
+systemctl enable dsb-vhf.service dsb-vhf-reload.path >/dev/null 2>&1
+systemctl restart dsb-vhf-reload.path
+if [ -f "$SITE/vhf/server.mjs" ]; then env $VHFROLL /usr/local/sbin/dsb-rt-roll; echo "The VHF relay: $(systemctl is-active dsb-vhf.service || true); $(cat "$SITE/vhf-status/STATUS" 2>/dev/null)"
+else echo "The VHF relay's code comes with the next upload from GitHub (from main); the service starts by itself then."; fi
+
 # ---------- the site ----------
 say "The site"
 # next to the script in a checkout, or from the same branch on GitHub when the script came through curl | bash
@@ -299,6 +394,7 @@ say "Done"
 echo "Caddy serves $SITE/current at https://$DOMAIN and $SITE/test at https://test.$DOMAIN (a placeholder page until the first upload)."
 echo "If the server has a firewall in Hetzner's console (Firewalls), it must let in TCP 80 and 443 too."
 echo "The real-time relay listens on 127.0.0.1:8787 behind Caddy's /rt: systemctl status dsb-rt, journalctl -u dsb-rt, curl -s 127.0.0.1:8787/stats"
+echo "The VHF talk relay listens on 127.0.0.1:8788 behind Caddy's /vhf (also on test.$DOMAIN): systemctl status dsb-vhf, journalctl -u dsb-vhf, curl -s 127.0.0.1:8788/stats"
 if [ "$NEWRT" = 1 ]; then
   cat <<EOF
 
@@ -309,6 +405,22 @@ migration supabase/migrations/20261105160000_rt_ticket.sql, run this one line (d
 
 EOF
 else echo "The relay's secret is kept from before ($RTENV); the database has the same in Vault as rt_secret."; fi
+if [ "$NEWVHF" = 1 ] || [ "$NEWVHFT" = 1 ]; then
+  cat <<EOF
+
+The VHF talk relay's secrets were made now ($VHFENV). Put each in its own database once: Supabase -> SQL Editor, after the migration
+supabase/migrations/20261208090000_vhf_ticket.sql, run the one line for each project (do not paste them into a chat, a file or the repo).
+EOF
+  if [ "$NEWVHF" = 1 ]; then
+    echo; echo "The production (detstorebla.no):"; echo
+    echo "  select vault.create_secret('$(sed -n 's/^VHF_SECRET=//p' "$VHFENV")', 'vhf_secret', 'VHF-talereléet (vhf_ticket)');"
+  fi
+  if [ "$NEWVHFT" = 1 ]; then
+    echo; echo "The test project (test.detstorebla.no):"; echo
+    echo "  select vault.create_secret('$(sed -n 's/^VHF_TEST_SECRET=//p' "$VHFENV")', 'vhf_secret', 'VHF-talereléet, testutgaven (vhf_ticket)');"
+  fi
+  echo
+else echo "The VHF relay's secrets are kept from before ($VHFENV); the two databases have them in Vault as vhf_secret."; fi
 if [ -f "$DKEY" ]; then
   [ "$NEWKEY" = 1 ] || echo "(The key was made on an earlier run; if GitHub already has it, nothing needs to change there.)"
   cat <<EOF
