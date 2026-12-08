@@ -7978,3 +7978,33 @@
 2026-12-08 11:37	ccr-5e1ba2f4-pusvyd-206	346a9b8	merketest	OK	7	lite	alene	
 2026-12-08 11:38	ccr-5e1ba2f4-pusvyd-206	dfd9859	lag2fadder	OK	24	lite	alene	
 2026-12-08 13:31	ccr-5e1ba2f4-pusvyd-211	8ada4a3+	quotatest	OK	8	lite	alene	
+2026-12-08 13:41	ccr-5e1ba2f4-pusvyd-211	6eaba20	autolinetest	OK	13	lite	samtidig	
+2026-12-08 13:41	ccr-5e1ba2f4-pusvyd-211	6eaba20	quotatest	OK	9	lite	samtidig	
+2026-12-08 13:42	ccr-5e1ba2f4-pusvyd-211	6eaba20	fleet2test	OK	25	lite	samtidig	
+2026-12-08 13:42	ccr-5e1ba2f4-pusvyd-211	6eaba20	selltest	LES	12	lite	samtidig	
+2026-12-08 13:42	ccr-5e1ba2f4-pusvyd-211	6eaba20	progweek	LES	45	lite	samtidig	
+2026-12-08 13:42	ccr-5e1ba2f4-pusvyd-211	6eaba20	bktest	OK	19	lite	samtidig	
+2026-12-08 13:42	ccr-5e1ba2f4-pusvyd-211	6eaba20	kvfulltest	OK	13	lite	samtidig	
+2026-12-08 13:43	ccr-5e1ba2f4-pusvyd-211	6eaba20	skagtest	FEIL	17	lite	samtidig	FEIL Kristiansand: at most 5 % cod here: no word  {"p": [338.1, 1596.8], "nm": 1.1, "zone": "skag", "block": null, "blockCod": true, "v": "warn", "keys": ["skag
+2026-12-08 13:43	ccr-5e1ba2f4-pusvyd-211	6eaba20	sor62test	FEIL	28	lite	samtidig	FEIL the log says once that the North Sea quota is full  0
+2026-12-08 13:43	ccr-5e1ba2f4-pusvyd-211	6eaba20	snokrabbetest	OK	13	lite	samtidig	
+2026-12-08 13:43	ccr-5e1ba2f4-pusvyd-211	6eaba20	rulestest	FEIL	7	lite	samtidig	FEIL R3: the Regler app: here and now with the grid of species and gear, a tap shows the check, and ten rules told plainly (the catch over the quota from steg 1
+2026-12-08 13:43	ccr-5e1ba2f4-pusvyd-211	6eaba20	sonetest	OK	10	lite	samtidig	
+2026-12-08 13:43	ccr-5e1ba2f4-pusvyd-211	6eaba20	r4test	OK	8	lite	samtidig	
+2026-12-08 13:44	ccr-5e1ba2f4-pusvyd-211	6eaba20	geartest	OK	33	lite	samtidig	
+2026-12-08 13:44	ccr-5e1ba2f4-pusvyd-211	6eaba20	vesseltest	OK	13	lite	samtidig	
+2026-12-08 13:44	ccr-5e1ba2f4-pusvyd-211	6eaba20	trip2	OK	14	lite	samtidig	
+2026-12-08 13:44	ccr-5e1ba2f4-pusvyd-211	6eaba20	posttest	OK	21	lite	samtidig	
+2026-12-08 13:44	ccr-5e1ba2f4-pusvyd-211	6eaba20	turtest	OK	13	lite	samtidig	
+2026-12-08 13:44	ccr-5e1ba2f4-pusvyd-211	6eaba20	fixtest	OK	18	lite	samtidig	
+2026-12-08 13:44	ccr-5e1ba2f4-pusvyd-211	6eaba20	fleet3test	OK	7	lite	samtidig	
+2026-12-08 13:44	ccr-5e1ba2f4-pusvyd-211	6eaba20	opsowntest	OK	18	lite	samtidig	
+2026-12-08 13:44	ccr-5e1ba2f4-pusvyd-211	6eaba20	seasontest	OK	8	lite	samtidig	
+2026-12-08 13:45	ccr-5e1ba2f4-pusvyd-211	6eaba20	vederlagvarsel	OK	17	lite	samtidig	
+2026-12-08 13:45	ccr-5e1ba2f4-pusvyd-211	6eaba20	trinntest	FEIL	21	lite	samtidig	FEIL staaende: the rest lies under «Mer» on the same page  ["kvote", "vederlag", "papirer", "faner"]
+2026-12-08 13:45	ccr-5e1ba2f4-pusvyd-211	6eaba20	kystvakttest	FEIL	9	lite	samtidig	FEIL havsjekken trenger hele kysten i tools/map/out/game (release.py og game.py)
+2026-12-08 13:45	ccr-5e1ba2f4-pusvyd-211	6eaba20	kvotemarkedtest	OK	34	lite	samtidig	
+2026-12-08 13:45	ccr-5e1ba2f4-pusvyd-211	6eaba20	rulestest	FEIL	6	lite	alene	FEIL R3: the Regler app: here and now with the grid of species and gear, a tap shows the check, and ten rules told plainly (the catch over the quota from steg 1
+2026-12-08 13:46	ccr-5e1ba2f4-pusvyd-211	6eaba20	trinntest	FEIL	19	lite	alene	FEIL staaende: the rest lies under «Mer» on the same page  ["kvote", "vederlag", "papirer", "faner"]
+2026-12-08 13:46	ccr-5e1ba2f4-pusvyd-211	6eaba20	sor62test	FEIL	26	lite	alene	FEIL Egersund with the 3 tonnes fished: at most 15 % cod, no word  {"kg": 34, "cod": 5, "text": "Det er 19 % torsk i fangsten her. Maksimalkvoten på 3 tonn tors
+2026-12-08 13:47	ccr-5e1ba2f4-pusvyd-211	6eaba20	skagtest	FEIL	15	lite	alene	FEIL Kristiansand: at most 5 % cod here: no word  {"p": [338.1, 1596.8], "nm": 1.1, "zone": "skag", "block": null, "blockCod": true, "v": "warn", "keys": ["skag
