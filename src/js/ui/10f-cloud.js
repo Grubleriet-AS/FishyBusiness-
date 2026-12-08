@@ -179,7 +179,7 @@ const isGuest = () => !!(CLOUD.on && CLOUD.guest);
 // last save as the page closes) is never held back. A 401 gets a fresh token and one more go; a second 401 is a failure like a 5xx, so a
 // lapsed sign-in does not go round every few seconds (1 400 such in a day before this).
 const RPC_BG = new Set(['save_beat', 'save_head', 'save_put4', 'pos_put', 'pos_world', 'pos_near', 'gear_put', 'gear_near', 'gear_near2', 'hails_get',
-  'tm_batch', 'tm_perf', 'tm_error', 'marks_get', 'friends_get', 'news_get', 'tow_open', 'top_list', 'broker_pending', 'world_get', 'bygde_top', 'km_week', 'push_claim', 'pk_state', 'pk_here', 'pk_pending', 'lag2_get', 'lag2_of', 'lag2_avtale_get', 'lag2_mottak_top', 'lag2_top', 'lag2_chat_get', 'lag2_chat_n']);   // (pk_*: the card table, Puben 2 P4; lag2_*: what the Fiskarlag app fetches by itself)
+  'tm_batch', 'tm_perf', 'tm_error', 'marks_get', 'friends_get', 'news_get', 'tow_open', 'top_list', 'broker_pending', 'world_get', 'bygde_top', 'km_week', 'push_claim', 'pk_state', 'pk_here', 'pk_pending', 'lag2_get', 'lag2_of', 'lag2_avtale_get', 'lag2_mottak_top', 'lag2_top', 'lag2_liga_get', 'lag2_ev_top', 'lag2_rec_get', 'lag2_rec_put', 'lag2_chat_get', 'lag2_chat_n']);   // (pk_*: the card table, Puben 2 P4; lag2_*: what the Fiskarlag app fetches by itself)
 const RPC_SLOW = new Set(['save_put4', 'save_get', 'save_claim', 'guest_merge']);   // a whole game up or down: a slow line needs longer
 const RPC_ANON = new Set(['tm_error', 'tm_perf']);   // granted to anon too (the rest of the game's functions only to authenticated)
 const RPCB = new Map();   // fn -> {n: failures in a row, until: ms}

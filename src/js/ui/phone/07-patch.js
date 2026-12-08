@@ -1,5 +1,10 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['lagliga-071226', '07.12.2026', 'Lagligaen', 'The club league', [
+       ['Fiskarlagene spiller nå i en liga med divisjoner på tjue lag. Hver uke teller de ti medlemmene som har levert mest mot sin egen båt, og avtalene laget fyller.', 'The fishing clubs now play in a league with divisions of twenty clubs. Each week the ten members who have landed most against their own boat count, and the agreements the club fills.'],
+       ['En sesong er fire uker. De tre beste i hver divisjon rykker opp, og de tre siste ned. Tabellen står i den nye fanen «Liga» i Fiskarlag-appen, og divisjonen står ved lagets navn i kartet og på mottakets tavle.', 'A season is four weeks. The three best of each division go up and the three last go down. The table is in the new tab «Liga» in the Fiskarlag app, and the division stands by the club’s name in the chart and on the plant’s board.'],
+       ['Nytt kort på «Laget»: lagets rekorder, den største fisken av hver art blant medlemmene.', 'A new card on «Laget»: the club’s records, the largest fish of each species among the members.'],
+       ['Sesongene på kysten (Lofotfisket og de andre) har fått en tavle for fiskarlag i Sesong-appen.', 'The seasons on the coast (the Lofoten fishery and the others) have a board for the fishing clubs in the Sesong app.']]],
     ['trang-utgang-071226', '07.12.2026', 'Trange havneutganger', 'Narrow harbour exits', [
        ['Autonav og driftsplanen tar båten rolig gjennom smale åpninger på vei ut fra kaia, som ved Flatanger mottak. Før kunne hun bli stående og slingre i åpningen.', 'Autonav and the operations plan take the boat calmly through narrow gaps on her way out from the quay, as at Flatanger. Before, she could be left swinging from side to side in the gap.']]],
     ['laghjemmel-071226', '07.12.2026', 'Hjemler til laget først', 'Rights to the club first', [
