@@ -1,5 +1,8 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['lagkvoter-081226', '08.12.2026', 'Lagets kvoter', 'The club’s quotas', [
+       ['Nytt kort på «Laget» i Fiskarlag-appen: «Lagets kvoter». Velger du det, ser laget hvor mye kvote du har igjen av hver art, og kortet viser summen for dem som viser sine. Ingenting deles før du trykker, og du kan slå det av når som helst.', 'A new card on «Laget» in the Fiskarlag app: «The club’s quotas». If you choose to, the club sees how much quota you have left of each species, and the card shows the sum for those who show theirs. Nothing is shared before you tap, and you can turn it off at any time.'],
+       ['«Avtaler» sier nå fra når kvoten din på hyse, sei eller snøkrabbe er full, ikke bare torsk, og viser hvor mye kvote laget har igjen av arten.', '«Avtaler» now tells you when your quota of haddock, saithe or snow crab is full, not only cod, and shows how much quota the club has left of the species.']]],
     ['lagkart-081226', '08.12.2026', 'Laget i kartet', 'The club on the chart', [
        ['Medlemmene i fiskarlaget ditt står nå i kartet også når spillet deres er lukket: en stiplet ring i lagets farge der båten sist lå, med båtnavnet og hvor mange døgn siden.', 'The members of your fishing club now stand on the chart also when their game is closed: a dashed ring in the club’s colour where the boat last lay, with the boat’s name and how many days ago.']]],
     ['fadder-081226', '08.12.2026', 'Fadder og lenke til laget', 'Mentors and a link to the club', [

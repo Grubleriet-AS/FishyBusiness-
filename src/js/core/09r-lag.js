@@ -200,3 +200,25 @@ function lagFadMove(sub, dir){
   if (!lagHelpMove('agn', sub, -1)){ lagHelpMove('is', '', 1); return false; }
   return true;
 }
+
+// ---------- the rest of FL4b: the lag's quotas (steg 209; supabase/migrations/20261208100000_lag2_kvote.sql; Jonas 08.12.2026:
+// «Medlemmet slår det på») ----------
+// What a member who chooses to shows her lag: the quotas of the boat she follows, from the meters every other screen reads (rmMeters,
+// core/03l-room.js): a species, the kilos left and the limit. Only what is a quota of hers (the open group's, a vessel quota, a maximum
+// quota), never a bycatch cap or the caps south of 62° N, and nothing without a limit. One row a species.
+const LAG_KV_KINDS = ['open', 'vessel', 'max'];
+function lagKvRows(H){
+  let M = []; try { M = rmMeters(H); } catch (e){ M = []; }
+  const out = [], seen = {};
+  for (const r of M){
+    if (!LAG_KV_KINDS.includes(r.kind) || r.state === 'none' || !isFinite(r.limit) || !(r.limit > 0) || seen[r.sp]) continue;
+    seen[r.sp] = 1; out.push({sp:r.sp, left:Math.max(0, Math.round(isFinite(r.left) ? r.left : 0)), limit:Math.round(r.limit)});
+  }
+  return out;
+}
+// is her quota of this species full (what «Avtaler» says by an offer)? False for a species she has no quota of
+function lagKvFull(sp, H){
+  let M = []; try { M = rmMeters(H); } catch (e){ return false; }
+  return M.some(r => r.sp === sp && LAG_KV_KINDS.includes(r.kind) && isFinite(r.limit) && r.limit > 0 && r.state === 'full');
+}
+function lagKvState(){ const K = S.lgKv || (S.lgKv = {}); K.on = !!K.on; K.sent = typeof K.sent === 'string' ? K.sent : ''; return K; }

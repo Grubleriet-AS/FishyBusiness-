@@ -902,6 +902,18 @@ Jonas 08.12.2026: «Ja, i alle lag». Medlemmene i et lag ser hverandre i kartet
 - **Beskjeden:** fanen «Medlemmer» sier at medlemmene ser hverandre i kartet, også der båten sist lå. Personvernerklæringen sier det i «Fiskarlaget ditt» (steg 207).
 - **Tester:** `sqltest` (to sjekker, «medlemmene i kartet»; `SQL_POS=0`), `tests/lag2fadder.py` (ringen, fargen, den som er på sjøen, den som ikke er medlem, begge formater).
 
+## Fiskarlag 2: lagets kvoter (resten av FL4b, steg 209, 08.12.2026)
+
+Jonas 08.12.2026: «Medlemmet slår det på». Et medlem som velger det, viser laget hvor mye hun har igjen av hver art. Migreringen: `supabase/migrations/20261208100000_lag2_kvote.sql` (én tabell, tre funksjoner). Spillet: `lagKvRows`, `lagKvFull` og `lagKvState` i `core/09r-lag.js`, kortet «Lagets kvoter» i `ui/10x-lag.js` (`kvCard`, `kvSync`, `kvPut`, `kvSet`, `kvSumTxt`).
+
+- **Hva som deles:** radene fra målerne til båten hun følger (`rmMeters`, `core/03l-room.js`): art, kilo igjen og kvoten. Bare det som er en kvote for henne (åpen gruppe, fartøykvote, maksimalkvote): aldri et bifangsttak, takene sør for 62° N eller en kvote uten grense. Makrellen har ingen måler i `rmMeters` og er ikke med.
+- **Samtykket:** ingenting sendes før hun trykker «Vis kvotene mine til laget». Raden i `lag2_kvote` er samtykket. «Slutt å vise kvotene mine» (`lag2_kvote_off`) sletter raden med en gang. Mens det er på, sier spillet radene på nytt når de har endret seg (nærmeste ti kilo). Serverens «på» er fasiten, så en annen enhet kan slå det av.
+- **Hva laget ser:** medlemmene som viser sine (navn, radene, hele døgn siden spillet sa dem), og summen per art med hvor mange som viser. Rader eldre enn 14 døgn vises ikke. Den som går ut av laget, vises ikke, og raden hennes slettes ved neste henting.
+- **Serveren tar bare rader spillet lager:** en liste på høyst åtte, hver med `sp` (små bokstaver), `left` og `limit` (tall fra 0 til 50 000 tonn). Alt annet nektes (`bad`), og andre nøkler tas ikke vare på. Tallene er det spillet sier: de vises til laget og brukes ikke til noe annet. Ingen kvote lages, flyttes eller telles, og ingen kroner.
+- **«Avtaler»:** ved hvert tilbud står «laget har … kvote igjen (n medlemmer viser)» når noen viser, så formannen ser hva laget har kvote til når han tegner. Merkingen «kvoten din på … er full» gjelder nå også hyse og sei nord for 62° N og snøkrabbe, fra de samme målerne (`lagKvFull`); før var det bare torsk.
+- **Det som er svakt:** summen gjelder bare dem som viser, og bare båten hvert medlem følger (ikke resten av flåten hennes). Summen ved tilbudene er ikke prøvd i en Playwright-test, bare kortet.
+- **Tester:** `sqltest` (tre sjekker, «lagets kvoter»; `SQL_KVL=0`), `tests/unit/lag.test.mjs` (radene, det som aldri vises, full kvote), `tests/lag2fadder.py` (kortet: ingenting før trykket, bare målernes rader, igjen bare ved endring, ingenting etter av; begge formater).
+
 ## Spillets Content-Security-Policy (L1e, 11.11.2026)
 
 Funn 7 i `docs/planer/sikkerhet-skyen.md`: WorkOS går i utviklermodus (Jonas' valg V6 A 10.11.2026: «behold `workosDevMode`, og vern innloggingen med en CSP for spillet og kortere økter hos WorkOS»), så fornyelsesnøkkelen ligger i `localStorage`, og gjestens nøkler i `dsb_guest`. Et skript som kom inn i siden (en tilbakemelding, et navn, en sponsors tekst som slapp forbi `esc()`), kunne lest dem og sendt dem ut. CSP-en gjør at et slikt skript ikke kjører, og at ingenting kan sendes til en fremmed vert.

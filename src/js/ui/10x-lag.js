@@ -41,7 +41,7 @@ const LAG2 = (() => {
   function fetch(force){
     if (!cloudOn() || held() || G.busy || G.off || (!force && Date.now() - G.at < (appOpen() ? 120000 : 600000))) return;
     G.busy = true;
-    cloudRpc('lag2_get', {}).then(d => { G.d = d && typeof d === 'object' ? d : {lag:null, inv:[], asked:[]}; G.at = Date.now(); news(); if (Date.now() - G.av.at > 1800000) avFetch(false); coFetch(false); hpFetch(false); fdFetch(false); posFetch(); chCount(); rerender(); })
+    cloudRpc('lag2_get', {}).then(d => { G.d = d && typeof d === 'object' ? d : {lag:null, inv:[], asked:[]}; G.at = Date.now(); news(); if (Date.now() - G.av.at > 1800000) avFetch(false); coFetch(false); hpFetch(false); fdFetch(false); kvFetch(false); posFetch(); chCount(); rerender(); })
       .catch(e => { G.at = Date.now(); if (/ 404$/.test(e.message)) G.off = true; rerender(); })
       .finally(() => { G.busy = false; });
   }
@@ -202,6 +202,7 @@ const LAG2 = (() => {
     h.push(fdCard());
     h.push(recCard());
     h.push(coCard());
+    h.push(kvCard());
     for (const q of (d.asks || [])) h.push('<div class="ph-card lg-inv"><div class="fr-row"><b>' + esc(nm(q)) + '</b><span>' + btn('lgYes', L('Ta inn', 'Let in'), 'p', ' data-id="' + esc(q.id) + '"') + btn('lgNay', L('Avslå', 'Decline'), 'alt', ' data-id="' + esc(q.id) + '"') + '</span></div><p class="ph-note">' + L('Vil bli med i laget', 'Wants to join the club') + '</p></div>');
     h.push('<div class="ph-card"><h4>' + L('På sjøen og i havn nå', 'At sea and in port now') + '</h4>' + (on.length ? '<ul class="lg-on">' + on.slice(0, 12).map(m => '<li><i class="fr-dot on"></i><b>' + esc(nm(m)) + '</b>' + (m.boat ? ' <small>«' + esc(peerName(m.boat)) + '»</small>' : '') + ' · ' + stTxt(m) + '</li>').join('') + '</ul>'
       : '<p class="ph-note">' + (ms.length > 1 ? L('Ingen andre i laget er i spillet akkurat nå.', 'Nobody else in the club is in the game right now.') : L('Du er alene i laget ennå. Inviter noen fra båten deres i kartet, eller fra Venner.', 'You are alone in the club so far. Invite someone from their boat on the chart, or from Friends.')) + '</p>') + '</div>');
@@ -360,6 +361,8 @@ const LAG2 = (() => {
   // and the Skagerrak, core/03d-quota.js), so a plant there keeps its cod, and the other species' quotas are not marked (kontrollen
   // 07.12.2026). The view lasts ten minutes, or until a tab is chosen, so it never hides the cod after the reason is gone.
   const codFull = () => { try { const lim = codLimitNow(S.t / 60), q = quotaState(); return isFinite(lim) && lim > 0 && lim - (q.torsk || 0) <= 25; } catch (e){ return false; } };
+  // (the other species she has a quota of, from the same meters as the quota card: haddock and saithe north of 62° N, the snow crab anywhere)
+  const spFull = (sp, p) => { try { return lagKvFull(sp, S.t / 60) && (sp === 'snokrabbe' || n62(p)); } catch (e){ return false; } };
   const n62 = p => { try { return LL(p.p).lat >= 62; } catch (e){ return true; } };
   const otherOn = () => { if (G.other && Date.now() - (G.otherAt || 0) > 600000) G.other = false; return !!G.other; };
   const noCod = p => otherOn() && !G.aq && n62(p);   // (the cod set aside at this plant; a search shows everything)
@@ -374,7 +377,8 @@ const LAG2 = (() => {
     if (!offers.length) h.push('<p class="ph-note">' + L('Mottaket har ingen tilbud denne uka.', 'The plant has no offers this week.') + '</p>');
     for (const o of offers){
       const have = (A.cur || []).find(x => x.port === p.id && x.sp === o.sp);
-      h.push('<p class="ph-note lg-sp"><b>' + esc(spNm(o.sp)) + '</b>' + (have ? ' · <span class="fr-chip">' + L('Tegnet: ', 'Signed: ') + tonn(have.kg) + '</span>' : '') + (full && o.sp === 'torsk' && n62(p) ? ' · <small class="lg-kvf">' + L('torskekvoten din er full', 'your cod quota is full') + '</small>' : '') + '</p>');
+      h.push('<p class="ph-note lg-sp"><b>' + esc(spNm(o.sp)) + '</b>' + (have ? ' · <span class="fr-chip">' + L('Tegnet: ', 'Signed: ') + tonn(have.kg) + '</span>' : '') + (full && o.sp === 'torsk' && n62(p) ? ' · <small class="lg-kvf">' + L('torskekvoten din er full', 'your cod quota is full') + '</small>'
+          : o.sp !== 'torsk' && spFull(o.sp, p) ? ' · <small class="lg-kvf">' + L('kvoten din på ' + spNm(o.sp).toLowerCase() + ' er full', 'your quota of ' + spNm(o.sp).toLowerCase() + ' is full') + '</small>' : '') + kvSumTxt(o.sp) + '</p>');
       if (!have) h.push('<div class="lg-sizes' + (o.sizes.length > 3 ? ' four' : '') + '">' + o.sizes.map(z => { const key = p.id + '|' + o.sp + '|' + z.size, w = (A.wishes || []).find(x => x.port === p.id && x.sp === o.sp && x.size === z.size), arm = G.arm === 'sign' + key && Date.now() - G.armAt <= ARM_MS;
         const lbl = (z.size === 4 ? '<small class="lg-hov">' + L(...SIZE[3]) + '</small>' : '') + '<b>' + tonn(z.kg) + '</b><small>+' + z.pct + ' %' + (w ? ' · ' + w.n + ' ' + (w.n === 1 ? L('ønske', 'wish') : L('ønsker', 'wishes')) : '') + '</small>';
         return can ? '<button class="ph-btn lg-size act' + (arm ? ' red' : '') + '" data-pa="lgSign" data-port="' + esc(p.id) + '" data-sp="' + esc(o.sp) + '" data-z="' + z.size + '">' + (arm ? L('Trykk igjen: står uka ut', 'Tap again: stands the week out') : lbl) + '</button>'
@@ -1023,6 +1027,65 @@ const LAG2 = (() => {
       (D.gp > 0 ? ' ' + L('Du har gitt ' + D.gp + ' poeng denne uka.', 'You have given ' + D.gp + ' points this week.') : '') + '</p></div>');
     return h.join('');
   }
+  // ---------- the rest of FL4b: the lag's quotas (steg 209; core/09r-lag.js lagKvRows, supabase/migrations/20261208100000_lag2_kvote.sql;
+  // Jonas 08.12.2026: «Medlemmet slår det på») ----------
+  // A member who chooses to shows the lag how much she has left of each species. Nothing is sent before she has tapped «Vis kvotene
+  // mine til laget», and turning it off forgets it on the server at once. While it is on her game says the rows again when they have
+  // changed (to the nearest ten kilos). The card lists the members who show theirs and the lag's sum, and «Avtaler» says the sum by
+  // each offer, so the formann sees what the lag has quota for when he signs.
+  const KV = {d:null, at:0, busy:false, offAt:0, putting:false};
+  const kvOff = () => KV.offAt > 0 && Date.now() - KV.offAt < 600000;
+  const kvKey = rows => rows.map(r => r.sp + ':' + Math.round(r.left / 10) + ':' + Math.round(r.limit / 10)).join(',');
+  function kvFetch(force){
+    if (!cloudOn() || held() || G.off || kvOff() || KV.busy || !lag() || (!force && Date.now() - KV.at < (appOpen() ? 120000 : 600000))) return;
+    KV.busy = true;
+    cloudRpc('lag2_kvote_get', {}).then(d => { KV.d = d && typeof d === 'object' ? d : null; KV.at = Date.now(); KV.offAt = 0; if (KV.d && KV.d.lag) kvSync(KV.d); rerender(); })
+      .catch(e => { KV.at = Date.now(); if (/ 404$/.test(e.message)) KV.offAt = Date.now(); })
+      .finally(() => { KV.busy = false; });
+  }
+  // the server's «on» is the truth (another device may have turned it on or off); mine are said again when they have changed
+  function kvSync(D){
+    const K = lagKvState(), me = String(CLOUD.user && CLOUD.user.id || '');
+    if (K.u && K.u !== me){ K.on = false; K.sent = ''; }
+    K.u = me;
+    if (!!D.on !== K.on){ K.on = !!D.on; if (!K.on) K.sent = ''; }
+    if (K.on) kvPut(false);
+  }
+  function kvPut(force){
+    const K = lagKvState(); if (!K.on || KV.putting || !cloudOn() || held()) return;
+    const rows = lagKvRows(S.t / 60), key = kvKey(rows); if (!force && key === K.sent) return;
+    KV.putting = true;
+    cloudRpc('lag2_kvote_put', {p_q:rows}).then(r => { if (r === 'ok'){ K.sent = key; if (force){ KV.at = 0; kvFetch(true); } } else if (r === 'lag' || r === 'no'){ K.on = false; K.sent = ''; } }).catch(() => {}).finally(() => { KV.putting = false; });
+  }
+  function kvSet(on){
+    if (!cloudOn()) return; const K = lagKvState();
+    if (on){ K.on = true; K.sent = ''; ev('lag2_kvote', {on:1}); kvPut(true); hpSave(); toast(L('Laget ser nå hvor mye kvote du har igjen.', 'The club now sees how much quota you have left.')); rerender(); return; }
+    cloudRpc('lag2_kvote_off', {}).then(r => { if (r === 'ok'){ K.on = false; K.sent = ''; ev('lag2_kvote', {on:0}); if (KV.d){ KV.d.on = false; KV.d.rows = (KV.d.rows || []).filter(x => !x.me); } hpSave();
+        toast(L('Laget ser ikke kvotene dine lenger.', 'The club no longer sees your quotas.')); KV.at = 0; kvFetch(true); } else toast(why(r)); rerender(); })
+      .catch(() => toast(L('Fikk ikke kontakt. Prøv igjen.', 'No connection. Try again.')));
+  }
+  const kvKg = kg => kg >= 10000 ? tonn(kg) : fmt(kg, 0) + ' kg';
+  // by an offer on «Avtaler»: what the members who show their quotas have left of the species
+  function kvSumTxt(sp){
+    const s = KV.d && KV.d.lag && KV.d.sum && KV.d.sum[sp]; if (!s || !(s.n > 0)) return '';
+    return ' · <small class="lg-kvs">' + L('laget har ' + kvKg(s.left) + ' kvote igjen (' + s.n + (s.n === 1 ? ' medlem' : ' medlemmer') + ' viser)', 'the club has ' + kvKg(s.left) + ' of quota left (' + s.n + (s.n === 1 ? ' member' : ' members') + ' showing)') + '</small>';
+  }
+  function kvCard(){
+    kvFetch(false);
+    if (kvOff() || !lag()) return '';
+    const D = KV.d, K = lagKvState(), on = D ? !!D.on : K.on, h = ['<div class="ph-card lg-kvl"><div class="fr-row"><h4>' + L('Lagets kvoter', 'The club’s quotas') + '</h4><small>' + (on ? L('du viser dine', 'you show yours') : L('du viser ikke dine', 'you do not show yours')) + '</small></div>'];
+    if (!D || !D.lag){ h.push('<p class="ph-note">' + L('Henter …', 'Loading …') + '</p></div>'); return h.join(''); }
+    const rows = D.rows || [], sum = D.sum || {}, sps = Object.keys(sum).sort((a, b) => (sum[b].left || 0) - (sum[a].left || 0));
+    if (sps.length) h.push('<p><b>' + L('Laget har igjen: ', 'The club has left: ') + '</b>' + sps.map(sp => esc(spNm(sp).toLowerCase()) + ' ' + kvKg(sum[sp].left)).join(' · ') + '</p>');
+    for (const x of rows) h.push('<p class="ph-note lg-kvr"><b>' + esc(x.me ? L('Deg', 'You') : coNm(x.user)) + '</b>: ' +
+      ((x.q || []).length ? (x.q || []).map(r => esc(spNm(r.sp).toLowerCase()) + ' ' + kvKg(r.left) + L(' av ', ' of ') + kvKg(r.limit)).join(' · ') : L('ingen kvote på båten nå', 'no quota on the boat now')) +
+      (x.days > 0 ? ' <small>(' + (x.days === 1 ? L('i går', 'yesterday') : L('for ' + x.days + ' døgn siden', x.days + ' days ago')) + ')</small>' : '') + '</p>');
+    if (!rows.length) h.push('<p class="ph-note">' + L('Ingen i laget viser kvotene sine ennå.', 'Nobody in the club shows their quotas yet.') + '</p>');
+    h.push('<p class="ph-note">' + (on ? L('Laget ser hvor mye du har igjen av hver art på båten du følger, og kvoten den har. Ingenting annet. Slår du det av, glemmes det med en gang.', 'The club sees how much you have left of each species on the boat you follow, and the quota it has. Nothing else. If you turn it off, it is forgotten at once.')
+      : L('Vil du vise laget hvor mye kvote du har igjen av hver art? Da ser formannen hva laget har kvote til når han tegner avtaler. Ingenting deles før du trykker, og du kan slå det av når som helst.', 'Do you want to show the club how much quota you have left of each species? Then the chair sees what the club has quota for when he signs agreements. Nothing is shared before you tap, and you can turn it off at any time.')) + '</p>' +
+      '<div class="ph-btncol">' + btn('lgKvOn', on ? L('Slutt å vise kvotene mine', 'Stop showing my quotas') : L('Vis kvotene mine til laget', 'Show my quotas to the club'), on ? 'alt' : 'p', ' data-on="' + (on ? 0 : 1) + '"') + '</div></div>');
+    return h.join('');
+  }
   // ---------- FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
   // 08.12.2026: «Heder og ukepoeng», «Alle deler, modus styrer», «Bare haker, med beskjed») ----------
   // Every member shares a link into the lag (ui/10f-cloud.js keeps the code and hands it in). A member with ten years of sea time
@@ -1223,6 +1286,7 @@ const LAG2 = (() => {
     if (a === 'lgHpAsk'){ hpAsk(d.k); return false; }
     if (a === 'lgHpGive'){ hpGive(+d.id); return true; }
     if (a === 'lgHpThank'){ hpThank(+d.id); return false; }
+    if (a === 'lgKvOn'){ kvSet(d.on === '1'); return false; }
     if (a === 'lgShare'){ fdShare(); return false; }
     if (a === 'lgFdOn'){ fdSet(d.on === '1'); return false; }
     if (a === 'lgFdVis'){ fdVis(d.on === '1'); return false; }
@@ -1254,7 +1318,7 @@ const LAG2 = (() => {
     if (a === 'lgRank'){ rpc('lag2_rank', {p_target:d.id, p_rank:+d.r}, r => toast(r === 'ok' ? L('Vervet er endret.', 'The rank is changed.') : r === 'full' ? L('Styret har tre medlemmer.', 'The board has three members.') : why(r))); return false; }
     if (a === 'lgGive'){ if (!arm('give' + d.id)) return true; G.sel = null; rpc('lag2_rank', {p_target:d.id, p_rank:2}, r => toast(r === 'ok' ? L('Formannsvervet er gitt videre.', 'The chair is handed over.') : why(r))); return false; }
     if (a === 'lgKick'){ if (!arm('kick' + d.id)) return true; G.sel = null; rpc('lag2_kick', {p_target:d.id}, r => toast(r === 'ok' ? L('Medlemmet er tatt ut av laget.', 'The member is taken out of the club.') : why(r))); return false; }
-    if (a === 'lgLeave'){ if (!arm('leave')) return true; rpc('lag2_leave', {}, r => { if (r === 'ok'){ ev('lag2_leave', {}); ligaReset(); HP.d = null; HP.at = 0; HP.tows = []; FD.d = null; FD.at = 0; FD.link = null; POS.d = []; G.tab = 'lag'; G.set = false; G.find = null; G.of = {}; G.ofAt = {}; CH.lines = []; CH.after = 0; CH.notice = null; CH.n = 0; CH.got = false; toast(L('Du har gått ut av laget.', 'You have left the club.')); } else toast(why(r)); }); return false; }
+    if (a === 'lgLeave'){ if (!arm('leave')) return true; rpc('lag2_leave', {}, r => { if (r === 'ok'){ ev('lag2_leave', {}); ligaReset(); HP.d = null; HP.at = 0; HP.tows = []; FD.d = null; FD.at = 0; FD.link = null; POS.d = []; KV.d = null; KV.at = 0; lagKvState().on = false; lagKvState().sent = ''; G.tab = 'lag'; G.set = false; G.find = null; G.of = {}; G.ofAt = {}; CH.lines = []; CH.after = 0; CH.notice = null; CH.n = 0; CH.got = false; toast(L('Du har gått ut av laget.', 'You have left the club.')); } else toast(why(r)); }); return false; }
     return false;
   }
   // the pub's long table and the Sesong app point to the app (ui/09c-pubsoc.js lagHtml, ui/06d-season-folk.js)
@@ -1271,5 +1335,5 @@ const LAG2 = (() => {
   const tick = () => { fetch(false); if (typeof lagLinkClaim === 'function') lagLinkClaim(); };   // (the link into a lag, FL8: handed in when the player is registered and the first trip is over)
   setInterval(tick, 30000);
   if (typeof setTimeout === 'function') setTimeout(tick, 8000);
-  return {page, act, chip, frBtn, need, fetch, coFetch, inLag:() => !!lag(), others:() => lag() ? ((G.d && G.d.members) || []).filter(m => !m.me).length : 0, _CO:CO, _coSync:coSync, _HP:HP, hpFetch, _FD:FD, fdFetch, _POS:POS, posFetch, svg:posSvg, towFetch, towIds:() => HP.tows.map(t => t.id), pubHtml, seasonCard, evHtml, recSync, nameWhy, dockLine, slipLine, avFetch, ukeLine, kvBtn, codFull, is:isMember, col:() => lag() ? col(lag().col) : '', unread:() => lag() ? CH.n : 0, _CH:CH, COLS, mine:() => lag(), rank, _G:G};
+  return {page, act, chip, frBtn, need, fetch, coFetch, inLag:() => !!lag(), others:() => lag() ? ((G.d && G.d.members) || []).filter(m => !m.me).length : 0, _CO:CO, _coSync:coSync, _HP:HP, hpFetch, _FD:FD, fdFetch, _POS:POS, posFetch, svg:posSvg, _KV:KV, kvFetch, towFetch, towIds:() => HP.tows.map(t => t.id), pubHtml, seasonCard, evHtml, recSync, nameWhy, dockLine, slipLine, avFetch, ukeLine, kvBtn, codFull, is:isMember, col:() => lag() ? col(lag().col) : '', unread:() => lag() ? CH.n : 0, _CH:CH, COLS, mine:() => lag(), rank, _G:G};
 })();

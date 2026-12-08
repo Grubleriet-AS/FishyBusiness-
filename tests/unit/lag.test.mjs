@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export default function (t){
-  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtMin, lagAvtF, lagAvtTillegg, lagTilbud, lagMonths, lagRegSp, PORTS, SPECIES, landsdel, gDate, newState, LAG_UKE, lagPoeng, lagTrinn, lagUkeKr, VESSELS, TUR, turCapOf, LAG_LIGA, lagLigaPoeng, lagLigaSesong, lagLigaKr, lagLigaFlytt, lagLigaPremier, lagRecCap, LAG_HELP, lagHelpPts, lagHelpBot, lagHelpHave, lagHelpMove, lagHelpGot, lagHelpPut, lagHelpState, GPRICE, BAITS, baitOf, BOAT, LAG_REP, lagRepLvl, lagRepNext, lagRepAdd, lagAvtPctAt, lagSizes, lagFast, LAG_FAD, lagFadCh, lagFadHave, lagFadMove, lagFadTicks, lagFadState, ACH, ACH_CH, ACH_OPEN} = t.K;
+  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtMin, lagAvtF, lagAvtTillegg, lagTilbud, lagMonths, lagRegSp, PORTS, SPECIES, landsdel, gDate, newState, LAG_UKE, lagPoeng, lagTrinn, lagUkeKr, VESSELS, TUR, turCapOf, LAG_LIGA, lagLigaPoeng, lagLigaSesong, lagLigaKr, lagLigaFlytt, lagLigaPremier, lagRecCap, LAG_HELP, lagHelpPts, lagHelpBot, lagHelpHave, lagHelpMove, lagHelpGot, lagHelpPut, lagHelpState, GPRICE, BAITS, baitOf, BOAT, LAG_REP, lagRepLvl, lagRepNext, lagRepAdd, lagAvtPctAt, lagSizes, lagFast, LAG_FAD, lagFadCh, lagFadHave, lagFadMove, lagFadTicks, lagFadState, ACH, ACH_CH, ACH_OPEN, lagKvRows, lagKvFull, lagKvState, rmMeters} = t.K;
   t.K.set('S', newState());
   // the server's table (supabase/migrations/20261207230000_lag2_avtale.sql) against the game's
   const sql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261207230000_lag2_avtale.sql'), 'utf8');
@@ -211,4 +211,19 @@ export default function (t){
     B.sild = 30; b.ice = 500; B.reke = 0; t.ok(!lagFadMove('reke', -1) && b.ice === 500, 'mangler agnet, settes isen tilbake');
     S.ach = {d:{took:5, land:9, kroner:1}, g:{}, ch:{}, l:{}, c:{}, sp:{}, owe:[]}; t.eq(lagFadTicks().join(), 'land,took', 'lærlingens spill sier bare id-ene til milepælene som er tatt');
     delete S.ach; t.ok(Array.isArray(lagFadState().out) && lagFadState().sent === '', 'tilstanden i lagringen starter tom'); }
+  // the rest of FL4b, the lag's quotas (steg 209): what a member who chooses to shows her lag, from the meters
+  { const S = newState(); t.K.set('S', S); t.K.ensureFleet(); t.K.applyVessel(); S.me = S.cur; S.boat.status = 'port'; S.tripOwner = true; S.t = Math.round(24 * 62 * 60); const H = S.t / 60, M = rmMeters(H), rows = lagKvRows(H), cod = M.find(r => r.sp === 'torsk' && r.kind === 'open');
+    t.ok(cod && rows.length >= 1 && rows[0].sp === 'torsk' && rows[0].limit === Math.round(cod.limit) && rows[0].left === Math.round(cod.left), 'et nytt spill i åpen gruppe viser torskekvoten slik måleren har den (' + JSON.stringify(rows[0]) + ')');
+    t.ok(rows.every(r => Object.keys(r).sort().join() === 'left,limit,sp' && Number.isInteger(r.left) && Number.isInteger(r.limit) && r.left >= 0 && r.left <= r.limit), 'en rad er bare art, kilo igjen og kvoten, i hele kilo');
+    t.eq(new Set(rows.map(r => r.sp)).size, rows.length, 'én rad per art');
+    t.ok(!lagKvFull('torsk', H) && !lagKvFull('hyse', H) && !lagKvFull('finnesikke', H), 'ingen kvote er full i et nytt spill, og en art uten kvote er aldri «full»');
+    // the meters stood in for: a bycatch cap, the caps south of 62° N, a row without a limit and one that is not hers are never shown
+    const real = t.K.get('rmMeters');
+    t.K.set('rmMeters', () => [{sp:'torsk', kind:'by', limit:2000, left:500, state:'ok'}, {sp:'torsk', kind:'nsjo', limit:1000, left:10, state:'ok'}, {sp:'hyse', kind:'max', limit:Infinity, left:Infinity, state:'ok'},
+      {sp:'blakveite', kind:'max', limit:3000, left:3000, state:'none'}, {sp:'sei', kind:'max', limit:8000.4, left:0, state:'full'}, {sp:'snokrabbe', kind:'vessel', limit:50000, left:12345.6, state:'near'}, {sp:'sei', kind:'max', limit:1, left:1, state:'ok'}]);
+    t.eq(JSON.stringify(lagKvRows(H)), JSON.stringify([{sp:'sei', left:0, limit:8000}, {sp:'snokrabbe', left:12346, limit:50000}]), 'bifangsttak, takene sør for 62° N, en kvote uten grense og en som ikke er hennes, vises aldri');
+    t.ok(lagKvFull('sei', H) && !lagKvFull('snokrabbe', H) && !lagKvFull('torsk', H), 'en full kvote merkes, et bifangsttak gjør ikke');
+    t.K.set('rmMeters', () => { throw new Error('x'); }); t.ok(lagKvRows(H).length === 0 && lagKvFull('sei', H) === false, 'feiler måleren, vises ingenting');
+    t.K.set('rmMeters', real);
+    delete S.lgKv; t.ok(lagKvState().on === false && lagKvState().sent === '', 'en lagring uten feltet: av, og ingenting sagt'); }
 }

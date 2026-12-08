@@ -66,6 +66,7 @@ def main():
             if (os.environ.get('SQL_REC') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_rec.sql'): continue   # (Fiskarlag 2 FL5: the records' checks seen red without the file)
             if (os.environ.get('SQL_LIGA') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_liga_ev.sql'): continue
             if os.environ.get('SQL_POS') == '0' and m.endswith('_lag2_pos.sql'): continue   # (steg 208: the members on the chart, its checks seen red without the file)
+            if os.environ.get('SQL_KVL') == '0' and m.endswith('_lag2_kvote.sql'): continue   # (steg 209: the lag's quotas, its checks seen red without the file)
             if any(os.environ.get(e) == '0' for e in ('SQL_FAD', 'SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')) and m.endswith('_lag2_fadder.sql'): continue   # (Fiskarlag 2 FL8: the fadder's and the link's checks seen red without the file)
             if any(os.environ.get(e) == '0' for e in ('SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')) and m.endswith('_lag2_help.sql'): continue   # (Fiskarlag 2 FL7: «Be laget»'s checks seen red without the file)
             if any(os.environ.get(e) == '0' for e in ('SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')) and m.endswith('_lag2_rep.sql'): continue   # (Fiskarlag 2 FL6: the standing's checks seen red without the file)
@@ -3771,6 +3772,47 @@ def main():
               'fiskarlag 2 medlemmene i kartet: the members of a lag get where each other\'s boats last lay (the name, the boat, the place, whether she is in the game now and else the whole days since, never the hour, and nothing else), not her own and not one with no boat reported; another lag, one in no lag and a guest get nothing, and one not signed in is refused', json.dumps({k: PO.get(k) for k in ('see', 'not')}), PO.get('err'))
         print(ok(PO.get('out') == ['Po_Bsisjon'] and PO.get('old') == ['Po_Bsisjon'] and PO.get('days') == [2] and PO.get('left') == [[], []] and PO.get('rerun') == 0),
               'fiskarlag 2 medlemmene i kartet: a member out of what is shared is not shown, nor a boat not reported for thirty days; one who leaves the lag is gone at once and gets nothing; the file runs twice', json.dumps({k: PO.get(k) for k in ('out', 'old', 'days', 'left', 'rerun')}))
+        # Fiskarlag 2, the rest of FL4b (steg 209, 20261208100000_lag2_kvote.sql; Jonas 08.12.2026: «Medlemmet slår det på»): the lag's
+        # quotas. Nothing of a member is shown before she has turned it on, and it is forgotten when she turns it off; the lag sees the
+        # ones who show theirs and the sum; only rows the game makes are taken (a species, kilos left and the limit, eight at the most);
+        # another lag, one in no lag and a guest see and show nothing; one who leaves is not shown. No kroner. SQL_KVL=0 leaves the file out.
+        KQ = {}
+        try:
+            j2 = lambda q, u: json.loads(sql(q, u, 'authenticated') or 'null'); t2 = lambda q, u: sql(q, u, 'authenticated')
+            V = {k: {'sub': 'user_01KQ' + k, 'role': 'authenticated'} for k in 'ABCDH'}
+            for k in V: sql("select public.tm_hello('{}')", V[k], 'authenticated'); sql("select public.name_claim('Kq_%s%s')" % (k, 'voten'), V[k], 'authenticated')
+            GQ = {'sub': '9a1c2a3e-0000-4000-8000-0000000000fa', 'role': 'authenticated', 'is_anonymous': True}; sql("select public.tm_hello('{}')", GQ, 'authenticated')
+            l1 = j2("select public.lag2_create('Kvotelaget')", V['A'])['id']
+            for k in 'BD': t2("select public.lag2_join(%d)" % l1, V[k])
+            l2 = j2("select public.lag2_create('Utenforlaget')", V['C'])['id']
+            put = lambda k, rows: t2("select public.lag2_kvote_put('%s'::jsonb)" % json.dumps(rows), V[k]); get = lambda k: j2("select public.lag2_kvote_get()", V[k])
+            mon = lambda: sql("select (select count(*) from public.lag2_pay) || '/' || (select count(*) from public.broker_ledger) || '/' || (select count(*) from public.saves) || '/' || (select count(*) from public.grants) || '/' || (select count(*) from public.landings)"); m0 = mon()
+            g0 = get('A'); KQ['off'] = [g0['lag'], g0['on'], g0['rows'], g0['sum']]
+            KQ['put'] = [put('A', [{'sp': 'torsk', 'left': 1200.4, 'limit': 5000}, {'sp': 'hyse', 'left': 300, 'limit': 800}]), put('B', [{'sp': 'torsk', 'left': 800, 'limit': 3000}])]
+            gA = get('A'); gB = get('B'); gD = get('D')
+            KQ['see'] = [gA['on'], gD['on'], [(x['user'], x['me'], x['days'], [(r['sp'], r['left'], r['limit']) for r in x['q']]) for x in gD['rows']], gD['sum'], sorted(gA['rows'][0].keys()), gA['rows'][0]['me'], gB['rows'][0]['user']]
+            KQ['bad'] = [put('A', [{'sp': 'torsk', 'left': -1, 'limit': 5}]), put('A', [{'sp': 'TORSK;drop', 'left': 1, 'limit': 5}]), put('A', [{'sp': 'torsk', 'left': 'mye', 'limit': 5}]), put('A', [{'sp': 'torsk', 'left': 1, 'limit': 5, 'kr': 99}] * 9),
+                         t2("select public.lag2_kvote_put('{\"sp\":\"torsk\"}'::jsonb)", V['A']), put('A', [{'sp': 'torsk', 'left': 99999999, 'limit': 5}]), put('H', [{'sp': 'torsk', 'left': 1, 'limit': 5}]), t2("select public.lag2_kvote_put('[]'::jsonb)", GQ),
+                         [(r['sp'], r['left']) for r in get('A')['rows'][0]['q']]]
+            # (a key the game does not make is not kept)
+            put('A', [{'sp': 'torsk', 'left': 1200, 'limit': 5000, 'kr': 99, 'navn': 'x'}]); KQ['keys'] = sorted(get('A')['rows'][0]['q'][0].keys())
+            KQ['not'] = [get('C'), get('H'), json.loads(sql("select public.lag2_kvote_get()", GQ, 'authenticated')), sql("select public.lag2_kvote_get()", {'role': 'anon'}, 'anon', expect_err=True)[0],
+                         sql("select * from public.lag2_kvote", V['A'], 'authenticated', expect_err=True)[0]]
+            # fourteen days old is not shown; turned off is forgotten at once; one who leaves is not shown, and her row goes
+            sql("update public.lag2_kvote set at = now() - interval '15 days' where player_id = '%s'" % V['B']['sub']); KQ['old'] = [[x['user'] for x in get('D')['rows']], get('D')['sum'].get('torsk', {}).get('n')]
+            KQ['offNow'] = [t2("select public.lag2_kvote_off()", V['A']), get('A')['on'], get('D')['rows'], sql("select count(*) from public.lag2_kvote where player_id = '%s'" % V['A']['sub'])]
+            put('D', [{'sp': 'sei', 'left': 10, 'limit': 20}]); t2("select public.lag2_leave()", V['D']); KQ['left'] = [[x['user'] for x in get('A')['rows']], get('D'), sql("select count(*) from public.lag2_kvote where player_id = '%s'" % V['D']['sub'])]
+            KQ['kr'] = mon() == m0
+            KF = os.path.join(ROOT, 'supabase', 'migrations', '20261208100000_lag2_kvote.sql'); KQ['rerun'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', KF).returncode if os.environ.get('SQL_KVL') != '0' else None
+            sql("delete from public.lag2 where id in (%d, %d)" % (l1, l2)); KQ['gone'] = sql("select count(*) from public.lag2_kvote")
+        except Exception as e: KQ['err'] = str(e)[:300]
+        print(ok(KQ.get('off') == [True, False, [], {}] and KQ.get('put') == ['ok', 'ok'] and KQ.get('see') == [True, False, [('Kq_Bvoten', False, 0, [('torsk', 800, 3000)]), ('Kq_Avoten', False, 0, [('hyse', 300, 800), ('torsk', 1200, 5000)])],
+                 {'torsk': {'left': 2000, 'limit': 8000, 'n': 2}, 'hyse': {'left': 300, 'limit': 800, 'n': 1}}, ['days', 'id', 'me', 'q', 'user'], True, 'Kq_Bvoten']),
+              'fiskarlag 2 lagets kvoter: nothing of a member is shown before she turns it on; then her lag sees the species, the kilos left and the limit, the days since, and the sum of those who show theirs; one who does not show hers sees the others', json.dumps({k: KQ.get(k) for k in ('off', 'put', 'see')}), KQ.get('err'))
+        print(ok(KQ.get('bad') == ['bad', 'bad', 'bad', 'bad', 'bad', 'bad', 'lag', 'no', [('hyse', 300), ('torsk', 1200)]] and KQ.get('keys') == ['left', 'limit', 'sp'] and KQ.get('not') == [{'lag': True, 'on': False, 'rows': [], 'sum': {}}, {'lag': False}, {'lag': False}, True, True]),
+              'fiskarlag 2 lagets kvoter: only rows the game makes are taken (a species, kilos left and the limit, eight at the most, nothing else kept), and a refused call changes nothing; another lag sees nothing of this one, one in no lag and a guest neither show nor see, one not signed in is refused, and nobody reads the table', json.dumps({k: KQ.get(k) for k in ('bad', 'keys', 'not')}))
+        print(ok(KQ.get('old') == [['Kq_Avoten'], 1] and KQ.get('offNow') == ['ok', False, [], '0'] and KQ.get('left') == [[], {'lag': False}, '0'] and KQ.get('kr') is True and KQ.get('rerun') == 0 and KQ.get('gone') == '0'),
+              'fiskarlag 2 lagets kvoter: what a game said fourteen days ago is not shown; turned off it is forgotten at once; one who leaves the lag is not shown and her row goes; no kroner, grants, saves or landings are touched; the file runs twice; a lag that ends takes its rows', json.dumps({k: KQ.get(k) for k in ('old', 'offNow', 'left', 'kr', 'rerun', 'gone')}))
         # Fiskarlag 2 FL2 (steg 199, 20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til 420 tegn», «Behold det automatiske
         # vernet»): the lag's channel. The members of a lag read each other's lines, and nobody else does; 420 signs and no more; the
         # pub's filter refuses a link, a phone number and a word on the list; the pace is the pub's; the day's word is the formann's and

@@ -16,7 +16,7 @@ ok = lambda c: 'OK  ' if c else 'FEIL'
 CODE = 'abcdef0123'
 
 MOCK = """(() => { const b = S.boat; b.type = 'sjark'; applyVessel(); window.__calls = []; window.__fail = ''; window.__claim = 'ok'; window.__gift = 'ok'; window.__shared = [];
-  const DB = window.__DB = {lag:null, rank:0, mode:'open',
+  const DB = window.__DB = {lag:null, rank:0, mode:'open', kv:{on:false, mine:[], rows:[{id:'aaaaaaaaaa', user:'Oda_Nord', me:false, days:1, q:[{sp:'torsk', left:12500, limit:30000}, {sp:'hyse', left:800, limit:4000}]}], sum:{torsk:{left:12500, limit:30000, n:1}, hyse:{left:800, limit:4000, n:1}}},
     fd:{lag:true, on:false, years:12, n:0, gp:0, gave:[], verv:{max:5, total:0, week:0, rows:[]}, fadder:null, laer:[], max:{vpts:5, vweek:5, fpts:5, fweek:3, lag:100, years:10, cap:3, new:14}}};
   const LAG = () => ({id:9, name:'Nordavind', col:3, mode:DB.mode, lang:'no', at:'', n:3, cap:30, reg:'nord'});
   const MEM = [{id:'c0ffee0001', user:'Meg', boat:'Havbris', rank:0, me:true, on:true, st:'port', days:0, land:false}, {id:'aaaaaaaaaa', user:'Oda_Nord', boat:'Fjordbris', rank:2, me:false, on:true, st:'sailing', days:0, land:false}];
@@ -27,6 +27,9 @@ MOCK = """(() => { const b = S.boat; b.type = 'sjark'; applyVessel(); window.__c
     if (fn === 'lag2_lenke_get') return DB.lag ? {ok:true, code:'0a1b2c3d4e', mode:DB.mode, direct:DB.mode === 'open' || DB.rank >= 1, max:5, week:DB.fd.verv.week, total:DB.fd.verv.total} : {ok:false};
     if (fn === 'lag2_fadder_get') return JSON.parse(JSON.stringify(DB.fd));
     if (fn === 'lag2_pos') return DB.pos || [];
+    if (fn === 'lag2_kvote_get'){ const K = DB.kv; return {lag:true, on:K.on, rows:(K.on ? [{id:'c0ffee0001', user:'Meg', me:true, days:0, q:K.mine}] : []).concat(K.rows), sum:K.sum}; }
+    if (fn === 'lag2_kvote_put'){ DB.kv.on = true; DB.kv.mine = a.p_q; return 'ok'; }
+    if (fn === 'lag2_kvote_off'){ DB.kv.on = false; DB.kv.mine = []; return 'ok'; }
     if (fn === 'lag2_fadder_set'){ DB.fd.on = !!a.p_on; return 'ok'; }
     if (fn === 'lag2_laer_vis'){ if (DB.fd.fadder) DB.fd.fadder.vis = !!a.p_on; return 'ok'; }
     if (fn === 'lag2_laer_put') return {ok:true, vis:true};
@@ -169,6 +172,26 @@ async def main():
               'an apprentice is told who her fadder is and what the fadder sees before her game says anything; then it says the ids of the milestones taken and which fadder they are for, and nothing else, once per change', {k: r[k] for k in ('first', 'put', 'to', 'same', 'change', 'told')})
         print(ok(r['card'] and r['h'] >= 48 and r['vis'] == [[{'p_on': False}], True, True] and r['offPut'] == 0), 'the apprentice\'s card names the fadder and what is seen, and one tap turns it off: after that her game says nothing', {k: r[k] for k in ('card', 'h', 'vis', 'offPut')})
 
+        # the lag's quotas (steg 209): nothing of hers is said before she taps, then the rows of the meters and nothing else, again only when
+        # they change, and nothing after she has turned it off
+        r = await ev("""(async () => { const R = {}; const card = () => { const c = document.querySelector('#phView .lg-kvl'); return c ? __n(c.innerText) : ''; };
+          const kf = async () => { LAG2._KV.at = 0; LAG2.kvFetch(true); await __w(300); PHONE.render(); await __w(100); };
+          __calls.length = 0; await kf(); await kf(); const t = card();
+          R.off = [/Lagets kvoter/.test(t), /du viser ikke dine/.test(t), /Laget har igjen: torsk 12,5 tonn · hyse 800 kg/.test(t), /Oda_Nord: torsk 12,5 tonn av 30 tonn · hyse 800 kg av 4 000 kg \\(i går\\)/.test(t), /Ingenting deles før du trykker/.test(t), __fn('lag2_kvote_put').length];
+          R.h = Math.min(...[...document.querySelectorAll('#phView .lg-kvl button')].map(e => Math.round(e.getBoundingClientRect().height)));
+          const w = document.getElementById('phView').getBoundingClientRect(); R.fits = [...document.querySelectorAll('#phView .lg-kvl, #phView .lg-kvl p')].every(c => { const q = c.getBoundingClientRect(); return q.left >= w.left - 1 && q.right <= w.right + 1; });
+          __tap('#phView [data-pa="lgKvOn"][data-on="1"]'); await __w(500); await kf(); const p1 = __fn('lag2_kvote_put'), want = lagKvRows(S.t / 60);
+          R.on = [p1.length, JSON.stringify(p1[0] && p1[0].p_q) === JSON.stringify(want), (p1[0] ? p1[0].p_q : []).every(x => Object.keys(x).sort().join() === 'left,limit,sp'), /du viser dine/.test(card()), /Deg: /.test(card()), S.lgKv.on];
+          await kf(); await kf(); R.same = __fn('lag2_kvote_put').length;
+          const real = rmMeters; rmMeters = () => [{sp:'torsk', kind:'open', limit:5000, left:1234, state:'ok'}]; await kf(); await kf(); R.change = __fn('lag2_kvote_put').map(a => a.p_q.map(x => x.left).join()).slice(-1); R.n2 = __fn('lag2_kvote_put').length; rmMeters = real;
+          __calls.length = 0; __tap('#phView [data-pa="lgKvOn"][data-on="0"]'); await __w(500); await kf(); await kf();
+          R.offNow = [__fn('lag2_kvote_off').length, __fn('lag2_kvote_put').length, /du viser ikke dine/.test(card()), !/Deg: /.test(card()), S.lgKv.on];
+          const el = document.querySelector('#phView .lg-kvl'); if (el) el.scrollIntoView(); await __w(100); return R; })()""")
+        print(ok(r['off'] == [True, True, True, True, True, 0] and r['on'] == [1, True, True, True, True, True] and r['same'] == 1 and r['change'] == ['1234'] and r['n2'] == 2 and r['offNow'] == [1, 0, True, True, False]),
+              'the lag\'s quotas: the card shows the members who show theirs and the lag\'s sum; nothing of hers is said before she taps «Vis kvotene mine til laget», then only the meters\' rows (species, kilos left, the limit), again only when they change, and nothing after she has turned it off', r)
+        print(ok(r['h'] >= 48 and r['fits']), 'standing: everything to tap on «Lagets kvoter» is 48 px and inside the phone', [r['h'], r['fits']])
+        await shot('lag2-kvoter-staaende.png')
+
         # the members whose game is closed, on the chart where the boat last lay (steg 208, lag2_pos)
         r = await ev("""(async () => { const R = {}, b = S.boat;
           __DB.pos = [{id:'aaaaaaaaaa', user:'Oda_Nord', boat:'Fjordbris', x:b.pos.x + 1.2, y:b.pos.y + 0.8, on:false, days:2}, {id:'9999999999', user:'Fremmed', boat:'Annen', x:b.pos.x - 1, y:b.pos.y + 1, on:false, days:2}];
@@ -194,6 +217,8 @@ async def main():
           const el = document.querySelector('#phView .lg-fad'); if (el) el.scrollIntoView(); await __w(100); return R; })()""")
         print(ok(r['h'] >= 48 and r['fits']), 'lying (1280x800): everything to tap on the two cards is 48 px and inside the phone', [r['h'], r['fits']])
         await shot('lag2-fadder-liggende.png')
+        rk = await ev("(async () => { const el = document.querySelector('#phView .lg-kvl'); if (!el) return null; el.scrollIntoView(); await __w(100); const w = document.getElementById('phView').getBoundingClientRect(), q = el.getBoundingClientRect(); return [Math.min(...[...el.querySelectorAll('button')].map(e => Math.round(e.getBoundingClientRect().height))) >= 48, q.left >= w.left - 1 && q.right <= w.right + 1]; })()")
+        print(ok(rk == [True, True]), 'lying: «Lagets kvoter» is inside the phone, and its button is 48 px', rk); await shot('lag2-kvoter-liggende.png')
         rl = await ev("(async () => { const b = S.boat; PHONE.show(false); view.cx = b.pos.x + 0.6; view.cy = b.pos.y + 0.4; applyView(); renderDyn(); await __w(400); const c = document.querySelector('#map .lagoff'), q = c && c.getBoundingClientRect(); return q ? [document.querySelectorAll('#map .lagoff').length, q.left > 0 && q.right < innerWidth && q.top > 0 && q.bottom < innerHeight] : null; })()")
         print(ok(rl == [1, True]), 'lying: the member\'s ring stands on the chart, inside the picture', rl); await shot('lag2-pos-liggende.png'); await ev("(async () => { PHONE.show(true); PHONE.open('lag'); await __w(200); })()")
         await ev("(() => { const el = document.querySelector('#phView .lg-verv'); if (el) el.scrollIntoView(); })()"); await pg.wait_for_timeout(150); await shot('lag2-verv-liggende.png')
