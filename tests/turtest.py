@@ -359,6 +359,50 @@ async def main():
         check(ch.get('none') or ch.get('k2') is None or (ch['k2'] in ('lete', 'frakt', 'foto') and ch['n2'] == 2 and ch['onBoard2'] and ch['said2'] == 1 and ch['slots1'] == ch['slots0'] and ch['k3'] == 'best' and ch['n3'] == 3 and ch['prem3'] == 0.2 and not ch['again']
                                                         and ch['badge'] == 1 and ch['pressed'] and ch['ended'] and ch['broke'] and not ch['laid'] and ch['story']),
               "the chain: her order done brings a link of another kind (no place used), that one a third order at 20 % over, the third gives the badge, the follow-on and the paper; a link run out ends it with a word", ch)
+        # the measuring board as it is read (07.12.2026, a player's question; Jonas: «Kjør på», and «Jevn strek, én desimal»): the text names
+        # the tips on a forked tail and the very end on a round one; the line follows the finger to a tenth of a centimetre, tapped or
+        # dragged, on the same board; the word about a reading stands over the fish it is about with the fish's own length in green on the
+        # tail's end, and a reading within half a centimetre is right; «Senere» while the word shows closes the board for good (the timer
+        # opened it again, and a second «Send» paid twice); the station's miss goes out once as an event, by tail. Three fish laid by hand:
+        # a saithe of 60.4 read as 59.0, a cod of 70.6 read as 70.9, a haddock of 50.5 read as 49.0
+        mb = await pg.evaluate("""(async () => { const T = turState(), b = S.boat; T.act = []; T.board = []; let m = null;
+          for (let i = 0; i < 60 && !(m && m.kind === 'stasjon'); i++) m = turProve({...b.pos}, 'kort');
+          if (!m || m.kind !== 'stasjon') return {none:true};
+          m.id = ++T.seq; T.board.push(m); turTake(m.id); m.stage = 'measure'; m.got = {sei:30}; m.fish = [{sp:'sei', cm:60.4, c0:45}, {sp:'torsk', cm:70.6, c0:55}, {sp:'hyse', cm:50.5, c0:40}]; m.meas = [];
+          const evs = [], old = cloudEv; cloudEv = (k, d) => { evs.push([k, d]); };
+          const box = () => document.getElementById('turMeas'), q = s => document.querySelector('#turMeas ' + s), X = cm => { const r = q('svg').getBoundingClientRect(), f = m.fish[m.meas.length]; return r.left + (cm - f.c0) * 15 / 360 * r.width; }, R = {};
+          const wait = ms => new Promise(r => setTimeout(r, ms)), keys0 = Object.keys(m).sort().join(), done0 = (T.done || []).length, kr0 = S.cash;
+          try { turMeasure(m.id);
+            R.txt1 = q('p').textContent; R.hint0 = q('.tm-r').textContent; const sv = q('svg');
+            sv.onpointerdown({clientX:X(57), pointerId:1}); R.down = q('.tm-r').textContent;
+            sv.onpointermove && sv.onpointermove({clientX:X(58.3), pointerId:1}); sv.onpointermove && sv.onpointermove({clientX:X(59), pointerId:1}); R.move = q('.tm-r').textContent; R.same = q('svg') === sv; R.lineX = q('.tm-read') ? +q('.tm-read').getAttribute('x1') : null;
+            sv.onpointerup && sv.onpointerup({pointerId:1}); sv.onpointermove && sv.onpointermove({clientX:X(50)}); R.up = q('.tm-r').textContent;
+            sv.onpointerdown({clientX:X(20), pointerId:2}); R.clampLo = q('.tm-r').textContent; sv.onpointerup && sv.onpointerup({}); q('svg').onpointerdown({clientX:X(59), pointerId:3}); q('svg').onpointerup && q('svg').onpointerup({});
+            q('[data-x=ok]').click(); R.fb1 = q('.tm-r').textContent; R.head1 = q('h4').textContent; R.green1 = q('.tm-right line') ? Math.round(+q('.tm-right line').getAttribute('x1') * 10) / 10 : null; R.red1 = q('.tm-read') ? q('.tm-read').getAttribute('stroke') : null;
+            // «Senere» while the word shows: closed, and it stays closed when the timer runs out
+            q('[data-x=later]').click(); R.shut = box().hidden; await wait(2200); R.stays = box().hidden;
+            turMeasure(m.id); R.txt2 = q('p').textContent; R.head2 = q('h4').textContent;
+            q('svg').onpointerdown({clientX:X(70.9), pointerId:4}); R.dec = q('.tm-r').textContent; q('[data-x=ok]').click(); R.fb2 = q('.tm-r') ? q('.tm-r').textContent : null; R.green2 = q('.tm-right') ? q('.tm-right').getAttribute('data-cm') : null; R.col2 = q('.tm-read') ? q('.tm-read').getAttribute('stroke') : null;
+            await wait(1400); R.head3 = q('h4').textContent; R.keys = Object.keys(m).sort().join() === keys0;
+            // the last fish, read wrong: its word shows over it; «Senere», opened anew: the summary; «Send» once, and the old timer brings nothing back
+            q('svg').onpointerdown({clientX:X(49), pointerId:5}); q('[data-x=ok]').click(); R.fb3 = q('.tm-r') ? q('.tm-r').textContent : null; R.head3b = q('h4').textContent;
+            q('[data-x=later]').click(); turMeasure(m.id); R.done = q('h4') ? q('h4').textContent : null; R.sum = q('p') ? q('p').textContent : null;
+            q('[data-x=send]').click(); await wait(2200); R.after = box().hidden && !q('[data-x=send]');
+          } finally { cloudEv = old; }
+          const E = evs.filter(e => e[0] === 'tur_maal'); R.nev = E.length; R.ev = E[0] ? E[0][1] : null; R.idOk = !!(E[0] && E[0][1].id === m.id); R.doneN = (T.done || []).length - done0; R.meas = m.meas; R.kr = Math.round(S.cash - kr0); R.pay = m.pay; return R; })()""")
+        e = mb.get('ev') or {}
+        check(not mb.get('none') and 'halespissene' in mb['txt1'] and 'ytterst' in mb['txt2'] and 'halespissene' not in mb['txt2'] and 'dra' in mb['hint0'],
+              'the measuring board: a forked tail is read at its tips and a round one at its very end, and the board says it can be dragged', [mb.get('txt1'), mb.get('txt2'), mb.get('hint0')])
+        check(not mb.get('none') and mb['down'] == 'Lest: 57,0 cm' and mb['move'] == 'Lest: 59,0 cm' and mb['same'] and mb['lineX'] == 210 and mb['up'] == 'Lest: 59,0 cm' and mb['clampLo'] == 'Lest: 45,0 cm' and mb['dec'] == 'Lest: 70,9 cm',
+              'the measuring board: a tap puts the line and a drag moves it on the same board, to a tenth of a centimetre; nothing moves once the finger is up, and a reading stays on the board', [mb.get('down'), mb.get('move'), mb.get('same'), mb.get('lineX'), mb.get('up'), mb.get('clampLo'), mb.get('dec')])
+        check(not mb.get('none') and 'fisk 1 av' in mb['head1'] and 'fisk 2 av' in mb['head2'] and 'fisk 3 av' in mb['head3'] and 'fisk 3 av' in mb['head3b'] and mb['fb3'] == 'Du leste 49,0 cm, fisken er 50,5 cm' and 'målt' in (mb['done'] or ''),
+              'the measuring board: the word about a reading shows over the fish it is about, the last one too, and the summary comes after it', [mb.get('head1'), mb.get('head2'), mb.get('head3'), mb.get('head3b'), mb.get('fb3'), mb.get('done')])
+        check(not mb.get('none') and mb['fb1'] == 'Du leste 59,0 cm, fisken er 60,4 cm' and mb['green1'] == 231 and mb['red1'] == '#d0281e' and mb['fb2'] == 'Riktig: fisken er 70,6 cm' and mb['green2'] == '70.6' and mb['col2'] == '#1f8a4c' and mb['meas'] == [59, 70.9, 49],
+              'the measuring board: after a reading the fish\'s own length stands in green on the tail\'s end; within half a centimetre is right and the line turns green, and the reading is kept as it was read', [mb.get('fb1'), mb.get('green1'), mb.get('red1'), mb.get('fb2'), mb.get('green2'), mb.get('col2'), mb.get('meas')])
+        check(not mb.get('none') and mb['shut'] and mb['stays'] and mb['after'] and mb['nev'] == 1 and mb['doneN'] == 1 and mb['kr'] == mb['pay'],
+              'the measuring board: «Senere» while the word shows closes it for good, and a station sent once is paid once (no board comes back with a second «Send»)', [mb.get('shut'), mb.get('stays'), mb.get('after'), mb.get('nev'), mb.get('doneN'), mb.get('kr'), mb.get('pay')])
+        check(not mb.get('none') and e.get('err') == 1.07 and e.get('klo') == [2, 1.45] and e.get('rund') == [1, 0.3] and e.get('taps') == 5 and e.get('drag') == 1 and e.get('w', 0) > 100 and mb['idOk'] and mb['keys'],
+              'the measuring board: the station sends its miss as an event with its id, by tail, with the taps and the drags of all its openings, and nothing new is kept in the mission', [e, mb.get('idOk'), mb.get('keys')])
         check(errs == [], 'sidefeil', errs[:3])
         await br.close()
 

@@ -90,6 +90,14 @@ const ACHL = [
   {id:'lag', n:['Fiskarlagets ukemål', 'The fishing club\'s weekly goals'], tiers:[1, 5, 20], unit:'', v:() => achC('lag')},
   // «Læremester» (core/14-crewlife.js laerDone, docs/planer/oppdrag-2.md punkt 8, steg 45b): apprentices who went from your deck to a boat of their own
   {id:'laer', n:['Læremester: lærlinger med egen båt', 'Master of the trade: apprentices with a boat of their own'], tiers:[1, 3, 10], unit:'', v:() => achC('laer')},
+  // «Hjelpsom» (ui/10x-lag.js «Be laget», steg 205): the parts given to members of the fiskarlag who asked. Honour only (nogift): a gift for
+  // giving would be kroner made by two accounts
+  {id:'hjelp', n:['Hjelpsom: gitt til laget', 'Helpful: given to the club'], tiers:[1, 10, 50, 200], unit:'', nogift:true, v:() => achC('hjelp')},
+  // FL8 (ui/10x-lag.js, steg 206): the chapters of «Første uke på sjøen» completed by the apprentices one is fadder for in the fiskarlag, and
+  // the new players who came into the lag by one's link and landed fish. Both counted by the server; honour only (nogift), as «Hjelpsom».
+  // (The name «Læremester» alone is the badge above, for the apprentices from one's own deck.)
+  {id:'fadder', n:['Læremester i laget: lærlingers kapitler', 'Master in the club: apprentices\' chapters'], tiers:[1, 3, 10], unit:'', nogift:true, v:() => achC('fadder')},
+  {id:'lverv', n:['Verver: nye i laget med lenka di', 'Recruiter: new in the club by your link'], tiers:[1, 5, 20], unit:'', nogift:true, v:() => achC('lverv')},
   {id:'lagw', n:['Fiskarlaget: uker med levering', 'The fishing club: weeks with a landing'], tiers:[1, 4, 12, 26, 52], unit:'', v:() => Object.keys((S.pubSoc || {}).lagWk || {}).length}   // (ui/09c-pubsoc.js lagWeek, docs/planer/oppdrag-2.md F2)
 ];
 const achOf = id => ACH.find(a => a.id === id);

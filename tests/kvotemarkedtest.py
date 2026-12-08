@@ -25,7 +25,7 @@ FIT = """(() => { const d = document.querySelector('%s'); if (!d) return ['none'
 FAKE = """(() => { const F = {me:'me', L:[], led:[], seq:1, lseq:60, calls:[], wish:null, guest:false};
   const iso = ms => new Date(ms).toISOString();
   const pub = l => ({id:l.id, type:null, name:l.name, vessel:{}, value:l.value, lic_kr:0, start:l.start, buynow:l.buynow, top:l.top, bids:l.bids, port:'', x:null, y:null, at:l.at, until:l.until, seller:l.seller_name,
-    mine:l.seller === F.me, top_me:l.top_player === F.me, kind:l.kind, item:l.item});
+    mine:l.seller === F.me, top_me:l.top_player === F.me, kind:l.kind, item:l.item, ...(l.lag_until ? {lag_until:l.lag_until, lag:Date.parse(l.lag_until) > Date.now()} : {})});
   const led = (player, kind, l, kr, data) => F.led.push({id:F.seq++, player, kind, listing:l.id, kr, lk:l.kind, data:Object.assign({name:l.name}, data || {})});
   const free = (l, why, by) => { if (l.top_player) led(l.top_player, 'release', l, l.top, {why, by}); };
   const sold = (l, who, kr) => { l.state = 'sold'; l.price = kr; led(who, l.kind, l, 0, {item:l.item, price:kr}); led(l.seller, 'paid', l, Math.round(kr * 0.95), {vid:l.vid, price:kr, comm:kr - Math.round(kr * 0.95), item:l.item}); };
@@ -34,17 +34,21 @@ FAKE = """(() => { const F = {me:'me', L:[], led:[], seq:1, lseq:60, calls:[], w
     if (F.guest && /^(km_put|listing_bid|listing_buy)/.test(fn)) throw new Error('guest');
     if (fn === 'listings_get'){ const km = a.kind === 'km', ks = km ? ['right', 'struct'] : ['boat'];
       return {now:iso(Date.now()), list:F.L.filter(l => l.state === 'open' && ks.includes(l.kind)).map(pub),
-        mine:F.L.filter(l => l.seller === F.me && ks.includes(l.kind)).map(l => ({id:l.id, vid:l.vid, name:l.name, state:l.state, start:l.start, buynow:l.buynow, top:l.top, bids:l.bids, until:l.until, port:'', kind:l.kind, item:l.item})),
+        mine:F.L.filter(l => l.seller === F.me && ks.includes(l.kind)).map(l => ({id:l.id, vid:l.vid, name:l.name, state:l.state, start:l.start, buynow:l.buynow, top:l.top, bids:l.bids, until:l.until, port:'', kind:l.kind, item:l.item, ...(l.lag_until ? {lag_until:l.lag_until, lag:Date.parse(l.lag_until) > Date.now()} : {})})),
         bids:F.L.filter(l => l.state === 'open' && l.top_player === F.me).map(l => ({listing:l.id, kr:l.top, fee:0, top:l.top, until:l.until, name:l.name, state:l.state, kind:l.kind})),
         sold:F.L.filter(l => l.state === 'sold' && ks.includes(l.kind)).map(l => ({kind:l.kind, id:l.item.id, price:l.price, value:l.value, at:iso(Date.now())}))}; }
-    if (fn === 'km_put'){ const it = a.item; if (!a.vid || a.vid.length > 16) throw new Error('bad ref'); if (!it || !['right', 'struct'].includes(it.kind) || !HJ[it.id]) throw new Error('bad item');
+    if (fn === 'lag2_get') return F.lagd || null;
+    // (km_put2: km_put with lag_first, as the migration 20261208020000_lag2_hjemmel.sql: only a right, only from a member of a lag with someone else in it, the lag's day before the hours)
+    if (fn === 'km_put2' && F.no2) throw new Error('rpc km_put2 404');
+    if (fn === 'km_put2' && a.lag_first){ if (a.item.kind !== 'right') throw new Error('lag kind'); if (!F.lagd || !F.lagd.lag || !(F.lagd.members || []).some(m => !m.me)) throw new Error('no lag'); }
+    if (fn === 'km_put' || fn === 'km_put2'){ const it = a.item, day = fn === 'km_put2' && a.lag_first ? 24 * 3600e3 : 0; if (!a.vid || a.vid.length > 16) throw new Error('bad ref'); if (!it || !['right', 'struct'].includes(it.kind) || !HJ[it.id]) throw new Error('bad item');
       if (![1, 6, 24, 72].includes(a.hours)) throw new Error('bad hours'); if (!(a.value > 0)) throw new Error('bad value');
       if (a.start_kr < Math.ceil(a.value * 0.4) || a.start_kr > Math.floor(a.value * 1.6)) throw new Error('start');
       if (a.buynow != null && (a.buynow <= a.start_kr || a.buynow > Math.floor(a.value * 1.6))) throw new Error('buynow');
       if (F.L.filter(l => l.seller === F.me && l.state === 'open').length >= 3) throw new Error('too many');
       const base = a.vid.split('/')[0]; if (F.L.some(l => l.seller === F.me && l.state === 'open' && (l.vid === a.vid || l.vid === base || (it.kind === 'right' && l.vid.split('/')[0] === base)))) throw new Error('listed');
       const l = {id:++F.lseq, seller:F.me, seller_name:a.seller_name, vid:a.vid, kind:it.kind, item:it, name:nm(it), value:a.value, start:a.start_kr, buynow:a.buynow, hours:a.hours, top:null, top_player:null, bids:0,
-        at:iso(Date.now()), until:iso(Date.now() + a.hours * 3600e3), state:'open'}; F.L.push(l); return {id:l.id, until:l.until, item:it}; }
+        at:iso(Date.now()), until:iso(Date.now() + day + a.hours * 3600e3), state:'open', ...(day ? {lag_until:iso(Date.now() + day)} : {})}; F.L.push(l); return {id:l.id, until:l.until, item:it, lag_until:l.lag_until || null}; }
     if (fn === 'listing_bid'){ const l = F.L.find(x => x.id === +a.lid); if (!l || l.state !== 'open') throw new Error('gone'); if (l.seller === F.me) throw new Error('own'); if (l.top_player === F.me) throw new Error('top');
       const mn = l.top == null ? l.start : Math.ceil(l.top * 1.02); if (a.kr < mn) throw new Error('low ' + mn); if (l.buynow && a.kr >= l.buynow) throw new Error('buynow');
       free(l, 'outbid', a.kr); l.top = a.kr; l.top_player = F.me; l.bids++; led(F.me, 'bid', l, -a.kr, {bid:a.kr, fee:0}); return {ok:true, top_kr:a.kr}; }
@@ -58,7 +62,7 @@ FAKE = """(() => { const F = {me:'me', L:[], led:[], seq:1, lseq:60, calls:[], w
     return null; };
   // another player puts a right or a structure quota out
   F.other = (it, o) => { o = o || {}; const value = kmTakst(it), l = {id:++F.lseq, seller:'other', seller_name:o.seller || 'Nordkyn Fiskeri', vid:'v9', kind:it.kind, item:it, name:nm(it), value, start:o.start || Math.round(value * 0.8), buynow:o.buynow === null ? null : o.buynow || Math.round(value * 1.2),
-    top:null, top_player:null, bids:0, at:iso(Date.now()), until:iso(Date.now() + (o.hours || 24) * 3600e3), state:'open'}; F.L.push(l); return l.id; };
+    top:null, top_player:null, bids:0, at:iso(Date.now()), until:iso(Date.now() + ((o.lag ? 24 : 0) + (o.hours || 24)) * 3600e3), state:'open', ...(o.lag ? {lag_until:iso(Date.now() + 24 * 3600e3)} : {})}; F.L.push(l); return l.id; };
   F.otherBid = (lid, kr) => { const l = F.L.find(x => x.id === lid); free(l, 'outbid', kr); l.top = kr; l.top_player = 'other'; l.bids++; };
   F.settle = lid => { const l = F.L.find(x => x.id === lid); if (l.top_player) sold(l, l.top_player, l.top); else { l.state = 'unsold'; led(l.seller, 'back', l, 0, {vid:l.vid, why:'unsold'}); } };
   return F; })()"""
@@ -273,8 +277,45 @@ async def main():
         check(kq['asked'] and kq['h'] == 'Kvoteprisen denne uka: %d kr/kg' % kq['k'] and 'forrige uke' in (kq['ing'] or '') and 'to hjemler og én strukturkvote' in kq['body'] and '96 % av taksten' in kq['body']
               and not kq['loc'] and kq['n'] == 1 and 'Kvoteprisen denne uka' in kq['txt'] and 'Kvotemarkedet' not in kq['none'] and 'Taksten følger torskeprisen' in kq['none'],
               'Kystposten «Kvoteprisen denne uka» på forsiden, én i uka: prisen, endringen fra forrige uke, ukas salg fra km_week (antall og median mot taksten); uten salg bare prisen', kq)
+        # 8e. «laget først» (Fiskarlag 2 FL4b part C, steg 202): the choice stands in «Legg ut» only for a right and only for a member of a
+        # fiskarlag; alone in the lag it is grey and says why; chosen, the game calls km_put2 with lag_first and locks the right for the
+        # day and the hours; a server without km_put2 leaves the market on; a listing in its lag's day says so on the card, in the sheet
+        # and in Dine, and no longer when the day is over. (Who sees it is the server's: tests/sqltest.py.)
+        LAGD = "{lag:{id:1, name:'Kvotelaget', col:0}, rank:0, members:%s, inv:[], asked:[]}"
+        lf = await pg.evaluate("""(async () => { const l = {id:'h14', hl:HJ.h14.hl, since:_y - 2, landY:_y}; licExtra(l); const v = newVesselObj('kyst15', S.boat.port, l); vget(v, 'boat').status = 'port'; v.boatName = 'Lagbris'; window._lagv = v.id;
+          for (const x of FAKE.L) if (x.seller === 'me' && x.state === 'open') x.state = 'cancelled';   // (room under the three listings)
+          const form = async () => { PHONE.show(true); PHONE.open('kvote'); PHONE.dact('kvote', 'sub', {s:'mkt'}); PHONE.dact('kvote', 'kmput', {k:_lagv}); PHONE.render(); await new Promise(r => setTimeout(r, 120)); return document.querySelector('#phone .kx-lagsec'); };
+          FAKE.lagd = null; LAG2._G.d = {lag:null, inv:[], asked:[]}; const none = !!(await form());
+          FAKE.lagd = LAG2._G.d = %s; const s1 = await form(), b1 = s1 && s1.querySelector('[data-on="1"]'), alone = {sec:!!s1, dis:b1 && b1.disabled, why:b1 && b1.dataset.why};
+          FAKE.lagd = LAG2._G.d = %s; const s2 = await form(), b2 = s2 && s2.querySelector('[data-on="1"]'); const open = {dis:b2 && b2.disabled, off:s2 && s2.textContent.includes('et døgn før alle andre')};
+          if (b2) b2.click(); await new Promise(r => setTimeout(r, 120)); const s3 = document.querySelector('#phone .kx-lagsec'), on = {chip:s3 && s3.querySelector('[data-on="1"]').classList.contains('on'), txt:s3 && s3.textContent};
+          return {none, alone, open, on, struct:KMC.lagWhy({kind:'struct', id:'h14'}), right:KMC.lagWhy({kind:'right', id:'h14'})}; })()""" % (LAGD % "[{id:'me', me:true}]", LAGD % "[{id:'me', me:true}, {id:'o1', user:'Mons'}]"))
+        check(not lf['none'] and lf['alone']['sec'] and lf['alone']['dis'] and 'minst ett annet medlem' in (lf['alone']['why'] or '') and lf['open']['dis'] is False and lf['open']['off']
+              and lf['on']['chip'] and 'Bare medlemmene i Kvotelaget' in (lf['on']['txt'] or '') and lf['struct'] == 'lag kind' and lf['right'] is None,
+              '«Legg ut» har «Laget først, et døgn» bare for en hjemmel og bare for et lagsmedlem; alene i laget er valget grått og sier hvorfor', lf)
+        await shot(pg, '#phone .kx-lagsec', 'kvotemarked_laget_liggende.png'); fit_lag = await pg.evaluate(FIT % '#phone')
+        lp = await pg.evaluate("""(async () => { const v = vesselById(_lagv), n1 = FAKE.calls.filter(c => c[0] === 'km_put').length; const go = async () => { document.querySelector('#phone [data-pa=mbhrs][data-h="6"]').click(); await new Promise(r => setTimeout(r, 80));
+            document.querySelector('#phone [data-pa=kmputgo]').click(); await new Promise(r => setTimeout(r, 400)); };
+          FAKE.no2 = true; await go(); const f = document.querySelector('#phone .kx-form'), no2 = {msg:f && f.textContent.includes('ikke åpnet ennå'), off:KMC._st.off, lock:!!kmState().out[_lagv], sale:!!mbSale(v)}; FAKE.no2 = false;
+          await go(); const c = FAKE.calls.filter(x => x[0] === 'km_put2').pop(), o = kmState().out[_lagv] || {}, hrs = (o.until - Date.now()) / 3600e3; await KMC.load(true); PHONE.dact('kvote', 'kmtab', {s:'dine'}); PHONE.render(); await new Promise(r => setTimeout(r, 150));
+          const own = document.querySelector('#phone .kx-own'), m = KMC.mine().find(x => x.vid === _lagv && x.state === 'open') || {};
+          return {no2, call:c && {lag:c[1].lag_first, hours:c[1].hours, vid:c[1].vid, kind:c[1].item.kind}, plain:FAKE.calls.filter(c => c[0] === 'km_put').length - n1, hrs:Math.round(hrs), lid:o.lid, mineLag:m.lag, dine:own && /Bare laget ditt ser den ennå/.test(own.textContent),
+            form:!!document.querySelector('#phone .kx-form'), log:S.log && JSON.stringify(S.log.slice(-1)).includes('til laget først')}; })()""")
+        check(lp['no2'] == {'msg': True, 'off': False, 'lock': False, 'sale': False} and lp['call'] == {'lag': True, 'hours': 6, 'vid': await pg.evaluate("_lagv"), 'kind': 'right'} and lp['plain'] == 0 and lp['hrs'] == 30 and lp['lid'] and lp['mineLag'] is True and lp['dine'] and not lp['form'],
+              'valgt: spillet kaller km_put2 med lag_first, hjemmelen er låst i døgnet og timene (30 t), og Dine sier at bare laget ser den; en server uten km_put2 gir en melding, og markedet står', lp)
+        await shot(pg, '#phone .kx-own', 'kvotemarked_laget_dine_liggende.png')
+        lc = await pg.evaluate("""(async () => { const it = {kind:'right', id:'h14', hl:HJ.h14.hl, flen:14.99, st:[], landY:_y, used:{torsk:0, hyse:0, sei:0}, y:_y}; window._rl = FAKE.other(it, {lag:true, seller:'Mons Fiskeri'}); await KMC.load(true);
+          PHONE.dact('kvote', 'kmsel', {}); PHONE.dact('kvote', 'kmtab', {s:'hjem'}); PHONE.render(); await new Promise(r => setTimeout(r, 150)); const card = document.querySelector('#phone .kx-card[data-id="' + _rl + '"]'), tag = card && card.querySelector('.kx-lag');
+          const others = [...document.querySelectorAll('#phone .kx-card')].filter(c => c !== card && c.querySelector('.kx-lag') && !/Din oppføring/.test(c.textContent)).length;
+          PHONE.dact('kvote', 'kmsel', {id:String(_rl)}); PHONE.render(); await new Promise(r => setTimeout(r, 150)); const sh = document.querySelector('#phone .kx-auc .kx-lag'), sheet = sh && sh.textContent, bid = !!document.querySelector('#phone [data-pa=kmbid]');
+          FAKE.L.find(x => x.id === _rl).lag_until = new Date(Date.now() - 1000).toISOString(); await KMC.load(true); PHONE.render(); await new Promise(r => setTimeout(r, 150)); const after = !!document.querySelector('#phone .kx-auc .kx-lag');
+          FAKE.L.find(x => x.id === _rl).lag_until = new Date(Date.now() + 20 * 3600e3).toISOString(); await KMC.load(true); PHONE.dact('kvote', 'kmsel', {}); PHONE.dact('kvote', 'kmtab', {s:'hjem'}); PHONE.render(); await new Promise(r => setTimeout(r, 150));
+          return {tag:tag && tag.textContent, others, sheet, bid, after}; })()""")
+        check('Til laget ditt først' in (lc['tag'] or '') and 'Ute til alle om' in (lc['tag'] or '') and lc['others'] == 0 and 'Til laget ditt først' in (lc['sheet'] or '') and lc['bid'] and lc['after'] is False,
+              'en hjemmel i lagets døgn sier «Til laget ditt først» og når den går ut til alle, på kortet og i arket (et medlem kan by); når døgnet er over, står det ikke lenger', lc)
+        await shot(pg, '#phone .kx-card[data-id="%d"]' % await pg.evaluate("_rl"), 'kvotemarked_laget_kort_liggende.png')
         # 9. the pictures standing up and on a phone: the list, the card, the choice of boat, «Legg ut»
-        fits = [fit_form, fit_list, fit_sheet]
+        fits = [fit_form, fit_list, fit_sheet, fit_lag]
         for w, h, tag in [(800, 1280, 'staaende'), (390, 844, 'telefon')]:
             await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(300)
             await pg.evaluate(TAB + "('hjem')"); await pg.wait_for_timeout(300)
@@ -283,6 +324,10 @@ async def main():
             await shot(pg, '#phone .kx-sheet', 'kvotemarked_kort_%s.png' % tag); await shot(pg, '#phone .kx-auc', 'kvotemarked_valg_%s.png' % tag); fits.append(await pg.evaluate(FIT % '#phone'))
             await pg.evaluate("(() => { PHONE.dact('kvote', 'kmput', {k:_hav}); PHONE.render(); })()"); await pg.wait_for_timeout(300)
             await shot(pg, '#phone .kx-form', 'kvotemarked_leggut_%s.png' % tag); fits.append(await pg.evaluate(FIT % '#phone'))
+            await pg.evaluate("(() => { PHONE.dact('kvote', 'kmlag', {on:'1'}); PHONE.render(); })()"); await pg.wait_for_timeout(200)
+            await shot(pg, '#phone .kx-lagsec', 'kvotemarked_laget_%s.png' % tag); fits.append(await pg.evaluate(FIT % '#phone'))
+            await pg.evaluate("(() => { PHONE.dact('kvote', 'kmlag', {on:'0'}); PHONE.dact('kvote', 'kmput0', {}); PHONE.dact('kvote', 'kmtab', {s:'hjem'}); PHONE.render(); })()"); await pg.wait_for_timeout(200)
+            await shot(pg, '#phone .kx-card[data-id=\"%d\"]' % await pg.evaluate("_rl"), 'kvotemarked_laget_kort_%s.png' % tag)
             await pg.evaluate("(() => { PHONE.open('post'); PHONE.render(); const b = document.querySelector('#phView [data-pa=\"art\"][data-k^=\"kq\"]'); if (b) b.click(); PHONE.render(); })()"); await pg.wait_for_timeout(300)
             await shot(pg, '#phone .pa-art', 'kystposten_kvotepris_%s.png' % tag); fits.append(await pg.evaluate(FIT % '#phone'))
         await pg.set_viewport_size({'width': 1280, 'height': 800})

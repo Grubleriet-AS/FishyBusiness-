@@ -28,7 +28,7 @@ Laget 04.10.2026, da spillet fikk navnet Det Store Blå og domenet detstorebla.n
   - **Oppsettet:**
     1. DNS: `A` og `AAAA` for `@`, og `CNAME` for `www`.
     2. Termius med root-passordet, som nullstilles under Rescue i Hetzner.
-    3. `curl -fsSL https://raw.githubusercontent.com/average01101010/FishyBusiness-/ccr-5e1ba2f4-pusvyd/tools/server/setup.sh | bash -s detstorebla.no`
+    3. `curl -fsSL https://raw.githubusercontent.com/Grubleriet-AS/FishyBusiness-/ccr-5e1ba2f4-pusvyd/tools/server/setup.sh | bash -s detstorebla.no`
     4. De tre hemmelighetene skriptet skriver ut, inn i GitHub.
     5. `shred -u /root/dsb-deploy`.
     6. «Re-run all jobs» på den siste kjøringen av «Appen på Hetzner».
@@ -139,8 +139,8 @@ Spillet skal ligge på Hetzner-serveren din, ikke på GitHub Pages (se G).
 ### 5. Juridisk
 
 - **Personvernerklæring og vilkår (utkast 04.10.2026):** `src/legal/personvern.html` og `src/legal/vilkar.html`, bygget til `personvern.html` og `vilkar.html` ved siden av spillet (`/personvern` og `/vilkar` på serveren, som Googles innloggingsskjerm lenker til). De bygger på det spillet faktisk lagrer, og det gule står igjen for deg:
-  - Organisasjonsnummeret (935 600 820), adressen (Sandvikveien 131, 9300 Finnsnes) og e-posten (jonas@havbruksdrift.no) er fylt inn.
-  - Aktiviteten i Enhetsregisteret er skipper- og matrostjenester. Spillsalg bør legges til med Samordnet registermelding i Altinn (sjekk næringskoden for utgivelse av dataspill).
+  - Selskapet (Industrispill AS, organisasjonsnummer 938 952 353, et datterselskap av Grubleriet AS), adressen (Sandvikveien 131, 9300 Finnsnes) og e-posten (jonas@grubleriet.no) er fylt inn (07.12.2026, da spillet gikk over fra enkeltpersonforetaket til aksjeselskapet).
+  - (Gjaldt enkeltpersonforetaket, før 07.12.2026; Industrispill AS har næringskoden 62.100 og aktiviteten programvareutvikling.) Aktiviteten i Enhetsregisteret er skipper- og matrostjenester. Spillsalg bør legges til med Samordnet registermelding i Altinn (sjekk næringskoden for utgivelse av dataspill).
   - regionen Supabase-prosjektet ligger i: Irland (AWS eu-west-1, lest av databasens adresse 02.11.2026), skrevet inn
   - varselet før nedleggelse: 90 dager, skrevet inn
   - Google Fonts er borte: skriftene ligger i appen (05.10.2026). Kildesiden (`kilder.html`) og kontaktsiden (`kontakt.html`) er laget, og lenkes fra kontokortet i Innstillinger og fra vilkårene og personvernerklæringen.
@@ -321,7 +321,7 @@ Jonas' ønske 04.10.2026 er et dashbord med all bruksinformasjon, og lista hans 
    - Artifacten på claude.ai kan ikke bruke WorkOS-innlogging, fordi den kjører i en innebygd ramme. Den blir værende som testutgave uten konto.
 3. **Database:** Supabase i EU-regionen.
 4. **Samtykke:** spillet spør om samtykke til statistikk ved første start.
-5. **Selskap:** det eksisterende enkeltpersonforetaket Johansen Havbruksdrift.
+5. **Selskap:** Industrispill AS (organisasjonsnummer 938 952 353), et datterselskap av Grubleriet AS (938 869 138), fra 07.12.2026. Fram til da var det Jonas' enkeltpersonforetak, og punktene under ble skrevet for det; det som gjenstår utenfor repoet etter overdragelsen (Stripe, MVA, databehandleravtalene, domenet), står i `docs/spill-dette/eierskifte-industrispill.md`.
    - **Ny virksomhet:** Legg den til i Enhetsregisteret med Samordnet registermelding i Altinn. Ny næringskode er for eksempel 58.210, «Utgivelse av programvare for dataspill» (sjekk koden), og formålet utvides med utvikling og salg av dataspill.
    - **MVA:** Er foretaket alt MVA-registrert, kommer spillsalget med i samme registrering. Utleie av arbeidskraft er ofte MVA-pliktig, så sjekk dette. Er det ikke registrert, gjelder grensen på 50 000 kr for alt MVA-pliktig salg til sammen.
    - **Stripe:** Kontoen registreres på foretakets organisasjonsnummer. Kontoutskriften kan vise «DETSTOREBLA.NO», og kassen kan vise navnet Det Store Blå. Det juridiske navnet og organisasjonsnummeret skal likevel stå på Kontakt-siden (ehandelsloven § 8).

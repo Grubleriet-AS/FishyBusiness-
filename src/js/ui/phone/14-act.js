@@ -62,6 +62,7 @@
     else if (/^gd[A-Z]/.test(a)){ if (!GUIDE.act(a, d)) return false; }   // the fish guide (ui/06f-fishguide.js)
     else if (/^fb[A-Z]/.test(a)){ if (!FEEDBACK.act(a, d)) return false; }
     else if (/^fr[A-Z]/.test(a)){ if (!FRIENDS.act(a, d)) return false; }
+    else if (/^lg[A-Z]/.test(a)){ if (!LAG2.act(a, d)) return false; }   // the Fiskarlag app (ui/10x-lag.js)
     else if (/^gb[A-Z]/.test(a)){ if (!GBOOK.act(a, d)) return false; }
     else if (/^pt[A-Z]/.test(a)){ PTOW.act(a); }   // a tow from another player (ui/10o-ptow.js)   // the guestbook (ui/10m-guestbook.js)   // the Venner app (ui/10k-friends.js)   // the feedback app (ui/06e-feedback.js)
     else if (/^pnt/.test(a)){ if (!PAINT.act(a, d)) return false; }   // the paint shop (ui/10j-paint.js)
@@ -87,6 +88,7 @@
     else if (a === 'gfxApply'){ if (typeof G3 !== 'undefined' && G3.gfx && gfxPend){ G3.gfx({off:gfxPend}); gfxPend = null; save(); toast(L('Starter 3D på nytt …', 'Restarting 3D …')); setTimeout(() => location.reload(), 400); } }
     else if (a === 'gfxReset'){ if (typeof G3 !== 'undefined' && G3.gfx){ const had = G3.gfx(), offWas = Object.keys(had.off || {}).some(k => had.off[k]); G3.gfx({res:1, fps:0, dist:1, shadow:true, off:{trees:false, life:false, foam:false, fft:false, shore:false, sun:false}}); gfxPend = null; S.settings.q3d = 'auto'; G3.quality('auto');
         if (offWas){ save(); toast(L('Starter 3D på nytt …', 'Restarting 3D …')); setTimeout(() => location.reload(), 400); } } }
+    else if (a === 'gfxRelearn'){ if (typeof G3 !== 'undefined' && G3.unlearn){ G3.unlearn(); save(); toast(L('Prøver full grafikk …', 'Trying full graphics …')); setTimeout(() => location.reload(), 400); } }
     else if (a === 'manual'){ S.settings.manual = d.v === '1'; if (!S.settings.manual) helmOff(); }
     else if (a === 'admLetter'){ show(false); showLetter(() => {}); return true; }
     else if (a === 'admNew'){

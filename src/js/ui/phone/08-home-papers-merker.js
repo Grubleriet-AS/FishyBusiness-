@@ -7,7 +7,7 @@
   function home(){
     const H = S.t / 60, W = windAt(H), na = alerts().length;
     // the counts on the tiles; «ny» on an app the player has not opened since it came, when it has no count
-    const cnt = id => id === 'meld' ? unread() : id === 'ordl' ? ordState().active.length : id === 'rederi' ? na : id === 'patch' ? patchNew() : id === 'post' ? pressUnread() :
+    const cnt = id => id === 'meld' ? unread() : id === 'ordl' ? ordState().active.length : id === 'rederi' ? na : id === 'patch' ? patchNew() : id === 'post' ? pressUnread() : id === 'lag' ? (typeof LAG2 !== 'undefined' && LAG2.unread ? LAG2.unread() : 0) :
       id === 'handbok' ? (typeof hbReady === 'function' && !tutOn() ? hbReady() : 0) : 0;
     const tile = a => { const c = cnt(a[0]);
       return '<button class="ph-app" data-pa="open" data-a="' + a[0] + '"><span class="ic">' + IC[a[0]] + (c ? '<span class="bd">' + c + '</span>' : appNew(a[0]) ? '<span class="bd ny">' + L('ny', 'new') + '</span>' : '') + '</span><span class="lb">' + (TILE_SHY[a[0]] ? L(...TILE_SHY[a[0]]) : L(a[1], a[2])) + '</span></button>'; };

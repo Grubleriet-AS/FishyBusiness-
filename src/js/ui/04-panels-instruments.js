@@ -85,8 +85,7 @@ const HICON = {fuel:'<svg viewBox="0 0 24 24"><path d="M5 20V5.5A1.5 1.5 0 0 1 6
 // something aboard would be confiscated
 const hudQuota = () => rmCod();   // (kept for the game minute in the core, 03l-room.js)
 const quotaShow = r => !!r && (r.conf > 0.5 || (r.kind !== 'by' && isFinite(r.limit) && r.limit > 0 && (r.used + r.aboard) / r.limit >= RM.half));
-const quotaCls = r => r.conf > 0.5 || r.state === 'full' ? 'r2' : r.state === 'near' ? 'r1' : '';
-// the bar: landed, then what is aboard, against the limit
+const quotaCls = r => r.conf > 0.5 || r.state === 'full' ? 'r2' : r.state === 'near' ? 'r1' : '';// the bar: landed, then what is aboard, against the limit
 function quotaBar(r){ const lim = Math.max(1, r.limit), a = clamp(r.used / lim, 0, 1), b = clamp(r.aboard / lim, 0, 1 - a);
   return '<span class="qm ' + quotaCls(r) + '"><i style="width:' + (a * 100).toFixed(1) + '%"></i><i class="ab" style="width:' + (b * 100).toFixed(1) + '%"></i></span>'; }
 // what it says: what is left once the hold is landed, or what would be confiscated
@@ -236,7 +235,9 @@ function renderHud(){
         (far ? '<button type="button" class="hgo" data-hgo="' + nb.s.id + '">' + L('Kjør dit', 'Go there') + '</button>' : '') + '</div>'); } }
   if (atSea){ const z = motionHere(H, b).state; if (z.lvl) now.push('<div class="row warn"><span>' + L('Stabilitet', 'Stability') + '</span><b class="r' + z.lvl + '">' + {gm:L('rank', 'tender'), res:stabStill(b) ? L('synkronrulling · rull ', 'synchronous roll · rolls ') + Math.round((motionHere(H, b).M.roll + motionHere(H, b).M.heel) * 180 / Math.PI) + '°' : L('synkronrulling · endre kurs eller fart', 'synchronous roll · change course or speed'), roll:L('kraftig rulling · ta det rolig', 'heavy rolling · ease off')}[z.why] + '</b></div>'); }
   // the rules where you are (03e-rules.js ruNow): a tap opens the Regler app
-  if (atSea){ const qr = hudQuota(); if (quotaShow(qr)) now.push('<div class="row qlink' + (quotaCls(qr) ? ' warn' : '') + '"><span>' + quotaName(qr) + '</span><b class="' + quotaCls(qr) + '">' + quotaBar(qr) + quotaTxt(qr) + ' ›</b></div>'); }
+  if (atSea){ const qr = hudQuota(); if (quotaShow(qr)) now.push('<div class="row qlink' + (quotaCls(qr) ? ' warn' : '') + '"><span>' + quotaName(qr) + '</span><b class="' + quotaCls(qr) + '">' + quotaBar(qr) + quotaTxt(qr) + ' ›</b></div>');
+    // a live cod taken now would go back to the sea (relNow, the release's own test): said under the quota, a tap opens Kvote too
+    if (rmRel()) now.push('<div class="row qlink qrel">' + L(REL_RULE.short[0], REL_RULE.short[1]) + '</div>'); }
   if (atSea && RU.ok){ const r = rmNow(), it = r.top || r.items.find(i => i.v === r.v && i.v !== 'ok'); now.push('<div class="row rlink"><span>' + L('Regler', 'Rules') + '</span><b class="' + (r.v === 'no' ? 'r2' : r.v === 'warn' ? 'r1' : 'r0') + '">' + (r.v === 'no' ? '✕ ' : r.v === 'warn' ? '! ' : '✓ ') + (it ? ruShort(it) : L('Lov her', 'Allowed here')) + ' ›</b></div>'); }
   // the bunk (UI 2, U2-2, plan 4.3): «Hvil i køya» is in the dock row only when the energy warns or she lies at anchor; else, at sea with a
   // berth and a watch, it is this row in the box behind the strip (10c-dock.js restShow has the rule)

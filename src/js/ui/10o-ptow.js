@@ -114,6 +114,8 @@ const PTOW = (() => {
     if (dist(b.pos, {x:H.x, y:H.y}) > 0.15) return null;
     return I('ptow', 'hjelp', 'Ta slep', 'Take the tow', {run:hook, pri:true});
   }
+  // the asks from members of my fiskarlag (the ids LAG2 last got): marked «Fra laget» in the chart and on the card
+  function lagMark(){ const ids = typeof LAG2 !== 'undefined' && LAG2.towIds ? LAG2.towIds() : []; for (const o of P.open) o.lag = ids.includes(o.id); }
   // ---- the polling
   function tick(){
     if (!S || !S.boat || !cloudOn() || P.off || P.busy || (typeof document !== 'undefined' && document.hidden)) return;   // (!S: signed in, the map still loading, ui/11-boot.js)
@@ -122,10 +124,13 @@ const PTOW = (() => {
     if (Date.now() - P.at < 30000 || S.boat.status === 'port' || distress()) { if (S.boat.status === 'port') P.open = []; return; }
     P.busy = true; P.at = Date.now();
     rpc('tow_open', {x:+S.boat.pos.x.toFixed(3), y:+S.boat.pos.y.toFixed(3), r:30 * NM}).then(list => {
-      P.open = Array.isArray(list) ? list : [];
-      for (const o of P.open) if (!P.seen[o.id]){ P.seen[o.id] = 1; const d = dist(S.boat.pos, o);
-        msg('Slep', nm(o) + ' ' + bt(o) + ' trenger slep ' + fmt(d / NM, 1) + ' nm unna. Belønning opptil ' + kr(PTOW_PAY) + ' (' + kr(PTOW_NM) + ' per nautisk mil). Trykk på merket i kartet eller på tavla i Oppdrag-appen for å hjelpe.', nm(o) + ' ' + bt(o) + ' needs a tow ' + fmt(d / NM, 1) + ' nm away. Reward up to ' + kr(PTOW_PAY) + ' (' + kr(PTOW_NM) + ' a nautical mile). Tap the mark on the chart or the board in the Oppdrag app to help.'); }
-      if (typeof renderDyn === 'function' && document.body.classList.contains('vplot')) renderDyn();
+      P.open = Array.isArray(list) ? list : []; lagMark();
+      // (a call from a member of her fiskarlag is said so, ui/10x-lag.js towFetch, steg 205: the lag's calls are asked for first, so the
+      // message of a call seen for the first time has it too)
+      const say = () => { lagMark(); for (const o of P.open) if (!P.seen[o.id]){ P.seen[o.id] = 1; const d = dist(S.boat.pos, o);
+        msg(o.lag ? 'Slep · Fra laget' : 'Slep', nm(o) + ' ' + bt(o) + ' trenger slep ' + fmt(d / NM, 1) + ' nm unna. Belønning opptil ' + kr(PTOW_PAY) + ' (' + kr(PTOW_NM) + ' per nautisk mil). Trykk på merket i kartet eller på tavla i Oppdrag-appen for å hjelpe.', nm(o) + ' ' + bt(o) + ' needs a tow ' + fmt(d / NM, 1) + ' nm away. Reward up to ' + kr(PTOW_PAY) + ' (' + kr(PTOW_NM) + ' a nautical mile). Tap the mark on the chart or the board in the Oppdrag app to help.'); }
+        if (typeof renderDyn === 'function' && document.body.classList.contains('vplot')) renderDyn(); };
+      if (P.open.length && typeof LAG2 !== 'undefined' && LAG2.towFetch) LAG2.towFetch(say); else say();
     }).catch(() => {}).finally(() => { P.busy = false; });
   }
   // ---- the chart: the asks near, and the card
@@ -133,7 +138,7 @@ const PTOW = (() => {
     const g = [], list = P.open.slice(); if (S.ptowH && S.ptowH.st === 'come') list.push({id:S.ptowH.id, x:S.ptowH.x, y:S.ptowH.y, user:S.ptowH.user, boat:S.ptowH.boat, mine:true});
     for (const o of list){ const s = 6 * u;
       g.push('<path d="M' + o.x + ',' + (o.y - s) + 'l' + (s * 0.9) + ',' + (s * 1.5) + 'h' + (-s * 1.8) + 'z" class="ptow' + (o.mine ? ' mine' : '') + '" stroke-width="' + (1.4 * u) + '"/>');
-      g.push(txt({x:o.x + 8 * u, y:o.y + 4 * u}, (o.mine ? L('Slep: ', 'Tow: ') : L('Trenger slep: ', 'Needs a tow: ')) + esc(o.boat ? peerName(o.boat) : nm(o)), 'lbl-ptow', 10.5 * u, 'stroke-width="' + (2.5 * u) + '"')); }
+      g.push(txt({x:o.x + 8 * u, y:o.y + 4 * u}, (o.mine ? L('Slep: ', 'Tow: ') : (o.lag ? L('Fra laget · ', 'From the club · ') : '') + L('Trenger slep: ', 'Needs a tow: ')) + esc(o.boat ? peerName(o.boat) : nm(o)), 'lbl-ptow', 10.5 * u, 'stroke-width="' + (2.5 * u) + '"')); }
     return g.join('');
   }
   const card = (() => { if (typeof document === 'undefined') return null; const c = document.createElement('div'); c.id = 'ptCard'; c.hidden = true; const a = document.getElementById('aisCard'); if (a) a.after(c); return c; })();
@@ -141,7 +146,7 @@ const PTOW = (() => {
   function open(o){
     P.sel = o; const mine = !!o.mine, d = dist(S.boat.pos, o);
     card.innerHTML = '<div class="ai-h"><b>' + (mine ? L('Ditt slep', 'Your tow') : L('Trenger slep', 'Needs a tow')) + '</b><button type="button" data-p="x" aria-label="' + L('Lukk', 'Close') + '">×</button></div>' +
-      '<div class="ai-t">' + esc(nm(o)) + ' ' + esc(bt(o)) + ' · ' + fmt(d / NM, 1) + ' nm</div>' +
+      '<div class="ai-t">' + (o.lag && !mine ? '<b class="lg-fra">' + L('Fra laget', 'From the club') + '</b> ' : '') + esc(nm(o)) + ' ' + esc(bt(o)) + ' · ' + fmt(d / NM, 1) + ' nm</div>' +
       '<div class="ai-t">' + (mine ? L('Ligg stille nær båten og trykk «Ta slep».', 'Lie still near the boat and tap «Take the tow».') : L(kr(PTOW_NM) + ' per nautisk mil, opptil ' + kr(PTOW_PAY) + ', når du har slept båten til en havn.', kr(PTOW_NM) + ' a nautical mile, up to ' + kr(PTOW_PAY) + ', when you have towed the boat to a harbour.')) + '</div>' +
       '<div class="pin-b">' + (mine ? '<button type="button" data-p="go">' + L('Rute dit', 'Route there') + '</button><button type="button" data-p="drop">' + L('Gi fra deg', 'Give up') + '</button>'
         : '<button type="button" data-p="take"' + (S.ptowH ? ' disabled' : '') + '>' + L('Hjelp', 'Help') + '</button>') + '</div>';

@@ -124,6 +124,40 @@ async function refClaim(){
   try { const r = await cloudRpc('ref_claim', {code:c}); try { localStorage.removeItem(REF_KEY); } catch (e){} cloudEv('ref_claim', {r:String(r)}); }
   catch (e){ if (!/ 404$/.test(String(e && e.message))) console.warn('ref_claim', e); }   // (kept: tried again at the next start)
 }
+// the link into a fiskarlag (Fiskarlag 2 FL8, steg 206; supabase/migrations/20261208080000_lag2_fadder.sql; ui/10x-lag.js shares it):
+// ?lag=<code> is kept on the device (LAGL_KEY) over the first trip and the sign-up, and handed in when the player is registered and
+// the first trip is over (lagLinkClaim, asked by the Fiskarlag app's clock). A guest is never put in a lag, and a player who is in
+// one stays where she is: the server answers, and the code is forgotten on every answer but 'guest'. Thirty days at the most.
+const LAGL_KEY = 'dsb_lag', LAGL_RE = /^[0-9a-f]{10}$/;
+(() => { try { if (typeof location === 'undefined' || !location.search) return; const q = new URLSearchParams(location.search), c = String(q.get('lag') || '').trim().toLowerCase(); if (!q.has('lag')) return;
+  if (LAGL_RE.test(c)) localStorage.setItem(LAGL_KEY, JSON.stringify({c, at:Date.now()}));
+  q.delete('lag'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e){} })();
+const lagLinkUrl = code => (typeof location !== 'undefined' && /^https:$/.test(location.protocol) && /detstorebla\.no$/.test(location.hostname) ? location.origin : 'https://detstorebla.no') + '/?lag=' + code;
+const LAGL_SAY = {
+  ok:['Du er med i fiskarlaget du fikk lenke til. Se laget i Fiskarlag-appen på telefonen.', 'You are in the fishing club you got a link to. See the club in the Fiskarlag app on the phone.'],
+  asked:['Laget du fikk lenke til, tar inn etter søknad. Søknaden din er sendt, og formannen eller styret svarer.', 'The club you got a link to takes members by request. Your request is sent, and the chair or the board answers.'],
+  full:['Laget du fikk lenke til, er fullt. Finn et annet lag i Fiskarlag-appen.', 'The club you got a link to is full. Find another club in the Fiskarlag app.'],
+  closed:['Laget du fikk lenke til, tar bare inn dem formannen eller styret inviterer. Be om en lenke fra en av dem.', 'The club you got a link to only takes those the chair or the board invites. Ask one of them for a link.'],
+  gone:['Lenka til fiskarlaget gjelder ikke lenger. Finn laget i Fiskarlag-appen.', 'The link to the fishing club is no longer valid. Find the club in the Fiskarlag app.']};
+LAGL_SAY.unknown = LAGL_SAY.gone;
+let LAGL_BUSY = false;
+async function lagLinkClaim(){
+  let o = null; try { o = JSON.parse(localStorage.getItem(LAGL_KEY) || 'null'); } catch (e){}
+  if (!o || !o.c) return;
+  const drop = () => { try { localStorage.removeItem(LAGL_KEY); } catch (e){} };
+  if (!LAGL_RE.test(String(o.c)) || !(Date.now() - (+o.at || 0) < 30 * 864e5)){ drop(); return; }
+  // (not a guest, not during the first trip, and not from a page that does not have the game)
+  if (LAGL_BUSY || typeof S === 'undefined' || !S || !S.boat || !S.msgs || !CLOUD.on || !CLOUD.user || (typeof isGuest === 'function' && isGuest()) || (typeof tutOn === 'function' && tutOn()) || (typeof TAB !== 'undefined' && (TAB.held || TAB.lost || TAB.wait))) return;
+  LAGL_BUSY = true;
+  try {
+    const r = String(await cloudRpc('lag2_lenke_claim', {p_code:o.c}));
+    if (r === 'guest') return;
+    drop(); cloudEv('lag2_lenke', {r});
+    if (LAGL_SAY[r] && typeof msg === 'function') msg('Fiskarlag', LAGL_SAY[r][0], LAGL_SAY[r][1]);
+    if (r === 'ok' || r === 'asked'){ if (typeof appUnlock === 'function') appUnlock('lag'); if (typeof LAG2 !== 'undefined') LAG2.fetch(true); }
+  } catch (e){ if (!/ 404$/.test(String(e && e.message))) console.warn('lag2_lenke_claim', e); }   // (kept: tried again later)
+  finally { LAGL_BUSY = false; }
+}
 async function refLoad(){
   // (a server without the migration answers 404: the row stays away until it has it)
   try { CLOUD.ref = await cloudRpc('ref_mine', {}); } catch (e){ CLOUD.ref = / 404$/.test(String(e && e.message)) ? {none:true} : {err:true}; }
@@ -179,7 +213,7 @@ const isGuest = () => !!(CLOUD.on && CLOUD.guest);
 // last save as the page closes) is never held back. A 401 gets a fresh token and one more go; a second 401 is a failure like a 5xx, so a
 // lapsed sign-in does not go round every few seconds (1 400 such in a day before this).
 const RPC_BG = new Set(['save_beat', 'save_head', 'save_put4', 'pos_put', 'pos_world', 'pos_near', 'gear_put', 'gear_near', 'gear_near2', 'hails_get',
-  'tm_batch', 'tm_perf', 'tm_error', 'marks_get', 'friends_get', 'news_get', 'tow_open', 'top_list', 'broker_pending', 'world_get', 'bygde_top', 'km_week', 'push_claim', 'pk_state', 'pk_here', 'pk_pending']);   // (pk_*: the card table, Puben 2 P4)
+  'tm_batch', 'tm_perf', 'tm_error', 'marks_get', 'friends_get', 'news_get', 'tow_open', 'top_list', 'broker_pending', 'world_get', 'bygde_top', 'km_week', 'push_claim', 'pk_state', 'pk_here', 'pk_pending', 'lag2_get', 'lag2_of', 'lag2_avtale_get', 'lag2_mottak_top', 'lag2_top', 'lag2_liga_get', 'lag2_ev_top', 'lag2_rec_get', 'lag2_rec_put', 'lag2_chat_get', 'lag2_chat_n']);   // (pk_*: the card table, Puben 2 P4; lag2_*: what the Fiskarlag app fetches by itself)
 const RPC_SLOW = new Set(['save_put4', 'save_get', 'save_claim', 'guest_merge']);   // a whole game up or down: a slow line needs longer
 const RPC_ANON = new Set(['tm_error', 'tm_perf']);   // granted to anon too (the rest of the game's functions only to authenticated)
 const RPCB = new Map();   // fn -> {n: failures in a row, until: ms}
@@ -619,6 +653,8 @@ function saveSum(o){
   // kroner, core/03-simulation.js saveWorth. A summary without them is one the check cannot read: the kroner are not checked on it, and
   // from 6.12.2026 the account is out of the lists until a save has them again, 20261130120000_cheat_shared.sql)
   try { if (typeof saveWorth === 'function' && (o.fleet || []).length) Object.assign(m, saveWorth(o)); } catch (e){}
+  // (07.12.2026: the fleet's quota lengths, for the quota cooperation between members, 20261208010000_lag2_coop.sql: who can lend or take)
+  try { m.hj = (o.fleet || []).map(v => v.id === o.cur ? o.lic : v.lic).filter(l => l && l.id).map(l => String(l.id).slice(0, 8)).slice(0, 12); } catch (e){}
   // (01.12.2026: how far a new game has come in the opening, for the server's funnel, core/05-vessels.js openSum; Jonas «Tell fra lagringene»)
   try { const op = typeof openSum === 'function' ? openSum(o, typeof TSTEPS !== 'undefined' ? TSTEPS.map(s => s.id) : []) : null; if (op) m.op = op; } catch (e){}
   return m;

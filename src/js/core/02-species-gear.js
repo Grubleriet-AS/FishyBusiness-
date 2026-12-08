@@ -273,6 +273,12 @@ function letGo(sp, w, p, H){ const s = SPECIES[sp]; return w < minKgAt(sp, p) ||
 // leaves the listed species no exception), nets and the rest never. Start values; no source gives a number. Shellfish are not let go here
 // (the snow crab over its minimum size is always landed)
 const RELEASE = {juksa:1, line:0.8};
+// the same rule told to the player: the status box while relNow holds (short), the Kvote app's full-quota cards and Regler › Lær mer
+// (long). The gears as RELEASE has them: nets, pots and the rest are landed
+const REL_RULE = {
+  short:['Over kvoten eller bifangstgrensen: levende fisk på juksa og line slippes ut, resten tas inn og inndras.', 'Over the quota or the bycatch limit: live fish on the jig and line is released, the rest is kept and confiscated.'],
+  long:['Fisk som ville blitt inndratt ved levering (over kvoten eller bifangstgrensen), slippes straks ut igjen når den kommer levende opp på juksa eller line: all fisk på juksa og det meste på line. Fisk fra garn og teiner, og død fisk fra line, tas om bord og inndras ved levering.',
+    'Fish that would be confiscated at the landing (over the quota or the bycatch limit) goes straight back to the sea when it comes up alive on the jig or the line: all fish on the jig and most on the line. Fish from nets and pots, and dead fish from the line, comes aboard and is confiscated at the landing.']};
 // the answer is kept while it cannot change, so a haul does not ask landConf for every fish (the control of #341: 10 µs a fish with 60 rows
 // in the hold, 0.3 ms with 3 000). Under the quota, a probe of RELW kg that would lose nothing lets that many kg of the species in without
 // asking again, while the boat, the group, the quota and the hour are the same and the hold has not shrunk (more of anything else only

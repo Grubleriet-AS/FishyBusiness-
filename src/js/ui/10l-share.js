@@ -21,9 +21,11 @@ const SHARE = (() => {
   function fetch(force){
     if (!cloudOn() || M.busy || M.off || (!force && Date.now() - M.at < 60000)) return;
     M.busy = true;
-    cloudRpc('marks_get', {}).then(r => { M.list = Array.isArray(r) ? r : []; M.got = M.at = Date.now(); news();
+    // (steg 205: the marks of the fiskarlag the players founded themselves, lag2_marks_get; a database from before it answers 404 and
+    // the old list is read)
+    cloudRpc(M.old ? 'marks_get' : 'lag2_marks_get', {}).then(r => { M.list = Array.isArray(r) ? r : []; M.got = M.at = Date.now(); news();
       if (typeof renderDyn === 'function' && document.body.classList.contains('vplot')) renderDyn(); })
-      .catch(e => { M.at = Date.now(); if (/ 404$/.test(e.message)) M.off = true; })
+      .catch(e => { M.at = Date.now(); if (/ 404$/.test(e.message)){ if (M.old) M.off = true; else { M.old = true; M.at = 0; } } })
       .finally(() => { M.busy = false; });
   }
   // a mark heard for the first time goes to the messages
@@ -66,13 +68,15 @@ const SHARE = (() => {
     // the catch as it would have been without luck aboard (lf, core/05-vessels.js and 10-gear.js): that someone used haill is never
     // shown to the others (CLAUDE.md), and a friend gets what the place gives (Ø6 funn 11, 05.11.2026); a mark from before has no lf
     const lf = m.lf > 1 ? m.lf : 1;
-    cloudRpc('mark_share', {scope:sc, x:+m.x.toFixed(4), y:+m.y.toFixed(4), kgph:Math.round((m.kgph || 0) / lf), g:m.g || '', kgu:m.kgu != null ? Math.round(m.kgu / lf * 10) / 10 : null,
-      soak:m.soak != null ? Math.round(m.soak) : null, q:m.q != null ? Math.round(m.q / lf * 100) / 100 : null})
+    const a = {x:+m.x.toFixed(4), y:+m.y.toFixed(4), kgph:Math.round((m.kgph || 0) / lf), g:m.g || '', kgu:m.kgu != null ? Math.round(m.kgu / lf * 10) / 10 : null,
+      soak:m.soak != null ? Math.round(m.soak) : null, q:m.q != null ? Math.round(m.q / lf * 100) / 100 : null};
+    // (to the fiskarlag: the new lag, lag2_mark_share; to friends as before)
+    (sc === 'l' && !M.old ? cloudRpc('lag2_mark_share', a) : cloudRpc('mark_share', Object.assign({scope:sc}, a)))
       .then(r => { if (r === 'ok'){ m.sh = (m.sh || '') + sc; save(); b.textContent = L('Delt', 'Shared');
           toast(sc === 'f' ? L('Delt med vennene dine.', 'Shared with your friends.') : L('Delt med fiskarlaget.', 'Shared with the fishing club.')); return; }
         b.disabled = false;
         toast(r === 'max' ? L('Du har delt fem merker det siste døgnet. Vent litt.', 'You have shared five marks in the last day. Wait a little.')
-          : r === 'nolag' ? L('Du er ikke med i et fiskarlag. Bli med på puben.', 'You are not in a fishing club. Join one at the pub.') : L('Merket ble ikke delt.', 'The mark was not shared.')); })
+          : r === 'nolag' ? L('Du er ikke med i et fiskarlag. Finn et i Fiskarlag-appen.', 'You are not in a fishing club. Find one in the Fiskarlag app.') : L('Merket ble ikke delt.', 'The mark was not shared.')); })
       .catch(() => { b.disabled = false; toast(L('Fikk ikke kontakt. Prøv igjen.', 'No connection. Try again.')); });
   }
   // a tap on the chart (ui/03-map.js): your own live mark, or one shared with you; true when it was one

@@ -847,8 +847,10 @@ function wshSat(pid, sp, H){ const m = WSH.mkt[pid]; return m && m[sp] ? m[sp] *
 function wshTake(k, kg){ if (S.stock && kg > 0) stkSet(S.stock, k, Math.max(0.12, stkGet(S.stock, k) - kg / STK.K)); }
 // a sale for the others: kilos a species, and the cod counted on the open group's quota
 // (krSp: the value of each species at the plant, for the leaderboard in kroner, Jonas 16.11.2026; 20261116120000_lansering.sql)
-function wshLand(port, H, acc, kgSp, codQ, krSp){ if (!WSH.rec) return; const Q = wq(); if (Q.l.length >= 200) return;
-  const items = Object.entries(kgSp).filter(([, kg]) => kg > 0.01).slice(0, 24).map(([sp, kg]) => ({sp, kg:+kg.toFixed(1), kgq:sp === 'torsk' && acc === 'open' ? +codQ.toFixed(1) : 0, kr:Math.max(0, Math.round((krSp && krSp[sp]) || 0))}));
+// (coQ: in the closed group, the kilos of the cod that went on the partner's quota in a quota cooperation with a member of the lag,
+// FL4b part B; the server writes the owner's half from them, 20261208010000_lag2_coop.sql)
+function wshLand(port, H, acc, kgSp, codQ, krSp, coQ){ if (!WSH.rec) return; const Q = wq(); if (Q.l.length >= 200) return;
+  const items = Object.entries(kgSp).filter(([, kg]) => kg > 0.01).slice(0, 24).map(([sp, kg]) => ({sp, kg:+kg.toFixed(1), kgq:sp === 'torsk' && acc === 'open' ? +codQ.toFixed(1) : sp === 'torsk' && acc === 'lukket' && coQ > 0 ? +Math.min(coQ, kg).toFixed(1) : 0, kr:Math.max(0, Math.round((krSp && krSp[sp]) || 0))}));
   // the boat's name goes with it for the open group's leaderboard (and the company's in the closed group, whose leaderboard shows it:
   // Jonas 05.10.2026); there is no hiding from the others (07.10.2026)
   const ev = typeof evAt === 'function' ? evAt(H, port, items.map(i => i.sp)) : '';   // the shared event it falls in (09c-seasons.js)
