@@ -85,7 +85,7 @@
     const lic = vget(v, 'lic'), keepWhy = lic ? mbMoveWhy({v}, {free:true}) : 'none', keep = mbKeepOf(v);   // (KM4: with or without the right)
     const b = vget(v, 'boat'), V = VESSELS[b.type], val = mbValue(v) - (keep ? mbLicKr(v) : 0), B = mbBounds(val), yard = mbYardNear(b.pos), hrs = MB.hours.includes(+sub.mbhrs) ? +sub.mbhrs : 24;
     const w = mbWhy(v) || (!MBC.on() ? 'cloud' : MBC.guest() ? 'guest' : null), q = mbQuickWhy(v), st0 = Math.min(B.max, Math.max(B.min, mktRound(val))), bn0 = Math.min(B.max, mktRound(val * 1.3));
-    const h = ['<div class="ph-c"><button class="ph-btn alt mkback" data-pa="mbput0">‹ ' + L('Tilbake', 'Back') + '</button><div class="ph-card vsheet mb-form"><h4>' + L('Legg ut til salgs', 'Put out for sale') + ': «' + mgEsc(vget(v, 'boatName')) + '»</h4><p class="ph-note">' + V.name[S.lang] + '</p><div class="vbig">' + vesselSVG(b.type) + '</div>'];
+    const h = ['<div class="ph-c"><button class="ph-btn alt mkback" data-pa="mbput0" data-up>‹ ' + L('Tilbake', 'Back') + '</button><div class="ph-card vsheet mb-form"><h4>' + L('Legg ut til salgs', 'Put out for sale') + ': «' + mgEsc(vget(v, 'boatName')) + '»</h4><p class="ph-note">' + V.name[S.lang] + '</p><div class="vbig">' + vesselSVG(b.type) + '</div>'];
     // the choice (V2 A): the right follows her (taking over for continued fishing; its structure quotas follow it), or it stays in the
     // company: on another boat of yours that the length rule lets take it (replacement), or as a free right for two game years
     if (lic && HJ[lic.id]){ const KL = mbKeepList({v}), toId = keep ? (keep.free ? 'free' : keep.v.id) : null;
@@ -110,7 +110,7 @@
     if (mbPutSel){ const v = vesselById(mbPutSel); if (v) return mbForm(v); mbPutSel = null; }
     MBC.load();
     if (mgSel){ const Lx = MBC.byId(mgSel); if (Lx) return mgSheet(Lx); if (MBC.loaded) mgSel = null; }
-    const tab = sub.mgtab || 'alle', so = sub.mgsort || 'near', h = ['<div class="ph-c"><button class="ph-btn alt mkback" data-pa="sub" data-s="home">‹ ' + L('Nettet', 'The Net') + '</button><div class="net-bar">kystmegleren.detstorebla.no</div>'];
+    const tab = sub.mgtab || 'alle', so = sub.mgsort || 'near', h = ['<div class="ph-c"><button class="ph-btn alt mkback" data-pa="sub" data-s="home" data-up>‹ ' + L('Nettet', 'The Net') + '</button><div class="net-bar">kystmegleren.detstorebla.no</div>'];
     h.push('<div class="ph-sub mk">' + [['alle', 'Alle', 'All'], ['open', 'Åpen gruppe', 'Open group'], ['kyst', 'Kystflåten', 'Coastal fleet']].map(([k, no, en]) => '<button class="' + (tab === k ? 'on' : '') + '" data-pa="mgtab" data-s="' + k + '">' + L(no, en) + '</button>').join('') + '</div>');
     h.push('<div class="net-shops">' + [['near', 'Nærmest', 'Nearest'], ['cheap', 'Billigst', 'Cheapest'], ['end', 'Slutter snart', 'Ending soon'], ['new', 'Nyest', 'Newest']].map(([k, no, en]) => '<button class="chip-b' + (so === k ? ' on' : '') + '" data-pa="mgsort" data-s="' + k + '">' + L(no, en) + '</button>').join('') + '</div>');
     let A = MBC.list().filter(x => VESSELS[x.type] && (tab === 'alle' || VESSELS[x.type].cls === tab));
@@ -141,7 +141,7 @@
   function mgSheet(Q){
     const V = VESSELS[Q.type], P = mgP(Q), pt = mgPt(Q), here = S.boat.port === Q.port && S.boat.status === 'port', c = mbCond(P), lic = mgLic(Q), near = mgNear(Q), to = mgTo(Q);
     const sec = (t, rows) => '<div class="vsec"><h5>' + t + '</h5>' + rows.filter(Boolean).join('') + '</div>', h = [];
-    h.push('<div class="ph-c"><button class="ph-btn alt mkback" data-pa="mgsel">‹ ' + L('Tilbake til listen', 'Back to the list') + '</button>');
+    h.push('<div class="ph-c"><button class="ph-btn alt mkback" data-pa="mgsel" data-up>‹ ' + L('Tilbake til listen', 'Back to the list') + '</button>');
     h.push('<div class="ph-card vsheet mg-sheet"><h4>«' + mgEsc(Q.name) + '» · ' + V.name[S.lang] + '</h4><p class="ph-note mg-nr">' + L('Oppføring nr. ', 'Listing no. ') + Q.id + '</p><div class="vbig">' + vesselSVG(Q.type) + '</div>');
     h.push('<p class="mg-strip">' + mgYear(Q) + ' · ' + fmt(V.len, 2) + ' m · ' + fmt(P.engH || 0, 0) + L(' timer', ' hours') + ' · ' + kr(mgNow(Q)) + '</p>' + mgLicTag(Q));
     // (steg 151) what buying her changes, over the bid and «Kjøp nå»: her group and this year's cod, and the company's open-group boat when
@@ -188,7 +188,7 @@
     const src = mlSrc(); if (!src){ mlSel = null; return ''; }
     const H = S.t / 60, it = kmPack(mbSrc(src), H); if (!it){ mlSel = null; return ''; }
     const lic = src.v ? vget(src.v, 'lic') : null, f = src.free != null ? kmFreeList()[src.free] : null, w0 = mbMoveWhy(src, src.v ? {free:true} : {v:null}), srcWhy = w0 && w0 !== 'boat' ? w0 : null;
-    const h = ['<div class="ph-c"><button class="ph-btn alt mkback" data-pa="mbmv0">‹ ' + L('Tilbake til flåten', 'Back to the fleet') + '</button><div class="ph-card vsheet mb-move"><h4>' + L('Flytt hjemmelen', 'Move the right') + ' · ' + mgEsc(HJ[it.id].hl) + '</h4>'];
+    const h = ['<div class="ph-c"><button class="ph-btn alt mkback" data-pa="mbmv0" data-up>‹ ' + L('Tilbake til flåten', 'Back to the fleet') + '</button><div class="ph-card vsheet mb-move"><h4>' + L('Flytt hjemmelen', 'Move the right') + ' · ' + mgEsc(HJ[it.id].hl) + '</h4>'];
     h.push('<p class="ph-note">' + (src.v ? L('Står på «' + mgEsc(vget(src.v, 'boatName')) + '».', 'Stands on the «' + mgEsc(vget(src.v, 'boatName')) + '».') : L('Ledig hjemmel, uten båt. Tilsagnet gjelder til ' + doyStr(yearH(f.until), doyH(f.until)) + ' ' + yearH(f.until) + '.', 'A free right, without a boat. The promise holds until ' + doyStr(yearH(f.until), doyH(f.until)) + ' ' + yearH(f.until) + '.')) + '</p>');
     h.push(kv(L('Kvotefaktor', 'Quota factor'), fmt(kmKf(it), 4)) + ((it.st || []).length ? kv(L('Strukturkvoter som følger den', 'Structure quotas that follow it'), it.st.length) : '') + kv(L('Torsk i år', 'Cod this year'), fmt(kmCod(it, H) / 1000, 2) + ' t') + kv(L('Landet på den i år', 'Landed on it this year'), fmt((it.used.torsk || 0) / 1000, 2) + ' t'));
     h.push('<p class="ph-note">' + L('Hjemmelen flyttes med strukturkvotene og det som er fisket på den i år. Det koster ingenting, og Fiskeridirektoratet sier fra når det er gjort.', 'The right moves with its structure quotas and what is fished on it this year. It costs nothing, and the Directorate of Fisheries sends word when it is done.') + '</p>');

@@ -7933,6 +7933,80 @@
 2026-12-08 10:10	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2test	OK	23	lite	samtidig	
 2026-12-08 10:11	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2hjelp	OK	25	lite	samtidig	
 2026-12-08 10:11	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2uke	OK	21	lite	samtidig	
+2026-12-08 11:34	worktree-phone-back	0820b5fd+	posttest	OK	20	lite	samtidig	
+2026-12-08 11:34	worktree-phone-back	0820b5fd+	guidetest	OK	6	lite	samtidig	
+2026-12-08 11:34	worktree-phone-back	0820b5fd+	telefontilbake	OK	23	lite	samtidig	
+2026-12-08 11:34	worktree-phone-back	0820b5fd+	hbtest	OK	12	lite	samtidig	
+2026-12-08 11:34	worktree-phone-back	0820b5fd+	itemcardtest	OK	17	lite	samtidig	
+2026-12-08 11:34	worktree-phone-back	0820b5fd+	trinntest	FEIL	21	lite	samtidig	FEIL staaende: the rest lies under «Mer» on the same page  ["kvote", "vederlag", "papirer", "faner"]
+2026-12-08 11:36	worktree-phone-back	0820b5fd+	telefonflate	FEIL	88	lite	samtidig	FEIL stående nettbrett: patch har en linje som kan leses (høyst rundt 75 tegn)  [81, 'Levende fisk som ellers ville blitt inndratt ved l']
+2026-12-08 11:36	worktree-phone-back	0820b5fd+	docktest	FEIL	61	lite	samtidig	FEIL et trykk på det grå Ta opp i vifta sier hvor langt det er til blåsa
+2026-12-08 11:37	worktree-phone-back	0820b5fd+	bwtest	OK	72	lite	samtidig	
+2026-12-08 11:37	worktree-phone-back	0820b5fd+	kvotemarkedtest	OK	29	lite	samtidig	
+2026-12-08 11:37	worktree-phone-back	0820b5fd+	quotatest	OK	7	lite	samtidig	
+2026-12-08 11:37	worktree-phone-back	0820b5fd+	skiptest	OK	12	lite	samtidig	
+2026-12-08 11:37	worktree-phone-back	0820b5fd+	krabbefabrikktest	OK	14	lite	samtidig	
+2026-12-08 11:37	worktree-phone-back	0820b5fd+	fabrikktest	OK	10	lite	samtidig	
+2026-12-08 11:37	worktree-phone-back	0820b5fd+	fleet3test	OK	7	lite	samtidig	
+2026-12-08 11:37	worktree-phone-back	0820b5fd+	vesseltest	OK	10	lite	samtidig	
+2026-12-08 11:37	worktree-phone-back	0820b5fd+	adminbuytest	OK	8	lite	samtidig	
+2026-12-08 11:38	worktree-phone-back	0820b5fd+	havtur	FEIL	73	lite	samtidig	FEIL Båtsfjord: sovner du om bord, tar vakta på broa over og lagene arbeider videre (ikke «driver») [['Du sovnet av utmattelse. Båten ligger og driver.', 'Du so
+2026-12-08 11:38	worktree-phone-back	0820b5fd+	opptest	OK	47	lite	samtidig	
+2026-12-08 11:38	worktree-phone-back	94158a07+	romtest	OK	26	lite	samtidig	
+2026-12-08 11:39	worktree-phone-back	94158a07+	megletest	OK	22	lite	samtidig	
+2026-12-08 11:39	worktree-phone-back	94158a07+	batkjoptest	OK	4	lite	samtidig	
+2026-12-08 11:39	worktree-phone-back	94158a07+	nettest	OK	15	lite	samtidig	
+2026-12-08 11:39	worktree-phone-back	94158a07+	shoptest	OK	17	lite	samtidig	
+2026-12-08 11:39	worktree-phone-back	94158a07+	sponsor2test	OK	13	lite	samtidig	
+2026-12-08 11:39	worktree-phone-back	94158a07+	turtest	OK	13	lite	samtidig	
+2026-12-08 11:39	worktree-phone-back	94158a07+	aerendshot	OK	12	lite	samtidig	
+2026-12-08 11:39	worktree-phone-back	94158a07+	laerlingshot	OK	12	lite	samtidig	
+2026-12-08 11:39	worktree-phone-back	94158a07+	avtaleshot	OK	10	lite	samtidig	
+2026-12-08 11:40	worktree-phone-back	94158a07+	uishots	OK	70	lite	samtidig	
+2026-12-08 11:40	worktree-phone-back	94158a07+	navbarshot	OK	22	lite	samtidig	
+2026-12-08 11:40	worktree-phone-back	94158a07+	dockrow	OK	34	lite	samtidig	
+2026-12-08 11:42	worktree-phone-back	94158a07+	roetest	OK	110	lite	samtidig	
+2026-12-08 11:42	worktree-phone-back	94158a07+	hudtest	OK	92	lite	samtidig	
+2026-12-08 11:49	worktree-phone-back	94158a07+	posttest	OK	20	lite	samtidig	
+2026-12-08 11:49	worktree-phone-back	94158a07+	guidetest	OK	6	lite	samtidig	
+2026-12-08 11:49	worktree-phone-back	94158a07+	telefontilbake	OK	24	lite	samtidig	
+2026-12-08 11:50	worktree-phone-back	94158a07+	starttest	OK	47	lite	samtidig	
+2026-12-08 11:50	worktree-phone-back	94158a07+	tutdrift	OK	4	lite	samtidig	
+2026-12-08 11:50	worktree-phone-back	94158a07+	tutfull	OK	3	lite	samtidig	
+2026-12-08 11:50	worktree-phone-back	94158a07+	hbtest	OK	12	lite	samtidig	
+2026-12-08 11:50	worktree-phone-back	94158a07+	itemcardtest	OK	16	lite	samtidig	
+2026-12-08 11:50	worktree-phone-back	94158a07+	trinntest	FEIL	20	lite	samtidig	FEIL staaende: the rest lies under «Mer» on the same page  ["kvote", "vederlag", "papirer", "faner"]
+2026-12-08 11:51	worktree-phone-back	94158a07+	telefonflate	FEIL	79	lite	samtidig	FEIL stående nettbrett: patch har en linje som kan leses (høyst rundt 75 tegn)  [81, 'Levende fisk som ellers ville blitt inndratt ved l']
+2026-12-08 11:51	worktree-phone-back	94158a07+	docktest	OK	57	lite	samtidig	
+2026-12-08 11:52	worktree-phone-back	94158a07+	bwtest	OK	70	lite	samtidig	
+2026-12-08 11:52	worktree-phone-back	94158a07+	kvotemarkedtest	OK	28	lite	samtidig	
+2026-12-08 11:52	worktree-phone-back	94158a07+	quotatest	OK	6	lite	samtidig	
+2026-12-08 11:52	worktree-phone-back	94158a07+	skiptest	OK	10	lite	samtidig	
+2026-12-08 11:52	worktree-phone-back	94158a07+	nettest	OK	13	lite	samtidig	
+2026-12-08 11:52	worktree-phone-back	94158a07+	shoptest	OK	15	lite	samtidig	
+2026-12-08 11:53	worktree-phone-back	94158a07+	opptest	OK	44	lite	samtidig	
+2026-12-08 11:53	worktree-phone-back	94158a07+	megletest	OK	20	lite	samtidig	
+2026-12-08 11:53	worktree-phone-back	94158a07+	sponsor2test	OK	11	lite	samtidig	
+2026-12-08 11:53	worktree-phone-back	94158a07+	romtest	OK	24	lite	samtidig	
+2026-12-08 11:53	worktree-phone-back	94158a07+	turtest	OK	12	lite	samtidig	
+2026-12-08 11:53	worktree-phone-back	94158a07+	adminbuytest	OK	8	lite	samtidig	
+2026-12-08 11:53	worktree-phone-back	94158a07+	aerendshot	OK	9	lite	samtidig	
+2026-12-08 11:53	worktree-phone-back	94158a07+	laerlingshot	OK	10	lite	samtidig	
+2026-12-08 11:53	worktree-phone-back	94158a07+	avtaleshot	OK	8	lite	samtidig	
+2026-12-08 11:54	worktree-phone-back	94158a07+	uishots	OK	67	lite	samtidig	
+2026-12-08 11:54	worktree-phone-back	94158a07+	navbarshot	OK	20	lite	samtidig	
+2026-12-08 11:54	worktree-phone-back	94158a07+	dockrow	OK	32	lite	samtidig	
+2026-12-08 11:56	worktree-phone-back	94158a07+	roetest	OK	110	lite	samtidig	
+2026-12-08 11:56	worktree-phone-back	94158a07+	hudtest	OK	91	lite	samtidig	
+2026-12-08 11:56	worktree-phone-back	94158a07+	caretest	OK	7	lite	samtidig	
+2026-12-08 12:03	worktree-phone-back	94158a07+	tut	OK	433	lite	alene	
+2026-12-08 12:09	worktree-phone-back	94158a07+	teleport3d	FEIL	361	3d	alene	FEIL ingen sidefeil  ["Failed to execute 'createImageData' on 'CanvasRenderingContext2D': Out of memory at ImageData creation", "Failed to execute 'createImageD
+2026-12-08 12:12	worktree-phone-back	94158a07+	markettest	OK	175	lite	alene	
+2026-12-08 12:16	worktree-phone-back	94158a07+	gl1test	OK	205	3d	alene	
+2026-12-08 12:28	worktree-phone-back	94158a07+	kapplopshot	FEIL	758	3d	alene	avsluttet med kode 1
+2026-12-08 12:31	ccr-c3c0033e-jmrt9n	838b7b2+	vhfaudio	FEIL	33	lite	alene	FEIL tonen sendt gjennom Opus og mottakssiden kommer tilbake på 1 kHz {'n': 51840, 'f': 0.0, 'lo': 0.0001, 'hi': 0.0}
+2026-12-08 12:32	ccr-c3c0033e-jmrt9n	838b7b2+	vhfaudio	OK	34	lite	alene	
+2026-12-08 12:46	ccr-c3c0033e-jmrt9n	ca9b3b5+	vhfaudio	OK	37	lite	alene	
 2026-12-08 10:43	ccr-5e1ba2f4-pusvyd-206	e830d57+	lag2fadder	FEIL	25	lite	alene	FEIL a registered player hands the code in once: she is in the lag, is told so in one message, the Fiskarlag app is on the phone, and the code is forgotten [[{'
 2026-12-08 10:44	ccr-5e1ba2f4-pusvyd-206	e830d57+	lag2fadder	FEIL	24	lite	alene	FEIL a registered player hands the code in once: she is in the lag, is told so in one message, the Fiskarlag app is on the phone, and the code is forgotten [[{'
 2026-12-08 10:45	ccr-5e1ba2f4-pusvyd-206	e830d57+	lag2fadder	OK	23	lite	alene	

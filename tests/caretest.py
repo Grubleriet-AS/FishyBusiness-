@@ -93,10 +93,15 @@ async def main():
           PHONE.open('service'); const d = document.getElementById('drawerBody'); const sh = d.innerHTML; R.service = ['Service i utstyrsbutikken', 'Selg ', 'Reparer lina', 'Bøt garna', 'Reparer teinene'].map(t => sh.includes(t));
           const c0 = S.cash; document.querySelector('#drawerBody [data-pa=carelr][data-m=shop]').click(); R.shopJob = S.jobs.map(j => [j.kind, !!j.shop]); R.paid = c0 - S.cash;
           const n0 = S.pgear.pots.big; document.querySelector('#drawerBody [data-pa=caresell][data-w=pot]').click(); R.sold = n0 - S.pgear.pots.big;
-          R.auto = (() => { document.querySelector('[data-pa=careauto]'); return S.settings.careAuto; })(); return R; })()""")
+          R.auto = (() => { document.querySelector('[data-pa=careauto]'); return S.settings.careAuto; })();
+          // «Bøt garna» at the shop, tapped (08.12.2026: the phone's own page renderer netShop() hid the core netShop(nid), so the tap
+          // gave the toast «<» and the nets stayed aboard)
+          const mb = document.querySelector('#drawerBody [data-pa=grmend][data-m=shop]'); R.mendBtn = !!mb && !mb.disabled; const nn = S.pgear.nets.length;
+          if (mb) mb.click(); R.mend = [nn - S.pgear.nets.length, S.jobs.some(j => j.kind === 'mend' && j.shop)]; return R; })()""")
         print('ui:', json.dumps(r, ensure_ascii=False))
         print(ok(all(r['bord']) and r['hookBtn'] and all(r['kjop'])), 'Inventory shows ceilings, hooks, bait kinds and the upkeep buttons, and the Buy tab sells hooks and jig sets', [r['bord'], r['kjop']])
         print(ok(all(r['service']) and r['shopJob'] == [['lr', True]] and r['paid'] > 0 and r['sold'] == 1), 'the Service page offers mending and buy-back, and the buttons work', [r['service'], r['shopJob'], r['paid'], r['sold']])
+        print(ok(r['mendBtn'] and r['mend'] == [1, True]), '«Bøt garna» at the shop sends the nets to be mended', [r['mendBtn'], r['mend']])
         # the one buying rule (Jonas 08.10.2026): nothing for line, nets or pots without the hauler, and nothing that goes with gear you do not own
         r = await pg.evaluate("""(()=>{ const R = {}; S.pgear = newPGear(); S.jobs = []; S.cash = 1e7; for (const k of ['linehaler', 'garnhaler', 'teinehaler']) S.equip[k] = false;
           R.noHaul = [buyGear('stamp', 'hyse', 1), buyGear('net', '156', 1), buyGear('pot', 'big', 1)].map(x => !!x);

@@ -398,5 +398,6 @@ const SND = (() => {
   // 18.11.2026: «Lyd kommer og går». The same resume on those too, quiet as above)
   for (const k of ['touchend', 'click']) document.addEventListener(k, () => { if (started && ac && ac.state !== 'running' && ac.state !== 'closed' && !document.hidden) quiet(ac.resume()); }, true);
   // testEar / testSrc (for the tests): an ear and the places, as G3.ear and G3.sndSrc give them in 3D
-  return {start, cash, coin, nudge, horn, blasts, hornHz, room, anchorAlarm, mobAlarm, slam, FIRES, MUS, get started(){ return started; }, get state(){ return ac ? ac.state : 'none'; }, suspendT(){ return ac ? ac.suspend() : null; }, LV, tick, at:(q, ref, e) => { const k = EAR; EAR = e; const r = at(q, ref); EAR = k; return r; }, testEar:null, testSrc:null};
+  return {start, cash, coin, nudge, horn, blasts, hornHz, room, anchorAlarm, mobAlarm, slam, FIRES, MUS, get started(){ return started; }, get state(){ return ac ? ac.state : 'none'; }, get ac(){ return ac; },   // (the VHF's talk plays from the same context, ui/10y-vhf-audio.js)
+   suspendT(){ return ac ? ac.suspend() : null; }, LV, tick, at:(q, ref, e) => { const k = EAR; EAR = e; const r = at(q, ref); EAR = k; return r; }, testEar:null, testSrc:null};
 })();
