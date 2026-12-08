@@ -7969,3 +7969,47 @@
 2026-12-08 10:10	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2test	OK	23	lite	samtidig	
 2026-12-08 10:11	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2hjelp	OK	25	lite	samtidig	
 2026-12-08 10:11	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2uke	OK	21	lite	samtidig	
+2026-12-08 10:43	ccr-5e1ba2f4-pusvyd-206	e830d57+	lag2fadder	FEIL	25	lite	alene	FEIL a registered player hands the code in once: she is in the lag, is told so in one message, the Fiskarlag app is on the phone, and the code is forgotten [[{'
+2026-12-08 10:44	ccr-5e1ba2f4-pusvyd-206	e830d57+	lag2fadder	FEIL	24	lite	alene	FEIL a registered player hands the code in once: she is in the lag, is told so in one message, the Fiskarlag app is on the phone, and the code is forgotten [[{'
+2026-12-08 10:45	ccr-5e1ba2f4-pusvyd-206	e830d57+	lag2fadder	OK	23	lite	alene	
+2026-12-08 10:45	ccr-5e1ba2f4-pusvyd-206	e830d57+	lag2fadder	FEIL	7	lite	alene	FEIL the link ?lag=<code> is kept on the device and taken out of the address; the rest of the address stands {'key': None, 'q': '?lag=ABCDEF0123&x=1', 'hash': T
+2026-12-08 10:53	ccr-5e1ba2f4-pusvyd-206	840c743	admintest	OK	19	lite	samtidig	
+2026-12-08 10:53	ccr-5e1ba2f4-pusvyd-206	840c743	merketest	OK	8	lite	samtidig	
+2026-12-08 10:53	ccr-5e1ba2f4-pusvyd-206	840c743	fartstidtest	OK	10	lite	samtidig	
+2026-12-08 10:53	ccr-5e1ba2f4-pusvyd-206	840c743	trip2	OK	15	lite	samtidig	
+2026-12-08 10:54	ccr-5e1ba2f4-pusvyd-206	840c743	fasittest	OK	56	lite	samtidig	
+2026-12-08 10:54	ccr-5e1ba2f4-pusvyd-206	840c743	lag2fadder	OK	24	lite	samtidig	
+2026-12-08 10:54	ccr-5e1ba2f4-pusvyd-206	840c743+	lag2avt	OK	40	lite	samtidig	
+2026-12-08 10:54	ccr-5e1ba2f4-pusvyd-206	840c743+	lag2uke	OK	20	lite	samtidig	
+2026-12-08 10:55	ccr-5e1ba2f4-pusvyd-206	840c743+	lag2liga	OK	21	lite	samtidig	
+2026-12-08 10:55	ccr-5e1ba2f4-pusvyd-206	840c743+	tabtest	OK	53	lite	samtidig	
+2026-12-08 10:56	ccr-5e1ba2f4-pusvyd-206	a45882a	synctest	OK	79	lite	samtidig	
+2026-12-08 10:56	ccr-5e1ba2f4-pusvyd-206	a45882a	cloudtest	OK	36	lite	samtidig	
+2026-12-08 10:56	ccr-5e1ba2f4-pusvyd-206	a45882a	errtest	OK	25	lite	samtidig	
+2026-12-08 10:57	ccr-5e1ba2f4-pusvyd-206	a45882a	guesttest	OK	70	lite	samtidig	
+2026-12-08 10:57	ccr-5e1ba2f4-pusvyd-206	a45882a	pwatest	OK	33	lite	samtidig	
+2026-12-08 10:57	ccr-5e1ba2f4-pusvyd-206	a45882a	boottest	OK	13	lite	samtidig	
+2026-12-08 10:58	ccr-5e1ba2f4-pusvyd-206	a45882a	pushtest	OK	25	lite	samtidig	
+2026-12-08 10:59	ccr-5e1ba2f4-pusvyd-206	a45882a	starttest	OK	92	lite	samtidig	
+2026-12-08 10:59	ccr-5e1ba2f4-pusvyd-206	a45882a	bootgtest	OK	102	lite	samtidig	
+2026-12-08 11:00	ccr-5e1ba2f4-pusvyd-206	a45882a	hengtest	OK	102	lite	samtidig	
+2026-12-08 11:00	ccr-5e1ba2f4-pusvyd-206	a45882a	vervtest	OK	8	lite	samtidig	
+2026-12-08 11:00	ccr-5e1ba2f4-pusvyd-206	a45882a	kanaltest	OK	42	lite	samtidig	
+2026-12-08 11:00	ccr-5e1ba2f4-pusvyd-206	a45882a	nedetest	OK	23	lite	samtidig	
+2026-12-08 11:01	ccr-5e1ba2f4-pusvyd-206	a45882a	lagrefeiltest	OK	8	lite	samtidig	
+2026-12-08 11:01	ccr-5e1ba2f4-pusvyd-206	a45882a	hoppskytest	OK	40	lite	samtidig	
+2026-12-08 11:01	ccr-5e1ba2f4-pusvyd-206	a45882a	innloggtest	OK	18	lite	samtidig	
+2026-12-08 11:01	ccr-5e1ba2f4-pusvyd-206	a45882a	lag2test	OK	23	lite	samtidig	
+2026-12-08 11:02	ccr-5e1ba2f4-pusvyd-206	a45882a	lag2kanal	OK	27	lite	samtidig	
+2026-12-08 11:02	ccr-5e1ba2f4-pusvyd-206	a45882a	lag2coop	OK	27	lite	samtidig	
+2026-12-08 11:02	ccr-5e1ba2f4-pusvyd-206	a45882a	lag2hjelp	OK	23	lite	samtidig	
+2026-12-08 11:03	ccr-5e1ba2f4-pusvyd-206	a45882a	docktest	OK	68	lite	samtidig	
+2026-12-08 11:06	ccr-5e1ba2f4-pusvyd-206	a45882a	sqltest	FEIL	235	lite	samtidig	FEIL HS5b: a summary from a game not yet updated marks nothing, and the next that can be read stands against the last that could {'jOld': ['old'], 'j': ['old', 
+2026-12-08 11:10	ccr-5e1ba2f4-pusvyd-206	a45882a	sportest	FEIL	233	3d	alene	FEIL a hang in 3D is sent with the trace and the 3D (shown, how long up, frames, the longest frame, whether it was the first)  {}
+2026-12-08 11:20	ccr-5e1ba2f4-pusvyd-206	a45882a	tut	FEIL	628	lite	alene	FEIL liggende: kaia sier hva sløying om bord gir ved første levering
+2026-12-08 11:36	ccr-5e1ba2f4-pusvyd-206	346a9b8	lag2fadder	OK	23	lite	alene	
+2026-12-08 11:37	ccr-5e1ba2f4-pusvyd-206	346a9b8	lag2test	OK	20	lite	alene	
+2026-12-08 11:37	ccr-5e1ba2f4-pusvyd-206	346a9b8	lag2hjelp	OK	22	lite	alene	
+2026-12-08 11:37	ccr-5e1ba2f4-pusvyd-206	346a9b8	lag2uke	OK	19	lite	alene	
+2026-12-08 11:37	ccr-5e1ba2f4-pusvyd-206	346a9b8	merketest	OK	7	lite	alene	
+2026-12-08 11:38	ccr-5e1ba2f4-pusvyd-206	dfd9859	lag2fadder	OK	24	lite	alene	

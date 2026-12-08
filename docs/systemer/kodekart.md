@@ -1765,30 +1765,30 @@ Fartstid: years at sea, 0 to 40 (Jonas 07.10.2026; docs/engasjement.md, arbeidsl
   - 110 `fsLvlText(p)`
   - 111 `fsXp(p)`
 
-## `src/js/core/09f-merker.js` (245 linjer)
+## `src/js/core/09f-merker.js` (250 linjer)
 
 Merker: «Første uke på sjøen» and the long badges (Jonas 07.10.2026; docs/engasjement.md, arbeidslista 1.5 and 3)
 
 - **1** Merker: «Første uke på sjøen» and the long badges (Jonas 07.10.2026; docs/engasjement.md, arbeidslista 1.5 and 3)
   - 25 `achVisits()`
   - 26 `achVisitPort(pid)`
-  - 99 `achState()`
-  - 115 `achAdd(k, n)`
-  - 116 `achSale(total, sps)`
-  - 117 `achCatch(sp, cls)`
-  - 119 `achMinute()`
-  - 130 `achTripEnd(bad)`
-- **135** the gifts: what fits the player now, in three tiers (seven in ten common, two good, one rare), bigger in later chapters
-  - 137 `achPool(scale)`
-  - 161 `achDraw(key, scale)`
-  - 175 `achOweScale(key, scale)`
-  - 180 `achGive(key, scale, title)`
-- **189** checking: each milestone in an open chapter, the chapters' own rewards, and the long badges
-  - 191 `achCheck(quiet)`
-  - 219 `achChapter(ch)`
-  - 232 `achSeed()`
-- **243** the first tow and the first repair are free (core/05-vessels.js rescue, hullRepair)
-  - 244 `freeFirst(k)`
+  - 104 `achState()`
+  - 120 `achAdd(k, n)`
+  - 121 `achSale(total, sps)`
+  - 122 `achCatch(sp, cls)`
+  - 124 `achMinute()`
+  - 135 `achTripEnd(bad)`
+- **140** the gifts: what fits the player now, in three tiers (seven in ten common, two good, one rare), bigger in later chapters
+  - 142 `achPool(scale)`
+  - 166 `achDraw(key, scale)`
+  - 180 `achOweScale(key, scale)`
+  - 185 `achGive(key, scale, title)`
+- **194** checking: each milestone in an open chapter, the chapters' own rewards, and the long badges
+  - 196 `achCheck(quiet)`
+  - 224 `achChapter(ch)`
+  - 237 `achSeed()`
+- **248** the first tow and the first repair are free (core/05-vessels.js rescue, hullRepair)
+  - 249 `freeFirst(k)`
 
 ## `src/js/core/09g-turer.js` (1071 linjer)
 
@@ -2309,7 +2309,7 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
 - **130** the strength of a hand: the share it wins against n hands not seen, on the cards still to come
 - **142** the NPCs
 
-## `src/js/core/09r-lag.js` (171 linjer)
+## `src/js/core/09r-lag.js` (203 linjer)
 
 ---------- Fiskarlag 2, FL3: the agreements between a lag and the fish plants (steg 200; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
@@ -2329,6 +2329,11 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
   - 149 `lagHelpMove(kind, sub, dir)`
   - 156 `lagHelpGot(rows)`
   - 160 `lagHelpPut()`
+- **172** FL8: fadder and recruitment (steg 206; supabase/migrations/20261208080000_lag2_fadder.sql has the same numbers, lag2_fad_max,
+  - 181 `lagFadState()`
+  - 186 `lagFadCh(d)`
+  - 196 `lagFadHave()`
+  - 197 `lagFadMove(sub, dir)`
 
 ## `src/js/core/11-route.js` (755 linjer)
 
@@ -3405,12 +3410,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2064 linjer)
+## `src/js/ui/phone/07-patch.js` (2068 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2052 `patch()`
+  - 2056 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -4051,7 +4056,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (1463 linjer)
+## `src/js/ui/10f-cloud.js` (1499 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4073,112 +4078,113 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 106 `cloudRelog()`
 - **108** guests (06.10.2026; Jonas: «nye brukere ikke trenger å logge inn til å starte med», the account after the third landing)
   - 121 `refClaim()`
-  - 127 `refLoad()`
-  - 133 `refShare()`
-  - 142 `refRow()`
-  - 153 `guestGet()`
-  - 154 `guestAuth(path, body)`
-  - 162 `guestToken(force)`
-  - 170 `guestStart()`
-  - 189 `rpcFail(fn)`
-  - 190 `cloudRpc(fn, args, opt)`
-- **216** the gate: before the game starts
-  - 217 `cloudGateShow(html)`
-  - 225 `cloudGateHide()`
-  - 229 `worldSync()`
-  - 234 `cloudGate()`
-- **323** the account not read, and the game played without it (steg 197, issue #379)
-  - 325 `cloudWhy(e)`
-  - 343 `cloudStartFail(e)`
-  - 359 `syncBanner()`
-  - 377 `cloudUnsureNow(e, at)`
-  - 382 `cloudRecheckLoop()`
-  - 389 `syncBannerPlace(b)`
-  - 399 `cloudRecheck()`
-  - 417 `rawCode(raw)`
-  - 420 `cloudSide(raw, kind)`
-  - 430 `cloudKeepCloud()`
-  - 440 `cloudPick(here, cloud, opt)`
-- **472** after the start: hooks, measurements, the save
-  - 473 `cloudStart()`
-  - 513 `termsNote(tries)`
-  - 533 `cloudAsk()`
-  - 543 `cloudConsent(yes, by)`
-  - 549 `cloudBegin()`
-  - 560 `cloudEv(k, d)`
-  - 561 `cloudFlush(end)`
-- **570** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
-  - 581 `srcMapStr(s)`
-  - 594 `errNoise(msg)`
-  - 602 `errSporOf(kind, msg)`
-  - 608 `errWithSpor(stack, spor)`
-  - 620 `cloudErr(msg, src, stack, kind, opt)`
-  - 633 `errSend(e)`
-  - 637 `errQueue()`
-  - 638 `errKeep(list)`
-  - 642 `errFlush()`
-  - 666 `errStart()`
-- **678** a page that stops or stands still while it is on the screen
-  - 685 `aliveRead()`
-  - 686 `aliveBeat(gone)`
-  - 699 `aliveCheck()`
-  - 724 `hangWatch()`
-- **741** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 748 `syncGet()`
-  - 752 `passSet(on)`
-  - 755 `cloudEvLater(k, d)`
-  - 756 `syncSet(rev, at, rv, sq)`
-  - 762 `deviceId()`
-  - 766 `deviceName()`
-  - 771 `cloudStatus(s)`
-  - 772 `cloudStatusText()`
-  - 784 `saveSum(o)`
-  - 797 `sumText(m)`
-  - 808 `cloudKeptNote(where)`
-  - 813 `cloudTake(cs, kept)`
-  - 820 `cloudSync(cs)`
-  - 871 `cloudSaveSoon(closing, manual)`
-  - 923 `cloudSoon(ms)`
-- **924** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 934 `cloudFp()`
-  - 935 `cloudClaim(wait)`
-  - 949 `cloudBeat(now)`
-  - 965 `cloudWake()`
-  - 971 `cloudPassed(h)`
-  - 986 `cloudHeldShow(h)`
-  - 995 `cloudPlayHere()`
-  - 1005 `cloudCheckHead()`
-  - 1014 `cloudConflict(cl, moved)`
-  - 1066 `cloudLogout(anyway)`
-  - 1088 `cloudWipe()`
-  - 1097 `cloudOutAsk()`
-  - 1110 `cloudHist()`
-  - 1118 `cloudRestore(id)`
-- **1133** what is measured: the game's own functions, wrapped once they are all defined
-  - 1134 `cloudHooks()`
-- **1165** the account card in Settings
-  - 1166 `cloudCard()`
-  - 1191 `histRows()`
-  - 1209 `cloudAccountDel()`
-  - 1220 `cloudMediaDel()`
-  - 1226 `cloudAct(a, d)`
-- **1263** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 1272 `guestHave()`
-  - 1278 `guestAsk(why)`
-  - 1304 `nameWhy(v)`
-  - 1321 `namesKept()`
-  - 1322 `namesKeep(o)`
-  - 1324 `namesApply()`
-  - 1332 `nameTake(n, quiet)`
-  - 1342 `nameCheck()`
-  - 1363 `nameSuggest()`
-  - 1372 `nameAsk(why, reason)`
-  - 1397 `guestOpenAsk()`
-  - 1409 `nameNudge(force)`
-  - 1424 `guestNudge(step)`
-  - 1436 `guestLogin(src)`
-  - 1442 `guestRegister(signIn)`
-  - 1457 `guestGift()`
+  - 144 `lagLinkClaim()`
+  - 161 `refLoad()`
+  - 167 `refShare()`
+  - 176 `refRow()`
+  - 187 `guestGet()`
+  - 188 `guestAuth(path, body)`
+  - 196 `guestToken(force)`
+  - 204 `guestStart()`
+  - 223 `rpcFail(fn)`
+  - 224 `cloudRpc(fn, args, opt)`
+- **250** the gate: before the game starts
+  - 251 `cloudGateShow(html)`
+  - 259 `cloudGateHide()`
+  - 263 `worldSync()`
+  - 268 `cloudGate()`
+- **357** the account not read, and the game played without it (steg 197, issue #379)
+  - 359 `cloudWhy(e)`
+  - 377 `cloudStartFail(e)`
+  - 393 `syncBanner()`
+  - 411 `cloudUnsureNow(e, at)`
+  - 416 `cloudRecheckLoop()`
+  - 423 `syncBannerPlace(b)`
+  - 433 `cloudRecheck()`
+  - 451 `rawCode(raw)`
+  - 454 `cloudSide(raw, kind)`
+  - 465 `cloudKeepCloud()`
+  - 476 `cloudPick(here, cloud, opt)`
+- **508** after the start: hooks, measurements, the save
+  - 509 `cloudStart()`
+  - 549 `termsNote(tries)`
+  - 569 `cloudAsk()`
+  - 579 `cloudConsent(yes, by)`
+  - 585 `cloudBegin()`
+  - 596 `cloudEv(k, d)`
+  - 597 `cloudFlush(end)`
+- **606** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
+  - 617 `srcMapStr(s)`
+  - 630 `errNoise(msg)`
+  - 638 `errSporOf(kind, msg)`
+  - 644 `errWithSpor(stack, spor)`
+  - 656 `cloudErr(msg, src, stack, kind, opt)`
+  - 669 `errSend(e)`
+  - 673 `errQueue()`
+  - 674 `errKeep(list)`
+  - 678 `errFlush()`
+  - 702 `errStart()`
+- **714** a page that stops or stands still while it is on the screen
+  - 721 `aliveRead()`
+  - 722 `aliveBeat(gone)`
+  - 735 `aliveCheck()`
+  - 760 `hangWatch()`
+- **777** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 784 `syncGet()`
+  - 788 `passSet(on)`
+  - 791 `cloudEvLater(k, d)`
+  - 792 `syncSet(rev, at, rv, sq)`
+  - 798 `deviceId()`
+  - 802 `deviceName()`
+  - 807 `cloudStatus(s)`
+  - 808 `cloudStatusText()`
+  - 820 `saveSum(o)`
+  - 833 `sumText(m)`
+  - 844 `cloudKeptNote(where)`
+  - 849 `cloudTake(cs, kept)`
+  - 856 `cloudSync(cs)`
+  - 907 `cloudSaveSoon(closing, manual)`
+  - 959 `cloudSoon(ms)`
+- **960** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 970 `cloudFp()`
+  - 971 `cloudClaim(wait)`
+  - 985 `cloudBeat(now)`
+  - 1001 `cloudWake()`
+  - 1007 `cloudPassed(h)`
+  - 1022 `cloudHeldShow(h)`
+  - 1031 `cloudPlayHere()`
+  - 1041 `cloudCheckHead()`
+  - 1050 `cloudConflict(cl, moved)`
+  - 1102 `cloudLogout(anyway)`
+  - 1124 `cloudWipe()`
+  - 1133 `cloudOutAsk()`
+  - 1146 `cloudHist()`
+  - 1154 `cloudRestore(id)`
+- **1169** what is measured: the game's own functions, wrapped once they are all defined
+  - 1170 `cloudHooks()`
+- **1201** the account card in Settings
+  - 1202 `cloudCard()`
+  - 1227 `histRows()`
+  - 1245 `cloudAccountDel()`
+  - 1256 `cloudMediaDel()`
+  - 1262 `cloudAct(a, d)`
+- **1299** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 1308 `guestHave()`
+  - 1314 `guestAsk(why)`
+  - 1340 `nameWhy(v)`
+  - 1357 `namesKept()`
+  - 1358 `namesKeep(o)`
+  - 1360 `namesApply()`
+  - 1368 `nameTake(n, quiet)`
+  - 1378 `nameCheck()`
+  - 1399 `nameSuggest()`
+  - 1408 `nameAsk(why, reason)`
+  - 1433 `guestOpenAsk()`
+  - 1445 `nameNudge(force)`
+  - 1460 `guestNudge(step)`
+  - 1472 `guestLogin(src)`
+  - 1478 `guestRegister(signIn)`
+  - 1493 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (210 linjer)
 
@@ -4323,20 +4329,21 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (1104 linjer)
+## `src/js/ui/10x-lag.js` (1253 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
 - **1** Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 - **158** the pages
-- **246** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
-- **356** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
-- **402** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
-- **462** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
-- **488** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
-- **642** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
-- **741** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
-- **885** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
+- **244** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
+- **354** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
+- **400** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
+- **460** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
+- **486** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
+- **640** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
+- **739** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
+- **883** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
+- **1003** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
 
 ## `src/js/ui/10l-share.js` (93 linjer)
 
