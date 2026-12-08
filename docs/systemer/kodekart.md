@@ -2309,7 +2309,7 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
 - **130** the strength of a hand: the share it wins against n hands not seen, on the cards still to come
 - **142** the NPCs
 
-## `src/js/core/09r-lag.js` (124 linjer)
+## `src/js/core/09r-lag.js` (125 linjer)
 
 ---------- Fiskarlag 2, FL3: the agreements between a lag and the fish plants (steg 200; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
@@ -2317,12 +2317,12 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
   - 31 `lagMonths(gh)`
   - 42 `lagTilbud(port, w, months, lvl)`
 - **53** FL6: the lag's standing with each plant, and «Fast leverandør» (steg 204; supabase/migrations/20261208060000_lag2_rep.sql
-  - 70 `lagFast(rows)`
-- **75** FL4: the lag's week (steg 201; supabase/migrations/20261207235000_lag2_uke.sql has the same numbers, lag2_uke_pts,
-- **90** FL5: the league of the lags (steg 203; supabase/migrations/20261208030000_lag2_liga.sql has the same numbers, lag2_liga_pts,
-  - 109 `lagLigaFlytt(rows, nd)`
-- **114** FL5: the lag's records (steg 203; supabase/migrations/20261208050000_lag2_rec.sql lag2_rec_cap has the same ceilings, and
-  - 121 `lagRecCap(sp)`
+  - 71 `lagFast(rows)`
+- **76** FL4: the lag's week (steg 201; supabase/migrations/20261207235000_lag2_uke.sql has the same numbers, lag2_uke_pts,
+- **91** FL5: the league of the lags (steg 203; supabase/migrations/20261208030000_lag2_liga.sql has the same numbers, lag2_liga_pts,
+  - 110 `lagLigaFlytt(rows, nd)`
+- **115** FL5: the lag's records (steg 203; supabase/migrations/20261208050000_lag2_rec.sql lag2_rec_cap has the same ceilings, and
+  - 122 `lagRecCap(sp)`
 
 ## `src/js/core/11-route.js` (755 linjer)
 
@@ -2715,7 +2715,7 @@ MANUAL HELM (the user's wish 03.10.2026)
   - 63 `helmCast()`
   - 69 `helmCastDone(pid, kind)`
 
-## `src/js/core/16b-dyn.js` (1162 linjer)
+## `src/js/core/16b-dyn.js` (1190 linjer)
 
 HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
 
@@ -2784,20 +2784,20 @@ HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
   - 734 `landPush(a, b, ok)`
   - 752 `landSail(pl, b)`
   - 770 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
-  - 829 `dynHandsPast(T, pl, L)`
-  - 840 `dynHandsOn(pl)`
-  - 842 `dynHands(T, k)`
-  - 848 `dynTight(T, c)`
-  - 862 `dynLineAt(T, s)`
-  - 868 `dynSeg(T, s)`
-  - 869 `dynSegHd(T, i)`
-  - 870 `dynLineProj(T, x, z, s0, back = 30)`
-  - 880 `dynLineHd(T, s, r0)`
-  - 887 `dynGroundAhead(T, s, look)`
-  - 903 `dynAvoid(d, P)`
-- **929** the autopilot
-  - 930 `dynAuto(d, dtG)`
-  - 1161 `dynTrackView()`
+  - 853 `dynHandsPast(T, pl, L)`
+  - 864 `dynHandsOn(pl)`
+  - 866 `dynHands(T, k)`
+  - 872 `dynTight(T, c)`
+  - 886 `dynLineAt(T, s)`
+  - 892 `dynSeg(T, s)`
+  - 893 `dynSegHd(T, i)`
+  - 894 `dynLineProj(T, x, z, s0, back = 30)`
+  - 904 `dynLineHd(T, s, r0)`
+  - 911 `dynGroundAhead(T, s, look)`
+  - 927 `dynAvoid(d, P)`
+- **953** the autopilot
+  - 954 `dynAuto(d, dtG)`
+  - 1189 `dynTrackView()`
 
 ## `src/js/core/16e-anvtreff.js` (60 linjer)
 
@@ -3399,12 +3399,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2053 linjer)
+## `src/js/ui/phone/07-patch.js` (2055 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2041 `patch()`
+  - 2043 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -4303,19 +4303,19 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (962 linjer)
+## `src/js/ui/10x-lag.js` (966 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
 - **1** Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 - **158** the pages
 - **244** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
-- **350** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
-- **396** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
-- **455** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
-- **481** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
-- **635** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
-- **732** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
+- **354** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
+- **400** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
+- **459** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
+- **485** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
+- **639** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
+- **736** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
 
 ## `src/js/ui/10l-share.js` (89 linjer)
 

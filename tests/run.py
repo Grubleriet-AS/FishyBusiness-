@@ -186,6 +186,9 @@ LITE += ['rundshot']
 COVER['tests/rundshot.py'] = ['rundshot']
 COVER['src/js/core/06j-hopp.js'] = ['hopptest']; COVER['tests/hopptest.py'] = ['hopptest']
 LITE += ['kapplop']   # kappløpet Lindesnes–Nordkapp, kjernen (KL1, steg 116a); trenger hele kysten i bygget
+# (07.12.2026) the way out of a harbour through narrow water, sailed by a driftsplan with the boat model: Flatanger mottak, three boats
+# (tests/trangut.py, eight minutes or so; needs the whole coast in the build)
+LITE += ['trangut']; LONG['trangut'] = 1500; COVER['tests/trangut.py'] = ['trangut']; COVER['src/js/core/16b-dyn.js'] = COVER.get('src/js/core/16b-dyn.js', []) + ['trangut']
 COVER['src/js/core/09o-kapplop.js'] = ['kapplop', 'hopptest']; COVER['src/js/core/11-route.js'] = COVER.get('src/js/core/11-route.js', []) + ['kapplop']; COVER['tests/kapplop.py'] = ['kapplop']; COVER['tests/unit/kapplop.test.mjs'] = []
 D3 += ['kapplopshot']   # kappløpet på skjermen i begge formater (KL2, steg 117): fanen, løypa i kartet, klokka, oppgavene fra skjermen; trenger hele kysten
 LONG['kapplopshot'] = 3000   # (KL3 la tavla til i begge formater, rundt tre minutter hver: 2 057 s før)

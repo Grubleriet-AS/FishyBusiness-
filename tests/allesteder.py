@@ -225,7 +225,9 @@ async def main():
             else: r = await pg.evaluate(ONE, [kind, pid, TYPE if kind == 'port' else SMALL, None if kind == 'port' else TYPE, INN, ROUTE])
             res.append(r)
             bad = r.get('why') or (r.get('lie', {}).get('land') if r.get('lie') else None)
-            if bad: print('allesteder:', kind, r.get('name'), r.get('ll'), json.dumps({k: r.get(k) for k in ('why', 'to', 'nm', 'min', 'end', 'log', 'hits', 'clash', 'asleep', 'h', 'hands', 'inn')}, ensure_ascii=False), flush=True)
+            # (KYST_ALLE_VIS=1: the line for every place, not only those that fail: the minutes out and in, the knocks and the hands, to
+            # compare two builds at one place, 07.12.2026)
+            if bad or os.environ.get('KYST_ALLE_VIS') == '1': print('allesteder:' if bad else 'sted:', kind, r.get('name'), r.get('ll'), json.dumps({k: r.get(k) for k in ('why', 'to', 'nm', 'min', 'end', 'log', 'hits', 'clash', 'asleep', 'h', 'hands', 'inn')}, ensure_ascii=False), flush=True)
             if i % 25 == 0: print('   ', i, '/', len(todo), round(time.time() - t0), 's', flush=True)
         json.dump(res, open(os.path.join(ROOT, 'tests', 'out', 'allesteder%s%s.json' % ('_' + TYPE if TYPE != 'kyst21' else '', '_%d' % PART[0] if PART else '')), 'w'), ensure_ascii=False, indent=0)
         done = [r for r in res if not r.get('skip')]
