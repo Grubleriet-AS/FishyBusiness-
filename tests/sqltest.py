@@ -72,6 +72,7 @@ def main():
             if (os.environ.get('SQL_HJEMMEL') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_hjemmel.sql'): continue   # (Fiskarlag 2 FL4b C: the lag's day in the quota market, its checks seen red without the file)
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
+            if os.environ.get('SQL_SIDE') == '0' and m.endswith('_lagring_side.sql'): continue   # (steg 197: its checks seen red without the file)
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
             if os.environ.get('SQL_VHF') == '0' and m.endswith('_vhf_ticket.sql'): continue   # (steg 208: the VHF ticket's checks seen red without the file)
             if os.environ.get('SQL_DASH') == '0' and m.endswith('_admin_dash_cache.sql'): continue   # (01.12.2026: its checks seen red without the file)
@@ -81,6 +82,7 @@ def main():
             if os.environ.get('SQL_WORTH') == '0' and m.endswith('_cheat_worth.sql'): continue   # (HS5b: its checks seen red against the check of 10.11.2026)
             if os.environ.get('SQL_TOP') == '0' and m.endswith('_cheat_top.sql'): continue   # (the leaderboard's ceilings and the alert: their checks seen red without the file)
             if os.environ.get('SQL_SHARED') == '0' and m.endswith('_cheat_shared.sql'): continue   # (steg 159: its checks seen red without the file)
+            if os.environ.get('SQL_SIDECHK') == '0' and m.endswith('_lagring_side_sjekk.sql'): continue   # (08.12.2026: its check seen red without the file)
             if os.environ.get('SQL_TOPC') == '0' and m.endswith('_top_cache.sql'): continue   # (06.12.2026, the kept leaderboard: its checks seen red without the file)
             if os.environ.get('SQL_CHAT') == '0' and m.endswith('_pub_chat.sql'): continue   # (the pub's chat: its checks seen red without the file)
             if os.environ.get('SQL_MIDT') == '0' and m.endswith('_pub_midtpunkt.sql'): continue   # (Puben 2 P5: its checks seen red without the file)
@@ -1820,6 +1822,13 @@ def main():
         # … and the same rise without the days is marked (the limit is the time, not the account)
         hsave('2', 2400000); HS['awayThen'] = [f['kind'] for f in flags('2')]
         sql("delete from public.cheat_flags where player_id = '%s'" % hid('2'))
+        # (08.12.2026, 20261208130000_lagring_side_sjekk.sql) a save the player kept herself (save_keep_cloud, 'conflict', 30 days) is no
+        # save to measure the kroner from: written back up to it, they are marked; a rolling save ('auto') still is one
+        for k, kind in (('K1', 'conflict'), ('K2', 'auto')):
+            H[k] = {'sub': hid(k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H[k], 'authenticated'); hsave(k, 15000)
+            sql("insert into public.save_hist (player_id, saved_at, game_t, summary, data, kind) values ('%s', now(), 100, '%s', 'x', '%s')"
+                % (hid(k), json.dumps({'cash': 2000000, 'type': 'trebat', 'fleet': 1, 'bank': 0, 'debt': 0, 'types': ['trebat'], 'licv': 0}), kind))
+            hsave(k, 2000000); HS['keep_' + kind] = [f['kind'] for f in flags(k)]
         # the landings: 27 t in three landings from a boat that holds 500 kg is marked; all three are taken
         for i in range(3): hland('3', 3370 + i, 'hs5juks', 9000, 'JuksA', 'open', 'hs5ev')
         HS['land'] = flags('3'); HS['landRows'] = sql("select count(*) || '/' || round(sum(kg)) from public.landings where player_id = '%s'" % hid('3'))
@@ -1854,6 +1863,11 @@ def main():
         # back from the kept ones (f) are no marks; a million written in and paid on the loan (g) or spent on a boat (h) before the save
         # is one, a boat bought from another player is not (i), a summary from a game not yet updated marks nothing and hides nothing
         # (j), and a correction from the admin is no rise (k)
+        # (the checks of HS5b are from before the games not yet updated went out of the lists, cheat_old_from() 06.12.2026: on the real
+        # clock, every summary from such a game got the mark 'old' beside what is checked here, so the clock is set the day before it,
+        # and set back after; steg 159 below checks the mark itself)
+        OLD_FROM = sql("select to_regprocedure('public.cheat_old_from()') is not null") == 't'
+        if OLD_FROM: sql("create or replace function public.cheat_old_from() returns timestamptz language sql immutable set search_path = '' as $f$ select now() + interval '1 day' $f$")
         for k in 'abcdefghijklmnopq':
             H['W' + k] = {'sub': hid('W' + k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H['W' + k], 'authenticated')
         kinds = lambda k: [f['kind'] for f in flags('W' + k)]; HW = {}
@@ -1890,6 +1904,7 @@ def main():
         sql("update public.players set consent = true where id = '%s'" % hid('Wl')); nfl = lambda: int(sql("select count(*) from public.cash_flags where player_id = '%s'" % hid('Wl')))
         hsave('Wl', 20000, 'sjark', bank=600000, debt=600000); hsave('Wl', 520000, 'sjark', bank=100000, debt=600000); HW['lMove'] = nfl()
         hsave('Wl', 2020000, 'sjark', bank=100000, debt=600000); HW['lRise'] = nfl()
+        if OLD_FROM: sql("create or replace function public.cheat_old_from() returns timestamptz language sql immutable set search_path = '' as $f$ select timestamptz '2026-12-06 00:00:00+01' $f$")
         # Steg 176 (20261130150000_bokrevisjon.sql): the server reads the books of every save (the Edge Function save-audit; here its
         # answers are given as it gives them). A whole save is noted with its drift; a break in the chain or a drift that has risen is a
         # mark of the kind 'bok', once per breach; with the switch on the save is set back to the newest kept one from before a whole
@@ -2124,6 +2139,7 @@ def main():
         print(ok(HS['cashPut'] is True and HS['cashKept'] == '1400000' and [(f['kind'], f['open']) for f in HS['cash']] == [('cash', True)] and 1000000 <= HS['cash'][0]['over'] <= 1100000),
               'HS5: a save with a million kroner too much gets a mark, and the save is taken as it is', {k: HS[k] for k in ('cashPut', 'cashKept', 'cash')})
         print(ok(HS['away'] == [] and HS['awayThen'] == ['cash']), 'HS5: a real save after three days away with the boats on a plan gets no mark (the same rise right after does)', {k: HS[k] for k in ('away', 'awayThen')})
+        print(ok(HS['keep_conflict'] == ['cash'] and HS['keep_auto'] == []), '08.12.2026: a save the player kept herself is no save to measure the kroner from (written back up to it: marked); a rolling one still is', {k: HS[k] for k in ('keep_conflict', 'keep_auto')})
         print(ok([(f['kind'], f['why']) for f in HS['land']] == [('land', 'fleet')] and HS['land'][0]['n'] == 3 and HS['landRows'] == '3/27000'),
               'HS5: landings above what the fleet can have taken get one mark, and the landings are taken', {k: HS[k] for k in ('land', 'landRows')})
         print(ok(HS['landAway'] == []), 'HS5: a landing after days away that the fleet could have taken gets no mark', HS['landAway'])
@@ -2596,7 +2612,15 @@ def main():
             LP['news'] = json.loads(sql("select d::text from public.news where kind = 'lop' order by at desc limit 1") or 'null')
             # the file again, as the real order may run it twice: nothing lost, nothing doubled
             n0 = sql("select count(*) || '/' || (select count(*) from public.lop_legs) || '/' || (select count(*) from public.cheat_vt where vmax is not null) from public.lop_runs")
-            LP['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261113200000_kapplop.sql')).returncode, n0 == sql("select count(*) || '/' || (select count(*) from public.lop_legs) || '/' || (select count(*) from public.cheat_vt where vmax is not null) from public.lop_runs"), n0]
+            # (in a transaction that is rolled back: the file's functions as written on 13.11 would replace the newer ones, and the checks
+            # after this one read those; and with the list of the marks' kinds as it stands, since the kinds added later are in cheat_flags)
+            kl = open(os.path.join(ROOT, 'supabase', 'migrations', '20261113200000_kapplop.sql')).read(); kc = "check (kind in ('cash', 'land', 'lop'))"
+            assert kl.count(kc) == 1
+            kq = "select count(*) || '/' || (select count(*) from public.lop_legs) || '/' || (select count(*) from public.cheat_vt where vmax is not null) from public.lop_runs"
+            kf = tempfile.NamedTemporaryFile('w', suffix='.sql', delete=False)
+            kf.write('begin;\n' + kl.replace(kc, sql("select pg_get_constraintdef(oid) from pg_constraint where conname = 'cheat_flags_kind_check'")) + '\n' + kq + ';\nrollback;\n'); kf.close()
+            kr = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-t', '-A', '-f', kf.name); os.unlink(kf.name)
+            LP['rerun'] = [kr.returncode, n0 == ([x.strip() for x in kr.stdout.split('\n') if x.strip()] or [''])[-1], n0]
         except Exception as e:
             LP['err'] = str(e)[:300]
         print(ok(not LP.get('err') and LP.get('flags') == {'A': None, 'B': 'fast', 'C': 'trk', 'D': 'hopp', 'E': None, 'F': None, 'S': None, 'G': None, 'H': None}
@@ -2649,6 +2673,56 @@ def main():
                  and FX['otherClose'] == 1 and FX['wait'] == 1 and FX['after'] == 0 and FX['list'][0].get('result', {}).get('kr') == 8405000 and FX['list'][0].get('done')
                  and FX['revoked'] == 0 and FX['nobody'] == {'found': False} and FX.get('undo', 0) > 0),
               "fixes: the admin with aal2 finds an account by either id and adds one correction at a time; the game gets its own only, a wait keeps it open, done closes it with what it did; a player adds none, reads no table, closes no other's; a revoked one is gone", {k: FX.get(k) for k in ('err', 'mine', 'other', 'otherClose', 'wait', 'after', 'revoked')})
+        # steg 197 (20261206120000_lagring_side.sql): the version a player did not choose is kept 30 days whatever comes after (save_hist
+        # kind 'conflict' outlives the ten 'auto'); a device's own game goes to save_side, never into save_hist (the check of the kroner
+        # reads that as a baseline); the list shows both with when they go; no one else reads them, guests and anon cannot write them;
+        # only the admin with aal2 lists them and puts one back, as a row 'tilbake' with why 'admin', keeping what it replaced; one at a
+        # time. SQL_SIDE=0 leaves the file out (seen red)
+        SD = {}; SP = {'sub': 'user_01SIDE1', 'role': 'authenticated'}; SQ = {'sub': 'user_01SIDE2', 'role': 'authenticated'}
+        SG = {'sub': '9a1c2a3e-0000-4000-8000-0000000001a7', 'role': 'authenticated', 'is_anonymous': True}
+        try:
+            for c in (SP, SQ, SG): sql("select public.tm_hello('{}')", c, 'authenticated')
+            sql("update public.players set guest = true where id = '%s'" % SG['sub'])
+            sql("""select public.save_put4('d0', now() - interval '1 hour', 1, null, false, '{"cash":1}', 'devA', 'PC', false)""", SP, 'authenticated')
+            SD['keep'] = json.loads(sql("select public.save_keep_cloud()::text", SP, 'authenticated')).get('ok')
+            for i in range(1, 13): sql("select public.save_keep('%s', 'd%d', now(), %d, '{}', true)" % (SP['sub'], i, i))
+            SD['kinds'] = sql("select string_agg(kind || ':' || n, ',' order by kind) from (select kind, count(*) n from public.save_hist where player_id = '%s' group by kind) x" % SP['sub'])
+            SD['side'] = json.loads(sql("""select public.save_side_put('dl', now(), 5, '{"cash":2}', 'local', 'Android')::text""", SP, 'authenticated'))
+            SD['badKind'] = sql("select public.save_side_put('dl', now(), 5, '{}', 'auto', 'x')", SP, 'authenticated', expect_err=True)[0]
+            SD['guest'] = sql("select public.save_side_put('x', now(), 1, '{}', 'local', 'x')", SG, 'authenticated', expect_err=True)[0]
+            SD['anon'] = sql("select public.save_list2()", None, 'anon', expect_err=True)[0]
+            L = json.loads(sql("select public.save_list2()::text", SP, 'authenticated'))
+            SD['list'] = len(L) == 12 and any(x['src'] == 'side' and x['kind'] == 'local' and x['gone'] for x in L) and any(x['kind'] == 'conflict' and x['gone'] for x in L) and all(x['gone'] is None for x in L if x['kind'] == 'auto')
+            SD['get'] = json.loads(sql("select public.save_side_get(%d)::text" % SD['side']['id'], SP, 'authenticated')).get('data')
+            SD['other'] = sql("select public.save_side_get(%d)::text" % SD['side']['id'], SQ, 'authenticated')
+            SD['tab'] = sql("select count(*) from public.save_side", SP, 'authenticated', expect_err=True)[0]
+            SD['admPl'] = sql("select public.admin_save_list('%s')" % SP['sub'], SQ, 'authenticated', expect_err=True)[0]
+            SD['admAal1'] = sql("select public.admin_save_list('%s')" % SP['sub'], AD1, 'authenticated', expect_err=True)[0]
+            AL = json.loads(sql("select public.admin_save_list('%s')::text" % hashlib.md5(('dsb' + SP['sub']).encode()).hexdigest()[:10], AD2, 'authenticated'))
+            SD['admList'] = AL.get('id') == SP['sub'] and bool(AL.get('cur')) and len(AL.get('list') or []) >= 12
+            kept0 = int(sql("select count(*) from public.save_hist where player_id = '%s' and kind = 'conflict' and data = 'd0'" % SP['sub']))   # (the game save_keep_cloud kept above is d0 too)
+            SD['restore'] = json.loads(sql("select public.admin_save_restore('%s', 'side', %d, 'test')::text" % (SP['sub'], SD['side']['id']), AD2, 'authenticated')).get('ok')
+            SD['after'] = sql("select data || '|' || coalesce(device, '-') from public.saves where player_id = '%s'" % SP['sub'])
+            SD['fix'] = sql("select kind || '|' || (data ->> 'why') from public.fixes where player_id = '%s' and done_at is null" % SP['sub'])
+            SD['kept'] = int(sql("select count(*) from public.save_hist where player_id = '%s' and kind = 'conflict' and data = 'd0'" % SP['sub'])) - kept0
+            SD['twice'] = sql("select public.admin_save_restore('%s', 'side', %d, null)" % (SP['sub'], SD['side']['id']), AD2, 'authenticated', expect_err=True)[0]
+            sql("update public.save_hist set created_at = now() - interval '31 days' where player_id = '%s' and kind = 'conflict'" % SP['sub'])
+            sql("select public.save_keep('%s', 'd13', now(), 13, '{}', true)" % SP['sub'])
+            SD['old'] = sql("select count(*) from public.save_hist where player_id = '%s' and kind = 'conflict'" % SP['sub'])
+            # (a game put back by support far richer than the account's is not flagged by the check of the kroner: the open correction is
+            # written before the update its AFTER trigger reads; seen red with the insert after the update, 06.12.2026)
+            SR = {'sub': 'user_01SIDE3', 'role': 'authenticated'}; sm = lambda c: json.dumps({'cash': c, 'bank': 0, 'debt': 0, 'types': ['sjark'], 'day': 9})
+            sql("select public.tm_hello('{}')", SR, 'authenticated'); sql("update public.players set created_at = now() - interval '30 days' where id = '%s'" % SR['sub'])
+            sql("select public.save_put4('q0', now() - interval '2 hours', 1, null, false, '%s', 'devQ', 'PC', false)" % sm(1000), SR, 'authenticated')
+            sql("update public.saves set updated_at = now() - interval '1 hour' where player_id = '%s'" % SR['sub'])
+            rid = json.loads(sql("select public.save_side_put('q1', now(), 5, '%s', 'local', 'Android')::text" % sm(50000000), SR, 'authenticated'))['id']
+            sql("select public.admin_save_restore('%s', 'side', %d, null)" % (SR['sub'], rid), AD2, 'authenticated')
+            SD['flag'] = sql("select count(*) from public.cheat_flags where player_id = '%s' and cleared_at is null" % SR['sub'])
+        except RuntimeError as e: SD['err'] = str(e)[:300]
+        print(ok(not SD.get('err') and SD.get('keep') is True and SD.get('kinds') == 'auto:10,conflict:1' and SD.get('side', {}).get('ok') and SD.get('badKind') and SD.get('guest') and SD.get('anon')
+                 and SD.get('list') and SD.get('get') == 'dl' and SD.get('other') == 'null' and SD.get('tab') and SD.get('admPl') and SD.get('admAal1') and SD.get('admList')
+                 and SD.get('restore') is True and SD.get('after') == 'dl|-' and SD.get('fix') == 'tilbake|admin' and SD.get('kept') == 1 and SD.get('twice') and SD.get('old') == '0' and SD.get('flag') == '0'),
+              "steg 197: the unchosen version outlives the ten for 30 days; a device's own game goes to save_side, listed with when it goes, read by no one else, written by no guest or anon; only the admin with aal2 lists and puts one back, as 'tilbake' with why 'admin', keeping what it replaced, one at a time, and never flagged as cheating", SD)
         # RANK1-c (20261116200000_rank_fs.sql, steg 134; Jonas 16.11.2026, V4 A): top_list kind 'fs', the tab Fartstid. The registered
         # players by players.fs, highest first, with the level in years as fsOf counts it; guests and the marked accounts (cheat_on) out,
         # a guest sees only themselves; no field about haill or the skills. SQL_RANK=0 leaves the file out, to see the checks red without it.

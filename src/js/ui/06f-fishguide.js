@@ -214,7 +214,7 @@ const GUIDE = (() => {
     const exp = depthOf(sp)[0] >= 100 || s.area || s.ocean || s.shell ? '' : s.prod <= 0.4 ? L('Helst på ytre, åpne felt. Lite i skjermede fjorder.', 'Mostly on the outer, open grounds. Little in sheltered fjords.') :
       s.prod <= 0.62 ? L('Best ute på åpen kyst og på bankene, men finnes også lenger inne.', 'Best out on the open coast and the banks, but also found further in.') : L('Finnes også i de mer skjermede farvannene.', 'Also found in the more sheltered waters.');
     const bt = baitTxt(sp), low = lowHere(sp, m);
-    return '<button class="gd-back" data-pa="gdBack">‹ ' + (st.tab === 'red' && st.g ? L('Tilbake til redskapet', 'Back to the gear') : L('Alle arter', 'All species')) + '</button>' +
+    return '<button class="gd-back" data-pa="gdBack" data-up>‹ ' + (st.tab === 'red' && st.g ? L('Tilbake til redskapet', 'Back to the gear') : L('Alle arter', 'All species')) + '</button>' +
       '<div class="ph-card gd-h" style="border-left:4px solid ' + COL[sp] + '"><h4>' + L(s.no, s.en) + '</h4><p>' + mname(m) + ': <b>' + verdict(r) + '</b>' + (c ? ' <em class="gd-chip ' + c[0] + '">' + c[1] + '</em>' : '') +
         (low ? ' <em class="gd-chip w">' + L('Lite der du er', 'Little where you are') + '</em>' : '') + '</p></div>' +
       '<div class="ph-card"><h4>' + L('Når', 'When') + '</h4><div class="gd-bars">' + bars + '</div><div class="gd-bl">' + MI.map(i => '<span class="' + (i === m ? 'on' : '') + '">' + mshort(i).slice(0, 1).toUpperCase() + '</span>').join('') + '</div>' +
@@ -306,7 +306,7 @@ const GUIDE = (() => {
   function gearCard(g){
     const D = GD[g], k = D.k, V = VESSELS[S.boat.type] || {}, G = k ? GEAR[k] : null, rows = gearSp(g), top = rows.filter(r => r[2] >= 2), few = rows.filter(r => r[2] === 1), none = rows.filter(r => !r[2]);
     const nm = sp => L(SPECIES[sp].no, SPECIES[sp].en), spRow = ([sp, , n]) => '<div class="ph-kv gd-g" data-pa="gdSp" data-sp="' + sp + '"><span><span class="gd-dot" style="background:' + COL[sp] + '"></span> ' + nm(sp) + (RARE[sp] && !own(g) ? ' <small>' + L('der den står', 'where it stands') + '</small>' : '') + '</span><span>' + dots(n) + '</span></div>';
-    const h = ['<button class="gd-back" data-pa="gdGBack">‹ ' + L('Alle redskap', 'All gear') + '</button>', '<div class="ph-card gd-h"><h4>' + L(D.no, D.en) + '</h4><p>' + L(D.lead[0], D.lead[1]) + '</p></div>'];
+    const h = ['<button class="gd-back" data-pa="gdGBack" data-up>‹ ' + L('Alle redskap', 'All gear') + '</button>', '<div class="ph-card gd-h"><h4>' + L(D.no, D.en) + '</h4><p>' + L(D.lead[0], D.lead[1]) + '</p></div>'];
     h.push('<div class="ph-card" id="gdTakes"><h4>' + L('Hva det tar', 'What it takes') + '</h4>' + rows.filter(r => r[2]).map(spRow).join('') +
       (none.length ? '<p class="ph-note">' + L('Tar nesten ikke: ', 'Takes next to none: ') + none.map(r => nm(r[0]).toLowerCase()).join(', ') + '.</p>' : '') +
       '<p class="ph-note">' + L('Prikkene viser hva redskapet beholder av hver art når det står like mye av dem. Det som faktisk kommer opp, følger også hvor mye som står på stedet: se månedene og dypet på artens kort.', 'The dots show what the gear keeps of each species when as much of each stands there. What comes up also follows how much stands on the spot: see the months and the depth on the species\' card.') + '</p></div>');
