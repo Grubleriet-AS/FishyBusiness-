@@ -23,6 +23,13 @@ export default function (t){
   // a home that is no plant: the nearest plant, as before
   const Q = PORTS.find(p => !p.mottak && !p.rorbu && !p2PlantOk(p));
   if (Q){ S.home = Q.id; S.boat.port = Q.id; S.boat.pos = {x:Q.p.x, y:Q.p.y};
-    const o2 = plan3New(Q.p, 'line', {lk:'hyse', bait:'sild'}); plan3Derive(o2, [{x:Q.p.x, y:Q.p.y, s:0.1}]); const pl = p2PlantOk(portById(o2.home));
+    const o2 = plan3New(Q.p, 'line', {lk:'hyse', bait:'sild'}), why2 = plan3Derive(o2, [{x:Q.p.x, y:Q.p.y, s:0.1}]), pl = p2PlantOk(portById(o2.home));
+    t.ok(!why2, 'planen fra et hjem som ikke er mottak finnes (' + (why2 ? why2.no || why2 : 'ingen feil') + ')');
     t.ok(pl ? o2.land.mode === 'port' && o2.land.port === o2.home : o2.land.mode === 'near' && o2.land.port === null, 'et hjem som ' + (pl ? 'er' : 'ikke er') + ' mottak: ' + (pl ? 'leverer der' : 'nærmeste mottak som før') + ' (' + JSON.stringify([o2.land.mode, o2.land.port, o2.home]) + ')'); }
+  // an ocean vessel: her home is only the plant nearest the ring (plan3Home), so she lands where the sea route is shortest, as before
+  { const {applyVessel} = K, b = S.boat, t0 = b.type; b.type = 'autoliner'; applyVessel(); S.lag = null; S.ops = null; S.sets = [];
+    S.home = A.id; b.status = 'port'; b.port = A.id; b.pos = {x:A.p.x, y:A.p.y};
+    const o3 = plan3New(ring, 'line', {lk:'hyse'}), why3 = plan3Derive(o3, [{x:ring.x, y:ring.y, s:0.1}]);
+    t.ok(!why3 && o3.land.mode === 'near' && o3.land.port === null, 'havfartøyet leverer der sjøveien er kortest, ikke ved hjemmet (' + JSON.stringify([why3 ? why3.no || why3 : null, o3.land.mode, o3.land.port, o3.home]) + ')');
+    b.type = t0; applyVessel(); S.lag = null; }
 }
