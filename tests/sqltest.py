@@ -81,6 +81,7 @@ def main():
             if os.environ.get('SQL_WORTH') == '0' and m.endswith('_cheat_worth.sql'): continue   # (HS5b: its checks seen red against the check of 10.11.2026)
             if os.environ.get('SQL_TOP') == '0' and m.endswith('_cheat_top.sql'): continue   # (the leaderboard's ceilings and the alert: their checks seen red without the file)
             if os.environ.get('SQL_SHARED') == '0' and m.endswith('_cheat_shared.sql'): continue   # (steg 159: its checks seen red without the file)
+            if os.environ.get('SQL_SIDECHK') == '0' and m.endswith('_lagring_side_sjekk.sql'): continue   # (08.12.2026: its check seen red without the file)
             if os.environ.get('SQL_TOPC') == '0' and m.endswith('_top_cache.sql'): continue   # (06.12.2026, the kept leaderboard: its checks seen red without the file)
             if os.environ.get('SQL_CHAT') == '0' and m.endswith('_pub_chat.sql'): continue   # (the pub's chat: its checks seen red without the file)
             if os.environ.get('SQL_MIDT') == '0' and m.endswith('_pub_midtpunkt.sql'): continue   # (Puben 2 P5: its checks seen red without the file)
@@ -1820,6 +1821,13 @@ def main():
         # … and the same rise without the days is marked (the limit is the time, not the account)
         hsave('2', 2400000); HS['awayThen'] = [f['kind'] for f in flags('2')]
         sql("delete from public.cheat_flags where player_id = '%s'" % hid('2'))
+        # (08.12.2026, 20261208130000_lagring_side_sjekk.sql) a save the player kept herself (save_keep_cloud, 'conflict', 30 days) is no
+        # save to measure the kroner from: written back up to it, they are marked; a rolling save ('auto') still is one
+        for k, kind in (('K1', 'conflict'), ('K2', 'auto')):
+            H[k] = {'sub': hid(k), 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H[k], 'authenticated'); hsave(k, 15000)
+            sql("insert into public.save_hist (player_id, saved_at, game_t, summary, data, kind) values ('%s', now(), 100, '%s', 'x', '%s')"
+                % (hid(k), json.dumps({'cash': 2000000, 'type': 'trebat', 'fleet': 1, 'bank': 0, 'debt': 0, 'types': ['trebat'], 'licv': 0}), kind))
+            hsave(k, 2000000); HS['keep_' + kind] = [f['kind'] for f in flags(k)]
         # the landings: 27 t in three landings from a boat that holds 500 kg is marked; all three are taken
         for i in range(3): hland('3', 3370 + i, 'hs5juks', 9000, 'JuksA', 'open', 'hs5ev')
         HS['land'] = flags('3'); HS['landRows'] = sql("select count(*) || '/' || round(sum(kg)) from public.landings where player_id = '%s'" % hid('3'))
@@ -2124,6 +2132,7 @@ def main():
         print(ok(HS['cashPut'] is True and HS['cashKept'] == '1400000' and [(f['kind'], f['open']) for f in HS['cash']] == [('cash', True)] and 1000000 <= HS['cash'][0]['over'] <= 1100000),
               'HS5: a save with a million kroner too much gets a mark, and the save is taken as it is', {k: HS[k] for k in ('cashPut', 'cashKept', 'cash')})
         print(ok(HS['away'] == [] and HS['awayThen'] == ['cash']), 'HS5: a real save after three days away with the boats on a plan gets no mark (the same rise right after does)', {k: HS[k] for k in ('away', 'awayThen')})
+        print(ok(HS['keep_conflict'] == ['cash'] and HS['keep_auto'] == []), '08.12.2026: a save the player kept herself is no save to measure the kroner from (written back up to it: marked); a rolling one still is', {k: HS[k] for k in ('keep_conflict', 'keep_auto')})
         print(ok([(f['kind'], f['why']) for f in HS['land']] == [('land', 'fleet')] and HS['land'][0]['n'] == 3 and HS['landRows'] == '3/27000'),
               'HS5: landings above what the fleet can have taken get one mark, and the landings are taken', {k: HS[k] for k in ('land', 'landRows')})
         print(ok(HS['landAway'] == []), 'HS5: a landing after days away that the fleet could have taken gets no mark', HS['landAway'])
