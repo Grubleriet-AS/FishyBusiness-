@@ -8087,3 +8087,6 @@
 2026-12-08 11:37	ccr-5e1ba2f4-pusvyd-206	346a9b8	lag2uke	OK	19	lite	alene	
 2026-12-08 11:37	ccr-5e1ba2f4-pusvyd-206	346a9b8	merketest	OK	7	lite	alene	
 2026-12-08 11:38	ccr-5e1ba2f4-pusvyd-206	dfd9859	lag2fadder	OK	24	lite	alene	
+2026-12-08 11:57	ccr-5e1ba2f4-pusvyd-207	ec25db4+	cloudtest	OK	40	lite	alene	
+2026-12-08 14:49	fix/sjo-flimmer	9064ab72+	brottshot	OK	216	3d	alene	
+2026-12-08 15:00	fix/sjo-flimmer	9064ab72+	sea3d	FEIL	686	3d	alene	FEIL running in towards the shore, the energy that goes into the surf keeps the height (3 m against 20 m) 0.824 want 1.159
