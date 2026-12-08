@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['nyttsett-081226', '08.12.2026', 'Nytt juksesett med mannskap', 'A new jig set with a crew', [
+       ['Bytter mannskapet til nytt sett med pilk og kroker, hopper ikke nedtellingen tilbake lenger et minutt etter at du ba om det. Tida som vises, er den jobben tar, i havn og på sjøen. Takk for tipset!', 'When the crew fits a new set of pilk and hooks, the countdown no longer jumps back a minute after you asked for it. The time shown is the time the job takes, in port and at sea. Thanks for the tip!']]],
     ['lagliga-071226', '07.12.2026', 'Lagligaen', 'The club league', [
        ['Fiskarlagene spiller nå i en liga med divisjoner på tjue lag. Hver uke teller de ti medlemmene som har levert mest mot sin egen båt, og avtalene laget fyller.', 'The fishing clubs now play in a league with divisions of twenty clubs. Each week the ten members who have landed most against their own boat count, and the agreements the club fills.'],
        ['En sesong er fire uker. De tre beste i hver divisjon rykker opp, og de tre siste ned. Tabellen står i den nye fanen «Liga» i Fiskarlag-appen, og divisjonen står ved lagets navn i kartet og på mottakets tavle.', 'A season is four weeks. The three best of each division go up and the three last go down. The table is in the new tab «Liga» in the Fiskarlag app, and the division stands by the club’s name in the chart and on the plant’s board.'],
