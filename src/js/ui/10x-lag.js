@@ -66,7 +66,7 @@ const LAG2 = (() => {
       const n = peerName(r.name); msg('Fiskarlag', full(n) + ' vil ha deg med. Svar i Fiskarlag-appen.', full(n) + ' wants you to join. Answer in the Fiskarlag app.'); }
     for (const r of (d.asks || [])) if (!seen['a' + r.id]){ seen['a' + r.id] = 1; const who = nm(r);
       msg('Fiskarlag', who + ' vil bli med i laget. Svar i Fiskarlag-appen.', who + ' wants to join the club. Answer in the Fiskarlag app.'); }
-    const keys = Object.keys(seen); if (keys.length > 200) for (const k of keys.slice(0, keys.length - 150)) if (k !== 'hint') delete seen[k];
+    const keys = Object.keys(seen); if (keys.length > 200) for (const k of keys.slice(0, keys.length - 150)) if (k !== 'hint' && k !== 'rep0') delete seen[k];
   }
   const WHY = {
     no:['Det gikk ikke nå.', 'That did not work now.'], guest:['Registrer deg for å være med i et fiskarlag.', 'Sign up to be in a fishing club.'],
@@ -294,7 +294,11 @@ const LAG2 = (() => {
       msg('Fiskarlag', 'Laget har fylt avtalen: ' + SPECIES_NO(x.sp) + ' til ' + portNm(x.port) + '. Tillegget kan hentes når uka er omme.', 'The club has filled the agreement: ' + SPECIES_EN(x.sp) + ' to ' + portNm(x.port) + '. The bonus can be fetched when the week is over.'); }
     const U = D.uke; if (U && U.step > 0 && D.w != null && !seen['u' + D.w + '-' + U.step]){ for (let i = 1; i <= U.step; i++) seen['u' + D.w + '-' + i] = 1;
       msg('Fiskarlag', 'Laget har nådd trinn ' + U.step + ' denne uka (' + fmt(U.pts, 0) + ' poeng). Premien kan hentes når uka er omme, av alle med minst ' + (U.min || LAG_UKE.min) + ' poeng.', 'The club has reached step ' + U.step + ' this week (' + fmt(U.pts, 0) + ' points). The prize can be fetched when the week is over, by everyone with at least ' + (U.min || LAG_UKE.min) + ' points.'); }
+    // (the first time this game sees the lag's standing, what it has already is not news: one who joins a lag with a long history gets
+    // no row of messages, and the keys the list above has tidied away do not come again as news; the independent control 08.12.2026)
+    const lid = lag() ? lag().id : 0, first = !!(D.rep && lid) && seen.rep0 !== lid; if (first) seen.rep0 = lid;
     for (const r of (D.rep || [])){
+      if (first){ for (let i = 2; i <= r.lvl; i++) seen['r' + r.port + ':' + i] = 1; if (r.fast && D.w != null) seen['f' + r.port + ':' + lagLigaSesong(D.w)] = 1; continue; }
       if (r.lvl >= 2 && !seen['r' + r.port + ':' + r.lvl]){ for (let i = 2; i <= r.lvl; i++) seen['r' + r.port + ':' + i] = 1;
         msg('Fiskarlag', 'Laget har nådd nivå ' + (+r.lvl) + ' hos ' + portNm(r.port) + ': nye avtaler der gir ' + lagRepAdd(+r.lvl) + ' prosentpoeng mer i tillegg' + (+r.lvl === LAG_REP.hoved ? ', og laget kan tegne «Hovedleverandør».' : '.'),
           'The club has reached level ' + (+r.lvl) + ' with ' + portNm(r.port) + ': new agreements there give ' + lagRepAdd(+r.lvl) + ' percentage ' + (lagRepAdd(+r.lvl) === 1 ? 'point' : 'points') + ' more bonus' + (+r.lvl === LAG_REP.hoved ? ', and the club can sign «Main supplier».' : '.')); }

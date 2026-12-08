@@ -35,7 +35,7 @@ MOCK = """(() => { const b = S.boat; window.__calls = []; window.__real = cloudR
        due:[{id:71, port:far.id, sp:'hyse', w:47, pct:4, kr:12600, name:'Nordavind'}],
        cur:[{id:21, port:here.id, sp:'sei', size:2, kg:20000, pct:7, min:500, auto:false, hit:false, got:6400, n:4, me_kg:1000, me_kr:20000}],
        prev:[{id:12, port:here.id, sp:'lyr', size:1, kg:6000, pct:4, got:2000, n:3, f:0}],
-       wishes:[], ports:[{port:far.id, kg:9000}]},
+       wishes:[], ports:[{port:far.id, kg:9000}], rep:[]},
     top:{}};
   DB.top[here.id] = [{id:5, name:'Havsula', col:2, kg:12400, n:6, mine:false}, {id:9, name:'Nordavind', col:3, kg:6400, n:4, mine:true}];
   window.cloudRpc = async (fn, a) => { __calls.push([fn, a]);
@@ -223,6 +223,10 @@ async def main():
         print(ok(len(r['msgs']) == 2 and r['once'] == 2 and r['msgs'][0].startswith('Laget har nådd nivå 3 hos ' + P['here'] + ': nye avtaler der gir 2 prosentpoeng mer i tillegg') and '«Hovedleverandør»' in r['msgs'][0] and r['msgs'][1].startswith('Laget er fast leverandør hos ' + P['here'])),
               'a new level (with what it gives) and «fast leverandør» are said in a message, once each', [r['msgs'], r['once']])
         print(ok((not r['free'] and not r['has4']) or (r['has4'] and r['sign'] == [[True, True, 4]] and r['signed'])), 'the formann signs «Hovedleverandør» with two taps, and the agreement stands with the size\'s 12 % and the level\'s 2', [r['has4'], r.get('sign'), r.get('signed')])
+        # one who joins a lag that has a standing already gets no row of messages for it: the first look is not news
+        r3 = await ev("""(async () => { const m0 = S.msgs.length, id0 = __DB.lag.id; __DB.lag.id = 77; S.lgSeen = {hint:1}; await __sync(); const n1 = S.msgs.slice(m0).filter(m => /nivå|fast leverandør/.test(m.no)).length;
+          __DB.A.rep[1] = {port:__DB.far, n:3, lvl:2, add:1, next:8, fast:false}; await __sync(); const n2 = S.msgs.slice(m0).filter(m => /Laget har nådd nivå 2/.test(m.no)).length; __DB.A.rep[1] = {port:__DB.far, n:2, lvl:1, add:0, next:3, fast:false}; __DB.lag.id = id0; await __sync(); return [n1, n2]; })()""")
+        print(ok(r3 == [0, 1]), 'a new member of a lag with a standing gets no messages for what the lag has already, and one for the next level it reaches', r3)
         print(ok(r['boardOk'] and r['none'] and r['dockOk']), 'the plant\'s board has the fast leverandør first (also with nothing landed this week) and the supplier of the week by the kilos; the landing page says both', [r['board'], r['dock']])
 
         # the landing page at the plant, and the note after the landing; an agreement filled is said once

@@ -1,7 +1,7 @@
 -- Fiskarlag 2, FL6 (steg 204; docs/planer/fiskarlag-2.md): the lag's standing (omdømme) with each fish plant, and «Fast leverandør».
 --
 --  * the standing (Jonas' choices 08.12.2026): a lag has a level from 1 to 5 with each plant, by the agreements it has filled there
---    (lag2_avtale.hit_at, ever): 3, 8, 15 and 25 filled give level 2, 3, 4 and 5 (lag2_rep_at, lag2_rep_lvl). It is counted from the
+--    (lag2_avtale.hit_at, ever; two a week at the most count, lag2_rep_n): 3, 8, 15 and 25 filled give level 2, 3, 4 and 5 (lag2_rep_at, lag2_rep_lvl). It is counted from the
 --    agreements themselves, so nothing is stored that can sink: a lag that is away keeps its level, and an agreement that is not
 --    filled takes nothing away. The size of the lag does not enter: three members or thirty get the same terms on the same level.
 --  * the terms: one percentage point more bonus for each level from level 2, +4 at the most (lag2_rep_add), written on the agreement
@@ -68,15 +68,17 @@ $$;
 create or replace function public.lag2_rep_add(p_lvl int) returns numeric language sql immutable set search_path = '' as $$
   select least(4, greatest(coalesce(p_lvl, 1), 1) - 1)::numeric
 $$;
--- the agreements a lag has filled with a plant, ever
+-- the agreements a lag has filled with a plant, ever: two a week at the most, which is what a plant offers a week (LAG_AVT.pick in
+-- core/09r-lag.js; the server does not know the plants' offers, so a call past the app could sign three small ones of other species
+-- at the same plant each week: they give their bonus, but not a faster standing; the independent control 08.12.2026)
 create or replace function public.lag2_rep_n(l bigint, p_port text) returns int language sql stable security definer set search_path = public as $$
-  select count(*)::int from lag2_avtale a where a.lag = l and a.port = p_port and a.hit_at is not null
+  select coalesce(sum(least(2, v.n)), 0)::int from (select count(*) as n from lag2_avtale a where a.lag = l and a.port = p_port and a.hit_at is not null group by a.w) v
 $$;
 -- a lag's standing, plant by plant (forty at the most, the best first): [{port, n, lvl, add, next, fast}]
 create or replace function public.lag2_rep_of(l bigint) returns jsonb language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('port', v.port, 'n', v.n, 'lvl', lag2_rep_lvl(v.n), 'add', lag2_rep_add(lag2_rep_lvl(v.n)), 'next', lag2_rep_next(v.n),
            'fast', exists (select 1 from lag2_fast f where f.port = v.port and f.lag = l and f.s = lag2_liga_s(lag2_w()) - 1)) order by v.n desc, v.port), '[]'::jsonb)
-    from (select a.port, count(*) filter (where a.hit_at is not null)::int as n from lag2_avtale a where a.lag = l group by a.port order by 2 desc, 1 limit 40) v
+    from (select x.port, sum(least(2, x.n))::int as n from (select a.port, a.w, count(*) filter (where a.hit_at is not null) as n from lag2_avtale a where a.lag = l group by a.port, a.w) x group by x.port order by 2 desc, 1 limit 40) v
 $$;
 -- the league points of a week with the fourth size: 400 for each «Hovedleverandør» filled
 create or replace function public.lag2_liga_pts4(p_top int, p_a1 int, p_a2 int, p_a3 int, p_a4 int) returns int language sql immutable set search_path = '' as $$
@@ -298,8 +300,8 @@ begin
   if not is_admin() then raise exception 'not admin'; end if;
   return jsonb_build_object(
     'lvl', (select jsonb_build_array(count(*) filter (where v.lv = 2), count(*) filter (where v.lv = 3), count(*) filter (where v.lv = 4), count(*) filter (where v.lv = 5))
-              from (select lag2_rep_lvl(count(*)::int) as lv from lag2_avtale a where a.hit_at is not null group by a.lag, a.port) v),
-    'lag3', (select count(distinct v.lag) from (select a.lag, lag2_rep_lvl(count(*)::int) as lv from lag2_avtale a where a.hit_at is not null group by a.lag, a.port) v where v.lv >= 3),
+              from (select lag2_rep_lvl(lag2_rep_n(a.lag, a.port)) as lv from lag2_avtale a where a.hit_at is not null group by a.lag, a.port) v),
+    'lag3', (select count(distinct v.lag) from (select a.lag, lag2_rep_lvl(lag2_rep_n(a.lag, a.port)) as lv from lag2_avtale a where a.hit_at is not null group by a.lag, a.port) v where v.lv >= 3),
     'fast', (select count(*) from lag2_fast f where f.s = sn - 1),
     'hoved', (select count(*) from lag2_avtale a where a.size = 4 and a.w between 4 * sn and 4 * sn + 3),
     'weeks', coalesce((select jsonb_agg(jsonb_build_object('w', g.w,

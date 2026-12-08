@@ -53,7 +53,8 @@ function lagTilbud(port, w, months, lvl){
 // ---------- FL6: the lag's standing with each plant, and «Fast leverandør» (steg 204; supabase/migrations/20261208060000_lag2_rep.sql
 // has the same numbers, lag2_rep_at, lag2_rep_add and lag2_fast_close, and tests/unit/lag.test.mjs holds the two together; Jonas'
 // choices 08.12.2026) ----------
-//  * a lag has a level from 1 to 5 with each plant, by the agreements it has filled there, ever: 3, 8, 15 and 25 give level 2 to 5.
+//  * a lag has a level from 1 to 5 with each plant, by the agreements it has filled there, ever (two a week at the most count, as a
+//    plant offers two species a week: the server counts): 3, 8, 15 and 25 give level 2 to 5.
 //    It never sinks: nothing is taken away for being away, or for an agreement that is not filled. The size of the lag does not enter.
 //  * each level from level 2 gives one percentage point more bonus on an agreement signed there (+4 at the most), written on the
 //    agreement when it is signed. From level 3 the fourth size can be signed.

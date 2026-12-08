@@ -2977,9 +2977,9 @@ def main():
         # gets the middle one where it landed most (not a lag just founded); the plant's board is the lags by kilos, for anyone; the
         # check of the kroner counts the bonus as explained; only the admin reads the sums. SQL_AVT=0 leaves the file out, to see the
         # checks red without it. (The times that matter are given to the functions, so the checks stand whatever day the test runs.)
-        # (FL6, 20261208060000_lag2_rep.sql: with the standing the fourth size is 60 tonnes, and the lag, which filled three agreements at
-        # l3havn last week, is on level 2 there: what it signs there this week has one percentage point more, at another plant not, and the
-        # fourth size is refused under level 3. SQL_REP=0 leaves the file out, and then these are as before it)
+        # (FL6, 20261208060000_lag2_rep.sql: with the standing the fourth size is 60 tonnes, and it is refused under level 3 ('lvl'). The lag
+        # filled three agreements at l3havn last week, but two a week count, so it is still on level 1 there and signs on the plain terms;
+        # the standing's own checks are further down. SQL_REP=0 leaves the file out, and then these are as before it)
         REPON = not any(os.environ.get(e) == '0' for e in ('SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2'))
         AV = {}
         try:
@@ -3044,7 +3044,7 @@ def main():
             gC = j2("select public.lag2_avtale_get()", V['C']); AV['wishes'] = [(x['port'], x['sp'], x['size'], x['n'], x['mine']) for x in gC['wishes']]
             AV['wishA'] = [(x['n'], x['mine']) for x in j2("select public.lag2_avtale_get()", V['A'])['wishes']]; t2("select public.lag2_avtale_wish(null)", V['C']); AV['wishGone'] = j2("select public.lag2_avtale_get()", V['C'])['wishes']
             AV['cur'] = [gC['left'], gC['open'], sorted((x['port'], x['sp'], x['size'], x['kg'], float(x['pct']), x['min']) for x in gC['cur']), gC['rank'], gC['w'] == w, abs(gC['to'] - gC['from'] - 568800) <= 3600]
-            AV['curWant'] = [0, True, [('l3havn', 'sei', 1, 6000, 5.0 if REPON else 4.0, 300), ('l3havn', 'torsk', 2, 10000, 8.0 if REPON else 7.0, 500), ('l3vest', 'hyse', 3, 45000, 10.0, 500)], 0, True, True] if opn else [3, False, [], 0, True, True]
+            AV['curWant'] = [0, True, [('l3havn', 'sei', 1, 6000, 4.0, 300), ('l3havn', 'torsk', 2, 10000, 7.0, 500), ('l3vest', 'hyse', 3, 45000, 10.0, 500)], 0, True, True] if opn else [3, False, [], 0, True, True]
             # the other lag has no agreement: a day into the week it gets the middle one where its members landed most last week (cod at l3auto, not
             # the herring), once; not two hours into the week, not after Sunday 20:00, and not a lag founded an hour before. After Sunday 20:00
             # nothing can be signed either
@@ -3094,7 +3094,7 @@ def main():
               'fiskarlag 2 avtaler: the bonus is fetched with the same answer until the game says it is booked, then it is off the list; nobody fetches another\'s; it does not run out, and it is hers after she has left the lag and after the lag has ended', {k: AV.get(k) for k in ('claim', 'old', 'none', 'left', 'ended')})
         print(ok(AV.get('news') == '1:Avtalelaget:brosme:3:300'), 'fiskarlag 2 avtaler: a large agreement filled is one story in Kystposten, with the lag\'s name at the plant\'s place', AV.get('news'))
         print(ok(AV.get('sign') == AV.get('signWant') and AV.get('wish') == ['ok', 'ok', 'bad', 'no'] and AV.get('wishes') == [('l3nord', 'kveite', 2, 1, True)] and AV.get('wishA') == [(1, False)] and AV.get('wishGone') == [] and AV.get('cur') == AV.get('curWant')),
-              'fiskarlag 2 avtaler: the formann signs, a member cannot; a species or a size without an agreement is refused (the fourth size under level 3 at the plant); three a week and one of each, and at the plant where the lag filled three last week the per cent is one point higher; a member has one wish the board sees', {k: AV.get(k) for k in ('sign', 'signWant', 'wish', 'wishes', 'wishA', 'cur', 'curWant')})
+              'fiskarlag 2 avtaler: the formann signs, a member cannot; a species or a size without an agreement is refused (the fourth size under level 3 at the plant); three a week and one of each; a member has one wish the board sees', {k: AV.get(k) for k in ('sign', 'signWant', 'wish', 'wishes', 'wishA', 'cur', 'curWant')})
         print(ok(AV.get('autoNo') == ['0', '0', '0'] and AV.get('autoYes') == ['1', '1'] and AV.get('auto') == [('l3auto', 'torsk', 2, 10000, True)] and AV.get('signLate') == ['late', 'ok', 'no']),
               'fiskarlag 2 avtaler: a lag with no agreement a day into the week gets the middle one where its members landed most last week, once; not in the first day, not after Sunday 20:00 (when nothing can be signed either), and not a lag just founded', {k: AV.get(k) for k in ('autoNo', 'autoYes', 'auto', 'signLate')})
         print(ok(AV.get('top') == [[('Avtalelaget', 6000, 2, True), ('Autolaget', 2500, 2, False)], [('Avtalelaget', 6000, 2, False), ('Autolaget', 2500, 2, False)]] and AV.get('topEmpty') == []),
@@ -3371,6 +3371,9 @@ def main():
             sql("insert into public.lag2_avtale (lag, w, port, sp, size, kg, pct, done_kg, done_n, done_at) values (%d, %d, 'r6havn', 'torsk', 3, 30000, 10, 100, 1, now())" % (L3, w - 140))
             RP['three'] = [sg(u3[0], 'r6havn', 'sei', 2, w - 100), pc(L3, w - 100, 'r6havn', 'sei'), sg(u30[0], 'r6havn', 'sei', 2, w - 100), pc(L30, w - 100, 'r6havn', 'sei'), pc(L3, w - 150, 'r6havn', 'torsk'),
                            sg(u3[0], 'r6annet', 'sei', 2, w - 100), pc(L3, w - 100, 'r6annet', 'sei'), sg(u3[0], 'r6havn', 'torsk', 4, w - 100), sg(u3[1], 'r6havn', 'hyse', 1, w - 100)]
+            # five more filled in one week at the plant count as two (what a plant offers a week): the lag of thirty has 3 + 2
+            for sp in ('sei', 'hyse', 'lyr', 'uer', 'lange'): hit(L30, w - 190, 'r6havn', sp=sp)
+            RP['week'] = sql("select public.lag2_rep_n(%d, 'r6havn') || '/' || public.lag2_rep_n(%d, 'r6havn') || '/' || public.lag2_rep_n(%d, 'ingenher')" % (L30, L3, L3))
             # eight filled: level 3, and the fourth size, 60 tonnes with 12 + 2 %. Twenty-five: level 5, +4 and no more with thirty
             for i in range(5): hit(L3, w - 197 + i, 'r6havn')
             RP['hoved'] = [sg(u3[0], 'r6havn', 'torsk', 4, w - 90), pc(L3, w - 90, 'r6havn', 'torsk')]
@@ -3418,8 +3421,8 @@ def main():
         except Exception as e: RP['err'] = str(e)[:400]
         print(ok(RP.get('rule') == '1/1/2/2/3/4/4/5/5/0/1/4/4/null/8/60000/12.0/2400'),
               'fiskarlag 2 omdømmet: 3, 8, 15 and 25 agreements filled give level 2 to 5; one percentage point for each level from level 2, +4 at the most; the fourth size is 60 tonnes of cod with 12 % and gives 400 league points', RP.get('rule'), RP.get('err'))
-        print(ok(RP.get('two') == ['ok', '7.0:10000'] and RP.get('three') == ['ok', '8.0:20000', 'ok', '8.0:20000', '7.0:10000', 'ok', '7.0:20000', 'lvl', 'no']),
-              'fiskarlag 2 omdømmet: three agreements filled at the same plant lift the lag one level there, and an agreement signed after it has one percentage point more (8 % for 7 %); a lag of three and a lag of thirty get the same; an agreement not filled and a long time away take nothing; the one signed before is not changed, another plant has the plain terms, and a member cannot sign', RP.get('two'), RP.get('three'))
+        print(ok(RP.get('two') == ['ok', '7.0:10000'] and RP.get('three') == ['ok', '8.0:20000', 'ok', '8.0:20000', '7.0:10000', 'ok', '7.0:20000', 'lvl', 'no'] and RP.get('week') == '5/3/0'),
+              'fiskarlag 2 omdømmet: three agreements filled at the same plant lift the lag one level there, and an agreement signed after it has one percentage point more (8 % for 7 %); a lag of three and a lag of thirty get the same; an agreement not filled and a long time away take nothing; the one signed before is not changed, another plant has the plain terms, and a member cannot sign; five filled in one week count as two', RP.get('two'), RP.get('three'), RP.get('week'))
         print(ok(RP.get('hoved') == ['ok', '14.0:60000'] and RP.get('top') == ['ok', '14.0:30000', 'ok', '16.0:90000', 'ok', '8.0:6000'] and RP.get('auto') == '11.0:10000' and RP.get('four') == ['1:6000', '3/42000', '400/1']),
               'fiskarlag 2 omdømmet: the fourth size is refused under level 3 and signed from it (60 tonnes, 12 % and the level\'s points); level 5 gives +4 and thirty filled no more; the agreement a lag gets by itself is on the same terms; a fourth size filled is a story in Kystposten, gives each her per cent (12 and the two points of level 3) and the lag 400 league points', RP.get('hoved'), RP.get('top'), RP.get('auto'), RP.get('four'))
         print(ok(RP.get('fast') == 'r6fast:Trelaget:3:3:15000/true' and RP.get('once') == RP.get('fast')),
