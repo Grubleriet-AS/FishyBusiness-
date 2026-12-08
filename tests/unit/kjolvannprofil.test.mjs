@@ -17,5 +17,6 @@ export default function (t){
   t.ok(P('sjark', 8, {wind:18}).foamLife < P('sjark', 8, {wind:3}).foamLife, 'sterk vind bryter skummet fortere');
   t.ok(P('sjark', 8, {}, 0).slopeGain < P('sjark', 8, {}, 2).slopeGain, 'lavere grafikknivå tegner slakere kjølvann');
   t.ok(P('hurtigsjark', 30).streakLen > 3 * P('sjark', 7).streakLen, `stripa bak en planende båt er lang: ${P('hurtigsjark', 30).streakLen.toFixed(0)} m mot sjarkens ${P('sjark', 7).streakLen.toFixed(0)} m ved 7 knop`);
+  t.ok(P('sjark', 8, {hs:0}).jitter > 0.3 && P('sjark', 8, {hs:2.5}).jitter > 0.95, 'armene skjelver alltid litt, og fullt i 2 m sjø');
   t.ok(P('sjark', 0).A === 0 && P('sjark', 0).armBreak === 0, 'stille båt: ingenting');
 }
