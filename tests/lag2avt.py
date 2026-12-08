@@ -11,7 +11,13 @@ the plant; «Vis mottaket i kartet» opens the chart on it; after a landing the 
 lag sees the supplier of the week at the plant, the plant's board in the app, and a bonus she has to fetch from a lag she has left;
 nothing of it on the first trip; an agreement filled and a bonus to fetch are said once; Kystposten's story has the lag's name.
 Everything to tap is 48 px. A mock stands in for the database. Pictures in both formats (lag2-avtaler-*.png, lag2-tilbud-*.png,
-lag2-levering-*.png). Prints OK or FEIL per check."""
+lag2-levering-*.png).
+FL6 (steg 204; supabase/migrations/20261208060000_lag2_rep.sql): the lag's standing with the plants has a card on «Avtaler» (level 1
+everywhere to begin with; then the level, its points, what the next level takes, and where the lag is the fast leverandør), the
+plant's offers have the level's points and from level 3 the fourth size («Hovedleverandør»), which the formann signs; a new level and
+«fast leverandør» are said once; the plant's board has the fast leverandør first and the supplier of the week by the kilos; and a
+player in no lag sees the fast leverandør on the landing page and on the plant's board at a plant in the south, in the middle and in
+the north, in both formats (lag2-omdomme-*.png, lag2-fast-<sor|midt|nord>-*.png, lag2-fastlev-<…>-*.png). Prints OK or FEIL per check."""
 from _env import GAME, OUT, boot
 import asyncio, json, os
 from playwright.async_api import async_playwright
@@ -36,7 +42,7 @@ MOCK = """(() => { const b = S.boat; window.__calls = []; window.__real = cloudR
     if (fn === 'lag2_get') return DB.lag ? {lag:DB.lag, rank:DB.rank, members:DB.members, asks:[], invs:[]} : {lag:null, inv:[], asked:[]};
     if (fn === 'lag2_avtale_get') return DB.lag ? JSON.parse(JSON.stringify(Object.assign({}, DB.A, {rank:DB.rank}))) : {lag:false, due:JSON.parse(JSON.stringify(DB.A.due))};
     if (fn === 'lag2_avtale_sign'){ if (!DB.A.open) return 'late'; if (DB.A.left < 1) return 'full';
-      DB.A.cur.push({id:30 + DB.A.cur.length, port:a.p_port, sp:a.p_sp, size:a.p_size, kg:lagAvtKg(a.p_sp, a.p_size), pct:lagAvtPct(a.p_size), min:lagAvtMin(lagAvtKg(a.p_sp, a.p_size)), auto:false, hit:false, got:0, n:0, me_kg:0, me_kr:0}); DB.A.left--; return 'ok'; }
+      DB.A.cur.push({id:30 + DB.A.cur.length, port:a.p_port, sp:a.p_sp, size:a.p_size, kg:lagAvtKg(a.p_sp, a.p_size), pct:lagAvtPctAt(a.p_size, ((DB.A.rep || []).find(q => q.port === a.p_port) || {lvl:1}).lvl), min:lagAvtMin(lagAvtKg(a.p_sp, a.p_size)), auto:false, hit:false, got:0, n:0, me_kg:0, me_kr:0}); DB.A.left--; return 'ok'; }
     if (fn === 'lag2_avtale_wish'){ DB.A.wishes = a.p_port ? [{port:a.p_port, sp:a.p_sp, size:a.p_size, n:1, mine:true}] : []; return 'ok'; }
     if (fn === 'lag2_avtale_claim'){ const x = DB.A.due.find(q => q.id === a.p_id); return x ? {ok:true, kr:x.kr} : {ok:false, why:'paid'}; }
     if (fn === 'lag2_avtale_done'){ if (__doneFail > 0){ __doneFail--; throw new Error('rpc lag2_avtale_done 503'); } DB.A.due = DB.A.due.filter(q => q.id !== a.p_id); return 'ok'; }
@@ -178,6 +184,47 @@ async def main():
               'a member wishes for a size with one tap, the board sees the count, and the same tap takes the wish back', [r['wish'], r['unwish']])
         print(ok(r['closed'] and 'På lagets avtale' not in r['dockClosed'] and r['slipClosed'] == ''), 'when the week\'s agreements are closed there is nothing to sign or wish for, the app says when the next week opens, and the landing page says nothing of the agreement', [r['dockClosed'], r['slipClosed']])
 
+        # FL6: the lag's standing with the plants. Level 1 everywhere to begin with; then nine filled at the plant here (level 3, +2, six to
+        # level 4, the fast leverandør) and two on Vestlandet: the card, the offers with the level's points and the fourth size, the
+        # messages (once), signing «Hovedleverandør», the board with the fast leverandør first, and the landing page
+        r = await ev("""(async () => { const R = {}, here = portById(__DB.here), m0 = S.msgs.length;
+          PHONE.open('lag'); __tap('[data-pa="lgTab"][data-t="avt"]'); await __sync(); let t = __txt();
+          const A0 = LAG2._G.av.d, signed = __DB.A.cur.filter(x => x.port === __DB.here).map(x => x.sp), free = lagTilbud(here, A0.w, lagMonths(A0.gh), 3).filter(o => !signed.includes(o.sp));
+          const zs = () => { const z = [...document.querySelectorAll('.lg-offer')][0].querySelector('.lg-sizes'); return z ? [...z.querySelectorAll('button')].map(b => b.innerText.replace(/\\s+/g, ' ').trim()) : []; };
+          R.free = free.map(o => o.sp); R.start = /Lagets omdømme hos mottakene/.test(t) && /Nivå 1 av 5 hos alle mottak\\. 3 fylte avtaler hos samme mottak gir nivå 2/.test(t) && /Omdømmet synker aldri/.test(t); R.z1 = zs();
+          __DB.A.rep = [{port:__DB.here, n:9, lvl:3, add:2, next:15, fast:true}, {port:__DB.far, n:2, lvl:1, add:0, next:3, fast:false}];
+          __DB.top[__DB.here] = [{id:9, name:'Nordavind', col:3, kg:6400, n:4, mine:true, fast:true}, {id:5, name:'Havsula', col:2, kg:12400, n:6, mine:false, fast:false}];
+          LAG2._G.topAt = {}; LAG2._G.top = {}; LAG2._G.topOpen = null; await __sync(); t = __txt(); R.z3 = zs();
+          R.card = /Nivå 3 av 5 · \\+2 prosentpoeng/.test(t) && /Mot nivå 4: 1 av 7 fylte avtaler · 9 fylt i alt/.test(t) && /Fast leverandør denne sesongen/.test(t) && /Mot nivå 2: 2 av 3 fylte avtaler · 2 fylt i alt/.test(t) && !/hos alle mottak/.test(t);
+          R.bars = [...document.querySelectorAll('.lg-omdr .lg-bar div')].map(e => e.style.width);
+          const c0 = [...document.querySelectorAll('.lg-offer')][0]; R.offer = /Lagets omdømme her: Nivå 3 av 5 · \\+2 prosentpoeng/.test(c0.innerText) && /Fast leverandør/.test(c0.innerText) && !/Lagets omdømme her/.test([...document.querySelectorAll('.lg-offer')][2] ? [...document.querySelectorAll('.lg-offer')][2].innerText : '');
+          R.want = free.length ? free[0].sizes.map(z => z.pct + ':' + z.kg) : []; R.wantOk = !free.length || (free[0].sizes.length === 4 && free[0].sizes[0].pct === 6 && free[0].sizes[3].pct === 14 && free[0].sizes[3].kg === lagAvtKg(free[0].sp, 4));
+          R.msgs = S.msgs.slice(m0).filter(m => m.from === 'Fiskarlag').map(m => m.no); await __sync(); R.once = S.msgs.slice(m0).filter(m => m.from === 'Fiskarlag').length;
+          const hs = [...document.querySelectorAll('#phView .ph-btn, #phView .ph-sub button, #phView input')].map(e => Math.round(e.getBoundingClientRect().height)).filter(h => h > 0); R.minH = Math.min(...hs);
+          document.querySelector('.lg-omd').scrollIntoView(); return R; })()""")
+        await shot('lag2-omdomme-staaende.png')
+        await pg.set_viewport_size({'width': 1280, 'height': 800}); await ev("PHONE.render(); document.querySelector('.lg-omd').scrollIntoView()"); await pg.wait_for_timeout(250); await shot('lag2-omdomme-liggende.png')
+        hL = await ev("Math.min(...[...document.querySelectorAll('#phView .lg-size')].map(e => Math.round(e.getBoundingClientRect().height)).filter(h => h > 0))")
+        await ev("document.querySelector('.lg-offer').scrollIntoView()"); await pg.wait_for_timeout(150); await shot('lag2-hovedlev-liggende.png')
+        await pg.set_viewport_size({'width': 800, 'height': 1280}); await ev("PHONE.render(); document.querySelector('.lg-offer').scrollIntoView()"); await pg.wait_for_timeout(200); await shot('lag2-hovedlev-staaende.png')
+        r2 = await ev("""(async () => { const R = {}, here = portById(__DB.here), c = () => [...document.querySelectorAll('.lg-offer')][0], b4 = () => c().querySelector('[data-pa="lgSign"][data-z="4"]');
+          R.has4 = !!b4(); if (R.has4){ const sp = b4().dataset.sp; __calls.length = 0; b4().click(); await __w(80); b4().click(); await __w(400); R.sign = __fn('lag2_avtale_sign').map(a => [a.p_port === __DB.here, a.p_sp === sp, a.p_size]);
+            const t = __txt(); R.signed = new RegExp(SPECIES[sp].no + ' til ' + here.name).test(t) && /Hovedleverandør · \\+14 %/.test(t); }
+          __calls.length = 0; __tap('.lg-offer [data-pa="lgTop"]'); await __w(300); const bd = document.querySelector('.lg-top'), li = bd ? [...bd.querySelectorAll('li')].map(e => e.innerText.replace(/\\s+/g, ' ')) : [];
+          R.board = li; R.boardOk = /Fast leverandør er laget som fylte flest avtaler her forrige sesong/.test(document.querySelector('.lg-fastn') ? document.querySelector('.lg-fastn').innerText : '') && li.length === 2 && /Fiskarlaget Nordavind fast leverandør/.test(li[0]) && !/ukas leverandør/.test(li[0]) && /Fiskarlaget Havsula ukas leverandør/.test(li[1]) && bd.querySelectorAll('li.fast').length === 1;
+          __DB.top[__DB.here][0].kg = 0; __DB.top[__DB.here][0].n = 0; LAG2._G.topAt = {}; LAG2._G.top = {}; LAG2.dockLine(here); await __w(300); R.dock = LAG2.dockLine(here).replace(/<[^>]+>/g, ''); R.none = /ikke levert denne uka/.test(document.querySelector('.lg-top li').innerText);
+          R.dockOk = /Fast leverandør her: Fiskarlaget Nordavind \\(laget ditt\\)/.test(R.dock) && /Ukas leverandør her: Fiskarlaget Havsula \\(12,4 tonn\\)/.test(R.dock) && R.dock.indexOf('Fast leverandør her') < R.dock.indexOf('Ukas leverandør her');
+          __DB.top[__DB.here] = [{id:5, name:'Havsula', col:2, kg:12400, n:6, mine:false}, {id:9, name:'Nordavind', col:3, kg:6400, n:4, mine:true}]; __DB.A.cur = __DB.A.cur.filter(x => x.size !== 4); LAG2._G.topAt = {}; LAG2._G.top = {}; LAG2._G.topOpen = null; await __sync(); return R; })()""")
+        r.update(r2)
+        print(ok(r['start'] and all('Hovedleverandør' not in z for z in r['z1']) and len(r['z1']) in (0, 3)), 'the lag\'s standing: level 1 of 5 with every plant to begin with, three filled at the same plant give level 2, and the plant offers three sizes', [r['start'], r['z1'], r['free']])
+        print(ok(r['card'] and r['bars'] == ['14%', '67%'] and r['offer']), 'the card has each plant with the agreements filled, the level, its points, what the next level takes and «Fast leverandør denne sesongen»; the plant\'s offers say the level', [r['card'], r['bars'], r['offer']])
+        print(ok(r['wantOk'] and (not r['free'] or (len(r['z3']) == 4 and r['z3'][3].startswith('Hovedleverandør') and '+14 %' in r['z3'][3] and '+6 %' in r['z3'][0])) and r['minH'] >= 48 and hL >= 48),
+              'on level 3 the plant offers two percentage points more and the fourth size, «Hovedleverandør», and everything to tap is 48 px in both formats', [r['z3'], r['want'], r['minH'], hL])
+        print(ok(len(r['msgs']) == 2 and r['once'] == 2 and r['msgs'][0].startswith('Laget har nådd nivå 3 hos ' + P['here'] + ': nye avtaler der gir 2 prosentpoeng mer i tillegg') and '«Hovedleverandør»' in r['msgs'][0] and r['msgs'][1].startswith('Laget er fast leverandør hos ' + P['here'])),
+              'a new level (with what it gives) and «fast leverandør» are said in a message, once each', [r['msgs'], r['once']])
+        print(ok((not r['free'] and not r['has4']) or (r['has4'] and r['sign'] == [[True, True, 4]] and r['signed'])), 'the formann signs «Hovedleverandør» with two taps, and the agreement stands with the size\'s 12 % and the level\'s 2', [r['has4'], r.get('sign'), r.get('signed')])
+        print(ok(r['boardOk'] and r['none'] and r['dockOk']), 'the plant\'s board has the fast leverandør first (also with nothing landed this week) and the supplier of the week by the kilos; the landing page says both', [r['board'], r['dock']])
+
         # the landing page at the plant, and the note after the landing; an agreement filled is said once
         r = await ev("""(async () => { const R = {}, here = portById(__DB.here), m0 = S.msgs.length; await __sync();
           __calls.length = 0; LAG2._G.topAt = {}; LAG2._G.top = {}; let d = LAG2.dockLine(here); await __w(300); d = LAG2.dockLine(here); R.dock = d.replace(/<[^>]+>/g, '');
@@ -204,13 +251,36 @@ async def main():
           // Kystposten
           const st = pressStory({kind:'avt', d:{lag:'Nord<b>avind', port:here.id, sp:'sei', kg:60000, n:5}, x:here.p.x, y:here.p.y, gh:S.t / 60});
           R.story = !!st && st.h[0] === 'Fiskarlaget Nordbavind fylte avtalen med mottaket i ' + here.name && /5 medlemmer leverte 60 tonn sei/.test(st.ing[0]) && st.big === true && pressStory({kind:'avt', d:{lag:'', port:here.id, sp:'sei', kg:1, n:3}, x:0, y:0, gh:0}) === null;
-          window.cloudRpc = __real; CLOUD.on = __c0.on; CLOUD.user = __c0.user; PHONE.show(false); return R; })()""")
+          return R; })()""")
         r.update(r2)
         print(ok(r['dockOk'] and r['topOnce'] == 1 and r['notPlant'] and r['aboard'] and r['inPage'] is True and r['firstTrip'] == ''), 'the landing page at the plant in Finnmark says how far the lag\'s agreement is, what you have aboard of it, and who leads the plant\'s board (asked for once), above «Lever»; nothing of it on the first trip', [r['dock'], r['topOnce'], r['inPage'], r['firstTrip']])
         print(ok(r['slipOk'] and r['slipOld'] == ''), 'after the landing the page says what went on the agreement, for a few hours', r['slip'])
         print(ok(r['hitMsg'] == 1 and r['hitOnce'] == 1 and r['hitCard'] and r['hitDock'] and r['hitSlip'] == ''), 'an agreement the lag has filled is said in a message, once; the card and the landing page say it is filled, and that what is landed now gives no more bonus', [r['hitMsg'], r['hitOnce'], r['hitCard'], r['hitDock']])
         print(ok(r['noLag'] and r['noLagApp'] and r['noLagClaim'] == 3500), 'a player in no lag sees the supplier of the week at the plant and the plant\'s lags in the app, and fetches a bonus from the lag she has left', [r['noLag'], r['noLagApp'], r['noLagClaim']])
         print(ok(r['story']), 'Kystposten\'s story of a large agreement filled has the lag\'s name (signs that could be code taken out) and no player\'s')
+        # FL6, a player in no lag: «Fast leverandør» on the landing page and on the plant's board, at a plant in the south, in the middle
+        # and in the north, in both formats
+        seen = []
+        for reg in ('sor', 'midt', 'nord'):
+            q = await ev("""(async reg => { const p = PORTS.filter(x => x.mottak && landsdel(x.p) === reg).sort((a, b) => (a.name < b.name ? -1 : 1))[0], b = S.boat; if (!p) return null;
+              b.port = p.id; b.status = 'port'; b.pos = {x:p.p.x, y:p.p.y}; __DB.lag = null; __DB.A.due = [];
+              __DB.top[p.id] = [{id:31, name:'Storegga', col:4, kg:0, n:0, mine:false, fast:true, liga:{div:1, place:2, pts:900, s:12}}, {id:5, name:'Havsula', col:2, kg:8200, n:3, mine:false, fast:false}];
+              LAG2._G.topAt = {}; LAG2._G.top = {}; await __sync(); LAG2.dockLine(p); await __w(300); const d = LAG2.dockLine(p).replace(/<[^>]+>/g, '');
+              if (!S.hold.some(h => h.sp === 'sei')) S.hold.push({sp:'sei', kg:480, cls:1, n:100, fresh:100, bled:true, iced:true, hr:0});
+              let inPage = false; try { inPage = /Fast leverandør her/.test(landPage()); } catch (e){ inPage = 'err ' + e.message; }
+              PHONE.show(true); PHONE.open('lag'); await __w(300); const t = __txt(), li = [...document.querySelectorAll('.lg-top li')].map(e => e.innerText.replace(/\\s+/g, ' '));
+              const bd = document.querySelector('.lg-top'); if (bd) bd.scrollIntoView();
+              return {reg, name:p.name, lat:Math.round(natLL(p.p).lat * 10) / 10, dock:d, inPage, li, noLag:/Stift et lag/.test(t),
+                ok:/Fast leverandør her: Fiskarlaget Storegga/.test(d) && !/laget ditt/.test(d) && /Ukas leverandør her: Fiskarlaget Havsula \\(8,2 tonn\\)\\. Lagene står i Fiskarlag-appen på telefonen/.test(d) && li.length === 2 && /Fiskarlaget Storegga fast leverandør/.test(li[0]) && /ikke levert denne uka/.test(li[0]) && /Fiskarlaget Havsula ukas leverandør/.test(li[1])}; })""", reg)
+            seen.append(q)
+            if not q: continue
+            await shot('lag2-fast-%s-staaende.png' % reg)
+            await pg.set_viewport_size({'width': 1280, 'height': 800}); await ev("PHONE.render(); document.querySelector('.lg-top') && document.querySelector('.lg-top').scrollIntoView()"); await pg.wait_for_timeout(250); await shot('lag2-fast-%s-liggende.png' % reg)
+            await ev("PHONE.open('lever')"); await pg.wait_for_timeout(250); await shot('lag2-fastlev-%s-liggende.png' % reg)
+            await pg.set_viewport_size({'width': 800, 'height': 1280}); await ev("PHONE.render()"); await pg.wait_for_timeout(250); await shot('lag2-fastlev-%s-staaende.png' % reg)
+        print(ok(len(seen) == 3 and all(q and q['ok'] and q['inPage'] is True and q['noLag'] for q in seen) and seen[0]['lat'] < 62 and seen[2]['lat'] > 65 and len(set(q['name'] for q in seen if q)) == 3),
+              'a player in no lag sees the plant\'s fast leverandør on the landing page and first on the plant\'s board, at a plant in the south, in the middle and in the north', [(q['reg'], q['name'], q['lat'], q['ok'], q['inPage'], q['dock'][:160], q['li']) if q else None for q in seen])
+        await ev("(() => { window.cloudRpc = __real; CLOUD.on = __c0.on; CLOUD.user = __c0.user; PHONE.show(false); })()")
         print('errors:', errs[:3]); await br.close()
 
 asyncio.run(main())

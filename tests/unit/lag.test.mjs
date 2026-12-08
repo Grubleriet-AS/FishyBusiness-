@@ -7,13 +7,17 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export default function (t){
-  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtMin, lagAvtF, lagAvtTillegg, lagTilbud, lagMonths, lagRegSp, PORTS, SPECIES, landsdel, gDate, newState, LAG_UKE, lagPoeng, lagTrinn, lagUkeKr, VESSELS, TUR, turCapOf, LAG_LIGA, lagLigaPoeng, lagLigaSesong, lagLigaKr, lagLigaFlytt, lagLigaPremier, lagRecCap} = t.K;
+  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtMin, lagAvtF, lagAvtTillegg, lagTilbud, lagMonths, lagRegSp, PORTS, SPECIES, landsdel, gDate, newState, LAG_UKE, lagPoeng, lagTrinn, lagUkeKr, VESSELS, TUR, turCapOf, LAG_LIGA, lagLigaPoeng, lagLigaSesong, lagLigaKr, lagLigaFlytt, lagLigaPremier, lagRecCap, LAG_REP, lagRepLvl, lagRepNext, lagRepAdd, lagAvtPctAt, lagSizes, lagFast} = t.K;
   t.K.set('S', newState());
   // the server's table (supabase/migrations/20261207230000_lag2_avtale.sql) against the game's
   const sql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261207230000_lag2_avtale.sql'), 'utf8');
-  const kgs = [...sql.match(/\(values \(1, (\d+)\), \(2, (\d+)\), \(3, (\d+)\)\) b\(size, kg\)/).slice(1)].map(Number);
+  // (the sizes and the per cent stand in the newest file that carries them: FL6, 20261208060000_lag2_rep.sql, with the fourth size)
+  const qsql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261208060000_lag2_rep.sql'), 'utf8');
+  const kgs = [...qsql.match(/\(values \(1, (\d+)\), \(2, (\d+)\), \(3, (\d+)\), \(4, (\d+)\)\) b\(size, kg\)/).slice(1)].map(Number);
+  const fs2 = Object.fromEntries([...qsql.match(/\(values (\('[a-z]+', [\d.]+\)(?:, )?)+\) f\(sp, f\)/)[0].matchAll(/\('([a-z]+)', ([\d.]+)\)/g)].map(m => [m[1], +m[2]]));
   const fs = Object.fromEntries([...sql.match(/\(values (\('[a-z]+', [\d.]+\)(?:, )?)+\) f\(sp, f\)/)[0].matchAll(/\('([a-z]+)', ([\d.]+)\)/g)].map(m => [m[1], +m[2]]));
-  const pcts = [...sql.match(/case p_size when 1 then ([\d.]+) when 2 then ([\d.]+) when 3 then ([\d.]+) end/).slice(1)].map(Number);
+  const pcts = [...qsql.match(/case p_size when 1 then ([\d.]+) when 2 then ([\d.]+) when 3 then ([\d.]+) when 4 then ([\d.]+) end/).slice(1)].map(Number);
+  t.eq(JSON.stringify(Object.entries(fs2).sort()), JSON.stringify(Object.entries(fs).sort()), 'artene og faktorene er de samme i den nye fila som i den første');
   t.eq(JSON.stringify(kgs), JSON.stringify(LAG_AVT.kg), 'størrelsene er like i spillet og på serveren');
   t.eq(JSON.stringify(Object.entries(fs).sort()), JSON.stringify(Object.entries(LAG_AVT.f).sort()), 'artene og faktorene er like i spillet og på serveren');
   t.eq(JSON.stringify(pcts), JSON.stringify(LAG_AVT.pct), 'prosentene er like i spillet og på serveren');
@@ -23,8 +27,28 @@ export default function (t){
   // the sizes
   t.eq(lagAvtKg('torsk', 1), 3000, 'liten torskeavtale er 3 tonn'); t.eq(lagAvtKg('torsk', 3), 30000, 'stor torskeavtale er 30 tonn');
   t.eq(lagAvtKg('sei', 2), 20000, 'middels seiavtale er 20 tonn (dobbelt så mange kilo som torsk)'); t.eq(lagAvtKg('kveite', 2), 5000, 'middels kveiteavtale er 5 tonn');
-  t.eq(lagAvtKg('sild', 2), null, 'en art uten størrelse i tabellen har ingen avtale'); t.eq(lagAvtKg('torsk', 4), null, 'en størrelse som ikke finnes, har ingen avtale'); t.eq(lagAvtKg('blakveite', 1), null, 'blåkveite har ingen avtale');
-  t.eq(JSON.stringify([lagAvtPct(1), lagAvtPct(2), lagAvtPct(3), lagAvtPct(4)]), '[4,7,10,null]', 'tillegget er 4, 7 og 10 %');
+  t.eq(lagAvtKg('sild', 2), null, 'en art uten størrelse i tabellen har ingen avtale'); t.eq(lagAvtKg('torsk', 5), null, 'en størrelse som ikke finnes, har ingen avtale'); t.eq(lagAvtKg('blakveite', 1), null, 'blåkveite har ingen avtale');
+  t.eq(JSON.stringify([lagAvtPct(1), lagAvtPct(2), lagAvtPct(3), lagAvtPct(4), lagAvtPct(5)]), '[4,7,10,12,null]', 'tillegget er 4, 7 og 10 %, og 12 % for «Hovedleverandør»');
+  // FL6, the lag's standing with a plant (supabase/migrations/20261208060000_lag2_rep.sql against LAG_REP)
+  const ra = qsql.match(/select array\[(\d+), (\d+), (\d+), (\d+)\]/), rd = qsql.match(/select least\((\d+), greatest\(coalesce\(p_lvl, 1\), 1\) - 1\)::numeric/), rh = [...qsql.matchAll(/if p_size = 4 and (?:lv|lag2_rep_lvl\(lag2_rep_n\(l, p_port\)\)) < (\d+) then return 'lvl'/g)].map(m => +m[1]);
+  t.eq(ra ? ra.slice(1).map(Number).join() : '', LAG_REP.at.join(), 'nivåene (3, 8, 15 og 25 fylte avtaler) er like i spillet og på serveren');
+  t.ok(rd && +rd[1] === LAG_REP.max && LAG_REP.add === 1, 'taket på +4 prosentpoeng er likt i spillet og på serveren');
+  t.ok(rh.length === 2 && rh.every(v => v === LAG_REP.hoved) && /'rep_max', 4, 'rep_hoved', 3/.test(qsql), '«Hovedleverandør» krever nivå 3, likt i spillet, på serveren og i svaret til appen');
+  t.ok(/having count\(distinct a\.w\) >= (\d+)/.test(qsql) && +qsql.match(/having count\(distinct a\.w\) >= (\d+)/)[1] === LAG_REP.weeks, '«Fast leverandør» krever tre av fire uker, likt i spillet og på serveren');
+  t.eq([0, 2, 3, 7, 8, 14, 15, 24, 25, 400].map(lagRepLvl).join(), '1,1,2,2,3,3,4,4,5,5', 'tre fylte avtaler løfter laget til nivå 2, åtte til nivå 3, femten til nivå 4 og tjuefem til nivå 5');
+  t.eq([0, 2, 3, 8, 24, 25].map(lagRepNext).join(), '3,3,8,15,25,', 'neste nivå krever 3, 8, 15 og 25 fylte avtaler, og toppen har ikke noe neste');
+  t.eq([1, 2, 3, 4, 5, 9, 0].map(lagRepAdd).join(), '0,1,2,3,4,4,0', 'ett prosentpoeng per nivå fra nivå 2, høyst +4');
+  t.eq([lagAvtPctAt(2, 1), lagAvtPctAt(2, 2), lagAvtPctAt(3, 5), lagAvtPctAt(4, 3), lagAvtPctAt(4, 5), lagAvtPctAt(5, 5)].join(), '7,8,14,14,16,', 'tillegget på en avtale tegnet på nivå 2 er ett prosentpoeng høyere (8 % mot 7 %); største tillegg er 14 % og 16 % på «Hovedleverandør»');
+  t.eq([lagSizes(1), lagSizes(2), lagSizes(3), lagSizes(5), lagSizes()].map(a => a.join('')).join(), '123,123,1234,1234,123', 'den fjerde størrelsen tilbys fra nivå 3');
+  t.eq(lagAvtKg('torsk', 4), 60000, '«Hovedleverandør» er 60 tonn torsk'); t.eq(lagAvtKg('sei', 4), 120000, 'og 120 tonn sei');
+  const plant = PORTS.find(p => p.mottak), o1 = lagTilbud(plant, 3, [5, 6]), o3 = lagTilbud(plant, 3, [5, 6], 3);
+  t.ok(o1.length > 0 && o1.every(x => x.sizes.length === 3 && x.sizes[1].pct === 7) && o3.every((x, i) => x.sp === o1[i].sp && x.sizes.length === 4 && x.sizes[1].pct === 9 && x.sizes[3].pct === 14 && x.sizes[3].kg === lagAvtKg(x.sp, 4)),
+    'et mottaks tilbud til et lag på nivå 3 har de samme artene, to prosentpoeng mer og den fjerde størrelsen');
+  // the fast leverandør: most agreements filled with three weeks or more; then most kilos; then the oldest lag
+  t.eq(lagFast([{lag:1, n:5, weeks:2, kg:9e5, born:1}, {lag:2, n:3, weeks:3, kg:1e4, born:5}, {lag:3, n:3, weeks:4, kg:2e4, born:9}]), 3, 'flest fylte avtaler i minst tre av fire uker; laget med fem avtaler på to uker teller ikke, og likt antall avgjøres av kiloene');
+  t.eq(lagFast([{lag:7, n:3, weeks:3, kg:100, born:9}, {lag:8, n:3, weeks:3, kg:100, born:2}]), 8, 'helt likt: det eldste laget'); t.eq(lagFast([{lag:1, n:9, weeks:2, kg:1}]), null, 'ingen med tre uker: ingen fast leverandør'); t.eq(lagFast([]), null, 'ingen lag, ingen fast leverandør');
+  // the size of the lag does not enter: the terms are a function of the level alone
+  t.ok(lagAvtPctAt.length === 2 && lagRepLvl.length === 1, 'vilkårene følger nivået alene: et lag med 3 og et med 30 medlemmer får det samme');
   // filled, 60 %, and three members
   t.eq(lagAvtF(10000, 3, 10000), 1, 'fylt av tre gir hele prosenten'); t.eq(lagAvtF(25000, 5, 10000), 1, 'mer enn fylt gir hele prosenten, ikke mer');
   t.eq(lagAvtF(6000, 3, 10000), 0.5, '60 % fylt gir halve'); t.eq(lagAvtF(5999, 3, 10000), 0, 'under 60 % gir ingenting');
@@ -96,7 +120,8 @@ export default function (t){
   // FL5, the league (supabase/migrations/20261208030000_lag2_liga.sql against LAG_LIGA)
   const lsql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261208030000_lag2_liga.sql'), 'utf8');
   const lp = lsql.match(/select least\((\d+), greatest\(coalesce\(p_top, 0\), 0\)\) \+ (\d+) \* coalesce\(p_a1, 0\) \+ (\d+) \* coalesce\(p_a2, 0\) \+ (\d+) \* coalesce\(p_a3, 0\)/);
-  t.ok(lp && +lp[1] === LAG_LIGA.cap && [lp[2], lp[3], lp[4]].map(Number).join() === LAG_LIGA.avt.join(), 'ligapoengene (høyst 1 000 fra medlemmene, 100, 200 og 300 per fylt avtale) er like i spillet og på serveren');
+  const lp4 = qsql.match(/public\.lag2_liga_pts\(p_top, p_a1, p_a2, p_a3\) \+ (\d+) \* coalesce\(p_a4, 0\)/);
+  t.ok(lp && lp4 && +lp[1] === LAG_LIGA.cap && [lp[2], lp[3], lp[4], lp4[1]].map(Number).join() === LAG_LIGA.avt.join(), 'ligapoengene (høyst 1 000 fra medlemmene, 100, 200 og 300 per fylt avtale) er like i spillet og på serveren');
   t.ok(/s\.rn <= (\d+)\)/.test(lsql) && +lsql.match(/s\.rn <= (\d+)\)/)[1] === LAG_LIGA.top, 'serveren teller de ti beste medlemmene');
   const lh = lsql.match(/case p_place when 1 then ([\d.]+) when 2 then ([\d.]+) when 3 then ([\d.]+) else 0 end/);
   t.eq(lh ? lh.slice(1).map(Number).join() : '', LAG_LIGA.hours.join(), 'sesongpremiens timer per plass er like i spillet og på serveren');
@@ -107,8 +132,8 @@ export default function (t){
   // a lag of twelve and a lag of thirty whose ten best are alike get the same
   const ti = Array(10).fill(50), tolv = [...ti, 20, 20], tretti = [...ti, ...Array(20).fill(40)];   // (540 and 1 300 points in all: the ceiling alone would not make them alike)
   t.eq([lagLigaPoeng(tolv, []), lagLigaPoeng(tretti, [])].join(), '500,500', 'et lag på 12 og et på 30 der de ti beste er like, får samme ligapoeng');
-  t.eq([lagLigaPoeng([50, 30, 0, 0], []), lagLigaPoeng([], [1, 2, 3]), lagLigaPoeng(Array(30).fill(100), [3, 3, 3]), lagLigaPoeng([40, -5, NaN], [4])].join(), '80,600,1900,40',
-    'ligapoengene: de som ikke har levert, trekker ikke ned; 100, 200 og 300 per fylt avtale; høyst 1 000 fra medlemmene');
+  t.eq([lagLigaPoeng([50, 30, 0, 0], []), lagLigaPoeng([], [1, 2, 3]), lagLigaPoeng(Array(30).fill(100), [3, 3, 3]), lagLigaPoeng([40, -5, NaN], [4]), lagLigaPoeng([40], [5])].join(), '80,600,1900,440,40',
+    'ligapoengene: de som ikke har levert, trekker ikke ned; 100, 200, 300 og 400 per fylt avtale; høyst 1 000 fra medlemmene');
   t.eq([47, 48, 51, 52, 0, -1].map(lagLigaSesong).join(), '11,12,12,13,0,-1', 'uke 48 til 51 er sesong 12');
   t.eq([lagLigaKr(500, 1, 400), lagLigaKr(500, 2, 400), lagLigaKr(500, 3, 400), lagLigaKr(500, 1, 200), lagLigaKr(500, 1, 19), lagLigaKr(500, 4, 400), lagLigaKr(500, 1, 4000)].join(), '22300,11100,5600,11100,0,0,22300',
     'sesongpremien for 500 kg lasterom: 22 300, 11 100 og 5 600 kr med 400 poeng; halvparten med 200; ingenting under 20 poeng eller under tredjeplass');

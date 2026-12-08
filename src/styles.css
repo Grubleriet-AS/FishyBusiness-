@@ -1398,6 +1398,8 @@ body.vplot .depc{display:none}
 .lg-sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 8px} .lg-size{margin:0;min-height:56px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
 .lg-size b{font:700 15px var(--sans)} .lg-size small{font:500 13px var(--sans);opacity:.95} .lg-size.on{outline:3px solid var(--m-ok,#2e7d4f)}
 .lg-size.act{border:1.5px solid var(--m-link,#4f9bc4)} .lg-size[disabled]{opacity:.55} .lg-nw{white-space:nowrap}
+.lg-sizes.four{grid-template-columns:repeat(2,1fr)} .lg-size small.lg-hov{font-weight:700} .lg-top .fr-chip.lg-fast{margin-top:0} .lg-fastn{margin-top:6px} .lg-dock .lg-dot{margin-left:4px} .fr-chip.lg-fast{background:#f4e7b8;color:#5c4700;font-weight:700}
+.lg-top li.fast{background:rgba(201,162,39,.14);border-radius:6px;padding-left:6px;padding-right:6px} .lg-omdr{border-top:1px solid var(--m-line,#dfe6ea);padding:8px 0 2px} .lg-omdr .ph-note{margin:2px 0}
 .lg .ph-note{font-size:14px;line-height:1.4} .lg .fr-row small{font-size:13px}
 .lg-sp{margin:8px 0 2px;font-size:14px} .lg-offer .ph-btncol{margin-top:2px}
 .lg-top{list-style:none;margin:6px 0 0;padding:0;counter-reset:lgt} .lg-top li{counter-increment:lgt;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px 0;border-top:1px solid var(--m-line,#dfe6ea);font-size:13px}
@@ -1789,6 +1791,7 @@ body.kino-clean #catchFeed,body.hudoff #catchFeed{display:none!important}
 /* P5 (GUI review): with the drawer open the toast stands clear of it: at the top in a standing screen (over the tall form pages too,
    which begin at 12 %), in the free part beside it in a lying one */
 @media (orientation:portrait){body.dk-open #toast{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 8px)}}
+@media (orientation:portrait){body.dk-open.ph-on #toast{top:auto}}   /* (08.12.2026: with the drawer and the phone both open the toast had the drawer's top and the phone's bottom, and stood as a panel over the whole screen; the phone's place wins) */
 @media (orientation:landscape){body.dk-open #toast{left:calc((100% - var(--drw)) / 2);max-width:calc(100% - var(--drw) - 24px)}}
 
 /* ---------- UI 2, U2-1: the fixed zones in 3D (docs/planer/ui-2-staaende.md 4.1, 06.11.2026; V1 A: the phone upright is the measure) ----------
