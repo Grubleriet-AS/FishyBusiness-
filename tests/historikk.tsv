@@ -8033,3 +8033,4 @@
 2026-12-08 13:09	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lagtest	FEIL	16	lite	alene	FEIL in a lag the table has the lag's name, who of it sits at the table and lies in the harbour (not a stranger), how many are in the game, and the week with th
 2026-12-08 13:10	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lagtest	OK	16	lite	alene	
 2026-12-08 13:10	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lag2test	FEIL	21	lite	alene	FEIL the Sesong app's card and Stambordet in the pub open the Fiskarlag app {'season': True, 'opens': True, 'pub': False, 'off': True}
+2026-12-08 13:11	ccr-5e1ba2f4-pusvyd-210	b75a6d4	lag2fadder	OK	35	lite	alene	
