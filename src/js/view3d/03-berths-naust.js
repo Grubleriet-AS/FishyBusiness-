@@ -182,7 +182,7 @@
   // The ground round a harbour unit (UNITS, 01-world.js), in its frame (lx along the face, lz out to the water): the basin in front is
   // dredged to 6.6 m below mean sea level and rises 1 in 2 outside it; the fill behind the block (U.f) is flat at the deck's height and
   // its sides slope 1 in 1.6 down to the seabed; land higher than the deck beside and behind them is cut down to it and goes back to
-  // what it was within UNIT_REACH m, and the low land round them is raised over the highest tide (TIDE_C reaches 1.55 m; the map's land
+  // what it was within UNIT_REACH m, and the low land round them (the chart's land, not the sea) is raised over the highest tide (TIDE_C reaches 1.55 m; the map's land
   // is 0.5 m and up, so it flooded behind the quays, 04.10.2026), as harbour land is built up, going back to what it was within
   // UNIT_LIFT m. The seabed reaches the block's walls' foot (9 m down). Inside the block nothing is drawn (the fine patch has a hole
   // there). h0 is the ground without the unit.
@@ -212,7 +212,11 @@
       if (dG >= UNIT_LIFT) continue;
       if (!dF) return Math.max(UNIT_TOP, Math.min(h0, UNIT_TOP + 0.45 * dB));   // on the fill: flat, or rising with the land behind it
       let h = Math.min(h0, UNIT_TOP + 0.45 * dG); h = h + (h0 - h) * sstep(UNIT_REACH - 8, UNIT_REACH, dG);
-      if (h0 < UNIT_TOP) h = Math.max(h, h0 + (UNIT_TOP - h0) * sstep(UNIT_LIFT, UNIT_LIFT - 15, dG) * sstep(-0.5, 0.5, h0));
+      // (the lift only on the chart's land, or where its fine coast is not in: the foreshore the shore's profile draws in the sea, 2 m on the
+      // coast line falling 1 in 3 out from it, was low ground too, and stood up to 2.3 m over the sea 5-7 m out, where the way in to the
+      // quay runs and the simulation has the water deep enough: a snekke on her way in to the plant at Træna ran her side up onto it,
+      // tilbakemelding #841, tests/kaistrand.py)
+      if (h0 < UNIT_TOP && coastAtIf({x:x / 1000, y:z / 1000}) !== 0) h = Math.max(h, h0 + (UNIT_TOP - h0) * sstep(UNIT_LIFT, UNIT_LIFT - 15, dG) * sstep(-0.5, 0.5, h0));
       h = Math.max(h, UNIT_TOP - 0.62 * dF);
       if (dB < 3) h = Math.max(h, g.bot);
       return h;
