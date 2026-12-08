@@ -418,6 +418,7 @@ async function rawCode(raw){ const z = new Uint8Array(await new Response(new Blo
 // the game on this device that the account did not take: kept on the server for 30 days (save_side), so the player, or support, can
 // have it back. A game not begun is nothing to keep; a server without the table (404) keeps nothing, and the game goes on all the same
 async function cloudSide(raw, kind){
+  if (CLOUD.guest) return;   // (the server keeps nothing for a guest: save_side_put says «not signed in»)
   let o = null; try { o = raw ? JSON.parse(raw) : null; } catch (e){ return; }
   if (!o || (o.t || 0) < 1 && !o.boatName) return;
   try {
@@ -428,6 +429,7 @@ async function cloudSide(raw, kind){
 }
 // the account's game, kept on the server as 'conflict' for 30 days before the player's chosen game here is forced over it
 async function cloudKeepCloud(){
+  if (CLOUD.guest) return;   // (as cloudSide)
   try { const r = await cloudRpc('save_keep_cloud', {}, {now:true}); if (r && r.ok === false && r.why) throw new Error('save_keep_cloud ' + r.why); }
   catch (e){ if (!/ 404$/.test(e.message)) console.error(new Error('Kontoens utgave ble ikke tatt vare på: ' + e.message)); }   // (the forced save keeps it among the ten all the same)
 }
@@ -1019,7 +1021,7 @@ async function cloudConflict(cl, moved){
   // this device was never in step with the account (cookies cleared, a guest who signed in, a page with older code): the account's game
   // is the player's, so it is loaded without asking, and the game here is kept on the server (steg 197, Magnus 06.12.2026: «en nylig
   // innlogget enhet med en eksisterende save laste inn fra serveren foran å bruke en ev. gjestesave eller tom save»)
-  if (!syncGet() && !CLOUD.forceNext){
+  if (!syncGet() && !CLOUD.forceNext && !(cl.device && cl.device === deviceId())){   // (not this device's own first save, whose answer never came)
     CLOUD.choosing = true; save(); const raw = localStorage.getItem(KEY); SAVE_OFF = true;
     cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>');
     try {

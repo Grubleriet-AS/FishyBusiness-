@@ -154,6 +154,23 @@ async def main():
         dialog = await until(A[1], "!!document.getElementById('cgHere')", 4000)
         ok4 = await until(A[1], READY + " && !window.__beforeTake && S.cash === 424242", 150000)
         check(not dialog and ok4 and len(DB['side']) > s0 and DB['side'][-1].get('kind') == 'local', 'a device that was never in step takes the account\'s game without a dialog, and its own is kept', {'dialog': dialog, 'ok4': ok4, 'side': len(DB['side']) - s0})
+        # 4b. (/kontroll before the release, 08.12.2026) a device without its record whose own first save reached the account, but whose
+        # answer never came (a time-out on the phone): the account's save is this device's own, so the newer game here goes on, as before
+        # steg 197; no «Henter spillet ditt», nothing to save_side
+        row0, s1 = dict(DB['row']), len(DB['side'])
+        dev = await ev(A[1], "deviceId()")
+        DB['row'].update(device=dev, saved_at='2000-01-01T00:00:00Z', updated_at='2000-01-01T00:00:00Z')
+        await ev(A[1], "(() => { localStorage.removeItem(syncKey()); S.cash = 777; save(); cloudConflict(" + json.dumps(head()) + "); })()")
+        fetched = await until(A[1], "!!document.getElementById('cloudGate') && /Henter spillet/.test(document.getElementById('cloudGate').innerText)", 4000)
+        await asyncio.sleep(3)
+        kept4b = await ev(A[1], "S.cash")
+        check(not fetched and kept4b == 777 and len(DB['side']) == s1, 'a device whose own first save lost its answer keeps its newer game (no fetch, nothing to save_side)', {'fetched': fetched, 'cash': kept4b, 'side': len(DB['side']) - s1})
+        DB['row'] = row0
+        # 4c. a guest has no copy kept on the server (save_side_put and save_keep_cloud say «not signed in» to a guest): nothing is sent,
+        # so no error goes to the error list
+        n4c = len(sent('A', ('save_side_put', 'save_keep_cloud')))
+        await ev(A[1], "(async () => { const g = CLOUD.guest; CLOUD.guest = true; try { await cloudSide(localStorage.getItem(KEY), 'local'); await cloudKeepCloud(); } finally { CLOUD.guest = g; } })()")
+        check(len(sent('A', ('save_side_put', 'save_keep_cloud'))) == n4c, 'a guest sends no copy to the server (save_side_put, save_keep_cloud)', {'sent': len(sent('A', ('save_side_put', 'save_keep_cloud'))) - n4c})
         # 5. a real conflict: guided, the one further along marked, the one behind asked once more; the account's kept before it is written over
         await ev(A[1], "(() => { S.cash = 5000; save(); })()")
         DB['row'].update(rev=DB['row']['rev'] + 1, device='devB', device_name='iPhone', updated_at=iso(), summary=dict(DB['row']['summary'], cash=999999))
