@@ -1,4 +1,7 @@
-// ===== Quotas for cod, haddock and saithe north of 62° N. The regulation as it stood from 1 October 2026 (J-187-2026, fiskeridir.no)
+// ===== Quotas for cod, haddock and saithe north of 62° N. The regulation as it stands from 27 November 2026 (J-209-2026, which replaces
+// J-187-2026; read on fiskeridir.no 08.12.2026, steg 211: § 18 haddock in the closed group has no maximum quota for any quota length,
+// §§ 7 and 13 the ocean fleet's haddock is a maximum quota with a guaranteed part, §§ 17 and 25 the fresh-fish scheme's shares). Before:
+// the regulation as it stood from 1 October 2026 (J-187-2026, fiskeridir.no)
 // is the base; the chain from Norway's quota to the group quotas and the vessel quotas follows the Directorate of Fisheries' case
 // document 5/2025 for the regulation meeting (November 2025), and gives § 5 of the regulation exactly. Tonnes unless said otherwise.
 // Sources and what is uncertain: docs/OVERLEVERING.md 5.5 and chapter 6. =====
@@ -56,7 +59,9 @@ function yearQuota(y){
 
 // ---- the closed group: quota lengths the game sells, with J-187-2026's quota factors and quantities (§§ 16, 18, 19). Cod is a fixed
 // vessel quota: the quota factor times the year's unit for the group. Haddock and saithe: [guaranteed, maximum by the vessel's largest
-// length] in 2026 tonnes, scaled with Norway's quota; null is no maximum (haddock under 11 m from 31 August 2026). Largest length
+// length] in 2026 tonnes, scaled with Norway's quota; null is no maximum (haddock: «Ubegrenset» for every quota length and largest
+// length, J-209-2026 § 18 from 27 November 2026; under 11 m it was so from 31 August 2026, and 11 m and over had 308.849 / 164.720 t
+// for 14–14.9 m and 247.963 / 141.693 t for 20–20.9 m until then). Largest length
 // bands: haddock under 11 m / 11 m and over; saithe for quota lengths under 11 m: under 11 / 11–14.99 / 15 m and over, 11–14.99 m:
 // under 15 / 15 and over, 15–20.99 m: under 21 / 21 and over. The quota follows the quota length, whatever the boat (deltakerforskriften
 // 2026 sets no largest length for the closed group, only under 500 m³ of hold).
@@ -66,8 +71,8 @@ const HJ = {
   h8: {grp:'u11', hl:'8–8,9 m', kf:1.7734, hyse:[7.509, [null, null]], sei:[8.18, [253.68, 130.93, 69.56], [11, 15]]},
   h9: {grp:'u11', hl:'9–9,9 m', kf:2.1698, hyse:[9.289, [null, null]], sei:[10.12, [313.83, 161.98, 86.05], [11, 15]]},
   h10:{grp:'u11', hl:'10–10,9 m', kf:2.3471, hyse:[9.915, [null, null]], sei:[10.81, [334.99, 172.90, 91.85], [11, 15]]},
-  h14:{grp:'g11', hl:'14–14,9 m', kf:5.2289, hyse:[20.590, [308.849, 164.720]], sei:[22.38, [67.14, 44.76], [15]]},
-  h20:{grp:'g15', hl:'20–20,9 m', kf:10.2540, hyse:[35.423, [247.963, 141.693]], sei:[45.57, [91.15, 68.36], [21]]}
+  h14:{grp:'g11', hl:'14–14,9 m', kf:5.2289, hyse:[20.590, [null, null]], sei:[22.38, [67.14, 44.76], [15]]},
+  h20:{grp:'g15', hl:'20–20,9 m', kf:10.2540, hyse:[35.423, [null, null]], sei:[45.57, [91.15, 68.36], [21]]}
 };
 // a right's quotas in kg for the year of H, on a boat of largest length len: {torsk, hyse:[max, guaranteed], sei:[max, guaranteed]}
 // (Infinity for no maximum). Old saves keep the right's id and get the year's figures from it.
@@ -277,11 +282,17 @@ function openAddNews(H){
   msg('Fiskeridirektoratet', 'Du har landet over halvparten av torskekvoten din i åpen gruppe. Kvoten din i ' + y + ' er ' + t1(lim) + ' tonn: ' + t1(b) + ' tonn etter båtens lengde' + (l.add.kyst ? ', ' + t1(l.add.kyst) + ' tonn fra kystfiskeordningen' : '') + ' og ' + t1(l.add.alder) + ' tonn i alderstillegg. Igjen nå: ' + t1(left) + ' tonn.',
     'You have landed over half of your cod quota in the open group. Your quota in ' + y + ' is ' + en(lim) + ' tonnes: ' + en(b) + ' tonnes by the vessel\'s length' + (l.add.kyst ? ', ' + en(l.add.kyst) + ' tonnes from the coastal-fishing scheme' : '') + ' and ' + en(l.add.alder) + ' tonnes as the age addition. Left now: ' + en(left) + ' tonnes.');
 }
-// the fresh-fish scheme (J-187-2026 § 25): 20 % of the week's fresh landings from 29 June; the share was raised in the autumn in
+// the fresh-fish scheme: 20 % of the week's fresh landings from 29 June. In 2026 as the regulation has it (J-209-2026, read 08.12.2026):
+// the closed group 30 % from 26 October and 20 % again from 30 November (§ 17), the open group 10 % from 30 November (§ 25). Another year
+// is not known, and is drawn from the history, the same for both groups: the share was raised in the autumn in
 // 2017, 2018, 2021, 2022, 2024 and 2025 (to 30–50 %, between 15 September and 25 November), went down in 2023, stopped in late
 // November 2019, and was often cut to 10 % before Christmas. Drawn for each year from that history.
 const FFC = {};
-function ffPlan(y){ const key = y + ':' + (S.qseed || 0); if (FFC[key]) return FFC[key];
+const FF26 = {lukket:[[6, 29, 0.2], [10, 26, 0.3], [11, 30, 0.2]], open:[[6, 29, 0.2], [11, 30, 0.1]]};
+const ffAcc = acc => (acc == null ? (() => { try { return access(); } catch (e){ return 'open'; } })() : acc) === 'lukket' ? 'lukket' : 'open';
+function ffPlan(y, acc){
+  if (y === 2026) return FF26[ffAcc(acc)].map(([m, d, v]) => [doyOf(y, m, d), v]);
+  const key = y + ':' + (S.qseed || 0); if (FFC[key]) return FFC[key];
   const u = k => h2(y * 131 + (S.qseed || 0) % 9973, 5000 + k), P = [[doyOf(y, 6, 29), 0.2]], r = u(0);
   if (r < 0.1) P.push([doyOf(y, 9, 20) + Math.floor(u(1) * 14), 0.1]);
   else if (r < 0.8){ const d1 = doyOf(y, 9, 15) + Math.floor(u(2) * 28), p1 = u(3) < 0.7 ? 0.3 : 0.4; P.push([d1, p1]);
@@ -374,9 +385,10 @@ function coopOK(l, y){ return coopWhy(l, y) == null; }
 // («Prisene må reflektere det virkelige liv»: the quota is paid at its value on top of the hull), V3 A («tillatelsene må også være
 // realistiske»: one permit per group as in life, with the seller's quota factors). The vessel quota is the quota factors (the permit's
 // own plus structure quota, l.extra) times the year's quota per factor 1.00. Sources (kap. 2 of the plan):
-//   tral  torsketråltillatelse, konsesjonsforskriften § 2-1; J-187-2026 §§ 7-9: 372 t cod, 332 t haddock, 422 t saithe per factor 1.00
+//   tral  torsketråltillatelse, konsesjonsforskriften § 2-1; J-187-2026 §§ 7-9: 372 t cod, 332 t haddock, 422 t saithe per factor 1.00.
+//         J-209-2026 § 7 (from 27.11.2026): the haddock is a maximum quota of 382 t, of which 332 t is guaranteed (q26max)
 //   konv  konvensjonell havfisketillatelse (autoline and nets over 28 m; Danish seine over 28 m under it until the rule is found):
-//         118 t cod and 107 t haddock per factor; saithe 272 t only with garnseitillatelse, which the game does not have (kap. 6), so
+//         118 t cod and 107 t haddock per factor (J-209-2026 § 13: a maximum quota of 128 t haddock, of which 107 t is guaranteed); saithe 272 t only with garnseitillatelse, which the game does not have (kap. 6), so
 //         saithe has no vessel quota here (an assumption: not confirmed what the group fishes without it)
 //   rnot  ringnottillatelse, § 4-1: NVG herring, Norway's 342 666 t, about 49 % to the purse seiners, over the 69 permits (21.10.2025);
 //         the real factor follows the licence capacity in hl, here one factor is the mean permit (an assumption)
@@ -387,8 +399,8 @@ function coopOK(l, y){ return coopWhy(l, y) == null; }
 // conventional vessels' cod from the quota chain (codChain: the trawl ladder and the 12.81 %, which give 32 535 and 10 717 t for 2026
 // exactly), haddock and saithe with Norway's quota (fh, fs); herring as 2026; snow crab with its total quota (2027 known, then held).
 const HAVLIC = {
-  tral:{no:'Torsketråltillatelse', en:'Cod trawl permit', ves:['bunntral'], gear:['tral'], q26:{torsk:372, hyse:332, sei:422}, grp26:{torsk:31785, hyse:28665, sei:43397}, src:'konsesjonsforskriften § 2-1; J-187-2026 §§ 5, 7–9'},
-  konv:{no:'Konvensjonell havfisketillatelse', en:'Ocean-going conventional permit', ves:['autoliner'], gear:['line', 'garn', 'snurrevad'], q26:{torsk:118, hyse:107, sei:null}, grp26:{torsk:10717, hyse:8647, sei:6128}, src:'konsesjonsforskriften; J-187-2026 §§ 5, 13'},
+  tral:{no:'Torsketråltillatelse', en:'Cod trawl permit', ves:['bunntral'], gear:['tral'], q26:{torsk:372, hyse:332, sei:422}, q26max:{hyse:382}, grp26:{torsk:31785, hyse:28665, sei:43397}, src:'konsesjonsforskriften § 2-1; J-209-2026 §§ 5, 7–9'},
+  konv:{no:'Konvensjonell havfisketillatelse', en:'Ocean-going conventional permit', ves:['autoliner'], gear:['line', 'garn', 'snurrevad'], q26:{torsk:118, hyse:107, sei:null}, q26max:{hyse:128}, grp26:{torsk:10717, hyse:8647, sei:6128}, src:'konsesjonsforskriften; J-209-2026 §§ 5, 13'},
   rnot:{no:'Ringnottillatelse', en:'Purse seine permit', ves:['pelagisk', 'ringnot38'], gear:['not'], q26:{sild:342666 * 0.49 / 69}, grp26:{sild:342666 * 0.49}, src:'konsesjonsforskriften § 4-1; NVG-reguleringen 2026'},
   krab:{no:'Snøkrabbetillatelse', en:'Snow crab permit', ves:['snokrabbe'], gear:['teine'], q26:{snokrabbe:351}, grp26:{snokrabbe:12336}, src:'Regulering av fangst av snøkrabbe i 2026 (J-237-2025); for 2027 Fiskeridirektoratets forslag (sak 17/2026)', flat:true, yq:y => ({snokrabbe:snoYear(y).vq})}
 };
@@ -499,7 +511,9 @@ function havGroup(id, y){ const P = HAVLIC[id], o = {}; for (const sp in P.grp26
 function havQ(l, H){
   const P = HAVLIC[l.id], y = yearH(H == null ? S.t / 60 : H), kf = P.flat ? 1 : (l.kf || 1) + (l.extra || 0), YQ = P.yq ? P.yq(y) : null,
     kg = sp => YQ && YQ[sp] != null ? Math.round(YQ[sp] * kf * 1000) : P.q26[sp] == null ? (sp in P.q26 ? Infinity : 0) : Math.round(P.q26[sp] * havF(l.id, sp, y) * kf * 1000);
-  const o = {torsk:kg('torsk'), hyse:[kg('hyse'), kg('hyse')], sei:[kg('sei'), kg('sei')]};
+  // (a maximum quota above the guaranteed one, where the regulation has it: the haddock of the trawlers and the ocean-going conventional vessels)
+  const mx = sp => P.q26max && P.q26max[sp] != null && !(YQ && YQ[sp] != null) ? Math.round(P.q26max[sp] * havF(l.id, sp, y) * kf * 1000) : kg(sp);
+  const o = {torsk:kg('torsk'), hyse:[mx('hyse'), kg('hyse')], sei:[kg('sei'), kg('sei')]};
   for (const sp in P.q26) if (!(sp in o)) o[sp] = kg(sp); return o;
 }
 // what is wrong with taking a permit for an ocean vessel now: blad B (the participation act § 6 as for the closed group) and an NPC owner left
