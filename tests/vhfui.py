@@ -14,6 +14,11 @@ the relay itself on this machine (tools/server/vhf/server.mjs, started as vhftes
   throttle, in 800×1280 and 1280×800 (screenshots in tests/out/vhfui-*.png).
 - The relay on this machine: the game is heard by an Opus and an ADPCM listener (the relay asks for ADPCM, the game sends both), and
   hears a sender in Python.
+- (steg 210, V4) Mute, block and report: on the line over the PTT after an over, the name and three buttons of 48 px; report takes two
+  taps (the reasons on the line) and sends exactly the frames heard from that player (never what the player herself said) with
+  vhf_report, mutes for me, and passes the relay's word on ('M'); a muted or blocked player's frames are not played and not kept;
+  «Hørt nylig» in the panel with the same, and undo; mute is one tap and kept in the save; block is pub_block; the last 60 s and the
+  last five only; turning the talk off forgets them. Against the relay on this machine the word stops a sender's over at once.
 Prints OK or FEIL."""
 from _env import GAME, BASE, OUT, boot
 import asyncio, base64, hashlib, hmac, json, math, os, secrets, select, socket, struct, subprocess, sys, threading, time, urllib.request, wave
@@ -177,7 +182,7 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + wav,
                                            '--autoplay-policy=no-user-gesture-required'])
-        W = {'ticket': 0, 'year': [], 'send': False, 'why': 'age', 'lag': True, 'until': None, 'real': False}
+        W = {'ticket': 0, 'year': [], 'send': False, 'why': 'age', 'lag': True, 'until': None, 'real': False, 'reports': [], 'blocks': []}
         peers = []
 
         async def handle(route):
@@ -191,6 +196,18 @@ async def main():
                 if y and y <= time.localtime().tm_year - 13: W['send'] = True; W['why'] = None; return await route.fulfill(status=200, content_type='application/json', body='{"ok":true,"why":null}')
                 return await route.fulfill(status=200, content_type='application/json', body='{"ok":false,"why":"young"}')
             if fn in ('pos_world', 'pos_near'): return await route.fulfill(status=200, content_type='application/json', body=json.dumps(peers))
+            if fn == 'vhf_report':
+                body = json.loads(req.post_data or '{}'); W['reports'].append(body)
+                pay = 'M1.%s.%d.%s' % (body.get('who'), int(time.time()) + 60, secrets.token_hex(8))
+                m = pay + '.' + hmac.new(TKEY.encode(), pay.encode(), hashlib.sha256).hexdigest()
+                return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'why': None, 'muted': True, 'm': m}))
+            if fn == 'pub_block':
+                body = json.loads(req.post_data or '{}'); W['blocks'].append(body)
+                return await route.fulfill(status=200, content_type='application/json', body='"ok"')
+            if fn == 'pub_blocks':
+                on = {}
+                for x in W['blocks']: on[x.get('who')] = x.get('on_')
+                return await route.fulfill(status=200, content_type='application/json', body=json.dumps([{'who': k, 'user': 'Per'} for k, v in on.items() if v]))
             if fn == 'tm_hello': return await route.fulfill(status=200, content_type='application/json', body='{"consent":true,"owned":[]}')
             if fn == 'save_get': return await route.fulfill(status=200, content_type='application/json', body='null')
             if fn == 'save_put2': return await route.fulfill(status=200, content_type='application/json', body='{"ok":true,"saved_at":"2026-12-08T10:00:00+00:00"}')
@@ -216,11 +233,12 @@ async def main():
 
         shots = {}
         for (vw, vh) in ((800, 1280), (1280, 800)):
-            tag = '%dx%d' % (vw, vh); W.update(ticket=0, year=[], send=False, why='age', lag=True, until=None)
+            tag = '%dx%d' % (vw, vh); W.update(ticket=0, year=[], send=False, why='age', lag=True, until=None, reports=[], blocks=[])
             ctx, pg, errs = await page(URLV, vw, vh)
             await pg.evaluate("localStorage.removeItem('kystfiske_vhf'); S.equip.vhf = false; VHFR.render()")
             me = await pg.evaluate("({x:S.boat.pos.x, y:S.boat.pos.y})")
-            peers[:] = [{'id': 'aaaaaaaaaa', 'boat': 'Havbris', 'vtype': 'sjark', 'x': me['x'] + 0.5, 'y': me['y'], 'hd': 0, 'v': 0, 'st': 'port', 'age': 0, 'user': 'Ola', 'fs': 0}]
+            peers[:] = [{'id': i, 'boat': b, 'vtype': 'sjark', 'x': me['x'] + 0.5 + k * 0.2, 'y': me['y'], 'hd': 0, 'v': 0, 'st': 'port', 'age': 0, 'user': u, 'fs': 0}
+                        for k, (i, u, b) in enumerate((('aaaaaaaaaa', 'Ola', 'Havbris'), ('cccccccccc', 'Kari', 'Sjøblomst'), ('dddddddddd', 'Per', 'Måken')))]
             await pg.evaluate("worldTick()"); await pg.wait_for_timeout(1500)
             # ---- nothing before it is used; without a VHF the panel says where it is bought ----
             a = await pg.evaluate("({dock:!!document.getElementById('vhfDock'), btn:!document.getElementById('vhfBtn').hidden, ptt:!document.getElementById('vhfPtt').hidden, ws:__ws.length, gum:__gum, a:VHFA.state, peers:PEERS.length})")
@@ -328,11 +346,72 @@ async def main():
             rx2 = await pg.evaluate("VHFR.state.rx")
             check(rx['rx'] == 'aaaaaaaaaa' and rx['line'] == 'Ola · Havbris' and 'rx' in rx['cls'] and rx['played'] >= 4 and rx['dash'] == {'ch': '16', 'mode': 'RX'} and rx2 is None,
                   tag + ': den som snakker, står med spillernavn og båtnavn (ingen haill), lyden spilles, dashbordet viser RX, og sluttrammen tar det bort', {'rx': rx, 'after': rx2})
+            # ---- V4 (steg 210): mute, block and report ----
+            async def over_from(pid, n, frames=3):
+                for i in range(frames): await pg.evaluate("__ws[0]._bin(%s)" % json.dumps([int(pid[k:k + 2], 16) for k in range(0, 10, 2)] + [0] + adpcm_frame(n, i, 1 if i == 0 else 0)))
+                await pg.evaluate("__ws[0]._bin(%s)" % json.dumps([int(pid[k:k + 2], 16) for k in range(0, 10, 2)] + [0] + adpcm_frame(n, frames, 2))); await pg.wait_for_timeout(250)
+            LN = "(() => { const l = document.getElementById('vhfLine'); return {hid:l.hidden, txt:l.textContent, cls:l.className, bs:[...l.querySelectorAll('button')].map(b => { const r = b.getBoundingClientRect(); return [b.dataset.v, Math.round(r.width), Math.round(r.height)]; })}; })()"
+            ln = await pg.evaluate(LN); hd = await pg.evaluate("VHFR.state.heard")
+            await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-linje.png' % tag)); L6 = await layout(pg, tag)
+            check(not ln['hid'] and ln['txt'] == 'Ola · Havbris' and [b[0] for b in ln['bs']] == ['mute', 'block', 'rep'] and all(b[1] >= 48 and b[2] >= 48 for b in ln['bs'])
+                  and [h['id'] for h in hd] == ['aaaaaaaaaa'] and hd[0]['frames'] == 7 and hd[0]['ms'] == 360,
+                  tag + ': etter sendingen står navnet med Demp, Blokker og Rapporter (minst 48 px) over PTT; telefonen holder bare det som er hørt fra den spilleren (ikke det jeg selv sa)', {'line': ln, 'heard': hd})
+            # report: two taps on the line (report, a reason); the clip is exactly the frames heard; muted for me; the relay's word goes on
+            await pg.click('#vhfLine [data-v=rep]'); await pg.wait_for_timeout(200)
+            lr = await pg.evaluate(LN); await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-rapport.png' % tag)); L7 = await layout(pg, tag)
+            n0 = len(await pg.evaluate("__ws[0].sent")); await pg.click('#vhfLine [data-v=why][data-i="1"]'); await pg.wait_for_timeout(700)
+            rp = W['reports'][-1] if W['reports'] else {}; raw = base64.b64decode(rp.get('clip') or ''); fr = []; o = 3
+            while o + 6 <= len(raw):
+                t_, n_ = struct.unpack('<IH', raw[o:o + 6]); fr.append(list(raw[o + 6:o + 6 + n_])); o += 6 + n_
+            want = [adpcm_frame(9, 0, 1)] + [adpcm_frame(9, i) for i in range(1, 6)] + [adpcm_frame(9, 6, 2)]
+            Mw = [m for m in (await pg.evaluate("__ws[0].sent"))[n0:] if isinstance(m, list) and m[0] == 0x4d]
+            st = await pg.evaluate("({muted:VHFR.state.muted, save:(S.vhfMute || []).map(m => m.id), heard:VHFR.state.heard.map(h => [h.id, h.frames]), line:document.getElementById('vhfLine').textContent})")
+            check([b[0] for b in lr['bs']] == ['why'] * 4 + ['rep'] and 'why' in lr['cls'] and all(b[1] >= 48 and b[2] >= 48 for b in lr['bs']) and len(W['reports']) == 1
+                  and rp.get('who') == 'aaaaaaaaaa' and rp.get('why') == 1 and rp.get('ch') == 16 and abs(rp.get('secs', 0) - 0.4) < 0.05 and raw[:3] == b'VC1' and fr == want
+                  and len(Mw) == 1 and bytes(Mw[0][1:]).decode().startswith('M1.aaaaaaaaaa.') and st['muted'] == ['aaaaaaaaaa'] and st['save'] == ['aaaaaaaaaa'] and st['heard'] == [['aaaaaaaaaa', 0]] and 'Rapporten er sendt' in st['line'],
+                  tag + ': Rapporter er to trykk på linja (fire grunner, minst 48 px); rapporten har nøyaktig rammene som ble hørt, demper spilleren for meg, og ordet fra databasen går til reléet (M)',
+                  {'reasons': lr['bs'], 'report': {k: v for k, v in rp.items() if k != 'clip'}, 'frames': len(fr), 'same': fr == want, 'M': len(Mw), 'st': st})
+            # muted: not played, not kept, not shown
+            p0 = await pg.evaluate("({p:VHFA.stats().played, d:VHFR.state.dropped})"); await over_from('aaaaaaaaaa', 10, 3)
+            p1 = await pg.evaluate("({p:VHFA.stats().played, d:VHFR.state.dropped, rx:VHFR.state.rx, heard:VHFR.state.heard.map(h => [h.id, h.frames])})")
+            check(p1['p'] == p0['p'] and p1['d'] - p0['d'] == 4 and p1['rx'] is None and p1['heard'] == [['aaaaaaaaaa', 0]],
+                  tag + ': en dempet spiller spilles ikke av, holdes ikke i minnet og vises ikke', {'before': p0, 'after': p1})
+            # «Hørt nylig» in the panel, and undo
+            await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(250)
+            pt = await pg.inner_text('#vhfPanel'); await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-hort.png' % tag)); L8 = await layout(pg, tag)
+            await pg.click('#vhfPanel [data-v=unmute][data-id=aaaaaaaaaa]'); await pg.wait_for_timeout(200)
+            un = await pg.evaluate("({muted:VHFR.state.muted, save:(S.vhfMute || []).length, btn:!!document.querySelector('#vhfPanel [data-v=mute][data-id=aaaaaaaaaa]')})")
+            await pg.evaluate("VHFR.panel(false)"); await pg.wait_for_timeout(150)
+            check('Hørt nylig' in pt and 'Ola · Havbris' in pt and 'Dempet · opphev' in pt and un == {'muted': [], 'save': 0, 'btn': True},
+                  tag + ': «Hørt nylig» i panelet viser spilleren som dempet, og «opphev» tar dempingen bort', {'panel': pt[-220:], 'undo': un})
+            # mute with one tap on the line, kept in the save
+            await over_from('cccccccccc', 11, 3); lc = await pg.evaluate(LN)
+            await pg.click('#vhfLine [data-v=mute]'); await pg.wait_for_timeout(300)
+            mc = await pg.evaluate("({muted:VHFR.state.muted, kept:(localStorage.getItem('kystfiske_v2') || '').includes('\"vhfMute\":[{\"id\":\"cccccccccc\"')})")
+            d0 = await pg.evaluate("VHFR.state.dropped"); await over_from('cccccccccc', 12, 2); d1 = await pg.evaluate("VHFR.state.dropped")
+            check(lc['txt'] == 'Kari · Sjøblomst' and mc['muted'] == ['cccccccccc'] and mc['kept'] and d1 - d0 == 3,
+                  tag + ': Demp er ett trykk på linja, gjelder med en gang og lagres i lagringen', {'line': lc['txt'], 'mute': mc, 'dropped': d1 - d0})
+            # block from the panel: pub_block, then not heard; and undo
+            await over_from('dddddddddd', 13, 3); await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(250)
+            await pg.click('#vhfPanel [data-v=block][data-id=dddddddddd]'); await pg.wait_for_timeout(700)
+            bk = await pg.evaluate("VHFR.state.blocks"); d0 = await pg.evaluate("VHFR.state.dropped"); await over_from('dddddddddd', 14, 2); d1 = await pg.evaluate("VHFR.state.dropped")
+            await pg.click('#vhfPanel [data-v=unblock][data-id=dddddddddd]'); await pg.wait_for_timeout(700)
+            ub = await pg.evaluate("VHFR.state.blocks"); await pg.evaluate("VHFR.panel(false)")
+            check(W['blocks'] == [{'who': 'dddddddddd', 'on_': True}, {'who': 'dddddddddd', 'on_': False}] and bk == ['dddddddddd'] and d1 - d0 == 3 and ub == [],
+                  tag + ': Blokker i panelet bruker pub_block (som puben og lagkanalen), og den blokkerte høres ikke; «opphev» slipper henne inn igjen', {'calls': W['blocks'], 'blocks': bk, 'dropped': d1 - d0, 'after': ub})
+            await pg.evaluate("VHFR.act('unmute', 'cccccccccc')")
+            if tag == '800x1280':
+                # the last 60 s only, and the last five who talked only
+                await pg.evaluate("(() => { const id = [0xee,0xee,0xee,0xee,0xee,0]; for (let o = 0; o < 4; o++){ for (let i = 0; i < 280; i++){ const f = [0x56, 2, i & 255, i >> 8, i ? 0 : 1, 20 + o, 0, 0, 0].concat(new Array(240).fill(0x37)); __ws[0]._bin(id.concat(f)); } __ws[0]._bin(id.concat([0x56, 2, 24, 1, 2, 20 + o])); } })()")
+                for k, pid in enumerate(('1111111111', '2222222222')): await over_from(pid, 30 + k, 1)
+                cap = await pg.evaluate("({heard:VHFR.state.heard.map(h => [h.id, h.ms]), clip:VHFR.clip('eeeeeeeeee') ? VHFR.clip('eeeeeeeeee').secs : null})")
+                check(len(cap['heard']) == 5 and cap['heard'][2] == ['eeeeeeeeee', 60000] and 'aaaaaaaaaa' not in [h[0] for h in cap['heard']] and cap['clip'] == 60,
+                      tag + ': minnet holder de siste 60 sekundene fra hver av de fem siste som snakket, ikke mer', cap)
             # ---- the layout: the PTT in the thumb's reach, the targets big enough, nothing covered; in helm mode over the throttle ----
             thr = await set_helm(pg, True)
             await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-ror.png' % tag)); L5 = await layout(pg, tag)
             await set_helm(pg, False)
-            Ls = {'utenvhf': L0, 'fodselsar': L1, 'panel': L2, 'sender': L3, 'mottar': L4, 'ror': L5}
+            Ls = {'utenvhf': L0, 'fodselsar': L1, 'panel': L2, 'sender': L3, 'mottar': L4, 'ror': L5, 'linje': L6, 'rapport': L7, 'hort': L8}
             bad = {k: {'small': v['small'], 'over': v['over']} for k, v in Ls.items() if v['small'] or v['over']}
             pt = L3['ptt']; shots[tag] = {k: (v['ptt'], v['btn']) for k, v in Ls.items()}
             check(thr == 'block' and L5['ptt']['y'] + L5['ptt']['h'] < L3['ptt']['y'] and pt and pt['w'] >= 64 and pt['h'] >= 64 and thumb(L3) and thumb(L5) and L0['btn']['w'] >= 48 and L0['btn']['h'] >= 48 and L3['btn']['h'] >= 48 and not bad,
@@ -375,9 +454,9 @@ async def main():
             n = await pg.evaluate("__ws.length"); await pg.evaluate("__ws[%d]._drop(4001)" % (n - 1)); await pg.wait_for_timeout(4000)
             rep = await pg.evaluate("__ws.length") == n
             await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(200); await pg.click('#vhfPanel [data-v=on]'); await pg.wait_for_timeout(300)
-            n = await pg.evaluate("__ws.length"); await pg.wait_for_timeout(2500); offs = await pg.evaluate("({n:__ws.length, last:__ws[__ws.length - 1].readyState, mic:VHFA.state.mic, st:VHFR.state.st})")
-            check(hid == [True, True] and tab == [True, True] and nov == [True, True] and pttHid and rep and offs['n'] == n and offs['last'] == 3 and offs['st'] == 'off',
-                  tag + ': forbindelsen lukkes når siden skjules, spillet tas av en annen side, båten mangler VHF og talen slås av, og kommer tilbake når det går; «replaced» prøves ikke straks igjen',
+            n = await pg.evaluate("__ws.length"); await pg.wait_for_timeout(2500); offs = await pg.evaluate("({n:__ws.length, last:__ws[__ws.length - 1].readyState, mic:VHFA.state.mic, st:VHFR.state.st, heard:VHFR.state.heard.length})")
+            check(hid == [True, True] and tab == [True, True] and nov == [True, True] and pttHid and rep and offs['n'] == n and offs['last'] == 3 and offs['st'] == 'off' and offs['heard'] == 0,
+                  tag + ': forbindelsen lukkes når siden skjules, spillet tas av en annen side, båten mangler VHF og talen slås av (og det som er hørt, glemmes), og kommer tilbake når det går; «replaced» prøves ikke straks igjen',
                   {'hidden': hid, 'tab': tab, 'novhf': nov, 'ptt_hidden': pttHid, 'replaced': rep, 'off': offs})
             check(errs == [], tag + ': sidefeil', errs)
             await ctx.close()
@@ -408,6 +487,18 @@ async def main():
                 heard = await pg.evaluate("({rx:VHFR.state.rx, played:VHFA.stats().played})")
                 tx.send(struct.pack('<BBHBB', 0x56, 2, 8, 2, 3)); await pg.wait_for_timeout(500)
                 check(heard['rx'] == 'c3c3c3c3c3' and heard['played'] >= 7, 'mot reléet lokalt: spillet hører en sender på kanal 16 (ADPCM) og vet hvem det er', heard)
+                # (V4) a report whose answer carries the relay's word (signed here as vhf_report signs it): the sender's over stops at once
+                await pg.wait_for_timeout(600); lo.snd.clear(); tx.txt.clear()
+                for i in range(4):
+                    tx.send(struct.pack('<BBHBB', 0x56, 2, i, 1 if i == 0 else 0, 4) + bytes(3) + bytes([0x37]) * 240); await asyncio.sleep(0.06)
+                await pg.wait_for_timeout(150); n_lo = len(lo.snd)
+                await pg.evaluate("VHFR.act('rep', 'c3c3c3c3c3'); VHFR.act('why', 'c3c3c3c3c3', 0)"); await pg.wait_for_timeout(700)
+                for i in range(4, 7):
+                    tx.send(struct.pack('<BBHBB', 0x56, 2, i, 0, 4) + bytes(3) + bytes([0x37]) * 240); await asyncio.sleep(0.06)
+                await pg.wait_for_timeout(300)
+                mw = {'nosend': [m for m in tx.txt if m.get('t') == 'nosend'], 'lo_before': n_lo, 'lo_after': [f[4] for i_, d_, f in lo.snd[n_lo:]], 'mute': stats()['mute'], 'report': (W['reports'][-1] or {}).get('who') if W['reports'] else None}
+                check(mw['nosend'] == [{'t': 'nosend'}] and mw['lo_before'] >= 3 and mw['lo_after'] == [2] and mw['mute'] == 1 and mw['report'] == 'c3c3c3c3c3',
+                      'mot reléet lokalt: når rapporten gir terskelen, sender spillet ordet videre, og reléet stopper sendingen med en gang (lytteren får slutten, senderen «nosend»)', mw)
                 await pg.evaluate("Object.defineProperty(document, 'hidden', {configurable:true, get:() => true}); document.dispatchEvent(new Event('visibilitychange'))")
                 await pg.wait_for_timeout(1500); s1 = stats()
                 check(s1['conns'] == 3, 'mot reléet lokalt: skjules siden, lukkes forbindelsen', s1['conns'])

@@ -19,6 +19,14 @@
 //   consent to the measuring (Jonas 08.12.2026, «Eget fødselsår»); an answer under 13 is kept on this device only, so it is not asked again.
 // - Who talks: the player's name and the boat's name, from the world's list (PEERS, pos_world), never haill.
 // - Till the talk is out for everyone (V4 and V0, docs/planer/vhf-tale.md), the radio is only there with #vhf in the address (vhfOn).
+// - Mute, block and report (steg 210, V4; Jonas 08.12.2026: «det må være mulig å rapportere, eller trykke mute på andre spillere»,
+//   with one or two taps where the name stands): on the line over the PTT while one talks and eight seconds after, and in the panel
+//   under «Hørt nylig» (the last five heard). Mute is for me only, at once, kept in the save (S.vhfMute: the plan's choice, so it follows
+//   the player to her other devices); block is the pub's and the lag channel's (pub_block, chat_blocks: not heard here, not seen
+//   there); a report (four reasons, as the pub's) sends the last 60 seconds of sound heard from that player (vhf_report) and mutes her
+//   for me. A muted or blocked player's frames are dropped before VHFA.recv: not played, not kept.
+// - The last 60 s heard from each of the last five who talked are held in memory only (R.heard: the frames as they came, never what
+//   she herself says), for 30 minutes at most, and leave the phone only in a report. Turning the talk off forgets them.
 //
 // The game against the relay: /vhf?t=<ticket>&o=<1 when the browser has Opus both ways>; up 'P' (the position), 'C' (the channel), 'T'
 // (a fresh ticket on {"t":"renew"}) and VHFA's frames; down the sound (id 5 bytes, the distance 1 byte, the frame) to VHFA.recv, and
@@ -34,7 +42,9 @@ const VHFR = (() => {
   const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
   const KEY = 'kystfiske_vhf', CHS = [16, 6, 72, 77], LAGCH = 255;
   const R = {on:false, ch:16, ws:null, st:'off', tries:0, next:0, noFn:false, offUntil:0, send:false, why:null, until:null, lag:false, sentCh:-1, posAt:0,
-    otok:0, tx:false, txAt:0, msg:null, msgUntil:0, rx:null, open:false, yearBusy:false, yearErr:null, ung:null, micNo:false, up:0, down:0, said:[]};
+    otok:0, tx:false, txAt:0, msg:null, msgUntil:0, rx:null, open:false, yearBusy:false, yearErr:null, ung:null, micNo:false, up:0, down:0, said:[],
+    heard:[], last:null, act:null, blocks:new Set(), blockList:[], dropped:0, repBusy:false, words:0};
+  const HEARD_N = 5, HEARD_MS = 30 * 60e3, CLIP_MS = 60000, FR_MS = 60, LAST_MS = 8000, MUTE_MAX = 100;
   // per device: on, the channel, and an answer under 13 (the year, for the signed-in account; never sent)
   function load(){ try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); R.on = !!o.on; R.ch = o.ch === LAGCH || CHS.includes(o.ch) ? o.ch : 16; R.ung = o.ung || null; } catch (e){} }
   function keep(){ try { localStorage.setItem(KEY, JSON.stringify({on:R.on, ch:R.ch, ung:R.ung})); } catch (e){} }
@@ -77,7 +87,7 @@ const VHFR = (() => {
     if (!want()){ retry(1000); render(); return; }
     let ws; try { ws = new WebSocket(url() + '?t=' + encodeURIComponent(t) + '&o=' + (caps.opusEnc && caps.opusDec ? 1 : 0)); } catch (e){ retry(); render(); return; }
     ws.binaryType = 'arraybuffer'; R.ws = ws; R.st = 'connecting';
-    ws.onopen = () => { if (R.ws !== ws) return; R.st = 'open'; R.tries = 0; R.sentCh = -1; VHFA.sendTo = b => { if (R.ws === ws && ws.readyState === 1){ ws.send(b); R.up++; } }; pos(true); chan(); render(); };
+    ws.onopen = () => { if (R.ws !== ws) return; R.st = 'open'; R.tries = 0; R.sentCh = -1; VHFA.sendTo = b => { if (R.ws === ws && ws.readyState === 1){ ws.send(b); R.up++; } }; pos(true); chan(); blocksFetch(); render(); };
     ws.onmessage = ev => { if (R.ws === ws) recv(ev.data); };
     // 4001: the same player opened the talk on another page, which has it now; 4002: no fresh ticket in time; 1012: the relay restarts
     ws.onclose = ev => { if (R.ws !== ws) return; txStop(); R.rx = null; VHFA.sendTo = null; VHFA.adpcm = false;
@@ -113,9 +123,11 @@ const VHFR = (() => {
     if (!(data instanceof ArrayBuffer) || data.byteLength < 12) return;
     const b = new Uint8Array(data); let id = ''; for (let k = 0; k < 5; k++) id += b[k].toString(16).padStart(2, '0');
     const fr = b.subarray(6); R.down++;
+    if (gone(id)){ R.dropped++; return; }   // muted or blocked: not played and not kept
     try { VHFA.recv(fr, id, b[5] / 255); } catch (e){ console.warn('vhf recv', e); }
+    keepHeard(id, fr);
     const end = (fr[4] & 2) !== 0;
-    if (end){ if (R.rx && R.rx.id === id) R.rx = null; } else { const was = R.rx && R.rx.id; R.rx = {id, at:performance.now()}; if (was !== id){ R.msg = null; render(); } }
+    if (end){ if (R.rx && R.rx.id === id){ R.rx = null; R.last = {id, at:performance.now()}; } } else { const was = R.rx && R.rx.id; R.rx = {id, at:performance.now()}; R.last = {id, at:performance.now()}; if (was !== id){ R.msg = null; R.act = null; render(); } }
     if (end) render();
   }
   // a fresh ticket on the open connection ('T'): when the relay asks, after the birth year, and after «nosend»
@@ -123,6 +135,83 @@ const VHFR = (() => {
     try { const t = await ticket(); const enc = new TextEncoder().encode(t), b = new Uint8Array(1 + enc.length); b[0] = 0x54; b.set(enc, 1); sendBin(b); }
     catch (e){ if (asked && /404|4\d\d$/.test(String(e && e.message))) close(1000, 600000); }
     render();
+  }
+
+  // ---- mute, block and report (V4) ----
+  const mutes = () => typeof S !== 'undefined' && S && Array.isArray(S.vhfMute) ? S.vhfMute : [];
+  const muted = id => mutes().some(m => m.id === id);
+  const gone = id => muted(id) || R.blocks.has(id);
+  const persist = () => { try { if (typeof save === 'function') save(); } catch (e){} };
+  function mute(id, on){
+    if (typeof S === 'undefined' || !S) return;
+    const rest = mutes().filter(m => m.id !== id);
+    S.vhfMute = on ? [{id, n:nameOf(id), at:Date.now()}].concat(rest).slice(0, MUTE_MAX) : rest;
+    if (on && R.rx && R.rx.id === id) R.rx = null;
+    R.act = null; persist(); render();
+  }
+  function blocksFetch(){
+    if (!user()) return;
+    cloudRpc('pub_blocks', {}).then(r => { R.blockList = Array.isArray(r) ? r.filter(x => x && typeof x.who === 'string').slice(0, 200) : []; R.blocks = new Set(R.blockList.map(x => x.who)); render(); }).catch(() => {});
+  }
+  function block(id, on){
+    R.act = null; const n = nameOf(id);
+    cloudRpc('pub_block', {who:id, on_:!!on}).then(r => {
+      if (r !== 'ok'){ say(L('Fikk ikke blokkert. Prøv igjen.', 'Could not block. Try again.'), 4000); return; }
+      if (on){ R.blocks.add(id); if (R.rx && R.rx.id === id) R.rx = null; say(L(n + ' er blokkert: du hører ingenting fra ' + n + ' på VHF-en, og ser ingen meldinger derfra i puben og lagkanalen.', n + ' is blocked: you hear nothing from ' + n + ' on the VHF, and see no messages from there in the pub and the club channel.'), 6000); }
+      else { R.blocks.delete(id); R.blockList = R.blockList.filter(x => x.who !== id); }
+      blocksFetch();
+    }).catch(() => say(L('Fikk ikke blokkert. Prøv igjen.', 'Could not block. Try again.'), 4000));
+    render();
+  }
+  // the frames heard, as they came, per sender: the last five who talked, the last 60 s of sound each, 30 minutes at most
+  function keepHeard(id, fr){
+    const now = Date.now(); let h = R.heard.find(x => x.id === id);
+    if (!h){ h = {id, n:null, at:now, fr:[], ms:0}; R.heard.unshift(h); if (R.heard.length > HEARD_N) R.heard.length = HEARD_N; }
+    else if (R.heard[0] !== h){ R.heard.splice(R.heard.indexOf(h), 1); R.heard.unshift(h); }
+    h.at = now; const n = who(id, true); if (n) h.n = n;
+    const end = (fr[4] & 2) !== 0; h.fr.push({t:now, b:fr.slice(), end}); if (!end) h.ms += FR_MS;
+    while (h.ms > CLIP_MS && h.fr.length){ const f = h.fr.shift(); if (!f.end) h.ms -= FR_MS; }
+  }
+  // the clip as it goes in a report: «VC1», then per frame the ms since the first (u32 LE), the length (u16 LE) and the frame as
+  // VHFA made it (codec, number, flags, over, sound); the admin page (src/admin, «VHF») plays it. Base64 for the database.
+  function clipOf(h){
+    if (!h || !h.fr.length) return null;
+    const t0 = h.fr[0].t; let n = 3; for (const f of h.fr) n += 6 + f.b.length;
+    const out = new Uint8Array(n), dv = new DataView(out.buffer); out.set([0x56, 0x43, 0x31]); let o = 3;
+    for (const f of h.fr){ dv.setUint32(o, Math.min(f.t - t0, 0xffffffff), true); dv.setUint16(o + 4, f.b.length, true); out.set(f.b, o + 6); o += 6 + f.b.length; }
+    let bin = ''; for (let i = 0; i < out.length; i += 0x8000) bin += String.fromCharCode.apply(null, out.subarray(i, i + 0x8000));
+    return {b64:btoa(bin), secs:Math.round(h.ms / 100) / 10, bytes:out.length};
+  }
+  const REP_WHY = [['Plaging', 'Bullying'], ['Stygt språk', 'Foul language'], ['Seksuelt', 'Sexual'], ['Annet', 'Other']];
+  async function report(id, why){
+    if (R.repBusy) return;
+    const h = R.heard.find(x => x.id === id), c = clipOf(h), n = nameOf(id);
+    R.act = null; R.repBusy = true; render();
+    try {
+      const r = await cloudRpc('vhf_report', {who:id, why, clip:c ? c.b64 : null, secs:c ? c.secs : 0, ch:R.ch});
+      if (r && r.ok){
+        if (h){ h.fr = []; h.ms = 0; }   // (sent: not held any more)
+        mute(id, true);
+        // three have reported this player within a day: the relay stops an over going on now (the signed word, 'M')
+        if (r.m && typeof r.m === 'string'){ const enc = new TextEncoder().encode(r.m), b = new Uint8Array(1 + enc.length); b[0] = 0x4d; b.set(enc, 1); sendBin(b); R.words++; }
+        say(L('Takk. Rapporten er sendt, og du hører ikke ' + n + ' lenger. Angres i VHF-panelet.', 'Thank you. The report is sent, and you no longer hear ' + n + '. Undo in the VHF panel.'), 6000);
+      } else say(r && r.why === 'again' ? L('Du har rapportert ' + n + ' den siste timen.', 'You reported ' + n + ' within the last hour.')
+               : r && r.why === 'many' ? L('Du har sendt mange rapporter. Prøv igjen senere.', 'You have sent many reports. Try again later.')
+               : L('Fikk ikke sendt rapporten. Prøv igjen.', 'Could not send the report. Try again.'), 5000);
+    } catch (e){ say(L('Fikk ikke sendt rapporten. Prøv igjen.', 'Could not send the report. Try again.'), 5000); }
+    finally { R.repBusy = false; render(); }
+  }
+  // a tap on the line or in the panel: mute, unmute, block, unblock, report (the reasons), a reason, or back
+  function act(v, id, i){
+    if (!/^[0-9a-f]{10}$/.test(id || '')) return false;
+    if (v === 'mute') mute(id, true);
+    else if (v === 'unmute') mute(id, false);
+    else if (v === 'block') block(id, true);
+    else if (v === 'unblock') block(id, false);
+    else if (v === 'rep') R.act = R.act && R.act.id === id ? null : {id};
+    else if (v === 'why') report(id, Math.max(0, Math.min(3, +i || 0)));
+    else return false;
+    render(); return true;
   }
 
   // ---- the button ----
@@ -170,10 +259,36 @@ const VHFR = (() => {
   const ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="8" width="12" height="14" rx="2"/><path d="M9 8V2"/><path d="M9 12h6M9 15h6"/><circle cx="12" cy="19" r="0.6"/></svg>';
   const MIC = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
   const chName = c => c === LAGCH ? L('Laget', 'Club') : String(c).padStart(2, '0');
-  function who(id){
+  function who(id, quiet){
     const q = typeof PEERS !== 'undefined' ? PEERS.find(e => e.id === id) : null;
     const u = q && q.user ? peerName(q.user) : '', b = q && q.boat ? peerName(q.boat) : '';
-    return u && b ? u + ' · ' + b : u || b || L('En båt', 'A boat');
+    if (u && b) return u + ' · ' + b;
+    if (u || b) return u || b;
+    const h = R.heard.find(x => x.id === id); if (h && h.n) return h.n;
+    const m = mutes().find(x => x.id === id); if (m && m.n) return m.n;
+    const k = R.blockList.find(x => x.who === id); if (k && k.user) return k.user;
+    return quiet ? null : L('En båt', 'A boat');
+  }
+  // the short name in a sentence: the player's name, else the boat's
+  function nameOf(id){ const w = who(id); return w.split(' · ')[0]; }
+  const IC_MUTE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>';
+  const IC_BLOCK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg>';
+  const IC_FLAG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
+  // the three on the line, or the four reasons after «report»
+  function acts(id, line){
+    const n = esc(nameOf(id)), g = R.why === 'guest';
+    if (R.act && R.act.id === id) return (line ? '' : '<p class="vhf-whyq">' + L('Rapporter ' + n + ' for:', 'Report ' + n + ' for:') + '</p>') + '<div class="vhf-why" role="group" aria-label="' + L('Rapporter ' + n + ': hvorfor?', 'Report ' + n + ': why?') + '">' +
+      REP_WHY.map((w, i) => '<button type="button" class="vhf-a why" data-v="why" data-id="' + id + '" data-i="' + i + '"' + (R.repBusy ? ' disabled' : '') + '>' + esc(L(w[0], w[1])) + '</button>').join('') +
+      '<button type="button" class="vhf-a x" data-v="rep" data-id="' + id + '" aria-label="' + L('Avbryt', 'Cancel') + '">✕</button></div>';
+    const m = muted(id), b = R.blocks.has(id);
+    if (line) return '<span class="vhf-acts"><button type="button" class="vhf-a ic" data-v="mute" data-id="' + id + '" aria-label="' + L('Demp ' + n, 'Mute ' + n) + '" title="' + L('Demp', 'Mute') + '">' + IC_MUTE + '</button>' +
+      (g ? '' : '<button type="button" class="vhf-a ic" data-v="block" data-id="' + id + '" aria-label="' + L('Blokker ' + n, 'Block ' + n) + '" title="' + L('Blokker', 'Block') + '">' + IC_BLOCK + '</button>') +
+      '<button type="button" class="vhf-a ic" data-v="rep" data-id="' + id + '" aria-label="' + L('Rapporter ' + n, 'Report ' + n) + '" title="' + L('Rapporter', 'Report') + '">' + IC_FLAG + '</button></span>';
+    return '<div class="vhf-acts">' + (m ? '<button type="button" class="vhf-a on" data-v="unmute" data-id="' + id + '">' + L('Dempet · opphev', 'Muted · undo') + '</button>'
+                                         : '<button type="button" class="vhf-a" data-v="mute" data-id="' + id + '">' + IC_MUTE + L('Demp', 'Mute') + '</button>') +
+      (g ? '' : b ? '<button type="button" class="vhf-a on" data-v="unblock" data-id="' + id + '">' + L('Blokkert · opphev', 'Blocked · undo') + '</button>'
+                  : '<button type="button" class="vhf-a" data-v="block" data-id="' + id + '">' + IC_BLOCK + L('Blokker', 'Block') + '</button>') +
+      '<button type="button" class="vhf-a" data-v="rep" data-id="' + id + '">' + IC_FLAG + L('Rapporter', 'Report') + '</button></div>';
   }
   function build(){
     if (dock) return;
@@ -189,10 +304,12 @@ const VHFR = (() => {
     const up = e => { e.preventDefault(); release(); };
     ptt.addEventListener('pointerdown', down); ptt.addEventListener('pointerup', up); ptt.addEventListener('pointercancel', up); ptt.addEventListener('lostpointercapture', up);
     ptt.addEventListener('contextmenu', e => e.preventDefault());
+    dock.querySelector('#vhfLine').addEventListener('click', e => { const t = e.target.closest('[data-v]'); if (t && t.dataset.id) act(t.dataset.v, t.dataset.id, t.dataset.i); });
     pnl.addEventListener('click', e => {
       const t = e.target.closest('[data-v]'); if (!t) return; const v = t.dataset.v;
+      if (t.dataset.id && act(v, t.dataset.id, t.dataset.i)) return;
       if (v === 'x') panel(false);
-      else if (v === 'on'){ R.on = !R.on; keep(); if (!R.on) close(1000, 0); else { R.offUntil = 0; R.noFn = false; R.next = 0; tick(); } }
+      else if (v === 'on'){ R.on = !R.on; keep(); if (!R.on){ close(1000, 0); R.heard = []; R.last = null; R.act = null; } else { R.offUntil = 0; R.noFn = false; R.next = 0; tick(); } }
       else if (v === 'ch'){ const c = +t.dataset.c; if (c === LAGCH && !R.lag) return; txStop(); R.ch = c; keep(); chan(); }
       else if (v === 'year'){ const inp = pnl.querySelector('#vhfYear'), y = parseInt(inp && inp.value, 10); if (!(y >= 1900 && y <= nowY())){ R.yearErr = L('Skriv året med fire sifre, for eksempel 1990.', 'Write the year with four digits, for example 1990.'); render(); return; } yearSend(y); }
       else if (v === 'reyear'){ R.ung = null; keep(); }   // (an answer under 13 written wrong: the question again)
@@ -216,9 +333,14 @@ const VHFR = (() => {
     btn.setAttribute('aria-label', on ? 'VHF ' + L('kanal', 'channel') + ' ' + chName(R.ch) : 'VHF');
     const pOn = on && hasVhf() && !!user();
     ptt.hidden = !pOn; ptt.classList.toggle('tx', R.tx); ptt.classList.toggle('dim', !live || !R.send);
-    // (the line is hidden while the panel is open: the panel says it itself)
-    const txt = msg || (R.tx ? L('Sender på ', 'Sending on ') + chName(R.ch) : R.rx ? who(R.rx.id) : null);
-    line.hidden = !pOn || !txt || R.open; if (txt) line.textContent = txt; line.classList.toggle('rx', !msg && !R.tx && !!R.rx); line.classList.toggle('tx', !msg && R.tx);
+    // (the line is hidden while the panel is open: the panel says it itself). The one who talks, and eight seconds after, with mute,
+    // block and report beside the name (V4); a message or «Sending» in its place
+    const cur = !msg && !R.tx ? (R.rx ? R.rx.id : R.last && now - R.last.at < LAST_MS && !gone(R.last.id) ? R.last.id : null) : null;
+    const txt = msg || (R.tx ? L('Sender på ', 'Sending on ') + chName(R.ch) : null);
+    line.hidden = !pOn || !(txt || cur) || R.open;
+    const lh = txt ? '<span class="vhf-who">' + esc(txt) + '</span>' : cur ? '<span class="vhf-who">' + (R.act && R.act.id === cur ? esc(L('Rapporter ' + nameOf(cur) + ' for:', 'Report ' + nameOf(cur) + ' for:')) : esc(who(cur))) + '</span>' + acts(cur, true) : '';
+    if (lh !== line.__h){ line.innerHTML = lh; line.__h = lh; }
+    line.classList.toggle('rx', !!cur && !!R.rx); line.classList.toggle('was', !!cur && !R.rx); line.classList.toggle('tx', !msg && R.tx); line.classList.toggle('acts', !!cur); line.classList.toggle('why', !!(cur && R.act && R.act.id === cur));
     if (!R.open){ pnl.hidden = true; return; }
     pnl.hidden = false;
     // (the line over the PTT is hidden while the panel is open: the relay's answers and the hints stand at the top of the panel)
@@ -240,6 +362,16 @@ const VHFR = (() => {
         } else if (live && !R.send && whyText()) h.push('<p class="vhf-p">' + esc(whyText()) + '</p>' + (R.why === 'age' && ungMine() ? '<button type="button" class="vhf-link" data-v="reyear">' + L('Skrev du feil år?', 'Wrong year?') + '</button>' : ''));
         if (R.micNo) h.push('<p class="vhf-err">' + L('Mikrofonen er ikke tillatt. Slå den på for denne siden i nettleserens innstillinger.', 'The microphone is not allowed. Turn it on for this page in the browser’s settings.') + '</p>');
         h.push('<p class="vhf-note">' + L('Hold PTT-knappen mens du snakker. Kanal 16, 06, 72 og 77 når båter innen 20–30 nautiske mil; lagets kanal når laget langs hele kysten.', 'Hold the PTT button while you talk. Channels 16, 06, 72 and 77 reach boats within 20–30 nautical miles; the club’s channel reaches the club along the whole coast.') + '</p>');
+        // «Hørt nylig»: the last five who talked, with mute, block and report; then the ones muted or blocked who are not among them
+        if (R.heard.length){
+          const ago = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? L('nå', 'now') : m + ' min'; };
+          h.push('<h4 class="vhf-h4">' + L('Hørt nylig', 'Heard lately') + '</h4><ul class="vhf-heard">' + R.heard.map(x =>
+            '<li><div class="vhf-hn"><b>' + esc(who(x.id)) + '</b><span>' + ago(x.at) + '</span></div>' + acts(x.id, false) + '</li>').join('') + '</ul>');
+        }
+        const ids = new Set(R.heard.map(x => x.id)), off = mutes().filter(m => !ids.has(m.id)).map(m => [m.id, m.n, 'unmute', L('Dempet · opphev', 'Muted · undo')])
+          .concat(R.blockList.filter(b => !ids.has(b.who)).map(b => [b.who, b.user, 'unblock', L('Blokkert · opphev', 'Blocked · undo')]));
+        if (off.length) h.push('<details class="vhf-off"><summary>' + L('Dempet og blokkert', 'Muted and blocked') + ' (' + off.length + ')</summary><ul class="vhf-heard">' + off.slice(0, 40).map(o =>
+          '<li><div class="vhf-hn"><b>' + esc(o[1] || L('En båt', 'A boat')) + '</b></div><div class="vhf-acts"><button type="button" class="vhf-a on" data-v="' + o[2] + '" data-id="' + o[0] + '">' + o[3] + '</button></div></li>').join('') + '</ul></details>');
       } else h.push('<p class="vhf-note">' + L('Snakk med andre båter på VHF-en. Slå på, og hold PTT-knappen mens du snakker.', 'Talk with other boats on the VHF. Turn it on, and hold the PTT button while you talk.') + '</p>');
     }
     const html = h.join('');
@@ -251,6 +383,7 @@ const VHFR = (() => {
   // ---- once a second: open or close, the position, the channel ----
   function tick(){
     if (!vhfOn()) return;
+    if (R.heard.length){ const t = Date.now() - HEARD_MS; if (R.heard.some(x => x.at < t)) R.heard = R.heard.filter(x => x.at >= t); }
     if (!want()){ if (R.ws || R.st !== 'off') close(1000, 1000); else if (R.tx) txStop(); }
     else if (!R.ws && R.st === 'off' && Date.now() >= R.next) open();
     else if (R.st === 'open'){ pos(); chan(); if (R.tx && !VHFA.state.tx && performance.now() - R.txAt > 1500 && VHFA.state.mic){ R.tx = false; say(L('30 sekunder er det lengste. Slipp og trykk igjen.', '30 seconds is the longest. Let go and press again.'), 4000); } }
@@ -265,5 +398,7 @@ const VHFR = (() => {
 
   // the dashboard's VHF in 3D (view3d/13-instruments.js paintVhf): the channel and TX/RX while the talk is on
   function dash(){ if (!vhfOn() || !R.on) return null; return {ch:R.ch === LAGCH ? 'L' : String(R.ch).padStart(2, '0'), tx:R.tx || (typeof VHFA !== 'undefined' && VHFA.state.tx), rx:!!(R.rx && performance.now() - R.rx.at < 1500), live:R.st === 'open'}; }
-  return {dash, panel, press, release, tick, render, get state(){ return {on:R.on, ch:R.ch, st:R.st, send:R.send, why:R.why, lag:R.lag, tx:R.tx, rx:R.rx ? R.rx.id : null, msg:R.msg && performance.now() < R.msgUntil ? R.msg : null, up:R.up, down:R.down, said:R.said.slice(), open:R.open, ung:ungMine(), noFn:R.noFn}; }};
+  return {dash, panel, press, release, tick, render, act, get state(){ return {on:R.on, ch:R.ch, st:R.st, send:R.send, why:R.why, lag:R.lag, tx:R.tx, rx:R.rx ? R.rx.id : null, msg:R.msg && performance.now() < R.msgUntil ? R.msg : null, up:R.up, down:R.down, said:R.said.slice(), open:R.open, ung:ungMine(), noFn:R.noFn,
+    heard:R.heard.map(x => ({id:x.id, n:x.n, frames:x.fr.length, ms:x.ms})), muted:mutes().map(m => m.id), blocks:[...R.blocks], dropped:R.dropped, words:R.words, act:R.act ? R.act.id : null}; },
+    clip:id => clipOf(R.heard.find(x => x.id === id))};
 })();

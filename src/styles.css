@@ -2428,6 +2428,28 @@ body.v3d.helm .vhf-panel{bottom:calc(env(safe-area-inset-bottom,0px) + 420px);ma
 #app:has(> #phone:not([hidden])) #vhfDock,#app:has(> #phone:not([hidden])) .vhf-panel,body.kino-clean #vhfDock,body.kino-clean .vhf-panel{visibility:hidden}
 .vhf-msg{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#15252f;color:#fff;font-weight:600}
 .vhf-link{min-height:48px;padding:0 4px;border:0;background:transparent;color:#1f6f8c;font:700 15px var(--sans);text-decoration:underline;cursor:pointer}
+/* steg 210 (VHF4): mute, block and report. On the line over the PTT: the name and three buttons of 48 px while one talks and eight
+   seconds after (the four reasons after «report»); in the panel «Hørt nylig» with the same three as words */
+#vhfDock .vhf-line.acts{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px}
+#vhfDock .vhf-line.was{background:rgba(6,16,24,.82)}
+#vhfDock .vhf-line.why{flex-wrap:wrap;width:min(320px,calc(100vw - 32px));padding:8px}
+#vhfDock .vhf-line .vhf-who{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vhfDock .vhf-line.why .vhf-who{flex-basis:100%;padding:0 4px 4px}
+.vhf-acts{display:flex;flex-wrap:wrap;gap:6px}
+#vhfDock .vhf-acts{flex:0 0 auto;gap:2px}
+.vhf-why{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.vhf-a{min-width:48px;min-height:48px;box-sizing:border-box;padding:0 10px;border-radius:12px;border:2px solid var(--m-line,#c9d3d9);background:transparent;color:inherit;font:700 15px var(--sans);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;flex:1 1 auto}
+.vhf-a.on{background:#e6ecef;border-color:#8a959d}
+.vhf-a:disabled{opacity:.5}
+#vhfDock .vhf-a{border-color:rgba(255,255,255,.35);color:#fff}
+#vhfDock .vhf-a.ic{width:48px;height:48px;padding:0;flex:0 0 48px;border:0;background:rgba(255,255,255,.12)}
+#vhfDock .vhf-why .vhf-a{flex:1 1 calc(50% - 30px);background:rgba(255,255,255,.1)}
+#vhfDock .vhf-why .vhf-a.x,.vhf-why .vhf-a.x{flex:0 0 48px;padding:0}
+.vhf-h4{margin:14px 0 6px;font:800 15px var(--sans)}.vhf-whyq{margin:0 0 6px;font-weight:700}
+.vhf-heard{list-style:none;margin:0;padding:0}
+.vhf-heard li{padding:8px 0;border-top:1px solid var(--m-line,#c9d3d9)}
+.vhf-hn{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.vhf-hn b{flex:1;min-width:0;overflow-wrap:anywhere}.vhf-hn span{font-size:13px;opacity:.7}
+.vhf-off{margin-top:10px}.vhf-off summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
 /* a low screen (a phone on its side, under 560 px high): the PTT stays low, beside the throttle at the helm rather than over it, and the
    panel hangs from the top over the right side, as high as the screen lets it (the kontroll of steg 209: over the throttle it left the screen) */
 @media (max-height:560px){

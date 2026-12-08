@@ -221,8 +221,8 @@ const HB = [
 // VHF talk (steg 209, ui/10y-vhf.js): only where the radio is (vhfOn: #vhf till the talk is out for everyone), so the app lists no tip of
 // a button that is not there; it drips once the boat she follows has a VHF and she has landed once
 if (vhfOn()) HB.push({id:'vhftale', ch:6, t:['VHF-tale', 'VHF talk'], when:() => hbLand() >= 1 && !!(S.equip && S.equip.vhf), show:() => ({el:vis('#vhfBtn')}),
-  no:'VHF-tale: snakk med andre båter. Trykk på VHF-knappen over telefonen, slå på talen og velg kanal: 16, 06, 72 og 77 når båter innen 20–30 nautiske mil, lagets kanal når fiskarlaget langs hele kysten. Hold PTT mens du snakker, høyst 30 sekunder om gangen. Uten VHF på båten kjøpes den i utstyrsbutikken.',
-  en:'VHF talk: talk with other boats. Tap the VHF button above the phone, turn the talk on and pick a channel: 16, 06, 72 and 77 reach boats within 20–30 nautical miles, the club’s channel reaches the fishing club along the whole coast. Hold PTT while you talk, 30 seconds at the most. A boat without a VHF gets one at the tackle shop.'});
+  no:'VHF-tale: snakk med andre båter. Trykk på VHF-knappen over telefonen, slå på talen og velg kanal: 16, 06, 72 og 77 når båter innen 20–30 nautiske mil, lagets kanal når fiskarlaget langs hele kysten. Hold PTT mens du snakker, høyst 30 sekunder om gangen. Ved navnet til den som snakker kan du dempe, blokkere eller rapportere med ett eller to trykk; det samme under «Hørt nylig» i panelet. Uten VHF på båten kjøpes den i utstyrsbutikken.',
+  en:'VHF talk: talk with other boats. Tap the VHF button above the phone, turn the talk on and pick a channel: 16, 06, 72 and 77 reach boats within 20–30 nautical miles, the club’s channel reaches the fishing club along the whole coast. Hold PTT while you talk, 30 seconds at the most. By the name of the one talking you can mute, block or report with one or two taps; the same under «Heard lately» in the panel. A boat without a VHF gets one at the tackle shop.'});
 const hbById = id => HB.find(t => t.id === id);
 // the drip to show now: the one under way, else the first whose moment has come
 function hbPick(){
