@@ -148,15 +148,17 @@ function ferjeName(s, vi){
 }
 // a crossing's ferries at hour H: [{id, name, type:'ferry', p, hd, v, L, B, T}], as the timetable has them (wx false) or with the
 // departures the weather stopped left out (the default). None outside the crossing's months or when it has no week for the season.
-function ferjeStates(s, H, wx = true, C = ferjeClock(H), only){
+// at: the quays' rows (ferjeRow), shared by every crossing and the coastal route that ferjeNear asks,
+// so the ships of different crossings at one quay lie one behind the other too, not in each other (tilbakemelding #677)
+function ferjeStates(s, H, wx = true, C = ferjeClock(H), only, at = new Map()){
   if (s.m && (C.mon < s.m[0] || C.mon > s.m[1])) return [];
   const sk = C.sum && s.s ? 's' : 'w', W = s[sk]; if (!W) return [];
   let V = s.ch[sk]; if (!V){ V = s.ch[sk] = ferjeChain(s, W); for (let vi = 0; vi < V.length; vi++) ferjeName(s, vi); }   // (named in order, so a name never depends on who was asked for first)
-  const out = [], at = new Map();
+  const out = [];
   for (let vi = 0; vi < V.length; vi++){
     const a = ferjeAt(s, V[vi], C.w, wx && !s.lg ? ferjeSailed(s, V[vi], C.H0) : null);
     // two ferries at the same quay lie one behind the other along the leg, a length and 15 m apart (the first by her number at the quay)
-    if (a.R && !s.lg){ const k = at.get(a.q) || 0; at.set(a.q, k + 1); if (k){ const d = Math.min(a.o + k * (s.L + 15) / 1000, a.R.len * 0.45), q = atRoute(a.R, a.end ? a.R.len - d : d); a.p = q.p; } }
+    if (a.R && !s.lg) ferjeRow(a, s.L, s.B, at);
     const id = s.id || 'j' + s.i + '.' + vi; if (only && only !== id) continue;
     const n = {id, name:ferjeName(s, vi), type:'ferry', p:s.lg ? berthShift(a.p, 'ferje', true) : a.p, hd:a.hd, v:a.v, L:s.L, B:s.B, T:s.T}; if (s.cs){ n.cs = s.cs; n.own = s.own; }   // (her made-up call sign and owner, for the AIS card)
     if (a.dock && !s.lg) n.dock = a.dock;
@@ -168,29 +170,59 @@ function ferjeStates(s, H, wx = true, C = ferjeClock(H), only){
 // the coastal route's ships at hour H: [{id:'kyst<i>', name, type:'coastal', p, hd, v, L, B, T, cs, own}]. The departure from Bergen of
 // day d (the clock's own days, at the timetable's time) is sailed by ship d mod n; a ship is on the journey she began last, or lies at
 // Bergen till her next. She sails in all weather (the route's ships do; a call left out in a storm is not in the game).
-function kystStates(H, only){
+function kystStates(H, only, at = new Map()){
   const K = ferjeInit().k, out = []; if (!K) return out;
-  const t = gDate(H).getTime() / 60000, d0 = Math.floor((t - K.dep) / 1440), at = new Map();
+  const t = gDate(H).getTime() / 60000, d0 = Math.floor((t - K.dep) / 1440);
   for (const sh of K.ships){
     const id = 'kyst' + sh.i; if (only && only !== id) continue;
     const d = d0 - (((d0 - sh.i) % K.n) + K.n) % K.n, a = ferjeAt(sh, K.v, t - (d * 1440 + K.dep), null);
-    if (a.R){ const k = at.get(a.q) || 0; at.set(a.q, k + 1); if (k){ const dd = Math.min(a.o + k * (sh.L + 15) / 1000, a.R.len * 0.45), q = atRoute(a.R, a.end ? a.R.len - dd : dd); a.p = q.p; } }   // (two at one quay: one behind the other, as the ferries)
+    if (a.R) ferjeRow(a, sh.L, sh.B, at);   // (two at one quay: one behind the other, as the ferries)
     const n = {id, name:sh.name, type:'coastal', p:a.p, hd:a.hd, v:a.v, L:sh.L, B:sh.B, T:sh.T, cs:sh.cs, own:KYST_OWN}; if (a.dock) n.dock = a.dock;
     out.push(n);
   }
   return out;
 }
+// the quays' rows: quays within 150 m of each other are one (the coastal route's «Tromsø» lies 100 m from the express boats' Prostneset)
+function ferjeQk(){
+  const F = FERJE; if (!F.qk){ F.qk = F.q.map((q, i) => i); for (let i = 0; i < F.q.length; i++) for (let j = 0; j < i; j++) if (dist(F.q[i].p, F.q[j].p) < 0.15){ F.qk[i] = F.qk[j]; break; } }
+  return F.qk;
+}
+// whether two hulls ({p, hd, L, B}, km and m) come within 7 m end to end or a metre side to side (separating axes)
+function ferjeHit(a, b){
+  const dx = b.p.x - a.p.x, dy = b.p.y - a.p.y, U = [[Math.sin(a.hd), -Math.cos(a.hd)], [Math.cos(a.hd), Math.sin(a.hd)], [Math.sin(b.hd), -Math.cos(b.hd)], [Math.cos(b.hd), Math.sin(b.hd)]];
+  const h = [(a.L + 14) / 2000, (a.B + 2) / 2000, (b.L + 14) / 2000, (b.B + 2) / 2000];
+  for (const [ux, uy] of U){ let r = 0; for (let k = 0; k < 4; k++) r += h[k] * Math.abs(U[k][0] * ux + U[k][1] * uy); if (Math.abs(dx * ux + dy * uy) >= r) return false; }
+  return true;
+}
+// a ship of L x B m lying at quay a.q (ferjeAt's lie), placed in the row at (quay row -> the hulls lying there already, from every
+// crossing and the coastal route ferjeNear asks): where she lies alone, else a length and 15 m out along her own leg at a time till
+// she is clear of them, and no more than 0.45 of the leg out (tilbakemelding #677: before, only those of her own crossing were kept apart)
+function ferjeRow(a, L, B, at){
+  const k = ferjeQk()[a.q], row = at.get(k) || at.set(k, []).get(k), max = a.R.len * 0.45;
+  let h = {p:a.p, hd:a.hd, L, B};
+  for (let i = 1; row.some(o => ferjeHit(o, h)); i++){ const d = Math.min(a.o + i * (L + 15) / 1000, max); h = {p:atRoute(a.R, a.end ? a.R.len - d : d).p, hd:a.hd, L, B}; if (d >= max) break; }
+  a.p = h.p; row.push(h);
+}
+// one crossing asked for alone: the rows at her quays as the whole list has them, from the coastal route and the crossings before her
+// that call at one of them (worked out once per crossing)
+function ferjeRowBefore(s, H, C, at){
+  if (!s.prev){ const qk = ferjeQk(), qs = new Set(s.pats.flatMap(P => P.q.map(q => qk[q]))), sh = q => qs.has(qk[q]);
+    s.prev = FERJE.s.slice(0, s.i).filter(o => !o.lg && o.pats.some(P => P.q.some(sh))); s.kq = !!FERJE.k && FERJE.k.P.q.some(sh); }
+  if (s.kq) kystStates(H, null, at);
+  for (const o of s.prev) ferjeStates(o, H, true, C, null, at);
+}
 // the ferries and the coastal route's ships within AIS range of the boat you follow (Senja's own ferry wherever she is, as before:
 // aisShown hides her beyond the range), or the one asked for
 function ferjeNear(H, only){
   const out = []; if (only && only !== 'ferje' && only[0] !== 'j' && only.indexOf('kyst') !== 0) return out;
-  const F = ferjeInit(), pos = S && S.boat && S.boat.pos, C = ferjeClock(H), R = AIS_KM;
+  const F = ferjeInit(), pos = S && S.boat && S.boat.pos, C = ferjeClock(H), R = AIS_KM, at = new Map();
   if (F.k && (only ? only.indexOf('kyst') === 0 : pos && pos.x >= F.k.box[0] - R && pos.x <= F.k.box[2] + R && pos.y >= F.k.box[1] - R && pos.y <= F.k.box[3] + R))
-    for (const n of kystStates(H, only)) if (only || dist(n.p, pos) <= R) out.push(n);
+    for (const n of kystStates(H, only, at)) if (only || dist(n.p, pos) <= R) out.push(n);
   if (only && only.indexOf('kyst') === 0) return out;
   for (const s of F.s){
     if (only ? (s.id ? only !== s.id : only.indexOf('j' + s.i + '.') !== 0) : !s.lg && (!pos || pos.x < s.box[0] - R || pos.x > s.box[2] + R || pos.y < s.box[1] - R || pos.y > s.box[3] + R)) continue;
-    for (const n of ferjeStates(s, H, true, C, only)) if (only || s.lg || dist(n.p, pos) <= R) out.push(n);
+    if (only && !s.lg) ferjeRowBefore(s, H, C, at);
+    for (const n of ferjeStates(s, H, true, C, only, at)) if (only || s.lg || dist(n.p, pos) <= R) out.push(n);
   }
   return out;
 }
