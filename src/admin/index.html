@@ -1120,9 +1120,45 @@ VIEW.korr = () => {
         '<p><label>Melding til spilleren (tomt = spillets egen) <input id="krRNote" style="min-width:30em"></label></p>' +
         '<p><label>Skriv kontoens offentlige ID fra fanen Juks for å bekrefte <input id="krRWho" autocomplete="off" style="min-width:12em"></label></p><button id="krRAdd" class="p">Sett tilbake</button>',
         'For en konto med merket «Regnskapet» eller «Kronene» som ikke har noen bevart lagring fra før juksen. Les av båten, kassa og lånet rett før første brudd i regnskapet. Alle båtene går ut av rederiet (hjemlene tilbake til registeret, redskapet og mannskapet med dem), én båt av typen ligger som levert i hjemhavna, sparekontoen og skattekontoen tømmes, og spilleren får beskjed. Fjern merkene på kontoen i fanen Juks etterpå.')) +
+    krSaves(open) +
     ((KR.fixes || []).length ? card('Korrigeringer på kontoen', '<table><tr><th>Lagt inn</th><th>Hva</th><th>Status</th></tr>' + KR.fixes.map(x => '<tr><td>' + when(x.at) + '</td><td>' + esc(x.kind) + ' ' + esc(JSON.stringify(x.data)) + '</td><td>' + (x.revoked ? 'trukket ' + when(x.revoked) : x.done ? 'ferdig ' + when(x.done) + (x.result && x.result.ok ? ': ' + nkr(x.result.kr) + ' tilbake, ' + nkr(x.result.off) + ' til lånene, kassa ' + nkr(x.result.cash) : x.result ? ': ' + esc(KR_WHY[x.result.why] || '') : '') : 'åpen') + '</td></tr>').join('') + '</table>') : '');
 };
+// steg 197 (supabase/migrations/20261206120000_lagring_side.sql): the account's kept saves (the history, the version the player did not
+// choose, a device's game the account replaced) and one put back for the player. The game loads it at once (a row 'tilbake', why
+// 'admin'), and the save it replaces is kept first as 'conflict', so a restore can be undone the same way. The same account check as above
+const KR_KIND = {auto:'historikk', conflict:'ikke valgt / erstattet', local:'enhetens spill'};
+function krSaves(open){
+  const S2 = KR.saves, when = v => v ? esc(new Date(v).toLocaleString('nb-NO')) : '–', sum = m => { m = m || {}; return 'dag ' + esc(m.day != null ? m.day : '–') + ', ' + (m.cash != null ? nf(+m.cash, 0) + ' kr' : '–') + ', ' + esc(m.type || '–') + (m.boat ? ' «' + esc(m.boat) + '»' : ''); };
+  const help = 'Det spilleren ser under Innstillinger › Tidligere lagringer, og mer: de ti siste vanlige lagringene, og i 30 dager utgaven spilleren ikke valgte og spillet en enhet hadde da kontoens spill ble lastet. «Sett tilbake» gjør lagringen til kontoens; spillet laster den med en gang (innen ti minutter når det er åpent, ellers ved neste start) og sier at support har gjort det. «Fra enheten, ikke sjekket»: spillet kom fra enheten slik den sendte det, serveren har ikke sjekket kronene i det, og de sjekkes heller ikke når det settes tilbake.';
+  if (!S2) return card('Lagringer', '<button id="krSList">Vis lagringene</button>', help);
+  if (S2.busy) return card('Lagringer', '<p class="note">Henter …</p>', help);
+  if (S2.err) return card('Lagringer', '<p class="warn">' + esc(S2.err) + '</p>', 'Er migreringen supabase/migrations/20261206120000_lagring_side.sql kjørt?');
+  const cur = S2.cur || {}, list = S2.list || [];
+  return card('Lagringer', '<p>Kontoens lagring nå: ' + sum(cur.summary) + ', lagret ' + when(cur.saved_at) + (cur.device_name ? ' fra ' + esc(cur.device_name) : '') + '.</p>' +
+    (list.length ? '<table><tr><th>Kom inn</th><th>Hva</th><th>Enhet</th><th>Spillet</th><th>Lagret i spillet</th><th></th></tr>' + list.map(x => '<tr><td>' + when(x.at) + '</td><td>' + esc(KR_KIND[x.kind] || x.kind) + (x.src === 'side' ? ' <span class="warn">fra enheten, ikke sjekket</span>' : '') + '</td><td>' + esc(x.device_name || '–') + '</td><td>' + sum(x.summary) + '</td><td>' + when(x.saved_at) + '</td><td>' +
+      (open ? '' : '<button class="krsave" data-krsave="' + esc(x.src + ':' + x.id) + '" disabled>Sett tilbake</button>') + '</td></tr>').join('') + '</table>' : '<p class="note">Ingen bevarte lagringer.</p>') +
+    (open ? '<p class="note">Kontoen har en åpen korrigering. Den må være ferdig eller trukket før en lagring kan settes tilbake.</p>' : list.length ?
+      '<div class="card" style="border:2px solid #c9861a"><p><b>Riktig konto?</b> WorkOS-ID-en er <code>' + esc(KR.id) + '</code>. Slå den opp i WorkOS (Users), og skriv e-posten som står der. Den må være den samme som spilleren skrev fra.</p>' +
+      '<p><label>E-posten i WorkOS for ' + esc(KR.id) + ' <input id="krSMail" type="email" autocomplete="off" style="min-width:22em"></label> <label>Spilleren skrev fra <input id="krSFromMail" type="email" autocomplete="off" style="min-width:22em"></label></p>' +
+      '<p><label><input type="checkbox" id="krSSeen"> Jeg har sett i WorkOS at ID-en over hører til denne e-posten</label></p><p><label>Notat (bare her) <input id="krSNote" style="min-width:30em"></label></p><span id="krSGate" class="note">Fyll inn begge e-postene og kryss av først.</span></div>' : ''), help);
+}
+async function krSavesLoad(){ KR.saves = {busy:true}; render();
+  try { KR.saves = DEMO ? {cur:{saved_at:'2026-12-06T10:12:00Z', summary:{day:12, cash:4100, type:'sjark', boat:'Ny start'}, device_name:'iPhone'}, list:[
+      {src:'side', id:4, kind:'local', at:'2026-12-06T10:11:00Z', saved_at:'2026-12-06T10:05:00Z', device_name:'iPhone', summary:{day:3, cash:900, type:'sjark'}},
+      {src:'hist', id:31, kind:'conflict', at:'2026-12-05T21:00:00Z', saved_at:'2026-12-05T20:58:00Z', device_name:'PC', summary:{day:311, cash:412300, type:'kyst21', boat:'H H'}},
+      {src:'hist', id:30, kind:'auto', at:'2026-12-05T20:30:00Z', saved_at:'2026-12-05T20:29:00Z', device_name:null, summary:{day:310, cash:409800, type:'kyst21', boat:'H H'}}]}
+    : await rpc('admin_save_list', {who:KR.id}) || {cur:null, list:[]}; }
+  catch (e){ KR.saves = {err:e.message}; } render(); }
 function krWire(){
+  if ($('#krSList')) $('#krSList').onclick = krSavesLoad;
+  { const sgate = () => { const a = ($('#krSMail') && $('#krSMail').value || '').trim().toLowerCase(), b = ($('#krSFromMail') && $('#krSFromMail').value || '').trim().toLowerCase(),
+        ok = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a) && a === b && !!$('#krSSeen') && $('#krSSeen').checked, g = $('#krSGate');
+      document.querySelectorAll('.krsave').forEach(x => x.disabled = !ok);
+      if (g) g.textContent = ok ? '' : !a || !b ? 'Fyll inn begge e-postene og kryss av først.' : a !== b ? 'E-postene er ikke like: dette er ikke kontoen spilleren skrev fra.' : 'Kryss av at du har sett det i WorkOS.'; return ok; };
+    ['#krSMail', '#krSFromMail'].forEach(q => { if ($(q)) $(q).oninput = sgate; }); if ($('#krSSeen')) $('#krSSeen').onchange = sgate;
+    document.querySelectorAll('.krsave').forEach(b => b.onclick = async () => { if (!sgate()) return; const [src, id] = b.dataset.krsave.split(':');
+      if (!confirm('Konto ' + KR.id + ' (' + $('#krSMail').value.trim() + ').\nSette kontoens lagring tilbake til denne? Lagringen kontoen har nå, tas vare på som «ikke valgt / erstattet» i 30 dager.')) return;
+      b.disabled = true; try { if (!DEMO) await rpc('admin_save_restore', {who:KR.id, src, sid:+id, note:$('#krSNote').value}); KR.saves = null; krLoad(KR.id); } catch (e){ b.disabled = false; alert(e.message); } }); }
   const go = () => { const w = ($('#krWho').value || '').trim(); if (w) krLoad(w); };
   if ($('#krFind')) $('#krFind').onclick = go; if ($('#krWho')) $('#krWho').onkeydown = e => { if (e.key === 'Enter') go(); };
   // the account check (28.11.2026, Jonas: «Du må ikke gjøre sånne feil, det er sykt viktig»: a correction was put on the wrong account,

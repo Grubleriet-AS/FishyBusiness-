@@ -102,10 +102,14 @@ async def main():
         r4 = await pg.evaluate("() => ({ins:__AK.signIns, cash:JSON.parse(localStorage.getItem(KEY)).cash})")
         check(r4['ins'] == 1 and r4['cash'] == 303000, '4. «Logg inn» saves the game on the device, then goes to WorkOS', r4)
         # 5. back signed in: the game played here since goes on, and reaches the account
-        await pg.reload(); await pg.wait_for_function(READY, timeout=240000)   # (the stand-in starts signed in again, as back from WorkOS)
+        n5 = len(DB['calls']); await pg.reload(); await pg.wait_for_function(READY, timeout=240000)   # (the stand-in starts signed in again, as back from WorkOS)
         r5 = await pg.evaluate("(async () => { for (let i = 0; i < 200 && CLOUD.saving; i++) await new Promise(r => setTimeout(r, 50)); const c = S.cash; save(); CLOUD.headT = 0; await cloudSaveSoon(false, true); return {cash:c, lost:!!CLOUD.lost, text:cloudStatusText()}; })()")
         check(r5['cash'] == 303000 and not r5['lost'] and (DB['row']['summary'] or {}).get('cash') == 303000, '5. back signed in: the game played on the device goes on and reaches the account', {'r5': r5, 'row': DB['row']['summary']})
         # 6. without AuthKit's word: the first call that asks for a token finds it
+        # (the sponsors' list, sent without a token by design 1.5 s after the script has run, ui/10r-sponsor.js: waited for, so it is not counted)
+        for _ in range(100):
+            if any(c[0] == 'sp_now' for c in DB['calls'][n5:]): break
+            await pg.wait_for_timeout(100)
         n6 = len(DB['calls'])
         await pg.evaluate("() => { __AK.lost = true; }")
         r6 = await pg.evaluate(PLAYED, 404000); await pg.wait_for_timeout(300); g6 = await pg.evaluate(GATE)
@@ -130,7 +134,8 @@ async def main():
             async with pg.expect_navigation(timeout=120000): await pg.click('#cgCloud')   # (the account's game is loaded with the page anew)
         await pg.wait_for_function(READY, timeout=240000)
         a7 = await pg.evaluate("({cash:S.cash, lostMark:Object.keys(localStorage).filter(k => k.startsWith('dsb_lost_'))})")
-        check(g7['here'] and 'To spill på kontoen din' in g7['text'] and a7['cash'] == 999000 and not a7['lostMark'] and DB['row']['rev'] == rev7,
+        check(g7['here'] and 'Hvilket spill vil du fortsette med?' in g7['text']   # (steg 197: the guided choice, cloudPick)
+               and a7['cash'] == 999000 and not a7['lostMark'] and DB['row']['rev'] == rev7,
               '7. another device saved while the sign-in was gone here: at the next sign-in the player picks, and the account\'s game is had', {'g7': g7['text'][:160], 'a7': a7})
         # 8. signing out (the account card's «Logg ut»; the stand-in's signOut drops the session and stays on the page) is not a lost sign-in
         await pg.reload(); await pg.wait_for_function(READY, timeout=240000)

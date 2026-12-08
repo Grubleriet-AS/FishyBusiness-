@@ -167,6 +167,16 @@ body.booting :is(#modal,#toast,#tip,#tutDim,#tutRing,#phone,#book,#showChip,#tur
 .cg-btn.pick{display:block;width:100%;margin:10px 0 0;padding:10px 14px;text-align:left;line-height:1.35}.cg-btn.pick b{display:block}.cg-btn.pick span{display:block;font:400 13px/1.4 var(--sans);opacity:.85;margin-top:2px}
 .ph-kv.hrow span{white-space:normal;min-width:0}.ph-kv.hrow small{opacity:.75}
 .cg-btn.pri{background:#f2b33d;border-color:#f2b33d;color:var(--m-ink,#1b1407)}
+/* steg 197: the version further along, marked in the choice; and the strip while the game is played without the account (syncBanner) */
+.cg-btn.pick .pick-best{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;background:rgba(10,30,20,.25);font:600 11.5px/1.4 var(--sans);font-style:normal;letter-spacing:.02em}
+.cg-btn.pick:not(.pri) .pick-best{background:#2f7d4f;color:#fff}
+.sync-banner{position:fixed;z-index:var(--z-toast);top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 16px));box-sizing:border-box;
+  display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:14px;background:#f2b33d;color:#1b1407;font:13.5px/1.4 var(--sans);box-shadow:0 6px 24px rgba(0,6,18,.35)}
+.sync-banner>span{flex:1;min-width:0}
+.sync-banner button{flex:none;min-width:48px;min-height:48px;border:0;border-radius:10px;background:rgba(27,20,7,.12);color:inherit;font:600 18px var(--sans);cursor:pointer}
+.sync-banner.fold{width:auto;padding:0 4px 0 12px;font-weight:600;cursor:pointer}
+.sync-banner .sb-dot{flex:none;width:10px;height:10px;border-radius:50%;background:#b2281c;box-shadow:0 0 0 3px rgba(178,40,28,.25)}
+.sync-banner.fold>span:not(.sb-dot){flex:none}
 @media (max-height:520px){.ld-t svg{height:30vh} .ld,#cloudGate{padding-top:max(4vh,calc(env(safe-area-inset-top) + 14px))}}
 @media (max-width:480px){.ld-k{font-size:10px;letter-spacing:.2em;gap:9px;white-space:nowrap} .ld-k::before,.ld-k::after{width:18px}}
 /* wide: the card stands to the left over the water, so the naust is seen */

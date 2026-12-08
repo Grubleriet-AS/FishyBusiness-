@@ -1419,7 +1419,7 @@ Driftsplan 2 for the snow crab vessel (H3c of docs/planer/havsteget-h3-snokrabbe
   - 204 `p2SnoText(o, s, pl, kl, at)`
   - 216 `p2SnoCheck(o, st, ER, Wn)`
 
-## `src/js/core/06k-plan3.js` (497 linjer)
+## `src/js/core/06k-plan3.js` (500 linjer)
 
 Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-3.md). Part 1 (DP3-1): the model and «find the plan».
 
@@ -1441,31 +1441,31 @@ Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-
   - 173 `plan3RingWhy(o, spots)`
 - **180** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
   - 182 `plan3Derive(o, spots)`
-  - 205 `plan3Tackle(o)`
-  - 214 `plan3Target(o)`
-  - 215 `plan3Apply(o)`
-  - 223 `plan3Make(o, cb)`
-- **232** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
-  - 236 `plan3Retire(o)`
-- **261** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
-  - 271 `plan3Tier()`
-  - 275 `plan3Reader()`
-  - 287 `plan3Take(o, H)`
-  - 297 `plan3Truth(p, H, take, den)`
-  - 301 `plan3See(p, H, tier, take, den, ahead, mak)`
-  - 307 `plan3Clean(a, b)`
-  - 318 `plan3SokPrep(o, spots)`
-  - 366 `plan3SokEnd0(o, tier)`
-  - 369 `plan3SnoFits(o, q, at)`
-  - 375 `plan3StrKm(o, q)`
-  - 383 `plan3Heads(o, q, at)`
-  - 395 `plan3Lay(o, q, at, segs, hs)`
-  - 402 `plan3SokEst(o)`
-  - 409 `plan3SokNeed(o, st)`
-  - 424 `plan3Search(o, ids, H, opt)`
-  - 452 `plan3SokEnd(o, tr, H)`
-  - 466 `plan3JigWatch(o)`
-  - 483 `plan3HaulWatch(o, H)`
+  - 208 `plan3Tackle(o)`
+  - 217 `plan3Target(o)`
+  - 218 `plan3Apply(o)`
+  - 226 `plan3Make(o, cb)`
+- **235** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
+  - 239 `plan3Retire(o)`
+- **264** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
+  - 274 `plan3Tier()`
+  - 278 `plan3Reader()`
+  - 290 `plan3Take(o, H)`
+  - 300 `plan3Truth(p, H, take, den)`
+  - 304 `plan3See(p, H, tier, take, den, ahead, mak)`
+  - 310 `plan3Clean(a, b)`
+  - 321 `plan3SokPrep(o, spots)`
+  - 369 `plan3SokEnd0(o, tier)`
+  - 372 `plan3SnoFits(o, q, at)`
+  - 378 `plan3StrKm(o, q)`
+  - 386 `plan3Heads(o, q, at)`
+  - 398 `plan3Lay(o, q, at, segs, hs)`
+  - 405 `plan3SokEst(o)`
+  - 412 `plan3SokNeed(o, st)`
+  - 427 `plan3Search(o, ids, H, opt)`
+  - 455 `plan3SokEnd(o, tr, H)`
+  - 469 `plan3JigWatch(o)`
+  - 486 `plan3HaulWatch(o, H)`
 
 ## `src/js/core/06j-hopp.js` (159 linjer)
 
@@ -3410,12 +3410,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2063 linjer)
+## `src/js/ui/phone/07-patch.js` (2072 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2051 `patch()`
+  - 2060 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3547,7 +3547,7 @@ Nettet and the tackle shop on the quay (M2 in docs/planer/butikker-og-sponsorer.
   - 101 `pickTake(o)`
 - **113** the Net: the bookmarks, and the web shop
   - 115 `nett()`
-  - 127 `netShop()`
+  - 127 `netShopPage()`
 
 ## `src/js/ui/phone/13c-megler.js` (265 linjer)
 
@@ -3573,14 +3573,15 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 226 `mgAfter(key, okNo, okEn)`
   - 228 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (430 linjer)
+## `src/js/ui/phone/14-act.js` (435 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
-- **16** the receipt after a buy for kroner (Jonas 06.11.2026, Tony's test: «Det skal ikke være tvil om et kjøp er gjennomført»): one
-  - 21 `ownedTxt(w, s)`
-  - 36 `receipt(nm, w, s)`
-  - 46 `act0(a, d)`
+  - 18 `navPush(a)`
+- **21** the receipt after a buy for kroner (Jonas 06.11.2026, Tony's test: «Det skal ikke være tvil om et kjøp er gjennomført»): one
+  - 26 `ownedTxt(w, s)`
+  - 41 `receipt(nm, w, s)`
+  - 51 `act0(a, d)`
 
 ## `src/js/ui/05b-work.js` (179 linjer)
 
@@ -4056,7 +4057,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (1270 linjer)
+## `src/js/ui/10f-cloud.js` (1500 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4093,84 +4094,98 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 259 `cloudGateHide()`
   - 263 `worldSync()`
   - 268 `cloudGate()`
-- **342** after the start: hooks, measurements, the save
-  - 343 `cloudStart()`
-  - 379 `termsNote(tries)`
-  - 399 `cloudAsk()`
-  - 409 `cloudConsent(yes, by)`
-  - 415 `cloudBegin()`
-  - 426 `cloudEv(k, d)`
-  - 427 `cloudFlush(end)`
-- **436** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
-  - 447 `srcMapStr(s)`
-  - 460 `errNoise(msg)`
-  - 468 `errSporOf(kind, msg)`
-  - 474 `errWithSpor(stack, spor)`
-  - 486 `cloudErr(msg, src, stack, kind, opt)`
-  - 499 `errSend(e)`
-  - 503 `errQueue()`
-  - 504 `errKeep(list)`
-  - 508 `errFlush()`
-  - 532 `errStart()`
-- **544** a page that stops or stands still while it is on the screen
-  - 551 `aliveRead()`
-  - 552 `aliveBeat(gone)`
-  - 565 `aliveCheck()`
-  - 590 `hangWatch()`
-- **607** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 614 `syncGet()`
-  - 618 `passSet(on)`
-  - 621 `cloudEvLater(k, d)`
-  - 622 `syncSet(rev, at, rv, sq)`
-  - 628 `deviceId()`
-  - 632 `deviceName()`
-  - 637 `cloudStatus(s)`
-  - 638 `cloudStatusText()`
-  - 649 `saveSum(o)`
-  - 662 `sumText(m)`
-  - 669 `cloudChoose(here, cloud, when, box)`
-  - 684 `cloudKeptNote(where)`
-  - 689 `cloudTake(cs, kept)`
-  - 696 `cloudSync(cs)`
-  - 751 `cloudSaveSoon(closing, manual)`
-  - 803 `cloudSoon(ms)`
-- **804** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 814 `cloudFp()`
-  - 815 `cloudClaim(wait)`
-  - 829 `cloudBeat(now)`
-  - 845 `cloudWake()`
-  - 851 `cloudPassed(h)`
-  - 866 `cloudHeldShow(h)`
-  - 875 `cloudPlayHere()`
-  - 885 `cloudCheckHead()`
-  - 894 `cloudConflict(cl, moved)`
-  - 930 `cloudHist()`
-  - 935 `cloudRestore(id)`
-- **946** what is measured: the game's own functions, wrapped once they are all defined
-  - 947 `cloudHooks()`
-- **978** the account card in Settings
-  - 979 `cloudCard()`
-  - 1004 `histRows()`
-  - 1016 `cloudAccountDel()`
-  - 1027 `cloudMediaDel()`
-  - 1033 `cloudAct(a, d)`
-- **1070** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 1079 `guestHave()`
-  - 1085 `guestAsk(why)`
-  - 1111 `nameWhy(v)`
-  - 1128 `namesKept()`
-  - 1129 `namesKeep(o)`
-  - 1131 `namesApply()`
-  - 1139 `nameTake(n, quiet)`
-  - 1149 `nameCheck()`
-  - 1170 `nameSuggest()`
-  - 1179 `nameAsk(why, reason)`
-  - 1204 `guestOpenAsk()`
-  - 1216 `nameNudge(force)`
-  - 1231 `guestNudge(step)`
-  - 1243 `guestLogin(src)`
-  - 1249 `guestRegister(signIn)`
-  - 1264 `guestGift()`
+- **357** the account not read, and the game played without it (steg 197, issue #379)
+  - 359 `cloudWhy(e)`
+  - 377 `cloudStartFail(e)`
+  - 393 `syncBanner()`
+  - 411 `cloudUnsureNow(e, at)`
+  - 416 `cloudRecheckLoop()`
+  - 423 `syncBannerPlace(b)`
+  - 433 `cloudRecheck()`
+  - 452 `rawCode(raw)`
+  - 455 `cloudSide(raw, kind)`
+  - 466 `cloudKeepCloud()`
+  - 477 `cloudPick(here, cloud, opt)`
+- **509** after the start: hooks, measurements, the save
+  - 510 `cloudStart()`
+  - 550 `termsNote(tries)`
+  - 570 `cloudAsk()`
+  - 580 `cloudConsent(yes, by)`
+  - 586 `cloudBegin()`
+  - 597 `cloudEv(k, d)`
+  - 598 `cloudFlush(end)`
+- **607** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
+  - 618 `srcMapStr(s)`
+  - 631 `errNoise(msg)`
+  - 639 `errSporOf(kind, msg)`
+  - 645 `errWithSpor(stack, spor)`
+  - 657 `cloudErr(msg, src, stack, kind, opt)`
+  - 670 `errSend(e)`
+  - 674 `errQueue()`
+  - 675 `errKeep(list)`
+  - 679 `errFlush()`
+  - 703 `errStart()`
+- **715** a page that stops or stands still while it is on the screen
+  - 722 `aliveRead()`
+  - 723 `aliveBeat(gone)`
+  - 736 `aliveCheck()`
+  - 761 `hangWatch()`
+- **778** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 785 `syncGet()`
+  - 789 `passSet(on)`
+  - 792 `cloudEvLater(k, d)`
+  - 793 `syncSet(rev, at, rv, sq)`
+  - 799 `deviceId()`
+  - 803 `deviceName()`
+  - 808 `cloudStatus(s)`
+  - 809 `cloudStatusText()`
+  - 821 `saveSum(o)`
+  - 834 `sumText(m)`
+  - 845 `cloudKeptNote(where)`
+  - 850 `cloudTake(cs, kept)`
+  - 857 `cloudSync(cs)`
+  - 908 `cloudSaveSoon(closing, manual)`
+  - 960 `cloudSoon(ms)`
+- **961** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 971 `cloudFp()`
+  - 972 `cloudClaim(wait)`
+  - 986 `cloudBeat(now)`
+  - 1002 `cloudWake()`
+  - 1008 `cloudPassed(h)`
+  - 1023 `cloudHeldShow(h)`
+  - 1032 `cloudPlayHere()`
+  - 1042 `cloudCheckHead()`
+  - 1051 `cloudConflict(cl, moved)`
+  - 1103 `cloudLogout(anyway)`
+  - 1125 `cloudWipe()`
+  - 1134 `cloudOutAsk()`
+  - 1147 `cloudHist()`
+  - 1155 `cloudRestore(id)`
+- **1170** what is measured: the game's own functions, wrapped once they are all defined
+  - 1171 `cloudHooks()`
+- **1202** the account card in Settings
+  - 1203 `cloudCard()`
+  - 1228 `histRows()`
+  - 1246 `cloudAccountDel()`
+  - 1257 `cloudMediaDel()`
+  - 1263 `cloudAct(a, d)`
+- **1300** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 1309 `guestHave()`
+  - 1315 `guestAsk(why)`
+  - 1341 `nameWhy(v)`
+  - 1358 `namesKept()`
+  - 1359 `namesKeep(o)`
+  - 1361 `namesApply()`
+  - 1369 `nameTake(n, quiet)`
+  - 1379 `nameCheck()`
+  - 1400 `nameSuggest()`
+  - 1409 `nameAsk(why, reason)`
+  - 1434 `guestOpenAsk()`
+  - 1446 `nameNudge(force)`
+  - 1461 `guestNudge(step)`
+  - 1473 `guestLogin(src)`
+  - 1479 `guestRegister(signIn)`
+  - 1494 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (210 linjer)
 
@@ -4403,18 +4418,18 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
 
 - **1** The profile and the founders' badge (Jonas 16.11.2026, before the launch: «profil-side med brukernavn, fartstid, ferdigheter,
 
-## `src/js/ui/10w-fix.js` (149 linjer)
+## `src/js/ui/10w-fix.js` (154 linjer)
 
 ---- an admin's correction, delivered to this game (26.11.2026; supabase/migrations/20261126120000_fixes.sql, the tab «Korrigering» in
 
 - **1** an admin's correction, delivered to this game (26.11.2026; supabase/migrations/20261126120000_fixes.sql, the tab «Korrigering» in
   - 22 `admfixSaved()`
   - 30 `fixBack(f)`
-  - 44 `strikeNote(d)`
-  - 51 `strikeShow(text, tries)`
-  - 61 `banCheck(now)`
-  - 87 `fixBackNow()`
-  - 92 `fixClaim()`
+  - 49 `strikeNote(d)`
+  - 56 `strikeShow(text, tries, head)`
+  - 66 `banCheck(now)`
+  - 92 `fixBackNow()`
+  - 97 `fixClaim()`
 
 ## `src/js/ui/11-boot.js` (494 linjer)
 
