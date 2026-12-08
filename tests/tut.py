@@ -48,7 +48,10 @@ async def play(p, W, H, tag):
         if r: await tap(r['x'], r['y'])
         return r
 
-    await pg.goto(GAME)
+    # KYST_TUT_LAG=<code>: a new player who opens the link into a fiskarlag (?lag=<code>, Fiskarlag 2 FL8, steg 206): the first trip is as
+    # without it, and the code is on the device when the trip is over (it is handed in after the sign-up, ui/10f-cloud.js lagLinkClaim)
+    LAGC = os.environ.get('KYST_TUT_LAG', '')
+    await pg.goto(GAME.replace('index.html#', 'index.html?lag=' + LAGC + '#') if LAGC else GAME)
     # Father's letter (ui/08b-letter.js): a tap on the envelope opens it, the letter unfolds, «Ta over» goes on to the boat's name only
     await pg.wait_for_selector('#ltEnv', timeout=90000); await pg.wait_for_timeout(2200); await tap_el('#ltEnv')
     await pg.wait_for_selector('#ltGo.on', timeout=40000); await pg.wait_for_timeout(300); await pg.screenshot(path='letter_%s.png' % tag)
@@ -139,6 +142,9 @@ async def play(p, W, H, tag):
     check(reloads == 3, tag + ': tre omlastinger underveis', reloads)
     check(end['crew'] == 0, tag + ': ingen mannskap i første tur; det kommer som drypp (O4)', end['crew'])
     check('nout' in order, tag + ': naustet åpnet seg ved start, og «Gå ut» tok spilleren ned på kaia', [x for x in order if x.startswith('n')])
+    if LAGC:
+        lk = await pg.evaluate("(() => { let k = null; try { k = JSON.parse(localStorage.getItem('dsb_lag') || 'null'); } catch (e){} return {c:k && k.c, q:location.search, lag:!!(typeof LAG2 !== 'undefined' && LAG2.mine())}; })()")
+        check(lk['c'] == LAGC.lower() and 'lag=' not in lk['q'] and not lk['lag'], tag + ': lenka til et fiskarlag ligger på enheten gjennom første tur, er ute av adressen, og spilleren er ikke satt i noe lag før hun er registrert', lk)
     print('   ', tag, 'tid', round(time.time() - t0), 's, iterasjoner', it)
     print(json.dumps({'tut': end['tut'], 'tag': tag}))
     await ctx.close()

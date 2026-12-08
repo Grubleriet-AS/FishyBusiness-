@@ -41,7 +41,7 @@ const LAG2 = (() => {
   function fetch(force){
     if (!cloudOn() || held() || G.busy || G.off || (!force && Date.now() - G.at < (appOpen() ? 120000 : 600000))) return;
     G.busy = true;
-    cloudRpc('lag2_get', {}).then(d => { G.d = d && typeof d === 'object' ? d : {lag:null, inv:[], asked:[]}; G.at = Date.now(); news(); if (Date.now() - G.av.at > 1800000) avFetch(false); coFetch(false); hpFetch(false); chCount(); rerender(); })
+    cloudRpc('lag2_get', {}).then(d => { G.d = d && typeof d === 'object' ? d : {lag:null, inv:[], asked:[]}; G.at = Date.now(); news(); if (Date.now() - G.av.at > 1800000) avFetch(false); coFetch(false); hpFetch(false); fdFetch(false); chCount(); rerender(); })
       .catch(e => { G.at = Date.now(); if (/ 404$/.test(e.message)) G.off = true; rerender(); })
       .finally(() => { G.busy = false; });
   }
@@ -106,7 +106,7 @@ const LAG2 = (() => {
   function join(id, how){
     id = +id; if (!id) return;
     rpc('lag2_join', {p_lag:id}, r => {
-      if (r === 'ok'){ ev('lag2_join', {how:how || 'find'}); G.tab = 'lag'; G.find = null; G.of = {}; G.ofAt = {}; ligaReset(); toast(L('Du er med i laget.', 'You are in the club.')); }
+      if (r === 'ok'){ ev('lag2_join', {how:how || 'find'}); FD.at = 0; FD.link = null; G.tab = 'lag'; G.find = null; G.of = {}; G.ofAt = {}; ligaReset(); toast(L('Du er med i laget.', 'You are in the club.')); }
       else if (r === 'asked'){ ev('lag2_ask', {how:how || 'find'}); toast(L('Du har søkt om plass. Formannen eller styret svarer.', 'You have asked for a place. The chair or the board answers.')); }
       else toast(why(r)); });
   }
@@ -199,15 +199,14 @@ const LAG2 = (() => {
       '<p class="ph-note">' + (r === 2 ? L('Du er formann.', 'You are the chair.') : r === 1 ? L('Du sitter i styret.', 'You are on the board.') : L('Du er medlem.', 'You are a member.')) + '</p></div>');
     h.push(ukeCard());
     h.push(hpCard());
+    h.push(fdCard());
     h.push(recCard());
     h.push(coCard());
     for (const q of (d.asks || [])) h.push('<div class="ph-card lg-inv"><div class="fr-row"><b>' + esc(nm(q)) + '</b><span>' + btn('lgYes', L('Ta inn', 'Let in'), 'p', ' data-id="' + esc(q.id) + '"') + btn('lgNay', L('Avslå', 'Decline'), 'alt', ' data-id="' + esc(q.id) + '"') + '</span></div><p class="ph-note">' + L('Vil bli med i laget', 'Wants to join the club') + '</p></div>');
     h.push('<div class="ph-card"><h4>' + L('På sjøen og i havn nå', 'At sea and in port now') + '</h4>' + (on.length ? '<ul class="lg-on">' + on.slice(0, 12).map(m => '<li><i class="fr-dot on"></i><b>' + esc(nm(m)) + '</b>' + (m.boat ? ' <small>«' + esc(peerName(m.boat)) + '»</small>' : '') + ' · ' + stTxt(m) + '</li>').join('') + '</ul>'
       : '<p class="ph-note">' + (ms.length > 1 ? L('Ingen andre i laget er i spillet akkurat nå.', 'Nobody else in the club is in the game right now.') : L('Du er alene i laget ennå. Inviter noen fra båten deres i kartet, eller fra Venner.', 'You are alone in the club so far. Invite someone from their boat on the chart, or from Friends.')) + '</p>') + '</div>');
+    h.push(vervCard(g, r, d.invs || []));
     if (r >= 1){
-      const iv = d.invs || [];
-      h.push('<div class="ph-card"><h4>' + L('Få med flere', 'Get more to join') + '</h4><p class="ph-note">' + L('Trykk på båten til en spiller i kartet og velg «Inviter til laget», eller inviter en venn fra Venner-appen.', 'Tap a player’s boat on the chart and choose «Invite to the club», or invite a friend from the Friends app.') + '</p>' +
-        iv.map(q => '<div class="fr-row lg-ivr"><span>' + esc(nm(q)) + ' · ' + L('invitert', 'invited') + '</span><span>' + btn('lgUnInv', L('Angre', 'Withdraw'), 'alt', ' data-id="' + esc(q.id) + '"') + '</span></div>').join('') + '</div>');
       h.push('<div class="ph-card"><div class="fr-row"><h4>' + L('Lagets innstillinger', 'The club’s settings') + '</h4><span>' + btn('lgSet', G.set ? L('Lukk', 'Close') : L('Endre', 'Change'), 'alt') + '</span></div>' + (G.set ?
         '<p class="ph-note">' + L('Farge', 'Colour') + '</p>' + swatches(g.col, 'lgSetCol') +
         '<p class="ph-note">' + L('Hvem kan bli med', 'Who can join') + '</p><div class="ph-sub lg-mode">' + ['open', 'ask', 'closed'].map(m => '<button class="' + (g.mode === m ? 'on' : '') + '" data-pa="lgMode" data-m="' + m + '">' + modeTxt(m) + '</button>').join('') + '</div>' +
@@ -215,7 +214,6 @@ const LAG2 = (() => {
         (r === 2 ? '<p class="ph-note">' + L('Nytt navn', 'New name') + '</p><div class="fr-add lg-find"><input id="lgNew" maxlength="24" autocomplete="off" spellcheck="false" placeholder="' + esc(peerName(g.name)) + '" value="' + esc(G.draft.lgNew) + '">' + btn('lgRename', L('Bytt navn', 'Rename')) + '</div>' : '')
         : '') + '</div>');
     }
-    h.push('<p class="ph-note lg-soon">' + L('Kommer: liga mellom lagene.', 'Coming: a league between the clubs.') + '</p>');
     if (G.arm && Date.now() - G.armAt > ARM_MS) G.arm = null;
     const arm = G.arm === 'leave';
     h.push('<div class="ph-btncol">' + btn('lgLeave', arm ? L('Trykk igjen for å gå ut av laget', 'Tap again to leave the club') : L('Gå ut av laget', 'Leave the club'), arm ? 'red' : 'alt') + '</div>' +
@@ -421,7 +419,7 @@ const LAG2 = (() => {
       h.push('<p class="ph-note">' + L('Du har gitt ', 'You have given ') + pts(me.pts) + ': ' + fmt(me.kg || 0, 0) + ' kg ' + L('levert, og ', 'landed, and ') + fmt(full, 0) + ' kg ' + L('gir 100 poeng for båten din.', 'gives 100 points for your boat.') +
         (me.pts >= min ? ' ' + (step ? L('Premien din når uka er omme: ', 'Your prize when the week is over: ') : L('Premien din om laget når trinn 1: ', 'Your prize if the club reaches step 1: ')) + '<b class="lg-nw">' + kr(mk[show - 1] || 0) + '</b>' + (next && step ? L(', og ', ', and ') + '<span class="lg-nw">' + kr(mk[step] || 0) + '</span>' + L(' på trinn ', ' at step ') + (step + 1) : '') + '.'
           : ' ' + L('Med ', 'With ') + min + L(' poeng eller mer får du premie når laget når et trinn.', ' points or more you get a prize when the club reaches a step.')) + '</p>'); }
-    if (gp > 0) h.push('<p class="ph-note">' + L(fmt(gp, 0) + ' av poengene er for gaver i «Be laget». De teller i trinnet, ikke på topplista eller i ligaen.', fmt(gp, 0) + ' of the points are for gifts in «Ask the club». They count in the step, not on the leaderboard or in the league.') + '</p>');
+    if (gp > 0) h.push('<p class="ph-note">' + L(fmt(gp, 0) + ' av poengene er for gaver i «Be laget», verving og lærlinger. De teller i trinnet, ikke på topplista eller i ligaen.', fmt(gp, 0) + ' of the points are for gifts in «Ask the club», recruiting and apprentices. They count in the step, not on the leaderboard or in the league.') + '</p>');
     if (!over) h.push('<p class="ph-note">' + UKE_RULE() + ' ' + L('Uka går til søndag kl. 20 norsk tid.', 'The week runs to Sunday 20:00 Norwegian time.') + '</p>');
     h.push('<div class="fr-row lg-urow"><span>' + (U.place > 0 ? L('Nr. ', 'No. ') + (+U.place) + L(' av ', ' of ') + Math.max(+U.of || 0, +U.place) + L(' lag denne uka', ' clubs this week') : L('Ingen poeng ennå denne uka', 'No points yet this week')) + (U.prev ? ' · ' + L('forrige uke: ', 'last week: ') + pts((U.prev.pts || 0) + (U.prev.gp || 0)) + (U.prev.step ? L(', trinn ', ', step ') + U.prev.step : '') : '') + '</span><span>' +
       btn('lgTab', L('Topplista', 'The leaderboard'), 'alt', ' data-t="top"') + '</span></div>' +
@@ -1002,6 +1000,152 @@ const LAG2 = (() => {
       (D.gp > 0 ? ' ' + L('Du har gitt ' + D.gp + ' poeng denne uka.', 'You have given ' + D.gp + ' points this week.') : '') + '</p></div>');
     return h.join('');
   }
+  // ---------- FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
+  // 08.12.2026: «Heder og ukepoeng», «Alle deler, modus styrer», «Bare haker, med beskjed») ----------
+  // Every member shares a link into the lag (ui/10f-cloud.js keeps the code and hands it in). A member with ten years of sea time
+  // takes apprentices: she sees the ticks of «Første uke på sjøen» of the new members she is fadder for, and gives the first ice and
+  // bait from her own stock (taken out before the server is asked, S.lgFad.out, and put back if it says no or never got it; the
+  // apprentice fetches it as every part of «Be laget»). The apprentice is told who her fadder is before her game says anything
+  // (S.lgSeen), and can turn it off. The server counts what gives honour: the badges read its numbers.
+  const FD = {d:null, at:0, busy:false, offAt:0, giving:false, putting:false, link:null, linkBusy:false, linkAt:0};
+  const fdOff = () => FD.offAt > 0 && Date.now() - FD.offAt < 600000;
+  function fdFetch(force){
+    if (!cloudOn() || held() || G.off || fdOff() || FD.busy || !lag() || (!force && Date.now() - FD.at < (appOpen() ? 60000 : 600000))) return;
+    FD.busy = true;
+    cloudRpc('lag2_fadder_get', {}).then(d => { FD.d = d && typeof d === 'object' ? d : null; FD.at = Date.now(); FD.offAt = 0; if (FD.d) fdSync(FD.d); rerender(); })
+      .catch(e => { FD.at = Date.now(); if (/ 404$/.test(e.message)) FD.offAt = Date.now(); })
+      .finally(() => { FD.busy = false; });
+  }
+  function fdLink(force){
+    if (!cloudOn() || held() || G.off || fdOff() || FD.linkBusy || !lag() || (!force && FD.link && Date.now() - FD.linkAt < 600000)) return;
+    FD.linkBusy = true;
+    cloudRpc('lag2_lenke_get', {}).then(r => { FD.link = r && r.ok ? r : null; FD.linkAt = Date.now(); rerender(); })
+      .catch(e => { FD.linkAt = Date.now(); if (/ 404$/.test(e.message)) FD.offAt = Date.now(); })
+      .finally(() => { FD.linkBusy = false; });
+  }
+  function fdSync(D){
+    const me = String(CLOUD.user && CLOUD.user.id || ''), F = lagFadState(), seen = S.lgSeen || (S.lgSeen = {}), M = D.max || LAG_FAD; let ch = false;
+    if (F.u && F.u !== me){ F.out = []; F.sent = ''; F.to = ''; ch = true; }   // (a save that came from another account starts from none)
+    F.u = me;
+    // the honour: the server's counts, never lower than what the save has
+    if (typeof achState === 'function'){ const A = achState(), n = +D.n || 0, v = +(D.verv && D.verv.total) || 0;
+      if (n > (A.c.fadder || 0)){ A.c.fadder = n; ch = true; } if (v > (A.c.lverv || 0)){ A.c.lverv = v; ch = true; } }
+    // the first ice and bait that was on its way when the game was cut off: given, if the server has it; else back in her stock
+    if (!FD.giving && Array.isArray(D.gave)){
+      for (const o of F.out.slice()){ if (Date.now() - (o.at || 0) < 20000) continue;
+        if (D.gave.includes(o.t)){ if (typeof achAdd === 'function') achAdd('hjelp', 2); } else lagFadMove(o.s, 1);
+        F.out.splice(F.out.indexOf(o), 1); ch = true; }
+    }
+    // the ones who came by my link, said once each
+    for (const v of (D.verv && D.verv.rows || [])){ if (v.st === 'wait' || seen['v' + v.id]) continue; seen['v' + v.id] = 1; ch = true; const who = coNm(v.user);
+      if (v.st === 'ok') msg('Fiskarlag', who + ' kom inn i laget med lenka di og har levert fisk. ' + M.vpts + ' poeng til lagets uke.', who + ' came into the club by your link and has landed fish. ' + M.vpts + ' points to the club’s week.');
+      else msg('Fiskarlag', who + ' kom inn i laget med lenka di. Du har alt fått poeng for ' + M.vweek + ' nye denne uka, så denne gir ingen.', who + ' came into the club by your link. You already have points for ' + M.vweek + ' new members this week, so this one gives none.'); }
+    // my apprentices: a new one, and a chapter one of them has completed
+    for (const x of (D.laer || [])){ const who = coNm(x.user);
+      if (!seen['l' + x.id]){ seen['l' + x.id] = 1; ch = true; msg('Fiskarlag', who + ' er ny i laget, og du er fadderen. Se kortet «Lærlinger» i Fiskarlag-appen: der kan du gi første is og agn.', who + ' is new in the club, and you are the mentor. See the card «Apprentices» in the Fiskarlag app: there you can give the first ice and bait.'); }
+      for (const c of (x.ch || [])) if (ACH_CH[c] && !seen['c' + x.id + c]){ seen['c' + x.id + c] = 1; ch = true;
+        msg('Fiskarlag', 'Lærlingen din ' + who + ' har fullført kapittelet «' + ACH_CH[c][0] + '».', 'Your apprentice ' + who + ' has completed the chapter «' + ACH_CH[c][1] + '».'); } }
+    // my fadder: told first, and only after that does my game say which milestones are taken
+    const f = D.fadder;
+    if (f && !seen['f' + f.id]){ seen['f' + f.id] = 1; ch = true;
+      msg('Fiskarlag', coNm(f.user) + ' i laget er fadderen din. Fadderen ser hvilke milepæler i «Første uke på sjøen» du har tatt, bare hakene og ingen tall. Du kan slå det av i Fiskarlag-appen.',
+        coNm(f.user) + ' in the club is your mentor. The mentor sees which milestones of «First week at sea» you have taken, the ticks only and no numbers. You can turn it off in the Fiskarlag app.'); }
+    else if (f && f.vis && !FD.putting){ const t = lagFadTicks(), key = t.join(',');
+      if (key !== F.sent || F.to !== f.id){ FD.putting = true;
+        cloudRpc('lag2_laer_put', {p_d:t}).then(r => { if (r && r.ok){ F.sent = key; F.to = f.id; hpSave(); } }).catch(() => {}).finally(() => { FD.putting = false; }); } }
+    if (ch){ hpSave(); if (typeof achCheck === 'function') achCheck(); }
+  }
+  const FD_WHY = {years:['Du trenger ti års fartstid for å ta imot lærlinger.', 'You need ten years of sea time to take apprentices.'], lag:['Du er ikke med i et fiskarlag.', 'You are not in a fishing club.'],
+    gone:['Spilleren er ikke lærlingen din i laget nå.', 'The player is not your apprentice in the club now.'], again:['Lærlingen har alt fått første is og agn.', 'The apprentice has already got the first ice and bait.'],
+    max:['Du har gitt ti ganger det siste døgnet. Prøv igjen senere.', 'You have given ten times in the last day. Try again later.'], cap:['Lærlingen har fått det laget kan gi på ett døgn. Prøv igjen i morgen.', 'The apprentice has got what the club can give in a day. Try again tomorrow.'],
+    bad:['Det agnet kan ikke gis.', 'That bait cannot be given.']};
+  const fdSay = r => toast(FD_WHY[r] ? L(...FD_WHY[r]) : why(r));
+  function fdSet(on){
+    if (!cloudOn()) return;
+    cloudRpc('lag2_fadder_set', {p_on:!!on}).then(r => { if (r === 'ok'){ ev('lag2_fadder', {on:on ? 1 : 0}); if (FD.d) FD.d.on = !!on;
+        toast(on ? L('Du tar imot lærlinger. Nye i laget kan få deg som fadder.', 'You take apprentices. New members can get you as their mentor.') : L('Du tar ikke imot nye lærlinger.', 'You take no new apprentices.')); } else fdSay(r); fdFetch(true); rerender(); })
+      .catch(() => toast(L('Fikk ikke kontakt. Prøv igjen.', 'No connection. Try again.')));
+  }
+  function fdVis(on){
+    if (!cloudOn()) return;
+    cloudRpc('lag2_laer_vis', {p_on:!!on}).then(r => { if (r === 'ok'){ ev('lag2_laer_vis', {on:on ? 1 : 0}); const F = lagFadState(); F.sent = ''; if (FD.d && FD.d.fadder) FD.d.fadder.vis = !!on; hpSave();
+        toast(on ? L('Fadderen ser hvilke milepæler du har tatt.', 'The mentor sees which milestones you have taken.') : L('Fadderen ser ikke milepælene dine lenger.', 'The mentor no longer sees your milestones.')); } else toast(why(r)); fdFetch(true); rerender(); })
+      .catch(() => toast(L('Fikk ikke kontakt. Prøv igjen.', 'No connection. Try again.')));
+  }
+  const fdNeed = () => L('Du trenger ' + LAG_HELP.qty.is + ' kg is og ' + LAG_HELP.qty.agn + ' kg av ett agn om bord.', 'You need ' + LAG_HELP.qty.is + ' kg of ice and ' + LAG_HELP.qty.agn + ' kg of one bait aboard.');
+  function fdGift(hid){
+    const x = FD.d && (FD.d.laer || []).find(q => q.id === hid); if (!x || x.gift || FD.giving || !cloudOn()) return;
+    const sub = lagFadHave(); if (!sub){ toast(fdNeed()); return; }
+    const F = lagFadState(), o = {t:hid, s:sub, at:Date.now()};
+    if (!lagFadMove(sub, -1)) return;
+    F.out.push(o); hpSave(); FD.giving = true;
+    cloudRpc('lag2_fadder_gift', {p_target:hid, p_sub:sub}).then(r => {
+      const i = F.out.indexOf(o); if (i >= 0) F.out.splice(i, 1);
+      if (r === 'ok'){ if (typeof achAdd === 'function') achAdd('hjelp', 2); ev('lag2_fadder_gi', {}); x.gift = true; G.av.at = 0;
+        toast(L('Du ga ' + coNm(x.user) + ' ' + LAG_HELP.qty.is + ' kg is og ' + LAG_HELP.qty.agn + ' kg ' + hpBait(sub) + '.', 'You gave ' + coNm(x.user) + ' ' + LAG_HELP.qty.is + ' kg of ice and ' + LAG_HELP.qty.agn + ' kg of ' + hpBait(sub) + '.')); }
+      else { lagFadMove(sub, 1); fdSay(r); }
+      hpSave(); if (typeof refreshAll === 'function') refreshAll();
+    }).catch(() => toast(L('Fikk ikke kontakt. Spillet sjekker om gaven kom fram.', 'No connection. The game checks whether the gift got through.')))   // (fdSync settles it)
+      .finally(() => { FD.giving = false; o.at = 0; fdFetch(true); });
+  }
+  async function fdShare(){
+    const K = FD.link, g = lag(); if (!g) return;
+    if (!K || !K.code){ fdLink(true); toast(L('Henter lenka. Trykk igjen om litt.', 'Fetching the link. Tap again in a moment.')); return; }
+    const url = lagLinkUrl(K.code), text = L('Bli med i ' + full(peerName(g.name)) + ' i Det Store Blå.', 'Join ' + full(peerName(g.name)) + ' in Det Store Blå.');
+    ev('lag2_lenke_del', {});
+    try { if (navigator.share){ await navigator.share({title:'Det Store Blå', text, url}); return; } } catch (e){ if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); toast(L('Lenka er kopiert.', 'The link is copied.')); }
+    catch (e){ const i = document.getElementById('lgLink'); if (i){ i.focus(); i.select(); } toast(L('Kopier lenka i feltet.', 'Copy the link in the field.')); }
+  }
+  // «Få med flere»: the link for every member, and what it does in this lag for her; the formann's and the board's invitations under it
+  function vervCard(g, r, iv){
+    if (!fdOff()) fdLink(false);
+    const K = FD.link, V = FD.d && FD.d.verv, M = (FD.d && FD.d.max) || LAG_FAD, dead = g.mode === 'closed' && r < 1, h = ['<div class="ph-card lg-verv"><h4>' + L('Få med flere', 'Get more to join') + '</h4>'];
+    if (!fdOff()){
+      h.push('<p class="ph-note">' + (g.mode === 'open' ? L('Del lenka til laget. Den som åpner den og registrerer seg, blir med i laget etter første tur.', 'Share the link to the club. Whoever opens it and signs up joins the club after the first trip.')
+        : r >= 1 ? L('Del lenka til laget. Lenka di er en invitasjon: den som åpner den og registrerer seg, blir med i laget.', 'Share the link to the club. Your link is an invitation: whoever opens it and signs up joins the club.')
+        : g.mode === 'ask' ? L('Del lenka til laget. Laget tar inn etter søknad, så den som åpner lenka di, søker om plass. Lenker fra formannen og styret slipper rett inn.', 'Share the link to the club. The club takes members by request, so whoever opens your link asks for a place. Links from the chair and the board let them straight in.')
+        : L('Laget tar bare inn inviterte. Bare lenker fra formannen og styret slipper noen inn.', 'The club takes the invited only. Only links from the chair and the board let anyone in.')) + '</p>');
+      if (!dead){
+        h.push('<div class="ph-btncol">' + btn('lgShare', L('Del lenka til laget', 'Share the link to the club'), 'p') + '</div>');
+        if (K && K.code) h.push('<div class="fr-add lg-find" style="margin-top:8px"><input id="lgLink" readonly aria-label="' + L('Lenka til laget', 'The link to the club') + '" value="' + esc(lagLinkUrl(K.code)) + '"></div>');
+        h.push('<p class="ph-note">' + L('En ny spiller som kommer inn med lenka di og leverer fisk, gir ' + M.vpts + ' poeng til lagets uke. Høyst ' + M.vweek + ' i uka teller.', 'A new player who comes in by your link and lands fish gives ' + M.vpts + ' points to the club’s week. ' + M.vweek + ' a week count at the most.') +
+          (V ? ' ' + L('Denne uka: ' + (+V.week || 0) + ' av ' + M.vweek + '.', 'This week: ' + (+V.week || 0) + ' of ' + M.vweek + '.') : '') + '</p>');
+      }
+    }
+    if (r >= 1) h.push('<p class="ph-note">' + L('Du kan også trykke på båten til en spiller i kartet og velge «Inviter til laget», eller invitere en venn fra Venner-appen.', 'You can also tap a player’s boat on the chart and choose «Invite to the club», or invite a friend from the Friends app.') + '</p>' +
+      iv.map(q => '<div class="fr-row lg-ivr"><span>' + esc(nm(q)) + ' · ' + L('invitert', 'invited') + '</span><span>' + btn('lgUnInv', L('Angre', 'Withdraw'), 'alt', ' data-id="' + esc(q.id) + '"') + '</span></div>').join(''));
+    else if (fdOff()) return '';
+    h.push('</div>'); return h.join('');
+  }
+  // the fadder's card on «Laget»: my fadder (for an apprentice), and my apprentices with their ticks (for a fadder)
+  function fdCard(){
+    fdFetch(false);
+    if (fdOff() || !lag()) return '';
+    const D = FD.d; if (!D || !D.lag) return '';
+    const M = D.max || LAG_FAD, h = [], f = D.fadder, laer = D.laer || [];
+    if (f) h.push('<div class="ph-card lg-fad"><h4>' + L('Fadderen din', 'Your mentor') + '</h4><p><b>' + esc(coNm(f.user)) + '</b> ' + L('er fadderen din i laget.', 'is your mentor in the club.') + '</p><p class="ph-note">' +
+      (f.vis ? L('Fadderen ser hvilke milepæler i «Første uke på sjøen» du har tatt: bare hakene, ingen tall, kroner eller hvor du er.', 'The mentor sees which milestones of «First week at sea» you have taken: the ticks only, no numbers, money or where you are.')
+        : L('Fadderen ser ikke milepælene dine nå.', 'The mentor does not see your milestones now.')) + (f.gift ? ' ' + L('Første is og agn fra fadderen står under «Be laget».', 'The first ice and bait from the mentor is under «Ask the club».') : '') + '</p>' +
+      '<div class="ph-btncol">' + btn('lgFdVis', f.vis ? L('Ikke vis milepælene mine', 'Do not show my milestones') : L('Vis milepælene mine til fadderen', 'Show my milestones to the mentor'), 'alt', ' data-on="' + (f.vis ? 0 : 1) + '"') + '</div></div>');
+    if (D.on || D.years >= M.years || laer.length){
+      h.push('<div class="ph-card lg-fad"><div class="fr-row"><h4>' + L('Lærlinger', 'Apprentices') + '</h4><small>' + (D.on ? L('du tar imot', 'you take them') : L('du tar ikke imot', 'you take none')) + '</small></div>' +
+        '<p class="ph-note">' + L('Med ' + M.years + ' års fartstid kan du være fadder for nye i laget. Du ser hvilke milepæler lærlingen har tatt, og gir første is og agn fra det du har om bord. Hvert kapittel en lærling fullfører, gir ' + M.fpts + ' poeng til lagets uke, høyst ' + M.fweek + ' i uka.',
+          'With ' + M.years + ' years of sea time you can be the mentor of new members. You see which milestones the apprentice has taken, and give the first ice and bait from what you have aboard. Each chapter an apprentice completes gives ' + M.fpts + ' points to the club’s week, ' + M.fweek + ' a week at the most.') + '</p>');
+      for (const x of laer){
+        const rows = !x.vis ? '<p class="ph-note">' + L('Har slått av visningen av milepæler.', 'Has turned off the showing of milestones.') + '</p>'
+          : lagFadCh(x.d).map(c => { const left = c.left.map(a => a ? L(a.n[0], a.n[1]) : L('en skjult milepæl', 'a hidden milestone'));
+              return '<p class="ph-note lg-fadc"><b>' + L(ACH_CH[c.ch][0], ACH_CH[c.ch][1]) + '</b> · ' + c.n + L(' av ', ' of ') + c.of + (c.n >= c.of ? ' ✓' : '') + (left.length ? '<br>' + L('Gjenstår: ', 'Left: ') + esc(left.join(', ')) : '') + '</p>'; }).join('');
+        h.push('<div class="lg-fadl"><div class="fr-row lg-hpr"><span><b>' + esc(coNm(x.user)) + '</b></span><span>' +
+          (x.gift ? '<small>' + L('Første is og agn gitt', 'First ice and bait given') + '</small>' : btn('lgFdGift', L('Gi første is og agn', 'Give the first ice and bait'), 'p', ' data-id="' + esc(x.id) + '"' + (!lagFadHave() || FD.giving ? ' disabled' : ''))) + '</span></div>' +
+          (!x.gift && !lagFadHave() ? '<p class="ph-note lg-hpn">' + fdNeed() + '</p>' : '') + rows + '</div>');
+      }
+      if (!laer.length) h.push('<p class="ph-note">' + (D.on ? L('Ingen lærlinger ennå. Nye spillere som blir med i laget, kan få deg som fadder.', 'No apprentices yet. New players who join the club can get you as their mentor.') : '') + '</p>');
+      if (D.on || D.years >= M.years) h.push('<div class="ph-btncol">' + btn('lgFdOn', D.on ? L('Slutt å ta imot lærlinger', 'Stop taking apprentices') : L('Jeg tar imot lærlinger', 'I take apprentices'), D.on ? 'alt' : 'p', ' data-on="' + (D.on ? 0 : 1) + '"') + '</div>');
+      h.push('</div>');
+    }
+    return h.join('');
+  }
   // a member's call for a tow (ui/10o-ptow.js marks them «Fra laget» in the chart; the channel says them): the open asks of my lag
   function towFetch(cb){
     if (!cloudOn() || held() || G.off || hpOff() || !lag()){ HP.tows = []; if (cb) cb([]); return; }
@@ -1056,6 +1200,10 @@ const LAG2 = (() => {
     if (a === 'lgHpAsk'){ hpAsk(d.k); return false; }
     if (a === 'lgHpGive'){ hpGive(+d.id); return true; }
     if (a === 'lgHpThank'){ hpThank(+d.id); return false; }
+    if (a === 'lgShare'){ fdShare(); return false; }
+    if (a === 'lgFdOn'){ fdSet(d.on === '1'); return false; }
+    if (a === 'lgFdVis'){ fdVis(d.on === '1'); return false; }
+    if (a === 'lgFdGift'){ fdGift(d.id); return true; }
     if (a === 'lgCo'){ G.tab = 'lag'; G.sel = null; G.other = false; PHONE.show(true); PHONE.open('lag'); coFetch(true); return false; }
     if (a === 'lgAFind'){ blurField(); G.aq = clean(G.draft.lgAQ).slice(0, 24); return true; }
     if (a === 'lgSign'){ if (!arm('sign' + d.port + '|' + d.sp + '|' + d.z)) return true; sign(d.port, d.sp, +d.z); return false; }
@@ -1083,7 +1231,7 @@ const LAG2 = (() => {
     if (a === 'lgRank'){ rpc('lag2_rank', {p_target:d.id, p_rank:+d.r}, r => toast(r === 'ok' ? L('Vervet er endret.', 'The rank is changed.') : r === 'full' ? L('Styret har tre medlemmer.', 'The board has three members.') : why(r))); return false; }
     if (a === 'lgGive'){ if (!arm('give' + d.id)) return true; G.sel = null; rpc('lag2_rank', {p_target:d.id, p_rank:2}, r => toast(r === 'ok' ? L('Formannsvervet er gitt videre.', 'The chair is handed over.') : why(r))); return false; }
     if (a === 'lgKick'){ if (!arm('kick' + d.id)) return true; G.sel = null; rpc('lag2_kick', {p_target:d.id}, r => toast(r === 'ok' ? L('Medlemmet er tatt ut av laget.', 'The member is taken out of the club.') : why(r))); return false; }
-    if (a === 'lgLeave'){ if (!arm('leave')) return true; rpc('lag2_leave', {}, r => { if (r === 'ok'){ ev('lag2_leave', {}); ligaReset(); HP.d = null; HP.at = 0; HP.tows = []; G.tab = 'lag'; G.set = false; G.find = null; G.of = {}; G.ofAt = {}; CH.lines = []; CH.after = 0; CH.notice = null; CH.n = 0; CH.got = false; toast(L('Du har gått ut av laget.', 'You have left the club.')); } else toast(why(r)); }); return false; }
+    if (a === 'lgLeave'){ if (!arm('leave')) return true; rpc('lag2_leave', {}, r => { if (r === 'ok'){ ev('lag2_leave', {}); ligaReset(); HP.d = null; HP.at = 0; HP.tows = []; FD.d = null; FD.at = 0; FD.link = null; G.tab = 'lag'; G.set = false; G.find = null; G.of = {}; G.ofAt = {}; CH.lines = []; CH.after = 0; CH.notice = null; CH.n = 0; CH.got = false; toast(L('Du har gått ut av laget.', 'You have left the club.')); } else toast(why(r)); }); return false; }
     return false;
   }
   // the pub's long table and the Sesong app point to the app (ui/09c-pubsoc.js lagHtml, ui/06d-season-folk.js)
@@ -1097,7 +1245,8 @@ const LAG2 = (() => {
     return '<div class="ph-card lg-s"><div class="fr-row"><h4>' + (g ? dot(g.col) + esc(full(peerName(g.name))) : L('Fiskarlag', 'Fiskarlag')) + '</h4><span>' + btn('open', L('Åpne', 'Open'), 'alt', ' data-a="lag"') + '</span></div><p class="ph-note">' +
       (g ? g.n + ' ' + L('medlemmer', 'members') : L('Finn et lag eller stift ditt eget: spillernes egne lag for hele kysten.', 'Find a club or found your own: the players’ own clubs for the whole coast.')) + '</p></div>';
   }
-  setInterval(() => fetch(false), 30000);
-  if (typeof setTimeout === 'function') setTimeout(() => fetch(false), 8000);
-  return {page, act, chip, frBtn, need, fetch, coFetch, inLag:() => !!lag(), others:() => lag() ? ((G.d && G.d.members) || []).filter(m => !m.me).length : 0, _CO:CO, _coSync:coSync, _HP:HP, hpFetch, towFetch, towIds:() => HP.tows.map(t => t.id), pubHtml, seasonCard, evHtml, recSync, nameWhy, dockLine, slipLine, avFetch, ukeLine, kvBtn, codFull, is:isMember, col:() => lag() ? col(lag().col) : '', unread:() => lag() ? CH.n : 0, _CH:CH, COLS, mine:() => lag(), rank, _G:G};
+  const tick = () => { fetch(false); if (typeof lagLinkClaim === 'function') lagLinkClaim(); };   // (the link into a lag, FL8: handed in when the player is registered and the first trip is over)
+  setInterval(tick, 30000);
+  if (typeof setTimeout === 'function') setTimeout(tick, 8000);
+  return {page, act, chip, frBtn, need, fetch, coFetch, inLag:() => !!lag(), others:() => lag() ? ((G.d && G.d.members) || []).filter(m => !m.me).length : 0, _CO:CO, _coSync:coSync, _HP:HP, hpFetch, _FD:FD, fdFetch, towFetch, towIds:() => HP.tows.map(t => t.id), pubHtml, seasonCard, evHtml, recSync, nameWhy, dockLine, slipLine, avFetch, ukeLine, kvBtn, codFull, is:isMember, col:() => lag() ? col(lag().col) : '', unread:() => lag() ? CH.n : 0, _CH:CH, COLS, mine:() => lag(), rank, _G:G};
 })();

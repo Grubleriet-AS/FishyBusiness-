@@ -168,3 +168,35 @@ function lagHelpPut(){
   }
   return out;
 }
+
+// ---------- FL8: fadder and recruitment (steg 206; supabase/migrations/20261208080000_lag2_fadder.sql has the same numbers, lag2_fad_max,
+// and the milestones by chapter, lag2_ach_ch; tests/unit/lag.test.mjs holds the two together; Jonas' choices 08.12.2026) ----------
+//  * the link into a lag (?lag=<code>, ui/10f-cloud.js): a new account that comes by it and has landed fish gives the one who shared it
+//    5 points in the step of the lag's week, five a week at the most. Honour and points, never kroner or luck.
+//  * a member with ten years of sea time takes apprentices. The fadder sees which milestones of «Første uke på sjøen» the apprentice
+//    has taken (the ticks only, after the apprentice is told, and she can turn it off), gets 5 points when a chapter is complete
+//    (three a week at the most), and gives the first ice and bait from her own stock through the ledger of «Be laget».
+//  * a lag gets 100 points a week of it at the most.
+const LAG_FAD = {vpts:5, vweek:5, fpts:5, fweek:3, lag:100, years:10, cap:3, days:14};
+function lagFadState(){ const F = S.lgFad || (S.lgFad = {}); F.out = Array.isArray(F.out) ? F.out : []; F.sent = typeof F.sent === 'string' ? F.sent : ''; return F; }
+// what the apprentice's game says to the server: the ids of the milestones taken, and nothing else
+const lagFadTicks = () => ACH.filter(a => achDone(a.id)).map(a => a.id).sort();
+// the fadder's view of an apprentice's ticks (d: the ids): the chapters that are open, each {ch, n, of, left:[the milestones not taken;
+// a hidden one is null]}
+function lagFadCh(d){
+  const has = new Set(Array.isArray(d) ? d : []), out = [];
+  for (let ch = 0; ch < ACH_CH.length; ch++){
+    const all = ACH.filter(a => a.ch === ch), n = all.filter(a => has.has(a.id)).length;
+    if (ch > 0 && out[ch - 1].n < ACH_OPEN) break;
+    out.push({ch, n, of:all.length, left:all.filter(a => !has.has(a.id)).map(a => a.hid ? null : a)});
+  }
+  return out;
+}
+// the first ice and bait: what the fadder has for it aboard (the bait she has most of), or null; and out of her stock (dir -1) or back
+function lagFadHave(){ const sub = lagHelpHave('agn'); return lagHelpHave('is') && sub ? sub : null; }
+function lagFadMove(sub, dir){
+  if (dir > 0){ lagHelpMove('is', '', 1); lagHelpMove('agn', sub, 1); return true; }
+  if (!lagHelpMove('is', '', -1)) return false;
+  if (!lagHelpMove('agn', sub, -1)){ lagHelpMove('is', '', 1); return false; }
+  return true;
+}
