@@ -12,7 +12,9 @@
 //  * the independent control 07.12.2026 found that the plants' species were not sorted by what they take most of (mk.sp is {kg,
 //    months}, not a list), that the register's 'krabbe' (the brown crab) was read as the game's king crab, and that «in season» held
 //    for the week's first day only (a real week is 42 days in the game): all three are put right here.
-const LAG_AVT = {kg:[3000, 10000, 30000], pct:[4, 7, 10],
+//  * FL6 (steg 204, Jonas 08.12.2026): a fourth size, «Hovedleverandør», 60 tonnes of cod with 12 %, for a lag on level 3 or higher
+//    with the plant (LAG_REP below). The first three are offered to every lag (sizes).
+const LAG_AVT = {kg:[3000, 10000, 30000, 60000], pct:[4, 7, 10, 12], sizes:3,
   f:{torsk:1, hyse:1.5, sei:2, lyr:2, lange:2.5, brosme:2.5, uer:2, kveite:0.5, breiflabb:1, makrell:2, krabbe:0.1, taskekrabbe:2, sjokreps:0.2, hummer:0.1},
   half:0.6, min:3, max:3, season:0.7, pick:2, top:3, share:0.05, shareMax:500, days:42};
 const lagAvtKg = (sp, size) => LAG_AVT.f[sp] && LAG_AVT.kg[size - 1] ? Math.round(LAG_AVT.kg[size - 1] * LAG_AVT.f[sp]) : null;
@@ -35,7 +37,9 @@ const lagRegSp = k => k === 'krabbe' ? 'taskekrabbe' : k === 'kongekrabbe' ? 'kr
 // species hardly anyone lands there cannot be filled), that are in season in every month the week touches (av at 0.7 or more) and
 // have a size in the table, by the week and the plant: everyone sees the same, and a plant changes from week to week. months: the
 // game's months of the week (lagMonths), or one month. A place that is not a fish plant offers nothing
-function lagTilbud(port, w, months){
+// lvl: the lag's level with the plant (LAG_REP): the per cent has the level's points in it, and from level 3 the fourth size is offered.
+// Without it: the three sizes on the plain terms
+function lagTilbud(port, w, months, lvl){
   if (!port || !port.mottak) return [];
   const ms = (Array.isArray(months) ? months : [months]).map(m => ((m | 0) % 12 + 12) % 12);
   const fit = s => !!(SPECIES[s] && !SPECIES[s].npc && LAG_AVT.f[s] && (!SPECIES[s].av || ms.every(m => SPECIES[s].av[m] >= LAG_AVT.season)));
@@ -43,7 +47,30 @@ function lagTilbud(port, w, months){
   const own = port.mk && port.mk.sp ? Object.entries(port.mk.sp).map(([k, v]) => [lagRegSp(k), kgOf(v)]).filter(e => e[1] > 0 && fit(e[0])).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(e => e[0]).slice(0, LAG_AVT.top) : [];
   const pool = own.length ? own : ['torsk', 'hyse', 'sei'].filter(fit);
   return pool.map(sp => [lagHash(w + ':' + port.id + ':' + sp), sp]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1)).slice(0, LAG_AVT.pick)
-    .map(([, sp]) => ({sp, sizes:[1, 2, 3].map(size => ({size, kg:lagAvtKg(sp, size), pct:lagAvtPct(size)}))}));
+    .map(([, sp]) => ({sp, sizes:lagSizes(lvl).map(size => ({size, kg:lagAvtKg(sp, size), pct:lagAvtPctAt(size, lvl)}))}));
+}
+
+// ---------- FL6: the lag's standing with each plant, and «Fast leverandør» (steg 204; supabase/migrations/20261208060000_lag2_rep.sql
+// has the same numbers, lag2_rep_at, lag2_rep_add and lag2_fast_close, and tests/unit/lag.test.mjs holds the two together; Jonas'
+// choices 08.12.2026) ----------
+//  * a lag has a level from 1 to 5 with each plant, by the agreements it has filled there, ever (two a week at the most count, as a
+//    plant offers two species a week: the server counts): 3, 8, 15 and 25 give level 2 to 5.
+//    It never sinks: nothing is taken away for being away, or for an agreement that is not filled. The size of the lag does not enter.
+//  * each level from level 2 gives one percentage point more bonus on an agreement signed there (+4 at the most), written on the
+//    agreement when it is signed. From level 3 the fourth size can be signed.
+//  * the fast leverandør of a plant is the lag that filled most agreements there in a season of the league, in three of its four
+//    weeks or more; it stands by the plant the whole next season.
+const LAG_REP = {at:[3, 8, 15, 25], add:1, max:4, hoved:3, weeks:3};
+const lagRepLvl = n => 1 + LAG_REP.at.filter(a => (+n || 0) >= a).length;
+const lagRepNext = n => { const a = LAG_REP.at.find(a => a > (+n || 0)); return a == null ? null : a; };
+const lagRepAdd = lvl => Math.min(LAG_REP.max, Math.max(0, ((lvl | 0) || 1) - 1) * LAG_REP.add);
+const lagAvtPctAt = (size, lvl) => lagAvtPct(size) == null ? null : lagAvtPct(size) + lagRepAdd(lvl);
+const lagSizes = lvl => LAG_AVT.kg.map((_, i) => i + 1).filter(z => z <= LAG_AVT.sizes || ((lvl | 0) || 1) >= LAG_REP.hoved);
+// rows: one for each lag at one plant in a season, {lag, n (agreements filled), weeks (in how many weeks), kg, born}. The lag that is
+// the plant's fast leverandør, or null: most filled with three weeks or more, then most kilos, then the oldest lag
+function lagFast(rows){
+  const ok = (rows || []).filter(r => r.weeks >= LAG_REP.weeks && r.n > 0).sort((a, b) => b.n - a.n || (b.kg || 0) - (a.kg || 0) || (a.born || 0) - (b.born || 0) || (a.lag < b.lag ? -1 : 1));
+  return ok.length ? ok[0].lag : null;
 }
 
 // ---------- FL4: the lag's week (steg 201; supabase/migrations/20261207235000_lag2_uke.sql has the same numbers, lag2_uke_pts,
@@ -64,11 +91,11 @@ const lagUkeKr = (hold, step, pts) => !(pts >= LAG_UKE.min) || !LAG_UKE.hours[st
 // ---------- FL5: the league of the lags (steg 203; supabase/migrations/20261208030000_lag2_liga.sql has the same numbers, lag2_liga_pts,
 // lag2_liga_hours and lag2_liga_kr, and tests/unit/lag.test.mjs holds the two together; Jonas' choices L1 and L2, 07.12.2026) ----------
 //  * a season is four real weeks. A lag's league points of a week are the sum of its ten members with most points (1 000 at the most)
-//    and 100, 200 or 300 for each agreement filled, by its size: a lag of twelve can measure itself against one of thirty.
+//    and 100, 200 or 300 for each agreement filled, by its size (400 for the fourth, FL6): a lag of twelve can measure itself against one of thirty.
 //  * divisions of twenty lags, a ladder; the three best go up and the three last down, and nothing else is lost.
 //  * the members of the three best lags of a division get 2, 1 and 0.5 hours of what their boat earns, in step with their own points in
 //    the season (400 give all of it, under 20 nothing).
-const LAG_LIGA = {weeks:4, top:10, cap:1000, avt:[100, 200, 300], div:20, move:3, hours:[2, 1, 0.5], min:20, full:400, per:3};
+const LAG_LIGA = {weeks:4, top:10, cap:1000, avt:[100, 200, 300, 400], div:20, move:3, hours:[2, 1, 0.5], min:20, full:400, per:3};
 // pts: each member's points of the week; sizes: the sizes (1–3) of the agreements filled
 const lagLigaPoeng = (pts, sizes) => Math.min(LAG_LIGA.cap, (pts || []).map(v => Math.max(0, +v || 0)).sort((a, b) => b - a).slice(0, LAG_LIGA.top).reduce((a, b) => a + b, 0))
   + (sizes || []).reduce((a, z) => a + (LAG_LIGA.avt[z - 1] || 0), 0);

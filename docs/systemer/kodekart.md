@@ -2309,18 +2309,20 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
 - **130** the strength of a hand: the share it wins against n hands not seen, on the cards still to come
 - **142** the NPCs
 
-## `src/js/core/09r-lag.js` (98 linjer)
+## `src/js/core/09r-lag.js` (125 linjer)
 
 ---------- Fiskarlag 2, FL3: the agreements between a lag and the fish plants (steg 200; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
 - **1** Fiskarlag 2, FL3: the agreements between a lag and the fish plants (steg 200; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
-  - 29 `lagMonths(gh)`
-  - 38 `lagTilbud(port, w, months)`
-- **49** FL4: the lag's week (steg 201; supabase/migrations/20261207235000_lag2_uke.sql has the same numbers, lag2_uke_pts,
-- **64** FL5: the league of the lags (steg 203; supabase/migrations/20261208030000_lag2_liga.sql has the same numbers, lag2_liga_pts,
-  - 83 `lagLigaFlytt(rows, nd)`
-- **88** FL5: the lag's records (steg 203; supabase/migrations/20261208050000_lag2_rec.sql lag2_rec_cap has the same ceilings, and
-  - 95 `lagRecCap(sp)`
+  - 31 `lagMonths(gh)`
+  - 42 `lagTilbud(port, w, months, lvl)`
+- **53** FL6: the lag's standing with each plant, and «Fast leverandør» (steg 204; supabase/migrations/20261208060000_lag2_rep.sql
+  - 71 `lagFast(rows)`
+- **76** FL4: the lag's week (steg 201; supabase/migrations/20261207235000_lag2_uke.sql has the same numbers, lag2_uke_pts,
+- **91** FL5: the league of the lags (steg 203; supabase/migrations/20261208030000_lag2_liga.sql has the same numbers, lag2_liga_pts,
+  - 110 `lagLigaFlytt(rows, nd)`
+- **115** FL5: the lag's records (steg 203; supabase/migrations/20261208050000_lag2_rec.sql lag2_rec_cap has the same ceilings, and
+  - 122 `lagRecCap(sp)`
 
 ## `src/js/core/11-route.js` (755 linjer)
 
@@ -3397,12 +3399,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2051 linjer)
+## `src/js/ui/phone/07-patch.js` (2055 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2039 `patch()`
+  - 2043 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -4301,19 +4303,19 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (924 linjer)
+## `src/js/ui/10x-lag.js` (966 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
 - **1** Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 - **158** the pages
 - **244** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
-- **316** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
-- **361** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
-- **420** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
-- **446** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
-- **597** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
-- **694** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
+- **354** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
+- **400** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
+- **459** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
+- **485** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
+- **639** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
+- **736** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
 
 ## `src/js/ui/10l-share.js` (89 linjer)
 

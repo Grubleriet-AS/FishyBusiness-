@@ -65,6 +65,7 @@ def main():
             if (os.environ.get('SQL_LIGA') == '0' or os.environ.get('SQL_UKE') == '0' or os.environ.get('SQL_AVT') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_liga.sql'): continue   # (Fiskarlag 2 FL5: the league's checks seen red without the file)
             if (os.environ.get('SQL_REC') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_rec.sql'): continue   # (Fiskarlag 2 FL5: the records' checks seen red without the file)
             if (os.environ.get('SQL_LIGA') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_liga_ev.sql'): continue
+            if any(os.environ.get(e) == '0' for e in ('SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')) and m.endswith('_lag2_rep.sql'): continue   # (Fiskarlag 2 FL6: the standing's checks seen red without the file)
             if (os.environ.get('SQL_COOP') == '0' or os.environ.get('SQL_AVT') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_coop.sql'): continue   # (Fiskarlag 2 FL4b B: the quota cooperation's checks seen red without the file)
             if (os.environ.get('SQL_HJEMMEL') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_hjemmel.sql'): continue   # (Fiskarlag 2 FL4b C: the lag's day in the quota market, its checks seen red without the file)
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
@@ -2469,7 +2470,7 @@ def main():
             # that carry the check after it again, in the real order, so the checks of the kroner below stand against the check the game
             # gets. Before 07.12.2026 everything below ran against the check of 30.11.2026)
             SH['later'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', f)).returncode
-                           for f, env in (('20261204100000_poker_ledger.sql', ('SQL_POKER',)), ('20261205100000_poker_bord.sql', ('SQL_PKB',)), ('20261207230000_lag2_avtale.sql', ('SQL_AVT', 'SQL_LAG2')), ('20261207235000_lag2_uke.sql', ('SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208010000_lag2_coop.sql', ('SQL_COOP', 'SQL_AVT', 'SQL_LAG2')), ('20261208030000_lag2_liga.sql', ('SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')))   # (the channel's file, 20261208000000_lag2_kanal.sql, carries nothing the earlier ones do)
+                           for f, env in (('20261204100000_poker_ledger.sql', ('SQL_POKER',)), ('20261205100000_poker_bord.sql', ('SQL_PKB',)), ('20261207230000_lag2_avtale.sql', ('SQL_AVT', 'SQL_LAG2')), ('20261207235000_lag2_uke.sql', ('SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208010000_lag2_coop.sql', ('SQL_COOP', 'SQL_AVT', 'SQL_LAG2')), ('20261208030000_lag2_liga.sql', ('SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208060000_lag2_rep.sql', ('SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')))   # (the channel's file, 20261208000000_lag2_kanal.sql, carries nothing the earlier ones do)
                            if not any(os.environ.get(e) == '0' for e in env)]
             SH['date'] = sql("select public.cheat_old_from() = timestamptz '2026-12-06 00:00:00+01'")
             print(ok(not any(SH['later'])), 'the files that carry the check of the kroner after 20261130120000_cheat_shared.sql run again in their order, so the checks below stand against the check the game gets', SH['later'])
@@ -2976,6 +2977,10 @@ def main():
         # gets the middle one where it landed most (not a lag just founded); the plant's board is the lags by kilos, for anyone; the
         # check of the kroner counts the bonus as explained; only the admin reads the sums. SQL_AVT=0 leaves the file out, to see the
         # checks red without it. (The times that matter are given to the functions, so the checks stand whatever day the test runs.)
+        # (FL6, 20261208060000_lag2_rep.sql: with the standing the fourth size is 60 tonnes, and it is refused under level 3 ('lvl'). The lag
+        # filled three agreements at l3havn last week, but two a week count, so it is still on level 1 there and signs on the plain terms;
+        # the standing's own checks are further down. SQL_REP=0 leaves the file out, and then these are as before it)
+        REPON = not any(os.environ.get(e) == '0' for e in ('SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2'))
         AV = {}
         try:
             V = {k: {'sub': 'user_01AV' + k, 'role': 'authenticated'} for k in 'ABCDEFGH'}
@@ -3029,9 +3034,12 @@ def main():
             # this week: who signs, three at the most, a member wishes
             opn = sql("select (now() < public.lag2_w_to(public.lag2_w()))::text") == 'true'
             sg = lambda u, port, sp, size: t2("select public.lag2_avtale_sign('%s', '%s', %d, 300, 400)" % (port, sp, size), u)
+            # (from Tuesday 06:00 the lag has got the middle agreement by itself, where it landed most last week, when a member looked above:
+            # taken away, so the three it signs here are the same whatever day the test runs; found red on a Tuesday, 08.12.2026)
+            sql("delete from public.lag2_avtale where lag = %d and w = %d and auto" % (l1, w))
             AV['sign'] = [sg(V['C'], 'l3havn', 'torsk', 2), sg(V['A'], 'l3havn', 'sild', 2), sg(V['A'], 'l3havn', 'torsk', 4), sg(V['A'], 'l3 havn', 'torsk', 2),
                           sg(V['A'], 'l3havn', 'torsk', 2), sg(V['A'], 'l3havn', 'torsk', 1), sg(V['A'], 'l3havn', 'sei', 1), sg(V['A'], 'l3vest', 'hyse', 3), sg(V['A'], 'l3nord', 'lyr', 1)]
-            AV['signWant'] = ['no', 'bad', 'bad', 'bad'] + (['ok', 'have', 'ok', 'ok', 'full'] if opn else ['late'] * 5)
+            AV['signWant'] = ['no', 'bad', 'lvl' if REPON else 'bad', 'bad'] + (['ok', 'have', 'ok', 'ok', 'full'] if opn else ['late'] * 5)
             AV['wish'] = [t2("select public.lag2_avtale_wish('l3nord', 'sei', 1)", V['C']), t2("select public.lag2_avtale_wish('l3nord', 'kveite', 2)", V['C']), t2("select public.lag2_avtale_wish('l3nord', 'sild', 2)", V['C']), t2("select public.lag2_avtale_wish('l3nord', 'sei', 1)", V['E'])]
             gC = j2("select public.lag2_avtale_get()", V['C']); AV['wishes'] = [(x['port'], x['sp'], x['size'], x['n'], x['mine']) for x in gC['wishes']]
             AV['wishA'] = [(x['n'], x['mine']) for x in j2("select public.lag2_avtale_get()", V['A'])['wishes']]; t2("select public.lag2_avtale_wish(null)", V['C']); AV['wishGone'] = j2("select public.lag2_avtale_get()", V['C'])['wishes']
@@ -3075,7 +3083,7 @@ def main():
             for k in 'ACDG': t2("select public.lag2_leave()", V[k])
             AV['ended'] = [sql("select count(*) from public.lag2 where id = %d" % l1), sql("select count(*) from public.lag2_avtale where lag = %d" % l1), due('A'), cl('A', pid_('A', 'brosme'))]
         except Exception as e: AV['err'] = str(e)[:400]
-        print(ok(AV.get('week') == ['0/-1/0', '2026-01-05 05:00:00/2026-01-11 19:00:00/2026-07-06 04:00:00/2026-07-12 18:00:00'] and AV.get('size') == '3000/20000/15000/null/null/4.0/10.0/150/500'),
+        print(ok(AV.get('week') == ['0/-1/0', '2026-01-05 05:00:00/2026-01-11 19:00:00/2026-07-06 04:00:00/2026-07-12 18:00:00'] and AV.get('size') == '3000/20000/15000/null/%s/4.0/10.0/150/500' % ('60000' if REPON else 'null')),
               'fiskarlag 2 avtaler: the week is Monday 06:00 to Sunday 20:00 Norwegian time, winter and summer; the kilos by species and size, the per cent and a member\'s share', {k: AV.get(k) for k in ('week', 'size', 'err')})
         print(ok(AV.get('prev') == {'sei': [22000, 4, 1.0], 'hyse': [5000, 2, 0.0], 'lyr': [4000, 3, 0.5], 'uer': [5000, 2, 0.0], 'brosme': [80000, 3, 1.0], 'breiflabb': [3100, 2, 0.0], 'makrell': [6000, 3, 1.0]}),
               'fiskarlag 2 avtaler: what fills an agreement is the species at the plant inside the week, after she joined, without the marked account; three who each landed their share fill it, two alone or a third with 100 kg do not; two thirds is half; once seen filled it stays filled', AV.get('prev'))
@@ -3086,7 +3094,7 @@ def main():
               'fiskarlag 2 avtaler: the bonus is fetched with the same answer until the game says it is booked, then it is off the list; nobody fetches another\'s; it does not run out, and it is hers after she has left the lag and after the lag has ended', {k: AV.get(k) for k in ('claim', 'old', 'none', 'left', 'ended')})
         print(ok(AV.get('news') == '1:Avtalelaget:brosme:3:300'), 'fiskarlag 2 avtaler: a large agreement filled is one story in Kystposten, with the lag\'s name at the plant\'s place', AV.get('news'))
         print(ok(AV.get('sign') == AV.get('signWant') and AV.get('wish') == ['ok', 'ok', 'bad', 'no'] and AV.get('wishes') == [('l3nord', 'kveite', 2, 1, True)] and AV.get('wishA') == [(1, False)] and AV.get('wishGone') == [] and AV.get('cur') == AV.get('curWant')),
-              'fiskarlag 2 avtaler: the formann signs, a member cannot; a species or a size without an agreement is refused; three a week and one of each; a member has one wish the board sees', {k: AV.get(k) for k in ('sign', 'signWant', 'wish', 'wishes', 'wishA', 'cur', 'curWant')})
+              'fiskarlag 2 avtaler: the formann signs, a member cannot; a species or a size without an agreement is refused (the fourth size under level 3 at the plant); three a week and one of each; a member has one wish the board sees', {k: AV.get(k) for k in ('sign', 'signWant', 'wish', 'wishes', 'wishA', 'cur', 'curWant')})
         print(ok(AV.get('autoNo') == ['0', '0', '0'] and AV.get('autoYes') == ['1', '1'] and AV.get('auto') == [('l3auto', 'torsk', 2, 10000, True)] and AV.get('signLate') == ['late', 'ok', 'no']),
               'fiskarlag 2 avtaler: a lag with no agreement a day into the week gets the middle one where its members landed most last week, once; not in the first day, not after Sunday 20:00 (when nothing can be signed either), and not a lag just founded', {k: AV.get(k) for k in ('autoNo', 'autoYes', 'auto', 'signLate')})
         print(ok(AV.get('top') == [[('Avtalelaget', 6000, 2, True), ('Autolaget', 2500, 2, False)], [('Avtalelaget', 6000, 2, False), ('Autolaget', 2500, 2, False)]] and AV.get('topEmpty') == []),
@@ -3328,6 +3336,103 @@ def main():
               'fiskarlag 2 rekordene: the lag\'s record of a species is the largest among the members now, with who; another lag has its own and one in no lag none; one who leaves takes hers with her; a marked account is not on the list; the table and the ceilings are closed', RC.get('get'), RC.get('left'), RC.get('mark'), RC.get('shut'))
         print(ok(RC.get('ev') == [[(1, 'Rekordlaget', 64000, 1, True), (2, 'Naboen', 5000, 1, False)], [(1, 'Rekordlaget', 64000, 1, False), (2, 'Naboen', 5000, 1, False)], [], True]),
               'fiskarlag 2 ligaen: the season event\'s board for the lags is what the members landed in the event since they joined (60 tonnes a landing at the most), for a player in no lag too, not for one not signed in', RC.get('ev'))
+        # Fiskarlag 2 FL6 (steg 204, 20261208060000_lag2_rep.sql; docs/planer/fiskarlag-2.md): the lag's standing with a plant and «Fast
+        # leverandør». A lag's level with a plant is by the agreements it has filled there, ever (3, 8, 15 and 25 give level 2 to 5); each
+        # level from level 2 gives one percentage point more on an agreement signed there, +4 at the most, written on the agreement, so
+        # one signed before is not changed; a lag of three and one of thirty get the same; an agreement not filled and a long time away
+        # take nothing; the fourth size takes level 3; the lag that filled most agreements at a plant in a season, in three weeks or
+        # more, is its fast leverandør the next season, written once by the job that closes the seasons, and stands first on the plant's
+        # board for a player in no lag. SQL_REP=0 leaves the file out, to see the checks red without it. (The older files' own checks
+        # above ran them again and put their bodies back: this file again first.)
+        RP = {}
+        try:
+            if REPON: RP['again'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208060000_lag2_rep.sql')).returncode
+            j2 = lambda q, u: json.loads(sql(q, u, 'authenticated') or 'null')
+            RP['rule'] = sql("select concat_ws('/', public.lag2_rep_lvl(0), public.lag2_rep_lvl(2), public.lag2_rep_lvl(3), public.lag2_rep_lvl(7), public.lag2_rep_lvl(8), public.lag2_rep_lvl(15), public.lag2_rep_lvl(24), public.lag2_rep_lvl(25), public.lag2_rep_lvl(999), "
+                             "public.lag2_rep_add(1), public.lag2_rep_add(2), public.lag2_rep_add(5), public.lag2_rep_add(9), coalesce(public.lag2_rep_next(25)::text, 'null'), public.lag2_rep_next(3), public.lag2_avt_kg('torsk', 4), public.lag2_avt_pct(4), public.lag2_liga_pts4(1200, 1, 1, 1, 2))")
+            w = int(sql("select public.lag2_w()")); sn = int(sql("select public.lag2_liga_s(public.lag2_w())")); P0 = 4 * (sn - 1)
+            mk = lambda nm: int(sql("insert into public.lag2 (name, reg, reg_at, at) values ('%s', 'nord', now(), now() - interval '2000 days') returning id" % nm))
+            def crew(l, pre, n):
+                us = ['user_01RP%s%02d' % (pre, i) for i in range(n)]
+                for u in us: sql("select public.tm_hello('{}')", {'sub': u, 'role': 'authenticated'}, 'authenticated')
+                sql("insert into public.lag2_members (player_id, lag, rank, at) select unnest(array[%s]), %d, 0, now() - interval '2000 days'; update public.lag2_members set rank = 2 where player_id = '%s'" % (','.join("'%s'" % u for u in us), l, us[0]))
+                return us
+            L3 = mk('Trelaget'); L30 = mk('Trettimannslaget'); LZ = mk('Zetalaget'); LY = mk('Ypsilonlaget')
+            u3 = crew(L3, 'a', 3); u30 = crew(L30, 'b', 30); uz = crew(LZ, 'z', 1); uy = crew(LY, 'y', 1)
+            hit = lambda l, wk, port, sp='torsk', done=3000: sql("insert into public.lag2_avtale (lag, w, port, sp, size, kg, pct, hit_at, done_kg, done_n, done_at) values (%d, %d, '%s', '%s', 1, 3000, 4, now(), %d, 3, now())" % (l, wk, port, sp, done))
+            sg = lambda u, port, sp, size, wk: sql("select public.lag2_avtale_sign_as('%s', '%s', '%s', %d, null, null, public.lag2_w_from(%d) + interval '1 day')" % (u, port, sp, size, wk))
+            pc = lambda l, wk, port, sp: sql("select coalesce((select pct::text || ':' || kg from public.lag2_avtale where lag = %d and w = %d and port = '%s' and sp = '%s'), '')" % (l, wk, port, sp))
+            # two agreements filled at the plant: level 1, the plain 7 %
+            for l in (L3, L30): hit(l, w - 200, 'r6havn'); hit(l, w - 199, 'r6havn')
+            RP['two'] = [sg(u3[0], 'r6havn', 'torsk', 2, w - 150), pc(L3, w - 150, 'r6havn', 'torsk')]
+            # the third: level 2. Then an agreement that was not filled, and a long time with nothing: the level stands. The lag of three
+            # and the lag of thirty get the same; the one signed before is not changed; another plant has the plain terms; the fourth size is refused
+            for l in (L3, L30): hit(l, w - 198, 'r6havn')
+            sql("insert into public.lag2_avtale (lag, w, port, sp, size, kg, pct, done_kg, done_n, done_at) values (%d, %d, 'r6havn', 'torsk', 3, 30000, 10, 100, 1, now())" % (L3, w - 140))
+            RP['three'] = [sg(u3[0], 'r6havn', 'sei', 2, w - 100), pc(L3, w - 100, 'r6havn', 'sei'), sg(u30[0], 'r6havn', 'sei', 2, w - 100), pc(L30, w - 100, 'r6havn', 'sei'), pc(L3, w - 150, 'r6havn', 'torsk'),
+                           sg(u3[0], 'r6annet', 'sei', 2, w - 100), pc(L3, w - 100, 'r6annet', 'sei'), sg(u3[0], 'r6havn', 'torsk', 4, w - 100), sg(u3[1], 'r6havn', 'hyse', 1, w - 100)]
+            # five more filled in one week at the plant count as two (what a plant offers a week): the lag of thirty has 3 + 2
+            for sp in ('sei', 'hyse', 'lyr', 'uer', 'lange'): hit(L30, w - 190, 'r6havn', sp=sp)
+            RP['week'] = sql("select public.lag2_rep_n(%d, 'r6havn') || '/' || public.lag2_rep_n(%d, 'r6havn') || '/' || public.lag2_rep_n(%d, 'ingenher')" % (L30, L3, L3))
+            # eight filled: level 3, and the fourth size, 60 tonnes with 12 + 2 %. Twenty-five: level 5, +4 and no more with thirty
+            for i in range(5): hit(L3, w - 197 + i, 'r6havn')
+            RP['hoved'] = [sg(u3[0], 'r6havn', 'torsk', 4, w - 90), pc(L3, w - 90, 'r6havn', 'torsk')]
+            for i in range(17): hit(L3, w - 192 + i, 'r6havn')
+            RP['top'] = [sg(u3[0], 'r6havn', 'torsk', 3, w - 80), pc(L3, w - 80, 'r6havn', 'torsk'), sg(u3[0], 'r6havn', 'hyse', 4, w - 80), pc(L3, w - 80, 'r6havn', 'hyse')]
+            for i in range(5): hit(L3, w - 175 + i, 'r6havn')
+            RP['top'] += [sg(u3[0], 'r6havn', 'lyr', 1, w - 70), pc(L3, w - 70, 'r6havn', 'lyr')]
+            # the agreement a lag gets by itself is on the same terms: the middle one, 7 + 4 %
+            sql("insert into public.landings (player_id, at, gh, y, port, sp, kg, kr) values ('%s', public.lag2_w_from(%d) + interval '1 day', 0, 2026, 'r6havn', 'torsk', 4000, 200000)" % (u3[1], w - 61))
+            sql("select public.lag2_avtale_auto(%d, public.lag2_w_from(%d) + interval '2 days')" % (L3, w - 60)); RP['auto'] = pc(L3, w - 60, 'r6havn', 'torsk')
+            # the fourth size filled (king crab: 6 tonnes) is a story in Kystposten and gives 400 league points
+            ak = int(sql("insert into public.lag2_avtale (lag, w, port, sp, size, kg, pct, x, y) values (%d, %d, 'r6k', 'krabbe', 4, public.lag2_avt_kg('krabbe', 4), 14, 310, 410) returning id" % (L3, P0 + 3)))
+            for u in u3: sql("insert into public.landings (player_id, at, gh, y, port, sp, kg, kr) values ('%s', public.lag2_w_from(%d) + interval '1 day', 0, 2026, 'r6k', 'krabbe', 2000, 100000)" % (u, P0 + 3))
+            sql("select public.lag2_avtale_tick(%d)" % ak); sql("select public.lag2_uke_count(%d, %d)" % (L3, P0 + 3))
+            RP['four'] = [sql("select count(*) || ':' || coalesce(max(d ->> 'kg'), '') from public.news where kind = 'avt' and d ->> 'port' = 'r6k'"), sql("select count(*) || '/' || coalesce(sum(kr), 0) from public.lag2_pay where avtale = %d" % ak),
+                          sql("select coalesce((select (u.lp - least(1000, u.pts)) || '/' || u.fyl from public.lag2_uke u where u.lag = %d and u.w = %d), '')" % (L3, P0 + 3))]
+            # the fast leverandør of last season at r6fast: Trelaget and Zetalaget both filled three in three weeks (Trelaget more kilos);
+            # Ypsilonlaget filled five, but in two weeks. At r6to only two weeks: none. Written by the job's own call, once
+            for i in range(3): hit(L3, P0 + i, 'r6fast', done=5000); hit(LZ, P0 + i, 'r6fast')
+            for wk, sp in ((P0, 'torsk'), (P0, 'sei'), (P0, 'hyse'), (P0 + 1, 'torsk'), (P0 + 1, 'sei')): hit(LY, wk, 'r6fast', sp=sp, done=9000)
+            hit(LY, P0, 'r6to'); hit(LY, P0 + 1, 'r6to'); hit(LY, P0 + 1, 'r6to', sp='sei')
+            sql("insert into public.lag2_liga_s (s, done_at) values (%d, now()) on conflict (s) do update set fast_at = null, done_at = coalesce(public.lag2_liga_s.done_at, now())" % (sn - 1))
+            if REPON: sql("delete from public.lag2_fast where s = %d" % (sn - 1))
+            fast = lambda: sql("select coalesce(string_agg(f.port || ':' || g.name || ':' || f.n || ':' || f.weeks || ':' || f.kg, ',' order by f.port), '') || '/' || (select (fast_at is not null)::text from public.lag2_liga_s where s = %d) from public.lag2_fast f join public.lag2 g on g.id = f.lag where f.s = %d and f.port like 'r6%%'" % (sn - 1, sn - 1))
+            sql("select public.lag2_liga_close(false)"); RP['fast'] = fast()
+            hit(LY, P0 + 2, 'r6fast'); sql("select public.lag2_liga_close(false); select public.lag2_fast_close(%d)" % (sn - 1)); RP['once'] = fast()
+            # the plant's board: the fast leverandør first, also with nothing landed this week, for a player in no lag; not one of the season before last
+            H = {'sub': 'user_01RPh', 'role': 'authenticated'}; sql("select public.tm_hello('{}')", H, 'authenticated'); A = {'sub': u3[0], 'role': 'authenticated'}
+            sql("insert into public.landings (player_id, at, gh, y, port, sp, kg, kr) values ('%s', now(), 0, 2026, 'r6fast', 'sei', 2000, 30000)" % uz[0])
+            tp = lambda port, u: [(x['name'], x.get('fast'), x['kg'], x['n'], x['mine']) for x in j2("select public.lag2_mottak_top('%s')" % port, u)]
+            sql("insert into public.lag2_fast (port, s, lag, n, weeks, kg) values ('r6gammel', %d, %d, 3, 3, 0) on conflict do nothing" % (sn - 2, LZ))
+            RP['board'] = [tp('r6fast', H), tp('r6fast', A), tp('r6gammel', H), tp('r6to', H)]
+            RP['anon'] = sql("select public.lag2_mottak_top('r6fast')", {}, 'anon', expect_err=True)[0] or sql("select coalesce(public.lag2_mottak_top('r6fast')::text, 'null')", {'role': 'anon'}, 'anon') in ('null', '[]')
+            g = j2("select public.lag2_avtale_get()", A); rp = {x['port']: (x['n'], x['lvl'], float(x['add']), x['next'], x['fast']) for x in g.get('rep') or []}
+            RP['get'] = [rp.get('r6havn'), rp.get('r6annet'), rp.get('r6fast'), g.get('rep_at'), g.get('rep_max'), g.get('rep_hoved'), j2("select public.lag2_avtale_get()", H).get('rep')]
+            RP['shut'] = [sql(q, A, 'authenticated', expect_err=True)[0] for q in ("select * from public.lag2_fast", "select public.lag2_rep_n(%d, 'r6havn')" % L3, "select public.lag2_rep_of(%d)" % L3, "select public.lag2_fast_close(%d)" % (sn - 1),
+                          "select public.lag2_rep_lvl(3)", "select public.lag2_liga_pts4(0, 0, 0, 0, 1)", "select public.admin_lag2_rep()")]
+            ad = json.loads(sql("select public.admin_lag2_rep()", AD2, 'authenticated'))
+            RP['admin'] = [ad['lvl'][3] >= 1, ad['lag3'] >= 1, ad['fast'] >= 1, ad['hoved'], len(ad['weeks']), [x['add'] for x in ad['weeks'] if x['w'] == P0 + 3]]
+            n0 = lambda: sql("select (select count(*) from public.lag2_fast) || '/' || (select count(*) from public.lag2_avtale) || '/' || (select count(*) from public.lag2_pay) || '/' || (select count(*) from public.lag2_liga_s where fast_at is not null)")
+            n1 = n0(); RP['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208060000_lag2_rep.sql')).returncode, n0() == n1] if REPON else None
+            # a lag that is gone is no fast leverandør
+            sql("delete from public.lag2 where id = %d" % L3); RP['gone'] = tp('r6fast', H)
+            sql("delete from public.lag2 where id in (%d, %d, %d)" % (L30, LZ, LY))
+        except Exception as e: RP['err'] = str(e)[:400]
+        print(ok(RP.get('rule') == '1/1/2/2/3/4/4/5/5/0/1/4/4/null/8/60000/12.0/2400'),
+              'fiskarlag 2 omdømmet: 3, 8, 15 and 25 agreements filled give level 2 to 5; one percentage point for each level from level 2, +4 at the most; the fourth size is 60 tonnes of cod with 12 % and gives 400 league points', RP.get('rule'), RP.get('err'))
+        print(ok(RP.get('two') == ['ok', '7.0:10000'] and RP.get('three') == ['ok', '8.0:20000', 'ok', '8.0:20000', '7.0:10000', 'ok', '7.0:20000', 'lvl', 'no'] and RP.get('week') == '5/3/0'),
+              'fiskarlag 2 omdømmet: three agreements filled at the same plant lift the lag one level there, and an agreement signed after it has one percentage point more (8 % for 7 %); a lag of three and a lag of thirty get the same; an agreement not filled and a long time away take nothing; the one signed before is not changed, another plant has the plain terms, and a member cannot sign; five filled in one week count as two', RP.get('two'), RP.get('three'), RP.get('week'))
+        print(ok(RP.get('hoved') == ['ok', '14.0:60000'] and RP.get('top') == ['ok', '14.0:30000', 'ok', '16.0:90000', 'ok', '8.0:6000'] and RP.get('auto') == '11.0:10000' and RP.get('four') == ['1:6000', '3/42000', '400/1']),
+              'fiskarlag 2 omdømmet: the fourth size is refused under level 3 and signed from it (60 tonnes, 12 % and the level\'s points); level 5 gives +4 and thirty filled no more; the agreement a lag gets by itself is on the same terms; a fourth size filled is a story in Kystposten, gives each her per cent (12 and the two points of level 3) and the lag 400 league points', RP.get('hoved'), RP.get('top'), RP.get('auto'), RP.get('four'))
+        print(ok(RP.get('fast') == 'r6fast:Trelaget:3:3:15000/true' and RP.get('once') == RP.get('fast')),
+              'fiskarlag 2 omdømmet: the fast leverandør of a plant is the lag with most agreements filled there last season in three of the four weeks or more (five in two weeks do not count; the same number: most kilos), written by the job that closes the seasons, once', RP.get('fast'), RP.get('once'))
+        print(ok(RP.get('board') == [[('Trelaget', True, 0, 0, False), ('Zetalaget', False, 2000, 1, False)], [('Trelaget', True, 0, 0, True), ('Zetalaget', False, 2000, 1, False)], [], []] and RP.get('anon') is True and RP.get('gone') == [('Zetalaget', False, 2000, 1, False)]),
+              'fiskarlag 2 omdømmet: the fast leverandør stands first on the plant\'s board the whole next season, also with nothing landed this week, for a player in no lag (not for one not signed in); not one of the season before last, and not a lag that is gone', RP.get('board'), RP.get('anon'), RP.get('gone'))
+        print(ok(RP.get('get') == [(30, 5, 4.0, None, False), (0, 1, 0.0, 3, False), (3, 2, 1.0, 8, True), [3, 8, 15, 25], 4, 3, None]),
+              'fiskarlag 2 omdømmet: the app\'s answer has the lag\'s standing plant by plant: the agreements filled, the level, its points, what the next level takes, and where the lag is the fast leverandør', RP.get('get'))
+        print(ok(RP.get('shut') == [True] * 7 and RP.get('admin') == [True, True, True, 0, 8, [6000]] and RP.get('rerun') == [0, True] and RP.get('again', 0) == 0),
+              'fiskarlag 2 omdømmet: the table and the helpers are closed; only the admin reads the levels, the fast leverandør and what the standing\'s points gave of the bonus; the file runs twice with nothing lost or doubled', RP.get('shut'), RP.get('admin'), RP.get('rerun'), RP.get('again'))
         # Fiskarlag 2 FL2 (steg 199, 20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til 420 tegn», «Behold det automatiske
         # vernet»): the lag's channel. The members of a lag read each other's lines, and nobody else does; 420 signs and no more; the
         # pub's filter refuses a link, a phone number and a word on the list; the pace is the pub's; the day's word is the formann's and

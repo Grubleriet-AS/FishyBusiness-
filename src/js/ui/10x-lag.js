@@ -66,7 +66,7 @@ const LAG2 = (() => {
       const n = peerName(r.name); msg('Fiskarlag', full(n) + ' vil ha deg med. Svar i Fiskarlag-appen.', full(n) + ' wants you to join. Answer in the Fiskarlag app.'); }
     for (const r of (d.asks || [])) if (!seen['a' + r.id]){ seen['a' + r.id] = 1; const who = nm(r);
       msg('Fiskarlag', who + ' vil bli med i laget. Svar i Fiskarlag-appen.', who + ' wants to join the club. Answer in the Fiskarlag app.'); }
-    const keys = Object.keys(seen); if (keys.length > 200) for (const k of keys.slice(0, keys.length - 150)) if (k !== 'hint') delete seen[k];
+    const keys = Object.keys(seen); if (keys.length > 200) for (const k of keys.slice(0, keys.length - 150)) if (k !== 'hint' && k !== 'rep0') delete seen[k];
   }
   const WHY = {
     no:['Det gikk ikke nå.', 'That did not work now.'], guest:['Registrer deg for å være med i et fiskarlag.', 'Sign up to be in a fishing club.'],
@@ -245,15 +245,38 @@ const LAG2 = (() => {
   // The tab «Avtaler»: the bonus to fetch from the weeks that are over, this week's agreements with how far they are and what the
   // member's own share gives, and what the plants offer: where the boat lies, where the lag lands most, and the nearest ones, or the
   // ones searched for. The formann and the board sign (two taps: a signed agreement stands the week out), a member wishes. Each
-  // plant's board (the lags by kilos this week) opens under it. The landing page at a plant says how far the lag's agreement there
-  // is and who leads the plant's board (dockLine), and after the landing what went on the agreement (slipLine).
+  // plant's board (the lags by kilos this week, the plant's fast leverandør first) opens under it. The landing page at a plant says how
+  // far the lag's agreement there is, who is the plant's fast leverandør and who leads its board (dockLine), and after the landing
+  // what went on the agreement (slipLine). The lag's standing with the plants (FL6) has its own card, and stands by each plant's offers.
   // Fetched when the tab is open (every other minute), at a plant's landing page (when a minute old), and every half hour else.
   const spNm = sp => SPECIES[sp] ? L(SPECIES[sp].no, SPECIES[sp].en) : String(sp);
   // (the landing page at a plant is drawn again when the lag's numbers come: the panel, and the phone's own page of it)
   const redock = () => { try { if (typeof renderPanel === 'function' && !(typeof panelBusy === 'function' && panelBusy())) renderPanel(); } catch (e){} if (typeof PHONE !== 'undefined' && PHONE.isOpen() && PHONE.app === 'lever') PHONE.render(); };
   const portNm = id => { const q = typeof portById === 'function' ? portById(id) : null; return q ? q.name : String(id); };
   const tonn = kg => fmt(kg / 1000, kg < 100000 && Math.round(kg / 100) % 10 ? 1 : 0) + ' ' + L('tonn', 't');   // (one decimal under 100 tonnes when there is one)
-  const SIZE = [['Liten', 'Small'], ['Middels', 'Middle'], ['Stor', 'Large']];
+  const SIZE = [['Liten', 'Small'], ['Middels', 'Middle'], ['Stor', 'Large'], ['Hovedleverandør', 'Main supplier']];
+  // FL6 (steg 204; core/09r-lag.js LAG_REP, supabase/migrations/20261208060000_lag2_rep.sql): the lag's standing with a plant, from the
+  // server's answer (rep: the plants the lag has an agreement with; a plant not on it is level 1), and the line that says it
+  const repOf = (A, port) => (A && A.rep || []).find(r => r.port === port) || null;
+  const lvlOf = (A, port) => { const r = repOf(A, port); return r ? Math.max(1, +r.lvl || 1) : 1; };
+  const LVLS = LAG_REP.at.length + 1;
+  const repTxt = r => { const n = +r.n || 0, lv = Math.max(1, +r.lvl || lagRepLvl(n)), nx = r.next != null ? +r.next : lagRepNext(n), ad = lagRepAdd(lv);
+    return L('Nivå ', 'Level ') + lv + L(' av ', ' of ') + LVLS + (ad ? ' · +' + ad + ' ' + L('prosentpoeng', ad === 1 ? 'percentage point' : 'percentage points') : '') +
+      (nx != null ? ' · ' + (nx - n) + ' ' + (nx - n === 1 ? L('fylt avtale', 'filled agreement') : L('fylte avtaler', 'filled agreements')) + L(' til nivå ', ' to level ') + (lv + 1) : ' · ' + L('høyeste nivå', 'the highest level')); };
+  function repCard(A){
+    const rs = (A.rep || []).filter(r => r.n > 0 || r.fast), h = [];
+    h.push('<div class="ph-card lg-omd"><h4>' + L('Lagets omdømme hos mottakene', 'The club’s standing with the plants') + '</h4><p class="ph-note">' +
+      L('Hver avtale laget fyller hos et mottak, bygger omdømmet der. Hvert nivå gir ett prosentpoeng mer i tillegg på nye avtaler hos det mottaket (høyst +' + LAG_REP.max + '), og fra nivå ' + LAG_REP.hoved + ' kan laget tegne «Hovedleverandør». Omdømmet synker aldri.',
+        'Each agreement the club fills with a plant builds its standing there. Each level gives one percentage point more bonus on new agreements with that plant (+' + LAG_REP.max + ' at the most), and from level ' + LAG_REP.hoved + ' the club can sign «Main supplier». The standing never sinks.') + '</p>');
+    if (!rs.length) h.push('<p class="ph-note"><b>' + L('Nivå 1 av ', 'Level 1 of ') + LVLS + L(' hos alle mottak.', ' with every plant.') + '</b> ' + L(LAG_REP.at[0] + ' fylte avtaler hos samme mottak gir nivå 2.', LAG_REP.at[0] + ' filled agreements with the same plant give level 2.') + '</p>');
+    for (const r of rs){ const n = +r.n || 0, lv = Math.max(1, +r.lvl || 1), nx = r.next != null ? +r.next : null, lo = lv > 1 ? LAG_REP.at[lv - 2] : 0;
+      // (the bar is the way to the next level, not the level: the line under it says so in numbers; Gemini 08.12.2026 read a longer bar on level 1 than on level 3 as the wrong way round)
+      const ad = lagRepAdd(lv), way = nx != null ? L('Mot nivå ', 'Towards level ') + (lv + 1) + ': ' + (n - lo) + L(' av ', ' of ') + (nx - lo) + ' ' + L('fylte avtaler', 'filled agreements') : L('Høyeste nivå', 'The highest level');
+      h.push('<div class="lg-omdr"><div class="fr-row"><b>' + esc(portNm(r.port)) + '</b><small>' + L('Nivå ', 'Level ') + lv + L(' av ', ' of ') + LVLS + (ad ? ' · +' + ad + ' ' + L('prosentpoeng', ad === 1 ? 'percentage point' : 'percentage points') : '') + '</small></div>' +
+        (r.fast ? '<p class="ph-note"><span class="fr-chip lg-fast">' + L('Fast leverandør denne sesongen', 'Regular supplier this season') + '</span></p>' : '') +
+        bar(nx != null ? n - lo : 1, nx != null ? nx - lo : 1) + '<p class="ph-note">' + way + ' · ' + n + ' ' + L('fylt i alt', 'filled in all') + '</p></div>'); }
+    h.push('</div>'); return h.join('');
+  }
   const avOff = () => !!(G.av.offAt && Date.now() - G.av.offAt < 600000);   // (a database without the agreements is asked again after ten minutes)
   const avA = () => G.av.d && G.av.d.lag ? G.av.d : null;                   // (the lag's agreements; without a lag the answer has only the bonus to fetch)
   function avFetch(force){
@@ -271,6 +294,16 @@ const LAG2 = (() => {
       msg('Fiskarlag', 'Laget har fylt avtalen: ' + SPECIES_NO(x.sp) + ' til ' + portNm(x.port) + '. Tillegget kan hentes når uka er omme.', 'The club has filled the agreement: ' + SPECIES_EN(x.sp) + ' to ' + portNm(x.port) + '. The bonus can be fetched when the week is over.'); }
     const U = D.uke; if (U && U.step > 0 && D.w != null && !seen['u' + D.w + '-' + U.step]){ for (let i = 1; i <= U.step; i++) seen['u' + D.w + '-' + i] = 1;
       msg('Fiskarlag', 'Laget har nådd trinn ' + U.step + ' denne uka (' + fmt(U.pts, 0) + ' poeng). Premien kan hentes når uka er omme, av alle med minst ' + (U.min || LAG_UKE.min) + ' poeng.', 'The club has reached step ' + U.step + ' this week (' + fmt(U.pts, 0) + ' points). The prize can be fetched when the week is over, by everyone with at least ' + (U.min || LAG_UKE.min) + ' points.'); }
+    // (the first time this game sees the lag's standing, what it has already is not news: one who joins a lag with a long history gets
+    // no row of messages, and the keys the list above has tidied away do not come again as news; the independent control 08.12.2026)
+    const lid = lag() ? lag().id : 0, first = !!(D.rep && lid) && seen.rep0 !== lid; if (first) seen.rep0 = lid;
+    for (const r of (D.rep || [])){
+      if (first){ for (let i = 2; i <= r.lvl; i++) seen['r' + r.port + ':' + i] = 1; if (r.fast && D.w != null) seen['f' + r.port + ':' + lagLigaSesong(D.w)] = 1; continue; }
+      if (r.lvl >= 2 && !seen['r' + r.port + ':' + r.lvl]){ for (let i = 2; i <= r.lvl; i++) seen['r' + r.port + ':' + i] = 1;
+        msg('Fiskarlag', 'Laget har nådd nivå ' + (+r.lvl) + ' hos ' + portNm(r.port) + ': nye avtaler der gir ' + lagRepAdd(+r.lvl) + ' prosentpoeng mer i tillegg' + (+r.lvl === LAG_REP.hoved ? ', og laget kan tegne «Hovedleverandør».' : '.'),
+          'The club has reached level ' + (+r.lvl) + ' with ' + portNm(r.port) + ': new agreements there give ' + lagRepAdd(+r.lvl) + ' percentage ' + (lagRepAdd(+r.lvl) === 1 ? 'point' : 'points') + ' more bonus' + (+r.lvl === LAG_REP.hoved ? ', and the club can sign «Main supplier».' : '.')); }
+      if (r.fast && D.w != null && !seen['f' + r.port + ':' + lagLigaSesong(D.w)]){ seen['f' + r.port + ':' + lagLigaSesong(D.w)] = 1;
+        msg('Fiskarlag', 'Laget er fast leverandør hos ' + portNm(r.port) + ' denne sesongen. Navnet står øverst på mottakets tavle.', 'The club is the regular supplier at ' + portNm(r.port) + ' this season. Its name stands at the top of the plant’s board.'); } }
     for (const x of (D.due || [])){
       if (paid[x.id]){ cloudRpc('lag2_avtale_done', {p_id:+x.id}).catch(() => {}); continue; }
       if (!seen['k' + x.id] && x.liga != null){ seen['k' + x.id] = 1; if (typeof appUnlock === 'function') appUnlock('lag');
@@ -290,7 +323,12 @@ const LAG2 = (() => {
   }
   const topHtml = port => { const t = G.top[port]; if (!t) return '<p class="ph-note">' + L('Henter tavla …', 'Fetching the board …') + '</p>';
     if (!t.length) return '<p class="ph-note">' + L('Ingen lag har levert her denne uka ennå.', 'No club has landed here this week yet.') + '</p>';
-    return '<ol class="lg-top">' + t.map((r, i) => '<li' + (r.mine ? ' class="me"' : '') + '>' + dot(r.col) + '<b>' + esc(full(peerName(r.name))) + '</b>' + (i === 0 ? ' <small>' + L('ukas leverandør', 'supplier of the week') + '</small>' : '') + (r.liga ? ' <small class="lg-dv">' + esc(ligaTxt(r.liga)) + '</small>' : '') + '<span>' + tonn(r.kg) + ' · ' + r.n + ' ' + (r.n === 1 ? L('båt', 'boat') : L('båter', 'boats')) + '</span></li>').join('') + '</ol>'; };
+    // (the plant's fast leverandør stands first, also when it has not landed this week; the supplier of the week is the one with most kilos)
+    const lead = topLead(t);
+    return '<ol class="lg-top">' + t.map(r => '<li class="' + (r.mine ? 'me' : '') + (r.fast ? ' fast' : '') + '">' + dot(r.col) + '<b>' + esc(full(peerName(r.name))) + '</b>' + (r.fast ? ' <span class="fr-chip lg-fast">' + L('fast leverandør', 'regular supplier') + '</span>' : '') + (r === lead ? ' <small>' + L('ukas leverandør', 'supplier of the week') + '</small>' : '') + (r.liga ? ' <small class="lg-dv">' + esc(ligaTxt(r.liga)) + '</small>' : '') +
+      '<span>' + (r.kg > 0 ? tonn(r.kg) + ' · ' + r.n + ' ' + (r.n === 1 ? L('båt', 'boat') : L('båter', 'boats')) : L('ikke levert denne uka', 'not landed this week')) + '</span></li>').join('') + '</ol>' +
+      (t.some(r => r.fast) ? '<p class="ph-note lg-fastn">' + L('Fast leverandør er laget som fylte flest avtaler her forrige sesong. Ukas leverandør har levert mest denne uka.', 'The regular supplier is the club that filled most agreements here last season. The supplier of the week has landed most this week.') + '</p>' : ''); };
+  const topLead = t => (t || []).reduce((b, r) => r.kg > 0 && (!b || r.kg > b.kg) ? r : b, null);
   // how long the week's agreements have left, from the server's clock
   function leftTxt(A){
     const s = A.to - (A.now + (Date.now() - G.av.at) / 1000);
@@ -329,14 +367,15 @@ const LAG2 = (() => {
     return '<button class="ph-btn lg-kvb" data-pa="lgKv">' + (lag() ? L('Lagets avtaler på andre arter', 'The club’s agreements on other species') : G.d ? L('Fiskarlagenes avtaler på andre arter', 'The clubs’ agreements on other species') : L('Fiskarlagets avtaler på andre arter', 'The club’s agreements on other species')) + '</button>';
   }
   function offerCard(p, A){
-    const r = rank(), can = r >= 1 && A.open && A.left > 0, full = codFull(), offers = lagTilbud(p, A.w, lagMonths(A.gh || 0)).filter(o => !(o.sp === 'torsk' && noCod(p))), b = S.boat, nm = b && b.pos ? dist(b.pos, p.p) / NM : null, h = [];
+    const r = rank(), can = r >= 1 && A.open && A.left > 0, full = codFull(), rp = repOf(A, p.id), lvl = lvlOf(A, p.id), offers = lagTilbud(p, A.w, lagMonths(A.gh || 0), lvl).filter(o => !(o.sp === 'torsk' && noCod(p))), b = S.boat, nm = b && b.pos ? dist(b.pos, p.p) / NM : null, h = [];
     h.push('<div class="ph-card lg-offer"><div class="fr-row"><b>' + esc(p.name) + '</b><small>' + (nm != null ? (nm < 0.3 ? L('du ligger her', 'you lie here') : fmt(nm, nm < 10 ? 1 : 0) + ' nm ' + L('unna', 'away')) : '') + (typeof landsdel === 'function' && typeof LANDSDEL !== 'undefined' && LANDSDEL[landsdel(p.p)] ? ' · ' + L(...LANDSDEL[landsdel(p.p)]) : '') + '</small></div>');
+    if (rp && (rp.n > 0 || rp.fast)) h.push('<p class="ph-note lg-repl">' + L('Lagets omdømme her: ', 'The club’s standing here: ') + '<b>' + repTxt(rp) + '</b>' + (rp.fast ? ' · <span class="fr-chip lg-fast">' + L('Fast leverandør', 'Regular supplier') + '</span>' : '') + '</p>');
     if (!offers.length) h.push('<p class="ph-note">' + L('Mottaket har ingen tilbud denne uka.', 'The plant has no offers this week.') + '</p>');
     for (const o of offers){
       const have = (A.cur || []).find(x => x.port === p.id && x.sp === o.sp);
       h.push('<p class="ph-note lg-sp"><b>' + esc(spNm(o.sp)) + '</b>' + (have ? ' · <span class="fr-chip">' + L('Tegnet: ', 'Signed: ') + tonn(have.kg) + '</span>' : '') + (full && o.sp === 'torsk' && n62(p) ? ' · <small class="lg-kvf">' + L('torskekvoten din er full', 'your cod quota is full') + '</small>' : '') + '</p>');
-      if (!have) h.push('<div class="lg-sizes">' + o.sizes.map(z => { const key = p.id + '|' + o.sp + '|' + z.size, w = (A.wishes || []).find(x => x.port === p.id && x.sp === o.sp && x.size === z.size), arm = G.arm === 'sign' + key && Date.now() - G.armAt <= ARM_MS;
-        const lbl = '<b>' + tonn(z.kg) + '</b><small>+' + z.pct + ' %' + (w ? ' · ' + w.n + ' ' + (w.n === 1 ? L('ønske', 'wish') : L('ønsker', 'wishes')) : '') + '</small>';
+      if (!have) h.push('<div class="lg-sizes' + (o.sizes.length > 3 ? ' four' : '') + '">' + o.sizes.map(z => { const key = p.id + '|' + o.sp + '|' + z.size, w = (A.wishes || []).find(x => x.port === p.id && x.sp === o.sp && x.size === z.size), arm = G.arm === 'sign' + key && Date.now() - G.armAt <= ARM_MS;
+        const lbl = (z.size === 4 ? '<small class="lg-hov">' + L(...SIZE[3]) + '</small>' : '') + '<b>' + tonn(z.kg) + '</b><small>+' + z.pct + ' %' + (w ? ' · ' + w.n + ' ' + (w.n === 1 ? L('ønske', 'wish') : L('ønsker', 'wishes')) : '') + '</small>';
         return can ? '<button class="ph-btn lg-size act' + (arm ? ' red' : '') + '" data-pa="lgSign" data-port="' + esc(p.id) + '" data-sp="' + esc(o.sp) + '" data-z="' + z.size + '">' + (arm ? L('Trykk igjen: står uka ut', 'Tap again: stands the week out') : lbl) + '</button>'
           : r < 1 && A.open ? '<button class="ph-btn lg-size alt act' + (w && w.mine ? ' on' : '') + '" data-pa="lgWish" data-port="' + esc(p.id) + '" data-sp="' + esc(o.sp) + '" data-z="' + z.size + '"' + (w && w.mine ? ' aria-pressed="true"' : '') + '>' + lbl + '</button>'
           : '<button class="ph-btn lg-size alt" disabled>' + lbl + '</button>'; }).join('') + '</div>');
@@ -530,6 +569,7 @@ const LAG2 = (() => {
     }
     if (other && !cur.length) h.push('<p class="ph-note lg-soon">' + (r >= 1 ? L('Laget har ingen avtale på andre arter denne uka. Tegn en hos et mottak under.', 'The club has no agreement on other species this week. Sign one at a plant below.') : L('Laget har ingen avtale på andre arter denne uka. Ønsk en under, så ser styret det.', 'The club has no agreement on other species this week. Wish for one below, and the board sees it.')) + '</p>');
     else if (!(A.cur || []).length) h.push('<p class="ph-note lg-soon">' + (r >= 1 ? L('Laget har ingen avtale denne uka. Tegn en hos et mottak under.', 'The club has no agreement this week. Sign one at a plant below.') : L('Laget har ingen avtale denne uka. Formannen eller styret tegner dem; ønsk en under.', 'The club has no agreement this week. The chair or the board signs them; wish for one below.')) + '</p>');
+    h.push(repCard(A));
     // the offers
     h.push('<h4 class="fr-h">' + L('Tilbud fra mottakene', 'Offers from the plants') + '</h4><p class="ph-note lg-soon">' + (r >= 1 ? (A.open ? (A.left > 0 ? L('Du kan tegne ' + A.left + ' til denne uka. Trykk på en størrelse for å tegne den: større avtale, høyere tillegg. En tegnet avtale står uka ut og kan ikke angres.', 'You can sign ' + A.left + ' more this week. Tap a size to sign it: a larger agreement, a higher bonus. A signed agreement stands the week out and cannot be undone.') : L('Laget har tegnet tre avtaler denne uka.', 'The club has signed three agreements this week.')) : L('Nye avtaler kan tegnes fra mandag kl. 06.', 'New agreements can be signed from Monday at 06.'))
       : A.open ? L('Trykk på en størrelse for å ønske den. Styret ser ønskene.', 'Tap a size to wish for it. The board sees the wishes.') : L('Nye avtaler kan tegnes fra mandag kl. 06.', 'New agreements can be signed from Monday at 06.')) + '</p>' +
@@ -544,6 +584,7 @@ const LAG2 = (() => {
     rpc('lag2_avtale_sign', {p_port:port, p_sp:sp, p_size:size, p_x:p.p ? p.p.x : null, p_y:p.p ? p.p.y : null}, r => { if (r === 'ok') ev('lag2_sign', {size, sp}); G.av.at = 0; avFetch(true);
       toast(r === 'ok' ? L('Avtalen er tegnet: ' + SPECIES_NO(sp) + ' til ' + p.name + '.', 'The agreement is signed: ' + SPECIES_EN(sp) + ' to ' + p.name + '.') : r === 'have' ? L('Laget har alt den avtalen.', 'The club has that agreement already.')
         : r === 'full' ? L('Laget har tegnet tre avtaler denne uka.', 'The club has signed three agreements this week.') : r === 'late' ? L('Ukas avtaler er stengt. Ny uke mandag kl. 06.', 'This week’s agreements are closed. A new week Monday at 06.')
+        : r === 'lvl' ? L('«Hovedleverandør» krever nivå ' + LAG_REP.hoved + ' hos mottaket.', '«Main supplier» takes level ' + LAG_REP.hoved + ' with the plant.')
         : r === 'bad' ? L('Den avtalen finnes ikke.', 'There is no such agreement.') : why(r)); });
   }
   // the bonus is fetched in two steps, so a lost answer loses nothing: the server says the kroner (the same answer until it is told
@@ -578,8 +619,9 @@ const LAG2 = (() => {
       for (const x of (A && A.open && A.cur || [])) if (x.port === p.id){ const ab = (S.hold || []).reduce((a, q) => a + (q.sp === x.sp ? q.kg : 0), 0);
         h.push('<p class="note lg-dock"><b>' + L('På lagets avtale: ', 'On the club’s agreement: ') + '</b>' + esc(spNm(x.sp)) + ', ' + tonn(x.got || 0) + ' ' + L('av', 'of') + ' ' + tonn(x.kg) +
           (x.hit ? L('. Avtalen er fylt.', '. The agreement is filled.') : ', +' + (+x.pct) + ' % ' + L('når den er fylt', 'when it is filled') + (ab > 0.5 ? L('. Du har ', '. You have ') + fmt(ab, 0) + ' kg ' + L('om bord.', 'aboard.') : '.')) + '</p>'); } }
-    const t = G.top[p.id];
-    if (t && t.length) h.push('<p class="note lg-dock">' + L('Ukas leverandør her: ', 'Supplier of the week here: ') + dot(t[0].col) + '<b>' + esc(full(peerName(t[0].name))) + '</b> (' + tonn(t[0].kg) + ')' + (lag() ? '' : L('. Lagene står i Fiskarlag-appen på telefonen.', '. The clubs are in the Fiskarlag app on the phone.')) + '</p>');
+    const t = G.top[p.id], fl = (t || []).find(r => r.fast), ld = topLead(t);
+    if (fl) h.push('<p class="note lg-dock">' + L('Fast leverandør her: ', 'Regular supplier here: ') + dot(fl.col) + '<b>' + esc(full(peerName(fl.name))) + '</b>' + (fl.mine ? L(' (laget ditt)', ' (your club)') : '') + (ld || lag() ? '' : L('. Lagene står i Fiskarlag-appen på telefonen.', '. The clubs are in the Fiskarlag app on the phone.')) + '</p>');
+    if (ld) h.push('<p class="note lg-dock">' + L('Ukas leverandør her: ', 'Supplier of the week here: ') + dot(ld.col) + '<b>' + esc(full(peerName(ld.name))) + '</b> (' + tonn(ld.kg) + ')' + (lag() ? '' : L('. Lagene står i Fiskarlag-appen på telefonen.', '. The clubs are in the Fiskarlag app on the phone.')) + '</p>');
     return h.join('');
   }
   // after a landing: what of it went on the lag's agreement at this plant (while the week's agreements are open and it is not filled).
