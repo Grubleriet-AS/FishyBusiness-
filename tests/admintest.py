@@ -24,7 +24,20 @@ async def main():
             if t in ('status', 'oversikt', 'tid', 'penger', 'mediekort', 'kapplop'): await pg.wait_for_timeout(300 if t == 'mediekort' else 0); await pg.screenshot(path='admin_%s.png' % t, full_page=True)
         demo = await pg.evaluate("!!document.querySelector('.demo') && !document.getElementById('login')")
         # (22 tabs from 17.11.2026: Status first; Lansering, the founders' count and the profile pictures from 16.11.2026; Kappløp from KL3)
-        check(len(tabs) == 24 and tabs[0] == "status" and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
+        check(len(tabs) == 25 and 'vhf' in tabs and tabs[0] == "status" and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
+        # steg 210 (VHF4): the tab «VHF» in the demo: the reported player (her name escaped), the reasons, the status, the sound's
+        # buttons and the actions, the numbers per day; and the sound's decoder reads the game's clip (ui/10y-vhf.js clipOf: «VC1», then
+        # per frame the ms, the length and VHFA's frame) into 480 samples at 8 kHz per ADPCM frame, the end frame left out
+        await pg.click('nav button[data-t="vhf"]'); await pg.wait_for_timeout(300)
+        vt = await pg.evaluate("({t:document.querySelector('main').innerText, b:[...document.querySelectorAll('main button')].map(b => b.dataset.vhplay ? 'play' : b.dataset.vhseen ? 'seen' + b.dataset.lift : b.dataset.vhmute ? 'mute' + b.dataset.d : b.dataset.vhban ? 'ban' : b.id), html:document.querySelector('main').innerHTML.includes('<b>Havfisker88')})")
+        await pg.screenshot(path='admin_vhf.png', full_page=True)
+        import base64, struct
+        fr = lambda seq, flags=0: bytes([0x56, 2, seq, 0, flags, 9]) + (b'' if flags & 2 else bytes(3) + bytes([0x37]) * 240)
+        clip = b'VC1' + b''.join(struct.pack('<IH', i * 60, len(f)) + f for i, f in enumerate([fr(0, 1)] + [fr(i) for i in range(1, 6)] + [fr(6, 2)]))
+        dec = await pg.evaluate("b => vhDecode(b).then(p => p.map(x => [x.t, x.pcm.length, x.rate]))", base64.b64encode(clip).decode())
+        check('<b>Havfisker88</b>' in vt['t'] and not vt['html'] and 'Plaging 2' in vt['t'] and 'Dempet på VHF til' in vt['t'] and 'Tallene per dag' in vt['t'] and 'Minutter tale' in vt['t'] and 'uten lyd' in vt['t'] and '(gjest)' in vt['t']
+              and vt['b'][:1] == ['vhR'] and vt['b'].count('play') == 2 and {'seen0', 'seen1', 'mute7', 'mute30', 'ban'} <= set(vt['b']) and dec == [[i * 60, 480, 8000] for i in range(6)],
+              'VHF-fanen i demoen: den rapporterte spilleren (navnet escapet), grunnene, dempingen, lydknappene, «Sett», «Sett og opphev», «Demp» og «Steng kontoen», tallene per dag; og avspillingen leser spillets klipp', {'b': vt['b'], 'dec': dec, 't': vt['t'][:300]})
         # steg 153 (K5 of docs/planer/regler-i-klartekst.md, admin_regler): the share of landings with something confiscated, the reasons the
         # grey buttons showed, the «Mer» folds opened, the days from blad B to the first right, and the new tips in the handbook's list
         await pg.click('nav button[data-t="trakt"]'); await pg.wait_for_timeout(400); rg = await pg.evaluate("document.querySelector('main').innerText")
