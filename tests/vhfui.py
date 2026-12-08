@@ -237,6 +237,16 @@ async def main():
             # ---- the birth year: asked once, in the panel, saved, and a fresh ticket on the open connection ----
             yr = await pg.evaluate("!!document.getElementById('vhfYear')")
             await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-fodselsar.png' % tag)); L1 = await layout(pg, tag)
+            if tag == '800x1280':
+                # an answer under 13: nothing kept in the database (the stand-in answers 'young'), kept on the device so it is not asked
+                # again, and «Skrev du feil år?» brings the question back (the kontroll of steg 209: a wrong year had no way back)
+                await pg.fill('#vhfYear', '2019'); await pg.click('#vhfPanel [data-v=year]'); await pg.wait_for_timeout(600)
+                yg = await pg.evaluate("({field:!!document.getElementById('vhfYear'), txt:document.getElementById('vhfPanel').innerText, ung:VHFR.state.ung, kept:JSON.parse(localStorage.getItem('kystfiske_vhf') || '{}').ung, re:!!document.querySelector('#vhfPanel [data-v=reyear]')})")
+                await pg.click('#vhfPanel [data-v=reyear]'); await pg.wait_for_timeout(300)
+                back = await pg.evaluate("!!document.getElementById('vhfYear')")
+                check(not yg['field'] and 'Fra 13 år' in yg['txt'] and yg['ung'] == 2019 and yg['kept'] and yg['kept'].get('y') == 2019 and yg['re'] and back and W['year'] == [2019] and not await pg.evaluate("VHFR.state.send"),
+                      tag + ': et år under 13 lagres ikke i databasen og spørres ikke igjen på enheten; «Skrev du feil år?» gir spørsmålet tilbake', {'yg': {k: v for k, v in yg.items() if k != 'txt'}, 'back': back})
+                W['year'].clear()
             await pg.fill('#vhfYear', '1990'); await pg.click('#vhfPanel [data-v=year]')
             await pg.wait_for_function("VHFR.state.send", timeout=10000); await pg.wait_for_timeout(300)
             T = [m for m in await pg.evaluate("__ws[0].sent") if isinstance(m, list) and m[0] == 0x54]
@@ -316,6 +326,22 @@ async def main():
             pt = L3['ptt']; shots[tag] = {k: (v['ptt'], v['btn']) for k, v in Ls.items()}
             check(pt and pt['w'] >= 64 and pt['h'] >= 64 and thumb(L3) and thumb(L5) and L0['btn']['w'] >= 48 and L0['btn']['h'] >= 48 and L3['btn']['h'] >= 48 and not bad,
                   tag + ': PTT er minst 64 px i tommelsonen (også over gasshendelen ved rattet), alle andre trykkflater minst 48 px, og ingenting dekker telefonknappen, knappelinja eller gassen', {'ptt': pt, 'ror': L5['ptt'], 'btn': L0['btn'], 'bad': bad})
+            if tag == '1280x800':
+                # a phone on its side (844×390): the PTT, the line and the panel on the screen, at the helm too, beside the throttle
+                await pg.set_viewport_size({'width': 844, 'height': 390}); await pg.wait_for_timeout(300)
+                low = {}
+                for helm in (False, True):
+                    if helm: await pg.evaluate("document.body.classList.add('v3d', 'helm')")
+                    await pg.wait_for_timeout(200); a = await layout(pg, 'lav')
+                    await pg.screenshot(path=os.path.join(OUT, 'vhfui-844x390%s.png' % ('-ror' if helm else '')))
+                    await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(300); b = await layout(pg, 'lav')
+                    await pg.screenshot(path=os.path.join(OUT, 'vhfui-844x390%s-panel.png' % ('-ror' if helm else '')))
+                    await pg.evaluate("VHFR.panel(false)")
+                    inside = lambda r: r and r['x'] >= 0 and r['y'] >= 0 and r['x'] + r['w'] <= a['W'] + 0.5 and r['y'] + r['h'] <= a['H'] + 0.5
+                    low['ror' if helm else 'vanlig'] = {'ptt': inside(a['ptt']), 'panel': inside(b['panel']), 'h': b['panel'] and round(b['panel']['h']), 'thumb': thumb(a), 'over': a['over'], 'small': b['small']}
+                await pg.evaluate("document.body.classList.remove('v3d', 'helm')"); await pg.set_viewport_size({'width': vw, 'height': vh}); await pg.wait_for_timeout(300)
+                check(all(v['ptt'] and v['panel'] and v['h'] >= 200 and v['thumb'] and not v['over'] and not v['small'] for v in low.values()),
+                      '844x390 (telefon på tvers): PTT og panelet er på skjermen og nås med tommelen, også ved rattet ved siden av gassen, uten overlapp', low)
             # ---- closed: hidden, the game on another page, no VHF, off; «replaced» is not retried soon ----
             async def closes(do, undo):
                 n = await pg.evaluate("__ws.length"); await pg.evaluate(do); await pg.wait_for_timeout(1500)

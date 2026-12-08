@@ -2426,3 +2426,11 @@ body.v3d.helm .vhf-panel{bottom:calc(env(safe-area-inset-bottom,0px) + 420px);ma
 .vhf-yr{display:flex;gap:8px}.vhf-yr input{flex:1;min-width:0;min-height:48px;box-sizing:border-box;padding:0 12px;border-radius:12px;border:2px solid var(--m-line,#c9d3d9);background:#fff;color:#15252f;font:700 18px var(--sans)}
 .vhf-save{min-height:48px;min-width:88px;border:0;border-radius:12px;background:#1f6f8c;color:#fff;font:700 16px var(--sans);cursor:pointer}
 #app:has(> #phone:not([hidden])) #vhfDock,#app:has(> #phone:not([hidden])) .vhf-panel,body.kino-clean #vhfDock,body.kino-clean .vhf-panel{visibility:hidden}
+.vhf-msg{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#15252f;color:#fff;font-weight:600}
+.vhf-link{min-height:48px;padding:0 4px;border:0;background:transparent;color:#1f6f8c;font:700 15px var(--sans);text-decoration:underline;cursor:pointer}
+/* a low screen (a phone on its side, under 560 px high): the PTT stays low, beside the throttle at the helm rather than over it, and the
+   panel hangs from the top over the right side, as high as the screen lets it (the kontroll of steg 209: over the throttle it left the screen) */
+@media (max-height:560px){
+  body.v3d.helm #vhfDock{--vhfB:calc(env(safe-area-inset-bottom,0px) + 94px);right:96px}
+  .vhf-panel,body.v3d.helm .vhf-panel{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;max-height:calc(100% - 16px)}
+}

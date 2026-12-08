@@ -25,7 +25,9 @@
 // the short texts: busy, nosend, nopos and cut are shown beside the PTT; adpcm sets VHFA.adpcm (an Opus over sends ADPCM too).
 
 // the talk is there for this page (the flag till V4 and V0; a function, so the handbook and the patch notes can ask before this file runs)
-function vhfOn(){ try { return /[#,]vhf(?=[,#]|$)/.test(location.hash || ''); } catch (e){ return false; } }
+// (read once: the sign-in's return and other changes of the address may take the hash away while the game runs, and the radio must
+// not freeze half on)
+function vhfOn(){ if (vhfOn.v == null) try { vhfOn.v = /[#,]vhf(?=[,#]|$)/.test(location.hash || ''); } catch (e){ vhfOn.v = false; } return vhfOn.v; }
 
 const VHFR = (() => {
   const L = (no, en) => typeof S !== 'undefined' && S && S.lang === 'en' ? en : no;
@@ -37,7 +39,6 @@ const VHFR = (() => {
   function load(){ try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); R.on = !!o.on; R.ch = o.ch === LAGCH || CHS.includes(o.ch) ? o.ch : 16; R.ung = o.ung || null; } catch (e){} }
   function keep(){ try { localStorage.setItem(KEY, JSON.stringify({on:R.on, ch:R.ch, ung:R.ung})); } catch (e){} }
   const user = () => typeof CLOUD !== 'undefined' && CLOUD.on && CLOUD.user ? CLOUD.user : null;
-  const guest = () => typeof isGuest === 'function' && isGuest();
   const hasVhf = () => typeof S !== 'undefined' && S && S.boat && S.equip && !!S.equip.vhf;
   const held = () => typeof TAB !== 'undefined' && (TAB.held || TAB.lost || TAB.wait);
   const hidden = () => typeof document !== 'undefined' && document.hidden;
@@ -194,7 +195,7 @@ const VHFR = (() => {
       else if (v === 'on'){ R.on = !R.on; keep(); if (!R.on) close(1000, 0); else { R.offUntil = 0; R.noFn = false; R.next = 0; tick(); } }
       else if (v === 'ch'){ const c = +t.dataset.c; if (c === LAGCH && !R.lag) return; txStop(); R.ch = c; keep(); chan(); }
       else if (v === 'year'){ const inp = pnl.querySelector('#vhfYear'), y = parseInt(inp && inp.value, 10); if (!(y >= 1900 && y <= nowY())){ R.yearErr = L('Skriv året med fire sifre, for eksempel 1990.', 'Write the year with four digits, for example 1990.'); render(); return; } yearSend(y); }
-      else if (v === 'shop' && typeof PHONE !== 'undefined'){ panel(false); PHONE.open('nett'); }
+      else if (v === 'reyear'){ R.ung = null; keep(); }   // (an answer under 13 written wrong: the question again)
       render();
     });
     pnl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'vhfYear'){ e.preventDefault(); const b = pnl.querySelector('[data-v=year]'); if (b) b.click(); } });
@@ -220,7 +221,8 @@ const VHFR = (() => {
     line.hidden = !pOn || !txt || R.open; if (txt) line.textContent = txt; line.classList.toggle('rx', !msg && !R.tx && !!R.rx); line.classList.toggle('tx', !msg && R.tx);
     if (!R.open){ pnl.hidden = true; return; }
     pnl.hidden = false;
-    const h = ['<div class="vhf-hd"><b>VHF</b><span>' + (on ? L('Kanal ', 'Channel ') + chName(R.ch) : L('Av', 'Off')) + '</span><button type="button" class="vhf-x" data-v="x" aria-label="' + L('Lukk', 'Close') + '">✕</button></div>'];
+    // (the line over the PTT is hidden while the panel is open: the relay's answers and the hints stand at the top of the panel)
+    const h = [(msg ? '<p class="vhf-msg" role="status">' + esc(msg) + '</p>' : '') + '<div class="vhf-hd"><b>VHF</b><span>' + (on ? L('Kanal ', 'Channel ') + chName(R.ch) : L('Av', 'Off')) + '</span><button type="button" class="vhf-x" data-v="x" aria-label="' + L('Lukk', 'Close') + '">✕</button></div>'];
     if (!hasVhf()) h.push('<p class="vhf-p">' + L('Båten du følger, har ingen VHF. VHF-en kjøpes i utstyrsbutikken, og følger med på alle båter med styrhus.', 'The boat you follow has no VHF. The VHF is bought at the tackle shop, and comes with every boat with a wheelhouse.') + '</p>');
     else if (!user()) h.push('<p class="vhf-p">' + L('Logg inn for å bruke VHF-tale.', 'Sign in to use VHF talk.') + '</p>');
     else {
@@ -235,7 +237,7 @@ const VHFR = (() => {
           h.push('<div class="vhf-year"><label for="vhfYear">' + L('Hvilket år er du født? VHF-tale er for 13 år og eldre. Året brukes bare til aldersgrensen.', 'What year were you born? VHF talk is for 13 and older. The year is used only for the age limit.') + '</label>' +
             '<div class="vhf-yr"><input id="vhfYear" type="number" inputmode="numeric" min="1900" max="' + nowY() + '" placeholder="' + L('f.eks. 1990', 'e.g. 1990') + '"' + (R.yearBusy ? ' disabled' : '') + '>' +
             '<button type="button" class="vhf-save" data-v="year"' + (R.yearBusy ? ' disabled' : '') + '>' + L('Lagre', 'Save') + '</button></div>' + (R.yearErr ? '<p class="vhf-err">' + esc(R.yearErr) + '</p>' : '') + '</div>');
-        } else if (live && !R.send && whyText()) h.push('<p class="vhf-p">' + esc(whyText()) + '</p>');
+        } else if (live && !R.send && whyText()) h.push('<p class="vhf-p">' + esc(whyText()) + '</p>' + (R.why === 'age' && ungMine() ? '<button type="button" class="vhf-link" data-v="reyear">' + L('Skrev du feil år?', 'Wrong year?') + '</button>' : ''));
         if (R.micNo) h.push('<p class="vhf-err">' + L('Mikrofonen er ikke tillatt. Slå den på for denne siden i nettleserens innstillinger.', 'The microphone is not allowed. Turn it on for this page in the browser’s settings.') + '</p>');
         h.push('<p class="vhf-note">' + L('Hold PTT-knappen mens du snakker. Kanal 16, 06, 72 og 77 når båter innen 20–30 nautiske mil; lagets kanal når laget langs hele kysten.', 'Hold the PTT button while you talk. Channels 16, 06, 72 and 77 reach boats within 20–30 nautical miles; the club’s channel reaches the club along the whole coast.') + '</p>');
       } else h.push('<p class="vhf-note">' + L('Snakk med andre båter på VHF-en. Slå på, og hold PTT-knappen mens du snakker.', 'Talk with other boats on the VHF. Turn it on, and hold the PTT button while you talk.') + '</p>');
