@@ -73,6 +73,7 @@ def main():
             if os.environ.get('SQL_LANG') == '0' and m.endswith('_toplist_lang.sql'): continue   # (the long list: its checks seen red without the file)
             if os.environ.get('SQL_FIX') == '0' and m.endswith('_fixes.sql'): continue   # (fixes: its checks seen red without the file)
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
+            if os.environ.get('SQL_VHF') == '0' and m.endswith('_vhf_ticket.sql'): continue   # (steg 208: the VHF ticket's checks seen red without the file)
             if os.environ.get('SQL_DASH') == '0' and m.endswith('_admin_dash_cache.sql'): continue   # (01.12.2026: its checks seen red without the file)
             if os.environ.get('SQL_REN') == '0' and m.endswith('_nullstill_ren.sql'): continue   # (01.12.2026: its check seen red without the file)
             if os.environ.get('SQL_SAFE') == '0' and m.endswith('_safeupdate_where.sql'): continue   # (02.12.2026: the check below seen red without the file)
@@ -4298,6 +4299,54 @@ def main():
               'Puben 2 P4: penger skrevet inn bak et innkjøp merkes (innkjøpet telles tilbake på økningen); et ærlig innkjøp og utbetaling over tre lagringer gir ingen økning', {k: PB.get(k) for k in ('mask', 'honest')})
         print(ok(PB.get('dump') == '1005000:950000' and PB.get('dumpF') and PB['dumpF'][0] == ['cash'] and PB['dumpF'][1] > 300000),
               'Puben 2 P4: en million dumpet fra én konto til en annen: 950 000 uvanlig, og økningen merkes', {k: PB.get(k) for k in ('dump', 'dumpF', 'flows')})
+        # VHF talk V2 (steg 208, 20261208090000_vhf_ticket.sql; docs/planer/vhf-tale.md): the talk relay's ticket. Without its own secret in
+        # Vault it refuses; with it, a ticket of «V1.<id>.<send>.<lag>.<expiry>.<nonce>.<hmac>» signed with that secret (checked here as
+        # the relay checks it), the public id, the lag's id, 60 s, a new nonce each time. Talking is for one who is not a guest, not
+        # banned, not silenced, 13 or older by the birth year she gave, and has a name; each of the others gets a ticket to listen and
+        # the reason. anon cannot ask. SQL_VHF=0 leaves the file out (the checks seen red without it).
+        VH = {}
+        try:
+            import hashlib, hmac as _hmac
+            W = {k: {'sub': 'user_01VH' + k, 'role': 'authenticated'} for k in 'ABCDEFGHI'}
+            yr = int(sql("select extract(year from now())::int"))
+            for k, by in (('A', 1980), ('B', yr - 13), ('C', yr - 12), ('D', None), ('E', 1990), ('F', 1990), ('G', 1990), ('H', 1990), ('I', 1990)):
+                sql("select public.tm_hello('{}')", W[k], 'authenticated')
+                if by is not None: sql("select public.tm_consent(true, %d)" % by, W[k], 'authenticated')
+                if k != 'H': sql("select public.name_claim('Vhf_%s')" % k, W[k], 'authenticated')
+            VH['off'] = sql("select public.vhf_ticket()", W['A'], 'authenticated', expect_err=True)
+            VKEY = '6b' * 32
+            sql("insert into vault.decrypted_secrets (name, decrypted_secret) values ('vhf_secret', '%s')" % VKEY)
+            sql("update public.players set guest = true where id = 'user_01VHE'")
+            sql("insert into public.chat_mutes (player_id, until) values ('user_01VHF', now() + interval '1 day'), ('user_01VHI', now() - interval '1 minute')")
+            sql("insert into public.bans (player_id, status) values ('user_01VHG', 'aktiv')")
+            lid = VH['lid'] = json.loads(sql("select public.lag2_create('Radiolaget')", W['A'], 'authenticated'))['id']
+            def vt(k):
+                r = json.loads(sql("select public.vhf_ticket()", W[k], 'authenticated'))
+                pay, _, sig = r['t'].rpartition('.'); f = pay.split('.')
+                return {'ok': _hmac.compare_digest(_hmac.new(VKEY.encode(), pay.encode(), hashlib.sha256).hexdigest(), sig), 'f': f, 'n': len(r['t']), 'send': r['send'], 'why': r['why'], 'until': r.get('until'), 'lag': r['lag']}
+            now_s = int(time.time()); T = {k: vt(k) for k in 'ABCDEFGHI'}; tA2 = vt('A')
+            VH['all'] = {k: (t['ok'], t['f'][0], t['f'][2], t['send'], t['why'], t['lag'], t['f'][3]) for k, t in T.items()}
+            VH['A'] = [T['A']['f'][1] == hashlib.md5(b'dsbuser_01VHA').hexdigest()[:10], T['A']['f'][3] == str(lid), 58 <= int(T['A']['f'][4]) - now_s <= 62,
+                       len(T['A']['f'][5]) == 16, T['A']['f'][5] != tA2['f'][5], T['A']['n'] < 180]
+            VH['until'] = T['F']['until'] is not None and T['A']['until'] is None
+            VH['anon'] = sql("select public.vhf_ticket()", {}, 'anon', expect_err=True)[0]
+            VH['nobody'] = sql("select public.vhf_ticket()", {'sub': 'user_01NOPE', 'role': 'authenticated'}, 'authenticated', expect_err=True)[0]
+            VH['priv'] = [sql("select has_function_privilege('%s', 'public.vhf_ticket()', 'execute')" % r) for r in ('anon', 'authenticated')]
+            # its own secret: rt_ticket reads only rt_secret (made bad above), so it stays off with the VHF secret in
+            VH['rt'] = sql("select split_part(public.rt_ticket(), '.', 1)", W['A'], 'authenticated', expect_err=True)
+            n0 = sql("select count(*) from pg_proc where proname = 'vhf_ticket'")
+            VH['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208090000_vhf_ticket.sql')).returncode,
+                           n0 == sql("select count(*) from pg_proc where proname = 'vhf_ticket'"), vt('A')['ok']]
+            sql("update vault.decrypted_secrets set decrypted_secret = 'short' where name = 'vhf_secret'")
+            VH['bad'] = sql("select public.vhf_ticket()", W['A'], 'authenticated', expect_err=True)
+        except Exception as e: VH['err'] = str(e)[:400]
+        want = {'A': (True, 'V1', '1', True, None, True, str(VH.get('lid'))), 'B': (True, 'V1', '1', True, None, False, '0'), 'C': (True, 'V1', '0', False, 'age', False, '0'),
+                'D': (True, 'V1', '0', False, 'age', False, '0'), 'E': (True, 'V1', '0', False, 'guest', False, '0'), 'F': (True, 'V1', '0', False, 'muted', False, '0'),
+                'G': (True, 'V1', '0', False, 'banned', False, '0'), 'H': (True, 'V1', '0', False, 'name', False, '0'), 'I': (True, 'V1', '1', True, None, False, '0')}
+        print(ok(VH.get('off', [0])[0] and 'vhf off' in VH['off'][1] and VH.get('all') == want and VH.get('A') == [True] * 6 and VH.get('until')),
+              'VHF-billetten: refused without its own secret; signed with it; the public id, the lag\'s id, 60 s, a new nonce; talks: the adult with a name and one who turns 13 this year; listens only: under 13, no birth year, a guest, silenced (with until), banned, no name; a silence run out talks again', VH.get('off'), VH.get('all'), VH.get('A'), VH.get('err'))
+        print(ok(VH.get('anon') and VH.get('nobody') and VH.get('priv') == ['f', 't'] and VH.get('rerun') == [0, True, True] and VH.get('bad', [0])[0] and 'vhf off' in VH['bad'][1] and VH.get('rt', [1])[0] and 'rt off' in VH['rt'][1]),
+              'VHF-billetten: not for anon or a player who is not there; the file runs twice; a bad secret refuses; rt_ticket does not take the VHF secret', VH.get('anon'), VH.get('nobody'), VH.get('priv'), VH.get('rerun'), VH.get('bad'), VH.get('rt'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
