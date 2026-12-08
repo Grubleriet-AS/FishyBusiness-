@@ -1,6 +1,6 @@
 # VHF-tale: push-to-talk mellom spillerne
 
-Status: **plan, venter på klarsignal og valgene V1–V3.** Ingenting er bygd.
+Status: **valgene er tatt (08.12.2026), stegene 207–210 står i køen.** Ingenting er bygd.
 
 ## Hva Jonas ba om
 
@@ -32,11 +32,13 @@ Test: `vhftest.py` mot reléet lokalt (billett, kanal, lag, opptatt, taket, gjes
 
 **V4. Demping, blokkering og rapport.** På hver spiller i panelet (og på AIS-kortet): **Demp** (bare for meg, med en gang, i lagringen), **Blokker** (`pub_block`, som i puben og lagkanalen) og **Rapporter** (fire grunner). Ved rapport etter V2-valget. Terskelen: tre ulike spillere som rapporterer samme spiller på et døgn, gir 24 timer uten å sende, til admin har sett på det. Adminfanen «VHF»: rapportene (med lydklippet om valget gir det), «Demp» og «Utesteng» (`chat_mutes`), og tallene: minutter tale per døgn, aktive kanaler, rapporter per 1 000 minutter. `hoy`.
 
-**V0, ved siden av, Jonas (juss):** personvernerklæringen (tale, eventuelt lydklipp ved rapport, hvor lenge), aldersgrensen, en kort vurdering av personvernkonsekvenser (DPIA), og status for den norske loven om digitale tjenester. Økta skriver utkastet i `docs/spill-dette/vhf-v0.md`; teksten i `src/legal/` er Jonas'. **Ingenting slippes til spillerne før V0 er klar.**
+**V0, ved siden av, Jonas (juss):** personvernerklæringen (tale, eventuelt lydklipp ved rapport, hvor lenge), aldersgrensen, en kort vurdering av personvernkonsekvenser (DPIA), og status for den norske loven om digitale tjenester. Økta skriver utkastet i `docs/spill-dette/vhf-v0.md`; teksten i `src/legal/` er Jonas'. **Ingenting slippes til spillerne før V0 er klar.** Med 13+ (V1) blir V0 viktigere: barn som snakker med fremmede er det tyngste punktet i en vurdering av personvernkonsekvensene, og økta legger fram vern som ikke endrer valget (for eksempel at de under 18 har fremmede dempet til de slår dem på selv), som Jonas kan si ja eller nei til.
 
 Rekkefølgen: V1 → V2 → V3 → V4, slipp samlet når V4 og V0 er ferdige (talen kommer ikke ut uten rapport og demping).
 
 ## Valgene
+
+**Jonas' svar 08.12.2026:** V1: «Alle 13+». V2: «Siste 60 s lyd». V3: «De offentlige kanalene har VHF-rekkevidde på 20-30 nautiske mil, lag-kanalen når hele kysten så et spredt lag hører hverandre.» Det betyr i planen: alle registrerte med samtykke fra 13 år (fødselsåret spørres når talen slås på, for å holde grensen); rapporten har de siste 60 sekundene mottatt lyd og terskelen; de offentlige kanalene er klare inntil 20 nm (37 km), skurrer mellom 20 og 30 nm og er borte etter 30 nm (56 km), startverdier som justeres; lagkanalen når hele kysten. Talereléet regner avstanden selv (rutene på 10 km i `rt` er for små); ruter på 30 km pluss de åtte rundt gir nok, og avstanden avgjør.
 
 **V1. Hvem kan bruke talen?**
 - **A (anbefalt): 18 år og eldre.** Fødselsåret spørres når talen slås på (med samtykke). Grunn: en grense kan senkes senere, skade på barn kan ikke gjøres om, og vi kan ikke se hvem som snakker med hvem.
@@ -78,4 +80,4 @@ Bestemt i planen uten å spørre (kan snus): kanalene 16, 06, 72, 77 og én per 
 
 ## Status
 
-- 08.12.2026: planen skrevet (grenen `ccr-c3c0033e-jmrt9n`). Venter på V1–V3 og «kjør på».
+- 08.12.2026: planen skrevet (grenen `ccr-c3c0033e-jmrt9n`). Jonas: «Vi kjører på med fullverdig PTT voice chat over VHF», og valgene samme dag (over). Fasene står i køen som steg 207 (V1), 208 (V2), 209 (V3) og 210 (V4); V0 er Jonas'. Startmeldingen for 207: `docs/planer/start/207.md`.
