@@ -3656,20 +3656,28 @@ def main():
             FD['cap'] = [fa, sql("select count(*) from public.lag2_laerling where fadder = '%s'" % sid('B'))]
             # the milestones: the ids only; six of seven is no chapter, seven without a landing neither, with it one event, once
             CH0 = ['took', 'fish', 'land', 'own', 'l10', 'reg', 'sleep']; CH1 = ['equip', 'l20', 't1', 'yard', 'crew', 'plant2', 'storm']; CH2 = ['l25', 'gear', 'boat', 'l50', 't5', 'fs5', 'big']
-            put = lambda k, ids: j2("select public.lag2_laer_put(array[%s]::text[])" % ','.join("'%s'" % x for x in ids), V[k])
+            fid = lambda k: sql("select coalesce((select left(md5('dsb' || fadder), 10) from public.lag2_laerling where player_id = '%s'), '')" % sid(k))
+            put = lambda k, ids, to=None: j2("select public.lag2_laer_put(array[%s]::text[], '%s')" % (','.join("'%s'" % x for x in ids), fid(k) if to is None else to), V[k])
             nev = lambda k: sql("select coalesce(string_agg(ch || ':' || pts, ',' order by ch), '') from public.lag2_fadder_ev where laerling = '%s'" % sid(k))
             p1 = put('L1', CH0[:6] + ['kroner', 'x']); e1 = nev('L1'); p2 = put('L1', CH0); e2 = nev('L1'); land('L1'); put('L1', CH0); e3 = nev('L1'); put('L1', CH0); e4 = nev('L1')
             bL = [x for x in fget('B')['laer'] if x['id'] == pub('L1')][0]
-            FD['put'] = [p1, e1, p2.get('ok'), e2, e3, e4, sorted(bL['d']) == sorted(CH0), bL['ch'], bL['vis'], fget('B')['n'], put('O', CH0), put('H', CH0), json.loads(sql("select public.lag2_laer_put(array['took'])", GQ, 'authenticated'))]
+            FD['put'] = [p1, e1, p2.get('ok'), e2, e3, e4, sorted(bL['d']) == sorted(CH0), bL['ch'], bL['vis'], fget('B')['n'], put('O', CH0), put('H', CH0), json.loads(sql("select public.lag2_laer_put(array['took'], '')", GQ, 'authenticated'))]
             # a later chapter not before the one before it (N1 has a landing and no first chapter)
             put('N1', CH1 + CH2); FD['order'] = nev('N1')
             # turned off: the fadder sees no ticks, nothing is kept and no chapter comes; on again, it does
-            v0 = t2("select public.lag2_laer_vis(false)", V['L1']); bL = [x for x in fget('B')['laer'] if x['id'] == pub('L1')][0]; po = put('L1', CH0 + CH1); eo = nev('L1')
+            v0 = t2("select public.lag2_laer_vis(false)", V['L1']); bL = [x for x in fget('B')['laer'] if x['id'] == pub('L1')][0]; bL['d'] = [bL['d'], bL['ch']]; po = put('L1', CH0 + CH1); eo = nev('L1'); dOff = sql("select coalesce(array_length(d, 1), 0) from public.lag2_laerling where player_id = '%s'" % sid('L1'))
             v1 = t2("select public.lag2_laer_vis(true)", V['L1']); put('L1', CH0 + CH1)
-            FD['vis'] = [v0, bL['vis'], bL['d'], sql("select coalesce(array_length(d, 1), 0) from public.lag2_laerling where player_id = '%s'" % sid('L1')) if False else None, po, eo, v1, nev('L1'), t2("select public.lag2_laer_vis(false)", V['H'])]
+            FD['vis'] = [v0, bL['vis'], bL['d'], None, po, eo, dOff, v1, nev('L1'), t2("select public.lag2_laer_vis(false)", V['H'])]
             # three chapters a week count for a fadder: B has two, one more is written in, and the fourth gives honour and no points
             sql("insert into public.lag2_fadder_ev (laerling, ch, fadder, lag, w, pts) values (null, 0, '%s', %d, %d, true)" % (sid('B'), l1, w))
             put('L1', CH0 + CH1 + CH2); FD['week'] = [nev('L1'), fget('B')['n'], gp('B')]
+            # the game says for which fadder its ticks are: for another nothing is kept; and when L2's fadder is no longer in her lag she gets a new one, who starts with no ticks
+            dl = lambda k: sql("select coalesce(array_length(d, 1), 0) from public.lag2_laerling where player_id = '%s'" % sid(k))
+            put('L2', CH0[:3]); t0 = put('L2', CH0[:5], '0000000000'); d0 = dl('L2')
+            sql("update public.lag2_laerling set fadder = '%s' where player_id = '%s'" % (sid('H'), sid('L2'))); f2 = (fget('L2').get('fadder') or {}).get('user')
+            FD['to'] = [t0, d0, dl('L2'), f2, put('L2', CH0[:3], pub('H')), put('L2', CH0[:3])]
+            # (a request that came to nothing does not use up the one gift: N2 only asked by B's link; the formann's link takes the row over)
+            FD['again2'] = [sql("select case when counted_at is null then 'asked' else 'x' end from public.lag2_verv where friend = '%s'" % sid('N2')), claim('N2', cA), sql("select who = '%s' from public.lag2_verv where friend = '%s'" % (sid('A'), sid('N2')))]
             # ---- the first ice and bait ----
             gift = lambda k, t, sub='sild': t2("select public.lag2_fadder_gift('%s', '%s')" % (pub(t), sub), V[k])
             led = lambda t: sql("select coalesce(string_agg(kind || ':' || qty || ':' || kr || ':' || sub || ':' || (help is null) || ':' || w, ',' order by id), '') from public.lag2_help_ledger where taker = '%s'" % sid(t))
@@ -3690,7 +3698,7 @@ def main():
             FD['shut'] = [sql(q, V['A'], 'authenticated', expect_err=True)[0] for q in ("select * from public.lag2_lenke", "select * from public.lag2_verv", "select * from public.lag2_laerling", "select * from public.lag2_fadder_ev",
                           "select public.lag2_verv_check('%s')" % sid('F5'), "select public.lag2_laer_assign('%s')" % sid('O'), "select public.lag2_fad_gp(%d, %d)" % (l1, w), "select public.lag2_fad_max('vpts')", "select public.admin_lag2_fadder()",
                           "insert into public.lag2_verv (who, lag, w, counted_at) values ('%s', %d, %d, now())" % (sid('A'), l1, w), "update public.lag2_members set fadder = true where player_id = '%s'" % sid('N3'))]
-            FD['anon'] = [sql(q, {'role': 'anon'}, 'anon', expect_err=True)[0] for q in ("select public.lag2_lenke_get()", "select public.lag2_lenke_claim('%s')" % cB, "select public.lag2_fadder_get()", "select public.lag2_laer_put(array['took'])", "select public.lag2_fadder_set(true)")]
+            FD['anon'] = [sql(q, {'role': 'anon'}, 'anon', expect_err=True)[0] for q in ("select public.lag2_lenke_get()", "select public.lag2_lenke_claim('%s')" % cB, "select public.lag2_fadder_get()", "select public.lag2_laer_put(array['took'], '')", "select public.lag2_fadder_set(true)")]
             ad = json.loads(sql("select public.admin_lag2_fadder(3)", AD2, 'authenticated')); FD['admin'] = [len(ad), ad[0]['links'] >= 8, ad[0]['counted'] >= 5, ad[0]['over'] >= 1, ad[0]['laer'] >= 4, ad[0]['ch'] >= 3, ad[0]['gifts'] >= 2]
             n0 = lambda: sql("select (select count(*) from public.lag2_lenke) || '/' || (select count(*) from public.lag2_verv) || '/' || (select count(*) from public.lag2_laerling) || '/' || (select count(*) from public.lag2_fadder_ev) || '/' || (select count(*) from public.lag2_members where fadder)")
             n1 = n0(); FD['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', FF).returncode, n0() == n1] if FADON else None
@@ -3721,12 +3729,12 @@ def main():
               'fiskarlag 2 fadder og verving: only a member with ten years of sea time (the server\'s) takes apprentices; a new member gets a fadder, the one who recruited her first, and keeps the one she has; an old account gets none; three apprentices at a time, and none when every fadder has three', json.dumps({k: FD.get(k) for k in ('set', 'assign', 'mine', 'cap')}))
         print(ok(FD.get('put') == [{'ok': True, 'vis': True}, '', True, '', '0:true', '0:true', True, [0], True, 1, {'ok': False}, {'ok': False}, {'ok': False}] and FD.get('order') == ''),
               'fiskarlag 2 fadder og verving: the fadder gets one event when the apprentice has all seven of the first chapter and the server sees a landing, once however often it is said; six of seven, no landing, a later chapter first, an old account and a guest give none', json.dumps({k: FD.get(k) for k in ('put', 'order')}))
-        print(ok(FD.get('vis') == ['ok', False, [], None, {'ok': True, 'vis': False}, '0:true', 'ok', '0:true,1:true', 'no'] and FD.get('week') == ['0:true,1:true,2:false', 4, 40]),
-              'fiskarlag 2 fadder og verving: the fadder sees the ticks only, and none when the apprentice has turned it off (nothing is kept and no chapter comes then); the fourth chapter of a week gives honour and no points', json.dumps({k: FD.get(k) for k in ('vis', 'week')}))
+        print(ok(FD.get('vis') == ['ok', False, [[], []], None, {'ok': True, 'vis': False}, '0:true', '0', 'ok', '0:true,1:true', 'no'] and FD.get('to') == [{'ok': False}, '3', '0', 'Fd_Aadder', {'ok': False}, {'ok': True, 'vis': True}] and FD.get('again2') == ['asked', 'ok', 't'] and FD.get('week') == ['0:true,1:true,2:false', 4, 40]),
+              'fiskarlag 2 fadder og verving: the fadder sees the ticks only, and neither ticks nor chapters when the apprentice has turned it off (nothing is kept and no chapter comes then); a fadder she got since her game last told her gets nothing, and starts with no ticks; a request that came to nothing does not use up the one gift; the fourth chapter of a week gives honour and no points', json.dumps({k: FD.get(k) for k in ('vis', 'week', 'to', 'again2')}))
         print(ok(FD.get('gift1') == ['bad', 'gone', 'gone', 'gone', 'gone', 'no', '', 'ok', True, 'again', '2', True, True] and (FD.get('claim') or [None])[0] is True and (FD.get('claim') or [0, 0])[1] == [('agn', 20, 'sild', 'Fd_Badder'), ('is', 200, '', 'Fd_Badder')] and (FD.get('claim') or [])[2:] == [True, 'ok', False]
                  and FD.get('ceil') == ['cap', 'max', 'ok']),
               'fiskarlag 2 fadder og verving: the apprentice gets the first ice and bait from her fadder and no one else, once, written in the ledger of «Be laget» by the server and fetched in two steps; within the day\'s value to her and the giver\'s ten parts', json.dumps({k: FD.get(k) for k in ('gift1', 'claim', 'ceil')}))
-        print(ok(FD.get('sig') == 'lag2_fadder_get() lag2_fadder_gift(p_target text, p_sub text) lag2_fadder_set(p_on boolean) lag2_laer_put(p_d text[]) lag2_laer_vis(p_on boolean) lag2_lenke_claim(p_code text) lag2_lenke_get()' and FD.get('kr') is True),
+        print(ok(FD.get('sig') == 'lag2_fadder_get() lag2_fadder_gift(p_target text, p_sub text) lag2_fadder_set(p_on boolean) lag2_laer_put(p_d text[], p_to text) lag2_laer_vis(p_on boolean) lag2_lenke_claim(p_code text) lag2_lenke_get()' and FD.get('kr') is True),
               'fiskarlag 2 fadder og verving: no function a player can call takes an amount (a code, a switch, the ids of milestones, an apprentice and a bait are all), and the bonus, the broker\'s ledger, the saves, the grants and the landings are untouched', json.dumps({k: FD.get(k) for k in ('sig', 'kr')}))
         print(ok(FD.get('kept') == ['5/1', 0, 0, 'ok', 0, 't', 'unknown', '5', '0', 'unknown']),
               'fiskarlag 2 fadder og verving: the five a week hold when a new account is deleted, when the recruiter founds a new lag (the sixth is still refused) and when the lag ends; a link to a lag that is gone is no link', FD.get('kept'))

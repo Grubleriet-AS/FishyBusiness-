@@ -1017,7 +1017,7 @@ const LAG2 = (() => {
       .finally(() => { FD.busy = false; });
   }
   function fdLink(force){
-    if (!cloudOn() || held() || G.off || fdOff() || FD.linkBusy || !lag() || (!force && FD.link && Date.now() - FD.linkAt < 600000)) return;
+    if (!cloudOn() || held() || G.off || fdOff() || FD.linkBusy || !lag() || (!force && Date.now() - FD.linkAt < (FD.link ? 600000 : 60000))) return;   // (no link, or a call that failed: asked again in a minute, not at every drawing)
     FD.linkBusy = true;
     cloudRpc('lag2_lenke_get', {}).then(r => { FD.link = r && r.ok ? r : null; FD.linkAt = Date.now(); rerender(); })
       .catch(e => { FD.linkAt = Date.now(); if (/ 404$/.test(e.message)) FD.offAt = Date.now(); })
@@ -1025,7 +1025,7 @@ const LAG2 = (() => {
   }
   function fdSync(D){
     const me = String(CLOUD.user && CLOUD.user.id || ''), F = lagFadState(), seen = S.lgSeen || (S.lgSeen = {}), M = D.max || LAG_FAD; let ch = false;
-    if (F.u && F.u !== me){ F.out = []; F.sent = ''; F.to = ''; ch = true; }   // (a save that came from another account starts from none)
+    if (F.u && F.u !== me){ F.out = []; F.sent = ''; F.to = ''; for (const k of Object.keys(seen)) if (/^[flcv][0-9a-f]{10}/.test(k)) delete seen[k]; ch = true; }   // (a save that came from another account starts from none, and is told of its fadder anew)
     F.u = me;
     // the honour: the server's counts, never lower than what the save has
     if (typeof achState === 'function'){ const A = achState(), n = +D.n || 0, v = +(D.verv && D.verv.total) || 0;
@@ -1052,7 +1052,7 @@ const LAG2 = (() => {
         coNm(f.user) + ' in the club is your mentor. The mentor sees which milestones of «First week at sea» you have taken, the ticks only and no numbers. You can turn it off in the Fiskarlag app.'); }
     else if (f && f.vis && !FD.putting){ const t = lagFadTicks(), key = t.join(',');
       if (key !== F.sent || F.to !== f.id){ FD.putting = true;
-        cloudRpc('lag2_laer_put', {p_d:t}).then(r => { if (r && r.ok){ F.sent = key; F.to = f.id; hpSave(); } }).catch(() => {}).finally(() => { FD.putting = false; }); } }
+        cloudRpc('lag2_laer_put', {p_d:t, p_to:f.id}).then(r => { if (r && r.ok){ F.sent = key; F.to = f.id; hpSave(); } }).catch(() => {}).finally(() => { FD.putting = false; }); } }
     if (ch){ hpSave(); if (typeof achCheck === 'function') achCheck(); }
   }
   const FD_WHY = {years:['Du trenger ti års fartstid for å ta imot lærlinger.', 'You need ten years of sea time to take apprentices.'], lag:['Du er ikke med i et fiskarlag.', 'You are not in a fishing club.'],
