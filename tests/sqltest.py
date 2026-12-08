@@ -75,6 +75,7 @@ def main():
             if os.environ.get('SQL_SIDE') == '0' and m.endswith('_lagring_side.sql'): continue   # (steg 197: its checks seen red without the file)
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
             if os.environ.get('SQL_VHF') == '0' and m.endswith('_vhf_ticket.sql'): continue   # (steg 208: the VHF ticket's checks seen red without the file)
+            if os.environ.get('SQL_VALDER') == '0' and m.endswith('_vhf_alder.sql'): continue   # (steg 209: the talk's own birth year, its checks seen red without the file)
             if os.environ.get('SQL_DASH') == '0' and m.endswith('_admin_dash_cache.sql'): continue   # (01.12.2026: its checks seen red without the file)
             if os.environ.get('SQL_REN') == '0' and m.endswith('_nullstill_ren.sql'): continue   # (01.12.2026: its check seen red without the file)
             if os.environ.get('SQL_SAFE') == '0' and m.endswith('_safeupdate_where.sql'): continue   # (02.12.2026: the check below seen red without the file)
@@ -4421,6 +4422,41 @@ def main():
               'VHF-billetten: refused without its own secret; signed with it; the public id, the lag\'s id, 60 s, a new nonce; talks: the adult with a name and one who turns 13 this year; listens only: under 13, no birth year, a guest, silenced (with until), banned, no name; a silence run out talks again', VH.get('off'), VH.get('all'), VH.get('A'), VH.get('err'))
         print(ok(VH.get('anon') and VH.get('nobody') and VH.get('priv') == ['f', 't'] and VH.get('rerun') == [0, True, True] and VH.get('bad', [0])[0] and 'vhf off' in VH['bad'][1] and VH.get('rt', [1])[0] and 'rt off' in VH['rt'][1]),
               'VHF-billetten: not for anon or a player who is not there; the file runs twice; a bad secret refuses; rt_ticket does not take the VHF secret', VH.get('anon'), VH.get('nobody'), VH.get('priv'), VH.get('rerun'), VH.get('bad'), VH.get('rt'))
+        # VHF talk V3 (steg 209, 20261208160000_vhf_alder.sql; Jonas 08.12.2026 «Eget fødselsår»): the birth year for the talk's age
+        # limit on its own, without the consent to the measuring. One with no year and no consent gives it once and may talk; a second
+        # year is not taken; a no to the measuring afterwards leaves the talk's year (the consent's is deleted as before); under 13, a
+        # year that is not a year, and a guest keep nothing; anon cannot ask; the file runs twice. SQL_VALDER=0 leaves the file out.
+        VA = {}
+        try:
+            # (the VHF ticket's checks above ran 20261208090000_vhf_ticket.sql again, which put the old vhf_ticket back: this file again
+            # first, as the database has them in order)
+            VA['first'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208160000_vhf_alder.sql')).returncode if os.environ.get('SQL_VALDER') != '0' else None
+            VKEY2 = '6c' * 32
+            sql("update vault.decrypted_secrets set decrypted_secret = '%s' where name = 'vhf_secret'" % VKEY2)
+            WA = {k: {'sub': 'user_01VA' + k, 'role': 'authenticated'} for k in 'JKL'}
+            for k in 'JKL':
+                sql("select public.tm_hello('{}')", WA[k], 'authenticated'); sql("select public.name_claim('Vha_%s')" % k, WA[k], 'authenticated')
+            tk = lambda w: (lambda r: (r['send'], r['why']))(json.loads(sql("select public.vhf_ticket()", w, 'authenticated')))
+            by = lambda w, y: (lambda r: (r['ok'], r['why']))(json.loads(sql("select public.vhf_birth_year(%s)" % y, w, 'authenticated')))
+            col = lambda k: sql("select coalesce(birth_year::text, '-') || '/' || coalesce(talk_birth_year::text, '-') from public.players where id = 'user_01VA%s'" % k)
+            VA['J'] = [tk(WA['J']), by(WA['J'], 1985), tk(WA['J']), by(WA['J'], 1970), col('J')]
+            sql("select public.tm_consent(false, null)", WA['J'], 'authenticated')
+            VA['Jno'] = [tk(WA['J']), col('J'), sql("select consent::text from public.players where id = 'user_01VAJ'")]
+            VA['K'] = [by(WA['K'], yr - 12), col('K'), tk(WA['K']), by(WA['K'], yr - 13), tk(WA['K'])]
+            VA['L'] = [by(WA['L'], 1800), by(WA['L'], yr + 1), by(WA['L'], 'null'), col('L')]
+            VA['guest'] = by(W['E'], 1980); VA['known'] = by(W['A'], 1970); VA['Aby'] = sql("select coalesce(talk_birth_year::text, '-') from public.players where id = 'user_01VHA'")
+            VA['anon'] = sql("select public.vhf_birth_year(1980)", {}, 'anon', expect_err=True)[0]
+            VA['priv'] = [sql("select has_function_privilege('%s', 'public.vhf_birth_year(int)', 'execute')" % r) for r in ('anon', 'authenticated')]
+            VA['rerun'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261208160000_vhf_alder.sql')).returncode
+            VA['after'] = [tk(WA['J']), col('J')]
+        except Exception as e: VA['err'] = str(e)[:400]
+        print(ok(VA.get('J') == [(False, 'age'), (True, None), (True, None), (False, 'known'), '-/1985'] and VA.get('Jno') == [(True, None), '-/1985', 'false']),
+              'VHF-fødselsåret: uten samtykke og uten år er billetten «age»; året gitt én gang gir tale, et nytt år tas ikke; nei til målingen etterpå sletter ikke talens år', VA.get('J'), VA.get('Jno'), VA.get('err'))
+        print(ok(VA.get('K') == [(False, 'young'), '-/-', (False, 'age'), (True, None), (True, None)] and VA.get('L') == [(False, 'bad'), (False, 'bad'), (False, 'bad'), '-/-']
+                 and VA.get('guest') == (False, 'guest') and VA.get('known') == (False, 'known') and VA.get('Aby') == '-'),
+              'VHF-fødselsåret: under 13, et år som ikke er et år og en gjest lagrer ingenting; den som har året fra samtykket, får «known»; den som fyller 13 i år, kan snakke', VA.get('K'), VA.get('L'), VA.get('guest'), VA.get('known'), VA.get('Aby'))
+        print(ok(VA.get('anon') and VA.get('priv') == ['f', 't'] and VA.get('rerun') == 0 and VA.get('after') == [(True, None), '-/1985']),
+              'VHF-fødselsåret: ikke for anon; fila kan kjøres to ganger og endrer ingenting som er lagret', VA.get('anon'), VA.get('priv'), VA.get('rerun'), VA.get('after'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
