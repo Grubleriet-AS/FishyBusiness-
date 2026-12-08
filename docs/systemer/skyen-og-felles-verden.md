@@ -917,6 +917,15 @@ Planen og detaljene: `docs/planer/vhf-tale.md` («Bygd i V3»). Fila er `ui/10y-
 - **Fødselsåret:** `vhf_birth_year(y)` (`20261208160000_vhf_alder.sql`) lagrer `players.talk_birth_year` uten samtykke til målingen (Jonas 08.12.2026, «Eget fødselsår»), bare fra 13 år og bare første gang; `vhf_ticket()` er erstattet med samme argumenter og leser samtykkets år eller talens. `tm_consent` er urørt. Personvernerklæringen (V0, Jonas) må si at året brukes til aldersgrensen på talen.
 - **Hvem som snakker:** spillernavnet og båtnavnet fra `PEERS` (`pos_world`), aldri haill.
 
+## VHF-tale: demp, blokker og rapporter (V4, steg 210, 08.12.2026)
+
+Planen og detaljene: `docs/planer/vhf-tale.md` («Bygd i V4»). Fortsatt bare med `#vhf` til V0 er klar (`docs/spill-dette/vhf-v0.md`).
+
+- **I spillet** (`ui/10y-vhf.js`): Demp (bare for meg, `S.vhfMute` i lagringen), Blokker (`pub_block`, som puben og lagkanalen) og Rapporter (fire grunner) på linja over PTT og under «Hørt nylig» i panelet. Rammene fra en dempet eller blokkert spiller kastes før `VHFA.recv`. Telefonen holder de siste 60 s hørt fra hver av de fem siste som snakket, bare i minnet, i høyst 30 minutter; de sendes bare med en rapport.
+- **Databasen** (`20261208200000_vhf_rapport.sql`): `vhf_report()` lagrer rapporten med klippet i `vhf_reports` (90 dager, pg_cron `dsb-vhf`). Tre ulike rapportører på et døgn (kontoer eldre enn ett døgn, ikke gjester, rapporter ikke sett av admin) gir 24 timer i `vhf_mutes`; `vhf_ticket()` leser både `chat_mutes` og `vhf_mutes`. Svaret har da et signert ord som rapportørens spill sender reléet (`M`), og en sending som pågår, stopper med en gang.
+- **Reléet** sender tallene per time (bare tall) signert til `vhf_stats_put()` (anon, bare med gyldig HMAC med `vhf_secret`). `setup.sh` skriver `VHF_DB_URL`/`VHF_DB_KEY` fra `src/data/cloud.json`.
+- **Admin** (`/admin`, «VHF»): rapportene med lyden, «Sett», «Sett og opphev», «Demp 7 d / 30 d» (`admin_chat_mute`), «Steng kontoen» (`admin_ban_new`), tallene per dag.
+
 ## Spillets Content-Security-Policy (L1e, 11.11.2026)
 
 Funn 7 i `docs/planer/sikkerhet-skyen.md`: WorkOS går i utviklermodus (Jonas' valg V6 A 10.11.2026: «behold `workosDevMode`, og vern innloggingen med en CSP for spillet og kortere økter hos WorkOS»), så fornyelsesnøkkelen ligger i `localStorage`, og gjestens nøkler i `dsb_guest`. Et skript som kom inn i siden (en tilbakemelding, et navn, en sponsors tekst som slapp forbi `esc()`), kunne lest dem og sendt dem ut. CSP-en gjør at et slikt skript ikke kjører, og at ingenting kan sendes til en fremmed vert.
