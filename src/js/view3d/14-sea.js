@@ -231,7 +231,7 @@
   // The regime follows the Froude number Fr = v / sqrt(g L) with the hull's length from VESSELS: below about 0.4 a displacement hull
   // makes transverse and divergent waves and a stern wave that breaks near hull speed; a planing hull (Fr > 1) leaves mostly divergent
   // waves and a flat white wash. v is the boat's real speed (the scene runs faster than real time, the waves are drawn for the real speed).
-  const WK = {u0:new Float64Array(4), u1:new Float32Array(4), u2:new Float32Array(4), u3:new Float32Array(4), Fr:0, T:new Float64Array(14), S:new Float32Array(2), H:[], astern:false};
+  const WK = {u0:new Float64Array(4), u1:new Float32Array(4), u2:new Float32Array(4), u3:new Float32Array(4), u4:new Float32Array([1, 30, 0, 0]), Fr:0, T:new Float64Array(14), S:new Float32Array(2), H:[], astern:false};
   // the source's track (WAKE_GLSL uWkT): where the pattern's source (the stern going ahead, the bow going astern) has been, a point each
   // 1.5 m it moves over the ground, and from it the seven points ds apart along the way back (straight on past its end)
   function wakeTrack(x, z, fx, fz, ds){
@@ -257,30 +257,30 @@
   function updateWake(){
     // the boat's speed through the water from the simulation (the drawn speed also catches up on lag, which is not the hull's speed)
     // (under the manoeuvring model, by hand: its speed through the water, ahead or astern)
-    const VG = GEO(vtype()), kn = typeof dynLive === 'function' && dynLive() ? Math.abs(S.boat.dyn.u || 0) / 0.5144 : S.boat.status === 'sailing' ? Math.abs(S.boat.v || 0) : 0, v = kn * 0.5144, Lb = BOAT.len || 6, Fr = v / Math.sqrt(9.81 * Lb); WK.Fr = Fr; WK.kn = kn;
+    const VG = GEO(vtype()), kn = typeof dynLive === 'function' && dynLive() ? Math.abs(S.boat.dyn.u || 0) / 0.5144 : S.boat.status === 'sailing' ? Math.abs(S.boat.v || 0) : 0, Lb = BOAT.len || 6;
+    const WP = wakeProfile(BOAT, kn, {hs:Math.hypot(WV.hs || 0, WV.swHs || 0), wind:WV.W || 0}, {lvl:QUAL.lvl}), v = WP.v, Fr = WP.Fr; WK.Fr = Fr; WK.kn = kn; WK.P = WP;
     // (5.20x: how much foam and spray the bow throws for the speed the water passes her on the screen, bowFoam in 01-shaders.js and
     // drawEffects: nothing at a real boat's pace, by hand; a sjark at 7 knots under the game's clock a quarter, 20 knots and over most of it)
     WK.bowG = NF.on || v < 0.8 ? 0 : 0.85 * sstep(10, 45, bv.spd || 0);
     if (v < 0.8){ WK.u3[3] = 0; WK.pf = 0; return; }
-    const fx = Math.sin(bv.head), fz = -Math.cos(bv.head), k0 = 9.81 / (v * v), lam = 2 * Math.PI / k0;
-    const A = Math.min(0.6, 0.045 * Lb * sstep(0.12, 0.38, Fr) * (1 - 0.55 * sstep(0.6, 1.5, Fr)));
+    const fx = Math.sin(bv.head), fz = -Math.cos(bv.head), k0 = WP.k0, lam = WP.lam, A = WP.A;
     // how far astern the pattern is drawn: some 18 lengths, 60 to 350 m (a Kelvin wake is seen hundreds of metres astern; it was 40 to
     // 120 m); it follows the track (wakeTrack), so a turn shortens it less than when it was straight (then it ended where it left the
     // track by a few metres)
     const R = bv.spd / Math.max(Math.abs(bv.yr || 0), 1e-3), smax = Math.min(clamp(18 * Lb, 60, 350), 3 * Math.sqrt(6 * R) + 20);
     // on the plane the forebody is out of the water and the bow wave with it: the spray sheet from the root amidships takes over (the
     // foam map's wings, the spray in drawEffects). WK.pf: how far up on the plane, 0 for a displacement hull at any speed
-    const pf = BOAT.planing ? sstep(0.6, 1.2, Fr) : 0; WK.pf = pf;
-    const Ab = Math.min(0.6, 0.12 * v * v / (2 * 9.81)) * sstep(0.1, 0.35, Fr) * (1 - 0.5 * sstep(0.9, 1.6, Fr)) * (1 - 0.85 * pf);
+    const pf = WP.pf; WK.pf = pf;
+    const Ab = WP.Ab;
     // going astern (the way over the ground against the heading) the pattern comes off the bow and lies ahead of her, along the way she backed
     // (from her own way over the ground between frames: under the manoeuvring model the course is drawn as the heading)
     const lp = WK.lp || [bv.x, bv.z], mx = bv.x - lp[0], mz = bv.z - lp[1]; WK.lp = [bv.x, bv.z];
     const mv = Math.hypot(mx, mz); if (mv > 0.02 && mv < 50) WK.ad = (WK.ad || 0) * 0.8 + ((mx * fx + mz * fz) / mv) * 0.2;
     const ast = (WK.ad || 0) < -0.3; if (ast !== WK.astern){ WK.astern = ast; WK.flip = true; }
     const ux = ast ? -fx : fx, uz = ast ? -fz : fz, sx0 = ast ? bv.x - fx * VG.bow : bv.x - fx * VG.stern, sz0 = ast ? bv.z - fz * VG.bow : bv.z - fz * VG.stern;
-    WK.u0.set([sx0, sz0, ux, uz]); WK.u1.set([k0, A, 1 - sstep(0.55, 1.0, Fr), smax]); WK.u2.set([VG.stern - VG.bow, Ab, (VG.beam || 2.4) / 2, Fr]);
+    WK.u0.set([sx0, sz0, ux, uz]); WK.u1.set([k0, A, WP.trans, smax]); WK.u2.set([VG.stern - VG.bow, Ab, (VG.beam || 2.4) / 2, Fr]);
     wakeTrack(sx0, sz0, ux, uz, Math.max(2, (smax + 10) / 7));
-    WK.u3.set([sstep(0.28, 0.5, Fr) * (1 - pf), sstep(0.3, 0.45, Fr) * (1 - 0.65 * sstep(0.9, 1.2, Fr)), sstep(2.5, 5, lam / (2 * HALF / NP)), 1]);
+    WK.u3.set([WP.bowBreak, WP.armBreak, sstep(2.5, 5, lam / (2 * HALF / NP)), 1]); WK.u4.set([WP.slopeGain, 1 / (WP.slopeCap * WP.slopeCap), 0, 0]);
   }
   // the long wake waves as the vertex shader lifts them (for what lies on the water, like the foam trail)
   function wakeHFast(x, z){
@@ -318,7 +318,34 @@
   FOAM.spv = [0, 1, 2, 3].map(k => FOAM.spl.subarray(k * 4, k * 4 + 4));   // (the four patches' views, made once)
   const foamLive = () => FOAM.on && FOAM.ok;
   const foamSize = () => QUAL.lvl >= 2 ? 1024 : 512;
-  function foamFree(){ for (let k = 0; k < 2; k++){ if (FOAM.fb[k]) gl.deleteFramebuffer(FOAM.fb[k]); if (FOAM.tex[k]) gl.deleteTexture(FOAM.tex[k]); FOAM.fb[k] = FOAM.tex[k] = null; } FOAM.ok = false; }
+  function foamFree(){ for (let k = 0; k < 2; k++){ if (FOAM.fb[k]) gl.deleteFramebuffer(FOAM.fb[k]); if (FOAM.tex[k]) gl.deleteTexture(FOAM.tex[k]); FOAM.fb[k] = FOAM.tex[k] = null; } if (FOAM.lace) gl.deleteTexture(FOAM.lace); FOAM.lace = null; FOAM.ok = false; }
+  // the foam's lace (#461, 08.12.2026): a tileable cellular (Worley) texture made once. Foam is a raft of bubbles that drains into the
+  // borders between them, so as it ages the cells open from their middles and the borders stay: R the distance to the nearest border
+  // (F2 - F1, 0 on it), G the distance to the cell's point (F1), B the cell's own random, A noise to dither the edge. Read by the sea
+  // shader at two scales and thresholded by the foam's coverage (Crest; Yingst, Alford and Parberry 2011); the ridged value noise it
+  // replaces drew worms, not cells (the scoring against the reference photos, 08.12.2026)
+  let LACE_PX = null;
+  function laceBake(N, C){
+    const px = new Uint8Array(N * N * 4), cs = N / C, pts = new Float32Array(C * C * 3);
+    let h = 0x9e3779b9; const rnd = () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h >>> 0) / 4294967296; };
+    for (let i = 0; i < C * C; i++){ pts[i * 3] = 0.12 + 0.76 * rnd(); pts[i * 3 + 1] = 0.12 + 0.76 * rnd(); pts[i * 3 + 2] = rnd(); }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){
+      const fx = (x + 0.5) / cs, fy = (y + 0.5) / cs, cx = Math.floor(fx), cy = Math.floor(fy); let d1 = 9, d2 = 9, r1 = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++){
+        const gx = cx + i, gy = cy + j, k = ((gy + C) % C) * C + ((gx + C) % C), dx = gx + pts[k * 3] - fx, dy = gy + pts[k * 3 + 1] - fy, d = Math.sqrt(dx * dx + dy * dy);
+        if (d < d1){ d2 = d1; d1 = d; r1 = pts[k * 3 + 2]; } else if (d < d2) d2 = d;
+      }
+      const o = (y * N + x) * 4; px[o] = Math.min(255, (d2 - d1) * 2 * 255); px[o + 1] = Math.min(255, d1 * 255); px[o + 2] = r1 * 255; px[o + 3] = rnd() * 255;
+    }
+    return px;
+  }
+  function laceTex(){
+    LACE_PX = LACE_PX || laceBake(256, 16);
+    const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, LACE_PX);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
+    return tx;
+  }
   function foamInit(){
     foamFree(); if (!FOAM.on || !PS || PS.basic || (PS.lite && !PS.mid)) return;   // (the middle sea on level 1 has the foam: its fragment shader is the full one)
     try {
@@ -331,7 +358,7 @@
         const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         FOAM.tex[k] = tx; FOAM.fb[k] = fb; if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error('rammebuffer ' + st);
       }
-      FOAM.N = N; FOAM.ok = true; FOAM.fresh = true; FOAM.r = 0;
+      FOAM.lace = laceTex(); FOAM.N = N; FOAM.ok = true; FOAM.fresh = true; FOAM.r = 0;
     } catch (e){ foamFree(); FOAM.why = String(e && e.message || e); FOAM.on = false; if (typeof cloudErr === 'function') cloudErr('3D skumkart av: ' + FOAM.why + ' · ' + GPU, 'view3d foam', ''); }
   }
   // the waves' phases and their groups' phases at the render origin (doubles, then wrapped), so the shaders work near zero
@@ -371,7 +398,7 @@
     // and Stokes 2013): tau 3 s in a fresh breeze to 7 s from a gale, so the small crests of 8 m/s leave short tails
     FOAM.tau[1] = FOAM.tauC || 3 + 4 * sstep(6, 20, env.wind || 0);   // (tauC: tests only, a long tail so SwiftShader's slow frames show it)
     // (eased over some 2 s: one tau ages the whole map, so a step, off the plane or stopping, would cut or stretch all the trail at once)
-    { const v = WK.u3[3] > 0.5 ? (WK.kn || 0) * 0.5144 : 0, want = wakeFoamTau(BOAT.draft, WK.pf || 0, 1 + (rate - 1) * sstep(0.5, 2, v)); FOAM.tau[0] += (want - FOAM.tau[0]) * Math.min(1, dt / 2); }
+    { const v = WK.u3[3] > 0.5 ? (WK.kn || 0) * 0.5144 : 0, want = wakeFoamTau(BOAT.draft, WK.pf || 0, 1 + (rate - 1) * sstep(0.5, 2, v)) * (WK.P ? WK.P.foamLife : 1); FOAM.tau[0] += (want - FOAM.tau[0]) * Math.min(1, dt / 2); }
     const wdv = env.windDir || [0, 1], dv = 0.035 * (env.wind || 0) * Math.min(dt, 0.5);
     for (let k = 0; k < 2; k++){ FOAM.Cw[k] += wdv[k] * dv; const n = Math.round(FOAM.Cw[k] / px); FOAM.Cw[k] -= n * px; FOAM.cs[k] = n; FOAM.CwT[k] = (FOAM.CwT[k] + n * px) % 16384; }   // (the grain jumps once at the fold: some 4.5 hours at 1 m/s)
     // the birth windows roll on: by 128/255 of the window each time the frame's time passes 0.95 of it (a long frame may need several
@@ -398,7 +425,7 @@
     if (u.uSeaK != null) gl.uniform2f(u.uSeaK, WV.KO, WV.KY);
     if (typeof fftBind === 'function') fftBind(u, [bv.x, 0, bv.z]);   // (B3: the tiles for the crests that break)
     const ph = wavePh(); gl.uniform4fv(u.uWa, WV.ua); gl.uniform4fv(u.uWb, ph.ub); gl.uniform1fv(u.uGp, ph.gp); gl.uniform1fv(u.uNFp, new Float32Array(NF.ph)); gl.uniform1fv(u.uNFg, ph.gq); brvSet(u);
-    gl.uniform4fv(u.uWk0, [WK.u0[0] - Dx - FOAM.ox, WK.u0[1] - Dz - FOAM.oz, WK.u0[2], WK.u0[3]]); gl.uniform4fv(u.uWk1, WK.u1); gl.uniform4fv(u.uWk2, WK.u2); gl.uniform4fv(u.uWk3, WK.u3); wakeTU(u, Dx + FOAM.ox, Dz + FOAM.oz);
+    gl.uniform4fv(u.uWk0, [WK.u0[0] - Dx - FOAM.ox, WK.u0[1] - Dz - FOAM.oz, WK.u0[2], WK.u0[3]]); gl.uniform4fv(u.uWk1, WK.u1); gl.uniform4fv(u.uWk2, WK.u2); gl.uniform4fv(u.uWk3, WK.u3); if (u.uWk4 != null) gl.uniform4fv(u.uWk4, WK.u4); wakeTU(u, Dx + FOAM.ox, Dz + FOAM.oz);
     gl.uniform4f(u.uFB, pb[0] - FOAM.ox, pb[1] - FOAM.oz, qx - FOAM.ox, qz - FOAM.oz); gl.uniform4f(u.uFH, pb[2], pb[3], fx, fz);
     foamSplash(Dx, Dz); if (u.uSp0 != null){ const V = FOAM.spv; gl.uniform4fv(u.uSp0, V[0]); gl.uniform4fv(u.uSp1, V[1]); gl.uniform4fv(u.uSp2, V[2]); gl.uniform4fv(u.uSp3, V[3]); }
     gl.uniform4f(u.uHull, (VG.stern - VG.bow) || 6, (VG.beam || 2.4) / 2, -(VG.bow || -2.2), VG.stern || 3.1); gl.uniform4f(u.uFSp, (WK.kn || 0) * 0.5144, WK.Fr || 0, BOAT.planing ? 1 : 0, dt); if (u.uBowG != null) gl.uniform1f(u.uBowG, WK.bowG || 0);
@@ -482,7 +509,8 @@
     if (u.uSeaK != null) gl.uniform2f(u.uSeaK, WV.KO, WV.KY);   // (every sea program, near and far: qOf's sum(k w), F3)
     if (t != null) shoalBind(u, t);   // (the sea by the shore, F4)
     if (u.uFoamOn == null) return; const on = foamLive(); gl.uniform1f(u.uFoamOn, on ? 1 : 0); if (!on) return;
-    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FOAM.tex[FOAM.r]); gl.uniform1i(u.uFoam, 7); gl.activeTexture(gl.TEXTURE0);
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, FOAM.tex[FOAM.r]); gl.uniform1i(u.uFoam, 7);
+    if (u.uLace != null){ gl.activeTexture(gl.TEXTURE11); gl.bindTexture(gl.TEXTURE_2D, FOAM.lace); gl.uniform1i(u.uLace, 11); } gl.activeTexture(gl.TEXTURE0);
     if (u.uFoamN != null) gl.uniform1f(u.uFoamN, FOAM.N); gl.uniform4fv(u.uFoamRect, [FOAM.ox - RO.x, FOAM.oz - RO.z, 1 / FOAM.M, FOAM.M]); gl.uniform4fv(u.uFoamT, [FOAM.now[0], FOAM.win[0], FOAM.tau[0], 0]); gl.uniform4fv(u.uFoamTc, [FOAM.now[1], FOAM.win[1], FOAM.tau[1], 0]);
     gl.uniform2f(u.uFoamG, NF.D[0] - FOAM.G[0], NF.D[1] - FOAM.G[1]); gl.uniform2f(u.uFoamW, NF.D[0] - FOAM.C[0], NF.D[1] - FOAM.C[1]); if (u.uFoamCw != null) gl.uniform2f(u.uFoamCw, FOAM.CwT[0], FOAM.CwT[1]);
   }

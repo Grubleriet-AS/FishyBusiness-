@@ -172,6 +172,7 @@ for _d, _, _fs in os.walk(os.path.join(ROOT, 'src', 'admin')):
         COVER[os.path.relpath(os.path.join(_d, _n), ROOT).replace(os.sep, '/')] = ['admintest']
 COVER['src/js/core/05e-sjovei.js'] = COVER['src/js/core/05e-sjovei.js'] + ['hulltest', 'lanterntest', 'anchorlight3d']
 COVER['src/js/core/05e-sjovei.js'] += ['radartest']   # (steg 181: 19 e, the reach and the safe speed with a radar)
+COVER['src/js/core/05f-kjolvann.js'] = ['wakeshot', 'sea3d']   # (#461: the wake's profile, unit test kjolvannprofil.test.mjs)
 COVER['tests/gl1test.py'] = ['gl1test']
 COVER['src/js/ui/10y-vhf-audio.js'] = ['vhfaudio']; COVER['tests/vhfaudio.py'] = ['vhfaudio']
 COVER['src/js/ui/10e-sound.js'] = COVER.get('src/js/ui/10e-sound.js', []) + ['vhfaudio']   # (SND.ac, steg 207)
