@@ -436,7 +436,8 @@ async function cloudRecheck(){
   CLOUD.rechecking = true; TAB.held = true;
   try {
     try { save(); } catch (e){}
-    await cloudClaim(false);
+    // (as at the start: a device that had the game just now sends its last state first, else that state is read over here; kontrollen 08.12.2026)
+    await cloudClaim(true); cloudGateHide();
     const cs = await cloudRpc('save_get', {}, {now:true});
     if (cs && cs.data && !CLOUD.forceNext) await cloudSync(cs); else if (cs && cs.data) syncSet(cs.saved_at, 0);   // (a game taken back goes on: its first save replaces the account's)
     try { sessionStorage.removeItem('dsb_force'); } catch (e){}

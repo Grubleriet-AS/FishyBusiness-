@@ -232,6 +232,21 @@ async def main():
         h9 = await ev(A[1], """(async () => { CLOUD.ready = false; CLOUD.unsure = {why:'tid', at:Date.now()}; Object.defineProperty(document, 'hidden', {configurable:true, get:() => true});
           await cloudRecheck(); delete document.hidden; const r = {ready:CLOUD.ready}; CLOUD.ready = true; CLOUD.unsure = null; syncBanner(); return r; })()""")
         check(isinstance(h9, dict) and not h9.get('ready') and len(sent('A', ('save_claim',))) == c0, 'the recheck from a hidden page takes nothing from the device in use', {'h9': h9, 'claims': len(sent('A', ('save_claim',))) - c0})
+        # 9b. the recheck takes the game from a device heard just now: as at the start, it waits for that device's last state before it
+        # reads the account (red with cloudClaim(false): save_get went before the iPhone's last save, and nothing said «Henter spillet»)
+        await until(A[1], READY + " && !TAB.held", 30000)
+        DB['row'].update(active_dev='devB', active_name='iPhone', active_at=time.time()); i0 = len(DB['calls'])
+        await ev(A[1], "(() => { CLOUD.ready = false; CLOUD.unsure = {why:'tid', at:Date.now()}; CLOUD.forceNext = true; window.__rc = 0; cloudRecheck().then(() => { window.__rc = 1; }); })()")
+        await asyncio.sleep(2)
+        gate9 = await ev(A[1], "(document.getElementById('cloudGate') || {}).innerText || ''")
+        if 'Henter spillet fra' in str(gate9): await shots(A[1], 'henter', '#cloudGate .cg-card')
+        ib = len(DB['calls']); DB['row'].update(rev=DB['row']['rev'] + 1, updated_at=iso())   # (the iPhone's last state reaches the account)
+        done9 = await until(A[1], "window.__rc === 1", 60000)
+        a9 = [c[1] for c in DB['calls'][i0:] if c[0] == 'A']; g9 = [i for i, c in enumerate(DB['calls'][i0:], i0) if c[0] == 'A' and c[1] == 'save_get']
+        left9 = await ev(A[1], "!!document.getElementById('cloudGate')")
+        check(done9 and 'Henter spillet fra iPhone' in str(gate9) and g9 and g9[0] >= ib and 'save_head' in a9[:a9.index('save_get')] and not left9,
+              'the recheck waits for the last state of a device heard just now, says so, and reads the account after it', {'done': done9, 'gate': str(gate9)[-80:], 'calls': a9[:8], 'getAt': g9[:1], 'bumpAt': ib, 'left': left9})
+        await ev(A[1], "(() => { CLOUD.forceNext = false; CLOUD.ready = true; CLOUD.unsure = null; syncBanner(); })()")
         b9 = await ev(A[1], """(async () => { const p = cloudPick(saveSum(S), null, {dev:'iPhone', when:new Date().toISOString(), how:'asked'}); await new Promise(r => setTimeout(r, 300));
           const r = {marked:!!document.querySelector('#cloudGate .pick-best'), dev:(document.getElementById('cgHere') || {}).innerText || ''}; document.getElementById('cgHere').click(); r.pick = await p; cloudGateHide(); return r; })()""")
         check(isinstance(b9, dict) and not b9.get('marked') and b9.get('pick') == 'here' and 'PC' in b9.get('dev', ''), 'neither version is marked when one summary is missing, and the device here is named', b9)
