@@ -1,6 +1,6 @@
 # Fiskarlag 2, FL9: lagets bord i puben (steg 210)
 
-Plan 08.12.2026, Jonas' økt. **Status: venter på valgene V1–V4 og «kjør på».** Hovedplanen: `fiskarlag-2.md`. Puben: `puben-2.md` (P5 punkt 4, «Fiskarlagets bord lever», ble aldri bygd).
+Plan 08.12.2026, Jonas' økt. **Status: valgene er tatt (Jonas 08.12.2026, spørsmålsverktøyet): V1 A «Stambordet», V2 A (det gamle ukemålet tas bort), V3 A (B1 og B2 bygges nå), V4 A (runden koster 120 kr per medlem ved bordet). Bygges i steg 210.** Hovedplanen: `fiskarlag-2.md`. Puben: `puben-2.md` (P5 punkt 4, «Fiskarlagets bord lever», ble aldri bygd).
 
 ## Hva Jonas ba om
 
