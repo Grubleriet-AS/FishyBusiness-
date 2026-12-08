@@ -1765,30 +1765,30 @@ Fartstid: years at sea, 0 to 40 (Jonas 07.10.2026; docs/engasjement.md, arbeidsl
   - 110 `fsLvlText(p)`
   - 111 `fsXp(p)`
 
-## `src/js/core/09f-merker.js` (242 linjer)
+## `src/js/core/09f-merker.js` (245 linjer)
 
 Merker: «Første uke på sjøen» and the long badges (Jonas 07.10.2026; docs/engasjement.md, arbeidslista 1.5 and 3)
 
 - **1** Merker: «Første uke på sjøen» and the long badges (Jonas 07.10.2026; docs/engasjement.md, arbeidslista 1.5 and 3)
   - 25 `achVisits()`
   - 26 `achVisitPort(pid)`
-  - 96 `achState()`
-  - 112 `achAdd(k, n)`
-  - 113 `achSale(total, sps)`
-  - 114 `achCatch(sp, cls)`
-  - 116 `achMinute()`
-  - 127 `achTripEnd(bad)`
-- **132** the gifts: what fits the player now, in three tiers (seven in ten common, two good, one rare), bigger in later chapters
-  - 134 `achPool(scale)`
-  - 158 `achDraw(key, scale)`
-  - 172 `achOweScale(key, scale)`
-  - 177 `achGive(key, scale, title)`
-- **186** checking: each milestone in an open chapter, the chapters' own rewards, and the long badges
-  - 188 `achCheck(quiet)`
-  - 216 `achChapter(ch)`
-  - 229 `achSeed()`
-- **240** the first tow and the first repair are free (core/05-vessels.js rescue, hullRepair)
-  - 241 `freeFirst(k)`
+  - 99 `achState()`
+  - 115 `achAdd(k, n)`
+  - 116 `achSale(total, sps)`
+  - 117 `achCatch(sp, cls)`
+  - 119 `achMinute()`
+  - 130 `achTripEnd(bad)`
+- **135** the gifts: what fits the player now, in three tiers (seven in ten common, two good, one rare), bigger in later chapters
+  - 137 `achPool(scale)`
+  - 161 `achDraw(key, scale)`
+  - 175 `achOweScale(key, scale)`
+  - 180 `achGive(key, scale, title)`
+- **189** checking: each milestone in an open chapter, the chapters' own rewards, and the long badges
+  - 191 `achCheck(quiet)`
+  - 219 `achChapter(ch)`
+  - 232 `achSeed()`
+- **243** the first tow and the first repair are free (core/05-vessels.js rescue, hullRepair)
+  - 244 `freeFirst(k)`
 
 ## `src/js/core/09g-turer.js` (1071 linjer)
 
@@ -2309,7 +2309,7 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
 - **130** the strength of a hand: the share it wins against n hands not seen, on the cards still to come
 - **142** the NPCs
 
-## `src/js/core/09r-lag.js` (125 linjer)
+## `src/js/core/09r-lag.js` (171 linjer)
 
 ---------- Fiskarlag 2, FL3: the agreements between a lag and the fish plants (steg 200; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
@@ -2323,6 +2323,12 @@ The pub's poker, the engine (Puben 2 P3, steg 194; docs/planer/puben-2.md, Jonas
   - 110 `lagLigaFlytt(rows, nd)`
 - **115** FL5: the lag's records (steg 203; supabase/migrations/20261208050000_lag2_rec.sql lag2_rec_cap has the same ceilings, and
   - 122 `lagRecCap(sp)`
+- **126** FL7: «Be laget» (steg 205; supabase/migrations/20261208070000_lag2_help.sql has the same numbers, lag2_help_qty,
+  - 139 `lagHelpState()`
+  - 142 `lagHelpHave(kind)`
+  - 149 `lagHelpMove(kind, sub, dir)`
+  - 156 `lagHelpGot(rows)`
+  - 160 `lagHelpPut()`
 
 ## `src/js/core/11-route.js` (755 linjer)
 
@@ -3399,12 +3405,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2055 linjer)
+## `src/js/ui/phone/07-patch.js` (2059 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2043 `patch()`
+  - 2047 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -4303,21 +4309,22 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (966 linjer)
+## `src/js/ui/10x-lag.js` (1102 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
 - **1** Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 - **158** the pages
-- **244** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
-- **354** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
-- **400** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
-- **459** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
-- **485** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
-- **639** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
-- **736** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
+- **246** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
+- **356** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
+- **402** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
+- **462** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
+- **488** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
+- **642** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
+- **741** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
+- **885** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
 
-## `src/js/ui/10l-share.js` (89 linjer)
+## `src/js/ui/10l-share.js` (93 linjer)
 
 ---------- shared catch marks (Jonas 09.10.2026; supabase/migrations/20261009200000_shared_marks.sql) ----------
 
@@ -4336,7 +4343,7 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** tuting and the six phrases at sea (Jonas 09.10.2026; supabase/migrations/20261009240000_hails.sql)
 
-## `src/js/ui/10o-ptow.js` (176 linjer)
+## `src/js/ui/10o-ptow.js` (180 linjer)
 
 ---------- towing between players (Jonas 09.10.2026; supabase/migrations/20261009260000_tows.sql) ----------
 
@@ -4345,8 +4352,8 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
   - 19 `ptowStep()`
 - **34** the one who needs help
 - **73** the helper
-- **117** the polling
-- **131** the chart: the asks near, and the card
+- **119** the polling
+- **135** the chart: the asks near, and the card
 
 ## `src/js/ui/10p-install.js` (172 linjer)
 

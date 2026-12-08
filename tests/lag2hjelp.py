@@ -66,7 +66,7 @@ async def main():
 
         # the card, and giving ice out of her own stock
         r = await ev("""(async () => { const R = {}, b = S.boat, pg = S.pgear, B = baitOf(pg); b.ice = 150; for (const k in B) B[k] = 0; B.sild = 45; S.cash = 50000; window.__cash0 = S.cash;
-          await __open(); const t = __txt(); R.card = /Be laget/.test(t) && /Oda_Nord ber om is/.test(t) && /1 av 3 har gitt/.test(t) && /Kari_Vest ber om agn/.test(t);
+          await __open(); const t = __txt(); R.card = /Be laget/.test(t) && /Oda_Nord ber om is/.test(t) && /1 av 3 gaver gitt/.test(t) && /Om bord nå: 150 kg is og 45 kg sild og lodde/.test(t) && /Kari_Vest ber om agn/.test(t);
           const gi = id => document.querySelector('#phView [data-pa="lgHpGive"][data-id="' + id + '"]');
           R.noIce = gi(31).disabled && /Du har ikke 200 kg is om bord/.test(t); R.baitBtn = !gi(32).disabled && /20 kg sild og lodde/.test(gi(32).textContent); R.botBtn = !gi(33).disabled;
           R.h = Math.min(...[...document.querySelectorAll('#phView .lg-hp button')].map(e => Math.round(e.getBoundingClientRect().height)));

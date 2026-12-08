@@ -820,6 +820,34 @@ Planen: `docs/planer/fiskarlag-2.md` (FL6). Jonas' valg 08.12.2026: nivåene kre
 
 Nye spillere fikk «X vil bli venn med deg. Svar i Venner-appen» uten å finne appen: den kom først fra tredje landing (Onboarding 2, O5). Nå: `appShown('folk')` er sann for en registrert spiller utenfor første tur (`ui/07c-handbook.js`), og `news()` i `ui/10k-friends.js` kaller `appUnlock('folk')` når en forespørsel kommer. Gjester ser den fra tredje landing som før.
 
+
+## Fiskarlag 2: «Be laget» (FL7, steg 205, 08.12.2026)
+
+Et medlem ber laget om én ting, og inntil tre andre medlemmer gir hver sin del. Planen: `docs/planer/fiskarlag-2-be-laget.md`. Migreringen: `supabase/migrations/20261208070000_lag2_help.sql`. Spillet: `LAG_HELP` og `lagHelp*` i `core/09r-lag.js`, kortet «Be laget» i `ui/10x-lag.js` (`hpCard`, `hpSync`, `hpGive`, `hpClaim`).
+
+**Jonas' valg 08.12.2026** (spørsmålsverktøyet): «Det dobbelte» (én gave er 200 kg is, 20 kg agn eller bøting verdt 600 kr; mottakeren får høyst 4 000 kr i verdi per døgn), «Bare eget lager» (is og agn tas fra giverens lager, bøting er arbeid og koster giveren ingenting, ingen kroner flyttes), «Bare ukas trinn» (gavepoengene teller ikke i ligaen). Målt samme dag i produksjonen, bare antall: medianleveringen de siste 30 døgnene var 16 600 kr og 500 kg (15 215 leveringer, 1 191 spillere), så taket er rundt en fjerdedel av én levering.
+
+**Reglene, alle håndhevet i RPC-ene** (appen viser dem bare):
+
+| Tak | Verdi | Hvor |
+| --- | --- | --- |
+| Spørsmål per spiller | 3 per døgn (rullerende 24 t), ett åpent per slag | `lag2_help_ask` |
+| Gaver per spørsmål | 3, én per giver | `lag2_help_give`, unik indeks `(help, giver)` |
+| Gaver per giver | 10 per døgn | `lag2_help_give` |
+| Verdi til én spiller | 4 000 kr per døgn (is 300, agn 400, bøting 600 per gave) | `lag2_help_give` |
+| Ukepoeng til giveren | 2 per gave, høyst 20 i uka | `lag2_help_pts`, `lag2_help_gp` |
+
+- Mengden og verdien er serverens (`lag2_help_qty`, `lag2_help_kr`). Appen sender bare slaget, spørsmålets id og, for agn, hvilket av spillets agn det er. Ingen RPC tar et beløp, et utstyr eller en båt, og `saves_cheat_check` er ikke rørt: is, agn og garnets tilstand er ikke kroner.
+- En gjest, en stengt konto og en konto som er ute av det som deles (`cheat_out_world`), verken spør, gir eller får, og spørsmålet hennes vises ikke.
+- **Serveren ser ikke lagrene.** De ligger i hver spillers lagring, så to kontoer hos samme person kan lage verdi opp til taket (4 000 kr i døgnet). Taket er vernet.
+- **Giverens side:** delen trekkes fra lageret før serveren spørres, og føres i `S.lgHp.out`. Sier serveren nei, legges den tilbake. Blir spillet avbrutt, avgjør neste `lag2_help_get` det: står spørsmålet i `gave`, er delen gitt (og teller i merket); ellers legges den tilbake.
+- **Mottakerens side:** hentes i to steg som kvotesamarbeidet (`lag2_help_claim` gir de samme radene til `lag2_help_done` er sagt; `S.lgHp.upto` er siste rad som er i lagringen). Isen går om bord til isrommet er fullt, agnet som det er, og bøtingen på den dårligste lenka om bord, etter bøteriets pris (`lagHelpBot`: 600 kr løfter ti garn 0,033). Det som ikke får plass, venter i `S.lgHp.pend` og går om bord ved neste henting.
+- **Gavepoengene** står i `lag2_uke.gp`, ved siden av `pts`. Trinnet regnes av `pts + gp` (`lag2_uke_count`, `lag2_avtale_get`: `uke.gp`, `uke.gp_me`). Topplista for lag, lagets plass og ligapoengene (`lp`) leser `pts` som før. Medlemmets egen premie følger hennes egne leveringspoeng.
+- «Takk» (`lag2_help_thank`) er en fast gest, én gang per gave. Medlemslista viser gitt og fått denne uka. Merket «Hjelpsom» (`hjelp` i `core/09f-merker.js`, trinn 1, 10, 50 og 200) er bare heder (`nogift`): en gave for å gi ville vært kroner to kontoer kunne lage.
+- **Flyttet hit fra FL2:** et fangstmerke delt med laget går til det nye laget (`lag2_mark_share`, lest med `lag2_marks_get`; i `shared_marks.lag` står laget som `l2-<id>`). `mark_share` og `marks_get` for de gamle havnelagene er som før, og appen faller tilbake på dem mot en database uten de nye. Et rop om slep fra et medlem (`lag2_tows`) merkes «Fra laget» i kartet og på slepkortet (`ui/10o-ptow.js`) og står øverst i lagets kanal, uansett avstand.
+- **Admin:** kortet «Be laget» i fanen Fiskarlag (`admin_lag2_help`): spørsmål, andelen med svar innen en time, gaver per slag, hvor mange som spurte og ga, per døgn. Hendelsene `lag2_be`, `lag2_gi`, `lag2_fatt` og `lag2_takk`.
+- **Tester:** `sqltest` (tolv sjekker «fiskarlag 2 be laget», røde med `SQL_HELP=0`), `tests/lag2hjelp.py` (femten sjekker, begge formater, omstart), `tests/unit/lag.test.mjs` (tallene mot SQL-fila, lagerfunksjonene).
+
 ## Spillets Content-Security-Policy (L1e, 11.11.2026)
 
 Funn 7 i `docs/planer/sikkerhet-skyen.md`: WorkOS går i utviklermodus (Jonas' valg V6 A 10.11.2026: «behold `workosDevMode`, og vern innloggingen med en CSP for spillet og kortere økter hos WorkOS»), så fornyelsesnøkkelen ligger i `localStorage`, og gjestens nøkler i `dsb_guest`. Et skript som kom inn i siden (en tilbakemelding, et navn, en sponsors tekst som slapp forbi `esc()`), kunne lest dem og sendt dem ut. CSP-en gjør at et slikt skript ikke kjører, og at ingenting kan sendes til en fremmed vert.

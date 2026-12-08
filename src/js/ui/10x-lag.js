@@ -982,9 +982,11 @@ const LAG2 = (() => {
     const asks = D.asks || [], mine = asks.filter(a => a.me), left = D.left || {}, P = lagHelpState().pend;
     h.push('<div class="lg-hpb">' + ['is', 'agn', 'bot'].map(k => btn('lgHpAsk', L('Be om ' + HP_K[k][0], 'Ask for ' + HP_K[k][1]), 'alt', ' data-k="' + k + '"' + (mine.some(a => a.kind === k) || !(left.asks > 0) ? ' disabled' : ''))).join('') + '</div>');
     h.push('<p class="ph-note">' + (left.asks > 0 ? L('Du kan spørre ' + left.asks + (left.asks === 1 ? ' gang' : ' ganger') + ' til det neste døgnet.', 'You can ask ' + left.asks + (left.asks === 1 ? ' more time' : ' more times') + ' in the next day.') : L('Du har spurt tre ganger det siste døgnet.', 'You have asked three times in the last day.')) + '</p>');
+    { const B = S.pgear ? baitOf(S.pgear) : {}, bk = Object.keys(B).filter(k => BAITS[k] && B[k] >= 1).sort((x, y) => B[y] - B[x])[0];   // (what a gift is taken from, said before she taps)
+      h.push('<p class="ph-note">' + L('Om bord nå: ', 'Aboard now: ') + fmt(S.boat.ice || 0, 0) + ' kg ' + L('is', 'ice') + (bk ? L(' og ', ' and ') + fmt(B[bk], 0) + ' kg ' + hpBait(bk) : L(', ikke noe agn', ', no bait')) + '.</p>'); }
     for (const a of asks){
       const no = a.me || a.mine ? null : hpNo(a), what = HP_K[a.kind] ? L(...HP_K[a.kind]) : esc(a.kind);
-      h.push('<div class="fr-row lg-hpr"><span><b>' + (a.me ? L('Du', 'You') : esc(nm(a))) + '</b> ' + L('ber om ', a.me ? 'ask for ' : 'asks for ') + what + ' · ' + (+a.n) + L(' av ', ' of ') + (+a.per || LAG_HELP.per) + L(' har gitt', ' have given') + ' · ' + hpAge(a.age) + '</span><span>' +
+      h.push('<div class="fr-row lg-hpr"><span><b>' + (a.me ? L('Du', 'You') : esc(nm(a))) + '</b> ' + L('ber om ', a.me ? 'ask for ' : 'asks for ') + what + ' · ' + (+a.n) + L(' av ', ' of ') + (+a.per || LAG_HELP.per) + L(' gaver gitt', ' gifts given') + ' · ' + hpAge(a.age) + '</span><span>' +
         (a.me ? '' : a.mine ? '<small>' + L('Du har gitt', 'You have given') + '</small>' : btn('lgHpGive', L('Gi ', 'Give ') + hpQty(a.kind, a.kind === 'agn' ? lagHelpHave('agn') : ''), 'p', ' data-id="' + (+a.id) + '"' + (no || !(left.gifts > 0) || HP.giving ? ' disabled' : ''))) + '</span></div>' +
         (no ? '<p class="ph-note lg-hpn">' + no + '</p>' : ''));
     }
