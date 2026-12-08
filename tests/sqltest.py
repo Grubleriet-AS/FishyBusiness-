@@ -3758,19 +3758,19 @@ def main():
             sql("update public.presence set at = now() - interval '3 hours' where player_id = '%s'" % V['B']['sub'])
             pos = lambda k: j2("select public.lag2_pos()", V[k]); nm = lambda r: sorted(x['user'] for x in r)
             a = pos('A'); b = [x for x in a if x['user'] == 'Po_Bsisjon']
-            PO['see'] = [nm(a), nm(pos('B')), sorted(b[0].keys()) if b else None, [b[0]['boat'], b[0]['x'], b[0]['y'], 10700 < b[0]['age'] < 10900] if b else None]
+            PO['see'] = [nm(a), nm(pos('B')), sorted(b[0].keys()) if b else None, [b[0]['boat'], b[0]['x'], b[0]['y'], b[0]['on'], b[0]['days']] if b else None, sorted((x['user'], x['on']) for x in a)]
             PO['not'] = [pos('C'), pos('H'), json.loads(sql("select public.lag2_pos()", GQ, 'authenticated')), sql("select public.lag2_pos()", {'role': 'anon'}, 'anon', expect_err=True)[0]]
             cw = sql("select v::text from public.world_cfg where k = 'cheat_on'"); sql("update public.world_cfg set v = 'true'::jsonb where k = 'cheat_on'"); sql("select public.cheat_flag('%s', 'cash', 1, '{}'::jsonb)" % V['E']['sub'])
             PO['out'] = nm(pos('A')); sql("delete from public.cheat_flags where player_id = '%s'" % V['E']['sub']); sql("update public.world_cfg set v = '%s'::jsonb where k = 'cheat_on'" % (cw or 'false'))
-            sql("update public.presence set at = now() - interval '31 days' where player_id = '%s'" % V['E']['sub']); PO['old'] = nm(pos('A'))
+            sql("update public.presence set at = now() - interval '31 days' where player_id = '%s'" % V['E']['sub']); PO['old'] = nm(pos('A')); sql("update public.presence set at = now() - interval '50 hours' where player_id = '%s'" % V['B']['sub']); PO['days'] = [x['days'] for x in pos('A')]
             t2("select public.lag2_leave()", V['B']); PO['left'] = [nm(pos('A')), pos('B')]
             PF = os.path.join(ROOT, 'supabase', 'migrations', '20261208090000_lag2_pos.sql'); PO['rerun'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', PF).returncode if os.environ.get('SQL_POS') != '0' else None
             sql("delete from public.lag2 where id in (%d, %d)" % (l1, l2))
         except Exception as e: PO['err'] = str(e)[:300]
-        print(ok(PO.get('see') == [['Po_Bsisjon', 'Po_Esisjon'], ['Po_Asisjon', 'Po_Esisjon'], ['age', 'boat', 'id', 'user', 'x', 'y'], ['SkuteB', 101, 201, True]] and PO.get('not') == [[], [], [], True]),
-              'fiskarlag 2 medlemmene i kartet: the members of a lag get where each other\'s boats last lay (the name, the boat, the place and how long ago, nothing else), not her own and not one with no boat reported; another lag, one in no lag and a guest get nothing, and one not signed in is refused', json.dumps({k: PO.get(k) for k in ('see', 'not')}), PO.get('err'))
-        print(ok(PO.get('out') == ['Po_Bsisjon'] and PO.get('old') == ['Po_Bsisjon'] and PO.get('left') == [[], []] and PO.get('rerun') == 0),
-              'fiskarlag 2 medlemmene i kartet: a member out of what is shared is not shown, nor a boat not reported for thirty days; one who leaves the lag is gone at once and gets nothing; the file runs twice', json.dumps({k: PO.get(k) for k in ('out', 'old', 'left', 'rerun')}))
+        print(ok(PO.get('see') == [['Po_Bsisjon', 'Po_Esisjon'], ['Po_Asisjon', 'Po_Esisjon'], ['boat', 'days', 'id', 'on', 'user', 'x', 'y'], ['SkuteB', 101, 201, False, 0], [('Po_Bsisjon', False), ('Po_Esisjon', True)]] and PO.get('not') == [[], [], [], True]),
+              'fiskarlag 2 medlemmene i kartet: the members of a lag get where each other\'s boats last lay (the name, the boat, the place, whether she is in the game now and else the whole days since, never the hour, and nothing else), not her own and not one with no boat reported; another lag, one in no lag and a guest get nothing, and one not signed in is refused', json.dumps({k: PO.get(k) for k in ('see', 'not')}), PO.get('err'))
+        print(ok(PO.get('out') == ['Po_Bsisjon'] and PO.get('old') == ['Po_Bsisjon'] and PO.get('days') == [2] and PO.get('left') == [[], []] and PO.get('rerun') == 0),
+              'fiskarlag 2 medlemmene i kartet: a member out of what is shared is not shown, nor a boat not reported for thirty days; one who leaves the lag is gone at once and gets nothing; the file runs twice', json.dumps({k: PO.get(k) for k in ('out', 'old', 'days', 'left', 'rerun')}))
         # Fiskarlag 2 FL2 (steg 199, 20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til 420 tegn», «Behold det automatiske
         # vernet»): the lag's channel. The members of a lag read each other's lines, and nobody else does; 420 signs and no more; the
         # pub's filter refuses a link, a phone number and a word on the list; the pace is the pub's; the day's word is the formann's and

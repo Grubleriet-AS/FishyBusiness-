@@ -171,16 +171,17 @@ async def main():
 
         # the members whose game is closed, on the chart where the boat last lay (steg 208, lag2_pos)
         r = await ev("""(async () => { const R = {}, b = S.boat;
-          __DB.pos = [{id:'aaaaaaaaaa', user:'Oda_Nord', boat:'Fjordbris', x:b.pos.x + 1.2, y:b.pos.y + 0.8, age:7200}, {id:'9999999999', user:'Fremmed', boat:'Annen', x:b.pos.x - 1, y:b.pos.y + 1, age:7200}];
+          __DB.pos = [{id:'aaaaaaaaaa', user:'Oda_Nord', boat:'Fjordbris', x:b.pos.x + 1.2, y:b.pos.y + 0.8, on:false, days:2}, {id:'9999999999', user:'Fremmed', boat:'Annen', x:b.pos.x - 1, y:b.pos.y + 1, on:false, days:2}];
           __calls.length = 0; LAG2.posFetch(); await __w(300); R.asked = __fn('lag2_pos').length; view.z = 3; const g = LAG2.svg(1, []);
-          R.one = [(g.match(/lagoff/g) || []).length, /Fjordbris · for 2 t siden/.test(g), /Annen/.test(g), /stroke:#/.test(g)];
-          R.live = LAG2.svg(1, [{player:true, id:'paaaaaaaaaa'}]); __DB.pos[0].age = 30; LAG2.posFetch(); await __w(300); R.now = LAG2.svg(1, []); __DB.pos[0].age = 7200; LAG2.posFetch(); await __w(300);
+          R.one = [(g.match(/lagoff/g) || []).length, /Fjordbris · for 2 døgn siden/.test(g), /Annen/.test(g), /stroke:#/.test(g)];
+          R.live = LAG2.svg(1, [{player:true, id:'paaaaaaaaaa'}]); __DB.pos[0].on = true; LAG2.posFetch(); await __w(300); R.now = /Fjordbris · i spillet nå/.test(LAG2.svg(1, [])); __DB.pos[0].on = false; LAG2.posFetch(); await __w(300);
+          const h0 = __fail; __fail = 'lag2_pos'; LAG2.posFetch(); await __w(200); __fail = h0; R.fail = (LAG2.svg(1, []).match(/lagoff/g) || []).length;
           TAB.held = true; __calls.length = 0; LAG2.posFetch(); await __w(100); TAB.held = false; R.held = __fn('lag2_pos').length;
           __tap('#phView [data-pa="lgTab"][data-t="med"]'); await __w(300); R.note = /ser hverandre i kartet, også der båten sist lå når spillet er lukket/.test(__txt()); __tap('#phView [data-pa="lgTab"][data-t="lag"]'); await __w(300);
           PHONE.show(false); openPlotter(); view.cx = b.pos.x + 0.6; view.cy = b.pos.y + 0.4; view.z = clamp(MAP_H / 6, ZMIN, ZMAX); applyView(); renderDyn(); await __w(400);
           R.ring = (() => { const c = document.querySelector('#map .lagoff'); if (!c) return null; const st = getComputedStyle(c); return [st.fill, st.stroke === 'rgb(201, 151, 28)']; })(); R.map = [document.querySelectorAll('#map .lagoff').length, [...document.querySelectorAll('#map text')].filter(e => /Fjordbris/.test(e.textContent)).length]; return R; })()""")
-        print(ok(r['asked'] == 1 and r['one'] == [1, True, False, True] and r['live'] == '' and r['now'] == '' and r['held'] == 0 and r['note'] and r['map'][0] == 1 and r['map'][1] >= 1 and r['ring'] == ['none', True]),
-              'a member whose game is closed stands on the chart where her boat last lay, as a dashed ring in the lag\'s colour with the boat\'s name and how long ago; not one who is at sea now, not one who is not a member; the members\' page says so; a page without the game asks nothing', r)
+        print(ok(r['asked'] == 1 and r['one'] == [1, True, False, True] and r['live'] == '' and r['now'] is True and r['fail'] == 1 and r['held'] == 0 and r['note'] and r['map'][0] == 1 and r['map'][1] >= 1 and r['ring'] == ['none', True]),
+              'a member whose game is closed stands on the chart where her boat last lay, as a dashed ring in the lag\'s colour with the boat\'s name and the whole days since (never the hour); not one whose boat the chart has now, not one who is not a member; the members\' page says so; a page without the game asks nothing', r)
         await shot('lag2-pos-staaende.png')
         await ev("(async () => { PHONE.show(true); PHONE.open('lag'); await __w(200); })()")
 
@@ -193,7 +194,8 @@ async def main():
           const el = document.querySelector('#phView .lg-fad'); if (el) el.scrollIntoView(); await __w(100); return R; })()""")
         print(ok(r['h'] >= 48 and r['fits']), 'lying (1280x800): everything to tap on the two cards is 48 px and inside the phone', [r['h'], r['fits']])
         await shot('lag2-fadder-liggende.png')
-        await ev("(async () => { PHONE.show(false); renderDyn(); await __w(300); })()"); await shot('lag2-pos-liggende.png'); await ev("(async () => { PHONE.show(true); PHONE.open('lag'); await __w(200); })()")
+        rl = await ev("(async () => { const b = S.boat; PHONE.show(false); view.cx = b.pos.x + 0.6; view.cy = b.pos.y + 0.4; applyView(); renderDyn(); await __w(400); const c = document.querySelector('#map .lagoff'), q = c && c.getBoundingClientRect(); return q ? [document.querySelectorAll('#map .lagoff').length, q.left > 0 && q.right < innerWidth && q.top > 0 && q.bottom < innerHeight] : null; })()")
+        print(ok(rl == [1, True]), 'lying: the member\'s ring stands on the chart, inside the picture', rl); await shot('lag2-pos-liggende.png'); await ev("(async () => { PHONE.show(true); PHONE.open('lag'); await __w(200); })()")
         await ev("(() => { const el = document.querySelector('#phView .lg-verv'); if (el) el.scrollIntoView(); })()"); await pg.wait_for_timeout(150); await shot('lag2-verv-liggende.png')
         await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.wait_for_timeout(250)
         await ev("(() => { PHONE.render(); const el = document.querySelector('#phView .lg-verv'); if (el) el.scrollIntoView(); })()"); await pg.wait_for_timeout(150); await shot('lag2-verv-staaende.png')

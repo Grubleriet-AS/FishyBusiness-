@@ -736,23 +736,24 @@ const LAG2 = (() => {
   if (typeof document !== 'undefined') document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target && e.target.id === 'lgC'){ e.preventDefault(); keep(); chSay(e.target.value, CH.note); } });
   // the chart: a boat of my own lag (ui/03-map.js rings it in the lag's colour)
   // the members whose game is closed, where their boat last lay (steg 208, lag2_pos; Jonas 08.12.2026: «Ja, i alle lag»): fetched with
-  // the lag, drawn on the chart as a dashed ring in the lag's colour. One who is at sea now is drawn as a boat, and a friend as a friend
+  // the lag, drawn on the chart as a dashed ring in the lag's colour. One whose boat the chart has now is drawn as a boat, and a friend
+  // as a friend. A member in the game too far off for the chart to have her boat stands where the server last had her
   const POS = {d:[], busy:false, offAt:0};
   function posFetch(){
     if (!cloudOn() || held() || G.off || POS.busy || !lag() || (POS.offAt && Date.now() - POS.offAt < 600000)){ if (!lag()) POS.d = []; return; }
     POS.busy = true;
-    cloudRpc('lag2_pos', {}).then(r => { POS.d = Array.isArray(r) ? r : []; POS.offAt = 0; if (typeof scheduleStatic === 'function' && POS.d.length) renderDynSoon(); })
+    cloudRpc('lag2_pos', {}).then(r => { POS.d = Array.isArray(r) ? r : []; POS.offAt = 0; })   // (the chart draws itself five times a second)
       .catch(e => { if (/ 404$/.test(e.message)) POS.offAt = Date.now(); }).finally(() => { POS.busy = false; });
   }
-  const renderDynSoon = () => { try { if (typeof renderDyn === 'function') renderDyn(); } catch (e){} };
-  const posAgo = s => { const m = Math.round(s / 60), h = Math.round(s / 3600), d = Math.round(s / 86400); return m < 60 ? L('for ' + Math.max(1, m) + ' min siden', Math.max(1, m) + ' min ago') : h < 36 ? L('for ' + h + ' t siden', h + ' h ago') : L('for ' + d + ' døgn siden', d + ' days ago'); };
+  // (whole days, never the hour: what the members see of each other, lag2.sql and the privacy statement)
+  const posAgo = f => f.on ? L('i spillet nå', 'in the game now') : !(f.days > 0) ? L('siste døgn', 'the last day') : f.days === 1 ? L('i går', 'yesterday') : L('for ' + f.days + ' døgn siden', f.days + ' days ago');
   function posSvg(u, live){
     const g0 = lag(); if (!g0 || !POS.d.length) return '';
     const on = new Set((live || []).filter(n => n.player).map(n => String(n.id).slice(1))), g = [], c = col(g0.col);
     for (const f of POS.d){
-      if (f.x == null || f.y == null || !(f.age > 120) || on.has(f.id) || !isMember(f.id) || (typeof FRIENDS !== 'undefined' && FRIENDS.is(f.id))) continue;
+      if (f.x == null || f.y == null || on.has(f.id) || !isMember(f.id) || (typeof FRIENDS !== 'undefined' && FRIENDS.is(f.id))) continue;
       g.push('<circle cx="' + f.x + '" cy="' + f.y + '" r="' + (5 * u) + '" class="ais player lagoff" style="stroke:' + c + '" stroke-width="' + (1.6 * u) + '"/>');
-      if (view.z > 1.2) g.push(txt({x:f.x + 8 * u, y:f.y - 6 * u}, esc(peerName(f.boat || f.user || '')) + ' · ' + esc(posAgo(f.age)), 'lbl-ais pl off', 10 * u, 'stroke-width="' + (3 * u) + '"'));
+      if (view.z > 1.2) g.push(txt({x:f.x + 8 * u, y:f.y - 6 * u}, esc(peerName(f.boat || f.user || '')) + ' · ' + esc(posAgo(f)), 'lbl-ais pl off', 10 * u, 'stroke-width="' + (3 * u) + '"'));
     }
     return g.join('');
   }
