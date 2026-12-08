@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 export default function (t){
-  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtMin, lagAvtF, lagAvtTillegg, lagTilbud, lagMonths, lagRegSp, PORTS, SPECIES, landsdel, gDate, newState, LAG_UKE, lagPoeng, lagTrinn, lagUkeKr, VESSELS, TUR, turCapOf, LAG_LIGA, lagLigaPoeng, lagLigaSesong, lagLigaKr, lagLigaFlytt, lagLigaPremier, lagRecCap, LAG_REP, lagRepLvl, lagRepNext, lagRepAdd, lagAvtPctAt, lagSizes, lagFast} = t.K;
+  const {LAG_AVT, lagAvtKg, lagAvtPct, lagAvtMin, lagAvtF, lagAvtTillegg, lagTilbud, lagMonths, lagRegSp, PORTS, SPECIES, landsdel, gDate, newState, LAG_UKE, lagPoeng, lagTrinn, lagUkeKr, VESSELS, TUR, turCapOf, LAG_LIGA, lagLigaPoeng, lagLigaSesong, lagLigaKr, lagLigaFlytt, lagLigaPremier, lagRecCap, LAG_HELP, lagHelpPts, lagHelpBot, lagHelpHave, lagHelpMove, lagHelpGot, lagHelpPut, lagHelpState, GPRICE, BAITS, baitOf, BOAT, LAG_REP, lagRepLvl, lagRepNext, lagRepAdd, lagAvtPctAt, lagSizes, lagFast} = t.K;
   t.K.set('S', newState());
   // the server's table (supabase/migrations/20261207230000_lag2_avtale.sql) against the game's
   const sql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261207230000_lag2_avtale.sql'), 'utf8');
@@ -154,4 +154,36 @@ export default function (t){
   t.ok(Object.keys(game).length >= 14 && Object.keys(SPECIES).filter(k => SPECIES[k].npc).every(k => lagRecCap(k) === null) && lagRecCap('finnesikke') === null, 'hver art spilleren fisker, har et tak, og havartene og ukjente arter har ingen');
   t.ok(Object.entries(game).every(([k, c]) => c >= Math.min(SPECIES[k].maxKg || Infinity, SPECIES[k].size[0] * Math.exp(SPECIES[k].size[1] * 4)) && (!SPECIES[k].maxKg || c <= SPECIES[k].maxKg)) && game.kveite === SPECIES.kveite.maxKg && game.torsk >= SPECIES.torsk.skreiSize[0] * Math.exp(SPECIES.torsk.skreiSize[1] * 4),
     'taket ligger minst fire standardavvik over artens midtfisk (skreien for torsk), og aldri over vekta en fisk slippes ut ved (kveite ' + game.kveite + ' kg)');
+  // FL7, «Be laget» (supabase/migrations/20261208070000_lag2_help.sql against LAG_HELP; Jonas' choices 08.12.2026)
+  const hsql = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'supabase', 'migrations', '20261208070000_lag2_help.sql'), 'utf8');
+  const h3 = re => { const m = hsql.match(re); return m ? {is:+m[1], agn:+m[2], bot:+m[3]} : null; };
+  t.eq(JSON.stringify(h3(/lag2_help_qty\(p_kind text\)[\s\S]*?when 'is' then (\d+) when 'agn' then (\d+) when 'bot' then (\d+) end/)), JSON.stringify(LAG_HELP.qty), 'en gave er 200 kg is, 20 kg agn eller bøting for 600 kr, likt i spillet og på serveren');
+  t.eq(JSON.stringify(h3(/lag2_help_kr\(p_kind text\)[\s\S]*?when 'is' then (\d+) when 'agn' then (\d+) when 'bot' then (\d+) end/)), JSON.stringify(LAG_HELP.kr), 'verdien av en gave er lik i spillet og på serveren');
+  const hm = hsql.match(/when 'cap' then (\d+) when 'asks' then (\d+) when 'per' then (\d+) when 'gifts' then (\d+) when 'pts' then (\d+) when 'ptsmax' then (\d+) end/);
+  t.eq(hm ? hm.slice(1).map(Number).join() : '', [LAG_HELP.cap, LAG_HELP.asks, LAG_HELP.per, LAG_HELP.gifts, LAG_HELP.pts, LAG_HELP.ptsMax].join(), 'takene (4 000 kr, tre spørsmål, tre gaver per spørsmål, ti gaver i døgnet, 2 poeng og høyst 20) er like i spillet og på serveren');
+  const hb = hsql.match(/p_sub in \(([^)]*)\)/);
+  t.eq(hb ? hb[1].replace(/[' ]/g, '').split(',').sort().join() : '', Object.keys(BAITS).sort().join(), 'serveren kjenner de samme agnslagene som spillet');
+  t.eq([0, 1, 5, 10, 11, 40, -3].map(lagHelpPts).join(), '0,2,10,20,20,20,0', 'giveren får 2 ukepoeng per gave, høyst 20 i uka');
+  t.eq(LAG_HELP.kr.is, LAG_HELP.qty.is * 1.5, 'isens verdi er isrennas pris (1,5 kr per kilo)');
+  t.ok(LAG_HELP.cap <= 16600 * 0.25 && LAG_HELP.per * LAG_HELP.asks * LAG_HELP.kr.is <= LAG_HELP.cap, 'vakt på tallene: det en spiller kan få på et døgn, er høyst en fjerdedel av en vanlig levering (16 600 kr, målt 08.12.2026)');
+  t.near(lagHelpBot(600, 10), 600 / (GPRICE.bot * 10) * 0.1, 1e-9, 'bøting for 600 kr løfter en lenke på ti garn like mye som bøteriet gjør for 600 kr'); t.eq(lagHelpBot(600, 0), 0, 'ingen garn, ingen bøting');
+  // the giver's stock and the receiver's
+  { const S = newState(); t.K.set('S', S); const b = S.boat, pg = S.pgear, cap = BOAT.iceCap;
+    b.ice = 150; t.eq(lagHelpHave('is'), null, 'under 200 kg is om bord: ingenting å gi'); t.eq(lagHelpMove('is', '', -1), false, 'og ingenting trekkes');
+    b.ice = 500; t.eq(lagHelpHave('is'), 'is', '200 kg is eller mer om bord kan gis'); t.ok(lagHelpMove('is', '', -1) && b.ice === 300, 'gaven trekkes fra giverens is'); t.ok(lagHelpMove('is', '', 1) && b.ice === 500, 'og legges tilbake når serveren sier nei');
+    const B = baitOf(pg); for (const k in B) B[k] = 0; B.sild = 19; t.eq(lagHelpHave('agn'), null, 'under 20 kg av et agn: ingenting å gi');
+    B.sild = 45; B.makrell = 25; t.eq(lagHelpHave('agn'), 'sild', 'agnet hun har mest av, gis'); t.ok(lagHelpMove('agn', 'sild', -1) && B.sild === 25 && B.makrell === 25, '20 kg trekkes fra det slaget');
+    t.eq(lagHelpMove('agn', 'gull', -1), false, 'et ukjent agn flyttes ikke'); t.eq(lagHelpHave('bot'), 'bot', 'bøting er arbeid og krever ikke noe lager'); t.eq(lagHelpHave('kroner'), null, 'ingenting annet kan gis');
+    // the one who asked: what the server says she got waits, and goes aboard as far as it fits
+    b.ice = cap - 50; for (const k in B) B[k] = 0; pg.nets = [{id:1, n:10, cond:0.5, max:0.9}, {id:2, n:10, cond:0.8, max:0.9}];
+    lagHelpGot([{kind:'is', sub:'', qty:200}, {kind:'agn', sub:'reke', qty:20}, {kind:'bot', sub:'', qty:600}, {kind:'agn', sub:'gull', qty:20}, {kind:'kroner', qty:5000}]);
+    const cash0 = S.cash, o = lagHelpPut(), P = lagHelpState().pend;
+    t.ok(o.is === 50 && b.ice === cap && P.is === 150, 'isen går om bord til isrommet er fullt, og resten venter (' + o.is + ' om bord, ' + P.is + ' venter)');
+    t.ok(o.agn === 20 && B.reke === 20 && !B.gull, 'agnet går om bord, og et ukjent slag tas ikke imot');
+    t.near(pg.nets[0].cond, 0.5 + lagHelpBot(600, 10), 0.002, 'bøtingen går på den dårligste lenka'); t.ok(pg.nets[1].cond === 0.8 && P.bot === 0 && o.bot === 600, 'og bare på den');
+    t.eq(S.cash, cash0, 'ingen kroner flyttes av en gave');
+    b.ice = 0; const o2 = lagHelpPut(); t.ok(o2.is === Math.min(150, cap) && lagHelpState().pend.is === 150 - o2.is, 'det som ventet, går om bord når det er plass');
+    lagHelpGot([{kind:'bot', sub:'', qty:600}]); pg.nets = [{id:1, n:1, cond:0.89, max:0.9}]; const o3 = lagHelpPut();
+    t.ok(pg.nets[0].cond === 0.9 && o3.bot > 0 && o3.bot < 600 && lagHelpState().pend.bot === 600 - o3.bot, 'en lenke bøtes aldri over taket sitt, og resten av bøtingen venter (' + o3.bot + ' kr brukt)');
+    pg.nets = []; t.eq(lagHelpPut().bot, 0, 'uten garn om bord venter bøtingen'); }
 }

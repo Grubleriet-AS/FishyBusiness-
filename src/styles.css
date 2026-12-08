@@ -1419,6 +1419,11 @@ body.vplot .depc{display:none}
 .lg-uke{border-left:4px solid var(--m-link,#4f9bc4)} .lg-uke p{margin:6px 0;font-size:15px} .lg-ubar{position:relative;height:14px;overflow:visible;margin:10px 0 2px} .lg-ubar div{border-radius:7px}
 .lg-ubar i{position:absolute;top:-3px;width:2px;height:20px;background:var(--m-ink,#dfe8ee);opacity:.75;margin-left:-1px}
 .lg-ustep{position:relative;height:20px;font:600 13px var(--sans)} .lg-ustep span{position:absolute;transform:translateX(-50%);opacity:.75;white-space:nowrap} .lg-ustep span:last-child{transform:translateX(-100%)} .lg-ustep span.on{opacity:1;color:var(--m-ok,#2e9d5f)}
+/* «Be laget» (steg 205): the three asks, the rows of asks and gifts, and «Fra laget» on a call for a tow */
+.lg-hpb{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0} .lg-hpb .ph-btn{margin:0;flex:1 1 30%;min-height:48px}
+.lg-hpr{margin-top:8px;gap:8px;font-size:15px;align-items:center} .lg-hpr .ph-btn{margin:0;white-space:nowrap;min-height:48px} .lg-hpr small{white-space:nowrap}
+.lg-hpg{border-top:1px solid rgba(0,0,0,.12);padding-top:8px} .lg-hpn{margin:2px 0 0} .lg-hpt{margin:6px 0 0}
+.lg-fra{display:inline-block;padding:1px 7px;border-radius:9px;background:var(--m-ok,#2e7d4f);color:#fff;font-size:13px;font-weight:700} .lg-tow p{margin:0}
 .lg-urow{margin-top:6px;font-size:14px;gap:8px} .lg-urow .ph-btn{margin:0;white-space:nowrap} .lg-pts{font-weight:700} .lg-mnote{margin:2px 2px 8px}
 .lg-lt{list-style:none;margin:0;padding:0} .lg-lt li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--m-line,#dfe6ea);font-size:14px} .lg-lt li:first-child{border-top:0}
 .lg-lt li>div{flex:1;min-width:0} .lg-lt li>div b{display:block;font-size:15px} .lg-lt small{display:block;font-size:13px;opacity:.8;margin-top:2px} .lg-pl{min-width:26px;font:700 16px var(--sans);text-align:right}
