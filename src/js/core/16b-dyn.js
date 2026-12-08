@@ -855,13 +855,7 @@ function dynHandsPast(T, pl, L){
   // (past shallow water only: land, a breakwater or a skerry thinner than the steps, or the ice, on the line ahead, and the hands do not
   // take her, false; the kontroll of steg 126, 14.11.2026: a leg called safe when the route was made can cross an islet once she has been
   // set off it)
-  // (but the land she lies on herself, 60 m at most, to the water the line reaches: a blow against a floating dock by the shore left her
-  // middle a few metres on land at Myre, and every way from there began on it, so she lay held for good; tilbakemelding #497, 07.12.2026)
-  let sG = T.s, ashore = false; try { ashore = isLand(S.boat.pos); } catch (e){}
-  try { const tl = tideCD(S.t / 60); let clr = 0; for (let s = T.s; s < T.s + 500 && clr < 3 && s < T.end - 10; s += 10){ const p0 = dynLineAt(T, s), p1 = dynLineAt(T, s + 10), q1 = {x:p1[0] / 1000, y:p1[1] / 1000}; let g = groundCheck({x:p0[0] / 1000, y:p0[1] / 1000}, q1);
-    if (g && ashore && !g.ice && isLand(g)){ if (s - T.s >= 60) return false; let w = null; for (let k = 1; k <= 10 && !w; k++){ const q = {x:(p0[0] + (p1[0] - p0[0]) * k / 10) / 1000, y:(p0[1] + (p1[1] - p0[1]) * k / 10) / 1000}; if (!isLand(q)) w = q; }
-      if (w){ ashore = false; g = groundCheck(w, q1); } else g = null; sG = s + 10; clr = 0; if (!g) continue; }
-    else if (!g) ashore = false;
+  let sG = T.s; try { const tl = tideCD(S.t / 60); let clr = 0; for (let s = T.s; s < T.s + 500 && clr < 3 && s < T.end - 10; s += 10){ const p0 = dynLineAt(T, s), p1 = dynLineAt(T, s + 10), q1 = {x:p1[0] / 1000, y:p1[1] / 1000}, g = groundCheck({x:p0[0] / 1000, y:p0[1] / 1000}, q1);
     if (g){ if (g.ice || g === q1 || isLand(g) || !(depthNav(g) + tl < BOAT.draft)) return false; sG = s + 10; clr = 0; } else clr++; } } catch (e){ return false; }
   T.assist = Math.min(T.end - 1, (st ? st.s : T.end) - 0.5, Math.max(T.s + Math.max(60, 3 * L), sG + 20)); T.prog = {s:T.s, t:S.t}; dynHands(T, 'held'); return true;
 }
