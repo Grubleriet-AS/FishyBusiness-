@@ -1,4 +1,6 @@
-# GitHub Pages after the game moved (L1b, 10.11.2026, docs/planer/lansering-plan.md): https://average01101010.github.io/FishyBusiness-/
+# GitHub Pages after the game moved (L1b, 10.11.2026, docs/planer/lansering-plan.md): https://grubleriet-as.github.io/FishyBusiness-/
+# (https://average01101010.github.io/FishyBusiness-/ until the repository moved to the organisation Grubleriet-AS; the saves of the old
+# address stay in the browsers at that address, which this repository no longer serves)
 # no longer gets the game, but the small page tools/release/pages/index.html, «Spillet har flyttet til detstorebla.no», with «Kopier
 # lagringen» (the save of that address as the code Innstillinger → Lagret spill makes, read from its localStorage) and a link to
 # detstorebla.no. Pages may not be used for commercial software (docs/lansering.md G), and the game is on detstorebla.no (deploy.yml).

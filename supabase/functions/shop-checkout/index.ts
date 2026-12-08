@@ -1,7 +1,7 @@
 // The shop's checkout (05.10.2026; supabase/migrations/20261006040000_shop.sql, ui/10i-shop.js).
 //
 //   GET          -> {ready}: whether the shop is set up (the Stripe key is there), so the game knows to sell
-//   POST {product, boat, lang, back}
+//   POST {product, boat, lang, back, email}
 //                -> {url}: a Stripe Checkout page for one product, for the signed-in player whose token comes with the call
 //   POST {verify: sid}
 //                -> {st, ids}: the player's own purchase: paid at Stripe and not booked here (the webhook late or lost), it is booked now
@@ -20,7 +20,7 @@
 import Stripe from 'npm:stripe@23.0.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { serveReported } from '../_shared/report.ts';   // a throw or a 5xx goes to the game's error list (02.11.2026)
-import { sessionVerdict } from '../_shared/kjop.mjs';   // what verify does with Stripe's session (tilbakemelding #185)
+import { sessionVerdict, checkoutEmail, createSession } from '../_shared/kjop.mjs';   // what verify does with Stripe's session (tilbakemelding #185); the e-mail the page opens with
 
 const SK = Deno.env.get('STRIPE_SECRET_KEY') || '';
 const MANAGED = Deno.env.get('STRIPE_MANAGED') === '1', TAX = Deno.env.get('STRIPE_TAX') === '1';
@@ -36,7 +36,7 @@ serveReported('shop-checkout', async (req) => {
   if (!SK) return json({error: 'the shop is not set up yet'}, 503);
   const auth = req.headers.get('Authorization') || '';
   if (!/^Bearer \S+$/.test(auth)) return json({error: 'not signed in'}, 401);
-  let body: {product?: string, boat?: string, lang?: string, back?: string, min?: number, to?: {x?: number, y?: number, port?: string}, verify?: string} = {};
+  let body: {product?: string, boat?: string, lang?: string, back?: string, email?: unknown, min?: number, to?: {x?: number, y?: number, port?: string}, verify?: string} = {};
   try { body = await req.json(); } catch (_e){ return json({error: 'bad request'}, 400); }
   if (body.verify != null) return verify(String(body.verify), auth);
   const product = String(body.product || '').slice(0, 40), boat = String(body.boat || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), en = body.lang === 'en';
@@ -71,11 +71,16 @@ serveReported('shop-checkout', async (req) => {
     cancel_url: back + '?kjop=avbrutt',
   };
   if (MANAGED) params.managed_payments = {enabled: true}; else if (TAX) params.automatic_tax = {enabled: true};
+  // the account's e-mail filled in on the page (07.12.2026, checkoutEmail): one field less at a first payment. The game sends it; a game
+  // from before sends none, and the page asks for it as it did
+  const email = checkoutEmail(body.email);
+  if (email) params.customer_email = email;
   // a hop's page runs out after 31 minutes (Stripe's shortest is 30 from its own clock; the boat is held for it 35, core/06j-hopp.js HOP.holdReal): a payment never
   // comes for a boat no longer held, Jonas 12.11.2026: «Når brukeren trykker på hopp-knappen stopper båten momentant som om den var fryst i tiden»
   if (hop) params.expires_at = Math.floor(Date.now() / 1000) + 31 * 60;
   let s: Stripe.Checkout.Session;
-  try { s = await stripe.checkout.sessions.create(params); }
+  // (an address Stripe will not take must never cost a purchase: the page is made once more without it, and asks for it. createSession)
+  try { s = await createSession((p: Stripe.Checkout.SessionCreateParams) => stripe.checkout.sessions.create(p), params, (m: string) => console.error('stripe would not take the e-mail', m)); }
   // what went wrong stays in the function's log; the player is told only that the payment is not available (no keys or ids shown)
   catch (e){ console.error('stripe', (e as Error).message); return json({error: 'unavailable'}, 502); }
 

@@ -78,7 +78,10 @@ function licQ(l, H, len){
   const hMax = R.hyse[1][L < 11 ? 0 : 1], sb = R.sei[2], si = sb.filter(b => L >= b).length, sMax = R.sei[1][si];
   // structure quotas and a second right under the special scheme add their quota factors; a cooperation adds the partner's
   // quota for the year (haddock and saithe in the same proportion)
-  const co = l.coop && l.coop.y === Y.y ? HJ[l.coop.id].kf : 0, kf = R.kf + (l.extra || 0) + co, m = kf / R.kf;
+  // (with a member of the lag, FL4b: the kilos the server lent, l.coop.kg, as a quota factor; and the owner's own right is without
+  // the kilos she has lent while it lasts, l.lent.q, and without the ones fished on it when it is over, l.lent.used)
+  const u1 = Y.unit[R.grp] * 1000, co = l.coop && l.coop.y === Y.y ? (l.coop.kg != null ? l.coop.kg / u1 : HJ[l.coop.id].kf) : 0, out = l.lent && l.lent.y === Y.y ? ((l.lent.end ? l.lent.used : l.lent.q) || 0) / u1 : 0;
+  const kf = Math.max(0, R.kf + (l.extra || 0) + co - out), m = kf / R.kf;
   return {torsk:Math.round(kf * Y.unit[R.grp] * 1000), hyse:[hMax == null ? Infinity : kg(hMax * Y.fh * m), kg(R.hyse[0] * Y.fh * m)], sei:[kg(sMax * Y.fs * m), kg(R.sei[0] * Y.fs * m)]};
 }
 // what the seller of a boat with a right has fished of this year's cod quota (§ 29: it comes off the buyer's quota); a share that
@@ -221,7 +224,8 @@ function qyStep(Y, y, d){
 function quotaNewYear(y){ if (S.qyY === y) return; S.qyY = y;
   if (typeof kmFree === 'function') kmFree(S.t / 60);   // a free right whose two years are up goes back to the register (03i-kvotemarked.js)
   for (const v of S.fleet || []){ const l = vget(v, 'lic'); if (!l) continue; if (structExpire(l, y)) log('En strukturkvote på «' + vget(v, 'boatName') + '» har gått ut og er fordelt tilbake til gruppen.', 'A structure quota on the «' + vget(v, 'boatName') + '» has run out and gone back to the group.');
-    if (l.coop && l.coop.y < y){ const cr = vget(v, 'crew') || [], i = cr.findIndex(c => c.id === l.coop.crew); if (i >= 0) cr.splice(i, 1); log(l.coop.name + ' gikk i land: kvotesamarbeidet var for ett år.', l.coop.name + ' went ashore: the cooperation was for one year.'); l.coop = null; } } }
+    if (l.coop && l.coop.y < y){ const cr = vget(v, 'crew') || [], i = cr.findIndex(c => c.id === l.coop.crew); if (i >= 0) cr.splice(i, 1); log(l.coop.name + ' gikk i land: kvotesamarbeidet var for ett år.', l.coop.name + ' went ashore: the cooperation was for one year.'); l.coop = null; }
+    if (l.lent && l.lent.y < y) l.lent = null; } }
 function qyAt(H){ const y = yearH(H), now = S.t / 60, ny = yearH(now), Y = qyOf(y), last = y < ny ? doyOf(y, 12, 31) : y > ny ? -1 : Math.min(doyH(H), doyH(now));
   while (Y.d < last) qyStep(Y, y, ++Y.d); if (y === ny) quotaNewYear(y); return Y; }
 function codStopDoy(y){ return qyAt(Math.max(hOfDoy(y, 0), Math.min(S.t / 60, hOfDoy(y, 364)))).stop; }
@@ -340,9 +344,31 @@ function twoOK(la, lb, y){ return !!(la && lb && la !== lb && HJ[la.id] && HJ[lb
 // ---- quota cooperation (J-187-2026 § 31): two closed-group boats under 11 m with different owners; both owners aboard, the passive
 // boat lies still, one cooperation a year. Here with an NPC owner who comes aboard as crew and takes half the first-hand value of
 // what is landed on his quota (the split is an assumption). ----
-const COOP = {share:0.5};
+// With a member of the player's fiskarlag (FL4b part B, steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; § 31 read in J-209-2026
+// 07.12.2026, unchanged from J-187-2026): the owner offers her right's cod quota for the year to the lag, and a member with a quota
+// length under 11 m fishes it. The one who fishes has l.coop = {y, id, name, crew, srv, kg} (kg: the kilos lent, from the server; when
+// it is over, the kilos fished on it), and the owner is aboard as with the NPC. The owner has l.lent = {y, srv, q, name, used, end}:
+// while it lasts her boat with the right is the passive one and lies in port (lentOn; depart, core/06-services.js), and the right can
+// be neither sold nor moved; when it is over (end) the kilos fished on it are off her quota for the year, and neither enters a new
+// one that year. Jonas 07.12.2026: the owner counts as signed on and gets her half with the game closed; the reduced overregulation
+// (§ 31 f) and the activity demand (§ 31 c; the game asks that the right was owned the year before) stand as simplifications; either
+// of the two ends it at any time. The server works out what goes on the owner's quota and her half (20261208010000_lag2_coop.sql).
+const COOP = {share:0.5, min:500, law:'J-209-2026 § 31'};
+const lentOn = (l, y) => !!(l && l.lent && l.lent.y === y && !l.lent.end);
+// why a right cannot enter a cooperation this year (null: it can): open (the open group or an ocean permit), len (a quota length of
+// 11 m and over), two (the special scheme), since (owned since this year), have (a cooperation this year already, as either part)
+function coopWhy(l, y){ if (!l || !HJ[l.id]) return 'open'; if (HJ[l.id].grp !== 'u11') return 'len'; if (l.two) return 'two'; if (!((l.since || 0) < y)) return 'since';
+  return (l.coop && l.coop.y === y) || (l.lent && l.lent.y === y) ? 'have' : null; }
+const COOP_WHY = {
+  open:['Kvotesamarbeid er bare for fartøy i lukket gruppe. Du fisker i åpen gruppe.', 'A quota cooperation is only for vessels in the closed group. You fish in the open group.'],
+  len:['Kvotesamarbeid er bare for hjemmelslengde under 11 m. Hjemmelen din er 11 m eller over.', 'A quota cooperation is only for quota lengths under 11 m. Your right is 11 m or over.'],
+  two:['En hjemmel i den særlige kvoteordningen kan ikke inngå i kvotesamarbeid.', 'A right in the special scheme cannot enter a quota cooperation.'],
+  since:['Du må ha hatt hjemmelen siden i fjor.', 'You must have had the right since last year.'],
+  have:['Hjemmelen har alt vært i et kvotesamarbeid i år. Et fartøy kan bare delta i ett per kvoteår.', 'The right has been in a quota cooperation this year already. A vessel can take part in only one per quota year.']};
+// (the kilos the owner can lend: her cod quota for the year less what she has landed; what is left of the fisher's own)
+function coopLend(l, H, landed){ return Math.max(0, licQ({...l, coop:null, lent:null}, H).torsk - Math.max(0, landed || 0)); }
 function coopOffer(H){ const ids = ['u7', 'h7', 'h8', 'h9', 'h10'], w = weekOfH(H), id = ids[Math.floor(h2(w * 13, 8300) * ids.length)]; return {id, ...regSeller(id + 'c', H)}; }
-function coopOK(l, y){ return !!(l && HJ[l.id] && HJ[l.id].grp === 'u11' && !l.two && (l.since || 0) < y && !(l.coop && l.coop.y === y)); }
+function coopOK(l, y){ return coopWhy(l, y) == null; }
 
 // ---- the ocean permits (H1 of docs/planer/havsteget.md, 03.11.2026). Jonas' choices the same day: V1 A (the autoliner first), V2 B
 // («Prisene må reflektere det virkelige liv»: the quota is paid at its value on top of the hull), V3 A («tillatelsene må også være

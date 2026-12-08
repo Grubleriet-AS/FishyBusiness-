@@ -633,7 +633,7 @@ function haulSlow(g){
 function gearOpMinute(H, W, hs){
   const b = S.boat, g = b.gop;
   if (handsAboard() < GEAR[g.kind].crewMin){ gopAbort('crew'); return; }
-  if (g.op === 'haul' && (holdLoad() >= capHold() - 0.01 || (holdLoad() >= capHold() - 0.06 && haulWaits(g) > 1))){ log('Lasten er full. Resten av redskapet står igjen.', 'The hold is full. The rest of the gear stays in the sea.'); if (typeof toast === 'function' && !VTAG) toast(gL('Lasten er full. Lever fangsten, og trekk resten av redskapet etterpå.', 'The hold is full. Land the catch, then haul the rest of the gear.')); gopAbort('full'); return; }
+  if (g.op === 'haul' && (holdLoad() >= capHold() - 0.01 || (holdLoad() >= capHold() - 0.06 && haulWaits(g) > 1))){ log('Lasten er full. Resten av redskapet står igjen.', 'The hold is full. The rest of the gear stays in the sea.'); if (typeof toast === 'function' && vSeen()) toast(gL('Lasten er full. Lever fangsten, og trekk resten av redskapet etterpå.', 'The hold is full. Land the catch, then haul the rest of the gear.')); gopAbort('full'); return; }
   // the catch of one unit comes aboard in slices as the string comes over the rail, not all at the end (tilbakemelding #30: «fisken
   // kommer om bord etter hvert, så man kan sløye underveis»): per 100 hooks on a line, in thirds on a net, a pot at once
   if (g.lead > 0){ g.lead--; b.v = 0.3; g.mv = null; return; }   // the end lines first
@@ -662,12 +662,18 @@ function gearOpMinute(H, W, hs){
 }
 function finishSet(g, H){
   const b = S.boat, s = Object.assign(g.s, {id:gid('s'), vid:S.cur, a:g.a, b:g.b, tSet:S.t, depth:Math.round(depthF(setMid({a:g.a, b:g.b}))), acc:{}, dead:0, lost:null, rep:false, warn:0});
+  // the species taken on purpose over the quota where she set (steg 161, V-B: read when the gear is set, 05-vessels.js setIntent)
+  try { const ti = setIntent(setMid(s), H, s.kind); if (ti.length) s.ti = ti; } catch (e){}
   S.sets = S.sets || []; S.sets.push(s);
   // the deck log's gear tab keeps every set, also after it is hauled (ui/06b-book-tabs.js)
   S.gearLog = S.gearLog || []; S.gearLog.push(gearLogEntry(s)); if (S.gearLog.length > 60) S.gearLog.shift();
   const auto = s.kind === 'line' && isAuto(s.lk), what = s.kind === 'garn' ? netN(s, s.n)[0] : auto ? s.n + ' ' + unitName('line', s.n, 'auto') + ' autoline (' + fmt(s.hooks, 0) + ' krok)' : s.kind === 'line' ? s.n + ' ' + (s.n === 1 ? 'stamp' : 'stamper') + ' ' + LINE_KINDS[s.lk].no.toLowerCase() : s.n + ' ' + POTS[s.pot].no.toLowerCase();
   const whatEn = s.kind === 'garn' ? netN(s, s.n)[1] : auto ? s.n + ' ' + unitName('line', s.n, 'auto') + ' of autoline (' + fmt(s.hooks, 0) + ' hooks)' : s.kind === 'line' ? s.n + ' ' + (s.n === 1 ? 'tub' : 'tubs') + ' of ' + LINE_KINDS[s.lk].en.toLowerCase() : s.n + ' ' + POTS[s.pot].en.toLowerCase();
   log('Satte ' + what + ' på ' + s.depth + ' m, ' + coordStr(setMid(s)) + '.', 'Set ' + whatEn + ' at ' + s.depth + ' m, ' + coordStr(setMid(s)) + '.', 'nav');
+  // (steg 162: what is set where the quota is full and the species is most of the fish says so as it is set, V-B; a plan in its word, V-C)
+  if (s.ti){ const w = tiWarn(s.ti), k = s.kind === 'garn' ? ['Garna', 'The nets'] : s.kind === 'line' ? ['Lina', 'The line'] : ['Teinene', 'The pots'];
+    const no = w[0] + ' ' + k[0] + ' fisker etter det som gjaldt da ' + (s.kind === 'line' ? 'den' : 'de') + ' ble satt.', en = w[1] + ' ' + k[1] + ' fish' + (s.kind === 'line' ? 'es' : '') + ' by what held when ' + (s.kind === 'line' ? 'it was' : 'they were') + ' set.';
+    log(no, en); if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? no : en, 8000); plan2TiSay(s.ti); }
   gopEnd(g);
 }
 // (the minute after the gear work stays: fish() ends it, or a plan turns it into jigging while it waits for the next haul, plan2Sea.

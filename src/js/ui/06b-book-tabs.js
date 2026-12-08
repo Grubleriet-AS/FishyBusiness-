@@ -39,7 +39,10 @@ function bookSales(){
     if (bon.length) h += '<div class="bk-sub">' + BKL('Tillegg', 'Additions') + '</div>' + bon.map(([a, b]) => row(a, b)).join('');
     const cost = [];
     if (d.conf && d.conf[1] > 0.5) cost.push([BKL('Inndratt over kvote eller bifangst', 'Confiscated over quota or bycatch'), '−' + kr(d.conf[1])]);
-    if (d.ved > 0.5) cost.push([BKL('Vederlag for ilandføring, 20 % av det inndratte', 'Compensation for landing, 20 % of what was confiscated'), kr(d.ved)]);
+    // (steg 161) d.vt: [kg, kr] of the confiscated catch that was taken on purpose over the quota, and got no compensation
+    const vtR = d.vt && d.vt[0] > 0.5 ? d.vt : null;
+    if (d.ved > 0.5) cost.push([vtR ? BKL('Vederlag for ilandføring, 20 % av det inndratte som ikke var tilsiktet', 'Compensation for landing, 20 % of what was confiscated and not intended') : BKL('Vederlag for ilandføring, 20 % av det inndratte', 'Compensation for landing, 20 % of what was confiscated'), kr(d.ved)]);
+    if (vtR) cost.push([BKL('Tilsiktet over kvoten, uten vederlag: ', 'Intended over the quota, no compensation: ') + fmt(vtR[0], 0) + ' kg', kr(0)]);
     if (d.conf && d.conf[3] > 0.5) cost.push([BKL('Krabbe under minstemål', 'Undersized crab'), '−' + kr(d.conf[3])]);
     if (d.roe > 0.5) cost.push([BKL('Trekk for rognkrabbe', 'Berried crab deduction'), '−' + kr(d.roe)]);
     if (d.gf > 0.5) cost.push([BKL('Sløyd på mottaket', 'Gutted by the buyer'), '−' + kr(d.gf)]);   // (round haddock and saithe, R2)

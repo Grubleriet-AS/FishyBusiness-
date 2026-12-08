@@ -52,7 +52,7 @@
   // Jeg tenker vi må ha en socials-side med linker»): the Fellesskap app and a line in «Om spillet». A channel without its address is
   // left out, so a new one is one line here
   const SOCIAL = [
-    {k:'discord', n:'Discord', url:'https://discord.gg/zHej7f8j6', no:'Snakk med andre skippere, meld feil og få nytt først.', en:'Talk with other skippers, report bugs and hear the news first.', c:'#5865f2',
+    {k:'discord', n:'Discord', url:'https://discord.gg/QBG65YbE8k', no:'Snakk med andre skippere, meld feil og få nytt først.', en:'Talk with other skippers, report bugs and hear the news first.', c:'#5865f2',
       ic:'<path d="M8.5 7.5c2.3-.7 4.7-.7 7 0M7 16.5c3.2 1.3 6.8 1.3 10 0M8.2 7.6C6.6 10 5.9 12.7 6 15.8c1 .9 2.1 1.5 3.3 1.9l.8-1.5M15.8 7.6c1.6 2.4 2.3 5.1 2.2 8.2-1 .9-2.1 1.5-3.3 1.9l-.8-1.5"/><circle cx="9.7" cy="12.6" r="1.1"/><circle cx="14.3" cy="12.6" r="1.1"/>'},
     {k:'tiktok', n:'TikTok', url:'https://www.tiktok.com/@det.store.bla', no:'Klipp fra kysten og fra det som bygges.', en:'Clips from the coast and from what is being built.', c:'#111',
       ic:'<path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.4 2.4 2 4 4.5 4.2"/>'},
@@ -75,6 +75,7 @@
     ['fft', 'Detaljerte bølger', 'Detailed waves'], ['shore', 'Strand, skjær og småbåthavner', 'Beaches, skerries and marinas'], ['sun', 'Solglitter og skyskygger', 'Sun glitter and cloud shadows']];
   function innstGfx(){
     const g = typeof G3 !== 'undefined' && G3.gfx ? G3.gfx() : {res:1, fps:0, dist:1, shadow:true, off:{}}, now = typeof G3 !== 'undefined' && G3.quality ? G3.quality() : null;
+    const down = typeof G3 !== 'undefined' && G3.learned ? G3.learned().down : false;
     const q3 = S.settings.q3d || 'auto', ql = [['auto', L('Auto', 'Auto')], ['low', L('Lav', 'Low')], ['mid', L('Middels', 'Medium')], ['high', L('Høy', 'High')], ['ultra', L('Ultra', 'Ultra')]];
     const seg = (k, opts, cur) => '<div class="st-seg">' + opts.map(([v, l]) => '<button class="' + (String(cur) === String(v) ? 'on' : '') + '" data-pa="gfx" data-k="' + k + '" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
     const row = (name, note, ctl) => '<div class="st-row"><div class="st-l"><b>' + name + '</b>' + (note ? '<small>' + note + '</small>' : '') + '</div>' + ctl + '</div>';
@@ -93,7 +94,12 @@
       GFX_OFF.map(([k, no, en]) => row(L(no, en), '', '<div class="st-seg"><button class="' + (!P[k] ? 'on' : '') + '" data-pa="gfxOff" data-k="' + k + '" data-v="0">' + L('På', 'On') + '</button><button class="' + (P[k] ? 'on' : '') + '" data-pa="gfxOff" data-k="' + k + '" data-v="1">' + L('Av', 'Off') + '</button></div>')).join('') +
       '<div class="ph-btncol"><button class="ph-btn' + (dirty ? ' p' : ' alt') + '" data-pa="gfxApply"' + (dirty ? '' : ' disabled') + '>' + L('Bruk og start 3D på nytt', 'Apply and restart 3D') + '</button>' +
       (custom ? '<button class="ph-btn alt" data-pa="gfxReset">' + L('Tilbake til standard', 'Back to the defaults') + '</button>' : '') + '</div>' +
-      '<p class="ph-note">' + L('Innstillingene gjelder bare denne enheten.', 'The settings apply to this device only.') + '</p></div>';
+      '<p class="ph-note">' + L('Innstillingene gjelder bare denne enheten.', 'The settings apply to this device only.') + '</p></div>' +
+      '<div class="ph-card st-card"><h4>' + L('Full grafikk', 'Full graphics') + '</h4><p class="ph-note">' +
+      (down ? '<b>' + L('Denne enheten bruker nå enklere grafikk etter en feil i 3D-bildet.', 'This device now uses simpler graphics after a failure in the 3D view.') + '</b> ' : '') +
+      L('Bruk denne om havet ser flatt ut, bølgene mangler eller bildet ser enklere ut enn på andre enheter. Etter en feil i 3D-bildet kan spillet ha valgt enklere grafikk her og blitt der. Knappen laster spillet på nytt med full grafikk; feiler det igjen, går det tilbake av seg selv. Innstillingene og lagringen røres ikke.',
+        'Use this if the sea looks flat, the waves are missing or the picture looks plainer than on other devices. After a failure in the 3D view the game may have picked simpler graphics here and stayed there. The button loads the game again with full graphics; if that fails, it goes back by itself. Your settings and save are not touched.') + '</p>' +
+      '<div class="ph-btncol"><button class="ph-btn' + (down ? ' p' : ' alt') + '" data-pa="gfxRelearn">' + L('Prøv full grafikk igjen', 'Try full graphics again') + '</button></div></div>';
   }
   function innst(){
     const chk = (id, on) => '<input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '>';
@@ -101,7 +107,7 @@
     const tabs = '<div class="st-tabs">' + [['spill', L('Spill', 'Game')], ['grafikk', L('Grafikk', 'Graphics')], ['lyd', L('Lyd', 'Sound')], ['konto', L('Konto', 'Account')]]
       .map(([k, l]) => '<button class="' + (tab === k ? 'on' : '') + '" data-pa="sub" data-s="' + k + '">' + l + '</button>').join('') + '</div>';
     // (Jonas 16.11.2026: the map's credit line is gone from the 3D view, so the sources are one tap away for every player, not only a guest)
-    const legal = '<div class="ph-card"><h4>' + L('Om spillet', 'About the game') + '</h4><p class="ph-note">' + [['kilder', 'Kilder og kartdata', 'Sources and map data'], ['vilkar', 'Vilkår', 'Terms'], ['personvern', 'Personvern', 'Privacy'], ['kontakt', 'Kontakt', 'Contact']]
+    const legal = '<div class="ph-card"><h4>' + L('Om spillet', 'About the game') + '</h4><p class="ph-note">' + L('Det Store Blå er utviklet av ', 'Det Store Blå is developed by ') + '<a href="https://industrispill.no" target="_blank" rel="noopener">Industrispill AS</a>.</p><p class="ph-note">' + [['kilder', 'Kilder og kartdata', 'Sources and map data'], ['vilkar', 'Vilkår', 'Terms'], ['personvern', 'Personvern', 'Privacy'], ['kontakt', 'Kontakt', 'Contact']]
       .map(([f, no, en]) => '<a href="' + f + '.html" target="_blank" rel="noopener">' + L(no, en) + '</a>').join(' · ') + '</p><p class="ph-note">' + L('Følg oss: ', 'Follow us: ') + socialOn().map(s => '<a href="' + s.url + '" target="_blank" rel="noopener">' + s.n + '</a>').join(' · ') + '</p><p class="ph-note">' + L('Kartdata © Kartverket, Mapzen (CC BY) og © OpenStreetMap-bidragsytere (ODbL).', 'Map data © Kartverket, Mapzen (CC BY) and © OpenStreetMap contributors (ODbL).') + '</p></div>';
     let body = '';
     if (tab === 'spill') body = '<div class="ph-card ph-set"><h4>' + L('Språk', 'Language') + '</h4><div class="ph-lbl">' + (S.lang === 'no' ? 'Norsk' : 'English') + '<button class="ph-btn alt" data-pa="lang" style="margin:0">' + (S.lang === 'no' ? 'English' : 'Norsk') + '</button></div></div>' +
@@ -113,7 +119,7 @@
       '<div class="ph-card"><h4>' + L('Skjermen', 'The screen') + '</h4><div class="ph-sub"><button class="' + (wakeOn() ? 'on' : '') + '" data-pa="wakeSet" data-v="1">' + L('Alltid på', 'Always on') + '</button><button class="' + (wakeOn() ? '' : 'on') + '" data-pa="wakeSet" data-v="0">' + L('Som telefonen', 'As the phone') + '</button></div><p class="ph-note">' +
       (wakeOK() ? L('Skjermen slukner ikke mens spillet er oppe. Gjelder bare denne enheten.', 'The screen does not go dark while the game is open. This device only.') : L('Nettleseren her kan ikke holde skjermen på.', 'The browser here cannot keep the screen on.')) + '</p></div>' +
       '<div class="ph-card"><h4>' + L('Hjemsted', 'Home') + '</h4>' + kv(L('Holder til i', 'Based in'), (portById(S.home || HOME0) || PORTS[0]).name) +
-        (S.moved ? '<p class="ph-note">' + L('Du har valgt nytt hjemsted.', 'You have chosen a new home.') + '</p>' : '<button class="ph-btn alt" data-pa="move">' + L('Velg et annet hjemsted langs kysten', 'Choose another home along the coast') + '</button><p class="ph-note">' + L('Én gang. Fars naust og hjemhavna blir der, men båten flyttes ikke. Du seiler dit selv.', 'Once. Father’s boathouse and your home harbour go there, but the boat is not moved: you sail there yourself.') + '</p>') + '</div>' +
+        '<button class="ph-btn alt" data-pa="move">' + L('Velg et annet hjemsted langs kysten', 'Choose another home along the coast') + '</button><p class="ph-note">' + (homeMoveKr() ? L('Flyttelasset koster ' + kr(homeMoveKr()) + '.', 'The move costs ' + kr(homeMoveKr()) + '.') : L('Første flytting er gratis. Senere koster flyttelasset ' + kr(HOME_MOVE.kr) + '.', 'The first move is free. Later the move costs ' + kr(HOME_MOVE.kr) + '.')) + L(' Fars naust og hjemhavna blir der, men båten flyttes ikke. Du seiler dit selv.', ' Father’s boathouse and your home harbour go there, but the boat is not moved: you sail there yourself.') + '</p>' + '</div>' +
       '<div class="ph-card ph-set"><h4>' + L('Sikkerhet', 'Safety') + '</h4><p class="ph-note">' + (BOAT.cls === 'hav' ? L('Over grensene sine ligger skipet på været der det er.', 'Over her limits the ship lies to where she is.') : L('Båten går i ly av seg selv når sjøen der hun er, når ' + fmt(seaLim(), 1) + ' m, nær grensen hun tåler. Vind alene stopper henne ikke.', 'The boat runs for shelter by herself when the sea where she is reaches ' + fmt(seaLim(), 1) + ' m, near what she can take. Wind alone does not stop her.')) + '</p></div>';
     else if (tab === 'grafikk') body = innstGfx();
     else if (tab === 'lyd') body = '<div class="ph-card"><h4>' + L('Lyd', 'Sound') + '</h4><div class="ph-sub">' + [[0, L('Av', 'Off')], [0.25, '25 %'], [0.5, '50 %'], [0.75, '75 %'], [1, '100 %']].map(([v, l]) => { const cur = S.settings.sound === false ? 0 : (S.settings.vol == null ? 0.6 : S.settings.vol); return '<button class="' + (Math.abs(cur - v) < 0.13 ? 'on' : '') + '" data-pa="snd" data-v="' + v + '">' + l + '</button>'; }).join('') + '</div><p class="ph-note">' +

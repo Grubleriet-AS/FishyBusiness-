@@ -62,6 +62,7 @@
     else if (/^gd[A-Z]/.test(a)){ if (!GUIDE.act(a, d)) return false; }   // the fish guide (ui/06f-fishguide.js)
     else if (/^fb[A-Z]/.test(a)){ if (!FEEDBACK.act(a, d)) return false; }
     else if (/^fr[A-Z]/.test(a)){ if (!FRIENDS.act(a, d)) return false; }
+    else if (/^lg[A-Z]/.test(a)){ if (!LAG2.act(a, d)) return false; }   // the Fiskarlag app (ui/10x-lag.js)
     else if (/^gb[A-Z]/.test(a)){ if (!GBOOK.act(a, d)) return false; }
     else if (/^pt[A-Z]/.test(a)){ PTOW.act(a); }   // a tow from another player (ui/10o-ptow.js)   // the guestbook (ui/10m-guestbook.js)   // the Venner app (ui/10k-friends.js)   // the feedback app (ui/06e-feedback.js)
     else if (/^pnt/.test(a)){ if (!PAINT.act(a, d)) return false; }   // the paint shop (ui/10j-paint.js)
@@ -73,9 +74,10 @@
     else if (a === 'wakeSet') wakeSet(d.v === '1');
     else if (a === 'visAlt'){ S.settings.rmAll = d.v === '1'; if (typeof cloudEv === 'function') cloudEv('vis_alt', {on:d.v === '1' ? 1 : 0}); }   // (steg 152; the funnel, K5)
     else if (a === 'move'){
-      if (S.moved) return true;
+      // (07.12.2026: any number of moves, the first free and the later ones for game money, homeMoveKr in core/07c-naust.js; the picker
+      // says what it is, has nothing chosen beforehand and can be left, ui/08c-start.js)
       show(false); const from = (portById(S.home || S.boat.port) || PORTS[0]).name; START_HOMEONLY = true;
-      showStart(() => { START_HOMEONLY = false; S.moved = true; const to = (portById(S.home) || PORTS[0]).name; log('Nytt hjemsted: ' + to + ' (før ' + from + '). Seil dit når du vil.', 'New home: ' + to + ' (was ' + from + '). Sail there when you like.'); save(); refreshAll(); });
+      showStart(() => { START_HOMEONLY = false; const to = (portById(S.home) || PORTS[0]).name, k = homeMoved(to); log('Nytt hjemsted: ' + to + ' (før ' + from + ')' + (k ? ', flyttelasset kostet ' + kr(k) : '') + '. Seil dit når du vil.', 'New home: ' + to + ' (was ' + from + ')' + (k ? ', the move cost ' + kr(k) : '') + '. Sail there when you like.'); save(); refreshAll(); });
       return true;
     }
     else if (a === 'mus'){ S.settings.music = +d.v; if (+d.v > 0) SND.start(); }
@@ -86,6 +88,7 @@
     else if (a === 'gfxApply'){ if (typeof G3 !== 'undefined' && G3.gfx && gfxPend){ G3.gfx({off:gfxPend}); gfxPend = null; save(); toast(L('Starter 3D på nytt …', 'Restarting 3D …')); setTimeout(() => location.reload(), 400); } }
     else if (a === 'gfxReset'){ if (typeof G3 !== 'undefined' && G3.gfx){ const had = G3.gfx(), offWas = Object.keys(had.off || {}).some(k => had.off[k]); G3.gfx({res:1, fps:0, dist:1, shadow:true, off:{trees:false, life:false, foam:false, fft:false, shore:false, sun:false}}); gfxPend = null; S.settings.q3d = 'auto'; G3.quality('auto');
         if (offWas){ save(); toast(L('Starter 3D på nytt …', 'Restarting 3D …')); setTimeout(() => location.reload(), 400); } } }
+    else if (a === 'gfxRelearn'){ if (typeof G3 !== 'undefined' && G3.unlearn){ G3.unlearn(); save(); toast(L('Prøver full grafikk …', 'Trying full graphics …')); setTimeout(() => location.reload(), 400); } }
     else if (a === 'manual'){ S.settings.manual = d.v === '1'; if (!S.settings.manual) helmOff(); }
     else if (a === 'admLetter'){ show(false); showLetter(() => {}); return true; }
     else if (a === 'admNew'){

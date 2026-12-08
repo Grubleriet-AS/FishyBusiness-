@@ -285,10 +285,12 @@ const DOCK = (() => {
   // from the model, jigSets in ui/10-gear-ui.js; the halibut pilk only with the halibut gear aboard, and closed in its season), and start
   function jigCard(){
     const js = jigSets(), pick = js.length > 1;
+    // (steg 162: before «Start jukse», where a catch here would be taken on purpose over the quota; 03c-heat.js heatTi)
+    const tw = heatTi();
     const tk = js.map(j => { const nm = L(jigNm(j.k).no, jigNm(j.k).en), body = '<b>' + nm + '</b>' + (j.k === 'kveite' && j.closed ? '<span class="dk-x">' + L('Kveita er fredet til 21. april', 'Halibut closed until 21 April') + '</span>' : spChips(j.sp));
       return pick ? '<button type="button" class="dk-tk' + (j.on ? ' on' : '') + '" data-dk="tk-' + j.k + '"' + (j.k === 'kveite' && j.closed ? ' disabled' : '') + ' aria-pressed="' + !!j.on + '">' + body + '</button>' : '<div class="dk-tk on">' + body + '</div>'; }).join('');
     return '<div class="dk-card"><div class="dk-step"><button type="button" data-dk="fh-" aria-label="−">−</button><b>' + S.fishPlanH + L(' t', ' h') + '<small>' + L('til ', 'until ') + whenTxt(S.t + S.fishPlanH * 60) + '</small></b><button type="button" data-dk="fh+" aria-label="+">+</button></div>' +   // the game hours, and when on the clock and in real time (U1)
-      (tk ? '<div class="dk-tks">' + tk + '</div>' : '') + '<button type="button" class="dk-go" data-dk="startfish">' + L('Start jukse', 'Start jigging') + '</button></div>';
+      (tk ? '<div class="dk-tks">' + tk + '</div>' : '') + (tw ? '<p class="dk-ti">' + L(tw[0], tw[1]) + '</p>' : '') + '<button type="button" class="dk-go" data-dk="startfish">' + L('Start jukse', 'Start jigging') + '</button></div>';
   }
   // «Kystlys» U3 (docs/planer/ui-redesign.md, V6 A, 04.11.2026): the first thing marked as what to do now (pri) is the hero, a bigger
   // button the eye goes to, and it stands first (UI 2, U2-3, plan 4.3). The row is never more than six, and never more than five when the

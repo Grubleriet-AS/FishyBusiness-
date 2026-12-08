@@ -341,6 +341,8 @@ function simAreaReady(){
   for (const v of (S && S.fleet && S.fleet.length ? S.fleet : [null])){ const b = v ? vget(v, 'boat') : S.boat; if (b && b.pos) need(b.pos, MAPD.simR); if (b && b.gop && b.gop.b) need(b.gop.b, 1); }
   // both ends of a long string as well as its middle (an autoline lenke is 6.5 km; the coast's strings are within the middle's tiles)
   for (const s of (S && S.sets) || []) if (!s.lost){ need(setMid(s), 1); if (s.a && s.b && dist(s.a, s.b) > 2){ need(s.a, 1); need(s.b, 1); } }
+  // a plan with two rings that is on (06k-plan3.js, 07.12.2026): the search reads the fish in both, and the far one can lie outside her own waters
+  for (const v of (S && S.fleet && S.fleet.length ? S.fleet : [null])){ const o = v ? vget(v, 'ops') : S.ops; if (o && o.on && o.ring && o.ring2){ need(o.ring, o.ring.r + 0.2); need(o.ring2, o.ring2.r + 0.2); } }
   return ok;
 }
 // for the tests (maptest.py): forget a pack, also in IndexedDB, as if it had never come; the decoded blocks go too

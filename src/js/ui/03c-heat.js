@@ -99,6 +99,8 @@ function heatReadout(){
     h += '<p class="hr-note">' + nm[S.lang === 'no' ? 0 : 1] + L(' trekker mot ', ' are heading ') + compassOf(schoolDrift(s2, S.boat.pos, S.t / 60).a) + '.</p>'; }
   return h;
 }
+// the warning where the boat lies still or fishes (core/05-vessels.js tiHere, tiWarn): [no, en] or null; not while she sails or lies in port
+function heatTi(){ const b = S.boat; if (b.status !== 'idle' && b.status !== 'fishing') return null; return tiWarn(tiHere(b.pos, S.t / 60)); }
 // where a value sits on the scale (0–1), and the scale as a CSS gradient in the same colours as the map
 const heatPos = v => clamp(Math.log(v / 4.5) / Math.log(HEAT_TOP / 4.5), 0, 1);
 function heatBar(steps){
@@ -113,7 +115,9 @@ function heatBar(steps){
 function heatBox(on){
   const el = $('heatBox'); if (!el) return;
   if (!on){ if (!el.hidden) el.hidden = true; HP.menu = false; return; }
-  const now = performance.now(), tier = heatTier(), sp = heatSpecies(), key = [tier, sp, S.lang, S.boat.status, HP.menu ? 1 : 0].join('|');
+  // (steg 162: where a catch now would be taken on purpose over the quota, the field says so in words, whatever the sounder can tell apart)
+  const tw = heatTi();
+  const now = performance.now(), tier = heatTier(), sp = heatSpecies(), key = [tier, sp, S.lang, S.boat.status, HP.menu ? 1 : 0, tw ? tw[0] : ''].join('|');
   if (!el.hidden && key === HP.box && now - HP.last < 1000) return; HP.last = now; HP.box = key; el.hidden = false;
   const L = (no, en) => S.lang === 'no' ? no : en, pick = HEAT.tiers[tier].pick, nm = k => SPNAME[k][S.lang === 'no' ? 0 : 1].replace(/^./, c => c.toUpperCase());
   const title = tier === 'sonar' ? L('Sonar', 'Sonar') : tier === 'chirp' ? L('CHIRP-ekkolodd', 'CHIRP echo sounder') : L('Ekkolodd', 'Echo sounder');
@@ -122,7 +126,10 @@ function heatBox(on){
   // the species button opens a small list to pick from
   el.innerHTML = '<small>' + title.toUpperCase() + ' · ' + range + '</small><span class="hb-row"><span class="hb-lab">' + L('lite', 'little') + '</span><span class="hb-bar" style="background-image:' + heatBar(tier === 'basic') + '"></span><span class="hb-lab">' + L('mye fisk', 'much fish') + '</span>' +
     (pick ? '<button type="button" class="hb-sp" data-hm="1" aria-expanded="' + !!HP.menu + '">' + nm(sp) + ' ' + (HP.menu ? '▴' : '▾') + '</button>' : '') + '</span>' +
-    (pick && HP.menu ? '<div class="hb-menu">' + ['all'].concat(HEAT.sp).map(k => '<button type="button" data-act="hsp" data-s="' + k + '"' + (k === sp ? ' class="on"' : '') + '>' + nm(k) + '</button>').join('') + '</div>' : '');
+    // (the note, 07.12.2026: a player read white as «null sei» and landed 248 kg of it; each species is drawn against its own level,
+    // HEATSC in core/12-heat.js, and white is the scale's «lite», not an empty sea)
+    (pick && HP.menu ? '<div class="hb-menu"><p class="hb-note">' + L('Hver art vises mot sitt eget nivå. Hvitt betyr lite fisk, ikke tomt.', 'Each species is shown against its own level. White means little fish, not none.') + '</p>' + ['all'].concat(HEAT.sp).map(k => '<button type="button" data-act="hsp" data-s="' + k + '"' + (k === sp ? ' class="on"' : '') + '>' + nm(k) + '</button>').join('') + '</div>' : '') +
+    (tw && !HP.menu ? '<p class="hb-ti" role="status">' + L(tw[0], tw[1]) + '</p>' : '');
   el.title = '';
 }
 $('heatBox').addEventListener('click', e => {

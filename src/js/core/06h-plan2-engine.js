@@ -103,6 +103,15 @@ async function plan2Make(o, cb){
 // (who says it: the skipper you named, the ocean vessel's own skipper of the teams (H2c), or the plan)
 const p2SkName = () => { if (meAboard()) return null; const sk = crewSkipper(); return sk ? sk.name : p2Lag() ? gL('Skipperen', 'The skipper') : null; };
 const plan2Say = (o, no, en) => { msg(p2SkName() || gL('Driftsplan', 'Operations plan'), no, en); };
+// steg 162 (V-C: «planen sier fra i dagsmeldingen når den fisker tilsiktet over kvoten»): the plan's word once a day for each species it
+// sets or fishes on purpose over the quota (05-vessels.js addCatch, 10-gear.js finishSet), not only in the report at the landing
+function plan2TiSay(sps){
+  // (S.ops as it is, not plan2Ops(): that switches an older plan off, and a word must change nothing)
+  const o = S.ops; if (!o || !o.on || !sps || !sps.length) return;
+  const d = gDate(S.t / 60).toISOString().slice(0, 10), D = o.tiDay && o.tiDay.d === d ? o.tiDay : (o.tiDay = {d, sp:[]}), nw = sps.filter(sp => !D.sp.includes(sp));
+  if (!nw.length) return; D.sp.push(...nw); const w = tiWarn(nw);
+  plan2Say(o, w[0] + ' Planen fisker videre der. Vil du unngå det, flytter du feltene eller bytter redskap.', w[1] + ' The plan fishes on there. To avoid it, move the fields or change the gear.');
+}
 // a set or haul the boat could not do at the place (05-vessels.js, the waypoint's act refused: no buoy set, no bait, a hauler missing): said once, kept for the page, and the day goes on
 function plan2ActWhy(w, why){ const o = plan2Ops(); if (!o || !o.run) return; const what = w.act && w.act.only === 'set' ? ['sette', 'set'] : ['trekke', 'haul']; if (o.run.fail && o.run.fail.no === why[0]) return; o.run.fail = {t:S.t, no:why[0], en:why[1] || why[0]}; plan2Say(o, 'Kunne ikke ' + what[0] + ' redskapet: ' + why[0], 'Could not ' + what[1] + ' the gear: ' + (why[1] || why[0])); }
 // the trip she is on cut short where she is (the page's «Hent redskapet» at sea): the boat stops, and the engine lays the day again from here
@@ -127,11 +136,15 @@ function plan2Stop(o, k, no, en, fix){
 // awake aboard); o.paused.drift says why she could not anchor
 function plan2Pause(o){
   const sea = !!(S.plan && S.plan.ops); plan2Abort(o);
-  o.on = false; o.stop = null; o.held = null; o.hold = 0; o.fetch = null; if (o.run) o.run.wait = null;
+  o.on = false; o.stop = null; o.held = null; o.hold = 0; o.fetch = null; o.p3j = null; if (o.run) o.run.wait = null;
   const b = S.boat, atSea = b.status !== 'port'; let drift = null;
   if (atSea && !b.anch){ const sp = anchorSpot(b.pos); if (sp.ok) dropAnchor(true); if (!b.anch) drift = sp.ok ? 'nomap' : sp.why; }
   o.paused = {t:S.t, sea:atSea, cut:sea, drift};
 }
+// «Slett driftsplanen» (ui/05d-plan2.js), also while the plan is on (06.12.2026; before, the button did nothing then): the trip she is
+// on for the plan ends where she is, as Pause ends it (anchored where it can; the gear in the sea stays), and the plan is gone. True when
+// a trip was cut. Nothing of the trip is left as a route of your own, which would hold the next plan («Venter: du har tatt over båten»)
+function plan2Delete(o){ const hm = o.home, cut = !!(S.plan && S.plan.ops); if (cut) plan2Pause(o); S.ops = null; if (isBerth(hm)) havnFree(hm); return cut; }
 // Start: a plan paused at sea (or started there) lays the day from where she lies, after the rest if the day's work is spent (plan2Spent);
 // an anchor Pause dropped comes up when she goes (depart weighs it), so she lies at anchor through that rest instead of drifting
 function plan2Start(o){
@@ -139,7 +152,20 @@ function plan2Start(o){
   o.on = true; o.stop = null; o.held = null; o.hold = 0; o.paused = null; if (o.t0 == null) o.t0 = S.t;
   o.run = sea ? {day:null, i:0, trip:null, wait:null, replan:true, dayN:(o.run && o.run.dayN) || 0} : null;
 }
-function plan2Resume(o){ o.held = null; o.hold = 0; if (o.run){ o.run.wait = null; o.run.trip = null; o.run.replan = true; } }
+// «Gi båten tilbake til planen»: what you have in hand ends where she is, as «Stopp båten» ends it (your own route, the helm), and so does
+// a jigging by hand; a set or a haul in hand is finished first, and the plan's own trips (her way to shelter too) and a tow are left alone.
+// A route of yours she cannot leave this minute (casting off, the engine stopped) stands, and the page says so (drTook after the call). The day is laid again from
+// where she lies. Before 06.12.2026 only the plan's side was let go: on your own route or at the helm the plan was held again the same
+// minute, and with you jigging by hand it was neither held nor going for the hours the jigging had left, «på» all the while and the boat
+// drifting where she lay (tilbakemelding #624 and #708, and the same player on Discord 05.12.2026)
+function plan2HandJig(){ const b = S.boat; return b.status === 'fishing' && !b.gop && !(S.plan && S.plan.ops); }
+function plan2Resume(o){
+  const b = S.boat;
+  if (plan2HandJig()){ S.plan = null; endFishing('move'); }
+  else if (b.status === 'sailing' && !b.tow && !S.shelter && ((S.plan && !S.plan.ops) || (typeof helmOn === 'function' && helmOn()))){
+    S.plan = null; if (typeof helmOff === 'function') helmOff(); b.status = 'idle'; b.v = 0; }
+  o.held = null; o.hold = 0; if (o.run){ o.run.wait = null; o.run.trip = null; o.run.replan = true; }
+}
 // who sails her: null when she can go; {wait} when she waits; else what is missing. The watch asleep in the bunks counts as aboard
 function plan2CrewWhy(o, work){
   // nets need two aboard (GEAR.garn.crewMin, 10-gear.js): you alone, the plan waits rather than go out and not haul (Ø12 D); only while
@@ -245,10 +271,16 @@ function plan2RulesOpenAt(o, H){ for (let k = 1; k <= 31; k++) if (!plan2RulesWh
 // ---- the engine: each minute, on each vessel (05-vessels.js calls it)
 let P2_DEPTH = 0;
 function plan2Step(H){
-  const o = plan2Ops(), b = S.boat; if (!o || !o.on) return;
-  if (!o.held && drTook()){ o.held = {t:S.t}; if (o.run) o.run.wait = null; log('Du har tatt over båten. Driftsplanen venter til du gir den tilbake.', 'You have taken the boat over. The plan waits until you give her back.'); }
+  const o = plan2Ops(), b = S.boat;
+  // every vessel's minute (vesselStep): a boat on the halibut pilk in its closed season or without the halibut gear goes back to the fly hooks,
+  // as the catch already counts it (targetF); else the halibut pilk wore and the rules asked for halibut, the chart red everywhere (#327, #291)
+  if (S.target === 'kveite' && (!b.kgear || kveiteClosed(H))) S.target = 'mix';
+  if (!o || !o.on) return;
+  if (!o.held && drTook()){ o.held = {t:S.t}; o.p3j = null; if (o.run) o.run.wait = null;   // (p3j: a jigging you took over is not the plan's to judge, 06k-plan3.js plan3JigWatch)
+    log('Du har tatt over båten. Driftsplanen venter til du gir den tilbake.', 'You have taken the boat over. The plan waits until you give her back.'); }
   if (o.held) return;
   if (b.hove) return;   // lying to in the storm (05-vessels.js lieTo): the plan waits until it eases and she goes on (H2c)
+  if (o.v === DRV3) plan3JigWatch(o);   // (a jig place whose catch fell is searched again, 06k-plan3.js)
   if (S.plan && S.plan.ops){ plan2Sea(o, H); return; }
   if (!['port', 'idle'].includes(b.status) || S.shelter || S.plan || b.land || b.shift || (b.status === 'port' && portBusy(b))) return;
   if (b.status === 'port' && b.landWait && b.port === b.landWait) return;
@@ -473,7 +505,9 @@ function plan2Go(o, H, i0){
       if (hours == null && here.port && isRorbu(here.port) && spendable() < RORBU.kr){ plan2Wait(o, 'energy', 'Du har ' + Math.round(S.energy) + ' % energi og trenger ' + Math.round(need) + ' % til dagen, men ikke ' + kr(RORBU.kr) + ' til en natt på rorbua. Planen venter til du har pengene.', 'You have ' + Math.round(S.energy) + ' % energy and need ' + Math.round(need) + ' % for the day, but not ' + kr(RORBU.kr) + ' for a night at the rorbu. The plan waits until you have the money.', H + 1); return; }
       if (hours == null){ plan2Wait(o, 'energy', 'Du har ' + Math.round(S.energy) + ' % energi og trenger ' + Math.round(need) + ' % til dagen. Hvil i naustet, på en rorbu eller i køya først.', 'You have ' + Math.round(S.energy) + ' % energy and need ' + Math.round(need) + ' % for the day. Rest in the boathouse, at a rorbu or in the bunk first.', H + 1); return; }
       const at = H + hours; plan2Wait(o, 'energy', 'Du må hvile til kl. ' + driftClock(driftHod(at)) + ' før dagen kan begynne (' + Math.round(S.energy) + ' % energi, dagen trenger ' + Math.round(need) + ' %).', 'You must rest until ' + driftClock(driftHod(at)) + ' before the day can begin (' + Math.round(S.energy) + ' % energy, the day needs ' + Math.round(need) + ' %).', at); return; } }
-  if (rigOf() !== o.rig){ const why = rigSet(o.rig); if (why){ plan2Stop(o, 'rig', 'kan ikke rigge om til ' + rigName(o.rig).toLowerCase() + ': ' + why[0], 'cannot re-rig for ' + rigName(o.rig).toLowerCase() + ': ' + why[0], 'rig'); return; } }
+  // (a jig plan needs no rig: the jig is worked on any rig, with nets, lines or pots in the sea too (05-vessels.js), so it goes on rigged
+  // as she is when she cannot re-rig; it stopped for good with nets in the sea, #627)
+  if (rigOf() !== o.rig){ const why = rigSet(o.rig); if (why && RIGS[o.rig] && RIGS[o.rig].kind){ plan2Stop(o, 'rig', 'kan ikke rigge om til ' + rigName(o.rig).toLowerCase() + ': ' + why[0], 'cannot re-rig for ' + rigName(o.rig).toLowerCase() + ': ' + why[0], 'rig'); return; } }
   const T = plan2Trip(o, D, i0);
   if (!T){ r.i = D.steps.length; return plan2Boundary(o, H); }
   if (T.need){ plan2Wait(o, 'route', 'Finner veien …', 'Finding the way …', H + 10 / 60); drFetch(o, T.need); return; }
@@ -493,7 +527,7 @@ function plan2Go(o, H, i0){
   }
   autoRestock();
   const tk = plan3Target(o);   // (#340: a plan with its own jig tackle fishes it on every trip; the halibut pilk below only for a plan without)
-  if (tk) S.target = tk; else if (!meAboard() && !S.lic && b.kgear && !kveiteClosed(H)) S.target = 'kveite';
+  if (tk) S.target = tk === 'kveite' && kveiteClosed(H) ? 'mix' : tk; else if (!meAboard() && !S.lic && b.kgear && !kveiteClosed(H)) S.target = 'kveite';
   const here = plan2Here(o);
   if (S.rest && S.rest.w === 'koye' && o.rhythm !== 'watch') restEnd();   // up from the bunk at anchor (ashore the departure ends the rest, depart)
   S.plan = {wps:T.wps, idx:0, speed:BOAT.vmax, full:true, returning:false, depAt:null, ops:true, opsK:T.kind, unsafe:[], noJig:!!T.noJig, p2:{from:i0, to:T.to, start:{x:here.p.x, y:here.p.y, port:here.port}}};
@@ -594,7 +628,9 @@ function plan2Report(pid, kg, total, landed){
   if (landed){
     const d = gDate(S.t / 60).toISOString().slice(0, 10), D = plan2StatDay(o, d), M = o.stats.sum, lott = L.t === S.t ? (L.lott || 0) : 0, conf = L.t === S.t ? Math.round(L.confKg || 0) : 0;
     for (const X of [D, M]){ X.trips++; X.kg += Math.round(kg); X.kr += Math.round(total); X.lott += Math.round(lott); X.conf += conf; X.port[pid] = (X.port[pid] || 0) + Math.round(kg); if (sale && sale.t === S.t) for (const [sp, k] of sale.sp || []) X.sp[sp] = (X.sp[sp] || 0) + k; }
-    msg(sk || gL('Driftsplan', 'Operations plan'), 'Driftsrapport: ' + fmt(kg, 0) + ' kg levert i ' + port.name + ', ' + kr(Math.round(total)) + ' etter lott' + (conf ? ', ' + conf + ' kg inndratt' : '') + '.', 'Operations report: ' + fmt(kg, 0) + ' kg landed at ' + port.name + ', ' + kr(Math.round(total)) + ' after shares' + (conf ? ', ' + conf + ' kg confiscated' : '') + '.');
+    // (steg 161, V-C: what the plan fished on purpose over the quota is confiscated without compensation, and the report says so)
+    const vt = L.t === S.t ? Math.round(L.vtKg || 0) : 0;
+    msg(sk || gL('Driftsplan', 'Operations plan'), 'Driftsrapport: ' + fmt(kg, 0) + ' kg levert i ' + port.name + ', ' + kr(Math.round(total)) + ' etter lott' + (conf ? ', ' + conf + ' kg inndratt' : '') + (vt ? ', av det ' + vt + ' kg uten vederlag (' + TI_WHY[0] + ')' : '') + '.', 'Operations report: ' + fmt(kg, 0) + ' kg landed at ' + port.name + ', ' + kr(Math.round(total)) + ' after shares' + (conf ? ', ' + conf + ' kg confiscated' : '') + (vt ? ', ' + vt + ' kg of it without compensation (' + TI_WHY[1] + ')' : '') + '.');
   }
   const r = o.run; if (r && r.day && r.day.steps[r.i] && r.day.steps[r.i].k === 'lever'){ r.i++; r.wait = null; o.hold = 0; }
 }

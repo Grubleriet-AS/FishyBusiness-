@@ -213,6 +213,17 @@ function shopSite(){
 // - ovn (a wood stove, 9 000 kr, after the roof): 25 % more
 // - benk (Father's workbench put right, 7 500 kr): a hand jig or halibut gear bought in the home harbour costs a quarter less (shopBuy)
 // - vegg (the trophy wall, 3 000 kr): the dream fish hang on the wall; the notebook shows it, and Edvard notices
+// Moving the home (Settings, «Hjemsted»; ui/08c-start.js, ui/phone/14-act.js): Father's boathouse and the home harbour go to another place
+// along the coast, and the boat is sailed there (Jonas 05.10.2026: «Fast travel er ikke mulig i spillet, punktum.»). The first move is free;
+// each one after it is a load of furniture for game money (Jonas 07.12.2026, after a player on Discord had used the one move there was
+// without knowing: «Flytt når som helst mot spillpenger»). S.moved counts the moves; a save from before has true there, one move.
+const HOME_MOVE = {kr:15000};
+const homeMoves = () => S.moved === true ? 1 : +S.moved || 0;
+const homeMoveKr = () => homeMoves() > 0 ? HOME_MOVE.kr : 0;
+// why not: 'same' (the place she is based at) or 'money'; null when the move can be made. The words are the page's (ui/08c-start.js)
+function homeMoveWhy(pid){ if (pid && pid === (S.home || HOME0)) return 'same'; const k = homeMoveKr(); return k > 0 && k > spendable() ? 'money' : null; }   // (the free one is free also under zero, the independent check 07.12.2026)
+// (the home is set by the picker, chooseStart; this pays for the move and counts it, and gives what it cost)
+function homeMoved(to){ const k = homeMoveKr(); if (k) book('land', -k, 'Flyttelass til ' + to, 'Moving to ' + to); S.moved = homeMoves() + 1; return k; }
 const NAUST_UP = [
   {k:'tak', kr:6000, no:'Tett taket', en:'Make the roof tight', d:['Nye takstein der de mangler og ny takpapp. Du hviler 25 % raskere i hjemhavna.', 'New tiles where they are missing and new underlay. You rest 25 % faster in the home harbour.']},
   {k:'ovn', kr:9000, no:'Vedovn', en:'A wood stove', after:'tak', d:['En gammel vedovn og en kaffekjel. Du hviler 25 % raskere til i hjemhavna.', 'An old wood stove and a coffee pot. You rest another 25 % faster in the home harbour.']},

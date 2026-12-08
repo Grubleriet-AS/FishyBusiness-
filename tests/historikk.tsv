@@ -7634,3 +7634,338 @@
 2026-12-06 12:30	ccr-5e1ba2f4-pusvyd-197	2890a0b8	pushtest	OK	16	lite	samtidig	
 2026-12-06 12:32	ccr-5e1ba2f4-pusvyd-197	2890a0b8	bootgtest	OK	93	lite	samtidig	
 2026-12-06 12:33	ccr-5e1ba2f4-pusvyd-197	2890a0b8	sportest	OK	81	3d	alene	
+2026-12-06 23:48	ccr-dc3c1645-nf84wl	b7d5359+	boostklokke	OK	46	lite	samtidig	
+2026-12-06 23:48	ccr-dc3c1645-nf84wl	b7d5359+	skiptest	OK	15	lite	samtidig	
+2026-12-06 23:49	ccr-dc3c1645-nf84wl	450faaf	kjoptest	OK	108	lite	samtidig	
+2026-12-06 23:49	ccr-dc3c1645-nf84wl	450faaf	guesttest	OK	64	lite	samtidig	
+2026-12-06 23:50	ccr-dc3c1645-nf84wl	450faaf	fasittest	OK	42	lite	samtidig	
+2026-12-06 23:50	ccr-dc3c1645-nf84wl	450faaf	vervtest	OK	6	lite	samtidig	
+2026-12-06 23:51	ccr-dc3c1645-nf84wl	450faaf	bwtest	OK	70	lite	samtidig	
+2026-12-06 23:51	ccr-dc3c1645-nf84wl	450faaf	hoppskytest	OK	31	lite	samtidig	
+2026-12-06 23:57	ccr-dc3c1645-nf84wl	b2d4db2	boostklokke	OK	51	lite	samtidig	
+2026-12-06 23:57	ccr-dc3c1645-nf84wl	b2d4db2	skiptest	OK	16	lite	samtidig	
+2026-12-06 23:58	ccr-dc3c1645-nf84wl	b2d4db2	kjoptest	OK	110	lite	samtidig	
+2026-12-06 23:58	ccr-dc3c1645-nf84wl	b2d4db2	guesttest	OK	64	lite	samtidig	
+2026-12-06 23:59	ccr-dc3c1645-nf84wl	b2d4db2	fasittest	OK	42	lite	samtidig	
+2026-12-06 23:59	ccr-dc3c1645-nf84wl	b2d4db2	vervtest	OK	7	lite	samtidig	
+2026-12-07 00:00	ccr-dc3c1645-nf84wl	b2d4db2	bwtest	OK	71	lite	samtidig	
+2026-12-07 00:00	ccr-dc3c1645-nf84wl	b2d4db2	hoppskytest	OK	31	lite	samtidig	
+2026-12-05 13:54	ccr-5e1ba2f4-pusvyd	42d84a7+	selltest	LES	11	lite	samtidig	
+2026-12-05 13:54	ccr-5e1ba2f4-pusvyd	42d84a7+	trip2	OK	13	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	geartest	OK	26	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	booktest	OK	26	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	r4test	OK	6	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	kvfulltest	OK	11	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	snokrabbetest	OK	12	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	decktest	OK	7	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	lotttest	OK	9	lite	samtidig	
+2026-12-05 13:55	ccr-5e1ba2f4-pusvyd	42d84a7+	vederlagtest	OK	5	lite	alene	
+2026-12-05 13:56	ccr-5e1ba2f4-pusvyd	42d84a7+	vederlagtest	FEIL	5	lite	alene	FEIL ingen merket lott: alt inndras, og vederlaget er 20 % som før  {"confKg": 200, "confKr": 11988, "ved": 2398, "vtKg": null, "vtKr": null, "dVed": 2398, "dVt
+2026-12-05 13:58	ccr-5e1ba2f4-pusvyd	411c5df+	driftsplan2test	OK	100	lite	alene	
+2026-12-05 14:05	ccr-5e1ba2f4-pusvyd	411c5df+	docktest	OK	64	lite	alene	
+2026-12-05 14:06	ccr-5e1ba2f4-pusvyd	411c5df+	vederlagtest	FEIL	5	lite	alene	FEIL kaia før levering, ingen merket: lover det sell betaler  ["e)levert 8,4 t, om bord 0,2 t. Taket er 8,4 t: 0,2 t over.Leverer du nå, blir ca. 200 kg inndrat
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	vederlagtest	OK	5	lite	samtidig	
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	r4test	OK	7	lite	samtidig	
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	selltest	LES	11	lite	samtidig	
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	krabbefabrikktest	OK	20	lite	samtidig	
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	autolinetest	OK	10	lite	samtidig	
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	quotatest	OK	6	lite	samtidig	
+2026-12-05 14:07	ccr-5e1ba2f4-pusvyd	411c5df+	romtest	OK	22	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	kvotemaal	OK	26	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	vederlagtest	OK	6	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	r4test	OK	7	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	turtest	OK	10	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	cashfxtest	OK	11	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	turtest	OK	9	lite	samtidig	
+2026-12-05 14:08	ccr-5e1ba2f4-pusvyd	411c5df+	cashfxtest	OK	10	lite	samtidig	
+2026-12-05 15:43	ccr-5e1ba2f4-pusvyd-162	49203baa+	vederlagvarsel	OK	20	lite	samtidig	
+2026-12-05 15:43	ccr-5e1ba2f4-pusvyd-162	49203baa+	vederlagtest	OK	12	lite	samtidig	
+2026-12-05 15:44	ccr-5e1ba2f4-pusvyd-162	49203baa+	vederlagvarsel	FEIL	15	lite	alene	FEIL staaende: ekkoloddfeltet sier det i klartekst, også med det enkle loddet (uten CHIRP), og står innenfor skjermen  {"ti": "Kvoten for torsk er full, og det 
+2026-12-05 15:45	ccr-5e1ba2f4-pusvyd-162	49203baa+	vederlagvarsel	OK	15	lite	alene	
+2026-12-05 15:45	ccr-5e1ba2f4-pusvyd-162	49203baa+	vederlagvarsel	OK	15	lite	alene	
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	heatpick	OK	7	lite	samtidig	
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	kvfulltest	OK	12	lite	samtidig	
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	quotatest	OK	7	lite	samtidig	
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	kystvakttest	FEIL	8	lite	samtidig	FEIL havsjekken trenger hele kysten i tools/map/out/game (release.py og game.py)
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	rulestest	FEIL	7	lite	samtidig	FEIL R3: the Regler app: here and now with the grid of species and gear, a tap shows the check, and nine rules told plainly (the sea off the coast from H1b R4) 
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	sonetest	OK	10	lite	samtidig	
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	geartest	FEIL	32	lite	samtidig	FEIL standing plan: the net station is hauled and set again every day, and the catch is landed
+2026-12-05 15:46	ccr-5e1ba2f4-pusvyd-162	401200e5	selltest	LES	13	lite	samtidig	
+2026-12-05 15:47	ccr-5e1ba2f4-pusvyd-162	401200e5+	docktest	OK	70	lite	samtidig	
+2026-12-05 15:47	ccr-5e1ba2f4-pusvyd-162	401200e5+	dockrow	OK	47	lite	samtidig	
+2026-12-05 15:49	ccr-5e1ba2f4-pusvyd-162	3a8136c8	telefonflate	OK	105	lite	samtidig	
+2026-12-05 15:49	ccr-5e1ba2f4-pusvyd-162	3a8136c8	uishots	OK	98	lite	samtidig	
+2026-12-05 15:49	ccr-5e1ba2f4-pusvyd-162	3a8136c8	trip2	OK	13	lite	samtidig	
+2026-12-05 15:52	ccr-5e1ba2f4-pusvyd-162	3a8136c8	heattest	OK	182	3d	alene	
+2026-12-05 15:54	ccr-5e1ba2f4-pusvyd-162	3a8136c8	driftsplan2test	OK	106	lite	alene	
+2026-12-05 15:55	ccr-5e1ba2f4-pusvyd-162	3a8136c8	geartest	OK	29	lite	alene	
+2026-12-05 15:56	ccr-5e1ba2f4-pusvyd-162	3a8136c8+	geartest	OK	28	lite	alene	
+2026-12-05 16:04	ccr-5e1ba2f4-pusvyd-162	c7602909	geartest	OK	32	lite	samtidig	
+2026-12-05 16:04	ccr-5e1ba2f4-pusvyd-162	c7602909	rulestest	OK	8	lite	samtidig	
+2026-12-05 16:04	ccr-5e1ba2f4-pusvyd-162	c7602909	vederlagvarsel	OK	17	lite	samtidig	
+2026-12-05 16:04	ccr-5e1ba2f4-pusvyd-162	c7602909	vederlagtest	OK	5	lite	samtidig	
+2026-12-05 16:05	ccr-5e1ba2f4-pusvyd-162	c7602909	docktest	OK	70	lite	samtidig	
+2026-12-05 16:06	ccr-5e1ba2f4-pusvyd-162	c7602909	hudtest	OK	130	lite	samtidig	
+2026-12-05 16:06	ccr-5e1ba2f4-pusvyd-162	c7602909	dockrow	OK	47	lite	samtidig	
+2026-12-05 16:06	ccr-5e1ba2f4-pusvyd-162	c7602909	trip2	OK	12	lite	samtidig	
+2026-12-05 16:07	ccr-5e1ba2f4-pusvyd-162	c7602909	telefonflate	OK	93	lite	samtidig	
+2026-12-05 16:09	ccr-5e1ba2f4-pusvyd-162	c7602909	driftsplan2test	OK	107	lite	alene	
+2026-12-05 16:26	ccr-5e1ba2f4-pusvyd-162	ac438718	vederlagvarsel	OK	16	lite	samtidig	
+2026-12-05 16:26	ccr-5e1ba2f4-pusvyd-162	ac438718	vederlagtest	OK	6	lite	samtidig	
+2026-12-05 16:26	ccr-5e1ba2f4-pusvyd-162	ac438718	geartest	OK	30	lite	samtidig	
+2026-12-05 16:27	ccr-5e1ba2f4-pusvyd-162	863463e4	kystvakttest	OK	9	lite	alene	
+2026-12-07 10:06	ccr-c34167f7-n3rigm	8311a1e+	lag2test	FEIL	0	lite	alene	avsluttet med kode 1
+2026-12-07 10:07	ccr-c34167f7-n3rigm	8311a1e+	lag2test	OK	17	lite	alene	
+2026-12-07 10:09	ccr-c34167f7-n3rigm	8311a1e+	admintest	OK	18	lite	samtidig	
+2026-12-07 10:09	ccr-c34167f7-n3rigm	8311a1e+	trip2	OK	13	lite	samtidig	
+2026-12-07 10:10	ccr-c34167f7-n3rigm	8311a1e+	docktest	FEIL	69	lite	samtidig	FEIL telefonen har appene, med Kvote, Regler, Kaiboden, Patchnotes og Admin i rekkefølge  ['rederi', 'drift', 'ordl', 'nett', 'kvote', 'regler', 'kaiboden', 'pr
+2026-12-07 10:10	ccr-c34167f7-n3rigm	8311a1e+	csptest	OK	92	lite	samtidig	
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	colregtest	FEIL	599	lite	samtidig	FEIL TB1: hele kysten i bygget (python3 tools/map/release.py og game.py) for møtet ved Tromsø
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	driftsplan2map	OK	40	lite	samtidig	
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	npctest	FEIL	0	lite	samtidig	FEIL hele kysten i tools/map/out/game (python3 tools/map/release.py og game.py)
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	placetest	FEIL	6	lite	samtidig	FEIL the rorbuer by the harbours stand 1.5-4 km from the plant 1 {'mottak': 161, 'butikk': 65, 'verft': 129, 'rorbu': 517, 'rorbu0': 148}
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	sidetab	OK	14	lite	samtidig	
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	etikett	FEIL	0	lite	samtidig	FEIL hele kysten i tools/map/out/game
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	legmemotest	OK	6	lite	samtidig	
+2026-12-07 10:20	ccr-c34167f7-n3rigm	fa13799	mobtest	OK	204	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	farttest	OK	384	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	havkart	OK	18	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	uketest	OK	9	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	seasontest	OK	8	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	eventtest	OK	7	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	lagtest	OK	10	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	friendtest	OK	8	lite	samtidig	
+2026-12-07 10:21	ccr-c34167f7-n3rigm	fa13799	lag2test	OK	17	lite	samtidig	
+2026-12-07 10:23	ccr-c34167f7-n3rigm	fa13799	telefonflate	FEIL	104	lite	samtidig	FEIL stående nettbrett: alle appene er på hjemskjermen med navnet sitt  {'lag': 'Fiskarlag'}
+2026-12-07 10:23	ccr-c34167f7-n3rigm	fa13799	bwtest	OK	72	lite	samtidig	
+2026-12-07 10:23	ccr-c34167f7-n3rigm	fa13799	skiptest	OK	18	lite	samtidig	
+2026-12-07 10:23	ccr-c34167f7-n3rigm	fa13799	turtest	OK	8	lite	samtidig	
+2026-12-07 10:23	ccr-c34167f7-n3rigm	fa13799	adminbuytest	OK	11	lite	samtidig	
+2026-12-07 10:24	ccr-c34167f7-n3rigm	fa13799	opptest	OK	45	lite	samtidig	
+2026-12-07 10:24	ccr-c34167f7-n3rigm	fa13799	romtest	OK	23	lite	samtidig	
+2026-12-07 10:24	ccr-c34167f7-n3rigm	fa13799	megletest	OK	26	lite	samtidig	
+2026-12-07 10:24	ccr-c34167f7-n3rigm	fa13799	aerendshot	OK	16	lite	samtidig	
+2026-12-07 10:24	ccr-c34167f7-n3rigm	fa13799	laerlingshot	OK	19	lite	samtidig	
+2026-12-07 10:24	ccr-c34167f7-n3rigm	fa13799	avtaleshot	OK	18	lite	samtidig	
+2026-12-07 10:26	ccr-c34167f7-n3rigm	fa13799	uishots	OK	97	lite	samtidig	
+2026-12-07 10:26	ccr-c34167f7-n3rigm	fa13799	navbarshot	OK	33	lite	samtidig	
+2026-12-07 10:26	ccr-c34167f7-n3rigm	fa13799	dockrow	OK	47	lite	samtidig	
+2026-12-07 10:28	ccr-c34167f7-n3rigm	fa13799	roetest	OK	127	lite	samtidig	
+2026-12-07 10:28	ccr-c34167f7-n3rigm	fa13799+	hudtest	OK	127	lite	samtidig	
+2026-12-07 10:31	ccr-c34167f7-n3rigm	fa13799+	lag2test	FEIL	18	lite	alene	FEIL a name with a real organisation in it, a place's name and a name of the wrong form are refused before the server is asked ['Laget kan ikke hete det samme s
+2026-12-07 10:31	ccr-c34167f7-n3rigm	fa13799+	lag2test	FEIL	20	lite	alene	FEIL the AIS card of a boat in a lag that asks has «Søk om plass i laget», and says so when the request is sent [False, [], True]
+2026-12-07 10:32	ccr-c34167f7-n3rigm	fa13799+	lag2test	OK	20	lite	alene	
+2026-12-07 10:35	ccr-c34167f7-n3rigm	fa13799+	lag2test	OK	20	lite	alene	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	fa13799+	docktest	OK	68	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	fa13799+	telefonflate	OK	97	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	fa13799+	friendtest	OK	8	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	fa13799+	lagtest	OK	10	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	fa13799+	seasontest	OK	7	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	9d37aa8	admintest	OK	18	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	9d37aa8	maptest	OK	20	lite	samtidig	
+2026-12-07 10:37	ccr-c34167f7-n3rigm	9d37aa8	hailtest	OK	8	lite	samtidig	
+2026-12-07 10:39	ccr-c34167f7-n3rigm	9d37aa8	csptest	OK	92	lite	samtidig	
+2026-12-07 10:39	ccr-c34167f7-n3rigm	9d37aa8	sharetest	OK	7	lite	samtidig	
+2026-12-07 10:39	ccr-c34167f7-n3rigm	9d37aa8	profiltest	OK	44	lite	samtidig	
+2026-12-07 10:39	ccr-c34167f7-n3rigm	9d37aa8	trip2	OK	12	lite	samtidig	
+2026-12-07 10:41	ccr-c34167f7-n3rigm	9d37aa8	sqltest	FEIL	162	lite	samtidig	FEIL HS5b: a summary from a game not yet updated marks nothing, and the next that can be read stands against the last that could {'jOld': ['old'], 'j': ['old', 
+2026-12-07 10:41	ccr-c34167f7-n3rigm	9d37aa8	lag2test	FEIL	21	lite	samtidig	FEIL the AIS card of a player's boat has her lag's name, and the formann invites the one without a lag; every button on the card is 48 px, and the card stays on
+2026-12-07 10:42	ccr-c34167f7-n3rigm	9d37aa8	pubtest	OK	61	3d	alene	
+2026-12-07 10:43	ccr-c34167f7-n3rigm	9d37aa8	lag2test	OK	21	lite	samtidig	
+2026-12-07 10:43	ccr-c34167f7-n3rigm	9d37aa8	maptest	OK	19	lite	samtidig	
+2026-12-07 10:43	ccr-c34167f7-n3rigm	9d37aa8	hailtest	OK	7	lite	samtidig	
+2026-12-07 10:43	ccr-c34167f7-n3rigm	9d37aa8	friendtest	OK	8	lite	samtidig	
+2026-12-07 10:43	ccr-c34167f7-n3rigm	9d37aa8	profiltest	OK	44	lite	samtidig	
+2026-12-07 10:51	ccr-c34167f7-n3rigm	4411e25	lag2test	FEIL	22	lite	samtidig	FEIL a page that does not have the game asks the server for nothing 1
+2026-12-07 10:51	ccr-c34167f7-n3rigm	4411e25	docktest	OK	71	lite	samtidig	
+2026-12-07 10:52	ccr-c34167f7-n3rigm	4411e25	telefonflate	OK	101	lite	samtidig	
+2026-12-07 10:52	ccr-c34167f7-n3rigm	4411e25	trip2	OK	13	lite	samtidig	
+2026-12-07 10:52	ccr-c34167f7-n3rigm	4411e25	friendtest	OK	9	lite	samtidig	
+2026-12-07 10:53	ccr-c34167f7-n3rigm	4411e25+	lag2test	OK	20	lite	alene	
+2026-12-07 10:53	ccr-c34167f7-n3rigm	4411e25+	lag2test	OK	20	lite	alene	
+2026-12-07 10:54	ccr-c34167f7-n3rigm	4411e25+	lag2test	OK	20	lite	alene	
+2026-12-07 11:40	ccr-4dae0b8f-9ww5wu	3d08f64+	admintest	OK	18	lite	samtidig	
+2026-12-07 11:41	ccr-4dae0b8f-9ww5wu	3d08f64+	cloudtest	OK	35	lite	samtidig	
+2026-12-07 11:43	ccr-4dae0b8f-9ww5wu	3d08f64+	kjoptest	OK	130	lite	samtidig	
+2026-12-07 11:35	ccr-c34167f7-n3rigm	50faeec+	lag2avt	FEIL	17	lite	alene	FEIL the boat lies at a fish plant, and another plant is far away {'here': 'Finnsnes', 'hereId': 'finnsnes', 'far': 'Lindesnes', 'farId': 'mVA2', 'mottak': Fals
+2026-12-07 11:35	ccr-c34167f7-n3rigm	50faeec+	lag2avt	FEIL	12	lite	alene	FEIL the plant's board opens under the plant: the lags by kilos, the first the supplier of the week, your own marked [[{'p_port': 'botnhamn'}], False]
+2026-12-07 11:36	ccr-c34167f7-n3rigm	50faeec+	lag2avt	OK	13	lite	samtidig	
+2026-12-07 11:36	ccr-c34167f7-n3rigm	50faeec+	lag2test	OK	20	lite	samtidig	
+2026-12-07 11:39	ccr-c34167f7-n3rigm	50faeec+	lag2avt	OK	12	lite	alene	
+2026-12-07 11:40	ccr-c34167f7-n3rigm	50faeec+	lag2avt	OK	13	lite	samtidig	
+2026-12-07 11:41	ccr-c34167f7-n3rigm	50faeec+	lag2test	OK	21	lite	samtidig	
+2026-12-07 12:00	ccr-c34167f7-n3rigm	be9616a+	lag2avt	OK	12	lite	alene	
+2026-12-07 12:02	ccr-c34167f7-n3rigm	be9616a+	lag2avt	FEIL	7	lite	alene	avsluttet med kode 1
+2026-12-07 12:05	ccr-c34167f7-n3rigm	be9616a+	lag2avt	FEIL	19	lite	samtidig	FEIL the bonus is booked once (12 600 kr in the cash and the ledger); when the word that it is booked does not get through, a second tap books nothing more, and
+2026-12-07 12:05	ccr-c34167f7-n3rigm	be9616a+	lag2test	OK	21	lite	samtidig	
+2026-12-07 12:06	ccr-c34167f7-n3rigm	be9616a+	lag2avt	OK	18	lite	alene	
+2026-12-07 12:14	ccr-c34167f7-n3rigm	be9616a+	lag2avt	OK	20	lite	samtidig	
+2026-12-07 12:14	ccr-c34167f7-n3rigm	be9616a+	lag2test	OK	23	lite	samtidig	
+2026-12-07 12:14	ccr-c34167f7-n3rigm	be9616a+	admintest	OK	17	lite	samtidig	
+2026-12-07 12:15	ccr-c34167f7-n3rigm	be9616a+	docktest	OK	68	lite	samtidig	
+2026-12-07 12:16	ccr-c34167f7-n3rigm	be9616a+	telefonflate	OK	94	lite	samtidig	
+2026-12-07 13:08	ccr-4dae0b8f-9ww5wu	e24ca8a	admintest	OK	21	lite	samtidig	
+2026-12-07 13:08	ccr-4dae0b8f-9ww5wu	e24ca8a	cloudtest	OK	38	lite	samtidig	
+2026-12-07 13:10	ccr-4dae0b8f-9ww5wu	e24ca8a	kjoptest	OK	133	lite	samtidig	
+2026-12-07 13:10	ccr-4dae0b8f-9ww5wu	e24ca8a	docktest	OK	70	lite	samtidig	
+2026-12-07 12:17	ccr-c34167f7-n3rigm	3a9f7d7	lag2avt	OK	20	lite	samtidig	
+2026-12-07 12:17	ccr-c34167f7-n3rigm	3a9f7d7	lag2test	OK	22	lite	samtidig	
+2026-12-07 12:32	ccr-c34167f7-n3rigm	f22526a+	lag2uke	OK	18	lite	alene	
+2026-12-07 12:36	ccr-c34167f7-n3rigm	f22526a+	lag2uke	FEIL	5	lite	alene	avsluttet med kode 1
+2026-12-07 12:38	ccr-c34167f7-n3rigm	f22526a+	lag2uke	OK	19	lite	samtidig	
+2026-12-07 12:38	ccr-c34167f7-n3rigm	f22526a+	lag2avt	OK	21	lite	samtidig	
+2026-12-07 12:38	ccr-c34167f7-n3rigm	f22526a+	lag2test	OK	21	lite	samtidig	
+2026-12-07 12:53	ccr-c34167f7-n3rigm	f22526a+	admintest	OK	17	lite	samtidig	
+2026-12-07 12:53	ccr-c34167f7-n3rigm	f22526a+	posttest	OK	21	lite	samtidig	
+2026-12-07 12:53	ccr-c34167f7-n3rigm	f22526a+	turtest	OK	13	lite	samtidig	
+2026-12-07 12:53	ccr-c34167f7-n3rigm	f22526a+	lagtest	OK	9	lite	samtidig	
+2026-12-07 12:53	ccr-c34167f7-n3rigm	f22526a+	lag2avt	OK	21	lite	samtidig	
+2026-12-07 12:53	ccr-c34167f7-n3rigm	f22526a+	lag2uke	FEIL	21	lite	samtidig	FEIL the week's card on «Laget»: the lag's points on a bar with the three steps, the step reached, and what is missing to the next ['43%', ['20%', '53%'], ['300
+2026-12-07 12:53	ccr-c34167f7-n3rigm	f22526a+	lag2uke	OK	22	lite	alene	
+2026-12-07 12:53	ccr-c34167f7-n3rigm	f22526a+	uketest	OK	10	lite	samtidig	
+2026-12-07 12:54	ccr-c34167f7-n3rigm	f22526a+	lag2test	OK	22	lite	samtidig	
+2026-12-07 12:55	ccr-c34167f7-n3rigm	f22526a+	docktest	OK	68	lite	samtidig	
+2026-12-07 12:56	ccr-c34167f7-n3rigm	f22526a+	telefonflate	OK	111	lite	samtidig	
+2026-12-07 12:56	ccr-c34167f7-n3rigm	f22526a+	uishots	OK	110	lite	samtidig	
+2026-12-07 12:56	ccr-c34167f7-n3rigm	f22526a+	navbarshot	OK	40	lite	samtidig	
+2026-12-07 12:57	ccr-c34167f7-n3rigm	f22526a+	dockrow	OK	48	lite	samtidig	
+2026-12-07 12:59	ccr-c34167f7-n3rigm	f22526a+	roetest	OK	130	lite	samtidig	
+2026-12-07 12:59	ccr-c34167f7-n3rigm	f22526a+	hudtest	OK	136	lite	samtidig	
+2026-12-07 13:00	ccr-c34167f7-n3rigm	f22526a+	lag2uke	OK	23	lite	samtidig	
+2026-12-07 13:00	ccr-c34167f7-n3rigm	f22526a+	lag2avt	OK	22	lite	samtidig	
+2026-12-07 13:01	ccr-c34167f7-n3rigm	f22526a+	lag2test	OK	22	lite	samtidig	
+2026-12-07 13:01	ccr-c34167f7-n3rigm	f22526a+	sqltest	FEIL	173	lite	samtidig	FEIL HS5b: a summary from a game not yet updated marks nothing, and the next that can be read stands against the last that could {'jOld': ['old'], 'j': ['old', 
+2026-12-07 13:07	ccr-c34167f7-n3rigm	f22526a+	lag2uke	OK	19	lite	samtidig	
+2026-12-07 13:07	ccr-c34167f7-n3rigm	f22526a+	admintest	OK	17	lite	samtidig	
+2026-12-07 14:22	fix/kjolvann-skum	6d08e58f+	f1test	OK	134	3d	alene	
+2026-12-07 14:24	fix/kjolvann-skum	6d08e58f+	wakeshot	OK	134	3d	alene	
+2026-12-07 14:29	fix/kjolvann-skum	6d08e58f+	f1test	OK	117	3d	alene	
+2026-12-07 14:54	fix/kjolvann-skum	6d08e58f+	hull3d	OK	1494	3d	alene	
+2026-12-07 14:56	fix/kjolvann-skum	6d08e58f+	skumkant	OK	131	3d	alene	
+2026-12-07 13:14	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	FEIL	6	lite	alene	avsluttet med kode 1
+2026-12-07 13:15	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	FEIL	23	lite	alene	FEIL the tab «Kanal»: the day's word from the formann at the top, and the lines with who wrote them and when, the player's own as «Deg» without ⚑ [[{'p_after': 
+2026-12-07 13:15	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	OK	23	lite	alene	
+2026-12-07 13:22	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	FEIL	6	lite	alene	avsluttet med kode 1
+2026-12-07 13:25	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	FEIL	21	lite	alene	avsluttet med kode 1
+2026-12-07 13:26	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	OK	23	lite	alene	
+2026-12-07 13:26	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	OK	24	lite	samtidig	
+2026-12-07 13:26	ccr-c34167f7-n3rigm	69e4d2a+	lag2uke	OK	18	lite	samtidig	
+2026-12-07 13:26	ccr-c34167f7-n3rigm	69e4d2a+	lag2avt	OK	18	lite	samtidig	
+2026-12-07 13:27	ccr-c34167f7-n3rigm	69e4d2a+	lag2test	OK	20	lite	samtidig	
+2026-12-07 13:27	ccr-c34167f7-n3rigm	69e4d2a+	friendtest	OK	7	lite	samtidig	
+2026-12-07 13:28	ccr-c34167f7-n3rigm	69e4d2a+	telefonflate	OK	90	lite	samtidig	
+2026-12-07 13:28	ccr-c34167f7-n3rigm	69e4d2a+	admintest	OK	17	lite	samtidig	
+2026-12-07 13:29	ccr-c34167f7-n3rigm	69e4d2a+	lag2kanal	OK	23	lite	alene	
+2026-12-07 13:36	ccr-c34167f7-n3rigm	30dc175+	lag2kanal	FEIL	26	lite	alene	FEIL a page nobody looks at (a tab in the background) fetches nothing 1
+2026-12-07 13:37	ccr-c34167f7-n3rigm	30dc175+	lag2kanal	OK	25	lite	alene	
+2026-12-07 13:44	ccr-c34167f7-n3rigm	30dc175+	lag2kanal	OK	26	lite	samtidig	
+2026-12-07 13:44	ccr-c34167f7-n3rigm	30dc175+	lag2uke	OK	19	lite	samtidig	
+2026-12-07 13:44	ccr-c34167f7-n3rigm	30dc175+	lag2avt	OK	18	lite	samtidig	
+2026-12-07 13:44	ccr-c34167f7-n3rigm	30dc175+	lag2test	OK	21	lite	samtidig	
+2026-12-07 13:44	ccr-c34167f7-n3rigm	30dc175+	friendtest	OK	8	lite	samtidig	
+2026-12-07 13:46	ccr-c34167f7-n3rigm	30dc175+	telefonflate	OK	97	lite	samtidig	
+2026-12-07 13:46	ccr-c34167f7-n3rigm	30dc175+	admintest	OK	17	lite	samtidig	
+2026-12-07 13:46	ccr-c34167f7-n3rigm	30dc175+	cloudtest	OK	33	lite	samtidig	
+2026-12-07 13:46	ccr-c34167f7-n3rigm	30dc175+	errtest	OK	25	lite	samtidig	
+2026-12-07 13:47	ccr-c34167f7-n3rigm	1b18ae4+	lag2kanal	OK	26	lite	samtidig	
+2026-12-07 13:47	ccr-c34167f7-n3rigm	1b18ae4+	lag2test	OK	22	lite	samtidig	
+2026-12-07 13:51	ccr-c34167f7-n3rigm	93e7073+	lag2avt	FEIL	20	lite	alene	FEIL the card «Torskekvoten er full» has «Lagets avtaler på andre arter»: one tap opens «Avtaler» with the cod set aside (the lag's agreement on saithe, and the
+2026-12-07 13:51	ccr-c34167f7-n3rigm	93e7073+	lag2avt	OK	21	lite	samtidig	
+2026-12-07 13:51	ccr-c34167f7-n3rigm	93e7073+	kvfulltest	OK	11	lite	samtidig	
+2026-12-07 13:51	ccr-c34167f7-n3rigm	93e7073+	quotatest	OK	7	lite	samtidig	
+2026-12-07 13:52	ccr-c34167f7-n3rigm	93e7073+	lag2kanal	OK	25	lite	samtidig	
+2026-12-07 13:52	ccr-c34167f7-n3rigm	93e7073+	lag2uke	OK	19	lite	samtidig	
+2026-12-07 13:52	ccr-c34167f7-n3rigm	93e7073+	lag2test	OK	20	lite	samtidig	
+2026-12-07 13:52	ccr-c34167f7-n3rigm	93e7073+	lag2avt	OK	21	lite	alene	
+2026-12-07 13:53	ccr-c34167f7-n3rigm	93e7073+	lag2avt	OK	22	lite	samtidig	
+2026-12-07 13:53	ccr-c34167f7-n3rigm	93e7073+	kvfulltest	OK	12	lite	samtidig	
+2026-12-07 14:17	ccr-c34167f7-n3rigm	cf784ff+	lag2avt	OK	23	lite	alene	
+2026-12-07 14:18	ccr-c34167f7-n3rigm	cf784ff+	lag2avt	OK	24	lite	samtidig	
+2026-12-07 14:18	ccr-c34167f7-n3rigm	cf784ff+	kvfulltest	OK	11	lite	samtidig	
+2026-12-07 14:18	ccr-c34167f7-n3rigm	cf784ff+	quotatest	OK	7	lite	samtidig	
+2026-12-07 14:18	ccr-c34167f7-n3rigm	cf784ff+	lag2kanal	OK	25	lite	samtidig	
+2026-12-07 14:18	ccr-c34167f7-n3rigm	cf784ff+	lag2uke	OK	18	lite	samtidig	
+2026-12-07 14:19	ccr-c34167f7-n3rigm	cf784ff+	lag2test	OK	20	lite	samtidig	
+2026-12-07 15:37	ccr-202b-kvotesamarbeid	95dd386+	lag2coop	FEIL	0	lite	alene	avsluttet med kode 1
+2026-12-07 15:37	ccr-202b-kvotesamarbeid	95dd386+	lag2coop	FEIL	15	lite	alene	FEIL a member with a quota length under 11 m sees what the others in the lag offer, the rule and the source; everything to tap is 48 px [48, 2, 'Kvotesamarbeid 
+2026-12-07 15:38	ccr-202b-kvotesamarbeid	95dd386+	lag2coop	FEIL	15	lite	alene	FEIL she takes it with two taps: her quota length and what is left of her own quota go to the server, the 4 tonnes come on her quota, the owner is aboard withou
+2026-12-07 15:57	ccr-202b-kvotesamarbeid	95dd386+	lag2coop	FEIL	24	lite	alene	FEIL the Kvote app has the cooperation, the owner's share and the source, and one tap opens the card in the Fiskarlag app [True, 36, True]
+2026-12-07 15:58	ccr-202b-kvotesamarbeid	95dd386+	lag2coop	FEIL	22	lite	alene	avsluttet med kode 1
+2026-12-07 15:58	ccr-202b-kvotesamarbeid	95dd386+	lag2coop	OK	24	lite	alene	
+2026-12-07 15:58	ccr-202b-kvotesamarbeid	95dd386+	lag2coop	FEIL	6	lite	alene	avsluttet med kode 1
+2026-12-07 15:59	ccr-202b-kvotesamarbeid	95dd386+	quotatest	OK	8	lite	samtidig	
+2026-12-07 15:59	ccr-202b-kvotesamarbeid	95dd386+	kvfulltest	OK	11	lite	samtidig	
+2026-12-07 15:59	ccr-202b-kvotesamarbeid	95dd386+	kvotemarkedtest	FEIL	7	lite	samtidig	avsluttet med kode 1
+2026-12-07 15:59	ccr-202b-kvotesamarbeid	95dd386+	lag2avt	OK	24	lite	samtidig	
+2026-12-07 15:59	ccr-202b-kvotesamarbeid	95dd386+	lag2test	OK	21	lite	samtidig	
+2026-12-07 15:59	ccr-202b-kvotesamarbeid	95dd386+	lag2uke	OK	19	lite	samtidig	
+2026-12-07 16:00	ccr-202b-kvotesamarbeid	95dd386+	lag2kanal	OK	26	lite	samtidig	
+2026-12-07 16:00	ccr-202b-kvotesamarbeid	95dd386+	lag2coop	OK	25	lite	samtidig	
+2026-12-07 16:01	ccr-202b-kvotesamarbeid	95dd386+	synctest	OK	75	lite	samtidig	
+2026-12-07 16:01	ccr-202b-kvotesamarbeid	95dd386+	cloudtest	OK	32	lite	samtidig	
+2026-12-07 16:01	ccr-202b-kvotesamarbeid	95dd386+	megletest	OK	25	lite	samtidig	
+2026-12-07 16:01	ccr-202b-kvotesamarbeid	95dd386+	selltest	LES	12	lite	samtidig	
+2026-12-07 16:01	ccr-202b-kvotesamarbeid	95dd386+	fleet2test	OK	21	lite	samtidig	
+2026-12-07 16:01	ccr-202b-kvotesamarbeid	95dd386+	trip2	OK	12	lite	samtidig	
+2026-12-07 16:05	ccr-202b-kvotesamarbeid	95dd386+	markettest	OK	200	lite	alene	
+2026-12-07 16:05	ccr-202b-kvotesamarbeid	95dd386+	kvotemarkedtest	OK	29	lite	samtidig	
+2026-12-07 16:05	ccr-202b-kvotesamarbeid	95dd386+	lag2coop	OK	26	lite	samtidig	
+2026-12-07 16:05	ccr-202b-kvotesamarbeid	95dd386+	quotatest	OK	6	lite	samtidig	
+2026-12-07 16:14	ccr-202b-kvotesamarbeid	b872c32+	lag2coop	OK	28	lite	samtidig	
+2026-12-07 16:14	ccr-202b-kvotesamarbeid	b872c32+	kvotemarkedtest	OK	31	lite	samtidig	
+2026-12-07 16:15	ccr-202b-kvotesamarbeid	b872c32+	megletest	OK	27	lite	samtidig	
+2026-12-07 16:15	ccr-202b-kvotesamarbeid	b872c32+	quotatest	OK	7	lite	samtidig	
+2026-12-07 16:15	ccr-202b-kvotesamarbeid	b872c32+	selltest	LES	12	lite	samtidig	
+2026-12-07 16:22	ccr-202b-kvotesamarbeid	c88cd30	lag2coop	OK	26	lite	samtidig	
+2026-12-07 16:22	ccr-202b-kvotesamarbeid	c88cd30	lag2test	OK	21	lite	samtidig	
+2026-12-07 17:23	ccr-202c-laget-forst	48d3ead+	kvotemarkedtest	FEIL	0	lite	alene	avsluttet med kode 1
+2026-12-07 17:24	ccr-202c-laget-forst	48d3ead+	kvotemarkedtest	OK	36	lite	alene	
+2026-12-07 17:36	ccr-202c-laget-forst	9e829c5+	kvotemarkedtest	OK	33	lite	alene	
+2026-12-07 20:03	ccr-202c-laget-forst	48479f0+	kvotemarkedtest	OK	39	lite	alene	
+2026-12-07 22:47	ccr-5e1ba2f4-pusvyd-203	ee57874+	admintest	OK	17	lite	samtidig	
+2026-12-07 22:47	ccr-5e1ba2f4-pusvyd-203	ee57874+	posttest	OK	20	lite	samtidig	
+2026-12-07 22:47	ccr-5e1ba2f4-pusvyd-203	ee57874+	turtest	OK	13	lite	samtidig	
+2026-12-07 22:47	ccr-5e1ba2f4-pusvyd-203	ee57874+	lagtest	OK	9	lite	samtidig	
+2026-12-07 22:48	ccr-5e1ba2f4-pusvyd-203	ee57874+	lag2avt	OK	24	lite	samtidig	
+2026-12-07 22:48	ccr-5e1ba2f4-pusvyd-203	ee57874+	lag2uke	OK	19	lite	samtidig	
+2026-12-07 22:48	ccr-5e1ba2f4-pusvyd-203	ee57874+	lag2liga	OK	16	lite	samtidig	
+2026-12-07 22:48	ccr-5e1ba2f4-pusvyd-203	ee57874+	uketest	OK	8	lite	samtidig	
+2026-12-07 22:48	ccr-5e1ba2f4-pusvyd-203	ee57874+	seasontest	OK	7	lite	samtidig	
+2026-12-07 22:48	ccr-5e1ba2f4-pusvyd-203	ee57874+	eventtest	OK	7	lite	samtidig	
+2026-12-07 22:48	ccr-5e1ba2f4-pusvyd-203	ee57874+	lag2test	OK	21	lite	samtidig	
+2026-12-07 22:49	ccr-5e1ba2f4-pusvyd-203	ee57874+	lag2kanal	OK	26	lite	samtidig	
+2026-12-07 22:49	ccr-5e1ba2f4-pusvyd-203	ee57874+	lag2coop	OK	25	lite	samtidig	
+2026-12-07 22:50	ccr-5e1ba2f4-pusvyd-203	ee57874+	docktest	OK	67	lite	samtidig	
+2026-12-07 22:50	ccr-5e1ba2f4-pusvyd-203	ee57874+	telefonflate	OK	97	lite	samtidig	
+2026-12-07 22:51	ccr-5e1ba2f4-pusvyd-203	ee57874+	uishots	OK	94	lite	samtidig	
+2026-12-07 22:51	ccr-5e1ba2f4-pusvyd-203	ee57874+	navbarshot	OK	31	lite	samtidig	
+2026-12-08 08:59	ccr-5e1ba2f4-pusvyd-204	1cde698+	lag2avt	FEIL	20	lite	alene	avsluttet med kode 1
+2026-12-08 08:59	ccr-5e1ba2f4-pusvyd-204	1cde698+	lag2avt	FEIL	34	lite	alene	FEIL a new level (with what it gives) and «fast leverandør» are said in a message, once each [['Laget har nådd nivå 3 hos Akkarfjord: nye avtaler der gir 2 pros
+2026-12-08 09:01	ccr-5e1ba2f4-pusvyd-204	1cde698+	lag2avt	OK	34	lite	alene	
+2026-12-08 09:11	ccr-5e1ba2f4-pusvyd-204	2a32e44	lag2liga	OK	19	lite	samtidig	
+2026-12-08 09:11	ccr-5e1ba2f4-pusvyd-204	2a32e44	lag2uke	OK	19	lite	samtidig	
+2026-12-08 09:11	ccr-5e1ba2f4-pusvyd-204	2a32e44	lag2test	OK	20	lite	samtidig	
+2026-12-08 09:11	ccr-5e1ba2f4-pusvyd-204	2a32e44	admintest	OK	17	lite	samtidig	
+2026-12-08 09:12	ccr-5e1ba2f4-pusvyd-204	2a32e44	docktest	OK	67	lite	samtidig	
+2026-12-08 09:12	ccr-5e1ba2f4-pusvyd-204	2a32e44	lag2avt	OK	37	lite	samtidig	
+2026-12-08 09:52	ccr-5e1ba2f4-pusvyd-205	fe452e0+	lag2hjelp	FEIL	21	lite	alene	FEIL the card «Be laget» has the lag's asks with how many have given; «Gi» is open for what she has aboard (20 kg of the bait she has most of, mending always) a
+2026-12-08 09:54	ccr-5e1ba2f4-pusvyd-205	fe452e0+	lag2hjelp	OK	20	lite	alene	
+2026-12-08 09:54	ccr-5e1ba2f4-pusvyd-205	fe452e0+	lag2hjelp	FEIL	8	lite	alene	avsluttet med kode 1
+2026-12-08 09:57	ccr-5e1ba2f4-pusvyd-205	065cae6+	lag2hjelp	OK	22	lite	alene	
+2026-12-08 10:01	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2hjelp	FEIL	22	lite	alene	FEIL lying: the call for a tow from the lag stands in the channel inside the phone, and the chart's label says «Fra laget» {'kan': True, 'map': 0}
+2026-12-08 10:01	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2hjelp	OK	24	lite	alene	
+2026-12-08 10:01	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2test	OK	22	lite	alene	
+2026-12-08 10:02	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2avt	OK	37	lite	alene	
+2026-12-08 10:02	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2uke	OK	19	lite	alene	
+2026-12-08 10:03	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2liga	OK	19	lite	alene	
+2026-12-08 10:03	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2kanal	OK	26	lite	alene	
+2026-12-08 10:04	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2coop	OK	27	lite	alene	
+2026-12-08 10:04	ccr-5e1ba2f4-pusvyd-205	1650109+	sharetest	FEIL	7	lite	alene	FEIL the marks shared with you are on the chart with the name and the catch, the old one is gone, and a message comes once each [0, False, [], 0]
+2026-12-08 10:04	ccr-5e1ba2f4-pusvyd-205	1650109+	ptowtest	FEIL	8	lite	alene	FEIL moored: the game pays 25 000 kr and the badge counts [5800, 1]
+2026-12-08 10:04	ccr-5e1ba2f4-pusvyd-205	1650109+	merketest	OK	7	lite	alene	
+2026-12-08 10:09	ccr-5e1ba2f4-pusvyd-205	1650109+	ptowtest	FEIL	10	lite	samtidig	FEIL moored: the game pays 25 000 kr and the badge counts [5800, 1]
+2026-12-08 10:09	ccr-5e1ba2f4-pusvyd-205	1650109+	sharetest	OK	9	lite	samtidig	
+2026-12-08 10:10	ccr-5e1ba2f4-pusvyd-205	1650109+	sharetest	OK	8	lite	samtidig	
+2026-12-08 10:10	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2test	OK	23	lite	samtidig	
+2026-12-08 10:11	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2hjelp	OK	25	lite	samtidig	
+2026-12-08 10:11	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2uke	OK	21	lite	samtidig	

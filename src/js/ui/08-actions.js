@@ -22,6 +22,22 @@ function jobsHold(){
   toast(jobsFreight() ? L('Lasta er ikke på plass før kl. ' + hm((jobsDone() || S.t) / 60) + '.', 'The freight is not in place until ' + hm((jobsDone() || S.t) / 60) + '.') : t(jobsCrewOnly() ? 'crew_busy' : 'yard_busy', hm((jobsDone() || S.t) / 60)));
   return true;
 }
+// The rest of your own route becomes the draft again when you stop her under way, or stop the fishing at one of its places (07.12.2026,
+// a player's wish on Discord: «Når man har plottet en rute og satt båten på kurs … men har glemt å legge til losseplass, kan dere legge
+// til muligheten for å legge til flere punkt på den eksisterende ruten?»). Before, the stop threw the route away, and the places still
+// ahead had to be drawn again. As a draft the rest is changed with the tools there are (a point more, Autonav, move, delete, the bin),
+// and «Kast loss» takes her on. Not the plan's trips, a way back or to shelter, a planned departure, the man overboard or the first trip.
+function routeRest(skip){
+  const pl = S.plan; if (!pl || pl.ops || pl.returning || pl.mob || pl.halt || pl.depAt || S.draft.length || tutOn()) return null;
+  // (skip: the plain points the easing off passes; a place with fishing hours, a gear act or a harbour is kept though it is that near)
+  const rest = pl.wps.slice(pl.idx).filter((w, i) => i >= (skip || 0) || w.fish > 0 || w.act || w.port).map(w => ({...w})); return rest.length ? {wps:rest, speed:pl.speed, full:!!pl.full} : null;
+}
+function routeKeep(rest){
+  if (!rest || S.draft.length) return;
+  S.draft = rest.wps; if (rest.speed) S.draftSpeed = rest.speed; S.draftFull = rest.full; S.draftDep = null; if (typeof draftForget === 'function') draftForget();
+  log('Resten av ruta ligger i kartet. Legg til eller endre punkter, og kast loss igjen når du vil.', 'The rest of the route lies on the chart. Add or change points, and cast off again when you like.');
+  if (typeof routeChanged === 'function') routeChanged();
+}
 function doAct(el){
   const act = el.dataset.act, i = +el.dataset.i, b = S.boat, L = (no, en) => S.lang === 'no' ? no : en;
   if (act === 'gset' || act === 'ghaul' || act === 'gstop') gearDoAct(act, el);
@@ -90,8 +106,9 @@ function doAct(el){
     // Held while the anchor comes up (06e-anchor.js), she has no way on: she stops at once and the anchor goes on coming up
     // (tilbakemelding #120: the route waited for the anchor, and «Stopp båten» only made a halt that waited for it too)
     const held = !!b.anch, h = !held && !helmOn() && S.plan && !S.plan.halt ? haltPlan(G3.haltNeed()) : null;
-    if (h){ S.plan = h; log('Slakker av og stopper.', 'Easing off to a stop.'); }
-    else if (held || !(S.plan && S.plan.halt && b.status === 'sailing')){ S.plan = null; helmOff(); b.status = 'idle'; b.v = 0; log('Stoppet båten.', 'Stopped the boat.'); }
+    const rest = routeRest(h ? h.wps.length - 1 : 0);   // (the points the easing off passes are behind her when she lies still)
+    if (h){ S.plan = h; log('Slakker av og stopper.', 'Easing off to a stop.'); routeKeep(rest); }
+    else if (held || !(S.plan && S.plan.halt && b.status === 'sailing')){ S.plan = null; helmOff(); b.status = 'idle'; b.v = 0; log('Stoppet båten.', 'Stopped the boat.'); routeKeep(rest); }
   }
   else if (act === 'retrace'){ if (tutOn() || jobsHold()) return; startReturn(false); }   // (from the quay too, the independent check 02.12.2026)
   else if (act === 'tow') rescue(true);
@@ -100,7 +117,7 @@ function doAct(el){
     if (!vesselJigs()){ toast(L('Et havfiskefartøy fisker ikke med juksa.', 'An ocean vessel does not fish with the jig.')); return; }
     // there is no rod: without a hand jig, reels or halibut gear for halibut nobody can fish
     if (!b.gear && !(S.equip && S.equip.jukse > 0) && !(S.target === 'kveite' && b.kgear)){ toast(L('Du har ingen juksa. Kjøp håndjuksa i butikken på kaia.', 'You have no jig. Buy a hand jig in the shop on the quay.')); return; } { const rb = ruBlockMsg({p:b.pos, len:BOAT.len, gear:'juksa', sp:S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}); if (rb){ toast(rb); return; } } b.status = 'fishing'; b.fishUntil = S.t + S.fishPlanH * 60; log('Starter fiske i ' + S.fishPlanH + ' t.', 'Fishing for ' + S.fishPlanH + ' h.'); }
-  else if (act === 'stopfish'){ if (b.gop) gopAbort('stop'); b.fishUntil = S.t; S.plan = null; endFishing('done'); }
+  else if (act === 'stopfish'){ if (b.gop) gopAbort('stop'); const rest = routeRest(0); b.fishUntil = S.t; S.plan = null; endFishing('done'); routeKeep(rest); }
   else if (act === 'deckstop'){ if (b.status === 'fishing'){ b.deckStop = true; log('Stopper fisket for å sløye og ise.', 'Stopping fishing to gut and ice.'); } }
   else if (act === 'deckgo'){ b.deckStop = false; b.deckEnd = null; }
   else if (act === 'sell'){ if (!tutAllow('sell')) return; if (berthKind(b) === 'naust'){ toast(L(NAUST_SAIL[0], NAUST_SAIL[1])); return; } if (!mottakOpen(S.t / 60)){ toast(L('Mottaket er stengt. Det åpner ', 'The plant is closed. It opens ') + mottakWhen(S.t / 60, S.lang === 'no') + '.'); return; } startLanding(false); }
@@ -155,6 +172,8 @@ function sell(){
   // kroner and the total is the sum of the rows, so the note adds up and the cash gets exactly the total less the crew's share.
   let confKr = 0, confKg = 0, crabKr = 0, ordKr = 0, crabSmall = 0, crabDead = 0, gutKr = 0, gutKg = 0;
   const confSp = {};   // what is confiscated per species, so the note says which and why (spilltest 3, F1)
+  // the lots taken on purpose over the quota, at their full value (steg 161, x.ti): what of them is confiscated gets no compensation (confPay)
+  const tiSp = {};
   for (const x of S.hold){
     const sp = x.sp, sd = SPECIES[sp], c = x.cls != null ? x.cls : sd.ref, g = grade(x.fresh);
     // king crab is paid by class while it lives (no grades), and nothing once dead (Råfisklaget: dead crab 0 kr)
@@ -166,6 +185,7 @@ function sell(){
     // landing round cost (core/13-work.js gutFeeKg); the cash gets what it got before. What is confiscated goes off v, without the charge
     const gf = gutFeeKg(x); if (gf){ gutKr += x.kg * gf; gutKg += x.kg; }
     let v = x.kg * ppk, gross = v + x.kg * gf;
+    if (x.ti){ const m = tiSp[sp] = tiSp[sp] || {kg:0, kr:0}; m.kg += x.kg; m.kr += v; }
     if (deadKC) crabDead += x.kg;
     const cs = confBy[sp] || 0; if (cs > 0){ confKr += v * cs; confKg += x.kg * cs; const z = confSp[sp] = confSp[sp] || {kg:0, kr:0}; z.kg += x.kg * cs; z.kr += v * cs; v *= 1 - cs; }
     // orders for this harbour take matching fish first, at their premium (confiscated fish does not count)
@@ -193,10 +213,11 @@ function sell(){
   ordKr = Math.round(ordKr);
   const ex = {}; for (const [n, k2, pr] of extra){ ex[n] = ex[n] || {kg:0, sum:0}; ex[n].kg += k2; ex[n].sum += k2 * pr; }
   let exKr = 0; for (const n in ex){ ex[n].sum = Math.round(ex[n].sum); exKr += ex[n].sum; }
-  const vedKr = Math.round(CONF_PAY * confKr);   // (§ 3: 20 % of what was confiscated, for landing it)
+  // (§ 3: 20 % of what was confiscated, for landing it, when it was not taken on purpose; steg 161, core/03l-room.js confPay)
+  const VP = confPay(confSp, tiSp), vedKr = Math.round(VP.ved), vtKg = Math.round(VP.tiKg), vtKr = Math.round(VP.tiKr);
   const total = fishKr + stKr + ordKr + exKr + vedKr;
   // quota cooperation (§ 31): cod landed beyond your own vessel quota goes on the partner's, and he takes his share of its value
-  let coopKr = 0; if (acc === 'lukket' && S.lic.coop && S.lic.coop.y === yearH(H) && codQ > 0){ const own = licQ({...S.lic, coop:null}, H).torsk, onP = Math.max(0, q.torsk + codQ - own) - Math.max(0, q.torsk - own);
+  let coopKr = 0, coopKg = 0; if (acc === 'lukket' && S.lic.coop && S.lic.coop.y === yearH(H) && !S.lic.coop.end && codQ > 0){ const own = licQ({...S.lic, coop:null}, H).torsk, onP = Math.max(0, q.torsk + codQ - own) - Math.max(0, q.torsk - own); if (S.lic.coop.srv != null) coopKg = onP;
     const codGross = Object.values(lines).filter(r => r.sp === 'torsk').reduce((a, r) => a + r.sum, 0); coopKr = Math.round(COOP.share * onP * codGross / Math.max(1, codKg)); }
   sorLanded(q, sOk);   // (Ø10c: the cod on the caps south of 62° N)
   q.torsk += codQ; q.hyse += kgOf('hyse') * (1 - (confBy.hyse || 0)); q.sei += kgOf('sei') * (1 - (confBy.sei || 0)); q.makrell = (q.makrell || 0) + kgOf('makrell') * (1 - (confBy.makrell || 0)); q.byCod = (q.byCod || 0) + byCod;
@@ -210,7 +231,7 @@ function sell(){
   const codGrp = acc === 'open' ? codGroupKg(q.torsk - codQ, codQ, codLimitNow(H), openAdd(H).kyst) : codQ;
   if (acc === 'open') qyAt(H).me += codGrp / 1000;
   bkLanded(H, bkOk || 0, holdTotal());   // the Greenland halibut's maximum quota and the week's 7 %
-  { const ks = {}, kr = {}; for (const x of S.hold) ks[x.sp] = (ks[x.sp] || 0) + x.kg; for (const r of Object.values(lines)) kr[r.sp] = (kr[r.sp] || 0) + (r.sum || 0) * (1 - ((confBy && confBy[r.sp]) || 0));   /* (the confiscated part does not count) */ wshLand(port.id, H, acc === 'lukket' && S.lic.hav ? 'hav' : acc, ks, codGrp, kr); if (WSH.rec) setTimeout(worldShare, 4000); }   // for the other players
+  { const ks = {}, kr = {}; for (const x of S.hold) ks[x.sp] = (ks[x.sp] || 0) + x.kg; for (const r of Object.values(lines)) kr[r.sp] = (kr[r.sp] || 0) + (r.sum || 0) * (1 - ((confBy && confBy[r.sp]) || 0));   /* (the confiscated part does not count) */ wshLand(port.id, H, acc === 'lukket' && S.lic.hav ? 'hav' : acc, ks, codGrp, kr, coopKg); if (WSH.rec) setTimeout(worldShare, 4000); }   // for the other players
   q.conf += confKg + crabSmall; q.confKr += confKr + crabKr;
   const arr = Object.values(lines).sort((a, c) => ALLSP.indexOf(a.sp) - ALLSP.indexOf(c.sp) || a.c - c.c || 'EABXV'.indexOf(a.g) - 'EABXV'.indexOf(c.g));
   // lott goes to those who were aboard; a crew member given time off gets none for this trip
@@ -239,12 +260,13 @@ function sell(){
   const cashBefore = S.cash;
   bookAll({fisk:fishKr, tillegg:stKr + ordKr + exKr + vedKr, trekk:-tk.sum, mannskap:-lott, kvote:-coopKr}, 'Levering, ' + port.name, 'Landing, ' + port.name);
   bankAfterIncome(net - lott - coopKr);   // the set-aside for the tax and the regular savings (core/03-simulation.js, Økonomi 2 Ø3)
-  if (coopKr > 0) log(S.lic.coop.name + ' fikk ' + kr(coopKr) + ' for torsken på kvoten hans.', S.lic.coop.name + ' got ' + kr(coopKr) + ' for the cod on his quota.'); S.stats.kg += kg; S.hold = []; delete b.byc;
+  if (coopKr > 0 && S.lic.coop.srv != null){ const nmC = S.lic.coop.name ? peerName(S.lic.coop.name) : null; log((nmC || 'Eieren') + ' får ' + kr(coopKr) + ' for torsken på kvoten sin (kvotesamarbeid, halve verdien).', (nmC || 'The owner') + ' gets ' + kr(coopKr) + ' for the cod on their quota (quota cooperation, half the value).'); if (typeof LAG2 !== 'undefined') setTimeout(() => { LAG2._CO.at = 0; LAG2.coFetch(true); }, 4000); }
+  else if (coopKr > 0) log(S.lic.coop.name + ' fikk ' + kr(coopKr) + ' for torsken på kvoten hans.', S.lic.coop.name + ' got ' + kr(coopKr) + ' for the cod on his quota.'); S.stats.kg += kg; S.hold = []; delete b.byc;
   const fs = S.marks.length ? S.marks[S.marks.length - 1] : null, field = fieldCode(S.fsess || fs || b.pos);
   // the whole landing note goes with the sale, for the deck log's Salg tab (ui/06b-book-tabs.js)
   S.saleSeq = (S.saleSeq || 0) + 1;
   const det = {id:S.saleSeq, ln:arr.map(r => [r.sp, r.c, r.g, r.gut ? 1 : 0, Math.round(r.kg * 10) / 10, r.sum, Math.round(r.n || 0)].concat(r.fz ? [1] : [])), ex:Object.fromEntries(Object.entries(ex).map(([n, v]) => [n, [Math.round(v.kg * 10) / 10, v.sum]])),
-    st:[stPct, stKr], ord:ordKr, conf:[Math.round(confKg), confKr, Math.round(crabSmall * 10) / 10, crabKr], roe:roeCut, gf:gutKr, ved:vedKr, crew:LS.per.map(p => [p.c.name, p.lots, p.kr].concat(p.sk ? [1, p.x] : [])), lott, fk:[Math.round(fk.fuelL), fk.fuelKr, Math.round(fk.iceKg), fk.iceKr, fk.baitKr, fk.havnKr, fk.gearKr], dl:[LS.D, LS.M, LS.n, LS.own, LS.f], fine:0, tk:[tk.lag, tk.pens, tk.prod, tk.forsk, tk.ress, tk.ktrl], mva};
+    st:[stPct, stKr], ord:ordKr, conf:[Math.round(confKg), confKr, Math.round(crabSmall * 10) / 10, crabKr], roe:roeCut, gf:gutKr, ved:vedKr, vt:[vtKg, vtKr], crew:LS.per.map(p => [p.c.name, p.lots, p.kr].concat(p.sk ? [1, p.x] : [])), lott, fk:[Math.round(fk.fuelL), fk.fuelKr, Math.round(fk.iceKg), fk.iceKr, fk.baitKr, fk.havnKr, fk.gearKr], dl:[LS.D, LS.M, LS.n, LS.own, LS.f], fine:0, tk:[tk.lag, tk.pens, tk.prod, tk.forsk, tk.ress, tk.ktrl], mva};
   if (snoQ) det.sno = [Math.round(snoQ.tq), Math.round(snoQ.ord), Math.round(snoQ.live)];   // (the extra quota, the ordinary, the live crab; H3b)
   folkSold(port.id, kg);   // the plant's manager keeps count (09d-folk.js)
   S.sales.push({t:S.t, v:S.cur, port:port.id, kg:Math.round(kg), total, sp:ALLSP.map(sp => [sp, Math.round(arr.filter(r => r.sp === sp).reduce((a, r) => a + r.kg, 0))]).filter(r => r[1] > 0), d:det}); if (S.sales.length > 200) S.sales.shift();
@@ -274,13 +296,15 @@ function sell(){
   if (zConf > 0.5){ confSp.torsk.kg += zConf; confSp.torsk.kr += zKr; }
   if (sConf > 0.5){ confSp.torsk.kg += sConf; confSp.torsk.kr += sKr; }
   if (vedKr > 0) log('Vederlag for ilandføring av det inndratte: ' + kr(vedKr) + ' (20 % av verdien).', 'Compensation for landing what was confiscated: ' + kr(vedKr) + ' (20% of its value).');
+  // (steg 161) what was taken on purpose over the quota: confiscated without compensation
+  if (vtKg > 0.5) log(vtKg + ' kg var ' + TI_WHY[0] + '. Det inndras uten vederlag.', vtKg + ' kg was ' + TI_WHY[1] + '. It is confiscated without compensation.');
   const confRows = Object.keys(confSp).filter(sp => confSp[sp].kg > 0.5).sort((a, c) => ALLSP.indexOf(a) - ALLSP.indexOf(c)).map(sp => [sp, Math.round(confSp[sp].kg), Math.round(confSp[sp].kr),
     sp === 'blakveite' ? (bkDirect(H, BOAT.len) ? 'bkmax' : 'bk7') : sp === 'torsk' && sConf > 0.5 && sConf >= confSp.torsk.kg - sConf ? (sK === 'nsjo' ? 'nsjo3' : 'skag3') : sp === 'torsk' && zConf > 0.5 && zConf >= confSp.torsk.kg - zConf ? 'byc5' : acc === 'none' ? 'byc10' : sp === 'torsk' ? 'kvote' : 'byclukket']);
   { const d = confRows.reduce((a, r) => a + r[2], 0) - confKr; if (confRows.length && d) confRows[confRows.length - 1][2] -= d; }   // the rows add up to the total taken off
   const crabFine = 0;
   if (crabDead > 0.05) msg(port.name, vt + fmt(crabDead, 1) + ' kg av kongekrabben var død og er vraket. Død krabbe betales ikke. Et krabbekar med sjøvann holder den levende i flere døgn.', vt + fmt(crabDead, 1) + ' kg of the king crab was dead and has been discarded. Dead crab is not paid for. A live crab tank keeps it alive for days.');
   // confKg and confKr count all that was confiscated (crab too); codKg and codKr are the cod, haddock and saithe rows on the note
-  S.lastSale = {qcod:acc !== 'none' && isFinite(codLimitNow(H)) ? [Math.round(q.torsk), Math.round(codLimitNow(H)), ffPct(H) > 0 ? 1 : 0] : null, port:port.id, t:S.t, lines:arr, total, ex, confKg:confKg + crabSmall, confKr:confKr + crabKr, codKg:confKg, codKr:confKr, vedKr, confRows, crabKg:crabSmall, crabKr, crabDead, ordKr, gutKr, gutKg:Math.round(gutKg), ffKg:codFF, field, lott, tk, mva, fk, ls:{D:LS.D, M:LS.M, n:LS.n, own:LS.own, tot:LS.tot, f:LS.f, ref:LS.ref, pot:LS.pot, mask:(S.equip && S.equip.jukse) || 0, per:LS.per.map(p => ({name:p.c.name, lots:p.lots, kr:p.kr, sk:p.sk, x:p.x, appr:p.appr}))}, coopKr, ord:ordLines, acc, crabFine, roeCut, streak:{pct:stPct, kr:stKr}, gear:Object.keys(b.tripGear || {}), sno:snoQ ? {tq:snoQ.tq, ord:snoQ.ord, live:snoQ.live} : null, why}; b.tripGear = {};
+  S.lastSale = {qcod:acc !== 'none' && isFinite(codLimitNow(H)) ? [Math.round(q.torsk), Math.round(codLimitNow(H)), ffPct(H) > 0 ? 1 : 0] : null, port:port.id, t:S.t, lines:arr, total, ex, confKg:confKg + crabSmall, confKr:confKr + crabKr, codKg:confKg, codKr:confKr, vedKr, vtKg, vtKr, confRows, crabKg:crabSmall, crabKr, crabDead, ordKr, gutKr, gutKg:Math.round(gutKg), ffKg:codFF, field, lott, tk, mva, fk, ls:{D:LS.D, M:LS.M, n:LS.n, own:LS.own, tot:LS.tot, f:LS.f, ref:LS.ref, pot:LS.pot, mask:(S.equip && S.equip.jukse) || 0, per:LS.per.map(p => ({name:p.c.name, lots:p.lots, kr:p.kr, sk:p.sk, x:p.x, appr:p.appr}))}, coopKr, ord:ordLines, acc, crabFine, roeCut, streak:{pct:stPct, kr:stKr}, gear:Object.keys(b.tripGear || {}), sno:snoQ ? {tq:snoQ.tq, ord:snoQ.ord, live:snoQ.live} : null, why}; b.tripGear = {};
   // (steg 153, the funnel: a landing with something confiscated, in three sizes and by the group; never the place or the boat. The share
   // of landings is this against the «sale» event every landing sends)
   { const ck = confKg + crabSmall; if (ck > 0.5 && typeof cloudEv === 'function') cloudEv('land_conf', {kg:ck < 100 ? 'u100' : ck < 500 ? 'u500' : 'o500', acc}); }   // (with the crab under the minimum size, as the note's own sum)

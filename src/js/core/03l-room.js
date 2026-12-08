@@ -14,10 +14,30 @@ const RM = {near:0.8, half:0.5};   // a meter turns yellow at 80 %; half the quo
 // over its limits): the share of each species. Apart from sell() so the quay can show it before you land (R4); q is not changed
 // the compensation for landing what is confiscated (Jonas 11.11.2026: «Dette må inn. Jeg vet at fiskere utnytter seg av slikt regelverk
 // bevist, så det er realistisk»): forskrift om inndraging av fangst og bruk av inndregne midlar (FOR-2010-03-12-390) § 3, «Vederlaget
-// skal setjast til 20 % av verdien av meirfangsten eller den ulovlege fangsten», given when the catch «ikkje var tilsikta». The game
-// cannot tell intent, so every confiscation of fish and snow crab gets it (the regulation leaves out king crab over quota and the
-// pelagic species; the game confiscates neither). On the landing note as a row of its own, and in the total
+// skal setjast til 20 % av verdien av meirfangsten eller den ulovlege fangsten», given when the catch «ikkje var tilsikta». Since steg 161
+// (V1 of docs/planer/vederlag-tilsiktet.md) the game tells intent by its own rule: a lot that came aboard when the quota for the species was
+// full and the species was the main one where it was taken is marked (x.ti, 05-vessels.js catchIntent), and gets no compensation; the rest
+// of what is confiscated gets it as before. § 3 third paragraph leaves out the catch over the quota of mackerel, Norwegian spring-spawning
+// herring and king crab, among others (Lovdata, read 27.11.2026): the game confiscates mackerel over the open group's 10 t (makLimit), and
+// that gets no compensation (CONF_NOPAY; before steg 161 it got 20 %). On the landing note as a row of its own, and in the total
 const CONF_PAY = 0.2;
+const CONF_NOPAY = ['makrell', 'sild', 'krabbe'];
+// the part of a species' confiscation that was taken on purpose (steg 161): the marked kilos are the first to be confiscated, valued at
+// what a kilo of the confiscation is worth (the sales organisation takes the same share of every lot, so the kilos are what tells).
+// conf {kg, kr}: what is confiscated of the species; ti {kg}: its marked kilos aboard. Returns {kg, kr}, never more than what is confiscated
+function confTi(conf, ti){
+  if (!conf || !ti || !(conf.kg > 0) || !(ti.kg > 0)) return {kg:0, kr:0};
+  const kg = Math.min(conf.kg, ti.kg);
+  return {kg, kr:(conf.kr || 0) * kg / conf.kg};
+}
+// the compensation for a landing: CONF_PAY of the value confiscated that was not taken on purpose, and none for the species § 3 leaves
+// out (CONF_NOPAY). conf is {sp:{kg, kr}}, ti {sp:{kg}}. Returns {ved, tiKg, tiKr, by:{sp:ved}} (kr unrounded)
+function confPay(conf, ti){
+  let tiKg = 0, tiKr = 0, pay = 0; const by = {};
+  for (const sp in conf){ const c = conf[sp], m = confTi(c, ti && ti[sp]); tiKg += m.kg; tiKr += m.kr;
+    by[sp] = CONF_NOPAY.includes(sp) ? 0 : CONF_PAY * Math.max(0, (c.kr || 0) - m.kr); pay += by[sp]; }
+  return {ved:pay, tiKg, tiKr, by};
+}
 function landConf(H, q, acc){
   const kgOf = sp => S.hold.filter(x => x.sp === sp).reduce((a, x) => a + x.kg, 0), wk = weekOfH(H), ffTot = q.ffW === wk ? q.ffTot : 0, ffCod = q.ffW === wk ? q.ffCod : 0;
   // the fresh-fish allowance counts fish only (assumed: shellfish do not count), and fresh fish only (J-187-2026 § 25: the fresh landings;
@@ -61,7 +81,9 @@ function landConf(H, q, acc){
   { const k = kgOf('makrell'); if (k > 0){ const ok = Math.max(0, makLimit(acc) - (q.makrell || 0)); if (ok < k - 0.01) confBy.makrell = 1 - ok / k; } }
   const bkKg = kgOf('blakveite'), bkOk = bkKg > 0 ? bkAllow(H, bkKg, holdTotal()) : 0;
   if (bkKg > 0 && bkOk < bkKg - 0.01) confBy.blakveite = 1 - bkOk / bkKg;
-  return {saleKg, codKg, confBy, codFF, codQ, codConf, byCod, bkOk, zConf:Z.kg, zBy:Z.by, sConf:SQ.kg, sBy:SQ.by, sOk:SQ.ok};
+  // the kilos of each species aboard that were taken on purpose over the quota (steg 161, x.ti): confiscated without compensation
+  const tiKg = {}; for (const x of S.hold) if (x.ti) tiKg[x.sp] = (tiKg[x.sp] || 0) + x.kg;
+  return {saleKg, codKg, confBy, codFF, codQ, codConf, byCod, bkOk, zConf:Z.kg, zBy:Z.by, sConf:SQ.kg, sBy:SQ.by, sOk:SQ.ok, tiKg};
 }
 
 // what landConf would confiscate more of a species if one more fish of kg went in the hold now (relLive, #341). Asked with the fish in the
@@ -73,6 +95,10 @@ function confMore(sp, kg, H, how){
   const before = conf(); bycAdd(sp, kg, how || 'juksa'); S.hold.push({sp, cls:SPECIES[sp].ref, kg, n:1, bled:true, iced:false, hr:Math.floor(S.t / 60), fresh:100, hook:true});   // (bycAdd first, as addCatch: it clears a count left from an emptied hold)
   try { return conf() - before; } finally { S.hold.pop(); if (byc) b.byc = JSON.parse(byc); else delete b.byc; }
 }
+// would a live fish of sp taken on the jig now go back to the sea: relLive's own test (02-species-gear.js), without the line's chance of
+// a dead fish. The status box and the quota warning say «slippes ut» only when it is so (south of 62° N a cap with room takes the cod)
+const RELP = 10;
+function relNow(sp, H){ if (SPECIES[sp].shell) return false; try { return confMore(sp, RELP, H == null ? S.t / 60 : H, 'juksa') > RELP / 2; } catch (e){ return false; } }
 
 // ---- the stage (plan 4.2): 1 the open group, 2 blad B reached, 3 a right in the company, 4 a coastal vessel, several boats or a
 // structure quota, 5 an ocean permit. Derived from what the save already holds, and from what stays (blad B, the company, the types
@@ -141,6 +167,8 @@ function rmCod(H){
   if (RM_COD.k !== k || H != null){ let r = null; try { r = rmMeters(H).find(x => x.sp === 'torsk' && (x.kind === 'by' || x.kind === 'open' || x.kind === 'vessel')) || null; } catch (e){ r = null; } if (H != null) return r; RM_COD = {k, r}; }
   return RM_COD.r;
 }
+// relNow('torsk') for the status box, kept with rmCod's row (a new key there clears it)
+function rmRel(){ rmCod(); if (RM_COD.rel == null) RM_COD.rel = relNow('torsk'); return RM_COD.rel; }
 const RM_NOW = {
   acc:{k:'rmacc', v:'warn', no:'Bare bifangst: båten har ingen kvote', en:'Bycatch only: the boat has no quota', short:['Bare bifangst', 'Bycatch only']},
   owner:{k:'rmowner', v:'warn', no:'Bare bifangst: du er ikke om bord', en:'Bycatch only: you are not aboard', short:['Bare bifangst', 'Bycatch only']},
@@ -167,7 +195,9 @@ function rmWarn(H){
   for (const r of rmMeters(H)){ if (!['open', 'vessel', 'max'].includes(r.kind) || r.state === 'none' || !isFinite(r.limit)) continue;
     const lvl = r.conf > 0.5 ? 2 : r.state === 'full' && r.kind !== 'max' && !r.ff ? 2 : r.state === 'near' || r.state === 'full' ? 1 : 0, n = nm(r.sp), lc = [SPECIES[r.sp].no.toLowerCase(), SPECIES[r.sp].en.toLowerCase()];
     if (lvl === 2 && W.full[r.sp] !== day){ W.full[r.sp] = day; W.near[r.sp] = 1;
-      out.push({sp:r.sp, lvl, t:r.conf > 0.5 ? [n[0] + ' er full. ' + fmtC(r.conf, 0) + ' kg ' + lc[0] + ' om bord får du bare 20 % for (inndratt).', n[1] + ' is full. For ' + fmtC(r.conf, 0) + ' kg of the ' + lc[1] + ' aboard you get only 20% (confiscated).']
+      const live = relNow(r.sp, H);   // (only when relLive would let a live one go now)
+      out.push({sp:r.sp, lvl, t:r.conf > 0.5 ? [n[0] + ' er full. ' + fmtC(r.conf, 0) + ' kg ' + lc[0] + ' om bord får du bare 20 % for (inndratt).' + (live ? ' Levende ' + lc[0] + ' du tar på juksa og line nå, slippes ut igjen.' : ''), n[1] + ' is full. For ' + fmtC(r.conf, 0) + ' kg of the ' + lc[1] + ' aboard you get only 20% (confiscated).' + (live ? ' Live ' + lc[1] + ' you take on the jig and line now goes back to the sea.' : '')]
+        : live ? [n[0] + ' er full. Levende ' + lc[0] + ' du tar på juksa og line nå, slippes ut igjen; annen ' + lc[0] + ' blir inndratt ved levering.', n[1] + ' is full. Live ' + lc[1] + ' you take on the jig and line now goes back to the sea; other ' + lc[1] + ' is confiscated at the landing.']
         : [n[0] + ' er full. ' + SPECIES[r.sp].no + ' du tar nå, får du bare 20 % for (inndratt).', n[1] + ' is full. For ' + lc[1] + ' you take now you get only 20% (confiscated).']}); }
     else if (lvl === 1 && !W.near[r.sp]){ W.near[r.sp] = 1;
       out.push({sp:r.sp, lvl, t:[n[0] + ': ' + t1(Math.max(0, r.limit - r.used - r.aboard)) + ' igjen av ' + t1(r.limit) + ' når det som er om bord, er levert.', n[1] + ': ' + t1(Math.max(0, r.limit - r.used - r.aboard)) + ' left of ' + t1(r.limit) + ' once what is aboard is landed.']}); } }
@@ -294,7 +324,7 @@ const RM_WHY = {
   'mb.open':{t:['Rederiet kan bare ha én båt på felleskvoten for småbåter (åpen gruppe).', 'The company can only have one boat on the small boats\' shared quota (the open group).'], fix:['Kjøp en båt med kvoterett, eller selg båten din først.', 'Buy a boat with a quota right, or sell your boat first.'], law:'Deltakerforskriften (J-30-2026)'}};
 // mbMoveWhy and mbBuyWhy share the quota market's words where they mean the same
 for (const k of ['gone', 'none', 'hav', 'listed', 'sea', 'busy', 'coop', 'drift', 'two', 'short', 'boat', 'type', 'haslic', 'len', 'hold', 'ops']) RM_WHY['mv.' + k] = RM_WHY['km.' + k];
-for (const k of ['listed', 'type', 'sea', 'busy', 'hold', 'ops', 'many']) RM_WHY['mb.' + k] = RM_WHY['km.' + k];
+for (const k of ['listed', 'type', 'sea', 'busy', 'hold', 'ops', 'many', 'coop']) RM_WHY['mb.' + k] = RM_WHY['km.' + k];   // (coop: the passive boat of a quota cooperation, mbWhy)
 RM_WHY['mb.order'] = RM_WHY['mv.order'];
 for (const k of ['gone', 'own']) RM_WHY['mb.' + k] = RM_WHY['km.' + k];
 RM_WHY['mb.bladb'] = RM_WHY['km.bladb'] = RM_WHY.bladb; RM_WHY['mb.cash'] = RM_WHY['km.cash'] = RM_WHY.cash;

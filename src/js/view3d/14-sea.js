@@ -303,7 +303,15 @@
   // 8 bits hold it), rolls the birth windows, and FOAM_FS adds the foam made this frame; the sea shader reads it (foamBind, unit 7) and
   // ages it as exp(-age / tau). «#foam0» in the address turns it off (the sea as before, for the comparison); it is off too on the lite
   // and the basic sea, on the low quality (the far shader draws the near sea there), and when no framebuffer can be made.
-  const FOAM = {on:!/foam0/.test(location.hash) && !PGFX.off.foam, ok:false, N:0, M:600, tex:[null, null], fb:[null, null], r:0, ox:0, oz:0, t0:[0, 0], win:[160, 32], tau:[14, 6], now:[0, 0], prog:null, pB:null, fresh:true, why:'', ms:0, sh:[0, 0], n:0, G:[0, 0], C:[0, 0], gs:[0, 0], cur:{x:0, y:0}, curT:-1e9, Cw:[0, 0], CwT:[0, 0], cs:[0, 0], spq:new Float32Array(256), spc:0, spl:new Float32Array(16), spv:null, spn:0};
+  // How long the wake's foam lasts follows the boat (Magnus 07.12.2026: «Should differ between boats based on length, width,
+  // displacement»): the air a hull and her screw drive down rises out in a time that grows with how deep it went, so with the draft,
+  // and a planing hull throws far more of it. T, the sea's seconds to gone (20 s for the trebat's 0.62 m, start values). Under way the
+  // foam lies still in the world, which she crosses at the game's clock (rate), so its life on the screen is T / rate and the trail
+  // her speed times T, as on the real sea (14 s for every boat drew hundreds of metres of white behind the trebat at 5 knots); lying
+  // still, nothing is stretched and the foam (a slam's, the wash) keeps T itself: rate is the caller's, 1 at rest. 2.81 = ln(1 / 0.06),
+  // the amount where the trail's foam is gone; at most 12 s on the screen, under the 12.5 s a roll of the birth window keeps ((0.95 - 128/255) · win[0]).
+  const wakeFoamTau = (draft, pf, rate) => Math.min(12, 20 * Math.sqrt(Math.max(draft || 0.62, 0.2) / 0.62) * (1 + pf) / Math.max(rate, 1)) / 2.81;
+  const FOAM = {on:!/foam0/.test(location.hash) && !PGFX.off.foam, ok:false, N:0, M:600, tex:[null, null], fb:[null, null], r:0, ox:0, oz:0, t0:[0, 0], win:[28, 32], tau:[1.2, 6], now:[0, 0], prog:null, pB:null, fresh:true, why:'', ms:0, sh:[0, 0], n:0, G:[0, 0], C:[0, 0], gs:[0, 0], cur:{x:0, y:0}, curT:-1e9, Cw:[0, 0], CwT:[0, 0], cs:[0, 0], spq:new Float32Array(256), spc:0, spl:new Float32Array(16), spv:null, spn:0};
   FOAM.spv = [0, 1, 2, 3].map(k => FOAM.spl.subarray(k * 4, k * 4 + 4));   // (the four patches' views, made once)
   const foamLive = () => FOAM.on && FOAM.ok;
   const foamSize = () => QUAL.lvl >= 2 ? 1024 : 512;
@@ -359,6 +367,8 @@
     // and it lasts longer from bigger breakers (the decay time of whitecap foam grows with the breaking wave's scale, Callaghan, Deane
     // and Stokes 2013): tau 3 s in a fresh breeze to 7 s from a gale, so the small crests of 8 m/s leave short tails
     FOAM.tau[1] = FOAM.tauC || 3 + 4 * sstep(6, 20, env.wind || 0);   // (tauC: tests only, a long tail so SwiftShader's slow frames show it)
+    // (eased over some 2 s: one tau ages the whole map, so a step, off the plane or stopping, would cut or stretch all the trail at once)
+    { const v = WK.u3[3] > 0.5 ? (WK.kn || 0) * 0.5144 : 0, want = wakeFoamTau(BOAT.draft, WK.pf || 0, 1 + (rate - 1) * sstep(0.5, 2, v)); FOAM.tau[0] += (want - FOAM.tau[0]) * Math.min(1, dt / 2); }
     const wdv = env.windDir || [0, 1], dv = 0.035 * (env.wind || 0) * Math.min(dt, 0.5);
     for (let k = 0; k < 2; k++){ FOAM.Cw[k] += wdv[k] * dv; const n = Math.round(FOAM.Cw[k] / px); FOAM.Cw[k] -= n * px; FOAM.cs[k] = n; FOAM.CwT[k] = (FOAM.CwT[k] + n * px) % 16384; }   // (the grain jumps once at the fold: some 4.5 hours at 1 m/s)
     // the birth windows roll on: by 128/255 of the window each time the frame's time passes 0.95 of it (a long frame may need several

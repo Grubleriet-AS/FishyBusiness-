@@ -85,8 +85,7 @@ const HICON = {fuel:'<svg viewBox="0 0 24 24"><path d="M5 20V5.5A1.5 1.5 0 0 1 6
 // something aboard would be confiscated
 const hudQuota = () => rmCod();   // (kept for the game minute in the core, 03l-room.js)
 const quotaShow = r => !!r && (r.conf > 0.5 || (r.kind !== 'by' && isFinite(r.limit) && r.limit > 0 && (r.used + r.aboard) / r.limit >= RM.half));
-const quotaCls = r => r.conf > 0.5 || r.state === 'full' ? 'r2' : r.state === 'near' ? 'r1' : '';
-// the bar: landed, then what is aboard, against the limit
+const quotaCls = r => r.conf > 0.5 || r.state === 'full' ? 'r2' : r.state === 'near' ? 'r1' : '';// the bar: landed, then what is aboard, against the limit
 function quotaBar(r){ const lim = Math.max(1, r.limit), a = clamp(r.used / lim, 0, 1), b = clamp(r.aboard / lim, 0, 1 - a);
   return '<span class="qm ' + quotaCls(r) + '"><i style="width:' + (a * 100).toFixed(1) + '%"></i><i class="ab" style="width:' + (b * 100).toFixed(1) + '%"></i></span>'; }
 // what it says: what is left once the hold is landed, or what would be confiscated
@@ -236,7 +235,9 @@ function renderHud(){
         (far ? '<button type="button" class="hgo" data-hgo="' + nb.s.id + '">' + L('Kjør dit', 'Go there') + '</button>' : '') + '</div>'); } }
   if (atSea){ const z = motionHere(H, b).state; if (z.lvl) now.push('<div class="row warn"><span>' + L('Stabilitet', 'Stability') + '</span><b class="r' + z.lvl + '">' + {gm:L('rank', 'tender'), res:stabStill(b) ? L('synkronrulling · rull ', 'synchronous roll · rolls ') + Math.round((motionHere(H, b).M.roll + motionHere(H, b).M.heel) * 180 / Math.PI) + '°' : L('synkronrulling · endre kurs eller fart', 'synchronous roll · change course or speed'), roll:L('kraftig rulling · ta det rolig', 'heavy rolling · ease off')}[z.why] + '</b></div>'); }
   // the rules where you are (03e-rules.js ruNow): a tap opens the Regler app
-  if (atSea){ const qr = hudQuota(); if (quotaShow(qr)) now.push('<div class="row qlink' + (quotaCls(qr) ? ' warn' : '') + '"><span>' + quotaName(qr) + '</span><b class="' + quotaCls(qr) + '">' + quotaBar(qr) + quotaTxt(qr) + ' ›</b></div>'); }
+  if (atSea){ const qr = hudQuota(); if (quotaShow(qr)) now.push('<div class="row qlink' + (quotaCls(qr) ? ' warn' : '') + '"><span>' + quotaName(qr) + '</span><b class="' + quotaCls(qr) + '">' + quotaBar(qr) + quotaTxt(qr) + ' ›</b></div>');
+    // a live cod taken now would go back to the sea (relNow, the release's own test): said under the quota, a tap opens Kvote too
+    if (rmRel()) now.push('<div class="row qlink qrel">' + L(REL_RULE.short[0], REL_RULE.short[1]) + '</div>'); }
   if (atSea && RU.ok){ const r = rmNow(), it = r.top || r.items.find(i => i.v === r.v && i.v !== 'ok'); now.push('<div class="row rlink"><span>' + L('Regler', 'Rules') + '</span><b class="' + (r.v === 'no' ? 'r2' : r.v === 'warn' ? 'r1' : 'r0') + '">' + (r.v === 'no' ? '✕ ' : r.v === 'warn' ? '! ' : '✓ ') + (it ? ruShort(it) : L('Lov her', 'Allowed here')) + ' ›</b></div>'); }
   // the bunk (UI 2, U2-2, plan 4.3): «Hvil i køya» is in the dock row only when the energy warns or she lies at anchor; else, at sea with a
   // berth and a watch, it is this row in the box behind the strip (10c-dock.js restShow has the rule)
@@ -347,6 +348,7 @@ const INSTR = (() => {
     const pose = livePose(), b = S.boat, H = (S.t + pose.frac) / 60, g0 = COGNOW = b.status === 'tow' || b.status === 'port' ? null : dynSog(b), sog = g0 ? g0.kn : b.status === 'tow' && b.tow && b.tow.ph === 'tow' ? b.v : 0, ll = gpsLL(pose.p), no = S.lang === 'no', nv = navOf(pose, H, b.status === 'sailing' ? Math.max(sog, 1) : 0);   // (the route's times from her way over the ground under way, never from a drift)
     if (v3){ render3d(pose, H, sog, ll, nv); return; }
     const nav = !!nv;
+    chartRose(pose.hd);
     if (document.body.classList.contains('navon') !== nav) document.body.classList.toggle('navon', nav);
     if (nav){
       $('ecWptL').textContent = 'WPT ' + nv.n + ' · ' + nv.at; $('ecWpt').textContent = nv.wpt;
@@ -390,6 +392,21 @@ window.addEventListener('resize', () => { if (hudCard) hudCardOpen(false); });
 // (D6: the box or the strip follows the way the screen stands, at once and not on the next tick: the sheet upright starts under the strip)
 if (HUDUP && HUDUP.addEventListener) HUDUP.addEventListener('change', () => { if (S && S.boat) renderHud(); });
 // the status box and the little chart each fold to a strip (S.settings.hudMin, plotMin), and «Vis HUD» in the settings takes them all
+// The compass rose on the chart plotter (07.12.2026, a player's wish on Discord: «Er det mulig å få kompass ved navigasjonsskjermen
+// (kartet)?»). The chart's «up» is the grid's north (UTM 33), which is true north only near 15° E: the rose is turned to true north where
+// the chart is looked at (gridGamma at the view's centre, some 14° in Varanger and -8° in Rogaland), and the needle is the way the bow
+// points. Built once; only the two turns are set, and only when they have moved a fifth of a degree.
+const CROSE = {el:null, g:NaN, h:NaN};
+function chartRose(hd){
+  const el = CROSE.el || (CROSE.el = $('chartRose')); if (!el) return;
+  if (!el.firstChild){ const tk = [45, 90, 135, 180, 225, 270, 315].map(a => '<line x1="36" y1="' + (a % 90 ? 9 : 7) + '" x2="36" y2="' + (a % 90 ? 12 : 14) + '" transform="rotate(' + a + ' 36 36)" stroke="#cfe6f2" stroke-width="' + (a % 90 ? 1 : 1.8) + '"/>').join('');
+    el.innerHTML = '<svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="33" fill="rgba(8,20,30,.78)" stroke="#3b6f8c" stroke-width="1.4"/><g id="crN">' + tk + '<path d="M36 5 L40.5 15 L31.5 15 Z" fill="#ff5a5f"/><text x="36" y="26" text-anchor="middle" font-size="10" font-weight="700" fill="#f2fbf7" font-family="sans-serif">N</text></g>' +
+      '<g id="crH"><path d="M36 14 L41 44 L36 39 L31 44 Z" fill="#ffd166" fill-opacity=".9" stroke="#0a1620" stroke-width="1" stroke-linejoin="round"/></g><circle cx="36" cy="36" r="2" fill="#0a1620"/></svg>'; }
+  let g = 0; try { g = gridGamma({x:view.cx, y:view.cy}) || 0; } catch (e){ g = 0; }
+  const h = (hd || 0) * 180 / Math.PI;
+  if (!(Math.abs(g - CROSE.g) < 0.2)){ CROSE.g = g; const n = el.querySelector('#crN'); if (n) n.setAttribute('transform', 'rotate(' + (-g).toFixed(1) + ' 36 36)'); }
+  if (!(Math.abs(h - CROSE.h) < 0.2)){ CROSE.h = h; const k = el.querySelector('#crH'); if (k) k.setAttribute('transform', 'rotate(' + h.toFixed(1) + ' 36 36)'); }
+}
 // away (hudOff): the status box, the little chart, its GPS strip and the compass. hudstrip and hudcard say what the box is right now
 // (renderHud: upright it is always the strip); without them the classes stand as they are
 function hudClasses(stripOn, cardOn){

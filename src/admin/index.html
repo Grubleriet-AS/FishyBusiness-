@@ -215,7 +215,7 @@ async function load(){
     if (slow) $('#again').onclick = () => { DATA = null; render(); };
     $('#reLogin').onclick = () => { sesClear(); TR = null; FN = null; render(); }; } }   // (no onclick in the HTML: the page's CSP allows only its own script)
 }
-const TABS = [['status', 'Status'], ['oversikt', 'Nøkkeltall'], ['trakt', 'Trakt'], ['tid', 'Spilletid'], ['frafall', 'Frafall'], ['bruk', 'Spillbruk'], ['okonomi', 'Økonomi i spillet'], ['penger', 'Penger'], ['teknikk', 'Teknikk'], ['geo', 'Geografi'], ['tilbake', 'Tilbakemeldinger'], ['agent', 'Agent'], ['lansering', 'Lansering'], ['logoer', 'Logoer'], ['navn', 'Brukernavn'], ['pubprat', 'Pubpraten'], ['avis', 'Kystposten'], ['merker', 'Merker'], ['juks', 'Juks'], ['korr', 'Korrigering'], ['kapplop', 'Kappløp'], ['kommer', 'Kommer'], ['sponsorer', 'Sponsorer'], ['mediekort', 'Mediekort']];
+const TABS = [['status', 'Status'], ['oversikt', 'Nøkkeltall'], ['trakt', 'Trakt'], ['tid', 'Spilletid'], ['frafall', 'Frafall'], ['bruk', 'Spillbruk'], ['okonomi', 'Økonomi i spillet'], ['penger', 'Penger'], ['teknikk', 'Teknikk'], ['geo', 'Geografi'], ['tilbake', 'Tilbakemeldinger'], ['agent', 'Agent'], ['lansering', 'Lansering'], ['logoer', 'Logoer'], ['navn', 'Brukernavn'], ['lag', 'Fiskarlag'], ['pubprat', 'Pubpraten'], ['avis', 'Kystposten'], ['merker', 'Merker'], ['juks', 'Juks'], ['korr', 'Korrigering'], ['kapplop', 'Kappløp'], ['kommer', 'Kommer'], ['sponsorer', 'Sponsorer'], ['mediekort', 'Mediekort']];
 function render(){
   for (const k in CH) delete CH[k];
   if (!DEMO && !SES) return loginView();
@@ -238,6 +238,7 @@ function render(){
   if (TAB === 'sponsorer') spWire();
   if (TAB === 'mediekort' && $('#mkPrint')) $('#mkPrint').onclick = () => window.print();
   if (TAB === 'navn') nmWire();
+  if (TAB === 'lag') l2Wire();
   if (TAB === 'pubprat') cpWire();
   if (TAB === 'juks') jkWire();
   if (TAB === 'korr') krWire();
@@ -311,6 +312,7 @@ const INTRO = {
   lansering:['Lansering', 'Founders-merket og profilbildene som venter på godkjenning.'],
   pubprat:['Pubpraten', 'Rapportene fra chatten i puben. Skjul en melding, demp den som skrev, eller legg til et ord i filteret.'],
   navn:['Brukernavn', 'Navnene spillerne har valgt. Fjern et navn som ikke hører hjemme i spillet.'],
+  lag:['Fiskarlag', 'Lagene spillerne har stiftet, og hvor mange som er med. Gi et lag et nytt navn når navnet ikke hører hjemme i spillet.'],
   logoer:['Logoer', 'Logoene spillerne har lastet opp til båtene sine.'],
   avis:['Kystposten', 'Sakene i avisa i spillet. Fjern en sak som ikke skal stå.'],
   sponsorer:['Sponsorer', 'Sponsorene, plasseringene deres og rapporten over visningene (etter IAB-standarden).'],
@@ -660,7 +662,7 @@ VIEW.tilbake = () => {
 // what the feedback agent noted (tools/feedback/RUTINE.md): its weight and note, and the status and reply it suggests; «Bruk forslaget»
 // only fills them in, Jonas saves
 // the links to the pull requests the agent opened, clickable (the text is escaped first; only github.com links)
-const links = t => t.replace(/https:\/\/github\.com\/[\w.\/#-]+/g, u => '<a href="' + u + '" target="_blank" rel="noopener">' + u.replace('https://github.com/average01101010/FishyBusiness-/pull/', 'PR #') + '</a>');
+const links = t => t.replace(/https:\/\/github\.com\/[\w.\/#-]+/g, u => '<a href="' + u + '" target="_blank" rel="noopener">' + u.replace(/^https:\/\/github\.com\/[^/]+\/FishyBusiness-\/pull\//, 'PR #') + '</a>');
 function fbAi(r){
   const a = r.ai; if (!a) return '';
   return '<div class="fbai"><b>Agenten</b>' + (a.score != null ? ' · vekt ' + nf(a.score, 1) : '') + (a.status ? ' · foreslår «' + esc(FBS[a.status] || a.status) + '»' : '') +
@@ -689,7 +691,7 @@ function fbWire(){
 let AG = null;
 async function agLoad(){ await null; try { AG = DEMO ? agDemo() : await rpc('admin_agent_runs', {lim:30}); } catch (e){ AG = {err:e.message}; } if (TAB === 'agent') render(); }
 const md = t => esc(t).split('\n').map(l => /^#{1,4} /.test(l) ? '<b>' + l.replace(/^#+ /, '') + '</b>' : l).join('\n').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
-const PRS = 'https://github.com/average01101010/FishyBusiness-/pulls';
+const PRS = 'https://github.com/Grubleriet-AS/FishyBusiness-/pulls';
 VIEW.agent = () => {
   if (!AG){ agLoad(); return '<p class="note">Henter …</p>'; }
   if (AG.err) return card('Agent', '<p class="warn">' + esc(AG.err) + '</p>', 'Er migreringen supabase/migrations/20261006120000_feedback_agent.sql kjørt?');
@@ -869,6 +871,66 @@ VIEW.navn = () => {
       (r.removed ? '<span class="warn">Tatt bort' + (r.reason ? ': ' + esc(r.reason) : '') + '</span>' : '<input data-nmre maxlength="300" placeholder="Hvorfor (spilleren ser dette)"> <button data-nmdel="' + esc(r.who) + '">Ta bort</button>') + '</td></tr>').join('') + '</table>')
       : '<p class="note">Ingen brukernavn ennå.</p>');
 };
+// ---------- the fiskarlag (Fiskarlag 2 FL1, supabase/migrations/20261207200000_lag2.sql; docs/planer/fiskarlag-2.md) ----------
+// The lags the players have founded, and the numbers the plan reads: the share of the registered players in a lag, the lags with five
+// or more in the game the last week, and who came back on day 7 and day 30 or later, in a lag and not. A lag whose name does not belong
+// in the game gets a new one here (the game shows it as «Fiskarlaget <name>»).
+let L2 = null;
+async function l2Load(){ await null; try { L2 = DEMO ? {lags:[{id:1, name:'Nordavind', col:3, mode:'open', lang:'no', at:new Date(Date.now() - 864e5).toISOString(), n:12, act:9, formann:'Havfisker88'}],
+    stat:{registered:6175, members:412, lags:38, lags5:11, d7_in:[300, 380], d7_out:[2100, 5200], d30_in:[0, 0], d30_out:[0, 0]}} : await rpc('admin_lag2', {lim:500});
+    // (the agreements week by week, Fiskarlag 2 FL3, 20261207230000_lag2_avtale.sql; a database without them shows the lags alone)
+    try { L2.avt = DEMO ? [{w:48, from:new Date(Date.now() - 2 * 864e5).toISOString(), signed:21, auto:6, size:[9, 8, 4], filled:5, half:3, lags:14, paid:184300, fetched:121900, landed:41200000}] : await rpc('admin_lag2_avtale', {p_weeks:8}); } catch (e){ L2.avt = null; }
+    try { L2.coop = DEMO ? [{y:2026, offers:2, taken:5, active:3, ended:2, kg:18400, kr:412000, fetched:377500}] : await rpc('admin_lag2_coop', {}); } catch (e){ L2.coop = null; }
+    try { L2.uke = DEMO ? [{w:48, from:new Date(Date.now() - 2 * 864e5).toISOString(), done:false, lags:23, steps:[9, 4, 1], act:164, n20:118, paid:0, fetched:0}, {w:47, from:new Date(Date.now() - 9 * 864e5).toISOString(), done:true, lags:19, steps:[7, 3, 0], act:131, n20:92, paid:412600, fetched:377100}] : await rpc('admin_lag2_uke', {p_weeks:8}); } catch (e){ L2.uke = null; }
+    try { L2.liga = DEMO ? [{s:12, from:new Date(Date.now() - 2 * 864e5).toISOString(), done:false, lags:23, divs:2, all4:0, up:0, down:0, paid:0, fetched:0}, {s:11, from:new Date(Date.now() - 30 * 864e5).toISOString(), done:true, lags:19, divs:1, all4:11, up:0, down:0, paid:96400, fetched:71200}] : await rpc('admin_lag2_liga', {p_seasons:6}); } catch (e){ L2.liga = null; }
+    // (the lags' standing with the plants and the fast leverandør, Fiskarlag 2 FL6, 20261208060000_lag2_rep.sql)
+    try { L2.rep = DEMO ? {lvl:[14, 5, 1, 0], lag3:4, fast:3, hoved:2, weeks:[{w:48, kr:184300, add:9200}, {w:47, kr:121000, add:0}]} : await rpc('admin_lag2_rep', {}); } catch (e){ L2.rep = null; }
+    // («Be laget» day by day, counts only, Fiskarlag 2 FL7, 20261208070000_lag2_help.sql)
+    try { L2.help = DEMO ? [{d:new Date().toISOString(), asks:14, askers:11, hour:9, parts:31, is:18, agn:9, bot:4, givers:17, fetched:27}, {d:new Date(Date.now() - 864e5).toISOString(), asks:9, askers:8, hour:5, parts:19, is:11, agn:6, bot:2, givers:12, fetched:19}] : await rpc('admin_lag2_help', {p_days:14}); } catch (e){ L2.help = null; }
+    try { L2.chat = DEMO ? [{id:41, lag:1, name:'Nordavind', user:'Havfisker', body:'En linje to medlemmer har meldt.', reports:2, hidden:true, at:new Date(Date.now() - 36e5).toISOString()}] : await rpc('admin_lag2_chat', {lim:100}); } catch (e){ L2.chat = null; }
+    try { L2.ctall = DEMO ? {lines1:212, lines7:1340, lags1:9, lags:23, reports7:3} : await rpc('admin_lag2_chat_tall', {}); } catch (e){ L2.ctall = null; }
+  } catch (e){ L2 = {err:e.message}; } if (TAB === 'lag') render(); }
+VIEW.lag = () => {
+  if (!L2){ l2Load(); return '<p class="note">Henter …</p>'; }
+  if (L2.err) return card('Fiskarlag', '<p class="warn">' + esc(L2.err) + '</p>', 'Er migreringen supabase/migrations/20261207200000_lag2.sql kjørt?');
+  const s = L2.stat || {}, share = (a) => a && a[1] ? pct(a[0] / a[1]) : '–', of = a => a ? nf(a[0], 0) + ' av ' + nf(a[1], 0) : '';
+  const MODE = {open:'Åpent', ask:'Søknad', closed:'Bare inviterte'};
+  return '<div class="grid">' + kpi('I et fiskarlag', s.registered ? pct(s.members / s.registered) : '–', nf(s.members, 0) + ' av ' + nf(s.registered, 0) + ' registrerte') +
+      kpi('Lag', nf(s.lags, 0), nf(s.lags5, 0) + ' med fem eller flere i spillet siste uke') +
+      kpi('Tilbake dag 7, i lag', share(s.d7_in), of(s.d7_in)) + kpi('Tilbake dag 7, uten lag', share(s.d7_out), of(s.d7_out)) +
+      kpi('Tilbake dag 30, i lag', share(s.d30_in), of(s.d30_in)) + kpi('Tilbake dag 30, uten lag', share(s.d30_out), of(s.d30_out)) + '</div>' +
+    '<div class="card"><button id="l2R">Oppdater</button> <span class="note">«Tilbake dag 7» er spillere som var i spillet sju døgn eller mer etter at de startet, av dem som startet for minst sju døgn siden. Den som er i et lag i dag, telles som «i lag», uansett når hun ble med: tallene viser forskjellen, ikke årsaken.</span></div>' +
+    (Array.isArray(L2.chat) ? card('Lagenes kanaler: meldte linjer', L2.chat.length ? '<table><tr><th>Når</th><th>Laget</th><th>Skrevet av</th><th>Linja</th><th>Meldt av</th><th></th></tr>' + L2.chat.map(r => '<tr><td>' + new Date(r.at).toLocaleString('nb-NO') + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.user || '–') + '</td><td>' + esc(r.body) + '</td><td>' + nf(r.reports, 0) + '</td><td><button class="btn" data-l2hide="' + (+r.id) + '" data-on="' + (r.hidden ? 0 : 1) + '">' + (r.hidden ? 'Vis igjen' : 'Skjul') + '</button></td></tr>').join('') + '</table>' : '<p class="note">Ingen linjer er meldt.</p>',
+      'Ingen leser kanalene. To medlemmer som melder en linje, skjuler den for alle. «Skjul» og «Vis igjen» gjøres her. Den som skrev, dempes under «Pubpraten» (samme liste for puben og kanalene): der står meldingene med rommet «lag:…» og «Lagkanal» som status.' +
+      (L2.ctall ? ' Siste døgn: ' + nf(L2.ctall.lines1, 0) + ' linjer i ' + nf(L2.ctall.lags1, 0) + ' av ' + nf(L2.ctall.lags, 0) + ' lag. Siste sju døgn: ' + nf(L2.ctall.lines7, 0) + ' linjer og ' + nf(L2.ctall.reports7, 0) + ' meldinger' + (L2.ctall.lines7 > 0 ? ' (' + nf(L2.ctall.reports7 / L2.ctall.lines7 * 1000, 1) + ' per 1 000 linjer).' : '.') : '')) : '') +
+    (Array.isArray(L2.help) && L2.help.length ? card('Be laget', '<table><tr><th>Døgn</th><th>Spørsmål</th><th>Svar innen en time</th><th>Gaver</th><th>Is</th><th>Agn</th><th>Bøting</th><th>Spurte</th><th>Ga</th><th>Hentet</th></tr>' +
+      L2.help.map(r => '<tr><td>' + esc(String(r.d).slice(0, 10)) + '</td><td>' + nf(r.asks, 0) + '</td><td>' + (r.asks > 0 ? pct(r.hour / r.asks) : '–') + '</td><td>' + nf(r.parts, 0) + '</td><td>' + nf(r.is, 0) + '</td><td>' + nf(r.agn, 0) + '</td><td>' + nf(r.bot, 0) + '</td><td>' + nf(r.askers, 0) + '</td><td>' + nf(r.givers, 0) + '</td><td>' + nf(r.fetched, 0) + '</td></tr>').join('') + '</table>',
+      'Én gave er 200 kg is, 20 kg agn eller bøting for 600 kr. Takene (tre spørsmål og ti gaver i døgnet, 4 000 kr i verdi til én spiller) holdes på serveren. Bare antall, ingen navn.') : '') +
+    (L2.rep && Array.isArray(L2.rep.lvl) ? card('Omdømmet hos mottakene og «Fast leverandør»', '<div class="grid">' + kpi('Lag på nivå 3 eller høyere et sted', nf(L2.rep.lag3, 0), 'kan tegne «Hovedleverandør» der') + kpi('Mottak med en fast leverandør', nf(L2.rep.fast, 0), 'denne sesongen') + kpi('«Hovedleverandør» tegnet', nf(L2.rep.hoved, 0), 'denne sesongen') + '</div>' +
+      '<table><tr><th>Lag og mottak på nivå 2</th><th>Nivå 3</th><th>Nivå 4</th><th>Nivå 5</th></tr><tr>' + L2.rep.lvl.map(v => '<td>' + nf(v, 0) + '</td>').join('') + '</tr></table>' +
+      '<table><tr><th>Uke</th><th>Tillegg skrevet ned</th><th>Derav fra omdømmets prosentpoeng</th></tr>' + (L2.rep.weeks || []).map(r => '<tr><td>' + (+r.w) + '</td><td>' + nf(r.kr, 0) + ' kr</td><td>' + nf(r.add, 0) + ' kr' + (r.kr > 0 ? ' (' + nf(r.add / r.kr * 100, 0) + ' %)' : '') + '</td></tr>').join('') + '</table>',
+      'Et lag har et nivå fra 1 til 5 hos hvert mottak, etter avtalene det har fylt der (3, 8, 15 og 25). Hvert nivå fra nivå 2 gir ett prosentpoeng mer i tillegg på avtaler tegnet der, høyst +4. Fast leverandør er laget som fylte flest avtaler hos mottaket forrige sesong, i minst tre av fire uker.') : '') +
+    (Array.isArray(L2.liga) && L2.liga.length ? card('Lagligaen, sesong for sesong', '<table><tr><th>Sesongen fra</th><th>Lag i ligaen</th><th>Divisjoner</th><th>Lag per divisjon</th><th>Leverte alle fire ukene</th><th>Opp / ned</th><th>Premier skrevet ned</th><th>Hentet</th></tr>' + L2.liga.map(r => '<tr><td>' + new Date(r.from).toLocaleDateString('nb-NO') + (r.late ? ' <b class="warn">(over, ikke lukket: se databasens logg)</b>' : r.done ? '' : ' (pågår)') + '</td><td>' + nf(r.lags, 0) + '</td><td>' + nf(r.divs, 0) + '</td><td>' + (r.divs > 0 ? nf(r.lags / r.divs, 1) : '–') + '</td><td>' + nf(r.all4, 0) + (r.lags > 0 ? ' (' + nf(r.all4 / r.lags * 100, 0) + ' %)' : '') + '</td><td>' + nf(r.up, 0) + ' / ' + nf(r.down, 0) + '</td><td>' + nf(r.paid, 0) + ' kr</td><td>' + nf(r.fetched || 0, 0) + ' kr</td></tr>').join('') + '</table>', 'En sesong er fire uker. Ligapoengene en uke er de ti beste medlemmenes poeng (høyst 1 000) pluss 100, 200 eller 300 per fylt avtale. Sesongen lukkes av en jobb hver time (dsb-lag2-liga): tre opp og tre ned i hver divisjon, og premien (2, 1 og 0,5 time av båtens kurve) skrives ned til medlemmene i de beste lagene.') : '') +
+    (Array.isArray(L2.uke) && L2.uke.length ? card('Lagets uke, uke for uke', '<table><tr><th>Uka fra</th><th>Lag med poeng</th><th>Trinn 1 / 2 / 3</th><th>Medlemmer som leverte</th><th>Med 20 poeng</th><th>Andel med 20 poeng</th><th>Premier skrevet ned</th><th>Hentet</th></tr>' + L2.uke.map(r => '<tr><td>' + new Date(r.from).toLocaleDateString('nb-NO') + (r.done ? '' : ' (pågår)') + '</td><td>' + nf(r.lags, 0) + '</td><td>' + (r.steps || []).join(' / ') + '</td><td>' + nf(r.act, 0) + '</td><td>' + nf(r.n20, 0) + '</td><td>' + (r.act > 0 ? nf(r.n20 / r.act * 100, 0) + ' %' : '–') + '</td><td>' + nf(r.paid, 0) + ' kr</td><td>' + nf(r.fetched || 0, 0) + ' kr</td></tr>').join('') + '</table>', 'Trinnene er 300, 800 og 1 500 poeng: lagene står på det trinnet de har nådd. Uka som pågår, telles om når noen ser på topplista. Premiene skrives ned når uka er omme (søndag kl. 20).') : '') +
+    (Array.isArray(L2.coop) && L2.coop.length ? card('Kvotesamarbeid mellom medlemmer, per kvoteår', '<table><tr><th>Kvoteår</th><th>Tilbud ikke tatt</th><th>Inngått</th><th>Pågår</th><th>Avsluttet</th><th>Torsk på andres kvote</th><th>Til eierne</th><th>Hentet</th></tr>' + L2.coop.map(r => '<tr><td>' + r.y + '</td><td>' + nf(r.offers, 0) + '</td><td>' + nf(r.taken, 0) + '</td><td>' + nf(r.active, 0) + '</td><td>' + nf(r.ended, 0) + '</td><td>' + nf(r.kg, 0) + ' kg</td><td>' + nf(r.kr, 0) + ' kr</td><td>' + nf(r.fetched || 0, 0) + ' kr</td></tr>').join('') + '</table>', 'To medlemmer i lukket gruppe under 11 m (§ 31). Eieren får halve verdien av torsken som landes på kvoten hennes, og det samme trekkes fra det landingene forklarer hos den som fisker.') : '') +
+    (Array.isArray(L2.avt) && L2.avt.length ? card('Avtalene med mottakene, uke for uke', '<table><tr><th>Uka fra</th><th>Lag med avtale</th><th>Tegnet</th><th>Liten / middels / stor</th><th>Av seg selv</th><th>Fylt</th><th>Halvt</th><th>Tillegg skrevet ned</th><th>Hentet</th><th>Levert i alt</th><th>Tillegg av levert</th></tr>' + L2.avt.map(r => '<tr><td>' + new Date(r.from).toLocaleDateString('nb-NO') + '</td><td>' + nf(r.lags, 0) + '</td><td>' + nf(r.signed, 0) + '</td><td>' + (r.size || []).join(' / ') + '</td><td>' + nf(r.auto, 0) + '</td><td>' + nf(r.filled, 0) + '</td><td>' + nf(r.half, 0) + '</td><td>' + nf(r.paid, 0) + ' kr</td><td>' + nf(r.fetched || 0, 0) + ' kr</td><td>' + nf(r.landed, 0) + ' kr</td><td>' + (r.landed > 0 ? nf(r.paid / r.landed * 100, 2) + ' %' : '–') + '</td></tr>').join('') + '</table>', 'Tillegget skrives ned når uka er omme, og hentes av hvert medlem etterpå, så siste uke fylles ut etter hvert. «Tillegg av levert» er tillegget mot alt som er levert av alle spillere den uka.') : '') +
+    ((L2.lags || []).length ? card('Lagene', '<table><tr><th>Navn</th><th>Formann</th><th>Medlemmer</th><th>I spillet siste uke</th><th>Inn</th><th>Stiftet</th><th></th></tr>' + L2.lags.map(r => '<tr class="l2row"><td>Fiskarlaget ' + esc(r.name) + '</td><td class="note">' + esc(r.formann || '') + '</td><td>' + nf(r.n, 0) + '</td><td>' + nf(r.act, 0) + '</td><td class="note">' + (MODE[r.mode] || esc(r.mode)) + (r.lang === 'en' ? ' · English' : '') + '</td><td class="note">' + new Date(r.at).toLocaleDateString('nb-NO') + '</td><td>' +
+        '<input data-l2nm maxlength="24" placeholder="Nytt navn"> <button data-l2id="' + (+r.id) + '">Gi nytt navn</button></td></tr>').join('') + '</table>')
+      : '<p class="note">Ingen fiskarlag ennå.</p>');
+};
+function l2Wire(){
+  if ($('#l2R')) $('#l2R').onclick = () => { L2 = null; render(); };
+  document.querySelectorAll('[data-l2hide]').forEach(b => b.onclick = async () => { b.disabled = true;
+    try { if (!DEMO) await rpc('admin_lag2_chat_hide', {p_line:+b.dataset.l2hide, p_hide:b.dataset.on === '1'}); else L2.chat.find(x => x.id === +b.dataset.l2hide).hidden = b.dataset.on === '1'; if (!DEMO) L2 = null; render(); }
+    catch (e){ b.disabled = false; alert(e.message); } });
+  document.querySelectorAll('[data-l2id]').forEach(b => b.onclick = async () => {
+    const row = b.closest('.l2row'), nm = row.querySelector('[data-l2nm]').value.trim();
+    if (!nm){ row.querySelector('[data-l2nm]').focus(); return; }
+    b.disabled = true; try { const r = DEMO ? 'ok' : await rpc('admin_lag2_name', {p_lag:+b.dataset.l2id, p_name:nm});
+      if (r !== 'ok'){ b.disabled = false; alert(r === 'taken' ? 'Navnet er tatt.' : r === 'bad' ? 'Navnet må ha 3 til 24 tegn: bokstaver, tall, mellomrom og bindestrek.' : 'Fant ikke laget.'); return; }
+      if (DEMO) L2.lags.find(x => x.id === +b.dataset.l2id).name = nm; else L2 = null; render(); }
+    catch (e){ b.disabled = false; alert(e.message); } });
+}
 // ---------- the pub's chat (supabase/migrations/20261203100000_pub_chat.sql; Jonas 03.12.2026 «Fritekst nå»): the reports, one row per
 // line with the reasons counted; «Skjul» or «Vis» the line, silence its writer for 7 or 30 days (or lift it), and the word list. Two
 // reports from two accounts have already hidden a line by themselves. Everything from the players goes through esc().
@@ -886,8 +948,8 @@ VIEW.pubprat = () => {
     '<div class="card"><button id="cpR">Oppdater</button> <span class="note">To rapporter fra to kontoer skjuler en melding med en gang. Meldingene slettes etter 30 dager, rapportene etter 180.</span></div>' +
     (R.length ? card('Rapportene', '<table><tr><th>Melding</th><th>Skrevet av</th><th>Rapporter</th><th>Status</th><th></th></tr>' + R.map(r => '<tr class="cprow"><td>' + esc(r.body) + '<br><span class="note">' + esc(r.room) + ' · ' + new Date(r.at).toLocaleString('nb-NO') + '</span></td>' +
       '<td>' + esc(r.user || '–') + '<br><span class="note">' + esc(r.who) + '</span></td><td>' + nf(+r.n || 0, 0) + '<br><span class="note">' + (r.why || []).map((n, i) => n ? CP_WHY[i] + ' ' + n : '').filter(Boolean).join(', ') + (r.by && r.by.length ? '<br>av ' + r.by.map(esc).join(', ') : '') + '</span></td>' +
-      '<td>' + (r.hidden ? '<span class="warn">Skjult</span>' : 'Synlig') + (r.muted ? '<br><span class="warn">Dempet til ' + new Date(r.muted).toLocaleDateString('nb-NO') + '</span>' : '') + (r.seen ? '' : '<br><b>Ikke sett</b>') + '</td>' +
-      '<td><button data-cphide="' + r.line + '" data-v="' + (r.hidden ? 0 : 1) + '">' + (r.hidden ? 'Vis' : 'Skjul') + '</button> <input data-cpre maxlength="300" placeholder="Hvorfor (for deg)"> ' +
+      '<td>' + (r.line < 0 ? 'Lagkanal (se «Fiskarlag»)' : r.hidden ? '<span class="warn">Skjult</span>' : 'Synlig') + (r.muted ? '<br><span class="warn">Dempet til ' + new Date(r.muted).toLocaleDateString('nb-NO') + '</span>' : '') + (r.seen ? '' : '<br><b>Ikke sett</b>') + '</td>' +
+      '<td>' + (r.line < 0 ? '' : '<button data-cphide="' + r.line + '" data-v="' + (r.hidden ? 0 : 1) + '">' + (r.hidden ? 'Vis' : 'Skjul') + '</button> ') + '<input data-cpre maxlength="300" placeholder="Hvorfor (for deg)"> ' +
       '<button data-cpmute="' + esc(r.who) + '" data-d="7">Demp 7 d</button> <button data-cpmute="' + esc(r.who) + '" data-d="30">Demp 30 d</button>' + (r.muted ? ' <button data-cpmute="' + esc(r.who) + '" data-d="0">Opphev</button>' : '') + '</td></tr>').join('') + '</table>')
       : card('Rapportene', '<p class="note">Ingen rapporter ennå.</p>')) +
     card('Ordlista', '<p class="note">Ordene sjekkes etter at teksten er gjort om til små bokstaver, tall som bokstaver (0→o, 1→i, 3→e …) og doble bokstaver som én. «Også starten på et ord» stopper også lengre ord som begynner slik.</p>' +
