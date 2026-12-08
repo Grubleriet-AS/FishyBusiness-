@@ -1,6 +1,6 @@
 # VHF-tale: push-to-talk mellom spillerne
 
-Status: **valgene er tatt (08.12.2026), stegene 207–210 står i køen.** Ingenting er bygd.
+Status: **valgene er tatt (08.12.2026), stegene 207–210 står i køen.** V1 (207) og V2 (208) er bygd; V3 og V4 står igjen.
 
 ## Hva Jonas ba om
 
@@ -58,7 +58,7 @@ Bestemt i planen uten å spørre (kan snus): kanalene 16, 06, 72, 77 og én per 
 
 ## Kostnad og drift
 
-- **Server:** egen prosess på CPX32-en vi har; ingen ny maskin i starten. Med push-to-talk går det ut rundt 16 kbit/s per lytter mens noen snakker: 1 000 samtidige med tale 10 % av tiden er rundt 0,5 TB i måneden, 5 000 med 30 % rundt 8 TB. Hetzner har trafikk inkludert (antatt 20 TB i EU-lokasjonene, ikke sjekket).
+- **Server:** egen prosess på maskinen vi har; ingen ny maskin i starten. Målt lokalt i V2: 2 000 lyttere og 50 sendinger samtidig tar 37 % av én kjerne og 30,5 Mbit/s ut (se «Bygd i V2»). Med push-to-talk går det ut rundt 16 kbit/s per lytter mens noen snakker: 1 000 samtidige med tale 10 % av tiden er rundt 0,5 TB i måneden, 5 000 med 30 % rundt 8 TB. Hetzner har trafikk inkludert (antatt 20 TB i EU-lokasjonene, ikke sjekket).
 - **Database:** bare billetten og rapportene; lyd lagres bare ved rapport (V2 A).
 - **Den egentlige kostnaden** er admin-tid på rapportene og juss (V0).
 
@@ -110,7 +110,20 @@ Med `#vhf` i adressen (`https://test.detstorebla.no/#vhf`) står et lite panel n
 
 Jonas 08.12.2026, mens steget ble bygd: «Bare husk at vi ikke må plage brukerne med masse spørsmål og sånt. Det vi bygger må være intuitivt og rett og slett bare fungerer som det skal og er tiltenkt.» For V3 og V4 betyr det: ingen oppsett og ingen veiviser; talen virker straks spilleren har VHF og trykker; mikrofontillatelsen bare på første trykk; fødselsåret spørres bare når det ikke alt er kjent, én gang; demp og rapport med ett eller to trykk der navnet står.
 
+## Bygd i V2 (steg 208, 08.12.2026)
+
+- **Billetten:** `vhf_ticket()` i `supabase/migrations/20261208090000_vhf_ticket.sql` (egen hemmelighet `vhf_secret`; `rt_ticket` urørt). Svaret er `{t, send, why, until, lag}`: billetten «V1.id.send.lag.utløp.nonce.hmac», om spilleren får sende, og grunnen når hun ikke får (`guest`, `banned`, `muted` med `until`, `age`, `name`). **Valgt av økta (kan snus):** et spillernavn kreves for å sende, som i puben og lagkanalen, så de andre ser hvem som snakker.
+- **Reléet:** `tools/server/vhf/server.mjs` (`dsb-vhf`, 127.0.0.1:8788, `/vhf` i Caddy). Protokollen står i hodet på fila. Opp: `V` (VHFA-rammen uendret), `P` (posisjonen én gang i sekundet, 10 byte), `C` (kanalen: 0 av, 16, 6, 72, 77, 255 lagets), `T` (ny billett). Ned: lyden binært (id 5 byte, avstand 1 byte, rammen), alt annet som korte JSON-tekster (`hi`, `ch`, `busy`, `nopos`, `nosend`, `cut`, `adpcm`, `renew`).
+- **Én om gangen** innenfor 30 nm (lagkanalen hele laget), «opptatt» til den neste; en lytter mellom to lovlige sendere hører den første til den er ferdig. 30 s per sending; 1,5 s uten rammer avslutter.
+- **Opus/ADPCM:** `o=1` på tilkoblingen. Reléet ber en Opus-sender om ADPCM i tillegg mens en lytter i rekkevidde ikke kan Opus, og sier fra når det ikke trengs lenger. **V3 må bygge** at `VHFA` da koder begge (samme sendingsnummer, en ramme av hver per 60 ms); en sender som bare sender ADPCM, høres av alle.
+- **Avstanden** som VHFA får: 0–0,4 opp til 20 nm, 0,4–1 fra 20 til 30 nm; lagkanalen 0–0,4 uansett hvor langt. **V3 må bygge:** posisjonen (`P`) fra båten spilleren følger, én gang i sekundet, og bare fra siden som har spillet.
+- **Testutgaven** snakker gjennom samme tjeneste med sin egen hemmelighet og egne kanaler; reléet lastes opp bare fra `main`. V3 kan prøves på testadressen når 208 er sluppet og `setup.sh` kjørt (`docs/spill-dette/208.md`).
+- **Ny billett hvert femte minutt** på den åpne forbindelsen, lukket etter sju uten. V3 må svare på `renew` med `vhf_ticket()` og sende `T`.
+- **Mikrofonen var sperret av serveren:** Caddyfile sendte `Permissions-Policy: microphone=()`. Nå `microphone=(self)`; virker når `setup.sh` er kjørt på nytt.
+- **Lasten** (`tests/lasttest_vhf.mjs`, lokalt): 2 000 lyttere, 50 sendinger samtidig uten pause, 10 % uten Opus: 37 % av én kjerne (p95 43 %), 131 MB, 30,5 Mbit/s ut, p99 18 ms, ingenting tapt. Det er det verste tilfellet (alle 50 snakker hele tiden); med tale 10 % av tiden blir det rundt 1 TB ut i måneden for 2 000 samtidige.
+
 ## Status
 
 - 08.12.2026: planen skrevet (grenen `ccr-c3c0033e-jmrt9n`). Jonas: «Vi kjører på med fullverdig PTT voice chat over VHF», og valgene samme dag (over). Fasene står i køen som steg 207 (V1), 208 (V2), 209 (V3) og 210 (V4); V0 er Jonas'. Startmeldingen for 207: `docs/planer/start/207.md`.
 - 08.12.2026: V1 (steg 207) bygd og testet (`vhfaudio`, 18 sjekker), se «Bygd i V1». Startmeldingen for 208: `docs/planer/start/208.md`.
+- 08.12.2026: V2 (steg 208) bygd og testet (`vhftest` 11, `sqltest` «VHF-billetten» 2, `rt-roll-test.sh`, lasttesten), se «Bygd i V2»; PR til Jonas (`hoy`). Det bare Jonas gjør: `docs/spill-dette/208.md`. Startmeldingen for 209: `docs/planer/start/209.md`.
