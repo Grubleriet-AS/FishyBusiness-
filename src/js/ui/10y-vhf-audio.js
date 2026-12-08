@@ -22,16 +22,18 @@
 // 1 at the edge of the range), the voice fading and breaking up near the edge, and the squelch's tail when the over ends.
 const VHFA = (() => {
   const SR = 8000, FR = 480, FR_MS = 60, OPUS_BPS = 12000, MIC_KEEP_MS = 20000, LEAD = 0.12, MAXOVER_MS = 30000;
-  const ST = {ac:null, own:false, mic:null, src:null, proc:null, sink:null, chain:null, enc:null, encKind:0, caps:null, tx:false, over:0, seq:0,
-    acc:new Float32Array(FR), accN:0, rsPos:0, rsLast:0, ts:0, micT:0, rx:{}, loop:false, loopDist:0, sendTo:null, pressAt:0, firstAt:0};
-  const STATS = {overFrames:0, overBytes:0, frames:0, bytes:0, maxFrame:0, opus:0, adpcm:0, procMs:0, procN:0, pressToFrame:null, pressToPlay:null, played:0, late:0};
-  const T = {pcm:[], rate:SR};   // what the tests read: the last over decoded, at its rate
+  // cur: the over being sent (its number, its frames' count, its codec and encoder); null when the button is not held
+  const ST = {ac:null, mic:null, micP:null, src:null, proc:null, sink:null, chain:null, caps:null, cur:null, want:false, tok:0, over:0,
+    acc:new Float32Array(FR), accN:0, rsPos:0, rsLast:0, micT:0, rx:{}, loop:false, loopDist:0, sendTo:null, pressAt:0};
+  const STATS = {overFrames:0, overBytes:0, frames:0, bytes:0, maxFrame:0, opus:0, adpcm:0, procMs:0, procN:0, pressToFrame:null, pressToPlay:null, played:0, late:0, codec:0};
+  const T = {pcm:[], rate:SR, keep:false};   // for the tests (keep on): the last over decoded, at its rate
 
-  // the audio context: the game's own (SND), so a phone plays from one, or one of our own when the game's sound has not started
+  // the audio context: the game's own (SND), so a phone plays from one, or one of our own when the game's sound has not started.
+  // One that was closed takes what was built in it along (the chain, the microphone's nodes, the receivers)
   function ctx(){
-    if (ST.ac && ST.ac.state !== 'closed') return ST.ac;
-    const a = typeof SND !== 'undefined' && SND.ac; ST.own = !a;
-    ST.ac = a || new (window.AudioContext || window.webkitAudioContext)();
+    if (ST.ac && ST.ac.state !== 'closed'){ if (ST.ac.state !== 'running') ST.ac.resume().catch(() => {}); return ST.ac; }
+    if (ST.ac){ ST.chain = null; micClose(); for (const k in ST.rx) drop(k); }
+    ST.ac = (typeof SND !== 'undefined' && SND.ac) || new (window.AudioContext || window.webkitAudioContext)();
     if (ST.ac.state !== 'running') ST.ac.resume().catch(() => {});
     return ST.ac;
   }
@@ -44,7 +46,7 @@ const VHFA = (() => {
     try { c.opusDec = typeof AudioDecoder !== 'undefined' && (await AudioDecoder.isConfigSupported({codec:'opus', sampleRate:SR, numberOfChannels:1})).supported; } catch (e){}
     return (ST.caps = c);
   }
-  const opusCfg = () => ({codec:'opus', sampleRate:SR, numberOfChannels:1, bitrate:OPUS_BPS, opus:{frameDuration:FR_MS * 1000, application:'voip', complexity:5}});
+  const opusCfg = () => ({codec:'opus', sampleRate:SR, numberOfChannels:1, bitrate:OPUS_BPS, bitrateMode:'constant', opus:{frameDuration:FR_MS * 1000, application:'voip', complexity:5}});
 
   // ---- IMA ADPCM (plain JS; the fallback every browser can play) ----
   const IDX = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
@@ -52,8 +54,8 @@ const VHFA = (() => {
     190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499,
     2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385,
     24623, 27086, 29794, 32767];
-  const ADP = {p:0, i:0};   // the encoder's state, carried from frame to frame (each frame also starts with it, so a lost frame is no harm)
-  function adpcmEnc(f32){
+  // the encoder's state (p, i) is carried from frame to frame in its over; each frame also starts with it, so a lost frame is no harm
+  function adpcmEnc(f32, ADP){
     const out = new Uint8Array(3 + FR / 2), dv = new DataView(out.buffer); dv.setInt16(0, ADP.p, true); out[2] = ADP.i;
     let p = ADP.p, i = ADP.i;
     for (let n = 0; n < FR; n++){
@@ -77,9 +79,9 @@ const VHFA = (() => {
   }
 
   // ---- the frames ----
-  function frame(codec, flags, payload){
-    const b = new Uint8Array(6 + (payload ? payload.length : 0)); b[0] = 0x56; b[1] = codec; b[2] = ST.seq & 255; b[3] = (ST.seq >> 8) & 255; b[4] = flags; b[5] = ST.over & 255;
-    if (payload) b.set(payload, 6); ST.seq++; return b;
+  function frame(ov, codec, flags, payload){
+    const b = new Uint8Array(6 + (payload ? payload.length : 0)); b[0] = 0x56; b[1] = codec; b[2] = ov.seq & 255; b[3] = (ov.seq >> 8) & 255; b[4] = flags; b[5] = ov.n;
+    if (payload) b.set(payload, 6); ov.seq++; return b;
   }
   function emit(b){
     STATS.frames++; STATS.bytes += b.length; STATS.overFrames++; STATS.overBytes += b.length; STATS.maxFrame = Math.max(STATS.maxFrame, b.length);
@@ -89,40 +91,43 @@ const VHFA = (() => {
     if (ST.loop) recv(b, 'self', ST.loopDist);   // the test panel's echo: what is sent is heard back
   }
 
-  // ---- the encoder: Opus where the browser has it, else ADPCM ----
-  async function encOpen(pref){
-    const c = await caps(); const opus = pref !== 2 && c.opusEnc && c.opusDec;
-    if (ST.enc && ST.encKind === (opus ? 1 : 2)) return;
-    encClose(); ST.encKind = opus ? 1 : 2;
-    if (!opus) return;
-    let first = true;
-    ST.enc = new AudioEncoder({output:ch => { const p = new Uint8Array(ch.byteLength); ch.copyTo(p); emit(frame(1, first ? 1 : 0, p)); first = false; },
-      error:e => { console.warn('vhf opus', e); ST.encKind = 2; ST.enc = null; }});
-    ST.enc.configure(opusCfg()); ST.enc.__first = () => { first = true; };
+  // ---- the encoder: Opus where the browser has it both ways, else ADPCM; one per over, so an over still being flushed when the
+  // button is pressed again keeps its own number and its own end ----
+  function overOpen(pref){
+    const ov = {n:ST.over = (ST.over + 1) & 255, seq:0, ts:0, kind:2, enc:null, adp:{p:0, i:0}, first:true};
+    if (pref !== 2 && ST.caps.opusEnc && ST.caps.opusDec) try {
+      ov.enc = new AudioEncoder({output:ch => { const p = new Uint8Array(ch.byteLength); ch.copyTo(p); emit(frame(ov, 1, ov.first ? 1 : 0, p)); ov.first = false; },
+        error:e => { console.warn('vhf opus', e); ov.kind = 2; ov.enc = null; }});   // the rest of the over goes as ADPCM
+      ov.enc.configure(opusCfg()); ov.kind = 1;
+    } catch (e){ console.warn('vhf opus', e); ov.enc = null; ov.kind = 2; }
+    STATS.codec = ov.kind; return ov;
   }
-  function encClose(){ if (ST.enc){ try { ST.enc.close(); } catch (e){} ST.enc = null; } }
-  function encFrame(f32){
-    if (ST.encKind === 1 && ST.enc){
-      const ad = new AudioData({format:'f32', sampleRate:SR, numberOfFrames:FR, numberOfChannels:1, timestamp:ST.ts, data:f32}); ST.ts += FR_MS * 1000;
-      ST.enc.encode(ad); ad.close();
-    } else emit(frame(2, ST.seq === 0 ? 1 : 0, adpcmEnc(f32)));
+  function encFrame(ov, f32){
+    if (ov.kind === 1 && ov.enc && ov.enc.state === 'configured'){
+      const ad = new AudioData({format:'f32', sampleRate:SR, numberOfFrames:FR, numberOfChannels:1, timestamp:ov.ts, data:f32}); ov.ts += FR_MS * 1000;
+      try { ov.enc.encode(ad); } catch (e){ ov.kind = 2; } ad.close(); if (ov.kind === 1) return;
+    }
+    emit(frame(ov, 2, ov.first ? 1 : 0, adpcmEnc(f32, ov.adp))); ov.first = false;
   }
 
   // ---- the microphone: band-limited to the VHF's band, down to 8 kHz, cut in frames of 60 ms while the button is held ----
-  async function micOpen(){
-    if (ST.mic){ ST.micT = performance.now(); return true; }
-    const ac = ctx();
-    const st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}});
-    ST.mic = st; ST.micT = performance.now(); ST.src = ac.createMediaStreamSource(st);
-    const hp = ac.createBiquadFilter(), lp1 = ac.createBiquadFilter(), lp2 = ac.createBiquadFilter();
-    hp.type = 'highpass'; hp.frequency.value = 300; lp1.type = lp2.type = 'lowpass'; lp1.frequency.value = lp2.frequency.value = 3200; lp1.Q.value = lp2.Q.value = 0.6;
-    // (a ScriptProcessor, not an AudioWorklet: a worklet's module would need a script the page's policy does not let in; this runs
-    // everywhere, and only while the microphone is open)
-    ST.proc = ac.createScriptProcessor(1024, 1, 1); ST.sink = ac.createGain(); ST.sink.gain.value = 0;
-    ST.src.connect(hp); hp.connect(lp1); lp1.connect(lp2); lp2.connect(ST.proc); ST.proc.connect(ST.sink); ST.sink.connect(ac.destination);
-    ST.proc.onaudioprocess = ev => { if (!ST.tx) return; const t0 = performance.now(); take(ev.inputBuffer.getChannelData(0), ac.sampleRate); STATS.procMs += performance.now() - t0; STATS.procN++;
-      if (performance.now() - ST.pressAt > MAXOVER_MS) ptt(false); };   // an over is at most 30 s, as a VHF's
-    return true;
+  // (asked once even when the button is pressed again while the browser asks: the second press waits for the same answer)
+  function micOpen(){
+    if (ST.mic){ ST.micT = performance.now(); return Promise.resolve(true); }
+    return ST.micP || (ST.micP = (async () => {
+      try {
+        const st = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1}});
+        const ac = ctx(); ST.mic = st; ST.micT = performance.now(); ST.src = ac.createMediaStreamSource(st);
+        const hp = ac.createBiquadFilter(), lp1 = ac.createBiquadFilter(), lp2 = ac.createBiquadFilter();
+        hp.type = 'highpass'; hp.frequency.value = 300; lp1.type = lp2.type = 'lowpass'; lp1.frequency.value = lp2.frequency.value = 3200; lp1.Q.value = lp2.Q.value = 0.6;
+        // (a ScriptProcessor, not an AudioWorklet: a worklet's module would need a script the page's policy does not let in; this runs
+        // everywhere, and only while the microphone is open)
+        ST.proc = ac.createScriptProcessor(1024, 1, 1); ST.sink = ac.createGain(); ST.sink.gain.value = 0;
+        ST.src.connect(hp); hp.connect(lp1); lp1.connect(lp2); lp2.connect(ST.proc); ST.proc.connect(ST.sink); ST.sink.connect(ac.destination);
+        ST.proc.onaudioprocess = ev => { if (!ST.cur) return; const t0 = performance.now(); take(ev.inputBuffer.getChannelData(0), ac.sampleRate); STATS.procMs += performance.now() - t0; STATS.procN++; };
+        return true;
+      } finally { ST.micP = null; }
+    })());
   }
   function micClose(){
     if (!ST.mic) return;
@@ -136,33 +141,40 @@ const VHFA = (() => {
       const i = Math.floor(pos), f = pos - i, a = i === 0 ? last : x[i - 1], b = x[i];
       // (pos counts from one sample before this block: index 0 is the last sample of the block before)
       ST.acc[ST.accN++] = a + (b - a) * f;
-      if (ST.accN === FR){ encFrame(ST.acc.slice()); ST.accN = 0; }
+      if (ST.accN === FR){ encFrame(ST.cur, ST.acc.slice()); ST.accN = 0; }
       pos += step;
     }
     ST.rsPos = pos - x.length; ST.rsLast = x[x.length - 1];
   }
 
-  // the button: pressed, the over starts (the microphone is asked for the first time); released, the rest is sent and the over ends
+  // the button: pressed, the over starts (the microphone is asked for the first time); released, the rest is sent and the over ends.
+  // Gives true when an over started (pressed) or ended (released); false when the microphone was refused or the button was let go first
   let releaseT = null;
   async function ptt(on, pref){
     ST.want = !!on;
     if (on){
-      if (ST.tx) return true;
-      ST.pressAt = performance.now(); STATS.overFrames = STATS.overBytes = 0; STATS.pressToFrame = null; STATS.pressToPlay = null;
+      if (ST.cur) return true;
+      const tok = ++ST.tok; ST.pressAt = performance.now(); STATS.overFrames = STATS.overBytes = 0; STATS.pressToFrame = null; STATS.pressToPlay = null;
+      ctx();   // (and resumed, when the phone stopped it)
       try { await micOpen(); } catch (e){ console.warn('vhf mic', e); return false; }
-      await encOpen(pref);
-      if (!ST.want) return false;   // let go while the microphone was being asked for: no over
-      ST.over = (ST.over + 1) & 255; ST.seq = 0; ST.ts = 0; ST.accN = 0; ADP.p = 0; ADP.i = 0; if (ST.enc && ST.enc.__first) ST.enc.__first();
-      ST.tx = true; clearTimeout(releaseT); return true;
+      await caps();
+      if (!ST.want || tok !== ST.tok || ST.cur) return false;   // let go (or pressed again) while the microphone was asked for: no over from this press
+      const ov = ST.cur = overOpen(pref); ST.accN = 0; clearTimeout(releaseT);
+      ov.maxT = setTimeout(() => { if (ST.cur === ov) ptt(false); }, MAXOVER_MS);   // an over is at most 30 s, as a VHF's
+      return true;
     }
-    if (!ST.tx) return false;
-    ST.tx = false;
-    if (ST.accN > 0){ ST.acc.fill(0, ST.accN); encFrame(ST.acc.slice()); ST.accN = 0; }   // the last part frame, filled with silence
-    if (ST.encKind === 1 && ST.enc) try { await ST.enc.flush(); } catch (e){}
-    emit(frame(ST.encKind || 2, 2, null));   // the end of the over: the listeners' squelch closes
-    ST.micT = performance.now(); clearTimeout(releaseT); releaseT = setTimeout(() => { if (!ST.tx && performance.now() - ST.micT >= MIC_KEEP_MS - 50) micClose(); }, MIC_KEEP_MS);
+    const ov = ST.cur; if (!ov) return false;
+    ST.cur = null; clearTimeout(ov.maxT);
+    if (ST.accN > 0){ ST.acc.fill(0, ST.accN); encFrame(ov, ST.acc.slice()); ST.accN = 0; }   // the last part frame, filled with silence
+    if (ov.enc){ try { await ov.enc.flush(); } catch (e){} try { ov.enc.close(); } catch (e){} }
+    emit(frame(ov, ov.kind, 2, null));   // the end of the over: the listeners' squelch closes
+    ST.micT = performance.now(); clearTimeout(releaseT); releaseT = setTimeout(() => { if (!ST.cur && performance.now() - ST.micT >= MIC_KEEP_MS - 50) micClose(); }, MIC_KEEP_MS);
     return true;
   }
+  // a page that is hidden or left sends nothing and lets the microphone go (the release may never come)
+  const away = () => { if (ST.cur) ptt(false); micClose(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
+  addEventListener('pagehide', away);
 
   // ---- what is heard: the VHF's sound, built once in a context (also an OfflineAudioContext, for the tests) ----
   function chainIn(c){
@@ -193,32 +205,45 @@ const VHFA = (() => {
     return o;
   }
 
-  // a frame that came in: from whom (the relay's id), and the distance 0-1. Played in order, LEAD seconds behind, per sender
+  // a frame that came in: from whom (the relay's id), and the distance 0-1. Played in order, LEAD seconds behind, per sender. A frame
+  // of an older over, or one older than the last played, is dropped; an over whose sender went quiet long ago may start at any number
+  function drop(key){ const r = ST.rx[key]; if (!r) return; r.gone = true; clearTimeout(r.idle); if (r.dec) try { r.dec.close(); } catch (e){} delete ST.rx[key]; }
   function recv(b, from, dist){
     if (!(b instanceof Uint8Array) || b.length < 6 || b[0] !== 0x56) return;
-    const codec = b[1], flags = b[4], over = b[5], key = String(from);
+    const codec = b[1], flags = b[4], over = b[5], seq = b[2] | (b[3] << 8), key = String(from);
     let r = ST.rx[key];
-    if (!r || r.over !== over){ if (r && r.dec) try { r.dec.close(); } catch (e){} r = ST.rx[key] = {over, nextT:0, dec:null, dist, pcm:[], ts:0}; T.pcm = r.pcm; }
-    r.dist = dist;
+    if (r && r.over !== over){
+      const ahead = (over - r.over) & 255;
+      if ((ahead === 0 || ahead > 127) && !(r.done && performance.now() - r.at > 5000)) return;   // a late frame of an over before
+      drop(key); r = null;
+    }
+    if (!r){ r = ST.rx[key] = {over, seq:0, nextT:0, dec:null, bad:false, dist, pcm:[], ts:0, at:performance.now(), done:false}; if (T.keep) T.pcm = r.pcm; }
+    if (seq < r.seq) return;   // (over a WebSocket they come in order; this is for what does not)
+    r.seq = seq + 1; r.dist = dist; r.at = performance.now();
     // near the edge of the range the over breaks up: a frame now and then is lost
     if (dist > 0.85 && Math.random() < (dist - 0.85) * 3 && !(flags & 2)) return;
-    if (flags & 2){ const end = () => { clearTimeout(r.idle); const ac = ctx(); squelch(chain(), Math.max(ac.currentTime, r.nextT)); r.done = true; };
-      if (r.dec){ const dc = r.dec; dc.flush().catch(() => {}).then(() => { end(); try { dc.close(); } catch (e){} }); } else end(); return; }
+    if (flags & 2){ const end = () => { clearTimeout(r.idle); if (r.done) return; r.done = true; const ac = ctx(); squelch(chain(), Math.max(ac.currentTime, r.nextT)); };
+      if (r.dec && !r.bad){ const dc = r.dec; dc.flush().catch(() => {}).then(() => { end(); try { dc.close(); } catch (e){} }); } else end(); return; }
     const p = b.subarray(6);
     if (codec === 2) play(r, adpcmDec(p), SR);
-    else if (codec === 1){
-      if (!r.dec){ if (typeof AudioDecoder === 'undefined') return;
-        r.dec = new AudioDecoder({output:ad => { const f = new Float32Array(ad.numberOfFrames); ad.copyTo(f, {planeIndex:0, format:'f32-planar'}); const sr = ad.sampleRate; ad.close(); play(r, f, sr); }, error:e => console.warn('vhf opus dec', e)});
-        r.dec.configure({codec:'opus', sampleRate:SR, numberOfChannels:1}); }
-      r.dec.decode(new EncodedAudioChunk({type:'key', timestamp:r.ts, data:p})); r.ts += FR_MS * 1000;
+    else if (codec === 1 && !r.bad){
+      // (a browser without Opus cannot play this frame: the relay sends it ADPCM, V2)
+      try {
+        if (!r.dec){ r.dec = new AudioDecoder({output:ad => { const f = new Float32Array(ad.numberOfFrames); ad.copyTo(f, {planeIndex:0, format:'f32-planar'}); const sr = ad.sampleRate; ad.close(); play(r, f, sr); },
+          error:e => { r.bad = true; console.warn('vhf opus dec', e); }});
+          r.dec.configure({codec:'opus', sampleRate:SR, numberOfChannels:1}); }
+        r.dec.decode(new EncodedAudioChunk({type:'key', timestamp:r.ts, data:p})); r.ts += FR_MS * 1000;
+      } catch (e){ r.bad = true; console.warn('vhf opus dec', e); }
     }
   }
   function play(r, f32, rate){
-    const ac = ctx(), ch = chain(), now = ac.currentTime; r.pcm.push(f32); if (T.pcm === r.pcm) T.rate = rate;
+    if (r.gone) return;   // (an over dropped while its decoder still gave sound)
+    const ac = ctx(), ch = chain(), now = ac.currentTime; if (T.keep && T.pcm === r.pcm){ r.pcm.push(f32); T.rate = rate; }
     if (r.nextT < now){ if (r.nextT) STATS.late++; r.nextT = now + LEAD; }
     const u = up(f32, rate, ac.sampleRate), buf = ac.createBuffer(1, u.length, ac.sampleRate); buf.getChannelData(0).set(u);
     const s = ac.createBufferSource(); s.buffer = buf; s.connect(ch.inG); s.start(r.nextT); setDist(ch, r.dist, r.nextT);
-    if (STATS.pressToPlay == null && ST.pressAt && r === ST.rx.self) STATS.pressToPlay = Math.round(performance.now() - ST.pressAt + (r.nextT - now) * 1000);
+    // (from the press to the sound out of the speaker: what is scheduled, and the output's own latency where the browser tells it)
+    if (STATS.pressToPlay == null && ST.pressAt && r === ST.rx.self) STATS.pressToPlay = Math.round(performance.now() - ST.pressAt + (r.nextT - now + (ac.outputLatency || ac.baseLatency || 0)) * 1000);
     r.nextT += buf.duration; STATS.played++;
     // an over whose end never came (the line fell): the squelch closes 400 ms after the last frame played
     clearTimeout(r.idle); r.idle = setTimeout(() => { if (!r.done){ r.done = true; squelch(chain(), Math.max(ac.currentTime, r.nextT)); } }, (r.nextT - now) * 1000 + 400);
@@ -236,18 +261,19 @@ const VHFA = (() => {
     document.body.appendChild(el); ST.loop = true;
     const btn = el.querySelector('#vhfPtt'), dd = el.querySelector('#vhfD'), cc = el.querySelector('#vhfC');
     dd.oninput = () => { ST.loopDist = dd.value / 100; };
-    const down = e => { e.preventDefault(); btn.setPointerCapture && e.pointerId != null && btn.setPointerCapture(e.pointerId); btn.style.background = '#2a7'; ptt(true, +cc.value); };
+    const down = e => { e.preventDefault(); btn.setPointerCapture && e.pointerId != null && btn.setPointerCapture(e.pointerId); btn.style.background = '#2a7';
+      ptt(true, +cc.value).then(ok => { if (!ok && !ST.mic){ btn.style.background = '#c43'; btn.textContent = 'Fikk ikke mikrofonen'; } }); };
     const upF = e => { e.preventDefault(); btn.style.background = '#c43'; ptt(false); };
     btn.addEventListener('pointerdown', down); btn.addEventListener('pointerup', upF); btn.addEventListener('pointercancel', upF);
     setInterval(() => { const s = el.querySelector('#vhfS'); s.textContent = JSON.stringify(stats(), null, 0).replace(/,/g, ', '); }, 500);
   }
-  function stats(){ return Object.assign({}, STATS, {kbps:STATS.overFrames ? +(STATS.overBytes * 8 / (STATS.overFrames * FR_MS)).toFixed(1) : 0, procMsPerFrame:STATS.procN ? +(STATS.procMs / STATS.procN).toFixed(3) : 0, codec:ST.encKind, mic:!!ST.mic}); }
+  function stats(){ return Object.assign({}, STATS, {kbps:STATS.overFrames ? +(STATS.overBytes * 8 / (STATS.overFrames * FR_MS)).toFixed(1) : 0, procMsPerFrame:STATS.procN ? +(STATS.procMs / STATS.procN).toFixed(3) : 0, mic:!!ST.mic}); }
 
   if (/[#,]vhf(?=[,#]|$)/.test(location.hash || '')) addEventListener('load', panel);
 
   return {ptt, recv, caps, panel, stats, micClose,
-    get state(){ return {ac:!!ST.ac, mic:!!ST.mic, enc:ST.encKind, chain:!!ST.chain, tx:ST.tx}; },
+    get state(){ return {ac:!!ST.ac, mic:!!ST.mic, chain:!!ST.chain, tx:!!ST.cur}; },
     set sendTo(f){ ST.sendTo = f; }, set loop(v){ ST.loop = !!v; }, set loopDist(v){ ST.loopDist = v; },
     // for the tests: a codec round trip on a sine, and the chain rendered offline
-    test:{T, adpcmEnc:f => { ADP.p = 0; ADP.i = 0; return adpcmEnc(f); }, adpcmDec, chainIn, setDist, frameBytes:FR, SR, opusCfg}};
+    test:{T, adpcmEnc:f => adpcmEnc(f, {p:0, i:0}), adpcmDec, chainIn, setDist, frameBytes:FR, SR, opusCfg}};
 })();

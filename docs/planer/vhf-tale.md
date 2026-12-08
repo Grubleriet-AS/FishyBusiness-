@@ -82,8 +82,8 @@ Bestemt i planen uten å spørre (kan snus): kanalene 16, 06, 72, 77 og én per 
 
 - **Fila:** `src/js/ui/10y-vhf-audio.js` (`VHFA`), i malen etter `ui/10x-lag.js`. `SND` har fått `SND.ac`, så talen spiller fra spillets egen lydkontekst (én kontekst på telefonen); har spillets lyd ikke startet, lager talen sin egen.
 - **Ingenting før talen brukes:** ingen mikrofon, ingen lydnoder, ingen koder og ingen fil hentes ved oppstart (`vhfaudio` sjekker det). Mikrofonen spørres på første trykk og slippes 20 s etter siste slipp (`MIC_KEEP_MS`), så en samtale ikke spør igjen og mikrofonlyset ikke står på lenge. Bare det som sies mens knappen holdes, kodes og sendes. En sending er høyst 30 s.
-- **Ikke lastet etterpå, som planen sa:** sidens innholdspolicy (CSP i `build.mjs`: bare skriptene i siden, med hash; arbeidere fra `blob:`) slipper ikke inn et skript som hentes senere, og mikrofonen og lyden må gå i siden, ikke i en arbeider. Uten et WASM-bibliotek er det heller ingenting tungt å laste. Bygget vokser 19 KB rått og 7,5 KB med gzip (0,16 % av siden; målt mot bygget før, 08.12.2026), ikke høyst 5 KB som «Ferdig når» sa.
-- **Kodeken:** Opus på 8 kHz, 12 kbit/s, 60 ms per ramme, gjennom WebCodecs (`AudioEncoder`/`AudioDecoder`: Chrome og Firefox; Safari 26 har WebCodecs for lyd ifølge Apples utgivelsesnotater, men om Opus er med der, er ikke sjekket). Brukes bare når nettleseren har Opus begge veier. Ellers IMA ADPCM på 8 kHz i ren JS (32 kbit/s), som alle nettlesere kan spille av, så alle hører alle. Hvilken en sender bruker når lytterne er ulike, avgjøres i V2 (anbefaling der: reléet vet hvem som kan Opus, og ber en Opus-sender også sende ADPCM når noen på kanalen ikke kan).
+- **Ikke lastet etterpå, som planen sa:** sidens innholdspolicy (CSP i `build.mjs`: bare skriptene i siden, med hash; arbeidere fra `blob:`) slipper ikke inn et skript som hentes senere, og mikrofonen og lyden må gå i siden, ikke i en arbeider. Uten et WASM-bibliotek er det heller ingenting tungt å laste. Bygget vokser 22 KB rått og 8,5 KB med gzip (0,18 % av siden; målt mot bygget før, 08.12.2026, etter rettingene fra kontrollen), ikke høyst 5 KB som «Ferdig når» sa.
+- **Kodeken:** Opus på 8 kHz, 12 kbit/s med fast bitrate (`bitrateMode:'constant'`, så tale ikke gir topper over 160 byte), 60 ms per ramme, gjennom WebCodecs (`AudioEncoder`/`AudioDecoder`: Chrome og Firefox; Safari 26 har WebCodecs for lyd ifølge Apples utgivelsesnotater, men om Opus er med der, er ikke sjekket). Brukes bare når nettleseren har Opus begge veier. Ellers IMA ADPCM på 8 kHz i ren JS (32 kbit/s), som alle nettlesere kan spille av, så alle hører alle. Hvilken en sender bruker når lytterne er ulike, avgjøres i V2 (anbefaling der: reléet vet hvem som kan Opus, og ber en Opus-sender også sende ADPCM når noen på kanalen ikke kan).
 - **Mikrofonen:** `getUserMedia` med ekkodemping, støydemping og automatisk nivå; høypass 300 Hz og to lavpass 3,2 kHz; en `ScriptProcessor` (en `AudioWorklet` trenger en modul policyen ikke slipper inn) samler, resampler lineært til 8 kHz og deler i rammer på 480 samples.
 - **Det som høres:** båndpass 300–3000 Hz, myk klipping (tanh), sus i båndet som vokser med avstanden (0,015 + 0,32·d²), stemmen litt svakere (1 − 0,45·d²) og med fading over d = 0,6, tapte rammer over d = 0,85, og squelch-halen (et kort sus) når sendingen slutter, eller 400 ms etter siste ramme når sluttrammen aldri kom. Rammene spilles 120 ms bak (`LEAD`), i rekkefølge per sender. Opus-dekoderen i Chromium gir 48 kHz; avspillingen leser raten fra hver ramme (`vhfaudio` fant at den først ble spilt som 8 kHz).
 
@@ -93,10 +93,14 @@ Fra klienten: `[0] 0x56 ('V')`, `[1]` kodek (1 Opus, 2 ADPCM), `[2-3]` rammens n
 
 ### Målt (Chromium i skyøkta, falsk mikrofon med en tone på 1 kHz, lokalt ekko uten nett)
 
-- Fra trykk til første ramme: 65–70 ms (mikrofonen alt åpen). Fra trykk til lyd i ekkoet: 186–191 ms, av det 120 ms jitterbuffer. Over nettet kommer reléets tur og retur i tillegg (anslått 20–60 ms; måles i V2).
-- CPU: 0,07 ms (Opus) og 0,12 ms (ADPCM) per blokk på 1 024 samples (21 ms lyd), altså under 1 % av én kjerne her.
-- Bitrate: 11,4 kbit/s med Opus, 32 med ADPCM.
+- Fra trykk til første ramme: 50–100 ms (målt over tre kjøringer; den første sendingen åpner også mikrofonen). Fra trykk til lyd i ekkoet: 170–240 ms, av det 120 ms jitterbuffer og utgangens egen forsinkelse der nettleseren oppgir den (`outputLatency`). Over nettet kommer reléets tur og retur i tillegg (anslått 20–60 ms; måles i V2).
+- CPU på hovedtråden: 0,06 ms (Opus) og 0,11 ms (ADPCM, med kodingen) per blokk på 1 024 samples (21 ms lyd), altså under 1 % av én kjerne her. Opus-kodingen og -dekodingen går i nettleserens egen kodek utenfor dette tallet, og er ikke målt.
+- Bitrate: 12,4 kbit/s med Opus (rammene høyst 96–136 byte med overskriften), 32 med ADPCM (249 byte; reserven holder ikke 160 byte, og den brukes bare der Opus mangler).
 - Ikke målt her: en vanlig Android og en iPhone i Safari (`docs/spill-dette/207.md`).
+
+### Den uavhengige kontrollen (08.12.2026)
+
+Fant to feil, begge rettet og med egne sjekker i `vhfaudio` (sett røde mot koden før rettingen): et slipp og et nytt trykk mens Opus-koderen ennå tømte seg, ga den gamle sendingens rammer og sluttramme det nye nummeret (mottakeren lukket dekoderen midt i sendingen); og trykk, slipp og trykk mens mikrofonen ble spurt om, åpnet to mikrofonstrømmer der den ene aldri ble lukket. Nå har hver sending sin egen koder, sitt nummer og sin slutt, og mikrofonen spørres én gang om gangen. Også rettet etter kontrollen: en skjult side avslutter sendingen og slipper mikrofonen; 30-sekundersgrensen går på en tidtaker (ikke på lyden, som stopper når siden skjules); en stoppet lydkontekst startes igjen ved trykk, og en lukket tar kjeden og mikrofonen med seg; en sen ramme fra en tidligere sending, eller eldre enn den siste, kastes; en mottaker uten Opus kaster Opus-rammene uten feil; dekodet lyd holdes bare når testene ber om det; testpanelet sier fra når mikrofonen nektes.
 
 ### Testpanelet
 
@@ -109,4 +113,4 @@ Jonas 08.12.2026, mens steget ble bygd: «Bare husk at vi ikke må plage brukern
 ## Status
 
 - 08.12.2026: planen skrevet (grenen `ccr-c3c0033e-jmrt9n`). Jonas: «Vi kjører på med fullverdig PTT voice chat over VHF», og valgene samme dag (over). Fasene står i køen som steg 207 (V1), 208 (V2), 209 (V3) og 210 (V4); V0 er Jonas'. Startmeldingen for 207: `docs/planer/start/207.md`.
-- 08.12.2026: V1 (steg 207) bygd og testet (`vhfaudio`, 14 sjekker), se «Bygd i V1». Startmeldingen for 208: `docs/planer/start/208.md`.
+- 08.12.2026: V1 (steg 207) bygd og testet (`vhfaudio`, 18 sjekker), se «Bygd i V1». Startmeldingen for 208: `docs/planer/start/208.md`.

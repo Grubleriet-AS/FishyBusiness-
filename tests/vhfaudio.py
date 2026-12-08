@@ -39,6 +39,7 @@ async def main():
         if st is None:
             print('FEIL VHFA finnes ikke'); print('sidefeil', errs); await br.close(); return
 
+        await pg.evaluate("VHFA.test.T.keep = true")
         # ADPCM: a 1 kHz tone at 8 kHz there and back
         rr = await pg.evaluate("""() => { const T = VHFA.test, N = T.frameBytes; let e = 0, s = 0, len = 0;
           const x = new Float32Array(N * 10); for (let i = 0; i < x.length; i++) x[i] = 0.5 * Math.sin(2 * Math.PI * 1000 * i / 8000);
@@ -96,6 +97,36 @@ async def main():
         await pg.evaluate("VHFA.micClose()")
         t = await pg.evaluate("(async () => { const p = VHFA.ptt(true); VHFA.ptt(false); await p; await new Promise(r => setTimeout(r, 800)); return VHFA.state; })()")
         print(ok(not t['tx']), 'slipper spilleren før mikrofonen er klar, starter ingen sending', t)
+
+        # pressed, let go and pressed again while the microphone is asked for: one microphone, one over (the control 08.12.2026 found two)
+        await pg.evaluate("VHFA.micClose()")
+        t = await pg.evaluate("""(async () => { let n = 0; const g = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices), tracks = [];
+          navigator.mediaDevices.getUserMedia = async c => { n++; const s = await g(c); tracks.push(...s.getTracks()); return s; };
+          const a = VHFA.ptt(true); VHFA.ptt(false); const b = VHFA.ptt(true); const r = [await a, await b];
+          await new Promise(r => setTimeout(r, 400)); await VHFA.ptt(false); VHFA.micClose(); navigator.mediaDevices.getUserMedia = g;
+          return {asked:n, res:r, live:tracks.filter(t => t.readyState === 'live').length, tx:VHFA.state.tx}; })()""")
+        print(ok(t['asked'] == 1 and t['res'] == [False, True] and t['live'] == 0 and not t['tx']), 'trykk, slipp og trykk mens mikrofonen spørres gir én mikrofon og én sending, og den lukkes', t)
+
+        # let go and pressed again at once with Opus (the encoder still flushing): each over keeps its number and its own end
+        t = await pg.evaluate("""(async () => { const fr = []; VHFA.loop = false; VHFA.sendTo = b => fr.push([b[5], b[4], b[2] | (b[3] << 8)]);
+          await VHFA.ptt(true); await new Promise(r => setTimeout(r, 700)); const rel = VHFA.ptt(false); await VHFA.ptt(true);
+          await rel; await new Promise(r => setTimeout(r, 700)); await VHFA.ptt(false); VHFA.sendTo = null; VHFA.loop = true;
+          const overs = [...new Set(fr.map(f => f[0]))], per = overs.map(o => fr.filter(f => f[0] === o));
+          return {overs:overs.length, ends:per.map(p => p.filter(f => f[1] & 2).length), firsts:per.map(p => p.filter(f => f[1] & 1).length),
+            lastIsEnd:per.map(p => !!(p[p.length - 1][1] & 2)), inOrder:per.every(p => p.every((f, i) => f[2] === i))}; })()""")
+        print(ok(t['overs'] == 2 and t['ends'] == [1, 1] and t['firsts'] == [1, 1] and t['lastIsEnd'] == [True, True] and t['inOrder']),
+              'slipp og nytt trykk med en gang: hver sending har sitt nummer, sin første ramme og sin sluttramme, i rekkefølge', t)
+
+        # the page hidden while the button is held: the over ends and the microphone is let go
+        t = await pg.evaluate("""(async () => { await VHFA.ptt(true); await new Promise(r => setTimeout(r, 300));
+          Object.defineProperty(document, 'hidden', {configurable:true, get:() => true}); document.dispatchEvent(new Event('visibilitychange'));
+          await new Promise(r => setTimeout(r, 300)); const s = VHFA.state; delete document.hidden; return s; })()""")
+        print(ok(not t['tx'] and not t['mic']), 'skjules siden mens knappen holdes, slutter sendingen og mikrofonen slippes', t)
+
+        # the microphone refused: no over, and the test panel's button says so
+        t = await pg.evaluate("""(async () => { const g = navigator.mediaDevices.getUserMedia; navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError'));
+          const r = await VHFA.ptt(true); navigator.mediaDevices.getUserMedia = g; return {r, tx:VHFA.state.tx, mic:VHFA.state.mic}; })()""")
+        print(ok(t['r'] is False and not t['tx'] and not t['mic']), 'nektes mikrofonen, starter ingen sending', t)
 
         # the microphone let go 20 s after the last release
         await pg.evaluate("VHFA.ptt(true)"); await pg.wait_for_timeout(300); await pg.evaluate("VHFA.ptt(false)")
