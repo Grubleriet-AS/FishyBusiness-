@@ -280,7 +280,7 @@
     const ux = ast ? -fx : fx, uz = ast ? -fz : fz, sx0 = ast ? bv.x - fx * VG.bow : bv.x - fx * VG.stern, sz0 = ast ? bv.z - fz * VG.bow : bv.z - fz * VG.stern;
     WK.u0.set([sx0, sz0, ux, uz]); WK.u1.set([k0, A, WP.trans, smax]); WK.u2.set([VG.stern - VG.bow, Ab, (VG.beam || 2.4) / 2, Fr]);
     wakeTrack(sx0, sz0, ux, uz, Math.max(2, (smax + 10) / 7));
-    WK.u3.set([WP.bowBreak, WP.armBreak, sstep(2.5, 5, lam / (2 * HALF / NP)), 1]); WK.u4.set([WP.slopeGain, 1 / (WP.slopeCap * WP.slopeCap), ast ? 0 : WP.streakLen, pf]);
+    WK.u3.set([WP.bowBreak, WP.armBreak, sstep(2.5, 5, lam / (2 * HALF / NP)), 1]); WK.u4.set([WP.slopeGain, Math.min(0.5, Lb / R) * Math.sign(bv.yr || 0), ast ? 0 : WP.streakLen, pf]);   // (y: the drift in a turn, + when its outer side is the frame's +q)
   }
   // the long wake waves as the vertex shader lifts them (for what lies on the water, like the foam trail)
   function wakeHFast(x, z){
@@ -442,19 +442,19 @@
   // four numbers: world metres x and z, radius, amount; 24-cinema.js splashFoam) gathered into four patches (FOAM.spl: x, z in the
   // map's metres in the wake's frame as hullFoam has them, radius, amount; amount 0 is none), which FOAM_FS lays as four uniforms with
   // fixed names (no loop over a uniform array, Adreno 642L, 5.20). Each drop goes into the nearest patch it lies in or beside (the
-  // patch grows round it, to 6 m at most), else into a new one while there are four; one that would grow a patch past 6 m takes a free
+  // patch grows round it, to 4 m at most; at 65 % of the drop's amount, so a patch is lace and not a white disc, #461), else into a new one while there are four; one that would grow a patch past 6 m takes a free
   // slot, and only when none is free is it let go (the next frame has room again, and a slam's sheet falls over a second).
   function foamSplash(Dx, Dz){
     const SP = FOAM.spl, Q = FOAM.spq, nq = FOAM.spc; SP.fill(0); let n = 0;
-    const put = (x, z, r, a) => { SP[n * 4] = x; SP[n * 4 + 1] = z; SP[n * 4 + 2] = r; SP[n * 4 + 3] = a; n++; };
+    const put = (x, z, r, a) => { SP[n * 4] = x; SP[n * 4 + 1] = z; SP[n * 4 + 2] = r; SP[n * 4 + 3] = a * 0.65; n++; };
     for (let i = 0; i < nq; i++){
       const x = Q[i * 4] - Dx - FOAM.ox, z = Q[i * 4 + 1] - Dz - FOAM.oz, r = Q[i * 4 + 2], a = Q[i * 4 + 3]; let bi = -1, bd = 1e9;
       for (let k = 0; k < n; k++){ const d = Math.hypot(x - SP[k * 4], z - SP[k * 4 + 1]) - SP[k * 4 + 2]; if (d < bd){ bd = d; bi = k; } }
       if (bi < 0 || (bd > 1 && n < 4)){ put(x, z, r, a); continue; }
       const o = bi * 4, d = Math.hypot(x - SP[o], z - SP[o + 1]), r1 = SP[o + 2];
-      if (d + r <= r1){ SP[o + 3] = Math.max(SP[o + 3], a); continue; }
-      const R = (d + r1 + r) / 2; if (R > 6){ if (n < 4) put(x, z, r, a); continue; }
-      const f = (R - r1) / Math.max(d, 1e-6); SP[o] += (x - SP[o]) * f; SP[o + 1] += (z - SP[o + 1]) * f; SP[o + 2] = R; SP[o + 3] = Math.max(SP[o + 3], a); }
+      if (d + r <= r1){ SP[o + 3] = Math.max(SP[o + 3], a * 0.65); continue; }
+      const R = (d + r1 + r) / 2; if (R > 4){ if (n < 4) put(x, z, r, a); continue; }
+      const f = (R - r1) / Math.max(d, 1e-6); SP[o] += (x - SP[o]) * f; SP[o + 1] += (z - SP[o + 1]) * f; SP[o + 2] = R; SP[o + 3] = Math.max(SP[o + 3], a * 0.65); }
     FOAM.spn += nq; FOAM.spc = 0;
   }
   // The other boats' foam (04.11.2026: the fleet sailed with no wake at all): the six nearest with way on within the map, each swept

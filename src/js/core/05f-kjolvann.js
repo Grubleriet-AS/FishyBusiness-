@@ -7,7 +7,7 @@
 // so a 75 m trawler draws a wake her size (it was capped at 0.6 m for every hull, and her V vanished).
 // armBreak: the diverging waves break along the cusp from Fr 0.2 and when they are tall enough to break (a 7 m boat at 5 knots
 // hardly does), less on the plane, where the hull leaves the water.
-// slope: the wake's normals are drawn steeper than its geometry (gain) and capped at 0.4 (it was 0.18, which flattened the V); a big
+// slope: the wake's normals are drawn steeper than its geometry (gain), capped at 0.4 in the shader (it was 0.18, which flattened the V); a big
 // sea swallows a small boat's waves (seaVis, the wake's share of the energy), so the gain falls there but the foam stays.
 // foamLife: wind breaks up the wake's foam faster (a factor on its lifetime). streakLen: how far astern the white streak down the
 // middle reaches (its e-folding length), from 4 lengths at a working pace to some 26 on the plane.
@@ -22,7 +22,7 @@ function wakeProfile(b, kn, sea, gfx){
     trans:1 - sstep(0.55, 1.0, Fr),
     bowBreak:sstep(0.28, 0.5, Fr) * (1 - pf),
     armBreak:sstep(0.2, 0.38, Fr) * sstep(0.15, 0.6, A) * (1 - 0.65 * sstep(0.9, 1.2, Fr)),
-    slopeGain:[1.3, 1.6, 2, 2][lvl] * (0.35 + 0.65 * seaVis), slopeCap:0.4, seaVis,
+    slopeGain:[1.3, 1.6, 2, 2][lvl] * (0.35 + 0.65 * seaVis), seaVis,
     foamLife:1 - 0.4 * sstep(8, 16, (sea && sea.wind) || 0),
     streakLen:L * (4 + 22 * sstep(0.3, 1, Fr)) * sstep(0.08, 0.25, Fr),
   };
