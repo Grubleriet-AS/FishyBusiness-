@@ -186,7 +186,20 @@ async def main():
           const real = rmMeters; rmMeters = () => [{sp:'torsk', kind:'open', limit:5000, left:1234, state:'ok'}]; await kf(); await kf(); R.change = __fn('lag2_kvote_put').map(a => a.p_q.map(x => x.left).join()).slice(-1); R.n2 = __fn('lag2_kvote_put').length; rmMeters = real;
           __calls.length = 0; __tap('#phView [data-pa="lgKvOn"][data-on="0"]'); await __w(500); await kf(); await kf();
           R.offNow = [__fn('lag2_kvote_off').length, __fn('lag2_kvote_put').length, /du viser ikke dine/.test(card()), !/Deg: /.test(card()), S.lgKv.on];
+          // the save says «on» but the server does not (a save from another lag or account): nothing is said, and the save is put right
+          S.lgKv.on = true; S.lgKv.sent = ''; __calls.length = 0; await kf(); R.stale = [__fn('lag2_kvote_put').length, S.lgKv.on];
+          // on, and her numbers stand still: said again when the server's row is a day old, so she is not dropped as old
+          __DB.kv.on = true; __DB.kv.mine = lagKvRows(S.t / 60); S.lgKv.on = true; S.lgKv.sent = lagKvRows(S.t / 60).map(r => r.sp + ':' + Math.round(r.left / 10) + ':' + Math.round(r.limit / 10)).join(','); __calls.length = 0; await kf(); const n0 = __fn('lag2_kvote_put').length;
+          const g0 = cloudRpc; cloudRpc = async (fn, a) => { const r = await g0(fn, a); if (fn === 'lag2_kvote_get') r.rows[0].days = 1; return r; }; await kf(); R.again = [n0, __fn('lag2_kvote_put').length]; cloudRpc = g0;
+          __tap('#phView [data-pa="lgKvOn"][data-on="0"]'); await __w(500); await kf();
+          // «Avtaler»: the lag's sum by an offer where the quota is (north of 62° N), and her own quota full for other species than cod
+          const north = PORTS.find(q => q.mottak && LL(q.p).lat > 66), south = PORTS.find(q => q.mottak && LL(q.p).lat < 61);
+          R.sum = [/laget har 12,5 tonn kvote igjen \\(1 medlem viser\\)/.test(LAG2._kvSumTxt('torsk', north)), south ? LAG2._kvSumTxt('torsk', south) : '', LAG2._kvSumTxt('sei', north), !!south];
+          const real2 = rmMeters; rmMeters = () => [{sp:'hyse', kind:'max', limit:4000, left:0, state:'full'}, {sp:'torsk', kind:'by', limit:2000, left:0, state:'full'}]; LAG2._KV.full = null;
+          R.full = [LAG2._spFull('hyse', north), south ? LAG2._spFull('hyse', south) : false, LAG2._spFull('sei', north)]; rmMeters = real2; LAG2._KV.full = null;
           const el = document.querySelector('#phView .lg-kvl'); if (el) el.scrollIntoView(); await __w(100); return R; })()""")
+        print(ok(r['stale'] == [0, False] and r['again'] == [0, 1] and r['sum'] == [True, '', '', True] and r['full'] == [True, False, False]),
+              'the lag\'s quotas: a save that says «on» where the server does not says nothing and is put right; numbers that stand still are said again when the server\'s row is a day old; «Avtaler» has the lag\'s sum by an offer north of 62° N and not south of it, and her own full quota of haddock is marked there', {k: r[k] for k in ('stale', 'again', 'sum', 'full')})
         print(ok(r['off'] == [True, True, True, True, True, 0] and r['on'] == [1, True, True, True, True, True] and r['same'] == 1 and r['change'] == ['1234'] and r['n2'] == 2 and r['offNow'] == [1, 0, True, True, False]),
               'the lag\'s quotas: the card shows the members who show theirs and the lag\'s sum; nothing of hers is said before she taps «Vis kvotene mine til laget», then only the meters\' rows (species, kilos left, the limit), again only when they change, and nothing after she has turned it off', r)
         print(ok(r['h'] >= 48 and r['fits']), 'standing: everything to tap on «Lagets kvoter» is 48 px and inside the phone', [r['h'], r['fits']])

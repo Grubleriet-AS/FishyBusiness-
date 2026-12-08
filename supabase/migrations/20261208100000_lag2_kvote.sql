@@ -6,7 +6,8 @@
 -- The quotas lie in each player's own save, so the numbers are what her game says (the meters of her boat, core/03l-room.js
 -- rmMeters): they are shown to her lag and used for nothing else. No quota is made, moved or counted here, and nothing of kroner.
 -- A row says a species, the kilos left and the limit; eight rows at the most. What a game said more than fourteen days ago is not
--- shown. A guest, a banned account and one in no lag show and see nothing; one who leaves the lag is not shown in it.
+-- shown. A guest, a banned account and one in no lag show and see nothing; one who leaves the lag is not shown in it, and one
+-- who comes back to it must turn it on again.
 --
 -- Only additions, safe to run twice: one table and three functions.
 
@@ -59,9 +60,10 @@ begin
   if p is null then return null; end if;
   if is_guest() or lag2_banned(p) then return jsonb_build_object('lag', false); end if;
   select m.lag into l from lag2_members m where m.player_id = p;
-  delete from lag2_kvote k where k.player_id = p and k.lag is distinct from l;   -- (mine from a lag I have left)
+  delete from lag2_kvote k where k.player_id = p and (k.lag is distinct from l or k.at < (select m.at from lag2_members m where m.player_id = p));   -- (mine from a lag I have left, or from before I came back to it)
   if l is null then return jsonb_build_object('lag', false); end if;
-  delete from lag2_kvote k where k.lag = l and not exists (select 1 from lag2_members m where m.player_id = k.player_id and m.lag = l);
+  -- (and of those who have left the lag, or left it and come back since they said it: coming back is not saying yes again)
+  delete from lag2_kvote k where k.lag = l and not exists (select 1 from lag2_members m where m.player_id = k.player_id and m.lag = l and m.at <= k.at);
   return jsonb_build_object('lag', true, 'on', exists (select 1 from lag2_kvote k where k.player_id = p),
     'rows', coalesce((select jsonb_agg(jsonb_build_object('id', left(md5('dsb' || k.player_id), 10),
         'user', coalesce((select nm.name from names nm where nm.player_id = k.player_id and nm.removed_at is null), ''),
