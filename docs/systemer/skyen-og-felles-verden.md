@@ -850,6 +850,49 @@ Et medlem ber laget om én ting, og inntil tre andre medlemmer gir hver sin del.
 - **Kjent følge av «Bare ukas trinn»:** gavepoengene løfter trinnet, og trinnet styrer ukepremien i kroner (fra spillet, til medlemmer med 20 leveringspoeng eller mer). Bøting koster giveren ingenting, så et fullt lag kan gi 600 poeng i uka uten å levere mer: trinn 1 (300) kan nås på gaver alene, trinn 2 (800) ikke. Premien per medlem følger fortsatt egne leveringer. Jonas ser tallene i admin; et tak på lagets gavepoeng er en ny migrering.
 - **Tester:** `sqltest` (tolv sjekker «fiskarlag 2 be laget», røde med `SQL_HELP=0`), `tests/lag2hjelp.py` (seksten sjekker, begge formater, omstart), `tests/sharetest.py` (den nye merkelista), `tests/unit/lag.test.mjs` (tallene mot SQL-fila, lagerfunksjonene).
 
+## Fiskarlag 2: fadder og verving (FL8, steg 206, 08.12.2026)
+
+En lenke rett inn i laget, og en fadder for nye medlemmer. Planen: `docs/planer/fiskarlag-2-fadder.md`. Migreringen: `supabase/migrations/20261208080000_lag2_fadder.sql`. Spillet: `LAG_FAD` og `lagFad*` i `core/09r-lag.js`, lenka i `ui/10f-cloud.js` (`LAGL_KEY`, `lagLinkClaim`, `lagLinkUrl`), kortene «Få med flere» og «Lærlinger»/«Fadderen din» i `ui/10x-lag.js` (`vervCard`, `fdCard`, `fdSync`, `fdGift`, `fdShare`), merkene `fadder` og `lverv` i `core/09f-merker.js`.
+
+**Jonas' valg 08.12.2026** (spørsmålsverktøyet): «Heder og ukepoeng» (dryppet er merke og poeng i ukas trinn, aldri kroner eller haill), «Alle deler, modus styrer» (lenka), «Bare haker, med beskjed» (fadderens innsyn).
+
+**Lenka** `detstorebla.no/?lag=<kode>`: én kode per medlem og lag (`lag2_lenke`, laget av `lag2_lenke_get`; koden til et lag hun har forlatt, slettes). Spillet tar koden ut av adressen og holder den på enheten (`dsb_lag`, høyst 30 døgn) gjennom første tur og registreringen. `lagLinkClaim` leverer den når spilleren er registrert, ikke i første tur, og siden har spillet; Fiskarlag-appens klokke spør hvert halve minutt. `lag2_lenke_claim` svarer det `lag2_join` svarer, pluss `unknown`, `self` og `gone` (den som delte, er ute av laget). Koden glemmes på alle svar unntatt `guest` og en feil i kallet.
+
+| Lagets modus | Lenke fra et medlem | Lenke fra formannen eller styret |
+|---|---|---|
+| Åpent | rett inn | rett inn |
+| Søknad | blir en søknad (`asked`) | rett inn (lenka skrives som en invitasjon i `lag2_req`) |
+| Bare inviterte | nektet (`closed`), og appen gir medlemmet ingen lenke | rett inn |
+
+En gjest settes aldri i et lag (`guest`), og en spiller som alt er i et lag, blir der hun er (`in`, uten melding).
+
+**Reglene, alle håndhevet på serveren** (tallene står i `lag2_fad_max` og `LAG_FAD`; `tests/unit/lag.test.mjs` holder dem like):
+
+| Regel | Verdi |
+|---|---|
+| Vervegaven | 5 poeng i ukas trinn når den nye er i lenkas lag og serveren ser en levering i `landings`; bare kontoer yngre enn 14 døgn, én gang per konto (`lag2_verv.friend` er unik) |
+| Vervegaver i uka per spiller | 5; den sjette merkes `over` og gir ingenting. Radene blir stående når laget legges ned eller kontoen slettes, så uka ikke kan telles på nytt |
+| Fadder | ti års fartstid etter serverens `players.fs` (`fs_years`), slått på med `lag2_fadder_set` (`lag2_members.fadder`) |
+| Lærlinger per fadder | 3 om gangen (de siste 30 døgnene) |
+| Hvem får fadder | en konto yngre enn 14 døgn som er i laget: den som vervet henne om hun tar imot lærlinger, ellers fadderen med færrest; ingen om alle har tre |
+| Kapittel | én hendelse per lærling og kapittel (`lag2_fadder_ev`, unik), i rekkefølge; kapittel 1 bare når serveren ser en levering. 5 poeng til fadderen, høyst tre i uka; den fjerde gir heder uten poeng |
+| Laget | verving og fadder gir til sammen høyst 100 poeng i uka |
+| Første is og agn | 200 kg is og 20 kg agn fra fadderens eget lager, én gang per lærling, som to rader i `lag2_help_ledger` (`help` er null), hentet av lærlingen med `lag2_help_claim` og `lag2_help_done` som alle gaver i «Be laget». Takene der gjelder: ti gaver i døgnet fra én, 4 000 kr i døgnet til én |
+
+Poengene legges i `lag2_help_gp` (ny kropp, samme signatur), så `lag2_uke_count` og `lag2_avtale_get` teller dem i trinnet uten å være endret. De teller ikke i lagets poeng, topplista eller ligaen. En konto som er utestengt, gjest eller ute av det delte (`cheat_out_world`), gir og får ingenting, og poengene hennes teller ikke mens hun er det. Poengene følger den som vervet eller er fadder: går hun ut av laget, mister laget dem.
+
+**Fadderens innsyn** er bare id-ene til milepælene i «Første uke på sjøen» (`lag2_laerling.d`, vasket mot `lag2_ach_ch`). Spillet sier ingenting før meldingen «… er fadderen din …» er lagt i meldingene (`S.lgSeen`), og deretter bare ved endring (`S.lgFad.sent`). Lærlingen slår det av med `lag2_laer_vis(false)`: da glemmer serveren hakene, tar ikke imot nye og skriver ingen kapittelhendelser. Fadderen ser de åpne kapitlene med antall og navnene på det som gjenstår (en skjult milepæl uten navn), aldri tall, kroner eller posisjon.
+
+**Merkene** er bare heder (`nogift`): «Læremester i laget» (kapitler lærlingene har fullført) og «Verver» (nye med lenka som har levert). Tallene er serverens (`lag2_fadder_get`: `n` og `verv.total`), og spillet setter dem aldri ned. Navnet «Læremester» alene er merket `laer` fra før (lærlinger fra eget dekk).
+
+**Ingen kroner, haill, redskap eller båter flyttes:** ingen funksjon en spiller kan kalle, tar et tall (en kode, en bryter, id-er og et agn er alt). Kronesjekken er urørt.
+
+**Admin:** fanen «Fiskarlag», kortet «Verving og fadder» (`admin_lag2_fadder`): kom med lenke, vervegaver gitt, over taket, fikk fadder, kapitler, første is og agn, per døgn, bare antall. Hendelsene `lag2_lenke` (svaret), `lag2_lenke_del`, `lag2_fadder`, `lag2_fadder_gi` og `lag2_laer_vis` går til trakten.
+
+**Det som er svakt:** poengene i trinnet styrer ukepremien, og to kontoer hos samme person kan lage dem innenfor takene (25 i uka per verver, 15 per fadder, 100 per lag; trinn 1 er 300). Serveren ser ikke lagrene, så første is og agn er vernet av takene i «Be laget», ikke av at fadderen hadde isen. Startbåtene har isrom på 150 kg: en lærling på trebåten får 150 kg om bord, og resten venter («Venter på plass om bord»).
+
+**Tester:** `sqltest` (tretten sjekker, «fiskarlag 2 fadder og verving»; `SQL_FAD=0` kjører dem uten fila), `tests/lag2fadder.py` (lenka, kortene, gaven, merkene, lærlingen; begge formater), `tests/unit/lag.test.mjs`, og `KYST_TUT_LAG=<kode>` i `tests/tut.py` (første tur med lenka i adressen).
+
 ## Spillets Content-Security-Policy (L1e, 11.11.2026)
 
 Funn 7 i `docs/planer/sikkerhet-skyen.md`: WorkOS går i utviklermodus (Jonas' valg V6 A 10.11.2026: «behold `workosDevMode`, og vern innloggingen med en CSP for spillet og kortere økter hos WorkOS»), så fornyelsesnøkkelen ligger i `localStorage`, og gjestens nøkler i `dsb_guest`. Et skript som kom inn i siden (en tilbakemelding, et navn, en sponsors tekst som slapp forbi `esc()`), kunne lest dem og sendt dem ut. CSP-en gjør at et slikt skript ikke kjører, og at ingenting kan sendes til en fremmed vert.

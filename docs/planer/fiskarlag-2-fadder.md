@@ -1,6 +1,6 @@
 # Fiskarlag 2, FL8: fadder og verving (steg 206)
 
-Plan 08.12.2026, Jonas' økt. Hovedplanen: `fiskarlag-2.md` (FL8). Startmeldingen: `start/206.md`. Bygger på FL7 («Be laget», `fiskarlag-2-be-laget.md`): hovedboka `lag2_help_ledger` og hentingen i to steg.
+Plan 08.12.2026, Jonas' økt. **Status: bygd 08.12.2026 (steg 206), PR mot arbeidsgrenen; systemet står i «Fiskarlag 2: fadder og verving» i `docs/systemer/skyen-og-felles-verden.md`.** Hovedplanen: `fiskarlag-2.md` (FL8). Startmeldingen: `start/206.md`. Bygger på FL7 («Be laget», `fiskarlag-2-be-laget.md`): hovedboka `lag2_help_ledger` og hentingen i to steg.
 
 ## Jonas' valg (08.12.2026, spørsmålsverktøyet)
 
