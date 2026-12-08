@@ -3054,7 +3054,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 190 `chartNamesOf(pk, entry, sc, ox, oy)`
   - 203 `chartNamesSvg(vx0, vy0, vx1, vy1, u, taken, part)`
 
-## `src/js/ui/03-map.js` (938 linjer)
+## `src/js/ui/03-map.js` (939 linjer)
 
 ---------- map ----------
 
@@ -3103,13 +3103,13 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 667 `curArrowsOf(q, u, H, lab, halo)`
   - 680 `curArrowsSvg(u)`
   - 698 `renderDyn()`
-  - 790 `pinAdd(mp)`
-  - 795 `pinOpen(id, fresh)`
-  - 815 `pinKb()`
-  - 846 `ptrUp(e)`
-  - 876 `unzoom()`
-  - 883 `portByLabel(pt)`
-  - 888 `addWaypoint(pt)`
+  - 791 `pinAdd(mp)`
+  - 796 `pinOpen(id, fresh)`
+  - 816 `pinKb()`
+  - 847 `ptrUp(e)`
+  - 877 `unzoom()`
+  - 884 `portByLabel(pt)`
+  - 889 `addWaypoint(pt)`
 
 ## `src/js/ui/03b-route.js` (380 linjer)
 
@@ -3410,12 +3410,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2063 linjer)
+## `src/js/ui/phone/07-patch.js` (2065 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2051 `patch()`
+  - 2053 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -4315,21 +4315,21 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (1253 linjer)
+## `src/js/ui/10x-lag.js` (1275 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
 - **1** Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 - **158** the pages
-- **244** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
-- **354** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
-- **400** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
-- **460** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
-- **486** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
-- **640** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
-- **739** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
-- **883** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
-- **1003** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
+- **245** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
+- **355** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
+- **401** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
+- **461** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
+- **487** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
+- **641** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
+- **761** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
+- **905** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
+- **1025** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
 
 ## `src/js/ui/10l-share.js` (93 linjer)
 

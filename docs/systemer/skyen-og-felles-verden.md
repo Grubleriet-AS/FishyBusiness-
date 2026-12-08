@@ -893,6 +893,15 @@ Poengene legges i `lag2_help_gp` (ny kropp, samme signatur), så `lag2_uke_count
 
 **Tester:** `sqltest` (tretten sjekker, «fiskarlag 2 fadder og verving»; `SQL_FAD=0` kjører dem uten fila), `tests/lag2fadder.py` (lenka, kortene, gaven, merkene, lærlingen; begge formater), `tests/unit/lag.test.mjs`, og `KYST_TUT_LAG=<kode>` i `tests/tut.py` (første tur med lenka i adressen).
 
+## Fiskarlag 2: medlemmer med lukket spill i kartet (resten av FL2, steg 208, 08.12.2026)
+
+Jonas 08.12.2026: «Ja, i alle lag». Medlemmene i et lag ser hverandre i kartet også når spillet er lukket, der båten sist lå, slik venner gjør. Migreringen: `supabase/migrations/20261208090000_lag2_pos.sql` (én ny funksjon, `lag2_pos`). Spillet: `POS`, `posFetch` og `posSvg` i `ui/10x-lag.js` (`LAG2.svg`), kalt fra `ui/03-map.js` etter vennene; stilen `.ais.player.lagoff` i `src/styles.css`.
+
+- **Serveren gir** de andre medlemmene i laget med en båt meldt de siste 30 døgnene: hashet id, spillernavn, båtnavn, plass og sekunder siden. Ikke kurs, fart, båttype eller hva båten gjør. Ikke til en gjest, en utestengt eller en uten lag. Et medlem som er ute av det delte (`cheat_out_world`) eller utestengt, er ikke med. Den som går ut av laget, er borte fra svaret med en gang.
+- **Kartet tegner** en stiplet ring i lagets farge med båtnavnet og «for 2 t siden». Den som er på sjøen nå, tegnes som båt (med lagets ring fra FL2), og en venn tegnes som venn. Hentes sammen med laget (hvert tiende minutt, annethvert med appen åpen).
+- **Beskjeden:** fanen «Medlemmer» sier at medlemmene ser hverandre i kartet, også der båten sist lå. Personvernerklæringen sier det i «Fiskarlaget ditt» (steg 207).
+- **Tester:** `sqltest` (to sjekker, «medlemmene i kartet»; `SQL_POS=0`), `tests/lag2fadder.py` (ringen, fargen, den som er på sjøen, den som ikke er medlem, begge formater).
+
 ## Spillets Content-Security-Policy (L1e, 11.11.2026)
 
 Funn 7 i `docs/planer/sikkerhet-skyen.md`: WorkOS går i utviklermodus (Jonas' valg V6 A 10.11.2026: «behold `workosDevMode`, og vern innloggingen med en CSP for spillet og kortere økter hos WorkOS»), så fornyelsesnøkkelen ligger i `localStorage`, og gjestens nøkler i `dsb_guest`. Et skript som kom inn i siden (en tilbakemelding, et navn, en sponsors tekst som slapp forbi `esc()`), kunne lest dem og sendt dem ut. CSP-en gjør at et slikt skript ikke kjører, og at ingenting kan sendes til en fremmed vert.
