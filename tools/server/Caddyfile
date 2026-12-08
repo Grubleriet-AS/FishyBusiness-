@@ -21,7 +21,7 @@
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
-		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		Permissions-Policy "geolocation=(), microphone=(self), camera=()"
 		# nothing here is shown inside another site's frame (L1e, 11.11.2026, funn 7): the game's own policy for scripts and hosts is
 		# a <meta> in the page (build.mjs CSP_OF), and frame-ancestors cannot be set there. The browser holds the page to both.
 		Content-Security-Policy "frame-ancestors 'none'"
@@ -47,7 +47,11 @@
 	# Node service on this machine (dsb-rt, setup.sh), which listens only on 127.0.0.1; nothing else goes there, and it is not compressed
 	@rt path /rt
 	reverse_proxy @rt 127.0.0.1:8787
-	@notrt not path /rt
+	# the VHF talk relay (tools/server/vhf/server.mjs, steg 208, docs/planer/vhf-tale.md V2): the WebSocket at /vhf goes to dsb-vhf on
+	# this machine (127.0.0.1 only), which tells the production's players from the test edition's by the page they come from
+	@vhf path /vhf
+	reverse_proxy @vhf 127.0.0.1:8788
+	@notrt not path /rt /vhf
 	encode @notrt zstd gzip
 	import dsb
 }
@@ -56,7 +60,7 @@ www.@DOMAIN@ {
 }
 # The test edition (L1a, 10.11.2026, docs/planer/lansering-plan.md): the working branch built with KYST_CHANNEL=test, uploaded to
 # /srv/detstorebla/test by deploy.yml. Its own origin, so its own saves and service worker; never indexed. The real-time relay is the
-# production's and is not reached from here (the test edition's boats go by the 15 s reports).
+# production's and is not reached from here (the test edition's boats go by the 15 s reports); the VHF talk relay is (below).
 # The build that is about to go to the players, tried first (live-drift fase 4, 18.11.2026): .github/workflows/autofix.yml uploads main +
 # an automatic fix, built exactly as for the production, to /srv/detstorebla/auto and opens it at https://test.@DOMAIN@/auto/ before
 # «Slipp» moves main. The root is the site's folder, so /auto/x is auto/x (nothing else of the folder is reached: only /auto/* comes here).
@@ -70,7 +74,12 @@ test.@DOMAIN@/auto/* {
 }
 test.@DOMAIN@ {
 	root * /srv/detstorebla/test
-	encode zstd gzip
+	# the VHF talk relay is the production's service, with the test project's secret and channels of their own (steg 208): the test
+	# edition's players hear only each other
+	@vhf path /vhf
+	reverse_proxy @vhf 127.0.0.1:8788
+	@notvhf not path /vhf
+	encode @notvhf zstd gzip
 	header X-Robots-Tag "noindex, nofollow"
 	import dsb
 }
