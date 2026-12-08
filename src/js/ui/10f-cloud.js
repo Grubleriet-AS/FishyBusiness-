@@ -514,7 +514,7 @@ function cloudStart(){
   try { const i = sessionStorage.getItem('dsb_info'); if (i){ sessionStorage.removeItem('dsb_info'); setTimeout(() => strikeShow(i, 0, cloudL('Fra support', 'From support')), 1500); } } catch (e){}   // (steg 197: fixBack, why 'admin')
   errStart();   // the errors that waited for the game go now, and the hangs are watched (also without the cloud this time: they wait on the device)
   if (!CLOUD.on) return;
-  // the terms that change from 15 January 2027, told once (termsNote); not in the automated tests (#notut, served from this machine only),
+  // the changes to the terms and the privacy policy, told once each (termsNote); not in the automated tests (#notut, served from this machine only),
   // whose signed-in stand-ins would otherwise find a dialog they did not open (sportest's start waits for the dialog to close)
   if (!(typeof NOTUT !== 'undefined' && NOTUT)) setTimeout(termsNote, 25000);
   { const sy = syncGet(); if (sy && sy.rv != null) TAB.rv = sy.rv; }   // the revision this page's game comes from (cloudSaveSoon sends from it)
@@ -541,31 +541,42 @@ function cloudStart(){
   pushStart(); worldStart(); shopStart(); try { MBC.start(); } catch (e){ console.error(e); } guestGift(); namesApply(); setTimeout(nameCheck, 6000); guestOpenAsk();
   window.addEventListener('pagehide', () => { cloudSaveSoon(true); if (CLOUD.sid) cloudFlush(true); });
 }
-// The terms (§ 5, § 10) and the privacy policy change from 15 January 2027 (steg 180 U4, docs/planer/utestenging.md): the terms' § 13
-// says a material change is told in the game 30 days before (the date gives the release a fortnight). Told once per account on this device (localStorage, or once per page when
-// it cannot be had), to a signed-in account only (not a guest: the terms are accepted when the account is made), and only when nothing
-// else is in the way: no other dialog, not while booting or playing in the time away, the first trip and the statistics question done.
-// It waits up to a quarter of an hour on the page, then leaves it to the next start; not after January (the pages say it themselves)
-const TERMS27 = {key:'dsb_terms_2027', from:Date.UTC(2027, 0, 14, 23), end:Date.UTC(2027, 1, 15), shown:false};   // (from: midnight in Norway)
+// Material changes to the terms and the privacy policy, told in the game (the terms' § 13 and the policy's last section promise it).
+// Each is told once per account on this device (localStorage, or once per page when it cannot be had), to a signed-in account only
+// (not a guest: the terms are accepted when the account is made; nor an account made after the change), one per start, and only
+// when nothing else is in the way: no other dialog, not while booting or playing in the time away, the first trip and the statistics
+// question done. It waits up to a quarter of an hour on the page, then leaves it to the next start; not after `end`.
+//   terms27: § 5, § 10 and «Juks og utestenging» from 15 January 2027 (steg 180 U4, docs/planer/utestenging.md), 30 days ahead by § 13
+//   lag26: «Fiskarlaget ditt» and «Vennene dine» in the privacy policy, 8 December 2026 (PR #441), told as the release brings them
+const NOTES = [
+  {key:'dsb_terms_2027', from:Date.UTC(2027, 0, 14, 23), end:Date.UTC(2027, 1, 15), made:Infinity, title:['Nye vilkår', 'New terms'],
+    text: now => [(now ? 'Vilkårene og personvernerklæringen er endret fra 15. januar 2027.' : 'Vilkårene og personvernerklæringen endres fra 15. januar 2027.') +
+      ' Det nye gjelder advarsler og stengning når lagringen er endret utenfor spillet, og hvordan du klager.',
+      (now ? 'The terms and the privacy policy have changed from 15 January 2027.' : 'The terms and the privacy policy change from 15 January 2027.') +
+      ' The changes cover warnings and closing an account when the save has been changed outside the game, and how to appeal. The pages are in Norwegian.'],
+    pages:[['vilkar', 'Vilkårene', 'Terms', 'endringer-2027'], ['personvern', 'Personvern', 'Privacy', 'endringer-2027']]},
+  {key:'dsb_priv_lag_2026', from:Date.UTC(2026, 11, 7, 23), end:Date.UTC(2027, 1, 8), made:Date.UTC(2026, 11, 7, 23), title:['Nytt i personvernerklæringen', 'Privacy policy updated'],
+    text: () => ['Personvernerklæringen har to nye deler fra 8. desember 2026: hva medlemmene i et fiskarlag og vennene dine i spillet ser om deg, og hva du selv velger å dele. Du bestemmer selv om du er med i et lag og hvem du er venn med.',
+      'The privacy policy has two new sections from 8 December 2026: what the members of a fishing crew and your friends in the game see about you, and what you choose to share. You decide whether to join a crew and who your friends are. The page is in Norwegian.'],
+    pages:[['personvern', 'Personvern', 'Privacy', 'endringer-fiskarlag']]},
+];
+let noteShown = false;
 function termsNote(tries){
-  if (TERMS27.shown || !CLOUD.on || !CLOUD.user || CLOUD.guest || CLOUD.banned || Date.now() >= TERMS27.end) return;
-  const key = TERMS27.key + ':' + (CLOUD.user.id || '');   // (per account: another account on the same device is told too)
-  try { if (localStorage.getItem(key)) return; } catch (e){}
+  if (noteShown || !CLOUD.on || !CLOUD.user || CLOUD.guest || CLOUD.banned) return;
+  const made = Date.parse(CLOUD.user.createdAt || '') || 0, seen = k => { try { return localStorage.getItem(k); } catch (e){ return null; } };
+  const n = NOTES.find(n => Date.now() < n.end && made < n.made && !seen(n.key + ':' + (CLOUD.user.id || '')));   // (per account: another account on the same device is told too)
+  if (!n) return;
   const s = cloudS(), m = document.getElementById('modal');
   const wait = !s || !s.intro || !s.boatName || CLOUD.consent == null || !m || !m.hidden || (typeof booting === 'function' && booting()) ||
     (typeof awayQuiet === 'function' && awayQuiet()) || (typeof tutOn === 'function' && tutOn());
   if (wait){ if ((tries || 0) < 45) setTimeout(() => termsNote((tries || 0) + 1), 20000); return; }
-  TERMS27.shown = true;
-  try { localStorage.setItem(key, String(Date.now())); } catch (e){}
+  noteShown = true;
+  try { localStorage.setItem(n.key + ':' + (CLOUD.user.id || ''), String(Date.now())); } catch (e){}
   // (the pages as buttons, so they are as easy to hit as the dialog's own; in a tab of their own, as in Settings, so the game stays)
-  const now = Date.now() >= TERMS27.from, a = (f, no, en) => '<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + f + '.html#endringer-2027" target="_blank" rel="noopener">' + cloudL(no, en) + '</a>';
-  modal('<div class="ob"><h2>' + cloudL('Nye vilkår', 'New terms') + '</h2><p>' +
-    cloudL((now ? 'Vilkårene og personvernerklæringen er endret fra 15. januar 2027.' : 'Vilkårene og personvernerklæringen endres fra 15. januar 2027.') +
-      ' Det nye gjelder advarsler og stengning når lagringen er endret utenfor spillet, og hvordan du klager.',
-      (now ? 'The terms and the privacy policy have changed from 15 January 2027.' : 'The terms and the privacy policy change from 15 January 2027.') +
-      ' The changes cover warnings and closing an account when the save has been changed outside the game, and how to appeal. The pages are in Norwegian.') +
-    '</p><div class="btns">' + a('vilkar', 'Vilkårene', 'Terms') + a('personvern', 'Personvern', 'Privacy') +
-    '<button class="btn primary" data-close>' + cloudL('OK', 'OK') + '</button></div></div>');
+  const a = p => '<a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="' + p[0] + '.html#' + p[3] + '" target="_blank" rel="noopener">' + cloudL(p[1], p[2]) + '</a>';
+  const t = n.text(Date.now() >= n.from);
+  modal('<div class="ob"><h2>' + cloudL(n.title[0], n.title[1]) + '</h2><p>' + cloudL(t[0], t[1]) +
+    '</p><div class="btns">' + n.pages.map(a).join('') + '<button class="btn primary" data-close>' + cloudL('OK', 'OK') + '</button></div></div>');
 }
 function cloudAsk(){
   const y = new Date().getFullYear();

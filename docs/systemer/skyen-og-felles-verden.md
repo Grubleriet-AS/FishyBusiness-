@@ -235,7 +235,7 @@ Jonas 10.11.2026: «Spillere skal ikke kunne redigere sin egen lagring og gi seg
 
 **U4 (vilkårene og personvernerklæringen, fra 15. januar 2027):**
   - Vilkårene: § 5 forbyr å endre lagringen utenfor spillet, og § 10 beskriver trappen, stengningen, refusjonen og klagen. Personvernerklæringen har fått «Juks og utestenging».
-  - Spillet varsler én gang per konto på enheten (`termsNote` i `ui/10f-cloud.js`, nøkkelen `dsb_terms_2027:<konto>`), for innloggede, ikke for gjester eller stengte, og bare når ingen annen dialog står. § 13 krever varsel minst 30 dager før, og datoen gir slippet to uker.
+  - Spillet varsler én gang per konto på enheten (`termsNote` og lista `NOTES` i `ui/10f-cloud.js`, nøkkelen `dsb_terms_2027:<konto>`; ett varsel per start; Fiskarlag-endringen i personvernerklæringen 8. desember 2026 er det andre, `dsb_priv_lag_2026`, bare for kontoer laget før den), for innloggede, ikke for gjester eller stengte, og bare når ingen annen dialog står. § 13 krever varsel minst 30 dager før, og datoen gir slippet to uker.
   - Etter kontrollen (`20261201220000_utestenging_kjop.sql`):
     - en stengt konto kan ikke kjøpe (radutløseren `purchases_ban`, også når `shop-checkout` skriver med tjenesterollen);
     - `ban_cfg.auto` kan ikke slås på fra admin;
