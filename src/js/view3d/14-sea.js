@@ -280,7 +280,7 @@
     const ux = ast ? -fx : fx, uz = ast ? -fz : fz, sx0 = ast ? bv.x - fx * VG.bow : bv.x - fx * VG.stern, sz0 = ast ? bv.z - fz * VG.bow : bv.z - fz * VG.stern;
     WK.u0.set([sx0, sz0, ux, uz]); WK.u1.set([k0, A, WP.trans, smax]); WK.u2.set([VG.stern - VG.bow, Ab, (VG.beam || 2.4) / 2, Fr]);
     wakeTrack(sx0, sz0, ux, uz, Math.max(2, (smax + 10) / 7));
-    WK.u3.set([WP.bowBreak, WP.armBreak, sstep(2.5, 5, lam / (2 * HALF / NP)), 1]); WK.u4.set([WP.slopeGain, 1 / (WP.slopeCap * WP.slopeCap), 0, 0]);
+    WK.u3.set([WP.bowBreak, WP.armBreak, sstep(2.5, 5, lam / (2 * HALF / NP)), 1]); WK.u4.set([WP.slopeGain, 1 / (WP.slopeCap * WP.slopeCap), ast ? 0 : WP.streakLen, pf]);
   }
   // the long wake waves as the vertex shader lifts them (for what lies on the water, like the foam trail)
   function wakeHFast(x, z){

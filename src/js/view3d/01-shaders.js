@@ -554,7 +554,7 @@
     // pixel (wkPx, in wakeHq: the divergent crests are down to a third of the transverse ones' length), and the slope the light sees is
     // softly capped at 0.25 (0.1 stays 0.093, 0.4 becomes 0.21), where the sky in it turned every crest white; the height, and what the boat rides on, is the same)
     // (no branch for it in wakeHq, inlined three times here: one more level of nesting is what Direct3D's compiler overflowed on, 04.12.2026)
-    'float wh=0.0;\n#ifndef FAR\nif(uFlat<0.5&&uWk3.w>0.5){wkPx=px;vec4 SQ;vec4 G;wakeTrack(P,SQ,G);wh=wakeHq(SQ,1.0);vec2 rx=P+vec2(0.2,0.0)-uWk0.xy;vec2 rz=P+vec2(0.0,0.2)-uWk0.xy;float wx=wakeHq(vec4(SQ.x+0.2*G.x,abs(SQ.y+0.2*G.z),-dot(rx,uWk0.zw),abs(rx.x*uWk0.w-rx.y*uWk0.z)),1.0);float wz=wakeHq(vec4(SQ.x+0.2*G.y,abs(SQ.y+0.2*G.w),-dot(rz,uWk0.zw),abs(rz.x*uWk0.w-rz.y*uWk0.z)),1.0);float wl=smoothstep(1.0,4.0,6.2832/(uWk1.x*px));vec2 wg=vec2(wx-wh,wz-wh)*5.0*wl*uWk4.x;wg*=inversesqrt(1.0+dot(wg,wg)*uWk4.y);N.x-=wg.x;N.z-=wg.y;}\n#endif\n' +
+    'float wh=0.0;float wkS=0.0;\n#ifndef FAR\nif(uFlat<0.5&&uWk3.w>0.5){wkPx=px;vec4 SQ;vec4 G;wakeTrack(P,SQ,G);wh=wakeHq(SQ,1.0);vec2 rx=P+vec2(0.2,0.0)-uWk0.xy;vec2 rz=P+vec2(0.0,0.2)-uWk0.xy;float wx=wakeHq(vec4(SQ.x+0.2*G.x,abs(SQ.y+0.2*G.z),-dot(rx,uWk0.zw),abs(rx.x*uWk0.w-rx.y*uWk0.z)),1.0);float wz=wakeHq(vec4(SQ.x+0.2*G.y,abs(SQ.y+0.2*G.w),-dot(rz,uWk0.zw),abs(rz.x*uWk0.w-rz.y*uWk0.z)),1.0);float wl=smoothstep(1.0,4.0,6.2832/(uWk1.x*px));vec2 wg=vec2(wx-wh,wz-wh)*5.0*wl*uWk4.x;wg*=inversesqrt(1.0+dot(wg,wg)*uWk4.y);N.x-=wg.x;N.z-=wg.y;}\n#endif\n' +
     'N=normalize(N);float crest=y*inversesqrt(sa);float crS=uFftP.z>0.5?(yL+yF)*inversesqrt(saL+uFftQ.w*fs*fs):crest;float ndv=max(dot(N,V),0.0);float fr=0.02+0.98*pow(1.0-ndv,5.0);vec3 R=reflect(-V,N);R.y=abs(R.y);' +
     'vec3 sky=mix(uHor,uZen,pow(clamp(R.y,0.0,1.0),0.5));' +
     'vec3 body=uDeep*(uAmb*1.7+uSunCol*0.3*max(dot(N,uSun),0.0));' +
@@ -591,9 +591,16 @@
     // (P, the world's frame, 09.11.2026; before Pb, the near field's, so they slid past the boat at a sixth of the wake's pace)
     'vec2 st=vec2(dot(P,w)*0.011,dot(P,wp)*0.2);float sv=ns(st+vec2(uTime*0.03,ns(P*0.02)*3.0));float sq=max(0.08,1.2*fwidth(sv));foam+=smoothstep(0.88-sq,0.88+sq,sv)*smoothstep(13.9,20.8,uWind)*(0.35+0.4*smoothstep(20.8,28.5,uWind))*lod*dw;' +
     'col=mix(col,fc,Wc*(1.0-lod)*0.9+0.3*smoothstep(24.5,32.7,uWind)*dw);' +
-    '\n#ifndef FAR\nif(uFlat<0.5&&uWk3.w>0.5&&wh>0.0){vec2 r=P-uWk0.xy;float s=-dot(r,uWk0.zw);float br=ns(Pb*1.4+vec2(uTime*1.3,0.0))*0.5+0.5;' +
+    '\n#ifndef FAR\nif(uFlat<0.5&&uWk3.w>0.5){vec2 r=P-uWk0.xy;float s=-dot(r,uWk0.zw);float br=ns(Pb*1.4+vec2(uTime*1.3,0.0))*0.5+0.5;' +
     'foam=max(foam,uWk3.x*smoothstep(0.35,0.85,wh/max(uWk2.y,0.02))*step(-uWk2.x-0.5,s)*step(s,0.2)*br);' +
-    'foam=max(foam,uWk3.y*smoothstep(0.45,0.9,wh/max(uWk1.y,0.02))*(1.0-smoothstep(0.0,6.2832/uWk1.x,s))*step(0.0,s)*br);}\n#endif\n' +
+    'foam=max(foam,uWk3.y*smoothstep(0.45,0.9,wh/max(uWk1.y,0.02))*(1.0-smoothstep(0.0,6.2832/uWk1.x,s))*step(0.0,s)*br);' +
+    // (#461) the diverging waves' crests break white where they meet the cusp line, a few wavelengths aft: short dashes that stand still
+    // by the boat (the foam map keeps the lace they leave); then the streak her screw and hull leave down the middle, and on the plane
+    // the two sheets the spray root throws out from amidships, all here at the pixel's resolution and laced by the foam block (wkS)
+    'float q=abs(r.x*uWk0.w-r.y*uWk0.z);float ta=min(0.3536,tan(0.2/max(uWk2.w,0.2)));float lmA=6.2832/uWk1.x;float hb=uWk2.z;' +
+    'foam=max(foam,0.9*uWk3.y*smoothstep(0.4,0.85,wh/max(uWk1.y,0.02))*exp(-pow((q-s*ta-hb*0.6)/(0.35+0.025*s+0.25*hb),2.0))*smoothstep(0.0,lmA*0.5,s)*(1.0-smoothstep(2.0*lmA,5.0*lmA+2.0*uWk2.x,s))*smoothstep(0.3,0.7,br));' +
+    'float sw=hb*(0.3+0.25*uWk4.w)*pow(1.0+max(s,0.0)/(2.0*uWk2.x),0.333);wkS=0.85*exp(-q*q/(sw*sw))*step(0.0,s)*exp(-max(s,0.0)/max(uWk4.z,1.0));' +
+    'float wq=hb*(1.1+0.9*clamp((s+0.5*uWk2.x)/(2.0*uWk2.x),0.0,1.0));wkS=max(wkS,0.9*uWk4.w*exp(-pow((q-wq)/(0.35*hb),2.0))*step(-0.5*uWk2.x,s)*(1.0-smoothstep(uWk2.x,2.5*uWk2.x,s)));}\n#endif\n' +
     // the foam map (14-sea.js foamStep): the foam the boat and the sea have left in the water, aged here. The wake's is dense by the hull
     // and breaks up into bubbles and streaks as it thins (noise that lies still in the water, Pb); the whitecaps' is what the crests left,
     // drawn out along the wind. The water under thin foam is milky with bubbles.
@@ -605,7 +612,7 @@
     'float b0=m.r>0.002?m.g/m.r:0.0;float c0=m.b>0.002?m.a/m.b:0.0;' +
     // (the wake's foam, aged texel by texel (awAt), read with the cubic B-spline (awB) at a place the noise has moved by up to 0.55 m, so
     // the trail's edge is a smooth, slightly ragged line and not the texels' steps; 12.11.2026, Jonas' pictures of the quilt and the edge)
-    'vec2 fg=fu+uFoamG*uFoamRect.z+(vec2(ns(Pw*0.6+vec2(4.1,2.7)),ns(Pw*0.6+vec2(0.3,7.9)))-0.5)*1.1*uFoamRect.z;float aw=awB(fg);float ac=m.b*exp(-max(uFoamTc.x-c0,0.0)*uFoamTc.y/uFoamTc.z);' +
+    'vec2 fg=fu+uFoamG*uFoamRect.z+(vec2(ns(Pw*0.6+vec2(4.1,2.7)),ns(Pw*0.6+vec2(0.3,7.9)))-0.5)*1.1*uFoamRect.z;float aw=max(awB(fg),wkS);float ac=m.b*exp(-max(uFoamTc.x-c0,0.0)*uFoamTc.y/uFoamTc.z);' +
         // (the lace, #461: the baked cells (uLace, laceBake in 14-sea.js) at 1 m, warped by a turned layer of 0.4 m; lf is 0 on the cells' borders. The
     // coverage cv falls with the foam's amount and age, so fresh foam is white with holes in the cells' middles and old foam only the borders)
     'float n4=ns(Pw*0.4+vec2(8.0,1.0));vec2 Pl=Pw+(n4-0.5)*vec2(1.3,-0.9);vec4 L2=texture2D(uLace,mat2(0.8,0.6,-0.6,0.8)*Pl*0.16+vec2(0.37,0.61));vec4 L1=texture2D(uLace,(Pl+(L2.gb-0.5)*0.9)*0.0625);' +
