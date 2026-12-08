@@ -221,7 +221,7 @@ async def main():
             if tag == '800x1280':
                 hp = await pg.evaluate("(async () => { const hb = HB.find(t => t.id === 'vhftale'); PHONE.open('patch'); await new Promise(r => setTimeout(r, 400)); const t = document.getElementById('phone').innerText; PHONE.show(false); return {hb:!!hb, ch:hb && hb.ch, patch:t.includes('VHF-tale') && t.includes('PTT')}; })()")
                 check(hp == {'hb': True, 'ch': 6, 'patch': True}, 'med #vhf: VHF-tale i håndboka (Sosialt og økonomi) og øverst i patchnotes', hp)
-                await pg.click('#vhfBtn'); await pg.wait_for_timeout(200)
+                await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(200)
             # ---- the VHF on the boat: off by default, nothing connects till it is turned on ----
             await pg.evaluate("S.equip.vhf = true; VHFR.render()"); await pg.wait_for_timeout(1300)
             off = await pg.evaluate("({ws:__ws.length, tog:document.querySelector('#vhfPanel [data-v=on]') ? document.querySelector('#vhfPanel [data-v=on]').getAttribute('aria-pressed') : null})")
