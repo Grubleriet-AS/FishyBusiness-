@@ -29,7 +29,7 @@
 
 create table if not exists public.lag2_help (
   id bigserial primary key,
-  lag bigint not null references public.lag2(id) on delete cascade,
+  lag bigint references public.lag2(id) on delete set null,   -- (kept when the lag ends: her asks of the day still count, and the parts given to them are still known)
   player_id text not null references public.players(id) on delete cascade,
   kind text not null check (kind in ('is', 'agn', 'bot')),
   n int not null default 0 check (n between 0 and 3),   -- the parts given
@@ -94,14 +94,14 @@ create or replace function public.lag2_help_ok(p text) returns boolean language 
 $$;
 
 -- a member's points for what she has given in a week in a lag, and the lag's: the sum over those who are members now and not out of
--- what is shared
+-- what is shared. The ceiling of the week is hers, not the lag's: her first ten parts of the week count, in the lag each was given in,
+-- so one who changes lag gives no more than 20 points in all (the independent control 08.12.2026)
 create or replace function public.lag2_help_gp_of(p text, l bigint, wk int) returns int language sql stable security definer set search_path = public as $$
-  select lag2_help_pts((select count(*)::int from lag2_help_ledger g where g.giver = p and g.lag = l and g.w = wk))
+  select lag2_help_pts((select count(*)::int from (select g.lag, row_number() over (order by g.id) as rn from lag2_help_ledger g where g.giver = p and g.w = wk) x
+                         where x.lag = l and x.rn <= lag2_help_max('ptsmax') / lag2_help_max('pts')))
 $$;
 create or replace function public.lag2_help_gp(l bigint, wk int) returns int language sql stable security definer set search_path = public as $$
-  select coalesce(sum(lag2_help_pts(c.n)), 0)::int
-    from (select g.giver, count(*)::int as n from lag2_help_ledger g join lag2_members m on m.player_id = g.giver and m.lag = l
-           where g.lag = l and g.w = wk and not cheat_out_world(g.giver) group by g.giver) c
+  select coalesce(sum(lag2_help_gp_of(m.player_id, l, wk)), 0)::int from lag2_members m where m.lag = l and not cheat_out_world(m.player_id)
 $$;
 
 -- ask my lag for one thing: 'ok', 'bad' (no such thing), 'lag' (in no lag), 'open' (an ask of mine for the same stands), 'max' (three
@@ -159,7 +159,8 @@ create or replace function public.lag2_help_claim(p_after bigint default 0) retu
 language plpgsql security definer set search_path = public as $$
 declare p text := pid(); r jsonb; u bigint;
 begin
-  if p is null then return jsonb_build_object('ok', false); end if;
+  -- (an account that is banned or out of what is shared gets nothing while it is so; the rows wait)
+  if p is null or not lag2_help_ok(p) then return jsonb_build_object('ok', false); end if;
   select jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'sub', x.sub, 'qty', x.qty,
            'user', coalesce((select nm.name from names nm where nm.player_id = x.giver and nm.removed_at is null), '')) order by x.id), max(x.id) into r, u
     from (select g.* from lag2_help_ledger g where g.taker = p and g.got_at is null and g.id > coalesce(p_after, 0) order by g.id limit 40) x;
@@ -188,18 +189,19 @@ end $$;
 
 -- «Be laget» for me: {lag:true, w, asks:[{id, kind, n, per, user, from (the public id), me, mine (I have given to it), age (s)}] (the
 -- lag's open asks, mine first), left:{asks, gifts, kr} (what I have left the last day: asks, parts to give, value to get),
--- due:{n, upto} (parts to fetch), gave:[the asks I have given to the last two days] (so a game that was cut off knows whether its part
--- went through), got:[{id, kind, sub, qty, user, thanked, age}] (the parts I got the last two days, twelve at the most),
+-- due:{n, upto} (parts to fetch), gave:[the asks I have given to the last thirty days] (so a game that was cut off knows whether its part
+-- went through; also in the answer without a lag), got:[{id, kind, sub, qty, user, thanked, age}] (the parts I got the last two days, twelve at the most),
 -- thanks:[{id, user, kind, age}] (my parts she has thanked for, the last two days), members:[{id, gitt, fatt}] (this week, in this lag),
--- gp (my points of the week for what I have given), qty, kr, max (the numbers)}. In no lag: {lag:false, due}. Null when not signed in
+-- gp (my points of the week for what I have given), qty, kr, max (the numbers)}. In no lag: {lag:false, due, gave}. Null when not signed in
 create or replace function public.lag2_help_get() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare p text := pid(); l bigint; wk int := lag2_w(); due jsonb;
+declare p text := pid(); l bigint; wk int := lag2_w(); due jsonb; gave jsonb;
 begin
   if p is null then return null; end if;
-  select jsonb_build_object('n', count(*), 'upto', coalesce(max(g.id), 0)) into due from lag2_help_ledger g where g.taker = p and g.got_at is null;
+  select jsonb_build_object('n', count(*), 'upto', coalesce(max(g.id), 0)) into due from lag2_help_ledger g where g.taker = p and g.got_at is null and lag2_help_ok(p);
+  gave := coalesce((select jsonb_agg(x.help) from (select g.help from lag2_help_ledger g where g.giver = p and g.help is not null and g.at > now() - interval '30 days' order by g.id desc limit 400) x), '[]'::jsonb);
   select m.lag into l from lag2_members m where m.player_id = p;
-  if l is null then return jsonb_build_object('lag', false, 'due', due); end if;
+  if l is null then return jsonb_build_object('lag', false, 'due', due, 'gave', gave); end if;
   return jsonb_build_object('lag', true, 'w', wk, 'due', due,
     'asks', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'kind', h.kind, 'n', h.n, 'per', lag2_help_max('per'),
         'user', coalesce((select nm.name from names nm where nm.player_id = h.player_id and nm.removed_at is null), ''), 'from', left(md5('dsb' || h.player_id), 10),
@@ -211,7 +213,7 @@ begin
       'asks', greatest(0, lag2_help_max('asks') - (select count(*) from lag2_help h where h.player_id = p and h.at > now() - interval '1 day'))::int,
       'gifts', greatest(0, lag2_help_max('gifts') - (select count(*) from lag2_help_ledger g where g.giver = p and g.at > now() - interval '1 day'))::int,
       'kr', greatest(0, lag2_help_max('cap') - coalesce((select sum(g.kr) from lag2_help_ledger g where g.taker = p and g.at > now() - interval '1 day'), 0))::int),
-    'gave', coalesce((select jsonb_agg(g.help) from lag2_help_ledger g where g.giver = p and g.help is not null and g.at > now() - interval '2 days'), '[]'::jsonb),
+    'gave', gave,
     'got', coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'sub', x.sub, 'qty', x.qty, 'thanked', x.thanked_at is not null,
         'user', coalesce((select nm.name from names nm where nm.player_id = x.giver and nm.removed_at is null), ''), 'age', round(extract(epoch from (now() - x.at))::numeric)) order by x.id desc)
       from (select g.* from lag2_help_ledger g where g.taker = p and g.at > now() - interval '2 days' order by g.id desc limit 12) x), '[]'::jsonb),

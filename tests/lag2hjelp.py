@@ -139,13 +139,13 @@ async def main():
         r2 = await ev("""(async () => { const R = {}, b = S.boat;
           __DB.tows = [{id:71, user:'Oda_Nord', boat:'Fjordbris', age:30}]; b.status = 'idle'; b.v = 0; PTOW._P.at = 0; PTOW._P.busy = false; PTOW._P.open = []; PTOW._P.seen = {}; const m0 = (S.msgs || []).length;
           PTOW.tick(); await __w(600); const o = PTOW._P.open; R.open = o.map(x => [x.id, !!x.lag]); const g = PTOW.svg(1);
-          R.svg = [(g.match(/Fra laget/g) || []).length, (g.match(/Trenger slep/g) || []).length];
+          R.svg = [(g.match(/Fra laget/g) || []).length, (g.match(/Trenger slep/g) || []).length]; R.tmsg = (S.msgs || []).slice(m0).map(m => String(m.from || m.f || m.who || JSON.stringify(m).slice(0, 60))).filter(x => /Slep/.test(x));
           LAG2._HP.towAt = 0; PHONE.show(true); PHONE.open('lag'); __tap('#phView [data-pa="lgTab"][data-t="kan"]'); await __w(500);
           const tw = document.getElementById('lgTow'); const tt = tw ? __n(tw.innerText) : ''; R.kan = /Fra laget/.test(tt) && /Oda_Nord/.test(tt) && /roper om slep/.test(tt) && !/Fremmed/.test(tt);
           b.status = 'port'; return R; })()""")
         r.update(r2)
         print(ok(r['marksGet']), 'the marks shared with her are read from the new lag\'s list', r['marksGet'])
-        print(ok(r['open'] == [[71, True], [72, False]] and r['svg'] == [1, 2] and r['kan']), 'a member\'s call for a tow says «Fra laget» in the chart and stands in the lag\'s channel; another player\'s call does not', r['open'], r['svg'], r['kan'])
+        print(ok(r['open'] == [[71, True], [72, False]] and r['svg'] == [1, 2] and r['kan'] and sum('Fra laget' in x for x in r['tmsg']) == 1 and len(r['tmsg']) == 2), 'a member\'s call for a tow says «Fra laget» in the chart, in the message the first time it is seen, and in the lag\'s channel; another player\'s call does not', r['open'], r['svg'], r['kan'], r['tmsg'])
         await shot('lag2-hjelp-kanal-staaende.png')
 
         # lying, and after a restart both the giver's ice and what she got stand
@@ -156,6 +156,14 @@ async def main():
           const el = document.querySelector('#phView .lg-hp'); if (el) el.scrollIntoView(); await __w(100); return R; })()""")
         print(ok(r['h'] >= 48 and r['fits']), 'lying (1280x800): everything to tap on the card is 48 px, and the rows stay inside the phone', [r['h'], r['fits']])
         await shot('lag2-hjelp-liggende.png')
+        r = await ev("""(async () => { const R = {}; LAG2._HP.towAt = 0; __tap('#phView [data-pa="lgTab"][data-t="kan"]'); await __w(500);
+          const tw = document.getElementById('lgTow'), w = document.getElementById('phView').getBoundingClientRect(), q = tw.querySelector('.lg-tow').getBoundingClientRect();
+          R.kan = /Fra laget/.test(__n(tw.innerText)) && q.left >= w.left - 1 && q.right <= w.right + 1 && q.height > 20; document.getElementById('phView').scrollTop = 0;
+          S.boat.status = 'idle'; S.boat.v = 0; PTOW._P.at = 0; PTOW._P.busy = false; LAG2._HP.towAt = 0; PTOW.tick(); await __w(600); S.boat.status = 'port';
+          PHONE.show(false); openPlotter(); view.cx = S.boat.pos.x; view.cy = S.boat.pos.y; applyView(); renderDyn(); await __w(300); R.map = [...document.querySelectorAll('.lbl-ptow')].map(e => e.textContent).filter(t => /Fra laget/.test(t)).length; return R; })()""")
+        print(ok(r['kan'] and r['map'] == 1), 'lying: the call for a tow from the lag stands in the channel inside the phone, and the chart\'s label says «Fra laget»', r)
+        await shot('lag2-hjelp-slep-liggende.png')
+        await ev("(async () => { PHONE.show(true); PHONE.open('lag'); await __w(200); __tap('#phView [data-pa=\"lgTab\"][data-t=\"kan\"]'); await __w(300); })()"); await shot('lag2-hjelp-kanal-liggende.png')
         want = await ev("""(() => { S.boat.ice = 123; TAB.held = true; save(); window.removeEventListener('pagehide', save); return [S.boat.ice, S.lgHp.upto, S.lgHp.pend.is, achC('hjelp'), Math.round(baitOf(S.pgear).sild), baitOf(S.pgear).reke]; })()""")
         await pg.reload(); await pg.wait_for_function("typeof S !== 'undefined' && S && S.boat && S.lgHp", timeout=90000)
         got = await ev("[S.boat.ice, S.lgHp.upto, S.lgHp.pend.is, achC('hjelp'), Math.round(baitOf(S.pgear).sild), baitOf(S.pgear).reke]")

@@ -23,7 +23,7 @@ Jonas 08.12.2026: «Start steg 205 i en ny økt». Fra hovedplanen (07.12.2026):
 ## Bygget (én økt, én PR)
 
 1. **Migreringen `20261208070000_lag2_help.sql`** (bare tillegg): `lag2_help` (spørsmålene) og `lag2_help_ledger` (én rad per gave).
-   - `lag2_help_ask(kind)`: is, agn eller bøting. Nektes for gjest, stengt, merket konto (`cheat_out_world`), uten lag, det fjerde samme døgn, og mens et eget spørsmål står åpent.
+   - `lag2_help_ask(kind)`: is, agn eller bøting. Nektes for gjest, stengt, merket konto (`cheat_out_world`), uten lag, det fjerde samme døgn, og mens et eget spørsmål om det samme står åpent (ett åpent per slag).
    - `lag2_help_give(id)`: et annet medlem av samme lag gir én del. Nektes for det fjerde svaret på samme spørsmål, det ellevte fra samme giver samme døgn, to gaver fra samme giver til samme spørsmål, og når mottakerens verdi det døgnet er over taket. Mengden og verdien er serverens faste tall, aldri noe appen sender.
    - `lag2_help_claim` og `lag2_help_done`: mottakeren henter gavene i to steg, som kvotesamarbeidet. Giveren trekkes i sin egen lagring når serveren har svart «ok».
    - `lag2_help_thank(id)`: «Takk», én gang per gave.

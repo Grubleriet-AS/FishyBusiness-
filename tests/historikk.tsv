@@ -7916,3 +7916,20 @@
 2026-12-08 09:54	ccr-5e1ba2f4-pusvyd-205	fe452e0+	lag2hjelp	OK	20	lite	alene	
 2026-12-08 09:54	ccr-5e1ba2f4-pusvyd-205	fe452e0+	lag2hjelp	FEIL	8	lite	alene	avsluttet med kode 1
 2026-12-08 09:57	ccr-5e1ba2f4-pusvyd-205	065cae6+	lag2hjelp	OK	22	lite	alene	
+2026-12-08 10:01	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2hjelp	FEIL	22	lite	alene	FEIL lying: the call for a tow from the lag stands in the channel inside the phone, and the chart's label says «Fra laget» {'kan': True, 'map': 0}
+2026-12-08 10:01	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2hjelp	OK	24	lite	alene	
+2026-12-08 10:01	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2test	OK	22	lite	alene	
+2026-12-08 10:02	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2avt	OK	37	lite	alene	
+2026-12-08 10:02	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2uke	OK	19	lite	alene	
+2026-12-08 10:03	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2liga	OK	19	lite	alene	
+2026-12-08 10:03	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2kanal	OK	26	lite	alene	
+2026-12-08 10:04	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2coop	OK	27	lite	alene	
+2026-12-08 10:04	ccr-5e1ba2f4-pusvyd-205	1650109+	sharetest	FEIL	7	lite	alene	FEIL the marks shared with you are on the chart with the name and the catch, the old one is gone, and a message comes once each [0, False, [], 0]
+2026-12-08 10:04	ccr-5e1ba2f4-pusvyd-205	1650109+	ptowtest	FEIL	8	lite	alene	FEIL moored: the game pays 25 000 kr and the badge counts [5800, 1]
+2026-12-08 10:04	ccr-5e1ba2f4-pusvyd-205	1650109+	merketest	OK	7	lite	alene	
+2026-12-08 10:09	ccr-5e1ba2f4-pusvyd-205	1650109+	ptowtest	FEIL	10	lite	samtidig	FEIL moored: the game pays 25 000 kr and the badge counts [5800, 1]
+2026-12-08 10:09	ccr-5e1ba2f4-pusvyd-205	1650109+	sharetest	OK	9	lite	samtidig	
+2026-12-08 10:10	ccr-5e1ba2f4-pusvyd-205	1650109+	sharetest	OK	8	lite	samtidig	
+2026-12-08 10:10	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2test	OK	23	lite	samtidig	
+2026-12-08 10:11	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2hjelp	OK	25	lite	samtidig	
+2026-12-08 10:11	ccr-5e1ba2f4-pusvyd-205	1650109+	lag2uke	OK	21	lite	samtidig	

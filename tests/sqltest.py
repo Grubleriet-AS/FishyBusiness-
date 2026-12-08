@@ -3495,7 +3495,11 @@ def main():
             hF = ins('F', 'is'); cw = sql("select v::text from public.world_cfg where k = 'cheat_on'"); sql("update public.world_cfg set v = 'true'::jsonb where k = 'cheat_on'")
             sql("select public.cheat_flag('%s', 'cash', 1, '{}'::jsonb)" % V['F']['sub'])
             HP['out'] = [ask('F', 'agn'), give('F', hb[1]), give('C', hF), hF in [x['id'] for x in j2("select public.lag2_help_get()", V['C'])['asks']], t2("select public.lag2_help_give(%d, '')" % hb[1], GQ)]
+            # (and what was given to her before she was marked waits: nothing is fetched while she is out)
+            sql("insert into public.lag2_help_ledger (help, lag, giver, taker, kind, qty, kr, w, at) values (null, null, '%s', '%s', 'is', 200, 300, %d, now() - interval '3 days')" % (V['C']['sub'], V['F']['sub'], w - 1))
+            HP['outClaim'] = [j2("select public.lag2_help_claim(0)", V['F']).get('ok'), j2("select public.lag2_help_get()", V['F'])['due']['n']]
             sql("delete from public.cheat_flags where player_id = '%s'" % V['F']['sub']); sql("update public.world_cfg set v = '%s'::jsonb where k = 'cheat_on'" % (cw or 'false'))
+            HP['outClaim'] += [j2("select public.lag2_help_claim(0)", V['F']).get('ok')]
             # one who has left the lag gets no more to her ask
             hE = ins('E', 'agn'); t2("select public.lag2_leave()", V['E']); HP['left'] = give('C', hE, 'sild')
             # the app's answer
@@ -3514,6 +3518,9 @@ def main():
             HP['uke'] = [sql("select pts || '/' || gp || '/' || step || '/' || lp || '/' || public.lag2_uke_step(pts) from public.lag2_uke where lag = %d and w = %d" % (l1, w)),
                          sql("select public.lag2_help_gp_of('%s', %d, %d) || '/' || public.lag2_help_gp_of('%s', %d, %d) || '/' || public.lag2_help_gp(%d, %d)" % (V['B']['sub'], l1, w, V['C']['sub'], l1, w, l1, w))]
             ua = (j2("select public.lag2_avtale_get()", V['B']) or {}).get('uke') or {}; HP['ukeGet'] = [ua.get('pts'), ua.get('gp'), ua.get('gp_me'), ua.get('step')]
+            # the ceiling of the week is the giver's, not the lag's: D has given two parts in this lag, and of ten more in another lag only eight count there
+            sql("insert into public.lag2_help_ledger (help, lag, giver, taker, kind, qty, kr, w, at) select null, %d, '%s', '%s', 'bot', 600, 600, %d, now() - interval '3 days' from generate_series(1, 10)" % (l2, V['D']['sub'], V['X']['sub'], w))
+            HP['ukeLag'] = sql("select public.lag2_help_gp_of('%s', %d, %d) || '/' || public.lag2_help_gp_of('%s', %d, %d)" % (V['D']['sub'], l1, w, V['D']['sub'], l2, w))
             # a mark shared goes to the new lag: her lag sees it, another lag does not, and the old harbour club's list is as it was
             HP['mark'] = [t2("select public.lag2_mark_share(100::real, 200::real, 50, 'garn', null, null, null)", V['A']), t2("select public.lag2_mark_share(100::real, 200::real, 50, 'garn', null, null, null)", V['H']),
                           [(x['scope'], x['from']) for x in j2("select public.lag2_marks_get()", V['B'])], j2("select public.lag2_marks_get()", V['X']), j2("select public.marks_get()", V['B'])]
@@ -3529,6 +3536,8 @@ def main():
             n1 = n0(); HP['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', HF).returncode, n0() == n1] if HELPON else None
             sql("delete from public.landings where port = 'hpkai'"); sql("delete from public.lag2 where id in (%d, %d)" % (l1, l2))
             HP['kept'] = sql("select count(*) from public.lag2_help_ledger where taker = '%s' and lag is null" % V['A']['sub'])
+            # (her asks of the day stand when the lag is gone, so ending a lag gives no new asks, and the parts given to them are still known to the givers)
+            HP['keptAsk'] = [int(sql("select count(*) from public.lag2_help where player_id = '%s' and lag is null" % V['A']['sub'])) >= 3, hA in (j2("select public.lag2_help_get()", V['B']).get('gave') or [])]
         except Exception as e: HP['err'] = str(e)[:400]
         print(ok(HP.get('rule') == '200/20/600/null/300/400/600/4000/3/3/10/0/2/20/20'),
               'fiskarlag 2 be laget: one part is 200 kg of ice, 20 kg of bait or mending worth 600 kr; a member gets 4 000 kr of value in a day at the most; three asks a day, three parts an ask, ten parts a day from one giver; 2 points a part and 20 a week', HP.get('rule'), HP.get('err'))
@@ -3542,18 +3551,18 @@ def main():
               'fiskarlag 2 be laget: the part that would take the one who asks over 4 000 kr of value in a day is refused, also when it comes from a new giver to a new ask (two accounts make no more than the ceiling)', HP.get('cap'))
         print(ok(HP.get('claim') == [True, 8, True, [('agn', 20, 'sild'), ('bot', 600, ''), ('is', 200, '')], True, 'ok', False, 'ok', 'ok', '0']),
               'fiskarlag 2 be laget: the parts are fetched in two steps: the same rows until the game says they are in the save, then nothing; said twice is the same; nobody marks another\'s rows', HP.get('claim'))
-        print(ok(HP.get('thank') == ['no', 'ok', 'ok', [('Hp_Aelper', 'is')]] and HP.get('out') == ['no', 'no', 'gone', False, 'no'] and HP.get('left') == 'gone'),
-              'fiskarlag 2 be laget: «Takk» comes from the one who got the part, once; an account out of what is shared neither asks, gives nor gets and her ask is not shown; a guest gives nothing; one who has left the lag gets no more', json.dumps({k: HP.get(k) for k in ('thank', 'out', 'left')}))
-        print(ok((HP.get('get') or [None])[:11] == [{'asks': 0, 'gifts': 10, 'kr': 300}, 0, 20, (0, 8), (11, 0), 8, 0, {'is': 200, 'agn': 20, 'bot': 600}, 4000, True, {'lag': False, 'due': {'n': 0, 'upto': 0}}]),
+        print(ok(HP.get('thank') == ['no', 'ok', 'ok', [('Hp_Aelper', 'is')]] and HP.get('out') == ['no', 'no', 'gone', False, 'no'] and HP.get('outClaim') == [False, 0, True] and HP.get('left') == 'gone'),
+              'fiskarlag 2 be laget: «Takk» comes from the one who got the part, once; an account out of what is shared neither asks, gives nor gets and her ask is not shown; a guest gives nothing; one who has left the lag gets no more', json.dumps({k: HP.get(k) for k in ('thank', 'out', 'outClaim', 'left')}))
+        print(ok((HP.get('get') or [None])[:11] == [{'asks': 0, 'gifts': 10, 'kr': 300}, 0, 20, (0, 8), (11, 0), 8, 0, {'is': 200, 'agn': 20, 'bot': 600}, 4000, True, {'lag': False, 'due': {'n': 0, 'upto': 0}, 'gave': []}]),
               'fiskarlag 2 be laget: the app\'s answer has what she has left of the day (asks, parts to give, value to get), her points, given and got for each member this week, and the asks she has given to', HP.get('get'))
         print(ok(HP.get('sig') == 'lag2_help_ask(p_kind text) lag2_help_claim(p_after bigint) lag2_help_done(p_upto bigint) lag2_help_get() lag2_help_give(p_id bigint, p_sub text) lag2_help_thank(p_id bigint)' and HP.get('kr') is True),
               'fiskarlag 2 be laget: no function a player can call takes an amount, a gear or a boat (a kind, an ask, a bait and a row are all), and the bonus, the broker\'s ledger, the saves, the grants and the landings are untouched by asking, giving and fetching', json.dumps({k: HP.get(k) for k in ('sig', 'kr')}))
-        print(ok(HP.get('uke') == ['295/30/1/295/0', '20/6/30'] and HP.get('ukeGet') == [295, 30, 20, 1]),
-              'fiskarlag 2 be laget: the giver gets 2 points a part and 20 a week at the most, counted in the step of the lag\'s week (295 landed points and 30 given reach the first step) and not in the lag\'s points or the league points', json.dumps({k: HP.get(k) for k in ('uke', 'ukeGet')}))
+        print(ok(HP.get('uke') == ['295/30/1/295/0', '20/6/30'] and HP.get('ukeGet') == [295, 30, 20, 1] and HP.get('ukeLag') == '4/16'),
+              'fiskarlag 2 be laget: the giver gets 2 points a part and 20 a week at the most, counted in the step of the lag\'s week (295 landed points and 30 given reach the first step) and not in the lag\'s points or the league points', json.dumps({k: HP.get(k) for k in ('uke', 'ukeGet', 'ukeLag')}))
         print(ok(HP.get('mark') == ['ok', 'nolag', [('l', 'Hp_Aelper')], [], []] and HP.get('tow') == [['Hp_Aelper'], [], [], []]),
               'fiskarlag 2 be laget: a catch mark shared goes to the new lag and no other, and the old harbour club\'s list is as it was; a member\'s call for a tow is seen by her lag, not by another and not by herself', json.dumps({k: HP.get(k) for k in ('mark', 'tow')}))
-        print(ok(HP.get('shut') == [True] * 7 and HP.get('anon') == [True] * 4 and HP.get('admin') == [3, True, True, True] and HP.get('rerun') == [0, True] and HP.get('again', 0) == 0 and int(HP.get('kept') or 0) >= 8),
-              'fiskarlag 2 be laget: the tables and the helpers are closed and nobody writes a part in; one not signed in calls nothing; only the admin reads the days; the file runs twice with nothing changed; the parts stay hers when the lag is gone', json.dumps({k: HP.get(k) for k in ('shut', 'anon', 'admin', 'rerun', 'again', 'kept')}))
+        print(ok(HP.get('shut') == [True] * 7 and HP.get('anon') == [True] * 4 and HP.get('admin') == [3, True, True, True] and HP.get('rerun') == [0, True] and HP.get('again', 0) == 0 and int(HP.get('kept') or 0) >= 8 and HP.get('keptAsk') == [True, True]),
+              'fiskarlag 2 be laget: the tables and the helpers are closed and nobody writes a part in; one not signed in calls nothing; only the admin reads the days; the file runs twice with nothing changed; the parts stay hers when the lag is gone', json.dumps({k: HP.get(k) for k in ('shut', 'anon', 'admin', 'rerun', 'again', 'kept', 'keptAsk')}))
         # Fiskarlag 2 FL2 (steg 199, 20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til 420 tegn», «Behold det automatiske
         # vernet»): the lag's channel. The members of a lag read each other's lines, and nobody else does; 420 signs and no more; the
         # pub's filter refuses a link, a phone number and a word on the list; the pace is the pub's; the day's word is the formann's and

@@ -4309,7 +4309,7 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (1102 linjer)
+## `src/js/ui/10x-lag.js` (1104 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
@@ -4343,7 +4343,7 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** tuting and the six phrases at sea (Jonas 09.10.2026; supabase/migrations/20261009240000_hails.sql)
 
-## `src/js/ui/10o-ptow.js` (180 linjer)
+## `src/js/ui/10o-ptow.js` (181 linjer)
 
 ---------- towing between players (Jonas 09.10.2026; supabase/migrations/20261009260000_tows.sql) ----------
 
@@ -4353,7 +4353,7 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 - **34** the one who needs help
 - **73** the helper
 - **119** the polling
-- **135** the chart: the asks near, and the card
+- **136** the chart: the asks near, and the card
 
 ## `src/js/ui/10p-install.js` (172 linjer)
 

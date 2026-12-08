@@ -978,6 +978,7 @@ const LAG2 = (() => {
     hpFetch(false);
     if (hpOff() || !lag()) return '';
     const D = HP.d, h = ['<div class="ph-card lg-hp"><div class="fr-row"><h4>' + L('Be laget', 'Ask the club') + '</h4><small>' + L('is, agn eller bøting', 'ice, bait or mending') + '</small></div>'];
+    lagHelpState();   // (one who has asked has the state in her save, so her parts are fetched also after she has left the lag)
     if (!D || !D.lag){ h.push('<p class="ph-note">' + L('Henter …', 'Loading …') + '</p></div>'); return h.join(''); }
     const asks = D.asks || [], mine = asks.filter(a => a.me), left = D.left || {}, P = lagHelpState().pend;
     h.push('<div class="lg-hpb">' + ['is', 'agn', 'bot'].map(k => btn('lgHpAsk', L('Be om ' + HP_K[k][0], 'Ask for ' + HP_K[k][1]), 'alt', ' data-k="' + k + '"' + (mine.some(a => a.kind === k) || !(left.asks > 0) ? ' disabled' : ''))).join('') + '</div>');
@@ -994,7 +995,8 @@ const LAG2 = (() => {
     for (const g of (D.got || []).slice(0, 6)) h.push('<div class="fr-row lg-hpr lg-hpg"><span><b>' + esc(coNm(g.user)) + '</b> ' + L('ga deg ', 'gave you ') + hpQty(g.kind, g.sub) + ' · ' + hpAge(g.age) + '</span><span>' +
       (g.thanked ? '<small>' + L('Takket', 'Thanked') + '</small>' : btn('lgHpThank', L('Takk', 'Thanks'), '', ' data-id="' + (+g.id) + '"')) + '</span></div>');
     for (const g of (D.thanks || []).slice(0, 4)) h.push('<p class="ph-note lg-hpt"><b>' + esc(coNm(g.user)) + '</b> ' + L('takker for ', 'says thanks for the ') + (HP_K[g.kind] ? L(...HP_K[g.kind]) : '') + '.</p>');
-    if (P.is > 0 || P.bot > 0) h.push('<p class="ph-note">' + L('Venter på plass om bord: ', 'Waiting for room aboard: ') + [P.is > 0 ? fmt(P.is, 0) + ' kg ' + L('is', 'ice') : '', P.bot > 0 ? L('bøting av garn', 'net mending') : ''].filter(Boolean).join(', ') + '.</p>');
+    const pa = Object.values(P.agn).reduce((a, v) => a + (+v || 0), 0);
+    if (P.is > 0 || P.bot > 0 || pa > 0) h.push('<p class="ph-note">' + L('Venter på plass om bord: ', 'Waiting for room aboard: ') + [P.is > 0 ? fmt(P.is, 0) + ' kg ' + L('is', 'ice') : '', pa > 0 ? fmt(pa, 0) + ' kg ' + L('agn', 'bait') : '', P.bot > 0 ? L('bøting av garn', 'net mending') : ''].filter(Boolean).join(', ') + '.</p>');
     h.push('<p class="ph-note">' + L('Én gave er ' + LAG_HELP.qty.is + ' kg is eller ' + LAG_HELP.qty.agn + ' kg agn fra det du har om bord, eller bøting av garn, som er arbeid og ikke koster deg noe. Inntil tre medlemmer gir til hvert spørsmål. Hver gave gir ' + LAG_HELP.pts + ' poeng til lagets uke, høyst ' + LAG_HELP.ptsMax + ' i uka.',
       'One gift is ' + LAG_HELP.qty.is + ' kg of ice or ' + LAG_HELP.qty.agn + ' kg of bait from what you have aboard, or net mending, which is work and costs you nothing. Up to three members give to each ask. Each gift gives ' + LAG_HELP.pts + ' points to the club’s week, ' + LAG_HELP.ptsMax + ' a week at the most.') +
       (D.gp > 0 ? ' ' + L('Du har gitt ' + D.gp + ' poeng denne uka.', 'You have given ' + D.gp + ' points this week.') : '') + '</p></div>');
