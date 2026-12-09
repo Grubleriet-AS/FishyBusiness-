@@ -80,6 +80,7 @@ def main():
             if os.environ.get('SQL_VHF') == '0' and m.endswith('_vhf_ticket.sql'): continue   # (steg 208: the VHF ticket's checks seen red without the file)
             if os.environ.get('SQL_VALDER') == '0' and m.endswith('_vhf_alder.sql'): continue   # (steg 209: the talk's own birth year, its checks seen red without the file)
             if os.environ.get('SQL_META') == '0' and m.endswith('_fb_note_fields.sql'): continue   # (AT3, the note's fields: its checks seen red without the file)
+            if os.environ.get('SQL_INBOX') == '0' and m.endswith('_fb_inbox.sql'): continue   # (AT5, the inbox: its checks seen red without the file)
             if os.environ.get('SQL_TEXTS') == '0' and m.endswith('_fb_case_texts.sql'): continue   # (AT6, the whole texts and the proposed issue text: its checks seen red without the file)
             if os.environ.get('SQL_GH') == '0' and m.endswith('_fb_case_gh.sql'): continue   # (AT4/AT7, the issue back to the players: its checks seen red without the file)
             if os.environ.get('SQL_PROP') == '0' and m.endswith('_fb_case_agent.sql'): continue   # (AT3, the agent's proposals: their checks seen red without the file)
@@ -4956,6 +4957,68 @@ def main():
                  and TX.get('again') == [True, 3] and TX.get('cap') == [1500] and TX.get('gone') == [False, False, False] and TX.get('refuse') == [True] * 11 and TX.get('rerun') == [0, 0]),
               'Sakens tekster og forslaget til issuetekst: hele tekstene til admin (med en vasket kopi), agenten får åpne saker uten issue og uten ferskt forslag, vasket og uten hvem, lagrer bare på slike, en melding lagt inn senere (også en gammel) ber om nytt; bare admin med aal2 og agenten når funksjonene; fila kan kjøres to ganger',
               TX.get('texts'), TX.get('todo'), TX.get('saved'), TX.get('again'), TX.get('cap'), TX.get('gone'), TX.get('refuse'), TX.get('rerun'), TX.get('err'))
+        # the inbox (AT5, 20261209250000_fb_inbox.sql): open cases and loose reports in one list by importance (weight halved per week
+        # since the newest report; a case has its heaviest report's weight; 2 before the note), a page at a time, with the filters and
+        # «#id»; only the admin with aal2. SQL_INBOX=0 leaves the file out.
+        IB = {}
+        try:
+            ADI = {'sub': '00000000-0000-0000-0000-0000000000ab', 'role': 'authenticated', 'aal': 'aal2'}
+            sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADI['sub'])
+            ai = lambda q: json.loads(sql(q, ADI, 'authenticated'))
+            def mki(body, days, score=None, note=None, meta=None, st='new'):
+                return int(sql("insert into public.feedback (player_id, topic, body, ts, status, ai_score, ai_note, ai_meta, ai_at) values ('user_01GH1', 'bug', '%s', now() - interval '%s days', '%s', %s, %s, %s, %s) returning id"
+                               % (body, days, st, 'null' if score is None else score, 'null' if note is None else "'%s'" % note, 'null' if meta is None else "'%s'::jsonb" % json.dumps(meta, ensure_ascii=False),
+                                  'null' if score is None and note is None else 'now()')))
+            A = mki('Innbx A krasj', 1, 6, 'teknisk: krasj', {'type': 'teknisk', 'omraade': 'navigasjon', 'alvor': 3}, st='seen')
+            B = mki('Innbx B ønske', 0, 3, 'ønske: større båt')
+            C = mki('Innbx C gammel', 14)
+            D = mki('Innbx D i sak', 2, 9, 'teknisk: heng', {'type': 'teknisk', 'omraade': 'fiske', 'alvor': 4})
+            E = mki('Innbx E i sak', 0, 1, 'teknisk: småting')
+            G = mki('[Grunnstøting] Innbx G', 0, 2, 'grunnstøting: kai')
+            cx = int(sql("select public.admin_case_new('Innbx saken', 'teknisk', array[%d, %d]::bigint[])" % (D, E), ADI, 'authenticated'))
+            c0 = int(sql("select public.admin_case_new('Tom sak uten rapporter', 'ønske', array[]::bigint[])", ADI, 'authenticated'))
+            S = mki('Lest i sak', 0, 4, 'teknisk: lest', st='seen')
+            cs = int(sql("select public.admin_case_new('Sak med bare lest', 'teknisk', array[%d]::bigint[])" % S, ADI, 'authenticated'))
+            ids = lambda d: [(i['t'], i['id']) for i in d['items']]
+            box = lambda **k: ai("select public.admin_inbox(%s)" % ', '.join("%s => %s" % (a, ("'%s'" % v) if isinstance(v, str) else ('array[%s]::bigint[]' % ','.join(map(str, v))) if isinstance(v, list) else ('true' if v is True else 'false' if v is False else v)) for a, v in k.items()))
+            d1 = box(q='Innbx')
+            IB['order'] = [ids(d1), d1['total'], [i['w'] for i in d1['items']], round(d1['items'][0]['imp'], 1)]
+            d2 = box(q='Innbx', per=2, pg=1)
+            IB['page'] = [ids(d2), d2['total'], d2['pg'], [r['id'] for r in d2['rows']]]
+            IB['id'] = [ids(box(q='#%d' % A)), ('case', cx) in ids(box(q='#%d' % cx)), ids(box(q='#%d' % E))]
+            IB['filters'] = [ids(box(q='Innbx', kind_f='teknisk')), ids(box(q='Innbx', jonas=True)), ids(box(q='Innbx', skip=[G])), ids(box(q='Innbx', area_f='fiske')),
+                             ids(box(q='Innbx', status_f='seen')), ids(box(q='Innbx', gh_f='pr')), len(box(q='Innbx', gh_f='none')['items'])]
+            dn = ids(box(status_f='new', per=100)); ds = ids(box(status_f='seen', per=100)); dp = ids(box(status_f='planned', per=100))
+            IB['cases'] = [('case', c0) in dn, ('case', cs) in dn, ('case', cs) in ds, ('case', c0) in ds, ('case', cs) in dp, ('case', c0) in ids(box(area_f='fiske', per=100)),
+                           [i['w'] for i in box(q='#%d' % c0)['items'] if i['t'] == 'case']]
+            P = int(sql("insert into public.fb_case (title, kind, created_by) values ('Forslag fra agenten i innboksen', 'teknisk', 'agent') returning id"))
+            da = box(per=200)['items']; pr = [i.get('prop') for i in da]
+            IB['prop'] = [('case', P) in ids({'items': da}), pr == sorted(pr, reverse=True), pr[:1] == [True]]
+            row = [r for r in d1['rows'] if r['id'] == A][0]
+            IB['row'] = [row['kind'], row['area'], row['ai']['score'], 'player' in row and 'vids' in row]
+            gh = lambda **k: (sql("update public.fb_case set %s where id = %d" % (', '.join('%s = %s' % kv for kv in k.items()), cx)), [ids(box(q='Innbx', gh_f=g)) for g in ('none', 'open', 'pr', 'fixed')])[1]
+            cc = [('case', cx)]
+            IB['gh'] = [gh(gh_num=901, gh_state="'open'") == [[('fb', A), ('fb', B), ('fb', G), ('fb', C)], cc, [], []],
+                        gh(gh_state="'not_planned'")[1] == [], gh(gh_state="'completed'", gh_pr=77)[2] == cc, gh(fixed_at='now()') == [[('fb', A), ('fb', B), ('fb', G), ('fb', C)], [], [], cc]]
+            sql("update public.fb_case set gh_num = null, gh_state = null, gh_pr = null, fixed_at = null where id = %d" % cx)
+            IB['more'] = [len(box(q='Innbx', topic_f='bug')['items']), box(q='Innbx', topic_f='ui')['items'], ids(box(q='#%d' % A, status_f='new', kind_f='ønske', jonas=True, skip=[A])),
+                          box(q='Innbx_')['total'], box(q='Innbx ')['total']]
+            sql("update public.feedback set reply = 'Svart før' where id = %d" % A)
+            IB['replies'] = [ai("select public.admin_feedback_replies(array[%d, %d]::bigint[])" % (A, B)) == {str(A): 'Svart før', str(B): None},
+                             sql("select public.admin_feedback_replies(array[1]::bigint[])", {'sub': 'user_01GH1', 'role': 'authenticated'}, 'authenticated', expect_err=True)[0]]
+            IB['refuse'] = [sql("select public.admin_inbox()", w, r, expect_err=True)[0] for w, r in ((PLT if 'PLT' in dir() else {'sub': 'user_01GH1', 'role': 'authenticated'}, 'authenticated'),
+                            (dict(ADI, aal='aal1'), 'authenticated'), ({}, 'anon'))]
+            IB['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209250000_fb_inbox.sql')).returncode for _ in range(2)]
+        except Exception as e: IB['err'] = str(e)[:400]
+        print(ok(IB.get('order') == [[('case', cx), ('fb', A), ('fb', B), ('fb', G), ('fb', C)], 5, [9.0, 6.0, 3.0, 2.0, 2.0], 9.0]
+                 and IB.get('page') == [[('fb', B), ('fb', G)], 5, 1, [B, G]]
+                 and IB.get('id') == [[('fb', A)], True, [('case', cx)]]
+                 and IB.get('filters') == [[('case', cx), ('fb', A)], [('fb', B)], [('case', cx), ('fb', A), ('fb', B), ('fb', C)], [('case', cx)], [('fb', A)], [], 5]
+                 and IB.get('cases') == [True, True, True, False, False, False, [2]]
+                 and IB.get('prop') == [True, True, True] and IB.get('gh') == [True] * 4 and IB.get('more') == [5, [], [('fb', A)], 0, 5] and IB.get('replies') == [True, True]
+                 and IB.get('row') == ['teknisk', 'navigasjon', 6, True] and IB.get('refuse') == [True] * 3 and IB.get('rerun') == [0, 0]),
+              'Innboksen: saker og løse rapporter i én liste etter viktighet (saken med sin tyngste rapport og sin nyeste dato, 2 før notatet, halvert per uke), sider med total, #id, filtrene for type, område, status, GitHub, Til Jonas og det bunkene holder (skip); «Ny» viser hver åpen sak, også en tom eller en med bare leste; agentens forslag først; GitHub-filteret mot en sak med issue (åpen, lukket uten PR, PR, rettet), emnet, #id forbi filtrene, _ og % som tegn; svarene for flere (admin_feedback_replies); bare admin med aal2; fila kan kjøres to ganger',
+              IB.get('order'), IB.get('page'), IB.get('id'), IB.get('filters'), IB.get('cases'), IB.get('prop'), IB.get('gh'), IB.get('more'), IB.get('replies'), IB.get('row'), IB.get('refuse'), IB.get('rerun'), IB.get('err'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:

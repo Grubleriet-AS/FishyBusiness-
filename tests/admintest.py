@@ -67,7 +67,8 @@ async def main():
               'Juks: et merke på kronene sier kassa, kontiene og lånene før og etter, hva en ny båt teller og en solgt forklarer; et merke fra før leses som før', {'ny': jc, 'gammel': jo})
         # the feedback agent: its report in the Agent tab, and under a feedback its suggestion, which «Bruk forslaget» only fills in
         await pg.click('nav button[data-t="agent"]'); await pg.wait_for_timeout(150); ag = await pg.evaluate("document.querySelector('main').innerText")
-        await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_selector('[data-fbai]', timeout=5000)
+        # (the inbox, AT5, gives 50 a page; the blocks before it read the whole list, so one page of 200 here and after the reload)
+        await pg.evaluate("INB.per = 200"); await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_selector('[data-fbai]', timeout=5000)
         before = await pg.evaluate("document.querySelector('.fbrow [data-fbre]').value"); await pg.click('[data-fbai]')
         after = await pg.evaluate("[document.querySelector('.fbrow [data-fbst]').value, document.querySelector('.fbrow [data-fbre]').value]")
         await pg.screenshot(path='admin_agent.png', full_page=True)
@@ -76,7 +77,7 @@ async def main():
         check(demo, 'without keys (or with ?demo) the numbers are marked made-up and there is no sign-in')
         # the batches (09.12.2026, AT5a of docs/planer/admin-tilbakemeldinger.md): the list opens on the new ones; the game's grounding
         # reports and the praise that asks for nothing stand in two cards above it, each handled at once, and the list keeps the rest
-        await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_timeout(200)
+        await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_selector('#inbN', timeout=5000)
         b0 = await pg.evaluate("""(() => { const c = [...document.querySelectorAll('main .card')], t = e => e ? e.innerText : '', ag = c.find(e => /Grunnstøtinger:/.test(e.textContent)), ro = c.find(e => /^Ros:/m.test(e.innerText));
           const list = [...document.querySelectorAll('.fbrow .fbbody')].map(e => e.textContent), ros = [...document.querySelectorAll('.fbros label')].map(e => e.textContent);
           return {ag:t(ag), ro:ros, list, all:$('#fbAgAll') && $('#fbAgAll').textContent, send:$('#rosSend') && $('#rosSend').textContent,
@@ -109,13 +110,13 @@ async def main():
         await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.screenshot(path='admin_bunker.png'); await pg.set_viewport_size({'width': 1100, 'height': 900})
         check(b2 == {'n': 400, 'seen': 400, 'card': False}, '«Merk alle 400 lest» merker grunnstøtingene lest, et svar som alt står, beholdes, og kortet er borte', b2)
         # under another status the list is as before, without the batches; and praise with the tick taken away stays so after a reload
-        await pg.select_option('#fbS', ''); await pg.wait_for_selector('.fbrow', timeout=5000)
-        b3 = await pg.evaluate("({rows:document.querySelectorAll('.fbrow').length, total:FBD.rows.length, batches:!!document.querySelector('#fbAgAll, #rosSend, .fbros')})")
-        await pg.reload(); await pg.wait_for_selector('nav button', timeout=20000); await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_selector('#rosSend', timeout=5000)
+        await pg.select_option('#fbS', ''); await pg.wait_for_selector('#inbN', timeout=5000)
+        b3 = await pg.evaluate("(() => { const O = FCD.list(false), inO = new Set(O.flatMap(c => c.fids)); return {rows:INB.d.total, total:FBD.rows.filter(r => !inO.has(r.id)).length + O.length, batches:!!document.querySelector('#fbAgAll, #rosSend, .fbros')}; })()")
+        await pg.reload(); await pg.wait_for_selector('nav button', timeout=20000); await pg.evaluate("INB.per = 200"); await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_selector('#rosSend', timeout=5000)
         b4 = await pg.evaluate("({off:!document.querySelector('[data-rosid=\"%d\"]').checked, send:$('#rosSend').textContent})" % first)
         await pg.evaluate("localStorage.removeItem('dsbRosOff')")
         check(b3['rows'] == b3['total'] and not b3['batches'] and b4 == {'off': True, 'send': 'Svar 43'},
-              'Under «Alle statuser» er lista som før, uten bunkene; ros uten hake står uten hake etter en ny lasting', b3 | b4)
+              'Under «Alle statuser» har innboksen alle rapporter utenfor en åpen sak og de åpne sakene, uten bunkene; ros uten hake står uten hake etter en ny lasting', b3 | b4)
         # the cases (AT1 of docs/planer/admin-tilbakemeldinger.md, 09.12.2026): the demo starts with one, its feedback out of the loose list;
         # ticking two and «Lag sak» makes a second (the bar shows only while something is ticked), «Legg i sak» adds one, «Ta ut» puts one
         # back in the list, a title with markup is text, and closing a case marks its new feedback read and leaves one case open
@@ -153,8 +154,11 @@ async def main():
         await pg.uncheck('[data-rosid="%d"]' % rid); await pg.evaluate("render()"); await pg.wait_for_selector('[data-fbpick="%d"]' % rid, timeout=5000)
         await pg.check('[data-fbpick="%d"]' % rid); await pg.fill('#fcTitle', 'Ros i sak'); await pg.click('#fcNew'); await pg.wait_for_selector('.fbcase[data-fc="5"]', timeout=5000)
         k1 = await pg.evaluate("({batch:!!document.querySelector('[data-rosid=\"%d\"]'), list:!!document.querySelector('.fbrow[data-id=\"%d\"]'), off:FBROSOFF.has(%d)})" % (rid, rid, rid))
-        await pg.check('.fbrow [data-fbpick]'); await pg.select_option('#fbS', ''); await pg.wait_for_selector('.fbrow', timeout=5000)
+        await pg.check('.fbrow [data-fbpick]'); await pg.select_option('#fbS', ''); await pg.wait_for_selector('#inbN', timeout=5000)
+        # (under «Alle statuser» the new case ranks past the first page: the search finds it)
+        await pg.fill('#inbQ', '#5'); await pg.wait_for_selector('.fbcase[data-fc="5"]', state='attached', timeout=5000)
         k2 = await pg.evaluate("({n:FBPICK.size, bar:document.getElementById('fbPick').hidden, shown:document.querySelectorAll('.fbcase[data-fc=\"5\"] .fcrow').length})")
+        await pg.fill('#inbQ', ''); await pg.wait_for_function("INB.f.q === '' && INB.d && !INB.busy", timeout=5000)
         await pg.select_option('#fbS', 'new'); await pg.wait_for_selector('.fbrow', timeout=5000)
         # (fetched without it: the list under «Ny» leaves out the feedback in a case; taken out, it is back in the list at once)
         k3 = [await pg.evaluate("FB.rows.some(r => r.id === %d)" % rid)]
@@ -273,6 +277,79 @@ async def main():
               {'i0': i0, 'ai': ai, 'cleared': cleared, 'keys': keys})
         check(i0[0] == 'Garn fra land' and said == ['Bytte ut sammendraget med et nytt forslag fra Claude?', 'sammendraget må være 10–3000 tegn'] and i1 == {'mark': True, 'done': 'Sak #%d: issue #%d er laget på GitHub og koblet til saken.' % (cid, 900 + cid), 'button': False, 'num': 900 + cid},
               'Issue fra saken: tittelen fylt inn, et for kort sammendrag avvist, så laget og koblet; en sak med issue har ingen knapp', {'i0': i0, 'said': said, 'i1': i1})
+        # AT5 (09.12.2026, docs/planer/admin-tilbakemeldinger.md): the inbox. Cases and loose reports in one list by importance, the
+        # agent's proposals first, 50 a page with the total; badges for type, area and importance; the search asks once, 300 ms after the
+        # last key, keeps the field and its focus, and an answer older than the newest asked for is thrown away; «#3» finds report 3; the
+        # filters; status and reply for several at once
+        await pg.evaluate("INB.per = 50; INB.f = {q:'', kind:'', area:'', gh:'', jonas:false}; INB.live = ''; INB.pg = 0; FBF.status = 'new'; FB = null; render()")
+        await pg.wait_for_selector('#inbN', timeout=5000)
+        n0 = await pg.evaluate("""(() => { const d = INB.d, it = d.items, pr = it.map(i => i.prop), imp = it.filter(i => !i.prop).map(i => i.imp), row = it.find(i => i.t === 'fb' && (d.rows.find(r => r.id === i.id) || {}).area);
+          const card = row && document.querySelector('.fbrow[data-id="' + row.id + '"] h3'), r = row && d.rows.find(x => x.id === row.id);
+          return {total:d.total, n:it.length, propFirst:pr.join() === [...pr].sort((a, b) => b - a).join(), sorted:imp.every((v, k) => !k || imp[k - 1] >= v), pager:(document.querySelector('.inbpg') || {}).innerText || '',
+            badges:card ? [...card.querySelectorAll('.fcmark')].map(e => e.textContent) : null, want:r ? [INB_KIND[r.kind], r.area, 'Viktighet ' + nf(row.imp, 1)] : null,
+            caseBadge:!!document.querySelector('.inbcase .inbimp'), line:$('#inbN').textContent}; })()""")
+        # the debounce: seven keys 40 ms apart give one question, 300 ms after the last
+        s0 = await pg.evaluate("INB.seq"); await pg.click('#inbQ'); await pg.keyboard.type('Torsken', delay=40); await pg.wait_for_timeout(150)
+        s1 = await pg.evaluate("INB.seq"); await pg.wait_for_function("INB.d && !INB.busy && INB.f.q === 'Torsken'", timeout=5000); await pg.wait_for_timeout(100)
+        d1 = await pg.evaluate("""({asked:INB.seq, focus:document.activeElement && document.activeElement.id, val:$('#inbQ').value, n:INB.d.total,
+          all:INB.d.items.every(i => i.t === 'case' ? true : /torsk/i.test((INB.d.rows.find(r => r.id === i.id) || {}).body || ''))})""")
+        # an older answer arriving after a newer one: «Hakker» answers in 900 ms, «#3» at once; the late one is thrown away
+        await pg.evaluate("(() => { INB.lag = a => a.q === 'Hakker' ? 900 : 0; })()")
+        await pg.fill('#inbQ', 'Hakker'); await pg.wait_for_timeout(450); await pg.fill('#inbQ', '#3'); await pg.wait_for_timeout(450)
+        o1 = await pg.evaluate("INB.d.items.map(i => i.t + i.id)"); await pg.wait_for_timeout(900)
+        o2 = await pg.evaluate("[INB.d.items.map(i => i.t + i.id), $('#inbQ').value]")
+        await pg.evaluate("INB.lag = null"); await pg.fill('#inbQ', ''); await pg.wait_for_function("INB.f.q === '' && INB.d && !INB.busy", timeout=5000)
+        # the filters
+        async def filt(sel, val):
+            if sel == '#inbJ': await pg.check(sel)
+            else: await pg.select_option(sel, val)
+            await pg.wait_for_function("INB.d && !INB.busy", timeout=5000); await pg.wait_for_timeout(50)
+            r = await pg.evaluate("""(() => { const cs = Object.fromEntries(FBC.map(c => [c.id, c])); return INB.d.items.map(i => i.t === 'case' ? ['case', cs[i.id].kind, cs[i.id].gh_num || null] : ['fb', inbNk(INB.d.rows.find(r => r.id === i.id)), (INB.d.rows.find(r => r.id === i.id) || {}).area]); })()""")
+            if sel == '#inbJ': await pg.uncheck(sel)
+            else: await pg.select_option(sel, '')
+            await pg.wait_for_function("INB.d && !INB.busy", timeout=5000)
+            return r
+        fk = await filt('#inbKind', 'ønske'); fj = await filt('#inbJ', None); fa = await filt('#inbArea', 'fiske'); fg = await filt('#inbGh', 'none')
+        # the pages
+        p0 = await pg.evaluate("[INB.d.pg, INB.d.items[0].t + INB.d.items[0].id]"); await pg.click('[data-inbpg="1"]'); await pg.wait_for_function("INB.d && INB.d.pg === 1", timeout=5000)
+        p1 = await pg.evaluate("[INB.d.pg, INB.d.items[0].t + INB.d.items[0].id, document.querySelector('.inbpg').innerText.includes('Side 2 av')]")
+        await pg.click('[data-inbpg="0"]'); await pg.wait_for_function("INB.d && INB.d.pg === 0", timeout=5000)
+        # status and reply for two at once
+        two = await pg.evaluate("[...document.querySelectorAll('.fbrow')].slice(0, 2).map(e => +e.dataset.id)")
+        for i in two: await pg.check('.fbrow[data-id="%d"] [data-fbpick]' % i)
+        for w, h, nm in ((800, 1280, 'admin_innboks.png'), (1280, 800, 'admin_innboks_liggende.png')):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate("document.getElementById('inb').scrollIntoView(); scrollBy(0, -140)"); await pg.screenshot(path=nm)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        await pg.select_option('#fbPickSt', 'seen'); await pg.fill('#fbPickRe', 'Takk, vi ser på det.')
+        asked = []; pg.once('dialog', lambda d: (asked.append(d.message), asyncio.ensure_future(d.accept()))); await pg.click('#fbPickSave')
+        await pg.wait_for_function("!FBRUN && FBPICK.size === 0 && INB.d && !INB.busy", timeout=5000)
+        b5 = await pg.evaluate("ids => ids.map(i => { const r = FBD.rows.find(x => x.id === i); return [r.status, r.reply]; })", two)
+        # (the kontroll of AT5) an empty reply keeps the reply of a report the page has not loaded (in a case); a page past the end
+        # gives the last page; «#3» finds report 3 under a filter that would hide it
+        inc = await pg.evaluate("(() => { const R = fbDemo().rows, i = FCD.list(false).flatMap(c => c.fids).find(f => R.some(x => x.id === f)), r = R.find(x => x.id === i); r.reply = 'Svart før'; FBPICK.add(i); render(); return i; })()")
+        await pg.select_option('#fbPickSt', 'planned'); await pg.fill('#fbPickRe', '')
+        pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('#fbPickSave')
+        await pg.wait_for_function("!FBRUN && FBPICK.size === 0 && INB.d && !INB.busy", timeout=5000)
+        kept = await pg.evaluate("i => { const r = fbDemo().rows.find(x => x.id === i); return [r.status, r.reply]; }", inc)
+        await pg.evaluate("INB.pg = 99; inbLoad()"); await pg.wait_for_function("INB.d && !INB.busy && INB.seq > 0", timeout=5000); await pg.wait_for_timeout(100)
+        past = await pg.evaluate("[INB.d.pg, Math.ceil(INB.d.total / INB.d.per) - 1, INB.d.items.length > 0]")
+        await pg.evaluate("INB.pg = 0; INB.f = {...INB.f, kind:'ønske', q:'#3'}; inbLoad()"); await pg.wait_for_function("INB.d && !INB.busy && INB.f.q === '#3'", timeout=5000); await pg.wait_for_timeout(100)
+        byid = await pg.evaluate("INB.d.items.map(i => i.t + i.id)")
+        await pg.evaluate("INB.f = {q:'', kind:'', area:'', gh:'', jonas:false}; INB.live = ''; inbLoad()"); await pg.wait_for_function("INB.d && !INB.busy && INB.f.q === ''", timeout=5000)
+        check(n0['total'] > 50 and n0['n'] == 50 and n0['propFirst'] and n0['sorted'] and 'Side 1 av' in n0['pager'] and n0['badges'] and all(x in n0['badges'] for x in n0['want']) and n0['caseBadge']
+              and n0['line'].startswith('%d i innboksen' % n0['total']),
+              'Innboksen: saker og løse rapporter i én liste, agentens forslag først og så etter viktighet, 50 per side med totalen, merker for type, område og viktighet', n0)
+        check(s1 == s0 and d1['asked'] == s0 + 1 and d1['focus'] == 'inbQ' and d1['val'] == 'Torsken' and d1['n'] > 0 and d1['all']
+              and o1 == ['fb3'] and o2 == [['fb3'], '#3'],
+              'Søket venter 300 ms etter siste tast og spør én gang, feltet beholder teksten og markøren; et eldre svar som kommer etter et nyere, kastes; «#3» finner rapport 3',
+              {'s0': s0, 's1': s1, 'd1': d1, 'o1': o1, 'o2': o2})
+        check(fk and all(x[1] == 'ønske' for x in fk) and fj and all(x[1] in ('ønske', 'balanse') for x in fj) and fa and all(x[0] == 'fb' and x[2] == 'fiske' for x in fa)
+              and fg and all(x[0] == 'fb' or x[2] is None for x in fg) and p0[0] == 0 and p1[0] == 1 and p1[1] != p0[1] and p1[2],
+              'Filtrene for type, Til Jonas, område og GitHub gir bare det de sier, og «Neste» gir side 2', {'fk': len(fk), 'fj': len(fj), 'fa': len(fa), 'fg': len(fg), 'p0': p0, 'p1': p1})
+        check(len(two) == 2 and b5 == [['seen', 'Takk, vi ser på det.']] * 2 and asked == ['Sett «Lest» på 2 tilbakemeldinger med samme svar?']
+              and kept == ['planned', 'Svart før'] and past[0] == past[1] and past[0] > 0 and past[2] and byid == ['fb3'],
+              'Status og svar for flere samtidig: to valgte får «Lest» og samme svar etter én bekreftelse, og valget tømmes; tomt svar beholder svaret til en rapport i en sak; en side etter slutten gir den siste; «#3» forbi filtrene',
+              {'two': two, 'b5': b5, 'asked': asked, 'kept': kept, 'past': past, 'byid': byid})
         # the media card (steg 28): the home ports by county (Kartverket's, tools/regions/fylke.py) with the parts of the coast under,
         # and the pictures of the formats from docs/sponsor/ (tests/mediekortshot.py), put in by build.mjs
         await pg.click('nav button[data-t="mediekort"]'); await pg.wait_for_timeout(300)

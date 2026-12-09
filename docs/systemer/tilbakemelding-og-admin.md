@@ -264,6 +264,33 @@ Magnus: «have that github connection loop back and reply "we have fixed this no
 
 Før migreringen (`20261209220000_fb_case_gh.sql`) og Edge-funksjonen er ute, feiler `casegh`: `klynge.py` skriver en `MERK:`-linje, aldri `FEIL:` (som stopper rutinen). Rapporten har «Sakene fra GitHub». `sqltest`, `klynge.py --selftest` og `admintest` sjekker det.
 
+## Admin: innboksen (09.12.2026, AT5)
+
+Magnus: «There are around 1000 reports now». Under bunkene er fanen én liste: de åpne sakene og rapportene som ikke står i en åpen sak, sortert etter viktighet, 50 per side med totalen og «Forrige»/«Neste». Taket på 500 i lista er borte; bunkene leser fortsatt de 500 nyeste fra `admin_feedback2`.
+
+- **Databasen:** `admin_inbox` (`supabase/migrations/20261209250000_fb_inbox.sql`, bare tillegg, «ok» i `migsjekk`, bare admin med aal2).
+  - **Viktigheten** er vekten (`ai_score` fra AT2) halvert for hver sjuende dag siden den nyeste rapporten.
+  - **En sak** har vekten til sin tyngste rapport (Magnus 09.12.2026). En rapport uten notat teller som 2 til rutinen har notert den (valgt i økta, kan endres i SQL-en uten migrering av data).
+  - **Rekkefølgen:** agentens forslag til saker står først, fordi de venter på adminen; så viktigheten, den nyeste og id-en.
+  - **Svaret:** totalen og sida, og hvert element med type (`case` eller `fb`), vekt og viktighet. Rapportene har samme form som i `admin_feedback2`, så kortet er det samme (`fbCard`); sakene tegnes fra `admin_cases` (`fcCard`).
+- **Filtrene:**
+  - **Emne og status:** valgene fra før. «Ny» viser hver åpen sak, også en tom eller en med bare leste, fordi en åpen sak ikke er ferdig. En annen status viser en sak der én rapport har den.
+  - **Type:** feltet i notatet, eller ordet notatet begynner med; for en sak, sakens type.
+  - **Område:** feltet i notatet; en sak der én rapport har det.
+  - **GitHub:** uten issue, åpen (issuen står åpen), PR flettet, rettet og ute. Bare saker har en issue; en issue lukket uten PR står bare under «alle».
+  - **«Til Jonas: ønsker og balanse».**
+  - **Søket:** teksten, tittelen og notatet (`%` og `_` er bare tegn). `#123` finner rapport eller åpen sak 123 uansett hva filtrene står på.
+- **Bunkene:** det bunkene holder (`skip`: ros og grunnstøtinger etter reglene og adminens haker), står ikke i innboksen under «Ny». En ros adminen tar haken av, står i innboksen etter neste lasting.
+- **Søket** spør databasen 300 ms etter siste tastetrykk (Magnus: «Remember to add debounce for the search»).
+  - Hver forespørsel har et løpenummer (`INB.seq`), og et svar som ikke er det nyeste, kastes.
+  - Teksten og markøren står i feltet gjennom tegningen svaret gir.
+  - Demoen svarer etter en tidtaker, slik nettet gjør. `INB.lag` lar `admintest` forsinke ett svar.
+- **Merkene:** type, område, viktighet og GitHub («PR #439 · flettet · ute», `ghBadge`).
+- **Flere på en gang:** linja for de valgte har, ved siden av «Lag sak» og «Legg i sak», status og svar for alle de valgte. Det går gjennom `fbBulk` (`admin_feedback_set`, fire om gangen). Et tomt svar lar hvert sitt svar stå: svarene leses fra databasen først (`admin_feedback_replies`), fordi en rapport i en sak eller på en annen side ikke er lastet i admin, og «Kommer» eller «Fikset» sier i spørsmålet at hver spiller får takk-haill.
+- **Sidene:** en side etter slutten (etter en lagring) gir den siste. En sak laget etter at sakene ble lest, henter sakene på nytt.
+- **Før migreringen har kjørt** (feil fra `admin_inbox`), står lista og sakene som før.
+- **Tester:** `sqltest` («Innboksen …», `SQL_INBOX=0` tar fila bort) og `admintest` (rekkefølgen, merkene, søket med debounce og et sent svar, filtrene, sidene, flere på en gang; bildene `admin_innboks.png` og `admin_innboks_liggende.png`). Admintestens eldre blokker setter `INB.per = 200` (databasens tak) for å se hele lista på én side.
+
 ## Admin: Status-siden og det nye utseendet (17.11.2026)
 
 Jonas: «ett dashboard med noen grafer … der jeg kjapt skjønte hva statusen i spillet var» og «vanskelig å forstå hva alt faktisk betyr».

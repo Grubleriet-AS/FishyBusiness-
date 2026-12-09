@@ -4,7 +4,7 @@ Magnus 08.12.2026: «Look into improving Det Store Blå admin pages: streamline/
 
 Magnus 09.12.2026: «batch reply to all messages classified as just kudos, … group feedback on topic and make github issues out of them in a smooth way. … have that github connection loop back and reply "we have fixed this now" if that issue gets solved. … optimizing for spending less time on support tickets and feedbacks that does not warrant doing anything concrete.»
 
-Status: **valgene er tatt (09.12.2026); AT0, bunkene (AT5a), AT1 og grupperingen i AT3 er bygd** (PR-ene fra `feat/admin-split`, `feat/admin-bunker`, `feat/admin-saker` og `feat/admin-forslag`). AT4 og AT7 er bygd (`feat/admin-github-loop`: saken kobles til en issue, og når PR-en som lukket den er sluppet, får alle i saken svar). Notatet etter fast skjema (AT3) og viktigheten (AT2, `tools/triage/viktighet.py`) er bygd. AT6 er bygd (`admin-github`, med forslaget til issuetekst fra rutinen og fra Claude; `GH_ISSUES_TOKEN` satt i begge prosjektene 09.12.2026, `ANTHROPIC_API_KEY` ikke). Står igjen: AT5.
+Status: **valgene er tatt (09.12.2026); AT0, bunkene (AT5a), AT1 og grupperingen i AT3 er bygd** (PR-ene fra `feat/admin-split`, `feat/admin-bunker`, `feat/admin-saker` og `feat/admin-forslag`). AT4 og AT7 er bygd (`feat/admin-github-loop`: saken kobles til en issue, og når PR-en som lukket den er sluppet, får alle i saken svar). Notatet etter fast skjema (AT3) og viktigheten (AT2, `tools/triage/viktighet.py`) er bygd. AT6 er bygd (`admin-github`, med forslaget til issuetekst fra rutinen og fra Claude; `GH_ISSUES_TOKEN` satt i begge prosjektene 09.12.2026, `ANTHROPIC_API_KEY` ikke). AT5, innboksen, er bygd på `feat/admin-innboks` (`admin_inbox`; «Admin: innboksen» i systemdokumentet).
 
 ## Avgjort 09.12.2026 (Magnus)
 
@@ -79,6 +79,13 @@ Klassifisereren setter **merkelapper**, reglene regner **viktigheten**, og datab
 
 **AT5 Innboksen i admin** (`hoy`): fanen `tilbake` blir en liste over saker sortert etter viktighet, med merker for type, område og GitHub-status («PR #439 · flettet · ute»), filtre (type, område, status, GitHub), søk, sider i stedet for taket på 200, like rapporter samlet under saken, status og svar for flere på en gang, og «Til Jonas: ønsker og balanse» som et filter her i stedet for i rapportene. Sett i begge formater; `admintest`. Mobil-UX-malen med `ask_gemini` før og etter.
 
+**AT5: «Ferdig når»** (Magnus 09.12.2026: «There are around 1000 reports now», «Yes please lets do it»; valgene: en sak rangeres etter sin tyngste rapport, og én blandet liste)
+1. Databasen (`admin_inbox`, bare tillegg, bare admin med aal2): saker og løse rapporter i én liste, 50 per side, sortert etter viktighet: vekten (`ai_score`, fra AT2), halvert for hver sjuende dag siden den nyeste rapporten. En sak har vekten til sin tyngste rapport; en rapport uten notat teller som 2 til rutinen har notert den. Svaret har totalen, så sidene kan telles. `sqltest` dekker rekkefølgen, filtrene, sidene og hvem som når funksjonen, sett rødt.
+2. Filtrene: type, område, status, GitHub (uten issue, åpen, PR, rettet) og «Til Jonas: ønsker og balanse». Søk i teksten, tittelen og notatet, og `#123` finner rapport eller sak 123. Ingen tak på 200 eller 500: alle de rundt 1000 nås med sidene.
+3. Søket venter 300 ms etter siste tastetrykk før det spør databasen (debounce), og et eldre svar som kommer etter et nyere, kastes.
+4. Hver rad har merker for type, område, viktighet og GitHub-status («PR #439 · flettet · ute»). Like rapporter står under saken sin. Status og svar for flere på en gang virker i den nye lista; bunkene (Ros, grunnstøtinger) og skjemaet for issuen virker som før.
+5. Sett i 800×1280 og 1280×800, `admintest` sett rød. Mobil-UX-malen (tekst, kontrast, trykkflater på minst 48 px, tommelsonen, overlapp, sollys) vurderes før og etter av en fersk agent, siden Gemini ikke er satt opp. `/kontroll` før PR-en, og systemdokumentet ajour.
+
 Rekkefølgen er AT1 → AT2 → AT3 → AT4 → AT5. AT2 kan gå først, fordi den ikke trenger databasen.
 
 ## Valgene (tatt 09.12.2026, se over)
@@ -100,7 +107,7 @@ Rekkefølgen er AT1 → AT2 → AT3 → AT4 → AT5. AT2 kan gå først, fordi d
 
 ## Antatt eller usikkert
 
-- **Hvor mange tilbakemeldinger som kommer per dag nå, er ikke målt i denne planen.** Det var 14 aktive spillere i november (4.22). Med få rader kan AT5 være mer enn behovet; da er AT1–AT4 og en enklere liste nok.
+- **Hvor mange tilbakemeldinger som kommer, er ikke målt per dag.** Det var 14 aktive spillere i november (4.22). Magnus 09.12.2026: «There are around 1000 reports now», og derfor ble AT5 bygd med sider og søk i databasen.
 - **Hvor treffsikker klassifisereren er, er ikke målt.** Det er grunnen til målingen i AT3.
 - **«Kommer» gir takk-haill før noe er rettet** (`admin_feedback_set`, `20261006140000_feedback_reward.sql`), mens `agent_fixed` gir den når rettingen er ute. Det gjelder haill og er Jonas' valg; planen endrer det ikke.
 - Hva repoet blir privat betyr for regelen om ønsker i git, er ikke avgjort; planen holder regelen som den står.
