@@ -4923,11 +4923,13 @@ def main():
             tx = {r['id']: r for r in json.loads(ad("select public.admin_case_texts(%d)" % ct))}
             TX['texts'] = [len(tx[T1]['body']) == len(long_), '[e-post]' in tx[T1]['clean'] and 'kari@' not in tx[T1]['clean'], sorted(tx) == sorted([T1, T2])]
             todo = lambda: {c['id']: c for c in json.loads(sv("select public.agent_case_drafts(20)"))}
-            d0 = todo().get(ct) or {}
+            cl = int(ad("select public.admin_case_new('Lang', 'teknisk', array[%d]::bigint[])" % mkt('Lang ' + 'y' * 2000)))
+            d0 = todo().get(ct) or {}; TX['cap'] = [len(r['body']) for r in (todo().get(cl) or {}).get('rows', [])]
             TX['todo'] = [d0.get('had'), len(d0.get('rows', [])), 'player_id' in json.dumps(d0) or 'user_01GH1' in json.dumps(d0), '[e-post]' in json.dumps(d0, ensure_ascii=False)]
-            sv("select public.agent_case_draft(%d, 'Garnet blir borte når båten ligger i havn.')" % ct)
+            sv("select public.agent_case_draft(%d, 'Garnet blir borte når båten ligger i havn.', '%s')" % (ct, d0.get('of')))
             TX['saved'] = [ct in todo(), json.loads(ad("select public.admin_case_drafts()")).get(str(ct), {}).get('text')]
-            mkt_ = int(sql("insert into public.feedback (player_id, topic, body, ts) values ('user_01GH1', 'bug', 'Enda en om garnet', now() + interval '1 second') returning id"))
+            # (an old report put in later: what counts is which reports, not when they were sent)
+            mkt_ = int(sql("insert into public.feedback (player_id, topic, body, ts) values ('user_01GH1', 'bug', 'Enda en om garnet', now() - interval '3 days') returning id"))
             ad("select public.admin_case_add(%d, array[%d]::bigint[])" % (ct, mkt_))
             TX['again'] = [(todo().get(ct) or {}).get('had'), len((todo().get(ct) or {}).get('rows', []))]
             ad("select public.admin_case_gh(%d, 931)" % ct)
@@ -4935,13 +4937,14 @@ def main():
             ad("select public.admin_case_set(%d, null, null, null, 'closed')" % cc)
             TX['gone'] = [ct in todo(), cc in todo(), str(ct) in json.loads(ad("select public.admin_case_drafts()"))]
             co = int(ad("select public.admin_case_new('Åpen', 'teknisk', array[%d]::bigint[])" % mkt('Åpen sak')))
-            PLT = {'sub': 'user_01GH1', 'role': 'authenticated'}
+            PLT = {'sub': 'user_01GH1', 'role': 'authenticated'}; F32 = '0' * 32
             TX['refuse'] = [sql(q, w, r, expect_err=True)[0] for q, w, r in (
-                ("select public.agent_case_draft(%d, 'for kort')" % co, None, 'service_role'),
-                ("select public.agent_case_draft(%d, '%s')" % (co, 'x' * 3001), None, 'service_role'),
-                ("select public.agent_case_draft(%d, 'Har alt en issue på GitHub.')" % ct, None, 'service_role'),
-                ("select public.agent_case_draft(%d, 'Saken er lukket for lenge siden.')" % cc, None, 'service_role'),
-                ("select public.agent_case_draft(%d, 'Admin skriver ikke forslaget.')" % co, ADT, 'authenticated'),
+                ("select public.agent_case_draft(%d, 'for kort', '%s')" % (co, F32), None, 'service_role'),
+                ("select public.agent_case_draft(%d, '%s', '%s')" % (co, 'x' * 3001, F32), None, 'service_role'),
+                ("select public.agent_case_draft(%d, 'Har alt en issue på GitHub.', '%s')" % (ct, F32), None, 'service_role'),
+                ("select public.agent_case_draft(%d, 'Saken er lukket for lenge siden.', '%s')" % (cc, F32), None, 'service_role'),
+                ("select public.agent_case_draft(%d, 'Uten fingeravtrykket fra drafts.', null)" % co, None, 'service_role'),
+                ("select public.agent_case_draft(%d, 'Admin skriver ikke forslaget.', '%s')" % (co, F32), ADT, 'authenticated'),
                 ("select public.agent_case_drafts(5)", ADT, 'authenticated'),
                 ("select public.admin_case_texts(%d)" % co, PLT, 'authenticated'),
                 ("select public.admin_case_texts(%d)" % co, dict(ADT, aal='aal1'), 'authenticated'),
@@ -4950,9 +4953,9 @@ def main():
             TX['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209240000_fb_case_texts.sql')).returncode for _ in range(2)]
         except Exception as e: TX['err'] = str(e)[:400]
         print(ok(TX.get('texts') == [True] * 3 and TX.get('todo') == [False, 2, False, True] and TX.get('saved') == [False, 'Garnet blir borte når båten ligger i havn.']
-                 and TX.get('again') == [True, 3] and TX.get('gone') == [False, False, False] and TX.get('refuse') == [True] * 10 and TX.get('rerun') == [0, 0]),
-              'Sakens tekster og forslaget til issuetekst: hele tekstene til admin (med en vasket kopi), agenten får åpne saker uten issue og uten ferskt forslag, vasket og uten hvem, lagrer bare på slike, en ny melding ber om nytt; bare admin med aal2 og agenten når funksjonene; fila kan kjøres to ganger',
-              TX.get('texts'), TX.get('todo'), TX.get('saved'), TX.get('again'), TX.get('gone'), TX.get('refuse'), TX.get('rerun'), TX.get('err'))
+                 and TX.get('again') == [True, 3] and TX.get('cap') == [1500] and TX.get('gone') == [False, False, False] and TX.get('refuse') == [True] * 11 and TX.get('rerun') == [0, 0]),
+              'Sakens tekster og forslaget til issuetekst: hele tekstene til admin (med en vasket kopi), agenten får åpne saker uten issue og uten ferskt forslag, vasket og uten hvem, lagrer bare på slike, en melding lagt inn senere (også en gammel) ber om nytt; bare admin med aal2 og agenten når funksjonene; fila kan kjøres to ganger',
+              TX.get('texts'), TX.get('todo'), TX.get('saved'), TX.get('again'), TX.get('cap'), TX.get('gone'), TX.get('refuse'), TX.get('rerun'), TX.get('err'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:

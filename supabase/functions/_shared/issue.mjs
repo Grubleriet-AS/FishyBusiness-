@@ -45,14 +45,18 @@ export function text(c, body){
 const out = (status, o) => ({status, body: o});
 const GH = (deps, path, init) => deps.fetch('https://api.github.com/repos/' + (deps.repo || REPO) + path, {...init,
   headers: {Authorization: 'Bearer ' + deps.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'dsb-admin', 'Content-Type': 'application/json'}});
-// an issue this case already got (its fixed line names the case): a retry after a failed link, or a second tab, links that one
-// instead of making another
-export const marker = cid => 'Fra admin: sak #' + cid + ' (';
+// an issue this case got minutes ago (its fixed line names the case): a retry after a failed link, or a second tab, links that one
+// instead of making another. Only one the repo's own people wrote (the repo is public: anyone can write the line), still open and
+// at most MADE_MIN old (an issue the admin unlinked on purpose earlier gets a new one).
+export const marker = cid => 'Fra admin: sak #' + cid + ' (', MADE_MIN = 15;
+const OURS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 async function made(deps, cid){
-  const r = await GH(deps, '/issues?state=all&sort=created&direction=desc&per_page=50', {method: 'GET'});
+  const r = await GH(deps, '/issues?state=open&sort=created&direction=desc&per_page=50', {method: 'GET'});
   if (!r.ok) return null;
-  const l = await r.json(); const m = Array.isArray(l) ? l.find(i => !i.pull_request && String(i.body || '').includes(marker(cid))) : null;
-  return m ? {number: m.number, html_url: m.html_url} : null;
+  const now = deps.now ? deps.now() : Date.now(), l = await r.json();
+  const m = Array.isArray(l) ? l.find(i => !i.pull_request && OURS.has(i.author_association) && i.state === 'open' && now - Date.parse(i.created_at) <= MADE_MIN * 60e3
+    && String(i.body || '').includes(marker(cid))) : null;
+  return m ? {number: m.number, html_url: m.html_url, reused: true} : null;
 }
 
 // The proposed summary (Magnus 09.12.2026: «have an LLM look through each feedback that the case will consist of, and autogenerate a
@@ -71,7 +75,8 @@ const clip = t => { const x = String(t || '').replace(/</g, '‹').replace(/>/g,
 // what the model gets: the case and its newest texts, each closed in its own tag (‹ › for a < > the player wrote, so no text ends its tag)
 export function prompt(c, texts){
   const rows = (texts || []).slice(0, AI_TEXTS), n = (texts || []).length;
-  return 'Saken: «' + clip(c.title) + '» (' + (KIND[c.kind] || 'uklar') + '), ' + n + (n === 1 ? ' melding' : ' meldinger') + ' fra ' + (c.players || 1) + (c.players === 1 ? ' spiller' : ' spillere') +
+  const pl = Math.max(1, c.players || 0);
+  return 'Saken: «' + clip(c.title) + '» (' + (KIND[c.kind] || 'uklar') + '), ' + n + (n === 1 ? ' melding' : ' meldinger') + ' fra ' + pl + (pl === 1 ? ' spiller' : ' spillere') +
     (n > rows.length ? '; her de ' + rows.length + ' nyeste' : '') + '.\n\n' +
     rows.map(r => '<melding id="' + r.id + '" emne="' + clip(r.topic) + '">' + clip(r.clean) + '</melding>').join('\n');
 }
@@ -88,9 +93,10 @@ async function propose(cid, deps){
   if (!texts.length) return out(400, {error: 'saken har ingen meldinger'});
   let r;
   try { r = await deps.ai(AI_SYSTEM, prompt(c, texts)); } catch (e){ return out(502, {error: 'Claude svarte ikke: ' + String(e && e.message || e).slice(0, 200)}); }
-  if (r.refused) return out(502, {error: 'Claude ville ikke skrive et forslag for denne saken'});
+  // (422, not 5xx: a refusal is no fault in the code, and the error list logs every 5xx)
+  if (r.refused) return out(422, {error: 'Claude ville ikke skrive et forslag for denne saken: skriv sammendraget selv'});
   const text = String(r.text || '').trim().slice(0, BODY_MAX);
-  if (text.length < BODY_MIN) return out(502, {error: 'Claude ga ikke et forslag'});
+  if (text.length < BODY_MIN) return out(422, {error: 'Claude ga ikke et forslag: prøv igjen, eller skriv sammendraget selv'});
   // (the send refuses a summary that repeats a player; the admin sees which before writing it over)
   return out(200, {text, repeats: texts.filter(t => copies(text, t.body)).map(t => t.id)});
 }
@@ -121,9 +127,9 @@ export async function handle(req, deps){
     if (!r.ok) return out(502, {error: 'GitHub svarte ' + r.status + (r.status === 401 || r.status === 403 || r.status === 404 ? ' (nøkkelen mangler tilgang til Issues i repoet, eller er ikke godkjent)' : '')});
     g = await r.json();
   }
-  const num = g && g.number, url = g && g.html_url;
+  const num = g && g.number, url = g && g.html_url, reused = !!(g && g.reused);
   if (!Number.isInteger(num)) return out(502, {error: 'GitHub ga ikke et issue-nummer'});
   const l = await deps.rpc('admin_case_gh', {cid, num});
   if (l.error) return out(502, {error: 'issue #' + num + ' er laget, men ble ikke koblet til saken: koble den for hånd (' + l.error.message + ')', num, url});
-  return out(200, {num, url});
+  return out(200, {num, url, reused});
 }

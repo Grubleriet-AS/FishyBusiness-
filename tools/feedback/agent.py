@@ -265,7 +265,7 @@ def draft(o):
     rep = [r['id'] for r in c.get('rows') or [] if NS.copies(text, r.get('body'))]
     if rep:
         sys.exit('draft %d repeats the words of %s: write it in your own words (the repo is public), nothing saved' % (o.cid, ', '.join('#%s' % i for i in rep)))
-    call('draft', cid=o.cid, draft=text)
+    call('draft', cid=o.cid, draft=text, of=c.get('of'))
     print('draft %d saved' % o.cid)
 
 
@@ -306,14 +306,14 @@ def selftest():
         eq('før note2 er deployet: den gamle veien, med den utregnede vekten', run(F, fail=True)[0], [('note', None, 'teknisk: Autonav går over land', 4.5)])
         eq('før note2 er deployet: uten score sendes ingenting', run(['--status', 'planned', '--note', 'PR x'], fail=True),
            ([], 'note 5: note2 is not deployed yet, and the old way needs --s'))
-        json.dump([{'id': 7, 'title': 'Garn', 'kind': 'ønske', 'rows': [{'id': 3, 'body': 'Kan vi få sette garn fra kaia uten båt'}]}], open(os.path.join(d, 'drafts.json'), 'w'))
+        json.dump([{'id': 7, 'title': 'Garn', 'kind': 'ønske', 'of': 'a' * 32, 'rows': [{'id': 3, 'body': 'Kan vi få sette garn fra kaia uten båt'}]}], open(os.path.join(d, 'drafts.json'), 'w'))
         def rund(args):
             sent = []
-            global call; call = lambda op, **kw: sent.append((op, kw.get('cid'), kw.get('draft')))
+            global call; call = lambda op, **kw: sent.append((op, kw.get('cid'), kw.get('draft'), kw.get('of')))
             sys.argv = ['agent.py', 'draft'] + args + ['--from', d]
             try: main(); return sent, None
             except SystemExit as e: return sent, str(e)[:40]
-        eq('forslaget med egne ord lagres', rund(['7', '--text', 'Spillerne vil sette  garn fra land.']), ([('draft', 7, 'Spillerne vil sette garn fra land.')], None))
+        eq('forslaget med egne ord lagres', rund(['7', '--text', 'Spillerne vil sette  garn fra land.']), ([('draft', 7, 'Spillerne vil sette garn fra land.', 'a' * 32)], None))
         eq('forslaget som gjentar en spiller: ingenting sendt', rund(['7', '--text', 'De skriver: kan vi få sette garn fra kaia.']), ([], 'draft 7 repeats the words of #3: write i'))
         eq('en sak som ikke er i drafts.json: ingenting sendt', rund(['8', '--text', 'Spillerne vil sette garn fra land.']), ([], 'draft 8: not among the cases in drafts.j'))
         eq('for kort: ingenting sendt', rund(['7', '--text', 'Garn.']), ([], 'draft 7: 10 to 3000 characters, nothing '))

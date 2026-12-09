@@ -262,7 +262,7 @@ function fcWire(){
   document.querySelectorAll('[data-fcis]').forEach(b => b.onclick = async () => { const box = b.closest('.fcis'), cid = +b.dataset.fcis,
       title = box.querySelector('[data-fcist]').value, body = box.querySelector('[data-fcisb]').value;
     b.disabled = true;
-    try { const r = DEMO ? fcDemo().issue({cid, title, body}) : await ghFn('POST', {cid, title, body}); FBDONE = 'Sak #' + cid + ': issue #' + r.num + ' er laget på GitHub og koblet til saken.'; FB = null; }
+    try { const r = DEMO ? fcDemo().issue({cid, title, body}) : await ghFn('POST', {cid, title, body}); FBDONE = 'Sak #' + cid + ': issue #' + r.num + (r.reused ? ' fantes alt (laget for noen minutter siden) og er koblet til saken.' : ' er laget på GitHub og koblet til saken.'); FB = null; }
     catch (e){ alert(e.message); b.disabled = false; return; }
     render(); });
   // Claude's proposal (admin-github with draft): into the summary, with which players it repeats; never sent by itself
@@ -273,6 +273,8 @@ function fcWire(){
       box.querySelector('[data-fcair]').textContent = (r.repeats || []).length ? 'Forslaget gjentar ord fra ' + r.repeats.map(i => '#' + i).join(', ') + ': skriv om de delene, ellers blir issuen avvist.' : 'Forslag fra Claude, ut fra meldingene i saken: les det og rett det før du sender.'; }
     catch (e){ alert(e.message); }
     b.disabled = false; b.textContent = t0; });
+  // (the note under the summary is about the proposal: gone once the admin writes it over)
+  document.querySelectorAll('[data-fcisb]').forEach(t => t.oninput = () => { const n = t.closest('.fcis').querySelector('[data-fcair]'); if (n) n.textContent = ''; });
   document.querySelectorAll('[data-fcok]').forEach(b => b.onclick = () => fcDo('admin_case_ok', {cid:+b.dataset.fcok}));
   document.querySelectorAll('[data-fcdrop]').forEach(b => b.onclick = () => { if (confirm('Løse opp forslaget? Meldingene går tilbake i lista, og agenten legger dem ikke i en sak igjen.')) fcDo('admin_case_drop', {cid:+b.dataset.fcdrop}); });
   document.querySelectorAll('[data-fcmerge]').forEach(b => b.onclick = () => { const into = +b.closest('.fbcase').querySelector('[data-fcinto]').value;

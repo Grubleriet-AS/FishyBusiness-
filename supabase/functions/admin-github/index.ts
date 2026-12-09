@@ -15,8 +15,9 @@ import { serveReported } from '../_shared/report.ts';
 import { handle, AI_MODEL } from '../_shared/issue.mjs';
 
 const KEY = Deno.env.get('ANTHROPIC_API_KEY') || '';
-const claude = KEY ? new Anthropic({apiKey: KEY, maxRetries: 1, timeout: 90_000}) : null;
-// (low effort: a short summary; on a refusal the API itself tries the model its category routes to)
+const claude = KEY ? new Anthropic({apiKey: KEY, maxRetries: 0, timeout: 100_000}) : null;
+// (low effort: a short summary; on a refusal the API itself tries the model its category routes to; one try of at most 100 s,
+// inside the 150 s Supabase gives a request)
 const ai = claude ? async (system: string, user: string) => {
   const m = await claude.beta.messages.create({model: AI_MODEL, max_tokens: 8000, output_config: {effort: 'low'}, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
     system, messages: [{role: 'user', content: user}]});

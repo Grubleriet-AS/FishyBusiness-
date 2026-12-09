@@ -253,7 +253,7 @@ async def main():
         said = []; hear = lambda d: (said.append(d.message), asyncio.ensure_future(d.accept())); pg.on('dialog', hear)
         await pg.click('[data-fcai="%d"]' % cid); await pg.wait_for_timeout(300)
         ai = await pg.evaluate(q, sel)
-        await pg.fill(sel + ' [data-fcisb]', 'Kort'); await pg.click('[data-fcis="%d"]' % cid); await pg.wait_for_timeout(300)
+        await pg.fill(sel + ' [data-fcisb]', 'Kort'); cleared = await pg.evaluate("s => document.querySelector(s + ' [data-fcair]').textContent", sel); await pg.click('[data-fcis="%d"]' % cid); await pg.wait_for_timeout(300)
         await pg.fill(sel + ' [data-fcisb]', 'Spillerne vil sette garn fra land, ikke bare fra båten.')
         for w, h, nm in ((800, 1280, 'admin_issue.png'), (1280, 800, 'admin_issue_liggende.png')):
             await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate("s => { document.querySelector(s + ' .fcis').scrollIntoView(); scrollBy(0, -200); }", sel); await pg.screenshot(path=nm)
@@ -267,10 +267,10 @@ async def main():
         keys = await pg.evaluate("id => { const s = '.fbcase[data-fc=\"' + id + '\"]', r = []; r.push([!!document.querySelector(s + ' .fcis'), !!document.querySelector(s + ' [data-fcai]')]);"
                                  " GHAI = false; render(); r.push([!!document.querySelector(s + ' .fcis'), !!document.querySelector(s + ' [data-fcai]')]);"
                                  " GHREADY = false; render(); r.push([!!document.querySelector(s + ' .fcis'), !!document.querySelector(s + ' [data-fcghn]')]); GHREADY = GHAI = true; return r; }", c2)
-        check(i0 == ['Garn fra land', DRT, i0[2]] and i0[2].startswith('Forslag fra rutinen') and ai[1] == 'Spillerne i saken «Garn fra land» ber om det samme (forslag i demoen).' and ai[2].startswith('Forslag fra Claude')
+        check(i0 == ['Garn fra land', DRT, i0[2]] and i0[2].startswith('Forslag fra rutinen') and ai[1] == 'Spillerne i saken «Garn fra land» ber om det samme (forslag i demoen).' and ai[2].startswith('Forslag fra Claude') and cleared == ''
               and keys == [[True, True], [True, False], [False, True]],
-              'Forslaget til issuetekst: skjemaet åpner med rutinens forslag, «Foreslå tekst» spør før det bytter ut og fyller inn Claudes; uten Claude-nøkkel ingen knapp, uten GitHub-nøkkel bare koblingen',
-              {'i0': i0, 'ai': ai, 'keys': keys})
+              'Forslaget til issuetekst: skjemaet åpner med rutinens forslag, «Foreslå tekst» spør før det bytter ut og fyller inn Claudes, merknaden går når adminen skriver; uten Claude-nøkkel ingen knapp, uten GitHub-nøkkel bare koblingen',
+              {'i0': i0, 'ai': ai, 'cleared': cleared, 'keys': keys})
         check(i0[0] == 'Garn fra land' and said == ['Bytte ut sammendraget med et nytt forslag fra Claude?', 'sammendraget må være 10–3000 tegn'] and i1 == {'mark': True, 'done': 'Sak #%d: issue #%d er laget på GitHub og koblet til saken.' % (cid, 900 + cid), 'button': False, 'num': 900 + cid},
               'Issue fra saken: tittelen fylt inn, et for kort sammendrag avvist, så laget og koblet; en sak med issue har ingen knapp', {'i0': i0, 'said': said, 'i1': i1})
         # the media card (steg 28): the home ports by county (Kartverket's, tools/regions/fylke.py) with the parts of the coast under,
