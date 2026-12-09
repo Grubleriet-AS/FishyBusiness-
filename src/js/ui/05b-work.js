@@ -37,7 +37,9 @@ const WORK = (() => {
     const chip = k => { const W = A.filter(p => p.st === k).map(first); if (k === 'kokk' && lagOf() && lagSpec().key.includes('kokk')) W.push(L('Kokken i byssa', 'The cook in the galley')); return '<span class="wk-dk' + (W.length ? ' on' : '') + '"><b>' + sn(k) + '</b>' + (W.join(', ') || '–') + '</span>'; };
     const wait = ['haling', 'sloy', 'is', 'kokk'].concat(jobSt()).filter((k, i, a) => a.indexOf(k) === i && (k !== 'haling' || S.boat.gop)).map(k => [k, queue(k)])
       .filter(([k, q]) => q && q !== '–' && !/^0 kg/.test(q) && q !== L('ingen på', 'nobody on it')).map(([k, q]) => sn(k).toLowerCase() + ' ' + q);
-    return '<div class="ph-card"><h4>' + L('På dekk nå', 'On deck now') + '</h4><div class="wk-dks">' + ks.map(chip).join('') + '</div>' + (wait.length ? '<p class="ph-note">' + L('Venter: ', 'Waiting: ') + wait.join(' · ') + '</p>' : '') + '</div>';
+    // (the reels with nobody at them while the hands see to the tub: said, so it does not look like a fault; core/13-work.js «tub», #900)
+    const reelsWait = A.some(p => p.why === 'tub') ? '<p class="ph-note">' + L('Juksamaskinene står til karet er tatt unna. Karet fylles fortere enn det sløyes.', 'The jigging reels wait until the tub is seen to. It fills faster than it is gutted.') + '</p>' : '';
+    return '<div class="ph-card"><h4>' + L('På dekk nå', 'On deck now') + '</h4><div class="wk-dks">' + ks.map(chip).join('') + '</div>' + (wait.length ? '<p class="ph-note">' + L('Venter: ', 'Waiting: ') + wait.join(' · ') + '</p>' : '') + reelsWait + '</div>';
   }
   const bar = (v, m, col) => '<div class="qbar"><i style="width:' + clamp(v / m * 100, 0, 100).toFixed(0) + '%;background:' + col + '"></i></div>';
   // energy and mood as small bars without numbers, coloured by how it stands
@@ -90,9 +92,19 @@ const WORK = (() => {
       '<p class="ph-note">' + (on.size ? L(on.size === 1 ? '1 mønstret på ' : on.size + ' mønstret på ', on.size + ' signed on ') + bn + ' · ' : '') + where + (meAboard() ? '' : ' · ' + L('du er ikke om bord', 'you are not aboard')) + '</p>' +
       (S.crew.length || lagOf() ? '' : '<p class="ph-note">' + L('Ingen mannskap ennå. Ansett folk under Bygd, Ansett.', 'No crew yet. Hire hands under Village, Hire.') + '</p>') + '</div>';
   }
+  // those not on deck, each with why: before, everyone not in crewAboard() was «Fri i dag (biyrke)», also the watch asleep in the bunks
+  // round the clock and those travelling or ashore sick (tilbakemelding #498, kyst21, 29.11.2026: «mannskapet har fri fordi de bare er
+  // fiskere som biyrke selv om alle står att har det som hovedyrke»)
+  function offWhy(c){ const wd = (gDate(S.t / 60).getUTCDay() + 6) % 7;
+    if (c.fly) return c.fly.how ? L('På reise hit, framme ', 'Travelling here, there at ') + hm(c.fly.arr / 60) : L('Flyr fra ' + FLY.from + ', på kaia ', 'Flying from ' + FLY.from + ', at the quay ') + hm(c.fly.arr / 60);
+    if (c.off && c.offUntil) return L('I land til ', 'Ashore until ') + dayStr(c.offUntil / 60);
+    if (c.off) return L('Fri denne turen', 'Off this trip');
+    if (c.sleepW) return L('Sover på frivakt til ', 'Asleep, watch below until ') + hm(plan2Watch(S.t / 60).until);   // (06g-plan2.js: the watch changes at the hour it gives)
+    if (c.bi && c.biDays && !c.biDays[wd]) return L('Fri i dag (biyrke)', 'Off today (part-time)');
+    return L('Ikke om bord', 'Not aboard'); }
   function offLines(){
     const on = new Set(crewAboard().map(c => c.id)), off = S.crew.filter(c => !on.has(c.id)); if (!off.length) return '';
-    return '<div class="ph-card"><h4>' + L('Fri', 'Off') + '</h4>' + off.map(c => '<div class="ph-kv"><span><b>' + c.name.split(' ')[0] + '</b></span><span>' + (c.off ? L('Fri denne turen', 'Off this trip') : L('Fri i dag (biyrke)', 'Off today (part-time)')) + '</span></div>').join('') + '</div>';
+    return '<div class="ph-card"><h4>' + (off.every(c => c.sleepW && !c.off) ? L('Frivakt', 'Watch below') : L('Ikke på dekk', 'Not on deck')) + '</h4>' + off.map(c => '<div class="ph-kv"><span><b>' + c.name.split(' ')[0] + '</b></span><span>' + offWhy(c) + '</span></div>').join('') + '</div>';
   }
   function page(){
     if (more && !crewById(more)) more = null;   // (the person whose «⋯» was open has left)

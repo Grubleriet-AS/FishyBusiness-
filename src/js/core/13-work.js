@@ -120,7 +120,7 @@ function restScore(p){
 // why a person stands where they do, said on the Mannskap page: the strongest reason
 const WORK_WHY = {skipper:['skipperen', 'the skipper'], mate:['styrmannen har roret', 'the mate has the helm'], opsk:['har roret', 'has the helm'], seaman:['den mest sjøvante har roret', 'the best seaman has the helm'],
   moor:['tauene og fenderne', 'the lines and the fenders'], role:['det er den faste plassen', 'it is their regular place'], habit:['er vant med det', 'is used to it'], skill:['er flinkest til det', 'is best at it'], learn:['vil lære det', 'wants to learn it'],
-  need:['det hoper seg opp', 'it is piling up'], stop:['alle tar i på dekk', 'all hands on deck'], cook:['det er snart mat', 'a meal is due'], tired:['er sliten', 'is tired'],
+  need:['det hoper seg opp', 'it is piling up'], tub:['karet tas unna før maskinene', 'the tub before the reels'], stop:['alle tar i på dekk', 'all hands on deck'], cook:['det er snart mat', 'a meal is due'], tired:['er sliten', 'is tired'],
   rest:['tar en pust i bakken', 'takes a breather'], nowork:['ingenting å gjøre akkurat nå', 'nothing to do just now'], aground:['båten sitter fast', 'the boat is aground']};
 const workWhyText = p => { const w = WORK_WHY[p.why]; return w ? w[S.lang === 'no' ? 0 : 1] : ''; };
 // why a person stands where they do (the Mannskap page, M6): the strongest reason
@@ -325,6 +325,13 @@ function workAssign(as){
     if (q){ if (q.jw){ jn.set(q.jw, jn.get(q.jw) - 1); q.jw = null; } put(q, 'kokk', 'cook'); } }
   // stopped to gut: everyone free goes on deck, as long as there is room at the table and the tub
   if (ctx.stop) for (const p of P) if ((p.st === 'pause' || (alone && p.st === 'haling')) && pTired(p) < 0.85 && (ctx.sloy || ctx.is)){ const k = ctx.sloy && room('sloy') ? 'sloy' : ctx.is && room('is') && iceOpen() ? 'is' : null; if (k) put(p, k, 'stop'); }
+  // the reels standing with nobody at them while she jigs (tilbakemelding #900, 08.12.2026, the havsjark with two hands: «står 2 stk og
+  // sløyer og ingen og fisker»): the tub fills faster than the table guts, so the hands see to it first, and the reels wait. Measured the
+  // same day over 108 runs of ten hours (2 to 8 reels, 1 to 4 hands, with and without you, three catch rates): sending a hand to the reels
+  // gave 2.5 % less fish and 60 % more stops (only while the tub was under half full: 2.2 % less); more at the reels only fills the
+  // tub, the table is the bottleneck, as the forced hand showed on 27.11.2026, so the share-out stays. What was wrong is that it looked like a fault: those at the table and the ice now say why
+  // (docs/planer/mannskapsstyring.md S0; a hand can be put on the reels by order in S2)
+  if (reels && !ctx.stop && !cnt('fiske')) for (const p of P) if ((p.st === 'sloy' || p.st === 'is') && p.c) p.why = 'tub';
   // at the hauler: those at the haulers, then the one picking the net or handling the pots (who bleeds when nobody else does: p.bl)
   // (setting line or nets, OB3, F4: nobody hauls; the first pays the gear out over the stern and the others hand it to him: the next tub
   // carried aft, the net seen clear of its tub. The same people on the same station as before, so the pace is as it was: gopUnitMin)
