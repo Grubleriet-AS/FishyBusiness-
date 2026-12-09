@@ -24,7 +24,20 @@ async def main():
             if t in ('status', 'oversikt', 'tid', 'penger', 'mediekort', 'kapplop'): await pg.wait_for_timeout(300 if t == 'mediekort' else 0); await pg.screenshot(path='admin_%s.png' % t, full_page=True)
         demo = await pg.evaluate("!!document.querySelector('.demo') && !document.getElementById('login')")
         # (22 tabs from 17.11.2026: Status first; Lansering, the founders' count and the profile pictures from 16.11.2026; Kappløp from KL3)
-        check(len(tabs) == 24 and tabs[0] == "status" and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
+        check(len(tabs) == 25 and 'vhf' in tabs and tabs[0] == "status" and all(v > 40 for v in seen.values()), 'every tab of the dashboard draws in the demo', seen)
+        # steg 210 (VHF4): the tab «VHF» in the demo: the reported player (her name escaped), the reasons, the status, the sound's
+        # buttons and the actions, the numbers per day; and the sound's decoder reads the game's clip (ui/10y-vhf.js clipOf: «VC1», then
+        # per frame the ms, the length and VHFA's frame) into 480 samples at 8 kHz per ADPCM frame, the end frame left out
+        await pg.click('nav button[data-t="vhf"]'); await pg.wait_for_timeout(300)
+        vt = await pg.evaluate("({t:document.querySelector('main').innerText, b:[...document.querySelectorAll('main button')].map(b => b.dataset.vhplay ? 'play' : b.dataset.vhseen ? 'seen' + b.dataset.lift : b.dataset.vhmute ? 'mute' + b.dataset.d : b.dataset.vhban ? 'ban' : b.id), html:document.querySelector('main').innerHTML.includes('<b>Havfisker88')})")
+        await pg.screenshot(path='admin_vhf.png', full_page=True)
+        import base64, struct
+        fr = lambda seq, flags=0: bytes([0x56, 2, seq, 0, flags, 9]) + (b'' if flags & 2 else bytes(3) + bytes([0x37]) * 240)
+        clip = b'VC1' + b''.join(struct.pack('<IH', i * 60, len(f)) + f for i, f in enumerate([fr(0, 1)] + [fr(i) for i in range(1, 6)] + [fr(6, 2)]))
+        dec = await pg.evaluate("b => vhDecode(b).then(p => p.map(x => [x.t, x.pcm.length, x.rate]))", base64.b64encode(clip).decode())
+        check('<b>Havfisker88</b>' in vt['t'] and not vt['html'] and 'Plaging 2' in vt['t'] and 'Dempet på VHF til' in vt['t'] and 'Tallene per dag' in vt['t'] and 'Minutter tale' in vt['t'] and 'uten lyd' in vt['t'] and '(gjest)' in vt['t']
+              and vt['b'][:1] == ['vhR'] and vt['b'].count('play') == 2 and {'seen0', 'seen1', 'mute7', 'mute30', 'ban'} <= set(vt['b']) and dec == [[i * 60, 480, 8000] for i in range(6)],
+              'VHF-fanen i demoen: den rapporterte spilleren (navnet escapet), grunnene, dempingen, lydknappene, «Sett», «Sett og opphev», «Demp» og «Steng kontoen», tallene per dag; og avspillingen leser spillets klipp', {'b': vt['b'], 'dec': dec, 't': vt['t'][:300]})
         # steg 153 (K5 of docs/planer/regler-i-klartekst.md, admin_regler): the share of landings with something confiscated, the reasons the
         # grey buttons showed, the «Mer» folds opened, the days from blad B to the first right, and the new tips in the handbook's list
         await pg.click('nav button[data-t="trakt"]'); await pg.wait_for_timeout(400); rg = await pg.evaluate("document.querySelector('main').innerText")
@@ -132,6 +145,19 @@ async def main():
           r.differ = b(); r.msg = g(); set('krFromMail', 'A@b.no '); r.same = b(); document.getElementById('krSeen').checked = false; document.getElementById('krSeen').dispatchEvent(new Event('change')); r.unticked = b(); return r; })()""")
         check(kr['start'] and kr['differ'] and 'ikke like' in kr['msg'] and not kr['same'] and kr['unticked'],
               'Korrigering: «Legg inn» stays shut until the WorkOS e-mail equals the one the player wrote from and the box is ticked', kr)
+        # steg 197: the account's kept saves, each with «Sett tilbake», shut behind the same account check
+        await pg.click('#krSList'); await pg.wait_for_timeout(300)
+        ks = await pg.evaluate("""(() => { const bs = () => [...document.querySelectorAll('.krsave')], set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input')); };
+          const r = {rows:bs().length, text:document.body.innerText.includes('enhetens spill') && document.body.innerText.includes('ikke valgt'), start:bs().every(b => b.disabled)};
+          set('krSMail', 'a@b.no'); set('krSFromMail', 'a@b.no'); r.unticked = bs().every(b => b.disabled);
+          document.getElementById('krSSeen').checked = true; document.getElementById('krSSeen').dispatchEvent(new Event('change')); r.open = bs().every(b => !b.disabled); return r; })()""")
+        check(ks['rows'] == 3 and ks['text'] and ks['start'] and ks['unticked'] and ks['open'],
+              'Korrigering: Lagringer lists the kept saves with their kind, and «Sett tilbake» opens only after the account check', ks)
+        # (/kontroll before the release, 08.12.2026, Magnus' choice: label, not block) a device's game came from the device and was never
+        # checked by the server, and a restore of it skips the check of the kroner: the row says so, the others do not
+        sd = await pg.evaluate("[...document.querySelectorAll('.krsave')].map(b => [b.dataset.krsave.split(':')[0], b.closest('tr').innerText.includes('ikke sjekket')])")
+        check(sd and all(lab == (src == 'side') for src, lab in sd) and any(src == 'side' for src, _ in sd),
+              'Korrigering: Lagringer marks a device\'s game «fra enheten, ikke sjekket», and only that one', sd)
         # with keys: the sign-in comes first, nothing is fetched before it
         await pg.add_init_script("")
         raw = await (await pg.request.get(BASE + 'admin/')).text()

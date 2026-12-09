@@ -4,7 +4,8 @@
 6 kHz, and its hiss grows with the distance; with the browser's stand-in microphone playing a 1 kHz tone, holding the button sends
 frames of 60 ms (about 16 a second), the echo plays them back at 1 kHz, nothing is sent after the release, and the over ends with its
 end frame; the same with ADPCM; a release while the microphone is being asked for starts no over; the microphone is let go 20 s after
-the last release; the test panel (#vhf) has a button of at least 48 px. Prints the measures (the time from the press to the first frame
+the last release; the test panel (#vhfekko) has a button of at least 48 px; while the relay asks for ADPCM too (V3), an Opus over sends a frame of
+each codec per 60 ms with the same over's number, each codec's frames in order, and only Opus when the ask is taken back. Prints the measures (the time from the press to the first frame
 and to the sound, the time a frame costs, the bit rate) and OK or FEIL per check."""
 from _env import GAME, OUT, boot
 import asyncio, math, os, struct, wave
@@ -116,6 +117,18 @@ async def main():
             lastIsEnd:per.map(p => !!(p[p.length - 1][1] & 2)), inOrder:per.every(p => p.every((f, i) => f[2] === i))}; })()""")
         print(ok(t['overs'] == 2 and t['ends'] == [1, 1] and t['firsts'] == [1, 1] and t['lastIsEnd'] == [True, True] and t['inOrder']),
               'slipp og nytt trykk med en gang: hver sending har sitt nummer, sin første ramme og sin sluttramme, i rekkefølge', t)
+
+        # ADPCM too while the relay asks for it (steg 209, V3): the same over, one frame of each codec per 60 ms, each codec's numbers
+        # rising, one first of each, one end; seen red before VHFA had it (only Opus came)
+        t = await pg.evaluate("""(async () => { const run = async dual => { const fr = []; VHFA.loop = false; VHFA.adpcm = dual; VHFA.sendTo = b => fr.push([b[1], b[4], b[2] | (b[3] << 8), b[5]]);
+            await VHFA.ptt(true); await new Promise(r => setTimeout(r, 1500)); await VHFA.ptt(false); await new Promise(r => setTimeout(r, 300)); VHFA.sendTo = null;
+            const op = fr.filter(f => f[0] === 1 && !(f[1] & 2)), ad = fr.filter(f => f[0] === 2 && !(f[1] & 2)), up = a => a.every((f, i) => !i || f[2] > a[i - 1][2]);
+            return {opus:op.length, adpcm:ad.length, overs:new Set(fr.map(f => f[3])).size, ends:fr.filter(f => f[1] & 2).length,
+              firsts:[op.filter(f => f[1] & 1).length, ad.filter(f => f[1] & 1).length], inOrder:up(op) && up(ad)}; };
+          const a = await run(true), b = await run(false); VHFA.adpcm = false; VHFA.loop = true; return {dual:a, single:b, caps:await VHFA.caps()}; })()""")
+        d, sg = t['dual'], t['single']
+        print(ok(d['opus'] >= 18 and abs(d['opus'] - d['adpcm']) <= 2 and d['overs'] == 1 and d['ends'] == 1 and d['firsts'] == [1, 1] and d['inOrder'] and sg['adpcm'] == 0 and sg['opus'] >= 18),
+              'mens reléet ber om ADPCM i tillegg, sender en Opus-sending én ramme av hver per 60 ms med samme sendingsnummer; ellers bare Opus', t)
 
         # the page hidden while the button is held: the over ends and the microphone is let go
         t = await pg.evaluate("""(async () => { await VHFA.ptt(true); await new Promise(r => setTimeout(r, 300));

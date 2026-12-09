@@ -24,7 +24,7 @@ const VHFA = (() => {
   const SR = 8000, FR = 480, FR_MS = 60, OPUS_BPS = 12000, MIC_KEEP_MS = 20000, LEAD = 0.12, MAXOVER_MS = 30000;
   // cur: the over being sent (its number, its frames' count, its codec and encoder); null when the button is not held
   const ST = {ac:null, mic:null, micP:null, src:null, proc:null, sink:null, chain:null, caps:null, cur:null, want:false, tok:0, over:0,
-    acc:new Float32Array(FR), accN:0, rsPos:0, rsLast:0, micT:0, rx:{}, loop:false, loopDist:0, sendTo:null, pressAt:0};
+    acc:new Float32Array(FR), accN:0, rsPos:0, rsLast:0, micT:0, rx:{}, loop:false, loopDist:0, sendTo:null, pressAt:0, dual:false};
   const STATS = {overFrames:0, overBytes:0, frames:0, bytes:0, maxFrame:0, opus:0, adpcm:0, procMs:0, procN:0, pressToFrame:null, pressToPlay:null, played:0, late:0, codec:0};
   const T = {pcm:[], rate:SR, keep:false};   // for the tests (keep on): the last over decoded, at its rate
 
@@ -92,9 +92,11 @@ const VHFA = (() => {
   }
 
   // ---- the encoder: Opus where the browser has it both ways, else ADPCM; one per over, so an over still being flushed when the
-  // button is pressed again keeps its own number and its own end ----
+  // button is pressed again keeps its own number and its own end. While the relay asks for it (V3, {"t":"adpcm","on":true}: someone
+  // who hears this sender cannot play Opus), an Opus over sends ADPCM too: the same over's number, one frame of each per 60 ms, their
+  // numbers from the same count (so each codec's frames rise in order), the first of each codec flagged as first ----
   function overOpen(pref){
-    const ov = {n:ST.over = (ST.over + 1) & 255, seq:0, ts:0, kind:2, enc:null, adp:{p:0, i:0}, first:true};
+    const ov = {n:ST.over = (ST.over + 1) & 255, seq:0, ts:0, kind:2, enc:null, adp:{p:0, i:0}, first:true, firstA:true};
     if (pref !== 2 && ST.caps.opusEnc && ST.caps.opusDec) try {
       ov.enc = new AudioEncoder({output:ch => { const p = new Uint8Array(ch.byteLength); ch.copyTo(p); emit(frame(ov, 1, ov.first ? 1 : 0, p)); ov.first = false; },
         error:e => { console.warn('vhf opus', e); ov.kind = 2; ov.enc = null; }});   // the rest of the over goes as ADPCM
@@ -105,9 +107,9 @@ const VHFA = (() => {
   function encFrame(ov, f32){
     if (ov.kind === 1 && ov.enc && ov.enc.state === 'configured'){
       const ad = new AudioData({format:'f32', sampleRate:SR, numberOfFrames:FR, numberOfChannels:1, timestamp:ov.ts, data:f32}); ov.ts += FR_MS * 1000;
-      try { ov.enc.encode(ad); } catch (e){ ov.kind = 2; } ad.close(); if (ov.kind === 1) return;
+      try { ov.enc.encode(ad); } catch (e){ ov.kind = 2; } ad.close(); if (ov.kind === 1 && !ST.dual) return;
     }
-    emit(frame(ov, 2, ov.first ? 1 : 0, adpcmEnc(f32, ov.adp))); ov.first = false;
+    emit(frame(ov, 2, ov.firstA ? 1 : 0, adpcmEnc(f32, ov.adp))); ov.firstA = false;
   }
 
   // ---- the microphone: band-limited to the VHF's band, down to 8 kHz, cut in frames of 60 ms while the button is held ----
@@ -249,7 +251,7 @@ const VHFA = (() => {
     clearTimeout(r.idle); r.idle = setTimeout(() => { if (!r.done){ r.done = true; squelch(chain(), Math.max(ac.currentTime, r.nextT)); } }, (r.nextT - now) * 1000 + 400);
   }
 
-  // ---- the test panel (#vhf only; the players get the radio in V3) ----
+  // ---- the test panel (#vhfekko only; the players have the radio, ui/10y-vhf.js) ----
   function panel(){
     if (document.getElementById('vhfTest')) return;
     const el = document.createElement('div'); el.id = 'vhfTest';
@@ -269,11 +271,12 @@ const VHFA = (() => {
   }
   function stats(){ return Object.assign({}, STATS, {kbps:STATS.overFrames ? +(STATS.overBytes * 8 / (STATS.overFrames * FR_MS)).toFixed(1) : 0, procMsPerFrame:STATS.procN ? +(STATS.procMs / STATS.procN).toFixed(3) : 0, mic:!!ST.mic}); }
 
-  if (/[#,]vhf(?=[,#]|$)/.test(location.hash || '')) addEventListener('load', panel);
+  // (#vhfekko since V3: #vhf is the radio in the game, ui/10y-vhf.js, till the talk is out for everyone)
+  if (/[#,]vhfekko(?=[,#]|$)/.test(location.hash || '')) addEventListener('load', panel);
 
   return {ptt, recv, caps, panel, stats, micClose,
     get state(){ return {ac:!!ST.ac, mic:!!ST.mic, chain:!!ST.chain, tx:!!ST.cur}; },
-    set sendTo(f){ ST.sendTo = f; }, set loop(v){ ST.loop = !!v; }, set loopDist(v){ ST.loopDist = v; },
+    set sendTo(f){ ST.sendTo = f; }, set adpcm(v){ ST.dual = !!v; }, get adpcm(){ return ST.dual; }, set loop(v){ ST.loop = !!v; }, set loopDist(v){ ST.loopDist = v; },
     // for the tests: a codec round trip on a sine, and the chain rendered offline
     test:{T, adpcmEnc:f => adpcmEnc(f, {p:0, i:0}), adpcmDec, chainIn, setDist, frameBytes:FR, SR, opusCfg}};
 })();

@@ -49,7 +49,8 @@ Sjøveisreglene regel 32–35 og vedlegg III, lest ordrett på Lovdata 06.11.202
 
 Jonas 08.12.2026: «Vi kjører på med fullverdig PTT voice chat over VHF». Planen og alt om kodeken, rammeformatet og målingene: `docs/planer/vhf-tale.md` («Bygd i V1»).
 
-- **Fil:** `ui/10y-vhf-audio.js` (`VHFA`). Spiller fra spillets kontekst (`SND.ac`), med egen vei ut (ikke `master`), så talen høres også når lydeffektene er av. Styrken er fast 0,9 til V3 gir den en innstilling.
+- **Fil:** `ui/10y-vhf-audio.js` (`VHFA`). Spiller fra spillets kontekst (`SND.ac`), med egen vei ut (ikke `master`), så talen høres også når lydeffektene er av. Styrken er fast 0,9; enhetens volum styrer den (V3, steg 209, la ikke inn en egen innstilling: radioen skulle ikke ha oppsett).
+- **V3 (steg 209):** `VHFA.adpcm` (satt av radioen, `ui/10y-vhf.js`, når reléet ber om det) får en Opus-sending til å sende én ADPCM-ramme i tillegg per 60 ms, med samme sendingsnummer. Ekkopanelet heter nå `#vhfekko`; `#vhf` er radioen i spillet.
 - **Av til den brukes:** ingen mikrofon, ingen noder og ingen koder før knappen trykkes første gang. Mikrofonen slippes 20 s etter siste sending.
 - **Lyden:** båndpass 300–3000 Hz, myk klipping, sus etter avstanden, fading og brudd mot kanten av rekkevidden, squelch-hale.
 - **Test:** `vhfaudio.py` (LITE): ingenting laget etter oppstarten, ADPCM og Opus fram og tilbake, båndpasset og suset rendret uten høyttaler, mikrofonen (Chromiums falske mikrofon med en tone) gjennom hele kjeden og ekkoet, ingen sending etter slipp, slipp før mikrofonen er klar, mikrofonen sluppet etter 20 s, testpanelets knapp, og det kontrollen fant: slipp og nytt trykk med en gang, dobbelt trykk mens mikrofonen spørres, skjult side, nektet mikrofon. Ikke hvordan det låter.
