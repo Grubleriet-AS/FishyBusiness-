@@ -701,3 +701,11 @@ COVER['tests/mellomsjotest.py'] = ['mellomsjotest']; COVER['src/js/view3d/18-set
 COVER['tests/lagringtest.py'] = ['lagringtest']; COVER['supabase/migrations/20261206120000_lagring_side.sql'] = ['sqltest']; COVER['supabase/migrations/20261208130000_lagring_side_sjekk.sql'] = ['sqltest']   # steg 197: the save between devices fails loudly
 D3 += ['sjoflimmer']   # the sea by the shore does not snap between a ripple and a grown sea (WV.Tb eased, Magnus 08.12.2026)
 COVER['tests/sjoflimmer.py'] = ['sjoflimmer']; COVER['src/js/view3d/14-sea.js'] = COVER.get('src/js/view3d/14-sea.js', []) + ['sjoflimmer']
+# Three tests from the fixes checked before the release (08.12.2026): the order says why fish below its quality did not count (PR #432),
+# the first 3D frame builds the six nearest squares of houses (PR #430), a boat a few metres up on land is pulled off by the tap (PR #409).
+# Merged after those three PRs. On lines of their own for the merges
+LITE += ['ordkvalitet', 'landfast']; D3 += ['chunkstart']
+COVER['tests/ordkvalitet.py'] = ['ordkvalitet']; COVER['tests/chunkstart.py'] = ['chunkstart']; COVER['tests/landfast.py'] = ['landfast']
+for _f, _t in (('src/js/ui/08-actions.js', 'ordkvalitet'), ('src/js/core/03-simulation.js', 'ordkvalitet'), ('src/js/view3d/24-cinema.js', 'chunkstart'),
+               ('src/js/view3d/06-buildings-lights.js', 'chunkstart'), ('src/js/core/05-vessels.js', 'landfast'), ('src/js/ui/03b-route.js', 'landfast')):
+    COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + [_t]))
