@@ -3607,15 +3607,15 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 41 `receipt(nm, w, s)`
   - 51 `act0(a, d)`
 
-## `src/js/ui/05b-work.js` (270 linjer)
+## `src/js/ui/05b-work.js` (277 linjer)
 
 the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
 
 - **1** the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
 - **37** «På dekk nå» (Jonas 23.10.2026: brikker): who stands where, nothing to tap, and in one line what waits on deck
 - **94** the orders (Mannskapsstyring S4, docs/planer/mannskapsstyring.md; the core: core/13-work.js POST_ST, postOf, ordRest, core/04-crew.js
-  - 225 `lagCardHtml()`
-  - 239 `energyUi()`
+  - 232 `lagCardHtml()`
+  - 246 `energyUi()`
 
 ## `src/js/ui/05d-plan2.js` (297 linjer)
 

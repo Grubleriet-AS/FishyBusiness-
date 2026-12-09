@@ -8264,3 +8264,12 @@
 2026-12-09 16:28	claude/intelligent-mayer-lfsqw7	386c0c9+	jobbstripe	OK	146	lite	samtidig	
 2026-12-09 16:28	claude/intelligent-mayer-lfsqw7	386c0c9+	shoptest	OK	14	lite	samtidig	
 2026-12-09 16:28	claude/intelligent-mayer-lfsqw7	386c0c9+	itemcardtest	OK	15	lite	samtidig	
+2026-12-09 16:31	claude/intelligent-mayer-lfsqw7	ddd73f3	mannskapsordre	OK	22	lite	samtidig	
+2026-12-09 16:31	claude/intelligent-mayer-lfsqw7	ddd73f3	worktest	OK	9	lite	samtidig	
+2026-12-09 16:31	claude/intelligent-mayer-lfsqw7	ddd73f3	mannskapshot	OK	16	lite	samtidig	
+2026-12-09 16:50	claude/intelligent-mayer-lfsqw7	ddd73f3+	mannskapsordre	FEIL	133	lite	alene	avsluttet med kode 1
+2026-12-09 16:50	claude/intelligent-mayer-lfsqw7	ddd73f3+	mannskapsordre	OK	27	lite	alene	
+2026-12-09 16:53	claude/intelligent-mayer-lfsqw7	ddd73f3+	worktest	OK	8	lite	samtidig	
+2026-12-09 16:54	claude/intelligent-mayer-lfsqw7	ddd73f3+	docktest	OK	64	lite	samtidig	
+2026-12-09 16:55	claude/intelligent-mayer-lfsqw7	ddd73f3+	jobbstripe	OK	146	lite	samtidig	
+2026-12-09 16:55	claude/intelligent-mayer-lfsqw7	ddd73f3+	mannskapshot	OK	14	lite	samtidig	
