@@ -8295,3 +8295,12 @@
 2026-12-09 17:58	feat/kjolvann-profil	2b3323e1+	wakeshot	OK	143	3d	alene	
 2026-12-09 19:08	feat/kjolvann-profil	1391bda8	f1test	OK	144	3d	alene	
 2026-12-09 19:10	feat/kjolvann-profil	1391bda8	wakeshot	OK	149	3d	alene	
+2026-12-09 19:32	claude/intelligent-mayer-lfsqw7	12f84e7+	driftsplan2test	FEIL	126	lite	alene	FEIL S21 the orders on the plan: with you ashore and the game closed, Kari set to the table stands there while fish waits on deck, or where the helm, the lines 
+2026-12-09 19:34	claude/intelligent-mayer-lfsqw7	12f84e7+	driftsplan2test	FEIL	96	lite	alene	avsluttet med kode 1
+2026-12-09 19:36	claude/intelligent-mayer-lfsqw7	12f84e7+	driftsplan2test	FEIL	113	lite	alene	FEIL S21 the orders on the plan: with you ashore and the game closed, Kari set to the table stands there while fish waits on deck, or where the helm, the lines 
+2026-12-09 19:38	claude/intelligent-mayer-lfsqw7	12f84e7+	driftsplan2test	FEIL	111	lite	alene	FEIL S9 30 h closed in the middle gives the same landings as open (kg within 2 %, kr within 3 %: the price follows the species and sizes, which vary a little be
+2026-12-09 19:40	claude/intelligent-mayer-lfsqw7	12f84e7+	driftsplan2test	OK	115	lite	alene	
+2026-12-09 19:41	claude/intelligent-mayer-lfsqw7	12f84e7+	ordredekk	OK	6	lite	alene	
+2026-12-09 19:44	claude/intelligent-mayer-lfsqw7	12f84e7+	planlaas_ui	OK	17	lite	samtidig	
+2026-12-09 19:44	claude/intelligent-mayer-lfsqw7	12f84e7+	driftsplan2ui	OK	35	lite	samtidig	
+2026-12-09 19:45	claude/intelligent-mayer-lfsqw7	12f84e7+	docktest	OK	68	lite	samtidig	
