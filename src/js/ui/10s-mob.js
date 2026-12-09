@@ -35,7 +35,11 @@ const MOBUI = (() => {
       // (D6: a tablet upright has the whole box under the little chart, not the strip, so there the panel stands beside the chart and the
       // box, under the compass line and clear of the camera buttons)
       '@media (orientation:portrait) and (min-width:561px){body.v3d:not(.hudoff) #mobUI{top:calc(var(--sTop,8px) + 44px);left:calc(8px + var(--mW,250px) + 12px);transform:none;width:min(440px,calc(100vw - var(--mW,250px) - 90px))}}' +
-      '@media (orientation:landscape) and (max-height:520px){#mobUI{top:calc(env(safe-area-inset-top,0px) + 8px);width:min(500px,calc(100vw - 2 * (var(--hudW,176px) + 22px)))}#mobUI .mb-b button{min-height:40px;padding:6px 8px}#mobUI .mb-k{margin:4px 0 6px}}';
+      '@media (orientation:landscape) and (max-height:520px){#mobUI{top:calc(env(safe-area-inset-top,0px) + 8px);width:min(500px,calc(100vw - 2 * (var(--hudW,176px) + 22px)))}#mobUI .mb-b button{min-height:40px;padding:6px 8px}#mobUI .mb-k{margin:4px 0 6px}}' +
+      // (#910: on the big chart the panel stands in the chart's width left of the column of buttons at its right edge (styles.css .zoom:
+      // start the route, undo, the boat), so the start button can always be tapped; --sidew is the route panel beside the chart)
+      'body.vplot #mobUI{--mpW:100vw;--mbW:min(440px,calc(var(--mpW) - 86px));width:var(--mbW);transform:none;left:min(calc(50vw - var(--mbW) / 2),calc(var(--mpW) - 78px - var(--mbW)))}' +
+      '@media (min-width:701px){body.vplot.routing:not(.sidehide) #mobUI{--mpW:calc(100vw - var(--sidew,0px))}}';
     document.head.appendChild(s);
   }
   const mine = () => !!(S && S.mob && S.mob.vid === S.cur);

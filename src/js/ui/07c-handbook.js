@@ -218,6 +218,11 @@ const HB = [
     get en(){ const T = EQUIP.hott.tiers, j = x => Math.round(JIG_SLIP * upgSum(-x.jig) * 100); return 'The gaff comes in three tiers per boat at the tackle shop, under Tackle. Tier 1 is the gaff the boat has aboard. With a ' + lc1(T[1].en) + ' ' + Math.round(T[1].rail * 100) + '% fewer fish go over the rail, with a ' + lc1(T[2].en) + ' ' + Math.round(T[2].rail * 100) + '%. At a half hit on the jig ' + j(T[1]) + ' and ' + j(T[2]) + '% slip against ' + j(T[0]) + ', and a tub of line comes aboard ' + Math.round(T[1].haul * 100) + ' and ' + Math.round(T[2].haul * 100) + '% faster. Nets and pots are hauled as fast as before. The gaff needs no upkeep. The card at the shop shows the fish lost over the rail this week.'; }},
   {id:'okas', ch:7, t:['ENK eller AS', 'ENK or AS'], when:() => hbTry(() => S.form !== 'AS' && S.tx && txProfit(S.t / 60) > 500000), show:() => hbDock('bank'),
     no:'ENK eller AS: et aksjeselskap betaler 22 % av overskuddet, og alt blir i selskapet. Som ENK blir personskatten høyere enn det når overskuddet vokser. Skattekortet i banken regner ut begge.', en:'ENK or AS: a limited company pays 22 % of the profit, and it all stays in the company. As ENK the personal tax rises above that as the profit grows. The tax card in the bank reckons both.'}];
+// VHF talk (steg 209, ui/10y-vhf.js): only where the radio is (vhfOn: #vhf till the talk is out for everyone), so the app lists no tip of
+// a button that is not there; it drips once the boat she follows has a VHF and she has landed once
+if (typeof vhfOn === 'function' && vhfOn()) HB.push({id:'vhftale', ch:6, t:['VHF-tale', 'VHF talk'], when:() => hbLand() >= 1 && !!(S.equip && S.equip.vhf), show:() => ({el:vis('#vhfBtn')}),
+  no:'VHF-tale: snakk med andre båter. Trykk på VHF-knappen over telefonen, slå på talen og velg kanal: 16, 06, 72 og 77 når båter innen 20–30 nautiske mil, lagets kanal når fiskarlaget langs hele kysten. Hold PTT mens du snakker, høyst 30 sekunder om gangen. Ved navnet til den som snakker kan du dempe, blokkere eller rapportere med ett eller to trykk; det samme under «Hørt nylig» i panelet. Uten VHF på båten kjøpes den i utstyrsbutikken.',
+  en:'VHF talk: talk with other boats. Tap the VHF button above the phone, turn the talk on and pick a channel: 16, 06, 72 and 77 reach boats within 20–30 nautical miles, the club’s channel reaches the fishing club along the whole coast. Hold PTT while you talk, 30 seconds at the most. By the name of the one talking you can mute, block or report with one or two taps; the same under «Heard lately» in the panel. A boat without a VHF gets one at the tackle shop.'});
 const hbById = id => HB.find(t => t.id === id);
 // the drip to show now: the one under way, else the first whose moment has come
 function hbPick(){
@@ -273,7 +278,7 @@ const HBUI = (() => {
   function list(){
     const H = hbState(), f = q.trim().toLowerCase(), h = [];
     if (only && hbById(only)){ const t = hbById(only);
-      return '<div class="ph-card hb-t seen" id="hb-' + t.id + '"><h4>' + esc(hbL(t.t[0], t.t[1])) + '</h4><p>' + esc(hbL(t.no, t.en)) + '</p></div><button class="ph-btn alt" data-pa="hball">' + esc(hbL('Hele Håndboka', 'The whole handbook')) + '</button>'; }
+      return '<div class="ph-card hb-t seen" id="hb-' + t.id + '"><h4>' + esc(hbL(t.t[0], t.t[1])) + '</h4><p>' + esc(hbL(t.no, t.en)) + '</p></div><button class="ph-btn alt" data-pa="hball" data-up>' + esc(hbL('Hele Håndboka', 'The whole handbook')) + '</button>'; }
     for (const [c, no, en] of HB_CH){
       const tips = HB.filter(t => t.ch === c && (!f || (hbL(t.t[0], t.t[1]) + ' ' + hbL(t.no, t.en)).toLowerCase().includes(f))); if (!tips.length) continue;
       const n = HB.filter(t => t.ch === c && H.seen[t.id]).length, all = HB.filter(t => t.ch === c).length, lex = tips[0].lex;

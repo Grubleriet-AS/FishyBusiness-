@@ -15,8 +15,11 @@
 # up, and the restart onto the version before would be refused). It always exits 0, so the path unit keeps watching after a bad
 # version; STATUS says what happened, and so does the journal.
 # Everything can be moved with DSB_* variables, for the test on a machine without systemd (tools/server/rt-roll-test.sh).
+# The VHF talk relay (tools/server/vhf, steg 208) is swapped in by the same script: dsb-vhf-reload.service (setup.sh) runs it with
+# DSB_RT_IN=/srv/detstorebla/vhf, DSB_RT_STATUS_DIR=…/vhf-status, DSB_RT_BASE=/opt/dsb-vhf, DSB_RT_SVC=dsb-vhf.service, its own /stats
+# and its own lock, so the two relays never share a folder, a version or an answer.
 set -uo pipefail
-SITE=${DSB_SITE:-/srv/detstorebla}; IN="$SITE/rt"; OUT=${DSB_RT_STATUS_DIR:-$SITE/rt-status}; BASE=${DSB_RT_BASE:-/opt/dsb-rt}
+SITE=${DSB_SITE:-/srv/detstorebla}; IN=${DSB_RT_IN:-$SITE/rt}; OUT=${DSB_RT_STATUS_DIR:-$SITE/rt-status}; BASE=${DSB_RT_BASE:-/opt/dsb-rt}
 SVC=${DSB_RT_SVC:-dsb-rt.service}; URL=${DSB_RT_URL:-http://127.0.0.1:8787/stats}
 WAIT=${DSB_RT_WAIT:-20}; HOLD=${DSB_RT_HOLD:-5}; LOCK=${DSB_RT_LOCK:-/run/dsb-rt-roll.lock}
 SYSTEMCTL=${DSB_SYSTEMCTL:-systemctl}

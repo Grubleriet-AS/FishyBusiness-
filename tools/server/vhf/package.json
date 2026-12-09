@@ -1,0 +1,10 @@
+{
+  "name": "dsb-vhf",
+  "private": true,
+  "description": "Det Store Blå: the VHF talk relay (server.mjs, docs/planer/vhf-tale.md V2)",
+  "type": "module",
+  "engines": {"node": ">=18"},
+  "dependencies": {
+    "ws": "8.22.0"
+  }
+}

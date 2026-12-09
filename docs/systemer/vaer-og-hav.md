@@ -386,6 +386,7 @@ Jonas: «kjør på B1». Planen og avvikene står i `docs/planer/bolgene.md` (st
 - **I sjøskyggeren** (`FFT_FS`): normalene, glansen og glitteret fra waves 4–9 erstattes av flisene (Gerstner 4–9 står fortsatt i formen, båten og skumtoppene til B2 og B3). Flisene leses i nærfeltets ramme (`P − uNFD`) og går på bølgeklokka i ekte sekunder, så de går aldri i 6×. Høyden skaleres til sjøen der (`fe2 / A0`: Gerstner-amplitudene for 4–9 der mot ved båten, så høyden, grunningen og strømmen følger). Det mip-nivået glatter bort, kommer tilbake som ruhet (`lost`). Krusningene tones ut fra 2 til 6 m/s.
 - **`#fft0`** i adressen slår det av. Workeren svarer før den spørres igjen, og ber om tiden bildet etter vises (`FFT.lat`). `G3._debug.fft` viser tilstanden (`ms`, `up`, `st`).
 - **Målt i SwiftShader:** workeren 5–6 ms per bilde for begge flisene, opplastingen 0,2 ms. Nettbrettet er ikke målt.
+- **`WV.Tb` glir (08.12.2026, Magnus' melding fra testutgaven):** toppen kom rett fra strøklengden der båten står, og nær land hoppet den mellom rutene og sektorene (0,5–5,7 s på 30 m utenfor Bleik). Flisene ble bygd på nytt opptil to ganger i sekundet, og båndenes spredning (`wpB`) hoppet med, så sjøen gikk fram og tilbake mellom krusning og grov sjø. Nå glir `Tb` mot målet over 4 s som `hs`, `W` og `ia`, i logaritmen (en periode er en faktor). Testen: `tests/sjoflimmer.py` (største hopp per 30 m under en tredjedel; før rettingen ×11,4).
 
 ## 5.20n Formen og båten fra FFT-flisa (Bølgene B2, 12.11.2026)
 
