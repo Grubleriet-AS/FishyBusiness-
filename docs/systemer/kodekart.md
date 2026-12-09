@@ -214,7 +214,7 @@ Placeholder prices (NOK/kg, grade A) – to be tuned
   - 624 `reqFill(eq, type)`
   - 642 `lsaOf(V)`
 
-## `src/js/core/03-simulation.js` (1690 linjer)
+## `src/js/core/03-simulation.js` (1694 linjer)
 
 fleet: each vessel keeps its own state; the company holds the rest. The simulation steps through the vessels one at a
 
@@ -304,170 +304,171 @@ fleet: each vessel keeps its own state; the company holds the rest. The simulati
   - 566 `tideEvents(H0, hours, p)`
   - 574 `auroraAt(H, p)`
   - 577 `riskLevel(W, hs)`
-- **580** weight (the user's list 04.10.2026: «mer last og vekt betyr mindre fart ... viktig at ikke dette blir urealistisk»): what she
-  - 585 `boatTons()`
-  - 586 `boatTons0()`
-  - 587 `loadF()`
-- **588** fouling: weed and barnacles on the hull (S.boat.foul, 0 to 1) slow her up to 15 % and cost up to 25 % more fuel; it grows in
-  - 592 `foulHour(H)`
-  - 596 `fuelUse(b, l)`
-  - 597 `fuelAdd(b, l, kr0)`
-  - 601 `boatWith(o, v)`
-  - 609 `trimVmax(k)`
-  - 613 `fuelLph(v, W)`
-  - 614 `speedCap(hs, cb = 1)`
-  - 617 `noise2(x, y, s)`
-  - 623 `slopeAt(p)`
-  - 631 `hotField(sp, p, H, k)`
-  - 637 `hotspot(sp, p, H, P = 1)`
-  - 646 `schField(sp, p, H, k, si, v)`
-  - 650 `school(sp, p, H)`
-  - 657 `schoolHeading(sp, p, H)`
-  - 666 `fieldCode(p)`
-  - 669 `skreiSpot(p, d = depthF(p)`
-  - 673 `gauss(u1, u2)`
-  - 675 `sampleFish(sp, p, H)`
-  - 680 `clsOf(sp, kg)`
-  - 683 `kveiteClosed(H)`
-  - 686 `targetF(sp, H, pilk)`
-  - 691 `uerOpen(H)`
-  - 695 `denPlace(p)`
-  - 712 `inBasin(p)`
-  - 720 `harbourNote()`
-  - 725 `denTime(H)`
-  - 735 `denAv(sp, q, H, T)`
-  - 742 `denSp(sp, q, H, T)`
-  - 753 `density(sp, p, H)`
-  - 760 `eggaArea(p, d, H, E)`
-  - 791 `tutBonus(sp, p)`
-  - 803 `stockIdx(p)`
-  - 805 `stockW(p)`
-  - 810 `stockFill(v)`
-  - 815 `stockAt(p, sp, H)`
-  - 829 `takeStock(p, kg, sp, npc)`
-- **838** the shared world V2 (05.10.2026; ui/10h-world.js, supabase/migrations/20261006000000_world_v2.sql): one sea, one quota and one
-  - 844 `wq()`
-  - 845 `wshOpen(y)`
-  - 846 `wshSat(pid, sp, H)`
-  - 847 `wshTake(k, kg)`
-  - 852 `wshLand(port, H, acc, kgSp, codQ, krSp, coQ)`
-  - 861 `initStock()`
-  - 862 `stockHour(H)`
-  - 893 `depthFit(sp, d, k = 1)`
-  - 894 `depthFloor(sp, d, k = 1)`
-  - 895 `depthFactor(sp, d, k = 1)`
-  - 900 `depthF(p)`
-  - 906 `depthHas(p)`
-  - 915 `deepAt(p)`
-  - 920 `offDepth(p)`
-  - 923 `tileDepth(p, d)`
-  - 930 `depthWater(p)`
-  - 942 `depthAt(p)`
-  - 943 `depthModel(p)`
-  - 944 `grade(f)`
-- **945** How the catch keeps (D3 of the operations plan, Jonas 23.10.2026, svar 15a: calibrated against the sources)
-  - 955 `keepDay(f)`
-  - 956 `keepF(day)`
-  - 959 `keepK(x, rrs)`
-  - 961 `keepHours(f, f2, k)`
-  - 963 `supplyFactor(H)`
-  - 970 `weekOfH(H)`
-  - 971 `weekDev(sp, H)`
-  - 977 `marketPrice(sp, H, fz)`
-  - 979 `clsPrice(port, sp, c, H, hook, fz)`
-  - 985 `price(port, sp, H)`
-  - 987 `avgPrice(sp, H, days)`
-- **988** quotas north of 62° N: the regulation and the year's figures are in 03d-quota.js
-  - 989 `doyH(H)`
-  - 990 `yearH(H)`
-  - 991 `quotaState()`
-  - 1011 `licValue(l, H)`
-- **1028** the books (Økonomi 2, Ø1, 27.10.2026, docs/planer/okonomi/02-design.md)
-  - 1050 `bookMigrate()`
-  - 1058 `bookAll(parts, no, en, vid)`
-  - 1072 `bookResult(y)`
-- **1074** the bank's accounts (Økonomi 2, Ø3, 27.10.2026; Jonas: «Automatisk skatteavsetning, rente på sparekonto, kassakreditt med
-  - 1087 `bankS()`
-  - 1098 `bankMove(k, kr0, no, en)`
-  - 1101 `bankAfterIncome(inKr)`
-  - 1109 `taxPay(kr0, no, en)`
-  - 1112 `bankRelease()`
-  - 1116 `bankDay(H)`
-  - 1150 `taxOf(P, form, days, skj = 0, carry = 0)`
-  - 1160 `saldoOf(v)`
-  - 1169 `companyWorth()`
-  - 1187 `skjOf(frac, ri = 1)`
-  - 1191 `txInit(H, adv)`
-  - 1193 `yearFrac(H)`
-  - 1195 `txProfit(H)`
-  - 1198 `txNow(H = S.t / 60)`
-  - 1204 `taxOwed(H = S.t / 60)`
-  - 1209 `enkAdv(H)`
-  - 1215 `taxPlan(H = S.t / 60)`
-  - 1228 `asBase(y)`
-  - 1232 `txClose(H)`
-  - 1248 `taxDayMark(H)`
-  - 1254 `taxFix(H)`
-  - 1271 `taxTick(H)`
-  - 1309 `foundAS()`
-  - 1322 `mvaCheck(total)`
-  - 1331 `trekkOf(total, len)`
-  - 1336 `fmInit()`
-  - 1338 `fmLand(total)`
-  - 1352 `saveWorth(o)`
-  - 1359 `takeLoan(amount, months, k)`
-  - 1363 `payDown(x)`
-  - 1369 `deal(price, ti, inn)`
-  - 1379 `finance(x, months)`
-- **1382** an admin's correction: a vessel bought by trade-in, taken back (26.11.2026, Jonas: «Gi han tilbake båten og pengene som om kjøpet
-  - 1393 `undoBuyKr(to, from)`
-- **1405** an admin's correction after a save was written in from outside the game (30.11.2026; Jonas, about an account that wrote
-  - 1412 `resetWhy(d)`
-  - 1417 `resetApply(d)`
-  - 1439 `undoBuyWhy(d)`
-  - 1453 `undoBuyApply(d)`
-  - 1486 `lenGroup()`
-  - 1487 `codLimits(H)`
-  - 1492 `codOpen(H)`
-  - 1493 `codLimitNow(H)`
-- **1494** haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub.
-  - 1530 `haillBoost()`
-  - 1531 `haillLeft()`
-  - 1532 `haillStage()`
-  - 1534 `haillF()`
-  - 1535 `luck(sp)`
-  - 1539 `haillCap()`
-  - 1548 `haillInit()`
-  - 1556 `haillFromSrv(loc, srv, wait)`
-  - 1563 `srvToT(m, srvNow, t, world)`
-  - 1564 `tToSrv(m, srvNow, t, world)`
-  - 1567 `boostSrv(list, stack, now)`
-  - 1569 `haillMirror(list, used)`
-  - 1573 `haillStock(inv, srv, used)`
-  - 1578 `giveHaill(type, how, id)`
-  - 1583 `useHaill(type)`
-  - 1597 `pubEvening(H)`
-  - 1598 `pubOpen(H)`
-  - 1601 `capHold()`
-  - 1603 `cargoRoom()`
-  - 1605 `cargoMin(kg)`
-- **1606** the daily login bonus: each real calendar day you open the game adds a point to a bonus on the fish price; each day
-  - 1609 `streakState()`
-  - 1610 `streakPct()`
-  - 1611 `streakTouch()`
-- **1622** cold: effective temperature from air temperature and wind, plus wet from rain, snow and spray. Cold, wet hands fish worse;
-  - 1626 `effTemp(H)`
-  - 1627 `coldPen(H, hs)`
-- **1634** orders from buyers and customers: species, amount, quality, deadline and a price premium; reputation builds with each buyer
-  - 1649 `gradeOk(g, q)`
-  - 1650 `ordState()`
-  - 1653 `custNear(c)`
-  - 1658 `repOf(id)`
-  - 1660 `bkOrderable(H)`
-  - 1662 `bkPlant(id)`
-  - 1663 `custSp(c)`
-  - 1664 `spCatchable(sp, H)`
-  - 1666 `ordersTick(H)`
+  - 581 `riskHere(W, hs)`
+- **584** weight (the user's list 04.10.2026: «mer last og vekt betyr mindre fart ... viktig at ikke dette blir urealistisk»): what she
+  - 589 `boatTons()`
+  - 590 `boatTons0()`
+  - 591 `loadF()`
+- **592** fouling: weed and barnacles on the hull (S.boat.foul, 0 to 1) slow her up to 15 % and cost up to 25 % more fuel; it grows in
+  - 596 `foulHour(H)`
+  - 600 `fuelUse(b, l)`
+  - 601 `fuelAdd(b, l, kr0)`
+  - 605 `boatWith(o, v)`
+  - 613 `trimVmax(k)`
+  - 617 `fuelLph(v, W)`
+  - 618 `speedCap(hs, cb = 1)`
+  - 621 `noise2(x, y, s)`
+  - 627 `slopeAt(p)`
+  - 635 `hotField(sp, p, H, k)`
+  - 641 `hotspot(sp, p, H, P = 1)`
+  - 650 `schField(sp, p, H, k, si, v)`
+  - 654 `school(sp, p, H)`
+  - 661 `schoolHeading(sp, p, H)`
+  - 670 `fieldCode(p)`
+  - 673 `skreiSpot(p, d = depthF(p)`
+  - 677 `gauss(u1, u2)`
+  - 679 `sampleFish(sp, p, H)`
+  - 684 `clsOf(sp, kg)`
+  - 687 `kveiteClosed(H)`
+  - 690 `targetF(sp, H, pilk)`
+  - 695 `uerOpen(H)`
+  - 699 `denPlace(p)`
+  - 716 `inBasin(p)`
+  - 724 `harbourNote()`
+  - 729 `denTime(H)`
+  - 739 `denAv(sp, q, H, T)`
+  - 746 `denSp(sp, q, H, T)`
+  - 757 `density(sp, p, H)`
+  - 764 `eggaArea(p, d, H, E)`
+  - 795 `tutBonus(sp, p)`
+  - 807 `stockIdx(p)`
+  - 809 `stockW(p)`
+  - 814 `stockFill(v)`
+  - 819 `stockAt(p, sp, H)`
+  - 833 `takeStock(p, kg, sp, npc)`
+- **842** the shared world V2 (05.10.2026; ui/10h-world.js, supabase/migrations/20261006000000_world_v2.sql): one sea, one quota and one
+  - 848 `wq()`
+  - 849 `wshOpen(y)`
+  - 850 `wshSat(pid, sp, H)`
+  - 851 `wshTake(k, kg)`
+  - 856 `wshLand(port, H, acc, kgSp, codQ, krSp, coQ)`
+  - 865 `initStock()`
+  - 866 `stockHour(H)`
+  - 897 `depthFit(sp, d, k = 1)`
+  - 898 `depthFloor(sp, d, k = 1)`
+  - 899 `depthFactor(sp, d, k = 1)`
+  - 904 `depthF(p)`
+  - 910 `depthHas(p)`
+  - 919 `deepAt(p)`
+  - 924 `offDepth(p)`
+  - 927 `tileDepth(p, d)`
+  - 934 `depthWater(p)`
+  - 946 `depthAt(p)`
+  - 947 `depthModel(p)`
+  - 948 `grade(f)`
+- **949** How the catch keeps (D3 of the operations plan, Jonas 23.10.2026, svar 15a: calibrated against the sources)
+  - 959 `keepDay(f)`
+  - 960 `keepF(day)`
+  - 963 `keepK(x, rrs)`
+  - 965 `keepHours(f, f2, k)`
+  - 967 `supplyFactor(H)`
+  - 974 `weekOfH(H)`
+  - 975 `weekDev(sp, H)`
+  - 981 `marketPrice(sp, H, fz)`
+  - 983 `clsPrice(port, sp, c, H, hook, fz)`
+  - 989 `price(port, sp, H)`
+  - 991 `avgPrice(sp, H, days)`
+- **992** quotas north of 62° N: the regulation and the year's figures are in 03d-quota.js
+  - 993 `doyH(H)`
+  - 994 `yearH(H)`
+  - 995 `quotaState()`
+  - 1015 `licValue(l, H)`
+- **1032** the books (Økonomi 2, Ø1, 27.10.2026, docs/planer/okonomi/02-design.md)
+  - 1054 `bookMigrate()`
+  - 1062 `bookAll(parts, no, en, vid)`
+  - 1076 `bookResult(y)`
+- **1078** the bank's accounts (Økonomi 2, Ø3, 27.10.2026; Jonas: «Automatisk skatteavsetning, rente på sparekonto, kassakreditt med
+  - 1091 `bankS()`
+  - 1102 `bankMove(k, kr0, no, en)`
+  - 1105 `bankAfterIncome(inKr)`
+  - 1113 `taxPay(kr0, no, en)`
+  - 1116 `bankRelease()`
+  - 1120 `bankDay(H)`
+  - 1154 `taxOf(P, form, days, skj = 0, carry = 0)`
+  - 1164 `saldoOf(v)`
+  - 1173 `companyWorth()`
+  - 1191 `skjOf(frac, ri = 1)`
+  - 1195 `txInit(H, adv)`
+  - 1197 `yearFrac(H)`
+  - 1199 `txProfit(H)`
+  - 1202 `txNow(H = S.t / 60)`
+  - 1208 `taxOwed(H = S.t / 60)`
+  - 1213 `enkAdv(H)`
+  - 1219 `taxPlan(H = S.t / 60)`
+  - 1232 `asBase(y)`
+  - 1236 `txClose(H)`
+  - 1252 `taxDayMark(H)`
+  - 1258 `taxFix(H)`
+  - 1275 `taxTick(H)`
+  - 1313 `foundAS()`
+  - 1326 `mvaCheck(total)`
+  - 1335 `trekkOf(total, len)`
+  - 1340 `fmInit()`
+  - 1342 `fmLand(total)`
+  - 1356 `saveWorth(o)`
+  - 1363 `takeLoan(amount, months, k)`
+  - 1367 `payDown(x)`
+  - 1373 `deal(price, ti, inn)`
+  - 1383 `finance(x, months)`
+- **1386** an admin's correction: a vessel bought by trade-in, taken back (26.11.2026, Jonas: «Gi han tilbake båten og pengene som om kjøpet
+  - 1397 `undoBuyKr(to, from)`
+- **1409** an admin's correction after a save was written in from outside the game (30.11.2026; Jonas, about an account that wrote
+  - 1416 `resetWhy(d)`
+  - 1421 `resetApply(d)`
+  - 1443 `undoBuyWhy(d)`
+  - 1457 `undoBuyApply(d)`
+  - 1490 `lenGroup()`
+  - 1491 `codLimits(H)`
+  - 1496 `codOpen(H)`
+  - 1497 `codLimitNow(H)`
+- **1498** haill: luck from the quay. Fresh goods: full effect for two days, fading to nothing on day seven. Sold for real money only (test mode now) or won at the pub.
+  - 1534 `haillBoost()`
+  - 1535 `haillLeft()`
+  - 1536 `haillStage()`
+  - 1538 `haillF()`
+  - 1539 `luck(sp)`
+  - 1543 `haillCap()`
+  - 1552 `haillInit()`
+  - 1560 `haillFromSrv(loc, srv, wait)`
+  - 1567 `srvToT(m, srvNow, t, world)`
+  - 1568 `tToSrv(m, srvNow, t, world)`
+  - 1571 `boostSrv(list, stack, now)`
+  - 1573 `haillMirror(list, used)`
+  - 1577 `haillStock(inv, srv, used)`
+  - 1582 `giveHaill(type, how, id)`
+  - 1587 `useHaill(type)`
+  - 1601 `pubEvening(H)`
+  - 1602 `pubOpen(H)`
+  - 1605 `capHold()`
+  - 1607 `cargoRoom()`
+  - 1609 `cargoMin(kg)`
+- **1610** the daily login bonus: each real calendar day you open the game adds a point to a bonus on the fish price; each day
+  - 1613 `streakState()`
+  - 1614 `streakPct()`
+  - 1615 `streakTouch()`
+- **1626** cold: effective temperature from air temperature and wind, plus wet from rain, snow and spray. Cold, wet hands fish worse;
+  - 1630 `effTemp(H)`
+  - 1631 `coldPen(H, hs)`
+- **1638** orders from buyers and customers: species, amount, quality, deadline and a price premium; reputation builds with each buyer
+  - 1653 `gradeOk(g, q)`
+  - 1654 `ordState()`
+  - 1657 `custNear(c)`
+  - 1662 `repOf(id)`
+  - 1664 `bkOrderable(H)`
+  - 1666 `bkPlant(id)`
+  - 1667 `custSp(c)`
+  - 1668 `spCatchable(sp, H)`
+  - 1670 `ordersTick(H)`
 
 ## `src/js/core/03b-sea.js` (313 linjer)
 
@@ -941,7 +942,7 @@ crew: people with skills, habits and moods
   - 722 `flyOut(c)`
   - 730 `flyTick()`
 
-## `src/js/core/05-vessels.js` (1701 linjer)
+## `src/js/core/05-vessels.js` (1705 linjer)
 
 ---------- other vessels (deterministic, so every player sees the same traffic) ----------
 
@@ -1016,57 +1017,57 @@ crew: people with skills, habits and moods
   - 987 `planPortFree()`
   - 998 `haltPlan(need)`
   - 1008 `arrive(w)`
-  - 1029 `unstuckWhy()`
-  - 1035 `unstuckSpot()`
-  - 1048 `agFree()`
-  - 1064 `refloatSpot()`
-  - 1073 `unstuck(at)`
-- **1088** making fast and casting off with people (OB2, 09.11.2026; docs/planer/om-bord.md F1-F3): the short spells round a quay, on the
-  - 1096 `moorPhase(b)`
-  - 1111 `dock(pid, berth)`
-  - 1139 `catchFactors(H, W, hs)`
-  - 1152 `stockDev(p, sp)`
-  - 1158 `fish(H, W, hs)`
-  - 1273 `endFishing(why)`
-  - 1294 `bycHere(how)`
-  - 1298 `bycAdd(sp, kg, how)`
-  - 1302 `bycConf()`
-- **1305** the catch taken on purpose over the quota (steg 161, V1 of docs/planer/vederlag-tilsiktet.md; Jonas' choices V-A, V-B, V-C 29.11.2026)
-  - 1320 `tiMain(p, H)`
-  - 1331 `tiFull(sp, kg, H, at)`
-  - 1348 `catchIntent(sp, p, H, kg)`
-  - 1357 `setIntent(p, H, gear)`
-- **1358** the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
-  - 1367 `tiHere(p, H)`
-  - 1377 `tiWarn(sps)`
-  - 1387 `tiTold(sp)`
-  - 1394 `catchTi(sp, kg, opt)`
-  - 1401 `addCatch(sp, kg, cls, hook, opt)`
-- **1427** work on deck: gutting and icing take hands and time
-  - 1443 `deckHands()`
-  - 1446 `deckPending()`
-  - 1447 `deckEta(hands)`
-  - 1453 `moveKg(x, kg, patch)`
-  - 1461 `iceMinute()`
-  - 1468 `iceOut(out)`
-  - 1474 `deckMinute()`
-- **1499** lying to in a storm (H1b R8, 05.11.2026)
-  - 1521 `quayFar(b)`
-  - 1525 `lieTo(W, hs)`
-  - 1532 `lieToStep(W, hs)`
-  - 1542 `risk(W, hs)`
-  - 1574 `hullRepair()`
-  - 1577 `svcOverdue()`
-- **1578** the rescue boat (plan E3, 05.10.2026)
-  - 1604 `rescueBases()`
-  - 1613 `rescueBase(p)`
-  - 1620 `rescueAis(H)`
-  - 1624 `rescue(keepCatch)`
-  - 1652 `towSea(p)`
-  - 1657 `towRoutes(b)`
-  - 1668 `towStep(H)`
-  - 1681 `towDone(t)`
-  - 1690 `towPose(frac)`
+  - 1031 `unstuckWhy()`
+  - 1037 `unstuckSpot()`
+  - 1050 `agFree()`
+  - 1066 `refloatSpot()`
+  - 1075 `unstuck(at)`
+- **1090** making fast and casting off with people (OB2, 09.11.2026; docs/planer/om-bord.md F1-F3): the short spells round a quay, on the
+  - 1098 `moorPhase(b)`
+  - 1113 `dock(pid, berth)`
+  - 1141 `catchFactors(H, W, hs)`
+  - 1154 `stockDev(p, sp)`
+  - 1160 `fish(H, W, hs)`
+  - 1275 `endFishing(why)`
+  - 1296 `bycHere(how)`
+  - 1300 `bycAdd(sp, kg, how)`
+  - 1304 `bycConf()`
+- **1307** the catch taken on purpose over the quota (steg 161, V1 of docs/planer/vederlag-tilsiktet.md; Jonas' choices V-A, V-B, V-C 29.11.2026)
+  - 1322 `tiMain(p, H)`
+  - 1333 `tiFull(sp, kg, H, at)`
+  - 1350 `catchIntent(sp, p, H, kg)`
+  - 1359 `setIntent(p, H, gear)`
+- **1360** the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
+  - 1369 `tiHere(p, H)`
+  - 1379 `tiWarn(sps)`
+  - 1389 `tiTold(sp)`
+  - 1396 `catchTi(sp, kg, opt)`
+  - 1403 `addCatch(sp, kg, cls, hook, opt)`
+- **1429** work on deck: gutting and icing take hands and time
+  - 1445 `deckHands()`
+  - 1448 `deckPending()`
+  - 1449 `deckEta(hands)`
+  - 1455 `moveKg(x, kg, patch)`
+  - 1463 `iceMinute()`
+  - 1470 `iceOut(out)`
+  - 1476 `deckMinute()`
+- **1501** lying to in a storm (H1b R8, 05.11.2026)
+  - 1523 `quayFar(b)`
+  - 1527 `lieTo(W, hs)`
+  - 1534 `lieToStep(W, hs)`
+  - 1544 `risk(W, hs)`
+  - 1578 `hullRepair()`
+  - 1581 `svcOverdue()`
+- **1582** the rescue boat (plan E3, 05.10.2026)
+  - 1608 `rescueBases()`
+  - 1617 `rescueBase(p)`
+  - 1624 `rescueAis(H)`
+  - 1628 `rescue(keepCatch)`
+  - 1656 `towSea(p)`
+  - 1661 `towRoutes(b)`
+  - 1672 `towStep(H)`
+  - 1685 `towDone(t)`
+  - 1694 `towPose(frac)`
 
 ## `src/js/core/05b-ferje.js` (197 linjer)
 
@@ -1345,7 +1346,7 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 431 `p2Kits()`
   - 432 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (676 linjer)
+## `src/js/core/06h-plan2-engine.js` (677 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1382,28 +1383,28 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 270 `plan2RulesOpenAt(o, H)`
 - **271** the engine: each minute, on each vessel (05-vessels.js calls it)
   - 273 `plan2Step(H)`
-  - 295 `plan2Decide(o, H)`
-  - 326 `plan2MeRest(o, H)`
-  - 338 `plan2SkipGiven()`
-  - 348 `p2DayEnd(d)`
-  - 350 `plan2Boundary(o, H)`
-  - 369 `plan2Spent(o, H)`
-  - 378 `plan2NewDay(o, H)`
-  - 395 `plan2CostDay(o, r)`
-  - 398 `plan2Caught(o, tr)`
-  - 399 `plan2StatDay(o, d)`
-- **400** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 401 `plan2Trip(o, D, i0)`
-  - 490 `plan2JobsHold()`
-  - 492 `plan2Go(o, H, i0)`
-  - 544 `plan2Sea(o, H)`
-  - 593 `plan2WorkStop(o, H, W, hs)`
-  - 604 `plan2WorkWait(o, H, wx, pts, port)`
-  - 615 `plan2Landed(pid, k)`
-  - 624 `plan2Report(pid, kg, total, landed)`
-  - 638 `plan2Bait(o, s)`
-  - 656 `plan2Egn(o, s)`
-  - 663 `plan2WatchTick(H)`
+  - 296 `plan2Decide(o, H)`
+  - 327 `plan2MeRest(o, H)`
+  - 339 `plan2SkipGiven()`
+  - 349 `p2DayEnd(d)`
+  - 351 `plan2Boundary(o, H)`
+  - 370 `plan2Spent(o, H)`
+  - 379 `plan2NewDay(o, H)`
+  - 396 `plan2CostDay(o, r)`
+  - 399 `plan2Caught(o, tr)`
+  - 400 `plan2StatDay(o, d)`
+- **401** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 402 `plan2Trip(o, D, i0)`
+  - 491 `plan2JobsHold()`
+  - 493 `plan2Go(o, H, i0)`
+  - 545 `plan2Sea(o, H)`
+  - 594 `plan2WorkStop(o, H, W, hs)`
+  - 605 `plan2WorkWait(o, H, wx, pts, port)`
+  - 616 `plan2Landed(pid, k)`
+  - 625 `plan2Report(pid, kg, total, landed)`
+  - 639 `plan2Bait(o, s)`
+  - 657 `plan2Egn(o, s)`
+  - 664 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -1964,7 +1965,7 @@ Kystvakta: the inspection at the quay or on the field (Oppdrag 2 V1, 30.10.2026;
   - 320 `kvWhatSno(r)`
   - 339 `kvFinish()`
 
-## `src/js/core/10-gear.js` (1243 linjer)
+## `src/js/core/10-gear.js` (1244 linjer)
 
 passive gear: nets, line and pots that stand in the sea while the boat is away
 
@@ -2026,56 +2027,56 @@ passive gear: nets, line and pots that stand in the sea while the boat is away
   - 544 `gopUnitMin(g, H, hs)`
   - 571 `startSet(kind, spec, fishAfter, hdg)`
   - 597 `startHaul(sid, reset, fishAfter)`
-  - 615 `endLines(op, kind, d)`
-  - 618 `thiefOf(s)`
-  - 628 `haulSlow(g)`
-  - 633 `gearOpMinute(H, W, hs)`
-  - 663 `finishSet(g, H)`
-  - 681 `gopEnd(g)`
-  - 683 `gopAfter(b = S.boat)`
-  - 687 `gearUnset(s, n)`
-  - 697 `gopAbort(why)`
-  - 721 `gearBack(s, n, cond, W)`
-  - 728 `wearNets(s, g)`
-  - 737 `haulUnit(g, H, SL)`
-  - 758 `haulRest(g, s)`
-  - 765 `haulWaits(g)`
-  - 767 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
-  - 789 `landLep(kg, p, H, g)`
-  - 806 `netLen(w)`
-  - 807 `retain(sp, key, mesh, w)`
-  - 814 `sampleSel(sp, key, mesh, p, H)`
-  - 817 `landCrabs(g, n, kg)`
-  - 828 `finishHaul(g, H)`
-- **872** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
-  - 876 `cycleSpec(kind, want, n)`
-  - 894 `gearCycle(w, fishAfter)`
-  - 912 `opsGearNeeds(o)`
-  - 922 `opsGearAfter()`
-- **928** in the sea, every hour: catch, losses, weather and deadlines (company level)
-  - 929 `soakHour(s, H)`
-  - 993 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 997 `lepOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
-  - 998 `lepUnfit()`
-  - 1002 `potsUnfit()`
-  - 1025 `gearHour(H)`
-- **1070** gear that drifts (steg 183, R3 of docs/planer/radar.md)
-  - 1081 `gearDriftStep(a, b, W, wd, c, h, land, gs)`
-  - 1088 `gearAdrift(s, kr)`
-  - 1094 `gearDriftHour(s, H, land)`
-  - 1107 `gearFound(s, k)`
-  - 1118 `reportLost(sid)`
-  - 1126 `netMended(l)`
-- **1127** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
-  - 1133 `egnOrder(lk, n, bait)`
-  - 1147 `egnHands()`
-  - 1156 `egnSelf(lk, n, bait)`
-  - 1177 `stripSelf(lk, bait, n, then)`
-  - 1191 `mendSelf(nid)`
-  - 1202 `botOrder(nid)`
-  - 1213 `gearJob(j)`
-  - 1225 `gearJobCancel(j)`
-  - 1232 `shoreTick()`
+  - 616 `endLines(op, kind, d)`
+  - 619 `thiefOf(s)`
+  - 629 `haulSlow(g)`
+  - 634 `gearOpMinute(H, W, hs)`
+  - 664 `finishSet(g, H)`
+  - 682 `gopEnd(g)`
+  - 684 `gopAfter(b = S.boat)`
+  - 688 `gearUnset(s, n)`
+  - 698 `gopAbort(why)`
+  - 722 `gearBack(s, n, cond, W)`
+  - 729 `wearNets(s, g)`
+  - 738 `haulUnit(g, H, SL)`
+  - 759 `haulRest(g, s)`
+  - 766 `haulWaits(g)`
+  - 768 `landFish(sp, kg, key, mesh, p, H, hook, fresh, g)`
+  - 790 `landLep(kg, p, H, g)`
+  - 807 `netLen(w)`
+  - 808 `retain(sp, key, mesh, w)`
+  - 815 `sampleSel(sp, key, mesh, p, H)`
+  - 818 `landCrabs(g, n, kg)`
+  - 829 `finishHaul(g, H)`
+- **873** a station on a route or the standing plan: haul what stands here and set it again, or set new gear if nothing stands here.
+  - 877 `cycleSpec(kind, want, n)`
+  - 895 `gearCycle(w, fishAfter)`
+  - 913 `opsGearNeeds(o)`
+  - 923 `opsGearAfter()`
+- **929** in the sea, every hour: catch, losses, weather and deadlines (company level)
+  - 930 `soakHour(s, H)`
+  - 994 `potsOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 998 `lepOver(type = S.boat && S.boat.type, pg = S.pgear, sets = mySets()`
+  - 999 `lepUnfit()`
+  - 1003 `potsUnfit()`
+  - 1026 `gearHour(H)`
+- **1071** gear that drifts (steg 183, R3 of docs/planer/radar.md)
+  - 1082 `gearDriftStep(a, b, W, wd, c, h, land, gs)`
+  - 1089 `gearAdrift(s, kr)`
+  - 1095 `gearDriftHour(s, H, land)`
+  - 1108 `gearFound(s, k)`
+  - 1119 `reportLost(sid)`
+  - 1127 `netMended(l)`
+- **1128** in port: baiting at the shed or by the crew, mending by the crew or at the net loft in Finnsnes
+  - 1134 `egnOrder(lk, n, bait)`
+  - 1148 `egnHands()`
+  - 1157 `egnSelf(lk, n, bait)`
+  - 1178 `stripSelf(lk, bait, n, then)`
+  - 1192 `mendSelf(nid)`
+  - 1203 `botOrder(nid)`
+  - 1214 `gearJob(j)`
+  - 1226 `gearJobCancel(j)`
+  - 1233 `shoreTick()`
 
 ## `src/js/core/10b-gearcare.js` (276 linjer)
 
@@ -2615,7 +2616,7 @@ life aboard: learning, meals, the rest rule and what the crew says
 - **703** The breaking sea and the slamming (Ø9 F7; Jonas 13.11.2026: «Bare varsel og skrekk»): the most seasoned hand aboard calls it, at
   - 720 `crewBrott(kind, side)`
 
-## `src/js/core/14b-sikkerhet.js` (593 linjer)
+## `src/js/core/14b-sikkerhet.js` (614 linjer)
 
 Ø11.6: man overboard (SK2 the risk, SK3 the event; docs/planer/lover-regler-sikkerhet.md kap. 6, docs/systemer/sjofart-og-lover.md kap. 6)
 
@@ -2646,50 +2647,51 @@ life aboard: learning, meals, the rest rule and what the crew says
   - 146 `mobRescue(p)`
 - **160** the fall
   - 161 `mobStart(q, on, o)`
-  - 179 `mobVhf(M)`
-- **189** where she is, and what is seen (live: at fraction f of the minute)
-  - 190 `mobAt(f)`
-  - 193 `mobAlong()`
-  - 196 `mobSightOf(p, buoyOnly)`
-  - 204 `mobSeen(pos)`
-- **207** the player's actions (ui/10s-mob.js): the MOB mark, the lifebuoy, Autonav: MOB, the lift
-  - 208 `mobMark(pos)`
-  - 216 `mobThrow(pos)`
-  - 224 `mobTarget()`
-  - 233 `mobRoute()`
-  - 254 `mobLiftOpts(pos, kn)`
-  - 266 `mobLift(how, pos, kn)`
-  - 281 `mobLiftHolds()`
-- **287** the minute of the event
-  - 288 `mobStep()`
-  - 310 `mobAway()`
-- **318** the end: who got her up, the sick leave (V8 A), the report after § 475 and § 47, the badge
-  - 319 `mobEnd(out, how)`
-  - 349 `withVesselId(vid, fn)`
-  - 355 `mobReport(M, tIn, out, how, days)`
-  - 362 `mobCrewHour()`
-- **369** Ø11.7: the emergency stop, the near misses on the Sikkerhet card, distress near by (SK4, SK6, L8; docs/systemer/sjofart-og-lover.md kap. 7)
-  - 380 `mobStop(g, W, hs)`
-- **396** SK6 the near misses the log tells of: shallow water ahead that Autonav stopped for (core/05-vessels.js sailReplan, the net under
-  - 400 `mobScan()`
-  - 414 `mobSafeTrip(t0)`
-  - 439 `mobSafeRows(max)`
-- **464** L8 distress near by (sjøloven § 135 «Havsnød», kapittel 6 «Skipsføreren»; the text is read only in summary on Lovdata, kap. 2.2)
-  - 479 `sosCan()`
-  - 484 `sosMinute(W, hs)`
-  - 493 `sosPlace(k)`
-  - 502 `sosRadio(no, en)`
-  - 504 `sosCall(k, p)`
-  - 523 `sosStep(Q)`
-  - 528 `sosSweep()`
-  - 530 `sosOther(Q)`
-  - 536 `sosDecline()`
-  - 538 `sosAnswer()`
-  - 552 `sosMobStart(Q, eta)`
-  - 565 `sosMobEnd(M, out, how)`
-  - 589 `sosNpc()`
+  - 187 `mobHalt()`
+  - 197 `mobVhf(M)`
+- **207** where she is, and what is seen (live: at fraction f of the minute)
+  - 208 `mobAt(f)`
+  - 211 `mobAlong()`
+  - 214 `mobSightOf(p, buoyOnly)`
+  - 222 `mobSeen(pos)`
+- **225** the player's actions (ui/10s-mob.js): the MOB mark, the lifebuoy, Autonav: MOB, the lift
+  - 226 `mobMark(pos)`
+  - 234 `mobThrow(pos)`
+  - 242 `mobTarget()`
+  - 254 `mobRoute()`
+  - 275 `mobLiftOpts(pos, kn)`
+  - 287 `mobLift(how, pos, kn)`
+  - 302 `mobLiftHolds()`
+- **308** the minute of the event
+  - 309 `mobStep()`
+  - 331 `mobAway()`
+- **339** the end: who got her up, the sick leave (V8 A), the report after § 475 and § 47, the badge
+  - 340 `mobEnd(out, how)`
+  - 370 `withVesselId(vid, fn)`
+  - 376 `mobReport(M, tIn, out, how, days)`
+  - 383 `mobCrewHour()`
+- **390** Ø11.7: the emergency stop, the near misses on the Sikkerhet card, distress near by (SK4, SK6, L8; docs/systemer/sjofart-og-lover.md kap. 7)
+  - 401 `mobStop(g, W, hs)`
+- **417** SK6 the near misses the log tells of: shallow water ahead that Autonav stopped for (core/05-vessels.js sailReplan, the net under
+  - 421 `mobScan()`
+  - 435 `mobSafeTrip(t0)`
+  - 460 `mobSafeRows(max)`
+- **485** L8 distress near by (sjøloven § 135 «Havsnød», kapittel 6 «Skipsføreren»; the text is read only in summary on Lovdata, kap. 2.2)
+  - 500 `sosCan()`
+  - 505 `sosMinute(W, hs)`
+  - 514 `sosPlace(k)`
+  - 523 `sosRadio(no, en)`
+  - 525 `sosCall(k, p)`
+  - 544 `sosStep(Q)`
+  - 549 `sosSweep()`
+  - 551 `sosOther(Q)`
+  - 557 `sosDecline()`
+  - 559 `sosAnswer()`
+  - 573 `sosMobStart(Q, eta)`
+  - 586 `sosMobEnd(M, out, how)`
+  - 610 `sosNpc()`
 
-## `src/js/core/15-energy.js` (233 linjer)
+## `src/js/core/15-energy.js` (235 linjer)
 
 your own energy: a day at sea empties it, a night ashore fills it
 
@@ -2708,10 +2710,10 @@ your own energy: a day at sea empties it, a night ashore fills it
   - 152 `fleetCrews()`
   - 155 `giveSkip(k, end, t0)`
   - 170 `energyMinute()`
-  - 194 `fallAsleep(v, doze)`
-  - 208 `wakeUp()`
-  - 214 `wakeEarly(back)`
-  - 226 `sleepDrift(H)`
+  - 196 `fallAsleep(v, doze)`
+  - 210 `wakeUp()`
+  - 216 `wakeEarly(back)`
+  - 228 `sleepDrift(H)`
 
 ## `src/js/core/16-helm.js` (74 linjer)
 
@@ -3415,12 +3417,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2097 linjer)
+## `src/js/ui/phone/07-patch.js` (2108 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2085 `patch()`
+  - 2096 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3509,7 +3511,7 @@ the yard's upgrades (hold, engine, the antifouling coat and the outboard) or the
   - 158 `careAboard(inPort, p)`
   - 195 `redskap(tab0)`
 
-## `src/js/ui/phone/13-mannskap-bank-meld.js` (236 linjer)
+## `src/js/ui/phone/13-mannskap-bank-meld.js` (238 linjer)
 
 --- crew
 
@@ -4316,16 +4318,16 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is KM2, supabase/migrations/20261108230000_kvotemarked.sql)
 
-## `src/js/ui/10s-mob.js` (183 linjer)
+## `src/js/ui/10s-mob.js` (198 linjer)
 
 ---------- man overboard on the screen (Ø11.6; the core is core/14b-sikkerhet.js) ----------
 
 - **1** man overboard on the screen (Ø11.6; the core is core/14b-sikkerhet.js)
-- **52** the actions
-- **93** the panel
-- **134** the core's word
-- **148** the chart plotter (ui/03-map.js renderDyn): the mark, the line to it, the lifebuoy and the person
-- **170** the Sikkerhet card in the Redning app (Ø11.7 SK6): the near misses with the day, the place, what each teaches and its source,
+- **55** the actions
+- **96** the panel
+- **149** the core's word
+- **163** the chart plotter (ui/03-map.js renderDyn): the mark, the line to it, the lifebuoy and the person
+- **185** the Sikkerhet card in the Redning app (Ø11.7 SK6): the near misses with the day, the place, what each teaches and its source,
 
 ## `src/js/ui/10k-friends.js` (135 linjer)
 
