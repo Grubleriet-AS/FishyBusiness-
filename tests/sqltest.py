@@ -79,6 +79,7 @@ def main():
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
             if os.environ.get('SQL_VHF') == '0' and m.endswith('_vhf_ticket.sql'): continue   # (steg 208: the VHF ticket's checks seen red without the file)
             if os.environ.get('SQL_VALDER') == '0' and m.endswith('_vhf_alder.sql'): continue   # (steg 209: the talk's own birth year, its checks seen red without the file)
+            if os.environ.get('SQL_PROP') == '0' and m.endswith('_fb_case_agent.sql'): continue   # (AT3, the agent's proposals: their checks seen red without the file)
             if os.environ.get('SQL_CASE') == '0' and m.endswith('_fb_case.sql'): continue   # (AT1, the feedback's cases: their checks seen red without the file)
             if os.environ.get('SQL_VRAP') == '0' and m.endswith('_vhf_rapport.sql'): continue   # (steg 210: the reports, the threshold and the counts, their checks seen red without the file)
             if os.environ.get('SQL_DASH') == '0' and m.endswith('_admin_dash_cache.sql'): continue   # (01.12.2026: its checks seen red without the file)
@@ -4675,6 +4676,64 @@ def main():
         print(ok(FC.get('refuse') == [True] * 4 and FC.get('noadm') == [True] * 10 and FC.get('anon') == ['f'] * 5 + [True, True] and FC.get('rerun') == [0, 0, 2, '3'] and FC.get('gone') == '1' and FC.get('fb2') == [True, True, True, True, True, 'f']),
               'Sakene: tom tittel, en type som ikke finnes og en lukket sak avvises; en spiller og admin uten aal2 får ingenting; anon har verken tabellen eller funksjonene; fila kan kjøres to ganger; en slettet sak slipper tilbakemeldingene; admin_feedback2 lar meldingene i en sak være ute av de løse, og sakene har sine egne rader',
               FC.get('refuse'), FC.get('noadm'), FC.get('anon'), FC.get('rerun'), FC.get('gone'), FC.get('fb2'), FC.get('err'))
+        # the agent's proposals (AT3, 20261209180000_fb_case_agent.sql): the agent (service_role, the Edge Function) sees the open cases and
+        # the loose wishes and balance reports (scrubbed, never who), puts them into a new case of its own or an open one, and never moves a
+        # report the admin placed or took out; the admin accepts, dissolves or merges. SQL_PROP=0 leaves the file out.
+        PR_ = {}
+        try:
+            # (the cases' checks above ran 20261209120000_fb_case.sql again, which put its admin_cases and admin_case_take back: this file again first)
+            if os.environ.get('SQL_PROP') != '0':
+                run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209180000_fb_case_agent.sql'))
+            ADMP = {'sub': '00000000-0000-0000-0000-0000000000a9', 'role': 'authenticated', 'aal': 'aal2'}
+            sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADMP['sub'])
+            sql("insert into public.players (id) values ('user_01FP1'), ('user_01FP2') on conflict do nothing")
+            mk = lambda pl, body, note, st='new': int(sql("insert into public.feedback (player_id, topic, body, status, ai_note, ai_at) values ('%s', 'idea', '%s', '%s', %s, now()) returning id"
+                                                         % (pl, body, st, "'%s'" % note if note else 'null')))
+            W1 = mk('user_01FP1', 'Flere båter takk, skriv til meg på ola@eksempel.no', 'ønske: flere båter'); W2 = mk('user_01FP2', 'Vil ha større båt', 'ønske: større båter')
+            W3 = mk('user_01FP1', 'Kan dere lage tråler', 'Ønske: tråler'); B1 = mk('user_01FP2', 'Torsken betaler for lite', 'balanse: torskeprisen')
+            T1 = mk('user_01FP1', 'Spillet krasjer', 'teknisk: krasj'); S1 = mk('user_01FP2', 'Flere båter', 'ønske: flere båter', 'seen'); W4 = mk('user_01FP1', 'Flere fisker', 'ønske: arter')
+            mine = {W1, W2, W3, B1, T1, S1, W4}
+            ag = lambda q: sql(q, None, 'service_role'); agj = lambda q: json.loads(ag(q))
+            adm = lambda q: sql(q, ADMP, 'authenticated')
+            A0 = agj("select public.agent_cases(200)"); lo = [r for r in A0['loose'] if r['id'] in mine]
+            PR_['list'] = [sorted(r['id'] for r in lo) == sorted([W1, W2, W3, B1, W4]), all('player' not in r and 'player_id' not in r for r in lo),
+                           any('ola@eksempel.no' in r['body'] for r in lo), set(A0) == {'cases', 'loose', 'left'}]
+            arr = lambda l: "array[%s]::bigint[]" % ','.join(map(str, l))
+            p1 = agj("select public.agent_case_put(%s, null, 'Flere og større båter', 'ønske')" % arr([W1, W2, T1, S1]))
+            p2 = agj("select public.agent_case_put(%s, %d)" % (arr([W3]), p1['cid']))
+            p3 = agj("select public.agent_case_put(%s, null, 'Igjen', 'ønske')" % arr([W1]))
+            C = {c['id']: c for c in json.loads(adm("select public.admin_cases()"))}
+            PR_['put'] = [p1['n'], p2['n'], p3, sorted(C[p1['cid']]['fids']) == sorted([W1, W2, W3]), C[p1['cid']]['by'], C[p1['cid']]['ok_at'] is None]
+            PR_['refuse'] = [sql(q, None, 'service_role', expect_err=True)[0] for q in (
+                "select public.agent_case_put(%s, null, 'X', 'teknisk')" % arr([W4]), "select public.agent_case_put(%s, null, '   ', 'ønske')" % arr([W4]),
+                "select public.agent_case_put(%s, 999999)" % arr([W4]), "select public.agent_case_put(array(select generate_series(1, 201))::bigint[], null, 'X', 'ønske')")]
+            adm("select public.admin_case_ok(%d)" % p1['cid'])
+            PR_['ok'] = [json.loads(adm("select public.admin_cases()"))[0]['ok_at'] is not None or any(c['ok_at'] for c in json.loads(adm("select public.admin_cases()")) if c['id'] == p1['cid']),
+                         [c['ok'] for c in agj("select public.agent_cases(5)")['cases'] if c['id'] == p1['cid']]]
+            adm("select public.admin_case_take(%s)" % arr([W3]))
+            PR_['skip'] = [W3 in [r['id'] for r in agj("select public.agent_cases(200)")['loose']], agj("select public.agent_case_put(%s, %d)" % (arr([W3]), p1['cid']))['n']]
+            p4 = agj("select public.agent_case_put(%s, null, 'Torskeprisen', 'balanse')" % arr([B1]))
+            PR_['merge'] = [adm("select public.admin_case_merge(%d, %d)" % (p1['cid'], p4['cid'])), sql("select case_id from public.feedback where id = %d" % B1) == str(p1['cid']),
+                            sql("select count(*) from public.fb_case where id = %d" % p4['cid']),
+                            sql("select public.admin_case_merge(%d, %d)" % (p1['cid'], p1['cid']), ADMP, 'authenticated', expect_err=True)[0]]
+            p5 = agj("select public.agent_case_put(%s, null, 'Flere arter', 'ønske')" % arr([W4]))
+            PR_['drop'] = [adm("select public.admin_case_drop(%d)" % p5['cid']), sql("select case_id is null and case_skip from public.feedback where id = %d" % W4),
+                           sql("select count(*) from public.fb_case where id = %d" % p5['cid']), W4 in [r['id'] for r in agj("select public.agent_cases(200)")['loose']]]
+            PL = {'sub': 'user_01FP1', 'role': 'authenticated'}; AAL1 = dict(ADMP, aal='aal1')
+            PR_['noadm'] = [sql(q, w, 'authenticated', expect_err=True)[0] for w in (PL, AAL1) for q in (
+                "select public.admin_case_ok(%d)" % p1['cid'], "select public.admin_case_drop(%d)" % p1['cid'], "select public.admin_case_merge(%d, %d)" % (p1['cid'], p1['cid'] + 1))] + \
+                [sql("select public.agent_cases(5)", ADMP, 'authenticated', expect_err=True)[0], sql("select public.agent_case_put('{}')", ADMP, 'authenticated', expect_err=True)[0],
+                 sql("select public.agent_cases(5)", {}, 'anon', expect_err=True)[0]]
+            PR_['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209180000_fb_case_agent.sql')).returncode for _ in range(2)] + \
+                           [sql("select count(*) from public.feedback where case_skip and id in (%s)" % ','.join(map(str, mine)))]
+        except Exception as e: PR_['err'] = str(e)[:400]
+        print(ok(PR_.get('list') == [True, True, False, True] and PR_.get('put') == [2, 1, {'cid': None, 'n': 0}, True, 'agent', True] and PR_.get('refuse') == [True] * 4
+                 and PR_.get('ok') == [True, [True]] and PR_.get('skip') == [False, 0]),
+              'Agentens forslag: agenten ser de løse ønskene og balansen (renset, aldri hvem), lager en sak av sine egne eller legger i en åpen, og flytter aldri en melding admin har plassert eller tatt ut',
+              PR_.get('list'), PR_.get('put'), PR_.get('refuse'), PR_.get('ok'), PR_.get('skip'), PR_.get('err'))
+        print(ok(PR_.get('merge') == ['1', True, '0', True] and PR_.get('drop') == ['1', 't', '0', False] and PR_.get('noadm') == [True] * 9 and PR_.get('rerun') == [0, 0, '2']),
+              'Forslagene i admin: slå sammen flytter meldingene og tar bort den andre, løs opp gir dem tilbake og holder agenten unna; ikke for spiller, aal1 eller anon, og admin når ikke agentens funksjoner; fila kan kjøres to ganger',
+              PR_.get('merge'), PR_.get('drop'), PR_.get('noadm'), PR_.get('rerun'), PR_.get('err'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
