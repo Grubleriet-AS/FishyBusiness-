@@ -5,7 +5,11 @@ Code environment, which sessions use without seeing it; it is never written anyw
 (--out, by default a temporary folder) and never into git.
 
     python3 tools/feedback/agent.py list [--lim 40] [--out DIR] [--imgs]     the new feedback to DIR/feedback.json (pictures to DIR/img/)
-    python3 tools/feedback/agent.py note ID --score 6 --status seen --note "..." [--reply "..."]
+    python3 tools/feedback/agent.py note ID --score 6 --status seen --type teknisk --area navigasjon --sev 3 --money nei [--repeat ja]
+                                     --short "..." [--note "klynge:<id> som #8"] [--reply "..."]
+                                                                                the note after the schema (tools/feedback/notatskjema.py):
+                                                                                checked before it is saved, the text made from the fields
+    python3 tools/feedback/agent.py note ID --status planned --note "..."       a new note on one already noted; its fields stay
     python3 tools/feedback/agent.py run --report RAPPORT.md [--pr URL "title"]... [--n 12]
     python3 tools/feedback/agent.py tech [--days 7] [--out DIR]                 the errors and the frame rate by device to DIR/tech.json
     python3 tools/feedback/agent.py incidents [--days 30] [--out DIR]           the groundings, the blows and the collisions to DIR/incidents.json,
@@ -24,6 +28,8 @@ Code environment, which sessions use without seeing it; it is never written anyw
 import argparse, base64, json, os, sys, tempfile, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import notatskjema as NS
 CLOUD = json.load(open(os.path.join(ROOT, 'src', 'data', 'cloud.json')))
 URL = CLOUD['supabaseUrl'].rstrip('/') + '/functions/v1/feedback-agent'
 
@@ -91,6 +97,20 @@ def incidents(d, out):
               ','.join('%s %d' % kv for kv in c['how'].items()), ','.join('%s %d' % kv for kv in c['boat'].items()), c['last'][:16]))
 
 
+def body_of(fid, src):
+    """The player's text from list's feedback.json, or None (then the check for the player's own words is not made)."""
+    try: rows = json.load(open(os.path.join(src, 'feedback.json'), encoding='utf-8')).get('rows') or []
+    except (OSError, ValueError): return None
+    return next((x.get('body') for x in rows if x.get('id') == fid), None)
+
+
+def fields(o):
+    """The schema's fields from the arguments, and what breaks it."""
+    m = {'type': o.type, 'omraade': o.area, 'alvor': o.sev, 'penger': {'ja': True, 'nei': False}.get(o.money), 'gjentakbar': {'ja': True, 'nei': False}.get(o.repeat),
+         'kort': o.short, 'svar': o.reply}
+    return m, NS.validate(m, body_of(o.id, o.src))
+
+
 def main():
     global URL
     ap = argparse.ArgumentParser()
@@ -99,7 +119,12 @@ def main():
     a = sub.add_parser('list'); a.add_argument('--lim', type=int, default=40); a.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     a.add_argument('--imgs', action='store_true')
     n = sub.add_parser('note'); n.add_argument('id', type=int); n.add_argument('--score', type=float); n.add_argument('--status', choices=['new', 'seen', 'fixed', 'planned', 'no'])
-    n.add_argument('--note', required=True); n.add_argument('--reply')
+    n.add_argument('--note', help='with --type: what comes after the description (klynge:<id>, som #8, a PR link); without: the whole note, '
+                                  'for a new note on one already noted (rettet: …, a PR) that keeps its fields'); n.add_argument('--reply')
+    # the schema's fields (tools/feedback/notatskjema.py, AT3): the first note on a message gives them all
+    n.add_argument('--type'); n.add_argument('--area'); n.add_argument('--sev', type=int); n.add_argument('--money', choices=['ja', 'nei'])
+    n.add_argument('--repeat', choices=['ja', 'nei', 'ukjent'], default='ukjent'); n.add_argument('--short', help='what it is about, in your own words')
+    n.add_argument('--from', dest='src', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'), help='the --out of list, for the player\'s text')
     tc = sub.add_parser('tech'); tc.add_argument('--days', type=int, default=7); tc.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     ic = sub.add_parser('incidents'); ic.add_argument('--days', type=int, default=30); ic.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     fx = sub.add_parser('fixed'); fx.add_argument('id', type=int); fx.add_argument('--pr', required=True); fx.add_argument('--ver', default='?')
@@ -167,7 +192,12 @@ def main():
         d = call('fixed', fid=o.id, pr=o.pr, ver=o.ver) or {}
         print(('fixed %d%s' % (o.id, ', takk-haill sendt' if d.get('rewarded') else '')) if d.get('ok') else 'not fixed %d: %s' % (o.id, d.get('why')))
     elif o.cmd == 'note':
-        call('note', fid=o.id, note=o.note, score=o.score, st=o.status, reply=o.reply); print('noted', o.id)
+        if o.type is None:
+            if not o.note: sys.exit('note: --type and the fields, or --note for a new note on one already noted')
+            call('note', fid=o.id, note=o.note, score=o.score, st=o.status, reply=o.reply); print('noted', o.id); return
+        m, err = fields(o)
+        if err: sys.exit('note %d does not hold the schema, nothing saved:\n  - ' % o.id + '\n  - '.join(err))
+        call('note2', fid=o.id, note=NS.note_text(m, o.note), score=o.score, st=o.status, reply=o.reply, meta=m); print('noted', o.id, '(%s, %s, %d)' % (m['type'], m['omraade'], m['alvor']))
     else:
         rep = open(o.report, encoding='utf-8').read()
         rid = call('run', report=rep, prs=[{'url': u, 'title': t} for u, t in o.pr], n=o.n); print('report', rid)

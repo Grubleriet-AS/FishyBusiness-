@@ -445,6 +445,14 @@ def draft(d, s):
 
 
 # ---------- the world outside (only in a real run) ----------
+def rules_items(rows, errors):
+    """[{fid, meta}]: the schema's fields from the rules for each row (tools/feedback/notatskjema.py from_rules), for agent_meta."""
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'feedback'))
+    import notatskjema
+    cls = clusters(errors or [])
+    return [{'fid': r['id'], 'meta': notatskjema.from_rules(r, cls, classify_feedback)} for r in rows or [] if r.get('id') is not None]
+
+
 def case_steps(cases, issue, pr_state, released):
     """([(case id, state, PR number or None, out, merged at)], [notes]): what to send to agent_case_gh_set, only where GitHub says
     something new. issue(n) -> {state, stateReason, closedByPullRequestsReferences} from gh issue view (None when it failed);
@@ -581,6 +589,12 @@ def real_run(a):
                 else: why.append('fixed #%s: %s' % (fid, r.get('why')))
             except SystemExit as e: why.append('fixed #%s: %s' % (fid, e))
     saker, merk = [], []
+    # the schema's fields from the rules for the messages the model has not noted (AT3): the model's note goes before them, and the
+    # database leaves a row it has noted. Before the migration and the Edge Function are out: a note, never a FEIL line
+    regler = 0
+    if not a.fra and fbd.get('rows'):
+        try: regler = agent.call('meta', items=rules_items(fbd['rows'], tech.get('errors'))) or 0
+        except SystemExit as e: merk.append('Feltene fra reglene: %s' % e)
     if a.belonn and prs is not None and not a.test:
         # the cases' GitHub issues (6b). Before the migration and the Edge Function are out the call fails: a note, never a FEIL line
         # (a FEIL line stops the routine, tools/feilretting/RUTINE.md point 2)
@@ -609,7 +623,7 @@ def real_run(a):
     try: igjen, igjen_steg = opus_budget(laas.takes(ROOT, 'origin', 24), laas.takes(ROOT, 'origin', 24, kind='steg'))
     except Exception as e: igjen = igjen_steg = 0; why.append('Opus-telleren: %s' % e)   # without the count, no Opus: never past the cap blind
     s = summary(d, rewards, len(fbd.get('noted') or []), igjen, [c for c in saker if c['svart']])
-    s['saker'] = saker; s['merk'] = merk
+    s['saker'] = saker; s['merk'] = merk; s['regler'] = regler
     s['opus_igjen_steg'] = igjen_steg   # what tools/drift/RUTINE.md point 6 reads before a step from the queue
     s['feil'] = why; s['pr_laas'] = {'hoy': lock['hoy'], 'middels': lock['middels'], 'filer': lock['filer'], 'blokkert_av': [p['number'] for p in lock['blokkert_av']], 'lukk': [p['number'] for p in lock['lukk']]}
     dump = dict(d); dump['oppsummering'] = s
@@ -623,6 +637,7 @@ def real_run(a):
     for c in d['sperret'][:5]: print('  venter på PR-låsen: klynge:%s (%s)' % (c['id'], c['risiko']))
     for b in rewards: print('  takk-haill: tilbakemelding #%s (PR #%s er hos spillerne)' % b)
     for c in saker: print('  sak #%s (issue #%s): %s' % (c['sak'], c['issue'], c['hva']))
+    if regler: print('  felt fra reglene: %d meldinger modellen ikke har notert' % regler)
     for w in merk: print('  MERK: ' + w)
     for w in why: print('  FEIL: ' + w)
     if s['opus_taket_naadd']: print('  Opus-taket er nådd: %d kjøringer siste døgn (taket er %d); rettingen venter til en av dem er over et døgn gammel' % (OPUS_TAK - igjen, OPUS_TAK))
@@ -849,6 +864,12 @@ def selftest():
     eq('ute', [case_out(True, iso(10), iso(3), False, now), case_out(True, iso(10), iso(1), False, now), case_out(True, iso(2), iso(3), False, now),
                case_out(True, iso(10), iso(3), True, now), case_out(True, iso(10), iso(3), None, now), case_out(False, iso(10), iso(3), False, now), case_out(True, iso(10), None, False, now)],
        [True, False, False, False, False, False, False])
+    # AT3: the schema's fields from the rules, one per row, every one holding the schema
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'feedback')); import notatskjema
+    ri = rules_items([{'id': 7, 'topic': 'bug', 'body': 'Spillet krasjet og jeg mistet fangsten', 'meta': {}}, {'id': 8, 'topic': 'idea', 'body': 'Kan dere legge til flere båter?', 'meta': {}},
+                      {'id': None, 'body': 'x'}], [])
+    eq('feltene fra reglene', [(i['fid'], i['meta']['type'], i['meta']['alvor'], i['meta']['kilde'], notatskjema.validate(i['meta'])) for i in ri],
+       [(7, 'teknisk', 5, 'regler', []), (8, 'ønske', 1, 'regler', [])])
     eq('en sak som er svart, er noe å gjøre', summary(decide([], [], [], [], iso(1), now, open_lock), [], 0, None, [{'sak': 12}])['ingenting'], False)
     for b in bad: print('FEIL ' + b)
     print('OK klynge selftest' if not bad else 'FEIL klynge selftest: %d' % len(bad))
