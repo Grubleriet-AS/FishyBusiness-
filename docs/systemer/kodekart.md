@@ -2497,7 +2497,7 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 97 `fuglStr(key, c0, t0, den)`
   - 108 `fuglCount(f)`
 
-## `src/js/core/13-work.js` (544 linjer)
+## `src/js/core/13-work.js` (555 linjer)
 
 work aboard: stations, and how the crew share them
 
@@ -2530,25 +2530,25 @@ work aboard: stations, and how the crew share them
   - 205 `jobW(j)`
   - 211 `jobRate(j, A)`
   - 218 `jobMinute(j, A)`
-  - 230 `jobWait(j)`
-  - 235 `workAssign(as)`
-- **382** the boat's own hands at the quay (OB4, 11.11.2026, docs/planer/om-bord.md F10, F11, F23; Jonas 09.11.2026: «at arbeidet ombord
-  - 390 `quayRoles(P, ctx)`
-- **403** the deck washed down, the packed lunch and the cold, as roles on those on a break (OB14, 11.11.2026, docs/planer/om-bord.md F12,
-  - 417 `washMin()`
-  - 419 `deckWash()`
-  - 421 `lunchNow()`
-  - 422 `deckRoles(P, ctx)`
-  - 439 `deckDoing(p)`
-- **441** what a person does on a break (Jonas 23.10.2026: «La det også stå hva de gjør når de ikke har en aktiv arbeidsoppgave som feks: lener
-  - 457 `crewVice(c)`
-  - 459 `idleEnv()`
-  - 467 `idleWeights(p, ctx, E, mates)`
-  - 490 `idleAssign(P, ctx)`
-  - 504 `idleText(p)`
-  - 512 `workDoing(p)`
-  - 522 `workTeam(st, g, as)`
-  - 529 `workMinute()`
+  - 231 `jobWait(j)`
+  - 236 `workAssign(as)`
+- **393** the boat's own hands at the quay (OB4, 11.11.2026, docs/planer/om-bord.md F10, F11, F23; Jonas 09.11.2026: «at arbeidet ombord
+  - 401 `quayRoles(P, ctx)`
+- **414** the deck washed down, the packed lunch and the cold, as roles on those on a break (OB14, 11.11.2026, docs/planer/om-bord.md F12,
+  - 428 `washMin()`
+  - 430 `deckWash()`
+  - 432 `lunchNow()`
+  - 433 `deckRoles(P, ctx)`
+  - 450 `deckDoing(p)`
+- **452** what a person does on a break (Jonas 23.10.2026: «La det også stå hva de gjør når de ikke har en aktiv arbeidsoppgave som feks: lener
+  - 468 `crewVice(c)`
+  - 470 `idleEnv()`
+  - 478 `idleWeights(p, ctx, E, mates)`
+  - 501 `idleAssign(P, ctx)`
+  - 515 `idleText(p)`
+  - 523 `workDoing(p)`
+  - 533 `workTeam(st, g, as)`
+  - 540 `workMinute()`
 
 ## `src/js/core/14-crewlife.js` (744 linjer)
 

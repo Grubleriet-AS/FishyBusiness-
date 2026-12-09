@@ -8214,3 +8214,12 @@
 2026-12-09 14:11	claude/intelligent-mayer-lfsqw7	da898be+	fleet2test	OK	19	lite	samtidig	
 2026-12-09 14:12	claude/intelligent-mayer-lfsqw7	da898be+	docktest	OK	66	lite	samtidig	
 2026-12-09 14:14	claude/intelligent-mayer-lfsqw7	da898be+	driftsplan2test	OK	91	lite	alene	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	worktest	OK	9	lite	samtidig	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	selfcrew	OK	8	lite	samtidig	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	trip2	OK	12	lite	samtidig	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	sleeptest	OK	11	lite	samtidig	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	rorbutest	OK	14	lite	samtidig	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	caretest	OK	6	lite	samtidig	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	seaworktest	OK	6	lite	samtidig	
+2026-12-09 14:33	claude/intelligent-mayer-lfsqw7	978431c+	turtest	OK	12	lite	samtidig	
+2026-12-09 14:34	claude/intelligent-mayer-lfsqw7	978431c+	driftsplan2test	OK	90	lite	alene	
