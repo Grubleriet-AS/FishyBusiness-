@@ -231,12 +231,14 @@
   // The regime follows the Froude number Fr = v / sqrt(g L) with the hull's length from VESSELS: below about 0.4 a displacement hull
   // makes transverse and divergent waves and a stern wave that breaks near hull speed; a planing hull (Fr > 1) leaves mostly divergent
   // waves and a flat white wash. v is the boat's real speed (the scene runs faster than real time, the waves are drawn for the real speed).
-  const WK = {u0:new Float64Array(4), u1:new Float32Array(4), u2:new Float32Array(4), u3:new Float32Array(4), u4:new Float32Array([1, 30, 0, 0]), Fr:0, T:new Float64Array(14), R:new Float32Array(4), S:new Float32Array(4), H:[], astern:false};
+  const WK = {u0:new Float64Array(4), u1:new Float32Array(4), u2:new Float32Array(4), u3:new Float32Array(4), u4:new Float32Array([1, 30, 0, 0]), Fr:0, T:new Float64Array(14), R:new Float32Array(4), B:new Float32Array(4), S:new Float32Array(4), H:[], astern:false};
   // the source's track (WAKE_GLSL uWkT): where the pattern's source (the stern going ahead, the bow going astern) has been, a point each
   // 1.5 m it moves over the ground, and from it the seven points ds apart along the way back (straight on past its end)
   function wakeTrack(x, z, fx, fz, ds){
     const H = WK.H, last = H[H.length - 1];
-    if (!last || Math.hypot(x - last[0], z - last[1]) > 300 || WK.flip){ H.length = 0; H.push([x, z]); WK.flip = false; }
+    // (a jump of 300 m, or back against her way by 5 m, is a teleport (leaving port, the matrix's states), not a track: the old
+    // points would lie along the new centreline and the wake's frame would pick the wrong of two overlapping pieces)
+    if (!last || Math.hypot(x - last[0], z - last[1]) > 300 || (x - last[0]) * fx + (z - last[1]) * fz < -5 || WK.flip){ H.length = 0; H.push([x, z]); WK.flip = false; }
     else if (Math.hypot(x - last[0], z - last[1]) > 1.5){ H.push([x, z]); if (H.length > 400) H.splice(0, H.length - 400); }
     let k = H.length - 1, px = x, pz = z, acc = 0;
     for (let j = 0; j < 7; j++){
@@ -253,7 +255,7 @@
   }
   // the track's points for a shader whose frame is the world less (ox, oz)
   const WKT4 = new Float32Array(16);
-  function wakeTU(u, ox, oz){ if (u.uWkT == null) return; for (let j = 0; j < 7; j++){ WKT4[j * 2] = WK.T[j * 2] - ox; WKT4[j * 2 + 1] = WK.T[j * 2 + 1] - oz; } WKT4[14] = WKT4[12]; WKT4[15] = WKT4[13]; gl.uniform4fv(u.uWkT, WKT4); gl.uniform4fv(u.uWkS, WK.S); if (u.uWkR != null) gl.uniform4fv(u.uWkR, WK.R); }
+  function wakeTU(u, ox, oz){ if (u.uWkT == null) return; for (let j = 0; j < 7; j++){ WKT4[j * 2] = WK.T[j * 2] - ox; WKT4[j * 2 + 1] = WK.T[j * 2 + 1] - oz; } WKT4[14] = WKT4[12]; WKT4[15] = WKT4[13]; gl.uniform4fv(u.uWkT, WKT4); gl.uniform4fv(u.uWkS, WK.S); if (u.uWkR != null) gl.uniform4fv(u.uWkR, WK.R); if (u.uWkB != null) gl.uniform4fv(u.uWkB, WK.B); }
   function updateWake(){
     // the boat's speed through the water from the simulation (the drawn speed also catches up on lag, which is not the hull's speed)
     // (under the manoeuvring model, by hand: its speed through the water, ahead or astern)
@@ -285,8 +287,9 @@
       while (k >= 0 && (d = Math.hypot(sx0 - H[k][0], sz0 - H[k][1])) < need) k--;
       if (k >= 0 && d < 3 * need){ const tx = (sx0 - H[k][0]) / d, tz = (sz0 - H[k][1]) / d; if (tx * ux + tz * uz > 0.5){ cx = tx; cz = tz; } } }
     WK.u0.set([sx0, sz0, cx, cz]); WK.S[2] = (performance.now() / 1000) % 6283.19; WK.S[3] = WP.jitter; WK.u1.set([k0, A, WP.trans, smax]); WK.u2.set([VG.stern - VG.bow, Ab, (VG.beam || 2.4) / 2, Fr]);
-    wakeTrack(sx0, sz0, cx, cz, Math.max(2, (smax + 10) / 7));
+    wakeTrack(sx0, sz0, cx, cz, Math.max(2, Math.min((smax + 10) / 7, 0.4 * R)));   // (finer in a tight turn, so the track bends by the stern)
     // (R.w: the angle from the course to her heading, for the hull's own frame, wkHull)
+    WK.B.set([WP.bowSys, WP.strip, 0, 0]);
     WK.R.set([WP.turn, 0.8 * WP.turn, WP.turn, Math.atan2(WK.u0[2] * uz - WK.u0[3] * ux, WK.u0[2] * ux + WK.u0[3] * uz)]); WK.u3.set([WP.bowBreak, WP.armBreak, sstep(2.5, 5, lam / (2 * HALF / NP)), 1]); WK.u4.set([WP.slopeGain, Math.min(0.5, Lb / R) * Math.sign(bv.yr || 0), ast ? 0 : WP.streakLen, pf]);   // (y: the drift in a turn, + when its outer side is the frame's +q)
   }
   // the long wake waves as the vertex shader lifts them (for what lies on the water, like the foam trail)

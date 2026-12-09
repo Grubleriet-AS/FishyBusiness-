@@ -17,6 +17,9 @@
 // two lengths is hard) and her speed (Fr); yr her turn rate (rad/s). A hard turn at speed: the stern skids out and the rudder throws
 // the screw's wash sideways, white water by the stern on the outer side, a smooth slick inside, and the Kelvin arms hardly form. A
 // gentle or slow turn keeps the ordinary wake.
+// strip: the smooth water along the hull, between it and the bow wave's foam band (the boundary layer; the band itself is thrown out
+// with the beam in hullFoam, 01-shaders.js, which the fleet's boats share). bowSys: the bow's own diverging waves beside the
+// stern's, on a long hull at speed; on a short one they merge into one V (Magnus' Figure 5, 09.12.2026).
 function wakeProfile(b, kn, sea, gfx, yr){
   const L = Math.max(b.len || 6, 1), v = Math.max(kn, 0) * 0.5144, Fr = v / Math.sqrt(9.81 * L), k0 = 9.81 / Math.max(v * v, 1e-3);
   const pf = b.planing ? sstep(0.6, 1.2, Fr) : 0;
@@ -33,5 +36,7 @@ function wakeProfile(b, kn, sea, gfx, yr){
     jitter:0.35 + 0.65 * sstep(0.2, 2, hs),
     streakLen:L * (4 + 22 * sstep(0.3, 1, Fr)) * sstep(0.08, 0.25, Fr),
     turn:sstep(0.12, 0.45, L * Math.abs(yr || 0) / Math.max(v, 0.3)) * sstep(0.12, 0.32, Fr),
+    strip:sstep(0.15, 0.3, Fr),
+    bowSys:sstep(0.18, 0.32, Fr) * sstep(15, 40, L) * (1 - pf),
   };
 }

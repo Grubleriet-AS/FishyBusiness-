@@ -27,4 +27,9 @@ export default function (t){
   t.ok(T('sjark', 8, 10).turn < 0.1, `slak sving (10 lengder): ${T('sjark', 8, 10).turn.toFixed(2)}, vanlig kjølvann`);
   t.ok(T('sjark', 2, 2).turn < 0.15, `hard sving sakte (2 knop): ${T('sjark', 2, 2).turn.toFixed(2)}, lite kav`);
   t.ok(T('pelagisk', 14, 2).turn > 0.8, 'også for en stor båt: etter lengden, ikke typen');
+  // a smooth strip along the hull at speed, and a big hull's bow shows its own wave system beside the stern's (Magnus' Figure 5,
+  // 09.12.2026)
+  t.ok(P('sjark', 8).strip > 0.8 && P('sjark', 1).strip === 0, 'en glatt stripe langs skroget i fart, ikke når hun ligger');
+  t.ok(P('pelagisk', 17).bowSys > 0.5 && P('sjark', 8).bowSys < 0.1, `baugens eget bølgesystem på en stor båt (${P('pelagisk', 17).bowSys.toFixed(2)}), ikke på sjarken`);
+  t.ok(P('sjark', 0).strip === 0 && P('sjark', 0).bowSys === 0, 'stille båt: ingen stripe, ingen baugbølger');
 }
