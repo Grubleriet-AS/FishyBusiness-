@@ -25,7 +25,7 @@ Code environment, which sessions use without seeing it; it is never written anyw
     python3 tools/feedback/agent.py --test list ...                             the same against the test project (what Jonas sends from
                                                                                 test.detstorebla.no); use another --out than production's
 """
-import argparse, base64, json, os, sys, tempfile, urllib.error, urllib.request
+import argparse, base64, json, os, re, sys, tempfile, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -98,9 +98,10 @@ def incidents(d, out):
 
 
 def body_of(fid, src):
-    """The player's text from list's feedback.json, or None (then the check for the player's own words is not made)."""
-    try: rows = json.load(open(os.path.join(src, 'feedback.json'), encoding='utf-8')).get('rows') or []
+    """The player's text from feedback.json (klynge.py's or list's --out), or None. klynge.py keeps the new ones in rows."""
+    try: d = json.load(open(os.path.join(src, 'feedback.json'), encoding='utf-8'))
     except (OSError, ValueError): return None
+    rows = (d.get('rows') or []) + (d.get('noted') or [])
     return next((x.get('body') for x in rows if x.get('id') == fid), None)
 
 
@@ -108,7 +109,33 @@ def fields(o):
     """The schema's fields from the arguments, and what breaks it."""
     m = {'type': o.type, 'omraade': o.area, 'alvor': o.sev, 'penger': {'ja': True, 'nei': False}.get(o.money), 'gjentakbar': {'ja': True, 'nei': False}.get(o.repeat),
          'kort': o.short, 'svar': o.reply}
-    return m, NS.validate(m, body_of(o.id, o.src))
+    body = body_of(o.id, o.src) if o.src else None
+    if body is None:   # without the player's text the check for the player's own words cannot be made: never saved unchecked
+        return m, ['fant ikke meldingen #%d i %s: gi --from med mappa som har feedback.json (klynge.py --out)' % (o.id, os.path.join(o.src or '?', 'feedback.json'))]
+    return m, NS.validate(m, body)
+
+
+def note(o):
+    """The first note with the schema's fields, or a new note on one already noted (no --type: its fields, score and reply stay).
+    Until note2 is deployed (feedback-agent, 20261209230000_fb_note_fields.sql) the note goes the old way, without the fields: klynge.py's
+    rules fill them, and a re-note needs --score then (the old way sets a missing score to 0)."""
+    if o.type is None:
+        if not o.note: sys.exit('note: --type and the fields, or --note for a new note on one already noted')
+        m, text = None, o.note
+    else:
+        m, err = fields(o)
+        if err: sys.exit('note %d does not hold the schema, nothing saved:\n  - ' % o.id + '\n  - '.join(err))
+        text = NS.note_text(m, o.note)
+    try: call('note2', fid=o.id, note=text, score=o.score, st=o.status, reply=o.reply, meta=m)
+    except SystemExit as e:
+        if not OLD_ONLY.search(str(e)): raise
+        if o.score is None: sys.exit('note %d: note2 is not deployed yet, and the old way needs --score (it would set the score to 0)' % o.id)
+        call('note', fid=o.id, note=text, score=o.score, st=o.status, reply=o.reply)
+        print('noted', o.id, '(the old way: note2 is not deployed yet, so the fields come from the rules)'); return
+    print('noted', o.id, '(%s, %s, %d)' % (m['type'], m['omraade'], m['alvor']) if m else '(new note, the fields stay)')
+
+
+OLD_ONLY = re.compile(r'unknown op|agent_note2|does not exist|could not find the function', re.I)
 
 
 def main():
@@ -124,7 +151,7 @@ def main():
     # the schema's fields (tools/feedback/notatskjema.py, AT3): the first note on a message gives them all
     n.add_argument('--type'); n.add_argument('--area'); n.add_argument('--sev', type=int); n.add_argument('--money', choices=['ja', 'nei'])
     n.add_argument('--repeat', choices=['ja', 'nei', 'ukjent'], default='ukjent'); n.add_argument('--short', help='what it is about, in your own words')
-    n.add_argument('--from', dest='src', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'), help='the --out of list, for the player\'s text')
+    n.add_argument('--from', dest='src', required=False, help='the folder with feedback.json (klynge.py\'s --out, <scratchpad>/triage), for the player\'s text')
     tc = sub.add_parser('tech'); tc.add_argument('--days', type=int, default=7); tc.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     ic = sub.add_parser('incidents'); ic.add_argument('--days', type=int, default=30); ic.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     fx = sub.add_parser('fixed'); fx.add_argument('id', type=int); fx.add_argument('--pr', required=True); fx.add_argument('--ver', default='?')
@@ -192,16 +219,48 @@ def main():
         d = call('fixed', fid=o.id, pr=o.pr, ver=o.ver) or {}
         print(('fixed %d%s' % (o.id, ', takk-haill sendt' if d.get('rewarded') else '')) if d.get('ok') else 'not fixed %d: %s' % (o.id, d.get('why')))
     elif o.cmd == 'note':
-        if o.type is None:
-            if not o.note: sys.exit('note: --type and the fields, or --note for a new note on one already noted')
-            call('note', fid=o.id, note=o.note, score=o.score, st=o.status, reply=o.reply); print('noted', o.id); return
-        m, err = fields(o)
-        if err: sys.exit('note %d does not hold the schema, nothing saved:\n  - ' % o.id + '\n  - '.join(err))
-        call('note2', fid=o.id, note=NS.note_text(m, o.note), score=o.score, st=o.status, reply=o.reply, meta=m); print('noted', o.id, '(%s, %s, %d)' % (m['type'], m['omraade'], m['alvor']))
+        note(o)
     else:
         rep = open(o.report, encoding='utf-8').read()
         rid = call('run', report=rep, prs=[{'url': u, 'title': t} for u, t in o.pr], n=o.n); print('report', rid)
 
 
+def selftest():
+    """agent.py note without the network: what is sent, and what is never sent."""
+    global call
+    bad = 0
+    def eq(name, got, want):
+        nonlocal bad
+        if got == want: print('OK', name)
+        else: bad += 1; print('FEIL', name, got, '!=', want)
+    d = tempfile.mkdtemp()
+    try:
+        json.dump({'rows': [{'id': 5, 'body': 'Båten la seg på land ved Gibostad da jeg brukte Autonav'}]}, open(os.path.join(d, 'feedback.json'), 'w'))
+        def run(args, fail=None):
+            sent = []
+            def fake(op, **kw):
+                if fail and op == 'note2': sys.exit('agent note2: unknown op')
+                sent.append((op, kw.get('meta'), kw.get('note'), kw.get('score')))
+            global call; call = fake
+            sys.argv = ['agent.py', 'note', '5'] + args
+            try: main(); return sent, None
+            except SystemExit as e: return sent, str(e).split('\n')[0][:60]
+        F = ['--type', 'teknisk', '--area', 'navigasjon', '--sev', '3', '--money', 'nei', '--short', 'Autonav går over land', '--from', d]
+        sent, err = run(F + ['--score', '3', '--note', 'teknisk: klynge:1a2b3c4d'])
+        eq('feltene går til note2', [(op, m and m['type'], t, sc) for op, m, t, sc in sent] + [err], [('note2', 'teknisk', 'teknisk: Autonav går over land klynge:1a2b3c4d', 3.0), None])
+        eq('feil i feltene: ingenting sendt', run(F[:-2] + ['--from', d, '--sev', '9']), ([], 'note 5 does not hold the schema, nothing saved:'))
+        eq('spillerens ord: ingenting sendt', run(F[:-4] + ['--short', 'Båten la seg på land ved Gibostad', '--from', d])[0], [])
+        eq('uten --from: ingenting sendt', run(F[:-2])[0], [])
+        eq('et nytt notat beholder feltene', run(['--status', 'planned', '--note', 'PR https://github.com/x/y/pull/9']), ([('note2', None, 'PR https://github.com/x/y/pull/9', None)], None))
+        eq('før note2 er deployet: den gamle veien, med score', run(F + ['--score', '3'], fail=True)[0], [('note', None, 'teknisk: Autonav går over land', 3.0)])
+        eq('før note2 er deployet: uten score sendes ingenting', run(['--status', 'planned', '--note', 'PR x'], fail=True),
+           ([], 'note 5: note2 is not deployed yet, and the old way needs --s'))
+    finally:
+        for f in os.listdir(d): os.remove(os.path.join(d, f))
+        os.rmdir(d)
+    print(('FEIL agent selftest: %d' % bad) if bad else 'OK agent selftest')
+    return 1 if bad else 0
+
+
 if __name__ == '__main__':
-    main()
+    sys.exit(selftest()) if '--selftest' in sys.argv else main()

@@ -11,10 +11,15 @@ gitignored tmp/: it is fetched read-only, labelled on a local page and never lea
                                                                       the shares: status, type, severity (exact and within one)
     python3 tools/feedback/maal.py --selftest
 
-ROWS.json: rows of feedback (id, topic, body, status, ai_status, ai_note, ...). L.json: {id: {"type", "alvor"}} from the page.
-M.json / R.json: {id: {"type", "alvor", "status"?}}.
+ROWS.json: rows of feedback, fetched read-only into tmp/ (09.12.2026, with the Supabase CLI; the status a person set, oldest last):
+    supabase db query --remote=<ref> --read-only --output-format json "select id, ts, topic, rating, body, meta->>'lang' lang,
+      status, ai_status, ai_note, ai_score from public.feedback where status <> 'new' and body !~ '^\\s*\\[Grunnstøting\\]'
+      order by ts desc limit 100"        (then the «rows» of the answer)
+L.json: {id: {"type", "alvor"}} from the page. R.json: from `regler`. M.json: {id: {"type", "alvor", "status", ...}}, the light model
+(the routine's model) given RUTINE.md point 3 and the same rows without notes or status, writing the fields it would note.
+Status: «fixed» is left out of the person's statuses, since agent_fixed and the cases' GitHub loop set it by machine.
 """
-import argparse, html, json, os, sys
+import argparse, json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import notatskjema as NS
@@ -69,6 +74,15 @@ count();
 '''
 
 
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+def safe_out(p):
+    """True for a path in the gitignored tmp/ or outside the repo."""
+    a = os.path.abspath(p)
+    return not a.startswith(ROOT + os.sep) or a.startswith(os.path.join(ROOT, 'tmp') + os.sep)
+
+
 def share(pairs):
     """(matches, total) as a short text."""
     pairs = list(pairs); hit = sum(1 for a, b in pairs if a == b)
@@ -80,14 +94,14 @@ def compare(rows, labels, model, rules):
     notes' first word, type and severity against the labels."""
     by = {str(r['id']): r for r in rows}
     out = []
-    human = [(str(i), r['status']) for i, r in by.items() if r.get('status') in ('seen', 'planned', 'no', 'fixed')]
+    human = [(str(i), r['status']) for i, r in by.items() if r.get('status') in ('seen', 'planned', 'no')]
     out.append('status, de gamle notatene mot personens: ' + share((by[i].get('ai_status'), s) for i, s in human if by[i].get('ai_status')))
     for name, src in (('modellen', model), ('reglene', rules)):
         if not src: continue
         out.append('status, %s mot personens: %s' % (name, share((src[i].get('status'), s) for i, s in human if i in src and src[i].get('status'))))
         old = [(src[i]['type'], NS.kind_of_note(by[i].get('ai_note'))) for i in src if i in by and NS.kind_of_note(by[i].get('ai_note'))]
         out.append('type, %s mot de gamle notatene: %s' % (name, share(old)))
-        lab = [i for i in labels if i in src]
+        lab = [i for i in labels if i in src and labels[i].get('type') and labels[i].get('alvor')]   # (a half-labelled one is left out)
         if lab:
             out.append('type, %s mot Magnus: %s' % (name, share((src[i]['type'], labels[i]['type']) for i in lab)))
             out.append('alvor, %s mot Magnus: %s; innen én: %s' % (name, share((src[i]['alvor'], labels[i]['alvor']) for i in lab),
@@ -107,9 +121,12 @@ def selftest():
     eq('siden: spillerens tekst kan ikke lukke skriptet', ('x<\\/script><b>' in h, 'x</script>' in h), (True, False))
     lab = {'1': {'type': 'teknisk', 'alvor': 3}, '2': {'type': 'ønske', 'alvor': 1}}
     mod = {'1': {'type': 'teknisk', 'alvor': 4, 'status': 'seen'}, '2': {'type': 'ønske', 'alvor': 1, 'status': 'planned'}}
+    rows[5]['status'] = 'fixed'; lab['3'] = {'type': 'ros'}   # (fixed is set by machine; a half-labelled one is left out)
+    mod['3'] = {'type': 'ros', 'alvor': 1, 'status': 'seen'}
+    eq('trygge stier', [safe_out(p) for p in (os.path.join(ROOT, 'tmp', 'at3', 'x.json'), os.path.join(ROOT, 'docs', 'x.json'), '/tmp/x.json')], [True, False, True])
     eq('sammenligningen', compare(rows, lab, mod, {}),
-       ['status, de gamle notatene mot personens: 2 av 6 (33 %)', 'status, modellen mot personens: 1 av 2 (50 %)',
-        'type, modellen mot de gamle notatene: 1 av 2 (50 %)', 'type, modellen mot Magnus: 2 av 2 (100 %)',
+       ['status, de gamle notatene mot personens: 2 av 5 (40 %)', 'status, modellen mot personens: 2 av 3 (67 %)',
+        'type, modellen mot de gamle notatene: 1 av 3 (33 %)', 'type, modellen mot Magnus: 2 av 2 (100 %)',
         'alvor, modellen mot Magnus: 1 av 2 (50 %); innen én: 2 av 2 (100 %)'])
     print(('FEIL maal selftest: %d' % bad) if bad else 'OK maal selftest')
     return 1 if bad else 0
@@ -122,11 +139,13 @@ def main():
     r = sub.add_parser('regler'); r.add_argument('rows'); r.add_argument('out')
     c = sub.add_parser('sammenlign'); c.add_argument('rows'); c.add_argument('--merker'); c.add_argument('--modell'); c.add_argument('--regler')
     o = ap.parse_args()
+    out = getattr(o, 'out', None)
+    if out and not safe_out(out): sys.exit('%s: player text is written only to tmp/ or outside the repo, never into git' % out)
     rows = json.load(open(o.rows))
     if o.cmd == 'side':
         open(o.out, 'w').write(page(sample(rows, o.n))); print('skrev', o.out)
     elif o.cmd == 'regler':
-        json.dump({str(x['id']): NS.from_rules(x) for x in rows}, open(o.out, 'w'), ensure_ascii=False, indent=1); print('skrev', o.out)
+        json.dump({str(x['id']): dict(NS.from_rules(x), status='seen') for x in rows}, open(o.out, 'w'), ensure_ascii=False, indent=1); print('skrev', o.out)
     else:
         ld = lambda p: {str(k): v for k, v in json.load(open(p)).items()} if p else {}
         print('\n'.join(compare(rows, ld(o.merker), ld(o.modell), ld(o.regler))))

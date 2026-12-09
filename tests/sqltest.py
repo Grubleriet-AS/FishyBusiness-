@@ -4884,6 +4884,14 @@ def main():
             MT['rules'] += [agm("select public.agent_meta(%s)" % js([rules(M2, 'ros')])), sql("select ai_meta->>'type' from public.feedback where id = %d" % M2)]
             MT['rules'] += [sql("select public.agent_meta(%s)" % js([rules(M3, 'ros'), {'fid': M2, 'meta': dict(good, alvor=9)}]), None, 'service_role', expect_err=True)[0],
                             sql("select ai_meta->>'type' from public.feedback where id = %d" % M3)]
+            # (the kontroll of AT3) a new note without fields keeps the fields, the score and the reply; a type word first moves the type field
+            # with it; one never noted needs the fields
+            agm("select public.agent_note2(%d, 'PR https://github.com/x/y/pull/9', null, 'planned', null, null)" % M1)
+            MT['renote'] = [sql("select ai_note || ' | ' || ai_status || ' | ' || ai_score || ' | ' || ai_reply || ' | ' || (ai_meta->>'type') || ' | ' || (ai_meta->>'kilde') from public.feedback where id = %d" % M1)]
+            agm("select public.agent_note2(%d, 'Ønske: egentlig et ønske om en større båt', 2, 'seen', 'Takk for ideen!', null)" % M1)
+            MT['renote'] += [sql("select ai_score || ' | ' || ai_reply || ' | ' || (ai_meta->>'type') || ' | ' || (ai_meta->>'omraade') from public.feedback where id = %d" % M1),
+                             sql("select public.agent_note2(%d, 'rettet: x', 1, 'seen', null, null)" % mkm('Mt 4'), None, 'service_role', expect_err=True)[0]]
+            agm("select public.agent_note2(%d, 'teknisk: Autonav går over land', 3, 'seen', null, %s)" % (M1, js(good)))
             agm("select public.agent_note(%d, 'rettet: i 59cf81e2', 3, 'seen', null)" % M1)
             MT['old'] = sql("select ai_note || ' | ' || (ai_meta->>'type') || ' | ' || (ai_meta->>'kilde') from public.feedback where id = %d" % M1)
             ADMM = {'sub': '00000000-0000-0000-0000-0000000000a9', 'role': 'authenticated', 'aal': 'aal2'}
@@ -4894,9 +4902,10 @@ def main():
         except Exception as e: MT['err'] = str(e)[:400]
         print(ok(MT.get('saved') == ['teknisk: Autonav går over land | seen | modell | 3'] and MT.get('refused') == [True] * 10 and MT.get('untouched') == '-/-'
                  and MT.get('rules') == ['2', '%s:teknisk:modell,%s:ønske:regler,%s:balanse:regler' % (M1, M2, M3), '1', 'ros', True, 'balanse']
-                 and MT.get('old') == 'rettet: i 59cf81e2 | teknisk | modell' and MT.get('who') == [True] * 4 and MT.get('rerun') == 0),
-              'Notatets felt (AT3): modellens notat med felt som holder skjemaet lagres som «modell», felt som bryter det avvises uten at noe endres, reglenes felt bare der modellen ikke har notert, et nytt notat uten felt beholder feltene, bare agenten når funksjonene; fila kan kjøres to ganger',
-              MT.get('saved'), MT.get('refused'), MT.get('untouched'), MT.get('rules'), MT.get('old'), MT.get('who'), MT.get('rerun'), MT.get('err'))
+                 and MT.get('old') == 'rettet: i 59cf81e2 | teknisk | modell' and MT.get('who') == [True] * 4 and MT.get('rerun') == 0
+                 and MT.get('renote') == ['PR https://github.com/x/y/pull/9 | planned | 3 | Takk! | teknisk | modell', '2 | Takk for ideen! | ønske | navigasjon', True]),
+              'Notatets felt (AT3): modellens notat med felt som holder skjemaet lagres som «modell», felt som bryter det avvises uten at noe endres, reglenes felt bare der modellen ikke har notert, et nytt notat uten felt beholder feltene, vekten og svaret (og en type først flytter typefeltet), en som aldri er notert trenger feltene, bare agenten når funksjonene; fila kan kjøres to ganger',
+              MT.get('saved'), MT.get('refused'), MT.get('untouched'), MT.get('rules'), MT.get('old'), MT.get('renote'), MT.get('who'), MT.get('rerun'), MT.get('err'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:

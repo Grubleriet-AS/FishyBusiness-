@@ -25,12 +25,14 @@ WORD = re.compile(r'\w+', re.U)
 
 
 def _words(s):
-    return [w.lower() for w in WORD.findall(s or '')]
+    """The words, lower case; numbers are left out (a version or a price the player also wrote is not the player's text)."""
+    return [w.lower() for w in WORD.findall(s or '') if not w.isdigit()]
 
 
 def copies(short, body, n=OWN_WORDS):
-    """True when the description repeats n or more of the player's words in a row."""
+    """True when the description repeats n or more of the player's words in a row, or all of a shorter text (three words or more)."""
     a, b = _words(short), _words(body)
+    if 3 <= len(b) < n: n = len(b)
     if len(a) < n or len(b) < n: return False
     grams = {tuple(b[i:i + n]) for i in range(len(b) - n + 1)}
     return any(tuple(a[i:i + n]) in grams for i in range(len(a) - n + 1))
@@ -54,9 +56,13 @@ def validate(m, body=None):
     return err
 
 
+LEAD_KIND = re.compile(r'^\s*(teknisk|[øo]nske|balanse|ros|grunnst[øo]ting|uklar)\b\s*:?\s*', re.I)
+
+
 def note_text(m, extra=''):
-    """The note's text: the type first, then the description, then what the routine adds (klynge:<id>, som #8, a PR link)."""
-    return ('%s: %s %s' % (m['type'], ' '.join(m['kort'].split()), ' '.join((extra or '').split()))).strip()
+    """The note's text: the type first, then the description, then what the routine adds (klynge:<id>, som #8, a PR link). A type word
+    the routine put first in what it adds is left out: the type is written once, from the field."""
+    return ('%s: %s %s' % (m['type'], ' '.join(m['kort'].split()), ' '.join(LEAD_KIND.sub('', extra or '').split()))).strip()
 
 
 def kind_of_note(note):
@@ -67,12 +73,12 @@ def kind_of_note(note):
 
 
 # ---------- the rules (klynge.py classify_feedback), for a message the model has not noted ----------
-AREA_KW = (('grunnstøting', r'grunnst[øo]t|kollis|krasjet i|traff (land|kai|brygge|skjær)|aground|collid'),
+AREA_KW = (('grunnstøting', r'grunnst[øo]t|kollis|traff (land|kai|brygga?|skjær|molo)|gikk på (land|grunn|skjær)|aground|collid'),
            ('navigasjon', r'autonav|autopilot|kurs|navig|rute|leia\b|kompass'),
            ('kjøp', r'haill|betal|stripe|kjøpte|kjøpt|abonnement|refund|payment|purchase'),
-           ('lagring og konto', r'lagring|lagret|mistet|forsvant|fremgang|progress|konto|logg(e)? inn|login|innlogg'),
+           ('lagring og konto', r'lagring|lagret|mistet (alt|fremgang)|fremgang(en)? (er )?borte|forsvant alt|progress|konto|logg(e)? inn|login|innlogg'),
            ('veiledning', r'veiledning|tutorial|oppdrag|guide|første tur'),
-           ('fiske', r'fisk|garn|line|teine|fangst|torsk|sei|hyse|makrell|kvote|dorg|jukse|fish|catch'),
+           ('fiske', r'fisk|garn|\bliner?\b|\blina\b|teine|fangst|torsk|\bsei\b|hyse|makrell|kvote|dorg|jukse|fish|catch'),
            ('handel og økonomi', r'pris|kroner|\bkr\b|mottak|selge|solgte|lønn|tjener|økonomi|price|sell|money'),
            ('båt og utstyr', r'båt|motor|utstyr|verft|skrog|drivstoff|diesel|boat|engine'),
            ('grafikk og ytelse', r'fps|treg|lagg|hakk|grafikk|ytelse|varm|batteri|slow|graphic|lag\b'),
@@ -80,7 +86,7 @@ AREA_KW = (('grunnstøting', r'grunnst[øo]t|kollis|krasjet i|traff (land|kai|br
            ('kart og verden', r'kart|vær|vind|havn|øy|fjord|sted|map|weather'))
 TOPIC_AREA = {'fish': 'fiske', 'perf': 'grafikk og ytelse', 'ui': 'knapper og skjerm', 'tut': 'veiledning', 'boat': 'båt og utstyr',
               'econ': 'handel og økonomi', 'world': 'kart og verden'}
-MONEY = re.compile(r'haill|betal|stripe|kjøpte|kjøpt|abonnement|refund|payment|purchase|lagring|mistet|forsvant|fremgang|progress|lost', re.I)
+MONEY = re.compile(r'haill|betal|stripe|kjøpte|kjøpt|abonnement|refund|payment|purchase|lagring|lagret ikke|mistet (alt|fremgang)|fremgang(en)? (er )?borte|forsvant alt|progress|lost (my|all)', re.I)
 
 
 def area_of(body, topic):
@@ -120,6 +126,9 @@ def selftest():
     eq('spillerens ord i beskrivelsen', validate(dict(good, kort='båten la seg på land ved Gibostad'), body), ['kort gjentar spillerens ord: skriv det med egne ord'])
     eq('egne ord går', validate(good, body), [])
     eq('notatteksten: typen først', note_text(good, 'klynge:1a2b3c4d  som #8'), 'teknisk: Autonav legger leia over land ved Gibostad klynge:1a2b3c4d som #8')
+    eq('notatteksten: typen bare én gang', note_text(good, 'Teknisk: klynge:1a2b3c4d'), 'teknisk: Autonav legger leia over land ved Gibostad klynge:1a2b3c4d')
+    eq('en kort tekst kopiert hel', validate(dict(good, kort='Knappen virker ikke i menyen'), 'knappen virker ikke'), ['kort gjentar spillerens ord: skriv det med egne ord'])
+    eq('tall er ikke spillerens ord', validate(dict(good, kort='Versjon 1 2 3 4 5 6 krasjer'), 'versjon 1 2 3 4 5 6'), [])
     eq('typen i gamle notater', [kind_of_note(n) for n in ('ønske: større båt', 'Onske om mer', 'teknisk: x', 'rettet: i 1.2', 'Grunnstøting ved Bodø', None)],
        ['ønske', 'ønske', 'teknisk', None, 'grunnstøting', None])
     r = from_rules({'id': 1, 'topic': 'bug', 'body': 'Jeg mistet alt etter at spillet krasjet', 'meta': {}})
@@ -127,6 +136,10 @@ def selftest():
        ('teknisk', 5, True, 'lagring og konto', 'regler', []))
     r = from_rules({'id': 2, 'topic': 'idea', 'body': 'Kunne dere lagt til flere fiskeslag?', 'meta': {}})
     eq('reglene: et ønske', (r['type'], r['alvor'], r['omraade'], validate(r)), ('ønske', 1, 'fiske', []))
+    eq('reglene: et krasj er ikke en grunnstøting, «online» og «seilbåten» er ikke fiske, et mistet garn er ikke lagring',
+       [(lambda r: (r['omraade'], r['penger']))(from_rules({'id': 4, 'topic': 'other', 'body': b, 'meta': {}})) for b in
+        ('Spillet krasjet i går kveld', 'Spillet er bare online', 'Seilbåten er for treg', 'Jeg mistet garnet mitt')],
+       [('annet', False), ('annet', False), ('båt og utstyr', False), ('fiske', False)])
     r = from_rules({'id': 3, 'topic': 'other', 'body': '[Grunnstøting] ved Bodø', 'meta': {}})
     eq('reglene: grunnstøting', (r['type'], r['omraade'], validate(r)), ('grunnstøting', 'grunnstøting', []))
     print(('FEIL notatskjema selftest: %d' % bad) if bad else 'OK notatskjema selftest')
