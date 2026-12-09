@@ -542,106 +542,106 @@ STABILITY: hydrostatics, the boat's motions in a sea, and what they do to the wo
   - 276 `hullX(R)`
   - 291 `hullStep(H, R, X, eta, deta, dt, o)`
 
-## `src/js/core/03d-quota.js` (658 linjer)
+## `src/js/core/03d-quota.js` (675 linjer)
 
-Quotas for cod, haddock and saithe north of 62° N. The regulation as it stood from 1 October 2026 (J-187-2026, fiskeridir.no)
+Quotas for cod, haddock and saithe north of 62° N. The regulation as it stands from 27 November 2026 (J-209-2026, which replaces
 
-- **1** Quotas for cod, haddock and saithe north of 62° N. The regulation as it stood from 1 October 2026 (J-187-2026, fiskeridir.no)
-  - 22 `norQuota(sp, tac)`
-  - 32 `codChain(N)`
-  - 39 `tacOf(sp, y)`
-  - 42 `yearQuota(y)`
-- **57** the closed group: quota lengths the game sells, with J-187-2026's quota factors and quantities (§§ 16, 18, 19). Cod is a fixed
-  - 74 `licQ(l, H, len)`
-  - 89 `sellerCod(id, H)`
-  - 96 `openUsedSave(q)`
-  - 98 `openUsedLoad()`
-  - 108 `makLimit(acc)`
-  - 110 `makNoAccess()`
-  - 114 `freshQuota()`
-  - 115 `licStart(lic)`
-- **116** the stocks and the total quotas year by year. History and the advice for 2027 from the Institute of Marine Research (hi.no,
-  - 158 `kystAt(T, y)`
-  - 159 `kystF(lat, H)`
-  - 167 `stockYear(sp, y, sd)`
-  - 184 `ssbAt(sp, H)`
-  - 185 `stockF(sp, H)`
-- **187** the open group's season. About 2 100 boats fish the group quota down a day at a time (more in the skrei season and on days
-  - 198 `qyOf(y)`
-  - 205 `qyBoats(Y, y)`
-  - 206 `qyStep(Y, y, d)`
-  - 224 `quotaNewYear(y)`
-  - 229 `qyAt(H)`
-  - 231 `codStopDoy(y)`
-  - 232 `openMaxAdd(H)`
-- **233** the open group's two additions to the cod quota (KV1, steg 148, 25.11.2026; J-161-2026 §§ 22 and 23, read on fiskeridir.no
-  - 252 `portKom(pt)`
-  - 263 `kystOrd(pid)`
-  - 265 `openAdd(H)`
-  - 269 `codGroupKg(before, codQ, lim, kyst)`
-  - 272 `openAddNews(H)`
-  - 284 `ffPlan(y)`
-  - 292 `ffPct(H)`
-- **294** the closed group's register: a fixed number of rights (1 622 in the cod fishery north of 62° N on 17.10.2025, case document
-  - 312 `npcReg()`
-  - 314 `regSend(fn, id)`
-  - 319 `regTake(id)`
-  - 321 `regFree(id)`
-  - 323 `regSeller(id, H)`
-- **325** structure quotas (forskrift om spesielle kvoteordninger for kystfiskeflåten, J-244-2025): quota lengths 11–27.99 m may buy a
-  - 333 `structFits(l, add)`
-  - 334 `structRoom(l, id)`
-  - 335 `structPrice(id, H)`
-  - 337 `structIn(l, id, H)`
-  - 338 `licExtra(l)`
-  - 340 `structExpire(l, y)`
-- **341** the special scheme for quota lengths under 11 m (kap. 2, from 2025): an owner with two such boats, both owned since the year
-  - 343 `twoOK(la, lb, y)`
-- **344** quota cooperation (J-187-2026 § 31): two closed-group boats under 11 m with different owners; both owners aboard, the passive
-  - 360 `coopWhy(l, y)`
-  - 369 `coopLend(l, H, landed)`
-  - 370 `coopOffer(H)`
-  - 371 `coopOK(l, y)`
-- **373** the ocean permits (H1 of docs/planer/havsteget.md, 03.11.2026). Jonas' choices the same day: V1 A (the autoliner first), V2 B
-- **395** the snow crab's regulation year by year, as data (V4 of docs/planer/havsteget-h3-snokrabbe.md, Jonas 06.11.2026: «Gjør det som blir
-  - 414 `snoQuota(H)`
-  - 416 `snoRoom(H)`
-  - 419 `snoFlexNewYear(q, y)`
-  - 425 `snoYear(y)`
-- **440** the quota price that lives (KM5 of docs/planer/kvotemarkedet.md, steg 64; Jonas 07.11.2026, V4 B: «V4, anbefalt»)
-  - 462 `kpkOut(H, y)`
-  - 470 `kpkCodIx(H)`
-  - 473 `kpkAt(H)`
-  - 483 `havLicFor(type)`
-  - 485 `havF(id, sp, y)`
-  - 496 `havGroup(id, y)`
-  - 499 `havQ(l, H)`
-  - 507 `havLicWhy(type)`
-  - 514 `havOffer(id, H)`
-  - 517 `havValue(l, H)`
-  - 531 `snoLicValue(y)`
-  - 537 `havPrice(type, H)`
-  - 539 `havLicTake(type, H)`
-- **543** ling and tusk for vessels of 28 m and over (H2a of docs/planer/havsteget-h2-autoline.md, 05.11.2026). J-128-2026 (2026) and the
-  - 551 `lbStop(y)`
-  - 555 `lbShare(sp, H)`
-  - 557 `lbNews(H)`
-- **563** Greenland halibut (blåkveite) for vessels under 28 m (J-241-2025, the regulation for 2026; docs/blakveite.md 2-3, 07.10.2026)
-  - 571 `bkSeason(y)`
-  - 574 `bkOpen(H)`
-  - 580 `bkDirect(H, len)`
-  - 582 `bkState(H)`
-  - 585 `bkAllow(H, bk, all)`
-  - 590 `bkLanded(H, bk, all)`
-  - 592 `bkNews(H)`
-- **598** cod south of 62° N (Ø10c, steg 68, 11.11.2026; docs/systemer/kvoter-og-regler.md 5.28e). Forskrift 19. desember 2025 nr. 2805 om
-  - 632 `sorOpenId()`
-  - 633 `sorAcc()`
-  - 636 `sorCodAboard()`
-  - 639 `sorRoom(k, q, acc)`
-  - 641 `sorLeft(k)`
-  - 648 `sorConf(byc, codHold, q, acc)`
-  - 657 `sorLanded(q, ok)`
+- **1** Quotas for cod, haddock and saithe north of 62° N. The regulation as it stands from 27 November 2026 (J-209-2026, which replaces
+  - 25 `norQuota(sp, tac)`
+  - 35 `codChain(N)`
+  - 42 `tacOf(sp, y)`
+  - 45 `yearQuota(y)`
+- **60** the closed group: quota lengths the game sells, with J-187-2026's quota factors and quantities (§§ 16, 18, 19). Cod is a fixed
+  - 79 `licQ(l, H, len)`
+  - 94 `sellerCod(id, H)`
+  - 101 `openUsedSave(q)`
+  - 103 `openUsedLoad()`
+  - 113 `makLimit(acc)`
+  - 115 `makNoAccess()`
+  - 119 `freshQuota()`
+  - 120 `licStart(lic)`
+- **121** the stocks and the total quotas year by year. History and the advice for 2027 from the Institute of Marine Research (hi.no,
+  - 163 `kystAt(T, y)`
+  - 164 `kystF(lat, H)`
+  - 172 `stockYear(sp, y, sd)`
+  - 189 `ssbAt(sp, H)`
+  - 190 `stockF(sp, H)`
+- **192** the open group's season. About 2 100 boats fish the group quota down a day at a time (more in the skrei season and on days
+  - 203 `qyOf(y)`
+  - 210 `qyBoats(Y, y)`
+  - 211 `qyStep(Y, y, d)`
+  - 229 `quotaNewYear(y)`
+  - 234 `qyAt(H)`
+  - 236 `codStopDoy(y)`
+  - 237 `openMaxAdd(H)`
+- **238** the open group's two additions to the cod quota (KV1, steg 148, 25.11.2026; J-161-2026 §§ 22 and 23, read on fiskeridir.no
+  - 257 `portKom(pt)`
+  - 268 `kystOrd(pid)`
+  - 270 `openAdd(H)`
+  - 274 `codGroupKg(before, codQ, lim, kyst)`
+  - 277 `openAddNews(H)`
+  - 293 `ffPlan(y, acc)`
+  - 305 `ffPct(H, acc)`
+- **308** the closed group's register: a fixed number of rights (1 622 in the cod fishery north of 62° N on 17.10.2025, case document
+  - 326 `npcReg()`
+  - 328 `regSend(fn, id)`
+  - 333 `regTake(id)`
+  - 335 `regFree(id)`
+  - 337 `regSeller(id, H)`
+- **339** structure quotas (forskrift om spesielle kvoteordninger for kystfiskeflåten, J-244-2025): quota lengths 11–27.99 m may buy a
+  - 347 `structFits(l, add)`
+  - 348 `structRoom(l, id)`
+  - 349 `structPrice(id, H)`
+  - 351 `structIn(l, id, H)`
+  - 352 `licExtra(l)`
+  - 354 `structExpire(l, y)`
+- **355** the special scheme for quota lengths under 11 m (kap. 2, from 2025): an owner with two such boats, both owned since the year
+  - 357 `twoOK(la, lb, y)`
+- **358** quota cooperation (J-187-2026 § 31): two closed-group boats under 11 m with different owners; both owners aboard, the passive
+  - 374 `coopWhy(l, y)`
+  - 383 `coopLend(l, H, landed)`
+  - 384 `coopOffer(H)`
+  - 385 `coopOK(l, y)`
+- **387** the ocean permits (H1 of docs/planer/havsteget.md, 03.11.2026). Jonas' choices the same day: V1 A (the autoliner first), V2 B
+- **410** the snow crab's regulation year by year, as data (V4 of docs/planer/havsteget-h3-snokrabbe.md, Jonas 06.11.2026: «Gjør det som blir
+  - 429 `snoQuota(H)`
+  - 431 `snoRoom(H)`
+  - 434 `snoFlexNewYear(q, y)`
+  - 440 `snoYear(y)`
+- **455** the quota price that lives (KM5 of docs/planer/kvotemarkedet.md, steg 64; Jonas 07.11.2026, V4 B: «V4, anbefalt»)
+  - 477 `kpkOut(H, y)`
+  - 485 `kpkCodIx(H)`
+  - 488 `kpkAt(H)`
+  - 498 `havLicFor(type)`
+  - 500 `havF(id, sp, y)`
+  - 511 `havGroup(id, y)`
+  - 514 `havQ(l, H)`
+  - 524 `havLicWhy(type)`
+  - 531 `havOffer(id, H)`
+  - 534 `havValue(l, H)`
+  - 548 `snoLicValue(y)`
+  - 554 `havPrice(type, H)`
+  - 556 `havLicTake(type, H)`
+- **560** ling and tusk for vessels of 28 m and over (H2a of docs/planer/havsteget-h2-autoline.md, 05.11.2026). J-128-2026 (2026) and the
+  - 568 `lbStop(y)`
+  - 572 `lbShare(sp, H)`
+  - 574 `lbNews(H)`
+- **580** Greenland halibut (blåkveite) for vessels under 28 m (J-241-2025, the regulation for 2026; docs/blakveite.md 2-3, 07.10.2026)
+  - 588 `bkSeason(y)`
+  - 591 `bkOpen(H)`
+  - 597 `bkDirect(H, len)`
+  - 599 `bkState(H)`
+  - 602 `bkAllow(H, bk, all)`
+  - 607 `bkLanded(H, bk, all)`
+  - 609 `bkNews(H)`
+- **615** cod south of 62° N (Ø10c, steg 68, 11.11.2026; docs/systemer/kvoter-og-regler.md 5.28e). Forskrift 19. desember 2025 nr. 2805 om
+  - 649 `sorOpenId()`
+  - 650 `sorAcc()`
+  - 653 `sorCodAboard()`
+  - 656 `sorRoom(k, q, acc)`
+  - 658 `sorLeft(k)`
+  - 665 `sorConf(byc, codHold, q, acc)`
+  - 674 `sorLanded(q, ok)`
 
 ## `src/js/core/03e-rules.js` (678 linjer)
 
@@ -1224,7 +1224,7 @@ The ocean fleet as NPCs (H1 of docs/planer/bestand-og-flaate.md, 02.11.2026)
   - 1249 `farvWarn()`
   - 1250 `farvSay(w, how)`
 
-## `src/js/core/06-services.js` (356 linjer)
+## `src/js/core/06-services.js` (359 linjer)
 
 ---------- services behind the phone ----------
 
@@ -1245,18 +1245,18 @@ The ocean fleet as NPCs (H1 of docs/planer/bestand-og-flaate.md, 02.11.2026)
   - 109 `feltSeasonIn(near, mo, H)`
   - 116 `newsThin(hp, day, mo)`
   - 125 `newsForDay(day)`
-- **200** standing operations plan: a hired skipper runs a saved route on set days, lands the catch and restocks
-  - 202 `autoRestock()`
-  - 210 `depart()`
-  - 248 `yardStale(j, b)`
-  - 256 `finishJob(j)`
-  - 290 `fitHours(k)`
-  - 293 `jobOk(j)`
-  - 298 `queueJob(j)`
-  - 302 `jobsDone()`
-  - 308 `shelterReturn(W, hsOver)`
-  - 334 `startReturn(auto, W, home, hsOver, opsKeep)`
-- **354** CORE END
+- **203** standing operations plan: a hired skipper runs a saved route on set days, lands the catch and restocks
+  - 205 `autoRestock()`
+  - 213 `depart()`
+  - 251 `yardStale(j, b)`
+  - 259 `finishJob(j)`
+  - 293 `fitHours(k)`
+  - 296 `jobOk(j)`
+  - 301 `queueJob(j)`
+  - 305 `jobsDone()`
+  - 311 `shelterReturn(W, hsOver)`
+  - 337 `startReturn(auto, W, home, hsOver, opsKeep)`
+- **357** CORE END
 
 ## `src/js/core/06b-coastports.js` (212 linjer)
 

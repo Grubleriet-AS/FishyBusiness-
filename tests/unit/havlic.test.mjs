@@ -9,8 +9,8 @@ export default function (t){
 
   // 2026 as J-161-2026 has it
   const T = havQ({id:'tral'}, Hy(2026)), C = havQ({id:'konv'}, Hy(2026));
-  t.ok(t1(T.torsk) === 372 && t1(T.hyse[0]) === 332 && t1(T.sei[0]) === 422, `torsketrål per faktor 1,00 i 2026: ${t1(T.torsk)} t torsk, ${t1(T.hyse[0])} t hyse, ${t1(T.sei[0])} t sei (J-161-2026: 372, 332, 422)`);
-  t.ok(t1(C.torsk) === 118 && t1(C.hyse[0]) === 107 && C.sei[0] === Infinity, `konvensjonelt hav per faktor: ${t1(C.torsk)} t torsk, ${t1(C.hyse[0])} t hyse, sei uten fartøykvote (ingen garnseitillatelse)`);
+  t.ok(t1(T.torsk) === 372 && t1(T.hyse[0]) === 382 && t1(T.hyse[1]) === 332 && t1(T.sei[0]) === 422, `torsketrål per faktor 1,00 i 2026: ${t1(T.torsk)} t torsk, hyse maksimalkvote ${t1(T.hyse[0])} t med ${t1(T.hyse[1])} t garantert, ${t1(T.sei[0])} t sei (J-209-2026 § 7: 382 og 332)`);
+  t.ok(t1(C.torsk) === 118 && t1(C.hyse[0]) === 128 && t1(C.hyse[1]) === 107 && C.sei[0] === Infinity, `konvensjonelt hav per faktor: ${t1(C.torsk)} t torsk, hyse maksimalkvote ${t1(C.hyse[0])} t med ${t1(C.hyse[1])} t garantert (J-209-2026 § 13), sei uten fartøykvote (ingen garnseitillatelse)`);
   const R = havQ({id:'rnot'}, Hy(2026)), Kr = havQ({id:'krab'}, Hy(2026));
   t.ok(Math.abs(t1(R.sild) - 342666 * 0.49 / 69) < 1 && R.torsk === 0 && R.hyse[0] === 0, `ringnot: ${Math.round(t1(R.sild))} t NVG-sild per faktor, ingen torsk eller hyse`);
   t.ok(t1(Kr.snokrabbe) === 351, `snøkrabbe: garantert fartøykvote ${t1(Kr.snokrabbe)} t i 2026`);

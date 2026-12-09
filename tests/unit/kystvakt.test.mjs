@@ -78,7 +78,7 @@ function hav(t){
   const st = lbStop(2027); S.t = Math.round((st + 48) * 60); S.sets = [lenke(p20.p, far)]; S.hold = hold({torsk:6000, hyse:2000, brosme:2000}); r = kvCheck(b);
   t.ok(r.items.some(i => i.k === 'bby' && /20 %/.test(i.no)), 'brosme 20 % etter brosmestoppen er en merknad (15 %)');
   S.t = Math.round(H * 60); S.sets = [lenke(p20.p, far)]; S.hold = hold({torsk:7000, sei:3000}); r = kvCheck(b);
-  t.ok(HAVBY.sei === 0.25 && r.items.some(i => i.k === 'seiby' && /30 %/.test(i.no) && /J-187-2026 § 14/.test(i.ref)), 'sei 30 % uten garnseitillatelse er en merknad etter § 14 (25 %)');
+  t.ok(HAVBY.sei === 0.25 && r.items.some(i => i.k === 'seiby' && /30 %/.test(i.no) && /J-209-2026 § 14/.test(i.ref)), 'sei 30 % uten garnseitillatelse er en merknad etter § 14 (25 %)');
   // the last catch: 45 % ling in one haul is a remark even when the hold as a whole is within (in each catch)
   S.hold = hold({torsk:20000, lange:2000}); S.kvHaul = [{t:S.t - 60, vid:S.cur, x:far.x, y:far.y, kind:'line', lk:'auto', ms:{torsk:[60, 2]}, kg:{torsk:550, lange:450}}]; r = kvCheck(b);
   t.ok(r.items.some(i => i.k === 'lby' && /siste fangst/.test(i.no) && /45 %/.test(i.no)), 'lange 45 % i siste fangst er en merknad, selv om lasten har 9 %');
