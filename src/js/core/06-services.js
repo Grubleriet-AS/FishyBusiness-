@@ -12,7 +12,8 @@ function coverage(p){
     COV_AP = COV_AP || COV_ARCTIC.map(([la, lo, k]) => ({p:P(la, lo), k}));
     let b = 0; for (const s of COV_AP){ const d = dist(p, s.p) / s.k; b = Math.max(b, d < 8 ? 4 : d < 16 ? 3 : d < 24 ? 2 : d < 32 ? 1 : 0); } return b; }
   const d = coastDistFar(p); return d < 3 ? 4 : d < 8 ? 3 : d < 14 ? 2 : d < 20 ? 1 : 0; }
-function msg(from, no, en){ S.msgs.push({t:S.t, from, no, en, read:false}); if (S.msgs.length > 80) S.msgs.shift(); if (hooks.onMsg) hooks.onMsg(); }
+// (x: more on the message; ask:id marks a question from the crew that waits for an answer, which the toast and the inbox give «Svar» for, ui/10-rod-acts.js)
+function msg(from, no, en, x){ S.msgs.push(Object.assign({t:S.t, from, no, en, read:false}, x)); if (S.msgs.length > 80) S.msgs.shift(); if (hooks.onMsg) hooks.onMsg(); }
 // the coast radio on VHF is heard as it is sent: on the screen for 15 seconds and never kept among the messages (Jonas 21.10.2026: «De
 // fyller innboksen totalt»); the deck log keeps the day's weather from it (S.radio, the last forty)
 function radio(no, en){ (S.radio || (S.radio = [])).push({t:S.t, from:'Kystradio', no, en}); if (S.radio.length > 40) S.radio.shift(); if (hooks.onRadio) hooks.onRadio(no, en); }

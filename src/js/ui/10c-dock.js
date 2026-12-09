@@ -78,7 +78,7 @@ const DOCK = (() => {
   // «Om bord» (UI 2, U2-2, docs/planer/ui-2-staaende.md 4.4, Jonas 06.11.2026, V3 revidert A): the inventory with the crew page as its
   // fifth tab, last in the row in every state, the row's one global button. Its dot says a quarrel aboard (S.cevt) or the operations plan
   // wants you, and then the tap lands on the crew tab
-  const behDot = () => !!S.cevt || opsDot();
+  const behDot = () => (typeof crewAskOpen === 'function' ? crewAskOpen() : !!S.cevt) || opsDot();   // (a question from the crew waits: core/14-crewlife.js crewAskOpen, Mannskapsstyring S1)
   const behItem = () => I('beh', 'beh', 'Om bord', 'Aboard', {page:behDot() ? 'beholdning:crew' : 'beholdning', dot:behDot()});
   // the rest is contextual, never global (U2-2, plan 4.3): in the row when resting, when the energy warns (the strip's yellow, ENERGY.warn)
   // and at anchor; at the naust's quay and at a rorbu always (their rows below). Else the bunk is a row in the box behind the strip

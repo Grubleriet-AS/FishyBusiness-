@@ -544,10 +544,13 @@ function errandHour(H){
   for (const c of crewAboard(H)){ if (!errandMay(c) || crewRand() >= ERRAND.p) continue;
     const P = errandPick(c); if (!P) continue;
     crewLife(c).errT = S.t; c.err = Object.assign({t0:S.t, ok:false}, P);
-    const tx = errandAskText(c, c.err); msg(c.name, crewDialect(c, tx[0]) + ' Svar på kortet under Mannskap.', tx[1] + ' Answer on the card under Crew.');
+    const tx = errandAskText(c, c.err); msg(c.name, crewDialect(c, tx[0]) + ' Trykk Svar, eller se Om bord › Mannskap og drift.', tx[1] + ' Tap Answer, or see Aboard › Crew and plan.', {ask:c.id, q:'err'});
     errEv('ask', c.err); return; }
 }
 // the answer on the card: yes, or not now (which does nothing but keep the week before they ask again)
+// a question from the crew that waits for an answer (Mannskapsstyring S1): an errand not yet said yes to, an apprentice's question, a
+// quarrel or discontent (S.cevt). The dot on «Om bord» and the cards on top of Om bord › Mannskap og drift (ui/10c-dock.js, ui/05b-work.js)
+function crewAskOpen(){ return !!S.cevt || (S.crew || []).some(c => (c.err && !c.err.ok) || (c.laer && c.laer.ask)); }
 function errandAnswer(id, yes){
   const c = crewById(id), E = c && c.err; if (!E || E.ok) return false;
   if (!yes){ errEv('no', E); delete c.err; msg(c.name, crewDialect(c, 'Greit, det får bli en annen gang.'), 'All right, another time then.'); return true; }
@@ -668,7 +671,7 @@ function laerSaw(c, H, prev){
 function laerAsk(c, k){
   const E = c.laer, o = [0, 1, 2]; for (let i = 2; i > 0; i--){ const j = Math.floor(crewRand() * (i + 1)) % (i + 1); const x = o[i]; o[i] = o[j]; o[j] = x; }
   E.ask = {k, t0:S.t, o, sk:laerSkill(k)}; E.qT = S.t; const Q = LAER_Q[k];
-  msg(c.name, crewDialect(c, Q.q[0]) + ' Svar på kortet under Mannskap.', Q.q[1] + ' Answer on the card under Crew.');
+  msg(c.name, crewDialect(c, Q.q[0]) + ' Trykk Svar, eller se Om bord › Mannskap og drift.', Q.q[1] + ' Tap Answer, or see Aboard › Crew and plan.', {ask:c.id, q:'laer'});
   laerEv('ask', k);
 }
 // the answer on his card (i: the place on the card): true when right, false when not, null when there was no question

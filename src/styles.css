@@ -637,6 +637,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nume
 
 #toast{position:fixed;left:50%;bottom:calc(128px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 14px;border-radius:8px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:var(--z-toast)}
 #toast.on{opacity:1}
+#toast.act.on{pointer-events:auto;display:flex;align-items:center;gap:12px}#toast .tst-btn{flex:none;min-height:48px;min-width:72px}
+.wk-ask .wk-askn{margin:10px 0 0}.wk-ask h4 + .wk-askn{margin-top:2px}
+#drawerBody .wk-ask .ph-btn,#drawerBody .wk .ph-card.conflict .ph-btn{min-height:48px}   /* (the answers on Om bord › Mannskap og drift: 48 px, the thumb's size; the phone's own cards as before) */   /* «Svar» on a question from the crew (ui/10-rod-acts.js toastAsk, Mannskapsstyring S1) */
 /* the queue at the plant (ui/07-guide.js landQOthers, K3): the plants near by with their queues and «Kjør dit» */
 .lq-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)} .lq-row span{flex:1;min-width:0} .lq-row b{white-space:nowrap} .lq-row b.ok{color:var(--m-ok,#1e8c6e)} .lq-row b.busy{color:var(--m-bad,#b3261e)} .lq-row .btn{min-height:36px;padding:6px 12px;font-size:13px;flex:none}
 /* a new build is out (ui/10p-install.js UPDATE): a bar at the top with «Oppdater nå» */

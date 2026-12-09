@@ -108,7 +108,8 @@ const WORK = (() => {
   }
   function page(){
     if (more && !crewById(more)) more = null;   // (the person whose «⋯» was open has left)
-    const team = crewAboard(), G = lagOf(), h = ['<div class="ph-c wk">', head()];
+    // (the questions from the crew first, with their answers, as in the Mannskap app: Mannskapsstyring S1; PHONE.askCards in ui/phone/)
+    const team = crewAboard(), G = lagOf(), h = ['<div class="ph-c wk">', typeof PHONE !== 'undefined' && PHONE.askCards ? PHONE.askCards() : '', head()];
     if (team.length || G){ const A = workAssign(); h.push(deckNow(A)); if (G) h.push(lagCardHtml());
       if (meAboard() && asleep()) h.push('<div class="ph-card wk-p"><div class="wk-top"><b class="wk-name">' + L('Du', 'You') + '</b><span class="wk-bs">' + badge('mate', L('Skipper', 'Skipper')) + '</span></div><p class="wk-now r2">' + L('Sover', 'Asleep') + '</p></div>');
       for (const p of A) if (!(p.c && p.c.anon)) h.push(row(p));   // (the teams are in their card)
