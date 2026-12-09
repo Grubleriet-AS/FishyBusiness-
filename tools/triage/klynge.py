@@ -28,6 +28,10 @@ What it does, with no model at all:
    players' version), gets `agent.py fixed`: status fixed, a confirmation in the player's language and one takk-haill (once per
    feedback; supabase/migrations/20261118200000_agent_fixed.sql). Jonas 18.11.2026: «når en feilretting som stammer fra en innsendt
    spillerrapport faktisk slippes til produksjon, skal spilleren automatisk få en bekreftelse og en luksushaill i spillet».
+6b. With --belonn, the cases (AT4/AT7, 09.12.2026; supabase/migrations/20261209220000_fb_case_gh.sql): each open case linked to a GitHub
+   issue is looked up. Closed as completed by a merged PR whose change is on main: everyone in the case is answered «fixed» and the
+   takk-haill goes once per player; closed as not planned: «Ikke nå» without a message; closed without a PR: only noted (the admin
+   answers by hand). Magnus: «have that github connection loop back and reply "we have fixed this now" if that issue gets solved».
 
 Writes triage.json and rapport-utkast.md in --out (outside the repo: the feedback never goes into git), prints a short summary and as
 the last line `TRIAGE {json}`: {"ingenting": bool, "trenger_opus": bool, "nye_tekniske": n, ...}.
@@ -395,19 +399,19 @@ def opus_budget(total, steps):
     return left, max(0, min(STEG_TAK - steps, left - RESERVE))
 
 
-def summary(d, rewards, noted_n, opus_igjen=None):
+def summary(d, rewards, noted_n, opus_igjen=None, cases=()):
     nye_tek = [c for c in d['klynger'] if c['ny'] and not c['behandlet'] and c['score'] >= MIN_FIX] + [f for f in d['tilbakemeldinger'] if f['type'] == 'teknisk']
     want = bool(d['rett'] or d['rett_fb'])
     trenger = want and (opus_igjen is None or opus_igjen > 0)
     # (a noted feedback that waits is something to do only when Opus can take it now: with the cap used the hour is quiet, as before)
-    ingenting = not d['tilbakemeldinger'] and not nye_tek and not rewards and not (trenger and d.get('venter'))
+    ingenting = not d['tilbakemeldinger'] and not nye_tek and not rewards and not cases and not (trenger and d.get('venter'))
     koe = d.get('koe') or order(d['rett'], d['rett_fb'])
     return {'ingenting': ingenting, 'trenger_opus': trenger, 'opus_igjen': opus_igjen,
             'opus_taket_naadd': want and opus_igjen is not None and opus_igjen <= 0, 'nye_tilbakemeldinger': len(d['tilbakemeldinger']),
             'nye_tekniske': len(nye_tek), 'kan_rettes': [x['id'] if k == 'klynge' else '#%s' % x['id'] for k, x in koe],
             'venter_tekniske': [f['id'] for f in d.get('venter') or []],
             'sperret_av_pr_laasen': [c['id'] for c in d['sperret']], 'venter_paa_jonas': d.get('oppgitt', []), 'onsker_og_balanse': len(d['onsker']), 'uklare': len(d['uklare']), 'grunnstotinger': len(d.get('grunn', [])),
-            'belonnet': [{'tilbakemelding': f, 'pr': p} for f, p in rewards], 'notert_for': noted_n}
+            'belonnet': [{'tilbakemelding': f, 'pr': p} for f, p in rewards], 'notert_for': noted_n, 'saker': list(cases)}
 
 
 def draft(d, s):
@@ -426,6 +430,8 @@ def draft(d, s):
               '. De står i køen til en PR nevner dem (`tilbakemelding #N`), en sak `trenger-jonas` åpnes, eller notatet ikke lenger begynner med «teknisk».']
     if s['belonnet']:
         L += ['', '## Rettet og sluppet: takk-haill sendt', ''] + ['- tilbakemelding #%s (PR #%s)' % (b['tilbakemelding'], b['pr']) for b in s['belonnet']]
+    if s.get('saker'):
+        L += ['', '## Sakene fra GitHub', ''] + ['- sak #%s (issue #%s): %s' % (c['sak'], c['issue'], c['hva']) for c in s['saker']]
     if d.get('grunn'):
         L += ['', 'Automatiske grunnstøtingsrapporter: %d (%s). De rettes ikke én og én; stedene står i `agent.py incidents` og hører til Autonav.' % (
             len(d['grunn']), ', '.join('#%s' % f['id'] for f in d['grunn'][:30]))]
@@ -437,6 +443,28 @@ def draft(d, s):
 
 
 # ---------- the world outside (only in a real run) ----------
+def case_steps(cases, issue, pr_state, released):
+    """[(case id, state, PR number or None, out)] to send to agent_case_gh_set, only where GitHub says something new.
+    issue(n) -> {state, stateReason, closedByPullRequestsReferences} from gh issue view (or None); pr_state(n) -> the PR dict (or None);
+    released(pr) -> True when its change is on main. A case that is out (or not planned) is answered once, by the database."""
+    out = []
+    for c in cases or []:
+        i = issue(c['num'])
+        if not i: continue
+        if i.get('state') == 'OPEN':
+            if c.get('state') != 'open': out.append((c['id'], 'open', None, False))
+            continue
+        why = (i.get('stateReason') or '').upper()
+        if why == 'NOT_PLANNED': out.append((c['id'], 'not_planned', None, False)); continue
+        if why != 'COMPLETED': continue   # (a duplicate, or closed some other way: left for the admin)
+        prs = [p for p in (pr_state(r['number']) for r in i.get('closedByPullRequestsReferences') or [] if r.get('number')) if p and p.get('merged_at')]
+        pr = prs[0] if prs else None
+        live = bool(pr) and any(released(p) for p in prs)
+        num = pr['number'] if pr else None
+        if live or c.get('state') != 'completed' or c.get('pr') != num: out.append((c['id'], 'completed', num, live))
+    return out
+
+
 def gh(path):
     p = subprocess.run(['gh', 'api', path], capture_output=True, text=True)
     if p.returncode: raise RuntimeError('gh api %s: %s' % (path, (p.stderr or p.stdout).strip()[:200]))
@@ -508,11 +536,31 @@ def real_run(a):
                 if r.get('ok'): rewards.append((fid, num))
                 else: why.append('fixed #%s: %s' % (fid, r.get('why')))
             except SystemExit as e: why.append('fixed #%s: %s' % (fid, e))
+    saker, merk = [], []
+    if a.belonn and prs is not None and not a.test:
+        # the cases' GitHub issues (6b). Before the migration and the Edge Function are out the call fails: a note, never a FEIL line
+        # (a FEIL line stops the routine, tools/feilretting/RUTINE.md point 2)
+        try: cases = agent.call('casegh') or []
+        except SystemExit as e: cases = []; merk.append('Sakene fra GitHub: %s' % e)
+        def issue(n):
+            p = subprocess.run(['gh', 'issue', 'view', str(n), '--repo', REPO, '--json', 'state,stateReason,closedByPullRequestsReferences'], capture_output=True, text=True)
+            return json.loads(p.stdout) if p.returncode == 0 else None
+        by = {c['id']: c for c in cases}
+        for cid, st, num, live in case_steps(cases, issue, pr_state, released_on_main):
+            try:
+                r = agent.call('casegh_set', cid=cid, state=st, pr=num, out_=live) or {}
+                hva = ('svart %d meldinger fra %d spillere, takk-haill til %d (PR #%s er hos spillerne)' % (r['n'], r['players'], r['rewarded'], num) if r.get('done') and st == 'completed'
+                       else 'ikke planlagt: %d meldinger satt til Ikke nå uten melding' % r.get('n', 0) if r.get('done')
+                       else 'lukket uten en flettet PR: svar for hånd i admin' if st == 'completed' and num is None
+                       else 'PR #%s er flettet, ikke sluppet ennå' % num if st == 'completed' else 'åpnet igjen')
+                saker.append({'sak': cid, 'issue': by[cid]['num'], 'hva': hva, 'svart': bool(r.get('done'))})
+            except SystemExit as e: merk.append('sak #%s: %s' % (cid, e))
     if prs is None:   # without the PRs nothing is known about what is handled: never wake Opus blind
         d['rett'], d['rett_fb'], d['koe'], d['venter'] = [], [], [], []
     try: igjen, igjen_steg = opus_budget(laas.takes(ROOT, 'origin', 24), laas.takes(ROOT, 'origin', 24, kind='steg'))
     except Exception as e: igjen = igjen_steg = 0; why.append('Opus-telleren: %s' % e)   # without the count, no Opus: never past the cap blind
-    s = summary(d, rewards, len(fbd.get('noted') or []), igjen)
+    s = summary(d, rewards, len(fbd.get('noted') or []), igjen, [c for c in saker if c['svart']])
+    s['saker'] = saker; s['merk'] = merk
     s['opus_igjen_steg'] = igjen_steg   # what tools/drift/RUTINE.md point 6 reads before a step from the queue
     s['feil'] = why; s['pr_laas'] = {'hoy': lock['hoy'], 'middels': lock['middels'], 'filer': lock['filer'], 'blokkert_av': [p['number'] for p in lock['blokkert_av']], 'lukk': [p['number'] for p in lock['lukk']]}
     dump = dict(d); dump['oppsummering'] = s
@@ -525,6 +573,8 @@ def real_run(a):
         else: print('  rett: tilbakemelding #%s score %s%s' % (x['id'], x['score'], ' (notert, venter)' if x.get('venter') else ''))
     for c in d['sperret'][:5]: print('  venter på PR-låsen: klynge:%s (%s)' % (c['id'], c['risiko']))
     for b in rewards: print('  takk-haill: tilbakemelding #%s (PR #%s er hos spillerne)' % b)
+    for c in saker: print('  sak #%s (issue #%s): %s' % (c['sak'], c['issue'], c['hva']))
+    for w in merk: print('  MERK: ' + w)
     for w in why: print('  FEIL: ' + w)
     if s['opus_taket_naadd']: print('  Opus-taket er nådd: %d kjøringer siste døgn (taket er %d); rettingen venter til en av dem er over et døgn gammel' % (OPUS_TAK - igjen, OPUS_TAK))
     print('INGENTING Å GJØRE' if s['ingenting'] else ('OPUS TRENGS' if s['trenger_opus'] else 'BARE TRIAGE (ingen modell for retting)'))
@@ -727,6 +777,17 @@ def selftest():
     eq('takk-haill bare når sluppet', reward_candidates(noted, st.get, lambda p: p['number'] == 40), [(21, 40)])
     s = summary(decide([], noted, [], [], iso(1), now, open_lock), [(21, 40)], len(noted))
     eq('belønning alene er noe å gjøre', (s['ingenting'], s['trenger_opus']), (False, False))
+    # the cases' issues (6b): open stays quiet, completed waits for main, not planned, closed without a PR, a duplicate, reopened
+    I = {1: {'state': 'OPEN'}, 2: {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': [{'number': 40}]},
+         3: {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': [{'number': 41}]},
+         4: {'state': 'CLOSED', 'stateReason': 'NOT_PLANNED'}, 5: {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': []},
+         6: {'state': 'CLOSED', 'stateReason': 'DUPLICATE'}, 7: {'state': 'OPEN'}, 8: {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': [{'number': 42}]}}
+    C = [{'id': 11, 'num': 1, 'state': 'open', 'pr': None}, {'id': 12, 'num': 2, 'state': 'open', 'pr': None}, {'id': 13, 'num': 3, 'state': 'completed', 'pr': 41},
+         {'id': 14, 'num': 4, 'state': 'open', 'pr': None}, {'id': 15, 'num': 5, 'state': 'open', 'pr': None}, {'id': 16, 'num': 6, 'state': 'open', 'pr': None},
+         {'id': 17, 'num': 7, 'state': 'completed', 'pr': 41}, {'id': 18, 'num': 8, 'state': 'open', 'pr': None}, {'id': 19, 'num': 99, 'state': 'open', 'pr': None}]
+    eq('sakene fra GitHub', case_steps(C, I.get, st.get, lambda p: p['number'] == 40),
+       [(12, 'completed', 40, True), (14, 'not_planned', None, False), (15, 'completed', None, False), (17, 'open', None, False), (18, 'completed', None, False)])
+    eq('en sak som er svart, er noe å gjøre', summary(decide([], [], [], [], iso(1), now, open_lock), [], 0, None, [{'sak': 12}])['ingenting'], False)
     for b in bad: print('FEIL ' + b)
     print('OK klynge selftest' if not bad else 'FEIL klynge selftest: %d' % len(bad))
     return 1 if bad else 0
