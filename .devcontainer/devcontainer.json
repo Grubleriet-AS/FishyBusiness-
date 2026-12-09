@@ -17,8 +17,10 @@
     "source=${localEnv:HOME}/.config/gh,target=/home/vscode/.config/gh,type=bind,readonly",
     "source=det-store-bla-claude-config,target=/home/vscode/.claude,type=volume"
   ],
-  "forwardPorts": [8000],
-  "portsAttributes": { "8000": { "label": "game (tools/serve.py)" } },
+  // The game port is published by Docker on the host's loopback only, and VS Code's port forwarding is kept out of it: on WSL2
+  // the forwarder stalled the 13 MB page partway (09.12.2026), so the game never started. Open http://127.0.0.1:8000/
+  "runArgs": ["-p", "127.0.0.1:8000:8000"],
+  "portsAttributes": { "8000": { "label": "game (tools/serve.py)", "onAutoForward": "ignore" } },
   // The push guard (.githooks/pre-push): no push to main, nor to the working branch (test.detstorebla.no), from this clone.
   "postCreateCommand": "git config core.hooksPath .githooks && (git config --get-all vakt.nekt | grep -qx ccr-5e1ba2f4-pusvyd || git config --add vakt.nekt ccr-5e1ba2f4-pusvyd) && npm ci --no-audit --no-fund && node build.mjs"
 }
