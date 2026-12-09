@@ -132,3 +132,5 @@ details.tvw{margin-top:8px}details.tvw table{margin-top:6px}details.tvw .scroll{
 @media (min-width:1100px){.tiles{grid-template-columns:repeat(6,minmax(0,1fr))}.tile .tv b{font-size:24px}.tile .dl{font-size:12px}}
 @media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){main{padding:14px}header{padding:10px 14px}.hero .vd{font-size:22px}}
+.inbf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.inbf input[type=search]{flex:1 1 100%;min-height:48px;font-size:16px}.inbf select,.inbf button{min-height:48px}.inbj{display:flex;align-items:center;gap:8px;min-height:48px}.inbj input{width:22px;height:22px}.inbimp{font-variant-numeric:tabular-nums}.inbpg{display:flex;align-items:center;justify-content:center;gap:12px}.inbpg button{min-height:48px;min-width:96px}
+.inbcase{padding:2px 6px}.inbcase>.fbcase{border:0;margin:0}.fbpickst{display:flex;flex-wrap:wrap;gap:8px;flex:1 1 100%}.fbpickst input{flex:1 1 220px;min-height:48px}.fbpickst select,.fbpickst button{min-height:48px}

@@ -4976,15 +4976,24 @@ def main():
             E = mki('Innbx E i sak', 0, 1, 'teknisk: småting')
             G = mki('[Grunnstøting] Innbx G', 0, 2, 'grunnstøting: kai')
             cx = int(sql("select public.admin_case_new('Innbx saken', 'teknisk', array[%d, %d]::bigint[])" % (D, E), ADI, 'authenticated'))
+            c0 = int(sql("select public.admin_case_new('Tom sak uten rapporter', 'ønske', array[]::bigint[])", ADI, 'authenticated'))
+            S = mki('Lest i sak', 0, 4, 'teknisk: lest', st='seen')
+            cs = int(sql("select public.admin_case_new('Sak med bare lest', 'teknisk', array[%d]::bigint[])" % S, ADI, 'authenticated'))
             ids = lambda d: [(i['t'], i['id']) for i in d['items']]
-            box = lambda **k: ai("select public.admin_inbox(%s)" % ', '.join("%s => %s" % (a, ("'%s'" % v) if isinstance(v, str) else ('true' if v is True else 'false' if v is False else v)) for a, v in k.items()))
+            box = lambda **k: ai("select public.admin_inbox(%s)" % ', '.join("%s => %s" % (a, ("'%s'" % v) if isinstance(v, str) else ('array[%s]::bigint[]' % ','.join(map(str, v))) if isinstance(v, list) else ('true' if v is True else 'false' if v is False else v)) for a, v in k.items()))
             d1 = box(q='Innbx')
             IB['order'] = [ids(d1), d1['total'], [i['w'] for i in d1['items']], round(d1['items'][0]['imp'], 1)]
             d2 = box(q='Innbx', per=2, pg=1)
             IB['page'] = [ids(d2), d2['total'], d2['pg'], [r['id'] for r in d2['rows']]]
             IB['id'] = [ids(box(q='#%d' % A)), ('case', cx) in ids(box(q='#%d' % cx)), ids(box(q='#%d' % E))]
-            IB['filters'] = [ids(box(q='Innbx', kind_f='teknisk')), ids(box(q='Innbx', jonas=True)), ids(box(q='Innbx', batches=False)), ids(box(q='Innbx', area_f='fiske')),
+            IB['filters'] = [ids(box(q='Innbx', kind_f='teknisk')), ids(box(q='Innbx', jonas=True)), ids(box(q='Innbx', skip=[G])), ids(box(q='Innbx', area_f='fiske')),
                              ids(box(q='Innbx', status_f='seen')), ids(box(q='Innbx', gh_f='pr')), len(box(q='Innbx', gh_f='none')['items'])]
+            dn = ids(box(status_f='new', per=100)); ds = ids(box(status_f='seen', per=100)); dp = ids(box(status_f='planned', per=100))
+            IB['cases'] = [('case', c0) in dn, ('case', cs) in dn, ('case', cs) in ds, ('case', c0) in ds, ('case', cs) in dp, ('case', c0) in ids(box(area_f='fiske', per=100)),
+                           [i['w'] for i in box(q='#%d' % c0)['items'] if i['t'] == 'case']]
+            P = int(sql("insert into public.fb_case (title, kind, created_by) values ('Forslag fra agenten i innboksen', 'teknisk', 'agent') returning id"))
+            da = box(per=200)['items']; pr = [i.get('prop') for i in da]
+            IB['prop'] = [('case', P) in ids({'items': da}), pr == sorted(pr, reverse=True), pr[:1] == [True]]
             row = [r for r in d1['rows'] if r['id'] == A][0]
             IB['row'] = [row['kind'], row['area'], row['ai']['score'], 'player' in row and 'vids' in row]
             IB['refuse'] = [sql("select public.admin_inbox()", w, r, expect_err=True)[0] for w, r in ((PLT if 'PLT' in dir() else {'sub': 'user_01GH1', 'role': 'authenticated'}, 'authenticated'),
@@ -4995,9 +5004,11 @@ def main():
                  and IB.get('page') == [[('fb', B), ('fb', G)], 5, 1, [B, G]]
                  and IB.get('id') == [[('fb', A)], True, [('case', cx)]]
                  and IB.get('filters') == [[('case', cx), ('fb', A)], [('fb', B)], [('case', cx), ('fb', A), ('fb', B), ('fb', C)], [('case', cx)], [('fb', A)], [], 5]
+                 and IB.get('cases') == [True, True, True, False, False, False, [2]]
+                 and IB.get('prop') == [True, True, True]
                  and IB.get('row') == ['teknisk', 'navigasjon', 6, True] and IB.get('refuse') == [True] * 3 and IB.get('rerun') == [0, 0]),
-              'Innboksen: saker og løse rapporter i én liste etter viktighet (saken med sin tyngste rapport og sin nyeste dato, 2 før notatet, halvert per uke), sider med total, #id, filtrene for type, område, status, GitHub, Til Jonas og bunkene; bare admin med aal2; fila kan kjøres to ganger',
-              IB.get('order'), IB.get('page'), IB.get('id'), IB.get('filters'), IB.get('row'), IB.get('refuse'), IB.get('rerun'), IB.get('err'))
+              'Innboksen: saker og løse rapporter i én liste etter viktighet (saken med sin tyngste rapport og sin nyeste dato, 2 før notatet, halvert per uke), sider med total, #id, filtrene for type, område, status, GitHub, Til Jonas og det bunkene holder (skip); «Ny» viser hver åpen sak, også en tom eller en med bare leste; agentens forslag først; bare admin med aal2; fila kan kjøres to ganger',
+              IB.get('order'), IB.get('page'), IB.get('id'), IB.get('filters'), IB.get('cases'), IB.get('prop'), IB.get('row'), IB.get('refuse'), IB.get('rerun'), IB.get('err'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
