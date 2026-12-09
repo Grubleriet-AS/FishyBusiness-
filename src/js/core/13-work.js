@@ -125,7 +125,7 @@ const WORK_WHY = {skipper:['skipperen', 'the skipper'], mate:['styrmannen har ro
   // (the orders, Mannskapsstyring S2: the set job, the rest on order, and what goes before a set job, V2, or stands in for it, V3)
   order:['fast jobb', 'their set job'], ordRest:['hviler på ordre', 'resting on your order'], postRor:['fast jobb, men roret går foran', 'set job, but the helm comes first'],
   postFort:['fast jobb, men tauene går foran', 'set job, but the lines come first'], postHal:['fast jobb, men redskapet hales nå', 'set job, but the gear is coming in'],
-  postCook:['fast jobb, men maten går foran', 'set job, but the meal comes first'], postIdle:['ingenting på den faste jobben nå, hjelper til', 'nothing at their set job now, helping out']};
+  postCook:['fast jobb, men maten går foran', 'set job, but the meal comes first'], postSloy:['fast jobb ved isen: sløyer og iser selv', 'set to the ice: guts and ices it himself'], postIdle:['ingenting på den faste jobben nå, hjelper til', 'nothing at their set job now, helping out']};
 // ---- the orders (Mannskapsstyring S2, docs/planer/mannskapsstyring.md; V1, V2, V3 and V5 A, Jonas 09.12.2026). Each in the crew is on
 // Auto until given an order, and a save without the fields is Auto. An order is data on the person, with no dice, so the time away
 // (catchUp) and the fleet's other boats give the same answer as the boat you watch.
@@ -136,7 +136,7 @@ const WORK_WHY = {skipper:['skipperen', 'the skipper'], mate:['styrmannen har ro
 //   j.hold: a crew job on pause (#883): nobody takes it, its countdown stands, and it does not hold the departure (06-services.js jobHeld)
 const POST_ST = ['fiske', 'haling', 'blogg', 'sloy', 'is', 'sort', 'kokk', 'egn', 'strip', 'mend', 'stell'];
 const ORD_REST = {low:20};
-const POST_WHY = {order:1, ordRest:1, postRor:1, postFort:1, postHal:1, postCook:1, postIdle:1};
+const POST_WHY = {order:1, ordRest:1, postRor:1, postFort:1, postHal:1, postCook:1, postSloy:1, postIdle:1};
 function postOf(p){ const k = p.c ? p.c.post : S.myPost; return k && POST_ST.includes(k) ? k : null; }
 function ordRest(c){ const o = c && c.ord; return !!o && o.k === 'hvil' && !(c.fatigue < ORD_REST.low) && !(o.til != null && S.t >= o.til); }
 const pRest = p => !!p.c && ordRest(p.c);
@@ -217,6 +217,7 @@ function jobRate(j, A){
 // the time left as it is (ui/05-phone.js: done = 1 - left / h). True when the job is done.
 function jobMinute(j, A){
   jobW(j);
+  if (jobHeld(j)){ jobWait(j); return false; }   // (on pause, Mannskapsstyring S2: it stands, whatever moved its end from outside)
   // the end time was moved from outside (overtime halves what is left, admin's «done now»): the work left follows it
   if (j.until != null && j.uw != null && j.until !== j.uw){ if (j.until <= S.t){ j.wd = j.w; return true; }
     j.wd = j.w - (j.w - j.wd) * clamp((j.until - S.t) / Math.max(1, j.uw - S.t), 0, 1); }
@@ -250,7 +251,8 @@ function workAssign(as){
   // (lying still with the engine running her, one not jigging by hand takes it: you at the rail with «Jukse selv» stay there)
   // (with a set job of your own, S.myPost, the others take it when they can; one resting on order takes it only when nobody else can)
   if (ctx.ror){ const R = postTiers(P, null), me = R.find(p => !p.c && !(ctx.lieHelm && p.st === 'fiske') && !(postOf(p) && R.some(q => q.c))), m = R.find(p => p.c && p.c.mate), sk = actingSkipper(), o = sk && R.find(p => p.c === sk);
-    const who = me || m || o || R.filter(p => p.c).sort((a, b) => b.c.attr.sjo - a.c.attr.sjo)[0] || P.find(p => !p.c) || P[0]; put(who, 'ror', who === me ? 'skipper' : who === m ? 'mate' : who === o ? 'opsk' : who.c ? 'seaman' : 'skipper'); }
+    const sea = L => L.filter(p => p.c).sort((a, b) => b.c.attr.sjo - a.c.attr.sjo)[0];   // (one resting on order before you leave the rail you jig at by hand)
+    const who = me || m || o || sea(R) || sea(P) || P.find(p => !p.c) || P[0]; put(who, 'ror', who === me ? 'skipper' : who === m ? 'mate' : who === o ? 'opsk' : who.c ? 'seaman' : 'skipper'); }
   // the cook who has started the meal stays at the stove until it is served (14-crewlife.js mealMinute; before, the deck could take her
   // to the table between two minutes, another started over, and the meal came late: mannskapshot.py)
   if (ctx.kokk){ const M = mealState(), ck = M.cook && P.find(p => p.c && p.c.id === M.cook.id && !p.st && pTired(p) < 0.85); if (ck) put(ck, 'kokk', 'cook'); }
@@ -302,8 +304,16 @@ function workAssign(as){
   // the places are few (two set to one place: the other goes on Auto); a cook set to the galley takes the meal when one is due. One worn
   // out (0.85, as the rules below) is left to Auto
   for (const p of free()) if (pRest(p)) put(p, 'pause', 'ordRest');
-  for (const p of free().filter(q => postOf(q) && pTired(q) < 0.85).sort((a, b) => stSkill(b.c, postOf(b), ctx) - stSkill(a.c, postOf(a), ctx))){ const k = postOf(p);
+  // (the ice last: it packs what the table guts, so one set to it ices while someone else guts, or gutted fish waits, or another free
+  // hand will take the table; with round fish only and nobody else, he guts and ices it himself, as one alone on deck does, deckMinute.
+  // The kontroll 09.12.2026: before, the one set to the ice went to the rail with the tub full, or ran between the table and the ice)
+  const byPost = (a, b) => (postOf(a) === 'is' ? 1 : 0) - (postOf(b) === 'is' ? 1 : 0) || stSkill(b.c, postOf(b), ctx) - stSkill(a.c, postOf(a), ctx);
+  for (const p of free().filter(q => postOf(q) && pTired(q) < 0.85).sort(byPost)){ const k = postOf(p);
     if (k === 'kokk'){ if (ctx.kokk && !cnt('kokk')) put(p, 'kokk', 'order'); continue; }
+    if (k === 'is'){ if (!ctx.is || !room('is') || !(left.is > 0.01)) continue;
+      if (ctx.iceNow > 0.01 || cnt('sloy') > 0 || free().some(q => q !== p && !postOf(q) && !pRest(q))) put(p, 'is', 'order');
+      else if (ctx.sloy && room('sloy') && left.sloy > 0.01) put(p, 'sloy', 'postSloy');
+      continue; }
     const j = jobs.find(x => JOB_ST[x.kind] === k && (jn.get(x) || 0) < jobPlaces(x)); if (j){ put(p, k, 'order'); p.jw = j; jn.set(j, jn.get(j) + 1); continue; }
     if (workOpen(k)) put(p, k, 'order'); }   // (a job's station has no work of its own here, ctx: only through a job above)
   // (the deck calls louder than the rail does for one who would only jig by hand: he is not held at the rail by having stood there)
@@ -331,6 +341,7 @@ function workAssign(as){
   }
   for (const p of free()) put(p, 'pause', 'nowork');
   // fish waiting and nobody at it (all on a break): the least tired goes, unless everyone is worn out
+  if (ctx.sloy && !cnt('sloy') && left.sloy > 0.01 && !(ctx.iceNow > 0.01)){ const q = P.find(p => p.st === 'is' && postOf(p) === 'is'); if (q) put(q, 'sloy', 'postSloy'); }   // (the ice, above)
   for (const k of ['sloy', 'is']) if (ctx[k] && !cnt(k) && left[k] > 0.01 && (k !== 'is' || iceOpen())){ const q = P.filter(p => p.st === 'pause' && !pRest(p) && pTired(p) < 0.85).sort((a, b) => pTired(a) - pTired(b))[0]; if (q) put(q, k, 'need'); }
   // alone aboard on the fishing ground, you stand at the rail, tired or not (feedback #4 from the test edition, 12.11.2026: with the
   // energy at 25 % the rest won over the jig, nobody fished, the jig took nothing, and «Jukse selv» was gone). A break at sea gives no
@@ -372,7 +383,7 @@ function workAssign(as){
   const hp = haulPlaces(); P.filter(p => p.st === 'haling').forEach((p, i) => { p.role = ctx.setting ? (i ? 'lang' : 'sett') : i < hp ? 'haler' : ctx.gk === 'garn' ? 'plukk' : 'teine'; p.bl = p.role === 'plukk'; if (!p.why) p.why = workWhy(p, 'haling', ctx); });
   for (const p of P) if (!p.why) p.why = p.st === 'pause' ? 'nowork' : workWhy(p, p.st, ctx);
   // (one set to a job and standing elsewhere says why: what went before it, V2, or nothing there now, V3)
-  for (const p of P){ const k = postOf(p); if (!k || p.st === k || p.why === 'ordRest' || p.why === 'tired' || p.why === 'aground') continue;
+  for (const p of P){ const k = postOf(p); if (!k || p.st === k || p.st === 'pause' || POST_WHY[p.why] && p.why !== 'order' || p.why === 'jig' || p.why === 'aground') continue;
     p.why = p.st === 'ror' ? 'postRor' : p.st === 'fort' ? 'postFort' : p.st === 'haling' ? 'postHal' : p.st === 'kokk' ? 'postCook' : 'postIdle'; }
   idleAssign(P, ctx);
   quayRoles(P, ctx);

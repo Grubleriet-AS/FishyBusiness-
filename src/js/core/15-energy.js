@@ -39,12 +39,12 @@ const restAshore = () => resting() && S.rest.w !== 'koye';
 // you aboard (tilbakemelding #342, 23.11.2026: «bytte kroka», two days with the queue at 1/6 and three minutes left; #462 and #464)
 // (no hands of her own: none aboard at all, asleep on the watch below or not, crewAboard(H, true). A hand asleep takes the job when
 // she wakes, and you are left ashore: driftsplan2test S9, two hands asleep in port with the lines to bait)
-const jobsOnlyMe = () => { const b = S.boat; return !!b && b.status === 'port' && meAboard() && !crewAboard(null, true).length && !(typeof lagOf === 'function' && lagOf()) && (S.jobs || []).some(j => typeof crewJob === 'function' && crewJob(j)); };
+const jobsOnlyMe = () => { const b = S.boat; return !!b && b.status === 'port' && meAboard() && !crewAboard(null, true).length && !(typeof lagOf === 'function' && lagOf()) && (S.jobs || []).some(j => typeof crewJob === 'function' && crewJob(j) && !jobHeld(j)); };   // (a job on pause waits for you, not you for it: Mannskapsstyring S2)
 // the hour the last of the jobs that are yours is done (0 when not known yet), or null when none is: asked of the boat bound now, and
 // (jobsMine) of the boat you are aboard whichever boat is shown (the independent check 28.11.2026: with another boat of the company on
 // the screen the question was asked of her, the rest was paid for, and you were called down the minute after). The yard's jobs beside
 // yours do not count in the hour
-function jobsMineUntil(){ if (!jobsOnlyMe()) return null; let m = 0; for (const j of S.jobs || []) if (crewJob(j) && j.until != null) m = Math.max(m, j.until); return m; }
+function jobsMineUntil(){ if (!jobsOnlyMe()) return null; let m = 0; for (const j of S.jobs || []) if (crewJob(j) && !jobHeld(j) && j.until != null) m = Math.max(m, j.until); return m; }
 const jobsMine = () => { const v = myVessel(); return v && typeof curVessel === 'function' && v !== curVessel() ? withVessel(v, jobsMineUntil) : jobsMineUntil(); };
 // once a minute in port (05-vessels.js vesselStep): resting ashore with such a job waiting (a save from before, or a job laid in the
 // queue from the phone while you rest), you go aboard and do it. The rest is not ended but kept (S.restBack: where, and the night

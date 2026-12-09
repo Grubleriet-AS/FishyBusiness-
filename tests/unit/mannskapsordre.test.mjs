@@ -45,7 +45,11 @@ export default function (t){
   for (const name in SIT){ const A = run(name, 30), B = run(name, 30, () => { for (const c of S.crew){ c.post = null; c.ord = null; } S.myPost = null; for (const j of S.jobs) j.hold = false; });
     const i = A.findIndex((x, k) => JSON.stringify(x) !== JSON.stringify(B[k]));
     t.ok(i < 0, 'Auto uten ordre er lik byte for byte: ' + name, i < 0 ? null : {min:i, uten:A[i], med:B[i]}); fp.push(name + '=' + A.join('|')); }
-  if (typeof process !== 'undefined' && process.env && process.env.MS2_FP){ let h = 0; const s = fp.join('#'); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; console.log('MS2_FP ' + h + ' ' + s.length); }
+  // the fingerprint of Auto in all these situations: the same with the code from before the orders (aa70219) and after. A change to
+  // Auto on purpose (S3 sends the most tired to the bunk) changes it: then the new number is written here with the reason
+  { let h = 0; const s = fp.join('#'); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    if (typeof process !== 'undefined' && process.env && process.env.MS2_FP) console.log('MS2_FP ' + h + ' ' + s.length);
+    t.eq(h + ' ' + s.length, '1569331464 21747', 'Auto er den samme som før ordrene (fingeravtrykket av fordelingen i alle situasjonene)'); }
   // (and one order left on changes it: the same situation with one hand set to the reels)
   { const A = run('juksa, to hender, maskiner og fullt kar', 20), B = run('juksa, to hender, maskiner og fullt kar', 20, () => { S.crew[0].post = 'fiske'; });
     t.ok(JSON.stringify(A) !== JSON.stringify(B), 'en ordre som står på, gir en annen fordeling (testen over ser forskjellen)'); }
@@ -75,6 +79,15 @@ export default function (t){
   { sit({n:2, st:'port', jobs:[egn], me:false}); S.crew[1].post = 'egn'; const M = mins(2);
     t.ok(M.every(A => A.some(x => x.startsWith('kx2:egn:order:') && x.endsWith(':egn'))), 'fast jobb på egning: han egner', M[1]); }
 
+  // the ice (the kontroll 09.12.2026): set to the ice with the tub full and the other set to the reels, he guts and ices it himself
+  // instead of going to the rail; with a hand on Auto beside him, he ices and stays there, without running between the table and the ice
+  { sit({n:2, reels:4, kg:200, me:false}); S.crew[0].post = 'fiske'; S.crew[1].post = 'is'; const M = mins(12);
+    t.ok(M.every(A => A.some(x => x.startsWith('kx1:fiske:order')) && A.some(x => /^kx2:(sloy:postSloy|is:order)/.test(x))), 'fast jobb ved isen, den andre ved maskinene: han sløyer og iser selv, ingen fisk står og venter', M[11]);
+    t.eq(K.workWhyText({why:'postSloy'}), 'fast jobb ved isen: sløyer og iser selv', 'grunnen i klartekst'); }
+  { sit({n:2, reels:4, kg:200, me:false}); S.crew[0].post = 'is'; S.crew[0].st = 'pause'; let gut = 0; const M = []; for (let i = 0; i < 12; i++){ if (i % 5 === 0) S.hold.push(lot(20)); M.push(...mins(1)); K.deckMinute(); }
+    const at = M.map(A => A.find(x => x.startsWith('kx1:')).split(':')[1]), k2 = M.findIndex(A => A.some(x => /^kx2:sloy:/.test(x)));
+    // (the first minutes the other stands at the rail where he was, until he looks around: the one set to the ice guts or ices meanwhile)
+    t.ok(k2 >= 0 && k2 <= 5 && at.slice(k2).every(x => x === 'is') && M.slice(k2).every(A => A.some(x => /^kx2:sloy:/.test(x))), 'fast jobb ved isen med en på Auto: fra den andre har tatt bordet, står han ved isen hvert minutt, uten veksling', at); }
   // ---- a rest on order: out of the work, also when she stops to gut and everyone else goes on deck; it ends at its time
   { sit({n:3, reels:2, kg:200, stop:true, me:false}); S.crew[0].ord = {k:'hvil', til:S.t + 10}; S.crew[0].fatigue = 60; const M = mins(5);
     t.ok(M.every(A => A.some(x => x.startsWith('kx1:pause:ordRest'))), 'hvil på ordre: han står utenfor arbeidet, også når alle tar i på dekk', M[4]);
@@ -87,6 +100,10 @@ export default function (t){
   { sit({n:2, st:'sailing', me:false}); S.crew[0].mate = true; S.crew[0].ord = {k:'hvil', til:S.t + 100}; S.crew[0].fatigue = 60; const M = mins(2);
     t.ok(M.every(A => A.some(x => x.startsWith('kx2:ror:')) && A.some(x => x.startsWith('kx1:pause:ordRest'))), 'styrmannen hviler på ordre: den andre tar roret', M[1]); }
 
+  // (lying still with the engine running her while you jig by hand, and the only other resting on order: he takes the helm, you stay at
+  // the rail; the kontroll 09.12.2026)
+  { sit({n:1, reels:0, kg:0}); b.lieHelm = S.t + 1; W.jigActive = true; S.crew[0].ord = {k:'hvil', til:S.t + 100}; S.crew[0].fatigue = 60; const M = mins(1); b.lieHelm = null; W.jigActive = false;
+    t.ok(M[0][0] === 'me:fiske:jig::' && M[0].some(x => x.startsWith('kx1:ror:')), '«Jukse selv» mens motoren holder henne og den andre hviler på ordre: du blir ved rekka, han tar roret', M[0]); }
   // ---- «Sløye selv» (S.myPost): you stand at the table while there is fish, and leave the helm to the others when they can take it
   { sit({n:2, reels:2, kg:150}); S.myPost = 'sloy'; const M = mins(5);
     t.ok(M.every(A => A[0].startsWith('me:sloy:order')), '«Sløye selv»: du står ved bordet hvert minutt', M[4]); }
@@ -102,6 +119,10 @@ export default function (t){
     t.eq([K.jobsLive().length, K.jobsDone()], [0, null], 'og den holder ikke båten ved kaia');
     j.hold = false; const B = workAssign(); t.ok(B.some(p => p.jw === j), 'pausen tatt bort: de egner igjen', B.map(p => p.st)); }
   { sit({n:2, st:'port', jobs:[fr], me:false}); S.jobs[0].hold = true; t.eq(K.jobsLive().length, 1, 'lasta kan ikke settes på pause: den holder båten som før'); }
+  // alone in port with the job on pause: it does not call you down from the rest, and the end moved from outside (overtime) leaves it standing
+  { sit({n:0, st:'port', jobs:[egn]}); const j = S.jobs[0]; j.hold = true; t.eq([K.jobsOnlyMe(), K.jobsMineUntil()], [false, null], 'alene i havn med jobben på pause: den holder deg ikke ved båten');
+    K.jobW(j); j.until = S.t + 60; j.uw = j.until; const wd0 = j.wd; j.until = S.t + 30; S.t++; K.jobMinute(j, []); t.ok(j.wd === wd0, 'overtid på en jobb på pause trekker ikke ned arbeidet', [wd0, j.wd]);
+    S.jobs.push(Object.assign({}, fr)); t.eq([K.jobsFreight(), K.jobsCrewOnly()], [true, true], 'last og en jobb på pause: det er lasta som holder båten'); }
 
   // ---- an order not known, and the move to another boat: the person is on Auto
   { const c = hand(); c.post = 'ror'; c.ord = {k:'sov'}; K.crewUpgrade(c); t.ok(!('post' in c) && !('ord' in c), 'en ukjent ordre i en lagring gir Auto', [c.post, c.ord]);

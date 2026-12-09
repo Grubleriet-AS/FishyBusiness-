@@ -240,7 +240,7 @@ function careTick(){
   const H = Math.floor(S.t / 60); if (H === CARE_LAST) return; CARE_LAST = H;
   careInit(pg);
   if ((S.crew || []).length) gearTalk();   // now and then a word on the state of the gear, the hooks and the bait
-  if ((S.jobs || []).length || b.gop || b.land || !handsAboard()) return;
+  if (jobsLive().length || b.gop || b.land || !handsAboard()) return;   // (a job on pause does not keep the crew from their upkeep)
   if (!(S.crew || []).length) return;   // only a crew does this by itself; alone, it is yours to order
   // at sea the crew works while it is free, also on a standing plan (Driftsplan 2; Jonas 10.10.2026). Baiting, hooks, line and pot repairs
   // take nothing out of what the next set uses (an unbaited tub is not set anyway), so they go on. Mending takes a string of nets off the
