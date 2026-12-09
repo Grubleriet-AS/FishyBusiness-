@@ -47,11 +47,11 @@ export default function (t){
   t.near(M[0].conf, 800 * landConf(H3, quotaState(), 'none').confBy.torsk, 0.01, 'og det som inndras over 10 %'); t.ok(M[0].conf > 600, 'det meste av torsken inndras (' + Math.round(M[0].conf) + ' kg)');
   // the closed group: cod on the vessel quota, haddock and saithe on their maximum quotas where they have one
   S = mk(H3); S.boat.type = 'kyst15'; K.applyVessel(); S.lic = {id:'h14', hl:HJ.h14.hl, since:2026}; freshQuota(); const LQ = licQ(S.lic, H3);
-  quotaState().hyse = LQ.hyse[0]; S.hold = [fish('torsk', 1000), fish('hyse', 2000)];
-  M = rmMeters(H3); const mh = M.find(x => x.sp === 'hyse'), mc = M.find(x => x.sp === 'torsk');
+  quotaState().sei = LQ.sei[0]; S.hold = [fish('torsk', 1000), fish('sei', 2000), fish('hyse', 2000)];
+  M = rmMeters(H3); t.ok(!isFinite(LQ.hyse[0]) && LQ.hyse[1] > 0 && !M.find(x => x.sp === 'hyse' && x.kind === 'max'), 'hyse i lukket gruppe har ingen maksimalkvote (J-209-2026 § 18), og ingen måler for den');
+  const mh = M.find(x => x.sp === 'sei'), mc = M.find(x => x.sp === 'torsk');
   t.ok(mc.kind === 'vessel' && mc.limit === LQ.torsk && mc.state === 'ok', 'lukket gruppe: torsk på fartøykvoten');
-  t.ok(mh && mh.kind === 'max' && mh.state === 'full' && mh.conf > 0, 'hyse over maksimalkvoten: rød, og noe inndras (' + (mh && Math.round(mh.conf)) + ' kg)');
-  t.ok(M.some(x => x.sp === 'sei' && x.kind === 'max' && x.state === 'ok'), 'sei har sin egen måler');
+  t.ok(mh && mh.kind === 'max' && mh.state === 'full' && mh.conf > 0, 'sei over maksimalkvoten: rød, og noe inndras (' + (mh && Math.round(mh.conf)) + ' kg)');
   // a vessel whose permit has no cod gets no cod row, and the status line does not call a quota full
   S = mk(H3); S.boat.type = 'snokrabbe'; K.applyVessel(); S.lic = {id:'krab', hav:true, kf:1, since:2026}; freshQuota();
   M = rmMeters(H3); t.ok(!M.some(x => x.sp === 'torsk') && M.some(x => x.sp === 'snokrabbe' && x.kind === 'vessel'), 'snøkrabbefartøyet: ingen torskemåler, snøkrabben på fartøykvoten');
@@ -103,8 +103,8 @@ export default function (t){
     t.ok(w.length === 1 && w[0].lvl === 1, 'oktober, torsken går på ferskfisktillegget: bare «nærmer seg», ikke «full» (og en gammel lagrings tall i S.codWarn tåles)');
     S.hold = [fish('torsk', 3000)]; w = rmWarn(H10); t.ok(w.length === 1 && w[0].lvl === 2 && /kg torsk om bord/.test(w[0].t[0]), 'oktober, torsk utover tillegget: varselet kommer («' + (w[0] && w[0].t[0]) + '»)');
     // the closed group's haddock over its maximum quota
-    S = mk(H3); S.boat.type = 'kyst15'; K.applyVessel(); S.lic = {id:'h14', hl:HJ.h14.hl, since:2026}; freshQuota(); quotaState().hyse = licQ(S.lic, H3).hyse[0]; S.hold = [fish('torsk', 1000), fish('hyse', 2000)];
-    w = rmWarn(H3); t.ok(w.some(x => x.sp === 'hyse' && x.lvl === 2 && /Hysekvoten/.test(x.t[0])), 'hyse over maksimalkvoten i lukket gruppe varsles');
+    S = mk(H3); S.boat.type = 'kyst15'; K.applyVessel(); S.lic = {id:'h14', hl:HJ.h14.hl, since:2026}; freshQuota(); quotaState().sei = licQ(S.lic, H3).sei[0]; S.hold = [fish('torsk', 1000), fish('sei', 2000), fish('hyse', 2000)];
+    w = rmWarn(H3); t.ok(w.some(x => x.sp === 'sei' && x.lvl === 2 && /Seikvoten/.test(x.t[0])) && !w.some(x => x.sp === 'hyse'), 'sei over maksimalkvoten i lukket gruppe varsles, og hysa (uten maksimalkvote) varsles ikke (' + JSON.stringify(w.map(x => [x.sp, x.lvl, x.t[0]])).slice(0, 200) + ')');
     // no access: no quota of hers, so no quota warning (the status line says «bare bifangst»)
     S = mk(H3); S.boat.type = 'kyst15'; K.applyVessel(); S.hold = [fish('torsk', 800)]; t.eq(rmWarn(H3), [], 'uten adgang: ingen kvotevarsler'); }
   // the words: «Torskekvoten», not «Torskkvoten» (the species' name plus «kvoten» is not Norwegian for cod)

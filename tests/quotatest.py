@@ -70,10 +70,12 @@ TRADE = """(async () => { const R = {}, y = yearH(S.t / 60), tap = q => { const 
   S.cash = 1e8; S.loan = null; S.loanIN = null; b.type = 'kyst15'; applyVessel(); S.lic = {id:'h14', since:y - 1}; freshQuota(); const c0 = licQ(S.lic).torsk, g0 = npcReg().h14;
   const cs = [c0]; for (let i = 0; i < 5; i++){ PHONE.dact('kvote', 'struct', {id:'h14'}); cs.push(licQ(S.lic).torsk); }
   R.struct = {cs, n:(S.lic.st || []).length, until:S.lic.st && S.lic.st[0].until, room:structRoom(S.lic, 'h14'), small:structRoom({id:'u7'}, 'u7'), reg:g0 - npcReg().h14, cap:STRUCT.cap.g11};
-  // haddock and saithe in the closed group: over the maximum quota only 30 % haddock and 20 % saithe of the landing are kept
-  const LQ = licQ(S.lic); quotaState().hyse = LQ.hyse[0]; quotaState().sei = LQ.sei[0];
+  // saithe in the closed group: over the maximum quota only 20 % saithe of the landing is kept. Haddock has no maximum quota in the
+  // closed group (J-209-2026 § 18, from 27.11.2026), so nothing of it is confiscated however much is landed
+  const LQ = licQ(S.lic); quotaState().sei = LQ.sei[0]; R.hyseMax = LQ.hyse[0] === Infinity;
   b.port = 'husoy'; b.pos = {...portById('husoy').p};   // (the landing needs a plant, the buying a yard)
-  S.hold = [{sp:'torsk', kg:500, fresh:90, bled:true, iced:true, c:1, g:'A'}, {sp:'hyse', kg:500, fresh:90, c:1, g:'A'}]; S.tripOwner = true; sell(); R.hyse = {conf:Math.round(S.lastSale.confKg), keptH:Math.round(quotaState().hyse - LQ.hyse[0])};
+  S.hold = [{sp:'torsk', kg:500, fresh:90, bled:true, iced:true, c:1, g:'A'}, {sp:'sei', kg:500, fresh:90, c:1, g:'A'}]; S.tripOwner = true; sell(); R.hyse = {conf:Math.round(S.lastSale.confKg), keptH:Math.round(quotaState().sei - LQ.sei[0])};
+  quotaState().hyse = 400000; S.hold = [{sp:'hyse', kg:500, fresh:90, c:1, g:'A'}]; b.status = 'port'; sell(); R.hyseFree = {conf:Math.round(S.lastSale.confKg || 0), max:R.hyseMax};
   // the special scheme: two boats under 11 m, both since last year; one is sold and the other fishes both quotas
   b.type = 'sjark'; applyVessel(); S.lic = {id:'h9', since:y - 1}; freshQuota(); const v2 = newVesselObj('snekke', 'husoy', {id:'h7', since:y - 1}), n0 = S.fleet.length, q9 = licQ(S.lic).torsk;
   PHONE.dact('kvote', 'two', {a:S.cur, b:v2.id}); R.two = {fleet:[n0, S.fleet.length], two:S.lic.two, quota:[q9, licQ(S.lic).torsk, licQ({id:'h7'}).torsk]};
@@ -126,7 +128,8 @@ async def main():
         cs = st['cs']
         print(ok(st['n'] == 4 and st['cap'] == 5 and abs((cs[1] - cs[0]) / cs[0] - 0.9) < 0.01 and all(cs[i + 1] > cs[i] for i in range(4)) and cs[5] == cs[4] and cs[4] <= 5 * cs[0] and not st['room'] and st['small'] is False and st['until'] == st['until']), 'structure quotas: each adds the right less 10 %, for 20 years, and the fifth is stopped by the cap of five times the own quota (§ 12); under 11 m cannot structure', st)
         print(ok(st['reg'] == st['n']), 'structuring takes one NPC owner out of the register for each structure quota', st)
-        print(ok(tr['hyse']['conf'] > 100 and tr['hyse']['keptH'] <= 301), 'over the haddock maximum quota only 30 % of the landing may be haddock; the rest is confiscated', tr['hyse'])
+        print(ok(tr['hyse']['conf'] > 100 and tr['hyse']['keptH'] <= 201), 'over the saithe maximum quota only 20 % of the landing may be saithe; the rest is confiscated', tr['hyse'])
+        print(ok(tr['hyseFree'] == {'conf': 0, 'max': True}), 'haddock in the closed group has no maximum quota (J-209-2026 § 18): 400 t landed on a 14 m right, and nothing of the next landing is confiscated', tr['hyseFree'])
         tw = tr['two']
         print(ok(tw['fleet'][1] == tw['fleet'][0] - 1 and tw['two'] == 'h7' and abs(tw['quota'][1] - tw['quota'][0] - tw['quota'][2]) <= 2), 'the special scheme: one boat sold, the other fishes both quotas (9–9.9 m + 7–7.9 m)', tw)
         co = tr['coop']
