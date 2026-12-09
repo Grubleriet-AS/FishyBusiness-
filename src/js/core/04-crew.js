@@ -582,20 +582,38 @@ function crewLetGo(c){
   return g;
 }
 // a hand moved to another boat of the company (Jonas 09.12.2026, «Flytt mannskap», after Agnstaursund on Discord 08.–09.12.2026, asked three
-// times: «Kan man flytte mannskap fra en båt til en annen, f.eks. når man kjøper ny båt?»): both boats lying at a quay in the same harbour,
-// room aboard the other (VESSELS crewMax), neither on a running plan (S.ops), not one flying in. The agreement goes with them (the share,
-// the day they were hired, the notice); nothing is paid and nobody is let go. null when moved, else [no, en] why not
+// times: «Kan man flytte mannskap fra en båt til en annen, f.eks. når man kjøper ny båt?»; and the same day: «skal ikke båtene trenge å ligge i
+// samme havn. Mannskap kan gå i land i en havn å reise med bil, fly eller andre fremkomstmiddler slik de ville gjort på ekte»). They go
+// ashore where this boat lies at a quay and travel to the other (CMOVE: by car within CMOVE.car km, else by air, and to Svalbard on the
+// plane from Tromsø), and come aboard the first time she lies at a quay after they are there (flyTick, as the crew flying in to Svalbard).
+// In the same harbour they walk over at once. The company pays the trip. Room aboard the other (VESSELS crewMax, those on the way
+// counted), this boat on no running plan (S.ops), not one already travelling or a team of an ocean vessel. The agreement goes with them
+// (the share, the day they were hired, the notice). null when moved, else [no, en] why not
+const CMOVE = {car:250, kmh:70, carMin:20, kmKr:2.5, airMin:240, airKr:1800};   // (start values: a car or a bus at 70 km/h with 20 min to get going and
+// 2.50 kr a km; a domestic flight 4 h door to door for 1 800 kr; assumed, as a guide to the order of things)
+function crewMoveTrip(from, to){
+  const km = kmTrue(from, to), sv = natLL(to).lat >= FLY.lat && natLL(from).lat < FLY.lat;
+  if (km < 1) return {how:'walk', min:0, kr:0, km};
+  if (km <= CMOVE.car && !sv) return {how:'car', min:Math.round(CMOVE.carMin + km / CMOVE.kmh * 60), kr:Math.round(km * CMOVE.kmKr), km};
+  return {how:'air', min:CMOVE.airMin + (sv ? FLY.min : 0), kr:CMOVE.airKr + (sv ? flyKr() : 0), km};
+}
 function crewMove(c, vid){
   const v = vesselById(vid), b = S.boat; if (!v || vid === S.cur || !c || !S.crew.includes(c)) return ['Finner ikke båten.', 'Cannot find the boat.'];
   const vb = vget(v, 'boat'), name = vget(v, 'boatName'), max = (VESSELS[vb.type] || {}).crewMax || 0, there = vget(v, 'crew') || [];
-  if (b.status !== 'port' || vb.status !== 'port' || !b.port || b.port !== vb.port) return ['Begge båtene må ligge til kai i samme havn.', 'Both boats must lie at a quay in the same harbour.'];
-  if (c.anon || c.fly) return [c.fly ? c.name.split(' ')[0] + ' er ikke kommet om bord ennå.' : 'Lagene på havbåten flyttes ikke.', c.fly ? c.name.split(' ')[0] + ' has not come aboard yet.' : 'The ocean vessel\'s teams are not moved.'];
-  if ((S.ops && S.ops.on) || (vget(v, 'ops') && vget(v, 'ops').on)) return ['Stopp driftsplanen først.', 'Stop the operations plan first.'];
+  if (b.status !== 'port') return ['Folk kan bare gå i land når båten ligger til kai.', 'People can only go ashore with the boat at a quay.'];
+  if (c.anon || c.fly) return [c.fly ? c.name.split(' ')[0] + ' er på reise.' : 'Lagene på havbåten flyttes ikke.', c.fly ? c.name.split(' ')[0] + ' is travelling.' : 'The ocean vessel\'s teams are not moved.'];
+  if (S.ops && S.ops.on) return ['Stopp driftsplanen først.', 'Stop the operations plan first.'];
   if (there.length >= max) return ['«' + name + '» har ikke plass til flere (' + max + ').', 'The «' + name + '» has no room for more (' + max + ').'];
+  const tr = crewMoveTrip(b.pos, vb.pos), atQuay = vb.status === 'port';
   S.crew.splice(S.crew.indexOf(c), 1);
   if (S.cevt && (S.cevt.a === c.id || S.cevt.b === c.id)) S.cevt = null;
+  if (tr.kr > 0) book('mannskap', -tr.kr, 'Reise for ' + c.name + ' til «' + name + '»', 'Travel for ' + c.name + ' to the «' + name + '»');
+  if (tr.how !== 'walk' || !atQuay){ c.off = true; c.fly = {arr:S.t + tr.min, kr:tr.kr, how:tr.how}; }
   withVessel(v, () => { S.crew.push(c); });
-  log(c.name + ' er flyttet til «' + name + '».', c.name + ' has moved to the «' + name + '».');
+  const krS = n => typeof kr === 'function' ? kr(n) : n + ' kr', hm = m => (m >= 60 ? Math.floor(m / 60) + ' t ' : '') + m % 60 + ' min', hmE = m => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + m % 60 + ' min';
+  const by = {walk:['går over', 'walks over'], car:['reiser med bil', 'goes by car'], air:['tar fly', 'flies']}[tr.how];
+  const when = tr.how === 'walk' && atQuay ? ['', ''] : [', er framme om ' + hm(tr.min) + (atQuay ? '' : ' og går om bord neste gang hun ligger til kai'), ', is there in ' + hmE(tr.min) + (atQuay ? '' : ' and goes aboard the next time she lies at a quay')];
+  log(c.name + ' går i land og ' + by[0] + ' til «' + name + '»' + when[0] + (tr.kr ? '. Reisen kostet ' + krS(tr.kr) : '') + '.', c.name + ' goes ashore and ' + by[1] + ' to the «' + name + '»' + when[1] + (tr.kr ? '. The trip cost ' + krS(tr.kr) : '') + '.');
   return null;
 }
 // ===== Named folk on the coast (Jonas 06.11.2026): real people who have asked to be in the game, as crew to hire at their home quay =====
@@ -746,6 +764,7 @@ function flyOut(c){
 // picks them up at the next harbour (they travel on there at their own cost)
 function flyTick(){
   const b = S.boat; if (!b || b.status !== 'port') return;
-  for (const c of S.crew || []) if (c.fly && S.t >= c.fly.arr){ delete c.fly; c.off = false;
-    msg(c.name, typeof crewDialect === 'function' ? crewDialect(c, 'Flyet landet. Jeg er på kaia og kommer om bord.') : 'Flyet landet. Jeg er på kaia og kommer om bord.', 'The plane is in. I am at the quay and coming aboard.'); }
+  for (const c of S.crew || []) if (c.fly && S.t >= c.fly.arr){
+    { const car = c.fly.how === 'car' || c.fly.how === 'walk', no = car ? 'Jeg er på kaia og kommer om bord.' : 'Flyet landet. Jeg er på kaia og kommer om bord.';   // (crewMove: by car, 09.12.2026)
+      msg(c.name, typeof crewDialect === 'function' ? crewDialect(c, no) : no, car ? 'I am at the quay and coming aboard.' : 'The plane is in. I am at the quay and coming aboard.'); delete c.fly; c.off = false; } }
 }

@@ -1,6 +1,6 @@
 """Moving a hand to another boat of the company (core/04-crew.js crewMove, ui/phone/13-mannskap-bank-meld.js; Jonas 09.12.2026 after
 Discord): two boats at the quay in Finnsnes, the button «Flytt til «…»» on the hand's card in Mannskap, the tap, and the hand on the other
-boat; the note when the other boat lies elsewhere. Both formats, a screenshot each."""
+boat; the trip by car or air when the other lies elsewhere, and the line when this boat is out. Both formats, a screenshot each."""
 from _env import GAME, boot
 import asyncio, json, os
 from playwright.async_api import async_playwright
@@ -29,11 +29,20 @@ async def main():
             await pg.click('[data-pa=cmove]'); await pg.wait_for_timeout(400)
             r = await pg.evaluate("(() => { const v = S.fleet.find(x => x.id !== S.cur); return {here:S.crew.map(c => c.name), there:vget(v, 'crew').map(c => c.name)}; })()")
             check(not r['here'] and 'Stian Nilsen' in r['there'], tag + ': Stian er flyttet til den andre båten', r)
-            # the other boat in another harbour: the note, no button
-            await pg.evaluate("(() => { const c = genCrew(); S.crew = [c]; const v = S.fleet.find(x => x.id !== S.cur); vget(v, 'boat').port = 'botnhamn'; })()")
+            # the other boat in another harbour: the button says the trip (car or air), and the hand travels (Jonas 09.12.2026: «skal ikke
+            # båtene trenge å ligge i samme havn … reise med bil, fly»)
+            await pg.evaluate("(() => { const c = genCrew(); c.name = 'Kari Berg'; S.crew = [c]; const v = S.fleet.find(x => x.id !== S.cur), q = portById('botnhamn'); Object.assign(vget(v, 'boat'), {port:'botnhamn', pos:{x:q.p.x, y:q.p.y}}); })()")
             await pg.evaluate(OPEN); await pg.wait_for_timeout(400)
-            r = await pg.evaluate("({btn:!!document.querySelector('[data-pa=cmove]'), note:/samme havn/.test((document.querySelector('#drawerBody') || document.body).innerText)})")
-            check(not r['btn'] and r['note'], tag + ': den andre båten i en annen havn: ingen knapp, men en linje om når det går', r)
+            t = await pg.evaluate("(document.querySelector('[data-pa=cmove]') || {}).textContent || ''")
+            check(' bil, ' in t or ' fly, ' in t, tag + ': en annen havn: knappen sier reisen', t)
+            await pg.evaluate("document.querySelector('[data-pa=cmove]').scrollIntoView({block:'center'})"); await pg.click('[data-pa=cmove]'); await pg.wait_for_timeout(400)
+            r = await pg.evaluate("(() => { const v = S.fleet.find(x => x.id !== S.cur), k = vget(v, 'crew').find(c => c.name === 'Kari Berg'); return {here:S.crew.length, fly:k && k.fly, log:S.log[S.log.length - 1].no}; })()")
+            check(r['here'] == 0 and r['fly'] and 'går i land og' in r['log'], tag + ': Kari går i land og reiser', r)
+            # at sea: no button, the line about when it goes
+            await pg.evaluate("(() => { const c = genCrew(); S.crew = [c]; S.boat.status = 'idle'; })()")
+            await pg.evaluate(OPEN); await pg.wait_for_timeout(400)
+            r = await pg.evaluate("({btn:!!document.querySelector('[data-pa=cmove]'), note:/ligger til kai\\. De reiser selv/.test((document.querySelector('#drawerBody') || document.body).innerText)})")
+            check(not r['btn'] and r['note'], tag + ': båten er ute: ingen knapp, men en linje om når det går', r)
             check(not errs, tag + ': ingen sidefeil', errs)
             await pg.close()
         await br.close()

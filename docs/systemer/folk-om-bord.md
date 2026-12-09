@@ -55,11 +55,13 @@
 
 ## 5.6a Flytte folk mellom egne båter (Jonas 09.12.2026)
 
-Agnstaursund spurte tre ganger på Discord (08.–09.12.2026): «Kan man flytte mannskap fra en båt til en annen, f.eks. når man kjøper ny båt?». Jonas valgte forslaget «Flytt mannskap» 09.12.2026.
+Agnstaursund spurte tre ganger på Discord (08.–09.12.2026): «Kan man flytte mannskap fra en båt til en annen, f.eks. når man kjøper ny båt?». Jonas valgte forslaget «Flytt mannskap» 09.12.2026, og samme dag: «For flytting av mannskap skal ikke båtene trenge å ligge i samme havn forresten. Mannskap kan gå i land i en havn å reise med bil, fly eller andre fremkomstmiddler slik de ville gjort på ekte.»
 
-- `crewMove(c, vid)` i `core/04-crew.js`: begge båtene ligger til kai i samme havn (`boat.status === 'port'` og samme `boat.port`), den andre har plass (`VESSELS[type].crewMax`), ingen av dem har en driftsplan som går (`ops.on`), og personen er ikke på vei med fly eller på et havbåtlag.
-- Avtalen følger med: lott, ansettelsesdato og frister. Ingenting betales, og ingen sies opp. Dagboka får «… er flyttet til «…»».
-- Knappen «Flytt til «…»» står på personens kort i Mannskap, én per båt i samme havn (`ui/phone/13-mannskap-bank-meld.js`, handlingen `cmove` i `14-act.js`). Med flere båter og ingen i samme havn står en linje om når det går.
+- `crewMove(c, vid)` i `core/04-crew.js`: båten de går fra, ligger til kai (de går i land der); den andre båten kan ligge hvor som helst, også på sjøen. Den andre har plass (`VESSELS[type].crewMax`, de som er på reise regnet med), båten de går fra har ingen driftsplan som går (`ops.on`), og personen er ikke allerede på reise eller på et havbåtlag.
+- Reisen (`crewMoveTrip`, `CMOVE`, startverdier, antatt): samme havn: rett over. Innen 250 km: bil, 20 min + avstanden i 70 km/t, 2,50 kr/km. Lenger, eller til Svalbard: fly, 4 t dør til dør og 1 800 kr, til Svalbard i tillegg flyet fra Tromsø (`FLY`). Rederiet betaler (`book('mannskap')`).
+- På reise står personen i den andre båtens mannskap med `c.fly = {arr, kr, how}` og `c.off`, og går om bord første gang båten ligger til kai etter at de er framme (`flyTick`, samme vei som flyet til Svalbard; meldingen sier «Flyet landet» bare når de flyr).
+- Avtalen følger med: lott, ansettelsesdato og frister. Ingen sies opp. Dagboka: «Kari Berg går i land og reiser med bil til «Kystværing», er framme om 46 min. Reisen kostet 76 kr.»
+- Knappen «Flytt til «…» · bil, 46 min, 76 kr» står på personens kort i Mannskap, én per båt i rederiet, når denne båten ligger til kai (`ui/phone/13-mannskap-bank-meld.js`, handlingen `cmove` i `14-act.js`). Ute på sjøen står en linje om når det går.
 - Ved innbytte på verftet går folk over den nye båtens plasser i land med oppgjør (`crewLetGo`, 09.12.2026); før forsvant de stille.
 - Tester: `tests/unit/mannskapflytt.test.mjs` (sett rød først), `tests/mannskapflytt.py` (begge formater).
 
