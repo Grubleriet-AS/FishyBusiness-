@@ -343,6 +343,19 @@ Planen: `docs/planer/mannskapsstyring.md` S0. To tilbakemeldinger fra spillet.
 - **Målingen av auto i fire oppsett** (fasiten S2–S5 måles mot) står i planen, med kommandoen (`python3 tests/mannskapsplay.py auto`).
 - **Tester:** `tests/unit/mannskapsstyring.test.mjs` (7 sjekker; rød mot koden før: 2 FEIL, og de to fra kontrollen røde mot første utgave: 2 FEIL) og S0-blokken i `tests/worktest.py` (begge formater; rød før: 6 FEIL).
 
+## 5.19i-4 Ordrene i fordelingen (Mannskapsstyring S2, steg 214, 09.12.2026)
+
+Planen: `docs/planer/mannskapsstyring.md` S2 (valgene V1, V2, V3 og V5 A). Spillerne ba om å sette hver enkelt til en jobb (#900, #903), hvil (#849), «Sløye selv» ved siden av «Jukse selv» (#611) og å sette en jobb i køen på pause (#883). Siden der ordrene gis, kommer i S4; her er kjernen.
+
+- **Auto er standard, per person.** Uten ordre er fordelingen den samme som før, i alle situasjoner (fingeravtrykket i `tests/unit/mannskapsordre.test.mjs`).
+- **Fast jobb** (`c.post`, en av `POST_ST`): første valg der jobben har arbeid, etter roret under fart, tauene rundt kaia, kokken ved komfyren og trekket (V2). To satt til én plass: den flinkeste får den. Uten arbeid der: hjelper til der Auto setter ham, og tilbake samme minutt det er arbeid (V3). Over 0,85 sliten: Auto.
+- **Hvil på ordre** (`c.ord = {k:'hvil', til}`): utenfor arbeidet til tida er ute eller under 20 sliten (`ORD_REST`, `workMinute` tar ordren bort). Står utenfor også når alle tar i på dekk; tar roret, lasta eller maten bare når ingen andre kan. Gir foreløpig ikke mer hvile enn en pause på dekk (S3).
+- **«Sløye selv»** (`S.myPost`): du står ved bordet og tar roret bare når ingen andre om bord kan.
+- **Jobb på pause** (`j.hold`, `jobHeld` i `core/06-services.js`): ingen tar den, nedtellingen står, og den holder ikke båten ved kaia (`jobsLive`: avgangen, driftsplanen og «Kast loss»). Bare mannskapets egne jobber; lasta og verftet kan ikke settes på pause.
+- **Det samme med spillet lukket og i flåten** (V5): ordrene er data på personen og i lagringen, uten terning, og gjelder også i driftsplanen; planens vaktrytme går foran fordi de på frivakt ikke er om bord i fordelingen.
+- **Grunnene** står i `WORK_WHY` (`order`, `ordRest`, `postRor`, `postFort`, `postHal`, `postCook`, `postIdle`) og sies på nytt hvert minutt.
+- **#900 målt med ordren:** −2,1 % til +1,9 % kg mot Auto, havsjark med to og tre, med og uten deg (tabellen i planen, `python3 tests/mannskapsplay.py ordre`).
+
 ## 5.19j Dekkene lagt opp etter arbeidsgangen (FB7c–d, steg 125c–d, 15.11.2026)
 
 Jonas 15.11.2026: tingene plasseres «på plasser som harmonerer med arbeidsprosessene». På alle åtte kystbåtene står haleren, bløggekaret, sløyebordet og luka (eller fiskekaret) langs rekka på halerens side i den rekkefølgen; sløyeren står innenfor bordet og ser ut mot rekka. Plassene er tegnet i `docs/planer/dekk/` og står i modellenes ankere (`work.gut`, `work.bleed`, `work.drop`, `work.solo`, `work.nopack`, `work.bord`, `work.tl`, `hatchSize`); `places()` og `deckPoints()` leser dem, og søket brukes bare der modellen ikke gir dem. På de fire minste dekkene bløgger haleren selv (`solo`), og på båtene med lasterom iser ingen på dekk (`nopack`): luka står åpen mens de fisker og mens isen tas imot i havn. `node tests/unit/run.mjs dekkplan` holder modellene til forslagene og reglene. Alt om valgene: `docs/planer/arbeidsceller.md` fra «Ny retning 15.11.2026».

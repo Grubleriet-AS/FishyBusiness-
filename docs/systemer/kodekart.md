@@ -856,7 +856,7 @@ Handlingsrommet: one layer between the rules and the screen (steg 149, K1 of doc
 - **279** why can I not? One table for the reasons a purchase or a move can give: the words deal() (notes, eq, cap), kmBuyWhy and kmWhy
   - 332 `rmWhy(code, ctx)`
 
-## `src/js/core/04-crew.js` (778 linjer)
+## `src/js/core/04-crew.js` (780 linjer)
 
 crew: people with skills, habits and moods
 
@@ -868,81 +868,81 @@ crew: people with skills, habits and moods
   - 40 `crewDerive(c)`
   - 41 `genCrew()`
   - 56 `deckSkills(ex)`
-  - 58 `crewUpgrade(c)`
-- **59** the share system of the coastal fleet (Økonomi 2, Ø2, 27.10.2026; docs/planer/okonomi/02-design.md)
-  - 113 `lotMigrate(c)`
-  - 123 `oppgPct(T, n, len)`
-  - 135 `lottFishery(b = S.boat)`
-  - 138 `lottM(n, len, fishery = 'juksa')`
-  - 149 `tripOf(b = S.boat)`
-  - 150 `tripAdd(b, k, kr0)`
-  - 151 `tripCost(b = S.boat)`
-- **154** the trip's line on the landing note and in the deck log (Ø8b S2, V2 A and V4 A in docs/planer/spillbarhet-fangst.md, Jonas
-  - 164 `tripSum(T)`
-  - 180 `tripWhy(W)`
-- **224** the trip's limits on an ocean vessel (H2b of docs/planer/havsteget-h2-autoline.md, 05.11.2026). The fuel, the bait, the hooks for
-  - 230 `tripHome(b = S.boat)`
-  - 235 `tripLeft(b = S.boat)`
-  - 252 `tripHour()`
-- **262** the ocean vessel's crew as anonymous teams (H2b of docs/planer/havsteget-h2-autoline.md, V3 A; Jonas 05.11.2026: the teams
-  - 275 `lagOf()`
-  - 285 `lagPeople()`
-  - 302 `lagOnDeck(H, under)`
-  - 307 `lagMeal()`
-  - 310 `lagLanded(kr)`
-- **324** the provisions of an ocean vessel (H2b; Jonas 05.11.2026: «Fylles ved avgang»): the ship's chandler fills the stores aboard when she
-  - 333 `provOf(b = S.boat)`
-  - 334 `provFill()`
-  - 340 `provMinute()`
-  - 342 `crewHireWhy()`
-  - 345 `lottParty()`
-  - 355 `lottSplit(D)`
-  - 359 `payMates()`
-  - 364 `weekKr(len)`
-  - 365 `lotWeek(c, H = S.t / 60)`
-  - 370 `crewAboard(H, all)`
-  - 373 `biDaysTxt(c)`
-  - 376 `crewBiOff(H)`
-  - 378 `crewEff(c, H, hs, g = 'juksa')`
-- **385** what lifts or drags a person's effort just now, besides what they can and who they are (Jonas 23.10.2026: «dette skal være dynamisk
-  - 391 `crewDrive(c, H, hs)`
-  - 412 `crewEffort(c, H, hs)`
-- **419** samhold: how the crew aboard pull together (Jonas 23.10.2026: «Samhold ja, men det må gjøres intuitivt»), 0-100 per vessel (S.team,
-  - 424 `crewTeam()`
-  - 429 `teamHour(H, on, hs, food)`
-  - 448 `teamLine()`
-  - 456 `teamEff(team, me = true, g = 'juksa')`
-  - 458 `compat(a, b)`
-  - 471 `crewById(id)`
-  - 474 `holdNet()`
-  - 483 `crewSettle(c)`
-  - 492 `crewQuit(c, why, whyEn)`
-- **495** Ø11.9 the employment agreement (L7; docs/systemer/sjofart-og-lover.md 2.4 and kap. 10): skipsarbeidsloven, LOV-2013-06-21-102
-  - 506 `avtAddMonths(t, n)`
-  - 512 `crewAvt(c)`
-  - 519 `crewPos(c)`
-  - 522 `crewFrist(c, t = S.t)`
-  - 535 `crewNotice(c, gr)`
-  - 544 `crewOppTick(c)`
-  - 552 `crewStay(c)`
-  - 564 `crewGrunn(c)`
-  - 572 `crewLetGo(c)`
-  - 594 `crewMoveTrip(from, to)`
-  - 601 `crewMove(c, vid)`
-- **626** Named folk on the coast (Jonas 06.11.2026): real people who have asked to be in the game, as crew to hire at their home quay
-  - 636 `namedAge(n, H)`
-  - 637 `namedMake(n)`
-  - 642 `namedTaken(nid)`
-  - 643 `namedTick(B)`
-  - 652 `borsTick(H)`
-  - 662 `crewRumour()`
-  - 666 `crewSeaFat(c, fishing, workF, night)`
-  - 667 `crewTick(H)`
-  - 739 `codRoom(H)`
-- **741** the crew fly to and from Svalbard (H1b R7, 05.11.2026; docs/planer/havsteget-h1b-rammen.md V4 B)
-  - 755 `flyIn(c)`
-  - 764 `flyOut(c)`
-  - 772 `flyTick()`
+  - 59 `crewUpgrade(c)`
+- **60** the share system of the coastal fleet (Økonomi 2, Ø2, 27.10.2026; docs/planer/okonomi/02-design.md)
+  - 114 `lotMigrate(c)`
+  - 124 `oppgPct(T, n, len)`
+  - 136 `lottFishery(b = S.boat)`
+  - 139 `lottM(n, len, fishery = 'juksa')`
+  - 150 `tripOf(b = S.boat)`
+  - 151 `tripAdd(b, k, kr0)`
+  - 152 `tripCost(b = S.boat)`
+- **155** the trip's line on the landing note and in the deck log (Ø8b S2, V2 A and V4 A in docs/planer/spillbarhet-fangst.md, Jonas
+  - 165 `tripSum(T)`
+  - 181 `tripWhy(W)`
+- **225** the trip's limits on an ocean vessel (H2b of docs/planer/havsteget-h2-autoline.md, 05.11.2026). The fuel, the bait, the hooks for
+  - 231 `tripHome(b = S.boat)`
+  - 236 `tripLeft(b = S.boat)`
+  - 253 `tripHour()`
+- **263** the ocean vessel's crew as anonymous teams (H2b of docs/planer/havsteget-h2-autoline.md, V3 A; Jonas 05.11.2026: the teams
+  - 276 `lagOf()`
+  - 286 `lagPeople()`
+  - 303 `lagOnDeck(H, under)`
+  - 308 `lagMeal()`
+  - 311 `lagLanded(kr)`
+- **325** the provisions of an ocean vessel (H2b; Jonas 05.11.2026: «Fylles ved avgang»): the ship's chandler fills the stores aboard when she
+  - 334 `provOf(b = S.boat)`
+  - 335 `provFill()`
+  - 341 `provMinute()`
+  - 343 `crewHireWhy()`
+  - 346 `lottParty()`
+  - 356 `lottSplit(D)`
+  - 360 `payMates()`
+  - 365 `weekKr(len)`
+  - 366 `lotWeek(c, H = S.t / 60)`
+  - 371 `crewAboard(H, all)`
+  - 374 `biDaysTxt(c)`
+  - 377 `crewBiOff(H)`
+  - 379 `crewEff(c, H, hs, g = 'juksa')`
+- **386** what lifts or drags a person's effort just now, besides what they can and who they are (Jonas 23.10.2026: «dette skal være dynamisk
+  - 392 `crewDrive(c, H, hs)`
+  - 413 `crewEffort(c, H, hs)`
+- **420** samhold: how the crew aboard pull together (Jonas 23.10.2026: «Samhold ja, men det må gjøres intuitivt»), 0-100 per vessel (S.team,
+  - 425 `crewTeam()`
+  - 430 `teamHour(H, on, hs, food)`
+  - 449 `teamLine()`
+  - 457 `teamEff(team, me = true, g = 'juksa')`
+  - 459 `compat(a, b)`
+  - 472 `crewById(id)`
+  - 475 `holdNet()`
+  - 484 `crewSettle(c)`
+  - 493 `crewQuit(c, why, whyEn)`
+- **496** Ø11.9 the employment agreement (L7; docs/systemer/sjofart-og-lover.md 2.4 and kap. 10): skipsarbeidsloven, LOV-2013-06-21-102
+  - 507 `avtAddMonths(t, n)`
+  - 513 `crewAvt(c)`
+  - 520 `crewPos(c)`
+  - 523 `crewFrist(c, t = S.t)`
+  - 536 `crewNotice(c, gr)`
+  - 545 `crewOppTick(c)`
+  - 553 `crewStay(c)`
+  - 565 `crewGrunn(c)`
+  - 573 `crewLetGo(c)`
+  - 596 `crewMoveTrip(from, to)`
+  - 603 `crewMove(c, vid)`
+- **628** Named folk on the coast (Jonas 06.11.2026): real people who have asked to be in the game, as crew to hire at their home quay
+  - 638 `namedAge(n, H)`
+  - 639 `namedMake(n)`
+  - 644 `namedTaken(nid)`
+  - 645 `namedTick(B)`
+  - 654 `borsTick(H)`
+  - 664 `crewRumour()`
+  - 668 `crewSeaFat(c, fishing, workF, night)`
+  - 669 `crewTick(H)`
+  - 741 `codRoom(H)`
+- **743** the crew fly to and from Svalbard (H1b R7, 05.11.2026; docs/planer/havsteget-h1b-rammen.md V4 B)
+  - 757 `flyIn(c)`
+  - 766 `flyOut(c)`
+  - 774 `flyTick()`
 
 ## `src/js/core/05-vessels.js` (1705 linjer)
 
@@ -1227,7 +1227,7 @@ The ocean fleet as NPCs (H1 of docs/planer/bestand-og-flaate.md, 02.11.2026)
   - 1249 `farvWarn()`
   - 1250 `farvSay(w, how)`
 
-## `src/js/core/06-services.js` (365 linjer)
+## `src/js/core/06-services.js` (370 linjer)
 
 ---------- services behind the phone ----------
 
@@ -1257,10 +1257,10 @@ The ocean fleet as NPCs (H1 of docs/planer/bestand-og-flaate.md, 02.11.2026)
   - 299 `fitHours(k)`
   - 302 `jobOk(j)`
   - 307 `queueJob(j)`
-  - 311 `jobsDone()`
-  - 317 `shelterReturn(W, hsOver)`
-  - 343 `startReturn(auto, W, home, hsOver, opsKeep)`
-- **363** CORE END
+  - 316 `jobsDone()`
+  - 322 `shelterReturn(W, hsOver)`
+  - 348 `startReturn(auto, W, home, hsOver, opsKeep)`
+- **368** CORE END
 
 ## `src/js/core/06b-coastports.js` (212 linjer)
 
@@ -2497,7 +2497,7 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 97 `fuglStr(key, c0, t0, den)`
   - 108 `fuglCount(f)`
 
-## `src/js/core/13-work.js` (509 linjer)
+## `src/js/core/13-work.js` (544 linjer)
 
 work aboard: stations, and how the crew share them
 
@@ -2516,35 +2516,39 @@ work aboard: stations, and how the crew share them
   - 86 `stSkill(c, k, ctx, sk)`
   - 104 `workScore(p, k, ctx, need, sk)`
   - 116 `restScore(p)`
-  - 127 `workWhy(p, k, ctx, sk)`
-  - 138 `stPlaces(st, ctx)`
-  - 149 `workCtx(as)`
-- **165** the crew's own jobs as stations: where they may be worked (in port, or at sea while she goes or lies still: seaWork), how many can
-  - 167 `jobsOpen(as)`
-  - 168 `jobPlaces(j)`
-  - 179 `jobCoop(j, n)`
-  - 183 `jobW(j)`
-  - 189 `jobRate(j, A)`
-  - 196 `jobMinute(j, A)`
-  - 208 `jobWait(j)`
-  - 213 `workAssign(as)`
-- **348** the boat's own hands at the quay (OB4, 11.11.2026, docs/planer/om-bord.md F10, F11, F23; Jonas 09.11.2026: «at arbeidet ombord
-  - 356 `quayRoles(P, ctx)`
-- **369** the deck washed down, the packed lunch and the cold, as roles on those on a break (OB14, 11.11.2026, docs/planer/om-bord.md F12,
-  - 383 `washMin()`
-  - 385 `deckWash()`
-  - 387 `lunchNow()`
-  - 388 `deckRoles(P, ctx)`
-  - 405 `deckDoing(p)`
-- **407** what a person does on a break (Jonas 23.10.2026: «La det også stå hva de gjør når de ikke har en aktiv arbeidsoppgave som feks: lener
-  - 423 `crewVice(c)`
-  - 425 `idleEnv()`
-  - 433 `idleWeights(p, ctx, E, mates)`
-  - 456 `idleAssign(P, ctx)`
-  - 470 `idleText(p)`
-  - 478 `workDoing(p)`
-  - 488 `workTeam(st, g, as)`
-  - 495 `workMinute()`
+- **129** the orders (Mannskapsstyring S2, docs/planer/mannskapsstyring.md; V1, V2, V3 and V5 A, Jonas 09.12.2026). Each in the crew is on
+  - 140 `postOf(p)`
+  - 141 `ordRest(c)`
+  - 145 `postTiers(L, k)`
+  - 149 `workWhy(p, k, ctx, sk)`
+  - 160 `stPlaces(st, ctx)`
+  - 171 `workCtx(as)`
+- **187** the crew's own jobs as stations: where they may be worked (in port, or at sea while she goes or lies still: seaWork), how many can
+  - 189 `jobsOpen(as)`
+  - 190 `jobPlaces(j)`
+  - 201 `jobCoop(j, n)`
+  - 205 `jobW(j)`
+  - 211 `jobRate(j, A)`
+  - 218 `jobMinute(j, A)`
+  - 230 `jobWait(j)`
+  - 235 `workAssign(as)`
+- **382** the boat's own hands at the quay (OB4, 11.11.2026, docs/planer/om-bord.md F10, F11, F23; Jonas 09.11.2026: «at arbeidet ombord
+  - 390 `quayRoles(P, ctx)`
+- **403** the deck washed down, the packed lunch and the cold, as roles on those on a break (OB14, 11.11.2026, docs/planer/om-bord.md F12,
+  - 417 `washMin()`
+  - 419 `deckWash()`
+  - 421 `lunchNow()`
+  - 422 `deckRoles(P, ctx)`
+  - 439 `deckDoing(p)`
+- **441** what a person does on a break (Jonas 23.10.2026: «La det også stå hva de gjør når de ikke har en aktiv arbeidsoppgave som feks: lener
+  - 457 `crewVice(c)`
+  - 459 `idleEnv()`
+  - 467 `idleWeights(p, ctx, E, mates)`
+  - 490 `idleAssign(P, ctx)`
+  - 504 `idleText(p)`
+  - 512 `workDoing(p)`
+  - 522 `workTeam(st, g, as)`
+  - 529 `workMinute()`
 
 ## `src/js/core/14-crewlife.js` (744 linjer)
 

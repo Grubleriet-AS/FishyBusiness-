@@ -1,6 +1,6 @@
 # Mannskapsstyring: gi folk ordre, la dem hvile, svar dem (plan 09.12.2026)
 
-Status: **S0 og S1 ferdige 09.12.2026 (steg 212 og 213); neste er S2 (steg 214, `start/214.md`).** Valgene tatt 09.12.2026 (V1 A, V2 A, V3 A, V4 A, V5 A).
+Status: **S0, S1 og S2 ferdige 09.12.2026 (steg 212, 213 og 214); neste er S3 (steg 215, `start/215.md`).** Valgene tatt 09.12.2026 (V1 A, V2 A, V3 A, V4 A, V5 A).
 
 ## Hva Jonas ba om
 
@@ -151,10 +151,30 @@ Rekkefølgen etter V2: roret under fart, tauene rundt kaia, redskap halvveis ute
 Filer: `core/13-work.js`, litt i `core/04-crew.js` (`crewUpgrade` for de nye feltene, `crewMove` og `crewLetGo` tar ordren bort). Lærlingen har ingen egne regler.
 
 Ferdig når:
-- [ ] Testen for **auto uten ordre er byte for byte lik**: `workAssign` med og uten de nye feltene (alle `null`) gir samme fordeling i minst 12 situasjoner (juksa, line, garn, teiner, setting, trekk, havn, kai, fart, alene, med to og med fire). Den er sett rød ved å la en ordre stå på.
-- [ ] Fast jobb, hvil, «Sløye selv» og jobb på pause har hver sin enhetstest, sett rød først.
-- [ ] Det samme svaret med spillet lukket: `catchUp` over et døgn med ordre gir samme fangst og slitenhet som å spille døgnet minutt for minutt (enhetstest).
-- [ ] `node tests/unit/run.mjs`, `worktest`, `selfcrew`, `krokbytte`, `fortoy`, `lossing`, `driftsplan2test` og `trip2` er grønne.
+- [x] Testen for **auto uten ordre er byte for byte lik**: `workAssign` med og uten de nye feltene (alle `null`) gir samme fordeling i minst 12 situasjoner (juksa, line, garn, teiner, setting, trekk, havn, kai, fart, alene, med to og med fire). Den er sett rød ved å la en ordre stå på.
+- [x] Fast jobb, hvil, «Sløye selv» og jobb på pause har hver sin enhetstest, sett rød først.
+- [x] Det samme svaret med spillet lukket: `catchUp` over et døgn med ordre gir samme fangst og slitenhet som å spille døgnet minutt for minutt (enhetstest).
+- [x] #900-målingen gjentatt med ordren (fra `start/214.md`).
+- [x] `node tests/unit/run.mjs`, `worktest`, `selfcrew`, `krokbytte`, `fortoy`, `lossing`, `driftsplan2test` og `trip2` er grønne.
+
+#### S2 gjort (09.12.2026)
+
+- **Ordrene** (`core/13-work.js`, øverst ved `WORK_WHY`): `c.post` (fast jobb, en av `POST_ST`: fiske, haling, bløgging, sløying, ising, krabbesortering, kokk, egning, rensing, bøting, vedlikehold), `c.ord = {k:'hvil', til}`, `S.myPost` («Sløye selv») og `j.hold` (en mannskapsjobb på pause). Mangler feltet, er personen på Auto; `crewUpgrade` tar bort en ordre den ikke kjenner, og `crewMove` og `crewLetGo` tar ordrene bort.
+- **Rekkefølgen i `workAssign`:** roret under fart, tauene rundt kaia, kokken ved komfyren og trekket går foran (V2). Til dem velges først de som er satt til nettopp det, så de på Auto, så de med en annen fast jobb, og sist de som hviler på ordre. Deretter ordrene: hvil på ordre tar personen ut av arbeidet; en fast jobb er første valg der den har arbeid, den flinkeste først der plassene er få. Uten arbeid der hjelper personen til der Auto setter ham og er tilbake samme minutt det er arbeid (V3). En som er over 0,85 sliten, går på Auto. Med «Sløye selv» tar du roret bare når ingen andre om bord kan.
+- **Hvil på ordre** står utenfor arbeidet, også når båten stopper for å sløye og ved lasta på kaia (da bare om ingen andre kan), og den tar verken roret eller maten når andre kan. Ordren tas bort av `workMinute` når tida er ute eller personen er under 20 sliten. Hvilen gir ikke mer enn en pause på dekk ennå: det er S3.
+- **Jobb på pause** (`jobHeld` og `jobsLive` i `core/06-services.js`): ingen tar den, nedtellingen står, og den holder ikke båten ved kaia, verken ved planlagt avgang, i driftsplanen (`plan2JobsHold`) eller når du kaster loss (`jobsHold`). Det var anbefalingen i planen: du satte pausen selv, så jobben venter på deg, ikke båten på jobben. Bare mannskapets egne jobber på redskapet kan settes på pause; lasta og verftet kan ikke. Valget snus ved å la `jobsLive` gi alle jobbene.
+- **Grunnene** i `WORK_WHY`: «fast jobb», «hviler på ordre», «fast jobb, men roret går foran», «… tauene går foran», «… redskapet hales nå», «… maten går foran», «ingenting på den faste jobben nå, hjelper til». De sies på nytt hvert minutt og bæres ikke videre (`keepWhy`).
+- **Testene** (`tests/unit/mannskapsordre.test.mjs`, 41 sjekker): Auto uten ordre er lik i 13 situasjoner, og fingeravtrykket av fordelingen (`MS2_FP=1`) er det samme med koden før S2 og etter (1569331464); én ordre som står på, gir en annen fordeling. Hver ordre har sine sjekker, sett røde mot koden før (20 FEIL). Et døgn med ordre spilt som spillet åpent og som tida borte spilles (flåteløkka binder båten, `LANDQ.away` og `FS_AWAY` på) gir samme fordeling hvert minutt, samme slitenhet hver time og samme sløyde og isede kilo; sett rød ved å la ordren falle bort med `LANDQ.away`. Selve fangsten trenger kystdataene og er ikke med i enhetstesten; den følger fordelingen, som er lik.
+- **#900 målt med ordren** (`python3 tests/mannskapsplay.py ordre`, samme felt og oppsett som S0-tabellen, tolv timer juksa med fire maskiner, den første hånda satt til maskinene):
+
+| Havsjark | Auto | Én satt på maskinene | Stoppet (Auto → ordre) |
+|---|---:|---:|---:|
+| Du + 2 | 3 683 kg | 3 626 kg (−1,5 %) | 20 → 20 min |
+| Du + 3 | 4 132 kg | 4 078 kg (−1,3 %) | 21 → 21 min |
+| 2 alene (som #900) | 2 683 kg | 2 734 kg (+1,9 %) | 137 → 155 min |
+| 3 alene | 3 692 kg | 3 616 kg (−2,1 %) | 22 → 22 min |
+
+  Ordren gjør det spilleren ber om, og den gir ingen bonus: mellom −2,1 og +1,9 %. Med to alene står den på ordren ved maskinene hele tida unntatt når maten lages (han er den eneste som kan, siden den andre står ved bordet) og når båten stopper for å sløye; båten stopper oftere fordi karet fylles. Auto med deg og to (3 683 kg) er 1 kg fra S0-tabellen (3 684).
 
 ### S3 Hvile til sjøs: køya virker
 
