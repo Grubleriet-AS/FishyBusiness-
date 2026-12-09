@@ -107,7 +107,7 @@ hooks.onRadio = (no, en) => { if (!LANDQ.away) toast('📻 Kystradio: ' + (S.lan
 // question, the quarrel (Mannskapsstyring S1)
 // (that very question: its kind, m.q, and the one asked when the message came, m.t; an errand answered, then an apprentice's question
 // from the same person, gives «Svar» on the new message only)
-function msgAskOpen(m){ const k = m && m.ask; if (!k) return false; if (k === 'cevt') return !!S.cevt && S.cevt.t0 === m.t; const c = crewById(k);
+function msgAskOpen(m){ const k = m && m.ask; if (!k || (m.v && m.v !== S.cur)) return false; if (k === 'cevt') return !!S.cevt && S.cevt.t0 === m.t; const c = crewById(k);
   return !!c && (m.q === 'laer' ? !!c.laer && !!c.laer.ask && c.laer.ask.t0 === m.t : !!c.err && !c.err.ok && c.err.t0 === m.t); }
 // the toast of such a question gets «Svar», which opens Om bord › Mannskap og drift with the question on top. The toast takes touches
 // only while it holds the button and shows (#toast.act.on in styles.css); the next toast writes its text over the button, and the

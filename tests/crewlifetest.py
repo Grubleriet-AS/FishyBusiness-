@@ -143,6 +143,21 @@ async def main():
         s8 = await pg.evaluate("""(() => { DOCK.close(); const c = S.crew[0]; c.laer.qT = -1e9; window.CREW_SEED = 3; laerAsk(c, 'garn'); refreshAll(); renderActs(); const d1 = """ + dot + """;
           c.laer.ask.t0 -= LAER.life + 60; laerHour(S.t / 60); refreshAll(); renderActs(); return {d1, ask:!!c.laer.ask, d2:""" + dot + """}; })()""")
         check(s8['d1'] and not s8['ask'] and not s8['d2'], 'S1: a question that runs out takes the dot with it', s8)
+        # (the kontroll 09.12.2026, A) a question waits and the operations plan is stopped (its own dot): «Svar» lands on the question on
+        # top, not on the plan under the crew
+        s9 = await pg.evaluate("""(() => { const c = S.crew[0]; c.laer.qT = -1e9; window.CREW_SEED = 3; laerAsk(c, 'garn'); const o0 = S.ops;
+          S.ops = Object.assign(plan2New({v:DRV3}), {on:false, stop:'test'}); refreshAll(); renderActs(); DOCK.open('arbeid'); const dr = document.getElementById('drawerBody'), q = dr.querySelector('.wk-ask');
+          const r = q && q.getBoundingClientRect(), R = dr.getBoundingClientRect(), out = {plan:!!dr.querySelector('.dr-page'), seen:!!r && r.top >= R.top - 1 && r.top < R.bottom, st:dr.scrollTop};
+          S.ops = o0; delete c.laer.ask; DOCK.close(); refreshAll(); return out; })()""")
+        check(s9['plan'] and s9['seen'] and s9['st'] == 0, 'S1: with the plan stopped as well, «Svar» brings up the question on top, not the plan', s9)
+        # (the kontroll 09.12.2026, B) a question on another boat of the fleet, asked while the fleet loop is on her: no «Svar», and the
+        # message points to the Mannskap app (which has the boat chooser), not to Om bord, which is the boat you follow
+        s10 = await pg.evaluate("""(() => { toastClear(); const v = {id:'vS1'}; storeVessel(v); S.fleet.push(v); let n0 = S.msgs.length;
+          onVessel(v, () => { const c = Object.assign(genCrew(), {homePort:'husoy', home:'Husøy', hiredT:S.t - 30 * 1440}); crewLife(c); S.crew = [c]; c.laer = {t0:S.t - 1440, n:0, q:[]}; c.lv = 'lærling'; window.CREW_SEED = 3; laerAsk(c, 'garn'); });
+          const m = S.msgs.slice(-1)[0], t = document.getElementById('toast'); S.fleet = S.fleet.filter(x => x !== v); refreshAll(); renderActs();
+          return {n:S.msgs.length - n0, ask:!!m.ask, open:msgAskOpen(m), btn:!!t.querySelector('.tst-btn'), txt:m.no.slice(-40), dot:""" + dot + """}; })()""")
+        check(s10['n'] == 1 and not s10['ask'] and not s10['open'] and not s10['btn'] and 'under Mannskap' in s10['txt'] and not s10['dot'],
+              'S1: a question on another boat of the fleet: no «Svar», the message points to the Mannskap app', s10)
         check(not errs, 'no page errors', errs[:3])
         await br.close()
     print('FEIL: ' + ', '.join(bad) if bad else 'alt OK')

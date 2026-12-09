@@ -1227,39 +1227,40 @@ The ocean fleet as NPCs (H1 of docs/planer/bestand-og-flaate.md, 02.11.2026)
   - 1249 `farvWarn()`
   - 1250 `farvSay(w, how)`
 
-## `src/js/core/06-services.js` (360 linjer)
+## `src/js/core/06-services.js` (365 linjer)
 
 ---------- services behind the phone ----------
 
 - **1** services behind the phone
   - 9 `coverage(p)`
-  - 16 `msg(from, no, en, x)`
-  - 19 `radio(no, en)`
-  - 20 `radioForecast(H)`
-  - 33 `hourly()`
-  - 63 `skipPort(i)`
-  - 67 `weekOf(H)`
-  - 68 `npcWeekKg(i, w)`
-  - 73 `myKg(H0, H1)`
-  - 74 `toplist(w)`
-- **81** the fishing grounds in the pub and the paper (Ø14 F3 of docs/planer/fangstfelt.md, 11.11.2026)
-  - 88 `rumourAt(pt, H)`
-  - 102 `rumourNeed(pt)`
-  - 110 `feltSeasonIn(near, mo, H)`
-  - 117 `newsThin(hp, day, mo)`
-  - 126 `newsForDay(day)`
-- **204** standing operations plan: a hired skipper runs a saved route on set days, lands the catch and restocks
-  - 206 `autoRestock()`
-  - 214 `depart()`
-  - 252 `yardStale(j, b)`
-  - 260 `finishJob(j)`
-  - 294 `fitHours(k)`
-  - 297 `jobOk(j)`
-  - 302 `queueJob(j)`
-  - 306 `jobsDone()`
-  - 312 `shelterReturn(W, hsOver)`
-  - 338 `startReturn(auto, W, home, hsOver, opsKeep)`
-- **358** CORE END
+  - 19 `crewAsk(ask, q, old)`
+  - 21 `msg(from, no, en, x)`
+  - 24 `radio(no, en)`
+  - 25 `radioForecast(H)`
+  - 38 `hourly()`
+  - 68 `skipPort(i)`
+  - 72 `weekOf(H)`
+  - 73 `npcWeekKg(i, w)`
+  - 78 `myKg(H0, H1)`
+  - 79 `toplist(w)`
+- **86** the fishing grounds in the pub and the paper (Ø14 F3 of docs/planer/fangstfelt.md, 11.11.2026)
+  - 93 `rumourAt(pt, H)`
+  - 107 `rumourNeed(pt)`
+  - 115 `feltSeasonIn(near, mo, H)`
+  - 122 `newsThin(hp, day, mo)`
+  - 131 `newsForDay(day)`
+- **209** standing operations plan: a hired skipper runs a saved route on set days, lands the catch and restocks
+  - 211 `autoRestock()`
+  - 219 `depart()`
+  - 257 `yardStale(j, b)`
+  - 265 `finishJob(j)`
+  - 299 `fitHours(k)`
+  - 302 `jobOk(j)`
+  - 307 `queueJob(j)`
+  - 311 `jobsDone()`
+  - 317 `shelterReturn(W, hsOver)`
+  - 343 `startReturn(auto, W, home, hsOver, opsKeep)`
+- **363** CORE END
 
 ## `src/js/core/06b-coastports.js` (212 linjer)
 
@@ -4034,15 +4035,15 @@ passive gear on screen: the action bar, the fish panel, the chart and the route
   - 236 `wpActCycle(w)`
   - 241 `gearDoAct(act, el)`
 
-## `src/js/ui/10c-dock.js` (623 linjer)
+## `src/js/ui/10c-dock.js` (624 linjer)
 
 ---------- the dock: round buttons along the bottom that follow what the boat is doing, and the drawer at the side ----------
 
 - **1** the dock: round buttons along the bottom that follow what the boat is doing, and the drawer at the side
 - **421** the drawer
-- **529** the calm (UI 2, U2-4, 07.11.2026; docs/planer/ui-2-staaende.md 4.5, Jonas' V8 A 06.11.2026)
-  - 596 `renderActs()`
-  - 609 `showroomTick()`
+- **530** the calm (UI 2, U2-4, 07.11.2026; docs/planer/ui-2-staaende.md 4.5, Jonas' V8 A 06.11.2026)
+  - 597 `renderActs()`
+  - 610 `showroomTick()`
 
 ## `src/js/ui/10d-helm.js` (51 linjer)
 

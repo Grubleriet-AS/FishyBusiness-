@@ -544,7 +544,7 @@ function errandHour(H){
   for (const c of crewAboard(H)){ if (!errandMay(c) || crewRand() >= ERRAND.p) continue;
     const P = errandPick(c); if (!P) continue;
     crewLife(c).errT = S.t; c.err = Object.assign({t0:S.t, ok:false}, P);
-    const tx = errandAskText(c, c.err); msg(c.name, crewDialect(c, tx[0]) + ' Trykk Svar, eller se Om bord › Mannskap og drift.', tx[1] + ' Tap Answer, or see Aboard › Crew and plan.', {ask:c.id, q:'err'});
+    const tx = errandAskText(c, c.err), k = crewAsk(c.id, 'err', ['Svar på kortet under Mannskap.', 'Answer on the card under Crew.']); msg(c.name, crewDialect(c, tx[0]) + k.no, tx[1] + k.en, k.x);
     errEv('ask', c.err); return; }
 }
 // the answer on the card: yes, or not now (which does nothing but keep the week before they ask again)
@@ -671,7 +671,7 @@ function laerSaw(c, H, prev){
 function laerAsk(c, k){
   const E = c.laer, o = [0, 1, 2]; for (let i = 2; i > 0; i--){ const j = Math.floor(crewRand() * (i + 1)) % (i + 1); const x = o[i]; o[i] = o[j]; o[j] = x; }
   E.ask = {k, t0:S.t, o, sk:laerSkill(k)}; E.qT = S.t; const Q = LAER_Q[k];
-  msg(c.name, crewDialect(c, Q.q[0]) + ' Trykk Svar, eller se Om bord › Mannskap og drift.', Q.q[1] + ' Tap Answer, or see Aboard › Crew and plan.', {ask:c.id, q:'laer'});
+  const kq = crewAsk(c.id, 'laer', ['Svar på kortet under Mannskap.', 'Answer on the card under Crew.']); msg(c.name, crewDialect(c, Q.q[0]) + kq.no, Q.q[1] + kq.en, kq.x);
   laerEv('ask', k);
 }
 // the answer on his card (i: the place on the card): true when right, false when not, null when there was no question

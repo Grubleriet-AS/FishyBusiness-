@@ -120,7 +120,7 @@ Filer: `ui/05b-work.js`, `core/14-crewlife.js` (bare meldingsteksten og et flagg
 Ferdig når:
 - [x] Et ærend og et lærlingspørsmål kan besvares fra Om bord › Mannskap og fra «Svar» i toasten, gjennom ekte trykk i `crewlifetest`.
 - [x] Prikken kommer når spørsmålet åpnes, og går bort når det er besvart eller går ut.
-- [x] Skjermbilder i 800×1280 og 1280×800, knappene minst 48 px. Gemini har gitt poeng etter malen i `/gemini`. (Skjermbildene og 48 px holder; Gemini svarte 402, forhåndsbetalingen brukt opp, 09.12.2026: ikke vurdert.)
+- [x] Skjermbilder i 800×1280 og 1280×800, knappene minst 48 px. Gemini har gitt poeng etter malen i `/gemini`. (Vurdert 09.12.2026, etter at kontoen var fylt på; funnene under «S1 gjort».)
 - [x] `aerendshot` og `laerlingshot` er grønne.
 
 #### S1 gjort (09.12.2026)
@@ -129,7 +129,9 @@ Ferdig når:
 - «Svar» på toasten og på meldingen i innboksen, bare så lenge nettopp det spørsmålet står åpent (`msgAskOpen`); begge åpner siden. `toast()` er ikke endret (`ui/02-format-state.js` er `hoy`).
 - Prikken på «Om bord» følger `crewAskOpen()`. Det fantes ingen egen Mannskap-knapp i knappelinja (siden UI 2), så prikken står på «Om bord».
 - Meldingsteksten: «Trykk Svar, eller se Om bord › Mannskap og drift.» Håndboka har tipset `mspm`.
-- Gemini kunne ikke vurdere skjermbildene (kontoen er tom). Bildene er sett i begge formater i økta.
+- Kontrollen fant to feil, rettet samme dag: (A) med driftsplanen stoppet eller holdt i tillegg skrollet «Svar» og prikken ned til planen, forbi spørsmålet (`DOCK.open` i `ui/10c-dock.js` spør nå `crewAskOpen()`); (B) et spørsmål på en annen båt i flåten fikk «Svar», som åpnet Om bord for båten du følger. Nå får bare båten du følger «Svar» og pekeren til Om bord; en annen båt beholder den gamle teksten om Mannskap-appen, som har båtvelgeren (`crewAsk` i `core/06-services.js`), og meldingen bærer båten (`m.v`). Begge har en sjekk i `crewlifetest`, sett røde før rettingen.
+- Ikke rettet: en kort toast oppå en «Svar»-toast gir den tilbake uten knappen (`back()` i `ui/02-format-state.js`, `hoy`). Spørsmålet står fortsatt på Om bord og i innboksen med «Svar», så ingenting tapes.
+- Gemini (ett kall, 09.12.2026): stående 3/3/3/4/2/2 og liggende 3/3/3/3/2/2 (tekst, kontrast, trykkflater, tommel, overlapp, sollys). «Svar» leses som en egen knapp, prikken ses, og toasten dekker ingenting. Det den kalte overlapp, er avfeid etter oppslag: navnet i toasten kom fra skjermbildeskriptet, skuffen slutter over knapperaden i stående format og skroller selv, og lærlingens tredje svar under kanten i liggende format nås ved å skrolle. Kontrasten i statuslinja og lesbarheten i sollys gjelder hele det mørke oppsettet, ikke S1.
 
 ### S2 Kjernen: ordrene i fordelingen
 
@@ -243,7 +245,7 @@ Et trykk på en person på dekket åpner kortet hans, med jobben og «Hvil». By
 - **Om auto-frivakta koster fangst:** én mindre på dekk kan gi færre kg i timen i en kort tur, men mer over et døgn. S3 måler det, og grensene settes etter målingen.
 - **Spørsmålene på to sider:** det er antatt at de fleste spiller med Om bord › Mannskap oppe og aldri åpner appen. Prikken og «Svar» virker uansett.
 - **Mobil:** S4 legger knapper på en side som tegnes på nytt hvert tikk. Listen må holdes åpen mellom tikkene (slik `more` gjør i dag) og ikke koste bildetakt. Det må ses på nettbrettet av Jonas.
-- **Risiko:** S0, S2, S3 og S5 rører `src/js/core/` og er `middels`. En automatisk rutine leverer dem som PR med `venter-pa-jonas`. S1 og S4 er UI.
+- **Risiko:** S0, S2, S3 og S5 rører `src/js/core/` og er `middels`. En automatisk rutine leverer dem som PR med `venter-pa-jonas`. S1 rørte også `core/` (meldingene og `crewAsk`) og ble `middels`; S4 er UI.
 
 ## Det planen ikke gjør
 

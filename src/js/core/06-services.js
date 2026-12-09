@@ -13,6 +13,11 @@ function coverage(p){
     let b = 0; for (const s of COV_AP){ const d = dist(p, s.p) / s.k; b = Math.max(b, d < 8 ? 4 : d < 16 ? 3 : d < 24 ? 2 : d < 32 ? 1 : 0); } return b; }
   const d = coastDistFar(p); return d < 3 ? 4 : d < 8 ? 3 : d < 14 ? 2 : d < 20 ? 1 : 0; }
 // (x: more on the message; ask:id marks a question from the crew that waits for an answer, which the toast and the inbox give «Svar» for, ui/10-rod-acts.js)
+// a question from the crew in a message (Mannskapsstyring S1): on the boat you follow it gets «Svar» and points to Om bord › Mannskap og
+// drift; on another boat of the fleet, asked while the fleet loop binds S to her (onVessel, core/03-simulation.js), it keeps the old
+// pointer to the Mannskap app, which has the boat chooser (the kontroll 09.12.2026). m.v ties the message to its boat.
+function crewAsk(ask, q, old){ if (!VTAG || S.cur === VFOL) return {no:' Trykk Svar, eller se Om bord › Mannskap og drift.', en:' Tap Answer, or see Aboard › Crew and plan.', x:{ask, q, v:S.cur}};
+  return {no:' ' + old[0], en:' ' + old[1], x:null}; }
 function msg(from, no, en, x){ S.msgs.push(Object.assign({t:S.t, from, no, en, read:false}, x)); if (S.msgs.length > 80) S.msgs.shift(); if (hooks.onMsg) hooks.onMsg(); }
 // the coast radio on VHF is heard as it is sent: on the screen for 15 seconds and never kept among the messages (Jonas 21.10.2026: «De
 // fyller innboksen totalt»); the deck log keeps the day's weather from it (S.radio, the last forty)
