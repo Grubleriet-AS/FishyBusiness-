@@ -62,8 +62,10 @@ self.addEventListener('fetch', e => {
     }));
     return;
   }
+  // the copy kept here is best effort (klynge:81601e68, 09.12.2026): a connection that breaks after the headers makes Cache.put fail
+  // with a NetworkError; the page has its own answer (or error), and the next fetch keeps it again, so the failure is not an error
   e.respondWith(fetch(req).then(r => {
-    if (r.ok){ const cl = r.clone(); caches.open(PAGE).then(c => c.put(req, cl)).then(() => { if (/\/(map|data)\/manifest\.json$/.test(u.pathname)) prune(); }); }
+    if (r.ok){ const cl = r.clone(); caches.open(PAGE).then(c => c.put(req, cl)).then(() => { if (/\/(map|data)\/manifest\.json$/.test(u.pathname)) prune(); }, () => {}); }
     return r;
   }).catch(async () => (await caches.match(req)) || (req.mode === 'navigate' ? caches.match('index.html') : Response.error())));
 });
