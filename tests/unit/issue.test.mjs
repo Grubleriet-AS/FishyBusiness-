@@ -1,7 +1,7 @@
 // AT6 (09.12.2026): a case in admin becomes a GitHub issue (supabase/functions/_shared/issue.mjs, the same file admin-github runs).
 // Only an admin with two factors, only an open case without an issue, never the players' words (the repo is public), and the issue is
 // linked to the case; without the key nothing is sent.
-import { copies, check, text, handle } from '../../supabase/functions/_shared/issue.mjs';
+import { copies, check, text, handle, marker } from '../../supabase/functions/_shared/issue.mjs';
 export default async function (t){
   const body = 'Jeg vil gjerne kunne sette ut garn fra kaia uten å kjøre ut med båten hver gang';
   t.eq([copies('Sette garn fra kaia, uten båt', body), copies('Garn fra land', body), copies('kunne sette ut garn fra kaia uten', body)], [false, false, true],
@@ -9,6 +9,7 @@ export default async function (t){
   t.eq([copies('Flere båter i 2027', 'flere båter takk'), copies('Flere båter takk', 'flere båter takk'), copies('ok', 'ok')], [false, true, false],
     'en kort melding (tre til fem ord) gjentas bare hel; tall teller ikke');
   t.ok(copies('Krasjer 3 ganger ved lagring i havna', 'krasjer 5 ganger ved lagring i havna'), 'et tall imellom gjør ikke spillerens tekst til egen');
+  t.ok(copies('en to tre fire fem seks', 'en to tre ² fire fem seks'), 'også et tall som ² teller ikke (som isdigit i notatskjema.py)');
   const C = {id: 7, kind: 'ønske', status: 'open', gh_num: null, fids: [3, 4, 5], players: 2, rows: [{id: 3, body}, {id: 4, body: 'Flere fiskeslag'}]};
   t.eq(check(C, 'Garn fra land', 'Spillerne vil sette garn fra land, ikke bare fra båt.'), [], 'en åpen sak med egne ord holder');
   t.eq(check(C, 'Garn', 'Kort.'), ['tittelen må være 5–120 tegn', 'sammendraget må være 10–3000 tegn'], 'for kort tittel og sammendrag');
@@ -16,6 +17,9 @@ export default async function (t){
   t.eq(check({...C, status: 'closed'}, 'Garn fra land', 'Spillerne vil sette garn fra land.'), ['saken er lukket'], 'en lukket sak får ingen issue');
   t.eq(check(C, 'Garn fra land', 'De skriver: «kunne sette ut garn fra kaia uten å kjøre»'), ['gjentar spillerens ord fra #3: skriv det med egne ord (repoet er offentlig)'], 'spillerens ord i sammendraget avvises');
   t.eq(check(undefined, 'x', 'y'), ['ingen åpen sak med det nummeret'], 'ingen sak');
+  const long = 'x'.repeat(590) + ' Mitt navn er Kari og jeg bor ved kaia på Finnsnes';
+  t.eq(check({...C, rows: [{id: 9, body: long.slice(0, 600)}]}, 'Garn fra land', 'Spilleren skriver at mitt navn er Kari og jeg bor ved kaia.', [{id: 9, body: long}]),
+    ['gjentar spillerens ord fra #9: skriv det med egne ord (repoet er offentlig)'], 'hele teksten sjekkes, ikke bare de 600 tegnene admin_cases gir');
   const tx = text(C, '  Spillerne vil sette garn fra land.  ');
   t.ok(tx.startsWith('Spillerne vil sette garn fra land.\n\n---\nFra admin: sak #7 (ønske), 3 rapporter fra 2 spillere.') && !tx.includes('kaia'), 'issuen: sammendraget og én fast linje, uten spillernes tekst');
 
@@ -25,9 +29,12 @@ export default async function (t){
     const rpc = async (fn, args) => { calls.push(fn);
       if (fn === 'is_admin') return {data: o.admin ?? true, error: null};
       if (fn === 'admin_cases') return {data: [C], error: null};
+      if (fn === 'admin_case_texts') return {data: C.rows, error: null};
       if (fn === 'admin_case_gh') return o.linkFails ? {data: null, error: {message: 'boom'}} : {data: null, error: null};
       return {data: null, error: {message: 'unknown ' + fn}}; };
-    const fetch = async (url, init) => { sent.push({url, ...init, body: JSON.parse(init.body)});
+    const fetch = async (url, init) => {
+      if (init.method === 'GET') return {ok: true, status: 200, json: async () => o.made ? [{number: 12, body: 'x'}, {number: 470, html_url: 'https://github.com/Grubleriet-AS/FishyBusiness-/issues/470', body: 'tekst\n---\n' + marker(7) + 'ønske)'}] : []};
+      sent.push({url, ...init, body: JSON.parse(init.body)});
       return {ok: !o.gh, status: o.gh || 201, json: async () => ({number: 481, html_url: 'https://github.com/Grubleriet-AS/FishyBusiness-/issues/481'})}; };
     const r = await handle({auth: 'Bearer x', ...req}, {token: 'token' in o ? o.token : 'ghp', rpc, fetch});
     return {...r, calls, sent};
@@ -35,9 +42,16 @@ export default async function (t){
   const ok = {method: 'POST', body: {cid: 7, title: 'Garn fra land', body: 'Spillerne vil sette garn fra land, ikke bare fra båt.'}};
   const a = await run(ok);
   t.eq([a.status, a.body, a.calls, a.sent.length, a.sent[0].url, a.sent[0].body.title], [200, {num: 481, url: 'https://github.com/Grubleriet-AS/FishyBusiness-/issues/481'},
-    ['is_admin', 'admin_cases', 'admin_case_gh'], 1, 'https://api.github.com/repos/Grubleriet-AS/FishyBusiness-/issues', 'Garn fra land'], 'admin, åpen sak: issuen lages og kobles');
+    ['is_admin', 'admin_cases', 'admin_case_texts', 'admin_case_gh'], 1, 'https://api.github.com/repos/Grubleriet-AS/FishyBusiness-/issues', 'Garn fra land'], 'admin, åpen sak: issuen lages og kobles');
   const n = await run(ok, {token: ''});
-  t.eq([n.status, n.sent.length, n.calls], [503, 0, []], 'uten nøkkel: 503, ingenting sendt eller spurt');
+  t.eq([n.status, n.sent.length, n.calls], [503, 0, ['is_admin']], 'uten nøkkel: 503 (etter adminsjekken), ingenting sendt');
+  const na0 = await run({...ok, auth: ''}, {token: ''});
+  t.eq([na0.status, na0.calls], [401, []], 'uten nøkkel og uten innlogging: 401, ikke 503 (som feillista ville logget)');
+  t.eq((await run(ok, {token: '', admin: false})).status, 403, 'uten nøkkel, innlogget men ikke admin: 403, ikke 503');
+  const tp = await Promise.all([{...ok.body, cid: '7'}, {...ok.body, body: {}}, {...ok.body, title: ['Garn fra land']}, {...ok.body, cid: true}].map(b => run({method: 'POST', body: b})));
+  t.eq(tp.map(x => [x.status, x.sent.length]), [[400, 0], [400, 0], [400, 0], [400, 0]], 'saken som tall, tittelen og sammendraget som tekst');
+  const again = await run(ok, {made: true});
+  t.eq([again.status, again.body.num, again.sent.length, again.calls.includes('admin_case_gh')], [200, 470, 0, true], 'en issue saken alt fikk (et nytt forsøk, en annen fane), kobles i stedet for å lage en til');
   t.eq((await run({method: 'GET'}, {token: ''})).body, {ready: false}, 'GET sier om nøkkelen er satt');
   const na = await run(ok, {admin: false});
   t.eq([na.status, na.sent.length], [403, 0], 'ikke admin (eller uten tofaktor): ingenting sendt');
