@@ -1,0 +1,227 @@
+# Mannskapsstyring: gi folk ordre, la dem hvile, svar dem (plan 09.12.2026)
+
+Status: **plan, venter på klarsignal.** Ingenting er bygd.
+
+## Hva Jonas ba om
+
+Jonas 09.12.2026, etter gjennomgangen av tilbakemeldingene: «Lag en plan for mannskapsstyringen. Dette må bli skikkelig bra så det er viktig at vi lager en god plan. Det er også viktig at mannskapet kan fungere på automatikk sånn som i dag for de som ønsker det.»
+
+Bakgrunnen er at mannskapsstyring var det største ønsket i tilbakemeldingene: rundt 23 ulike spillere fra 18.11. til 09.12.2026, og det står ikke noe om det i køen. Det viktige ved Jonas' krav: automatikken skal være det som gjelder når spilleren ikke gjør noe. Styringen kommer i tillegg, den erstatter ikke automatikken.
+
+## Hva spillerne skrev (ordrett, ingen navn)
+
+| Behov | Meldinger | Sitat |
+|---|---|---|
+| Sette hver mann til en jobb | #301, #354, #565, #591, #611, #656, #744, #767, #900, #903, #183, #722 | «med 2 ansatte står 2 stk og sløyer og ingen og fisker. burde være en måte og sette hvær enkelt til spesifik jobb» (#900). «muligheten til å prioritere om den ansatte skal egne line eller sløye fisk» (#565). «velge att han skal jukse og att du kan sløye fisken … "sløye selv"» (#611) |
+| Hvile og sove på sjøen | #410, #523, #801, #849, #873 | «Mine to lærlinger er på helt rød energi og er bare inne å varmer seg og turen tar 40 minutter i ekte minutter. Helt håpløst.» (#849, plastsjark). «bestemme om mannskapet skal kvile/sove for å få energi … uten at du må ligge i kai» (#523) |
+| Svare på spørsmålene | #233, #426, #755, #769, #926 | «For å svare lærlingens spørsmål burde det være lettere å finne spørsmålet. Finner ingenting.» (#755). «Ønsker en knapp jeg kan svare mannskap på spørsmål.» (#926) |
+| Sette arbeid på pause | #883 | «sette egning på pause for å gjøre andre ting» |
+| Oppgaver i driftsplanen | #703 | «velge oppgava t mannskape på driftsplan. F eks ut å dreg garn, rigge om å jukse ætterpå» |
+| Tips når humøret er lavt | #801 | «Tips om hva som skal til for å øke humør osv når statusbaren er lav» |
+| Feil i dagens visning | #498 | «mannskapet har fri fordi de bare er fiskere som biyrke selv om alle står att har det som hovedyrke» (kyst21) |
+| Karet fylles fortere enn det sløyes | #808, #811 | Dette er balanse og ikke styring, men en ordre (to på bordet) løser noe av det |
+
+## Hva som finnes i dag
+
+- **Fordelingen** (`core/13-work.js`, `workAssign`), hvert spillminutt. Den går i fast rekkefølge:
+  1. Roret under fart.
+  2. Kokken som har begynt på maten.
+  3. Tauene rundt kaia (`fort`).
+  4. Redskap halvveis ute (`haling`).
+  5. De som står ved noe, blir der så lenge det har arbeid. De ser seg om hvert 20. minutt (`pBreak`).
+  6. Bløggeren.
+  7. Resten fordeles etter lyst (`workScore`): arbeidet som venter, ferdigheten, vanen (`c.hab`), trekkene, slitenheten og dagens innfall, veid mot pause (`restScore`).
+  8. Til slutt noen sikringer: fisk ingen tar, last på kaia, alene i havn, maten, og alle på dekk når båten står for å sløye.
+  - Stasjonene står i `STATIONS`, plassene i `stPlaces`. Mannskapets jobber (egning, rensing, bøting, stell, last) ligger i `S.jobs` og fordeles som stasjoner (`jobsOpen`, `jobPlaces`).
+- **Kjedene ble tatt bort 23.10.2026** (`c.job`, `S.myJob`, `JOB_PRESETS`, «Endre»). Jonas: «mannskapet skal i større grad være mer selvstendige dynamiske mennesker som tar egne valg» (`docs/mannskap-plan.md` del 3). Kjedene var den gamle manuelle måten, og de ble erstattet med automatikken. **Denne planen tar ikke kjedene tilbake.** Automatikken blir som den er. En ordre er noe skipperen sier til én person, ikke en kjede alle må sette opp før de kan fiske. De gamle kjedene lever videre som vaner (`habSeed`).
+- **Det spilleren kan gjøre i dag:**
+  - «Gjør til styrmann» og «Gjør til skipper» (`setMate`, `setSkipper`).
+  - «Gi fri neste tur» (`c.off`), «Si opp» og «Flytt til …» (`crewMove`).
+  - «Jukse selv» for egen del (`window.jigActive`, `ui/10-rod-acts.js`). Det finnes ingen «Sløye selv».
+- **Slitenhet og hvile** (`core/04-crew.js` `crewTick`, `crewSeaFat`):
+  - Til sjøs øker slitenheten hver time. En pause gir lavere økning (0,4 + 0,6 × andelen av timen som ble arbeidet), men ikke hvile.
+  - Hvile får de i havn (−8 i timen, −12 om natta), på rorbu eller naust med deg, til ankers på en båt med køyer, og på **frivakt** (`c.sleepW`).
+  - Frivakt finnes bare når driftsplanen går døgnet rundt (`rhythm === 'watch'`, `plan2WatchTick`) med minst fire om bord.
+  - **Funn:** pausen «i køya» (`idle === 'sleep'`, `idleWeights`) er bare noe som vises. Den som ligger i køya under fart eller fiske, blir fortsatt slitnere (`here` er sann i `crewTick`). Det er dette #849 og #873 beskriver.
+- **Køyer** (`VESSELS.berths`, `bunks()` i `15-energy.js`): skiffen, trebåten og snekka har 0. Plastsjarken har 2, havsjarken og båtene over har flere. Jonas 05.10.2026: «Man skal ikke kunne hvile i en åpen båt».
+- **Hviletidsregelen** (forskrift om arbeids- og hviletid på fiskefartøy, FOR-2017-11-10-1758) ble fjernet 11.10.2026 (Jonas: «Fjern alt om hviletid»). Denne planen tar den ikke tilbake. Hvilen her handler bare om energi og slitenhet.
+- **Spørsmålene:**
+  - Ærendene (`errHtml`, Ja / Ikke nå) og lærlingens spørsmål (`laerHtml`, tre svar) står bare i **telefonappen Mannskap** (`ui/phone/13-mannskap-bank-meld.js`).
+  - Meldingen sier «Svar på kortet under Mannskap». **Funn:** siden spilleren oftest har oppe, **Om bord › Mannskap** (`ui/05b-work.js`), viser ikke spørsmålene. Spillet har altså to sider som heter Mannskap, og spørsmålet står bare på den ene. Det forklarer #755, #769 og #926.
+  - Krangler (`S.cevt`) står også bare i appen.
+- **Funn, «Fri»-lista** (`offLines` i `ui/05b-work.js`): alle som ikke er i `crewAboard()`, står som «Fri i dag (biyrke)», også de som sover på frivakt (`c.sleepW`). Det er #498.
+- **Innsats og humør:** `crewDrive` har faktorene (slitenhet, humør, mat, sjøgang, kulde, krangel …), men siden viser bare ordene, ikke hva som trekker ned (#801).
+
+## Grunnregelen for alt som bygges
+
+1. **Auto er standard, per person.** Hver i mannskapet står på «Auto» til spilleren gir en ordre, og den som aldri rører knappene, får samme fordeling som i dag. Unntaket er rettingene i S0 og S3, som gjelder alle. En test sammenligner fordelingen med og uten de nye feltene i en rekke situasjoner: uten ordre skal den være lik byte for byte.
+2. **En ordre er en vekt, ikke en lenke.** Den som har en fast jobb, går dit når det er arbeid der. Reglene som holder båten trygg og fangsten i live, går foran (valg V2).
+3. **Ingen fordel for å styre selv utover det auto kunne gjort.** En spiller som styrer godt, kan bli like god som en god auto, men ikke bedre fordi ordren gir bonus. Auto må derfor være god (S0 og S3), ellers straffes de som vil ha det enkelt.
+4. **Det samme med spillet lukket.** Ordrene er data på personen (`c.post`, `c.ord`), deterministiske og uten terning, så `catchUp` og flåten (`vesselStep` for båtene du ikke er på) gir samme svar.
+5. **Lagringen tåler gamle spill.** Et manglende felt betyr Auto. Ingen migrering og ingen endring i `kystfiske_v2`-formatet utover nye valgfrie felt på personen og jobben.
+
+## Fasene (én økt hver)
+
+### S0 Det automatikken gjør galt i dag, og målingen før vi bygger
+
+Bygger:
+- **«Fri»-lista** (`offLines`): de på frivakt står som «Sover på frivakt til hh:mm», ikke som biyrke (#498).
+- **To ved bordet og ingen ved rekka** (#900, havsjark med to ansatte):
+  - Først gjenskapes situasjonen i en enhetstest: juksamaskiner, karet med fisk, to ansatte.
+  - Så rettes regelen i `workAssign`. Den antatte årsaken er at de som står ved bordet, blir der så lenge karet har fisk (linje 281–283), mens maskinene står uten hender. Ingen fisk kommer da inn, og båten svinger fram og tilbake.
+- **Målingen av auto** med `tests/mannskapsplay.py`, utvidet: kg i timen, slitenheten, humøret og hvor mange timer hver stasjon står tom. Det gjøres i fire oppsett: trebåten med 1, plastsjarken med 2, havsjarken med 3 og kyst15 med 4, med juksa, line og garn. Tallene skrives i denne fila og er fasiten S2–S5 måles mot.
+
+Filer: `core/13-work.js`, `ui/05b-work.js`, `tests/mannskapsplay.py`, ny `tests/unit/mannskapsstyring.test.mjs`.
+
+Ferdig når:
+- [ ] #900 er gjenskapt i en enhetstest som er rød mot koden før rettingen og grønn etter.
+- [ ] «Fri»-lista viser ikke frivakta som biyrke (enhetstest eller skjermbilde i begge formater).
+- [ ] Målingen av auto i de fire oppsettene står i denne fila med kommandoen som ga tallene.
+- [ ] `worktest`, `selfcrew`, `trip2` og enhetstestene er grønne.
+
+### S1 Spørsmålene: finn dem og svar på ett trykk
+
+Bygger:
+- Ærend, lærlingspørsmål og krangel står **øverst på Om bord › Mannskap** (`ui/05b-work.js`), med de samme knappene som i appen (`cerr`, `claer`, `cres`). Svarlogikken er den samme, og appen beholder kortene sine.
+- Når et spørsmål kommer: toasten og meldingen får knappen **«Svar»**, som åpner Om bord › Mannskap rett på kortet.
+- Mannskap-knappen i knappelinja får en prikk så lenge et spørsmål står åpent.
+- Teksten «Svar på kortet under Mannskap» blir til «Trykk Svar, eller se Om bord › Mannskap».
+- Håndboka får en linje om spørsmålene.
+
+Filer: `ui/05b-work.js`, `core/14-crewlife.js` (bare meldingsteksten og et flagg for «åpent spørsmål»), knappelinja i `ui/`, `ui/phone/07-patch.js`, `styles.css`.
+
+Ferdig når:
+- [ ] Et ærend og et lærlingspørsmål kan besvares fra Om bord › Mannskap og fra «Svar» i toasten, gjennom ekte trykk i `crewlifetest`.
+- [ ] Prikken kommer når spørsmålet åpnes, og går bort når det er besvart eller går ut.
+- [ ] Skjermbilder i 800×1280 og 1280×800, knappene minst 48 px. Gemini har gitt poeng etter malen i `/gemini`.
+- [ ] `aerendshot` og `laerlingshot` er grønne.
+
+### S2 Kjernen: ordrene i fordelingen
+
+Bygger i `core/13-work.js`:
+- **Fast jobb** per person, `c.post`: en av stasjonene som finnes på båten og riggen nå (fiske ved rekka, haling, bløgging, sløying, ising, krabbesortering, egning og stell, kokk). `null` betyr Auto.
+  - I `workAssign` går den med fast jobb dit som første valg etter reglene som går foran (V2). Plassene i `stPlaces` gjelder fortsatt: to med fast jobb på én plass gir den ene plassen til den flinkeste, og den andre går på Auto.
+  - Når jobben ikke har arbeid, gjelder V3.
+- **Hvil** per person, `c.ord = {k:'hvil', til}`: ut av arbeidet til slitenheten er under 20 eller tida er ute, ellers til spilleren tar ordren tilbake. Hva hvilen gir, avgjøres i S3.
+- **Din egen jobb**, `S.myPost`: «Sløye selv» ved siden av «Jukse selv» (#611). Du står ved bordet og tar ikke roret når noen andre kan.
+- **Jobber på pause**, `j.hold` på en jobb i `S.jobs` (#883): ingen tar den, og nedtellingen står (`jobWait`).
+  - Avgangen venter fortsatt på køen, og det sier knappen.
+  - Unntak: en jobb på pause stopper ikke avgangen hvis spilleren har satt pausen selv. Det må avgjøres i bygget, og anbefalingen er at den ikke stopper.
+- **Hvorfor**: `WORK_WHY` får grunnene «du satte ham til det», «hviler på ordre» og «fast jobb, men roret går foran».
+
+Rekkefølgen etter V2: roret under fart, tauene rundt kaia, redskap halvveis ute og kokken ved komfyren går foran en ordre. Deretter kommer ordrene. Deretter auto som i dag for resten.
+
+Filer: `core/13-work.js`, litt i `core/04-crew.js` (`crewUpgrade` for de nye feltene, `crewMove` og `crewLetGo` tar ordren bort). Lærlingen har ingen egne regler.
+
+Ferdig når:
+- [ ] Testen for **auto uten ordre er byte for byte lik**: `workAssign` med og uten de nye feltene (alle `null`) gir samme fordeling i minst 12 situasjoner (juksa, line, garn, teiner, setting, trekk, havn, kai, fart, alene, med to og med fire). Den er sett rød ved å la en ordre stå på.
+- [ ] Fast jobb, hvil, «Sløye selv» og jobb på pause har hver sin enhetstest, sett rød først.
+- [ ] Det samme svaret med spillet lukket: `catchUp` over et døgn med ordre gir samme fangst og slitenhet som å spille døgnet minutt for minutt (enhetstest).
+- [ ] `node tests/unit/run.mjs`, `worktest`, `selfcrew`, `krokbytte`, `fortoy`, `lossing`, `driftsplan2test` og `trip2` er grønne.
+
+### S3 Hvile til sjøs: køya virker
+
+Bygger:
+- **Køya gir hvile.** Den som ligger i køya til sjøs (på ordre, eller på auto etter V4), er utenfor arbeidet og hviler som frivakta: −8 i timen, −12 om natta. Den er ikke på dekk i 3D. Det bygger på `c.sleepW`-veien som finnes. `crewAboard` får ikke ny betydning, så stabiliteten, maten (`crewAsleep`) og vakta i `anchorAwake` får et eget flagg (`c.bunk`).
+- **Bare på båter med køyer** (`bunks()`). På skiffen, trebåten og snekka gir «Hvil» en pause på dekk eller inne som gir langsommere slitasje, ikke hvile, og knappen sier det ærlig: «Det er ingen køyer om bord. Han tar det med ro, men blir ikke uthvilt før dere er i land.» Det følger Jonas' regel fra 05.10.2026.
+- **Høyst så mange i køya som båten har køyer**, og aldri så mange at ingen er våkne om bord når du ikke er det. Da må noen ha roret, og vakta i `anchorAwake` må holde.
+- **Auto-frivakt** (V4 A) for de som vil ha det enkelt: på auto går den slitneste til køya når slitenheten er over 70, båten har køyer og de andre kan holde arbeidet. Den står opp igjen under 25, eller når redskapet kommer om bord og alle hender trengs. Driftsplanens døgndrift (`plan2WatchTick`) er som før og går foran.
+- **Humør og innsats med grunn** (#801): personkortet viser de to faktorene som trekker mest ned (fra `crewDrive`) med et råd («Sulten: kokken trenger tid til maten», «Kald: varmedress hos utstyrsbutikken»).
+
+Filer: `core/04-crew.js` (`crewTick`), `core/13-work.js`, `core/14-crewlife.js` (`crewAsleep`), `core/06e-anchor.js`, `core/03c-stability.js`, `src/js/deckcrew.js` (den i køya går inn og blir der).
+
+Ferdig når:
+- [ ] Den i køya til sjøs blir mindre sliten, og den på dekk som før (enhetstest, sett rød mot koden før).
+- [ ] #849 i spillet: plastsjarken med to lærlinger på en tur over 40 minutter. Med auto kommer de ned fra rødt uten å gå til kai, og målingen fra S0 viser kg i timen og slitenheten før og etter.
+- [ ] Ingen båt står uten noen våkne om bord når du ikke er om bord, og ingen åpen båt gir hvile til sjøs (enhetstester på skiff, plastsjark, havsjark og kyst15).
+- [ ] `mannskapsplay` med auto i de fire oppsettene: fangsten i timen er minst like god som i S0. Måles.
+
+### S4 Siden: ordrene på Om bord › Mannskap
+
+Bygger i `ui/05b-work.js`:
+- Kortet til hver person får én hovedknapp, **«Jobb: Auto ▾»**. Den åpner en liste med Auto og stasjonene som finnes på båten nå, hver med hvor mange plasser og hvem som står der. Under står **«Hvil»** (eller «Ta det med ro» på en åpen båt) og «⋯» med styrmann og skipper som i dag (U2-7).
+- Brikkene i «På dekk nå» kan trykkes: et trykk på «Sløying» med to navn viser hvem som kan flyttes dit og derfra (#354).
+- Kortet ditt får «Sløye selv» og din egen jobb.
+- Jobbkøen får «Pause» og «Fortsett» per jobb.
+- Øverst på siden står «Alle på auto» når noen har en ordre.
+- I stående format går alt i tommelsonen. Listen er et ark nedenfra, ikke en rullegardin.
+- Ordrer kan også gis når du ikke er om bord: de gjelder når båten går med driftsplanen (V5).
+- Patchnotes, håndboka (nytt kapittel «Gi mannskapet ordre») og et drypp første gang du har to i mannskapet: «Du kan sette hver mann til en jobb, eller la dem fordele det selv.»
+
+Filer: `ui/05b-work.js`, `ui/phone/14-act.js` (handlingene), `styles.css`, `ui/phone/07-patch.js`, håndboka og dryppene i `ui/07-guide.js`.
+
+Ferdig når:
+- [ ] Hver ordre kan gis og tas bort med ekte trykk i en ny `tests/mannskapsordre.py`, og fordelingen følger (lest fra `workAssign`).
+- [ ] Skjermbilder i begge formater med 1, 2 og 4 i mannskapet. Trykkflatene er minst 48 px, og Gemini har gitt poeng etter malen med funnene rettet.
+- [ ] En spiller som aldri trykker, ser ingen ny knapp som krever noe. Det står «Auto» der det før sto ingenting, og alt annet er som før.
+- [ ] `worktest`, `workshot`, `mannskapshot` og `tut.py` (liggende) er grønne.
+
+### S5 Driftsplanen, flåten og dekket i 3D
+
+Bygger:
+- **Ordrene i driftsplanen** (#703): fast jobb og auto-frivakt gjelder når driftsplanen går og du ikke er om bord, også i flåten og med spillet lukket.
+  - Driftsplanens skipper og styrmann har roret som før.
+  - Planens rytme går foran hvilen (V5).
+  - Driftsplanen viser «Mannskapet: auto», eller «Kari: sløying, Ole: fiske».
+- **Oppgaver per steg i planen** (dra garn, rigge om, jukse etterpå) lages ikke her. Det er en egen sak om rekkefølgen av redskap i driftsplanen, ikke styring av folk.
+- **I 3D:** den på fast jobb går dit. Det følger av `workAssign` og krever ikke noe nytt. Kontrollen er at ingen står ved en stasjon uten plass i dekkskartet. Et trykk på en figur i 3D som åpner kortet hans, er valgfritt (S6).
+
+Filer: `core/06h-plan2-engine.js`, `ui/06-plan*.js` (visningen), `tests/driftsplan2test.py`.
+
+Ferdig når:
+- [ ] En havsjark med tre, der én har fast jobb sløying, går et døgn på driftsplanen med deg i land. Personen står ved bordet når det er fisk og går til køya etter auto-frivakta (enhetstest og `driftsplan2test`).
+- [ ] Stikkprøve langs kysten (sør, midt og nord) med ordre på driftsplanen. Svaret sier hvor.
+- [ ] `crewwalk` og `crewclip` (begge 3D, én om gangen) er grønne med en fast jobb på hver stasjon.
+
+### S6 (valgfri) Trykk på en figur i 3D
+
+Et trykk på en person på dekket åpner kortet hans, med jobben og «Hvil». Bygges bare hvis S4 viser at spillerne leter i 3D. Det må måles på en vanlig telefon, fordi det koster et treffsøk per trykk mot figurene.
+
+## Valgene
+
+**V1 Hvordan styres folk?**
+- **A (anbefalt): fast jobb per person + hvil + pause på en jobb, alle på Auto som standard.** Det er det spillerne ber om med egne ord («sette hver enkelt til spesifikk jobb»), og det tar ikke tilbake kjedene du fjernet.
+- B: en prioriteringsliste for hele båten (fiske > sløying > redskap). Det er enklere å vise, men svarer ikke på #900 og #903, som vil flytte én bestemt mann.
+- C: begge. Det gir mer å lære for nye spillere, og B kan legges til senere om det trengs.
+
+**V2 Hva går foran en ordre?**
+- **A (anbefalt): roret under fart, tauene rundt kaia, redskap halvveis ute og kokken som har begynt.** Ellers driver båten, redskapet blir stående og maten kommer for sent fordi én har fast jobb ved bordet. Kortet sier hvorfor («fast jobb, men redskapet hales nå»).
+- B: bare roret. Ordren betyr mer, men en spiller kan stoppe et linetrekk uten å forstå hvorfor.
+
+**V3 Når den faste jobben ikke har arbeid**
+- **A (anbefalt): personen hjelper til der auto setter ham, og går tilbake så snart det er arbeid på jobben hans.** Ingen står og venter med fisk i karet.
+- B: personen tar pause og venter på jobben. Det gir full kontroll, men det er lett å gjøre båten treg uten å se det.
+
+**V4 Hvile til sjøs med auto**
+- **A (anbefalt): køya gir hvile for den som ligger der, og auto sender den slitneste til køya når de andre holder arbeidet (bare båter med køyer).** Da blir auto god nok til at de som ikke vil styre, ikke blir straffet (#849 med auto).
+- B: køya gir hvile, men bare på ordre. Auto blir som i dag, og #849 er like håpløst for den som ikke vet om knappen.
+- C: hvile også på åpne båter. Det bryter regelen din fra 05.10.2026.
+
+**V5 Ordrene når du ikke er om bord**
+- **A (anbefalt): de gjelder, også i driftsplanen og med spillet lukket, men driftsplanens rytme og roret går foran.** «Fast jobb» betyr det samme om du er der eller ikke.
+- B: driftsplanen fordeler alltid selv. Det er enklere, men da blir en ordre borte i det spilleren går i land.
+
+## Det som er antatt eller usikkert
+
+- **Årsaken til #900** er antatt fra koden (de ved bordet blir der mens karet har fisk). Den gjenskapes i S0 før noe rettes.
+- **Tallene:** −8 og −12 i timen i køya til sjøs er hentet fra frivakta. Grensene 70 og 25 for auto-frivakta er startverdier og justeres etter målingen.
+- **Om auto-frivakta koster fangst:** én mindre på dekk kan gi færre kg i timen i en kort tur, men mer over et døgn. S3 måler det, og grensene settes etter målingen.
+- **Spørsmålene på to sider:** det er antatt at de fleste spiller med Om bord › Mannskap oppe og aldri åpner appen. Prikken og «Svar» virker uansett.
+- **Mobil:** S4 legger knapper på en side som tegnes på nytt hvert tikk. Listen må holdes åpen mellom tikkene (slik `more` gjør i dag) og ikke koste bildetakt. Det må ses på nettbrettet av Jonas.
+- **Risiko:** S0, S2, S3 og S5 rører `src/js/core/` og er `middels`. En automatisk rutine leverer dem som PR med `venter-pa-jonas`. S1 og S4 er UI.
+
+## Det planen ikke gjør
+
+- Kjedene og regelen om hviletid fra forskriften kommer ikke tilbake.
+- Havbåtenes anonyme lag (`lagOf`) får ikke ordre. De styres som i dag.
+- Ingenting koster ekte penger, og ingenting gjør auto dårligere for å selge styring.
+- Sløyekaret som kan oppgraderes (#808), og redskapsrekkefølgen i driftsplanen (#703 sin «dra garn, så jukse»), er egne saker.
+- Trykk på figurer i 3D bygges bare som S6, og bare etter måling.
+
+## Rekkefølgen og hvorfor
+
+S0 (feil som rammer alle) → S1 (lite, raskt, rammer fem spillere og alle med lærling) → S2 (kjernen) → S3 (hvilen) → S4 (siden som gjør det synlig) → S5 (driftsplanen og flåten). S1 kan tas før eller parallelt med S0, fordi det ikke rører `core/` utover en tekst.
+
+## Status
+
+- 09.12.2026: planen skrevet. Venter på Jonas' valg V1–V5 og klarsignal.
