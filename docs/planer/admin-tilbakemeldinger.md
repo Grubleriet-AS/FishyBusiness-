@@ -79,6 +79,13 @@ Klassifisereren setter **merkelapper**, reglene regner **viktigheten**, og datab
 
 **AT5 Innboksen i admin** (`hoy`): fanen `tilbake` blir en liste over saker sortert etter viktighet, med merker for type, område og GitHub-status («PR #439 · flettet · ute»), filtre (type, område, status, GitHub), søk, sider i stedet for taket på 200, like rapporter samlet under saken, status og svar for flere på en gang, og «Til Jonas: ønsker og balanse» som et filter her i stedet for i rapportene. Sett i begge formater; `admintest`. Mobil-UX-malen med `ask_gemini` før og etter.
 
+**AT5: «Ferdig når»** (Magnus 09.12.2026: «There are around 1000 reports now», «Yes please lets do it»; valgene: en sak rangeres etter sin tyngste rapport, og én blandet liste)
+1. Databasen (`admin_inbox`, bare tillegg, bare admin med aal2): saker og løse rapporter i én liste, 50 per side, sortert etter viktighet: vekten (`ai_score`, fra AT2), halvert for hver sjuende dag siden den nyeste rapporten. En sak har vekten til sin tyngste rapport; en rapport uten notat teller som 2 til rutinen har notert den. Svaret har totalen, så sidene kan telles. `sqltest` dekker rekkefølgen, filtrene, sidene og hvem som når funksjonen, sett rødt.
+2. Filtrene: type, område, status, GitHub (uten issue, åpen, PR, rettet) og «Til Jonas: ønsker og balanse». Søk i teksten, tittelen og notatet, og `#123` finner rapport eller sak 123. Ingen tak på 200 eller 500: alle de rundt 1000 nås med sidene.
+3. Søket venter 300 ms etter siste tastetrykk før det spør databasen (debounce), og et eldre svar som kommer etter et nyere, kastes.
+4. Hver rad har merker for type, område, viktighet og GitHub-status («PR #439 · flettet · ute»). Like rapporter står under saken sin. Status og svar for flere på en gang virker i den nye lista; bunkene (Ros, grunnstøtinger) og skjemaet for issuen virker som før.
+5. Sett i 800×1280 og 1280×800, `admintest` sett rød. Mobil-UX-malen (tekst, kontrast, trykkflater på minst 48 px, tommelsonen, overlapp, sollys) vurderes før og etter av en fersk agent, siden Gemini ikke er satt opp. `/kontroll` før PR-en, og systemdokumentet ajour.
+
 Rekkefølgen er AT1 → AT2 → AT3 → AT4 → AT5. AT2 kan gå først, fordi den ikke trenger databasen.
 
 ## Valgene (tatt 09.12.2026, se over)
