@@ -508,6 +508,7 @@ def changed_tests():
     for f in files:
         if f in COVER: out += COVER[f]
         elif f.startswith('tests/') and f.endswith('.py') and os.path.basename(f)[:-3] in D3 + LITE: out.append(os.path.basename(f)[:-3])
+        elif f.startswith('src/admin/'): out.append('admintest')   # (a part deleted or renamed: no longer on disk for the walk above)
         elif f.startswith('src/'): out.append('trip2')
     return files, list(dict.fromkeys(out))
 
