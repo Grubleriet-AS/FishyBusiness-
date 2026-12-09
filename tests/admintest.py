@@ -219,7 +219,8 @@ async def main():
         brh = await p.chromium.launch(args=['--host-resolver-rules=MAP admin.detstorebla.test 127.0.0.1'])
         ph = await brh.new_page(); await ph.goto('http://admin.detstorebla.test:%s/admin/?demo' % port); await ph.wait_for_selector('#login, nav button', timeout=10000)
         dh = await ph.evaluate("({login:!!document.getElementById('login'), demo:!!document.querySelector('.demo'), tabs:document.querySelectorAll('nav button').length})"); await brh.close()
-        check(dh == {'login': True, 'demo': False, 'tabs': 0}, '?demo på en annen adresse enn localhost gir innloggingen, ikke demoen', dh)
+        lh = await pg.evaluate("['localhost', '127.0.0.1', '[::1]', '192.168.1.20', '10.0.0.5', '172.20.1.1', 'detstorebla.no', 'test.detstorebla.no', 'localhost.evil.com', '192.168.1.20.evil.com', '172.32.0.1', '8.8.8.8'].map(h => LOCAL_HOST.test(h))")
+        check(dh == {'login': True, 'demo': False, 'tabs': 0} and lh == [True] * 6 + [False] * 6, '?demo på en annen adresse enn localhost eller det lokale nettet gir innloggingen, ikke demoen', dh | {'lokal': lh})
         print('errors:', errs[:3]); await br.close()
 
 

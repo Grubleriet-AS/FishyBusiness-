@@ -1,10 +1,11 @@
 // The admin dashboard of Det Store Blå (04.10.2026; docs/lansering.md E): only Jonas. He signs in with Supabase Auth and a TOTP
 // code (aal2); the numbers come from one call, admin_dashboard() in supabase/migrations/, which refuses anyone else. Nothing secret
-// is in this page: the project's address and public key only. Without them, or with ?demo, it shows made-up numbers to see the layout.
+// is in this page: the project's address and public key only. Without them, or with ?demo on a local address, it shows made-up numbers to see the layout.
 const CFG = /*@cloud*/null;
-// ?demo only on this machine (Magnus 09.12.2026: «demo mode is online in prod and probably test too. That should not be the case»):
-// on detstorebla.no and test.detstorebla.no the page asks for the sign-in whatever the address says
-const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+// ?demo only on this machine or the local network, for a tablet (Magnus 09.12.2026: «demo mode is online in prod and probably test too.
+// That should not be the case»): on detstorebla.no and test.detstorebla.no the page asks for the sign-in whatever the address says
+const LOCAL_HOST = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)$/;
+const LOCAL = LOCAL_HOST.test(location.hostname);
 const DEMO = !CFG || !CFG.supabaseUrl || LOCAL && /[?&]demo/.test(location.search);
 const $ = s => document.querySelector(s), esc = v => String(v == null ? '–' : v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
 const nf = (v, d) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('nb-NO', {maximumFractionDigits:d == null ? 1 : d});
