@@ -8250,3 +8250,17 @@
 2026-12-09 15:22	claude/intelligent-mayer-lfsqw7	a47a671+	opsowntest	OK	18	lite	samtidig	
 2026-12-09 15:22	claude/intelligent-mayer-lfsqw7	a47a671+	caretest	OK	7	lite	samtidig	
 2026-12-09 15:24	claude/intelligent-mayer-lfsqw7	a47a671+	driftsplan2test	OK	97	lite	alene	
+2026-12-09 16:04	claude/intelligent-mayer-lfsqw7	386c0c9+	mannskapsordre	OK	22	lite	alene	
+2026-12-09 16:07	claude/intelligent-mayer-lfsqw7	386c0c9+	mannskapsordre	OK	20	lite	alene	
+2026-12-09 16:09	claude/intelligent-mayer-lfsqw7	386c0c9+	mannskapsordre	OK	22	lite	samtidig	
+2026-12-09 16:09	claude/intelligent-mayer-lfsqw7	386c0c9+	worktest	OK	9	lite	samtidig	
+2026-12-09 16:09	claude/intelligent-mayer-lfsqw7	386c0c9+	mannskapshot	OK	18	lite	samtidig	
+2026-12-09 16:09	claude/intelligent-mayer-lfsqw7	386c0c9+	hbtest	OK	18	lite	samtidig	
+2026-12-09 16:10	claude/intelligent-mayer-lfsqw7	386c0c9+	crewlifetest	OK	13	lite	samtidig	
+2026-12-09 16:11	claude/intelligent-mayer-lfsqw7	386c0c9+	docktest	OK	67	lite	samtidig	
+2026-12-09 16:11	claude/intelligent-mayer-lfsqw7	386c0c9+	sleeptest	OK	11	lite	samtidig	
+2026-12-09 16:19	claude/intelligent-mayer-lfsqw7	386c0c9+	workshot	FEIL	522	3d	alene	FEIL i den åpne båten bløgger skipperen fisken ved rekka før den går i karet  0
+2026-12-09 16:23	claude/intelligent-mayer-lfsqw7	386c0c9+	tut	FEIL	250	lite	alene	FEIL liggende: kaia sier hva sløying om bord gir ved første levering
+2026-12-09 16:28	claude/intelligent-mayer-lfsqw7	386c0c9+	jobbstripe	OK	146	lite	samtidig	
+2026-12-09 16:28	claude/intelligent-mayer-lfsqw7	386c0c9+	shoptest	OK	14	lite	samtidig	
+2026-12-09 16:28	claude/intelligent-mayer-lfsqw7	386c0c9+	itemcardtest	OK	15	lite	samtidig	

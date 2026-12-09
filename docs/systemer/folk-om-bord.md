@@ -370,6 +370,17 @@ Planen: `docs/planer/mannskapsstyring.md` S3 (V4 A; Jonas valgte 09.12.2026 at A
 - **I 3D** forsvinner den som går til køya fra dekket, som frivakta; å gå inn døra venter på `src/js/deckcrew.js` (eid av steg 121 i køen).
 - **Test:** `tests/unit/hvilesjo.test.mjs` (40 sjekker, rød mot koden før).
 
+## 5.19i-6 Ordrene på Om bord (Mannskapsstyring S4, steg 216, 09.12.2026)
+
+Planen: `docs/planer/mannskapsstyring.md` S4. Her gir spilleren ordrene fra S2 og S3 (`c.post`, `c.ord`, `S.myPost`, `j.hold`).
+
+- **Kortet:** raden «Jobb: Auto ▾» og «Hvil» («Ta det med ro» uten køyer, «Avslutt hvilen» mens den gjelder) over styrmann/skipper-raden; ditt kort har «Sløye selv» når det er folk om bord (`ordRow` i `ui/05b-work.js`).
+- **Arket nedenfra** (`sheetHtml`): personens energi og humør, Auto og stasjonene båten har nå, med plasser, flinkhet og hvem som står og er satt der. Brikkene i «På dekk nå» åpner arket for stasjonen, med «Sett hit» og «Ta bort» (#354). Sidens egen tilstand (`sheet`), som `more`: åpent mellom tikkene, lukket med skuffen.
+- **«Hvil»** setter alltid en tid (høyst åtte timer, `REST_H`), og går til køya samme minutt der det er plass.
+- **«Alle på auto»** står øverst bare når noen har en ordre, og tar bort faste jobber, hvil og «Sløye selv».
+- **«Pause» og «Fortsett»** på mannskapets jobber, på siden og i Service-appens arbeidskø (handlingen `wk-hold`).
+- **Test:** `tests/mannskapsordre.py` (ekte trykk, begge formater, 1, 2 og 4 i mannskapet).
+
 ## 5.19j Dekkene lagt opp etter arbeidsgangen (FB7c–d, steg 125c–d, 15.11.2026)
 
 Jonas 15.11.2026: tingene plasseres «på plasser som harmonerer med arbeidsprosessene». På alle åtte kystbåtene står haleren, bløggekaret, sløyebordet og luka (eller fiskekaret) langs rekka på halerens side i den rekkefølgen; sløyeren står innenfor bordet og ser ut mot rekka. Plassene er tegnet i `docs/planer/dekk/` og står i modellenes ankere (`work.gut`, `work.bleed`, `work.drop`, `work.solo`, `work.nopack`, `work.bord`, `work.tl`, `hatchSize`); `places()` og `deckPoints()` leser dem, og søket brukes bare der modellen ikke gir dem. På de fire minste dekkene bløgger haleren selv (`solo`), og på båtene med lasterom iser ingen på dekk (`nopack`): luka står åpen mens de fisker og mens isen tas imot i havn. `node tests/unit/run.mjs dekkplan` holder modellene til forslagene og reglene. Alt om valgene: `docs/planer/arbeidsceller.md` fra «Ny retning 15.11.2026».

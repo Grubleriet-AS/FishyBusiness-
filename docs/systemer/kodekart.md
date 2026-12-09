@@ -3319,7 +3319,7 @@ The item card (M1 in docs/planer/butikker-og-sponsorer.md, 30.10.2026)
 - **1** the phone
   - 75 `setBadge()`
 
-## `src/js/ui/phone/01-haill-fiske-service.js` (231 linjer)
+## `src/js/ui/phone/01-haill-fiske-service.js` (233 linjer)
 
 --- workshop: service, fitting and getting the gear ready, one job after the other while the boat is in port
 
@@ -3432,12 +3432,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2116 linjer)
+## `src/js/ui/phone/07-patch.js` (2117 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2104 `patch()`
+  - 2105 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3607,14 +3607,15 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 41 `receipt(nm, w, s)`
   - 51 `act0(a, d)`
 
-## `src/js/ui/05b-work.js` (196 linjer)
+## `src/js/ui/05b-work.js` (270 linjer)
 
 the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
 
 - **1** the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
-- **34** «På dekk nå» (Jonas 23.10.2026: brikker): who stands where, nothing to tap, and in one line what waits on deck
-  - 151 `lagCardHtml()`
-  - 165 `energyUi()`
+- **37** «På dekk nå» (Jonas 23.10.2026: brikker): who stands where, nothing to tap, and in one line what waits on deck
+- **94** the orders (Mannskapsstyring S4, docs/planer/mannskapsstyring.md; the core: core/13-work.js POST_ST, postOf, ordRest, core/04-crew.js
+  - 225 `lagCardHtml()`
+  - 239 `energyUi()`
 
 ## `src/js/ui/05d-plan2.js` (297 linjer)
 
@@ -3859,22 +3860,22 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 308 `tipPlace(txt, T0, o)`
   - 333 `tipToast()`
 
-## `src/js/ui/07c-handbook.js` (309 linjer)
+## `src/js/ui/07c-handbook.js` (312 linjer)
 
 Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
 
 - **1** Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
   - 10 `hbState()`
-  - 236 `hbPick()`
-  - 244 `hbEv(id, how)`
-  - 245 `hbDone(id)`
-  - 246 `hbSkip(ch, id)`
-  - 248 `hbReady()`
-- **250** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
-  - 259 `appShown(id)`
-  - 266 `appUnlock(id)`
-  - 268 `appSeen(id)`
-  - 269 `hbUpdate()`
+  - 239 `hbPick()`
+  - 247 `hbEv(id, how)`
+  - 248 `hbDone(id)`
+  - 249 `hbSkip(ch, id)`
+  - 251 `hbReady()`
+- **253** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
+  - 262 `appShown(id)`
+  - 269 `appUnlock(id)`
+  - 271 `appSeen(id)`
+  - 272 `hbUpdate()`
 
 ## `src/js/ui/10g-wardrobe.js` (205 linjer)
 

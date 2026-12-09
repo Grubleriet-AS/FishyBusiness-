@@ -1,6 +1,6 @@
 # Mannskapsstyring: gi folk ordre, la dem hvile, svar dem (plan 09.12.2026)
 
-Status: **S0–S3 ferdige 09.12.2026 (steg 212–215); neste er S4 (steg 216, `start/216.md`).** Valgene tatt 09.12.2026 (V1 A, V2 A, V3 A, V4 A, V5 A).
+Status: **S0–S4 ferdige 09.12.2026 (steg 212–216); neste er S5 (steg 217, `start/217.md`).** Valgene tatt 09.12.2026 (V1 A, V2 A, V3 A, V4 A, V5 A).
 
 ## Hva Jonas ba om
 
@@ -251,10 +251,22 @@ Bygger i `ui/05b-work.js`:
 Filer: `ui/05b-work.js`, `ui/phone/14-act.js` (handlingene), `styles.css`, `ui/phone/07-patch.js`, håndboka og dryppene i `ui/07-guide.js`.
 
 Ferdig når:
-- [ ] Hver ordre kan gis og tas bort med ekte trykk i en ny `tests/mannskapsordre.py`, og fordelingen følger (lest fra `workAssign`).
-- [ ] Skjermbilder i begge formater med 1, 2 og 4 i mannskapet. Trykkflatene er minst 48 px, og Gemini har gitt poeng etter malen med funnene rettet.
-- [ ] En spiller som aldri trykker, ser ingen ny knapp som krever noe. Det står «Auto» der det før sto ingenting, og alt annet er som før.
-- [ ] `worktest`, `workshot`, `mannskapshot` og `tut.py` (liggende) er grønne.
+- [x] Hver ordre kan gis og tas bort med ekte trykk i en ny `tests/mannskapsordre.py`, og fordelingen følger (lest fra `workAssign`).
+- [x] Skjermbilder i begge formater med 1, 2 og 4 i mannskapet. Trykkflatene er minst 48 px, og Gemini har gitt poeng etter malen med funnene rettet.
+- [x] En spiller som aldri trykker, ser ingen ny knapp som krever noe. Det står «Auto» der det før sto ingenting, og alt annet er som før.
+- [x] `worktest`, `workshot`, `mannskapshot` og `tut.py` (liggende) er grønne.
+
+#### S4 gjort (09.12.2026)
+
+- **Kortet til hver person** (`ordRow` i `ui/05b-work.js`) har en egen rad over styrmann/skipper-raden: **«Jobb: Auto ▾»** (eller «Jobb: Sløying ▾», grønn kant når den er satt) og **«Hvil»** («Ta det med ro» på en båt uten køyer; «Avslutt hvilen» mens den gjelder). Styrmann/skipper-raden er som før (U2-7), men knappen er dempet (`alt`), fordi Gemini så at den konkurrerte med «Jobb». Ditt eget kort har **«Sløye selv»** når det er folk om bord.
+- **Arket nedenfra** (`sheetHtml`, `.wk-sheet`, sticky nederst i skuffen i begge formater): personens energi, humør og det som trekker ned øverst, så Auto og stasjonene båten har nå (`postsNow`: rekka, haleren, bløgging, sløying, ising, krabbe, mannskapets jobber i køen, kokk), hver med plassene, personens flinkhet og hvem som står der og er satt dit. ✕ lukker det, og det lukkes med skuffen.
+- **Brikkene i «På dekk nå»** kan trykkes (#354): arket viser hvem som står der, og «Sett hit» eller «Ta bort» for hver i mannskapet. Alle brikkene er 48 px høye.
+- **«Hvil»** gir `c.ord = {k:'hvil', til: nå + 8 t}` (aldri uten tid; S2-kontrollen) og går til køya samme minutt der det er plass (`bunkMinute`). Den som ligger i køya på ordre, har «Avslutt hvilen» under «I køya».
+- **«Alle på auto»** står øverst bare når noen har en ordre, sier hvem og hva («Ole (sløying), Per (hvil)») og at den tar bort faste jobber og hvil.
+- **«Mannskapets jobber»** på siden og i Service-appens arbeidskø: «Pause» og «Fortsett» per jobb (#883); en jobb på pause holder ikke avgangen, og det står.
+- **Patchnotatet**, tipset «Gi mannskapet ordre» i håndboka (kapittel 3, når to av mannskapet er om bord: `msord`), og linja nederst på siden sier at «Jobb» setter en fast jobb.
+- **Gemini** (ett kall, før- og etterbilder i begge formater): stående 3,5/3/3,5/3,5/3/2,5 og liggende 3,5/3/3,5/4/2,5/2,5 (tekst, kontrast, trykkflater, tommel, overlapp, sollys). Rettet: arket skjulte personen det gjaldt (nå øverst i arket), ✕ var svak (nå en sirkel på 48 px), arket skilte seg dårlig fra siden (lysere og med skygge), styrmannsknappen konkurrerte (dempet), «Alle på auto» sa ikke at hvilen også går (sier det nå), og «Ror»-brikka sto skjevt (alle brikkene like høye). Ikke rettet, fordi det ikke gjelder S4: kontrasten i statuslinja øverst og trofébanneret i liggende format; at kortene nederst i liggende format er kuttet av skjermkanten, er rulling.
+- **Testene:** `tests/mannskapsordre.py` (12 sjekker i hvert format, ekte trykk; rød mot koden før S4: ingen «Jobb»-knapp og tidsavbrudd på trykkene). Skjermbildene: `tmp/ms4_<1|2|4>_<format>.png`.
 
 ### S5 Driftsplanen, flåten og dekket i 3D
 
