@@ -174,6 +174,7 @@ function sell(){
   const confSp = {};   // what is confiscated per species, so the note says which and why (spilltest 3, F1)
   // the lots taken on purpose over the quota, at their full value (steg 161, x.ti): what of them is confiscated gets no compensation (confPay)
   const tiSp = {};
+  const ordMiss = {};   // per order: the kilos of its species landed here below its quality, and their grades
   for (const x of S.hold){
     const sp = x.sp, sd = SPECIES[sp], c = x.cls != null ? x.cls : sd.ref, g = grade(x.fresh);
     // king crab is paid by class while it lives (no grades), and nothing once dead (Råfisklaget: dead crab 0 kr)
@@ -190,7 +191,9 @@ function sell(){
     const cs = confBy[sp] || 0; if (cs > 0){ confKr += v * cs; confKg += x.kg * cs; const z = confSp[sp] = confSp[sp] || {kg:0, kr:0}; z.kg += x.kg * cs; z.kr += v * cs; v *= 1 - cs; }
     // orders for this harbour take matching fish first, at their premium (confiscated fish does not count)
     const keptKg = x.kg * (1 - cs);
-    if (v > 0) for (const o of ordState().active){ if (o.port !== port.id || o.sp !== sp || o.left <= 0.01 || !gradeOk(g, o.q)) continue; const take = Math.min(keptKg - (x._used || 0), o.left); if (take <= 0.01) continue;
+    // (fish of the species below the order's quality does not count: it is kept, so the landing can say why; tilbakemelding #803)
+    if (v > 0) for (const o of ordState().active){ if (o.port !== port.id || o.sp !== sp || o.left <= 0.01) continue;
+      if (!gradeOk(g, o.q)){ const z = ordMiss[o.id] = ordMiss[o.id] || {kg:0, g:{}}; z.kg += keptKg; z.g[g] = 1; continue; } const take = Math.min(keptKg - (x._used || 0), o.left); if (take <= 0.01) continue;
       x._used = (x._used || 0) + take; o.left -= take; const add = take / keptKg * v * o.prem; ordKr += add; o.saleKg = (o.saleKg || 0) + take; o.saleKr = (o.saleKr || 0) + add; }
     const k = sp + '|' + c + '|' + g + '|' + (x.gut ? 1 : 0) + (x.frozen ? '|f' : '');
     // (dead snow crab is landed round, H3b)
@@ -211,6 +214,14 @@ function sell(){
         log('Oppdrag levert: ' + fmt(o.kg, 0) + ' kg ' + SPECIES[o.sp].no.toLowerCase() + ' til ' + c.no + ', bonus ' + kr(bonus) + '.', 'Order delivered: ' + fmt(o.kg, 0) + ' kg of ' + SPECIES[o.sp].en.toLowerCase() + ' to ' + c.no + ', bonus ' + kr(bonus) + '.'); S.rep[o.cust] = clamp(repOf(o.cust) + 8, 0, 100); msg(c.no, 'Takk for leveransen! Her er ' + kr(bonus) + ' ekstra for at alt kom i tide.', 'Thanks for the delivery! Here is ' + kr(bonus) + ' extra for having it all on time.'); }
       ordLines.push({cust:c.no, sp:o.sp, kg:o.saleKg, kr:o.saleKr, bonus, done, left:o.left}); ordKr += bonus; o.saleKg = 0; o.saleKr = 0; } }
   ordKr = Math.round(ordKr);
+  // what of an order's species did not count for its quality, said by the plant, so a landing never leaves an order standing without a
+  // word (tilbakemelding #803; the quality is the freshness, gradeOk in core/03-simulation.js)
+  { const GL = {E:['Ekstra', 'Extra'], A:['A', 'A'], B:['B', 'B'], X:['skadd', 'damaged'], V:['vrak', 'reject']};
+    for (const o of ordState().active){ const z = ordMiss[o.id]; if (!z || z.kg < 0.5 || o.left <= 0.5) continue; const c = CUSTOMERS.find(y => y.id === o.cust); if (!c) continue;
+      const gs = Object.keys(z.g).sort((a, y) => 'EABXV'.indexOf(a) - 'EABXV'.indexOf(y)), gn = i => gs.map(x => GL[x] ? GL[x][i] : x).join('/'), spn = [SPECIES[o.sp].no.toLowerCase(), SPECIES[o.sp].en.toLowerCase()];
+      msg(c.no, fmt(z.kg, 0) + ' kg ' + spn[0] + ' telte ikke på bestillingen: den krever kvalitet ' + QN[o.q].no + ', og fisken var ' + gn(0) + '. Kvaliteten er hvor fersk fisken er; blødd og i is holder den seg lengst.',
+        fmt(z.kg, 0) + ' kg of ' + spn[1] + ' did not count on the order: it asks for quality ' + QN[o.q].en + ', and the fish was ' + gn(1) + '. The quality is how fresh the fish is; bled and in ice it keeps longest.');
+      log('Bestillingen fra ' + c.no + ': ' + fmt(z.kg, 0) + ' kg ' + spn[0] + ' telte ikke, kvaliteten var ' + gn(0) + ' (krever ' + QN[o.q].no + ').', 'The order from ' + c.no + ': ' + fmt(z.kg, 0) + ' kg of ' + spn[1] + ' did not count, the quality was ' + gn(1) + ' (asks for ' + QN[o.q].en + ').'); } }
   const ex = {}; for (const [n, k2, pr] of extra){ ex[n] = ex[n] || {kg:0, sum:0}; ex[n].kg += k2; ex[n].sum += k2 * pr; }
   let exKr = 0; for (const n in ex){ ex[n].sum = Math.round(ex[n].sum); exKr += ex[n].sum; }
   // (§ 3: 20 % of what was confiscated, for landing it, when it was not taken on purpose; steg 161, core/03l-room.js confPay)

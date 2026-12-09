@@ -167,6 +167,16 @@ body.booting :is(#modal,#toast,#tip,#tutDim,#tutRing,#phone,#book,#showChip,#tur
 .cg-btn.pick{display:block;width:100%;margin:10px 0 0;padding:10px 14px;text-align:left;line-height:1.35}.cg-btn.pick b{display:block}.cg-btn.pick span{display:block;font:400 13px/1.4 var(--sans);opacity:.85;margin-top:2px}
 .ph-kv.hrow span{white-space:normal;min-width:0}.ph-kv.hrow small{opacity:.75}
 .cg-btn.pri{background:#f2b33d;border-color:#f2b33d;color:var(--m-ink,#1b1407)}
+/* steg 197: the version further along, marked in the choice; and the strip while the game is played without the account (syncBanner) */
+.cg-btn.pick .pick-best{display:inline-block;margin-top:6px;padding:2px 8px;border-radius:999px;background:rgba(10,30,20,.25);font:600 11.5px/1.4 var(--sans);font-style:normal;letter-spacing:.02em}
+.cg-btn.pick:not(.pri) .pick-best{background:#2f7d4f;color:#fff}
+.sync-banner{position:fixed;z-index:var(--z-toast);top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 16px));box-sizing:border-box;
+  display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:14px;background:#f2b33d;color:#1b1407;font:13.5px/1.4 var(--sans);box-shadow:0 6px 24px rgba(0,6,18,.35)}
+.sync-banner>span{flex:1;min-width:0}
+.sync-banner button{flex:none;min-width:48px;min-height:48px;border:0;border-radius:10px;background:rgba(27,20,7,.12);color:inherit;font:600 18px var(--sans);cursor:pointer}
+.sync-banner.fold{width:auto;padding:0 4px 0 12px;font-weight:600;cursor:pointer}
+.sync-banner .sb-dot{flex:none;width:10px;height:10px;border-radius:50%;background:#b2281c;box-shadow:0 0 0 3px rgba(178,40,28,.25)}
+.sync-banner.fold>span:not(.sb-dot){flex:none}
 @media (max-height:520px){.ld-t svg{height:30vh} .ld,#cloudGate{padding-top:max(4vh,calc(env(safe-area-inset-top) + 14px))}}
 @media (max-width:480px){.ld-k{font-size:10px;letter-spacing:.2em;gap:9px;white-space:nowrap} .ld-k::before,.ld-k::after{width:18px}}
 /* wide: the card stands to the left over the water, so the naust is seen */
@@ -195,6 +205,7 @@ body.booting :is(#modal,#toast,#tip,#tutDim,#tutRing,#phone,#book,#showChip,#tur
 #aisCard .ph-btn{min-height:48px} #aisCard .hl-lines button{min-height:48px;padding:5px 10px} #aisCard .ai-h button{min-width:48px;min-height:48px;margin:-10px -8px -10px 0}
 #pinCard{position:absolute;z-index:7;left:8px;bottom:14px;width:250px;background:rgba(10,22,32,.94);color:#e7f4ee;border:1px solid var(--m-warn,#6b5a1e);border-radius:10px;padding:8px 10px;font:12.5px var(--sans);box-shadow:0 6px 18px rgba(0,0,0,.35)} #pinCard[hidden],body.v3d #pinCard{display:none} #pinCard .ai-h{display:flex;justify-content:space-between;align-items:center;font-size:15px} #pinCard .ai-h button{background:none;border:0;color:#cde;font-size:20px;cursor:pointer;padding:0 4px} #pinCard input{width:100%;box-sizing:border-box;margin:6px 0 4px;padding:7px 8px;border-radius:7px;border:1px solid var(--m-link,#2c5870);background:#0d2230;color:#fff;font:14px var(--sans)} #pinCard .ai-t{color:#8fc7e4;font-size:11.5px;margin-bottom:6px} #pinCard .pin-b{display:flex;gap:8px} #pinCard .pin-b button{flex:1;padding:8px 0;border-radius:7px;border:1px solid var(--m-link,#2c5870);background:#173447;color:#e7f4ee;font:600 13px var(--sans)} #pinCard .pin-b button[data-p=del]{border-color:var(--m-bad,#7a3b3b);background:#3a1c1c}
 .pinflag{fill:#ffcf33;stroke:#3a2a00;stroke-linejoin:round} .pinflag.sel{fill:#ff8a2b} .pinfoot{fill:#3a2a00} .lbl-pin{font-family:var(--sans);font-weight:600;fill:#ffd95e;paint-order:stroke;stroke:var(--sea)}
+#map.nav .lbl-pin{fill:#7a5200;stroke:#f9fbfc;stroke-linejoin:round} #map.plot .lbl-pin{stroke:#0b1a2a;stroke-linejoin:round}
 .cold{color:#8fd3ff}
 #hud .st.nx{font-size:12px;font-weight:600;color:#ffd98a;margin-top:1px}#hud .st.nx small{opacity:.75;font-weight:500}
 .crewc h4{margin-bottom:2px}.crewgrid{display:grid;grid-template-columns:auto auto;gap:2px 10px;font-size:12.5px;margin:6px 0}.crewgrid span:nth-child(odd){opacity:.75}
@@ -328,7 +339,8 @@ body.v3d #aisCard{display:none} .lbl-ais{font-family:var(--sans);font-weight:600
 #phView{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
 .ph-nav{display:flex;justify-content:space-between;align-items:center;padding:6px 18px 10px;background:rgba(0,0,0,.35)}
 .ph-nav button{background:none;border:0;color:#cfe;font-size:20px;width:44px;height:30px;cursor:pointer}
-.ph-nav .ph-home{width:110px;height:5px;border-radius:3px;background:var(--m-card2,#dfe7ec);padding:0}
+.ph-nav .ph-home{display:grid;place-items:center;padding:0}   /* the home button is a house of the others' size (Magnus 08.12.2026; before a 5 px line) */
+.ph-nav .ph-home::before{content:'';width:22px;height:22px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 11.5 12 4l8.5 7.5'/%3E%3Cpath d='M6 10v10h4.5v-5.5h3V20H18V10'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 11.5 12 4l8.5 7.5'/%3E%3Cpath d='M6 10v10h4.5v-5.5h3V20H18V10'/%3E%3C/svg%3E") center/contain no-repeat}
 .ph-homescr{min-height:100%;padding:16px 18px 20px;background:radial-gradient(120% 70% at 20% 0%,rgba(80,220,160,.35),transparent 60%),radial-gradient(90% 60% at 90% 20%,rgba(120,90,220,.28),transparent 60%),linear-gradient(180deg,#07203a,#062a33 55%,#0a1a24)}
 .ph-clock{text-align:center;margin:10px 0 2px;font:300 46px/1 var(--sans);letter-spacing:.02em}
 .ph-date{text-align:center;font-size:13px;opacity:.85;margin-bottom:14px}
@@ -2156,7 +2168,7 @@ body.vplot #hud{background:rgba(11,23,32,.78)!important}
   body.ph-on #toast{bottom:calc(38px + env(safe-area-inset-bottom,0px))}
   .ph-body{border-radius:34px;padding:10px} .ph-screen{border-radius:25px;font-size:15px}
   .ph-status{padding:10px 28px 6px;font-size:13px} #phNet{font-size:12px}
-  .ph-nav{padding:6px 28px 10px} .ph-nav button{width:64px;height:44px;font-size:26px} .ph-nav .ph-home{width:150px;height:5px}
+  .ph-nav{padding:6px 28px 10px} .ph-nav button{width:64px;height:44px;font-size:26px} .ph-nav .ph-home::before{width:28px;height:28px}
   /* the home screen: the clock beside the weather, the goals and the «Nå» cards, then the groups two and two */
   .ph-homescr{box-sizing:border-box;padding:24px 28px 28px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px 30px;align-content:center}   /* (the air above and under the apps alike, not all of it under them)*/
   .ph-nowcol{display:grid;grid-template-columns:minmax(150px,.42fr) minmax(0,1fr);grid-template-areas:"clock widget" "date goals" "date now";gap:8px 24px;align-items:start;min-width:0}
@@ -2381,3 +2393,72 @@ body.vplot #hud{background:rgba(11,23,32,.78)!important}
 .ph-mer > summary::-webkit-details-marker{display:none}.ph-mer > summary::after{content:'›';margin-left:auto;transform:rotate(90deg);opacity:.7}.ph-mer[open] > summary::after{transform:rotate(-90deg)}
 .ph-mer[open] > summary{margin-bottom:8px}
 
+
+/* ---- steg 209 (VHF3): the radio, ui/10y-vhf.js. Over the phone's button on the right, in the thumb's reach; over the throttle when
+   the boat is steered by hand. The PTT is 76 px, every other target at least 48 px */
+#vhfDock{--vhfB:calc(env(safe-area-inset-bottom,0px) + 94px);position:absolute;z-index:7;right:12px;bottom:var(--vhfB);width:0;height:0}
+body.v3d.helm #vhfDock{--vhfB:calc(env(safe-area-inset-bottom,0px) + 334px)}
+@media (max-width:560px){body.v3d.helm #vhfDock{--vhfB:calc(env(safe-area-inset-bottom,0px) + 294px)}}
+#vhfDock .vhf-btn,#vhfDock .vhf-ptt,#vhfDock .vhf-line{position:absolute;right:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#vhfDock .vhf-btn{bottom:0;width:56px;height:56px;border-radius:18px;border:1px solid rgba(255,255,255,.22);background:rgba(6,16,24,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#ffcf8a;display:flex;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:0}
+#vhfDock .vhf-btn b{font:800 15px/1 ui-monospace,monospace;color:#fff}
+#vhfDock .vhf-btn.chip{right:88px;bottom:10px;width:auto;min-width:76px;padding:0 10px}
+#vhfDock .vhf-btn[aria-expanded="true"]{background:rgba(255,178,74,.28);border-color:#ffb24a}
+#vhfDock .vhf-ptt{bottom:0;width:76px;height:76px;border-radius:50%;border:3px solid #fff;background:#c4432f;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;touch-action:none;box-shadow:0 4px 14px rgba(0,0,0,.45);padding:0}
+#vhfDock .vhf-ptt b{font:800 13px/1 var(--sans);letter-spacing:.04em}
+#vhfDock .vhf-ptt.tx{background:#1f9a55;transform:scale(1.06)}
+#vhfDock .vhf-ptt.dim{background:#5b6670;border-color:rgba(255,255,255,.6)}
+#vhfDock .vhf-ptt[hidden],#vhfDock .vhf-line[hidden]{display:none}
+#vhfDock .vhf-line{bottom:86px;max-width:min(320px,calc(100vw - 32px));width:max-content;padding:8px 12px;border-radius:12px;background:rgba(6,16,24,.82);color:#fff;font:600 15px/1.3 var(--sans);box-shadow:0 2px 10px rgba(0,0,0,.35)}
+#vhfDock .vhf-line.rx{background:#13532f}#vhfDock .vhf-line.tx{background:#7a2416}
+.vhf-panel{position:absolute;z-index:8;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 182px);width:min(360px,calc(100vw - 24px));max-height:calc(100% - 210px);overflow:auto;box-sizing:border-box;padding:12px 14px 14px;border-radius:16px;background:var(--m-card,#f3f6f8);color:var(--m-ink,#15252f);font:15px/1.4 var(--sans);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+body.v3d.helm .vhf-panel{bottom:calc(env(safe-area-inset-bottom,0px) + 420px);max-height:calc(100% - 440px)}
+.vhf-panel[hidden]{display:none}
+.vhf-hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}.vhf-hd b{font:800 18px var(--sans)}.vhf-hd span{opacity:.75;flex:1}
+.vhf-x{min-width:48px;min-height:48px;border:0;border-radius:12px;background:transparent;color:inherit;font:600 20px var(--sans);cursor:pointer}
+.vhf-tog{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:0 14px;border-radius:12px;border:2px solid var(--m-line,#c9d3d9);background:transparent;color:inherit;font:700 16px var(--sans);cursor:pointer}
+.vhf-tog i{font-style:normal;min-width:44px;padding:4px 10px;border-radius:14px;background:#8a959d;color:#fff;font-size:14px}
+.vhf-tog.on{border-color:#1f9a55}.vhf-tog.on i{background:#1f9a55}
+.vhf-chs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.vhf-ch{flex:1 1 52px;min-width:52px;min-height:48px;border-radius:12px;border:2px solid var(--m-line,#c9d3d9);background:transparent;color:inherit;font:800 17px ui-monospace,monospace;cursor:pointer}
+.vhf-ch.lag{flex-basis:84px;font-family:var(--sans)}
+.vhf-ch.on{background:#f08a24;border-color:#f08a24;color:#1b0d02}
+.vhf-st{margin:10px 0 4px;font-weight:700}.vhf-p{margin:8px 0}.vhf-note{margin:10px 0 0;font-size:14px;opacity:.8}.vhf-err{margin:6px 0 0;color:#b3261e;font-weight:600}
+.vhf-year{margin:10px 0 4px}.vhf-year label{display:block;margin-bottom:8px}
+.vhf-yr{display:flex;gap:8px}.vhf-yr input{flex:1;min-width:0;min-height:48px;box-sizing:border-box;padding:0 12px;border-radius:12px;border:2px solid var(--m-line,#c9d3d9);background:#fff;color:#15252f;font:700 18px var(--sans)}
+.vhf-save{min-height:48px;min-width:88px;border:0;border-radius:12px;background:#1f6f8c;color:#fff;font:700 16px var(--sans);cursor:pointer}
+#app:has(> #phone:not([hidden])) #vhfDock,#app:has(> #phone:not([hidden])) .vhf-panel,body.kino-clean #vhfDock,body.kino-clean .vhf-panel{visibility:hidden}
+.vhf-msg{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#15252f;color:#fff;font-weight:600}
+.vhf-link{min-height:48px;padding:0 4px;border:0;background:transparent;color:#1f6f8c;font:700 15px var(--sans);text-decoration:underline;cursor:pointer}
+/* steg 210 (VHF4): mute, block and report. On the line over the PTT: the name and three buttons of 48 px while one talks and eight
+   seconds after (the four reasons after «report»); in the panel «Hørt nylig» with the same three as words */
+#vhfDock .vhf-line.acts{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px}
+#vhfDock .vhf-line.was{background:rgba(6,16,24,.82)}
+#vhfDock .vhf-line.why{flex-wrap:wrap;width:min(320px,calc(100vw - 32px));padding:8px}
+#vhfDock .vhf-line .vhf-who{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vhfDock .vhf-line.why .vhf-who{flex-basis:100%;padding:0 4px 4px}
+.vhf-acts{display:flex;flex-wrap:wrap;gap:6px}
+#vhfDock .vhf-acts{flex:0 0 auto;gap:2px}
+.vhf-why{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+.vhf-a{min-width:48px;min-height:48px;box-sizing:border-box;padding:0 10px;border-radius:12px;border:2px solid var(--m-line,#c9d3d9);background:transparent;color:inherit;font:700 15px var(--sans);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;flex:1 1 auto}
+.vhf-a.on{background:#e6ecef;border-color:#8a959d}
+.vhf-a:disabled{opacity:.5}
+#vhfDock .vhf-a{border-color:rgba(255,255,255,.35);color:#fff}
+#vhfDock .vhf-a.ic{width:48px;height:48px;padding:0;flex:0 0 48px;border:0;background:rgba(255,255,255,.12)}
+#vhfDock .vhf-why .vhf-a{flex:1 1 calc(50% - 30px);background:rgba(255,255,255,.1)}
+#vhfDock .vhf-why .vhf-a.x,.vhf-why .vhf-a.x{flex:0 0 48px;padding:0}
+.vhf-h4{margin:14px 0 6px;font:800 15px var(--sans)}.vhf-whyq{margin:0 0 6px;font-weight:700}
+.vhf-heard{list-style:none;margin:0;padding:0}
+.vhf-heard li{padding:8px 0;border-top:1px solid var(--m-line,#c9d3d9)}
+.vhf-hn{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.vhf-hn b{flex:1;min-width:0;overflow-wrap:anywhere}.vhf-hn span{font-size:13px;opacity:.7}
+.vhf-off{margin-top:10px}.vhf-off summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+/* a low screen (a phone on its side, under 560 px high): the PTT stays low, beside the throttle at the helm rather than over it, and the
+   panel hangs from the top over the right side, as high as the screen lets it (the kontroll of steg 209: over the throttle it left the screen) */
+@media (max-height:560px){
+  /* (found with the radio, steg 209: on a phone on its side the throttle reached up over the camera and Kaiboden buttons and the joystick
+     into the status box; both lower and smaller here, the throttle between the phone's button and the column of buttons above) */
+  #helmThr{bottom:calc(env(safe-area-inset-bottom,0px) + 86px);height:max(120px,calc(100vh - 256px))}
+  #helmJoy{left:48px;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);width:112px;height:112px}
+  body.v3d.helm #vhfDock{--vhfB:calc(env(safe-area-inset-bottom,0px) + 94px);right:96px}
+  .vhf-panel,body.v3d.helm .vhf-panel{top:calc(env(safe-area-inset-top,0px) + 8px);bottom:auto;max-height:calc(100% - 16px)}
+}
