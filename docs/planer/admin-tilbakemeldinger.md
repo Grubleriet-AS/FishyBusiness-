@@ -4,7 +4,7 @@ Magnus 08.12.2026: «Look into improving Det Store Blå admin pages: streamline/
 
 Magnus 09.12.2026: «batch reply to all messages classified as just kudos, … group feedback on topic and make github issues out of them in a smooth way. … have that github connection loop back and reply "we have fixed this now" if that issue gets solved. … optimizing for spending less time on support tickets and feedbacks that does not warrant doing anything concrete.»
 
-Status: **valgene er tatt (09.12.2026); AT0, bunkene (AT5a), AT1 og grupperingen i AT3 er bygd** (PR-ene fra `feat/admin-split`, `feat/admin-bunker`, `feat/admin-saker` og `feat/admin-forslag`). AT4 og AT7 er bygd (`feat/admin-github-loop`: saken kobles til en issue, og når PR-en som lukket den er sluppet, får alle i saken svar). Notatet etter fast skjema (AT3) og viktigheten (AT2, `tools/triage/viktighet.py`) er bygd. AT6 er bygd (`admin-github`, med forslaget til issuetekst fra rutinen og fra Claude; `GH_ISSUES_TOKEN` satt i begge prosjektene 09.12.2026, `ANTHROPIC_API_KEY` ikke). Står igjen: AT5.
+Status: **valgene er tatt (09.12.2026); AT0, bunkene (AT5a), AT1 og grupperingen i AT3 er bygd** (PR-ene fra `feat/admin-split`, `feat/admin-bunker`, `feat/admin-saker` og `feat/admin-forslag`). AT4 og AT7 er bygd (`feat/admin-github-loop`: saken kobles til en issue, og når PR-en som lukket den er sluppet, får alle i saken svar). Notatet etter fast skjema (AT3) og viktigheten (AT2, `tools/triage/viktighet.py`) er bygd. AT6 er bygd (`admin-github`, med forslaget til issuetekst fra rutinen og fra Claude; `GH_ISSUES_TOKEN` satt i begge prosjektene 09.12.2026, `ANTHROPIC_API_KEY` ikke). AT5, innboksen, er bygd på `feat/admin-innboks` (`admin_inbox`; «Admin: innboksen» i systemdokumentet).
 
 ## Avgjort 09.12.2026 (Magnus)
 
@@ -107,7 +107,7 @@ Rekkefølgen er AT1 → AT2 → AT3 → AT4 → AT5. AT2 kan gå først, fordi d
 
 ## Antatt eller usikkert
 
-- **Hvor mange tilbakemeldinger som kommer per dag nå, er ikke målt i denne planen.** Det var 14 aktive spillere i november (4.22). Med få rader kan AT5 være mer enn behovet; da er AT1–AT4 og en enklere liste nok.
+- **Hvor mange tilbakemeldinger som kommer, er ikke målt per dag.** Det var 14 aktive spillere i november (4.22). Magnus 09.12.2026: «There are around 1000 reports now», og derfor ble AT5 bygd med sider og søk i databasen.
 - **Hvor treffsikker klassifisereren er, er ikke målt.** Det er grunnen til målingen i AT3.
 - **«Kommer» gir takk-haill før noe er rettet** (`admin_feedback_set`, `20261006140000_feedback_reward.sql`), mens `agent_fixed` gir den når rettingen er ute. Det gjelder haill og er Jonas' valg; planen endrer det ikke.
 - Hva repoet blir privat betyr for regelen om ønsker i git, er ikke avgjort; planen holder regelen som den står.
