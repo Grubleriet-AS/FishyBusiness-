@@ -127,42 +127,69 @@ async def main():
         tor = await pg.evaluate("[...document.querySelectorAll('.fbrow')].filter(e => /Torsken betaler for lite/.test(e.textContent)).map(e => +e.dataset.id)")
         for i in tor[:2]: await pg.check('[data-fbpick="%d"]' % i)
         c1 = await pg.evaluate("({bar:document.getElementById('fbPick').hidden, n:$('#fcN').textContent})")
-        await pg.fill('#fcTitle', 'Torsken for billig i Bodø'); await pg.select_option('#fcKind', 'balanse'); await pg.click('#fcNew'); await pg.wait_for_selector('.fbcase[data-fc="2"]', timeout=5000)
-        c2 = [x for x in await cs() if x['id'] == 2]; l2 = await loose()
-        await pg.check('[data-fbpick="%d"]' % tor[2]); await pg.select_option('#fcTo', '2'); await pg.click('#fcAdd'); await pg.wait_for_timeout(200)
-        c3 = [len(x['fids']) for x in await cs() if x['id'] == 2]
-        await pg.click('.fbcase[data-fc="2"] summary'); await pg.click('.fbcase[data-fc="2"] [data-fctake="%d"]' % tor[0]); await pg.wait_for_timeout(200)
-        c4 = [[len(x['fids']) for x in await cs() if x['id'] == 2], tor[0] in await loose()]
-        await pg.click('.fbcase[data-fc="2"] summary'); await pg.fill('.fbcase[data-fc="2"] [data-fctitle]', 'Torskeprisen <b>i</b> Bodø'); await pg.fill('.fbcase[data-fc="2"] [data-fcnote]', 'Prisen er lav')
-        await pg.click('[data-fcsave="2"]'); await pg.wait_for_timeout(200)
-        c5 = await pg.evaluate("""({t:document.querySelector('.fbcase[data-fc="2"] summary b').textContent, tags:document.querySelectorAll('.fbcase[data-fc="2"] summary b b').length, note:FCD.list(false).find(c => c.id === 2).note})""")
-        await pg.click('.fbcase[data-fc="2"] summary'); await pg.wait_for_timeout(100)
+        await pg.fill('#fcTitle', 'Torsken for billig i Bodø'); await pg.select_option('#fcKind', 'balanse'); await pg.click('#fcNew'); await pg.wait_for_selector('.fbcase[data-fc="4"]', timeout=5000)
+        c2 = [x for x in await cs() if x['id'] == 4]; l2 = await loose()
+        await pg.check('[data-fbpick="%d"]' % tor[2]); await pg.select_option('#fcTo', '4'); await pg.click('#fcAdd'); await pg.wait_for_timeout(200)
+        c3 = [len(x['fids']) for x in await cs() if x['id'] == 4]
+        await pg.click('.fbcase[data-fc="4"] summary'); await pg.click('.fbcase[data-fc="4"] [data-fctake="%d"]' % tor[0]); await pg.wait_for_timeout(200)
+        c4 = [[len(x['fids']) for x in await cs() if x['id'] == 4], tor[0] in await loose()]
+        await pg.click('.fbcase[data-fc="4"] summary'); await pg.fill('.fbcase[data-fc="4"] [data-fctitle]', 'Torskeprisen <b>i</b> Bodø'); await pg.fill('.fbcase[data-fc="4"] [data-fcnote]', 'Prisen er lav')
+        await pg.click('[data-fcsave="4"]'); await pg.wait_for_timeout(200)
+        c5 = await pg.evaluate("""({t:document.querySelector('.fbcase[data-fc="4"] summary b').textContent, tags:document.querySelectorAll('.fbcase[data-fc="4"] summary b b').length, note:FCD.list(false).find(c => c.id === 4).note})""")
+        await pg.click('.fbcase[data-fc="4"] summary'); await pg.wait_for_timeout(100)
         await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.check('[data-fbpick="%d"]' % tor[0]); await pg.screenshot(path='admin_saker.png')
         await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.screenshot(path='admin_saker_liggende.png'); await pg.set_viewport_size({'width': 1100, 'height': 900}); await pg.click('#fcClr')
         await pg.click('.fbcase[data-fc="1"] summary'); pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('[data-fcclose="1"]'); await pg.wait_for_timeout(200)
         c6 = await pg.evaluate("""(() => { const g = fbDemo().rows.filter(r => /^Garnet forsvant/.test(r.body)); return {open:FCD.list(false).map(c => c.id), seen:g.every(r => r.status === 'seen' && r.reply == null),
           head:(document.querySelector('main').innerText.match(/Saker: \d+ åpne/) || [''])[0], back:[...document.querySelectorAll('.fbrow')].some(e => /Garnet forsvant/.test(e.textContent))}; })()""")
-        check(c0['n'] > 0 and c0['inCase'] == c0['n'] and not c0['inList'] and c0['head'] == 'Saker: 1 åpne' and c0['bar'] and len(tor) >= 3 and c1 == {'bar': False, 'n': '2 valgt'}
+        check(c0['n'] > 0 and c0['inCase'] == c0['n'] and not c0['inList'] and c0['head'] == 'Saker: 3 åpne' and c0['bar'] and len(tor) >= 3 and c1 == {'bar': False, 'n': '2 valgt'}
               and c2 and c2[0]['kind'] == 'balanse' and sorted(c2[0]['fids']) == sorted(tor[:2]) and not any(i in l2 for i in tor[:2]) and c3 == [3] and c4 == [[2], True]
-              and c5 == {'t': '#2 · Torskeprisen <b>i</b> Bodø', 'tags': 0, 'note': 'Prisen er lav'} and c6 == {'open': [2], 'seen': True, 'head': 'Saker: 1 åpne', 'back': False},
+              and c5 == {'t': 'Sak #4 · Torskeprisen <b>i</b> Bodø', 'tags': 0, 'note': 'Prisen er lav'} and c6 == {'open': [2, 3, 4], 'seen': True, 'head': 'Saker: 3 åpne', 'back': False},
               'Saker: tilbakemeldinger i en sak står under saken, ikke i lista; to hakes og blir en ny sak, én legges til, én tas ut, tittelen er tekst, og en lukket sak merker sine lest',
               {'c0': c0, 'c1': c1, 'c2': c2, 'l2': len(l2), 'c3': c3, 'c4': c4, 'c5': c5, 'c6': c6})
         # (the kontroll of AT1) a praise row taken out of the batch and put in a case leaves the batch too; a tick does not follow to
         # another filter; a case shows its feedback even when the list has not fetched it (the demo's list is copies, as the database's)
         rid = await pg.evaluate("+document.querySelector('[data-rosid]').dataset.rosid")
         await pg.uncheck('[data-rosid="%d"]' % rid); await pg.evaluate("render()"); await pg.wait_for_selector('[data-fbpick="%d"]' % rid, timeout=5000)
-        await pg.check('[data-fbpick="%d"]' % rid); await pg.fill('#fcTitle', 'Ros i sak'); await pg.click('#fcNew'); await pg.wait_for_selector('.fbcase[data-fc="3"]', timeout=5000)
+        await pg.check('[data-fbpick="%d"]' % rid); await pg.fill('#fcTitle', 'Ros i sak'); await pg.click('#fcNew'); await pg.wait_for_selector('.fbcase[data-fc="5"]', timeout=5000)
         k1 = await pg.evaluate("({batch:!!document.querySelector('[data-rosid=\"%d\"]'), list:!!document.querySelector('.fbrow[data-id=\"%d\"]'), off:FBROSOFF.has(%d)})" % (rid, rid, rid))
         await pg.check('.fbrow [data-fbpick]'); await pg.select_option('#fbS', ''); await pg.wait_for_selector('.fbrow', timeout=5000)
-        k2 = await pg.evaluate("({n:FBPICK.size, bar:document.getElementById('fbPick').hidden, shown:document.querySelectorAll('.fbcase[data-fc=\"3\"] .fcrow').length})")
+        k2 = await pg.evaluate("({n:FBPICK.size, bar:document.getElementById('fbPick').hidden, shown:document.querySelectorAll('.fbcase[data-fc=\"5\"] .fcrow').length})")
         await pg.select_option('#fbS', 'new'); await pg.wait_for_selector('.fbrow', timeout=5000)
         # (fetched without it: the list under «Ny» leaves out the feedback in a case; taken out, it is back in the list at once)
         k3 = [await pg.evaluate("FB.rows.some(r => r.id === %d)" % rid)]
-        await pg.click('.fbcase[data-fc="3"] summary'); await pg.click('.fbcase[data-fc="3"] [data-fctake="%d"]' % rid); await pg.wait_for_timeout(300)
+        await pg.click('.fbcase[data-fc="5"] summary'); await pg.click('.fbcase[data-fc="5"] [data-fctake="%d"]' % rid); await pg.wait_for_timeout(300)
         k3.append(await pg.evaluate("!!document.querySelector('.fbrow[data-id=\"%d\"]')" % rid))
         check(c6['back'] is False and k1 == {'batch': False, 'list': False, 'off': True} and k2 == {'n': 0, 'bar': True, 'shown': 1} and k3 == [False, True],
               'Saker etter kontrollen: en melding i en sak står ikke i ros-bunken og hentes ikke til de løse; tatt ut står den i lista med en gang; et valg følger ikke med til et annet filter',
               {'c6': c6, 'k1': k1, 'k2': k2, 'k3': k3})
+        # the agent's proposals (AT3, 09.12.2026): they stand first, marked; «Godta» makes one the admin's, «Løs opp» gives its reports
+        # back to the list and keeps the agent off them, «Flytt alt dit» merges, and a report ticked inside a case moves with the bar
+        await pg.select_option('#fbS', 'new'); await pg.wait_for_selector('.fbcase.prop', timeout=5000)
+        big = await pg.evaluate("fbDemo().rows.filter(r => r.status === 'new' && /^Ønsker meg en større båt/.test(r.body)).map(r => r.id)")
+        dorg = await pg.evaluate("fbDemo().rows.filter(r => r.status === 'new' && /sei med dorg/.test(r.body)).map(r => r.id)")
+        q0 = await pg.evaluate("""({props:[...document.querySelectorAll('.fbcase.prop')].map(e => +e.dataset.fc), first:+document.querySelector('.fbcase').dataset.fc,
+          head:(document.querySelector('main').innerText.match(/Saker: \d+ åpne · \d+ forslag fra agenten/) || [''])[0], loose:[...document.querySelectorAll('.fbrow')].map(e => +e.dataset.id)})""")
+        q0['bigOut'] = len(big) > 1 and not any(i in q0['loose'] for i in big); q0['loose'] = len(q0['loose'])
+        await pg.click('.fbcase[data-fc="2"] summary'); await pg.set_viewport_size({'width': 800, 'height': 1280})
+        await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"]').scrollIntoView()"); await pg.screenshot(path='admin_forslag.png')
+        await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"]').scrollIntoView()"); await pg.screenshot(path='admin_forslag_liggende.png')
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        await pg.click('[data-fcok="2"]'); await pg.wait_for_timeout(300)
+        q1 = await pg.evaluate("({ok:!!FCD.list(false).find(c => c.id === 2).ok_at, prop:document.querySelector('.fbcase[data-fc=\"2\"]').classList.contains('prop')})")
+        await pg.click('.fbcase[data-fc="3"] summary'); pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('[data-fcdrop="3"]'); await pg.wait_for_timeout(300)
+        q2 = await pg.evaluate("""(ids => ({gone:!FCD.list(false).some(c => c.id === 3), back:ids.every(i => !!document.querySelector('.fbrow[data-id="' + i + '"]')),
+          again:(cid => FCD.list(false).find(c => c.id === cid).fids.length)(FCD.agent('Igjen', 'ønske', ids))}))""", dorg)
+        await pg.click('.fbcase[data-fc="4"] summary'); await pg.select_option('.fbcase[data-fc="4"] [data-fcinto]', '2')
+        pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('[data-fcmerge="4"]'); await pg.wait_for_timeout(300)
+        q3 = await pg.evaluate("(ids => ({gone:!FCD.list(false).some(c => c.id === 4), into:ids.every(i => FCD.list(false).find(c => c.id === 2).fids.includes(i))}))", tor[1:3])
+        await pg.click('.fbcase[data-fc="2"] summary'); await pg.check('.fbcase[data-fc="2"] [data-fbpick="%d"]' % big[0])
+        await pg.fill('#fcTitle', 'Båt å spare mot'); await pg.click('#fcNew'); await pg.wait_for_timeout(300)
+        q4 = await pg.evaluate("(id => ({in2:FCD.list(false).find(c => c.id === 2).fids.includes(id), inNew:FCD.list(false).some(c => c.id > 5 && c.fids.includes(id))}))", big[0])
+        check(q0['props'] == [2, 3] and q0['first'] == 2 and q0['head'] == 'Saker: 4 åpne · 2 forslag fra agenten' and q0['bigOut'] and len(dorg) > 1
+              and q1 == {'ok': True, 'prop': False} and q2 == {'gone': True, 'back': True, 'again': 0} and q3 == {'gone': True, 'into': True} and q4 == {'in2': False, 'inNew': True},
+              'Agentens forslag står først og merket; Godta gjør det til admins, Løs opp gir meldingene tilbake og holder agenten unna, Flytt alt dit slår sammen, og en hake i en sak flytter meldingen',
+              {'q0': q0, 'q1': q1, 'q2': q2, 'q3': q3, 'q4': q4})
         # the media card (steg 28): the home ports by county (Kartverket's, tools/regions/fylke.py) with the parts of the coast under,
         # and the pictures of the formats from docs/sponsor/ (tests/mediekortshot.py), put in by build.mjs
         await pg.click('nav button[data-t="mediekort"]'); await pg.wait_for_timeout(300)

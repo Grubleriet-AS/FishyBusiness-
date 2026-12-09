@@ -157,19 +157,22 @@ function fcView(){
   if (!FBC) return '';
   if (FBC.err) return card('Saker', '<p class="note">' + (FBC.missing ? 'Sakene kommer når migreringen supabase/migrations/20261209120000_fb_case.sql er kjørt.' : esc(FBC.err)) + '</p>');
   if (!FBC.length) return '';
-  return card('Saker: ' + nf(FBC.length, 0) + ' åpne', FBC.map(c => '<details class="fbcase" data-fc="' + c.id + '"><summary><b>#' + c.id + ' · ' + esc(c.title) + '</b> <span class="fcmark">' + esc(FCKIND[c.kind] || c.kind) + '</span> <span class="note">· ' +
+  // (the agent's proposals first, since they wait for the admin; 20261209180000_fb_case_agent.sql)
+  const prop = c => c.by === 'agent' && !c.ok_at, L = [...FBC].sort((a, b) => prop(b) - prop(a)), np = L.filter(prop).length;
+  return card('Saker: ' + nf(FBC.length, 0) + ' åpne' + (np ? ' · ' + nf(np, 0) + ' forslag fra agenten' : ''), L.map(c => '<details class="fbcase' + (prop(c) ? ' prop' : '') + '" data-fc="' + c.id + '"><summary><b>Sak #' + c.id + ' · ' + esc(c.title) + '</b> <span class="fcmark">' + esc(FCKIND[c.kind] || c.kind) + '</span>' + (prop(c) ? ' <span class="fcmark fcprop">Forslag</span>' : '') + ' <span class="note">· ' +
       nf(c.fids.length, 0) + ' meldinger fra ' + nf(c.players, 0) + ' spillere' + (c.last ? ' · sist ' + new Date(c.last).toLocaleDateString('nb-NO') : '') + '</span></summary>' +
     '<div class="fbset"><input data-fctitle value="' + esc(c.title) + '" maxlength="200" aria-label="Tittel"><select data-fckind>' + Object.entries(FCKIND).map(([k, v]) => '<option value="' + k + '"' + (k === c.kind ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
     '<div class="fbset"><textarea data-fcnote rows="2" maxlength="4000" placeholder="Notat: hva saken gjelder, uten spillernes ord (blir teksten i GitHub-saken)">' + esc(c.note || '') + '</textarea></div>' +
-    '<p><button data-fcsave="' + c.id + '">Lagre</button> <button data-fcclose="' + c.id + '">Lukk saken</button></p>' +
-    '<div class="fcrows">' + c.rows.map(r => '<div class="fcrow"><span class="note">#' + r.id + ' · ' + esc(FBS[r.status] || r.status) + ' · ' + esc(FBT[r.topic] || r.topic) + '</span> ' + esc(r.body) +
+    '<p>' + (prop(c) ? '<button class="p" data-fcok="' + c.id + '">Godta</button> <button data-fcdrop="' + c.id + '">Løs opp</button> ' : '') + '<button data-fcsave="' + c.id + '">Lagre</button> <button data-fcclose="' + c.id + '">Lukk saken</button>' +
+      (L.length > 1 ? ' <span class="fcmerge"><select data-fcinto aria-label="Slå sammen med">' + L.filter(o => o.id !== c.id).map(o => '<option value="' + o.id + '">Sak #' + o.id + ' ' + esc(o.title.slice(0, 40)) + '</option>').join('') + '</select> <button data-fcmerge="' + c.id + '">Flytt alt dit</button></span>' : '') + '</p>' +
+    '<div class="fcrows">' + c.rows.map(r => '<div class="fcrow"><label class="fbtick"><input type="checkbox" data-fbpick="' + r.id + '"' + (FBPICK.has(r.id) ? ' checked' : '') + '><span class="note">#' + r.id + ' · ' + esc(FBS[r.status] || r.status) + ' · ' + esc(FBT[r.topic] || r.topic) + '</span></label> ' + esc(r.body) +
       ' <button data-fctake="' + r.id + '">Ta ut</button></div>').join('') + '</div></details>').join(''));
 }
 function fcBar(){
   if (!Array.isArray(FBC)) return '';
   return '<div class="fbpick" id="fbPick"' + (FBPICK.size ? '' : ' hidden') + '><b id="fcN">' + nf(FBPICK.size, 0) + ' valgt</b>' +
     '<input id="fcTitle" maxlength="200" placeholder="Tittel på en ny sak"><select id="fcKind">' + Object.entries(FCKIND).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select><button class="p" id="fcNew">Lag sak</button>' +
-    (FBC.length ? '<select id="fcTo" aria-label="Sak">' + FBC.map(c => '<option value="' + c.id + '">#' + c.id + ' ' + esc(c.title.slice(0, 40)) + '</option>').join('') + '</select><button id="fcAdd">Legg i sak</button>' : '') +
+    (FBC.length ? '<select id="fcTo" aria-label="Sak">' + FBC.map(c => '<option value="' + c.id + '">Sak #' + c.id + ' ' + esc(c.title.slice(0, 40)) + '</option>').join('') + '</select><button id="fcAdd">Legg i sak</button>' : '') +
     '<button id="fcClr">Fjern valget</button></div>';
 }
 // (the list again too: closing a case marks its new feedback seen, and a case taken apart gives the loose list its feedback back)
@@ -184,25 +187,40 @@ function fcWire(){
     fcDo('admin_case_set', {cid:+b.dataset.fcsave, title:d.querySelector('[data-fctitle]').value, kind:d.querySelector('[data-fckind]').value, note:d.querySelector('[data-fcnote]').value}); });
   document.querySelectorAll('[data-fcclose]').forEach(b => b.onclick = () => { if (confirm('Lukke saken? De nye tilbakemeldingene i den merkes lest, uten svar.')) fcDo('admin_case_set', {cid:+b.dataset.fcclose, status:'closed'}); });
   document.querySelectorAll('[data-fctake]').forEach(b => b.onclick = () => fcDo('admin_case_take', {fids:[+b.dataset.fctake]}));
+  document.querySelectorAll('[data-fcok]').forEach(b => b.onclick = () => fcDo('admin_case_ok', {cid:+b.dataset.fcok}));
+  document.querySelectorAll('[data-fcdrop]').forEach(b => b.onclick = () => { if (confirm('Løse opp forslaget? Meldingene går tilbake i lista, og agenten legger dem ikke i en sak igjen.')) fcDo('admin_case_drop', {cid:+b.dataset.fcdrop}); });
+  document.querySelectorAll('[data-fcmerge]').forEach(b => b.onclick = () => { const into = +b.closest('.fbcase').querySelector('[data-fcinto]').value;
+    if (confirm('Flytte alle meldingene i sak #' + b.dataset.fcmerge + ' til sak #' + into + ' og ta bort sak #' + b.dataset.fcmerge + '?')) fcDo('admin_case_merge', {into_id:into, from_id:+b.dataset.fcmerge}); });
 }
 // the demo's cases, doing what the database functions do (and refusing what they refuse), on the demo's pile; one case to start with
 let FCD = null;
 function fcDemo(){
   if (FCD) return FCD;
-  const rows = () => fbDemo().rows, of = new Map(), cases = [], when = () => new Date().toISOString();
+  const rows = () => fbDemo().rows, of = new Map(), skip = new Set(), cases = [], when = () => new Date().toISOString(); let next = 1;
   const open = cid => cases.find(c => c.id === cid && c.status === 'open');
   FCD = {
     list:closed => cases.filter(c => closed || c.status === 'open').map(c => { const R = rows().filter(r => of.get(r.id) === c.id);
       return {...c, fids:R.map(r => r.id), players:new Set(R.map(r => r.player)).size, last:R.length ? R[0].ts : null, rows:R.map(r => ({id:r.id, ts:r.ts, status:r.status, topic:r.topic, rating:r.rating, body:r.body}))}; }),
     inCase:id => of.has(id),
     new:({title, kind, fids}) => { title = String(title || '').trim(); if (!title || title.length > 200) throw new Error('tittelen mangler'); if (!FCKIND[kind]) throw new Error('ukjent type');
-      const c = {id:cases.length + 1, title, kind, note:'', status:'open', gh_num:null, gh_state:null, by:'admin', at:when()}; cases.push(c); (fids || []).forEach(f => of.set(f, c.id)); return c.id; },
+      const c = {id:next++, title, kind, note:'', status:'open', gh_num:null, gh_state:null, by:'admin', at:when(), ok_at:null}; cases.push(c); (fids || []).forEach(f => of.set(f, c.id)); return c.id; },
     add:({cid, fids}) => { if (!open(cid)) throw new Error('no open case ' + cid); (fids || []).forEach(f => of.set(f, cid)); return (fids || []).length; },
-    take:({fids}) => (fids || []).filter(f => of.delete(f)).length,
+    take:({fids}) => (fids || []).filter(f => of.delete(f) && skip.add(f)).length,
+    ok:({cid}) => { const c = cases.find(x => x.id === cid); if (!c) throw new Error('no case ' + cid); c.ok_at = c.ok_at || when(); },
+    drop:({cid}) => { const k = cases.findIndex(x => x.id === cid); if (k < 0) throw new Error('no case ' + cid); let n = 0;
+      of.forEach((v, f) => { if (v === cid){ of.delete(f); skip.add(f); n++; } }); cases.splice(k, 1); return n; },
+    merge:({into_id, from_id}) => { if (into_id === from_id) throw new Error('same case'); if (!open(into_id)) throw new Error('no open case ' + into_id); const k = cases.findIndex(x => x.id === from_id);
+      if (k < 0) throw new Error('no case ' + from_id); let n = 0; of.forEach((v, f) => { if (v === from_id){ of.set(f, into_id); n++; } }); cases.splice(k, 1); FCD.ok({cid:into_id}); return n; },
+    // what agent_case_put does, for the demo's two proposals
+    agent:(title, kind, fids) => { const c = {id:next++, title, kind, note:'', status:'open', gh_num:null, gh_state:null, by:'agent', at:when(), ok_at:null}; cases.push(c);
+      const isNew = new Set(rows().filter(r => r.status === 'new').map(r => r.id));
+      fids.filter(f => isNew.has(f) && !of.has(f) && !skip.has(f)).forEach(f => of.set(f, c.id)); return c.id; },
     set:({cid, title, kind, note, status}) => { const c = cases.find(x => x.id === cid); if (!c) throw new Error('no case ' + cid);
       if (title != null){ title = String(title).trim(); if (!title) throw new Error('tittelen mangler'); c.title = title; } if (kind != null) c.kind = kind; if (note != null) c.note = note; if (status != null) c.status = status;
       if (status === 'closed') rows().forEach(r => { if (of.get(r.id) === cid && r.status === 'new') r.status = 'seen'; }); }};
   FCD.new({title:'Garnet forsvinner etter ny innlogging', kind:'teknisk', fids:rows().filter(r => /^Garnet forsvant/.test(r.body)).map(r => r.id)});
+  FCD.agent('Større båt å spare mot', 'ønske', rows().filter(r => /^Ønsker meg en større båt/.test(r.body)).map(r => r.id));
+  FCD.agent('Sei med dorg', 'ønske', rows().filter(r => /sei med dorg/.test(r.body)).map(r => r.id));
   return FCD;
 }
 function fbWire(){
