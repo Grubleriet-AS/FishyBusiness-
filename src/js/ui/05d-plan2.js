@@ -128,6 +128,14 @@ const PLAN2UI = (() => {
   const gutRow = () => typeof gutChoice === 'function' && gutChoice() ? '<div class="ph-kv dr-kv"><span>' + L('Fangsten', 'The catch') + '</span><span>' + T('p2-gut', L('Sløyd om bord', 'Gutted aboard'), S.boat.gutAboard !== false, 'data-v="1"') + T('p2-gut', L('Rund', 'Round'), S.boat.gutAboard === false, 'data-v="0"') + '</span></div>' : '';
   // the snow crab frozen or live for the trip (H3b, 10d-snokrabbe.js snoSetMode; on the plan's page as before, under Levering)
   const snoRow = () => typeof snoVessel === 'function' && snoVessel() && snoTanks() ? '<div class="ph-kv dr-kv"><span>' + L('Krabben', 'The crab') + '</span><span>' + T('p2-sno', L('Fryste klør', 'Frozen clusters'), !snoLive(), 'data-v="frys"') + T('p2-sno', L('Levende krabbe', 'Live crab'), snoLive(), 'data-v="lev"') + '</span></div>' : '';
+  // the crew's orders as the plan runs with them (Mannskapsstyring S5, V5 A: the orders hold on the plan too; the helm, the plan's
+  // watches and the mate come first): «auto», or «Kari: sløying, Ole: fiske, Per: hvil»
+  function crewOrders(){
+    const C = (S.crew || []).filter(c => !c.anon), st = k => (STATIONS[k] ? L(STATIONS[k].no, STATIONS[k].en) : k).toLowerCase();
+    const O = C.map(c => [c, [c.post && POST_ST.includes(c.post) ? st(c.post) : null, c.ord && c.ord.k === 'hvil' ? L('hvil', 'rest') : null].filter(Boolean)]).filter(x => x[1].length);
+    if (!C.length) return null;
+    return O.length ? O.map(([c, w]) => c.name.split(' ')[0] + ': ' + w.join(', ')).join(', ') + (O.length < C.length ? L('; de andre på auto', '; the others on auto') : '') : L('auto', 'auto');
+  }
   // what the plan chose (once it is made): the home, the landing, the rhythm, the weather, who sails her and reads the sounder
   function chosen(o){
     if (!o.places.length || !o.home) return '<div class="ph-card"><h4>' + L('Resten finner planen selv', 'The plan finds the rest itself') + '</h4><p class="ph-note">' + L('Når du trykker Start, velger planen hjem, mottak, vær og rytme etter båten og mannskapet, og søker etter fisken i ringen med ekkoloddet før redskapet settes. Den kan startes fra hvor som helst.', 'When you tap Start, the plan chooses the home, the plant, the weather and the rhythm by the boat and the crew, and searches the ring for the fish with the echo sounder before the gear goes out. It can be started from anywhere.') + '</p>' + gutRow() + snoRow() + '</div>';
@@ -140,7 +148,7 @@ const PLAN2UI = (() => {
     const rhw = ww ? rh + '<br><span class="ph-note">' + L('Ikke døgndrift: ', 'Not round the clock: ') + String(ww).replace(/^./, c => c.toLowerCase()) + '.</span>' : rh;
     const lv = (o.land || {}).when === 'trip' ? L('hver tur', 'every trip') : (o.land || {}).when === 'days' ? L('turens siste døgn', 'on the trip\'s last day') : L('når lasten er full', 'when the hold is full');
     return '<div class="ph-card"><h4>' + L('Planen valgte', 'The plan chose') + '</h4>' + kv(L('Hjem', 'Home'), nm(o.home)) + kv(L('Levering', 'Landing'), (o.M ? nm(o.M) : L('nærmeste mottak', 'the nearest plant')) + ', ' + lv) + kv(L('Rytme', 'Rhythm'), rhw) +
-      kv(L('Vær', 'Weather'), o.wx.wind >= P3_NOWIND ? L('sjø inntil ', 'sea up to ') + fmt(o.wx.hs, 1) + ' m' : L('inntil ', 'up to ') + o.wx.wind + ' m/s ' + L('og ', 'and ') + fmt(o.wx.hs, 1) + ' m') + kv(L('Fører båten', 'Sails her'), sk) + kv(L('Søket', 'The search'), L(T3[0].charAt(0).toUpperCase() + T3[0].slice(1), T3[1].charAt(0).toUpperCase() + T3[1].slice(1)) + ', ' + (R.who ? L(R.who + ' leser bildet', R.who + ' reads the picture') : L('du leser bildet', 'you read the picture'))) + gutRow() + snoRow() + '</div>';
+      kv(L('Vær', 'Weather'), o.wx.wind >= P3_NOWIND ? L('sjø inntil ', 'sea up to ') + fmt(o.wx.hs, 1) + ' m' : L('inntil ', 'up to ') + o.wx.wind + ' m/s ' + L('og ', 'and ') + fmt(o.wx.hs, 1) + ' m') + kv(L('Fører båten', 'Sails her'), sk) + (crewOrders() ? kv(L('Mannskapet', 'The crew'), crewOrders()) : '') + kv(L('Søket', 'The search'), L(T3[0].charAt(0).toUpperCase() + T3[0].slice(1), T3[1].charAt(0).toUpperCase() + T3[1].slice(1)) + ', ' + (R.who ? L(R.who + ' leser bildet', R.who + ' reads the picture') : L('du leser bildet', 'you read the picture'))) + gutRow() + snoRow() + '</div>';
   }
   // the check before Start: a ring and a gear; once made, Driftsplan 2's own check (the crew, the quota, the rules)
   function check3(o){
