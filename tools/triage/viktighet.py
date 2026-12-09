@@ -41,7 +41,13 @@ def veteran(row):
     return row.get('played') in VETERAN
 
 
-def of_row(row, alvor, players=1):
+INCIDENT = 'grunnstøting'
+
+
+def of_row(row, alvor, players=1, kind=None):
+    """A feedback's weight. The game's own grounding reports weigh their severity alone: they belong to Autonav and are not fixed one by
+    one, and heavier they filled the window of the 150 heaviest notes the queue is read from (28.11.2026, 88 of them with weight 5)."""
+    if kind == INCIDENT: return weight(alvor)
     return weight(alvor, players, at_start(row), veteran(row))
 
 
@@ -73,6 +79,7 @@ def selftest():
     eq('starten × 2, over 20 timer × 1,5', (weight(3, 1, True), weight(3, 1, False, True), weight(2, 1, True, True)), (6.0, 4.5, 6.0))
     eq('starten fra raden', [at_start(r) for r in ({'meta': {'t': 30}}, {'meta': {'t': 600}}, {'meta': {'tut': 'dock'}}, {'topic': 'tut'},
                                                    {'played': '<1 t'}, {'played': '1-5 t', 'meta': {'t': 'x'}}, {})], [True, False, True, True, True, False, False])
+    eq('grunnstøtingene veier bare alvoret', (of_row({'played': '100+ t', 'meta': {'t': 5}}, 2, 3, INCIDENT), of_row({'played': '100+ t'}, 2, 1, 'teknisk')), (2.0, 3.0))
     eq('over 20 timer fra raden', (veteran({'played': '20-100 t'}), veteran({'played': '100+ t'}), veteran({'played': '5-20 t'})), (True, True, False))
     eq('viktigheten halveres hver sjuende dag', (importance(8, now, now), importance(8, now - 7 * day, now), importance(8, now - 14 * day, now),
                                                 importance(8, now - 3.5 * day, now),

@@ -5,7 +5,7 @@ Code environment, which sessions use without seeing it; it is never written anyw
 (--out, by default a temporary folder) and never into git.
 
     python3 tools/feedback/agent.py list [--lim 40] [--out DIR] [--imgs]     the new feedback to DIR/feedback.json (pictures to DIR/img/)
-    python3 tools/feedback/agent.py note ID --score 6 --status seen --type teknisk --area navigasjon --sev 3 --money nei [--repeat ja]
+    python3 tools/feedback/agent.py note ID --status seen --type teknisk --area navigasjon --sev 3 --money nei [--players 2] [--repeat ja]
                                      --short "..." [--note "klynge:<id> som #8"] [--reply "..."]
                                                                                 the note after the schema (tools/feedback/notatskjema.py):
                                                                                 checked before it is saved, the text made from the fields
@@ -30,6 +30,8 @@ import argparse, base64, json, os, re, sys, tempfile, urllib.error, urllib.reque
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import notatskjema as NS
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'triage'))
+import viktighet as V
 CLOUD = json.load(open(os.path.join(ROOT, 'src', 'data', 'cloud.json')))
 URL = CLOUD['supabaseUrl'].rstrip('/') + '/functions/v1/feedback-agent'
 
@@ -97,12 +99,16 @@ def incidents(d, out):
               ','.join('%s %d' % kv for kv in c['how'].items()), ','.join('%s %d' % kv for kv in c['boat'].items()), c['last'][:16]))
 
 
-def body_of(fid, src):
-    """The player's text from feedback.json (klynge.py's or list's --out), or None. klynge.py keeps the new ones in rows."""
+def row_of(fid, src):
+    """The feedback from feedback.json (klynge.py's or list's --out), or None. klynge.py keeps the new ones in rows."""
     try: d = json.load(open(os.path.join(src, 'feedback.json'), encoding='utf-8'))
     except (OSError, ValueError): return None
     rows = (d.get('rows') or []) + (d.get('noted') or [])
-    return next((x.get('body') for x in rows if x.get('id') == fid), None)
+    return next((x for x in rows if x.get('id') == fid), None)
+
+
+def body_of(fid, src):
+    return (row_of(fid, src) or {}).get('body')
 
 
 def fields(o):
@@ -123,9 +129,12 @@ def note(o):
         if not o.note: sys.exit('note: --type and the fields, or --note for a new note on one already noted')
         m, text = None, o.note
     else:
+        if o.score is not None: sys.exit('note %d: no --score on a first note, nothing saved: the weight is worked out from --sev and --players (tools/triage/viktighet.py)' % o.id)
         m, err = fields(o)
+        if o.players < 1: err.append('--players: at least 1 (the player who sent it)')
         if err: sys.exit('note %d does not hold the schema, nothing saved:\n  - ' % o.id + '\n  - '.join(err))
         text = NS.note_text(m, o.note)
+        o.score = V.of_row(row_of(o.id, o.src) or {}, m['alvor'], o.players, m['type'])
     try: call('note2', fid=o.id, note=text, score=o.score, st=o.status, reply=o.reply, meta=m)
     except SystemExit as e:
         if not OLD_ONLY.search(str(e)): raise
@@ -150,6 +159,7 @@ def main():
                                   'for a new note on one already noted (rettet: …, a PR) that keeps its fields'); n.add_argument('--reply')
     # the schema's fields (tools/feedback/notatskjema.py, AT3): the first note on a message gives them all
     n.add_argument('--type'); n.add_argument('--area'); n.add_argument('--sev', type=int); n.add_argument('--money', choices=['ja', 'nei'])
+    n.add_argument('--players', type=int, default=1, help='how many different players report the same (the weight is worked out from it)')
     n.add_argument('--repeat', choices=['ja', 'nei', 'ukjent'], default='ukjent'); n.add_argument('--short', help='what it is about, in your own words')
     n.add_argument('--from', dest='src', required=False, help='the folder with feedback.json (klynge.py\'s --out, <scratchpad>/triage), for the player\'s text')
     tc = sub.add_parser('tech'); tc.add_argument('--days', type=int, default=7); tc.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
@@ -235,7 +245,7 @@ def selftest():
         else: bad += 1; print('FEIL', name, got, '!=', want)
     d = tempfile.mkdtemp()
     try:
-        json.dump({'rows': [{'id': 5, 'body': 'Båten la seg på land ved Gibostad da jeg brukte Autonav'}]}, open(os.path.join(d, 'feedback.json'), 'w'))
+        json.dump({'rows': [{'id': 5, 'body': 'Båten la seg på land ved Gibostad da jeg brukte Autonav', 'played': '20-100 t', 'meta': {'t': 900}}]}, open(os.path.join(d, 'feedback.json'), 'w'))
         def run(args, fail=None):
             sent = []
             def fake(op, **kw):
@@ -246,13 +256,18 @@ def selftest():
             try: main(); return sent, None
             except SystemExit as e: return sent, str(e).split('\n')[0][:60]
         F = ['--type', 'teknisk', '--area', 'navigasjon', '--sev', '3', '--money', 'nei', '--short', 'Autonav går over land', '--from', d]
-        sent, err = run(F + ['--score', '3', '--note', 'teknisk: klynge:1a2b3c4d'])
-        eq('feltene går til note2', [(op, m and m['type'], t, sc) for op, m, t, sc in sent] + [err], [('note2', 'teknisk', 'teknisk: Autonav går over land klynge:1a2b3c4d', 3.0), None])
+        sent, err = run(F + ['--note', 'teknisk: klynge:1a2b3c4d'])
+        eq('feltene går til note2, vekten regnet ut (3 × 1,5 over 20 timer)', [(op, m and m['type'], t, sc) for op, m, t, sc in sent] + [err], [('note2', 'teknisk', 'teknisk: Autonav går over land klynge:1a2b3c4d', 4.5), None])
+        G = ['--type', 'grunnstøting', '--area', 'navigasjon', '--sev', '2', '--money', 'nei', '--short', 'Autonav i kai på Finnsnes', '--from', d]
+        eq('grunnstøting: bare alvoret, uansett spilletid', [sc for *_, sc in run(G + ['--players', '3'])[0]], [2.0])
+        eq('to spillere: rekkevidden dobler', [sc for *_, sc in run(F + ['--players', '2'])[0]], [9.0])
+        eq('--score på et første notat: ingenting sendt', run(F + ['--score', '3']), ([], 'note 5: no --score on a first note, nothing saved: the weigh'))
+        eq('--players 0: ingenting sendt', run(F + ['--players', '0']), ([], 'note 5 does not hold the schema, nothing saved:'))
         eq('feil i feltene: ingenting sendt', run(F[:-2] + ['--from', d, '--sev', '9']), ([], 'note 5 does not hold the schema, nothing saved:'))
         eq('spillerens ord: ingenting sendt', run(F[:-4] + ['--short', 'Båten la seg på land ved Gibostad', '--from', d])[0], [])
         eq('uten --from: ingenting sendt', run(F[:-2])[0], [])
         eq('et nytt notat beholder feltene', run(['--status', 'planned', '--note', 'PR https://github.com/x/y/pull/9']), ([('note2', None, 'PR https://github.com/x/y/pull/9', None)], None))
-        eq('før note2 er deployet: den gamle veien, med score', run(F + ['--score', '3'], fail=True)[0], [('note', None, 'teknisk: Autonav går over land', 3.0)])
+        eq('før note2 er deployet: den gamle veien, med den utregnede vekten', run(F, fail=True)[0], [('note', None, 'teknisk: Autonav går over land', 4.5)])
         eq('før note2 er deployet: uten score sendes ingenting', run(['--status', 'planned', '--note', 'PR x'], fail=True),
            ([], 'note 5: note2 is not deployed yet, and the old way needs --s'))
     finally:

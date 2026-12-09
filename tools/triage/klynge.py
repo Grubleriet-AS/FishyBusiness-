@@ -207,7 +207,7 @@ def classify_feedback(row, cls):
     body = row.get('body') or ''; topic = row.get('topic') or 'other'
     if GRUNN.match(body):
         m = row.get('meta') or {}
-        return {'id': row.get('id'), 'type': 'grunnstøting', 'alvor': 2, 'vekt': 1.0, 'score': V.weight(2), 'klynge': None, 'topic': topic, 'version': m.get('version'),
+        return {'id': row.get('id'), 'type': 'grunnstøting', 'alvor': 2, 'vekt': 1.0, 'score': V.of_row(row, 2, kind=V.INCIDENT), 'klynge': None, 'topic': topic, 'version': m.get('version'),
                 'platform': m.get('platform'), 'who': row.get('who'), 'ts': row.get('ts')}
     c = link(row, cls) if topic in ('bug', 'perf', 'ui', 'tut', 'boat', 'world', 'other') or TECH_KW.search(body) else None
     tech, bal, wish = bool(TECH_KW.search(body)), bool(BAL_KW.search(body)), bool(WISH_KW.search(body))
