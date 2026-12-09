@@ -79,6 +79,7 @@ def main():
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
             if os.environ.get('SQL_VHF') == '0' and m.endswith('_vhf_ticket.sql'): continue   # (steg 208: the VHF ticket's checks seen red without the file)
             if os.environ.get('SQL_VALDER') == '0' and m.endswith('_vhf_alder.sql'): continue   # (steg 209: the talk's own birth year, its checks seen red without the file)
+            if os.environ.get('SQL_META') == '0' and m.endswith('_fb_note_fields.sql'): continue   # (AT3, the note's fields: its checks seen red without the file)
             if os.environ.get('SQL_GH') == '0' and m.endswith('_fb_case_gh.sql'): continue   # (AT4/AT7, the issue back to the players: its checks seen red without the file)
             if os.environ.get('SQL_PROP') == '0' and m.endswith('_fb_case_agent.sql'): continue   # (AT3, the agent's proposals: their checks seen red without the file)
             if os.environ.get('SQL_CASE') == '0' and m.endswith('_fb_case.sql'): continue   # (AT1, the feedback's cases: their checks seen red without the file)
@@ -4861,6 +4862,41 @@ def main():
                                                     'fixed:Takk! Feilen du meldte, er rettet i spillet nå. 12 timer med fullt haill venter på deg i Haill-appen.', 'fixed:Svart for hånd', 'new:-']), 1, True]),
               'GitHub tilbake: «ikke planlagt» gir Ikke nå uten melding, et ønske får sitt eget svar, en besvart sak kobles ikke om, bare admin med aal2 og agenten når funksjonene; meldingens eget språk, bare de som skrev før flettingen, en som er svart står, PR-en tilbake til ingen, push, én issue i én åpen sak; bryteren slår synken av og på; fila kan kjøres to ganger',
               GH.get('np'), GH.get('wish'), GH.get('refuse'), GH.get('rerun'), GH.get('more'), GH.get('switch'), GH.get('err'))
+        # the note's fields (AT3, 20261209230000_fb_note_fields.sql): the model's note with fields that hold the schema is saved, marked «modell»;
+        # fields that break it are refused and nothing changes; the rules' fields go only where the model has not noted (and over the rules'
+        # own); the old note keeps the fields; only the agent reaches the functions. SQL_META=0 leaves the file out.
+        MT = {}
+        try:
+            mkm = lambda b: int(sql("insert into public.feedback (player_id, topic, body) values ('user_01GH1', 'bug', '%s') returning id" % b))
+            agm = lambda q: sql(q, None, 'service_role')
+            M1, M2, M3 = mkm('Mt 1'), mkm('Mt 2'), mkm('Mt 3')
+            good = {'type': 'teknisk', 'omraade': 'navigasjon', 'alvor': 3, 'penger': False, 'gjentakbar': None, 'kort': 'Autonav går over land', 'svar': 'Takk!'}
+            js = lambda d: "'%s'::jsonb" % json.dumps(d, ensure_ascii=False).replace("'", "''")
+            agm("select public.agent_note2(%d, 'teknisk: Autonav går over land', 3, 'seen', 'Takk!', %s)" % (M1, js(good)))
+            MT['saved'] = [sql("select ai_note || ' | ' || ai_status || ' | ' || (ai_meta->>'kilde') || ' | ' || (ai_meta->>'alvor') from public.feedback where id = %d" % M1)]
+            bads = [dict(good, type='feil'), dict(good, omraade='havet'), dict(good, alvor=3.5), dict(good, alvor='3'), dict(good, alvor=0), dict(good, penger='nei'),
+                    dict(good, kort='x'), dict(good, vekt=9), dict(good, gjentakbar='ja'), None]
+            MT['refused'] = [sql("select public.agent_note2(%d, 'x', 1, 'seen', null, %s)" % (M2, js(b) if b is not None else 'null'), None, 'service_role', expect_err=True)[0] for b in bads]
+            MT['untouched'] = sql("select coalesce(ai_note, '-') || '/' || coalesce(ai_meta::text, '-') from public.feedback where id = %d" % M2)
+            rules = lambda fid, t: {'fid': fid, 'meta': dict(good, type=t, kort='%s, fiske (fra reglene)' % t, svar=None)}
+            MT['rules'] = [agm("select public.agent_meta(%s)" % js([rules(M1, 'ønske'), rules(M2, 'ønske'), rules(M3, 'balanse')]))]
+            MT['rules'] += [sql("select string_agg(id || ':' || (ai_meta->>'type') || ':' || (ai_meta->>'kilde'), ',' order by id) from public.feedback where id in (%d, %d, %d)" % (M1, M2, M3))]
+            MT['rules'] += [agm("select public.agent_meta(%s)" % js([rules(M2, 'ros')])), sql("select ai_meta->>'type' from public.feedback where id = %d" % M2)]
+            MT['rules'] += [sql("select public.agent_meta(%s)" % js([rules(M3, 'ros'), {'fid': M2, 'meta': dict(good, alvor=9)}]), None, 'service_role', expect_err=True)[0],
+                            sql("select ai_meta->>'type' from public.feedback where id = %d" % M3)]
+            agm("select public.agent_note(%d, 'rettet: i 59cf81e2', 3, 'seen', null)" % M1)
+            MT['old'] = sql("select ai_note || ' | ' || (ai_meta->>'type') || ' | ' || (ai_meta->>'kilde') from public.feedback where id = %d" % M1)
+            ADMM = {'sub': '00000000-0000-0000-0000-0000000000a9', 'role': 'authenticated', 'aal': 'aal2'}
+            MT['who'] = [sql(q, w, r, expect_err=True)[0] for q, w, r in (("select public.agent_note2(%d, 'x', 1, 'seen', null, %s)" % (M3, js(good)), ADMM, 'authenticated'),
+                         ("select public.agent_meta(%s)" % js([rules(M3, 'ros')]), {'sub': 'user_01GH1', 'role': 'authenticated'}, 'authenticated'),
+                         ("select public.agent_meta('[]'::jsonb)", {}, 'anon'), ("select public.fb_meta_ok('{}'::jsonb)", ADMM, 'authenticated'))]
+            MT['rerun'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209230000_fb_note_fields.sql')).returncode
+        except Exception as e: MT['err'] = str(e)[:400]
+        print(ok(MT.get('saved') == ['teknisk: Autonav går over land | seen | modell | 3'] and MT.get('refused') == [True] * 10 and MT.get('untouched') == '-/-'
+                 and MT.get('rules') == ['2', '%s:teknisk:modell,%s:ønske:regler,%s:balanse:regler' % (M1, M2, M3), '1', 'ros', True, 'balanse']
+                 and MT.get('old') == 'rettet: i 59cf81e2 | teknisk | modell' and MT.get('who') == [True] * 4 and MT.get('rerun') == 0),
+              'Notatets felt (AT3): modellens notat med felt som holder skjemaet lagres som «modell», felt som bryter det avvises uten at noe endres, reglenes felt bare der modellen ikke har notert, et nytt notat uten felt beholder feltene, bare agenten når funksjonene; fila kan kjøres to ganger',
+              MT.get('saved'), MT.get('refused'), MT.get('untouched'), MT.get('rules'), MT.get('old'), MT.get('who'), MT.get('rerun'), MT.get('err'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
