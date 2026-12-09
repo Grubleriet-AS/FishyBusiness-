@@ -20,6 +20,12 @@ export default function (t){
   b2.status = 'port'; K.withVessel(v2, () => K.flyTick()); t.ok(!e.fly && !e.off, 'om bord når hun kommer til kai');
   // 4. a long way: by air
   t.eq(K.crewMoveTrip(q.p, K.portById('hammerfest') ? K.portById('hammerfest').p : {x:q.p.x + 400, y:q.p.y}).how, 'air', 'langt unna: fly');
+  // 4b. the kontroll 09.12.2026: the skipper's place stays with this boat; an ocean vessel with teams takes nobody; Svalbard by air
+  K.withVessel(v2, () => { S.crew = []; }); const g = mk('Siv Strand'); g.sk = true; S.crew = [g]; b2.status = 'port'; b2.port = pid; b2.pos = {x:q.p.x, y:q.p.y};
+  t.ok(K.crewMove(g, v2.id) === null && !g.sk, 'skipperens plass blir på båten hun går fra', g.sk);
+  const v3 = K.newVesselObj('autoliner', pid); K.vget(v3, 'boat').status = 'port'; const h2 = mk('Ole Lie'); S.crew = [h2];
+  t.ok(Array.isArray(K.crewMove(h2, v3.id)) && S.crew.includes(h2), 'ikke til en havbåt med egne lag');
+  t.eq(K.crewMoveTrip(q.p, K.P(78.23, 15.6)).how, 'air', 'til Svalbard: fly'); t.eq(K.crewMoveTrip(K.P(78.23, 15.6), K.P(78.06, 14.2)).how, 'air', 'på Svalbard: fly, ingen vei');
   // 5. not from a boat at sea, not over the other's places
   const f = mk('Per Olsen'); S.crew = [f]; b.status = 'sailing'; t.ok(Array.isArray(K.crewMove(f, v2.id)) && S.crew.includes(f), 'ikke fra en båt som er ute'); b.status = 'port';
   const room = K.VESSELS.sjark.crewMax; K.withVessel(v2, () => { while (S.crew.length < room) S.crew.push(mk('X')); });

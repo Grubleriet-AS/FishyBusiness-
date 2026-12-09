@@ -35,7 +35,8 @@ async def main():
             await pg.evaluate(OPEN); await pg.wait_for_timeout(400)
             t = await pg.evaluate("(document.querySelector('[data-pa=cmove]') || {}).textContent || ''")
             check(' bil, ' in t or ' fly, ' in t, tag + ': en annen havn: knappen sier reisen', t)
-            await pg.evaluate("document.querySelector('[data-pa=cmove]').scrollIntoView({block:'center'})"); await pg.click('[data-pa=cmove]'); await pg.wait_for_timeout(400)
+            await pg.evaluate("document.querySelector('[data-pa=cmove]').scrollIntoView({block:'center'})"); await pg.wait_for_timeout(200); await pg.screenshot(path='mannskapflytt_reise_' + tag + '.png')
+            await pg.click('[data-pa=cmove]'); await pg.wait_for_timeout(400)
             r = await pg.evaluate("(() => { const v = S.fleet.find(x => x.id !== S.cur), k = vget(v, 'crew').find(c => c.name === 'Kari Berg'); return {here:S.crew.length, fly:k && k.fly, log:S.log[S.log.length - 1].no}; })()")
             check(r['here'] == 0 and r['fly'] and 'går i land og' in r['log'], tag + ': Kari går i land og reiser', r)
             # at sea: no button, the line about when it goes

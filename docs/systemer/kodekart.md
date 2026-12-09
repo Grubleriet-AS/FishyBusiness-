@@ -856,7 +856,7 @@ Handlingsrommet: one layer between the rules and the screen (steg 149, K1 of doc
 - **279** why can I not? One table for the reasons a purchase or a move can give: the words deal() (notes, eq, cap), kmBuyWhy and kmWhy
   - 332 `rmWhy(code, ctx)`
 
-## `src/js/core/04-crew.js` (735 linjer)
+## `src/js/core/04-crew.js` (778 linjer)
 
 crew: people with skills, habits and moods
 
@@ -927,20 +927,22 @@ crew: people with skills, habits and moods
   - 552 `crewStay(c)`
   - 564 `crewGrunn(c)`
   - 572 `crewLetGo(c)`
-- **584** Named folk on the coast (Jonas 06.11.2026): real people who have asked to be in the game, as crew to hire at their home quay
-  - 594 `namedAge(n, H)`
-  - 595 `namedMake(n)`
-  - 600 `namedTaken(nid)`
-  - 601 `namedTick(B)`
-  - 610 `borsTick(H)`
-  - 620 `crewRumour()`
-  - 624 `crewSeaFat(c, fishing, workF, night)`
-  - 625 `crewTick(H)`
-  - 697 `codRoom(H)`
-- **699** the crew fly to and from Svalbard (H1b R7, 05.11.2026; docs/planer/havsteget-h1b-rammen.md V4 B)
-  - 713 `flyIn(c)`
-  - 722 `flyOut(c)`
-  - 730 `flyTick()`
+  - 594 `crewMoveTrip(from, to)`
+  - 601 `crewMove(c, vid)`
+- **626** Named folk on the coast (Jonas 06.11.2026): real people who have asked to be in the game, as crew to hire at their home quay
+  - 636 `namedAge(n, H)`
+  - 637 `namedMake(n)`
+  - 642 `namedTaken(nid)`
+  - 643 `namedTick(B)`
+  - 652 `borsTick(H)`
+  - 662 `crewRumour()`
+  - 666 `crewSeaFat(c, fishing, workF, night)`
+  - 667 `crewTick(H)`
+  - 739 `codRoom(H)`
+- **741** the crew fly to and from Svalbard (H1b R7, 05.11.2026; docs/planer/havsteget-h1b-rammen.md V4 B)
+  - 755 `flyIn(c)`
+  - 764 `flyOut(c)`
+  - 772 `flyTick()`
 
 ## `src/js/core/05-vessels.js` (1705 linjer)
 
@@ -2616,80 +2618,80 @@ life aboard: learning, meals, the rest rule and what the crew says
 - **703** The breaking sea and the slamming (Ø9 F7; Jonas 13.11.2026: «Bare varsel og skrekk»): the most seasoned hand aboard calls it, at
   - 720 `crewBrott(kind, side)`
 
-## `src/js/core/14b-sikkerhet.js` (614 linjer)
+## `src/js/core/14b-sikkerhet.js` (616 linjer)
 
 Ø11.6: man overboard (SK2 the risk, SK3 the event; docs/planer/lover-regler-sikkerhet.md kap. 6, docs/systemer/sjofart-og-lover.md kap. 6)
 
 - **1** Ø11.6: man overboard (SK2 the risk, SK3 the event; docs/planer/lover-regler-sikkerhet.md kap. 6, docs/systemer/sjofart-og-lover.md kap. 6)
 - **48** pure: the sea, the rate, the time in the water, the sight
-  - 50 `mobSeaX(W, hs, r)`
-  - 52 `mobSeaF(x)`
-  - 55 `mobIcing(T, W, sst)`
-  - 57 `mobRate(w, o)`
-  - 58 `mobLimMin(T)`
-  - 59 `mobAbleMin(T)`
-  - 62 `mobSightKm(o)`
-  - 70 `mobLee(H, p, k)`
-  - 78 `mobRnd(k)`
-- **80** who is on deck (core/13-work.js workAssign, every call; the minute's own call, as undefined, is kept)
-  - 82 `mobDeck(P, as)`
-  - 88 `mobWeight(p)`
-  - 97 `mobOnDeck()`
-  - 102 `mobState(H, W, hs)`
-- **109** when the game is open, on the boat she follows, and she can do something
-  - 110 `mobLive()`
-  - 112 `mobCan()`
-- **119** the minute (core/05-vessels.js risk): the event going on, or the dice
-  - 120 `mobRisk(W, hs)`
-  - 137 `mobNear(q, on, o)`
-  - 143 `mobRec(r)`
-- **145** the rescue: the rescue boat from the nearest station, or the helicopter when it is there sooner
-  - 146 `mobRescue(p)`
-- **160** the fall
-  - 161 `mobStart(q, on, o)`
-  - 187 `mobHalt()`
-  - 197 `mobVhf(M)`
-- **207** where she is, and what is seen (live: at fraction f of the minute)
-  - 208 `mobAt(f)`
-  - 211 `mobAlong()`
-  - 214 `mobSightOf(p, buoyOnly)`
-  - 222 `mobSeen(pos)`
-- **225** the player's actions (ui/10s-mob.js): the MOB mark, the lifebuoy, Autonav: MOB, the lift
-  - 226 `mobMark(pos)`
-  - 234 `mobThrow(pos)`
-  - 242 `mobTarget()`
-  - 254 `mobRoute()`
-  - 275 `mobLiftOpts(pos, kn)`
-  - 287 `mobLift(how, pos, kn)`
-  - 302 `mobLiftHolds()`
-- **308** the minute of the event
-  - 309 `mobStep()`
-  - 331 `mobAway()`
-- **339** the end: who got her up, the sick leave (V8 A), the report after § 475 and § 47, the badge
-  - 340 `mobEnd(out, how)`
-  - 370 `withVesselId(vid, fn)`
-  - 376 `mobReport(M, tIn, out, how, days)`
-  - 383 `mobCrewHour()`
-- **390** Ø11.7: the emergency stop, the near misses on the Sikkerhet card, distress near by (SK4, SK6, L8; docs/systemer/sjofart-og-lover.md kap. 7)
-  - 401 `mobStop(g, W, hs)`
-- **417** SK6 the near misses the log tells of: shallow water ahead that Autonav stopped for (core/05-vessels.js sailReplan, the net under
-  - 421 `mobScan()`
-  - 435 `mobSafeTrip(t0)`
-  - 460 `mobSafeRows(max)`
-- **485** L8 distress near by (sjøloven § 135 «Havsnød», kapittel 6 «Skipsføreren»; the text is read only in summary on Lovdata, kap. 2.2)
-  - 500 `sosCan()`
-  - 505 `sosMinute(W, hs)`
-  - 514 `sosPlace(k)`
-  - 523 `sosRadio(no, en)`
-  - 525 `sosCall(k, p)`
-  - 544 `sosStep(Q)`
-  - 549 `sosSweep()`
-  - 551 `sosOther(Q)`
-  - 557 `sosDecline()`
-  - 559 `sosAnswer()`
-  - 573 `sosMobStart(Q, eta)`
-  - 586 `sosMobEnd(M, out, how)`
-  - 610 `sosNpc()`
+  - 52 `mobSeaX(W, hs, r, full)`
+  - 54 `mobSeaF(x)`
+  - 57 `mobIcing(T, W, sst)`
+  - 59 `mobRate(w, o)`
+  - 60 `mobLimMin(T)`
+  - 61 `mobAbleMin(T)`
+  - 64 `mobSightKm(o)`
+  - 72 `mobLee(H, p, k)`
+  - 80 `mobRnd(k)`
+- **82** who is on deck (core/13-work.js workAssign, every call; the minute's own call, as undefined, is kept)
+  - 84 `mobDeck(P, as)`
+  - 90 `mobWeight(p)`
+  - 99 `mobOnDeck()`
+  - 104 `mobState(H, W, hs)`
+- **111** when the game is open, on the boat she follows, and she can do something
+  - 112 `mobLive()`
+  - 114 `mobCan()`
+- **121** the minute (core/05-vessels.js risk): the event going on, or the dice
+  - 122 `mobRisk(W, hs)`
+  - 139 `mobNear(q, on, o)`
+  - 145 `mobRec(r)`
+- **147** the rescue: the rescue boat from the nearest station, or the helicopter when it is there sooner
+  - 148 `mobRescue(p)`
+- **162** the fall
+  - 163 `mobStart(q, on, o)`
+  - 189 `mobHalt()`
+  - 199 `mobVhf(M)`
+- **209** where she is, and what is seen (live: at fraction f of the minute)
+  - 210 `mobAt(f)`
+  - 213 `mobAlong()`
+  - 216 `mobSightOf(p, buoyOnly)`
+  - 224 `mobSeen(pos)`
+- **227** the player's actions (ui/10s-mob.js): the MOB mark, the lifebuoy, Autonav: MOB, the lift
+  - 228 `mobMark(pos)`
+  - 236 `mobThrow(pos)`
+  - 244 `mobTarget()`
+  - 256 `mobRoute()`
+  - 277 `mobLiftOpts(pos, kn)`
+  - 289 `mobLift(how, pos, kn)`
+  - 304 `mobLiftHolds()`
+- **310** the minute of the event
+  - 311 `mobStep()`
+  - 333 `mobAway()`
+- **341** the end: who got her up, the sick leave (V8 A), the report after § 475 and § 47, the badge
+  - 342 `mobEnd(out, how)`
+  - 372 `withVesselId(vid, fn)`
+  - 378 `mobReport(M, tIn, out, how, days)`
+  - 385 `mobCrewHour()`
+- **392** Ø11.7: the emergency stop, the near misses on the Sikkerhet card, distress near by (SK4, SK6, L8; docs/systemer/sjofart-og-lover.md kap. 7)
+  - 403 `mobStop(g, W, hs)`
+- **419** SK6 the near misses the log tells of: shallow water ahead that Autonav stopped for (core/05-vessels.js sailReplan, the net under
+  - 423 `mobScan()`
+  - 437 `mobSafeTrip(t0)`
+  - 462 `mobSafeRows(max)`
+- **487** L8 distress near by (sjøloven § 135 «Havsnød», kapittel 6 «Skipsføreren»; the text is read only in summary on Lovdata, kap. 2.2)
+  - 502 `sosCan()`
+  - 507 `sosMinute(W, hs)`
+  - 516 `sosPlace(k)`
+  - 525 `sosRadio(no, en)`
+  - 527 `sosCall(k, p)`
+  - 546 `sosStep(Q)`
+  - 551 `sosSweep()`
+  - 553 `sosOther(Q)`
+  - 559 `sosDecline()`
+  - 561 `sosAnswer()`
+  - 575 `sosMobStart(Q, eta)`
+  - 588 `sosMobEnd(M, out, how)`
+  - 612 `sosNpc()`
 
 ## `src/js/core/15-energy.js` (235 linjer)
 
@@ -3417,12 +3419,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2108 linjer)
+## `src/js/ui/phone/07-patch.js` (2113 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2096 `patch()`
+  - 2101 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3511,7 +3513,7 @@ the yard's upgrades (hold, engine, the antifouling coat and the outboard) or the
   - 158 `careAboard(inPort, p)`
   - 195 `redskap(tab0)`
 
-## `src/js/ui/phone/13-mannskap-bank-meld.js` (238 linjer)
+## `src/js/ui/phone/13-mannskap-bank-meld.js` (246 linjer)
 
 --- crew
 
@@ -3525,15 +3527,15 @@ the yard's upgrades (hold, engine, the antifouling coat and the outboard) or the
   - 33 `avtHtml(c, lottKv)`
   - 38 `personCard(c, cand)`
   - 45 `bors()`
-  - 61 `mannskap()`
-- **90** bank (Økonomi 2, Ø1): two tabs, the accounts with the statement, and the year's accounts (core/03-simulation.js book, ACCT)
-  - 97 `ledger()`
-  - 108 `accounts()`
-  - 136 `bank()`
-- **189** messages
-  - 190 `meld()`
-- **197** actions
-  - 206 `switchVessel(k)`
+  - 68 `mannskap()`
+- **98** bank (Økonomi 2, Ø1): two tabs, the accounts with the statement, and the year's accounts (core/03-simulation.js book, ACCT)
+  - 105 `ledger()`
+  - 116 `accounts()`
+  - 144 `bank()`
+- **197** messages
+  - 198 `meld()`
+- **205** actions
+  - 214 `switchVessel(k)`
 
 ## `src/js/ui/phone/13b-nettet.js` (158 linjer)
 
@@ -3580,7 +3582,7 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 226 `mgAfter(key, okNo, okEn)`
   - 228 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (435 linjer)
+## `src/js/ui/phone/14-act.js` (436 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
@@ -3599,7 +3601,7 @@ the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dek
   - 134 `lagCardHtml()`
   - 148 `energyUi()`
 
-## `src/js/ui/05d-plan2.js` (293 linjer)
+## `src/js/ui/05d-plan2.js` (297 linjer)
 
 The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
 
@@ -3607,9 +3609,9 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
 - **27** Nå: the step she is on and when it ends, what she waits for and until when, or why she stopped
 - **58** the day: today's as the engine follows it (with «← nå»), or the next as planDay reckons it from the answers
 - **87** Driftsplan 3 (DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): two choices, Sted and Redskap (Jonas 16.11.2026: «Spilleren [får]
-- **164** the top: Start or Pause, Nå, and the button that fixes a stop
-- **182** the statistics (R9): today, the last seven days, and all
-- **199** the page
+- **168** the top: Start or Pause, Nå, and the button that fixes a stop
+- **186** the statistics (R9): today, the last seven days, and all
+- **203** the page
 
 ## `src/js/ui/05e-merker.js` (86 linjer)
 
@@ -3842,22 +3844,22 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 308 `tipPlace(txt, T0, o)`
   - 333 `tipToast()`
 
-## `src/js/ui/07c-handbook.js` (301 linjer)
+## `src/js/ui/07c-handbook.js` (306 linjer)
 
 Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
 
 - **1** Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
   - 10 `hbState()`
-  - 228 `hbPick()`
-  - 236 `hbEv(id, how)`
-  - 237 `hbDone(id)`
-  - 238 `hbSkip(ch, id)`
-  - 240 `hbReady()`
-- **242** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
-  - 251 `appShown(id)`
-  - 258 `appUnlock(id)`
-  - 260 `appSeen(id)`
-  - 261 `hbUpdate()`
+  - 233 `hbPick()`
+  - 241 `hbEv(id, how)`
+  - 242 `hbDone(id)`
+  - 243 `hbSkip(ch, id)`
+  - 245 `hbReady()`
+- **247** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
+  - 256 `appShown(id)`
+  - 263 `appUnlock(id)`
+  - 265 `appSeen(id)`
+  - 266 `hbUpdate()`
 
 ## `src/js/ui/10g-wardrobe.js` (205 linjer)
 
@@ -3997,35 +3999,35 @@ actions
 - **1** the jig game: jigging by hand yourself, and the buttons and hooks around it
   - 112 `refreshAll()`
 
-## `src/js/ui/10-gear-ui.js` (250 linjer)
+## `src/js/ui/10-gear-ui.js` (252 linjer)
 
 passive gear on screen: the action bar, the fish panel, the chart and the route
 
 - **1** passive gear on screen: the action bar, the fish panel, the chart and the route
-  - 8 `setState(s)`
-- **15** the bait as the player sees it (Jonas 20.10.2026, after tilbakemelding #74: «det må gjøres mer intuitivt hva båten har slags
-  - 27 `tubState(lk)`
-  - 36 `tubsHtml(lk)`
-  - 44 `tubWords(st)`
-  - 49 `tubLegend(lk)`
-  - 56 `setBaitTxt(s)`
-  - 62 `setWhat(s)`
-  - 70 `setLabel(s, short)`
-  - 77 `setChoices(all)`
-  - 106 `gopText()`
-  - 114 `gearActs(LS)`
-  - 137 `jigSets()`
-  - 147 `gearPanel()`
-  - 168 `gearSvg(u)`
-  - 194 `otherGearHit(p, r)`
-  - 195 `otherGearCard(s)`
-  - 203 `gearHit(p, r)`
-  - 205 `buoyStandoff(s, e)`
-  - 210 `gearTap(hit)`
-  - 222 `wpActOptions(w)`
-  - 228 `wpActLabel(a)`
-  - 234 `wpActCycle(w)`
-  - 239 `gearDoAct(act, el)`
+  - 10 `setState(s)`
+- **17** the bait as the player sees it (Jonas 20.10.2026, after tilbakemelding #74: «det må gjøres mer intuitivt hva båten har slags
+  - 29 `tubState(lk)`
+  - 38 `tubsHtml(lk)`
+  - 46 `tubWords(st)`
+  - 51 `tubLegend(lk)`
+  - 58 `setBaitTxt(s)`
+  - 64 `setWhat(s)`
+  - 72 `setLabel(s, short)`
+  - 79 `setChoices(all)`
+  - 108 `gopText()`
+  - 116 `gearActs(LS)`
+  - 139 `jigSets()`
+  - 149 `gearPanel()`
+  - 170 `gearSvg(u)`
+  - 196 `otherGearHit(p, r)`
+  - 197 `otherGearCard(s)`
+  - 205 `gearHit(p, r)`
+  - 207 `buoyStandoff(s, e)`
+  - 212 `gearTap(hit)`
+  - 224 `wpActOptions(w)`
+  - 230 `wpActLabel(a)`
+  - 236 `wpActCycle(w)`
+  - 241 `gearDoAct(act, el)`
 
 ## `src/js/ui/10c-dock.js` (623 linjer)
 

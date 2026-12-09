@@ -592,9 +592,10 @@ function crewLetGo(c){
 const CMOVE = {car:250, kmh:70, carMin:20, kmKr:2.5, airMin:240, airKr:1800};   // (start values: a car or a bus at 70 km/h with 20 min to get going and
 // 2.50 kr a km; a domestic flight 4 h door to door for 1 800 kr; assumed, as a guide to the order of things)
 function crewMoveTrip(from, to){
-  const km = kmTrue(from, to), sv = natLL(to).lat >= FLY.lat && natLL(from).lat < FLY.lat;
+  // (to or from Svalbard always by air, with the plane between Tromsø and Longyearbyen when one end is on the mainland; the kontroll 09.12.2026)
+  const km = kmTrue(from, to), a = natLL(from).lat >= FLY.lat, z = natLL(to).lat >= FLY.lat, sv = a !== z;
   if (km < 1) return {how:'walk', min:0, kr:0, km};
-  if (km <= CMOVE.car && !sv) return {how:'car', min:Math.round(CMOVE.carMin + km / CMOVE.kmh * 60), kr:Math.round(km * CMOVE.kmKr), km};
+  if (km <= CMOVE.car && !a && !z) return {how:'car', min:Math.round(CMOVE.carMin + km / CMOVE.kmh * 60), kr:Math.round(km * CMOVE.kmKr), km};
   return {how:'air', min:CMOVE.airMin + (sv ? FLY.min : 0), kr:CMOVE.airKr + (sv ? flyKr() : 0), km};
 }
 function crewMove(c, vid){
@@ -603,8 +604,14 @@ function crewMove(c, vid){
   if (b.status !== 'port') return ['Folk kan bare gå i land når båten ligger til kai.', 'People can only go ashore with the boat at a quay.'];
   if (c.anon || c.fly) return [c.fly ? c.name.split(' ')[0] + ' er på reise.' : 'Lagene på havbåten flyttes ikke.', c.fly ? c.name.split(' ')[0] + ' is travelling.' : 'The ocean vessel\'s teams are not moved.'];
   if (S.ops && S.ops.on) return ['Stopp driftsplanen først.', 'Stop the operations plan first.'];
+  if (withVessel(v, () => typeof lagSpec === 'function' && !!lagSpec())) return ['«' + name + '» har sine egne lag og tar ikke folk fra Mannskapsbørsen eller flåten.', 'The «' + name + '» has her own teams and takes no people from the crew exchange or the fleet.'];
   if (there.length >= max) return ['«' + name + '» har ikke plass til flere (' + max + ').', 'The «' + name + '» has no room for more (' + max + ').'];
   const tr = crewMoveTrip(b.pos, vb.pos), atQuay = vb.status === 'port';
+  // (as when someone goes ashore for good, crewLetGo: the share of the catch aboard settled here, an errand left open ends, and the skipper's
+  // or the mate's place stays with this boat; the kontroll 09.12.2026)
+  crewSettle(c);
+  if (c.err && typeof errEv === 'function'){ errEv('lapse', c.err); delete c.err; }
+  delete c.sk; delete c.mate;
   S.crew.splice(S.crew.indexOf(c), 1);
   if (S.cevt && (S.cevt.a === c.id || S.cevt.b === c.id)) S.cevt = null;
   if (tr.kr > 0) book('mannskap', -tr.kr, 'Reise for ' + c.name + ' til «' + name + '»', 'Travel for ' + c.name + ' to the «' + name + '»');
