@@ -79,6 +79,7 @@ def main():
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
             if os.environ.get('SQL_VHF') == '0' and m.endswith('_vhf_ticket.sql'): continue   # (steg 208: the VHF ticket's checks seen red without the file)
             if os.environ.get('SQL_VALDER') == '0' and m.endswith('_vhf_alder.sql'): continue   # (steg 209: the talk's own birth year, its checks seen red without the file)
+            if os.environ.get('SQL_CASE') == '0' and m.endswith('_fb_case.sql'): continue   # (AT1, the feedback's cases: their checks seen red without the file)
             if os.environ.get('SQL_VRAP') == '0' and m.endswith('_vhf_rapport.sql'): continue   # (steg 210: the reports, the threshold and the counts, their checks seen red without the file)
             if os.environ.get('SQL_DASH') == '0' and m.endswith('_admin_dash_cache.sql'): continue   # (01.12.2026: its checks seen red without the file)
             if os.environ.get('SQL_REN') == '0' and m.endswith('_nullstill_ren.sql'): continue   # (01.12.2026: its check seen red without the file)
@@ -4621,6 +4622,51 @@ def main():
                  and VR.get('priv') == ['f', 't', 'f', 'f'] and VR.get('anon') and VR.get('rerun') == 0 and VR.get('rerun2', [0])[1] == (True, None, False)
                  and VR.get('gcap') == [(True, None, False)] * 4 + [(False, 'many', None)]),
               'VHF-rapportene slettes etter 90 dager; reléets tall tas bare signert (og to ganger er én), og admin får minutter, kanaler og rapporter per 1 000 minutter; ingen tabell for spillerne; en gjest har fem rapporter i timen; fila kan kjøres to ganger', VR.get('gone'), VR.get('put'), VR.get('stats'), VR.get('priv'), VR.get('rerun'), VR.get('rerun2'), VR.get('gcap'))
+        # the feedback's cases (AT1 of docs/planer/admin-tilbakemeldinger.md, 20261209120000_fb_case.sql): a case from three feedback rows of
+        # two players, one more added, one moved to a new case, one taken out, the case closed (gone from the open list, there with closed);
+        # an empty title, a kind that is not one and adding to a closed case are refused; a player and an admin without aal2 get nothing;
+        # anon has neither the table nor the functions; the file runs twice. SQL_CASE=0 leaves the file out.
+        FC = {}
+        try:
+            ADMC = {'sub': '00000000-0000-0000-0000-0000000000a9', 'role': 'authenticated', 'aal': 'aal2'}
+            sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADMC['sub'])
+            sql("insert into public.players (id) values ('user_01FC1'), ('user_01FC2') on conflict do nothing")
+            F = [int(sql("insert into public.feedback (player_id, topic, body, ts) values ('%s', 'bug', 'Sak %d', now() - interval '%d minutes') returning id" % (pl, k, 10 - k)))
+                 for k, pl in enumerate(['user_01FC1', 'user_01FC2', 'user_01FC1', 'user_01FC2'])]
+            adm = lambda q, who=ADMC: sql(q, who, 'authenticated')
+            cases = lambda closed='false': json.loads(adm("select public.admin_cases(%s)" % closed))
+            arr = lambda l: "array[%s]::bigint[]" % ','.join(map(str, l))
+            c1 = int(adm("select public.admin_case_new('  Båten forsvinner  ', 'teknisk', %s)" % arr(F[:3])))
+            L = cases(); FC['new'] = [len(L), L[0]['title'], L[0]['kind'], L[0]['fids'] == [F[2], F[1], F[0]], L[0]['players'], L[0]['status'], L[0]['by']]
+            FC['add'] = [adm("select public.admin_case_add(%d, %s)" % (c1, arr([F[3]]))), len(cases()[0]['fids'])]
+            c2 = int(adm("select public.admin_case_new('Flere båter', 'ønske', %s)" % arr([F[3]])))
+            L = {c['id']: c for c in cases()}; FC['move'] = [len(L[c1]['fids']), L[c2]['fids'] == [F[3]], L[c2]['kind']]
+            FC['take'] = [adm("select public.admin_case_take(%s)" % arr([F[0], F[0]])), cases()[-1 if cases()[0]['id'] == c2 else 0]['fids'] == [F[2], F[1]],
+                          adm("select public.admin_case_take(%s)" % arr([F[0]]))]
+            adm("select public.admin_case_set(%d, null, 'balanse', 'Notatet', 'closed')" % c1)
+            Lc = {c['id']: c for c in cases('true')}
+            FC['set'] = [[c['id'] for c in cases()] == [c2], Lc[c1]['status'], Lc[c1]['kind'], Lc[c1]['note'], Lc[c1]['title']]
+            FC['refuse'] = [sql("select public.admin_case_new('   ', 'teknisk', '{}')", ADMC, 'authenticated', expect_err=True)[0],
+                            sql("select public.admin_case_new('X', 'spam', '{}')", ADMC, 'authenticated', expect_err=True)[0],
+                            sql("select public.admin_case_add(%d, %s)" % (c1, arr([F[0]])), ADMC, 'authenticated', expect_err=True)[0],
+                            sql("select public.admin_case_set(999999, 'X')", ADMC, 'authenticated', expect_err=True)[0]]
+            PL = {'sub': 'user_01FC1', 'role': 'authenticated'}; AAL1 = dict(ADMC, aal='aal1')
+            FC['noadm'] = [sql(q, w, 'authenticated', expect_err=True)[0] for w in (PL, AAL1) for q in ("select public.admin_cases()", "select public.admin_case_new('X', 'teknisk', '{}')",
+                           "select public.admin_case_add(%d, '{}')" % c2, "select public.admin_case_take('{}')", "select public.admin_case_set(%d, 'X')" % c2)]
+            FC['anon'] = [sql("select has_function_privilege('anon', '%s', 'execute')" % f) for f in ('public.admin_cases(boolean)', 'public.admin_case_new(text, text, bigint[])',
+                          'public.admin_case_add(bigint, bigint[])', 'public.admin_case_take(bigint[])', 'public.admin_case_set(bigint, text, text, text, text)')] + \
+                         [sql("select count(*) from public.fb_case", PL, 'authenticated', expect_err=True)[0], sql("select count(*) from public.fb_case", {}, 'anon', expect_err=True)[0]]
+            FC['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209120000_fb_case.sql')).returncode for _ in range(2)] + \
+                          [len(cases('true')), sql("select count(*) from public.feedback where case_id is not null")]
+            sql("delete from public.fb_case where id = %d" % c2); FC['gone'] = sql("select count(*) from public.feedback where id = %d and case_id is null" % F[3])
+        except Exception as e: FC['err'] = str(e)[:400]
+        print(ok(FC.get('new') == [1, 'Båten forsvinner', 'teknisk', True, 2, 'open', 'admin'] and FC.get('add') == ['1', 4] and FC.get('move') == [3, True, 'ønske']
+                 and FC.get('take') == ['1', True, '0'] and FC.get('set') == [True, 'closed', 'balanse', 'Notatet', 'Båten forsvinner']),
+              'Sakene i admin: en sak av tre tilbakemeldinger fra to spillere, én lagt til, én flyttet til en ny sak, én tatt ut, saken endret og lukket (borte fra de åpne, med når lukkede tas med)',
+              FC.get('new'), FC.get('add'), FC.get('move'), FC.get('take'), FC.get('set'), FC.get('err'))
+        print(ok(FC.get('refuse') == [True] * 4 and FC.get('noadm') == [True] * 10 and FC.get('anon') == ['f'] * 5 + [True, True] and FC.get('rerun') == [0, 0, 2, '3'] and FC.get('gone') == '1'),
+              'Sakene: tom tittel, en type som ikke finnes og en lukket sak avvises; en spiller og admin uten aal2 får ingenting; anon har verken tabellen eller funksjonene; fila kan kjøres to ganger; en slettet sak slipper tilbakemeldingene',
+              FC.get('refuse'), FC.get('noadm'), FC.get('anon'), FC.get('rerun'), FC.get('gone'), FC.get('err'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
