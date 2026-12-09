@@ -286,20 +286,22 @@
       if (k >= 0 && d < 3 * need){ const tx = (sx0 - H[k][0]) / d, tz = (sz0 - H[k][1]) / d; if (tx * ux + tz * uz > 0.5){ cx = tx; cz = tz; } } }
     WK.u0.set([sx0, sz0, cx, cz]); WK.S[2] = (performance.now() / 1000) % 6283.19; WK.S[3] = WP.jitter; WK.u1.set([k0, A, WP.trans, smax]); WK.u2.set([VG.stern - VG.bow, Ab, (VG.beam || 2.4) / 2, Fr]);
     wakeTrack(sx0, sz0, cx, cz, Math.max(2, (smax + 10) / 7));
-    WK.R.set([WP.turn, 0.8 * WP.turn, WP.turn, 0]); WK.u3.set([WP.bowBreak, WP.armBreak, sstep(2.5, 5, lam / (2 * HALF / NP)), 1]); WK.u4.set([WP.slopeGain, Math.min(0.5, Lb / R) * Math.sign(bv.yr || 0), ast ? 0 : WP.streakLen, pf]);   // (y: the drift in a turn, + when its outer side is the frame's +q)
+    // (R.w: the angle from the course to her heading, for the hull's own frame, wkHull)
+    WK.R.set([WP.turn, 0.8 * WP.turn, WP.turn, Math.atan2(WK.u0[2] * uz - WK.u0[3] * ux, WK.u0[2] * ux + WK.u0[3] * uz)]); WK.u3.set([WP.bowBreak, WP.armBreak, sstep(2.5, 5, lam / (2 * HALF / NP)), 1]); WK.u4.set([WP.slopeGain, Math.min(0.5, Lb / R) * Math.sign(bv.yr || 0), ast ? 0 : WP.streakLen, pf]);   // (y: the drift in a turn, + when its outer side is the frame's +q)
   }
   // the long wake waves as the vertex shader lifts them (for what lies on the water, like the foam trail)
   function wakeHFast(x, z){
     const wa = WK.u3[2]; if (WK.u3[3] < 0.5 || wa <= 0) return 0;
     const rx = x - WK.u0[0], rz = z - WK.u0[1], s = -(rx * WK.u0[2] + rz * WK.u0[3]), L = WK.u2[0], k = WK.u1[0], wm = WK.S[3] * Math.min(0.4 + 0.02 * Math.max(s, 0), 4), t = WK.S[2];
     const q = Math.max(Math.abs(rx * WK.u0[3] - rz * WK.u0[2]) + wm * (0.4 * Math.sin(0.071 * s + 0.35 * t) + 0.3 * Math.sin(0.173 * s - 0.6 * t + 1.7) + 0.2 * Math.sin(0.41 * s + 1.1 * t + 0.4) + 0.1 * Math.sin(0.97 * s - 1.7 * t + 2.2)), 0);   // (wkWarp)
-    if (s <= 0 || s > WK.u1[3] || q > s * 0.42 + L * 0.6 + 4) return 0;
+    if (s <= 0 || s > WK.u1[3] || q > s * 0.42 + L * 0.6 + 7) return 0;
+    const edge = 1 - sstep(s * 0.42 + L * 0.6 + 4, s * 0.42 + L * 0.6 + 7, q);   // (as wakeHq: a soft edge, not a cut)
     // as wakeH (01-shaders.js): the Kelvin pattern by stationary phase, the two waves and the cusp, along a straight line astern
     const far = 1 - sstep(WK.u1[3] * 0.55, WK.u1[3], s), a = WK.u1[1] * (1 - 0.7 * WK.R[2]) * far * sstep(0, 1.2, s) * (1 - 0.6 * WK.S[3] * (0.5 + 0.3 * Math.sin(0.047 * s + 2 * Math.sin(0.019 * s) - 0.2 * WK.S[2]) + 0.2 * Math.sin(0.23 * s + 0.7 * WK.S[2] + 1.1))) * (1 + WK.S[3] * (0.25 + 0.75 * sstep(-0.2, 0.6, Math.sin(0.55 * s + 2.5 * Math.sin(0.12 * s) + 0.9 * Math.sin(0.31 * q) - 0.4 * WK.S[2])) - 1));   // (no step at the stern)
     const qn = q * 0.3536 / Math.min(0.3536, Math.tan(0.2 / Math.max(WK.u2[3], 0.2))), d2 = s * s - 8 * qn * qn, sq = Math.sqrt(Math.max(d2, 0)), qq = Math.max(qn, 1e-3);
     const tt = (s - sq) / (4 * qq), td = (s + sq) / (4 * qq), pt = k * Math.sqrt(1 + tt * tt) * (s + qn * tt), pd = k * Math.sqrt(1 + td * td) * (s + qn * td);
     const cb = Math.pow(s * s / (Math.max(d2, 0) + 0.8 * s * s), 0.25), ow = d2 < 0 ? Math.exp(d2 / (0.35 * s * s + 30)) : 1;
-    return (WK.u1[2] * a / Math.sqrt(1 + s / L) * Math.cos(pt) * cb * ow * 0.6 + a * Math.pow(1 + s / L, -0.333) * Math.cos(pd) * cb * ow * (1 - sstep(1, 1.5, td)) * 0.5) * wa;
+    return (WK.u1[2] * a / Math.sqrt(1 + s / L) * Math.cos(pt) * cb * ow * 0.6 + a * Math.pow(1 + s / L, -0.333) * Math.cos(pd) * cb * ow * (1 - sstep(0.9, 1.3, td)) * 0.5) * wa * edge;
   }
 
 
