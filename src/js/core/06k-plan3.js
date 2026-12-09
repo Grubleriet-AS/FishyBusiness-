@@ -148,7 +148,7 @@ function plan3JigPlaces(o, fields){
   let spots = []; try { spots = plan3Spots(o, 'juksa').filter(q => !q.g); } catch (e){ spots = []; }
   const srt = spots.sort((a, b) => a.s - b.s || a.x - b.x || a.y - b.y), free = q => fields.concat(got).every(z => kmTrue(z, q) >= gap);
   for (const q of srt){ if (got.length >= DRP3.jigPlaces) break; if (free(q)) got.push(q); }
-  for (const q of srt){ if (got.length >= DRP3.jigPlaces) break; if (!got.includes(q) && got.every(z => kmTrue(z, q) >= DRP3.spaceKm)) got.push(q); }
+  for (const q of srt){ if (got.length >= DRP3.jigPlaces) break; if (!got.includes(q) && fields.concat(got).every(z => kmTrue(z, q) >= DRP3.spaceKm)) got.push(q); }
   return got.map(q => ({id:plan2Sid(), k:'juks', x:q.x, y:q.y}));
 }
 // ---- the home: the place by the ring the crew sleep well at, and you when you are aboard, the nearest of them; a rorbu's night counts a
@@ -346,7 +346,9 @@ function plan3Clean(a, b){
 // its own hops to the first); the sounder sees what is within its range along the whole way. All of it is inside the ring: the candidates
 // and the places are, and a straight line between two points in a circle stays in it
 function plan3SokPrep(o, spots){
-  const A = o.places, A0 = A[0]; if (!A0) return null;
+  // (a plan with gear and the jig besides, plan3JigOn: the search is the gear's, so the jig places are no candidates for its fields; the
+  // independent check 09.12.2026 found the line set at 20 m on a jig place, outside the line's band and checked only for the jig there)
+  const A = p2Kind(o) ? o.places.filter(q => q.k !== 'juks') : o.places, A0 = A[0]; if (!A0) return null;
   // (two rings: the best DRP3.sok.cand of each, and rg says which ring a candidate is in; one ring keeps what it had, with no rg)
   const srt = spots.slice().sort((a, b) => a.s - b.s || a.x - b.x || a.y - b.y), two = !!o.ring2, take = two ? [0, 1].flatMap(g => srt.filter(q => (q.g || 0) === g).slice(0, DRP3.sok.cand)) : srt.slice(0, DRP3.sok.cand);
   const pts = take.map(q => [+q.x.toFixed(4), +q.y.toFixed(4)]), rg = take.map(q => q.g || 0);
@@ -462,7 +464,8 @@ function plan3Search(o, ids, H, opt){
   let R = raw; if (!(HEAT.tiers[tier] || {}).pick){ const mx = Math.max(0, ...raw.filter(v => v != null)); R = raw.map(v => v == null ? null : mx > 0 ? Math.ceil(DRP3.sok.levels * v / mx - 1e-9) / DRP3.sok.levels : 0); }
   const s0 = (seed + Math.imul(n, 7919)) | 0, z = i => { const u1 = Math.max(1e-12, h2(s0, 2 * i + 1)), u2 = h2(s0, 2 * i + 2); return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2); };
   const Rn = R.map((v, i) => v == null ? null : v * Math.exp(sig * z(i)));
-  const gap = Math.max(DRP3.spaceKm, o.ring.r / 3), put = o.places.filter(q => !ids.includes(q.id) && q.k !== 'juks').map(q => q.at || q), out = [];
+  // (and in a plan with gear, the jig places are kept clear by the fields as the other fields are: the boat does not jig over her own line)
+  const gap = Math.max(DRP3.spaceKm, o.ring.r / 3), put = o.places.filter(q => !ids.includes(q.id) && (q.k !== 'juks' || p2Kind(o))).map(q => q.at || q), out = [];
   const segs = o.places.filter(q => !ids.includes(q.id) && q.st && q.at && q.hdg != null).map(q => ({st:q.st, e:{x:2 * q.at.x - q.st.x, y:2 * q.at.y - q.st.y}}));
   for (const id of ids){ const q = o.places.find(x => x.id === id); if (!q) continue;
     const bad = q.move ? (q.at || q) : null, mine = q.k === 'juks' ? o.places.filter(x => x.k === 'juks' && x !== q).map(x => x.at || x) : put;

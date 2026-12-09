@@ -263,7 +263,9 @@ function plan2Cut(o, why){
 function plan2RulesWhy(o, H, placesOnly){
   const kind = p2Kind(o), hand = !(S.equip && S.equip.jukse > 0), F = o.places.filter(q => q.k === 'felt'), J = o.places.filter(q => q.k === 'juks');
   for (const [i, f] of F.entries()){ const why = ruBlockMsg({p:f, len:BOAT.len, gear:o.rig === 'teiner' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(undefined, undefined, f) : null, H}); if (why) return {k:'closed', fix:'places', no:'Felt ' + (i + 1) + ' er stengt: ' + why, en:'Field ' + (i + 1) + ' is closed: ' + why}; }
-  if (p2Jig(o)) for (const [i, j] of J.entries()){ const why = ruBlockMsg({p:j, len:BOAT.len, gear:'juksa', sp:null, hand, H}); if (why) return {k:'closed', fix:'places', no:'Juksplass ' + (i + 1) + ' er stengt: ' + why, en:'Jig place ' + (i + 1) + ' is closed: ' + why}; }
+  // (a plan with gear and the jig besides, Driftsplan 3: a jig place closed by the rules stops nothing, the day passes it by, planDay; the
+  // independent check 09.12.2026: one closed jig place held a line plan for up to a month with the line in the sea)
+  if (p2Jig(o) && !(o.v === DRV3 && kind)) for (const [i, j] of J.entries()){ const why = ruBlockMsg({p:j, len:BOAT.len, gear:'juksa', sp:null, hand, H}); if (why) return {k:'closed', fix:'places', no:'Juksplass ' + (i + 1) + ' er stengt: ' + why, en:'Jig place ' + (i + 1) + ' is closed: ' + why}; }
   // (the cod quota is not the plan's business, Jonas 27.10.2026: a used-up quota stopped a halibut line plan. Cod over the bycatch share is confiscated at the landing, as the rules say, and the statistics show it)
   return null;
 }
@@ -551,8 +553,8 @@ function plan2Sea(o, H){
   // (Driftsplan 3, the jig besides the gear, 09.12.2026: the haul may lie beyond the route's points from a jig place in the ring, so the
   // next stop is looked for past them, and the way to it is the route's. Before, the rule saw a route point next and let the jig run its
   // hours from when she came: at Egersund the line stood 45 minutes over its soak, played closed)
-  let hx = nx, legKm = nx ? kmTrue(b.pos, nx) : 0;
-  if (o.v === DRV3 && nx && !nx.act && !(nx.fish > 0) && !nx.port){ let a = nx; for (let k = pl.idx + 1; k < pl.wps.length; k++){ const w = pl.wps[k]; legKm += kmTrue(a, w); a = w; if (w.act || w.fish > 0 || w.port){ hx = w; break; } } }
+  let hx = nx, legKm = nx && b.status === 'fishing' ? kmTrue(b.pos, nx) : 0;
+  if (o.v === DRV3 && b.status === 'fishing' && nx && !nx.act && !(nx.fish > 0) && !nx.port){ let a = nx; for (let k = pl.idx + 1; k < pl.wps.length; k++){ const w = pl.wps[k]; legKm += kmTrue(a, w); a = w; if (w.act || w.fish > 0 || w.port){ hx = w; break; } } }
   if (hx && hx.act && hx.act.due && b.status === 'fishing' && b.fishUntil != null && !b.gop && !b.deckStop){ const legMin = legKm / (Math.max(1, BOAT.vcruise || 7) * NM) * 60; const at = Math.max(S.t, Math.round(hx.act.due * 60 - legMin + 6)); if (Math.abs(b.fishUntil - at) > 2) b.fishUntil = at; }   // (six minutes to spare: she is never early)
   const auto = !!(o.run && o.run.day && o.run.day.auto);
   if (auto && !pl.returning){

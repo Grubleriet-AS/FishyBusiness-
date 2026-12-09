@@ -48,6 +48,37 @@ export default function (t){
     t.ok(lastJ && lastJ.until <= due - 1 / 60 && !(tr && tr.wait > 0.25), 'juksingen slutter tidsnok til å seile tilbake, og båten venter ikke lenge ved feltet (' + (lastJ ? ((due - lastJ.until) * 60).toFixed(0) + ' min før' : '–') + ', venter ' + (tr ? Math.round((tr.wait || 0) * 60) : '–') + ' min)'); }
   { const o0 = mk(false); plan3Derive(o0, plan3Spots(o0)); const {d, H, f1} = day(o0), tr = d.steps.find(x => x.k === 'trekk' && x.pid === f1);
     t.ok(!d.steps.some(x => x.k === 'juks') && tr && Math.abs(tr.t - (H + 5)) < 1 / 60, 'uten juksa: ingen juksing, og feltet trekkes på samme tid', d.steps.map(x => x.k).join(' ')); }
+  // ---- the independent check 09.12.2026
+  const {plan2RulesWhy, plan3SokPrep, p2Jig} = K;
+  // a jig place closed by the rules: the plan is not stopped for it, and the day passes it by
+  { const J0 = o.places.find(q => q.k === 'juks'); K.set('ruBlockMsg', a => a.gear === 'juksa' && Math.abs(a.p.x - J0.x) < 1e-9 && Math.abs(a.p.y - J0.y) < 1e-9 ? 'stengt felt' : null);
+    const why = plan2RulesWhy(o, S.t / 60), {d} = day(o); K.set('ruBlockMsg', () => null);
+    t.ok(why === null && !d.steps.some(x => x.k === 'juks' && x.pid === J0.id) && d.skipped.some(x => x.id === J0.id), 'en juksplass stengt for juksa: planen stopper ikke, og dagen jukser ikke der', [why && why.no, d.steps.map(x => x.k + (x.pid === J0.id ? '*' : '')).join(' ')]); }
+  // the search is the gear's: the jig places are no candidates and reach nothing
+  { const K2 = plan3SokPrep(o, plan3Spots(o)), J = o.places.filter(q => q.k === 'juks');
+    // (the jig places' own points are not added to the candidates; the grid's spots there may be, as for any water in the ring)
+    t.ok(K2 && J.every(j => !K2.reach[j.id]) && Object.keys(K2.reach).length === o.places.filter(q => q.k === 'felt').length, 'søket er redskapets: juksplassene er ikke med i søket', K2 && Object.keys(K2.reach)); }
+  // the jig lost after the plan was made: the day does not jig, and the gear is hauled when due
+  { const g0 = b.gear, j0 = S.equip.jukse; b.gear = false; S.equip.jukse = 0; const jg = p2Jig(o), {d, H, f1} = day(o), tr = d.steps.find(x => x.k === 'trekk' && x.pid === f1); b.gear = g0; S.equip.jukse = j0;
+    t.ok(!jg, 'juksa borte etter at planen ble laget: planen jukser ikke', jg);
+    t.ok(!d.steps.some(x => x.k === 'juks') && tr && Math.abs(tr.t - (H + 5)) < 1 / 60, 'og dagen trekker når ståtida er ute', d.steps.map(x => x.k).join(' ')); }
+  // the jig places' rates 9 to 1: the haul is still on time (the floor of half the least jig ran past it)
+  { K.set('planJigRate', j => j.id === o.places.find(q => q.k === 'juks').id ? 9 : 1); const {d, H, f1} = day(o), tr = d.steps.find(x => x.k === 'trekk' && x.pid === f1); K.set('planJigRate', () => 1);
+    t.ok(tr && Math.abs(tr.t - (H + 5)) < 1 / 60, 'juksplassene fanger 9 mot 1: feltet trekkes likevel når ståtida er ute (' + (tr ? ((tr.t - H - 5) * 60).toFixed(1) : '–') + ' min etter)'); }
+  // no jig place in the ring: she jigs by the gear, and is at the field hauled first when it is due
+  { deep = 300; const o3 = mk(true); plan3Derive(o3, plan3Spots(o3)); deep = 80; const {d, H, f1} = day(o3), tr = d.steps.find(x => x.k === 'trekk' && x.pid === f1);
+    t.ok(d.steps.some(x => x.k === 'juks' && !x.pid) && tr && Math.abs(tr.t - (H + 5)) < 1 / 60, 'ingen juksplass: jukser ved redskapet, og feltet trekkes når ståtida er ute (' + (tr ? ((tr.t - H - 5) * 60).toFixed(1) : '–') + ' min etter)', d.steps.map(x => x.k).join(' ')); }
+  // round the clock: a haul due after the day's end ends the jig in time; before, the day jigged to 24 hours on
+  { const r0 = o.rhythm; o.rhythm = 'watch'; const F = o.places.filter(q => q.k === 'felt'); for (const q of o.places){ q.sokT = S.t; if (q.k === 'felt') q.soak = 18; } o.home = M.id; o.M = M.id; o.legs = {}; S.ops = o; const H = S.t / 60;
+    S.sets = F.map((q, i) => ({vid:S.cur, kind:'line', n:q.n, fid:q.id, id:'w' + i, a:{x:q.x, y:q.y}, b:{x:q.x + 0.5, y:q.y}, tSet:S.t - 60})); const d = planDay(o, H, plan2State(o)); S.sets = []; o.rhythm = r0;
+    const J = d.steps.filter(x => x.k === 'juks'), due = H - 1 + 18, last = J.length ? Math.max(...J.map(x => x.until)) : null;
+    t.ok(J.length && last <= due + 1 / 60, 'døgndrift med trekkingen om 17 timer: juksingen slutter ved ståtida, ikke etter 24 timer (' + (last != null ? (last - H).toFixed(1) : '–') + ' t)', J.map(x => +(x.until - H).toFixed(1))); }
+  // (older than the jig besides the gear, found by the same check) a plan with gear and no jigging waits by the gear also on a boat with no jig
+  { const {fish} = K, g0 = b.gear, j0 = S.equip.jukse, d0 = b.deckStop; b.gear = false; S.equip.jukse = 0; b.status = 'fishing'; b.gop = null; b.deckStop = false; b.fishUntil = S.t + 120; S.hold = [];
+    S.plan = {ops:true, noJig:true, wps:[], idx:0}; let why = null; const end0 = K.get('endFishing'); K.set('endFishing', w => { why = w; });
+    try { fish(S.t / 60, 4, 0.5); } catch (e){ why = 'kastet: ' + e; } K.set('endFishing', end0);
+    t.ok(why === null && b.status === 'fishing', 'en plan som venter ved redskapet, på en båt uten juksa: venter, avslutter ikke («ingen juksa»)', why);
+    b.gear = g0; S.equip.jukse = j0; b.deckStop = d0; b.status = 'port'; b.fishUntil = null; S.plan = null; }
   // out on the trip (plan2Sea): jigging at the last jig place, with the route's points between it and the field to haul, the jig ends in time
   // to be there when the soak is up (before, the rule saw only the next point, a route point, and the jig ran its hours from when she came)
   { const {plan2Sea} = K, A = {x:C.x, y:C.y}, R = {x:C.x + 0.6, y:C.y}, F = {x:C.x + 1.2, y:C.y + 0.4}, H = S.t / 60, due = H + 2;

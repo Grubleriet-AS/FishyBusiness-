@@ -1174,9 +1174,11 @@ function fish(H, W, hs){
   if (deckPending() >= tubCap()){ b.deckStop = true; log('Bløggekaret er fullt. Stopper fisket for å sløye og ise.', 'The bleeding tub is full. Stopping to gut and ice.'); crewSay(null, 'tubFull'); if (hooks.onDeck && vSeen()) hooks.onDeck('stop'); return; }
   // setting or hauling passive gear takes the place of jigging
   if (b.gop){ gearOpMinute(H, W, hs); return; }
+  // (a plan with gear and no jigging waits by the gear, jig or none: before 09.12.2026 the check below came first, and on a boat with no jig
+  // the wait ended at once with «Du har ingen juksa», and she hauled before the soak was up; the independent check of the jig besides the gear)
+  if (S.plan && S.plan.noJig) return;
   // no jig line, no reels (the jig lost in rough sea, #60): nothing can bite, so fishing ends with the reason told instead of going on for nothing
   if (!b.gear && !(S.equip && S.equip.jukse > 0) && !(S.target === 'kveite' && b.kgear) && !(typeof tutOn === 'function' && tutOn())){ endFishing('gear'); if (typeof toast === 'function') toast(S.lang === 'no' ? 'Du har ingen juksa. Kjøp ny håndjuksa i utstyrsbutikken.' : 'You have no jig. Buy a new hand jig in the gear shop.'); return; }
-  if (S.plan && S.plan.noJig) return;   // a plan with gear and no jigging: the boat waits by the gear (06f-plan.js)
   if (!vesselJigs()) return;   // an ocean vessel does not jig: she waits by her gear
   // jigging is always possible while the boat lies still, also with line, nets or pots in the sea (Jonas 09.10.2026): the dead time between
   // setting and hauling is spent on the jig. No room is kept in the hold for the gear in the sea (Jonas 27.11.2026: «Man burde kunne fylle
