@@ -71,7 +71,7 @@ Jonas' valg: alle tre kystredskapene i samme runde, ståtid for line som avveiin
 - **Egning:**
   - Egnebua ved mottakene (antatt) tar 500 kr per stamp hyseline og 300 for bankline, pluss agn, og er klar etter 3 t pluss 20 min per stamp.
   - Egen egning går med ca. 560 kroker per time per person.
-- **Krabbe** (taskekrabbe til 04.10.2026, så kongekrabbe; brukerens ord: «Taskekrabbe skal fjernes fra spillet. Det er kongekrabbe som gjelder innen fiskerinæringen»):
+- **Krabbe** (taskekrabbe til 04.10.2026, så kongekrabbe; brukerens ord: «Taskekrabbe skal fjernes fra spillet. Det er kongekrabbe som gjelder innen fiskerinæringen»). **Taskekrabben kom tilbake i MK2 (01.12.2026)** i de samme krabbeteinene, fra Nordland og sørover (`core/02-species-gear.js`, `03f-fiske.js`); linjene under om at den er fjernet, gjelder tida før det:
   - Artsnøkkelen er fortsatt `'krabbe'`, så lagringer, `S.cstk`, `ALLSP`-rekkefølgen (frøene) og delen i `fish.b64` holder seg. Navnet er «Kongekrabbe».
   - **Hvor den finnes** (`kingArea` i `10-gear.js`, etter Havforskningsinstituttet): nesten ingen i Troms (0,004; 0–0,01 krabbe per teine på toktene 2023–2026), litt i Balsfjorden og ved Håkøya (0,03), stigende fra 19,6° Ø til 0,15 ved 22° Ø, 0,7 ved 24° Ø og 1,2 ved 26° Ø. Nord for 72° N er det mindre. Dybden er `dep:[80, 0.8]`.
   - **Tettheten vest for 26° Ø er satt bevisst høyere enn HI-toktene viser** (Jonas 08.10.2026): toktene 2020–22 ga under 1 % av kvoteområdets fangst per teine i fri sone (HI, tabell 5), men krabben trekker gradvis vestover langs kysten. Ikke senk den for å følge den tabellen.

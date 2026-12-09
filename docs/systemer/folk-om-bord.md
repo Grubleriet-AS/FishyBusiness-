@@ -200,8 +200,9 @@ Brukerens ønske: mannskapet skal være en levende og givende del av spillet, in
   - **Brovaktsalarmen** (`EQUIP.brovakt`, 7 900 kr, startverdi, 2 t montering; Jonas 03.10.2026):
     - Døser du av på sjøen, får søvnen `alarmAt` = 3 spillminutter. Da piper den (`SND`), skjermen blir mørkerød og en rød blinkende **ACK** vises.
     - ACK (`alarmAck`) vekker deg med 10 % og gjør deg døsig (`S.drowsy`).
-    - Døsig på sjøen døser du av igjen med 3 % sjanse hvert minutt (`h2(S.t, 977)`, så samme minutt er likt for alle). Alarmen går da på nytt.
-    - Døsigheten går over når du har hvilt deg til 60 % ved kai, eller etter en hel søvn.
+    - Døsig på sjøen og under 50 % (`ENERGY.half`) døser du av igjen med 3 % sjanse hvert minutt (`h2(S.t, 977)`, så samme minutt er likt for alle). Alarmen går da på nytt.
+    - Døsigheten går over når du har hvilt deg til 60 % ved kai, etter en hel søvn, eller når du våkner før tida (`wakeEarly`, også når du kommer tilbake til spillet).
+    - **09.12.2026 (Discord, «piper hver gang jeg åpner spillet, selv om jeg har 50 %+ energi»):** før døste en døsig skipper av ved hvilken som helst energi, og døsigheten sto igjen etter `wakeEarly`. Minuttene som ble spilt mens spillet var lukket, la ham da til å sove, og alarmen møtte spilleren hver gang. `tests/unit/brovakt.test.mjs`.
     - Trykker ingen ACK (spillet lukket), piper den videre og du sover som uten alarm.
     - Kilder til selve ordningen er ikke sjekket. BNWAS er påbudt på større skip (SOLAS V/19). Om og når den kreves på norske fiskefartøy, er ikke sjekket.
   - **«Energi av» i Admin** (`S.adm.noEnergy`, `energyOff`; Jonas 03.10.2026, for testing): energien holdes på 100 %, du sovner ikke og døser ikke av, og knappen vekker deg om du sover. HUD-raden viser «av». `sleeptest.py` sjekker den.
