@@ -131,7 +131,7 @@ const ICFX = {
   bait:() => ['Hyseline ' + fmt(LINE_KINDS.hyse.baitKg, 0) + ' kg, bankline ' + fmt(LINE_KINDS.bank.baitKg, 0) + ' kg per stamp · teine ' + fmt(GPRICE.potBait, 1) + ' kg', 'Haddock line ' + fmt(LINE_KINDS.hyse.baitKg, 0) + ' kg, bank line ' + fmt(LINE_KINDS.bank.baitKg, 0) + ' kg a tub · pot ' + fmt(GPRICE.potBait, 1) + ' kg'],
   net:() => ['156 mm torsk · 180–200 mm skrei · flytegarn sei · 360 mm blåkveite og breiflabb', '156 mm cod · 180–200 mm skrei · floating nets saithe · 360 mm Greenland halibut and anglerfish'],
   line:() => ['Hyseline ' + LINE_KINDS.hyse.hooks + ' kroker · bankline ' + LINE_KINDS.bank.hooks + ' større kroker per stamp', 'Haddock line ' + LINE_KINDS.hyse.hooks + ' hooks · bank line ' + LINE_KINDS.bank.hooks + ' bigger hooks a tub'],
-  pot:() => ['Kongekrabbe · ' + POTS.big.cap + ' krabber per teine · høyst 30 per båt', 'King crab · ' + POTS.big.cap + ' crabs a pot · at most 30 a boat'],
+  pot:() => ['Kongekrabbe og taskekrabbe · ' + POTS.big.cap + ' krabber per teine · høyst 30 per båt', 'King crab and brown crab · ' + POTS.big.cap + ' crabs a pot · at most 30 a boat'],
   kit:() => ['Til hver ende av redskapet: staur med flagg, blåse, kulerekke og dregg på iletauet', 'For each end of the gear: a pole with a flag, a buoy, a row of floats and an anchor on the buoy line'],
   hooks:() => ['Bytter slitte og bøyde kroker og juksasett', 'Replaces worn and bent hooks and jig sets'],
   // the knives and the gaff (OPP1): the next tier's numbers (the one aboard when it is the best), from the core's tiers

@@ -2,7 +2,9 @@
 const GL = (no, en) => S.lang === 'no' ? no : en;
 // where the king crab is, as Fiskeguiden says it (HI's surveys, core/02-species-gear.js): stated on the pot cards in the shops as a fact,
 // like the net card's meshes, not a tip (spilltest 3, U8; Jonas 05.11.2026, V4 A; 20.10.2026: «Ikke vis hint»)
-const KC_WHERE = () => GL('Kongekrabbe · Finnmark: litt fra Sørøya, mest fra Nordkapp og østover. Ingen i Troms og sørover.', 'King crab · Finnmark: a little from Sørøya, most from the North Cape eastwards. None in Troms and south.');
+// (and the brown crab in the same pots from Nordland south since MK2, 01.12.2026: the card said «Ingen i Troms og sørover» alone, and a player
+// south of Troms asked on Discord 09.12.2026 whether the pot takes brown crab at all)
+const KC_WHERE = () => GL('Kongekrabbe i Finnmark: litt fra Sørøya, mest fra Nordkapp og østover. Taskekrabbe fra Nordland og sørover. Ingen krabbe i Troms.', 'King crab in Finnmark: a little from Sørøya, most from the North Cape eastwards. Brown crab from Nordland south. No crab in Troms.');
 const SETCOL = {garn:'#e8792b', line:'#e3b52b', teine:'#d2453a'};
 // how a set is doing: pots want 20 hours, line is best within a day, nets should come up daily
 function setState(s){
