@@ -166,6 +166,15 @@ Jonas 18.11.2026 (`docs/planer/live-drift.md`, fase 2): «Deterministisk kluster
 
 Magnus: «make it more robust and perhaps into smaller pieces and not a monolith». `src/admin/index.html` er nå en mal: stilen i `css/admin.css`, skriptet i `js/` (grunn og økt, innlogging, tallene og `render`, rammen, grafene, `99-start.js` sist) og én fil per fane i `visning/`. En linje `@include(sti)` (stien fra `src/admin/`) byttes med fila i `build.mjs`, uten kildemerkene spillet får. Delene må ende som nøyaktig ett `<script>`, ellers bygges siden uten CSP. Alt deler ett skop, i malens rekkefølge, som spillet. `run.py` gir hver fil under `src/admin/` til `admintest`. Planen videre: `docs/planer/admin-tilbakemeldinger.md`.
 
+## Admin: bunkene i Tilbakemeldinger (09.12.2026)
+
+Magnus: «optimizing for spending less time on support tickets and feedbacks that does not warrant doing anything concrete» (godt over 500 åpne, rundt 400 av dem grunnstøtinger). Fanen åpner nå på status «Ny» og henter 500 (taket i `admin_feedback`). Over lista står to kort, bare under «Ny» (`fbBatches` i `visning/tilbake.js`):
+
+- **Grunnstøtinger:** spillets egne rapporter (`[Grunnstøting] …`, eller notatet `grunnstøting:`): antall, spillerens svar, hvem som styrte (`meta.ag.how`) og de fem stedene med flest (to desimaler, rundt en kilometer). «Merk alle N lest» setter status Lest uten svar.
+- **Ros:** notatet `ros:`, eller reglene når notatet mangler eller er `uklar:` (karakter 4 eller mer eller ingen, ikke emnet Feil, ingen bilder eller video, høyst 160 tegn, et rosende ord og ingen spørsmål, klage eller ønske; `ROS_YES`, `ROS_NO`). Hver har en hake; den uten hake står også i lista under. «Svar N» sender det norske eller engelske svaret etter `meta.lang` med status Lest: ingen takk-haill og ingen push (`admin_feedback_set` gir dem bare for «Kommer» og «Fikset»). Svarene huskes i nettleseren (`dsbRos`).
+
+Begge går gjennom `admin_feedback_set`, fire om gangen; en som feiler, står som ny, og tallet sies. Lista under har bare resten. Demoen (`?demo`) har en bunke i samme form: 400 grunnstøtinger, 44 ros, seks feller (ros med en klage eller et spørsmål) og 60 andre. `admintest` sjekker kortene, fellene, språket i svaret og at kortet er borte etterpå.
+
 ## Admin: Status-siden og det nye utseendet (17.11.2026)
 
 Jonas: «ett dashboard med noen grafer … der jeg kjapt skjønte hva statusen i spillet var» og «vanskelig å forstå hva alt faktisk betyr».

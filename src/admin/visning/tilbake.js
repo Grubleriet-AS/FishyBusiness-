@@ -3,7 +3,8 @@
 // saved per row, and the player sees them in the app. Not refreshed by the minute, so an answer being written is not lost.
 const FBT = {bug:'Feil', ui:'Knapper og skjerm', perf:'Grafikk og fart', fish:'Fiske og fangst', econ:'Penger og priser', boat:'Båter og utstyr', world:'Kart, vær og verden', tut:'Første tur', idea:'Idé eller ønske', other:'Annet'};
 const FBS = {new:'Ny', seen:'Lest', planned:'Kommer', fixed:'Fikset', no:'Ikke nå'};
-let FB = null; const FBF = {topic:'', status:''}, FBIMG = {}, FBVID = {};
+// the list opens on the new ones (09.12.2026, Magnus: less time on what needs nothing done), with the batches above it
+let FB = null, FBDONE = null; const FBF = {topic:'', status:'new'}, FBIMG = {}, FBVID = {};
 // a video in the private bucket: a signed link for an hour, to play here; deleting goes through Storage, then the row
 const store = async (path, opt) => { await fresh(); return fetch(CFG.supabaseUrl.replace(/\/$/, '') + '/storage/v1/object/' + path, {...opt, headers:{'Content-Type':'application/json', apikey:CFG.supabaseAnon, Authorization:'Bearer ' + SES.access_token}}); };
 const encPath = p => p.split('/').map(encodeURIComponent).join('/');
@@ -12,7 +13,8 @@ async function vidSign(p){ const r = await store('sign/feedback-media/' + encPat
 async function vidDel(paths){ const r = await store('feedback-media', {method:'DELETE', body:JSON.stringify({prefixes:paths})}); if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + (await r.text()).slice(0, 120)); }
 async function fbLoad(){
   await null;   // after the render that asked for it (in the demo nothing else waits, and a render inside a render is lost)
-  try { FB = DEMO ? fbDemo() : await rpc('admin_feedback', {lim:200, topic_f:FBF.topic || null, status_f:FBF.status || null}); } catch (e){ FB = {err:e.message}; }
+  // 500 is admin_feedback's own ceiling: the batches need the whole pile of new ones, not the newest 200
+  try { FB = DEMO ? fbDemoFiltered() : await rpc('admin_feedback', {lim:500, topic_f:FBF.topic || null, status_f:FBF.status || null}); } catch (e){ FB = {err:e.message}; }
   if (TAB === 'tilbake') render();
 }
 const opts = (o, cur, all) => '<option value="">' + all + '</option>' + Object.entries(o).map(([k, v]) => '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
@@ -30,15 +32,80 @@ VIEW.tilbake = () => {
   return '<div class="grid">' + kpi('Tilbakemeldinger', nf(all, 0), nf((FB.status || {}).new || 0, 0) + ' nye') + kpi('Snittkarakter siste 30 dager', FB.rating == null ? '–' : nf(FB.rating, 2) + ' / 5') + kpi('Bilder', nf(FB.mb, 1) + ' MB') + kpi('Video i lagringen', nf(FB.vmb || 0, 1) + ' MB', 'av 1 024 MB på gratisplanen' + (FB.orphans ? ' · ' + FB.orphans + ' uten tilbakemelding <button id="fbOrph">Slett dem</button>' : '')) + '</div>' +
     card('Hva det gjelder', bars(Object.fromEntries(Object.entries(FB.topics || {}).map(([k, v]) => [FBT[k] || k, v])))) +
     '<div class="card"><select id="fbT">' + opts(FBT, FBF.topic, 'Alle emner') + '</select> <select id="fbS">' + opts(FBS, FBF.status, 'Alle statuser') + '</select> <button id="fbR">Oppdater</button></div>' +
-    (FB.rows.length ? FB.rows.map(r => '<div class="card fbrow" data-id="' + r.id + '"><h3>#' + r.id + ' · ' + esc(FBT[r.topic] || r.topic) + (r.rating ? ' · ' + '★'.repeat(r.rating) + '<span class="note">' + '★'.repeat(5 - r.rating) + '</span>' : '') +
+    fbBatches() + (FBDONE ? '<p class="note">' + esc(FBDONE) + '</p>' : '') +
+    (fbRest().length ? fbRest().map(r => '<div class="card fbrow" data-id="' + r.id + '"><h3>#' + r.id + ' · ' + esc(FBT[r.topic] || r.topic) + (r.rating ? ' · ' + '★'.repeat(r.rating) + '<span class="note">' + '★'.repeat(5 - r.rating) + '</span>' : '') +
       ' <span class="note">· ' + new Date(r.ts).toLocaleString('nb-NO') + ' · ' + esc(String(r.player).slice(-8)) + '</span>' + (r.rewarded ? ' <span class="note">· 🎁 takk-haill sendt</span>' : '') + '</h3><p class="fbbody">' + esc(r.body) + '</p>' +
       (r.img ? (FBIMG[r.id] ? FBIMG[r.id].map(u => '<img class="fbimg" src="' + u + '" alt="">').join('') : '<button data-fbimg="' + r.id + '">' + ((r.nimg || 1) > 1 ? 'Vis ' + r.nimg + ' bilder' : 'Vis bilde (' + r.kb + ' kB)') + '</button>') : '') +
       (r.vids || []).map(v => !v.done ? '<p class="note">Video som ikke kom fram (' + nf(v.mb, 1) + ' MB)</p>' : FBVID[v.path] ? '<video class="fbimg" controls playsinline src="' + esc(FBVID[v.path]) + '"></video><button data-fbvdel="' + esc(v.path) + '">Slett videoen</button>'
         : '<button data-fbvid="' + esc(v.path) + '">Spill av video (' + nf(v.secs, 0) + ' s, ' + nf(v.mb, 1) + ' MB)</button> ').join('') +
       '<p class="note">' + fbMeta(r.meta) + '</p>' + fbAi(r) + '<div class="fbset"><select data-fbst>' + Object.entries(FBS).map(([k, v]) => '<option value="' + k + '"' + (k === r.status ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>' +
       '<textarea data-fbre rows="2" placeholder="Svar til spilleren (vises i appen)">' + esc(r.reply || '') + '</textarea><button data-fbsave="' + r.id + '">Lagre</button></div>' +
-      (r.rewarded ? '' : '<p class="note">«Kommer» eller «Fikset» gir spilleren 12 timer med fullt haill som takk (én gang).</p>') + '</div>').join('') : '<p class="note">Ingen tilbakemeldinger her ennå.</p>');
+      (r.rewarded ? '' : '<p class="note">«Kommer» eller «Fikset» gir spilleren 12 timer med fullt haill som takk (én gang).</p>') + '</div>').join('') : '<p class="note">' + (FB.rows.length ? 'Ingen igjen her: resten står i bunkene over.' : 'Ingen tilbakemeldinger her ennå.') + '</p>');
 };
+// ---- the batches (09.12.2026, docs/planer/admin-tilbakemeldinger.md AT5a): the game's own grounding reports and the praise that asks
+// for nothing, taken out of the list and handled many at a time. Only among the new ones: under another status the list is as it was.
+// What a message is: the agent's note decides when it says so («grunnstøting: …», «ros: …», or «teknisk», «ønske», «balanse», which keep
+// it in the list); a note «uklar: …» is klynge.py's word for one it could not place (tools/triage/klynge.py), so the rules below decide
+// then, as with no note. They would rather leave praise in the list than put a question or a complaint in the batch (Magnus looks the
+// batch over before it is answered).
+const GRUNN = /^\s*\[Grunnstøting\]/;
+const ROS_YES = /(bra|gøy\p{L}*|morsom\p{L}*|herlig|digg|kjekt|flott|fantastisk|nydelig|vakkert|perfekt|koselig)(?!\p{L})|(?<!\p{L})(fint?|topp|kul[te]?|super|artig|elsker|liker|takk|nice|great|good|love|loving|fun|awesome|amazing|cool|beautiful|perfect|excellent|enjoy\p{L}*|best|thanks?|wow)(?!\p{L})|👍|❤|😀|😃|😍|🙂|😊|🥰/iu;
+const ROS_NO = /\?|(?<!\p{L})(ikke|ikkje|feil|bug|krasj|kræsj|heng|problem|savn|ønsk|onsk|kunne|burde|mangl|hvorfor|hvordan|treg|frys|dessverre|men |can'?t|cannot|doesn'?t|don'?t|won'?t|wish|would|should|please|missing|crash|slow|freez|stuck|but )|(?<!\p{L})(not|add|how|why|lag|lagg|bugs?)(?!\p{L})/iu;
+function fbKind(r){
+  const n = String((r.ai && r.ai.note) || '');
+  if (GRUNN.test(r.body || '') || /^\s*grunnst[øo]ting/i.test(n)) return 'grunn';
+  if (/^\s*ros\b/i.test(n)) return 'ros';
+  if (/^\s*(teknisk|ønske|onske|balanse)/i.test(n) || r.topic === 'bug' || (r.rating != null && r.rating < 4) || r.img || (r.vids || []).length) return null;
+  const b = String(r.body || ''); return b.length <= 160 && ROS_YES.test(b) && !ROS_NO.test(b) ? 'ros' : null;
+}
+const fbNew = () => FB.rows.filter(r => r.status === 'new');
+// (praise with its tick taken away stands in the list as well, to be answered on its own)
+const fbRest = () => FBF.status === 'new' ? FB.rows.filter(r => r.status === 'new' && (!fbKind(r) || FBROSOFF.has(r.id))) : FB.rows;
+const FBROSOFF = new Set();
+// the two replies to praise, kept in this browser once changed; the player gets the one in their language (meta.lang, else Norwegian)
+const ROS0 = {no:'Tusen takk for de gode ordene! Det betyr mye for oss. God fangst!', en:'Thank you so much for the kind words! It means a lot to us. Tight lines!'};
+const rosTxt = () => { try { return {...ROS0, ...JSON.parse(localStorage.getItem('dsbRos') || '{}')}; } catch (e){ return ROS0; } };
+const rosLang = r => /^en/i.test(String((r.meta || {}).lang || '')) ? 'en' : 'no';
+// the grounding report's fields: meta.ag from the game (ui/06e-feedback.js agSend); the words in the body for a report without it
+const AGANS = {ja:'Spillets feil', nei:'Min feil', vet:'Vet ikke', ingen:'Ikke svart'}, AGHOW = {leia:'Autonav i leia', route:'Ruta', 'return':'På vei hjem', ops:'Oppdrag', helm:'Ved roret', sleep:'Sov', drift:'Drev'};
+function agOf(r){ const a = (r.meta || {}).ag || {}, b = String(r.body || '');
+  const ans = a.ans || (/Ja, spillets feil/.test(b) ? 'ja' : /Nei, min feil/.test(b) ? 'nei' : /Vet ikke/.test(b) ? 'vet' : 'ingen');
+  const how = a.how || ((/Styrt av: (\w+)/.exec(b) || [])[1]) || '?', at = Array.isArray(a.at) ? a.at : (r.meta || {}).pos;
+  return {ans, how, at:Array.isArray(at) && at.every(Number.isFinite) ? at : null}; }
+const tally = (l, f) => l.reduce((o, x) => { const k = f(x); o[k] = (o[k] || 0) + 1; return o; }, {});
+const mapLink = (la, lo, t) => '<a href="https://www.norgeskart.no/#!?zoom=12&lat=' + la + '&lon=' + lo + '&project=norgeskart&layers=1002&sok=' + la + ',' + lo + '" target="_blank" rel="noopener">' + esc(t) + '</a>';
+function fbBatches(){
+  if (FBF.status !== 'new') return '';
+  const nw = fbNew(), ag = nw.filter(r => fbKind(r) === 'grunn'), ros = nw.filter(r => fbKind(r) === 'ros'), on = ros.filter(r => !FBROSOFF.has(r.id)), t = rosTxt();
+  let h = '';
+  if (ag.length){ const A = ag.map(agOf), by = tally(A, a => a.ans), how = tally(A, a => a.how), game = A.filter(a => a.ans === 'ja');
+    // the places to about a kilometre (two decimals), the five with the most
+    const pl = Object.entries(tally(A.filter(a => a.at), a => a.at[0].toFixed(2) + ',' + a.at[1].toFixed(2))).sort((x, y) => y[1] - x[1]).slice(0, 5);
+    h += card('Grunnstøtinger: ' + nf(ag.length, 0) + ' nye',
+      '<p class="note">Spillet sender dem selv etter hver grunnstøting, med spillerens svar. De besvares ikke én og én; stedene hører til Autonav og kartet.</p>' +
+      '<div class="grid">' + kpi('Spillets feil', nf(by.ja || 0, 0), nf(game.filter(a => a.how === 'leia' || a.how === 'route').length, 0) + ' av dem med Autonav eller ruta') +
+        kpi('Min feil', nf(by.nei || 0, 0)) + kpi('Vet ikke eller ikke svart', nf((by.vet || 0) + (by.ingen || 0), 0)) + '</div>' +
+      '<h3>Styrt av</h3>' + bars(Object.fromEntries(Object.entries(how).sort((x, y) => y[1] - x[1]).map(([k, v]) => [AGHOW[k] || k, v]))) +
+      '<h3>Flest på samme sted</h3><p>' + (pl.length ? pl.map(([k, n]) => { const [la, lo] = k.split(','); return mapLink(la, lo, la + ', ' + lo) + ' · ' + n; }).join('<br>') : '–') + '</p>' +
+      '<p><button class="p" id="fbAgAll">Merk alle ' + nf(ag.length, 0) + ' lest</button></p>');
+  }
+  if (ros.length) h += card('Ros: ' + nf(ros.length, 0) + ' nye',
+    '<p class="note">Funnet av agentens notat eller av reglene: god karakter, ikke en feil, kort, rosende ord og ingen spørsmål eller ønsker. Ta bort haken på det som ikke hører hjemme her; det blir stående i lista under. Svaret går med status «Lest», uten takk-haill og uten push.</p>' +
+    '<div class="fbset"><label class="note">Norsk</label><textarea id="rosNo" rows="2">' + esc(t.no) + '</textarea></div>' +
+    '<div class="fbset"><label class="note">English</label><textarea id="rosEn" rows="2">' + esc(t.en) + '</textarea></div>' +
+    '<div class="fbros">' + ros.map(r => '<label><input type="checkbox" data-rosid="' + r.id + '"' + (FBROSOFF.has(r.id) ? '' : ' checked') + '> <span class="note">#' + r.id + ' · ' + rosLang(r) + (r.rating ? ' · ' + r.rating + '★' : '') + '</span> ' + esc(r.body) + '</label>').join('') + '</div>' +
+    '<p><button class="p" id="rosSend"' + (on.length ? '' : ' disabled') + '>Svar ' + nf(on.length, 0) + '</button></p>');
+  return h;
+}
+// many at once through the same call as one (admin_feedback_set), four at a time; a row that fails stays new, and the count says so
+async function fbBulk(list, st, answerOf, btn){
+  let i = 0, done = 0, bad = 0; btn.disabled = true;
+  const one = async () => { while (i < list.length){ const r = list[i++], a = answerOf(r);
+    try { if (!DEMO) await rpc('admin_feedback_set', {fid:r.id, st, answer:a}); r.status = st; r.reply = String(a || '').trim() || null; done++; } catch (e){ bad++; }
+    btn.textContent = 'Lagrer ' + (done + bad) + ' av ' + list.length + ' …'; } };
+  await Promise.all([0, 1, 2, 3].map(one));
+  FBDONE = nf(done, 0) + ' lagret' + (bad ? ', ' + nf(bad, 0) + ' feilet og står fortsatt som nye' : '') + '.'; render();
+}
 // what the feedback agent noted (tools/feedback/RUTINE.md): its weight and note, and the status and reply it suggests; «Bruk forslaget»
 // only fills them in, Jonas saves
 // the links to the pull requests the agent opened, clickable (the text is escaped first; only github.com links)
@@ -50,6 +117,15 @@ function fbAi(r){
     (a.reply || a.status ? '<button data-fbai="' + r.id + '">Bruk forslaget</button>' : '') + '</div>';
 }
 function fbWire(){
+  if ($('#fbAgAll')) $('#fbAgAll').onclick = e => { const l = fbNew().filter(r => fbKind(r) === 'grunn');
+    if (confirm('Merke ' + l.length + ' grunnstøtingsrapporter som lest?')) fbBulk(l, 'seen', r => r.reply || '', e.target); };
+  const rosKeep = () => { try { localStorage.setItem('dsbRos', JSON.stringify({no:$('#rosNo').value, en:$('#rosEn').value})); } catch (e){} };
+  if ($('#rosNo')) $('#rosNo').oninput = $('#rosEn').oninput = rosKeep;
+  document.querySelectorAll('[data-rosid]').forEach(c => c.onchange = () => { const id = +c.dataset.rosid; if (c.checked) FBROSOFF.delete(id); else FBROSOFF.add(id);
+    const n = fbNew().filter(r => fbKind(r) === 'ros' && !FBROSOFF.has(r.id)).length, b = $('#rosSend'); b.textContent = 'Svar ' + nf(n, 0); b.disabled = !n; });
+  if ($('#rosSend')) $('#rosSend').onclick = e => { const t = {no:$('#rosNo').value.trim(), en:$('#rosEn').value.trim()}, l = fbNew().filter(r => fbKind(r) === 'ros' && !FBROSOFF.has(r.id));
+    if (!t.no || !t.en){ alert('Skriv begge svarene først.'); return; }
+    if (confirm('Svare ' + l.length + ' spillere og merke dem lest?')) fbBulk(l, 'seen', r => t[rosLang(r)], e.target); };
   document.querySelectorAll('[data-fbai]').forEach(b => b.onclick = () => { const row = b.closest('.fbrow'), r = FB.rows.find(x => x.id === +b.dataset.fbai), a = (r && r.ai) || {};
     if (a.status) row.querySelector('[data-fbst]').value = a.status; if (a.reply) row.querySelector('[data-fbre]').value = a.reply; });
   if ($('#fbT')) $('#fbT').onchange = e => { FBF.topic = e.target.value; FB = null; render(); };
@@ -65,10 +141,39 @@ function fbWire(){
   document.querySelectorAll('[data-fbsave]').forEach(b => b.onclick = async () => { const id = +b.dataset.fbsave, row = b.closest('.fbrow'), st = row.querySelector('[data-fbst]').value, re = row.querySelector('[data-fbre]').value;
     b.disabled = true; try { if (!DEMO) await rpc('admin_feedback_set', {fid:id, st, answer:re}); const r = FB.rows.find(x => x.id === id); if (r){ r.status = st; r.reply = re.trim() || null; } b.textContent = 'Lagret'; } catch (e){ alert(e.message); b.disabled = false; } });
 }
-function fbDemo(){
+function fbDemoBase(){
   const now = Date.now(), m = {version:'p34', platform:'android', browser:'chrome', pwa:true, w:412, h:915, dpr:2.6, view:'3d', lvl:1, fps:38, quality:'auto', boat:'trebat', st:'fishing', port:null, t:4380, pos:[69.512, 17.693]};
   return {rows:[{id:3, ts:new Date(now - 36e5).toISOString(), player:'user_01HDEMO0003', topic:'bug', rating:4, body:'Båten la seg på land ved Gibostad da jeg brukte Autonav.', img:true, kb:212, nimg:3, vids:[{path:'user_01HDEMO0003/3-1-demo.mp4', mime:'video/mp4', mb:18.4, secs:41, done:true}], meta:m, status:'new', reply:null,
       ai:{score:6.5, status:'seen', note:'Autonav legger leia for nær land ved Gibostad (som #5). Sannsynlig årsak: avstanden til land i leia.', reply:'Takk! Vi ser på Autonav ved Gibostad.', at:new Date(now - 7e6).toISOString()}},
     {id:2, ts:new Date(now - 864e5).toISOString(), player:'user_01HDEMO0002', topic:'idea', rating:5, body:'Kunne det vært mulig å fiske sei med dorg?', img:false, kb:0, meta:{...m, st:'port', port:'botnhamn'}, status:'planned', reply:'God idé, den kommer!'}],
     topics:{bug:7, idea:4, perf:3, ui:2}, status:{new:9, seen:4, planned:2, fixed:1}, rating:4.1, mb:3.2, vmb:18.4, orphans:0};
 }
+// the demo's pile in the shape of the real one (Magnus 09.12.2026: «well over 500 open … probably 400 grunnstøting»): made once, with a
+// fixed seed so admintest sees the same every time, and kept, so what the batches save stays saved until the page is reloaded
+let FBD = null;
+function fbDemo(){
+  if (FBD) return FBD;
+  const B = fbDemoBase(), now = Date.now(), m = B.rows[0].meta; let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)];
+  const ts = i => new Date(now - 2 * 36e5 - i * 41 * 6e4).toISOString(), lang = () => rnd() < 0.2 ? 'en' : 'nb', rows = [...B.rows];
+  // places along the coast, each grounding within a few hundred metres of one
+  const SPOT = [[69.354, 18.087], [69.229, 17.981], [69.536, 17.669], [69.48, 17.62], [69.53, 17.95], [68.234, 14.568], [67.28, 14.4], [62.472, 6.15], [60.39, 5.32], [69.65, 18.96]];
+  const ANS = [['ja', 'Ja, spillets feil'], ['nei', 'Nei, min feil'], ['vet', 'Vet ikke'], ['ingen', 'ikke svart']], HOW = ['route', 'route', 'leia', 'helm', 'helm', 'drift', 'return', 'sleep'];
+  for (let k = 0; k < 400; k++){ const a = rnd() < 0.35 ? ANS[0] : rnd() < 0.62 ? ANS[1] : pick(ANS.slice(2)), how = pick(HOW), sp = pick(SPOT), at = [+(sp[0] + (rnd() - 0.5) * 0.006).toFixed(5), +(sp[1] + (rnd() - 0.5) * 0.012).toFixed(5)], v = Math.round(rnd() * 80) / 10;
+    rows.push({id:1000 + k, ts:ts(k * 0.3), player:'user_01HDEMOG' + (k % 60), topic:'bug', rating:null, body:'[Grunnstøting] Spillerens svar: ' + a[1] + '. Båt: Demo. Styrt av: ' + how + '. ' + v + ' knop.', img:true, kb:40, nimg:1,
+      meta:{...m, lang:lang(), pos:at, ag:{ans:a[0], how, v, at}}, status:'new', reply:null}); }
+  // praise, a few of it noted «ros:» by the agent; and the traps: praise with a complaint or a question in it, which must stay in the list
+  const ROS = {nb:['Fantastisk spill!', 'Kjempebra spill, takk!', 'Elsker det 😍', 'Så gøy å fiske her', 'Veldig fint laget', 'Herlig spill 👍', 'Supergøy!', 'Nydelig grafikk', 'Topp!', 'Koselig spill', 'Flott spill', 'Morsomt!'],
+    en:['Great game!', 'Love it, thanks!', 'Awesome game 👍', 'So much fun', 'Beautiful coast', 'Best fishing game']};
+  const TRAP = [['Bra spill, men båten henger ved kaia', 'nb'], ['Fint spill. Kan dere legge til sei?', 'nb'], ['Gøy, men jeg savner flere båter', 'nb'], ['Love it but it crashes on my iPad', 'en'], ['Great game, please add more fish', 'en'], ['Kjempebra! Hvorfor koster garn så mye?', 'nb']];
+  for (let k = 0; k < 44; k++){ const lg = k % 4 ? 'nb' : 'en';
+    rows.push({id:2000 + k, ts:ts(k * 9 + 3), player:'user_01HDEMOR' + k, topic:pick(['other', 'fish', 'world', 'boat']), rating:pick([5, 5, 4, null]), body:pick(ROS[lg]), img:false, kb:0,
+      meta:{...m, lang:lg}, status:'new', reply:null, ai:k % 11 === 0 ? {note:'ros: spilleren liker spillet', score:0.2, at:ts(k)} : k % 7 === 0 ? {note:'uklar: roser spillet', score:0.5, at:ts(k)} : null}); }
+  TRAP.forEach(([b, lg], k) => rows.push({id:2100 + k, ts:ts(k * 13 + 5), player:'user_01HDEMOT' + k, topic:'other', rating:5, body:b, img:false, kb:0, meta:{...m, lang:lg}, status:'new', reply:null}));
+  // wishes, balance and bugs that need a person
+  const REST = [['idea', 'Kunne dere lagt til sei med dorg?'], ['idea', 'Ønsker meg en større båt å spare mot'], ['econ', 'Torsken betaler for lite i Bodø'], ['ui', 'Knappen for å selge er for liten på mobil'], ['perf', 'Hakker når jeg er i havna i Tromsø'], ['bug', 'Garnet forsvant etter at jeg logget inn igjen'], ['fish', 'Fikk aldri kveite på linja'], ['tut', 'Skjønte ikke hvor jeg skulle levere første gang']];
+  for (let k = 0; k < 60; k++){ const [t, b] = pick(REST); rows.push({id:3000 + k, ts:ts(k * 7 + 1), player:'user_01HDEMOW' + k, topic:t, rating:pick([2, 3, 4, 5, null]), body:b, img:false, kb:0, meta:{...m, lang:'nb'}, status:'new', reply:null}); }
+  rows.sort((x, y) => y.ts < x.ts ? -1 : 1);
+  return (FBD = {...B, rows, topics:tally(rows, r => r.topic), status:tally(rows, r => r.status)});
+}
+// the demo answers the filters as the database does (admin_feedback topic_f, status_f)
+function fbDemoFiltered(){ const D = fbDemo(); return {...D, rows:D.rows.filter(r => (!FBF.topic || r.topic === FBF.topic) && (!FBF.status || r.status === FBF.status)), status:tally(D.rows, r => r.status)}; }
