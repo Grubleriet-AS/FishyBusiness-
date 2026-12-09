@@ -941,7 +941,7 @@ crew: people with skills, habits and moods
   - 722 `flyOut(c)`
   - 730 `flyTick()`
 
-## `src/js/core/05-vessels.js` (1686 linjer)
+## `src/js/core/05-vessels.js` (1701 linjer)
 
 ---------- other vessels (deterministic, so every player sees the same traffic) ----------
 
@@ -1019,53 +1019,54 @@ crew: people with skills, habits and moods
   - 1029 `unstuckWhy()`
   - 1035 `unstuckSpot()`
   - 1048 `agFree()`
-  - 1059 `unstuck()`
-- **1073** making fast and casting off with people (OB2, 09.11.2026; docs/planer/om-bord.md F1-F3): the short spells round a quay, on the
-  - 1081 `moorPhase(b)`
-  - 1096 `dock(pid, berth)`
-  - 1124 `catchFactors(H, W, hs)`
-  - 1137 `stockDev(p, sp)`
-  - 1143 `fish(H, W, hs)`
-  - 1258 `endFishing(why)`
-  - 1279 `bycHere(how)`
-  - 1283 `bycAdd(sp, kg, how)`
-  - 1287 `bycConf()`
-- **1290** the catch taken on purpose over the quota (steg 161, V1 of docs/planer/vederlag-tilsiktet.md; Jonas' choices V-A, V-B, V-C 29.11.2026)
-  - 1305 `tiMain(p, H)`
-  - 1316 `tiFull(sp, kg, H, at)`
-  - 1333 `catchIntent(sp, p, H, kg)`
-  - 1342 `setIntent(p, H, gear)`
-- **1343** the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
-  - 1352 `tiHere(p, H)`
-  - 1362 `tiWarn(sps)`
-  - 1372 `tiTold(sp)`
-  - 1379 `catchTi(sp, kg, opt)`
-  - 1386 `addCatch(sp, kg, cls, hook, opt)`
-- **1412** work on deck: gutting and icing take hands and time
-  - 1428 `deckHands()`
-  - 1431 `deckPending()`
-  - 1432 `deckEta(hands)`
-  - 1438 `moveKg(x, kg, patch)`
-  - 1446 `iceMinute()`
-  - 1453 `iceOut(out)`
-  - 1459 `deckMinute()`
-- **1484** lying to in a storm (H1b R8, 05.11.2026)
-  - 1506 `quayFar(b)`
-  - 1510 `lieTo(W, hs)`
-  - 1517 `lieToStep(W, hs)`
-  - 1527 `risk(W, hs)`
-  - 1559 `hullRepair()`
-  - 1562 `svcOverdue()`
-- **1563** the rescue boat (plan E3, 05.10.2026)
-  - 1589 `rescueBases()`
-  - 1598 `rescueBase(p)`
-  - 1605 `rescueAis(H)`
-  - 1609 `rescue(keepCatch)`
-  - 1637 `towSea(p)`
-  - 1642 `towRoutes(b)`
-  - 1653 `towStep(H)`
-  - 1666 `towDone(t)`
-  - 1675 `towPose(frac)`
+  - 1064 `refloatSpot()`
+  - 1073 `unstuck(at)`
+- **1088** making fast and casting off with people (OB2, 09.11.2026; docs/planer/om-bord.md F1-F3): the short spells round a quay, on the
+  - 1096 `moorPhase(b)`
+  - 1111 `dock(pid, berth)`
+  - 1139 `catchFactors(H, W, hs)`
+  - 1152 `stockDev(p, sp)`
+  - 1158 `fish(H, W, hs)`
+  - 1273 `endFishing(why)`
+  - 1294 `bycHere(how)`
+  - 1298 `bycAdd(sp, kg, how)`
+  - 1302 `bycConf()`
+- **1305** the catch taken on purpose over the quota (steg 161, V1 of docs/planer/vederlag-tilsiktet.md; Jonas' choices V-A, V-B, V-C 29.11.2026)
+  - 1320 `tiMain(p, H)`
+  - 1331 `tiFull(sp, kg, H, at)`
+  - 1348 `catchIntent(sp, p, H, kg)`
+  - 1357 `setIntent(p, H, gear)`
+- **1358** the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
+  - 1367 `tiHere(p, H)`
+  - 1377 `tiWarn(sps)`
+  - 1387 `tiTold(sp)`
+  - 1394 `catchTi(sp, kg, opt)`
+  - 1401 `addCatch(sp, kg, cls, hook, opt)`
+- **1427** work on deck: gutting and icing take hands and time
+  - 1443 `deckHands()`
+  - 1446 `deckPending()`
+  - 1447 `deckEta(hands)`
+  - 1453 `moveKg(x, kg, patch)`
+  - 1461 `iceMinute()`
+  - 1468 `iceOut(out)`
+  - 1474 `deckMinute()`
+- **1499** lying to in a storm (H1b R8, 05.11.2026)
+  - 1521 `quayFar(b)`
+  - 1525 `lieTo(W, hs)`
+  - 1532 `lieToStep(W, hs)`
+  - 1542 `risk(W, hs)`
+  - 1574 `hullRepair()`
+  - 1577 `svcOverdue()`
+- **1578** the rescue boat (plan E3, 05.10.2026)
+  - 1604 `rescueBases()`
+  - 1613 `rescueBase(p)`
+  - 1620 `rescueAis(H)`
+  - 1624 `rescue(keepCatch)`
+  - 1652 `towSea(p)`
+  - 1657 `towRoutes(b)`
+  - 1668 `towStep(H)`
+  - 1681 `towDone(t)`
+  - 1690 `towPose(frac)`
 
 ## `src/js/core/05b-ferje.js` (197 linjer)
 
@@ -1419,7 +1420,7 @@ Driftsplan 2 for the snow crab vessel (H3c of docs/planer/havsteget-h3-snokrabbe
   - 204 `p2SnoText(o, s, pl, kl, at)`
   - 216 `p2SnoCheck(o, st, ER, Wn)`
 
-## `src/js/core/06k-plan3.js` (497 linjer)
+## `src/js/core/06k-plan3.js` (500 linjer)
 
 Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-3.md). Part 1 (DP3-1): the model and «find the plan».
 
@@ -1441,31 +1442,31 @@ Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-
   - 173 `plan3RingWhy(o, spots)`
 - **180** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
   - 182 `plan3Derive(o, spots)`
-  - 205 `plan3Tackle(o)`
-  - 214 `plan3Target(o)`
-  - 215 `plan3Apply(o)`
-  - 223 `plan3Make(o, cb)`
-- **232** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
-  - 236 `plan3Retire(o)`
-- **261** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
-  - 271 `plan3Tier()`
-  - 275 `plan3Reader()`
-  - 287 `plan3Take(o, H)`
-  - 297 `plan3Truth(p, H, take, den)`
-  - 301 `plan3See(p, H, tier, take, den, ahead, mak)`
-  - 307 `plan3Clean(a, b)`
-  - 318 `plan3SokPrep(o, spots)`
-  - 366 `plan3SokEnd0(o, tier)`
-  - 369 `plan3SnoFits(o, q, at)`
-  - 375 `plan3StrKm(o, q)`
-  - 383 `plan3Heads(o, q, at)`
-  - 395 `plan3Lay(o, q, at, segs, hs)`
-  - 402 `plan3SokEst(o)`
-  - 409 `plan3SokNeed(o, st)`
-  - 424 `plan3Search(o, ids, H, opt)`
-  - 452 `plan3SokEnd(o, tr, H)`
-  - 466 `plan3JigWatch(o)`
-  - 483 `plan3HaulWatch(o, H)`
+  - 208 `plan3Tackle(o)`
+  - 217 `plan3Target(o)`
+  - 218 `plan3Apply(o)`
+  - 226 `plan3Make(o, cb)`
+- **235** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
+  - 239 `plan3Retire(o)`
+- **264** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
+  - 274 `plan3Tier()`
+  - 278 `plan3Reader()`
+  - 290 `plan3Take(o, H)`
+  - 300 `plan3Truth(p, H, take, den)`
+  - 304 `plan3See(p, H, tier, take, den, ahead, mak)`
+  - 310 `plan3Clean(a, b)`
+  - 321 `plan3SokPrep(o, spots)`
+  - 369 `plan3SokEnd0(o, tier)`
+  - 372 `plan3SnoFits(o, q, at)`
+  - 378 `plan3StrKm(o, q)`
+  - 386 `plan3Heads(o, q, at)`
+  - 398 `plan3Lay(o, q, at, segs, hs)`
+  - 405 `plan3SokEst(o)`
+  - 412 `plan3SokNeed(o, st)`
+  - 427 `plan3Search(o, ids, H, opt)`
+  - 455 `plan3SokEnd(o, tr, H)`
+  - 469 `plan3JigWatch(o)`
+  - 486 `plan3HaulWatch(o, H)`
 
 ## `src/js/core/06j-hopp.js` (159 linjer)
 
@@ -3111,7 +3112,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 883 `portByLabel(pt)`
   - 888 `addWaypoint(pt)`
 
-## `src/js/ui/03b-route.js` (380 linjer)
+## `src/js/ui/03b-route.js` (382 linjer)
 
 ---------- the route editor: waypoint names, a timeline for the list, undo and redo, moving and inserting points ----------
 
@@ -3144,14 +3145,14 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 159 `leiaArm(on)`
   - 169 `draftWay(start, goal, aPort, gPort, atN, port, nt)`
   - 214 `leiaTo(pt, buoy, act)`
-  - 273 `deepNear(p, maxKm)`
-  - 285 `draftToLeia()`
-  - 304 `leiaStops()`
-  - 309 `leiaCompare()`
-- **326** the sea along the route (Ø8, 06.11.2026): the wave height on each leg at the minute the boat is there, as the local forecast gives it
-  - 334 `draftSea(tl)`
-  - 353 `routeSeaWatch()`
-  - 358 `routeSeaDraw()`
+  - 275 `deepNear(p, maxKm)`
+  - 287 `draftToLeia()`
+  - 306 `leiaStops()`
+  - 311 `leiaCompare()`
+- **328** the sea along the route (Ø8, 06.11.2026): the wave height on each leg at the minute the boat is there, as the local forecast gives it
+  - 336 `draftSea(tl)`
+  - 355 `routeSeaWatch()`
+  - 360 `routeSeaDraw()`
 
 ## `src/js/ui/03g-planmap.js` (80 linjer)
 
@@ -3410,12 +3411,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2067 linjer)
+## `src/js/ui/phone/07-patch.js` (2092 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2055 `patch()`
+  - 2080 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3547,7 +3548,7 @@ Nettet and the tackle shop on the quay (M2 in docs/planer/butikker-og-sponsorer.
   - 101 `pickTake(o)`
 - **113** the Net: the bookmarks, and the web shop
   - 115 `nett()`
-  - 127 `netShop()`
+  - 127 `netShopPage()`
 
 ## `src/js/ui/phone/13c-megler.js` (265 linjer)
 
@@ -3573,14 +3574,15 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 226 `mgAfter(key, okNo, okEn)`
   - 228 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (430 linjer)
+## `src/js/ui/phone/14-act.js` (435 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
-- **16** the receipt after a buy for kroner (Jonas 06.11.2026, Tony's test: «Det skal ikke være tvil om et kjøp er gjennomført»): one
-  - 21 `ownedTxt(w, s)`
-  - 36 `receipt(nm, w, s)`
-  - 46 `act0(a, d)`
+  - 18 `navPush(a)`
+- **21** the receipt after a buy for kroner (Jonas 06.11.2026, Tony's test: «Det skal ikke være tvil om et kjøp er gjennomført»): one
+  - 26 `ownedTxt(w, s)`
+  - 41 `receipt(nm, w, s)`
+  - 51 `act0(a, d)`
 
 ## `src/js/ui/05b-work.js` (179 linjer)
 
@@ -3835,22 +3837,22 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 308 `tipPlace(txt, T0, o)`
   - 333 `tipToast()`
 
-## `src/js/ui/07c-handbook.js` (296 linjer)
+## `src/js/ui/07c-handbook.js` (301 linjer)
 
 Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
 
 - **1** Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
   - 10 `hbState()`
-  - 223 `hbPick()`
-  - 231 `hbEv(id, how)`
-  - 232 `hbDone(id)`
-  - 233 `hbSkip(ch, id)`
-  - 235 `hbReady()`
-- **237** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
-  - 246 `appShown(id)`
-  - 253 `appUnlock(id)`
-  - 255 `appSeen(id)`
-  - 256 `hbUpdate()`
+  - 228 `hbPick()`
+  - 236 `hbEv(id, how)`
+  - 237 `hbDone(id)`
+  - 238 `hbSkip(ch, id)`
+  - 240 `hbReady()`
+- **242** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
+  - 251 `appShown(id)`
+  - 258 `appUnlock(id)`
+  - 260 `appSeen(id)`
+  - 261 `hbUpdate()`
 
 ## `src/js/ui/10g-wardrobe.js` (205 linjer)
 
@@ -3860,7 +3862,7 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **63** the little renderer
 
-## `src/js/ui/08-actions.js` (559 linjer)
+## `src/js/ui/08-actions.js` (570 linjer)
 
 actions
 
@@ -3873,28 +3875,28 @@ actions
   - 135 `panelInput(e)`
   - 141 `panelChange(e)`
   - 164 `sell()`
-- **325** modal
-  - 327 `modal(html)`
-  - 336 `boatUnnamed()`
-  - 337 `boatChristen(nm)`
-  - 339 `showIntro(namesOnly)`
-- **357** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
-  - 367 `awayStart(mins, realMs)`
-  - 372 `awayEnd()`
-  - 373 `showAway(A)`
-- **435** time
-  - 445 `playMinutes(n, away, ms)`
-  - 449 `catchUp(realMs, ms)`
-  - 461 `tick()`
-  - 498 `deliverOrder()`
-- **508** chrome
-  - 509 `applyLang()`
-- **522** screens: full-screen 3D, or the chart plotter for route planning
-  - 523 `setBodyView(v3d)`
-  - 529 `openPlotter()`
-  - 534 `plotSetRender()`
-  - 538 `plotSetOpen(on)`
-  - 551 `kinoUi()`
+- **336** modal
+  - 338 `modal(html)`
+  - 347 `boatUnnamed()`
+  - 348 `boatChristen(nm)`
+  - 350 `showIntro(namesOnly)`
+- **368** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
+  - 378 `awayStart(mins, realMs)`
+  - 383 `awayEnd()`
+  - 384 `showAway(A)`
+- **446** time
+  - 456 `playMinutes(n, away, ms)`
+  - 460 `catchUp(realMs, ms)`
+  - 472 `tick()`
+  - 509 `deliverOrder()`
+- **519** chrome
+  - 520 `applyLang()`
+- **533** screens: full-screen 3D, or the chart plotter for route planning
+  - 534 `setBodyView(v3d)`
+  - 540 `openPlotter()`
+  - 545 `plotSetRender()`
+  - 549 `plotSetOpen(on)`
+  - 562 `kinoUi()`
 
 ## `src/js/ui/08b-letter.js` (127 linjer)
 
@@ -4037,7 +4039,7 @@ THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
 
 - **1** THE HELM ON THE SCREEN (core/16-helm.js; the user's wish 03.10.2026)
 
-## `src/js/ui/10e-sound.js` (403 linjer)
+## `src/js/ui/10e-sound.js` (404 linjer)
 
 SOUND (the user's wish 03.10.2026)
 
@@ -4056,7 +4058,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (1270 linjer)
+## `src/js/ui/10f-cloud.js` (1511 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4093,84 +4095,98 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 259 `cloudGateHide()`
   - 263 `worldSync()`
   - 268 `cloudGate()`
-- **342** after the start: hooks, measurements, the save
-  - 343 `cloudStart()`
-  - 379 `termsNote(tries)`
-  - 399 `cloudAsk()`
-  - 409 `cloudConsent(yes, by)`
-  - 415 `cloudBegin()`
-  - 426 `cloudEv(k, d)`
-  - 427 `cloudFlush(end)`
-- **436** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
-  - 447 `srcMapStr(s)`
-  - 460 `errNoise(msg)`
-  - 468 `errSporOf(kind, msg)`
-  - 474 `errWithSpor(stack, spor)`
-  - 486 `cloudErr(msg, src, stack, kind, opt)`
-  - 499 `errSend(e)`
-  - 503 `errQueue()`
-  - 504 `errKeep(list)`
-  - 508 `errFlush()`
-  - 532 `errStart()`
-- **544** a page that stops or stands still while it is on the screen
-  - 551 `aliveRead()`
-  - 552 `aliveBeat(gone)`
-  - 565 `aliveCheck()`
-  - 590 `hangWatch()`
-- **607** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 614 `syncGet()`
-  - 618 `passSet(on)`
-  - 621 `cloudEvLater(k, d)`
-  - 622 `syncSet(rev, at, rv, sq)`
-  - 628 `deviceId()`
-  - 632 `deviceName()`
-  - 637 `cloudStatus(s)`
-  - 638 `cloudStatusText()`
-  - 649 `saveSum(o)`
-  - 662 `sumText(m)`
-  - 669 `cloudChoose(here, cloud, when, box)`
-  - 684 `cloudKeptNote(where)`
-  - 689 `cloudTake(cs, kept)`
-  - 696 `cloudSync(cs)`
-  - 751 `cloudSaveSoon(closing, manual)`
-  - 803 `cloudSoon(ms)`
-- **804** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 814 `cloudFp()`
-  - 815 `cloudClaim(wait)`
-  - 829 `cloudBeat(now)`
-  - 845 `cloudWake()`
-  - 851 `cloudPassed(h)`
-  - 866 `cloudHeldShow(h)`
-  - 875 `cloudPlayHere()`
-  - 885 `cloudCheckHead()`
-  - 894 `cloudConflict(cl, moved)`
-  - 930 `cloudHist()`
-  - 935 `cloudRestore(id)`
-- **946** what is measured: the game's own functions, wrapped once they are all defined
-  - 947 `cloudHooks()`
-- **978** the account card in Settings
-  - 979 `cloudCard()`
-  - 1004 `histRows()`
-  - 1016 `cloudAccountDel()`
-  - 1027 `cloudMediaDel()`
-  - 1033 `cloudAct(a, d)`
-- **1070** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 1079 `guestHave()`
-  - 1085 `guestAsk(why)`
-  - 1111 `nameWhy(v)`
-  - 1128 `namesKept()`
-  - 1129 `namesKeep(o)`
-  - 1131 `namesApply()`
-  - 1139 `nameTake(n, quiet)`
-  - 1149 `nameCheck()`
-  - 1170 `nameSuggest()`
-  - 1179 `nameAsk(why, reason)`
-  - 1204 `guestOpenAsk()`
-  - 1216 `nameNudge(force)`
-  - 1231 `guestNudge(step)`
-  - 1243 `guestLogin(src)`
-  - 1249 `guestRegister(signIn)`
-  - 1264 `guestGift()`
+- **357** the account not read, and the game played without it (steg 197, issue #379)
+  - 359 `cloudWhy(e)`
+  - 377 `cloudStartFail(e)`
+  - 393 `syncBanner()`
+  - 411 `cloudUnsureNow(e, at)`
+  - 416 `cloudRecheckLoop()`
+  - 423 `syncBannerPlace(b)`
+  - 433 `cloudRecheck()`
+  - 452 `rawCode(raw)`
+  - 455 `cloudSide(raw, kind)`
+  - 466 `cloudKeepCloud()`
+  - 477 `cloudPick(here, cloud, opt)`
+- **509** after the start: hooks, measurements, the save
+  - 510 `cloudStart()`
+  - 564 `termsNote(tries)`
+  - 581 `cloudAsk()`
+  - 591 `cloudConsent(yes, by)`
+  - 597 `cloudBegin()`
+  - 608 `cloudEv(k, d)`
+  - 609 `cloudFlush(end)`
+- **618** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
+  - 629 `srcMapStr(s)`
+  - 642 `errNoise(msg)`
+  - 650 `errSporOf(kind, msg)`
+  - 656 `errWithSpor(stack, spor)`
+  - 668 `cloudErr(msg, src, stack, kind, opt)`
+  - 681 `errSend(e)`
+  - 685 `errQueue()`
+  - 686 `errKeep(list)`
+  - 690 `errFlush()`
+  - 714 `errStart()`
+- **726** a page that stops or stands still while it is on the screen
+  - 733 `aliveRead()`
+  - 734 `aliveBeat(gone)`
+  - 747 `aliveCheck()`
+  - 772 `hangWatch()`
+- **789** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 796 `syncGet()`
+  - 800 `passSet(on)`
+  - 803 `cloudEvLater(k, d)`
+  - 804 `syncSet(rev, at, rv, sq)`
+  - 810 `deviceId()`
+  - 814 `deviceName()`
+  - 819 `cloudStatus(s)`
+  - 820 `cloudStatusText()`
+  - 832 `saveSum(o)`
+  - 845 `sumText(m)`
+  - 856 `cloudKeptNote(where)`
+  - 861 `cloudTake(cs, kept)`
+  - 868 `cloudSync(cs)`
+  - 919 `cloudSaveSoon(closing, manual)`
+  - 971 `cloudSoon(ms)`
+- **972** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 982 `cloudFp()`
+  - 983 `cloudClaim(wait)`
+  - 997 `cloudBeat(now)`
+  - 1013 `cloudWake()`
+  - 1019 `cloudPassed(h)`
+  - 1034 `cloudHeldShow(h)`
+  - 1043 `cloudPlayHere()`
+  - 1053 `cloudCheckHead()`
+  - 1062 `cloudConflict(cl, moved)`
+  - 1114 `cloudLogout(anyway)`
+  - 1136 `cloudWipe()`
+  - 1145 `cloudOutAsk()`
+  - 1158 `cloudHist()`
+  - 1166 `cloudRestore(id)`
+- **1181** what is measured: the game's own functions, wrapped once they are all defined
+  - 1182 `cloudHooks()`
+- **1213** the account card in Settings
+  - 1214 `cloudCard()`
+  - 1239 `histRows()`
+  - 1257 `cloudAccountDel()`
+  - 1268 `cloudMediaDel()`
+  - 1274 `cloudAct(a, d)`
+- **1311** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 1320 `guestHave()`
+  - 1326 `guestAsk(why)`
+  - 1352 `nameWhy(v)`
+  - 1369 `namesKept()`
+  - 1370 `namesKeep(o)`
+  - 1372 `namesApply()`
+  - 1380 `nameTake(n, quiet)`
+  - 1390 `nameCheck()`
+  - 1411 `nameSuggest()`
+  - 1420 `nameAsk(why, reason)`
+  - 1445 `guestOpenAsk()`
+  - 1457 `nameNudge(force)`
+  - 1472 `guestNudge(step)`
+  - 1484 `guestLogin(src)`
+  - 1490 `guestRegister(signIn)`
+  - 1505 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (210 linjer)
 
@@ -4298,16 +4314,16 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is KM2, supabase/migrations/20261108230000_kvotemarked.sql)
 
-## `src/js/ui/10s-mob.js` (179 linjer)
+## `src/js/ui/10s-mob.js` (183 linjer)
 
 ---------- man overboard on the screen (Ø11.6; the core is core/14b-sikkerhet.js) ----------
 
 - **1** man overboard on the screen (Ø11.6; the core is core/14b-sikkerhet.js)
-- **48** the actions
-- **89** the panel
-- **130** the core's word
-- **144** the chart plotter (ui/03-map.js renderDyn): the mark, the line to it, the lifebuoy and the person
-- **166** the Sikkerhet card in the Redning app (Ø11.7 SK6): the near misses with the day, the place, what each teaches and its source,
+- **52** the actions
+- **93** the panel
+- **134** the core's word
+- **148** the chart plotter (ui/03-map.js renderDyn): the mark, the line to it, the lifebuoy and the person
+- **170** the Sikkerhet card in the Redning app (Ø11.7 SK6): the near misses with the day, the place, what each teaches and its source,
 
 ## `src/js/ui/10k-friends.js` (135 linjer)
 
@@ -4330,6 +4346,31 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 - **739** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
 - **883** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
 - **1003** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
+
+## `src/js/ui/10y-vhf-audio.js` (283 linjer)
+
+VHF TALK, THE SOUND (steg 207, VHF1; docs/planer/vhf-tale.md V1)
+
+- **1** VHF TALK, THE SOUND (steg 207, VHF1; docs/planer/vhf-tale.md V1)
+- **51** IMA ADPCM (plain JS; the fallback every browser can play)
+- **81** the frames
+- **94** the encoder: Opus where the browser has it both ways, else ADPCM; one per over, so an over still being flushed when the
+- **115** the microphone: band-limited to the VHF's band, down to 8 kHz, cut in frames of 60 ms while the button is held
+- **181** what is heard: the VHF's sound, built once in a context (also an OfflineAudioContext, for the tests)
+- **254** the test panel (#vhfekko only; the players have the radio, ui/10y-vhf.js)
+
+## `src/js/ui/10y-vhf.js` (408 linjer)
+
+VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
+
+- **1** VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
+  - 38 `vhfOn()`
+- **65** the connection
+- **140** mute, block and report (V4)
+- **218** the button
+- **233** why one cannot talk, and the birth year
+- **258** what is seen
+- **386** once a second: open or close, the position, the channel
 
 ## `src/js/ui/10l-share.js` (93 linjer)
 
@@ -4391,18 +4432,18 @@ The profile and the founders' badge (Jonas 16.11.2026, before the launch: «prof
 
 - **1** The profile and the founders' badge (Jonas 16.11.2026, before the launch: «profil-side med brukernavn, fartstid, ferdigheter,
 
-## `src/js/ui/10w-fix.js` (149 linjer)
+## `src/js/ui/10w-fix.js` (154 linjer)
 
 ---- an admin's correction, delivered to this game (26.11.2026; supabase/migrations/20261126120000_fixes.sql, the tab «Korrigering» in
 
 - **1** an admin's correction, delivered to this game (26.11.2026; supabase/migrations/20261126120000_fixes.sql, the tab «Korrigering» in
   - 22 `admfixSaved()`
   - 30 `fixBack(f)`
-  - 44 `strikeNote(d)`
-  - 51 `strikeShow(text, tries)`
-  - 61 `banCheck(now)`
-  - 87 `fixBackNow()`
-  - 92 `fixClaim()`
+  - 49 `strikeNote(d)`
+  - 56 `strikeShow(text, tries, head)`
+  - 66 `banCheck(now)`
+  - 92 `fixBackNow()`
+  - 97 `fixClaim()`
 
 ## `src/js/ui/11-boot.js` (494 linjer)
 
@@ -5125,7 +5166,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 227 `handKit(t)`
   - 252 `buildSkiff()`
 
-## `src/js/view3d/13-instruments.js` (839 linjer)
+## `src/js/view3d/13-instruments.js` (845 linjer)
 
 ---------- the skiff's live instruments ----------
 
@@ -5134,55 +5175,56 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 14 `paintPlotter()`
   - 66 `dial(g, cx, cy, r, v0, v1, v, a0, a1, ticks, labels, title, redFr…)`
   - 77 `paintGauges(dt)`
-  - 93 `paintVhf()`
-  - 105 `placeQ(t)`
-  - 108 `drawNames(t, M, VP, liv, nm, port, other, sty)`
-  - 129 `buyAt()`
-  - 134 `buyShow(nm)`
-  - 143 `markCanvas(cv, txt, light)`
-  - 149 `markTex(t, liv)`
-  - 157 `imgOf(src)`
-  - 158 `curLogo()`
-  - 159 `logoTexOf(L, img)`
-  - 167 `logoQ(t)`
-  - 168 `drawLogo(t, M, VP, L, img)`
-  - 173 `imgCors(src)`
-  - 177 `markQ(t)`
-  - 178 `drawMark(t, M, VP, liv)`
-  - 182 `callQ(t)`
-  - 183 `drawCall(t, M, VP, liv)`
-  - 197 `nameCanvas(cv, nm, ink, rv, font)`
-  - 225 `nameTex(nm, ink, aspect, mark, font)`
-  - 236 `revealTex(nm, ink, aspect, rv, font)`
-  - 244 `drawNPCNames(kit, VP)`
-  - 256 `paintHand()`
-  - 265 `limbM(A, B, r)`
-  - 274 `figLive(BMrel, fg)`
-  - 286 `armTo(BMrel, W, Sw, Hw, sd, sp)`
-  - 304 `skSpot(k)`
-  - 314 `skGrid()`
-  - 327 `skPath(A, Bp)`
-  - 345 `skPathAt(Pt, s)`
-  - 351 `skWalkStep(want)`
-  - 361 `skWalkDraw(BMrel)`
-  - 371 `gunTop(z, side)`
-  - 378 `drawSkiff(BMrel, VP, dt, showSkipper, showCrew)`
-  - 613 `drawSkiffGlass(BMrel, VP)`
-  - 623 `jigRail(t, G)`
-  - 656 `drawJigRail(BMrel, VP, t, G, dt)`
-  - 691 `drawGlass(m, BMrel, VP)`
-  - 710 `drawDrops(m, BMrel, VP, t)`
-  - 721 `buildBoat()`
-  - 747 `buildFlag()`
-  - 759 `flagTex()`
-  - 772 `mastTop(G)`
-  - 777 `clothInto(a, ph, appW)`
-  - 789 `clothStep(C, t, appW)`
-  - 790 `updateFlag(t, appW)`
-  - 803 `peerFlagTex(n)`
-  - 815 `drawPeerFlags(kit, VP, t, H)`
+  - 96 `paintVhfOn(cv)`
+  - 107 `paintVhf()`
+  - 111 `placeQ(t)`
+  - 114 `drawNames(t, M, VP, liv, nm, port, other, sty)`
+  - 135 `buyAt()`
+  - 140 `buyShow(nm)`
+  - 149 `markCanvas(cv, txt, light)`
+  - 155 `markTex(t, liv)`
+  - 163 `imgOf(src)`
+  - 164 `curLogo()`
+  - 165 `logoTexOf(L, img)`
+  - 173 `logoQ(t)`
+  - 174 `drawLogo(t, M, VP, L, img)`
+  - 179 `imgCors(src)`
+  - 183 `markQ(t)`
+  - 184 `drawMark(t, M, VP, liv)`
+  - 188 `callQ(t)`
+  - 189 `drawCall(t, M, VP, liv)`
+  - 203 `nameCanvas(cv, nm, ink, rv, font)`
+  - 231 `nameTex(nm, ink, aspect, mark, font)`
+  - 242 `revealTex(nm, ink, aspect, rv, font)`
+  - 250 `drawNPCNames(kit, VP)`
+  - 262 `paintHand()`
+  - 271 `limbM(A, B, r)`
+  - 280 `figLive(BMrel, fg)`
+  - 292 `armTo(BMrel, W, Sw, Hw, sd, sp)`
+  - 310 `skSpot(k)`
+  - 320 `skGrid()`
+  - 333 `skPath(A, Bp)`
+  - 351 `skPathAt(Pt, s)`
+  - 357 `skWalkStep(want)`
+  - 367 `skWalkDraw(BMrel)`
+  - 377 `gunTop(z, side)`
+  - 384 `drawSkiff(BMrel, VP, dt, showSkipper, showCrew)`
+  - 619 `drawSkiffGlass(BMrel, VP)`
+  - 629 `jigRail(t, G)`
+  - 662 `drawJigRail(BMrel, VP, t, G, dt)`
+  - 697 `drawGlass(m, BMrel, VP)`
+  - 716 `drawDrops(m, BMrel, VP, t)`
+  - 727 `buildBoat()`
+  - 753 `buildFlag()`
+  - 765 `flagTex()`
+  - 778 `mastTop(G)`
+  - 783 `clothInto(a, ph, appW)`
+  - 795 `clothStep(C, t, appW)`
+  - 796 `updateFlag(t, appW)`
+  - 809 `peerFlagTex(n)`
+  - 821 `drawPeerFlags(kit, VP, t, H)`
 
-## `src/js/view3d/14-sea.js` (739 linjer)
+## `src/js/view3d/14-sea.js` (742 linjer)
 
 ---------- sea ----------
 
@@ -5195,52 +5237,52 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 68 `spreadSd(f, ia)`
   - 76 `waveDTStep(dt)`
   - 82 `updateWaves(dt, H)`
-- **164** the near field: the short sea rides with the boat
-  - 175 `nfStep()`
-  - 217 `nfShift(ex, ez)`
-- **227** the boat's own waves (the uniforms of WAKE_GLSL)
-  - 234 `wakeTrack(x, z, fx, fz, ds)`
-  - 253 `wakeTU(u, ox, oz)`
-  - 254 `updateWake()`
-  - 283 `wakeHFast(x, z)`
-- **296** the foam map: the foam the boat and the sea leave in the water (Fysikk 4, F1, 27.10.2026)
-  - 318 `foamFree()`
-  - 319 `foamInit()`
-  - 337 `wavePh()`
-  - 347 `foamStep(dt, t)`
-  - 417 `foamSplash(Dx, Dz)`
-  - 438 `foamNPC(qx, qz, Dx, Dz, gx, gz)`
-  - 478 `foamBind(u, t)`
-  - 495 `grpAt(i, c, x, z, t)`
-- **504** The breaking sea in the view (Ø9 F7, 03b-sea.js): the group the core's rule has on the water near her (brottNear), drawn as one
-  - 513 `brvE(x, z)`
-  - 514 `brvStep()`
-  - 532 `brvSet(u)`
-- **564** the sea by the shore (Fysikk 4, F4, 09.11.2026)
-  - 579 `shoalPrep(J)`
-  - 580 `shoalCell(J, k, land, dd)`
-  - 584 `shoalSweep(J, end)`
-  - 598 `shoalPut(J)`
-  - 604 `shTex(u, v, out)`
-  - 611 `shoalAt(x, z)`
-  - 625 `shW(c, SH, out)`
-  - 631 `surfK(h)`
-  - 633 `surfStep(t)`
-  - 639 `shoalBind(u, t)`
-- **647** the sea state over the near terrain and the whole map
-  - 654 `ssLevel(n, unit)`
-  - 656 `ssRect(L)`
-  - 657 `ssWork(L, until)`
-  - 680 `ssStep(rdt)`
-  - 682 `ssBlend(L)`
-  - 684 `ssTex(L, x, z, out)`
-  - 691 `ssAt(x, z)`
-  - 701 `seaQ(S, ren)`
-  - 704 `seaDisp(x, z, t, S, fade, SH)`
-  - 728 `seaFade(x, z)`
-  - 729 `seaH(x, z, t)`
-  - 735 `seaHFast(x, z, t)`
-  - 737 `shoalHere(x, z)`
+- **167** the near field: the short sea rides with the boat
+  - 178 `nfStep()`
+  - 220 `nfShift(ex, ez)`
+- **230** the boat's own waves (the uniforms of WAKE_GLSL)
+  - 237 `wakeTrack(x, z, fx, fz, ds)`
+  - 256 `wakeTU(u, ox, oz)`
+  - 257 `updateWake()`
+  - 286 `wakeHFast(x, z)`
+- **299** the foam map: the foam the boat and the sea leave in the water (Fysikk 4, F1, 27.10.2026)
+  - 321 `foamFree()`
+  - 322 `foamInit()`
+  - 340 `wavePh()`
+  - 350 `foamStep(dt, t)`
+  - 420 `foamSplash(Dx, Dz)`
+  - 441 `foamNPC(qx, qz, Dx, Dz, gx, gz)`
+  - 481 `foamBind(u, t)`
+  - 498 `grpAt(i, c, x, z, t)`
+- **507** The breaking sea in the view (Ø9 F7, 03b-sea.js): the group the core's rule has on the water near her (brottNear), drawn as one
+  - 516 `brvE(x, z)`
+  - 517 `brvStep()`
+  - 535 `brvSet(u)`
+- **567** the sea by the shore (Fysikk 4, F4, 09.11.2026)
+  - 582 `shoalPrep(J)`
+  - 583 `shoalCell(J, k, land, dd)`
+  - 587 `shoalSweep(J, end)`
+  - 601 `shoalPut(J)`
+  - 607 `shTex(u, v, out)`
+  - 614 `shoalAt(x, z)`
+  - 628 `shW(c, SH, out)`
+  - 634 `surfK(h)`
+  - 636 `surfStep(t)`
+  - 642 `shoalBind(u, t)`
+- **650** the sea state over the near terrain and the whole map
+  - 657 `ssLevel(n, unit)`
+  - 659 `ssRect(L)`
+  - 660 `ssWork(L, until)`
+  - 683 `ssStep(rdt)`
+  - 685 `ssBlend(L)`
+  - 687 `ssTex(L, x, z, out)`
+  - 694 `ssAt(x, z)`
+  - 704 `seaQ(S, ren)`
+  - 707 `seaDisp(x, z, t, S, fade, SH)`
+  - 731 `seaFade(x, z)`
+  - 732 `seaH(x, z, t)`
+  - 738 `seaHFast(x, z, t)`
+  - 740 `shoalHere(x, z)`
 
 ## `src/js/view3d/14b-fft.js` (271 linjer)
 
@@ -5428,22 +5470,22 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 139 `drawRockFoam(VP, eye, t)`
   - 175 `rocksInfo(ax, az)`
 
-## `src/js/view3d/18-setup.js` (302 linjer)
+## `src/js/view3d/18-setup.js` (309 linjer)
 
 ---------- setup ----------
 
 - **1** setup
   - 45 `seaMarksSettle()`
-  - 111 `prep()`
-  - 112 `initGL(pre)`
-  - 245 `init()`
-  - 280 `anchorAlarm3d(kind)`
-  - 283 `sayBoat(id, txt)`
-  - 285 `sayWorker(pid, idx, nm, no, en)`
-  - 289 `crewFx3d(c, kind, o)`
-  - 291 `say3d(c, no, en)`
-  - 295 `buildLabels()`
-  - 296 `resize()`
+  - 118 `prep()`
+  - 119 `initGL(pre)`
+  - 252 `init()`
+  - 287 `anchorAlarm3d(kind)`
+  - 290 `sayBoat(id, txt)`
+  - 292 `sayWorker(pid, idx, nm, no, en)`
+  - 296 `crewFx3d(c, kind, o)`
+  - 298 `say3d(c, no, en)`
+  - 302 `buildLabels()`
+  - 303 `resize()`
 
 ## `src/js/view3d/19-wildlife-npc.js` (367 linjer)
 
@@ -5581,7 +5623,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **94** frame
   - 98 `fpsEl()`
 
-## `src/js/view3d/24-cinema.js` (820 linjer)
+## `src/js/view3d/24-cinema.js` (823 linjer)
 
 ---------- cinema (the user's wish 03.10.2026; a director of fourteen shots 01.11.2026) ----------
 
@@ -5606,14 +5648,14 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 279 `frameClock(raw)`
   - 295 `frame()`
   - 302 `frame0()`
-  - 532 `snapTake()`
-  - 537 `drawRoute(VP, eye)`
-  - 560 `driftSpray(VP, eye, dt, t, col)`
-  - 587 `drawSmoke(VP, eye, BM, dt)`
-  - 628 `scupperWater(VP, eye, BM, dt, t, col)`
-  - 662 `splashFoam(x, z, r, a)`
-  - 664 `drawEffects(VP, eye, BM, dt, t)`
-  - 802 `updateLabels(VP, eye, W, Hh)`
+  - 535 `snapTake()`
+  - 540 `drawRoute(VP, eye)`
+  - 563 `driftSpray(VP, eye, dt, t, col)`
+  - 590 `drawSmoke(VP, eye, BM, dt)`
+  - 631 `scupperWater(VP, eye, BM, dt, t, col)`
+  - 665 `splashFoam(x, z, r, a)`
+  - 667 `drawEffects(VP, eye, BM, dt, t)`
+  - 805 `updateLabels(VP, eye, W, Hh)`
 
 ## `src/js/view3d/25-controls.js` (295 linjer)
 

@@ -16,7 +16,7 @@
 # only. Needs the secrets GATE_HOST, GATE_KEY and GATE_KNOWN_HOSTS (printed by tools/server/gate/setup.sh); without them the job
 # stops on main: a release must not pass without the gate. The database key is on the gate's server only, not a secret here.
 # Needs the secrets DEPLOY_HOST (the server's address), DEPLOY_KEY (the private deploy key) and DEPLOY_KNOWN_HOSTS (ssh-keyscan of
-# the server); without DEPLOY_HOST it builds and stops. The real-time relay (tools/server/rt) goes up beside the site, to /srv/detstorebla/rt.
+# the server); without DEPLOY_HOST it builds and stops. The real-time relay (tools/server/rt) goes up beside the site, to /srv/detstorebla/rt, and the VHF talk relay (tools/server/vhf) to /srv/detstorebla/vhf.
 name: Appen på Hetzner
 on:
   push:
@@ -262,3 +262,29 @@ jobs:
           grep -q '"result":"ok"' "$S" && { echo "The relay $V is up."; exit 0; }
           grep -q '"result":"rolled-back"' "$S" && { echo "::error::The relay $V did not come up, and the server put the version before back (live in the line above). journalctl -u dsb-rt-reload -u dsb-rt shows why."; exit 1; }
           echo "::error::The relay $V did not come up, and nothing could be put back: the relay is down. On the server: journalctl -u dsb-rt-reload -u dsb-rt"; exit 1
+      # the VHF talk relay (tools/server/vhf, steg 208, docs/planer/vhf-tale.md V2): as the real-time relay above, to /srv/detstorebla/vhf;
+      # setup.sh's dsb-vhf-reload.path runs dsb-rt-roll with the vhf folders, and its answer is vhf-status/STATUS. Only from main, as the
+      # other relay: the test edition talks through the production's service with its own secret and channels (Caddyfile, server.mjs).
+      # A server whose setup.sh has not made dsb-vhf yet writes no STATUS: the files lie there and the step only warns.
+      - name: Upload the VHF talk relay
+        if: ${{ !cancelled() && steps.upload.outcome == 'success' && github.ref_name == 'main' && !inputs.commit }}
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ]; then echo "No DEPLOY_HOST secret yet: not uploaded."; exit 0; fi
+          (cd tools/server/vhf && npm ci --omit=dev --no-audit --no-fund && node --check server.mjs)
+          (cd tools/server/vhf && find . -type f -not -name VERSION -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16) > "$RUNNER_TEMP/vhf-version"
+          rsync -rlc --delete-after --delay-updates --exclude VERSION -e "ssh -i ~/.ssh/deploy" tools/server/vhf/ "deploy@$DEPLOY_HOST:vhf/"
+          rsync -rlc -e "ssh -i ~/.ssh/deploy" "$RUNNER_TEMP/vhf-version" "deploy@$DEPLOY_HOST:vhf/VERSION"
+          V=$(cat "$RUNNER_TEMP/vhf-version"); S="$RUNNER_TEMP/vhf-status"; seen=''
+          for i in $(seq 1 50); do
+            sleep 4
+            rsync -q -e "ssh -i ~/.ssh/deploy" "deploy@$DEPLOY_HOST:vhf-status/STATUS" "$S" 2>/dev/null || continue
+            seen=1; grep -q "\"v\":\"$V\"" "$S" && break
+          done
+          if [ -z "$seen" ]; then echo "::warning::The server wrote no vhf-status/STATUS: dsb-vhf is not set up there yet. Run tools/server/setup.sh again as root on the server (docs/spill-dette/208.md)."; exit 0; fi
+          cat "$S"
+          grep -q "\"v\":\"$V\"" "$S" || { echo "::error::The server gave no answer for VHF relay version $V in four minutes (journalctl -u dsb-vhf-reload -u dsb-vhf)."; exit 1; }
+          grep -q '"result":"ok"' "$S" && { echo "The VHF relay $V is up."; exit 0; }
+          grep -q '"result":"rolled-back"' "$S" && { echo "::error::The VHF relay $V did not come up, and the server put the version before back (live in the line above). journalctl -u dsb-vhf-reload -u dsb-vhf shows why."; exit 1; }
+          echo "::error::The VHF relay $V did not come up, and nothing could be put back: the talk is down (the positions are not: dsb-rt is its own). On the server: journalctl -u dsb-vhf-reload -u dsb-vhf"; exit 1

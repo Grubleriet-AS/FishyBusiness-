@@ -61,6 +61,12 @@ say "The relay's secret (the same as the database has)"
 $SSH -n "root@$OLD" "cat /etc/dsb-rt.env" > /etc/dsb-rt.env.new
 grep -qE '^RT_SECRET=[0-9a-f]{64}' /etc/dsb-rt.env.new || { rm -f /etc/dsb-rt.env.new; echo "The relay's secret on the old server is not as expected. Stopped."; exit 1; }
 chmod 600 /etc/dsb-rt.env.new; chown root:root /etc/dsb-rt.env.new; mv /etc/dsb-rt.env.new /etc/dsb-rt.env
+# the VHF talk relay's two secrets (steg 208), when the old server has them: the databases have the same in Vault (vhf_secret)
+if $SSH -n "root@$OLD" "test -s /etc/dsb-vhf.env"; then
+  $SSH -n "root@$OLD" "cat /etc/dsb-vhf.env" > /etc/dsb-vhf.env.new
+  grep -qE '^VHF_SECRET=[0-9a-f]{64}' /etc/dsb-vhf.env.new || { rm -f /etc/dsb-vhf.env.new; echo "The VHF relay's secrets on the old server are not as expected. Stopped."; exit 1; }
+  chmod 600 /etc/dsb-vhf.env.new; chown root:root /etc/dsb-vhf.env.new; mv /etc/dsb-vhf.env.new /etc/dsb-vhf.env
+fi
 
 # ---------- 3. the server set up as the game's, with the upload key GitHub has ----------
 say "Setting this server up as the game's (tools/server/setup.sh)"

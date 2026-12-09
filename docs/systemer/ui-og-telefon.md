@@ -287,3 +287,24 @@ Hele beskrivelsen står i 5.29c i `kvoter-og-regler.md`. Det som gjelder for den
 ## «Gjestebok» i dokken åpner telefonsiden (25.11.2026)
 
 - Knappen «Gjestebok» i bygdeviften og ved rorbua hadde `page:'gbook'`, men dokkens `open()` tar bare skuffens sider (`PHONE.DRAWER`), og gjesteboka er en side på telefonen. Trykket gjorde ingenting (fem spillere 19.–24.11.2026; 17 innskrivinger på hele kysten den første uka). Nå kaller knappen `PHONE.open('gbook')`, som «Hjelp» gjør med Redning. `docktest` trykker på den.
+
+## Tilbake og hjem i telefonen (08.12.2026, Magnus)
+
+Før gikk ‹ alltid rett til hjemskjermen, og hjem-knappen var en strek på 110 × 5 px (150 × 5 på nettbrettet), så trykkflata var 5 px høy.
+
+- **‹ går ett steg tilbake**, i denne rekkefølgen (`back` i `ui/phone/14-act.js`):
+  1. Sidens egen vei opp: den første synlige knappen med `data-up` i appen trykkes (`upBtn`). Merket står på Fiskeguidens «‹ Alle arter» og «‹ Alle redskap», Nettets «‹ Nettet» (butikken og Kystmegleren), meglerens og kvotemarkedets «Tilbake til listen» og «Tilbake» i skjemaene, meglerens «Tilbake til flåten», Kystpostens «‹ Tilbake» fra en artikkel og Håndbokas «Hele Håndboka». **En ny underside med en vei opp får `data-up` på knappen**, så tar ‹ den også.
+  2. Appen du kom fra: hver gang `act` eller `show` bytter app, legges den forrige på `navHist` (`navPush`, høyst 30, aldri samme to ganger etter hverandre). ‹ tar den siste av.
+  3. Hjemskjermen, når det ikke er noe igjen.
+- **Faner er ikke steg:** å bytte fane i en app (Kaiboden, Rederi, Kvote) legges ikke på veien tilbake; ‹ fra en fane går til appen før eller hjem. Valgt fordi en fane er samme side, ikke et nivå ned.
+- **Nivåer spilleren ikke så:** en lenke som åpner en underside direkte (Rederi «Legg ut til salgs» til meglerens skjema, Nettet med butikken), går med ‹ opp gjennom nivåene over den (skjemaet, lista, Nettets forside) før den går tilbake til appen den kom fra. Valgt fordi ‹ da alltid betyr «ett nivå opp» på siden du ser.
+- **Kaiboden:** et fanebytte i Kaiboden utenfra (`PHONE.open('trim')` med Kaiboden åpen) er samme vindu og legges ikke på veien tilbake.
+- **Veiledningen** (`ui/07b-first-trip.js`) peker på huset når spilleren skal til hjemskjermen, og på ‹ bare om huset ikke synes.
+- **Hjem** tømmer veien tilbake. Det gjør også en telefon som åpnes på nytt (`show`), så et gammelt løp aldri henger igjen.
+- **Hjem-knappen** er et hus (strek som de andre ikonene, tegnet som maske på `::before`, i tekstens farge) i samme størrelse som ‹ og ✕: 44 × 30 px på telefonen, 64 × 44 px på nettbrett og PC.
+- **Test:** `tests/telefontilbake.py` (LITE): ‹ fra en art til lista og hjem, ‹ fra Regler (åpnet fra en art) tilbake til arten, lista og hjem, hjem tømmer veien, en telefon som åpnes på nytt har ingen gammel vei, hjem-knappen like stor som de andre i 1280 × 800, 800 × 1280 og 390 × 844. Sett rød på koden før rettingen.
+
+## VHF-radioen og rattet på lave skjermer (steg 209, 08.12.2026)
+
+- **VHF-knappen og PTT** (`ui/10y-vhf.js`, bare med `#vhf` til talen slippes) står over telefonknappen nede til høyre (PTT 76 px), og over gasshendelen når båten styres for hånd. Panelet åpnes over dem. Detaljene: `docs/planer/vhf-tale.md`, «Bygd i V3».
+- **Under 560 px høyde** (telefon på tvers): PTT står ved siden av gasshendelen, ikke over den, og panelet henger fra toppen. Gasshendelen er lavere (fra 86 px, høyst skjermhøyden minus 256 px, minst 120 px) og styrespaken mindre (112 px fra 80 px), fordi de i 844×390 dekket kamera- og Kaibod-knappene og statusboksen (funnet med radioen; `vhfui` måler det).

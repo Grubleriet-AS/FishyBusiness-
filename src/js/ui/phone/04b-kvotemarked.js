@@ -76,7 +76,7 @@
     return rows.join('');
   }
   function kxSheet(Q){
-    const it = KMC.item(Q), H = S.t / 60, h = ['<button class="ph-btn alt mkback" data-pa="kmsel">‹ ' + L('Tilbake til listen', 'Back to the list') + '</button>'];
+    const it = KMC.item(Q), H = S.t / 60, h = ['<button class="ph-btn alt mkback" data-pa="kmsel" data-up>‹ ' + L('Tilbake til listen', 'Back to the list') + '</button>'];
     h.push('<div class="ph-card vsheet kx-sheet"><h4>' + kxName(it) + '</h4><p class="ph-note mg-nr">' + L('Oppføring nr. ', 'Listing no. ') + Q.id + (Q.seller ? ' · ' + mgEsc(Q.seller) + L(' selger', ' sells') : '') + '</p>' + kxFacts(it, H) + '</div>');
     const n = mbNext(Q), why = Q.mine ? 'own' : KMC.guest() ? 'guest' : !bladB() ? 'bladb' : null;
     const a = ['<div class="ph-card mb-auc kx-auc"><h4>' + L('Auksjonen', 'The auction') + '</h4>', kv(L('Slutter om', 'Ends in'), '<b>' + mbLeftTxt(MBC.left(Q.until)) + '</b>'),
@@ -102,7 +102,7 @@
     const it = kmPack(src), H = S.t / 60, key = kmKey(src); if (!it || !key){ kxPut = null; return ''; }
     const val = kmTakst(it, H), B = kmBounds(val), hrs = MB.hours.includes(+sub.mbhrs) ? +sub.mbhrs : 24, w = kmPutWhy(src) || (!KMC.on() ? 'cloud' : KMC.guest() ? 'guest' : null), q = KMC.quickWhy(src);
     const st0 = Math.min(B.max, Math.max(B.min, mktRound(val))), bn0 = Math.min(B.max, mktRound(val * 1.3)), nb = src.v ? '«' + mgEsc(vget(src.v, 'boatName')) + '»' : '';
-    const h = ['<button class="ph-btn alt mkback" data-pa="kmput0">‹ ' + L('Tilbake', 'Back') + '</button><div class="ph-card vsheet mb-form kx-form"><h4>' + L('Legg ut', 'Put out') + ': ' + kxName(it) + '</h4><p class="ph-note">' + (src.v ? L('Fra ', 'From ') + nb : L('Ledig hjemmel i rederiet', 'A free right in the company')) + '</p>' + kxFacts(it, H)];
+    const h = ['<button class="ph-btn alt mkback" data-pa="kmput0" data-up>‹ ' + L('Tilbake', 'Back') + '</button><div class="ph-card vsheet mb-form kx-form"><h4>' + L('Legg ut', 'Put out') + ': ' + kxName(it) + '</h4><p class="ph-note">' + (src.v ? L('Fra ', 'From ') + nb : L('Ledig hjemmel i rederiet', 'A free right in the company')) + '</p>' + kxFacts(it, H)];
     h.push('<p class="ph-note">' + L('Startprisen kan være fra ' + kr(B.min) + ' (40 % av taksten), og «Kjøp nå» høyst ' + kr(B.max) + ' (160 %).', 'The start price can be from ' + kr(B.min) + ' (40 % of the valuation), and buy now at most ' + kr(B.max) + ' (160 %).') + '</p>');
     h.push('<label class="ph-kv"><span>' + L('Startpris', 'Start price') + '</span><input id="kmStart" type="number" inputmode="numeric" step="1000" min="' + B.min + '" max="' + B.max + '" value="' + st0 + '"></label>');
     h.push('<label class="ph-kv"><span>' + L('«Kjøp nå» (tom: ingen)', 'Buy now (empty: none)') + '</span><input id="kmBuy" type="number" inputmode="numeric" step="1000" max="' + B.max + '" value="' + bn0 + '"></label>');

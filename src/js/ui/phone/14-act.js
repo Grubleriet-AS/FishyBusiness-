@@ -11,8 +11,13 @@
     // a link to a page that lives in the drawer now (Neste mål, Rederi's «Åpne») closes the phone and opens the drawer
     // (D4: the Driftsplan app on the home screen is your own plan, in Om bord, whatever boat a page chose last)
     if (DRAWER.has(String(app).split(':')[0])){ const to = app === 'drift' && was === 'home' ? 'drift:own' : app; app = DRAWER.has(was) ? 'home' : was; show(false); DOCK.open(to); return; }
+    if (app !== was && a !== 'back' && a !== 'home') navPush(was);
     if (done) { save(); renderHud(); renderClock(); panelDirty = true; render(); }
   }
+  // the way back (Magnus 08.12.2026): the apps left by a link, newest last; the home button and a phone opened anew start it empty
+  function navPush(a){ if (a && navHist[navHist.length - 1] !== a){ navHist.push(a); if (navHist.length > 30) navHist.shift(); } }
+  // ‹ takes the page's own way up first (a button marked data-up: the species list, the Net's front page, the paper, the whole handbook)
+  const upBtn = () => [...view.querySelectorAll('[data-up]')].find(e => e.offsetParent !== null && !e.disabled && e.dataset.pa);
   // ---- the receipt after a buy for kroner (Jonas 06.11.2026, Tony's test: «Det skal ikke være tvil om et kjøp er gjennomført»): one
   // toast for every path (the counter, the gear, the Net's fetch, the yard's orders): what, what it cost (the till before and after),
   // how many are aboard now, and for equipment when the fitting is done (the job's until), with a tick of the till
@@ -54,8 +59,8 @@
     if (a === 'open' && d.a === 'guide' && d.s === 'red' && typeof GUIDE !== 'undefined'){ GUIDE.st.sp = null; GUIDE.act('gdTab', {t:'red'}); }   // (KV2: the quota card's way to Fiskeguiden › Redskap)
     if (a === 'open' && d.a === 'handbok' && typeof HBUI !== 'undefined') HBUI.only = d.hbid || null;   // an item card's «Mer» opens its one entry (ui/05a-itemcard.js)
     if (a === 'open'){ appSeen(d.a); app = d.a === 'kaiboden' ? kbFirst() : d.a; confirmMayday = false; if (d.s) sub[d.a] = d.s; if (d.a === 'post') sub.postArt = null; }
-    else if (a === 'home'){ app = 'home'; }
-    else if (a === 'back'){ app = 'home'; }
+    else if (a === 'home'){ app = 'home'; navHist.length = 0; }
+    else if (a === 'back'){ const up = upBtn(); if (up){ act(up.dataset.pa, up.dataset); return false; } app = navHist.pop() || 'home'; if (app === 'admin' && !adminOk()) app = 'home'; if (app === 'home') navHist.length = 0; }
     else if (a === 'shop'){ const k = d.k, kg = +d.kg || 0; if (!shopPend || shopPend.k !== k || shopPend.kg !== kg || Date.now() - shopPend.t > IC_CONFIRM_MS){ shopPend = {k, kg, t:Date.now()}; return true; } shopPend = null; const free = tutFree(k); buyMark(); const why = shopBuy(k, kg, free); if (why){ toast(L(why[0], why[1])); } else { if (free){ if (k === 'ice') S.iceFree = 0; tutMark('free_' + k); } if (k !== 'ice') shopBought(k === 'jig' ? 'Håndjuksa' : 'Kveiteutstyr', k === 'jig' ? 'Hand jig' : 'Halibut gear'); if (typeof cloudEv === 'function') cloudEv('shop_buy', {w:'shop', k}); receipt(k === 'ice' ? L(fmt(kg, 0) + ' kg is', fmt(kg, 0) + ' kg ice') : k === 'jig' ? L('Håndjuksa', 'Hand jig') : L('Kveiteutstyr', 'Halibut gear'), 'shop', k); } }
     else if (a === 'shop0'){ }
     else if (a === 'close'){ show(false); return; }

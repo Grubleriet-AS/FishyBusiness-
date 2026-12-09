@@ -46,7 +46,7 @@ async def main():
         check(a == 'ok' and n('save_put4') - c0 == 2 and f == 1, 'a 401 without a token asks for a fresh one and tries once more', {'svar': a, 'sendt': n('save_put4') - c0, 'fornyet': f, 'auth': [c[1][:16] for c in calls[-2:]]})
 
         # 2. the save to the account: what fails on the server or the network stays on the device, is not reported, and goes next round
-        await pg.evaluate("""CLOUD.on = true; CLOUD.user = {id:'user_test'}; CLOUD.noPut3 = CLOUD.noPut4 = false; CLOUD.forceNext = false; TAB.held = TAB.lost = false; TAB.rv = 5;
+        await pg.evaluate("""CLOUD.on = true; CLOUD.ready = true; CLOUD.user = {id:'user_test'}; CLOUD.noPut3 = CLOUD.noPut4 = false; CLOUD.forceNext = false; TAB.held = TAB.lost = false; TAB.rv = 5;
           if (!S.lastReal) S.lastReal = Date.now(); window.__ok = () => CLOUD.lastSave > 0;   // (the game saves on meanwhile: S.lastReal moves)""")
 
         async def save_round(m, fast=False):

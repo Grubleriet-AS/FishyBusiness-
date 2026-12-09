@@ -146,6 +146,9 @@ async def main():
         await shots(A[1], 'choice', '#cloudGate .handoff')
         n0 = len(DB['hist'])
         await A[1].click('#cgHere')
+        # (steg 197: the one behind is asked once more)
+        try: await A[1].click('#cgSure', timeout=3000)
+        except Exception: pass
         for _ in range(60):
             if len(DB['hist']) > n0: break
             await A[1].wait_for_timeout(250)
