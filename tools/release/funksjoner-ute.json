@@ -1,9 +1,13 @@
 {
+  "admin-github": {
+    "commit": "ae6b1bf0",
+    "hash": "603ef6272f95d9fd03386c82948b7a58",
+    "ute": "2026-12-09T20:03Z"
+  },
   "feedback-agent": {
-    "commit": "59cf81e2",
-    "hash": "8f056f75ad644d9ff0816482ac038476",
-    "ute": "2026-12-09T17:22Z",
-    "versjon": 13
+    "commit": "ae6b1bf0",
+    "hash": "66eefa79cdc9519a0136cd04ce4206ab",
+    "ute": "2026-12-09T20:03Z"
   },
   "shop-checkout": {
     "commit": "b2d4db2b",
