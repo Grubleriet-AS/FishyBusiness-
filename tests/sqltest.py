@@ -97,6 +97,7 @@ def main():
             if os.environ.get('SQL_CHAT') == '0' and m.endswith('_pub_chat.sql'): continue   # (the pub's chat: its checks seen red without the file)
             if os.environ.get('SQL_MIDT') == '0' and m.endswith('_pub_midtpunkt.sql'): continue   # (Puben 2 P5: its checks seen red without the file)
             if os.environ.get('SQL_PKB') == '0' and m.endswith('_poker_bord.sql'): continue   # (Puben 2 P4: the table's checks seen red without the file)
+            if os.environ.get('SQL_STAKK') == '0' and m.endswith('_poker_bordstakk.sql'): continue   # (table stakes and the check on time, 09.12.2026: seen red without the file)
             if (os.environ.get('SQL_BW') == '0' and m.endswith('_blackweek.sql')) or (os.environ.get('SQL_BW') in ('0', 'lop') and m.endswith('_lop_trim.sql')): continue   # (Black Week: its checks seen red without the file; SQL_BW=lop leaves out only the race's trim)
             p = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', m)
             print(ok(p.returncode == 0), 'the migration runs on PostgreSQL:', os.path.basename(m), p.stderr.strip()[-300:] if p.returncode else '')
@@ -2499,7 +2500,7 @@ def main():
             # that carry the check after it again, in the real order, so the checks of the kroner below stand against the check the game
             # gets. Before 07.12.2026 everything below ran against the check of 30.11.2026)
             SH['later'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', f)).returncode
-                           for f, env in (('20261204100000_poker_ledger.sql', ('SQL_POKER',)), ('20261205100000_poker_bord.sql', ('SQL_PKB',)), ('20261207230000_lag2_avtale.sql', ('SQL_AVT', 'SQL_LAG2')), ('20261207235000_lag2_uke.sql', ('SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208010000_lag2_coop.sql', ('SQL_COOP', 'SQL_AVT', 'SQL_LAG2')), ('20261208030000_lag2_liga.sql', ('SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208060000_lag2_rep.sql', ('SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208070000_lag2_help.sql', ('SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208080000_lag2_fadder.sql', ('SQL_FAD', 'SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')))   # (the channel's file, 20261208000000_lag2_kanal.sql, carries nothing the earlier ones do)
+                           for f, env in (('20261204100000_poker_ledger.sql', ('SQL_POKER',)), ('20261205100000_poker_bord.sql', ('SQL_PKB',)), ('20261210010000_poker_bordstakk.sql', ('SQL_STAKK', 'SQL_PKB')), ('20261207230000_lag2_avtale.sql', ('SQL_AVT', 'SQL_LAG2')), ('20261207235000_lag2_uke.sql', ('SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208010000_lag2_coop.sql', ('SQL_COOP', 'SQL_AVT', 'SQL_LAG2')), ('20261208030000_lag2_liga.sql', ('SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208060000_lag2_rep.sql', ('SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208070000_lag2_help.sql', ('SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208080000_lag2_fadder.sql', ('SQL_FAD', 'SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')))   # (the channel's file, 20261208000000_lag2_kanal.sql, carries nothing the earlier ones do)
                            if not any(os.environ.get(e) == '0' for e in env)]
             SH['date'] = sql("select public.cheat_old_from() = timestamptz '2026-12-06 00:00:00+01'")
             print(ok(not any(SH['later'])), 'the files that carry the check of the kroner after 20261130120000_cheat_shared.sql run again in their order, so the checks below stand against the check the game gets', SH['later'])
@@ -4269,7 +4270,7 @@ def main():
         PB = {}
         try:
             import random as _rnd
-            QU = {k: {'sub': 'user_01PB' + k, 'role': 'authenticated'} for k in ('1', '2', '3', '4', '5', '6', '7', '8', '9', 'M', 'N')}
+            QU = {k: {'sub': 'user_01PB' + k, 'role': 'authenticated'} for k in ('1', '2', '3', '4', '5', '6', '7', '8', '9', 'M', 'N', 'F')}
             QG = {'sub': '9a1c2a3e-0000-4000-8000-0000000000e1', 'role': 'authenticated', 'is_anonymous': True}
             for k, u in QU.items():
                 sql("select public.tm_hello('{}')", u, 'authenticated')
@@ -4340,7 +4341,7 @@ def main():
                         except Exception: pass
             PB['play'] = [len(hands) >= 4, acts > 5, len(set(sums)) == 1 or [s_ - sums[0] for s_ in sums if s_ != sums[0]][:3]]
             PB['sum'] = (sums[0], sums[-1])
-            # a move not made in 30 s: a fold, and two in a row she is up (her stack to the ledger) when the hand is done
+            # a move not made in 30 s: a check where she can, else a fold (09.12.2026), and two in a row she is up (her stack to the ledger) when the hand is done
             # (until it is k's turn; the other player meanwhile checks or calls, so she misses nothing herself)
             def wait_turn(k, room, n=40):
                 for _ in range(n):
@@ -4356,15 +4357,24 @@ def main():
             w = wait_turn('2', 'pbmix'); before = money('pbmix')
             if w:
                 sql("update public.pk_tables set act_at = now() - interval '31 seconds' where room = 'pbmix'"); x = st('1', 'pbmix')
-                PB['late'] = [x['log'][-1]['t'] if x['log'] else None, x['log'][-1]['i'] == w['me'] if x['log'] else None, int(sql("select misses from public.pk_seats where player_id = 'user_01PB2'"))]
+                PB['late'] = [x['log'][-1]['t'] if x['log'] else None, x['log'][-1]['i'] == w['me'] if x['log'] else None, int(sql("select misses from public.pk_seats where player_id = 'user_01PB2'")), bool(w['legal'] and w['legal']['canCheck'])]
                 w = wait_turn('2', 'pbmix')
                 if w:
                     sql("update public.pk_tables set act_at = now() - interval '31 seconds' where room = 'pbmix'"); st('1', 'pbmix')
-                    for _ in range(30):
-                        nudge('pbmix'); st('1', 'pbmix')
+                    # (a time out where she can check keeps her in the hand, checked each time, until it is done: the time runs out again)
+                    for _ in range(60):
+                        u = st('1', 'pbmix')
+                        if u['live'] and not u['done'] and u['toAct'] == u['me'] and u['legal']:
+                            call('1', "select public.pk_act('pbmix', %d, '%s', null)" % (u['hand'], 'check' if u['legal']['canCheck'] else 'call'))
+                        elif sql("select count(*) from public.pk_tables t join public.pk_seats s on s.room = t.room and s.seat = t.to_act where t.room = 'pbmix' and t.live and not t.done and s.player_id = 'user_01PB2'") == '1':
+                            sql("update public.pk_tables set act_at = now() - interval '31 seconds' where room = 'pbmix'")
+                        else: nudge('pbmix')
+                        st('1', 'pbmix')
                         if sql("select count(*) from public.pk_seats where player_id = 'user_01PB2'") == '0': break
                 PB['away'] = [sql("select count(*) from public.pk_seats where player_id = 'user_01PB2'"), sql("select data ->> 'why' from public.pk_ledger where player_id = 'user_01PB2' and kind = 'out' order by id desc limit 1"), money('pbmix') == before]
             # up mid-hand: folded, what is in front of her to the ledger, the hand goes on, no krone lost
+            # (the three's purses filled again first: one who doubled his buy-in in the hands above has gone home, 09.12.2026)
+            sql("update public.pk_npc set at = now() - interval '3 hours' where room = 'pbmix'")
             try: call('1', "select public.pk_rebuy('pbmix', 2000)")
             except Exception: pass
             w = wait_turn('1', 'pbmix'); before = money('pbmix'); PB['leave'] = ['no turn', sql("select stack from public.pk_seats where player_id = 'user_01PB1'")]
@@ -4372,6 +4382,40 @@ def main():
                 stk = w['stacks'][w['me']]; call('1', "select public.pk_leave('pbmix')")
                 PB['leave'] = [sql("select kr from public.pk_ledger where player_id = 'user_01PB1' and kind = 'out' order by id desc limit 1") == str(stk), money('pbmix') == before,
                                sql("select count(*) from public.pk_seats where room = 'pbmix' and mode = 'table'")]
+            # table stakes (09.12.2026, 20261210010000_poker_bordstakk.sql): an NPC who has 20 000 kr in front of him when a hand is done keeps
+            # all of it at the table; nothing goes back into his purse (before: all over 12 000)
+            sql("insert into public.pk_tables (room) values ('pbstakk') on conflict do nothing")
+            sql("insert into public.pk_npc (room, npc, purse, at) values ('pbstakk', 'alf', 1000, now()) on conflict (room, npc) do update set purse = 1000, at = now()")
+            sql("insert into public.pk_seats (room, seat, mode, npc, stack) values ('pbstakk', 1, 'npc', 'alf', 5000)")
+            sql("""update public.pk_tables set live = true, done = true, inh = '{t,f,f,f}', who = '{"npc:alf","","",""}', stacks = '{20000,0,0,0}', done_at = now() - interval '6 seconds' where room = 'pbstakk'""")
+            sql("select public.pk_save(public.pk_finish(t)) from public.pk_tables t where t.room = 'pbstakk'")
+            PB['stakk'] = [sql("select stack from public.pk_seats where room = 'pbstakk' and npc = 'alf'"), sql("select purse from public.pk_npc where room = 'pbstakk' and npc = 'alf'")]
+            # one who has doubled what he sat down with (25 000 kr from 12 000) gets up and goes home with it (Jonas 09.12.2026, «Reiser seg
+            # ved 2×»): his chair empty, the kroner in his purse, and the next hand dealt without him (Kåre sits down, from his own purse)
+            sql("insert into public.pk_tables (room) values ('pbhjem') on conflict do nothing")
+            sql("insert into public.pk_npc (room, npc, purse, at) values ('pbhjem', 'alf', 1000, now()) on conflict (room, npc) do update set purse = 1000, at = now()")
+            sql("insert into public.pk_seats (room, seat, mode, npc, stack, buy) values ('pbhjem', 1, 'npc', 'alf', 5000, 12000)")
+            sql("""update public.pk_tables set live = true, done = true, inh = '{t,f,f,f}', who = '{"npc:alf","","",""}', stacks = '{25000,0,0,0}', done_at = now() - interval '6 seconds' where room = 'pbhjem'""")
+            sql("select public.pk_save(public.pk_finish(t)) from public.pk_tables t where t.room = 'pbhjem'")
+            hj0 = [sql("select count(*) from public.pk_seats where room = 'pbhjem' and npc = 'alf'"), sql("select purse || ':' || (to_jsonb(n) ->> 'home_at' is not null) from public.pk_npc n where room = 'pbhjem' and npc = 'alf'")]
+            sql("insert into public.pk_seats (room, seat, mode, player_id, stack, seen_at) values ('pbhjem', 2, 'table', 'user_01PBF', 5000, now())")
+            sql("select public.pk_save(public.pk_deal(t)) from public.pk_tables t where t.room = 'pbhjem'")
+            PB['hjem'] = hj0 + [sql("select string_agg(npc, ',' order by npc) from public.pk_seats where room = 'pbhjem' and mode = 'npc'")]
+            sql("delete from public.pk_seats where room = 'pbhjem'")
+            # the time running out where she can check (09.12.2026, 20261210010000_poker_bordstakk.sql): a check, not a fold; and where she
+            # cannot, a fold as before (a hand set up by hand: she in chair 1 to act, Alf in chair 2; before the flop, the bets 100/100 or 100/300)
+            for room_, bets_, cur_ in (('pbfrist', '{100,100,0,0}', 100), ('pbfrist2', '{100,300,0,0}', 300)):
+                sql("insert into public.pk_tables (room) values ('%s') on conflict do nothing" % room_)
+                sql("insert into public.pk_npc (room, npc, purse, at) values ('%s', 'alf', 0, now()) on conflict (room, npc) do update set purse = 0, at = now()" % room_)
+                sql("insert into public.pk_seats (room, seat, mode, player_id, stack, seen_at) values ('%s', 1, 'table', 'user_01PBF', 5000, now())" % room_)
+                sql("insert into public.pk_seats (room, seat, mode, npc, stack) values ('%s', 2, 'npc', 'alf', 5000)" % room_)
+                sql("""update public.pk_tables set live = true, done = false, dealer = 2, inh = '{t,t,f,f}', who = '{"user_01PBF","npc:alf","",""}', stacks = '{4900,%d,0,0}',
+                       bets = '%s', total = '%s', acted = '{f,t,f,f}', cur_bet = %d, to_act = 1, street = 0, holes = '{0,1,2,3,-1,-1,-1,-1}', five = '{4,5,6,7,8}', board = '{}',
+                       log = '[]', act_at = now() - interval '31 seconds', updated_at = now() where room = '%s'""" % (5000 - cur_, bets_, bets_, cur_, room_))
+                sql("select public.pk_tick('%s')" % room_)
+                PB.setdefault('frist', []).append([sql("select l ->> 't' from public.pk_tables t, jsonb_array_elements(t.log) l where t.room = '%s' and (l ->> 'i')::int = 0 limit 1" % room_),
+                                                   sql("select misses from public.pk_seats where room = '%s' and player_id = 'user_01PBF'" % room_)])
+                sql("delete from public.pk_seats where room = '%s'" % room_)
             # alone at her own table (pk_here): she holds a chair; another who sits down waits for her; she comes into her own chair
             h3 = call('3', "select public.pk_here('pblocal', '%s')" % dev('3')); PB['here'] = [h3['want'], h3['view']['me']]
             v4 = call('4', "select public.pk_sit('pblocal', 5000, '%s')" % dev('4')); h3b = call('3', "select public.pk_here('pblocal', '%s')" % dev('3'))
@@ -4445,7 +4489,12 @@ def main():
         print(ok(PB.get('hidden') == [True, 2, None, False, False, True]),
               'Puben 2 P4: hver ser bare sine egne kort før oppgjøret', PB.get('hidden'))
         print(ok(PB.get('play') and PB['play'][:2] == [True, True] and PB['play'][2] is True), 'Puben 2 P4: hender spilt med to spillere og NPC-ene: ingen krone skapt eller borte', {k: PB.get(k) for k in ('play', 'sum')})
-        print(ok(PB.get('late') == ['fold', True, 1] and PB.get('away') == ['0', 'away', True]), 'Puben 2 P4: et trekk som ikke kommer på 30 s er kast; to på rad og hun reiser seg, stakken til hovedboka', {k: PB.get(k) for k in ('late', 'away')})
+        print(ok(PB.get('late') and PB['late'][1:3] == [True, 1] and PB['late'][0] == ('check' if PB['late'][3] else 'fold') and PB.get('away') == ['0', 'away', True]),
+              'Puben 2 P4: et trekk som ikke kommer på 30 s er sjekk der det ikke koster noe, ellers kast (09.12.2026); to på rad og hun reiser seg, stakken til hovedboka', {k: PB.get(k) for k in ('late', 'away')})
+        print(ok(PB.get('frist') == [['check', '1'], ['fold', '1']]), 'serverbordet (09.12.2026): tida går ut der hun kan sjekke: sjekk; der det koster noe: kast; begge teller som et trekk hun ikke gjorde', PB.get('frist'))
+        print(ok(PB.get('hjem') and PB['hjem'][:2] == ['0', '26000:true'] and 'alf' not in (PB['hjem'][2] or '') and 'kare' in (PB['hjem'][2] or '')),
+              'serverbordet (09.12.2026, «Reiser seg ved 2×»): Alf med 25 000 kr etter å ha satt seg med 12 000 går hjem med dem (pungen), og neste hånd deles uten ham', PB.get('hjem'))
+        print(ok(PB.get('stakk') == ['20000', '1000']), 'serverbordet, table stakes (09.12.2026): en NPC med 20 000 kr foran seg etter en hånd beholder alt ved bordet, ingenting tilbake i pungen', PB.get('stakk'))
         print(ok(PB.get('leave') and PB['leave'][:2] == [True, True]), 'Puben 2 P4: opp midt i en hånd: kastet, stakken til hovedboka, ingen krone borte', PB.get('leave'))
         print(ok(PB.get('here') == [False, 1] and PB.get('wait') == [True, False, [True]] and PB.get('come') and PB['come'][:2] == [True, True] and PB['come'][2].count('table') == 2),
               'Puben 2 P4: alene ved sitt eget bord holder hun stolen; den som setter seg, venter på henne; hun kommer i sin egen stol', {k: PB.get(k) for k in ('here', 'wait', 'come')})
