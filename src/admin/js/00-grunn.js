@@ -2,7 +2,10 @@
 // code (aal2); the numbers come from one call, admin_dashboard() in supabase/migrations/, which refuses anyone else. Nothing secret
 // is in this page: the project's address and public key only. Without them, or with ?demo, it shows made-up numbers to see the layout.
 const CFG = /*@cloud*/null;
-const DEMO = !CFG || !CFG.supabaseUrl || /[?&]demo/.test(location.search);
+// ?demo only on this machine (Magnus 09.12.2026: «demo mode is online in prod and probably test too. That should not be the case»):
+// on detstorebla.no and test.detstorebla.no the page asks for the sign-in whatever the address says
+const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+const DEMO = !CFG || !CFG.supabaseUrl || LOCAL && /[?&]demo/.test(location.search);
 const $ = s => document.querySelector(s), esc = v => String(v == null ? '–' : v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
 const nf = (v, d) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('nb-NO', {maximumFractionDigits:d == null ? 1 : d});
 const pct = v => v == null ? '–' : nf(v * 100, 1) + ' %';

@@ -214,6 +214,12 @@ async def main():
               and not k2['login'] and any(x[1] == 'A1' for x in s2) and any('refresh_token' in x[2] for x in s2) and k2['ses']['refresh_token'] == 'R2'
               and k3['login'] and not s3 and k3['ses'] is None,
               'the sign-in lasts 14 days: kept past the tab, the token renewed before it runs out and after a 401, and asked for again after 14 days', {'k3': k3, 's3': s3, 'k1': k1['login'], 'k2': k2['login']})
+        # ?demo only on this machine (09.12.2026): the same page under a name that is not localhost asks for the sign-in
+        port = BASE.rsplit(':', 1)[1].strip('/')
+        brh = await p.chromium.launch(args=['--host-resolver-rules=MAP admin.detstorebla.test 127.0.0.1'])
+        ph = await brh.new_page(); await ph.goto('http://admin.detstorebla.test:%s/admin/?demo' % port); await ph.wait_for_selector('#login, nav button', timeout=10000)
+        dh = await ph.evaluate("({login:!!document.getElementById('login'), demo:!!document.querySelector('.demo'), tabs:document.querySelectorAll('nav button').length})"); await brh.close()
+        check(dh == {'login': True, 'demo': False, 'tabs': 0}, '?demo på en annen adresse enn localhost gir innloggingen, ikke demoen', dh)
         print('errors:', errs[:3]); await br.close()
 
 
