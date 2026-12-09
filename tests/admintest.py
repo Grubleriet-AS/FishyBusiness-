@@ -364,6 +364,22 @@ async def main():
             if r['again']:   # «Prøv igjen» asks once more and draws the dashboard
                 await pg3.click('#again'); await pg3.wait_for_selector('header .ht', timeout=10000); r['drawnAfter'] = True
             await pg3.close(); return r, seen
+        # the first sign-in enrols the second factor under the site's own address (09.12.2026: without issuer Supabase used its Site URL,
+        # localhost:3000, and 1Password saved the code under localhost)
+        pg4 = await br.new_page(); enrol = []
+        async def sb4(route):
+            rq = route.request; u = rq.url.split('sb.test')[1].split('?')[0]
+            if u == '/auth/v1/token': return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'access_token': 'A1', 'refresh_token': 'R1', 'expires_in': 3600}))
+            if u == '/auth/v1/user': return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'factors': []}))
+            if u == '/auth/v1/factors':
+                enrol.append(json.loads(rq.post_data or '{}'))
+                return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'id': 'f1', 'totp': {'qr_code': 'data:image/png;base64,iVBORw0KGgo=', 'secret': 'S', 'uri': 'otpauth://totp/x'}}))
+            await route.fulfill(status=404, body='{}')
+        await pg4.route('https://sb.test/**', sb4); await pg4.route(BASE + 'admin/x', lambda route: route.fulfill(status=200, content_type='text/html', body=html))
+        await pg4.goto(BASE + 'admin/x'); await pg4.wait_for_selector('#login #go', timeout=10000)
+        await pg4.fill('#em', 'a@b.no'); await pg4.fill('#pw', 'x'); await pg4.click('#go'); await pg4.wait_for_selector('#code', timeout=10000); await pg4.close()
+        check(len(enrol) == 1 and enrol[0].get('issuer') == '127.0.0.1' and enrol[0].get('factor_type') == 'totp',
+              'totrinnskoden meldes inn under sidens egen adresse (issuer), ikke Supabase-prosjektets Site URL', enrol)
         import time as _t
         now = int(_t.time())
         k1, s1 = await keyed({'access_token': 'A1', 'refresh_token': 'R1', 'expires_at': now + 60, 't0': (now - 13 * 86400) * 1000})
@@ -381,6 +397,13 @@ async def main():
               and not k2['login'] and any(x[1] == 'A1' for x in s2) and any('refresh_token' in x[2] for x in s2) and k2['ses']['refresh_token'] == 'R2'
               and k3['login'] and not s3 and k3['ses'] is None,
               'the sign-in lasts 14 days: kept past the tab, the token renewed before it runs out and after a 401, and asked for again after 14 days', {'k3': k3, 's3': s3, 'k1': k1['login'], 'k2': k2['login']})
+        # ?demo only on this machine (09.12.2026): the same page under a name that is not localhost asks for the sign-in
+        port = BASE.rsplit(':', 1)[1].strip('/')
+        brh = await p.chromium.launch(args=['--host-resolver-rules=MAP admin.detstorebla.test 127.0.0.1'])
+        ph = await brh.new_page(); await ph.goto('http://admin.detstorebla.test:%s/admin/?demo' % port); await ph.wait_for_selector('#login, nav button', timeout=10000)
+        dh = await ph.evaluate("({login:!!document.getElementById('login'), demo:!!document.querySelector('.demo'), tabs:document.querySelectorAll('nav button').length})"); await brh.close()
+        lh = await pg.evaluate("['localhost', '127.0.0.1', '[::1]', '192.168.1.20', '10.0.0.5', '172.20.1.1', 'detstorebla.no', 'test.detstorebla.no', 'localhost.evil.com', '192.168.1.20.evil.com', '172.32.0.1', '8.8.8.8'].map(h => LOCAL_HOST.test(h))")
+        check(dh == {'login': True, 'demo': False, 'tabs': 0} and lh == [True] * 6 + [False] * 6, '?demo på en annen adresse enn localhost eller det lokale nettet gir innloggingen, ikke demoen', dh | {'lokal': lh})
         print('errors:', errs[:3]); await br.close()
 
 
