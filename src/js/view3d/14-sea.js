@@ -304,7 +304,10 @@
     const qn = q * 0.3536 / Math.min(0.3536, Math.tan(0.2 / Math.max(WK.u2[3], 0.2))), d2 = s * s - 8 * qn * qn, sq = Math.sqrt(Math.max(d2, 0)), qq = Math.max(qn, 1e-3);
     const tt = (s - sq) / (4 * qq), td = (s + sq) / (4 * qq), pt = k * Math.sqrt(1 + tt * tt) * (s + qn * tt), pd = k * Math.sqrt(1 + td * td) * (s + qn * td);
     const cb = Math.pow(s * s / (Math.max(d2, 0) + 0.8 * s * s), 0.25), ow = d2 < 0 ? Math.exp(d2 / (0.35 * s * s + 30)) : 1;
-    return (WK.u1[2] * a / Math.sqrt(1 + s / L) * Math.cos(pt) * cb * ow * 0.6 + a * Math.pow(1 + s / L, -0.333) * Math.cos(pd) * cb * ow * (1 - sstep(0.9, 1.3, td)) * 0.5) * wa * edge;
+    // (and the bow's own diverging system on a long hull at speed, WK.B[0], as wakeHq's: it reaches 0.6 a on the pelagisk)
+    const sb = s + L, d2b = sb * sb - 8 * qn * qn, tdb = (sb + Math.sqrt(Math.max(d2b, 0))) / (4 * qq), pdb = k * Math.sqrt(1 + tdb * tdb) * (sb + qn * tdb) + 1.3;
+    const bw = WK.B[0] > 0 ? WK.B[0] * 0.6 * a * Math.pow(1 + sb / L, -0.333) * Math.cos(pdb) * Math.pow(sb * sb / (Math.max(d2b, 0) + 0.8 * sb * sb), 0.25) * (d2b < 0 ? Math.exp(d2b / (0.35 * sb * sb + 30)) : 1) * (1 - sstep(0.9, 1.3, tdb)) * 0.5 : 0;
+    return (WK.u1[2] * a / Math.sqrt(1 + s / L) * Math.cos(pt) * cb * ow * 0.6 + a * Math.pow(1 + s / L, -0.333) * Math.cos(pd) * cb * ow * (1 - sstep(0.9, 1.3, td)) * 0.5 + bw) * wa * edge;
   }
 
 
@@ -360,6 +363,9 @@
   }
   function foamInit(){
     foamFree(); if (!FOAM.on || !PS || PS.basic || (PS.lite && !PS.mid)) return;   // (the middle sea on level 1 has the foam: its fragment shader is the full one)
+    // (the lace is on unit 11, foamBind; WebGL 1 promises only 8 units, and on a device with fewer than 12 the bind would land on the
+    // foam map's own unit: such a device keeps the old strips in drawEffects, #461 kontroll 09.12.2026)
+    if (gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS) < 12){ FOAM.why = 'under 12 teksturenheter'; FOAM.on = false; return; }
     try {
       if (!FOAM.prog) FOAM.prog = program(FOAM_VS, FOAM_FS, ['aXZ'], 'skumkart');
       const N = foamSize();
