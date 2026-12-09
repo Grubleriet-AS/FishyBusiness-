@@ -30,7 +30,7 @@ export default function (t){
   // (the colours themselves are checked against the paint shop's palette in tests/sponsor2test.py: the palette is vessel3d.js', not the core's)
   spSet([{id:6, kind:'look', target:'paint', data:{name:'X', hull:'#ff00ff'}, sponsor:{name:'X'}}]); t.eq(spPaints().length, 0, 'et design uten en eneste farge er ikke et design'); t.eq(spWorn({sp:6}), null, 'og kan ikke stå på en båt');
   // admin's list of colours for a paint design is the paint shop's own palette (vessel3d.js HULLPAL, without 'orig' and the earned one)
-  { const root = new URL('../../', import.meta.url), V = fs.readFileSync(new URL('src/js/vessel3d.js', root), 'utf8'), A = fs.readFileSync(new URL('src/admin/index.html', root), 'utf8');
+  { const root = new URL('../../', import.meta.url), V = fs.readFileSync(new URL('src/js/vessel3d.js', root), 'utf8'), A = fs.readFileSync(new URL('src/admin/visning/sponsorer.js', root), 'utf8');
     const hp = V.slice(V.indexOf('const HULLPAL = ['), V.indexOf('const palOk')), keys = [...hp.matchAll(/\['([a-z]+)', '[^']+', '[^']+', \[[^\]]+\](, 'ach')?\]/g)].filter(m => !m[2]).map(m => m[1]);
     const pal = JSON.parse((/const PAL = (\[[^\]]+\])/.exec(A) || [])[1].replace(/'/g, '"'));
     t.ok(keys.length >= 16, 'paletten er lest fra vessel3d.js (' + keys.length + ' farger)'); t.eq(pal.join(','), keys.join(','), 'admin kjenner de samme fargene som Malerverkstedet'); }

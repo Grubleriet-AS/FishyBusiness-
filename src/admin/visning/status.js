@@ -1,0 +1,74 @@
+// ---------- the status page: the direction of the game (supabase/migrations/20261117120000_admin_trend.sql), with the funnel's cohorts for
+// coming back. Without the migration it falls back on the dashboard's own days (active, sessions, hours) and says so ----------
+let TR = null, TRD = 0, TRQ = 0;
+// one request per period at a time; the old numbers stay on the screen until the new ones come (the refresh every minute),
+// and a reply for a period that is no longer chosen is dropped
+async function trLoad(){ await null; const want = DAYS, n = Math.max(7, want); if (TRQ === want) return; TRQ = want;
+  let r; try { r = DEMO ? trDemo(n) : await rpc('admin_trend', {days:n}); } catch (e){ r = {err:e.message, missing:/admin_trend|PGRST202|404/.test(e.message)}; }
+  if (TRQ === want) TRQ = 0; if (want !== DAYS || !SES && !DEMO) return; TR = r; TRD = want;
+  if ((!FN || FN.err) && (DEMO || SES)) fnLoad(); if (TAB === 'status') render(); }
+function trDemo(n){ const rows = [], now = Date.now(); let base = 300;
+  for (let i = 2 * n - 1; i >= 0; i--){ const day = new Date(now - i * 864e5).toISOString().slice(0, 10), g = (2 * n - i) / (2 * n), wk = [0.8, 0.9, 1, 1, 1.05, 1.35, 1.3][new Date(now - i * 864e5).getDay()], w = (0.6 + g) * wk;
+    const nw = Math.round((6 + Math.random() * 6) * w), rg = Math.round(nw * (0.35 + Math.random() * 0.2)), act = Math.round((30 + 40 * g + Math.random() * 10) * wk);
+    rows.push({day, new:nw, reg:rg, active:act, sessions:Math.round(act * 1.7), hours:+(act * (0.45 + Math.random() * 0.2)).toFixed(1), sales:Math.round(act * 1.9), kr:Math.round(act * 1.9 * 6900), rev:Math.random() < 0.6 ? Math.round(Math.random() * 6) * 49 : 0, payers:Math.round(Math.random() * 3)}); base += 0; }
+  return {generated:new Date().toISOString(), days:n, from:rows[0].day, to:rows[rows.length - 1].day, base:{players:base, reg:120}, rows}; }
+const sum = (r, k) => r.reduce((a, x) => a + (+x[k] || 0), 0);
+function delta(cur, prev){ if (!(prev > 0)) return cur > 0 ? {t:'ny', c:'up', d:1} : {t:'–', c:'flat', d:0}; const d = (cur - prev) / prev;
+  return {d, t:(d > 0 ? '+' : d < 0 ? '−' : '±') + nf(Math.abs(d) * 100, 0) + ' %', c:Math.abs(d) < 0.03 ? 'flat' : d > 0 ? 'up' : 'down'}; }
+const arrow = c => c === 'up' ? '▲' : c === 'down' ? '▼' : '●';
+VIEW.status = D => {
+  if (!TR || TRD !== DAYS) trLoad();
+  if (!TR) return '<p class="note">Henter …</p>';
+  const o = D.overview || {}, n = Math.max(7, DAYS);
+  let rows = TR.rows, prevRows = null, fb = '';
+  if (TR.err){ // fallback: the dashboard's daily rows, the period only
+    rows = (D.daily || []).map(x => ({day:x.day, active:x.players, sessions:x.sessions, hours:x.hours, new:null, reg:null, sales:null, rev:null}));
+    fb = card('Grafene for nye spillere og registreringer mangler', '<p class="warn">' + esc(String(TR.err).slice(0, 160)) + '</p>', TR.missing ? 'Kjør migreringen supabase/migrations/20261117120000_admin_trend.sql. ' : 'Prøver igjen ved neste oppdatering (hvert minutt). Til da vises bare aktive, økter og spilletid.');
+  } else { prevRows = rows.slice(0, rows.length - n); rows = rows.slice(-n); }
+  const X = rows.map(r => r.day), col = k => rows.map(r => r[k] == null ? null : +r[k]), pcol = k => prevRows ? prevRows.map(r => +r[k] || 0) : null;
+  const M = [['new', 'Nye spillere', 'sum', 's1'], ['reg', 'Registreringer', 'sum', 's2'], ['active', 'Aktive per dag', 'avg', 's1'], ['hours', 'Spilletid', 'sum', 's1'], ['sales', 'Leveringer', 'sum', 's1'], ['rev', 'Inntekt', 'sum', 's3']];
+  const val = (r, k, how) => how === 'avg' ? (r.length ? sum(r, k) / r.length : 0) : sum(r, k);
+  const st = {}; M.forEach(([k, , how]) => { const cur = rows.some(r => r[k] != null) ? val(rows, k, how) : null; st[k] = {cur, dl:cur != null && prevRows ? delta(cur, val(prevRows, k, how)) : null}; });
+  // coming back after a week: the latest cohorts that have had seven days against the four before
+  const wk = FN && FN.weeks ? FN.weeks.filter(w => +w.d7n > 0).map(w => ({wk:w.wk, r:+w.d7 / +w.d7n, n:+w.d7n})) : [];
+  const avgR = a => { const nn = a.reduce((s, x) => s + x.n, 0); return nn ? a.reduce((s, x) => s + x.r * x.n, 0) / nn : null; };
+  const r7 = avgR(wk.slice(0, 2)), r7p = avgR(wk.slice(2, 6)), r7d = r7 != null && r7p != null ? {d:r7 - r7p, t:(r7 - r7p >= 0 ? '+' : '−') + nf(Math.abs(r7 - r7p) * 100, 0) + ' pp', c:Math.abs(r7 - r7p) < 0.02 ? 'flat' : r7 > r7p ? 'up' : 'down'} : null;
+  // the verdict: the players coming and staying weigh most
+  const W8 = {new:2, active:2, hours:1, sales:1, reg:1}; let sc = 0, wt = 0; Object.entries(W8).forEach(([k, w]) => { const d = st[k] && st[k].dl; if (d){ sc += w * Math.max(-1, Math.min(1, d.d / 0.15)); wt += w; } });
+  if (r7d){ sc += 2 * Math.max(-1, Math.min(1, r7d.d / 0.05)); wt += 2; }
+  const s = wt ? sc / wt : 0, vd = !wt ? ['flat', 'For lite data til å si noe ennå'] : s > 0.2 ? ['up', 'Spillet går fremover'] : s < -0.2 ? ['down', 'Spillet går tilbake'] : ['flat', 'Spillet står omtrent stille'];
+  const nm = {new:'Nye spillere', reg:'Registreringer', active:'Aktive spillere per dag', hours:'Spilletimer', sales:'Leveringer', rev:'Inntekt'};
+  const sig = Object.keys(nm).filter(k => st[k].dl).map(k => '<li><span class="dot ' + st[k].dl.c + '">' + arrow(st[k].dl.c) + '</span><span><b>' + nm[k] + '</b> ' + (st[k].dl.c === 'flat' ? 'omtrent som før' : st[k].dl.c === 'up' ? 'opp ' + st[k].dl.t.replace('+', '') : 'ned ' + st[k].dl.t.replace('−', '')) + '</span></li>');
+  if (r7d) sig.push('<li><span class="dot ' + r7d.c + '">' + arrow(r7d.c) + '</span><span><b>Kommer tilbake etter en uke</b> ' + pct(r7) + ' av de siste ukekullene (' + r7d.t + ')</span></li>');
+  const per = DAYS === n ? 'siste ' + n + ' dager' : 'siste ' + n + ' dager (minst en uke)';
+  const hero = '<div class="card hero"><div><div class="eyebrow">Retningen, ' + per + '</div><div class="vd v-' + vd[0] + '"><span class="ar">' + arrow(vd[0]) + '</span>' + vd[1] + '</div><p class="note" style="margin:0">Sammenlignet med de ' + n + ' dagene før.' + (TR.err ? ' Uten migreringen vises bare det som finnes.' : '') + '</p></div>' +
+    (sig.length ? '<ul class="sig">' + sig.join('') + '</ul>' : '') +
+    '<div class="heronums"><div><b>' + nf(o.active_now, 0) + '</b><span>spiller nå</span></div><div><b>' + nf(o.players, 0) + '</b><span>spillere i alt</span></div><div><b>' + nf(o.dau, 0) + ' / ' + nf(o.wau, 0) + ' / ' + nf(o.mau, 0) + '</b><span>aktive døgn / uke / måned</span></div><div><b>' + (o.mau ? pct(o.dau / o.mau) : '–') + '</b><span>daglig av månedlig (vane)</span></div></div></div>';
+  const tile = (k, label, how, cls, fmt, help) => { const t = st[k]; if (t.cur == null) return '';
+    return '<div class="card tile" data-help tabindex="0" role="button" aria-expanded="false"><span class="lbl">' + label + '</span><div class="tv"><b>' + (fmt || cmp)(t.cur) + '</b>' + (t.dl ? '<span class="dl ' + t.dl.c + '">' + arrow(t.dl.c) + ' ' + t.dl.t + '</span>' : '') + '</div><span class="vs">' + (how === 'avg' ? 'snitt per dag' : 'i alt') + (t.dl ? ', mot perioden før' : '') + '</span>' + spark(col(k), cls) + '<i class="q" aria-hidden="true">?</i><div class="help">' + esc(help) + '</div></div>'; };
+  const kr = v => cmp(v) + ' kr', tm = v => cmp(v) + ' t';
+  const tiles = '<div class="tiles">' + tile('new', 'Nye spillere', 'sum', 's1', null, 'Folk som åpnet spillet for første gang i perioden.') + tile('reg', 'Registreringer', 'sum', 's2', null, 'Nye kontoer i perioden (gjester som registrerte seg teller med).') +
+    tile('active', 'Aktive spillere', 'avg', 's1', v => nf(v, 0), 'Ulike spillere som spilte en dag, i snitt over dagene i perioden.') + tile('hours', 'Spilletid', 'sum', 's1', tm, 'Aktive timer spilt i perioden.') +
+    tile('sales', 'Leveringer', 'sum', 's1', null, 'Turer som endte med salg på et mottak.') + tile('rev', 'Inntekt', 'sum', 's3', kr, 'Ekte kroner betalt gjennom butikken i perioden.') + '</div>';
+  const ch = (title, note, big, body) => '<div class="card"><div class="chh"><h3>' + title + '</h3>' + (big ? '<span class="big">' + big + '</span>' : '') + '</div><p class="chn">' + note + '</p>' + body + '</div>';
+  const gx = prevRows ? prevRows.map(r => r.day) : null, G = k => ({ghost:pcol(k), gx});
+  let charts = '';
+  if (rows.some(r => r.new != null)) charts += ch('Nye spillere og registreringer per dag', 'Blå: første gang i spillet. Oransje: nye kontoer. Gapet mellom dem er gjestene som ikke har registrert seg (ennå).', null,
+    lineChart([{name:'Nye spillere', cls:'s1', v:col('new')}, {name:'Registreringer', cls:'s2', v:col('reg')}], X, {area:false}));
+  if (!TR.err){ let p = +TR.base.players || 0, g = +TR.base.reg || 0; const cp = [], cg = []; TR.rows.forEach(r => { p += +r.new || 0; g += +r.reg || 0; cp.push(p); cg.push(g); });
+    charts += ch('Spillere og kontoer totalt', 'Det samlede antallet som har prøvd spillet, og hvor mange av dem som har konto. Linja skal bare gå opp; brattere er bedre.', nf(cp[cp.length - 1], 0),
+      lineChart([{name:'Har prøvd spillet', cls:'s1', v:cp.slice(-n)}, {name:'Har konto', cls:'s2', v:cg.slice(-n)}], X, {area:false})); }
+  charts += ch('Aktive spillere per dag', 'Hvor mange ulike spillere som var innom hver dag. Den grå linja er perioden før: ligger blått over grått, vokser spillet.', st.active.cur != null ? nf(st.active.cur, 0) + ' <span class="note">snitt</span>' : '',
+    lineChart([{name:'Aktive', cls:'s1', v:col('active')}], X, G('active')));
+  charts += ch('Spilletid per dag', 'Timer spilt, summert over alle spillerne. Stiger den raskere enn aktive spillere, spiller hver spiller lenger.', st.hours.cur != null ? tm(st.hours.cur) : '',
+    lineChart([{name:'Timer', cls:'s1', v:col('hours')}], X, {...G('hours'), tfmt:v => nf(v, 1) + ' t'}));
+  if (wk.length > 1){ const w = FN.weeks.slice().reverse(), r = (a, b) => w.map(x => +x[b] > 0 ? Math.round(1000 * x[a] / x[b]) / 10 : null);
+    charts += ch('Kommer tilbake, per ukekull', 'For hver uke nye spillere startet: hvor mange som spilte igjen dagen etter (dag 1) og etter en uke (dag 7). Stigende linjer betyr at spillet holder bedre på folk.', null,
+      lineChart([{name:'Dag 1', cls:'s1', v:r('d1', 'd1n')}, {name:'Dag 7', cls:'s2', v:r('d7', 'd7n')}], w.map(x => x.wk), {area:false, fmt:v => nf(v, 0) + ' %', tfmt:v => nf(v, 1) + ' %', min:10, xh:'Uke', xl:d => 'u. ' + isoWeek(d), xll:d => 'Uka fra ' + dm(d), xn:8})); }
+  if (rows.some(r => r.sales != null)) charts += ch('Leveringer per dag', 'Turer som endte med fisk solgt på et mottak. Det er kjernen i spillet: flere leveringer betyr at folk faktisk fisker.', null, lineChart([{name:'Leveringer', cls:'s1', v:col('sales')}], X, G('sales')));
+  if (rows.some(r => r.rev != null)){ const cum = a => { let t = 0; return a.map(v => (t += +v || 0)); };
+    charts += ch('Inntekt, samlet gjennom perioden', 'Ekte kroner betalt gjennom butikken, lagt sammen dag for dag. Enkeltdager hopper mye; ligger den grønne linja over den grå, tjener spillet mer enn i perioden før.', st.rev.cur != null ? kr(st.rev.cur) : '',
+      lineChart([{name:'Inntekt hittil', cls:'s3', v:cum(col('rev'))}], X, {ghost:prevRows ? cum(pcol('rev')) : null, gx, tfmt:v => nf(v, 0) + ' kr'})); }
+  return fb + hero + tiles + '<div class="charts">' + charts + '</div>';
+};
+function isoWeek(d){ const t = new Date(d + 'T12:00:00Z'), day = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - day + 3); const f = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - f) / 864e5 - 3 + ((f.getUTCDay() + 6) % 7)) / 7); }

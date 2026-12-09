@@ -209,7 +209,10 @@ if (PWA){
     // build by tests/mediekortshot.py; steg 28), as data: addresses, which the admin page's policy lets in
     const SPD = join(ROOT, 'docs', 'sponsor'), mk = existsSync(join(SPD, 'format.json')) ? JSON.parse(readFileSync(join(SPD, 'format.json'), 'utf8')).filter(m => existsSync(join(SPD, m.file)))
       .map(m => ({cap:m.cap, src:'data:image/' + (/\.png$/i.test(m.file) ? 'png' : 'jpeg') + ';base64,' + readFileSync(join(SPD, m.file)).toString('base64')})) : null;
-    let page = readFileSync(join(A, 'index.html'), 'utf8').replace('/*@cloud*/null', cfg).replace('/*@regions*/null', reg).replace('/*@mkimg*/null', () => JSON.stringify(mk).replace(/</g, '\\u003c'));   // (a caption cannot end the script)
+    // the page is written in parts (09.12.2026): a line «@include(path)» in src/admin/index.html is that file (path relative to src/admin/),
+    // put in as it is, without the source marks the game's script gets. The parts must end as one <script>: the CSP below hashes exactly one
+    let page = readFileSync(join(A, 'index.html'), 'utf8').replace(/^@include\(([^)]+)\)$/gm, (_, p) => readFileSync(join(A, p), 'utf8').replace(/\n$/, ''))
+      .replace('/*@cloud*/null', cfg).replace('/*@regions*/null', reg).replace('/*@mkimg*/null', () => JSON.stringify(mk).replace(/</g, '\\u003c'));   // (a caption cannot end the script)
     // a strict CSP for the admin page (Ø6 funn 15, 05.11.2026): only its own script, by its hash, runs; it talks only to Supabase.
     // Text from the players that slipped past esc() could then not run with the admin's session (funn 1). Images and the TOTP code
     // are data: URLs, the feedback videos are signed URLs from Supabase's storage. frame-ancestors cannot be set in a meta tag; the
