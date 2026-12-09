@@ -97,6 +97,28 @@ async def main():
         # closing time throws you out
         await pg.evaluate("PUB3.open(); S.t = Math.round((Date.UTC(2027, 2, 4, 4) - EPOCH) / 6e4)"); await pg.wait_for_timeout(1600)
         print(ok(not await pg.evaluate("PUB3.isOpen()")), 'puben stenger klokka 03')
+        # closing time in the middle of a hand at the card table (Jonas 09.12.2026): the hand is played out, no new one dealt, then out
+        await pg.evaluate("window.__toasts = []; { const t0 = toast; toast = (m, ms) => { __toasts.push(m); return t0(m, ms); }; } S.cash = 50000; S.pk = null; S.t = Math.round((Date.UTC(2027, 2, 4, 2, 50) - EPOCH) / 6e4); PUB3.open(); PKR.fast(true); PKR.open(); PKR.sit(5000)")
+        await pg.wait_for_timeout(1300)
+        for n in range(400):
+            st = json.loads(await pg.evaluate("JSON.stringify({turn:PKR.state.turn, done:PKR.state.done})"))
+            if st['turn'] == 'me' and not st['done']: break
+            if st['done']: await pg.evaluate("document.querySelector('#pk [data-k=next]').click()")
+            await pg.wait_for_timeout(30)
+        n0 = await pg.evaluate("S.pk.n || 0")
+        await pg.evaluate("S.t = Math.round((Date.UTC(2027, 2, 4, 3, 5) - EPOCH) / 6e4)"); await pg.wait_for_timeout(1600)
+        mid = json.loads(await pg.evaluate("JSON.stringify({pub:PUB3.isOpen(), on:PKR.state.on, inHand:typeof PKR.inHand === 'function' ? PKR.inHand() : null, done:PKR.state.done})"))
+        for n in range(400):
+            st = json.loads(await pg.evaluate("JSON.stringify({on:PKR.state.on, turn:PKR.state.turn, done:PKR.state.done})"))
+            if not st['on'] or st['done']: break
+            if st['turn'] == 'me': await pg.evaluate("PKR.play(document.querySelector('#pk [data-k=check]') ? 'check' : 'call')")
+            await pg.wait_for_timeout(30)
+        await pg.wait_for_timeout(1600)
+        aft = json.loads(await pg.evaluate("JSON.stringify({pub:PUB3.isOpen(), on:PKR.state.on, cash:S.cash, sess:S.pk && S.pk.sess, n:S.pk.n || 0, net:S.pk.net, toasts:__toasts.filter(m => /stenger|Siste/.test(m))})"))
+        tw = aft['toasts']
+        print(ok(len(tw) == 3 and 'klokka 03' in tw[0] and tw[1].startswith('Siste hånd') and 'for i kveld' in tw[2]), 'siste runde ropes én gang klokka 02:30–03, «Siste hånd» én gang ved 03 midt i hånda, så «stenger for i kveld»', tw)
+        print(ok(mid['pub'] and mid['on'] and mid['inHand'] and not mid['done'] and not aft['pub'] and not aft['on'] and aft['n'] == n0 + 1 and aft['cash'] == 50000 + aft['net'] and not aft['sess']),
+              'klokka 03 midt i en hånd: hånda spilles ferdig (ingen ny deles), så stenger puben og økta gjøres opp med det som lå foran henne', {'mid': mid, 'after': aft, 'n0': n0})
         print('sidefeil', errs)
         await b.close()
 
