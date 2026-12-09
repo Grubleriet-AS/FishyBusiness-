@@ -197,6 +197,22 @@ async def main():
             if r['again']:   # «Prøv igjen» asks once more and draws the dashboard
                 await pg3.click('#again'); await pg3.wait_for_selector('header .ht', timeout=10000); r['drawnAfter'] = True
             await pg3.close(); return r, seen
+        # the first sign-in enrols the second factor under the site's own address (09.12.2026: without issuer Supabase used its Site URL,
+        # localhost:3000, and 1Password saved the code under localhost)
+        pg4 = await br.new_page(); enrol = []
+        async def sb4(route):
+            rq = route.request; u = rq.url.split('sb.test')[1].split('?')[0]
+            if u == '/auth/v1/token': return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'access_token': 'A1', 'refresh_token': 'R1', 'expires_in': 3600}))
+            if u == '/auth/v1/user': return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'factors': []}))
+            if u == '/auth/v1/factors':
+                enrol.append(json.loads(rq.post_data or '{}'))
+                return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'id': 'f1', 'totp': {'qr_code': 'data:image/png;base64,iVBORw0KGgo=', 'secret': 'S', 'uri': 'otpauth://totp/x'}}))
+            await route.fulfill(status=404, body='{}')
+        await pg4.route('https://sb.test/**', sb4); await pg4.route(BASE + 'admin/x', lambda route: route.fulfill(status=200, content_type='text/html', body=html))
+        await pg4.goto(BASE + 'admin/x'); await pg4.wait_for_selector('#login #go', timeout=10000)
+        await pg4.fill('#em', 'a@b.no'); await pg4.fill('#pw', 'x'); await pg4.click('#go'); await pg4.wait_for_selector('#code', timeout=10000); await pg4.close()
+        check(len(enrol) == 1 and enrol[0].get('issuer') == '127.0.0.1' and enrol[0].get('factor_type') == 'totp',
+              'totrinnskoden meldes inn under sidens egen adresse (issuer), ikke Supabase-prosjektets Site URL', enrol)
         import time as _t
         now = int(_t.time())
         k1, s1 = await keyed({'access_token': 'A1', 'refresh_token': 'R1', 'expires_at': now + 60, 't0': (now - 13 * 86400) * 1000})
