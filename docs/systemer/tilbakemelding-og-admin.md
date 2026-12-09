@@ -16,7 +16,7 @@ Jonas ba om det slik: «koble deg opp mot detstorebla.no/admin slik at du kan he
   - Spilleren er en kode på 6 tegn som bare gjelder i én lesing. E-postadresser og norske telefonnumre i teksten blir maskert (`agent_scrub`).
   - Ny er det agenten ikke har notert (`ai_at` er tom). En kjøring som stopper underveis, tar resten neste gang.
 - **Hva agenten gjør:**
-  - Den noterer hver tilbakemelding med `agent_note`: notat, vekt (`ai_score`), foreslått status og foreslått svar.
+  - Den noterer hver tilbakemelding med `agent_note2` (`agent.py note`): notat, feltene etter skjemaet (`ai_meta`, se «Notatet etter fast skjema»), vekt (`ai_score`), foreslått status og foreslått svar. `agent_note` uten feltene står for `feedback-agent` v13.
   - Den skriver en rapport med `agent_run` (tabellen `agent_runs`, som holdes ett år).
   - Vekten er alvor (5 krasj eller tapt lagring, 3 feil, 2 forvirring eller ytelse, 1 ønske) × antall ulike spillere med samme sak. Den får +0,5 for over 20 timers spilletid og +0,5 for saker som gjelder starten.
   - Agenten svarer aldri spillerne selv.
@@ -188,6 +188,35 @@ Magnus: «i want to be able to group wishes (prefferably via LLM first), then ma
 I admin står forslagene først, med kantfarge og merket «Forslag», og overskriften teller dem. «Godta» (`admin_case_ok`) gjør forslaget til en vanlig sak, «Løs opp» (`admin_case_drop`) gir meldingene tilbake til lista og tar bort saken, og «Flytt alt dit» (`admin_case_merge`) slår to saker sammen. Meldingene i en sak har også en hake, så linja nederst flytter dem til en annen sak eller en ny. Sakene heter «Sak #N», så de ikke forveksles med meldingene. Ingenting går til GitHub herfra (det er AT6). Den endrede Edge-funksjonen stopper nattens slipp til den er deployet og ført som ute (`tools/release/funksjoner.py`). Grupperingen går når Feilrettingen går, altså når det er nye tilbakemeldinger. `agent_cases` viser de løse som er vist sjeldnest først (`feedback.case_seen_at`), så bunken på godt over 500 går rundt, 60 om gangen, og en som ikke ligner noe, står ikke i veien. Agenten legger bare i ønske- og balansesaker, og et forslag uten noen melding lages ikke. Notatet regnes som ønske også skrevet «onske». «Flytt alt dit» beholder notatet til saken som går, godtar målet om det er et forslag, og en sak med GitHub-sak er aldri den som går. En melding som er notert på nytt som noe annet enn saken (en ønskesak med en melding notert `teknisk`), er merket «Notert: teknisk» i saken. Knappene for forslagene vises bare når migreringen er kjørt. Kommer `agent.py cases` med en feil (før slippet og deployen), hopper rutinen over grupperingen.
 
 **Svar alle i saken** (Magnus 09.12.2026: «how can i reply to users in one case?»; `admin_case_reply`): det samme svaret og den samme statusen (Lest, Kommer, Fikset) til alle meldingene i saken unntatt «Ikke nå», det engelske til en spiller med spillet på engelsk (`meta.lang`) når det er skrevet. «Kommer» og «Fikset» gir takk-haill og push én gang per spiller (på den nyeste meldingen, gjennom `admin_feedback_set`), ikke én per melding. Tekstene huskes i nettleseren (`dsbCaseSvar`).
+
+## Notatet etter fast skjema (09.12.2026, AT3)
+
+Magnus 09.12.2026: notatet blir felt etter et fast skjema, målt før det stoles på. Skjemaet står ett sted, `tools/feedback/notatskjema.py`, og databasen sjekker de samme listene (`fb_meta_ok` i `20261209230000_fb_note_fields.sql`): endres den ene, endres den andre.
+
+| Felt | Verdier |
+|---|---|
+| `type` | `teknisk`, `ønske`, `balanse`, `ros`, `grunnstøting`, `uklar` |
+| `omraade` | navigasjon, grunnstøting, fiske, båt og utstyr, handel og økonomi, kart og verden, grafikk og ytelse, knapper og skjerm, veiledning, lagring og konto, kjøp, annet (Magnus' liste) |
+| `alvor` | 5 tapt lagring, kjøp eller krasj; 4 feil som stopper spillet; 3 feil; 2 forvirring eller ytelse; 1 ønske, ros eller balanse |
+| `penger`, `gjentakbar` | ja/nei (gjentakbar også ukjent) |
+| `kort`, `svar` | beskrivelsen med egne ord (seks av spillerens ord på rad, eller hele en kortere tekst, avvises; tall teller ikke), og svarforslaget |
+| `kilde` | `modell` eller `regler` |
+
+- **Notatteksten** lages av feltene, `<type>: <kort> <resten>`, så alt som leser notatet (køen i `klynge.py`, `agent_case_put`, admin) virker som før.
+- **Et nytt notat** på en som alt er notert (`rettet: …`, en PR) gis uten felt: feltene, vekten og svaret står, og en type først i notatet flytter typefeltet med. En melding som aldri er notert, trenger feltene. `agent.py` lagrer ikke uten spillerens tekst (`--from`), så sjekken for spillerens ord alltid gjøres.
+- **Reglene** (`classify_feedback` i `klynge.py` og nøkkelordene for område i `notatskjema.py`) fyller feltene hver time for de nye meldingene modellen ikke har notert (`agent_meta`, merket `regler`, høyst de 100 eldste); modellens notat går foran og overskrives aldri. Før migreringen og `feedback-agent` er ute, skriver `klynge.py` en `MERK:`-linje, og `agent.py` noterer den gamle veien uten feltene.
+- **Autonav-rapportene** i kai, molo og skjær noteres som `grunnstøting` med område `navigasjon`, så de holdes utenfor køen som `autonav:` gjorde.
+
+**Målingen** (`tools/feedback/maal.py`; de 100 siste meldingene en person har satt status på, 24.11.–09.12.2026, uten spillets egne grunnstøtingsrapporter; spillerteksten bare i `tmp/`):
+
+| | Modellen (Sonnet, RUTINE punkt 3) | Reglene | De gamle notatene |
+|---|---|---|---|
+| Typen mot de gamle notatene | 82 av 95 (86 %) | 29 av 95 (31 %); 45 av 100 `uklar` | – |
+| Statusen mot personens (`seen`, `planned`, `no`) | 68 av 75 (91 %) | 68 av 75 (91 %) | 68 av 75 (91 %) |
+| Holder skjemaet første gang | 97 av 100 (tre gjentok spillerens ord og ble avvist) | 100 av 100 | – |
+| Typen og alvoret mot Magnus' 50 | venter på merkene | venter på merkene | – |
+
+Statusen skiller ikke: første notat er nesten alltid `seen`, og det er de fleste personstatusene også (`fixed` er tatt ut, den setter maskinen). Typen skiller: reglene er en reserve, ikke en klassifiserer.
 
 ## Admin: GitHub-saken tilbake til spillerne (09.12.2026, AT4 og AT7)
 
