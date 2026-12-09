@@ -497,7 +497,7 @@ function gearRules(kind, spec, p){
   if (!rigKindOk(kind) && !lep) return rigWrong(kind);
   if (b.gop) return [gL('Redskapsarbeidet er allerede i gang.', 'Gear work is already going on.')];
   if (b.status !== 'idle' && b.status !== 'fishing') return [gL('Båten må ligge stille på feltet.', 'The boat must lie still on the grounds.')];
-  if (handsAboard() < GEAR[kind].crewMin) return [gL('Garn krever minst to om bord: deg og én til, eller to fra mannskapet.', 'Nets need at least two aboard: you and one more, or two of the crew.') + crewBiOff()];
+  if (gearHands() < GEAR[kind].crewMin) return [gL('Garn krever minst to om bord: deg og én til, eller to fra mannskapet.', 'Nets need at least two aboard: you and one more, or two of the crew.') + crewBiOff()];
   if (depthF(p) < (lep ? 2 : 5)) return [gL('For grunt til å sette her.', 'Too shallow to set here.')];
   if (lep){ const H = S.t / 60, mx = LEP.n[hummerAgder(p) ? 0 : 1];
     if (!lepOpen(p, H)){ const w = lepWhen(p, H); return [gL('Leppefisket er stengt. Det åpner ' + w[0] + ' og stenger 20. oktober kl. 20 (' + w[2] + ' § 4).', 'The wrasse fishery is closed. It opens on ' + w[1] + ' and closes on 20 October at 20:00 (' + w[2] + ' § 4).')]; }
@@ -602,7 +602,7 @@ function startHaul(sid, reset, fishAfter){
   if (typeof mobWater === 'function' && mobWater()) return [gL('Mann over bord: få ' + S.mob.name + ' om bord først.', 'Man overboard: get ' + S.mob.name + ' aboard first.')];   // (14b-sikkerhet.js; Discord 08.12.2026)
   if (b.status !== 'idle' && b.status !== 'fishing') return [gL('Båten må ligge stille ved blåsa.', 'The boat must lie still at the buoy.')];
   const da = dist(b.pos, s.a), db = dist(b.pos, s.b); if (Math.min(da, db) > 0.3) return [gL('Gå helt inn til blåsa først.', 'Go right up to the buoy first.')];
-  if (handsAboard() < GEAR[s.kind].crewMin) return [gL('Garn krever minst to om bord: deg og én til, eller to fra mannskapet.', 'Nets need at least two aboard: you and one more, or two of the crew.') + crewBiOff()];
+  if (gearHands() < GEAR[s.kind].crewMin) return [gL('Garn krever minst to om bord: deg og én til, eller to fra mannskapet.', 'Nets need at least two aboard: you and one more, or two of the crew.') + crewBiOff()];
   if (s.kind === 'teine' && !isLepSet(s) && !hasHauler('teine')) return [gL('Teiner kan ikke trekkes for hånd. Du trenger en teinehaler.', 'Pots cannot be hauled by hand. You need a pot hauler.')];
   s.hauling = true;
   const from = da <= db ? s.a : s.b, to = da <= db ? s.b : s.a;
@@ -633,7 +633,7 @@ function haulSlow(g){
 }
 function gearOpMinute(H, W, hs){
   const b = S.boat, g = b.gop;
-  if (handsAboard() < GEAR[g.kind].crewMin){ gopAbort('crew'); return; }
+  if (gearHands() < GEAR[g.kind].crewMin){ gopAbort('crew'); return; }
   if (g.op === 'haul' && (holdLoad() >= capHold() - 0.01 || (holdLoad() >= capHold() - 0.06 && haulWaits(g) > 1))){ log('Lasten er full. Resten av redskapet står igjen.', 'The hold is full. The rest of the gear stays in the sea.'); if (typeof toast === 'function' && vSeen()) toast(gL('Lasten er full. Lever fangsten, og trekk resten av redskapet etterpå.', 'The hold is full. Land the catch, then haul the rest of the gear.')); gopAbort('full'); return; }
   // the catch of one unit comes aboard in slices as the string comes over the rail, not all at the end (tilbakemelding #30: «fisken
   // kommer om bord etter hvert, så man kan sløye underveis»): per 100 hooks on a line, in thirds on a net, a pot at once
@@ -913,7 +913,7 @@ function gearCycle(w, fishAfter){
 function opsGearNeeds(o){
   const acts = (o.wps || []).filter(w => w.act).map(w => w.act.kind), pg = S.pgear, p = portById(S.boat.port), miss = [];
   if (!acts.length || !pg) return null;
-  if (acts.includes('garn') && handsAboard() < 2) miss.push(gL('garn krever to om bord', 'nets need two aboard'));
+  if (acts.includes('garn') && gearHands() < 2) miss.push(gL('garn krever to om bord', 'nets need two aboard'));
   { const n = (o.wps || []).filter(w => w.act && w.act.only === 'set').length; if (n > pg.kits.n) miss.push(gL('for få blåsesett om bord (' + pg.kits.n + ' av ' + n + ')', 'too few buoy sets aboard (' + pg.kits.n + ' of ' + n + ')')); }
   if (acts.includes('teine')){ const k = BAITS[pg.baitPref] ? pg.baitPref : 'makrell', need = potsAboard(pg) * potBaitKg(potK()) - (baitOf(pg)[k] || 0); if (need > 0 && p && p.mottak){ const kg = Math.ceil(need), c = kg * BAITS[k].kr; if (c <= spendable()){ book('agn', -c, 'Agn til teinene', 'Bait for the pots'); baitOf(pg)[k] = (baitOf(pg)[k] || 0) + kg; } } }
   if (acts.includes('line') && !pg.lines.hyse.baited && !pg.lines.bank.baited && !autoL(pg) && !mySets().some(s => s.kind === 'line')) miss.push(gL('lina er ikke egnet', 'the line is not baited'));

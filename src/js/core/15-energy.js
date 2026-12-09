@@ -196,6 +196,7 @@ function energyMinute(){
 function fallAsleep(v, doze){
   S.sleep = {t0:S.t, until:S.t + ENERGY.sleep, v:v.id}; achAdd('sleep');
   onVessel(v, () => {
+    if (typeof bunkWake === 'function') bunkWake();   // (all the others in the bunks: one gets up and takes the helm, Mannskapsstyring S3)
     // (an ocean vessel's teams (lagOf, 04-crew.js) work on and keep the watch on the bridge, as sleepAlone has it; the screen and the log
     // said she drifted, H2e 06.11.2026)
     const on = crewAboard(), b = S.boat, lag = !on.length && typeof lagOf === 'function' && lagOf(); S.sleep.alone = !on.length && !lag;

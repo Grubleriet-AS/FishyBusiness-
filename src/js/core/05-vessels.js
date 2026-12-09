@@ -1441,6 +1441,9 @@ const holdRSW = () => !!(BOAT.hold && BOAT.hold.kind === 'rsw');
 const iceReady = () => catchIce() && (holdFreezes() || S.boat.ice > 0.5);
 const tubCap = () => BOAT.tubCap || 150;
 const handsAboard = () => (meAboard() ? 1 : 0) + crewAboard().length + (lagOf() ? lagN() : 0);   // (an ocean vessel's teams, 04-crew.js)
+// the hands the gear can count on: those awake, and those in a bunk at sea, who get up the minute it is set or hauled (04-crew.js
+// bunkMinute; Mannskapsstyring S3, the kontroll 09.12.2026: one asleep in a bunk made the nets «two aboard» short, and the haul stopped)
+const gearHands = () => handsAboard() + (typeof bunkN === 'function' ? bunkN() : 0);
 // the hands at the gutting and icing stations (core/13-work.js): under way one steers, fishing they follow their chains
 function deckHands(){ return workAssign().filter(p => p.st === 'sloy' || p.st === 'is').length; }
 // what is still to be done: gutting (when the catch is gutted on board) and icing (when there is ice)

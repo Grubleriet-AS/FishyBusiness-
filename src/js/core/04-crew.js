@@ -417,13 +417,15 @@ const DRIVE_TIP = {tired:['Sliten: hvile i køya, eller i land', 'Tired: rest in
   seasick:['Sjøsyk: det går over i le eller i land', 'Seasick: it passes in the lee or ashore'], dark:['Mørkt på dekk: det går lettere når det lysner', 'Dark on deck: it goes easier when it gets light'],
   noteam:['Dårlig stemning: tid sammen på sjøen og god mat bygger laget', 'A sour atmosphere: time at sea together and good food build the team'], quarrel:['Uvenner: løs krangelen på Om bord', 'At odds: settle the quarrel under Aboard'],
   cut:['Skåret seg: det gror på noen timer', 'Cut a hand: it heals in a few hours'], hangover:['Tung i hodet: det går over utpå dagen', 'Heavy-headed: it passes later in the day'],
-  cold:['Kald: varmedress hos utstyrsbutikken', 'Cold: a thermal suit from the gear shop']};
+  cold:['Kald: varmedress hos utstyrsbutikken', 'Cold: a thermal suit from the gear shop'], coldDressed:['Kald: alle har klærne, så det er været; det går lettere i le og når det blir mildere', 'Cold: all have the clothes, so it is the weather; it goes easier in the lee and when it gets milder']};
 // the two things that pull a person's effort down most (crewEffort's factors under 1, the strongest first), each with its advice
 function crewDrag(c, H, hs){
   if (H == null) H = S.t / 60; if (hs == null) hs = hsWork(S.boat.pos, H);
   const F = crewDrive(c, H, hs); if (S.boat.status !== 'port'){ const cp = coldPen(H, hs); if (cp > 0.03) F.push(['cold', 1 - cp]); }
   const no = S.lang !== 'en';
-  return F.filter(x => x[1] < 0.97 && DRIVE_TIP[x[0]]).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k, v]) => { const t = DRIVE_TIP[k === 'tired' && !bunks(S.boat) ? 'tiredOpen' : k]; return {k, v, tip:t[no ? 0 : 1]}; });
+  // (the cold with a thermal suit for everyone aboard, S.clothes as coldPen shares them out: the advice is not to buy one; the kontroll 09.12.2026)
+  const dressed = () => { const n = Math.max(1, (meAboard() ? 1 : 0) + crewAboard(H).length), cl = S.clothes || {}; return (cl.varme || 0) >= n; };
+  return F.filter(x => x[1] < 0.97 && DRIVE_TIP[x[0]]).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k, v]) => { const t = DRIVE_TIP[k === 'tired' && !bunks(S.boat) ? 'tiredOpen' : k === 'cold' && dressed() ? 'coldDressed' : k]; return {k, v, tip:t[no ? 0 : 1]}; });
 }
 const DRIVE_LVL = [[1.03, 'Står på', 'Going hard'], [0.95, 'Jevn innsats', 'Steady'], [0.85, 'Går litt tregt', 'A bit slow'], [0, 'Har lite å gi', 'Little left to give']];
 function crewEffort(c, H, hs){
@@ -694,23 +696,39 @@ function crewRumour(){ const B = S.bors; if (!B || Math.random() < 0.5) return n
 // fatigue (crewTick), and taken back in the minute (bunkMinute, from 13-work.js workMinute). No dice: the same with the game closed.
 const BUNK = {up:70, down:25, red:90};
 const bunkMeUp = () => meAboard() && !(typeof asleep === 'function' && asleep()) && !(typeof resting === 'function' && resting());
+const bunkSea = () => S.boat.status !== 'port' && bunks(S.boat);
+// those in a bunk now: aboard, and hands for the gear (05-vessels.js handsAboard: they get up the minute it is worked, bunkMinute;
+// the kontroll 09.12.2026: before, one asleep in a bunk made the nets «two aboard» short, and the haul stopped)
+const bunkN = () => (S.crew || []).filter(c => c.bunk && !c.off).length;
+// the berths and those awake: never more in the bunks than she has (the watch below and you in yours count), and one awake aboard when
+// you are not up (the one in the water after a fall overboard is not, 14b-sikkerhet.js)
+function bunkCtx(H){ const b = S.boat, A = crewAboard(H, true).filter(c => !c.anon), mob = S.mob && S.mob.vid === S.cur ? S.mob.cid : null, meUp = bunkMeUp();
+  const used = () => A.filter(c => c.sleepW || c.bunk).length + (meAboard() && !meUp ? 1 : 0), awake = () => A.filter(c => !c.sleepW && !c.bunk && c.id !== mob).length;
+  return {A, room:() => used() < VESSELS[b.type].berths && awake() - 1 >= (meUp ? 0 : 1)}; }
+// a rest on order to the bunk, the most tired first, as long as there is room (and not while the gear is worked: it goes before, V2)
+function bunkOrd(X){ if (S.boat.gop) return; for (const c of X.A.filter(x => !x.bunk && !x.sleepW && ordRest(x)).sort((x, y) => y.fatigue - x.fatigue)){ if (!X.room()) break; c.bunk = 'ord'; } }
+// nobody awake aboard and you not up (you fell asleep, went to your bunk, or are ashore): the one least in need of it gets up now
+function bunkWake(){ const C = S.crew || []; if (!C.some(c => c.bunk) || bunkMeUp()) return; const mob = S.mob && S.mob.vid === S.cur ? S.mob.cid : null;
+  if (crewAboard().some(c => !c.anon && c.id !== mob)) return;
+  const q = C.filter(c => c.bunk).sort((x, y) => (x.bunk === 'auto' ? 0 : 1) - (y.bunk === 'auto' ? 0 : 1) || x.fatigue - y.fatigue)[0]; if (q) delete q.bunk; }
 function bunkTick(H){
   const b = S.boat, C = S.crew || [];
-  if (b.status === 'port' || !bunks(b)){ for (const c of C) delete c.bunk; return; }
-  const A = crewAboard(H, true).filter(c => !c.anon), watch = A.some(c => c.sleepW), meUp = bunkMeUp();
-  for (const c of A){ if (c.bunk === 'ord' && !ordRest(c)) delete c.bunk; if (c.bunk === 'auto' && (c.fatigue < BUNK.down || watch)) delete c.bunk; }
-  const used = () => A.filter(c => c.sleepW || c.bunk).length + (meAboard() && !meUp ? 1 : 0), awake = () => A.filter(c => !c.sleepW && !c.bunk).length;
-  const room = () => used() < VESSELS[b.type].berths && awake() - 1 >= (meUp ? 0 : 1);
-  for (const c of A.filter(x => !x.bunk && !x.sleepW && ordRest(x)).sort((x, y) => y.fatigue - x.fatigue)){ if (!room()) break; c.bunk = 'ord'; }
+  if (!bunkSea()){ for (const c of C) delete c.bunk; return; }
+  const X = bunkCtx(H), watch = X.A.some(c => c.sleepW);
+  for (const c of X.A){ if (c.bunk === 'ord' && !ordRest(c)) delete c.bunk; if (c.bunk === 'auto' && (c.fatigue < BUNK.down || watch)) delete c.bunk; }
+  bunkOrd(X);
   if (watch || b.gop) return;
-  const q = A.filter(x => !x.bunk && !x.sleepW && x.fatigue > BUNK.up).sort((x, y) => y.fatigue - x.fatigue)[0]; if (!q || !room()) return;
+  const q = X.A.filter(x => !x.bunk && !x.sleepW && x.fatigue > BUNK.up).sort((x, y) => y.fatigue - x.fatigue)[0]; if (!q || !X.room()) return;
   if (q.fatigue >= BUNK.red || workAssign().some(p => p.c && p.c !== q && p.st === 'pause' && !pRest(p))) q.bunk = 'auto';
 }
+// in the minute: out of the bunk in port, when the gear is set or hauled (all hands, an order too: V2), when the order is over or nobody
+// else is awake; and a rest on order goes to the bunk the minute it is given, not at the next hour
 function bunkMinute(){
-  const b = S.boat, C = S.crew || []; if (!C.some(c => c.bunk)) return;
-  if (b.status === 'port' || !bunks(b)){ for (const c of C) delete c.bunk; return; }
-  for (const c of C){ if (c.bunk === 'ord' && !ordRest(c)) delete c.bunk; if (c.bunk === 'auto' && b.gop) delete c.bunk; }   // (the gear worked: all hands)
-  if (!bunkMeUp() && !crewAboard().some(c => !c.anon)){ const q = C.filter(c => c.bunk).sort((x, y) => (x.bunk === 'auto' ? 0 : 1) - (y.bunk === 'auto' ? 0 : 1) || x.fatigue - y.fatigue)[0]; if (q) delete q.bunk; }
+  const b = S.boat, C = S.crew || []; if (!C.some(c => c.bunk || c.ord)) return;
+  if (!bunkSea()){ for (const c of C) delete c.bunk; return; }
+  for (const c of C){ if (c.bunk === 'ord' && !ordRest(c)) delete c.bunk; if (c.bunk && b.gop) delete c.bunk; }
+  bunkWake();
+  if (C.some(c => c.ord && !c.bunk)) bunkOrd(bunkCtx());
 }
 function crewSeaFat(c, fishing, workF, night){ const F = BOAT.fac || {}; return (fishing ? 6 : 3) * (0.4 + 0.6 * workF) * (1.4 - 0.16 * c.attr.uth) * (night ? 1.25 : 1) * ((BOAT.fx && BOAT.fx.fat) || 1) * (F.house === 'open' ? 1.1 : 1); }
 function crewTick(H){

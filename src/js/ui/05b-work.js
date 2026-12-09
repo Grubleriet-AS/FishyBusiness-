@@ -61,7 +61,7 @@ const WORK = (() => {
     h += '<p class="wk-now">' + workDoing(p) + (why && p.why !== 'skipper' ? ' – ' + why : '') + '</p>';
     if (ef) h += '<p class="wk-eff e' + ef.lvl + '">' + ef.text + '</p>';
     // (#801, Mannskapsstyring S3: the two things that pull the effort down most, each with what helps, core/04-crew.js crewDrag)
-    { const D = c && p.st !== 'pause' ? crewDrag(c) : []; if (D.length) h += '<p class="ph-note wk-drag">' + D.map(d => d.tip).join(' · ') + '</p>'; }
+    { const D = c ? crewDrag(c) : []; if (D.length) h += '<p class="ph-note wk-drag">' + D.map(d => d.tip).join(' · ') + '</p>'; }   // (also on a break: one resting because tired needs the advice most, the kontroll 09.12.2026)
     h += '<div class="wk-ms">' + meter(L('Energi', 'Energy'), e) + (c ? meter(L('Humør', 'Mood'), c.morale) : '') + '</div>';
     if (last) h += '<p class="wk-last">«' + last[S.lang] + '» <span class="ph-note">' + hm(last.t / 60) + '</span></p>';
     if (role) h += '<p class="ph-note">' + L('Fast på ', 'Regular at ') + sn(role).toLowerCase() + '</p>';

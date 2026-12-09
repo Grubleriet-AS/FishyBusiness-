@@ -4,9 +4,10 @@
 // are not up. #849: two apprentices on the plastsjark came down from red only at the quay. #801: what pulls the effort down, with advice.
 export default function (t){
   const K = t.K; K.set('S', K.newState()); const S = K.get('S'), W = K.get('window'), {applyVessel} = K, b = S.boat;
+  K.ensureFleet();   // (one vessel, the one you follow: fallAsleep works through the fleet)
   K.set('hsWork', () => 0.3); K.set('hsAt', () => 0.3); const ORIG = {meAboard:K.meAboard};
   const G = K.get('globalThis'); if (typeof G.fmt !== 'function') G.fmt = (x, n) => Number(x).toFixed(n).replace('.', ',');
-  let hn = 0; const hand = f => { const c = Object.assign(K.genCrew(), {bi:false, off:false, sleepW:false, fatigue:f, morale:62, traits:[], st:'fiske', hab:{}, hiredT:0}); c.id = 'hv' + (++hn);
+  let hn = 0; const hand = f => { const c = Object.assign(K.genCrew(), {bi:false, off:false, sleepW:false, fatigue:f, morale:62, traits:[], known:[true, true], st:'fiske', hab:{}, hiredT:0});   // (known: crewTick names a trait after twelve hours at sea) c.id = 'hv' + (++hn);
     for (const k in c.attr) c.attr[k] = 3; for (const k in c.gear) c.gear[k] = 3; delete c.mate; delete c.sk; delete c.opp; return c; };
   // a boat at sea fishing at noon (no night), the hands with the given fatigue; me: true (you aboard and up), false (ashore), 'bunk'
   const sea = (type, F, me) => { S.lang = 'no'; S.tut = 0; S.me = S.cur; b.type = type; applyVessel(); hn = 0; S.crew = F.map(hand); W.CREW_SEED = 5;
@@ -25,7 +26,8 @@ export default function (t){
     const g0 = S.crew[1].fatigue; hour(); t.near(a.fatigue, f0 - (night() ? 12 : 8), 0.01, 'i køya til sjøs: 8 mindre sliten i timen om dagen, 12 om natta'); t.ok(S.crew[1].fatigue > g0, 'den på dekk blir slitnere som før', st());
     let up = null; for (let i = 0; i < 10 && up == null; i++){ hour(); if (!a.bunk) up = a.fatigue; } t.ok(up != null && up < 25, 'opp igjen under 25', up); }
   // at night 12 an hour
-  sea('sjark', [80, 40], true); b.status = 'sailing'; while (![1, 2].every(k => { const h = K.gDate((S.t + 60 * k) / 60).getUTCHours(); return h >= 22 || h < 6; })) S.t += 60;   // (the next two hours at night) hour(); { const a = S.crew[0], f0 = a.fatigue; hour(); t.near(a.fatigue, f0 - 12, 0.01, 'om natta: 12 i timen', st()); }
+  sea('sjark', [80, 40], true); b.status = 'sailing'; while (![1, 2].every(k => { const h = K.gDate((S.t + 60 * k) / 60).getUTCHours(); return h >= 22 || h < 6; })) S.t += 60;   // (the next two hours at night)
+  hour(); { const a = S.crew[0], f0 = a.fatigue; hour(); t.near(a.fatigue, f0 - 12, 0.01, 'om natta: 12 i timen', st()); }
   // while the reels run and every hand is at work, Auto lets him work on at 80 (measured: sent then, the plastsjark and the havsjark took
   // 6-8 % less in twelve hours), and sends him at once when worn out (90: «Har lite å gi»)
   sea('sjark', [80, 40], true); S.equip = Object.assign({}, S.equip, {jukse:4, jukseLv:1}); applyVessel(); { const A = K.workAssign(); hour();
@@ -58,11 +60,26 @@ export default function (t){
   sea('plastsjark', [92, 90], true); S.crew.forEach(c => { c.lv = 'lærling'; }); const F = [st()]; for (let i = 0; i < 12; i++){ hour(); F.push(st()); }
   t.ok(S.crew.every(c => c.fatigue < 60), '#849: to slitne lærlinger på plastsjarken kommer ned fra rødt til sjøs med Auto', F);
 
+  // ---- the kontroll 09.12.2026: one in a bunk counts for the gear and gets up for it (the nets need two aboard), an order too; a rest
+  // on order goes to the bunk the minute it is given; one with no bunk free says so; you never fall asleep with everyone in the bunks;
+  // the plan's rest at anchor waits for those in the bunk; the one in the water after a fall overboard is not awake
+  sea('plastsjark', [92], true); hour(); { const a = S.crew[0]; t.eq([a.bunk, K.handsAboard(), typeof K.gearHands === 'function' ? K.gearHands() : K.handsAboard()], ['auto', 1, 2], 'plastsjark, han i køya: garnet ser to om bord (han står opp til det)');
+    b.gop = {kind:'garn', op:'haul'}; K.workMinute(); t.eq([a.bunk, K.handsAboard()], [undefined, 2], 'garnet trekkes: han står opp samme minutt', st()); b.gop = null; }
+  sea('sjark', [50, 40], true); b.gop = {kind:'line', op:'haul'}; S.crew[1].ord = {k:'hvil', til:null}; K.workMinute(); t.eq(S.crew[1].bunk, undefined, 'hvil på ordre mens lina trekkes: trekket går foran, ingen til køya', st()); b.gop = null;
+  K.workMinute(); t.eq(S.crew[1].bunk, 'ord', 'trekket ferdig: til køya samme minutt, ikke ved neste hele time', st());
+  sea('plastsjark', [50, 50, 50], true); S.crew.forEach(c => c.ord = {k:'hvil', til:null}); K.workMinute(); { const A = K.workAssign(), p = A.find(x => x.c && !x.c.bunk);
+    t.eq(p && K.workWhyText(p), 'tar det med ro på dekk: ingen ledig køye nå', 'køyene fulle: den tredje sier det ærlig', st()); }
+  sea('plastsjark', [91], true); hour(); { const a = S.crew[0]; t.eq(a.bunk, 'auto', 'han i køya, du ved roret');
+    K.fallAsleep(K.curVessel()); t.ok(!S.sleep.alone && !a.bunk, 'du sovner av utmattelse: han står opp og tar roret, båten driver ikke', [S.sleep && S.sleep.alone, st()]); S.sleep = null; }
+  sea('sjark', [92, 40], true); b.status = 'sailing'; hour(); t.eq([S.crew[0].bunk, K.drFat()], ['auto', S.crew[0].fatigue], 'driftsplanens hvil venter på den i køya også (drFat)');
+  sea('sjark', [92, 91], false); S.mob = {vid:S.cur, cid:S.crew[1].id}; hour(); t.eq(S.crew[0].bunk, undefined, 'du i land, den andre i sjøen: den siste om bord legger seg ikke', st()); S.mob = null;
   // ---- #801: what pulls the effort down most, two things, each with advice
   sea('sjark', [85, 10], true); S.meal = {due:S.t - 90, hist:[]}; S.crew[0].cpen = 10;
   { const D = K.crewDrag(S.crew[0]); t.eq(D.map(d => d.k), ['tired', 'quarrel'], 'de to som trekker mest ned, den sterkeste først', D);
     t.eq(D[0].tip, 'Sliten: hvile i køya, eller i land', 'med et råd'); t.eq(K.crewDrag(S.crew[1]).map(d => d.k), ['hungry'], 'den uthvilte: bare sulten', K.crewDrag(S.crew[1])); }
   sea('trebat', [85], true); t.eq(K.crewDrag(S.crew[0])[0].tip, 'Sliten: uthvilt først i land, for det er ingen køyer om bord', 'uten køyer sier rådet det');
+  K.set('coldPen', () => 0.2); sea('sjark', [10], true); S.clothes = {olje:0, varme:0}; t.eq(K.crewDrag(S.crew[0])[0].tip, 'Kald: varmedress hos utstyrsbutikken', 'kald uten dress: kjøp en');
+  S.clothes = {olje:2, varme:2}; t.eq(K.crewDrag(S.crew[0])[0].k + ':' + K.crewDrag(S.crew[0])[0].tip.slice(0, 22), 'cold:Kald: alle har klærne,', 'kald med dress til alle: rådet er ikke å kjøpe en'); K.set('coldPen', () => 0);
 
   K.set('meAboard', ORIG.meAboard); K.set('coldPen', coldOff); S.sleep = null; S.crew = [];
 }

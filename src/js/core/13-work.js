@@ -123,7 +123,8 @@ const WORK_WHY = {skipper:['skipperen', 'the skipper'], mate:['styrmannen har ro
   need:['det hoper seg opp', 'it is piling up'], tub:['karet tas unna før maskinene', 'the tub before the reels'], stop:['alle tar i på dekk', 'all hands on deck'], cook:['det er snart mat', 'a meal is due'], tired:['er sliten', 'is tired'],
   rest:['tar en pust i bakken', 'takes a breather'], nowork:['ingenting å gjøre akkurat nå', 'nothing to do just now'], aground:['båten sitter fast', 'the boat is aground'],
   // (the orders, Mannskapsstyring S2: the set job, the rest on order, and what goes before a set job, V2, or stands in for it, V3)
-  order:['fast jobb', 'their set job'], ordRest:['hviler på ordre', 'resting on your order'], ordRestDeck:['tar det med ro: ingen køyer om bord, uthvilt først i land', 'taking it easy: no bunks aboard, rested only ashore'], postRor:['fast jobb, men roret går foran', 'set job, but the helm comes first'],
+  order:['fast jobb', 'their set job'], ordRest:['hviler på ordre', 'resting on your order'], ordRestDeck:['tar det med ro: ingen køyer om bord, uthvilt først i land', 'taking it easy: no bunks aboard, rested only ashore'],
+  ordRestWait:['tar det med ro på dekk: ingen ledig køye nå', 'taking it easy on deck: no bunk free now'], postRor:['fast jobb, men roret går foran', 'set job, but the helm comes first'],
   postFort:['fast jobb, men tauene går foran', 'set job, but the lines come first'], postHal:['fast jobb, men redskapet hales nå', 'set job, but the gear is coming in'],
   postCook:['fast jobb, men maten går foran', 'set job, but the meal comes first'], postSloy:['fast jobb ved isen: sløyer og iser selv', 'set to the ice: guts and ices it himself'], postIdle:['ingenting på den faste jobben nå, hjelper til', 'nothing at their set job now, helping out']};
 // ---- the orders (Mannskapsstyring S2, docs/planer/mannskapsstyring.md; V1, V2, V3 and V5 A, Jonas 09.12.2026). Each in the crew is on
@@ -136,7 +137,7 @@ const WORK_WHY = {skipper:['skipperen', 'the skipper'], mate:['styrmannen har ro
 //   j.hold: a crew job on pause (#883): nobody takes it, its countdown stands, and it does not hold the departure (06-services.js jobHeld)
 const POST_ST = ['fiske', 'haling', 'blogg', 'sloy', 'is', 'sort', 'kokk', 'egn', 'strip', 'mend', 'stell'];
 const ORD_REST = {low:20};
-const POST_WHY = {order:1, ordRest:1, ordRestDeck:1, postRor:1, postFort:1, postHal:1, postCook:1, postSloy:1, postIdle:1};
+const POST_WHY = {order:1, ordRest:1, ordRestDeck:1, ordRestWait:1, postRor:1, postFort:1, postHal:1, postCook:1, postSloy:1, postIdle:1};
 function postOf(p){ const k = p.c ? p.c.post : S.myPost; return k && POST_ST.includes(k) ? k : null; }
 function ordRest(c){ const o = c && c.ord; return !!o && o.k === 'hvil' && !(c.fatigue < ORD_REST.low) && !(o.til != null && S.t >= o.til); }
 const pRest = p => !!p.c && ordRest(p.c);
@@ -303,7 +304,9 @@ function workAssign(as){
   // the orders: one resting on order is out of the work; a set job is the first choice where it has work, the best at it first where
   // the places are few (two set to one place: the other goes on Auto); a cook set to the galley takes the meal when one is due. One worn
   // out (0.85, as the rules below) is left to Auto
-  for (const p of free()) if (pRest(p)) put(p, 'pause', bunks(S.boat) || ctx.s === 'port' ? 'ordRest' : 'ordRestDeck');   // (S3: with bunks they rest in one at sea, 04-crew.js bunkTick; here only when none is free)
+  // (S3: at sea on a boat with bunks they rest in one, 04-crew.js bunkOrd, the minute the order is given; one still on deck has none
+  // free, must stay awake, or the gear is worked: said as it is, the kontroll 09.12.2026)
+  for (const p of free()) if (pRest(p)) put(p, 'pause', ctx.s === 'port' ? 'ordRest' : bunks(S.boat) ? 'ordRestWait' : 'ordRestDeck');
   // (the ice last: it packs what the table guts, so one set to it ices while someone else guts, or gutted fish waits, or another free
   // hand will take the table; with round fish only and nobody else, he guts and ices it himself, as one alone on deck does, deckMinute.
   // The kontroll 09.12.2026: before, the one set to the ice went to the rail with the tub full, or ran between the table and the ice)

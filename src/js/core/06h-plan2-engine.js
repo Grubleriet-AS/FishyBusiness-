@@ -170,7 +170,7 @@ function plan2Resume(o){
 function plan2CrewWhy(o, work){
   // nets need two aboard (GEAR.garn.crewMin, 10-gear.js): you alone, the plan waits rather than go out and not haul (Ø12 D); only while
   // the day still has nets to set or haul (work), so a trip on her way home or to the plant goes on when the other is gone on the way
-  if (work !== false && meAboard() && p2Kind(o) === 'garn' && handsAboard() < GEAR.garn.crewMin) return {wait:true, k:'nets', no:'Garn krever minst to om bord: deg og én til. Planen venter til det er to om bord.', en:'Nets need at least two aboard: you and one more. The plan waits until there are two aboard.'};
+  if (work !== false && meAboard() && p2Kind(o) === 'garn' && gearHands() < GEAR.garn.crewMin) return {wait:true, k:'nets', no:'Garn krever minst to om bord: deg og én til. Planen venter til det er to om bord.', en:'Nets need at least two aboard: you and one more. The plan waits until there are two aboard.'};
   if (meAboard() || p2Lag()) return null;   // (the ocean vessel's teams have a skipper and a mate on the bridge, a watch each, H2b)
   const V = VESSELS[S.boat.type];
   if ((V.crewMax || 0) < 2) return {wait:true, k:'one', no:'Båten har plass til bare én i mannskapet, så planen går bare når du er om bord. Mens du er i land, venter den.', en:'The boat has room for only one crew, so the plan runs only when you are aboard. While you are ashore, it waits.'};
