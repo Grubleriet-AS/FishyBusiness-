@@ -214,9 +214,12 @@ Magnus 09.12.2026: notatet blir felt etter et fast skjema, målt før det stoles
 | Typen mot de gamle notatene | 82 av 95 (86 %) | 29 av 95 (31 %); 45 av 100 `uklar` | – |
 | Statusen mot personens (`seen`, `planned`, `no`) | 68 av 75 (91 %) | 68 av 75 (91 %) | 68 av 75 (91 %) |
 | Holder skjemaet første gang | 97 av 100 (tre gjentok spillerens ord og ble avvist) | 100 av 100 | – |
-| Typen og alvoret mot Magnus' 50 | venter på merkene | venter på merkene | – |
+| Typen mot Magnus' 50 | 39 av 50 (78 %) | 16 av 50 (32 %) | 40 av 48 (83 %) |
+| Alvoret mot Magnus' 50 | 38 av 50 (76 %); innen én: 49 av 50 (98 %) | 29 av 50 (58 %); innen én: 40 av 50 (80 %) | – (hadde ikke alvor) |
 
 Statusen skiller ikke: første notat er nesten alltid `seen`, og det er de fleste personstatusene også (`fixed` er tatt ut, den setter maskinen). Typen skiller: reglene er en reserve, ikke en klassifiserer.
+
+Magnus merket 50 av de 100 blindt (uten notat og status) 09.12.2026: 16 ønsker, 16 tekniske, 14 ros, 3 uklare, 1 balanse. Skjemaet gjør ikke typen sikrere enn de frie notatene (78 % mot 83 %, innenfor støyen på 50), men gir område og alvor som felt, og alvoret er innen ett trinn i 98 %. Der modellen og Magnus er uenige, er det mest grensen mellom ønske og balanse (4 av 11) og mellom teknisk og uklar (2). Alvoret settes heller ett trinn for høyt (8) enn for lavt (4), som er den trygge retningen for køen. Ingenting er justert etter de 50 merkene: da ville målingen målt seg selv.
 
 ## Admin: GitHub-saken tilbake til spillerne (09.12.2026, AT4 og AT7)
 
