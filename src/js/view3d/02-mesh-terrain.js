@@ -81,6 +81,25 @@ const grassNow = () => typeof seasonAt === 'function' ? Math.round(seasonAt(S.t 
   // the 25 m ground as before, so the fine blocks unpacked are those round the boat, not the 100 km the far mesh covers.
   const FIN0 = /fin0/.test(location.hash); let FINU = false, FINSKIP = false;
   const terrNoFin = (x, z) => { FINSKIP = true; try { return terrH(x, z); } finally { FINSKIP = false; } };
+  // The dredged channels (Autonav 2.0, valg 5, «Tilpass havna», Jonas 23.11.2026; tools/autonav/renner.py, src/data/renner.json, which
+  // core/17-farbar.js digs into the planner's map the same way, RENNER): the sea bed down to the channel's depth at chart datum in its
+  // width, and up again 1 in 3 at the sides, so it reads as a dredged run and not a notch in the foreshore. Only seaward of the coast
+  // line (never in land: Jonas 03.11.2026, «Jeg vil ikke ha noe graving i landmasse») and only where the bed is shallower than that.
+  // A 100 m grid of the segments, so a point far from any channel costs one lookup.
+  // («#renne0» in the address leaves them undug in 3D, for a picture before and after)
+  const RENNE = (() => { const G = new Map(), C = 100, L = !/renne0/.test(location.hash) && typeof RENNER !== 'undefined' && RENNER && RENNER.renner ? Object.values(RENNER.renner) : [];
+    for (const r of L) for (const q of r.segs){ const sg = {ax:q[0], az:q[1], bx:q[2], bz:q[3], r:q[4], d:q[5]}; sg.e = sg.r + 3 * (COAST3.top + sg.d + 2);
+      for (let i = Math.floor((Math.min(sg.ax, sg.bx) - sg.e) / C); i <= Math.floor((Math.max(sg.ax, sg.bx) + sg.e) / C); i++)
+        for (let j = Math.floor((Math.min(sg.az, sg.bz) - sg.e) / C); j <= Math.floor((Math.max(sg.az, sg.bz) + sg.e) / C); j++){ const k = i * 65536 + j; let c = G.get(k); if (!c) G.set(k, c = []); c.push(sg); } }
+    return {G, C, n:L.length}; })();
+  function renneH(x, z, h){
+    if (!RENNE.n) return h; const L = RENNE.G.get(Math.floor(x / RENNE.C) * 65536 + Math.floor(z / RENNE.C)); if (!L) return h;
+    let zc = null;
+    for (const sg of L){ const dx = sg.bx - sg.ax, dz = sg.bz - sg.az, l2 = dx * dx + dz * dz, t = l2 ? Math.max(0, Math.min(1, ((x - sg.ax) * dx + (z - sg.az) * dz) / l2)) : 0, d = Math.hypot(x - sg.ax - t * dx, z - sg.az - t * dz);
+      if (d >= sg.e) continue; if (zc == null){ try { zc = tideZC({x:x / 1000, y:z / 1000}); } catch (e){ zc = 1; } }
+      const bed = -(zc + sg.d) + Math.max(0, d - sg.r) / 3; if (bed < h) h = bed; }
+    return h;
+  }
   function terrRaw(x, z, dil){
     if (x < MAPB.x0 * 1000 || z < MAPB.y0 * 1000 || x > MAPB.x1 * 1000 || z > MAPB.y1 * 1000) return -40;
     // the tiles' ground (25 m) where they have it and it is in; else the far heights (200 m, phase K8) held to the national core's
@@ -96,6 +115,7 @@ const grassNow = () => typeof seasonAt === 'function' ? Math.round(seasonAt(S.t 
       if (sd >= 0) h = Math.max(h, COAST3.top);
       else { const r = COAST3.top + Math.min(0, sd + fl) * (COAST.mole ? COAST3.gMole : COAST3.g); h = r > COAST3.deep ? r : Math.min(h, COAST3.deep); }
     }
+    if (!(sd >= 0)) h = renneH(x, z, h);   // (the dredged channels, at sea only)
     h = siteTerr(x, z, h);   // Father's naust and the Finnsnes shop (SITES)
     if (BPIT.l.length || (NPIT.l.length && !NPIT.off)) h = berthPit(x, z, h);
     // the water in front of a quay (01-world.js): only the sea bed already under water goes down (03.11.2026, Jonas: «Jeg vil ikke ha
