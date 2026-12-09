@@ -4,7 +4,7 @@ Magnus 08.12.2026: «Look into improving Det Store Blå admin pages: streamline/
 
 Magnus 09.12.2026: «batch reply to all messages classified as just kudos, … group feedback on topic and make github issues out of them in a smooth way. … have that github connection loop back and reply "we have fixed this now" if that issue gets solved. … optimizing for spending less time on support tickets and feedbacks that does not warrant doing anything concrete.»
 
-Status: **valgene er tatt (09.12.2026), AT0 er bygd** (PR fra `feat/admin-split`). Neste er AT1.
+Status: **valgene er tatt (09.12.2026); AT0, bunkene (AT5a) og AT1 er bygd** (PR-ene fra `feat/admin-split`, `feat/admin-bunker` og `feat/admin-saker`). Neste er AT3 (modellen foreslår saker for ønskene) og AT6 (sak på GitHub).
 
 ## Avgjort 09.12.2026 (Magnus)
 
@@ -18,7 +18,7 @@ Status: **valgene er tatt (09.12.2026), AT0 er bygd** (PR fra `feat/admin-split`
 ## Fasene etter valgene (09.12.2026)
 
 1. **AT0 Siden i filer** (bygd): `src/admin/index.html` er en mal med `@include(sti)`, delene i `css/`, `js/` og `visning/` (én fil per fane); `build.mjs` setter dem sammen til ett `<script>` (CSP-hashen).
-2. **AT1 Saken i databasen**, som under, med typene `teknisk`, `ønske`, `balanse`, `ros`, `grunnstøting`, `uklar`.
+2. **AT1 Saken i databasen** (bygd, smalere enn under): `fb_case` med typene `teknisk`, `ønske`, `balanse`, `uklar` (ros og grunnstøtinger er bunker, ikke saker), `feedback.case_id`, og `admin_cases`, `admin_case_new`, `admin_case_add`, `admin_case_take`, `admin_case_set`. Område, alvor, viktighet og `agent_note2` kommer med AT2 og AT3, når de har noe å fylle dem med.
 3. **AT3 Klassifisereren og grupperingen:** JSON-skjemaet under, med `ros`, og et forslag til sak (kort tittel) for ønsker som ligner; admin kan flytte en rapport til en annen sak og slå saker sammen.
 4. **AT5a Bunkene:** «Ros» med ett svar til alle (norsk og engelsk etter `players.lang`, status Lest, ingen takk-haill), og «Grunnstøtinger» som ett kort (antall, spillernes svar, styrt av, stedene) med «Merk alle lest». Statusen for mange settes av én ny RPC.
 5. **AT6 Sak på GitHub:** Edge Function `admin-github` (bare admin med aal2), tittel og sammendrag skrevet eller rettet i admin, sakens nummer tilbake i `fb_case`.
