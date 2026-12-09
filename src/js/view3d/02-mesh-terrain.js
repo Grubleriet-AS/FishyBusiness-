@@ -92,12 +92,15 @@ const grassNow = () => typeof seasonAt === 'function' ? Math.round(seasonAt(S.t 
       for (let i = Math.floor((Math.min(sg.ax, sg.bx) - sg.e) / C); i <= Math.floor((Math.max(sg.ax, sg.bx) + sg.e) / C); i++)
         for (let j = Math.floor((Math.min(sg.az, sg.bz) - sg.e) / C); j <= Math.floor((Math.max(sg.az, sg.bz) + sg.e) / C); j++){ const k = i * 65536 + j; let c = G.get(k); if (!c) G.set(k, c = []); c.push(sg); } }
     return {G, C, n:L.length}; })();
-  function renneH(x, z, h){
+  // (sd: the signed distance to the coast line here. Toward the line the bank rises no steeper than a breakwater's armour, 1 in 1.5,
+  // from the top of the shore, so the foreshore slopes down into the channel; dug to its full depth up to the line, it stood as a wall
+  // with a crease and a straight cut along the shore at Ålesund verft, the picture to Gemini 10.12.2026)
+  function renneH(x, z, h, sd){
     if (!RENNE.n) return h; const L = RENNE.G.get(Math.floor(x / RENNE.C) * 65536 + Math.floor(z / RENNE.C)); if (!L) return h;
     let zc = null;
     for (const sg of L){ const dx = sg.bx - sg.ax, dz = sg.bz - sg.az, l2 = dx * dx + dz * dz, t = l2 ? Math.max(0, Math.min(1, ((x - sg.ax) * dx + (z - sg.az) * dz) / l2)) : 0, d = Math.hypot(x - sg.ax - t * dx, z - sg.az - t * dz);
       if (d >= sg.e) continue; if (zc == null){ try { zc = tideZC({x:x / 1000, y:z / 1000}); } catch (e){ zc = 1; } }
-      const bed = -(zc + sg.d) + Math.max(0, d - sg.r) / 3; if (bed < h) h = bed; }
+      let bed = -(zc + sg.d) + Math.max(0, d - sg.r) / 3; if (sd === sd) bed = Math.max(bed, COAST3.top + sd / 1.5); if (bed < h) h = bed; }
     return h;
   }
   function terrRaw(x, z, dil){
@@ -115,7 +118,7 @@ const grassNow = () => typeof seasonAt === 'function' ? Math.round(seasonAt(S.t 
       if (sd >= 0) h = Math.max(h, COAST3.top);
       else { const r = COAST3.top + Math.min(0, sd + fl) * (COAST.mole ? COAST3.gMole : COAST3.g); h = r > COAST3.deep ? r : Math.min(h, COAST3.deep); }
     }
-    if (!(sd >= 0)) h = renneH(x, z, h);   // (the dredged channels, at sea only)
+    if (!(sd >= 0)) h = renneH(x, z, h, sd);   // (the dredged channels, at sea only)
     h = siteTerr(x, z, h);   // Father's naust and the Finnsnes shop (SITES)
     if (BPIT.l.length || (NPIT.l.length && !NPIT.off)) h = berthPit(x, z, h);
     // the water in front of a quay (01-world.js): only the sea bed already under water goes down (03.11.2026, Jonas: «Jeg vil ikke ha
