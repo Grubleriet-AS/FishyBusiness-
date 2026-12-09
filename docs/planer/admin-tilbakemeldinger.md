@@ -2,7 +2,28 @@
 
 Magnus 08.12.2026: «Look into improving Det Store Blå admin pages: streamline/automate the feedback page (look & feel + how it connects to GitHub issues). Consider using a classifier LM with rule-based importance scoring.»
 
-Status: **venter på valgene og «kjør på».** Ingenting er bygd.
+Magnus 09.12.2026: «batch reply to all messages classified as just kudos, … group feedback on topic and make github issues out of them in a smooth way. … have that github connection loop back and reply "we have fixed this now" if that issue gets solved. … optimizing for spending less time on support tickets and feedbacks that does not warrant doing anything concrete.»
+
+Status: **valgene er tatt (09.12.2026), AT0 er bygd** (PR fra `feat/admin-split`). Neste er AT1.
+
+## Avgjort 09.12.2026 (Magnus)
+
+- **Først deles siden** (AT0): ren omstrukturering uten endret oppførsel, så resten havner i små filer.
+- **V1 A:** saken (`fb_case`) og GitHub-koblingen i egne kolonner, ikke i `ai_note`.
+- **V2 A, med `ros`:** notatrutinen får et fast JSON-skjema med typen `ros` (bare ros, «fint spill»), og admin har en regelreserve (høy karakter, ikke emnet Feil, ingen problemord). Magnus bekrefter bunken før noe sendes.
+- **V3 B:** «Lag sak på GitHub» går gjennom en ny Edge Function med en finkornet nøkkel (bare dette repoet, bare Issues), så lenken kommer med en gang.
+- **Hva som går til GitHub:** bare tekniske feil går dit automatisk. Ønsker grupperes i admin (helst av modellen først), og Magnus lager en sak av en gruppe for hånd, med sammendraget, aldri spillerens tekst. Det endrer regelen «ønsker og balanse går aldri til git» (Jonas 18.11.2026) til «aldri automatisk».
+- **Omfanget** (Magnus): godt over 500 åpne, 200 lukket for hånd (de fleste «fint spill»), og rundt 400 automatiske grunnstøtingsrapporter (`[Grunnstøting] Spillerens svar: …`, `ui/06e-feedback.js`). Grunnstøtingene er hendelser, ikke meldinger: de samles på ett kort, ikke besvart én og én.
+
+## Fasene etter valgene (09.12.2026)
+
+1. **AT0 Siden i filer** (bygd): `src/admin/index.html` er en mal med `@include(sti)`, delene i `css/`, `js/` og `visning/` (én fil per fane); `build.mjs` setter dem sammen til ett `<script>` (CSP-hashen).
+2. **AT1 Saken i databasen**, som under, med typene `teknisk`, `ønske`, `balanse`, `ros`, `grunnstøting`, `uklar`.
+3. **AT3 Klassifisereren og grupperingen:** JSON-skjemaet under, med `ros`, og et forslag til sak (kort tittel) for ønsker som ligner; admin kan flytte en rapport til en annen sak og slå saker sammen.
+4. **AT5a Bunkene:** «Ros» med ett svar til alle (norsk og engelsk etter `players.lang`, status Lest, ingen takk-haill), og «Grunnstøtinger» som ett kort (antall, spillernes svar, styrt av, stedene) med «Merk alle lest». Statusen for mange settes av én ny RPC.
+5. **AT6 Sak på GitHub:** Edge Function `admin-github` (bare admin med aal2), tittel og sammendrag skrevet eller rettet i admin, sakens nummer tilbake i `fb_case`.
+6. **AT7 Tilbake fra GitHub:** `klynge.py --belonn` leser også sakene: lukket som fullført og rettingen på `main` gir `agent_fixed` for alle rapportene i saken («vi har rettet dette nå»); lukket som «not planned» gir Ikke nå uten melding.
+7. **AT2 Viktigheten** og **AT5 Innboksen** som under.
 
 ## Det som finnes i dag
 
@@ -31,7 +52,7 @@ Klassifisereren setter **merkelapper**, reglene regner **viktigheten**, og datab
 
 Rekkefølgen er AT1 → AT2 → AT3 → AT4 → AT5. AT2 kan gå først, fordi den ikke trenger databasen.
 
-## Valgene
+## Valgene (tatt 09.12.2026, se over)
 
 **V1 Hvor saken og GitHub-koblingen bor.**
 - **A (anbefalt):** egne kolonner og tabellen `fb_case` (AT1). Grunnen: admin kan filtrere og sortere, og ingenting står og faller med en regex.

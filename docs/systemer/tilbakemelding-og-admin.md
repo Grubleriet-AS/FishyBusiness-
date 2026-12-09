@@ -162,6 +162,10 @@ Jonas 18.11.2026 (`docs/planer/live-drift.md`, fase 2): «Deterministisk kluster
 - **Personvernerklæringen** får en linje om at lagringene brukes til dette (PR til Jonas, grenen `ccr-2ec8dc79-personvern-telling`).
 - **Tester:** `tests/unit/apning.test.mjs` (sett rød mot kjernen før endringen; en tom kopi av klokka, `op:0` etter omstart, uten 3D etter turen), `sqltest` (summene, spill uten `op` utenfor, en gammel konto uten lagring i vinduet utenfor, ødelagte tall og lenker, bare admin), `guesttest` (en ny gjest via `?fra=` har lenka i spillet og `op` i sammendraget, og ingen `tm_step`), `cloudtest` (et nytt spills sammendrag har `op` uten lenke).
 
+## Admin: siden i filer (09.12.2026)
+
+Magnus: «make it more robust and perhaps into smaller pieces and not a monolith». `src/admin/index.html` er nå en mal: stilen i `css/admin.css`, skriptet i `js/` (grunn og økt, innlogging, tallene og `render`, rammen, grafene, `99-start.js` sist) og én fil per fane i `visning/`. En linje `@include(sti)` (stien fra `src/admin/`) byttes med fila i `build.mjs`, uten kildemerkene spillet får. Delene må ende som nøyaktig ett `<script>`, ellers bygges siden uten CSP. Alt deler ett skop, i malens rekkefølge, som spillet. `run.py` gir hver fil under `src/admin/` til `admintest`. Planen videre: `docs/planer/admin-tilbakemeldinger.md`.
+
 ## Admin: Status-siden og det nye utseendet (17.11.2026)
 
 Jonas: «ett dashboard med noen grafer … der jeg kjapt skjønte hva statusen i spillet var» og «vanskelig å forstå hva alt faktisk betyr».
