@@ -229,7 +229,9 @@
     if (S.owned && !S.owned.includes(k)) S.owned.push(k);   // (steg 149: the types the company has had, as newVesselObj keeps them; rmStage reads it, so a trade-in counts)
     b.type = k; delete b.liv; delete b.call; for (const q of Object.keys(EQUIP)) if (!EQUIP[q].tiers && !equipFits(q, k)) S.equip[q] = EQUIP[q].multi ? Math.min(S.equip[q] || 0, VESSELS[k].jukseMax || 0) : false; applyVessel(); loreNewBoat(S.boatName);
     S.equip.jukse = Math.min(S.equip.jukse, BOAT.jukseMax); b.fuel = BOAT.fuelCap * 0.4; b.ice = 0; b.engH = 0; b.svcAt = 0; S.svcTold = false;
-    while (S.crew.length > BOAT.crewMax) S.crew.pop();
+    // more crew than the new boat has room for: the last hired go ashore with the notice and the settlement (crewLetGo), said in the log; before they
+    // were taken off without a word
+    while (S.crew.length > BOAT.crewMax){ const c = S.crew[S.crew.length - 1]; if (typeof crewLetGo === 'function') crewLetGo(c); const i = S.crew.indexOf(c); if (i >= 0) S.crew.splice(i, 1); }
     log('Overtok ' + VESSELS[k].name.no + '. ' + old.name.no + ' er solgt.', 'Took over the ' + VESSELS[k].name.en + '. The ' + old.name.en + ' has been sold.');
     if (typeof G3 !== 'undefined') G3.vesselChanged();
   }
