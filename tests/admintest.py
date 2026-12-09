@@ -172,14 +172,14 @@ async def main():
           head:(document.querySelector('main').innerText.match(/Saker: \d+ åpne · \d+ forslag fra agenten/) || [''])[0], loose:[...document.querySelectorAll('.fbrow')].map(e => +e.dataset.id)})""")
         q0['bigOut'] = len(big) > 1 and not any(i in q0['loose'] for i in big); q0['loose'] = len(q0['loose'])
         await pg.click('.fbcase[data-fc="2"] summary'); await pg.set_viewport_size({'width': 800, 'height': 1280})
-        await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"]').scrollIntoView()"); await pg.screenshot(path='admin_forslag.png')
-        await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"]').scrollIntoView()"); await pg.screenshot(path='admin_forslag_liggende.png')
+        await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"]').scrollIntoView(); scrollBy(0, -130)"); await pg.screenshot(path='admin_forslag.png')
+        await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"]').scrollIntoView(); scrollBy(0, -130)"); await pg.screenshot(path='admin_forslag_liggende.png')
         await pg.set_viewport_size({'width': 1100, 'height': 900})
         await pg.click('[data-fcok="2"]'); await pg.wait_for_timeout(300)
         q1 = await pg.evaluate("({ok:!!FCD.list(false).find(c => c.id === 2).ok_at, prop:document.querySelector('.fbcase[data-fc=\"2\"]').classList.contains('prop')})")
         await pg.click('.fbcase[data-fc="3"] summary'); pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('[data-fcdrop="3"]'); await pg.wait_for_timeout(300)
         q2 = await pg.evaluate("""(ids => ({gone:!FCD.list(false).some(c => c.id === 3), back:ids.every(i => !!document.querySelector('.fbrow[data-id="' + i + '"]')),
-          again:(cid => FCD.list(false).find(c => c.id === cid).fids.length)(FCD.agent('Igjen', 'ønske', ids))}))""", dorg)
+          again:FCD.agent('Igjen', 'ønske', ids)}))""", dorg)
         await pg.click('.fbcase[data-fc="4"] summary'); await pg.select_option('.fbcase[data-fc="4"] [data-fcinto]', '2')
         pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('[data-fcmerge="4"]'); await pg.wait_for_timeout(300)
         q3 = await pg.evaluate("(ids => ({gone:!FCD.list(false).some(c => c.id === 4), into:ids.every(i => FCD.list(false).find(c => c.id === 2).fids.includes(i))}))", tor[1:3])
@@ -187,9 +187,29 @@ async def main():
         await pg.fill('#fcTitle', 'Båt å spare mot'); await pg.click('#fcNew'); await pg.wait_for_timeout(300)
         q4 = await pg.evaluate("(id => ({in2:FCD.list(false).find(c => c.id === 2).fids.includes(id), inNew:FCD.list(false).some(c => c.id > 5 && c.fids.includes(id))}))", big[0])
         check(q0['props'] == [2, 3] and q0['first'] == 2 and q0['head'] == 'Saker: 4 åpne · 2 forslag fra agenten' and q0['bigOut'] and len(dorg) > 1
-              and q1 == {'ok': True, 'prop': False} and q2 == {'gone': True, 'back': True, 'again': 0} and q3 == {'gone': True, 'into': True} and q4 == {'in2': False, 'inNew': True},
+              and q1 == {'ok': True, 'prop': False} and q2 == {'gone': True, 'back': True, 'again': None} and q3 == {'gone': True, 'into': True} and q4 == {'in2': False, 'inNew': True},
               'Agentens forslag står først og merket; Godta gjør det til admins, Løs opp gir meldingene tilbake og holder agenten unna, Flytt alt dit slår sammen, og en hake i en sak flytter meldingen',
               {'q0': q0, 'q1': q1, 'q2': q2, 'q3': q3, 'q4': q4})
+        # one answer to the whole case (Magnus 09.12.2026: «how can i reply to users in one case?»): the English one to a player whose game is
+        # in English, the status for all, the takk-haill once per player; a report noted again as technical is marked in a wish case
+        await pg.evaluate("""(ids => { const R = fbDemo().rows; R.find(r => r.id === ids[1]).meta = {...R.find(r => r.id === ids[1]).meta, lang:'en'};
+          R.find(r => r.id === ids[2]).ai = {note:'teknisk: båten forsvant'}; FB = null; render(); })""", big)
+        await pg.wait_for_selector('.fbcase[data-fc="2"] [data-fcreply]', state='attached', timeout=5000); await pg.click('.fbcase[data-fc="2"] summary')
+        await pg.fill('.fbcase[data-fc="2"] [data-fcnb]', 'Takk! Større båter kommer.'); await pg.fill('.fbcase[data-fc="2"] [data-fcen]', 'Thanks! Bigger boats are coming.')
+        await pg.select_option('.fbcase[data-fc="2"] [data-fcst]', 'planned')
+        odd = await pg.evaluate("[...document.querySelectorAll('.fbcase[data-fc=\"2\"] .fcodd')].map(e => e.textContent)")
+        for w, h, nm in ((800, 1280, 'admin_svar.png'), (1280, 800, 'admin_svar_liggende.png')):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"] .fcreply').scrollIntoView(); scrollBy(0, -200)"); await pg.screenshot(path=nm)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('[data-fcreply="2"]'); await pg.wait_for_timeout(400)
+        q5 = await pg.evaluate("""(ids => { const R = fbDemo().rows.filter(r => FCD.list(false).find(c => c.id === 2).fids.includes(r.id));
+          return {n:R.length, st:[...new Set(R.map(r => r.status))], en:R.find(r => r.id === ids[1]).reply, nb:R.filter(r => r.id !== ids[1]).every(r => r.reply === 'Takk! Større båter kommer.'),
+            haill:R.filter(r => r.rewarded).length, players:new Set(R.map(r => r.player)).size, msg:(document.querySelector('main').innerText.match(/Sak #2: svarte \d+ meldinger fra \d+ spillere\./) || [''])[0],
+            kept:JSON.parse(localStorage.getItem('dsbCaseSvar') || '{}').en}; })""", big)
+        check(odd == ['Notert: teknisk'] and q5['n'] > 2 and q5['st'] == ['planned'] and q5['en'] == 'Thanks! Bigger boats are coming.' and q5['nb'] and q5['haill'] == q5['players']
+              and q5['msg'] == 'Sak #2: svarte %d meldinger fra %d spillere.' % (q5['n'], q5['players']) and q5['kept'] == 'Thanks! Bigger boats are coming.',
+              'Svar alle i saken: det engelske svaret til en spiller med spillet på engelsk, statusen på alle, takk-haill én gang per spiller; en melding notert som teknisk i en ønskesak er merket',
+              {'odd': odd, 'q5': q5})
         # the media card (steg 28): the home ports by county (Kartverket's, tools/regions/fylke.py) with the parts of the coast under,
         # and the pictures of the formats from docs/sponsor/ (tests/mediekortshot.py), put in by build.mjs
         await pg.click('nav button[data-t="mediekort"]'); await pg.wait_for_timeout(300)
