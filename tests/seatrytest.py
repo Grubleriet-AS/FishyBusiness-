@@ -6,6 +6,8 @@ second time in a row; a fresh mark from another page is waited for and not count
 from before ('u3:no') get one more try.
 The full sea once more (steg 58, Jonas 07.11.2026 A): a device on level 1 with no mark tries the full sea once (dsb_sea_re), and stays
 on level 0 when it came through; a try that never came back, and a device marked since, stay on level 1; a step from 0 to 1 marks it.
+A page put out of sight while it made the sea (klynge:46fd07ca, iPhones and Macs 02.-08.12.2026): its mark says so (':h'), and the
+next load does not take it for a try that never came back.
 A context lost in play (#218): when the browser gives it back, the game saves and loads the page again, once in ten minutes.
 Prints OK or FEIL per check."""
 import asyncio, json
@@ -16,6 +18,11 @@ async def main():
         br = await p.chromium.launch(args=['--disable-gpu-compositing', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
         ctx = await br.new_context(viewport={'width': 900, 'height': 600}); pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
+        # (for R['hidMark']: when the load being tested writes its try mark, the page is put out of sight and back, its own events made here)
+        await pg.add_init_script("""(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ set.call(this, k, v);
+          if (k !== 'dsb_sea_try' || this !== localStorage || !sessionStorage.getItem('hidtest')) return; sessionStorage.removeItem('hidtest');
+          const vis = s => { Object.defineProperty(document, 'visibilityState', {configurable:true, get:() => s}); document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState; };
+          setTimeout(() => { vis('hidden'); window.__hid = localStorage.getItem('dsb_sea_try'); vis('visible'); window.__shown = localStorage.getItem('dsb_sea_try'); }, 0); }; })()""")
         SITE = GAME.split('#')[0].rsplit('/', 1)[0] + '/kilder.html'
         KEYS = "['dsb_sea', 'dsb_sea_try', 'dsb_sea_gone', 'dsb_sea_ok', 'dsb_sea_mid', 'dsb_sea_midtry', 'dsb_sea_midgone', 'dsb_sea_re'].forEach(k => localStorage.removeItem(k))"
         READ = "({sea:localStorage.getItem('dsb_sea'), tryLeft:localStorage.getItem('dsb_sea_try'), gone:localStorage.getItem('dsb_sea_gone'), lvl:G3._debug.seaLvl, mid:!!G3._debug.seaMid, midMark:localStorage.getItem('dsb_sea_mid'), midTry:localStorage.getItem('dsb_sea_midtry'), midGone:localStorage.getItem('dsb_sea_midgone'), re:localStorage.getItem('dsb_sea_re'), lite:!!G3._debug.seaLite, why:G3.failWhy || '', t:performance.now()})"
@@ -57,6 +64,12 @@ async def main():
         R['reAgain'] = await load("0; localStorage.setItem('dsb_sea_re', 'r2:ok')")
         R['reNo'] = await load("localStorage.setItem('dsb_sea', '1'); localStorage.setItem('dsb_sea_re', 'r2:no')")
         R['reGone'] = await load("localStorage.setItem('dsb_sea', '1'); localStorage.setItem('dsb_sea_re', 'r2:try:x1:' + (Date.now() - 60000)); localStorage.setItem('dsb_sea_try', '0:x1:' + (Date.now() - 60000))")
+        # a page put out of sight while it made the sea (an iPhone: another app, the screen off): its mark says so, and is not taken for a
+        # try that never came back (with one before, counting it would have put the sea a level down)
+        R['hid'] = await load("localStorage.setItem('dsb_sea_try', '0:x1:' + (Date.now() - 60000) + ':h'); localStorage.setItem('dsb_sea_gone', '1')")
+        # the mark of a try under way: out of sight it says so (':h'), back in sight it is a try again
+        R['hidMark'] = await load("sessionStorage.setItem('hidtest', '1')")
+        R['hidMark'].update(await pg.evaluate("({hid:window.__hid || null, shown:window.__shown || null})"))
         # a normal load: the mark is set while the sea is made and gone when it worked
         R['normal'] = await load("0")
         print(json.dumps(dict(R, errs=errs[:3])))
@@ -75,6 +88,9 @@ async def main():
         print(('OK  ' if m1['lvl'] == 1 and m1['mid'] and m1['midTry'] is None and m1['midGone'] is None and m1['sea'] == '1' else 'FEIL') + ' one try of the middle sea that never came back: tried again, no level down')
         print(('OK  ' if m2['lvl'] == 1 and not m2['mid'] and m2['midMark'] == 'u3:no2' and m2['midTry'] is None and m2['sea'] == '1' else 'FEIL') + ' the second in a row marks it off (u3:no2), and the old level 1 is drawn')
         print(('OK  ' if not mn['mid'] and mn['lvl'] == 1 else 'FEIL') + ' a middle sea marked off since 05.11 (u3:no2) stays off')
+        h, hm = R['hid'], R['hidMark']
+        print(('OK  ' if h['lvl'] == 0 and h['sea'] is None and h['tryLeft'] is None and h['gone'] is None and not h['why'] else 'FEIL') + ' a mark left by a page that went out of sight while it made the sea is not taken for a try that never came back (one before: no level down)')
+        print(('OK  ' if (hm['hid'] or '').startswith('0:') and hm['hid'].endswith(':h') and hm['shown'] and not hm['shown'].endswith(':h') and hm['tryLeft'] is None and hm['lvl'] == 0 else 'FEIL') + ' out of sight while the sea is made, the mark says so; back in sight it is a try under way again, cleared when the sea came through')
         n = R['normal']
         print(('OK  ' if n['sea'] is None and n['tryLeft'] is None and n['lvl'] == 0 and not n['why'] and not errs else 'FEIL') + ' a normal load leaves no mark and keeps the full sea')
         # a context lost in play and given back: the page loads again with the game saved, and 3D is back; a second loss soon after does not reload
