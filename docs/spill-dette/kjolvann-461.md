@@ -10,8 +10,9 @@ Kjølvannet er bygd, testet i SwiftShader og står som PR til deg (`venter-pa-jo
 
 **2. D3D11-lenkingen på Windows** (Firefox og Chrome på Windows bruker D3D11, som SwiftShader ikke prøver)
 
-- `tools/d3d/shadere.json` er fanget på nytt fra denne grenen (`python3 tools/d3d/fang.py`).
-- På en Windows-maskin: `python3 tools/d3d/kompiler.py`, se `tools/d3d/` for oppsettet. Alle havprogrammene (`sealvl…`, `seamid…`) skal lenke.
+- Nettleseren på Windows *er* D3D11-prøven: ANGLE oversetter skyggerne til HLSL og kompilerer dem med Microsofts kompilator, som bare finnes på Windows (derfor ikke i devcontaineren).
+- `python3 tools/serve.py` i devcontaineren, så `http://localhost:8000/#fps` i et privat Chrome-vindu på Windows, F12 → Console: ingen røde linjer med `shader`, `link` eller `WebGL`.
+- `tools/d3d/shadere.json` er fanget på nytt fra denne grenen (`python3 tools/d3d/fang.py`), om en feil skal deles opp med `tools/d3d/kompiler.py` (bare på Windows).
 
 **3. Se på kjølvannet i bevegelse** (stillbilder i SwiftShader viser ikke flyten)
 
