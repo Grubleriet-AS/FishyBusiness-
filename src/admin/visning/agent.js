@@ -16,3 +16,8 @@ VIEW.agent = () => {
       ((r.prs || []).length ? '<p>' + r.prs.map(x => /^https:\/\/github\.com\//.test(String(x.url)) ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.title || x.url) + '</a>' : esc(x.title || x.url)).join('<br>') + '</p>' : '') + '</div>').join('')
       : '<p class="note">Ingen rapporter ennå.</p>');
 };
+function agWire(){ if ($('#agR')) $('#agR').onclick = () => { AG = null; render(); }; }
+function agDemo(){
+  return [{id:2, ts:new Date(Date.now() - 2 * 36e5).toISOString(), n:3, report:'## Det viktigste\nTo spillere melder at båten går på land ved Gibostad med Autonav (#3, #5).\n\n## Topp 5\n- **#3** Autonav på land ved Gibostad · vekt 6,5 · se på leia i 03c-route.js\n- **#4** Ønske: dorg etter sei · vekt 1', prs:[{url:PRS, title:'Autonav: hold avstand til land ved Gibostad'}]},
+    {id:1, ts:new Date(Date.now() - 8 * 36e5).toISOString(), n:1, report:'## Det viktigste\nÉn ny: et ønske om flere båtfarger (#2).', prs:[]}];
+}
