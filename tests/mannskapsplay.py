@@ -202,7 +202,7 @@ async def utenbysse(pl):
 # Not in the default run: python3 tests/mannskapsplay.py auto  (or auto_trebat auto_plastsjark auto_havsjark auto_kyst15)
 AUTO = {'auto_trebat': ('trebat', 0, 0), 'auto_plastsjark': ('plastsjark', 1, 2), 'auto_havsjark': ('sjark', 2, 4), 'auto_kyst15': ('kyst15', 3, 4)}
 
-async def auto_run(pl, boat, hands, reels, post=None, only=None, ashore=False):
+async def auto_run(pl, boat, hands, reels, post=None, only=None, ashore=False, fat0=10, appr=False):
     # the quota is not what is measured: kyst15 is in another length group than the player's quota, so its live fish over the quota went
     # back (03l-room.js confMore, høstingsforskriften § 51 a) and it took 60 kg in twelve hours with every hand at work. Off in this page only
     await pl.js("confMore = () => 0")
@@ -210,6 +210,7 @@ async def auto_run(pl, boat, hands, reels, post=None, only=None, ashore=False):
     async def start(h):
         await pl.js("MP.date(2027, 3, 1, %d)" % h); await pl.js("S.cash = 300000; S.clothes = {olje:8, varme:8}; S.energy = 100; S.settings.gut = true; S.settings.ice = true")
         await pl.js("MP.crew(%d, 7, [])" % hands); await pl.js("for (const c of S.crew){ for (const k in c.attr) c.attr[k] = 3; for (const k in c.gear) c.gear[k] = 3; c.traits = []; c.fatigue = 10; c.morale = 62; }")
+        if fat0 != 10 or appr: await pl.js("([f, a]) => { for (const c of S.crew){ c.fatigue = f; if (a){ c.lv = 'lærling'; c.laer = {t0:S.t - 1440, n:0, q:[]}; } } }", [fat0, appr])
         if post: await pl.js("k => { S.crew[0].post = k; }", post)   # (S2: the first hand set to a job, Mannskapsstyring)
         if ashore: await pl.js("(() => { S.me = 'land'; S.crew[1].sk = true; })()")   # (#900: the hands alone, the second the acting skipper)
         q = await pl.js("async () => await MP.spot(portById('husoy').p, 8, 40, 140, 'torsk')")
@@ -222,8 +223,9 @@ async def auto_run(pl, boat, hands, reels, post=None, only=None, ashore=False):
     # juksa
     await start(6); await pl.js("(n => { S.equip = Object.assign({}, S.equip, {jukse:n, jukseLv:1}); S.boat.rig = 'juksa'; applyVessel(); MP.kg = 0; MP.statReset(); })(%d)" % reels)
     await pl.js("MP.fish(24)"); dumped = 0
-    for h in range(12): dumped += (await pl.js("f => MP.hour(f)", True))['dumped']
-    await pl.js("MP.kg = %d" % dumped); r = await pl.js(read); out['juksa'] = take('juksa', r, 12, {})
+    fh = []
+    for h in range(12): dumped += (await pl.js("f => MP.hour(f)", True))['dumped']; fh.append(await pl.js("S.crew.map(c => (c.bunk ? 'k' : '') + Math.round(c.fatigue)).join('/')"))
+    await pl.js("MP.kg = %d" % dumped); r = await pl.js(read); out['juksa'] = take('juksa', r, 12, {'fatigue_by_hour': fh})
     await pl.shot('juksa', 'Om bord › Mannskap after twelve hours of jigging')
     # line and garn: set, soak six hours, haul, the deck cleared
     for kind in (('line', 'garn') if not only else ()):
@@ -260,10 +262,17 @@ def _ordre(nm):
         boat, hands, reels, post = ORDRE[nm]; await auto_run(pl, boat, hands, reels, post, only='juksa', ashore='_land' in nm)
     f.__name__ = nm; return f
 for _nm in ORDRE: SCEN[_nm] = _ordre(_nm)
+# ---- Mannskapsstyring S3 (steg 215): #849, the plastsjark with you and two apprentices worn out (85) at the start of twelve hours of
+# jigging: with the bunk at sea they come down from red without going to the quay (the fatigue each hour, k: in the bunk).
+# python3 tests/mannskapsplay.py p849  (and with the code from before S3, for before and after)
+def _p849():
+    async def p849(pl): await auto_run(pl, 'plastsjark', 2, 2, only='juksa', fat0=85, appr=True)
+    return p849
+SCEN['p849'] = _p849()
 
 
 async def main():
-    names = [a for a in sys.argv[1:] if not a.startswith('-')] or [k for k in SCEN if k not in AUTO and k not in ORDRE]
+    names = [a for a in sys.argv[1:] if not a.startswith('-')] or [k for k in SCEN if k not in AUTO and k not in ORDRE and k != 'p849']
     if names == ['auto']: names = list(AUTO)
     if names == ['ordre']: names = list(ORDRE)
     async with async_playwright() as p:

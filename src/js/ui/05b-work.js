@@ -60,6 +60,8 @@ const WORK = (() => {
     let h = '<div class="ph-card wk-p"><div class="wk-top">' + (c ? '<button class="wk-name" data-pa="wk-card" data-id="' + id + '">' + c.name + '</button>' : '<b class="wk-name">' + L('Du', 'You') + '</b>') + '<span class="wk-bs">' + tags + '</span></div>';
     h += '<p class="wk-now">' + workDoing(p) + (why && p.why !== 'skipper' ? ' – ' + why : '') + '</p>';
     if (ef) h += '<p class="wk-eff e' + ef.lvl + '">' + ef.text + '</p>';
+    // (#801, Mannskapsstyring S3: the two things that pull the effort down most, each with what helps, core/04-crew.js crewDrag)
+    { const D = c && p.st !== 'pause' ? crewDrag(c) : []; if (D.length) h += '<p class="ph-note wk-drag">' + D.map(d => d.tip).join(' · ') + '</p>'; }
     h += '<div class="wk-ms">' + meter(L('Energi', 'Energy'), e) + (c ? meter(L('Humør', 'Mood'), c.morale) : '') + '</div>';
     if (last) h += '<p class="wk-last">«' + last[S.lang] + '» <span class="ph-note">' + hm(last.t / 60) + '</span></p>';
     if (role) h += '<p class="ph-note">' + L('Fast på ', 'Regular at ') + sn(role).toLowerCase() + '</p>';
@@ -100,11 +102,13 @@ const WORK = (() => {
     if (c.off && c.offUntil) return L('I land til ', 'Ashore until ') + dayStr(c.offUntil / 60);
     if (c.off) return L('Fri denne turen', 'Off this trip');
     if (c.sleepW) return L('Sover på frivakt til ', 'Asleep, watch below until ') + hm(plan2Watch(S.t / 60).until);   // (06g-plan2.js: the watch changes at the hour it gives)
+    // (in a bunk at sea, Mannskapsstyring S3, core/04-crew.js bunkTick: on order, or by Auto when worn out; up again under BUNK.down)
+    if (c.bunk) return (c.bunk === 'ord' ? L('Hviler i køya på ordre', 'Resting in the bunk on your order') : L('Hviler i køya til uthvilt', 'Resting in the bunk until rested')) + ' · ' + L('energi ', 'energy ') + Math.round(100 - c.fatigue) + ' %';
     if (c.bi && c.biDays && !c.biDays[wd]) return L('Fri i dag (biyrke)', 'Off today (part-time)');
     return L('Ikke om bord', 'Not aboard'); }
   function offLines(){
     const on = new Set(crewAboard().map(c => c.id)), off = S.crew.filter(c => !on.has(c.id)); if (!off.length) return '';
-    return '<div class="ph-card"><h4>' + (off.every(c => c.sleepW && !c.off) ? L('Frivakt', 'Watch below') : L('Ikke på dekk', 'Not on deck')) + '</h4>' + off.map(c => '<div class="ph-kv"><span><b>' + c.name.split(' ')[0] + '</b></span><span>' + offWhy(c) + '</span></div>').join('') + '</div>';
+    return '<div class="ph-card"><h4>' + (off.every(c => c.sleepW && !c.off) ? L('Frivakt', 'Watch below') : off.every(c => c.bunk && !c.off) ? L('I køya', 'In the bunk') : L('Ikke på dekk', 'Not on deck')) + '</h4>' + off.map(c => '<div class="ph-kv"><span><b>' + c.name.split(' ')[0] + '</b></span><span>' + offWhy(c) + '</span></div>').join('') + '</div>';
   }
   function page(){
     if (more && !crewById(more)) more = null;   // (the person whose «⋯» was open has left)

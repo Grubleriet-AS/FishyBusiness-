@@ -123,7 +123,7 @@ const WORK_WHY = {skipper:['skipperen', 'the skipper'], mate:['styrmannen har ro
   need:['det hoper seg opp', 'it is piling up'], tub:['karet tas unna før maskinene', 'the tub before the reels'], stop:['alle tar i på dekk', 'all hands on deck'], cook:['det er snart mat', 'a meal is due'], tired:['er sliten', 'is tired'],
   rest:['tar en pust i bakken', 'takes a breather'], nowork:['ingenting å gjøre akkurat nå', 'nothing to do just now'], aground:['båten sitter fast', 'the boat is aground'],
   // (the orders, Mannskapsstyring S2: the set job, the rest on order, and what goes before a set job, V2, or stands in for it, V3)
-  order:['fast jobb', 'their set job'], ordRest:['hviler på ordre', 'resting on your order'], postRor:['fast jobb, men roret går foran', 'set job, but the helm comes first'],
+  order:['fast jobb', 'their set job'], ordRest:['hviler på ordre', 'resting on your order'], ordRestDeck:['tar det med ro: ingen køyer om bord, uthvilt først i land', 'taking it easy: no bunks aboard, rested only ashore'], postRor:['fast jobb, men roret går foran', 'set job, but the helm comes first'],
   postFort:['fast jobb, men tauene går foran', 'set job, but the lines come first'], postHal:['fast jobb, men redskapet hales nå', 'set job, but the gear is coming in'],
   postCook:['fast jobb, men maten går foran', 'set job, but the meal comes first'], postSloy:['fast jobb ved isen: sløyer og iser selv', 'set to the ice: guts and ices it himself'], postIdle:['ingenting på den faste jobben nå, hjelper til', 'nothing at their set job now, helping out']};
 // ---- the orders (Mannskapsstyring S2, docs/planer/mannskapsstyring.md; V1, V2, V3 and V5 A, Jonas 09.12.2026). Each in the crew is on
@@ -136,7 +136,7 @@ const WORK_WHY = {skipper:['skipperen', 'the skipper'], mate:['styrmannen har ro
 //   j.hold: a crew job on pause (#883): nobody takes it, its countdown stands, and it does not hold the departure (06-services.js jobHeld)
 const POST_ST = ['fiske', 'haling', 'blogg', 'sloy', 'is', 'sort', 'kokk', 'egn', 'strip', 'mend', 'stell'];
 const ORD_REST = {low:20};
-const POST_WHY = {order:1, ordRest:1, postRor:1, postFort:1, postHal:1, postCook:1, postSloy:1, postIdle:1};
+const POST_WHY = {order:1, ordRest:1, ordRestDeck:1, postRor:1, postFort:1, postHal:1, postCook:1, postSloy:1, postIdle:1};
 function postOf(p){ const k = p.c ? p.c.post : S.myPost; return k && POST_ST.includes(k) ? k : null; }
 function ordRest(c){ const o = c && c.ord; return !!o && o.k === 'hvil' && !(c.fatigue < ORD_REST.low) && !(o.til != null && S.t >= o.til); }
 const pRest = p => !!p.c && ordRest(p.c);
@@ -303,7 +303,7 @@ function workAssign(as){
   // the orders: one resting on order is out of the work; a set job is the first choice where it has work, the best at it first where
   // the places are few (two set to one place: the other goes on Auto); a cook set to the galley takes the meal when one is due. One worn
   // out (0.85, as the rules below) is left to Auto
-  for (const p of free()) if (pRest(p)) put(p, 'pause', 'ordRest');
+  for (const p of free()) if (pRest(p)) put(p, 'pause', bunks(S.boat) || ctx.s === 'port' ? 'ordRest' : 'ordRestDeck');   // (S3: with bunks they rest in one at sea, 04-crew.js bunkTick; here only when none is free)
   // (the ice last: it packs what the table guts, so one set to it ices while someone else guts, or gutted fish waits, or another free
   // hand will take the table; with round fish only and nobody else, he guts and ices it himself, as one alone on deck does, deckMinute.
   // The kontroll 09.12.2026: before, the one set to the ice went to the rail with the tub full, or ran between the table and the ice)
@@ -403,7 +403,7 @@ function quayRoles(P, ctx){
   if (BOAT.crane > 0 && !b.land) P.filter(p => p.st === 'last').forEach((p, i) => { p.role = i ? 'hekt' : 'kran'; });   // (her crane lies folded while the plant lands her, view3d drawCrane)
   const L = b.land, e = L ? S.t - L.t0 : 0, landing = !!L && L.kind === 'tub' && !(L.lv > 0) && e >= 0 && e < landLiftT(L, L.lifts - 1) + liftMin(L);
   const icing = (b.iceUntil || 0) > S.t; if (!landing && !icing) return;
-  const free = P.filter(p => p.st === 'pause' && p.why !== 'ordRest' && p.idle !== 'sleep' && pTired(p) < 0.85).sort((x, y) => (x.c ? 0 : 1) - (y.c ? 0 : 1));
+  const free = P.filter(p => p.st === 'pause' && !pRest(p) && p.idle !== 'sleep' && pTired(p) < 0.85).sort((x, y) => (x.c ? 0 : 1) - (y.c ? 0 : 1));
   const want = (landing ? ['hekt', 'luke'] : []).concat(icing ? ['isrom'] : []);
   // (alone, or one free: the ice is taken aboard before the signs are given; the sling is always hooked on first)
   if (free.length < want.length && icing && landing) want.splice(1, 1);
@@ -432,7 +432,7 @@ function deckWash(){ const b = S.boat, e = b.deckT != null ? S.t - b.deckT : -1;
 function lunchNow(){ const M = S.meal, L = M && M.last; if (!L || S.boat.status === 'port' || ((BOAT.fac || {}).galley || 'bysse') !== 'none') return null; const e = S.t - L.t; return e >= 0 && e < WASH.eat ? {e, coffee:e >= WASH.lunch} : null; }
 function deckRoles(P, ctx){
   if (ctx.s === 'aground' || ctx.fort || ctx.mp) return;
-  const OFF = {sleep:1, seasick:1, shop:1, quay:1, worry:1}, free = () => P.filter(p => p.st === 'pause' && p.why !== 'ordRest' && !p.role && !OFF[p.idle] && pTired(p) < 0.85).sort((x, y) => (x.c ? 0 : 1) - (y.c ? 0 : 1));
+  const OFF = {sleep:1, seasick:1, shop:1, quay:1, worry:1}, free = () => P.filter(p => p.st === 'pause' && !pRest(p) && !p.role && !OFF[p.idle] && pTired(p) < 0.85).sort((x, y) => (x.c ? 0 : 1) - (y.c ? 0 : 1));
   // (the one he was chatting with looks out over the sea instead of talking to nobody, as at the quay)
   const give = (p, r) => { p.role = r; if (p.idle === 'chat' && p.with) for (const q of P) if (q !== p && !q.role && q.idle === 'chat' && q.with === pKey(p)){ q.idle = 'look'; q.with = null; } };
   // (under way on a boat with a house the crew are inside, Jonas 03.10 and 21.10.2026: nothing of this then; an open boat's are on deck)
@@ -541,6 +541,7 @@ function workMinute(){
   for (const c of S.crew || []) if (c.job){ habSeed(c); delete c.job; }
   if (S.myJob) delete S.myJob;
   for (const c of S.crew || []) if (c.ord && !ordRest(c)) delete c.ord;   // (a rest on order run out: under 20 tired, or its time, ORD_REST)
+  bunkMinute();   // (out of the bunk in port, at the gear, or when nobody else is awake: 04-crew.js, Mannskapsstyring S3)
   const A = workAssign(); if (meAboard()) S.mySt = null;
   for (const c of S.crew || []){ c.st = null; c.why = null; }
   const sea = S.boat.status !== 'port';

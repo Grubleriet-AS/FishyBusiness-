@@ -436,7 +436,7 @@ function lifeDepart(c){
   const laer = !!(c.laer && !c.laer.done && c.opp && c.opp.gr === 'laer'); if (laer) c.laer.done = S.t; else delete c.laer;
   lifeStory(c, 'Kjøpte egen båt, «' + boat + '».', 'Bought a boat of their own, the «' + boat + '».');
   let lk = null; try { lk = typeof lookOf === 'function' && typeof lookKey === 'function' ? lookKey(lookOf(c)) : null; } catch (e){}
-  const snap = JSON.parse(JSON.stringify(Object.assign({}, c, {wk:undefined, grudge:{}, earn:[], off:false, offUntil:undefined, trip:undefined, sleepW:undefined, low:0})));
+  const snap = JSON.parse(JSON.stringify(Object.assign({}, c, {wk:undefined, grudge:{}, earn:[], off:false, offUntil:undefined, trip:undefined, sleepW:undefined, bunk:undefined, low:0})));
   // (an apprentice keeps his boat: laer marks him in the list, and he never comes back to the exchange, alumniReturn; the ten kept are
   // the apprentices first, then the latest of the others)
   const A0 = (S.alumni || []).filter(a => a.id !== c.id).concat([Object.assign({id:c.id, name:c.name, boat, home:c.home, homePort:c.homePort, lk, t0:S.t, back:S.t + Math.round((365 + Math.random() * 365) * 1440), c:snap}, laer ? {laer:1} : {})]);
