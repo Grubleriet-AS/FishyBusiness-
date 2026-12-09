@@ -15,6 +15,7 @@ async function fbLoad(){
   await null;   // after the render that asked for it (in the demo nothing else waits, and a render inside a render is lost)
   // 500 is admin_feedback's own ceiling: the batches need the whole pile of new ones, not the newest 200
   try { FB = DEMO ? fbDemoFiltered() : await rpc('admin_feedback', {lim:500, topic_f:FBF.topic || null, status_f:FBF.status || null}); } catch (e){ FB = {err:e.message}; }
+  await fcLoad();
   if (TAB === 'tilbake') render();
 }
 const opts = (o, cur, all) => '<option value="">' + all + '</option>' + Object.entries(o).map(([k, v]) => '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
@@ -32,15 +33,15 @@ VIEW.tilbake = () => {
   return '<div class="grid">' + kpi('Tilbakemeldinger', nf(all, 0), nf((FB.status || {}).new || 0, 0) + ' nye') + kpi('Snittkarakter siste 30 dager', FB.rating == null ? '–' : nf(FB.rating, 2) + ' / 5') + kpi('Bilder', nf(FB.mb, 1) + ' MB') + kpi('Video i lagringen', nf(FB.vmb || 0, 1) + ' MB', 'av 1 024 MB på gratisplanen' + (FB.orphans ? ' · ' + FB.orphans + ' uten tilbakemelding <button id="fbOrph">Slett dem</button>' : '')) + '</div>' +
     card('Hva det gjelder', bars(Object.fromEntries(Object.entries(FB.topics || {}).map(([k, v]) => [FBT[k] || k, v])))) +
     '<div class="card"><select id="fbT">' + opts(FBT, FBF.topic, 'Alle emner') + '</select> <select id="fbS">' + opts(FBS, FBF.status, 'Alle statuser') + '</select> <button id="fbR">Oppdater</button></div>' +
-    fbBatches() + (FBDONE ? '<p class="note">' + esc(FBDONE) + '</p>' : '') +
-    (fbRest().length ? fbRest().map(r => '<div class="card fbrow" data-id="' + r.id + '"><h3>#' + r.id + ' · ' + esc(FBT[r.topic] || r.topic) + (r.rating ? ' · ' + '★'.repeat(r.rating) + '<span class="note">' + '★'.repeat(5 - r.rating) + '</span>' : '') +
+    fbBatches() + (FBDONE ? '<p class="note">' + esc(FBDONE) + '</p>' : '') + fcView() +
+    (fbRest().length ? fbRest().map(r => '<div class="card fbrow" data-id="' + r.id + '"><h3><label class="fbtick"><input type="checkbox" data-fbpick="' + r.id + '"' + (FBPICK.has(r.id) ? ' checked' : '') + '> #' + r.id + '</label>' + (caseOf(r.id) ? ' <span class="fcmark">Sak #' + caseOf(r.id) + '</span>' : '') + ' · ' + esc(FBT[r.topic] || r.topic) + (r.rating ? ' · ' + '★'.repeat(r.rating) + '<span class="note">' + '★'.repeat(5 - r.rating) + '</span>' : '') +
       ' <span class="note">· ' + new Date(r.ts).toLocaleString('nb-NO') + ' · ' + esc(String(r.player).slice(-8)) + '</span>' + (r.rewarded ? ' <span class="note">· 🎁 takk-haill sendt</span>' : '') + '</h3><p class="fbbody">' + esc(r.body) + '</p>' +
       (r.img ? (FBIMG[r.id] ? FBIMG[r.id].map(u => '<img class="fbimg" src="' + u + '" alt="">').join('') : '<button data-fbimg="' + r.id + '">' + ((r.nimg || 1) > 1 ? 'Vis ' + r.nimg + ' bilder' : 'Vis bilde (' + r.kb + ' kB)') + '</button>') : '') +
       (r.vids || []).map(v => !v.done ? '<p class="note">Video som ikke kom fram (' + nf(v.mb, 1) + ' MB)</p>' : FBVID[v.path] ? '<video class="fbimg" controls playsinline src="' + esc(FBVID[v.path]) + '"></video><button data-fbvdel="' + esc(v.path) + '">Slett videoen</button>'
         : '<button data-fbvid="' + esc(v.path) + '">Spill av video (' + nf(v.secs, 0) + ' s, ' + nf(v.mb, 1) + ' MB)</button> ').join('') +
       '<p class="note">' + fbMeta(r.meta) + '</p>' + fbAi(r) + '<div class="fbset"><select data-fbst>' + Object.entries(FBS).map(([k, v]) => '<option value="' + k + '"' + (k === r.status ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>' +
       '<textarea data-fbre rows="2" placeholder="Svar til spilleren (vises i appen)">' + esc(r.reply || '') + '</textarea><button data-fbsave="' + r.id + '">Lagre</button></div>' +
-      (r.rewarded ? '' : '<p class="note">«Kommer» eller «Fikset» gir spilleren 12 timer med fullt haill som takk (én gang).</p>') + '</div>').join('') : '<p class="note">' + (FB.rows.length ? 'Ingen igjen her: resten står i bunkene over.' : 'Ingen tilbakemeldinger her ennå.') + '</p>');
+      (r.rewarded ? '' : '<p class="note">«Kommer» eller «Fikset» gir spilleren 12 timer med fullt haill som takk (én gang).</p>') + '</div>').join('') : '<p class="note">' + (FB.rows.length ? 'Ingen igjen her: resten står i bunkene og sakene over.' : 'Ingen tilbakemeldinger her ennå.') + '</p>') + fcBar();
 };
 // ---- the batches (09.12.2026, docs/planer/admin-tilbakemeldinger.md AT5a): the game's own grounding reports and the praise that asks
 // for nothing, taken out of the list and handled many at a time. Only among the new ones: under another status the list is as it was.
@@ -74,7 +75,7 @@ const fbNew = () => FB.rows.filter(r => r.status === 'new');
 // as well, to be answered on its own
 const FBROSOFF = new Set((() => { try { return JSON.parse(localStorage.getItem('dsbRosOff') || '[]'); } catch (e){ return []; } })());
 const rosOffKeep = () => { try { localStorage.setItem('dsbRosOff', JSON.stringify([...FBROSOFF].slice(-2000))); } catch (e){} };
-const fbRest = () => FBF.status === 'new' ? FB.rows.filter(r => r.status === 'new' && (!fbKind(r) || FBROSOFF.has(r.id))) : FB.rows;
+const fbRest = () => FBF.status === 'new' ? FB.rows.filter(r => r.status === 'new' && !caseOf(r.id) && (!fbKind(r) || FBROSOFF.has(r.id))) : FB.rows;
 // the two replies to praise, kept in this browser once changed; the player gets the one in their language (meta.lang, else Norwegian)
 const ROS0 = {no:'Tusen takk for de gode ordene! Det betyr mye for oss. God fangst!', en:'Thank you so much for the kind words! It means a lot to us. Tight lines!'};
 const rosTxt = () => { try { return {...ROS0, ...JSON.parse(localStorage.getItem('dsbRos') || '{}')}; } catch (e){ return ROS0; } };
@@ -134,7 +135,71 @@ function fbAi(r){
     '<p class="fbbody">' + links(esc(a.note || '')) + '</p>' + (a.reply ? '<p class="fbbody note">Svarforslag: ' + esc(a.reply) + '</p>' : '') +
     (a.reply || a.status ? '<button data-fbai="' + r.id + '">Bruk forslaget</button>' : '') + '</div>';
 }
+// ---- the cases (09.12.2026, AT1 of docs/planer/admin-tilbakemeldinger.md; supabase/migrations/20261209120000_fb_case.sql): feedback
+// about the same thing gathered under a title, so it is handled once (and, from AT6 on, given one GitHub issue). Tick feedback in the
+// list, then «Lag sak» or «Legg i sak»; a feedback in a case leaves the loose list under «Ny» and stands under its case above it.
+// admin_feedback does not know the cases: the page puts them on the rows from admin_cases' fids.
+let FBC = null; const FBPICK = new Set(), FCKIND = {teknisk:'Feil', 'ønske':'Ønske', balanse:'Balanse', uklar:'Uklar'};
+async function fcLoad(){
+  try { FBC = DEMO ? fcDemo().list(false) : await rpc('admin_cases', {closed:false}); }
+  catch (e){ FBC = {err:e.message, missing:/admin_cases|PGRST202|404/.test(e.message)}; }
+}
+let FCOF = null, FCOFsrc = null;
+function caseOf(fid){ if (!Array.isArray(FBC)) return null; if (FCOFsrc !== FBC){ FCOF = {}; FBC.forEach(c => c.fids.forEach(f => { FCOF[f] = c.id; })); FCOFsrc = FBC; } return FCOF[fid] || null; }
+const fcCall = (fn, args) => DEMO ? fcDemo()[fn.replace('admin_case_', '')](args) : rpc(fn, args);
+function fcView(){
+  if (!FBC) return '';
+  if (FBC.err) return card('Saker', '<p class="note">' + (FBC.missing ? 'Sakene kommer når migreringen supabase/migrations/20261209120000_fb_case.sql er kjørt.' : esc(FBC.err)) + '</p>');
+  if (!FBC.length) return '';
+  const byId = Object.fromEntries(FB.rows.map(r => [r.id, r]));
+  return card('Saker: ' + nf(FBC.length, 0) + ' åpne', FBC.map(c => '<details class="fbcase" data-fc="' + c.id + '"><summary><b>#' + c.id + ' · ' + esc(c.title) + '</b> <span class="fcmark">' + esc(FCKIND[c.kind] || c.kind) + '</span> <span class="note">· ' +
+      nf(c.fids.length, 0) + ' meldinger fra ' + nf(c.players, 0) + ' spillere' + (c.last ? ' · sist ' + new Date(c.last).toLocaleDateString('nb-NO') : '') + '</span></summary>' +
+    '<div class="fbset"><input data-fctitle value="' + esc(c.title) + '" maxlength="200" aria-label="Tittel"><select data-fckind>' + Object.entries(FCKIND).map(([k, v]) => '<option value="' + k + '"' + (k === c.kind ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
+    '<div class="fbset"><textarea data-fcnote rows="2" maxlength="4000" placeholder="Notat: hva saken gjelder, uten spillernes ord (blir teksten i GitHub-saken)">' + esc(c.note || '') + '</textarea></div>' +
+    '<p><button data-fcsave="' + c.id + '">Lagre</button> <button data-fcclose="' + c.id + '">Lukk saken</button></p>' +
+    '<div class="fcrows">' + c.fids.map(f => { const r = byId[f]; return '<div class="fcrow"><span class="note">#' + f + (r ? ' · ' + esc(FBS[r.status] || r.status) : '') + '</span> ' + (r ? esc(r.body) : '<span class="note">(ikke hentet med dette filteret)</span>') +
+      ' <button data-fctake="' + f + '">Ta ut</button></div>'; }).join('') + '</div></details>').join(''));
+}
+function fcBar(){
+  if (!Array.isArray(FBC)) return '';
+  return '<div class="fbpick" id="fbPick"' + (FBPICK.size ? '' : ' hidden') + '><b id="fcN">' + nf(FBPICK.size, 0) + ' valgt</b>' +
+    '<input id="fcTitle" maxlength="200" placeholder="Tittel på en ny sak"><select id="fcKind">' + Object.entries(FCKIND).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select><button class="p" id="fcNew">Lag sak</button>' +
+    (FBC.length ? '<select id="fcTo" aria-label="Sak">' + FBC.map(c => '<option value="' + c.id + '">#' + c.id + ' ' + esc(c.title.slice(0, 40)) + '</option>').join('') + '</select><button id="fcAdd">Legg i sak</button>' : '') +
+    '<button id="fcClr">Fjern valget</button></div>';
+}
+async function fcDo(fn, args){ try { await fcCall(fn, args); FBPICK.clear(); await fcLoad(); } catch (e){ alert(e.message); } render(); }
+function fcWire(){
+  const bar = $('#fbPick'), cnt = () => { if (!bar) return; bar.hidden = !FBPICK.size; $('#fcN').textContent = nf(FBPICK.size, 0) + ' valgt'; };
+  document.querySelectorAll('[data-fbpick]').forEach(c => c.onchange = () => { const id = +c.dataset.fbpick; if (c.checked) FBPICK.add(id); else FBPICK.delete(id); cnt(); });
+  if ($('#fcNew')) $('#fcNew').onclick = () => { const t = $('#fcTitle').value.trim(); if (!t){ $('#fcTitle').focus(); return; } fcDo('admin_case_new', {title:t, kind:$('#fcKind').value, fids:[...FBPICK]}); };
+  if ($('#fcAdd')) $('#fcAdd').onclick = () => fcDo('admin_case_add', {cid:+$('#fcTo').value, fids:[...FBPICK]});
+  if ($('#fcClr')) $('#fcClr').onclick = () => { FBPICK.clear(); document.querySelectorAll('[data-fbpick]').forEach(c => { c.checked = false; }); cnt(); };
+  document.querySelectorAll('[data-fcsave]').forEach(b => b.onclick = () => { const d = b.closest('.fbcase');
+    fcDo('admin_case_set', {cid:+b.dataset.fcsave, title:d.querySelector('[data-fctitle]').value, kind:d.querySelector('[data-fckind]').value, note:d.querySelector('[data-fcnote]').value}); });
+  document.querySelectorAll('[data-fcclose]').forEach(b => b.onclick = () => { if (confirm('Lukke saken? De nye tilbakemeldingene i den merkes lest, uten svar.')) fcDo('admin_case_set', {cid:+b.dataset.fcclose, status:'closed'}); });
+  document.querySelectorAll('[data-fctake]').forEach(b => b.onclick = () => fcDo('admin_case_take', {fids:[+b.dataset.fctake]}));
+}
+// the demo's cases, doing what the database functions do (and refusing what they refuse), on the demo's pile; one case to start with
+let FCD = null;
+function fcDemo(){
+  if (FCD) return FCD;
+  const rows = () => fbDemo().rows, of = new Map(), cases = [], when = () => new Date().toISOString();
+  const open = cid => cases.find(c => c.id === cid && c.status === 'open');
+  FCD = {
+    list:closed => cases.filter(c => closed || c.status === 'open').map(c => { const R = rows().filter(r => of.get(r.id) === c.id);
+      return {...c, fids:R.map(r => r.id), players:new Set(R.map(r => r.player)).size, last:R.length ? R[0].ts : null}; }),
+    new:({title, kind, fids}) => { title = String(title || '').trim(); if (!title || title.length > 200) throw new Error('tittelen mangler'); if (!FCKIND[kind]) throw new Error('ukjent type');
+      const c = {id:cases.length + 1, title, kind, note:'', status:'open', gh_num:null, gh_state:null, by:'admin', at:when()}; cases.push(c); (fids || []).forEach(f => of.set(f, c.id)); return c.id; },
+    add:({cid, fids}) => { if (!open(cid)) throw new Error('no open case ' + cid); (fids || []).forEach(f => of.set(f, cid)); return (fids || []).length; },
+    take:({fids}) => (fids || []).filter(f => of.delete(f)).length,
+    set:({cid, title, kind, note, status}) => { const c = cases.find(x => x.id === cid); if (!c) throw new Error('no case ' + cid);
+      if (title != null){ title = String(title).trim(); if (!title) throw new Error('tittelen mangler'); c.title = title; } if (kind != null) c.kind = kind; if (note != null) c.note = note; if (status != null) c.status = status;
+      if (status === 'closed') rows().forEach(r => { if (of.get(r.id) === cid && r.status === 'new') r.status = 'seen'; }); }};
+  FCD.new({title:'Garnet forsvinner etter ny innlogging', kind:'teknisk', fids:rows().filter(r => /^Garnet forsvant/.test(r.body)).map(r => r.id)});
+  return FCD;
+}
 function fbWire(){
+  fcWire();
   if ($('#fbAgAll')) $('#fbAgAll').onclick = () => { const l = fbNew().filter(r => fbKind(r) === 'grunn');
     if (confirm('Merke ' + l.length + ' grunnstøtingsrapporter som lest?')) fbBulk('fbAgAll', l, 'seen', r => r.reply || ''); };
   const rosKeep = () => { try { localStorage.setItem('dsbRos', JSON.stringify({no:$('#rosNo').value, en:$('#rosEn').value})); } catch (e){} };

@@ -116,6 +116,37 @@ async def main():
         await pg.evaluate("localStorage.removeItem('dsbRosOff')")
         check(b3['rows'] == b3['total'] and not b3['batches'] and b4 == {'off': True, 'send': 'Svar 43'},
               'Under «Alle statuser» er lista som før, uten bunkene; ros uten hake står uten hake etter en ny lasting', b3 | b4)
+        # the cases (AT1 of docs/planer/admin-tilbakemeldinger.md, 09.12.2026): the demo starts with one, its feedback out of the loose list;
+        # ticking two and «Lag sak» makes a second (the bar shows only while something is ticked), «Legg i sak» adds one, «Ta ut» puts one
+        # back in the list, a title with markup is text, and closing a case marks its new feedback read and leaves one case open
+        cs = lambda: pg.evaluate("FCD.list(false).map(c => ({id:c.id, kind:c.kind, title:c.title, note:c.note, fids:c.fids}))")
+        loose = lambda: pg.evaluate("[...document.querySelectorAll('.fbrow')].map(e => +e.dataset.id)")
+        await pg.select_option('#fbS', 'new'); await pg.wait_for_selector('.fbcase[data-fc="1"]', timeout=5000)
+        c0 = await pg.evaluate("""(() => { const g = fbDemo().rows.filter(r => /^Garnet forsvant/.test(r.body)).map(r => r.id), L = [...document.querySelectorAll('.fbrow')].map(e => +e.dataset.id);
+          return {n:g.length, inCase:FCD.list(false)[0].fids.length, inList:g.some(i => L.includes(i)), head:(document.querySelector('main').innerText.match(/Saker: \d+ åpne/) || [''])[0], bar:document.getElementById('fbPick').hidden}; })()""")
+        tor = await pg.evaluate("[...document.querySelectorAll('.fbrow')].filter(e => /Torsken betaler for lite/.test(e.textContent)).map(e => +e.dataset.id)")
+        for i in tor[:2]: await pg.check('[data-fbpick="%d"]' % i)
+        c1 = await pg.evaluate("({bar:document.getElementById('fbPick').hidden, n:$('#fcN').textContent})")
+        await pg.fill('#fcTitle', 'Torsken for billig i Bodø'); await pg.select_option('#fcKind', 'balanse'); await pg.click('#fcNew'); await pg.wait_for_selector('.fbcase[data-fc="2"]', timeout=5000)
+        c2 = [x for x in await cs() if x['id'] == 2]; l2 = await loose()
+        await pg.check('[data-fbpick="%d"]' % tor[2]); await pg.select_option('#fcTo', '2'); await pg.click('#fcAdd'); await pg.wait_for_timeout(200)
+        c3 = [len(x['fids']) for x in await cs() if x['id'] == 2]
+        await pg.click('.fbcase[data-fc="2"] summary'); await pg.click('.fbcase[data-fc="2"] [data-fctake="%d"]' % tor[0]); await pg.wait_for_timeout(200)
+        c4 = [[len(x['fids']) for x in await cs() if x['id'] == 2], tor[0] in await loose()]
+        await pg.click('.fbcase[data-fc="2"] summary'); await pg.fill('.fbcase[data-fc="2"] [data-fctitle]', 'Torskeprisen <b>i</b> Bodø'); await pg.fill('.fbcase[data-fc="2"] [data-fcnote]', 'Prisen er lav')
+        await pg.click('[data-fcsave="2"]'); await pg.wait_for_timeout(200)
+        c5 = await pg.evaluate("""({t:document.querySelector('.fbcase[data-fc="2"] summary b').textContent, tags:document.querySelectorAll('.fbcase[data-fc="2"] summary b b').length, note:FCD.list(false).find(c => c.id === 2).note})""")
+        await pg.click('.fbcase[data-fc="2"] summary'); await pg.wait_for_timeout(100)
+        await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.check('[data-fbpick="%d"]' % tor[0]); await pg.screenshot(path='admin_saker.png')
+        await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.screenshot(path='admin_saker_liggende.png'); await pg.set_viewport_size({'width': 1100, 'height': 900}); await pg.click('#fcClr')
+        await pg.click('.fbcase[data-fc="1"] summary'); pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('[data-fcclose="1"]'); await pg.wait_for_timeout(200)
+        c6 = await pg.evaluate("""(() => { const g = fbDemo().rows.filter(r => /^Garnet forsvant/.test(r.body)); return {open:FCD.list(false).map(c => c.id), seen:g.every(r => r.status === 'seen' && r.reply == null),
+          head:(document.querySelector('main').innerText.match(/Saker: \d+ åpne/) || [''])[0], back:[...document.querySelectorAll('.fbrow')].some(e => /Garnet forsvant/.test(e.textContent))}; })()""")
+        check(c0['n'] > 0 and c0['inCase'] == c0['n'] and not c0['inList'] and c0['head'] == 'Saker: 1 åpne' and c0['bar'] and len(tor) >= 3 and c1 == {'bar': False, 'n': '2 valgt'}
+              and c2 and c2[0]['kind'] == 'balanse' and sorted(c2[0]['fids']) == sorted(tor[:2]) and not any(i in l2 for i in tor[:2]) and c3 == [3] and c4 == [[2], True]
+              and c5 == {'t': '#2 · Torskeprisen <b>i</b> Bodø', 'tags': 0, 'note': 'Prisen er lav'} and c6 == {'open': [2], 'seen': True, 'head': 'Saker: 1 åpne', 'back': False},
+              'Saker: tilbakemeldinger i en sak står under saken, ikke i lista; to hakes og blir en ny sak, én legges til, én tas ut, tittelen er tekst, og en lukket sak merker sine lest',
+              {'c0': c0, 'c1': c1, 'c2': c2, 'l2': len(l2), 'c3': c3, 'c4': c4, 'c5': c5, 'c6': c6})
         # the media card (steg 28): the home ports by county (Kartverket's, tools/regions/fylke.py) with the parts of the coast under,
         # and the pictures of the formats from docs/sponsor/ (tests/mediekortshot.py), put in by build.mjs
         await pg.click('nav button[data-t="mediekort"]'); await pg.wait_for_timeout(300)
