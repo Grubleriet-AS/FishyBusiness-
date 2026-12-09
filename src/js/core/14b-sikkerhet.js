@@ -46,8 +46,10 @@ let MOBD = {t:-1, vid:null, P:[]};   // who stood where on deck this minute (wor
 const MOBF = {fol:null, live:null};  // the vessel the player follows (ui/10s-mob.js sets it between the ticks); live: the tests' handle on mobLive
 
 // ---- pure: the sea, the rate, the time in the water, the sight ----
-// the sea against the boat's own limits: 1 at the red limit (riskLevel 2) of the waves or the wind, whichever is nearer
-function mobSeaX(W, hs, r){ r = r || [1.5, 2.5, 12, 16]; return Math.max((hs || 0) / r[1], (W || 0) / r[3]); }
+// the sea against the boat's own limits: 1 at the red limit (riskLevel 2) of the waves or the wind, whichever is nearer. On the coast (full
+// false) the wind alone counts at most as the sea at the yellow limit, as riskHere has it (Jonas 09.12.2026, «MOB-risiko fra sjøen», after
+// Discord 08.12.2026: «hyppige motorstopp/MOB» with 0.1–0.2 m of sea); the ocean fleet (full) keeps the wind to its red limit
+function mobSeaX(W, hs, r, full){ r = r || [1.5, 2.5, 12, 16]; const w = (W || 0) / r[3]; return Math.max((hs || 0) / r[1], full ? w : Math.min(w, r[0] / r[1])); }
 // the share of the rate from the sea: nothing under x0, a square up to 1 at the red limit, and on over it
 function mobSeaF(x){ return x <= MOBK.x0 ? 0 : Math.pow((x - MOBK.x0) / (1 - MOBK.x0), 2); }
 // spray icing: the air under the sea water's freezing point (about -2 °C) in a wind of 9 m/s and more, over a sea under 8 °C (Overland's
@@ -103,7 +105,7 @@ function mobState(H, W, hs){
   const b = S.boat, p = b.pos; let dark = false, T = 5, sst = 5, hw = hs;
   try { dark = sunAt(H, p).el < -6; T = airTemp(H, p); sst = seaTemp(H, p); hw = typeof hsWork === 'function' ? hsWork(p, H) : hs; } catch (e){ /* a block not loaded */ }
   const F = BOAT.fac || {};
-  return {x:mobSeaX(W, hw, BOAT.risk), dark, ice:mobIcing(T, W, sst), gop:!!b.gop, open:F.house === 'open', T, sst};
+  return {x:mobSeaX(W, hw, BOAT.risk, BOAT.cls === 'hav'), dark, ice:mobIcing(T, W, sst), gop:!!b.gop, open:F.house === 'open', T, sst};
 }
 
 // ---- when the game is open, on the boat she follows, and she can do something ----
@@ -403,7 +405,7 @@ function mobStop(g, W, hs){
   if (g.estop && S.t < g.estop) return true;   // (the hauler stands while they get loose and look it over)
   if (mobRecent('stop', MOBSTOP.gap) || (typeof hasHauler === 'function' && !hasHauler(g.kind))) return false;   // (by hand there is no hauler to be caught in)
   const all = mobOnDeck(), at = all.filter(q => q.p.st === 'haling' && q.p.c); if (!at.length) return false;
-  let x = 0, dark = false; try { const H = S.t / 60, p = S.boat.pos; x = mobSeaX(W != null ? W : windAt(H, p), hs != null ? hs : hsAt(p, H), BOAT.risk); dark = sunAt(H, p).el < -6; } catch (e){ /* a block not loaded */ }
+  let x = 0, dark = false; try { const H = S.t / 60, p = S.boat.pos; x = mobSeaX(W != null ? W : windAt(H, p), hs != null ? hs : hsAt(p, H), BOAT.risk, BOAT.cls === 'hav'); dark = sunAt(H, p).el < -6; } catch (e){ /* a block not loaded */ }
   if (mobRnd('stop') >= Math.min(2, at.length) * MOBSTOP.R * (1 + mobSeaF(x)) * (dark ? MOBK.dark : 1)) return false;   // (at most two stand by the hauler itself, also on an ocean vessel with a team on deck)
   const c = at[Math.floor(mobRnd('stopw') * at.length) % at.length].p.c, mate = all.find(q => q.p.c && q.p.c !== c), T = (MOBSTOP_T[g.kind] || MOBSTOP_T.line)[0], n = c.name;
   const by = mate ? [mate.p.c.name + ' slo av haleren med nødstoppen. Ingen ble skadet.', mate.p.c.name + ' stopped the hauler with the emergency stop. Nobody was hurt.']

@@ -12,7 +12,11 @@ export default function (t){
   t.near(K.mobSeaF(1), 1, 1e-9, 'ved den røde grensa: hele grunnsjansen');
   t.ok(K.mobSeaF(0.5) < K.mobSeaF(0.8) && K.mobSeaF(0.8) < K.mobSeaF(1) && K.mobSeaF(1) < K.mobSeaF(1.4), 'sjansen øker med sjøen', [0.5, 0.8, 1, 1.4].map(K.mobSeaF));
   const rk = [1.5, 2.5, 12.5, 16];   // the open wooden boat's limits (snekke): waves 1.5 / 2.5 m, wind 12.5 / 16 m/s
-  t.near(K.mobSeaX(5, 2.5, rk), 1, 1e-9, 'bølgene ved båtens røde grense gir 1'); t.near(K.mobSeaX(16, 0.5, rk), 1, 1e-9, 'vinden ved båtens røde grense gir 1');
+  t.near(K.mobSeaX(5, 2.5, rk), 1, 1e-9, 'bølgene ved båtens røde grense gir 1'); t.near(K.mobSeaX(16, 0.5, rk, true), 1, 1e-9, 'havbåten: vinden ved båtens røde grense gir 1');
+  // (Jonas 09.12.2026, «MOB-risiko fra sjøen»: on the coast the wind alone counts at most as the sea at the yellow limit, as riskHere has it;
+  // Discord 08.12.2026: «hyppige motorstopp/MOB» with 0.1–0.2 m of sea)
+  t.near(K.mobSeaX(16, 0.5, rk), rk[0] / rk[1], 1e-9, 'kystbåten: vinden alene teller høyst som sjøen ved den gule grensa');
+  t.ok(K.mobSeaF(K.mobSeaX(16, 0.15, rk)) < 0.2 * K.mobSeaF(K.mobSeaX(16, 0.15, rk, true)), 'kystbåten i flat sjø og full kuling: under en femdel av sjansen fra før', [K.mobSeaX(16, 0.15, rk), K.mobSeaX(16, 0.15, rk, true)]);
   t.ok(K.mobSeaX(4, 0.4, rk) < MOBK.x0, 'en stille dag (4 m/s, 0,4 m) er under terskelen', K.mobSeaX(4, 0.4, rk));
   const base = {x:1, dark:false, ice:false, gop:false, open:false};
   t.eq(K.mobRate(1, Object.assign({}, base, {x:0.25})), 0, 'stille vær: null fall i timen, uansett hvor mange som er på dekk');
