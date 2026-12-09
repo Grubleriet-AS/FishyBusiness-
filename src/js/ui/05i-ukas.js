@@ -9,14 +9,6 @@ const ukeCloud = () => typeof CLOUD !== 'undefined' && CLOUD.on && CLOUD.user &&
 const ukeGrp = () => { try { return access() === 'lukket' ? 'lukket' : 'open'; } catch (e){ return 'open'; } };
 const ukeEsc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
 const ukeT = kg => kg >= 1000 ? fmt(kg / 1000, 1) + ' ' + UL('tonn', 'tonnes') : fmt(kg, 0) + ' kg';
-// the fiskarlag's week w (lag_get with the week), fetched once a minute at most
-function ukeLag(w){
-  if (!ukeCloud()) return null;
-  const e = UKC.lag[w] || (UKC.lag[w] = {at:0, data:null, busy:false, err:false});
-  if (!e.busy && Date.now() - e.at > 60000){ e.busy = true; const p = S.boat.pos;
-    cloudRpc('lag_get', {w, x:+p.x.toFixed(3), y:+p.y.toFixed(3)}).then(d => { e.data = d; e.err = false; }).catch(() => { e.err = true; }).finally(() => { e.busy = false; e.at = Date.now(); ukeRedraw(); }); }
-  return e;
-}
 // the shared events that ran some of week w, with the player's place on each board
 function ukeEvents(w){
   if (typeof EVENTS === 'undefined' || typeof evTop !== 'function') return [];
@@ -38,11 +30,7 @@ function ukeLines(w){
   if (ukeCloud()){
     const top = typeof worldTop === 'function' ? worldTop(w, ukeGrp()) : null, m = top && top.data && top.data.mine;
     if (m) L.push([UL('Topplista', 'The leaderboard'), UL('plass ', 'place ') + m.rank + UL(' av ', ' of ') + (top.data.n || '?') + ' ' + (ukeGrp() === 'lukket' ? UL('i lukket gruppe', 'in the closed group') : UL('i åpen gruppe', 'in the open group'))]);
-    const lg = ukeLag(w), d = lg && lg.data;
-    if (d && d.port){ const nm = (portById(d.port) || {}).name || d.port, goal = d.goal || 0, act = d.active != null ? d.active : (d.members || []).filter(x => x.kg > 0).length;
-      L.push([UL('Fiskarlaget i ' + ukeEsc(nm), 'The fishing club of ' + ukeEsc(nm)), ukeT(d.kg || 0) + (goal ? UL(' av ', ' of ') + ukeT(goal) : '') + ', ' + act + UL(' båter leverte', ' boats landed') + (d.hit || (goal && d.kg >= goal) ? UL('. Målet ble nådd.', '. The goal was reached.') : '.')]);
-      const nb = (d.members || []).filter(x => !x.me && x.kg > 0).slice(0, 3);
-      if (nb.length) L.push([UL('Naboene', 'The neighbours'), nb.map(x => ukeEsc(x.user ? peerName(x.user) : UL('en båt', 'a boat')) + ' ' + ukeT(x.kg)).join(', ')]); }
+    // (the old harbour club's week stood here until Stambordet, steg 210: the lag's own week is the line below)
     // (the player's own fiskarlag: its real week as it stands now, ui/10x-lag.js)
     if (typeof LAG2 !== 'undefined' && LAG2.ukeLine){ const l2 = LAG2.ukeLine(); if (l2) L.push(l2); }
     for (const v of ukeEvents(w)){ const dm = v.t && v.t.data && v.t.data.mine; if (dm) L.push([UL(v.e.no, v.e.en) + ' ' + v.y, UL('nummer ', 'number ') + dm.rank + UL(' med ', ' with ') + ukeT(dm.kg)]); }

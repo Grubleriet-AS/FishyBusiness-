@@ -320,7 +320,9 @@ COVER['tests/hengtest.py'] = ['hengtest']
 COVER['src/js/ui/11b-watchdog.js'] = ['hengtest', 'errtest', 'boottest', 'sportest']
 COVER['supabase/migrations/20261110190000_err_kanal_uptime.sql'] = ['sqltest']
 COVER['src/js/ui/10f-cloud.js'] = COVER.get('src/js/ui/10f-cloud.js', []) + ['hengtest', 'vervtest']
-for _f in ('src/js/ui/10f-cloud.js', 'src/js/core/09r-lag.js', 'src/js/core/09f-merker.js', 'src/js/ui/03-map.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['lag2fadder']))   # the link ?lag= and the fadder (Fiskarlag 2 FL8, steg 206)
+for _f in ('src/js/ui/10f-cloud.js', 'src/js/core/09r-lag.js', 'src/js/core/09f-merker.js', 'src/js/ui/03-map.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['lag2fadder']))
+for _f in ('src/js/ui/10x-lag.js', 'src/js/ui/05i-ukas.js', 'src/js/ui/09c-pubsoc.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['lagtest']))   # Stambordet (Fiskarlag 2 FL9, steg 210)
+COVER['src/js/ui/10x-lag.js'] = list(dict.fromkeys(COVER.get('src/js/ui/10x-lag.js', []) + ['pubtest']))   # the link ?lag= and the fadder (Fiskarlag 2 FL8, steg 206)
 COVER['src/js/ui/10i-shop.js'] = COVER.get('src/js/ui/10i-shop.js', []) + ['vervtest']
 COVER['supabase/migrations/20261117180000_verv.sql'] = ['sqltest']
 COVER['tests/vervtest.py'] = ['vervtest']

@@ -37,11 +37,14 @@ const LAG2 = (() => {
   function rerender(){
     const ae = document.activeElement;
     if (appOpen() && !(ae && FIELDS.includes(ae.id))){ keep(); PHONE.render(); }
+    sbRedraw();   // (Stambordet in the pub, when it is open: the lag, the week and the records have come)
   }
   function fetch(force){
     if (!cloudOn() || held() || G.busy || G.off || (!force && Date.now() - G.at < (appOpen() ? 120000 : 600000))) return;
     G.busy = true;
-    cloudRpc('lag2_get', {}).then(d => { G.d = d && typeof d === 'object' ? d : {lag:null, inv:[], asked:[]}; G.at = Date.now(); news(); if (Date.now() - G.av.at > 1800000) avFetch(false); coFetch(false); hpFetch(false); fdFetch(false); kvFetch(false); posFetch(); chCount(); rerender(); })
+    cloudRpc('lag2_get', {}).then(d => { G.d = d && typeof d === 'object' ? d : {lag:null, inv:[], asked:[]}; G.at = Date.now();
+        { const id = G.d.lag ? +G.d.lag.id : 0; if (id !== G.lagId){ G.lagId = id; G.av.at = 0; } }   // (in a lag, or another one, since the last answer: the week and the agreements are asked for now, not in half an hour)
+        news(); if (Date.now() - G.av.at > 1800000) avFetch(false); coFetch(false); hpFetch(false); fdFetch(false); kvFetch(false); posFetch(); chCount(); rerender(); })
       .catch(e => { G.at = Date.now(); if (/ 404$/.test(e.message)) G.off = true; rerender(); })
       .finally(() => { G.busy = false; });
   }
@@ -412,7 +415,7 @@ const LAG2 = (() => {
   const avU = () => { const A = avA(); return A && A.uke ? A.uke : null; };
   const pts = n => fmt(n || 0, 0) + ' ' + L('poeng', 'points');
   function ukeCard(){
-    avFetch(false);
+    avFetch(false); lagwSync();
     const A = avA(), U = avU(); if (!U) return '';
     const st = U.steps || LAG_UKE.steps, top = st[st.length - 1], gp = U.gp || 0, p = (U.pts || 0) + gp, step = U.step || 0, next = st[step], me = U.me || null, over = !!U.done || !A.open, h = [];
     h.push('<div class="ph-card lg-uke"><div class="fr-row"><h4>' + L('Lagets uke', 'The club’s week') + '</h4><small>' + (over ? L('uka er omme', 'the week is over') : step ? L('trinn ', 'step ') + step + L(' nådd', ' reached') : L('mot trinn 1', 'towards step 1')) + '</small></div>');
@@ -604,6 +607,7 @@ const LAG2 = (() => {
       const paid = S.lgPaid || (S.lgPaid = {});
       if (r && r.ok && r.kr > 0){
         if (!paid[id]){ paid[id] = r.kr; const ks = Object.keys(paid); if (ks.length > 80) for (const k of ks.slice(0, ks.length - 60)) delete paid[k];
+          if (step && !lig && typeof achAdd === 'function') achAdd('lag');   // (the badge «Fiskarlagets ukemål» goes on with the lag's week, steg 210)
           if (lig) book('annet', r.kr, 'Premie fra lagligaen', 'Prize from the league'); else if (step) book('annet', r.kr, 'Premie fra fiskarlagets uke', 'Prize from the club’s week'); else book('annet', r.kr, 'Tillegg fra fiskarlagets avtale', 'Bonus from the club’s agreement');
           if (typeof bankAfterIncome === 'function') bankAfterIncome(r.kr);
           // (the second and the third step: a gift from the coast with the prize, drawn as the badges' gifts are, core/09f-merker.js)
@@ -1336,19 +1340,113 @@ const LAG2 = (() => {
     if (a === 'lgLeave'){ if (!arm('leave')) return true; rpc('lag2_leave', {}, r => { if (r === 'ok'){ ev('lag2_leave', {}); ligaReset(); HP.d = null; HP.at = 0; HP.tows = []; FD.d = null; FD.at = 0; FD.link = null; POS.d = []; KV.d = null; KV.at = 0; KV.gen++; if (lagKvState().on) cloudRpc('lag2_kvote_off', {}).catch(() => {}); lagKvState().on = false; lagKvState().sent = ''; G.tab = 'lag'; G.set = false; G.find = null; G.of = {}; G.ofAt = {}; CH.lines = []; CH.after = 0; CH.notice = null; CH.n = 0; CH.got = false; toast(L('Du har gått ut av laget.', 'You have left the club.')); } else toast(why(r)); }); return false; }
     return false;
   }
-  // the pub's long table and the Sesong app point to the app (ui/09c-pubsoc.js lagHtml, ui/06d-season-folk.js)
-  function pubHtml(){
-    const g = lag();
-    return '<p class="pb-lag2"><b>' + L('Fiskarlagene har fått egen app på telefonen.', 'The fishing clubs have their own app on the phone.') + '</b> ' + (g ? L('Du er med i ', 'You are in ') + esc(full(peerName(g.name))) + '.' : L('Der stifter spillerne egne lag for hele kysten, med navn, formann og styre.', 'There the players found their own clubs for the whole coast, with a name, a chair and a board.')) + '</p>';
+  // ---------- FL9: Stambordet, the lag's table in every pub (steg 210; docs/planer/fiskarlag-2-samlingssted.md; Jonas 08.12.2026: «et
+  // samlingsted og sosial arena for fiskarlaget», V1 «Stambordet», V2 the old harbour club's weekly goal goes, V3 the table and what
+  // happens at it, V4 a round costs 120 kr a member) ----------
+  // The pub's long table is the lag's own, wherever the boat lies (a lag has no home harbour): who of the lag sits here and lies in
+  // this harbour now, the lag's week, the channel's last lines with the quick lines to tap, a toast when the lag has reached a step
+  // or filled an agreement, a round on the members at the table, and the lag's records on the wall. Nothing new is kept on the
+  // server: the toast and the round are fixed lines in the lag's channel, and the round's kroner go to the game, never to a member.
+  // The buttons are the pub's (data-q="sb:…", ui/09c-pubsoc.js act hands them here).
+  const SB_ROUND = 120;
+  let SB_DRAW = null;   // (how the pub draws the table again, set by the pub when the table is opened)
+  function sbRedraw(){ try { if (SB_DRAW) SB_DRAW(); } catch (e){} }
+  const sbBtn = (q, label, dis, cls) => '<button data-q="sb:' + q + '"' + (dis ? ' disabled' : '') + (cls ? ' class="' + cls + '"' : '') + '>' + label + '</button>';
+  const sbPort = () => { const p = typeof portById === 'function' ? portById(S.boat.port) : null; return p ? p.name : ''; };
+  // the members here: at the table (sitting in this pub) and in the harbour (hereList: the pub's own list, PUBSOC.here)
+  function sbHere(hereList){ const d = G.d, ids = new Set(((d && d.members) || []).filter(m => !m.me).map(m => m.id)), at = (hereList || []).filter(x => ids.has(x.id)); return {sit:at.filter(x => x.pub), port:at.filter(x => !x.pub)}; }
+  // what there is to toast now, each once a player: the step the lag has reached this week, and the agreements it has filled
+  function sbToasts(){
+    const A = avA(), U = avU(), T = S.lgSkal || (S.lgSkal = {}), out = [];
+    if (A && U && U.step > 0 && !T['s' + A.w + '-' + U.step]) out.push({k:'s' + A.w + '-' + U.step, no:'Skål! Laget har nådd trinn ' + U.step + ' denne uka.', en:'Cheers! The club has reached step ' + U.step + ' this week.'});
+    for (const x of (A && A.cur || [])) if (x.hit && !T['a' + x.id]) out.push({k:'a' + x.id, no:'Skål! Laget har fylt avtalen på ' + spNm(x.sp).toLowerCase() + ' til ' + portNm(x.port) + '.', en:'Cheers! The club has filled the agreement on ' + spNm(x.sp).toLowerCase() + ' to ' + portNm(x.port) + '.'});
+    return out.slice(0, 2);
   }
+  function sbRound(hereList){ const sit = sbHere(hereList).sit, cost = SB_ROUND * sit.length, had = (S.pubSoc || {}).roundLagE === pubEvening(S.t / 60); return {sit, cost, had, can:cloudOn() && !CH.off && sit.length > 0 && !had && spendable() >= cost}; }
+  function bordHtml(hereList){
+    const h = [], lead = '<p>' + L('Stambordet er fiskarlagets faste bord. Det står i hver pub langs kysten, og her møter du laget ditt der du er.', 'Stambordet is the fishing club’s own table. It stands in every pub along the coast, and here you meet your club wherever you are.') + '</p>';
+    if (!cloudOn()) return lead + '<p class="pb-why">' + L('Registrer deg for å være med i et fiskarlag.', 'Sign up to be in a fishing club.') + '</p>';
+    fetch(false);
+    if (G.off) return lead + '<p class="pb-why">' + L('Fiskarlagene er ikke klare på serveren ennå. Prøv igjen senere.', 'The fishing clubs are not ready on the server yet. Try again later.') + '</p>';
+    const d = G.d; if (!d) return lead + '<p class="pb-why">' + L('Henter laget …', 'Fetching the club …') + '</p>';
+    const g = lag();
+    if (!g) return '<div class="pb-sb">' + lead + '<p>' + L('Du er ikke med i et fiskarlag ennå. Finn et lag eller stift ditt eget, så er bordet ditt.', 'You are not in a fishing club yet. Find one or found your own, and the table is yours.') + '</p><div class="pb-bt">' + sbBtn('app', L('Finn et lag eller stift ditt eget', 'Find a club or found your own'), false, 'pri') + '</div></div>';
+    chLag(); avFetch(false); recSync(false); lagwSync(); if (!CH.busy && Date.now() - CH.at > 20000) chFetch(sbRedraw);
+    const W = sbHere(hereList), ms = d.members || [], on = ms.filter(m => m.on && !m.me).length, U = avU(), A = avA(), names = a => a.map(x => esc(x.user ? peerName(x.user) : L('et medlem', 'a member'))).join(', ');
+    h.push('<div class="pb-sb"><p class="pb-sbh">' + dot(g.col) + '<b>' + esc(full(peerName(g.name))) + '</b></p>');
+    h.push('<p>' + (W.sit.length ? L('Ved bordet nå: ', 'At the table now: ') + '<b>' + names(W.sit) + '</b>' : L('Ingen andre fra laget sitter ved bordet akkurat nå.', 'Nobody else from the club sits at the table just now.')) + (W.port.length ? ' ' + L('I havna: ', 'In the harbour: ') + names(W.port) + '.' : '') +
+      ' <small>' + (on ? on + ' ' + (on === 1 ? L('medlem er i spillet nå.', 'member is in the game now.') : L('medlemmer er i spillet nå.', 'members are in the game now.')) : L('Ingen andre i laget er i spillet nå.', 'Nobody else in the club is in the game now.')) + '</small></p>');
+    if (U){ const st = U.steps || LAG_UKE.steps, top = st[st.length - 1], p = (U.pts || 0) + (U.gp || 0), fy = (A && A.cur || []).filter(x => x.hit).length, n = (A && A.cur || []).length;
+      h.push('<div class="pb-goal"><div style="width:' + Math.max(0, Math.min(100, Math.round(p / top * 100))) + '%"></div></div><p><b>' + pts(p) + '</b> ' + L('denne uka', 'this week') + (U.step ? ' · ' + L('trinn ', 'step ') + U.step + L(' nådd', ' reached') : ' · ' + L('mot trinn 1', 'towards step 1')) +
+        (U.place > 0 ? ' · ' + L('nr. ', 'no. ') + (+U.place) + L(' blant lagene', ' among the clubs') : '') + (n ? ' · ' + fy + L(' av ', ' of ') + n + ' ' + (n === 1 ? L('avtale fylt', 'agreement filled') : L('avtaler fylt', 'agreements filled')) : '') + (A && A.liga ? ' · ' + esc(ligaTxt(A.liga)) : '') + '</p>'); }
+    // the toast: one tap, a fixed line in the lag's channel
+    if (!CH.off) for (const t of sbToasts()) h.push('<div class="pb-bt">' + sbBtn('skal:' + esc(t.k), '🍻 ' + esc(L(t.no, t.en)), sbBusy(), 'pri') + '</div>');
+    // the round on the lag
+    { const R = sbRound(hereList);
+      h.push('<h5>' + L('En runde på laget', 'A round on the club') + '</h5><div class="pb-bt">' + sbBtn('runde', L('Spander en runde på laget', 'Buy the club a round') + (R.sit.length ? ' · ' + kr(R.cost) : ''), !R.can || sbBusy()) + '</div><p class="pb-why">' +
+        (R.had ? L('Du har spandert en runde på laget i kveld.', 'You have bought the club a round tonight.') : !R.sit.length ? L('Ingen andre fra laget sitter ved bordet akkurat nå.', 'Nobody else from the club sits at the table just now.')
+          : spendable() < R.cost ? L('Du har ikke nok penger til en runde.', 'You do not have enough money for a round.') : L('Medlemmene ved bordet får høre det i lagets kanal.', 'The members at the table hear it in the club’s channel.')) + ' ' + L(kr(SB_ROUND) + ' per medlem ved bordet, én gang i kvelden.', kr(SB_ROUND) + ' a member at the table, once an evening.') + '</p>'); }
+    // the channel: the last lines, and the quick lines to tap
+    h.push('<h5>' + L('Lagets kanal', 'The club’s channel') + '</h5>');
+    { const last = CH.lines.slice(-4);
+      h.push(last.length ? '<ul class="pb-got pb-sbc">' + last.map(x => '<li><b>' + (x.me ? L('Deg', 'You') : esc(x.user ? peerName(x.user) : L('Ukjent', 'Unknown'))) + '</b>: ' + esc(x.body) + ' <small>' + esc(hpAge((Date.now() - x.at) / 1000)) + '</small></li>').join('') + '</ul>'
+        : '<p class="pb-why">' + (CH.off ? L('Kanalen er ikke klar på serveren ennå.', 'The channel is not ready on the server yet.') : CH.got ? L('Ingen har skrevet i kanalen de siste sju døgnene.', 'Nobody has written in the channel in the last seven days.') : L('Henter kanalen …', 'Fetching the channel …')) + '</p>');
+      if (!CH.off) h.push('<div class="pb-gr">' + CH_QUICK.map((q, i) => sbBtn('q:' + i, esc(L(q[0], q[1])), sbBusy())).join('') + '</div><div class="pb-bt">' + sbBtn('kan', L('Skriv i kanalen', 'Write in the channel')) + '</div>'); }
+    // the lag's records on the wall by the table
+    { const rc = (G.rc.d || []).filter(r => SPECIES[r.sp] && r.kg > 0).slice(0, 5);
+      if (rc.length) h.push('<h5>' + L('Lagets rekorder på veggen', 'The club’s records on the wall') + '</h5><ul class="pb-who">' + rc.map(r => '<li>' + esc(spNm(r.sp)) + ' · <b>' + fmt(r.kg, 1) + ' kg</b> · ' + (r.me ? L('deg', 'you') : esc(r.user ? peerName(r.user) : L('ukjent', 'unknown'))) + '</li>').join('') + '</ul>'); }
+    h.push('<div class="pb-bt">' + sbBtn('app', L('Åpne Fiskarlag-appen', 'Open the Fiskarlag app')) + '</div></div>');
+    return h.join('');
+  }
+  // a week with points in the lag counts for the badge «Fiskarlaget: uker med levering» (core/09f-merker.js lagw), as a week with a
+  // landing in the old harbour club did
+  function lagwSync(){ const A = avA(), U = avU(); if (!A || !U || !U.me || !(U.me.pts > 0)) return; const P = S.pubSoc || (S.pubSoc = {}), W = P.lagWk || (P.lagWk = {}), k = 'l' + A.w; if (W[k]) return;
+    if (typeof weekOf === 'function' && W[weekOf(S.t / 60)]) return;   // (a game week the old harbour club counted is not counted once more)
+    W[k] = 1; if (typeof achCheck === 'function') try { achCheck(); } catch (e){} }
+  // a fixed line said from the table. The server takes one line every two seconds from a player and may refuse it (the pace, the
+  // filter, a muted account): nothing is paid and nothing is ticked off before it has said yes (done(true)), and the table's buttons
+  // rest for the two seconds
+  const SB = {last:0};
+  const sbBusy = () => CH.sending || Date.now() - SB.last < 2200;
+  function sbSay(text, done){
+    if (sbBusy() || CH.off || !cloudOn() || held()) return false;
+    CH.sending = true; SB.last = Date.now(); sbRedraw();
+    cloudRpc('lag2_chat_send', {p_body:String(text).slice(0, CH_MAX), p_kind:0}).then(r => {
+      if (r && r.ok){ ev('lag2_chat', {kind:0, bord:1}); done(true); return; }
+      const why = r && r.why;
+      toast(why === 'muted' ? L('Du kan ikke skrive før ', 'You cannot write until ') + new Date(r.until).toLocaleString(S.lang === 'no' ? 'nb-NO' : 'en-GB') : L(...(why === 'filter' ? CH_WHY[r.what] || CH_WHY.word : CH_WHY[why] || CH_WHY.no)));
+      done(false);
+    }).catch(() => { toast(L(...CH_WHY.no)); done(false); })
+      .finally(() => { CH.sending = false; CH.at = 0; if (!CH.busy) chFetch(sbRedraw); sbRedraw(); setTimeout(sbRedraw, 2300); });
+    return true;
+  }
+  // a tap at the table (q without «sb:»): true draws the table again
+  function bordAct(q, hereList){
+    if (q === 'app' || q === 'kan'){ if (q === 'kan' && lag()){ G.tab = 'kan'; CH.low = true; } PHONE.show(true); PHONE.open('lag'); return false; }
+    if (!lag() || !cloudOn() || held() || sbBusy()) return false;
+    if (q.startsWith('q:')){ const ql = CH_QUICK[+q.slice(2)]; if (ql) sbSay(L(ql[0], ql[1]), () => {}); return true; }
+    if (q.startsWith('skal:')){ const k = q.slice(5), t = sbToasts().find(x => x.k === k); if (!t) return false;
+      sbSay(L(t.no, t.en), ok => { if (!ok) return; const T = S.lgSkal || (S.lgSkal = {}); T[k] = 1; const ks = Object.keys(T); if (ks.length > 60) for (const o of ks.slice(0, ks.length - 40)) delete T[o]; ev('lag2_skal', {}); hpSave(); });
+      return true; }
+    if (q === 'runde'){ const R = sbRound(hereList); if (!R.can) return false;
+      const pn = sbPort(), n = R.sit.length, cost = R.cost, eve = pubEvening(S.t / 60);
+      sbSay(L('Runden er på meg ved Stambordet' + (pn ? ' i ' + pn : '') + '!', 'The round is on me at Stambordet' + (pn ? ' in ' + pn : '') + '!'), ok => {
+        const P = S.pubSoc || (S.pubSoc = {}); if (!ok || P.roundLagE === eve) return;   // (said in the channel first: the kroner go when the lag has heard it)
+        P.roundLagE = eve; book('land', -cost, 'En runde på laget ved Stambordet', 'A round on the club at Stambordet');
+        msg('Fiskarlag', 'Du spanderte en runde på laget ved Stambordet (' + n + ').', 'You bought the club a round at Stambordet (' + n + ').');
+        ev('lag2_runde', {n}); toast(L('Skål! Runden er på deg.', 'Cheers! The round is on you.')); hpSave(); });
+      return true; }
+    return false;
+  }
+  // the pub's long table and the Sesong app point to the app (ui/09c-pubsoc.js lagHtml, ui/06d-season-folk.js)
   function seasonCard(){
     if (!cloudOn() || G.off) return '';
     const g = lag();
     return '<div class="ph-card lg-s"><div class="fr-row"><h4>' + (g ? dot(g.col) + esc(full(peerName(g.name))) : L('Fiskarlag', 'Fiskarlag')) + '</h4><span>' + btn('open', L('Åpne', 'Open'), 'alt', ' data-a="lag"') + '</span></div><p class="ph-note">' +
       (g ? g.n + ' ' + L('medlemmer', 'members') : L('Finn et lag eller stift ditt eget: spillernes egne lag for hele kysten.', 'Find a club or found your own: the players’ own clubs for the whole coast.')) + '</p></div>';
   }
-  const tick = () => { fetch(false); if (typeof lagLinkClaim === 'function') lagLinkClaim(); };   // (the link into a lag, FL8: handed in when the player is registered and the first trip is over)
+  const tick = () => { fetch(false); sbRedraw(); if (typeof lagLinkClaim === 'function') lagLinkClaim(); };   // (the link into a lag, FL8: handed in when the player is registered and the first trip is over)
   setInterval(tick, 30000);
   if (typeof setTimeout === 'function') setTimeout(tick, 8000);
-  return {page, act, chip, frBtn, need, fetch, coFetch, inLag:() => !!lag(), others:() => lag() ? ((G.d && G.d.members) || []).filter(m => !m.me).length : 0, _CO:CO, _coSync:coSync, _HP:HP, hpFetch, _FD:FD, fdFetch, _POS:POS, posFetch, svg:posSvg, _KV:KV, kvFetch, _kvSumTxt:kvSumTxt, _spFull:spFull, towFetch, towIds:() => HP.tows.map(t => t.id), pubHtml, seasonCard, evHtml, recSync, nameWhy, dockLine, slipLine, avFetch, ukeLine, kvBtn, codFull, is:isMember, col:() => lag() ? col(lag().col) : '', unread:() => lag() ? CH.n : 0, _CH:CH, COLS, mine:() => lag(), rank, _G:G};
+  return {page, act, chip, frBtn, need, fetch, coFetch, inLag:() => !!lag(), others:() => lag() ? ((G.d && G.d.members) || []).filter(m => !m.me).length : 0, _CO:CO, _coSync:coSync, _HP:HP, hpFetch, _FD:FD, fdFetch, _POS:POS, posFetch, svg:posSvg, _KV:KV, kvFetch, bordHtml, bordAct, bordDraw:f => { SB_DRAW = f; }, _kvSumTxt:kvSumTxt, _spFull:spFull, towFetch, towIds:() => HP.tows.map(t => t.id), seasonCard, evHtml, recSync, nameWhy, dockLine, slipLine, avFetch, ukeLine, kvBtn, codFull, is:isMember, col:() => lag() ? col(lag().col) : '', unread:() => lag() ? CH.n : 0, _CH:CH, COLS, mine:() => lag(), rank, _G:G};
 })();

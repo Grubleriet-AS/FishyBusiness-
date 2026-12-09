@@ -8168,6 +8168,25 @@
 2026-12-08 13:02	ccr-5e1ba2f4-pusvyd-209	8e1daa3+	lag2fadder	OK	37	lite	alene	
 2026-12-08 13:03	ccr-5e1ba2f4-pusvyd-209	8e1daa3+	lag2avt	OK	38	lite	alene	
 2026-12-08 13:03	ccr-5e1ba2f4-pusvyd-209	8e1daa3+	lag2test	OK	22	lite	alene	
+2026-12-08 13:06	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lagtest	FEIL	10	lite	alene	avsluttet med kode 1
+2026-12-08 13:06	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lag2test	FEIL	23	lite	alene	FEIL the Sesong app's card and the pub's long table open the Fiskarlag app {'season': True, 'opens': True, 'pub': False, 'off': True}
+2026-12-08 13:08	ccr-5e1ba2f4-pusvyd-210	4878bc4+	pubtest	FEIL	76	3d	alene	FEIL lagets tavle i puben: lappene med art og sted, og knappene {'on': True, 't': False, 'sei': False, 'btn': False}
+2026-12-08 13:09	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lagtest	FEIL	16	lite	alene	FEIL in a lag the table has the lag's name, who of it sits at the table and lies in the harbour (not a stranger), how many are in the game, and the week with th
+2026-12-08 13:10	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lagtest	OK	16	lite	alene	
+2026-12-08 13:10	ccr-5e1ba2f4-pusvyd-210	4878bc4+	lag2test	FEIL	21	lite	alene	FEIL the Sesong app's card and Stambordet in the pub open the Fiskarlag app {'season': True, 'opens': True, 'pub': False, 'off': True}
+2026-12-08 13:11	ccr-5e1ba2f4-pusvyd-210	b75a6d4	lag2fadder	OK	35	lite	alene	
+2026-12-08 13:11	ccr-5e1ba2f4-pusvyd-210	0effd1a	lag2kanal	OK	26	lite	alene	
+2026-12-08 13:12	ccr-5e1ba2f4-pusvyd-210	0effd1a	lag2uke	OK	19	lite	alene	
+2026-12-08 13:13	ccr-5e1ba2f4-pusvyd-210	0effd1a	pubmidt	OK	97	3d	alene	
+2026-12-08 13:14	ccr-5e1ba2f4-pusvyd-210	0effd1a	pubtest	OK	68	3d	alene	
+2026-12-08 13:17	ccr-5e1ba2f4-pusvyd-210	0effd1a+	lagtest	FEIL	34	lite	alene	FEIL a week with points in the lag counts for the badge of the weeks, as a week in the old harbour club did [['0', 'l48'], 0]
+2026-12-08 13:17	ccr-5e1ba2f4-pusvyd-210	0effd1a+	lag2test	OK	21	lite	alene	
+2026-12-08 13:18	ccr-5e1ba2f4-pusvyd-210	0effd1a+	lagtest	OK	34	lite	alene	
+2026-12-08 13:20	ccr-5e1ba2f4-pusvyd-210	0effd1a+	pubtest	OK	71	3d	alene	
+2026-12-08 13:21	ccr-5e1ba2f4-pusvyd-210	0effd1a+	pubmidt	OK	100	3d	alene	
+2026-12-08 13:21	ccr-5e1ba2f4-pusvyd-210	0effd1a+	uketest	OK	8	lite	alene	
+2026-12-08 13:22	ccr-5e1ba2f4-pusvyd-210	0effd1a+	lag2fadder	OK	35	lite	alene	
+2026-12-08 13:23	ccr-5e1ba2f4-pusvyd-210	0effd1a+	lag2kanal	OK	26	lite	alene	
 2026-12-08 11:57	ccr-5e1ba2f4-pusvyd-207	ec25db4+	cloudtest	OK	40	lite	alene	
 2026-12-08 14:49	fix/sjo-flimmer	9064ab72+	brottshot	OK	216	3d	alene	
 2026-12-08 15:00	fix/sjo-flimmer	9064ab72+	sea3d	FEIL	686	3d	alene	FEIL running in towards the shore, the energy that goes into the surf keeps the height (3 m against 20 m) 0.824 want 1.159

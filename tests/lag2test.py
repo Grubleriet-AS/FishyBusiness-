@@ -182,10 +182,10 @@ async def main():
         # the Sesong app and the pub point to the app; a database without the functions
         r = await ev("""(async () => { const R = {}; PHONE.open('sesong'); await __w(150); const c = [...document.querySelectorAll('#phView .lg-s')][0]; R.season = !!c && /Fiskarlaget Havsula/.test(c.innerText);
           if (c){ c.querySelector('[data-pa="open"]').click(); await __w(120); R.opens = PHONE.app === 'lag'; }
-          R.pub = /Åpne Fiskarlag-appen/.test(PUBSOC.lagHtml()) && /data-q="o:lag"/.test(PUBSOC.lagHtml()) && /Laget i havna/.test(PUBSOC.lagHtml());
+          R.pub = /data-q="sb:app"/.test(PUBSOC.lagHtml()) && !/Laget i havna/.test(PUBSOC.lagHtml());
           __miss = true; LAG2._G.off = false; LAG2._G.d = null; LAG2.fetch(true); await __w(200); PHONE.open('lag'); await __w(100); R.off = LAG2._G.off && /ikke klare/.test(__txt());
           window.cloudRpc = __real; CLOUD.on = __c0.on; CLOUD.user = __c0.user; PHONE.show(false); return R; })()""")
-        print(ok(r['season'] and r.get('opens') and r['pub']), 'the Sesong app\'s card and the pub\'s long table open the Fiskarlag app', r)
+        print(ok(r['season'] and r.get('opens') and r['pub']), 'the Sesong app\'s card and Stambordet in the pub open the Fiskarlag app', r)
         print(ok(r['off']), 'a database without the functions is left alone, with a word')
         await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.evaluate(MOCK)
         r = await ev("""(async () => { const R = {}; CLOUD.on = true; CLOUD.user = {id:'user_x', email:'x@y.no'}; LAG2._G.off = false; LAG2._G.d = null; LAG2._G.find = null; LAG2._G.q = ''; LAG2._G.draft.lgQ = '';
