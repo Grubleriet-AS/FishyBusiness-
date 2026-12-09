@@ -42,7 +42,7 @@ the last line `TRIAGE {json}`: {"ingenting": bool, "trenger_opus": bool, "nye_te
                                                                       (ID is its 8 hex, or #N for a feedback with no cluster)
     python3 tools/triage/klynge.py --selftest                         the checks of this file, on made-up data
 """
-import argparse, datetime, hashlib, json, os, re, subprocess, sys, urllib.request
+import argparse, datetime, hashlib, json, os, re, subprocess, sys, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'ci')); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -432,6 +432,8 @@ def draft(d, s):
         L += ['', '## Rettet og sluppet: takk-haill sendt', ''] + ['- tilbakemelding #%s (PR #%s)' % (b['tilbakemelding'], b['pr']) for b in s['belonnet']]
     if s.get('saker'):
         L += ['', '## Sakene fra GitHub', ''] + ['- sak #%s (issue #%s): %s' % (c['sak'], c['issue'], c['hva']) for c in s['saker']]
+    if s.get('merk'):
+        L += ['', 'Merk: ' + '; '.join(s['merk'])]
     if d.get('grunn'):
         L += ['', 'Automatiske grunnstøtingsrapporter: %d (%s). De rettes ikke én og én; stedene står i `agent.py incidents` og hører til Autonav.' % (
             len(d['grunn']), ', '.join('#%s' % f['id'] for f in d['grunn'][:30]))]
@@ -444,25 +446,67 @@ def draft(d, s):
 
 # ---------- the world outside (only in a real run) ----------
 def case_steps(cases, issue, pr_state, released):
-    """[(case id, state, PR number or None, out)] to send to agent_case_gh_set, only where GitHub says something new.
-    issue(n) -> {state, stateReason, closedByPullRequestsReferences} from gh issue view (or None); pr_state(n) -> the PR dict (or None);
-    released(pr) -> True when its change is on main. A case that is out (or not planned) is answered once, by the database."""
-    out = []
+    """([(case id, state, PR number or None, out, merged at)], [notes]): what to send to agent_case_gh_set, only where GitHub says
+    something new. issue(n) -> {state, stateReason, closedByPullRequestsReferences} from gh issue view (None when it failed);
+    pr_state(n) -> the PR dict (None when it failed); released(pr) -> True when its change is with the players. Only the PR merged last
+    counts (an issue reopened and closed again by a new PR waits for that one), only PRs of this repo, and a case whose lookups fail is
+    left for the next hour with a note (never answered on half the facts)."""
+    out, notes = [], []
     for c in cases or []:
         i = issue(c['num'])
-        if not i: continue
+        if not i: notes.append('sak #%s: fant ikke issue #%s på GitHub' % (c['id'], c['num'])); continue
+        if i.get('state') == 'MERGED' or (i.get('state') not in ('OPEN', 'CLOSED')):
+            notes.append('sak #%s: #%s er ikke en issue (en PR?): koble saken til issuen' % (c['id'], c['num'])); continue
         if i.get('state') == 'OPEN':
-            if c.get('state') != 'open': out.append((c['id'], 'open', None, False))
+            if c.get('state') != 'open': out.append((c['id'], 'open', None, False, None))
             continue
         why = (i.get('stateReason') or '').upper()
-        if why == 'NOT_PLANNED': out.append((c['id'], 'not_planned', None, False)); continue
+        if why == 'NOT_PLANNED': out.append((c['id'], 'not_planned', None, False, None)); continue
         if why != 'COMPLETED': continue   # (a duplicate, or closed some other way: left for the admin)
-        prs = [p for p in (pr_state(r['number']) for r in i.get('closedByPullRequestsReferences') or [] if r.get('number')) if p and p.get('merged_at')]
-        pr = prs[0] if prs else None
-        live = bool(pr) and any(released(p) for p in prs)
+        refs = [r['number'] for r in i.get('closedByPullRequestsReferences') or []
+                if r.get('number') and (not r.get('repository') or '%s/%s' % (((r['repository'].get('owner') or {}).get('login') or ''), r['repository'].get('name') or '') == REPO)]
+        ps = [pr_state(n) for n in refs]
+        if any(p is None for p in ps): notes.append('sak #%s: fikk ikke slått opp PR-ene %s' % (c['id'], refs)); continue
+        merged = sorted((p for p in ps if p.get('merged_at')), key=lambda p: p['merged_at'])
+        pr = merged[-1] if merged else None
+        live = bool(pr) and released(pr)
         num = pr['number'] if pr else None
-        if live or c.get('state') != 'completed' or c.get('pr') != num: out.append((c['id'], 'completed', num, live))
-    return out
+        if live or c.get('state') != 'completed' or c.get('pr') != num: out.append((c['id'], 'completed', num, live, pr['merged_at'] if pr else None))
+    return out, notes
+
+
+def case_out(on_main, merged_at, prod_at, brake, now):
+    """A case's fix is with the players: its change is on main, the build that is out was made after the PR was merged (an emergency
+    brake puts the build before back, with its older time), the brake is not on, and that build has been out past the brake's window
+    (VINDU_T, 2 hours, tools/server/vakt/brems.py). Until then the players are not told «fixed now»."""
+    if not (on_main and merged_at and prod_at) or brake is not False: return False
+    return ts(prod_at) >= ts(merged_at) and now - ts(prod_at) >= datetime.timedelta(hours=BRAKE_H)
+
+
+BRAKE_H = 2   # (tools/server/vakt/brems.py VINDU_T)
+
+
+def prod_built():
+    """When the build that is out was made (version.json «at»), or None."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(PROD_URL, headers={'User-Agent': 'klynge.py'}), timeout=15) as r: return json.load(r).get('at')
+    except Exception: return None
+
+
+def brake_on():
+    """True when the emergency brake has a release blocked (nodbrems.json answers), False when it does not (404), None when unknown."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(PROD_URL.rsplit('/', 1)[0] + '/nodbrems.json', headers={'User-Agent': 'klynge.py'}), timeout=15): return True
+    except urllib.error.HTTPError as e: return False if e.code == 404 else None
+    except Exception: return None
+
+
+def on_main_far(p):
+    """released_on_main, or GitHub's own compare when the shallow clone does not reach that far back."""
+    if released_on_main(p): return True
+    sha = p.get('merge_commit_sha')
+    try: return bool(sha) and gh('repos/%s/compare/%s...main' % (REPO, sha)).get('status') in ('behind', 'identical')
+    except Exception: return False
 
 
 def gh(path):
@@ -540,19 +584,24 @@ def real_run(a):
     if a.belonn and prs is not None and not a.test:
         # the cases' GitHub issues (6b). Before the migration and the Edge Function are out the call fails: a note, never a FEIL line
         # (a FEIL line stops the routine, tools/feilretting/RUTINE.md point 2)
-        try: cases = agent.call('casegh') or []
-        except SystemExit as e: cases = []; merk.append('Sakene fra GitHub: %s' % e)
+        try: g = agent.call('casegh') or {}
+        except SystemExit as e: g = {}; merk.append('Sakene fra GitHub: %s' % e)
+        cases = g.get('cases') or []
+        if g.get('on') is False: merk.append('GitHub-synken er slått av i admin: ingen saker følges, og ingen får svar fra GitHub før den slås på')
         def issue(n):
             p = subprocess.run(['gh', 'issue', 'view', str(n), '--repo', REPO, '--json', 'state,stateReason,closedByPullRequestsReferences'], capture_output=True, text=True)
             return json.loads(p.stdout) if p.returncode == 0 else None
         by = {c['id']: c for c in cases}
-        for cid, st, num, live in case_steps(cases, issue, pr_state, released_on_main):
+        built, brake = prod_built(), brake_on()
+        steps, notes = case_steps(cases, issue, pr_state, lambda p: case_out(on_main_far(p), p.get('merged_at'), built, brake, now))
+        merk += notes
+        for cid, st, num, live, since in steps:
             try:
-                r = agent.call('casegh_set', cid=cid, state=st, pr=num, out_=live) or {}
+                r = agent.call('casegh_set', cid=cid, state=st, pr=num, out_=live, since=since) or {}
                 hva = ('svart %d meldinger fra %d spillere, takk-haill til %d (PR #%s er hos spillerne)' % (r['n'], r['players'], r['rewarded'], num) if r.get('done') and st == 'completed'
                        else 'ikke planlagt: %d meldinger satt til Ikke nå uten melding' % r.get('n', 0) if r.get('done')
                        else 'lukket uten en flettet PR: svar for hånd i admin' if st == 'completed' and num is None
-                       else 'PR #%s er flettet, ikke sluppet ennå' % num if st == 'completed' else 'åpnet igjen')
+                       else 'PR #%s er flettet, ikke hos spillerne ennå (eller nødbremsens to timer er ikke over)' % num if st == 'completed' else 'åpnet igjen')
                 saker.append({'sak': cid, 'issue': by[cid]['num'], 'hva': hva, 'svart': bool(r.get('done'))})
             except SystemExit as e: merk.append('sak #%s: %s' % (cid, e))
     if prs is None:   # without the PRs nothing is known about what is handled: never wake Opus blind
@@ -785,8 +834,21 @@ def selftest():
     C = [{'id': 11, 'num': 1, 'state': 'open', 'pr': None}, {'id': 12, 'num': 2, 'state': 'open', 'pr': None}, {'id': 13, 'num': 3, 'state': 'completed', 'pr': 41},
          {'id': 14, 'num': 4, 'state': 'open', 'pr': None}, {'id': 15, 'num': 5, 'state': 'open', 'pr': None}, {'id': 16, 'num': 6, 'state': 'open', 'pr': None},
          {'id': 17, 'num': 7, 'state': 'completed', 'pr': 41}, {'id': 18, 'num': 8, 'state': 'open', 'pr': None}, {'id': 19, 'num': 99, 'state': 'open', 'pr': None}]
-    eq('sakene fra GitHub', case_steps(C, I.get, st.get, lambda p: p['number'] == 40),
-       [(12, 'completed', 40, True), (14, 'not_planned', None, False), (15, 'completed', None, False), (17, 'open', None, False), (18, 'completed', None, False)])
+    I[9] = {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': [{'number': 40}, {'number': 43}]}   # (reopened, closed again by 43)
+    I[10] = {'state': 'MERGED'}; I[11] = {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': [{'number': 77}]}   # (a PR; a PR that cannot be looked up)
+    I[12] = {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': [{'number': 40, 'repository': {'name': 'annet', 'owner': {'login': 'x'}}}]}
+    I[2]['closedByPullRequestsReferences'] = [{'number': 40, 'repository': {'name': 'FishyBusiness-', 'owner': {'login': 'Grubleriet-AS'}}, 'url': 'https://github.com/Grubleriet-AS/FishyBusiness-/pull/40'}]   # (the shape gh gives)
+    st[43] = {'number': 43, 'merged_at': iso(1)}
+    C += [{'id': 20, 'num': 9, 'state': 'open', 'pr': None}, {'id': 21, 'num': 10, 'state': 'open', 'pr': None}, {'id': 22, 'num': 11, 'state': 'open', 'pr': None},
+          {'id': 23, 'num': 12, 'state': 'open', 'pr': None}]
+    steps, notes = case_steps(C, I.get, st.get, lambda p: p['number'] == 40)
+    eq('sakene fra GitHub', steps, [(12, 'completed', 40, True, iso(5)), (14, 'not_planned', None, False, None), (15, 'completed', None, False, None), (17, 'open', None, False, None),
+                                    (18, 'completed', None, False, None), (20, 'completed', 43, False, iso(1)), (23, 'completed', None, False, None)])
+    eq('sakene: det som ikke kan slås opp', [n.split(':')[0] for n in notes], ['sak #19', 'sak #21', 'sak #22'])
+    # out with the players: on main, the build out made after the merge, no brake, past the brake's two hours
+    eq('ute', [case_out(True, iso(10), iso(3), False, now), case_out(True, iso(10), iso(1), False, now), case_out(True, iso(2), iso(3), False, now),
+               case_out(True, iso(10), iso(3), True, now), case_out(True, iso(10), iso(3), None, now), case_out(False, iso(10), iso(3), False, now), case_out(True, iso(10), None, False, now)],
+       [True, False, False, False, False, False, False])
     eq('en sak som er svart, er noe å gjøre', summary(decide([], [], [], [], iso(1), now, open_lock), [], 0, None, [{'sak': 12}])['ingenting'], False)
     for b in bad: print('FEIL ' + b)
     print('OK klynge selftest' if not bad else 'FEIL klynge selftest: %d' % len(bad))

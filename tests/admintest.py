@@ -216,6 +216,17 @@ async def main():
         line = lambda: pg.evaluate("(document.querySelector('.fbcase[data-fc=\"2\"] .fcgh') || {}).textContent || ''")
         h0 = [await line(), await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"] summary').textContent.includes('GitHub #77')"),
               await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"] .fcgh a').href")]
+        # closed without a merged PR: the line says to answer by hand
+        await pg.evaluate("FCD.ghSet(2, 'completed', null, false); FB = null; render()"); await pg.wait_for_selector('.fbcase[data-fc="2"] .fcgh', state='attached', timeout=5000)
+        h0.append(await line())
+        # the switch: on; «Slå av» stops the routine's answers (the demo's ghSet refuses as agent_case_gh_set does); «Slå på» again
+        swt = lambda: pg.evaluate("(document.querySelector('.fcsw') || {}).textContent || ''")
+        sw0 = await swt(); pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('#ghSw'); await pg.wait_for_timeout(300)
+        sw1 = [await swt(), await pg.evaluate("(() => { try { FCD.ghSet(2, 'completed', 440, false); return 'ran'; } catch (e){ return e.message; } })()")]
+        for w, h, nm in ((800, 1280, 'admin_synk.png'), (1280, 800, 'admin_synk_liggende.png')):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate("document.querySelector('.fcsw').scrollIntoView(); scrollBy(0, -160)"); await pg.screenshot(path=nm)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('#ghSw'); await pg.wait_for_timeout(300); sw2 = await swt()
         await pg.evaluate("FCD.ghSet(2, 'completed', 440, false); FB = null; render()"); await pg.wait_for_selector('.fbcase[data-fc="2"] .fcgh', state='attached', timeout=5000)
         await pg.click('.fbcase[data-fc="2"] summary'); h1 = await line()
         for w, h, nm in ((800, 1280, 'admin_github.png'), (1280, 800, 'admin_github_liggende.png')):
@@ -225,10 +236,11 @@ async def main():
         await pg.evaluate("FCD.ghSet(2, 'completed', 440, true); FB = null; render()"); await pg.wait_for_timeout(300)
         h2 = await pg.evaluate("""(ids => { const R = fbDemo().rows.filter(r => ids.includes(r.id)); return {open:FCD.list(false).some(c => c.id === 2), st:[...new Set(R.map(r => r.status))],
           haill:R.filter(r => r.rewarded).length, players:new Set(R.map(r => r.player)).size, card:!!document.querySelector('.fbcase[data-fc="2"]')}; })""", ids2)
-        check(h0[0].startswith('Issue #77 · åpen.') and h0[1] and h0[2].endswith('/issues/77') and 'PR #440 · på testadressen, ikke hos spillerne ennå' in h1
+        check(h0[0].startswith('Issue #77 · åpen.') and h0[1] and h0[2].endswith('/issues/77') and 'lukket uten en flettet PR' in h0[3] and 'PR #440 · på testadressen, ikke hos spillerne ennå' in h1
+              and sw0.startswith('GitHub-synk: på') and sw1[0].startswith('GitHub-synk: av') and 'Slå på' in sw1[0] and sw1[1] == 'the GitHub sync is off (admin_switches)' and sw2.startswith('GitHub-synk: på')
               and h2 == {'open': False, 'st': ['fixed'], 'haill': h2['players'], 'players': h2['players'], 'card': False},
-              'GitHub-saken: koblet for hånd, linja sier at issuen er åpen, så at PR-en er flettet men ikke sluppet; sluppet får alle svar og takk-haill én gang per spiller, og saken lukkes',
-              {'h0': h0, 'h1': h1, 'h2': h2})
+              'GitHub-saken: koblet for hånd, linja sier at issuen er åpen, lukket uten PR, så at PR-en er flettet men ikke sluppet; bryteren slår synken av og på; sluppet får alle svar og takk-haill én gang per spiller, og saken lukkes',
+              {'h0': h0, 'h1': h1, 'h2': h2, 'sw': [sw0, sw1, sw2]})
         # the media card (steg 28): the home ports by county (Kartverket's, tools/regions/fylke.py) with the parts of the coast under,
         # and the pictures of the formats from docs/sponsor/ (tests/mediekortshot.py), put in by build.mjs
         await pg.click('nav button[data-t="mediekort"]'); await pg.wait_for_timeout(300)
