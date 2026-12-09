@@ -65,6 +65,7 @@ def main():
             if (os.environ.get('SQL_LIGA') == '0' or os.environ.get('SQL_UKE') == '0' or os.environ.get('SQL_AVT') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_liga.sql'): continue   # (Fiskarlag 2 FL5: the league's checks seen red without the file)
             if (os.environ.get('SQL_REC') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_rec.sql'): continue   # (Fiskarlag 2 FL5: the records' checks seen red without the file)
             if (os.environ.get('SQL_LIGA') == '0' or os.environ.get('SQL_LAG2') == '0') and m.endswith('_lag2_liga_ev.sql'): continue
+            if os.environ.get('SQL_POS') == '0' and m.endswith('_lag2_pos.sql'): continue   # (steg 208: the members on the chart, its checks seen red without the file)
             if any(os.environ.get(e) == '0' for e in ('SQL_FAD', 'SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')) and m.endswith('_lag2_fadder.sql'): continue   # (Fiskarlag 2 FL8: the fadder's and the link's checks seen red without the file)
             if any(os.environ.get(e) == '0' for e in ('SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')) and m.endswith('_lag2_help.sql'): continue   # (Fiskarlag 2 FL7: «Be laget»'s checks seen red without the file)
             if any(os.environ.get(e) == '0' for e in ('SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')) and m.endswith('_lag2_rep.sql'): continue   # (Fiskarlag 2 FL6: the standing's checks seen red without the file)
@@ -3817,6 +3818,36 @@ def main():
               'fiskarlag 2 fadder og verving: the five a week hold when a new account is deleted, when the recruiter founds a new lag (the sixth is still refused) and when the lag ends; a link to a lag that is gone is no link', FD.get('kept'))
         print(ok(FD.get('shut') == [True] * 11 and FD.get('anon') == [True] * 5 and FD.get('admin') == [3, True, True, True, True, True, True] and FD.get('rerun') == [0, True] and FD.get('again', 0) == 0),
               'fiskarlag 2 fadder og verving: the tables and the helpers are closed and nobody writes a gift in; one not signed in calls nothing; only the admin reads the days; the file runs twice with nothing changed', json.dumps({k: FD.get(k) for k in ('shut', 'anon', 'admin', 'rerun', 'again')}))
+        # Fiskarlag 2, the rest of FL2 (steg 208, 20261208095000_lag2_pos.sql; Jonas 08.12.2026: «Ja, i alle lag»): the members of a lag see
+        # where each other's boats last lay, also with the game closed: the name, the boat and the place, nothing else; never her own, never a
+        # member of another lag, one in no lag, a guest or one not signed in; a member out of what is shared is not shown; a boat not
+        # reported for thirty days is not shown; one who leaves is gone at once. SQL_POS=0 leaves the file out.
+        PO = {}
+        try:
+            j2 = lambda q, u: json.loads(sql(q, u, 'authenticated') or 'null'); t2 = lambda q, u: sql(q, u, 'authenticated')
+            V = {k: {'sub': 'user_01PO' + k, 'role': 'authenticated'} for k in 'ABCDEH'}
+            for k in V: sql("select public.tm_hello('{}')", V[k], 'authenticated'); sql("select public.name_claim('Po_%s%s')" % (k, 'sisjon'), V[k], 'authenticated')
+            GQ = {'sub': '9a1c2a3e-0000-4000-8000-0000000000f9', 'role': 'authenticated', 'is_anonymous': True}; sql("select public.tm_hello('{}')", GQ, 'authenticated')
+            l1 = j2("select public.lag2_create('Plasslaget')", V['A'])['id']
+            for k in 'BDE': t2("select public.lag2_join(%d)" % l1, V[k])
+            l2 = j2("select public.lag2_create('Andrelaget')", V['C'])['id']
+            for i, k in enumerate('ABCE'): sql("select public.pos_put(%d::real, %d::real, 0::real, 0::real, 'port', 'Skute%s', 'trebat')" % (100 + i, 200 + i, k), V[k], 'authenticated')
+            sql("update public.presence set at = now() - interval '3 hours' where player_id = '%s'" % V['B']['sub'])
+            pos = lambda k: j2("select public.lag2_pos()", V[k]); nm = lambda r: sorted(x['user'] for x in r)
+            a = pos('A'); b = [x for x in a if x['user'] == 'Po_Bsisjon']
+            PO['see'] = [nm(a), nm(pos('B')), sorted(b[0].keys()) if b else None, [b[0]['boat'], b[0]['x'], b[0]['y'], b[0]['on'], b[0]['days']] if b else None, sorted((x['user'], x['on']) for x in a)]
+            PO['not'] = [pos('C'), pos('H'), json.loads(sql("select public.lag2_pos()", GQ, 'authenticated')), sql("select public.lag2_pos()", {'role': 'anon'}, 'anon', expect_err=True)[0]]
+            cw = sql("select v::text from public.world_cfg where k = 'cheat_on'"); sql("update public.world_cfg set v = 'true'::jsonb where k = 'cheat_on'"); sql("select public.cheat_flag('%s', 'cash', 1, '{}'::jsonb)" % V['E']['sub'])
+            PO['out'] = nm(pos('A')); sql("delete from public.cheat_flags where player_id = '%s'" % V['E']['sub']); sql("update public.world_cfg set v = '%s'::jsonb where k = 'cheat_on'" % (cw or 'false'))
+            sql("update public.presence set at = now() - interval '31 days' where player_id = '%s'" % V['E']['sub']); PO['old'] = nm(pos('A')); sql("update public.presence set at = now() - interval '50 hours' where player_id = '%s'" % V['B']['sub']); PO['days'] = [x['days'] for x in pos('A')]
+            t2("select public.lag2_leave()", V['B']); PO['left'] = [nm(pos('A')), pos('B')]
+            PF = os.path.join(ROOT, 'supabase', 'migrations', '20261208095000_lag2_pos.sql'); PO['rerun'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', PF).returncode if os.environ.get('SQL_POS') != '0' else None
+            sql("delete from public.lag2 where id in (%d, %d)" % (l1, l2))
+        except Exception as e: PO['err'] = str(e)[:300]
+        print(ok(PO.get('see') == [['Po_Bsisjon', 'Po_Esisjon'], ['Po_Asisjon', 'Po_Esisjon'], ['boat', 'days', 'id', 'on', 'user', 'x', 'y'], ['SkuteB', 101, 201, False, 0], [('Po_Bsisjon', False), ('Po_Esisjon', True)]] and PO.get('not') == [[], [], [], True]),
+              'fiskarlag 2 medlemmene i kartet: the members of a lag get where each other\'s boats last lay (the name, the boat, the place, whether she is in the game now and else the whole days since, never the hour, and nothing else), not her own and not one with no boat reported; another lag, one in no lag and a guest get nothing, and one not signed in is refused', json.dumps({k: PO.get(k) for k in ('see', 'not')}), PO.get('err'))
+        print(ok(PO.get('out') == ['Po_Bsisjon'] and PO.get('old') == ['Po_Bsisjon'] and PO.get('days') == [2] and PO.get('left') == [[], []] and PO.get('rerun') == 0),
+              'fiskarlag 2 medlemmene i kartet: a member out of what is shared is not shown, nor a boat not reported for thirty days; one who leaves the lag is gone at once and gets nothing; the file runs twice', json.dumps({k: PO.get(k) for k in ('out', 'old', 'days', 'left', 'rerun')}))
         # Fiskarlag 2 FL2 (steg 199, 20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til 420 tegn», «Behold det automatiske
         # vernet»): the lag's channel. The members of a lag read each other's lines, and nobody else does; 420 signs and no more; the
         # pub's filter refuses a link, a phone number and a word on the list; the pace is the pub's; the day's word is the formann's and

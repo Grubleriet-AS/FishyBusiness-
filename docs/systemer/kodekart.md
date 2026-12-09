@@ -3055,7 +3055,7 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 190 `chartNamesOf(pk, entry, sc, ox, oy)`
   - 203 `chartNamesSvg(vx0, vy0, vx1, vy1, u, taken, part)`
 
-## `src/js/ui/03-map.js` (938 linjer)
+## `src/js/ui/03-map.js` (939 linjer)
 
 ---------- map ----------
 
@@ -3104,13 +3104,13 @@ THE CHART'S VECTORS (phase K7 of the coast plan): the coast by level of detail, 
   - 667 `curArrowsOf(q, u, H, lab, halo)`
   - 680 `curArrowsSvg(u)`
   - 698 `renderDyn()`
-  - 790 `pinAdd(mp)`
-  - 795 `pinOpen(id, fresh)`
-  - 815 `pinKb()`
-  - 846 `ptrUp(e)`
-  - 876 `unzoom()`
-  - 883 `portByLabel(pt)`
-  - 888 `addWaypoint(pt)`
+  - 791 `pinAdd(mp)`
+  - 796 `pinOpen(id, fresh)`
+  - 816 `pinKb()`
+  - 847 `ptrUp(e)`
+  - 877 `unzoom()`
+  - 884 `portByLabel(pt)`
+  - 889 `addWaypoint(pt)`
 
 ## `src/js/ui/03b-route.js` (382 linjer)
 
@@ -3411,12 +3411,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2082 linjer)
+## `src/js/ui/phone/07-patch.js` (2090 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2070 `patch()`
+  - 2078 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3862,7 +3862,7 @@ Garderoben: the player changes how his figure looks (Jonas 10.10.2026)
 - **22** the right-hand side: what the current tab offers
 - **63** the little renderer
 
-## `src/js/ui/08-actions.js` (559 linjer)
+## `src/js/ui/08-actions.js` (570 linjer)
 
 actions
 
@@ -3875,28 +3875,28 @@ actions
   - 135 `panelInput(e)`
   - 141 `panelChange(e)`
   - 164 `sell()`
-- **325** modal
-  - 327 `modal(html)`
-  - 336 `boatUnnamed()`
-  - 337 `boatChristen(nm)`
-  - 339 `showIntro(namesOnly)`
-- **357** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
-  - 367 `awayStart(mins, realMs)`
-  - 372 `awayEnd()`
-  - 373 `showAway(A)`
-- **435** time
-  - 445 `playMinutes(n, away, ms)`
-  - 449 `catchUp(realMs, ms)`
-  - 461 `tick()`
-  - 498 `deliverOrder()`
-- **508** chrome
-  - 509 `applyLang()`
-- **522** screens: full-screen 3D, or the chart plotter for route planning
-  - 523 `setBodyView(v3d)`
-  - 529 `openPlotter()`
-  - 534 `plotSetRender()`
-  - 538 `plotSetOpen(on)`
-  - 551 `kinoUi()`
+- **336** modal
+  - 338 `modal(html)`
+  - 347 `boatUnnamed()`
+  - 348 `boatChristen(nm)`
+  - 350 `showIntro(namesOnly)`
+- **368** «Mens du var borte» (Jonas 07.10.2026: «en følelse av instant-belønning»)
+  - 378 `awayStart(mins, realMs)`
+  - 383 `awayEnd()`
+  - 384 `showAway(A)`
+- **446** time
+  - 456 `playMinutes(n, away, ms)`
+  - 460 `catchUp(realMs, ms)`
+  - 472 `tick()`
+  - 509 `deliverOrder()`
+- **519** chrome
+  - 520 `applyLang()`
+- **533** screens: full-screen 3D, or the chart plotter for route planning
+  - 534 `setBodyView(v3d)`
+  - 540 `openPlotter()`
+  - 545 `plotSetRender()`
+  - 549 `plotSetOpen(on)`
+  - 562 `kinoUi()`
 
 ## `src/js/ui/08b-letter.js` (127 linjer)
 
@@ -4314,16 +4314,16 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is KM2, supabase/migrations/20261108230000_kvotemarked.sql)
 
-## `src/js/ui/10s-mob.js` (179 linjer)
+## `src/js/ui/10s-mob.js` (183 linjer)
 
 ---------- man overboard on the screen (Ø11.6; the core is core/14b-sikkerhet.js) ----------
 
 - **1** man overboard on the screen (Ø11.6; the core is core/14b-sikkerhet.js)
-- **48** the actions
-- **89** the panel
-- **130** the core's word
-- **144** the chart plotter (ui/03-map.js renderDyn): the mark, the line to it, the lifebuoy and the person
-- **166** the Sikkerhet card in the Redning app (Ø11.7 SK6): the near misses with the day, the place, what each teaches and its source,
+- **52** the actions
+- **93** the panel
+- **134** the core's word
+- **148** the chart plotter (ui/03-map.js renderDyn): the mark, the line to it, the lifebuoy and the person
+- **170** the Sikkerhet card in the Redning app (Ø11.7 SK6): the near misses with the day, the place, what each teaches and its source,
 
 ## `src/js/ui/10k-friends.js` (135 linjer)
 
@@ -4331,21 +4331,21 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 
 - **1** Venner: friends between players (Jonas 09.10.2026; supabase/migrations/20261009180000_friends.sql)
 
-## `src/js/ui/10x-lag.js` (1253 linjer)
+## `src/js/ui/10x-lag.js` (1276 linjer)
 
 ---------- Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 
 - **1** Fiskarlag 2, FL1: the fiskarlag the players found themselves (steg 198; docs/planer/fiskarlag-2.md; Jonas 07.12.2026:
 - **158** the pages
-- **244** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
-- **354** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
-- **400** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
-- **460** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
-- **486** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
-- **640** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
-- **739** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
-- **883** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
-- **1003** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
+- **245** FL3: the agreements with the fish plants (steg 200; core/09r-lag.js, supabase/migrations/20261207230000_lag2_avtale.sql)
+- **355** FL4b A (steg 202): from a cod quota that is full to the lag's agreements on other species
+- **401** FL4: the lag's week and the leaderboard of the lags (steg 201; core/09r-lag.js LAG_UKE, supabase/migrations/
+- **461** FL5: the lag's records (steg 203; core/09r-lag.js lagRecCap, supabase/migrations/20261208050000_lag2_rec.sql)
+- **487** FL5: the league of the lags (steg 203; core/09r-lag.js LAG_LIGA, supabase/migrations/20261208030000_lag2_liga.sql)
+- **641** FL2: the lag's channel (steg 199; supabase/migrations/20261208000000_lag2_kanal.sql; Jonas 07.12.2026: «Fritekst på opp til
+- **762** FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
+- **906** FL7: «Be laget» (steg 205; core/09r-lag.js LAG_HELP, supabase/migrations/20261208070000_lag2_help.sql; Jonas 08.12.2026:
+- **1026** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
 
 ## `src/js/ui/10y-vhf-audio.js` (283 linjer)
 
@@ -4359,7 +4359,7 @@ VHF TALK, THE SOUND (steg 207, VHF1; docs/planer/vhf-tale.md V1)
 - **181** what is heard: the VHF's sound, built once in a context (also an OfflineAudioContext, for the tests)
 - **254** the test panel (#vhfekko only; the players have the radio, ui/10y-vhf.js)
 
-## `src/js/ui/10y-vhf.js` (405 linjer)
+## `src/js/ui/10y-vhf.js` (408 linjer)
 
 VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
 
@@ -4367,10 +4367,10 @@ VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
   - 38 `vhfOn()`
 - **65** the connection
 - **140** mute, block and report (V4)
-- **217** the button
-- **232** why one cannot talk, and the birth year
-- **257** what is seen
-- **383** once a second: open or close, the position, the channel
+- **218** the button
+- **233** why one cannot talk, and the birth year
+- **258** what is seen
+- **386** once a second: open or close, the position, the channel
 
 ## `src/js/ui/10l-share.js` (93 linjer)
 
@@ -5470,22 +5470,22 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 139 `drawRockFoam(VP, eye, t)`
   - 175 `rocksInfo(ax, az)`
 
-## `src/js/view3d/18-setup.js` (302 linjer)
+## `src/js/view3d/18-setup.js` (309 linjer)
 
 ---------- setup ----------
 
 - **1** setup
   - 45 `seaMarksSettle()`
-  - 111 `prep()`
-  - 112 `initGL(pre)`
-  - 245 `init()`
-  - 280 `anchorAlarm3d(kind)`
-  - 283 `sayBoat(id, txt)`
-  - 285 `sayWorker(pid, idx, nm, no, en)`
-  - 289 `crewFx3d(c, kind, o)`
-  - 291 `say3d(c, no, en)`
-  - 295 `buildLabels()`
-  - 296 `resize()`
+  - 118 `prep()`
+  - 119 `initGL(pre)`
+  - 252 `init()`
+  - 287 `anchorAlarm3d(kind)`
+  - 290 `sayBoat(id, txt)`
+  - 292 `sayWorker(pid, idx, nm, no, en)`
+  - 296 `crewFx3d(c, kind, o)`
+  - 298 `say3d(c, no, en)`
+  - 302 `buildLabels()`
+  - 303 `resize()`
 
 ## `src/js/view3d/19-wildlife-npc.js` (367 linjer)
 

@@ -926,6 +926,15 @@ Planen og detaljene: `docs/planer/vhf-tale.md` («Bygd i V4»). Fortsatt bare me
 - **Reléet** sender tallene per time (bare tall) signert til `vhf_stats_put()` (anon, bare med gyldig HMAC med `vhf_secret`). `setup.sh` skriver `VHF_DB_URL`/`VHF_DB_KEY` fra `src/data/cloud.json`.
 - **Admin** (`/admin`, «VHF»): rapportene med lyden, «Sett», «Sett og opphev», «Demp 7 d / 30 d» (`admin_chat_mute`), «Steng kontoen» (`admin_ban_new`), tallene per dag.
 
+## Fiskarlag 2: medlemmer med lukket spill i kartet (resten av FL2, steg 208, 08.12.2026)
+
+Jonas 08.12.2026: «Ja, i alle lag». Medlemmene i et lag ser hverandre i kartet også når spillet er lukket, der båten sist lå, slik venner gjør. Migreringen: `supabase/migrations/20261208095000_lag2_pos.sql` (én ny funksjon, `lag2_pos`). Spillet: `POS`, `posFetch` og `posSvg` i `ui/10x-lag.js` (`LAG2.svg`), kalt fra `ui/03-map.js` etter vennene; stilen `.ais.player.lagoff` i `src/styles.css`.
+
+- **Serveren gir** de andre medlemmene i laget med en båt meldt de siste 30 døgnene: hashet id, spillernavn, båtnavn, plass, om hun er i spillet nå, og ellers hele døgn siden (aldri klokkeslettet, som i `lag2_get` og personvernerklæringen). Ikke kurs, fart, båttype eller hva båten gjør. Ikke til en gjest, en utestengt eller en uten lag. Et medlem som er ute av det delte (`cheat_out_world`) eller utestengt, er ikke med. Den som går ut av laget, er borte fra svaret med en gang.
+- **Kartet tegner** en stiplet ring i lagets farge med båtnavnet og «siste døgn», «i går» eller «for 3 døgn siden». Den kartet har båten til nå, tegnes som båt (med lagets ring fra FL2), og en venn tegnes som venn. Et medlem som er i spillet for langt unna til at kartet har båten, står der serveren sist hadde henne, med «i spillet nå». Hentes sammen med laget (hvert tiende minutt, annethvert med appen åpen).
+- **Beskjeden:** fanen «Medlemmer» sier at medlemmene ser hverandre i kartet, også der båten sist lå. Personvernerklæringen sier det i «Fiskarlaget ditt» (steg 207).
+- **Tester:** `sqltest` (to sjekker, «medlemmene i kartet»; `SQL_POS=0`), `tests/lag2fadder.py` (ringen, fargen, den som er på sjøen, den som ikke er medlem, begge formater).
+
 ## Spillets Content-Security-Policy (L1e, 11.11.2026)
 
 Funn 7 i `docs/planer/sikkerhet-skyen.md`: WorkOS går i utviklermodus (Jonas' valg V6 A 10.11.2026: «behold `workosDevMode`, og vern innloggingen med en CSP for spillet og kortere økter hos WorkOS»), så fornyelsesnøkkelen ligger i `localStorage`, og gjestens nøkler i `dsb_guest`. Et skript som kom inn i siden (en tilbakemelding, et navn, en sponsors tekst som slapp forbi `esc()`), kunne lest dem og sendt dem ut. CSP-en gjør at et slikt skript ikke kjører, og at ingenting kan sendes til en fremmed vert.
