@@ -1,6 +1,6 @@
 # Mannskapsstyring: gi folk ordre, la dem hvile, svar dem (plan 09.12.2026)
 
-Status: **valgene tatt 09.12.2026 (V1 A, V2 A, V3 A, V4 A, V5 A); venter på «kjør på».** Ingenting er bygd.
+Status: **S0 ferdig 09.12.2026 (steg 212); neste er S1 (steg 213, `start/213.md`).** Valgene tatt 09.12.2026 (V1 A, V2 A, V3 A, V4 A, V5 A).
 
 ## Hva Jonas ba om
 
@@ -74,17 +74,44 @@ Bygger:
 Filer: `core/13-work.js`, `ui/05b-work.js`, `tests/mannskapsplay.py`, ny `tests/unit/mannskapsstyring.test.mjs`.
 
 Ferdig når:
-- [ ] #900 er gjenskapt i en enhetstest som er rød mot koden før rettingen og grønn etter.
-- [ ] «Fri»-lista viser ikke frivakta som biyrke (enhetstest eller skjermbilde i begge formater).
-- [ ] Målingen av auto i de fire oppsettene står i denne fila med kommandoen som ga tallene.
-- [ ] `worktest`, `selfcrew`, `trip2` og enhetstestene er grønne.
+- [x] #900 er gjenskapt i en enhetstest som er rød mot koden før rettingen og grønn etter.
+- [x] «Fri»-lista viser ikke frivakta som biyrke (enhetstest eller skjermbilde i begge formater).
+- [x] Målingen av auto i de fire oppsettene står i denne fila med kommandoen som ga tallene.
+- [x] `worktest`, `selfcrew`, `trip2` og enhetstestene er grønne.
+
+#### S0 gjort (09.12.2026)
+
+- **#900 gjenskapt og forklart, ikke omfordelt.** Med maskiner og fisk i karet blir de ved bordet og isen, og maskinene står (`tests/unit/mannskapsstyring.test.mjs`: 14 av 20 minutter med to hender og 300 kg i karet). Den antatte retningen (send én til maskinene) ble **målt og forkastet**: over 108 kjøringer på ti timer (plastsjark, havsjark og kyst15; 2–8 maskiner, 1–4 hender, med og uten deg, tre fangstrater) ga fordelingen i dag 370 572 kg og 253 stopp; én alltid ved maskinene 361 182 kg (−2,5 %) og 409 stopp; én når karet er under halvfullt 362 356 kg (−2,2 %) og 272 stopp; under en fjerdedel 367 222 kg (−0,9 %) og 257 stopp. Bordet er flaskehalsen. Det som var galt, var at ingenting ble sagt: de ved bordet og isen sier nå «karet tas unna før maskinene» (`why: 'tub'`), og «På dekk nå» har linja «Juksamaskinene står til karet er tatt unna. Karet fylles fortere enn det sløyes.» Den som vil ha én ved maskinene likevel, gir ordren i S2. Valget kan snus (én linje i `workAssign`).
+- **#498:** kortet heter «Frivakt» eller «Ikke på dekk», og hver har sin grunn: «Sover på frivakt til hh:mm», «Fri i dag (biyrke)», «På reise hit», «I land til …», «Fri denne turen» (`offWhy` i `ui/05b-work.js`; `tests/worktest.py`, begge formater).
+- **Målingen av auto, fasiten for S2–S5.** Kommando: `python3 tests/mannskapsplay.py auto` (bygg først; omtrent fem minutter). Samme felt nord for Senja 1. mars 2027, hendene 3 i alt (frø 7), kvoteutslippet slått av i målesiden (kyst15 er i en annen lengdegruppe enn spillerens kvote). Juksa: tolv timer fra 06, maskinene båten tar på trinn 1 (trebåten for hånd). Line: 4 stamper hyseline. Garn: båtens garn à 180 mm, høyst 10. Line og garn settes, står seks timer og trekkes; tida er fra trekket begynner til dekket er ryddet (målt i hele ti minutter). «Tomt» er minutter en stasjon med arbeid sto uten folk: rekka mens det jukses (ikke stoppet), bordet mens det ligger fisk i karet, isen mens sløyd fisk venter, haleren mens det trekkes.
+
+| Oppsett | Redskap | kg | kg/t | Slit (hender) | Humør | Energi (deg) | Tom rekke | Tomt bord | Tom is | Stoppet | Tom haler |
+|---|---|---:|---:|---|---|---:|---:|---:|---:|---:|---:|
+| Trebåt, deg alene | juksa (hånd) | 431 | 36 | – | – | 50 | 130 | 623 | 541 | 63 | – |
+| | line, 4 stamper | 296 | 89 (200 min) | – | – | 60 | – | 119 | 62 | 9 | 72 av 186 |
+| | garn | nektet: garn krever to om bord | | | | | | | | | |
+| Plastsjark, deg + 1 | juksa, 2 maskiner | 2 252 | 188 | 76 | 59 | 50 | 45 | 274 | 536 | 0 | – |
+| | line | 280 | 99 (170 min) | 15 | 61 | 62 | – | 109 | 1 | 0 | 49 av 162 |
+| | garn, 10 | 293 | 146 (120 min) | 0 | 61 | 66 | – | 57 | 1 | 0 | 50 av 107 |
+| Havsjark, deg + 2 | juksa, 4 maskiner | 3 684 | 307 | 76, 76 | 59, 59 | 50 | 19 | 24 | 452 | 23 | – |
+| | line | 274 | 183 (90 min) | 4, 4 | 61, 61 | 67 | – | 18 | 53 | 0 | 0 av 79 |
+| | garn, 10 | 278 | 208 (80 min) | 5, 5 | 61, 61 | 69 | – | 49 | 0 | 0 | 0 av 49 |
+| Kyst15, deg + 3 | juksa, 4 maskiner | 4 128 | 344 | 76, 76, 76 | 60, 60, 60 | 50 | 2 | 19 | 85 | 0 | – |
+| | line | 267 | 229 (70 min) | 4, 4, 4 | 61, 61, 61 | 69 | – | 11 | 50 | 0 | 0 av 61 |
+| | garn, 10 | 269 | 323 (50 min) | 0, 0, 0 | 61, 61, 61 | 71 | – | 27 | 0 | 0 | 0 av 26 |
+
+Det tallene sier, for S2–S5 (ikke rettet i S0, fordi det er det de stegene bygger):
+- **Etter tolv timer juksa er alle hender på slit 76 og du på 50 % energi, på alle båtene.** Ingen hviler til sjøs (S3: køya virker).
+- **Isen står lengst tom** på de små båtene (450–540 av 720 minutter med juksa): den sløyde fisken venter på is mens folk står ved rekka og bordet. Med fire om bord er det 85.
+- **Med én eller to om bord står haleren under trekket** (49–72 minutter) mens den ene sløyer; med tre og fire aldri. Trekket tar da to til tre ganger så lang tid.
+- **Trebåten alene:** rekka står tom 130 minutter og fisket stopper 63 minutter, fordi du også sløyer og iser selv. Det er riktig for én mann.
 
 ### S1 Spørsmålene: finn dem og svar på ett trykk
 
 Bygger:
 - Ærend, lærlingspørsmål og krangel står **øverst på Om bord › Mannskap** (`ui/05b-work.js`), med de samme knappene som i appen (`cerr`, `claer`, `cres`). Svarlogikken er den samme, og appen beholder kortene sine.
 - Når et spørsmål kommer: toasten og meldingen får knappen **«Svar»**, som åpner Om bord › Mannskap rett på kortet.
-- Mannskap-knappen i knappelinja får en prikk så lenge et spørsmål står åpent.
+- «Om bord»-knappen i knappelinja får en prikk så lenge et spørsmål står åpent (det finnes ingen egen Mannskap-knapp siden UI 2, U2-2).
 - Teksten «Svar på kortet under Mannskap» blir til «Trykk Svar, eller se Om bord › Mannskap».
 - Håndboka får en linje om spørsmålene.
 
@@ -203,7 +230,7 @@ Et trykk på en person på dekket åpner kortet hans, med jobben og «Hvil». By
 
 ## Det som er antatt eller usikkert
 
-- **Årsaken til #900** er antatt fra koden (de ved bordet blir der mens karet har fisk). Den gjenskapes i S0 før noe rettes.
+- **Årsaken til #900** var antatt fra koden; gjenskapt og målt i S0 (09.12.2026): bordet er flaskehalsen, og å sende én til maskinene ga mindre fisk. Se «S0 gjort».
 - **Tallene:** −8 og −12 i timen i køya til sjøs er hentet fra frivakta. Grensene 70 og 25 for auto-frivakta er startverdier og justeres etter målingen.
 - **Om auto-frivakta koster fangst:** én mindre på dekk kan gi færre kg i timen i en kort tur, men mer over et døgn. S3 måler det, og grensene settes etter målingen.
 - **Spørsmålene på to sider:** det er antatt at de fleste spiller med Om bord › Mannskap oppe og aldri åpner appen. Prikken og «Svar» virker uansett.
@@ -226,3 +253,4 @@ S0 (feil som rammer alle) → S1 (lite, raskt, rammer fem spillere og alle med l
 
 - 09.12.2026: planen skrevet.
 - 09.12.2026: Jonas valgte de anbefalte svarene: V1 A (per person: fast jobb, hvil, «Sløye selv», pause på en jobb), V2 A og V3 A (roret, tauene, redskap halvveis ute og kokken går foran; uten arbeid på jobben hjelper personen til der auto setter ham), V4 A (køya gir hvile til sjøs, og auto sender den slitneste dit på båter med køyer), V5 A (ordrene gjelder også i driftsplanen, i flåten og med spillet lukket). Venter på «kjør på» for S0.
+- 09.12.2026: S0 ferdig (steg 212, commit 9e298e6 og målingen): #900 målt og forklart (fordelingen står, grunnen sies), #498 rettet, auto målt i fire oppsett (tabellen under S0). Neste: S1, `start/213.md`.
