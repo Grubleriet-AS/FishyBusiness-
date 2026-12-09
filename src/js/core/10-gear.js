@@ -599,6 +599,7 @@ function startHaul(sid, reset, fishAfter){
   if (!s || s.lost) return [gL('Finner ikke redskapet.', 'Cannot find the gear.')];
   if (s.vid !== S.cur) return [gL('Hvert fartøy trekker bare sitt eget redskap.', 'Each vessel hauls only its own gear.')];
   if (b.gop) return [gL('Redskapsarbeidet er allerede i gang.', 'Gear work is already going on.')];
+  if (typeof mobWater === 'function' && mobWater()) return [gL('Mann over bord: få ' + S.mob.name + ' om bord først.', 'Man overboard: get ' + S.mob.name + ' aboard first.')];   // (14b-sikkerhet.js; Discord 08.12.2026)
   if (b.status !== 'idle' && b.status !== 'fishing') return [gL('Båten må ligge stille ved blåsa.', 'The boat must lie still at the buoy.')];
   const da = dist(b.pos, s.a), db = dist(b.pos, s.b); if (Math.min(da, db) > 0.3) return [gL('Gå helt inn til blåsa først.', 'Go right up to the buoy first.')];
   if (handsAboard() < GEAR[s.kind].crewMin) return [gL('Garn krever minst to om bord: deg og én til, eller to fra mannskapet.', 'Nets need at least two aboard: you and one more, or two of the crew.') + crewBiOff()];

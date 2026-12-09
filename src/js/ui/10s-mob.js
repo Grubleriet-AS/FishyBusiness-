@@ -14,7 +14,7 @@
 // (safetyCard, ui/phone/09-vaer-post-salg-redning.js) lists the near misses (mobSafeRows) and the trips without harm.
 const MOBUI = (() => {
   const L = (no, en) => S.lang === 'no' ? no : en, esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
-  const U = {el:null, done:null, busy:false, last:'', sounded:null};
+  const U = {el:null, done:null, busy:false, last:['', '', '', ''], sounded:null, min:false};
   function css(){
     if (document.getElementById('mobCss')) return;
     const s = document.createElement('style'); s.id = 'mobCss';
@@ -28,7 +28,10 @@ const MOBUI = (() => {
       '#mobUI .mb-t.cold{background:#a8231a}#mobUI .mb-s{margin:4px 0 2px;color:#ffd9d4;font-size:13px}#mobUI .mb-k{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;margin:6px 0 8px;font-size:13px}' +
       '#mobUI .mb-k span:nth-child(odd){color:#ffb3aa}#mobUI .mb-b{display:flex;flex-wrap:wrap;gap:6px}#mobUI .mb-b button{flex:1 1 auto;min-height:44px;padding:8px 10px;border-radius:10px;border:0;' +
       'font:700 14px/1.1 var(--sans,system-ui);color:#fff;background:#d8342a;touch-action:manipulation}#mobUI .mb-b button.alt{background:rgba(255,255,255,.16)}#mobUI .mb-b button.go{background:#2f7fd6}' +
-      '#mobUI .mb-b button:disabled{opacity:.45}#mobUI .mb-why{flex-basis:100%;font-size:12px;color:#ffc9c2;margin-top:2px}#mobUI .mb-x{background:none;border:0;color:#fff;font:700 18px/1 var(--sans,system-ui);padding:4px 6px}' +
+      '#mobUI .mb-b button:disabled{opacity:.45}#mobUI .mb-why{font-size:12px;color:#ffc9c2;margin-top:4px}#mobUI .mb-x{background:none;border:0;color:#fff;font:700 18px/1 var(--sans,system-ui);padding:4px 6px}' +
+      // (folded: the header with the time and the buttons, so the sea and the boat are seen on a phone; Discord 08.12.2026)
+      '#mobUI .mb-r{display:flex;align-items:center;gap:4px}#mobUI .mb-mn{min-width:44px;min-height:44px;margin:-8px -6px -8px 0;background:none;border:0;color:#fff;font:700 18px/1 var(--sans,system-ui)}' +
+      '#mobUI.min{padding-top:6px;padding-bottom:8px}#mobUI.min .mb-s,#mobUI.min .mb-k,#mobUI.min .mb-why{display:none}#mobUI.min .mb-b{margin-top:6px}' +
       // (upright under the little chart and the strip, UI 2's zones (styles.css U2-1: --sTop, --mH, --sH), never over the instruments; a phone on
       // its side between the box and the camera buttons)
       '@media (orientation:portrait){#mobUI{top:calc(var(--sTop,8px) + var(--mH,20vh) + var(--sH,62px) + 18px)}}' +
@@ -95,14 +98,15 @@ const MOBUI = (() => {
     if (U.el) return U.el; css();
     const d = document.createElement('div'); d.id = 'mobUI'; d.hidden = true; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-live', 'assertive');
     d.addEventListener('click', e => { const q = e.target.closest('[data-mb]'); if (!q || q.disabled) return; const a = q.dataset.mb;
-      if (a === 'mark') mark(); else if (a === 'buoy') buoy(); else if (a === 'auto') auto(); else if (a === 'x'){ U.done = null; draw(true); } else if (a === 'sosyes') sosYes(); else if (a === 'sosno') sosNo(); else lift(a); });
+      if (a === 'mark') mark(); else if (a === 'buoy') buoy(); else if (a === 'auto') auto(); else if (a === 'x'){ U.done = null; draw(true); } else if (a === 'min'){ U.min = !U.min; draw(true); } else if (a === 'sosyes') sosYes(); else if (a === 'sosno') sosNo(); else lift(a); });
     document.body.appendChild(d); return U.el = d;
   }
   const HOWN = {ladder:['Opp leideren akter', 'Up the ladder aft'], rail:['Over ripa', 'Over the gunwale'], sling:['Løftestroppen', 'The lifting sling'], boat:['Sett ut MOB-båten', 'Launch the rescue boat']};
   function body(){
     const M = S.mob, b = S.boat, P = here().p, f = frac(), tIn = S.t + f - M.t0, s = mobSeen(P), pp = mobAt(f), R = M.resc, cold = tIn >= M.lim;
     const h = [];
-    h.push('<div class="mb-h"><b>' + L('🆘 MANN OVER BORD', '🆘 MAN OVERBOARD') + '</b><span class="mb-t' + (cold ? ' cold' : '') + '" title="' + L('Tid i sjøen', 'Time in the water') + '">' + mmss(tIn) + '</span></div>');
+    h.push('<div class="mb-h"><b>' + L('🆘 MANN OVER BORD', '🆘 MAN OVERBOARD') + '</b><span class="mb-r"><span class="mb-t' + (cold ? ' cold' : '') + '" title="' + L('Tid i sjøen', 'Time in the water') + '">' + mmss(tIn) + '</span>' +
+      '<button class="mb-mn" data-mb="min" aria-label="' + (U.min ? L('Vis alt', 'Show all') : L('Gjør mindre', 'Make smaller')) + '">' + (U.min ? '▴' : '▾') + '</button></span></div>');
     h.push('<div class="mb-s">' + esc(M.name) + (M.other ? L(' fra «', ' from the «') + esc(M.other.boat) + '»' : '') + ' · ' + L('sjøen ', 'sea ') + fmt(M.T, 1) + ' °C · ' + (M.st !== 'water' ? L('om bord i MOB-båten', 'aboard the rescue boat') : cold ? L('sterkt nedkjølt, vesten holder ' + mobHim(M) + ' oppe', 'badly chilled, the life jacket keeps ' + mobHim(M, true) + ' up') : L('klarer seg rundt ' + M.lim + ' min', 'lasts about ' + M.lim + ' min')) + '</div>');
     const K = [];
     if (M.st === 'water') K.push(L('Personen', 'The person'), s.p ? L('ser ' + mobHim(M) + ': ', 'in sight: ') + where(P, pp) : L('ser ' + mobHim(M) + ' ikke', 'not in sight'));
@@ -116,9 +120,10 @@ const MOBUI = (() => {
     if (!M.mark) B.push('<button data-mb="mark">' + L('MOB', 'MOB') + '</button>');
     if (!M.buoy && M.st === 'water' && mobHasBuoy()) B.push('<button data-mb="buoy">' + L('Kast livbøya', 'Throw the lifebuoy') + '</button>');
     if (M.st === 'water' && !M.lift) B.push('<button data-mb="auto" class="go"' + (U.busy ? ' disabled' : '') + '>' + (U.busy ? L('Finner veien …', 'Finding the way …') : (S.plan && S.plan.mob ? L('Autonav: MOB på nytt', 'Autonav: MOB again') : L('Autonav: MOB', 'Autonav: MOB'))) + '</button>');
-    for (const o of mobLiftOpts(P, Math.abs(b.v || 0))){ B.push('<button data-mb="' + o.how + '" class="alt"' + (o.why ? ' disabled' : '') + '>' + L(...HOWN[o.how]) + '</button>'); if (o.why && !W.length) W.push(L(o.why[0], o.why[1])); }
-    if (W.length) B.push('<div class="mb-why">' + esc(W[0]) + '</div>');
+    // (every reason, not only the first: «orker ikke å klatre lenger» hid the sling's «For langt unna» or «Stopp båten først», Discord 08.12.2026)
+    for (const o of mobLiftOpts(P, Math.abs(b.v || 0))){ B.push('<button data-mb="' + o.how + '" class="alt"' + (o.why ? ' disabled' : '') + '>' + L(...HOWN[o.how]) + '</button>'); if (o.why){ const w = L(o.why[0], o.why[1]); if (!W.includes(w)) W.push(w); } }
     h.push('<div class="mb-b">' + B.join('') + '</div>');
+    if (W.length) h.push('<div class="mb-why">' + esc(W.join(' ')) + '</div>');
     return h.join('');
   }
   function bodyDone(){
@@ -128,12 +133,22 @@ const MOBUI = (() => {
   function draw(force){
     const d = el(), on = mine(), done = U.done && performance.now() < U.done.until, call = !on && sosOn();
     if (!on && !done && !call){ if (!d.hidden) d.hidden = true; return; }
-    const html = on ? body() : call ? bodySos() : bodyDone(); d.className = on ? '' : call ? 'sos' : U.done.out === 'own' && !U.done.late ? 'ok' : U.done.days > 0 ? 'late' : 'ok';
-    if (force || html !== U.last){ U.last = html; d.innerHTML = html; } d.hidden = false;
+    const html = on ? body() : call ? bodySos() : bodyDone(); d.className = on ? (U.min ? 'min' : '') : call ? 'sos' : U.done.out === 'own' && !U.done.late ? 'ok' : U.done.days > 0 ? 'late' : 'ok';
+    // three parts, each written only when it changed: the time and the distances change every tick, and the buttons rebuilt with them
+    // between the finger's down and up lost the tap (the click lands on the panel, not the button; Discord 08.12.2026)
+    // (the header with the fold button holds still too: only the time's text and colour are set in it)
+    const hm = html.match(/^<div class="mb-h">[^]*?<\/div>/), hd = hm ? hm[0] : '', rest = html.slice(hd.length), m = rest.match(/<div class="mb-b">[^]*?<\/div>/);
+    const P4 = [hd, m ? rest.slice(0, m.index) : rest, m ? m[0] : '', m ? rest.slice(m.index + m[0].length) : ''], tm = /(<span class="mb-t)([^"]*)("[^>]*>)([^<]*)(<\/span>)/;
+    if (d.children.length !== 4) d.innerHTML = '<div></div><div></div><div></div><div></div>';
+    for (let i = 0; i < 4; i++){ if (!force && P4[i] === U.last[i]) continue;
+      const q = i === 0 && !force && P4[0].replace(tm, '$1$3$5') === U.last[0].replace(tm, '$1$3$5') && P4[0].match(tm), t = q && d.children[0].querySelector('.mb-t');
+      if (t){ t.textContent = q[4]; t.className = 'mb-t' + q[2]; } else d.children[i].innerHTML = P4[i];
+      U.last[i] = P4[i]; }
+    d.hidden = false;
   }
   // ---- the core's word ----
   function onMob(k, x){
-    if (k === 'start'){ U.done = null; try { if (typeof SND !== 'undefined' && SND.mobAlarm) SND.mobAlarm(); } catch (e){}
+    if (k === 'start'){ U.done = null; U.min = false; try { if (typeof SND !== 'undefined' && SND.mobAlarm) SND.mobAlarm(); } catch (e){}
       if (typeof PHONE !== 'undefined' && PHONE.isOpen && PHONE.isOpen() && PHONE.close) try { PHONE.close(); } catch (e){}
       if (navigator.vibrate) try { navigator.vibrate([300, 120, 300, 120, 600]); } catch (e){}
       toast(L('Mann over bord! ' + x.name + ' er i sjøen.', 'Man overboard! ' + x.name + ' is in the water.'), 6000); }

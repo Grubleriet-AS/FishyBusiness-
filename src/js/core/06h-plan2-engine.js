@@ -280,6 +280,7 @@ function plan2Step(H){
     log('Du har tatt over båten. Driftsplanen venter til du gir den tilbake.', 'You have taken the boat over. The plan waits until you give her back.'); }
   if (o.held) return;
   if (b.hove) return;   // lying to in the storm (05-vessels.js lieTo): the plan waits until it eases and she goes on (H2c)
+  if (typeof mobWater === 'function' && mobWater()) return;   // a man overboard: the plan waits until she is up (14b-sikkerhet.js)
   if (o.v === DRV3) plan3JigWatch(o);   // (a jig place whose catch fell is searched again, 06k-plan3.js)
   if (S.plan && S.plan.ops){ plan2Sea(o, H); return; }
   if (!['port', 'idle'].includes(b.status) || S.shelter || S.plan || b.land || b.shift || (b.status === 'port' && portBusy(b))) return;

@@ -521,7 +521,7 @@ function lieDrift(H){
   if (b.status === 'idle'){
     const nb = gearBuoyNear(b.pos), nh = nb && gearBuoyNear(home), byGear = !!nh && nh.d <= GEARLIE.r;
     if (!byGear || nb.d <= GEARLIE.back) b.lieRun = false; else if (nb.d > GEARLIE.r) b.lieRun = true;
-    if (nb && b.lieRun && b.fuel > 0 && lieHelmCan('gear')){
+    if (nb && b.lieRun && b.fuel > 0 && lieHelmCan('gear') && !(typeof mobWater === 'function' && mobWater())){   // (not with a man overboard)
       const st = Math.min(nb.d - GEARLIE.back * 0.8, GEARLIE.kn * NM / 60), to = {x:b.pos.x + (nb.p.x - b.pos.x) / nb.d * st, y:b.pos.y + (nb.p.y - b.pos.y) / nb.d * st};
       let clear = true; try { clear = !isLand(to) && !groundCheck(b.pos, to); } catch (e){}
       if (clear){

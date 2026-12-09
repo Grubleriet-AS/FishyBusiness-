@@ -45,7 +45,7 @@ SETUP = """async (A) => { PHONE.show(false); if (typeof DOCK !== 'undefined') DO
 READ = """(L0) => { const M = S.mob, b = S.boat, p = M ? mobAt(liveFrac()) : null, lp = livePose().p, ui = document.getElementById('mobUI');
   return {mob:M && {name:M.name, st:M.st, lim:M.lim, able:M.able, mark:!!M.mark, buoy:M.buoy && {by:M.buoy.by, held:M.buoy.held}, resc:M.resc && {k:M.resc.k, n:M.resc.n, min:M.resc.min}, lift:M.lift && M.lift.how, side:M.side, tIn:+(S.t + liveFrac() - M.t0).toFixed(1)},
     d:p ? Math.round(kmTrue(lp, p) * 1000) : null, v:+(b.v || 0).toFixed(1), st:b.status, plan:!!S.plan, pmob:!!(S.plan && S.plan.mob), pn:S.plan ? S.plan.wps.length : 0, seen:M ? mobSeen(lp) : null,
-    ui:ui && !ui.hidden ? ui.innerText.replace(/\\s+/g, ' ').trim() : '', btn:[...document.querySelectorAll('#mobUI [data-mb]')].map(x => x.dataset.mb + (x.disabled ? '-' : '+')),
+    ui:ui && !ui.hidden ? ui.innerText.replace(/\\s+/g, ' ').trim() : '', btn:[...document.querySelectorAll('#mobUI [data-mb]')].filter(x => x.dataset.mb !== 'min').map(x => x.dataset.mb + (x.disabled ? '-' : '+')),
     log:S.log.filter(l => l.t >= L0.t0).map(l => l.no).slice(-14), vhf:(S.radio || []).slice(L0.r0).map(x => x.from + ': ' + x.no), deck:workAssign().map(q => q.c ? q.c.name : 'me'),
     crew:S.crew.map(c => ({n:c.name, off:!!c.off, until:c.offUntil ? Math.round((c.offUntil - S.t) / 1440 * 10) / 10 : null, fat:Math.round(c.fatigue)})), ach:achC('mob'), mobs:(S.mobs || []).map(r => [r.k, r.out || null, r.how || null, r.days == null ? null : r.days])}; }"""
 

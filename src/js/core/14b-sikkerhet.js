@@ -171,9 +171,21 @@ function mobStart(q, on, o){
   if (mate && mobHasBuoy()){ const bo = 0.008 * gridScale(b.pos); M.buoy = {x:px + Math.cos(hd + 2) * bo, y:py + Math.sin(hd + 2) * bo, t:S.t, by:mate.p.c.name, held:false, light:true, smoke:!!(BOAT.lsa && BOAT.lsa.smoke)};
     log(mate.p.c.name + ' kastet livbøya etter ' + mobHim(M) + (M.buoy.smoke ? ', og MOB-lyset røyker.' : '.'), mate.p.c.name + ' threw the lifebuoy after ' + mobHim(M, true) + (M.buoy.smoke ? ', and the MOB light is smoking.' : '.'), 'nav'); }
   b.windArm = false;
+  mobHalt();
   mobVhf(M);
   mobRec({k:'mob', name:c.name, T, lim:M.lim, resc:M.resc.k});
   if (hooks.onMob) hooks.onMob('start', M);
+}
+// a person of this boat in the water: the work and the plan wait (startHaul, arrive, plan2Step, the run back to the buoy in 16b-dyn.js)
+const mobWater = () => !!(S.mob && S.mob.vid === S.cur && S.mob.st === 'water');
+// the crew stop what the boat was doing, as the MAYDAY says («Vi snur»): the haul, the fishing and the route, the route gently (haltPlan,
+// the boat's stopping way, so the Williamson turn is still there). Before, the route ran on at cruise speed and a fishing waypoint started
+// the jig 6 km off, and a haul held her at 2.5 knots, over the ladder's and the sling's 2, beside the buoy (Discord 08.12.2026)
+function mobHalt(){
+  const b = S.boat;
+  if (b.gop && typeof gopAbort === 'function') gopAbort(['Halingen er stoppet: mann over bord.', 'Hauling stopped: man overboard.']);
+  if (b.status === 'fishing'){ b.fishUntil = null; b.status = 'idle'; b.v = 0; }
+  if (b.status === 'sailing' && S.plan && !S.plan.mob){ const h = typeof haltPlan === 'function' ? haltPlan() : null; S.plan = h; if (!h){ b.status = 'idle'; b.v = 0; } }
 }
 // the distress call on channel 16 (the game sends it for you, as it does the report after), and the coast radio's answer with the rescue
 function mobVhf(M){
@@ -225,7 +237,10 @@ function mobTarget(){
   const M = S.mob, b = S.boat; if (!M || M.st !== 'water') return null; const s = mobSeen(), p = mobAt(0);
   if (s.p){ const eta = kmTrue(b.pos, p) / (mobSpeed() * NM) * 60; return {x:p.x + M.vx * eta, y:p.y + M.vy * eta, k:'p'}; }
   if (s.b){ const B = M.buoy, eta = kmTrue(b.pos, B) / (mobSpeed() * NM) * 60, L = mobLee(S.t / 60, B, MOBK.leeB); return {x:B.x + L.x * eta, y:B.y + L.y * eta, k:'b'}; }
-  return M.mark ? {x:M.mark.x, y:M.mark.y, k:'m'} : null;
+  // not seen: the mark moved on with her drift since it was set (the datum), so the boat comes where she is now, not where she was. The
+  // mark itself stays in the plotter; before, Autonav stopped on it and she had drifted out of sight (Discord 08.12.2026, «0 m» to the mark)
+  if (!M.mark) return null; const k = M.mark, L = mobLee(S.t / 60, k, MOBK.leeP), n = Math.max(0, S.t - (k.t != null ? k.t : S.t)) + kmTrue(b.pos, k) / (mobSpeed() * NM) * 60;
+  return {x:k.x + L.x * n, y:k.y + L.y * n, k:'m'};
 }
 // the way back: the Williamson turn while she still runs away from the place (60° to the side she fell, then hard over to the other
 // side round to the reciprocal course, back on her own track), then up to 15 m short of the target. The legs are checked for land and
