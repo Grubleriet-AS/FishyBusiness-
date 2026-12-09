@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['garnfisk-091226', '09.12.2026', 'Garna', 'The nets', [
+       ['Når du trekker garn for hånd, viser garnet like mye fisk som det faktisk har fått. Før så det ut som det satt fisk i nesten hver rad.', 'When you haul nets by hand, the net shows as many fish as it actually caught. Before, it looked as if there was a fish in nearly every row.']]],
     ['poker-091226', '09.12.2026', 'Kortbordet', 'The card table', [
        ['Alf, Kåre og Ottar beholder alt de vinner ved bordet. Før forsvant det de hadde over 12 000 kr, etter hver hånd. Har en av dem doblet det han satte seg med, reiser han seg mellom to hender og tar gevinsten med seg.', 'Alf, Kåre and Ottar keep all they win at the table. Before, what they had over 12 000 kr vanished after every hand. When one of them has doubled what he sat down with, he gets up between hands and takes his winnings with him.'],
        ['Klokka 03 blir hånda spilt ferdig før puben stenger, og bartenderen roper siste runde klokka 02:30.', 'At 03:00 the hand is played out before the pub closes, and the bartender calls last orders at 02:30.']]],

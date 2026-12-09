@@ -771,9 +771,13 @@
       const NP = still && SKA.rail ? SKA.rail : HP;
       seg([NP[0], NP[1] + 0.12, NP[2]], [W0[0], W0[1] + 0.3, W0[2]], 0.012, GB.float, 0.15); seg([NP[0], NP[1] - 0.12, NP[2]], W0, 0.01, GB.net, 0.25);
       const ph = (t * (turning ? 0.5 : 0.15)) % 0.125, HF = haulFish(g), id0 = Math.floor(t * (turning ? 0.5 : 0.15) / 0.125);
-      for (let u = ph, k = 0; u < 1; u += 0.125, k++){ const A = [NP[0] + (W0[0] - NP[0]) * u, NP[1] + 0.12 + (W0[1] + 0.3 - NP[1] - 0.12) * u - 0.15 * 4 * u * (1 - u), NP[2] + (W0[2] - NP[2]) * u], B2 = [A[0], A[1] - 0.24 - 0.1 * u, A[2]]; drawN(GB.net, chain(BMrel, limbM(A, B2, 0.004)));
+      // (what the frame drew of the net by hand, for the tests: rows of meshes out of the water, the fish in them, the metres of net in a row)
+      const rowM = Math.hypot(W0[0] - NP[0], W0[1] - NP[1], W0[2] - NP[2]) * 0.125; KST.hRows = 0; KST.hFish = 0; KST.hRowM = rowM; KST.hP = HF ? HF.p : 0; KST.hN = (KST.hN || 0) + 1;
+      for (let u = ph, k = 0; u < 1; u += 0.125, k++){ if (u < 0.85) KST.hRows++; const A =[NP[0] + (W0[0] - NP[0]) * u, NP[1] + 0.12 + (W0[1] + 0.3 - NP[1] - 0.12) * u - 0.15 * 4 * u * (1 - u), NP[2] + (W0[2] - NP[2]) * u], B2 = [A[0], A[1] - 0.24 - 0.1 * u, A[2]]; drawN(GB.net, chain(BMrel, limbM(A, B2, 0.004)));
         // (the fish in the meshes kick and splash as the net comes out, flap and fishSurf in 09-landing-deck.js)
-        if (HF && u < 0.85 && hash((k - id0) * 7 + 13) < HF.p * 3){ const w = (k - id0) * 1.7, nsp = HF.sp(hash((k - id0) * 3 + 1)), Fl = flap(t, w, 1, nsp), Fp = [B2[0], B2[1] - 0.1, B2[2]]; fishSurf('n' + (k - id0), Fp[1], xf(BMrel, Fp), 3, t, w);
+        // (HF.p is the chance a metre of net holds a fish, already shown thicker; a row here is rowM of net, about 0.3 m on the skiff:
+        // the chance per metre times three in every row put a fish in nearly every row, some 30x the catch, tilbakemelding #470)
+        if (HF && u < 0.85 && hash((k - id0) * 7 + 13) < HF.p * rowM){ const w = (k - id0) * 1.7, nsp = HF.sp(hash((k - id0) * 3 + 1)), Fl = flap(t, w, 1, nsp), Fp = [B2[0], B2[1] - 0.1, B2[2]]; fishSurf('n' + (k - id0), Fp[1], xf(BMrel, Fp), 3, t, w); KST.hFish++;
           bendOn(Fl); drawN(fishOf(nsp), chain(BMrel, M4.T(Fp[0], Fp[1], Fp[2]), M4.RX(Math.PI / 2 + Fl[1]), M4.RZ(Fl[0]), M4.S(0.45))); bendOff(); } }
       }
       drawNetsOp(BMrel, G, d, g);
