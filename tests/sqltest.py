@@ -4996,6 +4996,16 @@ def main():
             IB['prop'] = [('case', P) in ids({'items': da}), pr == sorted(pr, reverse=True), pr[:1] == [True]]
             row = [r for r in d1['rows'] if r['id'] == A][0]
             IB['row'] = [row['kind'], row['area'], row['ai']['score'], 'player' in row and 'vids' in row]
+            gh = lambda **k: (sql("update public.fb_case set %s where id = %d" % (', '.join('%s = %s' % kv for kv in k.items()), cx)), [ids(box(q='Innbx', gh_f=g)) for g in ('none', 'open', 'pr', 'fixed')])[1]
+            cc = [('case', cx)]
+            IB['gh'] = [gh(gh_num=901, gh_state="'open'") == [[('fb', A), ('fb', B), ('fb', G), ('fb', C)], cc, [], []],
+                        gh(gh_state="'not_planned'")[1] == [], gh(gh_state="'completed'", gh_pr=77)[2] == cc, gh(fixed_at='now()') == [[('fb', A), ('fb', B), ('fb', G), ('fb', C)], [], [], cc]]
+            sql("update public.fb_case set gh_num = null, gh_state = null, gh_pr = null, fixed_at = null where id = %d" % cx)
+            IB['more'] = [len(box(q='Innbx', topic_f='bug')['items']), box(q='Innbx', topic_f='ui')['items'], ids(box(q='#%d' % A, status_f='new', kind_f='ønske', jonas=True, skip=[A])),
+                          box(q='Innbx_')['total'], box(q='Innbx ')['total']]
+            sql("update public.feedback set reply = 'Svart før' where id = %d" % A)
+            IB['replies'] = [ai("select public.admin_feedback_replies(array[%d, %d]::bigint[])" % (A, B)) == {str(A): 'Svart før', str(B): None},
+                             sql("select public.admin_feedback_replies(array[1]::bigint[])", {'sub': 'user_01GH1', 'role': 'authenticated'}, 'authenticated', expect_err=True)[0]]
             IB['refuse'] = [sql("select public.admin_inbox()", w, r, expect_err=True)[0] for w, r in ((PLT if 'PLT' in dir() else {'sub': 'user_01GH1', 'role': 'authenticated'}, 'authenticated'),
                             (dict(ADI, aal='aal1'), 'authenticated'), ({}, 'anon'))]
             IB['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209250000_fb_inbox.sql')).returncode for _ in range(2)]
@@ -5005,10 +5015,10 @@ def main():
                  and IB.get('id') == [[('fb', A)], True, [('case', cx)]]
                  and IB.get('filters') == [[('case', cx), ('fb', A)], [('fb', B)], [('case', cx), ('fb', A), ('fb', B), ('fb', C)], [('case', cx)], [('fb', A)], [], 5]
                  and IB.get('cases') == [True, True, True, False, False, False, [2]]
-                 and IB.get('prop') == [True, True, True]
+                 and IB.get('prop') == [True, True, True] and IB.get('gh') == [True] * 4 and IB.get('more') == [5, [], [('fb', A)], 0, 5] and IB.get('replies') == [True, True]
                  and IB.get('row') == ['teknisk', 'navigasjon', 6, True] and IB.get('refuse') == [True] * 3 and IB.get('rerun') == [0, 0]),
-              'Innboksen: saker og løse rapporter i én liste etter viktighet (saken med sin tyngste rapport og sin nyeste dato, 2 før notatet, halvert per uke), sider med total, #id, filtrene for type, område, status, GitHub, Til Jonas og det bunkene holder (skip); «Ny» viser hver åpen sak, også en tom eller en med bare leste; agentens forslag først; bare admin med aal2; fila kan kjøres to ganger',
-              IB.get('order'), IB.get('page'), IB.get('id'), IB.get('filters'), IB.get('cases'), IB.get('prop'), IB.get('row'), IB.get('refuse'), IB.get('rerun'), IB.get('err'))
+              'Innboksen: saker og løse rapporter i én liste etter viktighet (saken med sin tyngste rapport og sin nyeste dato, 2 før notatet, halvert per uke), sider med total, #id, filtrene for type, område, status, GitHub, Til Jonas og det bunkene holder (skip); «Ny» viser hver åpen sak, også en tom eller en med bare leste; agentens forslag først; GitHub-filteret mot en sak med issue (åpen, lukket uten PR, PR, rettet), emnet, #id forbi filtrene, _ og % som tegn; svarene for flere (admin_feedback_replies); bare admin med aal2; fila kan kjøres to ganger',
+              IB.get('order'), IB.get('page'), IB.get('id'), IB.get('filters'), IB.get('cases'), IB.get('prop'), IB.get('gh'), IB.get('more'), IB.get('replies'), IB.get('row'), IB.get('refuse'), IB.get('rerun'), IB.get('err'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:

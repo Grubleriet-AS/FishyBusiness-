@@ -59,6 +59,9 @@ async function inbLoad(){
   // (the demo answers after a timer like the network does, never inside the render that asked; INB.lag(a) lets admintest delay one)
   try { d = DEMO ? await new Promise(ok => setTimeout(() => ok(inbDemo(a)), INB.lag ? INB.lag(a) : 0)) : await rpc('admin_inbox', a); } catch (e){ d = {err:e.message, missing:/admin_inbox|PGRST202|404/.test(e.message)}; }
   if (s !== INB.seq) return;
+  // (a page past the end after a save: the last page; a case made since the cases were read: read them again)
+  if (!d.err && d.pg > 0 && !d.items.length && d.total){ INB.pg = Math.ceil(d.total / d.per) - 1; return inbLoad(); }
+  if (!d.err && d.items.some(i => i.t === 'case' && !(Array.isArray(FBC) && FBC.some(c => c.id === i.id)))){ await fcLoad(); if (s !== INB.seq) return; }
   INB.busy = false; INB.d = d; if (TAB === 'tilbake') render();
 }
 // the GitHub state of a case in a few words: «PR #439 · flettet · ute»
@@ -91,8 +94,9 @@ function inbDemo(a){
   const D = fbDemo(), cs = fcDemo().list(false), inCase = new Set(cs.flatMap(c => c.fids)), w = r => r.ai && r.ai.score != null ? +r.ai.score : 2;
   const okR = r => (!a.topic_f || r.topic === a.topic_f) && (!a.area_f || r.area === a.area_f) && (!a.status_f || r.status === a.status_f);
   const qq = String(a.q || '').trim(), qid = /^#\d+$/.test(qq) ? +qq.slice(1) : null, txt = qid != null ? '' : qq.toLowerCase();
+  if (qid != null) a = {...a, topic_f:null, kind_f:null, area_f:null, status_f:null, gh_f:null, jonas:false, skip:null};
   const hit = r => !txt || (r.body + ' ' + (r.ai && r.ai.note || '')).toLowerCase().includes(txt), J = k => !a.jonas || k === 'ønske' || k === 'balanse';
-  const ghOk = c => !a.gh_f || (a.gh_f === 'none' ? !c.gh_num : a.gh_f === 'open' ? !!c.gh_num && !c.gh_pr && !c.fixed_at : a.gh_f === 'pr' ? !!c.gh_pr && !c.fixed_at : a.gh_f === 'fixed' && !!c.fixed_at);
+  const ghOk = c => !a.gh_f || (a.gh_f === 'none' ? !c.gh_num : a.gh_f === 'open' ? !!c.gh_num && (c.gh_state || 'open') === 'open' && !c.gh_pr && !c.fixed_at : a.gh_f === 'pr' ? !!c.gh_pr && !c.fixed_at : a.gh_f === 'fixed' && !!c.fixed_at);
   const items = [];
   cs.forEach(c => { const R = D.rows.filter(r => c.fids.includes(r.id));
     if ((a.topic_f && !R.some(r => r.topic === a.topic_f)) || (a.area_f && !R.some(r => r.area === a.area_f)) || (a.status_f && a.status_f !== 'new' && !R.some(r => r.status === a.status_f))) return;
@@ -327,8 +331,11 @@ function fcWire(){
     const st = $('#fbPickSt').value, re = $('#fbPickRe').value.trim(), ids = [...FBPICK], n = ids.length;
     if (!n || !confirm('Sett «' + FBS[st] + '» på ' + nf(n, 0) + (n === 1 ? ' tilbakemelding' : ' tilbakemeldinger') + (re ? ' med samme svar' : '') + '?' +
       (st === 'planned' || st === 'fixed' ? ' Hver spiller som ikke har fått det, får 12 timer med fullt haill som takk.' : ''))) return;
+    // (an empty reply keeps each one's own, read from the database: a report in a case or on another page is not loaded here)
+    let had = {};
+    if (!re) try { had = DEMO ? Object.fromEntries(ids.map(i => [i, (fbDemo().rows.find(r => r.id === i) || {}).reply || null])) : await rpc('admin_feedback_replies', {ids}); } catch (e){ alert(e.message); return; }
     const pool = [...((INB.d && INB.d.rows) || []), ...((FB && FB.rows) || [])], list = ids.map(id => pool.find(r => r.id === id) || {id});
-    await fbBulk('fbPickSave', list, st, r => re || r.reply || '');
+    await fbBulk('fbPickSave', list, st, r => re || had[r.id] || '');
     FBPICK.clear(); render(); };
   if ($('#fcClr')) $('#fcClr').onclick = () => { FBPICK.clear(); document.querySelectorAll('[data-fbpick]').forEach(c => { c.checked = false; }); cnt(); };
   document.querySelectorAll('[data-fcsave]').forEach(b => b.onclick = () => { const d = b.closest('.fbcase');
@@ -443,8 +450,8 @@ function fbWire(){
   // the inbox: the search waits 300 ms after the last key; what is typed meanwhile stays in the field (INB.live), and the field keeps
   // the focus through the render the answer gives
   const iq = $('#inbQ');
-  if (iq){ iq.oninput = () => { INB.live = iq.value; clearTimeout(INB.t); INB.t = setTimeout(() => { INB.f.q = INB.live.trim(); INB.pg = 0; INB.focus = true; inbLoad(); }, 300); };
-    if (INB.focus || document.activeElement === document.body && INB.live){ INB.focus = false; iq.focus(); iq.setSelectionRange(iq.value.length, iq.value.length); } }
+  if (iq){ iq.oninput = () => { INB.live = iq.value; clearTimeout(INB.t); INB.t = setTimeout(() => { INB.f.q = INB.live.trim(); INB.pg = 0; INB.focus = !!document.activeElement && document.activeElement.id === 'inbQ'; inbLoad(); }, 300); };
+    if (INB.focus){ INB.focus = false; iq.focus(); iq.setSelectionRange(iq.value.length, iq.value.length); } }
   [['inbKind', 'kind'], ['inbArea', 'area'], ['inbGh', 'gh']].forEach(([id, k]) => { if ($('#' + id)) $('#' + id).onchange = e => { INB.f[k] = e.target.value; INB.pg = 0; inbLoad(); }; });
   if ($('#inbJ')) $('#inbJ').onchange = e => { INB.f.jonas = e.target.checked; INB.pg = 0; inbLoad(); };
   document.querySelectorAll('[data-inbpg]').forEach(b => b.onclick = async () => { INB.pg = +b.dataset.inbpg; await inbLoad(); const e = $('#inb'); if (e) e.scrollIntoView(); });

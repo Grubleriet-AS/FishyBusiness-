@@ -8,22 +8,29 @@
 --   case, since an open case is work not done; another status a case where one report has it), GitHub (none, open, pr, fixed: only
 --   cases have an issue, so a report is «none»), «Til Jonas» (ønske and balanse), the reports to leave out (skip: the ones admin's
 --   batches hold, praise and the game's grounding reports; admin decides them with its own rules and the admin's ticks), and a
---   search in the text, the title and the note, where «#123» is report or case 123. The agent's case proposals come first, since
+--   search in the text, the title and the note (% and _ are themselves), where «#123» is report or open case 123 whatever the
+--   filters say. The agent's case proposals come first, since
 --   they wait for the admin. The answer: the total, the page (at most 200 a page), and the items in order, each with its weight
 --   and importance; a report's row has the shape admin_feedback2 gives, so admin draws it with the same card.
 
 create or replace function public.admin_inbox(q text default null, topic_f text default null, kind_f text default null, area_f text default null,
   status_f text default null, gh_f text default null, jonas boolean default false, skip bigint[] default null, pg int default 0, per int default 50) returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare n int; lim int := greatest(1, least(coalesce(admin_inbox.per, 50), 200)); off int := greatest(0, coalesce(admin_inbox.pg, 0)) * greatest(1, least(coalesce(admin_inbox.per, 50), 200));
-  qq text := nullif(btrim(coalesce(admin_inbox.q, '')), ''); qid bigint; res jsonb;
+declare n int; lim int := greatest(1, least(coalesce(admin_inbox.per, 50), 200)); off int := least(greatest(0, coalesce(admin_inbox.pg, 0)), 10000) * greatest(1, least(coalesce(admin_inbox.per, 50), 200));
+  qq text := nullif(btrim(coalesce(admin_inbox.q, '')), ''); qid bigint; res jsonb; pat text;
 begin
   if not is_admin() then raise exception 'not admin'; end if;
-  if qq ~ '^#[0-9]{1,18}$' then qid := substr(qq, 2)::bigint; qq := null; end if;
+  if qq ~ '^#[0-9]{1,18}$' then
+    -- («#123» asks for one thing by its number: the filters do not hide it)
+    qid := substr(qq, 2)::bigint; qq := null;
+    topic_f := null; kind_f := null; area_f := null; status_f := null; gh_f := null; jonas := false; skip := null;
+  end if;
+  -- (the search is text: % and _ are themselves, not wildcards)
+  pat := '%' || replace(replace(replace(qq, '\', '\\'), '%', '\%'), '_', '\_') || '%';
   with fb as (
     select f.*, coalesce(f.ai_score, 2)::float8 w,
-           coalesce(f.ai_meta->>'type', case lower(substring(coalesce(f.ai_note, '') from '^\s*([[:alpha:]]+)')) when 'onske' then 'ønske' when 'grunnstoting' then 'grunnstøting'
-             else lower(substring(coalesce(f.ai_note, '') from '^\s*([[:alpha:]]+)')) end) kind, f.ai_meta->>'omraade' area,
+           coalesce(f.ai_meta->>'type', case lower(substring(coalesce(f.ai_note, '') from '^\s*([[:alpha:]æøåÆØÅ]+)')) when 'onske' then 'ønske' when 'grunnstoting' then 'grunnstøting'
+             else lower(substring(coalesce(f.ai_note, '') from '^\s*([[:alpha:]æøåÆØÅ]+)')) end) kind, f.ai_meta->>'omraade' area,
            (c.id is not null) incase
       from feedback f left join fb_case c on c.id = f.case_id and c.status = 'open'),
   ok as (   -- the loose reports the filters let through
@@ -40,11 +47,11 @@ begin
        and (admin_inbox.area_f is null or exists (select 1 from fb z where z.case_id = c.id and z.area = admin_inbox.area_f))
        and (admin_inbox.status_f is null or admin_inbox.status_f = 'new' or exists (select 1 from fb z where z.case_id = c.id and z.status = admin_inbox.status_f))
        and (admin_inbox.kind_f is null or c.kind = admin_inbox.kind_f) and (not coalesce(admin_inbox.jonas, false) or c.kind in ('ønske', 'balanse'))
-       and (admin_inbox.gh_f is null or case admin_inbox.gh_f when 'none' then c.gh_num is null when 'open' then c.gh_num is not null and c.gh_pr is null and c.fixed_at is null
+       and (admin_inbox.gh_f is null or case admin_inbox.gh_f when 'none' then c.gh_num is null when 'open' then c.gh_num is not null and coalesce(c.gh_state, 'open') = 'open' and c.gh_pr is null and c.fixed_at is null
               when 'pr' then c.gh_pr is not null and c.fixed_at is null when 'fixed' then c.fixed_at is not null else false end)
        and (qid is null or c.id = qid or exists (select 1 from fb z where z.case_id = c.id and z.id = qid))
-       and (qq is null or c.title ilike '%' || qq || '%' or coalesce(c.note, '') ilike '%' || qq || '%'
-              or exists (select 1 from fb z where z.case_id = c.id and (z.body ilike '%' || qq || '%' or coalesce(z.ai_note, '') ilike '%' || qq || '%')))
+       and (qq is null or c.title ilike pat or coalesce(c.note, '') ilike pat
+              or exists (select 1 from fb z where z.case_id = c.id and (z.body ilike pat or coalesce(z.ai_note, '') ilike pat)))
      group by c.id, c.created_by, c.ok_at
     union all
     select 'fb', x.id, x.w, x.ts, false from ok x
@@ -53,7 +60,7 @@ begin
        and (admin_inbox.gh_f is null or admin_inbox.gh_f = 'none')
        and (admin_inbox.skip is null or x.id <> all(admin_inbox.skip))
        and (qid is null or x.id = qid)
-       and (qq is null or x.body ilike '%' || qq || '%' or coalesce(x.ai_note, '') ilike '%' || qq || '%')),
+       and (qq is null or x.body ilike pat or coalesce(x.ai_note, '') ilike pat)),
   ranked as (select i.*, i.w * power(0.5, extract(epoch from now() - i.last) / 86400.0 / 7) imp from items i)
   select count(*)::int, coalesce(jsonb_agg(p.o order by p.rn) filter (where p.rn > off and p.rn <= off + lim), '[]'::jsonb)
     into n, res
@@ -72,3 +79,15 @@ end $$;
 
 revoke all on function public.admin_inbox(text, text, text, text, text, text, boolean, bigint[], int, int) from public, anon;
 grant execute on function public.admin_inbox(text, text, text, text, text, text, boolean, bigint[], int, int) to authenticated;
+
+-- admin_feedback_replies(ids): the reply each report has now, for admin's «Lagre status og svar» on several at once: an empty
+--   reply there keeps each one's own, and a report admin has not loaded (in a case, on another page) must not lose its reply.
+create or replace function public.admin_feedback_replies(ids bigint[]) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not is_admin() then raise exception 'not admin'; end if;
+  return (select coalesce(jsonb_object_agg(f.id::text, f.reply), '{}'::jsonb) from feedback f where f.id = any(admin_feedback_replies.ids));
+end $$;
+
+revoke all on function public.admin_feedback_replies(bigint[]) from public, anon;
+grant execute on function public.admin_feedback_replies(bigint[]) to authenticated;

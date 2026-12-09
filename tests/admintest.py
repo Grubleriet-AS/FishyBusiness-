@@ -324,6 +324,18 @@ async def main():
         asked = []; pg.once('dialog', lambda d: (asked.append(d.message), asyncio.ensure_future(d.accept()))); await pg.click('#fbPickSave')
         await pg.wait_for_function("!FBRUN && FBPICK.size === 0 && INB.d && !INB.busy", timeout=5000)
         b5 = await pg.evaluate("ids => ids.map(i => { const r = FBD.rows.find(x => x.id === i); return [r.status, r.reply]; })", two)
+        # (the kontroll of AT5) an empty reply keeps the reply of a report the page has not loaded (in a case); a page past the end
+        # gives the last page; «#3» finds report 3 under a filter that would hide it
+        inc = await pg.evaluate("(() => { const R = fbDemo().rows, i = FCD.list(false).flatMap(c => c.fids).find(f => R.some(x => x.id === f)), r = R.find(x => x.id === i); r.reply = 'Svart før'; FBPICK.add(i); render(); return i; })()")
+        await pg.select_option('#fbPickSt', 'planned'); await pg.fill('#fbPickRe', '')
+        pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('#fbPickSave')
+        await pg.wait_for_function("!FBRUN && FBPICK.size === 0 && INB.d && !INB.busy", timeout=5000)
+        kept = await pg.evaluate("i => { const r = fbDemo().rows.find(x => x.id === i); return [r.status, r.reply]; }", inc)
+        await pg.evaluate("INB.pg = 99; inbLoad()"); await pg.wait_for_function("INB.d && !INB.busy && INB.seq > 0", timeout=5000); await pg.wait_for_timeout(100)
+        past = await pg.evaluate("[INB.d.pg, Math.ceil(INB.d.total / INB.d.per) - 1, INB.d.items.length > 0]")
+        await pg.evaluate("INB.pg = 0; INB.f = {...INB.f, kind:'ønske', q:'#3'}; inbLoad()"); await pg.wait_for_function("INB.d && !INB.busy && INB.f.q === '#3'", timeout=5000); await pg.wait_for_timeout(100)
+        byid = await pg.evaluate("INB.d.items.map(i => i.t + i.id)")
+        await pg.evaluate("INB.f = {q:'', kind:'', area:'', gh:'', jonas:false}; INB.live = ''; inbLoad()"); await pg.wait_for_function("INB.d && !INB.busy && INB.f.q === ''", timeout=5000)
         check(n0['total'] > 50 and n0['n'] == 50 and n0['propFirst'] and n0['sorted'] and 'Side 1 av' in n0['pager'] and n0['badges'] and all(x in n0['badges'] for x in n0['want']) and n0['caseBadge']
               and n0['line'].startswith('%d i innboksen' % n0['total']),
               'Innboksen: saker og løse rapporter i én liste, agentens forslag først og så etter viktighet, 50 per side med totalen, merker for type, område og viktighet', n0)
@@ -334,8 +346,10 @@ async def main():
         check(fk and all(x[1] == 'ønske' for x in fk) and fj and all(x[1] in ('ønske', 'balanse') for x in fj) and fa and all(x[0] == 'fb' and x[2] == 'fiske' for x in fa)
               and fg and all(x[0] == 'fb' or x[2] is None for x in fg) and p0[0] == 0 and p1[0] == 1 and p1[1] != p0[1] and p1[2],
               'Filtrene for type, Til Jonas, område og GitHub gir bare det de sier, og «Neste» gir side 2', {'fk': len(fk), 'fj': len(fj), 'fa': len(fa), 'fg': len(fg), 'p0': p0, 'p1': p1})
-        check(len(two) == 2 and b5 == [['seen', 'Takk, vi ser på det.']] * 2 and asked == ['Sett «Lest» på 2 tilbakemeldinger med samme svar?'],
-              'Status og svar for flere samtidig: to valgte får «Lest» og samme svar etter én bekreftelse, og valget tømmes', {'two': two, 'b5': b5, 'asked': asked})
+        check(len(two) == 2 and b5 == [['seen', 'Takk, vi ser på det.']] * 2 and asked == ['Sett «Lest» på 2 tilbakemeldinger med samme svar?']
+              and kept == ['planned', 'Svart før'] and past[0] == past[1] and past[0] > 0 and past[2] and byid == ['fb3'],
+              'Status og svar for flere samtidig: to valgte får «Lest» og samme svar etter én bekreftelse, og valget tømmes; tomt svar beholder svaret til en rapport i en sak; en side etter slutten gir den siste; «#3» forbi filtrene',
+              {'two': two, 'b5': b5, 'asked': asked, 'kept': kept, 'past': past, 'byid': byid})
         # the media card (steg 28): the home ports by county (Kartverket's, tools/regions/fylke.py) with the parts of the coast under,
         # and the pictures of the formats from docs/sponsor/ (tests/mediekortshot.py), put in by build.mjs
         await pg.click('nav button[data-t="mediekort"]'); await pg.wait_for_timeout(300)
