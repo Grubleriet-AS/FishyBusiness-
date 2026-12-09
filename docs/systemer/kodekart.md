@@ -2,7 +2,7 @@
 
 Seksjonene og funksjonene i hver kildefil, med linjenummer, i rekkefølgen malen setter dem sammen i (`src/index.html`). Lages av `python3 tools/docs/kodekart.py` og skrives på nytt av `/lever`, så linjenumrene kan være litt gamle; navnene og rekkefølgen stemmer. Slå opp her og bruk `grep` i stedet for å lese en stor fil hel.
 
-## `src/js/errtrap.js` (118 linjer)
+## `src/js/errtrap.js` (131 linjer)
 
 THE ERROR TRAP (02.11.2026; Jonas: «det viktigste er at vi klarer å fange opp så mange feil automatisk som mulig slik at vi
 
@@ -1227,39 +1227,39 @@ The ocean fleet as NPCs (H1 of docs/planer/bestand-og-flaate.md, 02.11.2026)
   - 1249 `farvWarn()`
   - 1250 `farvSay(w, how)`
 
-## `src/js/core/06-services.js` (359 linjer)
+## `src/js/core/06-services.js` (360 linjer)
 
 ---------- services behind the phone ----------
 
 - **1** services behind the phone
   - 9 `coverage(p)`
-  - 15 `msg(from, no, en)`
-  - 18 `radio(no, en)`
-  - 19 `radioForecast(H)`
-  - 32 `hourly()`
-  - 62 `skipPort(i)`
-  - 66 `weekOf(H)`
-  - 67 `npcWeekKg(i, w)`
-  - 72 `myKg(H0, H1)`
-  - 73 `toplist(w)`
-- **80** the fishing grounds in the pub and the paper (Ø14 F3 of docs/planer/fangstfelt.md, 11.11.2026)
-  - 87 `rumourAt(pt, H)`
-  - 101 `rumourNeed(pt)`
-  - 109 `feltSeasonIn(near, mo, H)`
-  - 116 `newsThin(hp, day, mo)`
-  - 125 `newsForDay(day)`
-- **203** standing operations plan: a hired skipper runs a saved route on set days, lands the catch and restocks
-  - 205 `autoRestock()`
-  - 213 `depart()`
-  - 251 `yardStale(j, b)`
-  - 259 `finishJob(j)`
-  - 293 `fitHours(k)`
-  - 296 `jobOk(j)`
-  - 301 `queueJob(j)`
-  - 305 `jobsDone()`
-  - 311 `shelterReturn(W, hsOver)`
-  - 337 `startReturn(auto, W, home, hsOver, opsKeep)`
-- **357** CORE END
+  - 16 `msg(from, no, en, x)`
+  - 19 `radio(no, en)`
+  - 20 `radioForecast(H)`
+  - 33 `hourly()`
+  - 63 `skipPort(i)`
+  - 67 `weekOf(H)`
+  - 68 `npcWeekKg(i, w)`
+  - 73 `myKg(H0, H1)`
+  - 74 `toplist(w)`
+- **81** the fishing grounds in the pub and the paper (Ø14 F3 of docs/planer/fangstfelt.md, 11.11.2026)
+  - 88 `rumourAt(pt, H)`
+  - 102 `rumourNeed(pt)`
+  - 110 `feltSeasonIn(near, mo, H)`
+  - 117 `newsThin(hp, day, mo)`
+  - 126 `newsForDay(day)`
+- **204** standing operations plan: a hired skipper runs a saved route on set days, lands the catch and restocks
+  - 206 `autoRestock()`
+  - 214 `depart()`
+  - 252 `yardStale(j, b)`
+  - 260 `finishJob(j)`
+  - 294 `fitHours(k)`
+  - 297 `jobOk(j)`
+  - 302 `queueJob(j)`
+  - 306 `jobsDone()`
+  - 312 `shelterReturn(W, hsOver)`
+  - 338 `startReturn(auto, W, home, hsOver, opsKeep)`
+- **358** CORE END
 
 ## `src/js/core/06b-coastports.js` (212 linjer)
 
@@ -2496,7 +2496,7 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 97 `fuglStr(key, c0, t0, den)`
   - 108 `fuglCount(f)`
 
-## `src/js/core/13-work.js` (506 linjer)
+## `src/js/core/13-work.js` (509 linjer)
 
 work aboard: stations, and how the crew share them
 
@@ -2527,25 +2527,25 @@ work aboard: stations, and how the crew share them
   - 196 `jobMinute(j, A)`
   - 208 `jobWait(j)`
   - 213 `workAssign(as)`
-- **345** the boat's own hands at the quay (OB4, 11.11.2026, docs/planer/om-bord.md F10, F11, F23; Jonas 09.11.2026: «at arbeidet ombord
-  - 353 `quayRoles(P, ctx)`
-- **366** the deck washed down, the packed lunch and the cold, as roles on those on a break (OB14, 11.11.2026, docs/planer/om-bord.md F12,
-  - 380 `washMin()`
-  - 382 `deckWash()`
-  - 384 `lunchNow()`
-  - 385 `deckRoles(P, ctx)`
-  - 402 `deckDoing(p)`
-- **404** what a person does on a break (Jonas 23.10.2026: «La det også stå hva de gjør når de ikke har en aktiv arbeidsoppgave som feks: lener
-  - 420 `crewVice(c)`
-  - 422 `idleEnv()`
-  - 430 `idleWeights(p, ctx, E, mates)`
-  - 453 `idleAssign(P, ctx)`
-  - 467 `idleText(p)`
-  - 475 `workDoing(p)`
-  - 485 `workTeam(st, g, as)`
-  - 492 `workMinute()`
+- **348** the boat's own hands at the quay (OB4, 11.11.2026, docs/planer/om-bord.md F10, F11, F23; Jonas 09.11.2026: «at arbeidet ombord
+  - 356 `quayRoles(P, ctx)`
+- **369** the deck washed down, the packed lunch and the cold, as roles on those on a break (OB14, 11.11.2026, docs/planer/om-bord.md F12,
+  - 383 `washMin()`
+  - 385 `deckWash()`
+  - 387 `lunchNow()`
+  - 388 `deckRoles(P, ctx)`
+  - 405 `deckDoing(p)`
+- **407** what a person does on a break (Jonas 23.10.2026: «La det også stå hva de gjør når de ikke har en aktiv arbeidsoppgave som feks: lener
+  - 423 `crewVice(c)`
+  - 425 `idleEnv()`
+  - 433 `idleWeights(p, ctx, E, mates)`
+  - 456 `idleAssign(P, ctx)`
+  - 470 `idleText(p)`
+  - 478 `workDoing(p)`
+  - 488 `workTeam(st, g, as)`
+  - 495 `workMinute()`
 
-## `src/js/core/14-crewlife.js` (741 linjer)
+## `src/js/core/14-crewlife.js` (744 linjer)
 
 life aboard: learning, meals, the rest rule and what the crew says
 
@@ -2599,24 +2599,25 @@ life aboard: learning, meals, the rest rule and what the crew says
   - 518 `errandAskText(c, E)`
   - 527 `errLapse(c, E)`
   - 531 `errandHour(H)`
-  - 551 `errandAnswer(id, yes)`
-  - 561 `errandDone(c)`
-  - 571 `alumniReturn(B)`
-- **580** the apprentice (Oppdrag 2, punkt 8; steg 45b, 12.11.2026; docs/planer/oppdrag-2.md, 5.6 in docs/systemer/folk-om-bord.md)
-  - 622 `laerTaken(B)`
-  - 627 `laerMake()`
-  - 637 `laerBors(B)`
-  - 645 `laerSign(c)`
-  - 651 `laerSkill(k)`
-  - 653 `laerStream(p, H)`
-  - 659 `laerGale(p, H)`
-  - 661 `laerSaw(c, H, prev)`
-  - 668 `laerAsk(c, k)`
-  - 675 `laerAnswer(id, i)`
-  - 685 `laerHour(H)`
-  - 698 `laerDone(c, boat, hp)`
-- **703** The breaking sea and the slamming (Ø9 F7; Jonas 13.11.2026: «Bare varsel og skrekk»): the most seasoned hand aboard calls it, at
-  - 720 `crewBrott(kind, side)`
+  - 553 `crewAskOpen()`
+  - 554 `errandAnswer(id, yes)`
+  - 564 `errandDone(c)`
+  - 574 `alumniReturn(B)`
+- **583** the apprentice (Oppdrag 2, punkt 8; steg 45b, 12.11.2026; docs/planer/oppdrag-2.md, 5.6 in docs/systemer/folk-om-bord.md)
+  - 625 `laerTaken(B)`
+  - 630 `laerMake()`
+  - 640 `laerBors(B)`
+  - 648 `laerSign(c)`
+  - 654 `laerSkill(k)`
+  - 656 `laerStream(p, H)`
+  - 662 `laerGale(p, H)`
+  - 664 `laerSaw(c, H, prev)`
+  - 671 `laerAsk(c, k)`
+  - 678 `laerAnswer(id, i)`
+  - 688 `laerHour(H)`
+  - 701 `laerDone(c, boat, hp)`
+- **706** The breaking sea and the slamming (Ø9 F7; Jonas 13.11.2026: «Bare varsel og skrekk»): the most seasoned hand aboard calls it, at
+  - 723 `crewBrott(kind, side)`
 
 ## `src/js/core/14b-sikkerhet.js` (616 linjer)
 
@@ -3388,18 +3389,18 @@ Kvotemarkedet: Kvote → Marked (KM3 of docs/planer/kvotemarkedet.md; Jonas 07.1
   - 192 `kxBoatRow(v)`
   - 199 `kmAct(a, d)`
 
-## `src/js/ui/phone/05-rigg-innst-admin.js` (164 linjer)
+## `src/js/ui/phone/05-rigg-innst-admin.js` (166 linjer)
 
 the rig: one kind of fishing at a time, chosen in Om bord › Redskap when none of the boat's gear is in the sea (D4, Jonas 13.11.2026:
 
   - 4 `rigg()`
   - 15 `beholdning()`
   - 30 `crewTab()`
-  - 44 `logg()`
-  - 67 `fellesskap()`
-  - 76 `innstGfx()`
-  - 104 `innst()`
-  - 139 `admin()`
+  - 46 `logg()`
+  - 69 `fellesskap()`
+  - 78 `innstGfx()`
+  - 106 `innst()`
+  - 141 `admin()`
 
 ## `src/js/ui/phone/06-render.js` (119 linjer)
 
@@ -3419,12 +3420,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2114 linjer)
+## `src/js/ui/phone/07-patch.js` (2115 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2102 `patch()`
+  - 2103 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3513,7 +3514,7 @@ the yard's upgrades (hold, engine, the antifouling coat and the outboard) or the
   - 158 `careAboard(inPort, p)`
   - 195 `redskap(tab0)`
 
-## `src/js/ui/phone/13-mannskap-bank-meld.js` (246 linjer)
+## `src/js/ui/phone/13-mannskap-bank-meld.js` (256 linjer)
 
 --- crew
 
@@ -3527,15 +3528,17 @@ the yard's upgrades (hold, engine, the antifouling coat and the outboard) or the
   - 33 `avtHtml(c, lottKv)`
   - 38 `personCard(c, cand)`
   - 45 `bors()`
-  - 68 `mannskap()`
-- **98** bank (Økonomi 2, Ø1): two tabs, the accounts with the statement, and the year's accounts (core/03-simulation.js book, ACCT)
-  - 105 `ledger()`
-  - 116 `accounts()`
-  - 144 `bank()`
-- **197** messages
-  - 198 `meld()`
-- **205** actions
-  - 214 `switchVessel(k)`
+  - 70 `cevtHtml()`
+  - 78 `askCards()`
+  - 81 `mannskap()`
+- **108** bank (Økonomi 2, Ø1): two tabs, the accounts with the statement, and the year's accounts (core/03-simulation.js book, ACCT)
+  - 115 `ledger()`
+  - 126 `accounts()`
+  - 154 `bank()`
+- **207** messages
+  - 208 `meld()`
+- **215** actions
+  - 224 `switchVessel(k)`
 
 ## `src/js/ui/phone/13b-nettet.js` (158 linjer)
 
@@ -3592,14 +3595,14 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 41 `receipt(nm, w, s)`
   - 51 `act0(a, d)`
 
-## `src/js/ui/05b-work.js` (191 linjer)
+## `src/js/ui/05b-work.js` (192 linjer)
 
 the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
 
 - **1** the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
 - **34** «På dekk nå» (Jonas 23.10.2026: brikker): who stands where, nothing to tap, and in one line what waits on deck
-  - 146 `lagCardHtml()`
-  - 160 `energyUi()`
+  - 147 `lagCardHtml()`
+  - 161 `energyUi()`
 
 ## `src/js/ui/05d-plan2.js` (297 linjer)
 
@@ -3844,22 +3847,22 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 308 `tipPlace(txt, T0, o)`
   - 333 `tipToast()`
 
-## `src/js/ui/07c-handbook.js` (306 linjer)
+## `src/js/ui/07c-handbook.js` (309 linjer)
 
 Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
 
 - **1** Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
   - 10 `hbState()`
-  - 233 `hbPick()`
-  - 241 `hbEv(id, how)`
-  - 242 `hbDone(id)`
-  - 243 `hbSkip(ch, id)`
-  - 245 `hbReady()`
-- **247** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
-  - 256 `appShown(id)`
-  - 263 `appUnlock(id)`
-  - 265 `appSeen(id)`
-  - 266 `hbUpdate()`
+  - 236 `hbPick()`
+  - 244 `hbEv(id, how)`
+  - 245 `hbDone(id)`
+  - 246 `hbSkip(ch, id)`
+  - 248 `hbReady()`
+- **250** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
+  - 259 `appShown(id)`
+  - 266 `appUnlock(id)`
+  - 268 `appSeen(id)`
+  - 269 `hbUpdate()`
 
 ## `src/js/ui/10g-wardrobe.js` (205 linjer)
 
@@ -3992,12 +3995,14 @@ actions
 - **346** the screen: the two at the top, her cards and the buttons at the bottom (in the thumb's reach), all 48 px or more
 - **404** the database's table on the screen: the others round it from her left, the pot and the board, her cards and the buttons
 
-## `src/js/ui/10-rod-acts.js` (114 linjer)
+## `src/js/ui/10-rod-acts.js` (127 linjer)
 
 ---------- the jig game: jigging by hand yourself, and the buttons and hooks around it ----------
 
 - **1** the jig game: jigging by hand yourself, and the buttons and hooks around it
-  - 112 `refreshAll()`
+  - 110 `msgAskOpen(m)`
+  - 115 `toastAsk(text)`
+  - 125 `refreshAll()`
 
 ## `src/js/ui/10-gear-ui.js` (252 linjer)
 

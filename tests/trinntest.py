@@ -40,7 +40,7 @@ async def main():
             check('kv-cod' in k['first'] and 'Torsk i år' in k['first'], nm + ': the quota card comes first', k['first'][:120])
             check(k['par'] == 0, nm + ': no paragraph sign without opening «Mer»', k['par'])
             check(k['plain'] and k['alone'] == [], nm + ': the plain words first, the trade\'s own in brackets, none of them alone', k['alone'])
-            check(set(k['mer']) == {'kvote', 'papirer', 'faner'}, nm + ': the rest lies under «Mer» on the same page', k['mer'])
+            check(set(k['mer']) == {'kvote', 'vederlag', 'papirer', 'faner'}, nm + ': the rest lies under «Mer» on the same page (vederlag since steg 161, 07.12.2026)', k['mer'])
             check(any('åpen gruppe' in x for x in k['ord']) and any('maksimalkvote' in x for x in k['ord']) and any('garantert' in x for x in k['ord']), nm + ': the trade\'s words in the brackets have the glossary\'s line', k['ord'])
             sh = await pg.evaluate("(() => { PHONE.show(false); S.boat.status = 'port'; DOCK.open('fartoy'); const tap = q => { const e = document.querySelector('#drawerBody ' + q); if (e) e.click(); }; tap('[data-pa=mksel]:not([data-k])'); tap('[data-pa=mktab][data-s=lic]'); tap('[data-pa=mksel][data-k=trebat][data-o=u7]'); const c = document.getElementById('drawerBody').cloneNode(true); c.querySelectorAll('details').forEach(d => d.remove()); const t = c.textContent; DOCK.close(); return ['Hjemmelslengde', 'Torsk, fartøykvote', 'maks / garantert', 'lukket gruppe, hjemmel', 'har denne hjemmelen', 'Første båt i lukket gruppe', 'med hjemmel i lukket gruppe'].filter(w => t.includes(w)); })()")
             check(sh == [], nm + ': the yard\'s sheet for a boat with a quota right has none of the old lone terms', sh)

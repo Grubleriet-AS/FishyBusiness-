@@ -1,6 +1,6 @@
 # Mannskapsstyring: gi folk ordre, la dem hvile, svar dem (plan 09.12.2026)
 
-Status: **S0 ferdig 09.12.2026 (steg 212); neste er S1 (steg 213, `start/213.md`).** Valgene tatt 09.12.2026 (V1 A, V2 A, V3 A, V4 A, V5 A).
+Status: **S0 og S1 ferdige 09.12.2026 (steg 212 og 213); neste er S2 (steg 214, `start/214.md`).** Valgene tatt 09.12.2026 (V1 A, V2 A, V3 A, V4 A, V5 A).
 
 ## Hva Jonas ba om
 
@@ -118,10 +118,18 @@ Bygger:
 Filer: `ui/05b-work.js`, `core/14-crewlife.js` (bare meldingsteksten og et flagg for «åpent spørsmål»), knappelinja i `ui/`, `ui/phone/07-patch.js`, `styles.css`.
 
 Ferdig når:
-- [ ] Et ærend og et lærlingspørsmål kan besvares fra Om bord › Mannskap og fra «Svar» i toasten, gjennom ekte trykk i `crewlifetest`.
-- [ ] Prikken kommer når spørsmålet åpnes, og går bort når det er besvart eller går ut.
-- [ ] Skjermbilder i 800×1280 og 1280×800, knappene minst 48 px. Gemini har gitt poeng etter malen i `/gemini`.
-- [ ] `aerendshot` og `laerlingshot` er grønne.
+- [x] Et ærend og et lærlingspørsmål kan besvares fra Om bord › Mannskap og fra «Svar» i toasten, gjennom ekte trykk i `crewlifetest`.
+- [x] Prikken kommer når spørsmålet åpnes, og går bort når det er besvart eller går ut.
+- [x] Skjermbilder i 800×1280 og 1280×800, knappene minst 48 px. Gemini har gitt poeng etter malen i `/gemini`. (Skjermbildene og 48 px holder; Gemini svarte 402, forhåndsbetalingen brukt opp, 09.12.2026: ikke vurdert.)
+- [x] `aerendshot` og `laerlingshot` er grønne.
+
+#### S1 gjort (09.12.2026)
+
+- Øverst på Om bord › Mannskap og drift: krangelen og «Spørsmål fra mannskapet» (ærend og lærlingspørsmål) med appens knapper (`PHONE.askCards`), 48 px. Det gamle kortet «Uløst krangel om bord. Svar under Ansatte.» er borte.
+- «Svar» på toasten og på meldingen i innboksen, bare så lenge nettopp det spørsmålet står åpent (`msgAskOpen`); begge åpner siden. `toast()` er ikke endret (`ui/02-format-state.js` er `hoy`).
+- Prikken på «Om bord» følger `crewAskOpen()`. Det fantes ingen egen Mannskap-knapp i knappelinja (siden UI 2), så prikken står på «Om bord».
+- Meldingsteksten: «Trykk Svar, eller se Om bord › Mannskap og drift.» Håndboka har tipset `mspm`.
+- Gemini kunne ikke vurdere skjermbildene (kontoen er tom). Bildene er sett i begge formater i økta.
 
 ### S2 Kjernen: ordrene i fordelingen
 
@@ -254,3 +262,4 @@ S0 (feil som rammer alle) → S1 (lite, raskt, rammer fem spillere og alle med l
 - 09.12.2026: planen skrevet.
 - 09.12.2026: Jonas valgte de anbefalte svarene: V1 A (per person: fast jobb, hvil, «Sløye selv», pause på en jobb), V2 A og V3 A (roret, tauene, redskap halvveis ute og kokken går foran; uten arbeid på jobben hjelper personen til der auto setter ham), V4 A (køya gir hvile til sjøs, og auto sender den slitneste dit på båter med køyer), V5 A (ordrene gjelder også i driftsplanen, i flåten og med spillet lukket). Venter på «kjør på» for S0.
 - 09.12.2026: S0 ferdig (steg 212, commit 9e298e6 og målingen): #900 målt og forklart (fordelingen står, grunnen sies), #498 rettet, auto målt i fire oppsett (tabellen under S0). Neste: S1, `start/213.md`.
+- 09.12.2026: S0 rullet ut til testadressen (bf0b047, c3de5903bdf0). S1 ferdig (steg 213): spørsmålene øverst på Om bord › Mannskap og drift, «Svar» på toasten og i innboksen, prikken på «Om bord». Neste: S2, `start/214.md`.
