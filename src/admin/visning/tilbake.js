@@ -144,7 +144,9 @@ function fbAi(r){
 // list, then «Lag sak» or «Legg i sak»; a feedback in a case leaves the loose list under «Ny» and stands under its case above it.
 // admin_feedback does not know the cases: the page puts them on the rows from admin_cases' fids.
 let FBC = null; const FBPICK = new Set(), FCKIND = {teknisk:'Feil', 'ønske':'Ønske', balanse:'Balanse', uklar:'Uklar'};
+let FBSW = null;   // the switches (admin_switches_get, 20261209220000_fb_case_gh.sql); null before that migration
 async function fcLoad(){
+  try { FBSW = DEMO ? fcDemo().switches() : await rpc('admin_switches_get', {}); } catch (e){ FBSW = null; }
   try { FBC = DEMO ? fcDemo().list(false) : await rpc('admin_cases', {closed:false}); }
   catch (e){ FBC = {err:e.message, missing:/admin_cases|PGRST202|404/.test(e.message)}; }
 }
@@ -152,21 +154,46 @@ let FCOF = null, FCOFsrc = null;
 // what was saved, on the row shown and, in the demo, on the demo's own row (its list is copies, as the database's is)
 function fbPut(r, st, answer){ const v = {status:st, reply:String(answer || '').trim() || null}; Object.assign(r, v); if (DEMO){ const d = fbDemo().rows.find(x => x.id === r.id); if (d) Object.assign(d, v); } }
 function caseOf(fid){ if (!Array.isArray(FBC)) return null; if (FCOFsrc !== FBC){ FCOF = {}; FBC.forEach(c => c.fids.forEach(f => { FCOF[f] = c.id; })); FCOFsrc = FBC; } return FCOF[fid] || null; }
-const fcCall = (fn, args) => DEMO ? fcDemo()[fn.replace('admin_case_', '')](args) : rpc(fn, args);
+const fcCall = (fn, args) => DEMO ? fcDemo()[fn === 'admin_switch_set' ? 'switch' : fn.replace('admin_case_', '')](args) : rpc(fn, args);
 function fcView(){
   if (!FBC) return '';
   if (FBC.err) return card('Saker', '<p class="note">' + (FBC.missing ? 'Sakene kommer når migreringen supabase/migrations/20261209120000_fb_case.sql er kjørt.' : esc(FBC.err)) + '</p>');
-  if (!FBC.length) return '';
+  const sw = fcSwitch();
+  if (!FBC.length) return sw ? card('Saker', sw) : '';
   // (the agent's proposals first, since they wait for the admin; 20261209180000_fb_case_agent.sql)
   const prop = c => c.by === 'agent' && !c.ok_at, L = [...FBC].sort((a, b) => prop(b) - prop(a)), np = L.filter(prop).length;
-  return card('Saker: ' + nf(FBC.length, 0) + ' åpne' + (np ? ' · ' + nf(np, 0) + ' forslag fra agenten' : ''), L.map(c => '<details class="fbcase' + (prop(c) ? ' prop' : '') + '" data-fc="' + c.id + '"><summary><b>Sak #' + c.id + ' · ' + esc(c.title) + '</b> <span class="fcmark">' + esc(FCKIND[c.kind] || c.kind) + '</span>' + (prop(c) ? ' <span class="fcmark fcprop">Forslag</span>' : '') + ' <span class="note">· ' +
+  return card('Saker: ' + nf(FBC.length, 0) + ' åpne' + (np ? ' · ' + nf(np, 0) + ' forslag fra agenten' : ''), sw + L.map(c => '<details class="fbcase' + (prop(c) ? ' prop' : '') + '" data-fc="' + c.id + '"><summary><b>Sak #' + c.id + ' · ' + esc(c.title) + '</b> <span class="fcmark">' + esc(FCKIND[c.kind] || c.kind) + '</span>' + (prop(c) ? ' <span class="fcmark fcprop">Forslag</span>' : '') + (c.gh_num ? ' <span class="fcmark">GitHub #' + c.gh_num + '</span>' : '') + ' <span class="note">· ' +
       nf(c.fids.length, 0) + ' meldinger fra ' + nf(c.players, 0) + ' spillere' + (c.last ? ' · sist ' + new Date(c.last).toLocaleDateString('nb-NO') : '') + '</span></summary>' +
     '<div class="fbset"><input data-fctitle value="' + esc(c.title) + '" maxlength="200" aria-label="Tittel"><select data-fckind>' + Object.entries(FCKIND).map(([k, v]) => '<option value="' + k + '"' + (k === c.kind ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
     '<div class="fbset"><textarea data-fcnote rows="2" maxlength="4000" placeholder="Notat: hva saken gjelder, uten spillernes ord (blir teksten i GitHub-saken)">' + esc(c.note || '') + '</textarea></div>' +
     '<p class="fcbtn">' + (prop(c) ? '<button class="p" data-fcok="' + c.id + '">Godta</button> <button data-fcdrop="' + c.id + '">Løs opp</button> ' : '') + '<button data-fcsave="' + c.id + '">Lagre</button> <button data-fcclose="' + c.id + '">Lukk saken</button>' +
-      (L.length > 1 && 'ok_at' in c ? ' <span class="fcmerge"><select data-fcinto aria-label="Slå sammen med">' + L.filter(o => o.id !== c.id).map(o => '<option value="' + o.id + '">Sak #' + o.id + ' ' + esc(o.title.slice(0, 40)) + '</option>').join('') + '</select> <button data-fcmerge="' + c.id + '">Flytt alt dit</button></span>' : '') + '</p>' + fcReplyBox(c) +
+      (L.length > 1 && 'ok_at' in c ? ' <span class="fcmerge"><select data-fcinto aria-label="Slå sammen med">' + L.filter(o => o.id !== c.id).map(o => '<option value="' + o.id + '">Sak #' + o.id + ' ' + esc(o.title.slice(0, 40)) + '</option>').join('') + '</select> <button data-fcmerge="' + c.id + '">Flytt alt dit</button></span>' : '') + '</p>' + fcGhBox(c) + fcReplyBox(c) +
     '<div class="fcrows">' + c.rows.map(r => '<div class="fcrow"><label class="fbtick"><input type="checkbox" data-fbpick="' + r.id + '"' + (FBPICK.has(r.id) ? ' checked' : '') + '><span class="note">#' + r.id + ' · ' + esc(FBS[r.status] || r.status) + ' · ' + esc(FBT[r.topic] || r.topic) + '</span></label> ' + (fcOdd(c, r) ? '<span class="fcmark fcodd">Notert: ' + esc(r.nk) + '</span> ' : '') + esc(r.body) +
       ' <button data-fctake="' + r.id + '">Ta ut</button></div>').join('') + '</div></details>').join(''));
+}
+// the case's GitHub issue (AT4/AT7, 20261209220000_fb_case_gh.sql): linked here by hand until AT6 makes it from admin; every hour
+// tools/triage/klynge.py --belonn reads it, and when the PR that closed it is on main everyone in the case is answered «fixed» once
+const GH_REPO = 'https://github.com/Grubleriet-AS/FishyBusiness-';
+// the GitHub sync on or off (Magnus 09.12.2026: «Id like tooling to stop and start the gihub sync too»): off, the database gives the
+// routine no cases and refuses its answers; on again, what happened on GitHub meanwhile is taken at the next hour
+function fcSwitch(){
+  const g = FBSW && FBSW.gh_sync; if (!g) return '';
+  const when = g.at ? ' siden ' + new Date(g.at).toLocaleString('nb-NO', {dateStyle:'short', timeStyle:'short'}) : '';
+  return '<p class="fcsw fcbtn">GitHub-synk: <b class="' + (g.on ? 'good' : 'bad') + '">' + (g.on ? 'på' : 'av') + '</b><span class="note">' + when +
+    (g.on ? ' · hver time følges sakenes issues, og alle i en sak får svar når rettingen er hos spillerne' : ' · ingen saker følges, og ingen får svar fra GitHub') + '</span> ' +
+    '<button id="ghSw" data-on="' + (g.on ? '0' : '1') + '">' + (g.on ? 'Slå av' : 'Slå på') + '</button></p>';
+}
+function fcGhState(c){
+  if (!c.gh_num) return 'Ikke koblet til GitHub.';
+  const is = '<a href="' + GH_REPO + '/issues/' + c.gh_num + '" target="_blank" rel="noopener">Issue #' + c.gh_num + '</a>';
+  if (c.gh_state === 'completed' && c.gh_pr) return is + ' · lukket av <a href="' + GH_REPO + '/pull/' + c.gh_pr + '" target="_blank" rel="noopener">PR #' + c.gh_pr + '</a> · på testadressen, ikke hos spillerne ennå. Alle i saken får svar når den er sluppet.';
+  if (c.gh_state === 'completed') return is + ' · lukket uten en flettet PR: svar alle for hånd under.';
+  return is + ' · åpen. Når den lukkes av en PR som er sluppet, får alle i saken svar («rettet nå») og takk-haill én gang per spiller.';
+}
+function fcGhBox(c){
+  if (!('gh_pr' in c)) return '';
+  return '<div class="fcgh"><span class="note">' + fcGhState(c) + '</span><p class="fcbtn"><input data-fcghn type="number" min="1" inputmode="numeric" placeholder="Issue-nummer" value="' + (c.gh_num || '') + '" aria-label="GitHub-issue">' +
+    ' <button data-fcgh="' + c.id + '">' + (c.gh_num ? 'Endre' : 'Koble') + '</button>' + (c.gh_num ? ' <button data-fcghoff="' + c.id + '">Fjern koblingen</button>' : '') + '</p></div>';
 }
 // a report the routine noted as something else than the case is (noted again after it was grouped): the admin sees it and moves it
 const fcOdd = (c, r) => (c.kind === 'ønske' || c.kind === 'balanse') && r.nk && !['ønske', 'onske', 'balanse'].includes(r.nk);
@@ -208,6 +235,12 @@ function fcWire(){
     b.disabled = true; b.textContent = 'Sender …';
     try { const r = await fcCall('admin_case_reply', {cid:+b.dataset.fcreply, st, nb, en:en || null}); FBDONE = 'Sak #' + b.dataset.fcreply + ': svarte ' + nf(r.n, 0) + ' meldinger fra ' + nf(r.players, 0) + ' spillere.'; FB = null; }
     catch (e){ alert(e.message); } render(); });
+  if ($('#ghSw')) $('#ghSw').onclick = () => { const on = $('#ghSw').dataset.on === '1';
+    if (confirm(on ? 'Slå på GitHub-synken? Det som har skjedd på GitHub imens, tas ved neste time.' : 'Slå av GitHub-synken? Ingen saker følges, og ingen får svar fra GitHub før den slås på.'))
+      fcDo('admin_switch_set', {name:'gh_sync', on_:on}); };
+  document.querySelectorAll('[data-fcgh]').forEach(b => b.onclick = () => { const v = +b.closest('.fcgh').querySelector('[data-fcghn]').value;
+    if (!(v >= 1)){ b.closest('.fcgh').querySelector('[data-fcghn]').focus(); return; } fcDo('admin_case_gh', {cid:+b.dataset.fcgh, num:Math.floor(v)}); });
+  document.querySelectorAll('[data-fcghoff]').forEach(b => b.onclick = () => fcDo('admin_case_gh', {cid:+b.dataset.fcghoff, num:null}));
   document.querySelectorAll('[data-fcok]').forEach(b => b.onclick = () => fcDo('admin_case_ok', {cid:+b.dataset.fcok}));
   document.querySelectorAll('[data-fcdrop]').forEach(b => b.onclick = () => { if (confirm('Løse opp forslaget? Meldingene går tilbake i lista, og agenten legger dem ikke i en sak igjen.')) fcDo('admin_case_drop', {cid:+b.dataset.fcdrop}); });
   document.querySelectorAll('[data-fcmerge]').forEach(b => b.onclick = () => { const into = +b.closest('.fbcase').querySelector('[data-fcinto]').value;
@@ -217,11 +250,11 @@ function fcWire(){
 let FCD = null;
 function fcDemo(){
   if (FCD) return FCD;
-  const rows = () => fbDemo().rows, of = new Map(), skip = new Set(), cases = [], when = () => new Date().toISOString(); let next = 1;
+  const rows = () => fbDemo().rows, of = new Map(), skip = new Set(), cases = [], when = () => new Date().toISOString(), SW = {on:true, at:null, by:null}; let next = 1;
   const open = cid => cases.find(c => c.id === cid && c.status === 'open');
   FCD = {
     list:closed => cases.filter(c => closed || c.status === 'open').map(c => { const R = rows().filter(r => of.get(r.id) === c.id);
-      return {...c, fids:R.map(r => r.id), players:new Set(R.map(r => r.player)).size, last:R.length ? R[0].ts : null, ok_at:c.ok_at, rows:R.map(r => ({id:r.id, ts:r.ts, status:r.status, topic:r.topic, rating:r.rating, body:r.body, reply:r.reply, lang:(r.meta || {}).lang || null,
+      return {gh_pr:null, ...c, fids:R.map(r => r.id), players:new Set(R.map(r => r.player)).size, last:R.length ? R[0].ts : null, ok_at:c.ok_at, rows:R.map(r => ({id:r.id, ts:r.ts, status:r.status, topic:r.topic, rating:r.rating, body:r.body, reply:r.reply, lang:(r.meta || {}).lang || null,
         nk:((r.ai && r.ai.note || '').toLowerCase().match(/^\s*([a-zæøå]+)/) || [])[1] || null}))}; }),
     inCase:id => of.has(id),
     new:({title, kind, fids}) => { title = String(title || '').trim(); if (!title || title.length > 200) throw new Error('tittelen mangler'); if (!FCKIND[kind]) throw new Error('ukjent type');
@@ -233,6 +266,16 @@ function fcDemo(){
       of.forEach((v, f) => { if (v === cid){ of.delete(f); skip.add(f); n++; } }); cases.splice(k, 1); return n; },
     merge:({into_id, from_id}) => { if (into_id === from_id) throw new Error('same case'); if (!open(into_id)) throw new Error('no open case ' + into_id); const k = cases.findIndex(x => x.id === from_id);
       if (k < 0) throw new Error('no case ' + from_id); let n = 0; of.forEach((v, f) => { if (v === from_id){ of.set(f, into_id); n++; } }); cases.splice(k, 1); FCD.ok({cid:into_id}); return n; },
+    gh:({cid, num}) => { const c = cases.find(x => x.id === cid && !x.fixed_at); if (!c) throw new Error('no case ' + cid + ' that is not answered from GitHub already');
+      c.gh_num = num; c.gh_state = num ? 'open' : null; c.gh_pr = null; },
+    switches:() => ({gh_sync:{...SW}}), switch:({name, on_}) => { if (name !== 'gh_sync') throw new Error('no switch ' + name); Object.assign(SW, {on:!!on_, at:when(), by:'demo'}); },
+    // what agent_case_gh_set does, for the test (the routine's side: klynge.py --belonn)
+    ghSet:(cid, state, pr, out) => { if (!SW.on) throw new Error('the GitHub sync is off (admin_switches)'); const c = cases.find(x => x.id === cid); c.gh_state = state; c.gh_pr = pr || null; const R = rows().filter(r => of.get(r.id) === cid);
+      if (state === 'not_planned'){ R.forEach(r => { if (r.status === 'new' || r.status === 'seen') r.status = 'no'; }); c.status = 'closed'; return; }
+      if (state !== 'completed' || !out) return; const seen = new Set();
+      const had = new Set(R.filter(r => r.rewarded).map(r => r.player));
+      R.filter(r => r.status !== 'no' && r.status !== 'fixed').sort((a, b) => b.ts < a.ts ? -1 : 1).forEach(r => { r.status = 'fixed'; r.reply = 'Takk! Feilen du meldte, er rettet i spillet nå.'; if (!seen.has(r.player)){ seen.add(r.player); if (!had.has(r.player)) r.rewarded = true; } });
+      c.fixed_at = when(); c.status = 'closed'; },
     // what agent_case_put does, for the demo's two proposals
     agent:(title, kind, fids) => { const c = {id:next++, title, kind, note:'', status:'open', gh_num:null, gh_state:null, by:'agent', at:when(), ok_at:null}; cases.push(c);
       const isNew = new Set(rows().filter(r => r.status === 'new').map(r => r.id));
