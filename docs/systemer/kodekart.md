@@ -2496,7 +2496,7 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 97 `fuglStr(key, c0, t0, den)`
   - 108 `fuglCount(f)`
 
-## `src/js/core/13-work.js` (499 linjer)
+## `src/js/core/13-work.js` (506 linjer)
 
 work aboard: stations, and how the crew share them
 
@@ -2527,23 +2527,23 @@ work aboard: stations, and how the crew share them
   - 196 `jobMinute(j, A)`
   - 208 `jobWait(j)`
   - 213 `workAssign(as)`
-- **338** the boat's own hands at the quay (OB4, 11.11.2026, docs/planer/om-bord.md F10, F11, F23; Jonas 09.11.2026: «at arbeidet ombord
-  - 346 `quayRoles(P, ctx)`
-- **359** the deck washed down, the packed lunch and the cold, as roles on those on a break (OB14, 11.11.2026, docs/planer/om-bord.md F12,
-  - 373 `washMin()`
-  - 375 `deckWash()`
-  - 377 `lunchNow()`
-  - 378 `deckRoles(P, ctx)`
-  - 395 `deckDoing(p)`
-- **397** what a person does on a break (Jonas 23.10.2026: «La det også stå hva de gjør når de ikke har en aktiv arbeidsoppgave som feks: lener
-  - 413 `crewVice(c)`
-  - 415 `idleEnv()`
-  - 423 `idleWeights(p, ctx, E, mates)`
-  - 446 `idleAssign(P, ctx)`
-  - 460 `idleText(p)`
-  - 468 `workDoing(p)`
-  - 478 `workTeam(st, g, as)`
-  - 485 `workMinute()`
+- **345** the boat's own hands at the quay (OB4, 11.11.2026, docs/planer/om-bord.md F10, F11, F23; Jonas 09.11.2026: «at arbeidet ombord
+  - 353 `quayRoles(P, ctx)`
+- **366** the deck washed down, the packed lunch and the cold, as roles on those on a break (OB14, 11.11.2026, docs/planer/om-bord.md F12,
+  - 380 `washMin()`
+  - 382 `deckWash()`
+  - 384 `lunchNow()`
+  - 385 `deckRoles(P, ctx)`
+  - 402 `deckDoing(p)`
+- **404** what a person does on a break (Jonas 23.10.2026: «La det også stå hva de gjør når de ikke har en aktiv arbeidsoppgave som feks: lener
+  - 420 `crewVice(c)`
+  - 422 `idleEnv()`
+  - 430 `idleWeights(p, ctx, E, mates)`
+  - 453 `idleAssign(P, ctx)`
+  - 467 `idleText(p)`
+  - 475 `workDoing(p)`
+  - 485 `workTeam(st, g, as)`
+  - 492 `workMinute()`
 
 ## `src/js/core/14-crewlife.js` (741 linjer)
 
@@ -3419,12 +3419,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2113 linjer)
+## `src/js/ui/phone/07-patch.js` (2114 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2101 `patch()`
+  - 2102 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3592,14 +3592,14 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 41 `receipt(nm, w, s)`
   - 51 `act0(a, d)`
 
-## `src/js/ui/05b-work.js` (179 linjer)
+## `src/js/ui/05b-work.js` (191 linjer)
 
 the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
 
 - **1** the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
 - **34** «På dekk nå» (Jonas 23.10.2026: brikker): who stands where, nothing to tap, and in one line what waits on deck
-  - 134 `lagCardHtml()`
-  - 148 `energyUi()`
+  - 146 `lagCardHtml()`
+  - 160 `energyUi()`
 
 ## `src/js/ui/05d-plan2.js` (297 linjer)
 
