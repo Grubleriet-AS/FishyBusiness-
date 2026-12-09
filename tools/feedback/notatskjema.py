@@ -11,7 +11,7 @@ reads it. supabase/migrations/20261209230000_fb_note_fields.sql checks the same 
 
     python3 tools/feedback/notatskjema.py --selftest
 """
-import os, re, sys
+import unicodedata, os, re, sys
 
 KINDS = ('teknisk', 'ønske', 'balanse', 'ros', 'grunnstøting', 'uklar')
 AREAS = ('navigasjon', 'grunnstøting', 'fiske', 'båt og utstyr', 'handel og økonomi', 'kart og verden', 'grafikk og ytelse',
@@ -25,8 +25,9 @@ WORD = re.compile(r'\w+', re.U)
 
 
 def _words(s):
-    """The words, lower case; numbers are left out (a version or a price the player also wrote is not the player's text)."""
-    return [w.lower() for w in WORD.findall(s or '') if not w.isdigit()]
+    """The words, lower case; numbers are left out (a version or a price the player also wrote is not the player's text): a word of
+    only Nd and No characters, as the same rule in supabase/functions/_shared/issue.mjs (² and ½ too; isdigit would keep ½)."""
+    return [w.lower() for w in WORD.findall(s or '') if not all(unicodedata.category(c) in ('Nd', 'No') for c in w)]
 
 
 def copies(short, body, n=OWN_WORDS):
@@ -125,6 +126,7 @@ def selftest():
     body = 'Båten la seg på land ved Gibostad da jeg brukte Autonav i går kveld'
     eq('spillerens ord i beskrivelsen', validate(dict(good, kort='båten la seg på land ved Gibostad'), body), ['kort gjentar spillerens ord: skriv det med egne ord'])
     eq('egne ord går', validate(good, body), [])
+    eq('tall telles bort som i issue.mjs (² og ½ også)', [copies('en to tre fire fem seks', 'en to tre %s fire fem seks' % x) for x in ('7', '²', '½', '2½')], [True] * 4)
     eq('notatteksten: typen først', note_text(good, 'klynge:1a2b3c4d  som #8'), 'teknisk: Autonav legger leia over land ved Gibostad klynge:1a2b3c4d som #8')
     eq('notatteksten: typen bare én gang', note_text(good, 'Teknisk: klynge:1a2b3c4d'), 'teknisk: Autonav legger leia over land ved Gibostad klynge:1a2b3c4d')
     eq('en kort tekst kopiert hel', validate(dict(good, kort='Knappen virker ikke i menyen'), 'knappen virker ikke'), ['kort gjentar spillerens ord: skriv det med egne ord'])
