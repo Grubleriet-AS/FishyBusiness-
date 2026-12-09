@@ -37,6 +37,8 @@ async def play(p, W, H, tag):
     def perr(e):
         errs.append(str(e)); print('    sidefeil · ' + tag + ' · ' + (getattr(e, 'stack', '') or str(e)).replace('\n', ' | ')[:600], flush=True)   # where it came from
     pg.on('pageerror', perr)
+    # (errors caught and written to the console, as plantSay's after the sale, ui/08-actions.js: shown with the check of what the plant said, red now and then since 05.12.2026)
+    cerrs = []; pg.on('console', lambda m: cerrs.append(m.text[:300]) if m.type == 'error' else None)
     pg.on('dialog', lambda d: asyncio.ensure_future(d.dismiss()))
 
     async def tap(x, y):
@@ -138,7 +140,7 @@ async def play(p, W, H, tag):
     check(hold_at_land is not None and hold_at_land >= 495, tag + ': full last (karet på dekk, 500 kg i trebåten) ved levering etter en time på feltet (Ø8b S0, V3 C)', hold_at_land)
     check(end['sale'] and end['sale']['port'] == (end.get('land') or 'botnhamn') and bonus_row, tag + ': levert på første turs mottak med bonuslinje på sluttseddelen', end['sale'])
     check(end['gutKg'] == 0 and end['roundKg'] > 100 and end['knife'] == 0, tag + ': første tur leveres rund, og fisket stoppet aldri for sløying (Jonas 08.11.2026)', {k: end[k] for k in ('gutKg', 'roundKg', 'knife')})
-    check('round' in end['said'], tag + ': kaia sier hva sløying om bord gir ved første levering', end['said'])
+    check('round' in end['said'], tag + ': kaia sier hva sløying om bord gir ved første levering', {'said': end['said'], 'console': cerrs[-3:]})
     check(reloads == 3, tag + ': tre omlastinger underveis', reloads)
     check(end['crew'] == 0, tag + ': ingen mannskap i første tur; det kommer som drypp (O4)', end['crew'])
     check('nout' in order, tag + ': naustet åpnet seg ved start, og «Gå ut» tok spilleren ned på kaia', [x for x in order if x.startswith('n')])

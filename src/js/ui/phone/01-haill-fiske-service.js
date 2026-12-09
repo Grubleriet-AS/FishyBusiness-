@@ -219,6 +219,8 @@
       const run = j.until != null, pct = run ? clamp(1 - (j.until - S.t) / (j.h * 60), 0, 1) : 0;
       if (run && j.until > S.t + 30){ const left = (j.until - S.t) / 60, c = Math.round(left / 2 * 950 / 10) * 10; h.push('<div class="ph-row2"><button class="ph-btn" data-pa="jobOT" data-i="' + i + '"' + (j.ot ? ' disabled' : '') + '>' + (j.ot ? L('Mekaniker på overtid', 'Mechanic on overtime') : L('Overtid, halv tid · ', 'Overtime, half the time · ') + kr(c)) + '</button>' + (adminOk() ? '<button class="ph-btn alt" data-pa="jobRush" data-i="' + i + '">' + L('Ferdig nå (admin)', 'Done now (admin)') + '</button>' : '') + '</div>'); }
       h.push('<div class="ph-kv"><span>' + (S.lang === 'no' ? j.no : j.en) + '</span><span>' + (run ? L('ferdig ', 'done ') + whenTxt(j.until) : !inPort() ? L('venter på havn', 'waits for port') : durBoth(j.h * 60)) + (!run ? ' <button class="ph-btn alt" style="margin:0 0 0 6px;padding:3px 8px" data-pa="jobx" data-i="' + i + '">✕</button>' : '') + '</span></div>' + (run ? '<div class="ph-bar"><i style="width:' + Math.round(pct * 100) + '%"></i></div>' : ''));
+      // (the crew's own jobs on the gear: «Pause» and «Fortsett», as under Om bord › Mannskap og drift; Mannskapsstyring S4, #883)
+      if (crewJob(j) && JOB_ST[j.kind] && j.kind !== 'last') h.push('<button class="ph-btn' + (j.hold ? '' : ' alt') + '" data-pa="wk-hold" data-i="' + i + '">' + (j.hold ? L('Fortsett', 'Resume') : L('Pause', 'Pause')) + '</button>');
     });
     h.push('</div>');
     const svcLeft = V.svcH - ((b.engH || 0) - (b.svcAt || 0)), queuedSvc = jobs.some(j => j.kind === 'svc');
