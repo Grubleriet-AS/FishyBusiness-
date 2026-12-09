@@ -184,8 +184,10 @@ function energyMinute(){
   if (S.energy > ENERGY.warn + 5) S.enWarn = false;
   if (S.drowsy && (quay || bunk) && rate > 0 && S.energy >= BNWAS.rested){ S.drowsy = false; log('Du har hvilt deg ut.', 'You have had a proper rest.'); }
   if (quay || bunk) return;
-  // drowsy after the alarm: you may doze off again (the same minute is the same for every player: a hash, not Math.random)
-  if (S.drowsy && S.energy > 0 && h2(S.t, 977) < BNWAS.risk){ fallAsleep(v, true); return; }
+  // drowsy after the alarm: you may doze off again while still tired, under half (the same minute is the same for every player: a hash,
+  // not Math.random). Not over half: a drowsy skipper at 50 %+ dozed off in the minutes played while the game was closed, and the alarm
+  // met the player each time the game was opened (Discord 08.12.2026)
+  if (S.drowsy && S.energy > 0 && S.energy < ENERGY.half && h2(S.t, 977) < BNWAS.risk){ fallAsleep(v, true); return; }
   // the first time under half at sea on a boat with no bunks, once: there is no sleep aboard, and where the nearest rorbu is (Ø8b M1)
   if (S.energy < ENERGY.half && !bunks(b) && !S.enNoBunk){ S.enNoBunk = S.t || 1; const tip = restTip(b); log(tip[0], tip[1]); if (hooks.onEnergy) hooks.onEnergy('nobunk'); }
   if (S.energy <= ENERGY.warn && !S.enWarn){ S.enWarn = true; const tip = restTip(b); log('Du begynner å bli sliten. Arbeidet ditt går tregere. ' + tip[0], 'You are getting tired. Your work goes slower. ' + tip[1]); if (hooks.onEnergy) hooks.onEnergy('warn'); }
@@ -214,7 +216,7 @@ const sleepGain = () => S.sleep ? clamp((S.t - S.sleep.t0) / ENERGY.sleep, 0, 1)
 function wakeEarly(back){
   if (!asleep() || S.t - S.sleep.t0 < WAKE_MIN) return false;
   const e = Math.max(1, Math.round(sleepGain())), h = Math.floor((S.t - S.sleep.t0) / 60);
-  S.sleep = null; S.energy = e; S.enWarn = e <= ENERGY.warn;
+  S.sleep = null; S.energy = e; S.enWarn = e <= ENERGY.warn; S.drowsy = false;   // slept, as after the whole sleep (wakeUp)
   log((back ? 'Du våknet da du kom tilbake' : 'Du vekket deg selv') + ' etter ' + h + ' t søvn. Energi ' + e + ' %.', (back ? 'You woke when you came back' : 'You woke yourself') + ' after ' + h + ' h of sleep. Energy ' + e + ' %.');
   if (hooks.onEnergy) hooks.onEnergy('wake');
   return true;
