@@ -61,7 +61,8 @@ serveReported('feedback-agent', async (req) => {
     case 'uke': return call('agent_uke', {});
     case 'autonav': return call('agent_autonav', {days: Math.max(1, Math.min(90, num(b.days) || 7))});
     case 'cases': return call('agent_cases', {lim: Math.max(1, Math.min(200, num(b.lim) || 60))});
-    case 'case': return call('agent_case_put', {fids: Array.isArray(b.fids) ? b.fids.map(num).filter((x): x is number => x !== null).slice(0, 200) : [], cid: num(b.cid), title: str(b.title), kind: str(b.kind)});
+    // (cid null or left out means a new proposal: num(null) is 0, which is no case; more than 200 ids is refused by the function, not cut)
+    case 'case': return call('agent_case_put', {fids: Array.isArray(b.fids) ? b.fids.map(num).filter((x): x is number => x !== null) : [], cid: b.cid == null || b.cid === '' ? null : num(b.cid), title: str(b.title), kind: str(b.kind)});
     case 'run': return call('agent_run', {report: str(b.report) || '(tom)', prs: Array.isArray(b.prs) ? b.prs : [], n: num(b.n) || 0});
     default: return json({ok: false, why: 'unknown op'}, 400);
   }

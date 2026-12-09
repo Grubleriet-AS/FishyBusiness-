@@ -157,7 +157,9 @@ def main():
     elif o.cmd == 'case':
         if (o.cid is None) == (o.title is None) or (o.title is not None and not o.kind):
             sys.exit('case: either --cid, or --title with --kind')
-        d = call('case', fids=o.fids, cid=o.cid, title=o.title, kind=o.kind) or {}
+        if not 0 < len(o.fids) <= 200:
+            sys.exit('case: 1 to 200 ids')
+        d = call('case', fids=o.fids, **({'cid': o.cid} if o.cid is not None else {'title': o.title, 'kind': o.kind})) or {}
         print('case %s: %s put in' % (d.get('cid'), d.get('n')))
     elif o.cmd == 'uke':
         print(json.dumps(call('uke'), ensure_ascii=False, indent=1))

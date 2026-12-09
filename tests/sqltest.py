@@ -4724,6 +4724,37 @@ def main():
                 "select public.admin_case_ok(%d)" % p1['cid'], "select public.admin_case_drop(%d)" % p1['cid'], "select public.admin_case_merge(%d, %d)" % (p1['cid'], p1['cid'] + 1))] + \
                 [sql("select public.agent_cases(5)", ADMP, 'authenticated', expect_err=True)[0], sql("select public.agent_case_put('{}')", ADMP, 'authenticated', expect_err=True)[0],
                  sql("select public.agent_cases(5)", {}, 'anon', expect_err=True)[0]]
+            # (the kontroll of AT3) «onske» without ø counts; each run shows the least recently shown first; not into a technical case; merging
+            # into a proposal accepts it and keeps the other's note, and a case with a GitHub issue is not the one that goes
+            sql("insert into public.players (id) values ('user_01FQ1'), ('user_01FQ2'), ('user_01FQ3') on conflict do nothing")
+            sql("update public.feedback set status = 'seen' where status = 'new' and case_id is null and id not in (%s)" % ','.join(map(str, mine)))
+            Q = [mk('user_01FQ1', 'Ny %d' % k, ('onske: ny %d' if k == 0 else 'ønske: ny %d') % k) for k in range(4)]
+            r1 = {r['id'] for r in agj("select public.agent_cases(2)")['loose']}; r2 = {r['id'] for r in agj("select public.agent_cases(2)")['loose']}
+            tc = int(adm("select public.admin_case_new('Krasj', 'teknisk', '{}')"))
+            pa = agj("select public.agent_case_put(%s, null, 'Nye ting', 'ønske')" % arr(Q[:2])); pb = agj("select public.agent_case_put(%s, null, 'Andre ting', 'ønske')" % arr(Q[2:]))
+            sql("update public.fb_case set note = 'Fra B' where id = %d" % pb['cid']); sql("update public.fb_case set note = 'Fra A' where id = %d" % pa['cid'])
+            PR_['more'] = [Q[0] in r1 | r2, len(r1) == 2 and len(r2) == 2 and not (r1 & r2),
+                           sql("select public.agent_case_put(%s, %d)" % (arr([W4]), tc), None, 'service_role', expect_err=True)[0],
+                           adm("select public.admin_case_merge(%d, %d)" % (pa['cid'], pb['cid'])), sql("select ok_at is not null and note = E'Fra A\\nFra B' from public.fb_case where id = %d" % pa['cid'])]
+            sql("update public.fb_case set gh_num = 12 where id = %d" % tc)
+            PR_['more'].append(sql("select public.admin_case_merge(%d, %d)" % (pa['cid'], tc), ADMP, 'authenticated', expect_err=True)[0])
+            # the case's reply: three reports of two players (one game in English), «Kommer»: everyone answered in their language, the
+            # takk-haill once per player; «no» is left as it is; not for a player, aal1 or anon, and not with a status that is not one
+            R3 = [int(sql("insert into public.feedback (player_id, topic, body, meta, ts) values ('%s', 'idea', 'Svar %d', '%s', now() - interval '%d minutes') returning id" % (pl, k, mt, 10 - k)))
+                  for k, (pl, mt) in enumerate([('user_01FQ2', '{}'), ('user_01FQ2', '{}'), ('user_01FQ3', '{"lang":"en-GB"}'), ('user_01FQ3', '{"lang":"en"}')])]
+            sql("update public.feedback set status = 'no' where id = %d" % R3[3])
+            rc = int(adm("select public.admin_case_new('Svar alle', 'ønske', %s)" % arr(R3)))
+            g0 = int(sql("select count(*) from public.grants where product_id = 'fb_haill' and player_id in ('user_01FQ2', 'user_01FQ3')"))
+            PR_['reply'] = [json.loads(adm("select public.admin_case_reply(%d, 'planned', 'Det kommer', 'It is coming')" % rc)),
+                            sql("select string_agg(status || ':' || coalesce(reply, '-'), ',' order by id) from public.feedback where id in (%s)" % ','.join(map(str, R3))),
+                            int(sql("select count(*) from public.grants where product_id = 'fb_haill' and player_id in ('user_01FQ2', 'user_01FQ3')")) - g0,
+                            json.loads(adm("select public.admin_case_reply(%d, 'fixed', 'Fikset nå')" % rc))['n'],
+                            int(sql("select count(*) from public.grants where product_id = 'fb_haill' and player_id in ('user_01FQ2', 'user_01FQ3')")) - g0,
+                            sql("select string_agg(reply, ',' order by id) from public.feedback where id in (%s)" % ','.join(map(str, R3[:3])))]
+            PR_['reply'].append([sql(q, w, r, expect_err=True)[0] for q, w, r in (("select public.admin_case_reply(%d, 'seen', 'x')" % rc, PL, 'authenticated'), ("select public.admin_case_reply(%d, 'seen', 'x')" % rc, AAL1, 'authenticated'),
+                                 ("select public.admin_case_reply(%d, 'seen', 'x')" % rc, {}, 'anon'), ("select public.admin_case_reply(%d, 'new', 'x')" % rc, ADMP, 'authenticated'),
+                                 ("select public.admin_case_reply(%d, 'seen', '  ')" % rc, ADMP, 'authenticated'))] +
+                                [sql("select has_function_privilege('anon', 'public.%s', 'execute')" % f) for f in ('admin_case_ok(bigint)', 'admin_case_drop(bigint)', 'admin_case_merge(bigint, bigint)', 'admin_case_reply(bigint, text, text, text)')])
             PR_['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209180000_fb_case_agent.sql')).returncode for _ in range(2)] + \
                            [sql("select count(*) from public.feedback where case_skip and id in (%s)" % ','.join(map(str, mine)))]
         except Exception as e: PR_['err'] = str(e)[:400]
@@ -4731,6 +4762,10 @@ def main():
                  and PR_.get('ok') == [True, [True]] and PR_.get('skip') == [False, 0]),
               'Agentens forslag: agenten ser de løse ønskene og balansen (renset, aldri hvem), lager en sak av sine egne eller legger i en åpen, og flytter aldri en melding admin har plassert eller tatt ut',
               PR_.get('list'), PR_.get('put'), PR_.get('refuse'), PR_.get('ok'), PR_.get('skip'), PR_.get('err'))
+        print(ok(PR_.get('more') == [True, True, True, '2', 't', True]
+                 and PR_.get('reply') == [{'n': 3, 'players': 2}, 'planned:Det kommer,planned:Det kommer,planned:It is coming,no:-', 2, 3, 2, 'Fikset nå,Fikset nå,Fikset nå', [True] * 5 + ['f'] * 4]),
+              'Sakene etter kontrollen: «onske» teller, hver kjøring viser de som er vist sjeldnest først, ikke inn i en teknisk sak, sammenslåing godtar og beholder notatet, en sak med GitHub-sak går ikke; svar alle i saken på spillerens språk med takk-haill én gang per spiller',
+              PR_.get('more'), PR_.get('reply'), PR_.get('err'))
         print(ok(PR_.get('merge') == ['1', True, '0', True] and PR_.get('drop') == ['1', 't', '0', False] and PR_.get('noadm') == [True] * 9 and PR_.get('rerun') == [0, 0, '2']),
               'Forslagene i admin: slå sammen flytter meldingene og tar bort den andre, løs opp gir dem tilbake og holder agenten unna; ikke for spiller, aal1 eller anon, og admin når ikke agentens funksjoner; fila kan kjøres to ganger',
               PR_.get('merge'), PR_.get('drop'), PR_.get('noadm'), PR_.get('rerun'), PR_.get('err'))
