@@ -1,6 +1,6 @@
 # Mannskapsstyring: gi folk ordre, la dem hvile, svar dem (plan 09.12.2026)
 
-Status: **S0, S1 og S2 ferdige 09.12.2026 (steg 212, 213 og 214); neste er S3 (steg 215, `start/215.md`).** Valgene tatt 09.12.2026 (V1 A, V2 A, V3 A, V4 A, V5 A).
+Status: **S0–S3 ferdige 09.12.2026 (steg 212–215); neste er S4 (steg 216, `start/216.md`).** Valgene tatt 09.12.2026 (V1 A, V2 A, V3 A, V4 A, V5 A).
 
 ## Hva Jonas ba om
 
@@ -189,16 +189,45 @@ Bygger:
 - **Køya gir hvile.** Den som ligger i køya til sjøs (på ordre, eller på auto etter V4), er utenfor arbeidet og hviler som frivakta: −8 i timen, −12 om natta. Den er ikke på dekk i 3D. Det bygger på `c.sleepW`-veien som finnes. `crewAboard` får ikke ny betydning, så stabiliteten, maten (`crewAsleep`) og vakta i `anchorAwake` får et eget flagg (`c.bunk`).
 - **Bare på båter med køyer** (`bunks()`). På skiffen, trebåten og snekka gir «Hvil» en pause på dekk eller inne som gir langsommere slitasje, ikke hvile, og knappen sier det ærlig: «Det er ingen køyer om bord. Han tar det med ro, men blir ikke uthvilt før dere er i land.» Det følger Jonas' regel fra 05.10.2026.
 - **Høyst så mange i køya som båten har køyer**, og aldri så mange at ingen er våkne om bord når du ikke er det. Da må noen ha roret, og vakta i `anchorAwake` må holde.
-- **Auto-frivakt** (V4 A) for de som vil ha det enkelt: på auto går den slitneste til køya når slitenheten er over 70, båten har køyer og de andre kan holde arbeidet. Den står opp igjen under 25, eller når redskapet kommer om bord og alle hender trengs. Driftsplanens døgndrift (`plan2WatchTick`) er som før og går foran.
+- **Auto-frivakt** (V4 A) for de som vil ha det enkelt: på auto går den slitneste til køya når slitenheten er over 70, båten har køyer og de andre kan holde arbeidet (Jonas 09.12.2026: når noen andre har pause, eller over 90; se «S3 gjort»). Den står opp igjen under 25, eller når redskapet kommer om bord og alle hender trengs. Driftsplanens døgndrift (`plan2WatchTick`) er som før og går foran.
 - **Humør og innsats med grunn** (#801): personkortet viser de to faktorene som trekker mest ned (fra `crewDrive`) med et råd («Sulten: kokken trenger tid til maten», «Kald: varmedress hos utstyrsbutikken»).
 
 Filer: `core/04-crew.js` (`crewTick`), `core/13-work.js`, `core/14-crewlife.js` (`crewAsleep`), `core/06e-anchor.js`, `core/03c-stability.js`, `src/js/deckcrew.js` (den i køya går inn og blir der).
 
 Ferdig når:
-- [ ] Den i køya til sjøs blir mindre sliten, og den på dekk som før (enhetstest, sett rød mot koden før).
-- [ ] #849 i spillet: plastsjarken med to lærlinger på en tur over 40 minutter. Med auto kommer de ned fra rødt uten å gå til kai, og målingen fra S0 viser kg i timen og slitenheten før og etter.
-- [ ] Ingen båt står uten noen våkne om bord når du ikke er om bord, og ingen åpen båt gir hvile til sjøs (enhetstester på skiff, plastsjark, havsjark og kyst15).
-- [ ] `mannskapsplay` med auto i de fire oppsettene: fangsten i timen er minst like god som i S0. Måles.
+- [x] Den i køya til sjøs blir mindre sliten, og den på dekk som før (enhetstest, sett rød mot koden før).
+- [x] #849 i spillet: plastsjarken med to lærlinger på en tur over 40 minutter. Med auto kommer de ned fra rødt uten å gå til kai, og målingen fra S0 viser kg i timen og slitenheten før og etter.
+- [x] Ingen båt står uten noen våkne om bord når du ikke er om bord, og ingen åpen båt gir hvile til sjøs (enhetstester på skiff, plastsjark, havsjark og kyst15).
+- [x] `mannskapsplay` med auto i de fire oppsettene: fangsten i timen er minst like god som i S0. Måles. (Slitenheten etter tolv timer med alle i arbeid er den samme; Jonas valgte det, se under.)
+- [x] Humør og innsats med grunn (#801), sett i begge formater.
+
+#### S3 gjort (09.12.2026)
+
+- **Køya** (`c.bunk`, `bunkTick` og `bunkMinute` i `core/04-crew.js`): den i køya til sjøs er ikke på dekk (`crewAboard()` utelater dem som frivakta, `crewAboard(H, true)` tar dem med) og hviler som frivakta i `crewTick`: 8 i timen, 12 om natta. Bare på båter med køyer (`bunks()`: plastsjark 2, sjark 4, kyst15 6 …; skiff, trebåt og snekke ingen). Stabiliteten veier dem som frivakta, og 3D-dekket viser dem ikke (de er inne).
+- **Hvil på ordre** (`c.ord`) tas i køya; uten køyer, eller med køyene fulle, hviler personen på dekk, og grunnen sier det ærlig: «tar det med ro: ingen køyer om bord, uthvilt først i land» (`ordRestDeck`). Ordren ender under 20 (`ORD_REST`), og da står personen opp.
+- **Auto** (V4 A, **Jonas' valg A 09.12.2026**): den slitneste over 70 går til køya når de andre holder arbeidet, det vil si at noen andre på dekk har pause nå (under fart, ligger stille, en rolig time), eller med en gang over 90 («Har lite å gi»). Opp igjen under 25, når redskapet brukes (setting og trekk: alle hender), i havn, eller når ingen andre er våkne. Én om gangen i timen. Driftsplanens døgndrift går foran: med frivakta på sender Auto ingen.
+  - Spørsmålet til Jonas: A (valgt) «når det er rolig, eller over 90»; B «fra 70 uansett» (målt: 6–8 % mindre fisk på plastsjarken og havsjarken over tolv timer juksa, slitenheten 63 i stedet for 76 til slutt); C «bare på ordre». Grensene står i `BUNK` og kan snus der.
+- **Aldri uten noen våkne:** aldri flere i køya enn båten har køyer (frivakta og du i din teller med), og aldri så mange at ingen er våkne om bord når du ikke er oppe (i land, sover, hviler). Legger du deg med den siste våkne i køya, står han opp samme minutt.
+- **#801:** hver persons kort på Om bord sier de to tingene som trekker innsatsen mest ned, med et råd (`crewDrag`, `DRIVE_TIP`): «Sliten: hvile i køya, eller i land» (uten køyer: «uthvilt først i land»), «Sulten: kokken trenger tid til maten», «Kald: varmedress hos utstyrsbutikken» og de andre. Kortet «I køya» (eller «Ikke på dekk») sier hvem som hviler og energien deres. Sett i begge formater (`tmp/s3_*.png`).
+- **Målt** (`python3 tests/mannskapsplay.py auto` og `p849`; samme oppsett som S0-tabellen; støyen mellom like kjøringer er ±3 %, målt med to like kjøringer av havsjarken: 3 562 og 3 674 kg):
+
+| Juksa, 12 timer | S0 | S3 (A) |
+|---|---:|---:|
+| Trebåt, deg alene | 431 kg | 443 kg |
+| Plastsjark, deg + 1 | 2 252 kg | 2 226 kg |
+| Havsjark, deg + 2 | 3 684 kg | 3 607 kg |
+| Kyst15, deg + 3 | 4 128 kg | 4 175 kg |
+
+  Line og garn er som i S0-tabellen (innenfor støyen). Slitenheten etter tolv timer juksa er 76 som før, fordi ingen har pause når alle maskinene går.
+
+| #849: plastsjark, deg + to lærlinger på 85, 12 timer juksa | Før S3 | Etter S3 |
+|---|---:|---:|
+| Fangst | 1 196 kg (100 kg/t) | 1 526 kg (127 kg/t) |
+| Slitenheten til slutt | 100 og 100 | 30 og 26 |
+| Minutter på pause (utslitt på dekk) | 1 408 | 60 |
+
+  Før S3 sto de utslitte på dekk og gjorde lite; nå ligger de i køya, først den ene og timen etter begge, og er tilbake i arbeidet etter ni og ti timer.
+- **Testene:** `tests/unit/hvilesjo.test.mjs` (28 sjekker; rød mot koden før: 14 FEIL). Fingeravtrykket av fordelingen minutt for minutt (`mannskapsordre`) er uendret, fordi køya settes én gang i timen og ikke rører `workAssign`.
 
 ### S4 Siden: ordrene på Om bord › Mannskap
 

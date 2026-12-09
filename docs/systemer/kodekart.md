@@ -856,7 +856,7 @@ Handlingsrommet: one layer between the rules and the screen (steg 149, K1 of doc
 - **279** why can I not? One table for the reasons a purchase or a move can give: the words deal() (notes, eq, cap), kmBuyWhy and kmWhy
   - 332 `rmWhy(code, ctx)`
 
-## `src/js/core/04-crew.js` (780 linjer)
+## `src/js/core/04-crew.js` (828 linjer)
 
 crew: people with skills, habits and moods
 
@@ -900,49 +900,53 @@ crew: people with skills, habits and moods
   - 360 `payMates()`
   - 365 `weekKr(len)`
   - 366 `lotWeek(c, H = S.t / 60)`
-  - 371 `crewAboard(H, all)`
-  - 374 `biDaysTxt(c)`
-  - 377 `crewBiOff(H)`
-  - 379 `crewEff(c, H, hs, g = 'juksa')`
-- **386** what lifts or drags a person's effort just now, besides what they can and who they are (Jonas 23.10.2026: «dette skal være dynamisk
-  - 392 `crewDrive(c, H, hs)`
-  - 413 `crewEffort(c, H, hs)`
-- **420** samhold: how the crew aboard pull together (Jonas 23.10.2026: «Samhold ja, men det må gjøres intuitivt»), 0-100 per vessel (S.team,
-  - 425 `crewTeam()`
-  - 430 `teamHour(H, on, hs, food)`
-  - 449 `teamLine()`
-  - 457 `teamEff(team, me = true, g = 'juksa')`
-  - 459 `compat(a, b)`
-  - 472 `crewById(id)`
-  - 475 `holdNet()`
-  - 484 `crewSettle(c)`
-  - 493 `crewQuit(c, why, whyEn)`
-- **496** Ø11.9 the employment agreement (L7; docs/systemer/sjofart-og-lover.md 2.4 and kap. 10): skipsarbeidsloven, LOV-2013-06-21-102
-  - 507 `avtAddMonths(t, n)`
-  - 513 `crewAvt(c)`
-  - 520 `crewPos(c)`
-  - 523 `crewFrist(c, t = S.t)`
-  - 536 `crewNotice(c, gr)`
-  - 545 `crewOppTick(c)`
-  - 553 `crewStay(c)`
-  - 565 `crewGrunn(c)`
-  - 573 `crewLetGo(c)`
-  - 596 `crewMoveTrip(from, to)`
-  - 603 `crewMove(c, vid)`
-- **628** Named folk on the coast (Jonas 06.11.2026): real people who have asked to be in the game, as crew to hire at their home quay
-  - 638 `namedAge(n, H)`
-  - 639 `namedMake(n)`
-  - 644 `namedTaken(nid)`
-  - 645 `namedTick(B)`
-  - 654 `borsTick(H)`
-  - 664 `crewRumour()`
-  - 668 `crewSeaFat(c, fishing, workF, night)`
-  - 669 `crewTick(H)`
-  - 741 `codRoom(H)`
-- **743** the crew fly to and from Svalbard (H1b R7, 05.11.2026; docs/planer/havsteget-h1b-rammen.md V4 B)
-  - 757 `flyIn(c)`
-  - 766 `flyOut(c)`
-  - 774 `flyTick()`
+  - 372 `crewAboard(H, all)`
+  - 375 `biDaysTxt(c)`
+  - 378 `crewBiOff(H)`
+  - 380 `crewEff(c, H, hs, g = 'juksa')`
+- **387** what lifts or drags a person's effort just now, besides what they can and who they are (Jonas 23.10.2026: «dette skal være dynamisk
+  - 393 `crewDrive(c, H, hs)`
+  - 422 `crewDrag(c, H, hs)`
+  - 429 `crewEffort(c, H, hs)`
+- **436** samhold: how the crew aboard pull together (Jonas 23.10.2026: «Samhold ja, men det må gjøres intuitivt»), 0-100 per vessel (S.team,
+  - 441 `crewTeam()`
+  - 446 `teamHour(H, on, hs, food)`
+  - 465 `teamLine()`
+  - 473 `teamEff(team, me = true, g = 'juksa')`
+  - 475 `compat(a, b)`
+  - 488 `crewById(id)`
+  - 491 `holdNet()`
+  - 500 `crewSettle(c)`
+  - 509 `crewQuit(c, why, whyEn)`
+- **512** Ø11.9 the employment agreement (L7; docs/systemer/sjofart-og-lover.md 2.4 and kap. 10): skipsarbeidsloven, LOV-2013-06-21-102
+  - 523 `avtAddMonths(t, n)`
+  - 529 `crewAvt(c)`
+  - 536 `crewPos(c)`
+  - 539 `crewFrist(c, t = S.t)`
+  - 552 `crewNotice(c, gr)`
+  - 561 `crewOppTick(c)`
+  - 569 `crewStay(c)`
+  - 581 `crewGrunn(c)`
+  - 589 `crewLetGo(c)`
+  - 612 `crewMoveTrip(from, to)`
+  - 619 `crewMove(c, vid)`
+- **644** Named folk on the coast (Jonas 06.11.2026): real people who have asked to be in the game, as crew to hire at their home quay
+  - 654 `namedAge(n, H)`
+  - 655 `namedMake(n)`
+  - 660 `namedTaken(nid)`
+  - 661 `namedTick(B)`
+  - 670 `borsTick(H)`
+  - 680 `crewRumour()`
+- **684** the bunk at sea (Mannskapsstyring S3, V4 A, Jonas 09.12.2026; #849: two apprentices on the plastsjark came down from red only at the
+  - 697 `bunkTick(H)`
+  - 709 `bunkMinute()`
+  - 715 `crewSeaFat(c, fishing, workF, night)`
+  - 716 `crewTick(H)`
+  - 789 `codRoom(H)`
+- **791** the crew fly to and from Svalbard (H1b R7, 05.11.2026; docs/planer/havsteget-h1b-rammen.md V4 B)
+  - 805 `flyIn(c)`
+  - 814 `flyOut(c)`
+  - 822 `flyTick()`
 
 ## `src/js/core/05-vessels.js` (1705 linjer)
 
@@ -2497,7 +2501,7 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 97 `fuglStr(key, c0, t0, den)`
   - 108 `fuglCount(f)`
 
-## `src/js/core/13-work.js` (555 linjer)
+## `src/js/core/13-work.js` (556 linjer)
 
 work aboard: stations, and how the crew share them
 
@@ -3425,12 +3429,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2115 linjer)
+## `src/js/ui/phone/07-patch.js` (2116 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2103 `patch()`
+  - 2104 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3600,14 +3604,14 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 41 `receipt(nm, w, s)`
   - 51 `act0(a, d)`
 
-## `src/js/ui/05b-work.js` (192 linjer)
+## `src/js/ui/05b-work.js` (196 linjer)
 
 the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
 
 - **1** the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dekk nå» as chips of who stands where, and one card per
 - **34** «På dekk nå» (Jonas 23.10.2026: brikker): who stands where, nothing to tap, and in one line what waits on deck
-  - 147 `lagCardHtml()`
-  - 161 `energyUi()`
+  - 151 `lagCardHtml()`
+  - 165 `energyUi()`
 
 ## `src/js/ui/05d-plan2.js` (297 linjer)
 
