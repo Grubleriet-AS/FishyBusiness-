@@ -189,6 +189,17 @@ I admin står forslagene først, med kantfarge og merket «Forslag», og overskr
 
 **Svar alle i saken** (Magnus 09.12.2026: «how can i reply to users in one case?»; `admin_case_reply`): det samme svaret og den samme statusen (Lest, Kommer, Fikset) til alle meldingene i saken unntatt «Ikke nå», det engelske til en spiller med spillet på engelsk (`meta.lang`) når det er skrevet. «Kommer» og «Fikset» gir takk-haill og push én gang per spiller (på den nyeste meldingen, gjennom `admin_feedback_set`), ikke én per melding. Tekstene huskes i nettleseren (`dsbCaseSvar`).
 
+## Admin: GitHub-saken tilbake til spillerne (09.12.2026, AT4 og AT7)
+
+Magnus: «have that github connection loop back and reply "we have fixed this now" if that issue gets solved». En sak kobles til en issue i admin («Koble», `admin_case_gh`; for hånd til AT6 lager issuen fra admin). Hver time leser `tools/triage/klynge.py --belonn` (punkt 6b, `case_steps`) hver åpen sak med issue (`agent_case_gh`, operasjonen `casegh` i `feedback-agent`) med `gh issue view --json state,stateReason,closedByPullRequestsReferences`, og skriver det nye tilbake (`agent_case_gh_set`, `casegh_set`):
+
+- **Åpen:** ingenting skjer. Linja i admin sier «åpen».
+- **Lukket som fullført av en flettet PR:** `gh_state` completed og `gh_pr`. Linja sier «på testadressen, ikke hos spillerne ennå» til PR-ens endring er på `main` (`released_on_main`, samme sjekk som takk-haillen for enkeltmeldinger). Da får alle i saken unntatt «Ikke nå» status «Fikset» og et svar på spillerens språk (`players.lang`, som `agent_fixed`): «Feilen du meldte, er rettet i spillet nå», for et ønske «Det du ønsket deg, er i spillet nå», for balanse «Vi har justert det du meldte om». Takk-haillen og push går én gang per spiller, på den nyeste meldingen, og ikke til en spiller som har fått den for en melding i saken (Magnus 09.12.2026: én gang per spiller). Saken lukkes, og det skjer én gang (`fixed_at`).
+- **Lukket som «not planned»:** de nye og leste i saken blir «Ikke nå» uten melding, og saken lukkes. En melding som har fått «Kommer», står som den er, så admin ser den.
+- **Lukket uten en flettet PR**, eller som duplikat: bare notert. Admin svarer saken for hånd («Svar alle i saken»).
+
+Før migreringen (`20261209220000_fb_case_gh.sql`) og Edge-funksjonen er ute, feiler `casegh`: `klynge.py` skriver en `MERK:`-linje, aldri `FEIL:` (som stopper rutinen). Rapporten har «Sakene fra GitHub». `sqltest`, `klynge.py --selftest` og `admintest` sjekker det.
+
 ## Admin: Status-siden og det nye utseendet (17.11.2026)
 
 Jonas: «ett dashboard med noen grafer … der jeg kjapt skjønte hva statusen i spillet var» og «vanskelig å forstå hva alt faktisk betyr».

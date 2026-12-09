@@ -210,6 +210,25 @@ async def main():
               and q5['msg'] == 'Sak #2: svarte %d meldinger fra %d spillere.' % (q5['n'], q5['players']) and q5['kept'] == 'Thanks! Bigger boats are coming.',
               'Svar alle i saken: det engelske svaret til en spiller med spillet på engelsk, statusen på alle, takk-haill én gang per spiller; en melding notert som teknisk i en ønskesak er merket',
               {'odd': odd, 'q5': q5})
+        # the case's GitHub issue (AT4/AT7, 09.12.2026): linked by hand, the line says where the fix is; when the routine sees it on main
+        # (klynge.py --belonn → agent_case_gh_set) everyone in the case is answered «fixed», the takk-haill once per player, the case closed
+        await pg.click('.fbcase[data-fc="2"] summary'); await pg.fill('.fbcase[data-fc="2"] [data-fcghn]', '77'); await pg.click('[data-fcgh="2"]'); await pg.wait_for_timeout(300)
+        line = lambda: pg.evaluate("(document.querySelector('.fbcase[data-fc=\"2\"] .fcgh') || {}).textContent || ''")
+        h0 = [await line(), await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"] summary').textContent.includes('GitHub #77')"),
+              await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"] .fcgh a').href")]
+        await pg.evaluate("FCD.ghSet(2, 'completed', 440, false); FB = null; render()"); await pg.wait_for_selector('.fbcase[data-fc="2"] .fcgh', state='attached', timeout=5000)
+        await pg.click('.fbcase[data-fc="2"] summary'); h1 = await line()
+        for w, h, nm in ((800, 1280, 'admin_github.png'), (1280, 800, 'admin_github_liggende.png')):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"]').scrollIntoView(); scrollBy(0, -130)"); await pg.screenshot(path=nm)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        ids2 = await pg.evaluate("FCD.list(false).find(c => c.id === 2).fids")
+        await pg.evaluate("FCD.ghSet(2, 'completed', 440, true); FB = null; render()"); await pg.wait_for_timeout(300)
+        h2 = await pg.evaluate("""(ids => { const R = fbDemo().rows.filter(r => ids.includes(r.id)); return {open:FCD.list(false).some(c => c.id === 2), st:[...new Set(R.map(r => r.status))],
+          haill:R.filter(r => r.rewarded).length, players:new Set(R.map(r => r.player)).size, card:!!document.querySelector('.fbcase[data-fc="2"]')}; })""", ids2)
+        check(h0[0].startswith('Issue #77 · åpen.') and h0[1] and h0[2].endswith('/issues/77') and 'PR #440 · på testadressen, ikke hos spillerne ennå' in h1
+              and h2 == {'open': False, 'st': ['fixed'], 'haill': h2['players'], 'players': h2['players'], 'card': False},
+              'GitHub-saken: koblet for hånd, linja sier at issuen er åpen, så at PR-en er flettet men ikke sluppet; sluppet får alle svar og takk-haill én gang per spiller, og saken lukkes',
+              {'h0': h0, 'h1': h1, 'h2': h2})
         # the media card (steg 28): the home ports by county (Kartverket's, tools/regions/fylke.py) with the parts of the coast under,
         # and the pictures of the formats from docs/sponsor/ (tests/mediekortshot.py), put in by build.mjs
         await pg.click('nav button[data-t="mediekort"]'); await pg.wait_for_timeout(300)
