@@ -147,6 +147,22 @@ async def main():
               and c5 == {'t': '#2 · Torskeprisen <b>i</b> Bodø', 'tags': 0, 'note': 'Prisen er lav'} and c6 == {'open': [2], 'seen': True, 'head': 'Saker: 1 åpne', 'back': False},
               'Saker: tilbakemeldinger i en sak står under saken, ikke i lista; to hakes og blir en ny sak, én legges til, én tas ut, tittelen er tekst, og en lukket sak merker sine lest',
               {'c0': c0, 'c1': c1, 'c2': c2, 'l2': len(l2), 'c3': c3, 'c4': c4, 'c5': c5, 'c6': c6})
+        # (the kontroll of AT1) a praise row taken out of the batch and put in a case leaves the batch too; a tick does not follow to
+        # another filter; a case shows its feedback even when the list has not fetched it (the demo's list is copies, as the database's)
+        rid = await pg.evaluate("+document.querySelector('[data-rosid]').dataset.rosid")
+        await pg.uncheck('[data-rosid="%d"]' % rid); await pg.evaluate("render()"); await pg.wait_for_selector('[data-fbpick="%d"]' % rid, timeout=5000)
+        await pg.check('[data-fbpick="%d"]' % rid); await pg.fill('#fcTitle', 'Ros i sak'); await pg.click('#fcNew'); await pg.wait_for_selector('.fbcase[data-fc="3"]', timeout=5000)
+        k1 = await pg.evaluate("({batch:!!document.querySelector('[data-rosid=\"%d\"]'), list:!!document.querySelector('.fbrow[data-id=\"%d\"]'), off:FBROSOFF.has(%d)})" % (rid, rid, rid))
+        await pg.check('.fbrow [data-fbpick]'); await pg.select_option('#fbS', ''); await pg.wait_for_selector('.fbrow', timeout=5000)
+        k2 = await pg.evaluate("({n:FBPICK.size, bar:document.getElementById('fbPick').hidden, shown:document.querySelectorAll('.fbcase[data-fc=\"3\"] .fcrow').length})")
+        await pg.select_option('#fbS', 'new'); await pg.wait_for_selector('.fbrow', timeout=5000)
+        # (fetched without it: the list under «Ny» leaves out the feedback in a case; taken out, it is back in the list at once)
+        k3 = [await pg.evaluate("FB.rows.some(r => r.id === %d)" % rid)]
+        await pg.click('.fbcase[data-fc="3"] summary'); await pg.click('.fbcase[data-fc="3"] [data-fctake="%d"]' % rid); await pg.wait_for_timeout(300)
+        k3.append(await pg.evaluate("!!document.querySelector('.fbrow[data-id=\"%d\"]')" % rid))
+        check(c6['back'] is False and k1 == {'batch': False, 'list': False, 'off': True} and k2 == {'n': 0, 'bar': True, 'shown': 1} and k3 == [False, True],
+              'Saker etter kontrollen: en melding i en sak står ikke i ros-bunken og hentes ikke til de løse; tatt ut står den i lista med en gang; et valg følger ikke med til et annet filter',
+              {'c6': c6, 'k1': k1, 'k2': k2, 'k3': k3})
         # the media card (steg 28): the home ports by county (Kartverket's, tools/regions/fylke.py) with the parts of the coast under,
         # and the pictures of the formats from docs/sponsor/ (tests/mediekortshot.py), put in by build.mjs
         await pg.click('nav button[data-t="mediekort"]'); await pg.wait_for_timeout(300)

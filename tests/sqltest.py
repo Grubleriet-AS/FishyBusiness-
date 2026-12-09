@@ -4659,15 +4659,22 @@ def main():
                          [sql("select count(*) from public.fb_case", PL, 'authenticated', expect_err=True)[0], sql("select count(*) from public.fb_case", {}, 'anon', expect_err=True)[0]]
             FC['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209120000_fb_case.sql')).returncode for _ in range(2)] + \
                           [len(cases('true')), sql("select count(*) from public.feedback where case_id is not null")]
+            # (the kontroll of AT1) admin_feedback2 with free leaves out the feedback in a case and gives each row its case; admin_cases gives
+            # the case's rows, so feedback older than the list's 500 can be read; neither for a player nor aal1
+            fb2 = lambda free: {r['id']: r.get('case') for r in json.loads(adm("select public.admin_feedback2(500, null, null, %s)" % free))['rows'] if r['id'] in F}
+            FC['fb2'] = [fb2('false') == {F[0]: None, F[1]: c1, F[2]: c1, F[3]: c2}, sorted(fb2('true')) == [F[0]],
+                         [r['body'] for r in [c for c in cases('true') if c['id'] == c1][0]['rows']] == ['Sak 2', 'Sak 1'],
+                         sql("select public.admin_feedback2(5)", PL, 'authenticated', expect_err=True)[0], sql("select public.admin_feedback2(5)", AAL1, 'authenticated', expect_err=True)[0],
+                         sql("select has_function_privilege('anon', 'public.admin_feedback2(int, text, text, boolean)', 'execute')")]
             sql("delete from public.fb_case where id = %d" % c2); FC['gone'] = sql("select count(*) from public.feedback where id = %d and case_id is null" % F[3])
         except Exception as e: FC['err'] = str(e)[:400]
         print(ok(FC.get('new') == [1, 'Båten forsvinner', 'teknisk', True, 2, 'open', 'admin'] and FC.get('add') == ['1', 4] and FC.get('move') == [3, True, 'ønske']
                  and FC.get('take') == ['1', True, '0'] and FC.get('set') == [True, 'closed', 'balanse', 'Notatet', 'Båten forsvinner', 'new,seen,seen,new']),
               'Sakene i admin: en sak av tre tilbakemeldinger fra to spillere, én lagt til, én flyttet til en ny sak, én tatt ut, saken endret og lukket (borte fra de åpne, med når lukkede tas med; dens nye merket lest, uten svar)',
               FC.get('new'), FC.get('add'), FC.get('move'), FC.get('take'), FC.get('set'), FC.get('err'))
-        print(ok(FC.get('refuse') == [True] * 4 and FC.get('noadm') == [True] * 10 and FC.get('anon') == ['f'] * 5 + [True, True] and FC.get('rerun') == [0, 0, 2, '3'] and FC.get('gone') == '1'),
-              'Sakene: tom tittel, en type som ikke finnes og en lukket sak avvises; en spiller og admin uten aal2 får ingenting; anon har verken tabellen eller funksjonene; fila kan kjøres to ganger; en slettet sak slipper tilbakemeldingene',
-              FC.get('refuse'), FC.get('noadm'), FC.get('anon'), FC.get('rerun'), FC.get('gone'), FC.get('err'))
+        print(ok(FC.get('refuse') == [True] * 4 and FC.get('noadm') == [True] * 10 and FC.get('anon') == ['f'] * 5 + [True, True] and FC.get('rerun') == [0, 0, 2, '3'] and FC.get('gone') == '1' and FC.get('fb2') == [True, True, True, True, True, 'f']),
+              'Sakene: tom tittel, en type som ikke finnes og en lukket sak avvises; en spiller og admin uten aal2 får ingenting; anon har verken tabellen eller funksjonene; fila kan kjøres to ganger; en slettet sak slipper tilbakemeldingene; admin_feedback2 lar meldingene i en sak være ute av de løse, og sakene har sine egne rader',
+              FC.get('refuse'), FC.get('noadm'), FC.get('anon'), FC.get('rerun'), FC.get('gone'), FC.get('fb2'), FC.get('err'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
