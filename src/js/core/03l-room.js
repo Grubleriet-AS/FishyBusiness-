@@ -308,7 +308,7 @@ const RM_WHY = {
   'km.sea':{t:['Båten må ligge i havn.', 'The boat must lie in port.']},
   'km.busy':{t:['Båten losser. Vent til hun er ferdig.', 'The boat is landing. Wait until she is done.']},
   'km.drift':{t:['Ingen fangst er levert på kvoteretten i år eller de to årene før.', 'No catch has been landed on the quota right this year or the two before.']},
-  'km.coop':{t:['Kvoteretten er i kvotesamarbeid i år.', 'The quota right is in a quota cooperation this year.'], law:'J-187-2026 § 31'},
+  'km.coop':{t:['Kvoteretten er i kvotesamarbeid i år.', 'The quota right is in a quota cooperation this year.'], law:'J-209-2026 § 31'},
   'km.hold':{t:['Lever fangsten først. Det som ligger i rommet, må være levert før kvoteretten flyttes eller legges ut.', 'Land the catch first. What is in the hold must be landed before the quota right is moved or put out.'], fix:['Gå til et mottak og lever.', 'Go to a fish plant and land it.']},
   'km.ops':{t:['Slå av driftsplanen på båten først.', 'Switch the boat\'s operating plan off first.'], app:'plan'},
   'km.many':{t:['Du har alt tre ting til salgs. Vent til en av dem er solgt.', 'You already have three things for sale. Wait until one of them is sold.']},
