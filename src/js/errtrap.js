@@ -54,6 +54,17 @@
       T.spor('k:' + c);
     } catch (x){}
   }, true);
+  // a script a browser extension put into the page (klynge:9010219f, 09.12.2026: «e is not iterable» from chrome-extension://…/base.js,
+  // Windows only, 71 times) throws and lets its promises fall on the page's window as if it were the game: when every place in the
+  // stack is an extension's (or, with no place, the file is), it is not the game's and is left out, as for the CSP below. A stack
+  // with one place of the page's own, or none at all, is still the game's.
+  var EXT = /^[a-z-]*extension:\/\//i, URL_AT = /[a-z][a-z0-9+.-]*:\/\/[^\s)]+/ig;
+  function extOnly(stack, file){
+    var us = String(stack || '').match(URL_AT) || [];
+    if (!us.length) return EXT.test(String(file || ''));
+    for (var i = 0; i < us.length; i++) if (!EXT.test(us[i])) return false;
+    return true;
+  }
   addEventListener('error', function(e){
     var t = e.target;
     if (t && t !== window && t.tagName){   // a file the page could not load: what and from where, without its query
@@ -61,10 +72,12 @@
       if (u) put('resource: ' + t.tagName.toLowerCase() + ' ' + u.slice(0, 160), 'resource', '', 'resource');
       return;
     }
+    try { if (extOnly(e.error && e.error.stack, e.filename)) return; } catch (x){}
     put(e.message || 'error', (e.filename || '') + ':' + (e.lineno || '') + ':' + (e.colno || ''), e.error && e.error.stack, e.error ? 'throw' : 'error');
   }, true);
   addEventListener('unhandledrejection', function(e){
     var r = e.reason;
+    try { if (r && extOnly(r.stack, '')) return; } catch (x){}
     put(r && r.message ? (r.name && r.name !== 'Error' ? r.name + ': ' : '') + r.message : String(r), 'promise', r && r.stack, 'promise');
   });
   // something the page's Content-Security-Policy stopped (L1e, 11.11.2026, build.mjs CSP_OF): the policy is made from what a first
