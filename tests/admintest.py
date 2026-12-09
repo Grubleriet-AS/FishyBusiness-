@@ -81,11 +81,18 @@ async def main():
           const list = [...document.querySelectorAll('.fbrow .fbbody')].map(e => e.textContent), ros = [...document.querySelectorAll('.fbros label')].map(e => e.textContent);
           return {ag:t(ag), ro:ros, list, all:$('#fbAgAll') && $('#fbAgAll').textContent, send:$('#rosSend') && $('#rosSend').textContent,
             k:['Bra spill, men båten henger ved kaia', 'Kjempebra spill, takk!', 'Båten stopper ved kaia', 'Topp!', 'Love it but it crashes on my iPad', 'Supergøy!'].map(b => fbKind({body:b, rating:5, topic:'other'}))
-              .concat(['uklar: roser spillet', 'ønske: flere båter', 'ros: liker det'].map(n => fbKind({body:'Topp!', rating:5, topic:'other', ai:{note:n}})))}; })()""")
+              .concat(['uklar: roser spillet', 'ønske: flere båter', 'ros: liker det'].map(n => fbKind({body:'Topp!', rating:5, topic:'other', ai:{note:n}}))),
+            // the independent check's complaints in praise (09.12.2026): none may be thanked for
+            bad:['Fint spill, båten forsvant', 'Gøy spill, mistet hele fangsten', 'Love it! Glitch in the harbour', 'Nice game, black screen at start', 'Kult spill. Synd at garnet blir borte',
+              'Bra spill, hakker litt', 'Elsker spillet, lagger på mobilen', 'Love it, lags a lot', 'Fint om dere legger til sei', 'Hadde vært kult med flere båter', 'Bra spill. Vil ha flere båter',
+              'Great game, needs more fish', 'Kjekt spel, kvifor er det so dyrt', 'Fint spel, korleis sel eg fisk', 'Bra spill, får itj levert fisk', 'Topp spill, men.', 'Bra, men,båten synker']
+              .filter(b => fbKind({body:b, rating:5, topic:'other'})).concat(fbKind({body:'Gøy!', rating:5, topic:'econ'}) ? ['econ'] : []),
+            good:['Fantastisk spill!', 'Veldig fint laget', 'Så gøy å fiske her', 'So much fun', 'Elsker det 😍', 'Takk for et kjempebra spill', 'Really fun game, keep up the good work'].filter(b => fbKind({body:b, rating:5, topic:'other'}) !== 'ros'),
+            odd:[{ag:{at:[69.5]}}, {ag:{at:[]}}, {ag:{at:[999, 5]}}, {pos:'x'}, null].map(m => agOf({body:'[Grunnstøting] x', meta:m}).at)}; })()""")
         traps = ('Bra spill, men båten henger ved kaia', 'Fint spill. Kan dere legge til sei?', 'Gøy, men jeg savner flere båter', 'Love it but it crashes on my iPad', 'Great game, please add more fish', 'Kjempebra! Hvorfor koster garn så mye?')
         check(bool(b0['ag']) and 'Grunnstøtinger: 400 nye' in b0['ag'] and 'Spillets feil' in b0['ag'] and 'Flest på samme sted' in b0['ag'] and b0['all'] == 'Merk alle 400 lest'
               and len(b0['ro']) == 44 and b0['send'] == 'Svar 44' and not any(t in r for t in traps for r in b0['ro']) and all(any(t in x for x in b0['list']) for t in traps)
-              and not any('[Grunnstøting]' in x for x in b0['list']) and b0['k'] == [None, 'ros', None, 'ros', None, 'ros', 'ros', None, 'ros'],
+              and not any('[Grunnstøting]' in x for x in b0['list']) and b0['k'] == [None, 'ros', None, 'ros', None, 'ros', 'ros', None, 'ros'] and b0['bad'] == [] and b0['good'] == [] and b0['odd'] == [None] * 5,
               'Tilbakemeldinger: 400 grunnstøtinger på ett kort og 44 ros i en bunke over lista; ros med en klage eller et spørsmål i seg står i lista', {k: (v if k != 'list' else len(v)) for k, v in b0.items() if k != 'ro'} | {'ros': len(b0['ro'])})
         # one praise left out stays new and comes into the list; the rest get the reply in their language with status Lest
         first = await pg.evaluate("+document.querySelector('[data-rosid]').dataset.rosid"); await pg.click('[data-rosid="%d"]' % first)
@@ -96,10 +103,19 @@ async def main():
             left:FBD.rows.find(r => r.id === %d).status, inList:[...document.querySelectorAll('.fbrow')].some(e => e.dataset.id === '%d'), done:(document.querySelector('main').innerText.match(/\\d+ lagret[^.]*\\./) || [''])[0]}; })()""" % (first, first))
         check(n1 == 'Svar 43' and b1['sent'] == 43 and b1['en'] and b1['no'] and b1['nen'] > 0 and b1['left'] == 'new' and b1['inList'] and b1['done'] == '43 lagret.',
               'Ros: «Svar 43» svarer hver spiller på sitt språk og merker dem lest; den uten hake står som ny i lista', {'n1': n1} | b1)
+        kept = await pg.evaluate("(() => { const r = FBD.rows.find(r => fbKind(r) === 'grunn'); r.reply = 'Vi ser på det'; return r.id; })()")
         pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('#fbAgAll'); await pg.wait_for_function("!document.querySelector('#fbAgAll')", timeout=10000)
-        b2 = await pg.evaluate("(() => { const G = FBD.rows.filter(r => fbKind(r) === 'grunn'); return {n:G.length, seen:G.filter(r => r.status === 'seen' && r.reply === null).length, card:/Grunnstøtinger:/.test(document.querySelector('main').textContent)}; })()")
+        b2 = await pg.evaluate("(() => { const G = FBD.rows.filter(r => fbKind(r) === 'grunn'); return {n:G.length, seen:G.filter(r => r.status === 'seen' && (r.reply === null || r.id === %d && r.reply === 'Vi ser på det')).length, card:/Grunnstøtinger:/.test(document.querySelector('main').textContent)}; })()" % kept)
         await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.screenshot(path='admin_bunker.png'); await pg.set_viewport_size({'width': 1100, 'height': 900})
-        check(b2 == {'n': 400, 'seen': 400, 'card': False}, '«Merk alle 400 lest» merker grunnstøtingene lest uten svar, og kortet er borte', b2)
+        check(b2 == {'n': 400, 'seen': 400, 'card': False}, '«Merk alle 400 lest» merker grunnstøtingene lest, et svar som alt står, beholdes, og kortet er borte', b2)
+        # under another status the list is as before, without the batches; and praise with the tick taken away stays so after a reload
+        await pg.select_option('#fbS', ''); await pg.wait_for_selector('.fbrow', timeout=5000)
+        b3 = await pg.evaluate("({rows:document.querySelectorAll('.fbrow').length, total:FBD.rows.length, batches:!!document.querySelector('#fbAgAll, #rosSend, .fbros')})")
+        await pg.reload(); await pg.wait_for_selector('nav button', timeout=20000); await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_selector('#rosSend', timeout=5000)
+        b4 = await pg.evaluate("({off:!document.querySelector('[data-rosid=\"%d\"]').checked, send:$('#rosSend').textContent})" % first)
+        await pg.evaluate("localStorage.removeItem('dsbRosOff')")
+        check(b3['rows'] == b3['total'] and not b3['batches'] and b4 == {'off': True, 'send': 'Svar 43'},
+              'Under «Alle statuser» er lista som før, uten bunkene; ros uten hake står uten hake etter en ny lasting', b3 | b4)
         # the media card (steg 28): the home ports by county (Kartverket's, tools/regions/fylke.py) with the parts of the coast under,
         # and the pictures of the formats from docs/sponsor/ (tests/mediekortshot.py), put in by build.mjs
         await pg.click('nav button[data-t="mediekort"]'); await pg.wait_for_timeout(300)

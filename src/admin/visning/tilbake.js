@@ -44,40 +44,58 @@ VIEW.tilbake = () => {
 };
 // ---- the batches (09.12.2026, docs/planer/admin-tilbakemeldinger.md AT5a): the game's own grounding reports and the praise that asks
 // for nothing, taken out of the list and handled many at a time. Only among the new ones: under another status the list is as it was.
-// What a message is: the agent's note decides when it says so («grunnstøting: …», «ros: …», or «teknisk», «ønske», «balanse», which keep
-// it in the list); a note «uklar: …» is klynge.py's word for one it could not place (tools/triage/klynge.py), so the rules below decide
-// then, as with no note. They would rather leave praise in the list than put a question or a complaint in the batch (Magnus looks the
-// batch over before it is answered).
+// What a message is: the agent's note decides when it says «grunnstøting», «ros» or «teknisk», «ønske», «balanse» (these stay in the
+// list); with any other note («uklar: …» is klynge.py's word for one it could not place) or none, the rules below decide.
+// Praise by the rules is a short message where every word is a word of praise or one of the plain words around it («spill», «veldig»,
+// «game», «so»): a single other word («forsvant», «lags», «flere», «men») keeps it in the list. So praise in other words is left for a
+// person, and a complaint wrapped in praise is never thanked for (the independent check, 09.12.2026, found a list of words to stop on
+// letting «Fint spill, båten forsvant» through). The topics klynge.py reads as a fault, a wish or balance (TOPIC_TYPE) are never praise.
 const GRUNN = /^\s*\[Grunnstøting\]/;
-const ROS_YES = /(bra|gøy\p{L}*|morsom\p{L}*|herlig|digg|kjekt|flott|fantastisk|nydelig|vakkert|perfekt|koselig)(?!\p{L})|(?<!\p{L})(fint?|topp|kul[te]?|super|artig|elsker|liker|takk|nice|great|good|love|loving|fun|awesome|amazing|cool|beautiful|perfect|excellent|enjoy\p{L}*|best|thanks?|wow)(?!\p{L})|👍|❤|😀|😃|😍|🙂|😊|🥰/iu;
-const ROS_NO = /\?|(?<!\p{L})(ikke|ikkje|feil|bug|krasj|kræsj|heng|problem|savn|ønsk|onsk|kunne|burde|mangl|hvorfor|hvordan|treg|frys|dessverre|men |can'?t|cannot|doesn'?t|don'?t|won'?t|wish|would|should|please|missing|crash|slow|freez|stuck|but )|(?<!\p{L})(not|add|how|why|lag|lagg|bugs?)(?!\p{L})/iu;
+const ROS_WORD = /^(\p{L}*(bra|gøy|gøyt|gøyalt|morsom|morsomt|morsomme|herlig|digg|kjekt|flott|fantastisk|nydelig|vakker|vakkert|perfekt|koselig|kos)|fin|fint|fine|topp|kul|kult|kule|super|artig|elsker|elske|liker|likar|takk|tusen|nice|great|good|love|loving|lovely|loved|fun|awesome|amazing|cool|beautiful|perfect|excellent|enjoy|enjoying|enjoyed|best|thanks|thank|wow|like|likes|wonderful|brilliant)$/u;
+const ROS_FILL = new Set(('spill spillet spel spelet game games det dette den er var blir så veldig kjempe skikkelig utrolig really so very much this it its is s a an the og and ' +
+  'å i in to of for et en ei du dere you we vi jeg eg me my min mitt laget lagd made fiske fisking fishing her here havet sea coast kysten grafikk graphics ' +
+  'med with nå now alt all keep up fortsett continue work jobb job gjort done arbeid what et ever ser ut look looks just bare helt totally').split(' '));
+const ROS_TOPIC_NOT = new Set(['bug', 'perf', 'idea', 'econ', 'fish']);
+const ROS_EMOJI = /[👍❤😀😃😍🙂😊🥰]/u;
+function rosByRules(b){
+  if (b.length > 160 || /\?/.test(b)) return false;
+  const w = b.toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+  return w.every(x => ROS_WORD.test(x) || ROS_FILL.has(x)) && (w.some(x => ROS_WORD.test(x)) || ROS_EMOJI.test(b));
+}
 function fbKind(r){
   const n = String((r.ai && r.ai.note) || '');
-  if (GRUNN.test(r.body || '') || /^\s*grunnst[øo]ting/i.test(n)) return 'grunn';
+  if (GRUNN.test(String(r.body || '')) || /^\s*grunnst[øo]ting/i.test(n)) return 'grunn';
   if (/^\s*ros\b/i.test(n)) return 'ros';
-  if (/^\s*(teknisk|ønske|onske|balanse)/i.test(n) || r.topic === 'bug' || (r.rating != null && r.rating < 4) || r.img || (r.vids || []).length) return null;
-  const b = String(r.body || ''); return b.length <= 160 && ROS_YES.test(b) && !ROS_NO.test(b) ? 'ros' : null;
+  if (/^\s*(teknisk|ønske|onske|balanse)/i.test(n) || ROS_TOPIC_NOT.has(r.topic) || (r.rating != null && r.rating < 4) || r.img || (r.vids || []).length) return null;
+  return rosByRules(String(r.body || '')) ? 'ros' : null;
 }
 const fbNew = () => FB.rows.filter(r => r.status === 'new');
-// (praise with its tick taken away stands in the list as well, to be answered on its own)
+// the praise Magnus took the tick away from, kept in this browser so a reload does not put it back in the batch; it stands in the list
+// as well, to be answered on its own
+const FBROSOFF = new Set((() => { try { return JSON.parse(localStorage.getItem('dsbRosOff') || '[]'); } catch (e){ return []; } })());
+const rosOffKeep = () => { try { localStorage.setItem('dsbRosOff', JSON.stringify([...FBROSOFF].slice(-2000))); } catch (e){} };
 const fbRest = () => FBF.status === 'new' ? FB.rows.filter(r => r.status === 'new' && (!fbKind(r) || FBROSOFF.has(r.id))) : FB.rows;
-const FBROSOFF = new Set();
 // the two replies to praise, kept in this browser once changed; the player gets the one in their language (meta.lang, else Norwegian)
 const ROS0 = {no:'Tusen takk for de gode ordene! Det betyr mye for oss. God fangst!', en:'Thank you so much for the kind words! It means a lot to us. Tight lines!'};
 const rosTxt = () => { try { return {...ROS0, ...JSON.parse(localStorage.getItem('dsbRos') || '{}')}; } catch (e){ return ROS0; } };
 const rosLang = r => /^en/i.test(String((r.meta || {}).lang || '')) ? 'en' : 'no';
-// the grounding report's fields: meta.ag from the game (ui/06e-feedback.js agSend); the words in the body for a report without it
-const AGANS = {ja:'Spillets feil', nei:'Min feil', vet:'Vet ikke', ingen:'Ikke svart'}, AGHOW = {leia:'Autonav i leia', route:'Ruta', 'return':'På vei hjem', ops:'Oppdrag', helm:'Ved roret', sleep:'Sov', drift:'Drev'};
-function agOf(r){ const a = (r.meta || {}).ag || {}, b = String(r.body || '');
+// the grounding report's fields: meta.ag from the game (ui/06e-feedback.js agSend); the words in the body for a report without it.
+// The place only as two numbers within the earth's bounds: meta.ag comes from the player, and ag_put checks only that it is an object
+const AGHOW = {leia:'Autonav i leia', route:'Ruta', 'return':'På vei hjem', ops:'Oppdrag', helm:'Ved roret', sleep:'Sov', drift:'Drev'};
+const latLon = v => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) && Math.abs(v[0]) <= 90 && Math.abs(v[1]) <= 180 ? v : null;
+function agOf(r){ const m = r.meta || {}, a = m.ag || {}, b = String(r.body || '');
   const ans = a.ans || (/Ja, spillets feil/.test(b) ? 'ja' : /Nei, min feil/.test(b) ? 'nei' : /Vet ikke/.test(b) ? 'vet' : 'ingen');
-  const how = a.how || ((/Styrt av: (\w+)/.exec(b) || [])[1]) || '?', at = Array.isArray(a.at) ? a.at : (r.meta || {}).pos;
-  return {ans, how, at:Array.isArray(at) && at.every(Number.isFinite) ? at : null}; }
+  const how = String(a.how || ((/Styrt av: (\w+)/.exec(b) || [])[1]) || '?');
+  return {ans, how, at:latLon(a.at) || latLon(m.pos)}; }
 const tally = (l, f) => l.reduce((o, x) => { const k = f(x); o[k] = (o[k] || 0) + 1; return o; }, {});
 const mapLink = (la, lo, t) => '<a href="https://www.norgeskart.no/#!?zoom=12&lat=' + la + '&lon=' + lo + '&project=norgeskart&layers=1002&sok=' + la + ',' + lo + '" target="_blank" rel="noopener">' + esc(t) + '</a>';
+// one batch saving at a time; its button says how far it has come, also when the page is drawn again meanwhile
+let FBRUN = null;
+const runBtn = (id, label, n) => '<button class="p" id="' + id + '"' + (FBRUN || !n ? ' disabled' : '') + '>' + (FBRUN && FBRUN.id === id ? 'Lagrer ' + FBRUN.k + ' av ' + FBRUN.n + ' …' : label) + '</button>';
 function fbBatches(){
   if (FBF.status !== 'new') return '';
   const nw = fbNew(), ag = nw.filter(r => fbKind(r) === 'grunn'), ros = nw.filter(r => fbKind(r) === 'ros'), on = ros.filter(r => !FBROSOFF.has(r.id)), t = rosTxt();
-  let h = '';
+  let h = FB.rows.length >= 500 ? '<p class="note">Viser de 500 nyeste nye (taket i databasekallet). Når bunkene er tatt, gir «Oppdater» de neste.</p>' : '';
   if (ag.length){ const A = ag.map(agOf), by = tally(A, a => a.ans), how = tally(A, a => a.how), game = A.filter(a => a.ans === 'ja');
     // the places to about a kilometre (two decimals), the five with the most
     const pl = Object.entries(tally(A.filter(a => a.at), a => a.at[0].toFixed(2) + ',' + a.at[1].toFixed(2))).sort((x, y) => y[1] - x[1]).slice(0, 5);
@@ -87,23 +105,23 @@ function fbBatches(){
         kpi('Min feil', nf(by.nei || 0, 0)) + kpi('Vet ikke eller ikke svart', nf((by.vet || 0) + (by.ingen || 0), 0)) + '</div>' +
       '<h3>Styrt av</h3>' + bars(Object.fromEntries(Object.entries(how).sort((x, y) => y[1] - x[1]).map(([k, v]) => [AGHOW[k] || k, v]))) +
       '<h3>Flest på samme sted</h3><p>' + (pl.length ? pl.map(([k, n]) => { const [la, lo] = k.split(','); return mapLink(la, lo, la + ', ' + lo) + ' · ' + n; }).join('<br>') : '–') + '</p>' +
-      '<p><button class="p" id="fbAgAll">Merk alle ' + nf(ag.length, 0) + ' lest</button></p>');
+      '<p>' + runBtn('fbAgAll', 'Merk alle ' + nf(ag.length, 0) + ' lest', ag.length) + '</p>');
   }
   if (ros.length) h += card('Ros: ' + nf(ros.length, 0) + ' nye',
-    '<p class="note">Funnet av agentens notat eller av reglene: god karakter, ikke en feil, kort, rosende ord og ingen spørsmål eller ønsker. Ta bort haken på det som ikke hører hjemme her; det blir stående i lista under. Svaret går med status «Lest», uten takk-haill og uten push.</p>' +
+    '<p class="note">Funnet av agentens notat, eller av reglene: god karakter eller ingen, ikke en feil, et ønske eller balanse, ingen bilder, og bare rosende ord og småord, uten spørsmål. Ta bort haken på det som ikke hører hjemme her; det blir stående i lista under, også etter at siden er lastet på nytt. Svaret går med status «Lest», uten takk-haill og uten push.</p>' +
     '<div class="fbset"><label class="note">Norsk</label><textarea id="rosNo" rows="2">' + esc(t.no) + '</textarea></div>' +
     '<div class="fbset"><label class="note">English</label><textarea id="rosEn" rows="2">' + esc(t.en) + '</textarea></div>' +
     '<div class="fbros">' + ros.map(r => '<label><input type="checkbox" data-rosid="' + r.id + '"' + (FBROSOFF.has(r.id) ? '' : ' checked') + '> <span class="note">#' + r.id + ' · ' + rosLang(r) + (r.rating ? ' · ' + r.rating + '★' : '') + '</span> ' + esc(r.body) + '</label>').join('') + '</div>' +
-    '<p><button class="p" id="rosSend"' + (on.length ? '' : ' disabled') + '>Svar ' + nf(on.length, 0) + '</button></p>');
+    '<p>' + runBtn('rosSend', 'Svar ' + nf(on.length, 0), on.length) + '</p>');
   return h;
 }
 // many at once through the same call as one (admin_feedback_set), four at a time; a row that fails stays new, and the count says so
-async function fbBulk(list, st, answerOf, btn){
-  let i = 0, done = 0, bad = 0; btn.disabled = true;
+async function fbBulk(id, list, st, answerOf){
+  if (FBRUN) return; FBRUN = {id, n:list.length, k:0}; let i = 0, done = 0, bad = 0; render();
   const one = async () => { while (i < list.length){ const r = list[i++], a = answerOf(r);
     try { if (!DEMO) await rpc('admin_feedback_set', {fid:r.id, st, answer:a}); r.status = st; r.reply = String(a || '').trim() || null; done++; } catch (e){ bad++; }
-    btn.textContent = 'Lagrer ' + (done + bad) + ' av ' + list.length + ' …'; } };
-  await Promise.all([0, 1, 2, 3].map(one));
+    FBRUN.k = done + bad; const b = $('#' + id); if (b) b.textContent = 'Lagrer ' + FBRUN.k + ' av ' + FBRUN.n + ' …'; } };
+  try { await Promise.all([0, 1, 2, 3].map(one)); } finally { FBRUN = null; }
   FBDONE = nf(done, 0) + ' lagret' + (bad ? ', ' + nf(bad, 0) + ' feilet og står fortsatt som nye' : '') + '.'; render();
 }
 // what the feedback agent noted (tools/feedback/RUTINE.md): its weight and note, and the status and reply it suggests; «Bruk forslaget»
@@ -117,15 +135,15 @@ function fbAi(r){
     (a.reply || a.status ? '<button data-fbai="' + r.id + '">Bruk forslaget</button>' : '') + '</div>';
 }
 function fbWire(){
-  if ($('#fbAgAll')) $('#fbAgAll').onclick = e => { const l = fbNew().filter(r => fbKind(r) === 'grunn');
-    if (confirm('Merke ' + l.length + ' grunnstøtingsrapporter som lest?')) fbBulk(l, 'seen', r => r.reply || '', e.target); };
+  if ($('#fbAgAll')) $('#fbAgAll').onclick = () => { const l = fbNew().filter(r => fbKind(r) === 'grunn');
+    if (confirm('Merke ' + l.length + ' grunnstøtingsrapporter som lest?')) fbBulk('fbAgAll', l, 'seen', r => r.reply || ''); };
   const rosKeep = () => { try { localStorage.setItem('dsbRos', JSON.stringify({no:$('#rosNo').value, en:$('#rosEn').value})); } catch (e){} };
   if ($('#rosNo')) $('#rosNo').oninput = $('#rosEn').oninput = rosKeep;
-  document.querySelectorAll('[data-rosid]').forEach(c => c.onchange = () => { const id = +c.dataset.rosid; if (c.checked) FBROSOFF.delete(id); else FBROSOFF.add(id);
-    const n = fbNew().filter(r => fbKind(r) === 'ros' && !FBROSOFF.has(r.id)).length, b = $('#rosSend'); b.textContent = 'Svar ' + nf(n, 0); b.disabled = !n; });
+  document.querySelectorAll('[data-rosid]').forEach(c => c.onchange = () => { const id = +c.dataset.rosid; if (c.checked) FBROSOFF.delete(id); else FBROSOFF.add(id); rosOffKeep();
+    const n = fbNew().filter(r => fbKind(r) === 'ros' && !FBROSOFF.has(r.id)).length, b = $('#rosSend'); if (!FBRUN){ b.textContent = 'Svar ' + nf(n, 0); b.disabled = !n; } });
   if ($('#rosSend')) $('#rosSend').onclick = e => { const t = {no:$('#rosNo').value.trim(), en:$('#rosEn').value.trim()}, l = fbNew().filter(r => fbKind(r) === 'ros' && !FBROSOFF.has(r.id));
     if (!t.no || !t.en){ alert('Skriv begge svarene først.'); return; }
-    if (confirm('Svare ' + l.length + ' spillere og merke dem lest?')) fbBulk(l, 'seen', r => t[rosLang(r)], e.target); };
+    if (confirm('Svare ' + l.length + ' spillere og merke dem lest?')) fbBulk('rosSend', l, 'seen', r => t[rosLang(r)]); };
   document.querySelectorAll('[data-fbai]').forEach(b => b.onclick = () => { const row = b.closest('.fbrow'), r = FB.rows.find(x => x.id === +b.dataset.fbai), a = (r && r.ai) || {};
     if (a.status) row.querySelector('[data-fbst]').value = a.status; if (a.reply) row.querySelector('[data-fbre]').value = a.reply; });
   if ($('#fbT')) $('#fbT').onchange = e => { FBF.topic = e.target.value; FB = null; render(); };
@@ -166,7 +184,7 @@ function fbDemo(){
     en:['Great game!', 'Love it, thanks!', 'Awesome game 👍', 'So much fun', 'Beautiful coast', 'Best fishing game']};
   const TRAP = [['Bra spill, men båten henger ved kaia', 'nb'], ['Fint spill. Kan dere legge til sei?', 'nb'], ['Gøy, men jeg savner flere båter', 'nb'], ['Love it but it crashes on my iPad', 'en'], ['Great game, please add more fish', 'en'], ['Kjempebra! Hvorfor koster garn så mye?', 'nb']];
   for (let k = 0; k < 44; k++){ const lg = k % 4 ? 'nb' : 'en';
-    rows.push({id:2000 + k, ts:ts(k * 9 + 3), player:'user_01HDEMOR' + k, topic:pick(['other', 'fish', 'world', 'boat']), rating:pick([5, 5, 4, null]), body:pick(ROS[lg]), img:false, kb:0,
+    rows.push({id:2000 + k, ts:ts(k * 9 + 3), player:'user_01HDEMOR' + k, topic:pick(['other', 'world', 'boat', 'ui']), rating:pick([5, 5, 4, null]), body:pick(ROS[lg]), img:false, kb:0,
       meta:{...m, lang:lg}, status:'new', reply:null, ai:k % 11 === 0 ? {note:'ros: spilleren liker spillet', score:0.2, at:ts(k)} : k % 7 === 0 ? {note:'uklar: roser spillet', score:0.5, at:ts(k)} : null}); }
   TRAP.forEach(([b, lg], k) => rows.push({id:2100 + k, ts:ts(k * 13 + 5), player:'user_01HDEMOT' + k, topic:'other', rating:5, body:b, img:false, kb:0, meta:{...m, lang:lg}, status:'new', reply:null}));
   // wishes, balance and bugs that need a person
