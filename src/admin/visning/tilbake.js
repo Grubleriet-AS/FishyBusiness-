@@ -145,10 +145,22 @@ function fbAi(r){
 // admin_feedback does not know the cases: the page puts them on the rows from admin_cases' fids.
 let FBC = null; const FBPICK = new Set(), FCKIND = {teknisk:'Feil', 'ønske':'Ønske', balanse:'Balanse', uklar:'Uklar'};
 let FBSW = null;   // the switches (admin_switches_get, 20261209220000_fb_case_gh.sql); null before that migration
+// a case becomes a GitHub issue through the Edge Function admin-github (AT6): the button only when its key is set (GET ready), «Foreslå
+// tekst» only when the Claude key is (GET ai); FBDR the routine's proposals (admin_case_drafts), which the summary opens with
+let GHREADY = false, GHAI = false, FBDR = {};
+async function ghFn(method, body){
+  await fresh(); const r = await fetch(CFG.supabaseUrl.replace(/\/$/, '') + '/functions/v1/admin-github', {method, headers:{'Content-Type':'application/json', apikey:CFG.supabaseAnon, Authorization:'Bearer ' + SES.access_token}, body:body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status)); return j;
+}
 async function fcLoad(){
-  try { FBSW = DEMO ? fcDemo().switches() : await rpc('admin_switches_get', {}); } catch (e){ FBSW = null; }
-  try { FBC = DEMO ? fcDemo().list(false) : await rpc('admin_cases', {closed:false}); }
-  catch (e){ FBC = {err:e.message, missing:/admin_cases|PGRST202|404/.test(e.message)}; }
+  // (side by side: the function's start-up does not hold up the cases)
+  const t = f => Promise.resolve().then(f);
+  const [sw, gh, cs, dr] = await Promise.allSettled([t(() => DEMO ? fcDemo().switches() : rpc('admin_switches_get', {})), t(() => DEMO ? {ready:true, ai:true} : ghFn('GET')),
+    t(() => DEMO ? fcDemo().list(false) : rpc('admin_cases', {closed:false})), t(() => DEMO ? fcDemo().drafts() : rpc('admin_case_drafts', {}))]);
+  FBSW = sw.status === 'fulfilled' ? sw.value : null;
+  GHREADY = gh.status === 'fulfilled' && !!gh.value.ready; GHAI = gh.status === 'fulfilled' && !!gh.value.ai;
+  FBDR = dr.status === 'fulfilled' && dr.value || {};
+  FBC = cs.status === 'fulfilled' ? cs.value : {err:cs.reason.message, missing:/admin_cases|PGRST202|404/.test(cs.reason.message)};
 }
 let FCOF = null, FCOFsrc = null;
 // what was saved, on the row shown and, in the demo, on the demo's own row (its list is copies, as the database's is)
@@ -171,7 +183,7 @@ function fcView(){
     '<div class="fcrows">' + c.rows.map(r => '<div class="fcrow"><label class="fbtick"><input type="checkbox" data-fbpick="' + r.id + '"' + (FBPICK.has(r.id) ? ' checked' : '') + '><span class="note">#' + r.id + ' · ' + esc(FBS[r.status] || r.status) + ' · ' + esc(FBT[r.topic] || r.topic) + '</span></label> ' + (fcOdd(c, r) ? '<span class="fcmark fcodd">Notert: ' + esc(r.nk) + '</span> ' : '') + esc(r.body) +
       ' <button data-fctake="' + r.id + '">Ta ut</button></div>').join('') + '</div></details>').join(''));
 }
-// the case's GitHub issue (AT4/AT7, 20261209220000_fb_case_gh.sql): linked here by hand until AT6 makes it from admin; every hour
+// the case's GitHub issue (AT4/AT7, 20261209220000_fb_case_gh.sql): made from the case (AT6) or linked by hand; every hour
 // tools/triage/klynge.py --belonn reads it, and when the PR that closed it is on main everyone in the case is answered «fixed» once
 const GH_REPO = 'https://github.com/Grubleriet-AS/FishyBusiness-';
 // the GitHub sync on or off (Magnus 09.12.2026: «Id like tooling to stop and start the gihub sync too»): off, the database gives the
@@ -192,7 +204,13 @@ function fcGhState(c){
 }
 function fcGhBox(c){
   if (!('gh_pr' in c)) return '';
-  return '<div class="fcgh"><span class="note">' + fcGhState(c) + '</span><p class="fcbtn"><input data-fcghn type="number" min="1" inputmode="numeric" placeholder="Issue-nummer" value="' + (c.gh_num || '') + '" aria-label="GitHub-issue">' +
+  const dr = FBDR[c.id];
+  const make = GHREADY && !c.gh_num ? '<details class="fcis"><summary>Lag issue på GitHub</summary><p class="note">Repoet er offentlig: skriv med egne ord, aldri spillernes tekst. Issuen kobles til saken, og alle i saken får svar når den er rettet og sluppet.</p>' +
+    '<div class="fbset"><input data-fcist maxlength="120" value="' + esc(String(c.title || '').slice(0, 120)) + '" aria-label="Tittel på issuen"></div>' +
+    '<div class="fbset"><textarea data-fcisb rows="6" maxlength="3000" placeholder="Hva spillerne melder eller ønsker, med egne ord" aria-label="Sammendrag">' + esc(dr ? dr.text : '') + '</textarea></div>' +
+    '<p class="note" data-fcair>' + (dr ? 'Forslag fra rutinen ' + new Date(dr.at).toLocaleString('nb-NO') + ', ut fra meldingene i saken: les det og rett det før du sender.' : '') + '</p>' +
+    '<p class="fcbtn"><button class="p" data-fcis="' + c.id + '">Lag issuen</button>' + (GHAI ? ' <button data-fcai="' + c.id + '">Foreslå tekst</button>' : '') + '</p></details>' : '';
+  return '<div class="fcgh"><span class="note">' + fcGhState(c) + '</span>' + make + '<p class="fcbtn"><input data-fcghn type="number" min="1" inputmode="numeric" placeholder="Issue-nummer" value="' + (c.gh_num || '') + '" aria-label="GitHub-issue">' +
     ' <button data-fcgh="' + c.id + '">' + (c.gh_num ? 'Endre' : 'Koble') + '</button>' + (c.gh_num ? ' <button data-fcghoff="' + c.id + '">Fjern koblingen</button>' : '') + '</p></div>';
 }
 // a report the routine noted as something else than the case is (noted again after it was grouped): the admin sees it and moves it
@@ -241,6 +259,22 @@ function fcWire(){
   document.querySelectorAll('[data-fcgh]').forEach(b => b.onclick = () => { const v = +b.closest('.fcgh').querySelector('[data-fcghn]').value;
     if (!(v >= 1)){ b.closest('.fcgh').querySelector('[data-fcghn]').focus(); return; } fcDo('admin_case_gh', {cid:+b.dataset.fcgh, num:Math.floor(v)}); });
   document.querySelectorAll('[data-fcghoff]').forEach(b => b.onclick = () => fcDo('admin_case_gh', {cid:+b.dataset.fcghoff, num:null}));
+  document.querySelectorAll('[data-fcis]').forEach(b => b.onclick = async () => { const box = b.closest('.fcis'), cid = +b.dataset.fcis,
+      title = box.querySelector('[data-fcist]').value, body = box.querySelector('[data-fcisb]').value;
+    b.disabled = true;
+    try { const r = DEMO ? fcDemo().issue({cid, title, body}) : await ghFn('POST', {cid, title, body}); FBDONE = 'Sak #' + cid + ': issue #' + r.num + (r.reused ? ' fantes alt (laget for noen minutter siden) og er koblet til saken.' : ' er laget på GitHub og koblet til saken.'); FB = null; }
+    catch (e){ alert(e.message); b.disabled = false; return; }
+    render(); });
+  // Claude's proposal (admin-github with draft): into the summary, with which players it repeats; never sent by itself
+  document.querySelectorAll('[data-fcai]').forEach(b => b.onclick = async () => { const box = b.closest('.fcis'), cid = +b.dataset.fcai, ta = box.querySelector('[data-fcisb]'), t0 = b.textContent;
+    if (ta.value.trim() && !confirm('Bytte ut sammendraget med et nytt forslag fra Claude?')) return;
+    b.disabled = true; b.textContent = 'Claude skriver …';
+    try { const r = DEMO ? fcDemo().propose({cid}) : await ghFn('POST', {cid, draft:true}); ta.value = r.text;
+      box.querySelector('[data-fcair]').textContent = (r.repeats || []).length ? 'Forslaget gjentar ord fra ' + r.repeats.map(i => '#' + i).join(', ') + ': skriv om de delene, ellers blir issuen avvist.' : 'Forslag fra Claude, ut fra meldingene i saken: les det og rett det før du sender.'; }
+    catch (e){ alert(e.message); }
+    b.disabled = false; b.textContent = t0; });
+  // (the note under the summary is about the proposal: gone once the admin writes it over)
+  document.querySelectorAll('[data-fcisb]').forEach(t => t.oninput = () => { const n = t.closest('.fcis').querySelector('[data-fcair]'); if (n) n.textContent = ''; });
   document.querySelectorAll('[data-fcok]').forEach(b => b.onclick = () => fcDo('admin_case_ok', {cid:+b.dataset.fcok}));
   document.querySelectorAll('[data-fcdrop]').forEach(b => b.onclick = () => { if (confirm('Løse opp forslaget? Meldingene går tilbake i lista, og agenten legger dem ikke i en sak igjen.')) fcDo('admin_case_drop', {cid:+b.dataset.fcdrop}); });
   document.querySelectorAll('[data-fcmerge]').forEach(b => b.onclick = () => { const into = +b.closest('.fbcase').querySelector('[data-fcinto]').value;
@@ -250,7 +284,7 @@ function fcWire(){
 let FCD = null;
 function fcDemo(){
   if (FCD) return FCD;
-  const rows = () => fbDemo().rows, of = new Map(), skip = new Set(), cases = [], when = () => new Date().toISOString(), SW = {on:true, at:null, by:null}; let next = 1;
+  const rows = () => fbDemo().rows, of = new Map(), skip = new Set(), cases = [], when = () => new Date().toISOString(), SW = {on:true, at:null, by:null}, DR = {}; let next = 1;
   const open = cid => cases.find(c => c.id === cid && c.status === 'open');
   FCD = {
     list:closed => cases.filter(c => closed || c.status === 'open').map(c => { const R = rows().filter(r => of.get(r.id) === c.id);
@@ -268,6 +302,16 @@ function fcDemo(){
       if (k < 0) throw new Error('no case ' + from_id); let n = 0; of.forEach((v, f) => { if (v === from_id){ of.set(f, into_id); n++; } }); cases.splice(k, 1); FCD.ok({cid:into_id}); return n; },
     gh:({cid, num}) => { const c = cases.find(x => x.id === cid && !x.fixed_at); if (!c) throw new Error('no case ' + cid + ' that is not answered from GitHub already');
       c.gh_num = num; c.gh_state = num ? 'open' : null; c.gh_pr = null; },
+    // what admin-github does (supabase/functions/_shared/issue.mjs), without GitHub and without the check of the players' words
+    issue:({cid, title, body}) => { const c = open(cid); if (!c || c.gh_num) throw new Error('ingen åpen sak uten issue');
+      if (String(title || '').trim().length < 5 || String(title).trim().length > 120) throw new Error('tittelen må være 5–120 tegn');
+      if (String(body || '').trim().length < 10 || String(body).trim().length > 3000) throw new Error('sammendraget må være 10–3000 tegn');
+      const num = 900 + cid; FCD.gh({cid, num}); return {num, url:GH_REPO + '/issues/' + num}; },
+    // the routine's proposals (admin_case_drafts; draftSet is what agent_case_draft does), and Claude's on demand, without Claude
+    drafts:() => Object.fromEntries(Object.entries(DR).filter(([cid]) => { const c = open(+cid); return c && !c.gh_num; })),
+    draftSet:(cid, text) => { if (!open(cid)) throw new Error('no open case ' + cid); DR[cid] = {text, at:when()}; },
+    propose:({cid}) => { const c = open(cid); if (!c || c.gh_num) throw new Error('ingen åpen sak med det nummeret');
+      return {text:'Spillerne i saken «' + c.title + '» ber om det samme (forslag i demoen).', repeats:[]}; },
     switches:() => ({gh_sync:{...SW}}), switch:({name, on_}) => { if (name !== 'gh_sync') throw new Error('no switch ' + name); Object.assign(SW, {on:!!on_, at:when(), by:'demo'}); },
     // what agent_case_gh_set does, for the test (the routine's side: klynge.py --belonn)
     ghSet:(cid, state, pr, out) => { if (!SW.on) throw new Error('the GitHub sync is off (admin_switches)'); const c = cases.find(x => x.id === cid); c.gh_state = state; c.gh_pr = pr || null; const R = rows().filter(r => of.get(r.id) === cid);

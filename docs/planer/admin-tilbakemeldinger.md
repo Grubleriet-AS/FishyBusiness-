@@ -4,7 +4,7 @@ Magnus 08.12.2026: «Look into improving Det Store Blå admin pages: streamline/
 
 Magnus 09.12.2026: «batch reply to all messages classified as just kudos, … group feedback on topic and make github issues out of them in a smooth way. … have that github connection loop back and reply "we have fixed this now" if that issue gets solved. … optimizing for spending less time on support tickets and feedbacks that does not warrant doing anything concrete.»
 
-Status: **valgene er tatt (09.12.2026); AT0, bunkene (AT5a), AT1 og grupperingen i AT3 er bygd** (PR-ene fra `feat/admin-split`, `feat/admin-bunker`, `feat/admin-saker` og `feat/admin-forslag`). AT4 og AT7 er bygd (`feat/admin-github-loop`: saken kobles til en issue, og når PR-en som lukket den er sluppet, får alle i saken svar). Står igjen: AT6 (issuen lages fra admin; trenger en nøkkel), notatet som JSON i AT3, AT2 og AT5.
+Status: **valgene er tatt (09.12.2026); AT0, bunkene (AT5a), AT1 og grupperingen i AT3 er bygd** (PR-ene fra `feat/admin-split`, `feat/admin-bunker`, `feat/admin-saker` og `feat/admin-forslag`). AT4 og AT7 er bygd (`feat/admin-github-loop`: saken kobles til en issue, og når PR-en som lukket den er sluppet, får alle i saken svar). Notatet etter fast skjema (AT3) og viktigheten (AT2, `tools/triage/viktighet.py`) er bygd. AT6 er bygd (`admin-github`, med forslaget til issuetekst fra rutinen og fra Claude; `GH_ISSUES_TOKEN` satt i begge prosjektene 09.12.2026, `ANTHROPIC_API_KEY` ikke). Står igjen: AT5.
 
 ## Avgjort 09.12.2026 (Magnus)
 
@@ -44,7 +44,36 @@ Klassifisereren setter **merkelapper**, reglene regner **viktigheten**, og datab
 
 **AT2 Viktigheten på ett sted** (`middels`): `tools/triage/viktighet.py`, én ren funksjon med selvtest: alvor (5 tapt lagring, kjøp eller krasj; 3 feil; 2 forvirring eller ytelse; 1 ønske) × rekkevidde (ulike spillere, logaritmisk) × 2 i de første ti minuttene × 1,5 over 20 timer × tid (halveres etter sju dager uten ny rapport). Det følger prioriteringen i «Live-drift» i `CLAUDE.md`. `klynge.py` og notatrutinen bruker den; modellen skriver aldri en vekt selv. Test: selvtesten, sett rød.
 
+**AT6: «Ferdig når»** (Magnus 09.12.2026: «Go ahead and go»; nøkkelen `GH_ISSUES_TOKEN` settes av Jonas, til da prøves det mot en falsk GitHub)
+1. Edge Function `admin-github`: `GET` sier om nøkkelen er satt; `POST {cid, title, body}` bare for en admin med aal2 (`is_admin` med innloggingen), bare for en åpen sak uten issue. Tittelen 5–120 tegn, sammendraget høyst 3000. Uten nøkkel: 503, ingenting sendt.
+2. Repoet er offentlig, så tittelen og sammendraget avvises når de gjentar seks av spillernes ord på rad (samme regel som notatene). Issuen får sammendraget og en fast linje (saken, antall rapporter og spillere, ingen tekst fra spillerne), og kobles til saken med `admin_case_gh`. Feiler koblingen, sier svaret issuens nummer, så den kobles for hånd.
+3. Logikken står i `supabase/functions/_shared/issue.mjs` med enhetstester, sett røde først; `index.ts` bare kobler den til.
+4. Admin: en sak uten issue får «Lag issue på GitHub» med tittelen fylt inn og et felt for sammendraget; etterpå vises lenken. Uten nøkkel står bare koblingsfeltet som i dag. Demoen gjør det samme, `admintest` dekker det, sett i begge formater.
+5. Systemdokumentet og planen ajour; deployen og «ute» står i PR-en (etter flettingen, av Magnus).
+
+**AT6, forslaget til issuetekst: «Ferdig når»** (Magnus 09.12.2026: «have an LLM look through each feedback that the case will consist of, and autogenerate a proposed issue text for me», begge veier; `ANTHROPIC_API_KEY` er ikke satt ennå, så knappen venter på den)
+1. Rutinen: `agent.py drafts` gir de åpne sakene uten issue som mangler forslag eller har fått en melding siden (vasket med `agent_scrub`, uten hvem); `agent.py draft CID --text` lagrer i `fb_case.issue_draft` og nekter et forslag som gjentar seks ord på rad fra en melding. Steget står i `tools/feilretting/RUTINE.md` punkt 3.
+2. Admin: sammendraget åpner med rutinens forslag og sier at det er et forslag. «Foreslå tekst» (bare når nøkkelen er satt, `GET ai`) spør `admin-github` med `{cid, draft: true}`: ett kall til Claude med sakens vaskede tekster, hver i sitt merke og merket som data; svaret sier hvilke meldinger forslaget gjentar. Det spør før det bytter ut en tekst. Ingenting sendes til GitHub av seg selv, og sendingen sjekkes som før.
+3. Kontrollens funn i AT6 er rettet: sjekken ser hele tekstene (`admin_case_texts`), et nytt forsøk kobler issuen saken alt fikk, innlogging og admin før nøkkelen, typene, sifrene som i Python, tittelen kuttet til 120, og lastingen i admin går side om side.
+4. Enhetstester, `sqltest`, `agent.py --selftest` og `admintest` sett røde; skjermbildene i begge formater.
+5. Systemdokumentet ajour; deployen av `admin-github` og `feedback-agent` og «ute» står i PR-en.
+
+**AT2: «Ferdig når»** (Magnus 09.12.2026: «lets begin on AT2»; ingen database, men `hoy` i `tools/ci/risiko.py` fordi `tools/feedback/agent.py` endres; lagringen av viktigheten for innboksen hører til AT5)
+1. `tools/triage/viktighet.py` har vekten ett sted, med selvtest sett rød: alvor (1–5 fra skjemaet) × rekkevidde (1 + log2 av ulike spillere) × 2 i starten × 1,5 over 20 timer. Viktigheten er vekten halvert for hver sjuende dag siden den siste rapporten.
+2. `klynge.py` veier hver tilbakemelding gjennom den (ingen egen regning i `classify_feedback`). Grensen for å vekke Opus (`MIN_FIX`) bruker vekten; køen og rapportens lister ordnes etter viktigheten, så ingenting gammelt faller ut av køen.
+3. `agent.py note` regner `ai_score` selv av `--sev`, `--players` (hvor mange ulike spillere modellen talte) og radens spilletid. Et første notat med `--score` avvises; `RUTINE.md` punkt 3 sier det.
+4. Feilklyngene fra feillista beholder sin egen vekt (økter, ikke spillere), og systemdokumentet sier hvorfor og beskriver vekten og viktigheten ett sted.
+
+**Starten** er under én time spilt eller i veiledningen. «De første ti minuttene» kan ikke leses av rapporten: spilletiden kommer i bånd (`<1 t`), og `meta.t` er verdensklokka, ikke minutter spilt.
+
 **AT3 Klassifisereren med fast skjema** (`middels`): notatet blir JSON etter et fast skjema (type, område fra en fast liste, alvor, «gjelder penger eller lagring», gjentakbar, kort beskrivelse uten spillerens ord, svarforslag), sjekket mot skjemaet før det lagres; nøkkelordlistene i `klynge.py` blir reserven når modellen ikke svarer. Før den stoles på: målt mot Jonas' egne statuser på de siste 100 (andelen der type og alvor stemmer). Filer: `tools/feilretting/RUTINE.md`, `tools/triage/klynge.py`, `tools/feedback/agent.py`.
+
+**AT3, resten: «Ferdig når»** (Magnus 09.12.2026: målingen er status mot de menneskelige statusene pluss 50 meldinger han merker selv; områdelista under)
+1. Skjemaet står ett sted (`tools/feedback/notatskjema.py`, med selvtest): type (`teknisk`, `ønske`, `balanse`, `ros`, `grunnstøting`, `uklar`), område fra den faste lista (navigasjon, grunnstøting, fiske, båt og utstyr, handel og økonomi, kart og verden, grafikk og ytelse, knapper og skjerm, veiledning, lagring og konto, kjøp, annet), alvor 1–5 (5 tapt lagring, kjøp eller krasj; 3 feil; 2 forvirring eller ytelse; 1 ønske), penger eller lagring, gjentakbar, kort beskrivelse uten spillerens ord, svarforslag. Et notat som ikke holder skjemaet, lagres ikke.
+2. `agent.py note` tar feltene, sjekker dem og lagrer dem i `feedback.ai_meta` (ny kolonne, bare tillegg); notatteksten lages av feltene med typen som første ord, så alt som leser notatet i dag, virker som før.
+3. Reglene i `klynge.py` (`classify_feedback`) fyller `ai_meta` for hver ny melding modellen ikke har notert, merket `regler`; modellens notat går foran.
+4. Målt før det stoles på: statusen mot de menneskelige statusene på de siste 100 (i dag 76 %), typen mot notatene som finnes, og type og alvor mot Magnus' 50, for modellen og for reglene. Tallene står i systemdokumentet.
+5. `RUTINE.md` punkt 3 bruker feltene; sqltest og selvtestene dekker det, sett røde først.
 
 **AT4 GitHub tilbake i saken** (`middels` + `hoy` for RPC-en): Driften skriver PR- og sakstatus inn i `fb_case` hver time (`gh pr view`, `gh issue view`; `klynge.py` gjør oppslagene alt i dag), og «ute» når commiten er på `main`. Prefiksene i `ai_note` leses fortsatt, til AT1-utfyllingen er kjørt.
 

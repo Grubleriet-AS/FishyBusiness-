@@ -79,6 +79,8 @@ def main():
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
             if os.environ.get('SQL_VHF') == '0' and m.endswith('_vhf_ticket.sql'): continue   # (steg 208: the VHF ticket's checks seen red without the file)
             if os.environ.get('SQL_VALDER') == '0' and m.endswith('_vhf_alder.sql'): continue   # (steg 209: the talk's own birth year, its checks seen red without the file)
+            if os.environ.get('SQL_META') == '0' and m.endswith('_fb_note_fields.sql'): continue   # (AT3, the note's fields: its checks seen red without the file)
+            if os.environ.get('SQL_TEXTS') == '0' and m.endswith('_fb_case_texts.sql'): continue   # (AT6, the whole texts and the proposed issue text: its checks seen red without the file)
             if os.environ.get('SQL_GH') == '0' and m.endswith('_fb_case_gh.sql'): continue   # (AT4/AT7, the issue back to the players: its checks seen red without the file)
             if os.environ.get('SQL_PROP') == '0' and m.endswith('_fb_case_agent.sql'): continue   # (AT3, the agent's proposals: their checks seen red without the file)
             if os.environ.get('SQL_CASE') == '0' and m.endswith('_fb_case.sql'): continue   # (AT1, the feedback's cases: their checks seen red without the file)
@@ -4861,6 +4863,99 @@ def main():
                                                     'fixed:Takk! Feilen du meldte, er rettet i spillet nå. 12 timer med fullt haill venter på deg i Haill-appen.', 'fixed:Svart for hånd', 'new:-']), 1, True]),
               'GitHub tilbake: «ikke planlagt» gir Ikke nå uten melding, et ønske får sitt eget svar, en besvart sak kobles ikke om, bare admin med aal2 og agenten når funksjonene; meldingens eget språk, bare de som skrev før flettingen, en som er svart står, PR-en tilbake til ingen, push, én issue i én åpen sak; bryteren slår synken av og på; fila kan kjøres to ganger',
               GH.get('np'), GH.get('wish'), GH.get('refuse'), GH.get('rerun'), GH.get('more'), GH.get('switch'), GH.get('err'))
+        # the note's fields (AT3, 20261209230000_fb_note_fields.sql): the model's note with fields that hold the schema is saved, marked «modell»;
+        # fields that break it are refused and nothing changes; the rules' fields go only where the model has not noted (and over the rules'
+        # own); the old note keeps the fields; only the agent reaches the functions. SQL_META=0 leaves the file out.
+        MT = {}
+        try:
+            mkm = lambda b: int(sql("insert into public.feedback (player_id, topic, body) values ('user_01GH1', 'bug', '%s') returning id" % b))
+            agm = lambda q: sql(q, None, 'service_role')
+            M1, M2, M3 = mkm('Mt 1'), mkm('Mt 2'), mkm('Mt 3')
+            good = {'type': 'teknisk', 'omraade': 'navigasjon', 'alvor': 3, 'penger': False, 'gjentakbar': None, 'kort': 'Autonav går over land', 'svar': 'Takk!'}
+            js = lambda d: "'%s'::jsonb" % json.dumps(d, ensure_ascii=False).replace("'", "''")
+            agm("select public.agent_note2(%d, 'teknisk: Autonav går over land', 3, 'seen', 'Takk!', %s)" % (M1, js(good)))
+            MT['saved'] = [sql("select ai_note || ' | ' || ai_status || ' | ' || (ai_meta->>'kilde') || ' | ' || (ai_meta->>'alvor') from public.feedback where id = %d" % M1)]
+            bads = [dict(good, type='feil'), dict(good, omraade='havet'), dict(good, alvor=3.5), dict(good, alvor='3'), dict(good, alvor=0), dict(good, penger='nei'),
+                    dict(good, kort='x'), dict(good, vekt=9), dict(good, gjentakbar='ja'), None]
+            MT['refused'] = [sql("select public.agent_note2(%d, 'x', 1, 'seen', null, %s)" % (M2, js(b) if b is not None else 'null'), None, 'service_role', expect_err=True)[0] for b in bads]
+            MT['untouched'] = sql("select coalesce(ai_note, '-') || '/' || coalesce(ai_meta::text, '-') from public.feedback where id = %d" % M2)
+            rules = lambda fid, t: {'fid': fid, 'meta': dict(good, type=t, kort='%s, fiske (fra reglene)' % t, svar=None)}
+            MT['rules'] = [agm("select public.agent_meta(%s)" % js([rules(M1, 'ønske'), rules(M2, 'ønske'), rules(M3, 'balanse')]))]
+            MT['rules'] += [sql("select string_agg(id || ':' || (ai_meta->>'type') || ':' || (ai_meta->>'kilde'), ',' order by id) from public.feedback where id in (%d, %d, %d)" % (M1, M2, M3))]
+            MT['rules'] += [agm("select public.agent_meta(%s)" % js([rules(M2, 'ros')])), sql("select ai_meta->>'type' from public.feedback where id = %d" % M2)]
+            MT['rules'] += [sql("select public.agent_meta(%s)" % js([rules(M3, 'ros'), {'fid': M2, 'meta': dict(good, alvor=9)}]), None, 'service_role', expect_err=True)[0],
+                            sql("select ai_meta->>'type' from public.feedback where id = %d" % M3)]
+            # (the kontroll of AT3) a new note without fields keeps the fields, the score and the reply; a type word first moves the type field
+            # with it; one never noted needs the fields
+            agm("select public.agent_note2(%d, 'PR https://github.com/x/y/pull/9', null, 'planned', null, null)" % M1)
+            MT['renote'] = [sql("select ai_note || ' | ' || ai_status || ' | ' || ai_score || ' | ' || ai_reply || ' | ' || (ai_meta->>'type') || ' | ' || (ai_meta->>'kilde') from public.feedback where id = %d" % M1)]
+            agm("select public.agent_note2(%d, 'Ønske: egentlig et ønske om en større båt', 2, 'seen', 'Takk for ideen!', null)" % M1)
+            MT['renote'] += [sql("select ai_score || ' | ' || ai_reply || ' | ' || (ai_meta->>'type') || ' | ' || (ai_meta->>'omraade') from public.feedback where id = %d" % M1),
+                             sql("select public.agent_note2(%d, 'rettet: x', 1, 'seen', null, null)" % mkm('Mt 4'), None, 'service_role', expect_err=True)[0]]
+            agm("select public.agent_note2(%d, 'teknisk: Autonav går over land', 3, 'seen', null, %s)" % (M1, js(good)))
+            agm("select public.agent_note(%d, 'rettet: i 59cf81e2', 3, 'seen', null)" % M1)
+            MT['old'] = sql("select ai_note || ' | ' || (ai_meta->>'type') || ' | ' || (ai_meta->>'kilde') from public.feedback where id = %d" % M1)
+            ADMM = {'sub': '00000000-0000-0000-0000-0000000000a9', 'role': 'authenticated', 'aal': 'aal2'}
+            MT['who'] = [sql(q, w, r, expect_err=True)[0] for q, w, r in (("select public.agent_note2(%d, 'x', 1, 'seen', null, %s)" % (M3, js(good)), ADMM, 'authenticated'),
+                         ("select public.agent_meta(%s)" % js([rules(M3, 'ros')]), {'sub': 'user_01GH1', 'role': 'authenticated'}, 'authenticated'),
+                         ("select public.agent_meta('[]'::jsonb)", {}, 'anon'), ("select public.fb_meta_ok('{}'::jsonb)", ADMM, 'authenticated'))]
+            MT['rerun'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209230000_fb_note_fields.sql')).returncode
+        except Exception as e: MT['err'] = str(e)[:400]
+        print(ok(MT.get('saved') == ['teknisk: Autonav går over land | seen | modell | 3'] and MT.get('refused') == [True] * 10 and MT.get('untouched') == '-/-'
+                 and MT.get('rules') == ['2', '%s:teknisk:modell,%s:ønske:regler,%s:balanse:regler' % (M1, M2, M3), '1', 'ros', True, 'balanse']
+                 and MT.get('old') == 'rettet: i 59cf81e2 | teknisk | modell' and MT.get('who') == [True] * 4 and MT.get('rerun') == 0
+                 and MT.get('renote') == ['PR https://github.com/x/y/pull/9 | planned | 3 | Takk! | teknisk | modell', '2 | Takk for ideen! | ønske | navigasjon', True]),
+              'Notatets felt (AT3): modellens notat med felt som holder skjemaet lagres som «modell», felt som bryter det avvises uten at noe endres, reglenes felt bare der modellen ikke har notert, et nytt notat uten felt beholder feltene, vekten og svaret (og en type først flytter typefeltet), en som aldri er notert trenger feltene, bare agenten når funksjonene; fila kan kjøres to ganger',
+              MT.get('saved'), MT.get('refused'), MT.get('untouched'), MT.get('rules'), MT.get('old'), MT.get('renote'), MT.get('who'), MT.get('rerun'), MT.get('err'))
+        # the whole texts and the proposed issue text (AT6, 20261209240000_fb_case_texts.sql): admin_case_texts gives the admin every text
+        # whole (admin_cases cuts at 600), with a clean copy for a model; the agent gets the open cases without an issue whose proposal is
+        # missing or older than their newest report, scrubbed and without who, saves a proposal of 10-3000 characters on such a case only,
+        # and a new report asks for a new one; the admin reads the proposals; nobody else reaches the functions. SQL_TEXTS=0 leaves the file out.
+        TX = {}
+        try:
+            ADT = {'sub': '00000000-0000-0000-0000-0000000000aa', 'role': 'authenticated', 'aal': 'aal2'}
+            sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADT['sub'])
+            ad = lambda q: sql(q, ADT, 'authenticated'); sv = lambda q: sql(q, None, 'service_role')
+            mkt = lambda b: int(sql("insert into public.feedback (player_id, topic, body) values ('user_01GH1', 'bug', '%s') returning id" % b.replace("'", "''")))
+            long_ = 'Garnet ' + 'x' * 640 + ' skriv til kari@eksempel.no'
+            T1, T2 = mkt(long_), mkt('Kort tekst om garnet')
+            ct = int(ad("select public.admin_case_new('Garnet tekster', 'teknisk', array[%d, %d]::bigint[])" % (T1, T2)))
+            tx = {r['id']: r for r in json.loads(ad("select public.admin_case_texts(%d)" % ct))}
+            TX['texts'] = [len(tx[T1]['body']) == len(long_), '[e-post]' in tx[T1]['clean'] and 'kari@' not in tx[T1]['clean'], sorted(tx) == sorted([T1, T2])]
+            todo = lambda: {c['id']: c for c in json.loads(sv("select public.agent_case_drafts(20)"))}
+            cl = int(ad("select public.admin_case_new('Lang', 'teknisk', array[%d]::bigint[])" % mkt('Lang ' + 'y' * 2000)))
+            d0 = todo().get(ct) or {}; TX['cap'] = [len(r['body']) for r in (todo().get(cl) or {}).get('rows', [])]
+            TX['todo'] = [d0.get('had'), len(d0.get('rows', [])), 'player_id' in json.dumps(d0) or 'user_01GH1' in json.dumps(d0), '[e-post]' in json.dumps(d0, ensure_ascii=False)]
+            sv("select public.agent_case_draft(%d, 'Garnet blir borte når båten ligger i havn.', '%s')" % (ct, d0.get('of')))
+            TX['saved'] = [ct in todo(), json.loads(ad("select public.admin_case_drafts()")).get(str(ct), {}).get('text')]
+            # (an old report put in later: what counts is which reports, not when they were sent)
+            mkt_ = int(sql("insert into public.feedback (player_id, topic, body, ts) values ('user_01GH1', 'bug', 'Enda en om garnet', now() - interval '3 days') returning id"))
+            ad("select public.admin_case_add(%d, array[%d]::bigint[])" % (ct, mkt_))
+            TX['again'] = [(todo().get(ct) or {}).get('had'), len((todo().get(ct) or {}).get('rows', []))]
+            ad("select public.admin_case_gh(%d, 931)" % ct)
+            cc = int(ad("select public.admin_case_new('Lukket', 'teknisk', array[%d]::bigint[])" % mkt('Lukket sak')))
+            ad("select public.admin_case_set(%d, null, null, null, 'closed')" % cc)
+            TX['gone'] = [ct in todo(), cc in todo(), str(ct) in json.loads(ad("select public.admin_case_drafts()"))]
+            co = int(ad("select public.admin_case_new('Åpen', 'teknisk', array[%d]::bigint[])" % mkt('Åpen sak')))
+            PLT = {'sub': 'user_01GH1', 'role': 'authenticated'}; F32 = '0' * 32
+            TX['refuse'] = [sql(q, w, r, expect_err=True)[0] for q, w, r in (
+                ("select public.agent_case_draft(%d, 'for kort', '%s')" % (co, F32), None, 'service_role'),
+                ("select public.agent_case_draft(%d, '%s', '%s')" % (co, 'x' * 3001, F32), None, 'service_role'),
+                ("select public.agent_case_draft(%d, 'Har alt en issue på GitHub.', '%s')" % (ct, F32), None, 'service_role'),
+                ("select public.agent_case_draft(%d, 'Saken er lukket for lenge siden.', '%s')" % (cc, F32), None, 'service_role'),
+                ("select public.agent_case_draft(%d, 'Uten fingeravtrykket fra drafts.', null)" % co, None, 'service_role'),
+                ("select public.agent_case_draft(%d, 'Admin skriver ikke forslaget.', '%s')" % (co, F32), ADT, 'authenticated'),
+                ("select public.agent_case_drafts(5)", ADT, 'authenticated'),
+                ("select public.admin_case_texts(%d)" % co, PLT, 'authenticated'),
+                ("select public.admin_case_texts(%d)" % co, dict(ADT, aal='aal1'), 'authenticated'),
+                ("select public.admin_case_drafts()", {}, 'anon'),
+                ("select public.admin_case_drafts()", PLT, 'authenticated'))]
+            TX['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209240000_fb_case_texts.sql')).returncode for _ in range(2)]
+        except Exception as e: TX['err'] = str(e)[:400]
+        print(ok(TX.get('texts') == [True] * 3 and TX.get('todo') == [False, 2, False, True] and TX.get('saved') == [False, 'Garnet blir borte når båten ligger i havn.']
+                 and TX.get('again') == [True, 3] and TX.get('cap') == [1500] and TX.get('gone') == [False, False, False] and TX.get('refuse') == [True] * 11 and TX.get('rerun') == [0, 0]),
+              'Sakens tekster og forslaget til issuetekst: hele tekstene til admin (med en vasket kopi), agenten får åpne saker uten issue og uten ferskt forslag, vasket og uten hvem, lagrer bare på slike, en melding lagt inn senere (også en gammel) ber om nytt; bare admin med aal2 og agenten når funksjonene; fila kan kjøres to ganger',
+              TX.get('texts'), TX.get('todo'), TX.get('saved'), TX.get('again'), TX.get('cap'), TX.get('gone'), TX.get('refuse'), TX.get('rerun'), TX.get('err'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
