@@ -1,6 +1,6 @@
 # Mannskapsstyring: gi folk ordre, la dem hvile, svar dem (plan 09.12.2026)
 
-Status: **plan, venter på klarsignal.** Ingenting er bygd.
+Status: **valgene tatt 09.12.2026 (V1 A, V2 A, V3 A, V4 A, V5 A); venter på «kjør på».** Ingenting er bygd.
 
 ## Hva Jonas ba om
 
@@ -224,4 +224,5 @@ S0 (feil som rammer alle) → S1 (lite, raskt, rammer fem spillere og alle med l
 
 ## Status
 
-- 09.12.2026: planen skrevet. Venter på Jonas' valg V1–V5 og klarsignal.
+- 09.12.2026: planen skrevet.
+- 09.12.2026: Jonas valgte de anbefalte svarene: V1 A (per person: fast jobb, hvil, «Sløye selv», pause på en jobb), V2 A og V3 A (roret, tauene, redskap halvveis ute og kokken går foran; uten arbeid på jobben hjelper personen til der auto setter ham), V4 A (køya gir hvile til sjøs, og auto sender den slitneste dit på båter med køyer), V5 A (ordrene gjelder også i driftsplanen, i flåten og med spillet lukket). Venter på «kjør på» for S0.
