@@ -581,6 +581,23 @@ function crewLetGo(c){
     c.name + ' has been let go (' + g[1] + '). The notice is ' + len[1] + ', to ' + avtDay(end) + '; ' + c.name.split(' ')[0] + ' is freed from work and has gone ashore with the settlement for the catch aboard.');
   return g;
 }
+// a hand moved to another boat of the company (Jonas 09.12.2026, «Flytt mannskap», after Agnstaursund on Discord 08.–09.12.2026, asked three
+// times: «Kan man flytte mannskap fra en båt til en annen, f.eks. når man kjøper ny båt?»): both boats lying at a quay in the same harbour,
+// room aboard the other (VESSELS crewMax), neither on a running plan (S.ops), not one flying in. The agreement goes with them (the share,
+// the day they were hired, the notice); nothing is paid and nobody is let go. null when moved, else [no, en] why not
+function crewMove(c, vid){
+  const v = vesselById(vid), b = S.boat; if (!v || vid === S.cur || !c || !S.crew.includes(c)) return ['Finner ikke båten.', 'Cannot find the boat.'];
+  const vb = vget(v, 'boat'), name = vget(v, 'boatName'), max = (VESSELS[vb.type] || {}).crewMax || 0, there = vget(v, 'crew') || [];
+  if (b.status !== 'port' || vb.status !== 'port' || !b.port || b.port !== vb.port) return ['Begge båtene må ligge til kai i samme havn.', 'Both boats must lie at a quay in the same harbour.'];
+  if (c.anon || c.fly) return [c.fly ? c.name.split(' ')[0] + ' er ikke kommet om bord ennå.' : 'Lagene på havbåten flyttes ikke.', c.fly ? c.name.split(' ')[0] + ' has not come aboard yet.' : 'The ocean vessel\'s teams are not moved.'];
+  if ((S.ops && S.ops.on) || (vget(v, 'ops') && vget(v, 'ops').on)) return ['Stopp driftsplanen først.', 'Stop the operations plan first.'];
+  if (there.length >= max) return ['«' + name + '» har ikke plass til flere (' + max + ').', 'The «' + name + '» has no room for more (' + max + ').'];
+  S.crew.splice(S.crew.indexOf(c), 1);
+  if (S.cevt && (S.cevt.a === c.id || S.cevt.b === c.id)) S.cevt = null;
+  withVessel(v, () => { S.crew.push(c); });
+  log(c.name + ' er flyttet til «' + name + '».', c.name + ' has moved to the «' + name + '».');
+  return null;
+}
 // ===== Named folk on the coast (Jonas 06.11.2026): real people who have asked to be in the game, as crew to hire at their home quay =====
 // Tony Hjelmseth (Jonas 06.11.2026, after his visit: «Legg inn en NPC-fisker på Husøya som heter Tony Hjelmseth … spøkefugl født 10. mai
 // 1998 … jobbet på en garnbåt med fast havn på Husøy noen år … tidligere kjøpmann på butikk før han startet som røkter på

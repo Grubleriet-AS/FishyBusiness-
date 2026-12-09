@@ -53,6 +53,16 @@
 - **Hjemstedet til nye folk** (`crewHome`, rettet 12.11.2026 i steg 45b): mottakene innen **60 km** av hjemhavna, eller de tre nærmeste der de ligger lenger fra hverandre. Før var det de åtte nærmeste, som utenfor Bergen nådde Bokn og Stad, 170 km unna.
 - **Testet:** Vanlig drift med 10 timers fiske og klær ga trivsel 60–70. Hardkjøring med 20 timer per døgn fikk alle tre til å si opp innen fire døgn.
 
+## 5.6a Flytte folk mellom egne båter (Jonas 09.12.2026)
+
+Agnstaursund spurte tre ganger på Discord (08.–09.12.2026): «Kan man flytte mannskap fra en båt til en annen, f.eks. når man kjøper ny båt?». Jonas valgte forslaget «Flytt mannskap» 09.12.2026.
+
+- `crewMove(c, vid)` i `core/04-crew.js`: begge båtene ligger til kai i samme havn (`boat.status === 'port'` og samme `boat.port`), den andre har plass (`VESSELS[type].crewMax`), ingen av dem har en driftsplan som går (`ops.on`), og personen er ikke på vei med fly eller på et havbåtlag.
+- Avtalen følger med: lott, ansettelsesdato og frister. Ingenting betales, og ingen sies opp. Dagboka får «… er flyttet til «…»».
+- Knappen «Flytt til «…»» står på personens kort i Mannskap, én per båt i samme havn (`ui/phone/13-mannskap-bank-meld.js`, handlingen `cmove` i `14-act.js`). Med flere båter og ingen i samme havn står en linje om når det går.
+- Ved innbytte på verftet går folk over den nye båtens plasser i land med oppgjør (`crewLetGo`, 09.12.2026); før forsvant de stille.
+- Tester: `tests/unit/mannskapflytt.test.mjs` (sett rød først), `tests/mannskapflytt.py` (begge formater).
+
 ## 5.6b Mannskapet flyr til og fra Svalbard (H1b R7, 05.11.2026)
 
 Det går ingen vei fra Longyearbyen til fastlandet, så mannskapsbytte på Svalbard skjer med fly fra og til Tromsø (`FLY` i `core/04-crew.js`).
