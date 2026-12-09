@@ -4,7 +4,7 @@ Magnus 08.12.2026: «Look into improving Det Store Blå admin pages: streamline/
 
 Magnus 09.12.2026: «batch reply to all messages classified as just kudos, … group feedback on topic and make github issues out of them in a smooth way. … have that github connection loop back and reply "we have fixed this now" if that issue gets solved. … optimizing for spending less time on support tickets and feedbacks that does not warrant doing anything concrete.»
 
-Status: **valgene er tatt (09.12.2026); AT0, bunkene (AT5a), AT1 og grupperingen i AT3 er bygd** (PR-ene fra `feat/admin-split`, `feat/admin-bunker`, `feat/admin-saker` og `feat/admin-forslag`). AT4 og AT7 er bygd (`feat/admin-github-loop`: saken kobles til en issue, og når PR-en som lukket den er sluppet, får alle i saken svar). Notatet etter fast skjema (AT3) og viktigheten (AT2, `tools/triage/viktighet.py`) er bygd. AT6 er bygd (`admin-github`; nøkkelen settes av Jonas). Står igjen: AT5.
+Status: **valgene er tatt (09.12.2026); AT0, bunkene (AT5a), AT1 og grupperingen i AT3 er bygd** (PR-ene fra `feat/admin-split`, `feat/admin-bunker`, `feat/admin-saker` og `feat/admin-forslag`). AT4 og AT7 er bygd (`feat/admin-github-loop`: saken kobles til en issue, og når PR-en som lukket den er sluppet, får alle i saken svar). Notatet etter fast skjema (AT3) og viktigheten (AT2, `tools/triage/viktighet.py`) er bygd. AT6 er bygd (`admin-github`, med forslaget til issuetekst fra rutinen og fra Claude; nøklene settes av Jonas). Står igjen: AT5.
 
 ## Avgjort 09.12.2026 (Magnus)
 
@@ -50,6 +50,13 @@ Klassifisereren setter **merkelapper**, reglene regner **viktigheten**, og datab
 3. Logikken står i `supabase/functions/_shared/issue.mjs` med enhetstester, sett røde først; `index.ts` bare kobler den til.
 4. Admin: en sak uten issue får «Lag issue på GitHub» med tittelen fylt inn og et felt for sammendraget; etterpå vises lenken. Uten nøkkel står bare koblingsfeltet som i dag. Demoen gjør det samme, `admintest` dekker det, sett i begge formater.
 5. Systemdokumentet og planen ajour; deployen og «ute» står i PR-en (etter flettingen, av Magnus).
+
+**AT6, forslaget til issuetekst: «Ferdig når»** (Magnus 09.12.2026: «have an LLM look through each feedback that the case will consist of, and autogenerate a proposed issue text for me», begge veier; nøkkelen `ANTHROPIC_API_KEY` settes av Jonas)
+1. Rutinen: `agent.py drafts` gir de åpne sakene uten issue som mangler forslag eller har fått en melding siden (vasket med `agent_scrub`, uten hvem); `agent.py draft CID --text` lagrer i `fb_case.issue_draft` og nekter et forslag som gjentar seks ord på rad fra en melding. Steget står i `tools/feilretting/RUTINE.md` punkt 3.
+2. Admin: sammendraget åpner med rutinens forslag og sier at det er et forslag. «Foreslå tekst» (bare når nøkkelen er satt, `GET ai`) spør `admin-github` med `{cid, draft: true}`: ett kall til Claude med sakens vaskede tekster, hver i sitt merke og merket som data; svaret sier hvilke meldinger forslaget gjentar. Det spør før det bytter ut en tekst. Ingenting sendes til GitHub av seg selv, og sendingen sjekkes som før.
+3. Kontrollens funn i AT6 er rettet: sjekken ser hele tekstene (`admin_case_texts`), et nytt forsøk kobler issuen saken alt fikk, innlogging og admin før nøkkelen, typene, sifrene som i Python, tittelen kuttet til 120, og lastingen i admin går side om side.
+4. Enhetstester, `sqltest`, `agent.py --selftest` og `admintest` sett røde; skjermbildene i begge formater.
+5. Systemdokumentet ajour; deployen av `admin-github` og `feedback-agent` og «ute» står i PR-en.
 
 **AT2: «Ferdig når»** (Magnus 09.12.2026: «lets begin on AT2»; ingen database, men `hoy` i `tools/ci/risiko.py` fordi `tools/feedback/agent.py` endres; lagringen av viktigheten for innboksen hører til AT5)
 1. `tools/triage/viktighet.py` har vekten ett sted, med selvtest sett rød: alvor (1–5 fra skjemaet) × rekkevidde (1 + log2 av ulike spillere) × 2 i starten × 1,5 over 20 timer. Viktigheten er vekten halvert for hver sjuende dag siden den siste rapporten.

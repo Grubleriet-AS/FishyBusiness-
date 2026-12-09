@@ -22,6 +22,10 @@ Code environment, which sessions use without seeing it; it is never written anyw
                                                                                 DIR/cases.json (AT3, docs/planer/admin-tilbakemeldinger.md)
     python3 tools/feedback/agent.py case --fids 1,2,3 (--cid N | --title "..." --kind ønske|balanse)
                                                                                 those into the open case N, or into a new proposal
+    python3 tools/feedback/agent.py drafts [--lim 10] [--out DIR]               the open cases without an issue that need a proposed issue
+                                                                                text (none yet, or a report newer than it) to DIR/drafts.json
+    python3 tools/feedback/agent.py draft CID --text "..." [--from DIR]         saves the proposal, in your own words: refused when it repeats
+                                                                                six of a player's words in a row (AT6, Magnus 09.12.2026)
     python3 tools/feedback/agent.py --test list ...                             the same against the test project (what Jonas sends from
                                                                                 test.detstorebla.no); use another --out than production's
 """
@@ -169,6 +173,9 @@ def main():
     cs = sub.add_parser('cases'); cs.add_argument('--lim', type=int, default=60); cs.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     cp = sub.add_parser('case'); cp.add_argument('--fids', required=True, type=lambda v: [int(x) for x in v.split(',') if x.strip()])
     cp.add_argument('--cid', type=int); cp.add_argument('--title'); cp.add_argument('--kind', choices=['ønske', 'balanse'])
+    ds = sub.add_parser('drafts'); ds.add_argument('--lim', type=int, default=10); ds.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
+    dr = sub.add_parser('draft'); dr.add_argument('cid', type=int); dr.add_argument('--text', required=True)
+    dr.add_argument('--from', dest='src', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'), help='the folder with drafts.json (drafts --out)')
     r = sub.add_parser('run'); r.add_argument('--report', required=True); r.add_argument('--pr', nargs=2, action='append', metavar=('URL', 'TITLE'), default=[])
     r.add_argument('--n', type=int, default=0)
     o = ap.parse_args()
@@ -223,6 +230,16 @@ def main():
             sys.exit('case: 1 to 200 ids')
         d = call('case', fids=o.fids, **({'cid': o.cid} if o.cid is not None else {'title': o.title, 'kind': o.kind})) or {}
         print('case %s: %s put in' % (d.get('cid'), d.get('n')))
+    elif o.cmd == 'drafts':
+        if os.path.abspath(o.out).startswith(ROOT + os.sep):
+            sys.exit('--out must be outside the repo: the feedback never goes into git')
+        d = call('drafts', lim=o.lim) or []
+        os.makedirs(o.out, exist_ok=True); json.dump(d, open(os.path.join(o.out, 'drafts.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        print('%d cases need a proposed issue text; written to %s' % (len(d), os.path.join(o.out, 'drafts.json')))
+        for c in d:
+            print('  case %s [%s] %s: %d reports from %s players%s' % (c['id'], c['kind'], c['title'], len(c.get('rows') or []), c.get('players'), ', new since the last proposal' if c.get('had') else ''))
+    elif o.cmd == 'draft':
+        draft(o)
     elif o.cmd == 'uke':
         print(json.dumps(call('uke'), ensure_ascii=False, indent=1))
     elif o.cmd == 'fixed':
@@ -233,6 +250,23 @@ def main():
     else:
         rep = open(o.report, encoding='utf-8').read()
         rid = call('run', report=rep, prs=[{'url': u, 'title': t} for u, t in o.pr], n=o.n); print('report', rid)
+
+
+def draft(o):
+    """The proposed issue text for case o.cid, checked against the players' texts the proposal was written from (drafts.json)."""
+    text = ' '.join(o.text.split()) if '\n' not in o.text else o.text.strip()
+    if not 10 <= len(text) <= 3000:
+        sys.exit('draft %d: 10 to 3000 characters, nothing saved' % o.cid)
+    try: cases = json.load(open(os.path.join(o.src, 'drafts.json'), encoding='utf-8'))
+    except (OSError, ValueError): sys.exit('draft %d: no drafts.json in %s (run drafts first), nothing saved' % (o.cid, o.src))
+    c = next((x for x in cases if x.get('id') == o.cid), None)
+    if c is None:
+        sys.exit('draft %d: not among the cases in drafts.json, nothing saved' % o.cid)
+    rep = [r['id'] for r in c.get('rows') or [] if NS.copies(text, r.get('body'))]
+    if rep:
+        sys.exit('draft %d repeats the words of %s: write it in your own words (the repo is public), nothing saved' % (o.cid, ', '.join('#%s' % i for i in rep)))
+    call('draft', cid=o.cid, draft=text)
+    print('draft %d saved' % o.cid)
 
 
 def selftest():
@@ -272,6 +306,17 @@ def selftest():
         eq('før note2 er deployet: den gamle veien, med den utregnede vekten', run(F, fail=True)[0], [('note', None, 'teknisk: Autonav går over land', 4.5)])
         eq('før note2 er deployet: uten score sendes ingenting', run(['--status', 'planned', '--note', 'PR x'], fail=True),
            ([], 'note 5: note2 is not deployed yet, and the old way needs --s'))
+        json.dump([{'id': 7, 'title': 'Garn', 'kind': 'ønske', 'rows': [{'id': 3, 'body': 'Kan vi få sette garn fra kaia uten båt'}]}], open(os.path.join(d, 'drafts.json'), 'w'))
+        def rund(args):
+            sent = []
+            global call; call = lambda op, **kw: sent.append((op, kw.get('cid'), kw.get('draft')))
+            sys.argv = ['agent.py', 'draft'] + args + ['--from', d]
+            try: main(); return sent, None
+            except SystemExit as e: return sent, str(e)[:40]
+        eq('forslaget med egne ord lagres', rund(['7', '--text', 'Spillerne vil sette  garn fra land.']), ([('draft', 7, 'Spillerne vil sette garn fra land.')], None))
+        eq('forslaget som gjentar en spiller: ingenting sendt', rund(['7', '--text', 'De skriver: kan vi få sette garn fra kaia.']), ([], 'draft 7 repeats the words of #3: write i'))
+        eq('en sak som ikke er i drafts.json: ingenting sendt', rund(['8', '--text', 'Spillerne vil sette garn fra land.']), ([], 'draft 8: not among the cases in drafts.j'))
+        eq('for kort: ingenting sendt', rund(['7', '--text', 'Garn.']), ([], 'draft 7: 10 to 3000 characters, nothing '))
     finally:
         for f in os.listdir(d): os.remove(os.path.join(d, f))
         os.rmdir(d)

@@ -76,6 +76,9 @@ serveReported('feedback-agent', async (req) => {
     case 'case': return call('agent_case_put', {fids: Array.isArray(b.fids) ? b.fids.map(num).filter((x): x is number => x !== null) : [], cid: b.cid == null || b.cid === '' ? null : num(b.cid), title: str(b.title), kind: str(b.kind)});
     case 'casegh': return call('agent_case_gh', {});
     case 'casegh_set': return call('agent_case_gh_set', {cid: num(b.cid), state: str(b.state), pr: b.pr == null || b.pr === '' ? null : num(b.pr), out_: b.out_ === true, since: str(b.since)});
+    // the proposed issue text per case (AT6, 09.12.2026; 20261209240000_fb_case_texts.sql)
+    case 'drafts': return call('agent_case_drafts', {lim: Math.max(1, Math.min(20, num(b.lim) || 10))});
+    case 'draft': return call('agent_case_draft', {cid: num(b.cid), draft: str(b.draft)});
     case 'run': return call('agent_run', {report: str(b.report) || '(tom)', prs: Array.isArray(b.prs) ? b.prs : [], n: num(b.n) || 0});
     default: return json({ok: false, why: 'unknown op'}, 400);
   }
