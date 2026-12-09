@@ -12,7 +12,8 @@
 -- admin_case_new(title, kind, fids): a new case with those feedback rows in it (moved out of another case if they were in one); its id.
 -- admin_case_add(cid, fids): the rows into an existing open case; how many moved.
 -- admin_case_take(fids): the rows out of whatever case they are in; how many.
--- admin_case_set(cid, title, kind, note, status): changes what is given (null leaves it).
+-- admin_case_set(cid, title, kind, note, status): changes what is given (null leaves it). Closing a case marks its feedback that is still
+--   new as seen (no reply, no thanks-haill: admin_feedback_set gives that only for planned and fixed), so it leaves the new ones for good.
 -- Every function is the admin's only (is_admin(): the admins table and the second factor, aal2).
 
 create table if not exists public.fb_case (
@@ -89,6 +90,7 @@ begin
          note = coalesce(admin_case_set.note, fb_case.note), status = coalesce(admin_case_set.status, fb_case.status), updated_at = now()
    where id = admin_case_set.cid;
   if not found then raise exception 'no case %', admin_case_set.cid; end if;
+  if admin_case_set.status = 'closed' then update feedback set status = 'seen', handled_at = now() where case_id = admin_case_set.cid and feedback.status = 'new'; end if;
 end $$;
 
 revoke all on function public.admin_cases(boolean), public.admin_case_new(text, text, bigint[]), public.admin_case_add(bigint, bigint[]),

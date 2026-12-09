@@ -4645,7 +4645,8 @@ def main():
                           adm("select public.admin_case_take(%s)" % arr([F[0]]))]
             adm("select public.admin_case_set(%d, null, 'balanse', 'Notatet', 'closed')" % c1)
             Lc = {c['id']: c for c in cases('true')}
-            FC['set'] = [[c['id'] for c in cases()] == [c2], Lc[c1]['status'], Lc[c1]['kind'], Lc[c1]['note'], Lc[c1]['title']]
+            FC['set'] = [[c['id'] for c in cases()] == [c2], Lc[c1]['status'], Lc[c1]['kind'], Lc[c1]['note'], Lc[c1]['title'],
+                         sql("select string_agg(status || coalesce(reply, ''), ',' order by id) from public.feedback where id in (%s)" % ','.join(map(str, F)))]
             FC['refuse'] = [sql("select public.admin_case_new('   ', 'teknisk', '{}')", ADMC, 'authenticated', expect_err=True)[0],
                             sql("select public.admin_case_new('X', 'spam', '{}')", ADMC, 'authenticated', expect_err=True)[0],
                             sql("select public.admin_case_add(%d, %s)" % (c1, arr([F[0]])), ADMC, 'authenticated', expect_err=True)[0],
@@ -4661,8 +4662,8 @@ def main():
             sql("delete from public.fb_case where id = %d" % c2); FC['gone'] = sql("select count(*) from public.feedback where id = %d and case_id is null" % F[3])
         except Exception as e: FC['err'] = str(e)[:400]
         print(ok(FC.get('new') == [1, 'Båten forsvinner', 'teknisk', True, 2, 'open', 'admin'] and FC.get('add') == ['1', 4] and FC.get('move') == [3, True, 'ønske']
-                 and FC.get('take') == ['1', True, '0'] and FC.get('set') == [True, 'closed', 'balanse', 'Notatet', 'Båten forsvinner']),
-              'Sakene i admin: en sak av tre tilbakemeldinger fra to spillere, én lagt til, én flyttet til en ny sak, én tatt ut, saken endret og lukket (borte fra de åpne, med når lukkede tas med)',
+                 and FC.get('take') == ['1', True, '0'] and FC.get('set') == [True, 'closed', 'balanse', 'Notatet', 'Båten forsvinner', 'new,seen,seen,new']),
+              'Sakene i admin: en sak av tre tilbakemeldinger fra to spillere, én lagt til, én flyttet til en ny sak, én tatt ut, saken endret og lukket (borte fra de åpne, med når lukkede tas med; dens nye merket lest, uten svar)',
               FC.get('new'), FC.get('add'), FC.get('move'), FC.get('take'), FC.get('set'), FC.get('err'))
         print(ok(FC.get('refuse') == [True] * 4 and FC.get('noadm') == [True] * 10 and FC.get('anon') == ['f'] * 5 + [True, True] and FC.get('rerun') == [0, 0, 2, '3'] and FC.get('gone') == '1'),
               'Sakene: tom tittel, en type som ikke finnes og en lukket sak avvises; en spiller og admin uten aal2 får ingenting; anon har verken tabellen eller funksjonene; fila kan kjøres to ganger; en slettet sak slipper tilbakemeldingene',
