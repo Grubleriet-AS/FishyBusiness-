@@ -166,8 +166,13 @@ COVER = {'tests/pikseltest.py':['pikseltest'], 'tests/kartkorridortest.py':['kar
 # TP1 (steg 108): the other players' flags and the shared models
 for _f in ('src/js/view3d/13-instruments.js', 'src/js/view3d/20-trawl-seine.js', 'src/js/vessel3d.js', 'tests/flaggshot.py'):
     COVER[_f] = COVER.get(_f, []) + ['flaggshot']
+# the admin page in parts (09.12.2026): every file under src/admin/ is admintest's, not trip2's
+for _d, _, _fs in os.walk(os.path.join(ROOT, 'src', 'admin')):
+    for _n in _fs:
+        COVER[os.path.relpath(os.path.join(_d, _n), ROOT).replace(os.sep, '/')] = ['admintest']
 COVER['src/js/core/05e-sjovei.js'] = COVER['src/js/core/05e-sjovei.js'] + ['hulltest', 'lanterntest', 'anchorlight3d']
 COVER['src/js/core/05e-sjovei.js'] += ['radartest']   # (steg 181: 19 e, the reach and the safe speed with a radar)
+COVER['src/js/core/05f-kjolvann.js'] = ['wakeshot', 'sea3d']   # (#461: the wake's profile, unit test kjolvannprofil.test.mjs)
 COVER['tests/gl1test.py'] = ['gl1test']
 COVER['src/js/ui/10y-vhf-audio.js'] = ['vhfaudio']; COVER['tests/vhfaudio.py'] = ['vhfaudio']
 COVER['src/js/ui/10e-sound.js'] = COVER.get('src/js/ui/10e-sound.js', []) + ['vhfaudio']   # (SND.ac, steg 207)
@@ -504,6 +509,7 @@ def changed_tests():
     for f in files:
         if f in COVER: out += COVER[f]
         elif f.startswith('tests/') and f.endswith('.py') and os.path.basename(f)[:-3] in D3 + LITE: out.append(os.path.basename(f)[:-3])
+        elif f.startswith('src/admin/'): out.append('admintest')   # (a part deleted or renamed: no longer on disk for the walk above)
         elif f.startswith('src/'): out.append('trip2')
     return files, list(dict.fromkeys(out))
 

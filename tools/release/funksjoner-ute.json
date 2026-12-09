@@ -1,4 +1,10 @@
 {
+  "feedback-agent": {
+    "commit": "59cf81e2",
+    "hash": "8f056f75ad644d9ff0816482ac038476",
+    "ute": "2026-12-09T17:22Z",
+    "versjon": 13
+  },
   "shop-checkout": {
     "commit": "b2d4db2b",
     "hash": "08ed4781fdd5c0f600821e281793e1d6",
