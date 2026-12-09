@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['plan-jukse-091226', '09.12.2026', 'Driftsplan: jukse mens redskapet står', 'Operations plan: jig while the gear stands', [
+       ['En driftsplan med line, garn eller teiner kan jukse mens redskapet står. Slå på «Jukse mens redskapet står» under Redskap. Båten jukser i ringen og er tilbake ved redskapet når det skal trekkes, også mens du er borte.', 'An operations plan with longlines, nets or pots can jig while the gear stands. Turn on «Jig while the gear stands» under Gear. The boat jigs in the ring and is back at the gear when it is to be hauled, also while you are away.']]],
     ['poker-091226', '09.12.2026', 'Kortbordet', 'The card table', [
        ['Alf, Kåre og Ottar beholder alt de vinner ved bordet. Før forsvant det de hadde over 12 000 kr, etter hver hånd. Har en av dem doblet det han satte seg med, reiser han seg mellom to hender og tar gevinsten med seg.', 'Alf, Kåre and Ottar keep all they win at the table. Before, what they had over 12 000 kr vanished after every hand. When one of them has doubled what he sat down with, he gets up between hands and takes his winnings with him.'],
        ['Klokka 03 blir hånda spilt ferdig før puben stenger, og bartenderen roper siste runde klokka 02:30.', 'At 03:00 the hand is played out before the pub closes, and the bartender calls last orders at 02:30.']]],

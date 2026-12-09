@@ -548,7 +548,12 @@ function plan2Sea(o, H){
   if (pl.opsK === 'fish' && !pl.cut && !pl.returning && o.rhythm !== 'watch'){ if (meAboard() && S.energy != null && S.energy <= DRP2.enMin) plan2Cut(o, 'energy'); else if (drTired()) plan2Cut(o, 'tired'); }   // (round the clock: the watches rest, you in the bunk, plan2WatchTick)
   const nx = pl.wps[pl.idx];
   // (the jig before a haul ends when the soak is up, whether she came to the grounds early or late: the haul starts at its hour)
-  if (nx && nx.act && nx.act.due && b.status === 'fishing' && b.fishUntil != null && !b.gop && !b.deckStop){ const legMin = kmTrue(b.pos, nx) / (Math.max(1, BOAT.vcruise || 7) * NM) * 60; const at = Math.max(S.t, Math.round(nx.act.due * 60 - legMin + 6)); if (Math.abs(b.fishUntil - at) > 2) b.fishUntil = at; }   // (six minutes to spare: she is never early)
+  // (Driftsplan 3, the jig besides the gear, 09.12.2026: the haul may lie beyond the route's points from a jig place in the ring, so the
+  // next stop is looked for past them, and the way to it is the route's. Before, the rule saw a route point next and let the jig run its
+  // hours from when she came: at Egersund the line stood 45 minutes over its soak, played closed)
+  let hx = nx, legKm = nx ? kmTrue(b.pos, nx) : 0;
+  if (o.v === DRV3 && nx && !nx.act && !(nx.fish > 0) && !nx.port){ let a = nx; for (let k = pl.idx + 1; k < pl.wps.length; k++){ const w = pl.wps[k]; legKm += kmTrue(a, w); a = w; if (w.act || w.fish > 0 || w.port){ hx = w; break; } } }
+  if (hx && hx.act && hx.act.due && b.status === 'fishing' && b.fishUntil != null && !b.gop && !b.deckStop){ const legMin = legKm / (Math.max(1, BOAT.vcruise || 7) * NM) * 60; const at = Math.max(S.t, Math.round(hx.act.due * 60 - legMin + 6)); if (Math.abs(b.fishUntil - at) > 2) b.fishUntil = at; }   // (six minutes to spare: she is never early)
   const auto = !!(o.run && o.run.day && o.run.day.auto);
   if (auto && !pl.returning){
     // the ocean vessel's gear in the weather (H2c): over the plan's working limit where she is, the haul or the set in hand stops with what

@@ -331,7 +331,10 @@ function planDay(o, H0, st){
   // the jig: until the first haul is due, or the day's end less what remains; the hours shared by the player's own numbers (06d-plan-felles.js planJigRate)
   // (the hours until the first haul is due are free whatever the day's length: the haul cannot come sooner, so the jig has them)
   const jigTo = dueToday.length ? dueToday[0].due : watch ? H0 + 24 : endBy - tailH();
-  if (jig && jigs.length) jigAt(jigs, jigTo);
+  // (Driftsplan 3, the jig besides the gear, 09.12.2026: the jig ends early enough to sail back to the first haul by its time, so the gear
+  // never stands longer for the jig; before, the leg back came on top of the soak)
+  const jigBack = o.v === DRV3 && jigs.length && dueToday.length ? legH(jigs[jigs.length - 1], null, dueToday[0].q, null) : 0;
+  if (jig && jigs.length) jigAt(jigs, jigTo - jigBack);
   else if (jig && dueToday.length && jigTo - t >= DRP2.jigMin){ steps.push({t, k:'juks', pid:null, h:jigTo - t, until:jigTo}); t = jigTo; }
   else if (!jig && dueToday.length && dueToday[0].due > t){ go(dueToday[0].q); steps.push({t, k:'vent', pid:dueToday[0].q.id, until:dueToday[0].due}); t = Math.max(t, dueToday[0].due); }
   // pass 2: the hauls in the order they fall due, never before the soak is up; nets and pots are set again, the line only when baited
