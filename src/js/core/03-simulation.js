@@ -575,6 +575,10 @@ function auroraAt(H, p){ const q = p || herePos(); if (sunAt(H, q).el > -7) retu
   const act = clamp(vn(H / 5, 111) * 1.6 - 0.3, 0, 1), lat = obsAt(q).lat / RAD, need = clamp((67 - lat) / 7.5, 0, 1) * 0.9;
   return clamp((0.5 - cloudAt(H, q)) / 0.5, 0, 1) * (act > need ? (act - need) / (1 - need) : 0); }
 function riskLevel(W, hs){ const r = BOAT.risk; if (hs >= r[1] || W >= r[3]) return 2; if (hs >= r[0] || W >= r[2]) return 1; return 0; }
+// the danger where she is (the HUD, the weather's rows for here and the open sea, the rescue card, the calm): the coast's boats have no
+// wind limit (17.11.2026, Jonas: «Vinden er ikke så farlig»), so the wind alone makes it at most «krevende», and «farlig» is the sea; the
+// ocean fleet keeps the wind. The regional wind read «farlig» in a fjord with 0.1–0.2 m of sea (Discord 08.12.2026)
+function riskHere(W, hs){ return BOAT.cls === 'hav' ? riskLevel(W, hs) : Math.max(riskLevel(0, hs), Math.min(1, riskLevel(W, 0))); }
 
 // boat
 // ---- weight (the user's list 04.10.2026: «mer last og vekt betyr mindre fart ... viktig at ikke dette blir urealistisk»): what she

@@ -17,8 +17,14 @@ export default function (t){
       t.ok(K.windLim() === Infinity && K.riskLevel(W, calm) === 2, ty + ': vinden ' + W.toFixed(1) + ' m/s alene er nivå 2, og båten snur ikke for den');
       t.eq(minute(W, calm), 0, ty + ': vinden alene tilkaller ikke redningsskøyta');
       t.eq(minute(0, BOAT.risk[1] + 0.1), 1, ty + ': sjøen over det båten tåler, tilkaller den som før');
+      // Discord 08.12.2026 («farlig sjø selv om er kun 0,1–0,2 m bølger, og hyppige motorstopp»): the wind alone stops no engine on a flat
+      // sea, and the danger shown where she is (riskHere) is not red from the wind alone
+      q = [0.001, 0.5]; b.status = 'fishing'; b.hove = null; K.risk(W, calm);
+      t.ok(b.status === 'fishing', ty + ': vinden alene på flat sjø gir ingen motorstopp (status ' + b.status + ')');
+      t.ok(K.riskHere(W, calm) <= 1 && K.riskHere(0, BOAT.risk[1] + 0.1) === 2, ty + ': faren her er ikke «farlig» av vinden alene, men av sjøen');
     }
     b.type = 'autoliner'; K.applyVessel(); b.engH = 0; b.svcAt = 0;
     t.eq(minute(BOAT.risk[3] + 1, BOAT.risk[0] * 0.5), 1, 'havbåten: vinden over grensen tilkaller den som før');
+    t.ok(K.riskHere(BOAT.risk[3] + 1, 0) === 2, 'havbåten: vinden over grensen er «farlig» som før');
   } finally { M.random = rnd; K.set('mobRisk', mob); K.set('rescue', res); b.type = 'sjark'; K.applyVessel(); }
 }

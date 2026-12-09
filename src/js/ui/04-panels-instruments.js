@@ -105,7 +105,7 @@ function hudKvote(){ PHONE.open('kvote'); PHONE.dact('kvote', 'sub', {s:'mine'})
 const hudWindIcon = d => HICON.wind.replace('<svg ', '<svg class="wdir" style="transform:rotate(' + Math.round(((d || 0) + 180) % 360) + 'deg)" ');
 // the four figures the gauges and the strip show: the share 0–1, the text, and the class that colours a warning (yellow r1, red r2)
 function hudFigures(){
-  const b = S.boat, H = S.t / 60, W = windAt(H), hs = hsAt(b.pos, H), atSea = b.status !== 'port', lvl = riskLevel(W, hs), L = (a, c) => S.lang === 'no' ? a : c;
+  const b = S.boat, H = S.t / 60, W = windAt(H), hs = hsAt(b.pos, H), atSea = b.status !== 'port', lvl = riskHere(W, hs), L = (a, c) => S.lang === 'no' ? a : c;
   const fuelP = b.fuel / BOAT.fuelCap, HF = holdFmt(), holdP = HF.load / Math.max(1, capHold()), e = S.energy == null ? 100 : S.energy, full = holdP >= 0.995;
   return {W, hs, lvl, atSea, HF,
     fuel:{v:fuelP, txt:fmt(b.fuel, 0) + ' L', tiny:fmt(b.fuel, 0), cls:fuelP < 0.1 ? 'r2' : fuelP < 0.25 ? 'r1' : ''},

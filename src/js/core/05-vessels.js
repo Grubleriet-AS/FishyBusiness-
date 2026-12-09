@@ -1544,7 +1544,9 @@ function risk(W, hs){
   const b = S.boat; if (b.status === 'port' || (S.tut && S.tut.catch)) return;
   const over = svcOverdue();
   if (over > 0 && b.status === 'sailing' && Math.random() < over * 0.02 / 60 && b.status !== 'engine'){ b.prev = b.status; b.status = 'engine'; b.engineUntil = S.t + 30 + Math.floor(Math.random() * 60); log('Motorstopp. Motoren trenger service.', 'Engine stopped. The engine needs a service.'); return; }
-  const lvl = Math.max(0, riskLevel(W, hs) - (b.hove ? 1 : 0)); if (!lvl) return;   // lying to, head to the sea, takes a step off (lieTo)
+  // lying to, head to the sea, takes a step off (lieTo). On the coast the sea alone: the wind over a flat sea stopped the engine «i grov
+  // sjø» and shipped water (Discord 08.12.2026; windLim has no wind limit there either)
+  const lvl = Math.max(0, (oceanBoat() ? riskLevel(W, hs) : riskLevel(0, hs)) - (b.hove ? 1 : 0)); if (!lvl) return;
   if (Math.random() >= [0, 0.05, 0.2][lvl] / 60) return;
   const r = Math.random();
   if (r < 0.4){

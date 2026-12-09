@@ -214,7 +214,7 @@ function panelWx(){
   const b = S.boat, H = S.t / 60, W = windAt(H), hs = hsAt(b.pos, H), h = [], L = (no, en) => S.lang === 'no' ? no : en;
   h.push('<h3>' + t('now') + '</h3>');
   h.push('<div class="kv"><span>' + t('wind') + '</span><span>' + dirName(windDir(H)) + ' ' + fmt(W, 1) + ' m/s, ' + BFN[S.lang][beaufort(W)] + '</span></div>');
-  h.push('<div class="kv"><span>' + t('waves') + ', ' + t('here').toLowerCase() + '</span><span>' + fmt(hs, 1) + ' m <span class="r' + riskLevel(W, hs) + '">' + t('risk' + riskLevel(W, hs)) + '</span></span></div>');
+  h.push('<div class="kv"><span>' + t('waves') + ', ' + t('here').toLowerCase() + '</span><span>' + fmt(hs, 1) + ' m <span class="r' + riskHere(W, hs) + '">' + t('risk' + riskHere(W, hs)) + '</span></span></div>');
   { const q = seaHere(b.pos, H), fra = L(' fra ', ' from ');
     h.push('<div class="kv"><span>' + L('Sjøgang her', 'Sea here') + '</span><span>' + SEAN[S.lang][q.code] + (q.krapp ? L(', krapp', ', short and steep') : '') + '</span></div>');
     // (the stream here, and the steep sea where the wind stands against it: Ø9 F8b, seaCur in 03b-sea.js)
@@ -223,7 +223,7 @@ function panelWx(){
     if (b.status !== 'port'){ const Z = motionHere(H, b), dg = r => Math.round(r * 180 / Math.PI), lv = Z.state.lvl;
       h.push('<div class="kv"><span>' + L('Stabilitet', 'Stability') + '</span><span class="r' + lv + '">GM ' + fmt(Z.St.GM, 2) + ' m · ' + L('rulleperiode ', 'roll period ') + fmt(Z.St.Tr, 1) + ' s · ' + L('ruller ±', 'rolls ±') + dg(Z.M.roll) + '°' + (dg(Z.M.heel) >= 1 ? L(', krenger ', ', heels ') + dg(Z.M.heel) + '°' : '') + ' · ' + [L('god', 'good'), L('redusert', 'reduced'), L('kritisk', 'critical')][lv] + '</span></div>'); }
     h.push('<p class="note">' + BFN[S.lang][beaufort(W)].replace(/^./, c => c.toUpperCase()) + L(' på havet: ', ' on the open sea: ') + BFS[S.lang][beaufort(W)].replace(/^./, c => c.toLowerCase()) + '</p>'); }
-  h.push('<div class="kv"><span>' + t('waves') + ', ' + t('open').toLowerCase() + '</span><span>' + fmt(hsOpen(H), 1) + ' m <span class="r' + riskLevel(W, hsOpen(H)) + '">' + t('risk' + riskLevel(W, hsOpen(H))) + '</span></span></div>');
+  h.push('<div class="kv"><span>' + t('waves') + ', ' + t('open').toLowerCase() + '</span><span>' + fmt(hsOpen(H), 1) + ' m <span class="r' + riskHere(W, hsOpen(H)) + '">' + t('risk' + riskHere(W, hsOpen(H))) + '</span></span></div>');
   const pr = precipAt(H), snow = airTemp(H) < 1;
   const prs = pr < 0.08 ? t('p_none') : (pr < 0.4 ? t('p_light') + ' ' : pr > 0.75 ? t('p_heavy') + ' ' : '') + t(snow ? 'p_snow' : 'p_rain');
   h.push('<div class="kv"><span>' + t('temp') + '</span><span>' + fmt(Math.round(airTemp(H)) || 0, 0) + ' °C</span></div>');
