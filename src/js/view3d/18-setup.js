@@ -39,7 +39,7 @@
   const SEAID = Math.random().toString(36).slice(2, 10), SEA_GONE = 'dsb_sea_gone', SEA_MIDGONE = 'dsb_sea_midgone', SEA_FRESH = 15000;
   // a mark: 'level:page:time' (the old ones, a bare level, read as from no page and long ago)
   const markRead = k => { let t = null; try { t = localStorage.getItem(k); } catch (e){} if (t === null) return null; const p = t.split(':');
-    return p.length >= 3 ? {lvl:+p[0] || 0, id:p[1], at:+p[2] || 0} : {lvl:+t || 0, id:'', at:0}; };
+    return p.length >= 3 ? {lvl:+p[0] || 0, id:p[1], at:+p[2] || 0, hid:p[3] === 'h'} : {lvl:+t || 0, id:'', at:0}; };
   const markOther = k => { const m = markRead(k); return m && m.id !== SEAID && Math.abs(Date.now() - m.at) < SEA_FRESH ? m : null; };
   let SEAWAIT = false;   // (G3._debug.seaWait, for the test)
   async function seaMarksSettle(){ const t0 = Date.now(); while ((markOther(SEA_TRY) || markOther(SEA_MIDTRY)) && Date.now() - t0 < SEA_FRESH + 2000){ SEAWAIT = true; await new Promise(r => setTimeout(r, 250)); } SEAWAIT = false; }
@@ -59,7 +59,7 @@
   const seaLvlGet = () => { const m = /sealvl=(\d)/.exec(location.hash); if (m) return Math.min(2, +m[1]); if (/seamid/.test(location.hash)) return 1; let v = 0;
     try { v = +localStorage.getItem(SEA_KEY) || 0; } catch (e){}
     const t = markRead(SEA_TRY);
-    if (t && t.lvl + 1 > v){ const n = goneGet(SEA_GONE) + 1;
+    if (t && !t.hid && t.lvl + 1 > v){ const n = goneGet(SEA_GONE) + 1;
       if (n >= 2){ v = Math.min(2, t.lvl + 1); seaBumped = true; goneSet(SEA_GONE, 0); try { localStorage.setItem(SEA_KEY, String(v)); } catch (e){} if (t.lvl === 0) seaReSet('no'); }
       else { goneSet(SEA_GONE, n); if (typeof cloudErr === 'function') cloudErr('3D sjønivå ' + t.lvl + ': et forsøk kom ikke tilbake (1 av 2), prøves igjen · ' + GPU, 'view3d init', ''); } }
     const re = seaReGet();
@@ -75,6 +75,13 @@
     try { const v = localStorage.getItem(SEA_OK) || ''; return v.startsWith(SEA_VER + ':') ? v.slice(SEA_VER.length + 1) : null; } catch (e){ return null; } };
   const seaOkSet = v => { if (/sealvl=|sealite/.test(location.hash)) return; try { if (v) localStorage.setItem(SEA_OK, SEA_VER + ':' + v); else localStorage.removeItem(SEA_OK); } catch (e){} };
   const seaTryMark = on => { if (/sealvl=/.test(location.hash)) return; try { if (on) localStorage.setItem(SEA_TRY, seaLvl + ':' + SEAID + ':' + Date.now()); else localStorage.removeItem(SEA_TRY); } catch (e){} };
+  // (klynge:46fd07ca, 02.-08.12.2026: «sjønivå 0: et forsøk kom ikke tilbake (1 av 2)» from 132 sessions on iPhones and Macs, and never
+  // a second in a row: a page put out of sight while it made the sea (another app, the screen off, a reload) is frozen, and often ended
+  // by the system, and its mark was taken for a try that took the GPU with it.) Out of sight, this page's mark says so (':h'), and a mark
+  // like that is a page that went away: not counted and not reported. Back in sight, it is a try under way again.
+  const seaTryHid = hid => { const m = markRead(SEA_TRY); if (!m || m.id !== SEAID || m.hid === hid) return;
+    try { localStorage.setItem(SEA_TRY, m.lvl + ':' + SEAID + ':' + (hid ? m.at : Date.now()) + (hid ? ':h' : '')); } catch (e){} };
+  if (typeof document !== 'undefined'){ document.addEventListener('visibilitychange', () => seaTryHid(document.visibilityState === 'hidden')); addEventListener('pagehide', () => seaTryHid(true)); }
   // The middle sea on level 1 (tilbakemelding #106, 01.11.2026: Firefox on a GTX 980, «Havet vises ikke»; Jonas: «Det er viktig at
   // spillet oppleves så likt som mulig uansett hvilken enhet eller nettleser»): level 1 drew the near sea with the far pass's shader, with
   // no short waves, ripples, wake, foam or lanterns on the water, and every Direct3D started there (until 04.12.2026). It now first tries the lite vertex

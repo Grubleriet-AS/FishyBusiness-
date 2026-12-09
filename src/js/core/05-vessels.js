@@ -1056,18 +1056,33 @@ function agFree(){
   log('Skroget er som før grunnstøtingen.', 'The hull is as it was before she ran aground.', 'nav');
   return null;
 }
-function unstuck(){
-  const why = unstuckWhy(); if (why) return why;
-  const b = S.boat, to = unstuckSpot(); if (!to) return ['Fant ikke trygt vann i nærheten.', 'Found no safe water near by.'];
+// a boat at sea lying with her middle a few metres on land (a knock against a floating dock by the shore put her there: Myre,
+// tilbakemelding #497, 07.12.2026): Autonav's search starts in no cell on land, so every tap said «Fant ingen rute dit». The nearest
+// water within REFLOAT_KM where she floats, and the tap pulls her there (unstuck with that spot) before the route is found; null when
+// she is not on land at sea, or none is that near (further inland is not a stranding but a fault, and «Sitter båten fast?» is for it)
+const REFLOAT_KM = 0.06;
+function refloatSpot(){
+  const b = S.boat; if (!b || S.plan || (b.status !== 'idle' && b.status !== 'fishing')) return null;   // (not under way, in port, aground or in tow)
+  try { if (!isLand(b.pos)) return null; } catch (e){ return null; }
+  const H = S.t / 60, need = BOAT.draft + LEIA.minOver;
+  const wet = q => { try { return !isLand(q) && depthF(q) + tideCD(H, q) >= need; } catch (e){ return false; } };
+  for (let k = 1; k * 0.004 <= REFLOAT_KM + 1e-9; k++){ const r = k * 0.004;
+    for (let i = 0; i < 24; i++){ const a = i * Math.PI / 12, q = {x:b.pos.x + Math.sin(a) * r, y:b.pos.y - Math.cos(a) * r}; if (wet(q)) return q; } }
+  return null;
+}
+function unstuck(at){   // (at: the spot refloatSpot found; then no wait between tries, and «Sitter båten fast?» is not held back by it)
+  const why = at ? null : unstuckWhy(); if (why) return why;
+  const b = S.boat, to = at || unstuckSpot(); if (!to) return ['Fant ikke trygt vann i nærheten.', 'Found no safe water near by.'];
   const was = {st:b.status, port:b.port || null, berth:b.berth || null, plan:!!S.plan, idx:S.plan ? S.plan.idx : null, helm:!!(S.helm && S.helm.on), rest:!!S.rest, land:!!b.land, shift:!!b.shift, fuel:!!b.fueling, after:!!b.after, jobs:(S.jobs || []).map(j => j.kind), sleep:!!(S.sleep && S.t < S.sleep.until), dock:(S.dockLog || []).slice(-6), x:+b.pos.x.toFixed(3), y:+b.pos.y.toFixed(3)};
   if (S.rest) restEnd(true);
   if (typeof helmOff === 'function') helmOff();
   if (b.gop) gopAbort('return');
   b.land = b.shift = b.fueling = b.after = null; b.landWait = null; b.tow = null; b.castUntil = null; b.castT = null;
   S.plan = null; b.anch = null; b.pos = {x:to.x, y:to.y}; b.status = 'idle'; b.port = null; b.v = 0; b.fishUntil = null; b.berth = null; b.windArm = false;
-  S.trail = [{x:to.x, y:to.y, port:null}]; S.unstuckAt = Date.now();
-  log('Båten ble flyttet ut på trygt vann og ligger stille.', 'The boat was moved out to safe water and lies still.', 'nav');
-  if (typeof cloudEv === 'function') cloudEv('unstuck', was);
+  S.trail = [{x:to.x, y:to.y, port:null}]; if (!at) S.unstuckAt = Date.now();
+  if (at) log('Båten ble dratt av land ut på vannet like ved.', 'The boat was pulled off the land into the water close by.', 'nav');
+  else log('Båten ble flyttet ut på trygt vann og ligger stille.', 'The boat was moved out to safe water and lies still.', 'nav');
+  if (typeof cloudEv === 'function') cloudEv('unstuck', at ? Object.assign(was, {refloat:true}) : was);
   return null;
 }
 // ---- making fast and casting off with people (OB2, 09.11.2026; docs/planer/om-bord.md F1-F3): the short spells round a quay, on the
