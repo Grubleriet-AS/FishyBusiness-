@@ -41,7 +41,7 @@ const LAG2 = (() => {
   function fetch(force){
     if (!cloudOn() || held() || G.busy || G.off || (!force && Date.now() - G.at < (appOpen() ? 120000 : 600000))) return;
     G.busy = true;
-    cloudRpc('lag2_get', {}).then(d => { G.d = d && typeof d === 'object' ? d : {lag:null, inv:[], asked:[]}; G.at = Date.now(); news(); if (Date.now() - G.av.at > 1800000) avFetch(false); coFetch(false); hpFetch(false); fdFetch(false); chCount(); rerender(); })
+    cloudRpc('lag2_get', {}).then(d => { G.d = d && typeof d === 'object' ? d : {lag:null, inv:[], asked:[]}; G.at = Date.now(); news(); if (Date.now() - G.av.at > 1800000) avFetch(false); coFetch(false); hpFetch(false); fdFetch(false); posFetch(); chCount(); rerender(); })
       .catch(e => { G.at = Date.now(); if (/ 404$/.test(e.message)) G.off = true; rerender(); })
       .finally(() => { G.busy = false; });
   }
@@ -224,6 +224,7 @@ const LAG2 = (() => {
     const r = d.rank || 0, ms = d.members || [], h = [], board = ms.filter(m => m.rank === 1).length, U = avU(), up = {};
     for (const x of (U && U.members || [])) up[x.id] = x.pts;
     const hg = {}; for (const x of (HP.d && HP.d.members || [])) if (x.gitt > 0 || x.fatt > 0) hg[x.id] = x; hpFetch(false);
+    h.push('<p class="ph-note lg-mnote">' + L('Medlemmene i laget ser hverandre i kartet, også der båten sist lå når spillet er lukket.', 'The members of the club see each other on the chart, also where the boat last lay when the game is closed.') + '</p>');
     if (U) h.push('<p class="ph-note lg-mnote">' + L('Poengene er ukas: inntil 100 per medlem, for fem ganger båttypens lasterom levert.', 'The points are the week’s: up to 100 a member, for five times the boat type’s hold landed.') + '</p>');
     if (G.arm && Date.now() - G.armAt > ARM_MS) G.arm = null;
     for (const m of ms){
@@ -734,6 +735,28 @@ const LAG2 = (() => {
   // (the send key of the phone's keyboard sends the line; Shift and Enter is a new line on a keyboard with one)
   if (typeof document !== 'undefined') document.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && e.target && e.target.id === 'lgC'){ e.preventDefault(); keep(); chSay(e.target.value, CH.note); } });
   // the chart: a boat of my own lag (ui/03-map.js rings it in the lag's colour)
+  // the members whose game is closed, where their boat last lay (steg 208, lag2_pos; Jonas 08.12.2026: «Ja, i alle lag»): fetched with
+  // the lag, drawn on the chart as a dashed ring in the lag's colour. One whose boat the chart has now is drawn as a boat, and a friend
+  // as a friend. A member in the game too far off for the chart to have her boat stands where the server last had her
+  const POS = {d:[], busy:false, offAt:0};
+  function posFetch(){
+    if (!cloudOn() || held() || G.off || POS.busy || !lag() || (POS.offAt && Date.now() - POS.offAt < 600000)){ if (!lag()) POS.d = []; return; }
+    POS.busy = true;
+    cloudRpc('lag2_pos', {}).then(r => { POS.d = Array.isArray(r) ? r : []; POS.offAt = 0; })   // (the chart draws itself five times a second)
+      .catch(e => { if (/ 404$/.test(e.message)) POS.offAt = Date.now(); }).finally(() => { POS.busy = false; });
+  }
+  // (whole days, never the hour: what the members see of each other, lag2.sql and the privacy statement)
+  const posAgo = f => f.on ? L('i spillet nå', 'in the game now') : !(f.days > 0) ? L('siste døgn', 'the last day') : f.days === 1 ? L('i går', 'yesterday') : L('for ' + f.days + ' døgn siden', f.days + ' days ago');
+  function posSvg(u, live){
+    const g0 = lag(); if (!g0 || !POS.d.length) return '';
+    const on = new Set((live || []).filter(n => n.player).map(n => String(n.id).slice(1))), g = [], c = col(g0.col);
+    for (const f of POS.d){
+      if (f.x == null || f.y == null || on.has(f.id) || !isMember(f.id) || (typeof FRIENDS !== 'undefined' && FRIENDS.is(f.id))) continue;
+      g.push('<circle cx="' + f.x + '" cy="' + f.y + '" r="' + (5 * u) + '" class="ais player lagoff" style="stroke:' + c + '" stroke-width="' + (1.6 * u) + '"/>');
+      if (view.z > 1.2) g.push(txt({x:f.x + 8 * u, y:f.y - 6 * u}, esc(peerName(f.boat || f.user || '')) + ' · ' + esc(posAgo(f)), 'lbl-ais pl off', 10 * u, 'stroke-width="' + (3 * u) + '"'));
+    }
+    return g.join('');
+  }
   const isMember = hid => { const d = G.d; return !!(d && d.lag && (d.members || []).some(m => m.id === hid && !m.me)); };
 
   // ---------- FL4b part B (steg 202; docs/planer/fiskarlag-2-kvotesamarbeid.md; 20261208010000_lag2_coop.sql): quota cooperation between
@@ -1231,7 +1254,7 @@ const LAG2 = (() => {
     if (a === 'lgRank'){ rpc('lag2_rank', {p_target:d.id, p_rank:+d.r}, r => toast(r === 'ok' ? L('Vervet er endret.', 'The rank is changed.') : r === 'full' ? L('Styret har tre medlemmer.', 'The board has three members.') : why(r))); return false; }
     if (a === 'lgGive'){ if (!arm('give' + d.id)) return true; G.sel = null; rpc('lag2_rank', {p_target:d.id, p_rank:2}, r => toast(r === 'ok' ? L('Formannsvervet er gitt videre.', 'The chair is handed over.') : why(r))); return false; }
     if (a === 'lgKick'){ if (!arm('kick' + d.id)) return true; G.sel = null; rpc('lag2_kick', {p_target:d.id}, r => toast(r === 'ok' ? L('Medlemmet er tatt ut av laget.', 'The member is taken out of the club.') : why(r))); return false; }
-    if (a === 'lgLeave'){ if (!arm('leave')) return true; rpc('lag2_leave', {}, r => { if (r === 'ok'){ ev('lag2_leave', {}); ligaReset(); HP.d = null; HP.at = 0; HP.tows = []; FD.d = null; FD.at = 0; FD.link = null; G.tab = 'lag'; G.set = false; G.find = null; G.of = {}; G.ofAt = {}; CH.lines = []; CH.after = 0; CH.notice = null; CH.n = 0; CH.got = false; toast(L('Du har gått ut av laget.', 'You have left the club.')); } else toast(why(r)); }); return false; }
+    if (a === 'lgLeave'){ if (!arm('leave')) return true; rpc('lag2_leave', {}, r => { if (r === 'ok'){ ev('lag2_leave', {}); ligaReset(); HP.d = null; HP.at = 0; HP.tows = []; FD.d = null; FD.at = 0; FD.link = null; POS.d = []; G.tab = 'lag'; G.set = false; G.find = null; G.of = {}; G.ofAt = {}; CH.lines = []; CH.after = 0; CH.notice = null; CH.n = 0; CH.got = false; toast(L('Du har gått ut av laget.', 'You have left the club.')); } else toast(why(r)); }); return false; }
     return false;
   }
   // the pub's long table and the Sesong app point to the app (ui/09c-pubsoc.js lagHtml, ui/06d-season-folk.js)
@@ -1248,5 +1271,5 @@ const LAG2 = (() => {
   const tick = () => { fetch(false); if (typeof lagLinkClaim === 'function') lagLinkClaim(); };   // (the link into a lag, FL8: handed in when the player is registered and the first trip is over)
   setInterval(tick, 30000);
   if (typeof setTimeout === 'function') setTimeout(tick, 8000);
-  return {page, act, chip, frBtn, need, fetch, coFetch, inLag:() => !!lag(), others:() => lag() ? ((G.d && G.d.members) || []).filter(m => !m.me).length : 0, _CO:CO, _coSync:coSync, _HP:HP, hpFetch, _FD:FD, fdFetch, towFetch, towIds:() => HP.tows.map(t => t.id), pubHtml, seasonCard, evHtml, recSync, nameWhy, dockLine, slipLine, avFetch, ukeLine, kvBtn, codFull, is:isMember, col:() => lag() ? col(lag().col) : '', unread:() => lag() ? CH.n : 0, _CH:CH, COLS, mine:() => lag(), rank, _G:G};
+  return {page, act, chip, frBtn, need, fetch, coFetch, inLag:() => !!lag(), others:() => lag() ? ((G.d && G.d.members) || []).filter(m => !m.me).length : 0, _CO:CO, _coSync:coSync, _HP:HP, hpFetch, _FD:FD, fdFetch, _POS:POS, posFetch, svg:posSvg, towFetch, towIds:() => HP.tows.map(t => t.id), pubHtml, seasonCard, evHtml, recSync, nameWhy, dockLine, slipLine, avFetch, ukeLine, kvBtn, codFull, is:isMember, col:() => lag() ? col(lag().col) : '', unread:() => lag() ? CH.n : 0, _CH:CH, COLS, mine:() => lag(), rank, _G:G};
 })();

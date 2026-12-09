@@ -769,6 +769,7 @@ function renderDyn(){
       + (q.s ? txt({x:x + 5 * u, y:y + sz + 1 * u + h2}, pinEsc(q.s), 'lbl-tapname', s2, 'style="font-weight:400;opacity:.8"') : '')); }
   else if (TAPNAME){ TAPNAME = null; }
   if (typeof FRIENDS !== 'undefined') g.push(FRIENDS.svg(u, AISNOW));
+  if (typeof LAG2 !== 'undefined' && LAG2.svg) g.push(LAG2.svg(u, AISNOW));   // (the members of my fiskarlag whose game is closed, steg 208)
   if (typeof SHARE !== 'undefined') g.push(SHARE.svg(u));
   if (typeof MOBUI !== 'undefined') g.push(MOBUI.svg(u, bp));   // man overboard: the MOB mark, the line to it, the lifebuoy and the person (ui/10s-mob.js, Ø11.6)
   if (typeof PTOW !== 'undefined') g.push(PTOW.svg(u));   // players who need a tow (ui/10o-ptow.js)   // catch marks shared with you (ui/10l-share.js)   // friends whose game is closed, where they were last (ui/10k-friends.js)
