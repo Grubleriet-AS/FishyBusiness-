@@ -8,7 +8,8 @@ import glob, json, os, re, shlex, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ok = lambda c: 'OK  ' if c else 'FEIL'
-BIN = (sorted(glob.glob('/usr/lib/postgresql/*/bin')) or [''])[-1]
+# KYST_PGBIN: the server's binaries somewhere else (09.12.2026: unpacked from Debian's package without root, docs/systemer/testing.md)
+BIN = os.environ.get('KYST_PGBIN') or (sorted(glob.glob('/usr/lib/postgresql/*/bin')) or [''])[-1]
 if not os.path.exists(os.path.join(BIN, 'initdb')):
     print('SKIP no PostgreSQL server binaries'); sys.exit(0)
 
