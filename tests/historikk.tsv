@@ -8250,3 +8250,25 @@
 2026-12-09 15:22	claude/intelligent-mayer-lfsqw7	a47a671+	opsowntest	OK	18	lite	samtidig	
 2026-12-09 15:22	claude/intelligent-mayer-lfsqw7	a47a671+	caretest	OK	7	lite	samtidig	
 2026-12-09 15:24	claude/intelligent-mayer-lfsqw7	a47a671+	driftsplan2test	OK	97	lite	alene	
+2026-12-08 15:07	fix/sjo-flimmer	4f4723dc	fellessjo	OK	347	3d	alene	
+2026-12-09 15:36	feat/kjolvann-profil	86eac809+	wakeshot	OK	146	3d	alene	
+2026-12-09 15:48	feat/kjolvann-profil	ef8207c2+	sea3d	FEIL	743	3d	alene	FEIL running in towards the shore, the energy that goes into the surf keeps the height (3 m against 20 m) 0.865 want 1.159
+2026-12-09 15:50	feat/kjolvann-profil	ef8207c2+	skytest	OK	87	3d	alene	
+2026-12-09 15:52	feat/kjolvann-profil	ef8207c2+	skumkant	OK	146	3d	alene	
+2026-12-09 15:54	feat/kjolvann-profil	ef8207c2+	lighttest	OK	102	3d	alene	
+2026-12-09 15:54	feat/kjolvann-profil	ef8207c2+	dbg23o	OK	22	3d	alene	
+2026-12-09 16:01	feat/kjolvann-profil	ef8207c2+	wetshot	OK	382	3d	alene	
+2026-12-09 16:03	feat/kjolvann-profil	ef8207c2+	f1test	OK	164	3d	alene	
+2026-12-09 16:04	feat/kjolvann-profil	ef8207c2+	gfxtest	OK	44	3d	alene	
+2026-12-09 16:06	feat/kjolvann-profil	ef8207c2+	sunshot	OK	101	3d	alene	
+2026-12-09 16:08	feat/kjolvann-profil	ef8207c2+	monster	OK	143	3d	alene	
+2026-12-09 16:25	feat/kjolvann-profil	ef8207c2+	dtmshot	FEIL	1038	3d	alene	FEIL hammerfest: bildene med og uten vinduet skiller seg mer enn to bilder uten, lavt eller høyt (andelen piksler [med mot uten, uten mot uten]; lavt er landet 
+2026-12-09 16:28	feat/kjolvann-profil	2b3323e1+	seatrytest	OK	164	3d	alene	
+2026-12-09 16:29	feat/kjolvann-profil	2b3323e1+	docktest	OK	56	lite	samtidig	
+2026-12-09 16:30	feat/kjolvann-profil	2b3323e1+	stromshot	OK	130	3d	alene	
+2026-12-09 16:30	feat/kjolvann-profil	2b3323e1+	vhfui	OK	126	lite	samtidig	
+2026-12-09 16:35	feat/kjolvann-profil	2b3323e1+	brottshot	OK	298	3d	alene	
+2026-12-09 17:56	feat/kjolvann-profil	2b3323e1+	f1test	OK	129	3d	alene	
+2026-12-09 17:58	feat/kjolvann-profil	2b3323e1+	wakeshot	OK	143	3d	alene	
+2026-12-09 19:08	feat/kjolvann-profil	1391bda8	f1test	OK	144	3d	alene	
+2026-12-09 19:10	feat/kjolvann-profil	1391bda8	wakeshot	OK	149	3d	alene	
