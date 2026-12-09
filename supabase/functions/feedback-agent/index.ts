@@ -13,6 +13,9 @@
 //                                                     (20261118160000_autonav_treff.sql; tools/autonav/treff.py)
 //   POST {op:'incidents', days}                    -> agent_incidents(days): every grounding, blow against a quay, pier, mole or mark, and
 //                                                     collision, with place, boat, speed and who steered, never who (20261117160000_agent_incidents.sql)
+//   POST {op:'cases', lim}                         -> agent_cases(lim): the open cases and the loose wishes and balance reports to group
+//   POST {op:'case', fids, cid, title, kind}       -> agent_case_put: those reports into the open case cid, or into a new proposal with the
+//                                                     title and kind ønske or balanse (20261209180000_fb_case_agent.sql, AT3)
 //
 // Only with «Authorization: Bearer <FEEDBACK_AGENT_TOKEN>». Jonas makes the token (a long random password) and sets it here as a secret
 // and in the Claude Code environment; it never goes through a chat. Deployed with verify_jwt off, since the token is our own. It calls
@@ -57,6 +60,8 @@ serveReported('feedback-agent', async (req) => {
     case 'fixed': return call('agent_fixed', {fid: num(b.fid), pr: str(b.pr), ver: str(b.ver)});
     case 'uke': return call('agent_uke', {});
     case 'autonav': return call('agent_autonav', {days: Math.max(1, Math.min(90, num(b.days) || 7))});
+    case 'cases': return call('agent_cases', {lim: Math.max(1, Math.min(200, num(b.lim) || 60))});
+    case 'case': return call('agent_case_put', {fids: Array.isArray(b.fids) ? b.fids.map(num).filter((x): x is number => x !== null).slice(0, 200) : [], cid: num(b.cid), title: str(b.title), kind: str(b.kind)});
     case 'run': return call('agent_run', {report: str(b.report) || '(tom)', prs: Array.isArray(b.prs) ? b.prs : [], n: num(b.n) || 0});
     default: return json({ok: false, why: 'unknown op'}, 400);
   }

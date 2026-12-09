@@ -14,6 +14,10 @@ Code environment, which sessions use without seeing it; it is never written anyw
     python3 tools/feedback/agent.py fixed ID --pr URL --ver V                    a fix of this feedback is out with the players: status
                                                                                 fixed, a confirmation and the takk-haill once (18.11.2026;
                                                                                 tools/triage/klynge.py --belonn does it by itself)
+    python3 tools/feedback/agent.py cases [--lim 60] [--out DIR]               the open cases and the loose wishes and balance reports to
+                                                                                DIR/cases.json (AT3, docs/planer/admin-tilbakemeldinger.md)
+    python3 tools/feedback/agent.py case --fids 1,2,3 (--cid N | --title "..." --kind ønske|balanse)
+                                                                                those into the open case N, or into a new proposal
     python3 tools/feedback/agent.py --test list ...                             the same against the test project (what Jonas sends from
                                                                                 test.detstorebla.no); use another --out than production's
 """
@@ -100,6 +104,9 @@ def main():
     ic = sub.add_parser('incidents'); ic.add_argument('--days', type=int, default=30); ic.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     fx = sub.add_parser('fixed'); fx.add_argument('id', type=int); fx.add_argument('--pr', required=True); fx.add_argument('--ver', default='?')
     sub.add_parser('uke')
+    cs = sub.add_parser('cases'); cs.add_argument('--lim', type=int, default=60); cs.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
+    cp = sub.add_parser('case'); cp.add_argument('--fids', required=True, type=lambda v: [int(x) for x in v.split(',') if x.strip()])
+    cp.add_argument('--cid', type=int); cp.add_argument('--title'); cp.add_argument('--kind', choices=['ønske', 'balanse'])
     r = sub.add_parser('run'); r.add_argument('--report', required=True); r.add_argument('--pr', nargs=2, action='append', metavar=('URL', 'TITLE'), default=[])
     r.add_argument('--n', type=int, default=0)
     o = ap.parse_args()
@@ -137,6 +144,21 @@ def main():
         for f in (d.get('fps_device') or [])[:15]:
             print('  %5s fps (low %s, drops %s, 3D level %s)  %s / %s / %s  n=%s' % (f.get('fps'), f.get('low'), f.get('drops'), f.get('lvl'), f.get('platform'), f.get('browser'), f.get('gpu'), f.get('n')))
         print('by version:', ', '.join('%s %s fps (%s under 20)' % (v['version'], v['fps'], v['slow']) for v in d.get('fps_version') or []))
+    elif o.cmd == 'cases':
+        d = call('cases', lim=o.lim) or {}
+        if os.path.abspath(o.out).startswith(ROOT + os.sep):
+            sys.exit('--out must be outside the repo: the feedback never goes into git')
+        os.makedirs(o.out, exist_ok=True); json.dump(d, open(os.path.join(o.out, 'cases.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        print('%d open cases, %d loose of %d to group; written to %s' % (len(d.get('cases') or []), len(d.get('loose') or []), d.get('left') or 0, os.path.join(o.out, 'cases.json')))
+        for c in d.get('cases') or []:
+            print('  case %s [%s%s] %s (%s)' % (c['id'], c['kind'], '' if c.get('ok') else ', forslag', c['title'], c['n']))
+        for x in d.get('loose') or []:
+            print('#%s %s %s  %s  | %s' % (x['id'], x['ts'][:10], x['topic'], ' '.join(str(x.get('note') or '').split())[:80], ' '.join(x['body'].split())[:160]))
+    elif o.cmd == 'case':
+        if (o.cid is None) == (o.title is None) or (o.title is not None and not o.kind):
+            sys.exit('case: either --cid, or --title with --kind')
+        d = call('case', fids=o.fids, cid=o.cid, title=o.title, kind=o.kind) or {}
+        print('case %s: %s put in' % (d.get('cid'), d.get('n')))
     elif o.cmd == 'uke':
         print(json.dumps(call('uke'), ensure_ascii=False, indent=1))
     elif o.cmd == 'fixed':
