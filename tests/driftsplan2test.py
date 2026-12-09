@@ -515,9 +515,11 @@ async def main():
             print(ok(L['away']['shown'] and 'borte' in L['away']['text'] and L['away']['trips'] >= 2), 'S9 «Mens du var borte» shows what the plan landed', L['away'])
         for s in ['S10', 'S13']:
             if s not in BUILT: print('VENTER', s, 'bygges i en senere del (02-design.md kapittel 7)')
-        # (last: its day of fishing and landing changes the shared world, the stock and the plants' prices, that S9 compares runs in)
+        # (last: with it before S9, S9's open-against-closed landings were 2.2 % apart once, over its 2 %; the kontroll's run with it before was
+        # green, and nothing of S21 was found to leak into S9, so it was S9's known sensitivity to the load, run.py SOLO; it stays last anyway)
         # S21 (Mannskapsstyring S5, V5 A, docs/planer/mannskapsstyring.md): the orders hold on the plan, with you ashore and the game closed.
-        # A havsjark with three and four reels, Kari (neither skipper nor mate) set to the gutting table; a day played as catchUp plays it.
+        # A havsjark with three and four reels, Kari (neither skipper nor mate) set to the gutting table; a day played minute by minute as
+        # the fleet loop plays it ('closed': step() with the loop held; catchUp's waits for a way round, playMinutes, are not played here).
         # While fish waits on deck at sea, she stands at the table, or where a rule that comes before the order puts her (the helm, the
         # lines, the meal: «fast jobb, men …»); never on Auto somewhere else. The plan's view says the order.
         print('== S21: ordrene i driftsplanen')
@@ -529,14 +531,22 @@ async def main():
           const L = await D2.run(1440, 'closed', 'S21', () => { const A = workAssign(), p = A.find(q => q.c === K); maxF = Math.max(maxF, K.fatigue); if (S.boat.status !== 'port'){ sea++; if (K.bunk || K.sleepW) rest++; }
             if (p && S.boat.status !== 'port' && workCtx().sloy && !S.boat.gop){ deck++;   // (fish waiting for the knife: with only gutted fish for the ice, the table has no work, and she helps out, V3)
              if (p.st === 'sloy') atSloy++; else if (/^post(Ror|Fort|Hal|Cook)$/.test(p.why) || p.why === 'tired') before++; else other[p.st + ':' + p.why] = (other[p.st + ':' + p.why] || 0) + 1; } });
-          const v = document.createElement('div'); { const o3 = Object.assign(plan2New({v:DRV3, home, rig:'juksa', jig:true, places:[D2.juks('j1', J[0])], dep:H, land:{mode:'near', port:null, when:'trip'}}), {ring:{x:J[0].x, y:J[0].y, r:3}}); S.ops = o3; v.innerHTML = PLAN2UI.page(); S.ops = o; }   // (the view shows a v5 plan, Driftsplan 3; the engine here plays a v4)
-          R.view = (v.textContent.match(/Mannskapet[^A-ZÆØÅ]*[A-ZÆØÅ][^.;]*/) || [''])[0].slice(0, 80);
+          // (the plan's view, of a v5 plan, Driftsplan 3; the engine here plays a v4): the line «Mannskapet» with the order, and «auto» without
+          const view = () => { const o3 = Object.assign(plan2New({v:DRV3, home, rig:'juksa', jig:true, places:[D2.juks('j1', J[0])], dep:H, land:{mode:'near', port:null, when:'trip'}}), {ring:{x:J[0].x, y:J[0].y, r:3}}); S.ops = o3; const v = document.createElement('div'); v.innerHTML = PLAN2UI.page(); S.ops = o;
+            const k = [...v.querySelectorAll('.ph-kv')].find(e => e.firstChild && e.firstChild.textContent === 'Mannskapet'); return k ? k.lastChild.textContent : null; };
+          R.view = view(); delete K.post; R.viewAuto = view(); K.post = 'sloy';
+          // the bunk with the order: worn out (92) at sea on the plan, she goes to the bunk within the hour (Auto, over 90), and the order stands
+          // ('open', as the game open: the way home the plan takes then is found asynchronously, SAIL_RP, which the closed loop does not wait for)
+          let set = null, inBunk = null;
+          await D2.run(360, 'open', 'S21b', i => { if (set == null && S.boat.status === 'fishing'){ K.fatigue = 92; set = i; } if (set != null && inBunk == null && K.bunk) inBunk = i - set; });
+          R.bunk = {set, after:inBunk, post:K.post};
           Object.assign(R, {deck, atSloy, before, other, rest, sea, maxF:Math.round(maxF), fat:Math.round(K.fatigue), kg:L.fin.hold, days:L.days.length, on:o.on, stop:o.stop && o.stop.k, post:K.post, out:L.ev.filter(e => /fishing/.test(e[1])).length}); return R; })()""")
         if r.get('err'): print('FEIL S21 plan2Make:', r['err'])
         else:
             print('S21', json.dumps(r, ensure_ascii=False))
             print(ok(r['on'] and r['out'] and r['deck'] >= 10 and r['atSloy'] + r['before'] == r['deck'] and r['atSloy'] >= 0.8 * r['deck'] and r['post'] == 'sloy'), 'S21 the orders on the plan: with you ashore and the game closed, Kari set to the table stands there while fish waits for the knife, or where the helm, the lines or the meal puts her first; never on Auto elsewhere', r)
-            print(ok('Kari: sløying' in r['view']), 'S21 the plan says the order: «Mannskapet: Kari: sløying; de andre på auto»', r['view'])
+            print(ok(r['view'] == 'Kari: sløying · de andre på auto' and r['viewAuto'] == 'auto'), 'S21 the plan says the order: «Mannskapet: Kari: sløying · de andre på auto», and «auto» without it', [r['view'], r['viewAuto']])
+            print(ok(r['bunk']['set'] is not None and r['bunk']['after'] is not None and r['bunk']['after'] <= 61 and r['bunk']['post'] == 'sloy'), 'S21 worn out at sea on the plan, she goes to the bunk within the hour, and the set job stands', r['bunk'])
         print('sidefeil:', errs[:5])
         await b.close()
 # (driftsplan2kyst.py uses the same harness, D2)

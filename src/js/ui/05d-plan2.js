@@ -131,10 +131,15 @@ const PLAN2UI = (() => {
   // the crew's orders as the plan runs with them (Mannskapsstyring S5, V5 A: the orders hold on the plan too; the helm, the plan's
   // watches and the mate come first): «auto», or «Kari: sløying, Ole: fiske, Per: hvil»
   function crewOrders(){
-    const C = (S.crew || []).filter(c => !c.anon), st = k => (STATIONS[k] ? L(STATIONS[k].no, STATIONS[k].en) : k).toLowerCase();
-    const O = C.map(c => [c, [c.post && POST_ST.includes(c.post) ? st(c.post) : null, c.ord && c.ord.k === 'hvil' ? L('hvil', 'rest') : null].filter(Boolean)]).filter(x => x[1].length);
+    // (those aboard, in a bunk too, not ashore: c.off; a rest only while it holds, ordRest; you with «Sløye selv» aboard; each person apart
+    // with «·», and the surname's initial when two share a first name; the kontroll 09.12.2026)
+    const C = crewAboard(null, true).filter(c => !c.anon), st = k => (STATIONS[k] ? L(STATIONS[k].no, STATIONS[k].en) : k).toLowerCase();
     if (!C.length) return null;
-    return O.length ? O.map(([c, w]) => c.name.split(' ')[0] + ': ' + w.join(', ')).join(', ') + (O.length < C.length ? L('; de andre på auto', '; the others on auto') : '') : L('auto', 'auto');
+    const nm = c => { const n = c.name.split(' '); return C.some(x => x !== c && x.name.split(' ')[0] === n[0]) ? n[0] + ' ' + n[n.length - 1][0] + '.' : n[0]; };
+    const O = C.map(c => [nm(c), [c.post && POST_ST.includes(c.post) ? st(c.post) : null, ordRest(c) ? L('hvil', 'rest') : null].filter(Boolean)]).filter(x => x[1].length);
+    if (S.myPost && meAboard()) O.unshift([L('du', 'you'), [st(S.myPost)]]);
+    const n = O.filter(x => x[0] !== L('du', 'you')).length;
+    return O.length ? O.map(([who, w]) => who + ': ' + w.join(L(' og ', ' and '))).join(' · ') + (n < C.length ? L(' · de andre på auto', ' · the others on auto') : '') : L('auto', 'auto');
   }
   // what the plan chose (once it is made): the home, the landing, the rhythm, the weather, who sails her and reads the sounder
   function chosen(o){

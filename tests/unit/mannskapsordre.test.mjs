@@ -124,6 +124,11 @@ export default function (t){
     K.jobW(j); j.until = S.t + 60; j.uw = j.until; const wd0 = j.wd; j.until = S.t + 30; S.t++; K.jobMinute(j, []); t.ok(j.wd === wd0, 'overtid på en jobb på pause trekker ikke ned arbeidet', [wd0, j.wd]);
     S.jobs.push(Object.assign({}, fr)); t.eq([K.jobsFreight(), K.jobsCrewOnly()], [true, true], 'last og en jobb på pause: det er lasta som holder båten'); }
 
+  // ---- the operations plan's watch below goes before a set job (Mannskapsstyring S5, V5 A): one asleep on the watch below is not in the
+  // share-out whatever their order, and is back at the set job when the watch changes
+  { sit({n:3, reels:4, kg:150, me:false}); S.crew[2].post = 'sloy'; S.crew[2].sleepW = true; const M = mins(2);
+    t.ok(M.every(A => !A.some(x => x.startsWith('kx3:'))), 'frivakta i døgndriften går foran fast jobb: hun sover, og fordelingen tar henne ikke med', M[1]);
+    delete S.crew[2].sleepW; const M2 = mins(1); t.ok(M2[0].some(x => x.startsWith('kx3:sloy:order')), 'vakta skifter: hun er tilbake ved bordet med en gang', M2[0]); }
   // ---- an order not known, and the move to another boat: the person is on Auto
   { const c = hand(); c.post = 'ror'; c.ord = {k:'sov'}; K.crewUpgrade(c); t.ok(!('post' in c) && !('ord' in c), 'en ukjent ordre i en lagring gir Auto', [c.post, c.ord]);
     const d = hand(); d.post = 'sloy'; d.ord = {k:'hvil', til:9}; K.crewUpgrade(d); t.eq([d.post, d.ord && d.ord.k], ['sloy', 'hvil'], 'en kjent ordre står'); }
