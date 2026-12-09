@@ -585,10 +585,15 @@
   function dkBloodDraw(VP){
     // the blood of the bleeding, the water of the deck hose and the smoke of a cigarette (drawWorker), as points after the people
     // (the water on the deck first and small, a glint of the sky in it; the jet over it)
+    // (#472: blended and with the depth not written, as the other soft points, and the state given back after: drawn opaque in the
+    // middle of the solid drawing, each was a hard grey or dark disc that blinked and moved by the boat, its alpha unused)
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     const wet = dkWetDraw(VP);
     const pts = (L, col, sz) => { if (!L.length) return; let n = 0; for (const q of L){ if (n >= 300) break; PB[n * 3] = q[0]; PB[n * 3 + 1] = q[1]; PB[n * 3 + 2] = q[2]; PA[n] = q[3] == null ? 1 : q[3]; n++; } L.length = 0; drawPts(n, gl.POINTS, VP, col, sz, true); };
-    if (!DKBLOOD.length && !DKWATER.length && !DKSMOKE.length){ if (wet) nSetup(VP); return; }
-    pts(DKBLOOD, [0.42, 0.02, 0.03], 60); pts(DKWATER, [0.8, 0.88, 0.95], 70); pts(DKSMOKE, [0.78, 0.78, 0.76], 34); nSetup(VP); }
+    const any = DKBLOOD.length || DKWATER.length || DKSMOKE.length;
+    if (any){ pts(DKBLOOD, [0.42, 0.02, 0.03], 60); pts(DKWATER, [0.8, 0.88, 0.95], 70); pts(DKSMOKE, [0.78, 0.78, 0.76], 34); }
+    gl.depthMask(true); gl.disable(gl.BLEND);
+    if (any || wet) nSetup(VP); }
   // the gear as it lies on deck (the user's wish 19.10.2026, tools/deck/rigg.py): the nets heaped in a 1000 l tub as high as the share
   // of them aboard; the line coiled in its tubs, side by side, the hooks hung on the rim while it is baited; the old box and tubs where
   // the kit is not in the page
