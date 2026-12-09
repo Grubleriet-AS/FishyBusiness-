@@ -47,6 +47,17 @@ Fra `CLAUDE.md` 26.10.2026 (Jonas 07.10.2026, «Spør før hver test»: «Dekker
 
 Hvilke tester som dekker hvilke filer, står i `COVER` i `tests/run.py`. Funksjonstestene og triksene står nedenfor (kapittel 11).
 
+## Verktøy lagt til utenom devcontainer-en (09.12.2026)
+
+Det som er installert for hånd i en økt, står her til devcontainer-en har det selv (sak #474).
+
+- **PostgreSQL 15-serveren** til `tests/sqltest.py` (databasefunksjonene på en lokal kopi). Bildet har bare klienten (`psql`), og `sudo` er nektet, så binærfilene pakkes ut av Debians egen pakke uten root:
+  ```
+  mkdir -p tmp/pg && cd tmp/pg && apt-get download postgresql-15 && dpkg -x postgresql-15_*.deb root && cd -
+  KYST_PGBIN=$PWD/tmp/pg/root/usr/lib/postgresql/15/bin python3 tests/sqltest.py
+  ```
+  `KYST_PGBIN` sier hvor binærfilene er; uten den leter testen i `/usr/lib/postgresql/*/bin` som før. Første kjøring her: 456 OK, 0 FEIL.
+
 ## Hva testene laster, og hva som koster (15.11.2026)
 
 Målt i SwiftShader (4 kjerner, 1280×800) 15.11.2026, analysen i Claude-dokumentet «Effektivisering av testene», skriptene i prosjektfilene `testmaling/`:
