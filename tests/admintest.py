@@ -241,6 +241,22 @@ async def main():
               and h2 == {'open': False, 'st': ['fixed'], 'haill': h2['players'], 'players': h2['players'], 'card': False},
               'GitHub-saken: koblet for hånd, linja sier at issuen er åpen, lukket uten PR, så at PR-en er flettet men ikke sluppet; bryteren slår synken av og på; sluppet får alle svar og takk-haill én gang per spiller, og saken lukkes',
               {'h0': h0, 'h1': h1, 'h2': h2, 'sw': [sw0, sw1, sw2]})
+        # AT6 (09.12.2026): a case becomes a GitHub issue from admin (the demo stands in for admin-github): the title filled in, a summary
+        # too short is refused, then the issue is made and linked to the case, and a case with an issue has no button
+        cid = await pg.evaluate("(() => { const id = FCD.new({title:'Garn fra land', kind:'ønske', fids:[]}); FB = null; render(); return id; })()")
+        sel = '.fbcase[data-fc="%d"]' % cid
+        await pg.wait_for_selector(sel, state='attached', timeout=5000); await pg.click(sel + ' summary'); await pg.click(sel + ' .fcis summary')
+        i0 = await pg.evaluate("s => document.querySelector(s + ' [data-fcist]').value", sel)
+        said = []; pg.once('dialog', lambda d: (said.append(d.message), asyncio.ensure_future(d.accept())))
+        await pg.fill(sel + ' [data-fcisb]', 'Kort'); await pg.click('[data-fcis="%d"]' % cid); await pg.wait_for_timeout(300)
+        await pg.fill(sel + ' [data-fcisb]', 'Spillerne vil sette garn fra land, ikke bare fra båten.')
+        for w, h, nm in ((800, 1280, 'admin_issue.png'), (1280, 800, 'admin_issue_liggende.png')):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate("s => { document.querySelector(s + ' .fcis').scrollIntoView(); scrollBy(0, -200); }", sel); await pg.screenshot(path=nm)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        await pg.click('[data-fcis="%d"]' % cid); await pg.wait_for_selector(sel, state='attached', timeout=5000)
+        i1 = await pg.evaluate("s => ({mark:document.querySelector(s + ' summary').textContent.includes('GitHub #' + (900 + %d)), done:(document.querySelector('main').innerText.match(/Sak #\\d+: issue #\\d+ er laget på GitHub og koblet til saken\\./) || [''])[0], button:!!document.querySelector(s + ' .fcis'), num:FCD.list(false).find(c => c.id === %d).gh_num})" % (cid, cid), sel)
+        check(i0 == 'Garn fra land' and said == ['sammendraget må være 10–3000 tegn'] and i1 == {'mark': True, 'done': 'Sak #%d: issue #%d er laget på GitHub og koblet til saken.' % (cid, 900 + cid), 'button': False, 'num': 900 + cid},
+              'Issue fra saken: tittelen fylt inn, et for kort sammendrag avvist, så laget og koblet; en sak med issue har ingen knapp', {'i0': i0, 'said': said, 'i1': i1})
         # the media card (steg 28): the home ports by county (Kartverket's, tools/regions/fylke.py) with the parts of the coast under,
         # and the pictures of the formats from docs/sponsor/ (tests/mediekortshot.py), put in by build.mjs
         await pg.click('nav button[data-t="mediekort"]'); await pg.wait_for_timeout(300)

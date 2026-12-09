@@ -234,6 +234,17 @@ Magnus merket 50 av de 100 blindt (uten notat og status) 09.12.2026: 16 ønsker,
 - **Feilklyngene** fra feillista beholder sin egen score (alvor × økter × 2 ved start): feillista teller økter, ikke spillere.
 - Viktigheten lagres ikke i databasen ennå, og saken får sin vekt med innboksen (AT5), der den brukes.
 
+## Admin: issuen lages fra saken (09.12.2026, AT6)
+
+En sak i Tilbakemeldinger blir en issue i `Grubleriet-AS/FishyBusiness-` med «Lag issue på GitHub» (Magnus: «group wishes … then make an issue based on the group»). Ingenting går til GitHub av seg selv.
+
+- **Edge Function `admin-github`** (logikken i `supabase/functions/_shared/issue.mjs`, `tests/unit/issue.test.mjs`): `GET` gir `{ready}`, og knappen vises bare når nøkkelen er satt; ellers står koblingsfeltet alene som før. `POST {cid, title, body}` spør databasen med adminens egen innlogging (`is_admin`, aal2; `admin_cases`), lager issuen og kobler den med `admin_case_gh`. Feiler koblingen etter at issuen er laget, sier svaret nummeret, så den kobles for hånd i feltet under.
+- **Repoet er offentlig:** tittelen (5–120 tegn) og sammendraget (10–3000) avvises når de gjentar seks av spillernes ord på rad fra en melding i saken (samme regel som notatene, `notatskjema.py copies`). Issuen får sammendraget og én fast linje: saken, antall rapporter og spillere, at spillernes tekst står i admin.
+- **Bare en åpen sak uten issue.** Når issuen lukkes av en PR som er sluppet, får alle i saken svar (se under).
+- **Nøkkelen:** `GH_ISSUES_TOKEN`, en finkornet nøkkel for Grubleriet-AS med bare dette repoet og bare Issues (lese og skrive), laget av Magnus 09.12.2026 med ett års varighet (fornyes innen 09.12.2027). Den settes som secret i begge Supabase-prosjektene av Jonas (Magnus' rolle i Supabase kan ikke sette secrets). Uten den svarer funksjonen 503 og sender ingenting.
+- **Demoen** gjør det samme uten GitHub og uten sjekken av spillernes ord; `admintest` dekker knappen.
+- Deployes som de andre: `supabase functions deploy admin-github --project-ref <ref> --no-verify-jwt --use-api` (databasen sjekker innloggingen), så `funksjoner.py ute admin-github`.
+
 ## Admin: GitHub-saken tilbake til spillerne (09.12.2026, AT4 og AT7)
 
 Magnus: «have that github connection loop back and reply "we have fixed this now" if that issue gets solved». En sak kobles til en issue i admin («Koble», `admin_case_gh`; for hånd til AT6 lager issuen fra admin). Hver time leser `tools/triage/klynge.py --belonn` (punkt 6b, `case_steps`) hver åpen sak med issue (`agent_case_gh`, operasjonen `casegh` i `feedback-agent`) med `gh issue view --json state,stateReason,closedByPullRequestsReferences`, og skriver det nye tilbake (`agent_case_gh_set`, `casegh_set`):
