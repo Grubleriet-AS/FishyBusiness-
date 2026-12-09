@@ -202,7 +202,7 @@ async def utenbysse(pl):
 # Not in the default run: python3 tests/mannskapsplay.py auto  (or auto_trebat auto_plastsjark auto_havsjark auto_kyst15)
 AUTO = {'auto_trebat': ('trebat', 0, 0), 'auto_plastsjark': ('plastsjark', 1, 2), 'auto_havsjark': ('sjark', 2, 4), 'auto_kyst15': ('kyst15', 3, 4)}
 
-async def auto_run(pl, boat, hands, reels):
+async def auto_run(pl, boat, hands, reels, post=None, only=None, ashore=False):
     # the quota is not what is measured: kyst15 is in another length group than the player's quota, so its live fish over the quota went
     # back (03l-room.js confMore, høstingsforskriften § 51 a) and it took 60 kg in twelve hours with every hand at work. Off in this page only
     await pl.js("confMore = () => 0")
@@ -210,6 +210,8 @@ async def auto_run(pl, boat, hands, reels):
     async def start(h):
         await pl.js("MP.date(2027, 3, 1, %d)" % h); await pl.js("S.cash = 300000; S.clothes = {olje:8, varme:8}; S.energy = 100; S.settings.gut = true; S.settings.ice = true")
         await pl.js("MP.crew(%d, 7, [])" % hands); await pl.js("for (const c of S.crew){ for (const k in c.attr) c.attr[k] = 3; for (const k in c.gear) c.gear[k] = 3; c.traits = []; c.fatigue = 10; c.morale = 62; }")
+        if post: await pl.js("k => { S.crew[0].post = k; }", post)   # (S2: the first hand set to a job, Mannskapsstyring)
+        if ashore: await pl.js("(() => { S.me = 'land'; S.crew[1].sk = true; })()")   # (#900: the hands alone, the second the acting skipper)
         q = await pl.js("async () => await MP.spot(portById('husoy').p, 8, 40, 140, 'torsk')")
         await pl.js("p => MP.sea(p)", q); await pl.js("S.hold = []; S.boat.ice = Math.min(2000, BOAT.iceCap)"); return q
     def take(kind, r, hrs, extra):
@@ -224,7 +226,7 @@ async def auto_run(pl, boat, hands, reels):
     await pl.js("MP.kg = %d" % dumped); r = await pl.js(read); out['juksa'] = take('juksa', r, 12, {})
     await pl.shot('juksa', 'Om bord › Mannskap after twelve hours of jigging')
     # line and garn: set, soak six hours, haul, the deck cleared
-    for kind in ('line', 'garn'):
+    for kind in (('line', 'garn') if not only else ()):
         q = await start(8); n = 4 if kind == 'line' else await pl.js("Math.min(10, (VESSELS[S.boat.type].gearMax || {}).garn || 10)")
         await pl.js("([k, n]) => { MP.gear(k, n); MP.kg = 0; MP.statReset(); }", [kind, n])
         why = await pl.js("([k, n]) => MP.set(k, n)", [kind, n])
@@ -248,11 +250,22 @@ def _auto(nm):
         boat, hands, reels = AUTO[nm]; await auto_run(pl, boat, hands, reels)
     f.__name__ = nm; return f
 for _nm in AUTO: SCEN[_nm] = _auto(_nm)
+# ---- Mannskapsstyring S2 (steg 214): #900 again, with the order. The havsjark with you and two, and with you and three, twelve hours of
+# jigging as above: Auto against the first hand set to the reels (c.post = 'fiske'). The order does what the player asks; it is no bonus.
+# python3 tests/mannskapsplay.py ordre
+ORDRE = {'ord_havsjark2': ('sjark', 2, 4, None), 'ord_havsjark2_post': ('sjark', 2, 4, 'fiske'), 'ord_havsjark3': ('sjark', 3, 4, None), 'ord_havsjark3_post': ('sjark', 3, 4, 'fiske'),
+         'ord_havsjark2_land': ('sjark', 2, 4, None), 'ord_havsjark2_land_post': ('sjark', 2, 4, 'fiske'), 'ord_havsjark3_land': ('sjark', 3, 4, None), 'ord_havsjark3_land_post': ('sjark', 3, 4, 'fiske')}
+def _ordre(nm):
+    async def f(pl):
+        boat, hands, reels, post = ORDRE[nm]; await auto_run(pl, boat, hands, reels, post, only='juksa', ashore='_land' in nm)
+    f.__name__ = nm; return f
+for _nm in ORDRE: SCEN[_nm] = _ordre(_nm)
 
 
 async def main():
-    names = [a for a in sys.argv[1:] if not a.startswith('-')] or [k for k in SCEN if k not in AUTO]
+    names = [a for a in sys.argv[1:] if not a.startswith('-')] or [k for k in SCEN if k not in AUTO and k not in ORDRE]
     if names == ['auto']: names = list(AUTO)
+    if names == ['ordre']: names = list(ORDRE)
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'])
         summary = {}

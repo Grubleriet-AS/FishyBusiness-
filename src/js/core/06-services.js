@@ -308,7 +308,12 @@ function queueJob(j){ S.jobs = S.jobs || []; if (S.jobs.length >= 6) return fals
 // true when everything queued is the crew's own work (baiting, mending, hooks) and not the yard's: the labels then say so
 const jobsCrewOnly = () => !!(S.jobs && S.jobs.length) && S.jobs.every(crewJob);
 const jobsFreight = () => !!(S.jobs && S.jobs.length) && S.jobs.every(j => j.kind === 'last');   // only freight going aboard or ashore (09g-turer.js cargoJob)
-function jobsDone(){ if (!S.jobs || !S.jobs.length) return null; let m = null; for (const j of S.jobs) if (j.until != null) m = Math.max(m || 0, j.until); return m; }
+// a crew job on pause (j.hold, Mannskapsstyring S2, #883): nobody takes it (core/13-work.js jobsOpen), its countdown stands, and it does
+// not hold her at the quay (the recommendation in the plan's S2: you paused it yourself, so it waits for you, not the boat for it). Only the
+// crew's own jobs on the gear; the yard's and the freight cannot be paused
+const jobHeld = j => !!(j && j.hold) && crewJob(j) && j.kind !== 'last';
+const jobsLive = () => (S.jobs || []).filter(j => !jobHeld(j));
+function jobsDone(){ if (!S.jobs || !S.jobs.length) return null; let m = null; for (const j of S.jobs) if (j.until != null && !jobHeld(j)) m = Math.max(m || 0, j.until); return m; }
 
 // in a wind over the turn-back limit the boat goes by Autonav to the nearest quay (S.settings.autoTo 'near', the default; Jonas
 // 08.10.2026: «båten går til nærmeste kai om været blir for dårlig i stedet for å returnere»), or home the way she came ('home').

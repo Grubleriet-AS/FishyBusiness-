@@ -55,7 +55,8 @@ function genCrew(){
 // the deck skills: gutting, icing and crab sorting grow with the years on deck
 function deckSkills(ex){ return {sloy:r15(1.2 + ex * 0.6 * Math.random() + 0.3), is:r15(1.3 + ex * 0.5 * Math.random()), sort:r15(1 + ex * 0.4 * Math.random())}; }
 // crew from before this system get skills that match their level; crew from before the deck skills get those
-function crewUpgrade(c){ lotMigrate(c); if (c.attr){ if (c.gear && c.gear.sloy == null) Object.assign(c.gear, deckSkills(c.attr.erf)); return c; } const g = genCrew(), e = c.lv === 'dreven' ? 4.5 : c.lv === 'erfaren' ? 3 : 1.5; return crewDerive(Object.assign(g, {id:c.id, name:c.name, sex:c.sex || (CREW_F.includes(String(c.name).split(' ')[0]) ? 'f' : 'm'), age:c.age || g.age, share:c.share, ask:c.share, bi:false, biDays:null, known:[true, true], attr:Object.assign(g.attr, {erf:e, sjo:r15(e * 0.9)})})); }
+// (the orders, Mannskapsstyring S2, core/13-work.js: a set job or an order not known is taken away, so the person is on Auto; none is added)
+function crewUpgrade(c){ lotMigrate(c); if (c.post != null && !POST_ST.includes(c.post)) delete c.post; if (c.ord != null && !(c.ord && c.ord.k === 'hvil')) delete c.ord; if (c.attr){ if (c.gear && c.gear.sloy == null) Object.assign(c.gear, deckSkills(c.attr.erf)); return c; } const g = genCrew(), e = c.lv === 'dreven' ? 4.5 : c.lv === 'erfaren' ? 3 : 1.5; return crewDerive(Object.assign(g, {id:c.id, name:c.name, sex:c.sex || (CREW_F.includes(String(c.name).split(' ')[0]) ? 'f' : 'm'), age:c.age || g.age, share:c.share, ask:c.share, bi:false, biDays:null, known:[true, true], attr:Object.assign(g.attr, {erf:e, sjo:r15(e * 0.9)})})); }
 // ---- the share system of the coastal fleet (Økonomi 2, Ø2, 27.10.2026; docs/planer/okonomi/02-design.md) ----
 // After «Fiskerioverenskomst og oppgjørsavtaler mellom Mannskapsseksjonen og Båteierseksjonen i Norges Fiskarlag», in force from
 // 1.1.2025 (the copy Jonas found, 27.10.2026). The gross catch less the expenses of § 8 B (the levies; fuel, ice, bait, harbour dues,
@@ -572,6 +573,7 @@ function crewGrunn(c){
 function crewLetGo(c){
   const i = S.crew.indexOf(c); if (i < 0) return null; const g = crewGrunn(c), own = !!c.opp, [end, len] = crewFrist(c);
   if (c.err && typeof errEv === 'function'){ errEv('lapse', c.err); delete c.err; }   // an errand left open (14-crewlife.js) ends with them
+  delete c.post; delete c.ord;   // (the orders were for this boat: Mannskapsstyring S2)
   // one who had given notice and has the boat of their own within reach goes to it (the alumni, the AIS, back in a year or two)
   if (own && crewOwnBoat(c) && typeof lifeDepart === 'function') lifeDepart(c); else { crewSettle(c); flyOut(c); S.crew.splice(i, 1); }
   for (const o of S.crew){ o.morale = clamp(o.morale + (compat(o, c) < 0 ? 4 : -4), 0, 100); if (o.grudge) delete o.grudge[c.id]; }
@@ -611,7 +613,7 @@ function crewMove(c, vid){
   // or the mate's place stays with this boat; the kontroll 09.12.2026)
   crewSettle(c);
   if (c.err && typeof errEv === 'function'){ errEv('lapse', c.err); delete c.err; }
-  delete c.sk; delete c.mate;
+  delete c.sk; delete c.mate; delete c.post; delete c.ord;   // (and the orders: the set job was for this boat's deck, Mannskapsstyring S2)
   S.crew.splice(S.crew.indexOf(c), 1);
   if (S.cevt && (S.cevt.a === c.id || S.cevt.b === c.id)) S.cevt = null;
   if (tr.kr > 0) book('mannskap', -tr.kr, 'Reise for ' + c.name + ' til «' + name + '»', 'Travel for ' + c.name + ' to the «' + name + '»');

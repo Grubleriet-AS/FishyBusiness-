@@ -488,7 +488,7 @@ function plan2Trip(o, D, i0){
 // the queue holds the plan where its jobs can be done: at the quay, or at sea with hands free for them (10b-gearcare.js seaWork). At sea
 // alone the crew's jobs wait for port (05-vessels.js jobWait), so waiting for them there waited for good (the independent check
 // 02.12.2026: a save with the loading and landing still in the queue at sea, alone at anchor; they are done at the next quay)
-function plan2JobsHold(){ return !!(S.jobs && S.jobs.length) && (S.boat.status === 'port' || (typeof seaWork === 'function' && seaWork())); }
+function plan2JobsHold(){ return jobsLive().length > 0 && (S.boat.status === 'port' || (typeof seaWork === 'function' && seaWork())); }
 // she is free and the step is a trip: the crew, the yard, the rules, the rig, the way and the weather, then off
 function plan2Go(o, H, i0){
   const r = o.run, D = r.day, b = S.boat;
