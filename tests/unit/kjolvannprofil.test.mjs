@@ -19,4 +19,12 @@ export default function (t){
   t.ok(P('hurtigsjark', 30).streakLen > 3 * P('sjark', 7).streakLen, `stripa bak en planende båt er lang: ${P('hurtigsjark', 30).streakLen.toFixed(0)} m mot sjarkens ${P('sjark', 7).streakLen.toFixed(0)} m ved 7 knop`);
   t.ok(P('sjark', 8, {hs:0}).jitter > 0.3 && P('sjark', 8, {hs:2.5}).jitter > 0.95, 'armene skjelver alltid litt, og fullt i 2 m sjø');
   t.ok(P('sjark', 0).A === 0 && P('sjark', 0).armBreak === 0, 'stille båt: ingenting');
+  // in a turn (Magnus 09.12.2026): a hard turn at speed whirls up the water by the stern and the arms hardly form; a gentle turn, or
+  // a slow one, keeps the ordinary Kelvin wake. yr: the turn rate (rad/s); the radius v / yr, here 2 and 10 lengths
+  const T = (type, kn, R) => { const b = V[type], v = kn * 0.5144; return wakeProfile(b, kn, {}, {lvl:2}, v / (R * b.len)); };
+  t.ok(P('sjark', 8).turn === 0, 'rett fram: ingen sving');
+  t.ok(T('sjark', 8, 2).turn > 0.8, `hard sving i fart (radius 2 lengder, 8 knop): ${T('sjark', 8, 2).turn.toFixed(2)}`);
+  t.ok(T('sjark', 8, 10).turn < 0.1, `slak sving (10 lengder): ${T('sjark', 8, 10).turn.toFixed(2)}, vanlig kjølvann`);
+  t.ok(T('sjark', 2, 2).turn < 0.15, `hard sving sakte (2 knop): ${T('sjark', 2, 2).turn.toFixed(2)}, lite kav`);
+  t.ok(T('pelagisk', 14, 2).turn > 0.8, 'også for en stor båt: etter lengden, ikke typen');
 }

@@ -231,7 +231,7 @@
   // The regime follows the Froude number Fr = v / sqrt(g L) with the hull's length from VESSELS: below about 0.4 a displacement hull
   // makes transverse and divergent waves and a stern wave that breaks near hull speed; a planing hull (Fr > 1) leaves mostly divergent
   // waves and a flat white wash. v is the boat's real speed (the scene runs faster than real time, the waves are drawn for the real speed).
-  const WK = {u0:new Float64Array(4), u1:new Float32Array(4), u2:new Float32Array(4), u3:new Float32Array(4), u4:new Float32Array([1, 30, 0, 0]), Fr:0, T:new Float64Array(14), S:new Float32Array(4), H:[], astern:false};
+  const WK = {u0:new Float64Array(4), u1:new Float32Array(4), u2:new Float32Array(4), u3:new Float32Array(4), u4:new Float32Array([1, 30, 0, 0]), Fr:0, T:new Float64Array(14), R:new Float32Array(4), S:new Float32Array(4), H:[], astern:false};
   // the source's track (WAKE_GLSL uWkT): where the pattern's source (the stern going ahead, the bow going astern) has been, a point each
   // 1.5 m it moves over the ground, and from it the seven points ds apart along the way back (straight on past its end)
   function wakeTrack(x, z, fx, fz, ds){
@@ -253,12 +253,12 @@
   }
   // the track's points for a shader whose frame is the world less (ox, oz)
   const WKT4 = new Float32Array(16);
-  function wakeTU(u, ox, oz){ if (u.uWkT == null) return; for (let j = 0; j < 7; j++){ WKT4[j * 2] = WK.T[j * 2] - ox; WKT4[j * 2 + 1] = WK.T[j * 2 + 1] - oz; } WKT4[14] = WKT4[12]; WKT4[15] = WKT4[13]; gl.uniform4fv(u.uWkT, WKT4); gl.uniform4fv(u.uWkS, WK.S); }
+  function wakeTU(u, ox, oz){ if (u.uWkT == null) return; for (let j = 0; j < 7; j++){ WKT4[j * 2] = WK.T[j * 2] - ox; WKT4[j * 2 + 1] = WK.T[j * 2 + 1] - oz; } WKT4[14] = WKT4[12]; WKT4[15] = WKT4[13]; gl.uniform4fv(u.uWkT, WKT4); gl.uniform4fv(u.uWkS, WK.S); if (u.uWkR != null) gl.uniform4fv(u.uWkR, WK.R); }
   function updateWake(){
     // the boat's speed through the water from the simulation (the drawn speed also catches up on lag, which is not the hull's speed)
     // (under the manoeuvring model, by hand: its speed through the water, ahead or astern)
     const VG = GEO(vtype()), kn = typeof dynLive === 'function' && dynLive() ? Math.abs(S.boat.dyn.u || 0) / 0.5144 : S.boat.status === 'sailing' ? Math.abs(S.boat.v || 0) : 0, Lb = BOAT.len || 6;
-    const WP = wakeProfile(BOAT, kn, {hs:Math.hypot(WV.hs || 0, WV.swHs || 0), wind:WV.W || 0}, {lvl:QUAL.lvl}), v = WP.v, Fr = WP.Fr; WK.Fr = Fr; WK.kn = kn; WK.P = WP;
+    const WP = wakeProfile(BOAT, kn, {hs:Math.hypot(WV.hs || 0, WV.swHs || 0), wind:WV.W || 0}, {lvl:QUAL.lvl}, kn * 0.5144 * Math.abs(bv.yr || 0) / Math.max(bv.spd || 0, 0.1)), v = WP.v, Fr = WP.Fr; WK.Fr = Fr; WK.kn = kn; WK.P = WP;
     // (5.20x: how much foam and spray the bow throws for the speed the water passes her on the screen, bowFoam in 01-shaders.js and
     // drawEffects: nothing at a real boat's pace, by hand; a sjark at 7 knots under the game's clock a quarter, 20 knots and over most of it)
     WK.bowG = NF.on || v < 0.8 ? 0 : 0.85 * sstep(10, 45, bv.spd || 0);
@@ -286,7 +286,7 @@
       if (k >= 0 && d < 3 * need){ const tx = (sx0 - H[k][0]) / d, tz = (sz0 - H[k][1]) / d; if (tx * ux + tz * uz > 0.5){ cx = tx; cz = tz; } } }
     WK.u0.set([sx0, sz0, cx, cz]); WK.S[2] = (performance.now() / 1000) % 6283.19; WK.S[3] = WP.jitter; WK.u1.set([k0, A, WP.trans, smax]); WK.u2.set([VG.stern - VG.bow, Ab, (VG.beam || 2.4) / 2, Fr]);
     wakeTrack(sx0, sz0, cx, cz, Math.max(2, (smax + 10) / 7));
-    WK.u3.set([WP.bowBreak, WP.armBreak, sstep(2.5, 5, lam / (2 * HALF / NP)), 1]); WK.u4.set([WP.slopeGain, Math.min(0.5, Lb / R) * Math.sign(bv.yr || 0), ast ? 0 : WP.streakLen, pf]);   // (y: the drift in a turn, + when its outer side is the frame's +q)
+    WK.R.set([WP.turn, 0.8 * WP.turn, WP.turn, 0]); WK.u3.set([WP.bowBreak, WP.armBreak, sstep(2.5, 5, lam / (2 * HALF / NP)), 1]); WK.u4.set([WP.slopeGain, Math.min(0.5, Lb / R) * Math.sign(bv.yr || 0), ast ? 0 : WP.streakLen, pf]);   // (y: the drift in a turn, + when its outer side is the frame's +q)
   }
   // the long wake waves as the vertex shader lifts them (for what lies on the water, like the foam trail)
   function wakeHFast(x, z){
@@ -295,7 +295,7 @@
     const q = Math.max(Math.abs(rx * WK.u0[3] - rz * WK.u0[2]) + wm * (0.4 * Math.sin(0.071 * s + 0.35 * t) + 0.3 * Math.sin(0.173 * s - 0.6 * t + 1.7) + 0.2 * Math.sin(0.41 * s + 1.1 * t + 0.4) + 0.1 * Math.sin(0.97 * s - 1.7 * t + 2.2)), 0);   // (wkWarp)
     if (s <= 0 || s > WK.u1[3] || q > s * 0.42 + L * 0.6 + 4) return 0;
     // as wakeH (01-shaders.js): the Kelvin pattern by stationary phase, the two waves and the cusp, along a straight line astern
-    const far = 1 - sstep(WK.u1[3] * 0.55, WK.u1[3], s), a = WK.u1[1] * far * sstep(0, 1.2, s) * (1 - 0.6 * WK.S[3] * (0.5 + 0.3 * Math.sin(0.047 * s + 2 * Math.sin(0.019 * s) - 0.2 * WK.S[2]) + 0.2 * Math.sin(0.23 * s + 0.7 * WK.S[2] + 1.1))) * (1 + WK.S[3] * (0.25 + 0.75 * sstep(-0.2, 0.6, Math.sin(0.55 * s + 2.5 * Math.sin(0.12 * s) + 0.9 * Math.sin(0.31 * q) - 0.4 * WK.S[2])) - 1));   // (no step at the stern)
+    const far = 1 - sstep(WK.u1[3] * 0.55, WK.u1[3], s), a = WK.u1[1] * (1 - 0.7 * WK.R[2]) * far * sstep(0, 1.2, s) * (1 - 0.6 * WK.S[3] * (0.5 + 0.3 * Math.sin(0.047 * s + 2 * Math.sin(0.019 * s) - 0.2 * WK.S[2]) + 0.2 * Math.sin(0.23 * s + 0.7 * WK.S[2] + 1.1))) * (1 + WK.S[3] * (0.25 + 0.75 * sstep(-0.2, 0.6, Math.sin(0.55 * s + 2.5 * Math.sin(0.12 * s) + 0.9 * Math.sin(0.31 * q) - 0.4 * WK.S[2])) - 1));   // (no step at the stern)
     const qn = q * 0.3536 / Math.min(0.3536, Math.tan(0.2 / Math.max(WK.u2[3], 0.2))), d2 = s * s - 8 * qn * qn, sq = Math.sqrt(Math.max(d2, 0)), qq = Math.max(qn, 1e-3);
     const tt = (s - sq) / (4 * qq), td = (s + sq) / (4 * qq), pt = k * Math.sqrt(1 + tt * tt) * (s + qn * tt), pd = k * Math.sqrt(1 + td * td) * (s + qn * td);
     const cb = Math.pow(s * s / (Math.max(d2, 0) + 0.8 * s * s), 0.25), ow = d2 < 0 ? Math.exp(d2 / (0.35 * s * s + 30)) : 1;
