@@ -235,7 +235,7 @@ function panelWx(){
   for (let i = 3; i <= 48; i += 3){
     const Hh = Math.floor(H / 3) * 3 + i, w = fcWind(Hh, H), ho = fcHsOpen(Hh, H), hh = hsAtFc(b.pos, Hh, H);
     const lab = (gDate(Hh).getUTCHours() < 3 ? dayStr(Hh) + ' ' : '') + hm(Hh);
-    h.push('<tr><td>' + lab + '</td><td class="r' + riskLevel(w, 0) + '">' + dirName(windDir(Hh)) + ' ' + fmt(w, 0) + '</td><td class="r' + riskLevel(0, ho) + '">' + fmt(ho, 1) + ' m</td><td class="r' + riskLevel(w, hh) + '">' + fmt(hh, 1) + ' m</td></tr>');
+    h.push('<tr><td>' + lab + '</td><td class="r' + riskLevel(w, 0) + '">' + dirName(windDir(Hh)) + ' ' + fmt(w, 0) + '</td><td class="r' + riskLevel(0, ho) + '">' + fmt(ho, 1) + ' m</td><td class="r' + riskHere(w, hh) + '">' + fmt(hh, 1) + ' m</td></tr>');
   }
   h.push('</tbody></table><p class="note">' + t('fc_n') + '</p>');
   // (the wind's turn-back setting is gone, 17.11.2026: the boat runs for shelter by herself on the sea, 05-vessels.js seaLim)

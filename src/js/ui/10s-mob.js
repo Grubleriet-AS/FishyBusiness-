@@ -30,7 +30,7 @@ const MOBUI = (() => {
       'font:700 14px/1.1 var(--sans,system-ui);color:#fff;background:#d8342a;touch-action:manipulation}#mobUI .mb-b button.alt{background:rgba(255,255,255,.16)}#mobUI .mb-b button.go{background:#2f7fd6}' +
       '#mobUI .mb-b button:disabled{opacity:.45}#mobUI .mb-why{font-size:12px;color:#ffc9c2;margin-top:4px}#mobUI .mb-x{background:none;border:0;color:#fff;font:700 18px/1 var(--sans,system-ui);padding:4px 6px}' +
       // (folded: the header with the time and the buttons, so the sea and the boat are seen on a phone; Discord 08.12.2026)
-      '#mobUI .mb-r{display:flex;align-items:center;gap:4px}#mobUI .mb-mn{min-width:44px;min-height:44px;margin:-8px -6px -8px 0;background:none;border:0;color:#fff;font:700 18px/1 var(--sans,system-ui)}' +
+      '#mobUI .mb-r{display:flex;align-items:center;gap:4px}#mobUI .mb-mn{min-width:48px;min-height:48px;margin:-8px -6px -8px 0;background:none;border:0;color:#fff;font:700 18px/1 var(--sans,system-ui)}' +
       '#mobUI.min{padding-top:6px;padding-bottom:8px}#mobUI.min .mb-s,#mobUI.min .mb-k,#mobUI.min .mb-why{display:none}#mobUI.min .mb-b{margin-top:6px}' +
       // (upright under the little chart and the strip, UI 2's zones (styles.css U2-1: --sTop, --mH, --sH), never over the instruments; a phone on
       // its side between the box and the camera buttons)

@@ -25,4 +25,15 @@ export default function (t){
   S.mob = null; S.mobs = []; b.status = 'fishing'; b.fishUntil = S.t + 120; S.plan = null; b.v = 0;
   K.mobStart(on[0], on, {sst:6, dark:false});
   t.ok(b.status === 'idle' && !b.fishUntil, 'fisket på feltet: fisket stopper', [b.status, b.fishUntil]);
+  // 3. fishing at a waypoint of a route with more ahead (the kontroll 09.12.2026): the route goes too, so she does not lie still under a
+  // plan nobody starts again
+  S.mob = null; S.mobs = []; b.status = 'fishing'; b.fishUntil = S.t + 120; b.v = 0;
+  S.plan = {wps:[{x:b.pos.x, y:b.pos.y, fish:2}, {x:b.pos.x, y:b.pos.y - 3}], idx:1, speed:7, full:false, returning:false, unsafe:[false, false]};
+  K.mobStart(on[0], on, {sst:6, dark:false});
+  t.ok(b.status === 'idle' && !S.plan, 'fisket på et punkt i ruta: båten ligger stille, og ruta er tatt bort', [b.status, !!S.plan]);
+  // 4. a trip of the driftsplan: cut by the plan's own abort
+  let ab = 0; const pa = K.get('plan2Abort'); K.set('plan2Abort', o => { ab++; S.plan = null; b.status = 'idle'; });
+  try { S.mob = null; S.mobs = []; b.status = 'fishing'; b.fishUntil = S.t + 120; S.plan = {wps:[{x:b.pos.x, y:b.pos.y - 3}], idx:0, speed:7, ops:true, unsafe:[false]};
+    K.mobStart(on[0], on, {sst:6, dark:false}); t.ok(ab === 1 && !S.plan, 'driftsplanens tur: avbrutt med planens egen plan2Abort', ab); }
+  finally { K.set('plan2Abort', pa); }
 }

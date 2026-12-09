@@ -8190,3 +8190,11 @@
 2026-12-08 11:57	ccr-5e1ba2f4-pusvyd-207	ec25db4+	cloudtest	OK	40	lite	alene	
 2026-12-08 14:49	fix/sjo-flimmer	9064ab72+	brottshot	OK	216	3d	alene	
 2026-12-08 15:00	fix/sjo-flimmer	9064ab72+	sea3d	FEIL	686	3d	alene	FEIL running in towards the shore, the energy that goes into the surf keeps the height (3 m against 20 m) 0.824 want 1.159
+2026-12-09 10:04	claude/optimistic-curie-buugik	28debc4+	mobtest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-09 10:04	claude/optimistic-curie-buugik	28debc4+	sleeptest	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-09 10:04	claude/optimistic-curie-buugik	28debc4+	sosplay	FEIL	0	lite	samtidig	avsluttet med kode 1
+2026-12-09 10:09	claude/optimistic-curie-buugik	28debc4+	mobtest	FEIL	267	lite	samtidig	FEIL 7h. oppe i tide, og båten hennes tar personen om bord igjen  []
+2026-12-09 10:09	claude/optimistic-curie-buugik	28debc4+	sleeptest	OK	15	lite	samtidig	
+2026-12-09 10:09	claude/optimistic-curie-buugik	28debc4+	sosplay	OK	11	lite	samtidig	
+2026-12-09 10:13	claude/optimistic-curie-buugik	81ef0b4+	mobtest	OK	204	lite	alene	
+2026-12-09 10:32	claude/optimistic-curie-buugik	09bafd9+	mobtest	OK	213	lite	alene	

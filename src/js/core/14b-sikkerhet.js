@@ -181,11 +181,17 @@ const mobWater = () => !!(S.mob && S.mob.vid === S.cur && S.mob.st === 'water');
 // the crew stop what the boat was doing, as the MAYDAY says («Vi snur»): the haul, the fishing and the route, the route gently (haltPlan,
 // the boat's stopping way, so the Williamson turn is still there). Before, the route ran on at cruise speed and a fishing waypoint started
 // the jig 6 km off, and a haul held her at 2.5 knots, over the ladder's and the sling's 2, beside the buoy (Discord 08.12.2026)
+// A trip of the driftsplan is cut as the plan does in the weather (plan2Abort; it makes a new trip once she is up, plan2Step waits till
+// then). A route of your own is stopped as «Stopp» and «Stopp fisket» do (ui/08-actions.js): the rest of it becomes the draft (routeKeep),
+// and the plan is gone, so the boat does not lie still under a route nobody starts again (the kontroll 09.12.2026)
 function mobHalt(){
-  const b = S.boat;
+  const b = S.boat, ui = typeof routeRest === 'function' && typeof routeKeep === 'function';
+  if (S.plan && S.plan.ops && typeof plan2Abort === 'function' && typeof plan2Ops === 'function'){ plan2Abort(plan2Ops()); return; }
   if (b.gop && typeof gopAbort === 'function') gopAbort(['Halingen er stoppet: mann over bord.', 'Hauling stopped: man overboard.']);
-  if (b.status === 'fishing'){ b.fishUntil = null; b.status = 'idle'; b.v = 0; }
-  if (b.status === 'sailing' && S.plan && !S.plan.mob){ const h = typeof haltPlan === 'function' ? haltPlan() : null; S.plan = h; if (!h){ b.status = 'idle'; b.v = 0; } }
+  if (b.status === 'fishing'){ const rest = ui ? routeRest(0) : null; b.fishUntil = S.t; S.plan = null; endFishing('done'); b.status = 'idle'; b.v = 0; if (rest) routeKeep(rest); }
+  else if (b.status === 'sailing' && S.plan && !S.plan.mob){
+    const h = typeof haltPlan === 'function' ? haltPlan(typeof G3 !== 'undefined' && G3.haltNeed ? G3.haltNeed() : 0) : null, rest = ui ? routeRest(h ? h.wps.length - 1 : 0) : null;
+    S.plan = h; if (!h){ b.status = 'idle'; b.v = 0; } if (rest) routeKeep(rest); }
 }
 // the distress call on channel 16 (the game sends it for you, as it does the report after), and the coast radio's answer with the rescue
 function mobVhf(M){
