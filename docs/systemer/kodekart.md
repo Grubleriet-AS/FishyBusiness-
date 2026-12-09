@@ -1234,6 +1234,12 @@ The ocean fleet as NPCs (H1 of docs/planer/bestand-og-flaate.md, 02.11.2026)
   - 1249 `farvWarn()`
   - 1250 `farvSay(w, how)`
 
+## `src/js/core/05f-kjolvann.js` (43 linjer)
+
+The boat's wake as one profile (issue #461, 08.12.2026): what the sea shader and the foam map draw behind her follows from the
+
+  - 23 `wakeProfile(b, kn, sea, gfx, yr)`
+
 ## `src/js/core/06-services.js` (370 linjer)
 
 ---------- services behind the phone ----------
@@ -3432,12 +3438,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2117 linjer)
+## `src/js/ui/phone/07-patch.js` (2123 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2105 `patch()`
+  - 2111 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3617,7 +3623,7 @@ the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dek
   - 232 `lagCardHtml()`
   - 246 `energyUi()`
 
-## `src/js/ui/05d-plan2.js` (297 linjer)
+## `src/js/ui/05d-plan2.js` (310 linjer)
 
 The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
 
@@ -3625,9 +3631,9 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
 - **27** Nå: the step she is on and when it ends, what she waits for and until when, or why she stopped
 - **58** the day: today's as the engine follows it (with «← nå»), or the next as planDay reckons it from the answers
 - **87** Driftsplan 3 (DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): two choices, Sted and Redskap (Jonas 16.11.2026: «Spilleren [får]
-- **168** the top: Start or Pause, Nå, and the button that fixes a stop
-- **186** the statistics (R9): today, the last seven days, and all
-- **203** the page
+- **181** the top: Start or Pause, Nå, and the button that fixes a stop
+- **199** the statistics (R9): today, the last seven days, and all
+- **216** the page
 
 ## `src/js/ui/05e-merker.js` (86 linjer)
 
@@ -4766,29 +4772,29 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 187 `ridged(x, y)`
   - 188 `rng(seed)`
 
-## `src/js/view3d/01-shaders.js` (1011 linjer)
+## `src/js/view3d/01-shaders.js` (1067 linjer)
 
 ---------- shaders ----------
 
 - **1** shaders
 - **178** the sea by the shore (Fysikk 4, F4, 09.11.2026)
-- **329** the foam map (Fysikk 4, F1): the foam the boat and the sea leave in the water
-- **441** the boat's own foam, when she has way on
-- **449** where a slam and the spray land (F3b): four patches, fixed names
-- **451** the whitecaps, as the sea shader finds them (WCAPS, F3): where the waves break, the compression of the surface over the
-  - 899 `cloudStep(dt)`
-  - 906 `skyFrame(u, Hh, tn, bv)`
-  - 924 `glsl3(src, fs)`
-  - 937 `progStart(vs, fs, attrs, nm = '?')`
-  - 947 `progEnd(P)`
-  - 957 `program(vs, fs, attrs, nm = '?')`
-  - 959 `progWait(list)`
-  - 965 `programA(vs, fs, attrs, nm)`
-  - 966 `buf(data, target, usage)`
-  - 971 `airSet(u, terr)`
-  - 986 `sunT0()`
-  - 993 `attr(loc, b, size)`
-  - 1009 `upload(pos, col, idx)`
+- **341** the foam map (Fysikk 4, F1): the foam the boat and the sea leave in the water
+- **457** the boat's own foam, when she has way on
+- **475** where a slam and the spray land (F3b): four patches, fixed names
+- **477** the whitecaps, as the sea shader finds them (WCAPS, F3): where the waves break, the compression of the surface over the
+  - 955 `cloudStep(dt)`
+  - 962 `skyFrame(u, Hh, tn, bv)`
+  - 980 `glsl3(src, fs)`
+  - 993 `progStart(vs, fs, attrs, nm = '?')`
+  - 1003 `progEnd(P)`
+  - 1013 `program(vs, fs, attrs, nm = '?')`
+  - 1015 `progWait(list)`
+  - 1021 `programA(vs, fs, attrs, nm)`
+  - 1022 `buf(data, target, usage)`
+  - 1027 `airSet(u, terr)`
+  - 1042 `sunT0()`
+  - 1049 `attr(loc, b, size)`
+  - 1065 `upload(pos, col, idx)`
 
 ## `src/js/view3d/02-mesh-terrain.js` (108 linjer)
 
@@ -5250,7 +5256,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 809 `peerFlagTex(n)`
   - 821 `drawPeerFlags(kit, VP, t, H)`
 
-## `src/js/view3d/14-sea.js` (742 linjer)
+## `src/js/view3d/14-sea.js` (788 linjer)
 
 ---------- sea ----------
 
@@ -5268,47 +5274,49 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 220 `nfShift(ex, ez)`
 - **230** the boat's own waves (the uniforms of WAKE_GLSL)
   - 237 `wakeTrack(x, z, fx, fz, ds)`
-  - 256 `wakeTU(u, ox, oz)`
-  - 257 `updateWake()`
-  - 286 `wakeHFast(x, z)`
-- **299** the foam map: the foam the boat and the sea leave in the water (Fysikk 4, F1, 27.10.2026)
-  - 321 `foamFree()`
-  - 322 `foamInit()`
-  - 340 `wavePh()`
-  - 350 `foamStep(dt, t)`
-  - 420 `foamSplash(Dx, Dz)`
-  - 441 `foamNPC(qx, qz, Dx, Dz, gx, gz)`
-  - 481 `foamBind(u, t)`
-  - 498 `grpAt(i, c, x, z, t)`
-- **507** The breaking sea in the view (Ø9 F7, 03b-sea.js): the group the core's rule has on the water near her (brottNear), drawn as one
-  - 516 `brvE(x, z)`
-  - 517 `brvStep()`
-  - 535 `brvSet(u)`
-- **567** the sea by the shore (Fysikk 4, F4, 09.11.2026)
-  - 582 `shoalPrep(J)`
-  - 583 `shoalCell(J, k, land, dd)`
-  - 587 `shoalSweep(J, end)`
-  - 601 `shoalPut(J)`
-  - 607 `shTex(u, v, out)`
-  - 614 `shoalAt(x, z)`
-  - 628 `shW(c, SH, out)`
-  - 634 `surfK(h)`
-  - 636 `surfStep(t)`
-  - 642 `shoalBind(u, t)`
-- **650** the sea state over the near terrain and the whole map
-  - 657 `ssLevel(n, unit)`
-  - 659 `ssRect(L)`
-  - 660 `ssWork(L, until)`
-  - 683 `ssStep(rdt)`
-  - 685 `ssBlend(L)`
-  - 687 `ssTex(L, x, z, out)`
-  - 694 `ssAt(x, z)`
-  - 704 `seaQ(S, ren)`
-  - 707 `seaDisp(x, z, t, S, fade, SH)`
-  - 731 `seaFade(x, z)`
-  - 732 `seaH(x, z, t)`
-  - 738 `seaHFast(x, z, t)`
-  - 740 `shoalHere(x, z)`
+  - 258 `wakeTU(u, ox, oz)`
+  - 259 `updateWake()`
+  - 296 `wakeHFast(x, z)`
+- **314** the foam map: the foam the boat and the sea leave in the water (Fysikk 4, F1, 27.10.2026)
+  - 336 `foamFree()`
+  - 343 `laceBake(N, C)`
+  - 357 `laceTex()`
+  - 364 `foamInit()`
+  - 385 `wavePh()`
+  - 395 `foamStep(dt, t)`
+  - 465 `foamSplash(Dx, Dz)`
+  - 486 `foamNPC(qx, qz, Dx, Dz, gx, gz)`
+  - 526 `foamBind(u, t)`
+  - 544 `grpAt(i, c, x, z, t)`
+- **553** The breaking sea in the view (Ø9 F7, 03b-sea.js): the group the core's rule has on the water near her (brottNear), drawn as one
+  - 562 `brvE(x, z)`
+  - 563 `brvStep()`
+  - 581 `brvSet(u)`
+- **613** the sea by the shore (Fysikk 4, F4, 09.11.2026)
+  - 628 `shoalPrep(J)`
+  - 629 `shoalCell(J, k, land, dd)`
+  - 633 `shoalSweep(J, end)`
+  - 647 `shoalPut(J)`
+  - 653 `shTex(u, v, out)`
+  - 660 `shoalAt(x, z)`
+  - 674 `shW(c, SH, out)`
+  - 680 `surfK(h)`
+  - 682 `surfStep(t)`
+  - 688 `shoalBind(u, t)`
+- **696** the sea state over the near terrain and the whole map
+  - 703 `ssLevel(n, unit)`
+  - 705 `ssRect(L)`
+  - 706 `ssWork(L, until)`
+  - 729 `ssStep(rdt)`
+  - 731 `ssBlend(L)`
+  - 733 `ssTex(L, x, z, out)`
+  - 740 `ssAt(x, z)`
+  - 750 `seaQ(S, ren)`
+  - 753 `seaDisp(x, z, t, S, fade, SH)`
+  - 777 `seaFade(x, z)`
+  - 778 `seaH(x, z, t)`
+  - 784 `seaHFast(x, z, t)`
+  - 786 `shoalHere(x, z)`
 
 ## `src/js/view3d/14b-fft.js` (271 linjer)
 

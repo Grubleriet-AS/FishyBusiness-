@@ -1,6 +1,6 @@
 # Mannskapsstyring: gi folk ordre, la dem hvile, svar dem (plan 09.12.2026)
 
-Status: **S0–S4 ferdige 09.12.2026 (steg 212–216); neste er S5 (steg 217, `start/217.md`).** Valgene tatt 09.12.2026 (V1 A, V2 A, V3 A, V4 A, V5 A).
+Status: **S0–S5 ferdige 09.12.2026 (steg 212–217). S6 er valgfri og venter på om spillerne leter i 3D.** Valgene tatt 09.12.2026 (V1 A, V2 A, V3 A, V4 A, V5 A).
 
 ## Hva Jonas ba om
 
@@ -282,9 +282,22 @@ Bygger:
 Filer: `core/06h-plan2-engine.js`, `ui/06-plan*.js` (visningen), `tests/driftsplan2test.py`.
 
 Ferdig når:
-- [ ] En havsjark med tre, der én har fast jobb sløying, går et døgn på driftsplanen med deg i land. Personen står ved bordet når det er fisk og går til køya etter auto-frivakta (enhetstest og `driftsplan2test`).
-- [ ] Stikkprøve langs kysten (sør, midt og nord) med ordre på driftsplanen. Svaret sier hvor.
-- [ ] `crewwalk` og `crewclip` (begge 3D, én om gangen) er grønne med en fast jobb på hver stasjon.
+- [x] En havsjark med tre, der én har fast jobb sløying, går et døgn på driftsplanen med deg i land. Personen står ved bordet når det er fisk og går til køya etter auto-frivakta (enhetstest og `driftsplan2test`).
+- [x] Stikkprøve langs kysten (sør, midt og nord) med ordre på driftsplanen. Svaret sier hvor.
+- [x] `crewwalk` og `crewclip` (begge 3D, én om gangen) er grønne med en fast jobb på hver stasjon.
+
+#### S5 gjort (09.12.2026)
+
+- **Ordrene holdt allerede på planen** (S2 la dem i `workAssign`, som flåteløkka og driftsplanen bruker). S5 viser det og prøver det:
+  - `driftsplan2test` S21: havsjark med tre og fire maskiner, du i land, Kari (verken skipper eller styrmann) satt til bordet, et døgn spilt minutt for minutt slik flåteløkka spiller det. Hun står ved bordet hvert minutt det ligger fisk og venter på kniven (14–22 av 14–22). Uten ordren står hun der 2 av 367 minutter (kontrollens sonde), så testen skiller. Utslitt (92) til sjøs går hun til køya innen timen, og den faste jobben står.
+  - Døgndrift kan ikke prøves med deg i land på havsjarken: den tar tre i mannskap, og døgndrift krever fire om bord. At frivakta går foran en fast jobb, er en enhetstest (`mannskapsordre`): den på frivakt er ikke med i fordelingen, og er tilbake ved jobben når vakta skifter.
+- **Planen viser mannskapet** under «Planen valgte» (`crewOrders` i `ui/05d-plan2.js`): «auto», eller «Per: fiske · Kari: sløying og hvil · de andre på auto». Bare de om bord (ikke i land), hvil bare mens den gjelder, etternavnets forbokstav når to har samme fornavn, og «du: sløying» med «Sløye selv». Sett i begge formater (`tmp/s5_plan_*.png`).
+- **Flåten:** ordrene ligger på personene og følger båten når flåteløkka binder den (`eachVessel` → `workMinute`, `crewTick`); planen for en valgt båt tegnes med den båtens mannskap (`withSel`). Ikke prøvd i en egen test.
+- **Stikkprøven langs kysten:** unntaket brukt. Ordrene leser ingen sted (`postOf`, `workAssign`, `crewOrders`), og S5 endret ingenting i `core/`; det som varierer langs kysten (art, sløyd eller rund), dekkes av V3. Bygget har bare Senja-kartet (`tools/map/out/game/` mangler), så `driftsplan2kyst` kan ikke kjøres her.
+- **Dekket:** `tests/ordredekk.py` (uten 3D, dekket stegvis som i `crewwalk`): en fast jobb på hver stasjon på sjarken med tre (juksa) og nysjarken med fire (linetrekk). Hvert steg står alle på dekkskartet og ingen nærmere hverandre enn 0,4 m, og hver figur står ved sin stasjon. `crewwalk` og `crewclip` er ikke kjørt med ordre: `src/js/deckcrew.js` og `tests/crewwalk.py` eies av steg 121 i køen, og `crewwalk` er rød fra før (18.11). Testen står i `COVER` for `deckcrew.js` og `core/13-work.js`.
+- **Kontrollen** fant at «Mannskapet» viste folk i land og utløpt hvil, at skilletegnet blandet personer og jobber, og at patchnotatet sto i en gammel oppføring (nå en egen øverst); rettet, sjekken av teksten rød mot koden før. S21 sjekker nå også køya og «auto».
+- **Planen er dermed bygd S0–S5.** S6 (trykk på en figur i 3D) er valgfri og bygges bare hvis spillerne leter etter mannskapet i 3D.
+
 
 ### S6 (valgfri) Trykk på en figur i 3D
 

@@ -381,6 +381,12 @@ Planen: `docs/planer/mannskapsstyring.md` S4. Her gir spilleren ordrene fra S2 o
 - **«Pause» og «Fortsett»** på mannskapets jobber, på siden og i Service-appens arbeidskø (handlingen `wk-hold`).
 - **Test:** `tests/mannskapsordre.py` (ekte trykk, begge formater, 1, 2 og 4 i mannskapet).
 
+## 5.19i-7 Ordrene på driftsplanen og i flåten (Mannskapsstyring S5, steg 217, 09.12.2026)
+
+- Ordrene gjelder overalt der `workAssign` gjelder: på driftsplanen, i flåten og med spillet lukket (V5 A). Planens frivakt og roret går foran (frivakta er ikke i fordelingen; Auto sender ingen til køya mens den går).
+- Planen viser mannskapet under «Planen valgte» (`crewOrders` i `ui/05d-plan2.js`): «auto», eller «Per: fiske · Kari: sløying og hvil · de andre på auto».
+- Tester: `driftsplan2test` S21 (du i land, en dag på planen, ordren og køya), `tests/ordredekk.py` (en fast jobb på hver stasjon, figurene på dekket), `mannskapsordre` (frivakta går foran).
+
 ## 5.19j Dekkene lagt opp etter arbeidsgangen (FB7c–d, steg 125c–d, 15.11.2026)
 
 Jonas 15.11.2026: tingene plasseres «på plasser som harmonerer med arbeidsprosessene». På alle åtte kystbåtene står haleren, bløggekaret, sløyebordet og luka (eller fiskekaret) langs rekka på halerens side i den rekkefølgen; sløyeren står innenfor bordet og ser ut mot rekka. Plassene er tegnet i `docs/planer/dekk/` og står i modellenes ankere (`work.gut`, `work.bleed`, `work.drop`, `work.solo`, `work.nopack`, `work.bord`, `work.tl`, `hatchSize`); `places()` og `deckPoints()` leser dem, og søket brukes bare der modellen ikke gir dem. På de fire minste dekkene bløgger haleren selv (`solo`), og på båtene med lasterom iser ingen på dekk (`nopack`): luka står åpen mens de fisker og mens isen tas imot i havn. `node tests/unit/run.mjs dekkplan` holder modellene til forslagene og reglene. Alt om valgene: `docs/planer/arbeidsceller.md` fra «Ny retning 15.11.2026».
