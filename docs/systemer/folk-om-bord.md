@@ -361,12 +361,14 @@ Planen: `docs/planer/mannskapsstyring.md` S2 (valgene V1, V2, V3 og V5 A). Spill
 
 Planen: `docs/planer/mannskapsstyring.md` S3 (V4 A; Jonas valgte 09.12.2026 at Auto hviler når det er rolig). #849: to lærlinger på plastsjarken kom ned fra rødt bare ved kai. #801: spillerne så ikke hvorfor innsatsen var lav.
 
-- **`c.bunk`** (`bunkTick` hver time etter slitenheten i `crewTick`, `bunkMinute` hvert minutt fra `workMinute`, begge i `core/04-crew.js`): `'ord'` (hvil på ordre) eller `'auto'`. Den i køya er ikke i `crewAboard()` (men i `crewAboard(H, true)`), er ikke på dekk i 3D og hviler som frivakta: 8 i timen, 12 om natta.
+- **`c.bunk`** (`bunkTick` hver time etter slitenheten i `crewTick`, `bunkMinute` hvert minutt fra `workMinute`, begge i `core/04-crew.js`): `'ord'` (hvil på ordre) eller `'auto'`. Den i køya er ikke i `crewAboard()` (men i `crewAboard(H, true)`), er ikke på dekk i 3D og hviler som frivakta: 8 i timen, 12 om natta. Hvil på ordre går til køya samme minutt; uten ledig køye sier den «tar det med ro på dekk: ingen ledig køye nå».
 - **Bare på båter med køyer** (`bunks()`), høyst så mange som båten har (frivakta og du i din teller), og aldri så mange at ingen er våkne når du ikke er oppe. Uten køyer hviler den med ordre på dekk og sier «tar det med ro: ingen køyer om bord, uthvilt først i land» (`ordRestDeck`); slitasjen er da som for en pause.
 - **Auto** (`BUNK`): den slitneste over 70 når noen andre på dekk har pause (under fart, ligger stille, en rolig time), eller med en gang over 90. Opp igjen under 25, når redskapet settes eller trekkes, i havn, eller når ingen andre er våkne. Med driftsplanens døgndrift (`sleepW`) sender Auto ingen.
 - **Om bord › Mannskap og drift:** kortet «I køya» (eller «Ikke på dekk») med grunnen og energien; hver persons kort har en linje med de to tingene som trekker innsatsen mest ned og et råd (`crewDrag`, `DRIVE_TIP` ved `crewDrive`).
 - **Målt** i planens «S3 gjort»: juksa i tolv timer som før (innenfor støyen på ±3 %); #849 fra 1 196 til 1 526 kg, og slitenheten fra 100 til 26–30.
-- **Test:** `tests/unit/hvilesjo.test.mjs` (28 sjekker, rød mot koden før).
+- **Redskapet teller dem i køya** (`gearHands` i `core/05-vessels.js`: «garn krever to om bord», trekket, driftsplanens garn), og de står opp samme minutt det settes eller trekkes, også de som hviler på ordre. Arbeidstakten og «sløy først» teller bare de våkne (`handsAboard`). Sovner du med alle i køya, står én opp (`bunkWake`). Driftsplanens hvil for anker venter på dem i køya (`drFat`).
+- **I 3D** forsvinner den som går til køya fra dekket, som frivakta; å gå inn døra venter på `src/js/deckcrew.js` (eid av steg 121 i køen).
+- **Test:** `tests/unit/hvilesjo.test.mjs` (40 sjekker, rød mot koden før).
 
 ## 5.19j Dekkene lagt opp etter arbeidsgangen (FB7c–d, steg 125c–d, 15.11.2026)
 

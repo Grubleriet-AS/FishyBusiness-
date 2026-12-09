@@ -227,7 +227,14 @@ Ferdig når:
 | Minutter på pause (utslitt på dekk) | 1 408 | 60 |
 
   Før S3 sto de utslitte på dekk og gjorde lite; nå ligger de i køya, først den ene og timen etter begge, og er tilbake i arbeidet etter ni og ti timer.
-- **Testene:** `tests/unit/hvilesjo.test.mjs` (28 sjekker; rød mot koden før: 14 FEIL). Fingeravtrykket av fordelingen minutt for minutt (`mannskapsordre`) er uendret, fordi køya settes én gang i timen og ikke rører `workAssign`.
+- **Kontrollen** (09.12.2026) fant feil der den i køya forsvant fra `crewAboard()`, som flere regler leser. Rettet samme dag, hver med en sjekk sett rød mot koden før (7 FEIL):
+  - *Garnet:* «Garn krever minst to om bord» telte ikke den i køya, så trekket ble nektet eller stoppet, og driftsplanens garnlenke ble stående. Nå teller redskapet dem i køya (`gearHands` i `core/05-vessels.js`), og de står opp samme minutt redskapet settes eller trekkes, også de som hviler på ordre (V2: redskap halvveis ute går foran). Arbeidstakten og «sløy først» teller fortsatt bare de våkne (`handsAboard`).
+  - *Du sovner med alle i køya:* loggen sa at båten drev. Nå står én opp før det avgjøres (`bunkWake` i `fallAsleep`).
+  - *Hvil på ordre* går til køya samme minutt den gis (`bunkOrd` i `bunkMinute`), ikke ved neste hele time. Den som ikke får køye (fulle, eller må være våken), sier «tar det med ro på dekk: ingen ledig køye nå» (`ordRestWait`).
+  - *Driftsplanens hvil for anker* venter også på dem i køya (`drFat`). Den som ligger i sjøen etter mann over bord, regnes ikke som våken. Pushvarselet om slitent mannskap sier at de går til køya på båter med køyer. Rådet om kulde sier ikke «kjøp varmedress» når alle har en. Rådet står også på kortet til den som har pause.
+  - *3D:* den som går til køya, forsvinner fra dekket der han står (som frivakta i dag) i stedet for å gå inn døra. Rettingen i `src/js/deckcrew.js` er skrevet og prøvd, men ikke lagt inn, fordi steg 121 (FB3) står som eier av fila i køen; den står i den radens tekst.
+  - `crewAboard()` har fått én ny ting: den utelater dem i køya slik den alltid har utelatt frivakta. Planen sa at den ikke skulle få ny betydning; det var opphavet til feilene over, og hver regel som teller folk, er gått gjennom.
+- **Testene:** `tests/unit/hvilesjo.test.mjs` (40 sjekker; rød mot koden før S3: 14 FEIL, og de sju fra kontrollen røde mot første utgave). Fingeravtrykket av fordelingen minutt for minutt (`mannskapsordre`) er uendret, fordi køya settes én gang i timen og ikke rører `workAssign`.
 
 ### S4 Siden: ordrene på Om bord › Mannskap
 

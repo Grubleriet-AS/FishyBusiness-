@@ -856,7 +856,7 @@ Handlingsrommet: one layer between the rules and the screen (steg 149, K1 of doc
 - **279** why can I not? One table for the reasons a purchase or a move can give: the words deal() (notes, eq, cap), kmBuyWhy and kmWhy
   - 332 `rmWhy(code, ctx)`
 
-## `src/js/core/04-crew.js` (828 linjer)
+## `src/js/core/04-crew.js` (846 linjer)
 
 crew: people with skills, habits and moods
 
@@ -907,48 +907,51 @@ crew: people with skills, habits and moods
 - **387** what lifts or drags a person's effort just now, besides what they can and who they are (Jonas 23.10.2026: «dette skal være dynamisk
   - 393 `crewDrive(c, H, hs)`
   - 422 `crewDrag(c, H, hs)`
-  - 429 `crewEffort(c, H, hs)`
-- **436** samhold: how the crew aboard pull together (Jonas 23.10.2026: «Samhold ja, men det må gjøres intuitivt»), 0-100 per vessel (S.team,
-  - 441 `crewTeam()`
-  - 446 `teamHour(H, on, hs, food)`
-  - 465 `teamLine()`
-  - 473 `teamEff(team, me = true, g = 'juksa')`
-  - 475 `compat(a, b)`
-  - 488 `crewById(id)`
-  - 491 `holdNet()`
-  - 500 `crewSettle(c)`
-  - 509 `crewQuit(c, why, whyEn)`
-- **512** Ø11.9 the employment agreement (L7; docs/systemer/sjofart-og-lover.md 2.4 and kap. 10): skipsarbeidsloven, LOV-2013-06-21-102
-  - 523 `avtAddMonths(t, n)`
-  - 529 `crewAvt(c)`
-  - 536 `crewPos(c)`
-  - 539 `crewFrist(c, t = S.t)`
-  - 552 `crewNotice(c, gr)`
-  - 561 `crewOppTick(c)`
-  - 569 `crewStay(c)`
-  - 581 `crewGrunn(c)`
-  - 589 `crewLetGo(c)`
-  - 612 `crewMoveTrip(from, to)`
-  - 619 `crewMove(c, vid)`
-- **644** Named folk on the coast (Jonas 06.11.2026): real people who have asked to be in the game, as crew to hire at their home quay
-  - 654 `namedAge(n, H)`
-  - 655 `namedMake(n)`
-  - 660 `namedTaken(nid)`
-  - 661 `namedTick(B)`
-  - 670 `borsTick(H)`
-  - 680 `crewRumour()`
-- **684** the bunk at sea (Mannskapsstyring S3, V4 A, Jonas 09.12.2026; #849: two apprentices on the plastsjark came down from red only at the
-  - 697 `bunkTick(H)`
-  - 709 `bunkMinute()`
-  - 715 `crewSeaFat(c, fishing, workF, night)`
-  - 716 `crewTick(H)`
-  - 789 `codRoom(H)`
-- **791** the crew fly to and from Svalbard (H1b R7, 05.11.2026; docs/planer/havsteget-h1b-rammen.md V4 B)
-  - 805 `flyIn(c)`
-  - 814 `flyOut(c)`
-  - 822 `flyTick()`
+  - 431 `crewEffort(c, H, hs)`
+- **438** samhold: how the crew aboard pull together (Jonas 23.10.2026: «Samhold ja, men det må gjøres intuitivt»), 0-100 per vessel (S.team,
+  - 443 `crewTeam()`
+  - 448 `teamHour(H, on, hs, food)`
+  - 467 `teamLine()`
+  - 475 `teamEff(team, me = true, g = 'juksa')`
+  - 477 `compat(a, b)`
+  - 490 `crewById(id)`
+  - 493 `holdNet()`
+  - 502 `crewSettle(c)`
+  - 511 `crewQuit(c, why, whyEn)`
+- **514** Ø11.9 the employment agreement (L7; docs/systemer/sjofart-og-lover.md 2.4 and kap. 10): skipsarbeidsloven, LOV-2013-06-21-102
+  - 525 `avtAddMonths(t, n)`
+  - 531 `crewAvt(c)`
+  - 538 `crewPos(c)`
+  - 541 `crewFrist(c, t = S.t)`
+  - 554 `crewNotice(c, gr)`
+  - 563 `crewOppTick(c)`
+  - 571 `crewStay(c)`
+  - 583 `crewGrunn(c)`
+  - 591 `crewLetGo(c)`
+  - 614 `crewMoveTrip(from, to)`
+  - 621 `crewMove(c, vid)`
+- **646** Named folk on the coast (Jonas 06.11.2026): real people who have asked to be in the game, as crew to hire at their home quay
+  - 656 `namedAge(n, H)`
+  - 657 `namedMake(n)`
+  - 662 `namedTaken(nid)`
+  - 663 `namedTick(B)`
+  - 672 `borsTick(H)`
+  - 682 `crewRumour()`
+- **686** the bunk at sea (Mannskapsstyring S3, V4 A, Jonas 09.12.2026; #849: two apprentices on the plastsjark came down from red only at the
+  - 705 `bunkCtx(H)`
+  - 709 `bunkOrd(X)`
+  - 711 `bunkWake()`
+  - 714 `bunkTick(H)`
+  - 726 `bunkMinute()`
+  - 733 `crewSeaFat(c, fishing, workF, night)`
+  - 734 `crewTick(H)`
+  - 807 `codRoom(H)`
+- **809** the crew fly to and from Svalbard (H1b R7, 05.11.2026; docs/planer/havsteget-h1b-rammen.md V4 B)
+  - 823 `flyIn(c)`
+  - 832 `flyOut(c)`
+  - 840 `flyTick()`
 
-## `src/js/core/05-vessels.js` (1705 linjer)
+## `src/js/core/05-vessels.js` (1708 linjer)
 
 ---------- other vessels (deterministic, so every player sees the same traffic) ----------
 
@@ -1050,30 +1053,30 @@ crew: people with skills, habits and moods
   - 1396 `catchTi(sp, kg, opt)`
   - 1403 `addCatch(sp, kg, cls, hook, opt)`
 - **1429** work on deck: gutting and icing take hands and time
-  - 1445 `deckHands()`
-  - 1448 `deckPending()`
-  - 1449 `deckEta(hands)`
-  - 1455 `moveKg(x, kg, patch)`
-  - 1463 `iceMinute()`
-  - 1470 `iceOut(out)`
-  - 1476 `deckMinute()`
-- **1501** lying to in a storm (H1b R8, 05.11.2026)
-  - 1523 `quayFar(b)`
-  - 1527 `lieTo(W, hs)`
-  - 1534 `lieToStep(W, hs)`
-  - 1544 `risk(W, hs)`
-  - 1578 `hullRepair()`
-  - 1581 `svcOverdue()`
-- **1582** the rescue boat (plan E3, 05.10.2026)
-  - 1608 `rescueBases()`
-  - 1617 `rescueBase(p)`
-  - 1624 `rescueAis(H)`
-  - 1628 `rescue(keepCatch)`
-  - 1656 `towSea(p)`
-  - 1661 `towRoutes(b)`
-  - 1672 `towStep(H)`
-  - 1685 `towDone(t)`
-  - 1694 `towPose(frac)`
+  - 1448 `deckHands()`
+  - 1451 `deckPending()`
+  - 1452 `deckEta(hands)`
+  - 1458 `moveKg(x, kg, patch)`
+  - 1466 `iceMinute()`
+  - 1473 `iceOut(out)`
+  - 1479 `deckMinute()`
+- **1504** lying to in a storm (H1b R8, 05.11.2026)
+  - 1526 `quayFar(b)`
+  - 1530 `lieTo(W, hs)`
+  - 1537 `lieToStep(W, hs)`
+  - 1547 `risk(W, hs)`
+  - 1581 `hullRepair()`
+  - 1584 `svcOverdue()`
+- **1585** the rescue boat (plan E3, 05.10.2026)
+  - 1611 `rescueBases()`
+  - 1620 `rescueBase(p)`
+  - 1627 `rescueAis(H)`
+  - 1631 `rescue(keepCatch)`
+  - 1659 `towSea(p)`
+  - 1664 `towRoutes(b)`
+  - 1675 `towStep(H)`
+  - 1688 `towDone(t)`
+  - 1697 `towPose(frac)`
 
 ## `src/js/core/05b-ferje.js` (197 linjer)
 
@@ -1293,7 +1296,7 @@ the tackle shops and the yards along the coast: the other two places of trade (0
   - 36 `portServices(pt, berth)`
   - 44 `placesNear(p, kind, n = 3)`
 
-## `src/js/core/06d-plan-felles.js` (74 linjer)
+## `src/js/core/06d-plan-felles.js` (75 linjer)
 
 The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.2026: its engine and its page, DRIFTUI) was
 
@@ -1308,11 +1311,11 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
   - 54 `drWaiting()`
   - 56 `drLegsStale(o)`
 - **58** the crew: rested, and had enough (Driftsplan 2's limits, DRP2 in 06g-plan2.js)
-  - 59 `drFat()`
-  - 60 `drRested()`
-  - 61 `drTired()`
-- **65** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
-  - 67 `drRulesWhy(o, H)`
+  - 60 `drFat()`
+  - 61 `drRested()`
+  - 62 `drTired()`
+- **66** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
+  - 68 `drRulesWhy(o, H)`
 
 ## `src/js/core/06g-plan2.js` (476 linjer)
 
@@ -2501,7 +2504,7 @@ WHAT A ROUTE MUST NOT SAIL THROUGH (Jonas 05.10.2026: «autoruter aldri skal gå
   - 97 `fuglStr(key, c0, t0, den)`
   - 108 `fuglCount(f)`
 
-## `src/js/core/13-work.js` (556 linjer)
+## `src/js/core/13-work.js` (559 linjer)
 
 work aboard: stations, and how the crew share them
 
@@ -2520,39 +2523,39 @@ work aboard: stations, and how the crew share them
   - 86 `stSkill(c, k, ctx, sk)`
   - 104 `workScore(p, k, ctx, need, sk)`
   - 116 `restScore(p)`
-- **129** the orders (Mannskapsstyring S2, docs/planer/mannskapsstyring.md; V1, V2, V3 and V5 A, Jonas 09.12.2026). Each in the crew is on
-  - 140 `postOf(p)`
-  - 141 `ordRest(c)`
-  - 145 `postTiers(L, k)`
-  - 149 `workWhy(p, k, ctx, sk)`
-  - 160 `stPlaces(st, ctx)`
-  - 171 `workCtx(as)`
-- **187** the crew's own jobs as stations: where they may be worked (in port, or at sea while she goes or lies still: seaWork), how many can
-  - 189 `jobsOpen(as)`
-  - 190 `jobPlaces(j)`
-  - 201 `jobCoop(j, n)`
-  - 205 `jobW(j)`
-  - 211 `jobRate(j, A)`
-  - 218 `jobMinute(j, A)`
-  - 231 `jobWait(j)`
-  - 236 `workAssign(as)`
-- **393** the boat's own hands at the quay (OB4, 11.11.2026, docs/planer/om-bord.md F10, F11, F23; Jonas 09.11.2026: «at arbeidet ombord
-  - 401 `quayRoles(P, ctx)`
-- **414** the deck washed down, the packed lunch and the cold, as roles on those on a break (OB14, 11.11.2026, docs/planer/om-bord.md F12,
-  - 428 `washMin()`
-  - 430 `deckWash()`
-  - 432 `lunchNow()`
-  - 433 `deckRoles(P, ctx)`
-  - 450 `deckDoing(p)`
-- **452** what a person does on a break (Jonas 23.10.2026: «La det også stå hva de gjør når de ikke har en aktiv arbeidsoppgave som feks: lener
-  - 468 `crewVice(c)`
-  - 470 `idleEnv()`
-  - 478 `idleWeights(p, ctx, E, mates)`
-  - 501 `idleAssign(P, ctx)`
-  - 515 `idleText(p)`
-  - 523 `workDoing(p)`
-  - 533 `workTeam(st, g, as)`
-  - 540 `workMinute()`
+- **130** the orders (Mannskapsstyring S2, docs/planer/mannskapsstyring.md; V1, V2, V3 and V5 A, Jonas 09.12.2026). Each in the crew is on
+  - 141 `postOf(p)`
+  - 142 `ordRest(c)`
+  - 146 `postTiers(L, k)`
+  - 150 `workWhy(p, k, ctx, sk)`
+  - 161 `stPlaces(st, ctx)`
+  - 172 `workCtx(as)`
+- **188** the crew's own jobs as stations: where they may be worked (in port, or at sea while she goes or lies still: seaWork), how many can
+  - 190 `jobsOpen(as)`
+  - 191 `jobPlaces(j)`
+  - 202 `jobCoop(j, n)`
+  - 206 `jobW(j)`
+  - 212 `jobRate(j, A)`
+  - 219 `jobMinute(j, A)`
+  - 232 `jobWait(j)`
+  - 237 `workAssign(as)`
+- **396** the boat's own hands at the quay (OB4, 11.11.2026, docs/planer/om-bord.md F10, F11, F23; Jonas 09.11.2026: «at arbeidet ombord
+  - 404 `quayRoles(P, ctx)`
+- **417** the deck washed down, the packed lunch and the cold, as roles on those on a break (OB14, 11.11.2026, docs/planer/om-bord.md F12,
+  - 431 `washMin()`
+  - 433 `deckWash()`
+  - 435 `lunchNow()`
+  - 436 `deckRoles(P, ctx)`
+  - 453 `deckDoing(p)`
+- **455** what a person does on a break (Jonas 23.10.2026: «La det også stå hva de gjør når de ikke har en aktiv arbeidsoppgave som feks: lener
+  - 471 `crewVice(c)`
+  - 473 `idleEnv()`
+  - 481 `idleWeights(p, ctx, E, mates)`
+  - 504 `idleAssign(P, ctx)`
+  - 518 `idleText(p)`
+  - 526 `workDoing(p)`
+  - 536 `workTeam(st, g, as)`
+  - 543 `workMinute()`
 
 ## `src/js/core/14-crewlife.js` (744 linjer)
 
@@ -2703,7 +2706,7 @@ life aboard: learning, meals, the rest rule and what the crew says
   - 588 `sosMobEnd(M, out, how)`
   - 612 `sosNpc()`
 
-## `src/js/core/15-energy.js` (235 linjer)
+## `src/js/core/15-energy.js` (236 linjer)
 
 your own energy: a day at sea empties it, a night ashore fills it
 
@@ -2723,9 +2726,9 @@ your own energy: a day at sea empties it, a night ashore fills it
   - 155 `giveSkip(k, end, t0)`
   - 170 `energyMinute()`
   - 196 `fallAsleep(v, doze)`
-  - 210 `wakeUp()`
-  - 216 `wakeEarly(back)`
-  - 228 `sleepDrift(H)`
+  - 211 `wakeUp()`
+  - 217 `wakeEarly(back)`
+  - 229 `sleepDrift(H)`
 
 ## `src/js/core/16-helm.js` (74 linjer)
 
@@ -4208,7 +4211,7 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 1490 `guestRegister(signIn)`
   - 1505 `guestGift()`
 
-## `src/js/ui/10g-push.js` (210 linjer)
+## `src/js/ui/10g-push.js` (211 linjer)
 
 PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase/migrations/20261005120000_push.sql and
 
@@ -4220,11 +4223,11 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 63 `pushAuto()`
   - 66 `pushAsk()`
   - 78 `pushItems(now)`
-  - 178 `pushPlan(away)`
-  - 186 `pushStart()`
-  - 194 `pushCardRow()`
-  - 201 `pushCatToggle(k)`
-  - 206 `pushToggle()`
+  - 179 `pushPlan(away)`
+  - 187 `pushStart()`
+  - 195 `pushCardRow()`
+  - 202 `pushCatToggle(k)`
+  - 207 `pushToggle()`
 
 ## `src/js/ui/10h-world.js` (448 linjer)
 
