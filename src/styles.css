@@ -770,7 +770,7 @@ body.setmode #rAuto{display:none!important}
 button.wk-dkb{min-height:48px;align-items:center;color:inherit;font:inherit;font-size:13px;cursor:pointer}.wk-dkb.sel{outline:2px solid var(--m-ok,#1e8c6e)}
 .wk-ord{display:flex;gap:6px;margin:6px 0 4px}.wk-ord > .ph-btn{margin:0;min-height:48px;min-width:0}.wk-ord .wk-job{flex:2 1 0}.wk-ord .wk-rest{flex:1 1 0}.wk-ord .wk-myp{flex:0 0 auto;padding:0 22px}
 .wk-job.set,.wk-myp.set,.wk-rest.set{box-shadow:inset 0 0 0 2px var(--m-ok,#1e8c6e)}.wk-job.sel{outline:2px solid var(--m-ok,#1e8c6e)}
-#drawerBody .wk-ord .ph-btn,#drawerBody .wk-sheet .ph-btn,#drawerBody .wk-opt-r .ph-btn,#drawerBody .wk-autoc .ph-btn{min-height:48px}
+#drawerBody .wk-ord .ph-btn,#drawerBody .wk-sheet .ph-btn,#drawerBody .wk-opt-r .ph-btn,#drawerBody .wk-autoc .ph-btn,#drawerBody .wk .wk-rest,#drawerBody .ph-btn.wk-holdb,.ph-btn.wk-holdb{min-height:48px}
 .wk-sheet{position:sticky;bottom:0;z-index:2;margin:10px -4px 0;padding:10px 12px 12px;border-radius:14px 14px 0 0;background:#22394B;border-top:1px solid rgba(238,244,247,.28);box-shadow:0 -10px 28px rgba(0,0,0,.55);max-height:62vh;overflow:auto}
 .wk-sh-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.wk-sh-x{flex:0 0 48px;height:48px;border:0;border-radius:50%;background:rgba(238,244,247,.14);color:inherit;font:700 18px var(--sans);cursor:pointer}
 .wk-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:52px;margin:6px 0 0;padding:8px 12px;border-radius:var(--r-btn);border:1px solid rgba(238,244,247,.3);background:rgba(238,244,247,.06);color:inherit;font:inherit;text-align:left;cursor:pointer}

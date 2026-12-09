@@ -126,7 +126,7 @@ const WORK_WHY = {skipper:['skipperen', 'the skipper'], mate:['styrmannen har ro
   order:['fast jobb', 'their set job'], ordRest:['hviler på ordre', 'resting on your order'], ordRestDeck:['tar det med ro: ingen køyer om bord, uthvilt først i land', 'taking it easy: no bunks aboard, rested only ashore'],
   ordRestWait:['tar det med ro på dekk: ingen ledig køye nå', 'taking it easy on deck: no bunk free now'], postRor:['fast jobb, men roret går foran', 'set job, but the helm comes first'],
   postFort:['fast jobb, men tauene går foran', 'set job, but the lines come first'], postHal:['fast jobb, men redskapet hales nå', 'set job, but the gear is coming in'],
-  postCook:['fast jobb, men maten går foran', 'set job, but the meal comes first'], postSloy:['fast jobb ved isen: sløyer og iser selv', 'set to the ice: guts and ices it himself'], postIdle:['ingenting på den faste jobben nå, hjelper til', 'nothing at their set job now, helping out']};
+  postCook:['fast jobb, men maten går foran', 'set job, but the meal comes first'], postSloy:['fast jobb ved isen: sløyer og iser selv', 'set to the ice: guts and ices too'], postIdle:['ingenting på den faste jobben nå, hjelper til', 'nothing at their set job now, helping out']};
 // ---- the orders (Mannskapsstyring S2, docs/planer/mannskapsstyring.md; V1, V2, V3 and V5 A, Jonas 09.12.2026). Each in the crew is on
 // Auto until given an order, and a save without the fields is Auto. An order is data on the person, with no dice, so the time away
 // (catchUp) and the fleet's other boats give the same answer as the boat you watch.
