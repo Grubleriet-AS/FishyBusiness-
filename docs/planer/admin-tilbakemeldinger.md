@@ -44,13 +44,13 @@ Klassifisereren setter **merkelapper**, reglene regner **viktigheten**, og datab
 
 **AT2 Viktigheten på ett sted** (`middels`): `tools/triage/viktighet.py`, én ren funksjon med selvtest: alvor (5 tapt lagring, kjøp eller krasj; 3 feil; 2 forvirring eller ytelse; 1 ønske) × rekkevidde (ulike spillere, logaritmisk) × 2 i de første ti minuttene × 1,5 over 20 timer × tid (halveres etter sju dager uten ny rapport). Det følger prioriteringen i «Live-drift» i `CLAUDE.md`. `klynge.py` og notatrutinen bruker den; modellen skriver aldri en vekt selv. Test: selvtesten, sett rød.
 
-**AT2: «Ferdig når»** (Magnus 09.12.2026: «lets begin on AT2»; ingen database, `middels`; lagringen av viktigheten for innboksen hører til AT5)
+**AT2: «Ferdig når»** (Magnus 09.12.2026: «lets begin on AT2»; ingen database, men `hoy` i `tools/ci/risiko.py` fordi `tools/feedback/agent.py` endres; lagringen av viktigheten for innboksen hører til AT5)
 1. `tools/triage/viktighet.py` har vekten ett sted, med selvtest sett rød: alvor (1–5 fra skjemaet) × rekkevidde (1 + log2 av ulike spillere) × 2 i starten × 1,5 over 20 timer. Viktigheten er vekten halvert for hver sjuende dag siden den siste rapporten.
 2. `klynge.py` veier hver tilbakemelding gjennom den (ingen egen regning i `classify_feedback`). Grensen for å vekke Opus (`MIN_FIX`) bruker vekten; køen og rapportens lister ordnes etter viktigheten, så ingenting gammelt faller ut av køen.
 3. `agent.py note` regner `ai_score` selv av `--sev`, `--players` (hvor mange ulike spillere modellen talte) og radens spilletid. Et første notat med `--score` avvises; `RUTINE.md` punkt 3 sier det.
 4. Feilklyngene fra feillista beholder sin egen vekt (økter, ikke spillere), og systemdokumentet sier hvorfor og beskriver vekten og viktigheten ett sted.
 
-**Starten** er det `klynge.py` alt bruker: under én time spilt eller i veiledningen. «De første ti minuttene» kan ikke leses av rapporten: den har spillklokka (`S.t`) og spilletiden i bånd (`<1 t`), ikke minutter spilt.
+**Starten** er under én time spilt eller i veiledningen. «De første ti minuttene» kan ikke leses av rapporten: spilletiden kommer i bånd (`<1 t`), og `meta.t` er verdensklokka, ikke minutter spilt.
 
 **AT3 Klassifisereren med fast skjema** (`middels`): notatet blir JSON etter et fast skjema (type, område fra en fast liste, alvor, «gjelder penger eller lagring», gjentakbar, kort beskrivelse uten spillerens ord, svarforslag), sjekket mot skjemaet før det lagres; nøkkelordlistene i `klynge.py` blir reserven når modellen ikke svarer. Før den stoles på: målt mot Jonas' egne statuser på de siste 100 (andelen der type og alvor stemmer). Filer: `tools/feilretting/RUTINE.md`, `tools/triage/klynge.py`, `tools/feedback/agent.py`.
 

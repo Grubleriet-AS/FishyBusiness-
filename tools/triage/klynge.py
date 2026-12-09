@@ -307,7 +307,7 @@ def last_kind(what):
 
 def order(fix_cl, fix_fb, last_fix=None):
     """The one list Opus takes the first of: [('klynge', c) | ('fb', f)]. The players come first: the error list's clusters and the
-    players' reports, each by its weight; the regression's red tests after them (Jonas 28.11.2026, «kjør på»: the players' reports
+    players' reports, each by its importance (tools/triage/viktighet.py); the regression's red tests after them (Jonas 28.11.2026, «kjør på»: the players' reports
     before the red tests). And of the two kinds from the players, the one the last fix was not goes first, so the reports get every
     other run while both wait: 20.–28.11.2026 the clusters took 20 Opus runs, the red tests 10 and the reports none. With no history
     the error list goes first (a crash before a bug)."""

@@ -135,7 +135,7 @@ def note(o):
         if err: sys.exit('note %d does not hold the schema, nothing saved:\n  - ' % o.id + '\n  - '.join(err))
         text = NS.note_text(m, o.note)
         o.score = V.of_row(row_of(o.id, o.src) or {}, m['alvor'], o.players, m['type'])
-    try: call('note2', fid=o.id, note=text, score=o.score, st=o.status, reply=o.reply, meta=m)
+    try: call('note2', fid=o.id, note=text, score=o.score if m else None, st=o.status, reply=o.reply, meta=m)   # (a new note keeps its weight)
     except SystemExit as e:
         if not OLD_ONLY.search(str(e)): raise
         if o.score is None: sys.exit('note %d: note2 is not deployed yet, and the old way needs --score (it would set the score to 0)' % o.id)
@@ -267,6 +267,8 @@ def selftest():
         eq('spillerens ord: ingenting sendt', run(F[:-4] + ['--short', 'Båten la seg på land ved Gibostad', '--from', d])[0], [])
         eq('uten --from: ingenting sendt', run(F[:-2])[0], [])
         eq('et nytt notat beholder feltene', run(['--status', 'planned', '--note', 'PR https://github.com/x/y/pull/9']), ([('note2', None, 'PR https://github.com/x/y/pull/9', None)], None))
+        eq('et nytt notat beholder vekten, også med --score', run(['--note', 'teknisk: noe annet', '--score', '2'])[0], [('note2', None, 'teknisk: noe annet', None)])
+        eq('den gamle veien: et nytt notat sender --score (samme vekt som før)', run(['--note', 'PR x', '--score', '4.5'], fail=True)[0], [('note', None, 'PR x', 4.5)])
         eq('før note2 er deployet: den gamle veien, med den utregnede vekten', run(F, fail=True)[0], [('note', None, 'teknisk: Autonav går over land', 4.5)])
         eq('før note2 er deployet: uten score sendes ingenting', run(['--status', 'planned', '--note', 'PR x'], fail=True),
            ([], 'note 5: note2 is not deployed yet, and the old way needs --s'))
