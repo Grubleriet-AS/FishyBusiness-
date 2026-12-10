@@ -53,6 +53,10 @@ En skill er en fil `.claude/skills/<navn>/SKILL.md` med en framgangsmåte. `/<na
 | `/planlegg <funksjon>` | en større funksjon med valg | les systemdokumentet, skriv planen til `docs/planer/<navn>.md` med faser som hver passer én økt (som D1–D6 for driftsplanen), still valgene som A/B/C med anbefaling, og vent på klarsignal |
 | `/okt-slutt` | siste handling i hver økt | `BACKLOG.md` ajour, systemdokumentet ajour, alt pushet, og en kort status i tre linjer: gjort, prøvd hvor, neste |
 | `/blender <modell>` | en ny eller endret modell | rørledningen i 5.13: skriptet i `tools/…`, `bpy==4.5.4`, eksport til `src/data/*.b64`, linjene i malen, kontrollbildene, `vessel3d` bare når båtmodellene er endret |
+| `/avklar <ønsket>` | et ønske som kan forstås på to måter (10.12.2026) | gjenta oppgaven med én setning i spillets ord, svar selv på det koden kan svare på, høyst tre spørsmål ett om gangen med anbefaling; ikke i rutiner, og ikke i stedet for `/planlegg` |
+| `/feilsok <feilen>` | noe er galt, eller en test er rød uten kjent grunn (10.12.2026) | en sjekk som viser feilen før noe rettes, tre til fem grunner vist for Jonas, én måling om gangen med merkede logger, rød test først, høyst to forsøk, rydd og si hvilken grunn det var |
+| `/forklar <hva>` | Jonas spør hvordan noe virker (10.12.2026) | spillets ord først, så hvordan delene henger sammen, så filene; fagord med én linje; bygger ingenting |
+| `/ny-regel <regelen>` | «ny regel», «husk alltid», eller en regel som skal fjernes (10.12.2026) | en hook når en maskin kan sjekke det, ellers én linje i `CLAUDE.md` med Jonas' ord i `docs/regler-bakgrunn.md`; før en regel fjernes, si hva den verner |
 
 Innebygde som brukes i tillegg: `/code-review` før push av endringer i kjernefilene (`03-simulation`, `05-vessels`, `10-gear`, `03e-rules`, `10f-cloud`, lagring og penger) og av alt over rundt 150 linjer; `/simplify` etter en funksjon, før `/lever`; plan-modus i stedet for `/planlegg` når Jonas vil se planen før noe skrives til repoet; `/compact` med beskjed om hva som skal beholdes («behold valgene A–D og fillista») når en økt må fortsette etter en lang utredning.
 
