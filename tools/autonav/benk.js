@@ -179,8 +179,17 @@
       if (e.ll){ const p = natP(e.ll[0], e.ll[1]); await mapPreload([p], kinds); return {kind:'ll', id:null, p, name:e.navn || 'punkt'}; }
       if (e.port){ const pt = await ALS.place('port', e.port); return {kind:'port', id:pt.id, p:pt.p, name:pt.name, pt}; }
       // (open water by a place, for the run over every place of the coast, benk.py --alle: the nearest point 0.5-3 km off that is
-      // deeper than 15 m and 300 m from the coast, as tests/allesteder.py takes it for the old Autonav)
-      if (e.sea){ const pt = await ALS.place('port', e.sea); let open = null; for (let rr = 0.5; rr <= 3 && !open; rr += 0.25) for (let a = 0; a < 6.28; a += 0.26){ const c = {x:pt.p.x + Math.cos(a) * rr, y:pt.p.y + Math.sin(a) * rr}; try { if (!isLand(c) && depthF(c) > 15 && coastDist(c) > 0.3){ open = c; break; } } catch (e2){} }
+      // deeper than 15 m and 300 m from the coast, as tests/allesteder.py takes it for the old Autonav;
+      // one in the same water as the harbour's point first (the water filled from it on a grid of 30 m within 3 km): the nearest in
+      // any direction lay 2.2 km off across a peninsula from Vallersund, in another fjord, and the way round it was too long a search
+      // for the planner, 10.12.2026; the nearest in any direction where none is, as before)
+      if (e.sea){ const pt = await ALS.place('port', e.sea); let open = null, any = null; const G = 0.03, R = Math.ceil(3.1 / G), W = 2 * R + 1, wet = new Uint8Array(W * W);
+        const at = (i, j) => { try { return !isLand({x:pt.p.x + (i - R) * G, y:pt.p.y + (j - R) * G}); } catch (e2){ return false; } };
+        const Qf = [R * W + R]; wet[R * W + R] = 1;
+        while (Qf.length){ const k = Qf.pop(), i = k % W, j = (k - i) / W; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const a = i + di, b = j + dj, n = b * W + a; if (a < 0 || b < 0 || a >= W || b >= W || wet[n]) continue; wet[n] = 2; if (at(a, b)){ wet[n] = 1; Qf.push(n); } } }
+        const same = c => { const i = Math.round((c.x - pt.p.x) / G) + R, j = Math.round((c.y - pt.p.y) / G) + R; return i >= 0 && j >= 0 && i < W && j < W && wet[j * W + i] === 1; };
+        for (let rr = 0.5; rr <= 3 && !open; rr += 0.25) for (let a = 0; a < 6.28; a += 0.26){ const c = {x:pt.p.x + Math.cos(a) * rr, y:pt.p.y + Math.sin(a) * rr}; try { if (!isLand(c) && depthF(c) > 15 && coastDist(c) > 0.3){ if (!any) any = c; if (same(c)){ open = c; break; } } } catch (e2){} }
+        open = open || any;
         if (!open) return {skip:'no open water within 3 km'}; await mapPreload([open], kinds); return {kind:'ll', id:null, p:open, name:pt.name + ' (åpent vann)'}; }
       if (e.rorbu){ const R = await ALS.place('rorbu', e.rorbu); return R ? {kind:'rorbu', id:R.id, p:R.p, name:R.name, pt:R} : {skip:'no shore found for the rorbu'}; }
       if (e.naust){ const pt = portById(e.naust); await mapPreload([pt.p], kinds); S.home = e.naust; S.naust = null; let n = null; for (let i = 0; i < 80 && !(n = naustSite()); i++) await sleep(100);
