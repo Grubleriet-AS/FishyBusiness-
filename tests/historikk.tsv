@@ -8313,3 +8313,5 @@
 2026-12-09 20:01	claude/hopeful-cray-4d7yrb	9752236+	pubtest	OK	78	3d	alene	
 2026-12-09 20:20	claude/hopeful-cray-4d7yrb	9752236+	pokertest	OK	31	lite	alene	
 2026-12-10 08:52	claude/gifted-rubin-jqfj2e	0d3d8bb	kjoptest	OK	118	lite	alene	
+2026-12-10 09:13	claude/gifted-rubin-jqfj2e	ab0fc38+	kjoptest	FEIL	125	lite	alene	FEIL the line under the button has both the request for delivery at once and the acknowledgement that the right of withdrawal is then lost  "💎 betyr ekte penger
+2026-12-10 09:15	claude/gifted-rubin-jqfj2e	ab0fc38+	kjoptest	OK	120	lite	alene	

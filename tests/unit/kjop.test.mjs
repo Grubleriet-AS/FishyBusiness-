@@ -2,7 +2,7 @@
 // (supabase/functions/_shared/kjop.mjs sessionVerdict). Booked only when paid and nothing taken back; never a session refunded in part or in
 // whole, or disputed, so a purchase refunded while the webhook was missing never gives the ware after the money is back; not when the
 // charge cannot be read; and a payment that confirms later (unpaid at the end of Checkout) is left to the webhook.
-import { sessionVerdict, checkoutEmail, createSession, withdrawalParams, consentOf, keepConsent, CONSENT_V } from '../../supabase/functions/_shared/kjop.mjs';
+import { sessionVerdict, checkoutEmail, createSession, withdrawalParams, consentOf, keepConsent, CONSENT_V, gameConsent, CONSENT_GAME } from '../../supabase/functions/_shared/kjop.mjs';
 
 export default async function (t){
   const pi = ch => ({id:'pi_1', latest_charge:ch});
@@ -118,4 +118,17 @@ export default async function (t){
   x = await run(WR, p => p.customer_email ? bad() : null);
   t.eq([x.calls.length, 'customer_email' in x.calls[1], 'receipt_email' in x.calls[1].payment_intent_data, x.calls[1].consent_collection, x.calls[1].payment_intent_data.description ? 'ja' : 'nei'],
     [2, false, false, {terms_of_service:'required'}, 'ja'], 'adressen avvist: kvitteringsadressen går også, avkrysningen og kvitteringslinja står');
+  // the consent given at the game's buy button (10.12.2026, Jonas: as little friction as can be): the line under the button has the
+  // request and the acknowledgement, the tap is the consent, and the page is made without the box; a game from before sends none and
+  // gets the box. Only the version the game's line has counts
+  t.eq(CONSENT_GAME, 'knapp-2026-12-10', 'versjonen av linja i spillet');
+  t.eq(gameConsent('knapp-2026-12-10', '2026-12-10T10:00:00.000Z'), {tos:'knapp', v:'knapp-2026-12-10', at:'2026-12-10T10:00:00.000Z'}, 'samtykket fra knappen');
+  t.eq(gameConsent(undefined), null, 'et spill fra før sender ikke noe: ingen');
+  t.eq(gameConsent(true), null, 'ikke versjonen: ingen');
+  t.eq(gameConsent('knapp-2026-01-01'), null, 'en annen versjon: ingen');
+  for (const en of [false, true]){
+    const w = withdrawalParams(base, en, false), lang = en ? 'en' : 'no';
+    t.eq(['consent_collection' in w, 'terms_of_service_acceptance' in w.custom_text, w.submit_type, !!w.payment_intent_data.description, !!w.custom_text.submit.message],
+      [false, false, 'pay', true, true], lang + ': samtykket gitt i spillet: siden uten avkrysning, men med betalingsknappen, teksten ved den og kvitteringslinja');
+  }
 }

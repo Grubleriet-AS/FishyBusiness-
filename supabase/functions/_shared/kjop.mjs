@@ -47,22 +47,36 @@ export function checkoutEmail(raw){
 // (payment_intent_data.description). CONSENT_V names these words; the consent is kept on the purchase with it (consentOf, the webhook).
 export const CONSENT_V = '2026-12-10';
 const TERMS = 'https://detstorebla.no/vilkar.html#s7';
-/** @param {any} params  @param {boolean} en  @returns {any} a copy of the Checkout params with the box, the button and the receipt line */
-export function withdrawalParams(params, en){
+// The consent is given at the game's buy button (Jonas 10.12.2026, as little friction as can be: «Det må jo være nok at denne teksten
+// står under kjøpsknappen?»): the line under every buy button (ui/10i-shop.js shopFine) has the request for delivery at once and the
+// acknowledgement that the right of withdrawal is then lost, the tap on the button is the player's act, and the game sends CONSENT_GAME
+// with the purchase. Then the page is made without the box (box false). A game from before sends none, and its page has the box.
+/** @param {any} params  @param {boolean} en  @param {boolean} [box] the box on the page (true unless the consent came from the game)
+ *  @returns {any} a copy of the Checkout params with the box, the button and the receipt line */
+export function withdrawalParams(params, en, box = true){
   const p = Object.assign({}, params);
-  p.consent_collection = {terms_of_service: 'required'};
+  if (box) p.consent_collection = {terms_of_service: 'required'};
   p.submit_type = 'pay';
   p.custom_text = Object.assign({}, params.custom_text || {}, {
     submit: {message: en ? 'The order binds you to pay. It is delivered in the game at once.'
                          : 'Bestillingen forplikter deg til å betale. Det leveres i spillet med én gang.'},
-    terms_of_service_acceptance: {message: en
-      ? 'I ask for the purchase to be delivered in the game at once, and I acknowledge that I thereby lose the right of withdrawal ([terms](' + TERMS + ')).'
-      : 'Jeg ber om at kjøpet leveres i spillet med én gang, og erkjenner at angreretten dermed går tapt ([vilkårene](' + TERMS + ')).'},
   });
+  if (box) p.custom_text.terms_of_service_acceptance = {message: en
+      ? 'I ask for the purchase to be delivered in the game at once, and I acknowledge that I thereby lose the right of withdrawal ([terms](' + TERMS + ')).'
+      : 'Jeg ber om at kjøpet leveres i spillet med én gang, og erkjenner at angreretten dermed går tapt ([vilkårene](' + TERMS + ')).'};
   p.payment_intent_data = Object.assign({}, params.payment_intent_data || {}, {description: en
-    ? 'Delivered in the game at once. At checkout you asked for that and acknowledged that the right of withdrawal is then lost (Norwegian Cancellation Act § 22 n).'
-    : 'Levert i spillet med én gang. I kassen ba du om det og erkjente at angreretten da går tapt (angrerettloven § 22 n).'});
+    ? 'Delivered in the game at once. With the purchase you asked for that and acknowledged that the right of withdrawal is then lost (Norwegian Cancellation Act § 22 n).'
+    : 'Levert i spillet med én gang. Ved kjøpet ba du om det og erkjente at angreretten da går tapt (angrerettloven § 22 n).'});
   return p;
+}
+
+// The version of the line under the game's buy buttons; the game sends it with a purchase made by a tap there. Only this one counts:
+// another (an older line, or anything else) gives null, and the page then has the box
+export const CONSENT_GAME = 'knapp-2026-12-10';
+/** @param {unknown} raw  @param {string} [at]  @returns {{tos: string, v: string, at: string}|null} */
+export function gameConsent(raw, at){
+  if (raw !== CONSENT_GAME) return null;
+  return {tos: 'knapp', v: CONSENT_GAME, at: at || new Date().toISOString()};
 }
 
 // The consent as Stripe gives it on the paid session, to be kept on the purchase (proof, § 7): null when there is none (a session made

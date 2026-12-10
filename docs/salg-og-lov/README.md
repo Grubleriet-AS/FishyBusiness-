@@ -1,6 +1,6 @@
 # Salgsstrategier for Det Store Blå innenfor vedtatt lov
 
-> **Rettet 10.12.2026:** funnet i kapittel 1 (angreretten i kassen) er rettet i samme økt: avkrysningen i Stripe-kassen, betalingsknappen, bekreftelsen i kvitteringen, samtykket lagret på kjøpet og angreskjemaet i vilkårene (`supabase/functions/_shared/kjop.mjs` `withdrawalParams` og `keepConsent`, `src/legal/vilkar.html` § 7). Det gjelder fra Jonas har flettet PR-en, deployet `shop-checkout` og `stripe-webhook` og satt vilkårs-URL-en i Stripe.
+> **Rettet 10.12.2026:** funnet i kapittel 1 (angreretten i kassen) er rettet i samme økt: samtykket i linja under hver kjøpsknapp i spillet (Jonas valgte det framfor en avkrysning hos Stripe, for minst mulig friksjon; et spill fra før får avkrysningen), betalingsknappen, bekreftelsen i kvitteringen, samtykket lagret på kjøpet og angreskjemaet i vilkårene (`supabase/functions/_shared/kjop.mjs` `withdrawalParams` og `keepConsent`, `src/legal/vilkar.html` § 7). Det gjelder fra Jonas har flettet PR-en, deployet `shop-checkout` og `stripe-webhook` og satt vilkårs-URL-en i Stripe.
 
 Per 10.12.2026. Den eneste grensen her er vedtatt norsk lov, forskrift og regelverk som er i kraft. Spillets egne regler (ingen spillvaluta, ingen nedtelling i butikken, ingen tilfeldige pakker, intet tidspress knyttet til butikken) er ikke regnet som grenser. Forslag, veiledninger, CPC-prinsipper, Forbrukertilsynets praksis og Digital Fairness Act er ikke tatt med.
 

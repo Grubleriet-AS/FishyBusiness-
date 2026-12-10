@@ -11,10 +11,11 @@
 // page), never from the game. The company sells, and Stripe takes the payment (Jonas 05.10.2026: «Nei til managed payments. Vi kan
 // eventuelt aktivere dette når vi går internasjonalt»): STRIPE_MANAGED=1 makes Stripe the merchant of record (Managed Payments: tax,
 // fraud, disputes, refunds and receipts are Stripe's), STRIPE_TAX=1 lets Stripe Tax add the VAT once the company is registered. The
-// game's buy button comes straight here (ui/10i-shop.js shopFine says what the page will ask). The page has the box for the right of
-// withdrawal, not ticked, which must be ticked to pay, the pay button with the words that the order binds, and the receipt line that
-// confirms the consent (angrerettloven §§ 16, 18, 22 n; kjop.mjs withdrawalParams, 10.12.2026); the consent is kept on the purchase
-// (keepConsent, here in verify and in stripe-webhook). The box needs the terms URL set in Stripe's Dashboard (public details).
+// game's buy button comes straight here. The consent to delivery at once and the acknowledgement that the right of withdrawal is then
+// lost are the tap on that button, under the line that says so (ui/10i-shop.js shopFine), sent as `consent` and kept on the purchase;
+// the page has the pay button with the words that the order binds, and the receipt line that confirms the consent (angrerettloven
+// §§ 16, 18, 22 n; kjop.mjs withdrawalParams and gameConsent, 10.12.2026). A game from before sends no consent: its page has a box that
+// must be ticked to pay (it needs the terms URL set in Stripe's Dashboard), and that consent is kept by keepConsent (verify, webhook).
 // The purchase is written as open here; the webhook (stripe-webhook) books it when it is paid.
 // Deployed with verify_jwt off: the database checks the player's token. The secrets, set by Jonas only:
 //   STRIPE_SECRET_KEY (sk_test_… in the sandbox, a restricted rk_live_… live); STRIPE_MANAGED and STRIPE_TAX (1 to turn on, off if not set)
@@ -22,7 +23,7 @@
 import Stripe from 'npm:stripe@23.0.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { serveReported, fnErr } from '../_shared/report.ts';   // a throw or a 5xx goes to the game's error list (02.11.2026)
-import { sessionVerdict, checkoutEmail, createSession, withdrawalParams, keepConsent } from '../_shared/kjop.mjs';   // what verify does with Stripe's session (tilbakemelding #185); the e-mail the page opens with
+import { sessionVerdict, checkoutEmail, createSession, withdrawalParams, keepConsent, gameConsent } from '../_shared/kjop.mjs';   // what verify does with Stripe's session (tilbakemelding #185); the e-mail the page opens with
 
 const SK = Deno.env.get('STRIPE_SECRET_KEY') || '';
 const MANAGED = Deno.env.get('STRIPE_MANAGED') === '1', TAX = Deno.env.get('STRIPE_TAX') === '1';
@@ -38,7 +39,7 @@ serveReported('shop-checkout', async (req) => {
   if (!SK) return json({error: 'the shop is not set up yet'}, 503);
   const auth = req.headers.get('Authorization') || '';
   if (!/^Bearer \S+$/.test(auth)) return json({error: 'not signed in'}, 401);
-  let body: {product?: string, boat?: string, lang?: string, back?: string, email?: unknown, min?: number, to?: {x?: number, y?: number, port?: string}, verify?: string} = {};
+  let body: {product?: string, boat?: string, lang?: string, back?: string, email?: unknown, consent?: unknown, min?: number, to?: {x?: number, y?: number, port?: string}, verify?: string} = {};
   try { body = await req.json(); } catch (_e){ return json({error: 'bad request'}, 400); }
   if (body.verify != null) return verify(String(body.verify), auth);
   const product = String(body.product || '').slice(0, 40), boat = String(body.boat || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), en = body.lang === 'en';
@@ -58,7 +59,9 @@ serveReported('shop-checkout', async (req) => {
   if (error || !q){ if (error) console.error('shop_quote', error.message); return json({error: 'unavailable'}, 400); }
 
   const stripe = new Stripe(SK, {httpClient: Stripe.createFetchHttpClient()});
-  // the box for the right of withdrawal, the pay button and the receipt line (angrerettloven §§ 16, 18, 22 n; withdrawalParams, 10.12.2026)
+  // the right of withdrawal (angrerettloven §§ 16, 18, 22 n; withdrawalParams, 10.12.2026): the consent given by the tap on the game's buy
+  // button, under the line that says it (gameConsent), and kept on the purchase; from a game from before, the box on the page instead
+  const given = gameConsent(body.consent);
   const params = withdrawalParams(<Stripe.Checkout.SessionCreateParams>{
     mode: 'payment',
     line_items: [{quantity: 1, price_data: {currency: 'nok', unit_amount: q.price_nok * 100, tax_behavior: 'inclusive',
@@ -69,7 +72,7 @@ serveReported('shop-checkout', async (req) => {
     locale: en ? 'en' : 'nb',
     success_url: back + '?kjop={CHECKOUT_SESSION_ID}',
     cancel_url: back + '?kjop=avbrutt',
-  }, en) as Stripe.Checkout.SessionCreateParams;
+  }, en, !given) as Stripe.Checkout.SessionCreateParams;
   if (MANAGED) params.managed_payments = {enabled: true}; else if (TAX) params.automatic_tax = {enabled: true};
   // the account's e-mail filled in on the page (07.12.2026, checkoutEmail): one field less at a first payment. The game sends it; a game
   // from before sends none, and the page asks for it as it did
@@ -92,7 +95,7 @@ serveReported('shop-checkout', async (req) => {
   for (const m of refused) if (m.startsWith('consent: ')) await fnErr('shop-checkout', 'kassen uten avkrysning for angreretten (sett vilkårs-URL i Stripe): ' + m.slice(9));
 
   const admin = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {auth: {persistSession: false}});
-  const {error: e2} = await admin.from('purchases').insert({id: s.id, player_id: q.pid, product_id: q.id, amount_nok: q.price_nok, currency: 'nok', status: 'open', data: hop ? {boat, min, to: stop, kr: q.price_nok} : boat ? {boat} : {}});
+  const {error: e2} = await admin.from('purchases').insert({id: s.id, player_id: q.pid, product_id: q.id, amount_nok: q.price_nok, currency: 'nok', status: 'open', data: Object.assign(hop ? {boat, min, to: stop, kr: q.price_nok} : boat ? {boat} : {}, given ? {consent: given} : {})});
   if (e2){ console.error('purchases', e2.message); return json({error: 'unavailable'}, 500); }
   return json({url: s.url});
 });
