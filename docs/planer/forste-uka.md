@@ -1,6 +1,6 @@
 # Fra første til tredje levering (issue #495, plan 10.12.2026)
 
-**Status: valgene tatt 10.12.2026 (V1 A, V2 A, V3 A, V4 A); venter på «kjør på».** Rekkefølgen: F0 og «Ta over»-saken først, så F1, F2 og F3 én om gangen med 3–4 døgn måling mellom.
+**Status: valgene tatt 10.12.2026 (V1 A, V2 A, V3 A, V4 A), «kjør på» samme dag. F0 og «Ta over» (steg 219) bygd 10.12.2026 som PR til Jonas (se under); F1–F3 er steg 220–222.**
 
 ## Bestillingen
 
@@ -100,6 +100,27 @@ Hver fase er én økt. Etter hver fase måles 3–4 døgn før neste rulles ut (
 - V2 A: fars garnlenke i sjøen og push-spørsmålet ved slutten av første tur.
 - V3 A: brevet etter første tur.
 - V4 A: én om gangen, og frafallet ved «Ta over» undersøkes først, sammen med F0.
+
+## F0 og «Ta over»: det som ble funnet og bygd (steg 219, 10.12.2026)
+
+**Hva lagringene sier om dem som går før «Ta over»** (1 644 av 2 122 nye spill 07.–10.12.2026):
+
+- Kontoen (spillerraden) lages av `tm_hello` i `cloudGate` (`ui/10f-cloud.js`), og det skjer først etter at kartet og dataene er lastet (`bootMap` i `ui/11-boot.js`), rett før brevet. Den som går mens siden laster, blir aldri talt. De 1 644 har altså ventet seg gjennom lasteskjermen og sett, eller nesten sett, konvolutten.
+- 1 021 av dem har én eneste lagring (`rev` 1, 2 kB), sendt innen 5 s etter at kontoen ble laget. Lagringen går bare opp når spillet har endret seg (`cloudSaveSoon`), og ingenting endret seg mens brevet sto. Derfor kunne ingenting si om de trykket på konvolutten, leste brevet eller gikk med en gang.
+- Andelen som tar over, var 20 % 07.–08.12 (1 871 spill på to døgn, trolig en kampanje) og 41–52 % 09.–10.12. En stor del av frafallet er trafikk som ikke var ment for spillet.
+- Plattform, nettleser og land står på spillerraden bare for spillere med samtykke, og samtykket spørres etter brevet, så frafallet før «Ta over» kan ikke deles opp etter enhet. Feillista (`tm_error`) har nettleser og plattform uten samtykke (uten spiller-id), så det trege kan deles opp, se under.
+
+**Målt i en emulert telefon** (Pixel 7, 9 Mbit/s med 80 ms forsinkelse, CPU strupet fire ganger, mot `test.detstorebla.no`): lasteskjermen («Laster kysten …») står i 22 s, konvolutten kommer etter 22–24 s, «Trykk på konvolutten» etter 28–30 s. Siden er 5,2 MB komprimert (13 MB ukomprimert) og hentes før noe annet; deretter 93 datafiler. Brevets egen animasjon fra trykket til «Ta over» er rundt 10 s, så lesingen.
+
+**Fra feillista** (4 døgn): «tm_hello timeout» 265 ganger hos 118 spillere. `tm_hello` ble ventet på inne i `cloudGate` med en grense på 15 s, så en treg linje holdt brevet tilbake så lenge. «Treg oppstart» over 30 s 135 ganger; nesten alt er «kart og data», ett tilfelle 93 s på «innlogging og skyen». Etter plattform: «tm_hello timeout» iOS 115, Android 73, Windows 68, Mac 8; treg oppstart iOS 74 av 135 (Safari 79), Windows 30, Android 22. Det trege er mest iPhone.
+
+**Bygd:**
+
+- **Brevets målepunkter** (`letterMark` i `ui/08b-letter.js`): `S.tutT.lt` når brevet vises, `env` når konvolutten trykkes, `read` når «Ta over» kommer fram. Hvert punkt lagres med en gang, så lagringen som går opp når siden legges bort eller lukkes (og hvert halve minutt), har dem. `openSum` (`core/05-vessels.js`) gir `lm` (brevet ble vist i en utgave med målepunktene), `lt`, `le` og `lr`, og `b`, sekundet brevet ble vist; hvert trinn teller de før, og «Ta over» teller alle tre.
+- **`admin_opening`** (`supabase/migrations/20261210120000_apning2.sql`, «ok» i `migsjekk`): brevets steg blant spillene med `lm`, `ln2`, og `o36`/`o36_ln1..3` for spill begynt for minst 36 timer siden (fra `b`, ellers kontoens `created_at`, som flytter seg når en gjest registrerer seg). Admin, «Trakt», har to nye kort under «Åpningen»: «Brevet, steg for steg» og «Fra første til tredje levering (spill eldre enn 36 timer)», og raden «Andre levering».
+- **`tm_hello` holder ikke brevet tilbake for en ny gjest** (`cloudGate`, `cloudStart` i `ui/10f-cloud.js`): kallet går, men oppstarten venter ikke på det. Samtykket det har med seg, trengs først etter brevet, starten og båtnavnet, og `cloudStart` venter på `CLOUD.hello` før det spør eller starter statistikken. `save_put4` lager spillerraden selv om den mangler, og det som krever raden (den felles verdenen, push, butikken, navnene), venter på hilsenen som før. For en innlogget spiller venter oppstarten fortsatt, fordi svaret der også har kjøpene og admin-flagget.
+
+**Det som gjenstår, og hva som lukker det:** hvor i brevet de går, vet vi først når utgaven med målepunktene er ute og har gått i noen døgn. Da leses kortet «Brevet, steg for steg», og neste endring velges etter det: går de før konvolutten, er det lastetida og lasteskjermen; går de etter at konvolutten er åpnet, er det brevet selv (lengden, tonen, at «Ta over» kommer sent). Lastetida på 22 s er et eget ytelsessteg (prioritet 4 i «Live-drift»): siden og dataene hentes før brevet, men brevet trenger nesten ingen av dem.
 
 ## Det som er usikkert
 
