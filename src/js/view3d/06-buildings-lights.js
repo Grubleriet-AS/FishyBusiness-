@@ -141,6 +141,10 @@
     c.mesh = m.p.length ? m.mesh(o) : null;
     const RM = MB(); addRoads(RM, key, snowy); if (RM.p.length) c.rd = RM.mesh(o);
     if (detail){ if (D.p.length) c.dm = D.mesh(o); if (GD.p.length) c.gd = GD.mesh(o); if (GLm.p.length) c.gl = GLm.mesh(o); }
+    // the box round all of it, for drawBuildings' far pass (tilbakemelding #409)
+    const bb = c.bb = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+    for (const P of [m.p, RM.p, D && D.p, GD && GD.p, GLm && GLm.p]) if (P) for (let i = 0; i < P.length; i += 3){ const x = P[i], y = P[i + 1], z = P[i + 2];
+      if (x < bb[0]) bb[0] = x; if (x > bb[3]) bb[3] = x; if (y < bb[1]) bb[1] = y; if (y > bb[4]) bb[4] = y; if (z < bb[2]) bb[2] = z; if (z > bb[5]) bb[5] = z; }
     if (L.length){ c.lights = buf(relTo(L, o)); c.nl = L.length / 3; }
     if (SMK.length) c.smk = SMK;
     return c;
@@ -221,15 +225,22 @@
     cand.sort((a, b) => a[0] - b[0]);
     for (let i = 0; i < Math.min(maxBuilds, cand.length); i++){ const [, k, mx, mz] = cand[i]; const c = buildChunk(k, want(mx, mz)); c.x = mx; c.z = mz; CH.set(k, c); }
   }
-  function drawBuildings(TM){
-    for (const c of CH.values()) if (c.mesh) drawLit(c.mesh, TM);
+  // With eye and R (the far pass, 24-cinema.js; tilbakemelding #409, an Android phone slow in 3D even on low quality): a square whose
+  // box lies wholly nearer the eye than R, the near pass's far plane (nearFar), is left out, for the near pass clears the depth and
+  // draws every square again over the same pixels with the same view; the houses were shaded twice in a harbour (some 260 000 triangles
+  // a frame at Finnsnes, half the far pass). A square with a corner beyond it is drawn in both, as before. The picture is the same.
+  function drawBuildings(TM, eye, R){
+    const all = [...CH.values()], cs = !eye ? all : all.filter(c => { const b = c.bb; if (!b) return true;
+      const dx = Math.max(Math.abs(b[0] - eye[0]), Math.abs(b[3] - eye[0])), dy = Math.max(Math.abs(b[1] - eye[1]), Math.abs(b[4] - eye[1])), dz = Math.max(Math.abs(b[2] - eye[2]), Math.abs(b[5] - eye[2]));
+      return Math.hypot(dx, dy, dz) >= R * 0.99; });
+    for (const c of cs) if (c.mesh) drawLit(c.mesh, TM);
     gl.enable(gl.POLYGON_OFFSET_FILL);
-    gl.polygonOffset(-2, -4); for (const c of CH.values()) if (c.rd) drawLit(c.rd, TM);
-    gl.polygonOffset(-1, -2); for (const c of CH.values()) if (c.dm) drawLit(c.dm, TM);
-    gl.polygonOffset(-2, -4); for (const c of CH.values()) if (c.gd) drawLit(c.gd, TM);
+    gl.polygonOffset(-2, -4); for (const c of cs) if (c.rd) drawLit(c.rd, TM);
+    gl.polygonOffset(-1, -2); for (const c of cs) if (c.dm) drawLit(c.dm, TM);
+    gl.polygonOffset(-2, -4); for (const c of cs) if (c.gd) drawLit(c.gd, TM);
     // lit windows: dark glass by day, warm glow after dark
     const u = PL.u; gl.uniform4fv(u.uOver, [BGLASS[0], BGLASS[1], BGLASS[2], 1 - env.night]); gl.uniform1f(u.uEmis, env.night * 1.6);
-    for (const c of CH.values()) if (c.gl) drawLit(c.gl, TM);
+    for (const c of cs) if (c.gl) drawLit(c.gl, TM);
     gl.uniform4fv(u.uOver, [0, 0, 0, 0]); gl.uniform1f(u.uEmis, 0);
     gl.disable(gl.POLYGON_OFFSET_FILL);
   }
