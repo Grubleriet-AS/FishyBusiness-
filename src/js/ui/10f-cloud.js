@@ -301,7 +301,10 @@ async function cloudGate(){
     }
     try { await guestStart(); CLOUD.ready = true; }
     catch (e){ console.error(e); CLOUD.on = false; return; }   // no anonymous sign-in to be had (no network): the game on the device alone
-    try { const h = await cloudRpc('tm_hello', {meta:cloudMeta()}); CLOUD.consent = h ? h.consent : null; } catch (e){ console.error(e); }
+    // (steg 219, docs/planer/forste-uka.md: the hello is not waited for here. It holds only the guest's consent, which nothing asks before
+    // the letter, the start and the boat's name are done (cloudStart waits for CLOUD.hello); waited for, a slow line held the letter back
+    // up to the call's 15 s: «tm_hello timeout» 265 times from 118 players in four days of December. save_put4 makes the player's row itself)
+    CLOUD.hello = (async () => cloudRpc('tm_hello', {meta:cloudMeta()}))().then(h => { CLOUD.consent = h ? h.consent : null; }, e => { console.error(e); });
     if (typeof bootgReport === 'function') bootgReport();   // a start before that locked: told now (11-boot.js BOOTG)
     return;
   }
@@ -522,8 +525,12 @@ function cloudStart(){
   if (CLOUD.unsure){ syncBanner(); cloudRecheckLoop(); }
   if (CLOUD.fbAfter) setTimeout(() => { try { PHONE.open('tilbake'); } catch (e){ console.error(e); } }, 2500);
   // the question waits until the first-start dialog (company and boat names) is done and no other dialog is open
-  if (CLOUD.consent == null){ const iv = setInterval(() => { const m = document.getElementById('modal'); if (S.intro && S.boatName && m && m.hidden){ clearInterval(iv); setTimeout(cloudAsk, 1500); } }, 2000); }
-  else if (CLOUD.consent) cloudBegin();
+  // (a guest's consent comes with the hello, which the start did not wait for: CLOUD.hello, cloudGate)
+  const consentGo = () => {
+    if (CLOUD.consent == null){ const iv = setInterval(() => { const m = document.getElementById('modal'); if (S.intro && S.boatName && m && m.hidden){ clearInterval(iv); setTimeout(cloudAsk, 1500); } }, 2000); }
+    else if (CLOUD.consent) cloudBegin();
+  };
+  if (CLOUD.hello) CLOUD.hello.then(consentGo); else consentGo();
   setTimeout(() => { if (typeof logoCheck === 'function') logoCheck(); }, 5000);   // a logo the admin took away (ui/10j-paint.js)
   // each minute when the game has changed (Jonas 05.10.2026: «Kan progresjon lastes opp oftere til database?»; was three), and when the app
   // goes to the background: Android often ends a page in the background without a pagehide
@@ -538,7 +545,10 @@ function cloudStart(){
   // calls to the database: docs/planer/drift-billig-og-stabil.md V1 A); a database without it: the head
   setInterval(() => { if (!document.hidden) cloudBeat(); }, BEAT_MS);
   setInterval(() => { if (!document.hidden && CLOUD.noBeat) cloudCheckHead(); }, 120000); setTimeout(() => { if (CLOUD.noBeat) cloudCheckHead(); }, 20000);
-  pushStart(); worldStart(); shopStart(); try { MBC.start(); } catch (e){ console.error(e); } guestGift(); namesApply(); setTimeout(nameCheck, 6000); guestOpenAsk();
+  // (a new guest's row in players is made by the hello, which the start no longer waits for, CLOUD.hello: the shared world's ticket and
+  // position (rt_ticket, pos_put) refuse a player without it, and a refused ticket keeps the relay off for ten minutes, so these wait for it)
+  const worldGo = () => { pushStart(); worldStart(); shopStart(); try { MBC.start(); } catch (e){ console.error(e); } guestGift(); namesApply(); setTimeout(nameCheck, 6000); guestOpenAsk(); };
+  if (CLOUD.hello) CLOUD.hello.then(worldGo); else worldGo();
   window.addEventListener('pagehide', () => { cloudSaveSoon(true); if (CLOUD.sid) cloudFlush(true); });
 }
 // Material changes to the terms and the privacy policy, told in the game (the terms' § 13 and the policy's last section promise it).
