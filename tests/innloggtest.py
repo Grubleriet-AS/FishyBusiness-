@@ -8,6 +8,9 @@ for hours per player), and nothing told the player. One device against a stand-i
   3. «Senere» closes it, and it comes back when the page is on the screen again
   4. «Logg inn» saves the game on the device first, then goes to WorkOS
   5. back signed in (the page loaded again): the game played on the device since goes on and reaches the account
+  5b. a refresh that fails for a moment (the network as the phone wakes, WorkOS busy; 10.12.2026): no call goes without a token, the
+     player is not told the sign-in is gone, and the save reaches the account once the token is back (before, every call went as anon
+     and was refused: some 1 500 a day in production's logs, 190 of them saves)
   6. the same found without AuthKit's word (a getAccessToken that throws «No access token available»): told the same way
   7. another device saved to the account while the sign-in was gone here, and the game here was saved after it (its clock says
      «last»): at the next sign-in the player picks, and the account's game can be had (before, the clock picked the one here, and a
@@ -23,10 +26,10 @@ CFG = {'hosts': ['127.0.0.1', 'localhost'], 'supabaseUrl': 'https://sb.test', 's
 # the stand-in for AuthKit: window.__AK.lost makes getAccessToken throw as AuthKit does once the session is gone; fail is the
 # onRefreshFailure the game gave createClient (none before 02.12.2026)
 STUB = """window.DSB_CLOUD = %s;
-window.__AK = {lost:false, signIns:0, outs:0, fail:null};
+window.__AK = {lost:false, flaky:false, signIns:0, outs:0, fail:null};
 window.DSB_AUTHKIT = {createClient: async (id, o) => { __AK.fail = (o || {}).onRefreshFailure || null; return {
   getUser: () => ({id:'user_inn', email:'inn@test.no'}),
-  getAccessToken: async () => { if (__AK.lost) throw new Error('No access token available'); return 'tok_inn'; },
+  getAccessToken: async () => { if (__AK.lost) throw new Error('No access token available'); if (__AK.flaky) throw new TypeError('Failed to fetch'); return 'tok_inn'; },
   signIn: () => { __AK.signIns++; }, signUp: () => {}, signOut: () => { __AK.outs++; __AK.lost = true; }}; }};""" % json.dumps(CFG)
 READY = "typeof SIMREADY !== 'undefined' && SIMREADY && !document.getElementById('cloudGate')"
 FAIL = []
@@ -105,6 +108,20 @@ async def main():
         n5 = len(DB['calls']); await pg.reload(); await pg.wait_for_function(READY, timeout=240000)   # (the stand-in starts signed in again, as back from WorkOS)
         r5 = await pg.evaluate("(async () => { for (let i = 0; i < 200 && CLOUD.saving; i++) await new Promise(r => setTimeout(r, 50)); const c = S.cash; save(); CLOUD.headT = 0; await cloudSaveSoon(false, true); return {cash:c, lost:!!CLOUD.lost, text:cloudStatusText()}; })()")
         check(r5['cash'] == 303000 and not r5['lost'] and (DB['row']['summary'] or {}).get('cash') == 303000, '5. back signed in: the game played on the device goes on and reaches the account', {'r5': r5, 'row': DB['row']['summary']})
+        # 5b. the refresh fails for a moment: nothing goes without a token, nothing is told, and the save gets there once the token is back
+        nb = len(DB['calls'])
+        await pg.evaluate("() => { __AK.flaky = true; }")
+        rb1 = await pg.evaluate(PLAYED, 350000)
+        # (the network down as the phone wakes is the network, not the sign-in: the player is not told to sign in, and the error list
+        #  does not get «401», as it did not before the call stopped going without a token)
+        eb = await pg.evaluate("(async () => { try { await cloudRpc('news_get', {}, {now:true}); return null; } catch (e){ return {msg:String(e.message), why:cloudWhy(e), noise:errNoise(String(e))}; } })()")
+        bareb = [c for c in DB['calls'][nb:] if not c[1] and c[0] not in ('tm_error', 'tm_perf', 'sp_now', 'sp_paint')]
+        gb = await pg.evaluate(GATE)
+        await pg.evaluate("() => { __AK.flaky = false; RPCB.clear(); }")   # (the back-off after the failed save, as if its minutes had passed)
+        rb2 = await pg.evaluate(PLAYED, 360000)
+        check(not bareb and gb is None and not await pg.evaluate("!!CLOUD.lost") and (DB['row']['summary'] or {}).get('cash') == 360000
+              and eb and eb['why'] == 'nett' and eb['noise'],
+              '5b. a refresh failing for a moment: no call went without a token, the player is not told, a network fault stays one, and the save got there after', {'bare': bareb[:6], 'gate': bool(gb), 'err': eb, 'rb1': rb1, 'rb2': rb2})
         # 6. without AuthKit's word: the first call that asks for a token finds it
         # (the sponsors' list, sent without a token by design 1.5 s after the script has run, ui/10r-sponsor.js: waited for, so it is not counted)
         for _ in range(100):
