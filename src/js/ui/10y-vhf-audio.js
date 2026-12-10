@@ -188,10 +188,15 @@ const VHFA = (() => {
     const n = Math.floor(c.sampleRate * 2), nb = c.createBuffer(1, n, c.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     const ns = c.createBufferSource(); ns.buffer = nb; ns.loop = true; const nbp = c.createBiquadFilter(); nbp.type = 'bandpass'; nbp.frequency.value = 1800; nbp.Q.value = 0.5;
     const nG = c.createGain(); nG.gain.value = 0; ns.connect(nbp); nbp.connect(nG); nG.connect(out); ns.start();
-    out.connect(vol); vol.gain.value = 0.9; vol.connect(c.destination);
+    out.connect(vol); vol.gain.value = volGain(); vol.connect(c.destination);
     return {c, inG, sig, nG, vol};
   }
   const chain = () => ST.chain || (ST.chain = chainIn(ctx()));
+  // the volume (steg 211; Jonas 10.12.2026, «Vi trenger også volumbryter»): 0-100 from the radio's panel, 70 the loudness it always
+  // had (0.9), 100 louder (1.4: the loudest peaks may clip, as a real VHF turned up), 0 silent; a curve, so the steps sound even
+  let volPct = 70;
+  const volGain = () => volPct <= 0 ? 0 : 0.9 * Math.pow(volPct / 70, 1.25);
+  function volSet(v){ volPct = Math.max(0, Math.min(100, Math.round(+v) || 0)); if (ST.chain) ST.chain.vol.gain.setTargetAtTime(volGain(), ST.chain.c.currentTime, 0.03); }
   // the distance (0-1) on the chain at a time: the hiss up, the voice down a little, and near the edge it fades in and out
   function setDist(ch, d, t){
     d = Math.max(0, Math.min(1, d || 0));
@@ -219,6 +224,9 @@ const VHFA = (() => {
       if ((ahead === 0 || ahead > 127) && !(r.done && performance.now() - r.at > 5000)) return;   // a late frame of an over before
       drop(key); r = null;
     }
+    // more of an over after its end: the relay ended it for her alone (16 broke in) and she hears the rest now; a fresh start, with a
+    // fresh decoder (the old one is closed after the end)
+    if (r && r.done && !(flags & 2)){ drop(key); r = null; }
     if (!r){ r = ST.rx[key] = {over, seq:0, nextT:0, dec:null, bad:false, dist, pcm:[], ts:0, at:performance.now(), done:false}; if (T.keep) T.pcm = r.pcm; }
     if (seq < r.seq) return;   // (over a WebSocket they come in order; this is for what does not)
     r.seq = seq + 1; r.dist = dist; r.at = performance.now();
@@ -276,7 +284,8 @@ const VHFA = (() => {
 
   return {ptt, recv, caps, panel, stats, micClose,
     get state(){ return {ac:!!ST.ac, mic:!!ST.mic, chain:!!ST.chain, tx:!!ST.cur}; },
+    set volume(v){ volSet(v); }, get volume(){ return volPct; }, get gain(){ return ST.chain ? ST.chain.vol.gain.value : volGain(); },
     set sendTo(f){ ST.sendTo = f; }, set adpcm(v){ ST.dual = !!v; }, get adpcm(){ return ST.dual; }, set loop(v){ ST.loop = !!v; }, set loopDist(v){ ST.loopDist = v; },
     // for the tests: a codec round trip on a sine, and the chain rendered offline
-    test:{T, adpcmEnc:f => adpcmEnc(f, {p:0, i:0}), adpcmDec, chainIn, setDist, frameBytes:FR, SR, opusCfg}};
+    test:{T, rx:key => { const r = ST.rx[String(key)]; return r ? {over:r.over, seq:r.seq, done:r.done, bad:r.bad} : null; }, adpcmEnc:f => adpcmEnc(f, {p:0, i:0}), adpcmDec, chainIn, setDist, frameBytes:FR, SR, opusCfg}};
 })();

@@ -18,6 +18,10 @@ the relay itself on this machine (tools/server/vhf/server.mjs, started as vhftes
   throttle, in 800×1280 and 1280×800 (screenshots in tests/out/vhfui-*.png).
 - The relay on this machine: the game is heard by an Opus and an ADPCM listener (the relay asks for ADPCM, the game sends both), and
   hears a sender in Python.
+- (steg 211) Dual-watch: hidden till the relay says it knows it (hi.dw); «Lytt også på» with Av and every channel but the one she
+  sends on; the choice goes to the relay ('W') after the channel and is kept on the device; the button says «L+16»; an over on the
+  second channel stands with its channel and «Svar på 16» (48 px, nothing covered), which swaps the two ('C' 16, then 'W' 255);
+  a tap on the second channel among the first's swaps too; Av turns it off.
 - (steg 210, V4) Mute, block and report: on the line over the PTT after an over, the name and three buttons of 48 px; report takes two
   taps (the reasons on the line) and sends exactly the frames heard from that player (never what the player herself said) with
   vhf_report, mutes for me, and passes the relay's word on ('M'); a muted or blocked player's frames are not played and not kept;
@@ -457,6 +461,80 @@ async def main():
                       '844x390 ved rattet: gasshendelen dekker ikke knappene oppe til høyre eller telefonknappen, og styrespaken ikke statusboksen eller kartet', G)
                 check(all(v['ptt'] and v['panel'] and v['h'] >= 200 and v['thumb'] and not v['over'] and not v['small'] for v in low.values()),
                       '844x390 (telefon på tvers): PTT og panelet er på skjermen og nås med tommelen, også ved rattet ved siden av gassen, uten overlapp', low)
+            # ---- (steg 211) dual-watch: «Lytt også på», «L+16», the channel on the line and «Svar på 16» ----
+            WL = "__ws[__ws.length - 1]"
+            await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(200)
+            hidden0 = await pg.evaluate("!document.querySelector('#vhfPanel [data-v=dw]')")
+            await pg.evaluate(WL + "._text({t:'hi', v:1, send:true, lag:true, dw:true})"); await pg.wait_for_timeout(300)
+            n0 = len(await pg.evaluate(WL + ".sent"))
+            DWC = "[...document.querySelectorAll('#vhfPanel [data-v=dw]')].map(e => e.textContent + (e.getAttribute('aria-pressed') === 'true' ? '*' : ''))"
+            c16 = await pg.evaluate(DWC)
+            await pg.click('#vhfPanel [data-v=ch][data-c="255"]'); await pg.wait_for_timeout(150)
+            await pg.click('#vhfPanel [data-v=dw][data-c="16"]'); await pg.wait_for_timeout(300)
+            cL = await pg.evaluate(DWC)
+            CW = lambda xs: [m[:2] for m in xs if isinstance(m, list) and m[0] in (0x43, 0x57)]
+            sent1 = CW((await pg.evaluate(WL + ".sent"))[n0:])
+            hd = await pg.evaluate("({hd:document.querySelector('#vhfPanel .vhf-hd span').textContent, st:(document.querySelector('#vhfPanel .vhf-st') || {}).textContent, btn:document.querySelector('#vhfBtn b').textContent, kept:JSON.parse(localStorage.getItem('kystfiske_vhf') || '{}').dw})")
+            await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-dw-panel.png' % tag)); Ld1 = await layout(pg, tag)
+            check(hidden0 and c16 == ['Av*', '06', '72', '77', 'Laget'] and cL == ['Av', '16*', '06', '72', '77'] and sent1 == [[0x43, 255], [0x57, 16]]
+                  and hd == {'hd': 'Kanal Laget + 16', 'st': 'Lytter på laget og kanal 16. 16 går foran.', 'btn': 'L+16', 'kept': 16} and not Ld1['small'] and not Ld1['over'],
+                  tag + ': dual-watch: skjult til reléet sier det kan (hi.dw); «Lytt også på» har Av og alle kanaler unntatt den man sender på; valget går til reléet (W) etter kanalen, huskes, og knappen viser «L+16»',
+                  {'hidden0': hidden0, 'c16': c16, 'cL': cL, 'sent': sent1, 'hd': hd, 'bad': [Ld1['small'], Ld1['over']]})
+            # the volume: a slider of 48 px at the top of the panel; heard at once, kept on the device; at 0 the button says the sound is off
+            VS = "(v => { const i = document.getElementById('vhfVol'); i.value = v; i.dispatchEvent(new Event('input', {bubbles:true})); i.dispatchEvent(new Event('change', {bubbles:true})); })"
+            VG = "({vol:VHFA.volume, gain:Math.round(VHFA.gain * 100) / 100, txt:document.getElementById('vhfVolV').textContent, still:document.getElementById('vhfBtn').classList.contains('stille'), kept:JSON.parse(localStorage.getItem('kystfiske_vhf') || '{}').vol})"
+            v0 = await pg.evaluate("(() => { const i = document.getElementById('vhfVol'), r = i.getBoundingClientRect(), p = document.querySelector('#vhfPanel .vhf-tog').getBoundingClientRect(); return {v:+i.value, h:Math.round(r.height), w:Math.round(r.width), top:r.y < document.querySelector('#vhfPanel .vhf-chs').getBoundingClientRect().y}; })()")
+            await pg.evaluate(VS + "(0)"); await pg.wait_for_timeout(250); vz = await pg.evaluate(VG)
+            await pg.evaluate(VS + "(100)"); await pg.wait_for_timeout(250); vm = await pg.evaluate(VG)
+            await pg.evaluate(VS + "(70)"); await pg.wait_for_timeout(250); vd = await pg.evaluate(VG)
+            # a finger on the slider: the panel is not drawn again under it while an over starts (the kontroll of steg 211)
+            n_el = await pg.evaluate("(() => { window.__vol = document.getElementById('vhfVol'); window.__vol.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true})); return 1; })()")
+            for i in range(3): await pg.evaluate(WL + "._bin([0xee,0xee,0xee,0xee,0xee,0].concat(%s))" % json.dumps(adpcm_frame(30, i, 1 if i == 0 else 0)))
+            await pg.wait_for_timeout(1300); same = await pg.evaluate("document.getElementById('vhfVol') === window.__vol")
+            await pg.evaluate("document.dispatchEvent(new PointerEvent('pointerup', {bubbles:true}))"); await pg.evaluate(WL + "._bin([0xee,0xee,0xee,0xee,0xee,0].concat(%s))" % json.dumps(adpcm_frame(30, 3, 2))); await pg.wait_for_timeout(1300)
+            redrawn = await pg.evaluate("document.getElementById('vhfVol') !== window.__vol && /Lytter på/.test(document.querySelector('#vhfPanel .vhf-st').textContent)")
+            check(same and redrawn, tag + ': mens fingeren er på volumglideren, tegnes ikke panelet på nytt under den (en sending som starter); når fingeren slipper, tegnes det', {'same': same, 'redrawn': redrawn})
+            check(v0 == {'v': 70, 'h': 48, 'w': v0['w'], 'top': True} and v0['w'] >= 120 and vz == {'vol': 0, 'gain': 0, 'txt': 'Lyd av', 'still': True, 'kept': 0}
+                  and vm['vol'] == 100 and 1.35 <= vm['gain'] <= 1.45 and vm['txt'] == '100 %' and not vm['still'] and vm['kept'] == 100 and vd['gain'] == 0.9 and vd['kept'] == 70,
+                  tag + ': volumet: en glidebryter på 48 px øverst i panelet (70 som før), høres med en gang og huskes på enheten; på 0 sier knappen at lyden er av, 100 er litt høyere',
+                  {'slider': v0, 'null': vz, 'max': vm, 'tilbake': vd})
+            await pg.click('#vhfPanel [data-v=x]'); await pg.wait_for_timeout(200)
+            await pg.evaluate(WL + "._text({t:'ov', id:'aaaaaaaaaa', ch:16})")
+            for i in range(4): await pg.evaluate(WL + "._bin([0xaa,0xaa,0xaa,0xaa,0xaa,0].concat(%s))" % json.dumps(adpcm_frame(21, i, 1 if i == 0 else 0)))
+            await pg.wait_for_timeout(250)
+            LD = "(() => { const l = document.getElementById('vhfLine'), s = l.querySelector('.vhf-svar, [data-v=svar]'), r = s && s.getBoundingClientRect(); return {hid:l.hidden, tag:(l.querySelector('.vhf-tag') || {}).textContent, who:(l.querySelector('.vhf-who') || {}).textContent, svar:s ? [s.textContent, Math.round(r.width), Math.round(r.height)] : null, rxCh:VHFR.state.rxCh}; })()"
+            d1 = await pg.evaluate(LD)
+            await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-dw-linje.png' % tag)); Ld2 = await layout(pg, tag)
+            n1 = len(await pg.evaluate(WL + ".sent"))
+            await pg.click('#vhfLine [data-v=svar]'); await pg.wait_for_timeout(300)
+            sent2 = CW((await pg.evaluate(WL + ".sent"))[n1:]); st2 = await pg.evaluate("({ch:VHFR.state.ch, dw:VHFR.state.dw, btn:document.querySelector('#vhfBtn b').textContent, svar:!!document.querySelector('#vhfLine [data-v=svar]')})")
+            await pg.evaluate(WL + "._bin([0xaa,0xaa,0xaa,0xaa,0xaa,0].concat(%s))" % json.dumps(adpcm_frame(21, 4, 2))); await pg.wait_for_timeout(200)
+            # 16 broke in and ended this over for her; the rest of it comes when 16 ends: played as a fresh start, not dropped (the kontroll)
+            rs0 = await pg.evaluate("[VHFA.test.rx('aaaaaaaaaa'), VHFA.stats().played]")
+            for i in range(8, 11): await pg.evaluate(WL + "._bin([0xaa,0xaa,0xaa,0xaa,0xaa,0].concat(%s))" % json.dumps(adpcm_frame(21, i)))
+            await pg.wait_for_timeout(250); rs1 = await pg.evaluate("[VHFA.test.rx('aaaaaaaaaa'), VHFA.stats().played, VHFR.state.rx]")
+            await pg.evaluate(WL + "._bin([0xaa,0xaa,0xaa,0xaa,0xaa,0].concat(%s))" % json.dumps(adpcm_frame(21, 11, 2))); await pg.wait_for_timeout(200)
+            check(rs0[0] and rs0[0]['done'] and rs1[0] and not rs1[0]['done'] and rs1[0]['seq'] == 11 and rs1[1] - rs0[1] >= 2 and rs1[2] == 'aaaaaaaaaa',
+                  tag + ': resten av en sending som 16 brøt inn i, spilles som en ny start (ny dekoder), og linja viser den', {'etter_slutt': rs0, 'resten': rs1})
+            check(not d1['hid'] and d1['tag'] == '16' and d1['who'] == '16Ola · Havbris' and d1['svar'] and d1['svar'][0] == 'Svar på 16' and d1['svar'][1] >= 48 and d1['svar'][2] >= 48 and d1['rxCh'] == 16
+                  and not Ld2['small'] and not Ld2['over'] and sent2 == [[0x43, 16], [0x57, 255]] and st2 == {'ch': 16, 'dw': 255, 'btn': '16+L', 'svar': False},
+                  tag + ': en sending på den andre kanalen står med kanalen og «Svar på 16» (48 px, dekker ingenting); trykket bytter kanalene (C 16, så W 255), så neste PTT svarer der',
+                  {'line': d1, 'bad': [Ld2['small'], Ld2['over']], 'sent': sent2, 'after': st2})
+            # the lag's over now on the second channel: «Svar på Laget»; a tap on the second channel among the first's swaps too; Av turns it off
+            await pg.evaluate(WL + "._text({t:'ov', id:'cccccccccc', ch:255})")
+            for i in range(3): await pg.evaluate(WL + "._bin([0xcc,0xcc,0xcc,0xcc,0xcc,0].concat(%s))" % json.dumps(adpcm_frame(22, i, 1 if i == 0 else 0)))
+            await pg.wait_for_timeout(250); d2 = await pg.evaluate(LD)
+            await pg.evaluate(WL + "._bin([0xcc,0xcc,0xcc,0xcc,0xcc,0].concat(%s))" % json.dumps(adpcm_frame(22, 3, 2)))
+            await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(200); n2 = len(await pg.evaluate(WL + ".sent"))
+            await pg.click('#vhfPanel [data-v=ch][data-c="255"]'); await pg.wait_for_timeout(200); st3 = await pg.evaluate("[VHFR.state.ch, VHFR.state.dw]")
+            await pg.click('#vhfPanel [data-v=ch][data-c="255"]'); await pg.wait_for_timeout(100)
+            await pg.click('#vhfPanel [data-v=ch][data-c="16"]'); await pg.wait_for_timeout(200)
+            await pg.click('#vhfPanel [data-v=dw][data-c="0"]'); await pg.wait_for_timeout(300)
+            sent3 = CW((await pg.evaluate(WL + ".sent"))[n2:]); st4 = await pg.evaluate("({ch:VHFR.state.ch, dw:VHFR.state.dw, btn:document.querySelector('#vhfBtn b').textContent, kept:JSON.parse(localStorage.getItem('kystfiske_vhf') || '{}').dw})")
+            await pg.click('#vhfPanel [data-v=x]'); await pg.wait_for_timeout(200)
+            check(d2['tag'] == 'L' and d2['svar'] and d2['svar'][0] == 'Svar på laget' and st3 == [255, 16] and sent3 == [[0x43, 255], [0x57, 16], [0x43, 16], [0x57, 255], [0x57, 0]] and st4 == {'ch': 16, 'dw': 0, 'btn': '16', 'kept': 0},
+                  tag + ': lagets sending på den andre kanalen gir «Svar på laget»; et trykk på den andre kanalen blant kanalene bytter også; Av slår dual-watch av',
+                  {'line': d2, 'swap': st3, 'sent': sent3, 'off': st4})
             # ---- closed: hidden, the game on another page, no VHF, off; «replaced» is not retried soon ----
             async def closes(do, undo):
                 n = await pg.evaluate("__ws.length"); await pg.evaluate(do); await pg.wait_for_timeout(1500)
