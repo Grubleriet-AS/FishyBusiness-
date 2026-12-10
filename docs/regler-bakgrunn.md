@@ -50,6 +50,17 @@ Et kystfiskespill langs hele norskekysten (det begynte på Senja) som kjører so
 - **Ingen videoopptak** (Jonas 09.11.2026: «Ny regel: Ikke ta videoopptak. Kvaliteten er alt for dårlig og hakkete. Jeg kan sende deg klipp fortsatt.»): bare skjermbilder (`tests/ombord.py` tar bare bilder). Trengs et klipp, sender Jonas det.
 - **Alle UI-endringer testes og kontrolleres i både stående og liggende format** (Jonas 09.10.2026): ta skjermbilde av endringen i begge formater (for eksempel 800×1280 og 1280×800) og se på dem før endringen meldes som ferdig. Presisert 27.10.2026: skjermbildene tas alltid i begge formater, men de lange testene som spiller hele løp (`tut.py`) kjøres i begge formater bare når UI-et flyttes eller endres (tips, knapper, paneler). Endres bare logikken (fangst, tider, regler), holder ett format: `KYST_TUT_ONE=liggende` (eller `staaende`).
 
+## Når Jonas ber om noe (10.12.2026)
+
+Magnus' forslag 10.12.2026, som gjelder når Jonas har flettet PR-en: hentet over fra arbeidsmåten hans med Claude, tilpasset en som ikke er programmerer, slik at Jonas får bedre resultater uten å måtte tenke på hvordan han spør. Jonas' egne ord føres inn her når han har sagt ja. Fem skills (`/okt`, `/avklar`, `/feilsok`, `/forklar`, `/ny-regel`) og vanene i `CLAUDE.md`. Skillene har beskrivelser med Jonas' egne vendinger («virker ikke», «ny regel», «hvordan virker»), så Claude laster dem selv når de passer.
+
+- **Én inngang med synlige steg (`/okt`):** stegene i «Slik går en økt» sto bare som tekst, og ingen skill slo til når Jonas ba om en endring. Dirigenten kaller skillene som finnes og har ingen sjekkliste selv, så det blir ikke to lister som glir fra hverandre. Markøren per steg er for den som ikke leser koden: et steg som hoppes over, sier fra. Fra Magnus' egen flyt er bare dette tatt med; det som ville kollidert med repoet (en GitHub-sak per endring, rebase med force-push, gren fra `main`), står utenfor.
+- **Avklaring før bygging:** det dyreste i en økt er det riktige svaret på feil spørsmål. Gjentakelsen med én setning fanger misforståelsen før den blir kode; spørsmålene har en anbefaling, så Jonas svarer med ett trykk. Det bygger på det som allerede gjelder for valg (A/B/C med anbefaling, lukkerunden punkt 3) og erstatter ikke `/planlegg`.
+- **Feilsøking med sjekk først:** en feil som rettes uten å være gjenskapt, kommer tilbake. Framgangsmåten (sjekk, se feilen, tre til fem grunner, én måling om gangen, rød test, rydd) er samme tanke som to-forsøksregelen for animasjon (14.11.2026): stopp og tenk om igjen i stedet for å justere tall i blinde.
+- **Forklaring i spillets ord:** Jonas kjenner spillet best og tar valgene. En forklaring som starter med det spilleren merker, gir ham det han trenger; filnavnene kommer sist.
+- **Nye regler til riktig sted:** en sperre som håndheves av seg selv, glemmes aldri; en linje i tekst glemmes en gang i blant (det var grunnen til hooks og deny-lista, Ø17 06.11.2026). Å fjerne en regel er Jonas' valg; økta sier bare hva den verner først.
+- **Nøyaktig status:** «rullet ut», «i en PR» og «sluppet» betyr forskjellige ting for spillerne. Å si hvilken av dem en endring er i, gjør at Jonas vet hva spillerne ser.
+
 ## Engasjement og inntekt
 
 Spillet skal tjene penger, og Jonas skal kunne leve av det (06.10.2026). Grunnlaget, arbeidslista i rekkefølge og det vi ikke gjør, står i `docs/engasjement.md`. Reglene som gjelder i hver avgjørelse:

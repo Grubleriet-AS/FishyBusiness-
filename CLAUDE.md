@@ -33,6 +33,19 @@ Spillet er live med betalende spillere. Målet er lav churn, rask oppstart, jevn
 - **Mobil og nettbrett med berøring** i nettleseren (Android og iPhone), stående og liggende.
 - Tallene i spesifikasjonen og dokumentene er startverdier som justeres i spilltesting.
 
+## Når Jonas ber om noe (10.12.2026)
+
+Jonas er ikke programmerer. Skillene under fanger det han ber om i vanlige ord, så han slipper å vite hvilken han skal be om.
+
+- **En endring i spillet:** `/okt` går gjennom stegene under («Slik går en økt») med en synlig markør per steg, så Jonas ser at ingenting er hoppet over. Ikke i rutinene.
+- **Et ønske som kan forstås på to måter:** gjenta det med én setning i spillets ord, og still høyst tre spørsmål med anbefaling (`/avklar`). Er det klart, bygg.
+- **Noe er galt** («virker ikke», «krasjer», «forsvant»): gjenskap feilen med en sjekk før noe rettes (`/feilsok`, byggesteget i `/okt` når Jonas vil ha den rettet).
+- **«Hvordan virker …»:** forklar i spillets ord først og koden etterpå, og bygg ingenting (`/forklar`).
+- **«Ny regel», «husk alltid», «aldri mer»:** gjør det til en sperre når en maskin kan sjekke det, ellers én linje her og bakgrunnen i `docs/regler-bakgrunn.md` (`/ny-regel`). Vil Jonas fjerne en regel, si hvorfor den kom og hva den verner, foreslå et smalere unntak, og gjør så det han bestemmer.
+- **Anbefal først, så avveiningen.** Én anbefaling med én setning om hvorfor; en meny uten anbefaling bare når valgene er like gode.
+- **Si nøyaktig hvor en endring er:** bare lokalt, rullet ut til testadressen, i en PR som venter på Jonas, eller sluppet til detstorebla.no. «Ute hos spillerne» bare om det siste.
+- **Fagord forklares med én linje første gang**, og forkortelser skrives ut. Har Jonas et eget ord for noe, brukes hans.
+
 ## Slik går en økt
 
 - **Én økt per oppgave.** Start: indeksen, systemdokumentet, backloggen. Slutt: `/lever` og `/okt-slutt`. Det som avgjøres underveis, skrives i systemdokumentet samme dag. Agenter får én avgrenset jobb, aldri to i `src/js/` samtidig.
