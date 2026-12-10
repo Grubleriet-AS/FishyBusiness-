@@ -31,9 +31,15 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.set_default_timeout(120000)
         await pg.goto(GAME_TUT)
-        await pg.wait_for_selector('#ltEnv', state='visible', timeout=90000); await pg.click('#ltEnv')
-        await pg.wait_for_selector('#ltGo.on', timeout=60000); await pg.click('#ltGo')
-        await pg.wait_for_selector('#startPick', timeout=20000)
+        await pg.wait_for_selector('#ltEnv', state='visible', timeout=90000)
+        # the letter's marks for the opening's funnel (steg 219, ui/08b-letter.js letterMark, core/05-vessels.js openSum): each is in the
+        # save's summary as soon as it happens, and saved (S.lastReal moves), so the save that goes up when the page is put away carries it
+        LM = "(() => { const o = saveSum(S).op || {}; return [o.lm, o.lt, o.le, o.lr, o.tk, S.lastReal]; })()"
+        m0 = await pg.evaluate(LM); await pg.click('#ltEnv'); m1 = await pg.evaluate(LM)
+        await pg.wait_for_selector('#ltGo.on', timeout=60000); m2 = await pg.evaluate(LM); await pg.click('#ltGo')
+        await pg.wait_for_selector('#startPick', timeout=20000); m3 = await pg.evaluate(LM)
+        print(ok(m0[:5] == [1, 1, 0, 0, 0] and m1[:5] == [1, 1, 1, 0, 0] and m2[:5] == [1, 1, 1, 1, 0] and m3[:5] == [1, 1, 1, 1, 1] and m0[5] and m1[5] > m0[5] and m2[5] > m1[5]),
+              'the letter\'s marks: shown, the envelope tapped, «Ta over» up, «Ta over» pressed, each in the summary at once and saved', [m0[:5], m1[:5], m2[:5], m3[:5]])
         await pg.wait_for_selector('#stGo', state='visible', timeout=60000)   # (the list comes once the coast's sea is worked out, in bits behind the box: ui/08c-start.js)
         pick = await pg.evaluate("""(() => { const it = [...document.querySelectorAll('#stAll > .st-it.rec')], dots = document.querySelectorAll('#startPick .st-dot').length, all = document.querySelectorAll('#stAll details .st-it').length;
           const sc = [...document.querySelectorAll('#stAll > .st-it')].map(e => startInfo(portById(e.dataset.id)).score), sorted = sc.every((v, i) => !i || v <= sc[i - 1]);

@@ -41,7 +41,15 @@ function letterSound(kind){
   } catch (e){ /* no sound, no matter */ }
 }
 
+// the letter's marks for the opening's funnel (core/05-vessels.js openSum; steg 219, docs/planer/forste-uka.md): shown, the envelope tapped,
+// «Ta over» up. 77 % of the new games went before «Ta over» and nothing said where; each mark is saved at once, so the save the page sends
+// when it goes to the background or closes carries how far the player came
+function letterMark(k){
+  try { if (typeof S === 'undefined' || !S || S.intro) return; const T = S.tutT = Object.assign({}, S.tutT || {}); if (T[k]) return; T[k] = Date.now(); if (typeof save === 'function') save(); }
+  catch (e){ console.error(e); }
+}
 function showLetter(done){
+  letterMark('lt');
   const en = S.lang === 'en', T = o => en ? o.en : o.no, slow = !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), D = ms => slow ? ms : ms * 0.3;
   const sc = document.createElement('div'); sc.id = 'letter'; sc.className = 'lt'; sc.setAttribute('role', 'dialog'); sc.setAttribute('aria-modal', 'true'); sc.setAttribute('aria-label', T(LETTER.to));
   let dust = ''; for (let i = 0; i < 12; i++) dust += '<i style="left:' + (8 + Math.random() * 84).toFixed(1) + '%;top:' + (10 + Math.random() * 75).toFixed(1) + '%;animation-delay:-' + (Math.random() * 20).toFixed(1) + 's;animation-duration:' + (14 + Math.random() * 12).toFixed(1) + 's;width:' + (1 + Math.random() * 2).toFixed(1) + 'px"></i>';
@@ -90,7 +98,7 @@ function showLetter(done){
   const anim = (el, kf, o) => el.animate(kf, Object.assign({fill:'forwards'}, o, {duration:D(o.duration)})).finished;
   let opened = false;
   env.addEventListener('click', async () => {
-    if (opened) return; opened = true; hint.classList.remove('on'); env.classList.add('still'); letterSound('lift');
+    if (opened) return; opened = true; letterMark('env'); hint.classList.remove('on'); env.classList.add('still'); letterSound('lift');
     // turn it over
     await anim(env, [{transform:'perspective(1200px) rotate(-4deg) rotateY(0)'}, {transform:'perspective(1200px) rotate(-2deg) rotateY(90deg) scale(1.04)'}], {duration:330, easing:'ease-in'});
     letterSound('flip'); env.hidden = true; back.hidden = false; layout();
@@ -115,7 +123,7 @@ function showLetter(done){
     await wait(90); letterSound('fold');
     await anim($l('ltP3'), [{transform:'translateZ(1px) rotateX(180deg)'}, {transform:'translateZ(0) rotateX(0)'}], {duration:720, easing:'cubic-bezier(.3,.7,.2,1)'});
     paper.classList.add('flat');
-    setTimeout(() => { go.hidden = false; requestAnimationFrame(() => go.classList.add('on')); go.focus({preventScroll:true}); }, D(1400));
+    setTimeout(() => { go.hidden = false; letterMark('read'); requestAnimationFrame(() => go.classList.add('on')); go.focus({preventScroll:true}); }, D(1400));
   });
   go.addEventListener('click', async () => {
     go.disabled = true; letterSound('fold');
