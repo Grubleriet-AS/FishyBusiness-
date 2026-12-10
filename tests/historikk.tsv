@@ -8315,3 +8315,8 @@
 2026-12-10 10:02	claude/vhf-for-alle	86e392c20+	vhfui	OK	134	lite	alene	
 2026-12-10 10:05	claude/vhf-for-alle	86e392c20+	vhfui	OK	133	lite	alene	
 2026-12-10 10:07	claude/vhf-for-alle	86e392c20+	vhfui	OK	134	lite	alene	
+2026-12-10 11:12	claude/eloquent-ride-kfw76l	27d5c21+	profiltest	FEIL	0	lite	alene	avsluttet med kode 1
+2026-12-10 11:13	claude/eloquent-ride-kfw76l	27d5c21+	profiltest	FEIL	44	lite	alene	FEIL liggende: innlogget, men top_list feiler: «Fikk ikke hentet topplista», ikke den lokale lista (10.12.2026) {"msg": false, "npc": true, "login": true}
+2026-12-10 11:14	claude/eloquent-ride-kfw76l	27d5c21+	profiltest	OK	44	lite	samtidig	
+2026-12-10 11:14	claude/eloquent-ride-kfw76l	27d5c21+	posttest	OK	21	lite	samtidig	
+2026-12-10 11:18	claude/eloquent-ride-kfw76l	27d5c21+	profiltest	OK	44	lite	alene	

@@ -27,6 +27,7 @@ STUB = """() => {
       const all = Array.from({length:250}, (_, i) => ({rank:i + 1, hid:'h' + String(i).padStart(9, '0'), user:'Skipper ' + (i + 1), boat:'Båt ' + (i + 1), y:40 - Math.floor(i / 7), f:null, me:false}));
       window.__pages.push(a.off == null ? 'first' : a.off + '+' + a.n);
       return {kind:a.kind, grp:'all', rows:a.off == null ? all.slice(0, 20) : all.slice(a.off, a.off + a.n), off:a.off || 0, mine:{rank:420, y:3}, n:250}; }
+    if (fn === 'top_list' && window.__fail) throw new Error('top_list 500');   // (10.12.2026: 'tot' timed out on every call in production)
     if (fn === 'top_list'){ if (window.__old) throw new Error('top_list 404'); if (a.h0 != null){ window.__mo = [a.h0, a.h1]; return {...T[a.kind], kind:a.kind}; } return a.kind === 'fs' && window.__oldFs ? T.kg : T[a.kind]; }
     if (fn === 'world_top') return T.kg;
     if (fn === 'profile_get') return a.hid === 'me' ? {...P, hid:'cccccccccc', me:true, user:'Meg', f:7, prof:{...P.prof, company:'', form:'ENK', fleet:1, boats:[{n:S.boatName, t:'trebat'}]}} : P;
@@ -107,6 +108,13 @@ async def main():
             await pg.evaluate("() => { window.__u = CLOUD.user; CLOUD.user = null; PHONE.render(); }"); await pg.wait_for_timeout(200)
             fsOut = await pg.evaluate("() => { const t = (document.querySelector('#phone .ph-appv') || {}).innerText || ''; return /logget inn|signed in/.test(t) && !/Fartøy|Vessel/.test(t); }")
             await pg.evaluate("() => { CLOUD.user = window.__u; }")
+            # (Jonas 10.12.2026, «Det virker som den bare viser NPC-spillere?») signed in, but top_list fails (500, a timeout): the list says so,
+            # and never shows the harbour's local list under a text telling a signed-in player to sign in
+            await pg.evaluate("() => { window.__fail = true; for (const k in WTOP) delete WTOP[k]; WTOP_NEW.off = 0; PHONE.open('salg'); }")
+            await pick('salgK', 'kr'); await pick('salgP', 'all')
+            await pg.wait_for_timeout(500); await pg.evaluate("() => PHONE.render()"); await pg.wait_for_timeout(200)
+            fail = await pg.evaluate("() => { const t = (document.querySelector('#phone .ph-appv') || {}).innerText || ''; return {msg:/Fikk ikke hentet topplista|Could not fetch the leaderboard/.test(t), npc:/Fartøy|Vessel/.test(t), login:/logget inn|signed in/.test(t)}; }")
+            await pg.evaluate("() => { window.__fail = false; for (const k in WTOP) delete WTOP[k]; }")
             # a database without top_list: the kilos from world_top, the others «kommer snart»
             await pg.evaluate("() => { window.__old = true; for (const k in WTOP) delete WTOP[k]; WTOP_NEW.off = 0; PHONE.open('salg'); }")
             await pg.evaluate("() => { const f = document.querySelector('#phone [data-pa=salgF]'); if (f) f.click(); }"); await pg.wait_for_timeout(100)
@@ -116,7 +124,7 @@ async def main():
             fs404 = await fsSoon()
             res[tag] = {'hid0': hid0, 'tab': tab, 'got': got, 'other': {'app': other['app'], 'ola': 'Ola' in other['txt'], 'founder': 'Founder #1' in other['txt'], 'worth': '910' in other['txt'], 'skills': 'Milepæler' in other['txt'] or 'Milestones' in other['txt'], 'bars': other['bars'], 'juksa': 'Juksa' in other['txt'] and '3,2' in other['txt']},
                         'mine': {'app': mine['app'], 'want': mine['want'], 'wait': 'venter på godkjenning' in mine['txt'] or 'waiting for approval' in mine['txt'], 'pick': mine['pick'], 'open': 'åpen for alle' in mine['txt'] or 'open to all' in mine['txt'], 'bars': mine['bars']},
-                        'old': old['soon'], 'fsKg': fsKg, 'fs404': fs404, 'fsBack': fsBack, 'fsOut': fsOut, 'big': big, 'mo': await pg.evaluate("() => !!window.__mo && window.__mo[1] - window.__mo[0] === 31 * 24"), 'errs': errs}
+                        'old': old['soon'], 'fsKg': fsKg, 'fs404': fs404, 'fsBack': fsBack, 'fsOut': fsOut, 'fail': fail, 'big': big, 'mo': await pg.evaluate("() => !!window.__mo && window.__mo[1] - window.__mo[0] === 31 * 24"), 'errs': errs}
             res[tag]['other']['why'] = bool(re.search(r'de 100 første som leverte fisk|first 100 who landed fish', other['txt']))
             print(tag, json.dumps(res[tag], ensure_ascii=False))
             await pg.close()
@@ -147,6 +155,7 @@ async def main():
               tag + ': lista lastes videre mens du blar ned (20, så 100 om gangen) til «Det var hele lista», uten hull eller dobbel rad, og blir stående der du blar', json.dumps(b, ensure_ascii=False)[:400])
         print('OK  ' if r['fsBack'] else 'FEIL', tag + ': Fartstid kommer uten ny innlasting når serveren har fått migreringen')
         print('OK  ' if r['fsOut'] else 'FEIL', tag + ': uten innlogging sier Fartstid det, og viser ikke kilo-lista')
+        fl = r['fail']; print('OK  ' if fl['msg'] and not fl['npc'] and not fl['login'] else 'FEIL', tag + ': innlogget, men top_list feiler: «Fikk ikke hentet topplista», ikke den lokale lista (10.12.2026)', json.dumps(fl))
         print('OK  ' if not r['errs'] else 'FEIL', tag + ': sidefeil', r['errs'])
 
 asyncio.run(main())

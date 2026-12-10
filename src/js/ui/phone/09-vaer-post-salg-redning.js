@@ -194,6 +194,10 @@
             (d && d.n ? ' ' + L(d.n + (d.n === 1 ? ' båt' : ' båter') + ' har landet.', d.n + (d.n === 1 ? ' boat has' : ' boats have') + ' landed.') : '') +
             fbWhy(d) +
             '</p></div>');
+      } else if (T){
+        // (signed in, but the list could not be fetched: said so, not the harbour's local list under a text telling a signed-in player to
+        // sign in; Jonas 10.12.2026, «Det virker som den bare viser NPC-spillere?», when top_list 'tot' timed out on every call)
+        h.push('<div class="ph-card"><p class="ph-note">' + L('Fikk ikke hentet topplista. Prøver igjen om litt.', 'Could not fetch the leaderboard. Trying again shortly.') + '</p></div>');
       } else if (grp === 'lukket'){
         h.push('<div class="ph-card"><p class="ph-note">' + L('Topplista for lukket gruppe, med alle spillerne langs kysten, vises når du er logget inn på detstorebla.no eller i appen.', 'The closed group\'s leaderboard, with all the players along the coast, shows when you are signed in on detstorebla.no or in the app.') + '</p></div>');
       } else {
