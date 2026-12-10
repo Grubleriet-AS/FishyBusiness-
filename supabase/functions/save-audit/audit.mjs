@@ -39,3 +39,24 @@ export async function auditCode(code){
     return auditSave(JSON.parse(txt));
   } catch (e){ return {ok:false, why:'unreadable'}; }
 }
+
+// one round: the waiting saves are read until none wait, or until reading them has taken ROUND_AUDIT_MS, or the round ROUND_WALL_MS.
+// The reading is CPU (unpacking and parsing), which the runtime stops at about two seconds a call; a round bounded by 40 s of the wall
+// clock alone was stopped so in 109 of 156 rounds a day (#511). What is left waits for the next round (audit_next picks it again).
+// io: now() in ms, next(n) the next saves, audit(data) the answer for one, done(row, answer) what the database made of it
+export const ROUND_AUDIT_MS = 1000, ROUND_WALL_MS = 30000, ROUND_BATCH = 6;
+export async function auditRound(io){
+  const t0 = io.now(); let spent = 0, read = 0, whole = 0, marked = 0, back = 0, unread = 0, more = false;
+  rounds: for (;;){
+    const rows = await io.next(ROUND_BATCH);
+    if (!rows || !rows.length) break;
+    for (const r of rows){
+      if (spent >= ROUND_AUDIT_MS || io.now() - t0 >= ROUND_WALL_MS){ more = true; break rounds; }
+      const a = io.now(), res = await io.audit(r.data); spent += io.now() - a;
+      const out = await io.done(r, res);
+      read++; if (!res.ok || (out && out.read === false)) unread++; else if (out && out.whole) whole++; else if (out && out.ok){ marked++; if (out.restore === 'ok') back++; }
+    }
+    if (rows.length < ROUND_BATCH) break;
+  }
+  return {read, whole, marked, back, unread, more};
+}
