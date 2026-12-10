@@ -22,7 +22,7 @@
 //   second channel, «16 går foran»): «Lytt også på» in the panel picks a second channel she hears too; she always sends on the first.
 //   The button says both («L+16»), the line over the PTT says which channel the one talking is on, and «Svar på 16» swaps the two, so
 //   the next press answers there. Shown only when the relay says it knows it (hi.dw), so a game on the test edition can meet the old relay.
-// - The volume (steg 211; Jonas 10.12.2026, «Vi trenger også volumbryter»): a slider at the top of the panel, 0-100 (70 the loudness
+// - The volume (steg 211; Jonas 10.12.2026, «Vi trenger også volumbryter»): a slider in the panel over the channels, 0-100 (70 the loudness
 //   it had), per device in 'kystfiske_vhf'; VHFA.volume sets it on the sound at once. At 0 the button shows the sound off.
 // - Out for everyone since 10.12.2026 (vhfOn; before only with #vhf). The panel links to «VHF-tale» in the privacy policy (personvern.html#vhf).
 // - Mute, block and report (steg 210, V4; Jonas 08.12.2026: «det må være mulig å rapportere, eller trykke mute på andre spillere»,
@@ -47,7 +47,7 @@ const VHFR = (() => {
   const L = (no, en) => typeof S !== 'undefined' && S && S.lang === 'en' ? en : no;
   const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
   const KEY = 'kystfiske_vhf', CHS = [16, 6, 72, 77], LAGCH = 255;
-  const R = {on:false, ch:16, dw:0, vol:70, hasDw:false, sentDw:-1, ovCh:new Map(), ws:null, st:'off', tries:0, next:0, noFn:false, offUntil:0, send:false, why:null, until:null, lag:false, sentCh:-1, posAt:0,
+  const R = {on:false, ch:16, dw:0, dwOut:0, volDrag:false, vol:70, hasDw:false, sentDw:-1, ovCh:new Map(), ws:null, st:'off', tries:0, next:0, noFn:false, offUntil:0, send:false, why:null, until:null, lag:false, sentCh:-1, posAt:0,
     otok:0, tx:false, txAt:0, msg:null, msgUntil:0, rx:null, open:false, yearBusy:false, yearErr:null, ung:null, micNo:false, up:0, down:0, said:[],
     heard:[], last:null, act:null, blocks:new Set(), blockList:[], dropped:0, repBusy:false, words:0};
   const HEARD_N = 5, HEARD_MS = 30 * 60e3, CLIP_MS = 60000, FR_MS = 60, LAST_MS = 8000, MUTE_MAX = 100;
@@ -69,7 +69,7 @@ const VHFR = (() => {
   const want = () => vhfOn() && R.on && !!user() && !R.noFn && Date.now() >= R.offUntil && !held() && !hidden() && hasVhf() && !!url();
 
   // ---- the connection ----
-  function retry(ms){ R.ws = null; R.st = 'off'; R.sentCh = -1; R.sentDw = -1; R.hasDw = false; R.next = Date.now() + (ms != null ? ms : 1000 * Math.pow(2, Math.min(R.tries++, 6)) * (0.5 + Math.random())); }
+  function retry(ms){ R.ws = null; R.st = 'off'; R.sentCh = -1; R.sentDw = -1; R.dwOut = 0; R.hasDw = false; R.next = Date.now() + (ms != null ? ms : 1000 * Math.pow(2, Math.min(R.tries++, 6)) * (0.5 + Math.random())); }
   function close(code, ms){ const ws = R.ws; R.otok++; txStop(); R.rx = null; if (typeof VHFA !== 'undefined'){ VHFA.sendTo = null; VHFA.adpcm = false; } retry(ms); try { if (ws) ws.close(code || 1000); } catch (e){} }
   async function ticket(){
     const t = await cloudRpc('vhf_ticket', {});
@@ -121,7 +121,7 @@ const VHFR = (() => {
   function chan(){ const c = chNow(); if (c !== R.sentCh){ sendBin(new Uint8Array([0x43, c])); R.sentCh = c; } dwSend(); }
   // dual-watch: the second channel she hears, 0 when off, when the relay does not know it, or when it is the lag's without a lag
   const dwNow = () => R.hasDw && R.dw && R.dw !== chNow() && !(R.dw === LAGCH && !R.lag) ? R.dw : 0;
-  function dwSend(){ if (!R.hasDw) return; const c = dwNow(); if (c === R.sentDw) return; sendBin(new Uint8Array([0x57, c])); R.sentDw = c; }
+  function dwSend(){ if (!R.hasDw) return; const c = dwNow(); if (c === R.sentDw) return; sendBin(new Uint8Array([0x57, c])); R.sentDw = c; R.dwOut++; }
   // the channel an over is on: the relay says it first when she listens on two ('ov'), else hers
   const chOf = id => dwNow() && R.ovCh.has(id) ? R.ovCh.get(id) : chNow();
   // «Svar på 16», or a tap on the second channel's number among the first's: the two change places, so the next press answers there
@@ -131,9 +131,10 @@ const VHFR = (() => {
       let m = null; try { m = JSON.parse(data); } catch (e){ return; } if (!m || typeof m.t !== 'string') return;
       R.said.push(m.t); if (R.said.length > 40) R.said.shift();
       // (a ticket fetched while this one was on its way, after the birth year, may talk: it goes to the relay at once)
-      if (m.t === 'hi'){ R.lag = !!m.lag; R.hasDw = m.dw === true; R.sentDw = -1; if (!m.send && R.send) ticketAgain(); chan(); }
+      if (m.t === 'hi'){ R.lag = !!m.lag; R.hasDw = m.dw === true; R.sentDw = -1; R.dwOut = 0; if (!m.send && R.send) ticketAgain(); chan(); }
       else if (m.t === 'ch'){ if (m.ch === 0 && R.ch === LAGCH){ R.ch = 16; keep(); R.sentCh = -1; chan(); } else R.sentCh = m.ch; }
-      else if (m.t === 'dw') R.sentDw = m.ch;
+      // (the answer to the last 'W' sent, or a lag taken away: 0 for the lag's means the relay has no lag for her, so it is not asked again)
+      else if (m.t === 'dw'){ const last = R.dwOut <= 1; R.dwOut = Math.max(0, R.dwOut - 1); if (last){ if (m.ch === 0 && R.dw === LAGCH){ R.dw = 0; keep(); } R.sentDw = m.ch; } }
       else if (m.t === 'ov'){ if (/^[0-9a-f]{10}$/.test(m.id || '') && (m.ch === LAGCH || CHS.includes(m.ch))){ R.ovCh.delete(m.id); R.ovCh.set(m.id, m.ch); if (R.ovCh.size > 40) R.ovCh.delete(R.ovCh.keys().next().value); } return; }
       else if (m.t === 'busy'){ txStop(); say(L('Opptatt: noen snakker på kanalen. Vent til de slipper.', 'Busy: someone is talking on the channel. Wait till they let go.'), 3500); }
       else if (m.t === 'nosend'){ txStop(); R.send = false; say(L('Du kan bare lytte nå.', 'You can only listen now.'), 4000); ticketAgain().then(() => { if (!R.send && whyText()) say(whyText(), 5000); }); }
@@ -345,8 +346,12 @@ const VHFR = (() => {
       render();
     });
     // the volume: heard at once while the slider moves, kept when it stops (the panel is not drawn again under the finger)
-    pnl.addEventListener('input', e => { if (e.target.id !== 'vhfVol') return; R.vol = Math.max(0, Math.min(100, Math.round(+e.target.value) || 0)); try { VHFA.volume = R.vol; } catch (x){} volShow(); });
-    pnl.addEventListener('change', e => { if (e.target.id === 'vhfVol'){ keep(); render(); } });
+    // (while a finger is on the slider the panel is not drawn again: an over starting or ending changes the panel; the kontroll of steg 211)
+    pnl.addEventListener('input', e => { if (e.target.id !== 'vhfVol') return; R.vol = Math.max(0, Math.min(100, Math.round(+e.target.value) || 0)); try { VHFA.volume = R.vol; } catch (x){} keep(); volShow(); });
+    pnl.addEventListener('pointerdown', e => { if (e.target.id === 'vhfVol') R.volDrag = true; });
+    const volUp = () => { if (R.volDrag){ R.volDrag = false; render(); } };
+    document.addEventListener('pointerup', volUp, true); document.addEventListener('pointercancel', volUp, true);
+    pnl.addEventListener('change', e => { if (e.target.id === 'vhfVol'){ R.volDrag = false; keep(); render(); } });
     pnl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'vhfYear'){ e.preventDefault(); const b = pnl.querySelector('[data-v=year]'); if (b) b.click(); } });
     // a tap outside the panel closes it (not on the radio's own buttons)
     document.addEventListener('pointerdown', e => { if (R.open && pnl && !pnl.contains(e.target) && !dock.contains(e.target)) panel(false); }, true);
@@ -379,7 +384,7 @@ const VHFR = (() => {
     // with dual-watch the one talking stands with the channel she is on, and when that is the second, «Svar på 16» under (it swaps)
     const curCh = cur ? (R.rx && R.rx.id === cur ? R.rx.ch : R.last && R.last.ch) : null, svar = !!(cur && dw && curCh && curCh !== chNow() && !(R.act && R.act.id === cur));
     const lh = txt ? '<span class="vhf-who">' + esc(txt) + '</span>' : cur ? '<span class="vhf-who">' + (R.act && R.act.id === cur ? esc(L('Rapporter ' + nameOf(cur) + ' for:', 'Report ' + nameOf(cur) + ' for:')) : (dw && curCh ? '<i class="vhf-tag">' + esc(chShort(curCh)) + '</i>' : '') + esc(who(cur))) + '</span>' + acts(cur, true) +
-      (svar ? '<button type="button" class="vhf-a svar" data-v="svar">' + esc(L('Svar på ', 'Answer on ') + chName(curCh)) + '</button>' : '') : '';
+      (svar ? '<button type="button" class="vhf-a svar" data-v="svar">' + esc(L('Svar på ', 'Answer on ') + (curCh === LAGCH ? L('laget', 'the club') : chName(curCh))) + '</button>' : '') : '';
     if (lh !== line.__h){ line.innerHTML = lh; line.__h = lh; }
     line.classList.toggle('svar', svar);
     line.classList.toggle('rx', !!cur && !!R.rx); line.classList.toggle('was', !!cur && !R.rx); line.classList.toggle('tx', !msg && R.tx); line.classList.toggle('acts', !!cur); line.classList.toggle('why', !!(cur && R.act && R.act.id === cur));
@@ -427,7 +432,7 @@ const VHFR = (() => {
     }
     const html = h.join('');
     // (the year being typed is kept when the panel draws itself again)
-    if (html !== lastHtml){ const inp = pnl.querySelector('#vhfYear'), val = inp ? inp.value : '', foc = inp && document.activeElement === inp; pnl.innerHTML = html; lastHtml = html;
+    if (html !== lastHtml && !R.volDrag){ const inp = pnl.querySelector('#vhfYear'), val = inp ? inp.value : '', foc = inp && document.activeElement === inp; pnl.innerHTML = html; lastHtml = html;
       const n = pnl.querySelector('#vhfYear'); if (n && val){ n.value = val; } if (n && foc) n.focus(); }
     const vi = pnl.querySelector('#vhfVol'); if (vi && document.activeElement !== vi && +vi.value !== R.vol) vi.value = R.vol; volShow();
   }

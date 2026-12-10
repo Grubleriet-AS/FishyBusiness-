@@ -2449,7 +2449,7 @@ body.v3d.helm .vhf-panel{bottom:calc(env(safe-area-inset-bottom,0px) + 420px);ma
 .vhf-lbl{margin:12px 0 0;font-weight:700;font-size:15px}
 .vhf-chs.dw{margin-top:6px}.vhf-chs.dw .vhf-ch.on{background:#2f7fb0;border-color:#2f7fb0;color:#fff}.vhf-ch.av{font-family:var(--sans);font-size:15px}
 #vhfDock .vhf-tag{display:inline-block;min-width:24px;margin-right:6px;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,.2);font:800 13px/1.3 ui-monospace,monospace;font-style:normal;text-align:center}
-#vhfDock .vhf-line.svar{flex-wrap:wrap;width:min(320px,calc(100vw - 32px));padding:4px 4px 6px 12px}
+#vhfDock .vhf-line.acts.svar{flex-wrap:wrap;width:min(320px,calc(100vw - 32px));padding:4px 4px 6px 12px}
 /* the volume (steg 211): a slider of 48 px at the top of the panel; at 0 the button says the sound is off */
 .vhf-vol{display:flex;align-items:center;gap:10px;margin:12px 0 0}.vhf-vol label{font-weight:700;min-width:52px}
 .vhf-vol input{flex:1;min-width:0;height:48px;margin:0;accent-color:#f08a24}.vhf-vol output{min-width:64px;text-align:right;font:700 15px var(--sans)}

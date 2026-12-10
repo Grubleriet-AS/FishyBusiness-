@@ -937,6 +937,13 @@ Jonas 10.12.2026: «dual-watch der man lytter på feks lag-kanalen mens man ogs�
 - **Volumet:** glidebryter øverst i panelet, 0–100 i steg på 5, 70 er lydstyrken det alltid har hatt (forsterkning 0,9), 100 er 1,4 (det meste før nettleseren klipper), en kurve (`(v/70)^1.25`) så stegene høres jevne; 0 er stille, og knappen viser 🔇. Per enhet (`kystfiske_vhf.vol`), satt på lyden med én gang (`VHFA.volume`). Panelet tegnes ikke på nytt under fingeren (verdien settes etter tegningen).
 - **Rettet samtidig:** linja over PTT lå over det åpne panelet i stående format når noen nettopp hadde snakket (`.acts` satte `display:flex` over `[hidden]`); `[hidden]` har `!important`.
 - **Rapporten** sender nå kanalen sendingen ble hørt på (`h.ch` fra `ov`), ikke kanalen man står på.
+- **Etter kontrollen (10.12.2026):**
+  - Sluttrammen reléet lager selv (16 bryter inn, stilleordet, kutt, frakobling), har nummeret etter den siste rammen. Før ble den kastet av `VHFA.recv` (et nummer den hadde hatt), og squelchen lukket seg først etter tidsavbruddet.
+  - Mer av en sending etter dens slutt (resten etter 16) spilles som en ny start med ny dekoder (`VHFA.recv`). Før kunne en lukket Opus-dekoder gjøre resten stille.
+  - Panelet tegnes ikke på nytt mens en finger er på volumglideren, og volumet lagres for hvert steg.
+  - `C` til den andre kanalen slår den av uten svar (spillet sender `W` etterpå), så `{"t":"dw","ch":0}` betyr at reléet ikke har laget, og spillet slutter å be om lagets kanal (`R.dwOut` skiller et gammelt svar fra svaret på det siste).
+  - Slås dual-watch på midt i en sending, sier reléet kanalen (`ov`).
+  - Et lag som tas bort mens man hører lagets kanal på den andre, gir slutten (`capOff`).
 - **Testene:** `vhftest` (seks nye sjekker: begge kanaler med `ov`, 16 bryter inn, lagets bryter ikke inn i 16, den første uten 16, ingenting fra den andre mens man sender, byttet og av; røde mot det gamle reléet), `vhfui` (tre nye sjekker for dual-watch og én for volumet, begge formater; stopper mot det gamle bygget).
 
 ## Fiskarlag 2: medlemmer med lukket spill i kartet (resten av FL2, steg 208, 08.12.2026)

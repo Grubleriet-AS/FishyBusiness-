@@ -30,7 +30,8 @@
 //   'V' (0x56) a frame of an over, exactly as VHFA makes it: [0] 'V' [1] codec 1 Opus, 2 ADPCM [2-3] the frame's number in the over
 //       (u16 LE) [4] flags 1 first, 2 last (may carry no sound) [5] the over's number (u8) [6..] the sound; 6-256 bytes
 //   'P' (0x50) the position, once a second: [0] 'P' [1] 0 [2-5] x km×1e4 (i32 LE) [6-9] y km×1e4 (i32 LE); 10 bytes
-//   'C' (0x43) the channel: [0] 'C' [1] 0 off (hears nothing), 16, 6, 72, 77, or 255 the lag's channel; 2 bytes
+//   'C' (0x43) the channel: [0] 'C' [1] 0 off (hears nothing on it; a second channel from 'W' is still heard), 16, 6, 72, 77, or 255
+//       the lag's channel; 2 bytes
 //   'W' (0x57) dual-watch, the second channel she listens on too (steg 211; Jonas 10.12.2026): [0] 'W' [1] 0 off, or a channel as
 //       for 'C' that is not the one she has (she always sends on the one 'C' gave); 2 bytes. A new 'C' to the second channel turns it off.
 //   'T' (0x54) a fresh ticket: [0] 'T' [1..] the ticket in ASCII
@@ -45,7 +46,7 @@
 //                                 (dw: this relay knows 'W'; a game hides dual-watch from a relay without it)
 //   {"t":"ch","ch":n}             the channel now, after each 'C' (0 when the lag's channel was asked for without a lag)
 //   {"t":"dw","ch":n}             the second channel now, after each 'W' (0 when off, or when it was the lag's without a lag), and
-//                                 0 when a 'C' to it or a lag taken away turned it off
+//                                 0 when a lag taken away turned it off (a 'C' to it turns it off without a word: the game sends 'W' next)
 //   {"t":"ov","id":"<hex>","ch":n} before the first frame of an over to one who listens on two channels: which channel it is on
 //   {"t":"busy","ch":n}           the over was not let out: another holds the channel here (the frames of this over go to no one)
 //   {"t":"nopos"}                 the over was not let out on a public channel: no position reported yet
@@ -193,15 +194,18 @@ function held(c){
 // who heard it get an end, so their squelch closes at once
 function overStop(o){
   if (o.done) return;
-  const e = Buffer.from([0x56, o.codec || 1, o.seq & 255, (o.seq >> 8) & 255, 2, o.n]);
+  const e = endOf(o);
   for (const r of o.heard) if (CONNS.has(r) && r.cap === o) send(r, o.c.idb, 0, e);
   overEnd(o);
 }
 // the over she hears ends for her alone (16 breaks in, or she sends herself): its end now, and she is no longer one who heard it
 function capOff(r){
   const p = r.cap; r.cap = null; if (!p || p.done || !p.heard.has(r)) return;
-  p.heard.delete(r); send(r, p.c.idb, 0, Buffer.from([0x56, p.codec || 1, p.seq & 255, (p.seq >> 8) & 255, 2, p.n]));
+  p.heard.delete(r); send(r, p.c.idb, 0, endOf(p));
 }
+// the end the relay makes for an over: numbered after the last frame, so the game takes it (it drops a number it has had; the kontroll
+// of steg 211 found the end of an over broken into by 16 dropped, and the squelch closed only by the game's own timeout)
+function endOf(o){ const s = (o.seq + 1) & 0xffff; return Buffer.from([0x56, o.codec || 1, s & 255, s >> 8, 2, o.n]); }
 function overEnd(o){
   if (o.done) return; o.done = true;
   hourOf(o.c.realm, Date.now()).talk += (o.last - o.t0 + 60) / 1000;
@@ -289,7 +293,7 @@ function chIn(c, d){
   if (d.length !== 2){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   let ch = d[1]; if (!(ch === 0 || PUBLIC.includes(ch) || ch === LAGCH)){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   if (ch === LAGCH && !c.lag) ch = 0;
-  if (ch !== c.ch){ if (c.ov) overStop(c.ov); c.ch = ch; if (c.dw === ch){ c.dw = 0; say(c, {t:'dw', ch:0}); } if (c.cap && !hears(c, c.cap.ch)) c.cap = null; c.no = -1; relist(c); adpcmCheck(c); }
+  if (ch !== c.ch){ if (c.ov) overStop(c.ov); c.ch = ch; if (c.dw === ch) c.dw = 0; if (c.cap && !hears(c, c.cap.ch)) capOff(c); c.no = -1; relist(c); adpcmCheck(c); }
   say(c, {t:'ch', ch});
 }
 // dual-watch: the second channel she listens on (never the one she has; off with 0)
@@ -297,7 +301,8 @@ function dwIn(c, d){
   if (d.length !== 2){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   let ch = d[1]; if (!(ch === 0 || PUBLIC.includes(ch) || ch === LAGCH)){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   if ((ch === LAGCH && !c.lag) || ch === c.ch) ch = 0;
-  if (ch !== c.dw){ c.dw = ch; if (c.cap && !hears(c, c.cap.ch)) c.cap = null; relist(c); }
+  if (ch !== c.dw){ c.dw = ch; if (c.cap && !hears(c, c.cap.ch)) capOff(c); relist(c);
+    if (ch && c.cap && !c.cap.done) say(c, {t:'ov', id:c.cap.c.id, ch:c.cap.ch}); }   // (two channels now, in the middle of an over: which one it is on)
   say(c, {t:'dw', ch});
 }
 function renewIn(c, d){
@@ -305,7 +310,7 @@ function renewIn(c, d){
   if (!who || who.id !== c.id){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   c.send = who.send; c.tAt = Date.now(); c.asked = false; ST.renew++;
   if (!c.send && c.ov){ c.no = c.ov.n; overStop(c.ov); say(c, {t:'nosend'}); }   // silenced or banned now: the over stops here
-  if (who.lag !== c.lag){ c.lag = who.lag; if (c.ov && c.ov.ch === LAGCH){ c.no = c.ov.n; overStop(c.ov); } if (c.ch === LAGCH && !c.lag){ c.ch = 0; say(c, {t:'ch', ch:0}); } if (c.dw === LAGCH && !c.lag){ c.dw = 0; say(c, {t:'dw', ch:0}); } relist(c); }
+  if (who.lag !== c.lag){ c.lag = who.lag; if (c.ov && c.ov.ch === LAGCH){ c.no = c.ov.n; overStop(c.ov); } if (c.ch === LAGCH && !c.lag){ c.ch = 0; say(c, {t:'ch', ch:0}); } if (c.dw === LAGCH && !c.lag){ c.dw = 0; say(c, {t:'dw', ch:0}); } if (c.cap && !hears(c, c.cap.ch)) capOff(c); relist(c); }
   adpcmCheck(c);
 }
 function muteIn(c, d){

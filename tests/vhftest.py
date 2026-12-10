@@ -365,9 +365,12 @@ def main():
             k = ('G' if i_ == gid else 'S' if i_ == sid else '?') + ('e' if f_ & 2 else '')
             if not seq or seq[-1][0] != k: seq.append([k, 1])
             else: seq[-1][1] += 1
-        RES['dw2'] = {'seq': [k for k, _ in seq], 'ov': [m['ch'] for m in Dg.says('ov')], 'g2': len(G2.snd), 'prio': stats().get('prio')}
-        check(RES['dw2']['seq'] == ['G', 'Ge', 'S', 'Se', 'G', 'Ge'] and RES['dw2']['ov'] == [255, 16, 255] and RES['dw2']['g2'] == 31 and RES['dw2']['prio'] == 1,
-              "16 goes first: an over on 16 breaks into the lag's (she gets its end at once, then 16, then the rest of the lag's, each told), and the member without dual-watch hears the lag's whole", RES['dw2'])
+        # (the end the relay makes is numbered after the last frame she got, so the game takes it: the kontroll of steg 211)
+        gs = [(s_[3][2] | (s_[3][3] << 8), s_[3][4]) for s_ in Dg.snd if s_[1] == gid]; ie = next((i for i, x in enumerate(gs) if x[1] & 2), None)
+        RES['dw2'] = {'seq': [k for k, _ in seq], 'ov': [m['ch'] for m in Dg.says('ov')], 'g2': len(G2.snd), 'prio': stats().get('prio'), 'endSeq': gs[ie - 1:ie + 1] if ie else None}
+        check(RES['dw2']['seq'] == ['G', 'Ge', 'S', 'Se', 'G', 'Ge'] and RES['dw2']['ov'] == [255, 16, 255] and RES['dw2']['g2'] == 31 and RES['dw2']['prio'] == 1
+              and RES['dw2']['endSeq'] and RES['dw2']['endSeq'][1][0] == RES['dw2']['endSeq'][0][0] + 1,
+              "16 goes first: an over on 16 breaks into the lag's (she gets its end at once, numbered after the last frame she got, then 16, then the rest of the lag's, each told), and the member without dual-watch hears the lag's whole", RES['dw2'])
         # the lag's over does not break into 16
         Dg.clear(); tp = threading.Thread(target=over, args=(P16, 3, 20)); tp.start(); time.sleep(0.4); over(G, 3, 4); tp.join(); time.sleep(0.3)
         RES['dw3'] = [len([s_ for s_ in Dg.snd if s_[1] == sid]), len([s_ for s_ in Dg.snd if s_[1] == gid])]
@@ -385,13 +388,18 @@ def main():
         RES['dw5'] = {'g': len(G.snd), 'mid': mid}
         check(RES['dw5']['g'] == 7 and mid == [2], 'while she sends on the lag\'s channel the over on 16 ends for her (its end, then nothing), and the lag hears her', RES['dw5'])
         # the swap: 'C' to the second channel turns it off, then 'W' puts the old one there; the lag's channel without a lag is 0
+        # dual-watch turned on in the middle of an over on the other channel: she is told which channel it is on
+        Dg.dw(0); time.sleep(0.2); Dg.ch(16); wait(lambda: Dg.says('ch')[-1:] == [{'t': 'ch', 'ch': 16}], 2); time.sleep(0.5); Dg.clear()
+        tp = threading.Thread(target=over, args=(P16, 6, 12)); tp.start(); time.sleep(0.3); Dg.dw(255); time.sleep(0.2); midov = Dg.says('ov'); tp.join(); time.sleep(0.3)
+        check(midov == [{'t': 'ov', 'id': sid, 'ch': 16}], 'dual-watch turned on in the middle of an over on the other channel: she is told which channel it is on', midov)
+        Dg.ch(255); Dg.dw(0); time.sleep(0.6)
         Dg.clear(); Dg.ch(16); Dg.dw(255); time.sleep(0.3)
         sw = [Dg.says('ch'), Dg.says('dw')]
         Dg.dw(16); Np2 = WS(ticket(pid())); tune(Np2, XD, Y); Np2.dw(255); time.sleep(0.3)
         sw += [Dg.says('dw')[-1:], Np2.says('dw')]
         Dg.dw(255); time.sleep(0.2); Dg.renew(lag=0); time.sleep(0.3); sw.append(Dg.says('dw')[-1:])
         RES['dw6'] = sw
-        check(sw == [[{'t': 'ch', 'ch': 16}], [{'t': 'dw', 'ch': 0}, {'t': 'dw', 'ch': 255}], [{'t': 'dw', 'ch': 0}], [{'t': 'dw', 'ch': 0}], [{'t': 'dw', 'ch': 0}]],
+        check(sw == [[{'t': 'ch', 'ch': 16}], [{'t': 'dw', 'ch': 255}], [{'t': 'dw', 'ch': 0}], [{'t': 'dw', 'ch': 0}], [{'t': 'dw', 'ch': 0}]],
               "the swap: 'C' to the second channel, then 'W' the old one; the second channel the same as hers is 0, the lag's channel without a lag is 0, and a lag taken away turns it off", RES['dw6'])
         for w in (Dg, G, G2, P16, P6, Np2): w.close()
 
