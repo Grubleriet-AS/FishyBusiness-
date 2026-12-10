@@ -231,7 +231,7 @@
   // The regime follows the Froude number Fr = v / sqrt(g L) with the hull's length from VESSELS: below about 0.4 a displacement hull
   // makes transverse and divergent waves and a stern wave that breaks near hull speed; a planing hull (Fr > 1) leaves mostly divergent
   // waves and a flat white wash. v is the boat's real speed (the scene runs faster than real time, the waves are drawn for the real speed).
-  const WK = {u0:new Float64Array(4), u1:new Float32Array(4), u2:new Float32Array(4), u3:new Float32Array(4), u4:new Float32Array([1, 30, 0, 0]), Fr:0, T:new Float64Array(14), R:new Float32Array(4), B:new Float32Array(4), S:new Float32Array(4), H:[], astern:false};
+  const WK = {u0:new Float64Array(4), u1:new Float32Array(4), u2:new Float32Array(4), u3:new Float32Array(4), u4:new Float32Array([1, 30, 0, 0]), Fr:0, T:new Float64Array(14), D:new Float64Array(4), E:new Float32Array(4), Ed:0, R:new Float32Array(4), B:new Float32Array(4), S:new Float32Array(4), H:[], astern:false};
   // the source's track (WAKE_GLSL uWkT): where the pattern's source (the stern going ahead, the bow going astern) has been, a point each
   // 1.5 m it moves over the ground, and from it the seven points ds apart along the way back (straight on past its end)
   function wakeTrack(x, z, fx, fz, ds){
@@ -255,11 +255,27 @@
   }
   // the track's points for a shader whose frame is the world less (ox, oz)
   const WKT4 = new Float32Array(16);
-  function wakeTU(u, ox, oz){ if (u.uWkT == null) return; for (let j = 0; j < 7; j++){ WKT4[j * 2] = WK.T[j * 2] - ox; WKT4[j * 2 + 1] = WK.T[j * 2 + 1] - oz; } WKT4[14] = WKT4[12]; WKT4[15] = WKT4[13]; gl.uniform4fv(u.uWkT, WKT4); gl.uniform4fv(u.uWkS, WK.S); if (u.uWkR != null) gl.uniform4fv(u.uWkR, WK.R); if (u.uWkB != null) gl.uniform4fv(u.uWkB, WK.B); }
+  function wakeTU(u, ox, oz){ if (u.uWkT == null) return; for (let j = 0; j < 7; j++){ WKT4[j * 2] = WK.T[j * 2] - ox; WKT4[j * 2 + 1] = WK.T[j * 2 + 1] - oz; } WKT4[14] = WKT4[12]; WKT4[15] = WKT4[13]; gl.uniform4fv(u.uWkT, WKT4); gl.uniform4fv(u.uWkS, WK.S); if (u.uWkD != null){ gl.uniform4f(u.uWkD, WK.D[0] - ox, WK.D[1] - oz, WK.D[2], WK.D[3]); gl.uniform4fv(u.uWkE, WK.E); } if (u.uWkR != null) gl.uniform4fv(u.uWkR, WK.R); if (u.uWkB != null) gl.uniform4fv(u.uWkB, WK.B); }
+  // the water a slow hull leaves (core slowWater): the lane behind her and the eddies by her trailing side, eased in and out over a
+  // couple of seconds; where it lies is kept while it fades, so it does not swing away with the last minute's way
+  // (WK.D: her middle and her way in the world; WK.E: how plain, its half width, its length, her middle to her trailing side)
+  function slowStep(VG, way, dtw){
+    const fx = Math.sin(bv.head), fz = -Math.cos(bv.head), sw = slowWater({len:(VG.stern - VG.bow) || BOAT.len, beam:VG.beam || BOAT.beam}, way, way ? way.dx * fx + way.dy * fz : 1), k = 1 - Math.exp(-dtw * 1.5);
+    if (way && sw.str > 0){ const zc = ((VG.bow || -2.2) + (VG.stern || 3.1)) / 2; WK.D[0] = bv.x - fx * zc; WK.D[1] = bv.z - fz * zc; WK.D[2] = way.dx; WK.D[3] = way.dy; WK.E[1] = sw.hw; WK.E[2] = sw.len; WK.E[3] = sw.hb; WK.ek = sw.eddy / sw.str; }
+    else if (WK.E[0] > 0){ const zc = ((VG.bow || -2.2) + (VG.stern || 3.1)) / 2; WK.D[0] = bv.x - fx * zc; WK.D[1] = bv.z - fz * zc; }
+    WK.E[0] += (sw.str - WK.E[0]) * k; if (WK.E[0] < 0.002) WK.E[0] = 0; WK.Ed = WK.E[0] * (WK.ek || 0);
+  }
   function updateWake(){
     // the boat's speed through the water from the simulation (the drawn speed also catches up on lag, which is not the hull's speed)
     // (under the manoeuvring model, by hand: its speed through the water, ahead or astern)
-    const VG = GEO(vtype()), kn = typeof dynLive === 'function' && dynLive() ? Math.abs(S.boat.dyn.u || 0) / 0.5144 : S.boat.status === 'sailing' ? Math.abs(S.boat.v || 0) : 0, Lb = BOAT.len || 6;
+    // (otherwise her way through the water from the minute's move, core hullWay (Magnus 10.12.2026): setting and hauling along the
+    // string, and the engine's run back up over the ground, drew no wake. Off a route the wake eases off as she coasts to a stop, as
+    // the hull's own way does in 16-motion.js, instead of going out in one frame)
+    const VG = GEO(vtype()), b = S.boat, dl = typeof dynLive === 'function' && dynLive(), sail = b.status === 'sailing', way = !dl && !sail ? hullWay(b) : null, Lb = BOAT.len || 6;
+    const tw = performance.now() / 1000, dtw = clamp(tw - (WK.tw || tw), 0, 0.5); WK.tw = tw;
+    let kn = dl ? Math.abs(b.dyn.u || 0) / 0.5144 : sail ? Math.abs(b.v || 0) : way && way.eng ? way.v / 0.5144 : 0;
+    if (!dl && !sail) kn = Math.max(kn, (WK.knW || 0) * Math.exp(-dtw * 1.2)); WK.knW = kn;
+    slowStep(VG, way, dtw);
     const WP = wakeProfile(BOAT, kn, {hs:Math.hypot(WV.hs || 0, WV.swHs || 0), wind:WV.W || 0}, {lvl:QUAL.lvl}, kn * 0.5144 * Math.abs(bv.yr || 0) / Math.max(bv.spd || 0, 0.1)), v = WP.v, Fr = WP.Fr; WK.Fr = Fr; WK.kn = kn; WK.P = WP;
     // (5.20x: how much foam and spray the bow throws for the speed the water passes her on the screen, bowFoam in 01-shaders.js and
     // drawEffects: nothing at a real boat's pace, by hand; a sjark at 7 knots under the game's clock a quarter, 20 knots and over most of it)
@@ -446,7 +462,7 @@
     gl.uniform4fv(u.uWk0, [WK.u0[0] - Dx - FOAM.ox, WK.u0[1] - Dz - FOAM.oz, WK.u0[2], WK.u0[3]]); gl.uniform4fv(u.uWk1, WK.u1); gl.uniform4fv(u.uWk2, WK.u2); gl.uniform4fv(u.uWk3, WK.u3); if (u.uWk4 != null) gl.uniform4fv(u.uWk4, WK.u4); wakeTU(u, Dx + FOAM.ox, Dz + FOAM.oz);
     gl.uniform4f(u.uFB, pb[0] - FOAM.ox, pb[1] - FOAM.oz, qx - FOAM.ox, qz - FOAM.oz); gl.uniform4f(u.uFH, pb[2], pb[3], fx, fz);
     foamSplash(Dx, Dz); if (u.uSp0 != null){ const V = FOAM.spv; gl.uniform4fv(u.uSp0, V[0]); gl.uniform4fv(u.uSp1, V[1]); gl.uniform4fv(u.uSp2, V[2]); gl.uniform4fv(u.uSp3, V[3]); }
-    gl.uniform4f(u.uHull, (VG.stern - VG.bow) || 6, (VG.beam || 2.4) / 2, -(VG.bow || -2.2), VG.stern || 3.1); gl.uniform4f(u.uFSp, (WK.kn || 0) * 0.5144, WK.Fr || 0, BOAT.planing ? 1 : 0, dt); if (u.uBowG != null) gl.uniform1f(u.uBowG, WK.bowG || 0);
+    gl.uniform4f(u.uHull, (VG.stern - VG.bow) || 6, (VG.beam || 2.4) / 2, -(VG.bow || -2.2), VG.stern || 3.1); gl.uniform4f(u.uFSp, (WK.kn || 0) * 0.5144, WK.Fr || 0, BOAT.planing ? 1 : 0, dt); if (u.uBowG != null) gl.uniform1f(u.uBowG, WK.bowG || 0); if (u.uWkEd != null) gl.uniform1f(u.uWkEd, WK.Ed || 0);
     attr(0, SKYQ, 2); gl.drawArrays(gl.TRIANGLES, 0, 6);
     foamNPC(qx, qz, Dx, Dz, Dx - FOAM.G[0], Dz - FOAM.G[1]);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); FOAM.r = w; FOAM.pB = [qx, qz, fx, fz]; FOAM.ms = FOAM.ms * 0.9 + (performance.now() - t1) * 0.1; FOAM.sh = [sx, sz]; FOAM.n++;

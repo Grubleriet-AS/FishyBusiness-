@@ -1,5 +1,9 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['kjolvann-101226', '10.12.2026', 'Kjølvannet', 'The wake', [
+       ['Båten setter kjølvann også når hun setter og trekker redskap, og når hun kjører opp igjen over feltet etter å ha drevet av.', 'The boat leaves a wake when she sets and hauls gear too, and when she runs back up over the ground after drifting off.'],
+       ['Når hun driver, ligger en stripe med blankere vann og små virvler igjen bak henne.', 'When she drifts, a lane of smoother water and small eddies lies behind her.'],
+    ]],
     ['lagring-101226', '10.12.2026', 'Lagringen', 'Saving', [
        ['Har spillet ikke kommet fram til kontoen på ti minutter, sier en stripe øverst at spillet er trygt på enheten og hva du bør vente med. Avviser kontoen innloggingen, kan du logge inn på nytt rett fra stripa.', 'If the game has not reached your account for ten minutes, a strip at the top says the game is safe on the device and what to wait with. If the account turns down your sign-in, you can sign in again right from the strip.']]],
     ['vhftale-101226', '10.12.2026', 'VHF-tale', 'VHF talk', [
