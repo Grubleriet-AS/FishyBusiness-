@@ -31,6 +31,8 @@
 //       (u16 LE) [4] flags 1 first, 2 last (may carry no sound) [5] the over's number (u8) [6..] the sound; 6-256 bytes
 //   'P' (0x50) the position, once a second: [0] 'P' [1] 0 [2-5] x km×1e4 (i32 LE) [6-9] y km×1e4 (i32 LE); 10 bytes
 //   'C' (0x43) the channel: [0] 'C' [1] 0 off (hears nothing), 16, 6, 72, 77, or 255 the lag's channel; 2 bytes
+//   'W' (0x57) dual-watch, the second channel she listens on too (steg 211; Jonas 10.12.2026): [0] 'W' [1] 0 off, or a channel as
+//       for 'C' that is not the one she has (she always sends on the one 'C' gave); 2 bytes. A new 'C' to the second channel turns it off.
 //   'T' (0x54) a fresh ticket: [0] 'T' [1..] the ticket in ASCII
 //   'M' (0x4D) a silence, now (steg 210, V4): [0] 'M' [1..] «M1.<id>.<expiry>.<nonce>.<hmac>» in ASCII, made by the database
 //       (vhf_report in supabase/migrations/20261208200000_vhf_rapport.sql) when three players have reported the same one within a
@@ -39,8 +41,11 @@
 //       told «nosend» and her game asks for a fresh ticket, which says 'muted' with until); without it the silence holds at the next ticket.
 // Down, binary: the sound, [0-4] the sender's public id (5 bytes) [5] the distance, 0-255 for 0-1 [6..] the frame as it came; the
 // game hands it to VHFA.recv(frame, id, distance / 255). Down, text (JSON, seldom):
-//   {"t":"hi","v":1,"send":bool,"lag":bool,"chs":[16,6,72,77],"lagch":255,"max_s":30,"clear_nm":20,"range_nm":30}   on opening
+//   {"t":"hi","v":1,"send":bool,"lag":bool,"chs":[16,6,72,77],"lagch":255,"max_s":30,"clear_nm":20,"range_nm":30,"dw":true}   on opening
+//                                 (dw: this relay knows 'W'; a game hides dual-watch from a relay without it)
 //   {"t":"ch","ch":n}             the channel now, after each 'C' (0 when the lag's channel was asked for without a lag)
+//   {"t":"dw","ch":n}             the second channel now, after each 'W' (0 when off, or when it was the lag's without a lag)
+//   {"t":"ov","id":"<hex>","ch":n} before the first frame of an over to one who listens on two channels: which channel it is on
 //   {"t":"busy","ch":n}           the over was not let out: another holds the channel here (the frames of this over go to no one)
 //   {"t":"nopos"}                 the over was not let out on a public channel: no position reported yet
 //   {"t":"nosend"}                the over was not let out: this ticket may only listen
@@ -53,6 +58,9 @@
 //   - One at a time: the one who sends holds the channel in her area (on a public channel within 30 nm of her, on the lag's channel
 //     the whole lag); another who presses there gets «busy» and is not passed on. A listener between two who are far enough apart to
 //     both send hears the first she caught until that over ends (the capture of an FM receiver), never two at once.
+//   - Dual-watch: one who listens on two channels hears one over at a time too, the first she caught, except that channel 16 goes
+//     first (the priority of a real dual-watch): an over on 16 breaks into one on the other channel (she gets its end at once, and
+//     the rest of it if it is still on when 16 ends). While she sends herself, she hears nothing on the other channel.
 //   - An over is at most 30 s; the relay ends it there whatever the game does, and the sender may not start another for 3 s, so the
 //     others get the channel (0.4 s after she lets go herself). An over whose frames stop is over after 1.5 s. An over that ends
 //     without its own end (cut, the sender gone or silent, her right to talk taken away by a fresh ticket) gives its listeners one.
@@ -64,7 +72,7 @@
 //
 // GET /stats (only straight on 127.0.0.1, not through Caddy) gives the counts: connections, the ones who may talk, the overs now and
 // in all, frames in and out, bytes out, refused overs (busy, nopos, nosend), cut overs, frames held back from a listener who already
-// hears another (capt) or cannot keep up (slow), silences passed on (mute), and the hour's counts per realm.
+// hears another (capt), overs broken into by one on 16 (prio), or cannot keep up (slow), silences passed on (mute), and the hour's counts per realm.
 //
 // The hour's counts go to the realm's database (steg 210, V4; vhf_stats_put, for the admin's tab «VHF»): the seconds of talk, the
 // overs, the active channels (a public channel in a 60 km square, or a lag's channel) and the most connections, every ten minutes and
@@ -102,30 +110,33 @@ const CH = new Map();        // realm|channel|square -> the connections listenin
 const NOOP = new Map();      // the same, only those who cannot play Opus (so a sender finds them quickly)
 const LAGS = new Map();      // realm|lag -> the connections on that lag's channel
 const ACTIVE = new Map();    // realm|channel -> the overs on air on a public channel; realm|L|lag -> the over on air on a lag's channel
-const ST = {in:0, out:0, bytes:0, overs:0, busy:0, nopos:0, nosend:0, cut:0, capt:0, slow:0, drop:0, rej:0, adpcm:0, renew:0, mute:0, pushed:0, push_err:0, t0:Date.now()};
+const ST = {in:0, out:0, bytes:0, overs:0, busy:0, nopos:0, nosend:0, cut:0, capt:0, slow:0, prio:0, drop:0, rej:0, adpcm:0, renew:0, mute:0, pushed:0, push_err:0, t0:Date.now()};
 const RC = new Map();        // realm -> connections now
 const HOUR = new Map();      // realm -> the hour's counts {h, talk, overs, chans (a Set of keys, never sent), peak}
 
 function kick(c, code, why){ try { c.ws.close(code, why); } catch (e){} setTimeout(() => { try { c.ws.terminate(); } catch (e){} }, 1000).unref(); }
 function say(c, o){ if (c.ws.readyState === 1) try { c.ws.send(JSON.stringify(o)); } catch (e){} }
 const sq = v => Math.floor(v / CELL);
-const chKey = (c, cx, cy) => c.realm + '|' + c.ch + '|' + cx + '|' + cy;
+const chKey = (realm, ch, cx, cy) => realm + '|' + ch + '|' + cx + '|' + cy;
 function setAdd(m, k, c){ let s = m.get(k); if (!s) m.set(k, s = new Set()); s.add(c); }
 function setDel(m, k, c){ const s = m.get(k); if (s){ s.delete(c); if (!s.size) m.delete(k); } }
 function near(m, c, x, y, fn){
   const cx = sq(x), cy = sq(y);
-  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++){ const s = m.get(chKey(c, cx + dx, cy + dy)); if (s) for (const r of s) fn(r); }
+  for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++){ const s = m.get(chKey(c.realm, c.ch, cx + dx, cy + dy)); if (s) for (const r of s) fn(r); }
 }
-// where a connection is listed: the square of its public channel (with a position), or its lag's channel
+// where a connection is listed: the square of each public channel it listens on (with a position; two with dual-watch), and its
+// lag's channel when it listens on that
+const hears = (r, ch) => r.ch === ch || r.dw === ch;
 function unlist(c){
-  if (c.key){ setDel(CH, c.key, c); if (!c.opus) setDel(NOOP, c.key, c); c.key = null; }
+  for (const k of c.keys){ setDel(CH, k, c); if (!c.opus) setDel(NOOP, k, c); } c.keys = [];
   if (c.lagKey){ setDel(LAGS, c.lagKey, c); c.lagKey = null; }
 }
 function relist(c){
-  const k = PUBLIC.includes(c.ch) && c.pos ? chKey(c, sq(c.x), sq(c.y)) : null, lk = c.ch === LAGCH && c.lag ? c.realm + '|' + c.lag : null;
-  if (k === c.key && lk === c.lagKey) return;
+  const ks = c.pos ? [c.ch, c.dw].filter(ch => PUBLIC.includes(ch)).map(ch => chKey(c.realm, ch, sq(c.x), sq(c.y))) : [];
+  const lk = (c.ch === LAGCH || c.dw === LAGCH) && c.lag ? c.realm + '|' + c.lag : null;
+  if (ks.join() === c.keys.join() && lk === c.lagKey) return;
   unlist(c);
-  if (k){ c.key = k; setAdd(CH, k, c); if (!c.opus) setAdd(NOOP, k, c); }
+  for (const k of ks){ setAdd(CH, k, c); if (!c.opus) setAdd(NOOP, k, c); } c.keys = ks;
   if (lk){ c.lagKey = lk; setAdd(LAGS, lk, c); }
 }
 
@@ -185,6 +196,11 @@ function overStop(o){
   for (const r of o.heard) if (CONNS.has(r) && r.cap === o) send(r, o.c.idb, 0, e);
   overEnd(o);
 }
+// the over she hears ends for her alone (16 breaks in, or she sends herself): its end now, and she is no longer one who heard it
+function capOff(r){
+  const p = r.cap; r.cap = null; if (!p || p.done || !p.heard.has(r)) return;
+  p.heard.delete(r); send(r, p.c.idb, 0, Buffer.from([0x56, p.codec || 1, p.seq & 255, (p.seq >> 8) & 255, 2, p.n]));
+}
 function overEnd(o){
   if (o.done) return; o.done = true;
   hourOf(o.c.realm, Date.now()).talk += (o.last - o.t0 + 60) / 1000;
@@ -233,6 +249,7 @@ function frameIn(c, d, now){
     if (!c.send){ c.no = n; ST.nosend++; return say(c, {t:'nosend'}); }
     if (c.ch !== LAGCH && !c.pos){ c.no = n; ST.nopos++; return say(c, {t:'nopos'}); }
     if (held(c)){ c.no = n; ST.busy++; return say(c, {t:'busy', ch:c.ch}); }
+    capOff(c);   // an over she heard on her other channel ends for her while she sends
     adpcmCheck(c);
     o = c.ov = {c, n, ch:c.ch, key:activeKey(c), t0:now, last:now, frames:0, lastOpus:0, codec:0, seq:0, heard:new Set(), rcpt:null, rcptAt:0, done:false};
     setAdd(ACTIVE, o.key, o); ST.overs++; c.no = -1;
@@ -245,12 +262,17 @@ function frameIn(c, d, now){
   ST.in++;
   const list = now - o.rcptAt >= RCPT_MS || !o.rcpt ? rcpt(o, now) : o.rcpt;
   for (const [r, dByte] of list){
-    if (!CONNS.has(r) || r.ch !== o.ch) continue;
-    if (r.cap && r.cap !== o && !r.cap.done){ ST.capt++; continue; }   // she hears another over now
+    if (!CONNS.has(r) || !hears(r, o.ch)) continue;
+    if (r.ov && !r.ov.done) continue;   // she sends herself (on her other channel, with dual-watch)
+    const p = r.cap, other = p && p !== o && !p.done;
+    if (other && (last || !(o.ch === 16 && p.ch !== 16))){ ST.capt++; continue; }   // she hears another over now
     if (last){ if (o.heard.has(r)) send(r, c.idb, dByte, d); continue; }   // the end goes to all who heard it, whatever the codec
     // Opus to one who plays Opus; ADPCM to the rest, and to her too while the sender sends no Opus (an ADPCM-only sender, or an
     // Opus sender whose encoder failed); an Opus sender's first frames wait OPUS_WAIT_MS for her Opus, which the encoder gives a little later
     if (codec === 1 ? !r.opus : (r.opus && (c.opus || o.lastOpus) && now - (o.lastOpus || o.t0) <= OPUS_WAIT_MS)) continue;
+    // 16 goes first: the over she heard on her other channel ends for her here (the rest she gets if it is still on when 16 ends)
+    if (other){ capOff(r); ST.prio++; }
+    if (r.dw && !o.heard.has(r)) say(r, {t:'ov', id:c.id, ch:o.ch});   // two channels: which one this over is on
     r.cap = o; o.heard.add(r); send(r, c.idb, dByte, d);
   }
   if (last){ overEnd(o); c.quiet = now + END_QUIET_MS; }
@@ -266,15 +288,23 @@ function chIn(c, d){
   if (d.length !== 2){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   let ch = d[1]; if (!(ch === 0 || PUBLIC.includes(ch) || ch === LAGCH)){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   if (ch === LAGCH && !c.lag) ch = 0;
-  if (ch !== c.ch){ if (c.ov) overStop(c.ov); c.ch = ch; c.cap = null; c.no = -1; relist(c); adpcmCheck(c); }
+  if (ch !== c.ch){ if (c.ov) overStop(c.ov); c.ch = ch; if (c.dw === ch) c.dw = 0; if (c.cap && !hears(c, c.cap.ch)) c.cap = null; c.no = -1; relist(c); adpcmCheck(c); }
   say(c, {t:'ch', ch});
+}
+// dual-watch: the second channel she listens on (never the one she has; off with 0)
+function dwIn(c, d){
+  if (d.length !== 2){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
+  let ch = d[1]; if (!(ch === 0 || PUBLIC.includes(ch) || ch === LAGCH)){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
+  if ((ch === LAGCH && !c.lag) || ch === c.ch) ch = 0;
+  if (ch !== c.dw){ c.dw = ch; if (c.cap && !hears(c, c.cap.ch)) c.cap = null; relist(c); }
+  say(c, {t:'dw', ch});
 }
 function renewIn(c, d){
   const who = ticket(d.subarray(1).toString('latin1'), c.R, Math.floor(Date.now() / 1000));
   if (!who || who.id !== c.id){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   c.send = who.send; c.tAt = Date.now(); c.asked = false; ST.renew++;
   if (!c.send && c.ov){ c.no = c.ov.n; overStop(c.ov); say(c, {t:'nosend'}); }   // silenced or banned now: the over stops here
-  if (who.lag !== c.lag){ c.lag = who.lag; if (c.ov && c.ov.ch === LAGCH){ c.no = c.ov.n; overStop(c.ov); } if (c.ch === LAGCH && !c.lag){ c.ch = 0; say(c, {t:'ch', ch:0}); } relist(c); }
+  if (who.lag !== c.lag){ c.lag = who.lag; if (c.ov && c.ov.ch === LAGCH){ c.no = c.ov.n; overStop(c.ov); } if (c.ch === LAGCH && !c.lag){ c.ch = 0; say(c, {t:'ch', ch:0}); } if (c.dw === LAGCH && !c.lag){ c.dw = 0; say(c, {t:'dw', ch:0}); } relist(c); }
   adpcmCheck(c);
 }
 function muteIn(c, d){
@@ -296,6 +326,7 @@ function onMsg(c, d, bin){
     case 0x56: return frameIn(c, d, now);
     case 0x50: return posIn(c, d);
     case 0x43: return chIn(c, d);
+    case 0x57: return dwIn(c, d);
     case 0x54: return renewIn(c, d);
     case 0x4d: return muteIn(c, d);
     default: if (++c.bad > 20) kick(c, 1008, 'bad');
@@ -305,7 +336,7 @@ function onMsg(c, d, bin){
 function open(ws, R, who, ip, opus){
   const k = R.r + ':' + who.id, old = BYID.get(k); if (old) kick(old, 4001, 'replaced');   // one page has the game at a time; the newest wins
   const now = Date.now();
-  const c = {ws, R, realm:R.r, id:who.id, idb:Buffer.from(who.id, 'hex'), send:who.send, lag:who.lag, opus, ip, ch:0, pos:false, x:0, y:0, key:null, lagKey:null,
+  const c = {ws, R, realm:R.r, id:who.id, idb:Buffer.from(who.id, 'hex'), send:who.send, lag:who.lag, opus, ip, ch:0, dw:0, pos:false, x:0, y:0, keys:[], lagKey:null,
              ov:null, no:-1, quiet:0, cap:null, adpcm:false, tok:BURST, tokAt:now, over:0, bad:0, seen:now, tAt:now, asked:false, alive:true};
   CONNS.add(c); BYID.set(k, c); IPS.set(ip, (IPS.get(ip) || 0) + 1);
   RC.set(R.r, (RC.get(R.r) || 0) + 1); const H = hourOf(R.r, now); if (RC.get(R.r) > H.peak) H.peak = RC.get(R.r);
@@ -313,7 +344,7 @@ function open(ws, R, who, ip, opus){
   ws.on('pong', () => { c.alive = true; });
   ws.on('close', () => drop(c));
   ws.on('error', () => {});
-  say(c, {t:'hi', v:1, send:c.send, lag:!!c.lag, chs:PUBLIC, lagch:LAGCH, max_s:MAX_OVER_MS / 1000, clear_nm:20, range_nm:30});
+  say(c, {t:'hi', v:1, send:c.send, lag:!!c.lag, chs:PUBLIC, lagch:LAGCH, max_s:MAX_OVER_MS / 1000, clear_nm:20, range_nm:30, dw:true});
 }
 function drop(c){
   if (!CONNS.delete(c)) return;
@@ -326,11 +357,11 @@ function drop(c){
 
 const server = http.createServer((req, res) => {
   if (req.url === '/stats' && !req.headers['x-forwarded-for'] && /^(127\.|::1$|::ffff:127\.)/.test(req.socket.remoteAddress || '')){
-    let talk = 0, opus = 0, on = 0; for (const c of CONNS){ if (c.send) talk++; if (c.opus) opus++; if (c.ch) on++; }
+    let talk = 0, opus = 0, on = 0, dw = 0; for (const c of CONNS){ if (c.send) talk++; if (c.opus) opus++; if (c.ch) on++; if (c.dw) dw++; }
     let air = 0; for (const a of ACTIVE.values()) air += a.size;
     res.writeHead(200, {'Content-Type':'application/json', 'Cache-Control':'no-store'});
-    return res.end(JSON.stringify({conns:CONNS.size, talk, opus, on, air, overs:ST.overs, in:ST.in, out:ST.out, bytes:ST.bytes, busy:ST.busy, nopos:ST.nopos, nosend:ST.nosend,
-      cut:ST.cut, capt:ST.capt, slow:ST.slow, drop:ST.drop, rej:ST.rej, adpcm:ST.adpcm, renew:ST.renew, mute:ST.mute, pushed:ST.pushed, push_err:ST.push_err,
+    return res.end(JSON.stringify({conns:CONNS.size, talk, opus, on, dw, air, overs:ST.overs, in:ST.in, out:ST.out, bytes:ST.bytes, busy:ST.busy, nopos:ST.nopos, nosend:ST.nosend,
+      cut:ST.cut, capt:ST.capt, prio:ST.prio, slow:ST.slow, drop:ST.drop, rej:ST.rej, adpcm:ST.adpcm, renew:ST.renew, mute:ST.mute, pushed:ST.pushed, push_err:ST.push_err,
       hour:Object.fromEntries([...HOUR].map(([r, o]) => [r, {talk_s:Math.round(o.talk * 10) / 10, overs:o.overs, chans:o.chans.size, peak:o.peak}])),
       realms:REALMS.map(x => x.r).join(''), up_s:Math.round((Date.now() - ST.t0) / 1000)}));
   }

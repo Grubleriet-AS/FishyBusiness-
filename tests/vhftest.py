@@ -16,6 +16,10 @@ as vhf_ticket makes them (supabase/migrations/20261208090000_vhf_ticket.sql; sql
   listener gets the codec she can play; an ADPCM-only sender is heard by all.
 - Bad frames, a flood and text close the connection; the same player twice: the newest wins; the connection asks for a new ticket
   and closes without one; /stats has counts only and is not reached through Caddy; the relay writes no file and logs no id.
+- (steg 211) Dual-watch ('W'): one on the lag's channel who listens on 16 too hears both, each over told by its channel first ('ov');
+  an over on 16 breaks into one on the lag's channel (she gets its end, then 16, then the rest of the other), one on the lag's channel
+  does not break into 16; two channels without 16: the first she caught; while she sends on hers she hears nothing on the other;
+  'C' to the second channel turns it off (the swap is 'C' and 'W'), the lag's channel without a lag is 0, and so is a lag taken away.
 - (steg 210, V4) The silence word from vhf_report ('M'), passed on by another player's game: an over going on stops at once (the
   listener gets its end, the sender «nosend», the rest goes to no one); a word with a wrong key, run out, or used before does nothing.
   The hour's counts go to the database (a stand-in here) signed with the realm's secret: talk seconds, overs, active channels, the
@@ -150,6 +154,7 @@ class WS:
 
     def pos(self, x, y): self.send(struct.pack('<BBii', 0x50, 0, int(round(x * 1e4)), int(round(y * 1e4))))
     def ch(self, n): self.send(bytes([0x43, n]))
+    def dw(self, n): self.send(bytes([0x57, n]))
     def says(self, t): return [m for m in self.txt if m.get('t') == t]
     def clear(self): self.snd.clear(); self.txt.clear()
 
@@ -339,6 +344,57 @@ def main():
         check(RES['mword'] == {'bad': [0, [], 0], 'heard': 3, 'after': [[2], [{'t': 'nosend'}]], 'more': 1, 'again': 1, 'open': [None, None]},
               'the silence word (vhf_report, passed on by another game as M): the over going on stops at once (the listener gets its end, the sender «nosend», the rest goes to no one); a wrong key, a word run out and a word used before do nothing', RES['mword'])
         for w_ in (Ms, Ml, Mo): w_.close()
+        # ---- (steg 211) dual-watch: the lag's channel and 16 at once, 16 first ----
+        XD = X + 4200; Dg, G, G2, P16, P6 = WS(ticket(pid(), lag=77)), WS(ticket(pid(), lag=77)), WS(ticket(pid(), lag=77)), WS(ticket(pid())), WS(ticket(pid()))
+        tune(Dg, XD, Y, 255); tune(G, XD + 200, Y, 255); tune(G2, XD + 1, Y, 255); tune(P16, XD + 2 * NM, Y); tune(P6, XD + 1 * NM, Y, 6)
+        Dg.dw(16); wait(lambda: Dg.says('dw'), 2); dwSaid, hiDw = Dg.says('dw'), (Dg.says('hi') or [{}])[0].get('dw')
+        for w in (Dg, G, G2, P16, P6): w.clear()
+        over(G, 1, 4); time.sleep(0.15); over(P16, 1, 4); time.sleep(0.15); over(P6, 1, 4); time.sleep(0.3)
+        tag = lambda w: [(s[1], s[3][4]) for s in w.snd]
+        ids = {}
+        for s_ in Dg.snd: ids.setdefault(s_[1], len(ids))
+        RES['dw1'] = {'dw': dwSaid, 'hi': hiDw, 'ov': [(m['ch']) for m in Dg.says('ov')], 'n': len(Dg.snd), 'kinds': len(ids), 'g2ov': G2.says('ov')}
+        check(RES['dw1'] == {'dw': [{'t': 'dw', 'ch': 16}], 'hi': True, 'ov': [255, 16], 'n': 10, 'kinds': 2, 'g2ov': []},
+              "dual-watch: the relay says it knows it (hi.dw); on the lag's channel with 16 too she hears an over on each, told its channel first ('ov'), and nothing on 06; one without dual-watch is told nothing", RES['dw1'])
+        gid = Dg.snd[0][1] if Dg.snd else None; sid = Dg.snd[5][1] if len(Dg.snd) > 5 else None
+        # 16 breaks in: the lag's over ends for her, 16 is heard, then the rest of the lag's over; the other member hears all of it
+        for w in (Dg, G2): w.clear()
+        tg = threading.Thread(target=over, args=(G, 2, 30)); tg.start(); time.sleep(0.5); over(P16, 2, 6); tg.join(); time.sleep(0.3)
+        seq = []
+        for i_, f_ in tag(Dg):
+            k = ('G' if i_ == gid else 'S' if i_ == sid else '?') + ('e' if f_ & 2 else '')
+            if not seq or seq[-1][0] != k: seq.append([k, 1])
+            else: seq[-1][1] += 1
+        RES['dw2'] = {'seq': [k for k, _ in seq], 'ov': [m['ch'] for m in Dg.says('ov')], 'g2': len(G2.snd), 'prio': stats().get('prio')}
+        check(RES['dw2']['seq'] == ['G', 'Ge', 'S', 'Se', 'G', 'Ge'] and RES['dw2']['ov'] == [255, 16, 255] and RES['dw2']['g2'] == 31 and RES['dw2']['prio'] == 1,
+              "16 goes first: an over on 16 breaks into the lag's (she gets its end at once, then 16, then the rest of the lag's, each told), and the member without dual-watch hears the lag's whole", RES['dw2'])
+        # the lag's over does not break into 16
+        Dg.clear(); tp = threading.Thread(target=over, args=(P16, 3, 20)); tp.start(); time.sleep(0.4); over(G, 3, 4); tp.join(); time.sleep(0.3)
+        RES['dw3'] = [len([s_ for s_ in Dg.snd if s_[1] == sid]), len([s_ for s_ in Dg.snd if s_[1] == gid])]
+        check(RES['dw3'] == [21, 0], "an over on the lag's channel does not break into one on 16 (she hears 16 to its end)", RES['dw3'])
+        # two channels without 16: the first she caught
+        Dg.dw(6); wait(lambda: Dg.says('dw')[-1:] == [{'t': 'dw', 'ch': 6}], 2); time.sleep(0.5); Dg.clear()
+        tp = threading.Thread(target=over, args=(P6, 4, 15)); tp.start(); time.sleep(0.3); over(G, 4, 4); tp.join(); time.sleep(0.3)
+        RES['dw4'] = [len(Dg.snd), len([s_ for s_ in Dg.snd if s_[1] == gid])]
+        check(RES['dw4'] == [16, 0], 'two channels without 16: she hears the first she caught to its end, never two at once', RES['dw4'])
+        # while she sends on hers, she hears nothing on the other: the over on 16 ends for her when she presses
+        Dg.dw(16); wait(lambda: Dg.says('dw')[-1:] == [{'t': 'dw', 'ch': 16}], 2); time.sleep(0.5); Dg.clear(); G.clear()
+        tp = threading.Thread(target=over, args=(P16, 5, 25)); tp.start(); time.sleep(0.4); n_before = len(Dg.snd)
+        over(Dg, 1, 6); n_after = len(Dg.snd); tp.join(); time.sleep(0.3)
+        mid = [s_[3][4] for s_ in Dg.snd[n_before:n_after]]
+        RES['dw5'] = {'g': len(G.snd), 'mid': mid}
+        check(RES['dw5']['g'] == 7 and mid == [2], 'while she sends on the lag\'s channel the over on 16 ends for her (its end, then nothing), and the lag hears her', RES['dw5'])
+        # the swap: 'C' to the second channel turns it off, then 'W' puts the old one there; the lag's channel without a lag is 0
+        Dg.clear(); Dg.ch(16); Dg.dw(255); time.sleep(0.3)
+        sw = [Dg.says('ch'), Dg.says('dw')]
+        Dg.dw(16); Np2 = WS(ticket(pid())); tune(Np2, XD, Y); Np2.dw(255); time.sleep(0.3)
+        sw += [Dg.says('dw')[-1:], Np2.says('dw')]
+        Dg.dw(255); time.sleep(0.2); Dg.renew(lag=0); time.sleep(0.3); sw.append(Dg.says('dw')[-1:])
+        RES['dw6'] = sw
+        check(sw == [[{'t': 'ch', 'ch': 16}], [{'t': 'dw', 'ch': 255}], [{'t': 'dw', 'ch': 0}], [{'t': 'dw', 'ch': 0}], [{'t': 'dw', 'ch': 0}]],
+              "the swap: 'C' to the second channel, then 'W' the old one; the second channel the same as hers is 0, the lag's channel without a lag is 0, and a lag taken away turns it off", RES['dw6'])
+        for w in (Dg, G, G2, P16, P6, Np2): w.close()
+
         # ---- (steg 210, V4) the hour's counts to the database, signed ----
         wait(lambda: any('"overs"' in x['body'] for x in DBPOSTS), 4)
         P = [x for x in DBPOSTS if x['path'] == '/rest/v1/rpc/vhf_stats_put']
