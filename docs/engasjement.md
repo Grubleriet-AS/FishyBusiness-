@@ -2,6 +2,8 @@
 
 Spillet skal tjene penger, og Jonas skal kunne leve av det. Dette er grunnlaget for hvordan vi holder på spillerne og tjener på dem uten at de slutter eller føler seg maset på. Reglene som gjelder i hver avgjørelse, står kort i `CLAUDE.md` under «Engasjement og inntekt». Her er grunnlaget, arbeidslista i rekkefølge og det vi ikke gjør.
 
+**Endret 10.12.2026:** vedtatt og gjeldende lov er nå den eneste grensen for salg og markedsføring (Jonas: «så lenge vi forholder oss til den faktiske vedtatte loven»). Det som står under om hva vi ikke gjør (fiktiv valuta, nedtelling, loot boxes, tidspress i butikken, push-taket, reklame), er historikk og ikke lenger regler; `CLAUDE.md` og lovkartet `docs/salg-og-lov/README.md` gjelder. Bakgrunnen: «Lov er grensen for salg» i `docs/regler-bakgrunn.md`.
+
 ## Grunntanken: Friction for Flow
 
 - **Krokene er ekte.** Forskningen Jonas fant (variabel belønning, sløyfer med ulik tidshorisont, flyt, endowed progress, tapsaversjon, samling, sosialt bevis) beskriver to ting som ofte blandes: ærlig engasjementsdesign og manipulasjon. Vi bruker det første fullt ut og holder oss unna det andre, fordi publikummet er voksne som kjenner fiske, fordi reguleringen i Norge og EØS strammer til, og fordi tillit er det eneste fortrinnet en enkeltutvikler har som ikke kan kopieres. Simulatorer som lever lenge, tjener på at folk elsker dem.
