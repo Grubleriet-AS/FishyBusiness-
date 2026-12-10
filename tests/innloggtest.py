@@ -112,12 +112,16 @@ async def main():
         nb = len(DB['calls'])
         await pg.evaluate("() => { __AK.flaky = true; }")
         rb1 = await pg.evaluate(PLAYED, 350000)
+        # (the network down as the phone wakes is the network, not the sign-in: the player is not told to sign in, and the error list
+        #  does not get «401», as it did not before the call stopped going without a token)
+        eb = await pg.evaluate("(async () => { try { await cloudRpc('news_get', {}, {now:true}); return null; } catch (e){ return {msg:String(e.message), why:cloudWhy(e), noise:errNoise(String(e))}; } })()")
         bareb = [c for c in DB['calls'][nb:] if not c[1] and c[0] not in ('tm_error', 'tm_perf', 'sp_now', 'sp_paint')]
         gb = await pg.evaluate(GATE)
         await pg.evaluate("() => { __AK.flaky = false; RPCB.clear(); }")   # (the back-off after the failed save, as if its minutes had passed)
         rb2 = await pg.evaluate(PLAYED, 360000)
-        check(not bareb and gb is None and not await pg.evaluate("!!CLOUD.lost") and (DB['row']['summary'] or {}).get('cash') == 360000,
-              '5b. a refresh failing for a moment: no call went without a token, the player is not told, and the save got there after', {'bare': bareb[:6], 'gate': bool(gb), 'rb1': rb1, 'rb2': rb2})
+        check(not bareb and gb is None and not await pg.evaluate("!!CLOUD.lost") and (DB['row']['summary'] or {}).get('cash') == 360000
+              and eb and eb['why'] == 'nett' and eb['noise'],
+              '5b. a refresh failing for a moment: no call went without a token, the player is not told, a network fault stays one, and the save got there after', {'bare': bareb[:6], 'gate': bool(gb), 'err': eb, 'rb1': rb1, 'rb2': rb2})
         # 6. without AuthKit's word: the first call that asks for a token finds it
         # (the sponsors' list, sent without a token by design 1.5 s after the script has run, ui/10r-sponsor.js: waited for, so it is not counted)
         for _ in range(100):

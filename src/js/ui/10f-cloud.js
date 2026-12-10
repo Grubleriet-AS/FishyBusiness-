@@ -70,8 +70,8 @@ function cloudMeta(){
 
 // ---------- talking to Supabase ----------
 // force: a 401 with this token (cloudRpc) asks for a new one, at most once a minute, so a refused token cannot set off a storm of refreshes
-async function cloudToken(force){ if (force){ if (Date.now() - (CLOUD.forceAt || 0) < 60000) force = false; else CLOUD.forceAt = Date.now(); } try { return CLOUD.guest ? await guestToken(force) : CLOUD.ak ? await CLOUD.ak.getAccessToken(force ? {forceRefresh:true} : undefined) : null; }
-  catch (e){ if (!CLOUD.guest && CLOUD.ak && /No access token available/.test(String(e && e.message))) cloudLost('token'); return null; } }
+async function cloudToken(force){ if (force){ if (Date.now() - (CLOUD.forceAt || 0) < 60000) force = false; else CLOUD.forceAt = Date.now(); } CLOUD.tokErr = null; try { return CLOUD.guest ? await guestToken(force) : CLOUD.ak ? await CLOUD.ak.getAccessToken(force ? {forceRefresh:true} : undefined) : null; }
+  catch (e){ CLOUD.tokErr = e; if (!CLOUD.guest && CLOUD.ak && /No access token available/.test(String(e && e.message))) cloudLost('token'); return null; } }
 // ---------- the sign-in lost while the game runs (02.12.2026) ----------
 // WorkOS turned down a refresh of the session (AuthKit's onRefreshFailure; or a LoginRequiredError from getAccessToken, which is what
 // is left once it has): AuthKit then drops the session for good, and every call after went without a token, as anon, refused with
@@ -226,12 +226,15 @@ async function cloudRpc(fn, args, opt){
   const keep = !!(opt && opt.keep), bg = RPC_BG.has(fn) && !keep && !(opt && opt.now), b = RPCB.get(fn);
   if (bg && b && Date.now() < b.until) throw new Error(fn + ' wait');
   const c = CLOUD_CFG, tok = opt && opt.anon ? null : await cloudToken(opt && opt.fresh);
-  // without a token the database refuses all but RPC_ANON, so such a call is never sent: not when the sign-in is lost (cloudLost), nor
+  // without a token the game's functions but RPC_ANON are refused (401, or 400 «not signed in»), so such a call is never sent: not when the sign-in is lost (cloudLost), nor
   // when a refresh fails for a moment (the network as the phone wakes; 1 500 refused calls a day in production's logs, 10.12.2026), where
   // one more token is asked for and the call is otherwise left to its own retry
   if (!tok && !(opt && opt.anon) && !RPC_ANON.has(fn)){
     if (!CLOUD.lost && !(opt && opt.fresh)) return cloudRpc(fn, args, {...(opt || {}), fresh:true});
     if (!CLOUD.lost) rpcFail(fn);
+    // (a refresh the network let down is the network, as the call itself would have been: not a sign-in to tell the player about)
+    const te = CLOUD.tokErr;
+    if (!CLOUD.lost && te instanceof TypeError && /fetch|network|load failed/i.test(String(te.message))) throw te;
     throw new Error(fn + ' 401');
   }
   // a publishable key (sb_publishable_…) is not a JWT and goes only as apikey; the old anon key (a JWT) also as the bearer
