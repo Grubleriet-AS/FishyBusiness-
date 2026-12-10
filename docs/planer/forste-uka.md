@@ -1,6 +1,6 @@
 # Fra første til tredje levering (issue #495, plan 10.12.2026)
 
-**Status: plan, venter på Jonas' valg og «kjør på».**
+**Status: valgene tatt 10.12.2026 (V1 A, V2 A, V3 A, V4 A); venter på «kjør på».** Rekkefølgen: F0 og «Ta over»-saken først, så F1, F2 og F3 én om gangen med 3–4 døgn måling mellom.
 
 ## Bestillingen
 
@@ -93,6 +93,13 @@ Hver fase er én økt. Etter hver fase måles 3–4 døgn før neste rulles ut (
 - **V2, en krok til i morgen.** A: fars garnlenke i sjøen og push-spørsmålet ved slutten av første tur (anbefalt: et ekte redskap og et ekte varsel, innenfor push-reglene). B: bare flytt push-spørsmålet til slutten av første tur. C: ingenting.
 - **V3, brevet.** A: et brev etter første tur om tempoet og de første dagene, med takk fra oss (anbefalt: billig, og det issuet ber om). B: bare én linje i dekksdagboka. C: ingenting.
 - **V4, rekkefølgen.** A: F1, F2 og F3 én om gangen med 3–4 døgn måling mellom (anbefalt: regelen om én ting om gangen, og trafikken er stor nok til å se forskjellen). B: alle tre i én bølge (raskere, men vi vet ikke hva som virket).
+
+## Jonas' valg (10.12.2026, spørsmålsverktøyet)
+
+- V1 A: rund som standard til spilleren slår på sløying eller mønstrer på.
+- V2 A: fars garnlenke i sjøen og push-spørsmålet ved slutten av første tur.
+- V3 A: brevet etter første tur.
+- V4 A: én om gangen, og frafallet ved «Ta over» undersøkes først, sammen med F0.
 
 ## Det som er usikkert
 
