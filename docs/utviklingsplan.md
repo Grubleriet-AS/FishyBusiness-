@@ -63,6 +63,8 @@ Innebygde som brukes i tillegg: `/code-review` før push av endringer i kjernefi
 
 ## 4. Fase C: Slik går en økt (fra og med fase B)
 
+Fra 10.12.2026 går `/okt` gjennom stegene for en økt Jonas starter, med en markør per steg; reglene står i `CLAUDE.md` («Slik går en økt»).
+
 1. **Start:** «Les `CLAUDE.md`, `docs/INDEKS.md` og `docs/BACKLOG.md`. Oppgave: …». Økta leser så bare systemdokumentet for oppgaven.
 2. **Størrelse:** en oppgave passer én økt når den gjelder ett system og under fem filer. Større ting får `/planlegg` først, og hver fase sin økt. Driftsplanen D1–D6 var seks økter i én chat; heretter er det seks økter.
 3. **Underveis:** `grep` før lesing, lesing med `offset`/`limit`, lange tester i bakgrunnen, og lesende agenter til søk over mange filer. Et valg som dukker opp, stilles straks som A/B med anbefaling, kort, med spørsmålsverktøyet (D9).
