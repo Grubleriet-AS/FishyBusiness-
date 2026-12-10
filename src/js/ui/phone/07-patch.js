@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['strukturer-egen-101226', '10.12.2026', 'Strukturkvote fra egen båt', 'Structure quota from your own boat', [
+       ['Har du to båter med hjemmel i samme lengdegruppe fra 11 m, kan du strukturere hjemmelen fra den ene inn på den andre: Rederi → «⋯» → «Flytt hjemmelen til …» → «Strukturer inn på en annen båt». Båten får kvotefaktoren minus 10 % i 20 år, opp til kvotetaket, og båten hjemmelen kom fra, selges til Kystmegleren.', 'With two boats with rights in the same length group from 11 m, you can structure the right from one onto the other: Company → «⋯» → «Move the right to …» → «Structure it onto another boat». The boat gets the quota factor less 10 % for 20 years, up to the quota cap, and the boat the right came from is sold to Kystmegleren.']]],
     ['plan-jukse-091226', '09.12.2026', 'Driftsplan: jukse mens redskapet står', 'Operations plan: jig while the gear stands', [
        ['En driftsplan med line, garn eller teiner kan jukse mens redskapet står. Slå på «Jukse mens redskapet står» under Redskap. Båten jukser i ringen og er tilbake ved redskapet når det skal trekkes, også mens du er borte.', 'An operations plan with longlines, nets or pots can jig while the gear stands. Turn on «Jig while the gear stands» under Gear. The boat jigs in the ring and is back at the gear when it is to be hauled, also while you are away.']]],
     ['poker-091226', '09.12.2026', 'Kortbordet', 'The card table', [
