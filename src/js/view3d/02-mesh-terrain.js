@@ -92,7 +92,8 @@ const grassNow = () => typeof seasonAt === 'function' ? Math.round(seasonAt(S.t 
       for (let i = Math.floor((Math.min(sg.ax, sg.bx) - sg.e) / C); i <= Math.floor((Math.max(sg.ax, sg.bx) + sg.e) / C); i++)
         for (let j = Math.floor((Math.min(sg.az, sg.bz) - sg.e) / C); j <= Math.floor((Math.max(sg.az, sg.bz) + sg.e) / C); j++){ const k = i * 65536 + j; let c = G.get(k); if (!c) G.set(k, c = []); c.push(sg); } }
     return {G, C, n:L.length}; })();
-  // (sd: the signed distance to the coast line here. Toward the line the bank rises no steeper than a breakwater's armour, 1 in 1.5,
+  // (sd: the signed distance to the coast line here. Inside the channel's width the bed is its full depth, as the planner's map has it
+  // (17-farbar.js farbRenneD) and the boats sail it; on its sides the bank rises no steeper than a breakwater's armour, 1 in 1.5,
   // from the top of the shore, so the foreshore slopes down into the channel; dug to its full depth up to the line, it stood as a wall
   // with a crease and a straight cut along the shore at Ålesund verft, the picture to Gemini 10.12.2026)
   function renneH(x, z, h, sd){
@@ -100,7 +101,7 @@ const grassNow = () => typeof seasonAt === 'function' ? Math.round(seasonAt(S.t 
     let zc = null;
     for (const sg of L){ const dx = sg.bx - sg.ax, dz = sg.bz - sg.az, l2 = dx * dx + dz * dz, t = l2 ? Math.max(0, Math.min(1, ((x - sg.ax) * dx + (z - sg.az) * dz) / l2)) : 0, d = Math.hypot(x - sg.ax - t * dx, z - sg.az - t * dz);
       if (d >= sg.e) continue; if (zc == null){ try { zc = tideZC({x:x / 1000, y:z / 1000}); } catch (e){ zc = 1; } }
-      let bed = -(zc + sg.d) + Math.max(0, d - sg.r) / 3; if (sd === sd) bed = Math.max(bed, COAST3.top + sd / 1.5); if (bed < h) h = bed; }
+      const bed = d <= sg.r ? -(zc + sg.d) : sd === sd ? Math.max(-(zc + sg.d) + (d - sg.r) / 3, COAST3.top + sd / 1.5) : -(zc + sg.d) + (d - sg.r) / 3; if (bed < h) h = bed; }
     return h;
   }
   function terrRaw(x, z, dil){

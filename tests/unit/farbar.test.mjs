@@ -304,5 +304,12 @@ export default function (t){
     fr = K.farbFieldBuild(job({co:null, eo:new Float32Array(0), molo:FARB.molo, th:Float32Array.from([7, 8, 5.9, 2, 20, 60, 100, 60])}));
     t.ok(fr.m && fr.m[35 * 60 + 30] < 30 && fr.m[45 * 60 + 30] === 255 && fr.m[5 * 60 + 30] === 255, 'feltet: moloens fot står i et eget lag (11 m fra linja under 3 m vann, 31 m fra ingenting)', fr.m && [fr.m[35 * 60 + 30], fr.m[45 * 60 + 30]]);
     t.eq(K.farbFieldBuild(job()).m, null, 'feltet: ingen molo i flisa, intet lag');
+    // the dredged channel in the chart's depth the simulation sails by (07-harbours.js depthNav, through farbRenneD; steg 143, 10.12.2026):
+    // inside its width the depth is the channel's, outside and where the chart is deeper it is the chart's
+    { const W = FARB.w; FARB.w = null; const dF = K.depthF, iH = K.inHarbour; K.set('depthF', () => 1.1); K.set('inHarbour', () => false);
+      K.farbDig('rtest', [{ax:500000, az:500000, bx:500100, bz:500000, r:8, d:3.5}]);
+      t.eq([K.farbRenneD(500050, 500004, 1.1), K.farbRenneD(500050, 500012, 1.1), K.farbRenneD(500050, 500004, 6)], [3.5, 1.1, 6], 'renna: 3,5 m inne i bredden, kartets 1,1 m utenfor, og kartet der det er dypere');
+      t.eq([K.depthNav({x:500.05, y:500.004}), K.depthNav({x:500.05, y:500.012})], [3.5, 1.1], 'depthNav (kjølen og loddet) har renna som planleggeren og 3D graver den');
+      K.farbDig('rtest', null); K.set('depthF', dF); K.set('inHarbour', iH); FARB.w = W; }
   } finally { FARB.w = null; FARB.test = null; K.farbDig('test', null); }
 }

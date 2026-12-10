@@ -384,7 +384,10 @@ function farbSitePit(x, z){ if (FARB.w) return FARB.w.site ? !!FARB.w.site(x, z)
 function farbDepth(x, z, off){ if (FARB.w && FARB.w.depth) return FARB.w.depth(x, z);
   let d = farbDepthRaw(x, z); if (d !== d) return NaN;
   if (!off && !(FARB.w ? FARB.w.pocket(x, z) : inHarbourPocket({x:x / 1000, y:z / 1000}))){ const g = farbShoreG(x, z); if (g !== g) return NaN; if (g != null && !farbSitePit(x, z)) d = Math.min(d, -g - farbZC(x, z)); }
-  const G = FARB.dugM.size ? FARB.dugM.get(Math.floor(x / FARB.C) * 1048576 + Math.floor(z / FARB.C)) : null;
+  return farbRenneD(x, z, d); }
+// the depth at chart datum where a dredged channel is deeper than d (inside its width), else d: the planner's map above, and the
+// chart's depth the simulation sails by (07-harbours.js depthNav: the keel, the sounder, the shallow water; steg 143, 10.12.2026)
+function farbRenneD(x, z, d){ const G = FARB.dugM.size ? FARB.dugM.get(Math.floor(x / FARB.C) * 1048576 + Math.floor(z / FARB.C)) : null;
   if (G) for (const s of G) if (s.d > d && farbSegD(x, z, s.ax, s.az, s.bx, s.bz) < s.r) d = s.d;
   return d; }
 // the water under her keel at x, z now (m; under 0 she is on the bottom): squat is hers at the speed she has, when the caller knows it
