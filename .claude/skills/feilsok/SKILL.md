@@ -19,7 +19,7 @@ Det er her arbeidet ligger. Prøv i denne rekkefølgen og ta den første som tre
 
 Gjør sjekken rask og skarp: den skal skrive den ene verdien som er feil, ikke «krasjet ikke». **Feil som kommer av og til:** kjør sjekken mange ganger og med andre frø (`KYST_SEED=2`, `3` …) til den slår til ofte nok til å feilsøke.
 
-**Får du ikke laget en sjekk,** si det rett ut, list det du prøvde, og spør Jonas om akkurat det som mangler (med spørsmålsverktøyet når han er med): stedet, båten, klokka i spillet, enheten, et skjermbilde. Gjett ikke videre uten sjekk.
+**Får du ikke laget en sjekk,** si det rett ut, list det du prøvde, og spør Jonas om akkurat det som mangler (med spørsmålsverktøyet når han er med): stedet, båten, klokka i spillet, enheten, et skjermbilde. I en rutine gis rettingen opp med grunnen, slik `tools/feilretting/RUTINE.md` sier. Gjett ikke videre uten sjekk.
 
 ## 2. Se feilen
 
@@ -38,13 +38,13 @@ Hver måling svarer på én grunn fra lista. Endre én ting om gangen. Midlertid
 ## 5. Rett, med test som er rød først
 
 1. Gjør sjekken om til en test der feilen faktisk oppstår (samme vei gjennom koden som spilleren gikk, ikke en snarvei som bare ligner).
-2. Se den rød mot koden før rettingen (`CLAUDE.md`, «Se testen feile før den stoles på»).
+2. Se den rød mot koden før rettingen (`CLAUDE.md`, «Se testen feile før den stoles på»). Unntatt ren CSS og tekst (`css_tekst` i `tools/ci/risiko.py`): der holder bygget og skjermbildene i begge formater.
 3. Rett.
 4. Se den grønn, og kjør sjekken fra trinn 1 mot det opprinnelige tilfellet.
 
 Finnes det ikke et sted i koden der en slik test kan stå, er det et funn i seg selv: si det i meldingen.
 
-**To forsøk.** Holder ikke rettingen etter to forsøk, er grunnen feil: tilbake til trinn 3 med det du nå vet, eller spør Jonas. Ikke juster tall i blinde.
+**To forsøk.** Holder ikke rettingen etter to forsøk, er grunnen feil: tilbake til trinn 3 med det du nå vet, eller spør Jonas. Ikke juster tall i blinde. I en rutine gjelder `tools/feilretting/RUTINE.md`: gi opp etter to forsøk.
 
 ## 6. Rydd og fortell
 

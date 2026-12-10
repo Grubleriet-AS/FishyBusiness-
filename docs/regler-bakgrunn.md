@@ -52,12 +52,12 @@ Et kystfiskespill langs hele norskekysten (det begynte på Senja) som kjører so
 
 ## Når Jonas ber om noe (10.12.2026)
 
-Magnus 10.12.2026: hentet over fra arbeidsmåten hans med Claude, tilpasset en som ikke er programmerer, slik at Jonas får bedre resultater uten å måtte tenke på hvordan han spør. Fire skills (`/avklar`, `/feilsok`, `/forklar`, `/ny-regel`) og vanene i `CLAUDE.md`. Skillene har beskrivelser med Jonas' egne vendinger («virker ikke», «ny regel», «hvordan virker»), så Claude laster dem selv når de passer.
+Magnus' forslag 10.12.2026, som gjelder når Jonas har flettet PR-en: hentet over fra arbeidsmåten hans med Claude, tilpasset en som ikke er programmerer, slik at Jonas får bedre resultater uten å måtte tenke på hvordan han spør. Jonas' egne ord føres inn her når han har sagt ja. Fire skills (`/avklar`, `/feilsok`, `/forklar`, `/ny-regel`) og vanene i `CLAUDE.md`. Skillene har beskrivelser med Jonas' egne vendinger («virker ikke», «ny regel», «hvordan virker»), så Claude laster dem selv når de passer.
 
 - **Avklaring før bygging:** det dyreste i en økt er det riktige svaret på feil spørsmål. Gjentakelsen med én setning fanger misforståelsen før den blir kode; spørsmålene har en anbefaling, så Jonas svarer med ett trykk. Det bygger på det som allerede gjelder for valg (A/B/C med anbefaling, lukkerunden punkt 3) og erstatter ikke `/planlegg`.
 - **Feilsøking med sjekk først:** en feil som rettes uten å være gjenskapt, kommer tilbake. Framgangsmåten (sjekk, se feilen, tre til fem grunner, én måling om gangen, rød test, rydd) er samme tanke som to-forsøksregelen for animasjon (14.11.2026): stopp og tenk om igjen i stedet for å justere tall i blinde.
 - **Forklaring i spillets ord:** Jonas kjenner spillet best og tar valgene. En forklaring som starter med det spilleren merker, gir ham det han trenger; filnavnene kommer sist.
-- **Nye regler til riktig sted:** en sperre som håndheves av seg selv, glemmes aldri; en linje i tekst glemmes en gang i blant (det var grunnen til hooks og deny-lista, Ø17 06.11.2026). Å fjerne en regel er Jonas' valg; økta sier bare hva den verner først, slik det gikk da taket på steg som venter, ble fjernet (12.11.2026).
+- **Nye regler til riktig sted:** en sperre som håndheves av seg selv, glemmes aldri; en linje i tekst glemmes en gang i blant (det var grunnen til hooks og deny-lista, Ø17 06.11.2026). Å fjerne en regel er Jonas' valg; økta sier bare hva den verner først.
 - **Nøyaktig status:** «rullet ut», «i en PR» og «sluppet» betyr forskjellige ting for spillerne. Å si hvilken av dem en endring er i, gjør at Jonas vet hva spillerne ser.
 
 ## Engasjement og inntekt
