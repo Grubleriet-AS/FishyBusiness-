@@ -21,7 +21,16 @@
   const nearPort = p => { let best = null, bd = 1e9; for (const q of PORTS){ const d = dist(q.p, p); if (d < bd){ bd = d; best = q; } } return best ? [best.name, Math.round(bd * 1000)] : null; };
   const WHAT = {quay:'kai', pier:'brygge', dock:'flytebrygge', rorbu:'rorbukai', naust:'naustkai', mark:'merke', turbine:'vindturbin'};
   // the ground of the foreshore at a point by the 3D view's rule (m over mean sea level), or null off it
-  const shoreGround = p => { let sd; try { sd = coastSdIf(p, 30); } catch (e){ return null; } if (!(sd === sd)) return null; if (sd >= 0) return COAST3.top; const g = COAST3.top + sd * (COAST.mole ? COAST3.gMole : COAST3.g); return g > COAST3.deep ? g : null; };
+  // (and the dredged channels as the 3D view digs them, view3d/02-mesh-terrain.js renneH, steg 143 10.12.2026: the bed to the channel's
+  // depth in its width, 1 in 3 at the sides, never steeper than 1 in 1.5 toward the coast line; before, the observer saw the undug
+  // foreshore in a channel the planner sails, and counted it at Lindesnes)
+  const RSEG = typeof RENNER !== 'undefined' && RENNER && RENNER.renner ? Object.values(RENNER.renner).flatMap(r => r.segs.map(q => ({ax:q[0], az:q[1], bx:q[2], bz:q[3], r:q[4], d:q[5], e:q[4] + 3 * (COAST3.top + q[5] + 2)}))) : [];
+  const renneG = (p, sd, g) => { const x = p.x * 1000, z = p.y * 1000; let zc = null;
+    for (const s of RSEG){ if (x < Math.min(s.ax, s.bx) - s.e || x > Math.max(s.ax, s.bx) + s.e || z < Math.min(s.az, s.bz) - s.e || z > Math.max(s.az, s.bz) + s.e) continue;
+      const dx = s.bx - s.ax, dz = s.bz - s.az, l2 = dx * dx + dz * dz, t = l2 ? Math.max(0, Math.min(1, ((x - s.ax) * dx + (z - s.az) * dz) / l2)) : 0, d = Math.hypot(x - s.ax - t * dx, z - s.az - t * dz); if (d >= s.e) continue;
+      if (zc == null){ try { zc = tideZC(p); } catch (e){ zc = 1; } } const bed = Math.max(-(zc + s.d) + Math.max(0, d - s.r) / 3, COAST3.top + sd / 1.5); if (bed < g) g = bed; }
+    return g; };
+  const shoreGround = p => { let sd; try { sd = coastSdIf(p, 30); } catch (e){ return null; } if (!(sd === sd)) return null; if (sd >= 0) return COAST3.top; let g = COAST3.top + sd * (COAST.mole ? COAST3.gMole : COAST3.g); if (RSEG.length) g = renneG(p, sd, g); return g > COAST3.deep ? g : null; };
 
   const BK = window.BK = {cur:null, f:0, err:null, eng:'modell', squat:0, rocks:new Map(), T0:0, tide0:tideH,
     // ---- what the 3D view builds of a tile's piers, slabs and breakwaters (jakt.py JK.drawn, isDrawn, areaPier) ----
