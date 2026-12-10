@@ -111,19 +111,14 @@ Spillet er live med betalende spillere. Målet er lav churn, rask oppstart, jevn
 
 Spillet skal tjene penger. Grunnlaget og arbeidslista står i `docs/engasjement.md`. I hver avgjørelse gjelder:
 
+- **Vedtatt og gjeldende lov er den eneste grensen for salg og markedsføring** (Jonas 10.12.2026). De interne forbudene fra før gjelder ikke lenger: spillvaluta, saldo, nedtelling og tidsbegrensede tilbud i butikken, personlige tilbud, push og e-post med tilbud, reklame og salg til gjester er lov når loven er fulgt (unntaket er at kjøpte boostere aldri synes for andre, under). Bare lov, forskrift og regelverk som er i kraft, lest i kilden (Lovdata), teller; ikke forslag, veiledninger eller bransjeprinsipper. Kartet med hjemmel for hvert grep: `docs/salg-og-lov/README.md`.
+- **Lovgrensene som oftest treffer:** samtykket for angreretten i linja under hver kjøpsknapp, sendt med kjøpet, og bekreftelsen i kvitteringen (angrerettloven §§ 16, 18, 22 n; `shopFine`, `withdrawalParams` og `gameConsent` i `supabase/functions/_shared/kjop.mjs`); aldri falsk eller gjenbrukt «begrenset tid» (svartelisten nr. 7); ingen direkte kjøpsoppfordring til barn i reklame (mfl. § 20); totalpris i kroner med mva vist før kjøpet (prisopplysningsforskriften § 3); en reell førpris (mfl. § 7); samtykke før e-post og push med tilbud (mfl. § 15); personlig pris sies før kjøpet (angrerettloven § 8 q). Kjøp fra under 18 med penger de ikke rår over, kan kreves tilbake (vergemålsloven §§ 9, 12, 15). Betalt tilfeldig innhold er uavklart etter pengespilloven § 2 og avgjøres av Jonas før det bygges.
 - **Haill for ekte penger beholdes.** Luksushaill bare som gave ved registrering og som takk for tilbakemelding. En feil fra en spillers rapport som er rettet og sluppet til produksjon, gir spilleren automatisk en bekreftelse og takk-haillen i spillet (`agent_fixed`, sendt av `klynge.py --belonn`).
 - **Krokene er ekte.** Hver ny funksjon svarer på: hva gir den spilleren å gjøre nå, i dag og denne uka?
-- **Betaling korter ned ekte avstander, aldri oppdiktede.** Aldri ventetid, energi eller trøtthet lagt inn for å selge, og aldri en ventetid forlenget for å selge mer.
-- **Alt kan nås uten å betale**, med tid og dyktighet. Innholdet legges der betalingen blir fristende av seg selv, og belønningen står i forhold til turen uten trim.
 - **Nye ting starter aldri på null** (endowed progress).
-- **Variabel belønning kommer fra sjøen.** Ingen tilfeldig utfall for ekte penger: ingen loot boxes, gacha eller pakker med ukjent innhold.
-- **Pris i kroner med 💎**, ingen fiktiv valuta, ingen nedtelling i butikken.
-- **Ingen straff for fravær.** Push bare om egen båt og eget redskap, med tak etter bruk (`docs/push-plan.md`).
-- **Tidspress fra spillverdenen er lov** (18.11.2026): pristopper på mottakene i et tidsrom, værvinduer og sesonger, likt for alle i den felles verdenen. Aldri knyttet til ekte penger eller butikken, og aldri tap av det spilleren eier: det man går glipp av, er en mulighet, ikke en straff.
 - **Synlig status og rivalisering:** topplister per rederi, lag, havn og region, og status på kartet (flagg, farger, rederiets plass), med sesonger som gjør det verdt å komme tilbake.
-- **Sosialt er additivt.** Ingen reklame eller annonsenettverk; sponsing bare etter `docs/planer/butikker-og-sponsorer.md`.
-- **Bare kjøpte spillfordeler (haill) synes aldri** for andre, i noe som deles; haill gir plass på topplista uten at det vises. **Kosmetikk (båtfarger, flagg) og abonnementsstatus synes** på kartet og topplista (18.11.2026).
-- **Kosmetikk er varig og synlig.** **Gjester kan ikke kjøpe.** 13-årsgrensen står.
+- **Haill og andre kjøpte boostere synes aldri for andre** (Jonas 10.12.2026: «Jeg vil ikke at spillere skal se at andre har brukt penger på boosters»): ingen felt om dem i noe som deles (posisjon, landinger, topplista, AIS, Kystposten); de gir plass på topplista uten at det vises. Kosmetikk og abonnementsstatus synes.
+- **Kosmetikk er varig og synlig.** 13-årsgrensen står (personopplysningsloven § 5).
 - **Mål og se:** hver engasjementsendring skal kunne leses av i trakten i admin-dashbordet før neste vurderes.
 
 ## Publisering

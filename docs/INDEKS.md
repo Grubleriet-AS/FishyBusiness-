@@ -139,7 +139,8 @@ Les denne først, så bare dokumentet for systemet du skal endre, og `docs/BACKL
 | Dokument | Hva det er |
 |---|---|
 | `docs/spesifikasjon.md` | Spesifikasjonen for fiskerisystemet. |
-| `docs/engasjement.md` | Engasjement og inntekt: grunnlaget, arbeidslista og det vi ikke gjør. |
+| `docs/engasjement.md` | Engasjement og inntekt: grunnlaget og arbeidslista (det vi ikke gjorde, er historikk fra 10.12.2026). |
+| `docs/salg-og-lov/README.md` | Salg og markedsføring innenfor vedtatt lov: hva loven tillater, med hjemmel og Lovdata-lenke for hvert grep, og strategiene rangert (10.12.2026). Notatene med lovteksten i samme mappe. |
 | `docs/handelssteder.md` | Handelsstedene og plasseringen av steder. Jonas fyller på. |
 | `docs/push-plan.md` | Push-varslene. |
 | `tools/drift/RUTINE.md` | Driften (18.11.2026): den ene planlagte rutinen. Slippet om natta, feilrettingen, og ett steg fra køen når det ikke er en feil å rette og `Rutinen: på`. |

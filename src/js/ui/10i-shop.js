@@ -68,7 +68,11 @@ function shopWhat(k, g){
 }
 // a buy button: at once in a test, straight to Stripe when the shop is live (Jonas 05.10.2026: «Gjør dette på en intuitiv måte som tar
 // fokuset bort fra handlingen, vi må tenke salg salg salg»): no dialog in between. The consent to delivery at once is the line under
-// the button (shopFine) and the same words by Stripe's pay button (shop-checkout custom_text)
+// the button (shopFine): it has the request for delivery at once and the acknowledgement that the right of withdrawal is then lost, and
+// the tap is the player's consent, sent with the purchase as SHOP_CONSENT (angrerettloven § 22 n; Jonas 10.12.2026: «Det må jo være nok
+// at denne teksten står under kjøpsknappen?»). The server keeps it on the purchase (supabase/functions/_shared/kjop.mjs gameConsent);
+// a new wording of the line gets a new SHOP_CONSENT there and here
+const SHOP_CONSENT = 'knapp-2026-12-10';
 function payBuy(k, give, extra){
   if (typeof isGuest === 'function' && isGuest()){ guestAsk('shop'); return; }   // real money only on an account (ui/10f-cloud.js)
   const m = shopMode();
@@ -94,7 +98,7 @@ function shopPayWay(){
 }
 // the small line under a buy button when the shop is live
 function shopFine(){
-  return shopMode() === 'live' ? '<p class="ph-note shop-fine">' + shopL('\u{1F48E} betyr ekte penger. Betal med ', '\u{1F48E} means real money. Pay with ') + shopPayWay() + '. ' + shopL('Leveres i spillet med én gang. Når du kjøper, ber du om det, og angreretten faller da bort.', 'Delivered in the game at once. By buying you ask for that, and the right of withdrawal then ends.') + '</p>' : '';
+  return shopMode() === 'live' ? '<p class="ph-note shop-fine">' + shopL('\u{1F48E} betyr ekte penger. Betal med ', '\u{1F48E} means real money. Pay with ') + shopPayWay() + '. ' + shopL('Når du trykker kjøp, ber du om å få det i spillet med én gang, og godtar at angreretten da går tapt.', 'By tapping buy you ask to get it in the game at once, and accept that the right of withdrawal is then lost.') + '</p>' : '';
 }
 async function shopGo(k, extra){
   if (SHOP.busy) return; SHOP.busy = true; toast(shopL('Åpner betalingen (', 'Opening the payment (') + shopPayWay() + ') …');
@@ -103,7 +107,7 @@ async function shopGo(k, extra){
     const r = await fetch(shopFn(), {method:'POST', headers:{'Content-Type':'application/json', apikey:CLOUD_CFG.supabaseAnon, Authorization:'Bearer ' + tok},
       // (the account's e-mail goes with it, so the payment page opens with it filled in: one field less at a first payment; the server
       // passes on only a plain address, supabase/functions/_shared/kjop.mjs checkoutEmail)
-      body:JSON.stringify(Object.assign({product:SHOP_PRODUCT[k], boat:S.cur, lang:S.lang, back:location.origin + location.pathname, email:(CLOUD.user && CLOUD.user.email) || undefined}, extra || {}))});
+      body:JSON.stringify(Object.assign({product:SHOP_PRODUCT[k], boat:S.cur, lang:S.lang, back:location.origin + location.pathname, email:(CLOUD.user && CLOUD.user.email) || undefined, consent:SHOP_CONSENT}, extra || {}))});
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.url) throw new Error(j.error === 'unavailable' || r.status >= 500 ? shopL('betalingen er ikke tilgjengelig akkurat nå. Prøv igjen senere.', 'the payment is not available just now. Try again later.') : j.error || String(r.status));
     save(); if (typeof cloudSaveSoon === 'function') cloudSaveSoon(true);   // the game as it is, before the page goes to Stripe
