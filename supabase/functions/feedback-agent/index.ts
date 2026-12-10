@@ -13,6 +13,16 @@
 //                                                     (20261118160000_autonav_treff.sql; tools/autonav/treff.py)
 //   POST {op:'incidents', days}                    -> agent_incidents(days): every grounding, blow against a quay, pier, mole or mark, and
 //                                                     collision, with place, boat, speed and who steered, never who (20261117160000_agent_incidents.sql)
+//   POST {op:'cases', lim}                         -> agent_cases(lim): the open cases and the loose wishes and balance reports to group
+//   POST {op:'case', fids, cid, title, kind}       -> agent_case_put: those reports into the open case cid, or into a new proposal with the
+//                                                     title and kind ønske or balanse (20261209180000_fb_case_agent.sql, AT3)
+//   POST {op:'note2', fid, note, score, st, reply, meta} -> agent_note2: the note with the schema's fields (tools/feedback/notatskjema.py)
+//   POST {op:'meta', items:[{fid, meta}]}         -> agent_meta: the rules' fields where the model has not noted (klynge.py, AT3)
+//   POST {op:'casegh'}                             -> agent_case_gh: {on, cases}: the open cases linked to a GitHub issue, none while the
+//                                                     sync is switched off in admin (tools/triage/klynge.py --belonn)
+//   POST {op:'casegh_set', cid, state, pr, out_, since} -> agent_case_gh_set: what GitHub says; out_ = the fix is with the players, so
+//                                                     everyone in the case who wrote before since (the PR's merge) is answered once
+//                                                     (20261209220000_fb_case_gh.sql, AT4/AT7)
 //
 // Only with «Authorization: Bearer <FEEDBACK_AGENT_TOKEN>». Jonas makes the token (a long random password) and sets it here as a secret
 // and in the Claude Code environment; it never goes through a chat. Deployed with verify_jwt off, since the token is our own. It calls
@@ -51,12 +61,24 @@ serveReported('feedback-agent', async (req) => {
     case 'list': return call('agent_feedback', {lim: Math.max(1, Math.min(100, num(b.lim) || 40))});
     case 'imgs': return call('agent_feedback_imgs', {fid: num(b.fid)});
     case 'note': return call('agent_note', {fid: num(b.fid), note: str(b.note), score: num(b.score), st: str(b.st), reply: str(b.reply)});
+    // the note with the schema's fields, and the rules' fields for the messages the model has not noted (20261209230000_fb_note_fields.sql, AT3)
+    case 'note2': return call('agent_note2', {fid: num(b.fid), note: str(b.note), score: b.score == null || b.score === '' ? null : num(b.score), st: str(b.st), reply: str(b.reply),
+                                              meta: b.meta && typeof b.meta === 'object' && !Array.isArray(b.meta) ? b.meta : null});
+    case 'meta': return call('agent_meta', {items: Array.isArray(b.items) ? b.items : null});
     case 'tech': return call('agent_tech', {days: Math.max(1, Math.min(90, num(b.days) || 7))});
     // the groundings, the blows and the collisions (20261117160000_agent_incidents.sql)
     case 'incidents': return call('agent_incidents', {days: Math.max(1, Math.min(90, num(b.days) || 30))});
     case 'fixed': return call('agent_fixed', {fid: num(b.fid), pr: str(b.pr), ver: str(b.ver)});
     case 'uke': return call('agent_uke', {});
     case 'autonav': return call('agent_autonav', {days: Math.max(1, Math.min(90, num(b.days) || 7))});
+    case 'cases': return call('agent_cases', {lim: Math.max(1, Math.min(200, num(b.lim) || 60))});
+    // (cid null or left out means a new proposal: num(null) is 0, which is no case; more than 200 ids is refused by the function, not cut)
+    case 'case': return call('agent_case_put', {fids: Array.isArray(b.fids) ? b.fids.map(num).filter((x): x is number => x !== null) : [], cid: b.cid == null || b.cid === '' ? null : num(b.cid), title: str(b.title), kind: str(b.kind)});
+    case 'casegh': return call('agent_case_gh', {});
+    case 'casegh_set': return call('agent_case_gh_set', {cid: num(b.cid), state: str(b.state), pr: b.pr == null || b.pr === '' ? null : num(b.pr), out_: b.out_ === true, since: str(b.since)});
+    // the proposed issue text per case (AT6, 09.12.2026; 20261209240000_fb_case_texts.sql)
+    case 'drafts': return call('agent_case_drafts', {lim: Math.max(1, Math.min(20, num(b.lim) || 10))});
+    case 'draft': return call('agent_case_draft', {cid: num(b.cid), draft: str(b.draft), of_: str(b.of)});
     case 'run': return call('agent_run', {report: str(b.report) || '(tom)', prs: Array.isArray(b.prs) ? b.prs : [], n: num(b.n) || 0});
     default: return json({ok: false, why: 'unknown op'}, 400);
   }

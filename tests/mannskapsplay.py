@@ -53,9 +53,9 @@ HOOK = r"""(() => {
     still(){ const b = S.boat; b.status = 'idle'; b.fishUntil = null; b.deckStop = false; refreshAll(); },
     // an hour goes minute by minute as the game steps it (the manoeuvring model aside, as the game does when it plays time caught up);
     // the hold is emptied by the script at 80 % so the jig goes on, and fishing that ended of itself (full) is started again
-    hour(fishing){ if (typeof DYN !== 'undefined') DYN.on = false; let dumped = 0, sleptMin = 0, restarted = 0; try { TAB.held = true; } catch (e){}   // (the game's own tick is held while the test steps, testing.md)
-      for (let n = 0; n < 60; n++){ if (fishing){ if (holdTotal() > capHold() * 0.8){ dumped += holdTotal(); S.hold = []; } if (S.boat.status !== 'fishing'){ S.boat.status = 'fishing'; S.boat.fishUntil = S.t + 24 * 60; S.boat.deckStop = false; restarted++; } }
-        step(); if (S.sleep) sleptMin++; }
+    hour(fishing, mins){ if (typeof DYN !== 'undefined') DYN.on = false; let dumped = 0, sleptMin = 0, restarted = 0; try { TAB.held = true; } catch (e){}   // (the game's own tick is held while the test steps, testing.md)
+      for (let n = 0; n < (mins || 60); n++){ if (fishing){ if (holdTotal() > capHold() * 0.8){ dumped += holdTotal(); S.hold = []; } if (S.boat.status !== 'fishing'){ S.boat.status = 'fishing'; S.boat.fishUntil = S.t + 24 * 60; S.boat.deckStop = false; restarted++; } }
+        step(); if (S.sleep) sleptMin++; if (MP.st) MP.statMinute(); }
       try { TAB.held = false; lastWall = Date.now(); } catch (e){} refreshAll(); return {dumped:Math.round(dumped), sleptMin, restarted}; },
     read(){ const b = S.boat, H0 = S.t / 60, M = S.meal || {}, T = S.team || {}; let hs = null, cold = null, wind = null;
       try { hs = +hsAt(b.pos, H0).toFixed(2); wind = Math.round(windAt(H0)); cold = +coldPen(H0, hs).toFixed(2); } catch (e){}
@@ -65,6 +65,25 @@ HOOK = r"""(() => {
         team:T.v != null ? Math.round(T.v) : null, cevt:S.cevt ? {type:S.cevt.type, topic:S.cevt.topic, ageH:+((S.t - S.cevt.t0) / 60).toFixed(1), esc:!!S.cevt.esc} : null,
         crew:S.crew.map(c => ({name:c.name.split(' ')[0], fatigue:Math.round(c.fatigue), morale:Math.round(c.morale), low:c.low || 0, cut:!!c.cut, eff:eff(c), grudge:Object.keys(c.grudge || {}).length})),
         n:S.crew.length, hold:Math.round(holdTotal()), cap:Math.round(capHold()), log:fresh(S.log).map(x => x.no), msgs:fresh(S.msgs).map(m => m.from + ': ' + m.no)}; },
+    // Mannskapsstyring S0 (docs/planer/mannskapsstyring.md): what auto does, minute by minute. Each minute after step() the stations as
+    // the game's minute left them (c.st, S.mySt), and the minutes a station that had work stood with nobody on it: the rail while she
+    // jigs (and is not stopped to gut), the table and the ice while fish lies in the tub, the hauler while gear is set or hauled
+    statReset(){ MP.st = {min:0, fishMin:0, railEmpty:0, tableEmpty:0, iceEmpty:0, gopMin:0, haulEmpty:0, stopMin:0, at:{}}; },
+    statMinute(){ const T = MP.st, b = S.boat, A = (meAboard() ? [S.mySt] : []).concat(crewAboard().map(c => c.st)), n = k => A.filter(x => x === k).length; T.min++;
+      for (const x of A) T.at[x || '-'] = (T.at[x || '-'] || 0) + 1;
+      const tub = deckPending() > 0.5, ice = S.hold.some(h => !h.iced && (h.gut || !S.settings.gut));
+      if (b.status === 'fishing' && !b.gop){ T.fishMin++; if (b.deckStop) T.stopMin++; else if (!n('fiske')) T.railEmpty++; }
+      if (tub && !n('sloy')) T.tableEmpty++; if (ice && S.settings.ice && !n('is')) T.iceEmpty++;
+      if (b.gop){ T.gopMin++; if (!n('haling')) T.haulEmpty++; } },
+    gear(kind, n){ const e = S.equip, pg = S.pgear, b = S.boat; pg.kits.n = 4;
+      if (kind === 'line'){ e.linehaler = true; e.linehalerLv = 1; e.hott = 1; b.rig = 'line'; const L = pg.lines.hyse; L.n = n; L.baited = n; btOf(L); }
+      else { e.garnhaler = true; e.garnhalerLv = 1; e.hott = 1; b.rig = 'garn'; pg.nets = pg.nets.filter(x => x.id !== 'nMP'); pg.nets.push({id:'nMP', mesh:180, ty:'bunn', n, cond:1, max:0.95}); }
+      refreshAll(); },
+    // set the gear from where she lies, the first heading that has room (startSet as the Redskap page does it)
+    set(kind, n){ const spec = kind === 'line' ? {lk:'hyse', n} : {nid:'nMP'}; let why = null;
+      for (let k = 0; k < 16; k++){ why = startSet(kind, spec, 0, k / 16 * 2 * Math.PI); if (!why) return null; if (!/plass/.test(why[0])) break; }
+      return why && why[0]; },
+    haul(){ const s = (S.sets || []).filter(x => x.vid === S.cur && !x.lost).pop(); if (!s) return 'no set'; S.boat.pos = {x:s.b.x, y:s.b.y}; const why = startHaul(s.id, false, 0); return why && why[0]; },
     hud(){ const e = document.getElementById('hud'); return e ? (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 300) : ''; },
     drawer(){ const e = document.getElementById('drawerBody'); return e ? (e.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 2500) : ''; },
   };
@@ -174,8 +193,88 @@ async def utenbysse(pl):
     await three_days(pl, 'snekke', 2, [4, 1])
 
 
+# ---- Mannskapsstyring S0 (docs/planer/mannskapsstyring.md, 09.12.2026): what auto does today, the yardstick S2-S5 are measured against.
+# Four boats with the crew they are made for: the trebåt with you alone, the plastsjark with you and one, the havsjark with you and two,
+# kyst15 with you and three; each hand at 3 in everything (the same seed). The same spot north of Senja on 1 March. Juksa: twelve hours
+# from 06, the reels the boat takes at tier 1 (the trebåt by hand), the hold emptied at 80 %. Line (4 tubs of haddock line) and garn (the
+# boat's nets of 180 mm, at most 10): set, six hours in the sea, hauled, then the deck cleared. What is written: kg in the hour, the
+# energy and the fatigue and morale at the end, and the minutes a station with work stood with nobody (rail, table, ice, hauler).
+# Not in the default run: python3 tests/mannskapsplay.py auto  (or auto_trebat auto_plastsjark auto_havsjark auto_kyst15)
+AUTO = {'auto_trebat': ('trebat', 0, 0), 'auto_plastsjark': ('plastsjark', 1, 2), 'auto_havsjark': ('sjark', 2, 4), 'auto_kyst15': ('kyst15', 3, 4)}
+
+async def auto_run(pl, boat, hands, reels, post=None, only=None, ashore=False, fat0=10, appr=False):
+    # the quota is not what is measured: kyst15 is in another length group than the player's quota, so its live fish over the quota went
+    # back (03l-room.js confMore, høstingsforskriften § 51 a) and it took 60 kg in twelve hours with every hand at work. Off in this page only
+    await pl.js("confMore = () => 0")
+    v = await pl.js("MP.vessel(%r)" % boat); out = {'boat': boat, 'aboard': hands + 1, 'reels': reels}
+    async def start(h):
+        await pl.js("MP.date(2027, 3, 1, %d)" % h); await pl.js("S.cash = 300000; S.clothes = {olje:8, varme:8}; S.energy = 100; S.settings.gut = true; S.settings.ice = true")
+        await pl.js("MP.crew(%d, 7, [])" % hands); await pl.js("for (const c of S.crew){ for (const k in c.attr) c.attr[k] = 3; for (const k in c.gear) c.gear[k] = 3; c.traits = []; c.fatigue = 10; c.morale = 62; }")
+        if fat0 != 10 or appr: await pl.js("([f, a]) => { for (const c of S.crew){ c.fatigue = f; if (a){ c.lv = 'lærling'; c.laer = {t0:S.t - 1440, n:0, q:[]}; } } }", [fat0, appr])
+        if post: await pl.js("k => { S.crew[0].post = k; }", post)   # (S2: the first hand set to a job, Mannskapsstyring)
+        if ashore: await pl.js("(() => { S.me = 'land'; S.crew[1].sk = true; })()")   # (#900: the hands alone, the second the acting skipper)
+        q = await pl.js("async () => await MP.spot(portById('husoy').p, 8, 40, 140, 'torsk')")
+        await pl.js("p => MP.sea(p)", q); await pl.js("S.hold = []; S.boat.ice = Math.min(2000, BOAT.iceCap)"); return q
+    def take(kind, r, hrs, extra):
+        st = r['st']; kg = r['kg']; T = {'kind': kind, 'hours': hrs, 'kg': kg, 'kg_h': round(kg / max(hrs, 1e-9)), 'energy': r['energy'], 'fatigue': r['fatigue'], 'morale': r['morale'],
+             'min_rail_empty': st['railEmpty'], 'min_table_empty': st['tableEmpty'], 'min_ice_empty': st['iceEmpty'], 'min_stopped': st['stopMin'], 'min_gear_work': st['gopMin'], 'min_hauler_empty': st['haulEmpty'], 'stations': st['at']}
+        T.update(extra); pl.note('maal', json.dumps(T, ensure_ascii=False)); return T
+    read = """(() => ({st:MP.st, kg:Math.round(MP.kg + holdTotal()), energy:Math.round(S.energy), fatigue:S.crew.map(c => Math.round(c.fatigue)), morale:S.crew.map(c => Math.round(c.morale))}))()"""
+    # juksa
+    await start(6); await pl.js("(n => { S.equip = Object.assign({}, S.equip, {jukse:n, jukseLv:1}); S.boat.rig = 'juksa'; applyVessel(); MP.kg = 0; MP.statReset(); })(%d)" % reels)
+    await pl.js("MP.fish(24)"); dumped = 0
+    fh = []
+    for h in range(12): dumped += (await pl.js("f => MP.hour(f)", True))['dumped']; fh.append(await pl.js("S.crew.map(c => (c.bunk ? 'k' : '') + Math.round(c.fatigue)).join('/')"))
+    await pl.js("MP.kg = %d" % dumped); r = await pl.js(read); out['juksa'] = take('juksa', r, 12, {'fatigue_by_hour': fh})
+    await pl.shot('juksa', 'Om bord › Mannskap after twelve hours of jigging')
+    # line and garn: set, soak six hours, haul, the deck cleared
+    for kind in (('line', 'garn') if not only else ()):
+        q = await start(8); n = 4 if kind == 'line' else await pl.js("Math.min(10, (VESSELS[S.boat.type].gearMax || {}).garn || 10)")
+        await pl.js("([k, n]) => { MP.gear(k, n); MP.kg = 0; MP.statReset(); }", [kind, n])
+        why = await pl.js("([k, n]) => MP.set(k, n)", [kind, n])
+        if why: out[kind] = {'kind': kind, 'refused': why}; pl.note('maal', '%s refused: %s' % (kind, why)); continue
+        m0 = await pl.js("S.t"); hrs = 0
+        while await pl.js("!!S.boat.gop") and hrs < 36: await pl.js("() => MP.hour(false, 10)"); hrs += 1   # (ten minutes at a time)
+        setMin = await pl.js("S.t") - m0
+        await pl.js("MP.still()"); await pl.js("(() => { const T = MP.st; MP.st = null; return T; })()")
+        for h in range(6): await pl.js("f => MP.hour(f)", False)
+        await pl.js("MP.statReset()"); why = await pl.js("MP.haul()")
+        if why: out[kind] = {'kind': kind, 'refused': 'haul: ' + why}; pl.note('maal', '%s haul refused: %s' % (kind, why)); continue
+        m1 = await pl.js("S.t"); hrs = 0
+        while (await pl.js("!!S.boat.gop || deckPending() > 0.5")) and hrs < 72: await pl.js("() => MP.hour(false, 10)"); hrs += 1
+        haulMin = await pl.js("S.t") - m1
+        r = await pl.js(read); out[kind] = take(kind, r, haulMin / 60, {'units': n, 'set_min': setMin, 'haul_and_deck_min': haulMin})
+    pl.setup = {'boat': v, 'auto': out}
+    return out
+
+def _auto(nm):
+    async def f(pl):
+        boat, hands, reels = AUTO[nm]; await auto_run(pl, boat, hands, reels)
+    f.__name__ = nm; return f
+for _nm in AUTO: SCEN[_nm] = _auto(_nm)
+# ---- Mannskapsstyring S2 (steg 214): #900 again, with the order. The havsjark with you and two, and with you and three, twelve hours of
+# jigging as above: Auto against the first hand set to the reels (c.post = 'fiske'). The order does what the player asks; it is no bonus.
+# python3 tests/mannskapsplay.py ordre
+ORDRE = {'ord_havsjark2': ('sjark', 2, 4, None), 'ord_havsjark2_post': ('sjark', 2, 4, 'fiske'), 'ord_havsjark3': ('sjark', 3, 4, None), 'ord_havsjark3_post': ('sjark', 3, 4, 'fiske'),
+         'ord_havsjark2_land': ('sjark', 2, 4, None), 'ord_havsjark2_land_post': ('sjark', 2, 4, 'fiske'), 'ord_havsjark3_land': ('sjark', 3, 4, None), 'ord_havsjark3_land_post': ('sjark', 3, 4, 'fiske')}
+def _ordre(nm):
+    async def f(pl):
+        boat, hands, reels, post = ORDRE[nm]; await auto_run(pl, boat, hands, reels, post, only='juksa', ashore='_land' in nm)
+    f.__name__ = nm; return f
+for _nm in ORDRE: SCEN[_nm] = _ordre(_nm)
+# ---- Mannskapsstyring S3 (steg 215): #849, the plastsjark with you and two apprentices worn out (85) at the start of twelve hours of
+# jigging: with the bunk at sea they come down from red without going to the quay (the fatigue each hour, k: in the bunk).
+# python3 tests/mannskapsplay.py p849  (and with the code from before S3, for before and after)
+def _p849():
+    async def p849(pl): await auto_run(pl, 'plastsjark', 2, 2, only='juksa', fat0=85, appr=True)
+    return p849
+SCEN['p849'] = _p849()
+
+
 async def main():
-    names = [a for a in sys.argv[1:] if not a.startswith('-')] or list(SCEN)
+    names = [a for a in sys.argv[1:] if not a.startswith('-')] or [k for k in SCEN if k not in AUTO and k not in ORDRE and k != 'p849']
+    if names == ['auto']: names = list(AUTO)
+    if names == ['ordre']: names = list(ORDRE)
     async with async_playwright() as p:
         br = await p.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-compositing'])
         summary = {}

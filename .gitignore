@@ -42,3 +42,6 @@ tools/d3d/varianter.json
 # what we share in a session (screenshots, clips): tmp/README.md
 tmp/*
 !tmp/README.md
+
+# the Supabase CLI's own cache (which project it last talked to, its version check)
+supabase/.temp/

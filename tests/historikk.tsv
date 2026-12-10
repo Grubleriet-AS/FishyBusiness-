@@ -8200,3 +8200,115 @@
 2026-12-09 10:32	claude/optimistic-curie-buugik	09bafd9+	mobtest	OK	213	lite	alene	
 2026-12-09 10:43	claude/optimistic-curie-buugik	e475745+	itemcardtest	OK	17	lite	alene	
 2026-12-09 10:44	claude/optimistic-curie-buugik	1d68b02+	driftsplan2ui	OK	32	lite	alene	
+2026-12-09 13:30	claude/intelligent-mayer-lfsqw7	f8206a1+	crewlifetest	FEIL	11	lite	alene	avsluttet med kode 1
+2026-12-09 13:31	claude/intelligent-mayer-lfsqw7	f8206a1+	crewlifetest	OK	11	lite	alene	
+2026-12-09 13:37	claude/intelligent-mayer-lfsqw7	5474c40	docktest	OK	67	lite	samtidig	
+2026-12-09 13:37	claude/intelligent-mayer-lfsqw7	5474c40	aerendshot	OK	15	lite	samtidig	
+2026-12-09 13:37	claude/intelligent-mayer-lfsqw7	5474c40	laerlingshot	OK	14	lite	samtidig	
+2026-12-09 13:37	claude/intelligent-mayer-lfsqw7	5474c40	worktest	OK	9	lite	samtidig	
+2026-12-09 13:37	claude/intelligent-mayer-lfsqw7	5474c40	fleet2test	OK	19	lite	samtidig	
+2026-12-09 14:11	claude/intelligent-mayer-lfsqw7	da898be+	worktest	OK	10	lite	samtidig	
+2026-12-09 14:11	claude/intelligent-mayer-lfsqw7	da898be+	selfcrew	OK	9	lite	samtidig	
+2026-12-09 14:11	claude/intelligent-mayer-lfsqw7	da898be+	trip2	OK	12	lite	samtidig	
+2026-12-09 14:11	claude/intelligent-mayer-lfsqw7	da898be+	crewlifetest	OK	13	lite	samtidig	
+2026-12-09 14:11	claude/intelligent-mayer-lfsqw7	da898be+	fleet2test	OK	19	lite	samtidig	
+2026-12-09 14:12	claude/intelligent-mayer-lfsqw7	da898be+	docktest	OK	66	lite	samtidig	
+2026-12-09 14:14	claude/intelligent-mayer-lfsqw7	da898be+	driftsplan2test	OK	91	lite	alene	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	worktest	OK	9	lite	samtidig	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	selfcrew	OK	8	lite	samtidig	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	trip2	OK	12	lite	samtidig	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	sleeptest	OK	11	lite	samtidig	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	rorbutest	OK	14	lite	samtidig	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	caretest	OK	6	lite	samtidig	
+2026-12-09 14:32	claude/intelligent-mayer-lfsqw7	978431c+	seaworktest	OK	6	lite	samtidig	
+2026-12-09 14:33	claude/intelligent-mayer-lfsqw7	978431c+	turtest	OK	12	lite	samtidig	
+2026-12-09 14:34	claude/intelligent-mayer-lfsqw7	978431c+	driftsplan2test	OK	90	lite	alene	
+2026-12-09 14:54	claude/intelligent-mayer-lfsqw7	dd52a2a+	worktest	OK	9	lite	samtidig	
+2026-12-09 14:55	claude/intelligent-mayer-lfsqw7	dd52a2a+	crewlifetest	OK	12	lite	samtidig	
+2026-12-09 14:55	claude/intelligent-mayer-lfsqw7	dd52a2a+	selfcrew	OK	6	lite	samtidig	
+2026-12-09 14:55	claude/intelligent-mayer-lfsqw7	dd52a2a+	fleet2test	OK	18	lite	samtidig	
+2026-12-09 14:55	claude/intelligent-mayer-lfsqw7	dd52a2a+	stabtest	OK	5	lite	samtidig	
+2026-12-09 14:55	claude/intelligent-mayer-lfsqw7	dd52a2a+	bunktest	OK	6	lite	samtidig	
+2026-12-09 14:55	claude/intelligent-mayer-lfsqw7	dd52a2a+	sleeptest	OK	11	lite	samtidig	
+2026-12-09 14:55	claude/intelligent-mayer-lfsqw7	dd52a2a+	trip2	OK	11	lite	samtidig	
+2026-12-09 14:56	claude/intelligent-mayer-lfsqw7	dd52a2a+	docktest	OK	65	lite	samtidig	
+2026-12-09 14:56	claude/intelligent-mayer-lfsqw7	dd52a2a+	mannskapshot	OK	16	lite	samtidig	
+2026-12-09 14:56	claude/intelligent-mayer-lfsqw7	dd52a2a+	lotttest	OK	9	lite	samtidig	
+2026-12-09 14:57	claude/intelligent-mayer-lfsqw7	dd52a2a+	driftsplan2test	OK	88	lite	alene	
+2026-12-09 15:20	claude/intelligent-mayer-lfsqw7	a47a671+	worktest	OK	11	lite	samtidig	
+2026-12-09 15:21	claude/intelligent-mayer-lfsqw7	a47a671+	crewlifetest	OK	14	lite	samtidig	
+2026-12-09 15:21	claude/intelligent-mayer-lfsqw7	a47a671+	selfcrew	OK	8	lite	samtidig	
+2026-12-09 15:21	claude/intelligent-mayer-lfsqw7	a47a671+	fleet2test	OK	23	lite	samtidig	
+2026-12-09 15:21	claude/intelligent-mayer-lfsqw7	a47a671+	bunktest	OK	7	lite	samtidig	
+2026-12-09 15:21	claude/intelligent-mayer-lfsqw7	a47a671+	sleeptest	OK	13	lite	samtidig	
+2026-12-09 15:21	claude/intelligent-mayer-lfsqw7	a47a671+	rorbutest	OK	15	lite	samtidig	
+2026-12-09 15:21	claude/intelligent-mayer-lfsqw7	a47a671+	trip2	OK	13	lite	samtidig	
+2026-12-09 15:22	claude/intelligent-mayer-lfsqw7	a47a671+	geartest	OK	28	lite	samtidig	
+2026-12-09 15:22	claude/intelligent-mayer-lfsqw7	a47a671+	turtest	OK	14	lite	samtidig	
+2026-12-09 15:22	claude/intelligent-mayer-lfsqw7	a47a671+	pushtest	OK	24	lite	samtidig	
+2026-12-09 15:22	claude/intelligent-mayer-lfsqw7	a47a671+	skiptest	OK	17	lite	samtidig	
+2026-12-09 15:22	claude/intelligent-mayer-lfsqw7	a47a671+	opsowntest	OK	18	lite	samtidig	
+2026-12-09 15:22	claude/intelligent-mayer-lfsqw7	a47a671+	caretest	OK	7	lite	samtidig	
+2026-12-09 15:24	claude/intelligent-mayer-lfsqw7	a47a671+	driftsplan2test	OK	97	lite	alene	
+2026-12-09 16:04	claude/intelligent-mayer-lfsqw7	386c0c9+	mannskapsordre	OK	22	lite	alene	
+2026-12-09 16:07	claude/intelligent-mayer-lfsqw7	386c0c9+	mannskapsordre	OK	20	lite	alene	
+2026-12-09 16:09	claude/intelligent-mayer-lfsqw7	386c0c9+	mannskapsordre	OK	22	lite	samtidig	
+2026-12-09 16:09	claude/intelligent-mayer-lfsqw7	386c0c9+	worktest	OK	9	lite	samtidig	
+2026-12-09 16:09	claude/intelligent-mayer-lfsqw7	386c0c9+	mannskapshot	OK	18	lite	samtidig	
+2026-12-09 16:09	claude/intelligent-mayer-lfsqw7	386c0c9+	hbtest	OK	18	lite	samtidig	
+2026-12-09 16:10	claude/intelligent-mayer-lfsqw7	386c0c9+	crewlifetest	OK	13	lite	samtidig	
+2026-12-09 16:11	claude/intelligent-mayer-lfsqw7	386c0c9+	docktest	OK	67	lite	samtidig	
+2026-12-09 16:11	claude/intelligent-mayer-lfsqw7	386c0c9+	sleeptest	OK	11	lite	samtidig	
+2026-12-09 16:19	claude/intelligent-mayer-lfsqw7	386c0c9+	workshot	FEIL	522	3d	alene	FEIL i den åpne båten bløgger skipperen fisken ved rekka før den går i karet  0
+2026-12-09 16:23	claude/intelligent-mayer-lfsqw7	386c0c9+	tut	FEIL	250	lite	alene	FEIL liggende: kaia sier hva sløying om bord gir ved første levering
+2026-12-09 16:28	claude/intelligent-mayer-lfsqw7	386c0c9+	jobbstripe	OK	146	lite	samtidig	
+2026-12-09 16:28	claude/intelligent-mayer-lfsqw7	386c0c9+	shoptest	OK	14	lite	samtidig	
+2026-12-09 16:28	claude/intelligent-mayer-lfsqw7	386c0c9+	itemcardtest	OK	15	lite	samtidig	
+2026-12-09 16:31	claude/intelligent-mayer-lfsqw7	ddd73f3	mannskapsordre	OK	22	lite	samtidig	
+2026-12-09 16:31	claude/intelligent-mayer-lfsqw7	ddd73f3	worktest	OK	9	lite	samtidig	
+2026-12-09 16:31	claude/intelligent-mayer-lfsqw7	ddd73f3	mannskapshot	OK	16	lite	samtidig	
+2026-12-09 16:50	claude/intelligent-mayer-lfsqw7	ddd73f3+	mannskapsordre	FEIL	133	lite	alene	avsluttet med kode 1
+2026-12-09 16:50	claude/intelligent-mayer-lfsqw7	ddd73f3+	mannskapsordre	OK	27	lite	alene	
+2026-12-09 16:53	claude/intelligent-mayer-lfsqw7	ddd73f3+	worktest	OK	8	lite	samtidig	
+2026-12-09 16:54	claude/intelligent-mayer-lfsqw7	ddd73f3+	docktest	OK	64	lite	samtidig	
+2026-12-09 16:55	claude/intelligent-mayer-lfsqw7	ddd73f3+	jobbstripe	OK	146	lite	samtidig	
+2026-12-09 16:55	claude/intelligent-mayer-lfsqw7	ddd73f3+	mannskapshot	OK	14	lite	samtidig	
+2026-12-08 15:07	fix/sjo-flimmer	4f4723dc	fellessjo	OK	347	3d	alene	
+2026-12-09 15:36	feat/kjolvann-profil	86eac809+	wakeshot	OK	146	3d	alene	
+2026-12-09 15:48	feat/kjolvann-profil	ef8207c2+	sea3d	FEIL	743	3d	alene	FEIL running in towards the shore, the energy that goes into the surf keeps the height (3 m against 20 m) 0.865 want 1.159
+2026-12-09 15:50	feat/kjolvann-profil	ef8207c2+	skytest	OK	87	3d	alene	
+2026-12-09 15:52	feat/kjolvann-profil	ef8207c2+	skumkant	OK	146	3d	alene	
+2026-12-09 15:54	feat/kjolvann-profil	ef8207c2+	lighttest	OK	102	3d	alene	
+2026-12-09 15:54	feat/kjolvann-profil	ef8207c2+	dbg23o	OK	22	3d	alene	
+2026-12-09 16:01	feat/kjolvann-profil	ef8207c2+	wetshot	OK	382	3d	alene	
+2026-12-09 16:03	feat/kjolvann-profil	ef8207c2+	f1test	OK	164	3d	alene	
+2026-12-09 16:04	feat/kjolvann-profil	ef8207c2+	gfxtest	OK	44	3d	alene	
+2026-12-09 16:06	feat/kjolvann-profil	ef8207c2+	sunshot	OK	101	3d	alene	
+2026-12-09 16:08	feat/kjolvann-profil	ef8207c2+	monster	OK	143	3d	alene	
+2026-12-09 16:25	feat/kjolvann-profil	ef8207c2+	dtmshot	FEIL	1038	3d	alene	FEIL hammerfest: bildene med og uten vinduet skiller seg mer enn to bilder uten, lavt eller høyt (andelen piksler [med mot uten, uten mot uten]; lavt er landet 
+2026-12-09 16:28	feat/kjolvann-profil	2b3323e1+	seatrytest	OK	164	3d	alene	
+2026-12-09 16:29	feat/kjolvann-profil	2b3323e1+	docktest	OK	56	lite	samtidig	
+2026-12-09 16:30	feat/kjolvann-profil	2b3323e1+	stromshot	OK	130	3d	alene	
+2026-12-09 16:30	feat/kjolvann-profil	2b3323e1+	vhfui	OK	126	lite	samtidig	
+2026-12-09 16:35	feat/kjolvann-profil	2b3323e1+	brottshot	OK	298	3d	alene	
+2026-12-09 17:56	feat/kjolvann-profil	2b3323e1+	f1test	OK	129	3d	alene	
+2026-12-09 17:58	feat/kjolvann-profil	2b3323e1+	wakeshot	OK	143	3d	alene	
+2026-12-09 19:08	feat/kjolvann-profil	1391bda8	f1test	OK	144	3d	alene	
+2026-12-09 19:10	feat/kjolvann-profil	1391bda8	wakeshot	OK	149	3d	alene	
+2026-12-09 19:32	claude/intelligent-mayer-lfsqw7	12f84e7+	driftsplan2test	FEIL	126	lite	alene	FEIL S21 the orders on the plan: with you ashore and the game closed, Kari set to the table stands there while fish waits on deck, or where the helm, the lines 
+2026-12-09 19:34	claude/intelligent-mayer-lfsqw7	12f84e7+	driftsplan2test	FEIL	96	lite	alene	avsluttet med kode 1
+2026-12-09 19:36	claude/intelligent-mayer-lfsqw7	12f84e7+	driftsplan2test	FEIL	113	lite	alene	FEIL S21 the orders on the plan: with you ashore and the game closed, Kari set to the table stands there while fish waits on deck, or where the helm, the lines 
+2026-12-09 19:38	claude/intelligent-mayer-lfsqw7	12f84e7+	driftsplan2test	FEIL	111	lite	alene	FEIL S9 30 h closed in the middle gives the same landings as open (kg within 2 %, kr within 3 %: the price follows the species and sizes, which vary a little be
+2026-12-09 19:40	claude/intelligent-mayer-lfsqw7	12f84e7+	driftsplan2test	OK	115	lite	alene	
+2026-12-09 19:41	claude/intelligent-mayer-lfsqw7	12f84e7+	ordredekk	OK	6	lite	alene	
+2026-12-09 19:44	claude/intelligent-mayer-lfsqw7	12f84e7+	planlaas_ui	OK	17	lite	samtidig	
+2026-12-09 19:44	claude/intelligent-mayer-lfsqw7	12f84e7+	driftsplan2ui	OK	35	lite	samtidig	
+2026-12-09 19:45	claude/intelligent-mayer-lfsqw7	12f84e7+	docktest	OK	68	lite	samtidig	
+2026-12-09 19:59	claude/intelligent-mayer-lfsqw7	86f5e94+	ordredekk	OK	8	lite	alene	
+2026-12-09 20:01	claude/intelligent-mayer-lfsqw7	86f5e94+	driftsplan2test	OK	127	lite	alene	
+2026-12-09 20:04	claude/intelligent-mayer-lfsqw7	86f5e94+	docktest	OK	66	lite	alene	
+2026-12-09 19:37	claude/hopeful-cray-4d7yrb	9752236+	pokertest	OK	31	lite	alene	
+2026-12-09 19:39	claude/hopeful-cray-4d7yrb	9752236+	pubtest	OK	73	3d	alene	
+2026-12-09 19:59	claude/hopeful-cray-4d7yrb	9752236+	pokertest	OK	32	lite	alene	
+2026-12-09 20:01	claude/hopeful-cray-4d7yrb	9752236+	pubtest	OK	78	3d	alene	
+2026-12-09 20:20	claude/hopeful-cray-4d7yrb	9752236+	pokertest	OK	31	lite	alene	

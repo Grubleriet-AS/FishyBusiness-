@@ -787,7 +787,7 @@ function vesselStep(H){
   if (S.plan && S.plan.depAt && S.t >= S.plan.depAt && (b.status === 'port' || b.status === 'idle')){
     const W0 = windAt(H);
     if (portBusy(b)){ S.plan.depAt = portBusy(b) + 1; log('Avgangen venter til arbeidet på kaia er ferdig.', 'Departure waits until the work at the quay is done.'); }
-    else if (S.jobs && S.jobs.length && b.status === 'port'){ S.plan.depAt = (jobsDone() || S.t) + 1; log(jobsFreight() ? 'Avgangen venter til lasta er på plass.' : jobsCrewOnly() ? 'Avgangen venter til mannskapet er ferdig.' : 'Avgangen venter til verkstedet er ferdig.', jobsFreight() ? 'Departure waits until the freight is in place.' : jobsCrewOnly() ? 'Departure waits until the crew is done.' : 'Departure waits until the yard is done.'); }
+    else if (jobsLive().length && b.status === 'port'){ S.plan.depAt = (jobsDone() || S.t) + 1; log(jobsFreight() ? 'Avgangen venter til lasta er på plass.' : jobsCrewOnly() ? 'Avgangen venter til mannskapet er ferdig.' : 'Avgangen venter til verkstedet er ferdig.', jobsFreight() ? 'Departure waits until the freight is in place.' : jobsCrewOnly() ? 'Departure waits until the crew is done.' : 'Departure waits until the yard is done.'); }
     else if ((W0 > windLim() || hsAt(b.pos, H) > seaLim()) && (S.plan.delays || 0) < 12){ S.plan.depAt += 60; S.plan.delays = (S.plan.delays || 0) + 1; log(W0 > windLim() ? 'Avgangen er utsatt en time. Vinden er ' + W0.toFixed(0) + ' m/s.' : 'Avgangen er utsatt en time. Sjøen er ' + hsAt(b.pos, H).toFixed(1).replace('.', ',') + ' m.', W0 > windLim() ? 'Departure postponed an hour. The wind is ' + W0.toFixed(0) + ' m/s.' : 'Departure postponed an hour. The sea is ' + hsAt(b.pos, H).toFixed(1) + ' m.'); }
     else depart();
   }
@@ -1174,9 +1174,11 @@ function fish(H, W, hs){
   if (deckPending() >= tubCap()){ b.deckStop = true; log('Bløggekaret er fullt. Stopper fisket for å sløye og ise.', 'The bleeding tub is full. Stopping to gut and ice.'); crewSay(null, 'tubFull'); if (hooks.onDeck && vSeen()) hooks.onDeck('stop'); return; }
   // setting or hauling passive gear takes the place of jigging
   if (b.gop){ gearOpMinute(H, W, hs); return; }
+  // (a plan with gear and no jigging waits by the gear, jig or none: before 09.12.2026 the check below came first, and on a boat with no jig
+  // the wait ended at once with «Du har ingen juksa», and she hauled before the soak was up; the independent check of the jig besides the gear)
+  if (S.plan && S.plan.noJig) return;
   // no jig line, no reels (the jig lost in rough sea, #60): nothing can bite, so fishing ends with the reason told instead of going on for nothing
   if (!b.gear && !(S.equip && S.equip.jukse > 0) && !(S.target === 'kveite' && b.kgear) && !(typeof tutOn === 'function' && tutOn())){ endFishing('gear'); if (typeof toast === 'function') toast(S.lang === 'no' ? 'Du har ingen juksa. Kjøp ny håndjuksa i utstyrsbutikken.' : 'You have no jig. Buy a new hand jig in the gear shop.'); return; }
-  if (S.plan && S.plan.noJig) return;   // a plan with gear and no jigging: the boat waits by the gear (06f-plan.js)
   if (!vesselJigs()) return;   // an ocean vessel does not jig: she waits by her gear
   // jigging is always possible while the boat lies still, also with line, nets or pots in the sea (Jonas 09.10.2026): the dead time between
   // setting and hauling is spent on the jig. No room is kept in the hold for the gear in the sea (Jonas 27.11.2026: «Man burde kunne fylle
@@ -1441,6 +1443,9 @@ const holdRSW = () => !!(BOAT.hold && BOAT.hold.kind === 'rsw');
 const iceReady = () => catchIce() && (holdFreezes() || S.boat.ice > 0.5);
 const tubCap = () => BOAT.tubCap || 150;
 const handsAboard = () => (meAboard() ? 1 : 0) + crewAboard().length + (lagOf() ? lagN() : 0);   // (an ocean vessel's teams, 04-crew.js)
+// the hands the gear can count on: those awake, and those in a bunk at sea, who get up the minute it is set or hauled (04-crew.js
+// bunkMinute; Mannskapsstyring S3, the kontroll 09.12.2026: one asleep in a bunk made the nets «two aboard» short, and the haul stopped)
+const gearHands = () => handsAboard() + (typeof bunkN === 'function' ? bunkN() : 0);
 // the hands at the gutting and icing stations (core/13-work.js): under way one steers, fishing they follow their chains
 function deckHands(){ return workAssign().filter(p => p.st === 'sloy' || p.st === 'is').length; }
 // what is still to be done: gutting (when the catch is gutted on board) and icing (when there is ice)

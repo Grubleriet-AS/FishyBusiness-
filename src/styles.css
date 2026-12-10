@@ -637,6 +637,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nume
 
 #toast{position:fixed;left:50%;bottom:calc(128px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 14px;border-radius:8px;font-size:14px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:var(--z-toast)}
 #toast.on{opacity:1}
+#toast.act.on{pointer-events:auto;display:flex;align-items:center;gap:12px}#toast .tst-btn{flex:none;min-height:48px;min-width:72px}   /* «Svar» on a question from the crew (ui/10-rod-acts.js toastAsk, Mannskapsstyring S1) */
+.wk-ask .wk-askn{margin:10px 0 0}.wk-ask h4 + .wk-askn{margin-top:2px}
+#drawerBody .wk-ask .ph-btn,#drawerBody .wk .ph-card.conflict .ph-btn{min-height:48px}   /* (the answers on Om bord › Mannskap og drift: 48 px, the thumb's size; the phone's own cards as before) */
 /* the queue at the plant (ui/07-guide.js landQOthers, K3): the plants near by with their queues and «Kjør dit» */
 .lq-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)} .lq-row span{flex:1;min-width:0} .lq-row b{white-space:nowrap} .lq-row b.ok{color:var(--m-ok,#1e8c6e)} .lq-row b.busy{color:var(--m-bad,#b3261e)} .lq-row .btn{min-height:36px;padding:6px 12px;font-size:13px;flex:none}
 /* a new build is out (ui/10p-install.js UPDATE): a bar at the top with «Oppdater nå» */
@@ -761,8 +764,19 @@ body.setmode #rAuto{display:none!important}
 .wk-now{font-size:12.5px;opacity:.8}
 /* the Mannskap page (Jonas 23.10.2026): «På dekk nå» as chips, and one card per person */
 .wk-dks{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 4px}
-.wk-dk{display:inline-flex;align-items:baseline;gap:5px;border-radius:14px;padding:5px 11px;font-size:13px;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.3);opacity:.7}
+.wk-dk{display:inline-flex;align-items:center;min-height:48px;box-sizing:border-box;gap:5px;border-radius:14px;padding:5px 11px;font-size:13px;background:rgba(127,127,127,.12);border:1px solid rgba(127,127,127,.3);opacity:.7}
 .wk-dk.on{opacity:1;background:rgba(30,140,110,.14);border-color:var(--m-ok,#1e8c6e)}.wk-dk b{font:700 12px var(--sans);opacity:.75}
+/* the orders (Mannskapsstyring S4, ui/05b-work.js): the order row on each card, the sheet from below, the tappable station chips (48 px, the thumb) */
+button.wk-dkb{min-height:48px;align-items:center;color:inherit;font:inherit;font-size:13px;cursor:pointer}.wk-dkb.sel{outline:2px solid var(--m-ok,#1e8c6e)}
+.wk-ord{display:flex;gap:6px;margin:6px 0 4px}.wk-ord > .ph-btn{margin:0;min-height:48px;min-width:0}.wk-ord .wk-job{flex:2 1 0}.wk-ord .wk-rest{flex:1 1 0}.wk-ord .wk-myp{flex:0 0 auto;padding:0 22px}
+.wk-job.set,.wk-myp.set,.wk-rest.set{box-shadow:inset 0 0 0 2px var(--m-ok,#1e8c6e)}.wk-job.sel{outline:2px solid var(--m-ok,#1e8c6e)}
+#drawerBody .wk-ord .ph-btn,#drawerBody .wk-sheet .ph-btn,#drawerBody .wk-opt-r .ph-btn,#drawerBody .wk-autoc .ph-btn,#drawerBody .wk .wk-rest,#drawerBody .ph-btn.wk-holdb,.ph-btn.wk-holdb{min-height:48px}
+.wk-sheet{position:sticky;bottom:0;z-index:2;margin:10px -4px 0;padding:10px 12px 12px;border-radius:14px 14px 0 0;background:#22394B;border-top:1px solid rgba(238,244,247,.28);box-shadow:0 -10px 28px rgba(0,0,0,.55);max-height:62vh;overflow:auto}
+.wk-sh-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.wk-sh-x{flex:0 0 48px;height:48px;border:0;border-radius:50%;background:rgba(238,244,247,.14);color:inherit;font:700 18px var(--sans);cursor:pointer}
+.wk-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:52px;margin:6px 0 0;padding:8px 12px;border-radius:var(--r-btn);border:1px solid rgba(238,244,247,.3);background:rgba(238,244,247,.06);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.wk-opt b{font:700 15px var(--sans)}.wk-opt span{font-size:13px;opacity:.75}.wk-opt.on{border-color:var(--m-ok,#1e8c6e);background:rgba(30,140,110,.16)}
+.wk-opt-r{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}.wk-opt-r > span{flex:1;min-width:0}.wk-opt-r > .ph-btn{flex:0 0 auto;margin:0;min-width:96px}
+.wk-autoc{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.wk-autoc p{flex:1 1 200px;margin:0}.wk-autoc .ph-btn{margin:0;flex:0 0 auto}
 .wk-bs{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
 .wk-b{font:700 11px var(--sans);border-radius:9px;padding:2px 8px;background:rgba(127,127,127,.18)}.wk-b.mate{background:rgba(47,127,193,.18);color:var(--m-link,#2f7fc1)}
 .wk-b.cut{background:rgba(214,69,69,.15);color:#d64545}.wk-b.sick{background:rgba(183,121,31,.16);color:var(--m-warn,#b7791f)}

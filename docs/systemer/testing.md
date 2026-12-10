@@ -47,6 +47,11 @@ Fra `CLAUDE.md` 26.10.2026 (Jonas 07.10.2026, «Spør før hver test»: «Dekker
 
 Hvilke tester som dekker hvilke filer, står i `COVER` i `tests/run.py`. Funksjonstestene og triksene står nedenfor (kapittel 11).
 
+## Verktøy i devcontainer-en utover det vanlige (09.12.2026)
+
+- **PostgreSQL 15-serveren** til `tests/sqltest.py` og **Supabase-CLI-en** (`supabase`, for å deploye Edge-funksjonene) er i bildet (`.devcontainer/Dockerfile`, PR #478, sak #474). `KYST_PGBIN` trengs bare for binærfiler et annet sted enn `/usr/lib/postgresql/*/bin`.
+- Det som installeres for hånd i en økt, skrives her med kommandoene, og legges i `Dockerfile` etterpå.
+
 ## Hva testene laster, og hva som koster (15.11.2026)
 
 Målt i SwiftShader (4 kjerner, 1280×800) 15.11.2026, analysen i Claude-dokumentet «Effektivisering av testene», skriptene i prosjektfilene `testmaling/`:

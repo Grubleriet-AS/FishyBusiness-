@@ -14,13 +14,15 @@
 // to the next (every 30 s) and counts no fall against a rise, so a pot of her own money won back would count as money from nowhere.
 // One posting a sitting gives it only what she won from them. And each sitting goes to the server (poker_put, queued in the save as
 // S.pk.q and sent like the landings; supabase/migrations/20261204100000_poker_ledger.sql), where the check takes what she won at a pub
-// as explained, up to what the two there can have lost (poker_port: 2 × PK.HAND a harbour in two hours); more stands unexplained as
+// as explained, up to what the three there can have lost (poker_port: 3 × PK.HAND a harbour in two hours); more stands unexplained as
 // any rise does. Jonas 04.12.2026, asked whether the evening's 30 000 kr the two could lose should stay: «Ingen tak, endre sjekken»:
 // no cap on the stake (V2 B) and none on the evening.
 // The two (FOLK.LOOKS in 09b-pub.js: cards0 69 years, cards1 58): Kåre never folds (the plan: «fisker-Kåre som aldri kaster»); Alf is
-// careful one evening and loose the next (the evening and the harbour decide). Each brings 4 000-12 000 kr an evening and takes no
-// more than 12 000 to a hand (what he has won over that he keeps in his pocket); when both have lost all, the table is done for the
-// evening.
+// careful one evening and loose the next (the evening and the harbour decide). Each brings 4 000-12 000 kr an evening (PK.HAND the
+// most); what he wins stays in front of him, as table stakes everywhere (Jonas 09.12.2026: no cap; before, what he had over 12 000
+// went into his pocket and was gone from the table), and one who has doubled what he sat down with gets up between hands and goes home
+// with it («Reiser seg ved 2×», so what can pass through an NPC stays small); when none is left, the table is done for the evening. At closing time (03)
+// the hand in play is played out and no new one is dealt (ui/09b-pub.js tick, inHand); before, she was stood up in the middle of it.
 // Puben 2 P4 (steg 196; Jonas' answers 04.12.2026 in docs/planer/puben-2.md, Status): four chairs, the fourth to Ottar («stram og
 // hard», POKER.TYPES.hard). Alone she plays here in the game as before; signed in, she holds her chair at the table in the database
 // (pk_here) so another who sits down there is seen, and when someone does, her hand is played out, the sitting settled as above, and
@@ -33,7 +35,7 @@
 // dsb_pkdev) goes with her: the same device under two accounts is refused at the table.
 const PKR = (() => {
   const L = (no, en) => S.lang === 'no' ? no : en, esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
-  const PK = {SB:50, BB:100, MIN:2000, BUY:[2000, 5000, 10000], PURSE:[4000, 12000, 500], HAND:12000, WAIT:[650, 1250], ITERS:160, POLL:1500, HERE:4000, TURN:30};
+  const PK = {SB:50, BB:100, MIN:2000, BUY:[2000, 5000, 10000], PURSE:[4000, 12000, 500], HAND:12000 /* the most each brings an evening */, WAIT:[650, 1250], ITERS:160, POLL:1500, HERE:4000, TURN:30};
   const NPC = {cards0:{no:'Alf', en:'Alf'}, cards1:{no:'Kåre', en:'Kåre'}, cards2:{no:'Ottar', en:'Ottar'}};
   const NPCID = {alf:'cards0', kare:'cards1', ottar:'cards2'};
   const ME = 'me', IDS = [ME, 'cards0', 'cards1', 'cards2'];
@@ -52,6 +54,8 @@ const PKR = (() => {
       st[port] = {cards0:P[0] + Math.floor(r() * k) * P[2], cards1:P[0] + Math.floor(r() * k) * P[2], alf:r() < 0.5 ? 'forsiktig' : 'los'}; }
     // (Ottar since steg 196: an evening from before has him too)
     if (st[port].cards2 == null){ const r = lookRng(lookHash('pk3|' + e + '|' + port)), P = PK.PURSE, k = (P[1] - P[0]) / P[2] + 1; st[port].cards2 = P[0] + Math.floor(r() * k) * P[2]; }
+    // (what each sat down with this evening, for getting up when he has doubled it; an evening from before 09.12.2026: what he has now)
+    if (!st[port].in) st[port].in = {cards0:st[port].cards0, cards1:st[port].cards1, cards2:st[port].cards2};
     return st[port];
   }
   const typeOf = id => id === 'cards1' ? 'kare' : id === 'cards2' ? 'hard' : pkS().alf;
@@ -61,7 +65,7 @@ const PKR = (() => {
   function why(){
     if (!pubOpen(H_())) return L('Puben er stengt.', 'The pub is closed.');
     const st = pkS();
-    if (st.cards0 <= 0 && st.cards1 <= 0 && st.cards2 <= 0 && !srvPlayers()) return L('Alf, Kåre og Ottar har spilt seg tomme for i kveld.', 'Alf, Kåre and Ottar have nothing left to play with tonight.');
+    if (st.cards0 <= 0 && st.cards1 <= 0 && st.cards2 <= 0 && !srvPlayers()) return L('Alf, Kåre og Ottar er ferdige ved kortbordet for i kveld.', 'Alf, Kåre and Ottar are done at the card table for tonight.');
     if (cashNow() < PK.MIN) return L('Du har ikke penger nok til å sette deg. Det trengs minst ' + kr(PK.MIN) + ' på brukskontoen.', 'You do not have enough money to sit down. You need at least ' + kr(PK.MIN) + ' in the current account.');
     return null;
   }
@@ -83,6 +87,11 @@ const PKR = (() => {
   function settle(){
     const H = T.H, st = pkS();
     T.order.forEach((id, k) => { if (id !== ME) st[id] = H.stacks[k]; });
+    // one who has doubled what he sat down with gets up between hands and takes it with him, as players do (Jonas 09.12.2026: «Reiser
+    // seg ved 2×»; before, what he had over 12 000 went into his pocket after every hand); he is gone for the evening
+    const up = [];
+    for (const id of T.order) if (id !== ME && st[id] > 0 && st[id] >= 2 * ((st.in && st.in[id]) || PK.HAND)){ up.push(L(NPC[id].no + ' reiser seg fra bordet med ' + kr(st[id]) + '.', NPC[id].en + ' gets up from the table with ' + kr(st[id]) + '.')); (st.home = st.home || {})[id] = st[id]; st[id] = 0; }
+    T.up = up.join(' ');
     S.pk.n = (S.pk.n || 0) + 1; T.hands++; if (S.pk.sess) S.pk.sess.hands = (S.pk.sess.hands || 0) + 1; keep(true); save();   // (one save at the end of a hand)
     try { if (typeof PUB3 !== 'undefined' && PUB3.isOpen()) PUB3.refresh(); } catch (e){}
   }
@@ -90,7 +99,6 @@ const PKR = (() => {
   // ---------- a hand ----------
   function deal(){
     clearTimeout(timer); if (T && T.want){ switchSrv(); return; } const st = pkS();
-    for (const id of IDS) if (id !== ME && st[id] > PK.HAND) st[id] = PK.HAND;   // (what he won over 12 000 he keeps in his pocket)
     T.order = IDS.filter(id => id === ME ? T.stack > 0 : st[id] > 0);
     if (T.order.length < 2 || T.order[0] !== ME){ T.H = null; render(); return; }
     T.btn = (T.btn + 1) % T.order.length; T.msg = '';
@@ -101,7 +109,7 @@ const PKR = (() => {
   function step(){
     const H = T.H; clearTimeout(timer); if (!H) return render();
     note();
-    if (H.done){ settle(); T.msg = result(); render(); if (T.want) timer = setTimeout(() => { if (T && T.on && T.want) switchSrv(); }, fast ? 30 : 2500); return; }
+    if (H.done){ settle(); T.msg = result() + (T.up ? ' ' + T.up : ''); render(); if (T.want) timer = setTimeout(() => { if (T && T.on && T.want) switchSrv(); }, fast ? 30 : 2500); return; }
     const id = T.order[H.toAct];
     if (id === ME){ render(); return; }
     render();
@@ -198,6 +206,11 @@ const PKR = (() => {
   // sittings not yet told are sent)
   if (typeof setInterval === 'function') setInterval(() => { try { if (typeof S !== 'undefined' && S && S.pk && S.pk.sess && !(T && T.on) && typeof book === 'function') pkPending(); if (typeof S !== 'undefined' && S && S.pk && S.pk.q && S.pk.q.length) pkSend(); } catch (e){} }, 1000);
   const isOn = () => !!(el && !el.hidden);
+  // whether she holds cards in a hand still in play, here or at the database's table (the pub waits for it at closing time, ui/09b-pub.js)
+  function inHand(){
+    if (SV.on){ const v = SV.v; if (!v || !v.live || v.done || v.me == null) return false; const x = (v.seats || []).find(s => s.me); return !!(x && x.in && !(v.folded || [])[v.me]); }
+    const H = T && T.on && T.H; if (!H || H.done) return false; const i = T.order.indexOf(ME); return i >= 0 && !H.folded[i];
+  }
 
   // ---------- the table with other players, in the database (Puben 2 P4, steg 196) ----------
   // SV: on (she sits there), room (the pub's room, as the chat's), v (the table as the server last gave it, with the time it came),
@@ -234,7 +247,11 @@ const PKR = (() => {
     if (!SV.on && el && !el.hidden) SV.look = setTimeout(srvLook, 4000);
   }
   function srvView(v){
-    if (!v) return; SV.v = v; SV.at = Date.now();
+    if (!v) return;
+    // (one of the three gone from his chair with kroner in front of him: he got up, doubled or for a player; said once, as at her own table)
+    const was = SV.v && SV.v.room === v.room ? SV.v.seats || [] : [];
+    for (const x of was) if (x.npc && x.stack > 0 && !(v.seats || []).some(y => y.npc === x.npc)) toast(L(NPC[NPCID[x.npc]].no + ' reiser seg fra bordet med ' + kr(x.stack) + '.', NPC[NPCID[x.npc]].en + ' gets up from the table with ' + kr(x.stack) + '.'));
+    SV.v = v; SV.at = Date.now();
     if (SV.on && (v.me == null || !(v.seats || []).some(x => x.me && x.mode === 'table'))){   // (the server stood her up: two moves missed)
       srvEnd(); msg('Puben', 'Du ble reist fra kortbordet fordi du ikke svarte. Det som lå foran deg, er på brukskontoen.', 'You were stood up from the card table because you did not answer. What was in front of you is in your current account.');
     }
@@ -355,7 +372,7 @@ const PKR = (() => {
     const st = pkS(), H = T.H, k = T.order ? T.order.indexOf(id) : -1, inH = H && k >= 0;
     const stack = inH ? H.stacks[k] : id === ME ? T.stack : st[id], q = T.last && T.last[id], turn = inH && !H.done && H.toAct === k;
     const won = inH && H.done && H.won[k] - H.total[k] > 0;
-    const say = won ? L('vinner ', 'wins ') + kr(H.won[k]) + (H.show ? ', ' + clsName(H.score[k]).toLowerCase() : '') : !inH && id !== ME && st[id] <= 0 ? L('tom for i kveld', 'out for tonight') : inH && H.folded[k] ? L('kastet', 'folded') : q ? L(SAY[q.t][0], SAY[q.t][1]) + (q.t === 'raise' || q.t === 'bet' || q.t === 'call' || q.t === 'sb' || q.t === 'bb' ? ' ' + kr(q.x) : '') : '';
+    const say = won ? L('vinner ', 'wins ') + kr(H.won[k]) + (H.show ? ', ' + clsName(H.score[k]).toLowerCase() : '') : !inH && id !== ME && st[id] <= 0 ? (st.home && st.home[id] ? L('gått for i kveld', 'gone for tonight') : L('tom for i kveld', 'out for tonight')) : inH && H.folded[k] ? L('kastet', 'folded') : q ? L(SAY[q.t][0], SAY[q.t][1]) + (q.t === 'raise' || q.t === 'bet' || q.t === 'call' || q.t === 'sb' || q.t === 'bb' ? ' ' + kr(q.x) : '') : '';
     const show = inH && H.done && H.show && !H.folded[k] && id !== ME ? '<span class="pk-hc">' + H.holes[k].map(c => cardHtml(c)).join('') + '</span>' : '';
     return '<div class="pk-tag' + (turn ? ' turn' : '') + (won ? ' won' : '') + (inH && H.dealer === k ? ' btn' : '') + '" data-id="' + id + '"><b>' + esc(nameOf(id)) + (inH && H.dealer === k ? ' <em>D</em>' : '') + '</b><small>' + esc(kr(stack)) + '</small>' + (say ? '<i>' + esc(say) + '</i>' : '') + show + '</div>';
   }
@@ -383,7 +400,7 @@ const PKR = (() => {
     if (!H){
       const st = pkS(), gone = st.cards0 <= 0 && st.cards1 <= 0 && st.cards2 <= 0, cash = cashNow() - (S.pk.sess ? S.pk.sess.buy : 0);   // (what is not at the table already)
       b.innerHTML = '<div class="pk-hd"><b>' + esc(T.stack > 0 ? L('Bordet er tomt', 'The table is empty') : L('Du er tom', 'You are out')) + '</b></div><p class="pk-msg">' + esc(T.msg || '') + '</p><p>' +
-        esc(gone ? L('Alf, Kåre og Ottar har spilt seg tomme for i kveld.', 'Alf, Kåre and Ottar are out for tonight.') : T.stack > 0 ? L('Det er ingen igjen å spille mot.', 'There is no one left to play.') : cash >= PK.MIN ? L('Vil du ta mer med til bordet? Du har ' + kr(cash) + ' til.', 'Bring more to the table? You have ' + kr(cash) + ' more.') : L('Du har ikke mer penger å ta med til bordet.', 'You have no more money to bring to the table.')) + '</p>' +
+        esc(gone ? L('Alf, Kåre og Ottar er ferdige ved kortbordet for i kveld.', 'Alf, Kåre and Ottar are done at the card table for tonight.') : T.stack > 0 ? L('Det er ingen igjen å spille mot.', 'There is no one left to play.') : cash >= PK.MIN ? L('Vil du ta mer med til bordet? Du har ' + kr(cash) + ' til.', 'Bring more to the table? You have ' + kr(cash) + ' more.') : L('Du har ikke mer penger å ta med til bordet.', 'You have no more money to bring to the table.')) + '</p>' +
         '<div class="pk-row">' + (!gone && T.stack <= 0 && cash >= PK.MIN && !why() ? PK.BUY.filter(v => v <= cash).map(v => '<button data-k="re:' + v + '">' + esc(kr(v)) + '</button>').join('') : '') + '<button data-k="up" class="pri">' + L('Reis deg', 'Get up') + '</button></div>';
       return;
     }
@@ -472,7 +489,7 @@ const PKR = (() => {
       }
       if (k.startsWith('sit:')){ if (srvPlayers() && srvOk()){ const c = cashNow(), v = k.slice(4) === 'all' ? Math.floor(c / PK.SB) * PK.SB : Math.min(+k.slice(4) || 0, c); if (v >= PK.MIN) srvSit(v); } else sit(k.slice(4)); return; }
       if (k.startsWith('re:')){ rebuy(k.slice(3)); return; }
-      if (k === 'next'){ deal(); return; }
+      if (k === 'next'){ if (!pubOpen(H_())) leave(); else deal(); return; }   // (after closing time no new hand: the last one is played out)
       if (k.startsWith('size:')){ T.size = k.slice(5); render(); return; }
       if (k === 'fold' || k === 'check' || k === 'call') play(k);
       else if (k === 'raise') play('raise', raiseTo(T.size));
@@ -497,7 +514,7 @@ const PKR = (() => {
       for (const x of SV.table.seats || []) out[x.seat] = x.npc ? {npc:NPCID[x.npc]} : {from:x.from, user:x.user || '', me:false}; return out; }
     return null;
   }
-  return {open, leave, sit, rebuy, pending:pkPending, send:pkSend, isOn, view, chairs, get seated(){ return !!(T && T.on) || SV.on; }, why, PK, play, raiseTo, raiseOf, fast(v){ fast = !!v; },
+  return {open, leave, sit, rebuy, pending:pkPending, send:pkSend, isOn, inHand, view, chairs, get seated(){ return !!(T && T.on) || SV.on; }, why, PK, play, raiseTo, raiseOf, fast(v){ fast = !!v; },
     ledger:pkLedger, here:hereTick, get srv(){ return {on:SV.on, room:SV.room, v:SV.v ? JSON.parse(JSON.stringify(SV.v)) : null, table:SV.table, err:SV.err, busy:SV.busy, want:!!(T && T.want), moving:!!(T && T.moving)}; },
     get state(){ if (!T) return null; const H = T.H; return {on:T.on, stack:T.stack, net:sessNet(), sess:S.pk && S.pk.sess ? Object.assign({}, S.pk.sess) : null, hands:T.hands, order:T.order ? T.order.slice() : [], turn:H && !H.done ? T.order[H.toAct] : null, dealer:H ? H.dealer : null, done:H ? H.done : null,
       street:H ? H.street : null, board:H ? H.board.slice() : [], holes:H ? H.holes.map(h => h.slice()) : [], stacks:H ? H.stacks.slice() : [], total:H ? H.total.slice() : [], won:H ? H.won.slice() : [],

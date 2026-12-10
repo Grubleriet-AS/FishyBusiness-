@@ -170,7 +170,7 @@ function plan2Resume(o){
 function plan2CrewWhy(o, work){
   // nets need two aboard (GEAR.garn.crewMin, 10-gear.js): you alone, the plan waits rather than go out and not haul (Ø12 D); only while
   // the day still has nets to set or haul (work), so a trip on her way home or to the plant goes on when the other is gone on the way
-  if (work !== false && meAboard() && p2Kind(o) === 'garn' && handsAboard() < GEAR.garn.crewMin) return {wait:true, k:'nets', no:'Garn krever minst to om bord: deg og én til. Planen venter til det er to om bord.', en:'Nets need at least two aboard: you and one more. The plan waits until there are two aboard.'};
+  if (work !== false && meAboard() && p2Kind(o) === 'garn' && gearHands() < GEAR.garn.crewMin) return {wait:true, k:'nets', no:'Garn krever minst to om bord: deg og én til. Planen venter til det er to om bord.', en:'Nets need at least two aboard: you and one more. The plan waits until there are two aboard.'};
   if (meAboard() || p2Lag()) return null;   // (the ocean vessel's teams have a skipper and a mate on the bridge, a watch each, H2b)
   const V = VESSELS[S.boat.type];
   if ((V.crewMax || 0) < 2) return {wait:true, k:'one', no:'Båten har plass til bare én i mannskapet, så planen går bare når du er om bord. Mens du er i land, venter den.', en:'The boat has room for only one crew, so the plan runs only when you are aboard. While you are ashore, it waits.'};
@@ -263,7 +263,9 @@ function plan2Cut(o, why){
 function plan2RulesWhy(o, H, placesOnly){
   const kind = p2Kind(o), hand = !(S.equip && S.equip.jukse > 0), F = o.places.filter(q => q.k === 'felt'), J = o.places.filter(q => q.k === 'juks');
   for (const [i, f] of F.entries()){ const why = ruBlockMsg({p:f, len:BOAT.len, gear:o.rig === 'teiner' ? 'teiner' : kind, sp:kind === 'teine' ? potSp(undefined, undefined, f) : null, H}); if (why) return {k:'closed', fix:'places', no:'Felt ' + (i + 1) + ' er stengt: ' + why, en:'Field ' + (i + 1) + ' is closed: ' + why}; }
-  if (p2Jig(o)) for (const [i, j] of J.entries()){ const why = ruBlockMsg({p:j, len:BOAT.len, gear:'juksa', sp:null, hand, H}); if (why) return {k:'closed', fix:'places', no:'Juksplass ' + (i + 1) + ' er stengt: ' + why, en:'Jig place ' + (i + 1) + ' is closed: ' + why}; }
+  // (a plan with gear and the jig besides, Driftsplan 3: a jig place closed by the rules stops nothing, the day passes it by, planDay; the
+  // independent check 09.12.2026: one closed jig place held a line plan for up to a month with the line in the sea)
+  if (p2Jig(o) && !(o.v === DRV3 && kind)) for (const [i, j] of J.entries()){ const why = ruBlockMsg({p:j, len:BOAT.len, gear:'juksa', sp:null, hand, H}); if (why) return {k:'closed', fix:'places', no:'Juksplass ' + (i + 1) + ' er stengt: ' + why, en:'Jig place ' + (i + 1) + ' is closed: ' + why}; }
   // (the cod quota is not the plan's business, Jonas 27.10.2026: a used-up quota stopped a halibut line plan. Cod over the bycatch share is confiscated at the landing, as the rules say, and the statistics show it)
   return null;
 }
@@ -488,7 +490,7 @@ function plan2Trip(o, D, i0){
 // the queue holds the plan where its jobs can be done: at the quay, or at sea with hands free for them (10b-gearcare.js seaWork). At sea
 // alone the crew's jobs wait for port (05-vessels.js jobWait), so waiting for them there waited for good (the independent check
 // 02.12.2026: a save with the loading and landing still in the queue at sea, alone at anchor; they are done at the next quay)
-function plan2JobsHold(){ return !!(S.jobs && S.jobs.length) && (S.boat.status === 'port' || (typeof seaWork === 'function' && seaWork())); }
+function plan2JobsHold(){ return jobsLive().length > 0 && (S.boat.status === 'port' || (typeof seaWork === 'function' && seaWork())); }
 // she is free and the step is a trip: the crew, the yard, the rules, the rig, the way and the weather, then off
 function plan2Go(o, H, i0){
   const r = o.run, D = r.day, b = S.boat;
@@ -548,7 +550,12 @@ function plan2Sea(o, H){
   if (pl.opsK === 'fish' && !pl.cut && !pl.returning && o.rhythm !== 'watch'){ if (meAboard() && S.energy != null && S.energy <= DRP2.enMin) plan2Cut(o, 'energy'); else if (drTired()) plan2Cut(o, 'tired'); }   // (round the clock: the watches rest, you in the bunk, plan2WatchTick)
   const nx = pl.wps[pl.idx];
   // (the jig before a haul ends when the soak is up, whether she came to the grounds early or late: the haul starts at its hour)
-  if (nx && nx.act && nx.act.due && b.status === 'fishing' && b.fishUntil != null && !b.gop && !b.deckStop){ const legMin = kmTrue(b.pos, nx) / (Math.max(1, BOAT.vcruise || 7) * NM) * 60; const at = Math.max(S.t, Math.round(nx.act.due * 60 - legMin + 6)); if (Math.abs(b.fishUntil - at) > 2) b.fishUntil = at; }   // (six minutes to spare: she is never early)
+  // (Driftsplan 3, the jig besides the gear, 09.12.2026: the haul may lie beyond the route's points from a jig place in the ring, so the
+  // next stop is looked for past them, and the way to it is the route's. Before, the rule saw a route point next and let the jig run its
+  // hours from when she came: at Egersund the line stood 45 minutes over its soak, played closed)
+  let hx = nx, legKm = nx && b.status === 'fishing' ? kmTrue(b.pos, nx) : 0;
+  if (o.v === DRV3 && b.status === 'fishing' && nx && !nx.act && !(nx.fish > 0) && !nx.port){ let a = nx; for (let k = pl.idx + 1; k < pl.wps.length; k++){ const w = pl.wps[k]; legKm += kmTrue(a, w); a = w; if (w.act || w.fish > 0 || w.port){ hx = w; break; } } }
+  if (hx && hx.act && hx.act.due && b.status === 'fishing' && b.fishUntil != null && !b.gop && !b.deckStop){ const legMin = legKm / (Math.max(1, BOAT.vcruise || 7) * NM) * 60; const at = Math.max(S.t, Math.round(hx.act.due * 60 - legMin + 6)); if (Math.abs(b.fishUntil - at) > 2) b.fishUntil = at; }   // (six minutes to spare: she is never early)
   const auto = !!(o.run && o.run.day && o.run.day.auto);
   if (auto && !pl.returning){
     // the ocean vessel's gear in the weather (H2c): over the plan's working limit where she is, the haul or the set in hand stops with what

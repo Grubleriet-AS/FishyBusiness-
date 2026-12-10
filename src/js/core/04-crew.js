@@ -55,7 +55,8 @@ function genCrew(){
 // the deck skills: gutting, icing and crab sorting grow with the years on deck
 function deckSkills(ex){ return {sloy:r15(1.2 + ex * 0.6 * Math.random() + 0.3), is:r15(1.3 + ex * 0.5 * Math.random()), sort:r15(1 + ex * 0.4 * Math.random())}; }
 // crew from before this system get skills that match their level; crew from before the deck skills get those
-function crewUpgrade(c){ lotMigrate(c); if (c.attr){ if (c.gear && c.gear.sloy == null) Object.assign(c.gear, deckSkills(c.attr.erf)); return c; } const g = genCrew(), e = c.lv === 'dreven' ? 4.5 : c.lv === 'erfaren' ? 3 : 1.5; return crewDerive(Object.assign(g, {id:c.id, name:c.name, sex:c.sex || (CREW_F.includes(String(c.name).split(' ')[0]) ? 'f' : 'm'), age:c.age || g.age, share:c.share, ask:c.share, bi:false, biDays:null, known:[true, true], attr:Object.assign(g.attr, {erf:e, sjo:r15(e * 0.9)})})); }
+// (the orders, Mannskapsstyring S2, core/13-work.js: a set job or an order not known is taken away, so the person is on Auto; none is added)
+function crewUpgrade(c){ lotMigrate(c); if (c.post != null && !POST_ST.includes(c.post)) delete c.post; if (c.ord != null && !(c.ord && c.ord.k === 'hvil')) delete c.ord; if (c.attr){ if (c.gear && c.gear.sloy == null) Object.assign(c.gear, deckSkills(c.attr.erf)); return c; } const g = genCrew(), e = c.lv === 'dreven' ? 4.5 : c.lv === 'erfaren' ? 3 : 1.5; return crewDerive(Object.assign(g, {id:c.id, name:c.name, sex:c.sex || (CREW_F.includes(String(c.name).split(' ')[0]) ? 'f' : 'm'), age:c.age || g.age, share:c.share, ask:c.share, bi:false, biDays:null, known:[true, true], attr:Object.assign(g.attr, {erf:e, sjo:r15(e * 0.9)})})); }
 // ---- the share system of the coastal fleet (Økonomi 2, Ø2, 27.10.2026; docs/planer/okonomi/02-design.md) ----
 // After «Fiskerioverenskomst og oppgjørsavtaler mellom Mannskapsseksjonen og Båteierseksjonen i Norges Fiskarlag», in force from
 // 1.1.2025 (the copy Jonas found, 27.10.2026). The gross catch less the expenses of § 8 B (the levies; fuel, ice, bait, harbour dues,
@@ -367,7 +368,8 @@ function lotWeek(c, H = S.t / 60){ const Q = lottParty(), tot = Math.max(Q.tot, 
 // (all: those off watch asleep in their bunks too, 06h-plan2-engine.js plan2WatchTick; they are crew and share the catch, but are not on deck)
 // (a hand in the old form, as the quay's candidates are hired, is made whole in place once: made again at every call he came out
 // different each time, aboard in one call and ashore in the next, until the hour's crewTick kept one)
-function crewAboard(H, all){ if (H == null) H = S.t / 60; const wd = (gDate(H).getUTCDay() + 6) % 7, C = S.crew || []; for (let i = 0; i < C.length; i++) if (!C[i].attr) C[i] = crewUpgrade(C[i]); return C.filter(c => !c.off && (all || !c.sleepW) && (!c.bi || c.biDays[wd])); }
+// (and those resting in a bunk at sea, c.bunk, Mannskapsstyring S3: off the deck as the watch below is; bunkTick below)
+function crewAboard(H, all){ if (H == null) H = S.t / 60; const wd = (gDate(H).getUTCDay() + 6) % 7, C = S.crew || []; for (let i = 0; i < C.length; i++) if (!C[i].attr) C[i] = crewUpgrade(C[i]); return C.filter(c => !c.off && (all || !(c.sleepW || c.bunk)) && (!c.bi || c.biDays[wd])); }
 // a part-timer's days as words («fredag–søndag»), from biDays (Monday first)
 const WDN = [['mandag', 'Monday'], ['tirsdag', 'Tuesday'], ['onsdag', 'Wednesday'], ['torsdag', 'Thursday'], ['fredag', 'Friday'], ['lørdag', 'Saturday'], ['søndag', 'Sunday']];
 function biDaysTxt(c){ const d = (c.biDays || []).map((v, i) => v ? i : -1).filter(i => i >= 0), en = S.lang === 'en' ? 1 : 0; if (!d.length) return '';
@@ -408,6 +410,23 @@ function crewDrive(c, H, hs){
 const DRIVE_WHY = {tired:['sliten', 'tired'], glad:['i godt humør', 'in good spirits'], sour:['misfornøyd', 'unhappy'], hungry:['sulten', 'hungry'], food:['god mat i magen', 'good food inside'],
   poorfood:['dårlig mat', 'poor food'], sea:['grov sjø', 'a heavy sea'], seasick:['sjøsyk', 'seasick'], dark:['mørkt på dekk', 'dark on deck'], team:['godt lag om bord', 'a good team aboard'],
   noteam:['dårlig stemning om bord', 'a sour atmosphere aboard'], quarrel:['uvenner med noen', 'at odds with someone'], hangover:['tung i hodet etter puben', 'heavy-headed after the pub'], cut:['har skåret seg i hånda', 'has cut a hand'], cold:['kald på fingrene', 'cold fingers']};
+// what helps against each thing that pulls the effort down (#801, Mannskapsstyring S3): said on the person's card under how they work
+const DRIVE_TIP = {tired:['Sliten: hvile i køya, eller i land', 'Tired: rest in a bunk, or ashore'], tiredOpen:['Sliten: uthvilt først i land, for det er ingen køyer om bord', 'Tired: rested only ashore, with no bunks aboard'],
+  sour:['Misfornøyd: lotten, fritid og god mat hjelper', 'Unhappy: the share, time off and good food help'], hungry:['Sulten: kokken trenger tid til maten', 'Hungry: the cook needs time for the meal'],
+  poorfood:['Dårlig mat: en flinkere kokk gir bedre mat', 'Poor food: a better cook makes better food'], sea:['Grov sjø: det går lettere i le', 'Heavy sea: it goes easier in the lee'],
+  seasick:['Sjøsyk: det går over i le eller i land', 'Seasick: it passes in the lee or ashore'], dark:['Mørkt på dekk: det går lettere når det lysner', 'Dark on deck: it goes easier when it gets light'],
+  noteam:['Dårlig stemning: tid sammen på sjøen og god mat bygger laget', 'A sour atmosphere: time at sea together and good food build the team'], quarrel:['Uvenner: løs krangelen på Om bord', 'At odds: settle the quarrel under Aboard'],
+  cut:['Skåret seg: det gror på noen timer', 'Cut a hand: it heals in a few hours'], hangover:['Tung i hodet: det går over utpå dagen', 'Heavy-headed: it passes later in the day'],
+  cold:['Kald: varmedress hos utstyrsbutikken', 'Cold: a thermal suit from the gear shop'], coldDressed:['Kald: alle har klærne, så det er været; det går lettere i le og når det blir mildere', 'Cold: all have the clothes, so it is the weather; it goes easier in the lee and when it gets milder']};
+// the two things that pull a person's effort down most (crewEffort's factors under 1, the strongest first), each with its advice
+function crewDrag(c, H, hs){
+  if (H == null) H = S.t / 60; if (hs == null) hs = hsWork(S.boat.pos, H);
+  const F = crewDrive(c, H, hs); if (S.boat.status !== 'port'){ const cp = coldPen(H, hs); if (cp > 0.03) F.push(['cold', 1 - cp]); }
+  const no = S.lang !== 'en';
+  // (the cold with a thermal suit for everyone aboard, S.clothes as coldPen shares them out: the advice is not to buy one; the kontroll 09.12.2026)
+  const dressed = () => { const n = Math.max(1, (meAboard() ? 1 : 0) + crewAboard(H).length), cl = S.clothes || {}; return (cl.varme || 0) >= n; };
+  return F.filter(x => x[1] < 0.97 && DRIVE_TIP[x[0]]).sort((a, b) => a[1] - b[1]).slice(0, 2).map(([k, v]) => { const t = DRIVE_TIP[k === 'tired' && !bunks(S.boat) ? 'tiredOpen' : k === 'cold' && dressed() ? 'coldDressed' : k]; return {k, v, tip:t[no ? 0 : 1]}; });
+}
 const DRIVE_LVL = [[1.03, 'Står på', 'Going hard'], [0.95, 'Jevn innsats', 'Steady'], [0.85, 'Går litt tregt', 'A bit slow'], [0, 'Har lite å gi', 'Little left to give']];
 function crewEffort(c, H, hs){
   if (H == null) H = S.t / 60; if (hs == null) hs = hsWork(S.boat.pos, H);
@@ -572,6 +591,7 @@ function crewGrunn(c){
 function crewLetGo(c){
   const i = S.crew.indexOf(c); if (i < 0) return null; const g = crewGrunn(c), own = !!c.opp, [end, len] = crewFrist(c);
   if (c.err && typeof errEv === 'function'){ errEv('lapse', c.err); delete c.err; }   // an errand left open (14-crewlife.js) ends with them
+  delete c.post; delete c.ord;   // (the orders were for this boat: Mannskapsstyring S2)
   // one who had given notice and has the boat of their own within reach goes to it (the alumni, the AIS, back in a year or two)
   if (own && crewOwnBoat(c) && typeof lifeDepart === 'function') lifeDepart(c); else { crewSettle(c); flyOut(c); S.crew.splice(i, 1); }
   for (const o of S.crew){ o.morale = clamp(o.morale + (compat(o, c) < 0 ? 4 : -4), 0, 100); if (o.grudge) delete o.grudge[c.id]; }
@@ -611,7 +631,7 @@ function crewMove(c, vid){
   // or the mate's place stays with this boat; the kontroll 09.12.2026)
   crewSettle(c);
   if (c.err && typeof errEv === 'function'){ errEv('lapse', c.err); delete c.err; }
-  delete c.sk; delete c.mate;
+  delete c.sk; delete c.mate; delete c.post; delete c.ord;   // (and the orders: the set job was for this boat's deck, Mannskapsstyring S2)
   S.crew.splice(S.crew.indexOf(c), 1);
   if (S.cevt && (S.cevt.a === c.id || S.cevt.b === c.id)) S.cevt = null;
   if (tr.kr > 0) book('mannskap', -tr.kr, 'Reise for ' + c.name + ' til «' + name + '»', 'Travel for ' + c.name + ' to the «' + name + '»');
@@ -663,6 +683,53 @@ function crewRumour(){ const B = S.bors; if (!B || Math.random() < 0.5) return n
   return S.lang === 'no' ? 'Kjentfolk på puben sier at ' + c.name + ' fra Mannskapsbørsen er ' + T.no.toLowerCase() + '. ' + T.d.no : 'Locals at the pub say ' + c.name + ' from the crew exchange is ' + T.en.toLowerCase() + '. ' + T.d.en; }
 // a crew member's fatigue for an hour at sea: fishing tires more than sailing, the share of the hour worked, their stamina, the night,
 // and the boat's shelter (crewTick, and the hop over the rest of a route, 06j-hopp.js, which adds the hours she would have sailed)
+// ---- the bunk at sea (Mannskapsstyring S3, V4 A, Jonas 09.12.2026; #849: two apprentices on the plastsjark came down from red only at the
+// quay). One in a bunk at sea is off the deck (crewAboard, the 3D deck, the work) and rests as the watch below does (crewTick: 8 an hour,
+// 12 at night), and only on a boat with bunks (bunks(): the open boats have none, and a break at sea is no rest, Jonas 05.10.2026).
+//   c.bunk = 'ord': a rest on order (c.ord, 13-work.js ordRest) is taken in the bunk; 'auto': the most tired over BUNK.up goes when the
+//   others hold the work (someone else on deck has a break now: under way, lying still, a slack hour), or at once when worn out
+//   (BUNK.red: «Har lite å gi»); up again under BUNK.down, when the gear is worked, in port, or when nobody else is awake. (Measured
+//   09.12.2026, mannskapsplay auto: sent from 70 while the reels ran, the plastsjark and the havsjark took 6-8 % less in twelve hours)
+// Never more in the bunks than the boat has berths (the plan's watch below and you in yours count), and never so many that nobody is
+// awake aboard when you are not up (the helm, the anchor watch: 06e-anchor.js anchorAwake). The operations plan's watch below
+// (06h-plan2-engine.js plan2WatchTick) goes before: with it on, nobody goes to the bunk by Auto. Set once an hour, after the hour's
+// fatigue (crewTick), and taken back in the minute (bunkMinute, from 13-work.js workMinute). No dice: the same with the game closed.
+const BUNK = {up:70, down:25, red:90};
+const bunkMeUp = () => meAboard() && !(typeof asleep === 'function' && asleep()) && !(typeof resting === 'function' && resting());
+const bunkSea = () => S.boat.status !== 'port' && bunks(S.boat);
+// those in a bunk now: aboard, and hands for the gear (05-vessels.js handsAboard: they get up the minute it is worked, bunkMinute;
+// the kontroll 09.12.2026: before, one asleep in a bunk made the nets «two aboard» short, and the haul stopped)
+const bunkN = () => (S.crew || []).filter(c => c.bunk && !c.off).length;
+// the berths and those awake: never more in the bunks than she has (the watch below and you in yours count), and one awake aboard when
+// you are not up (the one in the water after a fall overboard is not, 14b-sikkerhet.js)
+function bunkCtx(H){ const b = S.boat, A = crewAboard(H, true).filter(c => !c.anon), mob = S.mob && S.mob.vid === S.cur ? S.mob.cid : null, meUp = bunkMeUp();
+  const used = () => A.filter(c => c.sleepW || c.bunk).length + (meAboard() && !meUp ? 1 : 0), awake = () => A.filter(c => !c.sleepW && !c.bunk && c.id !== mob).length;
+  return {A, room:() => used() < VESSELS[b.type].berths && awake() - 1 >= (meUp ? 0 : 1)}; }
+// a rest on order to the bunk, the most tired first, as long as there is room (and not while the gear is worked: it goes before, V2)
+function bunkOrd(X){ if (S.boat.gop) return; for (const c of X.A.filter(x => !x.bunk && !x.sleepW && ordRest(x)).sort((x, y) => y.fatigue - x.fatigue)){ if (!X.room()) break; c.bunk = 'ord'; } }
+// nobody awake aboard and you not up (you fell asleep, went to your bunk, or are ashore): the one least in need of it gets up now
+function bunkWake(){ const C = S.crew || []; if (!C.some(c => c.bunk) || bunkMeUp()) return; const mob = S.mob && S.mob.vid === S.cur ? S.mob.cid : null;
+  if (crewAboard().some(c => !c.anon && c.id !== mob)) return;
+  const q = C.filter(c => c.bunk).sort((x, y) => (x.bunk === 'auto' ? 0 : 1) - (y.bunk === 'auto' ? 0 : 1) || x.fatigue - y.fatigue)[0]; if (q) delete q.bunk; }
+function bunkTick(H){
+  const b = S.boat, C = S.crew || [];
+  if (!bunkSea()){ for (const c of C) delete c.bunk; return; }
+  const X = bunkCtx(H), watch = X.A.some(c => c.sleepW);
+  for (const c of X.A){ if (c.bunk === 'ord' && !ordRest(c)) delete c.bunk; if (c.bunk === 'auto' && (c.fatigue < BUNK.down || watch)) delete c.bunk; }
+  bunkOrd(X);
+  if (watch || b.gop) return;
+  const q = X.A.filter(x => !x.bunk && !x.sleepW && x.fatigue > BUNK.up).sort((x, y) => y.fatigue - x.fatigue)[0]; if (!q || !X.room()) return;
+  if (q.fatigue >= BUNK.red || workAssign().some(p => p.c && p.c !== q && p.st === 'pause' && !pRest(p))) q.bunk = 'auto';
+}
+// in the minute: out of the bunk in port, when the gear is set or hauled (all hands, an order too: V2), when the order is over or nobody
+// else is awake; and a rest on order goes to the bunk the minute it is given, not at the next hour
+function bunkMinute(){
+  const b = S.boat, C = S.crew || []; if (!C.some(c => c.bunk || c.ord)) return;
+  if (!bunkSea()){ for (const c of C) delete c.bunk; return; }
+  for (const c of C){ if (c.bunk === 'ord' && !ordRest(c)) delete c.bunk; if (c.bunk && b.gop) delete c.bunk; }
+  bunkWake();
+  if (C.some(c => c.ord && !c.bunk)) bunkOrd(bunkCtx());
+}
 function crewSeaFat(c, fishing, workF, night){ const F = BOAT.fac || {}; return (fishing ? 6 : 3) * (0.4 + 0.6 * workF) * (1.4 - 0.16 * c.attr.uth) * (night ? 1.25 : 1) * ((BOAT.fx && BOAT.fx.fat) || 1) * (F.house === 'open' ? 1.1 : 1); }
 function crewTick(H){
   if (typeof mobCrewHour === 'function') mobCrewHour();   // back aboard at a quay after the sick leave from a fall overboard; an event left behind ended, also on a vessel with only teams (Ø11.6, 14b-sikkerhet.js)
@@ -715,16 +782,17 @@ function crewTick(H){
     if (crewOppTick(c)) continue;
   }
   teamHour(H, on, hs, food);
+  bunkTick(H);   // (who rests in a bunk the coming hour: Mannskapsstyring S3)
   // quarrels between people, or with you as skipper; bad food makes them likelier, good food rarer, and so does a crew that pulls together
   const foodQ = (food < 2.5 ? 1.6 : food > 3.5 ? 0.7 : 1) * (1.5 - crewTeam().v / 100);
   if (!S.cevt && atSea){
     for (let i = 0; i < on.length && !S.cevt; i++) for (let j = i + 1; j < on.length && !S.cevt; j++){ const a = on[i], c2 = on[j], k = compat(a, c2); if (k > -1) continue;
       const pr = 0.004 * (-k) * (1 + (a.fatigue + c2.fatigue) / 200) * (1 + (100 - (a.morale + c2.morale) / 2) / 100) * foodQ;
       if (Math.random() < pr){ const tp = (a.traits.includes('arbeidsjern') && c2.traits.includes('makelig')) ? 'jobb' : (a.traits.includes('stolt') || c2.traits.includes('stolt')) ? 'respekt' : hs > 1.5 ? 'vaer' : ['sloying', 'musikk', 'kaffe'][Math.floor(Math.random() * 3)];
-        S.cevt = {type:'pair', a:a.id, b:c2.id, topic:tp, t0:S.t}; const tx = PAIR_TOPICS[tp]; msg('Om bord', tx.no.replace('{a}', a.name).replace('{b}', c2.name) + ' Løs det under Mannskap.', tx.en.replace('{a}', a.name).replace('{b}', c2.name) + ' Sort it out under Crew.'); } }
+        S.cevt = {type:'pair', a:a.id, b:c2.id, topic:tp, t0:S.t}; const tx = PAIR_TOPICS[tp], k = crewAsk('cevt', null, ['Løs det under Mannskap.', 'Sort it out under Crew.']); msg('Om bord', tx.no.replace('{a}', a.name).replace('{b}', c2.name) + k.no, tx.en.replace('{a}', a.name).replace('{b}', c2.name) + k.en, k.x); } }
     for (const c of on){ if (S.cevt || c.morale >= 45) continue; const tf = c.traits.some(t => ['kranglefant', 'stolt', 'grinebiter', 'rastlos'].includes(t)) ? 1.5 : 0.6;
       if (Math.random() < 0.003 * (45 - c.morale) / 20 * tf * foodQ){ const tp = !isAppr(c) && c.share < c.ask - 0.001 ? 'lott' : hs > 1.5 ? 'vaer' : cold > 0.1 ? 'kulde' : 'generelt'; S.cevt = {type:'boss', a:c.id, topic:tp, t0:S.t};
-        const tx = BOSS_TOPICS[tp]; msg(c.name, tx.no.replace('{a}', c.name) + ' Svar under Mannskap.', tx.en.replace('{a}', c.name) + ' Answer under Crew.'); } }
+        const tx = BOSS_TOPICS[tp], k = crewAsk('cevt', null, ['Svar under Mannskap.', 'Answer under Crew.']); msg(c.name, tx.no.replace('{a}', c.name) + k.no, tx.en.replace('{a}', c.name) + k.en, k.x); } }
   }
   vitalsTalk(on);
   sayHour(H, on, hs);

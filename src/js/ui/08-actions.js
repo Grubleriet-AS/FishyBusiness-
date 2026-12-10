@@ -17,7 +17,7 @@ function autonavLegAt(D, i){ if (autonavLeg(D[i])) return true; if (!(i > 0 && a
 // on a planned departure). Every way off the quay asks this: «Start», «Gå nå», «Returner samme vei», «Kjør dit» (05f-turer.js turSail)
 // and «Kast loss» at the helm (10d-helm.js); before, the last two did not, and the loading and landing jobs went to sea and stood there (Discord 02.12.2026)
 function jobsHold(){
-  if (S.boat.status !== 'port' || !(S.jobs && S.jobs.length)) return false;
+  if (S.boat.status !== 'port' || !jobsLive().length) return false;   // (a crew job on pause does not hold her: 06-services.js jobHeld)
   const L = (no, en) => S.lang === 'no' ? no : en;
   toast(jobsFreight() ? L('Lasta er ikke på plass før kl. ' + hm((jobsDone() || S.t) / 60) + '.', 'The freight is not in place until ' + hm((jobsDone() || S.t) / 60) + '.') : t(jobsCrewOnly() ? 'crew_busy' : 'yard_busy', hm((jobsDone() || S.t) / 60)));
   return true;

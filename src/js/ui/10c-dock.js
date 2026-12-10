@@ -78,7 +78,7 @@ const DOCK = (() => {
   // «Om bord» (UI 2, U2-2, docs/planer/ui-2-staaende.md 4.4, Jonas 06.11.2026, V3 revidert A): the inventory with the crew page as its
   // fifth tab, last in the row in every state, the row's one global button. Its dot says a quarrel aboard (S.cevt) or the operations plan
   // wants you, and then the tap lands on the crew tab
-  const behDot = () => !!S.cevt || opsDot();
+  const behDot = () => (typeof crewAskOpen === 'function' ? crewAskOpen() : !!S.cevt) || opsDot();   // (a question from the crew waits: core/14-crewlife.js crewAskOpen, Mannskapsstyring S1)
   const behItem = () => I('beh', 'beh', 'Om bord', 'Aboard', {page:behDot() ? 'beholdning:crew' : 'beholdning', dot:behDot()});
   // the rest is contextual, never global (U2-2, plan 4.3): in the row when resting, when the energy warns (the strip's yellow, ENERGY.warn)
   // and at anchor; at the naust's quay and at a rorbu always (their rows below). Else the bunk is a row in the box behind the strip
@@ -483,7 +483,8 @@ const DOCK = (() => {
     // ('drift:own': your own plan, from the Driftsplan app and the chart of your own plan; the boat chosen last on another page is let go)
     if (pg === 'drift' && sb === 'own'){ sb = undefined; if (PHONE.sel !== S.cur) PHONE.dact('drift', 'vsel', {id:S.cur}); }
     // (the dot on Om bord from the plan: the crew tab with the plan brought up)
-    if (pg === 'beholdning' && sb === 'crew' && !S.cevt && opsDot()) to = '.dr-page';
+    // (not while a question from the crew waits: «Svar» and the dot then land on the questions on top, Mannskapsstyring S1)
+    if (pg === 'beholdning' && sb === 'crew' && !(typeof crewAskOpen === 'function' ? crewAskOpen() : S.cevt) && opsDot()) to = '.dr-page';
     { const TO = {rigg:'gear', last:'last', redskap:'gear', drift:'crew'}, own = PHONE.sel === S.cur;
       if (TO[pg] && (own || pg === 'rigg' || pg === 'last')){ if (pg === 'drift') to = '.dr-page'; sb = TO[pg]; pg = 'beholdning'; } }
     if (!PHONE.DRAWER.has(pg)) return;

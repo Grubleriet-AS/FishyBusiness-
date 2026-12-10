@@ -217,6 +217,32 @@ async def main():
             print(ok(u['team'] and u['working'] >= 1 and u['effShown'] == u['working']), tag + ': the samhold line on top, and how each one at work is going in words', u['team'], u['effShown'], u['working'])
             print(ok(not u['overflow'] and not u['small']), tag + ': no sideways scroll, and every button is at least 44 px', u['small'])
             await pg.evaluate("DOCK.close()")
+
+        # Mannskapsstyring S0 (docs/planer/mannskapsstyring.md): those not on deck each with their own reason (#498: the watch asleep was
+        # «Fri i dag (biyrke)»), and the reels waiting while the hands see to the tub is said on «På dekk nå» (#900)
+        for vw, vh, tag in ((1280, 800, 'liggende'), (800, 1280, 'staende')):
+            await pg.set_viewport_size({'width':vw, 'height':vh})
+            v = await pg.evaluate("""(()=>{ """ + seed(20261209) + """ const R = {}, b = S.boat, g = GROUNDS[2].p, me0 = S.me; S.tut = 0; S.lang = 'no';
+              const hand = () => Object.assign(genCrew(), {bi:false, off:false, sleepW:false, fatigue:10, morale:62, traits:[]});
+              b.type = 'sjark'; applyVessel(); b.status = 'fishing'; b.port = null; b.pos = {...g}; b.gop = null; b.deckStop = false; b.gear = true; b.rig = 'juksa'; b.ice = 500; S.plan = null; S.jobs = []; S.meal = null;
+              S.equip = Object.assign({}, S.equip, {jukse:4, jukseLv:1}); applyVessel(); S.settings.gut = true; S.settings.ice = true; window.jigActive = false;
+              const A = hand(), B = hand(), W = hand(), P = hand(), F = hand(); W.sleepW = true; P.bi = true; P.biDays = [0, 0, 0, 0, 0, 0, 0]; F.off = true; F.fly = {arr:S.t + 120, kr:0, how:'car'};
+              S.crew = [A, B, W]; S.me = '__away';
+              S.hold = [{sp:'torsk', cls:1, kg:300, n:100, bled:true, iced:false, hr:0, fresh:100, gut:false, hook:true}];
+              for (let i = 0; i < 3; i++){ S.t++; for (const p of workAssign()) if (p.c) p.c.st = p.st; }
+              DOCK.open('arbeid'); const dr = () => document.getElementById('drawerBody'), cards = () => [...dr().querySelectorAll('.ph-card')];
+              const offCard = () => cards().find(e => /^(Frivakt|Ikke på dekk)$/.test((e.querySelector('h4') || {}).textContent || ''));
+              R.st = workAssign().map(p => p.st + ':' + p.why);
+              R.note = cards().some(e => (e.querySelector('h4') || {}).textContent === 'På dekk nå' && e.textContent.includes('Juksamaskinene står til karet er tatt unna'));
+              let c = offCard(); R.watch = c ? [c.querySelector('h4').textContent, [...c.querySelectorAll('.ph-kv span:last-child')].map(e => e.textContent)] : null;
+              S.crew = [A, B, W, P, F]; DOCK.open('arbeid'); c = offCard(); R.mixed = c ? [c.querySelector('h4').textContent, [...c.querySelectorAll('.ph-kv span:last-child')].map(e => e.textContent)] : null;
+              R.overflow = dr().scrollWidth > dr().clientWidth + 1; return R; })()""")
+            print(tag, 'S0:', json.dumps(v, ensure_ascii=False))
+            await pg.screenshot(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'work_s0_' + tag + '.png'))
+            print(ok(v['note']), tag + ': the reels standing while both hands gut is said on «På dekk nå» (#900)', v['st'])
+            print(ok(v['watch'] and v['watch'][0] == 'Frivakt' and len(v['watch'][1]) == 1 and v['watch'][1][0].startswith('Sover på frivakt til ')), tag + ': the watch below is «Sover på frivakt», not «Fri i dag (biyrke)» (#498)', v['watch'])
+            print(ok(v['mixed'] and v['mixed'][0] == 'Ikke på dekk' and v['mixed'][1][0].startswith('Sover på frivakt til ') and v['mixed'][1][1] == 'Fri i dag (biyrke)' and v['mixed'][1][2].startswith('På reise hit') and not v['overflow']), tag + ': each one not on deck with their own reason', v['mixed'])
+            await pg.evaluate("DOCK.close(); S.me = S.cur")
         print('errors:', errs[:5]); await br.close()
 
 asyncio.run(main())

@@ -8,7 +8,8 @@ import glob, json, os, re, shlex, shutil, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ok = lambda c: 'OK  ' if c else 'FEIL'
-BIN = (sorted(glob.glob('/usr/lib/postgresql/*/bin')) or [''])[-1]
+# KYST_PGBIN: the server's binaries somewhere else (09.12.2026: unpacked from Debian's package without root, docs/systemer/testing.md)
+BIN = os.environ.get('KYST_PGBIN') or (sorted(glob.glob('/usr/lib/postgresql/*/bin')) or [''])[-1]
 if not os.path.exists(os.path.join(BIN, 'initdb')):
     print('SKIP no PostgreSQL server binaries'); sys.exit(0)
 
@@ -78,6 +79,12 @@ def main():
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
             if os.environ.get('SQL_VHF') == '0' and m.endswith('_vhf_ticket.sql'): continue   # (steg 208: the VHF ticket's checks seen red without the file)
             if os.environ.get('SQL_VALDER') == '0' and m.endswith('_vhf_alder.sql'): continue   # (steg 209: the talk's own birth year, its checks seen red without the file)
+            if os.environ.get('SQL_META') == '0' and m.endswith('_fb_note_fields.sql'): continue   # (AT3, the note's fields: its checks seen red without the file)
+            if os.environ.get('SQL_INBOX') == '0' and m.endswith('_fb_inbox.sql'): continue   # (AT5, the inbox: its checks seen red without the file)
+            if os.environ.get('SQL_TEXTS') == '0' and m.endswith('_fb_case_texts.sql'): continue   # (AT6, the whole texts and the proposed issue text: its checks seen red without the file)
+            if os.environ.get('SQL_GH') == '0' and m.endswith('_fb_case_gh.sql'): continue   # (AT4/AT7, the issue back to the players: its checks seen red without the file)
+            if os.environ.get('SQL_PROP') == '0' and m.endswith('_fb_case_agent.sql'): continue   # (AT3, the agent's proposals: their checks seen red without the file)
+            if os.environ.get('SQL_CASE') == '0' and m.endswith('_fb_case.sql'): continue   # (AT1, the feedback's cases: their checks seen red without the file)
             if os.environ.get('SQL_VRAP') == '0' and m.endswith('_vhf_rapport.sql'): continue   # (steg 210: the reports, the threshold and the counts, their checks seen red without the file)
             if os.environ.get('SQL_DASH') == '0' and m.endswith('_admin_dash_cache.sql'): continue   # (01.12.2026: its checks seen red without the file)
             if os.environ.get('SQL_REN') == '0' and m.endswith('_nullstill_ren.sql'): continue   # (01.12.2026: its check seen red without the file)
@@ -91,6 +98,7 @@ def main():
             if os.environ.get('SQL_CHAT') == '0' and m.endswith('_pub_chat.sql'): continue   # (the pub's chat: its checks seen red without the file)
             if os.environ.get('SQL_MIDT') == '0' and m.endswith('_pub_midtpunkt.sql'): continue   # (Puben 2 P5: its checks seen red without the file)
             if os.environ.get('SQL_PKB') == '0' and m.endswith('_poker_bord.sql'): continue   # (Puben 2 P4: the table's checks seen red without the file)
+            if os.environ.get('SQL_STAKK') == '0' and m.endswith('_poker_bordstakk.sql'): continue   # (table stakes and the check on time, 09.12.2026: seen red without the file)
             if (os.environ.get('SQL_BW') == '0' and m.endswith('_blackweek.sql')) or (os.environ.get('SQL_BW') in ('0', 'lop') and m.endswith('_lop_trim.sql')): continue   # (Black Week: its checks seen red without the file; SQL_BW=lop leaves out only the race's trim)
             p = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', m)
             print(ok(p.returncode == 0), 'the migration runs on PostgreSQL:', os.path.basename(m), p.stderr.strip()[-300:] if p.returncode else '')
@@ -2493,7 +2501,7 @@ def main():
             # that carry the check after it again, in the real order, so the checks of the kroner below stand against the check the game
             # gets. Before 07.12.2026 everything below ran against the check of 30.11.2026)
             SH['later'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', f)).returncode
-                           for f, env in (('20261204100000_poker_ledger.sql', ('SQL_POKER',)), ('20261205100000_poker_bord.sql', ('SQL_PKB',)), ('20261207230000_lag2_avtale.sql', ('SQL_AVT', 'SQL_LAG2')), ('20261207235000_lag2_uke.sql', ('SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208010000_lag2_coop.sql', ('SQL_COOP', 'SQL_AVT', 'SQL_LAG2')), ('20261208030000_lag2_liga.sql', ('SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208060000_lag2_rep.sql', ('SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208070000_lag2_help.sql', ('SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208080000_lag2_fadder.sql', ('SQL_FAD', 'SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')))   # (the channel's file, 20261208000000_lag2_kanal.sql, carries nothing the earlier ones do)
+                           for f, env in (('20261204100000_poker_ledger.sql', ('SQL_POKER',)), ('20261205100000_poker_bord.sql', ('SQL_PKB',)), ('20261210010000_poker_bordstakk.sql', ('SQL_STAKK', 'SQL_PKB')), ('20261207230000_lag2_avtale.sql', ('SQL_AVT', 'SQL_LAG2')), ('20261207235000_lag2_uke.sql', ('SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208010000_lag2_coop.sql', ('SQL_COOP', 'SQL_AVT', 'SQL_LAG2')), ('20261208030000_lag2_liga.sql', ('SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208060000_lag2_rep.sql', ('SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208070000_lag2_help.sql', ('SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')), ('20261208080000_lag2_fadder.sql', ('SQL_FAD', 'SQL_HELP', 'SQL_REP', 'SQL_LIGA', 'SQL_UKE', 'SQL_AVT', 'SQL_LAG2')))   # (the channel's file, 20261208000000_lag2_kanal.sql, carries nothing the earlier ones do)
                            if not any(os.environ.get(e) == '0' for e in env)]
             SH['date'] = sql("select public.cheat_old_from() = timestamptz '2026-12-06 00:00:00+01'")
             print(ok(not any(SH['later'])), 'the files that carry the check of the kroner after 20261130120000_cheat_shared.sql run again in their order, so the checks below stand against the check the game gets', SH['later'])
@@ -4263,7 +4271,7 @@ def main():
         PB = {}
         try:
             import random as _rnd
-            QU = {k: {'sub': 'user_01PB' + k, 'role': 'authenticated'} for k in ('1', '2', '3', '4', '5', '6', '7', '8', '9', 'M', 'N')}
+            QU = {k: {'sub': 'user_01PB' + k, 'role': 'authenticated'} for k in ('1', '2', '3', '4', '5', '6', '7', '8', '9', 'M', 'N', 'F')}
             QG = {'sub': '9a1c2a3e-0000-4000-8000-0000000000e1', 'role': 'authenticated', 'is_anonymous': True}
             for k, u in QU.items():
                 sql("select public.tm_hello('{}')", u, 'authenticated')
@@ -4334,7 +4342,7 @@ def main():
                         except Exception: pass
             PB['play'] = [len(hands) >= 4, acts > 5, len(set(sums)) == 1 or [s_ - sums[0] for s_ in sums if s_ != sums[0]][:3]]
             PB['sum'] = (sums[0], sums[-1])
-            # a move not made in 30 s: a fold, and two in a row she is up (her stack to the ledger) when the hand is done
+            # a move not made in 30 s: a check where she can, else a fold (09.12.2026), and two in a row she is up (her stack to the ledger) when the hand is done
             # (until it is k's turn; the other player meanwhile checks or calls, so she misses nothing herself)
             def wait_turn(k, room, n=40):
                 for _ in range(n):
@@ -4350,15 +4358,24 @@ def main():
             w = wait_turn('2', 'pbmix'); before = money('pbmix')
             if w:
                 sql("update public.pk_tables set act_at = now() - interval '31 seconds' where room = 'pbmix'"); x = st('1', 'pbmix')
-                PB['late'] = [x['log'][-1]['t'] if x['log'] else None, x['log'][-1]['i'] == w['me'] if x['log'] else None, int(sql("select misses from public.pk_seats where player_id = 'user_01PB2'"))]
+                PB['late'] = [x['log'][-1]['t'] if x['log'] else None, x['log'][-1]['i'] == w['me'] if x['log'] else None, int(sql("select misses from public.pk_seats where player_id = 'user_01PB2'")), bool(w['legal'] and w['legal']['canCheck'])]
                 w = wait_turn('2', 'pbmix')
                 if w:
                     sql("update public.pk_tables set act_at = now() - interval '31 seconds' where room = 'pbmix'"); st('1', 'pbmix')
-                    for _ in range(30):
-                        nudge('pbmix'); st('1', 'pbmix')
+                    # (a time out where she can check keeps her in the hand, checked each time, until it is done: the time runs out again)
+                    for _ in range(60):
+                        u = st('1', 'pbmix')
+                        if u['live'] and not u['done'] and u['toAct'] == u['me'] and u['legal']:
+                            call('1', "select public.pk_act('pbmix', %d, '%s', null)" % (u['hand'], 'check' if u['legal']['canCheck'] else 'call'))
+                        elif sql("select count(*) from public.pk_tables t join public.pk_seats s on s.room = t.room and s.seat = t.to_act where t.room = 'pbmix' and t.live and not t.done and s.player_id = 'user_01PB2'") == '1':
+                            sql("update public.pk_tables set act_at = now() - interval '31 seconds' where room = 'pbmix'")
+                        else: nudge('pbmix')
+                        st('1', 'pbmix')
                         if sql("select count(*) from public.pk_seats where player_id = 'user_01PB2'") == '0': break
                 PB['away'] = [sql("select count(*) from public.pk_seats where player_id = 'user_01PB2'"), sql("select data ->> 'why' from public.pk_ledger where player_id = 'user_01PB2' and kind = 'out' order by id desc limit 1"), money('pbmix') == before]
             # up mid-hand: folded, what is in front of her to the ledger, the hand goes on, no krone lost
+            # (the three's purses filled again first: one who doubled his buy-in in the hands above has gone home, 09.12.2026)
+            sql("update public.pk_npc set at = now() - interval '3 hours' where room = 'pbmix'")
             try: call('1', "select public.pk_rebuy('pbmix', 2000)")
             except Exception: pass
             w = wait_turn('1', 'pbmix'); before = money('pbmix'); PB['leave'] = ['no turn', sql("select stack from public.pk_seats where player_id = 'user_01PB1'")]
@@ -4366,6 +4383,40 @@ def main():
                 stk = w['stacks'][w['me']]; call('1', "select public.pk_leave('pbmix')")
                 PB['leave'] = [sql("select kr from public.pk_ledger where player_id = 'user_01PB1' and kind = 'out' order by id desc limit 1") == str(stk), money('pbmix') == before,
                                sql("select count(*) from public.pk_seats where room = 'pbmix' and mode = 'table'")]
+            # table stakes (09.12.2026, 20261210010000_poker_bordstakk.sql): an NPC who has 20 000 kr in front of him when a hand is done keeps
+            # all of it at the table; nothing goes back into his purse (before: all over 12 000)
+            sql("insert into public.pk_tables (room) values ('pbstakk') on conflict do nothing")
+            sql("insert into public.pk_npc (room, npc, purse, at) values ('pbstakk', 'alf', 1000, now()) on conflict (room, npc) do update set purse = 1000, at = now()")
+            sql("insert into public.pk_seats (room, seat, mode, npc, stack) values ('pbstakk', 1, 'npc', 'alf', 5000)")
+            sql("""update public.pk_tables set live = true, done = true, inh = '{t,f,f,f}', who = '{"npc:alf","","",""}', stacks = '{20000,0,0,0}', done_at = now() - interval '6 seconds' where room = 'pbstakk'""")
+            sql("select public.pk_save(public.pk_finish(t)) from public.pk_tables t where t.room = 'pbstakk'")
+            PB['stakk'] = [sql("select stack from public.pk_seats where room = 'pbstakk' and npc = 'alf'"), sql("select purse from public.pk_npc where room = 'pbstakk' and npc = 'alf'")]
+            # one who has doubled what he sat down with (25 000 kr from 12 000) gets up and goes home with it (Jonas 09.12.2026, «Reiser seg
+            # ved 2×»): his chair empty, the kroner in his purse, and the next hand dealt without him (Kåre sits down, from his own purse)
+            sql("insert into public.pk_tables (room) values ('pbhjem') on conflict do nothing")
+            sql("insert into public.pk_npc (room, npc, purse, at) values ('pbhjem', 'alf', 1000, now()) on conflict (room, npc) do update set purse = 1000, at = now()")
+            sql("insert into public.pk_seats (room, seat, mode, npc, stack, buy) values ('pbhjem', 1, 'npc', 'alf', 5000, 12000)")
+            sql("""update public.pk_tables set live = true, done = true, inh = '{t,f,f,f}', who = '{"npc:alf","","",""}', stacks = '{25000,0,0,0}', done_at = now() - interval '6 seconds' where room = 'pbhjem'""")
+            sql("select public.pk_save(public.pk_finish(t)) from public.pk_tables t where t.room = 'pbhjem'")
+            hj0 = [sql("select count(*) from public.pk_seats where room = 'pbhjem' and npc = 'alf'"), sql("select purse || ':' || (to_jsonb(n) ->> 'home_at' is not null) from public.pk_npc n where room = 'pbhjem' and npc = 'alf'")]
+            sql("insert into public.pk_seats (room, seat, mode, player_id, stack, seen_at) values ('pbhjem', 2, 'table', 'user_01PBF', 5000, now())")
+            sql("select public.pk_save(public.pk_deal(t)) from public.pk_tables t where t.room = 'pbhjem'")
+            PB['hjem'] = hj0 + [sql("select string_agg(npc, ',' order by npc) from public.pk_seats where room = 'pbhjem' and mode = 'npc'")]
+            sql("delete from public.pk_seats where room = 'pbhjem'")
+            # the time running out where she can check (09.12.2026, 20261210010000_poker_bordstakk.sql): a check, not a fold; and where she
+            # cannot, a fold as before (a hand set up by hand: she in chair 1 to act, Alf in chair 2; before the flop, the bets 100/100 or 100/300)
+            for room_, bets_, cur_ in (('pbfrist', '{100,100,0,0}', 100), ('pbfrist2', '{100,300,0,0}', 300)):
+                sql("insert into public.pk_tables (room) values ('%s') on conflict do nothing" % room_)
+                sql("insert into public.pk_npc (room, npc, purse, at) values ('%s', 'alf', 0, now()) on conflict (room, npc) do update set purse = 0, at = now()" % room_)
+                sql("insert into public.pk_seats (room, seat, mode, player_id, stack, seen_at) values ('%s', 1, 'table', 'user_01PBF', 5000, now())" % room_)
+                sql("insert into public.pk_seats (room, seat, mode, npc, stack) values ('%s', 2, 'npc', 'alf', 5000)" % room_)
+                sql("""update public.pk_tables set live = true, done = false, dealer = 2, inh = '{t,t,f,f}', who = '{"user_01PBF","npc:alf","",""}', stacks = '{4900,%d,0,0}',
+                       bets = '%s', total = '%s', acted = '{f,t,f,f}', cur_bet = %d, to_act = 1, street = 0, holes = '{0,1,2,3,-1,-1,-1,-1}', five = '{4,5,6,7,8}', board = '{}',
+                       log = '[]', act_at = now() - interval '31 seconds', updated_at = now() where room = '%s'""" % (5000 - cur_, bets_, bets_, cur_, room_))
+                sql("select public.pk_tick('%s')" % room_)
+                PB.setdefault('frist', []).append([sql("select l ->> 't' from public.pk_tables t, jsonb_array_elements(t.log) l where t.room = '%s' and (l ->> 'i')::int = 0 limit 1" % room_),
+                                                   sql("select misses from public.pk_seats where room = '%s' and player_id = 'user_01PBF'" % room_)])
+                sql("delete from public.pk_seats where room = '%s'" % room_)
             # alone at her own table (pk_here): she holds a chair; another who sits down waits for her; she comes into her own chair
             h3 = call('3', "select public.pk_here('pblocal', '%s')" % dev('3')); PB['here'] = [h3['want'], h3['view']['me']]
             v4 = call('4', "select public.pk_sit('pblocal', 5000, '%s')" % dev('4')); h3b = call('3', "select public.pk_here('pblocal', '%s')" % dev('3'))
@@ -4439,7 +4490,12 @@ def main():
         print(ok(PB.get('hidden') == [True, 2, None, False, False, True]),
               'Puben 2 P4: hver ser bare sine egne kort før oppgjøret', PB.get('hidden'))
         print(ok(PB.get('play') and PB['play'][:2] == [True, True] and PB['play'][2] is True), 'Puben 2 P4: hender spilt med to spillere og NPC-ene: ingen krone skapt eller borte', {k: PB.get(k) for k in ('play', 'sum')})
-        print(ok(PB.get('late') == ['fold', True, 1] and PB.get('away') == ['0', 'away', True]), 'Puben 2 P4: et trekk som ikke kommer på 30 s er kast; to på rad og hun reiser seg, stakken til hovedboka', {k: PB.get(k) for k in ('late', 'away')})
+        print(ok(PB.get('late') and PB['late'][1:3] == [True, 1] and PB['late'][0] == ('check' if PB['late'][3] else 'fold') and PB.get('away') == ['0', 'away', True]),
+              'Puben 2 P4: et trekk som ikke kommer på 30 s er sjekk der det ikke koster noe, ellers kast (09.12.2026); to på rad og hun reiser seg, stakken til hovedboka', {k: PB.get(k) for k in ('late', 'away')})
+        print(ok(PB.get('frist') == [['check', '1'], ['fold', '1']]), 'serverbordet (09.12.2026): tida går ut der hun kan sjekke: sjekk; der det koster noe: kast; begge teller som et trekk hun ikke gjorde', PB.get('frist'))
+        print(ok(PB.get('hjem') and PB['hjem'][:2] == ['0', '26000:true'] and 'alf' not in (PB['hjem'][2] or '') and 'kare' in (PB['hjem'][2] or '')),
+              'serverbordet (09.12.2026, «Reiser seg ved 2×»): Alf med 25 000 kr etter å ha satt seg med 12 000 går hjem med dem (pungen), og neste hånd deles uten ham', PB.get('hjem'))
+        print(ok(PB.get('stakk') == ['20000', '1000']), 'serverbordet, table stakes (09.12.2026): en NPC med 20 000 kr foran seg etter en hånd beholder alt ved bordet, ingenting tilbake i pungen', PB.get('stakk'))
         print(ok(PB.get('leave') and PB['leave'][:2] == [True, True]), 'Puben 2 P4: opp midt i en hånd: kastet, stakken til hovedboka, ingen krone borte', PB.get('leave'))
         print(ok(PB.get('here') == [False, 1] and PB.get('wait') == [True, False, [True]] and PB.get('come') and PB['come'][:2] == [True, True] and PB['come'][2].count('table') == 2),
               'Puben 2 P4: alene ved sitt eget bord holder hun stolen; den som setter seg, venter på henne; hun kommer i sin egen stol', {k: PB.get(k) for k in ('here', 'wait', 'come')})
@@ -4620,6 +4676,398 @@ def main():
                  and VR.get('priv') == ['f', 't', 'f', 'f'] and VR.get('anon') and VR.get('rerun') == 0 and VR.get('rerun2', [0])[1] == (True, None, False)
                  and VR.get('gcap') == [(True, None, False)] * 4 + [(False, 'many', None)]),
               'VHF-rapportene slettes etter 90 dager; reléets tall tas bare signert (og to ganger er én), og admin får minutter, kanaler og rapporter per 1 000 minutter; ingen tabell for spillerne; en gjest har fem rapporter i timen; fila kan kjøres to ganger', VR.get('gone'), VR.get('put'), VR.get('stats'), VR.get('priv'), VR.get('rerun'), VR.get('rerun2'), VR.get('gcap'))
+        # the feedback's cases (AT1 of docs/planer/admin-tilbakemeldinger.md, 20261209120000_fb_case.sql): a case from three feedback rows of
+        # two players, one more added, one moved to a new case, one taken out, the case closed (gone from the open list, there with closed);
+        # an empty title, a kind that is not one and adding to a closed case are refused; a player and an admin without aal2 get nothing;
+        # anon has neither the table nor the functions; the file runs twice. SQL_CASE=0 leaves the file out.
+        FC = {}
+        try:
+            ADMC = {'sub': '00000000-0000-0000-0000-0000000000a9', 'role': 'authenticated', 'aal': 'aal2'}
+            sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADMC['sub'])
+            sql("insert into public.players (id) values ('user_01FC1'), ('user_01FC2') on conflict do nothing")
+            F = [int(sql("insert into public.feedback (player_id, topic, body, ts) values ('%s', 'bug', 'Sak %d', now() - interval '%d minutes') returning id" % (pl, k, 10 - k)))
+                 for k, pl in enumerate(['user_01FC1', 'user_01FC2', 'user_01FC1', 'user_01FC2'])]
+            adm = lambda q, who=ADMC: sql(q, who, 'authenticated')
+            cases = lambda closed='false': json.loads(adm("select public.admin_cases(%s)" % closed))
+            arr = lambda l: "array[%s]::bigint[]" % ','.join(map(str, l))
+            c1 = int(adm("select public.admin_case_new('  Båten forsvinner  ', 'teknisk', %s)" % arr(F[:3])))
+            L = cases(); FC['new'] = [len(L), L[0]['title'], L[0]['kind'], L[0]['fids'] == [F[2], F[1], F[0]], L[0]['players'], L[0]['status'], L[0]['by']]
+            FC['add'] = [adm("select public.admin_case_add(%d, %s)" % (c1, arr([F[3]]))), len(cases()[0]['fids'])]
+            c2 = int(adm("select public.admin_case_new('Flere båter', 'ønske', %s)" % arr([F[3]])))
+            L = {c['id']: c for c in cases()}; FC['move'] = [len(L[c1]['fids']), L[c2]['fids'] == [F[3]], L[c2]['kind']]
+            FC['take'] = [adm("select public.admin_case_take(%s)" % arr([F[0], F[0]])), cases()[-1 if cases()[0]['id'] == c2 else 0]['fids'] == [F[2], F[1]],
+                          adm("select public.admin_case_take(%s)" % arr([F[0]]))]
+            adm("select public.admin_case_set(%d, null, 'balanse', 'Notatet', 'closed')" % c1)
+            Lc = {c['id']: c for c in cases('true')}
+            FC['set'] = [[c['id'] for c in cases()] == [c2], Lc[c1]['status'], Lc[c1]['kind'], Lc[c1]['note'], Lc[c1]['title'],
+                         sql("select string_agg(status || coalesce(reply, ''), ',' order by id) from public.feedback where id in (%s)" % ','.join(map(str, F)))]
+            FC['refuse'] = [sql("select public.admin_case_new('   ', 'teknisk', '{}')", ADMC, 'authenticated', expect_err=True)[0],
+                            sql("select public.admin_case_new('X', 'spam', '{}')", ADMC, 'authenticated', expect_err=True)[0],
+                            sql("select public.admin_case_add(%d, %s)" % (c1, arr([F[0]])), ADMC, 'authenticated', expect_err=True)[0],
+                            sql("select public.admin_case_set(999999, 'X')", ADMC, 'authenticated', expect_err=True)[0]]
+            PL = {'sub': 'user_01FC1', 'role': 'authenticated'}; AAL1 = dict(ADMC, aal='aal1')
+            FC['noadm'] = [sql(q, w, 'authenticated', expect_err=True)[0] for w in (PL, AAL1) for q in ("select public.admin_cases()", "select public.admin_case_new('X', 'teknisk', '{}')",
+                           "select public.admin_case_add(%d, '{}')" % c2, "select public.admin_case_take('{}')", "select public.admin_case_set(%d, 'X')" % c2)]
+            FC['anon'] = [sql("select has_function_privilege('anon', '%s', 'execute')" % f) for f in ('public.admin_cases(boolean)', 'public.admin_case_new(text, text, bigint[])',
+                          'public.admin_case_add(bigint, bigint[])', 'public.admin_case_take(bigint[])', 'public.admin_case_set(bigint, text, text, text, text)')] + \
+                         [sql("select count(*) from public.fb_case", PL, 'authenticated', expect_err=True)[0], sql("select count(*) from public.fb_case", {}, 'anon', expect_err=True)[0]]
+            FC['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209120000_fb_case.sql')).returncode for _ in range(2)] + \
+                          [len(cases('true')), sql("select count(*) from public.feedback where case_id is not null")]
+            # (the kontroll of AT1) admin_feedback2 with free leaves out the feedback in a case and gives each row its case; admin_cases gives
+            # the case's rows, so feedback older than the list's 500 can be read; neither for a player nor aal1
+            fb2 = lambda free: {r['id']: r.get('case') for r in json.loads(adm("select public.admin_feedback2(500, null, null, %s)" % free))['rows'] if r['id'] in F}
+            FC['fb2'] = [fb2('false') == {F[0]: None, F[1]: c1, F[2]: c1, F[3]: c2}, sorted(fb2('true')) == [F[0]],
+                         [r['body'] for r in [c for c in cases('true') if c['id'] == c1][0]['rows']] == ['Sak 2', 'Sak 1'],
+                         sql("select public.admin_feedback2(5)", PL, 'authenticated', expect_err=True)[0], sql("select public.admin_feedback2(5)", AAL1, 'authenticated', expect_err=True)[0],
+                         sql("select has_function_privilege('anon', 'public.admin_feedback2(int, text, text, boolean)', 'execute')")]
+            sql("delete from public.fb_case where id = %d" % c2); FC['gone'] = sql("select count(*) from public.feedback where id = %d and case_id is null" % F[3])
+        except Exception as e: FC['err'] = str(e)[:400]
+        print(ok(FC.get('new') == [1, 'Båten forsvinner', 'teknisk', True, 2, 'open', 'admin'] and FC.get('add') == ['1', 4] and FC.get('move') == [3, True, 'ønske']
+                 and FC.get('take') == ['1', True, '0'] and FC.get('set') == [True, 'closed', 'balanse', 'Notatet', 'Båten forsvinner', 'new,seen,seen,new']),
+              'Sakene i admin: en sak av tre tilbakemeldinger fra to spillere, én lagt til, én flyttet til en ny sak, én tatt ut, saken endret og lukket (borte fra de åpne, med når lukkede tas med; dens nye merket lest, uten svar)',
+              FC.get('new'), FC.get('add'), FC.get('move'), FC.get('take'), FC.get('set'), FC.get('err'))
+        print(ok(FC.get('refuse') == [True] * 4 and FC.get('noadm') == [True] * 10 and FC.get('anon') == ['f'] * 5 + [True, True] and FC.get('rerun') == [0, 0, 2, '3'] and FC.get('gone') == '1' and FC.get('fb2') == [True, True, True, True, True, 'f']),
+              'Sakene: tom tittel, en type som ikke finnes og en lukket sak avvises; en spiller og admin uten aal2 får ingenting; anon har verken tabellen eller funksjonene; fila kan kjøres to ganger; en slettet sak slipper tilbakemeldingene; admin_feedback2 lar meldingene i en sak være ute av de løse, og sakene har sine egne rader',
+              FC.get('refuse'), FC.get('noadm'), FC.get('anon'), FC.get('rerun'), FC.get('gone'), FC.get('fb2'), FC.get('err'))
+        # the agent's proposals (AT3, 20261209180000_fb_case_agent.sql): the agent (service_role, the Edge Function) sees the open cases and
+        # the loose wishes and balance reports (scrubbed, never who), puts them into a new case of its own or an open one, and never moves a
+        # report the admin placed or took out; the admin accepts, dissolves or merges. SQL_PROP=0 leaves the file out.
+        PR_ = {}
+        try:
+            # (the cases' checks above ran 20261209120000_fb_case.sql again, which put its admin_cases and admin_case_take back: this file again first)
+            if os.environ.get('SQL_PROP') != '0':
+                run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209180000_fb_case_agent.sql'))
+            ADMP = {'sub': '00000000-0000-0000-0000-0000000000a9', 'role': 'authenticated', 'aal': 'aal2'}
+            sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADMP['sub'])
+            sql("insert into public.players (id) values ('user_01FP1'), ('user_01FP2') on conflict do nothing")
+            mk = lambda pl, body, note, st='new': int(sql("insert into public.feedback (player_id, topic, body, status, ai_note, ai_at) values ('%s', 'idea', '%s', '%s', %s, now()) returning id"
+                                                         % (pl, body, st, "'%s'" % note if note else 'null')))
+            W1 = mk('user_01FP1', 'Flere båter takk, skriv til meg på ola@eksempel.no', 'ønske: flere båter'); W2 = mk('user_01FP2', 'Vil ha større båt', 'ønske: større båter')
+            W3 = mk('user_01FP1', 'Kan dere lage tråler', 'Ønske: tråler'); B1 = mk('user_01FP2', 'Torsken betaler for lite', 'balanse: torskeprisen')
+            T1 = mk('user_01FP1', 'Spillet krasjer', 'teknisk: krasj'); S1 = mk('user_01FP2', 'Flere båter', 'ønske: flere båter', 'seen'); W4 = mk('user_01FP1', 'Flere fisker', 'ønske: arter')
+            mine = {W1, W2, W3, B1, T1, S1, W4}
+            ag = lambda q: sql(q, None, 'service_role'); agj = lambda q: json.loads(ag(q))
+            adm = lambda q: sql(q, ADMP, 'authenticated')
+            A0 = agj("select public.agent_cases(200)"); lo = [r for r in A0['loose'] if r['id'] in mine]
+            PR_['list'] = [sorted(r['id'] for r in lo) == sorted([W1, W2, W3, B1, W4]), all('player' not in r and 'player_id' not in r for r in lo),
+                           any('ola@eksempel.no' in r['body'] for r in lo), set(A0) == {'cases', 'loose', 'left'}]
+            arr = lambda l: "array[%s]::bigint[]" % ','.join(map(str, l))
+            p1 = agj("select public.agent_case_put(%s, null, 'Flere og større båter', 'ønske')" % arr([W1, W2, T1, S1]))
+            p2 = agj("select public.agent_case_put(%s, %d)" % (arr([W3]), p1['cid']))
+            p3 = agj("select public.agent_case_put(%s, null, 'Igjen', 'ønske')" % arr([W1]))
+            C = {c['id']: c for c in json.loads(adm("select public.admin_cases()"))}
+            PR_['put'] = [p1['n'], p2['n'], p3, sorted(C[p1['cid']]['fids']) == sorted([W1, W2, W3]), C[p1['cid']]['by'], C[p1['cid']]['ok_at'] is None]
+            PR_['refuse'] = [sql(q, None, 'service_role', expect_err=True)[0] for q in (
+                "select public.agent_case_put(%s, null, 'X', 'teknisk')" % arr([W4]), "select public.agent_case_put(%s, null, '   ', 'ønske')" % arr([W4]),
+                "select public.agent_case_put(%s, 999999)" % arr([W4]), "select public.agent_case_put(array(select generate_series(1, 201))::bigint[], null, 'X', 'ønske')")]
+            adm("select public.admin_case_ok(%d)" % p1['cid'])
+            PR_['ok'] = [json.loads(adm("select public.admin_cases()"))[0]['ok_at'] is not None or any(c['ok_at'] for c in json.loads(adm("select public.admin_cases()")) if c['id'] == p1['cid']),
+                         [c['ok'] for c in agj("select public.agent_cases(5)")['cases'] if c['id'] == p1['cid']]]
+            adm("select public.admin_case_take(%s)" % arr([W3]))
+            PR_['skip'] = [W3 in [r['id'] for r in agj("select public.agent_cases(200)")['loose']], agj("select public.agent_case_put(%s, %d)" % (arr([W3]), p1['cid']))['n']]
+            p4 = agj("select public.agent_case_put(%s, null, 'Torskeprisen', 'balanse')" % arr([B1]))
+            PR_['merge'] = [adm("select public.admin_case_merge(%d, %d)" % (p1['cid'], p4['cid'])), sql("select case_id from public.feedback where id = %d" % B1) == str(p1['cid']),
+                            sql("select count(*) from public.fb_case where id = %d" % p4['cid']),
+                            sql("select public.admin_case_merge(%d, %d)" % (p1['cid'], p1['cid']), ADMP, 'authenticated', expect_err=True)[0]]
+            p5 = agj("select public.agent_case_put(%s, null, 'Flere arter', 'ønske')" % arr([W4]))
+            PR_['drop'] = [adm("select public.admin_case_drop(%d)" % p5['cid']), sql("select case_id is null and case_skip from public.feedback where id = %d" % W4),
+                           sql("select count(*) from public.fb_case where id = %d" % p5['cid']), W4 in [r['id'] for r in agj("select public.agent_cases(200)")['loose']]]
+            PL = {'sub': 'user_01FP1', 'role': 'authenticated'}; AAL1 = dict(ADMP, aal='aal1')
+            PR_['noadm'] = [sql(q, w, 'authenticated', expect_err=True)[0] for w in (PL, AAL1) for q in (
+                "select public.admin_case_ok(%d)" % p1['cid'], "select public.admin_case_drop(%d)" % p1['cid'], "select public.admin_case_merge(%d, %d)" % (p1['cid'], p1['cid'] + 1))] + \
+                [sql("select public.agent_cases(5)", ADMP, 'authenticated', expect_err=True)[0], sql("select public.agent_case_put('{}')", ADMP, 'authenticated', expect_err=True)[0],
+                 sql("select public.agent_cases(5)", {}, 'anon', expect_err=True)[0]]
+            # (the kontroll of AT3) «onske» without ø counts; each run shows the least recently shown first; not into a technical case; merging
+            # into a proposal accepts it and keeps the other's note, and a case with a GitHub issue is not the one that goes
+            sql("insert into public.players (id) values ('user_01FQ1'), ('user_01FQ2'), ('user_01FQ3') on conflict do nothing")
+            sql("update public.feedback set status = 'seen' where status = 'new' and case_id is null and id not in (%s)" % ','.join(map(str, mine)))
+            Q = [mk('user_01FQ1', 'Ny %d' % k, ('onske: ny %d' if k == 0 else 'ønske: ny %d') % k) for k in range(4)]
+            r1 = {r['id'] for r in agj("select public.agent_cases(2)")['loose']}; r2 = {r['id'] for r in agj("select public.agent_cases(2)")['loose']}
+            tc = int(adm("select public.admin_case_new('Krasj', 'teknisk', '{}')"))
+            pa = agj("select public.agent_case_put(%s, null, 'Nye ting', 'ønske')" % arr(Q[:2])); pb = agj("select public.agent_case_put(%s, null, 'Andre ting', 'ønske')" % arr(Q[2:]))
+            sql("update public.fb_case set note = 'Fra B' where id = %d" % pb['cid']); sql("update public.fb_case set note = 'Fra A' where id = %d" % pa['cid'])
+            PR_['more'] = [Q[0] in r1 | r2, len(r1) == 2 and len(r2) == 2 and not (r1 & r2),
+                           sql("select public.agent_case_put(%s, %d)" % (arr([W4]), tc), None, 'service_role', expect_err=True)[0],
+                           adm("select public.admin_case_merge(%d, %d)" % (pa['cid'], pb['cid'])), sql("select ok_at is not null and note = E'Fra A\\nFra B' from public.fb_case where id = %d" % pa['cid'])]
+            sql("update public.fb_case set gh_num = 12 where id = %d" % tc)
+            PR_['more'].append(sql("select public.admin_case_merge(%d, %d)" % (pa['cid'], tc), ADMP, 'authenticated', expect_err=True)[0])
+            # the case's reply: three reports of two players (one game in English), «Kommer»: everyone answered in their language, the
+            # takk-haill once per player; «no» is left as it is; not for a player, aal1 or anon, and not with a status that is not one
+            R3 = [int(sql("insert into public.feedback (player_id, topic, body, meta, ts) values ('%s', 'idea', 'Svar %d', '%s', now() - interval '%d minutes') returning id" % (pl, k, mt, 10 - k)))
+                  for k, (pl, mt) in enumerate([('user_01FQ2', '{}'), ('user_01FQ2', '{}'), ('user_01FQ3', '{"lang":"en-GB"}'), ('user_01FQ3', '{"lang":"en"}')])]
+            sql("update public.feedback set status = 'no' where id = %d" % R3[3])
+            rc = int(adm("select public.admin_case_new('Svar alle', 'ønske', %s)" % arr(R3)))
+            g0 = int(sql("select count(*) from public.grants where product_id = 'fb_haill' and player_id in ('user_01FQ2', 'user_01FQ3')"))
+            PR_['reply'] = [json.loads(adm("select public.admin_case_reply(%d, 'planned', 'Det kommer', 'It is coming')" % rc)),
+                            sql("select string_agg(status || ':' || coalesce(reply, '-'), ',' order by id) from public.feedback where id in (%s)" % ','.join(map(str, R3))),
+                            int(sql("select count(*) from public.grants where product_id = 'fb_haill' and player_id in ('user_01FQ2', 'user_01FQ3')")) - g0,
+                            json.loads(adm("select public.admin_case_reply(%d, 'fixed', 'Fikset nå')" % rc))['n'],
+                            int(sql("select count(*) from public.grants where product_id = 'fb_haill' and player_id in ('user_01FQ2', 'user_01FQ3')")) - g0,
+                            sql("select string_agg(reply, ',' order by id) from public.feedback where id in (%s)" % ','.join(map(str, R3[:3])))]
+            PR_['reply'].append([sql(q, w, r, expect_err=True)[0] for q, w, r in (("select public.admin_case_reply(%d, 'seen', 'x')" % rc, PL, 'authenticated'), ("select public.admin_case_reply(%d, 'seen', 'x')" % rc, AAL1, 'authenticated'),
+                                 ("select public.admin_case_reply(%d, 'seen', 'x')" % rc, {}, 'anon'), ("select public.admin_case_reply(%d, 'new', 'x')" % rc, ADMP, 'authenticated'),
+                                 ("select public.admin_case_reply(%d, 'seen', '  ')" % rc, ADMP, 'authenticated'))] +
+                                [sql("select has_function_privilege('anon', 'public.%s', 'execute')" % f) for f in ('admin_case_ok(bigint)', 'admin_case_drop(bigint)', 'admin_case_merge(bigint, bigint)', 'admin_case_reply(bigint, text, text, text)')])
+            PR_['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209180000_fb_case_agent.sql')).returncode for _ in range(2)] + \
+                           [sql("select count(*) from public.feedback where case_skip and id in (%s)" % ','.join(map(str, mine)))]
+        except Exception as e: PR_['err'] = str(e)[:400]
+        print(ok(PR_.get('list') == [True, True, False, True] and PR_.get('put') == [2, 1, {'cid': None, 'n': 0}, True, 'agent', True] and PR_.get('refuse') == [True] * 4
+                 and PR_.get('ok') == [True, [True]] and PR_.get('skip') == [False, 0]),
+              'Agentens forslag: agenten ser de løse ønskene og balansen (renset, aldri hvem), lager en sak av sine egne eller legger i en åpen, og flytter aldri en melding admin har plassert eller tatt ut',
+              PR_.get('list'), PR_.get('put'), PR_.get('refuse'), PR_.get('ok'), PR_.get('skip'), PR_.get('err'))
+        print(ok(PR_.get('more') == [True, True, True, '2', 't', True]
+                 and PR_.get('reply') == [{'n': 3, 'players': 2}, 'planned:Det kommer,planned:Det kommer,planned:It is coming,no:-', 2, 3, 2, 'Fikset nå,Fikset nå,Fikset nå', [True] * 5 + ['f'] * 4]),
+              'Sakene etter kontrollen: «onske» teller, hver kjøring viser de som er vist sjeldnest først, ikke inn i en teknisk sak, sammenslåing godtar og beholder notatet, en sak med GitHub-sak går ikke; svar alle i saken på spillerens språk med takk-haill én gang per spiller',
+              PR_.get('more'), PR_.get('reply'), PR_.get('err'))
+        print(ok(PR_.get('merge') == ['1', True, '0', True] and PR_.get('drop') == ['1', 't', '0', False] and PR_.get('noadm') == [True] * 9 and PR_.get('rerun') == [0, 0, '2']),
+              'Forslagene i admin: slå sammen flytter meldingene og tar bort den andre, løs opp gir dem tilbake og holder agenten unna; ikke for spiller, aal1 eller anon, og admin når ikke agentens funksjoner; fila kan kjøres to ganger',
+              PR_.get('merge'), PR_.get('drop'), PR_.get('noadm'), PR_.get('rerun'), PR_.get('err'))
+        # a case's GitHub issue back to the players (AT4/AT7, 20261209220000_fb_case_gh.sql): linked by the admin; the agent sees it, and
+        # «completed» is only noted until the PR's change is on main; then everyone in the case is answered in their language, the takk-haill
+        # once per player (none for one who had it), «no» left, the case closed, and it happens once; «not_planned» gives «no» without a
+        # message; not for a player, aal1 or anon. SQL_GH=0 leaves the file out.
+        GH = {}
+        try:
+            if os.environ.get('SQL_GH') != '0':
+                run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209220000_fb_case_gh.sql'))
+            ADMG = {'sub': '00000000-0000-0000-0000-0000000000a9', 'role': 'authenticated', 'aal': 'aal2'}
+            sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADMG['sub'])
+            sql("insert into public.players (id, lang) values ('user_01GH1', 'nb'), ('user_01GH2', 'en-GB'), ('user_01GH3', 'nb') on conflict (id) do update set lang = excluded.lang")
+            mkg = lambda pl, k, st='new', rew=False: int(sql("insert into public.feedback (player_id, topic, body, status, rewarded_at, ts) values ('%s', 'bug', 'Gh %d', '%s', %s, now() - interval '%d minutes') returning id"
+                                                             % (pl, k, st, 'now()' if rew else 'null', 20 - k)))
+            G = [mkg('user_01GH1', 0), mkg('user_01GH1', 1), mkg('user_01GH2', 2), mkg('user_01GH3', 3, rew=True), mkg('user_01GH3', 4, 'no')]
+            adm = lambda q: sql(q, ADMG, 'authenticated'); ag = lambda q: json.loads(sql(q, None, 'service_role'))
+            arr = lambda l: "array[%s]::bigint[]" % ','.join(map(str, l))
+            cg = int(adm("select public.admin_case_new('Garnet forsvinner', 'teknisk', %s)" % arr(G)))
+            adm("select public.admin_case_gh(%d, 812)" % cg)
+            grants = lambda: int(sql("select count(*) from public.grants where product_id = 'fb_haill' and player_id in ('user_01GH1', 'user_01GH2', 'user_01GH3')"))
+            g0 = grants(); pq0 = int(sql("select count(*) from public.push_queue"))
+            GH['seen'] = [[x for x in ag("select public.agent_case_gh()")['cases'] if x['id'] == cg] == [{'id': cg, 'num': 812, 'state': 'open', 'pr': None, 'kind': 'teknisk'}]]
+            GH['notyet'] = [ag("select public.agent_case_gh_set(%d, 'completed', 440, false)" % cg), sql("select gh_state || '/' || gh_pr || '/' || (fixed_at is null) from public.fb_case where id = %d" % cg),
+                            sql("select count(*) from public.feedback where id in (%s) and status = 'fixed'" % ','.join(map(str, G)))]
+            done = ag("select public.agent_case_gh_set(%d, 'completed', 440, true)" % cg)
+            GH['out'] = [done, sql("select string_agg(status || ':' || coalesce(reply, '-'), ' | ' order by id) from public.feedback where id in (%s)" % ','.join(map(str, G))),
+                         grants() - g0, sql("select status || '/' || (fixed_at is not null) from public.fb_case where id = %d" % cg),
+                         ag("select public.agent_case_gh_set(%d, 'completed', 440, true)" % cg), grants() - g0, [x['id'] for x in ag("select public.agent_case_gh()")['cases']].count(cg)]
+            N = [mkg('user_01GH1', 5), mkg('user_01GH2', 6, 'seen'), mkg('user_01GH3', 7, 'planned')]
+            cn = int(adm("select public.admin_case_new('Flere båter', 'ønske', %s)" % arr(N))); adm("select public.admin_case_gh(%d, 813)" % cn)
+            GH['np'] = [ag("select public.agent_case_gh_set(%d, 'not_planned')" % cn), sql("select string_agg(status || ':' || coalesce(reply, '-'), ',' order by id) from public.feedback where id in (%s)" % ','.join(map(str, N))),
+                        sql("select status from public.fb_case where id = %d" % cn)]
+            cw = int(adm("select public.admin_case_new('Ønske', 'ønske', %s)" % arr([mkg('user_01GH2', 8)]))); adm("select public.admin_case_gh(%d, 814)" % cw)
+            ag("select public.agent_case_gh_set(%d, 'completed', 441, true)" % cw)
+            GH['wish'] = sql("select reply from public.feedback where case_id = %d" % cw)
+            # (the kontroll of AT4/AT7) the report's own language first (a player without consent has players.lang null); only those who
+            # wrote before the PR was merged; one answered «fixed» already is left; the PR set back to none when GitHub says so; a push to a
+            # player who has push on; one issue in one open case
+            sql("insert into public.players (id, lang) values ('user_01GH4', null), ('user_01GH5', 'nb') on conflict (id) do update set lang = excluded.lang")
+            sql("insert into public.push_subs (endpoint, player_id, p256dh, auth, lang) values ('https://push.example/gh5', 'user_01GH5', 'k', 'a', 'no') on conflict do nothing")
+            mk2 = lambda pl, mins, meta='{}', st='new', reply=None: int(sql("insert into public.feedback (player_id, topic, body, meta, status, reply, ts) values ('%s', 'bug', 'Gh2', '%s', '%s', %s, now() - interval '%d minutes') returning id"
+                                                                           % (pl, meta, st, "'%s'" % reply if reply else 'null', mins)))
+            H = [mk2('user_01GH4', 30, '{"lang":"en"}'), mk2('user_01GH5', 28), mk2('user_01GH5', 26, st='fixed', reply='Svart for hånd'), mk2('user_01GH4', 1)]
+            cs = int(adm("select public.admin_case_new('Språk og tid', 'teknisk', %s)" % arr(H))); adm("select public.admin_case_gh(%d, 815)" % cs)
+            ag("select public.agent_case_gh_set(%d, 'completed', 450, false)" % cs); ag("select public.agent_case_gh_set(%d, 'completed', null, false)" % cs)
+            prn = sql("select coalesce(gh_pr::text, 'null') from public.fb_case where id = %d" % cs)
+            pq1 = int(sql("select count(*) from public.push_queue where player_id = 'user_01GH5'"))
+            d2 = ag("select public.agent_case_gh_set(%d, 'completed', 451, true, now() - interval '10 minutes')" % cs)
+            GH['more'] = [prn, d2, sql("select string_agg(status || ':' || coalesce(reply, '-'), ' | ' order by id) from public.feedback where id in (%s)" % ','.join(map(str, H))),
+                          int(sql("select count(*) from public.push_queue where player_id = 'user_01GH5'")) - pq1,
+                          None]
+            c2a = int(adm("select public.admin_case_new('Første', 'teknisk', '{}')")); c2b = int(adm("select public.admin_case_new('Andre', 'teknisk', '{}')"))
+            adm("select public.admin_case_gh(%d, 816)" % c2a)
+            GH['more'][4] = sql("select public.admin_case_gh(%d, 816)" % c2b, ADMG, 'authenticated', expect_err=True)[0]
+            # the switch (Magnus: «stop and start the gihub sync»): on until turned off; off, the agent gets no cases and cannot answer;
+            # on again, it can; only the admin with aal2 switches, and switch_on is nobody's to call
+            sw = lambda: json.loads(adm("select public.admin_switches_get()"))['gh_sync']
+            cz = int(adm("select public.admin_case_new('Bryter', 'teknisk', %s)" % arr([mkg('user_01GH1', 9)]))); adm("select public.admin_case_gh(%d, 817)" % cz)
+            GH['switch'] = [sw()['on']]
+            adm("select public.admin_switch_set('gh_sync', false)")
+            GH['switch'] += [sw()['on'], sw()['by'] == ADMG['sub'], ag("select public.agent_case_gh()"),
+                             sql("select public.agent_case_gh_set(%d, 'completed', 452, true)" % cz, None, 'service_role', expect_err=True)[0],
+                             sql("select fixed_at is null from public.fb_case where id = %d" % cz)]
+            adm("select public.admin_switch_set('gh_sync', true)")
+            GH['switch'] += [sw()['on'], cz in [x['id'] for x in ag("select public.agent_case_gh()")['cases']], ag("select public.agent_case_gh_set(%d, 'completed', 452, true)" % cz)['done']]
+            GH['switch'].append([sql(q, w, r, expect_err=True)[0] for q, w, r in (("select public.admin_switch_set('gh_sync', false)", {'sub': 'user_01GH1', 'role': 'authenticated'}, 'authenticated'),
+                                 ("select public.admin_switch_set('gh_sync', false)", dict(ADMG, aal='aal1'), 'authenticated'), ("select public.admin_switches_get()", {}, 'anon'),
+                                 ("select public.admin_switch_set('noe_annet', false)", ADMG, 'authenticated'), ("select public.switch_on('gh_sync')", ADMG, 'authenticated'),
+                                 ("select count(*) from public.admin_switches", ADMG, 'authenticated'))])
+            PLG = {'sub': 'user_01GH1', 'role': 'authenticated'}
+            GH['refuse'] = [sql("select public.admin_case_gh(%d, 9)" % cg, ADMG, 'authenticated', expect_err=True)[0], sql("select public.admin_case_gh(%d, 0)" % cw, ADMG, 'authenticated', expect_err=True)[0],
+                            sql("select public.agent_case_gh_set(%d, 'merged')" % cw, None, 'service_role', expect_err=True)[0],
+                            sql("select public.admin_case_gh(%d, 9)" % cw, PLG, 'authenticated', expect_err=True)[0], sql("select public.admin_case_gh(%d, 9)" % cw, dict(ADMG, aal='aal1'), 'authenticated', expect_err=True)[0],
+                            sql("select public.agent_case_gh()", ADMG, 'authenticated', expect_err=True)[0], sql("select public.agent_case_gh_set(%d, 'open')" % cw, ADMG, 'authenticated', expect_err=True)[0],
+                            sql("select public.admin_case_gh(%d, 9)" % cw, {}, 'anon', expect_err=True)[0]]
+            GH['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209220000_fb_case_gh.sql')).returncode for _ in range(2)]
+        except Exception as e: GH['err'] = str(e)[:400]
+        FX = 'Takk! Feilen du meldte, er rettet i spillet nå.'; FXE = 'Thank you! The fault you reported is fixed in the game now.'
+        print(ok(GH.get('seen') == [True] and GH.get('notyet') == [{'done': False, 'why': 'not out yet'}, 'completed/440/true', '0']
+                 and GH.get('out', [0])[0] == {'done': True, 'n': 4, 'players': 3, 'rewarded': 2}
+                 and GH.get('out', [0, 0])[1] == ' | '.join(['fixed:' + FX, 'fixed:' + FX + ' 12 timer med fullt haill venter på deg i Haill-appen.', 'fixed:' + FXE + ' 12 hours of full luck are waiting for you in the Luck app.', 'fixed:' + FX, 'no:-'])
+                 and GH.get('out', [0] * 7)[2:] == [2, 'closed/true', {'done': False, 'why': 'answered or closed'}, 2, 0]),
+              'GitHub tilbake til spillerne: «fullført» noteres bare til rettingen er på main; da får alle i saken svar på sitt språk, takk-haill én gang per spiller (ikke en som har fått), «Ikke nå» står, saken lukkes, og det skjer én gang',
+              GH.get('seen'), GH.get('notyet'), GH.get('out'), GH.get('err'))
+        print(ok(GH.get('np') == [{'done': True, 'n': 2, 'players': 0, 'rewarded': 0}, 'no:-,no:-,planned:-', 'closed'] and GH.get('wish') == 'Thank you! What you asked for is in the game now. 12 hours of full luck are waiting for you in the Luck app.'
+                 and GH.get('refuse') == [True] * 8 and GH.get('rerun') == [0, 0]
+                 and GH.get('switch') == [True, False, True, {'on': False, 'cases': []}, True, 't', True, True, True, [True] * 6]
+                 and GH.get('more') == ['null', {'done': True, 'n': 2, 'players': 2, 'rewarded': 2},
+                                        ' | '.join(['fixed:Thank you! The fault you reported is fixed in the game now. 12 hours of full luck are waiting for you in the Luck app.',
+                                                    'fixed:Takk! Feilen du meldte, er rettet i spillet nå. 12 timer med fullt haill venter på deg i Haill-appen.', 'fixed:Svart for hånd', 'new:-']), 1, True]),
+              'GitHub tilbake: «ikke planlagt» gir Ikke nå uten melding, et ønske får sitt eget svar, en besvart sak kobles ikke om, bare admin med aal2 og agenten når funksjonene; meldingens eget språk, bare de som skrev før flettingen, en som er svart står, PR-en tilbake til ingen, push, én issue i én åpen sak; bryteren slår synken av og på; fila kan kjøres to ganger',
+              GH.get('np'), GH.get('wish'), GH.get('refuse'), GH.get('rerun'), GH.get('more'), GH.get('switch'), GH.get('err'))
+        # the note's fields (AT3, 20261209230000_fb_note_fields.sql): the model's note with fields that hold the schema is saved, marked «modell»;
+        # fields that break it are refused and nothing changes; the rules' fields go only where the model has not noted (and over the rules'
+        # own); the old note keeps the fields; only the agent reaches the functions. SQL_META=0 leaves the file out.
+        MT = {}
+        try:
+            mkm = lambda b: int(sql("insert into public.feedback (player_id, topic, body) values ('user_01GH1', 'bug', '%s') returning id" % b))
+            agm = lambda q: sql(q, None, 'service_role')
+            M1, M2, M3 = mkm('Mt 1'), mkm('Mt 2'), mkm('Mt 3')
+            good = {'type': 'teknisk', 'omraade': 'navigasjon', 'alvor': 3, 'penger': False, 'gjentakbar': None, 'kort': 'Autonav går over land', 'svar': 'Takk!'}
+            js = lambda d: "'%s'::jsonb" % json.dumps(d, ensure_ascii=False).replace("'", "''")
+            agm("select public.agent_note2(%d, 'teknisk: Autonav går over land', 3, 'seen', 'Takk!', %s)" % (M1, js(good)))
+            MT['saved'] = [sql("select ai_note || ' | ' || ai_status || ' | ' || (ai_meta->>'kilde') || ' | ' || (ai_meta->>'alvor') from public.feedback where id = %d" % M1)]
+            bads = [dict(good, type='feil'), dict(good, omraade='havet'), dict(good, alvor=3.5), dict(good, alvor='3'), dict(good, alvor=0), dict(good, penger='nei'),
+                    dict(good, kort='x'), dict(good, vekt=9), dict(good, gjentakbar='ja'), None]
+            MT['refused'] = [sql("select public.agent_note2(%d, 'x', 1, 'seen', null, %s)" % (M2, js(b) if b is not None else 'null'), None, 'service_role', expect_err=True)[0] for b in bads]
+            MT['untouched'] = sql("select coalesce(ai_note, '-') || '/' || coalesce(ai_meta::text, '-') from public.feedback where id = %d" % M2)
+            rules = lambda fid, t: {'fid': fid, 'meta': dict(good, type=t, kort='%s, fiske (fra reglene)' % t, svar=None)}
+            MT['rules'] = [agm("select public.agent_meta(%s)" % js([rules(M1, 'ønske'), rules(M2, 'ønske'), rules(M3, 'balanse')]))]
+            MT['rules'] += [sql("select string_agg(id || ':' || (ai_meta->>'type') || ':' || (ai_meta->>'kilde'), ',' order by id) from public.feedback where id in (%d, %d, %d)" % (M1, M2, M3))]
+            MT['rules'] += [agm("select public.agent_meta(%s)" % js([rules(M2, 'ros')])), sql("select ai_meta->>'type' from public.feedback where id = %d" % M2)]
+            MT['rules'] += [sql("select public.agent_meta(%s)" % js([rules(M3, 'ros'), {'fid': M2, 'meta': dict(good, alvor=9)}]), None, 'service_role', expect_err=True)[0],
+                            sql("select ai_meta->>'type' from public.feedback where id = %d" % M3)]
+            # (the kontroll of AT3) a new note without fields keeps the fields, the score and the reply; a type word first moves the type field
+            # with it; one never noted needs the fields
+            agm("select public.agent_note2(%d, 'PR https://github.com/x/y/pull/9', null, 'planned', null, null)" % M1)
+            MT['renote'] = [sql("select ai_note || ' | ' || ai_status || ' | ' || ai_score || ' | ' || ai_reply || ' | ' || (ai_meta->>'type') || ' | ' || (ai_meta->>'kilde') from public.feedback where id = %d" % M1)]
+            agm("select public.agent_note2(%d, 'Ønske: egentlig et ønske om en større båt', 2, 'seen', 'Takk for ideen!', null)" % M1)
+            MT['renote'] += [sql("select ai_score || ' | ' || ai_reply || ' | ' || (ai_meta->>'type') || ' | ' || (ai_meta->>'omraade') from public.feedback where id = %d" % M1),
+                             sql("select public.agent_note2(%d, 'rettet: x', 1, 'seen', null, null)" % mkm('Mt 4'), None, 'service_role', expect_err=True)[0]]
+            agm("select public.agent_note2(%d, 'teknisk: Autonav går over land', 3, 'seen', null, %s)" % (M1, js(good)))
+            agm("select public.agent_note(%d, 'rettet: i 59cf81e2', 3, 'seen', null)" % M1)
+            MT['old'] = sql("select ai_note || ' | ' || (ai_meta->>'type') || ' | ' || (ai_meta->>'kilde') from public.feedback where id = %d" % M1)
+            ADMM = {'sub': '00000000-0000-0000-0000-0000000000a9', 'role': 'authenticated', 'aal': 'aal2'}
+            MT['who'] = [sql(q, w, r, expect_err=True)[0] for q, w, r in (("select public.agent_note2(%d, 'x', 1, 'seen', null, %s)" % (M3, js(good)), ADMM, 'authenticated'),
+                         ("select public.agent_meta(%s)" % js([rules(M3, 'ros')]), {'sub': 'user_01GH1', 'role': 'authenticated'}, 'authenticated'),
+                         ("select public.agent_meta('[]'::jsonb)", {}, 'anon'), ("select public.fb_meta_ok('{}'::jsonb)", ADMM, 'authenticated'))]
+            MT['rerun'] = run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209230000_fb_note_fields.sql')).returncode
+        except Exception as e: MT['err'] = str(e)[:400]
+        print(ok(MT.get('saved') == ['teknisk: Autonav går over land | seen | modell | 3'] and MT.get('refused') == [True] * 10 and MT.get('untouched') == '-/-'
+                 and MT.get('rules') == ['2', '%s:teknisk:modell,%s:ønske:regler,%s:balanse:regler' % (M1, M2, M3), '1', 'ros', True, 'balanse']
+                 and MT.get('old') == 'rettet: i 59cf81e2 | teknisk | modell' and MT.get('who') == [True] * 4 and MT.get('rerun') == 0
+                 and MT.get('renote') == ['PR https://github.com/x/y/pull/9 | planned | 3 | Takk! | teknisk | modell', '2 | Takk for ideen! | ønske | navigasjon', True]),
+              'Notatets felt (AT3): modellens notat med felt som holder skjemaet lagres som «modell», felt som bryter det avvises uten at noe endres, reglenes felt bare der modellen ikke har notert, et nytt notat uten felt beholder feltene, vekten og svaret (og en type først flytter typefeltet), en som aldri er notert trenger feltene, bare agenten når funksjonene; fila kan kjøres to ganger',
+              MT.get('saved'), MT.get('refused'), MT.get('untouched'), MT.get('rules'), MT.get('old'), MT.get('renote'), MT.get('who'), MT.get('rerun'), MT.get('err'))
+        # the whole texts and the proposed issue text (AT6, 20261209240000_fb_case_texts.sql): admin_case_texts gives the admin every text
+        # whole (admin_cases cuts at 600), with a clean copy for a model; the agent gets the open cases without an issue whose proposal is
+        # missing or older than their newest report, scrubbed and without who, saves a proposal of 10-3000 characters on such a case only,
+        # and a new report asks for a new one; the admin reads the proposals; nobody else reaches the functions. SQL_TEXTS=0 leaves the file out.
+        TX = {}
+        try:
+            ADT = {'sub': '00000000-0000-0000-0000-0000000000aa', 'role': 'authenticated', 'aal': 'aal2'}
+            sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADT['sub'])
+            ad = lambda q: sql(q, ADT, 'authenticated'); sv = lambda q: sql(q, None, 'service_role')
+            mkt = lambda b: int(sql("insert into public.feedback (player_id, topic, body) values ('user_01GH1', 'bug', '%s') returning id" % b.replace("'", "''")))
+            long_ = 'Garnet ' + 'x' * 640 + ' skriv til kari@eksempel.no'
+            T1, T2 = mkt(long_), mkt('Kort tekst om garnet')
+            ct = int(ad("select public.admin_case_new('Garnet tekster', 'teknisk', array[%d, %d]::bigint[])" % (T1, T2)))
+            tx = {r['id']: r for r in json.loads(ad("select public.admin_case_texts(%d)" % ct))}
+            TX['texts'] = [len(tx[T1]['body']) == len(long_), '[e-post]' in tx[T1]['clean'] and 'kari@' not in tx[T1]['clean'], sorted(tx) == sorted([T1, T2])]
+            todo = lambda: {c['id']: c for c in json.loads(sv("select public.agent_case_drafts(20)"))}
+            cl = int(ad("select public.admin_case_new('Lang', 'teknisk', array[%d]::bigint[])" % mkt('Lang ' + 'y' * 2000)))
+            d0 = todo().get(ct) or {}; TX['cap'] = [len(r['body']) for r in (todo().get(cl) or {}).get('rows', [])]
+            TX['todo'] = [d0.get('had'), len(d0.get('rows', [])), 'player_id' in json.dumps(d0) or 'user_01GH1' in json.dumps(d0), '[e-post]' in json.dumps(d0, ensure_ascii=False)]
+            sv("select public.agent_case_draft(%d, 'Garnet blir borte når båten ligger i havn.', '%s')" % (ct, d0.get('of')))
+            TX['saved'] = [ct in todo(), json.loads(ad("select public.admin_case_drafts()")).get(str(ct), {}).get('text')]
+            # (an old report put in later: what counts is which reports, not when they were sent)
+            mkt_ = int(sql("insert into public.feedback (player_id, topic, body, ts) values ('user_01GH1', 'bug', 'Enda en om garnet', now() - interval '3 days') returning id"))
+            ad("select public.admin_case_add(%d, array[%d]::bigint[])" % (ct, mkt_))
+            TX['again'] = [(todo().get(ct) or {}).get('had'), len((todo().get(ct) or {}).get('rows', []))]
+            ad("select public.admin_case_gh(%d, 931)" % ct)
+            cc = int(ad("select public.admin_case_new('Lukket', 'teknisk', array[%d]::bigint[])" % mkt('Lukket sak')))
+            ad("select public.admin_case_set(%d, null, null, null, 'closed')" % cc)
+            TX['gone'] = [ct in todo(), cc in todo(), str(ct) in json.loads(ad("select public.admin_case_drafts()"))]
+            co = int(ad("select public.admin_case_new('Åpen', 'teknisk', array[%d]::bigint[])" % mkt('Åpen sak')))
+            PLT = {'sub': 'user_01GH1', 'role': 'authenticated'}; F32 = '0' * 32
+            TX['refuse'] = [sql(q, w, r, expect_err=True)[0] for q, w, r in (
+                ("select public.agent_case_draft(%d, 'for kort', '%s')" % (co, F32), None, 'service_role'),
+                ("select public.agent_case_draft(%d, '%s', '%s')" % (co, 'x' * 3001, F32), None, 'service_role'),
+                ("select public.agent_case_draft(%d, 'Har alt en issue på GitHub.', '%s')" % (ct, F32), None, 'service_role'),
+                ("select public.agent_case_draft(%d, 'Saken er lukket for lenge siden.', '%s')" % (cc, F32), None, 'service_role'),
+                ("select public.agent_case_draft(%d, 'Uten fingeravtrykket fra drafts.', null)" % co, None, 'service_role'),
+                ("select public.agent_case_draft(%d, 'Admin skriver ikke forslaget.', '%s')" % (co, F32), ADT, 'authenticated'),
+                ("select public.agent_case_drafts(5)", ADT, 'authenticated'),
+                ("select public.admin_case_texts(%d)" % co, PLT, 'authenticated'),
+                ("select public.admin_case_texts(%d)" % co, dict(ADT, aal='aal1'), 'authenticated'),
+                ("select public.admin_case_drafts()", {}, 'anon'),
+                ("select public.admin_case_drafts()", PLT, 'authenticated'))]
+            TX['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209240000_fb_case_texts.sql')).returncode for _ in range(2)]
+        except Exception as e: TX['err'] = str(e)[:400]
+        print(ok(TX.get('texts') == [True] * 3 and TX.get('todo') == [False, 2, False, True] and TX.get('saved') == [False, 'Garnet blir borte når båten ligger i havn.']
+                 and TX.get('again') == [True, 3] and TX.get('cap') == [1500] and TX.get('gone') == [False, False, False] and TX.get('refuse') == [True] * 11 and TX.get('rerun') == [0, 0]),
+              'Sakens tekster og forslaget til issuetekst: hele tekstene til admin (med en vasket kopi), agenten får åpne saker uten issue og uten ferskt forslag, vasket og uten hvem, lagrer bare på slike, en melding lagt inn senere (også en gammel) ber om nytt; bare admin med aal2 og agenten når funksjonene; fila kan kjøres to ganger',
+              TX.get('texts'), TX.get('todo'), TX.get('saved'), TX.get('again'), TX.get('cap'), TX.get('gone'), TX.get('refuse'), TX.get('rerun'), TX.get('err'))
+        # the inbox (AT5, 20261209250000_fb_inbox.sql): open cases and loose reports in one list by importance (weight halved per week
+        # since the newest report; a case has its heaviest report's weight; 2 before the note), a page at a time, with the filters and
+        # «#id»; only the admin with aal2. SQL_INBOX=0 leaves the file out.
+        IB = {}
+        try:
+            ADI = {'sub': '00000000-0000-0000-0000-0000000000ab', 'role': 'authenticated', 'aal': 'aal2'}
+            sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADI['sub'])
+            ai = lambda q: json.loads(sql(q, ADI, 'authenticated'))
+            def mki(body, days, score=None, note=None, meta=None, st='new'):
+                return int(sql("insert into public.feedback (player_id, topic, body, ts, status, ai_score, ai_note, ai_meta, ai_at) values ('user_01GH1', 'bug', '%s', now() - interval '%s days', '%s', %s, %s, %s, %s) returning id"
+                               % (body, days, st, 'null' if score is None else score, 'null' if note is None else "'%s'" % note, 'null' if meta is None else "'%s'::jsonb" % json.dumps(meta, ensure_ascii=False),
+                                  'null' if score is None and note is None else 'now()')))
+            A = mki('Innbx A krasj', 1, 6, 'teknisk: krasj', {'type': 'teknisk', 'omraade': 'navigasjon', 'alvor': 3}, st='seen')
+            B = mki('Innbx B ønske', 0, 3, 'ønske: større båt')
+            C = mki('Innbx C gammel', 14)
+            D = mki('Innbx D i sak', 2, 9, 'teknisk: heng', {'type': 'teknisk', 'omraade': 'fiske', 'alvor': 4})
+            E = mki('Innbx E i sak', 0, 1, 'teknisk: småting')
+            G = mki('[Grunnstøting] Innbx G', 0, 2, 'grunnstøting: kai')
+            cx = int(sql("select public.admin_case_new('Innbx saken', 'teknisk', array[%d, %d]::bigint[])" % (D, E), ADI, 'authenticated'))
+            c0 = int(sql("select public.admin_case_new('Tom sak uten rapporter', 'ønske', array[]::bigint[])", ADI, 'authenticated'))
+            S = mki('Lest i sak', 0, 4, 'teknisk: lest', st='seen')
+            cs = int(sql("select public.admin_case_new('Sak med bare lest', 'teknisk', array[%d]::bigint[])" % S, ADI, 'authenticated'))
+            ids = lambda d: [(i['t'], i['id']) for i in d['items']]
+            box = lambda **k: ai("select public.admin_inbox(%s)" % ', '.join("%s => %s" % (a, ("'%s'" % v) if isinstance(v, str) else ('array[%s]::bigint[]' % ','.join(map(str, v))) if isinstance(v, list) else ('true' if v is True else 'false' if v is False else v)) for a, v in k.items()))
+            d1 = box(q='Innbx')
+            IB['order'] = [ids(d1), d1['total'], [i['w'] for i in d1['items']], round(d1['items'][0]['imp'], 1)]
+            d2 = box(q='Innbx', per=2, pg=1)
+            IB['page'] = [ids(d2), d2['total'], d2['pg'], [r['id'] for r in d2['rows']]]
+            IB['id'] = [ids(box(q='#%d' % A)), ('case', cx) in ids(box(q='#%d' % cx)), ids(box(q='#%d' % E))]
+            IB['filters'] = [ids(box(q='Innbx', kind_f='teknisk')), ids(box(q='Innbx', jonas=True)), ids(box(q='Innbx', skip=[G])), ids(box(q='Innbx', area_f='fiske')),
+                             ids(box(q='Innbx', status_f='seen')), ids(box(q='Innbx', gh_f='pr')), len(box(q='Innbx', gh_f='none')['items'])]
+            dn = ids(box(status_f='new', per=100)); ds = ids(box(status_f='seen', per=100)); dp = ids(box(status_f='planned', per=100))
+            IB['cases'] = [('case', c0) in dn, ('case', cs) in dn, ('case', cs) in ds, ('case', c0) in ds, ('case', cs) in dp, ('case', c0) in ids(box(area_f='fiske', per=100)),
+                           [i['w'] for i in box(q='#%d' % c0)['items'] if i['t'] == 'case']]
+            P = int(sql("insert into public.fb_case (title, kind, created_by) values ('Forslag fra agenten i innboksen', 'teknisk', 'agent') returning id"))
+            da = box(per=200)['items']; pr = [i.get('prop') for i in da]
+            IB['prop'] = [('case', P) in ids({'items': da}), pr == sorted(pr, reverse=True), pr[:1] == [True]]
+            row = [r for r in d1['rows'] if r['id'] == A][0]
+            IB['row'] = [row['kind'], row['area'], row['ai']['score'], 'player' in row and 'vids' in row]
+            gh = lambda **k: (sql("update public.fb_case set %s where id = %d" % (', '.join('%s = %s' % kv for kv in k.items()), cx)), [ids(box(q='Innbx', gh_f=g)) for g in ('none', 'open', 'pr', 'fixed')])[1]
+            cc = [('case', cx)]
+            IB['gh'] = [gh(gh_num=901, gh_state="'open'") == [[('fb', A), ('fb', B), ('fb', G), ('fb', C)], cc, [], []],
+                        gh(gh_state="'not_planned'")[1] == [], gh(gh_state="'completed'", gh_pr=77)[2] == cc, gh(fixed_at='now()') == [[('fb', A), ('fb', B), ('fb', G), ('fb', C)], [], [], cc]]
+            sql("update public.fb_case set gh_num = null, gh_state = null, gh_pr = null, fixed_at = null where id = %d" % cx)
+            IB['more'] = [len(box(q='Innbx', topic_f='bug')['items']), box(q='Innbx', topic_f='ui')['items'], ids(box(q='#%d' % A, status_f='new', kind_f='ønske', jonas=True, skip=[A])),
+                          box(q='Innbx_')['total'], box(q='Innbx ')['total']]
+            sql("update public.feedback set reply = 'Svart før' where id = %d" % A)
+            IB['replies'] = [ai("select public.admin_feedback_replies(array[%d, %d]::bigint[])" % (A, B)) == {str(A): 'Svart før', str(B): None},
+                             sql("select public.admin_feedback_replies(array[1]::bigint[])", {'sub': 'user_01GH1', 'role': 'authenticated'}, 'authenticated', expect_err=True)[0]]
+            IB['refuse'] = [sql("select public.admin_inbox()", w, r, expect_err=True)[0] for w, r in ((PLT if 'PLT' in dir() else {'sub': 'user_01GH1', 'role': 'authenticated'}, 'authenticated'),
+                            (dict(ADI, aal='aal1'), 'authenticated'), ({}, 'anon'))]
+            IB['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261209250000_fb_inbox.sql')).returncode for _ in range(2)]
+        except Exception as e: IB['err'] = str(e)[:400]
+        print(ok(IB.get('order') == [[('case', cx), ('fb', A), ('fb', B), ('fb', G), ('fb', C)], 5, [9.0, 6.0, 3.0, 2.0, 2.0], 9.0]
+                 and IB.get('page') == [[('fb', B), ('fb', G)], 5, 1, [B, G]]
+                 and IB.get('id') == [[('fb', A)], True, [('case', cx)]]
+                 and IB.get('filters') == [[('case', cx), ('fb', A)], [('fb', B)], [('case', cx), ('fb', A), ('fb', B), ('fb', C)], [('case', cx)], [('fb', A)], [], 5]
+                 and IB.get('cases') == [True, True, True, False, False, False, [2]]
+                 and IB.get('prop') == [True, True, True] and IB.get('gh') == [True] * 4 and IB.get('more') == [5, [], [('fb', A)], 0, 5] and IB.get('replies') == [True, True]
+                 and IB.get('row') == ['teknisk', 'navigasjon', 6, True] and IB.get('refuse') == [True] * 3 and IB.get('rerun') == [0, 0]),
+              'Innboksen: saker og løse rapporter i én liste etter viktighet (saken med sin tyngste rapport og sin nyeste dato, 2 før notatet, halvert per uke), sider med total, #id, filtrene for type, område, status, GitHub, Til Jonas og det bunkene holder (skip); «Ny» viser hver åpen sak, også en tom eller en med bare leste; agentens forslag først; GitHub-filteret mot en sak med issue (åpen, lukket uten PR, PR, rettet), emnet, #id forbi filtrene, _ og % som tegn; svarene for flere (admin_feedback_replies); bare admin med aal2; fila kan kjøres to ganger',
+              IB.get('order'), IB.get('page'), IB.get('id'), IB.get('filters'), IB.get('cases'), IB.get('prop'), IB.get('gh'), IB.get('more'), IB.get('replies'), IB.get('row'), IB.get('refuse'), IB.get('rerun'), IB.get('err'))
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:

@@ -50,6 +50,13 @@
   - **Kystposten:** ingen linje i denne runden, fordi ingen `kind` i `news_kind_check` passer og en ny trenger en migrering (valget står i planfila).
   - **Hendelsene:** `crew_laer` med `{k:'sign'|'ask'|'ans'|'lapse'|'done', q, ok}` gjennom `cloudEv` (ingen migrering).
   - Tallene er startverdier. Testene: `tests/unit/laerling.test.mjs` (ikke under ti år, innen 30 døgn over; lotten; spørsmålene og løftet; ett i døgnet; læretida, oppsigelsen, egen båt og merket; stikkprøven med hjemhavn ved Bergen, Bodø og Båtsfjord), `crewlifetest` (børsen, ansettelsen og spørsmålet gjennom knappene), `laerlingshot` (børsen og kortet i begge formater).
+- **Spørsmålene der spilleren ser dem** (Mannskapsstyring S1, steg 213, 09.12.2026; `docs/planer/mannskapsstyring.md`). Fem spillere fant ikke hvor ærend og lærlingspørsmål skulle besvares (de sto bare på kortene i Mannskap-appen).
+  - **Øverst på Om bord › Mannskap og drift** (`ui/05b-work.js` `page`): krangelen eller misnøyen (`cevtHtml`) og kortet «Spørsmål fra mannskapet» med hvert åpent ærend og lærlingspørsmål, med de samme knappene som i appen (`cerr`, `claer`, `cres` i `ui/phone/14-act.js`; `PHONE.askCards` i `ui/phone/13-mannskap-bank-meld.js`). Svarlogikken er den samme; appen beholder kortene sine. Knappene der er 48 px. Det gamle kortet «Uløst krangel om bord. Svar under Ansatte.» er tatt bort, siden krangelen løses på siden.
+  - **«Svar»:** meldingen om et spørsmål har `ask` (personens id, eller `'cevt'`) og `q` (`'err'` eller `'laer'`) (`msg`s fjerde argument i `core/06-services.js`). Så lenge nettopp det spørsmålet står åpent (`msgAskOpen` i `ui/10-rod-acts.js`, samme slag og samme minutt), har toasten en «Svar»-knapp (`toastAsk`), og meldingen i innboksen likeså; begge åpner Om bord › Mannskap og drift. `toast()` i `ui/02-format-state.js` er ikke endret (den fila er `hoy`): knappen legges i toasten etterpå, og toasten tar trykk bare mens den har knappen (`#toast.act.on`).
+  - **Prikken på «Om bord»** (`behDot` i `ui/10c-dock.js`) står så lenge `crewAskOpen()` (`core/14-crewlife.js`) er sann: et ærend ikke svart ja på, et lærlingspørsmål, eller en krangel. Den går med svaret og når spørsmålet løper ut. Med driftsplanen stoppet eller holdt i tillegg lander trykket på spørsmålene øverst, ikke på planen (`DOCK.open`).
+  - **Flåten:** bare et spørsmål på båten du følger, får «Svar» og pekeren til Om bord. Et spørsmål på en annen båt (stilt mens flåteløkka binder `S` til henne, `onVessel`) beholder teksten om Mannskap-appen, som har båtvelgeren (`crewAsk` i `core/06-services.js`). Meldingen bærer båten i `m.v`, og `msgAskOpen` gir usann for en annen båt.
+  - **Teksten** i meldingene er «Trykk Svar, eller se Om bord › Mannskap og drift.» (før «Svar på kortet under Mannskap» og «Løs det under Mannskap»). Håndboka har tipset `mspm`.
+  - **Tester:** S1-blokken i `tests/crewlifetest.py` med ekte trykk: toastens «Svar», «Ja» i skuffen, innboksens «Svar», lærlingens svar i skuffen, prikken som kommer og går, og et spørsmål som løper ut (rød mot koden før: 2 FEIL og tidsavbrudd på knappen som ikke fantes).
 - **Hjemstedet til nye folk** (`crewHome`, rettet 12.11.2026 i steg 45b): mottakene innen **60 km** av hjemhavna, eller de tre nærmeste der de ligger lenger fra hverandre. Før var det de åtte nærmeste, som utenfor Bergen nådde Bokn og Stad, 170 km unna.
 - **Testet:** Vanlig drift med 10 timers fiske og klær ga trivsel 60–70. Hardkjøring med 20 timer per døgn fikk alle tre til å si opp innen fire døgn.
 
@@ -326,6 +333,59 @@ En spiller (Discord 27.11.2026, havsjark med fire juksamaskiner som én mann pas
 - **Kontrollen (27.11.2026)** fant at den første utgaven, som gjorde rekka mindre verdt, fikk ledige hender til å sette seg med tomt kar og under kveitefiske, og trøtte hender til å hvile med fisk i karet. Rettet med `deckLift` i stedet.
 - **Ikke målt:** kystbåten på 21 m (får ikke fiske innenfor grunnlinja på feltet), teiner og havfiskefartøyene. **Ikke rørt:** garn med tre om bord, der den tredje bløgger hele halingen og fangsten ligger usløyd til den er ferdig (24–40 minutter etterarbeid).
 - **Tester:** `tests/unit/juksabord.test.mjs` (10 sjekker med fast mannskap; sett rød mot koden før: 4 FEIL) og `tests/worktest.py`.
+
+## 5.19i-3 Maskinene står mens karet tas unna, og «Ikke på dekk» (Mannskapsstyring S0, 09.12.2026)
+
+Planen: `docs/planer/mannskapsstyring.md` S0. To tilbakemeldinger fra spillet.
+
+- **#900** (havsjark, to ansatte, fire maskiner): «står 2 stk og sløyer og ingen og fisker». Gjenskapt: karet fylles fortere enn bordet sløyer, så begge blir ved bordet, og maskinene står (14 av 20 minutter med 300 kg i karet). **Målt** 09.12.2026 over 108 kjøringer på ti timer (2–8 maskiner, 1–4 hender, med og uten deg, tre fangstrater, plastsjark, havsjark, kyst15): fordelingen i dag ga 370 572 kg og 253 stopp; å alltid sende én til maskinene ga 361 182 kg (−2,5 %) og 409 stopp; å sende én når karet er under halvfullt ga 362 356 kg og 272 stopp; under en fjerdedel 367 222 kg og 257 stopp. Bordet er flaskehalsen: mer ved maskinene fyller bare karet. **Fordelingen står derfor.** Det som var galt, var at det så ut som en feil uten at noe ble sagt: de ved bordet og isen har nå grunnen `tub` («karet tas unna før maskinene»), og «På dekk nå» sier «Juksamaskinene står til karet er tatt unna. Karet fylles fortere enn det sløyes.» Grunnen sies på nytt hvert minutt den holder, og bæres ikke videre (`keepWhy`; kontrollen fant at den sto hele veien hjem). Med «Jukse selv» passer du ingen maskin, så du alene ved rekka teller som ingen ved maskinene (`jigMe`). Den som vil ha én ved maskinene likevel, får det som ordre i S2. Å snu valget betyr en ny regel som sender én til maskinene (de tre variantene over), ikke å ta bort forklaringen. Variantene var midlertidige endringer i `workAssign` som ikke er beholdt; målingen kjøres på nytt med ordren i S2.
+- **#498** (kyst21, døgndrift): kortet under mannskapet het «Fri», og alle som ikke var i `crewAboard()`, sto som «Fri i dag (biyrke)», også frivakta. Nå heter kortet «Frivakt» når alle der sover på frivakt, ellers «Ikke på dekk», og hver har sin grunn (`offWhy` i `ui/05b-work.js`): «Sover på frivakt til hh:mm» (vaktskiftet fra `plan2Watch`), «Fri i dag (biyrke)», «På reise hit, framme hh:mm» / «Flyr fra …», «I land til …» (`offUntil`), «Fri denne turen».
+- **Målingen av auto i fire oppsett** (fasiten S2–S5 måles mot) står i planen, med kommandoen (`python3 tests/mannskapsplay.py auto`).
+- **Tester:** `tests/unit/mannskapsstyring.test.mjs` (7 sjekker; rød mot koden før: 2 FEIL, og de to fra kontrollen røde mot første utgave: 2 FEIL) og S0-blokken i `tests/worktest.py` (begge formater; rød før: 6 FEIL).
+
+## 5.19i-4 Ordrene i fordelingen (Mannskapsstyring S2, steg 214, 09.12.2026)
+
+Planen: `docs/planer/mannskapsstyring.md` S2 (valgene V1, V2, V3 og V5 A). Spillerne ba om å sette hver enkelt til en jobb (#900, #903), hvil (#849), «Sløye selv» ved siden av «Jukse selv» (#611) og å sette en jobb i køen på pause (#883). Siden der ordrene gis, kommer i S4; her er kjernen.
+
+- **Auto er standard, per person.** Uten ordre er fordelingen den samme som før, i alle situasjoner (fingeravtrykket i `tests/unit/mannskapsordre.test.mjs`).
+- **Fast jobb** (`c.post`, en av `POST_ST`): første valg der jobben har arbeid, etter roret under fart, tauene rundt kaia, kokken ved komfyren og trekket (V2). To satt til én plass: den flinkeste får den. Uten arbeid der: hjelper til der Auto setter ham, og tilbake samme minutt det er arbeid (V3). Over 0,85 sliten: Auto.
+- **Fast jobb ved isen** fordeles sist: han iser når noen andre sløyer, sløyd fisk venter eller en på Auto vil ta bordet; ellers sløyer og iser han selv (`postSloy`), slik én alene på dekk gjør (kontrollen 09.12.2026).
+- **Hvil på ordre** (`c.ord = {k:'hvil', til}`): utenfor arbeidet til tida er ute eller under 20 sliten (`ORD_REST`, `workMinute` tar ordren bort). Står utenfor også når alle tar i på dekk; tar roret, lasta eller maten bare når ingen andre kan. Gir foreløpig ikke mer hvile enn en pause på dekk (S3).
+- **«Sløye selv»** (`S.myPost`): du står ved bordet og tar roret bare når ingen andre om bord kan.
+- **Jobb på pause** (`j.hold`, `jobHeld` i `core/06-services.js`): ingen tar den, nedtellingen står (også ved overtid, `jobMinute`), og den holder verken båten ved kaia (`jobsLive`: avgangen, driftsplanen og «Kast loss») eller deg ved båten når du er alene i havn (`jobsOnlyMe` i `core/15-energy.js`). Mannskapet legger inn vedlikehold som før (`careTick`). Bare mannskapets egne jobber; lasta og verftet kan ikke settes på pause.
+- **Det samme med spillet lukket og i flåten** (V5): ordrene er data på personen og i lagringen, uten terning, og gjelder også i driftsplanen; planens vaktrytme går foran fordi de på frivakt ikke er om bord i fordelingen.
+- **Grunnene** står i `WORK_WHY` (`order`, `ordRest`, `postRor`, `postFort`, `postHal`, `postCook`, `postIdle`) og sies på nytt hvert minutt.
+- **#900 målt med ordren:** −2,1 % til +1,9 % kg mot Auto, havsjark med to og tre, med og uten deg (tabellen i planen, `python3 tests/mannskapsplay.py ordre`).
+
+## 5.19i-5 Hvile i køya til sjøs, og hva som trekker innsatsen ned (Mannskapsstyring S3, steg 215, 09.12.2026)
+
+Planen: `docs/planer/mannskapsstyring.md` S3 (V4 A; Jonas valgte 09.12.2026 at Auto hviler når det er rolig). #849: to lærlinger på plastsjarken kom ned fra rødt bare ved kai. #801: spillerne så ikke hvorfor innsatsen var lav.
+
+- **`c.bunk`** (`bunkTick` hver time etter slitenheten i `crewTick`, `bunkMinute` hvert minutt fra `workMinute`, begge i `core/04-crew.js`): `'ord'` (hvil på ordre) eller `'auto'`. Den i køya er ikke i `crewAboard()` (men i `crewAboard(H, true)`), er ikke på dekk i 3D og hviler som frivakta: 8 i timen, 12 om natta. Hvil på ordre går til køya samme minutt; uten ledig køye sier den «tar det med ro på dekk: ingen ledig køye nå».
+- **Bare på båter med køyer** (`bunks()`), høyst så mange som båten har (frivakta og du i din teller), og aldri så mange at ingen er våkne når du ikke er oppe. Uten køyer hviler den med ordre på dekk og sier «tar det med ro: ingen køyer om bord, uthvilt først i land» (`ordRestDeck`); slitasjen er da som for en pause.
+- **Auto** (`BUNK`): den slitneste over 70 når noen andre på dekk har pause (under fart, ligger stille, en rolig time), eller med en gang over 90. Opp igjen under 25, når redskapet settes eller trekkes, i havn, eller når ingen andre er våkne. Med driftsplanens døgndrift (`sleepW`) sender Auto ingen.
+- **Om bord › Mannskap og drift:** kortet «I køya» (eller «Ikke på dekk») med grunnen og energien; hver persons kort har en linje med de to tingene som trekker innsatsen mest ned og et råd (`crewDrag`, `DRIVE_TIP` ved `crewDrive`).
+- **Målt** i planens «S3 gjort»: juksa i tolv timer som før (innenfor støyen på ±3 %); #849 fra 1 196 til 1 526 kg, og slitenheten fra 100 til 26–30.
+- **Redskapet teller dem i køya** (`gearHands` i `core/05-vessels.js`: «garn krever to om bord», trekket, driftsplanens garn), og de står opp samme minutt det settes eller trekkes, også de som hviler på ordre. Arbeidstakten og «sløy først» teller bare de våkne (`handsAboard`). Sovner du med alle i køya, står én opp (`bunkWake`). Driftsplanens hvil for anker venter på dem i køya (`drFat`).
+- **I 3D** forsvinner den som går til køya fra dekket, som frivakta; å gå inn døra venter på `src/js/deckcrew.js` (eid av steg 121 i køen).
+- **Test:** `tests/unit/hvilesjo.test.mjs` (40 sjekker, rød mot koden før).
+
+## 5.19i-6 Ordrene på Om bord (Mannskapsstyring S4, steg 216, 09.12.2026)
+
+Planen: `docs/planer/mannskapsstyring.md` S4. Her gir spilleren ordrene fra S2 og S3 (`c.post`, `c.ord`, `S.myPost`, `j.hold`).
+
+- **Kortet:** raden «Jobb: Auto ▾» og «Hvil» («Ta det med ro» uten køyer, «Avslutt hvilen» mens den gjelder) over styrmann/skipper-raden; ditt kort har «Sløye selv» når det er folk om bord (`ordRow` i `ui/05b-work.js`).
+- **Arket nedenfra** (`sheetHtml`): personens energi og humør, Auto og stasjonene båten har nå, med plasser, flinkhet og hvem som står og er satt der. Brikkene i «På dekk nå» åpner arket for stasjonen, med «Sett hit» og «Ta bort» (#354). Sidens egen tilstand (`sheet`), som `more`: åpent mellom tikkene, lukket med skuffen.
+- **«Hvil»** setter alltid en tid (høyst åtte timer, `REST_H`), og går til køya samme minutt der det er plass.
+- **«Alle på auto»** står øverst bare når noen har en ordre, og tar bort faste jobber, hvil og «Sløye selv».
+- **«Pause» og «Fortsett»** på mannskapets jobber, på siden og i Service-appens arbeidskø (handlingen `wk-hold`).
+- **Test:** `tests/mannskapsordre.py` (ekte trykk, begge formater, 1, 2 og 4 i mannskapet).
+
+## 5.19i-7 Ordrene på driftsplanen og i flåten (Mannskapsstyring S5, steg 217, 09.12.2026)
+
+- Ordrene gjelder overalt der `workAssign` gjelder: på driftsplanen, i flåten og med spillet lukket (V5 A). Planens frivakt og roret går foran (frivakta er ikke i fordelingen; Auto sender ingen til køya mens den går).
+- Planen viser mannskapet under «Planen valgte» (`crewOrders` i `ui/05d-plan2.js`): «auto», eller «Per: fiske · Kari: sløying og hvil · de andre på auto».
+- Tester: `driftsplan2test` S21 (du i land, en dag på planen, ordren og køya), `tests/ordredekk.py` (en fast jobb på hver stasjon, figurene på dekket), `mannskapsordre` (frivakta går foran).
 
 ## 5.19j Dekkene lagt opp etter arbeidsgangen (FB7c–d, steg 125c–d, 15.11.2026)
 

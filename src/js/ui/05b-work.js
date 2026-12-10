@@ -5,6 +5,9 @@ const WORK = (() => {
   const L = (no, en) => S.lang === 'no' ? no : en, kv = (a, b) => '<div class="ph-kv"><span>' + a + '</span><span>' + b + '</span></div>';
   let card = null;   // the person whose card is open
   let more = null;   // the person whose «⋯» is open (UI 2, U2-7: one main button per person, the rest behind it)
+  // the sheet for an order (Mannskapsstyring S4): {id} a person's set job, or {st} who is at a station and who may be set there. The
+  // page's own state, as more, so it stays open while the page is drawn anew every tick; shut with the drawer (shut)
+  let sheet = null;
   const SHORT = {ror:['Ror', 'Helm'], fiske:['Fiske', 'Fish'], haling:['Haling', 'Haul'], blogg:['Bløgging', 'Bleed'], sort:['Krabbe', 'Crab'], sloy:['Sløying', 'Gut'], is:['Ising', 'Ice'], kokk:['Kokk', 'Cook'],
     egn:['Egning', 'Bait'], strip:['Rensing', 'Strip'], mend:['Bøting', 'Mend'], stell:['Vedlikehold', 'Upkeep'], last:['Last', 'Cargo'], pause:['Pause', 'Break']};
   const sn = k => snoVessel() && (k === 'sloy' || k === 'is') ? (k === 'sloy' ? L('Deling', 'Split') : L('Koking', 'Cook')) : k === 'is' && holdFreezes() ? L('Frysing', 'Freeze') : L(SHORT[k][0], SHORT[k][1]);   // (the snow crab factory, H3b)
@@ -34,10 +37,15 @@ const WORK = (() => {
   // ---- «På dekk nå» (Jonas 23.10.2026: brikker): who stands where, nothing to tap, and in one line what waits on deck ----
   function deckNow(A){
     const ks = flowOf().concat(jobSt(), ['kokk']).filter((k, i, a) => a.indexOf(k) === i);
-    const chip = k => { const W = A.filter(p => p.st === k).map(first); if (k === 'kokk' && lagOf() && lagSpec().key.includes('kokk')) W.push(L('Kokken i byssa', 'The cook in the galley')); return '<span class="wk-dk' + (W.length ? ' on' : '') + '"><b>' + sn(k) + '</b>' + (W.join(', ') || '–') + '</span>'; };
+    // (a station one can be set to opens the sheet of who stands there and who may be set there, #354; Mannskapsstyring S4)
+    const tapSt = k => POST_ST.includes(k) && crewAboard().some(c => !c.anon);
+    const chip = k => { const W = A.filter(p => p.st === k).map(first); if (k === 'kokk' && lagOf() && lagSpec().key.includes('kokk')) W.push(L('Kokken i byssa', 'The cook in the galley'));
+      const inner = '<b>' + sn(k) + '</b>' + (W.join(', ') || '–'); return tapSt(k) ? '<button class="wk-dk wk-dkb' + (W.length ? ' on' : '') + (sheet && sheet.st === k ? ' sel' : '') + '" data-pa="wk-st" data-k="' + k + '">' + inner + '</button>' : '<span class="wk-dk' + (W.length ? ' on' : '') + '">' + inner + '</span>'; };
     const wait = ['haling', 'sloy', 'is', 'kokk'].concat(jobSt()).filter((k, i, a) => a.indexOf(k) === i && (k !== 'haling' || S.boat.gop)).map(k => [k, queue(k)])
       .filter(([k, q]) => q && q !== '–' && !/^0 kg/.test(q) && q !== L('ingen på', 'nobody on it')).map(([k, q]) => sn(k).toLowerCase() + ' ' + q);
-    return '<div class="ph-card"><h4>' + L('På dekk nå', 'On deck now') + '</h4><div class="wk-dks">' + ks.map(chip).join('') + '</div>' + (wait.length ? '<p class="ph-note">' + L('Venter: ', 'Waiting: ') + wait.join(' · ') + '</p>' : '') + '</div>';
+    // (the reels with nobody at them while the hands see to the tub: said, so it does not look like a fault; core/13-work.js «tub», #900)
+    const reelsWait = A.some(p => p.why === 'tub') ? '<p class="ph-note">' + L('Juksamaskinene står til karet er tatt unna. Karet fylles fortere enn det sløyes.', 'The jigging reels wait until the tub is seen to. It fills faster than it is gutted.') + '</p>' : '';
+    return '<div class="ph-card"><h4>' + L('På dekk nå', 'On deck now') + '</h4><div class="wk-dks">' + ks.map(chip).join('') + '</div>' + (wait.length ? '<p class="ph-note">' + L('Venter: ', 'Waiting: ') + wait.join(' · ') + '</p>' : '') + reelsWait + '</div>';
   }
   const bar = (v, m, col) => '<div class="qbar"><i style="width:' + clamp(v / m * 100, 0, 100).toFixed(0) + '%;background:' + col + '"></i></div>';
   // energy and mood as small bars without numbers, coloured by how it stands
@@ -58,9 +66,12 @@ const WORK = (() => {
     let h = '<div class="ph-card wk-p"><div class="wk-top">' + (c ? '<button class="wk-name" data-pa="wk-card" data-id="' + id + '">' + c.name + '</button>' : '<b class="wk-name">' + L('Du', 'You') + '</b>') + '<span class="wk-bs">' + tags + '</span></div>';
     h += '<p class="wk-now">' + workDoing(p) + (why && p.why !== 'skipper' ? ' – ' + why : '') + '</p>';
     if (ef) h += '<p class="wk-eff e' + ef.lvl + '">' + ef.text + '</p>';
+    // (#801, Mannskapsstyring S3: the two things that pull the effort down most, each with what helps, core/04-crew.js crewDrag)
+    { const D = c ? crewDrag(c) : []; if (D.length) h += '<p class="ph-note wk-drag">' + D.map(d => d.tip).join(' · ') + '</p>'; }   // (also on a break: one resting because tired needs the advice most, the kontroll 09.12.2026)
     h += '<div class="wk-ms">' + meter(L('Energi', 'Energy'), e) + (c ? meter(L('Humør', 'Mood'), c.morale) : '') + '</div>';
     if (last) h += '<p class="wk-last">«' + last[S.lang] + '» <span class="ph-note">' + hm(last.t / 60) + '</span></p>';
-    if (role) h += '<p class="ph-note">' + L('Fast på ', 'Regular at ') + sn(role).toLowerCase() + '</p>';
+    if (role) h += '<p class="ph-note">' + L('Pleier å stå på ', 'Usually at ') + sn(role).toLowerCase() + '</p>';
+    h += ordRow(p);
     // the skipper runs the boat and the operations plan when you are not aboard, the mate is at the helm when you sleep (13-work.js)
     // (the skipper's card offers no «Gjør til styrmann»: a tap there took the skipper away and the plan went «Ikke klar ennå», GUI review U10)
     // UI 2, U2-7 (docs/planer/ui-2-staaende.md kap. 5, K11): one main button per person and the rest behind «⋯», not two of the same weight.
@@ -74,11 +85,64 @@ const WORK = (() => {
       let opts = c.mate ? [SK] : meAboard() ? [MT, SK] : [SK, MT];
       if (opts.length > 1 && (opts[0] === MT ? crewMate() : crewSkipper()) && !(opts[1] === MT ? crewMate() : crewSkipper())) opts = [opts[1], opts[0]];
       const [m0, ...rest] = opts, open = more === id && rest.length;
-      h += '<div class="wk-btns">' + B(m0[0], m0[1], m0[2], '') + (rest.length ? '<button class="wk-more' + (open ? ' on' : '') + '" data-pa="wk-more" data-id="' + id + '" aria-label="' + L('Mer', 'More') + '" aria-expanded="' + !!open + '">⋯</button>' : '') + '</div>' +
+      h += '<div class="wk-btns">' + B(m0[0], m0[1], m0[2], ' alt') + (rest.length ? '<button class="wk-more' + (open ? ' on' : '') + '" data-pa="wk-more" data-id="' + id + '" aria-label="' + L('Mer', 'More') + '" aria-expanded="' + !!open + '">⋯</button>' : '') + '</div>' +
         (open ? '<div class="wk-menu">' + rest.map(o => B(o[0], o[1], o[2], ' alt')).join('') + '</div>' : '');
     }
     if (c && card === id) h += personCard(c);
     return h + '</div>';
+  }
+  // ---- the orders (Mannskapsstyring S4, docs/planer/mannskapsstyring.md; the core: core/13-work.js POST_ST, postOf, ordRest, core/04-crew.js
+  // bunkOrd, core/06-services.js jobHeld). Auto is the default: a card with no order says «Jobb: Auto», and nothing else changes for one
+  // who never taps. A set job is the first choice where it has work; the helm, the lines, the haul and the cook come before it (V2) ----
+  const restOn = c => !!(c && c.ord && c.ord.k === 'hvil');
+  const restLbl = () => bunks(S.boat) ? L('Hvil', 'Rest') : L('Ta det med ro', 'Take it easy');
+  // the stations the boat has now, in the order the fish goes, then the crew's jobs queued, then the galley
+  const postsNow = () => flowOf().concat(jobSt(), ['kokk']).filter((k, i, a) => a.indexOf(k) === i && POST_ST.includes(k));
+  function ordRow(p){
+    const c = p.c;
+    if (!c){   // your own: «Sløye selv» beside «Jukse selv» (#611), with hands aboard to take the helm
+      if (!crewAboard().some(x => !x.anon)) return '';
+      const on = S.myPost === 'sloy'; return '<div class="wk-ord"><button class="ph-btn alt wk-myp' + (on ? ' set' : '') + '" data-pa="wk-myp" aria-pressed="' + on + '">' + (on ? L('Sløyer selv · slutt', 'Gutting myself · stop') : L('Sløye selv', 'Gut myself')) + '</button></div>'; }
+    if (c.anon) return '';
+    const id = pid(c), k = c.post && POST_ST.includes(c.post) ? c.post : null, open = sheet && sheet.id === id;
+    return '<div class="wk-ord"><button class="ph-btn wk-job' + (k ? ' set' : '') + (open ? ' sel' : '') + '" data-pa="wk-job" data-id="' + id + '" aria-expanded="' + !!open + '">' + L('Jobb: ', 'Job: ') + (k ? sn(k) : 'Auto') + ' ▾</button>' +
+      (restOn(c) ? '<button class="ph-btn alt wk-rest set" data-pa="wk-wake" data-id="' + id + '">' + L('Avslutt hvilen', 'End the rest') + '</button>'
+        : c.fatigue < ORD_REST.low ? '<button class="ph-btn alt wk-rest" disabled>' + L('Uthvilt', 'Rested') + '</button>'   // (a rest on order ends under ORD_REST.low: nothing to give; the kontroll 09.12.2026)
+        : '<button class="ph-btn alt wk-rest" data-pa="wk-rest" data-id="' + id + '">' + restLbl() + '</button>') + '</div>';
+  }
+  // the sheet from below: a person's set job (Auto and the stations, with the places and who stands there and who is set there), or a
+  // station's people (who stands there, and «Sett hit» or «Ta bort» for each of the crew aboard)
+  function sheetHtml(A){
+    if (!sheet) return '';
+    const crew = crewAboard().filter(c => !c.anon), ctx = workCtx(), at = k => A.filter(p => p.st === k).map(first), setTo = k => crew.filter(c => c.post === k).map(c => first({c}));
+    const places = k => JOB_ST[k] || ['egn', 'strip', 'mend', 'stell'].includes(k) ? L('jobb i køen', 'a queued job') : (n => n === Infinity ? L('alle plasser', 'room for all') : n + L(n === 1 ? ' plass' : ' plasser', n === 1 ? ' place' : ' places'))(stPlaces(k, ctx));
+    const head = t => '<div class="wk-sh-h"><b>' + t + '</b><button class="wk-sh-x" data-pa="wk-shx" aria-label="' + L('Lukk', 'Close') + '">✕</button></div>';
+    if (sheet.id){ const c = crewById(sheet.id); if (!c){ sheet = null; return ''; } const cur = c.post && POST_ST.includes(c.post) ? c.post : null;
+      const opt = (k, t, s) => '<button class="wk-opt' + ((k || null) === cur ? ' on' : '') + '" data-pa="wk-post" data-id="' + c.id + '" data-k="' + (k || '') + '"><b>' + t + '</b><span>' + s + '</span></button>';
+      // (who you are choosing for, at the top: energy, mood and what pulls the effort down; the sheet covers the card, Gemini 09.12.2026)
+      const D = crewDrag(c), me = '<div class="wk-ms">' + meter(L('Energi', 'Energy'), 100 - c.fatigue) + meter(L('Humør', 'Mood'), c.morale) + '</div>' + (D.length ? '<p class="ph-note wk-drag">' + D.map(x => x.tip).join(' · ') + '</p>' : '');
+      // (a queued job's station goes by the job's own skill, JOB_SKILL: baiting by the line, mending by the nets; the kontroll 09.12.2026)
+      const sk = k => { const j = (S.jobs || []).find(x => JOB_ST[x.kind] === k), v = stSkill(c, k, ctx, j ? JOB_SKILL[j.kind] : undefined); return v > 0 ? ' · ' + L('flinkhet ', 'skill ') + fmt(v, 1) + '/5' : ''; };
+      return '<div class="wk-sheet" role="dialog">' + head(L('Jobb for ', 'Job for ') + first({c})) + me +
+        '<p class="ph-note">' + L('En fast jobb går foran når den har arbeid. Roret, tauene, trekket og maten går foran den, og uten arbeid der hjelper ' + first({c}) + ' til der det trengs.', 'A set job comes first when it has work. The helm, the lines, the haul and the meal come before it, and with no work there ' + first({c}) + ' helps where needed.') + '</p>' +
+        opt(null, 'Auto', L('fordeler arbeidet selv', 'shares the work out by themselves')) +
+        postsNow().map(k => { const W = at(k), P = setTo(k); return opt(k, sn(k), places(k) + sk(k) + (W.length ? ' · ' + L('står der: ', 'there now: ') + W.join(', ') : '') + (P.length ? ' · ' + L('satt dit: ', 'set to it: ') + P.join(', ') : '')); }).join('') + '</div>'; }
+    const k = sheet.st, W = at(k);
+    return '<div class="wk-sheet" role="dialog">' + head(sn(k) + ' · ' + places(k)) + '<p class="ph-note">' + (W.length ? L('Står der nå: ', 'There now: ') + W.join(', ') : L('Ingen står der nå.', 'Nobody there now.')) + '</p>' +
+      crew.map(c => { const on = c.post === k; return '<div class="wk-opt-r"><span><b>' + first({c}) + '</b> ' + (c.post && POST_ST.includes(c.post) ? L('fast: ', 'set: ') + sn(c.post).toLowerCase() : 'Auto') + '</span><button class="ph-btn' + (on ? ' alt' : '') + '" data-pa="wk-post" data-id="' + c.id + '" data-k="' + (on ? '' : k) + '">' + (on ? L('Ta bort', 'Remove') : L('Sett hit', 'Set here')) + '</button></div>'; }).join('') + '</div>';
+  }
+  // «Alle på auto» on top while anyone has an order (and only then)
+  function autoCard(){
+    const C = (S.crew || []).filter(c => !c.anon && ((c.post && POST_ST.includes(c.post)) || restOn(c))), me = !!S.myPost && meAboard(); if (!C.length && !me) return '';   // (S.myPost is yours, on the boat you are aboard)
+    const what = c => [c.post && POST_ST.includes(c.post) ? sn(c.post).toLowerCase() : null, restOn(c) ? L('hvil', 'rest') : null].filter(Boolean).join(', ');
+    const names = C.map(c => first({c}) + ' (' + what(c) + ')').concat(me ? [L('du (sløying)', 'you (gutting)')] : []);
+    return '<div class="ph-card wk-autoc"><p>' + L('Ordre: ', 'Orders: ') + names.join(', ') + '. ' + L('De andre fordeler arbeidet selv. «Alle på auto» tar bort faste jobber og hvil.', 'The others share the work out by themselves. «All on auto» takes away set jobs and rest.') + '</p><button class="ph-btn" data-pa="wk-auto">' + L('Alle på auto', 'All on auto') + '</button></div>';
+  }
+  // the crew's own jobs on the gear, each with «Pause» or «Fortsett» (#883): one on pause waits, and does not hold her at the quay
+  function jobsCard(){
+    const J = (S.jobs || []).map((j, i) => [j, i]).filter(([j]) => crewJob(j) && JOB_ST[j.kind] && j.kind !== 'last'); if (!J.length) return '';
+    return '<div class="ph-card"><h4>' + L('Mannskapets jobber', 'The crew\'s jobs') + '</h4>' + J.map(([j, i]) => '<div class="wk-opt-r"><span><b>' + (S.lang === 'no' ? j.no : j.en || j.no) + '</b> ' + Math.round(jobDone(j) * 100) + ' %' + (j.hold ? ' · ' + L('på pause', 'paused') : '') + '</span><button class="ph-btn wk-holdb' + (j.hold ? '' : ' alt') + '" data-pa="wk-hold" data-i="' + i + '" data-k="' + j.kind + '">' + (j.hold ? L('Fortsett', 'Resume') : L('Pause', 'Pause')) + '</button></div>').join('') +
+      (J.some(([j]) => j.hold) ? '<p class="ph-note">' + L('En jobb på pause venter på deg, ikke båten på den: avgangen venter ikke på den.', 'A job on pause waits for you, not the boat for it: the departure does not wait for it.') + '</p>' : '') + '</div>';
   }
   // where the boat and the crew are, the samhold, and a short line for each one who is off
   function head(){
@@ -90,31 +154,65 @@ const WORK = (() => {
       '<p class="ph-note">' + (on.size ? L(on.size === 1 ? '1 mønstret på ' : on.size + ' mønstret på ', on.size + ' signed on ') + bn + ' · ' : '') + where + (meAboard() ? '' : ' · ' + L('du er ikke om bord', 'you are not aboard')) + '</p>' +
       (S.crew.length || lagOf() ? '' : '<p class="ph-note">' + L('Ingen mannskap ennå. Ansett folk under Bygd, Ansett.', 'No crew yet. Hire hands under Village, Hire.') + '</p>') + '</div>';
   }
+  // those not on deck, each with why: before, everyone not in crewAboard() was «Fri i dag (biyrke)», also the watch asleep in the bunks
+  // round the clock and those travelling or ashore sick (tilbakemelding #498, kyst21, 29.11.2026: «mannskapet har fri fordi de bare er
+  // fiskere som biyrke selv om alle står att har det som hovedyrke»)
+  function offWhy(c){ const wd = (gDate(S.t / 60).getUTCDay() + 6) % 7;
+    if (c.fly) return c.fly.how ? L('På reise hit, framme ', 'Travelling here, there at ') + hm(c.fly.arr / 60) : L('Flyr fra ' + FLY.from + ', på kaia ', 'Flying from ' + FLY.from + ', at the quay ') + hm(c.fly.arr / 60);
+    if (c.off && c.offUntil) return L('I land til ', 'Ashore until ') + dayStr(c.offUntil / 60);
+    if (c.off) return L('Fri denne turen', 'Off this trip');
+    if (c.sleepW) return L('Sover på frivakt til ', 'Asleep, watch below until ') + hm(plan2Watch(S.t / 60).until);   // (06g-plan2.js: the watch changes at the hour it gives)
+    // (in a bunk at sea, Mannskapsstyring S3, core/04-crew.js bunkTick: on order, or by Auto when worn out; up again under BUNK.down)
+    if (c.bunk) return (c.bunk === 'ord' ? L('Hviler i køya på ordre', 'Resting in the bunk on your order') : L('Hviler i køya til uthvilt', 'Resting in the bunk until rested')) + ' · ' + L('energi ', 'energy ') + Math.round(100 - c.fatigue) + ' %';
+    if (c.bi && c.biDays && !c.biDays[wd]) return L('Fri i dag (biyrke)', 'Off today (part-time)');
+    return L('Ikke om bord', 'Not aboard'); }
   function offLines(){
     const on = new Set(crewAboard().map(c => c.id)), off = S.crew.filter(c => !on.has(c.id)); if (!off.length) return '';
-    return '<div class="ph-card"><h4>' + L('Fri', 'Off') + '</h4>' + off.map(c => '<div class="ph-kv"><span><b>' + c.name.split(' ')[0] + '</b></span><span>' + (c.off ? L('Fri denne turen', 'Off this trip') : L('Fri i dag (biyrke)', 'Off today (part-time)')) + '</span></div>').join('') + '</div>';
+    return '<div class="ph-card"><h4>' + (off.every(c => c.sleepW && !c.off) ? L('Frivakt', 'Watch below') : off.every(c => c.bunk && !c.off) ? L('I køya', 'In the bunk') : L('Ikke på dekk', 'Not on deck')) + '</h4>' + off.map(c => '<div class="ph-kv"><span><b>' + c.name.split(' ')[0] + '</b></span><span>' + offWhy(c) + '</span></div>' + (c.bunk === 'ord' ? '<button class="ph-btn alt wk-rest" data-pa="wk-wake" data-id="' + c.id + '">' + L('Avslutt hvilen', 'End the rest') + '</button>' : '')).join('') + '</div>';
   }
   function page(){
     if (more && !crewById(more)) more = null;   // (the person whose «⋯» was open has left)
-    const team = crewAboard(), G = lagOf(), h = ['<div class="ph-c wk">', head()];
-    if (team.length || G){ const A = workAssign(); h.push(deckNow(A)); if (G) h.push(lagCardHtml());
+    if (sheet && sheet.id && !crewAboard().some(c => c.id === sheet.id)) sheet = null;   // (or the one whose sheet was open: ashore, in the bunk)
+    if (sheet && sheet.st && !postsNow().includes(sheet.st)) sheet = null;   // (or the station: the job done, the gear changed)
+    // (the questions from the crew first, with their answers, as in the Mannskap app: Mannskapsstyring S1; PHONE.askCards in ui/phone/)
+    const team = crewAboard(), G = lagOf(), h = ['<div class="ph-c wk">', typeof PHONE !== 'undefined' && PHONE.askCards ? PHONE.askCards() : '', autoCard(), head()];
+    let A = null; if (team.length || G){ A = workAssign(); h.push(deckNow(A)); h.push(jobsCard()); if (G) h.push(lagCardHtml());
       if (meAboard() && asleep()) h.push('<div class="ph-card wk-p"><div class="wk-top"><b class="wk-name">' + L('Du', 'You') + '</b><span class="wk-bs">' + badge('mate', L('Skipper', 'Skipper')) + '</span></div><p class="wk-now r2">' + L('Sover', 'Asleep') + '</p></div>');
       for (const p of A) if (!(p.c && p.c.anon)) h.push(row(p));   // (the teams are in their card)
-      h.push('<p class="ph-note">' + L('Mannskapet fordeler arbeidet selv, etter hva de kan, hva de er vant med, hvor slitne de er og hva som hoper seg opp. Når båten går, står du til rors. Ellers er du på dekk sammen med de andre. Styrmannen tar roret når du sover eller ikke er om bord.', 'The crew share the work themselves, by what they can do, what they are used to, how tired they are and what is piling up. Under way you are at the helm; otherwise you are on deck with the others. The mate takes the helm when you sleep or are not aboard.') + '</p>'); }
+      h.push('<p class="ph-note">' + L('Mannskapet fordeler arbeidet selv, etter hva de kan, hva de er vant med, hvor slitne de er og hva som hoper seg opp. Når båten går, står du til rors. Ellers er du på dekk sammen med de andre. Styrmannen tar roret når du sover eller ikke er om bord. Med «Jobb» setter du en av dem til en fast jobb.', 'The crew share the work themselves, by what they can do, what they are used to, how tired they are and what is piling up. Under way you are at the helm; otherwise you are on deck with the others. The mate takes the helm when you sleep or are not aboard. With «Job» you set one of them to a set job.') + '</p>'); }
     h.push(offLines());
-    return h.join('') + '</div>';
+    if (!A) sheet = null;
+    return h.join('') + (A ? sheetHtml(A) : '') + '</div>';
   }
   const who = id => id === 'me' ? null : crewById(id);
+  const REST_H = 8;   // a rest on order is given with an end: until rested (core/13-work.js ORD_REST), eight hours at most (the kontroll of S2)
   function act(a, d){
     if (a === 'wk-card'){ card = card === d.id ? null : d.id; return true; }
-    if (a === 'wk-more'){ more = more === d.id ? null : d.id; return true; }
+    if (a === 'wk-more'){ more = more === d.id ? null : d.id; sheet = null; return true; }
     if (a === 'wk-mate' || a === 'wk-sk') more = null;
+    // the orders (Mannskapsstyring S4)
+    if (a === 'wk-job'){ sheet = sheet && sheet.id === d.id ? null : {id:d.id}; more = null; return true; }
+    if (a === 'wk-st'){ sheet = sheet && sheet.st === d.k ? null : {st:d.k}; more = null; return true; }
+    if (a === 'wk-shx'){ sheet = null; return true; }
+    if (a === 'wk-post'){ const c = who(d.id); if (!c) return true; const k = d.k && POST_ST.includes(d.k) ? d.k : null; if (k) c.post = k; else delete c.post; if (sheet && sheet.id) sheet = null;
+      toast(k ? L(first({c}) + ' har fast jobb: ' + sn(k).toLowerCase() + '.', first({c}) + ' has a set job: ' + sn(k).toLowerCase() + '.') : L(first({c}) + ' er på Auto.', first({c}) + ' is on Auto.')); return true; }
+    if (a === 'wk-rest'){ const c = who(d.id); if (!c) return true; if (c.fatigue < ORD_REST.low){ toast(L(first({c}) + ' er uthvilt.', first({c}) + ' is rested.')); return true; } c.ord = {k:'hvil', til:S.t + REST_H * 60}; if (typeof bunkMinute === 'function') bunkMinute();
+      const n = first({c}); toast(c.bunk ? L(n + ' går til køya og hviler til uthvilt, høyst ' + REST_H + ' timer.', n + ' goes to the bunk and rests until rested, ' + REST_H + ' hours at most.')
+        : S.boat.status === 'port' ? L(n + ' hviler mens dere ligger i havn.', n + ' rests while you lie in port.')
+        : S.boat.gop ? L(n + ' går til køya når redskapet er om bord: trekket går foran.', n + ' goes to the bunk when the gear is aboard: the haul comes first.')
+        : !bunks(S.boat) ? L(n + ' tar det med ro, men blir ikke uthvilt før dere er i land: det er ingen køyer om bord.', n + ' takes it easy, but will not be rested before you are ashore: there are no bunks aboard.')
+        : L(n + ' tar det med ro på dekk: ingen ledig køye nå.', n + ' takes it easy on deck: no bunk free now.')); return true; }
+    if (a === 'wk-wake'){ const c = who(d.id); if (!c) return true; delete c.ord; if (c.bunk === 'ord') delete c.bunk; toast(L(first({c}) + ' er tilbake i arbeidet.', first({c}) + ' is back at work.')); return true; }
+    if (a === 'wk-myp'){ S.myPost = S.myPost === 'sloy' ? null : 'sloy'; toast(S.myPost ? L('Du står ved sløyebordet. De andre tar roret når båten går.', 'You stand at the gutting table. The others take the helm under way.') : L('Du fordeler arbeidet med de andre igjen.', 'You share the work with the others again.')); return true; }
+    if (a === 'wk-auto'){ for (const c of S.crew || []){ delete c.post; if (restOn(c)){ delete c.ord; if (c.bunk === 'ord') delete c.bunk; } } if (meAboard()) S.myPost = null; sheet = null; toast(L('Alle er på Auto.', 'Everyone is on Auto.')); return true; }
+    if (a === 'wk-hold'){ let j = (S.jobs || [])[+d.i]; if (j && d.k && j.kind !== d.k) j = (S.jobs || []).find(x => x.kind === d.k && crewJob(x));   // (the queue moved between the drawing and the tap: by its kind)
+      if (!j || !crewJob(j) || j.kind === 'last') return true; j.hold = !j.hold; if (!j.hold) delete j.hold; return true; }
     if (a === 'wk-mate'){ setMate(d.id); const c = who(d.id); if (c) toast(L(c.name.split(' ')[0] + ' er styrmann.', c.name.split(' ')[0] + ' is the mate.')); return true; }
     if (a === 'wk-sk'){ setSkipper(d.id); const c = who(d.id); if (c) toast(L(c.name.split(' ')[0] + ' er skipper når du ikke er om bord.', c.name.split(' ')[0] + ' is the skipper when you are not aboard.')); return true; }
     return false;
   }
   // the drawer shut: the «⋯» shuts with it (10c-dock.js close)
-  const shut = () => { more = null; };
+  const shut = () => { more = null; sheet = null; };
   return {page, act, shut};
 })();
 // a line from the crew shows as a toast when you are aboard

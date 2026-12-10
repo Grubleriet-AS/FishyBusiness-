@@ -65,7 +65,7 @@
       const follow = cur ? '' : '<button class="ph-btn ' + (canBoard ? 'alt' : 'p') + '" data-pa="vfollow" data-id="' + v.id + '">' + L('Følg', 'Follow') + '</button>';
       // (a boat that still goes by her mark is named up front, not behind «⋯»)
       const unn = cur && S.unnamed, more = unn ? [] : ['<button class="ph-btn alt" data-pa="vname" data-id="' + v.id + '">' + L('Gi nytt navn', 'Rename') + '</button>'];
-      if (!me && all.length > 1){ const q = mbQuickWhy(v), sw = q === 'sea' ? L('Må ligge i havn', 'Must lie in port') : q === 'order' ? L('Går i innbytte', 'Being traded in') : q === 'listed' ? L('Ligger til salgs', 'For sale') : '';
+      if (!me && all.length > 1){ const q = mbQuickWhy(v), sw = q === 'sea' ? L('Må ligge i havn', 'Must lie in port') : q === 'order' ? L('Går i innbytte', 'Being traded in') : q === 'listed' ? L('Ligger til salgs', 'For sale') : q === 'gear' ? L('Har redskap i sjøen', 'Has gear in the sea') : '';
         more.push('<button class="ph-btn red" data-pa="vsell" data-id="' + v.id + '"' + (sw ? ' disabled data-why="' + sw + '"' : '') + '>' + L('Selg nå til Kystmegleren · ', 'Sell now to Kystmegleren · ') + kr(mbQuick(v)) + '</button>'); }
       // the broker (Kystmegleren and delivery, M4; the sales between players, B): what is under way stands on the card, the offers sit behind «⋯»
       const mg = me && !mbSale(v) ? '' : mgOwnRow(v), mgOn = !!mbSale(v) || (mktState().del || []).some(d => d.vid === v.id);

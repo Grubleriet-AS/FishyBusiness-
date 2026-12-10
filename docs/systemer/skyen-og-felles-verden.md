@@ -89,7 +89,7 @@ Jonas' valg: gratis å spille med kjøp via Stripe, påkrevd innlogging med Work
   - Innlogging med Supabase Auth og TOTP. Første gang vises QR-koden for autentiseringsappen.
   - Fanene er oversikt, spilletid, frafall, spillbruk, økonomi i spillet, penger, teknikk, geografi og det som må vente.
   - Diagrammene er SVG, uten biblioteker. Tallene oppdateres hvert minutt.
-  - Uten nøkler, eller med `?demo`, vises oppdiktede tall.
+  - Uten nøkler, eller med `?demo` på `localhost` eller en adresse på det lokale nettet (192.168.x, 10.x, 172.16–31.x, for nettbrettet), vises oppdiktede tall. På detstorebla.no og testadressen gir `?demo` innloggingen som ellers (09.12.2026, Magnus: «demo mode is online in prod and probably test too. That should not be the case»; `LOCAL` i `src/admin/js/00-grunn.js`, sjekket i `admintest`).
   - **Test:** `admintest`.
 - **Serveren** (`tools/server/setup.sh` og `Caddyfile`, `.github/workflows/deploy.yml`):
   - Caddy på Hetzner med HTTPS. Kartpakkene bufres i ett år, og siden, service workeren og kartmanifestet sjekkes hver gang.

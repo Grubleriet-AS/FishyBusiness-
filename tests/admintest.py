@@ -67,13 +67,289 @@ async def main():
               'Juks: et merke på kronene sier kassa, kontiene og lånene før og etter, hva en ny båt teller og en solgt forklarer; et merke fra før leses som før', {'ny': jc, 'gammel': jo})
         # the feedback agent: its report in the Agent tab, and under a feedback its suggestion, which «Bruk forslaget» only fills in
         await pg.click('nav button[data-t="agent"]'); await pg.wait_for_timeout(150); ag = await pg.evaluate("document.querySelector('main').innerText")
-        await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_selector('[data-fbai]', timeout=5000)
+        # (the inbox, AT5, gives 50 a page; the blocks before it read the whole list, so one page of 200 here and after the reload)
+        await pg.evaluate("INB.per = 200"); await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_selector('[data-fbai]', timeout=5000)
         before = await pg.evaluate("document.querySelector('.fbrow [data-fbre]').value"); await pg.click('[data-fbai]')
         after = await pg.evaluate("[document.querySelector('.fbrow [data-fbst]').value, document.querySelector('.fbrow [data-fbre]').value]")
         await pg.screenshot(path='admin_agent.png', full_page=True)
         check('Gibostad' in ag and 'Åpne PR-er' in ag and before == '' and after == ['seen', 'Takk! Vi ser på Autonav ved Gibostad.'],
               'the Agent tab shows the reports, and «Bruk forslaget» fills in the suggested status and reply without saving', {'after': after})
         check(demo, 'without keys (or with ?demo) the numbers are marked made-up and there is no sign-in')
+        # the batches (09.12.2026, AT5a of docs/planer/admin-tilbakemeldinger.md): the list opens on the new ones; the game's grounding
+        # reports and the praise that asks for nothing stand in two cards above it, each handled at once, and the list keeps the rest
+        await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_selector('#inbN', timeout=5000)
+        b0 = await pg.evaluate("""(() => { const c = [...document.querySelectorAll('main .card')], t = e => e ? e.innerText : '', ag = c.find(e => /Grunnstøtinger:/.test(e.textContent)), ro = c.find(e => /^Ros:/m.test(e.innerText));
+          const list = [...document.querySelectorAll('.fbrow .fbbody')].map(e => e.textContent), ros = [...document.querySelectorAll('.fbros label')].map(e => e.textContent);
+          return {ag:t(ag), ro:ros, list, all:$('#fbAgAll') && $('#fbAgAll').textContent, send:$('#rosSend') && $('#rosSend').textContent,
+            k:['Bra spill, men båten henger ved kaia', 'Kjempebra spill, takk!', 'Båten stopper ved kaia', 'Topp!', 'Love it but it crashes on my iPad', 'Supergøy!'].map(b => fbKind({body:b, rating:5, topic:'other'}))
+              .concat(['uklar: roser spillet', 'ønske: flere båter', 'ros: liker det'].map(n => fbKind({body:'Topp!', rating:5, topic:'other', ai:{note:n}}))),
+            // the independent check's complaints in praise (09.12.2026): none may be thanked for
+            bad:['Fint spill, båten forsvant', 'Gøy spill, mistet hele fangsten', 'Love it! Glitch in the harbour', 'Nice game, black screen at start', 'Kult spill. Synd at garnet blir borte',
+              'Bra spill, hakker litt', 'Elsker spillet, lagger på mobilen', 'Love it, lags a lot', 'Fint om dere legger til sei', 'Hadde vært kult med flere båter', 'Bra spill. Vil ha flere båter',
+              'Great game, needs more fish', 'Kjekt spel, kvifor er det so dyrt', 'Fint spel, korleis sel eg fisk', 'Bra spill, får itj levert fisk', 'Topp spill, men.', 'Bra, men,båten synker']
+              .filter(b => fbKind({body:b, rating:5, topic:'other'})).concat(fbKind({body:'Gøy!', rating:5, topic:'econ'}) ? ['econ'] : []),
+            good:['Fantastisk spill!', 'Veldig fint laget', 'Så gøy å fiske her', 'So much fun', 'Elsker det 😍', 'Takk for et kjempebra spill', 'Really fun game, keep up the good work'].filter(b => fbKind({body:b, rating:5, topic:'other'}) !== 'ros'),
+            odd:[{ag:{at:[69.5]}}, {ag:{at:[]}}, {ag:{at:[999, 5]}}, {pos:'x'}, null].map(m => agOf({body:'[Grunnstøting] x', meta:m}).at)}; })()""")
+        traps = ('Bra spill, men båten henger ved kaia', 'Fint spill. Kan dere legge til sei?', 'Gøy, men jeg savner flere båter', 'Love it but it crashes on my iPad', 'Great game, please add more fish', 'Kjempebra! Hvorfor koster garn så mye?')
+        check(bool(b0['ag']) and 'Grunnstøtinger: 400 nye' in b0['ag'] and 'Spillets feil' in b0['ag'] and 'Flest på samme sted' in b0['ag'] and b0['all'] == 'Merk alle 400 lest'
+              and len(b0['ro']) == 44 and b0['send'] == 'Svar 44' and not any(t in r for t in traps for r in b0['ro']) and all(any(t in x for x in b0['list']) for t in traps)
+              and not any('[Grunnstøting]' in x for x in b0['list']) and b0['k'] == [None, 'ros', None, 'ros', None, 'ros', 'ros', None, 'ros'] and b0['bad'] == [] and b0['good'] == [] and b0['odd'] == [None] * 5,
+              'Tilbakemeldinger: 400 grunnstøtinger på ett kort og 44 ros i en bunke over lista; ros med en klage eller et spørsmål i seg står i lista', {k: (v if k != 'list' else len(v)) for k, v in b0.items() if k != 'ro'} | {'ros': len(b0['ro'])})
+        # one praise left out stays new and comes into the list; the rest get the reply in their language with status Lest
+        first = await pg.evaluate("+document.querySelector('[data-rosid]').dataset.rosid"); await pg.click('[data-rosid="%d"]' % first)
+        n1 = await pg.evaluate("$('#rosSend').textContent")
+        pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('#rosSend'); await pg.wait_for_function("!document.querySelector('#rosSend') || /Svar 1$|Svar 0$/.test(document.querySelector('#rosSend').textContent)", timeout=10000)
+        b1 = await pg.evaluate("""(() => { const R = FBD.rows.filter(r => fbKind(r) === 'ros'), sent = R.filter(r => r.status === 'seen');
+          return {sent:sent.length, en:sent.filter(r => rosLang(r) === 'en').every(r => r.reply === ROS0.en), no:sent.filter(r => rosLang(r) === 'no').every(r => r.reply === ROS0.no), nen:sent.filter(r => rosLang(r) === 'en').length,
+            left:FBD.rows.find(r => r.id === %d).status, inList:[...document.querySelectorAll('.fbrow')].some(e => e.dataset.id === '%d'), done:(document.querySelector('main').innerText.match(/\\d+ lagret[^.]*\\./) || [''])[0]}; })()""" % (first, first))
+        check(n1 == 'Svar 43' and b1['sent'] == 43 and b1['en'] and b1['no'] and b1['nen'] > 0 and b1['left'] == 'new' and b1['inList'] and b1['done'] == '43 lagret.',
+              'Ros: «Svar 43» svarer hver spiller på sitt språk og merker dem lest; den uten hake står som ny i lista', {'n1': n1} | b1)
+        kept = await pg.evaluate("(() => { const r = FBD.rows.find(r => fbKind(r) === 'grunn'); r.reply = 'Vi ser på det'; return r.id; })()")
+        pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('#fbAgAll'); await pg.wait_for_function("!document.querySelector('#fbAgAll')", timeout=10000)
+        b2 = await pg.evaluate("(() => { const G = FBD.rows.filter(r => fbKind(r) === 'grunn'); return {n:G.length, seen:G.filter(r => r.status === 'seen' && (r.reply === null || r.id === %d && r.reply === 'Vi ser på det')).length, card:/Grunnstøtinger:/.test(document.querySelector('main').textContent)}; })()" % kept)
+        await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.screenshot(path='admin_bunker.png'); await pg.set_viewport_size({'width': 1100, 'height': 900})
+        check(b2 == {'n': 400, 'seen': 400, 'card': False}, '«Merk alle 400 lest» merker grunnstøtingene lest, et svar som alt står, beholdes, og kortet er borte', b2)
+        # under another status the list is as before, without the batches; and praise with the tick taken away stays so after a reload
+        await pg.select_option('#fbS', ''); await pg.wait_for_selector('#inbN', timeout=5000)
+        b3 = await pg.evaluate("(() => { const O = FCD.list(false), inO = new Set(O.flatMap(c => c.fids)); return {rows:INB.d.total, total:FBD.rows.filter(r => !inO.has(r.id)).length + O.length, batches:!!document.querySelector('#fbAgAll, #rosSend, .fbros')}; })()")
+        await pg.reload(); await pg.wait_for_selector('nav button', timeout=20000); await pg.evaluate("INB.per = 200"); await pg.click('nav button[data-t="tilbake"]'); await pg.wait_for_selector('#rosSend', timeout=5000)
+        b4 = await pg.evaluate("({off:!document.querySelector('[data-rosid=\"%d\"]').checked, send:$('#rosSend').textContent})" % first)
+        await pg.evaluate("localStorage.removeItem('dsbRosOff')")
+        check(b3['rows'] == b3['total'] and not b3['batches'] and b4 == {'off': True, 'send': 'Svar 43'},
+              'Under «Alle statuser» har innboksen alle rapporter utenfor en åpen sak og de åpne sakene, uten bunkene; ros uten hake står uten hake etter en ny lasting', b3 | b4)
+        # the cases (AT1 of docs/planer/admin-tilbakemeldinger.md, 09.12.2026): the demo starts with one, its feedback out of the loose list;
+        # ticking two and «Lag sak» makes a second (the bar shows only while something is ticked), «Legg i sak» adds one, «Ta ut» puts one
+        # back in the list, a title with markup is text, and closing a case marks its new feedback read and leaves one case open
+        cs = lambda: pg.evaluate("FCD.list(false).map(c => ({id:c.id, kind:c.kind, title:c.title, note:c.note, fids:c.fids}))")
+        loose = lambda: pg.evaluate("[...document.querySelectorAll('.fbrow')].map(e => +e.dataset.id)")
+        await pg.select_option('#fbS', 'new'); await pg.wait_for_selector('.fbcase[data-fc="1"]', timeout=5000)
+        c0 = await pg.evaluate("""(() => { const g = fbDemo().rows.filter(r => /^Garnet forsvant/.test(r.body)).map(r => r.id), L = [...document.querySelectorAll('.fbrow')].map(e => +e.dataset.id);
+          return {n:g.length, inCase:FCD.list(false)[0].fids.length, inList:g.some(i => L.includes(i)), head:(document.querySelector('main').innerText.match(/Saker: \d+ åpne/) || [''])[0], bar:document.getElementById('fbPick').hidden}; })()""")
+        tor = await pg.evaluate("[...document.querySelectorAll('.fbrow')].filter(e => /Torsken betaler for lite/.test(e.textContent)).map(e => +e.dataset.id)")
+        for i in tor[:2]: await pg.check('[data-fbpick="%d"]' % i)
+        c1 = await pg.evaluate("({bar:document.getElementById('fbPick').hidden, n:$('#fcN').textContent})")
+        await pg.fill('#fcTitle', 'Torsken for billig i Bodø'); await pg.select_option('#fcKind', 'balanse'); await pg.click('#fcNew'); await pg.wait_for_selector('.fbcase[data-fc="4"]', timeout=5000)
+        c2 = [x for x in await cs() if x['id'] == 4]; l2 = await loose()
+        await pg.check('[data-fbpick="%d"]' % tor[2]); await pg.select_option('#fcTo', '4'); await pg.click('#fcAdd'); await pg.wait_for_timeout(200)
+        c3 = [len(x['fids']) for x in await cs() if x['id'] == 4]
+        await pg.click('.fbcase[data-fc="4"] summary'); await pg.click('.fbcase[data-fc="4"] [data-fctake="%d"]' % tor[0]); await pg.wait_for_timeout(200)
+        c4 = [[len(x['fids']) for x in await cs() if x['id'] == 4], tor[0] in await loose()]
+        await pg.click('.fbcase[data-fc="4"] summary'); await pg.fill('.fbcase[data-fc="4"] [data-fctitle]', 'Torskeprisen <b>i</b> Bodø'); await pg.fill('.fbcase[data-fc="4"] [data-fcnote]', 'Prisen er lav')
+        await pg.click('[data-fcsave="4"]'); await pg.wait_for_timeout(200)
+        c5 = await pg.evaluate("""({t:document.querySelector('.fbcase[data-fc="4"] summary b').textContent, tags:document.querySelectorAll('.fbcase[data-fc="4"] summary b b').length, note:FCD.list(false).find(c => c.id === 4).note})""")
+        await pg.click('.fbcase[data-fc="4"] summary'); await pg.wait_for_timeout(100)
+        await pg.set_viewport_size({'width': 800, 'height': 1280}); await pg.check('[data-fbpick="%d"]' % tor[0]); await pg.screenshot(path='admin_saker.png')
+        await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.screenshot(path='admin_saker_liggende.png'); await pg.set_viewport_size({'width': 1100, 'height': 900}); await pg.click('#fcClr')
+        await pg.click('.fbcase[data-fc="1"] summary'); pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('[data-fcclose="1"]'); await pg.wait_for_timeout(200)
+        c6 = await pg.evaluate("""(() => { const g = fbDemo().rows.filter(r => /^Garnet forsvant/.test(r.body)); return {open:FCD.list(false).map(c => c.id), seen:g.every(r => r.status === 'seen' && r.reply == null),
+          head:(document.querySelector('main').innerText.match(/Saker: \d+ åpne/) || [''])[0], back:[...document.querySelectorAll('.fbrow')].some(e => /Garnet forsvant/.test(e.textContent))}; })()""")
+        check(c0['n'] > 0 and c0['inCase'] == c0['n'] and not c0['inList'] and c0['head'] == 'Saker: 3 åpne' and c0['bar'] and len(tor) >= 3 and c1 == {'bar': False, 'n': '2 valgt'}
+              and c2 and c2[0]['kind'] == 'balanse' and sorted(c2[0]['fids']) == sorted(tor[:2]) and not any(i in l2 for i in tor[:2]) and c3 == [3] and c4 == [[2], True]
+              and c5 == {'t': 'Sak #4 · Torskeprisen <b>i</b> Bodø', 'tags': 0, 'note': 'Prisen er lav'} and c6 == {'open': [2, 3, 4], 'seen': True, 'head': 'Saker: 3 åpne', 'back': False},
+              'Saker: tilbakemeldinger i en sak står under saken, ikke i lista; to hakes og blir en ny sak, én legges til, én tas ut, tittelen er tekst, og en lukket sak merker sine lest',
+              {'c0': c0, 'c1': c1, 'c2': c2, 'l2': len(l2), 'c3': c3, 'c4': c4, 'c5': c5, 'c6': c6})
+        # (the kontroll of AT1) a praise row taken out of the batch and put in a case leaves the batch too; a tick does not follow to
+        # another filter; a case shows its feedback even when the list has not fetched it (the demo's list is copies, as the database's)
+        rid = await pg.evaluate("+document.querySelector('[data-rosid]').dataset.rosid")
+        await pg.uncheck('[data-rosid="%d"]' % rid); await pg.evaluate("render()"); await pg.wait_for_selector('[data-fbpick="%d"]' % rid, timeout=5000)
+        await pg.check('[data-fbpick="%d"]' % rid); await pg.fill('#fcTitle', 'Ros i sak'); await pg.click('#fcNew'); await pg.wait_for_selector('.fbcase[data-fc="5"]', timeout=5000)
+        k1 = await pg.evaluate("({batch:!!document.querySelector('[data-rosid=\"%d\"]'), list:!!document.querySelector('.fbrow[data-id=\"%d\"]'), off:FBROSOFF.has(%d)})" % (rid, rid, rid))
+        await pg.check('.fbrow [data-fbpick]'); await pg.select_option('#fbS', ''); await pg.wait_for_selector('#inbN', timeout=5000)
+        # (under «Alle statuser» the new case ranks past the first page: the search finds it)
+        await pg.fill('#inbQ', '#5'); await pg.wait_for_selector('.fbcase[data-fc="5"]', state='attached', timeout=5000)
+        k2 = await pg.evaluate("({n:FBPICK.size, bar:document.getElementById('fbPick').hidden, shown:document.querySelectorAll('.fbcase[data-fc=\"5\"] .fcrow').length})")
+        await pg.fill('#inbQ', ''); await pg.wait_for_function("INB.f.q === '' && INB.d && !INB.busy", timeout=5000)
+        await pg.select_option('#fbS', 'new'); await pg.wait_for_selector('.fbrow', timeout=5000)
+        # (fetched without it: the list under «Ny» leaves out the feedback in a case; taken out, it is back in the list at once)
+        k3 = [await pg.evaluate("FB.rows.some(r => r.id === %d)" % rid)]
+        await pg.click('.fbcase[data-fc="5"] summary'); await pg.click('.fbcase[data-fc="5"] [data-fctake="%d"]' % rid); await pg.wait_for_timeout(300)
+        k3.append(await pg.evaluate("!!document.querySelector('.fbrow[data-id=\"%d\"]')" % rid))
+        check(c6['back'] is False and k1 == {'batch': False, 'list': False, 'off': True} and k2 == {'n': 0, 'bar': True, 'shown': 1} and k3 == [False, True],
+              'Saker etter kontrollen: en melding i en sak står ikke i ros-bunken og hentes ikke til de løse; tatt ut står den i lista med en gang; et valg følger ikke med til et annet filter',
+              {'c6': c6, 'k1': k1, 'k2': k2, 'k3': k3})
+        # the agent's proposals (AT3, 09.12.2026): they stand first, marked; «Godta» makes one the admin's, «Løs opp» gives its reports
+        # back to the list and keeps the agent off them, «Flytt alt dit» merges, and a report ticked inside a case moves with the bar
+        await pg.select_option('#fbS', 'new'); await pg.wait_for_selector('.fbcase.prop', timeout=5000)
+        big = await pg.evaluate("fbDemo().rows.filter(r => r.status === 'new' && /^Ønsker meg en større båt/.test(r.body)).map(r => r.id)")
+        dorg = await pg.evaluate("fbDemo().rows.filter(r => r.status === 'new' && /sei med dorg/.test(r.body)).map(r => r.id)")
+        q0 = await pg.evaluate("""({props:[...document.querySelectorAll('.fbcase.prop')].map(e => +e.dataset.fc), first:+document.querySelector('.fbcase').dataset.fc,
+          head:(document.querySelector('main').innerText.match(/Saker: \d+ åpne · \d+ forslag fra agenten/) || [''])[0], loose:[...document.querySelectorAll('.fbrow')].map(e => +e.dataset.id)})""")
+        q0['bigOut'] = len(big) > 1 and not any(i in q0['loose'] for i in big); q0['loose'] = len(q0['loose'])
+        await pg.click('.fbcase[data-fc="2"] summary'); await pg.set_viewport_size({'width': 800, 'height': 1280})
+        await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"]').scrollIntoView(); scrollBy(0, -130)"); await pg.screenshot(path='admin_forslag.png')
+        await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"]').scrollIntoView(); scrollBy(0, -130)"); await pg.screenshot(path='admin_forslag_liggende.png')
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        await pg.click('[data-fcok="2"]'); await pg.wait_for_timeout(300)
+        q1 = await pg.evaluate("({ok:!!FCD.list(false).find(c => c.id === 2).ok_at, prop:document.querySelector('.fbcase[data-fc=\"2\"]').classList.contains('prop')})")
+        await pg.click('.fbcase[data-fc="3"] summary'); pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('[data-fcdrop="3"]'); await pg.wait_for_timeout(300)
+        q2 = await pg.evaluate("""(ids => ({gone:!FCD.list(false).some(c => c.id === 3), back:ids.every(i => !!document.querySelector('.fbrow[data-id="' + i + '"]')),
+          again:FCD.agent('Igjen', 'ønske', ids)}))""", dorg)
+        await pg.click('.fbcase[data-fc="4"] summary'); await pg.select_option('.fbcase[data-fc="4"] [data-fcinto]', '2')
+        pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('[data-fcmerge="4"]'); await pg.wait_for_timeout(300)
+        q3 = await pg.evaluate("(ids => ({gone:!FCD.list(false).some(c => c.id === 4), into:ids.every(i => FCD.list(false).find(c => c.id === 2).fids.includes(i))}))", tor[1:3])
+        await pg.click('.fbcase[data-fc="2"] summary'); await pg.check('.fbcase[data-fc="2"] [data-fbpick="%d"]' % big[0])
+        await pg.fill('#fcTitle', 'Båt å spare mot'); await pg.click('#fcNew'); await pg.wait_for_timeout(300)
+        q4 = await pg.evaluate("(id => ({in2:FCD.list(false).find(c => c.id === 2).fids.includes(id), inNew:FCD.list(false).some(c => c.id > 5 && c.fids.includes(id))}))", big[0])
+        check(q0['props'] == [2, 3] and q0['first'] == 2 and q0['head'] == 'Saker: 4 åpne · 2 forslag fra agenten' and q0['bigOut'] and len(dorg) > 1
+              and q1 == {'ok': True, 'prop': False} and q2 == {'gone': True, 'back': True, 'again': None} and q3 == {'gone': True, 'into': True} and q4 == {'in2': False, 'inNew': True},
+              'Agentens forslag står først og merket; Godta gjør det til admins, Løs opp gir meldingene tilbake og holder agenten unna, Flytt alt dit slår sammen, og en hake i en sak flytter meldingen',
+              {'q0': q0, 'q1': q1, 'q2': q2, 'q3': q3, 'q4': q4})
+        # one answer to the whole case (Magnus 09.12.2026: «how can i reply to users in one case?»): the English one to a player whose game is
+        # in English, the status for all, the takk-haill once per player; a report noted again as technical is marked in a wish case
+        await pg.evaluate("""(ids => { const R = fbDemo().rows; R.find(r => r.id === ids[1]).meta = {...R.find(r => r.id === ids[1]).meta, lang:'en'};
+          R.find(r => r.id === ids[2]).ai = {note:'teknisk: båten forsvant'}; FB = null; render(); })""", big)
+        await pg.wait_for_selector('.fbcase[data-fc="2"] [data-fcreply]', state='attached', timeout=5000); await pg.click('.fbcase[data-fc="2"] summary')
+        await pg.fill('.fbcase[data-fc="2"] [data-fcnb]', 'Takk! Større båter kommer.'); await pg.fill('.fbcase[data-fc="2"] [data-fcen]', 'Thanks! Bigger boats are coming.')
+        await pg.select_option('.fbcase[data-fc="2"] [data-fcst]', 'planned')
+        odd = await pg.evaluate("[...document.querySelectorAll('.fbcase[data-fc=\"2\"] .fcodd')].map(e => e.textContent)")
+        for w, h, nm in ((800, 1280, 'admin_svar.png'), (1280, 800, 'admin_svar_liggende.png')):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"] .fcreply').scrollIntoView(); scrollBy(0, -200)"); await pg.screenshot(path=nm)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('[data-fcreply="2"]'); await pg.wait_for_timeout(400)
+        q5 = await pg.evaluate("""(ids => { const R = fbDemo().rows.filter(r => FCD.list(false).find(c => c.id === 2).fids.includes(r.id));
+          return {n:R.length, st:[...new Set(R.map(r => r.status))], en:R.find(r => r.id === ids[1]).reply, nb:R.filter(r => r.id !== ids[1]).every(r => r.reply === 'Takk! Større båter kommer.'),
+            haill:R.filter(r => r.rewarded).length, players:new Set(R.map(r => r.player)).size, msg:(document.querySelector('main').innerText.match(/Sak #2: svarte \d+ meldinger fra \d+ spillere\./) || [''])[0],
+            kept:JSON.parse(localStorage.getItem('dsbCaseSvar') || '{}').en}; })""", big)
+        check(odd == ['Notert: teknisk'] and q5['n'] > 2 and q5['st'] == ['planned'] and q5['en'] == 'Thanks! Bigger boats are coming.' and q5['nb'] and q5['haill'] == q5['players']
+              and q5['msg'] == 'Sak #2: svarte %d meldinger fra %d spillere.' % (q5['n'], q5['players']) and q5['kept'] == 'Thanks! Bigger boats are coming.',
+              'Svar alle i saken: det engelske svaret til en spiller med spillet på engelsk, statusen på alle, takk-haill én gang per spiller; en melding notert som teknisk i en ønskesak er merket',
+              {'odd': odd, 'q5': q5})
+        # the case's GitHub issue (AT4/AT7, 09.12.2026): linked by hand, the line says where the fix is; when the routine sees it on main
+        # (klynge.py --belonn → agent_case_gh_set) everyone in the case is answered «fixed», the takk-haill once per player, the case closed
+        await pg.click('.fbcase[data-fc="2"] summary'); await pg.fill('.fbcase[data-fc="2"] [data-fcghn]', '77'); await pg.click('[data-fcgh="2"]'); await pg.wait_for_timeout(300)
+        line = lambda: pg.evaluate("(document.querySelector('.fbcase[data-fc=\"2\"] .fcgh') || {}).textContent || ''")
+        h0 = [await line(), await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"] summary').textContent.includes('GitHub #77')"),
+              await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"] .fcgh a').href")]
+        # closed without a merged PR: the line says to answer by hand
+        await pg.evaluate("FCD.ghSet(2, 'completed', null, false); FB = null; render()"); await pg.wait_for_selector('.fbcase[data-fc="2"] .fcgh', state='attached', timeout=5000)
+        h0.append(await line())
+        # the switch: on; «Slå av» stops the routine's answers (the demo's ghSet refuses as agent_case_gh_set does); «Slå på» again
+        swt = lambda: pg.evaluate("(document.querySelector('.fcsw') || {}).textContent || ''")
+        sw0 = await swt(); pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('#ghSw'); await pg.wait_for_timeout(300)
+        sw1 = [await swt(), await pg.evaluate("(() => { try { FCD.ghSet(2, 'completed', 440, false); return 'ran'; } catch (e){ return e.message; } })()")]
+        for w, h, nm in ((800, 1280, 'admin_synk.png'), (1280, 800, 'admin_synk_liggende.png')):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate("document.querySelector('.fcsw').scrollIntoView(); scrollBy(0, -160)"); await pg.screenshot(path=nm)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('#ghSw'); await pg.wait_for_timeout(300); sw2 = await swt()
+        await pg.evaluate("FCD.ghSet(2, 'completed', 440, false); FB = null; render()"); await pg.wait_for_selector('.fbcase[data-fc="2"] .fcgh', state='attached', timeout=5000)
+        await pg.click('.fbcase[data-fc="2"] summary'); h1 = await line()
+        for w, h, nm in ((800, 1280, 'admin_github.png'), (1280, 800, 'admin_github_liggende.png')):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate("document.querySelector('.fbcase[data-fc=\"2\"]').scrollIntoView(); scrollBy(0, -130)"); await pg.screenshot(path=nm)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        ids2 = await pg.evaluate("FCD.list(false).find(c => c.id === 2).fids")
+        await pg.evaluate("FCD.ghSet(2, 'completed', 440, true); FB = null; render()"); await pg.wait_for_timeout(300)
+        h2 = await pg.evaluate("""(ids => { const R = fbDemo().rows.filter(r => ids.includes(r.id)); return {open:FCD.list(false).some(c => c.id === 2), st:[...new Set(R.map(r => r.status))],
+          haill:R.filter(r => r.rewarded).length, players:new Set(R.map(r => r.player)).size, card:!!document.querySelector('.fbcase[data-fc="2"]')}; })""", ids2)
+        check(h0[0].startswith('Issue #77 · åpen.') and h0[1] and h0[2].endswith('/issues/77') and 'lukket uten en flettet PR' in h0[3] and 'PR #440 · på testadressen, ikke hos spillerne ennå' in h1
+              and sw0.startswith('GitHub-synk: på') and sw1[0].startswith('GitHub-synk: av') and 'Slå på' in sw1[0] and sw1[1] == 'the GitHub sync is off (admin_switches)' and sw2.startswith('GitHub-synk: på')
+              and h2 == {'open': False, 'st': ['fixed'], 'haill': h2['players'], 'players': h2['players'], 'card': False},
+              'GitHub-saken: koblet for hånd, linja sier at issuen er åpen, lukket uten PR, så at PR-en er flettet men ikke sluppet; bryteren slår synken av og på; sluppet får alle svar og takk-haill én gang per spiller, og saken lukkes',
+              {'h0': h0, 'h1': h1, 'h2': h2, 'sw': [sw0, sw1, sw2]})
+        # AT6 (09.12.2026): a case becomes a GitHub issue from admin (the demo stands in for admin-github): the title filled in, a summary
+        # too short is refused, then the issue is made and linked to the case, and a case with an issue has no button
+        # The summary opens with the routine's proposal, and «Foreslå tekst» puts Claude's in (after asking, as the field has text)
+        DRT = 'Rutinen foreslår: spillerne vil sette garn fra land, uten båt.'
+        cid = await pg.evaluate("(() => { const id = FCD.new({title:'Garn fra land', kind:'ønske', fids:[]}); FCD.draftSet(id, '%s'); FB = null; render(); return id; })()" % DRT)
+        sel = '.fbcase[data-fc="%d"]' % cid
+        await pg.wait_for_selector(sel, state='attached', timeout=5000); await pg.click(sel + ' summary'); await pg.click(sel + ' .fcis summary')
+        q = "s => [document.querySelector(s + ' [data-fcist]').value, document.querySelector(s + ' [data-fcisb]').value, document.querySelector(s + ' [data-fcair]').textContent]"
+        i0 = await pg.evaluate(q, sel)
+        said = []; hear = lambda d: (said.append(d.message), asyncio.ensure_future(d.accept())); pg.on('dialog', hear)
+        await pg.click('[data-fcai="%d"]' % cid); await pg.wait_for_timeout(300)
+        ai = await pg.evaluate(q, sel)
+        await pg.fill(sel + ' [data-fcisb]', 'Kort'); cleared = await pg.evaluate("s => document.querySelector(s + ' [data-fcair]').textContent", sel); await pg.click('[data-fcis="%d"]' % cid); await pg.wait_for_timeout(300)
+        await pg.fill(sel + ' [data-fcisb]', 'Spillerne vil sette garn fra land, ikke bare fra båten.')
+        for w, h, nm in ((800, 1280, 'admin_issue.png'), (1280, 800, 'admin_issue_liggende.png')):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate("s => { document.querySelector(s + ' .fcis').scrollIntoView(); scrollBy(0, -200); }", sel); await pg.screenshot(path=nm)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        await pg.click('[data-fcis="%d"]' % cid); await pg.wait_for_selector(sel, state='attached', timeout=5000)
+        i1 = await pg.evaluate("s => ({mark:document.querySelector(s + ' summary').textContent.includes('GitHub #' + (900 + %d)), done:(document.querySelector('main').innerText.match(/Sak #\\d+: issue #\\d+ er laget på GitHub og koblet til saken\\./) || [''])[0], button:!!document.querySelector(s + ' .fcis'), num:FCD.list(false).find(c => c.id === %d).gh_num})" % (cid, cid), sel)
+        pg.remove_listener('dialog', hear)
+        # without the Claude key no «Foreslå tekst», without the GitHub key no form (GET ready/ai false)
+        c2 = await pg.evaluate("(() => { const id = FCD.new({title:'Uten nøkler', kind:'ønske', fids:[]}); FB = null; render(); return id; })()")
+        await pg.wait_for_selector('.fbcase[data-fc="%d"]' % c2, state='attached', timeout=5000)
+        keys = await pg.evaluate("id => { const s = '.fbcase[data-fc=\"' + id + '\"]', r = []; r.push([!!document.querySelector(s + ' .fcis'), !!document.querySelector(s + ' [data-fcai]')]);"
+                                 " GHAI = false; render(); r.push([!!document.querySelector(s + ' .fcis'), !!document.querySelector(s + ' [data-fcai]')]);"
+                                 " GHREADY = false; render(); r.push([!!document.querySelector(s + ' .fcis'), !!document.querySelector(s + ' [data-fcghn]')]); GHREADY = GHAI = true; return r; }", c2)
+        check(i0 == ['Garn fra land', DRT, i0[2]] and i0[2].startswith('Forslag fra rutinen') and ai[1] == 'Spillerne i saken «Garn fra land» ber om det samme (forslag i demoen).' and ai[2].startswith('Forslag fra Claude') and cleared == ''
+              and keys == [[True, True], [True, False], [False, True]],
+              'Forslaget til issuetekst: skjemaet åpner med rutinens forslag, «Foreslå tekst» spør før det bytter ut og fyller inn Claudes, merknaden går når adminen skriver; uten Claude-nøkkel ingen knapp, uten GitHub-nøkkel bare koblingen',
+              {'i0': i0, 'ai': ai, 'cleared': cleared, 'keys': keys})
+        check(i0[0] == 'Garn fra land' and said == ['Bytte ut sammendraget med et nytt forslag fra Claude?', 'sammendraget må være 10–3000 tegn'] and i1 == {'mark': True, 'done': 'Sak #%d: issue #%d er laget på GitHub og koblet til saken.' % (cid, 900 + cid), 'button': False, 'num': 900 + cid},
+              'Issue fra saken: tittelen fylt inn, et for kort sammendrag avvist, så laget og koblet; en sak med issue har ingen knapp', {'i0': i0, 'said': said, 'i1': i1})
+        # AT5 (09.12.2026, docs/planer/admin-tilbakemeldinger.md): the inbox. Cases and loose reports in one list by importance, the
+        # agent's proposals first, 50 a page with the total; badges for type, area and importance; the search asks once, 300 ms after the
+        # last key, keeps the field and its focus, and an answer older than the newest asked for is thrown away; «#3» finds report 3; the
+        # filters; status and reply for several at once
+        await pg.evaluate("INB.per = 50; INB.f = {q:'', kind:'', area:'', gh:'', jonas:false}; INB.live = ''; INB.pg = 0; FBF.status = 'new'; FB = null; render()")
+        await pg.wait_for_selector('#inbN', timeout=5000)
+        n0 = await pg.evaluate("""(() => { const d = INB.d, it = d.items, pr = it.map(i => i.prop), imp = it.filter(i => !i.prop).map(i => i.imp), row = it.find(i => i.t === 'fb' && (d.rows.find(r => r.id === i.id) || {}).area);
+          const card = row && document.querySelector('.fbrow[data-id="' + row.id + '"] h3'), r = row && d.rows.find(x => x.id === row.id);
+          return {total:d.total, n:it.length, propFirst:pr.join() === [...pr].sort((a, b) => b - a).join(), sorted:imp.every((v, k) => !k || imp[k - 1] >= v), pager:(document.querySelector('.inbpg') || {}).innerText || '',
+            badges:card ? [...card.querySelectorAll('.fcmark')].map(e => e.textContent) : null, want:r ? [INB_KIND[r.kind], r.area, 'Viktighet ' + nf(row.imp, 1)] : null,
+            caseBadge:!!document.querySelector('.inbcase .inbimp'), line:$('#inbN').textContent}; })()""")
+        # the debounce: seven keys 40 ms apart give one question, 300 ms after the last
+        s0 = await pg.evaluate("INB.seq"); await pg.click('#inbQ'); await pg.keyboard.type('Torsken', delay=40); await pg.wait_for_timeout(150)
+        s1 = await pg.evaluate("INB.seq"); await pg.wait_for_function("INB.d && !INB.busy && INB.f.q === 'Torsken'", timeout=5000); await pg.wait_for_timeout(100)
+        d1 = await pg.evaluate("""({asked:INB.seq, focus:document.activeElement && document.activeElement.id, val:$('#inbQ').value, n:INB.d.total,
+          all:INB.d.items.every(i => i.t === 'case' ? true : /torsk/i.test((INB.d.rows.find(r => r.id === i.id) || {}).body || ''))})""")
+        # an older answer arriving after a newer one: «Hakker» answers in 900 ms, «#3» at once; the late one is thrown away
+        await pg.evaluate("(() => { INB.lag = a => a.q === 'Hakker' ? 900 : 0; })()")
+        await pg.fill('#inbQ', 'Hakker'); await pg.wait_for_timeout(450); await pg.fill('#inbQ', '#3'); await pg.wait_for_timeout(450)
+        o1 = await pg.evaluate("INB.d.items.map(i => i.t + i.id)"); await pg.wait_for_timeout(900)
+        o2 = await pg.evaluate("[INB.d.items.map(i => i.t + i.id), $('#inbQ').value]")
+        await pg.evaluate("INB.lag = null"); await pg.fill('#inbQ', ''); await pg.wait_for_function("INB.f.q === '' && INB.d && !INB.busy", timeout=5000)
+        # the filters
+        async def filt(sel, val):
+            if sel == '#inbJ': await pg.check(sel)
+            else: await pg.select_option(sel, val)
+            await pg.wait_for_function("INB.d && !INB.busy", timeout=5000); await pg.wait_for_timeout(50)
+            r = await pg.evaluate("""(() => { const cs = Object.fromEntries(FBC.map(c => [c.id, c])); return INB.d.items.map(i => i.t === 'case' ? ['case', cs[i.id].kind, cs[i.id].gh_num || null] : ['fb', inbNk(INB.d.rows.find(r => r.id === i.id)), (INB.d.rows.find(r => r.id === i.id) || {}).area]); })()""")
+            if sel == '#inbJ': await pg.uncheck(sel)
+            else: await pg.select_option(sel, '')
+            await pg.wait_for_function("INB.d && !INB.busy", timeout=5000)
+            return r
+        fk = await filt('#inbKind', 'ønske'); fj = await filt('#inbJ', None); fa = await filt('#inbArea', 'fiske'); fg = await filt('#inbGh', 'none')
+        # the pages
+        p0 = await pg.evaluate("[INB.d.pg, INB.d.items[0].t + INB.d.items[0].id]"); await pg.click('[data-inbpg="1"]'); await pg.wait_for_function("INB.d && INB.d.pg === 1", timeout=5000)
+        p1 = await pg.evaluate("[INB.d.pg, INB.d.items[0].t + INB.d.items[0].id, document.querySelector('.inbpg').innerText.includes('Side 2 av')]")
+        await pg.click('[data-inbpg="0"]'); await pg.wait_for_function("INB.d && INB.d.pg === 0", timeout=5000)
+        # status and reply for two at once
+        two = await pg.evaluate("[...document.querySelectorAll('.fbrow')].slice(0, 2).map(e => +e.dataset.id)")
+        for i in two: await pg.check('.fbrow[data-id="%d"] [data-fbpick]' % i)
+        for w, h, nm in ((800, 1280, 'admin_innboks.png'), (1280, 800, 'admin_innboks_liggende.png')):
+            await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate("document.getElementById('inb').scrollIntoView(); scrollBy(0, -140)"); await pg.screenshot(path=nm)
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
+        await pg.select_option('#fbPickSt', 'seen'); await pg.fill('#fbPickRe', 'Takk, vi ser på det.')
+        asked = []; pg.once('dialog', lambda d: (asked.append(d.message), asyncio.ensure_future(d.accept()))); await pg.click('#fbPickSave')
+        await pg.wait_for_function("!FBRUN && FBPICK.size === 0 && INB.d && !INB.busy", timeout=5000)
+        b5 = await pg.evaluate("ids => ids.map(i => { const r = FBD.rows.find(x => x.id === i); return [r.status, r.reply]; })", two)
+        # (the kontroll of AT5) an empty reply keeps the reply of a report the page has not loaded (in a case); a page past the end
+        # gives the last page; «#3» finds report 3 under a filter that would hide it
+        inc = await pg.evaluate("(() => { const R = fbDemo().rows, i = FCD.list(false).flatMap(c => c.fids).find(f => R.some(x => x.id === f)), r = R.find(x => x.id === i); r.reply = 'Svart før'; FBPICK.add(i); render(); return i; })()")
+        await pg.select_option('#fbPickSt', 'planned'); await pg.fill('#fbPickRe', '')
+        pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('#fbPickSave')
+        await pg.wait_for_function("!FBRUN && FBPICK.size === 0 && INB.d && !INB.busy", timeout=5000)
+        kept = await pg.evaluate("i => { const r = fbDemo().rows.find(x => x.id === i); return [r.status, r.reply]; }", inc)
+        await pg.evaluate("INB.pg = 99; inbLoad()"); await pg.wait_for_function("INB.d && !INB.busy && INB.seq > 0", timeout=5000); await pg.wait_for_timeout(100)
+        past = await pg.evaluate("[INB.d.pg, Math.ceil(INB.d.total / INB.d.per) - 1, INB.d.items.length > 0]")
+        await pg.evaluate("INB.pg = 0; INB.f = {...INB.f, kind:'ønske', q:'#3'}; inbLoad()"); await pg.wait_for_function("INB.d && !INB.busy && INB.f.q === '#3'", timeout=5000); await pg.wait_for_timeout(100)
+        byid = await pg.evaluate("INB.d.items.map(i => i.t + i.id)")
+        await pg.evaluate("INB.f = {q:'', kind:'', area:'', gh:'', jonas:false}; INB.live = ''; inbLoad()"); await pg.wait_for_function("INB.d && !INB.busy && INB.f.q === ''", timeout=5000)
+        check(n0['total'] > 50 and n0['n'] == 50 and n0['propFirst'] and n0['sorted'] and 'Side 1 av' in n0['pager'] and n0['badges'] and all(x in n0['badges'] for x in n0['want']) and n0['caseBadge']
+              and n0['line'].startswith('%d i innboksen' % n0['total']),
+              'Innboksen: saker og løse rapporter i én liste, agentens forslag først og så etter viktighet, 50 per side med totalen, merker for type, område og viktighet', n0)
+        check(s1 == s0 and d1['asked'] == s0 + 1 and d1['focus'] == 'inbQ' and d1['val'] == 'Torsken' and d1['n'] > 0 and d1['all']
+              and o1 == ['fb3'] and o2 == [['fb3'], '#3'],
+              'Søket venter 300 ms etter siste tast og spør én gang, feltet beholder teksten og markøren; et eldre svar som kommer etter et nyere, kastes; «#3» finner rapport 3',
+              {'s0': s0, 's1': s1, 'd1': d1, 'o1': o1, 'o2': o2})
+        check(fk and all(x[1] == 'ønske' for x in fk) and fj and all(x[1] in ('ønske', 'balanse') for x in fj) and fa and all(x[0] == 'fb' and x[2] == 'fiske' for x in fa)
+              and fg and all(x[0] == 'fb' or x[2] is None for x in fg) and p0[0] == 0 and p1[0] == 1 and p1[1] != p0[1] and p1[2],
+              'Filtrene for type, Til Jonas, område og GitHub gir bare det de sier, og «Neste» gir side 2', {'fk': len(fk), 'fj': len(fj), 'fa': len(fa), 'fg': len(fg), 'p0': p0, 'p1': p1})
+        check(len(two) == 2 and b5 == [['seen', 'Takk, vi ser på det.']] * 2 and asked == ['Sett «Lest» på 2 tilbakemeldinger med samme svar?']
+              and kept == ['planned', 'Svart før'] and past[0] == past[1] and past[0] > 0 and past[2] and byid == ['fb3'],
+              'Status og svar for flere samtidig: to valgte får «Lest» og samme svar etter én bekreftelse, og valget tømmes; tomt svar beholder svaret til en rapport i en sak; en side etter slutten gir den siste; «#3» forbi filtrene',
+              {'two': two, 'b5': b5, 'asked': asked, 'kept': kept, 'past': past, 'byid': byid})
         # the media card (steg 28): the home ports by county (Kartverket's, tools/regions/fylke.py) with the parts of the coast under,
         # and the pictures of the formats from docs/sponsor/ (tests/mediekortshot.py), put in by build.mjs
         await pg.click('nav button[data-t="mediekort"]'); await pg.wait_for_timeout(300)
@@ -197,6 +473,22 @@ async def main():
             if r['again']:   # «Prøv igjen» asks once more and draws the dashboard
                 await pg3.click('#again'); await pg3.wait_for_selector('header .ht', timeout=10000); r['drawnAfter'] = True
             await pg3.close(); return r, seen
+        # the first sign-in enrols the second factor under the site's own address (09.12.2026: without issuer Supabase used its Site URL,
+        # localhost:3000, and 1Password saved the code under localhost)
+        pg4 = await br.new_page(); enrol = []
+        async def sb4(route):
+            rq = route.request; u = rq.url.split('sb.test')[1].split('?')[0]
+            if u == '/auth/v1/token': return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'access_token': 'A1', 'refresh_token': 'R1', 'expires_in': 3600}))
+            if u == '/auth/v1/user': return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'factors': []}))
+            if u == '/auth/v1/factors':
+                enrol.append(json.loads(rq.post_data or '{}'))
+                return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'id': 'f1', 'totp': {'qr_code': 'data:image/png;base64,iVBORw0KGgo=', 'secret': 'S', 'uri': 'otpauth://totp/x'}}))
+            await route.fulfill(status=404, body='{}')
+        await pg4.route('https://sb.test/**', sb4); await pg4.route(BASE + 'admin/x', lambda route: route.fulfill(status=200, content_type='text/html', body=html))
+        await pg4.goto(BASE + 'admin/x'); await pg4.wait_for_selector('#login #go', timeout=10000)
+        await pg4.fill('#em', 'a@b.no'); await pg4.fill('#pw', 'x'); await pg4.click('#go'); await pg4.wait_for_selector('#code', timeout=10000); await pg4.close()
+        check(len(enrol) == 1 and enrol[0].get('issuer') == '127.0.0.1' and enrol[0].get('factor_type') == 'totp',
+              'totrinnskoden meldes inn under sidens egen adresse (issuer), ikke Supabase-prosjektets Site URL', enrol)
         import time as _t
         now = int(_t.time())
         k1, s1 = await keyed({'access_token': 'A1', 'refresh_token': 'R1', 'expires_at': now + 60, 't0': (now - 13 * 86400) * 1000})
@@ -214,6 +506,13 @@ async def main():
               and not k2['login'] and any(x[1] == 'A1' for x in s2) and any('refresh_token' in x[2] for x in s2) and k2['ses']['refresh_token'] == 'R2'
               and k3['login'] and not s3 and k3['ses'] is None,
               'the sign-in lasts 14 days: kept past the tab, the token renewed before it runs out and after a 401, and asked for again after 14 days', {'k3': k3, 's3': s3, 'k1': k1['login'], 'k2': k2['login']})
+        # ?demo only on this machine (09.12.2026): the same page under a name that is not localhost asks for the sign-in
+        port = BASE.rsplit(':', 1)[1].strip('/')
+        brh = await p.chromium.launch(args=['--host-resolver-rules=MAP admin.detstorebla.test 127.0.0.1'])
+        ph = await brh.new_page(); await ph.goto('http://admin.detstorebla.test:%s/admin/?demo' % port); await ph.wait_for_selector('#login, nav button', timeout=10000)
+        dh = await ph.evaluate("({login:!!document.getElementById('login'), demo:!!document.querySelector('.demo'), tabs:document.querySelectorAll('nav button').length})"); await brh.close()
+        lh = await pg.evaluate("['localhost', '127.0.0.1', '[::1]', '192.168.1.20', '10.0.0.5', '172.20.1.1', 'detstorebla.no', 'test.detstorebla.no', 'localhost.evil.com', '192.168.1.20.evil.com', '172.32.0.1', '8.8.8.8'].map(h => LOCAL_HOST.test(h))")
+        check(dh == {'login': True, 'demo': False, 'tabs': 0} and lh == [True] * 6 + [False] * 6, '?demo på en annen adresse enn localhost eller det lokale nettet gir innloggingen, ikke demoen', dh | {'lokal': lh})
         print('errors:', errs[:3]); await br.close()
 
 

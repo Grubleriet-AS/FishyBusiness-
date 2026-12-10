@@ -402,7 +402,7 @@
     gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
     // far pass
     PMK('farT'); glChk('frame'); pickLights(eye, t);
-    if (!SKP.terr) drawTerrain(TM, eye, VPf, false); drawWater(VPf, eye); litSetup(VPf); drawLit(STAT, TM); drawTileStatics(TM, eye); drawBuildings(TM); drawUnits(eye, VPf, false, 15000); drawSites(eye, VPf, false, 15000); if (NPCM && !SKP.boats) for (const n of npcFrame(H).v){ const x = n.p.x * 1000, z = n.p.y * 1000, d = Math.hypot(x - eye[0], z - eye[2]); if (d < 30000 && !((n.fleet || n.coast) && d < 1500)) drawLit(NPCM[n.type], model(x - eye[0], (env.tide || 0) - eye[1], z - eye[2], -n.hd, 0, 0)); }
+    if (!SKP.terr) drawTerrain(TM, eye, VPf, false); drawWater(VPf, eye); litSetup(VPf); drawLit(STAT, TM); drawTileStatics(TM, eye); drawBuildings(TM, eye, nearFar); drawUnits(eye, VPf, false, 15000); drawSites(eye, VPf, false, 15000); if (NPCM && !SKP.boats) for (const n of npcFrame(H).v){ const x = n.p.x * 1000, z = n.p.y * 1000, d = Math.hypot(x - eye[0], z - eye[2]); if (d < 30000 && !((n.fleet || n.coast) && d < 1500)) drawLit(NPCM[n.type], model(x - eye[0], (env.tide || 0) - eye[1], z - eye[2], -n.hd, 0, 0)); }
     PMK('farSea'); glChk('far'); drawVind(VPf, eye, dt, true); glChk('vindF');
     if (!SKP.sea) drawSea(VPf, eye, t, 1); glChk('seaF');
     drawSeaLights(VPf, eye, t, false);

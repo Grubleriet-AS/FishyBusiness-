@@ -863,7 +863,15 @@ const PUB3 = (() => {
     if (PUBSOC.liveTick(quizRefresh)) quizRefresh();
     if (PL.ids.length) PUBSOC.greetFetch();   // (the greetings while others sit here, so a round bought reaches them: at most every 20 s)
     if (panelKey === null && Date.now() - (tick.brag || 0) > 60000){ tick.brag = Date.now(); PUBSOC.bragFetch(); }   // (the wall, once a minute)
-    if (S.boat.status !== 'port' || !pubOpen(H_())){ toast(L('Bartenderen roper siste runde. Puben stenger.', 'The bartender calls last orders. The pub closes.')); close(); }
+    // last orders at 02:30 (five minutes on the clock at the game's pace), once an evening
+    const hr = gDate(H_()).getUTCHours() + gDate(H_()).getUTCMinutes() / 60, ev = pubEvening(H_());
+    if (hr >= 2.5 && hr < 3 && tick.warn !== ev){ tick.warn = ev; toast(L('Bartenderen roper siste runde. Puben stenger klokka 03.', 'The bartender calls last orders. The pub closes at 03:00.')); }
+    if (S.boat.status !== 'port'){ toast(L('Bartenderen roper siste runde. Puben stenger.', 'The bartender calls last orders. The pub closes.')); close(); return; }
+    if (!pubOpen(H_())){
+      // (a hand at the card table she still holds cards in is played out first, as a house plays the last hand: no new one is dealt)
+      if (typeof PKR !== 'undefined' && PKR.inHand()){ if (tick.last !== ev){ tick.last = ev; toast(L('Siste hånd. Puben stenger når den er spilt ferdig.', 'Last hand. The pub closes when it is played out.')); } return; }
+      toast(L('Puben stenger for i kveld.', 'The pub closes for tonight.')); close();
+    }
   }
 
   // ---------- open and close ----------

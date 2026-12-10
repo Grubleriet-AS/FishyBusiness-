@@ -101,6 +101,63 @@ async def main():
         r14 = await pg.evaluate("""id => { const c = crewById(id); return c && {ask:!!c.laer.ask, n:c.laer.n, g:c.gear.garn, line:c.life.story.slice(-1)[0][1], card:document.querySelectorAll('[data-pa=claer]').length, head:[...document.querySelectorAll('.ph-laer')].map(e => e.innerText).join(' ')}; }""", r11['id'])
         check(r14 and not r14['ask'] and r14['n'] == 1 and r13 and abs(r14['g'] - r13['g'] - 0.3) < 1e-9 and 'Lærte' in r14['line'] and r14['card'] == 0 and 'dag 1 av 90' in r14['head'],
               'apprentice: the right answer lifts his net skill by 0.3, is a line in his story, and the card shows day 1 of 90', r14)
+        # Mannskapsstyring S1 (docs/planer/mannskapsstyring.md): the questions are found and answered where the crew is. An errand: the toast
+        # has «Svar», which opens Om bord › Mannskap og drift with the question on top; «Ja» there answers it; the dot on «Om bord» comes with
+        # the question and goes with the answer. The apprentice's question: «Svar» on the message in the phone's inbox, and the answer on the
+        # card in the drawer. A question that runs out takes the dot with it. All taps are real clicks.
+        dot = "!!document.querySelector('#dock [data-dk=beh] .dk-dot')"
+        await pg.evaluate("(() => { PHONE.show(false); DOCK.close(); })()"); await pg.wait_for_timeout(200)
+        s1 = await pg.evaluate("""(() => { const b = S.boat, hp = portById('husoy'); S.cevt = null; S.tut = 0; S.me = S.cur;
+          const mk = () => Object.assign(genCrew(), {bi:false, biDays:null, off:false, fatigue:0, age:35, yrs:10, homePort:'husoy', home:'Husøy', hiredT:S.t - 30 * 1440});
+          const A = mk(), B = mk(); delete A.opp; delete B.opp; S.crew = [A, B]; crewLife(A); crewLife(B); S.crew.forEach(c => { delete c.err; c.life.errT = -1e9; });
+          b.status = 'fishing'; b.port = null; b.errFrom = null; b.pos = {x:hp.p.x - 2, y:hp.p.y - 3}; S.plan = null; S.t = Math.floor(S.t / 1440) * 1440 + 1440 + 10 * 60; refreshAll(); renderActs(); const d0 = """ + dot + """;
+          window.CREW_SEED = 7; const p0 = ERRAND.p; ERRAND.p = 1; WX_FORCE = {w:5, d:180}; crewTick(S.t / 60); ERRAND.p = p0; WX_FORCE = null; refreshAll(); renderActs();
+          const who = S.crew.find(c => c.err), t = document.getElementById('toast');
+          return {d0, asked:!!who, id:who && who.id, dot:""" + dot + """, btn:(t.querySelector('.tst-btn') || {}).textContent || null, act:t.classList.contains('act') && t.classList.contains('on'), open:(typeof crewAskOpen === 'function' && crewAskOpen()), msg:S.msgs.slice(-1)[0].no}; })()""")
+        check(not s1['d0'] and s1['asked'] and s1['open'] and s1['dot'] and s1['btn'] == 'Svar' and s1['act'] and 'Trykk Svar' in s1['msg'], 'S1: an errand asked: the toast has «Svar», the message says where, and «Om bord» has the dot', s1)
+        if s1['btn']:
+            await pg.click('#toast .tst-btn'); await pg.wait_for_timeout(400)
+        s2 = await pg.evaluate("""id => { const dr = document.getElementById('drawerBody'), first = dr.querySelector('.ph-c.wk > .ph-card');
+          return {page:DOCK.page, tab:(dr.querySelector('.ph-sub button.on') || {}).textContent, top:first && first.classList.contains('wk-ask'), btns:[...dr.querySelectorAll('.wk-ask [data-pa=cerr][data-id="' + id + '"]')].map(e => e.textContent),
+            toastOff:!document.getElementById('toast').classList.contains('on')}; }""", s1['id'])
+        check(s2['page'] == 'beholdning' and s2['tab'] == 'Mannskap og drift' and s2['top'] and s2['btns'] == ['Ja', 'Ikke nå'] and s2['toastOff'], 'S1: «Svar» opens Om bord › Mannskap og drift with the question on top, «Ja» and «Ikke nå»', s2)
+        await pg.click('#drawerBody .wk-ask [data-pa=cerr][data-o=yes]'); await pg.wait_for_timeout(400)
+        s3 = await pg.evaluate("id => { refreshAll(); renderActs(); const c = crewById(id); return {ok:!!(c.err && c.err.ok), card:!!document.querySelector('#drawerBody .wk-ask'), open:(typeof crewAskOpen === 'function' && crewAskOpen()), dot:" + dot + "}; }", s1['id'])
+        check(s3['ok'] and not s3['card'] and not s3['open'] and not s3['dot'], 'S1: «Ja» in the drawer answers it: the card goes, and the dot with it', s3)
+        # the apprentice's question, answered from the message in the phone
+        await pg.evaluate("DOCK.close()")
+        s4 = await pg.evaluate("""(() => { const c = S.crew[0]; c.laer = {t0:S.t - 1440, n:0, q:[]}; c.lv = 'lærling'; window.CREW_SEED = 3; laerAsk(c, 'garn'); refreshAll(); renderActs();
+          return {id:c.id, o:c.laer.ask.o, dot:""" + dot + """, open:(typeof crewAskOpen === 'function' && crewAskOpen())}; })()""")
+        await pg.evaluate("PHONE.open('meld')"); await pg.wait_for_timeout(400)
+        s5 = await pg.evaluate("[...document.querySelectorAll('#phone .ph-msg [data-pa=open][data-a=arbeid]')].map(e => e.textContent)")
+        check(s4['dot'] and s4['open'] and s5 == ['Svar'], 'S1: the apprentice asks: the dot, and «Svar» on his message in the inbox (only on the one still open)', [s4, s5])
+        if s5:
+            await pg.click('#phone .ph-msg [data-pa=open][data-a=arbeid]'); await pg.wait_for_timeout(500)
+        s6 = await pg.evaluate("id => ({phone:PHONE.isOpen(), page:DOCK.page, btns:document.querySelectorAll('#drawerBody .wk-ask [data-pa=claer][data-id=\"' + id + '\"]').length})", s4['id'])
+        check(not s6['phone'] and s6['page'] == 'beholdning' and s6['btns'] == 3, 'S1: «Svar» in the inbox closes the phone and opens the drawer on his question, three answers', s6)
+        if s6['btns']:
+            await pg.click('#drawerBody .wk-ask [data-pa=claer][data-id="%s"][data-o="%d"]' % (s4['id'], s4['o'].index(0))); await pg.wait_for_timeout(400)
+        s7 = await pg.evaluate("id => { refreshAll(); renderActs(); const c = crewById(id); return {ask:!!c.laer.ask, n:c.laer.n, card:!!document.querySelector('#drawerBody .wk-ask'), dot:" + dot + "}; }", s4['id'])
+        check(not s7['ask'] and s7['n'] == 1 and not s7['card'] and not s7['dot'], 'S1: his answer given in the drawer: the question and the dot are gone', s7)
+        # a question that runs out takes the dot with it
+        s8 = await pg.evaluate("""(() => { DOCK.close(); const c = S.crew[0]; c.laer.qT = -1e9; window.CREW_SEED = 3; laerAsk(c, 'garn'); refreshAll(); renderActs(); const d1 = """ + dot + """;
+          c.laer.ask.t0 -= LAER.life + 60; laerHour(S.t / 60); refreshAll(); renderActs(); return {d1, ask:!!c.laer.ask, d2:""" + dot + """}; })()""")
+        check(s8['d1'] and not s8['ask'] and not s8['d2'], 'S1: a question that runs out takes the dot with it', s8)
+        # (the kontroll 09.12.2026, A) a question waits and the operations plan is stopped (its own dot): «Svar» lands on the question on
+        # top, not on the plan under the crew
+        s9 = await pg.evaluate("""(() => { const c = S.crew[0]; c.laer.qT = -1e9; window.CREW_SEED = 3; laerAsk(c, 'garn'); const o0 = S.ops;
+          S.ops = Object.assign(plan2New({v:DRV3}), {on:false, stop:'test'}); refreshAll(); renderActs(); DOCK.open('arbeid'); const dr = document.getElementById('drawerBody'), q = dr.querySelector('.wk-ask');
+          const r = q && q.getBoundingClientRect(), R = dr.getBoundingClientRect(), out = {plan:!!dr.querySelector('.dr-page'), seen:!!r && r.top >= R.top - 1 && r.top < R.bottom, st:dr.scrollTop};
+          S.ops = o0; delete c.laer.ask; DOCK.close(); refreshAll(); return out; })()""")
+        check(s9['plan'] and s9['seen'] and s9['st'] == 0, 'S1: with the plan stopped as well, «Svar» brings up the question on top, not the plan', s9)
+        # (the kontroll 09.12.2026, B) a question on another boat of the fleet, asked while the fleet loop is on her: no «Svar», and the
+        # message points to the Mannskap app (which has the boat chooser), not to Om bord, which is the boat you follow
+        s10 = await pg.evaluate("""(() => { toastClear(); const v = {id:'vS1'}; storeVessel(v); S.fleet.push(v); let n0 = S.msgs.length;
+          onVessel(v, () => { const c = Object.assign(genCrew(), {homePort:'husoy', home:'Husøy', hiredT:S.t - 30 * 1440}); crewLife(c); S.crew = [c]; c.laer = {t0:S.t - 1440, n:0, q:[]}; c.lv = 'lærling'; window.CREW_SEED = 3; laerAsk(c, 'garn'); });
+          const m = S.msgs.slice(-1)[0], t = document.getElementById('toast'); S.fleet = S.fleet.filter(x => x !== v); refreshAll(); renderActs();
+          return {n:S.msgs.length - n0, ask:!!m.ask, open:msgAskOpen(m), btn:!!t.querySelector('.tst-btn'), txt:m.no.slice(-40), dot:""" + dot + """}; })()""")
+        check(s10['n'] == 1 and not s10['ask'] and not s10['open'] and not s10['btn'] and 'under Mannskap' in s10['txt'] and not s10['dot'],
+              'S1: a question on another boat of the fleet: no «Svar», the message points to the Mannskap app', s10)
         check(not errs, 'no page errors', errs[:3])
         await br.close()
     print('FEIL: ' + ', '.join(bad) if bad else 'alt OK')

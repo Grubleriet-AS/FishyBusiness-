@@ -5,7 +5,11 @@ Code environment, which sessions use without seeing it; it is never written anyw
 (--out, by default a temporary folder) and never into git.
 
     python3 tools/feedback/agent.py list [--lim 40] [--out DIR] [--imgs]     the new feedback to DIR/feedback.json (pictures to DIR/img/)
-    python3 tools/feedback/agent.py note ID --score 6 --status seen --note "..." [--reply "..."]
+    python3 tools/feedback/agent.py note ID --status seen --type teknisk --area navigasjon --sev 3 --money nei [--players 2] [--repeat ja]
+                                     --short "..." [--note "klynge:<id> som #8"] [--reply "..."]
+                                                                                the note after the schema (tools/feedback/notatskjema.py):
+                                                                                checked before it is saved, the text made from the fields
+    python3 tools/feedback/agent.py note ID --status planned --note "..."       a new note on one already noted; its fields stay
     python3 tools/feedback/agent.py run --report RAPPORT.md [--pr URL "title"]... [--n 12]
     python3 tools/feedback/agent.py tech [--days 7] [--out DIR]                 the errors and the frame rate by device to DIR/tech.json
     python3 tools/feedback/agent.py incidents [--days 30] [--out DIR]           the groundings, the blows and the collisions to DIR/incidents.json,
@@ -14,12 +18,24 @@ Code environment, which sessions use without seeing it; it is never written anyw
     python3 tools/feedback/agent.py fixed ID --pr URL --ver V                    a fix of this feedback is out with the players: status
                                                                                 fixed, a confirmation and the takk-haill once (18.11.2026;
                                                                                 tools/triage/klynge.py --belonn does it by itself)
+    python3 tools/feedback/agent.py cases [--lim 60] [--out DIR]               the open cases and the loose wishes and balance reports to
+                                                                                DIR/cases.json (AT3, docs/planer/admin-tilbakemeldinger.md)
+    python3 tools/feedback/agent.py case --fids 1,2,3 (--cid N | --title "..." --kind ønske|balanse)
+                                                                                those into the open case N, or into a new proposal
+    python3 tools/feedback/agent.py drafts [--lim 10] [--out DIR]               the open cases without an issue that need a proposed issue
+                                                                                text (none yet, or a report newer than it) to DIR/drafts.json
+    python3 tools/feedback/agent.py draft CID --text "..." [--from DIR]         saves the proposal, in your own words: refused when it repeats
+                                                                                six of a player's words in a row (AT6, Magnus 09.12.2026)
     python3 tools/feedback/agent.py --test list ...                             the same against the test project (what Jonas sends from
                                                                                 test.detstorebla.no); use another --out than production's
 """
-import argparse, base64, json, os, sys, tempfile, urllib.error, urllib.request
+import argparse, base64, json, os, re, sys, tempfile, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import notatskjema as NS
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'triage'))
+import viktighet as V
 CLOUD = json.load(open(os.path.join(ROOT, 'src', 'data', 'cloud.json')))
 URL = CLOUD['supabaseUrl'].rstrip('/') + '/functions/v1/feedback-agent'
 
@@ -87,6 +103,54 @@ def incidents(d, out):
               ','.join('%s %d' % kv for kv in c['how'].items()), ','.join('%s %d' % kv for kv in c['boat'].items()), c['last'][:16]))
 
 
+def row_of(fid, src):
+    """The feedback from feedback.json (klynge.py's or list's --out), or None. klynge.py keeps the new ones in rows."""
+    try: d = json.load(open(os.path.join(src, 'feedback.json'), encoding='utf-8'))
+    except (OSError, ValueError): return None
+    rows = (d.get('rows') or []) + (d.get('noted') or [])
+    return next((x for x in rows if x.get('id') == fid), None)
+
+
+def body_of(fid, src):
+    return (row_of(fid, src) or {}).get('body')
+
+
+def fields(o):
+    """The schema's fields from the arguments, and what breaks it."""
+    m = {'type': o.type, 'omraade': o.area, 'alvor': o.sev, 'penger': {'ja': True, 'nei': False}.get(o.money), 'gjentakbar': {'ja': True, 'nei': False}.get(o.repeat),
+         'kort': o.short, 'svar': o.reply}
+    body = body_of(o.id, o.src) if o.src else None
+    if body is None:   # without the player's text the check for the player's own words cannot be made: never saved unchecked
+        return m, ['fant ikke meldingen #%d i %s: gi --from med mappa som har feedback.json (klynge.py --out)' % (o.id, os.path.join(o.src or '?', 'feedback.json'))]
+    return m, NS.validate(m, body)
+
+
+def note(o):
+    """The first note with the schema's fields, or a new note on one already noted (no --type: its fields, score and reply stay).
+    Until note2 is deployed (feedback-agent, 20261209230000_fb_note_fields.sql) the note goes the old way, without the fields: klynge.py's
+    rules fill them, and a re-note needs --score then (the old way sets a missing score to 0)."""
+    if o.type is None:
+        if not o.note: sys.exit('note: --type and the fields, or --note for a new note on one already noted')
+        m, text = None, o.note
+    else:
+        if o.score is not None: sys.exit('note %d: no --score on a first note, nothing saved: the weight is worked out from --sev and --players (tools/triage/viktighet.py)' % o.id)
+        m, err = fields(o)
+        if o.players < 1: err.append('--players: at least 1 (the player who sent it)')
+        if err: sys.exit('note %d does not hold the schema, nothing saved:\n  - ' % o.id + '\n  - '.join(err))
+        text = NS.note_text(m, o.note)
+        o.score = V.of_row(row_of(o.id, o.src) or {}, m['alvor'], o.players, m['type'])
+    try: call('note2', fid=o.id, note=text, score=o.score if m else None, st=o.status, reply=o.reply, meta=m)   # (a new note keeps its weight)
+    except SystemExit as e:
+        if not OLD_ONLY.search(str(e)): raise
+        if o.score is None: sys.exit('note %d: note2 is not deployed yet, and the old way needs --score (it would set the score to 0)' % o.id)
+        call('note', fid=o.id, note=text, score=o.score, st=o.status, reply=o.reply)
+        print('noted', o.id, '(the old way: note2 is not deployed yet, so the fields come from the rules)'); return
+    print('noted', o.id, '(%s, %s, %d)' % (m['type'], m['omraade'], m['alvor']) if m else '(new note, the fields stay)')
+
+
+OLD_ONLY = re.compile(r'unknown op|agent_note2|does not exist|could not find the function', re.I)
+
+
 def main():
     global URL
     ap = argparse.ArgumentParser()
@@ -95,11 +159,23 @@ def main():
     a = sub.add_parser('list'); a.add_argument('--lim', type=int, default=40); a.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     a.add_argument('--imgs', action='store_true')
     n = sub.add_parser('note'); n.add_argument('id', type=int); n.add_argument('--score', type=float); n.add_argument('--status', choices=['new', 'seen', 'fixed', 'planned', 'no'])
-    n.add_argument('--note', required=True); n.add_argument('--reply')
+    n.add_argument('--note', help='with --type: what comes after the description (klynge:<id>, som #8, a PR link); without: the whole note, '
+                                  'for a new note on one already noted (rettet: …, a PR) that keeps its fields'); n.add_argument('--reply')
+    # the schema's fields (tools/feedback/notatskjema.py, AT3): the first note on a message gives them all
+    n.add_argument('--type'); n.add_argument('--area'); n.add_argument('--sev', type=int); n.add_argument('--money', choices=['ja', 'nei'])
+    n.add_argument('--players', type=int, default=1, help='how many different players report the same (the weight is worked out from it)')
+    n.add_argument('--repeat', choices=['ja', 'nei', 'ukjent'], default='ukjent'); n.add_argument('--short', help='what it is about, in your own words')
+    n.add_argument('--from', dest='src', required=False, help='the folder with feedback.json (klynge.py\'s --out, <scratchpad>/triage), for the player\'s text')
     tc = sub.add_parser('tech'); tc.add_argument('--days', type=int, default=7); tc.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     ic = sub.add_parser('incidents'); ic.add_argument('--days', type=int, default=30); ic.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     fx = sub.add_parser('fixed'); fx.add_argument('id', type=int); fx.add_argument('--pr', required=True); fx.add_argument('--ver', default='?')
     sub.add_parser('uke')
+    cs = sub.add_parser('cases'); cs.add_argument('--lim', type=int, default=60); cs.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
+    cp = sub.add_parser('case'); cp.add_argument('--fids', required=True, type=lambda v: [int(x) for x in v.split(',') if x.strip()])
+    cp.add_argument('--cid', type=int); cp.add_argument('--title'); cp.add_argument('--kind', choices=['ønske', 'balanse'])
+    ds = sub.add_parser('drafts'); ds.add_argument('--lim', type=int, default=10); ds.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
+    dr = sub.add_parser('draft'); dr.add_argument('cid', type=int); dr.add_argument('--text', required=True)
+    dr.add_argument('--from', dest='src', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'), help='the folder with drafts.json (drafts --out)')
     r = sub.add_parser('run'); r.add_argument('--report', required=True); r.add_argument('--pr', nargs=2, action='append', metavar=('URL', 'TITLE'), default=[])
     r.add_argument('--n', type=int, default=0)
     o = ap.parse_args()
@@ -137,17 +213,116 @@ def main():
         for f in (d.get('fps_device') or [])[:15]:
             print('  %5s fps (low %s, drops %s, 3D level %s)  %s / %s / %s  n=%s' % (f.get('fps'), f.get('low'), f.get('drops'), f.get('lvl'), f.get('platform'), f.get('browser'), f.get('gpu'), f.get('n')))
         print('by version:', ', '.join('%s %s fps (%s under 20)' % (v['version'], v['fps'], v['slow']) for v in d.get('fps_version') or []))
+    elif o.cmd == 'cases':
+        d = call('cases', lim=o.lim) or {}
+        if os.path.abspath(o.out).startswith(ROOT + os.sep):
+            sys.exit('--out must be outside the repo: the feedback never goes into git')
+        os.makedirs(o.out, exist_ok=True); json.dump(d, open(os.path.join(o.out, 'cases.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        print('%d open cases, %d loose of %d to group; written to %s' % (len(d.get('cases') or []), len(d.get('loose') or []), d.get('left') or 0, os.path.join(o.out, 'cases.json')))
+        for c in d.get('cases') or []:
+            print('  case %s [%s%s] %s (%s)' % (c['id'], c['kind'], '' if c.get('ok') else ', forslag', c['title'], c['n']))
+        for x in d.get('loose') or []:
+            print('#%s %s %s  %s  | %s' % (x['id'], x['ts'][:10], x['topic'], ' '.join(str(x.get('note') or '').split())[:80], ' '.join(x['body'].split())[:160]))
+    elif o.cmd == 'case':
+        if (o.cid is None) == (o.title is None) or (o.title is not None and not o.kind):
+            sys.exit('case: either --cid, or --title with --kind')
+        if not 0 < len(o.fids) <= 200:
+            sys.exit('case: 1 to 200 ids')
+        d = call('case', fids=o.fids, **({'cid': o.cid} if o.cid is not None else {'title': o.title, 'kind': o.kind})) or {}
+        print('case %s: %s put in' % (d.get('cid'), d.get('n')))
+    elif o.cmd == 'drafts':
+        if os.path.abspath(o.out).startswith(ROOT + os.sep):
+            sys.exit('--out must be outside the repo: the feedback never goes into git')
+        d = call('drafts', lim=o.lim) or []
+        os.makedirs(o.out, exist_ok=True); json.dump(d, open(os.path.join(o.out, 'drafts.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+        print('%d cases need a proposed issue text; written to %s' % (len(d), os.path.join(o.out, 'drafts.json')))
+        for c in d:
+            print('  case %s [%s] %s: %d reports from %s players%s' % (c['id'], c['kind'], c['title'], len(c.get('rows') or []), c.get('players'), ', new since the last proposal' if c.get('had') else ''))
+    elif o.cmd == 'draft':
+        draft(o)
     elif o.cmd == 'uke':
         print(json.dumps(call('uke'), ensure_ascii=False, indent=1))
     elif o.cmd == 'fixed':
         d = call('fixed', fid=o.id, pr=o.pr, ver=o.ver) or {}
         print(('fixed %d%s' % (o.id, ', takk-haill sendt' if d.get('rewarded') else '')) if d.get('ok') else 'not fixed %d: %s' % (o.id, d.get('why')))
     elif o.cmd == 'note':
-        call('note', fid=o.id, note=o.note, score=o.score, st=o.status, reply=o.reply); print('noted', o.id)
+        note(o)
     else:
         rep = open(o.report, encoding='utf-8').read()
         rid = call('run', report=rep, prs=[{'url': u, 'title': t} for u, t in o.pr], n=o.n); print('report', rid)
 
 
+def draft(o):
+    """The proposed issue text for case o.cid, checked against the players' texts the proposal was written from (drafts.json)."""
+    text = ' '.join(o.text.split()) if '\n' not in o.text else o.text.strip()
+    if not 10 <= len(text) <= 3000:
+        sys.exit('draft %d: 10 to 3000 characters, nothing saved' % o.cid)
+    try: cases = json.load(open(os.path.join(o.src, 'drafts.json'), encoding='utf-8'))
+    except (OSError, ValueError): sys.exit('draft %d: no drafts.json in %s (run drafts first), nothing saved' % (o.cid, o.src))
+    c = next((x for x in cases if x.get('id') == o.cid), None)
+    if c is None:
+        sys.exit('draft %d: not among the cases in drafts.json, nothing saved' % o.cid)
+    rep = [r['id'] for r in c.get('rows') or [] if NS.copies(text, r.get('body'))]
+    if rep:
+        sys.exit('draft %d repeats the words of %s: write it in your own words (the repo is public), nothing saved' % (o.cid, ', '.join('#%s' % i for i in rep)))
+    call('draft', cid=o.cid, draft=text, of=c.get('of'))
+    print('draft %d saved' % o.cid)
+
+
+def selftest():
+    """agent.py note without the network: what is sent, and what is never sent."""
+    global call
+    bad = 0
+    def eq(name, got, want):
+        nonlocal bad
+        if got == want: print('OK', name)
+        else: bad += 1; print('FEIL', name, got, '!=', want)
+    d = tempfile.mkdtemp()
+    try:
+        json.dump({'rows': [{'id': 5, 'body': 'Båten la seg på land ved Gibostad da jeg brukte Autonav', 'played': '20-100 t', 'meta': {'t': 900}}]}, open(os.path.join(d, 'feedback.json'), 'w'))
+        def run(args, fail=None):
+            sent = []
+            def fake(op, **kw):
+                if fail and op == 'note2': sys.exit('agent note2: unknown op')
+                sent.append((op, kw.get('meta'), kw.get('note'), kw.get('score')))
+            global call; call = fake
+            sys.argv = ['agent.py', 'note', '5'] + args
+            try: main(); return sent, None
+            except SystemExit as e: return sent, str(e).split('\n')[0][:60]
+        F = ['--type', 'teknisk', '--area', 'navigasjon', '--sev', '3', '--money', 'nei', '--short', 'Autonav går over land', '--from', d]
+        sent, err = run(F + ['--note', 'teknisk: klynge:1a2b3c4d'])
+        eq('feltene går til note2, vekten regnet ut (3 × 1,5 over 20 timer)', [(op, m and m['type'], t, sc) for op, m, t, sc in sent] + [err], [('note2', 'teknisk', 'teknisk: Autonav går over land klynge:1a2b3c4d', 4.5), None])
+        G = ['--type', 'grunnstøting', '--area', 'navigasjon', '--sev', '2', '--money', 'nei', '--short', 'Autonav i kai på Finnsnes', '--from', d]
+        eq('grunnstøting: bare alvoret, uansett spilletid', [sc for *_, sc in run(G + ['--players', '3'])[0]], [2.0])
+        eq('to spillere: rekkevidden dobler', [sc for *_, sc in run(F + ['--players', '2'])[0]], [9.0])
+        eq('--score på et første notat: ingenting sendt', run(F + ['--score', '3']), ([], 'note 5: no --score on a first note, nothing saved: the weigh'))
+        eq('--players 0: ingenting sendt', run(F + ['--players', '0']), ([], 'note 5 does not hold the schema, nothing saved:'))
+        eq('feil i feltene: ingenting sendt', run(F[:-2] + ['--from', d, '--sev', '9']), ([], 'note 5 does not hold the schema, nothing saved:'))
+        eq('spillerens ord: ingenting sendt', run(F[:-4] + ['--short', 'Båten la seg på land ved Gibostad', '--from', d])[0], [])
+        eq('uten --from: ingenting sendt', run(F[:-2])[0], [])
+        eq('et nytt notat beholder feltene', run(['--status', 'planned', '--note', 'PR https://github.com/x/y/pull/9']), ([('note2', None, 'PR https://github.com/x/y/pull/9', None)], None))
+        eq('et nytt notat beholder vekten, også med --score', run(['--note', 'teknisk: noe annet', '--score', '2'])[0], [('note2', None, 'teknisk: noe annet', None)])
+        eq('den gamle veien: et nytt notat sender --score (samme vekt som før)', run(['--note', 'PR x', '--score', '4.5'], fail=True)[0], [('note', None, 'PR x', 4.5)])
+        eq('før note2 er deployet: den gamle veien, med den utregnede vekten', run(F, fail=True)[0], [('note', None, 'teknisk: Autonav går over land', 4.5)])
+        eq('før note2 er deployet: uten score sendes ingenting', run(['--status', 'planned', '--note', 'PR x'], fail=True),
+           ([], 'note 5: note2 is not deployed yet, and the old way needs --s'))
+        json.dump([{'id': 7, 'title': 'Garn', 'kind': 'ønske', 'of': 'a' * 32, 'rows': [{'id': 3, 'body': 'Kan vi få sette garn fra kaia uten båt'}]}], open(os.path.join(d, 'drafts.json'), 'w'))
+        def rund(args):
+            sent = []
+            global call; call = lambda op, **kw: sent.append((op, kw.get('cid'), kw.get('draft'), kw.get('of')))
+            sys.argv = ['agent.py', 'draft'] + args + ['--from', d]
+            try: main(); return sent, None
+            except SystemExit as e: return sent, str(e)[:40]
+        eq('forslaget med egne ord lagres', rund(['7', '--text', 'Spillerne vil sette  garn fra land.']), ([('draft', 7, 'Spillerne vil sette garn fra land.', 'a' * 32)], None))
+        eq('forslaget som gjentar en spiller: ingenting sendt', rund(['7', '--text', 'De skriver: kan vi få sette garn fra kaia.']), ([], 'draft 7 repeats the words of #3: write i'))
+        eq('en sak som ikke er i drafts.json: ingenting sendt', rund(['8', '--text', 'Spillerne vil sette garn fra land.']), ([], 'draft 8: not among the cases in drafts.j'))
+        eq('for kort: ingenting sendt', rund(['7', '--text', 'Garn.']), ([], 'draft 7: 10 to 3000 characters, nothing '))
+    finally:
+        for f in os.listdir(d): os.remove(os.path.join(d, f))
+        os.rmdir(d)
+    print(('FEIL agent selftest: %d' % bad) if bad else 'OK agent selftest')
+    return 1 if bad else 0
+
+
 if __name__ == '__main__':
-    main()
+    sys.exit(selftest()) if '--selftest' in sys.argv else main()

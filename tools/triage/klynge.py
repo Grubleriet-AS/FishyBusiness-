@@ -11,10 +11,12 @@ What it does, with no model at all:
 2. Puts the errors together in clusters: the message with numbers, ids, hashes and line numbers taken out, plus the first place in
    our code (file and function, no line). Each cluster has an id (8 hex of its signature) that the PRs name as `klynge:<id>`.
 3. Weighs each cluster: severity (crash, black screen, lost save 5; a thrown error 3; console, hang, a file not loaded 2) × sessions ×
-   churn weight (× 2 when it hits the start: loading, the tutorial). New = seen since the last report.
+   churn weight (× 2 when it hits the start: loading, the tutorial). Its own weight, not viktighet.py's: the error list counts sessions,
+   not players. New = seen since the last report.
 4. Sorts each new feedback: `teknisk` (linked to an error cluster by version, platform and time, or a bug by its topic and words),
    `ønske` or `balanse` (never fixed by the routine: they go to «Til Jonas: ønsker og balanse» in the report in /admin, never to git),
-   or `uklar` (the light model decides). Weighs it: severity × churn weight (× 2 in the first hour or the tutorial, × 1.5 over 20 h).
+   or `uklar` (the light model decides). Weighs it with tools/triage/viktighet.py (severity × reach × 2 at
+   the start × 1.5 over 20 h); the queue is ordered by the importance (the weight halved per week), the MIN_FIX gate reads the weight.
 5. Says whether Opus is needed: only when a technical cluster or feedback is new, not handled (no open PR naming it, none closed in the
    last HANDLED_DAYS), weighs at least MIN_FIX, and its likely risk is one the PR lock lets through (tools/triage/prlaas.py). A noted
    technical feedback with no PR waits in the same queue until one names it (`waiting`, 28.11.2026). The order (`order`): the players'
@@ -28,6 +30,10 @@ What it does, with no model at all:
    players' version), gets `agent.py fixed`: status fixed, a confirmation in the player's language and one takk-haill (once per
    feedback; supabase/migrations/20261118200000_agent_fixed.sql). Jonas 18.11.2026: «når en feilretting som stammer fra en innsendt
    spillerrapport faktisk slippes til produksjon, skal spilleren automatisk få en bekreftelse og en luksushaill i spillet».
+6b. With --belonn, the cases (AT4/AT7, 09.12.2026; supabase/migrations/20261209220000_fb_case_gh.sql): each open case linked to a GitHub
+   issue is looked up. Closed as completed by a merged PR whose change is on main: everyone in the case is answered «fixed» and the
+   takk-haill goes once per player; closed as not planned: «Ikke nå» without a message; closed without a PR: only noted (the admin
+   answers by hand). Magnus: «have that github connection loop back and reply "we have fixed this now" if that issue gets solved».
 
 Writes triage.json and rapport-utkast.md in --out (outside the repo: the feedback never goes into git), prints a short summary and as
 the last line `TRIAGE {json}`: {"ingenting": bool, "trenger_opus": bool, "nye_tekniske": n, ...}.
@@ -38,11 +44,11 @@ the last line `TRIAGE {json}`: {"ingenting": bool, "trenger_opus": bool, "nye_te
                                                                       (ID is its 8 hex, or #N for a feedback with no cluster)
     python3 tools/triage/klynge.py --selftest                         the checks of this file, on made-up data
 """
-import argparse, datetime, hashlib, json, os, re, subprocess, sys, urllib.request
+import argparse, datetime, hashlib, json, os, re, subprocess, sys, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'ci')); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import risiko, prlaas
+import risiko, prlaas, viktighet as V
 
 REPO = 'Grubleriet-AS/FishyBusiness-'
 PROD_URL = 'https://detstorebla.no/version.json'
@@ -201,8 +207,8 @@ def classify_feedback(row, cls):
     body = row.get('body') or ''; topic = row.get('topic') or 'other'
     if GRUNN.match(body):
         m = row.get('meta') or {}
-        return {'id': row.get('id'), 'type': 'grunnstøting', 'alvor': 2, 'vekt': 1.0, 'score': 2.0, 'klynge': None, 'topic': topic, 'version': m.get('version'),
-                'platform': m.get('platform'), 'who': row.get('who')}
+        return {'id': row.get('id'), 'type': 'grunnstøting', 'alvor': 2, 'vekt': 1.0, 'score': V.of_row(row, 2, kind=V.INCIDENT), 'klynge': None, 'topic': topic, 'version': m.get('version'),
+                'platform': m.get('platform'), 'who': row.get('who'), 'ts': row.get('ts')}
     c = link(row, cls) if topic in ('bug', 'perf', 'ui', 'tut', 'boat', 'world', 'other') or TECH_KW.search(body) else None
     tech, bal, wish = bool(TECH_KW.search(body)), bool(BAL_KW.search(body)), bool(WISH_KW.search(body))
     if c: typ = 'teknisk'
@@ -217,13 +223,8 @@ def classify_feedback(row, cls):
     if typ == 'teknisk' and LOSS_KW.search(body): alvor = 5
     if c: alvor = max(alvor, c['alvor'])
     m = row.get('meta') or {}
-    vekt = 1.0
-    try: early = (m.get('t') is not None and float(m.get('t')) < 60) or bool(m.get('tut')) or row.get('played') == '<1 t'
-    except (TypeError, ValueError): early = row.get('played') == '<1 t'
-    if early or topic == 'tut': vekt *= 2
-    if row.get('played') in ('20-100 t', '100+ t'): vekt *= 1.5
-    return {'id': row.get('id'), 'type': typ, 'alvor': alvor, 'vekt': vekt, 'score': round(alvor * vekt, 1), 'klynge': c['id'] if c else None,
-            'topic': topic, 'version': m.get('version'), 'platform': m.get('platform'), 'who': row.get('who')}
+    return {'id': row.get('id'), 'type': typ, 'alvor': alvor, 'vekt': V.factor(V.at_start(row), V.veteran(row)), 'score': V.of_row(row, alvor),
+            'klynge': c['id'] if c else None, 'topic': topic, 'version': m.get('version'), 'platform': m.get('platform'), 'who': row.get('who'), 'ts': row.get('ts')}
 
 
 # ---------- what is handled, and the thank-you ----------
@@ -261,13 +262,13 @@ NOTE_LAAS = re.compile(r'venter på PR-låsen', re.I)   # (a fix given up becaus
 NOTED_MAX = 150        # how many noted rows agent_feedback gives, the heaviest first (supabase/migrations/20261117160000_agent_incidents.sql)
 
 
-def waiting(noted, hfb, gfb, new_ids=(), lock=None, dead=()):
+def waiting(noted, hfb, gfb, new_ids=(), lock=None, dead=(), now=None):
     """The noted technical feedback that still waits for a fix (28.11.2026). Before, only the feedback not noted yet was looked at, and
     the routine notes each one in the run it arrives in: with the Opus cap used that hour, it was never seen again (the notes said
     «Opus-taket nådd, venter», and nothing waited). One waits while its note starts with «teknisk», names no PR and no cluster (a
     cluster's feedback follows the cluster), Jonas has not answered it or set a status (`new`), no PR names it (`tilbakemelding #N`,
-    hfb) and it is not given up (gfb), and it weighs at least MIN_FIX. The highest weight first, then the newest (the version it was
-    written on is the nearest to the players' now). The light model takes one out by rewriting its note: «rettet: …», «ønske: …».
+    hfb) and it is not given up (gfb), and it weighs at least MIN_FIX. The most important first (the weight halved per week since it
+    came, tools/triage/viktighet.py), then the newest (the version it was written on is the nearest to the players' now). The light model takes one out by rewriting its note: «rettet: …», «ønske: …».
     A note about a grounding never waits (the text of a noted feedback is not read again, so the note's own word is the mark).
     A fix that was given up because the PR lock was shut («venter på PR-låsen» in the note) waits until a middels fix may get a PR
     again (lock), so it does not wake Opus every hour for nothing; and a note whose PRs were all closed without being merged more
@@ -283,7 +284,12 @@ def waiting(noted, hfb, gfb, new_ids=(), lock=None, dead=()):
         if not NOTE_TEK.match(note) or NOTE_GRUNN.match(note) or (nums and not nums <= set(dead)) or KLYNGE_REF.search(note) or score < MIN_FIX: continue
         if shut and NOTE_LAAS.search(note): continue
         out.append({'id': fid, 'type': 'teknisk', 'score': score, 'klynge': None, 'topic': n.get('topic'), 'ts': n.get('ts'), 'venter': True})
-    return sorted(out, key=lambda f: (-f['score'], -(ts(f['ts']).timestamp() if ts(f['ts']) else 0)))
+    return sorted(out, key=lambda f: (-most(f, now), -(ts(f['ts']).timestamp() if ts(f['ts']) else 0)))
+
+
+def most(f, now):
+    """The importance a feedback is ordered by: its weight halved per week since it came (without now: the weight)."""
+    return V.importance(f['score'], ts(f.get('ts')), now) if now else f['score']
 
 
 def window_full(noted):
@@ -301,7 +307,7 @@ def last_kind(what):
 
 def order(fix_cl, fix_fb, last_fix=None):
     """The one list Opus takes the first of: [('klynge', c) | ('fb', f)]. The players come first: the error list's clusters and the
-    players' reports, each by its weight; the regression's red tests after them (Jonas 28.11.2026, «kjør på»: the players' reports
+    players' reports, each by its importance (tools/triage/viktighet.py); the regression's red tests after them (Jonas 28.11.2026, «kjør på»: the players' reports
     before the red tests). And of the two kinds from the players, the one the last fix was not goes first, so the reports get every
     other run while both wait: 20.–28.11.2026 the clusters took 20 Opus runs, the red tests 10 and the reports none. With no history
     the error list goes first (a crash before a bug)."""
@@ -381,11 +387,11 @@ def decide(rows, noted, errors, prs, last_run_ts, now, lock, issues=(), reg=(), 
     fix_cl = [c for c in cls if c['ny'] and not c['behandlet'] and c['score'] >= MIN_FIX and allowed(c)]
     fix_fb = [f for f in fb if f['type'] == 'teknisk' and not f['klynge'] and f['id'] not in hfb and f['id'] not in gfb and f['score'] >= MIN_FIX]
     dead = {p.get('number') for p in prs or [] if p.get('state') != 'open' and not p.get('merged_at') and ts(p.get('closed_at')) and (now - ts(p.get('closed_at'))).total_seconds() > HANDLED_DAYS * 86400}
-    venter = waiting(noted, hfb, gfb, {f['id'] for f in fb}, lock, dead)   # (the noted ones that still wait: they stay in the queue until a PR names them)
-    fix_fb = sorted(fix_fb + venter, key=lambda f: -f['score'])   # (stable: a new one before a waiting one of the same weight)
+    venter = waiting(noted, hfb, gfb, {f['id'] for f in fb}, lock, dead, now)   # (the noted ones that still wait: they stay in the queue until a PR names them)
+    fix_fb = sorted(fix_fb + venter, key=lambda f: -most(f, now))   # (stable: a new one before a waiting one as important)
     blocked = [c for c in cls if c['ny'] and not c['behandlet'] and c['score'] >= MIN_FIX and not allowed(c)]
     return {'klynger': cls, 'tilbakemeldinger': fb, 'rett': fix_cl, 'rett_fb': fix_fb, 'venter': venter, 'koe': order(fix_cl, fix_fb, last_fix), 'sperret': blocked, 'oppgitt': sorted(gcl) + ['#%d' % n for n in sorted(gfb)],
-            'onsker': [f for f in fb if f['type'] in ('ønske', 'balanse')], 'uklare': [f for f in fb if f['type'] == 'uklar'],
+            'onsker': sorted((f for f in fb if f['type'] in ('ønske', 'balanse')), key=lambda f: -most(f, now)), 'uklare': [f for f in fb if f['type'] == 'uklar'],
             'grunn': [f for f in fb if f['type'] == 'grunnstøting']}
 
 
@@ -395,19 +401,19 @@ def opus_budget(total, steps):
     return left, max(0, min(STEG_TAK - steps, left - RESERVE))
 
 
-def summary(d, rewards, noted_n, opus_igjen=None):
+def summary(d, rewards, noted_n, opus_igjen=None, cases=()):
     nye_tek = [c for c in d['klynger'] if c['ny'] and not c['behandlet'] and c['score'] >= MIN_FIX] + [f for f in d['tilbakemeldinger'] if f['type'] == 'teknisk']
     want = bool(d['rett'] or d['rett_fb'])
     trenger = want and (opus_igjen is None or opus_igjen > 0)
     # (a noted feedback that waits is something to do only when Opus can take it now: with the cap used the hour is quiet, as before)
-    ingenting = not d['tilbakemeldinger'] and not nye_tek and not rewards and not (trenger and d.get('venter'))
+    ingenting = not d['tilbakemeldinger'] and not nye_tek and not rewards and not cases and not (trenger and d.get('venter'))
     koe = d.get('koe') or order(d['rett'], d['rett_fb'])
     return {'ingenting': ingenting, 'trenger_opus': trenger, 'opus_igjen': opus_igjen,
             'opus_taket_naadd': want and opus_igjen is not None and opus_igjen <= 0, 'nye_tilbakemeldinger': len(d['tilbakemeldinger']),
             'nye_tekniske': len(nye_tek), 'kan_rettes': [x['id'] if k == 'klynge' else '#%s' % x['id'] for k, x in koe],
             'venter_tekniske': [f['id'] for f in d.get('venter') or []],
             'sperret_av_pr_laasen': [c['id'] for c in d['sperret']], 'venter_paa_jonas': d.get('oppgitt', []), 'onsker_og_balanse': len(d['onsker']), 'uklare': len(d['uklare']), 'grunnstotinger': len(d.get('grunn', [])),
-            'belonnet': [{'tilbakemelding': f, 'pr': p} for f, p in rewards], 'notert_for': noted_n}
+            'belonnet': [{'tilbakemelding': f, 'pr': p} for f, p in rewards], 'notert_for': noted_n, 'saker': list(cases)}
 
 
 def draft(d, s):
@@ -426,17 +432,93 @@ def draft(d, s):
               '. De står i køen til en PR nevner dem (`tilbakemelding #N`), en sak `trenger-jonas` åpnes, eller notatet ikke lenger begynner med «teknisk».']
     if s['belonnet']:
         L += ['', '## Rettet og sluppet: takk-haill sendt', ''] + ['- tilbakemelding #%s (PR #%s)' % (b['tilbakemelding'], b['pr']) for b in s['belonnet']]
+    if s.get('saker'):
+        L += ['', '## Sakene fra GitHub', ''] + ['- sak #%s (issue #%s): %s' % (c['sak'], c['issue'], c['hva']) for c in s['saker']]
+    if s.get('merk'):
+        L += ['', 'Merk: ' + '; '.join(s['merk'])]
     if d.get('grunn'):
         L += ['', 'Automatiske grunnstøtingsrapporter: %d (%s). De rettes ikke én og én; stedene står i `agent.py incidents` og hører til Autonav.' % (
             len(d['grunn']), ', '.join('#%s' % f['id'] for f in d['grunn'][:30]))]
     L += ['', '## Til Jonas: ønsker og balanse', '']
-    for f in sorted(d['onsker'], key=lambda f: -f['score']):
+    for f in d['onsker']:
         L.append('- #%s %s (%s), score %s' % (f['id'], f['type'], f['topic'], f['score']))
     if not d['onsker']: L.append('Ingen nye.')
     return '\n'.join(L) + '\n'
 
 
 # ---------- the world outside (only in a real run) ----------
+def rules_items(rows, errors):
+    """[{fid, meta}]: the schema's fields from the rules for each row (tools/feedback/notatskjema.py from_rules), for agent_meta."""
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'feedback'))
+    import notatskjema
+    cls = clusters(errors or [])
+    return [{'fid': r['id'], 'meta': notatskjema.from_rules(r, cls, classify_feedback)} for r in rows or [] if r.get('id') is not None]
+
+
+def case_steps(cases, issue, pr_state, released):
+    """([(case id, state, PR number or None, out, merged at)], [notes]): what to send to agent_case_gh_set, only where GitHub says
+    something new. issue(n) -> {state, stateReason, closedByPullRequestsReferences} from gh issue view (None when it failed);
+    pr_state(n) -> the PR dict (None when it failed); released(pr) -> True when its change is with the players. Only the PR merged last
+    counts (an issue reopened and closed again by a new PR waits for that one), only PRs of this repo, and a case whose lookups fail is
+    left for the next hour with a note (never answered on half the facts)."""
+    out, notes = [], []
+    for c in cases or []:
+        i = issue(c['num'])
+        if not i: notes.append('sak #%s: fant ikke issue #%s på GitHub' % (c['id'], c['num'])); continue
+        if i.get('state') == 'MERGED' or (i.get('state') not in ('OPEN', 'CLOSED')):
+            notes.append('sak #%s: #%s er ikke en issue (en PR?): koble saken til issuen' % (c['id'], c['num'])); continue
+        if i.get('state') == 'OPEN':
+            if c.get('state') != 'open': out.append((c['id'], 'open', None, False, None))
+            continue
+        why = (i.get('stateReason') or '').upper()
+        if why == 'NOT_PLANNED': out.append((c['id'], 'not_planned', None, False, None)); continue
+        if why != 'COMPLETED': continue   # (a duplicate, or closed some other way: left for the admin)
+        refs = [r['number'] for r in i.get('closedByPullRequestsReferences') or []
+                if r.get('number') and (not r.get('repository') or '%s/%s' % (((r['repository'].get('owner') or {}).get('login') or ''), r['repository'].get('name') or '') == REPO)]
+        ps = [pr_state(n) for n in refs]
+        if any(p is None for p in ps): notes.append('sak #%s: fikk ikke slått opp PR-ene %s' % (c['id'], refs)); continue
+        merged = sorted((p for p in ps if p.get('merged_at')), key=lambda p: p['merged_at'])
+        pr = merged[-1] if merged else None
+        live = bool(pr) and released(pr)
+        num = pr['number'] if pr else None
+        if live or c.get('state') != 'completed' or c.get('pr') != num: out.append((c['id'], 'completed', num, live, pr['merged_at'] if pr else None))
+    return out, notes
+
+
+def case_out(on_main, merged_at, prod_at, brake, now):
+    """A case's fix is with the players: its change is on main, the build that is out was made after the PR was merged (an emergency
+    brake puts the build before back, with its older time), the brake is not on, and that build has been out past the brake's window
+    (VINDU_T, 2 hours, tools/server/vakt/brems.py). Until then the players are not told «fixed now»."""
+    if not (on_main and merged_at and prod_at) or brake is not False: return False
+    return ts(prod_at) >= ts(merged_at) and now - ts(prod_at) >= datetime.timedelta(hours=BRAKE_H)
+
+
+BRAKE_H = 2   # (tools/server/vakt/brems.py VINDU_T)
+
+
+def prod_built():
+    """When the build that is out was made (version.json «at»), or None."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(PROD_URL, headers={'User-Agent': 'klynge.py'}), timeout=15) as r: return json.load(r).get('at')
+    except Exception: return None
+
+
+def brake_on():
+    """True when the emergency brake has a release blocked (nodbrems.json answers), False when it does not (404), None when unknown."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(PROD_URL.rsplit('/', 1)[0] + '/nodbrems.json', headers={'User-Agent': 'klynge.py'}), timeout=15): return True
+    except urllib.error.HTTPError as e: return False if e.code == 404 else None
+    except Exception: return None
+
+
+def on_main_far(p):
+    """released_on_main, or GitHub's own compare when the shallow clone does not reach that far back."""
+    if released_on_main(p): return True
+    sha = p.get('merge_commit_sha')
+    try: return bool(sha) and gh('repos/%s/compare/%s...main' % (REPO, sha)).get('status') in ('behind', 'identical')
+    except Exception: return False
+
+
 def gh(path):
     p = subprocess.run(['gh', 'api', path], capture_output=True, text=True)
     if p.returncode: raise RuntimeError('gh api %s: %s' % (path, (p.stderr or p.stdout).strip()[:200]))
@@ -508,11 +590,42 @@ def real_run(a):
                 if r.get('ok'): rewards.append((fid, num))
                 else: why.append('fixed #%s: %s' % (fid, r.get('why')))
             except SystemExit as e: why.append('fixed #%s: %s' % (fid, e))
+    saker, merk = [], []
+    # the schema's fields from the rules for the messages the model has not noted (AT3): the model's note goes before them, and the
+    # database leaves a row it has noted. Before the migration and the Edge Function are out: a note, never a FEIL line
+    regler = 0
+    if not a.fra and fbd.get('rows'):
+        try: regler = agent.call('meta', items=rules_items(fbd['rows'], tech.get('errors'))) or 0
+        except SystemExit as e: merk.append('Feltene fra reglene: %s' % e)
+    if a.belonn and prs is not None and not a.test:
+        # the cases' GitHub issues (6b). Before the migration and the Edge Function are out the call fails: a note, never a FEIL line
+        # (a FEIL line stops the routine, tools/feilretting/RUTINE.md point 2)
+        try: g = agent.call('casegh') or {}
+        except SystemExit as e: g = {}; merk.append('Sakene fra GitHub: %s' % e)
+        cases = g.get('cases') or []
+        if g.get('on') is False: merk.append('GitHub-synken er slått av i admin: ingen saker følges, og ingen får svar fra GitHub før den slås på')
+        def issue(n):
+            p = subprocess.run(['gh', 'issue', 'view', str(n), '--repo', REPO, '--json', 'state,stateReason,closedByPullRequestsReferences'], capture_output=True, text=True)
+            return json.loads(p.stdout) if p.returncode == 0 else None
+        by = {c['id']: c for c in cases}
+        built, brake = prod_built(), brake_on()
+        steps, notes = case_steps(cases, issue, pr_state, lambda p: case_out(on_main_far(p), p.get('merged_at'), built, brake, now))
+        merk += notes
+        for cid, st, num, live, since in steps:
+            try:
+                r = agent.call('casegh_set', cid=cid, state=st, pr=num, out_=live, since=since) or {}
+                hva = ('svart %d meldinger fra %d spillere, takk-haill til %d (PR #%s er hos spillerne)' % (r['n'], r['players'], r['rewarded'], num) if r.get('done') and st == 'completed'
+                       else 'ikke planlagt: %d meldinger satt til Ikke nå uten melding' % r.get('n', 0) if r.get('done')
+                       else 'lukket uten en flettet PR: svar for hånd i admin' if st == 'completed' and num is None
+                       else 'PR #%s er flettet, ikke hos spillerne ennå (eller nødbremsens to timer er ikke over)' % num if st == 'completed' else 'åpnet igjen')
+                saker.append({'sak': cid, 'issue': by[cid]['num'], 'hva': hva, 'svart': bool(r.get('done'))})
+            except SystemExit as e: merk.append('sak #%s: %s' % (cid, e))
     if prs is None:   # without the PRs nothing is known about what is handled: never wake Opus blind
         d['rett'], d['rett_fb'], d['koe'], d['venter'] = [], [], [], []
     try: igjen, igjen_steg = opus_budget(laas.takes(ROOT, 'origin', 24), laas.takes(ROOT, 'origin', 24, kind='steg'))
     except Exception as e: igjen = igjen_steg = 0; why.append('Opus-telleren: %s' % e)   # without the count, no Opus: never past the cap blind
-    s = summary(d, rewards, len(fbd.get('noted') or []), igjen)
+    s = summary(d, rewards, len(fbd.get('noted') or []), igjen, [c for c in saker if c['svart']])
+    s['saker'] = saker; s['merk'] = merk; s['regler'] = regler
     s['opus_igjen_steg'] = igjen_steg   # what tools/drift/RUTINE.md point 6 reads before a step from the queue
     s['feil'] = why; s['pr_laas'] = {'hoy': lock['hoy'], 'middels': lock['middels'], 'filer': lock['filer'], 'blokkert_av': [p['number'] for p in lock['blokkert_av']], 'lukk': [p['number'] for p in lock['lukk']]}
     dump = dict(d); dump['oppsummering'] = s
@@ -525,6 +638,9 @@ def real_run(a):
         else: print('  rett: tilbakemelding #%s score %s%s' % (x['id'], x['score'], ' (notert, venter)' if x.get('venter') else ''))
     for c in d['sperret'][:5]: print('  venter på PR-låsen: klynge:%s (%s)' % (c['id'], c['risiko']))
     for b in rewards: print('  takk-haill: tilbakemelding #%s (PR #%s er hos spillerne)' % b)
+    for c in saker: print('  sak #%s (issue #%s): %s' % (c['sak'], c['issue'], c['hva']))
+    if regler: print('  felt fra reglene: %d meldinger modellen ikke har notert' % regler)
+    for w in merk: print('  MERK: ' + w)
     for w in why: print('  FEIL: ' + w)
     if s['opus_taket_naadd']: print('  Opus-taket er nådd: %d kjøringer siste døgn (taket er %d); rettingen venter til en av dem er over et døgn gammel' % (OPUS_TAK - igjen, OPUS_TAK))
     print('INGENTING Å GJØRE' if s['ingenting'] else ('OPUS TRENGS' if s['trenger_opus'] else 'BARE TRIAGE (ingen modell for retting)'))
@@ -679,6 +795,13 @@ def selftest():
     eq('et teknisk notat som bare nevner en grunnstøting, venter', [f['id'] for f in waiting([{'id': 44, 'ts': iso(3), 'note': 'teknisk: slept inn gang på gang uten grunnstøting', 'score': 5, 'status': 'new'}], set(), set())], [44])
     eq('vinduet fullt av tunge notater varsles', (window_full([{'score': 5}] * NOTED_MAX), window_full([{'score': 5}] * (NOTED_MAX - 1) + [{'score': 2}]), window_full([{'score': 5}] * 20)), (True, False, False))
     eq('notert teknisk uten PR står i køen, høyest vekt først', kan([], N, [], [], iso(1), now, open_lock), ['#32', '#40', '#39', '#31'])
+    gammel = [{'id': 45, 'ts': iso(21 * 24), 'topic': 'bug', 'note': 'teknisk: tung, tre uker gammel', 'score': 6, 'status': 'new'}]
+    eq('viktigheten: tre uker gammel med vekt 6 etter en fersk med vekt 3, men fortsatt i køen', kan([], gammel + N, [], [], iso(1), now, open_lock)[:6],
+       ['#32', '#40', '#39', '#31', '#45'])
+    R3 = [{'id': 51, 'ts': iso(2), 'topic': 'tut', 'body': 'Kommer ikke videre i veiledningen, knappen gjør ingenting', 'meta': {}, 'played': '20-100 t', 'who': 'x'},
+          {'id': 52, 'ts': iso(2), 'topic': 'idea', 'body': 'Kunne dere lagt til flere fiskeslag?', 'meta': {'t': 20}, 'played': '<1 t', 'who': 'y'}]
+    F3 = decide(R3, [], [], [], iso(1), now, open_lock)['tilbakemeldinger']
+    eq('vekten fra viktighet.py: veiledningen og over 20 timer × 3, under en time × 2', [(f['vekt'], f['score'] / f['alvor']) for f in F3], [(3.0, 3.0), (2.0, 2.0)])
     eq('notert: ute av køen med PR som nevner den, og med en sak trenger-jonas', kan([], N, [], [{'number': 7, 'state': 'open', 'title': 't', 'body': 'tilbakemelding #40'}], iso(1), now, open_lock,
        [{'state': 'open', 'title': 'Trenger Jonas: tilbakemelding #39', 'body': ''}]), ['#32', '#31'])
     s = summary(decide([], N, [], [], iso(1), now, open_lock), [], 0)
@@ -727,6 +850,36 @@ def selftest():
     eq('takk-haill bare når sluppet', reward_candidates(noted, st.get, lambda p: p['number'] == 40), [(21, 40)])
     s = summary(decide([], noted, [], [], iso(1), now, open_lock), [(21, 40)], len(noted))
     eq('belønning alene er noe å gjøre', (s['ingenting'], s['trenger_opus']), (False, False))
+    # the cases' issues (6b): open stays quiet, completed waits for main, not planned, closed without a PR, a duplicate, reopened
+    I = {1: {'state': 'OPEN'}, 2: {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': [{'number': 40}]},
+         3: {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': [{'number': 41}]},
+         4: {'state': 'CLOSED', 'stateReason': 'NOT_PLANNED'}, 5: {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': []},
+         6: {'state': 'CLOSED', 'stateReason': 'DUPLICATE'}, 7: {'state': 'OPEN'}, 8: {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': [{'number': 42}]}}
+    C = [{'id': 11, 'num': 1, 'state': 'open', 'pr': None}, {'id': 12, 'num': 2, 'state': 'open', 'pr': None}, {'id': 13, 'num': 3, 'state': 'completed', 'pr': 41},
+         {'id': 14, 'num': 4, 'state': 'open', 'pr': None}, {'id': 15, 'num': 5, 'state': 'open', 'pr': None}, {'id': 16, 'num': 6, 'state': 'open', 'pr': None},
+         {'id': 17, 'num': 7, 'state': 'completed', 'pr': 41}, {'id': 18, 'num': 8, 'state': 'open', 'pr': None}, {'id': 19, 'num': 99, 'state': 'open', 'pr': None}]
+    I[9] = {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': [{'number': 40}, {'number': 43}]}   # (reopened, closed again by 43)
+    I[10] = {'state': 'MERGED'}; I[11] = {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': [{'number': 77}]}   # (a PR; a PR that cannot be looked up)
+    I[12] = {'state': 'CLOSED', 'stateReason': 'COMPLETED', 'closedByPullRequestsReferences': [{'number': 40, 'repository': {'name': 'annet', 'owner': {'login': 'x'}}}]}
+    I[2]['closedByPullRequestsReferences'] = [{'number': 40, 'repository': {'name': 'FishyBusiness-', 'owner': {'login': 'Grubleriet-AS'}}, 'url': 'https://github.com/Grubleriet-AS/FishyBusiness-/pull/40'}]   # (the shape gh gives)
+    st[43] = {'number': 43, 'merged_at': iso(1)}
+    C += [{'id': 20, 'num': 9, 'state': 'open', 'pr': None}, {'id': 21, 'num': 10, 'state': 'open', 'pr': None}, {'id': 22, 'num': 11, 'state': 'open', 'pr': None},
+          {'id': 23, 'num': 12, 'state': 'open', 'pr': None}]
+    steps, notes = case_steps(C, I.get, st.get, lambda p: p['number'] == 40)
+    eq('sakene fra GitHub', steps, [(12, 'completed', 40, True, iso(5)), (14, 'not_planned', None, False, None), (15, 'completed', None, False, None), (17, 'open', None, False, None),
+                                    (18, 'completed', None, False, None), (20, 'completed', 43, False, iso(1)), (23, 'completed', None, False, None)])
+    eq('sakene: det som ikke kan slås opp', [n.split(':')[0] for n in notes], ['sak #19', 'sak #21', 'sak #22'])
+    # out with the players: on main, the build out made after the merge, no brake, past the brake's two hours
+    eq('ute', [case_out(True, iso(10), iso(3), False, now), case_out(True, iso(10), iso(1), False, now), case_out(True, iso(2), iso(3), False, now),
+               case_out(True, iso(10), iso(3), True, now), case_out(True, iso(10), iso(3), None, now), case_out(False, iso(10), iso(3), False, now), case_out(True, iso(10), None, False, now)],
+       [True, False, False, False, False, False, False])
+    # AT3: the schema's fields from the rules, one per row, every one holding the schema
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'feedback')); import notatskjema
+    ri = rules_items([{'id': 7, 'topic': 'bug', 'body': 'Spillet krasjet og jeg mistet fangsten', 'meta': {}}, {'id': 8, 'topic': 'idea', 'body': 'Kan dere legge til flere båter?', 'meta': {}},
+                      {'id': None, 'body': 'x'}], [])
+    eq('feltene fra reglene', [(i['fid'], i['meta']['type'], i['meta']['alvor'], i['meta']['kilde'], notatskjema.validate(i['meta'])) for i in ri],
+       [(7, 'teknisk', 5, 'regler', []), (8, 'ønske', 1, 'regler', [])])
+    eq('en sak som er svart, er noe å gjøre', summary(decide([], [], [], [], iso(1), now, open_lock), [], 0, None, [{'sak': 12}])['ingenting'], False)
     for b in bad: print('FEIL ' + b)
     print('OK klynge selftest' if not bad else 'FEIL klynge selftest: %d' % len(bad))
     return 1 if bad else 0

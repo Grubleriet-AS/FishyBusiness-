@@ -108,17 +108,20 @@ const PLAN2UI = (() => {
   const gearOf = o => plan3Gear().find(g => g.rig === o.rig) || null;
   function gearVal(o){
     const g = gearOf(o); if (!g) return L('ikke om bord', 'not aboard');
-    const x = [gName(g)]; if (o.lk && g.lk.length > 1) x.push(L(LINE_KINDS[o.lk].no, LINE_KINDS[o.lk].en).toLowerCase()); if (g.bait.length && o.bait && BAITS[o.bait]) x.push(L('agn: ', 'bait: ') + L(BAITS[o.bait].no, BAITS[o.bait].en).toLowerCase()); if (g.tackle.length > 1){ const t = TK3[o.tackle] || TK3.mark; x.push(L(t[0], t[1]).toLowerCase()); }
+    const x = [gName(g)]; if (o.rig !== 'juksa' && o.jigAdd && plan3JigAddOk(o)) x[0] += L(' og juksa', ' and the jig'); if (o.lk && g.lk.length > 1) x.push(L(LINE_KINDS[o.lk].no, LINE_KINDS[o.lk].en).toLowerCase()); if (g.bait.length && o.bait && BAITS[o.bait]) x.push(L('agn: ', 'bait: ') + L(BAITS[o.bait].no, BAITS[o.bait].en).toLowerCase()); if (g.tackle.length > 1){ const t = TK3[o.tackle] || TK3.mark; x.push(L(t[0], t[1]).toLowerCase()); }
     return x.join(' · ');
   }
   function gearBody(o){
     const G = plan3Gear(); if (!G.length) return '<p class="bad">' + L('Båten har ikke noe redskap om bord. Kjøp redskap i utstyrsbutikken.', 'The boat has no gear aboard. Buy gear at the tackle shop.') + '</p>' + placeWay('butikk');
     if (locked(o)) return '<p class="ph-note">' + L('Sett planen på pause for å bytte redskap.', 'Pause the plan to change the gear.') + '</p>';
-    const h = ['<p class="ph-note">' + L('Ett redskap. Bare det som er om bord vises.', 'One gear. Only what is aboard is shown.') + '</p>'];
+    const h = ['<p class="ph-note">' + L('Ett redskap, og juksa i tillegg der båten kan jukse. Bare det som er om bord vises.', 'One gear, and the jig besides where the boat can jig. Only what is aboard is shown.') + '</p>'];
     for (const g of G){ h.push(BIG('p2-g3', gName(g), gSub(g), o.rig === g.rig, 'data-g="' + g.rig + '"'));
       if (o.rig !== g.rig) continue;
       if (g.lk.length > 1) h.push('<div class="ph-kv dr-kv"><span>' + L('Line', 'Longline') + '</span><span>' + g.lk.map(k => T('p2-lk3', L(LINE_KINDS[k].no, LINE_KINDS[k].en), (o.lk || g.lk[0]) === k, 'data-v="' + k + '"')).join('') + '</span></div>');
       if (g.bait.length) h.push('<div class="ph-kv dr-kv"><span>' + L('Agn', 'Bait') + '</span><span>' + g.bait.map(k => T('p2-bait3', L(BAITS[k].no, BAITS[k].en), o.bait === k, 'data-v="' + k + '"')).join('') + '</span></div><p class="ph-note">' + L('Agnet kjøpes på mottaket når det trengs.', 'The bait is bought at the plant when it is needed.') + '</p>');
+      // (the jig besides the gear, 09.12.2026: off unless asked, plan3JigAddOk)
+      if (o.rig !== 'juksa' && plan3JigAddOk(o)) h.push('<div class="ph-kv dr-kv"><span>' + L('Jukse mens redskapet står', 'Jig while the gear stands') + '</span><span>' + T('p2-jadd', L('Ja', 'Yes'), !!o.jigAdd, 'data-v="1"') + T('p2-jadd', L('Nei', 'No'), !o.jigAdd, 'data-v="0"') + '</span></div>' +
+        (o.jigAdd ? '<p class="ph-note">' + L('Båten jukser i ringen mens redskapet står, og er tilbake ved redskapet når det skal trekkes.', 'The boat jigs in the ring while the gear stands, and is back at the gear when it is to be hauled.') + '</p>' : ''));
       if (g.tackle.length > 1) h.push('<div class="ph-kv dr-kv"><span>' + L('Utstyr', 'Tackle') + '</span><span>' + g.tackle.map(k => T('p2-tk3', TK3[k] ? L(TK3[k][0], TK3[k][1]) : k, (o.tackle || 'mark') === k, 'data-v="' + k + '"')).join('') + '</span></div>');
       if (o.tackle === 'makrell') h.push('<p class="ph-note">' + L('Makrellkvoten gjelder bare med deg om bord. Uten deg fisker planen med markkroker.', 'The mackerel quota applies only with you aboard. Without you, the plan fishes with mark hooks.') + '</p>');
       if (g.gk === 'auto' || g.gk === 'sno') h.push('<p class="ph-note">' + L('Agnet er flåtens eget (blekksprut og saury, eller akkar), kjøpt på mottaket for turen.', 'The bait is the fleet\'s own (squid and saury, or squid for the crab), bought at the plant for the trip.') + '</p>'); }
@@ -128,6 +131,19 @@ const PLAN2UI = (() => {
   const gutRow = () => typeof gutChoice === 'function' && gutChoice() ? '<div class="ph-kv dr-kv"><span>' + L('Fangsten', 'The catch') + '</span><span>' + T('p2-gut', L('Sløyd om bord', 'Gutted aboard'), S.boat.gutAboard !== false, 'data-v="1"') + T('p2-gut', L('Rund', 'Round'), S.boat.gutAboard === false, 'data-v="0"') + '</span></div>' : '';
   // the snow crab frozen or live for the trip (H3b, 10d-snokrabbe.js snoSetMode; on the plan's page as before, under Levering)
   const snoRow = () => typeof snoVessel === 'function' && snoVessel() && snoTanks() ? '<div class="ph-kv dr-kv"><span>' + L('Krabben', 'The crab') + '</span><span>' + T('p2-sno', L('Fryste klør', 'Frozen clusters'), !snoLive(), 'data-v="frys"') + T('p2-sno', L('Levende krabbe', 'Live crab'), snoLive(), 'data-v="lev"') + '</span></div>' : '';
+  // the crew's orders as the plan runs with them (Mannskapsstyring S5, V5 A: the orders hold on the plan too; the helm, the plan's
+  // watches and the mate come first): «auto», or «Kari: sløying, Ole: fiske, Per: hvil»
+  function crewOrders(){
+    // (those aboard, in a bunk too, not ashore: c.off; a rest only while it holds, ordRest; you with «Sløye selv» aboard; each person apart
+    // with «·», and the surname's initial when two share a first name; the kontroll 09.12.2026)
+    const C = crewAboard(null, true).filter(c => !c.anon), st = k => (STATIONS[k] ? L(STATIONS[k].no, STATIONS[k].en) : k).toLowerCase();
+    if (!C.length) return null;
+    const nm = c => { const n = c.name.split(' '); return C.some(x => x !== c && x.name.split(' ')[0] === n[0]) ? n[0] + ' ' + n[n.length - 1][0] + '.' : n[0]; };
+    const O = C.map(c => [nm(c), [c.post && POST_ST.includes(c.post) ? st(c.post) : null, ordRest(c) ? L('hvil', 'rest') : null].filter(Boolean)]).filter(x => x[1].length);
+    if (S.myPost && meAboard()) O.unshift([L('du', 'you'), [st(S.myPost)]]);
+    const n = O.filter(x => x[0] !== L('du', 'you')).length;
+    return O.length ? O.map(([who, w]) => who + ': ' + w.join(L(' og ', ' and '))).join(' · ') + (n < C.length ? L(' · de andre på auto', ' · the others on auto') : '') : L('auto', 'auto');
+  }
   // what the plan chose (once it is made): the home, the landing, the rhythm, the weather, who sails her and reads the sounder
   function chosen(o){
     if (!o.places.length || !o.home) return '<div class="ph-card"><h4>' + L('Resten finner planen selv', 'The plan finds the rest itself') + '</h4><p class="ph-note">' + L('Når du trykker Start, velger planen hjem, mottak, vær og rytme etter båten og mannskapet, og søker etter fisken i ringen med ekkoloddet før redskapet settes. Den kan startes fra hvor som helst.', 'When you tap Start, the plan chooses the home, the plant, the weather and the rhythm by the boat and the crew, and searches the ring for the fish with the echo sounder before the gear goes out. It can be started from anywhere.') + '</p>' + gutRow() + snoRow() + '</div>';
@@ -140,7 +156,7 @@ const PLAN2UI = (() => {
     const rhw = ww ? rh + '<br><span class="ph-note">' + L('Ikke døgndrift: ', 'Not round the clock: ') + String(ww).replace(/^./, c => c.toLowerCase()) + '.</span>' : rh;
     const lv = (o.land || {}).when === 'trip' ? L('hver tur', 'every trip') : (o.land || {}).when === 'days' ? L('turens siste døgn', 'on the trip\'s last day') : L('når lasten er full', 'when the hold is full');
     return '<div class="ph-card"><h4>' + L('Planen valgte', 'The plan chose') + '</h4>' + kv(L('Hjem', 'Home'), nm(o.home)) + kv(L('Levering', 'Landing'), (o.M ? nm(o.M) : L('nærmeste mottak', 'the nearest plant')) + ', ' + lv) + kv(L('Rytme', 'Rhythm'), rhw) +
-      kv(L('Vær', 'Weather'), o.wx.wind >= P3_NOWIND ? L('sjø inntil ', 'sea up to ') + fmt(o.wx.hs, 1) + ' m' : L('inntil ', 'up to ') + o.wx.wind + ' m/s ' + L('og ', 'and ') + fmt(o.wx.hs, 1) + ' m') + kv(L('Fører båten', 'Sails her'), sk) + kv(L('Søket', 'The search'), L(T3[0].charAt(0).toUpperCase() + T3[0].slice(1), T3[1].charAt(0).toUpperCase() + T3[1].slice(1)) + ', ' + (R.who ? L(R.who + ' leser bildet', R.who + ' reads the picture') : L('du leser bildet', 'you read the picture'))) + gutRow() + snoRow() + '</div>';
+      kv(L('Vær', 'Weather'), o.wx.wind >= P3_NOWIND ? L('sjø inntil ', 'sea up to ') + fmt(o.wx.hs, 1) + ' m' : L('inntil ', 'up to ') + o.wx.wind + ' m/s ' + L('og ', 'and ') + fmt(o.wx.hs, 1) + ' m') + kv(L('Fører båten', 'Sails her'), sk) + (crewOrders() ? kv(L('Mannskapet', 'The crew'), crewOrders()) : '') + kv(L('Søket', 'The search'), L(T3[0].charAt(0).toUpperCase() + T3[0].slice(1), T3[1].charAt(0).toUpperCase() + T3[1].slice(1)) + ', ' + (R.who ? L(R.who + ' leser bildet', R.who + ' reads the picture') : L('du leser bildet', 'you read the picture'))) + gutRow() + snoRow() + '</div>';
   }
   // the check before Start: a ring and a gear; once made, Driftsplan 2's own check (the crew, the quota, the rules)
   function check3(o){
@@ -259,10 +275,11 @@ const PLAN2UI = (() => {
     // 06.12.2026 the button did nothing and said nothing while the plan was on; the player of tilbakemelding #708 pressed it so six times)
     if (a === 'p2-reset'){ if (plan2Building(o) || busy()) return false; askReset(o); return false; }
     if (locked(o)) return false;   // (the place and the gear change only while the plan is off)
-    if (a === 'p2-g3'){ const g = plan3Gear().find(x => x.rig === d.g); if (!g) return false; if (g.rig !== o.rig){ o.rig = g.rig; o.jig = g.rig === 'juksa'; o.lk = g.lk[0] || null; o.bait = g.bait.length ? (g.bait.includes(o.bait) ? o.bait : g.bait[0]) : null; o.tackle = g.tackle.length ? 'mark' : null; { const had = !!o.ring2; redo(o); if (had && !o.ring2) toast(L('Ring 2 er tatt bort: bare en plan med juksa kan ha to ringer.', 'Ring 2 has been taken away: only a plan with the jig can have two rings.')); } } return true; }
+    if (a === 'p2-g3'){ const g = plan3Gear().find(x => x.rig === d.g); if (!g) return false; if (g.rig !== o.rig){ o.rig = g.rig; o.jig = plan3JigOn(o); o.lk = g.lk[0] || null; o.bait = g.bait.length ? (g.bait.includes(o.bait) ? o.bait : g.bait[0]) : null; o.tackle = g.tackle.length ? 'mark' : null; { const had = !!o.ring2; redo(o); if (had && !o.ring2) toast(L('Ring 2 er tatt bort: bare en plan med juksa kan ha to ringer.', 'Ring 2 has been taken away: only a plan with the jig can have two rings.')); } } return true; }
     if (a === 'p2-lk3'){ if (!LINE_KINDS[d.v]) return false; o.lk = d.v; redo(o); return true; }
     if (a === 'p2-bait3'){ if (!BAITS[d.v]) return false; o.bait = d.v; redo(o); return true; }
     if (a === 'p2-tk3'){ o.tackle = TK3[d.v] ? d.v : 'mark'; redo(o); return true; }
+    if (a === 'p2-jadd'){ if (o.rig === 'juksa' || !plan3JigAddOk(o)) return false; o.jigAdd = d.v === '1'; o.jig = plan3JigOn(o); redo(o); return true; }
     return false;
   }
   // the ring set on the chart (PLANMAP, ui/03g-planmap.js): checked for water for the gear (plan3RingWhy), the map round it loaded first.

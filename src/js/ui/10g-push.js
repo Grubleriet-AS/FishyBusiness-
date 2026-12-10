@@ -153,7 +153,8 @@ function pushItems(now){
         if (typeof crewAboard === 'function' && !crewAboard().some(x => x.id === c.id)) continue;
         if (c.fatigue != null && c.fatigue < 70) tired = Math.min(tired == null ? 1e18 : tired, t0 + (70 - c.fatigue) / 4 * 60); else if (c.fatigue != null) tired = t0;
       }
-      if (tired != null) add(tired, 'crew-' + tag, nm, 'Mannskapet på ' + nm + ' begynner å bli sliten. Gå inn til kai og la dem hvile.', 'The crew of ' + nm + ' is getting tired. Head in to the quay and let them rest.', 6, 1);
+      // (on a boat with bunks they rest in them at sea when it is quiet aboard, Mannskapsstyring S3: the advice says so)
+      if (tired != null) add(tired, 'crew-' + tag, nm, 'Mannskapet på ' + nm + ' begynner å bli sliten. ' + (bunks(b) ? 'De går til køya når det er rolig om bord, eller du kan gå inn til kai.' : 'Gå inn til kai og la dem hvile.'), 'The crew of ' + nm + ' is getting tired. ' + (bunks(b) ? 'They take to the bunks when it is quiet aboard, or you can head in to the quay.' : 'Head in to the quay and let them rest.'), 6, 1);
     }
     // an engine overdue for service, while she is out: the risk of a stop grows with every hour (core/05-vessels.js risk)
     if (out_ && typeof svcOverdue === 'function' && svcOverdue() > 0) add(S.t + 60, 'svc-' + tag, nm, 'Motoren på ' + nm + ' er over tid for service. Faren for motorstopp øker på sjøen.', 'The engine on ' + nm + ' is overdue for service. The risk of a stop grows at sea.', 3, 2);

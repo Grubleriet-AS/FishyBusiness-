@@ -56,7 +56,8 @@ function drWaiting(){ const now = Date.now(); for (const t of DRBUSY_T.values())
 function drLegsStale(o){ for (const k in o.legs) if (o.legs[k].none && S.t - (o.legs[k].t || 0) > 60) delete o.legs[k]; }
 
 // ---- the crew: rested, and had enough (Driftsplan 2's limits, DRP2 in 06g-plan2.js)
-function drFat(){ const C = crewAboard(); return C.length ? Math.max(...C.map(c => c.fatigue || 0)) : null; }
+// (those resting in a bunk at sea count, Mannskapsstyring S3: the rest at anchor waits for them too; the kontroll 09.12.2026)
+function drFat(){ const C = crewAboard(null, true).filter(c => !c.sleepW); return C.length ? Math.max(...C.map(c => c.fatigue || 0)) : null; }
 function drRested(){ if (skipOn()) return true; const f = drFat(); return f == null || f <= DRP2.rested; }
 function drTired(){ if (skipOn()) return false; const f = drFat(); return f != null && f >= DRP2.tired; }
 // you took the boat over: your own route, Autonav, «Stopp» or the wheel by hand. The plan waits until you give her back («Fortsett planen»)

@@ -12,7 +12,9 @@ core/09q-poker.js). Without 3D (LITE): the table opens on its own over the game 
 - Each sitting is told to the server (poker_put, queued in the save as S.pk.q): the sitting's kroner, its hands and the harbour, sent
   when the game is signed in (the call stubbed here: no cloud in the tests), so the cash check can take the win as explained
   (tests/sqltest.py checks the server's side). No cap on the evening (Jonas 04.12.2026: «Ingen tak, endre sjekken»): a sitting after
-  more than 30 000 kr won tonight is played. What the server believes of a pub, poker_port in the migration, is the two's 2 × PK.HAND.
+  more than 30 000 kr won tonight is played. What the server believes of a pub, poker_port in the migration, is the three's 3 × PK.HAND.
+- Table stakes (Jonas 09.12.2026): what an NPC has won stays in front of him into the next hand; nothing over 12 000 goes into a pocket.
+  One who has doubled what he sat down with gets up between hands with it and is gone for the evening («Reiser seg ved 2×»).
 - Every button 48 px or more, the buttons in the lower part of the screen (the thumb's reach), in both formats (pictures).
 Prints OK or FEIL."""
 import asyncio, json, os, re
@@ -136,6 +138,27 @@ async def main():
         await pg.evaluate(SETUP, 50000); await pg.evaluate("(() => { PKR.why(); S.pk.net = 60000; })()")
         r = await pg.evaluate("(() => { PKR.open(); PKR.sit(5000); const st = PKR.state, o = {why:PKR.why(), on:st.on, npc:st.order.reduce((a, id, k) => a + (id === 'me' ? 0 : st.stacks[k] + st.total[k]), 0), purse:PKR.state.pk.st}; PKR.leave(); return o; })()")
         check(not r['why'] and r['on'] and r['npc'] >= 8000, 'no cap on the evening: with 60 000 kr won tonight she sits down and the two bring what they have', r)
+        # ---- table stakes (Jonas 09.12.2026, «ingen tak»): what an NPC has won stays in front of him, nothing goes into a pocket ----
+        await pg.evaluate(SETUP, 50000); await pg.evaluate("PKR.open(); PKR.sit(5000)")
+        for n in range(400):
+            st = await pg.evaluate("({turn:PKR.state.turn, done:PKR.state.done})")
+            if st['done']: break
+            if st['turn'] == 'me': await pg.evaluate("PKR.play('fold')")
+            await pg.wait_for_timeout(30)
+        r = await pg.evaluate("""(() => { S.pk.st[S.boat.port].cards0 = 20000; document.querySelector('#pk [data-k="next"]').click(); const st = PKR.state, k = st.order.indexOf('cards0');
+          const o = {alf:k >= 0 ? st.stacks[k] + st.total[k] : null, order:st.order}; PKR.leave(); return o; })()""")
+        check(r['alf'] == 20000, 'table stakes: Alf with 20 000 kr in front of him takes all of it into the next hand (before: 12 000, the rest in his pocket)', r)
+        # ---- one who has doubled what he sat down with gets up between hands with it (Jonas 09.12.2026, «Reiser seg ved 2×») ----
+        await pg.evaluate(SETUP, 50000); await pg.evaluate("PKR.open(); PKR.why(); const st = S.pk.st[S.boat.port]; st.in = st.in || {}; st.cards0 = 30000; st.in.cards0 = 12000; st.cards1 = 8000; st.in.cards1 = 8000; PKR.sit(5000)")
+        for n in range(400):
+            st = await pg.evaluate("({turn:PKR.state.turn, done:PKR.state.done})")
+            if st['done']: break
+            if st['turn'] == 'me': await pg.evaluate("PKR.play('fold')")
+            await pg.wait_for_timeout(30)
+        r = await pg.evaluate("""(() => { const st = S.pk.st[S.boat.port], o = {alf:st.cards0, home:st.home || null, kare:st.cards1, msg:document.querySelector('#pk').innerText.includes('reiser seg fra bordet med'), tag:[...document.querySelectorAll('#pk .pk-tag[data-id=cards0] i')].map(e => e.textContent)};
+          document.querySelector('#pk [data-k="next"]').click(); o.order = PKR.state.order; PKR.leave(); return o; })()""")
+        check(r['alf'] == 0 and r['home'] and r['home'].get('cards0', 0) >= 24000 and 'cards0' not in r['order'] and r['msg'] and ('cards1' in r['order'] if r['kare'] > 0 else r['home'].get('cards1', 0) >= 16000),
+              'Alf, who sat down with 12 000 and has 24 000 or more after a hand, gets up with it (the message says so) and is not dealt in again; Kåre plays on unless he too has doubled', r)
         # (the newest definition: Puben 2 P4 put Ottar at the table, 20261205100000_poker_bord.sql)
         sql = open(os.path.join(ROOT, 'supabase', 'migrations', '20261205100000_poker_bord.sql'), encoding='utf-8').read()
         m = re.search(r"function public\.poker_port\(\)[^$]*\$\$ select (\d+)::bigint", sql)
@@ -152,7 +175,7 @@ async def main():
         # the stand-in: pk_here says someone wants to play once «want» is set; pk_sit seats her in chair 3 with Bjørn in chair 0 and Ottar
         # in chair 2, her turn; pk_act ends the hand; pk_leave pays out 7 000 (5 000 brought, 2 000 won); the ledger comes until done
         FAKE = """(() => { const F = window.__pk = {calls:[], rows:[], done:[], want:false, seated:false, hand:41, buy:0, me:3, acted:false};
-          const seats = () => [{seat:0, mode:'table', user:'Bjørn', from:'b0b0b0b0b0', stack:6100, in:true}, {seat:2, mode:'npc', npc:'ottar', stack:9000, in:true},
+          const seats = () => [{seat:0, mode:'table', user:'Bjørn', from:'b0b0b0b0b0', stack:6100, in:true}, ...(F.ottarUp ? [] : [{seat:2, mode:'npc', npc:'ottar', stack:9000, in:true}]),
             {seat:F.me, mode:'table', user:'Meg', from:'m0m0m0m0m0', me:true, stack:F.buy - 100, in:true}];
           const view = () => !F.seated ? {room:'x', live:false, seats:[{seat:0, mode:F.om || 'table', user:'Bjørn', from:'b0b0b0b0b0', stack:6000, in:false}], me:null}
             : {room:'x', hand:F.hand, live:true, done:F.acted, street:1, board:[48, 33, 22], dealer:0, toAct:F.acted ? -1 : F.me, left:F.acted ? null : 27, me:F.me, mine:[51, 47], curBet:100, minRaise:100,
@@ -195,6 +218,11 @@ async def main():
         await pg.click('[data-k="call"]'); await pg.wait_for_timeout(300)
         r3 = await pg.evaluate("({act:(__pk.calls.find(c => c[0] === 'pk_act') || [0, null])[1], msg:(document.querySelector('#pk .pk-msg') || {}).textContent || ''})")
         check(r3['act'] and r3['act']['mv'] == 'call' and r3['act']['hand'] == 41 and 'Du vinner' in r3['msg'], 'her move goes to the server with the hand\'s number, and the result is shown', r3)
+        # (09.12.2026) one of the three gone from his chair with kroner in front of him: she is told he got up, and with how much
+        await pg.evaluate("__pk.ottarUp = true"); await pg.wait_for_timeout(700)
+        r3b = await pg.evaluate("(document.getElementById('toast') || {}).textContent || ''")
+        await pg.evaluate("__pk.ottarUp = false")
+        check('Ottar reiser seg fra bordet med 9' in r3b, 'at the players\' table: Ottar gone from his chair with 9 000 kr is told as getting up with them', r3b)
         await pg.set_viewport_size({'width': 1280, 'height': 800}); await pg.evaluate("__pk.acted = false"); await pg.wait_for_timeout(2000)
         sz3 = await pg.evaluate(SIZES); await pg.screenshot(path='poker_spillere_liggende.png')
         check(all(b['h'] >= 48 and b['w'] >= 48 for b in sz3) and any(b['k'] == 'call' for b in sz3), 'the buttons at the players\' table 48 px or more (landscape)', sz3)

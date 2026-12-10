@@ -490,7 +490,7 @@ function turFirstEnsure(T = turState(), o = turHere()){
 }
 // lost gear near the coast within a short trip: a string of nets if two can haul it, else a bank line one can
 function turGarn(o){
-  const c = TUR.cls.kort, v = turV(), nets = handsAboard() >= GEAR.garn.crewMin && !!(S.pgear && S.pgear.nets && S.pgear.nets.length);
+  const c = TUR.cls.kort, v = turV(), nets = gearHands() >= GEAR.garn.crewMin && !!(S.pgear && S.pgear.nets && S.pgear.nets.length);
   for (let tries = 0; tries < 24; tries++){
     const a = Math.random() * Math.PI * 2, nm = 1.5 + Math.random() * Math.max(0.5, Math.min(c.h[1] * v * 0.45, 10) - 1.5), d = nm * NM / TUR.detour;
     const p = {x:o.x + Math.sin(a) * d, y:o.y - Math.cos(a) * d};

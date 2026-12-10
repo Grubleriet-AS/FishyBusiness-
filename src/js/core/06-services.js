@@ -12,7 +12,13 @@ function coverage(p){
     COV_AP = COV_AP || COV_ARCTIC.map(([la, lo, k]) => ({p:P(la, lo), k}));
     let b = 0; for (const s of COV_AP){ const d = dist(p, s.p) / s.k; b = Math.max(b, d < 8 ? 4 : d < 16 ? 3 : d < 24 ? 2 : d < 32 ? 1 : 0); } return b; }
   const d = coastDistFar(p); return d < 3 ? 4 : d < 8 ? 3 : d < 14 ? 2 : d < 20 ? 1 : 0; }
-function msg(from, no, en){ S.msgs.push({t:S.t, from, no, en, read:false}); if (S.msgs.length > 80) S.msgs.shift(); if (hooks.onMsg) hooks.onMsg(); }
+// (x: more on the message; ask:id marks a question from the crew that waits for an answer, which the toast and the inbox give «Svar» for, ui/10-rod-acts.js)
+// a question from the crew in a message (Mannskapsstyring S1): on the boat you follow it gets «Svar» and points to Om bord › Mannskap og
+// drift; on another boat of the fleet, asked while the fleet loop binds S to her (onVessel, core/03-simulation.js), it keeps the old
+// pointer to the Mannskap app, which has the boat chooser (the kontroll 09.12.2026). m.v ties the message to its boat.
+function crewAsk(ask, q, old){ if (!VTAG || S.cur === VFOL) return {no:' Trykk Svar, eller se Om bord › Mannskap og drift.', en:' Tap Answer, or see Aboard › Crew and plan.', x:{ask, q, v:S.cur}};
+  return {no:' ' + old[0], en:' ' + old[1], x:null}; }
+function msg(from, no, en, x){ S.msgs.push(Object.assign({t:S.t, from, no, en, read:false}, x)); if (S.msgs.length > 80) S.msgs.shift(); if (hooks.onMsg) hooks.onMsg(); }
 // the coast radio on VHF is heard as it is sent: on the screen for 15 seconds and never kept among the messages (Jonas 21.10.2026: «De
 // fyller innboksen totalt»); the deck log keeps the day's weather from it (S.radio, the last forty)
 function radio(no, en){ (S.radio || (S.radio = [])).push({t:S.t, from:'Kystradio', no, en}); if (S.radio.length > 40) S.radio.shift(); if (hooks.onRadio) hooks.onRadio(no, en); }
@@ -301,8 +307,13 @@ function jobOk(j){
 function queueJob(j){ S.jobs = S.jobs || []; if (S.jobs.length >= 6) return false; S.jobs.forEach(jobOk); jobOk(j); S.jobs.push(j); if (S.boat.status === 'port' || (crewJob(j) && seaWork())) j.until = S.t + j.h * 60; if (crewJob(j)) jobW(j); return true; }
 // true when everything queued is the crew's own work (baiting, mending, hooks) and not the yard's: the labels then say so
 const jobsCrewOnly = () => !!(S.jobs && S.jobs.length) && S.jobs.every(crewJob);
-const jobsFreight = () => !!(S.jobs && S.jobs.length) && S.jobs.every(j => j.kind === 'last');   // only freight going aboard or ashore (09g-turer.js cargoJob)
-function jobsDone(){ if (!S.jobs || !S.jobs.length) return null; let m = null; for (const j of S.jobs) if (j.until != null) m = Math.max(m || 0, j.until); return m; }
+const jobsFreight = () => !!(S.jobs && S.jobs.length) && (S.jobs.some(j => !jobHeld(j)) ? S.jobs.filter(j => !jobHeld(j)) : S.jobs).every(j => j.kind === 'last');   // (a crew job on pause beside the freight: the freight is what holds her, Mannskapsstyring S2; only freight going aboard or ashore, 09g-turer.js cargoJob)
+// a crew job on pause (j.hold, Mannskapsstyring S2, #883): nobody takes it (core/13-work.js jobsOpen), its countdown stands, and it does
+// not hold her at the quay (the recommendation in the plan's S2: you paused it yourself, so it waits for you, not the boat for it). Only the
+// crew's own jobs on the gear; the yard's and the freight cannot be paused
+const jobHeld = j => !!(j && j.hold) && crewJob(j) && j.kind !== 'last';
+const jobsLive = () => (S.jobs || []).filter(j => !jobHeld(j));
+function jobsDone(){ if (!S.jobs || !S.jobs.length) return null; let m = null; for (const j of S.jobs) if (j.until != null && !jobHeld(j)) m = Math.max(m || 0, j.until); return m; }
 
 // in a wind over the turn-back limit the boat goes by Autonav to the nearest quay (S.settings.autoTo 'near', the default; Jonas
 // 08.10.2026: «båten går til nærmeste kai om været blir for dårlig i stedet for å returnere»), or home the way she came ('home').

@@ -73,7 +73,7 @@ function stabLoad(b = S.boat){
   // (holdLoad has the fish waiting on deck too: before 09.11.2026 they were counted twice, in the hold and on deck)
   const hold = Math.max(0, (typeof holdLoad === 'function' ? holdLoad() : 0) - deck) + water;
   const crew = []; if (typeof meAboard === 'function' && meAboard()) crew.push(S.mySt || 'ror');
-  if (typeof crewAboard === 'function') for (const c of crewAboard(null, true)) crew.push(c.sleepW ? null : c.st || null);   // (the watch below in the bunks weighs too)
+  if (typeof crewAboard === 'function') for (const c of crewAboard(null, true)) crew.push(c.sleepW || c.bunk ? null : c.st || null);   // (the watch below in the bunks weighs too, and those resting in one, Mannskapsstyring S3)
   return {hold, deck, gear, gp, water, crew, pull:stabPull(b)};
 }
 // the boat as loaded: draft, metacentric height, roll, heave and pitch periods, the deck edge angle; with the load's places, the trim

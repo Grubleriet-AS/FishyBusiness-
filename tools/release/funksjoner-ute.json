@@ -1,4 +1,14 @@
 {
+  "admin-github": {
+    "commit": "ae6b1bf0",
+    "hash": "603ef6272f95d9fd03386c82948b7a58",
+    "ute": "2026-12-09T20:03Z"
+  },
+  "feedback-agent": {
+    "commit": "ae6b1bf0",
+    "hash": "66eefa79cdc9519a0136cd04ce4206ab",
+    "ute": "2026-12-09T20:03Z"
+  },
   "shop-checkout": {
     "commit": "b2d4db2b",
     "hash": "08ed4781fdd5c0f600821e281793e1d6",
