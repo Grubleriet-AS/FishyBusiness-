@@ -18,7 +18,7 @@
 // - The birth year is asked once, in the panel, only when the ticket says 'age' (no year known): kept by vhf_birth_year without the
 //   consent to the measuring (Jonas 08.12.2026, «Eget fødselsår»); an answer under 13 is kept on this device only, so it is not asked again.
 // - Who talks: the player's name and the boat's name, from the world's list (PEERS, pos_world), never haill.
-// - Till the talk is out for everyone (V4 and V0, docs/planer/vhf-tale.md), the radio is only there with #vhf in the address (vhfOn).
+// - Out for everyone since 10.12.2026 (vhfOn; before only with #vhf). The panel links to «VHF-tale» in the privacy policy (personvern.html#vhf).
 // - Mute, block and report (steg 210, V4; Jonas 08.12.2026: «det må være mulig å rapportere, eller trykke mute på andre spillere»,
 //   with one or two taps where the name stands): on the line over the PTT while one talks and eight seconds after, and in the panel
 //   under «Hørt nylig» (the last five heard). Mute is for me only, at once, kept in the save (S.vhfMute: the plan's choice, so it follows
@@ -32,10 +32,9 @@
 // (a fresh ticket on {"t":"renew"}) and VHFA's frames; down the sound (id 5 bytes, the distance 1 byte, the frame) to VHFA.recv, and
 // the short texts: busy, nosend, nopos and cut are shown beside the PTT; adpcm sets VHFA.adpcm (an Opus over sends ADPCM too).
 
-// the talk is there for this page (the flag till V4 and V0; a function, so the handbook and the patch notes can ask before this file runs)
-// (read once: the sign-in's return and other changes of the address may take the hash away while the game runs, and the radio must
-// not freeze half on)
-function vhfOn(){ if (vhfOn.v == null) try { vhfOn.v = /[#,]vhf(?=[,#]|$)/.test(location.hash || ''); } catch (e){ vhfOn.v = false; } return vhfOn.v; }
+// the talk is out for everyone (Jonas 10.12.2026, «Slå på VHF-talen for alle nå»; till then only with #vhf in the address). Kept as a
+// function, so the handbook, the patch notes and the tests can still ask
+function vhfOn(){ return true; }
 
 const VHFR = (() => {
   const L = (no, en) => typeof S !== 'undefined' && S && S.lang === 'en' ? en : no;
@@ -81,7 +80,13 @@ const VHFR = (() => {
     if (tok !== R.otok) return;
     if (!want()){ retry(1000); render(); return; }
     // the year given on this device under 13 last year may be 13 now: it is sent then, once, without asking again
-    if (R.why === 'age' && ungMine() && ungMine() <= nowY() - 13) yearSend(ungMine(), true);
+    if (R.why === 'age' && ungMine() && ungMine() <= nowY() - 13){
+      await yearSend(ungMine(), true); if (tok !== R.otok) return;
+      if (!gated()){ try { t = await ticket(); } catch (e){ if (tok === R.otok){ retry(); render(); } return; } if (tok !== R.otok) return; }   // (the ticket that lets her talk)
+    }
+    // only accounts from 13 listen or talk (Jonas 10.12.2026, «Bare 13+ med konto»): a guest, or one whose age is not known to be 13,
+    // gets no connection to the relay at all; the panel says why (and asks the year). Looked at again in ten minutes or when it changes
+    if (gated()){ const u = user(); R.st = 'gate'; R.gateU = u ? u.id : null; R.next = Date.now() + 600000; render(); return; }
     let caps = {opusEnc:false, opusDec:false}; try { caps = await VHFA.caps(); } catch (e){}
     if (tok !== R.otok) return;
     if (!want()){ retry(1000); render(); return; }
@@ -231,14 +236,15 @@ const VHFR = (() => {
   function say(t, ms){ R.msg = t; R.msgUntil = performance.now() + (ms || 3000); render(); }
 
   // ---- why one cannot talk, and the birth year ----
+  const gated = () => R.why === 'guest' || R.why === 'age';
   function ungMine(){ const u = user(); return R.ung && u && R.ung.u === u.id ? +R.ung.y : null; }
   function whyText(){
     switch (R.why){
-      case 'guest': return L('Som gjest kan du lytte. Lag en konto for å snakke.', 'As a guest you can listen. Make an account to talk.');
+      case 'guest': return L('VHF-tale er for kontoer fra 13 år. Lag en konto for å bruke den.', 'VHF talk is for accounts from 13. Make an account to use it.');
       case 'banned': return L('Kontoen kan ikke snakke på VHF. Du kan lytte.', 'The account cannot talk on the VHF. You can listen.');
       case 'muted': return L('Du er dempet' + (R.until ? ' til ' + new Date(R.until).toLocaleString('nb-NO', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '') + '. Du kan lytte.',
                              'You are muted' + (R.until ? ' till ' + new Date(R.until).toLocaleString('en-GB', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '') + '. You can listen.');
-      case 'age': return ungMine() ? L('Fra 13 år kan du snakke. Til da kan du lytte.', 'From 13 you can talk. Till then you can listen.') : L('Skriv fødselsåret ditt i VHF-panelet for å snakke.', 'Enter your birth year in the VHF panel to talk.');
+      case 'age': return ungMine() ? L('VHF-tale er fra 13 år. Da kan du både lytte og snakke.', 'VHF talk is from 13. Then you can both listen and talk.') : L('Skriv fødselsåret ditt i VHF-panelet for å bruke VHF-tale.', 'Enter your birth year in the VHF panel to use VHF talk.');
       case 'name': return L('Velg et spillernavn i Profil for å snakke, så de andre ser hvem du er.', 'Choose a player name in Profile to talk, so the others see who you are.');
     }
     return null;
@@ -247,7 +253,7 @@ const VHFR = (() => {
     if (R.yearBusy) return; R.yearBusy = true; R.yearErr = null; render();
     try {
       const r = await cloudRpc('vhf_birth_year', {y});
-      if (r && r.ok || r && r.why === 'known'){ R.ung = null; keep(); await ticketAgain(); if (R.send && !quiet) say(L('Klart. Hold PTT for å snakke.', 'Done. Hold PTT to talk.'), 3000); }
+      if (r && r.ok || r && r.why === 'known'){ R.ung = null; keep(); if (R.st === 'gate'){ R.st = 'off'; R.next = 0; tick(); return; } await ticketAgain(); if (R.send && !quiet) say(L('Klart. Hold PTT for å snakke.', 'Done. Hold PTT to talk.'), 3000); }
       else if (r && r.why === 'young'){ const u = user(); R.ung = u ? {u:u.id, y} : null; keep(); }
       else if (r && r.why === 'bad') R.yearErr = L('Skriv året med fire sifre, for eksempel 1990.', 'Write the year with four digits, for example 1990.');
       else if (r && r.why === 'guest') R.why = 'guest';
@@ -332,7 +338,7 @@ const VHFR = (() => {
     btn.querySelector('b').textContent = on ? chName(R.ch === LAGCH && !R.lag ? 16 : R.ch) : '';
     btn.classList.toggle('chip', on); btn.setAttribute('aria-expanded', R.open ? 'true' : 'false');
     btn.setAttribute('aria-label', on ? 'VHF ' + L('kanal', 'channel') + ' ' + chName(R.ch) : 'VHF');
-    const pOn = on && hasVhf() && !!user();
+    const pOn = on && hasVhf() && !!user() && R.st !== 'gate';
     ptt.hidden = !pOn; ptt.classList.toggle('tx', R.tx); ptt.classList.toggle('dim', !live || !R.send);
     // (the line is hidden while the panel is open: the panel says it itself). The one who talks, and eight seconds after, with mute,
     // block and report beside the name (V4); a message or «Sending» in its place
@@ -352,17 +358,20 @@ const VHFR = (() => {
     else if (!user()) h.push('<p class="vhf-p">' + L('Logg inn for å bruke VHF-tale.', 'Sign in to use VHF talk.') + '</p>');
     else {
       h.push('<button type="button" class="vhf-tog' + (on ? ' on' : '') + '" data-v="on" aria-pressed="' + on + '"><span>' + L('VHF-tale', 'VHF talk') + '</span><i>' + (on ? L('På', 'On') : L('Av', 'Off')) + '</i></button>');
+      // (what is done with the voice, the year and a report's clip: told where the talk is turned on, GDPR art. 13; the page is Norwegian)
+      h.push('<p class="vhf-note">' + L('Talen lagres ikke, bare et kort klipp når noen rapporterer. ', 'The talk is not stored, only a short clip when someone reports. ') + '<a class="vhf-link" href="personvern.html#vhf" target="_blank" rel="noopener">' + L('Personvern for VHF-tale', 'Privacy for VHF talk (in Norwegian)') + '</a></p>');
       if (on){
         h.push('<div class="vhf-chs" role="group" aria-label="' + L('Kanal', 'Channel') + '">' + CHS.concat(R.lag ? [LAGCH] : []).map(c =>
           '<button type="button" class="vhf-ch' + (c === R.ch ? ' on' : '') + (c === LAGCH ? ' lag' : '') + '" data-v="ch" data-c="' + c + '" aria-pressed="' + (c === R.ch) + '">' + chName(c) + '</button>').join('') + '</div>');
         const st = R.noFn || Date.now() < R.offUntil ? L('VHF-tale er ikke tilgjengelig akkurat nå.', 'VHF talk is not available right now.')
           : live ? (R.rx ? '🔊 ' + esc(who(R.rx.id)) : L('Lytter på kanal ', 'Listening on channel ') + chName(R.ch)) : held() ? L('Spillet er åpent på en annen side.', 'The game is open on another page.') : L('Kobler til …', 'Connecting …');
-        h.push('<p class="vhf-st">' + st + '</p>');
-        if (live && !R.send && R.why === 'age' && !ungMine()){
+        if (R.st !== 'gate') h.push('<p class="vhf-st">' + st + '</p>');
+        const gate = R.st === 'gate';
+        if ((live || gate) && !R.send && R.why === 'age' && !ungMine()){
           h.push('<div class="vhf-year"><label for="vhfYear">' + L('Hvilket år er du født? VHF-tale er for 13 år og eldre. Året brukes bare til aldersgrensen.', 'What year were you born? VHF talk is for 13 and older. The year is used only for the age limit.') + '</label>' +
             '<div class="vhf-yr"><input id="vhfYear" type="number" inputmode="numeric" min="1900" max="' + nowY() + '" placeholder="' + L('f.eks. 1990', 'e.g. 1990') + '"' + (R.yearBusy ? ' disabled' : '') + '>' +
             '<button type="button" class="vhf-save" data-v="year"' + (R.yearBusy ? ' disabled' : '') + '>' + L('Lagre', 'Save') + '</button></div>' + (R.yearErr ? '<p class="vhf-err">' + esc(R.yearErr) + '</p>' : '') + '</div>');
-        } else if (live && !R.send && whyText()) h.push('<p class="vhf-p">' + esc(whyText()) + '</p>' + (R.why === 'age' && ungMine() ? '<button type="button" class="vhf-link" data-v="reyear">' + L('Skrev du feil år?', 'Wrong year?') + '</button>' : ''));
+        } else if ((live || gate) && !R.send && whyText()) h.push('<p class="vhf-p">' + esc(whyText()) + '</p>' + (R.why === 'age' && ungMine() ? '<button type="button" class="vhf-link" data-v="reyear">' + L('Skrev du feil år?', 'Wrong year?') + '</button>' : ''));
         if (R.micNo) h.push('<p class="vhf-err">' + L('Mikrofonen er ikke tillatt. Slå den på for denne siden i nettleserens innstillinger.', 'The microphone is not allowed. Turn it on for this page in the browser’s settings.') + '</p>');
         h.push('<p class="vhf-note">' + L('Hold PTT-knappen mens du snakker. Kanal 16, 06, 72 og 77 når båter innen 20–30 nautiske mil; lagets kanal når laget langs hele kysten.', 'Hold the PTT button while you talk. Channels 16, 06, 72 and 77 reach boats within 20–30 nautical miles; the club’s channel reaches the club along the whole coast.') + '</p>');
         // «Hørt nylig»: the last five who talked, with mute, block and report; then the ones muted or blocked who are not among them
@@ -386,8 +395,11 @@ const VHFR = (() => {
   // ---- once a second: open or close, the position, the channel ----
   function tick(){
     if (!vhfOn()) return;
-    if (R.heard.length){ const t = Date.now() - HEARD_MS; if (R.heard.some(x => x.at < t)) R.heard = R.heard.filter(x => x.at >= t); }
-    if (!want()){ if (R.ws || R.st !== 'off') close(1000, 1000); else if (R.tx) txStop(); }
+    // (nothing heard is kept longer than 30 minutes: the old frames of one who still talks now and then go too; the kontroll 10.12.2026)
+    if (R.heard.length){ const t = Date.now() - HEARD_MS; for (const h of R.heard) while (h.fr.length && h.fr[0].t < t){ const f = h.fr.shift(); if (!f.end) h.ms -= FR_MS; }
+      if (R.heard.some(x => x.at < t)) R.heard = R.heard.filter(x => x.at >= t); }
+    if (R.st === 'gate'){ const u = user(); if (!want() || Date.now() >= R.next || (u ? u.id : null) !== R.gateU){ R.st = 'off'; R.next = Date.now() + (want() ? 0 : 1000); } }
+    if (!want()){ if (R.ws || (R.st !== 'off' && R.st !== 'gate')) close(1000, 1000); else if (R.tx) txStop(); }
     else if (!R.ws && R.st === 'off' && Date.now() >= R.next) open();
     else if (R.st === 'open'){ pos(); chan(); if (R.tx && !VHFA.state.tx && performance.now() - R.txAt > 1500 && VHFA.state.mic){ R.tx = false; say(L('30 sekunder er det lengste. Slipp og trykk igjen.', '30 seconds is the longest. Let go and press again.'), 4000); } }
     render();

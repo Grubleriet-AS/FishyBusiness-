@@ -1768,6 +1768,10 @@ body.kino-clean #catchFeed,body.hudoff #catchFeed{display:none!important}
    in landscape, as the dock goes; in portrait the drawer takes the lower half, and the list waits until it is shut */
 @media (orientation:landscape){body.dk-open #catchFeed{right:calc(var(--drw) + 14px)}}
 @media (orientation:portrait){body.dk-open #catchFeed{display:none}}
+/* over the VHF radio (ui/10y-vhf.js, out for everyone 10.12.2026; the kontroll found its button over the newest card): the button is
+   56 px from 94 px up, the PTT 76 px while the talk is on. At the wheel the radio stands over the throttle, so the list stays where it was */
+body:not(.helm):has(#vhfDock) #catchFeed{bottom:calc(env(safe-area-inset-bottom,0px) + 158px)}
+body.vhf-on:not(.helm):has(#vhfDock) #catchFeed{bottom:calc(env(safe-area-inset-bottom,0px) + 178px)}
 @media (max-width:560px){#hud .gauges{gap:5px} #hud .g b{font-size:11.5px} #hud .g .gl{letter-spacing:0}}
 @media (max-width:560px){.dk-b.hero{width:66px} .dk-b.hero .dk-i{width:52px;height:52px} .dk-b.hero .dk-i svg{width:26px;height:26px}}
 #toast.up{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 64px)}
@@ -2444,6 +2448,7 @@ body.v3d.helm .vhf-panel{bottom:calc(env(safe-area-inset-bottom,0px) + 420px);ma
 #app:has(> #phone:not([hidden])) #vhfDock,#app:has(> #phone:not([hidden])) .vhf-panel,body.kino-clean #vhfDock,body.kino-clean .vhf-panel{visibility:hidden}
 .vhf-msg{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#15252f;color:#fff;font-weight:600}
 .vhf-link{min-height:48px;padding:0 4px;border:0;background:transparent;color:#1f6f8c;font:700 15px var(--sans);text-decoration:underline;cursor:pointer}
+a.vhf-link{display:flex;align-items:center;width:max-content;padding:0}   /* (the privacy link in the panel: a 48 px target, 10.12.2026) */
 /* steg 210 (VHF4): mute, block and report. On the line over the PTT: the name and three buttons of 48 px while one talks and eight
    seconds after (the four reasons after «report»); in the panel «Hørt nylig» with the same three as words */
 #vhfDock .vhf-line.acts{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px}

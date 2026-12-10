@@ -2,7 +2,10 @@
 (as rttest.py), first a stand-in relay in the page (a WebSocket that records what the game sends and answers what the test says), then
 the relay itself on this machine (tools/server/vhf/server.mjs, started as vhftest.py starts it) with small WebSocket clients in Python.
 
-- Nothing before the talk is used: without #vhf no radio at all; with it only the button: no ticket, no connection, no microphone.
+- Out for everyone (10.12.2026): without #vhf the radio is there all the same, but only the button till the talk is turned on: no
+  ticket, no connection, no microphone; the handbook and the patch notes have it. The panel links to «VHF-tale» in the privacy policy.
+- Only accounts from 13 listen or talk (Jonas 10.12.2026): a guest, or one whose age is not known to be 13, gets a ticket but no
+  connection to the relay, and no PTT.
 - Without a VHF on the boat she follows, the panel says where it is bought (the tackle shop), and nothing connects.
 - On: a ticket, /vhf?t=…&o=…, the channel (C) and the position (P) once a second; the birth year asked once when the ticket says
   'age', saved with vhf_birth_year, and a fresh ticket (T) on the open connection; the channels 16, 06, 72, 77 and the lag's; the
@@ -222,13 +225,20 @@ async def main():
             await boot(pg, url)
             return ctx, pg, errs
 
-        # ---- without #vhf: no radio at all ----
+        # ---- without #vhf (out for everyone 10.12.2026): the radio is there, nothing connects till it is on; a guest gets no connection ----
         ctx, pg, errs = await page(URL, 1280, 800)
         await pg.evaluate("S.equip.vhf = true"); await pg.wait_for_timeout(2500)
         a = await pg.evaluate("({dock:!!document.getElementById('vhfDock'), ws:__ws.length, gum:__gum, on:vhfOn(), st:VHFR.state.st, a:VHFA.state})")
-        check(not a['dock'] and a['ws'] == 0 and a['gum'] == 0 and not a['on'] and W['ticket'] == 0 and not any(a['a'].values()), 'uten #vhf: ingen radio, ingen billett, ingen forbindelse, ingen mikrofon', a)
+        check(a['dock'] and a['on'] and a['ws'] == 0 and a['gum'] == 0 and W['ticket'] == 0 and not any(a['a'].values()), 'uten #vhf (for alle fra 10.12.2026): radioen er der, men ingen billett, forbindelse eller mikrofon før talen slås på', a)
         hp = await pg.evaluate("(async () => { const hb = HB.some(t => t.id === 'vhftale'); PHONE.open('patch'); await new Promise(r => setTimeout(r, 400)); const t = document.getElementById('phone').innerText; PHONE.show(false); return {hb, patch:t.includes('VHF-tale')}; })()")
-        check(hp == {'hb': False, 'patch': False}, 'uten #vhf: ingen VHF-tale i håndboka eller patchnotes', hp)
+        check(hp == {'hb': True, 'patch': True}, 'uten #vhf: VHF-tale i håndboka og patchnotes', hp)
+        await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(300)
+        lk = await pg.evaluate("(() => { const a = document.querySelector('#vhfPanel a.vhf-link'); if (!a) return null; const r = a.getBoundingClientRect(); return {href:a.getAttribute('href'), h:Math.round(r.height)}; })()")
+        check(lk is not None and lk['href'] == 'personvern.html#vhf' and lk['h'] >= 48, 'panelet lenker til «VHF-tale» i personvernerklæringen (48 px)', lk)
+        W['why'] = 'guest'; await pg.click('#vhfPanel [data-v=on]'); await pg.wait_for_timeout(2500)
+        gu = await pg.evaluate("({ws:__ws.length, st:VHFR.state.st, ptt:!document.getElementById('vhfPtt').hidden, txt:document.getElementById('vhfPanel').innerText})")
+        check(gu['ws'] == 0 and gu['st'] == 'gate' and not gu['ptt'] and W['ticket'] == 1 and 'Lag en konto' in gu['txt'], 'gjest: talen slått på gir ingen forbindelse (verken lytte eller snakke), og panelet sier at den er for kontoer fra 13 år', {k: v for k, v in gu.items() if k != 'txt'})
+        W['why'] = 'age'
         check(errs == [], 'sidefeil uten #vhf', errs); await ctx.close()
 
         shots = {}
@@ -251,37 +261,39 @@ async def main():
                 hp = await pg.evaluate("(async () => { const hb = HB.find(t => t.id === 'vhftale'); PHONE.open('patch'); await new Promise(r => setTimeout(r, 400)); const t = document.getElementById('phone').innerText; PHONE.show(false); return {hb:!!hb, ch:hb && hb.ch, patch:t.includes('VHF-tale') && t.includes('PTT')}; })()")
                 check(hp == {'hb': True, 'ch': 6, 'patch': True}, 'med #vhf: VHF-tale i håndboka (Sosialt og økonomi) og øverst i patchnotes', hp)
                 await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(200)
-            # ---- the VHF on the boat: off by default, nothing connects till it is turned on ----
+            # ---- the VHF on the boat: off by default; on without a known age of 13: a ticket, but no connection (Jonas 10.12.2026) ----
             await pg.evaluate("S.equip.vhf = true; VHFR.render()"); await pg.wait_for_timeout(1300)
             off = await pg.evaluate("({ws:__ws.length, tog:document.querySelector('#vhfPanel [data-v=on]') ? document.querySelector('#vhfPanel [data-v=on]').getAttribute('aria-pressed') : null})")
-            await pg.click('#vhfPanel [data-v=on]'); await pg.wait_for_function("__ws.length === 1", timeout=10000)
-            u = await pg.evaluate("__ws[0].url"); await pg.evaluate("__ws[0]._open(); __ws[0]._text({t:'hi', v:1, send:false, lag:true})")
+            await pg.click('#vhfPanel [data-v=on]'); await pg.wait_for_timeout(2500)
+            g = await pg.evaluate("({ws:__ws.length, st:VHFR.state.st, yr:!!document.getElementById('vhfYear'), ptt:!document.getElementById('vhfPtt').hidden})")
+            check(off['ws'] == 0 and off['tog'] == 'false' and W['ticket'] == 1 and g == {'ws': 0, 'st': 'gate', 'yr': True, 'ptt': False},
+                  tag + ': av som standard; slått på uten kjent alder: én billett, ingen forbindelse og ingen PTT, og fødselsåret spørres', {'off': off, 'g': g, 'tickets': W['ticket']})
+            await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-fodselsar.png' % tag)); L1 = await layout(pg, tag)
+            if tag == '800x1280':
+                # an answer under 13: nothing kept in the database (the stand-in answers 'young'), kept on the device so it is not asked
+                # again, still no connection, and «Skrev du feil år?» brings the question back (the kontroll of steg 209)
+                await pg.fill('#vhfYear', '2019'); await pg.click('#vhfPanel [data-v=year]'); await pg.wait_for_timeout(1500)
+                yg = await pg.evaluate("({field:!!document.getElementById('vhfYear'), txt:document.getElementById('vhfPanel').innerText, ung:VHFR.state.ung, kept:JSON.parse(localStorage.getItem('kystfiske_vhf') || '{}').ung, re:!!document.querySelector('#vhfPanel [data-v=reyear]'), ws:__ws.length, st:VHFR.state.st})")
+                await pg.click('#vhfPanel [data-v=reyear]'); await pg.wait_for_timeout(300)
+                back = await pg.evaluate("!!document.getElementById('vhfYear')")
+                check(not yg['field'] and 'fra 13 år' in yg['txt'] and yg['ung'] == 2019 and yg['kept'] and yg['kept'].get('y') == 2019 and yg['re'] and back and W['year'] == [2019]
+                      and yg['ws'] == 0 and yg['st'] == 'gate' and not await pg.evaluate("VHFR.state.send"),
+                      tag + ': under 13 år: ingen forbindelse (verken lytte eller snakke), året lagres ikke i databasen og spørres ikke igjen på enheten; «Skrev du feil år?» gir spørsmålet tilbake',
+                      {'yg': {k: v for k, v in yg.items() if k != 'txt'}, 'back': back})
+                W['year'].clear()
+            await pg.fill('#vhfYear', '1990'); await pg.click('#vhfPanel [data-v=year]')
+            await pg.wait_for_function("__ws.length === 1", timeout=10000)
+            u = await pg.evaluate("__ws[0].url"); await pg.evaluate("__ws[0]._open(); __ws[0]._text({t:'hi', v:1, send:true, lag:true})")
             await pg.wait_for_timeout(3200)
             sent = await pg.evaluate("__ws[0].sent")
             P = [m for m in sent if isinstance(m, list) and m[0] == 0x50]; C = [m for m in sent if isinstance(m, list) and m[0] == 0x43]
             px = struct.unpack('<ii', bytes(P[0][2:10])) if P else None
-            check(off['ws'] == 0 and off['tog'] == 'false' and W['ticket'] == 1 and '/vhf?t=V1.bbbbbbbbbb.0.7.' in u and ('&o=1' in u or '&o=0' in u) and C and C[0] == [0x43, 16]
-                  and 3 <= len(P) <= 5 and all(len(m) == 10 for m in P) and px and abs(px[0] / 1e4 - me['x']) < 0.01 and abs(px[1] / 1e4 - me['y']) < 0.01,
-                  tag + ': av som standard; slått på: én billett, /vhf?t=…&o=…, kanal 16 og posisjonen én gang i sekundet fra båten', {'off': off, 'url': u[:60], 'C': C[:2], 'P': len(P), 'px': px})
-            # ---- the birth year: asked once, in the panel, saved, and a fresh ticket on the open connection ----
-            yr = await pg.evaluate("!!document.getElementById('vhfYear')")
-            await pg.screenshot(path=os.path.join(OUT, 'vhfui-%s-fodselsar.png' % tag)); L1 = await layout(pg, tag)
-            if tag == '800x1280':
-                # an answer under 13: nothing kept in the database (the stand-in answers 'young'), kept on the device so it is not asked
-                # again, and «Skrev du feil år?» brings the question back (the kontroll of steg 209: a wrong year had no way back)
-                await pg.fill('#vhfYear', '2019'); await pg.click('#vhfPanel [data-v=year]'); await pg.wait_for_timeout(600)
-                yg = await pg.evaluate("({field:!!document.getElementById('vhfYear'), txt:document.getElementById('vhfPanel').innerText, ung:VHFR.state.ung, kept:JSON.parse(localStorage.getItem('kystfiske_vhf') || '{}').ung, re:!!document.querySelector('#vhfPanel [data-v=reyear]')})")
-                await pg.click('#vhfPanel [data-v=reyear]'); await pg.wait_for_timeout(300)
-                back = await pg.evaluate("!!document.getElementById('vhfYear')")
-                check(not yg['field'] and 'Fra 13 år' in yg['txt'] and yg['ung'] == 2019 and yg['kept'] and yg['kept'].get('y') == 2019 and yg['re'] and back and W['year'] == [2019] and not await pg.evaluate("VHFR.state.send"),
-                      tag + ': et år under 13 lagres ikke i databasen og spørres ikke igjen på enheten; «Skrev du feil år?» gir spørsmålet tilbake', {'yg': {k: v for k, v in yg.items() if k != 'txt'}, 'back': back})
-                W['year'].clear()
-            await pg.fill('#vhfYear', '1990'); await pg.click('#vhfPanel [data-v=year]')
-            await pg.wait_for_function("VHFR.state.send", timeout=10000); await pg.wait_for_timeout(300)
-            T = [m for m in await pg.evaluate("__ws[0].sent") if isinstance(m, list) and m[0] == 0x54]
             yr2 = await pg.evaluate("!!document.getElementById('vhfYear')")
-            check(yr and W['year'] == [1990] and W['ticket'] == 2 and len(T) == 1 and bytes(T[0][1:]).decode().startswith('V1.bbbbbbbbbb.1.') and not yr2,
-                  tag + ': fødselsåret spørres i panelet når billetten sier «age», lagres med vhf_birth_year, og den nye billetten går på forbindelsen (T)', {'year': W['year'], 'tickets': W['ticket'], 'T': len(T), 'asked_after': yr2})
+            check(W['year'] == [1990] and W['ticket'] == 2 and '/vhf?t=V1.bbbbbbbbbb.1.7.' in u and ('&o=1' in u or '&o=0' in u) and C and C[0] == [0x43, 16]
+                  and 3 <= len(P) <= 5 and all(len(m) == 10 for m in P) and px and abs(px[0] / 1e4 - me['x']) < 0.01 and abs(px[1] / 1e4 - me['y']) < 0.01
+                  and not yr2 and await pg.evaluate("VHFR.state.send"),
+                  tag + ': fødselsåret lagres med vhf_birth_year, så en ny billett som kan sende, /vhf?t=…&o=…, kanal 16 og posisjonen én gang i sekundet fra båten',
+                  {'year': W['year'], 'tickets': W['ticket'], 'url': u[:60], 'C': C[:2], 'P': len(P), 'px': px, 'asked_after': yr2})
             # ---- the channels; the lag's lost: back to 16 ----
             n0 = len(await pg.evaluate("__ws[0].sent"))
             await pg.click('#vhfPanel [data-v=ch][data-c="72"]'); await pg.click('#vhfPanel [data-v=ch][data-c="255"]'); await pg.wait_for_timeout(200)
@@ -329,13 +341,13 @@ async def main():
             W.update(send=False, why='muted', until='2026-12-09T10:00:00+00:00'); t0 = W['ticket']
             nos = await answer({'t': 'nosend'}); await pg.wait_for_timeout(500)
             T = [m for m in await pg.evaluate("__ws[0].sent") if isinstance(m, list) and m[0] == 0x54]
-            check('Opptatt' in busy['line'] and not busy['tx'] and '30 sekunder' in cut['line'] and not cut['tx'] and 'posisjonen' in nopos['line'] and 'dempet' in nos['line'] and not nos['tx'] and W['ticket'] == t0 + 1 and len(T) == 2,
+            check('Opptatt' in busy['line'] and not busy['tx'] and '30 sekunder' in cut['line'] and not cut['tx'] and 'posisjonen' in nopos['line'] and 'dempet' in nos['line'] and not nos['tx'] and W['ticket'] == t0 + 1 and len(T) == 1,   # (the first T on the connection: the year is given before it opens since 10.12.2026)
                   tag + ': svarene opptatt, 30 s, ingen posisjon og ikke lov å sende vises kort, og sendingen stopper', {'busy': busy, 'cut': cut, 'nopos': nopos, 'nosend': nos})
             W.update(send=True, why=None, until=None)
             # ---- renew: a fresh ticket on the open connection ----
             t0 = W['ticket']; await pg.evaluate("__ws[0]._text({t:'renew'})"); await pg.wait_for_timeout(600)
             T2 = [m for m in await pg.evaluate("__ws[0].sent") if isinstance(m, list) and m[0] == 0x54]
-            check(W['ticket'] == t0 + 1 and len(T2) == 3 and await pg.evaluate("VHFR.state.send"), tag + ': reléet ber om ny billett, og spillet sender den (T)', {'tickets': W['ticket'] - t0, 'T': len(T2)})
+            check(W['ticket'] == t0 + 1 and len(T2) == 2 and await pg.evaluate("VHFR.state.send"), tag + ': reléet ber om ny billett, og spillet sender den (T)', {'tickets': W['ticket'] - t0, 'T': len(T2)})
             # ---- who talks: the name and the boat; the dashboard says RX ----
             await pg.evaluate("__ws[0]._bin([0xaa,0xaa,0xaa,0xaa,0xaa,0].concat(%s))" % json.dumps(adpcm_frame(9, 0, 1)))
             for i in range(1, 6): await pg.evaluate("__ws[0]._bin([0xaa,0xaa,0xaa,0xaa,0xaa,0].concat(%s))" % json.dumps(adpcm_frame(9, i)))

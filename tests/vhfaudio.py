@@ -148,7 +148,7 @@ async def main():
 
         # the test panel
         await pg.evaluate("VHFA.panel()")
-        h = await pg.evaluate("document.getElementById('vhfPtt').getBoundingClientRect().height")
+        h = await pg.evaluate("document.getElementById('vhfEkPtt').getBoundingClientRect().height")
         print(ok(h >= 48), 'testpanelets knapp er minst 48 px', round(h))
         await pg.screenshot(path=os.path.join(OUT, 'vhf-panel.png'))
         print(ok(errs == []), 'sidefeil', errs)

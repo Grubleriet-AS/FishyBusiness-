@@ -11,7 +11,12 @@
 <header><a href="./" class="logo"><!--@logo--></a></header>
 <main>
 <h1>Personvernerklæring</h1>
-<p class="meta">Sist endret 8. desember 2026</p>
+<p class="meta">Sist endret 10. desember 2026</p>
+
+<div class="card" id="endringer-vhf">
+<h3>Nytt 10. desember 2026: VHF-tale</h3>
+<p>Erklæringen har fått en ny del, <a href="#vhf">VHF-tale</a>. Den forteller hva som skjer med stemmen din når du snakker på VHF-en i spillet, med fødselsåret som brukes til aldersgrensen, og med lydklippet når noen rapporterer en spiller. Talen er for spillere med konto fra 13 år, og den er av til du slår den på selv.</p>
+</div>
 
 <div class="card" id="endringer-2027">
 <h3>Endringer fra 15. januar 2027</h3>
@@ -32,6 +37,7 @@
 <li>Bruksstatistikk samler vi bare hvis du sier ja. Du kan ombestemme deg når som helst under Innstillinger.</li>
 <li>Spillet kan vise sponsede varer, skilt og annonser fra navngitte samarbeidspartnere, merket som samarbeid eller annonse. Vi måler hvor lenge slike skilt er synlige på skjermen, samlet for alle spillere og uten å dele hvem du er. Ingen samarbeidspartner får opplysninger om deg, vi sporer deg ikke for reklame, bruker ingen annonsenettverk og selger ikke opplysninger til noen.</li>
 <li>Er du med i et fiskarlag, ser medlemmene hva du gjør i laget og det du skriver i lagets kanal. Vennene dine ser hvor båten din er eller sist lå. Se <a href="#fiskarlag">Fiskarlaget ditt</a> og <a href="#venner">Vennene dine</a>.</li>
+<li>Har du konto og er 13 år eller eldre, kan du slå på VHF-tale. Da hører de andre spillerne på samme kanal stemmen din mens du holder PTT-knappen. Vi lagrer ikke det som blir sagt, bare et kort lydklipp når noen rapporterer en spiller. Se <a href="#vhf">VHF-tale</a>.</li>
 <li>Du kan slette kontoen selv i spillet. Da slettes lagringen og statistikken med en gang.</li>
 <li>Serveren leser regnskapet i lagringen for å se om den er endret utenfor spillet. Advarsler gis automatisk, men om en konto skal stenges, avgjør alltid et menneske. Se <a href="#juks">Juks og utestenging</a>.</li>
 </ul>
@@ -177,6 +183,19 @@
 <dt>Hvorfor</dt><dd>Slik kan laget snakke sammen, og slik kan vi stoppe plaging og beskytte de yngste spillerne. Linjer med stygge ord, lenker, telefonnummer eller e-postadresser slipper ikke gjennom.</dd>
 <dt>Grunnlag</dt><dd>Avtalen med deg (art. 6 nr. 1 b) for selve kanalen, og vår berettigede interesse i et trygt spill (art. 6 nr. 1 f) for meldingene, blokkeringene og filteret.</dd>
 <dt>Hvor lenge</dt><dd>Linjene slettes etter 30 dager, meldingene etter 180 dager. Alt slettes med en gang når du sletter kontoen.</dd>
+</dl>
+</div>
+
+<div class="card" id="vhf">
+<h3>VHF-tale</h3>
+<dl>
+<dt>Hvem kan bruke den</dt><dd>VHF-tale er for spillere med konto som er 13 år eller eldre. Gjester og spillere under 13 år kan verken lytte eller snakke, og spillet kobler dem ikke til talen. Talen er av til du slår den på selv.</dd>
+<dt>Hva</dt><dd>Når du har slått på VHF-tale og holder PTT-knappen, sendes stemmen din fra enheten din gjennom vår server til spillerne som lytter. Mens talen er på, sendes også kanalen du lytter på og hvor båten din er, én gang i sekundet, slik at serveren kan regne ut hvem som er innen rekkevidde. Serveren bruker IP-adressen din mens du er koblet til, for å begrense hvor mange forbindelser som kommer fra samme sted. For aldersgrensen bruker vi fødselsåret du har oppgitt da du svarte på spørsmålet om bruksstatistikk. Har du ikke oppgitt det, spør spillet om det én gang. Demper eller blokkerer du en spiller, lagres det. Rapporterer du en spiller, lagres hvem som rapporterte, hvem det gjelder, grunnen, kanalen og tidspunktet, sammen med et lydklipp: det siste du har hørt fra den spilleren, inntil 60 sekunder tale fra den siste halvtimen. Serveren teller også minutter med tale, antall sendinger, kanaler i bruk og flest tilkoblet per time, uten å vite hvem som snakket.</dd>
+<dt>Hvem hører og ser det</dt><dd>Spillerne som lytter på samme kanal innen rekkevidde i spillet (inntil 30 nautiske mil), og på lagets kanal medlemmene i fiskarlaget ditt, hører stemmen din og ser brukernavnet og båtnavnet ditt. De som har dempet eller blokkert deg, hører deg ikke. Bare vi hører lydklippet i en rapport. Den du rapporterer, får ikke vite hvem som rapporterte, og ingen ser hvem du har dempet eller blokkert.</dd>
+<dt>Hvorfor</dt><dd>Slik kan spillerne snakke med hverandre på sjøen, og slik kan vi stoppe plaging og beskytte de yngste spillerne. Fødselsåret brukes her bare til aldersgrensen.</dd>
+<dt>Grunnlag</dt><dd>Avtalen med deg (art. 6 nr. 1 b) for selve talen og aldersgrensen, og vår berettigede interesse i et trygt spill (art. 6 nr. 1 f) for rapportene, lydklippene, blokkeringene, dempingen og begrensningen per IP-adresse.</dd>
+<dt>Hvor lenge</dt><dd>Det du sier, lagres ikke på serveren: den sender talen videre og glemmer den. Det lagres heller ingen logg over hvem som har snakket med hvem. Hvor båten din er og IP-adressen holdes bare i minnet på serveren mens du er koblet til. Enheten til den som lytter, holder det den har hørt fra hver av de fem siste som snakket, inntil 60 sekunder tale, bare i minnet og ikke eldre enn 30 minutter, slik at det kan sendes med en rapport. Det er borte når siden lukkes eller talen slås av. Rapportene med lydklipp slettes etter 90 dager, og tallene per time etter 400 dager. Fødselsåret står til du sletter kontoen. Oppgir du et år som gjør deg yngre enn 13, lagres det bare på enheten din, og spillet sender det først det året du fyller 13. Blokkeringer og dempinger står til du opphever dem. Har en annen spiller dempet deg, står brukernavnet ditt i den spillerens egen liste til den spilleren opphever dempingen. Det som er lagret om deg på serveren, slettes med en gang når du sletter kontoen, også rapporter du har sendt og rapporter andre har sendt om deg.</dd>
+<dt>Automatisk demping</dt><dd>Rapporterer tre ulike spillere deg på ett døgn, med lydklipp, kan du ikke sende på VHF-en i 24 timer. Du kan fortsatt lytte og spille som før. Bare kontoer som er eldre enn ett døgn og ikke er gjester, teller, og bare rapporter vi ikke har gått gjennom ennå. Vi går gjennom rapportene og kan oppheve dempingen, eller dempe deg lenger. En slik demping gjelder også praten i puben og lagets kanal. Mener du at en demping er feil, kan du skrive til oss, så ser et menneske på saken (art. 22).</dd>
 </dl>
 </div>
 
@@ -329,7 +348,7 @@
 <ul>
 <li><strong>WorkOS, Inc.</strong> (USA) står for innloggingen. WorkOS lagrer e-postadressen, navnet og innloggingshistorikken (tidspunkt, IP-adresse og nettleser).</li>
 <li><strong>Supabase, Inc.</strong> står for databasen med kontoen, lagringen, statistikken og kjøpene. Dataene ligger i EU (Irland).</li>
-<li><strong>Hetzner Online GmbH</strong> (Tyskland) driver serveren som leverer nettsiden. Serveren fører ingen logg over besøk.</li>
+<li><strong>Hetzner Online GmbH</strong> (Tyskland) driver serveren som leverer nettsiden og sender VHF-talen videre. Serveren fører ingen logg over besøk og lagrer ikke det som blir sagt på VHF-en.</li>
 <li><strong>Anthropic, PBC</strong> (USA) leverer KI-assistenten Claude, som leser tilbakemeldingene (teksten, bildene og opplysningene om spillet, uten navn, e-post eller bruker-ID) for å sortere dem og foreslå rettinger og svar.</li>
 </ul>
 <p>Noen behandler opplysninger som selvstendig ansvarlige, etter sine egne personvernerklæringer:</p>
@@ -346,7 +365,7 @@
 <p>Nye versjoner prøves først i en testutgave på test.detstorebla.no. Den har sin egen database hos Supabase, samme leverandør og region (EU, Irland) som spillet ellers, og sin egen innlogging. Det du gjør i testutgaven, lagres bare der. Ingenting derfra blandes med dataene til spillerne på detstorebla.no, og ingenting fra detstorebla.no kopieres dit.</p>
 
 <h2>Barn</h2>
-<p>Er du under 13 år, kan du ikke samtykke til statistikk selv (personopplysningsloven § 5). Spillet regner da et ja som et nei, og ingen statistikk samles om deg. Om kjøp for deg under 18 år, se <a href="vilkar.html">vilkårene</a>.</p>
+<p>Er du under 13 år, kan du ikke samtykke til statistikk selv (personopplysningsloven § 5). Spillet regner da et ja som et nei, og ingen statistikk samles om deg. VHF-tale kan du bare bruke med konto og fra du er 13 år, se <a href="#vhf">VHF-tale</a>. Om kjøp for deg under 18 år, se <a href="vilkar.html">vilkårene</a>.</p>
 
 <h2>Rettighetene dine</h2>
 <ul>
