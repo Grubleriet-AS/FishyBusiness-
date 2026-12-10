@@ -594,7 +594,7 @@
     // ripples behind her along her way through the water (uWkD: her middle and her way; uWkE: how plain, its half width, its length,
     // her middle to her trailing side), widening a little and ragged at its edges
     '\n#ifndef FAR\nif(uFlat<0.5&&uWkE.x>0.001){vec2 rdS=P-uWkD.xy;float dsS=-dot(rdS,uWkD.zw);float dqS=abs(rdS.x*uWkD.w-rdS.y*uWkD.z);float dwS=uWkE.y+0.05*max(dsS,0.0);' +
-    'float skS=uWkE.x*smoothstep(0.3*uWkE.w,uWkE.w,dsS)*(1.0-smoothstep(0.35*uWkE.z,uWkE.z,dsS))*(1.0-smoothstep(0.75*dwS,1.2*dwS,dqS+0.6*dwS*(ns(P*0.35+vec2(1.7,uTime*0.05))-0.5)));N.xz*=1.0-0.6*skS;}\n#endif\n' +
+    'float skS=uWkE.x*smoothstep(0.3*uWkE.w,uWkE.w,dsS)*(1.0-smoothstep(0.35*uWkE.z,uWkE.z,dsS))*(1.0-smoothstep(0.75*dwS,1.2*dwS,dqS+0.6*dwS*(ns(P*0.35+vec2(1.7,uTime*0.05))-0.5)));N.xz*=1.0-0.85*skS;}\n#endif\n' +
     'N=normalize(N);float crest=y*inversesqrt(sa);float crS=uFftP.z>0.5?(yL+yF)*inversesqrt(saL+uFftQ.w*fs*fs):crest;float ndv=max(dot(N,V),0.0);float fr=0.02+0.98*pow(1.0-ndv,5.0);vec3 R=reflect(-V,N);R.y=abs(R.y);' +
     'vec3 sky=mix(uHor,uZen,pow(clamp(R.y,0.0,1.0),0.5));' +
     'vec3 body=uDeep*(uAmb*1.7+uSunCol*0.3*max(dot(N,uSun),0.0));' +
