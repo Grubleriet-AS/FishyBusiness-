@@ -4,6 +4,7 @@ the relay itself on this machine (tools/server/vhf/server.mjs, started as vhftes
 
 - Out for everyone (10.12.2026): without #vhf the radio is there all the same, but only the button till the talk is turned on: no
   ticket, no connection, no microphone; the handbook and the patch notes have it. The panel links to «VHF-tale» in the privacy policy.
+- Hidden in the chart plotter (body.vplot, Jonas 10.12.2026).
 - Only accounts from 13 listen or talk (Jonas 10.12.2026): a guest, or one whose age is not known to be 13, gets a ticket but no
   connection to the relay, and no PTT.
 - Without a VHF on the boat she follows, the panel says where it is bought (the tackle shop), and nothing connects.
@@ -235,6 +236,9 @@ async def main():
         await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(300)
         lk = await pg.evaluate("(() => { const a = document.querySelector('#vhfPanel a.vhf-link'); if (!a) return null; const r = a.getBoundingClientRect(); return {href:a.getAttribute('href'), h:Math.round(r.height)}; })()")
         check(lk is not None and lk['href'] == 'personvern.html#vhf' and lk['h'] >= 48, 'panelet lenker til «VHF-tale» i personvernerklæringen (48 px)', lk)
+        # the chart plotter (body.vplot): the radio is hidden there (Jonas 10.12.2026); back in 3D it is there again
+        pl = await pg.evaluate("(() => { const b = document.body, v = b.classList.contains('v3d'); b.classList.remove('v3d'); b.classList.add('vplot'); const d = getComputedStyle(document.getElementById('vhfDock')).display, w = document.getElementById('vhfBtn').getBoundingClientRect().width; b.classList.remove('vplot'); if (v) b.classList.add('v3d'); return {d, w, back:getComputedStyle(document.getElementById('vhfDock')).display}; })()")
+        check(pl['d'] == 'none' and pl['w'] == 0 and pl['back'] != 'none', 'kartplotteren: radioen er skjult, og tilbake i 3D er den der igjen', pl)
         W['why'] = 'guest'; await pg.click('#vhfPanel [data-v=on]'); await pg.wait_for_timeout(2500)
         gu = await pg.evaluate("({ws:__ws.length, st:VHFR.state.st, ptt:!document.getElementById('vhfPtt').hidden, txt:document.getElementById('vhfPanel').innerText})")
         check(gu['ws'] == 0 and gu['st'] == 'gate' and not gu['ptt'] and W['ticket'] == 1 and 'Lag en konto' in gu['txt'], 'gjest: talen slått på gir ingen forbindelse (verken lytte eller snakke), og panelet sier at den er for kontoer fra 13 år', {k: v for k, v in gu.items() if k != 'txt'})

@@ -331,6 +331,8 @@ const VHFR = (() => {
   function render(){
     if (!vhfOn()) return; build();
     const on = R.on, live = R.st === 'open', now = performance.now();
+    // (the radio is hidden in the chart plotter, styles.css body.vplot: an over held when she goes there ends, as a PTT let go would)
+    if (R.tx && document.body.classList.contains('vplot')) txStop();
     if (R.rx && now - R.rx.at > 1500) R.rx = null;   // (an over whose end never came)
     const msg = R.msg && now < R.msgUntil ? R.msg : null;
     document.body.classList.toggle('vhf-on', on);
