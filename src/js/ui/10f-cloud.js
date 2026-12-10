@@ -70,8 +70,9 @@ function cloudMeta(){
 
 // ---------- talking to Supabase ----------
 // force: a 401 with this token (cloudRpc) asks for a new one, at most once a minute, so a refused token cannot set off a storm of refreshes
-async function cloudToken(force){ if (force){ if (Date.now() - (CLOUD.forceAt || 0) < 60000) force = false; else CLOUD.forceAt = Date.now(); } try { return CLOUD.guest ? await guestToken(force) : CLOUD.ak ? await CLOUD.ak.getAccessToken(force ? {forceRefresh:true} : undefined) : null; }
-  catch (e){ if (!CLOUD.guest && CLOUD.ak && /No access token available/.test(String(e && e.message))) cloudLost('token'); return null; } }
+// (CLOUD.tokErr: what let the last token down, in a few fixed words, for the error a save without a token logs, cloudSaveSoon)
+async function cloudToken(force){ if (force){ if (Date.now() - (CLOUD.forceAt || 0) < 60000) force = false; else CLOUD.forceAt = Date.now(); } try { const t = CLOUD.guest ? await guestToken(force) : CLOUD.ak ? await CLOUD.ak.getAccessToken(force ? {forceRefresh:true} : undefined) : null; if (!t) CLOUD.tokErr = 'tom'; return t; }
+  catch (e){ CLOUD.tokErr = String((e && e.name) || 'Error').slice(0, 30) + (e && e.status ? ' ' + e.status : ''); if (!CLOUD.guest && CLOUD.ak && /No access token available/.test(String(e && e.message))) cloudLost('token'); return null; } }
 // ---------- the sign-in lost while the game runs (02.12.2026) ----------
 // WorkOS turned down a refresh of the session (AuthKit's onRefreshFailure; or a LoginRequiredError from getAccessToken, which is what
 // is left once it has): AuthKit then drops the session for good, and every call after went without a token, as anon, refused with
@@ -228,6 +229,14 @@ async function cloudRpc(fn, args, opt){
   const c = CLOUD_CFG, tok = opt && opt.anon ? null : await cloudToken(opt && opt.fresh);
   // (the sign-in lost, cloudLost: nothing more goes as anon to be refused, but the error report and the frame rate, which anon may send)
   if (!tok && CLOUD.lost && !(opt && opt.anon) && !RPC_ANON.has(fn)) throw new Error(fn + ' 401');
+  // (a signed-in page, the player or a guest, whose token could not be had: the refresh let down by the network, WorkOS or the lock,
+  // while the sign-in is still there. Sent as anon it was refused with a 401 every time and counted as a sign-in run out (klynge:c54b497b,
+  // 10.12.2026); now a fresh token is asked for once, as after a 401, and without one the call is not sent: the caller gets the 401 it
+  // would have had, marked notoken)
+  if (!tok && CLOUD.user && !CLOUD.out && !(opt && opt.anon) && !RPC_ANON.has(fn)){
+    if (!(opt && opt.fresh)) return cloudRpc(fn, args, {...(opt || {}), fresh:true});
+    rpcFail(fn); const e = new Error(fn + ' 401'); e.notoken = true; throw e;
+  }
   // a publishable key (sb_publishable_…) is not a JWT and goes only as apikey; the old anon key (a JWT) also as the bearer
   const bearer = tok || (/^eyJ/.test(c.supabaseAnon) ? c.supabaseAnon : null);
   // a request sent as the page closes (keepalive) is never cut off: it has to outlive the page
@@ -956,10 +965,11 @@ async function cloudSaveSoon(closing, manual){
     // (the server or the network let it down: a time-out, a 5xx, a 408 or 429, a 401 a fresh token did not mend. The game stays on the
     // device and goes with the next round, the status says so, and it is not a fault of the game for the error log; klynge:471787f3.
     // A 401 that comes back three rounds in a row is the sign-in that has run out, and the save no longer reaches the account: that one
-    // is logged, once per streak, so it stays in sight; Jonas 18.11.2026)
+    // is logged, once per streak, so it stays in sight; Jonas 18.11.2026. A streak whose last round had no token to send with, cloudRpc,
+    // says that and what let the token down instead: the sign-in is still there, its refresh failed; klynge:c54b497b)
   } catch (e){
     const m = e.message || '';
-    if (/ 401$/.test(m)){ CLOUD.e401 = (CLOUD.e401 || 0) + 1; if (CLOUD.e401 === 3) console.error(new Error('save_put4 401 tre ganger på rad: innloggingen er trolig utløpt')); }
+    if (/ 401$/.test(m)){ CLOUD.e401 = (CLOUD.e401 || 0) + 1; if (CLOUD.e401 === 3) console.error(new Error(e.notoken ? 'save_put4 uten token tre ganger på rad: tokenet kunne ikke fornyes (' + (CLOUD.guest ? 'gjest' : 'konto') + ', ' + (CLOUD.tokErr || '?') + ')' : 'save_put4 401 tre ganger på rad: innloggingen er trolig utløpt')); }
     else if (!/ wait$/.test(m)) CLOUD.e401 = 0;
     // (a closed account's save is refused, steg 180: asked, and logged only when that is not why)
     if (/^save_put4 400$/.test(m) && typeof banCheck === 'function'){ try { await banCheck(true); } catch (e2){} if (!CLOUD.banned) console.error(e); }
