@@ -11,6 +11,9 @@ for hours per player), and nothing told the player. One device against a stand-i
   5b. a refresh that fails for a moment (the network as the phone wakes, WorkOS busy; 10.12.2026): no call goes without a token, the
      player is not told the sign-in is gone, and the save reaches the account once the token is back (before, every call went as anon
      and was refused: some 1 500 a day in production's logs, 190 of them saves)
+  5c. saves that have not reached the account for ten minutes, refused by the database while signed in (#515): the strip says the game is
+     safe here and what not to do, with «Logg inn på nytt», which saves on the device and signs in; not before ten minutes, not offline,
+     and gone with the next save that gets there
   6. the same found without AuthKit's word (a getAccessToken that throws «No access token available»): told the same way
   7. another device saved to the account while the sign-in was gone here, and the game here was saved after it (its clock says
      «last»): at the next sign-in the player picks, and the account's game can be had (before, the clock picked the one here, and a
@@ -57,6 +60,10 @@ async def handle(route):
     except Exception: b = {}
     tok = 'tok_inn' in (req.headers.get('authorization') or '')
     DB['calls'].append((fn, tok))
+    if DB.get('refuse') == 500 and fn == 'save_put4':
+        return await route.fulfill(status=500, content_type='application/json', body='{"message":"upstream"}')
+    if DB.get('refuse') and fn == 'save_put4':
+        return await route.fulfill(status=401, content_type='application/json', body='{"code":"42501","message":"permission denied for function save_put4"}')
     if not tok and fn not in ('tm_error', 'tm_perf'):
         return await route.fulfill(status=401, content_type='application/json', body='{"code":"42501","message":"permission denied for function %s"}' % fn)
     if fn == 'tm_hello': r = {'consent': False, 'owned': []}
@@ -70,6 +77,7 @@ async def handle(route):
 PLAYED = """async (cash) => { for (let i = 0; i < 200 && CLOUD.saving; i++) await new Promise(r => setTimeout(r, 50));
   S.t = Math.max(S.t || 0, 900) + 60; S.boatName = S.boatName || 'Havbris'; S.intro = true; S.tut = 0; S.cash = cash;
   save(); CLOUD.headT = 0; await cloudSaveSoon(false, true); return {rv:TAB.rv, text:cloudStatusText()}; }"""
+STRIP = "() => { const b = document.getElementById('syncBanner'); return b ? {text:b.innerText, inn:!!document.getElementById('sbIn')} : null; }"
 GATE = "() => { const g = document.getElementById('cloudGate'); return g ? {text:g.innerText, inn:!!document.getElementById('cgIn'), later:!!document.getElementById('cgLater')} : null; }"
 
 async def main():
@@ -122,6 +130,30 @@ async def main():
         check(not bareb and gb is None and not await pg.evaluate("!!CLOUD.lost") and (DB['row']['summary'] or {}).get('cash') == 360000
               and eb and eb['why'] == 'nett' and eb['noise'],
               '5b. a refresh failing for a moment: no call went without a token, the player is not told, a network fault stays one, and the save got there after', {'bare': bareb[:6], 'gate': bool(gb), 'err': eb, 'rb1': rb1, 'rb2': rb2})
+        # 5c. ten minutes without a save reaching the account (#515)
+        DB['refuse'] = True
+        await pg.evaluate("() => { RPCB.clear(); }")
+        await pg.evaluate(PLAYED, 370000); c0 = await pg.evaluate(STRIP)   # (one refused round: under ten minutes)
+        await pg.evaluate("() => { CLOUD.behindSince = Date.now() - 11 * 60000; RPCB.clear(); Object.defineProperty(navigator, 'onLine', {configurable:true, get:() => false}); }")
+        await pg.evaluate(PLAYED, 375000); c1 = await pg.evaluate(STRIP)   # (offline: the status line says it already)
+        await pg.evaluate("() => { delete navigator.onLine; RPCB.clear(); }")
+        await pg.evaluate(PLAYED, 380000); c2 = await pg.evaluate(STRIP)
+        cg = await pg.evaluate("() => { CLOUD.guest = true; syncBanner(); const b = !!document.getElementById('sbIn'); CLOUD.guest = false; syncBanner(); return b; }")   # (a guest has no sign-in to renew)
+        ins0 = await pg.evaluate("() => { S.cash = 385000; return __AK.signIns; }")   # (played on, not yet on the device: «Logg inn på nytt» saves it first)
+        if c2 and c2['inn']: await pg.click('#sbIn')
+        c3 = await pg.evaluate("() => ({ins:__AK.signIns, cash:JSON.parse(localStorage.getItem(KEY)).cash})")
+        DB['refuse'] = 500   # (the server, not the sign-in: the strip stays, without the button, unless the sign-in is lost)
+        await pg.evaluate("() => { RPCB.clear(); }")
+        await pg.evaluate(PLAYED, 386000); c5 = await pg.evaluate(STRIP)
+        cl = await pg.evaluate("() => { CLOUD.lost = true; syncBanner(); const b = !!document.getElementById('sbIn'); CLOUD.lost = false; syncBanner(); return b; }")
+        c6 = await pg.evaluate("async () => { CLOUD.lastSave = S.lastReal; await cloudSaveSoon(); return !!document.getElementById('syncBanner'); }")   # (nothing left to save: the account has it all)
+        DB['refuse'] = False
+        await pg.evaluate("() => { RPCB.clear(); }")
+        await pg.evaluate(PLAYED, 390000); c4 = await pg.evaluate(STRIP)
+        check(c0 is None and c1 is None and bool(c2) and c2['inn'] and 'trygt på denne enheten' in c2['text'] and not cg and c3['ins'] == ins0 + 1 and c3['cash'] == 385000
+              and bool(c5) and not c5['inn'] and cl and c6 is False and c4 is None and (DB['row']['summary'] or {}).get('cash') == 390000,
+              '5c. ten minutes without a save reaching the account: the strip (not before, not offline), «Logg inn på nytt» when the sign-in is refused or lost (not for a guest, saving first), gone when nothing is left to save and with the next save',
+              {'under': c0, 'offline': c1, 'strip': c2, 'guest_btn': cg, 'relog': c3, 'server': c5, 'lost_btn': cl, 'pending_gone': c6, 'after': c4})
         # 6. without AuthKit's word: the first call that asks for a token finds it
         # (the sponsors' list, sent without a token by design 1.5 s after the script has run, ui/10r-sponsor.js: waited for, so it is not counted)
         for _ in range(100):

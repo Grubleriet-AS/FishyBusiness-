@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['lagring-101226', '10.12.2026', 'Lagringen', 'Saving', [
+       ['Har spillet ikke kommet fram til kontoen på ti minutter, sier en stripe øverst at spillet er trygt på enheten og hva du bør vente med. Avviser kontoen innloggingen, kan du logge inn på nytt rett fra stripa.', 'If the game has not reached your account for ten minutes, a strip at the top says the game is safe on the device and what to wait with. If the account turns down your sign-in, you can sign in again right from the strip.']]],
     ['vhftale-101226', '10.12.2026', 'VHF-tale', 'VHF talk', [
        ['Nå kan du snakke med andre båter på VHF-en, med konto og fra 13 år. Trykk på VHF-knappen over telefonen, slå på talen og hold PTT mens du snakker.', 'You can now talk with other boats on the VHF, with an account and from 13. Tap the VHF button above the phone, turn the talk on and hold PTT while you talk.'],
        ['Kanal 16, 06, 72 og 77 når båter innen 20–30 nautiske mil. Fiskarlaget har sin egen kanal, som når laget langs hele kysten.', 'Channels 16, 06, 72 and 77 reach boats within 20–30 nautical miles. The fishing club has a channel of its own, which reaches the club along the whole coast.'],
