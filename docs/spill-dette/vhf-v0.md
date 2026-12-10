@@ -1,5 +1,7 @@
 # VHF-tale V0: utkast til personvern, aldersgrense og DPIA (Jonas)
 
+**10.12.2026: talen er slått på for alle** (Jonas). Økta skrev teksten i `src/legal/personvern.html` («VHF-tale», `#vhf`) og vilkårene § 5 (`#vhf`) fra forslaget under; les den i PR-en. Igjen av «Det du gjør»: punkt 2 (digitaltjenesteloven; aldersgrensen for sosiale medier var ikke vedtatt 10.12.2026), 3 og 4 (DPIA-en).
+
 Skrevet av økta for steg 210 (V4), 08.12.2026. **Dette er et utkast; teksten i `src/legal/` er din.** Ingenting av talen slippes til spillerne før V0 er klar (`docs/planer/vhf-tale.md`). Når du har skrevet teksten og sagt ja til vernene under, kan talen slås på for alle: `vhfOn()` i `ui/10y-vhf.js` blir `true`, og betingelsene i håndboka (`ui/07c-handbook.js`) og patchnotes (`ui/phone/07-patch.js`) tas bort.
 
 ## Hva som faktisk behandles (slik det er bygd i V1–V4)

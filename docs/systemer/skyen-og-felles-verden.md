@@ -911,7 +911,7 @@ Planen: `docs/planer/vhf-tale.md` (V2, «Bygd i V2»). Ingenting synes for spill
 
 ## VHF-tale: radioen i spillet (V3, steg 209, 08.12.2026)
 
-Planen og detaljene: `docs/planer/vhf-tale.md` («Bygd i V3»). Fila er `ui/10y-vhf.js` (`VHFR`); bare med `#vhf` i adressen (`vhfOn()`) til V4 og V0 er ferdige.
+Planen og detaljene: `docs/planer/vhf-tale.md` («Bygd i V3»). Fila er `ui/10y-vhf.js` (`VHFR`). **For alle fra 10.12.2026** (Jonas: «Slå på VHF-talen for alle nå»): `vhfOn()` er `true`, håndboka og patchnotes viser talen uten vilkår, og panelet lenker til «VHF-tale» i personvernerklæringen (`personvern.html#vhf`). Før det bare med `#vhf` i adressen.
 
 - **Av som standard, per enhet** (`localStorage['kystfiske_vhf']`). Forbindelsen til reléet åpnes bare når talen er på, spilleren er logget inn, siden har spillet og er synlig, og båten hun følger har VHF (`S.equip.vhf`); ellers lukkes den. Posisjonen (`P`) én gang i sekundet, kanalen (`C`), ny billett (`T`) på `renew`.
 - **Fødselsåret:** `vhf_birth_year(y)` (`20261208160000_vhf_alder.sql`) lagrer `players.talk_birth_year` uten samtykke til målingen (Jonas 08.12.2026, «Eget fødselsår»), bare fra 13 år og bare første gang; `vhf_ticket()` er erstattet med samme argumenter og leser samtykkets år eller talens. `tm_consent` er urørt. Personvernerklæringen (V0, Jonas) må si at året brukes til aldersgrensen på talen.
@@ -919,7 +919,7 @@ Planen og detaljene: `docs/planer/vhf-tale.md` («Bygd i V3»). Fila er `ui/10y-
 
 ## VHF-tale: demp, blokker og rapporter (V4, steg 210, 08.12.2026)
 
-Planen og detaljene: `docs/planer/vhf-tale.md` («Bygd i V4»). Fortsatt bare med `#vhf` til V0 er klar (`docs/spill-dette/vhf-v0.md`).
+Planen og detaljene: `docs/planer/vhf-tale.md` («Bygd i V4»). For alle fra 10.12.2026; personvernerklæringen har delen «VHF-tale» (`#vhf`) og vilkårene § 5 et avsnitt om talen (`vilkar.html#vhf`), skrevet fra utkastet i `docs/spill-dette/vhf-v0.md`.
 
 - **I spillet** (`ui/10y-vhf.js`): Demp (bare for meg, `S.vhfMute` i lagringen), Blokker (`pub_block`, som puben og lagkanalen) og Rapporter (fire grunner) på linja over PTT og under «Hørt nylig» i panelet. Rammene fra en dempet eller blokkert spiller kastes før `VHFA.recv`. Telefonen holder de siste 60 s hørt fra hver av de fem siste som snakket, bare i minnet, i høyst 30 minutter; de sendes bare med en rapport.
 - **Databasen** (`20261208200000_vhf_rapport.sql`): `vhf_report()` lagrer rapporten med klippet i `vhf_reports` (90 dager, pg_cron `dsb-vhf`). Tre ulike rapportører på et døgn (kontoer eldre enn ett døgn, ikke gjester, rapporter med lydklipp, ikke sett av admin) gir 24 timer i `vhf_mutes`; `vhf_ticket()` leser både `chat_mutes` og `vhf_mutes`. Svaret har da et signert ord som rapportørens spill sender reléet (`M`), og en sending som pågår, stopper med en gang.

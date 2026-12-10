@@ -18,7 +18,7 @@
 // - The birth year is asked once, in the panel, only when the ticket says 'age' (no year known): kept by vhf_birth_year without the
 //   consent to the measuring (Jonas 08.12.2026, «Eget fødselsår»); an answer under 13 is kept on this device only, so it is not asked again.
 // - Who talks: the player's name and the boat's name, from the world's list (PEERS, pos_world), never haill.
-// - Till the talk is out for everyone (V4 and V0, docs/planer/vhf-tale.md), the radio is only there with #vhf in the address (vhfOn).
+// - Out for everyone since 10.12.2026 (vhfOn; before only with #vhf). The panel links to «VHF-tale» in the privacy policy (personvern.html#vhf).
 // - Mute, block and report (steg 210, V4; Jonas 08.12.2026: «det må være mulig å rapportere, eller trykke mute på andre spillere»,
 //   with one or two taps where the name stands): on the line over the PTT while one talks and eight seconds after, and in the panel
 //   under «Hørt nylig» (the last five heard). Mute is for me only, at once, kept in the save (S.vhfMute: the plan's choice, so it follows
@@ -32,10 +32,9 @@
 // (a fresh ticket on {"t":"renew"}) and VHFA's frames; down the sound (id 5 bytes, the distance 1 byte, the frame) to VHFA.recv, and
 // the short texts: busy, nosend, nopos and cut are shown beside the PTT; adpcm sets VHFA.adpcm (an Opus over sends ADPCM too).
 
-// the talk is there for this page (the flag till V4 and V0; a function, so the handbook and the patch notes can ask before this file runs)
-// (read once: the sign-in's return and other changes of the address may take the hash away while the game runs, and the radio must
-// not freeze half on)
-function vhfOn(){ if (vhfOn.v == null) try { vhfOn.v = /[#,]vhf(?=[,#]|$)/.test(location.hash || ''); } catch (e){ vhfOn.v = false; } return vhfOn.v; }
+// the talk is out for everyone (Jonas 10.12.2026, «Slå på VHF-talen for alle nå»; till then only with #vhf in the address). Kept as a
+// function, so the handbook, the patch notes and the tests can still ask
+function vhfOn(){ return true; }
 
 const VHFR = (() => {
   const L = (no, en) => typeof S !== 'undefined' && S && S.lang === 'en' ? en : no;
@@ -352,6 +351,8 @@ const VHFR = (() => {
     else if (!user()) h.push('<p class="vhf-p">' + L('Logg inn for å bruke VHF-tale.', 'Sign in to use VHF talk.') + '</p>');
     else {
       h.push('<button type="button" class="vhf-tog' + (on ? ' on' : '') + '" data-v="on" aria-pressed="' + on + '"><span>' + L('VHF-tale', 'VHF talk') + '</span><i>' + (on ? L('På', 'On') : L('Av', 'Off')) + '</i></button>');
+      // (what is done with the voice, the year and a report's clip: told where the talk is turned on, GDPR art. 13; the page is Norwegian)
+      h.push('<p class="vhf-note">' + L('Talen lagres ikke, bare et kort klipp når noen rapporterer. ', 'The talk is not stored, only a short clip when someone reports. ') + '<a class="vhf-link" href="personvern.html#vhf" target="_blank" rel="noopener">' + L('Personvern for VHF-tale', 'Privacy for VHF talk (in Norwegian)') + '</a></p>');
       if (on){
         h.push('<div class="vhf-chs" role="group" aria-label="' + L('Kanal', 'Channel') + '">' + CHS.concat(R.lag ? [LAGCH] : []).map(c =>
           '<button type="button" class="vhf-ch' + (c === R.ch ? ' on' : '') + (c === LAGCH ? ' lag' : '') + '" data-v="ch" data-c="' + c + '" aria-pressed="' + (c === R.ch) + '">' + chName(c) + '</button>').join('') + '</div>');

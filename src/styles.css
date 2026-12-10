@@ -2444,6 +2444,7 @@ body.v3d.helm .vhf-panel{bottom:calc(env(safe-area-inset-bottom,0px) + 420px);ma
 #app:has(> #phone:not([hidden])) #vhfDock,#app:has(> #phone:not([hidden])) .vhf-panel,body.kino-clean #vhfDock,body.kino-clean .vhf-panel{visibility:hidden}
 .vhf-msg{margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#15252f;color:#fff;font-weight:600}
 .vhf-link{min-height:48px;padding:0 4px;border:0;background:transparent;color:#1f6f8c;font:700 15px var(--sans);text-decoration:underline;cursor:pointer}
+a.vhf-link{display:flex;align-items:center;width:max-content;padding:0}   /* (the privacy link in the panel: a 48 px target, 10.12.2026) */
 /* steg 210 (VHF4): mute, block and report. On the line over the PTT: the name and three buttons of 48 px while one talks and eight
    seconds after (the four reasons after «report»); in the panel «Hørt nylig» with the same three as words */
 #vhfDock .vhf-line.acts{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 12px}

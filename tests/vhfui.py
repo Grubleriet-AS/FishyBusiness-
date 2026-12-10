@@ -2,7 +2,8 @@
 (as rttest.py), first a stand-in relay in the page (a WebSocket that records what the game sends and answers what the test says), then
 the relay itself on this machine (tools/server/vhf/server.mjs, started as vhftest.py starts it) with small WebSocket clients in Python.
 
-- Nothing before the talk is used: without #vhf no radio at all; with it only the button: no ticket, no connection, no microphone.
+- Out for everyone (10.12.2026): without #vhf the radio is there all the same, but only the button till the talk is turned on: no
+  ticket, no connection, no microphone; the handbook and the patch notes have it. The panel links to «VHF-tale» in the privacy policy.
 - Without a VHF on the boat she follows, the panel says where it is bought (the tackle shop), and nothing connects.
 - On: a ticket, /vhf?t=…&o=…, the channel (C) and the position (P) once a second; the birth year asked once when the ticket says
   'age', saved with vhf_birth_year, and a fresh ticket (T) on the open connection; the channels 16, 06, 72, 77 and the lag's; the
@@ -226,9 +227,12 @@ async def main():
         ctx, pg, errs = await page(URL, 1280, 800)
         await pg.evaluate("S.equip.vhf = true"); await pg.wait_for_timeout(2500)
         a = await pg.evaluate("({dock:!!document.getElementById('vhfDock'), ws:__ws.length, gum:__gum, on:vhfOn(), st:VHFR.state.st, a:VHFA.state})")
-        check(not a['dock'] and a['ws'] == 0 and a['gum'] == 0 and not a['on'] and W['ticket'] == 0 and not any(a['a'].values()), 'uten #vhf: ingen radio, ingen billett, ingen forbindelse, ingen mikrofon', a)
+        check(a['dock'] and a['on'] and a['ws'] == 0 and a['gum'] == 0 and W['ticket'] == 0 and not any(a['a'].values()), 'uten #vhf (for alle fra 10.12.2026): radioen er der, men ingen billett, forbindelse eller mikrofon før talen slås på', a)
         hp = await pg.evaluate("(async () => { const hb = HB.some(t => t.id === 'vhftale'); PHONE.open('patch'); await new Promise(r => setTimeout(r, 400)); const t = document.getElementById('phone').innerText; PHONE.show(false); return {hb, patch:t.includes('VHF-tale')}; })()")
-        check(hp == {'hb': False, 'patch': False}, 'uten #vhf: ingen VHF-tale i håndboka eller patchnotes', hp)
+        check(hp == {'hb': True, 'patch': True}, 'uten #vhf: VHF-tale i håndboka og patchnotes', hp)
+        await pg.evaluate("VHFR.panel(true)"); await pg.wait_for_timeout(300)
+        lk = await pg.evaluate("(() => { const a = document.querySelector('#vhfPanel a.vhf-link'); if (!a) return null; const r = a.getBoundingClientRect(); return {href:a.getAttribute('href'), h:Math.round(r.height)}; })()")
+        check(lk is not None and lk['href'] == 'personvern.html#vhf' and lk['h'] >= 48, 'panelet lenker til «VHF-tale» i personvernerklæringen (48 px)', lk)
         check(errs == [], 'sidefeil uten #vhf', errs); await ctx.close()
 
         shots = {}
