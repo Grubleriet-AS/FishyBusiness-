@@ -226,8 +226,14 @@ async function cloudRpc(fn, args, opt){
   const keep = !!(opt && opt.keep), bg = RPC_BG.has(fn) && !keep && !(opt && opt.now), b = RPCB.get(fn);
   if (bg && b && Date.now() < b.until) throw new Error(fn + ' wait');
   const c = CLOUD_CFG, tok = opt && opt.anon ? null : await cloudToken(opt && opt.fresh);
-  // (the sign-in lost, cloudLost: nothing more goes as anon to be refused, but the error report and the frame rate, which anon may send)
-  if (!tok && CLOUD.lost && !(opt && opt.anon) && !RPC_ANON.has(fn)) throw new Error(fn + ' 401');
+  // without a token the database refuses all but RPC_ANON, so such a call is never sent: not when the sign-in is lost (cloudLost), nor
+  // when a refresh fails for a moment (the network as the phone wakes; 1 500 refused calls a day in production's logs, 10.12.2026), where
+  // one more token is asked for and the call is otherwise left to its own retry
+  if (!tok && !(opt && opt.anon) && !RPC_ANON.has(fn)){
+    if (!CLOUD.lost && !(opt && opt.fresh)) return cloudRpc(fn, args, {...(opt || {}), fresh:true});
+    if (!CLOUD.lost) rpcFail(fn);
+    throw new Error(fn + ' 401');
+  }
   // a publishable key (sb_publishable_…) is not a JWT and goes only as apikey; the old anon key (a JWT) also as the bearer
   const bearer = tok || (/^eyJ/.test(c.supabaseAnon) ? c.supabaseAnon : null);
   // a request sent as the page closes (keepalive) is never cut off: it has to outlive the page
@@ -238,7 +244,7 @@ async function cloudRpc(fn, args, opt){
     headers:{'Content-Type':'application/json', apikey:c.supabaseAnon, ...(bearer ? {Authorization:'Bearer ' + bearer} : {})}, body:JSON.stringify(args || {})}); }
   catch (e){ rpcFail(fn); if (ac && ac.signal.aborted) throw new Error(fn + ' timeout'); throw e; }
   finally { clearTimeout(tm); }
-  // (also when the token could not be had and the call went without one: the refresh that failed a moment ago, as the phone woke)
+  // (a token the database turned down, expired on the way: once more with a fresh one)
   if (r.status === 401 && !(opt && (opt.fresh || opt.anon))) return cloudRpc(fn, args, {...(opt || {}), fresh:true});
   if (!r.ok){ if (r.status >= 500 || r.status === 401 || r.status === 408 || r.status === 429) rpcFail(fn); throw new Error(fn + ' ' + r.status); }
   RPCB.delete(fn);

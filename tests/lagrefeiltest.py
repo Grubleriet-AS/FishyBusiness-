@@ -39,11 +39,13 @@ async def main():
           window.__ce = []; const ce = console.error; console.error = function(){ try { window.__ce.push([].map.call(arguments, a => String(a && a.message || a)).join(' ')); } catch (e){} return ce.apply(console, arguments); };""")
 
         def n(fn): return sum(1 for c in calls if c[0] == fn)
-        # 1. a 401 on a call sent without a token (the token could not be had): a fresh token and one more go
+        # 1. the token could not be had: a fresh one is asked for, and the call goes once, with it (before #509 it went first without one,
+        #    to be refused with 401, and then again)
         mode['save_put4'] = 'auth'; c0 = n('save_put4')
         a = await pg.evaluate("(async () => { try { await cloudRpc('save_put4', {}, {now:true}); return 'ok'; } catch (e){ return e.message; } })()")
         f = await pg.evaluate("window.__force")
-        check(a == 'ok' and n('save_put4') - c0 == 2 and f == 1, 'a 401 without a token asks for a fresh one and tries once more', {'svar': a, 'sendt': n('save_put4') - c0, 'fornyet': f, 'auth': [c[1][:16] for c in calls[-2:]]})
+        sent = [c[1] for c in calls if c[0] == 'save_put4'][c0:]
+        check(a == 'ok' and len(sent) == 1 and 'tok_test' in sent[0] and f == 1, 'a token that could not be had: a fresh one is asked for, and the call goes once, with it', {'svar': a, 'sendt': len(sent), 'fornyet': f, 'auth': [s[:16] for s in sent]})
 
         # 2. the save to the account: what fails on the server or the network stays on the device, is not reported, and goes next round
         await pg.evaluate("""CLOUD.on = true; CLOUD.ready = true; CLOUD.user = {id:'user_test'}; CLOUD.noPut3 = CLOUD.noPut4 = false; CLOUD.forceNext = false; TAB.held = TAB.lost = false; TAB.rv = 5;
