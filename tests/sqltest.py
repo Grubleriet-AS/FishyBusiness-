@@ -58,6 +58,7 @@ def main():
         for m in mig:
             if os.environ.get('SQL_LOP') == '0' and m.endswith('_kapplop.sql'): continue   # (KL3: the race's checks seen red without the file)
             if os.environ.get('SQL_RANK') == '0' and m.endswith('_rank_fs.sql'): continue   # (RANK1-c: the tab's checks seen red without the file)
+            if os.environ.get('SQL_LPID') == '0' and m.endswith('_landings_player_id.sql'): continue   # (#510: the plan check seen red without the index)
             if os.environ.get('SQL_POKER') == '0' and m.endswith('_poker_ledger.sql'): continue   # (Puben 2 P3: the card table's checks seen red without the file)
             if os.environ.get('SQL_LAG2') == '0' and (m.endswith('_lag2.sql') or m.endswith('_lag2_avtale.sql')): continue   # (Fiskarlag 2 FL1: the lag's checks seen red without the file)
             if os.environ.get('SQL_AVT') == '0' and m.endswith('_lag2_avtale.sql'): continue   # (Fiskarlag 2 FL3: the agreements' checks seen red without the file)
@@ -5068,6 +5069,22 @@ def main():
                  and IB.get('row') == ['teknisk', 'navigasjon', 6, True] and IB.get('refuse') == [True] * 3 and IB.get('rerun') == [0, 0]),
               'Innboksen: saker og løse rapporter i én liste etter viktighet (saken med sin tyngste rapport og sin nyeste dato, 2 før notatet, halvert per uke), sider med total, #id, filtrene for type, område, status, GitHub, Til Jonas og det bunkene holder (skip); «Ny» viser hver åpen sak, også en tom eller en med bare leste; agentens forslag først; GitHub-filteret mot en sak med issue (åpen, lukket uten PR, PR, rettet), emnet, #id forbi filtrene, _ og % som tegn; svarene for flere (admin_feedback_replies); bare admin med aal2; fila kan kjøres to ganger',
               IB.get('order'), IB.get('page'), IB.get('id'), IB.get('filters'), IB.get('cases'), IB.get('prop'), IB.get('gh'), IB.get('more'), IB.get('replies'), IB.get('row'), IB.get('refuse'), IB.get('rerun'), IB.get('err'))
+        # the all-time list's look-ups of a player's latest landing (#510, 20261210190000_landings_player_id.sql): among many landings, a
+        # player's latest is found by the index on (player_id, id), not by sorting the player's rows or walking back through them all
+        LP = {}
+        try:
+            sql("insert into public.players (id) select 'lp_' || g from generate_series(0, 399) g union all select 'lp_few' on conflict do nothing")
+            sql("insert into public.landings (player_id, gh, y, port, sp, acc, kg, kgq, kr, boat, company) select 'lp_' || (g % 400), g, 2025, 'finnsnes', 'torsk', 'open', 10, 0, 100, 'Havbris', 'Rederi' from generate_series(1, 60000) g")
+            sql("insert into public.landings (player_id, gh, y, port, sp, acc, kg, kgq, kr, boat, company) values ('lp_few', 1, 2025, 'finnsnes', 'torsk', 'open', 10, 0, 100, 'Havbris', '')")
+            sql("analyze public.landings")
+            plan = lambda q: run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-qAt', '-c', 'explain (costs off) ' + q).stdout
+            LP['boat'] = plan("select x.boat from public.landings x where x.player_id = 'lp_few' order by x.id desc limit 1")
+            LP['company'] = plan("select x.company from public.landings x where x.player_id = 'lp_7' and x.company <> '' order by x.id desc limit 1")
+            sql("delete from public.landings where player_id like 'lp!_%' escape '!'")
+            sql("delete from public.players where id like 'lp!_%' escape '!'")
+        except Exception as e: LP['err'] = str(e)[:400]
+        print(ok(all('landings_player_id' in (LP.get(k) or '') for k in ('boat', 'company'))),
+              'Topplista totalt: en spillers siste landing (båten, rederiet) finnes med indeksen på (player_id, id) blant 60 000 landinger (#510)', LP)
         # the load of 5 000 players (plan 5b; KYST_LAST=5000): landings and catches for that many players, then what world_get costs
         NL = int(os.environ.get('KYST_LAST') or 0)
         if NL:
