@@ -37,6 +37,7 @@ Spillet er live med betalende spillere. Målet er lav churn, rask oppstart, jevn
 
 Jonas er ikke programmerer. Skillene under fanger det han ber om i vanlige ord, så han slipper å vite hvilken han skal be om.
 
+- **En endring i spillet:** `/okt` går gjennom stegene under («Slik går en økt») med en synlig markør per steg, så Jonas ser at ingenting er hoppet over. Ikke i rutinene.
 - **Et ønske som kan forstås på to måter:** gjenta det med én setning i spillets ord, og still høyst tre spørsmål med anbefaling (`/avklar`). Er det klart, bygg.
 - **Noe er galt** («virker ikke», «krasjer», «forsvant»): gjenskap feilen med en sjekk før noe rettes (`/feilsok`).
 - **«Hvordan virker …»:** forklar i spillets ord først og koden etterpå, og bygg ingenting (`/forklar`).
