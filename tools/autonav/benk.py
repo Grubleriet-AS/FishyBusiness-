@@ -18,7 +18,7 @@ One line per stretch and boat goes to --ut/turer.jsonl (simulation only, no play
 Needs the whole coast and the vec packs in dist-vec/ (tools/map/release.py, tools/map/game.py, KYST_VEC=1 KYST_DIST=dist-vec node
 build.mjs) and playwright. No 3D, one browser; --del i/n takes every n-th stretch, so several can run side by side.
     python3 tools/autonav/benk.py --ut DIR [--strek id,id] [--bat skiff,sjark] [--motor modell,bakgrunn] [--vind 3] [--del 1/3]
-                                  [--uten-cpu] [--uten-fasit] [--bare-rute] [--bare-cpu] [--bilde DIR] [--liste]
+                                  [--uten-cpu] [--uten-fasit] [--uten-grenser] [--bare-rute] [--bare-cpu] [--bilde DIR] [--liste]
     python3 tools/autonav/benk.py --rapport DIR [DIR ...]
     python3 tools/autonav/benk.py --sammenlign DIR_A DIR_B      (the old Autonav against the new, or one run against itself)
 """
@@ -95,6 +95,7 @@ async def run(a):
             await boot(pg, GAME + ('' if 'no3d' in GAME else ',no3d'))
             await pg.evaluate(ns['SETUP'], ['kyst21', 0, True]); await pg.evaluate(obs_js); await pg.evaluate(bk_js)
             await pg.evaluate("v => { BK.ny = v; }", a.autonav == 'ny')
+            if a.uten_grenser: await pg.evaluate("() => { if (typeof INNSEILING !== 'undefined' && INNSEILING) INNSEILING.steder = {}; }")   # (the limits of src/data/innseiling.json off: a place measured again after it is moved, grenser.py)
             st['pg'] = pg; st['cdp'] = await pg.context.new_cdp_session(pg)
 
         async def ev(js, arg=None, secs=900): return await asyncio.wait_for(st['pg'].evaluate(js, arg), secs)
@@ -314,7 +315,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--ut'); ap.add_argument('--strek', default=''); ap.add_argument('--bat', default=''); ap.add_argument('--motor', default='modell,bakgrunn')
     ap.add_argument('--vind', type=float, default=3); ap.add_argument('--retning', type=float, default=225); ap.add_argument('--del', dest='dele', default='')
-    ap.add_argument('--uten-cpu', action='store_true'); ap.add_argument('--uten-fasit', action='store_true'); ap.add_argument('--bare-rute', action='store_true')
+    ap.add_argument('--uten-cpu', action='store_true'); ap.add_argument('--uten-fasit', action='store_true'); ap.add_argument('--uten-grenser', action='store_true', help='the ocean vessels\' limits per place (src/data/innseiling.json) off, so a place is measured again for all the quay takes'); ap.add_argument('--bare-rute', action='store_true')
     ap.add_argument('--bare-cpu', action='store_true', help='the route and the first steps of the model with the CPU slowed, nothing sailed: run alone, so the times are the machine\'s own')
     ap.add_argument('--bilde', default='', help='a folder for a picture of each stretch and boat run: the route, the reference and the touches')
     ap.add_argument('--autonav', default='gammel', help='which Autonav is sailed (gammel: the game as it is; ny: the planner of F2, 17c-plan.js, as the background trip: --motor bakgrunn)')

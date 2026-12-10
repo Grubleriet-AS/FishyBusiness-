@@ -1,6 +1,6 @@
 {
  "v": 2,
- "laget": "2026-11-28",
+ "laget": "2026-12-10",
  "om": "The ocean vessels with no way in to a place whose quay takes them, and why: grunt, trangt, bru (tools/autonav/grenser.py from the bench, benk.py --alle; 06b-coastports.js innWhy). Not edited by hand.",
  "steder": {
   "mN217": {
@@ -131,10 +131,9 @@
    "pelagisk": "grunt"
   },
   "sv532088_1482291": {
-   "ringnot38": "grunt",
-   "autoliner": "grunt",
    "snokrabbe": "trangt",
-   "bunntral": "trangt"
+   "bunntral": "trangt",
+   "pelagisk": "trangt"
   },
   "sv538400_1491817": {
    "snokrabbe": "trangt",
