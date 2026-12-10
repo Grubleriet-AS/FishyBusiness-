@@ -63,7 +63,10 @@ function p2Left(o, q){ const kind = p2Kind(o); if (!kind || !q || q.k !== 'felt'
 function p2LineKind(o){ if (p2Auto(o)) return 'auto'; const k =['hyse', 'bank'].map(lk => [lk, p2Units('line', lk) - o.places.filter(f => f.k === 'felt' && (f.lk || 'hyse') === lk).reduce((a, f) => a + f.n, 0)]).sort((a, b) => b[1] - a[1]); return k[0][1] > 0 ? k[0][0] : (p2Units('line', 'hyse') >= p2Units('line', 'bank') ? 'hyse' : 'bank'); }
 // the jig's gear, chosen under Beholdning (10b-gearcare.js jigKind): the plan fishes with it, and says so
 const p2JigGear = () => (typeof jigKind === 'function' ? jigKind() : 'mark') === 'kveite' ? ['kveitepilk', 'halibut pilk'] : ['markkroker', 'mark hooks'];
-const p2Jig = o => (!p2Kind(o) || !!o.jig) && (typeof vesselJigs !== 'function' || !S.boat || vesselJigs());   // (an ocean vessel does not jig)
+const p2Jig = o => (!p2Kind(o) || !!o.jig) && (typeof vesselJigs !== 'function' || !S.boat || vesselJigs()) &&
+  // (Driftsplan 3, a plan with gear and the jig besides: only while the boat has a jig aboard; one lost in the sea or sold after the plan was
+  // made would send her to the jig places for nothing, and early to the gear, the independent check 09.12.2026)
+  !(o.v === DRV3 && p2Kind(o) && typeof plan3JigAddOk === 'function' && !plan3JigAddOk(o));   // (an ocean vessel does not jig)
 // the ocean vessel in the plan (H2c): the autoline (the line on magazines, 10-gear.js autoL) and the teams that come with her (04-crew.js
 // lagOf), the soak the page steps in and warns at, and the hours of a lenke's set and haul at the machine's pace (LINE_KINDS.auto)
 const p2Auto = o => p2Kind(o) === 'line' && typeof autoL === 'function' && !!(BOAT && BOAT.autoHooks) && !!autoL();
@@ -294,16 +297,22 @@ function planDay(o, H0, st){
   // first haul is due and the rest of the day, as before. A line field names its kind (lk, hyse or bank): its tubs, not the other's
   const pending = [], jigs = [], preJigs = []; { let seen = false; for (const q of o.places){ if (q.k === 'juks'){ if (!seen && kind) preJigs.push(q); } else seen = true; } }
   const setTodayK = {}, readyOf = q => kind === 'line' ? plan2Ready(kind, st, q.lk) - (setTodayK[q.lk || 'hyse'] || 0) : ready - setToday;
+  // (gear3: a Driftsplan 3 plan with gear and the jig besides, 09.12.2026: a jig place gets no more than is left to `until`, and one with
+  // too little left after the leg to it is passed by, so the gear is never hauled late for the jig; the floor of half the least jig let
+  // the second place run past it when the places' rates differed, 13 minutes in the independent check)
+  const gear3 = o.v === DRV3 && !!kind;
   const jigAt = (list, until) => { const hours = until - (t + legH(at, atPort, list[0], null)); if (hours < DRP2.jigMin) return false;
     const R = list.map(j => Math.max(1, planJigRate(j))), Rs = R.reduce((a, r) => a + r, 0);
-    list.forEach((j, i) => { const share = hours * (0.5 / list.length + 0.5 * R[i] / Rs); go(j); const h = Math.max(DRP2.jigMin / 2, Math.min(share, until - t)); steps.push({t, k:'juks', pid:j.id, h, until:t + h}); t += h; });
+    list.forEach((j, i) => { if (gear3 && t + legH(at, atPort, j, null) + DRP2.jigMin / 2 > until) return;
+      const share = hours * (0.5 / list.length + 0.5 * R[i] / Rs); go(j); let h = Math.max(DRP2.jigMin / 2, Math.min(share, until - t)); if (gear3) h = Math.min(h, until - t); steps.push({t, k:'juks', pid:j.id, h, until:t + h}); t += h; });
     return true; };
   // the jig places before the fields: the day less the fields' work (legs, sets, hauls), the landing and the way home, estimated in list order
   if (jig && preJigs.length){ const fixed = (() => { let h = 0, a = at, ap = atPort; for (const q of o.places){ if (q.k !== 'felt') continue; const s = st.sets.find(x => x.fid === q.id); h += legH(a, ap, q, null) + Math.max(1, q.n) * (s ? W.trekk[kind] + (kind !== 'line' ? W.sett[kind] : 0) : W.sett[kind]); a = q; ap = null; }
       const M = plan2P(o, 'M'); if (M && (o.land || {}).when === 'trip'){ h += legH(a, ap, M, o.M) + DRP2.landH; a = M; ap = o.M; } return h + (watch ? 0 : legH(a, ap, plan2P(o, 'H'), plan2Port(o, 'H'))); })();
     if (!jigAt(preJigs, t + Math.max(0, endBy - t - fixed))) for (const j of preJigs) skipped.push({id:j.id, no:'ingen tid til juksa før redskapet i dag', en:'no time for the jig before the gear today'}); }
   for (const q of o.places){
-    if (q.k === 'juks'){ if (!preJigs.includes(q)) jigs.push(q); continue; }
+    if (q.k === 'juks'){ if (gear3){ let why = null; try { why = ruBlockMsg({p:q, len:BOAT.len, gear:'juksa', sp:null, hand:!(S.equip && S.equip.jukse > 0), H:t}); } catch (e){ why = null; } if (why){ skipped.push({id:q.id, no:'stengt for juksa: ' + why, en:'closed to the jig: ' + why}); continue; } }   // (plan2RulesWhy does not stop the plan for it)
+      if (!preJigs.includes(q)) jigs.push(q); continue; }
     if (!kind){ skipped.push({id:q.id, no:'båten fisker bare med juksa', en:'the boat fishes with the jig only'}); continue; }
     const s = st.sets.find(x => x.fid === q.id);
     if (s){
@@ -330,9 +339,17 @@ function planDay(o, H0, st){
     return h + (watch ? 0 : legH(a, ap, plan2P(o, 'H'), plan2Port(o, 'H'))); };
   // the jig: until the first haul is due, or the day's end less what remains; the hours shared by the player's own numbers (06d-plan-felles.js planJigRate)
   // (the hours until the first haul is due are free whatever the day's length: the haul cannot come sooner, so the jig has them)
-  const jigTo = dueToday.length ? dueToday[0].due : watch ? H0 + 24 : endBy - tailH();
-  if (jig && jigs.length) jigAt(jigs, jigTo);
-  else if (jig && dueToday.length && jigTo - t >= DRP2.jigMin){ steps.push({t, k:'juks', pid:null, h:jigTo - t, until:jigTo}); t = jigTo; }
+  let jigTo = dueToday.length ? dueToday[0].due : watch ? H0 + 24 : endBy - tailH();
+  // (gear3, round the clock: a haul due after the day's end but within the 24 hours ends the jig too; before, the day jigged to H0 + 24 and
+  // the gear stood hours over its soak, the independent check 09.12.2026)
+  if (gear3 && !dueToday.length){ const nd = pending.filter(p => p.due != null).map(p => p.due); if (nd.length) jigTo = Math.min(jigTo, Math.min(...nd)); }
+  // (Driftsplan 3, the jig besides the gear, 09.12.2026: the jig ends early enough to sail back to the first haul by its time, so the gear
+  // never stands longer for the jig; before, the leg back came on top of the soak)
+  const jigBack = gear3 && jigs.length && dueToday.length ? legH(jigs[jigs.length - 1], null, dueToday[0].q, null) : 0;
+  // (by the gear: from where she is to the field hauled first; she was at the last field set, and the way to the first came on top)
+  const byBack = gear3 && dueToday.length ? legH(at, atPort, dueToday[0].q, null) : 0;
+  if (jig && jigs.length) jigAt(jigs, jigTo - jigBack);
+  else if (jig && dueToday.length && jigTo - byBack - t >= DRP2.jigMin){ steps.push({t, k:'juks', pid:null, h:jigTo - byBack - t, until:jigTo - byBack}); t = jigTo - byBack; }
   else if (!jig && dueToday.length && dueToday[0].due > t){ go(dueToday[0].q); steps.push({t, k:'vent', pid:dueToday[0].q.id, until:dueToday[0].due}); t = Math.max(t, dueToday[0].due); }
   // pass 2: the hauls in the order they fall due, never before the soak is up; nets and pots are set again, the line only when baited
   // tubs are left and the soak fits before the day ends

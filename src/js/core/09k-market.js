@@ -182,7 +182,10 @@ function mbWishHits(list){ const W = mktState().wish; if (!W) return [];
   return (list || []).filter(L => !L.mine && VESSELS[L.type] && (!W.cls || VESSELS[L.type].cls === W.cls) && Math.min(mbNext(L), L.buynow || Infinity) <= W.max); }
 // ---- the quick sale (B4): to the broker for 90 % of her value, at once, from anywhere she lies in port; the loans are paid first
 function mbQuickWhy(v){ if (!v) return 'gone'; const b = vget(v, 'boat'); if (b.sale) return 'listed'; if (v.id === S.me) return 'aboard'; if (S.fleet.length < 2) return 'only';
-  if (b.status !== 'port') return 'sea'; { const l = vget(v, 'lic'); if (l && l.lent && l.lent.y === yearH(S.t / 60)) return 'coop'; } if (S.order && S.order.vid !== null && (S.order.vid || S.cur) === v.id) return 'order'; return null; }
+  if (b.status !== 'port') return 'sea'; { const l = vget(v, 'lic'); if (l && l.lent && l.lent.y === yearH(S.t / 60)) return 'coop'; }
+  // (her gear in the sea would stand on with a boat id that is gone; mbWhy has had it, the quick sale not: the kontroll 10.12.2026)
+  if ((S.sets || []).some(s => s.vid === v.id && !s.lost)) return 'gear';
+  if (S.order && S.order.vid !== null && (S.order.vid || S.cur) === v.id) return 'order'; return null; }
 // a boat leaving the fleet (sold): followed, she gives way to the boat you are aboard; the open group's catch follows the owner (§ 29);
 // a delivery of her is off
 function mbDrop(v){
@@ -202,6 +205,44 @@ function mbQuickSell(vid){
   log('Solgte «' + nm + '» til Kystmegleren for ' + mktKr(val) + '.' + (paid ? ' ' + mktKr(paid) + ' gikk til å innfri lån.' : '') + (hands ? ' Mannskapet hennes gikk i land.' : ''),
     'Sold the «' + nm + '» to Kystmegleren for ' + mktKr(val) + '.' + (paid ? ' ' + mktKr(paid) + ' went to pay off loans.' : '') + (hands ? ' Her crew went ashore.' : ''));
   return null;
+}
+// ---- the structure quota from a boat of your own (10.12.2026; a player on Discord: «Er det mulig å kjøpe båt med hjemmel, selge den nye
+// båten og bruke hjemmel på nåværende båt?», and when told that structuring takes a right the register or another player has for sale:
+// «Innebærer at det ligger strukturkvoter tilsalgs da, derfor jeg vil kjøpe båt for å ta kvotesettet av den»; Jonas: «Kjør på med A»).
+// This is the structure quota scheme as it is meant (strukturkvoteforskriften § 8: a vessel with a right in the same group is bought and
+// struck off the register of fishing vessels, its quota factor less 10 % comes onto the buyer's own boat for 20 years, § 11, up to the cap,
+// § 12): before, a right could only be moved to a boat without one (mbMove), and structured only from the register or the market. A: the
+// boat it came from is sold to Kystmegleren in the same step, as the quick sale (90 % of her value, now without the right): she is struck
+// off. The rules are the quota market's (kmStructWhy: the same group, 11 m and over, room under the cap) and the move's and the quick
+// sale's bars for the boat that gives it (in port, nothing in the hold, no plan on, not for sale, not traded in, not the boat you are aboard)
+// src = {v} the boat that gives the right; to = {v} the boat that takes it. Why not (a word), or null
+function mbStructWhy(src, to, H){
+  H = H == null ? S.t / 60 : H; const sv = src && src.v; if (!sv || !to || !to.v) return 'gone';
+  const l = vget(sv, 'lic'); if (!l || !HJ[l.id]) return 'none';
+  const w = mbMoveWhy({v:sv}, {free:true}, H); if (w) return w;
+  const q = mbQuickWhy(sv); if (q) return q;
+  const v = to.v; if (!S.fleet.includes(v)) return 'boat'; if (v === sv) return 'same';
+  const b = vget(v, 'boat'), V = VESSELS[b.type]; if (!V || V.cls === 'hav') return 'type'; if (b.sale) return 'tolisted';
+  const tl = vget(v, 'lic'); if (!tl || !HJ[tl.id]) return 'nolic';
+  const it = kmPack({v:sv, kind:'right'}, H); if (!it) return 'gone';
+  return kmStructWhy(tl, it);   // (group: not the same group or under 11 m; cap: no room under the quota cap)
+}
+// what the boat that gives it is sold for (90 % of her value without the right), and what the boat that takes it gets (quota factors)
+// (the price the quick sale pays once the right is out of her: mbQuick itself, with her right lifted for the count, so the sum on the
+// button is the krone the sale pays)
+function mbStructSale(v){ return withVessel(v, () => { const l = S.lic; S.lic = null; try { return mbQuick(v); } finally { S.lic = l; } }); }
+function mbStructAdd(v, H){ const it = kmPack({v, kind:'right'}, H == null ? S.t / 60 : H); return it ? kmAddKf(it) : 0; }
+// the step: the right off its boat (kmOut, as a move), onto the other as a structure quota (kmApply struct: its factor less 10 %, its own
+// structure quotas as they are, what is fished on it this year counted on the boat that takes it), and the boat sold. Returns {ok, kf, kr}
+function mbStruct(src, to, H){
+  H = H == null ? S.t / 60 : H; const w = mbStructWhy(src, to, H); if (w) return {err:w};
+  const sv = src.v, s = {v:sv, kind:'right'}, item = kmPack(s, H), kr0 = mbStructSale(sv), old = vget(sv, 'lic'), q0 = JSON.parse(JSON.stringify(vget(sv, 'quota') || null)), O0 = JSON.parse(JSON.stringify(S.openUsed || null));
+  if (!item || !kmOut(s, H)) return {err:'gone'};
+  const kf = kmApply(item, {v:to.v, how:'struct'}, H);
+  // (checked above, so not reached; if it were, the right goes back on its boat as it was and nothing is sold)
+  if (kf == null){ withVessel(sv, () => { S.lic = old; S.quota = q0; }); S.openUsed = O0; return {err:'gone'}; }
+  const why = mbQuickSell(sv.id); if (why) return {err:why, kf};   // (checked above: not reached)
+  return {ok:true, kf, kr:kr0, item};
 }
 // ---- the quota market in the save (KM3 of docs/planer/kvotemarkedet.md; the goods and the rules are core/03i-kvotemarked.js, the server
 // supabase/migrations/20261108230000_kvotemarked.sql, the calls ui/10t-kvotemarked.js, the pages ui/phone/04b-kvotemarked.js) ----
