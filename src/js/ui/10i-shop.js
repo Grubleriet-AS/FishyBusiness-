@@ -68,7 +68,7 @@ function shopWhat(k, g){
 }
 // a buy button: at once in a test, straight to Stripe when the shop is live (Jonas 05.10.2026: «Gjør dette på en intuitiv måte som tar
 // fokuset bort fra handlingen, vi må tenke salg salg salg»): no dialog in between. The consent to delivery at once is the line under
-// the button (shopFine) and the same words by Stripe's pay button (shop-checkout custom_text)
+// the button (shopFine); the player's own consent and acknowledgement is the box on Stripe's page (shop-checkout, kjop.mjs withdrawalParams, 10.12.2026)
 function payBuy(k, give, extra){
   if (typeof isGuest === 'function' && isGuest()){ guestAsk('shop'); return; }   // real money only on an account (ui/10f-cloud.js)
   const m = shopMode();
@@ -94,7 +94,7 @@ function shopPayWay(){
 }
 // the small line under a buy button when the shop is live
 function shopFine(){
-  return shopMode() === 'live' ? '<p class="ph-note shop-fine">' + shopL('\u{1F48E} betyr ekte penger. Betal med ', '\u{1F48E} means real money. Pay with ') + shopPayWay() + '. ' + shopL('Leveres i spillet med én gang. Når du kjøper, ber du om det, og angreretten faller da bort.', 'Delivered in the game at once. By buying you ask for that, and the right of withdrawal then ends.') + '</p>' : '';
+  return shopMode() === 'live' ? '<p class="ph-note shop-fine">' + shopL('\u{1F48E} betyr ekte penger. Betal med ', '\u{1F48E} means real money. Pay with ') + shopPayWay() + '. ' + shopL('Leveres i spillet med én gang. I kassen krysser du av for det og for at angreretten da faller bort.', 'Delivered in the game at once. At checkout you tick a box for that and for the right of withdrawal then ending.') + '</p>' : '';
 }
 async function shopGo(k, extra){
   if (SHOP.busy) return; SHOP.busy = true; toast(shopL('Åpner betalingen (', 'Opening the payment (') + shopPayWay() + ') …');

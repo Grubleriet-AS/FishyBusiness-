@@ -49,7 +49,12 @@ Jonas: «hele spillet skal være free-to-play, men med betalte boostere i form a
   - `test`: uten skyen (artifacten og testene), og for admin før Stripe er satt opp. Varen gis med én gang, uten betaling.
   - `off`: «Snart i salg». Ingen får noe gratis på detstorebla.no.
   - Den gratis luksushaillen i «Første tur» går utenom butikken som før.
-- **Angreretten:** en liten, dempet linje under hver kjøpsknapp (`shopFine`, `.shop-fine`) og den samme setningen ved betalingsknappen hos Stripe (`custom_text`): varen leveres med én gang, og angreretten faller da bort (angrerettloven § 22 bokstav n). Linja må være lesbar for at samtykket skal gjelde.
+- **Angreretten** (10.12.2026; lovteksten i `docs/salg-og-lov/avtale-og-betaling.md`): angreretten for digitalt innhold faller bort bare når spilleren uttrykkelig har bedt om levering med én gang og erkjent at angreretten da går tapt, og bekreftelsen sier det (angrerettloven § 22 bokstav n, § 18); ellers har spilleren ingen plikt til å betale for det som er levert (§ 26 annet ledd c). Før 10.12.2026 sto det bare en opplysning ved knappen, så kjøp fra før har ikke et gyldig samtykke.
+  - **Stripe-kassen** (`withdrawalParams` i `supabase/functions/_shared/kjop.mjs`): en avkrysning som ikke er krysset av og må krysses av for å betale (`consent_collection`), med teksten «Jeg ber om at kjøpet leveres i spillet med én gang, og erkjenner at angreretten dermed går tapt» og lenke til vilkårene § 7; betalingsknappen (`submit_type: 'pay'`) med «Bestillingen forplikter deg til å betale» (§ 16); bekreftelsen som kvitteringslinje (`payment_intent_data.description`), og kvitteringen alltid sendt til kontoens adresse (`receipt_email`).
+  - **Uten vilkårs-URL i Stripe** nekter Stripe avkrysningen. Kassen lages da uten den og uten kvitteringslinja (et kjøp feiler aldri på det), og hvert slikt kjøp skriver en linje i feillista («kassen uten avkrysning for angreretten»).
+  - **Beviset:** samtykket lagres på kjøpet én gang (`purchases.data.consent`: `tos`, `v` = `CONSENT_V`, `at` = da det ble bokført), av webhooken og av `verify` (`keepConsent`).
+  - **I spillet:** linja under hver kjøpsknapp (`shopFine`, `.shop-fine`) sier at kassen spør om dette.
+  - **Vilkårene** § 7 (`src/legal/vilkar.html#s7`) beskriver kassen og har angreskjemaet (FOR-2014-06-20-777 § 1).
 - **Brytere** (hemmeligheter i Supabase): `STRIPE_SECRET_KEY` og `STRIPE_WEBHOOK_SECRET`. `STRIPE_MANAGED=1` gjør Stripe til selger (Managed Payments), og er av. `STRIPE_TAX=1` lar Stripe Tax legge på MVA når foretaket er MVA-registrert.
 - **Tester:** `tests/kjoptest.py` (spillet med stand-ins for Stripe og Supabase) og `tests/sqltest.py` (databasen).
 
