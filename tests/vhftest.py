@@ -391,7 +391,7 @@ def main():
         sw += [Dg.says('dw')[-1:], Np2.says('dw')]
         Dg.dw(255); time.sleep(0.2); Dg.renew(lag=0); time.sleep(0.3); sw.append(Dg.says('dw')[-1:])
         RES['dw6'] = sw
-        check(sw == [[{'t': 'ch', 'ch': 16}], [{'t': 'dw', 'ch': 255}], [{'t': 'dw', 'ch': 0}], [{'t': 'dw', 'ch': 0}], [{'t': 'dw', 'ch': 0}]],
+        check(sw == [[{'t': 'ch', 'ch': 16}], [{'t': 'dw', 'ch': 0}, {'t': 'dw', 'ch': 255}], [{'t': 'dw', 'ch': 0}], [{'t': 'dw', 'ch': 0}], [{'t': 'dw', 'ch': 0}]],
               "the swap: 'C' to the second channel, then 'W' the old one; the second channel the same as hers is 0, the lag's channel without a lag is 0, and a lag taken away turns it off", RES['dw6'])
         for w in (Dg, G, G2, P16, P6, Np2): w.close()
 

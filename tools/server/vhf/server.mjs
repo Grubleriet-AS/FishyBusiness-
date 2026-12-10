@@ -44,7 +44,8 @@
 //   {"t":"hi","v":1,"send":bool,"lag":bool,"chs":[16,6,72,77],"lagch":255,"max_s":30,"clear_nm":20,"range_nm":30,"dw":true}   on opening
 //                                 (dw: this relay knows 'W'; a game hides dual-watch from a relay without it)
 //   {"t":"ch","ch":n}             the channel now, after each 'C' (0 when the lag's channel was asked for without a lag)
-//   {"t":"dw","ch":n}             the second channel now, after each 'W' (0 when off, or when it was the lag's without a lag)
+//   {"t":"dw","ch":n}             the second channel now, after each 'W' (0 when off, or when it was the lag's without a lag), and
+//                                 0 when a 'C' to it or a lag taken away turned it off
 //   {"t":"ov","id":"<hex>","ch":n} before the first frame of an over to one who listens on two channels: which channel it is on
 //   {"t":"busy","ch":n}           the over was not let out: another holds the channel here (the frames of this over go to no one)
 //   {"t":"nopos"}                 the over was not let out on a public channel: no position reported yet
@@ -288,7 +289,7 @@ function chIn(c, d){
   if (d.length !== 2){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   let ch = d[1]; if (!(ch === 0 || PUBLIC.includes(ch) || ch === LAGCH)){ if (++c.bad > 20) kick(c, 1008, 'bad'); return; }
   if (ch === LAGCH && !c.lag) ch = 0;
-  if (ch !== c.ch){ if (c.ov) overStop(c.ov); c.ch = ch; if (c.dw === ch) c.dw = 0; if (c.cap && !hears(c, c.cap.ch)) c.cap = null; c.no = -1; relist(c); adpcmCheck(c); }
+  if (ch !== c.ch){ if (c.ov) overStop(c.ov); c.ch = ch; if (c.dw === ch){ c.dw = 0; say(c, {t:'dw', ch:0}); } if (c.cap && !hears(c, c.cap.ch)) c.cap = null; c.no = -1; relist(c); adpcmCheck(c); }
   say(c, {t:'ch', ch});
 }
 // dual-watch: the second channel she listens on (never the one she has; off with 0)
