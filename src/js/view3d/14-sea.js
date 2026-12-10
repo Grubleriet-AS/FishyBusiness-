@@ -257,7 +257,7 @@
   const WKT4 = new Float32Array(16);
   function wakeTU(u, ox, oz){ if (u.uWkT == null) return; for (let j = 0; j < 7; j++){ WKT4[j * 2] = WK.T[j * 2] - ox; WKT4[j * 2 + 1] = WK.T[j * 2 + 1] - oz; } WKT4[14] = WKT4[12]; WKT4[15] = WKT4[13]; gl.uniform4fv(u.uWkT, WKT4); gl.uniform4fv(u.uWkS, WK.S); if (u.uWkD != null){ gl.uniform4f(u.uWkD, WK.D[0] - ox, WK.D[1] - oz, WK.D[2], WK.D[3]); gl.uniform4fv(u.uWkE, WK.E); } if (u.uWkR != null) gl.uniform4fv(u.uWkR, WK.R); if (u.uWkB != null) gl.uniform4fv(u.uWkB, WK.B); }
   // the water a slow hull leaves (core slowWater): the lane behind her and the eddies by her trailing side, eased in and out over a
-  // couple of seconds; where it lies is kept while it fades, so it does not swing away with the last minute's way
+  // couple of seconds; its way is kept while it fades (it follows her middle), so it does not swing round with the last minute's way
   // (WK.D: her middle and her way in the world; WK.E: how plain, its half width, its length, her middle to her trailing side)
   function slowStep(VG, way, dtw){
     const fx = Math.sin(bv.head), fz = -Math.cos(bv.head), sw = slowWater({len:(VG.stern - VG.bow) || BOAT.len, beam:VG.beam || BOAT.beam}, way, way ? way.dx * fx + way.dy * fz : 1), k = 1 - Math.exp(-dtw * 1.5);
@@ -274,7 +274,9 @@
     const VG = GEO(vtype()), b = S.boat, dl = typeof dynLive === 'function' && dynLive(), sail = b.status === 'sailing', way = !dl && !sail ? hullWay(b) : null, Lb = BOAT.len || 6;
     const tw = performance.now() / 1000, dtw = clamp(tw - (WK.tw || tw), 0, 0.5); WK.tw = tw;
     let kn = dl ? Math.abs(b.dyn.u || 0) / 0.5144 : sail ? Math.abs(b.v || 0) : way && way.eng ? way.v / 0.5144 : 0;
-    if (!dl && !sail) kn = Math.max(kn, (WK.knW || 0) * Math.exp(-dtw * 1.2)); WK.knW = kn;
+    // (only where she lies and drifts, and not across a jump: into port, a teleport or another boat the wake stops at once, as before)
+    const cp = WK.cp, jump = !cp || Math.hypot(bv.x - cp[0], bv.z - cp[1]) > 300; WK.cp = [bv.x, bv.z];
+    if (!dl && !sail && !jump && ['fishing', 'idle', 'adrift'].includes(b.status)) kn = Math.max(kn, (WK.knW || 0) * Math.exp(-dtw * 1.2)); WK.knW = kn;
     slowStep(VG, way, dtw);
     const WP = wakeProfile(BOAT, kn, {hs:Math.hypot(WV.hs || 0, WV.swHs || 0), wind:WV.W || 0}, {lvl:QUAL.lvl}, kn * 0.5144 * Math.abs(bv.yr || 0) / Math.max(bv.spd || 0, 0.1)), v = WP.v, Fr = WP.Fr; WK.Fr = Fr; WK.kn = kn; WK.P = WP;
     // (5.20x: how much foam and spray the bow throws for the speed the water passes her on the screen, bowFoam in 01-shaders.js and

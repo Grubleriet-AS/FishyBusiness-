@@ -22,6 +22,10 @@ export default function (t){
   // an old minute's drift with no leeway stored, or a stale status: nothing
   b.drv = {x:0.05, y:0.03, t:S.t, st:'fishing'}; t.ok(hullWay(b) === null, 'drift uten vinddriften lagret: ingenting');
   b.drv = {x:0.05, y:0.03, t:S.t, st:'sailing', w:{x:0.01, y:0}}; t.ok(hullWay(b) === null, 'driften fra en annen tilstand: ingenting');
+  // (an old minute's: lieDrift is skipped while she lies hove to, 05-vessels.js, and its last b.drv stays behind; the kontroll
+  // 10.12.2026 found a run back up drawn as a 5 knot wake for as long as she lay hove to)
+  b.drv = {x:0, y:-0.15, t:S.t - 30, st:'fishing', up:true}; t.ok(hullWay(b) === null, 'en gammel tur opp igjen (hun ligger bi): ingenting');
+  b.drv = {x:0.05, y:0.03, t:S.t - 30, st:'fishing', w:{x:0.01, y:0}}; t.ok(hullWay(b) === null, 'en gammel drift: ingenting');
   // setting and hauling (b.gop.mv, core/10-gear.js): the screw drives her along the string, and that minute's move wins over a drift
   b.drv = {x:0.05, y:0.03, t:S.t, st:'fishing', w:{x:0.01, y:0}};
   b.gop = {mv:{x:0.035, y:0, t:S.t}}; w = hullWay(b);

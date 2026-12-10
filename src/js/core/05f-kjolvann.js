@@ -46,7 +46,7 @@ function wakeProfile(b, kn, sea, gfx, yr){
 // core/16b-dyn.js), or the leeway alone (b.drv.w: the wind's and the waves' push; the current carries the water with her and leaves no
 // trace). {v (m/s), dx, dy (the unit way in the grid, x east, y south), eng (the screw drives her)}, or null.
 function hullWay(b){
-  const gm = b.gop && b.gop.mv && b.gop.mv.t === S.t ? b.gop.mv : null, dv = b.drv && b.drv.st === b.status ? b.drv : null;
+  const gm = b.gop && b.gop.mv && b.gop.mv.t === S.t ? b.gop.mv : null, dv = b.drv && b.drv.st === b.status && b.drv.t === S.t ? b.drv : null;   // (this minute's: hove to, lieDrift leaves the last one behind)
   const m = gm || (dv && dv.up ? dv : null), w = m || (dv && dv.w), eng = !!m;
   if (!w) return null;
   const km = Math.hypot(w.x, w.y); if (km < 1e-7) return null;

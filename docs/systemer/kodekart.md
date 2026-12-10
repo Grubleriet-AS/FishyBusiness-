@@ -5267,7 +5267,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 809 `peerFlagTex(n)`
   - 821 `drawPeerFlags(kit, VP, t, H)`
 
-## `src/js/view3d/14-sea.js` (804 linjer)
+## `src/js/view3d/14-sea.js` (806 linjer)
 
 ---------- sea ----------
 
@@ -5288,47 +5288,47 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 258 `wakeTU(u, ox, oz)`
   - 262 `slowStep(VG, way, dtw)`
   - 268 `updateWake()`
-  - 312 `wakeHFast(x, z)`
-- **330** the foam map: the foam the boat and the sea leave in the water (Fysikk 4, F1, 27.10.2026)
-  - 352 `foamFree()`
-  - 359 `laceBake(N, C)`
-  - 373 `laceTex()`
-  - 380 `foamInit()`
-  - 401 `wavePh()`
-  - 411 `foamStep(dt, t)`
-  - 481 `foamSplash(Dx, Dz)`
-  - 502 `foamNPC(qx, qz, Dx, Dz, gx, gz)`
-  - 542 `foamBind(u, t)`
-  - 560 `grpAt(i, c, x, z, t)`
-- **569** The breaking sea in the view (Ø9 F7, 03b-sea.js): the group the core's rule has on the water near her (brottNear), drawn as one
-  - 578 `brvE(x, z)`
-  - 579 `brvStep()`
-  - 597 `brvSet(u)`
-- **629** the sea by the shore (Fysikk 4, F4, 09.11.2026)
-  - 644 `shoalPrep(J)`
-  - 645 `shoalCell(J, k, land, dd)`
-  - 649 `shoalSweep(J, end)`
-  - 663 `shoalPut(J)`
-  - 669 `shTex(u, v, out)`
-  - 676 `shoalAt(x, z)`
-  - 690 `shW(c, SH, out)`
-  - 696 `surfK(h)`
-  - 698 `surfStep(t)`
-  - 704 `shoalBind(u, t)`
-- **712** the sea state over the near terrain and the whole map
-  - 719 `ssLevel(n, unit)`
-  - 721 `ssRect(L)`
-  - 722 `ssWork(L, until)`
-  - 745 `ssStep(rdt)`
-  - 747 `ssBlend(L)`
-  - 749 `ssTex(L, x, z, out)`
-  - 756 `ssAt(x, z)`
-  - 766 `seaQ(S, ren)`
-  - 769 `seaDisp(x, z, t, S, fade, SH)`
-  - 793 `seaFade(x, z)`
-  - 794 `seaH(x, z, t)`
-  - 800 `seaHFast(x, z, t)`
-  - 802 `shoalHere(x, z)`
+  - 314 `wakeHFast(x, z)`
+- **332** the foam map: the foam the boat and the sea leave in the water (Fysikk 4, F1, 27.10.2026)
+  - 354 `foamFree()`
+  - 361 `laceBake(N, C)`
+  - 375 `laceTex()`
+  - 382 `foamInit()`
+  - 403 `wavePh()`
+  - 413 `foamStep(dt, t)`
+  - 483 `foamSplash(Dx, Dz)`
+  - 504 `foamNPC(qx, qz, Dx, Dz, gx, gz)`
+  - 544 `foamBind(u, t)`
+  - 562 `grpAt(i, c, x, z, t)`
+- **571** The breaking sea in the view (Ø9 F7, 03b-sea.js): the group the core's rule has on the water near her (brottNear), drawn as one
+  - 580 `brvE(x, z)`
+  - 581 `brvStep()`
+  - 599 `brvSet(u)`
+- **631** the sea by the shore (Fysikk 4, F4, 09.11.2026)
+  - 646 `shoalPrep(J)`
+  - 647 `shoalCell(J, k, land, dd)`
+  - 651 `shoalSweep(J, end)`
+  - 665 `shoalPut(J)`
+  - 671 `shTex(u, v, out)`
+  - 678 `shoalAt(x, z)`
+  - 692 `shW(c, SH, out)`
+  - 698 `surfK(h)`
+  - 700 `surfStep(t)`
+  - 706 `shoalBind(u, t)`
+- **714** the sea state over the near terrain and the whole map
+  - 721 `ssLevel(n, unit)`
+  - 723 `ssRect(L)`
+  - 724 `ssWork(L, until)`
+  - 747 `ssStep(rdt)`
+  - 749 `ssBlend(L)`
+  - 751 `ssTex(L, x, z, out)`
+  - 758 `ssAt(x, z)`
+  - 768 `seaQ(S, ren)`
+  - 771 `seaDisp(x, z, t, S, fade, SH)`
+  - 795 `seaFade(x, z)`
+  - 796 `seaH(x, z, t)`
+  - 802 `seaHFast(x, z, t)`
+  - 804 `shoalHere(x, z)`
 
 ## `src/js/view3d/14b-fft.js` (271 linjer)
 
