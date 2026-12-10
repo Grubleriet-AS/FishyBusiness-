@@ -104,7 +104,8 @@ function cloudLostShow(){
 }
 // the game saved on the device first; back from WorkOS, cloudGate and cloudSync take it from there
 function cloudRelog(){ try { if (typeof save === 'function') save(); } catch (e){} try { CLOUD.ak.signIn(); } catch (e){ console.error(e); } }
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; CLOUD.visAt = Date.now(); if (CLOUD.lost) cloudLostShow(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; CLOUD.visAt = Date.now(); CLOUD.behindSince = 0; if (CLOUD.lost) cloudLostShow(); });
+addEventListener('online', () => { CLOUD.behindSince = 0; });   // (asleep or offline is not the account turning the game down: the ten minutes of cloudBehind start again)
 // ---------- guests (06.10.2026; Jonas: «nye brukere ikke trenger å logge inn til å starte med», the account after the third landing) ----------
 // A new player starts at the envelope with no sign-in: a Supabase anonymous sign-in in the background (supabase/migrations/
 // 20261006180000_guest.sql), so the guest is in the shared world like everyone else and the game is kept in the cloud too. Registering
@@ -401,19 +402,28 @@ function cloudStartFail(e){
 // while the game is played without the account: a strip says so until the account has answered; it folds to a tab, never away
 function syncBanner(){
   let b = document.getElementById('syncBanner');
-  if (!CLOUD.unsure){ if (b) b.remove(); return; }
+  const behind = !CLOUD.banned && CLOUD.behind;   // (a closed account has its own status line, and no save that could clear the strip)
+  if (!CLOUD.unsure && !behind){ if (b) b.remove(); return; }
   if (!b){
     b = document.createElement('div'); b.id = 'syncBanner'; b.className = 'sync-banner'; b.setAttribute('role', 'status'); document.body.appendChild(b);
-    b.addEventListener('click', e => { if (e.target.id === 'sbFold' || CLOUD.bannerFold){ CLOUD.bannerFold = !CLOUD.bannerFold; syncBanner(); } });
+    b.addEventListener('click', e => {
+      if (e.target.id === 'sbIn'){ cloudRelog(); return; }
+      if (e.target.id === 'sbFold' || CLOUD.bannerFold){ CLOUD.bannerFold = !CLOUD.bannerFold; syncBanner(); } });
     addEventListener('resize', () => { const x = document.getElementById('syncBanner'); if (x) syncBannerPlace(x); });
   }
   b.classList.toggle('fold', !!CLOUD.bannerFold);
   syncBannerPlace(b);
   b.innerHTML = CLOUD.bannerFold
     ? '<span class="sb-dot"></span><span>' + cloudL('Ikke lagret på kontoen', 'Not saved to your account') + '</span><button type="button" id="sbFold" aria-label="' + cloudL('Vis mer', 'Show more') + '">▾</button>'
-    : '<span><b>' + cloudL('Uten kontakt med kontoen.', 'No contact with your account.') + '</b> ' + syncWhyText(CLOUD.unsure.why) + ' ' +
+    : CLOUD.unsure
+    ? '<span><b>' + cloudL('Uten kontakt med kontoen.', 'No contact with your account.') + '</b> ' + syncWhyText(CLOUD.unsure.why) + ' ' +
       cloudL('Spillet ditt er trygt på enheten. La spillet stå åpent med nett til denne stripa forsvinner, før du bytter enhet. Ikke logg ut eller slett informasjonskapsler før det.',
         'Your game is safe on this device. Keep the game open with a network until this strip goes away, before you switch device. Do not sign out or clear cookies before then.') +
+      '</span><button type="button" id="sbFold" aria-label="' + cloudL('Gjør mindre', 'Make smaller') + '">▴</button>'
+    : '<span><b>' + cloudL('Ikke lagret på kontoen de siste ti minuttene.', 'Not saved to your account for over ten minutes.') + '</b> ' +
+      cloudL('Spillet ditt er trygt på denne enheten. La spillet stå åpent med nett til denne stripa forsvinner, og ikke bytt enhet, logg ut eller slett informasjonskapsler før det.',
+        'Your game is safe on this device. Keep the game open with a network until this strip goes away, and do not switch device, sign out or clear cookies before then.') +
+      ((CLOUD.lost || behind.why === 'innlogging') && !CLOUD.guest ? ' <button type="button" id="sbIn" class="sb-in">' + cloudL('Logg inn på nytt', 'Sign in again') + '</button>' : '') +
       '</span><button type="button" id="sbFold" aria-label="' + cloudL('Gjør mindre', 'Make smaller') + '">▴</button>';
 }
 // the account stopped answering in the middle of a choice: the same strip as at the start, and the account asked again until it answers
@@ -925,11 +935,26 @@ async function cloudSync(cs){
   await cloudKeepCloud(); cloudGateHide();
   CLOUD.forceNext = true; syncSet(rev, 0, cs.rev);   // the game here goes on; its first save replaces the account's (kept 30 days as 'conflict')
 }
+// saves that have not reached the account for ten minutes while online, short of the sign-in lost or no contact (those have their own
+// prompt and strip): the strip tells the player, with a sign-in when the database refuses the one we have (#515)
+const SYNC_BEHIND_MS = 10 * 60000;
+function cloudBehind(failed, e){
+  const now = Date.now();
+  if (!failed){
+    if (CLOUD.behind){ cloudEvAny('sync_behind_ok', {why:CLOUD.behind.why, min:Math.round((now - CLOUD.behind.at) / 60000)}); CLOUD.behind = null; syncBanner(); }
+    CLOUD.behindSince = 0; return;
+  }
+  CLOUD.behindSince = CLOUD.behindSince || now;
+  if (navigator.onLine === false || now - CLOUD.behindSince < SYNC_BEHIND_MS) return;
+  const why = CLOUD.e401 ? 'innlogging' : cloudWhy(e);
+  if (!CLOUD.behind){ CLOUD.behind = {why, at:now}; CLOUD.bannerFold = false; syncBanner(); cloudEvAny('sync_behind', {why, min:Math.round((now - CLOUD.behindSince) / 60000)}); }
+  else if (CLOUD.behind.why !== why){ CLOUD.behind.why = why; syncBanner(); }
+}
 async function cloudSaveSoon(closing, manual){
   if ((CLOUD.lost || CLOUD.on && !CLOUD.ready) && manual){ save(); cloudStatus(CLOUD.lost ? 'lost' : 'unsure'); return; }   // (the sign-in ran out: «Lagre nå» saves on the device, and says why not on the account)
   if (!CLOUD.on || !CLOUD.ready || !CLOUD.user || !S.lastReal || CLOUD.saving || cloudChoosing() || TAB.lost || TAB.held || SAVE_OFF || CLOUD.banned || CLOUD.lost) return;   // (CLOUD.lost: the sign-in ran out, cloudLost; SAVE_OFF: another game is about to be loaded here; CLOUD.banned: the account is closed, ui/10w-fix.js banCheck)
   if (manual) save();
-  if (S.lastReal === CLOUD.lastSave){ if (manual) cloudStatus('ok'); return; }
+  if (S.lastReal === CLOUD.lastSave){ cloudBehind(false); if (manual) cloudStatus('ok'); return; }
   CLOUD.saving = true; if (!closing) cloudStatus('saving');
   try {
     const fp = cloudFp(), at = S.lastReal, data = await saveCode(); if (!data) return; const iso = new Date(at).toISOString(), keep = {keep:closing && data.length < 60000, now:!!(closing || manual)};
@@ -959,7 +984,7 @@ async function cloudSaveSoon(closing, manual){
       if (!CLOUD.oldPut){ try { r = await cloudRpc('save_put2', {data, saved_at:iso, game_t:Math.round(S.t || 0), base:sync ? sync.rev : null, force:!!CLOUD.forceNext, summary:saveSum(S)}, keep); } catch (e){ if (!/ 404$/.test(e.message)) throw e; CLOUD.oldPut = true; } }
       if (CLOUD.oldPut) r = await cloudRpc('save_put', {data, saved_at:iso, game_t:Math.round(S.t || 0), force:!!CLOUD.forceNext}, keep);
     }
-    if (r && r.ok){ passSet(false); CLOUD.e401 = 0; CLOUD.lastSave = at; CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp; syncSet(r.saved_at || iso, at, r.rev, S.seq); cloudStatus('ok'); }
+    if (r && r.ok){ passSet(false); CLOUD.e401 = 0; cloudBehind(false); CLOUD.lastSave = at; CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp; syncSet(r.saved_at || iso, at, r.rev, S.seq); cloudStatus('ok'); }
     else if (r && r.taken && r.cloud && r.cloud.active_dev && r.cloud.active_dev !== deviceId()){ CLOUD.saving = false; cloudPassed(r.cloud); }
     else if (r && r.cloud && !closing) cloudConflict(r.cloud, r.moved);
     // (the server or the network let it down: a time-out, a 5xx, a 408 or 429, a 401 a fresh token did not mend. The game stays on the
@@ -970,6 +995,7 @@ async function cloudSaveSoon(closing, manual){
     const m = e.message || '';
     if (/ 401$/.test(m)){ CLOUD.e401 = (CLOUD.e401 || 0) + 1; if (CLOUD.e401 === 3) console.error(new Error('save_put4 401 tre ganger på rad: innloggingen er trolig utløpt')); }
     else if (!/ wait$/.test(m)) CLOUD.e401 = 0;
+    cloudBehind(true, e);
     // (a closed account's save is refused, steg 180: asked, and logged only when that is not why)
     if (/^save_put4 400$/.test(m) && typeof banCheck === 'function'){ try { await banCheck(true); } catch (e2){} if (!CLOUD.banned) console.error(e); }
     else if (!/ (wait|timeout|401|408|429|5\d\d)$/.test(m)) console.error(e);
