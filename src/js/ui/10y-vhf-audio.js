@@ -258,10 +258,10 @@ const VHFA = (() => {
     el.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:9999;background:#0b2233;color:#e8f2f8;padding:12px;border-radius:12px;font:14px system-ui;width:240px;box-shadow:0 4px 18px #0008';
     el.innerHTML = '<b>VHF-test (ekko)</b><label style="display:block;margin:8px 0">Avstand <input id="vhfD" type="range" min="0" max="100" value="0" style="width:100%"></label>' +
       '<label style="display:block;margin:4px 0">Kodek <select id="vhfC"><option value="0">Auto</option><option value="2">ADPCM</option></select></label>' +
-      '<button id="vhfPtt" style="width:100%;min-height:72px;font:600 18px system-ui;border-radius:12px;border:0;background:#c43;color:#fff;touch-action:none">Hold for å snakke</button>' +
+      '<button id="vhfEkPtt" style="width:100%;min-height:72px;font:600 18px system-ui;border-radius:12px;border:0;background:#c43;color:#fff;touch-action:none">Hold for å snakke</button>' +
       '<pre id="vhfS" style="font:11px ui-monospace,monospace;white-space:pre-wrap;margin:8px 0 0"></pre>';
     document.body.appendChild(el); ST.loop = true;
-    const btn = el.querySelector('#vhfPtt'), dd = el.querySelector('#vhfD'), cc = el.querySelector('#vhfC');
+    const btn = el.querySelector('#vhfEkPtt'), dd = el.querySelector('#vhfD'), cc = el.querySelector('#vhfC');
     dd.oninput = () => { ST.loopDist = dd.value / 100; };
     const down = e => { e.preventDefault(); btn.setPointerCapture && e.pointerId != null && btn.setPointerCapture(e.pointerId); btn.style.background = '#2a7';
       ptt(true, +cc.value).then(ok => { if (!ok && !ST.mic){ btn.style.background = '#c43'; btn.textContent = 'Fikk ikke mikrofonen'; } }); };
@@ -271,7 +271,7 @@ const VHFA = (() => {
   }
   function stats(){ return Object.assign({}, STATS, {kbps:STATS.overFrames ? +(STATS.overBytes * 8 / (STATS.overFrames * FR_MS)).toFixed(1) : 0, procMsPerFrame:STATS.procN ? +(STATS.procMs / STATS.procN).toFixed(3) : 0, mic:!!ST.mic}); }
 
-  // (#vhfekko since V3: #vhf is the radio in the game, ui/10y-vhf.js, till the talk is out for everyone)
+  // (#vhfekko since V3; the radio in the game, ui/10y-vhf.js, is out for everyone since 10.12.2026. Its PTT is #vhfPtt, so this panel's is #vhfEkPtt)
   if (/[#,]vhfekko(?=[,#]|$)/.test(location.hash || '')) addEventListener('load', panel);
 
   return {ptt, recv, caps, panel, stats, micClose,

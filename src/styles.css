@@ -1768,6 +1768,10 @@ body.kino-clean #catchFeed,body.hudoff #catchFeed{display:none!important}
    in landscape, as the dock goes; in portrait the drawer takes the lower half, and the list waits until it is shut */
 @media (orientation:landscape){body.dk-open #catchFeed{right:calc(var(--drw) + 14px)}}
 @media (orientation:portrait){body.dk-open #catchFeed{display:none}}
+/* over the VHF radio (ui/10y-vhf.js, out for everyone 10.12.2026; the kontroll found its button over the newest card): the button is
+   56 px from 94 px up, the PTT 76 px while the talk is on. At the wheel the radio stands over the throttle, so the list stays where it was */
+body:not(.helm):has(#vhfDock) #catchFeed{bottom:calc(env(safe-area-inset-bottom,0px) + 158px)}
+body.vhf-on:not(.helm):has(#vhfDock) #catchFeed{bottom:calc(env(safe-area-inset-bottom,0px) + 178px)}
 @media (max-width:560px){#hud .gauges{gap:5px} #hud .g b{font-size:11.5px} #hud .g .gl{letter-spacing:0}}
 @media (max-width:560px){.dk-b.hero{width:66px} .dk-b.hero .dk-i{width:52px;height:52px} .dk-b.hero .dk-i svg{width:26px;height:26px}}
 #toast.up{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 64px)}
