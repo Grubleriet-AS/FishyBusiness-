@@ -489,5 +489,5 @@ function bootFail(e){
   const on = (id, f) => { const b = document.getElementById(id); if (b) b.onclick = f; };
   on('bfRetry', () => { bootgClear(); try { sessionStorage.removeItem('dsb_needpk'); } catch (e2){} location.reload(); });
   on('bfSafe', () => { bootgClear({fails:0, safeAsk:true}); location.hash = (location.hash ? location.hash + ',' : '#') + 'safe,no3d'; location.reload(); });
-  on('bfPrev', () => { bootgClear(); try { const cur = localStorage.getItem(KEY), pv = localStorage.getItem(KEY_PREV); if (pv){ localStorage.setItem(KEY, pv); if (cur) localStorage.setItem(KEY_PREV, cur); tabMark(); sessionStorage.setItem('dsb_force', '1'); } } catch (e2){} location.reload(); });   // (dsb_force: the forced start also clears the mark «the account is ahead», 10f-cloud.js aheadSet)
+  on('bfPrev', () => { bootgClear(); try { const cur = localStorage.getItem(KEY), pv = localStorage.getItem(KEY_PREV); if (pv){ localStorage.setItem(KEY, pv); if (cur) localStorage.setItem(KEY_PREV, cur); tabMark(); sessionStorage.setItem('dsb_force', '1'); } } catch (e2){} location.reload(); });   // (dsb_force: a forced start; when the account is read at that start, the mark «the account is ahead» goes with it, 10f-cloud.js aheadSet. Not when the start does not reach the account)
 }

@@ -22,7 +22,7 @@ def check(ok, what, extra=''):
 CAP = """(() => { const set = Storage.prototype.setItem; window.__cap = Infinity;
   Storage.prototype.setItem = function(k, v){
     if (this === localStorage){ let n = k.length + String(v).length; for (let i = 0; i < localStorage.length; i++){ const q = localStorage.key(i); if (q !== k) n += q.length + localStorage.getItem(q).length; }
-      if (n > window.__cap) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError'); }
+      if (n > window.__cap) throw new DOMException('The quota has been exceeded.', window.__capName || 'QuotaExceededError'); }
     return set.call(this, k, v); };
   window.__used = () => { let n = 0; for (let i = 0; i < localStorage.length; i++){ const q = localStorage.key(i); n += q.length + localStorage.getItem(q).length; } return n; };
   window.__cash = () => { try { return JSON.parse(localStorage.getItem(KEY)).cash; } catch (e){ return null; } };
@@ -40,7 +40,11 @@ async def main():
             fn = route.request.url.rsplit('/', 1)[-1]; body = route.request.post_data_json or {}
             if fn == 'save_put4': puts.append(body)
             if fn == 'tm_error': reports.append(body)
-            if fn in mode: return await route.fulfill(status=mode[fn][0], content_type='application/json', body=mode[fn][1])
+            if fn in mode:   # (status, body[, delay ms]); a list is played in order, its last entry staying
+                m = mode[fn]
+                if isinstance(m, list): m = m.pop(0) if len(m) > 1 else m[0]
+                if len(m) > 2: await asyncio.sleep(m[2] / 1000)
+                return await route.fulfill(status=m[0], content_type='application/json', body=m[1])
             await route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'rev': 7, 'saved_at': '2026-12-11T12:00:00Z'}) if fn == 'save_put4' else 'null')
         await pg.route('**/rest/v1/rpc/**', handle)
         await boot(pg, GAME); await pg.wait_for_timeout(1000)
@@ -128,7 +132,7 @@ async def main():
               'F: a save that reached the account from the page marks the device as behind, with not one character free in the storage, and the mark goes when the device has the game again', f)
         # a later start from the older game in the storage (played without a network till its count passed the account's) is not taken for
         # «in step»: both have been played, so the player picks, guided, and the other one is kept
-        ah = await pg.evaluate("""(async () => { const rev = '2026-12-11T12:00:00Z', k = 'dsb_ahead_' + CLOUD.user.id, o = {}; save(); syncSet(rev, Date.now(), 7, S.seq - 5);
+        ah = await pg.evaluate("""(async () => { const rev = '2026-12-11T12:00:00Z', k = 'dsb_ahead_' + CLOUD.user.id, o = {}; save(); syncSet(rev, Date.now() - 10 * 60000, 7, S.seq - 5);   // (the game here saved ten minutes after it was last in step: played)
           const t = cloudTake, sd = cloudSide, pk = cloudPick, kc = cloudKeepCloud; let take = 0, side = 0, pick = 0, kept = 0, ans = 'cloud';
           cloudTake = async () => { take++; }; cloudSide = async () => { side++; }; cloudPick = async (h, c, opt) => { pick++; o.how = opt && opt.how; return ans; }; cloudKeepCloud = async () => { kept++; };
           try { localStorage.setItem(k, '1'); if (typeof SAVEFULL !== 'undefined') SAVEFULL.ahead = false;
@@ -196,6 +200,61 @@ async def main():
         mode.pop('save_put4'); mode.pop('guest_claim')
         check(h['up1'] == 0 and 'ikke plass til å gjøre klar registreringen' in h['t1'], 'H: the registration code cannot be kept on the full device: the guest stays, and is told why (not «check the network»)', h)
         check(h2['mem'] and h2['up2'] == 0 and not h2['code'] and 'kom ikke fram til skyen' in h2['t2'], 'H: the game did not reach the cloud: the guest is not sent to the registration with the game only on the page', h2)
+
+        # ---- I. the last review (11.12.2026)
+        i1 = await pg.evaluate("""(async () => { const rev = '2026-12-11T12:00:00Z', k = 'dsb_ahead_' + CLOUD.user.id, o = {}; save();
+          const t = cloudTake, sd = cloudSide, pk = cloudPick, kc = cloudKeepCloud; let take = 0, side = 0, pick = 0, own = null;
+          cloudTake = async () => { take++; }; cloudSide = async () => { side++; }; cloudPick = async (h, c, opt) => { pick++; own = opt && opt.own; return 'cloud'; }; cloudKeepCloud = async () => {};
+          const cs = () => ({saved_at:rev, rev:7, device:deviceId(), data:'KYST2:x', summary:saveSum(S)});
+          try { SAVEFULL.ahead = false;
+            // the mark set, the game here behind the account by its count but saved after it was last in step (played without a network from the older game)
+            localStorage.setItem(k, '1'); syncSet(rev, Date.now() - 10 * 60000, 7, S.seq + 300); await cloudSync(cs()); o.behindPlayed = {take, side, pick, own};
+            // the mark set, the game here not saved since it was last in step (untouched): the account's by itself, the one here kept
+            take = side = pick = 0; localStorage.setItem(k, '1'); syncSet(rev, Date.now() + 1000, 7, S.seq - 5); await cloudSync(cs()); o.untouched = {take, side, pick};
+            // no mark: a count behind the account is the account's, without a word, as before
+            take = side = pick = 0; localStorage.setItem(k, '0'); syncSet(rev, Date.now() - 10 * 60000, 7, S.seq + 300); await cloudSync(cs()); o.noMark = {take, side, pick};
+          } finally { cloudTake = t; cloudSide = sd; cloudPick = pk; cloudKeepCloud = kc; cloudGateHide(); CLOUD.forceNext = false; localStorage.setItem(k, '0'); syncSet(rev, Date.now(), 7, S.seq); }
+          // the choice when the account's game is this device's own: not «the game from <this device>» against «the game on this device»
+          const sum = saveSum(S); cloudPick(sum, sum, {dev:deviceName(), own:true, when:rev, hereAt:Date.now(), how:'ahead'}); const g = document.getElementById('cloudGate'); o.txt = g ? g.textContent : '';
+          const c = document.getElementById('cgCloud'); if (c) c.click(); CLOUD.picking = false; cloudGateHide(); return o; })()""")
+        check(i1['behindPlayed'] == {'take': 1, 'side': 1, 'pick': 1, 'own': True}, 'I: marked as behind and played here since (the count lower than the account\'s): the player picks, and the one here is kept; never thrown away in silence', i1['behindPlayed'])
+        check(i1['untouched'] == {'take': 1, 'side': 1, 'pick': 0}, 'I: marked as behind and not played here since: the account\'s game goes on without a question, the one here kept', i1['untouched'])
+        check(i1['noMark'] == {'take': 1, 'side': 0, 'pick': 0}, 'I: no mark: a game behind the account by its count is swapped for the account\'s as before', i1['noMark'])
+        check('Spillet på kontoen' in i1['txt'] and 'Spillet fra' not in i1['txt'], 'I: the choice names the account\'s game as the account\'s when it came from this same device', i1['txt'][:400])
+        # an error that is not the storage being full clears nothing
+        i2 = await pg.evaluate("""(() => { SAVEFULL.freed.length = 0; SAVEFULL.toldFreed = 0; localStorage.setItem(KEY_PREV, 'x'.repeat(300)); window.__capName = 'SecurityError'; window.__cap = __used() - 500; S.cash += 1; save();
+          const o = {prev:localStorage.getItem(KEY_PREV) != null, mem:SAVEFULL.raw != null, quota:SAVEFULL.quota, strip:__strip()}; window.__capName = null; window.__cap = Infinity; save(); localStorage.removeItem(KEY_PREV); return o; })()""")
+        check(i2['prev'] and i2['mem'] and not i2['quota'] and 'får ikke lagret' in i2['strip'], 'I: a save refused for another reason than a full storage clears nothing, and the strip does not speak of room', i2)
+        # two failed saves: the player is told once what was cleared, and the event goes once
+        i3 = await pg.evaluate("""(() => { let n = 0, ev = 0; const tt = toast, ce = cloudEv, cl = cloudEvLater; toast = function(m){ if (/ryddet plass/.test(m)) n++; return tt.apply(this, arguments); };
+          cloudEv = function(k){ if (k === 'save_freed') ev++; }; cloudEvLater = function(k){ if (k === 'save_freed') ev++; };
+          try { SAVEFULL.freed.length = 0; SAVEFULL.toldFreed = 0; localStorage.setItem(KEY_PREV, 'x'.repeat(300)); window.__cap = __used() - 2000; S.cash += 1; save(); S.cash += 1; save(); S.cash += 1; save(); }
+          finally { toast = tt; cloudEv = ce; cloudEvLater = cl; window.__cap = Infinity; save(); }
+          const e = document.getElementById('toast'); return {n, ev, en:(() => { const l = S.lang; S.lang = 'en'; SAVEFULL.toldFreed = 0; saveFreedTell('x', true); S.lang = l; return document.getElementById('toast').textContent; })()}; })()""")
+        check(i3['n'] == 1 and i3['ev'] == 1 and 'was deleted' in i3['en'], 'I: three failed saves in a row: one message and one event; one thing gone «was» deleted', i3)
+        # the payment, the game only on the page
+        mode['save_put4'] = [(200, json.dumps({'ok': True, 'rev': 8, 'saved_at': '2026-12-11T12:00:00Z'}), 700), (500, '{}')]
+        i4 = await pg.evaluate("""(async () => { const o = {}; S.log.push({t:S.t, no:'u'.repeat(3000), en:''}); window.__cap = __used(); save(); RPCB.clear(); CLOUD.saving = false; CLOUD.lastSave = 0;
+          cloudSaveSoon();   // a save already on its way (answered in 700 ms); what is played after it is not in it
+          await new Promise(r => setTimeout(r, 100)); S.cash += 50;
+          o.onWay = await shopLeaveSave(2500); o.saving = CLOUD.saving; return o; })()""")
+        mode['save_put4'] = (200, json.dumps({'ok': False, 'cloud': {'saved_at': '2026-12-11T12:30:00Z', 'rev': 9, 'device': 'annen', 'device_name': 'PC'}}))
+        i5 = await pg.evaluate("""(async () => { const o = {}; RPCB.clear(); CLOUD.saving = false; let conf = 0; const cc = cloudConflict; cloudConflict = () => { conf++; CLOUD.choosing = true; };
+          try { const t0 = Date.now(); o.refused = await shopLeaveSave(6000); o.ms = Date.now() - t0; o.conf = conf; } finally { cloudConflict = cc; CLOUD.choosing = false; }
+          // no save can be sent at all: said at once, and the payment is never asked for
+          RPCB.clear(); CLOUD.saving = false; CLOUD.ready = false; const t1 = Date.now(); o.cannot = await shopLeaveSave(6000); o.ms2 = Date.now() - t1;
+          let asked = 0; const f = window.fetch; window.fetch = function(u){ if (String(u).indexOf('/functions/') >= 0){ asked++; return Promise.resolve(new Response('{}', {status:500})); } return f.apply(this, arguments); };
+          try { SHOP.busy = false; await shopGo('prove'); } catch (e){ o.threw = String(e); } finally { window.fetch = f; SHOP.busy = false; }
+          const e = document.getElementById('toast'); o.asked = asked; o.toast = e ? e.textContent : '';
+          CLOUD.ready = true; window.__cap = Infinity; S.log.pop(); save(); return o; })()""")
+        mode.pop('save_put4')
+        check(i4['onWay'] is False, 'I: the payment: an older save that lands while the fresh one fails is not taken for the game having reached the account', i4)
+        check(i5['refused'] == 'valg' and i5['conf'] == 1 and i5['ms'] < 3000, 'I: the payment: the account refuses the save (played elsewhere): the choice is shown, at once', {k: i5.get(k) for k in ('refused', 'conf', 'ms')})
+        check(i5['cannot'] is False and i5['ms2'] < 500 and i5['asked'] == 0 and 'kom ikke fram til kontoen' in i5['toast'], 'I: the payment: no save can be sent: said at once, and no payment session is asked for', {k: i5.get(k) for k in ('cannot', 'ms2', 'asked', 'toast', 'threw')})
+        # a game the player loads (a code) clears the mark, with the real loadCode
+        i6 = await pg.evaluate("""(async () => { const k = 'dsb_ahead_' + CLOUD.user.id; save(); localStorage.setItem(k, '1'); const code = await saveCode(); await loadCode(code); const o = {mark:localStorage.getItem(k), off:SAVE_OFF};
+          SAVE_OFF = false; save(); const u = CLOUD.user; CLOUD.user = null; aheadSet(true); aheadSet(false); syncSet('2026-12-11T12:00:00Z', 0, 1, 1); o.bare = localStorage.getItem('dsb_ahead_'); localStorage.removeItem('dsb_sync_'); CLOUD.user = u; return o; })()""")
+        check(i6['mark'] == '0' and i6['off'] and i6['bare'] is None, 'I: a game loaded from a code clears the mark, and no mark is written without a user', i6)
 
         # ---- E. a game from the account (or a code) that does not fit the device: nothing is changed, nothing more is saved, and the player is told
         e = await pg.evaluate("""(async () => { S.cash = 4242; save(); const here = __cash();

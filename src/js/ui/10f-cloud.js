@@ -531,9 +531,12 @@ function cloudPick(here, cloud, opt){
     const done = k => { CLOUD.picking = false; cloudEvAny('sync_pick', {pick:k, how:opt.how, best:best || 'lik'}); res(k); };
     const ask = () => {
       cloudGateShow('<div class="handoff"><p class="cg-lead">' + cloudL('Hvilket spill vil du fortsette med?', 'Which game do you go on with?') + '</p>' +
-        '<p class="cg-small">' + cloudL('Spillet er spilt videre både på ' + dev + ' og her, så nå finnes det to utgaver. Se på dag, penger og båt, og velg den du kjenner igjen som din siste.',
-          'The game was played on both ' + dev + ' and here, so there are two versions now. Look at the day, the money and the boat, and pick the one you know as your latest.') + '</p>' +
-        '<button class="cg-btn pick' + (best !== 'here' ? ' pri' : '') + '" id="cgCloud"><b>' + cloudL('Spillet fra ', 'The game from ') + dev + ' · ' + cloudL('lagret ', 'saved ') + tm + '</b><span>' + sumText(cloud) + '</span>' + tag('cloud') + '</button>' +
+        // (own: the account's game came from this same device, which had no room for it, steg 227: «the game from <this device>» would name both)
+        '<p class="cg-small">' + (opt.own ? cloudL('Spillet på kontoen din er lagret fra denne enheten, men enheten hadde ikke plass til det, og spillet som ligger her, er spilt videre etterpå. Nå finnes det to utgaver. Se på dag, penger og båt, og velg den du kjenner igjen som din siste.',
+          'The game on your account was saved from this device, but the device had no room for it, and the game kept here has been played on since. There are two versions now. Look at the day, the money and the boat, and pick the one you know as your latest.')
+          : cloudL('Spillet er spilt videre både på ' + dev + ' og her, så nå finnes det to utgaver. Se på dag, penger og båt, og velg den du kjenner igjen som din siste.',
+          'The game was played on both ' + dev + ' and here, so there are two versions now. Look at the day, the money and the boat, and pick the one you know as your latest.')) + '</p>' +
+        '<button class="cg-btn pick' + (best !== 'here' ? ' pri' : '') + '" id="cgCloud"><b>' + (opt.own ? cloudL('Spillet på kontoen', 'The game on your account') : cloudL('Spillet fra ', 'The game from ') + dev) + ' · ' + cloudL('lagret ', 'saved ') + tm + '</b><span>' + sumText(cloud) + '</span>' + tag('cloud') + '</button>' +
         '<button class="cg-btn pick' + (best === 'here' ? ' pri' : '') + '" id="cgHere"><b>' + cloudL('Spillet på denne enheten', 'The game on this device') + ' (' + gEsc(deviceName()) + ')' + (opt.hereAt ? ' · ' + cloudL('lagret ', 'saved ') + new Date(opt.hereAt).toLocaleString(cloudL('nb-NO', 'en-GB'), {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '') + '</b><span>' + sumText(here) + '</span>' + tag('here') + '</button>' +
         '<p class="cg-fine">' + cloudL('Det du ikke velger, slettes ikke: det ligger under Innstillinger › Tidligere lagringer i 30 dager. Velger du feil, kan du hente det andre der, eller få hjelp under Tilbakemelding.',
           'The one you do not pick is not deleted: it stays under Settings › Earlier saves for 30 days. If you pick wrong, you can take the other back there, or get help under Feedback.') + '</p></div>');
@@ -852,13 +855,14 @@ const passKey = () => 'dsb_passed_' + ((CLOUD.user && CLOUD.user.id) || '');
 // (the key is always there, '0', written with the sync record while there is room, and the mark is the same key as '1': a value of the
 // same length fits a storage with not one character free, where a new key of some 40 characters did not)
 const aheadKey = () => 'dsb_ahead_' + ((CLOUD.user && CLOUD.user.id) || '');
-function aheadGet(){ try { return localStorage.getItem(aheadKey()) === '1'; } catch (e){ return false; } }
-function aheadSet(on){ try { localStorage.setItem(aheadKey(), on ? '1' : '0'); } catch (e){ if (!on) try { localStorage.removeItem(aheadKey()); } catch (e2){} } }
+const aheadUser = () => !!(CLOUD.user && CLOUD.user.id);   // (no user, no mark: the key would be shared by whoever signs in here)
+function aheadGet(){ try { return aheadUser() && localStorage.getItem(aheadKey()) === '1'; } catch (e){ return false; } }
+function aheadSet(on){ if (!aheadUser()) return; try { localStorage.setItem(aheadKey(), on ? '1' : '0'); } catch (e){ if (!on) try { localStorage.removeItem(aheadKey()); } catch (e2){} } }
 function passSet(on){ try { if (on) localStorage.setItem(passKey(), '1'); else localStorage.removeItem(passKey()); } catch (e){} }
 // (what the start chose between two games, told when the session has begun: cloudEv has nowhere to put it before, and a game taken
 // loads the page again)
 function cloudEvLater(k, d){ try { const q = JSON.parse(sessionStorage.getItem('dsb_evq') || '[]'); if (q.length < 20) q.push([k, d || {}]); sessionStorage.setItem('dsb_evq', JSON.stringify(q)); } catch (e){} }
-function syncSet(rev, at, rv, sq){ try { if (localStorage.getItem(aheadKey()) == null) localStorage.setItem(aheadKey(), '0'); } catch (e){} try { localStorage.setItem(syncKey(), JSON.stringify({rev, at, rv:rv == null ? null : rv, sq:sq == null ? null : sq})); } catch (e){} }
+function syncSet(rev, at, rv, sq){ try { if (aheadUser() && localStorage.getItem(aheadKey()) == null) localStorage.setItem(aheadKey(), '0'); } catch (e){} try { localStorage.setItem(syncKey(), JSON.stringify({rev, at, rv:rv == null ? null : rv, sq:sq == null ? null : sq})); } catch (e){} }
 // (sq: the save count, S.seq, of the game sent; a game on the device with a lower count than that is older than what this device sent,
 // written back over it by a page left open since: cloudSync takes the account's then. rv is also kept by the page itself, TAB.rv, so a
 // page that is behind never sends from the revision another page of this device has come to.)
@@ -882,8 +886,8 @@ function cloudStatusText(){
     return L2('Enheten har ikke plass til å lagre spillet. ', 'This device has no room to save the game. ') + (okNow
       // (not `pending`: every save moves S.lastReal, and the one sent is never the last, so the wait never ended)
       // (putAt: a save that reached the account; okAt is also set when the account merely answers, cloudRecheck)
-      ? (CLOUD.putAt ? L2('Lagret på kontoen kl. ', 'Saved to your account at ') + new Date(CLOUD.putAt).toLocaleTimeString(L2('nb-NO', 'en-GB'), {hour:'2-digit', minute:'2-digit'}) + L2('. Det som skjer etterpå, lagres på kontoen hvert minutt så lenge du har nett.', '. What happens after is saved to your account every minute as long as you are online.')
-        : L2('Det lagres på kontoen i stedet, hvert minutt så lenge du har nett. Klokkeslettet for siste lagring kommer her.', 'It is saved to your account instead, every minute as long as you are online. The time of the last save will show here.'))
+      ? (CLOUD.putAt ? L2('Lagret på kontoen kl. ', 'Saved to your account at ') + new Date(CLOUD.putAt).toLocaleTimeString(L2('nb-NO', 'en-GB'), {hour:'2-digit', minute:'2-digit'}) + L2('. Det som skjer etterpå, lagres på kontoen hvert halve minutt så lenge du har nett.', '. What happens after is saved to your account every half minute as long as you are online.')
+        : L2('Det lagres på kontoen i stedet, hvert halve minutt så lenge du har nett. Klokkeslettet for siste lagring kommer her.', 'It is saved to your account instead, every half minute as long as you are online. The time of the last save will show here.'))
       : L2('Spillet er ikke lagret noe sted akkurat nå. Ikke lukk spillet.', 'The game is not saved anywhere right now. Do not close the game.'));
   }
   if (navigator.onLine === false || CLOUD.stat === 'offline') return L2('Ikke lagret i skyen ennå: ingen nett. Spillet lagres på kontoen så snart du er på nett igjen. Vent med å bytte enhet til det står «Lagret».', 'Not saved to the cloud yet: no network. The game is saved to the account as soon as you are online again. Wait with switching devices until it says «Saved».');
@@ -944,17 +948,20 @@ async function cloudSync(cs){
   const lostAt = (() => { try { const v = +localStorage.getItem(lostKey()) || 0; localStorage.removeItem(lostKey()); return v; } catch (e){ return 0; } })();
   if (passed && lo && cs.device && cs.device !== deviceId() && sessionStorage.getItem('dsb_pulled') !== rev){
     cloudEvLater('sync_pick', {pick:'cloud', how:'passed'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs, true); }
+  // the account has a game from this device that the storage here never got (aheadSet: the storage was full and the game went up from
+  // the page), and this page did not send it: it started from the older game in the storage. Its count says nothing then (a lower
+  // count is only fewer saves: half an hour played without a network from the older game is still behind the account's), so the time
+  // does: a game here saved after this device was last in step has been played, both have, and the player picks, guided (cloudPick),
+  // the other one kept; one not saved since is untouched, and the account's game goes on by itself, the one here kept all the same
+  const marked = !!lo && aheadGet() && !SAVEFULL.ahead;
   // the game here is older than the one this device sent (a page left open wrote its game back over it): the account's, whatever else
   // (after taking it the counts are the same, so this never goes round)
-  if (lo && sync && Date.parse(sync.rev) === Date.parse(rev) && sync.sq != null && (lo.seq || 0) < sync.sq){
+  if (!marked && lo && sync && Date.parse(sync.rev) === Date.parse(rev) && sync.sq != null && (lo.seq || 0) < sync.sq){
     cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }
-  // the account has a game from this device that the storage here never got (aheadSet: the storage was full and the game went up from
-  // the page), and this page did not send it: it started from the older game in the storage, which may since have been played, without
-  // a network, till its count passed the account's and it read as «in step». The account's game goes on, and the one here is kept
-  // Both have been played then (a game here that had not been, is behind the account by its count and was taken just above), so the
-  // player picks, guided, and the other one is kept (cloudPick), as for any two games played apart
-  if (lo && aheadGet() && !SAVEFULL.ahead){
-    const k = await cloudPick(saveSum(lo), cs.summary, {dev:cs.device_name, when:cs.updated_at || rev, hereAt:local, how:'ahead'});
+  if (marked){
+    if (local <= ((sync && sync.at) || 0) + 150000){
+      cloudEvLater('sync_pick', {pick:'cloud', how:'ahead'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); await cloudSide(localRaw, 'local'); return cloudTake(cs, true); }
+    const k = await cloudPick(saveSum(lo), cs.summary, {dev:cs.device_name, own:!!cs.device && cs.device === deviceId(), when:cs.updated_at || rev, hereAt:local, how:'ahead'});
     if (k === 'cloud'){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); await cloudSide(localRaw, 'conflict'); return cloudTake(cs, true); }
     await cloudKeepCloud(); cloudGateHide(); aheadSet(false);
     CLOUD.forceNext = true; syncSet(rev, 0, cs.rev); return;

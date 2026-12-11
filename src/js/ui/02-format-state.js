@@ -144,6 +144,7 @@ function saveStore(j){
   try { localStorage.setItem(KEY, j); SAVEFULL.raw = null; return; }
   catch (e){
     let err = e;
+    if (!saveQuota(e)){ SAVEFULL.raw = j; throw e; }   // (only a full storage is helped by clearing: a storage that is shut, private mode, loses nothing for it)
     for (const k of SAVE_SPARE){
       try { if (localStorage.getItem(k) == null || (k === KEY_V1 && localStorage.getItem(KEY) == null)) continue;   // (a v1 game not yet moved is the only game here)
         localStorage.removeItem(k); if (!SAVEFULL.freed.includes(k)) SAVEFULL.freed.push(k); } catch (e2){ continue; }
@@ -159,15 +160,17 @@ function saveFreedTell(j, still){
   if (!f.length || SAVEFULL.toldFreed === f.length) return; SAVEFULL.toldFreed = f.length;   // (once for what has gone; again only when more goes)
   try { if (typeof cloudEvAny === 'function' && typeof CLOUD !== 'undefined' && CLOUD.on) cloudEvAny('save_freed', {kb:Math.round(j.length / 1024), store:saveStoreKb(), freed:f.slice(), fit:!still}); } catch (e){}
   if (!(f.includes('kystfiske_v2_prev') || f.includes('kystfiske_v2_foto'))) return;
+  const both = f.includes('kystfiske_v2_prev') && f.includes('kystfiske_v2_foto');
   try { if (typeof toast === 'function') toast(L('Enheten var full, så spillet ryddet plass til lagringen: ', 'The device was full, so the game cleared room for the save: ') +
     [f.includes('kystfiske_v2_prev') ? L('det forrige spillet som lå på denne enheten', 'the earlier game kept on this device') : '', f.includes('kystfiske_v2_foto') ? L('fyrbildene på denne enheten', 'the lighthouse pictures on this device') : ''].filter(Boolean).join(L(' og ', ' and ')) +
-    (still ? L(' er slettet. Lagringen fikk likevel ikke plass.', ' were deleted. The save still did not fit.') : L(' er slettet. Spillet ditt er lagret.', ' were deleted. Your game is saved.')), 10000); } catch (e){}
+    (still ? L(' er slettet. Lagringen fikk likevel ikke plass.', (both ? ' were' : ' was') + ' deleted. The save still did not fit.') : L(' er slettet. Spillet ditt er lagret.', (both ? ' were' : ' was') + ' deleted. Your game is saved.')), 10000); } catch (e){}
 }
 // the game as text, as it is now: from the storage, or from the page when the storage would not take it
 function saveRaw(){ if (SAVEFULL.raw != null) return SAVEFULL.raw; try { return localStorage.getItem(KEY); } catch (e){ return null; } }
+const saveQuota = e => !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
 function saveFullTell(on, e){
   if (!on && !SAVEFULL.at) return;
-  if (on){ if (!SAVEFULL.at){ SAVEFULL.at = Date.now(); try { CLOUD.bannerFold = false; } catch (e2){} } SAVEFULL.quota = !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014); }
+  if (on){ if (!SAVEFULL.at){ SAVEFULL.at = Date.now(); try { CLOUD.bannerFold = false; } catch (e2){} } SAVEFULL.quota = saveQuota(e); }
   else SAVEFULL.at = 0;
   try { if (typeof syncBanner === 'function') syncBanner(); const el = document.getElementById('syncNote'); if (el && typeof cloudStatusText === 'function') el.textContent = cloudStatusText(); } catch (e2){}   // (not cloudStatus: it would move «saved at» to now)
 }
