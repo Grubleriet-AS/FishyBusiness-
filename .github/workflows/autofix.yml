@@ -34,6 +34,16 @@
 # the trial of the build on test.detstorebla.no/auto/. `hoy` (real money, accounts and saved player data, the database, src/legal/,
 # the gates themselves) waits for Jonas as before, whatever else holds. The emergency brake (tools/server/vakt/brems.py) is the net
 # after it. Off switch for this alone: the repository variable AUTO_FIX_MIDDELS set to off (then middels waits for Jonas as before).
+# From steg 228 (11.12.2026; Jonas: «la oss trimme testingen», docs/planer/actions-gjennomgang.md) what is known is not run again:
+# an old test red with the fix that has an open issue `regresjon` counts as red before the fix without being run on the working
+# branch to prove it (gate.py --saker; «plan» reads the issues), and the same commit is not tested twice: «gate» keeps the tests'
+# results in the cache under the PR's commit and the working branch's commit (gate.py --lagre), and a run for a label set on a
+# commit already tested (kontroll-ok, jonas-har-sett, venter-pa-jonas) takes its decision again from them and runs no test. The
+# decision itself (the risk, the budget, the check's yes after the last commit) is worked out again every time, in «plan» and
+# «gate». The cache of a pull_request_target run is the working branch's: only runs of the working branch's own workflows can
+# write it, never a workflow a pull request has changed (those write under the PR's own ref). The file lies outside the checkout
+# (~/porten-lagret), so a file of that name in the PR is never read. Not for a trial by hand. No result, or one that cannot be
+# read: everything is tested as before.
 # A trial by hand: «Run workflow» with a PR number runs the gate from the branch it is started on, on that PR, and only prints the
 # answer (nothing is merged, labelled, commented or released).
 name: Automatisk retting
@@ -97,7 +107,9 @@ jobs:
       porten: ${{ steps.pr.outputs.porten }}
       prove: ${{ steps.pr.outputs.prove }}
       test: ${{ steps.p.outputs.test }}
+      rode: ${{ steps.p.outputs.rode }}
       deler: ${{ steps.p.outputs.deler }}
+      nokkel: ${{ steps.b.outputs.nokkel }}
     steps:
       - id: pr
         env:
@@ -132,13 +144,29 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - id: b
+        run: |
+          # the key of the kept results (steg 228): the PR's commit and the working branch's commit now
+          git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/${{ steps.pr.outputs.base }}:refs/remotes/origin/${{ steps.pr.outputs.base }}"
+          echo "nokkel=${{ steps.pr.outputs.sha }}-$(git rev-parse "origin/${{ steps.pr.outputs.base }}")" >> "$GITHUB_OUTPUT"
+      # the results kept by an earlier run on this commit (the exact key first; the newest for the same commit else, which gate.py
+      # takes only what its LAGRET_ANNEN_BASE lets it). Outside the checkout, and read only on a hit
+      - id: lagret
+        if: steps.pr.outputs.prove != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/porten-lagret
+          key: porten-tester-v1-${{ steps.b.outputs.nokkel }}
+          restore-keys: porten-tester-v1-${{ steps.pr.outputs.sha }}-
       - id: p
         env:
-          GH_TOKEN: ${{ github.token }}   # (read only: the gate asks GitHub when kontroll-ok was set and when the last commit came)
+          GH_TOKEN: ${{ github.token }}   # (read only: the gate asks GitHub when kontroll-ok was set and when the last commit came, and for the open issues `regresjon`)
+          NOKKEL: ${{ steps.b.outputs.nokkel }}
+          TRUFFET: ${{ steps.lagret.outputs.cache-matched-key }}
         run: |
-          git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/${{ steps.pr.outputs.base }}:refs/remotes/origin/${{ steps.pr.outputs.base }}"
-          python3 porten/tools/autofix/gate.py --lag-plan --repo . --base "origin/${{ steps.pr.outputs.base }}" --pr "${{ steps.pr.outputs.pr }}" --out plan.json | tee plan.txt
-          python3 -c "import json; P=json.load(open('plan.json')); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
+          lagret=/dev/null; if [ -n "$TRUFFET" ] && [ -f "$HOME/porten-lagret/tester.json" ]; then lagret="$HOME/porten-lagret/tester.json"; fi
+          python3 porten/tools/autofix/gate.py --lag-plan --repo . --base "origin/${{ steps.pr.outputs.base }}" --pr "${{ steps.pr.outputs.pr }}" --saker --nokkel "${NOKKEL/-/:}" --lagret "$lagret" --out plan.json | tee plan.txt
+          python3 -c "import json; P=json.load(open('plan.json')); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('rode=' + ('true' if P['test'] and (P['deler'] or P.get('lagret')) else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: plan
@@ -202,7 +230,9 @@ jobs:
     # the tests red on the PR's build, each to be run again on a machine of its own (20.11.2026: on #159 the decision ran three red 3D
     # tests on the working branch and again on the PR one after the other, 93 minutes; now they run side by side, gate.py --rode/--igjen)
     needs: [plan, tester]
-    if: always() && needs.plan.result == 'success' && needs.plan.outputs.test == 'true'
+    # (also when no test is run now because the results are kept from an earlier run on the same commit, steg 228: a red test among
+    # them may still need the working branch's answer)
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.rode == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -327,14 +357,24 @@ jobs:
         run: |
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
           set +e
-          python3 porten/tools/autofix/gate.py --avgjor --plan plan.json --dir art --repo . --base "origin/$BASE" --out gate.json | tee gate.txt
+          python3 porten/tools/autofix/gate.py --avgjor --plan plan.json --dir art --repo . --base "origin/$BASE" --out gate.json --lagre "$HOME/porten-lagret/tester.json" | tee gate.txt
           echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+          # (steg 228: the tests' results, kept for a later run on the same commit; the file is there only when they are whole and
+          # something was run now)
+          if [ -f "$HOME/porten-lagret/tester.json" ]; then echo "lagre=ja" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: porten
           path: |
             gate.json
             gate.txt
+      - name: Keeps the tests' results for the same commit
+        if: steps.gate.outputs.lagre == 'ja' && needs.plan.outputs.prove != 'true'
+        continue-on-error: true   # (a result that could not be kept only means the next run tests again)
+        uses: actions/cache/save@v4
+        with:
+          path: ~/porten-lagret
+          key: porten-tester-v1-${{ needs.plan.outputs.nokkel }}
       - name: Bare en prøve
         if: needs.plan.outputs.prove == 'true'
         env:
