@@ -126,6 +126,9 @@ def line_class(line):
     return None
 
 
+KOMM_KODE = re.compile('[\u2028\u2029\r]|<\\s*/?\\s*[A-Za-z][^>]*>|\\b(?:href|src|action|srcset)\\s*=', re.I)
+
+
 def code_of(line):
     """A changed line as it is read for what it does: '' only when the whole line is a // comment. Nothing else is cut away (a
     trailing comment, a line inside /* */): a «//» can stand in a string with code after it, and a line that starts with * can be a
@@ -133,7 +136,9 @@ def code_of(line):
     «${» is read as code too (11.12.2026): inside a template text a line that begins with // is no comment, and those two are
     what can run code from there or end the text."""
     c = line.strip()
-    return '' if c.startswith('//') and '`' not in c and '${' not in c else c
+    # (the second check of PR #571: a line break only JavaScript sees, U+2028, U+2029 or a lone CR, ends the comment on the same
+    # line of the file; and a link or a source in HTML on a // line is the text of a template, not a note to the reader)
+    return '' if c.startswith('//') and '`' not in c and '${' not in c and not KOMM_KODE.search(c) else c
 
 
 def top_names(lines):
