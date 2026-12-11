@@ -3,8 +3,13 @@
 # Claude-tokens og eventuelle nye røde tester plukkes opp automatisk av triagen i «Driften»», and on where the red goes: «Saker».
 #
 # Every night at 01:17 UTC (02:17 Oslo in winter): the unit tests and the tests without 3D in four parts side by side, and the balance
-# check. The night to Monday also the 3D tests (eight to a machine, each machine running its eight one after the other, so never two
-# 3D tests at once on one machine) and the timed ones, alone on a machine of their own. The repo is public, so the machines are free.
+# check. The night to Monday also the 3D tests (each machine running its tests one after the other, so never two 3D tests at once on
+# one machine) and the timed ones, alone on machines of their own. The repo is public, so the machines are free.
+# From steg 228 (11.12.2026; Jonas: «la oss trimme testingen», docs/planer/actions-gjennomgang.md) the week's 3D tests are split by
+# each test's own time limit (tools/regresjon/deler.py pakk), not eight to a machine: on 30.11 and 07.12.2026 five and four of the
+# twelve 3D parts were stopped at the 340 minutes and the week's run never finished. And a red test that already has an open issue
+# `regresjon` is not run a second time («plan» reads the open issues once, saker.py apne): the answer is known, the issue stands and
+# its nights are counted as before. GitHub not answering there is an empty list, and every red test is run twice as before.
 # Each part runs its tests with tests/run.py, then each red test once more alone (tools/regresjon/saker.py igjen). The last job puts
 # it together: one issue `regresjon` per test red twice (opened, updated with the nights in a row, `kronisk` after three, closed when
 # green), which tools/triage/klynge.py reads as a technical cluster, so Driften fixes it within the Opus cap; the balance in the one
@@ -36,9 +41,13 @@ env:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: read          # (the open issues `regresjon`: which red tests are not run a second time, steg 228)
     outputs:
       modus: ${{ steps.m.outputs.modus }}
       deler: ${{ steps.m.outputs.deler }}
+      apne: ${{ steps.m.outputs.apne }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -48,6 +57,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           INPUT: ${{ inputs.modus }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           # the night to Monday (Monday in UTC at 01:17) is the whole regression; a PR is a trial
           if [ "$EVENT" = pull_request ]; then modus=prove
@@ -55,8 +65,12 @@ jobs:
           elif [ "$(date -u +%u)" = 1 ]; then modus=uke
           else modus=natt; fi
           echo "modus=$modus" >> "$GITHUB_OUTPUT"
-          echo "deler=$(python3 tools/regresjon/deler.py --json "$modus" --lite 4)" >> "$GITHUB_OUTPUT"
-          echo "Modus: $modus"
+          # the tests with an open issue (one line of JSON; {} when GitHub does not answer: then nothing is known and all is as before)
+          apne=$(python3 tools/regresjon/saker.py apne || true)
+          case "$apne" in '{'*'}') ;; *) apne='{}';; esac
+          echo "apne=$apne" >> "$GITHUB_OUTPUT"
+          echo "deler=$(python3 tools/regresjon/deler.py --json "$modus" --lite 4 --apne "$apne")" >> "$GITHUB_OUTPUT"
+          echo "Modus: $modus. Åpne saker: $apne"
 
   del:
     needs: plan
@@ -68,6 +82,9 @@ jobs:
       KYST_TIDSFAKTOR: '2'
     strategy:
       fail-fast: false
+      # (steg 228: the week is more and shorter parts now, 39 on 11.12.2026 against 18 before. Sixteen at a time leaves machines
+      # for the gate of the automatic fixes while the week runs; the nights' five parts are not touched by it)
+      max-parallel: 16
       matrix:
         del: ${{ fromJSON(needs.plan.outputs.deler) }}
     steps:
@@ -101,7 +118,8 @@ jobs:
       - name: The red ones once more, alone
         env:
           NAVN: ${{ matrix.del.navn }}
-        run: python3 tools/regresjon/saker.py igjen --fra "$(cat hist-start.txt)" --out "resultat-$NAVN.json" --del "$NAVN" --logg del.log
+          APNE: ${{ needs.plan.outputs.apne }}
+        run: python3 tools/regresjon/saker.py igjen --fra "$(cat hist-start.txt)" --out "resultat-$NAVN.json" --del "$NAVN" --logg del.log --apne "$APNE"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
