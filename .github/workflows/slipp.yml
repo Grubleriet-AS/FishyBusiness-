@@ -267,8 +267,10 @@ jobs:
           # and the night's release stood in conflict without a word (11.12.2026, #558). tools/release/slipp.py --staar says it too
           sak(){ n=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=tilbakefletting&per_page=5" --jq '[.[] | select(.pull_request == null)][0].number // empty' 2>/dev/null || true)
             b="$1 Kjøringen: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-            if [ -n "$n" ]; then gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="$b" > /dev/null 2>&1 || true
-            else gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="main er ikke flettet tilbake i arbeidsgrenen" -f body="$b" -f 'labels[]=tilbakefletting' > /dev/null 2>&1 || true; fi; }
+            if [ -n "$n" ]; then gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="$b" > /dev/null 2>&1
+            else gh api -X POST "repos/$GITHUB_REPOSITORY/labels" -f name=tilbakefletting -f color=D93F0B -f description="main er ikke flettet tilbake i arbeidsgrenen etter et slipp" > /dev/null 2>&1 || true
+              gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="main er ikke flettet tilbake i arbeidsgrenen" -f body="$b" -f 'labels[]=tilbakefletting' > /dev/null 2>&1; fi \
+              || echo "::warning::saken om tilbakeflettingen lot seg ikke skrive (gh svarte ikke); slipp.py --staar sier det samme"; }
           lukk(){ for n in $(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&labels=tilbakefletting&per_page=5" --jq '.[] | select(.pull_request == null) | .number' 2>/dev/null || true); do
               gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$n" -f state=closed -f state_reason=completed > /dev/null 2>&1 || true; done; }
           stopp(){ echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; sak "$1"; exit 1; }
@@ -282,13 +284,17 @@ jobs:
               # Only the patch notes in the way (steg 237): the fix that went out lies on the working branch already, and another fix has
               # laid its entry at the top of the working branch's notes meanwhile. When every entry of main's notes stands unchanged in
               # the working branch's, the working branch's file is kept as it is (patchplukk.py --tilbake) and the merge is finished.
-              # The working branch's order of the entries: main's would be a file nobody has tested. Anything else stops, as before
-              if [ -f "$RUNNER_TEMP/patchplukk-tilbake.py" ] && python3 "$RUNNER_TEMP/patchplukk-tilbake.py" --tilbake "$SHA" -m "Flett main tilbake etter slippet av $GREN" > tilbake.txt 2>&1 \
+              # The working branch's order of the entries: main's would be a file nobody has tested. Anything else stops, as before.
+              # Only after a fix released alone, never after the canary's revert (slipp/kanari-tilbake-*): there main has taken the
+              # fix away, and the working branch's notes kept as they are would leave the note of a fix whose code is gone
+              # (patchplukk.py refuses that by itself as well: main has taken an entry away since the branches parted)
+              T="$RUNNER_TEMP/tilbake.txt"; : > "$T"
+              if [ "${GREN#slipp/auto-}" != "$GREN" ] && [ -f "$RUNNER_TEMP/patchplukk-tilbake.py" ] && python3 "$RUNNER_TEMP/patchplukk-tilbake.py" --tilbake "$SHA" -m "Flett main tilbake etter slippet av $GREN" > "$T" 2>&1 \
                  && git diff --quiet "origin/$W" tilbake -- "$PF" && [ "$(git rev-parse 'tilbake^1')" = "$(git rev-parse "origin/$W")" ] && [ "$(git rev-parse 'tilbake^2')" = "$(git rev-parse "$SHA^{commit}")" ]; then
-                cat tilbake.txt
+                cat "$T"
                 echo "Patchnotatene var det eneste i veien: $PF er byte for byte arbeidsgrenens egen etter flettingen (git diff --quiet origin/$W tilbake -- $PF)." | tee -a "$GITHUB_STEP_SUMMARY"
               else
-                cat tilbake.txt 2>/dev/null || true
+                cat "$T"
                 git merge --abort 2>/dev/null || true
                 stopp "main lot seg ikke flette tilbake i arbeidsgrenen uten konflikt. Rettingen er ute hos spillerne; flett main inn i $W for hånd før neste slipp."
               fi

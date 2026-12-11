@@ -110,12 +110,17 @@ def entries(text):
     return None if cur is not None else (out, frame)
 
 
-def tilbake_ok(main, ours):
+def tilbake_ok(main, ours, base):
     """'' when the working branch's patch notes (ours) can stand as they are after main is merged back, else why not: both are read
-    as whole entries, every entry of main's stands in ours line for line, and the rest of the two files is the same."""
-    M, O = entries(main), entries(ours)
-    if M is None or O is None: return 'the patch notes cannot be read as whole entries'
+    as whole entries, every entry of main's stands in ours line for line, and the rest of the two files is the same. And main has
+    taken nothing away since the two branches parted (base: the file at their merge base): every entry there stands unchanged on
+    main. A main that has taken an entry away is a fix taken back (the canary's revert), and keeping the working branch's notes
+    then would leave the note of a fix whose code is gone (the independent check of the step found it)."""
+    M, O, B = entries(main), entries(ours), entries(base)
+    if M is None or O is None or B is None: return 'the patch notes cannot be read as whole entries'
     if not M[0]: return 'main\'s patch notes have no entries'
+    for i, lines in B[0].items():
+        if M[0].get(i) != lines: return 'main has taken away or changed the entry %s since the branches parted' % i
     for i, lines in M[0].items():
         if i not in O[0]: return 'the entry %s on main is not in the working branch\'s notes' % i
         if O[0][i] != lines: return 'the entry %s is not the same on main and on the working branch' % i
@@ -129,7 +134,9 @@ def run_tilbake(sha, msg):
     if git('rev-parse', 'MERGE_HEAD').strip() != git('rev-parse', sha + '^{commit}').strip(): print('patchplukk: the merge that stands is not of %s' % sha); return 1
     ours = subprocess.run(['git', 'show', 'HEAD:' + FILE], capture_output=True, check=True).stdout
     main = subprocess.run(['git', 'show', sha + ':' + FILE], capture_output=True, check=True).stdout
-    why = tilbake_ok(main.decode('utf-8'), ours.decode('utf-8'))
+    mb = git('merge-base', 'HEAD', sha).strip()
+    base = subprocess.run(['git', 'show', mb + ':' + FILE], capture_output=True, check=True).stdout
+    why = tilbake_ok(main.decode('utf-8'), ours.decode('utf-8'), base.decode('utf-8'))
     if why: print('patchplukk: ' + why); return 1
     if os.path.islink(FILE): print('patchplukk: the patch notes are a link'); return 1
     with open(FILE, 'wb') as f: f.write(ours)
@@ -155,13 +162,15 @@ def wf_steg(wf, navn):
 WORK = 'ccr-5e1ba2f4-pusvyd'
 
 
-def tilbakeprove(rot, tilfelle):
+def tilbakeprove(rot, tilfelle, gren='slipp/auto-1', apen_sak=False):
     """The step «main tilbake i arbeidsgrenen» of rot's slipp.yml run as bash runs it, with real git, in folders made here (steg
     237): a repository with main and the working branch, a fix that lies on both, and what `tilfelle` adds. Returns {rc, moved:
     whether the working branch on the remote moved, tree_same: its tree is the one it had, main_in: main is merged in, gh: the
     calls to GitHub, out}. Cases: 'to' (another fix laid its entry at the top of the working branch's notes: the collision of
     #558), 'mangler' (main has an entry the working branch has not), 'endret' (a line inside the fix's entry differs),
-    'annen' (another file is in conflict as well), 'ren' (no conflict at all)."""
+    'annen' (another file is in conflict as well), 'ren' (no conflict at all), 'revert' (main is a fix taken back: its entry and its code
+    are gone from main, and the working branch has laid a newer entry above it). gren: the branch that was released. apen_sak:
+    GitHub answers that an issue of an earlier stop is open."""
     import shutil, tempfile
     d = tempfile.mkdtemp(prefix='tilbake-'); o, w, b = os.path.join(d, 'origin.git'), os.path.join(d, 'w'), os.path.join(d, 'bin')
     try:
@@ -172,22 +181,26 @@ def tilbakeprove(rot, tilfelle):
         def skriv(f, t): os.makedirs(os.path.dirname(os.path.join(w, f)), exist_ok=True); open(os.path.join(w, f), 'w', encoding='utf-8').write(t)
         skriv(FILE, fil(E('gammel-011226'))); skriv('kode.js', 'a\n'); skriv('annen.txt', 'a\n')
         skriv('tools/release/patchplukk.py', open(os.path.join(rot, 'tools', 'release', 'patchplukk.py'), encoding='utf-8').read())
+        if tilfelle == 'revert': skriv(FILE, fil(E('rutefane-111226'), E('gammel-011226'))); skriv('kode.js', 'b\n')   # (the fix is out, and merged back)
         g('add', '-A'); g('commit', '-q', '-m', 'main'); g('branch', '-M', 'main'); g('checkout', '-q', '-b', WORK)
         if tilfelle != 'ren': skriv(FILE, fil(E('lagerfullt-111226'), E('gammel-011226')))
         if tilfelle == 'annen': skriv('annen.txt', 'arbeidsgrenen\n')
         skriv('uslippet.js', 'x\n'); g('add', '-A'); g('commit', '-q', '-m', 'noe som ikke er sluppet')
         ny = [E('rutefane-111226')] + ([E('lagerfullt-111226')] if tilfelle != 'ren' else []) + [E('gammel-011226')]
-        skriv(FILE, fil(*ny)); skriv('kode.js', 'b\n'); g('add', '-A'); g('commit', '-q', '-m', 'rettingen')
+        if tilfelle == 'revert': ny = [E('lagerfullt-111226'), E('rutefane-111226'), E('gammel-011226')]
+        skriv(FILE, fil(*ny)); skriv('kode.js', 'b\n'); g('add', '-A'); g('commit', '-q', '--allow-empty', '-m', 'rettingen')
         g('checkout', '-q', 'main')   # (the fix alone on main, as autofix.yml lays it there: its entry at the top of main's notes)
         skriv(FILE, fil(E('rutefane-111226', 'annet' if tilfelle == 'endret' else 'a'), *([E('bare-main-111226')] if tilfelle == 'mangler' else []), E('gammel-011226'))); skriv('kode.js', 'b\n')
+        if tilfelle == 'revert': skriv(FILE, fil(E('gammel-011226'))); skriv('kode.js', 'a\n')   # (the canary took the fix back)
         if tilfelle == 'annen': skriv('annen.txt', 'main\n')
         g('add', '-A'); g('commit', '-q', '-m', 'rettingen alene'); sha = g('rev-parse', 'HEAD')
-        g('push', '-q', 'origin', 'main', WORK); g('branch', '-q', 'slipp/auto-1', 'main'); g('checkout', '-q', 'slipp/auto-1'); for0 = g('rev-parse', 'origin/' + WORK)
+        g('push', '-q', 'origin', 'main', WORK); g('branch', '-q', gren, 'main'); g('checkout', '-q', gren); for0 = g('rev-parse', 'origin/' + WORK)
         logg = os.path.join(d, 'gh.txt')
-        for navn, body in (('gh', 'echo "gh $*" >> "%s"' % logg), ('sleep', 'exit 0')):
+        # (gh played: every call written down; asked for the open issues it answers 7 when one is said to be open, as --jq would)
+        for navn, body in (('gh', 'echo "gh $*" >> "%s"\ncase "$*" in *"issues?state=open"*) %s;; esac' % (logg, 'echo 7' if apen_sak else ':')), ('sleep', 'exit 0')):
             open(os.path.join(b, navn), 'w').write('#!/bin/sh\n%s\n' % body); os.chmod(os.path.join(b, navn), 0o755)
         open(os.path.join(d, 's.sh'), 'w').write(wf_steg(open(os.path.join(rot, '.github', 'workflows', 'slipp.yml'), encoding='utf-8').read(), 'main tilbake i arbeidsgrenen'))
-        e = dict(os.environ, PATH=b + os.pathsep + os.environ.get('PATH', ''), SHA=sha, GREN='slipp/auto-1', GH_TOKEN='x', GITHUB_REPOSITORY='x/y', GITHUB_STEP_SUMMARY=os.path.join(d, 'summary'),
+        e = dict(os.environ, PATH=b + os.pathsep + os.environ.get('PATH', ''), SHA=sha, GREN=gren, GH_TOKEN='x', GITHUB_REPOSITORY='x/y', GITHUB_STEP_SUMMARY=os.path.join(d, 'summary'),
                  RUNNER_TEMP=d, GITHUB_SERVER_URL='https://x', GITHUB_RUN_ID='1', GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@t', GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@t')
         p = subprocess.run([shutil.which('bash') or 'bash', '-e', os.path.join(d, 's.sh')], cwd=w, env=e, capture_output=True, text=True)
         na = g('rev-parse', WORK, cwd=o)
@@ -221,16 +234,26 @@ def selftest():
     F = lambda *es: '\n'.join(['  // notes', '  const PATCH = ['] + [l for e in es for l in e] + ['  ];', ''])
     rf, lf, g0 = E('rutefane-111226'), E('lagerfullt-111226'), E('gammel-011226')
     eq('the entries and the frame of a file', (sorted(entries(F(rf, g0))[0]), entries(F(rf, g0))[1]), (['gammel-011226', 'rutefane-111226'], ['  // notes', '  const PATCH = [', '  ];', '']))
-    eq('two fixes each with an entry at the top (#558): the working branch\'s notes stand', tilbake_ok(F(rf, g0), F(rf, lf, g0)), '')
-    eq('whatever the order on the working branch', tilbake_ok(F(rf, g0), F(lf, rf, g0)), '')
-    eq('an entry on main that the working branch has not', bool(tilbake_ok(F(rf, E('bare-main-111226'), g0), F(rf, lf, g0))), True)
-    eq('a line inside an entry that differs', bool(tilbake_ok(F(E('rutefane-111226', 'annet'), g0), F(rf, lf, g0))), True)
-    eq('the files differ outside their entries', bool(tilbake_ok(F(rf, g0).replace('// notes', '// other notes'), F(rf, lf, g0))), True)
-    eq('an entry that is not closed, an id twice, no entries', (entries(F(rf[:1], g0)), entries(F(rf, rf)), bool(tilbake_ok(F(), F(rf)))), (None, None, True))
+    eq('two fixes each with an entry at the top (#558): the working branch\'s notes stand', tilbake_ok(F(rf, g0), F(rf, lf, g0), F(g0)), '')
+    eq('whatever the order on the working branch', tilbake_ok(F(rf, g0), F(lf, rf, g0), F(g0)), '')
+    eq('an entry on main that the working branch has not', bool(tilbake_ok(F(rf, E('bare-main-111226'), g0), F(rf, lf, g0), F(g0))), True)
+    eq('a line inside an entry that differs', bool(tilbake_ok(F(E('rutefane-111226', 'annet'), g0), F(rf, lf, g0), F(g0))), True)
+    eq('the files differ outside their entries', bool(tilbake_ok(F(rf, g0).replace('// notes', '// other notes'), F(rf, lf, g0), F(g0))), True)
+    eq('an entry that is not closed, an id twice, no entries', (entries(F(rf[:1], g0)), entries(F(rf, rf)), bool(tilbake_ok(F(), F(rf), F()))), (None, None, True))
+    eq('main has taken an entry away since the branches parted (a fix taken back): not merged by itself', (bool(tilbake_ok(F(g0), F(lf, rf, g0), F(rf, g0))), bool(tilbake_ok(F(E('rutefane-111226', 'annet'), g0), F(lf, rf, g0), F(rf, g0)))), (True, True))
     # the step of slipp.yml itself, run with real git
     r = tilbakeprove(ROOT, 'to')
     eq('the step: two clean entries at the top are merged by itself, and nothing new comes of it (%s)' % r['out'][-200:], (r['rc'], r['moved'], r['tree_same'], r['main_in']), (0, True, True, True))
-    eq('the step: the issue of an earlier stop is closed when the merge holds', any('state=closed' in c for c in r['gh']) or any('issues?state=open' in c for c in r['gh']), True)
+    r = tilbakeprove(ROOT, 'to', apen_sak=True)
+    eq('the step: the issue of an earlier stop is closed when the merge holds', (r['rc'], [c for c in r['gh'] if '-X PATCH' in c and 'issues/7' in c and 'state=closed' in c] != []), (0, True))
+    r = tilbakeprove(ROOT, 'mangler', apen_sak=True)
+    eq('the step: a stop while the issue is open is a comment on it, not a second issue', ([c for c in r['gh'] if 'issues/7/comments' in c] != [], [c for c in r['gh'] if '-f title=' in c]), (True, []))
+    r = tilbakeprove(ROOT, 'revert', gren='slipp/kanari-tilbake-1')
+    eq('the step: a fix the canary took back is never merged by itself with its note left standing (%s)' % r['out'][-160:], (r['rc'], r['moved']), (1, False))
+    r = tilbakeprove(ROOT, 'revert')
+    eq('the step: nor when the branch is named as a fix alone (main has taken an entry away)', (r['rc'], r['moved']), (1, False))
+    r = tilbakeprove(ROOT, 'to', gren='slipp/kanari-tilbake-1')
+    eq('the step: the rule is for a fix released alone only, not for the canary\'s revert', (r['rc'], r['moved']), (1, False))
     for t in ('mangler', 'endret', 'annen'):
         r = tilbakeprove(ROOT, t)
         eq('the step, %s: stops as before, the working branch untouched, and an issue says so' % t, (r['rc'], r['moved'], any('/issues' in c and ('-X POST' in c) for c in r['gh'])), (1, False, True))
