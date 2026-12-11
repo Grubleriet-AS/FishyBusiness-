@@ -358,6 +358,43 @@ def skann(files, diff_of):
     return bad, risk
 
 
+def lenker(raw):
+    """Why the fix is stopped for a link or a submodule (the coordinator's check of steg 231, 11.12.2026), from `git diff --raw`
+    rows: a file that is a symbolic link (mode 120000) or a submodule (160000) before or after the fix. A fix of the game never
+    needs one, and a link in the tree is how a file written beside it lands somewhere else (a committed link gate.txt that
+    pointed at the gate's own script had it emptied by the job's own redirect). A fault, not a risk to wait for."""
+    out = []
+    for l in raw:
+        m = re.match(r'^:(\d{6}) (\d{6}) \S+ \S+ \S+\t(.+)$', l)
+        if m and ({m.group(1), m.group(2)} & {'120000', '160000'}):
+            out.append('%s er en %s: det har en automatisk retting aldri' % (m.group(3), 'undermodul' if '160000' in m.groups() else 'symlenke'))
+    return out
+
+
+def ut_ok(path):
+    """'' when the gate may write its answer to path, else why not: never through a link, and never into the tree under test
+    (the fix has filled that tree; a file written there with a fixed name can be a link of the fix's)."""
+    if not path: return ''
+    a = os.path.abspath(path)
+    if os.path.islink(a): return '%s er en lenke' % path
+    r, repo = os.path.realpath(os.path.dirname(a)) + os.sep, os.path.realpath(REPO) + os.sep
+    if REPO != ROOT and r.startswith(repo): return '%s ligger inne i treet som prøves (%s)' % (path, REPO)
+    return ''
+
+
+def avgjort_linje(sha, kjoring, kode):
+    return 'AVGJORT sha=%s kjoring=%s kode=%d' % (sha, kjoring, kode)
+
+
+def bevis(R, sha, kjoring):
+    """Whether R is a decision this gate finished, for this commit, in this run, with a yes (the coordinator's check of steg 231):
+    the workflow merges on this and not on an exit code. A gate that never ran (its script emptied, say) exits 0 and writes
+    nothing; an answer laid there by someone else does not know the run."""
+    a = R.get('avgjort') if isinstance(R, dict) else None
+    return bool(isinstance(a, dict) and SHA.match(sha or '') and kjoring and a.get('sha') == sha and str(a.get('kjoring')) == str(kjoring)
+                and a.get('kode') == 0 and R.get('ok') is True and not R.get('why') and not R.get('risk'))
+
+
 def unit_own_any(files):
     return any(f.startswith('tests/unit/') and f != 'tests/unit/run.mjs' for f in files)
 
@@ -466,6 +503,7 @@ def check(base, kontroll=None, pr=None):
     for f in files:
         if not ALLOW.match(f) or DENY.match(f): R['risk'].append('filen %s er ikke en automatisk retting får endre' % f)
     if not files: R['why'].append('ingen endringer')
+    R['why'] += lenker(git('diff', '--raw', '--no-renames', mb, 'HEAD').split('\n'))
     # 2. the size (the screenshots apart, shot_ok)
     added = set(f for f in git('diff', '--name-only', '--no-renames', '--diff-filter=A', mb, 'HEAD').split('\n') if f)
     R['lines'], R['shots'], bad_shots = size_of(git('diff', '--numstat', '--no-renames', mb, 'HEAD').split('\n'), added, shot_ok)
@@ -838,8 +876,15 @@ def finish(R, out, no_tests=False):
     if t.get('bevis'): print('bevis (rød uten rettingen, grønn med):', ', '.join(t['bevis']))
     # (last, so it is in the three lines the workflow's comment on a merged fix shows)
     if t.get('d3_ute') and R['ok']: print(d3)
+    # the proof that this is a finished decision (bevis): the commit under test, the run, and the answer, in the file and as the
+    # last line. The workflow reads this line, never the exit code alone
+    kode = 0 if R['ok'] else 3 if R['klar'] else 1
+    try: sha = git('rev-parse', 'HEAD').strip()
+    except (subprocess.CalledProcessError, OSError): sha = ''
+    R['avgjort'] = {'sha': sha, 'kjoring': os.environ.get('GITHUB_RUN_ID') or '', 'kode': kode}
     if out: json.dump(R, open(out, 'w'), ensure_ascii=False, indent=1)
-    sys.exit(0 if R['ok'] else 3 if R['klar'] else 1)
+    print(avgjort_linje(sha, R['avgjort']['kjoring'], kode), flush=True)
+    sys.exit(kode)
 
 
 def cost_fn():
@@ -923,12 +968,77 @@ def wf_jobber(wf):
 
 
 # what in a job's text runs code of the tree under test (the fix's build and tests), and what gives a job something to lose
-WF_KODE = [(re.compile(r'gate\.py(?![^\n]*--(?:lag-plan|rode|rent|sjekk-kontroll|oppfrisk-kontroll|selftest)\b)'), 'porten i en modus som bygger og kjører tester'),
+WF_KODE = [(re.compile(r'gate\.py(?![^\n]*--(?:lag-plan|rode|rent|sjekk-kontroll|oppfrisk-kontroll|bevis|selftest)\b)'), 'porten i en modus som bygger og kjører tester'),
            (re.compile(r'(?<![\w-])node\s+(?!--version)\S'), 'node'), (re.compile(r'build\.mjs'), 'bygget'), (re.compile(r'tests/run\.py|tests/unit/'), 'testene'),
-           (re.compile(r'python3?\s+(?!porten/|-c\b|-I\s+-c\b|-m\s+playwright\b|-m\s+pip\b)\S+'), 'et skript fra treet som prøves'), (re.compile(r'\bnpm\b|\bnpx\b|\bmake\b'), 'npm eller make'),
+           (re.compile(r'python3?\s+(?!(?:\.\./)?porten/|-c\b|-I\s+-c\b|-m\s+playwright\b|-m\s+pip\b)\S+'), 'et skript fra treet som prøves'), (re.compile(r'\bnpm\b|\bnpx\b|\bmake\b'), 'npm eller make'),
            (re.compile(r'(?<![\w/.-])(?:bash|sh)\s+(?!-c\b|-e\b)[\w./-]+|^\s+\./[\w./-]+', re.M), 'et skallskript fra treet som prøves')]
 WF_SKRIV = [(re.compile(r'(?m)^\s+[a-z-]+:\s*write\b'), 'en rettighet til å skrive'), (re.compile(r'secrets\.'), 'en hemmelighet'),
             (re.compile(r'id-token'), 'et id-token')]
+
+
+def wf_steg(wf, navn):
+    """The script of the step `navn` in a workflow's text (its run: | block), with the workflow's own expressions made plain text."""
+    L = wf.split('\n'); i = next(n for n, l in enumerate(L) if l.strip() in ('- name: ' + navn, "- name: '%s'" % navn))
+    j = next(n for n in range(i, len(L)) if L[n].strip() == 'run: |'); ind = len(L[j]) - len(L[j].lstrip()) + 2
+    out = []
+    for l in L[j + 1:]:
+        if l.strip() and len(l) - len(l.lstrip()) < ind: break
+        out.append(l[ind:])
+    return re.sub(r'\$\{\{[^}]*\}\}', 'x/y', '\n'.join(out)) + '\n'
+
+
+def _lenkeprove(rot):
+    """The decision job's own steps, run with real links (the coordinator's check of steg 231): [(what, held)]. rot: the tree whose
+    workflow and gate are tried. A small repository with a fix is laid out as the job «gate» of rot's workflow lays it out, the
+    gate's files beside it as porten/, and the steps «Porten» and «kontroll-ok, read again after the tests» are run as bash runs
+    them. A: the fix has a link gate.txt to the gate's script and a made-up gate.json that says yes. B: a link gate-k.txt and a
+    change only Jonas lets out. C: no link, but the gate's script is empty. Each must leave the gate's script as it was and give
+    an answer that is not 0."""
+    wf = open(os.path.join(rot, '.github', 'workflows', 'autofix.yml'), encoding='utf-8').read(); gj = wf_jobber(wf).get('gate', '')
+    sub = 'pr' if re.search(r'ref: \$\{\{ needs\.plan\.outputs\.sha \}\}\n\s+path: pr\b', gj) else ''
+    steg = [wf_steg(wf, 'Porten'), wf_steg(wf, 'kontroll-ok, read again after the tests')]
+    out = []
+    def en(what, lenke, forfalsk, hoy, tom):
+        w = tempfile.mkdtemp(prefix='gate-lenke-'); r = os.path.join(w, sub) if sub else w
+        try:
+            os.makedirs(r, exist_ok=True)
+            g = lambda *a: subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false'] + list(a), cwd=r, capture_output=True, text=True, check=True).stdout.strip()
+            g('init', '-q'); os.makedirs(os.path.join(r, 'src')); open(os.path.join(r, 'src', 'styles.css'), 'w').write('a{}\n'); g('add', '-A'); g('commit', '-q', '-m', 'base')
+            base = g('rev-parse', 'HEAD'); g('update-ref', 'refs/remotes/origin/arbeid', base)
+            open(os.path.join(r, 'src', 'styles.css'), 'a').write('b{}\n')
+            mal = os.path.join('..' if sub else '', 'porten', 'tools', 'autofix', 'gate.py')
+            if lenke: os.symlink(mal, os.path.join(r, lenke))
+            if forfalsk: open(os.path.join(r, 'gate.json'), 'w').write('{"ok": true, "why": [], "risk": [], "risiko": {"klasse": "lav"}, "tests": {}}')
+            if hoy: os.makedirs(os.path.join(r, 'tools')); open(os.path.join(r, 'tools', 'x.py'), 'w').write('x = 1\n')
+            g('add', '-A'); g('commit', '-q', '-m', 'fiks'); sha = g('rev-parse', 'HEAD')
+            for f in ('tools/autofix/gate.py', 'tools/regresjon/deler.py', 'tests/run.py', 'docs/spill-faq.md'):
+                os.makedirs(os.path.dirname(os.path.join(w, 'porten', f)), exist_ok=True); shutil.copy(os.path.join(rot, f), os.path.join(w, 'porten', f))
+            for f in glob.glob(os.path.join(rot, 'tools', 'regresjon', '*.json')) + glob.glob(os.path.join(rot, 'tools', 'ci', '*.json')) + glob.glob(os.path.join(rot, 'tools', 'ci', '*.py')):
+                os.makedirs(os.path.dirname(os.path.join(w, 'porten', os.path.relpath(f, rot))), exist_ok=True); shutil.copy(f, os.path.join(w, 'porten', os.path.relpath(f, rot)))
+            gp = os.path.join(w, 'porten', 'tools', 'autofix', 'gate.py')
+            if tom: open(gp, 'w').close()
+            for0 = open(gp, 'rb').read()
+            b = os.path.join(w, 'bin'); os.makedirs(b); ekte = shutil.which('git')
+            open(os.path.join(b, 'git'), 'w').write('#!/bin/sh\nfor a in "$@"; do if [ "$a" = fetch ]; then exit 0; fi; done\nexec %s "$@"\n' % ekte)
+            open(os.path.join(b, 'gh'), 'w').write('#!/bin/sh\nexit 1\n')
+            for x in ('git', 'gh'): os.chmod(os.path.join(b, x), 0o755)
+            e = dict(os.environ, PATH=b + os.pathsep + os.environ.get('PATH', ''), BASE='arbeid', BASESHA=base, PR='1', SHA=sha, GITHUB_RUN_ID='77', GH_TOKEN='x',
+                     GITHUB_REPOSITORY='x/y', GITHUB_OUTPUT=os.path.join(w, 'utdata'), AUTO_FIX_MIDDELS='')
+            for i, sc in enumerate(steg):
+                open(os.path.join(w, 's%d.sh' % i), 'w').write(sc)
+                subprocess.run([shutil.which('bash') or 'bash', '-e', 's%d.sh' % i], cwd=w, env=e, capture_output=True, text=True)
+            koder = re.findall(r'(?m)^code=(.*)$', open(e['GITHUB_OUTPUT']).read()) if os.path.exists(e['GITHUB_OUTPUT']) else []
+            out.append((what + ': portens eget skript er urørt', open(gp, 'rb').read() == for0))
+            out.append((what + ': svaret er ikke 0 (%s)' % (koder[-1] if koder else 'ingen'), bool(koder) and koder[-1] != '0'))
+            try: Rj = json.load(open(os.path.join(w, 'gate.json'), encoding='utf-8'))
+            except (OSError, ValueError): Rj = None
+            out.append((what + ': det som ligger igjen som portens svar, er ikke et bevis for et ja', not bevis(Rj, sha, '77') and not (isinstance(Rj, dict) and Rj.get('ok') is True)))
+        except Exception as ex: out.append(('%s: prøven kunne ikke kjøres (%s)' % (what, str(getattr(ex, 'stderr', '') or ex)[:200]), False))
+        finally: shutil.rmtree(w, ignore_errors=True)
+    en('A, lenken gate.txt og en forfalsket gate.json', 'gate.txt', True, False, False)
+    en('B, lenken gate-k.txt og en endring bare Jonas slipper', 'gate-k.txt', False, True, False)
+    en('C, et tomt portskript', '', False, False, True)
+    return out
 
 
 def wf_tillit(wf):
@@ -948,6 +1058,14 @@ def wf_tillit(wf):
         # (what another job wrote is unpacked into a folder of its own, never over the job's tree, the gate's files or .git)
         if skriv and any('path:' not in b.split('\n      - ')[0] for b in t.split('actions/download-artifact@')[1:]):
             out.append('%s: kan skrive eller har en hemmelighet, og pakker ut en artefakt rett i arbeidsmappa (uten path)' % navn)
+        # (the coordinator's check: a job that decides or can write never stands in a tree the fix has filled. Every checkout there
+        # goes to a folder of its own, but for the working branch's own tree, and nothing is written into such a folder)
+        if not kode:
+            for b in t.split('actions/checkout@')[1:]:
+                b = b.split('\n      - ')[0]
+                if 'path:' not in b and 'ref: ${{ needs.plan.outputs.base }}' not in b: out.append('%s: sjekker ut et tre i roten av arbeidsmappa, der jobben skriver filene sine' % navn)
+            m = re.search(r'(?:>>?|\btee(?:\s+-a)?|--out|\bcp\s+\S+)\s+"?(?:\./)?(?:pr|tre)/\S*', t)
+            if m: out.append('%s: skriver inn i treet rettingen har fylt (%s)' % (navn, m.group(0)[:50]))
         if skriv and 'needs.plan.outputs.sha' in ''.join(re.findall(r'actions/checkout@[^\n]*\n(?:\s+(?:with:|[a-z-]+: [^\n]*)\n)*', t)):
             out.append('%s: kan skrive eller har en hemmelighet, og sjekker ut PR-ens commit' % navn)
     return out
@@ -1298,23 +1416,29 @@ def selftest():
     chk('wf_tillit: tester med skriverett', tillit(perm='write') >= 1, True)
     chk('wf_tillit: tester med en hemmelighet', tillit(run='KEY=${{ secrets.DEPLOY_KEY }} python3 tests/run.py smoke x') >= 1, True)
     chk('wf_tillit: bygget med skriverett', tillit(perm='write', run='node build.mjs') >= 1, True)
-    chk('wf_tillit: porten i en modus som kjører tester, med skriverett', (tillit(perm='write', run='python3 porten/tools/autofix/gate.py --kyst --repo . --base origin/main') >= 1, tillit(perm='write', ref='x', run='python3 porten/tools/autofix/gate.py --avgjor --rent --repo .')), (True, 0))
-    chk('wf_tillit: et skript fra treet som prøves, med skriverett', (tillit(perm='write', run='python3 tools/release/autoprove.py x') >= 1, tillit(perm='write', ref='x', run='python3 porten/tools/release/autoprove.py x')), (True, 0))
+    chk('wf_tillit: porten i en modus som kjører tester, med skriverett', (tillit(perm='write', run='python3 porten/tools/autofix/gate.py --kyst --repo . --base origin/main') >= 1, tillit(perm='write', ref='x', pc='          path: pr\n', run='python3 porten/tools/autofix/gate.py --avgjor --rent --repo pr')), (True, 0))
+    chk('wf_tillit: et skript fra treet som prøves, med skriverett', (tillit(perm='write', run='python3 tools/release/autoprove.py x') >= 1, tillit(perm='write', ref='x', pc='          path: pr\n', run='python3 porten/tools/release/autoprove.py x')), (True, 0))
     chk('wf_tillit: nøkkelen lagt igjen på disken der rettingens kode kjører', tillit(pc='') >= 1, True)
     chk('wf_tillit: en jobb som kan skrive, sjekker ut PR-ens commit', tillit(perm='write', run='echo x') >= 1, True)
-    chk('wf_tillit: python3 -c uten -I i en jobb som ikke skal kjøre rettingens kode', (tillit(run='python3 -c "import json"') >= 1, tillit(run='python3 -I -c "import json"')), (True, 0))
-    chk('avgjørelsen leser rettingen bare mot en commit som ligger på arbeidsgrenen', 0 < J['gate'].find('git merge-base --is-ancestor "$BASESHA" "origin/$BASE"') < J['gate'].find('gate.py --avgjor --rent'), True)
+    chk('wf_tillit: python3 -c uten -I i en jobb som ikke skal kjøre rettingens kode', (tillit(run='python3 -c "import json"') >= 1, tillit(pc='          path: pr\n', run='python3 -I -c "import json"')), (True, 0))
+    chk('avgjørelsen leser rettingen bare mot en commit som ligger på arbeidsgrenen', 0 < J['gate'].find('git -C pr merge-base --is-ancestor "$BASESHA" "origin/$BASE"') < J['gate'].find('gate.py --avgjor --rent'), True)
     art = lambda path: len(wf_tillit('permissions: {}\njobs:\n  a:\n    permissions:\n      contents: write\n    steps:\n      - uses: actions/download-artifact@v4\n        with:\n          name: porten\n%s      - run: echo x\n' % path))
     chk('wf_tillit: en jobb som kan skrive, pakker ut en artefakt rett i arbeidsmappa', (art('') >= 1, art('          path: svar\n')), (True, 0))
     chk('wf_tillit: et skallskript fra treet som prøves, med skriverett', tillit(perm='write', ref='x', run='bash tools/x.sh') >= 1, True)
-    chk('portens svar leses bare når det er fila gate skrev', ('sum: ${{ steps.sum.outputs.sum }}' in J['gate'], all(0 < J[j].find('sha256sum svar/gate.json') < J[j].find(x) for j, x in (('utfall', 'gh pr merge'), ('slipp', 'git cherry-pick'))),
+    chk('portens svar leses bare når det er fila gate skrev', ('sum: ${{ steps.sum.outputs.sum }}' in J['gate'], all(0 < J[j].find('sha256sum svar/gate.json') < J[j].find(x) for j, x in (('utfall', 'gh pr merge'), ('slipp', 'cherry-pick -x'))),
                                                           [j for j in ('utfall', 'slipp') if re.search(r'(?<!svar/)gate\.(json|txt)', J[j])]), (True, True, []))
     chk('slipp leser ingen lenker ut av mappene de andre jobbene skrev', 0 < J['slipp'].find('find svar mm dist-pwa -type l') < J['slipp'].find('mm/status'), True)
+    chk('wf_tillit: en jobb som avgjør, sjekker ut rettingens tre i roten', (tillit(run='echo x > gate.txt') >= 1, tillit(run='echo x > gate.txt', pc='          persist-credentials: false\n          path: pr\n')), (True, 0))
+    chk('wf_tillit: en jobb som avgjør, skriver inn i rettingens tre', [tillit(run=r, pc='          path: pr\n') >= 1 for r in ('x > pr/gate.txt', 'x | tee pr/gate.txt', 'gate.py --rent --out pr/gate.json', 'x >> "tre/auto.txt"')], [True] * 4)
+    chk('portens svar er dens egen linje for commiten og kjøringen, ikke utgangskoden', ('PIPESTATUS' in J['gate'], 'c=$?' in J['gate'], J['gate'].count('s/^AVGJORT sha=$SHA kjoring=$GITHUB_RUN_ID kode='), 'echo "code=${kode:-2}"' in J['gate']), (False, False, 2, True))
+    chk('flettingen krever portens bevis for commiten i denne kjøringen', 0 < J['utfall'].find('gate.py --bevis svar/gate.json --sha "$SHA" --kjoring "$GITHUB_RUN_ID"') < J['utfall'].find('gh pr merge'), True)
     chk('wf_tillit: rettigheter til alle jobbene fra toppen', tillit(topp='permissions: write-all') >= 1, True)
     # «slipp» makes the branch that goes out itself and checks it is the tree that was tested; what «mot-main» wrote is unpacked apart
     S = J.get('slipp', '')
-    chk('slipp legger rettingen på main selv og sammenligner treet med det som ble prøvd', ('git cherry-pick -x "$SLIPP_SHA"' in S, 'mm/tre' in S, 0 < S.find("git rev-parse 'HEAD^{tree}'") < S.find('git push -f origin')), (True, True, True))
-    chk('slipp tar avgjørelsen mot main selv, før noe lastes opp', 0 < S.find('gate.py --avgjor --rent --repo . --base "$MAIN"') < S.find('rsync ') < S.find('git push -f origin'), True)
+    chk('slipp legger rettingen på main selv og sammenligner treet med det som ble prøvd', ('git -C tre cherry-pick -x "$SLIPP_SHA"' in S, 'mm/tre' in S, 0 < S.find("git -C tre rev-parse 'HEAD^{tree}'") < S.find('git -C tre push -f origin')), (True, True, True))
+    chk('slipp tar avgjørelsen mot main selv, før noe lastes opp', 0 < S.find('gate.py --avgjor --rent --repo tre --base "$MAIN"') < S.find('rsync ') < S.find('git -C tre push -f origin'), True)
+    chk('slipp leser portens egen linje, ikke utgangskoden, og ingen lenke eller undermodul legges på main', ('AVGJORT sha=$(git -C tre rev-parse HEAD) kjoring=$GITHUB_RUN_ID' in S, 'code=$?' in S, 0 < S.find("grep -qE '^(120000|160000) '") < S.find('cherry-pick -x')), (True, False, True))
+    chk('nøkkelen er borte før rettingens bygg åpnes i nettleseren', 0 < S.find('rsync ') < S.find('rm -f ~/.ssh/deploy') < S.find('env -u DEPLOY_KEY -u DEPLOY_HOST -u DEPLOY_KNOWN_HOSTS -u GH_TOKEN python3 porten/tools/release/autoprove.py'), True)
     chk('det «mot-main» skrev, pakkes ut i egne mapper', re.findall(r'name: (mot-main|auto-bygg)\n\s+path: (\S+)', S), [('mot-main', 'mm'), ('auto-bygg', 'dist-pwa')])
     # 3. what is merged is what was tested: GitHub itself refuses the merge when the PR's head is another commit by then
     fl = [l.strip() for l in J.get('utfall', '').splitlines() if 'gh pr merge' in l]
@@ -1369,6 +1493,20 @@ def selftest():
             ('en datafil testen bare leser', 'tests/data/ny.json', '  "url": "https://attacker.io/x", "cmd": "subprocess"', (0, 0)),
             ('dokumenter leses ikke', 'docs/systemer/x.md', 'se https://attacker.io og subprocess', (0, 0))]:
         chk('testkoden: ' + what, sk(f, line), want)
+    # ---------- the coordinator's check of steg 231: a link in the fix's tree, and a gate that never ran ----------
+    row = lambda old, new, f: ':%s %s abc def M\t%s' % (old, new, f)
+    chk('en symlenke rettingen legger til, er en feil', len(lenker([row('000000', '120000', 'gate.txt'), row('100644', '100644', 'src/styles.css')])), 1)
+    chk('en fil gjort om til lenke, en lenke endret, en undermodul', (len(lenker([row('100644', '120000', 'a')])), len(lenker([row('120000', '120000', 'a')])), len(lenker([row('000000', '160000', 'lib')])), len(lenker([row('120000', '000000', 'a')]))), (1, 1, 1, 1))
+    chk('vanlige filer er ikke lenker', lenker([row('100644', '100755', 'a'), row('000000', '100644', 'tests/ny.py'), '']), [])
+    chk('check() stopper lenker som en feil', "R['why'] += lenker(" in inspect.getsource(check), True)
+    sh, rid = 'a' * 40, '48794139834'
+    Rb = lambda **k: dict({'ok': True, 'why': [], 'risk': [], 'avgjort': {'sha': sh, 'kjoring': rid, 'kode': 0}}, **k)
+    chk('beviset: en fullført avgjørelse med ja', bevis(Rb(), sh, rid), True)
+    chk('beviset: et svar uten beviset (lagt der av rettingen, eller en port som aldri kjørte)', (bevis({'ok': True, 'risiko': {'klasse': 'lav'}}, sh, rid), bevis({}, sh, rid), bevis(None, sh, rid), bevis([], sh, rid)), (False, False, False, False))
+    chk('beviset: en annen commit, en annen kjøring, ingen kjøring', (bevis(Rb(), 'b' * 40, rid), bevis(Rb(), sh, '1'), bevis(Rb(avgjort={'sha': sh, 'kjoring': '', 'kode': 0}), sh, '')), (False, False, False))
+    chk('beviset: ikke et ja', (bevis(Rb(avgjort={'sha': sh, 'kjoring': rid, 'kode': 3}), sh, rid), bevis(Rb(ok=False), sh, rid), bevis(Rb(risk=['x']), sh, rid), bevis(Rb(why=['x']), sh, rid)), (False, False, False, False))
+    chk('finish() skriver beviset', all(x in inspect.getsource(finish) for x in ("R['avgjort'] =", 'avgjort_linje(')), True)
+    for what, got in _lenkeprove(ROOT): chk('lenkeprøven: ' + what, got, True)
     chk('check() leser testkoden også', 'skann(' in inspect.getsource(check), True)
     chk('skann leser tests/', "f.startswith('tests/')" in inspect.getsource(skann), True)
     print('OK gate selftest (%d tilfeller)' % n[0] if not bad else '%d FEIL\n' % len(bad) + '\n'.join(bad))
@@ -1384,10 +1522,19 @@ def main():
     ap.add_argument('--pr'); ap.add_argument('--kontroll'); ap.add_argument('--sjekk-kontroll', action='store_true')
     ap.add_argument('--oppfrisk-kontroll', action='store_true'); ap.add_argument('--nokkel', default=''); ap.add_argument('--lagret'); ap.add_argument('--lagre')
     ap.add_argument('--kyst', action='store_true'); ap.add_argument('--forbered', action='store_true'); ap.add_argument('--alt', action='store_true'); ap.add_argument('--rent', action='store_true')
+    ap.add_argument('--bevis'); ap.add_argument('--sha', default=''); ap.add_argument('--kjoring', default='')
     a = ap.parse_args()
     if a.selftest: sys.exit(selftest())
     KYST = a.kyst
     if a.repo: REPO = os.path.abspath(a.repo)
+    if a.bevis:   # for the workflow, before the merge: prints BEVIS-OK only for a finished yes for this commit in this run
+        try: R = json.load(open(a.bevis, encoding='utf-8'))
+        except (OSError, ValueError): R = None
+        ok = bevis(R, a.sha, a.kjoring)
+        print(('BEVIS-OK %s' % a.sha) if ok else 'INGEN BEVIS: %s er ikke en fullført avgjørelse med ja for %s i kjøring %s' % (a.bevis, a.sha, a.kjoring)); sys.exit(0 if ok else 1)
+    if a.avgjor or a.oppfrisk_kontroll or a.lag_plan:   # (the modes that decide or plan: never write through a link or into the fix's tree)
+        w = ut_ok(a.out)
+        if w: print('FEIL i porten: svaret kan ikke skrives: ' + w); sys.exit(2)
     if a.kjor:   # one part on the PR's build
         err = build(REPO); res = {} if err else run_tests(REPO, a.tester.split())[0]
         json.dump({'pr': res, 'bygg': err}, open(a.out, 'w'), ensure_ascii=False); print(json.dumps(res, ensure_ascii=False), err); return

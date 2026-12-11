@@ -443,8 +443,9 @@ def steg(yml, navn):
 
 STUBS = {  # what the release step calls, as commands that only write down that they were called
     'gh': 'if [ "$1 $2" = "pr view" ]; then echo %s; fi' % ('f' * 40),
-    'git': 'case "$1" in rev-parse) echo %s;; cherry-pick) echo plukket;; esac' % ('e' * 40),
-    'python3': 'case "$*" in *"kanari.py inn"*"--modus siste"*) echo grunnen; exit ${STUB_SISTE:-0};; *"kanari.py inn"*) echo grunnen; exit ${STUB_INN:-0};; "-c "*|"-I -c "*) echo boottest;; *tests/run.py*) echo "2 OK, 0 FEIL";; esac',
+    # (git -C <folder>: the release job keeps main and the fix in a folder of its own, steg 231)
+    'git': 'if [ "$1" = -C ]; then shift 2; fi; case "$1" in rev-parse) echo %s;; cherry-pick) echo plukket;; esac' % ('e' * 40),
+    'python3': 'case "$*" in *"kanari.py inn"*"--modus siste"*) echo grunnen; exit ${STUB_SISTE:-0};; *"kanari.py inn"*) echo grunnen; exit ${STUB_INN:-0};; "-c "*|"-I -c "*) echo boottest;; *tests/run.py*) echo "2 OK, 0 FEIL";; *"gate.py --avgjor --rent --repo tre"*) echo "AVGJORT sha=%s kjoring=$GITHUB_RUN_ID kode=0";; esac' % ('e' * 40),
     # (node: the build; it leaves the app's version file, as build.mjs does, which the release job asks for before it uploads)
     'curl': 'exit 22', 'pip': '', 'node': 'mkdir -p dist-pwa; echo "{}" > dist-pwa/version.json', 'rsync': '', 'install': '', 'ssh': ''}
 
@@ -467,7 +468,7 @@ def kjor_steg(scripts, d, n, **env):
              DEPLOY_HOST='h', DEPLOY_KEY='k', DEPLOY_KNOWN_HOSTS='k', GITHUB_SERVER_URL='https://x', GITHUB_REPOSITORY='x/y', GITHUB_RUN_ID='1', **dict({'KANARI': '', 'KO': ''}, **env))
     # (the gate's answer, in the folder the jobs unpack it into, and its fingerprint as the job «gate» gives it)
     import hashlib
-    os.makedirs(os.path.join(w, 'svar')); open(os.path.join(w, 'svar', 'gate.json'), 'w').write('{}'); e['SUM'] = hashlib.sha256(b'{}').hexdigest()
+    os.makedirs(os.path.join(w, 'svar')); os.makedirs(os.path.join(w, 'tre')); open(os.path.join(w, 'svar', 'gate.json'), 'w').write('{}'); e['SUM'] = hashlib.sha256(b'{}').hexdigest()
     e['GITHUB_OUTPUT'] = os.path.join(w, 'output'); rc = 0
     for i, script in enumerate(scripts):
         open(os.path.join(w, 's%d.sh' % i), 'w').write(script)
@@ -631,7 +632,7 @@ def selftest():
         kan = lambda t: [l for l in t if 'kanari.py' in l]
         has = lambda t, x: any(x in l for l in t)
         rc, av = run()
-        eq('av: rettingen slippes', (rc, av[-3:-1]), (0, ['git push -f origin slipp/auto-600', 'gh workflow run slipp.yml --ref %s -f gren=slipp/auto-600 -f migreringer=ingen' % WORK]))
+        eq('av: rettingen slippes', (rc, av[-3:-1]), (0, ['git -C tre push -f origin slipp/auto-600', 'gh workflow run slipp.yml --ref %s -f gren=slipp/auto-600 -f migreringer=ingen' % WORK]))
         eq('av: ingenting av kanarien kjøres', kan(av), [])
         eq('av, skrevet «off», og på uten kanari.py: samme vei', (run(KANARI='off')[1] == av, run(KANARI='on', UTEN_KANARI_PY='1')[1] == av), (True, True))
         rc, pa = run(KANARI=' On ')

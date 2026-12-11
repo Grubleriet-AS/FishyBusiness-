@@ -60,6 +60,11 @@
 # «slipp» (the one job with the deploy key) lays the fix on main itself, checks that it is the same tree «mot-main» tested, takes the
 # decision against main again from the answers, and only then uploads the build to /auto/ and starts «Slipp». gate.py --selftest
 # reads this file and is red when a job that runs the fix's code can write or has a secret, or the other way round.
+# The fix's tree and the gate's files have changed places (the coordinator's check of steg 231): in «plan», «gate» and «slipp» the tree
+# the fix has filled is a folder of its own (pr/, tre/), and everything those jobs write lies outside it. Before, they wrote files with
+# fixed names (gate.txt, gate-k.txt) into the PR's tree, and a link of that name committed in a fix pointed the job's own redirect at
+# the gate's script and emptied it; an emptied script exits 0. The answer is now the gate's own line for the commit and the run
+# (AVGJORT …, gate.py --bevis), never an exit code, and a link or a submodule in a fix is a fault.
 # A trial by hand: «Run workflow» with a PR number runs the gate from the branch it is started on, on that PR, and only prints the
 # answer (nothing is merged, labelled, commented or released).
 name: Automatisk retting
@@ -182,6 +187,7 @@ jobs:
         if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
         with:
           ref: ${{ steps.pr.outputs.sha }}
+          path: pr          # (the fix's tree in a folder of its own: nothing this job writes lands in a tree the fix has filled)
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -199,11 +205,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}   # (read only: the gate asks GitHub when kontroll-ok was set and when the last commit came)
         run: |
-          git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/${{ steps.pr.outputs.base }}:refs/remotes/origin/${{ steps.pr.outputs.base }}"
-          echo "basesha=$(git rev-parse "origin/${{ steps.pr.outputs.base }}")" >> "$GITHUB_OUTPUT"
-          python3 porten/tools/autofix/gate.py --lag-plan --repo . --base "origin/${{ steps.pr.outputs.base }}" --pr "${{ steps.pr.outputs.pr }}" --out plan.json | tee plan.txt
-          # (-I, steg 231: this job stands in the PR's tree, and without it Python looks for `json` there first; a file of the
-          # fix's with that name would have run here and written this step's outputs)
+          git -C pr fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/${{ steps.pr.outputs.base }}:refs/remotes/origin/${{ steps.pr.outputs.base }}"
+          echo "basesha=$(git -C pr rev-parse "origin/${{ steps.pr.outputs.base }}")" >> "$GITHUB_OUTPUT"
+          python3 porten/tools/autofix/gate.py --lag-plan --repo pr --base "origin/${{ steps.pr.outputs.base }}" --pr "${{ steps.pr.outputs.pr }}" --out plan.json | tee plan.txt
+          # (-I, steg 231: without it Python looks for `json` in the folder the job stands in first. Until this step that folder was
+          # the PR's tree, and a file of the fix's with that name would have run here and written this step's outputs)
           python3 -I -c "import json; P=json.load(open('plan.json')); print('kjor=' + ('true' if P['test'] else 'false')); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('rode=' + ('true' if P['test'] and (P['deler'] or P.get('lagret')) else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
@@ -426,6 +432,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.plan.outputs.sha }}
+          path: pr          # (the fix's tree in a folder of its own, only read; what this job writes lies outside it)
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -448,17 +455,22 @@ jobs:
           BASE: ${{ needs.plan.outputs.base }}
           BASESHA: ${{ needs.plan.outputs.basesha }}
           PR: ${{ needs.plan.outputs.pr }}
+          SHA: ${{ needs.plan.outputs.sha }}
         run: |
-          git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          git -C pr fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
           # the commit of the working branch the plan was made on, so the tests asked for are the ones that ran. Only a commit that is
           # on the working branch counts: the fix is read against it, and against one of the PR's own commits a part of the fix would
           # not be read at all. Anything else: the working branch as it is now
-          if ! printf '%s' "$BASESHA" | grep -qE '^[0-9a-f]{40}$' || ! git merge-base --is-ancestor "$BASESHA" "origin/$BASE" 2>/dev/null; then
+          if ! printf '%s' "$BASESHA" | grep -qE '^[0-9a-f]{40}$' || ! git -C pr merge-base --is-ancestor "$BASESHA" "origin/$BASE" 2>/dev/null; then
             echo "Planens commit av arbeidsgrenen ($BASESHA) ligger ikke på $BASE: leser rettingen mot $BASE slik den er nå."; BASESHA="origin/$BASE"
           fi
           set +e
-          python3 porten/tools/autofix/gate.py --avgjor --rent --dir art --repo . --base "$BASESHA" --pr "$PR" --out gate.json | tee gate.txt
-          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+          python3 porten/tools/autofix/gate.py --avgjor --rent --dir art --repo pr --base "$BASESHA" --pr "$PR" --out gate.json | tee gate.txt
+          # The answer is the gate's own last line for this commit in this run, never the exit code (the coordinator's check of
+          # steg 231): a gate that did not run, or did not finish, exits 0 as well and writes no such line. No line: 2, a fault
+          # of the gate's own, and the fix is stopped
+          kode=$(sed -n "s/^AVGJORT sha=$SHA kjoring=$GITHUB_RUN_ID kode=\([0-9]\)$/\1/p" gate.txt | tail -n 1)
+          echo "code=${kode:-2}" >> "$GITHUB_OUTPUT"
       # the check's yes read again, now that the tests are done (steg 228): kontroll-ok set while they ran lets this run let the fix
       # out, instead of a second run testing everything again. Only a middels fix that waits for nothing else; «utfall» still checks
       # the label once more before the merge. The token can only read
@@ -468,9 +480,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ needs.plan.outputs.pr }}
+          SHA: ${{ needs.plan.outputs.sha }}
         run: |
           set +e
-          python3 porten/tools/autofix/gate.py --oppfrisk-kontroll --plan gate.json --pr "$PR" --out gate.json > gate-k.txt; c=$?
+          python3 porten/tools/autofix/gate.py --oppfrisk-kontroll --plan gate.json --repo pr --pr "$PR" --out gate.json > gate-k.txt
+          c=$(sed -n "s/^AVGJORT sha=$SHA kjoring=$GITHUB_RUN_ID kode=\([0-9]\)$/\1/p" gate-k.txt | tail -n 1)   # (the gate's own line, as above; none: the answer stands)
           if [ "$c" = 0 ] || [ "$c" = 3 ]; then cp gate-k.txt gate.txt; cat gate.txt; echo "code=$c" >> "$GITHUB_OUTPUT"; else echo "kontroll-ok kunne ikke leses på nytt (kode $c): svaret står som det var"; fi
       # (steg 231: an artifact can be swapped by a job that runs the fix's code later in the run; a job's output cannot. The jobs
       # that merge and release take the gate's answer only when it is the file with this fingerprint)
@@ -562,9 +576,19 @@ jobs:
             exit 0
           fi
           cat kontroll.txt
+          # the gate's yes as a proof, not as an exit code (the coordinator's check of steg 231): the answer names this commit and
+          # this run, and says yes. Asked of the gate's copy in this job, and the answer is what it prints
+          if [ "$(python3 porten/tools/autofix/gate.py --bevis svar/gate.json --sha "$SHA" --kjoring "$GITHUB_RUN_ID" 2>/dev/null | tail -n 1)" != "BEVIS-OK $SHA" ]; then
+            echo "::error::portens svar er ikke en fullført avgjørelse med ja for $SHA i denne kjøringen: ingenting flettes"
+            gh label create venter-pa-jonas --color FBCA04 --description "Klar: middels eller høy risiko, venter på ett klikk fra Jonas" 2>/dev/null || true
+            gh pr edit "$PR" --add-label venter-pa-jonas || true
+            { echo "**Rettingen flettes ikke av seg selv:** porten ga kode 0, men svaret den la igjen, er ikke en fullført avgjørelse med ja for denne commiten i denne kjøringen. Det skal ikke skje av seg selv: se på kjøringen før PR-en flettes."; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
+            gh pr comment "$PR" --body-file body.md
+            exit 1
+          fi
           gh pr edit "$PR" --remove-label venter-pa-jonas 2>/dev/null || true   # (set by an earlier run, before the check had answered)
           gh pr edit "$PR" --remove-label autofix-stoppet 2>/dev/null || true   # (steg 228: set by an earlier run that this one has answered otherwise)
-          { echo "Porten slapp rettingen ut: $(sed -n 's/^SLIPPES UT: //p' svar/gate.txt | head -1)."; echo; echo '```'; tail -n 3 svar/gate.txt; echo '```'; echo; echo "Flettes inn og rulles ut til testutgaven (test.detstorebla.no) nå; så slippes rettingen alene til spillerne på detstorebla.no når den holder mot deres versjon."; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
+          { echo "Porten slapp rettingen ut: $(sed -n 's/^SLIPPES UT: //p' svar/gate.txt | head -1)."; echo; echo '```'; grep -v '^AVGJORT ' svar/gate.txt | tail -n 3; echo '```'; echo; echo "Flettes inn og rulles ut til testutgaven (test.detstorebla.no) nå; så slippes rettingen alene til spillerne på detstorebla.no når den holder mot deres versjon."; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           gh pr comment "$PR" --body-file body.md
           # (steg 231: GitHub merges only when the PR's head still is the commit the gate tested; a commit pushed between the check
           # above and this line makes the merge fail, and the run for that commit tests it)
@@ -767,6 +791,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.utfall.outputs.main }}
+          path: tre         # (main, and then the fix on it, in a folder of its own: what this job writes lies outside it)
           fetch-depth: 0
       - uses: actions/checkout@v4
         with:
@@ -806,6 +831,7 @@ jobs:
       - name: Slipper rettingen til spillerne
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}   # (gh is run outside the tree)
           PR: ${{ needs.plan.outputs.pr }}
           BASE: ${{ needs.plan.outputs.base }}
           SLIPP_SHA: ${{ needs.utfall.outputs.slipp_sha }}
@@ -824,36 +850,43 @@ jobs:
             say "Rettingen ligger på testutgaven, men filene fra prøven mot spillernes versjon er ikke slik jobbene skrev dem (portens svar eller en lenke ut av mappa), så den slippes ikke alene. Den kommer til detstorebla.no med neste slipp. Se på kjøringen: dette skal ikke skje av seg selv."
             exit 0
           fi
-          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C tre config user.name "github-actions[bot]"; git -C tre config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # (the canary, as in the queue's door in «utfall»: every final word on the fix takes it out of the queue, and the door is
           # asked once more before main is moved)
           kanari_pa=0; if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ] && [ -f porten/tools/release/kanari.py ]; then kanari_pa=1; fi
           if [ "$kanari_pa" = 1 ]; then
             si(){ { echo "$1"; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > slipp-body.md; gh pr comment "$PR" --body-file slipp-body.md; }
             say(){ si "$1"; python3 porten/tools/release/kanari.py ut --pr "$PR" || true; }
-            spor(){ k=0; python3 porten/tools/release/kanari.py inn --pr "$PR" "$@" > kanari.txt 2>&1 || k=$?; cat kanari.txt
+            # (kanari.py reads main with git, so it stands in the tree; what it prints is written outside it)
+            spor(){ k=0; ( cd tre && python3 ../porten/tools/release/kanari.py inn --pr "$PR" "$@" ) > kanari.txt 2>&1 || k=$?; cat kanari.txt
               if [ "$k" = 3 ]; then exit 0; fi
               if [ "$k" != 0 ]; then say "Rettingen ligger på testutgaven, men slippes ikke alene nå: $(tail -n 1 kanari.txt | head -c 400). Den kommer til detstorebla.no med neste slipp."; exit 0; fi; }
           fi
           # the fix alone on main, laid there by this job itself: the branch that goes out is never one a job that ran the fix's
           # code has had its hands on
-          git fetch -q origin main "$BASE"
-          git cat-file -e "$SLIPP_SHA^{commit}" 2>/dev/null || git fetch -q origin "$SLIPP_SHA"
+          git -C tre fetch -q origin main "$BASE"
+          git -C tre cat-file -e "$SLIPP_SHA^{commit}" 2>/dev/null || git -C tre fetch -q origin "$SLIPP_SHA"
+          # (no link and no submodule anywhere in the commit that is laid on main: the repository has none, the gate stops a fix
+          # that adds one, and nothing is checked out or written through one here)
+          if git -C tre ls-tree -r "$SLIPP_SHA" | grep -qE '^(120000|160000) '; then
+            say "Rettingen ligger på testutgaven, men treet har en symlenke eller en undermodul, og det slippes aldri alene. Se på PR-en: porten skulle ha stoppet den."
+            exit 0
+          fi
           br="slipp/auto-$PR"
-          git checkout -q -f -B "$br" "$MAIN"
+          git -C tre checkout -q -f -B "$br" "$MAIN"
           # (steg 225, 11.12.2026: six fixes from 28.11 to 09.12.2026 did not apply to main for one reason only, their own entry in the
           # patch notes among the notes of things not released yet. tools/release/patchplukk.py, the working branch's copy, places such an
           # entry at the top of main's notes when that is the only conflict, and leaves everything else as it was)
-          if ! git cherry-pick -x "$SLIPP_SHA" > pick.txt 2>&1 && ! { [ -f porten/tools/release/patchplukk.py ] && python3 porten/tools/release/patchplukk.py "$SLIPP_SHA" >> pick.txt 2>&1; }; then
+          if ! git -C tre cherry-pick -x "$SLIPP_SHA" > pick.txt 2>&1 && ! { [ -f porten/tools/release/patchplukk.py ] && ( cd tre && python3 ../porten/tools/release/patchplukk.py "$SLIPP_SHA" ) >> pick.txt 2>&1; }; then
             tail -n 3 pick.txt
-            git cherry-pick --abort 2>/dev/null || true
+            git -C tre cherry-pick --abort 2>/dev/null || true
             say "Rettingen ligger på testutgaven, men kunne ikke slippes alene til spillerne: den bygger på noe som ikke er sluppet ennå (den lar seg ikke legge rett på main). Den kommer til detstorebla.no med neste slipp."
             exit 0
           fi
           tail -n 1 pick.txt
           status=$(head -c 40 mm/status 2>/dev/null | tr -cd 'a-z' || true)
           # what was tested is what goes out: the tree this job made is the tree «mot-main» built and tested
-          tre=$(git rev-parse 'HEAD^{tree}')
+          tre=$(git -C tre rev-parse 'HEAD^{tree}')
           if [ "$tre" != "$(head -c 40 mm/tre 2>/dev/null | tr -cd '0-9a-f' || true)" ]; then
             say "Rettingen ligger på testutgaven, men prøven mot spillernes versjon (main) ble ikke ferdig, eller gikk på et annet tre enn det som skulle ut (${status:-ingen svar}), så den slippes ikke alene. Den kommer til detstorebla.no med neste slipp."
             exit 0
@@ -861,8 +894,10 @@ jobs:
           set +e
           # (--kontroll: the check's answer from the gate on the PR; this branch has no PR of its own. The budget is counted again, against
           # main. The files, the size, the code and the risk are read here, from this job's own tree; only the tests' answers are «mot-main»'s)
-          python3 porten/tools/autofix/gate.py --avgjor --rent --repo . --base "$MAIN" --kontroll svar/gate.json --dir mm --out gate-main.json > gate-main.txt 2>&1; code=$?
+          python3 porten/tools/autofix/gate.py --avgjor --rent --repo tre --base "$MAIN" --kontroll svar/gate.json --dir mm --out gate-main.json > gate-main.txt 2>&1
           set -e
+          # (the gate's own last line for the commit this job made, in this run; never the exit code: a gate that did not run says nothing)
+          code=$(sed -n "s/^AVGJORT sha=$(git -C tre rev-parse HEAD) kjoring=$GITHUB_RUN_ID kode=\([0-9]\)$/\1/p" gate-main.txt | tail -n 1); code=${code:-2}
           tail -n 20 gate-main.txt
           if [ "$code" != 0 ]; then
             say "Rettingen ligger på testutgaven, men porten stoppet den mot spillernes versjon (main), så den slippes ikke alene. Den kommer til detstorebla.no med neste slipp.
@@ -902,12 +937,15 @@ jobs:
           [ -n "$DEPLOY_HOST" ] || stop_auto "DEPLOY_HOST mangler"
           install -d -m 700 ~/.ssh; printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy; printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >> ~/.ssh/known_hosts
           rsync -az --delete-after --delay-updates -e "ssh -i $HOME/.ssh/deploy" dist-pwa/ "deploy@$DEPLOY_HOST:auto/" >> auto.txt 2>&1 || stop_auto "opplastingen"
-          python3 porten/tools/release/autoprove.py https://test.detstorebla.no/auto/ dist-pwa/version.json >> auto.txt 2>&1 || stop_auto "oppstarten på /auto/"
+          # (the key is gone before the build is opened: the browser that loads the fix's game runs without the key on the disk and
+          # without the key or the token in its environment)
+          rm -f ~/.ssh/deploy
+          env -u DEPLOY_KEY -u DEPLOY_HOST -u DEPLOY_KNOWN_HOSTS -u GH_TOKEN python3 porten/tools/release/autoprove.py https://test.detstorebla.no/auto/ dist-pwa/version.json >> auto.txt 2>&1 || stop_auto "oppstarten på /auto/"
           sak gronn
           # (steg 226: the trial took its time. Asked once more, so a canary that started meanwhile, or a release that moved
           # main, sends the fix to the queue and not into a «Slipp» that fails)
           if [ "$kanari_pa" = 1 ]; then if [ "$KO" = true ]; then spor --modus siste-ko --main "$MAIN"; else spor --modus siste --main "$MAIN"; fi; fi
-          git push -f origin "$br"
+          git -C tre push -f origin "$br"
           gh workflow run slipp.yml --ref "$BASE" -f gren="$br" -f migreringer=ingen
           kan=; if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ]; then kan=" Kanarien står på: på dagtid får en andel av spillerne den først, og serveren avgjør selv om den går til alle eller tilbake (https://detstorebla.no/kanari.json)."; fi
           say "Rettingen holder også mot spillernes versjon, og bygget holdt på test.detstorebla.no/auto/ (oppstarten der, og $names på de samme filene). Den slippes nå alene til detstorebla.no (grenen \`$br\`, workflowen «Slipp»; lagringsporten kjører før opplastingen). main flettes tilbake i arbeidsgrenen etterpå.$kan"
