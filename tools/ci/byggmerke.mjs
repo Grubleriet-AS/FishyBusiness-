@@ -156,6 +156,7 @@ function lesVerdi(t, i0){
         rom(); if (t[i] === '}'){ i++; return out; }
         let k; if (t[i] === "'" || t[i] === '"') k = tekst(); else { const m = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(t.slice(i, i + 200)); if (!m) feil('en nøkkel som ikke er et navn eller en tekst'); k = m[0]; i += k.length; }
         rom(); if (t[i] !== ':') feil('en nøkkel uten kolon'); i++;
+        if (k === '__proto__') feil('nøkkelen __proto__ er ikke en tekst i en tabell');
         if (k in out) feil('nøkkelen «' + k + '» står to ganger');
         out[k] = verdi();
         rom(); if (t[i] === ','){ i++; continue; }
@@ -171,17 +172,24 @@ function lesVerdi(t, i0){
   return v;
 }
 const erTekst = s => typeof s === 'string' && s.length > 0;
+const objekt = v => v && !Array.isArray(v) && typeof v === 'object' && Object.keys(v).length > 0;
+const lister = v => objekt(v) && Object.values(v).every(l => Array.isArray(l) && l.length > 0 && l.every(erTekst));   // (texts in a list for each language)
+// The tables, and the shape of each. Every table of the two text files that the gate calls «only text» (risiko.TEKST_JS and the
+// place rule) is here: round 11 of the check broke BFS, which the build did not read, with the two lines that broke PATCH. The gate's
+// selftest holds this list against the files, so a sixth table does not fall outside.
 const FORM = {
   PATCH: v => Array.isArray(v) && v.length > 0 && v.every(e => Array.isArray(e) && e.length === 5 && e.slice(0, 4).every(erTekst) && Array.isArray(e[4]) && e[4].length > 0
     && e[4].every(l => Array.isArray(l) && l.length === 2 && l.every(erTekst))),
-  T: v => v && !Array.isArray(v) && typeof v === 'object' && Object.keys(v).length > 0 && Object.values(v).every(sp => sp && !Array.isArray(sp) && typeof sp === 'object' && Object.values(sp).every(x => typeof x === 'string')),
+  T: v => objekt(v) && Object.values(v).every(sp => sp && !Array.isArray(sp) && typeof sp === 'object' && Object.values(sp).every(x => typeof x === 'string')),
+  BFN: lister, BFS: lister, SEAN: lister,
 };
+export const TABELLER = ['PATCH', 'T', 'BFN', 'BFS', 'SEAN'];
 // The table «const <navn> = …;» of the page's text, read as data: the value, or an error that says what is not as it should be.
 export function tabell(html, navn){
   // (T is the one at the start of a line, the shared scope's; a function may have a «const T» of its own further in)
-  const merke = (navn === 'T' ? '\n' : '') + 'const ' + navn + ' = ', a = html.indexOf(merke);
+  const merke = (navn === 'PATCH' ? '' : '\n') + 'const ' + navn + ' = ', a = html.indexOf(merke);
   if (a < 0 || html.indexOf(merke, a + 1) >= 0) throw new Error('build: «' + merke.trim() + '» står ikke nøyaktig én gang i siden');
   let v; try { v = lesVerdi(html, a + merke.length); } catch (e) { throw new Error('build: tabellen ' + navn + ' er ikke bare tekst: ' + e.message); }
-  if (!FORM[navn] || !FORM[navn](v)) throw new Error('build: tabellen ' + navn + ' har ikke formen den skal ha (' + (navn === 'PATCH' ? 'en liste av [id, dato, norsk, engelsk, [[norsk, engelsk], …]]' : 'et objekt av tekster per språk') + ')');
+  if (!FORM[navn] || !FORM[navn](v)) throw new Error('build: tabellen ' + navn + ' har ikke formen den skal ha (' + (navn === 'PATCH' ? 'en liste av [id, dato, norsk, engelsk, [[norsk, engelsk], …]]' : navn === 'T' ? 'et objekt av tekster per språk' : 'en liste av tekster per språk') + ')');
   return v;
 }

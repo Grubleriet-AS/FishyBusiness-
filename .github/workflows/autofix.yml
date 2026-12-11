@@ -300,9 +300,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      # (a folder of its own, as every artifact from a job that ran the fix's code or could have been swapped by one: never over porten/)
       - uses: actions/download-artifact@v4
         with:
           name: plan
+          path: planen
       - uses: actions/download-artifact@v4
         continue-on-error: true   # (none when every part failed: then there is nothing to run again, and the decision stops the fix)
         with:
@@ -310,7 +312,7 @@ jobs:
           path: art
       - id: r
         run: |
-          python3 porten/tools/autofix/gate.py --rode --plan plan.json --dir art --out rode.json
+          python3 porten/tools/autofix/gate.py --rode --plan planen/plan.json --dir art --out rode.json
           python3 -I -c "import json; d=json.load(open('rode.json')); print('any=' + ('true' if d else 'false')); print('deler=' + json.dumps(d or [{'navn': 'ingen', 'test': ''}]))" >> "$GITHUB_OUTPUT"
 
   igjen:
@@ -686,19 +688,92 @@ jobs:
           gh pr comment "$PR" --body-file body.md
           [ "$kode" = 3 ] && [ "${{ needs.gate.outputs.code }}" = 3 ] || exit 1
 
-  mot-main:
-    # (steg 231) the fix alone on main, built and tested where nothing can be taken or changed: this job reads only, has no secret
-    # and leaves no credentials on the disk. It lays the fix on main's commit from «utfall», runs the gate's tests there one after
-    # the other (gate.py --forbered --alt), builds the app exactly as deploy.yml builds the production, and runs the boot test and
-    # the fix's own red-first tests on those bytes. What it writes (the folder mm/ and the build) is read by «slipp» as claims and
-    # nothing more: «slipp» lays the fix on main itself and decides itself
+  # The fix alone on main, tried on several machines (steg 239, 11.12.2026). Until this step one job ran the gate's tests against
+  # main one after the other (gate.py --forbered --alt): 2 h 6 min for #536, a middels fix with 3D tests, and the release takes one
+  # fix at a time. Now it is the same pattern as the tests on the pull request, with the same modes of gate.py: «mm-plan» lays the
+  # fix on main and makes the plan (--lag-plan), «mm-tester» runs the parts side by side (--kjor, --kjor-base), «mm-rode» and
+  # «mm-igjen» run a red test again alone (--rode, --igjen), «mot-main» runs what is left (--forbered: the unit tests), builds the app
+  # as the production is built and runs the proofs on it (--bevis-pa-bygg), and «slipp» decides (--avgjor --rent). Every job lays the
+  # fix on main itself, the same way (tools/release/pamain.py). The jobs that run the fix's code read only and hold nothing.
+  mm-plan:
+    # the fix on main, read and planned. No code of the fix runs here: the tree is a folder of its own (tre/), only read
     needs: [plan, utfall]
     if: ${{ !cancelled() && needs.utfall.outputs.videre == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read   # (from the queue: the gate's answer is an artifact of the fix's first run)
+    outputs:
+      status: ${{ steps.p.outputs.status }}   # (ok, or plukk: the fix does not apply to main)
+      tre: ${{ steps.p.outputs.tre }}         # (the tree of main with the fix on it: every job that tests must have made the same one)
+      test: ${{ steps.p.outputs.test }}
+      rode: ${{ steps.p.outputs.rode }}
+      deler: ${{ steps.p.outputs.deler }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.utfall.outputs.main }}
+          path: tre
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.porten }}
+          path: porten
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.ko != 'true'
+        with:
+          name: porten
+          path: svar
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.ko == 'true'
+        with:
+          name: porten
+          path: svar
+          run-id: ${{ needs.plan.outputs.ko_run }}
+          github-token: ${{ github.token }}
+      - id: p
+        env:
+          PR: ${{ needs.plan.outputs.pr }}
+          SLIPP_SHA: ${{ needs.utfall.outputs.slipp_sha }}
+          MAIN: ${{ needs.utfall.outputs.main }}
+        run: |
+          set +e
+          python3 porten/tools/release/pamain.py "$SLIPP_SHA" "$MAIN" --pr "$PR" --dir tre --origin "https://github.com/$GITHUB_REPOSITORY.git" > pick.txt 2>&1; k=$?
+          set -e
+          # (only the line with the tree: the rest of pick.txt has the fix's subject line, which is the fix's own text)
+          grep -E '^TRE [0-9a-f]{40}$' pick.txt | tail -n 1 || true
+          ingen='[{"navn": "ingen", "tester": "", "base": "nei"}]'
+          if [ "$k" != 0 ]; then { echo "status=plukk"; echo "test=false"; echo "rode=false"; echo "deler=$ingen"; } >> "$GITHUB_OUTPUT"; echo '{}' > plan.json; exit 0; fi
+          echo "tre=$(sed -n 's/^TRE \([0-9a-f]\{40\}\)$/\1/p' pick.txt | tail -n 1)" >> "$GITHUB_OUTPUT"
+          # (--kontroll: the check's answer from the gate on the PR; this branch has no PR of its own. The plan is the gate's own:
+          # the same files, risk and tests as the decision in «slipp» works out again by itself)
+          # (no pipe: a gate that fails here fails the step, and the status is ok only when the plan is written and read)
+          python3 porten/tools/autofix/gate.py --lag-plan --repo tre --base "$MAIN" --kontroll svar/gate.json --out plan.json > plan.txt 2>&1 || { cat plan.txt; exit 1; }
+          cat plan.txt
+          python3 -I -c "import json; P=json.load(open('plan.json')); print('status=ok'); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('rode=' + ('true' if P['test'] and P['deler'] else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mm-plan
+          path: plan.json
+
+  mm-tester:
+    # one part of the fix's tests on main with the fix: the same call as «tester» makes on the pull request. Reads only
+    needs: [plan, utfall, mm-plan]
+    if: ${{ !cancelled() && needs.mm-plan.outputs.test == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 170
     permissions:
       contents: read
-      actions: read   # (from the queue: the gate's answer is an artifact of the fix's first run)
+    strategy:
+      fail-fast: false
+      matrix:
+        del: ${{ fromJSON(needs.mm-plan.outputs.deler) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -719,57 +794,189 @@ jobs:
       - name: Playwright
         run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
       - uses: actions/download-artifact@v4
-        if: needs.plan.outputs.ko != 'true'
         with:
-          name: porten
-          path: svar
-      # (from the queue: the gate's answer is the first run's, the one that merged the fix)
+          name: mm-plan
+      - name: 'Mot main: testene (${{ matrix.del.navn }})'
+        env:
+          NAVN: ${{ matrix.del.navn }}
+          TESTER: ${{ matrix.del.tester }}
+          ER_BASE: ${{ matrix.del.base }}
+          PR: ${{ needs.plan.outputs.pr }}
+          SLIPP_SHA: ${{ needs.utfall.outputs.slipp_sha }}
+          MAIN: ${{ needs.utfall.outputs.main }}
+          TRE: ${{ needs.mm-plan.outputs.tre }}
+        run: |
+          python3 porten/tools/release/pamain.py "$SLIPP_SHA" "$MAIN" --pr "$PR" --origin "https://github.com/$GITHUB_REPOSITORY.git" > pick.txt 2>&1 || { tail -n 4 pick.txt; exit 1; }
+          [ "$(git rev-parse 'HEAD^{tree}')" = "$TRE" ] || { echo "::error::treet her er ikke det planen ble laget for"; exit 1; }
+          if [ "$ER_BASE" = ja ]; then
+            python3 porten/tools/autofix/gate.py --kyst --kjor-base --plan plan.json --repo . --base "$MAIN" --out "del-$NAVN.json"
+          else
+            python3 porten/tools/autofix/gate.py --kyst --kjor --tester "$TESTER" --repo . --out "del-$NAVN.json"
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mmdel-${{ matrix.del.navn }}
+          path: |
+            del-*.json
+            tests/out/logs/*.txt
+          if-no-files-found: warn
+
+  mm-rode:
+    # the tests red on main with the fix, each to be run again on a machine of its own (as «rode»). No code of the fix runs here
+    needs: [plan, mm-plan, mm-tester]
+    if: ${{ !cancelled() && needs.mm-plan.result == 'success' && needs.mm-plan.outputs.rode == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      any: ${{ steps.r.outputs.any }}
+      deler: ${{ steps.r.outputs.deler }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.porten }}
+          path: porten
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - uses: actions/download-artifact@v4
-        if: needs.plan.outputs.ko == 'true'
         with:
-          name: porten
-          path: svar
-          run-id: ${{ needs.plan.outputs.ko_run }}
-          github-token: ${{ github.token }}
+          name: mm-plan
+          path: planen
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: mmdel-*
+          path: art
+      - id: r
+        run: |
+          python3 porten/tools/autofix/gate.py --rode --plan planen/plan.json --dir art --out rode.json
+          python3 -I -c "import json; d=json.load(open('rode.json')); print('any=' + ('true' if d else 'false')); print('deler=' + json.dumps(d or [{'navn': 'ingen', 'test': ''}]))" >> "$GITHUB_OUTPUT"
+
+  mm-igjen:
+    # one red test: on main (an old test; red there too is not the fix's) and up to twice more alone with the fix (as «igjen»)
+    needs: [plan, utfall, mm-plan, mm-rode]
+    if: ${{ !cancelled() && needs.mm-rode.outputs.any == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        del: ${{ fromJSON(needs.mm-rode.outputs.deler) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.utfall.outputs.main }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.porten }}
+          path: porten
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Playwright
+        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+      - uses: actions/download-artifact@v4
+        with:
+          name: mm-plan
+      - name: 'Mot main: igjen (${{ matrix.del.test }})'
+        env:
+          TEST: ${{ matrix.del.test }}
+          PR: ${{ needs.plan.outputs.pr }}
+          SLIPP_SHA: ${{ needs.utfall.outputs.slipp_sha }}
+          MAIN: ${{ needs.utfall.outputs.main }}
+          TRE: ${{ needs.mm-plan.outputs.tre }}
+        run: |
+          python3 porten/tools/release/pamain.py "$SLIPP_SHA" "$MAIN" --pr "$PR" --origin "https://github.com/$GITHUB_REPOSITORY.git" > pick.txt 2>&1 || { tail -n 4 pick.txt; exit 1; }
+          [ "$(git rev-parse 'HEAD^{tree}')" = "$TRE" ] || { echo "::error::treet her er ikke det planen ble laget for"; exit 1; }
+          python3 porten/tools/autofix/gate.py --kyst --igjen "$TEST" --plan plan.json --repo . --base "$MAIN" --out "del-igjen-$TEST.json"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mmdel-${{ matrix.del.navn }}
+          path: |
+            del-*.json
+            tests/out/logs/*.txt
+          if-no-files-found: warn
+
+  mot-main:
+    # (steg 231; beside the tests from steg 239) the build that goes out and the unit tests, where nothing can be taken or changed:
+    # this job reads only, has no secret and leaves no credentials on the disk. It runs at the same time as «mm-tester»: it lays the
+    # fix on main's commit from «utfall», runs the unit tests (gate.py --forbered with no parts: nothing else is run), builds the app
+    # exactly as deploy.yml builds the production, and runs the boot test and every test the fix wrote or changed on those bytes
+    # (gate.py --bevis-pa-bygg with the plan: which of them is the proof is not known yet). What it writes (the folder mm and the
+    # build) is read by «slipp» as claims and nothing more: «slipp» lays the fix on main itself and decides itself.
+    # Before steg 239 this job ran after the tests, and ran a red test that had got no machine of its own; such a test now has no
+    # answer, and that stops the fix (more than six red tests, or a machine that did not finish)
+    needs: [plan, utfall, mm-plan]
+    if: ${{ !cancelled() && needs.utfall.outputs.videre == 'true' && needs.mm-plan.outputs.status == 'ok' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.utfall.outputs.main }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.porten }}
+          path: porten
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Playwright
+        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+      - uses: actions/download-artifact@v4
+        with:
+          name: mm-plan
       - name: 'Rettingen alene på main: bygget og testene'
         env:
           PR: ${{ needs.plan.outputs.pr }}
           SLIPP_SHA: ${{ needs.utfall.outputs.slipp_sha }}
           MAIN: ${{ needs.utfall.outputs.main }}
+          TRE: ${{ needs.mm-plan.outputs.tre }}
         run: |
-          # "$M/status" says how far it came: plukk (the fix does not apply to main), porten (the gate stops it there), bygget,
-          # testene, or ok. «slipp» reads it, and trusts none of it for the decision
-          # (outside the tree: the gate does not write its answer into the tree it reads, gate.py ut_ok. With mm/ in the tree, as in
-          # the first form of this job, the gate refused, and every fix was stopped here with «porten»)
+          # "$M/status" says how far it came: plukk (the fix does not apply to main), bygget, testene, or ok. «slipp» reads it, and
+          # trusts none of it for the decision
+          # (outside the tree: the gate does not write into the tree it reads, gate.py ut_ok)
           M="$RUNNER_TEMP/mm"; mkdir -p "$M"; st(){ echo "$1" > "$M/status"; echo "mot main: $1"; }
           st startet
-          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git cat-file -e "$SLIPP_SHA^{commit}" 2>/dev/null || git fetch -q "https://github.com/$GITHUB_REPOSITORY.git" "$SLIPP_SHA"
-          git checkout -q -f -B "slipp/auto-$PR" "$MAIN"
-          # (steg 225: tools/release/patchplukk.py places the fix's own entry in the patch notes at the top of main's notes when that
-          # is the only conflict)
-          if ! git cherry-pick -x "$SLIPP_SHA" > "$M/pick.txt" 2>&1 && ! { [ -f porten/tools/release/patchplukk.py ] && python3 porten/tools/release/patchplukk.py "$SLIPP_SHA" >> "$M/pick.txt" 2>&1; }; then
+          # (tools/release/pamain.py is the one way every job lays the fix on main; steg 225: patchplukk.py when only the patch notes
+          # stand in the way)
+          if ! python3 porten/tools/release/pamain.py "$SLIPP_SHA" "$MAIN" --pr "$PR" --origin "https://github.com/$GITHUB_REPOSITORY.git" > "$M/pick.txt" 2>&1; then
             tail -n 3 "$M/pick.txt"; st plukk; exit 0
           fi
+          [ "$(git rev-parse 'HEAD^{tree}')" = "$TRE" ] || { echo "::error::treet her er ikke det planen ble laget for"; st plukk; exit 0; }
           git rev-parse 'HEAD^{tree}' > "$M/tre"
           set +e
-          # (--kyst, steg 228: this build too has the whole coast's map packs, as the gate's test jobs; requests: tools/map/game.py fetches them)
-          pip install -q requests > /dev/null 2>&1 || true
-          python3 porten/tools/autofix/gate.py --kyst --forbered --alt --repo . --base "$MAIN" --kontroll svar/gate.json --out "$M/del-main.json" > "$M/forbered.txt" 2>&1
-          tail -n 5 "$M/forbered.txt"
-          # (this job's own reading of the answers, to know whether to go on and which tests are the proof; «slipp» takes the decision)
-          python3 porten/tools/autofix/gate.py --avgjor --rent --repo . --base "$MAIN" --kontroll svar/gate.json --dir "$M" --out "$M/gate-main-her.json" > "$M/gate-main-her.txt" 2>&1; code=$?
+          # the unit tests, as one more part's file (with no parts given, --forbered runs them and nothing else)
+          python3 porten/tools/autofix/gate.py --kyst --forbered --plan plan.json --repo . --base "$MAIN" --out "$M/del-enhet.json" > "$M/forbered.txt" 2>&1
           set -e
-          tail -n 20 "$M/gate-main-her.txt"
-          if [ "$code" != 0 ]; then st porten; exit 0; fi
+          tail -n 3 "$M/forbered.txt"
           # the build that goes out (live-drift fase 4): built from this branch exactly as deploy.yml builds the production
           { pip install -q requests && KYST_CHANNEL=prod python3 tools/map/game.py && KYST_CHANNEL=prod KYST_PWA=1 node build.mjs; } > "$M/auto.txt" 2>&1 || { tail -n 8 "$M/auto.txt"; st bygget; exit 0; }
-          names=$(python3 -c "import json; t=json.load(open('$M/gate-main-her.json')).get('tests', {}); print(' '.join(dict.fromkeys(['boottest'] + (t.get('bevis') or []))))" 2>/dev/null || echo boottest)
-          echo "$names" > "$M/names"
-          # (each proof run as the gate ran it in the test jobs, gate.py --bevis-pa-bygg: a test in none of the lists, which a fix's
+          # (each test run as the gate runs it in the test jobs, gate.py --bevis-pa-bygg: a test in none of the lists, which a fix's
           # new test is, runs with 3D. Before, tests/run.py was called here without --3d, and a fix whose proof was a new 3D test
           # was red on this build and never went out alone: #536, 11.12.2026)
-          python3 porten/tools/autofix/gate.py --bevis-pa-bygg dist-pwa --plan "$M/gate-main-her.json" --repo . >> "$M/auto.txt" 2>&1 || { tail -n 8 "$M/auto.txt"; st testene; exit 0; }
+          python3 porten/tools/autofix/gate.py --bevis-pa-bygg dist-pwa --plan plan.json --repo . --out "$M/names" >> "$M/auto.txt" 2>&1 || { tail -n 8 "$M/auto.txt"; st testene; exit 0; }
           grep -q ' 0 FEIL' "$M/auto.txt" || { tail -n 8 "$M/auto.txt"; st testene; exit 0; }
           st ok
       - if: always()
@@ -799,7 +1006,7 @@ jobs:
     # no Node. It lays the fix on main itself (git only), checks that the tree is the one «mot-main» tested, takes the decision
     # against main from the answers (gate.py --avgjor --rent, with its own reading of the fix), uploads the build «mot-main» made to
     # /auto/ and opens it there (the working branch's copy of autoprove.py, in the browser), and starts «Slipp» on the branch it made
-    needs: [plan, gate, utfall, mot-main]
+    needs: [plan, gate, utfall, mm-plan, mm-tester, mm-rode, mm-igjen, mot-main]
     if: ${{ !cancelled() && needs.utfall.outputs.videre == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -845,6 +1052,11 @@ jobs:
           name: mot-main
           path: mm
       - uses: actions/download-artifact@v4
+        continue-on-error: true   # (none when there were no tests to run)
+        with:
+          pattern: mmdel-*
+          path: mm/deler
+      - uses: actions/download-artifact@v4
         continue-on-error: true   # (none when the build was never made)
         with:
           name: auto-bygg
@@ -863,6 +1075,7 @@ jobs:
           KANARI: ${{ vars.KANARI }}   # (the switch of G4, steg 222)
           KO: ${{ needs.plan.outputs.ko }}   # (true: started from the queue behind the canary, steg 226)
           SUM: ${{ needs.gate.outputs.sum }}   # (the fingerprint of the gate's answer)
+          PLAN_TRE: ${{ needs.mm-plan.outputs.tre }}   # (the tree of main with the fix on it, as «mm-plan» made it)
           KO_SUM: ${{ needs.plan.outputs.ko_sum }}   # (from the queue the answer is the first run's: its fingerprint from the queue's own comment)
         run: |
           say(){ { echo "$1"; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > slipp-body.md; gh pr comment "$PR" --body-file slipp-body.md; }
@@ -888,29 +1101,25 @@ jobs:
           # the fix alone on main, laid there by this job itself: the branch that goes out is never one a job that ran the fix's
           # code has had its hands on
           git -C tre fetch -q origin main "$BASE"
-          git -C tre cat-file -e "$SLIPP_SHA^{commit}" 2>/dev/null || git -C tre fetch -q origin "$SLIPP_SHA"
-          # (no link and no submodule anywhere in the commit that is laid on main: the repository has none, the gate stops a fix
-          # that adds one, and nothing is checked out or written through one here)
-          if git -C tre ls-tree -r "$SLIPP_SHA" | grep -qE '^(120000|160000) '; then
+          br="slipp/auto-$PR"
+          # (tools/release/pamain.py, the one way every job lays the fix on main: no link and no submodule anywhere in the commit,
+          # the branch at main's commit, the fix picked onto it, and tools/release/patchplukk.py when only the patch notes stand in
+          # the way (steg 225). 3: the fix does not apply to main; 4: a link or a submodule)
+          k=0; python3 porten/tools/release/pamain.py "$SLIPP_SHA" "$MAIN" --pr "$PR" --dir tre > pick.txt 2>&1 || k=$?
+          tail -n 3 pick.txt
+          if [ "$k" = 4 ]; then
             say "Rettingen ligger på testutgaven, men treet har en symlenke eller en undermodul, og det slippes aldri alene. Se på PR-en: porten skulle ha stoppet den."
             exit 0
           fi
-          br="slipp/auto-$PR"
-          git -C tre checkout -q -f -B "$br" "$MAIN"
-          # (steg 225, 11.12.2026: six fixes from 28.11 to 09.12.2026 did not apply to main for one reason only, their own entry in the
-          # patch notes among the notes of things not released yet. tools/release/patchplukk.py, the working branch's copy, places such an
-          # entry at the top of main's notes when that is the only conflict, and leaves everything else as it was)
-          if ! git -C tre cherry-pick -x "$SLIPP_SHA" > pick.txt 2>&1 && ! { [ -f porten/tools/release/patchplukk.py ] && ( cd tre && python3 ../porten/tools/release/patchplukk.py "$SLIPP_SHA" ) >> pick.txt 2>&1; }; then
-            tail -n 3 pick.txt
-            git -C tre cherry-pick --abort 2>/dev/null || true
+          if [ "$k" != 0 ]; then
             say "Rettingen ligger på testutgaven, men kunne ikke slippes alene til spillerne: den bygger på noe som ikke er sluppet ennå (den lar seg ikke legge rett på main). Den kommer til detstorebla.no med neste slipp."
             exit 0
           fi
-          tail -n 1 pick.txt
           status=$(head -c 40 mm/status 2>/dev/null | tr -cd 'a-z' || true)
           # what was tested is what goes out: the tree this job made is the tree «mot-main» built and tested
           tre=$(git -C tre rev-parse 'HEAD^{tree}')
-          if [ "$tre" != "$(head -c 40 mm/tre 2>/dev/null | tr -cd '0-9a-f' || true)" ]; then
+          # (… and the tree the plan was made for: that one is the output of «mm-plan», a job where none of the fix's code ran)
+          if [ "$tre" != "$(head -c 40 mm/tre 2>/dev/null | tr -cd '0-9a-f' || true)" ] || [ "$tre" != "$PLAN_TRE" ]; then
             say "Rettingen ligger på testutgaven, men prøven mot spillernes versjon (main) ble ikke ferdig, eller gikk på et annet tre enn det som skulle ut (${status:-ingen svar}), så den slippes ikke alene. Den kommer til detstorebla.no med neste slipp."
             exit 0
           fi
@@ -966,7 +1175,11 @@ jobs:
           [ "$status" != testene ] || stop_auto "testene på det samme bygget: $names"
           [ "$status" = ok ] || stop_auto "prøven mot main ble ikke ferdig (${status:-ingen svar})"
           # (the tests on the build were the ones this job's own decision names, and none of them red)
-          [ "$(cat mm/names 2>/dev/null || true)" = "$names" ] && grep -q ' 0 FEIL' auto.txt || stop_auto "testene på det samme bygget: $names"
+          # (the build's tests ran beside the others, before the proof was known: every test this job's decision names must be among
+          # them, and none of them red)
+          kjort=" $(head -c 2000 mm/names 2>/dev/null | tr -cd 'A-Za-z0-9_ ' || true) "
+          for n in $names; do case "$kjort" in *" $n "*) ;; *) stop_auto "testene på det samme bygget: $n ble ikke kjørt der";; esac; done
+          grep -q ' 0 FEIL' auto.txt || stop_auto "testene på det samme bygget: $names"
           [ -f dist-pwa/version.json ] && [ -z "$(find dist-pwa -type l | head -n 1)" ] || stop_auto "bygget fra prøven mot main mangler"
           [ -n "$DEPLOY_HOST" ] || stop_auto "DEPLOY_HOST mangler"
           install -d -m 700 ~/.ssh; printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy; printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >> ~/.ssh/known_hosts
