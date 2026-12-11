@@ -13,7 +13,8 @@ for Jonas (CLAUDE.md).
                                                      to --out (default slipp.md) for the GitHub tool create_pull_request
     python3 tools/release/slipp.py --dry --last 10   the last ten commits of the working branch, as if they were the release
     python3 tools/release/slipp.py --auto            the gate for a release nobody asked for (V2 A): exits 1 unless it is 03-05
-                                                     Norwegian time, the test edition has stood six hours and nothing waits for Jonas.
+                                                     Norwegian time, the newest roll-out to the test edition is green and built what is
+                                                     released (no wait there, Jonas 11.12.2026; before: six hours) and nothing waits for Jonas.
                                                      Real money, accounts, saves and src/legal/ wait for Jonas unless the open release PR
                                                      has the label jonas-har-sett, set after the last change of that kind reached the
                                                      working branch; a new Edge Function waits unless it already answers in production
@@ -296,6 +297,41 @@ def too_young(hours, need=None):
     return 'testutgaven har stått %.1f timer, kravet er %d' % (hours, need) if need and hours < need else ''
 
 
+def bygg_feil(runs, same):
+    """'' when the newest roll-out to the test edition is done, green and built what the head rolls out, else the line that says why
+    not (11.12.2026, with the wait on the test edition gone: the build's time alone let a head through while its own roll-out still
+    ran, when two pushes came close together). `runs`: the runs of «Appen på Hetzner» on the working branch, newest first, as GitHub
+    lists them (None when it did not answer); `same(sha)`: whether nothing that rolls out differs between that commit and the head."""
+    runs = [r for r in runs if isinstance(r, dict) and r.get('conclusion') != 'skipped'] if isinstance(runs, list) else []
+    if not runs: return 'finner ingen utrulling til testadressen å lese (GitHub svarte ikke)'
+    r = runs[0]
+    if r.get('status') != 'completed': return 'utrullingen til testadressen går ennå (kjøring %s)' % r.get('id')
+    if r.get('conclusion') != 'success': return 'siste utrulling til testadressen er rød (kjøring %s: %s)' % (r.get('id'), r.get('conclusion'))
+    if not r.get('head_sha') or not same(r['head_sha']):
+        return 'det som slippes, er ikke det testadressen har bygget (siste grønne utrulling bygde %s)' % (str(r.get('head_sha') or 'ingen commit')[:8])
+    return ''
+
+
+def alt_i_natt(prs, now):
+    """The line that says the night has had its release, or '' (one release a day: nothing else counts them once no wait on the test
+    edition keeps a second one back). `prs`: the closed pull requests into main, as GitHub lists them; `now`: an aware datetime in
+    Norwegian time. Only a release from the working branch merged since this night's window opened counts: one Jonas started in
+    the day, and a fix released alone (from slipp/auto-*), do not."""
+    start = now.replace(hour=NIGHT[0], minute=0, second=0, microsecond=0).timestamp()
+    for p in prs if isinstance(prs, list) else []:
+        if not isinstance(p, dict) or (p.get('head') or {}).get('ref') != WORK or not p.get('merged_at'): continue
+        try: t = datetime.datetime.fromisoformat(p['merged_at'].replace('Z', '+00:00'))
+        except Exception: continue
+        if start <= t.timestamp() <= now.timestamp():
+            return 'det er alt sluppet i natt (slipp-PR #%s kl. %s): ett slipp i døgnet' % (p.get('number'), t.astimezone(now.tzinfo).strftime('%H:%M'))
+    return ''
+
+
+def test_krav():
+    """What the release PR says of the test edition in its line on the gate."""
+    return ('testutgaven har stått minst %d timer uten en ny feil i feilvarselet' % HOURS_ON_TEST) if HOURS_ON_TEST else 'den siste utrullingen til testadressen er grønn og bygde det som slippes'
+
+
 TILBAKE_NADE = 30   # minutes: «Slipp» moves main and merges it back in the same job; until then nothing is wrong
 
 
@@ -505,7 +541,7 @@ def main():
             ' (og `_shared/` er endret: alle som bruker den)' if shared and funcs else '')); n += 1
     for l in srv_lines(srv):
         L.append('%d. %s' % (n, l)); n += 1
-    L.append('%d. Porten: «Appen på Hetzner» grønn på `%s`, %s, og ingenting i slippet venter på Jonas. Lagringsporten kjører i «Appen på Hetzner» på `main` etter flyttingen (hver spillers lagring startes med bygget før opplastingen; én som ikke starter, stopper slippet, og detstorebla.no står da som før).' % (n, head[:8], ('testutgaven har stått minst %d timer uten en ny feil i feilvarselet' % HOURS_ON_TEST) if HOURS_ON_TEST else 'bygget som slippes, står på testadressen')); n += 1
+    L.append('%d. Porten: «Appen på Hetzner» grønn på `%s`, %s, og ingenting i slippet venter på Jonas. Lagringsporten kjører i «Appen på Hetzner» på `main` etter flyttingen (hver spillers lagring startes med bygget før opplastingen; én som ikke starter, stopper slippet, og detstorebla.no står da som før).' % (n, head[:8], test_krav())); n += 1
     L.append('%d. `main` flyttes fram til `%s` (ikke squash, ikke rebase: commitene skal være de samme som på arbeidsgrenen).' % (n, head[:8])); n += 1
     L.append('%d. Etterpå: «Appen på Hetzner» på `main` grønn, og `https://detstorebla.no/version.json` har ny versjon uten `ch`.' % n)
     L += ['', '## Patchnotatene som kommer med (%d)' % len(new_ids), '']
@@ -560,6 +596,15 @@ def main():
     if tv.get('at') and lastsrc and hours is not None:
         built = datetime.datetime.fromisoformat(tv['at'].replace('Z', '+00:00')).timestamp()
         if int(lastsrc) > built: halt('bygg', 'siste endring som ruller ut, er nyere enn bygget på testadressen (kjøringen går ennå, eller den er rød)')
+    if not a.offline and (a.auto or a.staar):
+        # the roll-out itself, asked of GitHub: done, green, and of the tree the head rolls out (the build's time above cannot tell)
+        runs = gh_api('repos/%s/actions/workflows/deploy.yml/runs?branch=%s&per_page=10' % (REPO, WORK))
+        bf = bygg_feil(runs.get('workflow_runs') if isinstance(runs, dict) else None,
+                       lambda sha: subprocess.run(['git', 'diff', '--quiet', sha, head, '--'] + DEPLOYS, cwd=ROOT, capture_output=True).returncode == 0)
+        if bf and not [k for k in kinds if k == 'bygg']: halt('bygg', bf)
+        if a.auto and NIGHT[0] <= now.hour < NIGHT[1]:
+            an = alt_i_natt(gh_api('repos/%s/pulls?state=closed&base=%s&sort=updated&direction=desc&per_page=10' % (REPO, PROD)), now)
+            if an: halt('klokke', an)
 
     if a.staar and not base: sys.exit('--staar trenger main å regne fra (ikke med --last).')
     if a.staar:                                       # (07.12.2026) the morning's word to Jonas, from what the gate waits for
@@ -760,6 +805,27 @@ def selftest():
     # (Jonas 11.12.2026: the wait on the test edition is taken away; the number can be set back)
     chk(too_young(0.6) == '' and too_young(0.0) == '' and too_young(-0.1) == '' and fresh_last_night(n8, [at(6, 12), at(7, 1, 7)]) is False,
         'too_young: no age is asked of the test edition now, so a build that has stood 0.6 hours does not stop the night\'s release, and no night was «too young»', (too_young(0.6), HOURS_ON_TEST))
+    # (the independent check of PR #577: with no wait, the gate must itself know that the head is what the test edition built, and that
+    # the night has had its release; the six hours hid both)
+    ok_run = {'id': 7, 'status': 'completed', 'conclusion': 'success', 'head_sha': 'aaa'}
+    chk(bygg_feil([ok_run], lambda sha: sha == 'aaa') == '' and bygg_feil([{'id': 9, 'status': 'completed', 'conclusion': 'skipped', 'head_sha': 'x'}, ok_run], lambda sha: sha == 'aaa') == '',
+        'bygg_feil: the newest roll-out is done, green and built what the head rolls out: nothing stops', bygg_feil([ok_run], lambda sha: sha == 'aaa'))
+    chk('går ennå' in bygg_feil([{'id': 8, 'status': 'in_progress', 'conclusion': None, 'head_sha': 'bbb'}, ok_run], lambda sha: True)
+        and 'rød' in bygg_feil([{'id': 8, 'status': 'completed', 'conclusion': 'failure', 'head_sha': 'bbb'}, ok_run], lambda sha: True)
+        and 'rød' in bygg_feil([{'id': 8, 'status': 'completed', 'conclusion': 'cancelled', 'head_sha': 'bbb'}, ok_run], lambda sha: True),
+        'bygg_feil: a roll-out that still runs, or a red or cancelled one, stops although an older one is green (two pushes close together, 10.12.2026 08:44 and 08:45)', '')
+    chk('ikke det testadressen har bygget' in bygg_feil([ok_run], lambda sha: False) and 'svarte ikke' in bygg_feil(None, lambda sha: True) and 'svarte ikke' in bygg_feil([], lambda sha: True)
+        and bygg_feil([{'id': 1, 'status': 'completed', 'conclusion': 'success'}], lambda sha: True) != '',
+        'bygg_feil: a green roll-out of another tree than the head\'s stops, and so does no answer from GitHub or a run with no commit', '')
+    natt = lambda h, m=0: datetime.datetime(2026, 12, 12, h, m, tzinfo=oslo)
+    pr = lambda n, t: {'number': n, 'merged_at': t, 'head': {'ref': WORK}}
+    chk('#600' in alt_i_natt([pr(600, '2026-12-12T02:12:00Z')], natt(4, 5)) and alt_i_natt([pr(599, '2026-12-11T10:23:11Z')], natt(4, 5)) == ''
+        and alt_i_natt([pr(598, '2026-12-11T02:30:00Z')], natt(3, 1)) == '' and alt_i_natt([{'number': 1, 'merged_at': None, 'head': {'ref': WORK}}], natt(4)) == '' and alt_i_natt(None, natt(4)) == ''
+        and alt_i_natt([{'number': 601, 'merged_at': '2026-12-12T02:12:00Z', 'head': {'ref': 'slipp/auto-9'}}], natt(4, 5)) == '',
+        'alt_i_natt: a release merged at 03:12 this night stops the run at 04:05; one Jonas started the day before, the night before\'s, a closed one and a fix released alone do not', alt_i_natt([pr(600, '2026-12-12T02:12:00Z')], natt(4, 5)))
+    chk(fresh_last_night(datetime.datetime(2026, 12, 7, 8, 58, tzinfo=oslo), [at(6, 12), at(7, 4, 50)]) is False and fresh_last_night(n8, [at(6, 12), at(7, 4, 50)], 6) is True,
+        'fresh_last_night: with no wait a change at 04:50 did not make the night too young (with six hours it did)', '')
+    chk('0 timer' not in test_krav() and 'testadressen' in test_krav(), 'test_krav: the release PR does not say «at least 0 hours»', test_krav())
     chk('kravet er 6' in too_young(0.6, 6) and too_young(6.0, 6) == '' and too_young(7.2, 6) == '', 'too_young: with a number set back, a younger build stops and says the number', too_young(0.6, 6))
     # the reserve of oslo_now (no tz database): an aware time with Norway's offset, so its timestamp is the real one
     import builtins
