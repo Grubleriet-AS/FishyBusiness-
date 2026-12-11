@@ -18,8 +18,21 @@ DIR = 'src/js/ui/phone/patch/'
 LISTE = 'src/js/ui/phone/07-patch.js'
 MAKS = {'fil': 16000, 'tittel': 120, 'linje': 1200, 'linjer': 20, 'id': 60}
 ID = re.compile(r'^[a-z0-9][a-z0-9-]*$')
-DATO = re.compile(r'^(\d\d)\.(\d\d)\.(\d{4})$')
-FORBUDT = re.compile('[<>\x00-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]')
+# (the date, and the time the note was written when the writer gives it: only for the order within a day. ASCII digits, as the build)
+DATO = re.compile(r'^([0-9]{2})\.([0-9]{2})\.([0-9]{4})(?: ([0-9]{2}):([0-9]{2}))?$')
+# (the same as FORBUDT in patchfil.mjs: no HTML, no control or unseen characters, nothing unreadable, and none of the build's own marks)
+FORBUDT = re.compile('[<>\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff\ufff9-\ufffd\ud800-\udfff]|@@|@(?:include|text|patch)\\(')
+
+
+def _u16(s):
+    """The length as the build counts it (JavaScript's: UTF-16 units)."""
+    return len(s.encode('utf-16-le', 'surrogatepass')) // 2
+
+
+def _dato_ok(d):
+    m = DATO.fullmatch(d) if isinstance(d, str) else None
+    return bool(m and 1 <= int(m.group(1)) <= 31 and 1 <= int(m.group(2)) <= 12 and 2024 <= int(m.group(3)) <= 2100
+                and (m.group(4) is None or (int(m.group(4)) <= 23 and int(m.group(5)) <= 59)))
 FIL = re.compile(r'^' + re.escape(DIR) + r'[^/]+\.json$')
 
 
@@ -29,20 +42,20 @@ def er_notat(path):
 
 
 def _tekst(s, n):
-    return isinstance(s, str) and bool(s.strip()) and len(s) <= n and not FORBUDT.search(s)
+    return isinstance(s, str) and bool(s.strip()) and _u16(s) <= n and not FORBUDT.search(s)
 
 
 def les(navn, tekst):
     """(entry, why not) of a note file: its name (without the folder) and its text. entry is [id, date, no, en, [[no, en], …]]."""
     stamme = navn[:-5] if navn.endswith('.json') else ''
     if not ID.fullmatch(stamme) or len(stamme) > MAKS['id']: return None, 'navnet er ikke <id>.json med små bokstaver, tall og bindestrek'
-    if not isinstance(tekst, str) or len(tekst) > MAKS['fil']: return None, 'fila er større enn %d tegn' % MAKS['fil']
+    if not isinstance(tekst, str) or _u16(tekst) > MAKS['fil']: return None, 'fila er større enn %d tegn' % MAKS['fil']
     try: e = json.loads(tekst)
     except ValueError: return None, 'ikke gyldig JSON'
     if not isinstance(e, list) or len(e) != 5: return None, 'ikke en liste med de fem feltene [id, dato, tittel, title, linjer]'
     i, dato, no, en, linjer = e
     if i != stamme: return None, 'id-en er ikke filas navn'
-    if not isinstance(dato, str) or not DATO.fullmatch(dato): return None, 'datoen er ikke dd.mm.åååå'
+    if not _dato_ok(dato): return None, 'datoen er ikke dd.mm.åååå, med eller uten klokkeslett (tt:mm) etter'
     if not _tekst(no, MAKS['tittel']) or not _tekst(en, MAKS['tittel']): return None, 'tittelen mangler på et av språkene, er for lang, eller har tegn en tekst ikke skal ha (< > eller kontrolltegn)'
     if not isinstance(linjer, list) or not linjer or len(linjer) > MAKS['linjer']: return None, 'linjene er ikke en liste med 1 til %d par' % MAKS['linjer']
     for l in linjer:
@@ -58,8 +71,8 @@ def som_fil(e):
 
 
 def sorter(es):
-    """The newest first: by the date, and within a day by the id (as the build does)."""
-    k = lambda e: DATO.fullmatch(e[1]).group(3) + DATO.fullmatch(e[1]).group(2) + DATO.fullmatch(e[1]).group(1)
+    """The newest first: by the date and the time, and then by the id (as the build does)."""
+    def k(e): m = DATO.fullmatch(e[1]); return m.group(3) + m.group(2) + m.group(1) + (m.group(4) or '00') + (m.group(5) or '00')
     return sorted(sorted(es, key=lambda e: e[0]), key=k, reverse=True)
 
 
@@ -164,7 +177,22 @@ def selftest():
              ('ingen linjer', 'rutefane-111226.json', ok[:4] + [[]]), ('en linje med tre tekster', 'rutefane-111226.json', ok[:4] + [[['a', 'b', 'c']]]), ('en linje som er en tekst', 'rutefane-111226.json', ok[:4] + [['a']]),
              ('en linje med et objekt', 'rutefane-111226.json', ok[:4] + [[[{'a': 1}, 'b']]]), ('for mange linjer', 'rutefane-111226.json', ok[:4] + [[['a', 'b']] * (MAKS['linjer'] + 1)]),
              ('en for lang linje', 'rutefane-111226.json', ok[:4] + [[['a' * (MAKS['linje'] + 1), 'b']]]), ('en for lang tittel', 'rutefane-111226.json', ok[:2] + ['a' * (MAKS['tittel'] + 1)] + ok[3:]),
-             ('en for stor fil', 'rutefane-111226.json', j(ok) + ' ' * MAKS['fil'])]
+             ('en for stor fil', 'rutefane-111226.json', j(ok) + ' ' * MAKS['fil']),
+             # what the independent check of the step found the two readers apart on, or found let through: each is no note in both
+             ('en tittel som bare er et usynlig tegn', 'rutefane-111226.json', ok[:2] + ['\ufeff'] + ok[3:]), ('andre sifre i datoen', 'rutefane-111226.json', ok[:1] + ['\u0661\u0661.\u0661\u0662.\u0662\u0660\u0662\u0666'] + ok[2:]),
+             ('fullbredde-sifre i datoen', 'rutefane-111226.json', ok[:1] + ['\uff11\uff11.\uff11\uff12.\uff12\uff10\uff12\uff16'] + ok[2:]), ('en dato som ikke finnes', 'rutefane-111226.json', ok[:1] + ['99.99.9999'] + ok[2:]),
+             ('et klokkeslett som ikke finnes', 'rutefane-111226.json', ok[:1] + ['11.12.2026 25:00'] + ok[2:]),
+             ('en tittel som er lang i byggets mål (61 emoji)', 'rutefane-111226.json', ok[:2] + ['\U0001F41F' * 61] + ok[3:]), ('en linje som er lang i byggets mål', 'rutefane-111226.json', ok[:4] + [[['\U0001F41F' * 601, 'b']]]),
+             ('en enslig surrogat', 'rutefane-111226.json', '["rutefane-111226", "11.12.2026", "a\\ud800b", "T", [["a", "b"]]]'), ('et tegn som ikke lot seg lese', 'rutefane-111226.json', ok[:2] + ['a\ufffdb'] + ok[3:]),
+             ('byggets merke @include i en tekst', 'rutefane-111226.json', ok[:2] + ['a@include(../docs/x.md)b'] + ok[3:]), ('byggets merke @text', 'rutefane-111226.json', ok[:4] + [[['a', '/*@text(data/x.json)*/null']]]),
+             ('byggets kildemerke', 'rutefane-111226.json', ok[:4] + [[['/*@@src js/ui/10i-shop.js:1@@*/', 'b']]]), ('et usynlig tegn i en linje', 'rutefane-111226.json', ok[:4] + [[['a\u200bb', 'c']]]),
+             ('et tegn som snur leseretningen', 'rutefane-111226.json', ok[:4] + [[['a\u202eb', 'c']]])]
+    # ... and what is a note in both: the time after the date, entities and look-alikes (they are text on the screen), emoji within the limits
+    godtas = [('klokkeslett etter datoen', ok[:1] + ['11.12.2026 16:05'] + ok[2:]), ('en entitet er tekst', ok[:4] + [[['&lt;img onerror=x&gt; &#60;', 'b']]]), ('fullbredde-tegn er tekst', ok[:4] + [[['\uff1cb\uff1e javascript:x', 'b']]]),
+              ('emoji innenfor lengdene', ok[:2] + ['\U0001F41F' * 60] + ok[3:]), ('et krøllalfa alene', ok[:4] + [[['skriv til post@detstorebla.no', 'b']]])]
+    for what, e in godtas: eq('et notat: ' + what, les('rutefane-111226.json', j(e))[0] is not None, True)
+    eq('to notater samme dag: det som er skrevet sist, står øverst; uten klokkeslett regnes det som 00:00',
+       [e[0] for e in sorter([['a-1', '11.12.2026 09:00', 'a', 'a', []], ['z-1', '11.12.2026 16:05', 'a', 'a', []], ['m-1', '11.12.2026', 'a', 'a', []], ['aal-1', '12.12.2026', 'a', 'a', []], ['z-2', '12.12.2026', 'a', 'a', []]])], ['aal-1', 'z-2', 'z-1', 'a-1', 'm-1'])
     for what, navn, e in cases: nei(what, navn, e)
     eq('rekkefølgen: nyeste dato først, så id-en', [e[0] for e in sorter([['b-1', '10.12.2026', 'a', 'a', []], ['c-1', '11.12.2026', 'a', 'a', []], ['a-1', '11.12.2026', 'a', 'a', []], ['d-1', '01.01.2027', 'a', 'a', []]])], ['d-1', 'a-1', 'c-1', 'b-1'])
     # the old way read as the same fields
@@ -176,11 +204,17 @@ def selftest():
         eq('den gamle måten, ikke bare tekst: ' + what, fra_js([js[0], l]), None)
     # the build's reading (tools/ci/patchfil.mjs) answers the same on every case
     here = os.path.dirname(os.path.abspath(__file__))
-    alle = [('ok', 'rutefane-111226.json', j(ok))] + [(w, n, e if isinstance(e, str) else j(e)) for w, n, e in cases]
+    alle = [('ok', 'rutefane-111226.json', j(ok))] + [(w, n, e if isinstance(e, str) else j(e)) for w, n, e in cases] + [(w, 'rutefane-111226.json', j(e)) for w, e in godtas]
     prog = "import {les} from %s; const c = JSON.parse(process.argv[1]); console.log(JSON.stringify(c.map(([w, n, t]) => !les(n, t).feil)));" % json.dumps('file://' + os.path.join(here, 'patchfil.mjs'))
     try:
         p = subprocess.run(['node', '--input-type=module', '-e', prog, json.dumps(alle)], capture_output=True, text=True, timeout=60)
         eq('bygget og porten leser notatfilene likt', json.loads(p.stdout) if p.returncode == 0 else p.stderr[-300:], [les(n, t)[0] is not None for _, n, t in alle])
+        # the order too, whatever language the machine speaks (localeCompare put «aal» after «z» in Norwegian)
+        es = [['aal-1', '11.12.2026', 'a', 'a', [['a', 'b']]], ['z-1', '11.12.2026', 'a', 'a', [['a', 'b']]], ['ab-1', '11.12.2026 09:00', 'a', 'a', [['a', 'b']]], ['a1-1', '10.12.2026', 'a', 'a', [['a', 'b']]]]
+        prog2 = "import {sorter, somJs} from %s; const es = JSON.parse(process.argv[1]); console.log(JSON.stringify([sorter(es).map(e => e[0]), JSON.parse(somJs(sorter(es))).map(e => e[1])]));" % json.dumps('file://' + os.path.join(here, 'patchfil.mjs'))
+        for lc in ('nb_NO.UTF-8', 'da_DK.UTF-8', 'C'):
+            p2 = subprocess.run(['node', '--input-type=module', '-e', prog2, json.dumps(es)], capture_output=True, text=True, timeout=60, env=dict(os.environ, LC_ALL=lc, LANG=lc))
+            eq('rekkefølgen i bygget er portens, på en maskin med språket %s, og klokkeslettet legges ikke i siden' % lc, json.loads(p2.stdout) if p2.returncode == 0 else p2.stderr[-200:], [[e[0] for e in sorter(es)], ['11.12.2026', '11.12.2026', '11.12.2026', '10.12.2026']])
     except (OSError, subprocess.TimeoutExpired) as x: print('--   node ikke her: byggets leser er ikke sammenlignet (%s)' % x)
     # two fixes with a note each (ferdig-når 1 of steg 238): each note a file of its own merges clean both ways, and the build has
     # both at the top in the same order whichever way; the old way, two entries at the top of the list, is a conflict both ways

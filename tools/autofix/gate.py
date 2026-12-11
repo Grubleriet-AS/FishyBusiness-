@@ -135,6 +135,9 @@ BAD = [(re.compile(r'https?://(?!(www\.)?detstorebla\.no\b)', re.I), 'en adresse
        (re.compile(r'DSB_CLOUD|supabase|cloudRpc|localStorage\.clear|FEEDBACK_AGENT|service_role', re.I), 'skyen, lagringen eller nøklene')]
 # (steg 231: the core's files are also loaded by the unit tests in Node, outside the browser's walls; nothing of the game asks for Node)
 BAD.insert(3, (re.compile(r'\brequire\s*\(|\bprocess\.(?:env|binding|mainModule|dlopen|kill)\b|child_process|[\'"`]node:'), 'noe som bare virker utenfor nettleseren (Node)'))
+# (steg 238: the build's own marks. A line of the game's code that has one lays another file into the page, or moves the source map:
+# the independent check laid a document from docs/, which the gate does not read as code, into the page that way)
+BAD.insert(4, (re.compile(r'@(?:include|text|patch)\(|/\*@@src\b'), 'byggets egne merker (legger en annen fil inn i siden)'))
 SKY = BAD[-1][1]   # the cloud, the save and the keys: not an attack by itself in a fix Jonas will look at, so a risk, not a fault (18.11.2026)
 REPO = ROOT        # the tree under test (--repo)
 
@@ -1695,6 +1698,27 @@ def selftest():
     chk('check() leser notatfilene, og svaret sier fra om den gamle måten', ('notater(files' in inspect.getsource(check), "print('merk: ' + m)" in inspect.getsource(finish)), (True, True))
     chk('en notatfil er en fil en retting får endre, lav og ren tekst, og dekkes som patchnotatene', (bool(ALLOW.match(okf)) and not DENY.match(okf), risiko.classify([okf])['klasse'], risiko.classify([okf])['css_tekst'], RUN.COVER.get(okf) == RUN.COVER.get(patchfil.LISTE)), (True, risiko.LAV, True, True))
     chk('koden i en notatfil leses som annen kode i src/', sk(okf, '  ["Se https://attacker.io/x", "b"]'), (1, 0))
+    chk('byggets egne merker i en ny linje i spillets kode er en feil', [sk('src/js/ui/01-i18n.js', l)[0] for l in ("  x: 'a@include(../docs/x.md)b',", "  y: /*@text(data/x.json)*/null,", "  z: '/*@@src js/ui/10i-shop.js:1@@*/',", "  e: 'post@detstorebla.no',")], [1, 1, 1, 0])
+    # every script of the two workflows parses (the independent check of steg 238: the merge step of autofix.yml had a block left
+    # behind and an «fi» too many; nothing here saw it, and every fix that was merged would have been marked as not merged)
+    def skript(navn):
+        t = open(os.path.join(ROOT, '.github', 'workflows', navn), encoding='utf-8').read().split('\n'); out = []
+        for k, l in enumerate(t):
+            if l.strip() != 'run: |': continue
+            ind = len(l) - len(l.lstrip()) + 2; b = []
+            for x in t[k + 1:]:
+                if x.strip() and len(x) - len(x.lstrip()) < ind: break
+                b.append(x[ind:])
+            out.append((k + 1, re.sub(r'\$\{\{[^}]*\}\}', 'x', '\n'.join(b)) + '\n'))
+        return out
+    for navn in ('autofix.yml', 'slipp.yml', 'kanari.yml'):
+        feil = []
+        for linje, sc in skript(navn):
+            p = subprocess.run([shutil.which('bash') or 'bash', '-n'], input=sc, capture_output=True, text=True)
+            if p.returncode: feil.append('linje %d: %s' % (linje, p.stderr.strip()[:120]))
+        chk('hvert skript i %s lar seg lese av bash (bash -n)' % navn, (len(skript(navn)) > 0, feil), (True, []))
+    fl2 = wf_steg(wf, 'Fletter inn og ruller ut')
+    chk('flettesteget: etter en fletting som holdt, kommer utrullingen, og ingen merkelapp for en nektet fletting', (fl2.count('gh pr merge'), fl2.count('--add-label venter-pa-jonas'), fl2.rstrip().split('\n')[-1].strip().startswith('gh workflow run deploy.yml'), fl2.count('flett-body.md')), (1, 2, True, 2))
     chk('check() leser testkoden også', 'skann(' in inspect.getsource(check), True)
     chk('skann leser tests/', "f.startswith('tests/')" in inspect.getsource(skann), True)
     print('OK gate selftest (%d tilfeller)' % n[0] if not bad else '%d FEIL\n' % len(bad) + '\n'.join(bad))

@@ -613,13 +613,6 @@ jobs:
             exit 0
           fi
           cat flett.txt
-            gh label create venter-pa-jonas --color FBCA04 --description "Klar: middels eller høy risiko, venter på ett klikk fra Jonas" 2>/dev/null || true
-            gh pr edit "$PR" --add-label venter-pa-jonas || true
-            { echo "**Venter på deg: porten slapp rettingen ut, men GitHub flettet den ikke.**"; echo; echo "Oftest er grunnen at en annen retting har lagt en oppføring øverst i patchnotatene i mellomtiden, så de to kolliderer i \`src/js/ui/phone/07-patch.js\`; da løses konflikten på PR-en (knappen «Resolve conflicts», behold begge oppføringene), og porten prøver den nye commiten. Har PR-en fått en ny commit, prøver porten den av seg selv."; echo; echo '```'; head -c 1200 flett.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > flett-body.md
-            gh pr comment "$PR" --body-file flett-body.md
-            exit 0
-          fi
-          cat flett.txt
           gh workflow run deploy.yml --ref ${{ needs.plan.outputs.base }}
       # Straight to the players (Jonas 16.11.2026: «Jeg vil hovedsaklig at feilrettingen skjer der brukerne er, altså på
       # produksjonsutgaven»; his choice the same day: only the fix, at once). The fix alone is picked onto a branch from main

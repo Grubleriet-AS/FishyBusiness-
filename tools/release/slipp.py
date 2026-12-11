@@ -90,7 +90,7 @@ def note_files(ref, show=None, names=None):
         names = [f for f in t.stdout.splitlines() if patchfil.er_notat(f)] if not t.returncode else []
     show = show or (lambda f: subprocess.run(['git', 'show', ref + ':' + f], cwd=ROOT, capture_output=True, text=True).stdout)
     es = [e for e in (patchfil.les(os.path.basename(f), show(f))[0] for f in names) if e]
-    return [(e[0], e[1], e[2]) for e in patchfil.sorter(es)]
+    return [(e[0], e[1][:10], e[2]) for e in patchfil.sorter(es)]   # (the date without the time the note may carry for the order)
 
 
 def commits(rng, last=0):

@@ -40,9 +40,13 @@ function expand(file, stack = []){
   const text = readFileSync(join(SRC, file), 'utf8'), js = file.endsWith('.js');
   // (@text puts a file in as one line, so the lines after it are where they were)
   // (/*@patch(dir)*/[] is the patch notes that lie in files of their own, as one line of JSON; a file that is not a note stops the build)
-  const out = (js && text.includes('/*@patch(') ? patchfiler(text, SRC) : text).replace(/\/\*@text\(([^)]+)\)\*\/null/g, (_, path) => JSON.stringify(readFileSync(join(SRC, path), 'utf8').replace(/\n$/, '')).replace(/<\//g, '<\\/'))
+  const out0 = text.replace(/\/\*@text\(([^)]+)\)\*\/null/g, (_, path) => JSON.stringify(readFileSync(join(SRC, path), 'utf8').replace(/\n$/, '')).replace(/<\//g, '<\\/'))
     .replace(/\/\*@include\(([^)]+)\)\*\/null|@include\(([^)]+)\)/g,
     (_, jsonPath, path, at, whole) => expand(jsonPath || path, [...stack, file]).replace(/\n$/, '') + (js ? MARK(file, whole.slice(0, at).split('\n').length) : ''));
+  // The notes go in last, after every @include and @text of the file is expanded: nothing in a note's text is read as one of the
+  // build's own marks (the independent check of steg 238 laid a document into the page with «@include(» in a title; the readers
+  // refuse the marks in a note as well)
+  const out = js && out0.includes('/*@patch(') ? patchfiler(out0, SRC) : out0;
   return js ? MARK(file, 1) + out : out;
 }
 function srcMarks(page){

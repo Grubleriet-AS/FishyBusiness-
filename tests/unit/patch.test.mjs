@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import vm from 'node:vm';
-import { settInn, lesAlle, les, somJs, DIR } from '../../tools/ci/patchfil.mjs';
+import { settInn, lesAlle, les, somJs, vist, DIR } from '../../tools/ci/patchfil.mjs';
 
 export default function (t){
   const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
@@ -28,7 +28,7 @@ export default function (t){
   // the list as it stood is the same, entry for entry, below the notes from the files
   t.eq(PATCH.length, filer.length + bare.length, 'bygget legger notatfilene til, og tar ingenting bort');
   t.ok(JSON.stringify(PATCH.slice(filer.length)) === JSON.stringify(bare), 'oppføringene som sto i lista, er de samme og i samme rekkefølge');
-  t.ok(JSON.stringify(PATCH.slice(0, filer.length)) === JSON.stringify(filer), 'notatfilene står øverst, nyeste først');
+  t.ok(JSON.stringify(PATCH.slice(0, filer.length)) === JSON.stringify(filer.map(vist)), 'notatfilene står øverst, nyeste først');
 
   // a made-up tree: two note files above a list, and the game's own patchNew on the result
   const d = mkdtempSync(join(tmpdir(), 'patchtest-'));
@@ -45,10 +45,22 @@ export default function (t){
     const ny_ = seen => vm.runInNewContext(ut.slice(ut.indexOf('const PATCH')) + '; patchNew()', {S:{settings:{patchSeen:seen}}});
     t.eq([ny_('gammel-011226'), ny_('kart-101226'), ny_('rutefane-111226'), ny_(undefined), ny_('finnes-ikke')], [2, 1, 0, 4, 4],
       'merket for «nytt» teller notatene over det spilleren har sett, også når de kommer fra filer');
-    // a file that is not a note stops the build, and so does an id the list already has
+    // the notes of one day: the one written last stands at the top, so the badge counts it for a player who had seen the first
+    // (the independent check of the step: by the id alone a second note of the day could land below the one the player had seen)
+    const sent = ['aaa-111226', '11.12.2026 16:05', 'Sent', 'Late', [['a', 'b']]], tidlig = ['zzz-111226', '11.12.2026 09:00', 'Tidlig', 'Early', [['a', 'b']]];
+    fil(tidlig); const P1 = liste(settInn(mal, d)); fil(sent); const ut2 = settInn(mal, d), P2 = liste(ut2);
+    t.eq([P1[0][0], P2.slice(0, 3).map(p => p[0]), P2[0][1]], ['zzz-111226', ['aaa-111226', 'zzz-111226', 'rutefane-111226'], '11.12.2026'], 'to notater samme dag: det som er skrevet sist, øverst; klokkeslettet vises ikke');
+    t.eq(vm.runInNewContext(ut2.slice(ut2.indexOf('const PATCH')) + '; patchNew()', {S:{settings:{patchSeen:'zzz-111226'}}}), 1, 'spilleren som hadde sett dagens første notat, får merket for det neste');
+    rmSync(join(d, DIR, sent[0] + '.json')); rmSync(join(d, DIR, tidlig[0] + '.json'));
+    // a file that is not a note stops the build; an id the list already has is left out (two changes that are each right alone can
+    // meet that way, and that must not stop the build for everyone)
     const feiler = e => { fil(e); try { settInn(mal, d); return false; } catch (x) { return true; } finally { rmSync(join(d, DIR, e[0] + '.json')); } };
-    t.eq([feiler(['html-111226', '11.12.2026', '<img src=x onerror=alert(1)>', 'x', [['a', 'b']]]), feiler(['gammel-011226', '11.12.2026', 'A', 'A', [['a', 'b']]])], [true, true],
-      'en notatfil med HTML, eller med en id lista alt har, stopper bygget');
+    t.eq([feiler(['html-111226', '11.12.2026', '<img src=x onerror=alert(1)>', 'x', [['a', 'b']]]), feiler(['merke-111226', '11.12.2026', 'a@include(../docs/x.md)b', 'x', [['a', 'b']]]),
+          feiler(['kilde-111226', '11.12.2026', 'A', 'A', [['/*@@src js/ui/10i-shop.js:1@@*/', 'b']]])], [true, true, true],
+      'en notatfil med HTML, eller med et av byggets egne merker i en tekst, stopper bygget');
+    fil(['gammel-011226', '11.12.2026', 'A', 'A', [['a', 'b']]]); const w0 = console.warn; let sagt = 0; console.warn = () => { sagt++; };
+    let Pd; try { Pd = liste(settInn(mal, d)); } finally { console.warn = w0; rmSync(join(d, DIR, 'gammel-011226.json')); }
+    t.eq([Pd.map(p => p[0]), sagt], [['rutefane-111226', 'kart-101226', 'gammel-011226', 'p0'], 1], 'en notatfil med en id lista alt har, utelates og sies, og bygget går');
     t.eq([!!les('a-1.json', '["a-1","11.12.2026","A","A",[["a","b"]],"x"]').feil, !!les('a-1.json', '["a-1","11.12.2026",{"toString":1},"A",[["a","b"]]]').feil, !!les('a-1.json', 'x()').feil], [true, true, true],
       'bare de fem feltene, bare tekst, bare JSON');
     t.ok(!/[<>\u2028\u2029]/.test(somJs([['a-1', '11.12.2026', 'A\u2028', 'A', [['</script>', 'b']]]])), 'det som legges i siden, kan ikke avslutte skriptet det står i');

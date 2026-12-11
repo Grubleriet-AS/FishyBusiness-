@@ -54,6 +54,9 @@ def oppdater(d, fix, work):
     notes' list, and the fix's entries are files of their own now; ('oppdatert', '') nothing to merge; ('nei', why) left as it
     was, nothing committed."""
     if git(d, 'merge-base', '--is-ancestor', work, fix, check=False).returncode == 0: return 'oppdatert', ''
+    # (no link and no submodule anywhere in the fix's tree: the gate stops a fix that has one, but this may run before the gate has
+    # answered, and it writes files into the tree; the independent check of the step had a note written outside it through a link)
+    if any(l[:6] in ('120000', '160000') for l in git(d, 'ls-tree', '-r', fix).split('\n')): return 'nei', 'rettingens tre har en symlenke eller en undermodul'
     m = git(d, 'merge', '--no-ff', '--no-edit', '-m', 'Flett arbeidsgrenen inn i rettingen', work, check=False)
     if m.returncode == 0: return 'ren', ''
     def nei(why): git(d, 'merge', '--abort', check=False); return 'nei', why
@@ -69,7 +72,8 @@ def oppdater(d, fix, work):
         f = patchfil.DIR + e[0] + '.json'
         if "['%s'," % e[0] in har or os.path.lexists(os.path.join(d, f)) or git(d, 'cat-file', '-e', work + ':' + f, check=False).returncode == 0:
             return nei('notatet %s står alt på arbeidsgrenen' % e[0])
-    if os.path.islink(os.path.join(d, patchfil.LISTE)): return nei('patchnotatene er en lenke')
+    inne = os.path.realpath(d) + os.sep
+    if os.path.islink(os.path.join(d, patchfil.LISTE)) or not (os.path.realpath(os.path.join(d, patchfil.DIR)) + os.sep).startswith(inne): return nei('patchnotatene eller mappa for dem er en lenke')
     with open(os.path.join(d, patchfil.LISTE), 'wb') as f: f.write(theirs)
     os.makedirs(os.path.join(d, patchfil.DIR), exist_ok=True)
     for e in es:
@@ -98,7 +102,10 @@ def kandidat(pr):
     if (pr.get('base') or {}).get('ref') != WORK: return 'går ikke inn i arbeidsgrenen'
     if ((pr.get('head') or {}).get('repo') or {}).get('full_name') != REPO: return 'kommer fra et annet repo'
     if STOPPET in labels: return 'porten har stoppet den for en feil'
-    if OPPDATER not in labels and pr.get('mergeable') is not False: return 'har verken merkelappen %s eller konflikt' % OPPDATER
+    if OPPDATER in labels: return ''
+    if pr.get('mergeable') is not False: return 'har verken merkelappen %s eller konflikt' % OPPDATER
+    # (in conflict without the label: once. One that already waits for Jonas has been tried, or is his: no comment every hour)
+    if VENTER in labels: return 'venter alt på Jonas'
     return ''
 
 
@@ -124,6 +131,12 @@ def en(n, dry):
             try: merk(VENTER, True)
             except RuntimeError: pass
             si('**Venter på deg:** rettingen lar seg ikke flette inn i arbeidsgrenen, og grenen kunne ikke oppdateres av seg selv: %s. Løs konflikten på PR-en, så prøver porten den nye commiten.' % w)
+        elif what == 'oppdatert' and OPPDATER in {l.get('name') for l in pr.get('labels') or []}:
+            # (the gate said yes and GitHub would not merge, but the branch has everything the working branch has: nothing to
+            # bring up to date, and no new commit for the gate to try. Said, never silent)
+            try: merk(VENTER, True)
+            except RuntimeError: pass
+            si('**Venter på deg:** porten sa ja, GitHub flettet ikke, og grenen har alt arbeidsgrenen har, så det er ingenting å oppdatere. Se på PR-en: noe annet enn en konflikt står i veien for flettingen.')
         if OPPDATER in {l.get('name') for l in pr.get('labels') or []}:
             try: merk(OPPDATER, False)
             except RuntimeError: pass
@@ -139,13 +152,14 @@ def selftest():
         if got != want: bad.append(what); print('FEIL %s: %r != %r' % (what, got, want))
     E = lambda i, t="Linje.": "    ['%s', '11.12.2026', 'Tittel', 'Title', [\n       [%s, 'Line.']]],\n" % (i, t if t.startswith('L(') else "'%s'" % t)
     liste = lambda *es: "  const PATCH = [\n    .../*@patch(js/ui/phone/patch)*/[],\n" + ''.join(es) + "  ];\n"
-    def prove(fix_liste, work_liste, annen=False, work_fil=None):
-        d = tempfile.mkdtemp(prefix='oppdater-test-')
+    def prove(fix_liste, work_liste, annen=False, work_fil=None, lenke=False):
+        d = tempfile.mkdtemp(prefix='oppdater-test-'); utenfor = tempfile.mkdtemp(prefix='oppdater-utenfor-') + '/mappe'
         try:
             def skriv(f, t): os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True); open(os.path.join(d, f), 'w', encoding='utf-8').write(t)
             git(d, 'init', '-q', '-b', 'arbeid'); skriv(patchfil.LISTE, liste(E('gammel-011226'))); skriv('kode.js', 'a\n'); skriv('annen.txt', 'a\n'); git(d, 'add', '-A'); git(d, 'commit', '-q', '-m', 'utgangspunktet')
             git(d, 'checkout', '-q', '-b', 'fiks'); skriv(patchfil.LISTE, fix_liste); skriv('kode.js', 'b\n')
             if annen: skriv('annen.txt', 'rettingen\n')
+            if lenke: os.makedirs(utenfor); os.makedirs(os.path.dirname(os.path.join(d, patchfil.DIR.rstrip('/')))  , exist_ok=True); os.symlink(utenfor, os.path.join(d, patchfil.DIR.rstrip('/')))
             git(d, 'add', '-A'); git(d, 'commit', '-q', '-m', 'rettingen'); fix = git(d, 'rev-parse', 'HEAD').strip()
             git(d, 'checkout', '-q', 'arbeid'); skriv(patchfil.LISTE, work_liste); skriv('uslippet.js', 'x\n')
             if annen: skriv('annen.txt', 'arbeidsgrenen\n')
@@ -153,11 +167,11 @@ def selftest():
             git(d, 'add', '-A'); git(d, 'commit', '-q', '-m', 'en annen retting'); git(d, 'checkout', '-q', 'fiks')
             what, w = oppdater(d, fix, 'arbeid')
             filer = sorted(os.listdir(os.path.join(d, patchfil.DIR))) if os.path.isdir(os.path.join(d, patchfil.DIR)) else []
-            return {'what': what, 'w': w, 'liste_som_arbeid': git(d, 'diff', '--quiet', 'arbeid', 'HEAD', '--', patchfil.LISTE, check=False).returncode == 0,
+            return {'utenfor': os.listdir(utenfor) if os.path.isdir(utenfor) else [], 'what': what, 'w': w, 'liste_som_arbeid': git(d, 'diff', '--quiet', 'arbeid', 'HEAD', '--', patchfil.LISTE, check=False).returncode == 0,
                     'filer': filer, 'flyttet': git(d, 'rev-parse', 'HEAD').strip() != fix, 'rent_tre': git(d, 'status', '--porcelain').strip() == '',
                     'notat': patchfil.les('kart-111226.json', open(os.path.join(d, patchfil.DIR, 'kart-111226.json'), encoding='utf-8').read())[0] if 'kart-111226.json' in filer else None,
                     'arbeid_inne': git(d, 'merge-base', '--is-ancestor', 'arbeid', 'HEAD', check=False).returncode == 0}
-        finally: shutil.rmtree(d, ignore_errors=True)
+        finally: shutil.rmtree(d, ignore_errors=True); shutil.rmtree(os.path.dirname(utenfor), ignore_errors=True)
     g, k, r = E('gammel-011226'), E('kart-111226', "Dra og knips i kartet, båtens «egen» fart."), E('rutefane-111226')
     # the collision of #549 and #558: each fix a new entry at the top of the list
     t = prove(liste(k, g), liste(r, g))
@@ -172,10 +186,15 @@ def selftest():
                      ('notatet står alt på arbeidsgrenen som fil', dict(fix_liste=liste(k, g), work_liste=liste(r, g), work_fil='kart-111226'))):
         t = prove(**kw)
         eq('røres ikke: ' + what, (t['what'], t['flyttet'], t['rent_tre']), ('nei', False, True))
+    t = prove(liste(k, g), liste(r, g), lenke=True)
+    eq('rettingen har gjort mappa for notater til en lenke ut av treet: røres ikke, og ingenting skrives utenfor', (t['what'], t['flyttet'], t['utenfor']), ('nei', False, []))
     eq('notater_av: hele oppføringer med tekst, ellers ingenting', (len(notater_av((k + r).rstrip('\n').split('\n')) or []), notater_av(k.split('\n')[:1]), notater_av(["       ['en linje til', 'b'],"])), (2, None, None))
+    kode0 = open(os.path.abspath(__file__), encoding='utf-8').read().split('def selftest')[0]
     P = lambda **k: dict({'state': 'open', 'labels': [{'name': AUTOFIX}, {'name': OPPDATER}], 'base': {'ref': WORK}, 'head': {'repo': {'full_name': REPO}}, 'mergeable': None}, **k)
     eq('hvilke PR-er Driften oppdaterer', [kandidat(p) == '' for p in (P(), P(labels=[{'name': AUTOFIX}], mergeable=False), P(labels=[{'name': AUTOFIX}], mergeable=True), P(labels=[{'name': OPPDATER}]),
-        P(state='closed'), P(base={'ref': 'main'}), P(head={'repo': {'full_name': 'annen/klone'}}), P(labels=[{'name': AUTOFIX}, {'name': OPPDATER}, {'name': STOPPET}]))], [True, True, False, False, False, False, False, False])
+        P(state='closed'), P(base={'ref': 'main'}), P(head={'repo': {'full_name': 'annen/klone'}}), P(labels=[{'name': AUTOFIX}, {'name': OPPDATER}, {'name': STOPPET}]),
+        P(labels=[{'name': AUTOFIX}, {'name': VENTER}], mergeable=False), P(labels=[{'name': AUTOFIX}, {'name': VENTER}, {'name': OPPDATER}], mergeable=False))], [True, True, False, False, False, False, False, False, False, True])
+    eq('en PR som alt er oppdatert, men som GitHub ikke flettet, blir sagt og ikke stille', "what == 'oppdatert' and OPPDATER in" in kode0, True)
     src = open(os.path.abspath(__file__), encoding='utf-8').read()
     kode = src.split('def selftest')[0]; push = [l.strip() for l in kode.split('\n') if "'push'" in l]
     eq('én push, til rettingens egen gren, aldri med tvang; ingenting flettes inn i arbeidsgrenen herfra',
@@ -194,7 +213,7 @@ def main():
         for p in prs:
             if AUTOFIX not in {l.get('name') for l in p.get('labels') or []}: continue
             try: en(p['number'], a.dry)
-            except Exception as e: print('#%s: lot seg ikke oppdatere (%s)' % (p['number'], str(e)[:200]))
+            except Exception as e: print('FEIL #%s: lot seg ikke oppdatere (%s). Står i Driftens rapport; prøves igjen neste time.' % (p['number'], str(e)[:200]))
         return 0
     print(__doc__); return 2
 
