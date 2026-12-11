@@ -94,6 +94,8 @@ jobs:
             if git show origin/ccr-5e1ba2f4-pusvyd:tools/release/kanari.py > "$RUNNER_TEMP/kanari.py" 2>/dev/null; then
               tr=; if [ "$TROSS" = ja ]; then tr=--tross; fi
               python3 "$RUNNER_TEMP/kanari.py" las --head "$sha" --gren "$GREN" $tr || { echo "Slippet går ikke nå (kanarien, linja over). Bare Jonas slipper forbi, med «tross_nodbrems: ja»."; exit 1; }
+            else
+              case "$GREN" in slipp/kanari-tilbake-*) echo "Fant ikke tools/release/kanari.py på arbeidsgrenen: $GREN slippes ikke uten sjekken av at den er en ren revertering."; exit 1;; esac
             fi
           else
             case "$GREN" in slipp/kanari-tilbake-*) echo "Bryteren KANARI står ikke på: $GREN slippes ikke."; exit 1;; esac

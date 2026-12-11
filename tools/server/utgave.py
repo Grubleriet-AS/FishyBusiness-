@@ -57,6 +57,7 @@ V_RE = re.compile(r'^[0-9a-f]{8,40}$')
 BUCKETS = 256          # the first two hex digits of the cookie dsb_b
 ANDEL_MAKS = 50        # a canary is never more than half the players
 KANARI_MAKS_MIN = 170  # brems_tall reads at most the last three hours, so a canary is decided before that
+KLAR_RE = re.compile(r'^[ \t]*import[ \t]+kanari[ \t]+kanari[ \t]*$', re.M)   # the line of tools/server/Caddyfile that gives the production the canary
 CADDYFILE = os.environ.get('DSB_CADDYFILE', '/etc/caddy/Caddyfile')
 
 
@@ -132,10 +133,14 @@ def publish(v, commit='', av='slipp'):
     """neste/ as releases/<v>, and the pointer to it. Returns the edition before."""
     if not V_RE.match(v or ''): raise ValueError('ikke en versjon: %r' % v)
     if not os.path.islink(P('current')): raise ValueError('current/ er ikke en peker ennå (setup.sh: utgave.py omgjor)')
-    _edition(v)
     fra = current()
-    if fra == v: return fra
-    k = kanari()
+    if fra == v: _edition(v); return fra
+    k = kanari(); old = _kstate()
+    # a canary is decided by the brake and by nothing else: its own edition does not go to all by a question that lacks "kanari" (a
+    # re-run of the release job at night, or with the switch off), neither while it runs nor after it was taken back
+    if k and k.get('v') == v: raise ValueError('utgaven %s går som kanari og avgjøres av serveren' % v)
+    if old.get('v') == v and old.get('status') == 'tilbake': raise ValueError('utgaven %s ble rullet tilbake av kanarien (%s)' % (v, old.get('grunn', '')))
+    _edition(v)
     if k: kanari_slutt('avlost', 'et slipp til alle (%s) kom mens kanarien gikk' % v)   # a release to all contains it, or replaces it
     point(v)
     _log({'v': v, 'commit': commit or '', 'at': now(), 'av': av, 'fra': fra})
@@ -176,7 +181,7 @@ def serves(cookie, name='kanari'):
 
 def kanari_klar():
     """Caddy on this server has the canary's lines (setup.sh has been run since steg 222). Without them a canary would reach no one."""
-    try: return '/kanari/ut' in open(CADDYFILE, encoding='utf-8').read()
+    try: return bool(KLAR_RE.search(open(CADDYFILE, encoding='utf-8').read()))
     except Exception: return False
 
 
@@ -271,10 +276,15 @@ def kanari_slutt(utfall, grunn='', tall=None):
     v = st.get('v', '')
     if utfall == 'alle':
         if not os.path.isdir(P('releases', v)): raise ValueError('kanariens utgave %s er borte' % v)
-        fra = current()
-        point(v)
-        _log({'v': v, 'commit': st.get('commit', ''), 'at': now(), 'av': 'slipp', 'fra': fra, 'kanari': True})
-    elif utfall not in ('tilbake', 'avlost'): raise ValueError('ukjent utfall %r' % utfall)
+        # (safe to run again after a stop half-way: the pointer is moved once, and logged once with the stable edition as the one before)
+        if current() != v: point(v)
+        h = history()
+        if not h or h[-1].get('v') != v: _log({'v': v, 'commit': st.get('commit', ''), 'at': now(), 'av': 'slipp', 'fra': st.get('fra', ''), 'kanari': True})
+    elif utfall in ('tilbake', 'avlost'):
+        # (a stop half-way through «alle» may have left the pointer on the canary: back is then back for everyone)
+        if utfall == 'tilbake' and current() == v and st.get('fra') and os.path.isdir(P('releases', st['fra'])):
+            point(st['fra']); _log({'v': st['fra'], 'commit': '', 'at': now(), 'av': 'kanari-tilbake', 'fra': '', 'grunn': (grunn or '')[:300]})
+    else: raise ValueError('ukjent utfall %r' % utfall)
     _klink('kanari', None)
     st = dict(st, status=utfall, avgjort=now(), grunn=(grunn or '')[:300], tall=tall)
     _kwrite(st)
@@ -282,6 +292,20 @@ def kanari_slutt(utfall, grunn='', tall=None):
     shutil.rmtree(P('kanarier', v), ignore_errors=True)
     if utfall == 'alle': prune()
     return st
+
+
+def kanari_hel(alder_s=120):
+    """A state and a link that do not agree (a stop between the two writes) are put right, to the safe side: no one gets the canary, and
+    the state says back. Not within the first two minutes, while a start may be between its two writes. Returns what it did, or ''."""
+    st = _kstate(); link = os.path.basename(os.readlink(P('kanari')).rstrip('/')) if os.path.islink(P('kanari')) else ''
+    ok = st.get('status') == 'gar' and link == st.get('v')
+    if ok or (st.get('status') != 'gar' and not link): return ''
+    try: age = (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(str(st.get('at')).replace('Z', '+00:00'))).total_seconds()
+    except Exception: age = 10 ** 9
+    if st.get('status') == 'gar' and age < alder_s: return ''
+    if st.get('status') == 'gar':
+        kanari_slutt('tilbake', 'kanarien sto uten lenke (et stopp midt i et bytte)'); return 'tilstanden «går» uten lenke: satt til tilbake'
+    _klink('kanari', None); return 'en lenke uten kanari (%s) er tatt bort' % link
 
 
 def prove(what):
@@ -397,7 +421,7 @@ def selftest():
         build('c0ffee000001'); json.dump({'id': 'k0', 'versjon': 'c0ffee000001', 'commit': 'k0c', 'kanari': K}, open(P('in', 'utgave'), 'w')); answer_question()
         r = json.load(open(P('out', 'utgave.json')))
         eq('uten Caddys linjer: til alle', (r['ok'], r['kanari'], r['til'], kanari(), os.path.lexists(P('kanari'))), (True, False, 'c0ffee000001', None, False))
-        open(P('Caddyfile'), 'w').write('root @kanari /srv/detstorebla/kanari/ut\n')
+        open(P('Caddyfile'), 'w').write('x.no {\n\troot * /srv/x/current\n\timport kanari kanari\n}\ntest.x.no {\n\timport kanari kanari-test\n}\n')
         stable = current()
         build('c0ffee000002'); json.dump({'id': 'k1', 'versjon': 'c0ffee000002', 'commit': 'k1c', 'kanari': K}, open(P('in', 'utgave'), 'w')); answer_question()
         r = json.load(open(P('out', 'utgave.json')))
@@ -436,6 +460,35 @@ def selftest():
             try: kanari_tall(bad_k); bad.append('kanari_tall godtok %r' % bad_k)
             except ValueError: pass
         eq('bøtter', (n_buckets(50), n_buckets(25), n_buckets(0.1), n_buckets(99), bucket_of('7f-abc'), bucket_of('7'), bucket_of('7g00')), (128, 64, 1, 128, 127, None, None))
+        # the real Caddyfile of the repository has the line kanari_klar looks for (beside this file in a checkout; not on the server)
+        real = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Caddyfile')
+        if os.path.exists(real):
+            CADDYFILE = real; eq('repoets Caddyfile er klar', kanari_klar(), True); CADDYFILE = P('Caddyfile')
+        open(P('Caddyfile.gml'), 'w').write('x.no {\n\troot * /srv/x/current\n}\ntest.x.no {\n\timport kanari kanari-test\n}\n')
+        CADDYFILE = P('Caddyfile.gml'); eq('bare testadressens linje er ikke klar', kanari_klar(), False); CADDYFILE = P('Caddyfile')
+        # a canary's own edition never goes to all by a question without "kanari": not while it runs, not after it was taken back
+        stable = current(); build('c0ffee000007'); kanari_start('c0ffee000007', 'k7c', K)
+        json.dump({'id': 'k7', 'versjon': 'c0ffee000007', 'commit': 'k7c'}, open(P('in', 'utgave'), 'w')); answer_question()
+        r = json.load(open(P('out', 'utgave.json')))
+        eq('kanarien går ikke til alle av et spørsmål', (r['ok'], current(), (kanari() or {}).get('v')), (False, stable, 'c0ffee000007'))
+        kanari_slutt('tilbake', 'prøve')
+        json.dump({'id': 'k8', 'versjon': 'c0ffee000007', 'commit': 'k7c'}, open(P('in', 'utgave'), 'w')); answer_question()
+        r = json.load(open(P('out', 'utgave.json')))
+        eq('en tilbakerullet utgave går ikke til alle av et spørsmål', (r['ok'], current()), (False, stable))
+        # «alle» stopped half-way (the pointer moved, the rest not) and run again: one line in the history, the stable edition before it
+        build('c0ffee000008'); kanari_start('c0ffee000008', 'k8c', K); point('c0ffee000008'); n0 = len(history())
+        kanari_slutt('alle', 'holdt')
+        eq('alle etter et halvt bytte', (current(), previous(), len(history()) - n0, kanari()), ('c0ffee000008', stable, 1, None))
+        # and back after such a half swap is back for everyone
+        stable = current(); build('c0ffee000009'); kanari_start('c0ffee000009', 'k9c', K); point('c0ffee000009')
+        kanari_slutt('tilbake', 'feil')
+        eq('tilbake etter et halvt bytte', (current(), kanari(), os.path.lexists(P('kanari'))), (stable, None, False))
+        # a state and a link that do not agree are put right to the safe side, but not while a start may be between its writes
+        build('c0ffee00000a'); kanari_start('c0ffee00000a', 'kac', K); os.unlink(P('kanari'))
+        eq('ung tilstand uten lenke røres ikke', (kanari_hel(), _kstate()['status']), ('', 'gar'))
+        eq('tilstand uten lenke heles', (bool(kanari_hel(0)), _kstate()['status'], kanari_hel(0)), (True, 'tilbake', ''))
+        os.makedirs(P('kanarier', 'c0ffee00000a', 'b'), exist_ok=True); os.symlink(os.path.join('kanarier', 'c0ffee00000a'), P('kanari'))
+        eq('lenke uten kanari tas bort', (bool(kanari_hel(0)), os.path.lexists(P('kanari'))), (True, False))
         # the trial on the test edition: half the buckets get a copy of test/ that says so, and it goes away whole
         os.makedirs(P('test')); json.dump({'v': 'abc123abc123', 'ch': 'test'}, open(P('test', 'version.json'), 'w')); open(P('test', 'index.html'), 'w').write('test')
         prove('start')

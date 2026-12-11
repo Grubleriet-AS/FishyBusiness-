@@ -37,7 +37,7 @@ no lock file: .github/workflows/kanari.yml reverts the fix on main, opens the ca
     python3 brems.py            what the timer runs
     python3 brems.py --selftest the checks of vurder() and the pull, on made-up numbers and a folder of its own
 """
-import datetime, json, math, os, sys, tempfile, urllib.request
+import datetime, json, math, os, shutil, sys, tempfile, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
@@ -47,6 +47,7 @@ VINDU_T = 2
 MIN_OKTER, VENT_MIN, MIN_OKTER_SENT = 20, 30, 8
 MIN_ALVORLIGE, FAKTOR, GULV = 5, 2.0, 0.01
 NY_SIGN = 3
+ANDRE_MIN = 30     # the canary: the others' sessions over the same minutes before their own share counts alone
 P_GRENSE = 0.001   # the canary: a share of severe sessions this unlikely by chance, given the stable edition's share
 KANARI_STD = {'min_minutter': 60, 'maks_minutter': 150, 'min_okter': 60}   # when the state lacks them; tools/server/kanari.json has the real ones
 
@@ -97,7 +98,10 @@ def vurder_kanari(tall, minutter, k):
         if x.get('melding') not in kjent and int(x.get('okter') or 0) >= NY_SIGN:
             return 'tilbake', 'ny alvorlig feil bare i kanarien, i %d økter: %s' % (x['okter'], str(x['melding'])[:100])
     bn = int(andre.get('okter') or 0) + int(forr.get('okter') or 0); bb = int(andre.get('alvorlige') or 0) + int(forr.get('alvorlige') or 0)
-    base = max(bb / max(bn, 1), GULV); rate = bad / max(n, 1)
+    # the others' share: the day before and now together, or the others' own over these minutes when that is higher and they are
+    # enough to say it (ANDRE_MIN): what hits everyone now (the database down) is not the canary's fault
+    an, ab = int(andre.get('okter') or 0), int(andre.get('alvorlige') or 0)
+    base = max(bb / max(bn, 1), (ab / an) if an >= ANDRE_MIN else 0.0, GULV); rate = bad / max(n, 1)
     tallene = '%d av %d økter med alvorlig feil i kanarien (%.1f %%), %.1f %% hos de andre' % (bad, n, rate * 100, base * 100)
     if bad >= MIN_ALVORLIGE and rate > FAKTOR * base and hale(bad, n, base) < P_GRENSE: return 'tilbake', tallene
     if minutter >= lo and n >= need: return 'alle', 'holdt i %d min: %s' % (minutter, tallene)
@@ -156,13 +160,20 @@ def pull(cur, prev, entry, why, tall):
 
 def run_kanari(now):
     """The canary's decision, or '' when none runs."""
+    helet = utgave.kanari_hel()
     k = utgave.kanari()
-    if not k: return ''
+    if not k: return ('kanari: ' + helet) if helet else ''
     t0 = ts(k.get('at')); minutter = int((now - t0).total_seconds() / 60) if t0 else 10 ** 6   # (a state with no time cannot be decided: back)
     try: tall = numbers_kanari(k['v'], k.get('fra') or utgave.current(), t0)
     except Exception: tall = None
     utfall, why = vurder_kanari(tall, minutter, k)
-    if utfall in ('alle', 'tilbake'): utgave.kanari_slutt(utfall, why, tall)
+    if utfall in ('alle', 'tilbake'):
+        try: utgave.kanari_slutt(utfall, why, tall)
+        except Exception as e:
+            # a decision that could not be carried out is back: the link goes, whatever else failed
+            utfall, why = 'tilbake', 'avgjørelsen «%s» lot seg ikke gjennomføre (%s)' % (utfall, str(e)[:120])
+            try: utgave.kanari_slutt('tilbake', why, tall)
+            except Exception: utgave._klink('kanari', None)
     st = state(); st['kanari:' + k['v']] = {'sist': iso(now), 'vurdering': why, 'utfall': utfall}; save_state(st)
     return 'kanari %s: %s: %s' % (k['v'], {'alle': 'TIL ALLE', 'tilbake': 'TILBAKE', 'venter': 'venter'}[utfall], why)
 
@@ -260,9 +271,11 @@ def selftest():
         eq('4b alt krasjer, fem økter', vk(T(5, 5), T(6, 0), 3), 'tilbake')
         eq('4c dobbelt i få økter er ikke nok', vk(T(20, 5), T(22, 2), 20), 'venter')
         eq('4d fire alvorlige er under fem', vk(T(8, 4), T(9, 0), 5), 'venter')
+        eq('4e alle krasjer nå, også de andre', vk(T(60, 30), T(62, 29), 45), 'venter')
+        eq('4f få andre: dagen før teller', vk(T(60, 30), T(10, 5), 45), 'tilbake')
         eq('halen', (round(hale(5, 5, 0.1), 6), hale(0, 9, 0.1), hale(3, 2, 0.5), round(hale(1, 2, 0.5), 3)), (1e-05, 1.0, 0.0, 0.75))
         # and the whole of it in the folder: a canary, the timer, the link and the pointer
-        caddy_old, utgave.CADDYFILE = utgave.CADDYFILE, P('Caddyfile'); open(P('Caddyfile'), 'w').write('/kanari/ut')
+        caddy_old, utgave.CADDYFILE = utgave.CADDYFILE, P('Caddyfile'); open(P('Caddyfile'), 'w').write('\timport kanari kanari\n')
         stable = utgave.current(); sent.clear(); calls = []
         def fake(kan, andre):
             def f(ny, gml, siden):
@@ -295,9 +308,13 @@ def selftest():
         eq('ingen tall: venter', ('venter' in run(), bool(utgave.kanari())), (True, True))
         r = run(datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=151))
         eq('ingen tall når tida er ute: tilbake', ('TILBAKE' in r, utgave.kanari(), utgave.current()), (True, None, stable))
+        # a decision that cannot be carried out (the canary's edition is gone) is back, and a state without its link is put right
+        build('efefefef0009'); utgave.kanari_start('efefefef0009', 'c09', KQ); shutil.rmtree(P('releases', 'efefefef0009'))
+        numbers = fake(T(64, 7), T(70, 8)); r = run(datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=61))
+        eq('til alle som ikke lar seg gjøre: tilbake', ('TILBAKE' in r, utgave.kanari(), os.path.lexists(P('kanari')), utgave.current()), (True, None, False, stable))
         utgave.CADDYFILE = caddy_old
     finally:
-        import shutil; shutil.rmtree(utgave.SITE, ignore_errors=True); utgave.SITE = old
+        shutil.rmtree(utgave.SITE, ignore_errors=True); utgave.SITE = old
         numbers, push = real_numbers, real_push
     for b in bad: print('FEIL ' + b)
     print('OK brems selftest' if not bad else 'FEIL brems selftest: %d' % len(bad))

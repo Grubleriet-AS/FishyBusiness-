@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   tilbake:
-    if: vars.KANARI == 'on'
+    if: vars.KANARI != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -34,4 +34,9 @@ jobs:
       - name: En kanari som er rullet tilbake, reverteres på main
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/release/kanari.py tilbake | tee -a "$GITHUB_STEP_SUMMARY"
+          KANARI: ${{ vars.KANARI }}
+        run: |
+          set -o pipefail
+          # (read as the other workflows read it: `on`, whatever the case or the spaces around it)
+          if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" != on ]; then echo "Bryteren KANARI står ikke på."; exit 0; fi
+          python3 tools/release/kanari.py tilbake | tee -a "$GITHUB_STEP_SUMMARY"

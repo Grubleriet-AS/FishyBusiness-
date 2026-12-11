@@ -37,6 +37,8 @@ def main():
     body, sc = get(base, 'version.json', 'ikke-var')
     ok &= check(len([c for c in sc if c.startswith('dsb_b=')]) == 1 and b'"v"' in body, 'a cookie that is not ours gets a new one, and an edition', sc)
     from concurrent.futures import ThreadPoolExecutor
+    plain = [bool(json.loads(get(base, 'version.json')[0]).get('kanariprove')) for _ in range(12)]
+    ok &= check(not any(plain), 'version.json with no cookie is the ordinary edition every time (12 asks)', plain)
     rounds = []
     with ThreadPoolExecutor(12) as ex:
         for r in range(3):
