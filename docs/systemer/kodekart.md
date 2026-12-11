@@ -951,7 +951,7 @@ crew: people with skills, habits and moods
   - 832 `flyOut(c)`
   - 840 `flyTick()`
 
-## `src/js/core/05-vessels.js` (1708 linjer)
+## `src/js/core/05-vessels.js` (1716 linjer)
 
 ---------- other vessels (deterministic, so every player sees the same traffic) ----------
 
@@ -1007,76 +1007,76 @@ crew: people with skills, habits and moods
   - 647 `peerStates()`
   - 669 `fraOf(search)`
   - 677 `openSum(o, ids)`
-  - 688 `newState()`
-  - 702 `log(no, en, k)`
-  - 704 `navHour()`
-  - 720 `nearestPort(p)`
-  - 722 `nearestYard(p)`
-  - 724 `step()`
-  - 746 `holdMinute(H, p)`
-  - 755 `vesselStep(H)`
-  - 853 `plantFuel(b)`
-  - 856 `sailV(H, hs)`
-  - 872 `sail(H, W, hs)`
-  - 913 `sailWaiting()`
-  - 914 `sailReplan(pl, b, gp)`
-  - 970 `iceWhy(p, tried)`
-  - 972 `sailStop(pl, b, why)`
-  - 986 `planPortStuck()`
-  - 987 `planPortFree()`
-  - 998 `haltPlan(need)`
-  - 1008 `arrive(w)`
-  - 1031 `unstuckWhy()`
-  - 1037 `unstuckSpot()`
-  - 1050 `agFree()`
-  - 1066 `refloatSpot()`
-  - 1075 `unstuck(at)`
-- **1090** making fast and casting off with people (OB2, 09.11.2026; docs/planer/om-bord.md F1-F3): the short spells round a quay, on the
-  - 1098 `moorPhase(b)`
-  - 1113 `dock(pid, berth)`
-  - 1141 `catchFactors(H, W, hs)`
-  - 1154 `stockDev(p, sp)`
-  - 1160 `fish(H, W, hs)`
-  - 1275 `endFishing(why)`
-  - 1296 `bycHere(how)`
-  - 1300 `bycAdd(sp, kg, how)`
-  - 1304 `bycConf()`
-- **1307** the catch taken on purpose over the quota (steg 161, V1 of docs/planer/vederlag-tilsiktet.md; Jonas' choices V-A, V-B, V-C 29.11.2026)
-  - 1322 `tiMain(p, H)`
-  - 1333 `tiFull(sp, kg, H, at)`
-  - 1350 `catchIntent(sp, p, H, kg)`
-  - 1359 `setIntent(p, H, gear)`
-- **1360** the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
-  - 1369 `tiHere(p, H)`
-  - 1379 `tiWarn(sps)`
-  - 1389 `tiTold(sp)`
-  - 1396 `catchTi(sp, kg, opt)`
-  - 1403 `addCatch(sp, kg, cls, hook, opt)`
-- **1429** work on deck: gutting and icing take hands and time
-  - 1448 `deckHands()`
-  - 1451 `deckPending()`
-  - 1452 `deckEta(hands)`
-  - 1458 `moveKg(x, kg, patch)`
-  - 1466 `iceMinute()`
-  - 1473 `iceOut(out)`
-  - 1479 `deckMinute()`
-- **1504** lying to in a storm (H1b R8, 05.11.2026)
-  - 1526 `quayFar(b)`
-  - 1530 `lieTo(W, hs)`
-  - 1537 `lieToStep(W, hs)`
-  - 1547 `risk(W, hs)`
-  - 1581 `hullRepair()`
-  - 1584 `svcOverdue()`
-- **1585** the rescue boat (plan E3, 05.10.2026)
-  - 1611 `rescueBases()`
-  - 1620 `rescueBase(p)`
-  - 1627 `rescueAis(H)`
-  - 1631 `rescue(keepCatch)`
-  - 1659 `towSea(p)`
-  - 1664 `towRoutes(b)`
-  - 1675 `towStep(H)`
-  - 1688 `towDone(t)`
-  - 1697 `towPose(frac)`
+  - 694 `newState()`
+  - 708 `log(no, en, k)`
+  - 710 `navHour()`
+  - 726 `nearestPort(p)`
+  - 728 `nearestYard(p)`
+  - 730 `step()`
+  - 752 `holdMinute(H, p)`
+  - 761 `vesselStep(H)`
+  - 859 `plantFuel(b)`
+  - 862 `sailV(H, hs)`
+  - 878 `sail(H, W, hs)`
+  - 919 `sailWaiting()`
+  - 920 `sailReplan(pl, b, gp)`
+  - 976 `iceWhy(p, tried)`
+  - 978 `sailStop(pl, b, why)`
+  - 992 `planPortStuck()`
+  - 993 `planPortFree()`
+  - 1004 `haltPlan(need)`
+  - 1014 `arrive(w)`
+  - 1037 `unstuckWhy()`
+  - 1043 `unstuckSpot()`
+  - 1056 `agFree()`
+  - 1072 `refloatSpot()`
+  - 1081 `unstuck(at)`
+- **1096** making fast and casting off with people (OB2, 09.11.2026; docs/planer/om-bord.md F1-F3): the short spells round a quay, on the
+  - 1104 `moorPhase(b)`
+  - 1119 `dock(pid, berth)`
+  - 1147 `catchFactors(H, W, hs)`
+  - 1160 `stockDev(p, sp)`
+  - 1166 `fish(H, W, hs)`
+  - 1283 `endFishing(why)`
+  - 1304 `bycHere(how)`
+  - 1308 `bycAdd(sp, kg, how)`
+  - 1312 `bycConf()`
+- **1315** the catch taken on purpose over the quota (steg 161, V1 of docs/planer/vederlag-tilsiktet.md; Jonas' choices V-A, V-B, V-C 29.11.2026)
+  - 1330 `tiMain(p, H)`
+  - 1341 `tiFull(sp, kg, H, at)`
+  - 1358 `catchIntent(sp, p, H, kg)`
+  - 1367 `setIntent(p, H, gear)`
+- **1368** the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
+  - 1377 `tiHere(p, H)`
+  - 1387 `tiWarn(sps)`
+  - 1397 `tiTold(sp)`
+  - 1404 `catchTi(sp, kg, opt)`
+  - 1411 `addCatch(sp, kg, cls, hook, opt)`
+- **1437** work on deck: gutting and icing take hands and time
+  - 1456 `deckHands()`
+  - 1459 `deckPending()`
+  - 1460 `deckEta(hands)`
+  - 1466 `moveKg(x, kg, patch)`
+  - 1474 `iceMinute()`
+  - 1481 `iceOut(out)`
+  - 1487 `deckMinute()`
+- **1512** lying to in a storm (H1b R8, 05.11.2026)
+  - 1534 `quayFar(b)`
+  - 1538 `lieTo(W, hs)`
+  - 1545 `lieToStep(W, hs)`
+  - 1555 `risk(W, hs)`
+  - 1589 `hullRepair()`
+  - 1592 `svcOverdue()`
+- **1593** the rescue boat (plan E3, 05.10.2026)
+  - 1619 `rescueBases()`
+  - 1628 `rescueBase(p)`
+  - 1635 `rescueAis(H)`
+  - 1639 `rescue(keepCatch)`
+  - 1667 `towSea(p)`
+  - 1672 `towRoutes(b)`
+  - 1683 `towStep(H)`
+  - 1696 `towDone(t)`
+  - 1705 `towPose(frac)`
 
 ## `src/js/core/05b-ferje.js` (197 linjer)
 
@@ -1323,7 +1323,7 @@ The plan's shared parts (Ø12 C, 08.11.2026). The old operations plan (23.10.202
 - **66** a closed place at the hour H (Jonas 23.10.2026); o: {fields, jigs, rig, jig}. (plan2Check asks it; the quota is not the plan's
   - 68 `drRulesWhy(o, H)`
 
-## `src/js/core/06g-plan2.js` (476 linjer)
+## `src/js/core/06g-plan2.js` (493 linjer)
 
 Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-design.md). Part 1: the model, the day and the check.
 
@@ -1334,35 +1334,35 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 54 `p2Units(kind, lk)`
   - 61 `p2Left(o, q)`
   - 63 `p2LineKind(o)`
-  - 82 `plan2New(over)`
-  - 92 `plan2Ops()`
-- **111** the places: a point, a port, or a key ('H' home, 'Q' the home quay, 'M' the plant, 'A' the rest anchorage)
-  - 112 `plan2P(o, k)`
-  - 121 `plan2LegH(o, a, ap, b, bp, v)`
-- **128** the state the day is reckoned from: where she lies, the hold, the gear in the sea and aboard, the crew, you. Tests pass their own
-  - 129 `plan2State(o)`
-  - 147 `plan2StateOf(o)`
-  - 148 `plan2RestOk(pid)`
-  - 150 `plan2Ready(kind, st, lk)`
-  - 154 `plan2NextDep(o, H, from)`
-  - 164 `plan2Watch(H)`
-  - 165 `plan2Roles(st)`
-- **171** the ocean vessel's day (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline in a loop on the fields, round the
-  - 179 `p2AutoEnd(o, st)`
-  - 189 `planDayAuto(o, H0, st)`
-- **243** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
-  - 247 `p2TripLen(o)`
-  - 248 `p2TripLast(o, dayIndex)`
-  - 253 `p2LandsToday(o, dayIndex)`
-  - 259 `planDay(o, H0, st)`
-- **379** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
-  - 380 `planDayText(o, day)`
-- **417** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
-  - 421 `plan2WatchWhy(st, aboard, short)`
-  - 431 `p2Kits()`
-  - 432 `plan2Check(o, st)`
+  - 85 `plan2New(over)`
+  - 95 `plan2Ops()`
+- **114** the places: a point, a port, or a key ('H' home, 'Q' the home quay, 'M' the plant, 'A' the rest anchorage)
+  - 115 `plan2P(o, k)`
+  - 124 `plan2LegH(o, a, ap, b, bp, v)`
+- **131** the state the day is reckoned from: where she lies, the hold, the gear in the sea and aboard, the crew, you. Tests pass their own
+  - 132 `plan2State(o)`
+  - 150 `plan2StateOf(o)`
+  - 151 `plan2RestOk(pid)`
+  - 153 `plan2Ready(kind, st, lk)`
+  - 157 `plan2NextDep(o, H, from)`
+  - 167 `plan2Watch(H)`
+  - 168 `plan2Roles(st)`
+- **174** the ocean vessel's day (H2c of docs/planer/havsteget-h2-autoline.md, 05.11.2026): the autoline in a loop on the fields, round the
+  - 182 `p2AutoEnd(o, st)`
+  - 192 `planDayAuto(o, H0, st)`
+- **246** the day. H0: the hour the day begins (the departure). Returns {t0, steps:[{t, k, …}], end, why:[no, en], skipped:[{id, no, en}]}.
+  - 250 `p2TripLen(o)`
+  - 251 `p2TripLast(o, dayIndex)`
+  - 256 `p2LandsToday(o, dayIndex)`
+  - 262 `planDay(o, H0, st)`
+- **396** the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
+  - 397 `planDayText(o, day)`
+- **434** the check: errors keep the plan from being switched on, warnings only inform (as driftCheck; the rhythm's rules from Jonas 26.10.2026)
+  - 438 `plan2WatchWhy(st, aboard, short)`
+  - 448 `p2Kits()`
+  - 449 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (677 linjer)
+## `src/js/core/06h-plan2-engine.js` (684 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1396,31 +1396,31 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 235 `plan2WxHome(o, H, wx)`
   - 251 `plan2Cut(o, why)`
   - 263 `plan2RulesWhy(o, H, placesOnly)`
-  - 270 `plan2RulesOpenAt(o, H)`
-- **271** the engine: each minute, on each vessel (05-vessels.js calls it)
-  - 273 `plan2Step(H)`
-  - 296 `plan2Decide(o, H)`
-  - 327 `plan2MeRest(o, H)`
-  - 339 `plan2SkipGiven()`
-  - 349 `p2DayEnd(d)`
-  - 351 `plan2Boundary(o, H)`
-  - 370 `plan2Spent(o, H)`
-  - 379 `plan2NewDay(o, H)`
-  - 396 `plan2CostDay(o, r)`
-  - 399 `plan2Caught(o, tr)`
-  - 400 `plan2StatDay(o, d)`
-- **401** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 402 `plan2Trip(o, D, i0)`
-  - 491 `plan2JobsHold()`
-  - 493 `plan2Go(o, H, i0)`
-  - 545 `plan2Sea(o, H)`
-  - 594 `plan2WorkStop(o, H, W, hs)`
-  - 605 `plan2WorkWait(o, H, wx, pts, port)`
-  - 616 `plan2Landed(pid, k)`
-  - 625 `plan2Report(pid, kg, total, landed)`
-  - 639 `plan2Bait(o, s)`
-  - 657 `plan2Egn(o, s)`
-  - 664 `plan2WatchTick(H)`
+  - 272 `plan2RulesOpenAt(o, H)`
+- **273** the engine: each minute, on each vessel (05-vessels.js calls it)
+  - 275 `plan2Step(H)`
+  - 298 `plan2Decide(o, H)`
+  - 329 `plan2MeRest(o, H)`
+  - 341 `plan2SkipGiven()`
+  - 351 `p2DayEnd(d)`
+  - 353 `plan2Boundary(o, H)`
+  - 372 `plan2Spent(o, H)`
+  - 381 `plan2NewDay(o, H)`
+  - 398 `plan2CostDay(o, r)`
+  - 401 `plan2Caught(o, tr)`
+  - 402 `plan2StatDay(o, d)`
+- **403** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 404 `plan2Trip(o, D, i0)`
+  - 493 `plan2JobsHold()`
+  - 495 `plan2Go(o, H, i0)`
+  - 547 `plan2Sea(o, H)`
+  - 601 `plan2WorkStop(o, H, W, hs)`
+  - 612 `plan2WorkWait(o, H, wx, pts, port)`
+  - 623 `plan2Landed(pid, k)`
+  - 632 `plan2Report(pid, kg, total, landed)`
+  - 646 `plan2Bait(o, s)`
+  - 664 `plan2Egn(o, s)`
+  - 671 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -1437,53 +1437,55 @@ Driftsplan 2 for the snow crab vessel (H3c of docs/planer/havsteget-h3-snokrabbe
   - 204 `p2SnoText(o, s, pl, kl, at)`
   - 216 `p2SnoCheck(o, st, ER, Wn)`
 
-## `src/js/core/06k-plan3.js` (500 linjer)
+## `src/js/core/06k-plan3.js` (530 linjer)
 
 Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-3.md). Part 1 (DP3-1): the model and «find the plan».
 
 - **1** Driftsplan 3: the plan is a ring and a gear (16.11.2026, docs/planer/driftsplan-3.md). Part 1 (DP3-1): the model and «find the plan».
   - 31 `plan3GearKey(rig)`
-  - 49 `plan3Ring2Why(o, c)`
-  - 61 `plan3Gear()`
-  - 76 `plan3New(ring, rig, pick)`
-- **83** the ring's water: points on a grid inside it where the gear can stand (sea, deep enough and not too deep, open by the rules).
-  - 85 `plan3Spots(o)`
-  - 104 `plan3Split(o)`
-  - 117 `plan3Places(o, spots)`
-- **128** the home: the place by the ring the crew sleep well at, and you when you are aboard, the nearest of them; a rorbu's night counts a
-  - 130 `plan3HomeScore(c)`
-  - 131 `plan3Home(o)`
-  - 147 `plan3Rhythm(o)`
-  - 156 `plan3Wx()`
-  - 164 `plan3Roles()`
-  - 173 `plan3RingWhy(o, spots)`
-- **180** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
-  - 182 `plan3Derive(o, spots)`
-  - 208 `plan3Tackle(o)`
-  - 217 `plan3Target(o)`
-  - 218 `plan3Apply(o)`
-  - 226 `plan3Make(o, cb)`
-- **235** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
-  - 239 `plan3Retire(o)`
-- **264** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
-  - 274 `plan3Tier()`
-  - 278 `plan3Reader()`
-  - 290 `plan3Take(o, H)`
-  - 300 `plan3Truth(p, H, take, den)`
-  - 304 `plan3See(p, H, tier, take, den, ahead, mak)`
-  - 310 `plan3Clean(a, b)`
-  - 321 `plan3SokPrep(o, spots)`
-  - 369 `plan3SokEnd0(o, tier)`
-  - 372 `plan3SnoFits(o, q, at)`
-  - 378 `plan3StrKm(o, q)`
-  - 386 `plan3Heads(o, q, at)`
-  - 398 `plan3Lay(o, q, at, segs, hs)`
-  - 405 `plan3SokEst(o)`
-  - 412 `plan3SokNeed(o, st)`
-  - 427 `plan3Search(o, ids, H, opt)`
-  - 455 `plan3SokEnd(o, tr, H)`
-  - 469 `plan3JigWatch(o)`
-  - 486 `plan3HaulWatch(o, H)`
+  - 52 `plan3JigAddOk(o)`
+  - 62 `plan3Ring2Why(o, c)`
+  - 74 `plan3Gear()`
+  - 89 `plan3New(ring, rig, pick)`
+- **96** the ring's water: points on a grid inside it where the gear can stand (sea, deep enough and not too deep, open by the rules).
+  - 99 `plan3Spots(o, gk0)`
+  - 118 `plan3Split(o)`
+  - 131 `plan3Places(o, spots)`
+  - 146 `plan3JigPlaces(o, fields)`
+- **154** the home: the place by the ring the crew sleep well at, and you when you are aboard, the nearest of them; a rorbu's night counts a
+  - 156 `plan3HomeScore(c)`
+  - 157 `plan3Home(o)`
+  - 173 `plan3Rhythm(o)`
+  - 182 `plan3Wx()`
+  - 190 `plan3Roles()`
+  - 199 `plan3RingWhy(o, spots)`
+- **206** «find the plan»: the answers from the ring, the gear, the boat and the crew, into the v4 fields the engine reads. Pure but for the
+  - 208 `plan3Derive(o, spots)`
+  - 235 `plan3Tackle(o)`
+  - 244 `plan3Target(o)`
+  - 245 `plan3Apply(o)`
+  - 253 `plan3Make(o, cb)`
+- **262** the old plans when DRIFT3 is on (Jonas 16.11.2026: «Den slåes av og melding gies. Båten kjøres til nærmeste fiskemottak på
+  - 266 `plan3Retire(o)`
+- **291** DP3-2: the search with the echo sounder (16.11.2026, docs/planer/driftsplan-3.md chapter 3, «Søket med ekkoloddet»).
+  - 301 `plan3Tier()`
+  - 305 `plan3Reader()`
+  - 317 `plan3Take(o, H)`
+  - 327 `plan3Truth(p, H, take, den)`
+  - 331 `plan3See(p, H, tier, take, den, ahead, mak)`
+  - 337 `plan3Clean(a, b)`
+  - 348 `plan3SokPrep(o, spots)`
+  - 398 `plan3SokEnd0(o, tier)`
+  - 401 `plan3SnoFits(o, q, at)`
+  - 407 `plan3StrKm(o, q)`
+  - 415 `plan3Heads(o, q, at)`
+  - 427 `plan3Lay(o, q, at, segs, hs)`
+  - 434 `plan3SokEst(o)`
+  - 441 `plan3SokNeed(o, st)`
+  - 456 `plan3Search(o, ids, H, opt)`
+  - 485 `plan3SokEnd(o, tr, H)`
+  - 499 `plan3JigWatch(o)`
+  - 516 `plan3HaulWatch(o, H)`
 
 ## `src/js/core/06j-hopp.js` (159 linjer)
 
@@ -2191,7 +2193,7 @@ the snow crab aboard: the factory for the clusters and the live crab in the tank
 - **115** the trip of a snow crab vessel (tripLeft, 04-crew.js): the bait for the pots at the trip's pace (a pot baited at each setting, half
   - 118 `snoTrip(R, b, d)`
 
-## `src/js/core/09k-market.js` (376 linjer)
+## `src/js/core/09k-market.js` (417 linjer)
 
 Kystmegleren: boat sales between players (B1–B8 in docs/planer/etter-tonys-test.md; Jonas 07.11.2026, V4 A, V5 A, V6 A)
 
@@ -2216,22 +2218,27 @@ Kystmegleren: boat sales between players (B1–B8 in docs/planer/etter-tonys-tes
   - 181 `mbWishHits(list)`
 - **183** the quick sale (B4): to the broker for 90 % of her value, at once, from anywhere she lies in port; the loans are paid first
   - 184 `mbQuickWhy(v)`
-  - 188 `mbDrop(v)`
-  - 196 `mbQuickSell(vid)`
-- **206** the quota market in the save (KM3 of docs/planer/kvotemarkedet.md; the goods and the rules are core/03i-kvotemarked.js, the server
-  - 210 `kmState()`
-  - 215 `kmKey(src)`
-  - 221 `kmSrcOf(key, item)`
-  - 231 `kmPutWhy(src, H)`
-  - 243 `kmLock(src, r, o, key)`
-  - 250 `kmUnlock(key, lid)`
-  - 260 `mbKm(r, d, k, M)`
-- **304** the ledger (broker_pending): every krone bound, given back or paid, every boat handed over, applied once (S.mkt.mb.done keeps
-  - 308 `mbApply(rows)`
-- **356** delivery (10.2b «Få henne levert»): a skipper from the yard sails a boat of yours that nobody is aboard to the port you choose, for
-  - 360 `mktDelWhy(v, to)`
-  - 361 `mktDeliver(vid, to)`
-  - 367 `mktHour(H)`
+  - 191 `mbDrop(v)`
+  - 199 `mbQuickSell(vid)`
+- **209** the structure quota from a boat of your own (10.12.2026; a player on Discord: «Er det mulig å kjøpe båt med hjemmel, selge den nye
+  - 219 `mbStructWhy(src, to, H)`
+  - 233 `mbStructSale(v)`
+  - 234 `mbStructAdd(v, H)`
+  - 237 `mbStruct(src, to, H)`
+- **247** the quota market in the save (KM3 of docs/planer/kvotemarkedet.md; the goods and the rules are core/03i-kvotemarked.js, the server
+  - 251 `kmState()`
+  - 256 `kmKey(src)`
+  - 262 `kmSrcOf(key, item)`
+  - 272 `kmPutWhy(src, H)`
+  - 284 `kmLock(src, r, o, key)`
+  - 291 `kmUnlock(key, lid)`
+  - 301 `mbKm(r, d, k, M)`
+- **345** the ledger (broker_pending): every krone bound, given back or paid, every boat handed over, applied once (S.mkt.mb.done keeps
+  - 349 `mbApply(rows)`
+- **397** delivery (10.2b «Få henne levert»): a skipper from the yard sails a boat of yours that nobody is aboard to the port you choose, for
+  - 401 `mktDelWhy(v, to)`
+  - 402 `mktDeliver(vid, to)`
+  - 408 `mktHour(H)`
 
 ## `src/js/core/09l-sponsor.js` (72 linjer)
 
@@ -3438,12 +3445,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2126 linjer)
+## `src/js/ui/phone/07-patch.js` (2132 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2114 `patch()`
+  - 2120 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3579,7 +3586,7 @@ Nettet and the tackle shop on the quay (M2 in docs/planer/butikker-og-sponsorer.
   - 115 `nett()`
   - 127 `netShopPage()`
 
-## `src/js/ui/phone/13c-megler.js` (265 linjer)
+## `src/js/ui/phone/13c-megler.js` (281 linjer)
 
 Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-tonys-test.md, Jonas 07.11.2026; EAFC's auction house)
 
@@ -3587,21 +3594,21 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 19 `mbLeftTxt(ms)`
   - 29 `mgNear(Q)`
   - 31 `mgCard(Q)`
-  - 60 `mbKeepOf(v)`
-  - 65 `mgOwnRow(v, quick)`
-  - 84 `mbForm(v)`
-  - 109 `megler()`
-  - 132 `mgWishCard()`
-  - 141 `mgSheet(Q)`
-- **184** KM4: «Flytt hjemmelen til …» (Rederi «⋯», and the free rights under the fleet). mlSel = {vid} a boat's right or {key} a free right
-  - 186 `mlSrc()`
-  - 187 `mbLicSheet()`
-  - 205 `mbMoveBtn(v)`
-  - 207 `mbFreeCard()`
-  - 213 `tiLicRow()`
-  - 218 `mgHere()`
-  - 226 `mgAfter(key, okNo, okEn)`
-  - 228 `mgAct(a, d)`
+  - 63 `mbKeepOf(v)`
+  - 68 `mgOwnRow(v, quick)`
+  - 87 `mbForm(v)`
+  - 112 `megler()`
+  - 135 `mgWishCard()`
+  - 144 `mgSheet(Q)`
+- **187** KM4: «Flytt hjemmelen til …» (Rederi «⋯», and the free rights under the fleet). mlSel = {vid} a boat's right or {key} a free right
+  - 189 `mlSrc()`
+  - 190 `mbLicSheet()`
+  - 215 `mbMoveBtn(v)`
+  - 217 `mbFreeCard()`
+  - 223 `tiLicRow()`
+  - 228 `mgHere()`
+  - 236 `mgAfter(key, okNo, okEn)`
+  - 238 `mgAct(a, d)`
 
 ## `src/js/ui/phone/14-act.js` (436 linjer)
 
@@ -3623,7 +3630,7 @@ the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dek
   - 232 `lagCardHtml()`
   - 246 `energyUi()`
 
-## `src/js/ui/05d-plan2.js` (310 linjer)
+## `src/js/ui/05d-plan2.js` (314 linjer)
 
 The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
 
@@ -3631,9 +3638,9 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
 - **27** Nå: the step she is on and when it ends, what she waits for and until when, or why she stopped
 - **58** the day: today's as the engine follows it (with «← nå»), or the next as planDay reckons it from the answers
 - **87** Driftsplan 3 (DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): two choices, Sted and Redskap (Jonas 16.11.2026: «Spilleren [får]
-- **181** the top: Start or Pause, Nå, and the button that fixes a stop
-- **199** the statistics (R9): today, the last seven days, and all
-- **216** the page
+- **184** the top: Start or Pause, Nå, and the button that fixes a stop
+- **202** the statistics (R9): today, the last seven days, and all
+- **219** the page
 
 ## `src/js/ui/05e-merker.js` (86 linjer)
 
@@ -3866,22 +3873,22 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 308 `tipPlace(txt, T0, o)`
   - 333 `tipToast()`
 
-## `src/js/ui/07c-handbook.js` (312 linjer)
+## `src/js/ui/07c-handbook.js` (311 linjer)
 
 Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
 
 - **1** Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
   - 10 `hbState()`
-  - 239 `hbPick()`
-  - 247 `hbEv(id, how)`
-  - 248 `hbDone(id)`
-  - 249 `hbSkip(ch, id)`
-  - 251 `hbReady()`
-- **253** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
-  - 262 `appShown(id)`
-  - 269 `appUnlock(id)`
-  - 271 `appSeen(id)`
-  - 272 `hbUpdate()`
+  - 238 `hbPick()`
+  - 246 `hbEv(id, how)`
+  - 247 `hbDone(id)`
+  - 248 `hbSkip(ch, id)`
+  - 250 `hbReady()`
+- **252** what the phone shows (Onboarding 2, O5, V7 A, 27.10.2026)
+  - 261 `appShown(id)`
+  - 268 `appUnlock(id)`
+  - 270 `appSeen(id)`
+  - 271 `hbUpdate()`
 
 ## `src/js/ui/10g-wardrobe.js` (205 linjer)
 
@@ -3927,14 +3934,15 @@ actions
   - 549 `plotSetOpen(on)`
   - 562 `kinoUi()`
 
-## `src/js/ui/08b-letter.js` (127 linjer)
+## `src/js/ui/08b-letter.js` (135 linjer)
 
 ---------- the opening: the letter from Father ----------
 
 - **1** the opening: the letter from Father
   - 28 `letterPic(k)`
   - 32 `letterSound(kind)`
-  - 44 `showLetter(done)`
+  - 47 `letterMark(k)`
+  - 51 `showLetter(done)`
 
 ## `src/js/ui/08c-start.js` (202 linjer)
 
@@ -4088,7 +4096,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (1511 linjer)
+## `src/js/ui/10f-cloud.js` (1521 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4125,98 +4133,98 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 259 `cloudGateHide()`
   - 263 `worldSync()`
   - 268 `cloudGate()`
-- **357** the account not read, and the game played without it (steg 197, issue #379)
-  - 359 `cloudWhy(e)`
-  - 377 `cloudStartFail(e)`
-  - 393 `syncBanner()`
-  - 411 `cloudUnsureNow(e, at)`
-  - 416 `cloudRecheckLoop()`
-  - 423 `syncBannerPlace(b)`
-  - 433 `cloudRecheck()`
-  - 452 `rawCode(raw)`
-  - 455 `cloudSide(raw, kind)`
-  - 466 `cloudKeepCloud()`
-  - 477 `cloudPick(here, cloud, opt)`
-- **509** after the start: hooks, measurements, the save
-  - 510 `cloudStart()`
-  - 564 `termsNote(tries)`
-  - 581 `cloudAsk()`
-  - 591 `cloudConsent(yes, by)`
-  - 597 `cloudBegin()`
-  - 608 `cloudEv(k, d)`
-  - 609 `cloudFlush(end)`
-- **618** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
-  - 629 `srcMapStr(s)`
-  - 642 `errNoise(msg)`
-  - 650 `errSporOf(kind, msg)`
-  - 656 `errWithSpor(stack, spor)`
-  - 668 `cloudErr(msg, src, stack, kind, opt)`
-  - 681 `errSend(e)`
-  - 685 `errQueue()`
-  - 686 `errKeep(list)`
-  - 690 `errFlush()`
-  - 714 `errStart()`
-- **726** a page that stops or stands still while it is on the screen
-  - 733 `aliveRead()`
-  - 734 `aliveBeat(gone)`
-  - 747 `aliveCheck()`
-  - 772 `hangWatch()`
-- **789** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 796 `syncGet()`
-  - 800 `passSet(on)`
-  - 803 `cloudEvLater(k, d)`
-  - 804 `syncSet(rev, at, rv, sq)`
-  - 810 `deviceId()`
-  - 814 `deviceName()`
-  - 819 `cloudStatus(s)`
-  - 820 `cloudStatusText()`
-  - 832 `saveSum(o)`
-  - 845 `sumText(m)`
-  - 856 `cloudKeptNote(where)`
-  - 861 `cloudTake(cs, kept)`
-  - 868 `cloudSync(cs)`
-  - 919 `cloudSaveSoon(closing, manual)`
-  - 971 `cloudSoon(ms)`
-- **972** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 982 `cloudFp()`
-  - 983 `cloudClaim(wait)`
-  - 997 `cloudBeat(now)`
-  - 1013 `cloudWake()`
-  - 1019 `cloudPassed(h)`
-  - 1034 `cloudHeldShow(h)`
-  - 1043 `cloudPlayHere()`
-  - 1053 `cloudCheckHead()`
-  - 1062 `cloudConflict(cl, moved)`
-  - 1114 `cloudLogout(anyway)`
-  - 1136 `cloudWipe()`
-  - 1145 `cloudOutAsk()`
-  - 1158 `cloudHist()`
-  - 1166 `cloudRestore(id)`
-- **1181** what is measured: the game's own functions, wrapped once they are all defined
-  - 1182 `cloudHooks()`
-- **1213** the account card in Settings
-  - 1214 `cloudCard()`
-  - 1239 `histRows()`
-  - 1257 `cloudAccountDel()`
-  - 1268 `cloudMediaDel()`
-  - 1274 `cloudAct(a, d)`
-- **1311** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 1320 `guestHave()`
-  - 1326 `guestAsk(why)`
-  - 1352 `nameWhy(v)`
-  - 1369 `namesKept()`
-  - 1370 `namesKeep(o)`
-  - 1372 `namesApply()`
-  - 1380 `nameTake(n, quiet)`
-  - 1390 `nameCheck()`
-  - 1411 `nameSuggest()`
-  - 1420 `nameAsk(why, reason)`
-  - 1445 `guestOpenAsk()`
-  - 1457 `nameNudge(force)`
-  - 1472 `guestNudge(step)`
-  - 1484 `guestLogin(src)`
-  - 1490 `guestRegister(signIn)`
-  - 1505 `guestGift()`
+- **360** the account not read, and the game played without it (steg 197, issue #379)
+  - 362 `cloudWhy(e)`
+  - 380 `cloudStartFail(e)`
+  - 396 `syncBanner()`
+  - 414 `cloudUnsureNow(e, at)`
+  - 419 `cloudRecheckLoop()`
+  - 426 `syncBannerPlace(b)`
+  - 436 `cloudRecheck()`
+  - 455 `rawCode(raw)`
+  - 458 `cloudSide(raw, kind)`
+  - 469 `cloudKeepCloud()`
+  - 480 `cloudPick(here, cloud, opt)`
+- **512** after the start: hooks, measurements, the save
+  - 513 `cloudStart()`
+  - 574 `termsNote(tries)`
+  - 591 `cloudAsk()`
+  - 601 `cloudConsent(yes, by)`
+  - 607 `cloudBegin()`
+  - 618 `cloudEv(k, d)`
+  - 619 `cloudFlush(end)`
+- **628** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
+  - 639 `srcMapStr(s)`
+  - 652 `errNoise(msg)`
+  - 660 `errSporOf(kind, msg)`
+  - 666 `errWithSpor(stack, spor)`
+  - 678 `cloudErr(msg, src, stack, kind, opt)`
+  - 691 `errSend(e)`
+  - 695 `errQueue()`
+  - 696 `errKeep(list)`
+  - 700 `errFlush()`
+  - 724 `errStart()`
+- **736** a page that stops or stands still while it is on the screen
+  - 743 `aliveRead()`
+  - 744 `aliveBeat(gone)`
+  - 757 `aliveCheck()`
+  - 782 `hangWatch()`
+- **799** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 806 `syncGet()`
+  - 810 `passSet(on)`
+  - 813 `cloudEvLater(k, d)`
+  - 814 `syncSet(rev, at, rv, sq)`
+  - 820 `deviceId()`
+  - 824 `deviceName()`
+  - 829 `cloudStatus(s)`
+  - 830 `cloudStatusText()`
+  - 842 `saveSum(o)`
+  - 855 `sumText(m)`
+  - 866 `cloudKeptNote(where)`
+  - 871 `cloudTake(cs, kept)`
+  - 878 `cloudSync(cs)`
+  - 929 `cloudSaveSoon(closing, manual)`
+  - 981 `cloudSoon(ms)`
+- **982** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 992 `cloudFp()`
+  - 993 `cloudClaim(wait)`
+  - 1007 `cloudBeat(now)`
+  - 1023 `cloudWake()`
+  - 1029 `cloudPassed(h)`
+  - 1044 `cloudHeldShow(h)`
+  - 1053 `cloudPlayHere()`
+  - 1063 `cloudCheckHead()`
+  - 1072 `cloudConflict(cl, moved)`
+  - 1124 `cloudLogout(anyway)`
+  - 1146 `cloudWipe()`
+  - 1155 `cloudOutAsk()`
+  - 1168 `cloudHist()`
+  - 1176 `cloudRestore(id)`
+- **1191** what is measured: the game's own functions, wrapped once they are all defined
+  - 1192 `cloudHooks()`
+- **1223** the account card in Settings
+  - 1224 `cloudCard()`
+  - 1249 `histRows()`
+  - 1267 `cloudAccountDel()`
+  - 1278 `cloudMediaDel()`
+  - 1284 `cloudAct(a, d)`
+- **1321** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 1330 `guestHave()`
+  - 1336 `guestAsk(why)`
+  - 1362 `nameWhy(v)`
+  - 1379 `namesKept()`
+  - 1380 `namesKeep(o)`
+  - 1382 `namesApply()`
+  - 1390 `nameTake(n, quiet)`
+  - 1400 `nameCheck()`
+  - 1421 `nameSuggest()`
+  - 1430 `nameAsk(why, reason)`
+  - 1455 `guestOpenAsk()`
+  - 1467 `nameNudge(force)`
+  - 1482 `guestNudge(step)`
+  - 1494 `guestLogin(src)`
+  - 1500 `guestRegister(signIn)`
+  - 1515 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (211 linjer)
 
@@ -4391,18 +4399,18 @@ VHF TALK, THE SOUND (steg 207, VHF1; docs/planer/vhf-tale.md V1)
 - **181** what is heard: the VHF's sound, built once in a context (also an OfflineAudioContext, for the tests)
 - **254** the test panel (#vhfekko only; the players have the radio, ui/10y-vhf.js)
 
-## `src/js/ui/10y-vhf.js` (408 linjer)
+## `src/js/ui/10y-vhf.js` (422 linjer)
 
 VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
 
 - **1** VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
-  - 38 `vhfOn()`
-- **65** the connection
-- **140** mute, block and report (V4)
-- **218** the button
-- **233** why one cannot talk, and the birth year
-- **258** what is seen
-- **386** once a second: open or close, the position, the channel
+  - 37 `vhfOn()`
+- **64** the connection
+- **145** mute, block and report (V4)
+- **223** the button
+- **238** why one cannot talk, and the birth year
+- **264** what is seen
+- **397** once a second: open or close, the position, the channel
 
 ## `src/js/ui/10l-share.js` (93 linjer)
 
@@ -4911,7 +4919,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 395 `obox(nb, c, u, n, len, wid, y0, h, k)`
   - 401 `buildHarbourFittings()`
 
-## `src/js/view3d/06-buildings-lights.js` (417 linjer)
+## `src/js/view3d/06-buildings-lights.js` (428 linjer)
 
 ---------- real buildings (OpenStreetMap), streamed in 1 km chunks inside the terrain corridor ----------
 
@@ -4924,23 +4932,23 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 57 `bldOnUnit(B, i)`
   - 69 `buildChunk(key, detail)`
 - **106** details: chimney, windows, doors (only close to the boat)
-  - 150 `addTrees(m, key, srcs, snowy, c)`
-  - 185 `addRoads(m, key, snowy)`
-  - 206 `freeChunk(c)`
-  - 207 `updateChunks(maxBuilds)`
-  - 224 `drawBuildings(TM)`
-  - 247 `lightBridgeY(o)`
-  - 250 `lightY(L, x, z)`
-  - 254 `lightOn(L, t)`
-  - 255 `drawSeaLights(VP, eye, t, near)`
-- **270** lights that light up round them at night (the user's wish 03.10.2026)
-  - 275 `pickLights(eye, t)`
-  - 300 `plSet(u)`
-  - 305 `drawBeams(VP, eye, t)`
-  - 356 `workLights(type, G)`
-  - 373 `airGlow()`
-  - 374 `drawWorkCones(VP, eye, t, BMrel, VG)`
-  - 410 `drawChunkLights(VP, eye)`
+  - 154 `addTrees(m, key, srcs, snowy, c)`
+  - 189 `addRoads(m, key, snowy)`
+  - 210 `freeChunk(c)`
+  - 211 `updateChunks(maxBuilds)`
+  - 232 `drawBuildings(TM, eye, R)`
+  - 258 `lightBridgeY(o)`
+  - 261 `lightY(L, x, z)`
+  - 265 `lightOn(L, t)`
+  - 266 `drawSeaLights(VP, eye, t, near)`
+- **281** lights that light up round them at night (the user's wish 03.10.2026)
+  - 286 `pickLights(eye, t)`
+  - 311 `plSet(u)`
+  - 316 `drawBeams(VP, eye, t)`
+  - 367 `workLights(type, G)`
+  - 384 `airGlow()`
+  - 385 `drawWorkCones(VP, eye, t, BMrel, VG)`
+  - 421 `drawChunkLights(VP, eye)`
 
 ## `src/js/view3d/07-harbour-unit.js` (271 linjer)
 
@@ -5001,7 +5009,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **750** the new figure (FB7): the joints above in his own frame (x to his right, y up, z back, from where he stands), turned into
 - **819** the props of the deck work (the poses above): the fish in the hands and on the table, the guts over the rail, the crate and the
 
-## `src/js/view3d/09-landing-deck.js` (1076 linjer)
+## `src/js/view3d/09-landing-deck.js` (1081 linjer)
 
 ---------- landing the catch ----------
 
@@ -5053,57 +5061,57 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 576 `dkWet(bp, hr)`
   - 580 `dkWetDraw(VP)`
   - 585 `dkBloodDraw(VP)`
-  - 596 `rigAt(G, kind, d)`
-  - 601 `drawNetTub(BMrel, at, fill, ry)`
-  - 609 `drawLineTubs(BMrel, at, n, baited, green, ry, fill)`
-  - 620 `drawTub1(M, f, green, top, coil)`
-  - 627 `magTubs(BMrel, G)`
-  - 630 `magPts(G)`
-- **632** the line tubs where the deck crew's account has them (steg 125f, deckcrew.js STAMPER and lineTubs): every tub by itself, in
-  - 636 `drawStamper(BMrel, G, LT, fill)`
-  - 644 `stamperNow(G)`
-  - 647 `drawTubList(BMrel, G, d, F, at)`
-  - 656 `drawLineOp(BMrel, G, d, g)`
-- **666** the nets aboard (F8, OB3): NET_TUB to a tub, the tubs where the deck has room for them (deckcrew.js netTubs), the first ones
-  - 669 `netsAboard(g)`
-  - 671 `netTubsNow(G, d, n)`
-  - 675 `netFrom(G, d, g)`
-  - 676 `drawNets(BMrel, G, d, n)`
-  - 678 `drawNetsOp(BMrel, G, d, g)`
-  - 682 `jobTubs(j)`
-  - 686 `drawMendNet(BMrel, G, d, R)`
-  - 700 `drawRigRest(BMrel, G, d)`
-- **717** the kit on the model's places (G.kit, from the boat's model; tools/deck): the life-saving gear the rules ask for (V.lsa,
-  - 723 `boyeCanvas(txt)`
-  - 729 `boyeTex()`
-  - 736 `ladderMesh(L)`
-  - 744 `boyeQ()`
-  - 745 `drawSafety(BMrel, G, VP, t)`
-  - 786 `cargoUnits(G)`
-  - 787 `drawCargo(BMrel, G, hide)`
-  - 802 `crFrames(X, Q, BMrel, p)`
-  - 811 `crLink(X, a2)`
-  - 814 `drawCrane(BMrel, G, VP, t, d)`
-- **875** the fish tubs on an open boat's deck (core/07f-kar.js, docs/planer/fiskekar-dekk.md, Jonas 04.11.2026)
-  - 886 `karPlan(key, spec, kg, dims)`
-  - 895 `karSpec()`
-  - 896 `karShown()`
-  - 898 `drawKarLoad(M, load, key, washed)`
-  - 918 `karPlaces(vt)`
-  - 922 `drawCatchTubs(BMrel, vt, skip, washed)`
-  - 928 `karTop(vt, i)`
-  - 931 `karFilling(vt)`
-- **932** the ice box (tools/deck/fisk.py iskasse, the 300 l tub in blue): it stands on deck at its place (the model's kit.iskasse, under
-  - 935 `iceBoxAt(vt)`
-  - 941 `iceBoxTop(vt)`
-  - 946 `drawIceBox(BMrel, vt, shovelIn)`
-  - 957 `shaftM(A, B)`
-- **961** the sling (tools/deck/fisk.py slynge_*): the master link on the crane's hook at H (eye-relative, its top), a strap from the ring
-  - 963 `drawSling(H, M, swing, k)`
-- **981** the bleeding tub (Jonas 04.11.2026: «se at blodet og fisken fyller karet på en ordentlig måte»): the 300 l tub at the model's
-  - 985 `drawBleedTub(BMrel, W, d, ux, uz, KT, KW)`
-  - 1008 `dkTub(G)`
-  - 1009 `drawDeck(BMrel, eye, VP, t, DK)`
+  - 601 `rigAt(G, kind, d)`
+  - 606 `drawNetTub(BMrel, at, fill, ry)`
+  - 614 `drawLineTubs(BMrel, at, n, baited, green, ry, fill)`
+  - 625 `drawTub1(M, f, green, top, coil)`
+  - 632 `magTubs(BMrel, G)`
+  - 635 `magPts(G)`
+- **637** the line tubs where the deck crew's account has them (steg 125f, deckcrew.js STAMPER and lineTubs): every tub by itself, in
+  - 641 `drawStamper(BMrel, G, LT, fill)`
+  - 649 `stamperNow(G)`
+  - 652 `drawTubList(BMrel, G, d, F, at)`
+  - 661 `drawLineOp(BMrel, G, d, g)`
+- **671** the nets aboard (F8, OB3): NET_TUB to a tub, the tubs where the deck has room for them (deckcrew.js netTubs), the first ones
+  - 674 `netsAboard(g)`
+  - 676 `netTubsNow(G, d, n)`
+  - 680 `netFrom(G, d, g)`
+  - 681 `drawNets(BMrel, G, d, n)`
+  - 683 `drawNetsOp(BMrel, G, d, g)`
+  - 687 `jobTubs(j)`
+  - 691 `drawMendNet(BMrel, G, d, R)`
+  - 705 `drawRigRest(BMrel, G, d)`
+- **722** the kit on the model's places (G.kit, from the boat's model; tools/deck): the life-saving gear the rules ask for (V.lsa,
+  - 728 `boyeCanvas(txt)`
+  - 734 `boyeTex()`
+  - 741 `ladderMesh(L)`
+  - 749 `boyeQ()`
+  - 750 `drawSafety(BMrel, G, VP, t)`
+  - 791 `cargoUnits(G)`
+  - 792 `drawCargo(BMrel, G, hide)`
+  - 807 `crFrames(X, Q, BMrel, p)`
+  - 816 `crLink(X, a2)`
+  - 819 `drawCrane(BMrel, G, VP, t, d)`
+- **880** the fish tubs on an open boat's deck (core/07f-kar.js, docs/planer/fiskekar-dekk.md, Jonas 04.11.2026)
+  - 891 `karPlan(key, spec, kg, dims)`
+  - 900 `karSpec()`
+  - 901 `karShown()`
+  - 903 `drawKarLoad(M, load, key, washed)`
+  - 923 `karPlaces(vt)`
+  - 927 `drawCatchTubs(BMrel, vt, skip, washed)`
+  - 933 `karTop(vt, i)`
+  - 936 `karFilling(vt)`
+- **937** the ice box (tools/deck/fisk.py iskasse, the 300 l tub in blue): it stands on deck at its place (the model's kit.iskasse, under
+  - 940 `iceBoxAt(vt)`
+  - 946 `iceBoxTop(vt)`
+  - 951 `drawIceBox(BMrel, vt, shovelIn)`
+  - 962 `shaftM(A, B)`
+- **966** the sling (tools/deck/fisk.py slynge_*): the master link on the crane's hook at H (eye-relative, its top), a strap from the ring
+  - 968 `drawSling(H, M, swing, k)`
+- **986** the bleeding tub (Jonas 04.11.2026: «se at blodet og fisken fyller karet på en ordentlig måte»): the 300 l tub at the model's
+  - 990 `drawBleedTub(BMrel, W, d, ux, uz, KT, KW)`
+  - 1013 `dkTub(G)`
+  - 1014 `drawDeck(BMrel, eye, VP, t, DK)`
 
 ## `src/js/view3d/10-gear.js` (800 linjer)
 

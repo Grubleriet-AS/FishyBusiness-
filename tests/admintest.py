@@ -366,6 +366,21 @@ async def main():
           return {kpi:k ? k.innerText.replace(/\s+/g, ' ') : null, col:[...m.querySelectorAll('th')].some(e => e.textContent === 'Trinn ≤ dag 7')}; })()""")
         await pg.screenshot(path='admin_trakt.png', full_page=True)
         check(tr['kpi'] and re.search(r'\d+ %', tr['kpi']) and 'som har hatt sju dager' in tr['kpi'] and tr['col'], 'the funnel shows the share with a tier bought within day 7, and a column per week', tr)
+        # steg 219 (Første uka F0, 20261210120000_apning2.sql): under «Åpningen» the second landing, the letter step by step (shown, envelope,
+        # «Ta over» up and pressed, among the games with the marks) and the landings among games begun 36 hours ago or more, the third of the second
+        fu = await pg.evaluate("""(() => { const c = [...document.querySelectorAll('main .card')], f = re => c.find(e => re.test((e.querySelector('h2,h3') || e).textContent));
+          const rows = e => e ? [...e.querySelectorAll('tr')].slice(1).map(r => [...r.querySelectorAll('td')].map(d => d.textContent.replace(/\\s+/g, ' ').trim())) : null;
+          const ap = f(/Åpningen for alle nye/), br = f(/Brevet, steg for steg/), o = f(/eldre enn 36 timer/);
+          const ar = rows(ap) || [], l2 = ar.find(r => r[0] === 'Andre levering'), l3 = ar.find(r => r[0] === 'Tredje levering');
+          return {l2:l2 ? l2[1] : null, l3of:l3 ? l3[4] : null, br:rows(br), o:rows(o)}; })()""")
+        check(fu['l2'] == '360' and fu['l3of'] == '83 %' and fu['br'] and [r[1] for r in fu['br']] == ['900', '880', '520', '470', '430'] and fu['br'][2][2] == '59 %'
+              and fu['o'] and [r[1] for r in fu['o']] == ['1 100', '170', '100', '88'] and fu['o'][2][2] == '59 %',
+              'Åpningen har «Andre levering» (tredje av andre), brevet steg for steg og leveringene blant spill eldre enn 36 timer', fu)
+        for nm, vp in (('liggende', {'width': 1280, 'height': 800}), ('staaende', {'width': 800, 'height': 1280})):
+            await pg.set_viewport_size(vp); await pg.wait_for_timeout(300)
+            await pg.evaluate("(() => { const c = [...document.querySelectorAll('main .card')].find(e => /Brevet, steg for steg/.test(e.textContent)); if (c) c.scrollIntoView(); })()")
+            await pg.screenshot(path='admin_trakt_forsteuka_' + nm + '.png')
+        await pg.set_viewport_size({'width': 1100, 'height': 900})
         # the sponsors' report after IAB 2.0 (steg 66): the three buckets, the shares, the distribution, the median and mean viewable
         # time, and the CSV with the same columns; pictures in both formats
         await pg.click('nav button[data-t="sponsorer"]'); await pg.wait_for_timeout(300)

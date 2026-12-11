@@ -680,9 +680,15 @@ function openSum(o, ids){
   // the naust's marks are the guide's own, naustOpened or naustGaveUp, and tutNo3d keeps «without 3D» after the trip, when S.tut is 0)
   const tut = o.tut && typeof o.tut === 'object' ? o.tut : null, T = Object.assign({}, o.tutT || {}, (tut && tut.T) || {}), m = (tut && tut.m) || {};
   const n3 = m.naustGaveUp || o.tutNo3d ? 1 : 0;
-  const r = {tk:T.take ? 1 : 0, pk:T.pick ? 1 : 0, mp:T.map ? 1 : 0, ns:m.naustOpened && !n3 ? 1 : 0, n3,
+  // (the letter's own marks, ui/08b-letter.js letterMark, steg 219: lt shown, le the envelope tapped, lr «Ta over» up; each step stands for
+  // the ones before it, and «Ta over» for all three. lm: the letter was shown in an edition with the marks (its own mark lt), so the server
+  // counts the letter's steps only among those games, not among games from before that passed it and still save. b: the second it was
+  // shown, the game's beginning for the server's 36 hours, which a guest's registering does not move as it moves the account's created_at)
+  const lr = T.read || T.take ? 1 : 0, le = T.env || lr ? 1 : 0, lt = T.lt || le ? 1 : 0, lm = T.lt ? 1 : 0;
+  const r = {lm, lt, le, lr, tk:T.take ? 1 : 0, pk:T.pick ? 1 : 0, mp:T.map ? 1 : 0, ns:m.naustOpened && !n3 ? 1 : 0, n3,
     st:(ids || []).filter(k => m[k]), f1:m.fish1 ? 1 : 0, ln:Math.max(0, Math.min(99, o.landN | 0)), dn:o.tutDone ? 1 : 0};
   if (o.fra) r.fra = fraOf('?fra=' + o.fra);
+  if (lm && Number.isFinite(+T.lt)) r.b = Math.round(+T.lt / 1000);
   return r;
 }
 function newState(){

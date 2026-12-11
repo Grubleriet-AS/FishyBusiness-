@@ -27,6 +27,7 @@ Jonas: «Skjermen er helt svart, med en slitt konvolutt med røff håndskrift hv
   - Arket for en båt med hjemmel i lukket gruppe har feltet «Rederiet» med et navneforslag. Navnet settes når kjøpet går gjennom (`buylic`).
   - Stifter spilleren AS før det (`foundAS`), får rederiet navnet «båtnavn Fiskeri AS».
 - **Test:** `tut.py` åpner brevet med berøring, både liggende og stående. Den sjekker at brevet er helt utbrettet, at teksten får plass, og at dialogen etterpå bare har båtnavnet.
+- **Målepunktene i brevet** (steg 219, 10.12.2026, `docs/planer/forste-uka.md`; 77 % av de nye spillene gikk før «Ta over», og ingenting sa hvor): `letterMark` setter `S.tutT.lt` når brevet vises, `env` når konvolutten trykkes og `read` når «Ta over» kommer fram, og lagrer med en gang. `openSum` (`core/05-vessels.js`) gir `lm`, `lt`, `le` og `lr` i lagringens sammendrag, hvert trinn med trinnene før seg, og «Ta over» (`take`) teller alle tre. `lm` er 1 bare når brevet ble vist i en utgave med målepunktene (brevets eget `lt`), så et eldre spill som har passert brevet og fortsatt lagrer, ikke telles med. `b` er sekundet brevet ble vist: spillets begynnelse for serverens 36 timer, som en gjests registrering ikke flytter slik den flytter kontoens `created_at` (`guest_merge`). Admin, «Trakt», viser dem i kortet «Brevet, steg for steg» (`admin_opening`, `20261210120000_apning2.sql`), bare blant spillene med `lm`. Test: `starttest` (hvert punkt i sammendraget med en gang, og lagret), `tests/unit/apning.test.mjs`, `sqltest`.
 
 ## 5.16 Veiledningen «Første tur» (01.10.2026)
 

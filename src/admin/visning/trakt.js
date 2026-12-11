@@ -46,8 +46,17 @@ VIEW.trakt = () => {
 let OPN = null; const OPN_DAYS = 14;
 async function opLoad(){ await null; try { OPN = DEMO ? opDemo() : await rpc('admin_opening', {days:OPN_DAYS}); } catch (e){ OPN = {err:e.message}; } if (TAB === 'trakt') render(); }
 function opDemo(){ const st = {}; let n = 640; for (const [id] of TUT_STEPS){ n = Math.round(n * 0.97); st[id] = n; }
-  return {days:14, since:'2026-12-03', accounts:1400, nosave:114, old:3, saved:1286, tk:780, pk:700, mp:690, naust:640, no3d:22, f1:Math.round(st.sail * 0.99), ln1:Math.round(st.cast2 * 0.99), ln3:300, dn:st.goal, st,
+  return {days:14, since:'2026-12-03', accounts:1400, nosave:114, old:3, saved:1286, tk:780, pk:700, mp:690, naust:640, no3d:22, f1:Math.round(st.sail * 0.99), ln1:Math.round(st.cast2 * 0.99), ln2:360, ln3:300, dn:st.goal, st,
+    lm:900, lt:880, le:520, lr:470, ltk:430, o36:1100, o36_ln1:170, o36_ln2:100, o36_ln3:88,
     fra:[{fra:'tt-trailer', n:520, tk:330, pk:300, mp:296, naust:280, f1:240, ln1:220, dn:200}, {fra:'tt-nordlys', n:180, tk:100, pk:92, mp:91, naust:85, f1:70, ln1:60, dn:52}]}; }
+// a short funnel of its own under the opening (steg 219): each step's count and its share of the one before; nothing when the server's
+// function is from before it (the field missing)
+function opSub(title, steps, foot){
+  if (steps[0][2] == null) return '';
+  let prev = null;
+  const rows = steps.map(([, nm, n]) => { n = n || 0; const of = prev ? Math.round(n / prev * 100) + ' %' : ''; prev = n; return '<tr><td>' + esc(nm) + '</td><td>' + nf(n, 0) + '</td><td class="note" style="white-space:nowrap">' + of + '</td></tr>'; }).join('');
+  return card(title, '<table><tr><th>Steg</th><th>Spillere</th><th>Av forrige</th></tr>' + rows + '</table>', foot);
+}
 function opView(){
   if (!OPN){ opLoad(); return '<p class="note">Henter …</p>'; }
   if (OPN.err) return card('Åpningen for alle nye', '<p class="warn">' + esc(OPN.err) + '</p>', 'Er migreringen supabase/migrations/20261201230000_apning.sql kjørt?');
@@ -56,16 +65,20 @@ function opView(){
     ['naust', 'Naustet' + (O.no3d ? ' (' + nf(O.no3d, 0) + ' uten 3D)' : ''), O.naust]];
   // (the first fish comes aboard while the step «fish» is on, and the first landing before «land» is marked done: each goes before its step)
   for (const [id, nm] of TUT_STEPS){ if (id === 'fish') steps.push(['f1', 'Første fisk om bord', O.f1]); if (id === 'land') steps.push(['ln1', 'Første levering', O.ln1]); steps.push(['t_' + id, 'Første tur: ' + nm, st[id]]); }
-  steps.push(['dn', 'Første tur ferdig', O.dn], ['ln3', 'Tredje levering', O.ln3]);
+  steps.push(['dn', 'Første tur ferdig', O.dn]); if (O.ln2 != null) steps.push(['ln2', 'Andre levering', O.ln2]); steps.push(['ln3', 'Tredje levering', O.ln3]);
   let prev = null, worst = null;
   const rows = steps.map(([k, nm, n], i) => { n = n || 0; const w = Math.round(n / base * 100), fall = prev ? 1 - n / prev : 0;
-    if (prev && n < prev && k !== 'ln3' && (!worst || fall > worst.fall)) worst = {nm, fall};
-    const of = prev ? Math.round(n / prev * 100) + ' %' : ''; if (k !== 'ln3') prev = n || prev;
+    if (prev && n < prev && k !== 'ln2' && k !== 'ln3' && (!worst || fall > worst.fall)) worst = {nm, fall};
+    const of0 = k === 'ln3' && O.ln2 != null ? O.ln2 : prev, of = of0 ? Math.round(n / of0 * 100) + ' %' : ''; if (k !== 'ln2' && k !== 'ln3') prev = n || prev;   // (the third landing of the second)
     return '<tr><td>' + esc(nm) + '</td><td>' + nf(n, 0) + '</td><td style="width:30%"><div class="bar"><i style="width:' + Math.min(100, w) + '%"></i></div></td><td class="note" style="white-space:nowrap">' + w + ' %</td><td class="note" style="white-space:nowrap">' + of + '</td></tr>'; }).join('');
   const pct = (v, x) => nf(v || 0, 0) + (x.n ? ' <span class="note" style="white-space:nowrap">' + Math.round((v || 0) / x.n * 100) + ' %</span>' : '');
   return card('Åpningen for alle nye (fra lagringene)', '<p class="note">Kontoer laget de siste ' + (O.days || OPN_DAYS) + ' dagene' + (O.since ? ' (fra ' + esc(String(O.since).slice(0, 10)) + ', da den første nye starten kom)' : '') + ', også de som ikke deler statistikk. Lest fra sammendraget i lagringen, ingenting hentet fra enheten.' +
       (O.old ? ' ' + nf(O.old, 0) + ' spill begynt før dette er holdt utenfor.' : '') + '</p><table><tr><th>Steg</th><th>Spillere</th><th></th><th>Av nye</th><th>Av forrige</th></tr>' + rows + '</table>',
       (worst ? 'Størst frafall før ' + (/^«/.test(worst.nm) ? esc(worst.nm) : '«' + esc(worst.nm) + '»') + ': ' + Math.round(worst.fall * 100) + ' % kommer ikke videre. ' : '') + '«Første lagring» mangler for dem som gikk før spillet rakk å lagre. Første tur ferdig teller som alle trinnene.') +
+    opSub('Brevet, steg for steg', [['lm', 'Spill med brevets målepunkter', O.lm], ['lt', 'Brevet vist', O.lt], ['le', 'Konvolutten åpnet', O.le], ['lr', '«Ta over» vist (brevet åpnet helt)', O.lr], ['ltk', '«Ta over» trykket', O.ltk]],
+      'Bare spill fra utgaven med målepunktene i brevet (steg 219, 10.12.2026). Hvert trinn lagres med en gang, og lagringen går opp når siden legges bort eller lukkes.') +
+    opSub('Fra første til tredje levering (spill eldre enn 36 timer)', [['o36', 'Spill begynt for minst 36 timer siden', O.o36], ['o36_ln1', 'Første levering', O.o36_ln1], ['o36_ln2', 'Andre levering', O.o36_ln2], ['o36_ln3', 'Tredje levering', O.o36_ln3]],
+      'De yngre spillene har ikke rukket neste levering, så de er holdt utenfor her. Måltallet for Første uka (docs/planer/forste-uka.md) er andre levering av første.') +
     card('Per lenke (?fra=)', table(O.fra || [], [['fra', 'Lenke', v => esc(v)], ['n', 'Spill med lagring'], ['tk', '«Ta over»', pct], ['pk', '«Start her»', pct], ['mp', 'Kartet', pct], ['naust', 'Naustet', pct], ['f1', 'Første fisk', pct], ['ln1', 'Levert', pct], ['dn', 'Første tur ferdig', pct]]),
       'Én lenke per video eller annonse, for eksempel detstorebla.no/?fra=tt-fratil-v2. Lenka lagres i spillet når det begynner, så en konto som gikk før første lagring, har ingen lenke. Trinnene i første tur per lenke står ikke her, bare hovedstegene.');
 }

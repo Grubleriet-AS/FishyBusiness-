@@ -6,7 +6,7 @@ game up, takes a one-time code and goes to WorkOS; back as an account the guest'
 the server's grant (HS1, supabase/migrations/20261110150000_reg_gift.sql; the stand-in gives it from shop_pending), given once, and the
 key on the device alone gives nothing.
 Prints OK or FEIL per check."""
-from _env import GAME, boot, OUT
+from _env import GAME, GAME_TUT, boot, OUT
 import asyncio, json, os
 from playwright.async_api import async_playwright
 
@@ -21,7 +21,7 @@ window.DSB_AUTHKIT = {createClient: async () => ({getUser: () => (window.__noUse
   signIn: () => { window.__signIn = 1; }, signUp: () => { window.__signUp = 1; }, signOut: () => {}})};""" % json.dumps(CFG)
 
 
-async def page(br, calls, replies, init=''):
+async def page(br, calls, replies, init='', delays=None):
     ctx = await br.new_context(viewport={'width': 1100, 'height': 800}); pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     await pg.add_init_script(STUB + init)
@@ -30,6 +30,7 @@ async def page(br, calls, replies, init=''):
         try: body = json.loads(req.post_data or '{}')
         except Exception: body = {}
         calls.append((fn, body, req.headers.get('authorization', '')))
+        if delays and fn in delays: await asyncio.sleep(delays[fn]); calls.append((fn + ':svar', {}, ''))
         if fn == 'signup': return await route.fulfill(status=200, content_type='application/json', body=json.dumps({'access_token': 'gtok', 'refresh_token': 'grt', 'expires_in': 3600, 'user': {'id': 'g-1'}}))
         r = replies.get(fn, 404 if fn in ('save_put3', 'save_head') else '')
         if r == 404: return await route.fulfill(status=404, content_type='application/json', body='{"code":"PGRST202"}')
@@ -53,7 +54,7 @@ async def main():
         # the opening's funnel from the saves (supabase/migrations/20261201230000_apning.sql; Jonas 01.12.2026 «Tell fra lagringene»): the new game
         # is marked and keeps the link it came by, and the summary every save carries says how far it has come; nothing else is sent for it
         op = await pg.evaluate("({op:S.op, fra:S.fra, sum:saveSum(S).op, old:saveSum(Object.assign({}, S, {op:undefined})).op === undefined})")
-        check(op['op'] == 1 and op['fra'] == 'tt-test1' and (op['sum'] or {}).get('fra') == 'tt-test1' and sorted(op['sum'] or {}) == ['dn', 'f1', 'fra', 'ln', 'mp', 'n3', 'ns', 'pk', 'st', 'tk'] and op['old']
+        check(op['op'] == 1 and op['fra'] == 'tt-test1' and (op['sum'] or {}).get('fra') == 'tt-test1' and sorted(op['sum'] or {}) == ['dn', 'f1', 'fra', 'le', 'lm', 'ln', 'lr', 'lt', 'mp', 'n3', 'ns', 'pk', 'st', 'tk'] and op['old']
               and not any(c[0] == 'tm_step' for c in calls),
               'the opening\'s funnel: a new game by a link keeps the link (lower case, safe), the save\'s summary says how far it has come, a game begun before sends nothing for it', op)
         # 2. one landing left: a card that says so, with «Senere» (after the statistics question, which comes first and is answered here)
@@ -87,6 +88,21 @@ async def main():
         check(kept == {'code': 'code_abc', 'gid': 'g-1'} and claim and claim[0][2] == 'Bearer gtok' and puts and calls.index(puts[-1]) < calls.index(claim[0]),
               '«Registrer meg» puts the game up, takes a one-time code as the guest, keeps it on the device and goes to WorkOS', {'kept': kept, 'order': [c[0] for c in calls[-6:]]})
         check(errs == [], 'sidefeil som gjest', errs)
+        await ctx.close()
+
+        # 1b. the hello is slow (steg 219, docs/planer/forste-uka.md: «tm_hello timeout» 265 times from 118 players in four days, each
+        # holding the letter back up to 15 s): the letter comes without waiting for it, and the guest's consent from it still starts the
+        # statistics once it answers, without asking again. Seen red before the change: the letter waited the 8 s for the hello
+        calls = []; replies = {'tm_hello': {'consent': True, 'owned': []}, 'save_put2': {'ok': True, 'saved_at': '2026-10-06T10:00:00Z'}}
+        ctx, pg, errs = await page(br, calls, replies, "window.__noUser = 1;", delays={'tm_hello': 8})
+        pg.set_default_timeout(120000); await pg.goto(GAME_TUT)
+        await pg.wait_for_selector('#ltEnv', state='visible', timeout=90000)
+        names = [c[0] for c in calls]; early = {'asked': 'tm_hello' in names, 'answered': 'tm_hello:svar' in names, 'consent': await pg.evaluate("CLOUD.consent")}
+        await pg.wait_for_function("CLOUD.consent === true && !!CLOUD.sid", timeout=30000)
+        late = await pg.evaluate("({sid:!!CLOUD.sid, ask:!!document.getElementById('cgNo')})")
+        check(early['asked'] and not early['answered'] and early['consent'] is None and late['sid'] and not late['ask'],
+              'a slow hello does not hold the letter back: the envelope is up before it answers, and a guest\'s consent from it starts the statistics afterwards without asking again', {**early, **late})
+        check(errs == [], 'sidefeil med treg hello', errs)
         await ctx.close()
 
         # 5b. another dialog (a badge, the landing note) takes the card's place just after it opened: the card is not counted as asked, and comes again
