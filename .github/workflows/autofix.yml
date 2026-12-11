@@ -25,6 +25,15 @@
 # the fix is run on the working branch and again on the PR there, and the first confirmed fault stops it. The steps after it are as before.
 # The gate itself is the working branch's copy (in porten/), and the PR's tree is only what it tests: a fix cannot change the gate that
 # judges it (before 20.11.2026 the PR's own gate.py and risiko.py ran).
+# From G2 (11.12.2026, docs/planer/grunnmuren.md; Jonas: «Jeg har ikke lyst til å måtte flette PRer hele dagen, jeg vil at systemet
+# automatiseres i så stor grad som mulig, men som man fortsatt kan være trygg på at ikke slipper destruktive ting til spillet», and
+# his choice 1 A) a fix of risk `middels` (the core mechanics, the 3D engine) passes too, when it holds all four: the tests as for
+# `lav`, the budget (tools/ci/risiko.py: at most 40 lines and 3 files in src/, no new name at the top of the shared scope, no changed
+# saved field), the independent check's yes (the label `kontroll-ok`, tools/autofix/kontroll.md, set after the last commit: the gate
+# reads the label events and the push time from GitHub, and the job «kontroll-vekk» takes the label off when a commit comes), and
+# the trial of the build on test.detstorebla.no/auto/. `hoy` (real money, accounts and saved player data, the database, src/legal/,
+# the gates themselves) waits for Jonas as before, whatever else holds. The emergency brake (tools/server/vakt/brems.py) is the net
+# after it. Off switch for this alone: the repository variable AUTO_FIX_MIDDELS set to off (then middels waits for Jonas as before).
 # A trial by hand: «Run workflow» with a PR number runs the gate from the branch it is started on, on that PR, and only prints the
 # answer (nothing is merged, labelled, commented or released).
 name: Automatisk retting
@@ -49,7 +58,25 @@ concurrency:
 env:
   # (GitHub's machines draw SwiftShader slower than the sessions: every test's time limit in tests/run.py twice as long, as regresjon.yml)
   KYST_TIDSFAKTOR: '2'
+  # the off switch of G2 (the gate reads it, tools/autofix/gate.py middels_on)
+  AUTO_FIX_MIDDELS: ${{ vars.AUTO_FIX_MIDDELS }}
 jobs:
+  kontroll-vekk:
+    # a new commit on the PR: the independent check's yes was for the code before it, so the label goes (G2). The gate checks the
+    # times itself as well (gate.py kontroll_ok); this keeps what Jonas sees on the PR true. No code of the PR runs here
+    if: >-
+      github.event_name == 'pull_request_target' && github.event.action == 'synchronize' &&
+      contains(github.event.pull_request.labels.*.name, 'kontroll-ok') &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api -X DELETE "repos/${{ github.repository }}/issues/$PR/labels/kontroll-ok" > /dev/null && echo "kontroll-ok tatt av PR #$PR: den har fått en ny commit"
   plan:
     # only the routine's own PRs from this repository, with the label, while the switch is on; or a trial by hand
     if: >-
@@ -62,6 +89,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      issues: read          # (the label events of the PR, for kontroll-ok)
     outputs:
       pr: ${{ steps.pr.outputs.pr }}
       sha: ${{ steps.pr.outputs.sha }}
@@ -105,9 +133,11 @@ jobs:
         with:
           python-version: '3.11'
       - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}   # (read only: the gate asks GitHub when kontroll-ok was set and when the last commit came)
         run: |
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/${{ steps.pr.outputs.base }}:refs/remotes/origin/${{ steps.pr.outputs.base }}"
-          python3 porten/tools/autofix/gate.py --lag-plan --repo . --base "origin/${{ steps.pr.outputs.base }}" --out plan.json | tee plan.txt
+          python3 porten/tools/autofix/gate.py --lag-plan --repo . --base "origin/${{ steps.pr.outputs.base }}" --pr "${{ steps.pr.outputs.pr }}" --out plan.json | tee plan.txt
           python3 -c "import json; P=json.load(open('plan.json')); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
@@ -325,6 +355,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
+      issues: read          # (the label events of the PR, for kontroll-ok before the merge)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -358,7 +389,18 @@ jobs:
           # the PR must still be at the commit the gate tested
           head=$(gh pr view "$PR" --json headRefOid -q .headRefOid)
           [ "$head" = "${{ needs.plan.outputs.sha }}" ] || { echo "PR-en har fått nye commits; venter på neste kjøring"; exit 0; }
-          { echo "Porten slapp rettingen ut: filene, størrelsen, koden og testene holder."; echo; echo '```'; tail -n 3 gate.txt; echo '```'; echo; echo "Flettes inn og rulles ut til testutgaven (test.detstorebla.no) nå; så slippes rettingen alene til spillerne på detstorebla.no når den holder mot deres versjon."; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
+          # a middels fix (G2): the check's yes must still stand, set after the last commit, now that the tests are done
+          if ! python3 porten/tools/autofix/gate.py --sjekk-kontroll --plan gate.json --pr "$PR" > kontroll.txt 2>&1; then
+            cat kontroll.txt
+            gh label create venter-pa-jonas --color FBCA04 --description "Klar: middels eller høy risiko, venter på ett klikk fra Jonas" 2>/dev/null || true
+            gh pr edit "$PR" --add-label venter-pa-jonas
+            { echo "Testene holder, men rettingen flettes ikke av seg selv: den uavhengige kontrollen står ikke lenger."; echo; echo '```'; head -c 1500 kontroll.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
+            gh pr comment "$PR" --body-file body.md
+            exit 0
+          fi
+          cat kontroll.txt
+          gh pr edit "$PR" --remove-label venter-pa-jonas 2>/dev/null || true   # (set by an earlier run, before the check had answered)
+          { echo "Porten slapp rettingen ut: $(sed -n 's/^SLIPPES UT: //p' gate.txt | head -1)."; echo; echo '```'; tail -n 3 gate.txt; echo '```'; echo; echo "Flettes inn og rulles ut til testutgaven (test.detstorebla.no) nå; så slippes rettingen alene til spillerne på detstorebla.no når den holder mot deres versjon."; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           gh pr comment "$PR" --body-file body.md
           gh pr merge "$PR" --squash --delete-branch
           gh workflow run deploy.yml --ref ${{ needs.plan.outputs.base }}
@@ -392,7 +434,8 @@ jobs:
             exit 0
           fi
           set +e
-          python3 porten/tools/autofix/gate.py --repo . --base origin/main --out gate-main.json > gate-main.txt 2>&1; code=$?
+          # (--kontroll: the check's answer from the gate on the PR; this branch has no PR of its own. The budget is counted again, against main)
+          python3 porten/tools/autofix/gate.py --repo . --base origin/main --kontroll gate.json --out gate-main.json > gate-main.txt 2>&1; code=$?
           set -e
           tail -n 20 gate-main.txt
           if [ "$code" != 0 ]; then
@@ -435,11 +478,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ needs.plan.outputs.pr }}
         run: |
-          # code 3: stopped for its risk alone (middels or hoy), tested and without a fault: ready for Jonas' click (18.11.2026)
+          # code 3: stopped for its risk alone (hoy; middels over its budget or without the check's yes, G2), tested and without a
+          # fault: ready for Jonas' click (18.11.2026)
           if [ "${{ needs.gate.outputs.code }}" = 3 ]; then
             gh label create venter-pa-jonas --color FBCA04 --description "Klar: middels eller høy risiko, venter på ett klikk fra Jonas" 2>/dev/null || true
             gh pr edit "$PR" --add-label venter-pa-jonas
-            { echo "**Venter på deg: rettingen rører noe som bare går ut med ditt klikk** (risiko $(sed -n 's/^risiko: //p' gate.txt | head -1), \`tools/ci/risiko.py\`)."; echo; echo "Ser den riktig ut, trykker du «Merge» på PR-en. Den går da til testutgaven og med neste slipp. Vil du ikke ha den, lukker du PR-en."; echo; echo '```'; head -c 3500 gate.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
+            if grep -q 'uten ja fra den uavhengige kontrollen' gate.txt; then echo "Mangler bare den uavhengige kontrollen: settes merkelappen \`kontroll-ok\` på denne commiten (\`tools/autofix/kontroll.md\`), prøver porten på nytt og slipper rettingen selv." > kontroll-note.md; else : > kontroll-note.md; fi
+            { echo "**Venter på deg: rettingen går ikke ut uten ditt klikk** (risiko $(sed -n 's/^risiko: //p' gate.txt | head -1), \`tools/ci/risiko.py\`)."; echo; cat kontroll-note.md; echo; echo "Ser den riktig ut, trykker du «Merge» på PR-en. Den går da til testutgaven og med neste slipp. Vil du ikke ha den, lukker du PR-en."; echo; echo '```'; head -c 3500 gate.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           else
             gh label create autofix-stoppet --color B60205 --description "Porten stoppet den automatiske rettingen" 2>/dev/null || true
             gh pr edit "$PR" --add-label autofix-stoppet
