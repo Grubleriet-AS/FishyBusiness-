@@ -276,6 +276,23 @@ def stands(now, n, arrived, jonas, fresh, hold=()):
     return [head, 'Skriptets port holder nå: se Driftens melding fra i natt for hva som stoppet det (feillista, køen), eller si «slipp nå» i en økt.']
 
 
+TILBAKE_NADE = 30   # minutes: «Slipp» moves main and merges it back in the same job; until then nothing is wrong
+
+
+def tilbake_linje(inne, say, alder_min=None, sak=None):
+    """The lines of --staar with the word that main is not merged back into the working branch (steg 237, 11.12.2026: after a fix
+    has gone out alone «Slipp» merges main back; when it cannot, the next release's pull request stands in conflict, and until this
+    step only a red job said so). inne: whether main is an ancestor of the working branch. alder_min: minutes since main's last
+    commit was made (None: not known); younger than TILBAKE_NADE, and «Slipp» may still be at it, so nothing is said. sak: whether
+    the issue of a merge that failed is open (None: not asked). The line says what is known and no more: that main has commits the
+    working branch has not, and the conflict only when the issue is there (a release Jonas starts from a slipp/… branch is not
+    merged back by the workflow at all). Every line starts so the day's message reads it (tools/triage/dagsmelding.py)."""
+    if inne or (alder_min is not None and alder_min < TILBAKE_NADE): return list(say)
+    hvorfor = ('workflowen «Slipp» fikk konflikt da den flettet tilbake; saken med merkelappen tilbakefletting' if sak
+               else 'et slipp som ikke ble flettet tilbake: en hastegren Jonas slapp selv, eller en tilbakefletting som ikke ble ferdig')
+    return list(say) + ['SLIPPET STÅR: main har commits som arbeidsgrenen ikke har (%s). Flett main inn i arbeidsgrenen i en økt før neste slipp.' % hvorfor]
+
+
 def jonas_todo(stop, kinds):
     """What the gate waits for from Jonas, as the morning's word says it: the stops that are his, without «venter på Jonas», and the
     label once for all it covers (money, the legal pages, accounts and saves each have their own stop in the gate)."""
@@ -497,6 +514,15 @@ def main():
         t2 = [int(x) for x in git('log', '--first-parent', '--format=%ct', base + '..' + head, '--', *DEPLOYS, ok=False).split()]
         say = stands(datetime.datetime.now(datetime.timezone.utc).timestamp(), len(cs), min(t1) if t1 else None,
                      jonas_todo(stop, kinds), fresh_last_night(now, t2), [x for x, k in zip(stop, kinds) if k == 'bygg'])
+        inne = subprocess.run(['git', 'merge-base', '--is-ancestor', base, head], cwd=ROOT).returncode == 0
+        alder = sak = None
+        if not inne:
+            ct = git('log', '-1', '--format=%ct', base, ok=False).strip()
+            alder = (datetime.datetime.now(datetime.timezone.utc).timestamp() - int(ct)) / 60 if ct.isdigit() else None
+            if not a.offline:
+                try: sak = bool([i for i in (gh_api('repos/%s/issues?state=open&labels=tilbakefletting&per_page=5' % REPO) or []) if 'pull_request' not in i])
+                except Exception: sak = None
+        say = tilbake_linje(inne, say, alder, sak)
         print('\n'.join(say) if say else 'SLIPPET STÅR IKKE'); return 0
     print(title); print(); print(body)
     make = pr_now(a.auto, a.dry, a.last, stop, kinds)
@@ -645,6 +671,16 @@ def selftest():
     s4 = stands(T, 9, T - 2.8 * D, [], True, ['siste endring som ruller ut, er nyere enn bygget på testadressen'])
     chk(len(s4) == 3 and 'holder ikke' in s4[1] and 'nyere enn bygget' in s4[1] and 'for fersk' not in s4[1], 'stands: two days and the roll-out to the test edition is what holds: says that, not that the gate holds', s4)
     chk(stands(T, 1, T - 3 * D, ['x'], False)[0].startswith('SLIPPET STÅR: 1 endring venter'), 'stands: one change is «1 endring»', '')
+    # steg 237: main not merged back into the working branch is said, alone or after the other lines, and never when it is merged
+    tl = tilbake_linje(False, [], 600, True)
+    chk(tilbake_linje(True, []) == [] and tilbake_linje(True, ['SLIPPET STÅR: x']) == ['SLIPPET STÅR: x'], 'tilbake_linje: main is merged back: nothing added', '')
+    chk(len(tl) == 1 and tl[0].startswith('SLIPPET STÅR: main har commits som arbeidsgrenen ikke har') and 'konflikt' in tl[0] and 'tilbakefletting' in tl[0], 'tilbake_linje: not merged back and the issue is open: the one line, with the conflict, read by the day\'s message', tl)
+    chk(tilbake_linje(False, ['SLIPPET STÅR: x', 'y'], 600)[:2] == ['SLIPPET STÅR: x', 'y'] and len(tilbake_linje(False, ['SLIPPET STÅR: x', 'y'], 600)) == 3, 'tilbake_linje: after the other lines', '')
+    # (the coordinator's check: the line says what is true. While «Slipp» may still be merging back: nothing; without the issue: no conflict is claimed)
+    chk(tilbake_linje(False, [], 3) == [] and tilbake_linje(False, [], TILBAKE_NADE - 1) == [] and len(tilbake_linje(False, [], TILBAKE_NADE)) == 1, 'tilbake_linje: main moved minutes ago: «Slipp» may still be merging back, nothing said', '')
+    t2 = tilbake_linje(False, [], 600, False)[0]; t3 = tilbake_linje(False, [], None, None)[0]
+    chk('konflikt' not in t2 and 'merkelappen' not in t2 and 'hastegren' in t2 and t3 == t2, 'tilbake_linje: no issue open, or not asked: no conflict and no issue are claimed', (t2, t3))
+    chk('tilbake_linje(inne, say, alder, sak)' in open(os.path.abspath(__file__), encoding='utf-8').read(), '--staar asks git whether main is merged back, how old main is, and GitHub for the issue', '')
     jt = jonas_todo(['rører ekte penger: venter på Jonas (slipp-PR #9 mangler merkelappen jonas-har-sett)', 'rører src/legal/: venter på Jonas (slipp-PR #9 mangler merkelappen jonas-har-sett)',
                      'klokka er 08:58 norsk tid, slippet går 03–05', 'Edge Functions må deployes i produksjon først (shop-checkout): venter på Jonas'], ['jonas', 'jonas', 'klokke', 'jonas'])
     chk(jt == ['merkelappen jonas-har-sett på slipp-PR-en: slippet rører ekte penger og src/legal/ (slipp-PR #9 mangler merkelappen jonas-har-sett)', 'Edge Functions må deployes i produksjon først (shop-checkout)'],
