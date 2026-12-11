@@ -355,7 +355,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-      issues: read          # (the label events of the PR, for kontroll-ok before the merge)
+      issues: write         # (the label events of the PR, for kontroll-ok before the merge; and the one issue of the trial on /auto/, tools/release/autosak.py, steg 225)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -440,11 +440,16 @@ jobs:
           git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch -q origin "$sha"
           br="slipp/auto-$PR"
           git checkout -q -f -B "$br" origin/main
-          if ! git cherry-pick -x "$sha" > pick.txt 2>&1; then
+          # (steg 225, 11.12.2026: six fixes from 28.11 to 09.12.2026 did not apply to main for one reason only, their own entry in the
+          # patch notes among the notes of things not released yet. tools/release/patchplukk.py, the working branch's copy, places such an
+          # entry at the top of main's notes when that is the only conflict, and leaves everything else as it was)
+          if ! git cherry-pick -x "$sha" > pick.txt 2>&1 && ! { [ -f porten/tools/release/patchplukk.py ] && python3 porten/tools/release/patchplukk.py "$sha" >> pick.txt 2>&1; }; then
+            tail -n 3 pick.txt
             git cherry-pick --abort 2>/dev/null || true
             say "Rettingen ligger på testutgaven, men kunne ikke slippes alene til spillerne: den bygger på noe som ikke er sluppet ennå (den lar seg ikke legge rett på main). Den kommer til detstorebla.no med neste slipp."
             exit 0
           fi
+          tail -n 1 pick.txt
           set +e
           # (--kontroll: the check's answer from the gate on the PR; this branch has no PR of its own. The budget is counted again, against main)
           python3 porten/tools/autofix/gate.py --repo . --base origin/main --kontroll gate.json --out gate-main.json > gate-main.txt 2>&1; code=$?
@@ -468,10 +473,14 @@ jobs:
           # (main + rettingen) på test.detstorebla.no/auto/ inkludert oppstartstest og den nye testen før produksjon endres»): built from this
           # branch exactly as deploy.yml builds the production, uploaded to auto/, opened there (tools/release/autoprove.py), and the boot
           # test and the fix's own red-first tests run on the same bytes. Anything that does not hold, and nothing goes out
-          stop_auto(){ say "Rettingen ligger på testutgaven, men prøven av bygget på test.detstorebla.no/auto/ holdt ikke ($1), så den slippes ikke alene. Den kommer med neste slipp.
+          # (steg 225, 11.12.2026: the comment has the trial's own FEIL lines first, so what stopped it is not pushed out by a traceback, and
+          # the stop is counted in one issue for all fixes, tools/release/autosak.py from the working branch's copy: from 22.11 to 11.12.2026
+          # every fix was stopped here with a comment on its own PR, and nobody saw it was the same stop each time)
+          sak(){ [ -f porten/tools/release/autosak.py ] && python3 porten/tools/release/autosak.py "$@" --pr "$PR" --kjoring "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" || true; }
+          stop_auto(){ sak rod --hva "$1" --logg auto.txt; say "Rettingen ligger på testutgaven, men prøven av bygget på test.detstorebla.no/auto/ holdt ikke ($1), så den slippes ikke alene. Den kommer med neste slipp.
 
           \`\`\`
-          $(tail -n 15 auto.txt 2>/dev/null | head -c 2500)
+          $({ grep -a '^FEIL' auto.txt | tail -n 6; echo ...; tail -n 8 auto.txt; } 2>/dev/null | head -c 2500)
           \`\`\`"; exit 0; }
           [ -n "$DEPLOY_HOST" ] || stop_auto "DEPLOY_HOST mangler"
           install -d -m 700 ~/.ssh; printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy; printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >> ~/.ssh/known_hosts
@@ -481,6 +490,7 @@ jobs:
           names=$(python3 -c "import json; t=json.load(open('gate-main.json')).get('tests', {}); print(' '.join(dict.fromkeys(['boottest'] + (t.get('bevis') or []))))" 2>/dev/null || echo boottest)
           KYST_DIST=dist-pwa python3 tests/run.py smoke $names >> auto.txt 2>&1 || stop_auto "testene på det samme bygget: $names"
           grep -q ' 0 FEIL' auto.txt || stop_auto "testene på det samme bygget: $names"
+          sak gronn
           git push -f origin "$br"
           gh workflow run slipp.yml --ref "$BASE" -f gren="$br" -f migreringer=ingen
           kan=; if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ]; then kan=" Kanarien står på: på dagtid får en andel av spillerne den først, og serveren avgjør selv om den går til alle eller tilbake (https://detstorebla.no/kanari.json)."; fi
