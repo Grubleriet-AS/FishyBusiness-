@@ -351,8 +351,10 @@ def main():
 # where lines were put in by hand: a line written through the shell (echo "…", cat <<EOF, sed) has what stands in backticks run as a
 # command and what follows a dollar sign read as a variable, and both become nothing. The report itself is stored and shown as it is
 # sent (agent_run keeps 60 000 characters, the admin page escapes it and reads only headings and bold).
-LOST = (('to mellomrom midt i linja', re.compile(r'\S {2,}\S')), ('tom parentes', re.compile(r'\(\s*\)')),
-        ('mellomrom før komma eller punktum', re.compile(r'\S [,.;](\s|$)')), ('tomt kodefelt', re.compile(r'(?<!`)``(?!`)')))
+# (the independent check: a function's name with (), two spaces after a full stop or a colon and double backticks round code are not
+# lost words; klynge.py's own draft has «G3.draw() failed»)
+LOST = (('to mellomrom midt i linja', re.compile(r'[^\s.:!?] {2,}\S')), ('tom parentes', re.compile(r'(?:^|\s)\(\s*\)')),
+        ('mellomrom før komma eller punktum', re.compile(r'\S [,.;](\s|$)')), ('tomt kodefelt', re.compile(r'(?:^|[\s(])``(?=[\s,.;:)]|$)')))
 
 
 def lost_words(text):
@@ -476,6 +478,8 @@ def selftest():
            ['to mellomrom midt i linja', 'to mellomrom midt i linja', 'mellomrom før komma eller punktum', 'tomt kodefelt', 'mellomrom før komma eller punktum'])
         hel = '## Driften\n\n**Det viktigste:** `klynge:0123abcd` (regresjon #1, `rulestest` R3) ble gitt opp.\n\n- #7: teknisk, fiske, alvor 3.\n  - innrykk\n| a  | b |\n```\nx  y\n```\n1. `a`, `b`.  \n'
         eq('en hel rapport har ingen funn (innrykk, tabeller, kodeblokker og linjeskift med to mellomrom er lov)', lost_words(hel), [])
+        eq('kontrollen: funksjonsnavn med (), to mellomrom etter punktum eller kolon og doble backticks rundt kode er ikke tapte ord',
+           lost_words('- `klynge:0123abcd` TypeError: G3.draw() failed × 3 økter\n- The play() request was interrupted by a call to pause().\nFerdig.  Neste\nScore:  5\nSe ``kode med ` i`` her'), [])
         sendt = []; forrige = call; call = lambda op, **kw: sendt.append((op, kw.get('n'))) or 41
         try:
             eq('rapporten med tapte ord sendes ikke', (send_report('## Topp\n' + skall, [], 2), sendt),

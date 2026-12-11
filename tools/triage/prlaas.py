@@ -15,7 +15,7 @@ writes that line, so a PR still in the gate counts too). Then:
   none of the files those waiting PRs touch (18.11.2026, a review Jonas passed on: «åpne for at «Driften» kan ha opptil tre
   ferdigtestede middels-risiko-PR-er liggende klare samtidig, så lenge risikoskriptet bekrefter at de ikke rører de samme filene»;
   before, one middels or hoy PR held back all the others). A waiting PR with no risk line counts as hoy. The patch notes are the
-  one exception to «the same file»: a fix that only adds its own whole new entry to them is let through (patch_fri, steg 229);
+  one exception to «the same file»: a fix that only adds its own whole new entry at their top is let through (patch_fri, steg 229);
 - a PR that has waited FRIST_T hours or more stops blocking, and with --lukk it is closed with a comment (the branch is kept: Jonas can
   reopen it, and the gate runs again), so it stands in the report's list, not in his way. That is the plan's valg B with 24 hours.
 
@@ -78,10 +78,17 @@ def patch_fri(diff, base):
     (added, place), the one that puts such an entry on main alone: the notes are additions at the top and do not collide in what they
     say, so a waiting PR that has the file does not hold a new entry back (steg 229; PR #536 lost its note to #530 11.12.2026)."""
     import os
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'release')); import patchplukk
+    _rel = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'release')
+    if _rel not in sys.path: sys.path.insert(0, _rel)
+    import patchplukk
     if not diff or not base: return ()
     lines = patchplukk.added(diff)
-    return (patchplukk.FILE,) if lines and patchplukk.place(base, lines) is not None else ()
+    if not lines or patchplukk.place(base, lines) is None: return ()
+    # (the independent check) and at the top: right above the file's first entry, never inside another's entry, between older ones or
+    # after the list. patchplukk moves the lines there itself on main; here they must stand there already
+    at = re.search(r'^@@ -(\d+)(?:,0)? \+', diff, re.M); L = base.split('\n')
+    first = next((k for k, l in enumerate(L) if patchplukk.HEAD.match(l)), None)
+    return (patchplukk.FILE,) if at and first is not None and int(at.group(1)) == first else ()
 
 
 def allows(lock, k, files=(), fri=()):
@@ -110,7 +117,9 @@ def patch_now(files, waiting):
     """patch_fri for the fix in this checkout, asked only when the patch notes are among its files and a waiting PR has them: the
     change since the fix left the working branch (committed or not), read with git. () when git cannot say."""
     import os
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'release')); import patchplukk
+    _rel = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'release')
+    if _rel not in sys.path: sys.path.insert(0, _rel)
+    import patchplukk
     F = patchplukk.FILE
     if F not in files or F not in waiting: return ()
     git = lambda *a: subprocess.run(['git'] + list(a), capture_output=True, text=True)
@@ -176,6 +185,9 @@ def selftest():
     eq('en linje lagt til i en annens oppføring er ikke en ny oppføring', patch_fri(hode + "@@ -3,0 +4 @@\n+       ['en linje til', 'one more'],\n", base), ())
     eq('en oppføring som også tar bort en linje, slipper ikke', patch_fri(hode + '@@ -1,0 +2,2 @@\n' + ny + "@@ -3 +4,0 @@\n-       ['a', 'b']]],\n", base), ())
     eq('en oppføring med en id som alt finnes, slipper ikke', patch_fri(hode + '@@ -1,0 +2,2 @@\n' + ny.replace('kai-111226', 'sjo-081226'), base), ())
+    base2 = base.replace("       ['a', 'b']]],", "       ['a', 'b'],\n       ['c', 'd']]],\n    ['eldre-011226', '01.12.2026', 'E', 'E', [\n       ['e', 'f']]],")
+    eq('kontrollen: en hel oppføring midt i en annens, mellom to eldre eller etter lista er ikke øverst og slipper ikke',
+       [patch_fri(hode + '@@ -%d,0 +%d,2 @@\n' % (k, k + 1) + ny, base2) for k in (1, 3, 4, 6, 7)], [(P,), (), (), (), ()])
     eq('ingen endring i patchfila, eller ukjent, gir ingenting fritt', (patch_fri('', base), patch_fri(None, base), patch_fri(hode + '@@ -1,0 +2,2 @@\n' + ny, None)), ((), (), ()))
     for b in bad: print('FEIL ' + b)
     print('OK prlaas selftest' if not bad else 'FEIL prlaas selftest: %d' % len(bad))

@@ -84,6 +84,7 @@ STEG_TAK = 1          # of them, at most this many on steps from the queue («ma
 RESERVE = 1           # steg fra køen, slik at 1 plass alltid holdes i reserve for feilretting»): a step only when RESERVE is left after it
 MIN_FIX = 3            # the least weight a cluster or a feedback needs before Opus is woken for it (one crash in one session is 5)
 HANDLED_DAYS = 3       # a PR closed or merged this many days ago still counts as handling its cluster
+PATCHFIL = 'src/js/ui/phone/07-patch.js'   # (tools/release/patchplukk.py FILE)
 LINK_SLACK_H = 2       # a feedback is linked to an error cluster when it was sent within this many hours of the cluster's first/last
 
 # ---------- the errors ----------
@@ -240,10 +241,13 @@ def felles(row, c):
     from the feedback's words and topic and from the cluster's message, file and function; the first in the schema's order. Driften's
     run 11.12.2026 linked four new reports (the crew, praise, the tubs, a net) to a login error that is on every version and platform
     all week, as the crashes are: the version, the platform and the hour say nothing then, and a linked report is never taken alone."""
-    sys.path.insert(0, os.path.join(ROOT, 'tools', 'feedback')); import notatskjema as NS
+    fb = os.path.join(ROOT, 'tools', 'feedback')
+    if fb not in sys.path: sys.path.insert(0, fb)
+    import notatskjema as NS
     body = row.get('body') or ''
     if watch(c): return 'krasj' if CRASH_KW.search(body) else None
-    both = NS.areas_of(body, row.get('topic')) & NS.areas_of(' '.join(str(c.get(k) or '') for k in ('msg', 'file', 'fn')))
+    # (a name in quotes in the message, «reading 'boat'», is a property in the code, not what the error is about)
+    both = NS.areas_of(body, row.get('topic')) & NS.areas_of(' '.join([QUOTED.sub(' ', str(c.get('msg') or ''))] + [str(c.get(k) or '') for k in ('file', 'fn')]))
     return next((a for a in NS.AREAS if a in both), None)
 
 
@@ -489,6 +493,16 @@ def reg_clusters(reg_issues, cover):
     return out
 
 
+def held_by(h, lock, key):
+    """The PR lock was shut for this one's fix, and still is (the outcome «laas <class> <files>» in the lock's history)."""
+    if key not in h['laas']: return False
+    k, files = h['laas'][key]
+    # (steg 229) the patch notes among other files hold nothing by themselves: whether the fix's note is a pure new entry is asked with
+    # the diff when the PR is made (prlaas.py --filer). Alone in the list, the fix was in the notes themselves, and it holds
+    rest = [f for f in files or [] if f != PATCHFIL]
+    return not prlaas.allows(lock, k, rest or files)
+
+
 def decide(rows, noted, errors, prs, last_run_ts, now, lock, issues=(), reg=(), cover=None, last_fix=None, runs=()):
     """Everything above, without fetching anything: the clusters, the feedback sorted, and whether Opus is needed. reg: the open
     `regresjon` issues; cover(test) -> the files the test covers; last_fix: what the last Opus fix was taken for (the lock's message);
@@ -507,7 +521,7 @@ def decide(rows, noted, errors, prs, last_run_ts, now, lock, issues=(), reg=(), 
         c['ny'] = bool(c.get('regresjon')) or bool(since is None or (ts(c['last']) and ts(c['last']) > since))
         c['oppgitt'] = c['id'] in gcl
         c['behandlet'] = c['id'] in hcl or c['oppgitt'] or c['id'] in h['rettet']
-    held = lambda key: key in h['laas'] and not prlaas.allows(lock, h['laas'][key][0], h['laas'][key][1])   # (the PR lock was shut for its fix, and still is)
+    held = lambda key: held_by(h, lock, key)
     allowed = lambda c: prlaas.allows(lock, c['risiko'], c.get('files') or ([c['file']] if c.get('file') else [])) and not held(c['id'])   # (one hoy, three middels, never the same file)
     fix_cl = [c for c in cls if c['ny'] and not c['behandlet'] and c['score'] >= MIN_FIX and allowed(c)]
     fix_fb = [f for f in fb if f['type'] == 'teknisk' and not f['klynge'] and f['id'] not in hfb and f['id'] not in gfb and f['score'] >= MIN_FIX]
@@ -929,6 +943,11 @@ def selftest():
     eq('en rapport om innloggingen kobles fortsatt', (F3[35]['klynge'], F3[35]['alvor']), (lcl[0]['id'], 5))
     eq('emnet til en klynge leses av meldingen, fila og funksjonen', (felles(R3[4], lcl[0]), felles(R3[3], lcl[0]), felles(R[3], next(c for c in cls if c['file'].endswith('08-actions.js')))),
        ('lagring og konto', None, None))
+    eq('kontrollen: et navn i anførsel i feilmeldingen er ikke klyngens emne', [felles({'topic': 'bug', 'body': b}, {'msg': m, 'src': 'console'}) for b, m in
+        (('Båten virker ikke', "Cannot read properties of undefined (reading 'boat')"), ('Kartet er feil', "Cannot read properties of null (reading 'map')"), ('Kartet er feil', 'map tile failed'))],
+       [None, None, 'kart og verden'])
+    hl = {'laas': {'#50': ('middels', ['src/js/ui/phone/07-patch.js', 'src/js/core/10-gear.js']), '#51': ('middels', ['src/js/ui/phone/07-patch.js'])}}
+    eq('kontrollen: patchfila alene holder ikke en retting ute av køen når den har andre filer', [held_by(hl, {'middels': True, 'filer': ['src/js/ui/phone/07-patch.js']}, k) for k in ('#50', '#51', '#52')], [False, True, False])
     # deciding: nothing new
     open_lock = {'lav': True, 'middels_hoy': True}
     d = decide([], [], [], [], iso(0.5), now, open_lock); s = summary(d, [], 0)
