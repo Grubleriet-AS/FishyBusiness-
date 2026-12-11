@@ -773,10 +773,9 @@ Grunnlaget, alt **målt** fra GitHubs API 11.12.2026: kjøringene og jobbene med
 | Regresjonen, steget «de røde én gang til» | 2 408 min | **2 012 min** (84 %) | målt steg for steg; innen hver del er stegets minutter fordelt på de røde testene etter hvor lenge de tok første gang, og de med åpen sak da kjøringen startet, er regnet som spart |
 | av dette: de 11 nettene uten 3D | 1 183 min | 1 087 min, rundt 99 per natt (en natt kostet 314 til 455) | målt |
 | av dette: de to ukesrundene | 1 223 min | 922 min | målt |
-| Porten, jobben `igjen`, slik det står på (fersk sak, tre vilkår) | 163 jobber, 1 564 min | **13 jobber, 109 min** | målt: hele jobben når saken var skrevet av regresjonen, testen var rød i siste regresjon som kjørte den, og ingen commit på arbeidsgrenen hadde rørt testens filer siden |
-| Porten, om enhver åpen sak hadde talt (bygd først, tatt ut) | | 62 jobber, 973 min | målt |
+| Porten, jobben `igjen` (**tatt ut**; tallene er hva det ville spart) | 163 jobber, 1 564 min | 62 jobber og 973 min om enhver åpen sak talte; 13 jobber og 109 min med vilkår om fersk sak | målt |
 
-Rapporten anslo «opptil 2 400 i regresjonen og rundt 800 i porten». Målt: 2 012 i regresjonen. I porten 109, ikke 973: den andre uavhengige kontrollen fant at en åpen sak alene vinket gjennom en test som var blitt grønn igjen (en retting for testen flettet, saken åpen til neste regresjon, og neste retting som knekker testen, ble «rød fra før»). Med vilkårene som stenger det hullet, treffer tiltaket sjelden, fordi rettingene i porten nettopp rører filene testene dekker.
+Rapporten anslo «opptil 2 400 i regresjonen og rundt 800 i porten». Målt: 2 012 i regresjonen, og det står på. **I porten er tiltaket tatt ut.** To uavhengige kontroller fant hver sin vei det ga falsk grønn (en åpen sak vinket gjennom en test som var blitt grønn igjen; og vilkårene som skulle stenge det, hvilte på commit-datoer, som ikke sier når noe landet på grenen). Med vilkår sparte det 109 minutter på 14 dager; det er ikke verdt risikoen. Porten kjører en gammel rød test på arbeidsgrenen som før.
 
 Ikke med i tallet for porten: røde tester ut over de seks som får egen maskin, kjøres i jobben `gate`, og de med åpen sak spares der også. Det kan ikke skilles ut av stegenes tider.
 
@@ -843,19 +842,16 @@ Hvorfor de to ikke sparte noe:
 |---|---|---|---|
 | Regresjonen, nettene (11) | 4 050 min | 2 963 min | målt grunnlag |
 | Regresjonen, de to ukesrundene | 6 159 min, ikke ferdige | rundt 7 700 min første gang (to uker à 3 560 pluss delene uten 3D), rundt 5 900 når de røde har fått sak; ferdige | antatt fra målte tider per test |
-| Porten, kjøringene som testet noe (80): ferske saker | 7 743 min | 7 634 min (−109) | målt grunnlag |
-| Porten med valg 4 A i tillegg | | rundt 7 230 min | antatt |
+| Porten, kjøringene som testet noe (80), med valg 4 A | 7 743 min | rundt 7 340 min | antatt |
 | Porten: hele kysten i byggene | | rundt +300 til +450 min | antatt fra 1,1 min per jobb i regresjonen |
-| Porten per retting (49), median | 83 min | 83 min | målt grunnlag |
-| Porten per retting, snitt | 158 min | 156 min | målt grunnlag |
-| Porten per kjøring, median | 64,5 min | 62,5 min | målt grunnlag |
+| Porten per retting (49), median | 83 min | omtrent uendret | ikke regnet: valg 4 A kan ikke fordeles per retting uten tid per test i porten |
 | Utrullingen til testadressen | rundt 980 min | uendret | målt |
 
-**Porten blir altså ikke merkbart billigere av dette steget.** Det som ville gjort den billigere, er gjenbruket for samme commit (rundt 1 180 minutter, median 64 per retting), som venter på en trygg kilde. Det steget gir porten, er riktigere svar: hele kysten i bygget, ingen avgjørelse fra en avbrutt kjøring, og 3D-testene ute for lav risiko.
+**Porten blir altså ikke merkbart billigere av dette steget.** Det som ville gjort den billigere, er gjenbruket for samme commit (rundt 1 180 minutter, median 64 per retting), som venter på en trygg kilde. Det steget gir porten, er riktigere svar: hele kysten i bygget, ingen avgjørelse fra en avbrutt kjøring, bare en ny commit avbryter, `kontroll-ok` leses på nytt etter testene, og 3D-testene er ute for lav risiko.
 
 Rapporten oppga median 75 minutter per retting og 47 per kjøring. Jeg teller bare kjøringene der testjobben faktisk gikk, og samler dem per gren; derfor 83 og 64,5 før. Før og etter er regnet på samme måte.
 
-Per måned (ganget med 30/14, **antatt** at volumet er det samme): nettene fra rundt 8 700 til 6 350 minutter, ukesrundene fra rundt 13 200 uten svar til rundt 12 600 med svar, porten omtrent uendret (rundt −1 100 for ferske saker og valg 4 A, rundt +800 for kysten), utrullingen uendret. Til sammen sparer det som står på, rundt **3 000 minutter i måneden** av rapportens rundt 42 500, nesten alt i regresjonen. Vei A la opp til 24 000. Forskjellen: ukesrunden blir ferdig i stedet for sjeldnere, 3D-testene står fortsatt i porten for `middels`, gjenbruket for samme commit står ikke på, sakene teller bare når de er ferske, og utrullingen er uendret.
+Per måned (ganget med 30/14, **antatt** at volumet er det samme): nettene fra rundt 8 700 til 6 350 minutter, ukesrundene fra rundt 13 200 uten svar til rundt 12 600 med svar, porten omtrent uendret (rundt −850 for valg 4 A, rundt +800 for kysten), utrullingen uendret. Til sammen sparer det som står på, rundt **2 900 minutter i måneden** av rapportens rundt 42 500, nesten alt i regresjonen. Vei A la opp til 24 000. Forskjellen: ukesrunden blir ferdig i stedet for sjeldnere, 3D-testene står fortsatt i porten for `middels`, gjenbruket for samme commit og sakene står ikke på i porten, og utrullingen er uendret.
 
 ### Ikke målt
 

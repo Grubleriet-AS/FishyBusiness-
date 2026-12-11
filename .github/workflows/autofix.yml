@@ -39,14 +39,13 @@
 # starts this one again with `ko=<PR>` when the canary is decided: then «plan» only checks that the pull request is merged and queued,
 # the tests and the gate are skipped (they held before the merge), and «utfall» runs its release step alone, with the gate's answer
 # from the first run. With the switch off none of it runs.
-# From steg 228 (11.12.2026; Jonas: «la oss trimme testingen», docs/planer/actions-gjennomgang.md): an old test red with the fix
-# that has an open issue `regresjon` counts as red before the fix without being run on the working branch to prove it, but only an
-# issue the regression wrote itself, red in the last regression that ran the test, with no commit on the working branch touching
-# the test's files since (gate.py --saker, sak_gjelder; «plan» reads the issues). A fix of risk lav is not 3D-tested here. And a
-# run that is cancelled decides nothing.
-# NOT here: the tests' results kept between runs of the same commit (gate.py --lagre/--lagret). It was built with the workflow's
-# cache and taken out again the same day: this workflow runs the PR's code in «tester», «igjen» and «gate», and code in a job can
-# write the working branch's cache, so one pull request could have written the «results» of another.
+# From steg 228 (11.12.2026; Jonas: «la oss trimme testingen», docs/planer/actions-gjennomgang.md): a fix of risk lav is not
+# 3D-tested here (gate.py uten_3d; the 3D tests stand in the week's regression), a run that is cancelled decides nothing, only a new
+# commit stops a run, and the check's yes is read again after the tests.
+# NOT here, both built and taken out the same day after independent checks: «an open issue `regresjon` counts as red before the fix»
+# (it let through a test that was green on the working branch by then), and the tests' results kept between runs of the same
+# commit (this workflow runs the PR's code in «tester», «igjen» and «gate», and code in a job can write the working branch's cache,
+# so one pull request could have written the «results» of another).
 # The whole coast in the builds the gate tests (steg 228, gate.py --kyst; seen on PR #536, run 48773673635): «tester», «igjen» and «gate»
 # fetch the whole coast's map packs (tools/map/game.py, as regresjon.yml does; about a minute there with the builds) before they build,
 # the PR's tree and the working branch's alike. Before, they built with Senja only, and a fix whose own test looks at the rest of the
@@ -74,7 +73,13 @@ on:
 permissions: {}
 concurrency:
   group: autofix-${{ github.event.pull_request.number || (inputs.ko && format('ko-{0}', inputs.ko)) || format('prove-{0}', inputs.pr) }}
-  cancel-in-progress: true
+  # (steg 228: only a new commit stops the run that tests the one before. A label waits in the queue: a label set while «utfall» was in
+  # its release step killed the job after the merge, so the fix was merged and neither released alone nor commented on. The run
+  # that is running reads kontroll-ok again after its tests; the run in the queue then finds the PR merged and does nothing, or
+  # tests once more when the first one stopped)
+  # (and the label `autofix` itself, which comes in the same moment as «opened» when the routine opens the pull request: the two runs
+  # are then one, as before, not the same tests twice)
+  cancel-in-progress: ${{ github.event.action == 'synchronize' || (github.event.action == 'labeled' && github.event.label.name == 'autofix') }}
 env:
   # (GitHub's machines draw SwiftShader slower than the sessions: every test's time limit in tests/run.py twice as long, as regresjon.yml)
   KYST_TIDSFAKTOR: '2'
@@ -180,10 +185,10 @@ jobs:
       - id: p
         if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
         env:
-          GH_TOKEN: ${{ github.token }}   # (read only: the gate asks GitHub when kontroll-ok was set and when the last commit came, and for the open issues `regresjon`)
+          GH_TOKEN: ${{ github.token }}   # (read only: the gate asks GitHub when kontroll-ok was set and when the last commit came)
         run: |
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/${{ steps.pr.outputs.base }}:refs/remotes/origin/${{ steps.pr.outputs.base }}"
-          python3 porten/tools/autofix/gate.py --lag-plan --repo . --base "origin/${{ steps.pr.outputs.base }}" --pr "${{ steps.pr.outputs.pr }}" --saker --out plan.json | tee plan.txt
+          python3 porten/tools/autofix/gate.py --lag-plan --repo . --base "origin/${{ steps.pr.outputs.base }}" --pr "${{ steps.pr.outputs.pr }}" --out plan.json | tee plan.txt
           python3 -c "import json; P=json.load(open('plan.json')); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('rode=' + ('true' if P['test'] and (P['deler'] or P.get('lagret')) else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
@@ -342,8 +347,10 @@ jobs:
     timeout-minutes: 180
     permissions:
       contents: read
+      pull-requests: read   # (the label events and the last push of the PR, for kontroll-ok read again after the tests)
+      issues: read
     outputs:
-      code: ${{ steps.gate.outputs.code }}
+      code: ${{ steps.k.outputs.code || steps.gate.outputs.code }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -380,6 +387,19 @@ jobs:
           set +e
           python3 porten/tools/autofix/gate.py --kyst --avgjor --plan plan.json --dir art --repo . --base "origin/$BASE" --out gate.json | tee gate.txt
           echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      # the check's yes read again, now that the tests are done (steg 228): kontroll-ok set while they ran lets this run let the fix
+      # out, instead of a second run testing everything again. Only a middels fix that waits for nothing else; «utfall» still checks
+      # the label once more before the merge. The token can only read
+      - name: kontroll-ok, read again after the tests
+        id: k
+        if: steps.gate.outputs.code == '3' && needs.plan.outputs.prove != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.plan.outputs.pr }}
+        run: |
+          set +e
+          python3 porten/tools/autofix/gate.py --oppfrisk-kontroll --plan gate.json --pr "$PR" --out gate.json > gate-k.txt; c=$?
+          if [ "$c" = 0 ] || [ "$c" = 3 ]; then cp gate-k.txt gate.txt; cat gate.txt; echo "code=$c" >> "$GITHUB_OUTPUT"; else echo "kontroll-ok kunne ikke leses på nytt (kode $c): svaret står som det var"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: porten
