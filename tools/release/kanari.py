@@ -16,13 +16,15 @@ out as before steg 222).
         canary runs (one at a time), while https://detstorebla.no/kanari.json cannot be read (not a 404: that is «no canary»), and while
         a fix the canary rolled back is in SHA's history without its revert. The revert itself (slipp/kanari-tilbake-*) passes when it
         is exactly that: one commit on main whose tree is the tree before the fix. It asks once and never waits (steg 226).
-    kanari.py inn --pr N --modus forst|ko|siste [--main SHA]
+    kanari.py inn --pr N --modus forst|ko|siste|siste-ko [--main SHA]
         the queue's door, for autofix.yml (steg 226, 11.12.2026; Jonas: the waiting out of the job, one fix at a time, no batching).
         Exit 0: the fix may be released alone now. Exit 3: it stands in the queue (the label `kanari-ko` on its merged pull request,
         with a comment saying why), and the job ends at once. Exit 1 with the reason: neither (the queue cannot be read or written):
         the fix comes with the next release, as before. forst: a fix straight from the gate goes on only when the lock is free and
         nobody is queued before it. ko: a job the queue started goes on only for the oldest queued, with the lock free. siste: asked
-        again right before main is moved (the trial takes twenty minutes): the lock must still be free and main where it was (--main).
+        again right before main is moved (the trial takes twenty minutes): the lock must still be free and main where it was (--main);
+        siste-ko, for a job from the queue, also that the fix still stands in the queue. In every mode a release under way that the
+        lock does not show yet (an unfinished run of «Slipp», or of «Appen på Hetzner» on main) counts as locked.
     kanari.py ut --pr N
         takes the fix out of the queue (the label off). autofix.yml calls it with every final word on a fix.
     kanari.py ko [--dry]
@@ -184,7 +186,9 @@ def inn_plan(modus, pr, why, ko, main_da='', main_na=''):
         if why: return 'ko', why
         if ko[0] != pr: return 'ko', '#%s er eldst i køen og går først' % ko[0]
         return 'ga', ''
-    if modus == 'siste':
+    if modus in ('siste', 'siste-ko'):
+        # (a job from the queue that the emptying took out at the cap meanwhile has had its last word: it does not release after it)
+        if modus == 'siste-ko' and pr not in ko: return 'nei', 'PR #%s ble tatt ut av køen mens bygget ble prøvd' % pr
         if why: return 'ko', why
         if not SHA.match(main_da or '') or main_da != main_na: return 'ko', 'main flyttet seg mens bygget ble prøvd (noe annet kom ut), så rettingen må legges på main på nytt'
         return 'ga', ''
@@ -194,11 +198,12 @@ def inn_plan(modus, pr, why, ko, main_da='', main_na=''):
 def ko_plan(ko, why, flyr, hour, tall, kt, now):
     """What the emptying does, with nothing done: a list of ('ut' | 'tak' | 'vent' | 'start', pr, why). ko: the queued, oldest first,
     each {'pr', 'ute' (a release has it on main), 'forsok' (times started from the queue), 'lagt' (epoch seconds when queued)}.
-    why: the lock's answer; flyr: a release under way ('' when none). At most one start, and only of the oldest that stays."""
+    why: the lock's answer; flyr: a release under way ('' when none). At most one start, and only of the oldest that stays.
+    The cap on starts is not taken while a release is under way: that may be this fix's own last try, still running."""
     A, rest = [], []
     for e in ko:
         if e.get('ute'): A.append(('ut', e['pr'], 'den kom ut med et slipp mens den sto i kø'))
-        elif e.get('forsok', 0) >= kt['maks_forsok']: A.append(('tak', e['pr'], 'den er startet fra køen %d ganger uten å komme ut' % e['forsok']))
+        elif e.get('forsok', 0) >= kt['maks_forsok'] and not flyr: A.append(('tak', e['pr'], 'den er startet fra køen %d ganger uten å komme ut' % e['forsok']))
         elif now - e.get('lagt', now) > kt['maks_timer'] * 3600: A.append(('tak', e['pr'], 'den har stått i køen i over %d timer' % kt['maks_timer']))
         else: rest.append(e)
     if not rest: return A
@@ -230,6 +235,10 @@ def bot_comments(pr):
     return [k for k in gh('repos/%s/issues/%s/comments?per_page=100' % (REPO, pr)) or [] if (k.get('user') or {}).get('login') == BOT]
 
 
+LAGT = 'Rettingen ligger på testutgaven og står i kø'   # how the queue's own first comment starts (autofix.yml's plan looks for the same)
+def lagt_kommentar(k): return (k.get('body') or '').startswith(LAGT) and '<!-- kanari-ko-lagt' in k['body']
+
+
 def kommenter(nr, text):
     gh('repos/%s/issues/%s/comments' % (REPO, nr), '-f', 'body=' + text + FOT)
 
@@ -239,6 +248,11 @@ def inn(pr, modus, main_da=''):
     git('fetch', '-q', 'origin', 'main', check=False)
     main_na = git('rev-parse', 'origin/main')
     why = las(les(), main_na, 'slipp/auto-%s' % pr)
+    # (a release under way that the lock does not show yet: «Slipp» has moved main, or is about to, and the server has not answered.
+    # Not the jobs from the queue: this may be one, and while one runs its label keeps the queue non-empty for the others)
+    if not why:
+        try: why = flyr(fra_ko=False)
+        except Exception as e: why = 'kjøringene i GitHub lar seg ikke lese (%s), så det er ukjent om et slipp er underveis' % str(e)[:120]
     try: koen = [e['pr'] for e in ko_les()]
     except Exception as e: print('køen: %s' % e); koen = None
     what, grunn = inn_plan(modus, pr, why, koen, main_da, main_na)
@@ -248,10 +262,10 @@ def inn(pr, modus, main_da=''):
         if pr not in koen:
             subprocess.run(['gh', 'api', 'repos/%s/labels' % REPO, '-f', 'name=' + KO, '-f', 'color=1D76DB', '-f', 'description=Automatisk retting i kø bak kanarien (tools/release/kanari.py ko)'], capture_output=True)
             gh('repos/%s/issues/%s/labels' % (REPO, pr), '-f', 'labels[]=' + KO)
-        first = not any('<!-- kanari-ko-lagt' in (k.get('body') or '') for k in bot_comments(pr))
+        first = not any(lagt_kommentar(k) for k in bot_comments(pr))
         # (the run that has the gate's answer as an artifact is the first one's: a job from the queue reads it from this comment)
         merke = (' <!-- kanari-ko-lagt run=%s -->' % re.sub(r'\D', '', os.environ.get('GITHUB_RUN_ID', ''))) if first else ''
-        kommenter(pr, ('Rettingen ligger på testutgaven og står i kø for å slippes alene til detstorebla.no: %s. Køen tømmes av seg selv, hvert tiende minutt, eldste først og én om gangen (workflowen «Kanari»); '
+        kommenter(pr, (LAGT + ' for å slippes alene til detstorebla.no: %s. Køen tømmes av seg selv, hvert tiende minutt, eldste først og én om gangen (workflowen «Kanari»); '
                        'kommer et vanlig slipp først, går den med det.%s' if first else 'Rettingen står fortsatt i køen: %s.%s') % (grunn, merke))
     except Exception as e:
         print('rettingen lot seg ikke legge i køen (%s)' % str(e)[:200]); return 1
@@ -264,9 +278,9 @@ def ut(pr):
     return 0
 
 
-def flyr():
+def flyr(fra_ko=True):
     """'' when no release is under way, else what is. Raises when GitHub does not answer."""
-    for wf, q, navn in (('slipp.yml', '', '«Slipp»'), ('deploy.yml', '&branch=main', '«Appen på Hetzner» på main'), ('autofix.yml', '&event=workflow_dispatch', 'en retting startet fra køen')):
+    for wf, q, navn in (('slipp.yml', '', '«Slipp»'), ('deploy.yml', '&branch=main', '«Appen på Hetzner» på main'), ('autofix.yml', '&event=workflow_dispatch', 'en retting startet fra køen'))[:3 if fra_ko else 2]:
         d = gh('repos/%s/actions/workflows/%s/runs?per_page=20%s' % (REPO, wf, q))
         for r in (d or {}).get('workflow_runs') or []:
             if r.get('status') != 'completed': return '%s går nå (kjøring %s)' % (navn, r.get('id'))
@@ -279,18 +293,24 @@ def ko(do):
     if not L: print('køen er tom'); return 0
     kt = ko_tall(); now = time.time()
     try:
-        tall = json.load(open(TALL, encoding='utf-8'))
+        try: tall = json.load(open(TALL, encoding='utf-8'))
+        except Exception: tall = {}
         git('fetch', '-q', 'origin', 'main'); main = git('rev-parse', 'origin/main')
         for e in L:
-            c = bot_comments(e['pr'])
-            e['forsok'] = sum(1 for k in c if '<!-- kanari-ko-start -->' in (k.get('body') or ''))
-            lagt = [epoch(k.get('created_at')) for k in c if '<!-- kanari-ko-lagt' in (k.get('body') or '')]
-            e['lagt'] = next((t for t in lagt if t), None) or epoch(e['merket']) or now
-            sha = (gh('repos/%s/pulls/%s' % (REPO, e['pr'])) or {}).get('merge_commit_sha') or ''
-            if SHA.match(sha) and subprocess.run(['git', 'cat-file', '-e', sha + '^{commit}'], capture_output=True).returncode: git('fetch', '-q', 'origin', sha, check=False)
-            e['ute'] = bool(SHA.match(sha)) and within(sha, main)
+            # (what cannot be read for one fix leaves it queued with the time of its merge, so the cap on hours still ends it)
+            e.update(forsok=0, lagt=epoch(e['merket']) or now, ute=False)
+            try:
+                c = bot_comments(e['pr'])
+                e['forsok'] = sum(1 for k in c if '<!-- kanari-ko-start -->' in (k.get('body') or ''))
+                e['lagt'] = next((t for t in (epoch(k.get('created_at')) for k in c if lagt_kommentar(k)) if t), None) or e['lagt']
+                sha = (gh('repos/%s/pulls/%s' % (REPO, e['pr'])) or {}).get('merge_commit_sha') or ''
+                if SHA.match(sha) and subprocess.run(['git', 'cat-file', '-e', sha + '^{commit}'], capture_output=True).returncode: git('fetch', '-q', 'origin', sha, check=False)
+                e['ute'] = bool(SHA.match(sha)) and within(sha, main)
+            except Exception as x: print('PR #%s lar seg ikke lese helt (%s)' % (e['pr'], str(x)[:200]))
         why = las(les(), main, 'slipp/auto-%s' % L[0]['pr'])
-        A = ko_plan(L, why, flyr(), oslo_hour(), tall, kt, now)
+        try: fl = flyr()
+        except Exception as x: fl = 'kjøringene i GitHub lar seg ikke lese (%s), så det er ukjent om et slipp er underveis' % str(x)[:120]
+        A = ko_plan(L, why, fl, oslo_hour(), tall, kt, now)
     except Exception as e: print('ingenting: %s' % str(e)[:300]); return 0
     for what, pr, grunn in A:
         print('%s #%s: %s' % (what, pr, grunn))
@@ -527,6 +547,7 @@ def selftest():
     eq('til slutt: en kanari startet imens', inn_plan('siste', '600', 'en kanari går', [], M1, M1)[0], 'ko')
     eq('til slutt: main flyttet seg', inn_plan('siste', '600', '', [], M1, M2)[0], 'ko')
     eq('til slutt: uten main fra før', inn_plan('siste', '600', '', [], '', M1)[0], 'ko')
+    eq('til slutt fra køen: tatt ut ved taket imens', (inn_plan('siste-ko', '600', '', [], M1, M1)[0], inn_plan('siste-ko', '600', '', ['600'], M1, M1)[0], inn_plan('siste-ko', '600', '', ['600'], M1, M2)[0]), ('nei', 'ga', 'ko'))
     eq('ukjent modus', inn_plan('tull', '600', '', [])[0], 'nei')
     # the emptying: one at a time, oldest first; out when a release took it, at the cap; nothing while locked or under way
     KT = dict(KO_STD); NOW = 1000000.0
@@ -541,6 +562,8 @@ def selftest():
     eq('køen: to forsøk er under taket', kp([E('600', forsok=2)]), [('start', '600')])
     eq('køen: taket på tid', kp([E('600', lagt=NOW - 25 * 3600)]), [('tak', '600')])
     eq('køen: taket tas også mens kanarien går', kp([E('600', forsok=3), E('601')], why='en kanari går'), [('tak', '600'), ('vent', '601')])
+    eq('køen: taket på forsøk tas ikke mens et slipp er underveis (det kan være rettingens eget)', kp([E('600', forsok=3), E('601')], fl='en retting startet fra køen går nå'), [('vent', '600')])
+    eq('køen: taket på tid tas uansett', kp([E('600', lagt=NOW - 25 * 3600), E('601')], fl='«Slipp» går nå'), [('tak', '600'), ('vent', '601')])
     eq('køen: natta, «alle»', kp([E('600')], hour=2), [('start', '600')])
     eq('køen: natta, «vent»', (kp([E('600')], hour=2, kt=dict(KT, natt='vent')), kp([E('600')], hour=23, kt=dict(KT, natt='vent')), kp([E('600')], hour=7, kt=dict(KT, natt='vent'))),
        ([('vent', '600')], [('vent', '600')], [('start', '600')]))
@@ -551,6 +574,39 @@ def selftest():
     eq('ingen workflow venter på en kanari (--vent)', [f for f in ('autofix.yml', 'slipp.yml', 'kanari.yml', 'deploy.yml') if '--vent' in wf(f)], [])
     eq('tidsgrensen på utfall', re.search(r'\n  utfall:\n(?:.*\n)*?    timeout-minutes: (\d+)', AF).group(1), '180')
     eq('«Kanari» tømmer køen', 'kanari.py ko ' in wf('kanari.yml'), True)
+    # a job from the queue runs the release step only: every other step that reads the gate's answer says so (the gate is skipped then)
+    U = AF[AF.index('\n  utfall:\n'):]
+    eq('stegene i utfall som leser portens svar, nevner køen', [l.strip() for l in U.split('\n') if l.strip().startswith('if: ') and 'needs.gate.outputs.code' in l and 'needs.plan.outputs.ko' not in l], [])
+    # the glue, with GitHub and the server played: the door holds the lock, a release under way and the queue; the emptying starts one
+    real = {k: globals()[k] for k in ('les', 'ko_les', 'flyr', 'gh', 'git', 'kommenter', 'bot_comments', 'within', 'oslo_hour')}; run0 = subprocess.run
+    class R: returncode = 0; stdout = ''; stderr = ''
+    try:
+        calls = []; W = {'st': 'ingen', 'ko': [], 'fl': '', 'kom': []}
+        globals().update(les=lambda *a, **k: W['st'], ko_les=lambda: [dict(e) for e in W['ko']], kommenter=lambda n, t: calls.append('kommentar %s' % n), bot_comments=lambda pr: W['kom'],
+                         git=lambda *a, **k: M1, within=lambda *a, **k: False, oslo_hour=lambda *a: 14, gh=lambda *a: calls.append('gh ' + ' '.join(a)) or {})
+        def fl(fra_ko=True):
+            if isinstance(W['fl'], Exception): raise W['fl']
+            return W['fl']
+        globals()['flyr'] = fl
+        subprocess.run = lambda cmd, **k: calls.append(' '.join(cmd)) or R()
+        import io, contextlib
+        def stille(f, *x):
+            with contextlib.redirect_stdout(io.StringIO()): return f(*x)
+        def door(modus='forst', **w): W.update(dict({'st': 'ingen', 'ko': [], 'fl': ''}, **w)); del calls[:]; return stille(inn, '600', modus, M1), any('labels[]=' + KO in c for c in calls), any(c.startswith('kommentar') for c in calls)
+        eq('døra: fritt', door(), (0, False, False))
+        eq('døra: en kanari går -> merkelapp og kommentar', door(st={'status': 'gar', 'v': 'x', 'andel': 50}), (3, True, True))
+        eq('døra: kanari.json svarer ikke -> kø', door(st='ukjent'), (3, True, True))
+        eq('døra: «Slipp» er underveis -> kø', door(fl='«Slipp» går nå'), (3, True, True))
+        eq('døra: kjøringene kan ikke leses -> kø', door(fl=RuntimeError('x')), (3, True, True))
+        eq('døra: til slutt, «Slipp» er underveis -> kø', door('siste', fl='«Slipp» går nå')[0], 3)
+        eq('døra: noen foran -> kø', door(ko=[{'pr': '598', 'merket': '2026-12-11T10:00:00Z'}]), (3, True, True))
+        Q = [{'pr': '600', 'merket': '2026-12-11T10:00:00Z'}, {'pr': '601', 'merket': '2026-12-11T10:05:00Z'}]
+        def tom(**w): W.update(dict({'st': 'ingen', 'ko': Q, 'fl': ''}, **w)); del calls[:]; stille(ko, True); return [c for c in calls if 'workflow run' in c]
+        eq('tømmingen: fritt -> den eldste startes, bare den', tom(), ['gh workflow run autofix.yml --ref %s -f ko=600' % WORK])
+        eq('tømmingen: en kanari går, ukjent, underveis, kjøringene kan ikke leses -> ingenting startes',
+           (tom(st={'status': 'gar', 'v': 'x', 'andel': 50}), tom(st='ukjent'), tom(fl='«Slipp» går nå'), tom(fl=RuntimeError('x'))), ([], [], [], []))
+    finally:
+        globals().update(real); subprocess.run = run0
     script = steg(AF, 'Slipper rettingen til spillerne')
     d = tempfile.mkdtemp(prefix='kanari-steg-')
     try:
@@ -573,7 +629,7 @@ def selftest():
         rc, t = run(KANARI='on', STUB_SISTE='3')
         eq('på, en kanari startet mens bygget ble prøvd: i kø, main flyttes ikke', (rc, has(t, 'rsync'), [x for x in ('git push', 'workflow run', 'pr comment') if has(t, x)]), (0, True, []))
         rc, t = run(KANARI='on', KO='true')
-        eq('fra køen: spør som den eldste i køen, og slipper', ([l.split('kanari.py ')[1] for l in kan(t)][:1], has(t, 'workflow run slipp.yml')), (['inn --pr 600 --modus ko'], True))
+        eq('fra køen: spør som den eldste i køen, og slipper', ([l.split('kanari.py ')[1] for l in kan(t) if ' inn ' in l], has(t, 'workflow run slipp.yml')), (['inn --pr 600 --modus ko', 'inn --pr 600 --modus siste-ko --main ' + 'e' * 40], True))
         rc, t = run(KO='true')
         eq('fra køen med bryteren av: ingenting slippes', (rc, [x for x in ('cherry-pick', 'git push', 'workflow run') if has(t, x)]), (0, []))
     finally:
@@ -590,7 +646,7 @@ def main():
     s.add_argument('--kanari', default=''); s.add_argument('--andre-veien', default=''); s.add_argument('--grener', default=''); s.add_argument('--time', type=int)
     s = sub.add_parser('las'); s.add_argument('--head', required=True); s.add_argument('--gren', default=''); s.add_argument('--main', default='origin/main')
     s.add_argument('--tross', action='store_true')
-    s = sub.add_parser('inn'); s.add_argument('--pr', required=True); s.add_argument('--modus', required=True, choices=('forst', 'ko', 'siste')); s.add_argument('--main', default='')
+    s = sub.add_parser('inn'); s.add_argument('--pr', required=True); s.add_argument('--modus', required=True, choices=('forst', 'ko', 'siste', 'siste-ko')); s.add_argument('--main', default='')
     s = sub.add_parser('ut'); s.add_argument('--pr', required=True)
     s = sub.add_parser('ko'); s.add_argument('--dry', action='store_true')
     s = sub.add_parser('tilbake'); s.add_argument('--dry', action='store_true')

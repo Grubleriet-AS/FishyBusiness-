@@ -129,7 +129,7 @@ jobs:
             labels=$(gh api "repos/${{ github.repository }}/pulls/$INPUT_KO" --jq '.labels[].name')
             [ "$merged" = true ] && [ "$base" = ccr-5e1ba2f4-pusvyd ] && printf '%s' "$sha" | grep -qE '^[0-9a-f]{40}$' || { echo "::error::PR #$INPUT_KO er ikke flettet inn i arbeidsgrenen"; exit 1; }
             printf '%s\n' "$labels" | grep -qx autofix && printf '%s\n' "$labels" | grep -qx kanari-ko || { echo "::error::PR #$INPUT_KO er ikke en automatisk retting i køen (merkelappene autofix og kanari-ko)"; exit 1; }
-            run=$(gh api "repos/${{ github.repository }}/issues/$INPUT_KO/comments?per_page=100" --jq '[.[] | select(.user.login == "github-actions[bot]") | .body | capture("<!-- kanari-ko-lagt run=(?<r>[0-9]+) -->") | .r][0] // ""')
+            run=$(gh api "repos/${{ github.repository }}/issues/$INPUT_KO/comments?per_page=100" --jq '[.[] | select(.user.login == "github-actions[bot]") | .body | select(startswith("Rettingen ligger på testutgaven og står i kø")) | capture("<!-- kanari-ko-lagt run=(?<r>[0-9]+) -->") | .r][0] // ""')
             [ -n "$run" ] || { echo "::error::Fant ikke kjøringen med portens svar i kommentarene på PR #$INPUT_KO"; exit 1; }
             { echo "pr=$INPUT_KO"; echo "sha=$sha"; echo "base=$base"; echo "porten=$base"; echo "prove=false"; echo "ko=true"; echo "ko_run=$run"; } >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = workflow_dispatch ]; then
@@ -419,7 +419,7 @@ jobs:
           run-id: ${{ needs.plan.outputs.ko_run }}
           github-token: ${{ github.token }}
       - name: Fletter inn og ruller ut
-        if: needs.gate.outputs.code == '0'
+        if: needs.gate.outputs.code == '0' && needs.plan.outputs.ko != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ needs.plan.outputs.pr }}
@@ -541,13 +541,13 @@ jobs:
           sak gronn
           # (steg 226: the trial took its twenty minutes. Asked once more, so a canary that started meanwhile, or a release that moved
           # main, sends the fix to the queue and not into a «Slipp» that fails)
-          if [ "$kanari_pa" = 1 ]; then spor --modus siste --main "$main_da"; fi
+          if [ "$kanari_pa" = 1 ]; then if [ "$KO" = true ]; then spor --modus siste-ko --main "$main_da"; else spor --modus siste --main "$main_da"; fi; fi
           git push -f origin "$br"
           gh workflow run slipp.yml --ref "$BASE" -f gren="$br" -f migreringer=ingen
           kan=; if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ]; then kan=" Kanarien står på: på dagtid får en andel av spillerne den først, og serveren avgjør selv om den går til alle eller tilbake (https://detstorebla.no/kanari.json)."; fi
           say "Rettingen holder også mot spillernes versjon, og bygget holdt på test.detstorebla.no/auto/ (oppstarten der, og $names på de samme filene). Den slippes nå alene til detstorebla.no (grenen \`$br\`, workflowen «Slipp»; lagringsporten kjører før opplastingen). main flettes tilbake i arbeidsgrenen etterpå.$kan"
       - name: Stoppet eller klar for Jonas
-        if: needs.gate.outputs.code != '0'
+        if: needs.gate.outputs.code != '0' && needs.plan.outputs.ko != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ needs.plan.outputs.pr }}

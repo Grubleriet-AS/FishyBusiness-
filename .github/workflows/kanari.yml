@@ -47,6 +47,7 @@ jobs:
           if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" != on ]; then echo "Bryteren KANARI står ikke på."; exit 0; fi
           python3 tools/release/kanari.py tilbake | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Køen bak kanarien tømmes, eldste først og én om gangen
+        if: always()   # (also when the revert above failed: the lock then holds the queue, and the caps are still taken)
         env:
           GH_TOKEN: ${{ github.token }}
           KANARI: ${{ vars.KANARI }}
