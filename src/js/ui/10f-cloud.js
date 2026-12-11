@@ -96,8 +96,11 @@ function cloudLost(why){
 function cloudLostShow(){
   if (!CLOUD.lost || document.getElementById('cloudGate')) return;
   cloudGateShow('<p class="cg-lead">' + cloudL('Innloggingen har gått ut', 'Your sign-in has run out') + '</p><p class="cg-small">' +
-    cloudL('Spillet ditt er trygt på denne enheten, men det lagres ikke på kontoen før du logger inn igjen. Logg inn nå, så fortsetter du der du er.',
-      'Your game is safe on this device, but it is not saved to your account until you sign in again. Sign in now, and you go on where you are.') + '</p>' +
+    (typeof SAVEFULL !== 'undefined' && SAVEFULL.at   // (the device would not take the save either, steg 227: never «safe on this device» then)
+      ? cloudL('Enheten har ikke plass til å lagre spillet, så det du har spilt siden sist, er ikke lagret noe sted. Logger du inn nå, blir det ikke med. Rydd plass i nettleseren først hvis du kan.',
+        'This device has no room to save the game, so what you have played since the last save is not saved anywhere. If you sign in now, it does not come along. Free up space in the browser first if you can.')
+      : cloudL('Spillet ditt er trygt på denne enheten, men det lagres ikke på kontoen før du logger inn igjen. Logg inn nå, så fortsetter du der du er.',
+        'Your game is safe on this device, but it is not saved to your account until you sign in again. Sign in now, and you go on where you are.')) + '</p>' +
     '<div class="cg-btns">' + cloudBtn('cgIn', cloudL('Logg inn', 'Sign in'), true) + cloudBtn('cgLater', cloudL('Senere', 'Later')) + '</div>');
   document.getElementById('cgIn').onclick = cloudRelog;
   document.getElementById('cgLater').onclick = () => cloudGateHide();
@@ -403,18 +406,22 @@ function cloudStartFail(e){
 function syncBanner(){
   let b = document.getElementById('syncBanner');
   const behind = !CLOUD.banned && CLOUD.behind;   // (a closed account has its own status line, and no save that could clear the strip)
-  if (!CLOUD.unsure && !behind){ if (b) b.remove(); return; }
+  // (full: the device's storage would not take the save, ui/02-format-state.js SAVEFULL; said before the rest, which calls the device safe)
+  const full = typeof SAVEFULL !== 'undefined' && !!SAVEFULL.at;
+  if (!CLOUD.unsure && !behind && !full){ if (b) b.remove(); return; }
   if (!b){
     b = document.createElement('div'); b.id = 'syncBanner'; b.className = 'sync-banner'; b.setAttribute('role', 'status'); document.body.appendChild(b);
     b.addEventListener('click', e => {
       if (e.target.id === 'sbIn'){ cloudRelog(); return; }
+      if (e.target.id === 'sbReg'){ guestRegister(false); return; }
       if (e.target.id === 'sbFold' || CLOUD.bannerFold){ CLOUD.bannerFold = !CLOUD.bannerFold; syncBanner(); } });
     addEventListener('resize', () => { const x = document.getElementById('syncBanner'); if (x) syncBannerPlace(x); });
   }
   b.classList.toggle('fold', !!CLOUD.bannerFold);
   syncBannerPlace(b);
   b.innerHTML = CLOUD.bannerFold
-    ? '<span class="sb-dot"></span><span>' + cloudL('Ikke lagret på kontoen', 'Not saved to your account') + '</span><button type="button" id="sbFold" aria-label="' + cloudL('Vis mer', 'Show more') + '">▾</button>'
+    ? '<span class="sb-dot"></span><span>' + (full ? cloudL('Ikke lagret på enheten', 'Not saved on this device') : cloudL('Ikke lagret på kontoen', 'Not saved to your account')) + '</span><button type="button" id="sbFold" aria-label="' + cloudL('Vis mer', 'Show more') + '">▾</button>'
+    : full ? syncFullText(behind)
     : CLOUD.unsure
     ? '<span><b>' + cloudL('Uten kontakt med kontoen.', 'No contact with your account.') + '</b> ' + syncWhyText(CLOUD.unsure.why) + ' ' +
       cloudL('Spillet ditt er trygt på enheten. La spillet stå åpent med nett til denne stripa forsvinner, før du bytter enhet. Ikke logg ut eller slett informasjonskapsler før det.',
@@ -425,6 +432,25 @@ function syncBanner(){
         'Your game is safe on this device. Keep the game open with a network until this strip goes away, and do not switch device, sign out or clear cookies before then.') +
       ((CLOUD.lost || behind.why === 'innlogging') && !CLOUD.guest ? ' <button type="button" id="sbIn" class="sb-in">' + cloudL('Logg inn på nytt', 'Sign in again') + '</button>' : '') +
       '</span><button type="button" id="sbFold" aria-label="' + cloudL('Gjør mindre', 'Make smaller') + '">▴</button>';
+}
+// the device's storage would not take the save (steg 227): where the game is now, in plain words, and what the player can do. The
+// account takes the game from the page while it answers (saveCode, saveRaw); with no account answering, the game is only on the page
+function syncFullText(behind){
+  // (a guest's game goes to the cloud too, but a guest's start never fetches it back, cloudGate: for a guest it is safe only on an account)
+  const acct = CLOUD.on && CLOUD.ready && !!CLOUD.user && !CLOUD.guest && !CLOUD.lost && !CLOUD.banned && !CLOUD.unsure && !behind && CLOUD.stat !== 'error' && CLOUD.stat !== 'offline' && navigator.onLine !== false;
+  const lead = '<span><b>' + (SAVEFULL.quota ? cloudL('Enheten har ikke plass til å lagre spillet.', 'This device has no room to save the game.') : cloudL('Spillet får ikke lagret på denne enheten.', 'The game cannot be saved on this device.')) + '</b> ';
+  const fold = '</span><button type="button" id="sbFold" aria-label="' + cloudL('Gjør mindre', 'Make smaller') + '">▴</button>';
+  const btn = (id, no, en) => ' <button type="button" id="' + id + '" class="sb-in">' + cloudL(no, en) + '</button>';
+  if (acct) return lead + cloudL('Spillet ditt lagres på kontoen i stedet, så lenge du har nett. Hold spillet åpent med nett et par minutter før du lukker det. Rydder du plass i nettleseren, lagres det på enheten igjen.',
+      'Your game is saved to your account instead, as long as you are online. Keep the game open with a network for a couple of minutes before you close it. If you free up space in the browser, it is saved on the device again.') + fold;
+  const nowhere = cloudL('Akkurat nå er spillet ikke lagret noe sted: det du har spilt siden sist, blir borte hvis du lukker spillet. ', 'Right now the game is not saved anywhere: what you have played since the last save is gone if you close the game. ');
+  if (CLOUD.on && CLOUD.guest && CLOUD.ready) return lead + nowhere + cloudL('Lag en konto, så lagres spillet på kontoen.', 'Make an account, and the game is saved to your account.') + btn('sbReg', 'Lag konto', 'Make an account') + fold;
+  if (CLOUD.on && CLOUD.banned) return lead + nowhere + cloudL('Rydd plass i nettleseren, så lagres det på enheten igjen.', 'Free up space in the browser, and it is saved on the device again.') + fold;
+  if (CLOUD.on && (CLOUD.lost || (behind && behind.why === 'innlogging')) && !CLOUD.guest) return lead + nowhere +
+    cloudL('Innloggingen har gått ut. Logger du inn på nytt, lastes spillet på nytt fra det som sist ble lagret, og det du har spilt siden, blir ikke med. Rydder du plass i nettleseren først, lagres det på enheten.',
+      'Your sign-in has run out. If you sign in again, the game is loaded again from what was last saved, and what you have played since does not come along. If you free up space in the browser first, it is saved on the device.') + btn('sbIn', 'Logg inn på nytt', 'Sign in again') + fold;
+  return lead + nowhere + (CLOUD.on ? cloudL('Hold spillet åpent med nett til det lagres på kontoen, eller rydd plass i nettleseren.', 'Keep the game open with a network until it is saved to your account, or free up space in the browser.')
+      : cloudL('Rydd plass i nettleseren, så lagres det på enheten igjen.', 'Free up space in the browser, and it is saved on the device again.')) + fold;
 }
 // the account stopped answering in the middle of a choice: the same strip as at the start, and the account asked again until it answers
 function cloudUnsureNow(e, at){
@@ -838,6 +864,14 @@ function deviceName(){
 function cloudStatus(s){ CLOUD.stat = s; if (s === 'ok') CLOUD.okAt = Date.now(); const el = document.getElementById('syncNote'); if (el) el.textContent = cloudStatusText(); }
 function cloudStatusText(){
   const L2 = cloudL, pending = typeof S !== 'undefined' && S && S.lastReal && S.lastReal !== CLOUD.lastSave;
+  // (the device's storage would not take the save, steg 227: said first, since the lines under call the device safe)
+  if (typeof SAVEFULL !== 'undefined' && SAVEFULL.at){
+    const okNow = CLOUD.on && CLOUD.ready && !CLOUD.guest && !CLOUD.lost && !CLOUD.banned && navigator.onLine !== false && CLOUD.stat !== 'error' && CLOUD.stat !== 'offline';
+    return L2('Enheten har ikke plass til å lagre spillet. ', 'This device has no room to save the game. ') + (okNow
+      ? (pending || !CLOUD.okAt ? L2('Det lagres på kontoen i stedet: vent til det står «Lagret på kontoen» her før du lukker spillet.', 'It is saved to your account instead: wait until it says «Saved to your account» here before you close the game.')
+        : L2('Lagret på kontoen kl. ', 'Saved to your account at ') + new Date(CLOUD.okAt).toLocaleTimeString(L2('nb-NO', 'en-GB'), {hour:'2-digit', minute:'2-digit'}) + '.')
+      : L2('Spillet er ikke lagret noe sted akkurat nå. Ikke lukk spillet.', 'The game is not saved anywhere right now. Do not close the game.'));
+  }
   if (navigator.onLine === false || CLOUD.stat === 'offline') return L2('Ikke lagret i skyen ennå: ingen nett. Spillet lagres på kontoen så snart du er på nett igjen. Vent med å bytte enhet til det står «Lagret».', 'Not saved to the cloud yet: no network. The game is saved to the account as soon as you are online again. Wait with switching devices until it says «Saved».');
   if (CLOUD.stat === 'banned' || CLOUD.banned) return L2('Kontoen er stengt: spillet lagres bare på denne enheten.', 'The account is closed: the game is saved on this device only.');
   if (CLOUD.on && !CLOUD.ready && !CLOUD.guest) return L2('Uten kontakt med kontoen: spillet lagres bare på denne enheten til kontoen svarer igjen. Vent med å bytte enhet til det står «Lagret».', 'No contact with your account: the game is saved on this device only until the account answers again. Wait to switch device until it says «Saved».');
@@ -1103,7 +1137,7 @@ async function cloudConflict(cl, moved){
   // is the player's, so it is loaded without asking, and the game here is kept on the server (steg 197, Magnus 06.12.2026: «en nylig
   // innlogget enhet med en eksisterende save laste inn fra serveren foran å bruke en ev. gjestesave eller tom save»)
   if (!syncGet() && !CLOUD.forceNext && !(cl.device && cl.device === deviceId())){   // (not this device's own first save, whose answer never came)
-    CLOUD.choosing = true; save(); const raw = localStorage.getItem(KEY); SAVE_OFF = true;
+    CLOUD.choosing = true; save(); const raw = saveRaw(); SAVE_OFF = true;
     cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>');
     try {
       await cloudSide(raw, 'local');
@@ -1134,7 +1168,7 @@ async function cloudConflict(cl, moved){
   // another device has played and saved while this one played too (offline, or before the beat): the game stops here and the player
   // picks, guided (cloudPick); the one not picked is kept on the server for 30 days
   TAB.held = true; save();
-  const raw = localStorage.getItem(KEY);
+  const raw = saveRaw();
   const k = await cloudPick(saveSum(S), sum, {dev:cl.device_name, when:cl.updated_at || cl.saved_at, hereAt:S.lastReal, how:'asked'});
   try {
     if (k === 'cloud'){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); SAVE_OFF = true; await cloudSide(raw, 'conflict'); await take(true); SAVE_OFF = false; cloudGateHide(); TAB.held = false; return; }
@@ -1208,8 +1242,12 @@ async function cloudRestore(id){
   }
   if (!raw) return toast(cloudL('Fant ikke lagringen.', 'Could not find the save.'));
   if (!confirm(cloudL('Hente dette spillet? Spillet du har nå, blir tatt vare på og kan hentes igjen.', 'Take this game back? The game you have now is kept and can be had again.'))) return;
-  save(); const cur = localStorage.getItem(KEY); SAVE_OFF = true;
-  try { localStorage.setItem(KEY_PREV, cur); } catch (e){} localStorage.setItem(KEY, raw); tabMark();
+  save(); const cur = saveRaw(); SAVE_OFF = true;
+  try { localStorage.setItem(KEY_PREV, cur); } catch (e){}
+  // (no room for it, steg 227: the game here stays and goes on being saved, and the player is told; before, the write threw with SAVE_OFF set)
+  try { localStorage.setItem(KEY, raw); } catch (e){ try { localStorage.removeItem(KEY_PREV); localStorage.setItem(KEY, raw); } catch (e2){ SAVE_OFF = false; save();
+    return toast(cloudL('Enheten har ikke plass til dette spillet. Spillet du har nå, står som det var.', 'This device has no room for that game. The game you have now is as it was.'), 10000); } }
+  SAVEFULL.raw = null; tabMark();
   sessionStorage.setItem('dsb_force', '1'); location.reload();
 }
 
@@ -1530,7 +1568,7 @@ async function guestRegister(signIn){
     localStorage.setItem(GUEST_CODE, JSON.stringify({code, gid:CLOUD.user && CLOUD.user.id}));
     cloudEv('reg_go', {lands:S.landN || 0}); if (CLOUD.sid) await cloudFlush(true);
     if (signIn) CLOUD.ak.signIn(); else CLOUD.ak.signUp();
-    setTimeout(() => { if (!document.hidden) toast(cloudL('Åpner ikke registreringen? Sjekk nettet, og at nettleseren ikke blokkerer den, og prøv igjen. Spillet ditt ligger trygt her.', 'Does the registration not open? Check the network and that the browser is not blocking it, and try again. Your game is safe here.')); }, 9000);
+    setTimeout(() => { if (!document.hidden) toast(cloudL('Åpner ikke registreringen? Sjekk nettet, og at nettleseren ikke blokkerer den, og prøv igjen.' + (typeof SAVEFULL !== 'undefined' && SAVEFULL.at ? '' : ' Spillet ditt ligger trygt her.'), 'Does the registration not open? Check the network and that the browser is not blocking it, and try again.' + (typeof SAVEFULL !== 'undefined' && SAVEFULL.at ? '' : ' Your game is safe here.'))); }, 9000);
   } catch (e){ console.error(e); toast(cloudL('Kunne ikke åpne registreringen nå. Sjekk nettet og prøv igjen.', 'Could not open the registration now. Check the network and try again.')); }
 }
 // once back from registering: the welcome gift. The game gives nothing itself (HS1 10.11.2026; the key on the device used to be the

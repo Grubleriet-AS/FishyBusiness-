@@ -126,10 +126,45 @@ function saveJson(o){
   }
   return j;
 }
-function save(){ if (SAVE_OFF || !S || !tabMine()) return;   /* !S: the page went hidden while the map was still loading, before bootGame gave it a state; nothing to save yet */ let j = ''; try { S.lastReal = Date.now(); S.seq = (S.seq || 0) + 1; let o = S; if (S.fleet && S.fleet.length){ storeVessel(curVessel()); o = Object.assign({}, S); for (const k of VKEYS) delete o[k]; } j = saveJson(o); localStorage.setItem(KEY, j); }
-  catch (e){ try { if (typeof cloudErr === 'function') cloudErr('Lagringen feilet: ' + (e && e.name || 'Error') + ': ' + String(e && e.message || e).slice(0, 120), 'save', JSON.stringify({kb:Math.round(j.length / 1024), store:saveStoreKb()}), 'state'); } catch (e2){} } }
-// what the page has in localStorage, in kB (for a save that would not fit)
+// The device's storage full (steg 227, 11.12.2026; the error list: QuotaExceededError from one player's iPhone over 17 sessions, the save
+// 1 481 kB and the storage 2 776 kB). A save that could not be written was dropped with a report and not a word to the player, and the
+// save to the account read the game back from the storage (saveCode), so the account got the older game the storage still held, stamped
+// as new, and said «Lagret i skyen. Du kan bytte enhet.»: everything played after the storage filled was gone at the next start, on the
+// device and on the account. Now: the game first clears what it has put in the storage itself and can do without (SAVE_SPARE: the error
+// queue, a v1 game already moved to v2, the earlier game kept when another was loaded over it, the lighthouse pictures; the least
+// missed first, never the save) and tries again after each; a save that still does not fit is held on the page (SAVEFULL.raw), which is
+// what the account and everything else that wants the game as text gets (saveRaw); and the player is told for as long as it lasts
+// (saveFullTell: the strip, ui/10f-cloud.js syncBanner, and the status line under Settings).
+// (the keys by their text: ERRQ_KEY, KEY_PREV and TUR_FOTO_KEY are declared further down the script; lagerfulltest.py holds them equal)
+const SAVE_SPARE = ['dsb_errq', KEY_V1, 'kystfiske_v2_prev', 'kystfiske_v2_foto'];
+const SAVEFULL = {raw:null, at:0, quota:false, freed:[]};   // raw: the game the storage would not take; at: since when; freed: what was cleared
+function saveStore(j){
+  try { localStorage.setItem(KEY, j); SAVEFULL.raw = null; return; }
+  catch (e){
+    let err = e;
+    for (const k of SAVE_SPARE){
+      try { if (localStorage.getItem(k) == null || (k === KEY_V1 && localStorage.getItem(KEY) == null)) continue;   // (a v1 game not yet moved is the only game here)
+        localStorage.removeItem(k); if (!SAVEFULL.freed.includes(k)) SAVEFULL.freed.push(k); } catch (e2){ continue; }
+      try { localStorage.setItem(KEY, j); SAVEFULL.raw = null; return; } catch (e3){ err = e3; }
+    }
+    SAVEFULL.raw = j; throw err;
+  }
+}
+// the game as text, as it is now: from the storage, or from the page when the storage would not take it
+function saveRaw(){ if (SAVEFULL.raw != null) return SAVEFULL.raw; try { return localStorage.getItem(KEY); } catch (e){ return null; } }
+function saveFullTell(on, e){
+  if (!on && !SAVEFULL.at) return;
+  if (on){ if (!SAVEFULL.at){ SAVEFULL.at = Date.now(); try { CLOUD.bannerFold = false; } catch (e2){} } SAVEFULL.quota = !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014); }
+  else SAVEFULL.at = 0;
+  try { if (typeof syncBanner === 'function') syncBanner(); const el = document.getElementById('syncNote'); if (el && typeof cloudStatusText === 'function') el.textContent = cloudStatusText(); } catch (e2){}   // (not cloudStatus: it would move «saved at» to now)
+}
+function save(){ if (SAVE_OFF || !S || !tabMine()) return;   /* !S: the page went hidden while the map was still loading, before bootGame gave it a state; nothing to save yet */ let j = ''; try { S.lastReal = Date.now(); S.seq = (S.seq || 0) + 1; let o = S; if (S.fleet && S.fleet.length){ storeVessel(curVessel()); o = Object.assign({}, S); for (const k of VKEYS) delete o[k]; } j = saveJson(o); saveStore(j); saveFullTell(false); }
+  catch (e){ if (j) saveFullTell(true, e);
+    try { if (typeof cloudErr === 'function') cloudErr('Lagringen feilet: ' + (e && e.name || 'Error') + ': ' + String(e && e.message || e).slice(0, 120), 'save', JSON.stringify({kb:Math.round(j.length / 1024), store:saveStoreKb(), keys:saveStoreKeys(), freed:SAVEFULL.freed}), 'state'); } catch (e2){} } }
+// what the page has in localStorage, in kB (for a save that would not fit), and its biggest keys (the names are the game's own, never a player's)
 function saveStoreKb(){ try { let n = 0; for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } return Math.round(n / 1024); } catch (e){ return null; } }
+function saveStoreKeys(){ try { const a = []; for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); a.push([k.replace(/[0-9a-f]{8}-[0-9a-f-]{27}|user_[A-Za-z0-9]+/g, '#').slice(0, 40), Math.round((k.length + (localStorage.getItem(k) || '').length) / 1024)]); }
+  const o = {}; for (const [k, n] of a.sort((x, y) => y[1] - x[1]).slice(0, 8)) o[k] = (o[k] || 0) + n; return o; } catch (e){ return null; } }
 // v1 to v2: every point {x, y} (km) anywhere in the save goes through LG; the stock's dense grids of the legacy frame (40 x 42 cells of
 // 2 km) become the sparse cells of the national frame, the lowest value where two old cells land in one new; headings turn with the frame
 function migrateV2(o){
@@ -218,7 +253,7 @@ function toast(msg, ms){
 const b64of = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 async function saveCode(){
   if (!tabMine()) return null;   // (a page passed by another sends nothing: the game here is the other page's now)
-  save(); const raw = localStorage.getItem(KEY); if (!raw) return null;
+  save(); const raw = saveRaw(); if (!raw) return null;   // (saveRaw: the game as it is now, also when the storage would not take it)
   const z = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
   return 'KYST2:' + b64of(z);
 }
@@ -233,8 +268,23 @@ async function codeRead(code){
 // the game on this device before another was loaded over it (cloud pulls, a code, a game taken back), so it can be had again
 const KEY_PREV = 'kystfiske_v2_prev';
 async function loadCode(code){
-  const {raw, o} = await codeRead(code);
-  try { const cur = localStorage.getItem(KEY); if (cur && cur !== raw) localStorage.setItem(KEY_PREV, cur); } catch (e){}
-  // (two games may not fit the browser's storage: the game being loaded goes first)
-  SAVE_OFF = true; try { localStorage.setItem(KEY, raw); } catch (e){ localStorage.removeItem(KEY_PREV); localStorage.setItem(KEY, raw); } tabMark(); return o;
+  const {raw, o} = await codeRead(code), held = SAVEFULL.raw;
+  try { const cur = saveRaw(); if (cur && cur !== raw) localStorage.setItem(KEY_PREV, cur); } catch (e){}
+  // (two games may not fit the browser's storage: the game being loaded goes first, and what the game can do without goes for it,
+  // saveStore. A device with no room for it at all keeps the game it has, loads nothing and says so: loadFull)
+  SAVE_OFF = true; try { localStorage.setItem(KEY, raw); } catch (e){ try { localStorage.removeItem(KEY_PREV); saveStore(raw); } catch (e2){ SAVEFULL.raw = held; return loadFull(raw, e2); } }
+  SAVEFULL.raw = null; tabMark(); return o;
+}
+// the game to be loaded does not fit the device (steg 227): nothing is changed and nothing more is saved from this page (SAVE_OFF stays,
+// so the game here is not written over the one on the account); the player is told, and the page waits for room and a reload
+function loadFull(raw, e){
+  const L = (no, en) => typeof S !== 'undefined' && S && S.lang === 'en' ? en : no;
+  try { if (typeof cloudErr === 'function') cloudErr('Lagringen feilet: spillet som skulle hentes, fikk ikke plass: ' + (e && e.name || 'Error'), 'save', JSON.stringify({kb:Math.round(raw.length / 1024), store:saveStoreKb(), keys:saveStoreKeys(), freed:SAVEFULL.freed}), 'state'); } catch (e2){}
+  const g = typeof cloudGateShow === 'function' ? cloudGateShow('<p class="cg-lead">' + L('Enheten har ikke plass til spillet ditt', 'This device has no room for your game') + '</p><p class="cg-small">' +
+    L('Spillet som skulle hentes, er ikke lastet, og et spill som ligger på kontoen din, er trygt der. Rydd plass i nettleseren, og prøv igjen. Hjelper ikke det, send oss en tilbakemelding, så hjelper vi deg.',
+      'The game to be fetched has not been loaded, and a game on your account is safe there. Free up space in the browser, and try again. If that does not help, send us feedback, and we will help you.') +
+    '</p><div class="cg-btns"><button id="loadFullRetry" type="button" class="cg-btn pri">' + L('Prøv igjen', 'Try again') + '</button></div>') : null;
+  const b = document.getElementById('loadFullRetry'); if (b) b.onclick = () => location.reload();
+  if (!g) throw e;
+  return new Promise(() => {});
 }

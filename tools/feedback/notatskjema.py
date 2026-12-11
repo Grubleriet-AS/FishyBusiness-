@@ -167,7 +167,7 @@ FELT_MAX = 200         # each field in the task is cut to this (Jonas' plan «Gr
                        # message to the agent)
 TASK_FIELDS = ('type', 'omraade', 'alvor', 'kort', 'gjentakbar', 'versjon', 'plattform')
 TASK_NAMES = {'type': 'type', 'omraade': 'område', 'alvor': 'alvor', 'kort': 'kort', 'gjentakbar': 'gjentakbar', 'versjon': 'versjon', 'plattform': 'plattform'}
-CLUSTER_FIELDS = ('melding', 'sted', 'økter', 'versjoner', 'plattformer', 'alvor', 'risiko', 'test', 'sak')
+CLUSTER_FIELDS = ('melding', 'sted', 'økter', 'versjoner', 'plattformer', 'alvor', 'risiko', 'test', 'sak', 'lager')   # (lager: the sizes a save error came with, steg 227)
 COPIED = '(notatet gjentok spillerens ord og er tatt ut)'
 
 
