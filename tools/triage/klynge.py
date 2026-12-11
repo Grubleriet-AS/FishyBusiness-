@@ -13,7 +13,8 @@ What it does, with no model at all:
 3. Weighs each cluster: severity (crash, black screen, lost save 5; a thrown error 3; console, hang, a file not loaded 2) × sessions ×
    churn weight (× 2 when it hits the start: loading, the tutorial). Its own weight, not viktighet.py's: the error list counts sessions,
    not players. New = seen since the last report.
-4. Sorts each new feedback: `teknisk` (linked to an error cluster by version, platform and time, or a bug by its topic and words),
+4. Sorts each new feedback: `teknisk` (linked to an error cluster by version, platform, time and the same subject, `felles`, or a bug
+   by its topic and words),
    `ønske` or `balanse` (never fixed by the routine: they go to «Til Jonas: ønsker og balanse» in the report in /admin, never to git),
    or `uklar` (the light model decides). Weighs it with tools/triage/viktighet.py (severity × reach × 2 at
    the start × 1.5 over 20 h); the queue is ordered by the importance (the weight halved per week), the MIN_FIX gate reads the weight.
@@ -231,14 +232,27 @@ GRUNN = re.compile(r'^\s*\[Grunnstøting\]')
 def watch(c): return (c.get('src') or '') in ('crash', 'hang') or bool(WATCH_MSG.match(c.get('msg') or ''))
 
 
+def felles(row, c):
+    """What the feedback and the cluster have in common besides the version, the platform and the hour, or None (steg 229). A crash or
+    hang cluster: the feedback speaks of one (watch, CRASH_KW). Any other: the same area (tools/feedback/notatskjema.py AREA_KW), read
+    from the feedback's words and topic and from the cluster's message, file and function; the first in the schema's order. Driften's
+    run 11.12.2026 linked four new reports (the crew, praise, the tubs, a net) to a login error that is on every version and platform
+    all week, as the crashes are: the version, the platform and the hour say nothing then, and a linked report is never taken alone."""
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'feedback')); import notatskjema as NS
+    body = row.get('body') or ''
+    if watch(c): return 'krasj' if CRASH_KW.search(body) else None
+    both = NS.areas_of(body, row.get('topic')) & NS.areas_of(' '.join(str(c.get(k) or '') for k in ('msg', 'file', 'fn')))
+    return next((a for a in NS.AREAS if a in both), None)
+
+
 def link(row, cls):
-    """The error cluster this feedback most likely is about: same version and platform, sent near the cluster's time; the most severe.
-    A crash or hang cluster only for a feedback that speaks of one (watch, CRASH_KW)."""
-    m = row.get('meta') or {}; t = ts(row.get('ts')); crash = bool(CRASH_KW.search(row.get('body') or ''))
+    """The error cluster this feedback most likely is about: same version and platform, sent near the cluster's time, and about the
+    same thing (felles); the most severe. What has nothing in common with a cluster but the version and the hour stands alone."""
+    m = row.get('meta') or {}; t = ts(row.get('ts'))
     best = None
     for c in cls:
         if c['alvor'] < 3 or not t: continue
-        if watch(c) and not crash: continue
+        if not felles(row, c): continue
         if not m.get('version') or m.get('version') not in c['versions']: continue          # the version must be known and the same
         if m.get('platform') and c['platforms'] and str(m.get('platform')).lower() not in {k.lower() for k in c['platforms']}: continue
         a, b = ts(c['first']), ts(c['last'])
@@ -880,7 +894,7 @@ def selftest():
     F = {f['id']: f for f in (classify_feedback(r, cls) for r in R)}
     eq('krasj koblet', (F[11]['type'], F[11]['klynge'], F[11]['alvor'], F[11]['vekt']), ('teknisk', krasj['id'], 5, 2.0))
     eq('ønske', F[12]['type'], 'ønske'); eq('balanse', (F[13]['type'], F[13]['vekt']), ('balanse', 1.5))
-    eq('ui-feil koblet til kast', (F[14]['type'], F[14]['klynge'] is not None), ('teknisk', True))
+    eq('en ui-feil og et kast har bare versjonen og timen felles: teknisk, og alene (steg 229; før: koblet)', (F[14]['type'], F[14]['klynge']), ('teknisk', None))
     eq('uklar', F[15]['type'], 'uklar'); eq('tapt fremdrift', (F[16]['type'], F[16]['alvor'], F[16]['klynge']), ('teknisk', 5, None))
     # the crashes and the hangs are on every version and platform all the time, so the version, the platform and the hour link nothing
     # to them: only a feedback that speaks of a crash or a hang. 19.–25.11.2026 every bug report (the guest book, the standing plan,
@@ -896,6 +910,23 @@ def selftest():
     eq('en krasj i teksten kobles fortsatt', F2[23]['klynge'], krasj['id'])
     eq('grunnstøtingene telles for seg', len(decide(R2, [], E, [], iso(6), now, {'lav': True, 'middels_hoy': True})['grunn']), 2)
     eq('ukoblet teknisk feil kan rettes', [f['id'] for f in decide(R2, [], E, [], iso(6), now, {'lav': True, 'middels_hoy': True})['rett_fb']], [21])
+    # (steg 229) an error seen on every version and platform all week (a login that ran out while saving) is not a watch cluster, and
+    # the version, the platform and the hour linked four new reports about other things to it in Driften's run 11.12.2026. A link needs
+    # the same subject too (felles): what does not share one stands alone
+    LG = [{'msg': 'Error: save_put4 401 tre ganger på rad: innloggingen er trolig utløpt', 'src': 'console', 'n': 200, 'sessions': 3, 'players': 3, 'first': iso(150), 'last': iso(1),
+           'versions': ['v1', 'v2'], 'platforms': {'ios': 150, 'android': 30, 'windows': 20}}]
+    lcl = clusters(LG)
+    R3 = [{'id': 31, 'ts': iso(3), 'topic': 'boat', 'body': 'Matrosen står bare og ser ut i lufta når vi drar opp bruket', 'meta': {'version': 'v2', 'platform': 'ios'}},
+          {'id': 32, 'ts': iso(4), 'topic': 'other', 'body': 'Kjempegøy, dette er det beste jeg har prøvd på lenge', 'meta': {'version': 'v2', 'platform': 'android'}},
+          {'id': 33, 'ts': iso(5), 'topic': 'other', 'body': 'Stampene telles feil etter at jeg har egnet dem', 'meta': {'version': 'v1', 'platform': 'windows'}},
+          {'id': 34, 'ts': iso(6), 'topic': 'bug', 'body': 'Garnet virker ikke, det kommer ingenting i det', 'meta': {'version': 'v2', 'platform': 'ios'}},
+          {'id': 35, 'ts': iso(6), 'topic': 'bug', 'body': 'Jeg måtte logge inn på nytt og da var alt jeg hadde gjort borte', 'meta': {'version': 'v2', 'platform': 'ios'}}]
+    F3 = {f['id']: f for f in (classify_feedback(r, lcl) for r in R3)}
+    eq('mannskap, ros, stamper og garn kobles ikke til innloggingsfeilen', [F3[i]['klynge'] for i in (31, 32, 33, 34)], [None] * 4)
+    eq('det som ikke kobles, står alene med sin egen type', [F3[i]['type'] for i in (31, 32, 33, 34)], ['uklar', 'uklar', 'teknisk', 'teknisk'])
+    eq('en rapport om innloggingen kobles fortsatt', (F3[35]['klynge'], F3[35]['alvor']), (lcl[0]['id'], 5))
+    eq('emnet til en klynge leses av meldingen, fila og funksjonen', (felles(R3[4], lcl[0]), felles(R3[3], lcl[0]), felles(R[3], next(c for c in cls if c['file'].endswith('08-actions.js')))),
+       ('lagring og konto', None, None))
     # deciding: nothing new
     open_lock = {'lav': True, 'middels_hoy': True}
     d = decide([], [], [], [], iso(0.5), now, open_lock); s = summary(d, [], 0)
