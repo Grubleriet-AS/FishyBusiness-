@@ -82,33 +82,52 @@ function naustVecOk(cx, cz){
 // (BOAT.draft + LEIA.minOver, so it holds at the lowest tide) and no rock (rockOnLeg, as leiaLane). The line is pulled tight the same
 // way. The points from `from` on, with .to 'harbour' (by the harbour point), 'lane' (on its way in) or 'open', or null. Tried on all 162 start places 08.11.2026: none but those two
 // lack it (Smøla nord reaches open water, not the harbour), about 20 ms median and 250 ms at most
-const NAUST_WAY = {km:1.2, m:1.5, rock:0.0135, want:null};
+const NAUST_WAY = {km:1.2, m:1.5, rock:0.0135, want:null, memo:null, dirs:[[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]};
 // (lim: the water a cell needs, m at chart datum; for a naust or a rorbu the deepest draught of the boats they take, SITE_DRAFT, so a
 // boat up to 15 m gets out from it whatever she draws, Jonas 13.11.2026)
 // (site: the place's quay {o, u} when it is not yet the naust or a rorbu's: its pocket counts as dredged, siteDredge)
 function naustWay(from, pid, lim = SITE_DRAFT + LEIA.minOver, site = null){
   const pt = portById(pid); if (!pt || !from || !(MAPD.L && MAPD.L.mask)) return null;
-  const c = MAPD.L.mask.c, m = NAUST_WAY.m, K = (i, j) => i * 262144 + j, ctr = (i, j) => ({x:(i + 0.5) * c, y:(j + 0.5) * c});
+  const c = MAPD.L.mask.c, m = NAUST_WAY.m, ctr =(i, j) => ({x:(i + 0.5) * c, y:(j + 0.5) * c});
   let ap = []; try { ap = approachPath(pt) || []; } catch (e){}
   const atH = q => dist(q, pt.p) < 0.045 ? 'harbour' : ap.some(a => dist(q, a) < 0.03) ? 'lane' : null;
   const open = q => { try { return mapSimAt(q) && rcell(MAPD.L.dc, Math.floor(q.x / 0.1), Math.floor(q.y / 0.1)) > 0 && coastDist(q) >= LANE.clear; } catch (e){ return false; } };
   const deep = (q, r) => { if (inHarbour(q) || (site && sitePockE(site, q.x * 1000, q.y * 1000) === 0)) return true; try { return depthF(q) >= lim && !rockOnLeg(q, q, r); } catch (e){ return false; } };
-  const B = new Map(), blocked = (i, j) => { const k = K(i, j); let v = B.get(k); if (v === undefined){ const q = ctr(i, j); try { v = berthBlocked(q, m) || !deep(q, NAUST_WAY.rock); } catch (e){ v = true; } B.set(k, v); } return v; };
-  const i0 = Math.floor(from.x / c), j0 = Math.floor(from.y / c), R = Math.ceil(NAUST_WAY.km / c), prev = new Map([[K(i0, j0), -1]]), Q = [[i0, j0]];
+  // (NAUST_WAY.memo, one shoreSpot's run of rorbuSite: what does not hang on the site, kept for every stretch it tries; a rorbu with no
+  // way out near its point tried hundreds of stretches, each over the same cells, and its first 3D frame held the page for seconds,
+  // klynge:f17c3d6e, tests/hengrorbu.py. The answers are the same: within one run nothing of the map changes)
+  const W = NAUST_WAY.memo && NAUST_WAY.memo.pid === pid && NAUST_WAY.memo.lim === lim ? NAUST_WAY.memo : null;
+  // the cells by small numbers in typed arrays: l within this search's box, g within the memo's grid (1 km each way past the first box)
+  const i0 = Math.floor(from.x / c), j0 = Math.floor(from.y / c), R = Math.ceil(NAUST_WAY.km / c), S = 2 * R + 1, L = (i, j) => (i - i0 + R) * S + (j - j0 + R);
+  if (W && !W.n){ W.n = 2 * (R + Math.ceil(1 / c)) + 1; W.oi = i0 - (W.n - 1) / 2; W.oj = j0 - (W.n - 1) / 2; W.B = new Int8Array(W.n * W.n); W.T = new Int8Array(W.n * W.n); W.E = new Int8Array(W.n * W.n * 8); }
+  const G = (i, j) => { if (!W) return -1; const a = i - W.oi, b = j - W.oj; return a >= 0 && b >= 0 && a < W.n && b < W.n ? a * W.n + b : -1; };
+  // the cell without the site: 1 blocked, 0 open, 2 open only in the site's pocket
+  const base = q => { try { if (berthBlocked(q, m)) return 1; if (inHarbour(q)) return 0; } catch (e){ return 1; }
+    try { return depthF(q) >= lim && !rockOnLeg(q, q, NAUST_WAY.rock) ? 0 : 2; } catch (e){ return 2; } };
+  const BL = new Int8Array(S * S), blocked = (i, j) => { const l = L(i, j); let v = BL[l]; if (!v){ const g = G(i, j);
+    let b = g >= 0 ? W.B[g] - 1 : -1; if (b < 0){ b = base(ctr(i, j)); if (g >= 0) W.B[g] = b + 1; }
+    let x = b === 1; if (b === 2){ x = true; try { x = !(site && sitePockE(site, (i + 0.5) * c * 1000, (j + 0.5) * c * 1000) === 0); } catch (e){} }
+    v = BL[l] = x ? 2 : 1; } return v === 2; };
+  const TO = [null, 'harbour', 'lane', 'open'], endAt = (i, j) => { const g = G(i, j); let v = g >= 0 ? W.T[g] - 1 : -1;
+    if (v < 0){ const q = ctr(i, j), t = atH(q) || (open(q) ? 'open' : null); v = TO.indexOf(t); if (g >= 0) W.T[g] = v + 1; } return TO[v]; };
+  const segHit = (i, j, d, I, J) => { const g = G(i, j); let v = g >= 0 ? W.E[g * 8 + d] - 1 : -1;
+    if (v < 0){ v = coastSegHit(ctr(i, j), ctr(I, J)) ? 1 : 0; if (g >= 0) W.E[g * 8 + d] = v + 1; } return v === 1; };
+  const prev = new Int32Array(S * S).fill(-2), Q = [L(i0, j0)]; prev[Q[0]] = -1;
   let end = -1, to = null;
   for (let h = 0; h < Q.length; h++){
-    const [i, j] = Q[h], q = h ? ctr(i, j) : from;   // (the first cell's middle may be ashore: the lines go from the point itself)
-    if (h){ to = atH(q) || (open(q) ? 'open' : null); if (to){ end = K(i, j); break; } }
-    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]){
-      const I = i + di, J = j + dj, k = K(I, J);
-      if (prev.has(k) || Math.abs(I - i0) > R || Math.abs(J - j0) > R || blocked(I, J)) continue;
+    const i = i0 - R + Math.floor(Q[h] / S), j = j0 - R + Q[h] % S, q = h ? null : from;   // (the first cell's middle may be ashore: the lines go from the point itself)
+    if (h){ to = endAt(i, j); if (to){ end = Q[h]; break; } }
+    for (let d = 0; d < 8; d++){ const [di, dj] = NAUST_WAY.dirs[d];
+      const I = i + di, J = j + dj;
+      if (Math.abs(I - i0) > R || Math.abs(J - j0) > R) continue; const k = L(I, J);
+      if (prev[k] !== -2 || blocked(I, J)) continue;
       if (di && dj && (blocked(I, j) || blocked(i, J))) continue;
-      if (coastSegHit(q, ctr(I, J))) continue;
-      prev.set(k, K(i, j)); Q.push([I, J]);
+      if (h ? segHit(i, j, d, I, J) : coastSegHit(q, ctr(I, J))) continue;
+      prev[k] = Q[h]; Q.push(k);
     }
   }
   if (end < 0) return null;
-  const cells = []; for (let k = end; k !== -1; k = prev.get(k)){ const i = Math.floor(k / 262144); cells.push(ctr(i, k - i * 262144)); }
+  const cells = []; for (let k = end; k !== -1; k = prev[k]) cells.push(ctr(i0 - R + Math.floor(k / S), j0 - R + k % S));
   cells.reverse(); cells[0] = {x:from.x, y:from.y};
   // pulled tight: from each kept point the furthest one a clean line reaches (clear of land, piers and units every 4 m, and deep enough
   // without a rock beside it outside the harbour)

@@ -47,8 +47,10 @@ function rorbuSite(R){
   // «Rorbua og naustet tar båter opp til 15 m, uansett dybde ved kaia»): the berth's pocket counts as dredged
   const hp = PORTS.filter(q => !q.rorbu).sort((a, b) => dist(a.p, R.cand) - dist(b.p, R.cand))[0], way = (x, z, ux, uz, nx, nz) => !hp || !!naustWay(naustWayFrom(x, z, nx, nz), hp.id, SITE_DRAFT + LEIA.minOver, {o:[x + nx * RORBU.out, z + nz * RORBU.out], u:[ux, uz]});
   const [r0, r1, pref] = [15, 600, 0];   // near its point: the point is 1.5-4 km from the plant already (rorbuer.py, Jonas 08.10.2026)
-  const sp = shoreSpot(cx, cz, r0, r1, {half:14, bend:6, out:[8, 16, 30], inl:[6, 14, 25], avoid, ok:way, pref})
-    || shoreSpot(cx, cz, r0, r1, {half:11, bend:9, out:[8, 16], inl:[6, 14], avoid, ok:way, pref});
+  // (the way out's cells are kept over the stretches tried, NAUST_WAY.memo: klynge:f17c3d6e)
+  let sp; NAUST_WAY.memo = hp ? {pid:hp.id, lim:SITE_DRAFT + LEIA.minOver, B:new Map(), T:new Map(), E:new Map()} : null;
+  try { sp = shoreSpot(cx, cz, r0, r1, {half:14, bend:6, out:[8, 16, 30], inl:[6, 14, 25], avoid, ok:way, pref})
+    || shoreSpot(cx, cz, r0, r1, {half:11, bend:9, out:[8, 16], inl:[6, 14], avoid, ok:way, pref}); } finally { NAUST_WAY.memo = null; }
   if (!sp){ R.site = null; return null; }
   const N = [-sp.u[1], sp.u[0]], o = [sp.o[0] + N[0] * RORBU.out, sp.o[1] + N[1] * RORBU.out];
   R.site = {o:o.map(v => Math.round(v * 10) / 10), u:sp.u.map(v => Math.round(v * 1e4) / 1e4)};
