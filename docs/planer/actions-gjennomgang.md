@@ -755,3 +755,80 @@ Kolonnene: **Slag** (lett, 3D eller tid); **Min** er medianen av grønne kjørin
 | `dyntest` | lett | – | 34 | 34 | åpen 22 d, kronisk | 0 | 3 |
 | `walktest` | lett | – | 33 | 33 | åpen 22 d, kronisk | 0 | 3 |
 | `allesteder` | lett | – | 6 | 6 | åpen 22 d, kronisk | 0 | 2 |
+
+## Tillegg: tallene etter trimmingen (steg 228, 11.12.2026)
+
+Steg 228 bygde de tre tiltakene som ikke koster noe i trygghet (valg 3 A, «samme commit testes ikke to ganger», og ukesrunden delt så den blir ferdig). Dette er det samme regnestykket på de samme 14 dagene (27.11–11.12.2026): hva tiltakene **ville ha spart** om de hadde stått på da. Ingenting er målt etter at de kom i drift; det må leses av etter to uker.
+
+Grunnlaget, alt **målt** fra GitHubs API 11.12.2026: kjøringene og jobbene med stegene sine (regresjonen 15 kjøringer og 10 225 minutter, som i del 3; porten fram til rapportens 459. kjøring, 7 757 minutter mot 7 726 da rapporten ble skrevet, fordi noen jobber ble ferdige etterpå), jobbloggene for alle de 92 delene av regresjonen, alle de 62 sakene `regresjon` med når de ble åpnet og lukket, og hver flytting av arbeidsgrenen (300 på 19 dager).
+
+**En retting av rapporten:** del 4 og del 9 sier at varigheten per test på GitHubs maskiner ikke kunne måles. Artefaktene kan fortsatt ikke lastes ned fra en økt, men jobbloggene kan (`gh api repos/<repo>/actions/jobs/<id>/logs`), og de har `run.py`s linjer med sekunder per test. Tallene per test under er derfor **målt på GitHubs maskiner**.
+
+### Tiltak 1: en test med åpen sak kjøres ikke på nytt
+
+| | Før | Ville spart | Merket |
+|---|---|---|---|
+| Regresjonen, steget «de røde én gang til» | 2 408 min | **2 012 min** (84 %) | målt steg for steg; innen hver del er stegets minutter fordelt på de røde testene etter hvor lenge de tok første gang, og de med åpen sak da kjøringen startet, er regnet som spart |
+| av dette: de 11 nettene uten 3D | 1 183 min | 1 087 min, rundt 99 per natt (en natt kostet 314 til 455) | målt |
+| av dette: de to ukesrundene | 1 223 min | 922 min | målt |
+| Porten, jobben `igjen` | 163 jobber, 1 564 min | **62 jobber, 973 min** | målt: hele jobben for hver test som hadde åpen sak da kjøringen startet |
+
+Rapporten anslo «opptil 2 400 i regresjonen og rundt 800 i porten». Målt: 2 012 og 973.
+
+Ikke med i tallet for porten: røde tester ut over de seks som får egen maskin, kjøres i jobben `gate`, og de med åpen sak spares der også. Det kan ikke skilles ut av stegenes tider.
+
+### Tiltak 2: samme commit testes ikke to ganger i porten
+
+| | Kjøringer som ville truffet | Ville spart | Merket |
+|---|---|---|---|
+| **Slik det er bygd og står på: samme commit og samme base** | 1 av 80 | **68 min** | målt |
+| Samme commit uansett base, alt gjenbrukt (det rapporten regnet med) | 21 av 80 | 1 625 min | målt; rapporten sa 1 646 |
+| Samme commit uansett base, men alt som avhenger av basen kjørt på nytt (bygd, bak `LAGRET_ANNEN_BASE` i `gate.py`, **av**) | 21 av 80 | rundt 1 180 min | målt grunnlag (testjobbene på rettingens bygg og det meste av `gate`), antatt at `gate` da tar 4 minutter |
+
+**Dette er det viktigste funnet i steg 228.** Startmeldingen krevde «nøyaktig den commiten og den basen». Arbeidsgrenen flyttes i snitt 16 ganger i døgnet, så når `kontroll-ok` eller `jonas-har-sett` settes, er basen nesten alltid en annen enn da commiten ble testet. Med kravet om samme base treffer tiltaket nesten aldri.
+
+Kravet er strengere enn tryggheten trenger: porten bygger og tester PR-ens tre slik det er, ikke flettet med arbeidsgrenen. Svarene fra rettingens eget bygg kan derfor ikke bli annerledes av at arbeidsgrenen flytter seg. Bare tre ting avhenger av basen: hvilke tester som velges (dekningslista), rettingens egne tester kjørt på arbeidsgrenen («rød test først»), og en rød test kjørt på arbeidsgrenen for å se om den var rød fra før. Den tredje raden i tabellen gjenbruker det første og kjører de tre siste på nytt. Den er bygd og dekket av selvtesten, men står av til Jonas har valgt.
+
+### Tiltak 3: ukesrunden med 3D blir ferdig
+
+Dette tiltaket sparer ingen minutter. Det gjør at minuttene gir svar.
+
+| | 30.11 | 07.12 | Merket |
+|---|---|---|---|
+| 3D-delene og tidsmålingene, slik de gikk | 2 830 min på 12 deler, 5 avbrutt (1 705 min) | 2 566 min på 13 deler, 4 avbrutt (1 364 min) | målt |
+| Første kjøring per gammel del, med målt tid per test | 59 til 389 min; fire deler over 289 | | målt (høyeste målte tid per test) |
+
+Hvorfor de gamle delene sprakk: åtte tester per maskin etter hverandre, og noen tester tar alene over to timer på GitHubs maskin. Målt: `npcshot_fisk` 150 min (ut på tidsgrensen), `vessel3d` 144, `sea3d` 121, `oppshot` 119, `kapplopshot` 100, `dtmshot` 80, `deckshot` 80. En rød test uten sak ble i tillegg kjørt én gang til.
+
+Den nye delingen (`deler.py pakk`): hver test teller med sitt verste fall, tidsgrensen i `tests/run.py` ganger to (GitHubs maskiner), og én gang til hvis den ikke har åpen sak. Ingen maskin får mer enn 300 minutter i verste fall; jobbens grense er 340.
+
+| | Tall | Merket |
+|---|---|---|
+| Maskiner | 32 for 3D og 2 for dem som måler tid (12 og 1 før), høyst 16 om gangen | målt på listene 11.12.2026 |
+| Verste fall per maskin | 150 til 300 min | regnet fra tidsgrensene |
+| Lengste maskin med de målte tidene | 300 min (`npcshot_fisk` alene: ut på grensen to ganger) | målt tid per test; fire tester som aldri er nådd (`gl1test`, `sjoflimmer`, `chunkstart`, `autoprovetest`), er satt til tidsgrensen |
+| Hele ukesrundens 3D og tid, første uke | rundt 3 560 min (3 522 for testene, rundt 1,1 min oppsett per maskin) | målt tid per test, antatt at de røde uten sak er røde igjen |
+| Ukene etter, når de røde har fått sak | rundt 2 650 min | som over |
+
+Ukesrunden blir altså ikke billigere enn de avbrutte rundene (2 830 og 2 566 minutter), men alle testene får et svar. De 3 069 minuttene rapporten kalte «uten svar», blir til minutter med svar, ikke til sparte minutter. Raden i vei A i del 6 («rundt 4 000 spart») gjelder bare alternativet der ukesrunden går én gang i måneden; det er ikke bygd.
+
+### Summen, og hva en retting koster
+
+| | Før (14 dager) | Etter, slik det står på | Etter, med `LAGRET_ANNEN_BASE` på | Merket |
+|---|---|---|---|---|
+| Regresjonen, nettene (11) | 4 050 min | 2 963 min | samme | målt grunnlag |
+| Regresjonen, de to ukesrundene | 6 159 min, ikke ferdige | rundt 7 700 min første gang (to uker à 3 560 pluss delene uten 3D), rundt 5 900 når de røde har fått sak; ferdige | samme | antatt fra målte tider per test |
+| Porten, kjøringene som testet noe (80) | 7 743 min | 6 708 min (−1 035) | 5 600 min (−2 143) | målt grunnlag |
+| Porten per retting (49), median | 83 min | 70 min | 64 min | målt grunnlag |
+| Porten per retting, snitt | 158 min | 136 min | 114 min | målt grunnlag |
+| Porten per kjøring, median | 64,5 min | 55,5 min | 36,5 min | målt grunnlag |
+
+Rapporten oppga median 75 minutter per retting og 47 per kjøring. Jeg teller bare kjøringene der testjobben faktisk gikk, og samler dem per gren; derfor 83 og 64,5 før. Før og etter er regnet på samme måte.
+
+Per måned (ganget med 30/14, **antatt** at volumet er det samme): nettene fra rundt 8 700 til 6 350 minutter, porten fra rundt 16 600 til 14 400 (12 000 med `LAGRET_ANNEN_BASE`), ukesrundene fra rundt 13 200 uten svar til rundt 12 600 med svar. Til sammen sparer det som står på, rundt 5 000 minutter i måneden (rundt 7 500 med `LAGRET_ANNEN_BASE`), ikke de 24 000 vei A la opp til. Resten av vei A ligger i de tre valgene som ikke er bygd (3D-testene ut av porten for lav risiko, færre utrullinger, enhetstestene i utrullingen) og i hvor ofte ukesrunden går.
+
+### Ikke målt
+
+- Ingenting er målt etter at tiltakene kom i drift.
+- At cachen til en `pull_request_target`-kjøring er arbeidsgrenens, og at en workflow fra en PR-gren ikke kan skrive dit, er slik jeg kjenner GitHubs regler for cachen (hver ref har sitt eget rom; en kjøring leser sitt eget og standardgrenens). Det er **ikke slått opp i denne økta** (`docs.github.com` er sperret herfra) og **ikke prøvd**. At et lagret resultat finnes igjen, ses i første kjøring etter flettingen, i linja «Lagret resultat for samme commit» i `plan`. At en PR-gren ikke kan skrive dit, bør Jonas eller en økt med ham bekrefte mot GitHubs side «Dependency caching reference» («Restrictions for accessing a cache») før `LAGRET_ANNEN_BASE` slås på.
+- Hvor mange maskiner GitHub lar gå samtidig på kontoen (antatt 20 på gratisplanen; derfor `max-parallel: 16`).
