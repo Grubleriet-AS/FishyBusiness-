@@ -308,7 +308,7 @@ def bygg_feil(runs, same):
     if r.get('status') != 'completed': return 'utrullingen til testadressen går ennå (kjøring %s)' % r.get('id')
     if r.get('conclusion') != 'success': return 'siste utrulling til testadressen er rød (kjøring %s: %s)' % (r.get('id'), r.get('conclusion'))
     if not r.get('head_sha') or not same(r['head_sha']):
-        return 'det som slippes, er ikke det testadressen har bygget (siste grønne utrulling bygde %s)' % (str(r.get('head_sha') or 'ingen commit')[:8])
+        return 'det som slippes, er ikke det testadressen har bygget, eller commiten finnes ikke i klonen (siste grønne utrulling bygde %s)' % (str(r.get('head_sha') or 'ingen commit')[:8])
     return ''
 
 
@@ -316,9 +316,12 @@ def alt_i_natt(prs, now):
     """The line that says the night has had its release, or '' (one release a day: nothing else counts them once no wait on the test
     edition keeps a second one back). `prs`: the closed pull requests into main, as GitHub lists them; `now`: an aware datetime in
     Norwegian time. Only a release from the working branch merged since this night's window opened counts: one Jonas started in
-    the day, and a fix released alone (from slipp/auto-*), do not."""
+    the day, and a fix released alone (from slipp/auto-*), do not. What it cannot see: a release that left its pull request open (main
+    moved to an older commit than the PR's head, as 10.12.2026 with #518); a second release the same night is then possible, through
+    the whole gate. No answer from GitHub stops."""
+    if not isinstance(prs, list): return 'vet ikke om det alt er sluppet i natt (GitHub svarte ikke)'
     start = now.replace(hour=NIGHT[0], minute=0, second=0, microsecond=0).timestamp()
-    for p in prs if isinstance(prs, list) else []:
+    for p in prs:
         if not isinstance(p, dict) or (p.get('head') or {}).get('ref') != WORK or not p.get('merged_at'): continue
         try: t = datetime.datetime.fromisoformat(p['merged_at'].replace('Z', '+00:00'))
         except Exception: continue
@@ -820,9 +823,11 @@ def selftest():
     natt = lambda h, m=0: datetime.datetime(2026, 12, 12, h, m, tzinfo=oslo)
     pr = lambda n, t: {'number': n, 'merged_at': t, 'head': {'ref': WORK}}
     chk('#600' in alt_i_natt([pr(600, '2026-12-12T02:12:00Z')], natt(4, 5)) and alt_i_natt([pr(599, '2026-12-11T10:23:11Z')], natt(4, 5)) == ''
-        and alt_i_natt([pr(598, '2026-12-11T02:30:00Z')], natt(3, 1)) == '' and alt_i_natt([{'number': 1, 'merged_at': None, 'head': {'ref': WORK}}], natt(4)) == '' and alt_i_natt(None, natt(4)) == ''
+        and alt_i_natt([pr(598, '2026-12-11T02:30:00Z')], natt(3, 1)) == '' and alt_i_natt([{'number': 1, 'merged_at': None, 'head': {'ref': WORK}}], natt(4)) == '' and alt_i_natt([], natt(4)) == ''
         and alt_i_natt([{'number': 601, 'merged_at': '2026-12-12T02:12:00Z', 'head': {'ref': 'slipp/auto-9'}}], natt(4, 5)) == '',
         'alt_i_natt: a release merged at 03:12 this night stops the run at 04:05; one Jonas started the day before, the night before\'s, a closed one and a fix released alone do not', alt_i_natt([pr(600, '2026-12-12T02:12:00Z')], natt(4, 5)))
+    chk('svarte ikke' in alt_i_natt(None, natt(4)) and 'svarte ikke' in alt_i_natt({'message': 'API rate limit exceeded'}, natt(4)),
+        'alt_i_natt: no answer from GitHub, or an error in place of the list, stops (as bygg_feil does): the night is not counted as free', alt_i_natt(None, natt(4)))
     chk(fresh_last_night(datetime.datetime(2026, 12, 7, 8, 58, tzinfo=oslo), [at(6, 12), at(7, 4, 50)]) is False and fresh_last_night(n8, [at(6, 12), at(7, 4, 50)], 6) is True,
         'fresh_last_night: with no wait a change at 04:50 did not make the night too young (with six hours it did)', '')
     chk('0 timer' not in test_krav() and 'testadressen' in test_krav(), 'test_krav: the release PR does not say «at least 0 hours»', test_krav())
