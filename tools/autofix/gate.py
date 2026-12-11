@@ -327,7 +327,10 @@ def check(base, kontroll=None, pr=None):
     names = list(dict.fromkeys(n for n in names if os.path.exists(os.path.join(REPO, 'tests', n + '.py'))))
     own = [f for f in files if f.startswith('tests/') and (f.endswith('.py') or f.startswith('tests/unit/'))
            and not os.path.basename(f).startswith('_') and f not in ('tests/run.py', 'tests/unit/run.mjs') and os.path.isfile(os.path.join(REPO, f))]
-    R['tests'] = {'names': names, 'own': own, 'own_names': [n for n in names if 'tests/%s.py' % n in own], 'unit_own': unit_own_any(files)}
+    own_names = [n for n in names if 'tests/%s.py' % n in own]
+    # the 3D tests are not run for a fix of risk lav (uten_3d); they stand in the week's regression
+    names, d3_ute = uten_3d(names, own_names, rk['klasse'], set(RUN.D3))
+    R['tests'] = {'names': names, 'own': own, 'own_names': own_names, 'unit_own': unit_own_any(files), 'd3_ute': d3_ute}
     return R
 
 
@@ -347,8 +350,14 @@ LAGRET_V = 1
 # same commit and the same base (docs/planer/start/228.md, «Ferdig når» 2). True: the results of the PR's own build (which is built
 # and tested as it is, not merged with the working branch, so the base cannot change them) are used for the same commit whatever
 # the base, and everything that hangs on the base (the fix's own tests on the working branch, a red test there, a test new to the
-# cover list) is run again as before. Measured 27.11-11.12.2026: False would have hit 2 of 83 runs (76 minutes), True 22 (1 633).
-LAGRET_ANNEN_BASE = False
+# cover list) is run again as before. Measured 27.11-11.12.2026: False would have hit 1 of 80 runs (68 minutes), True 21 (about
+# 1 180). On from 11.12.2026 (the coordinator's answer for Jonas, «A»: nothing that is used again could have come out differently
+# for the base having moved, so it is what he asked for, «samme commit testes ikke to ganger», and not a weaker gate). False is the
+# letter of docs/planer/start/228.md, one line away.
+# What a kept answer is bound to: the PR's commit (so the test's own file, tests/run.py and the game as they were in that commit:
+# the PR's build runs the PR's own tests/run.py) and how the gate ran it (kjort_som: with --3d or not, which the working branch's
+# lists decide, and the time factor). A test the gate would run another way now is run again.
+LAGRET_ANNEN_BASE = True
 SHA = re.compile(r'^[0-9a-f]{40}$')
 SVAR = ('OK', 'FEIL', 'LES')
 
@@ -367,7 +376,24 @@ def sak_rod(t, n):
     return n in (t.get('saker') or {}) and n not in (t.get('own_names') or [])
 
 
-def lagre(R, sha, base, base_ok=True):
+def kjort_som(names):
+    """How the gate runs each test on the PR's build: {test: '3d' or 'liste'} (unlisted: a test in none of the working branch's
+    lists is run with --3d) and the time factor. Kept with the results; a test run another way now is run again."""
+    new = set(unlisted(list(names)))
+    return {'faktor': str(os.environ.get('KYST_TIDSFAKTOR') or ''), 'tester': {n: ('3d' if n in new else 'liste') for n in names}}
+
+
+def uten_3d(names, own, klasse, d3):
+    """(the tests the gate runs, the 3D tests it leaves to the week's regression) for a fix of this risk class (valg 4 A of
+    docs/planer/actions-gjennomgang.md; Jonas 11.12.2026 with the question tool: out for lav, in for middels). Only for
+    risiko.LAV, only the tests of the 3D list (d3: D3 in tests/run.py), and never a test the fix wrote or changed itself. Any
+    other class, also one not known here: everything, as before."""
+    if klasse != risiko.LAV: return list(names), []
+    ute = [n for n in names if n in d3 and n not in own]
+    return [n for n in names if n not in ute], ute
+
+
+def lagre(R, sha, base, base_ok=True, som=None):
     """What is kept of a decision's tests for the same commit (7b), or None when it is not whole: every test of the plan has an
     answer from the PR's build and the unit tests have run. Only results, never the decision (no why, risk, risiko or kontroll).
     base_ok False (the working branch moved while the tests ran): the answers from the working branch are left out."""
@@ -375,20 +401,24 @@ def lagre(R, sha, base, base_ok=True):
     if not (SHA.match(sha or '') and SHA.match(base or '')): return None
     if 'pr' not in t or not isinstance(t.get('unit'), bool) or any(n not in t['pr'] for n in t.get('names') or []): return None
     if any(w.startswith('bygget feiler') for w in R.get('why') or []): return None
-    return {'v': LAGRET_V, 'sha': sha, 'base': base if base_ok else '', 'pr': {n: t['pr'][n] for n in t['names']},
+    som = som if som is not None else kjort_som(t['names'])
+    return {'v': LAGRET_V, 'sha': sha, 'base': base if base_ok else '', 'pr': {n: t['pr'][n] for n in t['names']}, 'som': som,
             'unit': [t['unit'], t.get('unit_linje') or ''], 'retry': {n: list(v) for n, v in (t.get('retry') or {}).items()},
             'base_res': dict(t.get('base') or {}) if base_ok else {}, 'unit_base': t.get('unit_base') if base_ok else None}
 
 
-def les_lagret(d, sha, base, annen_base=None):
+def les_lagret(d, sha, base, annen_base=None, som=None):
     """(L, why not) of kept results d for the PR's commit sha on the working branch's commit base. None unless d is what lagre
     writes, for exactly this commit, and for exactly this base; with annen_base (LAGRET_ANNEN_BASE) another base keeps the
-    answers of the PR's own build and drops those from the working branch. L['samme_base'] says which."""
+    answers of the PR's own build and drops those from the working branch. L['samme_base'] says which. som(names) is kjort_som:
+    a test that was run another way than the gate would run it now (or with another time factor) is left out, and so run again."""
     annen_base = LAGRET_ANNEN_BASE if annen_base is None else annen_base
     res = lambda x: isinstance(x, dict) and all(isinstance(k, str) and v in SVAR for k, v in x.items())
     try:
         if not isinstance(d, dict) or d.get('v') != LAGRET_V: return None, 'ikke et lagret resultat (versjon %r)' % (d.get('v') if isinstance(d, dict) else None)
         if not SHA.match(sha or '') or d.get('sha') != sha: return None, 'lagret for en annen commit'
+        S = d.get('som')
+        if not (isinstance(S, dict) and isinstance(S.get('tester'), dict) and isinstance(S.get('faktor'), str)): return None, 'det lagrede resultatet sier ikke hvordan testene ble kjørt'
         ok = (res(d.get('pr')) and res(d.get('base_res')) and isinstance(d.get('unit'), list) and len(d['unit']) == 2 and isinstance(d['unit'][0], bool)
               and isinstance(d['unit'][1], str) and d.get('unit_base') in (None, True, False) and isinstance(d.get('retry'), dict)
               and all(isinstance(k, str) and isinstance(v, list) and all(x in SVAR or x is None for x in v) for k, v in d['retry'].items()))
@@ -396,8 +426,11 @@ def les_lagret(d, sha, base, annen_base=None):
     except Exception as e: return None, 'det lagrede resultatet kan ikke leses (%s)' % e
     same = bool(SHA.match(base or '')) and d.get('base') == base
     if not same and not annen_base: return None, 'lagret for en annen base (arbeidsgrenen har flyttet seg)'
-    return {'v': LAGRET_V, 'sha': sha, 'base': d.get('base'), 'samme_base': same, 'pr': dict(d['pr']), 'unit': [d['unit'][0], d['unit'][1]],
-            'retry': {n: list(v) for n, v in d['retry'].items()}, 'base_res': dict(d['base_res']) if same else {}, 'unit_base': d['unit_base'] if same else None}, ''
+    now = (som or kjort_som)(list(d['pr']))
+    if now['faktor'] != S['faktor']: return None, 'lagret med en annen tidsfaktor'
+    keep = {n for n in d['pr'] if S['tester'].get(n) == now['tester'].get(n)}
+    return {'v': LAGRET_V, 'sha': sha, 'base': d.get('base'), 'samme_base': same, 'pr': {n: v for n, v in d['pr'].items() if n in keep}, 'unit': [d['unit'][0], d['unit'][1]],
+            'retry': {n: list(v) for n, v in d['retry'].items() if n in keep}, 'base_res': dict(d['base_res']) if same else {}, 'unit_base': d['unit_base'] if same else None}, ''
 
 
 def les_lagret_fil(path, sha, base):
@@ -557,6 +590,8 @@ def finish(R, out, no_tests=False):
     if t.get('ikke_sjekket'): print('ikke prøvd igjen etter den første feilen:', ', '.join(t['ikke_sjekket']))
     if 'pr' in t: print('tester:', json.dumps({n: [t['pr'].get(n), t.get('base', {}).get(n)] for n in t['names']}, ensure_ascii=False))
     if t.get('bevis'): print('bevis (rød uten rettingen, grønn med):', ', '.join(t['bevis']))
+    # (last, so it is in the three lines the workflow's comment on a merged fix shows)
+    if t.get('d3_ute'): print('3D-tester ikke kjørt i porten (lav risiko; de står i ukesrunden, Jonas 11.12.2026):', ', '.join(t['d3_ute']))
     if out: json.dump(R, open(out, 'w'), ensure_ascii=False, indent=1)
     sys.exit(0 if R['ok'] else 3 if R['klar'] else 1)
 
@@ -715,6 +750,7 @@ def selftest():
     # 7b: the results of a decision are kept, read back for the same commit and base, and the decision taken again runs nothing and
     # answers the same. S: every kind of outcome
     sha, bsha, sha2, bsha2 = 'a' * 40, 'b' * 40, 'c' * 40, 'd' * 40
+    som = lambda names, f='2', d3=(): {'faktor': f, 'tester': {x: ('3d' if x in d3 else 'liste') for x in names}}
     S = {'alt grønt': dict(names=['a', 'b', 'ny'], own=['ny'], mine={'a': 'OK', 'b': 'OK', 'ny': 'OK'}, base_known={'ny': 'FEIL'}),
          'rød fra før': dict(names=['a', 'ny'], own=['ny'], mine={'a': 'FEIL', 'ny': 'OK'}, base_known={'ny': 'FEIL'}, base_more={'a': 'FEIL'}),
          'ny feil': dict(names=['a', 'ny'], own=['ny'], mine={'a': 'FEIL', 'ny': 'OK'}, base_known={'ny': 'FEIL'}, pr_again={'a': ['FEIL', 'FEIL']}, base_more={'a': 'OK'}),
@@ -724,10 +760,10 @@ def selftest():
          'rød med sak': dict(names=['a', 'ny'], own=['ny'], mine={'a': 'FEIL', 'ny': 'OK'}, base_known={'ny': 'FEIL'}, saker={'a': 7})}
     for what, c in S.items():
         R1, _ = kjor(strict=False, **c)
-        K = lagre(R1, sha, bsha)
-        L, hvorfor = les_lagret(json.loads(json.dumps(K)), sha, bsha, annen_base=False)
+        K = lagre(R1, sha, bsha, som=som(c['names']))
+        L, hvorfor = les_lagret(json.loads(json.dumps(K)), sha, bsha, annen_base=False, som=som)
         if not K or not L: bad.append('%s: resultatet ble ikke lagret eller lest tilbake (%s)' % (what, hvorfor)); continue
-        chk('%s: bare resultater lagres, aldri avgjørelsen' % what, sorted(K), ['base', 'base_res', 'pr', 'retry', 'sha', 'unit', 'unit_base', 'v'])
+        chk('%s: bare resultater lagres, aldri avgjørelsen' % what, sorted(K), ['base', 'base_res', 'pr', 'retry', 'sha', 'som', 'unit', 'unit_base', 'v'])
         c2 = dict(c, mine=L['pr'], base_known=L['base_res'], pr_again=L['retry'], base_more={}, unit_ok=tuple(L['unit']), unit_base=L['unit_base'])
         R2, runs = kjor(strict=True, **c2)
         chk('%s: tatt på nytt fra det lagrede, uten en eneste kjøring' % what, R2 is not None, True)
@@ -741,30 +777,63 @@ def selftest():
         R3, _ = kjor(strict=True, risk=['risiko middels, uten ja fra den uavhengige kontrollen'], **c2)
         chk('%s: risikoen regnes på nytt og står' % what, bool(R3) and 'risiko middels, uten ja fra den uavhengige kontrollen' in R3['risk'], True)
         # another commit: nothing; another base: nothing, unless LAGRET_ANNEN_BASE, and then only what the PR's own build answered
-        chk('%s: en annen commit' % what, les_lagret(K, sha2, bsha, annen_base=True)[0], None)
-        chk('%s: en annen base' % what, les_lagret(K, sha, bsha2, annen_base=False)[0], None)
-        La = les_lagret(K, sha, bsha2, annen_base=True)[0]
+        chk('%s: en annen commit' % what, les_lagret(K, sha2, bsha, annen_base=True, som=som)[0], None)
+        chk('%s: en annen base' % what, les_lagret(K, sha, bsha2, annen_base=False, som=som)[0], None)
+        La = les_lagret(K, sha, bsha2, annen_base=True, som=som)[0]
         chk('%s: en annen base med bryteren: bare rettingens eget bygg' % what, (La['pr'], La['base_res'], La['unit_base'], La['samme_base']), (K['pr'], {}, None, False))
         chk('%s: en annen base med bryteren: rettingens egne tester på arbeidsgrenen igjen' % what, mangler(Rp, La), ([], bool(c['own'] or c.get('unit_own'))))
-    chk('standarden er som LAGRET_ANNEN_BASE', les_lagret(lagre(kjor(strict=False, **S['alt grønt'])[0], sha, bsha), sha, bsha2)[0] is not None, LAGRET_ANNEN_BASE)
-    La = les_lagret(lagre(kjor(strict=False, **S['rød fra før'])[0], sha, bsha), sha, bsha2, annen_base=True)[0]
+    # what parts A and B of the choice: with the switch on (A, the standard from 11.12.2026) another base keeps the answers of the
+    # PR's own build; with it off (B, the letter of the start message) another base keeps nothing
+    Kg = lagre(kjor(strict=False, **S['alt grønt'])[0], sha, bsha, som=som(['a', 'b', 'ny']))
+    chk('standarden er A: en annen base beholder svarene fra rettingens eget bygg', (LAGRET_ANNEN_BASE, (les_lagret(Kg, sha, bsha2, som=som)[0] or {}).get('pr')), (True, Kg['pr']))
+    chk('B: en annen base beholder ingenting', les_lagret(Kg, sha, bsha2, annen_base=False, som=som)[0], None)
+    # bound to how the test was run: one the gate would run with --3d now (the lists changed) is run again, the others are kept
+    Lm = les_lagret(Kg, sha, bsha, som=lambda ns: som(ns, d3=('b',)))[0]
+    chk('en test porten ville kjørt annerledes nå, kjøres på nytt', (sorted(Lm['pr']), mangler({'tests': {'names': ['a', 'b', 'ny'], 'own_names': ['ny'], 'unit_own': False}}, Lm)[0]), (['a', 'ny'], ['b']))
+    chk('en annen tidsfaktor: ingenting beholdes', les_lagret(Kg, sha, bsha, som=lambda ns: som(ns, f='1'))[0], None)
+    chk('uten hvordan testene ble kjørt: kan ikke leses', les_lagret({k: v for k, v in Kg.items() if k != 'som'}, sha, bsha, som=som)[0], None)
+    La = les_lagret(lagre(kjor(strict=False, **S['rød fra før'])[0], sha, bsha, som=som(['a', 'ny'])), sha, bsha2, annen_base=True, som=som)[0]
     chk('en annen base: den røde testen kjøres på arbeidsgrenen igjen', uten_kjoring('a', False, La['base_res'].get('a'), La['retry'].get('a')), False)
-    R1, _ = kjor(strict=False, **S['alt grønt']); K = lagre(R1, sha, bsha)
-    chk('arbeidsgrenen flyttet seg under kjøringen: svarene derfra lagres ikke', (lagre(R1, sha, bsha, base_ok=False)['base'], lagre(R1, sha, bsha, base_ok=False)['base_res']), ('', {}))
-    chk('en ny test i dekningslista kjøres', mangler({'tests': {'names': ['a', 'b', 'ny', 'c'], 'own_names': ['ny'], 'unit_own': False}}, les_lagret(K, sha, bsha)[0]), (['c'], False))
+    R1, _ = kjor(strict=False, **S['alt grønt']); K = lagre(R1, sha, bsha, som=som(['a', 'b', 'ny']))
+    chk('arbeidsgrenen flyttet seg under kjøringen: svarene derfra lagres ikke', (lagre(R1, sha, bsha, base_ok=False, som=som([]))['base'], lagre(R1, sha, bsha, base_ok=False, som=som([]))['base_res']), ('', {}))
+    chk('en ny test i dekningslista kjøres', mangler({'tests': {'names': ['a', 'b', 'ny', 'c'], 'own_names': ['ny'], 'unit_own': False}}, les_lagret(K, sha, bsha, som=som)[0]), (['c'], False))
     chk('uten lagret resultat: alt som før', mangler({'tests': {'names': ['a', 'ny'], 'own_names': ['ny'], 'unit_own': False}}, None), (['a', 'ny'], True))
     # not whole: a test without an answer, a build that failed, tests not run, no commit: nothing is kept
     Ru, _ = kjor(['a', 'b'], [], {'a': 'OK'}, {}, strict=False)
-    chk('en test uten svar: lagres ikke', lagre(Ru, sha, bsha), None)
-    chk('bygget feilet: lagres ikke', lagre(dict(R1, why=['bygget feiler: x']), sha, bsha), None)
-    chk('testene ikke kjørt: lagres ikke', lagre({'why': [], 'tests': {'names': ['a']}}, sha, bsha), None)
-    chk('uten commit: lagres ikke', (lagre(R1, '', bsha), lagre(R1, sha, 'main')), (None, None))
+    chk('en test uten svar: lagres ikke', lagre(Ru, sha, bsha, som=som([])), None)
+    chk('bygget feilet: lagres ikke', lagre(dict(R1, why=['bygget feiler: x']), sha, bsha, som=som([])), None)
+    chk('testene ikke kjørt: lagres ikke', lagre({'why': [], 'tests': {'names': ['a']}}, sha, bsha, som=som([])), None)
+    chk('uten commit: lagres ikke', (lagre(R1, '', bsha, som=som([])), lagre(R1, sha, 'main', som=som([]))), (None, None))
     # what cannot be read is nothing: garbage, another version, an answer that is none of OK, FEIL, LES, a yes smuggled in
     for what, d in (('tekst', 'x'), ('tom', {}), ('en annen versjon', dict(K, v=2)), ('et svar som ikke finnes', dict(K, pr={'a': 'JA'})),
                     ('enhetstestene som tekst', dict(K, unit=['true', ''])), ('retry som tekst', dict(K, retry={'a': 'OK'})), ('uten pr', {k: v for k, v in K.items() if k != 'pr'})):
-        chk('kan ikke leses: ' + what, les_lagret(d, sha, bsha, annen_base=True)[0], None)
-    Lx = les_lagret(dict(K, ok=True, risk=[], why=[], kontroll={'ok': True}), sha, bsha)[0]
+        chk('kan ikke leses: ' + what, les_lagret(d, sha, bsha, annen_base=True, som=som)[0], None)
+    Lx = les_lagret(dict(K, ok=True, risk=[], why=[], kontroll={'ok': True}), sha, bsha, som=som)[0]
     chk('et ja lagt ved det lagrede følger ikke med', sorted(Lx), ['base', 'base_res', 'pr', 'retry', 'samme_base', 'sha', 'unit', 'unit_base', 'v'])
+    # valg 4 A: the 3D tests are out of the gate for lav, in for middels and hoy; the fix's own test always runs
+    d3 = {'vessel3d', 'sea3d', 'ny3d'}
+    chk('lav: 3D-testene ut, resten og rettingens egen inn', uten_3d(['trip2', 'vessel3d', 'ny3d', 'sea3d'], ['ny3d'], risiko.LAV, d3), (['trip2', 'ny3d'], ['vessel3d', 'sea3d']))
+    chk('middels: alt som før', uten_3d(['trip2', 'vessel3d'], [], risiko.MIDDELS, d3), (['trip2', 'vessel3d'], []))
+    chk('hoy: alt som før', uten_3d(['trip2', 'vessel3d'], [], risiko.HOY, d3), (['trip2', 'vessel3d'], []))
+    chk('ukjent klasse: alt som før', uten_3d(['trip2', 'vessel3d'], [], 'annet', d3), (['trip2', 'vessel3d'], []))
+    chk('lav uten 3D-tester: ingenting ute', uten_3d(['trip2', 'tut'], [], risiko.LAV, d3), (['trip2', 'tut'], []))
+    # a run that is cancelled decides nothing (steg 228, seen on PR #536 11.12.2026: run 48773281988 was cancelled two minutes in when
+    # kontroll-ok started a new run; its test jobs were cancelled, but «rode», «gate» and «utfall» had always() and went on, and
+    # «utfall» wrote «Porten stoppet den automatiske rettingen» with «ga ikke noe svar» for all seven tests and set autofix-stoppet
+    # while the new run was still testing). The workflow's own conditions, read from the file: none of the jobs after the tests
+    # runs in a cancelled run, a label does not cancel the tests that run, and a run that holds takes autofix-stoppet off
+    wf = open(os.path.join(ROOT, '.github', 'workflows', 'autofix.yml'), encoding='utf-8').read()
+    def jobb(name):
+        m = re.search(r'\n  %s:\n(.*?)(?=\n  [a-z-]+:\n|\Z)' % re.escape(name), wf, re.S)
+        return m.group(1) if m else ''
+    def vilkar(name):
+        m = re.search(r'\n    if: (?:>-\n)?(.*?)\n    runs-on:', '\n' + jobb(name), re.S)
+        return ' '.join((m.group(1) if m else '').split())
+    for j in ('rode', 'igjen', 'gate', 'utfall'):
+        chk('en avbrutt kjøring: %s går ikke' % j, ('!cancelled()' in vilkar(j), 'always()' in vilkar(j)), (True, False))
+    chk('en testjobb ute på tid stopper fortsatt rettingen med et svar: gate venter ikke på at tester er success', 'needs.tester.result' in vilkar('gate'), False)
+    chk('en merkelapp avbryter ikke testene som går', re.findall(r"\n  cancel-in-progress: (.*)", wf), ["${{ github.event.action != 'labeled' }}"])
+    chk('en kjøring som holder, tar bort autofix-stoppet', jobb('utfall').count('--remove-label autofix-stoppet') >= 2, True)
     print('OK gate selftest (%d tilfeller)' % n[0] if not bad else '%d FEIL\n' % len(bad) + '\n'.join(bad))
     return 1 if bad else 0
 

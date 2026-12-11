@@ -62,9 +62,12 @@ on:
 # that can only read, not kept on the disk (persist-credentials: false); the rights to merge, label, comment and release are only in
 # «utfall», after the gate has answered (20.11.2026).
 permissions: {}
+# A new commit stops the run that tests the one before. A label does not (steg 228, 11.12.2026): the run for it waits until the
+# tests that are running are done, and then takes the decision from their kept results. Before, kontroll-ok set two minutes into the
+# tests cancelled them and tested everything again (PR #536), and 12 runs in 14 days (671 minutes) were cancelled halfway.
 concurrency:
   group: autofix-${{ github.event.pull_request.number || format('prove-{0}', inputs.pr) }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event.action != 'labeled' }}
 env:
   # (GitHub's machines draw SwiftShader slower than the sessions: every test's time limit in tests/run.py twice as long, as regresjon.yml)
   KYST_TIDSFAKTOR: '2'
@@ -110,6 +113,7 @@ jobs:
       rode: ${{ steps.p.outputs.rode }}
       deler: ${{ steps.p.outputs.deler }}
       nokkel: ${{ steps.b.outputs.nokkel }}
+      lukket: ${{ steps.pr.outputs.lukket }}
     steps:
       - id: pr
         env:
@@ -130,21 +134,31 @@ jobs:
             { echo "pr=$INPUT_PR"; echo "sha=$sha"; echo "base=$base"; echo "porten=${{ github.sha }}"; echo "prove=true"; } >> "$GITHUB_OUTPUT"
           else
             { echo "pr=$EV_PR"; echo "sha=$EV_SHA"; echo "base=$EV_BASE"; echo "porten=$EV_BASE"; echo "prove=false"; } >> "$GITHUB_OUTPUT"
+            # (steg 228: a run for a label waits for the run before it now, and that run may have merged the PR in the meantime, or
+            # the PR may have got a new commit: then this run has nothing to decide. GitHub not answering: goes on, as before)
+            read -r state head <<< "$(gh api "repos/${{ github.repository }}/pulls/$EV_PR" --jq '.state + " " + .head.sha' 2>/dev/null || echo 'ukjent ukjent')"
+            if [ "$state" = closed ] || { [ "$head" != ukjent ] && [ "$head" != "$EV_SHA" ]; }; then
+              echo "PR #$EV_PR er $state, på $head: denne kjøringen (for $EV_SHA) har ingenting å avgjøre."; echo "lukket=true" >> "$GITHUB_OUTPUT"
+            fi
           fi
       - uses: actions/checkout@v4
+        if: steps.pr.outputs.lukket != 'true'
         with:
           ref: ${{ steps.pr.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@v4
+        if: steps.pr.outputs.lukket != 'true'
         with:
           ref: ${{ steps.pr.outputs.porten }}
           path: porten
           persist-credentials: false
       - uses: actions/setup-python@v5
+        if: steps.pr.outputs.lukket != 'true'
         with:
           python-version: '3.11'
       - id: b
+        if: steps.pr.outputs.lukket != 'true'
         run: |
           # the key of the kept results (steg 228): the PR's commit and the working branch's commit now
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/${{ steps.pr.outputs.base }}:refs/remotes/origin/${{ steps.pr.outputs.base }}"
@@ -152,13 +166,14 @@ jobs:
       # the results kept by an earlier run on this commit (the exact key first; the newest for the same commit else, which gate.py
       # takes only what its LAGRET_ANNEN_BASE lets it). Outside the checkout, and read only on a hit
       - id: lagret
-        if: steps.pr.outputs.prove != 'true'
+        if: steps.pr.outputs.prove != 'true' && steps.pr.outputs.lukket != 'true'
         uses: actions/cache/restore@v4
         with:
           path: ~/porten-lagret
           key: porten-tester-v1-${{ steps.b.outputs.nokkel }}
           restore-keys: porten-tester-v1-${{ steps.pr.outputs.sha }}-
       - id: p
+        if: steps.pr.outputs.lukket != 'true'
         env:
           GH_TOKEN: ${{ github.token }}   # (read only: the gate asks GitHub when kontroll-ok was set and when the last commit came, and for the open issues `regresjon`)
           NOKKEL: ${{ steps.b.outputs.nokkel }}
@@ -168,6 +183,7 @@ jobs:
           python3 porten/tools/autofix/gate.py --lag-plan --repo . --base "origin/${{ steps.pr.outputs.base }}" --pr "${{ steps.pr.outputs.pr }}" --saker --nokkel "${NOKKEL/-/:}" --lagret "$lagret" --out plan.json | tee plan.txt
           python3 -c "import json; P=json.load(open('plan.json')); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('rode=' + ('true' if P['test'] and (P['deler'] or P.get('lagret')) else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        if: steps.pr.outputs.lukket != 'true'
         with:
           name: plan
           path: plan.json
@@ -232,7 +248,11 @@ jobs:
     needs: [plan, tester]
     # (also when no test is run now because the results are kept from an earlier run on the same commit, steg 228: a red test among
     # them may still need the working branch's answer)
-    if: always() && needs.plan.result == 'success' && needs.plan.outputs.rode == 'true'
+    # (!cancelled(), not always(), here and in the jobs below, steg 228: a run that is cancelled decides nothing, writes no comment and
+    # sets no label. On PR #536 the cancelled run 48773281988 went on through «rode», «gate» and «utfall» and stopped the fix with
+    # «ga ikke noe svar» for every test while the new run was still testing. A test job out on its own time limit is not a
+    # cancelled run: its tests then have no answer, and that still stops the fix with a comment, as before)
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.rode == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -265,7 +285,7 @@ jobs:
   igjen:
     # one red test: on the working branch (an old test; red there too is not the fix's) and up to twice more alone on the PR
     needs: [plan, rode]
-    if: always() && needs.rode.outputs.any == 'true'
+    if: ${{ !cancelled() && needs.rode.outputs.any == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 170
     permissions:
@@ -316,7 +336,7 @@ jobs:
     needs: [plan, tester, rode, igjen]
     # (also when a part did not finish: its tests then have no answer, and that stops the fix; a red test whose machine did not finish
     # is run again here, as before 20.11.2026)
-    if: always() && needs.plan.result == 'success'
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.lukket != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
@@ -388,7 +408,7 @@ jobs:
   utfall:
     # what the gate's answer leads to: merge and release (0), or the label and the comment for Jonas (3 and 1). Not for a trial
     needs: [plan, gate]
-    if: always() && needs.gate.result == 'success' && needs.plan.outputs.prove != 'true'
+    if: ${{ !cancelled() && needs.gate.result == 'success' && needs.plan.outputs.prove != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 360   # (180 before steg 222: with the switch KANARI on, the release may wait for a running canary first)
     permissions:
@@ -440,6 +460,7 @@ jobs:
           fi
           cat kontroll.txt
           gh pr edit "$PR" --remove-label venter-pa-jonas 2>/dev/null || true   # (set by an earlier run, before the check had answered)
+          gh pr edit "$PR" --remove-label autofix-stoppet 2>/dev/null || true   # (steg 228: set by an earlier run that this one has answered otherwise)
           { echo "Porten slapp rettingen ut: $(sed -n 's/^SLIPPES UT: //p' gate.txt | head -1)."; echo; echo '```'; tail -n 3 gate.txt; echo '```'; echo; echo "Flettes inn og rulles ut til testutgaven (test.detstorebla.no) nå; så slippes rettingen alene til spillerne på detstorebla.no når den holder mot deres versjon."; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           gh pr comment "$PR" --body-file body.md
           gh pr merge "$PR" --squash --delete-branch
@@ -546,6 +567,7 @@ jobs:
           if [ "${{ needs.gate.outputs.code }}" = 3 ]; then
             gh label create venter-pa-jonas --color FBCA04 --description "Klar: middels eller høy risiko, venter på ett klikk fra Jonas" 2>/dev/null || true
             gh pr edit "$PR" --add-label venter-pa-jonas
+            gh pr edit "$PR" --remove-label autofix-stoppet 2>/dev/null || true   # (steg 228: tested and without a fault now, whatever an earlier run said)
             if grep -q 'uten ja fra den uavhengige kontrollen' gate.txt; then echo "Mangler bare den uavhengige kontrollen: settes merkelappen \`kontroll-ok\` på denne commiten (\`tools/autofix/kontroll.md\`), prøver porten på nytt og slipper rettingen selv." > kontroll-note.md; else : > kontroll-note.md; fi
             { echo "**Venter på deg: rettingen går ikke ut uten ditt klikk** (risiko $(sed -n 's/^risiko: //p' gate.txt | head -1), \`tools/ci/risiko.py\`)."; echo; cat kontroll-note.md; echo; echo "Ser den riktig ut, trykker du «Merge» på PR-en. Den går da til testutgaven og med neste slipp. Vil du ikke ha den, lukker du PR-en."; echo; echo '```'; head -c 3500 gate.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           else
