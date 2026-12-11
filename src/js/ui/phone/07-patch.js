@@ -1,6 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
     ['planly-111226', '11.12.2026', 'Driftsplan', 'Operations plan', [
+       ['Driftsplan-siden har fått «Hvorfor den sto stille»: de siste stoppene og ventingene, med sjøen, vinden og energien da det skjedde. Har båten stått stille i tre timer uten at planen sa fra, står det der også, med grunnen.', 'The operations plan page has a new «Why it stood still»: the latest stops and waits, with the sea, the wind and your energy at the time. If the boat stood still for three hours without the plan saying so, that is listed too, with the reason.'],
        ['Går båten i ly for været mens den ligger på sjøen for planen (til ankers eller ved redskapet), er det planens tur. Før stoppet planen som om du hadde tatt over båten, og båten ble liggende med fangsten om bord til du ga den tilbake.', 'When the boat goes to shelter from the weather while lying at sea for the plan (at anchor or by the gear), it is the plan\'s trip. Before, the plan stopped as if you had taken the boat over, and she lay with the catch aboard until you gave her back.']]],
     ['garnsett-111226', '11.12.2026', 'Redskap', 'Gear', [
        ['Garn og line går ut selv om bløggekaret er fullt. Før ble båten liggende etter at blåsa var kastet, til all fisken var sløyd.', 'Nets and line go out even when the bleeding tub is full. Before, the boat lay still after the buoy went over until all the fish was gutted.']]],
