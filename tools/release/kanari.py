@@ -447,7 +447,7 @@ STUBS = {  # what the release step calls, as commands that only write down that 
     'gh': 'if [ "$1 $2" = "pr view" ]; then echo %s; fi' % ('f' * 40),
     # (git -C <folder>: the release job keeps main and the fix in a folder of its own, steg 231)
     'git': 'if [ "$1" = -C ]; then shift 2; fi; case "$1" in rev-parse) echo %s;; cherry-pick) echo plukket;; esac' % ('e' * 40),
-    'python3': 'case "$*" in *"kanari.py inn"*"--modus siste"*) echo grunnen; exit ${STUB_SISTE:-0};; *"kanari.py inn"*) echo grunnen; exit ${STUB_INN:-0};; "-c "*|"-I -c "*) echo boottest;; *tests/run.py*|*"gate.py --bevis-pa-bygg"*) echo "2 OK, 0 FEIL";; *"gate.py --les gate-main.json"*) echo "KODE 0";; esac',
+    'python3': 'case "$*" in *"kanari.py inn"*"--modus siste"*) echo grunnen; exit ${STUB_SISTE:-0};; *"kanari.py inn"*) echo grunnen; exit ${STUB_INN:-0};; "-c "*|"-I -c "*) echo boottest;; *"gate.py --bevis-pa-bygg"*) echo boottest > "$RUNNER_TEMP/mm/names"; echo "2 OK, 0 FEIL";; *tests/run.py*) echo "2 OK, 0 FEIL";; *"gate.py --les gate-main.json"*) echo "KODE 0";; esac',
     # (node: the build; it leaves the app's version file, as build.mjs does, which the release job asks for before it uploads)
     'curl': 'echo 404',   # (no emergency brake: the file is not there)
      'pip': '', 'node': 'mkdir -p dist-pwa; echo "{}" > dist-pwa/version.json', 'rsync': '', 'install': '', 'ssh': ''}
@@ -468,7 +468,7 @@ def kjor_steg(scripts, d, n, **env):
     for k, body in STUBS.items():
         f = os.path.join(bin_, k); open(f, 'w').write('#!/bin/sh\necho "%s $*" >> "$TRACE"\n%s\n' % (k, body)); os.chmod(f, 0o755)
     e = dict(os.environ, PATH=bin_ + os.pathsep + os.environ.get('PATH', ''), HOME=os.path.join(w, 'home'), TRACE=os.path.join(w, 'trace'), PR='600', BASE=WORK, GH_TOKEN='x',
-             DEPLOY_HOST='h', DEPLOY_KEY='k', DEPLOY_KNOWN_HOSTS='k', GITHUB_SERVER_URL='https://x', GITHUB_REPOSITORY='x/y', GITHUB_RUN_ID='1', RUNNER_TEMP=w, **dict({'KANARI': '', 'KO': ''}, **env))
+             DEPLOY_HOST='h', DEPLOY_KEY='k', DEPLOY_KNOWN_HOSTS='k', GITHUB_SERVER_URL='https://x', GITHUB_REPOSITORY='x/y', GITHUB_RUN_ID='1', RUNNER_TEMP=w, PLAN_TRE='e' * 40, TRE='e' * 40, **dict({'KANARI': '', 'KO': ''}, **env))
     # (the gate's answer, in the folder the jobs unpack it into, and its fingerprint as the job «gate» gives it)
     import hashlib
     os.makedirs(os.path.join(w, 'svar')); os.makedirs(os.path.join(w, 'tre')); open(os.path.join(w, 'svar', 'gate.json'), 'w').write('{}'); e['SUM'] = hashlib.sha256(b'{}').hexdigest()
@@ -643,15 +643,15 @@ def selftest():
         rest = [l for l in pa if 'kanari.py' not in l]   # (main's commit is read by the door whatever the switch says, since steg 231)
         eq('på og fritt: ellers samme vei som av', (rc, rest), (0, av))
         rc, t = run(KANARI='on', STUB_INN='3')
-        eq('på, en kanari går: i kø, og jobben slutter uten å plukke, bygge eller slippe', (rc, len(kan(t)), [x for x in ('cherry-pick', 'node', 'rsync', 'git push', 'workflow run', 'pr comment') if has(t, x)]), (0, 1, []))
+        eq('på, en kanari går: i kø, og jobben slutter uten å plukke, bygge eller slippe', (rc, len(kan(t)), [x for x in ('pamain.py', 'node', 'rsync', 'git push', 'workflow run', 'pr comment') if has(t, x)]), (0, 1, []))
         rc, t = run(KANARI='on', STUB_INN='1')
-        eq('på, køen kan ikke leses: «neste slipp» som før', (rc, has(t, 'gh pr comment'), has(t, 'kanari.py ut'), [x for x in ('cherry-pick', 'git push', 'workflow run') if has(t, x)]), (0, True, True, []))
+        eq('på, køen kan ikke leses: «neste slipp» som før', (rc, has(t, 'gh pr comment'), has(t, 'kanari.py ut'), [x for x in ('pamain.py', 'git push', 'workflow run') if has(t, x)]), (0, True, True, []))
         rc, t = run(KANARI='on', STUB_SISTE='3')
         eq('på, en kanari startet mens bygget ble prøvd: i kø, main flyttes ikke', (rc, has(t, 'rsync'), [x for x in ('git push', 'workflow run', 'pr comment') if has(t, x)]), (0, True, []))
         rc, t = run(KANARI='on', KO='true')
         eq('fra køen: spør som den eldste i køen, og slipper', ([l.split('kanari.py ')[1] for l in kan(t) if ' inn ' in l], has(t, 'workflow run slipp.yml')), (['inn --pr 600 --modus ko', 'inn --pr 600 --modus siste-ko --main ' + 'e' * 40], True))
         rc, t = run(KO='true')
-        eq('fra køen med bryteren av: ingenting slippes', (rc, [x for x in ('cherry-pick', 'git push', 'workflow run') if has(t, x)]), (0, []))
+        eq('fra køen med bryteren av: ingenting slippes', (rc, [x for x in ('pamain.py', 'git push', 'workflow run') if has(t, x)]), (0, []))
     finally:
         shutil.rmtree(d, ignore_errors=True)
     for b in bad: print('FEIL ' + b)
