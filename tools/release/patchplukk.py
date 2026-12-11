@@ -21,6 +21,10 @@ Main's own file is then kept as it is, with the fix's lines put in above its fir
 branch's other notes comes along. The gate against main, the build, the trial on /auto/ and the tests come after this in the workflow,
 on the result.
 
+From steg 238 (11.12.2026) a new note is a file of its own (src/js/ui/phone/patch/<id>.json, tools/ci/patchfil.py), which git places
+without help: a fix written that way never comes here, and neither does its way back. What follows is for the notes still written
+into the list (pull requests opened before the step, and the steps' own).
+
 The other way, main back into the working branch after a fix has gone out alone (steg 237, 11.12.2026; «main tilbake i
 arbeidsgrenen» in .github/workflows/slipp.yml). The fix lies on the working branch already (it was merged there first), so the only
 thing main can have that the working branch has not, is where the fix's own entry stands. When another fix has laid its entry at the
@@ -44,7 +48,7 @@ LINE = re.compile(r"^\s*\[.*\](,|\]\],)\s*$")
 def added(diff):
     """The lines a unified diff (-U0) of the one file adds, or None when it is not «lines added in one place, none taken away»."""
     hunks = 0; out = []
-    for l in diff.splitlines():
+    for l in diff.split('\n'):   # (only on \n: splitlines also splits on CR, U+2028 and more, and the rest of such a line was dropped)
         if l.startswith('@@'): hunks += 1
         elif l.startswith('+++') or l.startswith('---') or not hunks: continue
         elif l.startswith('-'): return None
@@ -71,9 +75,10 @@ def place(ours, lines):
 
 
 def git(*a, check=True):
-    p = subprocess.run(['git'] + list(a), capture_output=True, text=True)
-    if check and p.returncode != 0: raise RuntimeError('git %s: %s' % (' '.join(a[:3]), (p.stderr or p.stdout).strip()[:300]))
-    return p.stdout
+    p = subprocess.run(['git'] + list(a), capture_output=True)   # (bytes, decoded as they are: no line break is translated)
+    ut, err = (x.decode('utf-8', 'surrogateescape') for x in (p.stdout, p.stderr))
+    if check and p.returncode != 0: raise RuntimeError('git %s: %s' % (' '.join(a[:3]), (err or ut).strip()[:300]))
+    return ut
 
 
 def run(sha):
@@ -126,6 +131,11 @@ def tilbake_ok(main, ours, base):
     for i, lines in B[0].items():
         if M[0].get(i) != lines or M[2][i] != B[2][i]: return 'main has taken away, changed or moved the entry %s since the branches parted' % i
     if M[1] != B[1]: return 'main has changed the patch notes outside whole new entries since the branches parted'
+    # (and the order: the base's entries stand in the base's order on main, and the ones main has added in the same order on the
+    # working branch. Two neighbours with no other line between them have the same place, so the place alone does not see a swap)
+    if [i for i in M[0] if i in B[0]] != list(B[0]): return 'main has changed the order of the entries since the branches parted'
+    nye = [i for i in M[0] if i not in B[0]]
+    if [i for i in O[0] if i in nye] != [i for i in nye if i in O[0]]: return 'the entries main has added do not stand in the same order on the working branch'
     for i, lines in M[0].items():
         if i in B[0]: continue
         if i not in O[0]: return 'the entry %s on main is not in the working branch\'s notes' % i
@@ -134,13 +144,23 @@ def tilbake_ok(main, ours, base):
     return ''
 
 
+def en_base(ut):
+    """The one merge base in the output of `git merge-base --all`, or '' when there are none or more than one. With a crossing
+    history git names several, and which one a plain merge-base gives hangs on the commits' dates: read against the wrong one, a
+    main that has taken a fix back could look like a main that has only added (the coordinator's check of steg 237). The usual
+    flow has one: main only moves forward, and the fixes are picked onto it."""
+    b = [l.strip() for l in (ut or '').split('\n') if l.strip()]
+    return b[0] if len(b) == 1 else ''
+
+
 def run_tilbake(sha, msg):
     un = [f for f in git('diff', '--name-only', '--diff-filter=U').split('\n') if f]
     if un != [FILE]: print('patchplukk: the conflict is not in the patch notes alone: %s' % ', '.join(un)[:300]); return 1
     if git('rev-parse', 'MERGE_HEAD').strip() != git('rev-parse', sha + '^{commit}').strip(): print('patchplukk: the merge that stands is not of %s' % sha); return 1
     ours = subprocess.run(['git', 'show', 'HEAD:' + FILE], capture_output=True, check=True).stdout
     main = subprocess.run(['git', 'show', sha + ':' + FILE], capture_output=True, check=True).stdout
-    mb = git('merge-base', 'HEAD', sha).strip()
+    mb = en_base(git('merge-base', '--all', 'HEAD', sha))
+    if not mb: print('patchplukk: main and the working branch have no one commit where they parted (a crossing history): not merged by itself'); return 1
     base = subprocess.run(['git', 'show', mb + ':' + FILE], capture_output=True, check=True).stdout
     why = tilbake_ok(main.decode('utf-8'), ours.decode('utf-8'), base.decode('utf-8'))
     if why: print('patchplukk: ' + why); return 1
@@ -256,6 +276,9 @@ def selftest():
     eq('an older entry changed on main: not merged by itself', bool(tilbake_ok(F(rf, [l.replace("'c'", "'x'") for l in eldre], g0), F(rf, lf, eldre, g0), F(eldre, g0))), True)
     eq('an older entry changed on the working branch only: its own', tilbake_ok(F(rf, eldre, g0), F(rf, lf, [l.replace("'c'", "'x'") for l in eldre], g0), F(eldre, g0)), '')
     eq('an entry main has moved past a frame line: not kept where it stood', (bool(tilbake_ok(F(g0, eldre, rf), F(lf, rf, g0, eldre), F(g0, eldre))), bool(tilbake_ok(F(eldre, g0), F(lf, g0, eldre), F(g0, eldre)))), (True, True))
+    eq('one merge base, or none: a crossing history is not merged by itself', (en_base('a' * 40 + '\n'), en_base('a' * 40 + '\n' + 'b' * 40 + '\n'), en_base(''), "en_base(git('merge-base', '--all'," in open(os.path.abspath(__file__), encoding='utf-8').read()), ('a' * 40, '', '', True))
+    eq('main alone has swapped two entries that stood there: not merged by itself', bool(tilbake_ok(F(rf, lf, g0), F(rf, g0, lf), F(g0, lf))), True)
+    eq('two entries main has added stand the other way round on the working branch: not merged by itself', bool(tilbake_ok(F(rf, E('kart-111226'), g0), F(E('kart-111226'), rf, g0), F(g0))), True)
     egen = open(os.path.join(ROOT, FILE), encoding='utf-8').read(); ee = entries(egen)
     eq('the repository\'s own patch notes are read: entries at the top, and nothing of the file lost', (ee is not None and len(ee[0]) >= 100, ee is not None and sum(len(v) for v in ee[0].values()) + len(ee[1]) == len(egen.split('\n'))), (True, True))
     # the real three of #558 (the working branch, main and their merge base, 11.12.2026), when the clone has them: yes, and the hand

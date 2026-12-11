@@ -16,16 +16,12 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
+import { utvid } from '../../tools/ci/byggmerke.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, '..', '..'), SRC = join(ROOT, 'src');
 
-// the same expansion as build.mjs: @include(path), /*@include(path)*/null and /*@text(path)*/null (the file as a string), relative to src/
-function expand(file, stack = []){
-  if (stack.includes(file)) throw new Error('include cycle: ' + [...stack, file].join(' -> '));
-  return readFileSync(join(SRC, file), 'utf8').replace(/\/\*@text\(([^)]+)\)\*\/null/g, (_, path) => JSON.stringify(readFileSync(join(SRC, path), 'utf8').replace(/\n$/, '')))
-    .replace(/\/\*@include\(([^)]+)\)\*\/null|@include\(([^)]+)\)/g,
-    (_, jsonPath, path) => expand(jsonPath || path, [...stack, file]).replace(/\n$/, ''));
-}
+// the same expansion as build.mjs, by the same reader (tools/ci/byggmerke.mjs): a target outside src/ or a mark in a comment stops it
+const expand = file => utvid(SRC, file);
 // the core files in the template's order (the template is the one place that order is written)
 const coreFiles = [...readFileSync(join(SRC, 'index.html'), 'utf8').matchAll(/@include\((js\/core\/[^)]+)\)/g)].map(m => m[1]);
 if (!coreFiles.length) throw new Error('no js/core includes in src/index.html');

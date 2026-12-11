@@ -10,6 +10,8 @@ import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
+import { settInn as patchfiler } from './tools/ci/patchfil.mjs';
+import { side, maal, lesKilde, form as del } from './tools/ci/byggmerke.mjs';   // (the build's own marks, read one way by the build and the unit tests)   // (the patch notes in files of their own, steg 238)
 import { brotliCompressSync, gzipSync, constants as ZC } from 'node:zlib';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -34,15 +36,13 @@ const DIST = process.env.KYST_DIST || join(ROOT, PWA ? 'dist-pwa' : 'dist'), OUT
 // page (DSB_SRCMAP), so it moves no line, and the cloud (ui/10f-cloud.js srcMapStr) turns «index.html:41234:17» in an error's stack
 // into «ui/10f-cloud.js:248:17» before it is sent: the error list then points at the file and line to fix.
 const MARK = (f, l) => `/*@@src ${f}:${l}@@*/`;
-function expand(file, stack = []){
-  if (stack.includes(file)) throw new Error('include cycle: ' + [...stack, file].join(' -> '));
-  const text = readFileSync(join(SRC, file), 'utf8'), js = file.endsWith('.js');
-  // (@text puts a file in as one line, so the lines after it are where they were)
-  const out = text.replace(/\/\*@text\(([^)]+)\)\*\/null/g, (_, path) => JSON.stringify(readFileSync(join(SRC, path), 'utf8').replace(/\n$/, '')).replace(/<\//g, '<\\/'))
-    .replace(/\/\*@include\(([^)]+)\)\*\/null|@include\(([^)]+)\)/g,
-    (_, jsonPath, path, at, whole) => expand(jsonPath || path, [...stack, file]).replace(/\n$/, '') + (js ? MARK(file, whole.slice(0, at).split('\n').length) : ''));
-  return js ? MARK(file, 1) + out : out;
-}
+// (the marks are read in tools/ci/byggmerke.mjs: a target is a file under src/ of a known type, the bare form is the template's only,
+// and a mark in any other form stops the build; the patch notes go in last, so nothing in a note's text is read as a mark)
+// The page is put together through the wall of byggmerke.mjs (side): no source with a hidden line break, nothing that closes a script
+// or a style element, and exactly the elements the template has. SKRIPT_I_MALEN and STIL_I_MALEN are the fixed numbers: a new
+// <script> or <style> in src/index.html is added here in the same change, by a session with Jonas (the template is his to change).
+const SKRIPT_I_MALEN = 8, STIL_I_MALEN = 2, SKRIPT_AV_BYGGET = ['kildekartet (DSB_SRCMAP)'];
+const expand = file => side(SRC, file, {merk:MARK, patch:patchfiler, skript:SKRIPT_I_MALEN, stil:STIL_I_MALEN});
 function srcMarks(page){
   const lines = page.split('\n'), files = [], m = [];
   for (let i = 0; i < lines.length; i++){
@@ -164,11 +164,12 @@ writeFileSync(join(DIST, 'version.json'), JSON.stringify({v:ver, at:new Date().t
 // it does not warn, when a script would not run under the policy: one with src= or a type the page does not know, an inline event
 // handler (onclick="…" and the like, in the page or in HTML a script writes), or eval and new Function. Write a listener instead.
 { const die = m => { console.error('build (CSP): ' + m); process.exit(1); };
-  const hashes = [], seen = new Set();
+  const hashes = [], seen = new Set(); let antall = 0;
   for (const m of page.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)){
     if (/^ id="[^"]+" type="application\/octet-stream"/.test(m[1])) continue;   // (a data element: never run)
     if (m[1] !== '') die('a <script' + m[1].slice(0, 80) + '> the policy has no place for: only inline <script> without attributes get a hash');
     if (/\r/.test(m[2])) die('a script has a carriage return: the browser would hash it differently');
+    antall++;
     const h = "'sha256-" + createHash('sha256').update(m[2], 'utf8').digest('base64') + "'"; if (!seen.has(h)){ seen.add(h); hashes.push(h); }
     const ev = /\beval\s*\(|\bnew Function\b|\bset(?:Timeout|Interval)\s*\(\s*['"`]/.exec(m[2]);
     if (ev) die('«' + m[2].slice(Math.max(0, ev.index - 60), ev.index + 40).replace(/\n/g, ' ') + '»: eval, new Function and a timer with a string do not run under the policy');
@@ -178,6 +179,10 @@ writeFileSync(join(DIST, 'version.json'), JSON.stringify({v:ver, at:new Date().t
   const stat = page.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/g, ''), onS = /<[a-zA-Z][^<>]*\son[a-z]+\s*=/.exec(stat) || /(?:href|src|action)\s*=\s*["']?\s*javascript:/i.exec(stat);
   if (onS) die('«' + stat.slice(onS.index, onS.index + 120).replace(/\n/g, ' ') + '»: an inline event handler in the page does not run under the policy');
   if (!hashes.length) die('no inline script found');
+  // (c of the wall: only the scripts the template declares, and those the build itself adds, get a hash. One more is a script that
+  // came in with something laid into the page, and it never gets a place in the policy)
+  { const ventet = SKRIPT_I_MALEN + SKRIPT_AV_BYGGET.length + (PWA ? 1 : 0);
+    if (antall !== ventet) die(antall + ' skript i siden, ventet ' + ventet + ' (malens ' + SKRIPT_I_MALEN + ', ' + SKRIPT_AV_BYGGET.join(', ') + (PWA ? ', og appens registrering' : '') + ')'); }
   const csp = CSP_OF(hashes), at = '<meta charset="utf-8">';
   if (/["<>]/.test(csp)) die('the policy has a character the meta cannot hold');
   if (page.indexOf(at) < 0 || page.indexOf(at) > page.indexOf('<script') || page.indexOf(at) !== page.lastIndexOf(at)) die('no single <meta charset="utf-8"> before the first script to put the policy by');
@@ -213,7 +218,7 @@ if (PWA){
     // put in as it is, without the source marks the game's script gets. The parts must end as one <script>: the CSP below hashes exactly one
     // A part not named in the template would be left out without a word, so the build stops on it
     const parts = new Set();
-    let page = readFileSync(join(A, 'index.html'), 'utf8').replace(/^@include\(([^)]+)\)[ \t]*\r?$/gm, (_, p) => { parts.add(p); return readFileSync(join(A, p), 'utf8').replace(/\n$/, ''); });
+    let page = readFileSync(join(A, 'index.html'), 'utf8').replace(/^@include\(([^)]+)\)[ \t]*\r?$/gm, (_, p) => { parts.add(p); return del(p, lesKilde(maal(A, p, 'admin/index.html'), 'admin/' + p)).replace(/\n$/, ''); });   // (through the same wall as the game's page: no hidden line break, nothing that closes the element)
     const lost = readdirSync(A, {recursive:true}).map(f => String(f).split('\\').join('/')).filter(f => /\.(js|css)$/.test(f) && !parts.has(f));
     if (lost.length) throw new Error('admin: parts not in src/admin/index.html: ' + lost.join(', '));
     page = page.replace('/*@cloud*/null', cfg).replace('/*@regions*/null', reg).replace('/*@mkimg*/null', () => JSON.stringify(mk).replace(/</g, '\\u003c'));   // (a caption cannot end the script)

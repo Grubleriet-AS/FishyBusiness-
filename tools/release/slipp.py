@@ -46,6 +46,7 @@ PATCH_FILE = 'src/js/ui/phone/07-patch.js'
 # (CLAUDE.md). The lists are tools/ci/risiko.py's, so they are the same as the gate's (before, this knew two of the five money files)
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'ci'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import patchfil            # a patch note in a file of its own (tools/ci/patchfil.py, steg 238)
 import funksjoner          # the Edge Functions a release changes, and which are out (07.12.2026)
 import oppsett             # the server setup a release changes, and whether it has been run on the server (steg 230, 11.12.2026)
 import risiko, migsjekk   # the migration check (live-drift fase 3): ok ones run from the gate's server in the release
@@ -76,8 +77,20 @@ def has(ref):
 def patch_ids(ref):
     """The patch notes at ref, newest first: [(id, date, Norwegian title)]. [] when the file is not there (an empty main)."""
     r = subprocess.run(['git', 'show', ref + ':' + PATCH_FILE], cwd=ROOT, capture_output=True, text=True)
-    if r.returncode: return []
-    return [(m.group(1), m.group(2), m.group(3).replace("\\'", "'")) for m in map(PATCH_ID.match, r.stdout.splitlines()) if m]
+    liste = [] if r.returncode else [(m.group(1), m.group(2), m.group(3).replace("\\'", "'")) for m in map(PATCH_ID.match, r.stdout.splitlines()) if m]
+    return note_files(ref) + liste
+
+
+def note_files(ref, show=None, names=None):
+    """The patch notes that lie in files of their own at ref (steg 238: src/js/ui/phone/patch/<id>.json, which the build lays in above
+    the list), newest first as the build orders them: [(id, date, Norwegian title)]. A file that is not a note is left out (the gate
+    and the build stop it). show(path) and names() are for the selftest."""
+    if names is None:
+        t = subprocess.run(['git', 'ls-tree', '-z', '--name-only', ref, patchfil.DIR], cwd=ROOT, capture_output=True, text=True)   # (-z: a name with other letters is not quoted)
+        names = [f for f in t.stdout.split('\0') if patchfil.er_notat(f)] if not t.returncode else []
+    show = show or (lambda f: subprocess.run(['git', 'show', ref + ':' + f], cwd=ROOT, capture_output=True, text=True).stdout)
+    es = [e for e in (patchfil.les(os.path.basename(f), show(f))[0] for f in names) if e]
+    return [(e[0], e[1][:10], e[2]) for e in patchfil.sorter(es)]   # (the date without the time the note may carry for the order)
 
 
 def commits(rng, last=0):
@@ -279,18 +292,47 @@ def stands(now, n, arrived, jonas, fresh, hold=()):
 TILBAKE_NADE = 30   # minutes: «Slipp» moves main and merges it back in the same job; until then nothing is wrong
 
 
+def odelagte(ref, show=None, names=None):
+    """[(file, why)] of the files in the notes' folder at ref that are not notes (11.12.2026, the check of PR #571). The gate stops a
+    fix that adds one, but a file that comes in another way (a session, a merge by hand) stops every build, the test edition's
+    too, until it is repaired or taken away: the build never guesses at a note. show and names as note_files."""
+    if names is None:
+        t = subprocess.run(['git', 'ls-tree', '-z', '--name-only', ref, patchfil.DIR], cwd=ROOT, capture_output=True, text=True)   # (-z: a name with other letters is not quoted)
+        names = [f for f in t.stdout.split('\0') if patchfil.er_notat(f)] if not t.returncode else []
+    show = show or (lambda f: git('show', '%s:%s' % (ref, f), ok=False))
+    out = []
+    for f in names:
+        try: e, why = patchfil.les(os.path.basename(f), show(f))
+        except Exception: e, why = None, 'fila kan ikke leses som tekst'
+        if not e: out.append((f, why))
+    return out
+
+
+def notat_linje(od):
+    """The lines of --staar for the files of odelagte."""
+    return ['BYGGET STOPPER: %s er ikke et patchnotat (%s). Rett fila etter LES.md i mappa, eller ta den bort; til da bygges ingenting, heller ikke til testadressen.' % x for x in od]
+
+
 def tilbake_linje(inne, say, alder_min=None, sak=None):
     """The lines of --staar with the word that main is not merged back into the working branch (steg 237, 11.12.2026: after a fix
     has gone out alone «Slipp» merges main back; when it cannot, the next release's pull request stands in conflict, and until this
-    step only a red job said so). inne: whether main is an ancestor of the working branch. alder_min: minutes since main's last
-    commit was made (None: not known); younger than TILBAKE_NADE, and «Slipp» may still be at it, so nothing is said. sak: whether
+    step only a red job said so). inne: whether main is an ancestor of the working branch. alder_min: minutes since the oldest
+    commit main has that the working branch has not was made (None: not known; a commit dated in the future is not known either);
+    younger than TILBAKE_NADE, and «Slipp» may still be at it, so nothing is said. sak: whether
     the issue of a merge that failed is open (None: not asked). The line says what is known and no more: that main has commits the
     working branch has not, and the conflict only when the issue is there (a release Jonas starts from a slipp/… branch is not
     merged back by the workflow at all). Every line starts so the day's message reads it (tools/triage/dagsmelding.py)."""
-    if inne or (alder_min is not None and alder_min < TILBAKE_NADE): return list(say)
+    # (an open issue is always said: the merge failed, however fresh main is)
+    if inne or (not sak and alder_min is not None and 0 <= alder_min < TILBAKE_NADE): return list(say)
     hvorfor = ('workflowen «Slipp» fikk konflikt da den flettet tilbake; saken med merkelappen tilbakefletting' if sak
                else 'et slipp som ikke ble flettet tilbake: en hastegren Jonas slapp selv, eller en tilbakefletting som ikke ble ferdig')
     return list(say) + ['SLIPPET STÅR: main har commits som arbeidsgrenen ikke har (%s). Flett main inn i arbeidsgrenen i en økt før neste slipp.' % hvorfor]
+
+
+def eldste_alder(tider, now):
+    """Minutes since the oldest of these commit times (unix, as text), or None when there are none or one of them is not a time."""
+    t = [int(x) for x in tider if str(x).isdigit()]
+    return (now - min(t)) / 60 if t and len(t) == len(list(tider)) else None
 
 
 def jonas_todo(stop, kinds):
@@ -356,6 +398,8 @@ def main():
         for l in added.splitlines():
             m = PATCH_ID.match(l[1:]) if l.startswith('+') and not l.startswith('+++') else None
             if m: new_ids.append((m.group(1), m.group(2), m.group(3).replace("\\'", "'")))
+        # (steg 238: and the notes in files of their own that these commits touched)
+        new_ids = note_files(a.head, names=sorted({f for c in cs for f in c['files'] if patchfil.er_notat(f) and subprocess.run(['git', 'cat-file', '-e', a.head + ':' + f], cwd=ROOT, capture_output=True).returncode == 0})) + new_ids
         mig_new = sorted({f for c in cs for f in c['files'] if f.startswith('supabase/migrations/')}); mig_chg = []
     else:
         if not has(a.base): sys.exit('Finner ikke %s (git fetch origin %s)' % (a.base, PROD))
@@ -517,12 +561,13 @@ def main():
         inne = subprocess.run(['git', 'merge-base', '--is-ancestor', base, head], cwd=ROOT).returncode == 0
         alder = sak = None
         if not inne:
-            ct = git('log', '-1', '--format=%ct', base, ok=False).strip()
-            alder = (datetime.datetime.now(datetime.timezone.utc).timestamp() - int(ct)) / 60 if ct.isdigit() else None
+            # (the oldest commit main has that the working branch has not, not main's tip: an old one with a fresh one on top has stood)
+            alder = eldste_alder(git('log', '--format=%ct', head + '..' + base, ok=False).split(), datetime.datetime.now(datetime.timezone.utc).timestamp())
             if not a.offline:
                 try: sak = bool([i for i in (gh_api('repos/%s/issues?state=open&labels=tilbakefletting&per_page=5' % REPO) or []) if 'pull_request' not in i])
                 except Exception: sak = None
         say = tilbake_linje(inne, say, alder, sak)
+        say += notat_linje(odelagte(head))
         print('\n'.join(say) if say else 'SLIPPET STÅR IKKE'); return 0
     print(title); print(); print(body)
     make = pr_now(a.auto, a.dry, a.last, stop, kinds)
@@ -671,6 +716,14 @@ def selftest():
     s4 = stands(T, 9, T - 2.8 * D, [], True, ['siste endring som ruller ut, er nyere enn bygget på testadressen'])
     chk(len(s4) == 3 and 'holder ikke' in s4[1] and 'nyere enn bygget' in s4[1] and 'for fersk' not in s4[1], 'stands: two days and the roll-out to the test edition is what holds: says that, not that the gate holds', s4)
     chk(stands(T, 1, T - 3 * D, ['x'], False)[0].startswith('SLIPPET STÅR: 1 endring venter'), 'stands: one change is «1 endring»', '')
+    # steg 238: the notes in files of their own come with the release's description, above the list's, newest first
+    nf = {'src/js/ui/phone/patch/kart-101226.json': '["kart-101226", "10.12.2026", "Kartet", "The chart", [["a", "b"]]]', 'src/js/ui/phone/patch/rutefane-111226.json': '["rutefane-111226", "11.12.2026", "Rutefanen", "The route tab", [["a", "b"]]]',
+          'src/js/ui/phone/patch/odelagt-111226.json': 'alert(1)'}
+    chk(note_files('x', show=nf.get, names=sorted(nf)) == [('rutefane-111226', '11.12.2026', 'Rutefanen'), ('kart-101226', '10.12.2026', 'Kartet')], 'note_files: the notes in files of their own, newest first, a file that is not a note left out', note_files('x', show=nf.get, names=sorted(nf)))
+    # (the check of PR #571: a file there that is not a note stops every build until it is repaired; --staar names it)
+    chk(odelagte('x', show=nf.get, names=sorted(nf)) == [('src/js/ui/phone/patch/odelagt-111226.json', 'ikke gyldig JSON')] and notat_linje(odelagte('x', show=nf.get, names=sorted(nf)))[0].startswith('BYGGET STOPPER: src/js/ui/phone/patch/odelagt-111226.json er ikke et patchnotat (ikke gyldig JSON)')
+        and notat_linje([]) == [] and "say += notat_linje(odelagte(head))" in open(os.path.abspath(__file__), encoding='utf-8').read(), 'odelagte: --staar names a file in the notes\' folder that is not a note', odelagte('x', show=nf.get, names=sorted(nf)))
+    chk('note_files(ref) + liste' in open(os.path.abspath(__file__), encoding='utf-8').read(), 'patch_ids has the note files above the list', '')
     # steg 237: main not merged back into the working branch is said, alone or after the other lines, and never when it is merged
     tl = tilbake_linje(False, [], 600, True)
     chk(tilbake_linje(True, []) == [] and tilbake_linje(True, ['SLIPPET STÅR: x']) == ['SLIPPET STÅR: x'], 'tilbake_linje: main is merged back: nothing added', '')
@@ -680,6 +733,10 @@ def selftest():
     chk(tilbake_linje(False, [], 3) == [] and tilbake_linje(False, [], TILBAKE_NADE - 1) == [] and len(tilbake_linje(False, [], TILBAKE_NADE)) == 1, 'tilbake_linje: main moved minutes ago: «Slipp» may still be merging back, nothing said', '')
     t2 = tilbake_linje(False, [], 600, False)[0]; t3 = tilbake_linje(False, [], None, None)[0]
     chk('konflikt' not in t2 and 'merkelappen' not in t2 and 'hastegren' in t2 and t3 == t2, 'tilbake_linje: no issue open, or not asked: no conflict and no issue are claimed', (t2, t3))
+    # (the coordinator's check of steg 237: the oldest commit the working branch lacks, not main's tip; and an open issue is always said)
+    chk(eldste_alder(['1000', '4000'], 4600) == 60 and eldste_alder([], 4600) is None and eldste_alder(['x'], 4600) is None, 'eldste_alder: the oldest of the commits, None when not known', eldste_alder(['1000', '4000'], 4600))
+    chk(len(tilbake_linje(False, [], 3, True)) == 1 and len(tilbake_linje(False, [], -500)) == 1 and 'eldste_alder(git(' in open(os.path.abspath(__file__), encoding='utf-8').read(),
+        'tilbake_linje: an open issue is said however fresh main is, a commit dated in the future gives no grace, and --staar measures the oldest commit the working branch lacks', '')
     chk('tilbake_linje(inne, say, alder, sak)' in open(os.path.abspath(__file__), encoding='utf-8').read(), '--staar asks git whether main is merged back, how old main is, and GitHub for the issue', '')
     jt = jonas_todo(['rører ekte penger: venter på Jonas (slipp-PR #9 mangler merkelappen jonas-har-sett)', 'rører src/legal/: venter på Jonas (slipp-PR #9 mangler merkelappen jonas-har-sett)',
                      'klokka er 08:58 norsk tid, slippet går 03–05', 'Edge Functions må deployes i produksjon først (shop-checkout): venter på Jonas'], ['jonas', 'jonas', 'klokke', 'jonas'])

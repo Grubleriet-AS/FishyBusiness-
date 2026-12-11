@@ -116,7 +116,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-        run: gh api -X DELETE "repos/${{ github.repository }}/issues/$PR/labels/kontroll-ok" > /dev/null && echo "kontroll-ok tatt av PR #$PR: den har fått en ny commit"
+        # (a block: on one line YAML ended the command at « #» in «PR #$PR», inside its quotes, and the job never ran it; found by
+        # the check of PR #571, 11.12.2026. The gate itself asks that the label is set after the last commit, so nothing went out on a stale yes)
+        run: |
+          gh api -X DELETE "repos/${{ github.repository }}/issues/$PR/labels/kontroll-ok" > /dev/null && echo "kontroll-ok tatt av PR #$PR: den har fått en ny commit"
   plan:
     # only the routine's own PRs from this repository, with the label, while the switch is on; or a trial by hand
     if: >-
@@ -597,14 +600,18 @@ jobs:
           gh pr comment "$PR" --body-file body.md
           # (steg 231: GitHub merges only when the PR's head still is the commit the gate tested; a commit pushed between the check
           # above and this line makes the merge fail, and the run for that commit tests it)
-          # A merge GitHub refuses is said, never silent (the coordinator's addition from steg 229): most often another fix has laid
-          # its entry at the top of the patch notes meanwhile (src/js/ui/phone/07-patch.js), so the two collide. The fix is not rewritten
-          # here to fit: what is merged is the commit that was tested, so it waits for one click
+          # A merge GitHub refuses is said, never silent (the coordinator's addition from steg 229): most often another fix has moved
+          # the working branch meanwhile so the two collide. Until steg 238 that was nearly always the patch notes (each fix a new
+          # entry at the top of src/js/ui/phone/07-patch.js; new notes are files of their own now and cannot collide). The fix is not
+          # rewritten here to fit: what is merged is the commit that was tested. It gets the label `oppdater-gren`, which Driften
+          # reads each hour (tools/autofix/oppdater.py, no model): the working branch is merged into the fix's branch, a note written
+          # the old way becomes a file of its own, and the new commit is tested by this gate from the start. What cannot be brought
+          # up to date that way gets `venter-pa-jonas` there
           if ! gh pr merge "$PR" --squash --delete-branch --match-head-commit "$SHA" > flett.txt 2>&1; then
             cat flett.txt
-            gh label create venter-pa-jonas --color FBCA04 --description "Klar: middels eller høy risiko, venter på ett klikk fra Jonas" 2>/dev/null || true
-            gh pr edit "$PR" --add-label venter-pa-jonas || true
-            { echo "**Venter på deg: porten slapp rettingen ut, men GitHub flettet den ikke.**"; echo; echo "Oftest er grunnen at en annen retting har lagt en oppføring øverst i patchnotatene i mellomtiden, så de to kolliderer i \`src/js/ui/phone/07-patch.js\`; da løses konflikten på PR-en (knappen «Resolve conflicts», behold begge oppføringene), og porten prøver den nye commiten. Har PR-en fått en ny commit, prøver porten den av seg selv."; echo; echo '```'; head -c 1200 flett.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > flett-body.md
+            gh label create oppdater-gren --color 1D76DB --description "Porten sa ja, men GitHub flettet ikke: Driften oppdaterer grenen (tools/autofix/oppdater.py)" 2>/dev/null || true
+            gh pr edit "$PR" --add-label oppdater-gren || true
+            { echo "**Porten slapp rettingen ut, men GitHub flettet den ikke.** Oftest har en annen retting flyttet arbeidsgrenen i mellomtiden, så de to kolliderer."; echo; echo "Driften oppdaterer grenen innen en time (merkelappen \`oppdater-gren\`, \`tools/autofix/oppdater.py\`): arbeidsgrenen flettes inn i rettingens gren, og porten prøver den nye commiten fra start. Lar det seg ikke gjøre av seg selv, får PR-en \`venter-pa-jonas\` og en kommentar som sier hvorfor. Har PR-en fått en ny commit, prøver porten den av seg selv."; echo; echo '```'; head -c 1200 flett.txt | tr -d '`'; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > flett-body.md
             gh pr comment "$PR" --body-file flett-body.md
             exit 0
           fi
