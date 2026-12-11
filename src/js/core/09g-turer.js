@@ -352,11 +352,14 @@ function turLete(o, cls, me = turMe(), near = null, onlySp = null){
   return null;
 }
 // each minute fishing inside the area counts for the place she is at (a new place when 0.8 km from the ones done); an hour makes a
-// place; three places and the questions are hers to answer
+// place; three places and the questions are hers to answer. The place follows her as she drifts (m.spot is where the last minute was
+// counted): jigging with nobody at the helm she drifts a kilometre an hour or more, and a place that stayed where the counting began was
+// started over each time she drifted 0.8 km from it, so the hour was never up (feedback #190, tests/unit/letedrift.test.mjs)
 function turLeteMinute(m, b){
   if (m.stage !== 'fish' || b.status !== 'fishing' || dist(b.pos, m.p) > m.r * NM) return;
   if (m.seen.some(s => dist(s, b.pos) < TUR_LETE.apart)) return;
-  if (!m.spot || dist(m.spot, b.pos) > TUR_LETE.apart){ m.spot = {x:b.pos.x, y:b.pos.y}; m.min = 0; }
+  if (!m.spot || dist(m.spot, b.pos) > TUR_LETE.apart) m.min = 0;
+  m.spot = {x:b.pos.x, y:b.pos.y};
   m.min++; if (m.min < TUR_LETE.need) return;
   m.seen.push(m.spot); m.spot = null; m.min = 0;
   if (m.seen.length >= TUR_LETE.spots){ m.stage = 'answer'; m.ans = {};
