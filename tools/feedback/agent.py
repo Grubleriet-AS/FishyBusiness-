@@ -26,6 +26,16 @@ Code environment, which sessions use without seeing it; it is never written anyw
                                                                                 text (none yet, or a report newer than it) to DIR/drafts.json
     python3 tools/feedback/agent.py draft CID --text "..." [--from DIR]         saves the proposal, in your own words: refused when it repeats
                                                                                 six of a player's words in a row (AT6, Magnus 09.12.2026)
+    python3 tools/feedback/agent.py cases --alle [--out DIR]                    every loose wish and balance report in one go (200 at a time
+                                                                                until all are fetched), for the one big grouping (G3)
+    python3 tools/feedback/agent.py auto [--lim 100] [--dry] [--out DIR]        the answers that go by themselves (G3, 11.12.2026): praise,
+                                                                                groundings and the wishes in a case get their fixed text, and
+                                                                                reports older than 30 days are closed with no answer; at most
+                                                                                100 a call; --dry writes nothing and shows what would go
+    python3 tools/feedback/agent.py svar ID --faq "the question in the FAQ" --text "..." --from DIR
+                                                                                the answer to a question, from docs/spill-faq.md: checked
+                                                                                here and in the database (no promise, nothing about money,
+                                                                                a purchase or the account), then sent to the player
     python3 tools/feedback/agent.py --test list ...                             the same against the test project (what Jonas sends from
                                                                                 test.detstorebla.no); use another --out than production's
 """
@@ -64,6 +74,56 @@ def call(op, **kw):
     if not out.get('ok'):
         sys.exit('feedback-agent %s: %s' % (op, out.get('why')))
     return out.get('data')
+
+
+def feedback_list(lim=40):
+    """The new feedback and what was noted before. list2 (G3, 20261211120000_fb_auto.sql) has the schema's fields on each noted row and
+    a noted window without praise, groundings and what the agent answered itself; until it is deployed, the old list."""
+    try: return call('list2', lim=lim)
+    except SystemExit as e:
+        if not OLD_ONLY.search(str(e)): raise
+        return call('list', lim=lim)
+
+
+def cases_all(lim=200, top=20):
+    """Every loose wish and balance report, for the one big grouping: agent_cases shows the least recently shown first, so call after
+    call goes through the pile until an id comes again or all that are left are fetched."""
+    out = None; seen = {}
+    for _ in range(top):
+        d = call('cases', lim=lim) or {}
+        if out is None: out = d
+        new = [x for x in d.get('loose') or [] if x['id'] not in seen]
+        for x in new: seen[x['id']] = x
+        if not new or len(seen) >= (d.get('left') or 0): break
+    out = dict(out or {}); out['loose'] = sorted(seen.values(), key=lambda x: x.get('ts') or '', reverse=True)
+    return out
+
+
+def auto(o):
+    """The answers that go by themselves. What may go is decided in the database (agent_auto_run): the fixed texts, never the model's."""
+    if os.path.abspath(o.out).startswith(ROOT + os.sep): sys.exit('--out must be outside the repo')
+    d = call('auto', lim=o.lim, dry=bool(o.dry)) or {}
+    os.makedirs(o.out, exist_ok=True); json.dump(d, open(os.path.join(o.out, 'auto.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    if not d.get('on') and not o.dry:
+        print('AUTO av: svarene er slått av i admin (auto_svar), ingenting sendt'); return
+    n = d.get('n') or {}
+    print('AUTO %s: %d %s (ros %d, ønske %d, balanse %d, grunnstøting %d; lukket uten svar fordi de er eldre enn %d dager: %d); %d ønsker venter på en sak%s; %s'
+          % ('prøve' if o.dry else 'sendt', d.get('sent') or 0, 'ville gått' if o.dry else 'behandlet', n.get('ros', 0), n.get('ønske', 0), n.get('balanse', 0), n.get('grunnstøting', 0),
+             NS.AUTO_OLD_DAYS, n.get('gammel', 0), d.get('venter_sak') or 0, '' if d.get('on') else ' (bryteren står av)', os.path.join(o.out, 'auto.json')))
+    if (d.get('sent') or 0) >= o.lim: print('MER: bolken er full; neste kjøring tar de neste')
+
+
+def svar(o):
+    """The answer to a question, from one paragraph of the FAQ. Checked here first (the same lists as the database), so the model sees why."""
+    heads = NS.faq_headings()
+    if o.faq not in heads: sys.exit('svar %d: «%s» er ikke en overskrift (###) i docs/spill-faq.md, ingenting sendt' % (o.id, o.faq))
+    row = row_of(o.id, o.src) if o.src else None
+    if row is None: sys.exit('svar %d: fant ikke meldingen i %s: gi --from med mappa som har feedback.json, ingenting sendt' % (o.id, os.path.join(o.src or '?', 'feedback.json')))
+    text = ' '.join(o.text.split())
+    why = NS.reply_why(text) or ('meldingen gjelder penger, kjøp eller konto: den svarer Jonas på' if NS.money_auto(row.get('body')) else None)
+    if why: sys.exit('svar %d: %s, ingenting sendt' % (o.id, why))
+    d = call('svar', fid=o.id, reply=text, faq=o.faq) or {}
+    print(('svart %d fra FAQ-en («%s»)' % (o.id, o.faq)) if d.get('ok') else 'ikke svart %d: %s' % (o.id, d.get('why')))
 
 
 def to_ll(x, y):
@@ -170,18 +230,22 @@ def main():
     ic = sub.add_parser('incidents'); ic.add_argument('--days', type=int, default=30); ic.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     fx = sub.add_parser('fixed'); fx.add_argument('id', type=int); fx.add_argument('--pr', required=True); fx.add_argument('--ver', default='?')
     sub.add_parser('uke')
-    cs = sub.add_parser('cases'); cs.add_argument('--lim', type=int, default=60); cs.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
+    cs = sub.add_parser('cases'); cs.add_argument('--lim', type=int, default=60); cs.add_argument('--alle', action='store_true'); cs.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     cp = sub.add_parser('case'); cp.add_argument('--fids', required=True, type=lambda v: [int(x) for x in v.split(',') if x.strip()])
     cp.add_argument('--cid', type=int); cp.add_argument('--title'); cp.add_argument('--kind', choices=['ønske', 'balanse'])
     ds = sub.add_parser('drafts'); ds.add_argument('--lim', type=int, default=10); ds.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
     dr = sub.add_parser('draft'); dr.add_argument('cid', type=int); dr.add_argument('--text', required=True)
     dr.add_argument('--from', dest='src', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'), help='the folder with drafts.json (drafts --out)')
+    au = sub.add_parser('auto'); au.add_argument('--lim', type=int, default=100); au.add_argument('--dry', action='store_true')
+    au.add_argument('--out', default=os.path.join(tempfile.gettempdir(), 'dsb-feedback'))
+    sv = sub.add_parser('svar'); sv.add_argument('id', type=int); sv.add_argument('--text', required=True); sv.add_argument('--faq', required=True)
+    sv.add_argument('--from', dest='src', required=False, help='the folder with feedback.json, for the player\'s text')
     r = sub.add_parser('run'); r.add_argument('--report', required=True); r.add_argument('--pr', nargs=2, action='append', metavar=('URL', 'TITLE'), default=[])
     r.add_argument('--n', type=int, default=0)
     o = ap.parse_args()
     URL = agent_url(o.test)
     if o.cmd == 'list':
-        d = call('list', lim=o.lim)
+        d = feedback_list(o.lim)
         if os.path.abspath(o.out).startswith(ROOT + os.sep):
             sys.exit('--out must be outside the repo: the feedback never goes into git')
         os.makedirs(o.out, exist_ok=True)
@@ -214,7 +278,7 @@ def main():
             print('  %5s fps (low %s, drops %s, 3D level %s)  %s / %s / %s  n=%s' % (f.get('fps'), f.get('low'), f.get('drops'), f.get('lvl'), f.get('platform'), f.get('browser'), f.get('gpu'), f.get('n')))
         print('by version:', ', '.join('%s %s fps (%s under 20)' % (v['version'], v['fps'], v['slow']) for v in d.get('fps_version') or []))
     elif o.cmd == 'cases':
-        d = call('cases', lim=o.lim) or {}
+        d = cases_all() if o.alle else call('cases', lim=o.lim) or {}
         if os.path.abspath(o.out).startswith(ROOT + os.sep):
             sys.exit('--out must be outside the repo: the feedback never goes into git')
         os.makedirs(o.out, exist_ok=True); json.dump(d, open(os.path.join(o.out, 'cases.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -240,6 +304,10 @@ def main():
             print('  case %s [%s] %s: %d reports from %s players%s' % (c['id'], c['kind'], c['title'], len(c.get('rows') or []), c.get('players'), ', new since the last proposal' if c.get('had') else ''))
     elif o.cmd == 'draft':
         draft(o)
+    elif o.cmd == 'auto':
+        auto(o)
+    elif o.cmd == 'svar':
+        svar(o)
     elif o.cmd == 'uke':
         print(json.dumps(call('uke'), ensure_ascii=False, indent=1))
     elif o.cmd == 'fixed':
@@ -317,6 +385,32 @@ def selftest():
         eq('forslaget som gjentar en spiller: ingenting sendt', rund(['7', '--text', 'De skriver: kan vi få sette garn fra kaia.']), ([], 'draft 7 repeats the words of #3: write i'))
         eq('en sak som ikke er i drafts.json: ingenting sendt', rund(['8', '--text', 'Spillerne vil sette garn fra land.']), ([], 'draft 8: not among the cases in drafts.j'))
         eq('for kort: ingenting sendt', rund(['7', '--text', 'Garn.']), ([], 'draft 7: 10 to 3000 characters, nothing '))
+        # the answers that go by themselves (G3): the FAQ answer is checked before anything is sent, and list falls back to the old way
+        def runs(args):
+            sent = []; out = []
+            def fake(op, **kw):
+                sent.append((op, kw.get('fid'), kw.get('reply'), kw.get('faq'))); return {'ok': True}
+            global call; call = fake
+            sys.argv = ['agent.py', 'svar'] + args
+            try: main(); return sent, None
+            except SystemExit as e: return sent, str(e)[:44]
+        H = (NS.faq_headings() or ['?'])[0]
+        eq('svaret fra FAQ-en sendes', runs(['5', '--faq', H, '--text', 'Du  legger til kai og velger levering.', '--from', d]), ([('svar', 5, 'Du legger til kai og velger levering.', H)], None))
+        eq('et svar som lover noe: ingenting sendt', runs(['5', '--faq', H, '--text', 'Det kommer snart.', '--from', d]), ([], 'svar 5: svaret lover noe, ingenting sendt'))
+        eq('en overskrift som ikke står i FAQ-en: ingenting sendt', runs(['5', '--faq', 'Finnes ikke', '--text', 'Hei.', '--from', d])[0], [])
+        eq('uten spillerens tekst: ingenting sendt', runs(['5', '--faq', H, '--text', 'Du legger til kai.'])[0], [])
+        json.dump({'rows': [{'id': 6, 'body': 'Jeg kjøpte haill og ble værfast, hva gjør jeg?'}]}, open(os.path.join(d, 'feedback.json'), 'w'))
+        eq('en melding om kjøp: ingenting sendt', runs(['6', '--faq', H, '--text', 'Værmeldingen står i Vær-appen.', '--from', d]), ([], 'svar 6: meldingen gjelder penger, kjøp eller'))
+        ops = []
+        def old(op, **kw):
+            ops.append(op)
+            if op == 'list2': sys.exit('feedback-agent list2: unknown op')
+            return {'rows': [], 'noted': []}
+        call = old
+        eq('list: list2 først, den gamle veien til den er deployet', (feedback_list(5), ops), ({'rows': [], 'noted': []}, ['list2', 'list']))
+        pages = [{'cases': [{'id': 1}], 'left': 5, 'loose': [{'id': k, 'ts': str(k)} for k in p]} for p in ((1, 2), (3, 4), (5,), (1, 2))]
+        call = lambda op, **kw: pages.pop(0)
+        eq('cases --alle: alle løse i én gjennomgang', [x['id'] for x in cases_all(2)['loose']], [5, 4, 3, 2, 1])
     finally:
         for f in os.listdir(d): os.remove(os.path.join(d, f))
         os.rmdir(d)
