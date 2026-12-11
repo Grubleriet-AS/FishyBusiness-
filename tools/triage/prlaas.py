@@ -173,6 +173,11 @@ def selftest():
     # (steg 229) the patch notes: a waiting PR has the file, and a new fix that only adds its own whole entry to it is let through.
     # PR #536 went without a patch note 11.12.2026 because #530 waited with src/js/ui/phone/07-patch.js
     P = 'src/js/ui/phone/07-patch.js'
+    # steg 238: a new note is a file of its own (src/js/ui/phone/patch/<id>.json, tools/ci/patchfil.py), so two fixes with a note each
+    # touch no file in common and the lock has nothing to ask; the exception below is for a note still written into the list
+    N = 'src/js/ui/phone/patch/%s.json'
+    eq('to rettinger med hver sin notatfil rører ingen felles fil', (allows({'middels': True, 'hoy': True, 'filer': [N % 'kart-111226', 'src/js/ui/05-map.js']}, 'middels', [N % 'rutefane-111226', 'src/js/core/10-gear.js']),
+                                                               allows({'middels': True, 'hoy': True, 'filer': [N % 'kart-111226']}, 'middels', [N % 'kart-111226'])), (True, False))
     base = "  const PATCH = [\n    ['sjo-081226', '08.12.2026', 'Sjø', 'Sea', [\n       ['a', 'b']]],\n  ];\n"
     ny = "+    ['kai-111226', '11.12.2026', 'Kaia', 'The quay', [\n+       ['Båten legger til.', 'The boat berths.']]],\n"
     hode = 'diff --git a/%s b/%s\n--- a/%s\n+++ b/%s\n' % (P, P, P, P)
