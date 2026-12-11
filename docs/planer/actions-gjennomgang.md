@@ -758,7 +758,7 @@ Kolonnene: **Slag** (lett, 3D eller tid); **Min** er medianen av grønne kjørin
 
 ## Tillegg: tallene etter trimmingen (steg 228, 11.12.2026)
 
-Steg 228 bygde de tre tiltakene som ikke koster noe i trygghet (valg 3 A, «samme commit testes ikke to ganger», og ukesrunden delt så den blir ferdig). Dette er det samme regnestykket på de samme 14 dagene (27.11–11.12.2026): hva tiltakene **ville ha spart** om de hadde stått på da. Ingenting er målt etter at de kom i drift; det må leses av etter to uker.
+Steg 228 bygde de tre tiltakene som ikke koster noe i trygghet (valg 3 A, «samme commit testes ikke to ganger», og ukesrunden delt så den blir ferdig), og de tre valgene Jonas svarte A på med spørsmålsverktøyet 11.12.2026 (valg 4, valg 6 og enhetstestene i valg 5). Dette er det samme regnestykket på de samme 14 dagene (27.11–11.12.2026): hva tiltakene **ville ha spart** om de hadde stått på da. Ingenting er målt etter at de kom i drift; det må leses av etter to uker.
 
 Grunnlaget, alt **målt** fra GitHubs API 11.12.2026: kjøringene og jobbene med stegene sine (regresjonen 15 kjøringer og 10 225 minutter, som i del 3; porten fram til rapportens 459. kjøring, 7 757 minutter mot 7 726 da rapporten ble skrevet, fordi noen jobber ble ferdige etterpå), jobbloggene for alle de 92 delene av regresjonen, alle de 62 sakene `regresjon` med når de ble åpnet og lukket, og hver flytting av arbeidsgrenen (300 på 19 dager).
 
@@ -781,13 +781,15 @@ Ikke med i tallet for porten: røde tester ut over de seks som får egen maskin,
 
 | | Kjøringer som ville truffet | Ville spart | Merket |
 |---|---|---|---|
-| **Slik det er bygd og står på: samme commit og samme base** | 1 av 80 | **68 min** | målt |
+| Samme commit og samme base (ordlyden i startmeldingen; `LAGRET_ANNEN_BASE = False`) | 1 av 80 | 68 min | målt |
 | Samme commit uansett base, alt gjenbrukt (det rapporten regnet med) | 21 av 80 | 1 625 min | målt; rapporten sa 1 646 |
-| Samme commit uansett base, men alt som avhenger av basen kjørt på nytt (bygd, bak `LAGRET_ANNEN_BASE` i `gate.py`, **av**) | 21 av 80 | rundt 1 180 min | målt grunnlag (testjobbene på rettingens bygg og det meste av `gate`), antatt at `gate` da tar 4 minutter |
+| **Slik det er bygd og står på: samme commit uansett base, og alt som avhenger av basen kjørt på nytt** (`LAGRET_ANNEN_BASE = True`) | 21 av 80 | **rundt 1 180 min** | målt grunnlag (testjobbene på rettingens bygg og det meste av `gate`), antatt at `gate` da tar 4 minutter |
 
 **Dette er det viktigste funnet i steg 228.** Startmeldingen krevde «nøyaktig den commiten og den basen». Arbeidsgrenen flyttes i snitt 16 ganger i døgnet, så når `kontroll-ok` eller `jonas-har-sett` settes, er basen nesten alltid en annen enn da commiten ble testet. Med kravet om samme base treffer tiltaket nesten aldri.
 
-Kravet er strengere enn tryggheten trenger: porten bygger og tester PR-ens tre slik det er, ikke flettet med arbeidsgrenen. Svarene fra rettingens eget bygg kan derfor ikke bli annerledes av at arbeidsgrenen flytter seg. Bare tre ting avhenger av basen: hvilke tester som velges (dekningslista), rettingens egne tester kjørt på arbeidsgrenen («rød test først»), og en rød test kjørt på arbeidsgrenen for å se om den var rød fra før. Den tredje raden i tabellen gjenbruker det første og kjører de tre siste på nytt. Den er bygd og dekket av selvtesten, men står av til Jonas har valgt.
+Kravet er strengere enn tryggheten trenger: porten bygger og tester PR-ens tre slik det er, ikke flettet med arbeidsgrenen. Svarene fra rettingens eget bygg kan derfor ikke bli annerledes av at arbeidsgrenen flytter seg. Bare tre ting avhenger av basen: hvilke tester som velges (dekningslista), rettingens egne tester kjørt på arbeidsgrenen («rød test først»), og en rød test kjørt på arbeidsgrenen for å se om den var rød fra før. Den tredje raden i tabellen gjenbruker det første og kjører de tre siste på nytt. Koordinatoren svarte «A» på funnet 11.12.2026, så den står på; den strenge er én linje unna.
+
+Fra samme dag avbryter heller ikke en merkelapp testene som går (kjøringen for merkelappen venter og tar avgjørelsen fra det lagrede). I perioden ble 12 kjøringer avbrutt halvveis (671 minutter i rapporten); hvor mange av dem som skyldtes en merkelapp og ikke en ny commit, er **ikke målt**.
 
 ### Tiltak 3: ukesrunden med 3D blir ferdig
 
@@ -812,23 +814,45 @@ Den nye delingen (`deler.py pakk`): hver test teller med sitt verste fall, tidsg
 
 Ukesrunden blir altså ikke billigere enn de avbrutte rundene (2 830 og 2 566 minutter), men alle testene får et svar. De 3 069 minuttene rapporten kalte «uten svar», blir til minutter med svar, ikke til sparte minutter. Raden i vei A i del 6 («rundt 4 000 spart») gjelder bare alternativet der ukesrunden går én gang i måneden; det er ikke bygd.
 
+### De tre valgene (Jonas svarte A på alle 11.12.2026)
+
+| Valg | Ville spart på de 14 dagene | Merket |
+|---|---|---|
+| **Valg 4 A: 3D-testene ut av porten for `lav`** | rundt **400 min** (13 kjøringer) | antatt: klassen er regnet fra filene i hver PR (15 lave, 25 middels, 9 høye av 49 rettinger), og en testjobbs minutter er fordelt på testene etter øktenes tider. Rapporten sa «opptil 4 000»: det meste av 3D-testingen i porten gjelder `middels`, som fortsatt 3D-testes |
+| **Valg 6 A: utrullingen til testadressen på forespørsel og én gang i timen** | **rundt null** | simulert på de målte utrullingene: 102 utrullinger mot 151, men timesjekken er en egen jobb (346 timer, ett fakturert minutt hver) |
+| **Enhetstestene i utrullingen bare når kjernen, testene eller det de leser, er endret** | **rundt null** | simulert: 101 av de 102 utrullingene hadde en endring i noe enhetstestene leser |
+
+Regnestykket for utrullingen: før 151 utrullinger à 6,5 minutter, rundt 980 minutter. Etter: 359 minutter til timesjekken og de 13 forespørslene, pluss 101 utrullinger med enhetstestene (6,5) og 1 uten (2,5), til sammen rundt 1 020 minutter. Det er **ikke en innsparing**.
+
+Hvorfor, og hva som ville hjulpet (valg for Jonas, ikke bygd):
+
+- **Enhetstestene leser mer enn kjernen.** Enkelte tester leser hele `src/js/ui/` og `src/js/view3d/`, og andre leser `src/data/`, migreringene og verktøy. Med den smale regelen i valget slik det først sto («bare når `src/js/core/` eller testene er endret», her regnet med `src/index.html` og `src/data/`) ville 67 av 102 utrullinger kjørt dem, og summen blitt rundt 880 minutter. Da kjøres ikke en enhetstest som leser en UI-fil, når bare den UI-fila er endret; porten, øktene og regresjonen kjører den fortsatt.
+- **Timesjekken koster rundt 720 minutter i måneden alene** når repoet er privat (gratis så lenge det er offentlig). Valg 6 C («bare på forespørsel og før nattslippet») har ikke den kostnaden.
+- Rapportens anslag («opptil 600» og «rundt 500») regnet ikke med noen av delene.
+
 ### Summen, og hva en retting koster
 
-| | Før (14 dager) | Etter, slik det står på | Etter, med `LAGRET_ANNEN_BASE` på | Merket |
-|---|---|---|---|---|
-| Regresjonen, nettene (11) | 4 050 min | 2 963 min | samme | målt grunnlag |
-| Regresjonen, de to ukesrundene | 6 159 min, ikke ferdige | rundt 7 700 min første gang (to uker à 3 560 pluss delene uten 3D), rundt 5 900 når de røde har fått sak; ferdige | samme | antatt fra målte tider per test |
-| Porten, kjøringene som testet noe (80) | 7 743 min | 6 708 min (−1 035) | 5 600 min (−2 143) | målt grunnlag |
-| Porten per retting (49), median | 83 min | 70 min | 64 min | målt grunnlag |
-| Porten per retting, snitt | 158 min | 136 min | 114 min | målt grunnlag |
-| Porten per kjøring, median | 64,5 min | 55,5 min | 36,5 min | målt grunnlag |
+| | Før (14 dager) | Etter, slik det står på | Merket |
+|---|---|---|---|
+| Regresjonen, nettene (11) | 4 050 min | 2 963 min | målt grunnlag |
+| Regresjonen, de to ukesrundene | 6 159 min, ikke ferdige | rundt 7 700 min første gang (to uker à 3 560 pluss delene uten 3D), rundt 5 900 når de røde har fått sak; ferdige | antatt fra målte tider per test |
+| Porten, kjøringene som testet noe (80), tiltak 1 og 2 | 7 743 min | 5 600 min (−2 143) | målt grunnlag |
+| Porten med valg 4 A i tillegg | | rundt 5 250 min | antatt; noe av de 400 minuttene overlapper med gjenbruket |
+| Porten per retting (49), median, tiltak 1 og 2 | 83 min | 64 min | målt grunnlag |
+| Porten per retting, snitt | 158 min | 114 min | målt grunnlag |
+| Porten per kjøring, median | 64,5 min | 36,5 min | målt grunnlag |
+| Utrullingen til testadressen | rundt 980 min | rundt 1 020 min | simulert |
 
-Rapporten oppga median 75 minutter per retting og 47 per kjøring. Jeg teller bare kjøringene der testjobben faktisk gikk, og samler dem per gren; derfor 83 og 64,5 før. Før og etter er regnet på samme måte.
+Med bare det startmeldingen først ba om (samme base): porten 6 708 minutter, median 70 per retting, snitt 136, 55,5 per kjøring.
 
-Per måned (ganget med 30/14, **antatt** at volumet er det samme): nettene fra rundt 8 700 til 6 350 minutter, porten fra rundt 16 600 til 14 400 (12 000 med `LAGRET_ANNEN_BASE`), ukesrundene fra rundt 13 200 uten svar til rundt 12 600 med svar. Til sammen sparer det som står på, rundt 5 000 minutter i måneden (rundt 7 500 med `LAGRET_ANNEN_BASE`), ikke de 24 000 vei A la opp til. Resten av vei A ligger i de tre valgene som ikke er bygd (3D-testene ut av porten for lav risiko, færre utrullinger, enhetstestene i utrullingen) og i hvor ofte ukesrunden går.
+Rapporten oppga median 75 minutter per retting og 47 per kjøring. Jeg teller bare kjøringene der testjobben faktisk gikk, og samler dem per gren; derfor 83 og 64,5 før. Før og etter er regnet på samme måte. Valg 4 A er ikke med i medianen: det kan ikke fordeles per retting uten tid per test i porten.
+
+Per måned (ganget med 30/14, **antatt** at volumet er det samme): nettene fra rundt 8 700 til 6 350 minutter, porten fra rundt 16 600 til rundt 11 250, ukesrundene fra rundt 13 200 uten svar til rundt 12 600 med svar, utrullingen uendret. Til sammen sparer det som står på, rundt **8 100 minutter i måneden** (fra rundt 42 500 til rundt 34 400), ikke de 24 000 vei A la opp til. Forskjellen ligger i tre ting: ukesrunden blir ferdig i stedet for sjeldnere, 3D-testene står fortsatt i porten for `middels` (25 av 49 rettinger), og utrullingen sparte ikke noe.
 
 ### Ikke målt
 
 - Ingenting er målt etter at tiltakene kom i drift.
-- At cachen til en `pull_request_target`-kjøring er arbeidsgrenens, og at en workflow fra en PR-gren ikke kan skrive dit, er slik jeg kjenner GitHubs regler for cachen (hver ref har sitt eget rom; en kjøring leser sitt eget og standardgrenens). Det er **ikke slått opp i denne økta** (`docs.github.com` er sperret herfra) og **ikke prøvd**. At et lagret resultat finnes igjen, ses i første kjøring etter flettingen, i linja «Lagret resultat for samme commit» i `plan`. At en PR-gren ikke kan skrive dit, bør Jonas eller en økt med ham bekrefte mot GitHubs side «Dependency caching reference» («Restrictions for accessing a cache») før `LAGRET_ANNEN_BASE` slås på.
+- At cachen til en `pull_request_target`-kjøring er arbeidsgrenens, og at en workflow fra en PR-gren ikke kan skrive dit, er slik jeg kjenner GitHubs regler for cachen (hver ref har sitt eget rom; en kjøring leser sitt eget og standardgrenens). Det er **ikke slått opp i denne økta** (`docs.github.com` er sperret herfra) og **ikke prøvd**. At et lagret resultat finnes igjen, ses i første kjøring etter flettingen, i linja «Lagret resultat for samme commit» i `plan`. At en PR-gren ikke kan skrive dit, bør Jonas eller en økt med ham bekrefte mot GitHubs side «Dependency caching reference» («Restrictions for accessing a cache»). Gjenbruket slås av uten å røre resten ved å ta `--lagret` ut av `plan` i `autofix.yml`.
+- Valg 4 A, valg 6 A og enhetstestene er regnet eller simulert, ikke målt. Workflowene er ikke kjørt (det ville testet en ekte retting eller rullet ut).
+- Slippets egen selvtest (`slipp.py --selftest`) har én rød linje i økta som også er rød uten endringene i steget («--staar on the release of 07.12.2026»); den er ikke undersøkt.
 - Hvor mange maskiner GitHub lar gå samtidig på kontoen (antatt 20 på gratisplanen; derfor `max-parallel: 16`).
