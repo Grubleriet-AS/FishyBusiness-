@@ -20,8 +20,21 @@ It finishes the pick only when all of this holds, and otherwise touches nothing 
 Main's own file is then kept as it is, with the fix's lines put in above its first entry (the newest first). Nothing of the working
 branch's other notes comes along. The gate against main, the build, the trial on /auto/ and the tests come after this in the workflow,
 on the result.
+
+The other way, main back into the working branch after a fix has gone out alone (steg 237, 11.12.2026; «main tilbake i
+arbeidsgrenen» in .github/workflows/slipp.yml). The fix lies on the working branch already (it was merged there first), so the only
+thing main can have that the working branch has not, is where the fix's own entry stands. When another fix has laid its entry at the
+top of the working branch's notes meanwhile, git cannot merge the two (#558 and #538, 11.12.2026: the first fix that went out
+without a click, and the last step of «Slipp» was red). Run in the repository while that merge stands in conflict:
+
+    python3 tools/release/patchplukk.py --tilbake <main's commit> [-m <the merge's message>]     exit 0: merged; 1: left as it was
+
+It finishes the merge only when the patch notes are the only file in conflict, every entry of main's PATCH stands unchanged in the
+working branch's, and the two files are the same but for their entries. The working branch's file is then kept byte for byte (its
+order of the entries; main's order would be a file nobody has tested). Nothing that is not on the working branch already comes of
+it. Anything else: the merge is left in conflict for the workflow to abort, and a person merges by hand, as before.
 """
-import re, subprocess, sys
+import os, re, subprocess, sys
 
 FILE = 'src/js/ui/phone/07-patch.js'
 HEAD = re.compile(r"^\s*\['([a-z0-9][a-z0-9-]*)', '\d\d\.\d\d\.\d{4}', .*, \[\s*$")
@@ -79,6 +92,111 @@ def run(sha):
     print('patchplukk: the fix\'s %d lines of patch notes placed at the top of main\'s (the only conflict)' % len(lines)); return 0
 
 
+def entries(text):
+    """(entries, frame) of a patch notes file: {id: the entry's lines, from its header to the line that closes it}, and the file's
+    other lines in order (what is not a whole entry: the frame of the file, an entry in another form). None when an entry is not
+    closed, a header stands inside another, or an id is there twice."""
+    out, frame, cur, cid = {}, [], None, None
+    for l in text.split('\n'):
+        m = HEAD.match(l)
+        if cur is None:
+            if not m: frame.append(l); continue
+            if m.group(1) in out: return None
+            cur, cid = [l], m.group(1)
+        else:
+            if m or not LINE.match(l): return None
+            cur.append(l)
+        if l.rstrip().endswith(']]],'): out[cid] = cur; cur = None
+    return None if cur is not None else (out, frame)
+
+
+def tilbake_ok(main, ours):
+    """'' when the working branch's patch notes (ours) can stand as they are after main is merged back, else why not: both are read
+    as whole entries, every entry of main's stands in ours line for line, and the rest of the two files is the same."""
+    M, O = entries(main), entries(ours)
+    if M is None or O is None: return 'the patch notes cannot be read as whole entries'
+    if not M[0]: return 'main\'s patch notes have no entries'
+    for i, lines in M[0].items():
+        if i not in O[0]: return 'the entry %s on main is not in the working branch\'s notes' % i
+        if O[0][i] != lines: return 'the entry %s is not the same on main and on the working branch' % i
+    if M[1] != O[1]: return 'the two files differ outside their entries'
+    return ''
+
+
+def run_tilbake(sha, msg):
+    un = [f for f in git('diff', '--name-only', '--diff-filter=U').split('\n') if f]
+    if un != [FILE]: print('patchplukk: the conflict is not in the patch notes alone: %s' % ', '.join(un)[:300]); return 1
+    if git('rev-parse', 'MERGE_HEAD').strip() != git('rev-parse', sha + '^{commit}').strip(): print('patchplukk: the merge that stands is not of %s' % sha); return 1
+    ours = subprocess.run(['git', 'show', 'HEAD:' + FILE], capture_output=True, check=True).stdout
+    main = subprocess.run(['git', 'show', sha + ':' + FILE], capture_output=True, check=True).stdout
+    why = tilbake_ok(main.decode('utf-8'), ours.decode('utf-8'))
+    if why: print('patchplukk: ' + why); return 1
+    if os.path.islink(FILE): print('patchplukk: the patch notes are a link'); return 1
+    with open(FILE, 'wb') as f: f.write(ours)
+    git('add', '--', FILE)
+    git('-c', 'core.editor=true', 'commit', '-q', '--no-edit', *(['-m', msg] if msg else []))
+    # (cannot be otherwise by the way it is made; were it, the merge is taken back and the workflow stops as before)
+    if subprocess.run(['git', 'diff', '--quiet', 'HEAD^1', 'HEAD', '--', FILE]).returncode != 0 or git('rev-parse', 'HEAD^2').strip() != git('rev-parse', sha + '^{commit}').strip():
+        git('reset', '-q', '--keep', 'HEAD^1'); print('patchplukk: the result is not the working branch\'s own notes'); return 1
+    print('patchplukk: main merged back with the working branch\'s own patch notes, byte for byte (%d entries of main\'s, all of them there already; the only conflict)' % len(entries(main.decode('utf-8'))[0])); return 0
+
+
+def wf_steg(wf, navn):
+    """The script of the step `navn` in a workflow's text (its run: | block), with the workflow's own expressions made plain text."""
+    L = wf.split('\n'); i = next(n for n, l in enumerate(L) if l.strip() == '- name: ' + navn)
+    j = next(n for n in range(i, len(L)) if L[n].strip() == 'run: |'); ind = len(L[j]) - len(L[j].lstrip()) + 2
+    out = []
+    for l in L[j + 1:]:
+        if l.strip() and len(l) - len(l.lstrip()) < ind: break
+        out.append(l[ind:])
+    return re.sub(r'\$\{\{[^}]*\}\}', 'x/y', '\n'.join(out)) + '\n'
+
+
+WORK = 'ccr-5e1ba2f4-pusvyd'
+
+
+def tilbakeprove(rot, tilfelle):
+    """The step «main tilbake i arbeidsgrenen» of rot's slipp.yml run as bash runs it, with real git, in folders made here (steg
+    237): a repository with main and the working branch, a fix that lies on both, and what `tilfelle` adds. Returns {rc, moved:
+    whether the working branch on the remote moved, tree_same: its tree is the one it had, main_in: main is merged in, gh: the
+    calls to GitHub, out}. Cases: 'to' (another fix laid its entry at the top of the working branch's notes: the collision of
+    #558), 'mangler' (main has an entry the working branch has not), 'endret' (a line inside the fix's entry differs),
+    'annen' (another file is in conflict as well), 'ren' (no conflict at all)."""
+    import shutil, tempfile
+    d = tempfile.mkdtemp(prefix='tilbake-'); o, w, b = os.path.join(d, 'origin.git'), os.path.join(d, 'w'), os.path.join(d, 'bin')
+    try:
+        g = lambda *a, cwd=w: subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'init.defaultBranch=main'] + list(a), cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+        os.makedirs(w); os.makedirs(b); g('init', '-q', '--bare', o, cwd=d); g('init', '-q'); g('remote', 'add', 'origin', o)
+        E = lambda i, t='a': "    ['%s', '11.12.2026', 'A', 'A', [\n       ['%s', 'b']]]," % (i, t)
+        fil = lambda *es: '  const PATCH = [\n' + '\n'.join(es) + '\n  ];\n'
+        def skriv(f, t): os.makedirs(os.path.dirname(os.path.join(w, f)), exist_ok=True); open(os.path.join(w, f), 'w', encoding='utf-8').write(t)
+        skriv(FILE, fil(E('gammel-011226'))); skriv('kode.js', 'a\n'); skriv('annen.txt', 'a\n')
+        skriv('tools/release/patchplukk.py', open(os.path.join(rot, 'tools', 'release', 'patchplukk.py'), encoding='utf-8').read())
+        g('add', '-A'); g('commit', '-q', '-m', 'main'); g('branch', '-M', 'main'); g('checkout', '-q', '-b', WORK)
+        if tilfelle != 'ren': skriv(FILE, fil(E('lagerfullt-111226'), E('gammel-011226')))
+        if tilfelle == 'annen': skriv('annen.txt', 'arbeidsgrenen\n')
+        skriv('uslippet.js', 'x\n'); g('add', '-A'); g('commit', '-q', '-m', 'noe som ikke er sluppet')
+        ny = [E('rutefane-111226')] + ([E('lagerfullt-111226')] if tilfelle != 'ren' else []) + [E('gammel-011226')]
+        skriv(FILE, fil(*ny)); skriv('kode.js', 'b\n'); g('add', '-A'); g('commit', '-q', '-m', 'rettingen')
+        g('checkout', '-q', 'main')   # (the fix alone on main, as autofix.yml lays it there: its entry at the top of main's notes)
+        skriv(FILE, fil(E('rutefane-111226', 'annet' if tilfelle == 'endret' else 'a'), *([E('bare-main-111226')] if tilfelle == 'mangler' else []), E('gammel-011226'))); skriv('kode.js', 'b\n')
+        if tilfelle == 'annen': skriv('annen.txt', 'main\n')
+        g('add', '-A'); g('commit', '-q', '-m', 'rettingen alene'); sha = g('rev-parse', 'HEAD')
+        g('push', '-q', 'origin', 'main', WORK); g('branch', '-q', 'slipp/auto-1', 'main'); g('checkout', '-q', 'slipp/auto-1'); for0 = g('rev-parse', 'origin/' + WORK)
+        logg = os.path.join(d, 'gh.txt')
+        for navn, body in (('gh', 'echo "gh $*" >> "%s"' % logg), ('sleep', 'exit 0')):
+            open(os.path.join(b, navn), 'w').write('#!/bin/sh\n%s\n' % body); os.chmod(os.path.join(b, navn), 0o755)
+        open(os.path.join(d, 's.sh'), 'w').write(wf_steg(open(os.path.join(rot, '.github', 'workflows', 'slipp.yml'), encoding='utf-8').read(), 'main tilbake i arbeidsgrenen'))
+        e = dict(os.environ, PATH=b + os.pathsep + os.environ.get('PATH', ''), SHA=sha, GREN='slipp/auto-1', GH_TOKEN='x', GITHUB_REPOSITORY='x/y', GITHUB_STEP_SUMMARY=os.path.join(d, 'summary'),
+                 RUNNER_TEMP=d, GITHUB_SERVER_URL='https://x', GITHUB_RUN_ID='1', GIT_AUTHOR_NAME='t', GIT_AUTHOR_EMAIL='t@t', GIT_COMMITTER_NAME='t', GIT_COMMITTER_EMAIL='t@t')
+        p = subprocess.run([shutil.which('bash') or 'bash', '-e', os.path.join(d, 's.sh')], cwd=w, env=e, capture_output=True, text=True)
+        na = g('rev-parse', WORK, cwd=o)
+        return {'rc': p.returncode, 'moved': na != for0, 'tree_same': g('rev-parse', na + '^{tree}', cwd=o) == g('rev-parse', for0 + '^{tree}', cwd=o),
+                'main_in': subprocess.run(['git', 'merge-base', '--is-ancestor', sha, na], cwd=o).returncode == 0,
+                'gh': open(logg).read().splitlines() if os.path.exists(logg) else [], 'out': (p.stdout + p.stderr)[-400:]}
+    finally: shutil.rmtree(d, ignore_errors=True)
+
+
 def selftest():
     bad = []
     def eq(what, got, want):
@@ -98,12 +216,37 @@ def selftest():
     eq('a diff that takes a line away is not «lines added»', added(d + "@@ -9 +10,0 @@\n-    gammel\n"), None)
     eq('nor one that adds in two places', added(d + "@@ -20,0 +23 @@\n+    ny\n"), None)
     eq('nor one that does nothing to the file', added(''), None)
+    # ---------- steg 237: main back into the working branch ----------
+    E = lambda i, t='a': ["    ['%s', '11.12.2026', 'A', 'A', [" % i, "       ['%s', 'b'],", "       ['c', 'd']]],"] if t is None else ["    ['%s', '11.12.2026', 'A', 'A', [" % i, "       ['%s', 'b']]]," % t]
+    F = lambda *es: '\n'.join(['  // notes', '  const PATCH = ['] + [l for e in es for l in e] + ['  ];', ''])
+    rf, lf, g0 = E('rutefane-111226'), E('lagerfullt-111226'), E('gammel-011226')
+    eq('the entries and the frame of a file', (sorted(entries(F(rf, g0))[0]), entries(F(rf, g0))[1]), (['gammel-011226', 'rutefane-111226'], ['  // notes', '  const PATCH = [', '  ];', '']))
+    eq('two fixes each with an entry at the top (#558): the working branch\'s notes stand', tilbake_ok(F(rf, g0), F(rf, lf, g0)), '')
+    eq('whatever the order on the working branch', tilbake_ok(F(rf, g0), F(lf, rf, g0)), '')
+    eq('an entry on main that the working branch has not', bool(tilbake_ok(F(rf, E('bare-main-111226'), g0), F(rf, lf, g0))), True)
+    eq('a line inside an entry that differs', bool(tilbake_ok(F(E('rutefane-111226', 'annet'), g0), F(rf, lf, g0))), True)
+    eq('the files differ outside their entries', bool(tilbake_ok(F(rf, g0).replace('// notes', '// other notes'), F(rf, lf, g0))), True)
+    eq('an entry that is not closed, an id twice, no entries', (entries(F(rf[:1], g0)), entries(F(rf, rf)), bool(tilbake_ok(F(), F(rf)))), (None, None, True))
+    # the step of slipp.yml itself, run with real git
+    r = tilbakeprove(ROOT, 'to')
+    eq('the step: two clean entries at the top are merged by itself, and nothing new comes of it (%s)' % r['out'][-200:], (r['rc'], r['moved'], r['tree_same'], r['main_in']), (0, True, True, True))
+    eq('the step: the issue of an earlier stop is closed when the merge holds', any('state=closed' in c for c in r['gh']) or any('issues?state=open' in c for c in r['gh']), True)
+    for t in ('mangler', 'endret', 'annen'):
+        r = tilbakeprove(ROOT, t)
+        eq('the step, %s: stops as before, the working branch untouched, and an issue says so' % t, (r['rc'], r['moved'], any('/issues' in c and ('-X POST' in c) for c in r['gh'])), (1, False, True))
+    r = tilbakeprove(ROOT, 'ren')
+    eq('the step: a merge without a conflict goes as before', (r['rc'], r['moved'], r['main_in']), (0, True, True))
     print('patchplukk --selftest: %s' % ('%d FEIL' % len(bad) if bad else 'OK'))
     return 1 if bad else 0
 
 
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 if __name__ == '__main__':
     if '--selftest' in sys.argv: sys.exit(selftest())
+    if len(sys.argv) in (3, 5) and sys.argv[1] == '--tilbake' and (len(sys.argv) == 3 or sys.argv[3] == '-m'):
+        try: sys.exit(run_tilbake(sys.argv[2], sys.argv[4] if len(sys.argv) == 5 else ''))
+        except Exception as e: print('patchplukk: %s' % str(e)[:400]); sys.exit(1)
     if len(sys.argv) != 2: print(__doc__); sys.exit(2)
     try: sys.exit(run(sys.argv[1]))
     except Exception as e: print('patchplukk: %s' % str(e)[:400]); sys.exit(1)

@@ -276,6 +276,16 @@ def stands(now, n, arrived, jonas, fresh, hold=()):
     return [head, 'Skriptets port holder nå: se Driftens melding fra i natt for hva som stoppet det (feillista, køen), eller si «slipp nå» i en økt.']
 
 
+def tilbake_linje(inne, say):
+    """The lines of --staar with the word that main is not merged back into the working branch (steg 237, 11.12.2026: after a fix
+    has gone out alone «Slipp» merges main back; when it cannot, the next release's pull request stands in conflict, and until this
+    step only a red job said so). inne: whether main is an ancestor of the working branch. Every line starts so the day's message
+    reads it (tools/triage/dagsmelding.py takes --staar's first line to start with SLIPPET STÅR)."""
+    if inne: return list(say)
+    return list(say) + ['SLIPPET STÅR: main er ikke flettet tilbake i arbeidsgrenen (workflowen «Slipp» fikk konflikt etter en retting sluppet alene; saken med merkelappen tilbakefletting). '
+                        'Flett main inn i arbeidsgrenen i en økt før neste slipp.']
+
+
 def jonas_todo(stop, kinds):
     """What the gate waits for from Jonas, as the morning's word says it: the stops that are his, without «venter på Jonas», and the
     label once for all it covers (money, the legal pages, accounts and saves each have their own stop in the gate)."""
@@ -497,6 +507,7 @@ def main():
         t2 = [int(x) for x in git('log', '--first-parent', '--format=%ct', base + '..' + head, '--', *DEPLOYS, ok=False).split()]
         say = stands(datetime.datetime.now(datetime.timezone.utc).timestamp(), len(cs), min(t1) if t1 else None,
                      jonas_todo(stop, kinds), fresh_last_night(now, t2), [x for x, k in zip(stop, kinds) if k == 'bygg'])
+        say = tilbake_linje(subprocess.run(['git', 'merge-base', '--is-ancestor', base, head], cwd=ROOT).returncode == 0, say)
         print('\n'.join(say) if say else 'SLIPPET STÅR IKKE'); return 0
     print(title); print(); print(body)
     make = pr_now(a.auto, a.dry, a.last, stop, kinds)
@@ -645,6 +656,12 @@ def selftest():
     s4 = stands(T, 9, T - 2.8 * D, [], True, ['siste endring som ruller ut, er nyere enn bygget på testadressen'])
     chk(len(s4) == 3 and 'holder ikke' in s4[1] and 'nyere enn bygget' in s4[1] and 'for fersk' not in s4[1], 'stands: two days and the roll-out to the test edition is what holds: says that, not that the gate holds', s4)
     chk(stands(T, 1, T - 3 * D, ['x'], False)[0].startswith('SLIPPET STÅR: 1 endring venter'), 'stands: one change is «1 endring»', '')
+    # steg 237: main not merged back into the working branch is said, alone or after the other lines, and never when it is merged
+    tl = tilbake_linje(False, [])
+    chk(tilbake_linje(True, []) == [] and tilbake_linje(True, ['SLIPPET STÅR: x']) == ['SLIPPET STÅR: x'], 'tilbake_linje: main is merged back: nothing added', '')
+    chk(len(tl) == 1 and tl[0].startswith('SLIPPET STÅR: main er ikke flettet tilbake i arbeidsgrenen'), 'tilbake_linje: not merged back, and nothing else to say: the one line, read by the day\'s message', tl)
+    chk(tilbake_linje(False, ['SLIPPET STÅR: x', 'y'])[:2] == ['SLIPPET STÅR: x', 'y'] and len(tilbake_linje(False, ['SLIPPET STÅR: x', 'y'])) == 3, 'tilbake_linje: after the other lines', '')
+    chk('tilbake_linje(subprocess.run' in open(os.path.abspath(__file__), encoding='utf-8').read(), '--staar asks git whether main is merged back', '')
     jt = jonas_todo(['rører ekte penger: venter på Jonas (slipp-PR #9 mangler merkelappen jonas-har-sett)', 'rører src/legal/: venter på Jonas (slipp-PR #9 mangler merkelappen jonas-har-sett)',
                      'klokka er 08:58 norsk tid, slippet går 03–05', 'Edge Functions må deployes i produksjon først (shop-checkout): venter på Jonas'], ['jonas', 'jonas', 'klokke', 'jonas'])
     chk(jt == ['merkelappen jonas-har-sett på slipp-PR-en: slippet rører ekte penger og src/legal/ (slipp-PR #9 mangler merkelappen jonas-har-sett)', 'Edge Functions må deployes i produksjon først (shop-checkout)'],
