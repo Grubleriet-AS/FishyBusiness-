@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['flytebrygge-111226', '11.12.2026', 'Havnene', 'The harbours', [
+       ['Flytebryggene havnas småbåter ligger ved, legges ikke lenger i innseilingen til en butikk, et mottak eller et verft. I Urangsvåg lå en tvers over sundet inn til utstyrsbutikken, med båter på begge sider.', 'The floating docks the harbours\' small boats lie at are no longer laid in the way in to a tackle shop, a fish plant or a yard. At Urangsvåg one lay across the inlet to the tackle shop, with boats on both sides.']]],
     ['rutefane-111226', '11.12.2026', 'Kartplotteren', 'The chart plotter', [
        ['Fanen som åpner rutelista i kartplotteren står litt inn fra kanten av skjermen. På iPhone lå den der telefonens egen sveipebevegelse fra kanten tok trykket.', 'The tab that opens the route list in the chart plotter stands a little in from the edge of the screen. On an iPhone it lay where the phone\'s own swipe from the edge took the tap.']]],
     ['lagerfullt-111226', '11.12.2026', 'Lagringen', 'Saving', [

@@ -394,11 +394,18 @@ function moorHarbour(h){
   const dockable = need.filter(b => b.L < MOOR.SMALL);
   if (dockable.length){
     const others = docksIn(cx - 400, cz - 400, cx + 400, cz + 400);
-    const avoid = (x, z) => moorBlocked(x, z, 20) || !dockInHarbour(x, z);
+    // (and the dock with the boats along it kept 25 m off the way in to a place of trade, approachPath and its harbour point: at
+    // Urangsvåg utstyrsbutikk it lay across the narrow inlet to the shop, 40-65 m out and so past moorBlocked, and a boat going in hit
+    // it, tilbakemelding #525)
+    const lane = []; for (const pt of PORTS){ if (pt.havOnly || Math.hypot(pt.p.x * 1000 - cx, pt.p.y * 1000 - cz) > 1200) continue; let ap = []; try { ap = approachPath(pt) || []; } catch (e){}
+      const L = [...ap, pt.p].map(q => [q.x * 1000, q.y * 1000]); for (let i = 0; i < L.length; i++) lane.push([L[Math.max(0, i - 1)], L[i]]); }
+    const inLane = (x, z) => lane.some(([[ax, az], [bx, bz]]) => { const dx = bx - ax, dz = bz - az, u = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(ax + dx * u - x, az + dz * u - z) < 25; });
+    const laneHit = (o, n, s1) => { for (let s = FDOCK.GH - 0.6; s <= s1; s += 3) if (inLane(o[0] + n[0] * s, o[1] + n[1] * s)) return true; return false; };
+    const avoid = (x, z, ux, uz, Nx, Nz) => moorBlocked(x, z, 20) || !dockInHarbour(x, z) || laneHit([x, z], [Nx, Nz], FDOCK.GH + FDOCK.PL);
     for (const [r0, r1] of [[15, 150], [150, 300], [300, 450]]){
       const sp = shoreSpot(cx, cz, r0, r1, {half:5, bend:3, out:[6, 12, 20, 30], inl:[4, 10], avoid, pref:r0}); if (!sp) continue;
       const d = {o:sp.o, u:sp.u, n:[-sp.u[1], sp.u[0]], s0:FDOCK.GH - 0.6, np:Math.min(4, Math.max(1, Math.ceil(dockable.reduce((a, b) => a + b.L + 1.5, 0) / 2 / FDOCK.PL))), h};
-      for (; d.np >= 1 && !dockFree(d, others, placed); d.np--);
+      for (; d.np >= 1 && (!dockFree(d, others, placed) || laneHit(d.o, d.n, d.s0 + d.np * FDOCK.PL + 2)); d.np--);
       if (d.np < 1) continue;
       // the boats along it, both sides, from the shore end out (a bow may stand 2 m past the last pontoon)
       const hd = Math.atan2(d.n[0], -d.n[1]), s1 = d.s0 + d.np * FDOCK.PL, at = [d.s0 + 1, d.s0 + 1], got = [];
