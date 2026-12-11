@@ -129,7 +129,32 @@ SHOT_MAX, SHOT_N = 200 * 1024, 4
 RETRY = 2   # how many times a test red with the fix, green without, is run again alone before it stops the fix
 DELER = 3   # at most this many of GitHub's machines for the PR's tests (one more runs the fix's own tests on the working branch)
 GREEN = ('OK', 'LES')
-BAD = [(re.compile(r'https?://(?!(www\.)?detstorebla\.no\b)|[\'"`=(]\s*//(?!(www\.)?detstorebla\.no\b)[A-Za-z0-9-]+\.[A-Za-z0-9.-]+', re.I), 'en adresse til en annen vert'),
+# The host of an address, read as a browser reads it (round 10 of the check of PR #571). Until then the host was matched from its
+# start, so «detstorebla.no.attacker.io» and «detstorebla.no@attacker.io» were ours: the name must end where the pattern ends, and
+# an «@» in the part before the path makes what stands before it a user name, never the host. A browser also ends that part at a
+# backslash. The lines are read both raw and normalised (NFKC makes the full-width «／» a slash, which a browser does not).
+ADR = re.compile(r'https?://([^\s\'"`<>)\]]*)|[\'"`=(]\s*//([A-Za-z0-9-]+\.[^\s\'"`<>)\]]*)', re.I)
+VERT_SPILL = re.compile(r'(?:www\.)?detstorebla\.no', re.I)
+
+
+def vert_av(adr):
+    """(host, why it is no plain host) of what follows «//» in an address: up to the first / \\ ? or #, without the port."""
+    auth = re.split(r'[/\\\\?#]', adr, maxsplit=1)[0]
+    if '@' in auth: return auth, 'en brukerdel foran @'
+    return auth.split(':', 1)[0], ''
+
+
+class _AnnenVert:
+    """BAD's first rule as something with search(): an address whose host is not the game's own."""
+    def __init__(self, ok): self.ok = ok
+    def search(self, code):
+        for m in ADR.finditer(code):
+            host, why = vert_av(m.group(1) if m.group(1) is not None else m.group(2))
+            if why or not self.ok.fullmatch(host): return True
+        return False
+
+
+BAD = [(_AnnenVert(VERT_SPILL), 'en adresse til en annen vert'),
        (re.compile(r'\beval\s*\(|\bnew\s+Function\b|\bFunction\s*\(\s*[\'"`]|\bimport\s*\('), 'tekst som kjøres som kode'),
        (re.compile(r'document\.cookie|sendBeacon|\bWebSocket\b|new\s+(Shared)?Worker\b|document\.write\b|\bsetTimeout\s*\(\s*[\'"`]'), 'noe en retting av spillet ikke trenger'),
        (re.compile(r'DSB_CLOUD|supabase|cloudRpc|localStorage\.clear|FEEDBACK_AGENT|service_role', re.I), 'skyen, lagringen eller nøklene')]
@@ -301,7 +326,7 @@ def bad_code(line, f='x.js'):
     (round 9 of the check of PR #571: whether a line that begins with // is a comment hangs on the line before it, and the gate
     reads line by line; see risiko.code_of). The line is read as NFKC, as Python reads a name: «ｓｕｂｐｒｏｃｅｓｓ» is subprocess."""
     code = unicodedata.normalize('NFKC', risiko.code_of(line))
-    return ([what for rx, what in BAD if rx.search(code)] if code else []) + [what for rx, what in RAA if rx.search(line)]
+    return ([what for rx, what in BAD if rx.search(code) or rx.search(line)] if code else []) + [what for rx, what in RAA if rx.search(line)]
 
 
 # ---------- the build's own marks (11.12.2026, the check of PR #571) ----------
@@ -349,7 +374,7 @@ def merker(f, line, finnes, ulest=()):
 T_DATA = ('.json', '.txt', '.md', '.csv')   # (read by a test, never run by themselves)
 T_URL = re.compile(r'https?://([^\s\'"`<>)\]]*)', re.I)
 # our own hosts, this machine, and the names kept for tests and examples (RFC 2606 and 6761), which lead nowhere
-T_VERT_OK = re.compile(r'^(?:(?:(?:www|test)\.)?detstorebla\.no|127\.0\.0\.1|localhost|(?:[a-z0-9-]+\.)*(?:test|example|invalid)|(?:[a-z0-9-]+\.)?example\.(?:com|org|net))(?=$|[:/?#])', re.I)
+T_VERT_OK = re.compile(r'(?:(?:www|test)\.)?detstorebla\.no|127\.0\.0\.1|localhost|(?:[a-z0-9-]+\.)*(?:test|example|invalid)|(?:[a-z0-9-]+\.)?example\.(?:com|org|net)', re.I)   # (the whole host: fullmatch, vert_av)
 T_ENV_OK = re.compile(r'os\.environ\.(?:get|setdefault)\(\s*[\'"]KYST_[A-Z0-9_]+[\'"]|os\.environ\[\s*[\'"]KYST_[A-Z0-9_]+[\'"]\s*\]|process\.env\.KYST_[A-Z0-9_]+\b')
 T_ENV = re.compile(r'\benviron\b|\bgetenv\b|process\.env\b|\bprocess\s*\[')
 T_RISIKO = [
@@ -383,10 +408,12 @@ def test_code(f, line):
     c = unicodedata.normalize('NFKC', line).strip(); py = f.lower().endswith('.py')
     if not c or f.lower().endswith(T_DATA): return []
     out = []
-    for m in T_URL.finditer(c):
-        if T_VERT_OK.match(m.group(1)): continue
-        if re.match(r'[A-Za-z0-9]', m.group(1)): out.append((True, 'en adresse til en annen vert'))
-        else: out.append((False, 'en adresse som settes sammen mens testen går'))
+    for tekst in dict.fromkeys((c, line.strip())):   # (the normalised line and the raw one: a browser does not normalise an address)
+        for m in T_URL.finditer(tekst):
+            host, why = vert_av(m.group(1))
+            if not why and T_VERT_OK.fullmatch(host): continue
+            if why or re.match(r'[A-Za-z0-9]', m.group(1)): out.append((True, 'en adresse til en annen vert'))
+            else: out.append((False, 'en adresse som settes sammen mens testen går'))
     for rx, what in T_RISIKO:
         if rx.search(T_ENV_OK.sub('', c) if rx is T_ENV else c): out.append((False, what))
     if f.count('/') == 1 and T_OPP2.search(c): out.append((False, 'filer utenfor repoet'))
@@ -416,7 +443,7 @@ def skann(files, diff_of, finnes=lambda p: False, ulest=()):
                 for what in bad_code(l, f): (risk if what == SKY else bad).append('%s: %s: %s' % (f, what, l.strip()[:140]))
                 for fault, what in merker(f, l, finnes, ulest): (bad if fault else risk).append('%s: %s: %s' % (f, what, l.strip()[:140]))
                 # (the text tables lay their texts into the page as HTML: no tag, entity or escape in a text that is added)
-                if f in risiko.TEKST_JS and risiko.tekst_feil(l): bad.append('%s: %s: %s' % (f, risiko.tekst_feil(l), l.strip()[:140]))
+                if f in risiko.TEKST_JS and risiko.tekst_feil(l, f): bad.append('%s: %s: %s' % (f, risiko.tekst_feil(l, f), l.strip()[:140]))
         elif f.startswith('tests/'):
             for l in lagt_til(diff_of(f)):
                 # (Python and Node run what follows a lone CR as a line of its own; the gate's test jobs would have run it)
@@ -1290,7 +1317,7 @@ def _merkeprove(linje, fil=None, tekst='', i='src/js/ui/01-i18n.js', etter=None,
         g('init', '-q', '-b', 'arbeid')
         skriv('src/index.html', '<style>\n@include(styles.css)\n</style>\n<script>\n@include(js/ui/01-i18n.js)\n</script>\n'); skriv('src/styles.css', 'b{color:red}\n')
         skriv('src/js/ui/01-i18n.js', "const T = {\nno:{a:'b',\n c:'d'},\n};\nfunction t(k){ return T.no[k]; }\n")
-        skriv('src/js/ui/phone/07-patch.js', "  const PATCH = [\n    ['gammel-011226', '01.12.2026', 'Tittel', 'Title', [\n       ['Linje.', 'Line.']]],\n  ];\n  function patch(){\n    const h = [];\n    if (S.test)\n      h.push('x');\n    return h;\n  }\n")
+        skriv('src/js/ui/phone/07-patch.js', "  const PATCH = [\n    ['gammel-011226', '01.12.2026', 'Tittel', 'Title', [\n       ['Linje.', 'Line.']]]];\n  function patch(){\n    const h = [];\n    if (S.test)\n      h.push('x');\n    return h;\n  }\n")
         skriv('src/data/mottak.json', '{"a": 1}\n'); skriv('docs/les.md', 'x\n')
         g('add', '-A'); g('commit', '-q', '-m', 'utgangspunktet'); g('checkout', '-q', '-b', 'fiks')
         if etter:
@@ -1995,6 +2022,25 @@ def selftest():
              _merkeprove('{}', i=pl, etter='if (S.test)', tekstsvar=True)[1], _merkeprove("{a:'x'}", i=pl, etter='if (S.test)', tekstsvar=True)[1], _merkeprove(" ny:'Hei',", tekstsvar=True)[1]),
             (('UT', True), ('UT', True), False, False, False))
     except (OSError, subprocess.TimeoutExpired) as x: print('--   git eller node ikke her: prøven av runde 9 er ikke kjørt (%s)' % x)
+    # round 10 of the check: the host of an address is read as a browser reads it (the user part before «@», a longer name that
+    # only begins as ours), on the raw line and on the normalised one
+    chk('verten leses som nettleseren leser den, i spillets kode', [sk('src/js/ui/08-actions.js', l)[0] for l in ("  open('https://detstorebla.no.attacker.io/');", "  open('https://detstorebla.no@attacker.io/');", "  open('https://detstorebla.no:443@attacker.io/');",
+        "  open('https://detstorebla.no\uff0f@attacker.io/');", "  x = '//detstorebla.no.attacker.io/a';", "  open('https://detstorebla.no/om');", "  open('https://www.detstorebla.no:443/om?a=b#c');", "  open('https://detstorebla.no');")], [1, 1, 1, 1, 1, 0, 0, 0])
+    chk('verten leses som nettleseren leser den, i en test', [sk('tests/ny.py', l) for l in ("    await pg.goto('https://localhost:1@attacker.io/x')", "    u = 'https://example.com\uff0f@attacker.io/x'", "    u = 'https://example.com.attacker.io/x'", "    u = 'http://127.0.0.1@attacker.io/'",
+        "    u = 'http://127.0.0.1:8000/index.html#a'", "    u = 'https://sb.test/rest/v1'", "    u = 'https://test.detstorebla.no/version.json'", "    u = 'http://localhost:%d/' % port")], [(1, 0)] * 4 + [(0, 0)] * 4)
+    # ... and a line shaped as text can break the table: the build reads the two tables as data and stops on any other shape
+    try:
+        tb = lambda navn, js: subprocess.run(['node', '--input-type=module', '-e', "import * as m from %s; try { m.tabell(process.argv[1], process.argv[2]); console.log('BYGGER'); } catch (e) { console.log('FEIL'); }" % json.dumps('file://' + os.path.join(ROOT, 'tools', 'ci', 'byggmerke.mjs')), js, navn],
+                                     capture_output=True, text=True, timeout=60).stdout.strip()
+        P0 = "  const PATCH = [\n    ...[[\"ny-1\",\"11.12.2026\",\"T\",\"T\",[[\"a\",\"b\"]]]],\n%s    ['g-1', '01.12.2026', 'Tittel', 'Title', [\n       ['Linje, boat\\'s.', 'Line.'],  // (x)\n       ['To.', 'Two.']]]];\n  const patchNew = 1;\n"
+        T0 = "// i18n\nconst T = {\nno:{a:'b', c:'d {0}',\n e:'f'},\nen:{a:'B'%s},\n};\nfunction t(k){ return k; }\n"
+        chk('byggets vegg for tabellene: lista og teksttabellen slik de er, bygger', (tb('PATCH', P0 % ''), tb('T', T0 % '')), ('BYGGER', 'BYGGER'))
+        chk('byggets vegg for tabellene stopper en liste som ikke lenger er en liste av notater',
+            [tb('PATCH', P0 % x) for x in ("    'x']\n    ['y',\n", "    ['a-1', '11.12.2026', 'T', 'T', [['a']]],\n", "    ['a-1', '11.12.2026', 'T', [['a', 'b']]],\n", "    ['a-1', '11.12.2026', 'T', 'T', [['a', f()]]],\n", "    ['a-1', '11.12.2026', 'T', 'T', [['a', `b`]]],\n", "    ['a-1', 7, 'T', 'T', [['a', 'b']]],\n", "    'x',\n")], ['FEIL'] * 7)
+        chk('byggets vegg for tabellene stopper en teksttabell som ikke er tekster per språk', [tb('T', T0 % x) for x in (", b:f()", ", b:{c:'d'}", ", b:['x']", ", b:1", "}\n {x:'y'", ", a:'to ganger'", ", b:`x`")], ['FEIL'] * 7)
+    except (OSError, subprocess.TimeoutExpired) as x: print('--   node ikke her: byggets vegg for tabellene er ikke prøvd (%s)' % x)
+    B10 = open(os.path.join(ROOT, 'build.mjs'), encoding='utf-8').read()
+    chk('build.mjs leser de to tabellene som data etter sammensettingen', "tabell(html, 'PATCH')" in B10 and "tabell(html, 'T')" in B10, True)
     PJ = open(os.path.join(ROOT, 'src', 'js', 'ui', 'phone', '07-patch.js'), encoding='utf-8').read()
     chk('patchnotatene legges i siden som tekst, ikke som HTML (tittel, dato og hver linje gjennom pe)', ("pe(L(no, en))" in PJ, "pe(date)" in PJ, "'<li>' + pe(L(l[0], l[1])) + '</li>'" in PJ, "'<li>' + L(l[0], l[1])" in PJ), (True, True, True, False))
     # round 2 of the check of PR #571: the build is the wall, whatever the gate read
