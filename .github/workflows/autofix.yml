@@ -52,7 +52,7 @@
 # The whole coast in the builds the gate tests (steg 228, gate.py --kyst; seen on PR #536, run 48773673635): «tester», «igjen» and «gate»
 # fetch the whole coast's map packs (tools/map/game.py, as regresjon.yml does; about a minute there with the builds) before they build,
 # the PR's tree and the working branch's alike. Before, they built with Senja only, and a fix whose own test looks at the rest of the
-# coast was red with the fix and without it, and was stopped. The gate against main in «utfall» is not changed here.
+# coast was red with the fix and without it, and was stopped. The gate against main in «utfall» fetches them the same way.
 # A trial by hand: «Run workflow» with a PR number runs the gate from the branch it is started on, on that PR, and only prints the
 # answer (nothing is merged, labelled, commented or released).
 name: Automatisk retting
@@ -560,7 +560,10 @@ jobs:
           tail -n 1 pick.txt
           set +e
           # (--kontroll: the check's answer from the gate on the PR; this branch has no PR of its own. The budget is counted again, against main)
-          python3 porten/tools/autofix/gate.py --repo . --base origin/main --kontroll gate.json --out gate-main.json > gate-main.txt 2>&1; code=$?
+          # (--kyst, steg 228: this build too has the whole coast's map packs, as the gate's test jobs; without them a fix whose own test
+          # looks at the rest of the coast held on the PR and was stopped here, one step later. requests: tools/map/game.py fetches them)
+          pip install -q requests > /dev/null 2>&1 || true
+          python3 porten/tools/autofix/gate.py --kyst --repo . --base origin/main --kontroll gate.json --out gate-main.json > gate-main.txt 2>&1; code=$?
           set -e
           tail -n 20 gate-main.txt
           if [ "$code" != 0 ]; then

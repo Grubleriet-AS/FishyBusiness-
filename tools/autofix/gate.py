@@ -876,6 +876,9 @@ def selftest():
     def vilkar(name):
         m = re.search(r'\n    if: (?:>-\n)?(.*?)\n    runs-on:', '\n' + jobb(name), re.S)
         return ' '.join((m.group(1) if m else '').split())
+    um = [l for l in jobb('utfall').splitlines() if 'porten/tools/autofix/gate.py' in l and '--base origin/main' in l]
+    ui = jobb('utfall').find('pip install -q requests'); uk = jobb('utfall').find('--base origin/main')
+    chk('porten mot main i utfall bygger også med hele kysten, og requests er der før kallet', (len(um), all('--kyst' in l for l in um), 0 <= ui < uk), (1, True, True))
     for j in ('rode', 'igjen', 'gate', 'utfall'):
         chk('en avbrutt kjøring: %s går ikke' % j, ('!cancelled()' in vilkar(j), 'always()' in vilkar(j)), (True, False))
     chk('en testjobb ute på tid stopper fortsatt rettingen med et svar: gate venter ikke på at tester er success', 'needs.tester.result' in vilkar('gate'), False)
