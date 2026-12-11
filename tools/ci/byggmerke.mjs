@@ -55,6 +55,8 @@ export function lesKilde(full, navn){
 export function form(navn, t){
   const feil = why => new Error('build: ' + navn + ' ' + why);
   if (LUKKER.test(t)) throw feil('har «</script» eller «</style»: det ville lukket elementet fila legges i, og åpnet for et nytt');
+  // («<!--» in a script puts the browser's reader in a state where a later «<script» makes it read past the script's end)
+  if (t.includes('<!--')) throw feil('har «<!--»: i et skript leser nettleseren da forbi slutten av det');
   const type = (/\.([A-Za-z0-9]+)$/.exec(navn) || [])[1];
   if (type === 'json'){ try { JSON.parse(t); } catch (e) { throw feil('er ikke JSON'); } }
   if (type === 'b64' && !/^[A-Za-z0-9+\/=\n]*$/.test(t)) throw feil('er ikke base64');

@@ -284,7 +284,7 @@ def faq_risk(files, faq_text, diffs):
 # «</script>» ends the script it stands in wherever it is written, also in a comment, and what follows is a script of its own, which
 # the build gives a hash in the page's policy; «</style>» does the same from the stylesheet. And a line break that only JavaScript
 # sees (U+2028, U+2029, a lone CR): the rest of the line is code though the line begins with //.
-RAA = [(re.compile(r'<\s*/?\s*script\b|<\s*/\s*style\b', re.I), 'noe som åpner eller lukker et skript, eller lukker stilarket, i siden'),
+RAA = [(re.compile(r'<\s*/?\s*script\b|<\s*/\s*style\b|<!--', re.I), 'noe som åpner eller lukker et skript, eller lukker stilarket, i siden'),
        (re.compile('[\x00\r\u2028\u2029\udc80-\udcff]'), 'et tegn som skjuler resten av linja for den som leser (CR, U+2028, U+2029, NUL eller en byte som ikke er UTF-8)')]
 GITFIL = ('.gitattributes', '.gitmodules')
 
@@ -374,6 +374,9 @@ T_NODE_MODUL = re.compile(r'(?:\bfrom\s*|\bimport\s*|\brequire\s*\(\s*)[\'"`](?!
 T_NODE_NETT = re.compile(r'\bfetch\s*\(|XMLHttpRequest')   # (the unit tests run in Node, where fetch is the machine's own)
 
 
+T_KODING = re.compile(r'^[ \t\f]*#.*?coding[:=][ \t]*(?!utf-?8\b)[-_.A-Za-z0-9]+', re.I)   # (PEP 263; any line: the gate does not count which line it is)
+
+
 def test_code(f, line):
     """What an added line of a file under tests/ does that the gate must stop or cannot decide: [(fault, what)], fault True for
     what is never a test's business (another host), False for what waits for Jonas. A line that is a comment
@@ -418,6 +421,8 @@ def skann(files, diff_of, finnes=lambda p: False, ulest=()):
             for l in lagt_til(diff_of(f)):
                 # (Python and Node run what follows a lone CR as a line of its own; the gate's test jobs would have run it)
                 if RAA[1][0].search(l): bad.append('%s: %s: %s' % (f, RAA[1][1], l.strip()[:140]))
+                # (a coding line makes Python read the whole file in that coding: in unicode_escape or utf-7 a comment's «\\n» is a line break)
+                if f.lower().endswith('.py') and T_KODING.search(l): bad.append('%s: en annen koding enn UTF-8 for en test i Python: %s' % (f, l.strip()[:140]))
                 for fault, what in test_code(f, l):
                     if fault: bad.append('%s: %s: %s' % (f, what, l.strip()[:140]))
                     else: risk.append('testkoden %s: %s, og det kan ikke porten avgjøre selv: %s' % (f, what, l.strip()[:140]))
@@ -2010,6 +2015,11 @@ def selftest():
         chk('et skjermbilde i docs/pr/ er fortsatt ikke en feil (binært, utenfor src/ og tests/)', _merkeprove('// ok', 'docs/pr/fiks/x/staaende.png', b'\x89PNG\r\n\x1a\n' + b'\x00' * 64)[0] != 'STOPPET', True)
     except (OSError, subprocess.TimeoutExpired) as x: print('--   git eller node ikke her: prøven av CR er ikke kjørt (%s)' % x)
     chk('porten leser gits utdata som bytes og deler bare på linjeskift', ('text=True' in inspect.getsource(git), 'splitlines' in inspect.getsource(lagt_til) + inspect.getsource(check) + inspect.getsource(skann), _dek(b'a\rb\xff') == 'a\rb\udcff'), (False, False, True))
+    # the independent check of round 2: a coding line makes Python read the rest of a test in another coding, where a comment's
+    # «\\n» is a line break and what follows it runs; and «<!--<script» in a script makes the browser read past its end
+    chk('en test i Python som ber om en annen koding enn UTF-8, er en feil', [sk('tests/ny.py', l)[0] for l in ('# -*- coding: unicode_escape -*-', '#!x\f# vim: set fileencoding=utf-7 :', '# coding=latin-1', '# -*- coding: utf-8 -*-', '# coding: UTF8', '# om koding: se docs')], [1, 1, 1, 0, 0, 0])
+    try: chk('byggets vegg stopper: «<!--» i et skript (nettleseren leser da forbi slutten av det)', (_byggprove(js__a_js='const A = 1;\n//<!--<script>\n'), _byggprove(data__a_json='{"a": "<!-- x"}\n')), ('FEIL', 'FEIL'))
+    except (OSError, subprocess.TimeoutExpired) as x: print('--   node ikke her (%s)' % x)
     # round 2 of the check of PR #571: the build is the wall, whatever the gate read
     try:
         chk('byggets vegg: den lille siden bygger som den er', _byggprove(), 'BYGGER')
