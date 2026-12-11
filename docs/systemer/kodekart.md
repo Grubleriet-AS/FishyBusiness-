@@ -1362,7 +1362,7 @@ Driftsplan 2: the day is the plan (26.10.2026, docs/planer/driftsplan-2/02-desig
   - 448 `p2Kits()`
   - 449 `plan2Check(o, st)`
 
-## `src/js/core/06h-plan2-engine.js` (684 linjer)
+## `src/js/core/06h-plan2-engine.js` (761 linjer)
 
 Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design.md chapter 2). It follows the day that planDay
 
@@ -1381,46 +1381,56 @@ Driftsplan 2, part 2: the engine (26.10.2026, docs/planer/driftsplan-2/02-design
   - 118 `plan2Abort(o)`
   - 121 `plan2Wait(o, k, no, en, until, open)`
   - 127 `plan2Stop(o, k, no, en, fix)`
-  - 137 `plan2Pause(o)`
-  - 147 `plan2Delete(o)`
-  - 150 `plan2Start(o)`
-  - 161 `plan2HandJig()`
-  - 162 `plan2Resume(o)`
-  - 170 `plan2CrewWhy(o, work)`
-  - 183 `plan2Wx()`
-  - 188 `plan2WxAhead(o, H, dur, pts, L)`
-  - 197 `plan2WxWait(o, wx, H)`
-  - 204 `plan2WxFirstOk(o, H, dur, pts)`
-- **205** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
-  - 208 `plan2Shelter(W, hsOver)`
-  - 235 `plan2WxHome(o, H, wx)`
-  - 251 `plan2Cut(o, why)`
-  - 263 `plan2RulesWhy(o, H, placesOnly)`
-  - 272 `plan2RulesOpenAt(o, H)`
-- **273** the engine: each minute, on each vessel (05-vessels.js calls it)
-  - 275 `plan2Step(H)`
-  - 298 `plan2Decide(o, H)`
-  - 329 `plan2MeRest(o, H)`
-  - 341 `plan2SkipGiven()`
-  - 351 `p2DayEnd(d)`
-  - 353 `plan2Boundary(o, H)`
-  - 372 `plan2Spent(o, H)`
-  - 381 `plan2NewDay(o, H)`
-  - 398 `plan2CostDay(o, r)`
-  - 401 `plan2Caught(o, tr)`
-  - 402 `plan2StatDay(o, d)`
-- **403** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
-  - 404 `plan2Trip(o, D, i0)`
-  - 493 `plan2JobsHold()`
-  - 495 `plan2Go(o, H, i0)`
-  - 547 `plan2Sea(o, H)`
-  - 601 `plan2WorkStop(o, H, W, hs)`
-  - 612 `plan2WorkWait(o, H, wx, pts, port)`
-  - 623 `plan2Landed(pid, k)`
-  - 632 `plan2Report(pid, kg, total, landed)`
-  - 646 `plan2Bait(o, s)`
-  - 664 `plan2Egn(o, s)`
-  - 671 `plan2WatchTick(H)`
+- **133** the plan's own log (#539; 9 of 22 reports on the plan said it stopped or stood still without them seeing why, and only the last
+  - 146 `plan2Note(o, kind, k, no, en)`
+  - 157 `plan2Tick(o, H, s)`
+  - 167 `plan2DayEv(o, D)`
+  - 175 `p2On(vid, fn)`
+  - 178 `plan2MakeErr(o, vid, err)`
+  - 180 `plan2LogWhen(t, now)`
+  - 186 `plan2MetaFit(M, max)`
+  - 193 `plan2Brief(o)`
+  - 203 `plan2Pause(o)`
+  - 214 `plan2Delete(o)`
+  - 217 `plan2Start(o)`
+  - 229 `plan2HandJig()`
+  - 230 `plan2Resume(o)`
+  - 239 `plan2CrewWhy(o, work)`
+  - 252 `plan2Wx()`
+  - 257 `plan2WxAhead(o, H, dur, pts, L)`
+  - 266 `plan2WxWait(o, wx, H)`
+  - 273 `plan2WxFirstOk(o, H, dur, pts)`
+- **274** shelter without a search (part 3): back the way she came to the last place or port she passed, and from a place the kept leg to its
+  - 277 `plan2Shelter(W, hsOver)`
+  - 304 `plan2WxHome(o, H, wx)`
+  - 320 `plan2Cut(o, why)`
+  - 332 `plan2RulesWhy(o, H, placesOnly)`
+  - 341 `plan2RulesOpenAt(o, H)`
+- **342** the engine: each minute, on each vessel (05-vessels.js calls it)
+  - 344 `plan2Step(H)`
+  - 353 `plan2Minute(o, H, b)`
+  - 375 `plan2Decide(o, H)`
+  - 406 `plan2MeRest(o, H)`
+  - 418 `plan2SkipGiven()`
+  - 428 `p2DayEnd(d)`
+  - 430 `plan2Boundary(o, H)`
+  - 449 `plan2Spent(o, H)`
+  - 458 `plan2NewDay(o, H)`
+  - 475 `plan2CostDay(o, r)`
+  - 478 `plan2Caught(o, tr)`
+  - 479 `plan2StatDay(o, d)`
+- **480** a trip: the steps from i0 to the next port call, as waypoints on the kept legs
+  - 481 `plan2Trip(o, D, i0)`
+  - 570 `plan2JobsHold()`
+  - 572 `plan2Go(o, H, i0)`
+  - 624 `plan2Sea(o, H)`
+  - 678 `plan2WorkStop(o, H, W, hs)`
+  - 689 `plan2WorkWait(o, H, wx, pts, port)`
+  - 700 `plan2Landed(pid, k)`
+  - 709 `plan2Report(pid, kg, total, landed)`
+  - 723 `plan2Bait(o, s)`
+  - 741 `plan2Egn(o, s)`
+  - 748 `plan2WatchTick(H)`
 
 ## `src/js/core/06i-plan2-sno.js` (235 linjer)
 
@@ -3451,12 +3461,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2142 linjer)
+## `src/js/ui/phone/07-patch.js` (2143 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2130 `patch()`
+  - 2131 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3636,17 +3646,17 @@ the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dek
   - 232 `lagCardHtml()`
   - 246 `energyUi()`
 
-## `src/js/ui/05d-plan2.js` (314 linjer)
+## `src/js/ui/05d-plan2.js` (327 linjer)
 
 The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
 
 - **1** The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
-- **27** Nå: the step she is on and when it ends, what she waits for and until when, or why she stopped
-- **58** the day: today's as the engine follows it (with «← nå»), or the next as planDay reckons it from the answers
-- **87** Driftsplan 3 (DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): two choices, Sted and Redskap (Jonas 16.11.2026: «Spilleren [får]
-- **184** the top: Start or Pause, Nå, and the button that fixes a stop
-- **202** the statistics (R9): today, the last seven days, and all
-- **219** the page
+- **29** Nå: the step she is on and when it ends, what she waits for and until when, or why she stopped
+- **60** the day: today's as the engine follows it (with «← nå»), or the next as planDay reckons it from the answers
+- **89** Driftsplan 3 (DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): two choices, Sted and Redskap (Jonas 16.11.2026: «Spilleren [får]
+- **186** the top: Start or Pause, Nå, and the button that fixes a stop
+- **204** the statistics (R9): today, the last seven days, and all
+- **231** the page
 
 ## `src/js/ui/05e-merker.js` (86 linjer)
 
@@ -4292,7 +4302,7 @@ PUSH NOTIFICATIONS (05.10.2026, the list's 9: «Push-varsler i appen»; supabase
   - 400 `rtTurn(B)`
   - 434 `worldStart()`
 
-## `src/js/ui/10i-shop.js` (550 linjer)
+## `src/js/ui/10i-shop.js` (552 linjer)
 
 THE SHOP (05.10.2026; supabase/migrations/20261006040000_shop.sql, supabase/functions/shop-checkout and stripe-webhook)
 
@@ -4306,26 +4316,26 @@ THE SHOP (05.10.2026; supabase/migrations/20261006040000_shop.sql, supabase/func
   - 91 `shopPayWay()`
   - 96 `shopFine()`
   - 105 `shopLeaveSave(ms)`
-  - 119 `shopGo(k, extra)`
-  - 144 `shopYard()`
-  - 148 `shopGive(g, srv)`
-  - 170 `shopThanks(rc)`
-  - 208 `shopBack(list)`
-  - 238 `haillProbe()`
-  - 246 `haillTell(now)`
-  - 252 `haillTell1()`
-- **274** HS4: the server is the truth
-  - 278 `srvOnly()`
-  - 281 `pubAsk()`
-  - 288 `achHaillAsk()`
-  - 293 `yardUsed()`
-  - 303 `srvImport(st)`
-  - 316 `shopClaim4()`
-  - 332 `srvApply(st)`
-  - 422 `shopWords(gifts, thanks, refs)`
-  - 432 `shopClaim()`
-  - 492 `shopVerify(sid)`
-  - 504 `shopStart()`
+  - 121 `shopGo(k, extra)`
+  - 146 `shopYard()`
+  - 150 `shopGive(g, srv)`
+  - 172 `shopThanks(rc)`
+  - 210 `shopBack(list)`
+  - 240 `haillProbe()`
+  - 248 `haillTell(now)`
+  - 254 `haillTell1()`
+- **276** HS4: the server is the truth
+  - 280 `srvOnly()`
+  - 283 `pubAsk()`
+  - 290 `achHaillAsk()`
+  - 295 `yardUsed()`
+  - 305 `srvImport(st)`
+  - 318 `shopClaim4()`
+  - 334 `srvApply(st)`
+  - 424 `shopWords(gifts, thanks, refs)`
+  - 434 `shopClaim()`
+  - 494 `shopVerify(sid)`
+  - 506 `shopStart()`
 
 ## `src/js/ui/10j-paint.js` (274 linjer)
 
