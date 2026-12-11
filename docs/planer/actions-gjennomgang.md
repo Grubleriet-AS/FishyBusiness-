@@ -307,6 +307,20 @@ Fra flettet til live er det i dag minst 23 minutter selv når alt virker, og for
 - **Nattslippet** (03–05) er nettet som tar ut alt som ikke kunne gå alene. Det bør stå.
 - **Kanarien** (steg 222) gjør det tryggere å slippe raskt, men legger til ventetid for de spillerne som ikke er i kanarigruppa (antatt to timer i planen). «Live for alle på 20 minutter» og «kanari i to timer» kan ikke begge gjelde; «live for kanarigruppa på 20 minutter» kan.
 
+### Kanarien slik den er bygd (steg 222, PR #528, lest 11.12.2026; ikke flettet, bryteren `KANARI` av)
+
+Lest fra grenen `grunnmur/g4-kanari` (`tools/server/kanari.json` og `autofix.yml` der), ikke prøvd:
+
+- **Tallene:** 50 % av spillerne får rettingen først, i 60 til 150 minutter og minst 60 økter, bare mellom kl. 07 og 22, og **én kanari om gangen**.
+- **Taket på dagtid:** 15 timer delt på 60 til 150 minutter gir **6 til 15 rettinger alene i døgnet**, ikke flere. Ved 10 rettinger i døgnet er køen full det meste av dagen; ved 50 går det ikke uten å samle dem.
+- **Ventingen er betalte minutter:** med bryteren på venter jobben `utfall` inne i Actions i inntil 170 minutter på at en kanari som går, blir ferdig (tidsgrensen på jobben er hevet fra 180 til 360 minutter). I et privat repo er det opptil 170 minutter, rundt 11 kr, per retting som må vente. Venter ti rettinger i døgnet en time hver, er det 18 000 minutter og rundt 1 100 kr i måneden for en maskin som bare står og venter (**antatt** ventetid). Jobben har dessuten utrullingsnøklene i seg mens den venter.
+- **20-minuttersmålet:** med kanarien på er en retting tidligst hos halvparten av spillerne etter 20 til 25 minutter, og hos alle 60 til 150 minutter senere, pluss køen foran. Hva som skjer med en retting som blir klar mellom 22 og 07, har jeg ikke lest.
+
+To forslag (ikke bygd; grenen er ikke denne øktas):
+
+1. **Legg ventingen utenfor jobben.** Jobben spør én gang; er en kanari i gang, legger den rettingen i en kø og slutter, og serveren eller neste kjøring av Driften tar den når kanarien er ferdig. Da koster ventingen ingenting, og nøklene står ikke i en ventende jobb.
+2. **Samle rettingene som er klare, i én kanari.** Da er taket antall kanarier, ikke antall rettinger. Prisen er at en tilbakerulling tar med seg alle i bunken, og at det blir vanskeligere å se hvilken som var skyld.
+
 ### Hvor mye av utrullingen til testadressen trengs?
 
 Målt: 151 utrullinger på 14 dager, 6,5 minutter hver, rundt 1 000 minutter. 14 ble startet av porten etter en fletting; 137 kom av en push til arbeidsgrenen som rørte `src/`, kartoppsettet eller serverfilene.
@@ -347,6 +361,8 @@ Et forslag som ikke fjerner noe dere bruker: rull ut til testadressen når en ø
 - B: Sikt på under 20, med en egen gjennomgang av lagringsporten først.
 - C: La det stå til kanarien (steg 222) er ferdig, og bestem da.
 
+Uansett valg: før bryteren `KANARI` slås på i et privat repo, bør ventingen ligge utenfor jobben, og dere bør bestemme om flere rettinger skal samles i én kanari (se «Kanarien slik den er bygd» i del 7). Målet blir da «hos kanarigruppa på 20–25 minutter, hos alle innen to til tre timer».
+
 **Valg 6: Utrullingen til testadressen**
 
 - **A (anbefalt): Når en økt ber om det, og ellers samlet én gang i timen.**
@@ -364,6 +380,7 @@ Et forslag som ikke fjerner noe dere bruker: rull ut til testadressen når en ø
 - **Kronekursen** (10,5 kr per dollar) og alle kronebeløpene.
 - **Innsparingen per tiltak i vei A.** Tiltakene overlapper; totalen (fra 42 500 til rundt 18 300 minutter) er et overslag, ikke en måling.
 - **Hvem som ser på testadressen** etter en utrulling.
+- **Kanarien** (PR #528) er lest, ikke prøvd; ventetiden per retting er et overslag, og hva som skjer med en retting om natta, er ikke lest.
 - **Hvorfor prøven på `/auto/` feiler.** Jeg har bare lest workflowens kommentarer, ikke loggene.
 - **Hvorfor `dtm.yml` er 1 200 minutter hos meg og 645 hos GitHub.**
 - **Innstillingene i repoet** (hemmeligheter, variabler, deploy-nøkler, Pages, organisasjonens plan, lagringen artefaktene bruker) kunne ikke leses fra økta.
