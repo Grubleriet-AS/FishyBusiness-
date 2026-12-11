@@ -25,6 +25,15 @@ async def main():
         await pg.goto(GAME); await pg.wait_for_function("typeof SIMREADY !== 'undefined' && SIMREADY", timeout=90000)
         man = await pg.evaluate("fetch('manifest.webmanifest').then(r => r.json()).then(m => ({name:m.name, icons:m.icons.length, display:m.display, link:!!document.querySelector('link[rel=manifest]')}))")
         check(man['link'] and man['icons'] == 3 and man['name'] == 'Det Store Blå', 'siden har manifestet med navn og tre ikoner', man)
+        # The Cold Blue's door (steg 229): index-en.html points to its own manifest, favicon and icon, and they are all there
+        en = await pg.evaluate("""(async () => { const d = new DOMParser().parseFromString(await (await fetch('index-en.html')).text(), 'text/html');
+          const href = s => (d.querySelector(s) || {}).getAttribute ? d.querySelector(s).getAttribute('href') : null;
+          const mh = href('link[rel=manifest]'), m = mh ? await (await fetch(mh)).json() : {};
+          const urls = [href('link[rel=icon]'), href('link[rel=apple-touch-icon]')].concat((m.icons || []).map(i => i.src)).filter(Boolean);
+          const st = await Promise.all(urls.map(u => fetch(u).then(r => r.status)));
+          return {mh, name:m.name, lang:m.lang, icons:(m.icons || []).length, urls, st}; })()""")
+        check(en['mh'] == 'manifest-en.webmanifest' and en['name'] == 'The Cold Blue' and en['icons'] == 3 and all('-en' in u for u in en['urls']) and set(en['st']) == {200},
+              'den engelske døra (index-en.html) har sitt eget manifest «The Cold Blue» med tre ikoner, og favicon og ikon som finnes', en)
         await pg.evaluate("navigator.serviceWorker.ready.then(() => true)")
         await pg.reload(); await pg.wait_for_function("typeof SIMREADY !== 'undefined' && SIMREADY", timeout=90000)
         # (the packs are put in the cache beside the models that come behind the letter, ui/11-boot.js bootDataLate, 04.11.2026: a few

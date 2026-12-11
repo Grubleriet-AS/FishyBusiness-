@@ -168,7 +168,7 @@ const FEEDBACK = (() => {
   function page(){
     if (CLOUD.on && D.mine === null) loadMine();
     const h = ['<div class="ph-c fb">'];
-    if (!CLOUD.on) h.push('<div class="ph-card"><p>' + L2('Tilbakemeldinger sendes fra spillet på <b>detstorebla.no</b> eller i appen, når du er logget inn.', 'Feedback is sent from the game on <b>thecoldbluegame.com</b> or in the app, when you are signed in.') + '</p></div>');
+    if (!CLOUD.on) h.push('<div class="ph-card"><p>' + L2('Tilbakemeldinger sendes fra spillet på <b>' + gameHome('no').slice(8) + '</b> eller i appen, når du er logget inn.', 'Feedback is sent from the game on <b>' + gameHome('en').slice(8) + '</b> or in the app, when you are signed in.') + '</p></div>');
     if (D.done && !D.body) h.push('<div class="ph-card fb-ok"><p><b>' + L2('Takk!', 'Thank you!') + '</b> ' + L2('Vi leser alt som kommer inn. Svaret ser du nederst her, og er tipset til hjelp, kommer takk-haillet i Haill-appen.', 'We read everything that comes in. You will see the answer at the bottom here, and if the tip helps, the thank-you luck comes in the Luck app.') + '</p></div>');
     // the thank-you (Jonas 06.10.2026: 12 game hours of full luck for feedback that helps the game; supabase/migrations/20261006140000_feedback_reward.sql)
     else h.push('<div class="ph-card fb-gift"><p>🎁 ' + L2('<b>Gode tips belønnes.</b> Hjelper tilbakemeldingen din oss å gjøre spillet bedre, får du 12 timer med fullt haill (+100 % fiskelykke) som takk. Det kommer i Haill-appen.', '<b>Good tips are rewarded.</b> If your feedback helps us make the game better, you get 12 hours of full luck (+100 % catch luck) as a thank-you. It comes in the Luck app.') + '</p></div>');

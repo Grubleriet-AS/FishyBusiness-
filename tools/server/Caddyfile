@@ -136,6 +136,13 @@ test.@DOMAIN@ {
 	root * /srv/detstorebla/test
 	# the same lines for a trial of them on this address (utgave.py prove start; docs/spill-dette/222.md): never a release
 	import kanari kanari-test
+	# The Cold Blue's door on trial (steg 229): ?site=com gets the English page (head, loader, manifest), as thecoldbluegame.com does
+	@en_try {
+		path / /index.html
+		query site=com
+		file /index-en.html
+	}
+	rewrite @en_try /index-en.html
 	# the VHF talk relay is the production's service, with the test project's secret and channels of their own (steg 208): the test
 	# edition's players hear only each other
 	@vhf path /vhf

@@ -1,4 +1,4 @@
-// The game's two names and addresses (steg 229, The Cold Blue, docs/planer/the-cold-blue.md; core/00b-site.js): the address picks
+// The game's two names and addresses (steg 229, The Cold Blue, docs/planer/the-cold-blue.md; core/00b-game-site.js): the address picks
 // the language a new game starts in, the name follows the language, and a link to the game points at the address the player is on.
 // Seen red before the change: gameLangOf, gameName, gameHome and gameUrlOf did not exist, and newState always began in Norwegian.
 export default function (t){
