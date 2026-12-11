@@ -493,10 +493,11 @@ const GEARLIE = {r:0.5 * NM, back:0.25 * NM, alarm:1 * NM, kn:5};
 function gearBuoyNear(p){ let best = null; for (const s of mySets()) for (const e of [s.a, s.b]){ if (!e) continue; const d = dist(p, e); if (!best || d < best.d) best = {d, p:e, s}; } return best; }
 // someone awake aboard to work the engine: you (not asleep), or a hand not in the bunk
 function gearLieCrew(){ return (meAboard() && !asleep()) || crewAboard(S.t / 60).length > 0; }
-// the alarm: once when she goes from within a mile of her gear to beyond it while lying still or adrift (not when she sails off)
+// the alarm: once when she goes from within a mile of her gear to beyond it while lying still or adrift (not when she sails off, nor
+// while she sets or hauls: the engine runs her along the string, b.gop, 10-gear.js gearOpMinute; tilbakemelding #1080)
 function gearWatch(b){
   const nb = gearBuoyNear(b.pos), far = !!(nb && nb.d > GEARLIE.alarm);
-  if (far && !b.gearFar && ['idle', 'adrift', 'fishing'].includes(b.status)){
+  if (far && !b.gearFar && !b.gop && ['idle', 'adrift', 'fishing'].includes(b.status)){
     log('Båten har drevet ' + fmt1(nb.d / NM) + ' nm fra blåsa.', 'The boat has drifted ' + fmt1(nb.d / NM) + ' nm from the buoy.', 'nav');
     if (hooks.onGearFar && vSeen()) hooks.onGearFar(nb);
   }
