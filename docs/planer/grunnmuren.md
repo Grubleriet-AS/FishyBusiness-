@@ -1,6 +1,6 @@
 # Grunnmuren: Driften uten Jonas (plan, 11.12.2026)
 
-**Status:** plan, venter på klarsignal. Ingenting er bygd.
+**Status:** klarsignal 11.12.2026 (Jonas: «1a, 2a, 3b. Kjør på»). G1 (steg 219) og G2 (steg 220) startet i hver sin økt samme dag; G3–G5 er steg 221–223 i køen.
 
 ## Hva Jonas ba om
 
@@ -104,6 +104,14 @@ Filer: `tools/server/utgave.py`, Caddy-oppsettet og `tools/server/setup.sh`, `to
    - **A (anbefalt):** alle får et kort svar som passer (rettet, i en sak, eller FAQ), og lukkes. Det gir spillerne svar og tømmer køen.
    - B: bare de siste 30 dagene får svar; eldre lukkes uten svar.
 
+## Jonas' valg (11.12.2026)
+
+«1a, 2a, 3b. Kjør på».
+
+- **Valg 1 A:** lav og middels går ut uten klikk når sperrene i G2 holder; Jonas beholder listen i «Det Jonas beholder». Middels slippes fri når G2 er flettet, med nødbremsen som nett til G4 er ute (anbefalingen han sa ja til).
+- **Valg 2 A:** svarene sendes av seg selv, unntatt de som lover noe eller gjelder penger eller konto.
+- **Valg 3 B**, med to presiseringer fra samme samtale: alle gamle meldinger **leses inn i sakene** før de lukkes (stemmetallet og ønskene tas vare på), og en gammel feilmelding som faktisk er rettet, får likevel «rettet»-svaret og takk-haillen (veien finnes: `klynge.py --belonn`). Meldinger eldre enn 30 dager får ellers ikke svar.
+
 ## Det som er antatt eller usikkert
 
 - **Brukstaket på abonnementet** er ikke kjent i tall. Driften og Jonas' egne økter deler det; 15.11.2026 sto rutinen på pause for å spare tokens. Første uka med Opus i hele kjeden måles på forbruket i hver kjøring (`costUSD` i kjøringenes resultat) og Jonas ser på bruken i claude.ai.
@@ -122,4 +130,4 @@ Filer: `tools/server/utgave.py`, Caddy-oppsettet og `tools/server/setup.sh`, `to
 
 ## Status
 
-- 11.12.2026: planen skrevet i økta «Driftsrutine status». Venter på Jonas' valg og klarsignal.
+- 11.12.2026: planen skrevet i økta «Driftsrutine status». Klarsignal samme dag. Startmeldingene: `docs/planer/start/219.md` (G1) og `220.md` (G2). Øktene rører ikke `koen.md`; økta «Driftsrutine status» fører radene.
