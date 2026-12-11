@@ -432,7 +432,7 @@ def dagslinje(timer):
 
 def steg(yml, navn):
     """The script of the step `navn` in a workflow's text, as the runner gets it."""
-    L = yml.split('\n'); i = next(n for n, l in enumerate(L) if l.strip() == '- name: ' + navn)
+    L = yml.split('\n'); i = next(n for n, l in enumerate(L) if l.strip() in ('- name: ' + navn, "- name: '%s'" % navn))   # (a name with a colon stands in quotes)
     j = next(n for n in range(i, len(L)) if L[n].strip() == 'run: |'); ind = len(L[j]) - len(L[j].lstrip()) + 2
     out = []
     for l in L[j + 1:]:
@@ -443,25 +443,43 @@ def steg(yml, navn):
 
 STUBS = {  # what the release step calls, as commands that only write down that they were called
     'gh': 'if [ "$1 $2" = "pr view" ]; then echo %s; fi' % ('f' * 40),
-    'git': 'case "$1" in rev-parse) echo %s;; cherry-pick) echo plukket;; esac' % ('e' * 40),
-    'python3': 'case "$*" in *"kanari.py inn"*"--modus siste"*) echo grunnen; exit ${STUB_SISTE:-0};; *"kanari.py inn"*) echo grunnen; exit ${STUB_INN:-0};; "-c "*) echo boottest;; *tests/run.py*) echo "2 OK, 0 FEIL";; esac',
-    'curl': 'exit 22', 'pip': '', 'node': '', 'rsync': '', 'install': '', 'ssh': ''}
+    # (git -C <folder>: the release job keeps main and the fix in a folder of its own, steg 231)
+    'git': 'if [ "$1" = -C ]; then shift 2; fi; case "$1" in rev-parse) echo %s;; cherry-pick) echo plukket;; esac' % ('e' * 40),
+    'python3': 'case "$*" in *"kanari.py inn"*"--modus siste"*) echo grunnen; exit ${STUB_SISTE:-0};; *"kanari.py inn"*) echo grunnen; exit ${STUB_INN:-0};; "-c "*|"-I -c "*) echo boottest;; *tests/run.py*) echo "2 OK, 0 FEIL";; *"gate.py --les gate-main.json"*) echo "KODE 0";; esac',
+    # (node: the build; it leaves the app's version file, as build.mjs does, which the release job asks for before it uploads)
+    'curl': 'echo 404',   # (no emergency brake: the file is not there)
+     'pip': '', 'node': 'mkdir -p dist-pwa; echo "{}" > dist-pwa/version.json', 'rsync': '', 'install': '', 'ssh': ''}
 
 
-def kjor_steg(script, d, n, **env):
-    """Runs the release step's script in a directory of its own with the stubs first on the path: (exit code, the calls in order)."""
+SLIPPSTEG = ('Slipper rettingen til spillerne: køen', 'Rettingen alene på main: bygget og testene', 'Slipper rettingen til spillerne')
+
+
+def kjor_steg(scripts, d, n, **env):
+    """Runs the release of a fix alone in a directory of its own with the stubs first on the path: (exit code, the calls in order).
+    scripts: the three steps it is made of since steg 231, each in a job of its own in autofix.yml (SLIPPSTEG: the queue's door in
+    «utfall», the build and the tests in «mot-main», the release in «slipp»), run one after the other as the workflow does: the
+    next ones only when the door wrote videre=true, with the door's outputs as their environment (SLIPP_SHA, MAIN), and with the
+    files of the one before in place (the workflow carries them as artifacts)."""
     import shutil
     w = os.path.join(d, 'w%d' % n); bin_ = os.path.join(w, 'bin'); os.makedirs(bin_); os.makedirs(os.path.join(w, 'home', '.ssh')); os.makedirs(os.path.join(w, 'porten', 'tools', 'release'))
     for f in ('patchplukk.py', 'autosak.py') + (() if env.pop('UTEN_KANARI_PY', '') else ('kanari.py',)): open(os.path.join(w, 'porten', 'tools', 'release', f), 'w').close()
     for k, body in STUBS.items():
         f = os.path.join(bin_, k); open(f, 'w').write('#!/bin/sh\necho "%s $*" >> "$TRACE"\n%s\n' % (k, body)); os.chmod(f, 0o755)
-    open(os.path.join(w, 's.sh'), 'w').write(script)
     e = dict(os.environ, PATH=bin_ + os.pathsep + os.environ.get('PATH', ''), HOME=os.path.join(w, 'home'), TRACE=os.path.join(w, 'trace'), PR='600', BASE=WORK, GH_TOKEN='x',
-             DEPLOY_HOST='h', DEPLOY_KEY='k', DEPLOY_KNOWN_HOSTS='k', GITHUB_SERVER_URL='https://x', GITHUB_REPOSITORY='x/y', GITHUB_RUN_ID='1', **dict({'KANARI': '', 'KO': ''}, **env))
-    p = subprocess.run([shutil.which('bash') or 'bash', '-e', 's.sh'], cwd=w, env=e, capture_output=True, text=True)
+             DEPLOY_HOST='h', DEPLOY_KEY='k', DEPLOY_KNOWN_HOSTS='k', GITHUB_SERVER_URL='https://x', GITHUB_REPOSITORY='x/y', GITHUB_RUN_ID='1', RUNNER_TEMP=w, **dict({'KANARI': '', 'KO': ''}, **env))
+    # (the gate's answer, in the folder the jobs unpack it into, and its fingerprint as the job «gate» gives it)
+    import hashlib
+    os.makedirs(os.path.join(w, 'svar')); os.makedirs(os.path.join(w, 'tre')); open(os.path.join(w, 'svar', 'gate.json'), 'w').write('{}'); e['SUM'] = hashlib.sha256(b'{}').hexdigest()
+    e['GITHUB_OUTPUT'] = os.path.join(w, 'output'); rc = 0
+    for i, script in enumerate(scripts):
+        open(os.path.join(w, 's%d.sh' % i), 'w').write(script)
+        rc = subprocess.run([shutil.which('bash') or 'bash', '-e', 's%d.sh' % i], cwd=w, env=e, capture_output=True, text=True).returncode
+        ut = dict(l.split('=', 1) for l in open(e['GITHUB_OUTPUT']).read().splitlines() if '=' in l) if os.path.exists(e['GITHUB_OUTPUT']) else {}
+        if rc or ut.get('videre') != 'true': break
+        e.update({k.upper(): v for k, v in ut.items()})
     # (the directory and the clock taken out, so two runs can be compared line for line)
     t = [re.sub(r'\?t=\d+', '?t=N', l.replace(w, '.')) for l in open(e['TRACE']).read().splitlines()] if os.path.exists(e['TRACE']) else []
-    return p.returncode, t
+    return rc, t
 
 
 def selftest():
@@ -607,7 +625,7 @@ def selftest():
            (tom(st={'status': 'gar', 'v': 'x', 'andel': 50}), tom(st='ukjent'), tom(fl='«Slipp» går nå'), tom(fl=RuntimeError('x'))), ([], [], [], []))
     finally:
         globals().update(real); subprocess.run = run0
-    script = steg(AF, 'Slipper rettingen til spillerne')
+    script = [steg(AF, navn) for navn in SLIPPSTEG]
     d = tempfile.mkdtemp(prefix='kanari-steg-')
     try:
         n = [0]
@@ -615,12 +633,12 @@ def selftest():
         kan = lambda t: [l for l in t if 'kanari.py' in l]
         has = lambda t, x: any(x in l for l in t)
         rc, av = run()
-        eq('av: rettingen slippes', (rc, av[-3:-1]), (0, ['git push -f origin slipp/auto-600', 'gh workflow run slipp.yml --ref %s -f gren=slipp/auto-600 -f migreringer=ingen' % WORK]))
+        eq('av: rettingen slippes', (rc, av[-3:-1]), (0, ['git -C tre push -f origin slipp/auto-600', 'gh workflow run slipp.yml --ref %s -f gren=slipp/auto-600 -f migreringer=ingen' % WORK]))
         eq('av: ingenting av kanarien kjøres', kan(av), [])
         eq('av, skrevet «off», og på uten kanari.py: samme vei', (run(KANARI='off')[1] == av, run(KANARI='on', UTEN_KANARI_PY='1')[1] == av), (True, True))
         rc, pa = run(KANARI=' On ')
         eq('på og fritt: spør to ganger og tar den ut av køen til slutt', [l.split('kanari.py ')[1] for l in kan(pa)], ['inn --pr 600 --modus forst', 'inn --pr 600 --modus siste --main ' + 'e' * 40, 'ut --pr 600'])
-        rest = [l for l in pa if 'kanari.py' not in l and l != 'git rev-parse origin/main']
+        rest = [l for l in pa if 'kanari.py' not in l]   # (main's commit is read by the door whatever the switch says, since steg 231)
         eq('på og fritt: ellers samme vei som av', (rc, rest), (0, av))
         rc, t = run(KANARI='on', STUB_INN='3')
         eq('på, en kanari går: i kø, og jobben slutter uten å plukke, bygge eller slippe', (rc, len(kan(t)), [x for x in ('cherry-pick', 'node', 'rsync', 'git push', 'workflow run', 'pr comment') if has(t, x)]), (0, 1, []))
