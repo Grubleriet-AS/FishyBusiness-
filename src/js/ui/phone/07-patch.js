@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['leteplass-111226', '11.12.2026', 'Oppdrag', 'Missions', [
+       ['Leteoppdraget teller plassen selv om båten driver mens du fisker. Før begynte timen på nytt hver gang båten hadde drevet 0,8 km, så en plass kunne fiskes i mange timer uten å telle.', 'The search mission counts the place even when the boat drifts while you fish. Before, the hour started over each time the boat had drifted 0.8 km, so a place could be fished for hours without counting.']]],
     ['lagerfullt-111226', '11.12.2026', 'Lagringen', 'Saving', [
        ['Har enheten ikke plass til å lagre spillet, rydder spillet først det det selv har lagt der og ikke trenger. Går det fortsatt ikke, sier en stripe øverst fra og hva du kan gjøre. Er du logget inn, lagres spillet på kontoen i stedet så lenge du har nett. Før fikk du ikke vite det, og det du hadde spilt, kunne bli borte.', 'If the device has no room to save the game, the game first clears what it has put there itself and does not need. If it still does not fit, a strip at the top says so and what you can do. If you are signed in, the game is saved to your account instead as long as you are online. Before, you were not told, and what you had played could be lost.']]],
     ['planly-111226', '11.12.2026', 'Driftsplan', 'Operations plan', [
