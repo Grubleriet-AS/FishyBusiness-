@@ -1,5 +1,9 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['kjolvann-111226', '11.12.2026', 'Kjølvannet', 'The wake', [
+       ['Båten setter kjølvann også når hun setter og trekker redskap, og når hun kjører opp igjen over feltet etter å ha drevet av.', 'The boat leaves a wake when she sets and hauls gear too, and when she runs back up over the ground after drifting off.'],
+       ['Når hun driver, ligger en stripe med blankere vann og små virvler igjen bak henne.', 'When she drifts, a lane of smoother water and small eddies lies behind her.'],
+    ]],
     ['planly-111226', '11.12.2026', 'Driftsplan', 'Operations plan', [
        ['Går båten i ly for været mens den ligger på sjøen for planen (til ankers eller ved redskapet), er det planens tur. Før stoppet planen som om du hadde tatt over båten, og båten ble liggende med fangsten om bord til du ga den tilbake.', 'When the boat goes to shelter from the weather while lying at sea for the plan (at anchor or by the gear), it is the plan\'s trip. Before, the plan stopped as if you had taken the boat over, and she lay with the catch aboard until you gave her back.']]],
     ['garnsett-111226', '11.12.2026', 'Redskap', 'Gear', [

@@ -172,6 +172,8 @@
         bv.spd *= Math.exp(-dt * 1.2); bv.yr *= Math.exp(-dt * 2);
         // (setting or hauling, she has way on along the string: the minute's move, core/10-gear.js)
         const gm = b.gop && b.gop.mv && b.gop.mv.t === S.t ? b.gop.mv : null; if (gm) bv.spd = Math.hypot(gm.x, gm.y) * 1000 * simRate() / 60;
+        // (and on the engine's run back up over the ground or to the gear, core lieDrift: the minute's move, as along the string)
+        else if (b.drv && b.drv.up && b.drv.st === b.status && b.drv.t === S.t) bv.spd = Math.hypot(b.drv.x, b.drv.y) * 1000 * simRate() / 60;
         // (at anchor she swings round it along the minute's move as well: core/06e-anchor.js)
         const sw = b.drv || (b.anch && b.anch.mv) || gm, k = sw ? 1 - Math.exp(-Math.min(30, rdt || dt) * 3) : 1 - Math.exp(-dt * 1.5); bv.px += (tx - bv.px) * k; bv.pz += (tz - bv.pz) * k;
         bv.cog += angDiff(bv.cog, pr.hd) * (1 - Math.exp(-dt * (b.anch ? 2 : 0.7)));

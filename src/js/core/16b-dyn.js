@@ -550,7 +550,8 @@ function lieDrift(H){
   let held = true; try { held = isLand(to) || !!groundCheck(b.pos, to) || coastDist(to) < LIE.land; } catch (e){}
   // (nobody awake to take the helm, or no diesel: no engine, she lies against the land as one adrift does)
   if (held){ const eng = b.status !== 'adrift' && b.fuel > 0 && lieHelmCan('land'); if (eng) b.lieHelm = S.t; if (!home.held){ home.held = true; log(!eng ? 'Båten driver mot land og blir liggende der.' : 'Båten driver mot land. Motoren holder henne unna.', !eng ? 'The boat drifts in toward the land and lies there.' : 'The boat drifts toward the land. The engine holds her off.', 'nav'); } return; }
-  b.drv = {x:step.x, y:step.y, t:S.t, st:b.status};
+  // (w: the leeway alone, the way through the water the slick behind her follows, core/05f-kjolvann.js hullWay)
+  b.drv = {x:step.x, y:step.y, t:S.t, st:b.status, w:{x:D.e * 60 / 1000, y:-D.n * 60 / 1000}};
 }
 // ---- the state, in step with the boat the rest of the game reads ----
 function dynState(b){

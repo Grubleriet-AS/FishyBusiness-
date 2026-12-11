@@ -1234,13 +1234,15 @@ The ocean fleet as NPCs (H1 of docs/planer/bestand-og-flaate.md, 02.11.2026)
   - 1249 `farvWarn()`
   - 1250 `farvSay(w, how)`
 
-## `src/js/core/05f-kjolvann.js` (43 linjer)
+## `src/js/core/05f-kjolvann.js` (69 linjer)
 
 The boat's wake as one profile (issue #461, 08.12.2026): what the sea shader and the foam map draw behind her follows from the
 
   - 23 `wakeProfile(b, kn, sea, gfx, yr)`
+  - 48 `hullWay(b)`
+  - 62 `slowWater(b, way, ca)`
 
-## `src/js/core/06-services.js` (370 linjer)
+## `src/js/core/06-services.js` (372 linjer)
 
 ---------- services behind the phone ----------
 
@@ -1272,8 +1274,8 @@ The boat's wake as one profile (issue #461, 08.12.2026): what the sea shader and
   - 307 `queueJob(j)`
   - 316 `jobsDone()`
   - 322 `shelterReturn(W, hsOver)`
-  - 348 `startReturn(auto, W, home, hsOver, opsKeep)`
-- **368** CORE END
+  - 350 `startReturn(auto, W, home, hsOver, opsKeep)`
+- **370** CORE END
 
 ## `src/js/core/06b-coastports.js` (212 linjer)
 
@@ -1618,7 +1620,7 @@ harbours: quays, berths and mooring
 - **713** the tackle shop on the quay, in every harbour: hand jig, ice and halibut gear
   - 719 `shopBuy(k, kg, free)`
 
-## `src/js/core/07c-naust.js` (252 linjer)
+## `src/js/core/07c-naust.js` (271 linjer)
 
 Father's naust by the home harbour, and the shop on the Finnsnes quay: where the 3D view sets them (05.10.2026)
 
@@ -1627,31 +1629,31 @@ Father's naust by the home harbour, and the shop on the Finnsnes quay: where the
   - 51 `naustClash(x, z, ux, uz, nx, nz, withBld)`
   - 69 `naustVecOk(cx, cz)`
   - 89 `naustWay(from, pid, lim = SITE_DRAFT + LEIA.minOver, site = null)`
-  - 127 `naustFind(pid)`
-  - 144 `naustWayOk(n, pid)`
-  - 146 `naustSite()`
-  - 172 `naustFace(pid)`
-  - 185 `shopNearFind(n)`
-  - 191 `shopNear()`
-  - 199 `naustTarget(pt, r)`
-  - 206 `shopSite()`
-- **210** the naust as a home (05.10.2026; Jonas chose it from the list, 4): set it to rights step by step
-  - 224 `homeMoveWhy(pid)`
-  - 226 `homeMoved(to)`
-  - 236 `naustRest(b)`
-  - 238 `naustWhy(k)`
-  - 246 `naustBuy(k)`
+  - 146 `naustFind(pid)`
+  - 163 `naustWayOk(n, pid)`
+  - 165 `naustSite()`
+  - 191 `naustFace(pid)`
+  - 204 `shopNearFind(n)`
+  - 210 `shopNear()`
+  - 218 `naustTarget(pt, r)`
+  - 225 `shopSite()`
+- **229** the naust as a home (05.10.2026; Jonas chose it from the list, 4): set it to rights step by step
+  - 243 `homeMoveWhy(pid)`
+  - 245 `homeMoved(to)`
+  - 255 `naustRest(b)`
+  - 257 `naustWhy(k)`
+  - 265 `naustBuy(k)`
 
-## `src/js/core/07d-rorbu.js` (95 linjer)
+## `src/js/core/07d-rorbu.js` (97 linjer)
 
 the rorbuer along the coast: a cheap bed ashore and a quay to lie at (05.10.2026)
 
 - **1** the rorbuer along the coast: a cheap bed ashore and a quay to lie at (05.10.2026)
   - 31 `rorbuIn(x0, y0, x1, y1)`
   - 40 `rorbuSite(R)`
-  - 65 `rorbuFace(pid)`
-  - 73 `rorbuTarget(pt, r)`
-  - 87 `rorbuSoon(p, r)`
+  - 67 `rorbuFace(pid)`
+  - 75 `rorbuTarget(pt, r)`
+  - 89 `rorbuSoon(p, r)`
 
 ## `src/js/core/07e-havn.js` (278 linjer)
 
@@ -2761,7 +2763,7 @@ MANUAL HELM (the user's wish 03.10.2026)
   - 63 `helmCast()`
   - 69 `helmCastDone(pid, kind)`
 
-## `src/js/core/16b-dyn.js` (1190 linjer)
+## `src/js/core/16b-dyn.js` (1191 linjer)
 
 HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
 
@@ -2810,40 +2812,40 @@ HOW THE BOAT MOVES: a manoeuvring model (Fysikk 1; Jonas 18.10.2026)
   - 495 `gearLieCrew()`
   - 497 `gearWatch(b)`
   - 505 `lieDrift(H)`
-- **555** the state, in step with the boat the rest of the game reads
-  - 556 `dynState(b)`
-  - 567 `dynWrite(b, d)`
-  - 572 `dynCan()`
-  - 578 `dynLive()`
-  - 583 `dynPose()`
-  - 592 `dynRest()`
-  - 593 `dynLivePose(frac)`
-  - 595 `dynHaltNeed()`
-- **596** the tick
-  - 597 `dynTick(dt)`
-  - 611 `dynMinute(H, W)`
-- **618** by hand (16-helm.js): the throttle and the rudder into the model
-  - 619 `dynHelm(d, dtG)`
-- **640** the line she follows: out from the quay, the route's waypoints as the chart plotter draws them, to the harbour she ends in
-  - 642 `dynLineBuild(pl, dep)`
-  - 715 `dynLineNudge(P, wpAt, pl, iEnd, iOut, bz)`
-  - 734 `landPush(a, b, ok)`
-  - 752 `landSail(pl, b)`
-  - 770 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
-  - 853 `dynHandsPast(T, pl, L)`
-  - 864 `dynHandsOn(pl)`
-  - 866 `dynHands(T, k)`
-  - 872 `dynTight(T, c)`
-  - 886 `dynLineAt(T, s)`
-  - 892 `dynSeg(T, s)`
-  - 893 `dynSegHd(T, i)`
-  - 894 `dynLineProj(T, x, z, s0, back = 30)`
-  - 904 `dynLineHd(T, s, r0)`
-  - 911 `dynGroundAhead(T, s, look)`
-  - 927 `dynAvoid(d, P)`
-- **953** the autopilot
-  - 954 `dynAuto(d, dtG)`
-  - 1189 `dynTrackView()`
+- **556** the state, in step with the boat the rest of the game reads
+  - 557 `dynState(b)`
+  - 568 `dynWrite(b, d)`
+  - 573 `dynCan()`
+  - 579 `dynLive()`
+  - 584 `dynPose()`
+  - 593 `dynRest()`
+  - 594 `dynLivePose(frac)`
+  - 596 `dynHaltNeed()`
+- **597** the tick
+  - 598 `dynTick(dt)`
+  - 612 `dynMinute(H, W)`
+- **619** by hand (16-helm.js): the throttle and the rudder into the model
+  - 620 `dynHelm(d, dtG)`
+- **641** the line she follows: out from the quay, the route's waypoints as the chart plotter draws them, to the harbour she ends in
+  - 643 `dynLineBuild(pl, dep)`
+  - 716 `dynLineNudge(P, wpAt, pl, iEnd, iOut, bz)`
+  - 735 `landPush(a, b, ok)`
+  - 753 `landSail(pl, b)`
+  - 771 `dynLineHarb(P, wpAt, pl, iEnd, iOut, iFrom, bz)`
+  - 854 `dynHandsPast(T, pl, L)`
+  - 865 `dynHandsOn(pl)`
+  - 867 `dynHands(T, k)`
+  - 873 `dynTight(T, c)`
+  - 887 `dynLineAt(T, s)`
+  - 893 `dynSeg(T, s)`
+  - 894 `dynSegHd(T, i)`
+  - 895 `dynLineProj(T, x, z, s0, back = 30)`
+  - 905 `dynLineHd(T, s, r0)`
+  - 912 `dynGroundAhead(T, s, look)`
+  - 928 `dynAvoid(d, P)`
+- **954** the autopilot
+  - 955 `dynAuto(d, dtG)`
+  - 1190 `dynTrackView()`
 
 ## `src/js/core/16e-anvtreff.js` (60 linjer)
 
@@ -3445,12 +3447,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2138 linjer)
+## `src/js/ui/phone/07-patch.js` (2144 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2126 `patch()`
+  - 2132 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -4780,7 +4782,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 187 `ridged(x, y)`
   - 188 `rng(seed)`
 
-## `src/js/view3d/01-shaders.js` (1067 linjer)
+## `src/js/view3d/01-shaders.js` (1077 linjer)
 
 ---------- shaders ----------
 
@@ -4788,21 +4790,22 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **178** the sea by the shore (Fysikk 4, F4, 09.11.2026)
 - **341** the foam map (Fysikk 4, F1): the foam the boat and the sea leave in the water
 - **457** the boat's own foam, when she has way on
-- **475** where a slam and the spray land (F3b): four patches, fixed names
-- **477** the whitecaps, as the sea shader finds them (WCAPS, F3): where the waves break, the compression of the surface over the
-  - 955 `cloudStep(dt)`
-  - 962 `skyFrame(u, Hh, tn, bv)`
-  - 980 `glsl3(src, fs)`
-  - 993 `progStart(vs, fs, attrs, nm = '?')`
-  - 1003 `progEnd(P)`
-  - 1013 `program(vs, fs, attrs, nm = '?')`
-  - 1015 `progWait(list)`
-  - 1021 `programA(vs, fs, attrs, nm)`
-  - 1022 `buf(data, target, usage)`
-  - 1027 `airSet(u, terr)`
-  - 1042 `sunT0()`
-  - 1049 `attr(loc, b, size)`
-  - 1065 `upload(pos, col, idx)`
+- **475** the eddies a slow hull sheds by her trailing side (the keel sliding, the screw's wash), laid there and left lying as she
+- **480** where a slam and the spray land (F3b): four patches, fixed names
+- **482** the whitecaps, as the sea shader finds them (WCAPS, F3): where the waves break, the compression of the surface over the
+  - 965 `cloudStep(dt)`
+  - 972 `skyFrame(u, Hh, tn, bv)`
+  - 990 `glsl3(src, fs)`
+  - 1003 `progStart(vs, fs, attrs, nm = '?')`
+  - 1013 `progEnd(P)`
+  - 1023 `program(vs, fs, attrs, nm = '?')`
+  - 1025 `progWait(list)`
+  - 1031 `programA(vs, fs, attrs, nm)`
+  - 1032 `buf(data, target, usage)`
+  - 1037 `airSet(u, terr)`
+  - 1052 `sunT0()`
+  - 1059 `attr(loc, b, size)`
+  - 1075 `upload(pos, col, idx)`
 
 ## `src/js/view3d/02-mesh-terrain.js` (108 linjer)
 
@@ -5264,7 +5267,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 809 `peerFlagTex(n)`
   - 821 `drawPeerFlags(kit, VP, t, H)`
 
-## `src/js/view3d/14-sea.js` (788 linjer)
+## `src/js/view3d/14-sea.js` (806 linjer)
 
 ---------- sea ----------
 
@@ -5283,48 +5286,49 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
 - **230** the boat's own waves (the uniforms of WAKE_GLSL)
   - 237 `wakeTrack(x, z, fx, fz, ds)`
   - 258 `wakeTU(u, ox, oz)`
-  - 259 `updateWake()`
-  - 296 `wakeHFast(x, z)`
-- **314** the foam map: the foam the boat and the sea leave in the water (Fysikk 4, F1, 27.10.2026)
-  - 336 `foamFree()`
-  - 343 `laceBake(N, C)`
-  - 357 `laceTex()`
-  - 364 `foamInit()`
-  - 385 `wavePh()`
-  - 395 `foamStep(dt, t)`
-  - 465 `foamSplash(Dx, Dz)`
-  - 486 `foamNPC(qx, qz, Dx, Dz, gx, gz)`
-  - 526 `foamBind(u, t)`
-  - 544 `grpAt(i, c, x, z, t)`
-- **553** The breaking sea in the view (Ø9 F7, 03b-sea.js): the group the core's rule has on the water near her (brottNear), drawn as one
-  - 562 `brvE(x, z)`
-  - 563 `brvStep()`
-  - 581 `brvSet(u)`
-- **613** the sea by the shore (Fysikk 4, F4, 09.11.2026)
-  - 628 `shoalPrep(J)`
-  - 629 `shoalCell(J, k, land, dd)`
-  - 633 `shoalSweep(J, end)`
-  - 647 `shoalPut(J)`
-  - 653 `shTex(u, v, out)`
-  - 660 `shoalAt(x, z)`
-  - 674 `shW(c, SH, out)`
-  - 680 `surfK(h)`
-  - 682 `surfStep(t)`
-  - 688 `shoalBind(u, t)`
-- **696** the sea state over the near terrain and the whole map
-  - 703 `ssLevel(n, unit)`
-  - 705 `ssRect(L)`
-  - 706 `ssWork(L, until)`
-  - 729 `ssStep(rdt)`
-  - 731 `ssBlend(L)`
-  - 733 `ssTex(L, x, z, out)`
-  - 740 `ssAt(x, z)`
-  - 750 `seaQ(S, ren)`
-  - 753 `seaDisp(x, z, t, S, fade, SH)`
-  - 777 `seaFade(x, z)`
-  - 778 `seaH(x, z, t)`
-  - 784 `seaHFast(x, z, t)`
-  - 786 `shoalHere(x, z)`
+  - 262 `slowStep(VG, way, dtw)`
+  - 268 `updateWake()`
+  - 314 `wakeHFast(x, z)`
+- **332** the foam map: the foam the boat and the sea leave in the water (Fysikk 4, F1, 27.10.2026)
+  - 354 `foamFree()`
+  - 361 `laceBake(N, C)`
+  - 375 `laceTex()`
+  - 382 `foamInit()`
+  - 403 `wavePh()`
+  - 413 `foamStep(dt, t)`
+  - 483 `foamSplash(Dx, Dz)`
+  - 504 `foamNPC(qx, qz, Dx, Dz, gx, gz)`
+  - 544 `foamBind(u, t)`
+  - 562 `grpAt(i, c, x, z, t)`
+- **571** The breaking sea in the view (Ø9 F7, 03b-sea.js): the group the core's rule has on the water near her (brottNear), drawn as one
+  - 580 `brvE(x, z)`
+  - 581 `brvStep()`
+  - 599 `brvSet(u)`
+- **631** the sea by the shore (Fysikk 4, F4, 09.11.2026)
+  - 646 `shoalPrep(J)`
+  - 647 `shoalCell(J, k, land, dd)`
+  - 651 `shoalSweep(J, end)`
+  - 665 `shoalPut(J)`
+  - 671 `shTex(u, v, out)`
+  - 678 `shoalAt(x, z)`
+  - 692 `shW(c, SH, out)`
+  - 698 `surfK(h)`
+  - 700 `surfStep(t)`
+  - 706 `shoalBind(u, t)`
+- **714** the sea state over the near terrain and the whole map
+  - 721 `ssLevel(n, unit)`
+  - 723 `ssRect(L)`
+  - 724 `ssWork(L, until)`
+  - 747 `ssStep(rdt)`
+  - 749 `ssBlend(L)`
+  - 751 `ssTex(L, x, z, out)`
+  - 758 `ssAt(x, z)`
+  - 768 `seaQ(S, ren)`
+  - 771 `seaDisp(x, z, t, S, fade, SH)`
+  - 795 `seaFade(x, z)`
+  - 796 `seaH(x, z, t)`
+  - 802 `seaHFast(x, z, t)`
+  - 804 `shoalHere(x, z)`
 
 ## `src/js/view3d/14b-fft.js` (271 linjer)
 
@@ -5371,7 +5375,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 188 `drawCoil(BMrel, P, sd)`
   - 193 `drawMooring(BMrel, eye, VP, t)`
 
-## `src/js/view3d/16-motion.js` (326 linjer)
+## `src/js/view3d/16-motion.js` (328 linjer)
 
 ---------- boat motion ----------
 
@@ -5388,13 +5392,13 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 130 `dynSoon()`
   - 133 `dynFollow(dt)`
   - 141 `updateBoat(dt, t, frac, rdt)`
-- **244** the hull in the sea: buoyancy per section (Fysikk 4 F2, 07.11.2026; docs/planer/fysikk-4-sjo-og-skrog.md, Jonas' choice 2B)
-  - 260 `hullSea(G, Bs, t, tf, dt)`
-  - 282 `hullMove(dt, b)`
-  - 302 `slamLog(v)`
-- **311** particles
-  - 315 `spawn(x, y, z, vx, vy, vz, life, g)`
-  - 317 `drawPts(n, mode, VP, col, size, round, off, mx)`
+- **246** the hull in the sea: buoyancy per section (Fysikk 4 F2, 07.11.2026; docs/planer/fysikk-4-sjo-og-skrog.md, Jonas' choice 2B)
+  - 262 `hullSea(G, Bs, t, tf, dt)`
+  - 284 `hullMove(dt, b)`
+  - 304 `slamLog(v)`
+- **313** particles
+  - 317 `spawn(x, y, z, vx, vy, vz, life, g)`
+  - 319 `drawPts(n, mode, VP, col, size, round, off, mx)`
 
 ## `src/js/view3d/17-draw.js` (417 linjer)
 
