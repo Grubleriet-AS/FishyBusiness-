@@ -610,15 +610,24 @@ def bevis_pa_bygg(root, R, dist, kjor=None):
     on, so « 0 FEIL» stands there only when every test was green."""
     # (the proofs when R is a decision; when it is a plan, steg 239, every test the fix wrote or changed, which is what a proof can
     # be: the build and its tests then run beside the other tests, before anyone knows which of them is the proof)
-    t = R.get('tests') or {}
-    kand = t['bevis'] if isinstance(t.get('bevis'), list) else list(t.get('own_names') or []) + (['unit'] if t.get('unit_own') else [])
-    names = list(dict.fromkeys(['boottest'] + [n for n in kand if isinstance(n, str) and re.fullmatch(r'[A-Za-z0-9_]+', n)]))
+    # (round 11 of the check of the step: what cannot be read or run makes the trial red, never an empty proof. A plan that is not
+    # an object with the tests, a proof that is not a list of texts, and a name that cannot be run, were each dropped without a
+    # word; only the boot test ran, and the trial was green)
+    t = R.get('tests') if isinstance(R, dict) else None
+    feil = []
+    if not isinstance(t, dict): t = {}; feil.append('planen har ikke testene (ikke et objekt med «tests»)')
+    kand = t['bevis'] if 'bevis' in t else t.get('own_names') or []
+    if not isinstance(kand, list) or not all(isinstance(n, str) for n in kand): feil.append('bevisene er ikke en liste av testnavn'); kand = []
+    elif 'bevis' not in t and t.get('unit_own'): kand = kand + ['unit']
+    feil += ['beviset «%s» er ikke et testnavn som kan kjøres (bokstaver, tall og understrek)' % vask(n, 60) for n in kand if not re.fullmatch(r'[A-Za-z0-9_]+', n)]
+    names = list(dict.fromkeys(['boottest'] + [n for n in kand if re.fullmatch(r'[A-Za-z0-9_]+', n)]))
     res, log = (kjor or run_tests)(root, names, {'KYST_DIST': dist})
     lines = [l for l in log.split('\n') if l.strip() and not re.search(r'\d+ OK, \d+ FEIL', l)]
+    lines += ['FEIL ' + f for f in feil]
     lines += ['%-4s %s (på bygget %s)' % (res.get(n) or 'FEIL', n, dist) for n in names]
     ok = sum(1 for n in names if res.get(n) in GREEN)
-    lines.append('%d OK, %d FEIL av %d på det samme bygget: %s' % (ok, len(names) - ok, len(names), ' '.join(names)))
-    return ok == len(names), lines, names
+    lines.append('%d OK, %d FEIL av %d på det samme bygget: %s' % (ok, len(names) - ok + len(feil), len(names) + len(feil), ' '.join(names)))
+    return ok == len(names) and not feil, lines, names
 
 
 KYST = False   # --kyst: the builds the gate tests have the whole coast's map packs (the workflow's test jobs)
@@ -1930,7 +1939,18 @@ def selftest():
     chk('bevisene på bygget går gjennom run_tests, med bygget som KYST_DIST', (okb, kall[-1], lb[-1].startswith('3 OK, 0 FEIL av 3')), (True, (['boottest', 'vardetest', 'unit'], {'KYST_DIST': 'dist-pwa'}), True))
     okb, lb, _ = bevis_pa_bygg('x', {'tests': {'bevis': ['vardetest']}}, 'dist-pwa', spilt({'boottest': 'OK', 'vardetest': 'FEIL'}))
     chk('ett rødt bevis: ikke grønt, og « 0 FEIL» står ingen steder i utskriften (kjøringens egen telling sendes ikke videre)', (okb, [l for l in lb if ' 0 FEIL' in l], lb[-1].startswith('1 OK, 1 FEIL av 2')), (False, [], True))
-    chk('et bevis uten svar er rødt, og et navn som ikke er et testnavn, kjøres ikke', (bevis_pa_bygg('x', {'tests': {'bevis': ['vardetest']}}, 'd', spilt({'boottest': 'OK'}))[0], bevis_pa_bygg('x', {'tests': {'bevis': ['--3d', 'a b', 'ok1']}}, 'd', spilt({'boottest': 'OK', 'ok1': 'OK'}))[0], kall[-1][0]), (False, True, ['boottest', 'ok1']))
+    chk('et bevis uten svar er rødt', bevis_pa_bygg('x', {'tests': {'bevis': ['vardetest']}}, 'd', spilt({'boottest': 'OK'}))[0], False)
+    # round 11 of the check: a proof whose name was filtered away was dropped without a word, only the boot test ran, and the trial was green
+    bp = lambda R: (lambda r: (r[0], r[2], [l for l in r[1] if l.startswith('FEIL')][:1] != []))(bevis_pa_bygg('x', R, 'd', spilt({'boottest': 'OK', 'ok1': 'OK'})))
+    chk('et bevis med et navn som ikke kan kjøres (bindestrek, æøå, et flagg, et mellomrom), gir en rød prøve, ikke et tomt bevis',
+        [bp({'tests': {'bevis': [n, 'ok1']}}) for n in ('rod-kartfinger', 'rodbl\u00e5test', '--3d', 'a b', '')], [(False, ['boottest', 'ok1'], True)] * 5)
+    chk('bevis som ikke er en liste av tekster (en tekst, et tall i lista, et objekt), og en plan som ikke er et objekt eller mangler testene: rød',
+        [bp(R)[0] for R in ({'tests': {'bevis': 'ok1'}}, {'tests': {'bevis': ['ok1', 7]}}, {'tests': {'bevis': {'ok1': 1}}}, {}, {'tests': []}, [], None, {'tests': {'own_names': 'ok1'}})], [False] * 8)
+    chk('en vanlig plan og en vanlig avgjørelse er fortsatt grønne', [bp(R)[0] for R in ({'tests': {'bevis': ['ok1']}}, {'tests': {'bevis': []}}, {'tests': {'own_names': ['ok1'], 'unit_own': False}}, {'tests': {'own_names': []}})], [True] * 4)
+    with tempfile.TemporaryDirectory() as td:
+        open(os.path.join(td, 'ikke.json'), 'w').write('{ikke json')
+        ko = [subprocess.run([sys.executable, os.path.abspath(__file__), '--bevis-pa-bygg', 'dist-finnes-ikke', '--plan', f, '--repo', td], capture_output=True, text=True, timeout=120) for f in (os.path.join(td, 'mangler.json'), os.path.join(td, 'ikke.json'))]
+        chk('en plan som mangler eller ikke er JSON: prøven er rød med en gang, og ingen test kjøres', [(k.returncode, 'planen' in k.stdout, 'boottest' in k.stdout) for k in ko], [(1, True, False)] * 2)
     chk('fra en plan (før noen vet hva som er beviset): hver test rettingen skrev, og enhetstestene når den har en egen', bevis_pa_bygg('x', {'tests': {'own_names': ['ny3d', 'ny2'], 'unit_own': True, 'names': ['trip2', 'ny3d', 'ny2']}}, 'd', spilt({}))[2], ['boottest', 'ny3d', 'ny2', 'unit'])
     chk('bevis_pa_bygg kjører testene med run_tests (der --3d avgjøres), og mot-main kaller den, ikke tests/run.py selv', ('(kjor or run_tests)(root, names' in inspect.getsource(bevis_pa_bygg), 'gate.py --bevis-pa-bygg dist-pwa' in J['mot-main'], 'python3 tests/run.py smoke' in J['mot-main']), (True, True, False))
     for what, got in _motmainprove(ROOT, bevis3d=True): chk(what, got, True)
@@ -2095,8 +2115,18 @@ def selftest():
             [tb('PATCH', P0 % x) for x in ("    'x']\n    ['y',\n", "    ['a-1', '11.12.2026', 'T', 'T', [['a']]],\n", "    ['a-1', '11.12.2026', 'T', [['a', 'b']]],\n", "    ['a-1', '11.12.2026', 'T', 'T', [['a', f()]]],\n", "    ['a-1', '11.12.2026', 'T', 'T', [['a', `b`]]],\n", "    ['a-1', 7, 'T', 'T', [['a', 'b']]],\n", "    'x',\n")], ['FEIL'] * 7)
         chk('byggets vegg for tabellene stopper en teksttabell som ikke er tekster per språk', [tb('T', T0 % x) for x in (", b:f()", ", b:{c:'d'}", ", b:['x']", ", b:1", "}\n {x:'y'", ", a:'to ganger'", ", b:`x`")], ['FEIL'] * 7)
     except (OSError, subprocess.TimeoutExpired) as x: print('--   node ikke her: byggets vegg for tabellene er ikke prøvd (%s)' % x)
+    # round 11 of the check: the three other tables of the text file were «text» to the place rule and never read by the build
+    try:
+        B0 = "// x\nconst BFS = {\n  no:['Sjøen er blank.', 'Små krusninger.',\n%s    'Bølger.'],\n  en:['Calm.', 'Ripples.', 'Waves.'],\n};\n"
+        chk('byggets vegg for tabellene: en tabell av lister med tekster per språk bygger, og stopper når en linje ødelegger den',
+            [tb('BFS', B0 % x) for x in ('', "    'x']\n    ['y',\n", "    f(),\n", "    7,\n", "    ['a'],\n")] + [tb(n, (B0 % '').replace('BFS', n)) for n in ('BFN', 'SEAN')], ['BYGGER', 'FEIL', 'FEIL', 'FEIL', 'FEIL', 'BYGGER', 'BYGGER'])
+        chk('nøkkelen __proto__ nektes i en tabell', [tb('T', T0 % x) for x in (", __proto__:'x'", "}, __proto__:{a:'b'", ", '__proto__':'x'")], ['FEIL'] * 3)
+    except (OSError, subprocess.TimeoutExpired) as x: print('--   node ikke her (%s)' % x)
+    BM = open(os.path.join(ROOT, 'tools', 'ci', 'byggmerke.mjs'), encoding='utf-8').read(); lest = re.findall(r"'([A-Za-z_$]+)'", (re.search(r'export const TABELLER = \[([^\]]*)\]', BM) or [0, ''])[1])
+    kalt = [m.group(1) for f in risiko.TEKST_JS for l in open(os.path.join(ROOT, f), encoding='utf-8').read().split('\n') for m in [re.match(r'^\s*const ([A-Za-z_$][A-Za-z0-9_$]*) = [\[{]\s*$', l)] if m and risiko.TAB_START.match(l)]
+    chk('hver tabell stedsregelen kaller «tekst», leses også av bygget (en ny tabell faller ikke utenfor)', (sorted(kalt), [n for n in kalt if n not in lest]), (['BFN', 'BFS', 'PATCH', 'SEAN', 'T'], []))
     B10 = open(os.path.join(ROOT, 'build.mjs'), encoding='utf-8').read()
-    chk('build.mjs leser de to tabellene som data etter sammensettingen', "tabell(html, 'PATCH')" in B10 and "tabell(html, 'T')" in B10, True)
+    chk('build.mjs leser hver av tabellene som data etter sammensettingen', 'for (const n of TABELLER) tabell(html, n)' in B10, True)
     PJ = open(os.path.join(ROOT, 'src', 'js', 'ui', 'phone', '07-patch.js'), encoding='utf-8').read()
     chk('patchnotatene legges i siden som tekst, ikke som HTML (tittel, dato og hver linje gjennom pe)', ("pe(L(no, en))" in PJ, "pe(date)" in PJ, "'<li>' + pe(L(l[0], l[1])) + '</li>'" in PJ, "'<li>' + L(l[0], l[1])" in PJ), (True, True, True, False))
     # round 2 of the check of PR #571: the build is the wall, whatever the gate read
@@ -2174,8 +2204,9 @@ def main():
         ok = bevis(R, a.sha, a.kjoring)
         print(('BEVIS-OK %s' % a.sha) if ok else 'INGEN BEVIS: %s er ikke en fullført avgjørelse med ja for %s i kjøring %s' % (a.bevis, a.sha, a.kjoring)); sys.exit(0 if ok else 1)
     if a.bevis_pa_bygg:   # for «mot-main»: the proofs on the build that goes out, each run as the gate ran it (runs the fix's code)
+        # (a plan that is missing or is not JSON is a red trial at once: with R = {} only the boot test ran, and the trial was green)
         try: R = json.load(open(a.plan, encoding='utf-8'))
-        except (OSError, ValueError, TypeError): R = {}
+        except (OSError, ValueError, TypeError) as e: skriv('FEIL planen %s kan ikke leses (%s): ingen bevis å kjøre, og prøven er rød' % (vask(a.plan, 80), type(e).__name__)); sys.exit(1)
         ok, lines, names = bevis_pa_bygg(REPO, R, a.bevis_pa_bygg)
         for l in lines: skriv(l)
         if a.out: open(a.out, 'w', encoding='utf-8').write(' '.join(names) + '\n')   # (which tests ran on the build, for «slipp»)
