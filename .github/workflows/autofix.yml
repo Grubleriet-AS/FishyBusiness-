@@ -138,6 +138,7 @@ jobs:
       prove: ${{ steps.pr.outputs.prove }}
       ko: ${{ steps.pr.outputs.ko }}            # (true: started from the queue behind the canary, steg 226)
       ko_run: ${{ steps.pr.outputs.ko_run }}    # (the first run of the fix, which has the gate's answer as an artifact)
+      ko_sum: ${{ steps.pr.outputs.ko_sum }}    # (that answer's fingerprint, from the queue's own comment; empty for a fix queued before the follow-up of steg 231)
       test: ${{ steps.p.outputs.test }}
       rode: ${{ steps.p.outputs.rode }}
       deler: ${{ steps.p.outputs.deler }}
@@ -165,9 +166,9 @@ jobs:
             labels=$(gh api "repos/${{ github.repository }}/pulls/$INPUT_KO" --jq '.labels[].name')
             [ "$merged" = true ] && [ "$base" = ccr-5e1ba2f4-pusvyd ] && printf '%s' "$sha" | grep -qE '^[0-9a-f]{40}$' || { echo "::error::PR #$INPUT_KO er ikke flettet inn i arbeidsgrenen"; exit 1; }
             printf '%s\n' "$labels" | grep -qx autofix && printf '%s\n' "$labels" | grep -qx kanari-ko || { echo "::error::PR #$INPUT_KO er ikke en automatisk retting i køen (merkelappene autofix og kanari-ko)"; exit 1; }
-            run=$(gh api "repos/${{ github.repository }}/issues/$INPUT_KO/comments?per_page=100" --jq '[.[] | select(.user.login == "github-actions[bot]") | .body | select(startswith("Rettingen ligger på testutgaven og står i kø")) | capture("<!-- kanari-ko-lagt run=(?<r>[0-9]+) -->") | .r][0] // ""')
+            read -r run ko_sum <<< "$(gh api "repos/${{ github.repository }}/issues/$INPUT_KO/comments?per_page=100" --jq '[.[] | select(.user.login == "github-actions[bot]") | .body | select(startswith("Rettingen ligger på testutgaven og står i kø")) | capture("<!-- kanari-ko-lagt run=(?<r>[0-9]+)(?: sum=(?<s>[0-9a-f]{64}))? -->") | .r + " " + (.s // "")][0] // ""')"
             [ -n "$run" ] || { echo "::error::Fant ikke kjøringen med portens svar i kommentarene på PR #$INPUT_KO"; exit 1; }
-            { echo "pr=$INPUT_KO"; echo "sha=$sha"; echo "base=$base"; echo "porten=$base"; echo "prove=false"; echo "ko=true"; echo "ko_run=$run"; } >> "$GITHUB_OUTPUT"
+            { echo "pr=$INPUT_KO"; echo "sha=$sha"; echo "base=$base"; echo "porten=$base"; echo "prove=false"; echo "ko=true"; echo "ko_run=$run"; echo "ko_sum=$ko_sum"; } >> "$GITHUB_OUTPUT"
           elif [ "$EVENT" = workflow_dispatch ]; then
             case "$INPUT_PR" in ''|*[!0-9]*) echo "::error::pr må være et tall"; exit 1;; esac
             read -r sha base head_repo <<< "$(gh api "repos/${{ github.repository }}/pulls/$INPUT_PR" --jq '.head.sha + " " + .base.ref + " " + .head.repo.full_name')"
@@ -464,6 +465,7 @@ jobs:
           if ! printf '%s' "$BASESHA" | grep -qE '^[0-9a-f]{40}$' || ! git -C pr merge-base --is-ancestor "$BASESHA" "origin/$BASE" 2>/dev/null; then
             echo "Planens commit av arbeidsgrenen ($BASESHA) ligger ikke på $BASE: leser rettingen mot $BASE slik den er nå."; BASESHA="origin/$BASE"
           fi
+          rm -f gate.json   # (no answer lies there before the gate has given one)
           set +e
           python3 porten/tools/autofix/gate.py --avgjor --rent --dir art --repo pr --base "$BASESHA" --pr "$PR" --out gate.json | tee gate.txt
           # The answer is read from the file the gate wrote, for this commit in this run (gate.py --les), never from the exit code
@@ -484,9 +486,11 @@ jobs:
           SHA: ${{ needs.plan.outputs.sha }}
         run: |
           set +e
-          python3 porten/tools/autofix/gate.py --oppfrisk-kontroll --plan gate.json --repo pr --pr "$PR" --out gate.json > gate-k.txt
+          python3 porten/tools/autofix/gate.py --oppfrisk-kontroll --plan gate.json --repo pr --pr "$PR" --out gate.json > gate-k.txt; r=$?
           c=$(python3 porten/tools/autofix/gate.py --les gate.json --sha "$SHA" --kjoring "$GITHUB_RUN_ID" | sed -n 's/^KODE \([0-9]\)$/\1/p' | tail -n 1)   # (from the file, as above)
-          if [ "$c" = 0 ] || [ "$c" = 3 ]; then cp gate-k.txt gate.txt; cat gate.txt; echo "code=$c" >> "$GITHUB_OUTPUT"; else echo "kontroll-ok kunne ikke leses på nytt (kode $c): svaret står som det var"; fi
+          # (the new printout replaces the old only when this run of the gate finished, with the answer that stands in the file:
+          # one that fell over before it wrote leaves the first answer and its printout as they were)
+          if { [ "$c" = 0 ] || [ "$c" = 3 ]; } && [ "$c" = "$r" ]; then cp gate-k.txt gate.txt; cat gate.txt; echo "code=$c" >> "$GITHUB_OUTPUT"; else echo "kontroll-ok kunne ikke leses på nytt (kode $c): svaret står som det var"; fi
       # (steg 231: an artifact can be swapped by a job that runs the fix's code later in the run; a job's output cannot. The jobs
       # that merge and release take the gate's answer only when it is the file with this fingerprint)
       - id: sum
@@ -622,6 +626,7 @@ jobs:
           PR: ${{ needs.plan.outputs.pr }}
           KANARI: ${{ vars.KANARI }}   # (the switch of G4, steg 222: on, and the fix goes to a share of the players first; off by default)
           KO: ${{ needs.plan.outputs.ko }}   # (true: this job was started from the queue behind the canary, steg 226)
+          SUM: ${{ needs.gate.outputs.sum }}   # (kanari.py inn writes it in the queue's comment, for the job from the queue)
         run: |
           sha=$(gh pr view "$PR" --json state,mergeCommit -q 'select(.state == "MERGED") | .mergeCommit.oid')
           [ -n "$sha" ] || { echo "PR-en ble ikke flettet i denne kjøringen; ingenting å slippe."; exit 0; }
@@ -847,12 +852,14 @@ jobs:
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           KANARI: ${{ vars.KANARI }}   # (the switch of G4, steg 222)
           KO: ${{ needs.plan.outputs.ko }}   # (true: started from the queue behind the canary, steg 226)
-          SUM: ${{ needs.gate.outputs.sum }}   # (the fingerprint of the gate's answer; from the queue the answer is an earlier run's, which no job of this run can write)
+          SUM: ${{ needs.gate.outputs.sum }}   # (the fingerprint of the gate's answer)
+          KO_SUM: ${{ needs.plan.outputs.ko_sum }}   # (from the queue the answer is the first run's: its fingerprint from the queue's own comment)
         run: |
           say(){ { echo "$1"; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > slipp-body.md; gh pr comment "$PR" --body-file slipp-body.md; }
           # what other jobs wrote is read as files and nothing else: no links out of the folders, and the gate's answer is the file
           # «gate» wrote («mot-main» ran the fix's code after it was uploaded)
-          if [ -n "$(find svar mm dist-pwa -type l 2>/dev/null | head -n 1)" ] || { [ "$KO" != true ] && [ "$(sha256sum svar/gate.json 2>/dev/null | cut -d' ' -f1)" != "$SUM" ]; }; then
+          sum=$(sha256sum svar/gate.json 2>/dev/null | cut -d' ' -f1)
+          if [ -n "$(find svar mm dist-pwa -type l 2>/dev/null | head -n 1)" ] || { [ "$KO" != true ] && [ "$sum" != "$SUM" ]; } || { [ "$KO" = true ] && [ -n "$KO_SUM" ] && [ "$sum" != "$KO_SUM" ]; }; then
             say "Rettingen ligger på testutgaven, men filene fra prøven mot spillernes versjon er ikke slik jobbene skrev dem (portens svar eller en lenke ut av mappa), så den slippes ikke alene. Den kommer til detstorebla.no med neste slipp. Se på kjøringen: dette skal ikke skje av seg selv."
             exit 0
           fi
@@ -897,6 +904,7 @@ jobs:
             say "Rettingen ligger på testutgaven, men prøven mot spillernes versjon (main) ble ikke ferdig, eller gikk på et annet tre enn det som skulle ut (${status:-ingen svar}), så den slippes ikke alene. Den kommer til detstorebla.no med neste slipp."
             exit 0
           fi
+          rm -f gate-main.json   # (no answer lies there before the gate has given one)
           set +e
           # (--kontroll: the check's answer from the gate on the PR; this branch has no PR of its own. The budget is counted again, against
           # main. The files, the size, the code and the risk are read here, from this job's own tree; only the tests' answers are «mot-main»'s)
@@ -931,14 +939,19 @@ jobs:
           # (steg 225, 11.12.2026: the comment has the trial's own FEIL lines first, so what stopped it is not pushed out by a traceback, and
           # the stop is counted in one issue for all fixes, tools/release/autosak.py from the working branch's copy: from 22.11 to 11.12.2026
           # every fix was stopped here with a comment on its own PR, and nobody saw it was the same stop each time)
-          touch auto.txt; [ -f mm/auto.txt ] && head -c 400000 mm/auto.txt > auto.txt
+          # The log of the trial is text «mot-main» wrote, where the fix's code ran, and it goes into a comment and into the shared
+          # issue under the workflow's own name: washed first (vaskfil: no backtick, so nothing closes the code block it is laid
+          # in, no control characters, a limited length)
+          vaskfil(){ head -c 400000 "$1" | tr -d '`\000-\010\013-\037\177'; }
+          touch auto.txt; [ -f mm/auto.txt ] && vaskfil mm/auto.txt > auto.txt
           sak(){ [ -f porten/tools/release/autosak.py ] && python3 porten/tools/release/autosak.py "$@" --pr "$PR" --kjoring "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" || true; }
-          stop_auto(){ sak rod --hva "$1" --logg auto.txt; say "Rettingen ligger på testutgaven, men prøven av bygget på test.detstorebla.no/auto/ holdt ikke ($1), så den slippes ikke alene. Den kommer med neste slipp.
+          stop_auto(){ vaskfil auto.txt > auto-vasket.txt; sak rod --hva "$1" --logg auto-vasket.txt; say "Rettingen ligger på testutgaven, men prøven av bygget på test.detstorebla.no/auto/ holdt ikke ($1), så den slippes ikke alene. Den kommer med neste slipp.
 
           \`\`\`
-          $({ grep -a '^FEIL' auto.txt | tail -n 6; echo ...; tail -n 8 auto.txt; } 2>/dev/null | head -c 2500)
+          $({ grep -a '^FEIL' auto-vasket.txt | tail -n 6; echo ...; tail -n 8 auto-vasket.txt; } 2>/dev/null | head -c 2500)
           \`\`\`"; exit 0; }
           names=$(python3 -I -c "import json; t=json.load(open('gate-main.json')).get('tests', {}); print(' '.join(dict.fromkeys(['boottest'] + (t.get('bevis') or []))))" 2>/dev/null || echo boottest)
+          names=$(printf '%s' "$names" | tr -cd 'A-Za-z0-9_ .-')   # (the tests' names come from the fix's file names, and go into a comment)
           [ "$status" != bygget ] || stop_auto "bygget"
           [ "$status" != testene ] || stop_auto "testene på det samme bygget: $names"
           [ "$status" = ok ] || stop_auto "prøven mot main ble ikke ferdig (${status:-ingen svar})"

@@ -75,8 +75,13 @@ jobs:
           case "$MIG" in kjørt|ingen|hetzner) ;; *) echo "Skriv «hetzner», «kjørt» eller «ingen» i «migreringer»: de må være ute i produksjon før main flyttes."; exit 1;; esac
           # the emergency brake's lock (live-drift fase 4, tools/server/vakt/brems.py): no release while it answers, unless Jonas starts
           # this himself with «tross_nodbrems: ja» (the new edition he releases has no lock file, so the lock goes with it)
-          if curl -fsS -o nodbrems.json "https://detstorebla.no/nodbrems.json?t=$(date +%s)" 2>/dev/null && [ "$TROSS" != ja ]; then
-            echo "Nødbremsen står (https://detstorebla.no/nodbrems.json): $(head -c 400 nodbrems.json). Bare Jonas slipper nå, med «tross_nodbrems: ja»."; exit 1
+          # (only «not found» means no brake, as in autofix.yml from steg 231: before, a server that did not answer, or answered with a
+          # fault, read as no brake)
+          brems=$(curl -sS -o nodbrems.json -w '%{http_code}' --max-time 30 "https://detstorebla.no/nodbrems.json?t=$(date +%s)" 2>/dev/null || true)
+          if [ "$brems" != 404 ] && [ "$TROSS" != ja ]; then
+            if [ "$brems" = 200 ]; then echo "Nødbremsen står (https://detstorebla.no/nodbrems.json): $(head -c 400 nodbrems.json). Bare Jonas slipper nå, med «tross_nodbrems: ja»."
+            else echo "Det lot seg ikke lese om nødbremsen står (https://detstorebla.no/nodbrems.json svarte ${brems:-ikke}). Bare Jonas slipper nå, med «tross_nodbrems: ja»."; fi
+            exit 1
           fi
           git fetch -q origin main
           if [ -n "$COMMIT" ]; then
