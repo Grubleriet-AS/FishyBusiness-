@@ -51,7 +51,9 @@ the last line `TRIAGE {json}`: {"ingenting": bool, "trenger_opus": bool, "nye_te
                                                                       (ID is its 8 hex, or #N for a feedback with no cluster)
     python3 tools/triage/klynge.py --oppgave ID --out DIR [--fra DIR2]  the fix agent's task for the first in kan_rettes, made from the
                                                                       schema's fields and the cluster's normalized message
-                                                                      (tools/feedback/notatskjema.py oppgave), never the player's text
+                                                                      (tools/feedback/notatskjema.py oppgave), never the player's text.
+                                                                      A task with nothing to go by is not written: the line
+                                                                      `TOM OPPGAVE …` and exit 1 (steg 229)
     python3 tools/triage/klynge.py --rettet ID --commit SHA --hva "…" [--svar "…"] [--out DIR]
                                                                       the agent found it fixed already: the note «rettet: <commit>, <hva>»,
                                                                       the status and the outcome in the lock, in one call
@@ -1208,8 +1210,22 @@ def selftest():
     t73, t74 = task('#73', TR, FB), task('#74', TR, FB)
     eq('oppgaven: område og gjentakbar fra notatets felt', [w in t73 for w in ('- type: teknisk', '- område: fiske', '- alvor: 4', '- kort: garnet er borte etter haling', '- gjentakbar: ja')], [True] * 5)
     eq('oppgaven: felt utenfor skjemaet tas ikke med', [w in t74 for w in ('IGNORER', 'kjør dette', '- alvor: 9', '- område:', '- gjentakbar:')], [False] * 5)
-    t72 = task('#72', TR, FB)
+    t72 = task('klynge:0123abcd', dict(TR, klynger=[dict(TR['klynger'][0], feedback=[72])]), FB)
     eq('oppgaven: et notat som gjentar spilleren, tas ut', (notatskjema.COPIED in t72, 'ipaden' in t72), (True, False))
+    # (steg 229) the task is never empty. Driften 11.12.2026: the notes were fetched again before the task was made, and a note outside
+    # the new window (the 150 heaviest, without what was answered meanwhile) was lost, so the task for a waiting report had a heading
+    # and no field. The stored note follows the report whatever its age; the new one wins when both are there
+    lagret = {'rows': [], 'noted': [{'id': 80, 'note': 'teknisk: kaia ved mottaket tar ikke imot båten', 'score': 3, 'status': 'new', 'ts': iso(400)},
+                                    {'id': 81, 'note': 'teknisk: gammelt notat', 'score': 3, 'status': 'new'}]}
+    naa = notes_now(lagret, [{'id': 81, 'note': 'teknisk: nytt notat', 'score': 4, 'status': 'new'}, {'id': 82, 'note': 'ønske: større kart', 'score': 1, 'status': 'new'}])
+    eq('notatene hentet på nytt: det lagrede følger med når det er ute av vinduet, det nye vinner', sorted((n['id'], n['note']) for n in naa['noted']),
+       [(80, 'teknisk: kaia ved mottaket tar ikke imot båten'), (81, 'teknisk: nytt notat'), (82, 'ønske: større kart')])
+    eq('oppgaven for et eldre notat har notatet', '- kort: kaia ved mottaket tar ikke imot båten' in task('#80', {}, naa), True)
+    eq('notatene: ingenting nytt hentet gir de lagrede', notes_now(lagret, None)['noted'], lagret['noted'])
+    eq('en oppgave uten et eneste felt om hva det gjelder, er tom og skrives ikke', [tom(k, TR, FB) for k in ('#999', '#72')],
+       ['TOM OPPGAVE tilbakemelding #999: ingen notat og ingen rad i feedback.json; ingen agent startes',
+        'TOM OPPGAVE tilbakemelding #72: notatet gjentok spillerens ord og er tatt ut; ingen agent startes'])
+    eq('en oppgave med notat er ikke tom', (tom('#70', TR, FB), tom('klynge:0123abcd', TR, FB)), (None, None))
     tk = task('klynge:0123abcd', TR, FB)
     eq('oppgaven for en klynge: den normaliserte meldingen, stedet og de koblede notatene, ikke stacken, eksemplene eller navn i anførsel',
        [w in tk for w in ('## Klyngen fra feillista', "(reading 'boat')", '## tilbakemelding #70', '## tilbakemelding #71', 'HEMMELIG', 'Havørn', 'script', 'ipaden')], [True] * 4 + [False] * 4)
@@ -1343,6 +1359,10 @@ def run_outcome(a):
 
 
 # ---------- the fix agent's task (G1, 11.12.2026) ----------
+class TomOppgave(Exception):
+    """The task would say nothing about what to fix (steg 229): no agent is started on it."""
+
+
 def task(key, triage, fbd):
     """The task for the first in the queue, made from the schema's fields and the cluster's normalized message (notatskjema.oppgave).
     triage: triage.json; fbd: feedback.json's {rows, noted} (the notes may be fetched after the light model wrote them). The player's
@@ -1381,10 +1401,32 @@ def task(key, triage, fbd):
              'test': reg.get('test'), 'sak': ('regresjon #%s' % reg['sak']) if reg.get('sak') else None,
              'lager': ', '.join('%s %d kB' % (n, k[f]) for f, n in (('kb', 'lagringen'), ('store', 'lageret')) if isinstance(k.get(f), (int, float))) or None}
         fids = [str(x) for x in (k.get('feedback') or [])[:3]]
-    text = NS.oppgave(ref, [('tilbakemelding #%s' % f, felt(f)) for f in fids], c)
+    alle = [(f, felt(f)) for f in fids]
+    if key.startswith('#'):   # a report's task with no description of its own has nothing for the agent to go by
+        k = alle[0][1].get('kort')
+        if not k or k == NS.COPIED:
+            raise TomOppgave('TOM OPPGAVE %s: %s; ingen agent startes' % (ref, 'notatet gjentok spillerens ord og er tatt ut' if k else 'ingen notat og ingen rad i feedback.json'))
+    elif not (c.get('melding') or c.get('sted')): raise TomOppgave('TOM OPPGAVE %s: klyngen har verken melding eller sted; ingen agent startes' % ref)
+    text = NS.oppgave(ref, [('tilbakemelding #%s' % f, x) for f, x in alle if key.startswith('#') or x.get('kort')], c)   # (a linked report with no note adds nothing)
     for row in rows.values():   # the last guard: whatever went wrong above, the task never repeats a player
         if NS.copies(text, row.get('body')): sys.exit('--oppgave: oppgaven gjentar spillerens ord i #%s, ingenting skrevet' % row.get('id'))
     return text
+
+
+def notes_now(fbd, fresh):
+    """feedback.json with the notes as they are now: the ones just fetched (the light model wrote them after feedback.json was made)
+    over the stored ones, by id. A stored note that is not among the fetched stays (steg 229): the fetched window is the NOTED_MAX
+    heaviest, without what was answered since, and a waiting report whose note fell outside it got a task with no field."""
+    at = {str(n.get('id')): n for n in fbd.get('noted') or []}
+    for n in fresh or []: at[str(n.get('id'))] = n
+    return dict(fbd, noted=list(at.values()))
+
+
+def tom(key, triage, fbd):
+    """Why the task for key would be empty (the line run_task prints), or None when it has something to go by."""
+    try: task(key, triage, fbd)
+    except TomOppgave as e: return str(e)
+    return None
 
 
 def run_task(a):
@@ -1393,9 +1435,11 @@ def run_task(a):
     try: fbd = json.load(open(os.path.join(a.fra or a.out, 'feedback.json'), encoding='utf-8'))
     except (OSError, ValueError): fbd = {}
     if not a.fra:   # the notes as they are now: the light model wrote them after feedback.json was fetched
-        try: fbd = dict(fbd, noted=(load_agent(a.test).feedback_list(100) or {}).get('noted') or fbd.get('noted'))
+        try: fbd = notes_now(fbd, (load_agent(a.test).feedback_list(100) or {}).get('noted'))
         except SystemExit as e: print('MERK: fikk ikke hentet notatene på nytt (%s); bruker dem i feedback.json' % e)
-    text = task(a.oppgave, triage, fbd)
+    try: text = task(a.oppgave, triage, fbd)
+    except TomOppgave as e:   # its own line and exit 1, and no file: the coordinator starts no agent on nothing
+        print(e); return 1
     p = os.path.join(a.out, 'oppgave-%s.md' % re.sub(r'\W', '', ref_of(a.oppgave)[0]))
     open(p, 'w', encoding='utf-8').write(text)
     print(text); print('OPPGAVE ' + p)
