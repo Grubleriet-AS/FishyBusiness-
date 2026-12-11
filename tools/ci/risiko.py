@@ -126,19 +126,13 @@ def line_class(line):
     return None
 
 
-KOMM_KODE = re.compile('[\u2028\u2029\r]|<\\s*/?\\s*[A-Za-z][^>]*>|\\b(?:href|src|action|srcset)\\s*=', re.I)
-
-
 def code_of(line):
-    """A changed line as it is read for what it does: '' only when the whole line is a // comment. Nothing else is cut away (a
-    trailing comment, a line inside /* */): a «//» can stand in a string with code after it, and a line that starts with * can be a
-    product, so they are read as code and may stop a fix that only names something in a comment. A // line with a backtick or
-    «${» is read as code too (11.12.2026): inside a template text a line that begins with // is no comment, and those two are
-    what can run code from there or end the text."""
-    c = line.strip()
-    # (the second check of PR #571: a line break only JavaScript sees, U+2028, U+2029 or a lone CR, ends the comment on the same
-    # line of the file; and a link or a source in HTML on a // line is the text of a template, not a note to the reader)
-    return '' if c.startswith('//') and '`' not in c and '${' not in c and not KOMM_KODE.search(c) else c
+    """A changed line as it is read for what it does: the whole line, always. Until round 9 of the check of PR #571 a line that was
+    a // comment from its start was left out, and rule after rule was added for the comment lines that are code after all (a
+    backtick, a line break only JavaScript sees, HTML). But whether such a line is a comment hangs on the line before it: a text
+    or a block comment that is open makes it code («/* rydder» and then «// ferdig */ kode()»), and the reading is line by line.
+    So no line is left out. A real comment that names something the patterns stop, stops the fix for a look: the right way to fail."""
+    return line.strip()
 
 
 def top_names(lines):
@@ -236,27 +230,66 @@ def budget(rows, added, removed, in_base, in_head, funcs=None):
 # changed line is an entry of the table and nothing else: keys, quoted strings, numbers, brackets and commas, read token by token
 # (as tools/ci/patchfil.py reads an entry of the list). No call, no expression, no template text, no name that is not a key.
 TEKST_JS = ('src/js/ui/01-i18n.js', 'src/js/ui/phone/07-patch.js')
-_TAB = re.compile(r"""\s+|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|[A-Za-z_$][A-Za-z0-9_$]*\s*:|[\[\]{},]|-?\d+(?:\.\d+)?|//[^`$<\r\u2028\u2029]*$""")
+_STR = r"""'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*\""""
+_TAB = re.compile(r"""\s+|(?P<s>""" + _STR + r""")|[A-Za-z_$][A-Za-z0-9_$]*\s*:|[\[\]{},]|-?\d+(?:\.\d+)?|//[^`$<>&\\\r\u2028\u2029]*$""")
+# What a text of the tables never has in a line that is added (round 9 of the check of PR #571): the texts are laid into the page as
+# HTML, so «<», «>», an entity («&» and then a letter or #), and any backslash escape but \' \" and \\ (\x3c, \u003c and \74 are
+# «<» to JavaScript). The same as the note files refuse (FORBUDT in tools/ci/patchfil.py). None of the 2246 table lines of the two
+# files had a tag or an entity when the rule came; seven old lines have \u2019, and are not touched by it.
+_TEKST_NEI = re.compile(r"""[<>]|&[A-Za-z#]|\\(?!['"\\])""")
+TAB_START = re.compile(r'^\s*const [A-Za-z_$][A-Za-z0-9_$]* = [\[{]\s*$')
+TAB_SLUTT = re.compile(r'^\s*[\]}];\s*$')
+
+
+def _tabell(line):
+    """The quoted texts of a line that has the shape of a table entry (keys, quoted strings, numbers, brackets, commas, a trailing
+    comment), or None when the line is anything else."""
+    pos, out = 0, []
+    while pos < len(line):
+        m = _TAB.match(line, pos)
+        if not m or m.end() == pos: return None
+        if m.group('s'): out.append(m.group('s')[1:-1])
+        pos = m.end()
+    return out
+
+
+def tekst_feil(line):
+    """Why a line with the shape of a table entry is not text ('' when it is, or when the line is not such a line at all)."""
+    ss = _tabell(line)
+    if not ss: return ''
+    for t in ss:
+        if _TEKST_NEI.search(t.replace('\\\\', '')): return 'HTML, en entitet eller et tegn skrevet med omvendt skråstrek i en tekst (tekstene legges i siden som HTML)'
+    return ''
 
 
 def tabell_linje(line):
-    """Whether a changed line of one of TEKST_JS is only an entry of the table."""
-    pos = 0
-    while pos < len(line):
-        m = _TAB.match(line, pos)
-        if not m or m.end() == pos: return False
-        pos = m.end()
-    return True
+    """Whether a changed line of one of TEKST_JS is only an entry of the table: the shape, at least one text (a line of only
+    brackets and commas can move what a statement beside it means), and nothing in a text that is HTML."""
+    ss = _tabell(line)
+    return bool(ss) and not tekst_feil(line)
 
 
-def bare_tekst(files, changed):
-    """css_tekst: only the stylesheet, the text tables, the note files or docs, and in the text tables only table entries. changed
-    None (the lines are not known): a change of a text table is then not called text."""
+def utenfor_tabell(text, linjer):
+    """Whether one of these line numbers (from 1) of the file's text lies outside its tables. A table is the lines after
+    «const X = [» or «const X = {» up to the first line that is only «];» or «};». A table-shaped line outside one is code:
+    «{a:'x'}» after an if is the if's body, and the statement after it runs always."""
+    inne, i = set(), False
+    for n, l in enumerate(text.split('\n'), 1):
+        if i and TAB_SLUTT.match(l): i = False
+        elif i: inne.add(n)
+        elif TAB_START.match(l): i = True
+    return any(n not in inne for n in linjer)
+
+
+def bare_tekst(files, changed, utenfor=()):
+    """css_tekst: only the stylesheet, the text tables, the note files or docs, and in the text tables only table entries, inside
+    a table. changed None (the lines are not known): a change of a text table is then not called text. utenfor: the text tables
+    with an added line outside a table."""
     if not files or not all(CSS_TEKST.match(f) for f in files): return False
-    return all(changed is not None and all(tabell_linje(l) for l in changed.get(f, [])) for f in files if f in TEKST_JS)
+    return all(changed is not None and f not in utenfor and all(tabell_linje(l) for l in changed.get(f, [])) for f in files if f in TEKST_JS)
 
 
-def classify(files, changed=None, lines=None, tests_cut=()):
+def classify(files, changed=None, lines=None, tests_cut=(), utenfor=()):
     """The class of a change: files is the paths, changed {path: [changed lines]} (optional), lines the size (added + removed,
     screenshots apart), tests_cut the tests that had lines removed. Returns {klasse, grunner, css_tekst, liten}."""
     why = []
@@ -272,7 +305,7 @@ def classify(files, changed=None, lines=None, tests_cut=()):
         why.append({'fil': f, 'klasse': MIDDELS, 'hvorfor': 'en test har fått linjer fjernet'})
     k = max([w['klasse'] for w in why] or [LAV], key=ORDER.get)
     small = len(files) <= MAX_FILES and (lines is None or lines <= MAX_LINES)
-    return {'klasse': k, 'grunner': [w for w in why if w['klasse'] == k], 'css_tekst': bare_tekst(files, changed),
+    return {'klasse': k, 'grunner': [w for w in why if w['klasse'] == k], 'css_tekst': bare_tekst(files, changed, utenfor),
             'liten': small, 'filer': len(files), 'linjer': lines}
 
 
@@ -291,13 +324,16 @@ def from_git(base, head='HEAD', root=None, shots=None):
     root = root or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     mb = _git(root, 'merge-base', head, base).strip()
     files = [f for f in _git(root, 'diff', '--name-only', '--no-renames', mb, head).split('\n') if f]   # (a rename is a file gone and a file new: both are judged)
-    changed, added, removed, funcs, cur, hdr = {}, {}, {}, {}, None, True
+    changed, added, removed, funcs, cur, hdr, nr, ny = {}, {}, {}, {}, None, True, {}, 0
     for l in _git(root, 'diff', '--unified=0', '--no-renames', mb, head, '--', *SCAN).split('\n'):
         if l.startswith('diff --git '): cur = l.split(' b/', 1)[-1]; hdr = True; continue
-        if cur and l.startswith('@@'): funcs.setdefault(cur, []).append(l.split('@@', 2)[-1]); hdr = False; continue
+        if cur and l.startswith('@@'):
+            funcs.setdefault(cur, []).append(l.split('@@', 2)[-1]); hdr = False
+            m = re.match(r'@@ -\d+(?:,\d+)? \+(\d+)', l); ny = int(m.group(1)) if m else 0; continue
         # (hdr: the «--- a/» and «+++ b/» lines are only before the first hunk; a line of code that starts with ++ or -- is read)
         if cur and not hdr and l[:1] in ('+', '-'):
             changed.setdefault(cur, []).append(l[1:]); (added if l[0] == '+' else removed).setdefault(cur, []).append(l[1:])
+            if l[0] == '+': nr.setdefault(cur, []).append(ny); ny += 1
     lines, rows = 0, []
     for l in _git(root, 'diff', '--numstat', '--no-renames', mb, head).split('\n'):
         p = l.split('\t')
@@ -310,7 +346,9 @@ def from_git(base, head='HEAD', root=None, shots=None):
     for l in _git(root, 'diff', '--numstat', '--no-renames', '--diff-filter=MD', mb, head, '--', 'tests/').split('\n'):   # (D: a test deleted or renamed is cut too)
         p = l.split('\t')
         if len(p) == 3 and p[1] not in ('0', '-'): cut.append(p[2])
-    res = classify(files, changed, lines, cut)
+    # (the text tables: an added line must lie inside a table of the file as the change leaves it)
+    utenfor = [f for f in TEKST_JS if nr.get(f) and utenfor_tabell(_git(root, 'show', '%s:%s' % (head, f)), nr[f])]
+    res = classify(files, changed, lines, cut, utenfor)
     def has(ref):
         def f(kind, name):
             # 'sti': S.a.b as code (not a longer name, not x.S.a.b); 'ord': the word anywhere in the game's code
@@ -345,6 +383,10 @@ def selftest():
     # notes went out as text, with no test seen red. It is text only when every changed line of the two JS files is a table entry
     i18n, pl = 'src/js/ui/01-i18n.js', 'src/js/ui/phone/07-patch.js'
     ct = lambda f, *ls: classify([f, 'src/styles.css'], {f: list(ls)})['css_tekst']
+    eq('en tekst med HTML, en entitet eller et tegn skrevet med omvendt skråstrek er ikke tekst', [bool(tekst_feil(l)) for l in (" a:'<b>x</b>',", " a:'x &amp; y',", " a:'\\x3cb',", " a:'\\u003c',", " a:'\\74',", " a:'a > b',",
+        " a:'Hei & hå, «du» – 5 × 3',", " a:'boat\\'s',", " a:'en \\\\ strek',", "function f(){ return '<b>'; }")], [True, True, True, True, True, True, False, False, False, False])
+    eq('en linje av bare klammer og komma er ikke tekst', [tabell_linje(l) for l in ('{}', '  ],', ' },', "  ['a'],")], [False, False, False, True])
+    eq('en tabellinje utenfor tabellen', [utenfor_tabell("const T = {\n a:'b',\n};\nfunction f(){\n  if (x)\n  {a:'x'}\n  g();\n}\n  const P = [\n  ['a'],\n  ];\n", ns) for ns in ([2], [6], [10], [2, 10], [1], [3], [11])], [False, True, False, False, True, True, True])
     eq('css og tekst: nye oppføringer i teksttabellen', ct(i18n, " ny_tekst:'Hei', en_til:'Hallo «du»',", " tab_x:'Rute',  // (fanen)"), True)
     eq('en funksjon lagt til i teksttabellen er kode, ikke tekst', [ct(i18n, l) for l in ("function evil(){ fetch('/x'); }", " a:'x' + navigator.userAgent,", ' a:`x${document.title}`,', " a:f('x'),", " a:'x', b:(() => 1)(),",
         "const X = 1;", " a:'x'}; fetch('/x'); const Y = {b:'y',", " a:'x', // `${evil()}`", " a:b,")], [False] * 9)
@@ -385,7 +427,8 @@ def selftest():
     eq('nytt felt under S', bud([(1, 0, core)], {core: ["  x = S.boat.trim + S['boat']['fuel'];"]})['lagrede_felt'], [core + ': nytt felt i lagringen (S.boat.trim finnes ikke fra før)'])
     eq('ny egenskap', bud([(1, 0, core)], {core: ['  v.sistRettet = t;']})['ok'], False)
     eq('ny nøkkel', bud([(1, 0, core)], {core: ['  S.boat = {fuel: 1, nyNokkel: 2};']})['ok'], False)
-    eq('kjent egenskap', bud([(1, 0, core)], {core: ['  v.fuel += 2; o = {money: 1};', '  // v.ukjent = 1']})['ok'], True)
+    eq('kjent egenskap', bud([(1, 0, core)], {core: ['  v.fuel += 2; o = {money: 1};', '  // drivstoffet fylles']})['ok'], True)
+    eq('et nytt felt i en kommentarlinje leses som kode (ingen linje hoppes over)', bud([(1, 0, core)], {core: ['  v.fuel += 2;', '  // v.ukjent = 1']})['ok'], False)
     eq('kode etter // i en tekst', bud([(1, 0, core)], {core: ["  x = 'a //'; v.ukjent = 1;"]})['ok'], False)
     eq('ny nøkkel på egen linje', bud([(1, 0, core)], {core: ['    heltNyNokkel: 2,']})['ok'], False)
     eq('function*', bud([(1, 0, core)], {core: ['function*nyGen(){}']})['nye_navn'], {core: ['nyGen']})
