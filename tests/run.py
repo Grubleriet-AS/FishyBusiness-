@@ -703,9 +703,6 @@ COVER['supabase/migrations/20261205100000_poker_bord.sql'] = ['sqltest', 'pokert
 COVER['supabase/migrations/20261210010000_poker_bordstakk.sql'] = ['sqltest']   # (table stakes and the check on time at the table between players, 09.12.2026)
 for _f in ('src/js/ui/09b-pub.js', 'src/js/ui/09c-pubsoc.js', 'src/js/ui/10h-world.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['pubmidt']))
 
-if __name__ == '__main__':
-    main()
-
 # S5 (steg 193, 03.12.2026): the wrasse in its own pots, played through near Egersund (needs the whole coast: release.py, game.py, build);
 # leppekal.py is the calibration, run by hand. On lines of their own for the merges
 LITE += ['leppetest']; COVER['tests/leppetest.py'] = ['leppetest']; COVER['tests/unit/leppefisk.test.mjs'] = []
@@ -722,3 +719,16 @@ COVER['tests/ordkvalitet.py'] = ['ordkvalitet']; COVER['tests/chunkstart.py'] = 
 for _f, _t in (('src/js/ui/08-actions.js', 'ordkvalitet'), ('src/js/core/03-simulation.js', 'ordkvalitet'), ('src/js/view3d/24-cinema.js', 'chunkstart'),
                ('src/js/view3d/06-buildings-lights.js', 'chunkstart'), ('src/js/core/05-vessels.js', 'landfast'), ('src/js/ui/03b-route.js', 'landfast')):
     COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + [_t]))
+# steg 225 (11.12.2026): the trial of a build where it is served (tools/release/autoprove.py), on a host that is not localhost, where the
+# game takes no test flag from the address: the trial stopped every automatic fix on test.detstorebla.no/auto/ for three weeks behind
+# Father's letter, and no test ran it. With 3D (the game starts as a player's), so alone; the first screens' files cover it too
+D3 += ['autoprovetest']
+for _f in ('tools/release/autoprove.py', 'tests/autoprovetest.py', 'src/js/ui/08b-letter.js', 'src/js/ui/08c-start.js', 'src/js/ui/08-actions.js'):
+    COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['autoprovetest']))
+COVER['tools/release/autosak.py'] = []; COVER['tools/release/patchplukk.py'] = []   # (their own --selftest)
+
+# (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
+# (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,
+# named, ran without 3D. Imported (tools/regresjon/) they were there all along)
+if __name__ == '__main__':
+    main()
