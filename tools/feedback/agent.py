@@ -10,7 +10,9 @@ Code environment, which sessions use without seeing it; it is never written anyw
                                                                                 the note after the schema (tools/feedback/notatskjema.py):
                                                                                 checked before it is saved, the text made from the fields
     python3 tools/feedback/agent.py note ID --status planned --note "..."       a new note on one already noted; its fields stay
-    python3 tools/feedback/agent.py run --report RAPPORT.md [--pr URL "title"]... [--n 12]
+    python3 tools/feedback/agent.py run --report RAPPORT.md [--pr URL "title"]... [--n 12] [--likevel]
+                                                                                the report to /admin; not sent when a line looks as if a
+                                                                                word was lost on its way through the shell (steg 229)
     python3 tools/feedback/agent.py tech [--days 7] [--out DIR]                 the errors and the frame rate by device to DIR/tech.json;
                                                                                 the save errors by themselves, whatever their count (steg 227)
     python3 tools/feedback/agent.py incidents [--days 30] [--out DIR]           the groundings, the blows and the collisions to DIR/incidents.json,
@@ -40,7 +42,7 @@ Code environment, which sessions use without seeing it; it is never written anyw
     python3 tools/feedback/agent.py --test list ...                             the same against the test project (what Jonas sends from
                                                                                 test.detstorebla.no); use another --out than production's
 """
-import argparse, base64, json, os, re, sys, tempfile, urllib.error, urllib.request
+import argparse, base64, json, os, re, subprocess, sys, tempfile, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -260,7 +262,7 @@ def main():
     sv = sub.add_parser('svar'); sv.add_argument('id', type=int); sv.add_argument('--text', required=True); sv.add_argument('--faq', required=True)
     sv.add_argument('--from', dest='src', required=False, help='the folder with feedback.json, for the player\'s text')
     r = sub.add_parser('run'); r.add_argument('--report', required=True); r.add_argument('--pr', nargs=2, action='append', metavar=('URL', 'TITLE'), default=[])
-    r.add_argument('--n', type=int, default=0)
+    r.add_argument('--n', type=int, default=0); r.add_argument('--likevel', action='store_true', help='send a report although a line looks as if a word was lost')
     o = ap.parse_args()
     URL = agent_url(o.test)
     if o.cmd == 'list':
@@ -340,7 +342,41 @@ def main():
         note(o)
     else:
         rep = open(o.report, encoding='utf-8').read()
-        rid = call('run', report=rep, prs=[{'url': u, 'title': t} for u, t in o.pr], n=o.n); print('report', rid)
+        lines, ok = send_report(rep, [{'url': u, 'title': t} for u, t in o.pr], o.n, o.likevel)
+        for l in lines: print(l)
+        if not ok: sys.exit(1)
+
+
+# What a word taken out of a line leaves behind (steg 229). Driften's report 11.12.2026 lost three words, a test's name among them,
+# where lines were put in by hand: a line written through the shell (echo "…", cat <<EOF, sed) has what stands in backticks run as a
+# command and what follows a dollar sign read as a variable, and both become nothing. The report itself is stored and shown as it is
+# sent (agent_run keeps 60 000 characters, the admin page escapes it and reads only headings and bold).
+# (the independent check: a function's name with (), two spaces after a full stop or a colon and double backticks round code are not
+# lost words; klynge.py's own draft has «G3.draw() failed»)
+LOST = (('to mellomrom midt i linja', re.compile(r'[^\s.:!?] {2,}\S')), ('tom parentes', re.compile(r'(?:^|\s)\(\s*\)')),
+        ('mellomrom før komma eller punktum', re.compile(r'\S [,.;](\s|$)')), ('tomt kodefelt', re.compile(r'(?:^|[\s(])``(?=[\s,.;:)]|$)')))
+
+
+def lost_words(text):
+    """[(line number, what)] for the lines of a report that look as if a word was lost. Indentation, tables, code blocks and the two
+    spaces of a Markdown line break are not signs of it."""
+    out = []; code = False
+    for k, l in enumerate((text or '').split('\n'), 1):
+        b = l.strip()
+        if b.startswith('```'): code = not code; continue
+        if code or b.startswith('|'): continue
+        out += [(k, what) for what, rx in LOST if rx.search(b)]
+    return out
+
+
+def send_report(rep, prs, n, force=False):
+    """(the lines to print, sent or not). A report with a line that looks as if a word was lost is not sent unless forced."""
+    lost = [] if force else lost_words(rep)
+    if lost:
+        L = rep.split('\n')
+        return (['IKKE SENDT: linje %d ser ut til å ha mistet et ord (%s): %s' % (k, what, L[k - 1].strip()[:120]) for k, what in lost[:10]] +
+                ['Skriv linja på nytt i fila med filverktøyet (aldri med echo, cat <<EOF eller sed i skallet: det tolker backticks og dollartegn), og send igjen; --likevel sender den som den er.']), False
+    return ['report %s' % call('run', report=rep, prs=prs, n=n)], True
 
 
 def draft(o):
@@ -433,6 +469,26 @@ def selftest():
         eq('list: list2 først, den gamle veien til den er deployet', (feedback_list(5), ops), ({'rows': [], 'noted': []}, ['list2', 'list']))
         pages = [{'cases': [{'id': 1}], 'left': 5, 'loose': [{'id': k, 'ts': str(k)} for k in p]} for p in ((1, 2), (3, 4), (5,), (1, 2))]
         call = lambda op, **kw: pages.pop(0)
+        # (steg 229) the report: a line put in through the shell loses what stands in backticks or after a dollar sign (the shell runs
+        # it as a command), as three words did in Driften's report 11.12.2026. Such a report is not sent as it is
+        skall = subprocess.run(['sh', '-c', 'cat <<EOF\n- Testen `ikkeenkommando229` er rød, og $IKKESATT229 mangler (`x229`).\nEOF'], capture_output=True, text=True).stdout
+        eq('skallet tar ordene i backticks og etter dollartegn', skall, '- Testen  er rød, og  mangler ().\n')
+        eq('en linje som har mistet ord, pekes ut', lost_words('## Topp\n\n' + skall), [(3, 'to mellomrom midt i linja'), (3, 'tom parentes')])
+        eq('tegnene etter et tapt ord', [w for _, w in lost_words('Testen  er rød\nSe  og `b`\nFila , som\nSaken ``, altså\nSlutt .')],
+           ['to mellomrom midt i linja', 'to mellomrom midt i linja', 'mellomrom før komma eller punktum', 'tomt kodefelt', 'mellomrom før komma eller punktum'])
+        hel = '## Driften\n\n**Det viktigste:** `klynge:0123abcd` (regresjon #1, `rulestest` R3) ble gitt opp.\n\n- #7: teknisk, fiske, alvor 3.\n  - innrykk\n| a  | b |\n```\nx  y\n```\n1. `a`, `b`.  \n'
+        eq('en hel rapport har ingen funn (innrykk, tabeller, kodeblokker og linjeskift med to mellomrom er lov)', lost_words(hel), [])
+        eq('kontrollen: funksjonsnavn med (), to mellomrom etter punktum eller kolon og doble backticks rundt kode er ikke tapte ord',
+           lost_words('- `klynge:0123abcd` TypeError: G3.draw() failed × 3 økter\n- The play() request was interrupted by a call to pause().\nFerdig.  Neste\nScore:  5\nSe ``kode med ` i`` her'), [])
+        sendt = []; forrige = call; call = lambda op, **kw: sendt.append((op, kw.get('n'))) or 41
+        try:
+            eq('rapporten med tapte ord sendes ikke', (send_report('## Topp\n' + skall, [], 2), sendt),
+               ((['IKKE SENDT: linje 2 ser ut til å ha mistet et ord (to mellomrom midt i linja): - Testen  er rød, og  mangler ().',
+                  'IKKE SENDT: linje 2 ser ut til å ha mistet et ord (tom parentes): - Testen  er rød, og  mangler ().',
+                  'Skriv linja på nytt i fila med filverktøyet (aldri med echo, cat <<EOF eller sed i skallet: det tolker backticks og dollartegn), og send igjen; --likevel sender den som den er.'], False), []))
+            eq('--likevel sender den som den er', (send_report('## Topp\n' + skall, [], 2, True)[1], sendt), (True, [('run', 2)]))
+            eq('en hel rapport sendes', send_report(hel, [], 1), (['report 41'], True))
+        finally: call = forrige
         eq('cases --alle: alle løse i én gjennomgang', [x['id'] for x in cases_all(2)['loose']], [5, 4, 3, 2, 1])
     finally:
         for f in os.listdir(d): os.remove(os.path.join(d, f))
