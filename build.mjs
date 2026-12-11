@@ -10,7 +10,8 @@ import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
-import { settInn as patchfiler } from './tools/ci/patchfil.mjs';   // (the patch notes in files of their own, steg 238)
+import { settInn as patchfiler } from './tools/ci/patchfil.mjs';
+import { utvid, maal } from './tools/ci/byggmerke.mjs';   // (the build's own marks, read one way by the build and the unit tests)   // (the patch notes in files of their own, steg 238)
 import { brotliCompressSync, gzipSync, constants as ZC } from 'node:zlib';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -35,20 +36,9 @@ const DIST = process.env.KYST_DIST || join(ROOT, PWA ? 'dist-pwa' : 'dist'), OUT
 // page (DSB_SRCMAP), so it moves no line, and the cloud (ui/10f-cloud.js srcMapStr) turns «index.html:41234:17» in an error's stack
 // into «ui/10f-cloud.js:248:17» before it is sent: the error list then points at the file and line to fix.
 const MARK = (f, l) => `/*@@src ${f}:${l}@@*/`;
-function expand(file, stack = []){
-  if (stack.includes(file)) throw new Error('include cycle: ' + [...stack, file].join(' -> '));
-  const text = readFileSync(join(SRC, file), 'utf8'), js = file.endsWith('.js');
-  // (@text puts a file in as one line, so the lines after it are where they were)
-  // (/*@patch(dir)*/[] is the patch notes that lie in files of their own, as one line of JSON; a file that is not a note stops the build)
-  const out0 = text.replace(/\/\*@text\(([^)]+)\)\*\/null/g, (_, path) => JSON.stringify(readFileSync(join(SRC, path), 'utf8').replace(/\n$/, '')).replace(/<\//g, '<\\/'))
-    .replace(/\/\*@include\(([^)]+)\)\*\/null|@include\(([^)]+)\)/g,
-    (_, jsonPath, path, at, whole) => expand(jsonPath || path, [...stack, file]).replace(/\n$/, '') + (js ? MARK(file, whole.slice(0, at).split('\n').length) : ''));
-  // The notes go in last, after every @include and @text of the file is expanded: nothing in a note's text is read as one of the
-  // build's own marks (the independent check of steg 238 laid a document into the page with «@include(» in a title; the readers
-  // refuse the marks in a note as well)
-  const out = js && out0.includes('/*@patch(') ? patchfiler(out0, SRC) : out0;
-  return js ? MARK(file, 1) + out : out;
-}
+// (the marks are read in tools/ci/byggmerke.mjs: a target is a file under src/ of a known type, the bare form is the template's only,
+// and a mark in any other form stops the build; the patch notes go in last, so nothing in a note's text is read as a mark)
+const expand = file => utvid(SRC, file, {merk:MARK, patch:patchfiler});
 function srcMarks(page){
   const lines = page.split('\n'), files = [], m = [];
   for (let i = 0; i < lines.length; i++){
@@ -219,7 +209,7 @@ if (PWA){
     // put in as it is, without the source marks the game's script gets. The parts must end as one <script>: the CSP below hashes exactly one
     // A part not named in the template would be left out without a word, so the build stops on it
     const parts = new Set();
-    let page = readFileSync(join(A, 'index.html'), 'utf8').replace(/^@include\(([^)]+)\)[ \t]*\r?$/gm, (_, p) => { parts.add(p); return readFileSync(join(A, p), 'utf8').replace(/\n$/, ''); });
+    let page = readFileSync(join(A, 'index.html'), 'utf8').replace(/^@include\(([^)]+)\)[ \t]*\r?$/gm, (_, p) => { parts.add(p); return readFileSync(maal(A, p, 'admin/index.html'), 'utf8').replace(/\n$/, ''); });
     const lost = readdirSync(A, {recursive:true}).map(f => String(f).split('\\').join('/')).filter(f => /\.(js|css)$/.test(f) && !parts.has(f));
     if (lost.length) throw new Error('admin: parts not in src/admin/index.html: ' + lost.join(', '));
     page = page.replace('/*@cloud*/null', cfg).replace('/*@regions*/null', reg).replace('/*@mkimg*/null', () => JSON.stringify(mk).replace(/</g, '\\u003c'));   // (a caption cannot end the script)
