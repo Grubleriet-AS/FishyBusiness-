@@ -21,7 +21,11 @@ ID = re.compile(r'^[a-z0-9][a-z0-9-]*$')
 # (the date, and the time the note was written when the writer gives it: only for the order within a day. ASCII digits, as the build)
 DATO = re.compile(r'^([0-9]{2})\.([0-9]{2})\.([0-9]{4})(?: ([0-9]{2}):([0-9]{2}))?$')
 # (the same as FORBUDT in patchfil.mjs: no HTML, no control or unseen characters, nothing unreadable, and none of the build's own marks)
-FORBUDT = re.compile('[<>\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff\ufff9-\ufffd\ud800-\udfff]|@@|@(?:include|text|patch)\\(')
+# (11.12.2026, the check of PR #571: the newer direction marks U+2066–2069 and U+061C, and the characters that show nothing; and a
+# text has at least one Latin letter or digit, SYNLIG, so a title cannot be one character nobody can see. A fixed list of
+# characters, not the Unicode classes: the build's reader and this one then answer the same whatever version each machine has)
+FORBUDT = re.compile('[<>\x00-\x1f\x7f-\x9f\xad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0\ufff9-\ufffd\ud800-\udfff]|@@|@(?:include|text|patch)\\(')
+SYNLIG = re.compile('[0-9A-Za-z\xc0-\xd6\xd8-\xf6\xf8-\u024f]')
 
 
 def _u16(s):
@@ -42,7 +46,7 @@ def er_notat(path):
 
 
 def _tekst(s, n):
-    return isinstance(s, str) and bool(s.strip()) and _u16(s) <= n and not FORBUDT.search(s)
+    return isinstance(s, str) and bool(s.strip()) and _u16(s) <= n and not FORBUDT.search(s) and bool(SYNLIG.search(s))
 
 
 def les(navn, tekst):
@@ -186,10 +190,17 @@ def selftest():
              ('en enslig surrogat', 'rutefane-111226.json', '["rutefane-111226", "11.12.2026", "a\\ud800b", "T", [["a", "b"]]]'), ('et tegn som ikke lot seg lese', 'rutefane-111226.json', ok[:2] + ['a\ufffdb'] + ok[3:]),
              ('byggets merke @include i en tekst', 'rutefane-111226.json', ok[:2] + ['a@include(../docs/x.md)b'] + ok[3:]), ('byggets merke @text', 'rutefane-111226.json', ok[:4] + [[['a', '/*@text(data/x.json)*/null']]]),
              ('byggets kildemerke', 'rutefane-111226.json', ok[:4] + [[['/*@@src js/ui/10i-shop.js:1@@*/', 'b']]]), ('et usynlig tegn i en linje', 'rutefane-111226.json', ok[:4] + [[['a\u200bb', 'c']]]),
-             ('et tegn som snur leseretningen', 'rutefane-111226.json', ok[:4] + [[['a\u202eb', 'c']]])]
+             ('et tegn som snur leseretningen', 'rutefane-111226.json', ok[:4] + [[['a\u202eb', 'c']]]),
+             # the check of PR #571: the newer direction marks, and texts that show nothing
+             ('et retningsmerke (U+2066)', 'rutefane-111226.json', ok[:4] + [[['a\u2066b', 'c']]]), ('et retningsmerke (U+2069)', 'rutefane-111226.json', ok[:2] + ['a\u2069b'] + ok[3:]),
+             ('det arabiske retningsmerket (U+061C)', 'rutefane-111226.json', ok[:4] + [[['a\u061cb', 'c']]]),
+             ('en tittel som bare er et mykt bindestrektegn', 'rutefane-111226.json', ok[:2] + ['\u00ad'] + ok[3:]), ('en tittel som bare er et usynlig fylltegn', 'rutefane-111226.json', ok[:2] + ['\u3164'] + ok[3:]),
+             ('en tittel som bare er blank blindeskrift', 'rutefane-111226.json', ok[:2] + ['\u2800'] + ok[3:]), ('en linje som bare er tegnsetting', 'rutefane-111226.json', ok[:4] + [[['...', 'c']]]), ('en tittel av bare emoji', 'rutefane-111226.json', ok[:2] + ['\U0001F41F' * 3] + ok[3:]),
+             ('et usynlig fylltegn inne i en tekst', 'rutefane-111226.json', ok[:4] + [[['a\u3164b', 'c']]])]
     # ... and what is a note in both: the time after the date, entities and look-alikes (they are text on the screen), emoji within the limits
     godtas = [('klokkeslett etter datoen', ok[:1] + ['11.12.2026 16:05'] + ok[2:]), ('en entitet er tekst', ok[:4] + [[['&lt;img onerror=x&gt; &#60;', 'b']]]), ('fullbredde-tegn er tekst', ok[:4] + [[['\uff1cb\uff1e javascript:x', 'b']]]),
-              ('emoji innenfor lengdene', ok[:2] + ['\U0001F41F' * 60] + ok[3:]), ('et krøllalfa alene', ok[:4] + [[['skriv til post@detstorebla.no', 'b']]])]
+              ('emoji innenfor lengdene', ok[:2] + ['Fisk ' + '\U0001F41F' * 56 + '\u26a0\ufe0f'] + ok[3:]), ('et krøllalfa alene', ok[:4] + [[['skriv til post@detstorebla.no', 'b']]]),
+              ('en tekst som bare er et tall', ok[:4] + [[['9', '9']]]), ('samiske og andre latinske bokstaver', ok[:2] + ['Čáhci \u2013 đ'] + ok[3:])]
     for what, e in godtas: eq('et notat: ' + what, les('rutefane-111226.json', j(e))[0] is not None, True)
     eq('to notater samme dag: det som er skrevet sist, står øverst; uten klokkeslett regnes det som 00:00',
        [e[0] for e in sorter([['a-1', '11.12.2026 09:00', 'a', 'a', []], ['z-1', '11.12.2026 16:05', 'a', 'a', []], ['m-1', '11.12.2026', 'a', 'a', []], ['aal-1', '12.12.2026', 'a', 'a', []], ['z-2', '12.12.2026', 'a', 'a', []]])], ['aal-1', 'z-2', 'z-1', 'a-1', 'm-1'])

@@ -292,6 +292,27 @@ def stands(now, n, arrived, jonas, fresh, hold=()):
 TILBAKE_NADE = 30   # minutes: «Slipp» moves main and merges it back in the same job; until then nothing is wrong
 
 
+def odelagte(ref, show=None, names=None):
+    """[(file, why)] of the files in the notes' folder at ref that are not notes (11.12.2026, the check of PR #571). The gate stops a
+    fix that adds one, but a file that comes in another way (a session, a merge by hand) stops every build, the test edition's
+    too, until it is repaired or taken away: the build never guesses at a note. show and names as note_files."""
+    if names is None:
+        t = subprocess.run(['git', 'ls-tree', '--name-only', ref, patchfil.DIR], cwd=ROOT, capture_output=True, text=True)
+        names = [f for f in t.stdout.splitlines() if patchfil.er_notat(f)] if not t.returncode else []
+    show = show or (lambda f: git('show', '%s:%s' % (ref, f), ok=False))
+    out = []
+    for f in names:
+        try: e, why = patchfil.les(os.path.basename(f), show(f))
+        except Exception: e, why = None, 'fila kan ikke leses som tekst'
+        if not e: out.append((f, why))
+    return out
+
+
+def notat_linje(od):
+    """The lines of --staar for the files of odelagte."""
+    return ['BYGGET STOPPER: %s er ikke et patchnotat (%s). Rett fila etter LES.md i mappa, eller ta den bort; til da bygges ingenting, heller ikke til testadressen.' % x for x in od]
+
+
 def tilbake_linje(inne, say, alder_min=None, sak=None):
     """The lines of --staar with the word that main is not merged back into the working branch (steg 237, 11.12.2026: after a fix
     has gone out alone «Slipp» merges main back; when it cannot, the next release's pull request stands in conflict, and until this
@@ -546,6 +567,7 @@ def main():
                 try: sak = bool([i for i in (gh_api('repos/%s/issues?state=open&labels=tilbakefletting&per_page=5' % REPO) or []) if 'pull_request' not in i])
                 except Exception: sak = None
         say = tilbake_linje(inne, say, alder, sak)
+        say += notat_linje(odelagte(head))
         print('\n'.join(say) if say else 'SLIPPET STÅR IKKE'); return 0
     print(title); print(); print(body)
     make = pr_now(a.auto, a.dry, a.last, stop, kinds)
@@ -698,6 +720,9 @@ def selftest():
     nf = {'src/js/ui/phone/patch/kart-101226.json': '["kart-101226", "10.12.2026", "Kartet", "The chart", [["a", "b"]]]', 'src/js/ui/phone/patch/rutefane-111226.json': '["rutefane-111226", "11.12.2026", "Rutefanen", "The route tab", [["a", "b"]]]',
           'src/js/ui/phone/patch/odelagt-111226.json': 'alert(1)'}
     chk(note_files('x', show=nf.get, names=sorted(nf)) == [('rutefane-111226', '11.12.2026', 'Rutefanen'), ('kart-101226', '10.12.2026', 'Kartet')], 'note_files: the notes in files of their own, newest first, a file that is not a note left out', note_files('x', show=nf.get, names=sorted(nf)))
+    # (the check of PR #571: a file there that is not a note stops every build until it is repaired; --staar names it)
+    chk(odelagte('x', show=nf.get, names=sorted(nf)) == [('src/js/ui/phone/patch/odelagt-111226.json', 'ikke gyldig JSON')] and notat_linje(odelagte('x', show=nf.get, names=sorted(nf)))[0].startswith('BYGGET STOPPER: src/js/ui/phone/patch/odelagt-111226.json er ikke et patchnotat (ikke gyldig JSON)')
+        and notat_linje([]) == [] and "say += notat_linje(odelagte(head))" in open(os.path.abspath(__file__), encoding='utf-8').read(), 'odelagte: --staar names a file in the notes\' folder that is not a note', odelagte('x', show=nf.get, names=sorted(nf)))
     chk('note_files(ref) + liste' in open(os.path.abspath(__file__), encoding='utf-8').read(), 'patch_ids has the note files above the list', '')
     # steg 237: main not merged back into the working branch is said, alone or after the other lines, and never when it is merged
     tl = tilbake_linje(False, [], 600, True)
