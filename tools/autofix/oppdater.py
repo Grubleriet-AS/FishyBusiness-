@@ -57,9 +57,10 @@ def git_env(hooks=None, fil='never'):
 
 
 def git(d, *a, check=True, raw=False, hooks=None, fil='never'):
-    p = subprocess.run(['git'] + list(a), cwd=d, capture_output=True, text=not raw, env=git_env(hooks, fil))
-    if check and p.returncode: raise RuntimeError('git %s: %s' % (' '.join(a[:3]), (p.stderr if not raw else p.stderr.decode('utf-8', 'replace') or '').strip()[:300]))
-    return p.stdout if check else p
+    # (bytes, decoded as they are: read as text, a lone CR in a diff became a line break, and what followed it was never read)
+    p = subprocess.run(['git'] + list(a), cwd=d, capture_output=True, env=git_env(hooks, fil))
+    if check and p.returncode: raise RuntimeError('git %s: %s' % (' '.join(a[:3]), p.stderr.decode('utf-8', 'replace').strip()[:300]))
+    return (p.stdout if raw else p.stdout.decode('utf-8', 'surrogateescape')) if check else p
 
 
 def notater_av(lines):
@@ -263,6 +264,10 @@ def selftest():
        (t['what'], t['liste_som_arbeid'], t['filer'], t['flyttet'], t['arbeid_inne'], t['rent_tre']), ('notat', True, ['kart-111226.json'], True, True, True))
     eq('notatet i fila er det rettingen skrev, med klokkeslettet for rettingens siste commit etter datoen',
        (t['notat'][:1] + t['notat'][2:], bool(re.fullmatch(r'11\.12\.2026 [0-2][0-9]:[0-5][0-9]', t['notat'][1]))), (['kart-111226', 'Tittel', 'Title', [['Dra og knips i kartet, båtens «egen» fart.', 'Line.']]], True))
+    # round 2 of the check of PR #571: what follows a lone CR in an added line is read, and an entry with one is not text
+    t = prove(liste(E('kart-111226', "Linje.\\rskjult"), g).replace('\\r', '\r'), liste(r, g))
+    eq('en oppføring med en CR i seg er ikke bare tekst: røres ikke', (t['what'], t['flyttet']), ('nei', False))
+    eq('linjene i en diff deles bare på linjeskift', patchplukk.added('@@ -1,0 +2 @@\n+a\rb\u2028c\n'), ['a\rb\u2028c'])
     eq('klokkeslettet er norsk tid, sommer og vinter', (klokke(1796997600), klokke(1783000800)), ('15:00', '16:00'))
     # the check of PR #571: no hook of the fix's own tree runs in Driften's session; only the session's own push guard, at the push
     try:
