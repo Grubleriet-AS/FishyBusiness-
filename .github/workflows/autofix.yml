@@ -77,9 +77,9 @@ on:
       ko:
         description: 'Bare for workflowen «Kanari»: PR-nummeret til en flettet retting i køen (merkelappen kanari-ko) som nå slippes alene'
         required: false
-# No rights at the top: each job asks for its own. The PR's code (the build and the tests in «tester» and «gate») runs with a token
-# that can only read, not kept on the disk (persist-credentials: false); the rights to merge, label, comment and release are only in
-# «utfall», after the gate has answered (20.11.2026).
+# No rights at the top: each job asks for its own. The PR's code (the build and the tests in «tester», «igjen», «siste» and «mot-main»)
+# runs with a token that can only read, not kept on the disk (persist-credentials: false); the rights to merge, label, comment and
+# release are only in «utfall» and «slipp», after the gate has answered (20.11.2026; the jobs as they are from steg 231).
 permissions: {}
 concurrency:
   group: autofix-${{ github.event.pull_request.number || (inputs.ko && format('ko-{0}', inputs.ko)) || format('prove-{0}', inputs.pr) }}
@@ -421,6 +421,7 @@ jobs:
       issues: read
     outputs:
       code: ${{ steps.k.outputs.code || steps.gate.outputs.code }}
+      sum: ${{ steps.sum.outputs.sum }}   # (the fingerprint of gate.json as this job wrote it: «utfall» and «slipp» read no other)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -471,6 +472,10 @@ jobs:
           set +e
           python3 porten/tools/autofix/gate.py --oppfrisk-kontroll --plan gate.json --pr "$PR" --out gate.json > gate-k.txt; c=$?
           if [ "$c" = 0 ] || [ "$c" = 3 ]; then cp gate-k.txt gate.txt; cat gate.txt; echo "code=$c" >> "$GITHUB_OUTPUT"; else echo "kontroll-ok kunne ikke leses på nytt (kode $c): svaret står som det var"; fi
+      # (steg 231: an artifact can be swapped by a job that runs the fix's code later in the run; a job's output cannot. The jobs
+      # that merge and release take the gate's answer only when it is the file with this fingerprint)
+      - id: sum
+        run: echo "sum=$(sha256sum gate.json 2>/dev/null | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"   # (empty when the gate itself failed and wrote no answer: then the fix is stopped, and nothing reads the file)
       - uses: actions/upload-artifact@v4
         with:
           name: porten
@@ -524,6 +529,17 @@ jobs:
         if: needs.plan.outputs.ko != 'true'
         with:
           name: porten
+          path: svar
+      # (steg 231) the gate's answer is unpacked into a folder of its own (svar/), never over this job's tree or the gate's files, and
+      # it is read only when it is the file «gate» wrote: its fingerprint comes as the job's output, which no other job can write
+      - name: Portens svar er det gate skrev
+        if: needs.plan.outputs.ko != 'true'
+        env:
+          SUM: ${{ needs.gate.outputs.sum }}
+        run: |
+          # (no answer at all, when the gate itself failed: only the comment «stoppet» is made, from the gate's printout)
+          if [ -z "$SUM" ] && [ ! -e svar/gate.json ] && [ "${{ needs.gate.outputs.code }}" != 0 ]; then exit 0; fi
+          [ -z "$(find svar -type l | head -n 1)" ] && [ -n "$SUM" ] && [ "$(sha256sum svar/gate.json | cut -d' ' -f1)" = "$SUM" ] || { echo "::error::portens svar (svar/gate.json) er ikke fila jobben gate skrev: ingenting flettes, merkes eller slippes"; exit 1; }
       - name: Fletter inn og ruller ut
         if: needs.gate.outputs.code == '0' && needs.plan.outputs.ko != 'true'
         env:
@@ -537,7 +553,7 @@ jobs:
           # (steg 228: and still open; a run behind one that merged the PR has nothing to merge)
           [ "$(gh pr view "$PR" --json state -q .state)" = OPEN ] || { echo "PR-en er ikke åpen lenger; ingenting å flette"; exit 0; }
           # a middels fix (G2): the check's yes must still stand, set after the last commit, now that the tests are done
-          if ! python3 porten/tools/autofix/gate.py --sjekk-kontroll --plan gate.json --pr "$PR" > kontroll.txt 2>&1; then
+          if ! python3 porten/tools/autofix/gate.py --sjekk-kontroll --plan svar/gate.json --pr "$PR" > kontroll.txt 2>&1; then
             cat kontroll.txt
             gh label create venter-pa-jonas --color FBCA04 --description "Klar: middels eller høy risiko, venter på ett klikk fra Jonas" 2>/dev/null || true
             gh pr edit "$PR" --add-label venter-pa-jonas
@@ -548,11 +564,22 @@ jobs:
           cat kontroll.txt
           gh pr edit "$PR" --remove-label venter-pa-jonas 2>/dev/null || true   # (set by an earlier run, before the check had answered)
           gh pr edit "$PR" --remove-label autofix-stoppet 2>/dev/null || true   # (steg 228: set by an earlier run that this one has answered otherwise)
-          { echo "Porten slapp rettingen ut: $(sed -n 's/^SLIPPES UT: //p' gate.txt | head -1)."; echo; echo '```'; tail -n 3 gate.txt; echo '```'; echo; echo "Flettes inn og rulles ut til testutgaven (test.detstorebla.no) nå; så slippes rettingen alene til spillerne på detstorebla.no når den holder mot deres versjon."; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
+          { echo "Porten slapp rettingen ut: $(sed -n 's/^SLIPPES UT: //p' svar/gate.txt | head -1)."; echo; echo '```'; tail -n 3 svar/gate.txt; echo '```'; echo; echo "Flettes inn og rulles ut til testutgaven (test.detstorebla.no) nå; så slippes rettingen alene til spillerne på detstorebla.no når den holder mot deres versjon."; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           gh pr comment "$PR" --body-file body.md
           # (steg 231: GitHub merges only when the PR's head still is the commit the gate tested; a commit pushed between the check
           # above and this line makes the merge fail, and the run for that commit tests it)
-          gh pr merge "$PR" --squash --delete-branch --match-head-commit "$SHA"
+          # A merge GitHub refuses is said, never silent (the coordinator's addition from steg 229): most often another fix has laid
+          # its entry at the top of the patch notes meanwhile (src/js/ui/phone/07-patch.js), so the two collide. The fix is not rewritten
+          # here to fit: what is merged is the commit that was tested, so it waits for one click
+          if ! gh pr merge "$PR" --squash --delete-branch --match-head-commit "$SHA" > flett.txt 2>&1; then
+            cat flett.txt
+            gh label create venter-pa-jonas --color FBCA04 --description "Klar: middels eller høy risiko, venter på ett klikk fra Jonas" 2>/dev/null || true
+            gh pr edit "$PR" --add-label venter-pa-jonas || true
+            { echo "**Venter på deg: porten slapp rettingen ut, men GitHub flettet den ikke.**"; echo; echo "Oftest er grunnen at en annen retting har lagt en oppføring øverst i patchnotatene i mellomtiden, så de to kolliderer i \`src/js/ui/phone/07-patch.js\`; da løses konflikten på PR-en (knappen «Resolve conflicts», behold begge oppføringene), og porten prøver den nye commiten. Har PR-en fått en ny commit, prøver porten den av seg selv."; echo; echo '```'; head -c 1200 flett.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > flett-body.md
+            gh pr comment "$PR" --body-file flett-body.md
+            exit 0
+          fi
+          cat flett.txt
           gh workflow run deploy.yml --ref ${{ needs.plan.outputs.base }}
       # Straight to the players (Jonas 16.11.2026: «Jeg vil hovedsaklig at feilrettingen skjer der brukerne er, altså på
       # produksjonsutgaven»; his choice the same day: only the fix, at once). The fix alone is picked onto a branch from main
@@ -609,12 +636,12 @@ jobs:
             gh label create venter-pa-jonas --color FBCA04 --description "Klar: middels eller høy risiko, venter på ett klikk fra Jonas" 2>/dev/null || true
             gh pr edit "$PR" --add-label venter-pa-jonas
             gh pr edit "$PR" --remove-label autofix-stoppet 2>/dev/null || true   # (steg 228: tested and without a fault now, whatever an earlier run said)
-            if grep -q 'uten ja fra den uavhengige kontrollen' gate.txt; then echo "Mangler bare den uavhengige kontrollen: settes merkelappen \`kontroll-ok\` på denne commiten (\`tools/autofix/kontroll.md\`), prøver porten på nytt og slipper rettingen selv." > kontroll-note.md; else : > kontroll-note.md; fi
-            { echo "**Venter på deg: rettingen går ikke ut uten ditt klikk** (risiko $(sed -n 's/^risiko: //p' gate.txt | head -1), \`tools/ci/risiko.py\`)."; echo; cat kontroll-note.md; echo; echo "Ser den riktig ut, trykker du «Merge» på PR-en. Den går da til testutgaven og med neste slipp. Vil du ikke ha den, lukker du PR-en."; echo; echo '```'; head -c 3500 gate.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
+            if grep -q 'uten ja fra den uavhengige kontrollen' svar/gate.txt; then echo "Mangler bare den uavhengige kontrollen: settes merkelappen \`kontroll-ok\` på denne commiten (\`tools/autofix/kontroll.md\`), prøver porten på nytt og slipper rettingen selv." > kontroll-note.md; else : > kontroll-note.md; fi
+            { echo "**Venter på deg: rettingen går ikke ut uten ditt klikk** (risiko $(sed -n 's/^risiko: //p' svar/gate.txt | head -1), \`tools/ci/risiko.py\`)."; echo; cat kontroll-note.md; echo; echo "Ser den riktig ut, trykker du «Merge» på PR-en. Den går da til testutgaven og med neste slipp. Vil du ikke ha den, lukker du PR-en."; echo; echo '```'; head -c 3500 svar/gate.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           else
             gh label create autofix-stoppet --color B60205 --description "Porten stoppet den automatiske rettingen" 2>/dev/null || true
             gh pr edit "$PR" --add-label autofix-stoppet
-            { echo "Porten stoppet den automatiske rettingen. Den venter på Jonas."; echo; echo '```'; head -c 3500 gate.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
+            { echo "Porten stoppet den automatiske rettingen. Den venter på Jonas."; echo; echo '```'; head -c 3500 svar/gate.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           fi
           gh pr comment "$PR" --body-file body.md
           [ "${{ needs.gate.outputs.code }}" = 3 ] || exit 1
@@ -655,11 +682,13 @@ jobs:
         if: needs.plan.outputs.ko != 'true'
         with:
           name: porten
+          path: svar
       # (from the queue: the gate's answer is the first run's, the one that merged the fix)
       - uses: actions/download-artifact@v4
         if: needs.plan.outputs.ko == 'true'
         with:
           name: porten
+          path: svar
           run-id: ${{ needs.plan.outputs.ko_run }}
           github-token: ${{ github.token }}
       - name: 'Rettingen alene på main: bygget og testene'
@@ -684,10 +713,10 @@ jobs:
           set +e
           # (--kyst, steg 228: this build too has the whole coast's map packs, as the gate's test jobs; requests: tools/map/game.py fetches them)
           pip install -q requests > /dev/null 2>&1 || true
-          python3 porten/tools/autofix/gate.py --kyst --forbered --alt --repo . --base "$MAIN" --kontroll gate.json --out mm/del-main.json > mm/forbered.txt 2>&1
+          python3 porten/tools/autofix/gate.py --kyst --forbered --alt --repo . --base "$MAIN" --kontroll svar/gate.json --out mm/del-main.json > mm/forbered.txt 2>&1
           tail -n 5 mm/forbered.txt
           # (this job's own reading of the answers, to know whether to go on and which tests are the proof; «slipp» takes the decision)
-          python3 porten/tools/autofix/gate.py --avgjor --rent --repo . --base "$MAIN" --kontroll gate.json --dir mm --out mm/gate-main-her.json > mm/gate-main-her.txt 2>&1; code=$?
+          python3 porten/tools/autofix/gate.py --avgjor --rent --repo . --base "$MAIN" --kontroll svar/gate.json --dir mm --out mm/gate-main-her.json > mm/gate-main-her.txt 2>&1; code=$?
           set -e
           tail -n 20 mm/gate-main-her.txt
           if [ "$code" != 0 ]; then st porten; exit 0; fi
@@ -725,7 +754,7 @@ jobs:
     # no Node. It lays the fix on main itself (git only), checks that the tree is the one «mot-main» tested, takes the decision
     # against main from the answers (gate.py --avgjor --rent, with its own reading of the fix), uploads the build «mot-main» made to
     # /auto/ and opens it there (the working branch's copy of autoprove.py, in the browser), and starts «Slipp» on the branch it made
-    needs: [plan, utfall, mot-main]
+    needs: [plan, gate, utfall, mot-main]
     if: ${{ !cancelled() && needs.utfall.outputs.videre == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -753,11 +782,13 @@ jobs:
         if: needs.plan.outputs.ko != 'true'
         with:
           name: porten
+          path: svar
       # (from the queue: the gate's answer is the first run's, the one that merged the fix)
       - uses: actions/download-artifact@v4
         if: needs.plan.outputs.ko == 'true'
         with:
           name: porten
+          path: svar
           run-id: ${{ needs.plan.outputs.ko_run }}
           github-token: ${{ github.token }}
       # (what «mot-main» wrote comes from a machine where the fix's code ran: each artifact is unpacked into a folder of its own,
@@ -784,8 +815,15 @@ jobs:
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           KANARI: ${{ vars.KANARI }}   # (the switch of G4, steg 222)
           KO: ${{ needs.plan.outputs.ko }}   # (true: started from the queue behind the canary, steg 226)
+          SUM: ${{ needs.gate.outputs.sum }}   # (the fingerprint of the gate's answer; from the queue the answer is an earlier run's, which no job of this run can write)
         run: |
           say(){ { echo "$1"; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > slipp-body.md; gh pr comment "$PR" --body-file slipp-body.md; }
+          # what other jobs wrote is read as files and nothing else: no links out of the folders, and the gate's answer is the file
+          # «gate» wrote («mot-main» ran the fix's code after it was uploaded)
+          if [ -n "$(find svar mm dist-pwa -type l 2>/dev/null | head -n 1)" ] || { [ "$KO" != true ] && [ "$(sha256sum svar/gate.json 2>/dev/null | cut -d' ' -f1)" != "$SUM" ]; }; then
+            say "Rettingen ligger på testutgaven, men filene fra prøven mot spillernes versjon er ikke slik jobbene skrev dem (portens svar eller en lenke ut av mappa), så den slippes ikke alene. Den kommer til detstorebla.no med neste slipp. Se på kjøringen: dette skal ikke skje av seg selv."
+            exit 0
+          fi
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # (the canary, as in the queue's door in «utfall»: every final word on the fix takes it out of the queue, and the door is
           # asked once more before main is moved)
@@ -823,7 +861,7 @@ jobs:
           set +e
           # (--kontroll: the check's answer from the gate on the PR; this branch has no PR of its own. The budget is counted again, against
           # main. The files, the size, the code and the risk are read here, from this job's own tree; only the tests' answers are «mot-main»'s)
-          python3 porten/tools/autofix/gate.py --avgjor --rent --repo . --base "$MAIN" --kontroll gate.json --dir mm --out gate-main.json > gate-main.txt 2>&1; code=$?
+          python3 porten/tools/autofix/gate.py --avgjor --rent --repo . --base "$MAIN" --kontroll svar/gate.json --dir mm --out gate-main.json > gate-main.txt 2>&1; code=$?
           set -e
           tail -n 20 gate-main.txt
           if [ "$code" != 0 ]; then

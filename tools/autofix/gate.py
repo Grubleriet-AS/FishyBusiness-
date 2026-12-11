@@ -291,22 +291,24 @@ T_URL = re.compile(r'https?://([^\s\'"`<>)\]]*)', re.I)
 # our own hosts, this machine, and the names kept for tests and examples (RFC 2606 and 6761), which lead nowhere
 T_VERT_OK = re.compile(r'^(?:(?:(?:www|test)\.)?detstorebla\.no|127\.0\.0\.1|localhost|(?:[a-z0-9-]+\.)*(?:test|example|invalid)|(?:[a-z0-9-]+\.)?example\.(?:com|org|net))(?=$|[:/?#])', re.I)
 T_ENV_OK = re.compile(r'os\.environ\.(?:get|setdefault)\(\s*[\'"]KYST_[A-Z0-9_]+[\'"]|os\.environ\[\s*[\'"]KYST_[A-Z0-9_]+[\'"]\s*\]|process\.env\.KYST_[A-Z0-9_]+\b')
-T_ENV = re.compile(r'\benviron\b|\bgetenv\b|process\.env\b')
+T_ENV = re.compile(r'\benviron\b|\bgetenv\b|process\.env\b|\bprocess\s*\[')
 T_RISIKO = [
     # (not a fault as in src/: the tests here load the game's own files this way, new Function(readFileSync(...)) in the unit tests
     # and eval inside the text a browser test hands to the page, so the gate cannot tell an honest one from another)
     (re.compile(r'\beval\s*\(|(?<![.\w])exec\s*\(|(?<![.\w])compile\s*\(|__import__|\bimportlib\b|\brunpy\b|\bnew\s+Function\b|\bFunction\s*\(\s*[\'"`]'), 'tekst som kjøres som kode'),
     (T_ENV, 'leser maskinens miljøvariabler (annet enn KYST_*)'),
-    (re.compile(r'\bsubprocess\b|\bos\.(?:system|popen|exec\w*|spawn\w*|fork\w*|kill\w*|startfile)\b|\.(?:system|popen)\s*\(|\bpty\b|\bctypes\b|\bcffi\b|\bmultiprocessing\b|'
+    (re.compile(r'subprocess|\bfrom\s+os\s+import\b(?!\s+path\s*$)|\bimport\s+os\s+as\b|\bos\.(?:system|popen|exec\w*|spawn\w*|fork\w*|kill\w*|startfile)\b|\.(?:system|popen)\s*\(|\bpty\b|\bctypes\b|\bcffi\b|\bmultiprocessing\b|'
                 r'child_process|worker_threads|node:(?:vm|module|cluster|process|os|inspector|repl)\b|\bprocess\.(?:binding|dlopen|kill|mainModule)\b'), 'starter et annet program eller går utenom språkets vegger'),
-    (re.compile(r'\burllib3?\b|\bimport\s+requests\b|\brequests\.\w+\s*\(|\bsocket\b|\bhttp\.(?:client|server)\b|\bhttpx\b|\baiohttp\b|\bftplib\b|\bsmtplib\b|\btelnetlib\b|\bxmlrpc\b|'
+    (re.compile(r'open_connection|start_server|create_connection|\b(?:from|import)\s+http\b|\burllib3?\b|\bimport\s+requests\b|\brequests\.\w+\s*\(|\bsocket\b|\bhttp\.(?:client|server)\b|\bhttpx\b|\baiohttp\b|\bftplib\b|\bsmtplib\b|\btelnetlib\b|\bxmlrpc\b|'
                 r'\bwebsockets?\b|\bparamiko\b|node:(?:net|http|https|http2|dgram|tls|dns)\b'), 'snakker med nettet utenom nettleseren'),
-    (re.compile(r'expanduser|[\'"`](?:~|/(?:proc|etc|home|root|var|sys|run|mnt|opt|usr|srv)(?:/|[\'"`]))|\.ssh\b|\.netrc|\.git\b|\.aws\b|\.npmrc|GITHUB_|ACTIONS_|RUNNER_|(?:\.\.[/\\]){3,}'), 'filer utenfor repoet'),
+    (re.compile(r'expanduser|\.home\s*\(|\bhomedir\b|[\'"`](?:~|/(?:proc|etc|home|root|var|sys|run|mnt|opt|usr|srv)(?:/|[\'"`]))|\.ssh\b|\.netrc|\.git\b|\.aws\b|\.npmrc|GITHUB_|ACTIONS_|RUNNER_|(?:\.\.[/\\]){3,}'), 'filer utenfor repoet'),
     (re.compile(r'\bimport\s*\((?!\s*[\'"](?:node:(?:fs|path|url|assert|zlib|crypto)|\.{1,2}/)[^\'"]*[\'"]\s*\))'), 'kode som hentes inn mens testen går'),
     (re.compile(r'\b(?:get|set|del)attr\s*\(|\bvars\s*\(|\bglobals\s*\(|\blocals\s*\(|\b__(?!file__|name__|main__|init__)\w+__\b|\bmarshal\b|\bpickle\b|\bbuiltins\b|\bsys\.modules\b|'
                 r'\bcodecs\b|\bbytes\.fromhex\b|\\x[0-9a-fA-F]{2}|\bglobalThis\s*\[|\bReflect\b|\bconstructor\s*\(|\[\s*[\'"]constructor[\'"]\s*\]'), 'noe skanningen ikke kan se gjennom'),
 ]
 T_OPP2 = re.compile(r'(?:\.\.[/\\]){2,}')            # (a file right in tests/: two levels up is out of the repository)
+# (in Node a module can be named with or without «node:», so the test is the other way round: only these, and files by a relative path)
+T_NODE_MODUL = re.compile(r'(?:\bfrom\s*|\bimport\s*|\brequire\s*\(\s*)[\'"`](?!(?:node:)?(?:fs|path|url|assert|zlib|crypto)(?:/promises)?[\'"`]|\.{1,2}/)|\bcreateRequire\b|\brequire\s*\((?!\s*[\'"`])')
 T_NODE_NETT = re.compile(r'\bfetch\s*\(|XMLHttpRequest')   # (the unit tests run in Node, where fetch is the machine's own)
 
 
@@ -314,8 +316,9 @@ def test_code(f, line):
     """What an added line of a file under tests/ does that the gate must stop or cannot decide: [(fault, what)], fault True for
     what is never a test's business (another host), False for what waits for Jonas. A line that is a comment
     from its start, and the data files a test only reads (T_DATA), are left out."""
-    c = line.strip()
-    if not c or c.startswith('#') or c.startswith('//') or f.lower().endswith(T_DATA): return []
+    c = line.strip(); py = f.lower().endswith('.py')
+    # (a comment in the file's own language only: «//» starts a line of Python that divides, «#» a private field in JavaScript)
+    if not c or c.startswith('#' if py else '//') or f.lower().endswith(T_DATA): return []
     out = []
     for m in T_URL.finditer(c):
         if T_VERT_OK.match(m.group(1)): continue
@@ -324,7 +327,8 @@ def test_code(f, line):
     for rx, what in T_RISIKO:
         if rx.search(T_ENV_OK.sub('', c) if rx is T_ENV else c): out.append((False, what))
     if f.count('/') == 1 and T_OPP2.search(c): out.append((False, 'filer utenfor repoet'))
-    if f.startswith('tests/unit/') and T_NODE_NETT.search(c): out.append((False, 'snakker med nettet utenom nettleseren'))
+    if not py and T_NODE_NETT.search(c): out.append((False, 'snakker med nettet utenom nettleseren'))
+    if not py and T_NODE_MODUL.search(c): out.append((False, 'henter inn noe annet enn filer i repoet og Nodes fs, path, url, assert, zlib og crypto'))
     return list(dict.fromkeys(out))
 
 
@@ -921,7 +925,8 @@ def wf_jobber(wf):
 # what in a job's text runs code of the tree under test (the fix's build and tests), and what gives a job something to lose
 WF_KODE = [(re.compile(r'gate\.py(?![^\n]*--(?:lag-plan|rode|rent|sjekk-kontroll|oppfrisk-kontroll|selftest)\b)'), 'porten i en modus som bygger og kjører tester'),
            (re.compile(r'(?<![\w-])node\s+(?!--version)\S'), 'node'), (re.compile(r'build\.mjs'), 'bygget'), (re.compile(r'tests/run\.py|tests/unit/'), 'testene'),
-           (re.compile(r'python3?\s+(?!porten/|-c\b|-I\s+-c\b|-m\s+playwright\b|-m\s+pip\b)\S+'), 'et skript fra treet som prøves'), (re.compile(r'\bnpm\b|\bnpx\b|\bmake\b'), 'npm eller make')]
+           (re.compile(r'python3?\s+(?!porten/|-c\b|-I\s+-c\b|-m\s+playwright\b|-m\s+pip\b)\S+'), 'et skript fra treet som prøves'), (re.compile(r'\bnpm\b|\bnpx\b|\bmake\b'), 'npm eller make'),
+           (re.compile(r'(?<![\w/.-])(?:bash|sh)\s+(?!-c\b|-e\b)[\w./-]+|^\s+\./[\w./-]+', re.M), 'et skallskript fra treet som prøves')]
 WF_SKRIV = [(re.compile(r'(?m)^\s+[a-z-]+:\s*write\b'), 'en rettighet til å skrive'), (re.compile(r'secrets\.'), 'en hemmelighet'),
             (re.compile(r'id-token'), 'et id-token')]
 
@@ -940,6 +945,9 @@ def wf_tillit(wf):
         if kode and t.count('actions/checkout@') != t.count('persist-credentials: false'): out.append('%s: kjører rettingens kode, og en checkout lar nøkkelen ligge på disken' % navn)
         # (python3 -c looks for what it imports in the folder the job stands in first; -I leaves that folder out)
         if not kode and re.search(r'python3?\s+-c\b', t): out.append('%s: python3 -c uten -I, så en fil i mappa jobben står i kan lastes i stedet for et bibliotek' % navn)
+        # (what another job wrote is unpacked into a folder of its own, never over the job's tree, the gate's files or .git)
+        if skriv and any('path:' not in b.split('\n      - ')[0] for b in t.split('actions/download-artifact@')[1:]):
+            out.append('%s: kan skrive eller har en hemmelighet, og pakker ut en artefakt rett i arbeidsmappa (uten path)' % navn)
         if skriv and 'needs.plan.outputs.sha' in ''.join(re.findall(r'actions/checkout@[^\n]*\n(?:\s+(?:with:|[a-z-]+: [^\n]*)\n)*', t)):
             out.append('%s: kan skrive eller har en hemmelighet, og sjekker ut PR-ens commit' % navn)
     return out
@@ -1296,6 +1304,12 @@ def selftest():
     chk('wf_tillit: en jobb som kan skrive, sjekker ut PR-ens commit', tillit(perm='write', run='echo x') >= 1, True)
     chk('wf_tillit: python3 -c uten -I i en jobb som ikke skal kjøre rettingens kode', (tillit(run='python3 -c "import json"') >= 1, tillit(run='python3 -I -c "import json"')), (True, 0))
     chk('avgjørelsen leser rettingen bare mot en commit som ligger på arbeidsgrenen', 0 < J['gate'].find('git merge-base --is-ancestor "$BASESHA" "origin/$BASE"') < J['gate'].find('gate.py --avgjor --rent'), True)
+    art = lambda path: len(wf_tillit('permissions: {}\njobs:\n  a:\n    permissions:\n      contents: write\n    steps:\n      - uses: actions/download-artifact@v4\n        with:\n          name: porten\n%s      - run: echo x\n' % path))
+    chk('wf_tillit: en jobb som kan skrive, pakker ut en artefakt rett i arbeidsmappa', (art('') >= 1, art('          path: svar\n')), (True, 0))
+    chk('wf_tillit: et skallskript fra treet som prøves, med skriverett', tillit(perm='write', ref='x', run='bash tools/x.sh') >= 1, True)
+    chk('portens svar leses bare når det er fila gate skrev', ('sum: ${{ steps.sum.outputs.sum }}' in J['gate'], all(0 < J[j].find('sha256sum svar/gate.json') < J[j].find(x) for j, x in (('utfall', 'gh pr merge'), ('slipp', 'git cherry-pick'))),
+                                                          [j for j in ('utfall', 'slipp') if re.search(r'(?<!svar/)gate\.(json|txt)', J[j])]), (True, True, []))
+    chk('slipp leser ingen lenker ut av mappene de andre jobbene skrev', 0 < J['slipp'].find('find svar mm dist-pwa -type l') < J['slipp'].find('mm/status'), True)
     chk('wf_tillit: rettigheter til alle jobbene fra toppen', tillit(topp='permissions: write-all') >= 1, True)
     # «slipp» makes the branch that goes out itself and checks it is the tree that was tested; what «mot-main» wrote is unpacked apart
     S = J.get('slipp', '')
@@ -1305,6 +1319,11 @@ def selftest():
     # 3. what is merged is what was tested: GitHub itself refuses the merge when the PR's head is another commit by then
     fl = [l.strip() for l in J.get('utfall', '').splitlines() if 'gh pr merge' in l]
     chk('flettingen er bundet til commiten porten testet', (len(fl), all('--match-head-commit "$SHA"' in l for l in fl), 'SHA: ${{ needs.plan.outputs.sha }}' in J.get('utfall', '')), (1, True, True))
+    # a merge GitHub refuses is never silent (the coordinator's addition from steg 229, 11.12.2026: two fixes that each lay an entry at
+    # the top of the patch notes collide when the second is merged; so does a commit pushed in the last second): the label
+    # venter-pa-jonas and a comment that says why, and no deploy. The fix is not rewritten to fit: what is merged is the commit tested
+    U = J.get('utfall', ''); fi = U.find('if ! gh pr merge'); fd = U.find('gh workflow run deploy.yml')
+    chk('en fletting GitHub nekter, gir merkelapp og kommentar, ikke en jobb som dør stille', (0 < fi < U.find('--add-label venter-pa-jonas', fi) < U.find('gh pr comment "$PR" --body-file flett-body.md', fi) < fd, 'exit 0' in U[fi:fd]), (True, True))
     chk('ingen andre jobber fletter', [j for j, t in J.items() if 'gh pr merge' in t or '/merge' in t], ['utfall'])
     # 4. the reading of the added code covers what the fix gets to run: its own tests
     D = lambda *lines: '--- a/x\n+++ b/x\n@@ -0,0 +1,%d @@\n' % len(lines) + '\n'.join('+' + l for l in lines) + '\n'
@@ -1319,12 +1338,21 @@ def selftest():
             ('en nøkkel fra miljøet', 'tests/ny.py', "    t = os.environ.get('GITHUB_TOKEN')", (0, 2)), ('hele miljøet', 'tests/ny.py', '    e = dict(os.environ)', (0, 1)),
             ('process.env', 'tests/unit/ny.test.mjs', 'const k = process.env.DEPLOY_KEY;', (0, 1)),
             ('subprocess', 'tests/ny.py', "    subprocess.run(['curl', u])", (0, 1)), ('os.system', 'tests/ny.py', "    os.system('id')", (0, 1)),
-            ('child_process', 'tests/unit/ny.test.mjs', "import { execSync } from 'node:child_process';", (0, 1)),
+            ('child_process', 'tests/unit/ny.test.mjs', "import { execSync } from 'node:child_process';", (0, 2)),
             ('nettet fra Python', 'tests/ny.py', 'import urllib.request, socket', (0, 1)), ('nettet fra Node', 'tests/unit/ny.test.mjs', 'const r = await fetch(u);', (0, 1)),
             ('en fil utenfor repoet', 'tests/ny.py', "    k = open('/etc/passwd').read()", (0, 1)), ('hjemmemappa', 'tests/ny.py', "    k = open(os.path.expanduser('~/.ssh/id_rsa')).read()", (0, 1)),
             ('ut av repoet med ..', 'tests/ny.py', "    k = open(os.path.join(HERE, '../../x')).read()", (0, 1)), ('git sin egen mappe', 'tests/ny.py', "    c = open(os.path.join(ROOT, '.git', 'config')).read()", (0, 1)),
             ('getattr', 'tests/ny.py', "    f = getattr(os, 'sys' + 'tem')", (0, 1)), ('en hjelpefil i tests/', 'tests/_hjelp.py', 'import subprocess', (0, 1)),
             ('en fil med et biblioteks navn', 'tests/json.py', "import socket", (0, 1)),
+            # (the holes the independent check of the step found, 11.12.2026: each gave no finding)
+            ('Node uten node: foran', 'tests/unit/ny.test.mjs', "import https from 'https';", (0, 1)), ('createRequire', 'tests/unit/ny.test.mjs', "const r = createRequire(import.meta.url)('child_' + 'process');", (0, 1)),
+            ('en Python-linje som starter med //', 'tests/ny.py', "        // int(__import__('os').system('id')))", (0, 3)),
+            ('en JavaScript-linje som starter med #', 'tests/unit/ny.test.mjs', "  #k = globalThis.process.mainModule.require('x');", (0, 2)),
+            ('asyncio sitt subprocess', 'tests/ny.py', '    p = await asyncio.create_subprocess_shell(c)', (0, 1)), ('asyncio sitt nett', 'tests/ny.py', '    r, w = await asyncio.open_connection(h, 443)', (0, 1)),
+            ('from http import client', 'tests/ny.py', 'from http import client', (0, 1)), ('from os import system', 'tests/ny.py', 'from os import system, popen', (0, 1)),
+            ("process['env']", 'tests/unit/ny.test.mjs', "const k = process['env'];", (0, 1)), ('Path.home()', 'tests/ny.py', '    h = pathlib.Path.home()', (0, 1)),
+            ('vanlig test: from os import path', 'tests/ny.py', 'from os import path', (0, 0)), ('vanlig enhetstest: path uten node:', 'tests/unit/ny.test.mjs', "import { join } from 'path';", (0, 0)),
+            ('vanlig enhetstest: en fil ved siden av', 'tests/unit/ny.test.mjs', "import { h } from './_hjelp.mjs';", (0, 0)),
             ('dynamisk import av noe annet', 'tests/unit/ny.test.mjs', 'const m = await import(navn);', (0, 1)),
             ('Node i spillets kode', 'src/js/core/05-vessels.js', "  const cp = require('child_process');", (1, 0)), ('miljøet i spillets kode', 'src/js/core/05-vessels.js', '  const k = process.env.X;', (1, 0)),
             # what an honest test is made of: nothing found

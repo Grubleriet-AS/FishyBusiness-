@@ -465,10 +465,13 @@ def kjor_steg(scripts, d, n, **env):
         f = os.path.join(bin_, k); open(f, 'w').write('#!/bin/sh\necho "%s $*" >> "$TRACE"\n%s\n' % (k, body)); os.chmod(f, 0o755)
     e = dict(os.environ, PATH=bin_ + os.pathsep + os.environ.get('PATH', ''), HOME=os.path.join(w, 'home'), TRACE=os.path.join(w, 'trace'), PR='600', BASE=WORK, GH_TOKEN='x',
              DEPLOY_HOST='h', DEPLOY_KEY='k', DEPLOY_KNOWN_HOSTS='k', GITHUB_SERVER_URL='https://x', GITHUB_REPOSITORY='x/y', GITHUB_RUN_ID='1', **dict({'KANARI': '', 'KO': ''}, **env))
+    # (the gate's answer, in the folder the jobs unpack it into, and its fingerprint as the job «gate» gives it)
+    import hashlib
+    os.makedirs(os.path.join(w, 'svar')); open(os.path.join(w, 'svar', 'gate.json'), 'w').write('{}'); e['SUM'] = hashlib.sha256(b'{}').hexdigest()
     e['GITHUB_OUTPUT'] = os.path.join(w, 'output'); rc = 0
     for i, script in enumerate(scripts):
         open(os.path.join(w, 's%d.sh' % i), 'w').write(script)
-        rc = subprocess.run([shutil.which('bash') or 'bash', '-eo', 'pipefail', 's%d.sh' % i], cwd=w, env=e, capture_output=True, text=True).returncode
+        rc = subprocess.run([shutil.which('bash') or 'bash', '-e', 's%d.sh' % i], cwd=w, env=e, capture_output=True, text=True).returncode
         ut = dict(l.split('=', 1) for l in open(e['GITHUB_OUTPUT']).read().splitlines() if '=' in l) if os.path.exists(e['GITHUB_OUTPUT']) else {}
         if rc or ut.get('videre') != 'true': break
         e.update({k.upper(): v for k, v in ut.items()})
