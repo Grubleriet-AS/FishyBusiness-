@@ -97,38 +97,44 @@ def run(sha):
 
 
 def entries(text):
-    """(entries, frame) of a patch notes file: {id: the entry's lines, from its header to the line that closes it}, and the file's
-    other lines in order (what is not a whole entry: the frame of the file, an entry in another form). None when an entry is not
-    closed, a header stands inside another, or an id is there twice."""
-    out, frame, cur, cid = {}, [], None, None
-    for l in text.split('\n'):
-        m = HEAD.match(l)
-        if cur is None:
-            if not m: frame.append(l); continue
-            if m.group(1) in out: return None
-            cur, cid = [l], m.group(1)
-        else:
-            if m or not LINE.match(l): return None
-            cur.append(l)
-        if l.rstrip().endswith(']]],'): out[cid] = cur; cur = None
-    return None if cur is not None else (out, frame)
+    """(entries, frame, place) of a patch notes file: {id: the entry's lines, from its header to the line that closes it}, the
+    file's other lines in order, and {id: how many of those other lines stand before the entry}. Only a whole entry in the form
+    new notes have is an entry: a header, lines that are each a pair, and the last of them closing it (]]],). Everything else is
+    frame, line for line: the frame of the file, and the older entries, which close on a line of their own (from pub-poker2-051226
+    down in the real file; the first form of this reader gave up on them, 206 places, so the rule never held on the real
+    repository: the coordinator's check of steg 237). Frame lines are compared exactly and in order, so nothing is lost by it.
+    None only when an id stands twice among the entries."""
+    out, frame, place, L, k = {}, [], {}, text.split('\n'), 0
+    while k < len(L):
+        m = HEAD.match(L[k]); n = k + 1
+        if m:
+            while n < len(L) and not HEAD.match(L[n]) and LINE.match(L[n]) and not L[n - 1].rstrip().endswith(']]],'): n += 1
+            if n > k + 1 and L[n - 1].rstrip().endswith(']]],'):
+                if m.group(1) in out: return None
+                out[m.group(1)] = L[k:n]; place[m.group(1)] = len(frame); k = n; continue
+        frame.append(L[k]); k += 1
+    return out, frame, place
 
 
 def tilbake_ok(main, ours, base):
-    """'' when the working branch's patch notes (ours) can stand as they are after main is merged back, else why not: both are read
-    as whole entries, every entry of main's stands in ours line for line, and the rest of the two files is the same. And main has
-    taken nothing away since the two branches parted (base: the file at their merge base): every entry there stands unchanged on
-    main. A main that has taken an entry away is a fix taken back (the canary's revert), and keeping the working branch's notes
-    then would leave the note of a fix whose code is gone (the independent check of the step found it)."""
+    """'' when the working branch's patch notes (ours) can stand as they are after main is merged back, else why not. base is the
+    file where the two branches parted. What main has done since then must be to add whole entries and nothing else: every entry
+    of the base stands unchanged and in its place on main, and the rest of main's file is the base's, line for line. A main that
+    has taken an entry away or changed one is a fix taken back (the canary's revert), and keeping the working branch's notes then
+    would leave the note of a fix whose code is gone. And every entry main has added stands in the working branch's file, line for
+    line and in the same place among the file's other lines. What the working branch itself has done to its notes meanwhile (a
+    line added to an entry not released yet, as planly-111226 on the day of #558) is its own, and stays."""
     M, O, B = entries(main), entries(ours), entries(base)
-    if M is None or O is None or B is None: return 'the patch notes cannot be read as whole entries'
+    if M is None or O is None or B is None: return 'the patch notes have the same id twice'
     if not M[0]: return 'main\'s patch notes have no entries'
     for i, lines in B[0].items():
-        if M[0].get(i) != lines: return 'main has taken away or changed the entry %s since the branches parted' % i
+        if M[0].get(i) != lines or M[2][i] != B[2][i]: return 'main has taken away, changed or moved the entry %s since the branches parted' % i
+    if M[1] != B[1]: return 'main has changed the patch notes outside whole new entries since the branches parted'
     for i, lines in M[0].items():
+        if i in B[0]: continue
         if i not in O[0]: return 'the entry %s on main is not in the working branch\'s notes' % i
         if O[0][i] != lines: return 'the entry %s is not the same on main and on the working branch' % i
-    if M[1] != O[1]: return 'the two files differ outside their entries'
+        if O[2][i] != M[2][i]: return 'the entry %s does not stand in the same place on main and on the working branch' % i
     return ''
 
 
@@ -242,8 +248,28 @@ def selftest():
     eq('whatever the order on the working branch', tilbake_ok(F(rf, g0), F(lf, rf, g0), F(g0)), '')
     eq('an entry on main that the working branch has not', bool(tilbake_ok(F(rf, E('bare-main-111226'), g0), F(rf, lf, g0), F(g0))), True)
     eq('a line inside an entry that differs', bool(tilbake_ok(F(E('rutefane-111226', 'annet'), g0), F(rf, lf, g0), F(g0))), True)
-    eq('the files differ outside their entries', bool(tilbake_ok(F(rf, g0).replace('// notes', '// other notes'), F(rf, lf, g0), F(g0))), True)
-    eq('an entry that is not closed, an id twice, no entries', (entries(F(rf[:1], g0)), entries(F(rf, rf)), bool(tilbake_ok(F(), F(rf), F()))), (None, None, True))
+    eq('main has changed the file outside whole new entries', bool(tilbake_ok(F(rf, g0).replace('// notes', '// other notes'), F(rf, lf, g0), F(g0))), True)
+    eq('the working branch has added a line to one of its own entries meanwhile (planly-111226, the day of #558): its own, and it stays', tilbake_ok(F(rf, g0), F(rf, lf, E('gammel-011226', None)), F(g0)), '')
+    eq('an id twice, no entries', (entries(F(rf, rf)), bool(tilbake_ok(F(), F(rf), F()))), (None, True))
+    # the coordinator's check of steg 237: the real file has entries in an older form, closed on a line of their own. They are frame,
+    # compared line for line, and the reader does not give up on them
+    eldre = ["    ['pub-poker2-051226', '05.12.2026', 'A', 'A', [", "      ['a', 'b'],", "      ['c', 'd']", "    ]],"]
+    eq('an entry in the older form is frame, and the new ones beside it are still entries', (sorted(entries(F(rf, eldre, g0))[0]), entries(F(rf, eldre, g0))[1][2:6]), (['gammel-011226', 'rutefane-111226'], eldre))
+    eq('an entry that is not closed is frame too', (sorted(entries(F(rf[:1], g0))[0]), rf[0] in entries(F(rf[:1], g0))[1]), (['gammel-011226'], True))
+    eq('two fixes at the top of a file with older entries below', tilbake_ok(F(rf, eldre, g0), F(rf, lf, eldre, g0), F(eldre, g0)), '')
+    eq('an older entry changed on main: not merged by itself', bool(tilbake_ok(F(rf, [l.replace("'c'", "'x'") for l in eldre], g0), F(rf, lf, eldre, g0), F(eldre, g0))), True)
+    eq('an older entry changed on the working branch only: its own', tilbake_ok(F(rf, eldre, g0), F(rf, lf, [l.replace("'c'", "'x'") for l in eldre], g0), F(eldre, g0)), '')
+    eq('an entry main has moved past a frame line: not kept where it stood', (bool(tilbake_ok(F(g0, eldre, rf), F(lf, rf, g0, eldre), F(g0, eldre))), bool(tilbake_ok(F(eldre, g0), F(lf, g0, eldre), F(g0, eldre)))), (True, True))
+    egen = open(os.path.join(ROOT, FILE), encoding='utf-8').read(); ee = entries(egen)
+    eq('the repository\'s own patch notes are read: entries at the top, and nothing of the file lost', (ee is not None and len(ee[0]) >= 100, ee is not None and sum(len(v) for v in ee[0].values()) + len(ee[1]) == len(egen.split('\n'))), (True, True))
+    # the real three of #558 (the working branch, main and their merge base, 11.12.2026), when the clone has them: yes, and the hand
+    # merge a4475f1e kept the working branch's file byte for byte, as the rule does
+    vis = lambda r: subprocess.run(['git', 'show', r + ':' + FILE], cwd=ROOT, capture_output=True)
+    tre = [vis(r) for r in ('4003559e', 'c2d4d7d2', 'aa0b397d', 'a4475f1e')]
+    if all(p.returncode == 0 for p in tre):
+        eq('the real files of #558: the rule says yes', tilbake_ok(*[p.stdout.decode('utf-8') for p in tre[:3]]), '')
+        eq('and the hand merge of that day is the working branch\'s file byte for byte', tre[3].stdout == tre[1].stdout, True)
+    else: print('--   the commits of #558 are not in this clone: the real three are not tried')
     eq('main has taken an entry away since the branches parted (a fix taken back): not merged by itself', (bool(tilbake_ok(F(g0), F(lf, rf, g0), F(rf, g0))), bool(tilbake_ok(F(E('rutefane-111226', 'annet'), g0), F(lf, rf, g0), F(rf, g0)))), (True, True))
     # the step of slipp.yml itself, run with real git
     r = tilbakeprove(ROOT, 'to')
