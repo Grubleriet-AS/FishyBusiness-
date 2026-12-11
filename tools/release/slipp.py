@@ -295,15 +295,23 @@ TILBAKE_NADE = 30   # minutes: «Slipp» moves main and merges it back in the sa
 def tilbake_linje(inne, say, alder_min=None, sak=None):
     """The lines of --staar with the word that main is not merged back into the working branch (steg 237, 11.12.2026: after a fix
     has gone out alone «Slipp» merges main back; when it cannot, the next release's pull request stands in conflict, and until this
-    step only a red job said so). inne: whether main is an ancestor of the working branch. alder_min: minutes since main's last
-    commit was made (None: not known); younger than TILBAKE_NADE, and «Slipp» may still be at it, so nothing is said. sak: whether
+    step only a red job said so). inne: whether main is an ancestor of the working branch. alder_min: minutes since the oldest
+    commit main has that the working branch has not was made (None: not known; a commit dated in the future is not known either);
+    younger than TILBAKE_NADE, and «Slipp» may still be at it, so nothing is said. sak: whether
     the issue of a merge that failed is open (None: not asked). The line says what is known and no more: that main has commits the
     working branch has not, and the conflict only when the issue is there (a release Jonas starts from a slipp/… branch is not
     merged back by the workflow at all). Every line starts so the day's message reads it (tools/triage/dagsmelding.py)."""
-    if inne or (alder_min is not None and alder_min < TILBAKE_NADE): return list(say)
+    # (an open issue is always said: the merge failed, however fresh main is)
+    if inne or (not sak and alder_min is not None and 0 <= alder_min < TILBAKE_NADE): return list(say)
     hvorfor = ('workflowen «Slipp» fikk konflikt da den flettet tilbake; saken med merkelappen tilbakefletting' if sak
                else 'et slipp som ikke ble flettet tilbake: en hastegren Jonas slapp selv, eller en tilbakefletting som ikke ble ferdig')
     return list(say) + ['SLIPPET STÅR: main har commits som arbeidsgrenen ikke har (%s). Flett main inn i arbeidsgrenen i en økt før neste slipp.' % hvorfor]
+
+
+def eldste_alder(tider, now):
+    """Minutes since the oldest of these commit times (unix, as text), or None when there are none or one of them is not a time."""
+    t = [int(x) for x in tider if str(x).isdigit()]
+    return (now - min(t)) / 60 if t and len(t) == len(list(tider)) else None
 
 
 def jonas_todo(stop, kinds):
@@ -532,8 +540,8 @@ def main():
         inne = subprocess.run(['git', 'merge-base', '--is-ancestor', base, head], cwd=ROOT).returncode == 0
         alder = sak = None
         if not inne:
-            ct = git('log', '-1', '--format=%ct', base, ok=False).strip()
-            alder = (datetime.datetime.now(datetime.timezone.utc).timestamp() - int(ct)) / 60 if ct.isdigit() else None
+            # (the oldest commit main has that the working branch has not, not main's tip: an old one with a fresh one on top has stood)
+            alder = eldste_alder(git('log', '--format=%ct', head + '..' + base, ok=False).split(), datetime.datetime.now(datetime.timezone.utc).timestamp())
             if not a.offline:
                 try: sak = bool([i for i in (gh_api('repos/%s/issues?state=open&labels=tilbakefletting&per_page=5' % REPO) or []) if 'pull_request' not in i])
                 except Exception: sak = None
@@ -700,6 +708,10 @@ def selftest():
     chk(tilbake_linje(False, [], 3) == [] and tilbake_linje(False, [], TILBAKE_NADE - 1) == [] and len(tilbake_linje(False, [], TILBAKE_NADE)) == 1, 'tilbake_linje: main moved minutes ago: «Slipp» may still be merging back, nothing said', '')
     t2 = tilbake_linje(False, [], 600, False)[0]; t3 = tilbake_linje(False, [], None, None)[0]
     chk('konflikt' not in t2 and 'merkelappen' not in t2 and 'hastegren' in t2 and t3 == t2, 'tilbake_linje: no issue open, or not asked: no conflict and no issue are claimed', (t2, t3))
+    # (the coordinator's check of steg 237: the oldest commit the working branch lacks, not main's tip; and an open issue is always said)
+    chk(eldste_alder(['1000', '4000'], 4600) == 60 and eldste_alder([], 4600) is None and eldste_alder(['x'], 4600) is None, 'eldste_alder: the oldest of the commits, None when not known', eldste_alder(['1000', '4000'], 4600))
+    chk(len(tilbake_linje(False, [], 3, True)) == 1 and len(tilbake_linje(False, [], -500)) == 1 and 'eldste_alder(git(' in open(os.path.abspath(__file__), encoding='utf-8').read(),
+        'tilbake_linje: an open issue is said however fresh main is, a commit dated in the future gives no grace, and --staar measures the oldest commit the working branch lacks', '')
     chk('tilbake_linje(inne, say, alder, sak)' in open(os.path.abspath(__file__), encoding='utf-8').read(), '--staar asks git whether main is merged back, how old main is, and GitHub for the issue', '')
     jt = jonas_todo(['rører ekte penger: venter på Jonas (slipp-PR #9 mangler merkelappen jonas-har-sett)', 'rører src/legal/: venter på Jonas (slipp-PR #9 mangler merkelappen jonas-har-sett)',
                      'klokka er 08:58 norsk tid, slippet går 03–05', 'Edge Functions må deployes i produksjon først (shop-checkout): venter på Jonas'], ['jonas', 'jonas', 'klokke', 'jonas'])
