@@ -5,6 +5,7 @@
 //   POST {op:'note', fid, note, score, st, reply}  -> the agent's note, weight and suggested status and reply (Jonas sends the reply)
 //   POST {op:'run', report, prs, n}                -> the run's report (Markdown) and the pull requests it opened
 //   POST {op:'tech', days}                         -> agent_tech(days): the errors put together and the frame rate by device (20261006160000_device_data.sql)
+//   POST {op:'tech2', days}                        -> agent_tech2(days): the same, and «save»: the save errors whatever their count (20261211150000_tech_save.sql)
 //   POST {op:'fixed', fid, pr, ver}                -> agent_fixed: a fix of this feedback is out with the players; status «Fikset», a
 //                                                     confirmation and the takk-haill once (20261118200000_agent_fixed.sql, live-drift fase 2)
 //   POST {op:'uke'}                                -> agent_uke: the week's sessions without a crash, hang or severe 3D fault, and the
@@ -75,6 +76,8 @@ serveReported('feedback-agent', async (req) => {
                                               meta: b.meta && typeof b.meta === 'object' && !Array.isArray(b.meta) ? b.meta : null});
     case 'meta': return call('agent_meta', {items: Array.isArray(b.items) ? b.items : null});
     case 'tech': return call('agent_tech', {days: Math.max(1, Math.min(90, num(b.days) || 7))});
+    // the same with the save errors by themselves, whatever their count (steg 227, 20261211150000_tech_save.sql)
+    case 'tech2': return call('agent_tech2', {days: Math.max(1, Math.min(90, num(b.days) || 7))});
     // the groundings, the blows and the collisions (20261117160000_agent_incidents.sql)
     case 'incidents': return call('agent_incidents', {days: Math.max(1, Math.min(90, num(b.days) || 30))});
     case 'fixed': return call('agent_fixed', {fid: num(b.fid), pr: str(b.pr), ver: str(b.ver)});
