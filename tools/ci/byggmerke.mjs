@@ -34,6 +34,47 @@ export function maal(src, path, fra, mappe = false){
   return ekte;
 }
 
+// ---------- the build is the wall (round 2 of the check of PR #571) ----------
+// The gate reads the lines a fix adds, and each round of checking found one more way to hide a line from that reading (a comment, a
+// line break only JavaScript sees, a lone CR that git's output was split on). So the build itself refuses, whatever anyone read:
+//   - a source that is not valid UTF-8, or has a NUL, a CR, U+2028 or U+2029 (lesKilde): nothing laid into the page has a line break
+//     other than \n, so what a reader sees as one line is one line to the browser too;
+//   - «</script» and «</style», in any letter case, in any file laid into the template: the page then has exactly the script and
+//     style elements the template itself has (side counts them against the template, and against the fixed numbers build.mjs gives);
+//   - a .json that does not parse as one JSON value, a .b64 that is not base64, and an .svg that is not one <svg> element without
+//     script, event handlers or javascript: addresses.
+const SKJULT = /[\u0000\r\u2028\u2029]/, LUKKER = /<\s*\/\s*(?:script|style)/i;
+export function lesKilde(full, navn){
+  const buf = readFileSync(full), t = buf.toString('utf8');
+  if (!Buffer.from(t, 'utf8').equals(buf)) throw new Error('build: ' + navn + ' er ikke gyldig UTF-8');
+  const m = SKJULT.exec(t);
+  if (m) throw new Error('build: ' + navn + ':' + t.slice(0, m.index).split('\n').length + ': et tegn som skjuler resten av linja (NUL, CR, U+2028 eller U+2029; U+' + m[0].charCodeAt(0).toString(16).padStart(4, '0') + ')');
+  return t;
+}
+// What a file laid into the template must be, by its type.
+export function form(navn, t){
+  const feil = why => new Error('build: ' + navn + ' ' + why);
+  if (LUKKER.test(t)) throw feil('har «</script» eller «</style»: det ville lukket elementet fila legges i, og åpnet for et nytt');
+  const type = (/\.([A-Za-z0-9]+)$/.exec(navn) || [])[1];
+  if (type === 'json'){ try { JSON.parse(t); } catch (e) { throw feil('er ikke JSON'); } }
+  if (type === 'b64' && !/^[A-Za-z0-9+\/=\n]*$/.test(t)) throw feil('er ikke base64');
+  if (type === 'svg' && (!/^\s*<svg[\s>][\s\S]*<\/svg>\s*$/i.test(t) || (t.match(/<\/svg/gi) || []).length !== 1 || /<\s*(?:script|iframe|object|embed|foreignObject)\b|[\s"'/]on[a-z]+\s*=|javascript\s*:/i.test(t)))
+    throw feil('er ikke ett <svg>-element uten skript, hendelser og javascript:-adresser');
+  return t;
+}
+const tell = (t, rx) => (t.match(rx) || []).length;
+// The whole page: the template with every mark expanded, and the count of what it has. skript, stil: how many <script> elements
+// that run and <style> elements the template is to have (build.mjs gives the fixed numbers; null: not asked).
+export function side(src, file = MAL, {merk = null, patch = null, skript = null, stil = null} = {}){
+  const mal = lesKilde(join(src, file), file), html = utvid(src, file, {merk, patch, mal:file});
+  const kjort = [...mal.matchAll(/<script\b([^>]*)>/gi)].filter(m => !/^ id="[^"]+" type="application\/octet-stream"/.test(m[1])).length;
+  if (skript !== null && kjort !== skript) throw new Error('build: malen har ' + kjort + ' skript som kjører, ventet ' + skript);
+  if (stil !== null && tell(mal, /<style\b/gi) !== stil) throw new Error('build: malen har ' + tell(mal, /<style\b/gi) + ' <style>, ventet ' + stil);
+  for (const [hva, rx] of [['</script', /<\s*\/\s*script/gi], ['</style', /<\s*\/\s*style/gi]])
+    if (tell(html, rx) !== tell(mal, rx)) throw new Error('build: siden har ' + tell(html, rx) + ' «' + hva + '», malen har ' + tell(mal, rx) + ': noe som er lagt inn, lukker et element');
+  return html;
+}
+
 // (a base64 file laid between apostrophes is base64 and nothing else: anything more could end the string it stands in)
 const b64tekst = (t, path) => { if (!/^[A-Za-z0-9+\/=\s]*$/.test(t)) throw new Error('build: ' + path + ' er ikke base64'); return t; };
 const BAR = /\/\*@include\(([^)]+)\)\*\/null|@include\(([^)]+)\)/g;                    // (the template)
@@ -44,7 +85,7 @@ const TEKST = /\/\*@text\(([^)]+)\)\*\/null/g, PATCH = /\/\*@patch\(([^)]+)\)\*\
 // included in one (null: none). patch(text, src): lays the patch notes in (null: the mark is left, as the unit tests want it).
 export function utvid(src, file, {merk = null, patch = null, mal = MAL} = {}, stack = []){
   if (stack.includes(file)) throw new Error('include cycle: ' + [...stack, file].join(' -> '));
-  const text = readFileSync(stack.length ? maal(src, file, stack[stack.length - 1]) : join(src, file), 'utf8'), js = file.endsWith('.js'), imal = file === mal;
+  const imal = file === mal, js = file.endsWith('.js'), text0 = lesKilde(stack.length ? maal(src, file, stack[stack.length - 1]) : join(src, file), file), text = imal ? text0 : form(file, text0);
   if (!imal && !js && MERKE.test(text)) throw new Error('build: ' + file + ' har et av byggets merker, og bare malen og JS-filene kan ha dem');
   // (a mark that is none of the forms: what is left of the text when the forms are taken out has no mark)
   const rest = (js ? text.replace(PATCH, '') : text).replace(TEKST, '').replace(imal ? BAR : IJS, ''), m = MERKE.exec(rest);
@@ -54,9 +95,9 @@ export function utvid(src, file, {merk = null, patch = null, mal = MAL} = {}, st
   }
   const inn = (p, at, whole) => utvid(src, p, {merk, patch, mal}, [...stack, file]).replace(/\n$/, '') + (js && merk ? merk(file, whole.slice(0, at).split('\n').length) : '');
   // (@text puts a file in as one line, so the lines after it are where they were)
-  const out0 = text.replace(TEKST, (_, path) => JSON.stringify(readFileSync(maal(src, path, file), 'utf8').replace(/\n$/, '')).replace(/<\//g, '<\\/'))
+  const out0 = text.replace(TEKST, (_, path) => JSON.stringify(form(path, lesKilde(maal(src, path, file), path)).replace(/\n$/, '')).replace(/<\//g, '<\\/'))
     .replace(imal ? BAR : IJS, imal ? (_, jsonPath, path, at, whole) => inn(jsonPath || path, at, whole)
-      : (_, jsonPath, q, b64, at, whole) => jsonPath ? inn(jsonPath, at, whole) : "'" + b64tekst(readFileSync(maal(src, b64, file), 'utf8').replace(/\n$/, ''), b64) + (merk ? merk(file, whole.slice(0, at).split('\n').length) : '') + "'");
+      : (_, jsonPath, q, b64, at, whole) => jsonPath ? inn(jsonPath, at, whole) : "'" + b64tekst(form(b64, lesKilde(maal(src, b64, file), b64)).replace(/\n$/, ''), b64) + (merk ? merk(file, whole.slice(0, at).split('\n').length) : '') + "'");
   // The notes go in last, after every @include and @text of the file is expanded: nothing in a note's text is read as one of the
   // build's own marks (the readers refuse the marks in a note as well)
   let out = out0;
