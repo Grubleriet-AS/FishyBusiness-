@@ -4,6 +4,8 @@
   // as it is, and is not added to
   const PATCH = [
     .../*@patch(js/ui/phone/patch)*/[],
+    ['driftalarm-111226', '11.12.2026', 'Redskap', 'Gear', [
+       ['Setter eller trekker du en lang lenke, sier spillet ikke lenger at båten har drevet fra blåsa. Det var båten som gikk langs lenka, ikke driften.', 'When you set or haul a long string, the game no longer says the boat has drifted from the buoy. It was the boat going along the string, not the drift.']]],
     ['rutefane-111226', '11.12.2026', 'Kartplotteren', 'The chart plotter', [
        ['Fanen som åpner rutelista i kartplotteren står litt inn fra kanten av skjermen. På iPhone lå den der telefonens egen sveipebevegelse fra kanten tok trykket.', 'The tab that opens the route list in the chart plotter stands a little in from the edge of the screen. On an iPhone it lay where the phone\'s own swipe from the edge took the tap.']]],
     ['lagerfullt-111226', '11.12.2026', 'Lagringen', 'Saving', [
