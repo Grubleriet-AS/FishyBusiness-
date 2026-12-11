@@ -951,7 +951,7 @@ crew: people with skills, habits and moods
   - 832 `flyOut(c)`
   - 840 `flyTick()`
 
-## `src/js/core/05-vessels.js` (1710 linjer)
+## `src/js/core/05-vessels.js` (1711 linjer)
 
 ---------- other vessels (deterministic, so every player sees the same traffic) ----------
 
@@ -1037,46 +1037,46 @@ crew: people with skills, habits and moods
   - 1141 `catchFactors(H, W, hs)`
   - 1154 `stockDev(p, sp)`
   - 1160 `fish(H, W, hs)`
-  - 1277 `endFishing(why)`
-  - 1298 `bycHere(how)`
-  - 1302 `bycAdd(sp, kg, how)`
-  - 1306 `bycConf()`
-- **1309** the catch taken on purpose over the quota (steg 161, V1 of docs/planer/vederlag-tilsiktet.md; Jonas' choices V-A, V-B, V-C 29.11.2026)
-  - 1324 `tiMain(p, H)`
-  - 1335 `tiFull(sp, kg, H, at)`
-  - 1352 `catchIntent(sp, p, H, kg)`
-  - 1361 `setIntent(p, H, gear)`
-- **1362** the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
-  - 1371 `tiHere(p, H)`
-  - 1381 `tiWarn(sps)`
-  - 1391 `tiTold(sp)`
-  - 1398 `catchTi(sp, kg, opt)`
-  - 1405 `addCatch(sp, kg, cls, hook, opt)`
-- **1431** work on deck: gutting and icing take hands and time
-  - 1450 `deckHands()`
-  - 1453 `deckPending()`
-  - 1454 `deckEta(hands)`
-  - 1460 `moveKg(x, kg, patch)`
-  - 1468 `iceMinute()`
-  - 1475 `iceOut(out)`
-  - 1481 `deckMinute()`
-- **1506** lying to in a storm (H1b R8, 05.11.2026)
-  - 1528 `quayFar(b)`
-  - 1532 `lieTo(W, hs)`
-  - 1539 `lieToStep(W, hs)`
-  - 1549 `risk(W, hs)`
-  - 1583 `hullRepair()`
-  - 1586 `svcOverdue()`
-- **1587** the rescue boat (plan E3, 05.10.2026)
-  - 1613 `rescueBases()`
-  - 1622 `rescueBase(p)`
-  - 1629 `rescueAis(H)`
-  - 1633 `rescue(keepCatch)`
-  - 1661 `towSea(p)`
-  - 1666 `towRoutes(b)`
-  - 1677 `towStep(H)`
-  - 1690 `towDone(t)`
-  - 1699 `towPose(frac)`
+  - 1278 `endFishing(why)`
+  - 1299 `bycHere(how)`
+  - 1303 `bycAdd(sp, kg, how)`
+  - 1307 `bycConf()`
+- **1310** the catch taken on purpose over the quota (steg 161, V1 of docs/planer/vederlag-tilsiktet.md; Jonas' choices V-A, V-B, V-C 29.11.2026)
+  - 1325 `tiMain(p, H)`
+  - 1336 `tiFull(sp, kg, H, at)`
+  - 1353 `catchIntent(sp, p, H, kg)`
+  - 1362 `setIntent(p, H, gear)`
+- **1363** the warnings, before the fish is taken and as it is (steg 162, V2 of docs/planer/vederlag-tilsiktet.md): the same words everywhere
+  - 1372 `tiHere(p, H)`
+  - 1382 `tiWarn(sps)`
+  - 1392 `tiTold(sp)`
+  - 1399 `catchTi(sp, kg, opt)`
+  - 1406 `addCatch(sp, kg, cls, hook, opt)`
+- **1432** work on deck: gutting and icing take hands and time
+  - 1451 `deckHands()`
+  - 1454 `deckPending()`
+  - 1455 `deckEta(hands)`
+  - 1461 `moveKg(x, kg, patch)`
+  - 1469 `iceMinute()`
+  - 1476 `iceOut(out)`
+  - 1482 `deckMinute()`
+- **1507** lying to in a storm (H1b R8, 05.11.2026)
+  - 1529 `quayFar(b)`
+  - 1533 `lieTo(W, hs)`
+  - 1540 `lieToStep(W, hs)`
+  - 1550 `risk(W, hs)`
+  - 1584 `hullRepair()`
+  - 1587 `svcOverdue()`
+- **1588** the rescue boat (plan E3, 05.10.2026)
+  - 1614 `rescueBases()`
+  - 1623 `rescueBase(p)`
+  - 1630 `rescueAis(H)`
+  - 1634 `rescue(keepCatch)`
+  - 1662 `towSea(p)`
+  - 1667 `towRoutes(b)`
+  - 1678 `towStep(H)`
+  - 1691 `towDone(t)`
+  - 1700 `towPose(frac)`
 
 ## `src/js/core/05b-ferje.js` (197 linjer)
 
@@ -1242,7 +1242,7 @@ The boat's wake as one profile (issue #461, 08.12.2026): what the sea shader and
   - 48 `hullWay(b)`
   - 62 `slowWater(b, way, ca)`
 
-## `src/js/core/06-services.js` (370 linjer)
+## `src/js/core/06-services.js` (372 linjer)
 
 ---------- services behind the phone ----------
 
@@ -1274,8 +1274,8 @@ The boat's wake as one profile (issue #461, 08.12.2026): what the sea shader and
   - 307 `queueJob(j)`
   - 316 `jobsDone()`
   - 322 `shelterReturn(W, hsOver)`
-  - 348 `startReturn(auto, W, home, hsOver, opsKeep)`
-- **368** CORE END
+  - 350 `startReturn(auto, W, home, hsOver, opsKeep)`
+- **370** CORE END
 
 ## `src/js/core/06b-coastports.js` (212 linjer)
 
@@ -1620,7 +1620,7 @@ harbours: quays, berths and mooring
 - **713** the tackle shop on the quay, in every harbour: hand jig, ice and halibut gear
   - 719 `shopBuy(k, kg, free)`
 
-## `src/js/core/07c-naust.js` (252 linjer)
+## `src/js/core/07c-naust.js` (271 linjer)
 
 Father's naust by the home harbour, and the shop on the Finnsnes quay: where the 3D view sets them (05.10.2026)
 
@@ -1629,31 +1629,31 @@ Father's naust by the home harbour, and the shop on the Finnsnes quay: where the
   - 51 `naustClash(x, z, ux, uz, nx, nz, withBld)`
   - 69 `naustVecOk(cx, cz)`
   - 89 `naustWay(from, pid, lim = SITE_DRAFT + LEIA.minOver, site = null)`
-  - 127 `naustFind(pid)`
-  - 144 `naustWayOk(n, pid)`
-  - 146 `naustSite()`
-  - 172 `naustFace(pid)`
-  - 185 `shopNearFind(n)`
-  - 191 `shopNear()`
-  - 199 `naustTarget(pt, r)`
-  - 206 `shopSite()`
-- **210** the naust as a home (05.10.2026; Jonas chose it from the list, 4): set it to rights step by step
-  - 224 `homeMoveWhy(pid)`
-  - 226 `homeMoved(to)`
-  - 236 `naustRest(b)`
-  - 238 `naustWhy(k)`
-  - 246 `naustBuy(k)`
+  - 146 `naustFind(pid)`
+  - 163 `naustWayOk(n, pid)`
+  - 165 `naustSite()`
+  - 191 `naustFace(pid)`
+  - 204 `shopNearFind(n)`
+  - 210 `shopNear()`
+  - 218 `naustTarget(pt, r)`
+  - 225 `shopSite()`
+- **229** the naust as a home (05.10.2026; Jonas chose it from the list, 4): set it to rights step by step
+  - 243 `homeMoveWhy(pid)`
+  - 245 `homeMoved(to)`
+  - 255 `naustRest(b)`
+  - 257 `naustWhy(k)`
+  - 265 `naustBuy(k)`
 
-## `src/js/core/07d-rorbu.js` (95 linjer)
+## `src/js/core/07d-rorbu.js` (97 linjer)
 
 the rorbuer along the coast: a cheap bed ashore and a quay to lie at (05.10.2026)
 
 - **1** the rorbuer along the coast: a cheap bed ashore and a quay to lie at (05.10.2026)
   - 31 `rorbuIn(x0, y0, x1, y1)`
   - 40 `rorbuSite(R)`
-  - 65 `rorbuFace(pid)`
-  - 73 `rorbuTarget(pt, r)`
-  - 87 `rorbuSoon(p, r)`
+  - 67 `rorbuFace(pid)`
+  - 75 `rorbuTarget(pt, r)`
+  - 89 `rorbuSoon(p, r)`
 
 ## `src/js/core/07e-havn.js` (278 linjer)
 
@@ -3447,12 +3447,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2140 linjer)
+## `src/js/ui/phone/07-patch.js` (2144 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2128 `patch()`
+  - 2132 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -4389,7 +4389,7 @@ Kvotemarkedet and the cloud (KM3 of docs/planer/kvotemarkedet.md; the server is 
 - **1108** FL8: fadder and recruitment (steg 206; core/09r-lag.js LAG_FAD, supabase/migrations/20261208080000_lag2_fadder.sql; Jonas
 - **1343** FL9: Stambordet, the lag's table in every pub (steg 210; docs/planer/fiskarlag-2-samlingssted.md; Jonas 08.12.2026: «et
 
-## `src/js/ui/10y-vhf-audio.js` (292 linjer)
+## `src/js/ui/10y-vhf-audio.js` (294 linjer)
 
 VHF TALK, THE SOUND (steg 207, VHF1; docs/planer/vhf-tale.md V1)
 
@@ -4398,8 +4398,8 @@ VHF TALK, THE SOUND (steg 207, VHF1; docs/planer/vhf-tale.md V1)
 - **81** the frames
 - **94** the encoder: Opus where the browser has it both ways, else ADPCM; one per over, so an over still being flushed when the
 - **115** the microphone: band-limited to the VHF's band, down to 8 kHz, cut in frames of 60 ms while the button is held
-- **181** what is heard: the VHF's sound, built once in a context (also an OfflineAudioContext, for the tests)
-- **262** the test panel (#vhfekko only; the players have the radio, ui/10y-vhf.js)
+- **183** what is heard: the VHF's sound, built once in a context (also an OfflineAudioContext, for the tests)
+- **264** the test panel (#vhfekko only; the players have the radio, ui/10y-vhf.js)
 
 ## `src/js/ui/10y-vhf.js` (465 linjer)
 

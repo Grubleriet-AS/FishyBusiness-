@@ -276,7 +276,17 @@ function fcSwitch(){
   const when = g.at ? ' siden ' + new Date(g.at).toLocaleString('nb-NO', {dateStyle:'short', timeStyle:'short'}) : '';
   return '<p class="fcsw fcbtn">GitHub-synk: <b class="' + (g.on ? 'good' : 'bad') + '">' + (g.on ? 'på' : 'av') + '</b><span class="note">' + when +
     (g.on ? ' · hver time følges sakenes issues, og alle i en sak får svar når rettingen er hos spillerne' : ' · ingen saker følges, og ingen får svar fra GitHub') + '</span> ' +
-    '<button id="ghSw" data-on="' + (g.on ? '0' : '1') + '">' + (g.on ? 'Slå av' : 'Slå på') + '</button></p>';
+    '<button id="ghSw" data-on="' + (g.on ? '0' : '1') + '">' + (g.on ? 'Slå av' : 'Slå på') + '</button></p>' + fcAutoSwitch();
+}
+// the answers that go by themselves on or off (G3, 11.12.2026; 20261211120000_fb_auto.sql): off, the database answers and closes nothing
+// whatever the routine does, and no deploy is needed. The line is not drawn before that migration has run (no auto_svar in the answer)
+function fcAutoSwitch(){
+  const g = FBSW && FBSW.auto_svar; if (!g) return '';
+  const when = g.at ? ' siden ' + new Date(g.at).toLocaleString('nb-NO', {dateStyle:'short', timeStyle:'short'}) : '';
+  return '<p class="fcsw fcbtn">Automatiske svar: <b class="' + (g.on ? 'good' : 'bad') + '">' + (g.on ? 'på' : 'av') + '</b><span class="note">' + when +
+    (g.on ? ' · ros, grunnstøtinger, ønsker i en sak og spørsmål med svar i FAQ-en besvares av rutinen, og meldinger eldre enn 30 dager lukkes uten svar; penger, kjøp, konto og alt som lover noe, venter på deg'
+          : ' · rutinen svarer ingen og lukker ingenting; alle svar venter på deg') + '</span> ' +
+    '<button id="autoSw" data-on="' + (g.on ? '0' : '1') + '">' + (g.on ? 'Slå av' : 'Slå på') + '</button></p>';
 }
 function fcGhState(c){
   if (!c.gh_num) return 'Ikke koblet til GitHub.';
@@ -352,6 +362,9 @@ function fcWire(){
   if ($('#ghSw')) $('#ghSw').onclick = () => { const on = $('#ghSw').dataset.on === '1';
     if (confirm(on ? 'Slå på GitHub-synken? Det som har skjedd på GitHub imens, tas ved neste time.' : 'Slå av GitHub-synken? Ingen saker følges, og ingen får svar fra GitHub før den slås på.'))
       fcDo('admin_switch_set', {name:'gh_sync', on_:on}); };
+  if ($('#autoSw')) $('#autoSw').onclick = () => { const on = $('#autoSw').dataset.on === '1';
+    if (confirm(on ? 'Slå på de automatiske svarene? Rutinen svarer igjen fra neste time.' : 'Slå av de automatiske svarene? Rutinen svarer ingen og lukker ingenting før de slås på.'))
+      fcDo('admin_switch_set', {name:'auto_svar', on_:on}); };
   document.querySelectorAll('[data-fcgh]').forEach(b => b.onclick = () => { const v = +b.closest('.fcgh').querySelector('[data-fcghn]').value;
     if (!(v >= 1)){ b.closest('.fcgh').querySelector('[data-fcghn]').focus(); return; } fcDo('admin_case_gh', {cid:+b.dataset.fcgh, num:Math.floor(v)}); });
   document.querySelectorAll('[data-fcghoff]').forEach(b => b.onclick = () => fcDo('admin_case_gh', {cid:+b.dataset.fcghoff, num:null}));
@@ -380,7 +393,7 @@ function fcWire(){
 let FCD = null;
 function fcDemo(){
   if (FCD) return FCD;
-  const rows = () => fbDemo().rows, of = new Map(), skip = new Set(), cases = [], when = () => new Date().toISOString(), SW = {on:true, at:null, by:null}, DR = {}; let next = 1;
+  const rows = () => fbDemo().rows, of = new Map(), skip = new Set(), cases = [], when = () => new Date().toISOString(), SW = {on:true, at:null, by:null}, SWA = {on:false, at:null, by:'migrering'}, DR = {}; let next = 1;
   const open = cid => cases.find(c => c.id === cid && c.status === 'open');
   FCD = {
     list:closed => cases.filter(c => closed || c.status === 'open').map(c => { const R = rows().filter(r => of.get(r.id) === c.id);
@@ -408,7 +421,7 @@ function fcDemo(){
     draftSet:(cid, text) => { if (!open(cid)) throw new Error('no open case ' + cid); DR[cid] = {text, at:when()}; },
     propose:({cid}) => { const c = open(cid); if (!c || c.gh_num) throw new Error('ingen åpen sak med det nummeret');
       return {text:'Spillerne i saken «' + c.title + '» ber om det samme (forslag i demoen).', repeats:[]}; },
-    switches:() => ({gh_sync:{...SW}}), switch:({name, on_}) => { if (name !== 'gh_sync') throw new Error('no switch ' + name); Object.assign(SW, {on:!!on_, at:when(), by:'demo'}); },
+    switches:() => ({gh_sync:{...SW}, auto_svar:{...SWA}}), switch:({name, on_}) => { if (name !== 'gh_sync' && name !== 'auto_svar') throw new Error('no switch ' + name); Object.assign(name === 'gh_sync' ? SW : SWA, {on:!!on_, at:when(), by:'demo'}); },
     // what agent_case_gh_set does, for the test (the routine's side: klynge.py --belonn)
     ghSet:(cid, state, pr, out) => { if (!SW.on) throw new Error('the GitHub sync is off (admin_switches)'); const c = cases.find(x => x.id === cid); c.gh_state = state; c.gh_pr = pr || null; const R = rows().filter(r => of.get(r.id) === cid);
       if (state === 'not_planned'){ R.forEach(r => { if (r.status === 'new' || r.status === 'seen') r.status = 'no'; }); c.status = 'closed'; return; }

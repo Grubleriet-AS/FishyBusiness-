@@ -80,6 +80,7 @@ def main():
             if os.environ.get('SQL_BAN') == '0' and m.endswith('_utestenging.sql'): continue   # (steg 180: its checks seen red without the file)
             if os.environ.get('SQL_VHF') == '0' and m.endswith('_vhf_ticket.sql'): continue   # (steg 208: the VHF ticket's checks seen red without the file)
             if os.environ.get('SQL_VALDER') == '0' and m.endswith('_vhf_alder.sql'): continue   # (steg 209: the talk's own birth year, its checks seen red without the file)
+            if os.environ.get('SQL_AUTO') == '0' and m.endswith('_fb_auto.sql'): continue   # (G3, the answers that go by themselves: their checks seen red without the file)
             if os.environ.get('SQL_META') == '0' and m.endswith('_fb_note_fields.sql'): continue   # (AT3, the note's fields: its checks seen red without the file)
             if os.environ.get('SQL_INBOX') == '0' and m.endswith('_fb_inbox.sql'): continue   # (AT5, the inbox: its checks seen red without the file)
             if os.environ.get('SQL_TEXTS') == '0' and m.endswith('_fb_case_texts.sql'): continue   # (AT6, the whole texts and the proposed issue text: its checks seen red without the file)
@@ -4958,6 +4959,110 @@ def main():
                  and MT.get('renote') == ['PR https://github.com/x/y/pull/9 | planned | 3 | Takk! | teknisk | modell', '2 | Takk for ideen! | ønske | navigasjon', True]),
               'Notatets felt (AT3): modellens notat med felt som holder skjemaet lagres som «modell», felt som bryter det avvises uten at noe endres, reglenes felt bare der modellen ikke har notert, et nytt notat uten felt beholder feltene, vekten og svaret (og en type først flytter typefeltet), en som aldri er notert trenger feltene, bare agenten når funksjonene; fila kan kjøres to ganger',
               MT.get('saved'), MT.get('refused'), MT.get('untouched'), MT.get('rules'), MT.get('old'), MT.get('renote'), MT.get('who'), MT.get('rerun'), MT.get('err'))
+        # the answers that go by themselves (G3, 20261211120000_fb_auto.sql): praise, a grounding and a wish in an open case get their fixed
+        # text in the report's language and the status seen, with no takk-haill and no push; a wish not yet in a case waits; a report about
+        # money, a purchase or the account, one with a PR on its way, one the rules noted and one Jonas has answered are never touched; older
+        # than 30 days is closed with no answer (a technical one that weighs 3 or more stays in the queue); the FAQ answer passes only for a
+        # question, and never when it promises, names money or the account, asks for details or links; the switch stops all of it; dry writes
+        # nothing; the noted window is without praise, groundings and the answered, and has the fields; the lists are notatskjema.py's.
+        # SQL_AUTO=0 leaves the file out.
+        AU = {}
+        try:
+            sys.path.insert(0, os.path.join(ROOT, 'tools', 'feedback')); import notatskjema as NSA
+            if os.environ.get('SQL_AUTO') != '0':   # (the blocks above run older files again, and 20261209220000_fb_case_gh.sql has admin_switches_get without auto_svar)
+                run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261211120000_fb_auto.sql'))
+            ADMA = {'sub': '00000000-0000-0000-0000-0000000000a9', 'role': 'authenticated', 'aal': 'aal2'}
+            sql("insert into public.admins (user_id) values ('%s') on conflict do nothing" % ADMA['sub'])
+            sql("insert into public.players (id, lang) values ('user_01AU1', 'nb'), ('user_01AU2', 'en-GB') on conflict (id) do update set lang = excluded.lang")
+            sql("update public.feedback set status = 'seen' where status = 'new'")   # (the blocks above leave new reports: this one counts only its own)
+            q = lambda t: "'%s'" % str(t).replace("'", "''")
+            jsa = lambda d: "'%s'::jsonb" % json.dumps(d, ensure_ascii=False).replace("'", "''")
+            aga = lambda x: json.loads(sql(x, None, 'service_role'))
+            def mka(body, typ, pl='user_01AU1', days=1, area='fiske', sev=1, money=False, kilde='modell', note=None, score=1, ai_status='seen', meta='{}', reply=None):
+                m = {'type': typ, 'omraade': area, 'alvor': sev, 'penger': money, 'gjentakbar': None, 'kort': 'Kort om saken', 'kilde': kilde}
+                if kilde == 'regler':   # (the rules write only the fields: no note, not noted)
+                    return int(sql("insert into public.feedback (player_id, topic, body, meta, ts, ai_meta) values (%s, 'other', %s, %s::jsonb, now() - interval '%d days', %s) returning id" % (q(pl), q(body), q(meta), days, jsa(m))))
+                return int(sql("insert into public.feedback (player_id, topic, body, meta, ts, ai_note, ai_at, ai_meta, ai_score, ai_status, reply) values (%s, 'other', %s, %s::jsonb, now() - interval '%d days', %s, now(), %s, %s, %s, %s) returning id"
+                               % (q(pl), q(body), q(meta), days, q(note or typ + ': kort om saken'), jsa(m) if kilde == 'modell' else 'null', score, q(ai_status), q(reply) if reply else 'null')))
+            A = {'ros': mka('Kjempebra spill', 'ros'), 'ros_en': mka('Great game', 'ros', 'user_01AU2'), 'ros_spm': mka('Bra spill, men hvordan haler jeg garnet?', 'ros'),
+                 'grunn': mka('[Grunnstøting] Spillerens svar: vet ikke', 'grunnstøting', kilde='regler', area='grunnstøting', sev=2, score=2),
+                 'wish_in': mka('Flere fiskeslag hadde vært fint', 'ønske'), 'wish_loose': mka('Større båter hadde vært fint', 'ønske'), 'bal_in': mka('Torsken gir for lite', 'balanse', 'user_01AU2', meta='{"lang":"nb"}'),
+                 'money_body': mka('Jeg kjøpte haill og ble værfast', 'balanse'), 'money_field': mka('Fint spill', 'ros', money=True), 'konto': mka('Fint', 'ros', area='lagring og konto'),
+                 'pr': mka('Fint', 'ros', note='ros: fint PR https://github.com/x/y/pull/9'), 'planned': mka('Fint', 'ros', ai_status='planned'), 'spam': mka('Fint', 'ros', ai_status='no'),
+                 'regler': mka('Fint', 'ros', kilde='regler'), 'svart': mka('Fint', 'ros', reply='Takk fra Jonas'),
+                 'old_ros': mka('Fint spill', 'ros', days=40), 'old_tek': mka('Garnet forsvant', 'teknisk', days=40, sev=3, score=4.5), 'old_tek_lav': mka('Litt tregt', 'teknisk', days=40, sev=2, score=2),
+                 'old_wish_loose': mka('En dorg hadde vært fint', 'ønske', days=40), 'old_money': mka('Fikk ikke refusjon', 'uklar', days=40),
+                 'spm': mka('Hvordan selger jeg fisken?', 'uklar', sev=2, score=2), 'spm_en': mka('How do I sell the fish?', 'uklar', 'user_01AU2', sev=2, score=2),
+                 'feil': mka('Garnet forsvinner hver gang', 'teknisk', sev=3, score=3), 'spm_old': mka('Hvordan selger jeg?', 'uklar', days=40, sev=2),
+                 'fri_ros': mka('Supert', 'ros', kilde='fri', note='Ros: fornøyd spiller, ingen handling'), 'fri_grunn': mka('Gikk på et skjær', 'x', kilde='fri', days=40, note='Automatisk grunnstøting ved Bodø'),
+                 'fri_annet': mka('Hm', 'x', kilde='fri', days=40, note='autonav: i kai på Finnsnes'), 'fri_tek': mka('Hvordan haler jeg?', 'teknisk', kilde='fri', note='teknisk: spør om haling'),
+                 # (the independent check) praise that weighs 3 or more, fields and note that disagree, a wish in a case with a fix on its way, a
+                 # grounding the player wrote about, and a question noted teknisk that waits in the queue of faults
+                 'ros_tung': mka('Bra, men alt forsvant i går', 'ros', score=5), 'uenig': mka('Fint', 'teknisk', note='ros: fint'), 'wish_pr': mka('En dorg hadde vært fint', 'ønske'),
+                 'grunn_egen': mka('Autonav la meg i kaia på Finnsnes', 'grunnstøting', area='navigasjon', sev=2, score=2), 'spm_ko': mka('Hvordan haler jeg garnet?', 'teknisk', sev=2, score=3)}
+            ca = int(sql("select public.admin_case_new('Flere fiskeslag', 'ønske', array[%d, %d]::bigint[])" % (A['wish_in'], A['bal_in']), ADMA, 'authenticated'))
+            cpr = int(sql("select public.admin_case_new('Dorg', 'ønske', array[%d]::bigint[])" % A['wish_pr'], ADMA, 'authenticated')); sql("update public.fb_case set gh_num = 900, gh_state = 'completed', gh_pr = 901 where id = %d" % cpr)
+            st = lambda k: sql("select status || '|' || coalesce(auto_kind, '-') || '|' || coalesce(reply, '-') from public.feedback where id = %d" % A[k])
+            before = sql("select count(*) from public.feedback where auto_at is not null or (status <> 'new' and id >= %d)" % min(A.values()))
+            dry = aga("select public.agent_auto_run(100, true)")
+            AU['dry'] = [dry['dry'], dry['sent'], dry['n'], dry['venter_sak'], sorted(r['id'] for r in dry['rows']) == sorted(A[k] for k in ('ros', 'ros_en', 'grunn', 'wish_in', 'bal_in', 'old_ros', 'old_tek_lav', 'spm_old', 'fri_ros', 'fri_grunn', 'grunn_egen')),
+                         sql("select count(*) from public.feedback where auto_at is not null or (status <> 'new' and id >= %d)" % min(A.values())) == before]
+            # the switch: off from the migration, and then nothing is sent and the FAQ answer is refused; only the admin with aal2 turns it
+            AU['start'] = [sql("select on_ || '/' || by_ from public.admin_switches where name = 'auto_svar'"), aga("select public.agent_auto_run(100, false)")['on']]
+            sql("select public.admin_switch_set('auto_svar', true)", ADMA, 'authenticated'); sql("select public.admin_switch_set('auto_svar', false)", ADMA, 'authenticated')
+            off = aga("select public.agent_auto_run(100, false)")
+            AU['off'] = [off['on'], off['rows'], aga("select public.agent_auto_reply(%d, 'Du selger fisken på fiskemottaket.', 'Hvor selger jeg fisken?')" % A['spm'])['ok'], st('ros'),
+                         json.loads(sql("select public.admin_switches_get()", ADMA, 'authenticated'))['auto_svar']['on'],
+                         sql("select public.admin_switch_set('auto_svar', true)", {'sub': 'user_01AU1', 'role': 'authenticated'}, 'authenticated', expect_err=True)[0],
+                         sql("select public.admin_switch_set('auto_svar', true)", dict(ADMA, aal='aal1'), 'authenticated', expect_err=True)[0]]
+            sql("select public.admin_switch_set('auto_svar', true)", ADMA, 'authenticated')
+            nq = int(sql("select count(*) from public.push_queue")); ng = int(sql("select count(*) from public.grants"))
+            run1 = aga("select public.agent_auto_run(100, false)"); run2 = aga("select public.agent_auto_run(100, false)")
+            AU['run'] = [run1['sent'], run1['n'], run1['venter_sak'], run2['sent'], int(sql("select count(*) from public.push_queue")) - nq, int(sql("select count(*) from public.grants")) - ng]
+            AU['sent'] = {k: st(k) for k in ('ros', 'ros_en', 'grunn', 'wish_in', 'bal_in', 'old_ros', 'old_tek_lav', 'spm_old', 'fri_ros', 'fri_grunn', 'grunn_egen')}
+            AU['left'] = sorted(k for k in A if st(k).split('|')[0] == 'new')
+            AU['svart'] = [st('svart'), sql("select ai_note from public.feedback where id = %d" % A['ros']), sql("select ai_note from public.feedback where id = %d" % A['old_ros'])]
+            # the FAQ answer: only a question, only an answer that passes; in the player's language is the model's job, the lang comes back
+            fq = lambda k, t, h='Hvor selger jeg fisken?': aga("select public.agent_auto_reply(%d, %s, %s)" % (A[k], q(t), q(h)))
+            good = 'Du selger fisken på fiskemottaket: legg til kai der og velg levering.'
+            AU['faq_no'] = [fq('spm', t).get('why') for t in ('Det kommer snart.', 'Du får pengene tilbake.', 'Send oss telefonnummeret ditt.', 'Se https://example.com', '')] + [fq('spm', good, '').get('why'), st('spm')]
+            AU['faq_who'] = [fq(k, good).get('why') for k in ('feil', 'money_body', 'regler', 'ros', 'pr', 'spm_old', 'svart', 'fri_tek', 'spm_ko')]
+            AU['faq_ok'] = [fq('spm', good), st('spm'), fq('spm', good).get('why'), fq('spm_en', 'You sell the fish at the fish landing.'), st('spm_en').split('|')[:2],
+                            sql("select ai_note like '%% · besvart av seg selv fra FAQ-en: Hvor selger jeg fisken?' from public.feedback where id = %d" % A['spm'])]
+            # the same lists in the database and in notatskjema.py
+            AU['same'] = [[sql("select coalesce(public.fb_reply_why(%s), '-') = '-'" % q(t)) == 't' for t in NSA.AUTO_SAMPLES] == [NSA.reply_why(t) is None for t in NSA.AUTO_SAMPLES],
+                          [sql("select public.fb_money(%s)" % q(t)) == 't' for t in NSA.AUTO_SAMPLES] == [NSA.money_auto(t) for t in NSA.AUTO_SAMPLES],
+                          sum(NSA.reply_why(t) is None for t in NSA.AUTO_SAMPLES), sum(NSA.money_auto(t) for t in NSA.AUTO_SAMPLES)]
+            # the noted window: the fields on each row, and no praise, no grounding and nothing the agent answered itself
+            f2 = aga("select public.agent_feedback2(40)"); nt = {r['id']: r for r in f2['noted']}
+            AU['list2'] = [nt.get(A['feil'], {}).get('meta'), [k for k in ('ros', 'grunn', 'regler', 'spm', 'wish_in', 'money_field') if A[k] in nt], A['wish_loose'] in nt, A['old_tek'] in nt,
+                           f2['auto']['on'], 'left' in f2 and 'rows' in f2 and 'last_run' in f2]
+            AU['who'] = [sql(x, w, r, expect_err=True)[0] for x in ("select public.agent_auto_run(1, true)", "select public.agent_auto_reply(%d, 'Hei', 'Hvor?')" % A['spm'], "select public.agent_feedback2(1)", "select public.fb_reply_why('x')")
+                         for w, r in ((ADMA, 'authenticated'), ({}, 'anon'))]
+            AU['rerun'] = [run('psql', '-h', sock, '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q', '-f', os.path.join(ROOT, 'supabase', 'migrations', '20261211120000_fb_auto.sql')).returncode for _ in range(2)]
+        except Exception as e: AU['err'] = str(e)[:600]
+        TR, TG = 'Takk for de hyggelige ordene! Det betyr mye for oss som lager spillet.', 'Takk for rapporten. Grunnstøtingene samles per sted, så vi finner ut hvor og hvorfor de skjer.'
+        NN = {'ros': 3, 'ønske': 1, 'balanse': 1, 'grunnstøting': 2, 'gammel': 4}
+        print(ok(AU.get('dry') == [True, 11, NN, 2, True, True] and AU.get('start') == ['false/migrering', False] and AU.get('off') == [False, [], False, 'new|-|-', False, True, True]
+                 and AU.get('run') == [11, NN, 2, 0, 0, 0]
+                 and AU.get('sent', {}).get('ros') == 'seen|ros|' + TR and AU['sent']['ros_en'] == 'seen|ros|Thank you for the kind words! It means a lot to those of us who make the game.'
+                 and AU['sent']['grunn'] == 'seen|grunnstøting|-' and AU['sent']['grunn_egen'] == 'seen|grunnstøting|' + TG and AU['sent']['wish_in'].startswith('seen|ønske|Takk for innspillet! Det er notert, og meldinger om det samme samles i én sak.') and 'sak #' not in AU['sent']['wish_in']
+                 and AU['sent']['bal_in'].startswith('seen|balanse|Takk for at du sa fra!') and [AU['sent'][k] for k in ('old_ros', 'old_tek_lav', 'spm_old', 'fri_grunn')] == ['seen|gammel|-'] * 4 and AU['sent']['fri_ros'] == 'seen|ros|' + TR
+                 and AU.get('left') == sorted(['ros_spm', 'wish_loose', 'money_body', 'money_field', 'konto', 'pr', 'planned', 'spam', 'regler', 'svart', 'old_tek', 'old_wish_loose', 'old_money', 'spm', 'spm_en', 'feil', 'fri_annet', 'fri_tek', 'ros_tung', 'uenig', 'wish_pr', 'spm_ko'])
+                 and AU.get('svart', [0])[0] == 'new|-|Takk fra Jonas' and AU['svart'][1].endswith(' · besvart av seg selv (ros)') and AU['svart'][2].endswith(' · lukket av seg selv uten svar (eldre enn 30 dager)')),
+              'Svarene som går av seg selv (G3): ros, grunnstøting og et ønske i en åpen sak får sin faste tekst på meldingens språk og status Lest, uten takk-haill og push; et ønske uten sak, eller i en sak med en retting på vei, venter; spillets egne grunnstøtingsrapporter merkes lest uten tekst; ros som veier 3 eller mer, og felt og notat som er uenige, røres ikke; bryteren står av fra migreringen; penger, kjøp, konto, en PR på vei, det bare reglene har sett, og det Jonas har svart, røres aldri; de gamle frie notatene uten felt leses på typen notatet begynner med; eldre enn 30 dager lukkes uten svar (en teknisk som veier 3 eller mer, står); bryteren stopper alt; dry skriver ingenting',
+              AU.get('dry'), AU.get('off'), AU.get('run'), AU.get('sent'), AU.get('left'), AU.get('svart'), AU.get('err'))
+        print(ok(AU.get('faq_no') == ['the answer promises something', 'the answer is about money, a purchase or the account', 'the answer asks for personal details or contact', 'the answer has a link',
+                                      'the answer is 1 to 600 characters', 'name the FAQ paragraph the answer is from', 'new|-|-']
+                 and AU.get('faq_who') == ['only a question (uklar, ønske, balanse or teknisk with severity 1-2) is answered from the FAQ', 'the report is about money, a purchase or the account: Jonas answers it',
+                                           "not noted by the model", 'answered or handled already', 'a fix or another status is on its way for it', 'answered or handled already', 'answered or handled already',
+                                           'only a question (uklar, ønske, balanse or teknisk with severity 1-2) is answered from the FAQ', 'it waits in the queue of faults: a fix answers it']
+                 and AU.get('faq_ok') == [{'ok': True, 'lang': 'no'}, 'seen|faq|Du selger fisken på fiskemottaket: legg til kai der og velg levering.', 'answered or handled already', {'ok': True, 'lang': 'en'}, ['seen', 'faq'], 't']
+                 and AU.get('same', [0, 0])[:2] == [True, True] and AU['same'][2] >= 10 and AU['same'][3] >= 25
+                 and AU.get('list2') == [{'type': 'teknisk', 'omraade': 'fiske', 'alvor': 3, 'gjentakbar': None, 'penger': False, 'kilde': 'modell'}, [], True, True, True, True]
+                 and AU.get('who') == [True] * 8 and AU.get('rerun') == [0, 0]),
+              'Svar fra FAQ-en (G3): bare til et spørsmål notert av modellen, aldri et svar som lover, gjelder penger eller konto, ber om opplysninger eller har en lenke, og aldri til en feil, en pengemelding eller en besvart; listene er de samme i databasen og i notatskjema.py; vinduet over noterte har feltene og er uten ros, grunnstøtinger og det besvarte; bare agenten når funksjonene; fila går to ganger',
+              AU.get('faq_no'), AU.get('faq_who'), AU.get('faq_ok'), AU.get('same'), AU.get('list2'), AU.get('who'), AU.get('rerun'), AU.get('err'))
         # the whole texts and the proposed issue text (AT6, 20261209240000_fb_case_texts.sql): admin_case_texts gives the admin every text
         # whole (admin_cases cuts at 600), with a clean copy for a model; the agent gets the open cases without an issue whose proposal is
         # missing or older than their newest report, scrubbed and without who, saves a proposal of 10-3000 characters on such a case only,

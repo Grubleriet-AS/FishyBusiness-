@@ -158,7 +158,9 @@ const VHFA = (() => {
       if (ST.cur) return true;
       const tok = ++ST.tok; ST.pressAt = performance.now(); STATS.overFrames = STATS.overBytes = 0; STATS.pressToFrame = null; STATS.pressToPlay = null;
       ctx();   // (and resumed, when the phone stopped it)
-      try { await micOpen(); } catch (e){ console.warn('vhf mic', e); return false; }
+      // (a microphone refused, by the player or the browser's settings, is no fault: a note in words, which the error trap leaves out
+      // (klynge:806cc138, iOS); the radio says how it is turned on. A microphone that fails otherwise is still caught)
+      try { await micOpen(); } catch (e){ if (e && e.name === 'NotAllowedError') console.warn('vhf mic refused'); else console.warn('vhf mic', e); return false; }
       await caps();
       if (!ST.want || tok !== ST.tok || ST.cur) return false;   // let go (or pressed again) while the microphone was asked for: no over from this press
       const ov = ST.cur = overOpen(pref); ST.accN = 0; clearTimeout(releaseT);

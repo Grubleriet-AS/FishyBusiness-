@@ -1171,7 +1171,8 @@ function fish(H, W, hs){
     if (S.settings.deckFirst !== false && handsAboard() < 2 && deckPending() > 0.5){ b.deckStop = true; b.deckEnd = full ? 'full' : 'done'; log('Tar unna fangsten før vi går videre.', 'Seeing to the catch before we move on.'); return; }
     endFishing(full ? 'full' : 'done'); return;
   }
-  if (deckPending() >= tubCap()){ b.deckStop = true; log('Bløggekaret er fullt. Stopper fisket for å sløye og ise.', 'The bleeding tub is full. Stopping to gut and ice.'); crewSay(null, 'tubFull'); if (hooks.onDeck && vSeen()) hooks.onDeck('stop'); return; }
+  // (a set brings no fish aboard, so a full tub does not stop it: before, the gear stood at 0 of n until all was gutted, tilbakemelding #1047)
+  if (deckPending() >= tubCap() && !(b.gop && b.gop.op === 'set')){ b.deckStop = true; log('Bløggekaret er fullt. Stopper fisket for å sløye og ise.', 'The bleeding tub is full. Stopping to gut and ice.'); crewSay(null, 'tubFull'); if (hooks.onDeck && vSeen()) hooks.onDeck('stop'); return; }
   // setting or hauling passive gear takes the place of jigging
   if (b.gop){ gearOpMinute(H, W, hs); return; }
   // (a plan with gear and no jigging waits by the gear, jig or none: before 09.12.2026 the check below came first, and on a boat with no jig

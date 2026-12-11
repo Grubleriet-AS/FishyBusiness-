@@ -1,9 +1,13 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
-    ['kjolvann-101226', '10.12.2026', 'Kjølvannet', 'The wake', [
+    ['kjolvann-111226', '11.12.2026', 'Kjølvannet', 'The wake', [
        ['Båten setter kjølvann også når hun setter og trekker redskap, og når hun kjører opp igjen over feltet etter å ha drevet av.', 'The boat leaves a wake when she sets and hauls gear too, and when she runs back up over the ground after drifting off.'],
        ['Når hun driver, ligger en stripe med blankere vann og små virvler igjen bak henne.', 'When she drifts, a lane of smoother water and small eddies lies behind her.'],
     ]],
+    ['planly-111226', '11.12.2026', 'Driftsplan', 'Operations plan', [
+       ['Går båten i ly for været mens den ligger på sjøen for planen (til ankers eller ved redskapet), er det planens tur. Før stoppet planen som om du hadde tatt over båten, og båten ble liggende med fangsten om bord til du ga den tilbake.', 'When the boat goes to shelter from the weather while lying at sea for the plan (at anchor or by the gear), it is the plan\'s trip. Before, the plan stopped as if you had taken the boat over, and she lay with the catch aboard until you gave her back.']]],
+    ['garnsett-111226', '11.12.2026', 'Redskap', 'Gear', [
+       ['Garn og line går ut selv om bløggekaret er fullt. Før ble båten liggende etter at blåsa var kastet, til all fisken var sløyd.', 'Nets and line go out even when the bleeding tub is full. Before, the boat lay still after the buoy went over until all the fish was gutted.']]],
     ['lagring-101226', '10.12.2026', 'Lagringen', 'Saving', [
        ['Har spillet ikke kommet fram til kontoen på ti minutter, sier en stripe øverst at spillet er trygt på enheten og hva du bør vente med. Avviser kontoen innloggingen, kan du logge inn på nytt rett fra stripa.', 'If the game has not reached your account for ten minutes, a strip at the top says the game is safe on the device and what to wait with. If the account turns down your sign-in, you can sign in again right from the strip.']]],
     ['vhftale-101226', '10.12.2026', 'VHF-tale', 'VHF talk', [
