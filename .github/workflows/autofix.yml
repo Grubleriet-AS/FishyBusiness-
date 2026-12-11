@@ -34,6 +34,11 @@
 # the trial of the build on test.detstorebla.no/auto/. `hoy` (real money, accounts and saved player data, the database, src/legal/,
 # the gates themselves) waits for Jonas as before, whatever else holds. The emergency brake (tools/server/vakt/brems.py) is the net
 # after it. Off switch for this alone: the repository variable AUTO_FIX_MIDDELS set to off (then middels waits for Jonas as before).
+# The queue behind the canary (steg 226, 11.12.2026; Jonas: the waiting out of the job): with the switch KANARI on, a fix that is ready
+# while a canary runs gets the label `kanari-ko` and «utfall» ends (before, it waited here for up to 170 minutes). The workflow «Kanari»
+# starts this one again with `ko=<PR>` when the canary is decided: then «plan» only checks that the pull request is merged and queued,
+# the tests and the gate are skipped (they held before the merge), and «utfall» runs its release step alone, with the gate's answer
+# from the first run. With the switch off none of it runs.
 # A trial by hand: «Run workflow» with a PR number runs the gate from the branch it is started on, on that PR, and only prints the
 # answer (nothing is merged, labelled, commented or released).
 name: Automatisk retting
@@ -47,13 +52,16 @@ on:
     inputs:
       pr:
         description: 'PR-nummeret porten prøves på (bare en prøve: ingenting flettes, merkes, kommenteres eller slippes)'
-        required: true
+        required: false
+      ko:
+        description: 'Bare for workflowen «Kanari»: PR-nummeret til en flettet retting i køen (merkelappen kanari-ko) som nå slippes alene'
+        required: false
 # No rights at the top: each job asks for its own. The PR's code (the build and the tests in «tester» and «gate») runs with a token
 # that can only read, not kept on the disk (persist-credentials: false); the rights to merge, label, comment and release are only in
 # «utfall», after the gate has answered (20.11.2026).
 permissions: {}
 concurrency:
-  group: autofix-${{ github.event.pull_request.number || format('prove-{0}', inputs.pr) }}
+  group: autofix-${{ github.event.pull_request.number || (inputs.ko && format('ko-{0}', inputs.ko)) || format('prove-{0}', inputs.pr) }}
   cancel-in-progress: true
 env:
   # (GitHub's machines draw SwiftShader slower than the sessions: every test's time limit in tests/run.py twice as long, as regresjon.yml)
@@ -96,6 +104,8 @@ jobs:
       base: ${{ steps.pr.outputs.base }}
       porten: ${{ steps.pr.outputs.porten }}
       prove: ${{ steps.pr.outputs.prove }}
+      ko: ${{ steps.pr.outputs.ko }}            # (true: started from the queue behind the canary, steg 226)
+      ko_run: ${{ steps.pr.outputs.ko_run }}    # (the first run of the fix, which has the gate's answer as an artifact)
       test: ${{ steps.p.outputs.test }}
       deler: ${{ steps.p.outputs.deler }}
     steps:
@@ -104,13 +114,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           INPUT_PR: ${{ inputs.pr }}
+          INPUT_KO: ${{ inputs.ko }}
           EV_PR: ${{ github.event.pull_request.number }}
           EV_SHA: ${{ github.event.pull_request.head.sha }}
           EV_BASE: ${{ github.base_ref }}
         run: |
           # the commit tested, the branch it goes into, and where the gate itself comes from (the working branch; for a trial, the branch
           # the trial was started on)
-          if [ "$EVENT" = workflow_dispatch ]; then
+          if [ "$EVENT" = workflow_dispatch ] && [ -n "$INPUT_KO" ]; then
+            # from the queue behind the canary (steg 226): only a merged pull request of an automatic fix into the working branch that
+            # carries the queue's label; the run with the gate's answer is the one the workflow's own comment names
+            case "$INPUT_KO" in *[!0-9]*) echo "::error::ko må være et tall"; exit 1;; esac
+            read -r merged base sha <<< "$(gh api "repos/${{ github.repository }}/pulls/$INPUT_KO" --jq '(.merged | tostring) + " " + .base.ref + " " + (.merge_commit_sha // "")')"
+            labels=$(gh api "repos/${{ github.repository }}/pulls/$INPUT_KO" --jq '.labels[].name')
+            [ "$merged" = true ] && [ "$base" = ccr-5e1ba2f4-pusvyd ] && printf '%s' "$sha" | grep -qE '^[0-9a-f]{40}$' || { echo "::error::PR #$INPUT_KO er ikke flettet inn i arbeidsgrenen"; exit 1; }
+            printf '%s\n' "$labels" | grep -qx autofix && printf '%s\n' "$labels" | grep -qx kanari-ko || { echo "::error::PR #$INPUT_KO er ikke en automatisk retting i køen (merkelappene autofix og kanari-ko)"; exit 1; }
+            run=$(gh api "repos/${{ github.repository }}/issues/$INPUT_KO/comments?per_page=100" --jq '[.[] | select(.user.login == "github-actions[bot]") | .body | capture("<!-- kanari-ko-lagt run=(?<r>[0-9]+) -->") | .r][0] // ""')
+            [ -n "$run" ] || { echo "::error::Fant ikke kjøringen med portens svar i kommentarene på PR #$INPUT_KO"; exit 1; }
+            { echo "pr=$INPUT_KO"; echo "sha=$sha"; echo "base=$base"; echo "porten=$base"; echo "prove=false"; echo "ko=true"; echo "ko_run=$run"; } >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = workflow_dispatch ]; then
             case "$INPUT_PR" in ''|*[!0-9]*) echo "::error::pr må være et tall"; exit 1;; esac
             read -r sha base head_repo <<< "$(gh api "repos/${{ github.repository }}/pulls/$INPUT_PR" --jq '.head.sha + " " + .base.ref + " " + .head.repo.full_name')"
             # (only PRs from this repository, as the condition above for the PR events: a fork's code is never fetched here)
@@ -120,19 +142,23 @@ jobs:
             { echo "pr=$EV_PR"; echo "sha=$EV_SHA"; echo "base=$EV_BASE"; echo "porten=$EV_BASE"; echo "prove=false"; } >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v4
+        if: steps.pr.outputs.ko != 'true'
         with:
           ref: ${{ steps.pr.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@v4
+        if: steps.pr.outputs.ko != 'true'
         with:
           ref: ${{ steps.pr.outputs.porten }}
           path: porten
           persist-credentials: false
       - uses: actions/setup-python@v5
+        if: steps.pr.outputs.ko != 'true'
         with:
           python-version: '3.11'
       - id: p
+        if: steps.pr.outputs.ko != 'true'
         env:
           GH_TOKEN: ${{ github.token }}   # (read only: the gate asks GitHub when kontroll-ok was set and when the last commit came)
         run: |
@@ -140,6 +166,7 @@ jobs:
           python3 porten/tools/autofix/gate.py --lag-plan --repo . --base "origin/${{ steps.pr.outputs.base }}" --pr "${{ steps.pr.outputs.pr }}" --out plan.json | tee plan.txt
           python3 -c "import json; P=json.load(open('plan.json')); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
+        if: steps.pr.outputs.ko != 'true'
         with:
           name: plan
           path: plan.json
@@ -286,7 +313,7 @@ jobs:
     needs: [plan, tester, rode, igjen]
     # (also when a part did not finish: its tests then have no answer, and that stops the fix; a red test whose machine did not finish
     # is run again here, as before 20.11.2026)
-    if: always() && needs.plan.result == 'success'
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.ko != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
@@ -346,11 +373,14 @@ jobs:
           echo "Prøve på PR #$PR med porten fra $PORTEN; svaret over (kode $CODE). Ingenting er flettet, merket, kommentert eller sluppet."
 
   utfall:
-    # what the gate's answer leads to: merge and release (0), or the label and the comment for Jonas (3 and 1). Not for a trial
+    # what the gate's answer leads to: merge and release (0), or the label and the comment for Jonas (3 and 1). Not for a trial.
+    # Started from the queue behind the canary (steg 226; plan's output ko), only the release step runs: the fix is merged already
     needs: [plan, gate]
-    if: always() && needs.gate.result == 'success' && needs.plan.outputs.prove != 'true'
+    if: >-
+      always() && ((needs.gate.result == 'success' && needs.plan.outputs.prove != 'true') ||
+      (needs.plan.result == 'success' && needs.plan.outputs.ko == 'true'))
     runs-on: ubuntu-latest
-    timeout-minutes: 360   # (180 before steg 222: with the switch KANARI on, the release may wait for a running canary first)
+    timeout-minutes: 180   # (360 from steg 222 to steg 226, while the job waited for a running canary; now it never waits: tools/release/kanari.py inn)
     permissions:
       contents: write
       pull-requests: write
@@ -375,11 +405,19 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        if: needs.gate.outputs.code == '0'
+        if: needs.gate.outputs.code == '0' || needs.plan.outputs.ko == 'true'
         run: pip install playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
       - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.ko != 'true'
         with:
           name: porten
+      # (from the queue: the gate's answer is the first run's, the one that merged the fix)
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.ko == 'true'
+        with:
+          name: porten
+          run-id: ${{ needs.plan.outputs.ko_run }}
+          github-token: ${{ github.token }}
       - name: Fletter inn og ruller ut
         if: needs.gate.outputs.code == '0'
         env:
@@ -411,7 +449,7 @@ jobs:
       # out. A fix that does not apply to main, or is red there, stays on the test edition and waits for the next release.
       # Off switch: the repository variable AUTO_FIX_SLIPP set to off.
       - name: Slipper rettingen til spillerne
-        if: needs.gate.outputs.code == '0' && vars.AUTO_FIX_SLIPP != 'off'
+        if: (needs.gate.outputs.code == '0' || needs.plan.outputs.ko == 'true') && vars.AUTO_FIX_SLIPP != 'off'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ needs.plan.outputs.pr }}
@@ -420,6 +458,7 @@ jobs:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           KANARI: ${{ vars.KANARI }}   # (the switch of G4, steg 222: on, and the fix goes to a share of the players first; off by default)
+          KO: ${{ needs.plan.outputs.ko }}   # (true: this job was started from the queue behind the canary, steg 226)
         run: |
           sha=$(gh pr view "$PR" --json state,mergeCommit -q 'select(.state == "MERGED") | .mergeCommit.oid')
           [ -n "$sha" ] || { echo "PR-en ble ikke flettet i denne kjøringen; ingenting å slippe."; exit 0; }
@@ -427,16 +466,25 @@ jobs:
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # the canary (steg 222, G4 of docs/planer/grunnmuren.md; tools/release/kanari.py): with the switch on, this fix goes out through
           # «Slipp» and «Appen på Hetzner» as before, and the server gives it to a share of the players first and decides it by its own
-          # numbers. One canary at a time: a canary that runs is waited for here (it is decided within 150 minutes), and so is the
-          # revert of one that was taken back; main is fetched after the wait, so the fix is laid on what the players have then
-          if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ] && [ -f porten/tools/release/kanari.py ]; then
-            git fetch -q origin main
-            if ! python3 porten/tools/release/kanari.py las --head origin/main --gren "slipp/auto-$PR" --vent 170 > kanari.txt 2>&1; then
-              say "Rettingen ligger på testutgaven, men slippes ikke alene nå: $(tail -n 1 kanari.txt | head -c 400). Den kommer til detstorebla.no med neste slipp."
-              exit 0
-            fi
+          # numbers. One canary at a time, and this job never waits for one (steg 226, 11.12.2026; before, it waited here for up to 170
+          # minutes): while a canary runs, a fix it took back stands unreverted, or fixes are queued before this one, the fix gets the
+          # label `kanari-ko` and the job ends (kanari.py inn, exit 3). The workflow «Kanari» starts this step again from the queue
+          # (KO), oldest first, when the canary is decided. Every final word on the fix (say) takes it out of the queue.
+          # Everything of it is inside `if [ "$kanari_pa" = 1 ]`: with the switch off the step is the one from before steg 222
+          # (kanari.py --selftest runs this very script both ways and compares what it does)
+          kanari_pa=0; if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ] && [ -f porten/tools/release/kanari.py ]; then kanari_pa=1; fi
+          if [ "$KO" = true ] && [ "$kanari_pa" != 1 ]; then echo "Startet fra køen bak kanarien, men bryteren KANARI står ikke på: ingenting slippes herfra. Rettingen kommer med neste slipp."; exit 0; fi
+          if [ "$kanari_pa" = 1 ]; then
+            si(){ { echo "$1"; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > slipp-body.md; gh pr comment "$PR" --body-file slipp-body.md; }
+            say(){ si "$1"; python3 porten/tools/release/kanari.py ut --pr "$PR" || true; }
+            # (0: go on. 3: queued, with the comment made. Anything else: neither, and the fix comes with the next release, as before)
+            spor(){ k=0; python3 porten/tools/release/kanari.py inn --pr "$PR" "$@" > kanari.txt 2>&1 || k=$?; cat kanari.txt
+              if [ "$k" = 3 ]; then exit 0; fi
+              if [ "$k" != 0 ]; then say "Rettingen ligger på testutgaven, men slippes ikke alene nå: $(tail -n 1 kanari.txt | head -c 400). Den kommer til detstorebla.no med neste slipp."; exit 0; fi; }
+            if [ "$KO" = true ]; then spor --modus ko; else spor --modus forst; fi
           fi
           git fetch -q origin main "$BASE"
+          if [ "$kanari_pa" = 1 ]; then main_da=$(git rev-parse origin/main); fi
           git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch -q origin "$sha"
           br="slipp/auto-$PR"
           git checkout -q -f -B "$br" origin/main
@@ -491,6 +539,9 @@ jobs:
           KYST_DIST=dist-pwa python3 tests/run.py smoke $names >> auto.txt 2>&1 || stop_auto "testene på det samme bygget: $names"
           grep -q ' 0 FEIL' auto.txt || stop_auto "testene på det samme bygget: $names"
           sak gronn
+          # (steg 226: the trial took its twenty minutes. Asked once more, so a canary that started meanwhile, or a release that moved
+          # main, sends the fix to the queue and not into a «Slipp» that fails)
+          if [ "$kanari_pa" = 1 ]; then spor --modus siste --main "$main_da"; fi
           git push -f origin "$br"
           gh workflow run slipp.yml --ref "$BASE" -f gren="$br" -f migreringer=ingen
           kan=; if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ]; then kan=" Kanarien står på: på dagtid får en andel av spillerne den først, og serveren avgjør selv om den går til alle eller tilbake (https://detstorebla.no/kanari.json)."; fi
