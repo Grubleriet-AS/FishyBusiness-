@@ -25,8 +25,10 @@ const DRP3 = {
   // your experience while you have none of your own (a fresh fisher, Jonas 16.11.2026: «man arver en båt, så må man starte ganske lavt»;
   // the ranking step 134 gives you skills), how far the reading misses (the log's spread at experience 1 and 5), a haul under this share of
   // the field's first sends the boat searching again, the basic sounder's four steps, the most candidates in a ring, and the steps the
-  // straight hops are checked in (km: land every 10 m, the depth every 40 m)
-  sok:{sig:[0.9, 0.12], bad:0.5, levels:4, cand:36, land:0.01, deep:0.04}};
+  // straight hops are checked in (km: land every 10 m, the depth every 40 m). The candidates are all the ring's water: plan3Spots lays
+  // its grid r/4 apart, at most 49 in a ring (tilbakemelding #1083: with 36, the spots nearest the band's middle depth, a ring whose
+  // middle was a hole or a bank lost the whole middle, and the jig places stood out by the edge however thick the fish were there)
+  sok:{sig:[0.9, 0.12], bad:0.5, levels:4, cand:49, land:0.01, deep:0.04}};
 // the gear's key in DRP3 for the boat and her rig: the autoline and the snow crab vessel have their own
 function plan3GearKey(rig){
   if (rig === 'line' && typeof autoL === 'function' && BOAT && BOAT.autoHooks && autoL()) return 'auto';
