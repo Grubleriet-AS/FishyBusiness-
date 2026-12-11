@@ -46,6 +46,7 @@ PATCH_FILE = 'src/js/ui/phone/07-patch.js'
 # (CLAUDE.md). The lists are tools/ci/risiko.py's, so they are the same as the gate's (before, this knew two of the five money files)
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'ci'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import patchfil            # a patch note in a file of its own (tools/ci/patchfil.py, steg 238)
 import funksjoner          # the Edge Functions a release changes, and which are out (07.12.2026)
 import oppsett             # the server setup a release changes, and whether it has been run on the server (steg 230, 11.12.2026)
 import risiko, migsjekk   # the migration check (live-drift fase 3): ok ones run from the gate's server in the release
@@ -76,8 +77,20 @@ def has(ref):
 def patch_ids(ref):
     """The patch notes at ref, newest first: [(id, date, Norwegian title)]. [] when the file is not there (an empty main)."""
     r = subprocess.run(['git', 'show', ref + ':' + PATCH_FILE], cwd=ROOT, capture_output=True, text=True)
-    if r.returncode: return []
-    return [(m.group(1), m.group(2), m.group(3).replace("\\'", "'")) for m in map(PATCH_ID.match, r.stdout.splitlines()) if m]
+    liste = [] if r.returncode else [(m.group(1), m.group(2), m.group(3).replace("\\'", "'")) for m in map(PATCH_ID.match, r.stdout.splitlines()) if m]
+    return note_files(ref) + liste
+
+
+def note_files(ref, show=None, names=None):
+    """The patch notes that lie in files of their own at ref (steg 238: src/js/ui/phone/patch/<id>.json, which the build lays in above
+    the list), newest first as the build orders them: [(id, date, Norwegian title)]. A file that is not a note is left out (the gate
+    and the build stop it). show(path) and names() are for the selftest."""
+    if names is None:
+        t = subprocess.run(['git', 'ls-tree', '--name-only', ref, patchfil.DIR], cwd=ROOT, capture_output=True, text=True)
+        names = [f for f in t.stdout.splitlines() if patchfil.er_notat(f)] if not t.returncode else []
+    show = show or (lambda f: subprocess.run(['git', 'show', ref + ':' + f], cwd=ROOT, capture_output=True, text=True).stdout)
+    es = [e for e in (patchfil.les(os.path.basename(f), show(f))[0] for f in names) if e]
+    return [(e[0], e[1], e[2]) for e in patchfil.sorter(es)]
 
 
 def commits(rng, last=0):
@@ -349,6 +362,8 @@ def main():
         for l in added.splitlines():
             m = PATCH_ID.match(l[1:]) if l.startswith('+') and not l.startswith('+++') else None
             if m: new_ids.append((m.group(1), m.group(2), m.group(3).replace("\\'", "'")))
+        # (steg 238: and the notes in files of their own that these commits touched)
+        new_ids = note_files(a.head, names=sorted({f for c in cs for f in c['files'] if patchfil.er_notat(f) and subprocess.run(['git', 'cat-file', '-e', a.head + ':' + f], cwd=ROOT, capture_output=True).returncode == 0})) + new_ids
         mig_new = sorted({f for c in cs for f in c['files'] if f.startswith('supabase/migrations/')}); mig_chg = []
     else:
         if not has(a.base): sys.exit('Finner ikke %s (git fetch origin %s)' % (a.base, PROD))
@@ -656,6 +671,11 @@ def selftest():
     s4 = stands(T, 9, T - 2.8 * D, [], True, ['siste endring som ruller ut, er nyere enn bygget på testadressen'])
     chk(len(s4) == 3 and 'holder ikke' in s4[1] and 'nyere enn bygget' in s4[1] and 'for fersk' not in s4[1], 'stands: two days and the roll-out to the test edition is what holds: says that, not that the gate holds', s4)
     chk(stands(T, 1, T - 3 * D, ['x'], False)[0].startswith('SLIPPET STÅR: 1 endring venter'), 'stands: one change is «1 endring»', '')
+    # steg 238: the notes in files of their own come with the release's description, above the list's, newest first
+    nf = {'src/js/ui/phone/patch/kart-101226.json': '["kart-101226", "10.12.2026", "Kartet", "The chart", [["a", "b"]]]', 'src/js/ui/phone/patch/rutefane-111226.json': '["rutefane-111226", "11.12.2026", "Rutefanen", "The route tab", [["a", "b"]]]',
+          'src/js/ui/phone/patch/odelagt-111226.json': 'alert(1)'}
+    chk(note_files('x', show=nf.get, names=sorted(nf)) == [('rutefane-111226', '11.12.2026', 'Rutefanen'), ('kart-101226', '10.12.2026', 'Kartet')], 'note_files: the notes in files of their own, newest first, a file that is not a note left out', note_files('x', show=nf.get, names=sorted(nf)))
+    chk('note_files(ref) + liste' in open(os.path.abspath(__file__), encoding='utf-8').read(), 'patch_ids has the note files above the list', '')
     # steg 237: main not merged back into the working branch is said, alone or after the other lines, and never when it is merged
     tl = tilbake_linje(False, [])
     chk(tilbake_linje(True, []) == [] and tilbake_linje(True, ['SLIPPET STÅR: x']) == ['SLIPPET STÅR: x'], 'tilbake_linje: main is merged back: nothing added', '')

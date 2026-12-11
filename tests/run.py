@@ -496,6 +496,19 @@ COVER['src/data/renner.json'] = ['boottest']
 for _f in ('tools/autonav/hvorfor.py', 'tools/autonav/renner.py', 'tools/autonav/renner-steder.json'): COVER[_f] = []
 
 
+class _Cover(dict):
+    """COVER, asked for a patch note in a file of its own (src/js/ui/phone/patch/<id>.json, steg 238): such a file is new with every
+    change and can stand in no list, so it is covered as the patch notes' own file is. Everything else as a plain dict."""
+    NOTAT = re.compile(r'^src/js/ui/phone/patch/[^/]+\.json$'); LISTE = 'src/js/ui/phone/07-patch.js'
+    def _k(self, f): return self.LISTE if isinstance(f, str) and self.NOTAT.match(f) else f
+    def __contains__(self, f): return dict.__contains__(self, self._k(f))
+    def __getitem__(self, f): return dict.__getitem__(self, self._k(f))
+    def get(self, f, d=None): return dict.get(self, self._k(f), d)
+
+
+COVER = _Cover(COVER)
+
+
 def cover_dups():
     import ast
     dups = []

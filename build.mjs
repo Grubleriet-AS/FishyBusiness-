@@ -10,6 +10,7 @@ import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
+import { settInn as patchfiler } from './tools/ci/patchfil.mjs';   // (the patch notes in files of their own, steg 238)
 import { brotliCompressSync, gzipSync, constants as ZC } from 'node:zlib';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -38,7 +39,8 @@ function expand(file, stack = []){
   if (stack.includes(file)) throw new Error('include cycle: ' + [...stack, file].join(' -> '));
   const text = readFileSync(join(SRC, file), 'utf8'), js = file.endsWith('.js');
   // (@text puts a file in as one line, so the lines after it are where they were)
-  const out = text.replace(/\/\*@text\(([^)]+)\)\*\/null/g, (_, path) => JSON.stringify(readFileSync(join(SRC, path), 'utf8').replace(/\n$/, '')).replace(/<\//g, '<\\/'))
+  // (/*@patch(dir)*/[] is the patch notes that lie in files of their own, as one line of JSON; a file that is not a note stops the build)
+  const out = (js && text.includes('/*@patch(') ? patchfiler(text, SRC) : text).replace(/\/\*@text\(([^)]+)\)\*\/null/g, (_, path) => JSON.stringify(readFileSync(join(SRC, path), 'utf8').replace(/\n$/, '')).replace(/<\//g, '<\\/'))
     .replace(/\/\*@include\(([^)]+)\)\*\/null|@include\(([^)]+)\)/g,
     (_, jsonPath, path, at, whole) => expand(jsonPath || path, [...stack, file]).replace(/\n$/, '') + (js ? MARK(file, whole.slice(0, at).split('\n').length) : ''));
   return js ? MARK(file, 1) + out : out;

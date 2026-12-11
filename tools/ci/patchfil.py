@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""A patch note in a file of its own, read without running anything (steg 238, 11.12.2026).
+
+src/js/ui/phone/patch/<id>.json is one new entry of PATCH (src/js/ui/phone/07-patch.js); build.mjs lays the files in at the top of
+the list (tools/ci/patchfil.mjs, which has the same rules for the build). This file is the gate's and the tools' reading of them:
+
+    les(navn, tekst)        the entry of one file, or why it is not one
+    fra_js(linjer)          an entry written the old way, as lines of 07-patch.js, as the same five fields (or None)
+    som_fil(e)              the entry as a note file's text
+    python3 tools/ci/patchfil.py --selftest      the rules, and that the build's reading (node) answers the same
+
+A note file is text and cannot carry code: exactly the five fields, strings only, no «<» or «>» (the notes are laid into the page
+as HTML), no control characters, limited lengths, the id the file's own name.
+"""
+import json, os, re, subprocess, sys
+
+DIR = 'src/js/ui/phone/patch/'
+LISTE = 'src/js/ui/phone/07-patch.js'
+MAKS = {'fil': 16000, 'tittel': 120, 'linje': 1200, 'linjer': 20, 'id': 60}
+ID = re.compile(r'^[a-z0-9][a-z0-9-]*$')
+DATO = re.compile(r'^(\d\d)\.(\d\d)\.(\d{4})$')
+FORBUDT = re.compile('[<>\x00-\x1f\x7f-\x9f\u2028\u2029\ud800-\udfff]')
+FIL = re.compile(r'^' + re.escape(DIR) + r'[^/]+\.json$')
+
+
+def er_notat(path):
+    """Whether path is a note file's place (any .json right in the folder; les says whether it is a note)."""
+    return bool(FIL.match(path or ''))
+
+
+def _tekst(s, n):
+    return isinstance(s, str) and bool(s.strip()) and len(s) <= n and not FORBUDT.search(s)
+
+
+def les(navn, tekst):
+    """(entry, why not) of a note file: its name (without the folder) and its text. entry is [id, date, no, en, [[no, en], …]]."""
+    stamme = navn[:-5] if navn.endswith('.json') else ''
+    if not ID.fullmatch(stamme) or len(stamme) > MAKS['id']: return None, 'navnet er ikke <id>.json med små bokstaver, tall og bindestrek'
+    if not isinstance(tekst, str) or len(tekst) > MAKS['fil']: return None, 'fila er større enn %d tegn' % MAKS['fil']
+    try: e = json.loads(tekst)
+    except ValueError: return None, 'ikke gyldig JSON'
+    if not isinstance(e, list) or len(e) != 5: return None, 'ikke en liste med de fem feltene [id, dato, tittel, title, linjer]'
+    i, dato, no, en, linjer = e
+    if i != stamme: return None, 'id-en er ikke filas navn'
+    if not isinstance(dato, str) or not DATO.fullmatch(dato): return None, 'datoen er ikke dd.mm.åååå'
+    if not _tekst(no, MAKS['tittel']) or not _tekst(en, MAKS['tittel']): return None, 'tittelen mangler på et av språkene, er for lang, eller har tegn en tekst ikke skal ha (< > eller kontrolltegn)'
+    if not isinstance(linjer, list) or not linjer or len(linjer) > MAKS['linjer']: return None, 'linjene er ikke en liste med 1 til %d par' % MAKS['linjer']
+    for l in linjer:
+        if not isinstance(l, list) or len(l) != 2 or not _tekst(l[0], MAKS['linje']) or not _tekst(l[1], MAKS['linje']):
+            return None, 'en linje er ikke et par av tekster (norsk, engelsk), er for lang, eller har tegn en tekst ikke skal ha (< > eller kontrolltegn)'
+    return [i, dato, no, en, [[l[0], l[1]] for l in linjer]], ''
+
+
+def som_fil(e):
+    """The text of the note file of entry e: the header on one line and each line of the note on its own, as LES.md shows it."""
+    d = lambda x: json.dumps(x, ensure_ascii=False)
+    return '[%s, %s, %s, %s, [\n%s\n]]\n' % (d(e[0]), d(e[1]), d(e[2]), d(e[3]), ',\n'.join('  [%s, %s]' % (d(l[0]), d(l[1])) for l in e[4]))
+
+
+def sorter(es):
+    """The newest first: by the date, and within a day by the id (as the build does)."""
+    k = lambda e: DATO.fullmatch(e[1]).group(3) + DATO.fullmatch(e[1]).group(2) + DATO.fullmatch(e[1]).group(1)
+    return sorted(sorted(es, key=lambda e: e[0]), key=k, reverse=True)
+
+
+# ---------- an entry written the old way: lines of 07-patch.js ----------
+_TOK = re.compile(r"\s*(?:('(?:[^'\\\n]|\\.)*')|([\[\],]))")
+_ESC = {"'": "'", '"': '"', '\\': '\\', 'n': '\n', 't': '\t'}
+
+
+def _streng(t):
+    out, i, s = [], 0, t[1:-1]
+    while i < len(s):
+        c = s[i]
+        if c != '\\': out.append(c); i += 1; continue
+        n = s[i + 1] if i + 1 < len(s) else ''
+        if n in _ESC: out.append(_ESC[n]); i += 2
+        elif n == 'u' and re.fullmatch(r'[0-9a-fA-F]{4}', s[i + 2:i + 6]): out.append(chr(int(s[i + 2:i + 6], 16))); i += 6
+        else: raise ValueError('ukjent tegn etter \\')
+    return ''.join(out)
+
+
+def fra_js(linjer):
+    """The entry that the lines of one whole entry of PATCH are (the header to the line that closes it, as tools/release/patchplukk.py
+    reads them), as the five fields, or None when the lines are anything but single-quoted strings in lists: no call, no «+», no
+    template. Nothing is run: the lines are read token by token."""
+    t = '\n'.join(linjer).strip()
+    if t.endswith(','): t = t[:-1]
+    toks, pos = [], 0
+    while pos < len(t):
+        m = _TOK.match(t, pos)
+        if not m:
+            if not t[pos:].strip(): break
+            return None
+        toks.append(m.group(1) or m.group(2)); pos = m.end()
+    def verdi(i):
+        if i >= len(toks): raise ValueError('slutt')
+        if toks[i] == '[':
+            out, i = [], i + 1
+            while True:
+                if i < len(toks) and toks[i] == ']': return out, i + 1
+                v, i = verdi(i); out.append(v)
+                if i < len(toks) and toks[i] == ',': i += 1
+                elif i >= len(toks) or toks[i] != ']': raise ValueError('mangler komma')
+        if toks[i].startswith("'"): return _streng(toks[i]), i + 1
+        raise ValueError('ikke en tekst')
+    try:
+        e, i = verdi(0)
+        if i != len(toks): return None
+    except ValueError: return None
+    if not isinstance(e, list) or len(e) != 5 or not isinstance(e[0], str): return None
+    got, why = les(e[0] + '.json', json.dumps(e, ensure_ascii=False))
+    return got
+
+
+def fletteprove(mate):
+    """Two branches from the same commit, each with a new patch note, merged into each other both ways with real git, and the
+    notes of the result as the build lays them into PATCH (tools/ci/patchfil.mjs settInn, node). mate: 'filer' (each note a file
+    of its own, steg 238) or 'liste' (each a new entry at the top of 07-patch.js, as until then). Returns [(the merge went
+    clean, the ids at the top of PATCH in the build's order), …], one for each way."""
+    import shutil, tempfile
+    here = os.path.dirname(os.path.abspath(__file__)); d = tempfile.mkdtemp(prefix='patchfil-flett-'); out = []
+    try:
+        g = lambda *a: subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'init.defaultBranch=main'] + list(a), cwd=d, capture_output=True, text=True)
+        def skriv(f, t): os.makedirs(os.path.dirname(os.path.join(d, f)), exist_ok=True); open(os.path.join(d, f), 'w', encoding='utf-8').write(t)
+        E = lambda i, dato: [i, dato, 'Tittel ' + i, 'Title ' + i, [['Linje.', 'Line.']]]
+        js = lambda e: "    ['%s', '%s', '%s', '%s', [\n       ['%s', '%s']]],\n" % (e[0], e[1], e[2], e[3], e[4][0][0], e[4][0][1])
+        liste = lambda *es: "  const PATCH = [\n    .../*@patch(js/ui/phone/patch)*/[],\n" + ''.join(js(e) for e in es) + "  ];\n  const patchNew = () => 0;\n"
+        gammel, a, b = E('gammel-011226', '01.12.2026'), E('kart-111226', '11.12.2026'), E('rutefane-111226', '11.12.2026')
+        g('init', '-q'); skriv(LISTE, liste(gammel)); skriv('kode.js', 'a\n'); g('add', '-A'); g('commit', '-q', '-m', 'utgangspunktet')
+        for gren, e, kode in (('a', a, 'a.js'), ('b', b, 'b.js')):
+            g('checkout', '-q', '-b', gren, 'main')
+            if mate == 'filer': skriv(DIR + e[0] + '.json', som_fil(e))
+            else: skriv(LISTE, liste(e, gammel))
+            skriv(kode, 'x\n'); g('add', '-A'); g('commit', '-q', '-m', 'rettingen ' + gren)
+        prog = ("import {settInn} from %s; import {readFileSync} from 'node:fs'; import vm from 'node:vm'; const t = settInn(readFileSync(%s, 'utf8'), %s);"
+                "const a = t.indexOf('const PATCH = ['), b = t.indexOf('const patchNew', a); console.log(JSON.stringify(vm.runInNewContext(t.slice(a + 14, b).trim().replace(/;$/, '')).map(p => p[0])));"
+                ) % (json.dumps('file://' + os.path.join(here, 'patchfil.mjs')), json.dumps(os.path.join(d, LISTE)), json.dumps(os.path.join(d, 'src')))
+        for inn, i in (('a', 'b'), ('b', 'a')):
+            g('checkout', '-q', '-f', '-B', 'flett', inn); m = g('merge', '--no-edit', '-q', i)
+            if m.returncode: g('merge', '--abort'); out.append((False, [])); continue
+            p = subprocess.run(['node', '--input-type=module', '-e', prog], capture_output=True, text=True, timeout=60)
+            out.append((True, json.loads(p.stdout) if p.returncode == 0 else p.stderr[-200:]))
+        return out
+    finally: shutil.rmtree(d, ignore_errors=True)
+
+
+def selftest():
+    bad = []
+    def eq(what, got, want):
+        if got != want: bad.append(what); print('FEIL %s: %r != %r' % (what, got, want))
+    ok = ['rutefane-111226', '11.12.2026', 'Rutefanen', 'The route tab', [['Norsk «linje» & mer.', "English line, the boat's."]]]
+    j = lambda e: json.dumps(e, ensure_ascii=False)
+    eq('en vanlig notatfil', les('rutefane-111226.json', j(ok)), (ok, ''))
+    eq('fila slik som_fil skriver den, leses tilbake', les('rutefane-111226.json', som_fil(ok))[0], ok)
+    eq('plassen', (er_notat(DIR + 'a-1.json'), er_notat(DIR + 'under/a-1.json'), er_notat(DIR + 'LES.md'), er_notat('src/js/ui/phone/07-patch.js')), (True, False, False, False))
+    def nei(what, navn, e): eq('ikke et notat: ' + what, les(navn, e if isinstance(e, str) else j(e))[0], None)
+    cases = [('navnet er ikke id-en', 'annet-111226.json', ok), ('store bokstaver i navnet', 'Rutefane.json', ['Rutefane'] + ok[1:]), ('ikke .json', 'rutefane-111226.js', ok),
+             ('en sti i navnet', '../rutefane-111226.json', ok), ('ikke JSON', 'rutefane-111226.json', "['rutefane-111226', 'x']"), ('et objekt', 'rutefane-111226.json', {'id': 'x'}),
+             ('fire felt', 'rutefane-111226.json', ok[:4]), ('seks felt', 'rutefane-111226.json', ok + ['x']), ('datoen', 'rutefane-111226.json', ok[:1] + ['2026-12-11'] + ok[2:]),
+             ('tittelen er et tall', 'rutefane-111226.json', ok[:2] + [7] + ok[3:]), ('tittelen er en liste', 'rutefane-111226.json', ok[:2] + [['a']] + ok[3:]), ('tom tittel', 'rutefane-111226.json', ok[:3] + ['  '] + ok[4:]),
+             ('HTML i tittelen', 'rutefane-111226.json', ok[:2] + ['<img src=x onerror=alert(1)>'] + ok[3:]), ('HTML i en linje', 'rutefane-111226.json', ok[:4] + [[['a', '<script>x</script>']]]),
+             ('et større-enn-tegn alene', 'rutefane-111226.json', ok[:4] + [[['a > b', 'c']]]), ('et linjeskift i en tekst', 'rutefane-111226.json', ok[:4] + [[['a\nb', 'c']]]),
+             ('ingen linjer', 'rutefane-111226.json', ok[:4] + [[]]), ('en linje med tre tekster', 'rutefane-111226.json', ok[:4] + [[['a', 'b', 'c']]]), ('en linje som er en tekst', 'rutefane-111226.json', ok[:4] + [['a']]),
+             ('en linje med et objekt', 'rutefane-111226.json', ok[:4] + [[[{'a': 1}, 'b']]]), ('for mange linjer', 'rutefane-111226.json', ok[:4] + [[['a', 'b']] * (MAKS['linjer'] + 1)]),
+             ('en for lang linje', 'rutefane-111226.json', ok[:4] + [[['a' * (MAKS['linje'] + 1), 'b']]]), ('en for lang tittel', 'rutefane-111226.json', ok[:2] + ['a' * (MAKS['tittel'] + 1)] + ok[3:]),
+             ('en for stor fil', 'rutefane-111226.json', j(ok) + ' ' * MAKS['fil'])]
+    for what, navn, e in cases: nei(what, navn, e)
+    eq('rekkefølgen: nyeste dato først, så id-en', [e[0] for e in sorter([['b-1', '10.12.2026', 'a', 'a', []], ['c-1', '11.12.2026', 'a', 'a', []], ['a-1', '11.12.2026', 'a', 'a', []], ['d-1', '01.01.2027', 'a', 'a', []]])], ['d-1', 'a-1', 'c-1', 'b-1'])
+    # the old way read as the same fields
+    js = ["    ['rutefane-111226', '11.12.2026', 'Rutefanen', 'The route tab', [", "       ['Norsk «linje» & mer.', 'English line, the boat\\'s.']]],"]
+    eq('en oppføring skrevet i 07-patch.js er de samme fem feltene', fra_js(js), ok)
+    eq('to linjer', fra_js([js[0], "       ['a', 'b'],", "       ['c', 'd']]],"])[4], [['a', 'b'], ['c', 'd']])
+    for what, l in (('et kall', "       [L('a'), 'b']]],"), ('en sammensetting', "       ['a' + x, 'b']]],"), ('en mal', "       [`a`, 'b']]],"), ('doble anførselstegn', '       ["a", "b"]]],'),
+                    ('en kommentar', "       ['a', 'b']]], // x"), ('HTML', "       ['<b>a</b>', 'b']]],"), ('en linje som ikke lukkes', "       ['a', 'b'],")):
+        eq('den gamle måten, ikke bare tekst: ' + what, fra_js([js[0], l]), None)
+    # the build's reading (tools/ci/patchfil.mjs) answers the same on every case
+    here = os.path.dirname(os.path.abspath(__file__))
+    alle = [('ok', 'rutefane-111226.json', j(ok))] + [(w, n, e if isinstance(e, str) else j(e)) for w, n, e in cases]
+    prog = "import {les} from %s; const c = JSON.parse(process.argv[1]); console.log(JSON.stringify(c.map(([w, n, t]) => !les(n, t).feil)));" % json.dumps('file://' + os.path.join(here, 'patchfil.mjs'))
+    try:
+        p = subprocess.run(['node', '--input-type=module', '-e', prog, json.dumps(alle)], capture_output=True, text=True, timeout=60)
+        eq('bygget og porten leser notatfilene likt', json.loads(p.stdout) if p.returncode == 0 else p.stderr[-300:], [les(n, t)[0] is not None for _, n, t in alle])
+    except (OSError, subprocess.TimeoutExpired) as x: print('--   node ikke her: byggets leser er ikke sammenlignet (%s)' % x)
+    # two fixes with a note each (ferdig-når 1 of steg 238): each note a file of its own merges clean both ways, and the build has
+    # both at the top in the same order whichever way; the old way, two entries at the top of the list, is a conflict both ways
+    try:
+        eq('to rettinger med hver sin notatfil fletter rent begge veier, og bygget har begge øverst i samme rekkefølge', fletteprove('filer'), [(True, ['kart-111226', 'rutefane-111226', 'gammel-011226'])] * 2)
+        eq('den gamle måten (to toppoppføringer i 07-patch.js) er en konflikt begge veier', fletteprove('liste'), [(False, [])] * 2)
+    except (OSError, subprocess.TimeoutExpired) as x: print('--   git eller node ikke her: fletteprøven er ikke kjørt (%s)' % x)
+    print('OK patchfil selftest' if not bad else 'FEIL patchfil selftest: %d' % len(bad))
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['--selftest']: sys.exit(selftest())
+    print(__doc__); sys.exit(2)

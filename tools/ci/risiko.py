@@ -41,7 +41,8 @@ MAX_LINES, MAX_FILES = 150, 6          # the most a `lav` change may be and stil
 # Tests, screenshots, docs and the patch notes are not counted (Jonas' plan: «tester og skjermbilder teller ikke»); MAX_LINES and
 # MAX_FILES are the `lav` fix's, which has no budget of its own
 MIDDELS_MAX_LINES, MIDDELS_MAX_FILES = 40, 3
-BUDGET_FREE = re.compile(r'^src/js/ui/phone/07-patch\.js$')
+# (steg 238: and a patch note in a file of its own, src/js/ui/phone/patch/<id>.json; tools/ci/patchfil.py reads what it may hold)
+BUDGET_FREE = re.compile(r'^src/js/ui/phone/(07-patch\.js|patch/[^/]+\.json)$')
 PATCH_MAX = 12                         # ... but a patch note is a few lines: more than this in that file is counted as code
 
 # real money: the files, and the names on a changed line anywhere in src/js/ or supabase/
@@ -66,7 +67,7 @@ HOY_PATH = re.compile(r'^(supabase/|src/admin/|src/pwa/|src/data/cloud\.json$|sr
 FAQ_PATH = re.compile(r'^docs/spill-faq\.md$')
 LAV_PATH = re.compile(r'^(src/js/ui/|src/styles\.css$|tests/|docs/)')
 # text only: verified by the build and the screenshots, no red test first
-CSS_TEKST = re.compile(r'^(src/styles\.css|src/js/ui/01-i18n\.js|src/js/ui/phone/07-patch\.js|docs/.*)$')
+CSS_TEKST = re.compile(r'^(src/styles\.css|src/js/ui/01-i18n\.js|src/js/ui/phone/07-patch\.js|src/js/ui/phone/patch/[^/]+\.json|docs/.*)$')
 SCAN = ('src/js/', 'supabase/')        # where changed lines are read for the names
 
 # What Jonas keeps («Det Jonas beholder», docs/planer/grunnmuren.md): real money and Stripe, src/legal/, the save format, the
@@ -352,6 +353,12 @@ def selftest():
     eq('S?.', bud([(1, 0, core)], {core: ['  x = S?.nyttFelt;']})['ok'], False)
     eq('patchnotat', bud([(1, 0, core), (12, 0, 'src/js/ui/phone/07-patch.js')])['linjer'], 1)
     eq('kode i patchnotatet', bud([(1, 0, core), (600, 0, 'src/js/ui/phone/07-patch.js')])['ok'], False)
+    # steg 238: a patch note in a file of its own is text as the list is: free of the budget up to PATCH_MAX lines, lav, and no red test first
+    nf = 'src/js/ui/phone/patch/rutefane-111226.json'
+    eq('notatfil: utenfor budsjettet', bud([(1, 0, core), (5, 0, nf)])['linjer'], 1)
+    eq('notatfil: mer enn et notat er kode', bud([(1, 0, core), (600, 0, nf)])['ok'], False)
+    eq('notatfil: lav, og ren tekst', (classify([nf])['klasse'], classify([nf])['css_tekst'], classify([nf, 'src/styles.css'])['css_tekst']), (LAV, True, True))
+    eq('notatfil: en annen fil i mappa er ikke et notat', (bool(BUDGET_FREE.match('src/js/ui/phone/patch/x.js')), bool(CSS_TEKST.match('src/js/ui/phone/patch/under/x.json'))), (False, False))
     eq('felt borte', bud([(0, 1, core)], {}, {core: ['  S.gone = 1;']})['ok'], False)
     eq('sletting', bud([(1, 0, core)], {core: ['  delete v.fuel;']})['ok'], False)
     eq('VKEYS', bud([(1, 1, core)], {core: ["const VKEYS = ['boat', 'money'];"]}, {core: ["const VKEYS = ['boat'];"]})['ok'], False)

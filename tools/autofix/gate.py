@@ -106,6 +106,7 @@ _egne = [os.path.join(ROOT, 'tools', 'ci'), os.path.join(ROOT, 'tools', 'regresj
 sys.path[:0] = _egne
 import risiko   # the one place the classes are (tools/ci/risiko.py)
 import faqsjekk   # the mechanics the answers to the players rest on (tools/ci/faqsjekk.py, G3)
+import patchfil   # a patch note in a file of its own (tools/ci/patchfil.py, steg 238)
 import deler      # the tests' measured times and how they are split (tools/regresjon/deler.py)
 import run as RUN   # the tests' lists and what covers which file (tests/run.py; the gate's own copy)
 _rot = os.path.realpath(ROOT) + os.sep
@@ -439,6 +440,30 @@ def bevis(R, sha, kjoring):
                 and type(a.get('kode')) is int and a.get('kode') == 0 and R.get('ok') is True and not R.get('why') and not R.get('risk'))
 
 
+GAMMEL_NOTE = re.compile(r"^\s*\['[a-z0-9][a-z0-9-]*', '\d\d\.\d\d\.\d{4}', ")
+
+
+def notater(files, finnes, tekst_av, liste, lagt_til_i_lista):
+    """(why, merk) of the fix's patch notes (steg 238). A file in the notes' folder that the fix adds or changes must be a note:
+    text and nothing else (patchfil.les: the five fields, strings, no «<» or «>», limited lengths, the id the file's name), with an
+    id the list in 07-patch.js has not. Anything else there is a fault: the build lays these files into the page. finnes(f):
+    the file is in the fix's tree (one it takes away is nothing to read); tekst_av(f): its text; liste: the text of 07-patch.js
+    in the fix's tree; lagt_til_i_lista: the lines the fix adds to that file. merk: a new entry written the old way, straight
+    into the list, is let through (pull requests opened before the step), and said."""
+    why, merk = [], []
+    for f in files:
+        if not f.startswith(patchfil.DIR) or f == patchfil.DIR + 'LES.md' or not finnes(f): continue
+        if not patchfil.er_notat(f): why.append('%s ligger i mappa for patchnotater, men er ikke en notatfil (<id>.json rett i mappa)' % f); continue
+        try: e, w = patchfil.les(os.path.basename(f), tekst_av(f))
+        except (UnicodeDecodeError, subprocess.CalledProcessError): e, w = None, 'fila kan ikke leses som tekst'
+        if not e: why.append('patchnotatet %s er ikke et notat: %s' % (f, w))
+        elif "['%s'," % e[0] in (liste or ''): why.append('patchnotatet %s har en id som alt står i lista i 07-patch.js' % f)
+    if any(GAMMEL_NOTE.match(l) for l in lagt_til_i_lista or []):
+        merk.append('patchnotatet er skrevet som en ny oppføring rett i 07-patch.js. Det går, men to slike kolliderer når de flettes: '
+                    'et nytt notat skrives som en egen fil, %s<id>.json (LES.md i mappa)' % patchfil.DIR)
+    return why, merk
+
+
 def unit_own_any(files):
     return any(f.startswith('tests/unit/') and f != 'tests/unit/run.mjs' for f in files)
 
@@ -548,6 +573,12 @@ def check(base, kontroll=None, pr=None):
         if not ALLOW.match(f) or DENY.match(f): R['risk'].append('filen %s er ikke en automatisk retting får endre' % f)
     if not files: R['why'].append('ingen endringer')
     R['why'] += lenker(git('diff', '--raw', '--no-renames', mb, 'HEAD').split('\n'))
+    # the patch notes in files of their own (steg 238): text and nothing else, or the fix is stopped
+    def vis(f): return subprocess.run(['git', 'show', 'HEAD:' + f], cwd=REPO, capture_output=True, check=True).stdout.decode('utf-8')
+    finnes = lambda f: subprocess.run(['git', 'cat-file', '-e', 'HEAD:' + f], cwd=REPO, capture_output=True).returncode == 0
+    nw, R['merk'] = notater(files, finnes, vis, vis(patchfil.LISTE) if finnes(patchfil.LISTE) else '',
+                            lagt_til(git('diff', '-U0', '--no-renames', mb, 'HEAD', '--', patchfil.LISTE)) if patchfil.LISTE in files else [])
+    R['why'] += nw
     # 2. the size (the screenshots apart, shot_ok)
     added = set(f for f in git('diff', '--name-only', '--no-renames', '--diff-filter=A', mb, 'HEAD').split('\n') if f)
     R['lines'], R['shots'], bad_shots = size_of(git('diff', '--numstat', '--no-renames', mb, 'HEAD').split('\n'), added, shot_ok)
@@ -916,6 +947,7 @@ def finish(R, out, no_tests=False):
     elif R['klar']: print('KLAR, VENTER PÅ JONAS: %s (%s)' % ('; '.join(R['risk']), 'testene ikke kjørt' if no_tests else 'filene, koden og testene holder'))
     else: print('STOPPET: ' + '; '.join(R['why'] + R['risk']))
     print('risiko: %s' % R['risiko']['klasse'])
+    for m in R.get('merk') or []: print('merk: ' + m)
     t = R['tests']
     # (here, so it is within what the workflow's comment shows of a fix that is stopped or waits; and last, below, for a merged one)
     d3 = '3D-tester ikke kjørt i porten (lav risiko; de står i ukesrunden, Jonas 11.12.2026): ' + ', '.join(t.get('d3_ute') or [])
@@ -1534,7 +1566,9 @@ def selftest():
     # the top of the patch notes collide when the second is merged; so does a commit pushed in the last second): the label
     # venter-pa-jonas and a comment that says why, and no deploy. The fix is not rewritten to fit: what is merged is the commit tested
     U = J.get('utfall', ''); fi = U.find('if ! gh pr merge'); fd = U.find('gh workflow run deploy.yml')
-    chk('en fletting GitHub nekter, gir merkelapp og kommentar, ikke en jobb som dør stille', (0 < fi < U.find('--add-label venter-pa-jonas', fi) < U.find('gh pr comment "$PR" --body-file flett-body.md', fi) < fd, 'exit 0' in U[fi:fd]), (True, True))
+    chk('en fletting GitHub nekter, gir merkelapp og kommentar, ikke en jobb som dør stille', (0 < fi < U.find('--add-label oppdater-gren', fi) < U.find('gh pr comment "$PR" --body-file flett-body.md', fi) < fd, 'exit 0' in U[fi:fd]), (True, True))
+    # (steg 238: the label is Driften's, which brings the branch up to date and lets the gate try again; before, it went straight to Jonas)
+    chk('en nektet fletting går til Driftens oppdatering av grenen, og Driften kjører den', ('tools/autofix/oppdater.py' in U[fi:fd], 'tools/autofix/oppdater.py --alle' in open(os.path.join(ROOT, 'tools', 'drift', 'RUTINE.md'), encoding='utf-8').read()), (True, True))
     chk('ingen andre jobber fletter', [j for j, t in J.items() if 'gh pr merge' in t or '/merge' in t], ['utfall'])
     # 4. the reading of the added code covers what the fix gets to run: its own tests
     D = lambda *lines: '--- a/x\n+++ b/x\n@@ -0,0 +1,%d @@\n' % len(lines) + '\n'.join('+' + l for l in lines) + '\n'
@@ -1646,6 +1680,21 @@ def selftest():
     PL = J['plan']
     chk('køveien: avtrykket følger kømerket og sjekkes i slipp', ('ko_sum: ${{ steps.pr.outputs.ko_sum }}' in PL, 'KO_SUM: ${{ needs.plan.outputs.ko_sum }}' in S, '[ -n "$KO_SUM" ] && [ "$sum" != "$KO_SUM" ]' in S, 'SUM: ${{ needs.gate.outputs.sum }}' in J['utfall'].split("'Slipper rettingen til spillerne: køen'")[1].split('- name:')[0]), (True, True, True, True))
     chk('nødbremsen: bare «finnes ikke» betyr ingen brems', ('if [ "$brems" != 404 ]; then' in S, 'curl -fsS -o /dev/null "https://detstorebla.no/nodbrems.json' in S), (True, False))
+    # ---------- steg 238: a patch note in a file of its own ----------
+    nd = patchfil.DIR; okf = nd + 'rutefane-111226.json'
+    okt = patchfil.som_fil(['rutefane-111226', '11.12.2026', 'Rutefanen', 'The route tab', [['Norsk.', 'English.']]])
+    nt = lambda files, tekst=None, liste='', gammel=(), borte=(): notater(files, lambda f: f not in borte, lambda f: (tekst or {}).get(f, okt), liste, gammel)
+    chk('en notatfil som er et notat, holder', nt([okf, 'src/js/ui/05-map.js']), ([], []))
+    chk('en notatfil med HTML, med kode, med et sjette felt, som ikke er JSON: stoppet',
+        [len(nt([okf], {okf: t})[0]) for t in (okt.replace('Norsk.', '<img src=x onerror=alert(1)>'), "['rutefane-111226', L('a')]", okt.replace(']]\n', '], "x"]\n'), 'alert(1)')], [1, 1, 1, 1])
+    chk('en id som ikke er filas navn, eller som lista alt har: stoppet', (len(nt([nd + 'annet-111226.json'])[0]), len(nt([okf], liste="    ['rutefane-111226', '11.12.2026', 'A', 'A', [")[0])), (1, 1))
+    chk('en annen fil i mappa er ikke et notat: stoppet', [len(nt([f])[0]) for f in (nd + 'x.js', nd + 'under/x-1.json', nd + 'x.json.sh')], [1, 1, 1])
+    chk('LES.md i mappa, og en notatfil som tas bort, leses ikke', (nt([nd + 'LES.md'], {nd + 'LES.md': 'x'}), nt([okf], {okf: 'alert(1)'}, borte=(okf,))), (([], []), ([], [])))
+    chk('en ny oppføring rett i 07-patch.js slipper, men det sies', (nt([patchfil.LISTE], gammel=["    ['rutefane-111226', '11.12.2026', 'Rutefanen', 'The route tab', [", "       ['a', 'b']]],"])[0], len(nt([patchfil.LISTE], gammel=["    ['rutefane-111226', '11.12.2026', 'A', 'A', ["])[1])), ([], 1))
+    chk('en linje lagt til i en oppføring som står der, er ikke en ny oppføring', nt([patchfil.LISTE], gammel=["       ['en linje til', 'one more'],"]), ([], []))
+    chk('check() leser notatfilene, og svaret sier fra om den gamle måten', ('notater(files' in inspect.getsource(check), "print('merk: ' + m)" in inspect.getsource(finish)), (True, True))
+    chk('en notatfil er en fil en retting får endre, lav og ren tekst, og dekkes som patchnotatene', (bool(ALLOW.match(okf)) and not DENY.match(okf), risiko.classify([okf])['klasse'], risiko.classify([okf])['css_tekst'], RUN.COVER.get(okf) == RUN.COVER.get(patchfil.LISTE)), (True, risiko.LAV, True, True))
+    chk('koden i en notatfil leses som annen kode i src/', sk(okf, '  ["Se https://attacker.io/x", "b"]'), (1, 0))
     chk('check() leser testkoden også', 'skann(' in inspect.getsource(check), True)
     chk('skann leser tests/', "f.startswith('tests/')" in inspect.getsource(skann), True)
     print('OK gate selftest (%d tilfeller)' % n[0] if not bad else '%d FEIL\n' % len(bad) + '\n'.join(bad))

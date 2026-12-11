@@ -21,6 +21,10 @@ Main's own file is then kept as it is, with the fix's lines put in above its fir
 branch's other notes comes along. The gate against main, the build, the trial on /auto/ and the tests come after this in the workflow,
 on the result.
 
+From steg 238 (11.12.2026) a new note is a file of its own (src/js/ui/phone/patch/<id>.json, tools/ci/patchfil.py), which git places
+without help: a fix written that way never comes here, and neither does its way back. What follows is for the notes still written
+into the list (pull requests opened before the step, and the steps' own).
+
 The other way, main back into the working branch after a fix has gone out alone (steg 237, 11.12.2026; «main tilbake i
 arbeidsgrenen» in .github/workflows/slipp.yml). The fix lies on the working branch already (it was merged there first), so the only
 thing main can have that the working branch has not, is where the fix's own entry stands. When another fix has laid its entry at the

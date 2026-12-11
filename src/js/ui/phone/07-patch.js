@@ -1,5 +1,9 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
+  // (steg 238, 11.12.2026) A new note is a file of its own, src/js/ui/phone/patch/<id>.json (LES.md there): the build lays the files
+  // in here, the newest first (tools/ci/patchfil.mjs), so two changes with a note each never touch the same line. The list below stands
+  // as it is, and is not added to
   const PATCH = [
+    .../*@patch(js/ui/phone/patch)*/[],
     ['rutefane-111226', '11.12.2026', 'Kartplotteren', 'The chart plotter', [
        ['Fanen som åpner rutelista i kartplotteren står litt inn fra kanten av skjermen. På iPhone lå den der telefonens egen sveipebevegelse fra kanten tok trykket.', 'The tab that opens the route list in the chart plotter stands a little in from the edge of the screen. On an iPhone it lay where the phone\'s own swipe from the edge took the tap.']]],
     ['lagerfullt-111226', '11.12.2026', 'Lagringen', 'Saving', [
