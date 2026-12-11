@@ -27,6 +27,9 @@ plain; .github/workflows/autofix.yml runs this on it, and merges and deploys whe
    alone, up to RETRY times; red every time is a fault of the fix, and the gate stops at the first such fault without trying the
    rest (Jonas 20.11.2026: «stoppe og avvise PR-en så snart den første testen er bekreftet som en ny feil»). The cheapest red test
    is tried first.
+6. The answers to the players follow the mechanics (G3, 11.12.2026): a fix that changes a file docs/spill-faq.md rests on (the
+   list in tools/ci/faqsjekk.py), in a function or table the FAQ cites, and touches neither the FAQ nor the file's system document,
+   waits for Jonas' click (faq_risk): the routine answers players from the FAQ by itself, and must not answer what is no longer true.
 5. Red test first (18.11.2026): a test the fix wrote or changed (its own files under tests/) is red on the working branch's build,
    with the fix's test files copied in, and green with the fix. Since 20.11.2026 only the fix's own test counts as that proof, not any
    test that covers it (Jonas: «beviset for "rød test først" nå må komme fra den nye eller endrede testen selv»): an old test that is
@@ -62,6 +65,7 @@ import argparse, glob, json, os, re, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'ci'))
 import risiko   # the one place the classes are (tools/ci/risiko.py)
+import faqsjekk   # the mechanics the answers to the players rest on (tools/ci/faqsjekk.py, G3)
 ALLOW = re.compile(r'^(src/js/|src/styles\.css$|tests/|docs/)')
 # real money is denied again from 18.11.2026 (Jonas: «Fjern unntaket som lar automatiske rettinger i ekte penger, Stripe og butikk
 # slippes uten godkjenning»; it was let through from 17.11.2026), and so are the save format and the cloud. risiko.py decides; DENY
@@ -196,6 +200,13 @@ def risk_of(rk, lines, nfiles, kontroll=None, middels=True):
     return []
 
 
+def faq_risk(files, faq_text, diffs):
+    """What stops the fix for Jonas because the answers to the players may have gone stale (G3, 11.12.2026): it changes a mechanics
+    file where docs/spill-faq.md rests on it, and touches neither the FAQ nor the file's system document (faqsjekk.stops). The list
+    and the FAQ are the gate's own tree's, as the gate itself: a fix cannot change what it is judged by."""
+    return ['svarene til spillerne: ' + w for w in faqsjekk.stops(files, faq_text, diffs)]
+
+
 def bad_code(line):
     """What an added line does that a fix never needs (BAD), as a list. Only a line that is a // comment from its start is left out
     (11.12.2026: before, everything after the first «//» was cut, so the address in fetch('https://…') was never seen, and code after
@@ -278,6 +289,11 @@ def check(base, kontroll=None, pr=None):
     if rk['klasse'] == risiko.MIDDELS and kontroll is None and pr and middels_on() and rk['budsjett']['ok']: kontroll = hent_kontroll(pr)
     R['kontroll'] = kontroll
     R['risk'] = risk_of(rk, R['lines'], len(files), kontroll, middels_on()) + R['risk']
+    # the FAQ follows the mechanics (G3): read from the gate's own tree (ROOT), the diff from the tree under test
+    try: faq = open(os.path.join(ROOT, faqsjekk.FAQ), encoding='utf-8').read()
+    except OSError: faq = ''
+    R['faq'] = faq_risk(files, faq, {f: git('diff', '-U0', '--no-renames', mb, 'HEAD', '--', f) for f in files if f in faqsjekk.MEKANIKK})
+    R['risk'] += R['faq']
     # 3. what the added code does (comments and docs are left out: a source may be named there)
     for f in files:
         if not f.startswith('src/'): continue
@@ -536,6 +552,16 @@ def selftest():
     for l in risiko.JONAS_LINES:
         rk = dict(risiko.classify([core], {core: [l]}, lines=1), budsjett={'ok': True, 'hvorfor': []})
         risk('Jonas beholder linja %r' % l, risk_of(rk, 1, 1, yes, True), True)
+    # the FAQ follows the mechanics (G3, tools/ci/faqsjekk.py): a fix that otherwise goes out by itself waits for Jonas when it changes
+    # what an answer to the players rests on, and touches neither the FAQ nor the file's system document
+    faq = '### Hva skjer over kvoten?\n\nDen inndras.\n\nKilde: `docs/systemer/kvoter-og-regler.md`; `src/js/core/05-vessels.js` (`TI_RULE`)\n'
+    low = {'klasse': risiko.LAV, 'grunner': []}; mek = 'src/js/core/05-vessels.js'
+    hit = {mek: '@@ -1 +1 @@ const TI_RULE = {\n-  share: 0.2,\n+  share: 0.3,\n'}
+    risk('mekanikken endret uten FAQ-en', risk_of(low, 3, 1) + faq_risk([mek], faq, hit), True)
+    risk('mekanikken endret med FAQ-en', risk_of(low, 3, 2) + faq_risk([mek, 'docs/spill-faq.md'], faq, hit), False)
+    risk('mekanikken endret med systemdokumentet', risk_of(low, 3, 2) + faq_risk([mek, 'docs/systemer/kvoter-og-regler.md'], faq, hit), False)
+    risk('en annen del av mekanikkfila', risk_of(low, 3, 1) + faq_risk([mek], faq, {mek: '@@ -9 +9 @@ function drawWake(){\n+  x();\n'}), False)
+    risk('middels med alt på plass, men mekanikken uten FAQ-en', risk_of(mid, 36, 5, {'ok': True, 'why': ''}) + faq_risk([mek], faq, hit), True)
     print('OK gate selftest (%d tilfeller)' % n[0] if not bad else '%d FEIL\n' % len(bad) + '\n'.join(bad))
     return 1 if bad else 0
 

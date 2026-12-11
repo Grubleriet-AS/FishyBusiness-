@@ -231,6 +231,15 @@ async def main():
             await pg.set_viewport_size({'width': w, 'height': h}); await pg.evaluate("document.querySelector('.fcsw').scrollIntoView(); scrollBy(0, -160)"); await pg.screenshot(path=nm)
         await pg.set_viewport_size({'width': 1100, 'height': 900})
         pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('#ghSw'); await pg.wait_for_timeout(300); sw2 = await swt()
+        # the answers that go by themselves (G3): its own line and button under the GitHub sync's; off and on again
+        swa = lambda: pg.evaluate("([...document.querySelectorAll('.fcsw')][1] || {}).textContent || ''")
+        au = [await swa()]
+        for _ in range(2):
+            pg.once('dialog', lambda d: asyncio.ensure_future(d.accept())); await pg.click('#autoSw'); await pg.wait_for_timeout(300); au.append(await swa())
+        check(au[0].startswith('Automatiske svar: av') and 'alle svar venter på deg' in au[0] and 'Slå på' in au[0] and au[1].startswith('Automatiske svar: på') and 'eldre enn 30 dager lukkes uten svar' in au[1]
+              and au[2].startswith('Automatiske svar: av')
+              and (await swt()).startswith('GitHub-synk: på'),
+              'De automatiske svarene (G3): egen linje med bryter under GitHub-synken, av fra start, på og av igjen uten at synken røres', au)
         await pg.evaluate("FCD.ghSet(2, 'completed', 440, false); FB = null; render()"); await pg.wait_for_selector('.fbcase[data-fc="2"] .fcgh', state='attached', timeout=5000)
         await pg.click('.fbcase[data-fc="2"] summary'); h1 = await line()
         for w, h, nm in ((800, 1280, 'admin_github.png'), (1280, 800, 'admin_github_liggende.png')):

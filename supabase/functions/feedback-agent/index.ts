@@ -23,6 +23,15 @@
 //   POST {op:'casegh_set', cid, state, pr, out_, since} -> agent_case_gh_set: what GitHub says; out_ = the fix is with the players, so
 //                                                     everyone in the case who wrote before since (the PR's merge) is answered once
 //                                                     (20261209220000_fb_case_gh.sql, AT4/AT7)
+//   POST {op:'list2', lim}                         -> agent_feedback2: as list, with the schema's fields on each noted row and a noted window
+//                                                     without praise, groundings and what the agent answered itself
+//   POST {op:'auto', lim, dry}                     -> agent_auto_run: the answers that go by themselves (praise, a grounding, a wish or
+//                                                     balance report in an open case: fixed texts in the report's language) and the
+//                                                     reports older than 30 days closed with no answer; dry writes nothing
+//   POST {op:'svar', fid, reply, faq}              -> agent_auto_reply: the answer to a question from the FAQ paragraph faq
+//                                                     (docs/spill-faq.md). The database refuses an answer that promises something, is
+//                                                     about money, a purchase or the account, and everything while the switch auto_svar
+//                                                     is off in admin (20261211120000_fb_auto.sql, G3 of docs/planer/grunnmuren.md)
 //
 // Only with «Authorization: Bearer <FEEDBACK_AGENT_TOKEN>». Jonas makes the token (a long random password) and sets it here as a secret
 // and in the Claude Code environment; it never goes through a chat. Deployed with verify_jwt off, since the token is our own. It calls
@@ -79,6 +88,10 @@ serveReported('feedback-agent', async (req) => {
     // the proposed issue text per case (AT6, 09.12.2026; 20261209240000_fb_case_texts.sql)
     case 'drafts': return call('agent_case_drafts', {lim: Math.max(1, Math.min(20, num(b.lim) || 10))});
     case 'draft': return call('agent_case_draft', {cid: num(b.cid), draft: str(b.draft), of_: str(b.of)});
+    // the answers that go by themselves (G3, 11.12.2026; 20261211120000_fb_auto.sql): what may go is decided in the database, not here
+    case 'list2': return call('agent_feedback2', {lim: Math.max(1, Math.min(100, num(b.lim) || 40))});
+    case 'auto': return call('agent_auto_run', {lim: Math.max(1, Math.min(100, num(b.lim) || 100)), dry: b.dry === true});
+    case 'svar': return call('agent_auto_reply', {fid: num(b.fid), reply: str(b.reply), faq: str(b.faq)});
     case 'run': return call('agent_run', {report: str(b.report) || '(tom)', prs: Array.isArray(b.prs) ? b.prs : [], n: num(b.n) || 0});
     default: return json({ok: false, why: 'unknown op'}, 400);
   }
