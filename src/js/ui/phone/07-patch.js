@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['sonarbk-111226', '11.12.2026', 'Sonaren', 'The sonar', [
+       ['Der garn eller line har tatt blåkveite, viser sonaren og kartplotteren at det står mindre igjen, jevnt fra stedet og utover. Før ble det en skarp firkant på 2 km med lave verdier.', 'Where nets or lines have taken Greenland halibut, the sonar and the chart plotter show that less is left, evenly from the spot and out. Before, it showed as a sharp 2 km square of low values.']]],
     ['rutefane-111226', '11.12.2026', 'Kartplotteren', 'The chart plotter', [
        ['Fanen som åpner rutelista i kartplotteren står litt inn fra kanten av skjermen. På iPhone lå den der telefonens egen sveipebevegelse fra kanten tok trykket.', 'The tab that opens the route list in the chart plotter stands a little in from the edge of the screen. On an iPhone it lay where the phone\'s own swipe from the edge took the tap.']]],
     ['lagerfullt-111226', '11.12.2026', 'Lagringen', 'Saving', [

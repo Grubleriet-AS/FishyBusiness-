@@ -817,7 +817,9 @@ function stockFill(v){ const m = {}; for (let iy = Math.floor(HOME.y0 / STK.c) -
 // B3 (02.11.2026): for a fish species the stock is the baseline (the balance with the whole fleet's pressure, baseAt in 03g-trykk.js, the
 // same for every player) times the deviation in S.stock (what the players have done); without a species, the deviation alone
 function stockAt(p, sp, H){
-  if (sp && SPECIES[sp].stk) return S && S[SPECIES[sp].stk] ? stkGet(S[SPECIES[sp].stk], stockIdx(p)) : 1;   // the Greenland halibut's own (and the snow crab's, H3a)
+  // the Greenland halibut's own (and the snow crab's, H3a); the halibut's read between the four cells as S.stock is, the shellfish one cell
+  // (tilbakemelding #1071: one cell drew a sharp 2 km square on the sonar where nets had fished)
+  if (sp && SPECIES[sp].stk){ const m = S && S[SPECIES[sp].stk]; if (!m) return 1; if (SPECIES[sp].shell) return stkGet(m, stockIdx(p)); let v = 0; for (const [k, w] of stockW(p)) v += stkGet(m, k) * w; return v; }
   if (sp && SPECIES[sp].shell) return S && S.cstk ? stkGet(S.cstk, stockIdx(p)) : 1;
   const b = sp ? baseAt(p, sp, H == null ? (S ? S.t / 60 : 0) : H) : 1;
   if (sp && SPECIES[sp].nostk) return b;   // (the mackerel: no local stock, MK1)
@@ -834,7 +836,10 @@ function takeStock(p, kg, sp, npc){
   if (sp && SPECIES[sp].nostk) return;   // (the mackerel: no local stock, MK1)
   if (!npc) kg /= luck(sp);
   // (a species with a layer of its own first: the Greenland halibut, and the snow crab with stkK, H3a)
-  if (sp && SPECIES[sp].stk){ const n = SPECIES[sp].stk; if (!S[n]) S[n] = {}; const k = stockIdx(p); stkSet(S[n], k, Math.max(0.1, stkGet(S[n], k) - kg / (STK.K * (SPECIES[sp].stkK || 0.4)))); return; }
+  if (sp && SPECIES[sp].stk){ const n = SPECIES[sp].stk, D = STK.K * (SPECIES[sp].stkK || 0.4); if (!S[n]) S[n] = {};
+    if (SPECIES[sp].shell){ const k = stockIdx(p); stkSet(S[n], k, Math.max(0.1, stkGet(S[n], k) - kg / D)); }
+    else for (const [k, w] of stockW(p)) if (w > 0) stkSet(S[n], k, Math.max(0.1, stkGet(S[n], k) - kg * w / D));   // (the halibut by the read's weights, #1071)
+    return; }
   if (sp && SPECIES[sp].shell){ if (!S.cstk) S.cstk = {}; const k = stockIdx(p); stkSet(S.cstk, k, Math.max(0.1, stkGet(S.cstk, k) - kg / (STK.K * 0.25))); return; }
   if (!S.stock) return; const q = !npc && WSH.rec ? wq().c : null;
   for (const [k, w] of stockW(p)) if (w > 0){ stkSet(S.stock, k, Math.max(0.12, stkGet(S.stock, k) - kg * w / STK.K)); if (q && (q[k] != null || Object.keys(q).length < 3000)) q[k] = (q[k] || 0) + kg * w; }
