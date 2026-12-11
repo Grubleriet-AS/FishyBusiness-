@@ -333,7 +333,7 @@ async function cloudGate(){
     document.getElementById('cgUp').onclick = () => CLOUD.ak.signUp();
     return new Promise(res => { if (offline) document.getElementById('cgOffline').onclick = () => { cloudEvLater('sync_offline', {why:'innlogging', at:'gate'}); CLOUD.on = false; cloudGateHide(); res(); }; });
   }
-  localStorage.setItem(CLOUD_SIGNED, '1');
+  try { localStorage.setItem(CLOUD_SIGNED, '1'); } catch (e){}   // (a full storage must not stop the start, steg 227)
   // back from registering as a guest: what the guest had moves to the account first, so the save below is the guest's game
   const gc = (() => { try { return JSON.parse(localStorage.getItem(GUEST_CODE) || 'null'); } catch (e){ return null; } })();
   if (gc && gc.code){
@@ -419,7 +419,7 @@ function syncBanner(){
   }
   b.classList.toggle('fold', !!CLOUD.bannerFold);
   syncBannerPlace(b);
-  b.innerHTML = CLOUD.bannerFold
+  const html = CLOUD.bannerFold
     ? '<span class="sb-dot"></span><span>' + (full ? cloudL('Ikke lagret på enheten', 'Not saved on this device') : cloudL('Ikke lagret på kontoen', 'Not saved to your account')) + '</span><button type="button" id="sbFold" aria-label="' + cloudL('Vis mer', 'Show more') + '">▾</button>'
     : full ? syncFullText(behind)
     : CLOUD.unsure
@@ -432,6 +432,7 @@ function syncBanner(){
         'Your game is safe on this device. Keep the game open with a network until this strip goes away, and do not switch device, sign out or clear cookies before then.') +
       ((CLOUD.lost || behind.why === 'innlogging') && !CLOUD.guest ? ' <button type="button" id="sbIn" class="sb-in">' + cloudL('Logg inn på nytt', 'Sign in again') + '</button>' : '') +
       '</span><button type="button" id="sbFold" aria-label="' + cloudL('Gjør mindre', 'Make smaller') + '">▴</button>';
+  if (b._html !== html){ b.innerHTML = html; b._html = html; }   // (asked for at every failed save, steg 227: only a changed text is written)
 }
 // the device's storage would not take the save (steg 227): where the game is now, in plain words, and what the player can do. The
 // account takes the game from the page while it answers (saveCode, saveRaw); with no account answering, the game is only on the page
@@ -670,7 +671,7 @@ async function cloudFlush(end){
 // network, no cloud this time) waits on the device (ERRQ_KEY, at most 25, a week) and goes with the next start or when the net is back.
 // The server keeps who sent an error only with the player's consent (tm_error); without the cloud (the tests, the artifact) nothing is sent.
 const ERRQ_KEY = 'dsb_errq', ERR_MAX = 25;
-const ERR = {ready:false, pend:[], sending:false};
+const ERR = {ready:false, pend:[], sending:false, mem:[]};   // mem: the reports the storage had no room for (steg 227), sent with the queue
 function srcMapStr(s){
   s = String(s || ''); const M = typeof window !== 'undefined' && window.DSB_SRCMAP; if (!M || !M.m || !s) return s;
   const here = location.origin + location.pathname;
@@ -727,15 +728,15 @@ function errSend(e){
   if (!ERR.ready){ ERR.pend.push(e); return; }
   cloudRpc('tm_error', e).catch(() => errKeep([e]));
 }
-function errQueue(){ try { const q = JSON.parse(localStorage.getItem(ERRQ_KEY) || '[]'); return Array.isArray(q) ? q : []; } catch (e){ return []; } }
+function errQueue(){ let q = []; try { q = JSON.parse(localStorage.getItem(ERRQ_KEY) || '[]'); if (!Array.isArray(q)) q = []; } catch (e){ q = []; } return q.concat(ERR.mem); }
 function errKeep(list){
-  try { const now = Date.now(), q = errQueue().concat(list.map(e => ({...e, at:e.at || now}))).filter(e => now - (e.at || 0) < 7 * 864e5).slice(-25);
-    localStorage.setItem(ERRQ_KEY, JSON.stringify(q)); } catch (e){}
+  const now = Date.now(), q = errQueue().concat(list.map(e => ({...e, at:e.at || now}))).filter(e => now - (e.at || 0) < 7 * 864e5).slice(-25);
+  try { localStorage.setItem(ERRQ_KEY, JSON.stringify(q)); ERR.mem = []; } catch (e){ let had = []; try { had = JSON.parse(localStorage.getItem(ERRQ_KEY) || '[]') || []; } catch (e2){} ERR.mem = q.slice(had.length).slice(-25); }   // (no room: what is not in the storage waits on the page)
 }
 async function errFlush(){
   if (ERR.sending || !cloudOn() || navigator.onLine === false) return;
   const q = errQueue(); if (!q.length) return;
-  ERR.sending = true;
+  ERR.sending = true; ERR.mem = [];
   try { localStorage.removeItem(ERRQ_KEY); } catch (e){}
   for (let i = 0; i < q.length; i++){
     const e = q[i], age = Math.round((Date.now() - (e.at || Date.now())) / 60000);
@@ -842,6 +843,11 @@ function syncGet(){ try { return JSON.parse(localStorage.getItem(syncKey()) || '
 // (the game was taken by another device while this page had it, cloudPassed: kept on the device until it has the game again, so a
 // page loaded again after that takes the account's game, whatever time its own old one says, cloudSync; tilbakemelding 376, 23.11.2026)
 const passKey = () => 'dsb_passed_' + ((CLOUD.user && CLOUD.user.id) || '');
+// the account is ahead of the storage on this device: set when a save reached the account from the page while the storage would not
+// take it (cloudSaveSoon), gone when the device has the game again (save, cloudTake)
+const aheadKey = () => 'dsb_ahead_' + ((CLOUD.user && CLOUD.user.id) || '');
+function aheadGet(){ try { return !!localStorage.getItem(aheadKey()); } catch (e){ return false; } }
+function aheadSet(on){ try { if (on) localStorage.setItem(aheadKey(), '1'); else localStorage.removeItem(aheadKey()); } catch (e){} }
 function passSet(on){ try { if (on) localStorage.setItem(passKey(), '1'); else localStorage.removeItem(passKey()); } catch (e){} }
 // (what the start chose between two games, told when the session has begun: cloudEv has nowhere to put it before, and a game taken
 // loads the page again)
@@ -868,8 +874,9 @@ function cloudStatusText(){
   if (typeof SAVEFULL !== 'undefined' && SAVEFULL.at){
     const okNow = CLOUD.on && CLOUD.ready && !CLOUD.guest && !CLOUD.lost && !CLOUD.banned && navigator.onLine !== false && CLOUD.stat !== 'error' && CLOUD.stat !== 'offline';
     return L2('Enheten har ikke plass til å lagre spillet. ', 'This device has no room to save the game. ') + (okNow
-      ? (pending || !CLOUD.okAt ? L2('Det lagres på kontoen i stedet: vent til det står «Lagret på kontoen» her før du lukker spillet.', 'It is saved to your account instead: wait until it says «Saved to your account» here before you close the game.')
-        : L2('Lagret på kontoen kl. ', 'Saved to your account at ') + new Date(CLOUD.okAt).toLocaleTimeString(L2('nb-NO', 'en-GB'), {hour:'2-digit', minute:'2-digit'}) + '.')
+      // (not `pending`: every save moves S.lastReal, and the one sent is never the last, so the wait never ended)
+      ? (CLOUD.okAt ? L2('Lagret på kontoen kl. ', 'Saved to your account at ') + new Date(CLOUD.okAt).toLocaleTimeString(L2('nb-NO', 'en-GB'), {hour:'2-digit', minute:'2-digit'}) + L2('. Det som skjer etterpå, lagres på kontoen hvert minutt så lenge du har nett.', '. What happens after is saved to your account every minute as long as you are online.')
+        : L2('Det lagres på kontoen i stedet, hvert minutt så lenge du har nett. Klokkeslettet for siste lagring kommer her.', 'It is saved to your account instead, every minute as long as you are online. The time of the last save will show here.'))
       : L2('Spillet er ikke lagret noe sted akkurat nå. Ikke lukk spillet.', 'The game is not saved anywhere right now. Do not close the game.'));
   }
   if (navigator.onLine === false || CLOUD.stat === 'offline') return L2('Ikke lagret i skyen ennå: ingen nett. Spillet lagres på kontoen så snart du er på nett igjen. Vent med å bytte enhet til det står «Lagret».', 'Not saved to the cloud yet: no network. The game is saved to the account as soon as you are online again. Wait with switching devices until it says «Saved».');
@@ -912,14 +919,16 @@ function cloudKeptNote(where){ const m = where === 'cloud' ? cloudL('Vi fant en 
 const cloudChoosing = () => CLOUD.choosing || CLOUD.picking || !!document.getElementById('cgHere');
 // the account's game onto this device (the one here kept), and start again with it
 async function cloudTake(cs, kept){
-  const o = await loadCode(cs.data); passSet(false); syncSet(cs.saved_at, o.lastReal || Date.parse(cs.saved_at), cs.rev, o.seq); sessionStorage.setItem('dsb_pulled', cs.saved_at);
+  const o = await loadCode(cs.data); passSet(false); aheadSet(false); syncSet(cs.saved_at, o.lastReal || Date.parse(cs.saved_at), cs.rev, o.seq); sessionStorage.setItem('dsb_pulled', cs.saved_at);
   if (cs.device && cs.device !== deviceId()){ try { sessionStorage.setItem('dsb_note', cloudL('Fortsetter der du slapp på ' + (cs.device_name || 'en annen enhet') + '. ', 'Going on where you left off on ' + (cs.device_name || 'another device') + '. ') + sumText(cs.summary || saveSum(o)) + '.' +
     (kept ? cloudL(' Spillet som var på denne enheten, er tatt vare på under Innstillinger › Tidligere lagringer.', ' The game that was on this device is kept under Settings › Earlier saves.') : '')); } catch (e){} }
   location.reload(); return new Promise(() => {});
 }
 // at the start: the account has a game; which goes on
 async function cloudSync(cs){
-  const rev = cs.saved_at, localRaw = localStorage.getItem(KEY), lo = (() => { try { return localRaw ? JSON.parse(localRaw) : null; } catch (e){ return null; } })(), local = lo ? (lo.lastReal || 0) : 0, sync = syncGet();
+  // (saveRaw: the game that is played, also when the storage would not take it and still holds an older one, steg 227: asked again in
+  // the middle of a session, cloudRecheck, the older one in the storage read as «behind the account» and the page was swapped for it)
+  const rev = cs.saved_at, localRaw = saveRaw(), lo = (() => { try { return localRaw ? JSON.parse(localRaw) : null; } catch (e){ return null; } })(), local = lo ? (lo.lastReal || 0) : 0, sync = syncGet();
   // this device lost the game to another one and has not had it since: the account's game goes on, and the one here is kept (Tidligere
   // lagringer). The time of the game here says nothing then: every save on the page that was passed, the one as it is hidden or closed
   // too, sets it to now, so a PC left open since the day before read as «played here since», was the last by the clock, and wrote its
@@ -932,6 +941,11 @@ async function cloudSync(cs){
   // (after taking it the counts are the same, so this never goes round)
   if (lo && sync && Date.parse(sync.rev) === Date.parse(rev) && sync.sq != null && (lo.seq || 0) < sync.sq){
     cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }
+  // the account has a game from this device that the storage here never got (aheadSet: the storage was full and the game went up from
+  // the page), and this page did not send it: it started from the older game in the storage, which may since have been played, without
+  // a network, till its count passed the account's and it read as «in step». The account's game goes on, and the one here is kept
+  if (lo && aheadGet() && !SAVEFULL.ahead){
+    cloudEvLater('sync_pick', {pick:'cloud', how:'ahead'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); await cloudSide(localRaw, 'local'); return cloudTake(cs, true); }
   if (sessionStorage.getItem('dsb_pulled') === rev) return;                                        // just loaded it (never in a loop)
   // the game here locked the page twice in a row as it was built (11-boot.js BOOTG; Adrian 06.11.2026: Autonav set just before the app
   // was closed, the route never sent): the account's copy of this device's game, from before what was played here since, goes on, and
@@ -1018,7 +1032,7 @@ async function cloudSaveSoon(closing, manual){
       if (!CLOUD.oldPut){ try { r = await cloudRpc('save_put2', {data, saved_at:iso, game_t:Math.round(S.t || 0), base:sync ? sync.rev : null, force:!!CLOUD.forceNext, summary:saveSum(S)}, keep); } catch (e){ if (!/ 404$/.test(e.message)) throw e; CLOUD.oldPut = true; } }
       if (CLOUD.oldPut) r = await cloudRpc('save_put', {data, saved_at:iso, game_t:Math.round(S.t || 0), force:!!CLOUD.forceNext}, keep);
     }
-    if (r && r.ok){ passSet(false); CLOUD.e401 = 0; cloudBehind(false); CLOUD.lastSave = at; CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp; syncSet(r.saved_at || iso, at, r.rev, S.seq); cloudStatus('ok'); }
+    if (r && r.ok){ if (SAVEFULL.raw != null){ SAVEFULL.ahead = true; aheadSet(true); } passSet(false); CLOUD.e401 = 0; cloudBehind(false); CLOUD.lastSave = at; CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp; syncSet(r.saved_at || iso, at, r.rev, S.seq); cloudStatus('ok'); }
     else if (r && r.taken && r.cloud && r.cloud.active_dev && r.cloud.active_dev !== deviceId()){ CLOUD.saving = false; cloudPassed(r.cloud); }
     else if (r && r.cloud && !closing) cloudConflict(r.cloud, r.moved);
     // (the server or the network let it down: a time-out, a 5xx, a 408 or 429, a 401 a fresh token did not mend. The game stays on the
@@ -1563,9 +1577,13 @@ function guestLogin(src){
 async function guestRegister(signIn){
   toast(cloudL('Åpner registreringen …', 'Opening the registration …'));
   try {
+    const sent0 = CLOUD.lastSave;
     save(); await cloudSaveSoon(true);   // the guest's game up first, so it is on the account at once after
+    // (the storage would not take the save, steg 227: the game is only on the page, so the page is not left before it is in the cloud)
+    if (SAVEFULL.raw != null && CLOUD.lastSave === sent0){ toast(cloudL('Spillet kom ikke fram til skyen nå, og enheten har ikke plass til det. Vent litt med nett, og prøv igjen.', 'The game did not reach the cloud just now, and this device has no room for it. Wait a little with a network, and try again.'), 10000); return; }
     const code = await cloudRpc('guest_claim', {});
-    localStorage.setItem(GUEST_CODE, JSON.stringify({code, gid:CLOUD.user && CLOUD.user.id}));
+    try { localStorage.setItem(GUEST_CODE, JSON.stringify({code, gid:CLOUD.user && CLOUD.user.id})); }
+    catch (e){ toast(cloudL('Enheten har ikke plass til å gjøre klar registreringen. Rydd plass i nettleseren, og prøv igjen.', 'This device has no room to prepare the registration. Free up space in the browser, and try again.'), 10000); return; }
     cloudEv('reg_go', {lands:S.landN || 0}); if (CLOUD.sid) await cloudFlush(true);
     if (signIn) CLOUD.ak.signIn(); else CLOUD.ak.signUp();
     setTimeout(() => { if (!document.hidden) toast(cloudL('Åpner ikke registreringen? Sjekk nettet, og at nettleseren ikke blokkerer den, og prøv igjen.' + (typeof SAVEFULL !== 'undefined' && SAVEFULL.at ? '' : ' Spillet ditt ligger trygt her.'), 'Does the registration not open? Check the network and that the browser is not blocking it, and try again.' + (typeof SAVEFULL !== 'undefined' && SAVEFULL.at ? '' : ' Your game is safe here.'))); }, 9000);

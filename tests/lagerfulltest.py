@@ -34,28 +34,31 @@ async def main():
         br = await p.chromium.launch(args=['--disable-gpu-compositing'])
         ctx = await br.new_context(viewport={'width': 800, 'height': 1280}); pg = await ctx.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        puts, reports = [], []
+        puts, reports, mode = [], [], {}
 
         async def handle(route):
             fn = route.request.url.rsplit('/', 1)[-1]; body = route.request.post_data_json or {}
             if fn == 'save_put4': puts.append(body)
             if fn == 'tm_error': reports.append(body)
+            if fn in mode: return await route.fulfill(status=mode[fn][0], content_type='application/json', body=mode[fn][1])
             await route.fulfill(status=200, content_type='application/json', body=json.dumps({'ok': True, 'rev': 7, 'saved_at': '2026-12-11T12:00:00Z'}) if fn == 'save_put4' else 'null')
         await pg.route('**/rest/v1/rpc/**', handle)
         await boot(pg, GAME); await pg.wait_for_timeout(1000)
         await pg.evaluate(CAP)
         # the keys the game clears are the ones the game itself uses for them
-        same = await pg.evaluate("typeof SAVE_SPARE !== 'undefined' && JSON.stringify(SAVE_SPARE) === JSON.stringify([ERRQ_KEY, KEY_V1, KEY_PREV, TUR_FOTO_KEY])")
-        check(same, 'what is cleared is the error queue, the v1 game, the earlier game and the pictures, by the game\'s own keys, in that order')
+        same = await pg.evaluate("typeof SAVE_SPARE !== 'undefined' && JSON.stringify(SAVE_SPARE) === JSON.stringify([KEY_V1, KEY_PREV, TUR_FOTO_KEY])")
+        check(same, 'what is cleared is the v1 game, the earlier game and the pictures, by the game\'s own keys, in that order; never the error queue')
 
         # ---- A. full of what the game can do without: an earlier game as big as this one, and the error queue
         a = await pg.evaluate("""(() => { save(); const raw = localStorage.getItem(KEY);
           localStorage.setItem(KEY_PREV, raw + ' '.repeat(2000)); localStorage.setItem(ERRQ_KEY, JSON.stringify([{msg:'x'.repeat(500), at:Date.now()}]));
           window.__cap = __used() + 50;   // no room for more than there is
           S.cash += 12345; S.log.push({t:S.t, no:'x'.repeat(3000), en:''}); const want = S.cash; save();
-          return {want, got:__cash(), prev:localStorage.getItem(KEY_PREV) != null, errq:localStorage.getItem(ERRQ_KEY) != null, strip:__strip(), mem:typeof SAVEFULL !== 'undefined' && SAVEFULL.raw != null}; })()""")
+          const tq = (toast._q || []).map(x => x[0]).join(' '), te = document.getElementById('toast');
+          return {want, got:__cash(), prev:localStorage.getItem(KEY_PREV) != null, errq:localStorage.getItem(ERRQ_KEY) != null, strip:__strip(), toast:tq + ' ' + (te ? te.textContent : ''), mem:typeof SAVEFULL !== 'undefined' && SAVEFULL.raw != null}; })()""")
         check(a['got'] == a['want'], 'A: the storage full of an earlier game: the save lands on the device all the same', a)
-        check(not a['prev'] and not a['errq'] and a['strip'] == '' and not a['mem'], 'A: the earlier game and the error queue were cleared for it, and the player is told nothing', a)
+        check(not a['prev'] and a['errq'] and a['strip'] == '' and not a['mem'], 'A: the earlier game was cleared for it, the error queue was not (the reports in it are still to be sent), and no strip stands', a)
+        check('ryddet' in a['toast'] and 'forrige spillet' in a['toast'], 'A: the player is told once that the earlier game on the device went to make room', a['toast'])
 
         # ---- B. the save alone does not fit; a signed-in player with the account answering
         await pg.evaluate("""CLOUD.on = true; CLOUD.ready = true; CLOUD.guest = false; CLOUD.user = {id:'user_test'}; CLOUD.noPut3 = CLOUD.noPut4 = false; CLOUD.forceNext = false; TAB.held = TAB.lost = false; TAB.rv = 5;
@@ -72,7 +75,7 @@ async def main():
         check(b['dev'] == b['old'], 'B: the save does not fit: the device keeps the game from before (the ceiling works)', b)
         check(sent == b['want'], 'B: the save to the account has the game as it is now, not the older one in the storage', {'sent': sent, 'want': b['want'], 'old': b['old'], 'puts': len(puts)})
         check('ikke plass' in b['strip'] and 'lagres på kontoen i stedet' in b['strip'] and 'noe sted' not in b['strip'], 'B: the player is told: no room on the device, the game goes to the account', b['strip'])
-        check('ikke plass' in b['note'] and 'kontoen' in b['note'] and 'noe sted' not in b['note'] and 'Lagret i skyen' not in b['note'] and b['okAt'] == b['okAt2'], 'B: the status line under Settings says it too', b['note'])
+        check('ikke plass' in b['note'] and 'Lagret på kontoen kl.' in b['note'] and 'vent til' not in b['note'] and 'noe sted' not in b['note'] and b['okAt'] == b['okAt2'], 'B: the status line under Settings says it too, with the time of the save that reached the account (not a wait for a text that never comes)', b['note'])
         await pg.wait_for_timeout(600)
         rep = [r for r in reports if str(r.get('msg', '')).startswith('Lagringen feilet')]
         st = {}
@@ -103,6 +106,58 @@ async def main():
         # ---- D. room again
         d = await pg.evaluate("(() => { CLOUD.unsure = null; CLOUD.ready = true; syncBanner(); window.__cap = Infinity; S.cash += 5; const want = S.cash; save(); const F = typeof SAVEFULL !== 'undefined' ? SAVEFULL : {}; return {want, got:__cash(), strip:__strip(), mem:F.raw != null, at:F.at || 0}; })()")
         check(d['got'] == d['want'] and d['strip'] == '' and not d['mem'] and not d['at'], 'D: room again: the save lands on the device and the strip goes', d)
+
+        # ---- F. the account asked again in the middle of a session while the game is only on the page (cloudRecheck -> cloudSync): the game
+        # that is played is the one judged, not the older one the storage holds (the second review, finding 1)
+        f = await pg.evaluate("""(async () => { RPCB.clear(); const rev = '2026-12-11T12:00:00Z'; S.t = Math.max(S.t, 10); save(); const s0 = S.seq;   // (a game that has been played: one at t 0 is «nothing here yet»)
+          syncSet(rev, Date.now(), 7, s0 + 2); window.__cap = __used() + 300; S.log.push({t:S.t, no:'w'.repeat(3000), en:''}); save(); save(); save(); save();   // (a little room, as on a real device: not for the save)
+            // the page is at s0 + 4, the storage at s0, the account had s0 + 2
+          let take = 0; const t = cloudTake; cloudTake = async () => { take++; };
+          try { await cloudSync({saved_at:rev, rev:7, device:deviceId(), data:'KYST2:x', summary:saveSum(S)}); } finally { cloudTake = t; }
+          return {take, mem:SAVEFULL.raw != null, disk:JSON.parse(localStorage.getItem(KEY)).seq - s0, page:S.seq - s0}; })()""")
+        check(f['mem'] and f['disk'] <= 1 and f['page'] >= 4 and f['take'] == 0, 'F: the account asked again mid-session: the game on the page is the one judged, and it is not swapped for the account\'s older one', f)
+        # the save that reached the account from the page leaves a mark on the device: the account is ahead of the storage here
+        mk = await pg.evaluate("""(async () => { RPCB.clear(); CLOUD.lastSave = 0; CLOUD.saving = false; await cloudSaveSoon(false, true); const k = 'dsb_ahead_' + CLOUD.user.id, on = localStorage.getItem(k) != null;
+          window.__cap = Infinity; S.log.pop(); save(); return {on, off:localStorage.getItem(k) == null, mem:SAVEFULL.raw != null}; })()""")
+        check(mk['on'] and mk['off'] and not mk['mem'], 'F: a save that reached the account from the page marks the device as behind, and the mark goes when the device has the game again', mk)
+        # a later start from the older game in the storage (played without a network till its count passed the account's) is not taken for
+        # «in step»: the account's game goes on, and the one here is kept (finding 4)
+        ah = await pg.evaluate("""(async () => { const rev = '2026-12-11T12:00:00Z'; save(); syncSet(rev, Date.now(), 7, S.seq - 5); localStorage.setItem('dsb_ahead_' + CLOUD.user.id, '1');
+          if (typeof SAVEFULL !== 'undefined') SAVEFULL.ahead = false;
+          let take = 0, side = 0; const t = cloudTake, sd = cloudSide; cloudTake = async () => { take++; }; cloudSide = async () => { side++; };
+          try { await cloudSync({saved_at:rev, rev:7, device:deviceId(), data:'KYST2:x', summary:saveSum(S)}); } finally { cloudTake = t; cloudSide = sd; cloudGateHide(); localStorage.removeItem('dsb_ahead_' + CLOUD.user.id); }
+          return {take, side}; })()""")
+        check(ah == {'take': 1, 'side': 1}, 'F: a start from the older game on a device marked as behind takes the account\'s game and keeps the one here', ah)
+
+        # ---- G. the report of the failed save is not cleared by the next failed save while it waits to be sent (finding 2)
+        mode['tm_error'] = (500, '{}')
+        g2 = await pg.evaluate("""(async () => { RPCB.clear(); CLOUD.errSeen = {}; CLOUD.errs = 0; localStorage.removeItem(ERRQ_KEY); window.__cap = __used() + 4000;   // room for the queue, not for the save
+          S.log.push({t:S.t, no:'y'.repeat(9000), en:''}); save(); await new Promise(r => setTimeout(r, 700));
+          const q1 = errQueue().filter(e => /^Lagringen feilet/.test(e.msg)).length; save(); save();
+          const q2 = errQueue().filter(e => /^Lagringen feilet/.test(e.msg)).length;
+          // no room for the queue either: the report waits on the page
+          localStorage.removeItem(ERRQ_KEY); CLOUD.errSeen = {}; CLOUD.errs = 0; RPCB.clear(); window.__cap = __used() - 10; save(); await new Promise(r => setTimeout(r, 700));
+          const q3 = errQueue().filter(e => /^Lagringen feilet/.test(e.msg)).length;
+          S.log.pop(); window.__cap = Infinity; save(); return {q1, q2, q3}; })()""")
+        mode.pop('tm_error')
+        check(g2['q1'] == 1 and g2['q2'] == 1 and g2['q3'] == 1, 'G: a report that could not be sent waits in the queue over the next failed saves, on the page when the storage has no room for it', g2)
+
+        # ---- H. a guest who makes an account with the storage full: never sent to the registration with the game only on the page (finding 3)
+        mode['guest_claim'] = (200, '"kode123"')
+        h = await pg.evaluate("""(async () => { const o = {}; CLOUD.guest = true; window.__up = 0; localStorage.setItem(GUEST_KEY, JSON.stringify({at:'tok_guest', rt:'r', exp:Math.round(Date.now() / 1000) + 3600, id:'user_test'})); CLOUD.ak.signUp = () => { window.__up++; }; CLOUD.ak.signIn = () => { window.__up++; };
+          const tt = () => { const e = document.getElementById('toast'); return e ? e.textContent : ''; };
+          // the game goes up, but the code cannot be kept on the device
+          RPCB.clear(); CLOUD.lastSave = 0; CLOUD.saving = false; window.__cap = __used() - 10; S.cash += 1; save();
+          await guestRegister(false); o.up1 = window.__up; o.t1 = tt(); return o; })()""")
+        mode['save_put4'] = (500, '{}')
+        h2 = await pg.evaluate("""(async () => { const o = {}; const tt = () => { const e = document.getElementById('toast'); return e ? e.textContent : ''; };
+          // the code could be kept, but the game did not reach the cloud
+          RPCB.clear(); CLOUD.saving = false; localStorage.removeItem(GUEST_CODE); window.__cap = Infinity; save(); window.__cap = __used() + 300; S.log.push({t:S.t, no:'z'.repeat(2000), en:''}); save();
+          await guestRegister(false); o.up2 = window.__up; o.t2 = tt(); o.mem = SAVEFULL.raw != null; o.code = localStorage.getItem(GUEST_CODE) != null;
+          S.log.pop(); window.__cap = Infinity; CLOUD.guest = false; localStorage.removeItem(GUEST_KEY); RPCB.clear(); CLOUD.saving = false; save(); return o; })()""")
+        mode.pop('save_put4'); mode.pop('guest_claim')
+        check(h['up1'] == 0 and 'ikke plass til å gjøre klar registreringen' in h['t1'], 'H: the registration code cannot be kept on the full device: the guest stays, and is told why (not «check the network»)', h)
+        check(h2['mem'] and h2['up2'] == 0 and not h2['code'] and 'kom ikke fram til skyen' in h2['t2'], 'H: the game did not reach the cloud: the guest is not sent to the registration with the game only on the page', h2)
 
         # ---- E. a game from the account (or a code) that does not fit the device: nothing is changed, nothing more is saved, and the player is told
         e = await pg.evaluate("""(async () => { S.cash = 4242; save(); const here = __cash();
