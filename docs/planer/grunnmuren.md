@@ -83,8 +83,30 @@ Filer: `tools/server/utgave.py`, Caddy-oppsettet og `tools/server/setup.sh`, `to
 
 - En retting slippes først til en andel av spillerne (fast per spiller, så samme spiller ikke bytter versjon). Andelen dimensjoneres etter trafikken: med rundt 100 økter i timen trengs trolig 25–50 % i to timer for at krasjtallet skal si noe; **en ny feiltype som bare finnes i den nye versjonen, ruller tilbake alene** (som `NY_SIGN`, men bare blant kanarispillerne).
 - Holder den, går den til alle; ellers tilbake og en sak, uten varsel til Jonas (står i dagsmeldingen).
-- Jonas kjører `setup.sh` på serveren (`docs/spill-dette/grunnmuren-g4.md`).
+- Jonas kjører `setup.sh` på serveren (`docs/spill-dette/222.md`).
 - Ferdig når: (1) to versjoner serveres samtidig, fast per spiller (test mot testadressen); (2) en kunstig feil som bare finnes i kanariversjonen, ruller tilbake innen tiden; (3) en retting uten feil går til alle av seg selv.
+
+#### G4: andelen og tida (målt 11.12.2026; tallene står i `tools/server/kanari.json`)
+
+Lest fra produksjonen 11.12.2026 (bare antall: `agent.py uke` og `tech`, og tellinger per time av `sessions` og av feilene `brems_tall` regner som alvorlige), siste sju døgn:
+
+- **18 617 økter i uka. Per time, norsk tid (snitt over sju døgn):** 00: 91, 01: 63, 02: 46, 03: 34, 04: 25, 05: 32, 06: 63, 07: 90, 08: 118, 09: 131, 10: 128, 11: 133, 12: 135, 13: 122, 14: 151, 15: 147, 16: 142, 17: 141, 18: 140, 19: 147, 20: 148, 21: 152, 22: 146, 23: 135. Dagtid (08–23) er altså 120–150 økter i timen, natta (02–05) 25–46.
+- **10,7 % av øktene har en alvorlig feil** slik `brems_tall` teller dem (1 986 av 18 617; mest «Krasj: siden stoppet mens den var på skjermen»). Det er grunnlinja en kanari måles mot, og den er høy.
+- **En ny utgave tas raskt i bruk:** over de 17 slippene siste 20 døgn var 83 % av øktene på den nye versjonen den første timen etter slippet (1 340 av 1 608), 86 % de to første timene. Siden hentes fra nettet først, så en spiller i kanarien har den nye utgaven ved neste åpning.
+
+Det gir:
+
+| | Verdi | Hvorfor |
+|---|---|---|
+| Andel | **50 %** | Antallet økter som rammes før en feil oppdages, er omtrent det samme uansett andel (en ny feiltype trekker etter 3 økter, krasjraten trenger et visst antall økter), mens tida til avgjørelsen er omvendt proporsjonal med andelen. 50 % gir også den beste sammenlikningen (like store grupper). 25 % ville gitt det dobbelte i tid og samme skade før oppdagelse. |
+| Minst økter i kanarien før «til alle» | **60** | Med grunnlinja 10,7 % trekker regelen ved 16 alvorlige av 60 (27 %). Sjansen for falsk alarm på en frisk utgave er 0,04 %; en utgave med tre ganger så mange krasj fanges i 85 % av tilfellene, fem ganger i alle. **En dobling fanges bare i 20 %**: så mye sier 60 økter, og mer trafikk har vi ikke på en time. |
+| Tidligst til alle | **60 min** | På dagtid gir 50 % × 83 % rundt 50–63 kanariøkter den første timen, så 60 økter nås etter 60–75 minutter (start kl. 07: rundt 87 minutter). |
+| Senest avgjort | **150 min** | `brems_tall` leser høyst tre timer bakover; uten nok økter da rulles kanarien tilbake. |
+| Timene en kanari startes | **07–22** | Starter den 02–05, tar 60 økter 3,5–5 timer selv med 50 %. Om natta går rettingen derfor til alle som i dag, med nødbremsen etter; da rammer en feil 25–60 økter i timen, omtrent det en kanari rammer om dagen. |
+
+Avgjørelsen (`vurder_kanari` i `tools/server/vakt/brems.py`): tilbake straks når en alvorlig feilmelding som den stabile utgaven verken har nå eller hadde døgnet før, har rammet 3 kanariøkter; tilbake når andelen økter med alvorlig feil er over 2 × de andres, minst 5 økter, og så mange ville kommet tilfeldig sjeldnere enn én gang av tusen (binomisk hale); til alle etter 60 minutter med 60 økter; ellers venter den, og går tilbake når 150 minutter er gått. Tallene er startverdier.
+
+**Sett underveis, ikke endret:** nødbremsens egen regel (minst 20 økter, minst 5 alvorlige, over 2 × utgaven før) har med grunnlinja 10,7 % rundt 5 % sjanse for falsk alarm ved 20 økter på en frisk utgave. Det er utenfor dette steget, og tersklene er Jonas' («Tallene er startverdier»).
 
 ### G5: Dagsmeldingen og prøveuka
 
@@ -117,7 +139,7 @@ Filer: `tools/server/utgave.py`, Caddy-oppsettet og `tools/server/setup.sh`, `to
 - **Brukstaket på abonnementet** er ikke kjent i tall. Driften og Jonas' egne økter deler det; 15.11.2026 sto rutinen på pause for å spare tokens. Første uka med Opus i hele kjeden måles på forbruket i hver kjøring (`costUSD` i kjøringenes resultat) og Jonas ser på bruken i claude.ai.
 - **Kontroll-agenten er ikke helt uavhengig:** den kjører med de samme tilgangene som kodeagenten. G1s skjema (ingen spillertekst) og at merkelappen må komme etter siste commit, gjør det vanskelig å lure, men det egentlige nettet er nødbremsen og G4.
 - **Årsaken til #989-sløyfen** er bekreftet i G1 (11.12.2026, se «Status»): notatet ventet på PR-låsen for en `hoy`-retting, og køen så bare på middels-plassen. Sperren i G1 virker uansett årsak.
-- **Kanariandelen** i G4 er et anslag; den settes fra trafikken per time før den slås på.
+- **Kanariandelen** i G4 var et anslag; den er satt fra trafikken per time 11.12.2026 («G4: andelen og tida»). At en dobling av krasjraten bare fanges i 20 % av tilfellene med 60 økter, er en grense trafikken setter.
 - **Skjemaet** demper lureforsøk, men fjerner dem ikke: den lette modellen skriver feltene.
 - **5 rettinger i døgnet** er et anslag på hva køen har av rettbare feil; måles i prøveuka.
 
@@ -133,3 +155,4 @@ Filer: `tools/server/utgave.py`, Caddy-oppsettet og `tools/server/setup.sh`, `to
 - 11.12.2026, G1 (steg 219): bygget på grenen `grunnmur/g1-sloyfesperre`, som én PR mot arbeidsgrenen med `venter-pa-jonas`. **Årsaken til #989-sløyfen er bekreftet og var en annen enn antatt:** ikke «alt rettet», men notatet «Venter på PR-låsen» på en retting i en `hoy`-fil, mens køen bare holdt slike notater ute når middels-plassen var stengt (høy-plassen var stengt av PR #496). Bygget: sløyfesperren fra låsens historikk (24 timers karantene, «prøvd» etter to startede agenter på tre døgn med sak åpnet av skriptet), utfallet i låsen (`laas.py gi <utfall>`), «alt rettet» og «ikke en feil» i ett kall, oppgaven til kodeagenten fra skjemaet (`klynge.py --oppgave`), forsjekken (`krever:blender`), `OPUS_TAK` 40 talt på startede agenter, og flere rettinger per kjøring under 50 minutter. Det står i «Sløyfesperren …» i `docs/systemer/tilbakemelding-og-admin.md`. Gjenstår for G1: Jonas fletter PR-en, økta «Driftsrutine status» bytter modellen på oppgaven, og «Ferdig når» punkt 4 i G1 (over 70 % av Opus-kjøringene med PR eller lukket sak) måles første døgn etter flettingen (`python3 tools/triage/laas.py historikk`).
 - 11.12.2026: planen skrevet i økta «Driftsrutine status». Klarsignal samme dag. Startmeldingene: `docs/planer/start/219.md` (G1) og `220.md` (G2). Øktene rører ikke `koen.md`; økta «Driftsrutine status» fører radene.
 - 11.12.2026, G2 (steg 220) bygd på grenen `grunnmur/g2-porten`, som én PR mot arbeidsgrenen med `venter-pa-jonas` (porten, `risiko.py` og workflowene er `hoy`). Punkt (1), (2) og (4) i «Ferdig når» for G2 holder i selvtestene (`gate.py --selftest`, `risiko.py --selftest`) og på den ekte PR #523 (36 linjer, innenfor budsjettet, stoppet uten `kontroll-ok`). Punkt (3), «en middels retting som holder, flettes og slippes uten klikk», kan først sees når PR-en er flettet: porten kjører fra arbeidsgrenens kopi. `slipp.yml` måtte også endres (den krevde `lav` for `slipp/auto-*`). Budsjettet prøvd på de ti siste flettede middels-rettingene: åtte innenfor, to stoppet (#409: nytt lagret felt og nye toppnivånavn; #463: skriving til `localStorage`).
+- 11.12.2026, G4 (steg 222) bygd på grenen `grunnmur/g4-kanari`, som én PR mot arbeidsgrenen med `venter-pa-jonas` (serveren og workflowene er `hoy`). Bygd: to utgaver samtidig med fast utgave per nettleser (`utgave.py`, Caddy-linjene «kanari»), avgjørelsen uten modell (`brems.py`, `vurder_kanari`), tallene fra den målte trafikken («G4: andelen og tida» over, `tools/server/kanari.json`), koblingen bak bryteren `KANARI` (av som standard) i `deploy.yml`, `slipp.yml`, `autofix.yml` og den nye `kanari.yml` (reverteringen og saken etter en tilbakerulling), og lagringssjekken (kanarien startes bare når lagringsporten har prøvd «den andre veien»). **Ikke prøvd:** Caddy-linjene i en ekte Caddy, og hele kjeden i GitHub og på serveren; det Jonas gjør, står i `docs/spill-dette/222.md` (flette, `setup.sh`, prøven på testadressen, setningen om informasjonskapselen, bryteren). Det står i «Kanarislippet» i `docs/systemer/publisering.md`. G5 leser `python3 tools/release/kanari.py dagslinje` for dagsmeldingen.

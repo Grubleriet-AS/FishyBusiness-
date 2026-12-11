@@ -8,6 +8,10 @@
 # `jonas-har-sett`; that holds for an automatic fix alone too (slipp/auto-*), which must besides be of risk `lav` (18.11.2026), or
 # `middels` within the budget and with the label `kontroll-ok` on its pull request (G2, 11.12.2026; never `hoy`). The label is
 # taken off again after the release, so the next one that touches money waits for Jonas anew.
+# The canary (steg 222, G4 of docs/planer/grunnmuren.md, 11.12.2026; the repository variable KANARI, `on`, off by default): with the
+# switch on, no release goes on while a canary runs or while a fix the canary took back stands on main without its revert
+# (tools/release/kanari.py las, read from the working branch), and a branch slipp/kanari-tilbake-<v> is released only as exactly that
+# revert (one commit on main, the tree from before the fix; .github/workflows/kanari.yml makes it). With the switch off none of it runs.
 # The migrations the pull request lists must be out in the production before main moves: either run by hand before this is started
 # («migreringer: kjørt»), or run here from the gate's server («migreringer: hetzner», live-drift fase 3, 18.11.2026; Jonas: «Kjør
 # produksjonsmigreringene fra Hetzner-serveren i selve slippet»): the server fetches the SQL from GitHub at the commit, checks it with
@@ -34,7 +38,7 @@ on:
         required: true
         default: ''
       tross_nodbrems:
-        description: 'Står nødbremsen (https://detstorebla.no/nodbrems.json)? Bare Jonas skriver «ja» her, når han slipper rettingen selv'
+        description: 'Står nødbremsen (https://detstorebla.no/nodbrems.json) eller kanarilåsen? Bare Jonas skriver «ja» her, når han slipper selv'
         required: false
         default: ''
 permissions:
@@ -65,6 +69,7 @@ jobs:
           MIG: ${{ inputs.migreringer }}
           TROSS: ${{ inputs.tross_nodbrems }}
           AUTO_FIX_MIDDELS: ${{ vars.AUTO_FIX_MIDDELS }}   # (the off switch of G2: off, and a middels fix alone waits for Jonas)
+          KANARI: ${{ vars.KANARI }}                       # (the switch of G4: on, and the canary's lock is asked; anything else, and it is not)
         run: |
           case "$GREN" in ccr-5e1ba2f4-pusvyd|slipp/*) ;; *) echo "Bare arbeidsgrenen eller en hastegren (slipp/…) kan slippes: $GREN"; exit 1;; esac
           case "$MIG" in kjørt|ingen|hetzner) ;; *) echo "Skriv «hetzner», «kjørt» eller «ingen» i «migreringer»: de må være ute i produksjon før main flyttes."; exit 1;; esac
@@ -81,6 +86,18 @@ jobs:
           git merge-base --is-ancestor "$sha" HEAD || { echo "$sha ligger ikke på $GREN."; exit 1; }
           if git merge-base --is-ancestor "$sha" origin/main; then echo "Ingenting å slippe: main har alt $sha."; exit 1; fi
           git merge-base --is-ancestor origin/main "$sha" || { echo "main kan ikke flyttes rett fram til $sha: main har commits grenen ikke har. Flett main inn i grenen først."; exit 1; }
+          # the canary's lock (steg 222): one canary at a time, nothing on top of a fix the canary took back until its revert is out,
+          # and slipp/kanari-tilbake-* only as that revert. The script is the working branch's (the branch released may be main's own
+          # tree with one commit on it). Jonas passes a running canary or the lock with «tross_nodbrems: ja», never a false revert
+          if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ]; then
+            git fetch -q origin ccr-5e1ba2f4-pusvyd
+            if git show origin/ccr-5e1ba2f4-pusvyd:tools/release/kanari.py > "$RUNNER_TEMP/kanari.py" 2>/dev/null; then
+              tr=; if [ "$TROSS" = ja ]; then tr=--tross; fi
+              python3 "$RUNNER_TEMP/kanari.py" las --head "$sha" --gren "$GREN" $tr || { echo "Slippet går ikke nå (kanarien, linja over). Bare Jonas slipper forbi, med «tross_nodbrems: ja»."; exit 1; }
+            fi
+          else
+            case "$GREN" in slipp/kanari-tilbake-*) echo "Bryteren KANARI står ikke på: $GREN slippes ikke."; exit 1;; esac
+          fi
           # an automatic fix alone (slipp/auto-<PR>, .github/workflows/autofix.yml, 16.11.2026): one commit on top of main, and of
           # risk `lav` by tools/ci/risiko.py (18.11.2026; Jonas: «Lavrisiko UI- og feilrettinger går automatisk til produksjon»). The
           # rules are read from the working branch, and from main as well once main has them (the stricter wins; a fix that changes
@@ -226,8 +243,10 @@ jobs:
           echo "Tilbakerulling: «Appen på Hetzner» på main med commit $OLD." >> "$GITHUB_STEP_SUMMARY"
       # after a fix released alone, main is merged back into the working branch, so the next release is still a fast-forward
       # (the same change is on both, so the merge changes no file; a push with the token starts no roll-out to the test edition)
+      # (also after the revert of a fix the canary took back, steg 222: the fix then goes out of the working branch too, so the
+      # night's release does not carry it to everyone)
       - name: main tilbake i arbeidsgrenen
-        if: startsWith(inputs.gren, 'slipp/auto-')
+        if: startsWith(inputs.gren, 'slipp/auto-') || startsWith(inputs.gren, 'slipp/kanari-tilbake-')
         env:
           SHA: ${{ steps.what.outputs.sha }}
           GREN: ${{ inputs.gren }}

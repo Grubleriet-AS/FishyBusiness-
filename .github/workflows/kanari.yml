@@ -1,0 +1,37 @@
+# After the canary (steg 222, G4 of docs/planer/grunnmuren.md, 11.12.2026; Jonas' «1a, 2a, 3b. Kjør på»): when the server's brake has
+# taken an automatic fix back from the share of players who had it (tools/server/vakt/brems.py, https://detstorebla.no/kanari.json
+# says «tilbake»), main still holds the fix. This reverts it with no model and no click: tools/release/kanari.py tilbake makes the
+# branch slipp/kanari-tilbake-<v> (one commit on main, the tree from before the fix), starts «Slipp» with it (which lets through only
+# exactly that, and merges main back into the working branch, so the fix is gone there too), opens one issue `kanari-tilbake` with the
+# numbers (counts and the game's own error text, never a player's), and comments on the fix's pull request. Jonas gets no push: the
+# day's message has the line (kanari.py dagslinje). Three tries that do not move main, and the issue gets `trenger-jonas`.
+# Behind the same switch as the rest: the repository variable KANARI (`on`; off by default, and then this does nothing at all).
+name: Kanari
+on:
+  schedule:
+    - cron: '4-59/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: write
+concurrency:
+  group: kanari
+  cancel-in-progress: false
+jobs:
+  tilbake:
+    if: vars.KANARI == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: En kanari som er rullet tilbake, reverteres på main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/release/kanari.py tilbake | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,8 @@
+{
+ "_": "The canary's numbers (steg 222, G4), the one place they stand. Set from the measured traffic per hour, 11.12.2026: docs/planer/grunnmuren.md «G4: andelen og tida». deploy.yml sends them with the release's question (tools/release/kanari.py sporsmal); the server holds them to its own bounds (tools/server/utgave.py kanari_tall: 1-50 %, 10-170 min, at least 20 sessions).",
+ "andel": 50,
+ "min_minutter": 60,
+ "maks_minutter": 150,
+ "min_okter": 60,
+ "timer_oslo": {"fra": 7, "til": 22}
+}

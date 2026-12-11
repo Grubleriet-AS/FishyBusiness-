@@ -111,6 +111,7 @@ jobs:
       # roll-back, where the gate itself is that test), deletes the saves, and answers go or stop with fingerprints only.
       # Without the gate's secrets, without an answer, or with stop, nothing is uploaded to the production.
       - name: The save gate (every player's save starts with this build, on our own server)
+        id: lagring
         if: ${{ github.ref_name == 'main' }}
         env:
           GATE_HOST: ${{ secrets.GATE_HOST }}
@@ -167,6 +168,9 @@ jobs:
           # the gate's log: the test's own lines, a save named by its fingerprint only (gate.py)
           rsync -q -e "$R" "$H:out/log.txt" "$RUNNER_TEMP/gate-log.txt" 2>/dev/null && cat "$RUNNER_TEMP/gate-log.txt" || echo "(no log from the gate)"
           [ -s "$RUNNER_TEMP/result.json" ] && cat "$RUNNER_TEMP/result.json" && echo
+          # (for the canary, steg 222: «the other way» was tried and held, so a save this build writes starts with the build the players
+          # have, and a player the canary is taken back from loses nothing. Without it the release goes to all, as before)
+          if [ "$ok" = go ] && grep -q -- '---- the other way: ' "$RUNNER_TEMP/gate-log.txt" 2>/dev/null; then echo "andre=1" >> "$GITHUB_OUTPUT"; fi
           if [ "$ok" = go ]; then echo "The save gate held."; exit 0; fi
           if [ "$ok" = stop ]; then echo "::error::The save gate stopped the release: nothing is uploaded, and detstorebla.no stands as it was."; exit 1; fi
           echo "::error::The save gate gave no answer in 40 minutes: nothing is uploaded. On the gate's server: journalctl -u dsb-gate -u dsb-gate-fetch"; exit 1
@@ -176,6 +180,10 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          # the canary (steg 222, G4 of docs/planer/grunnmuren.md): the switch (the repository variable KANARI, `on`; off by default), and
+          # not at a roll-back to a commit asked for
+          KANARI: ${{ !inputs.commit && vars.KANARI || '' }}
+          ANDRE_VEIEN: ${{ steps.lagring.outputs.andre }}
         run: |
           if [ -z "$DEPLOY_HOST" ]; then echo "No DEPLOY_HOST secret yet: built, not uploaded."; exit 0; fi
           install -d -m 700 ~/.ssh
@@ -196,7 +204,17 @@ jobs:
             echo "Uploading the production build $V to neste/, then the edition swap"
             rsync -az --delete-after --delay-updates -e "$R" dist-pwa/ "$H:neste/"
             ASK="${{ github.run_id }}-${{ github.run_attempt }}"
+            # the question. With the switch KANARI on, an automatic fix alone (this commit is the tip of a slipp/auto-<PR>) asks for a
+            # canary: the server gives it to a share of the players first, and its brake decides it (tools/release/kanari.py sporsmal
+            # says when; tools/server/kanari.json has the numbers). Anything missing, here or on the server, and the question and the
+            # release are as before
             printf '{"id":"%s","versjon":"%s","commit":"%s"}\n' "$ASK" "$V" "$(git rev-parse HEAD)" > "$RUNNER_TEMP/utgave"
+            if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ] && [ -f tools/release/kanari.py ]; then
+              git ls-remote origin 'refs/heads/slipp/auto-*' > "$RUNNER_TEMP/auto-grener" 2>/dev/null || : > "$RUNNER_TEMP/auto-grener"
+              if python3 tools/release/kanari.py sporsmal --id "$ASK" --versjon "$V" --commit "$(git rev-parse HEAD)" --kanari on --andre-veien "${ANDRE_VEIEN:-0}" --grener "$RUNNER_TEMP/auto-grener" > "$RUNNER_TEMP/utgave.ny" && [ -s "$RUNNER_TEMP/utgave.ny" ]; then
+                mv "$RUNNER_TEMP/utgave.ny" "$RUNNER_TEMP/utgave"
+              fi
+            fi
             rsync --inplace --chmod=F644 -e "$R" "$RUNNER_TEMP/utgave" "$H:in/utgave"
             ok=
             for i in $(seq 1 60); do
@@ -208,7 +226,11 @@ jobs:
             done
             [ -s "$RUNNER_TEMP/utgave.json" ] && cat "$RUNNER_TEMP/utgave.json" | tee -a "$GITHUB_STEP_SUMMARY"
             [ "$ok" = go ] || { echo "::error::The server did not swap to the new edition ($ok): detstorebla.no stands on the edition before. On the server: journalctl -u dsb-utgave"; exit 1; }
-            echo "detstorebla.no is now the edition $V; the one before stands beside it (python3 /opt/dsb-utgave/utgave.py status)." | tee -a "$GITHUB_STEP_SUMMARY"
+            if grep -q '"kanari": *true' "$RUNNER_TEMP/utgave.json"; then
+              echo "The edition $V is out as a canary to a share of the players; the rest have the edition before until the server's brake has decided it (https://detstorebla.no/kanari.json)." | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "detstorebla.no is now the edition $V; the one before stands beside it (python3 /opt/dsb-utgave/utgave.py status)." | tee -a "$GITHUB_STEP_SUMMARY"
+            fi
           else
             echo "Uploading the ${CH:-production} build to $DEPLOY_DIR/"
             rsync -az --delete-after --delay-updates -e "$R" dist-pwa/ "$H:$DEPLOY_DIR/"
@@ -223,10 +245,15 @@ jobs:
         run: |
           if [ -z "$DEPLOY_HOST" ]; then echo "Nothing was uploaded."; exit 0; fi
           want=$(cat dist-pwa/version.json); got=''
+          vof(){ printf '%s' "$1" | sed -n 's/.*"v":"\([0-9a-f]*\)".*/\1/p'; }; chof(){ printf '%s' "$1" | sed -n 's/.*"ch":"\([a-z]*\)".*/\1/p'; }
           # (two minutes: a short stop in DNS or the network on GitHub's machine is not a failed release)
           for i in $(seq 1 24); do
-            got=$(curl -fsS --max-time 10 -H 'Cache-Control: no-cache' "$SITE_URL/version.json?r=$GITHUB_RUN_ID-$i" 2>/dev/null || true)
+            # (the cookie: the first bucket, which is in every canary, steg 222; with no canary it changes nothing)
+            got=$(curl -fsS --max-time 10 -H 'Cache-Control: no-cache' -H 'Cookie: dsb_b=00000000-0000-4000-8000-000000000000' "$SITE_URL/version.json?r=$GITHUB_RUN_ID-$i" 2>/dev/null || true)
             if [ "$got" = "$want" ]; then echo "$SITE_URL serves the new build: $got"; exit 0; fi
+            # (the same build as an edition that is out already, steg 222: the revert of a fix the canary took back builds the stable
+            # edition anew, byte for byte, with the same version and only a later «at»; the server keeps the edition it has)
+            if [ -n "$(vof "$want")" ] && [ "$(vof "$got")" = "$(vof "$want")" ] && [ "$(chof "$got")" = "$(chof "$want")" ]; then echo "$SITE_URL serves this build's version from an edition made before: $got"; exit 0; fi
             sleep 5
           done
           echo "::error::$SITE_URL/version.json is ${got:-no answer}, not the build just uploaded ($want)."; exit 1

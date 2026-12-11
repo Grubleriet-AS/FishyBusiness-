@@ -22,10 +22,22 @@ The numbers are starting values (CLAUDE.md: tallene er startverdier). When it pu
 3. pushes to Jonas' phone through ntfy.sh;
 4. writes in status/brems.json that this edition is done, so it pulls once.
 
+The canary (steg 222, G4 of docs/planer/grunnmuren.md, 11.12.2026; tools/server/utgave.py «The canary»): while an automatic fix is out
+to a share of the players, the same timer decides it, with no model (vurder_kanari). The canary's players are compared with the others
+over the same minutes (brems_tall asked twice, each edition as «ny» since the canary started), and with the stable edition's day before:
+- back at once when a severe message that the stable edition has neither now nor had the day before, has hit NY_SIGN of the canary's
+  sessions; or when its share of sessions with a severe fault is more than FAKTOR × the stable edition's and that many would come by
+  chance less than once in a thousand (P_GRENSE, the binomial tail: «enough sessions for the number to say something»);
+- to all when it has held for min_minutter and has min_okter sessions (the numbers are the question's, tools/server/kanari.json);
+- waits otherwise; and back when maks_minutter have gone without enough sessions, or without numbers from the database: a canary that
+  cannot be decided never goes to all by itself.
+Back is utgave.kanari_slutt('tilbake'): the link is taken away, and https://detstorebla.no/kanari.json says why. No push to Jonas and
+no lock file: .github/workflows/kanari.yml reverts the fix on main, opens the case and writes the line for the day's message.
+
     python3 brems.py            what the timer runs
     python3 brems.py --selftest the checks of vurder() and the pull, on made-up numbers and a folder of its own
 """
-import datetime, json, os, sys, tempfile, urllib.request
+import datetime, json, math, os, sys, tempfile, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
@@ -35,6 +47,8 @@ VINDU_T = 2
 MIN_OKTER, VENT_MIN, MIN_OKTER_SENT = 20, 30, 8
 MIN_ALVORLIGE, FAKTOR, GULV = 5, 2.0, 0.01
 NY_SIGN = 3
+P_GRENSE = 0.001   # the canary: a share of severe sessions this unlikely by chance, given the stable edition's share
+KANARI_STD = {'min_minutter': 60, 'maks_minutter': 150, 'min_okter': 60}   # when the state lacks them; tools/server/kanari.json has the real ones
 
 
 def iso(t): return t.strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -61,13 +75,49 @@ def vurder(tall, minutter):
     return False, '%d av %d økter med alvorlig feil (%.1f %%), utgaven før %.1f %%' % (bad, n, rate * 100, base * 100)
 
 
+def hale(k, n, p):
+    """P(X >= k) for X ~ Bin(n, p): how often k or more of n sessions would have a severe fault by chance at the share p."""
+    if k <= 0: return 1.0
+    if k > n: return 0.0
+    p = min(max(p, 0.0), 1.0)
+    return min(1.0, sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(k, n + 1)))
+
+
+def vurder_kanari(tall, minutter, k):
+    """('tilbake' | 'alle' | 'venter', why) for a canary. tall: {'kanari', 'andre' (the stable edition over the same minutes), 'for' (the
+    stable edition the day before)}, each brems_tall's {okter, alvorlige, signaturer}, or None when the database gave none."""
+    lo, hi, need = (int(k.get(x) or KANARI_STD[x]) for x in ('min_minutter', 'maks_minutter', 'min_okter'))
+    if not tall:
+        if minutter >= hi: return 'tilbake', 'kunne ikke avgjøres: ingen tall fra databasen etter %d min' % minutter
+        return 'venter', 'ingen tall fra databasen'
+    kan, andre, forr = tall.get('kanari') or {}, tall.get('andre') or {}, tall.get('for') or {}
+    n, bad = int(kan.get('okter') or 0), int(kan.get('alvorlige') or 0)
+    kjent = {x.get('melding') for x in (andre.get('signaturer') or []) + (forr.get('signaturer') or [])}
+    for x in kan.get('signaturer') or []:
+        if x.get('melding') not in kjent and int(x.get('okter') or 0) >= NY_SIGN:
+            return 'tilbake', 'ny alvorlig feil bare i kanarien, i %d økter: %s' % (x['okter'], str(x['melding'])[:100])
+    bn = int(andre.get('okter') or 0) + int(forr.get('okter') or 0); bb = int(andre.get('alvorlige') or 0) + int(forr.get('alvorlige') or 0)
+    base = max(bb / max(bn, 1), GULV); rate = bad / max(n, 1)
+    tallene = '%d av %d økter med alvorlig feil i kanarien (%.1f %%), %.1f %% hos de andre' % (bad, n, rate * 100, base * 100)
+    if bad >= MIN_ALVORLIGE and rate > FAKTOR * base and hale(bad, n, base) < P_GRENSE: return 'tilbake', tallene
+    if minutter >= lo and n >= need: return 'alle', 'holdt i %d min: %s' % (minutter, tallene)
+    if minutter >= hi: return 'tilbake', 'kunne ikke avgjøres: %d økter på %d min (trenger %d)' % (n, minutter, need)
+    return 'venter', 'venter (%d min, %d av %d økter): %s' % (minutter, n, need, tallene)
+
+
 def numbers(ny, gml, siden):
     url = os.environ['SUPA_URL'].rstrip('/') + '/rest/v1/rpc/brems_tall'
     key = os.environ['SUPA_KEY']
     body = json.dumps({'ny': ny, 'gml': gml, 'siden': iso(siden), 'gml_fra': iso(siden - datetime.timedelta(hours=24))}).encode()
     req = urllib.request.Request(url, data=body, method='POST', headers={'apikey': key, 'Content-Type': 'application/json',
                                                                           **({'Authorization': 'Bearer ' + key} if key.startswith('eyJ') else {})})
-    with urllib.request.urlopen(req, timeout=30) as r: return json.load(r)
+    with urllib.request.urlopen(req, timeout=12) as r: return json.load(r)   # (12 s: the canary asks twice and the brake once, inside the timer's 50 s)
+
+
+def numbers_kanari(kan, stabil, siden):
+    """The canary's sessions since it started, the stable edition's over the same minutes, and the stable edition's the day before."""
+    a = numbers(kan, stabil, siden); b = numbers(stabil, kan, siden)
+    return {'kanari': a.get('ny') or {}, 'andre': b.get('ny') or {}, 'for': a.get('gml') or {}}
 
 
 def push(title, msg):
@@ -97,14 +147,36 @@ def pull(cur, prev, entry, why, tall):
             'commit_til': commit_til, 'grunn': why, 'tall': tall}
     p = utgave.P('releases', prev, 'nodbrems.json'); tmp = p + '.tmp'
     open(tmp, 'w').write(json.dumps(lock, ensure_ascii=False, indent=1)); os.chmod(tmp, 0o644); os.replace(tmp, p)
+    if utgave.kanari(): utgave.kanari_slutt('tilbake', 'nødbremsen trakk utgaven kanarien bygger på (%s)' % cur)
     utgave.back(why, 'nodbrems')
     sent = push('Nødbremsen: detstorebla.no rullet tilbake',
                 'Slippet %s ble rullet tilbake til %s: %s. Nye automatiske slipp er sperret til du slipper selv. Driften åpner en PR som reverserer det.' % (cur, prev, why))
     return lock, sent
 
 
+def run_kanari(now):
+    """The canary's decision, or '' when none runs."""
+    k = utgave.kanari()
+    if not k: return ''
+    t0 = ts(k.get('at')); minutter = int((now - t0).total_seconds() / 60) if t0 else 10 ** 6   # (a state with no time cannot be decided: back)
+    try: tall = numbers_kanari(k['v'], k.get('fra') or utgave.current(), t0)
+    except Exception: tall = None
+    utfall, why = vurder_kanari(tall, minutter, k)
+    if utfall in ('alle', 'tilbake'): utgave.kanari_slutt(utfall, why, tall)
+    st = state(); st['kanari:' + k['v']] = {'sist': iso(now), 'vurdering': why, 'utfall': utfall}; save_state(st)
+    return 'kanari %s: %s: %s' % (k['v'], {'alle': 'TIL ALLE', 'tilbake': 'TILBAKE', 'venter': 'venter'}[utfall], why)
+
+
 def run(now=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
+    kan = run_kanari(now)
+    try: return '; '.join(x for x in (kan, run_brems(now)) if x)
+    except Exception as e:
+        if not kan: raise
+        return '%s; FEIL i nødbremsen: %s' % (kan, str(e)[:200])   # (the canary's decision is made and must be seen in the log all the same)
+
+
+def run_brems(now):
     h = utgave.history()
     if not h: return 'ingen historikk'
     e = h[-1]; cur = utgave.current()
@@ -166,6 +238,64 @@ def selftest():
         eq('holder', run().startswith('ok:'), True)
         later = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(hours=3)
         eq('etter to timer', run(later), 'utenfor vinduet')
+        # ---- the canary (steg 222): decided against the others over the same minutes, with no model ----
+        K = {'min_minutter': 60, 'maks_minutter': 150, 'min_okter': 60}
+        D = T(2400, 250, [('Krasj: siden stoppet mens den var på skjermen', 230), ('3D svart skjerm på dagtid', 20)])   # the stable edition the day before
+        vk = lambda kan, andre, minutter, forr=D: vurder_kanari({'kanari': kan, 'andre': andre, 'for': forr}, minutter, K)[0]
+        # 1. a made-up new severe fault that only the canary has: back at once, long before there are sessions enough for the rate
+        eq('1 ny feiltype bare i kanarien', vk(T(9, 3, [('Krasj: TypeError: x er ikke en funksjon', 3)]), T(11, 1, [('Krasj: siden stoppet mens den var på skjermen', 1)]), 6), 'tilbake')
+        eq('1b samme feiltype hos de andre nå', vk(T(9, 3, [('Krasj: ny', 3)]), T(11, 3, [('Krasj: ny', 3)]), 6), 'venter')
+        eq('1c kjent fra dagen før', vk(T(9, 3, [('3D svart skjerm på dagtid', 3)]), T(11, 0), 6), 'venter')
+        eq('1d ny, men bare i to økter', vk(T(9, 2, [('Krasj: ny', 2)]), T(11, 0), 6), 'venter')
+        # 2. too few sessions: no decision, it waits; and when the time is out it goes back, never to all
+        eq('2 for få økter venter', vk(T(12, 1), T(14, 2), 70), 'venter')
+        eq('2b for få økter når tida er ute', vk(T(12, 1), T(14, 2), 150), 'tilbake')
+        eq('2c nok økter, men for tidlig', vk(T(80, 8), T(85, 9), 40), 'venter')
+        eq('2d ingen tall venter, og går tilbake når tida er ute', (vurder_kanari(None, 30, K)[0], vurder_kanari(None, 150, K)[0], vurder_kanari({}, 150, K)[0]), ('venter', 'tilbake', 'tilbake'))
+        # 3. a clean edition goes to all when the time and the sessions are there
+        eq('3 ren utgave til alle', vk(T(64, 7), T(70, 8), 61), 'alle')
+        eq('3b like mange krasj som de andre', vk(T(120, 14), T(118, 13), 90), 'alle')
+        # the rate: only when the number says something
+        eq('4 tre ganger så mange krasj', vk(T(60, 20), T(62, 6), 45), 'tilbake')
+        eq('4b alt krasjer, fem økter', vk(T(5, 5), T(6, 0), 3), 'tilbake')
+        eq('4c dobbelt i få økter er ikke nok', vk(T(20, 5), T(22, 2), 20), 'venter')
+        eq('4d fire alvorlige er under fem', vk(T(8, 4), T(9, 0), 5), 'venter')
+        eq('halen', (round(hale(5, 5, 0.1), 6), hale(0, 9, 0.1), hale(3, 2, 0.5), round(hale(1, 2, 0.5), 3)), (1e-05, 1.0, 0.0, 0.75))
+        # and the whole of it in the folder: a canary, the timer, the link and the pointer
+        caddy_old, utgave.CADDYFILE = utgave.CADDYFILE, P('Caddyfile'); open(P('Caddyfile'), 'w').write('/kanari/ut')
+        stable = utgave.current(); sent.clear(); calls = []
+        def fake(kan, andre):
+            def f(ny, gml, siden):
+                calls.append((ny, gml)); return {'ny': kan if ny != stable else andre, 'gml': T(0, 0) if ny == stable and gml != 'bbbbbbbb0002' else D}
+            return f
+        KQ = dict(K, andel=50, pr='41')
+        build('eeeeeeee0005'); utgave.kanari_start('eeeeeeee0005', 'ce5', KQ)
+        numbers = fake(T(12, 1), T(14, 2)); r = run()
+        eq('kanarien venter', ('venter' in r, utgave.current(), bool(utgave.kanari())), (True, stable, True))
+        eq('begge spurt for samme tidsrom', (('eeeeeeee0005', stable) in calls, (stable, 'eeeeeeee0005') in calls), (True, True))
+        numbers = fake(T(9, 3, [('Krasj: TypeError: x er ikke en funksjon', 3)]), T(11, 1)); r = run()
+        kj = json.load(open(P('current', 'kanari.json')))
+        eq('kanarien tilbake', ('TILBAKE' in r, utgave.current(), utgave.kanari(), os.path.lexists(P('kanari')), kj['status'], kj['commit'], kj['pr'], ((kj.get('tall') or {}).get('kanari') or {}).get('okter')),
+           (True, stable, None, False, 'tilbake', 'ce5', '41', 9))
+        eq('ingen push og ingen sperre', (len(sent), os.path.exists(P('current', 'nodbrems.json'))), (0, False))
+        build('ffffffff0006'); utgave.kanari_start('ffffffff0006', 'cf6', KQ)
+        numbers = fake(T(64, 7), T(70, 8))
+        eq('for tidlig', 'venter' in run(), True)
+        r = run(datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=61))
+        eq('kanarien til alle', ('TIL ALLE' in r, utgave.current(), utgave.previous(), utgave.kanari(), utgave.history()[-1]['av'], len(sent)), (True, 'ffffffff0006', stable, None, 'slipp', 0))
+        # the brake still watches the edition after it has gone to all, and takes a canary with it when it pulls what the canary stands on
+        build('abababab0007'); utgave.kanari_start('abababab0007', 'c07', KQ)
+        numbers = lambda ny, gml, siden: {'ny': T(40, 20), 'gml': T(300, 30)} if (ny, gml) == ('ffffffff0006', stable) else {'ny': T(3, 0), 'gml': T(300, 30)}
+        r = run()
+        eq('nødbremsen tar kanarien med', ('TRUKKET' in r, utgave.current(), utgave.kanari(), utgave._kstate()['status'], len(sent)), (True, stable, None, 'tilbake', 1))
+        # the database does not answer: it waits, and goes back when the time is out
+        build('cdcdcdcd0008'); utgave.kanari_start('cdcdcdcd0008', 'c08', KQ)
+        def boom(ny, gml, siden): raise OSError('nede')
+        numbers = boom
+        eq('ingen tall: venter', ('venter' in run(), bool(utgave.kanari())), (True, True))
+        r = run(datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(minutes=151))
+        eq('ingen tall når tida er ute: tilbake', ('TILBAKE' in r, utgave.kanari(), utgave.current()), (True, None, stable))
+        utgave.CADDYFILE = caddy_old
     finally:
         import shutil; shutil.rmtree(utgave.SITE, ignore_errors=True); utgave.SITE = old
         numbers, push = real_numbers, real_push
