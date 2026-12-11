@@ -340,7 +340,7 @@ async function cloudGate(){
     try { const m = await cloudRpc('guest_merge', {code:gc.code});
       if (m && m.merged && m.save){ const gs = localStorage.getItem('dsb_sync_' + gc.gid); if (gs) localStorage.setItem(syncKey(), gs); } } catch (e){ console.error(e); }
     try { cloudEv('reg_done', {merged:true}); } catch (e){}
-    try { localStorage.setItem(REG_GIFT, '1'); localStorage.removeItem(GUEST_CODE); localStorage.removeItem(GUEST_KEY); if (gc.gid) localStorage.removeItem('dsb_sync_' + gc.gid); } catch (e){}
+    try { localStorage.setItem(REG_GIFT, '1'); localStorage.removeItem(GUEST_CODE); localStorage.removeItem(GUEST_KEY); if (gc.gid){ localStorage.removeItem('dsb_sync_' + gc.gid); localStorage.removeItem('dsb_ahead_' + gc.gid); } } catch (e){}
   }
   // (what the account knows of the player: its consent, the purchases, the admin flag; not the save, so a failure here waits for later)
   try {
@@ -359,7 +359,7 @@ async function cloudGate(){
     const cs = await cloudRpc('save_get', {});
     // (a game the player took back on purpose goes on, whatever the account has: its first save replaces the account's, kept in the history)
     if (typeof banCheck === 'function') banCheck(true);   // a closed account (steg 180): asked beside the start, not waited for (the first save is minutes away, and a save refused asks again)
-    if (cs && cs.data && !CLOUD.forceNext) await cloudSync(cs); else if (cs && cs.data) syncSet(cs.saved_at, 0);
+    if (cs && cs.data && !CLOUD.forceNext) await cloudSync(cs); else if (cs && cs.data){ syncSet(cs.saved_at, 0); aheadSet(false); }
     try { sessionStorage.removeItem('dsb_force'); } catch (e){}
     CLOUD.ready = true;
   } catch (e){ fail = e; }
@@ -485,7 +485,7 @@ async function cloudRecheck(){
     // (as at the start: a device that had the game just now sends its last state first, else that state is read over here; kontrollen 08.12.2026)
     await cloudClaim(true); cloudGateHide();
     const cs = await cloudRpc('save_get', {}, {now:true});
-    if (cs && cs.data && !CLOUD.forceNext) await cloudSync(cs); else if (cs && cs.data) syncSet(cs.saved_at, 0);   // (a game taken back goes on: its first save replaces the account's)
+    if (cs && cs.data && !CLOUD.forceNext) await cloudSync(cs); else if (cs && cs.data){ syncSet(cs.saved_at, 0); aheadSet(false); }   // (a game taken back goes on: its first save replaces the account's)
     try { sessionStorage.removeItem('dsb_force'); } catch (e){}
     const u = CLOUD.unsure; CLOUD.ready = true; CLOUD.unsure = null;
     cloudEvAny('sync_ok', {why:u.why, s:Math.round((Date.now() - u.at) / 1000)});
@@ -728,10 +728,14 @@ function errSend(e){
   if (!ERR.ready){ ERR.pend.push(e); return; }
   cloudRpc('tm_error', e).catch(() => errKeep([e]));
 }
-function errQueue(){ let q = []; try { q = JSON.parse(localStorage.getItem(ERRQ_KEY) || '[]'); if (!Array.isArray(q)) q = []; } catch (e){ q = []; } return q.concat(ERR.mem); }
+const errOk = e => !!e && typeof e === 'object';
+function errStored(){ try { const q = JSON.parse(localStorage.getItem(ERRQ_KEY) || '[]'); return Array.isArray(q) ? q.filter(errOk) : []; } catch (e){ return []; } }
+function errQueue(){ return errStored().concat(ERR.mem); }
 function errKeep(list){
-  const now = Date.now(), q = errQueue().concat(list.map(e => ({...e, at:e.at || now}))).filter(e => now - (e.at || 0) < 7 * 864e5).slice(-25);
-  try { localStorage.setItem(ERRQ_KEY, JSON.stringify(q)); ERR.mem = []; } catch (e){ let had = []; try { had = JSON.parse(localStorage.getItem(ERRQ_KEY) || '[]') || []; } catch (e2){} ERR.mem = q.slice(had.length).slice(-25); }   // (no room: what is not in the storage waits on the page)
+  try { const now = Date.now(), add = (list || []).filter(errOk).map(e => ({...e, at:e.at || now})), fresh = e => now - (e.at || 0) < 7 * 864e5;
+    try { localStorage.setItem(ERRQ_KEY, JSON.stringify(errStored().concat(ERR.mem, add).filter(fresh).slice(-25))); ERR.mem = []; }
+    catch (e){ ERR.mem = ERR.mem.concat(add).filter(fresh).slice(-25); }   // (no room: the new ones wait on the page, steg 227)
+  } catch (e){}
 }
 async function errFlush(){
   if (ERR.sending || !cloudOn() || navigator.onLine === false) return;
@@ -845,14 +849,16 @@ function syncGet(){ try { return JSON.parse(localStorage.getItem(syncKey()) || '
 const passKey = () => 'dsb_passed_' + ((CLOUD.user && CLOUD.user.id) || '');
 // the account is ahead of the storage on this device: set when a save reached the account from the page while the storage would not
 // take it (cloudSaveSoon), gone when the device has the game again (save, cloudTake)
+// (the key is always there, '0', written with the sync record while there is room, and the mark is the same key as '1': a value of the
+// same length fits a storage with not one character free, where a new key of some 40 characters did not)
 const aheadKey = () => 'dsb_ahead_' + ((CLOUD.user && CLOUD.user.id) || '');
-function aheadGet(){ try { return !!localStorage.getItem(aheadKey()); } catch (e){ return false; } }
-function aheadSet(on){ try { if (on) localStorage.setItem(aheadKey(), '1'); else localStorage.removeItem(aheadKey()); } catch (e){} }
+function aheadGet(){ try { return localStorage.getItem(aheadKey()) === '1'; } catch (e){ return false; } }
+function aheadSet(on){ try { localStorage.setItem(aheadKey(), on ? '1' : '0'); } catch (e){ if (!on) try { localStorage.removeItem(aheadKey()); } catch (e2){} } }
 function passSet(on){ try { if (on) localStorage.setItem(passKey(), '1'); else localStorage.removeItem(passKey()); } catch (e){} }
 // (what the start chose between two games, told when the session has begun: cloudEv has nowhere to put it before, and a game taken
 // loads the page again)
 function cloudEvLater(k, d){ try { const q = JSON.parse(sessionStorage.getItem('dsb_evq') || '[]'); if (q.length < 20) q.push([k, d || {}]); sessionStorage.setItem('dsb_evq', JSON.stringify(q)); } catch (e){} }
-function syncSet(rev, at, rv, sq){ try { localStorage.setItem(syncKey(), JSON.stringify({rev, at, rv:rv == null ? null : rv, sq:sq == null ? null : sq})); } catch (e){} }
+function syncSet(rev, at, rv, sq){ try { if (localStorage.getItem(aheadKey()) == null) localStorage.setItem(aheadKey(), '0'); } catch (e){} try { localStorage.setItem(syncKey(), JSON.stringify({rev, at, rv:rv == null ? null : rv, sq:sq == null ? null : sq})); } catch (e){} }
 // (sq: the save count, S.seq, of the game sent; a game on the device with a lower count than that is older than what this device sent,
 // written back over it by a page left open since: cloudSync takes the account's then. rv is also kept by the page itself, TAB.rv, so a
 // page that is behind never sends from the revision another page of this device has come to.)
@@ -875,7 +881,8 @@ function cloudStatusText(){
     const okNow = CLOUD.on && CLOUD.ready && !CLOUD.guest && !CLOUD.lost && !CLOUD.banned && navigator.onLine !== false && CLOUD.stat !== 'error' && CLOUD.stat !== 'offline';
     return L2('Enheten har ikke plass til å lagre spillet. ', 'This device has no room to save the game. ') + (okNow
       // (not `pending`: every save moves S.lastReal, and the one sent is never the last, so the wait never ended)
-      ? (CLOUD.okAt ? L2('Lagret på kontoen kl. ', 'Saved to your account at ') + new Date(CLOUD.okAt).toLocaleTimeString(L2('nb-NO', 'en-GB'), {hour:'2-digit', minute:'2-digit'}) + L2('. Det som skjer etterpå, lagres på kontoen hvert minutt så lenge du har nett.', '. What happens after is saved to your account every minute as long as you are online.')
+      // (putAt: a save that reached the account; okAt is also set when the account merely answers, cloudRecheck)
+      ? (CLOUD.putAt ? L2('Lagret på kontoen kl. ', 'Saved to your account at ') + new Date(CLOUD.putAt).toLocaleTimeString(L2('nb-NO', 'en-GB'), {hour:'2-digit', minute:'2-digit'}) + L2('. Det som skjer etterpå, lagres på kontoen hvert minutt så lenge du har nett.', '. What happens after is saved to your account every minute as long as you are online.')
         : L2('Det lagres på kontoen i stedet, hvert minutt så lenge du har nett. Klokkeslettet for siste lagring kommer her.', 'It is saved to your account instead, every minute as long as you are online. The time of the last save will show here.'))
       : L2('Spillet er ikke lagret noe sted akkurat nå. Ikke lukk spillet.', 'The game is not saved anywhere right now. Do not close the game.'));
   }
@@ -944,8 +951,14 @@ async function cloudSync(cs){
   // the account has a game from this device that the storage here never got (aheadSet: the storage was full and the game went up from
   // the page), and this page did not send it: it started from the older game in the storage, which may since have been played, without
   // a network, till its count passed the account's and it read as «in step». The account's game goes on, and the one here is kept
+  // Both have been played then (a game here that had not been, is behind the account by its count and was taken just above), so the
+  // player picks, guided, and the other one is kept (cloudPick), as for any two games played apart
   if (lo && aheadGet() && !SAVEFULL.ahead){
-    cloudEvLater('sync_pick', {pick:'cloud', how:'ahead'}); cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); await cloudSide(localRaw, 'local'); return cloudTake(cs, true); }
+    const k = await cloudPick(saveSum(lo), cs.summary, {dev:cs.device_name, when:cs.updated_at || rev, hereAt:local, how:'ahead'});
+    if (k === 'cloud'){ cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); await cloudSide(localRaw, 'conflict'); return cloudTake(cs, true); }
+    await cloudKeepCloud(); cloudGateHide(); aheadSet(false);
+    CLOUD.forceNext = true; syncSet(rev, 0, cs.rev); return;
+  }
   if (sessionStorage.getItem('dsb_pulled') === rev) return;                                        // just loaded it (never in a loop)
   // the game here locked the page twice in a row as it was built (11-boot.js BOOTG; Adrian 06.11.2026: Autonav set just before the app
   // was closed, the route never sent): the account's copy of this device's game, from before what was played here since, goes on, and
@@ -1032,7 +1045,7 @@ async function cloudSaveSoon(closing, manual){
       if (!CLOUD.oldPut){ try { r = await cloudRpc('save_put2', {data, saved_at:iso, game_t:Math.round(S.t || 0), base:sync ? sync.rev : null, force:!!CLOUD.forceNext, summary:saveSum(S)}, keep); } catch (e){ if (!/ 404$/.test(e.message)) throw e; CLOUD.oldPut = true; } }
       if (CLOUD.oldPut) r = await cloudRpc('save_put', {data, saved_at:iso, game_t:Math.round(S.t || 0), force:!!CLOUD.forceNext}, keep);
     }
-    if (r && r.ok){ if (SAVEFULL.raw != null){ SAVEFULL.ahead = true; aheadSet(true); } passSet(false); CLOUD.e401 = 0; cloudBehind(false); CLOUD.lastSave = at; CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp; syncSet(r.saved_at || iso, at, r.rev, S.seq); cloudStatus('ok'); }
+    if (r && r.ok){ CLOUD.putAt = Date.now(); CLOUD.putN = (CLOUD.putN || 0) + 1; if (SAVEFULL.raw != null){ SAVEFULL.ahead = true; aheadSet(true); } passSet(false); CLOUD.e401 = 0; cloudBehind(false); CLOUD.lastSave = at; CLOUD.forceNext = false; TAB.rv = r.rev; CLOUD.fp0 = fp; syncSet(r.saved_at || iso, at, r.rev, S.seq); cloudStatus('ok'); }
     else if (r && r.taken && r.cloud && r.cloud.active_dev && r.cloud.active_dev !== deviceId()){ CLOUD.saving = false; cloudPassed(r.cloud); }
     else if (r && r.cloud && !closing) cloudConflict(r.cloud, r.moved);
     // (the server or the network let it down: a time-out, a 5xx, a 408 or 429, a 401 a fresh token did not mend. The game stays on the
@@ -1217,7 +1230,7 @@ async function cloudLogout(anyway){
 // and the statistics queue, the errors waiting, the settings, the terms seen, and that this device has signed in (the next start is the
 // sign-in, not a new guest game)
 function cloudWipe(){
-  const gone = [KEY, KEY_V1, KEY_PREV, KEY_OWN, 'dsb_bootg', GUEST_KEY, GUEST_CODE, REG_GIFT, NAMES_KEY], pre = ['dsb_sync_', 'dsb_passed_', 'dsb_lost_'];
+  const gone = [KEY, KEY_V1, KEY_PREV, KEY_OWN, 'dsb_bootg', GUEST_KEY, GUEST_CODE, REG_GIFT, NAMES_KEY], pre = ['dsb_sync_', 'dsb_passed_', 'dsb_lost_', 'dsb_ahead_'];
   try {
     for (const k of Object.keys(localStorage)) if (gone.includes(k) || pre.some(p => k.startsWith(p))) localStorage.removeItem(k);
     localStorage.setItem(CLOUD_SIGNED, '1');
@@ -1260,8 +1273,8 @@ async function cloudRestore(id){
   try { localStorage.setItem(KEY_PREV, cur); } catch (e){}
   // (no room for it, steg 227: the game here stays and goes on being saved, and the player is told; before, the write threw with SAVE_OFF set)
   try { localStorage.setItem(KEY, raw); } catch (e){ try { localStorage.removeItem(KEY_PREV); localStorage.setItem(KEY, raw); } catch (e2){ SAVE_OFF = false; save();
-    return toast(cloudL('Enheten har ikke plass til dette spillet. Spillet du har nå, står som det var.', 'This device has no room for that game. The game you have now is as it was.'), 10000); } }
-  SAVEFULL.raw = null; tabMark();
+    return toast(cloudL('Enheten har ikke plass til dette spillet. Spillet du har nå, står som det var, men det forrige spillet som lå på denne enheten, er slettet i forsøket.', 'This device has no room for that game. The game you have now is as it was, but the earlier game kept on this device was deleted in the attempt.'), 10000); } }
+  SAVEFULL.raw = null; aheadSet(false); tabMark();
   sessionStorage.setItem('dsb_force', '1'); location.reload();
 }
 
@@ -1380,7 +1393,7 @@ function cloudAct(a, d){
     // the videos sent with feedback go first, through Storage (which does not take deletes made in the database)
     cloudMediaDel().then(cloudAccountDel).then(() => {
       SAVE_OFF = true;   // nothing saved again on the way out
-      for (const k of [KEY, KEY_V1, KEY_PREV, CLOUD_SIGNED, syncKey()]) try { localStorage.removeItem(k); } catch (e){}
+      for (const k of [KEY, KEY_V1, KEY_PREV, CLOUD_SIGNED, syncKey(), aheadKey()]) try { localStorage.removeItem(k); } catch (e){}
       try { sessionStorage.removeItem('dsb_pulled'); sessionStorage.removeItem('dsb_force'); } catch (e){}
       // the user is gone at WorkOS too, so no trip to its sign-out page (it shows a blank page for a user that no longer exists): the session
       // here is cleared and the game says it in its own words, with a way back to the start

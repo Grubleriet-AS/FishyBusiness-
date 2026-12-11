@@ -139,7 +139,7 @@ function saveJson(o){
 // ahead: this page has sent the account a game the storage here does not have (ui/10f-cloud.js aheadSet)
 // (never the error queue, dsb_errq: the report of this very failure waits there when it could not be sent, and so do the others)
 const SAVE_SPARE = [KEY_V1, 'kystfiske_v2_prev', 'kystfiske_v2_foto'];
-const SAVEFULL = {raw:null, at:0, quota:false, freed:[], ahead:false};   // raw: the game the storage would not take; at: since when; freed: what was cleared
+const SAVEFULL = {raw:null, at:0, quota:false, freed:[], ahead:false, toldFreed:0, sized:false};   // raw: the game the storage would not take; at: since when; freed: what was cleared
 function saveStore(j){
   try { localStorage.setItem(KEY, j); SAVEFULL.raw = null; return; }
   catch (e){
@@ -149,18 +149,19 @@ function saveStore(j){
         localStorage.removeItem(k); if (!SAVEFULL.freed.includes(k)) SAVEFULL.freed.push(k); } catch (e2){ continue; }
       try { localStorage.setItem(KEY, j); SAVEFULL.raw = null; saveFreedTell(j); return; } catch (e3){ err = e3; }
     }
-    SAVEFULL.raw = j; throw err;
+    SAVEFULL.raw = j; saveFreedTell(j, true); throw err;
   }
 }
 // the clearing made room: the player is told what went (the earlier game is no longer under «Tidligere lagringer» on this device), and
 // the event says a device stood at its ceiling (no error report: nothing is wrong any more)
-function saveFreedTell(j){
+function saveFreedTell(j, still){
   const f = SAVEFULL.freed, L = (no, en) => typeof S !== 'undefined' && S && S.lang === 'en' ? en : no;
-  try { if (typeof cloudEvAny === 'function' && typeof CLOUD !== 'undefined' && CLOUD.on) cloudEvAny('save_freed', {kb:Math.round(j.length / 1024), store:saveStoreKb(), freed:f.slice()}); } catch (e){}
-  if (SAVEFULL.toldFreed || !(f.includes('kystfiske_v2_prev') || f.includes('kystfiske_v2_foto'))) return; SAVEFULL.toldFreed = true;
+  if (!f.length || SAVEFULL.toldFreed === f.length) return; SAVEFULL.toldFreed = f.length;   // (once for what has gone; again only when more goes)
+  try { if (typeof cloudEvAny === 'function' && typeof CLOUD !== 'undefined' && CLOUD.on) cloudEvAny('save_freed', {kb:Math.round(j.length / 1024), store:saveStoreKb(), freed:f.slice(), fit:!still}); } catch (e){}
+  if (!(f.includes('kystfiske_v2_prev') || f.includes('kystfiske_v2_foto'))) return;
   try { if (typeof toast === 'function') toast(L('Enheten var full, så spillet ryddet plass til lagringen: ', 'The device was full, so the game cleared room for the save: ') +
     [f.includes('kystfiske_v2_prev') ? L('det forrige spillet som lå på denne enheten', 'the earlier game kept on this device') : '', f.includes('kystfiske_v2_foto') ? L('fyrbildene på denne enheten', 'the lighthouse pictures on this device') : ''].filter(Boolean).join(L(' og ', ' and ')) +
-    L(' er slettet. Spillet ditt er lagret.', ' were deleted. Your game is saved.'), 10000); } catch (e){}
+    (still ? L(' er slettet. Lagringen fikk likevel ikke plass.', ' were deleted. The save still did not fit.') : L(' er slettet. Spillet ditt er lagret.', ' were deleted. Your game is saved.')), 10000); } catch (e){}
 }
 // the game as text, as it is now: from the storage, or from the page when the storage would not take it
 function saveRaw(){ if (SAVEFULL.raw != null) return SAVEFULL.raw; try { return localStorage.getItem(KEY); } catch (e){ return null; } }
@@ -174,7 +175,7 @@ function save(){ if (SAVE_OFF || !S || !tabMine()) return;   /* !S: the page wen
   catch (e){ if (j) saveFullTell(true, e);
     // (the sizes are worked out once a session: cloudErr sends each message once, and the saves come every five seconds)
     try { const m = 'Lagringen feilet: ' + (e && e.name || 'Error') + ': ' + String(e && e.message || e).slice(0, 120);
-      if (typeof cloudErr === 'function' && !(typeof CLOUD !== 'undefined' && CLOUD.errSeen && CLOUD.errSeen[m.slice(0, 160)])) cloudErr(m, 'save', JSON.stringify({kb:Math.round(j.length / 1024), store:saveStoreKb(), keys:saveStoreKeys(), freed:SAVEFULL.freed}), 'state'); } catch (e2){} } }
+      if (typeof cloudErr === 'function' && !SAVEFULL.sized){ SAVEFULL.sized = true; cloudErr(m, 'save', JSON.stringify({kb:Math.round(j.length / 1024), store:saveStoreKb(), keys:saveStoreKeys(), freed:SAVEFULL.freed}), 'state'); } } catch (e2){} } }
 // what the page has in localStorage, in kB (for a save that would not fit), and its biggest keys (the names are the game's own, never a player's)
 function saveStoreKb(){ try { let n = 0; for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; } return Math.round(n / 1024); } catch (e){ return null; } }
 function saveStoreKeys(){ try { const a = []; for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); a.push([k.replace(/[0-9a-f]{8}-[0-9a-f-]{27}|user_[A-Za-z0-9]+/g, '#').slice(0, 40), Math.round((k.length + (localStorage.getItem(k) || '').length) / 1024)]); }
@@ -287,7 +288,7 @@ async function loadCode(code){
   // (two games may not fit the browser's storage: the game being loaded goes first, and what the game can do without goes for it,
   // saveStore. A device with no room for it at all keeps the game it has, loads nothing and says so: loadFull)
   SAVE_OFF = true; try { localStorage.setItem(KEY, raw); } catch (e){ try { localStorage.removeItem(KEY_PREV); saveStore(raw); } catch (e2){ SAVEFULL.raw = held; return loadFull(raw, e2); } }
-  SAVEFULL.raw = null; tabMark(); return o;
+  SAVEFULL.raw = null; if (typeof aheadSet === 'function') aheadSet(false); tabMark(); return o;   // (aheadSet: the game the player or the account chose is the device's game now)
 }
 // the game to be loaded does not fit the device (steg 227): nothing is changed and nothing more is saved from this page (SAVE_OFF stays,
 // so the game here is not written over the one on the account); the player is told, and the page waits for room and a reload
