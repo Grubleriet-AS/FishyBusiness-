@@ -25,7 +25,7 @@ async def main():
         await pg.goto(GAME); await pg.wait_for_function("typeof SIMREADY !== 'undefined' && SIMREADY", timeout=90000)
         man = await pg.evaluate("fetch('manifest.webmanifest').then(r => r.json()).then(m => ({name:m.name, icons:m.icons.length, display:m.display, link:!!document.querySelector('link[rel=manifest]')}))")
         check(man['link'] and man['icons'] == 3 and man['name'] == 'Det Store Blå', 'siden har manifestet med navn og tre ikoner', man)
-        # The Cold Blue's door (steg 229): index-en.html points to its own manifest, favicon and icon, and they are all there
+        # The Cold Blue's door (steg 233): index-en.html points to its own manifest, favicon and icon, and they are all there
         en = await pg.evaluate("""(async () => { const d = new DOMParser().parseFromString(await (await fetch('index-en.html')).text(), 'text/html');
           const href = s => (d.querySelector(s) || {}).getAttribute ? d.querySelector(s).getAttribute('href') : null;
           const mh = href('link[rel=manifest]'), m = mh ? await (await fetch(mh)).json() : {};

@@ -41,6 +41,7 @@ LITE += ['profiltest']   # topplista og profilen ved lanseringen (16.11.2026)
 LITE += ['hopptest']   # hopp over resten av ruta, kjernen (HO1, steg 104)
 LITE += ['brottaar']   # brottsjøen gjennom et år på tre steder (Ø9 F7; trenger hele kysten)
 LITE += ['lagrefeiltest']   # the save to the account when the cloud fails (klynge:471787f3, PR #127, 18.11.2026)
+LITE += ['lagerfulltest']   # the device's storage full: cleared, the account gets the game from the page, the player is told (steg 227, 11.12.2026)
 LITE += ['planstartkai']   # the plan started at a quay that is not its home has the ways from there (06h-plan2-engine.js plan2Make, 25.11.2026)
 # OPP1 (07.11.2026): the knives and the gaff in tiers at the tackle shop
 LITE += ['opptest']
@@ -476,6 +477,8 @@ for _f in ('src/js/deckcrew.js', 'src/js/view3d/08-plants.js', 'src/js/view3d/20
 for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/10h-world.js', 'tests/nedetest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['nedetest']))
 for _f in ('src/js/core/06h-plan2-engine.js', 'tests/planstartkai.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['planstartkai']))
 for _f in ('src/js/ui/10f-cloud.js', 'tests/lagrefeiltest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['lagrefeiltest']))
+for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/02-format-state.js', 'tests/lagerfulltest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['lagerfulltest']))
+COVER['supabase/migrations/20261211150000_tech_save.sql'] = ['sqltest']
 # The watch on the database and the server's numbers (steg 138, 17.11.2026)
 for _f in ('tools/server/vakt/vakt.sh', 'tools/server/vakt/setup.sh', 'tools/server/status.sh', 'tools/server/setup.sh', 'tests/vakttest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['vakttest']))
 
@@ -727,11 +730,11 @@ for _f in ('tools/release/autoprove.py', 'tests/autoprovetest.py', 'src/js/ui/08
     COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['autoprovetest']))
 COVER['tools/release/autosak.py'] = []; COVER['tools/release/patchplukk.py'] = []   # (their own --selftest)
 
-# The Cold Blue (steg 229, 11.12.2026): the English door, the language and the name by the address, the links to the game
+# The Cold Blue (steg 233, 11.12.2026): the English door, the language and the name by the address, the links to the game
 LITE += ['spillnavn']; COVER['tests/spillnavn.py'] = ['spillnavn']; COVER['src/js/core/00b-game-site.js'] = ['spillnavn', 'boottest']; COVER['tests/unit/spillnavn.test.mjs'] = []
 COVER['src/js/ui/01-i18n.js'] = COVER.get('src/js/ui/01-i18n.js', []) + ['spillnavn']; COVER['src/brand/logo-en.svg'] = ['spillnavn']; COVER['src/pwa/manifest-en.webmanifest'] = ['pwatest']
 COVER['src/js/ui/10f-cloud.js'] = COVER.get('src/js/ui/10f-cloud.js', []) + ['spillnavn']; COVER['build.mjs'] = COVER.get('build.mjs', []) + ['spillnavn']
-COVER['supabase/migrations/20261211150000_uptime_com.sql'] = ['sqltest']; COVER['tools/brand/logo-assets.mjs'] = []
+COVER['supabase/migrations/20261211170000_uptime_com.sql'] = ['sqltest']; COVER['tools/brand/logo-assets.mjs'] = []
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,
 # named, ran without 3D. Imported (tools/regresjon/) they were there all along)

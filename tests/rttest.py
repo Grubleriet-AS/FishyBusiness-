@@ -41,7 +41,7 @@ RTURL = 'ws://127.0.0.1:%d/rt' % PORT
 
 
 # the origins the server's unit gets in production (tools/server/setup.sh, with the two domains put in), so The Cold Blue's address is
-# let in the way the relay really runs (steg 229)
+# let in the way the relay really runs (steg 233)
 _SETUP = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'server', 'setup.sh')).read()
 PROD_ORIGINS = _SETUP.split('RT_ORIGINS=', 1)[1].split()[0].replace('$DOMAIN_EN', 'thecoldbluegame.com').replace('$DOMAIN', 'detstorebla.no')
 
@@ -159,7 +159,7 @@ async def main():
         time.sleep(0.2); hello = [pl for _, pl in a.got if pl[0] == 0]; a.close()
         T0 = struct.unpack('<d', hello[0][4:12])[0] if hello else 0
         check(codes == {'good': 101, 'again': 401, 'wrongkey': 401, 'badsig': 401, 'old': 401, 'far': 401, 'origin': 403, 'com': 401, 'wwwcom': 401, 'path': 404, 'none': 401} and hello and abs(T0 - time.time() * 1000) < 2000,
-              'the way in: a good ticket opens and is greeted with the clock; the same ticket again, another key, a wrong signature, one run out, one too far ahead, a wrong origin, a wrong path and none are refused; thecoldbluegame.com and its www pass the origin with the production\'s origins (steg 229: 401 on a ticket run out, after the origin, not 403; no boat comes on the relay)', codes)
+              'the way in: a good ticket opens and is greeted with the clock; the same ticket again, another key, a wrong signature, one run out, one too far ahead, a wrong origin, a wrong path and none are refused; thecoldbluegame.com and its www pass the origin with the production\'s origins (steg 233: 401 on a ticket run out, after the origin, not 403; no boat comes on the relay)', codes)
 
         # ---- the squares: a boat hears her own 10 km square and the eight round it, not beyond; the same up north (Svalbard: y below 0) ----
         A1, A2, A3 = WS(ticket('a1a1a1a1a1')), WS(ticket('a2a2a2a2a2')), WS(ticket('a3a3a3a3a3'))

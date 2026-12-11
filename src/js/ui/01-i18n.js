@@ -1,6 +1,6 @@
 // the logo (src/brand/logo.svg, the user's anchor of 03.11.2026), filled with currentColor: the sign-in's gate (ui/10f-cloud.js) and the
 // week's catch picture (ui/05i-ukas.js) put it in; the loading screen has it in the page (index.html). The Cold Blue's anchor
-// (src/brand/logo-en.svg, the user's of 11.12.2026, steg 229) goes where the language is English, as the name does (gameName)
+// (src/brand/logo-en.svg, the user's of 11.12.2026, steg 233) goes where the language is English, as the name does (gameName)
 const DSB_LOGO = /*@text(brand/logo.svg)*/null, DSB_LOGO_EN = /*@text(brand/logo-en.svg)*/null;
 const gameLogo = lang => lang === 'en' ? DSB_LOGO_EN : DSB_LOGO;
 // ---------- i18n ----------

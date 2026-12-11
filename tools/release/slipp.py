@@ -4,7 +4,7 @@
 `main` is the production: detstorebla.no changes only when `main` moves. A release is the pull request «Slipp <dato>» from the
 working branch to `main`, and this writes it: the commits since the last release, the patch notes that come with it (new ids in
 PATCH in src/js/ui/phone/07-patch.js), the migrations that must be run in production BEFORE the release (new or changed files in
-supabase/migrations/), the Edge Functions that must be deployed there, and a red line on top when the release touches real money
+supabase/migrations/), the Edge Functions that must be deployed there, the server setups that must be run, and a red line on top when the release touches real money
 (the shop, the buy moment, shop_* in the database, the shop-* and stripe-* functions) or src/legal/. Such a release always waits
 for Jonas (CLAUDE.md).
 
@@ -19,7 +19,11 @@ for Jonas (CLAUDE.md).
                                                      working branch; a new Edge Function waits unless it already answers in production
                                                      (Jonas 01.12.2026: «Ja jeg vil at nattens port skal slippe selv»), and a changed
                                                      one unless tools/release/funksjoner-ute.json holds it with the fingerprint it has
-                                                     at the head (07.12.2026, tools/release/funksjoner.py). When it says no for
+                                                     at the head (07.12.2026, tools/release/funksjoner.py). A changed server
+                                                     setup (what tools/server/setup.sh or gate/setup.sh installs) waits unless the
+                                                     server shows its fingerprint, or tools/release/oppsett-ute.json holds it when
+                                                     the server does not answer, or the change says the setup may be run after
+                                                     (steg 230, 11.12.2026, tools/release/oppsett.py). When it says no for
                                                      something Jonas must do, it still makes or updates the pull request, so he has one
                                                      to set the label on
     python3 tools/release/slipp.py --staar           whether what waits for the players has stood more than a day, and what holds it
@@ -43,6 +47,7 @@ PATCH_FILE = 'src/js/ui/phone/07-patch.js'
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'ci'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import funksjoner          # the Edge Functions a release changes, and which are out (07.12.2026)
+import oppsett             # the server setup a release changes, and whether it has been run on the server (steg 230, 11.12.2026)
 import risiko, migsjekk   # the migration check (live-drift fase 3): ok ones run from the gate's server in the release
 MONEY, LEGAL, SAVES = risiko.MONEY, risiko.LEGAL, risiko.SAVES
 SHOP_SQL = risiko.MONEY_TEXT                         # shop_* or Stripe named on a changed line, in supabase/ or in the game's code (not «striper»)
@@ -203,6 +208,42 @@ def fn_wait(base, head, files, offline):
     return funksjoner.waits(r['changed'], funksjoner.record(head), None if offline else fn_live, r['deleted'], r['loose'])
 
 
+def srv_wait(base, head, files, offline):
+    """The server setups the release changes, each with whether the release waits for it (steg 230, 11.12.2026; the entries of
+    oppsett.judge). A setup is the files one setup script installs on one server; the release waits for a changed one unless the server
+    shows the fingerprint it has at the head (https://detstorebla.no/oppsett.json, written by setup.sh itself), or, when the server does
+    not answer, tools/release/oppsett-ute.json read from the head holds it, or the change says itself that the setup may be run after
+    the release (oppsett-etter.json). The relays the roll-out uploads and the files that are only read from the checkout need none.
+    Until 11.12.2026 every file under tools/server/ but rt/ waited, with nothing that could say the setup was run: a release with one
+    never went in the night. Without a base (--last N) a setup's file waits, as before."""
+    if not base:
+        server = [f for f in files if f.startswith(oppsett.SRV) and oppsett.kind(f) != '']
+        return [{'navn': 'server', 'filer': server, 'avtrykk': None, 'venter': True, 'naar': 'før', 'hvorfor': 'uten main å regne fra',
+                 'gjor': 'kjør setup-skriptet for filene på serveren som root'}] if server else []
+    rel = oppsett.release(base, head); show = None if offline else oppsett.shown
+    # (and, only said in the pull request: a setup this release does not change, that the server shows another fingerprint for)
+    return oppsett.judge(rel, oppsett.record(head), show, oppsett.after(head)) + oppsett.behind(head, rel, show)
+
+
+def srv_stop(items):
+    """The gate's words for each setup that waits (srv_wait): which, which files, why, and exactly what Jonas does."""
+    return ['serveroppsettet er endret og ikke kjørt (%s: %s%s; %s): %s: venter på Jonas' % (e['navn'], ', '.join(e['filer'][:4]), ' og %d til' % (len(e['filer']) - 4) if len(e['filer']) > 4 else '', e['hvorfor'], e['gjor'])
+            for e in items if e['venter']]
+
+
+def srv_lines(items):
+    """The release PR's lines for the setups the release changes: before the release (the standard), after it (the change says so
+    itself), or already run."""
+    L = []
+    for e in items:
+        fl = ', '.join('`%s`' % f for f in e['filer'][:6]) + (' og %d til' % (len(e['filer']) - 6) if len(e['filer']) > 6 else '')
+        if e['venter']: L.append('**Serveroppsettet «%s» må kjøres før `main` flyttes** (%s; %s): %s.' % (e['navn'], fl, e['hvorfor'], e['gjor']))
+        elif e['naar'] == 'etter': L.append('**Serveroppsettet «%s» kan kjøres etter slippet** (%s), fordi endringen sier det selv: %s. Det er ikke kjørt ennå: %s.' % (e['navn'], fl, e['hvorfor'], e['gjor']))
+        elif e['naar'] == 'gjenstår': L.append('Serveroppsettet «%s» er ikke endret i dette slippet, men **gjenstår fra før**: %s. Slippet venter ikke på det: %s.' % (e['navn'], e['hvorfor'], e['gjor']))
+        else: L.append('Serveroppsettet «%s» er kjørt (%s): %s, avtrykk `%s`.' % (e['navn'], fl, e['hvorfor'], e['avtrykk']))
+    return L
+
+
 def pr_now(auto, dry, last, stop, kinds):
     """Whether the pull request is made or updated in this run. A night run that says no made none until 07.12.2026, so a release that
     waited for Jonas' label had no pull request for him to set it on until a session made one (02.12 to 05.12.2026). Now it is made
@@ -352,7 +393,8 @@ def main():
     funcs, shared = (sorted(funksjoner.changed(base, head)), False) if base else fn_files(files)
     fnw = fn_wait(base, head, files, a.offline)
     fn_other = [f for f in fnw if f not in funcs] if base else []   # (removed functions, and files no function reaches)
-    server = [f for f in files if f.startswith('tools/server/') and not f.startswith('tools/server/rt/')]
+    # the server setups the release changes (tools/release/oppsett.py), and which of them still wait
+    srv = srv_wait(base, head, files, a.offline)
 
     tv, pv = ({}, {}) if a.offline else (version(TEST_URL), version(PROD_URL))
     now = oslo_now(); hours = None
@@ -391,8 +433,8 @@ def main():
         L.append('%d. **Edge Functions må være ute i produksjon før `main` flyttes:** %s%s. En funksjon føres som ute med `python3 tools/release/funksjoner.py ute <navn>` når den er deployet og kilden i produksjon er lest tilbake.' % (
             n, ', '.join(['`%s` (%s)' % (f, '**ikke ute**' if f in fnw else 'ute') for f in funcs] + ['`%s` (**må ses på: kan ikke føres som ute**)' % f for f in fn_other]) or 'alle som bruker `_shared/`',
             ' (og `_shared/` er endret: alle som bruker den)' if shared and funcs else '')); n += 1
-    if server:
-        L.append('%d. **`setup.sh` kjøres på serveren som root** (utrullingen tar ikke Caddyfilen og tjenestene): %s.' % (n, ', '.join('`%s`' % f for f in server[:6]))); n += 1
+    for l in srv_lines(srv):
+        L.append('%d. %s' % (n, l)); n += 1
     L.append('%d. Porten: «Appen på Hetzner» grønn på `%s`, testutgaven har stått minst %d timer uten en ny feil i feilvarselet, og ingenting i slippet venter på Jonas. Lagringsporten kjører i «Appen på Hetzner» på `main` etter flyttingen (hver spillers lagring startes med bygget før opplastingen; én som ikke starter, stopper slippet, og detstorebla.no står da som før).' % (n, head[:8], HOURS_ON_TEST)); n += 1
     L.append('%d. `main` flyttes fram til `%s` (ikke squash, ikke rebase: commitene skal være de samme som på arbeidsgrenen).' % (n, head[:8])); n += 1
     L.append('%d. Etterpå: «Appen på Hetzner» på `main` grønn, og `https://detstorebla.no/version.json` har ny versjon uten `ch`.' % n)
@@ -440,7 +482,9 @@ def main():
     # the Edge Functions that are not out (fn_wait): a changed one written as out with the head's fingerprint, and a new one that
     # already answers in production, do not stop the release
     if fnw: halt('jonas', 'Edge Functions må deployes i produksjon først og føres som ute med tools/release/funksjoner.py (%s): venter på Jonas' % ', '.join(fnw))
-    if server: halt('jonas', 'setup.sh må kjøres på serveren først (%s): venter på Jonas' % ', '.join(server[:3]))
+    # the server setups that are not run (srv_wait): one the server shows with the head's fingerprint, one written down when the server
+    # does not answer, and one whose change says «after» do not stop the release
+    for x in srv_stop(srv): halt('jonas', x)
     # the build on the test edition must be younger than the last commit that rolls out: else the head has not stood there at all
     lastsrc = git('log', '-1', '--format=%ct', head, '--', *DEPLOYS, ok=False).strip()
     if tv.get('at') and lastsrc and hours is not None:
@@ -468,7 +512,7 @@ def main():
         if a.json: print(json.dumps({'title': title, 'base': base, 'head': head, 'commits': len(cs), 'first': first, 'money': money, 'legal': legal, 'saves': saves,
                           'marked': [c['h'] for c, w in marked if w], 'migrations': [os.path.basename(f) for f in mig_new + mig_chg], 'mig_check': {os.path.basename(f): a for f, a in mig_check.items()},
                           'migreringer': ('hetzner' if mig_check else 'ingen') if not not_ok else 'jonas', 'functions': funcs,
-                          'notes': [i for i, _, _ in new_ids], 'test': tv, 'prod': pv, 'hours_on_test': hours, 'jonas_seen': seen and seen[1], 'stop': stop, 'kinds': kinds, 'fn_wait': fnw}, ensure_ascii=False))
+                          'notes': [i for i, _, _ in new_ids], 'test': tv, 'prod': pv, 'hours_on_test': hours, 'jonas_seen': seen and seen[1], 'stop': stop, 'kinds': kinds, 'fn_wait': fnw, 'oppsett': srv}, ensure_ascii=False))
     if not make: tell(); return code
 
     # the pull request: made or updated with gh where it is there; else the description stands in the file for create_pull_request
@@ -531,6 +575,55 @@ def selftest():
         finally:
             funksjoner.record = old_rec
     else: print('--   fn_wait: the commits are not in this clone, not checked')
+    # the server setup (steg 230, 11.12.2026): a release stops only when a setup it changes is neither shown by the server nor written
+    # down; the relays and the canary's numbers need none; «after» only when the change says so itself
+    if has('0d78a93') and has('259bcf1') and has('dd898ff'):
+        fl = lambda h: git('diff', '--name-only', h + '^', h).split(); nm = lambda x: [(e['navn'], e['venter'], e['naar']) for e in x]
+        old = (oppsett.record, oppsett.shown, oppsett.after)
+        try:
+            oppsett.record = lambda ref: {}; oppsett.shown = lambda n, get=None: None; oppsett.after = lambda ref: []
+            chk(srv_wait('0d78a93^', '0d78a93', fl('0d78a93'), False) == [], 'srv_wait: steg 226 changed tools/server/kanari.json only: no setup to run, nothing waits', nm(srv_wait('0d78a93^', '0d78a93', fl('0d78a93'), False)))
+            chk(srv_wait('dd898ff^', 'dd898ff', fl('dd898ff'), False) == [], 'srv_wait: a change in the VHF relay (the roll-out uploads it) needs no setup', nm(srv_wait('dd898ff^', 'dd898ff', fl('dd898ff'), False)))
+            w0 = srv_wait('259bcf1^', '259bcf1', fl('259bcf1'), False)
+            chk(nm(w0) == [('spill', True, 'før')] and w0[0]['filer'] == ['tools/server/Caddyfile'], 'srv_wait: 259bcf1 changed the Caddyfile, the server does not answer and nothing is written down: it waits', nm(w0))
+            st = srv_stop(w0)
+            chk(len(st) == 1 and st[0].startswith('serveroppsettet er endret og ikke kjørt (spill: tools/server/Caddyfile') and 'bash /root/setup.sh detstorebla.no' in st[0] and 'oppsett.py ute spill' in st[0] and st[0].endswith(': venter på Jonas'),
+                'srv_stop: says which setup and files, and exactly what Jonas does', st)
+            jt2 = jonas_todo(st, ['jonas'])
+            chk(len(jt2) == 1 and 'venter på Jonas' not in jt2[0] and 'serveroppsettet' in jt2[0], 'jonas_todo: the setup is his to do, said once', jt2)
+            fph = oppsett.fingerprints('259bcf1')['spill']; fpb = oppsett.fingerprints('259bcf1^')['spill']
+            oppsett.shown = lambda n, get=None: fph if n == 'spill' else None
+            w1 = srv_wait('259bcf1^', '259bcf1', fl('259bcf1'), False)
+            chk(nm(w1) == [('spill', False, 'kjørt')] and srv_stop(w1) == [], 'srv_wait: the server shows the fingerprint of the commit being released: the night\'s release does not wait', nm(w1))
+            chk(nm(srv_wait('259bcf1^', '259bcf1', fl('259bcf1'), True)) == [('spill', True, 'før')], 'srv_wait: offline the server is not asked: it waits', '')
+            oppsett.shown = lambda n, get=None: fpb if n == 'spill' else None
+            chk(nm(srv_wait('259bcf1^', '259bcf1', fl('259bcf1'), False)) == [('spill', True, 'før')], 'srv_wait: the server shows the fingerprint from before the change: it waits', '')
+            oppsett.after = lambda ref: [{'navn': 'spill', 'fra': fpb, 'til': fph, 'grunn': 'bare levetiden på en kapsel'}]
+            w2 = srv_wait('259bcf1^', '259bcf1', fl('259bcf1'), False)
+            chk(nm(w2) == [('spill', False, 'etter')] and srv_stop(w2) == [] and any('etter slippet' in l and 'bare levetiden' in l for l in srv_lines(w2)), 'srv_wait: the change says «after», from what the server shows: does not wait, and the pull request says the setup is still to be run', nm(w2))
+            oppsett.shown = lambda n, get=None: None
+            chk(nm(srv_wait('259bcf1^', '259bcf1', fl('259bcf1'), False)) == [('spill', True, 'før')], 'srv_wait: «after», but the server does not answer and nothing is written down: «before» is the standard, it waits', '')
+            oppsett.after = lambda ref: []; oppsett.record = lambda ref: {'spill': {'hash': fph, 'commit': '259bcf1', 'ute': '2026-12-11T20:00Z'}}
+            w3 = srv_wait('259bcf1^', '259bcf1', fl('259bcf1'), False)
+            chk(nm(w3) == [('spill', False, 'kjørt')] and any('ført som kjørt' in l for l in srv_lines(w3)), 'srv_wait: the server does not answer, the file holds the fingerprint: does not wait', nm(w3))
+            oppsett.record = lambda ref: {'spill': {'hash': fpb}}
+            chk(nm(srv_wait('259bcf1^', '259bcf1', fl('259bcf1'), False)) == [('spill', True, 'før')], 'srv_wait: written down before the change: it waits', '')
+            oppsett.record = lambda ref: {}; oppsett.shown = lambda n, get=None: 'e' * 32 if n == 'spill' else None
+            w4 = srv_wait('0d78a93^', '0d78a93', fl('0d78a93'), False)
+            chk(nm(w4) == [('spill', False, 'gjenstår')] and srv_stop(w4) == [] and any('gjenstår fra før' in l for l in srv_lines(w4)) and srv_wait('0d78a93^', '0d78a93', fl('0d78a93'), True) == [],
+                'srv_wait: a setup the release does not change, that the server shows another fingerprint for: said in the pull request, never a stop', nm(w4))
+            chk(any('må kjøres' in l and 'før `main` flyttes' in l and 'Caddyfile' in l for l in srv_lines(w0)), 'srv_lines: a setup that waits is a step before main is moved, with the files', srv_lines(w0))
+        finally:
+            oppsett.record, oppsett.shown, oppsett.after = old
+        chk([e['navn'] for e in srv_wait(None, 'HEAD', ['tools/server/setup.sh', 'tools/server/rt/server.mjs', 'tools/server/vhf/server.mjs', 'src/x.js'], True)] == ['server']
+            and srv_wait(None, 'HEAD', ['tools/server/rt/server.mjs', 'tools/server/kanari.json'], True) == [], 'srv_wait: without a base (--last N) a setup\'s file waits, as before; the relays and the numbers do not', '')
+        run = lambda b, h, *x: subprocess.run([sys.executable, os.path.abspath(__file__), '--no-fetch', '--offline', '--base', b, '--head', h, '--auto', '--dry', '--json'] + list(x), cwd=ROOT, capture_output=True, text=True)
+        ja = json.loads(run('0d78a93^', '0d78a93').stdout.strip().splitlines()[-1])
+        chk(ja.get('oppsett') == [] and not [x for x in ja['stop'] if 'setup.sh' in x or 'oppsett' in x], 'the whole script on steg 226 (kanari.json only): no stop for the server', [x[:60] for x in ja['stop']])
+        jb = json.loads(run('259bcf1^', '259bcf1').stdout.strip().splitlines()[-1])
+        chk([(e['navn'], e['venter']) for e in jb.get('oppsett') or []] == [('spill', True)] and [x for x in jb['stop'] if x.startswith('serveroppsettet er endret')] and 'jonas' in jb['kinds'],
+            'the whole script on 259bcf1 (the Caddyfile), offline: stops for the setup, and it is Jonas\' to do', [x[:60] for x in jb['stop']])
+    else: print('--   srv_wait: the commits are not in this clone, not checked')
     # the pull request in the night (07.12.2026): made also when the gate says no, when what it waits for is Jonas (else he has no pull
     # request to set the label on); not for the clock or a young test edition alone, and never in a dry run
     chk(pr_now(True, False, 0, ['x'], ['jonas', 'klokke']) is True, 'pr_now: --auto that stops on Jonas still makes the pull request', '')
@@ -577,7 +670,7 @@ def selftest():
     if has('4c4576e4') and has('a7ed626c'):
         run = lambda *x: subprocess.run([sys.executable, os.path.abspath(__file__), '--no-fetch', '--offline', '--base', '4c4576e4', '--head', 'a7ed626c'] + list(x), cwd=ROOT, capture_output=True, text=True)
         r1 = run('--staar'); l1 = r1.stdout.strip().splitlines()
-        chk(r1.returncode == 0 and l1 and l1[0].startswith('SLIPPET STÅR: 285 endringer') and len(l1) == 3 and 'shop-checkout' in l1[1], '--staar on the release of 07.12.2026: three lines, the first SLIPPET STÅR, the function named', l1[:1])
+        chk(r1.returncode == 0 and l1 and re.match(r'SLIPPET STÅR: \d+ endringer venter på spillerne, den eldste i ', l1[0]) and len(l1) == 3 and 'shop-checkout' in l1[1], '--staar on the release of 07.12.2026: three lines, the first SLIPPET STÅR (how many commits depends on how deep the clone is), the function named', l1[:1])
         r2 = run('--auto', '--dry', '--json'); j2 = json.loads(r2.stdout.strip().splitlines()[-1])
         chk(r2.returncode == 1 and j2['fn_wait'] == ['shop-checkout'] and 'jonas' in j2['kinds'] and j2['money'] and j2['migrations'], '--auto --dry on it: says no with 1, the JSON on the last line with what waits', (r2.returncode, j2['fn_wait']))
     else: print('--   the whole script: the commits are not in this clone, not checked')

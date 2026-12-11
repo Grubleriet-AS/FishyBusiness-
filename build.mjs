@@ -188,7 +188,7 @@ writeFileSync(join(DIST, 'version.json'), JSON.stringify({v:ver, at:new Date().t
   for (const m of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) if (!pol.includes("'sha256-" + createHash('sha256').update(m[1], 'utf8').digest('base64') + "'")) die('an inline script has no hash in the policy');
   console.log(`${basename(DIST)}/index.html: CSP with ${hashes.length} script hashes` + (PWA || ONE ? '' : ' (and the tests\' stand-ins in connect-src: a local build)')); }
 writeFileSync(OUT, page);
-// The Cold Blue's door (steg 229, docs/planer/the-cold-blue.md, Jonas 11.12.2026): the same page with an English head and loading
+// The Cold Blue's door (steg 233, docs/planer/the-cold-blue.md, Jonas 11.12.2026): the same page with an English head and loading
 // screen, index-en.html beside index.html, which Caddy serves for / on thecoldbluegame.com (tools/server/Caddyfile). The scripts are the
 // same bytes, so the policy's hashes and the version hold; each swap is one line for one line outside the scripts, so the source map's
 // line numbers hold too. The build stops when a line it swaps is not in the page exactly once.

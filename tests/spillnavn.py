@@ -1,4 +1,4 @@
-"""The game's two names and addresses (steg 229, The Cold Blue, docs/planer/the-cold-blue.md): the English door (index-en.html, which
+"""The game's two names and addresses (steg 233, The Cold Blue, docs/planer/the-cold-blue.md): the English door (index-en.html, which
 Caddy serves for / on thecoldbluegame.com) has The Cold Blue's name, logo and sharing picture before a line of the game has run; a new
 game there starts in English and the tab says The Cold Blue; the links for a lag and a referral point at thecoldbluegame.com; the
 player's own choice of language in Innstillinger still decides, and the name follows it. The Norwegian door is as before.

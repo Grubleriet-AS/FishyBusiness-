@@ -1,4 +1,4 @@
-// ===== THE GAME'S TWO NAMES AND ADDRESSES (steg 229, docs/planer/the-cold-blue.md) =====
+// ===== THE GAME'S TWO NAMES AND ADDRESSES (steg 233, docs/planer/the-cold-blue.md) =====
 // Det Store Blå on detstorebla.no, The Cold Blue on thecoldbluegame.com: one game, one world, one clock (Jonas 11.12.2026, «utenlandske
 // og norske spillere skal dele samme verden»). The name follows the language (gameName); the address only picks the language a new game
 // starts in (gameLangOf, newState in core/05-vessels.js), and the player's own choice in Innstillinger stands after that. ?site=com or

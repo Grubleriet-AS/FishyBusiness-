@@ -226,6 +226,23 @@ def main():
         R['devPl'] = sql("select public.agent_tech(7)", B, 'authenticated', expect_err=True); R['devAdm1'] = sql("select public.admin_devices(7)", AD1, 'authenticated', expect_err=True)
         R['devAdm'] = sorted(json.loads(sql("select public.admin_devices(7)", AD2, 'authenticated')))
         R['errors'] = sql("select count(*) || '/' || count(player_id) from public.errors where msg <> 'WebGL: shader x'")
+        # a save error never falls outside the triage (steg 227, 20261211150000_tech_save.sql): 45 kinds of error more frequent than the save
+        # errors push them off agent_tech's 40; agent_tech2 has them by themselves, with the sizes the game sent in the stack
+        sql("insert into public.errors (msg, src, stack, version, platform) select 'Felles feil ' || i, 'ui/08-actions.js:1:1', 'at f', 't3', 'ios' from generate_series(1, 45) i, generate_series(1, 3)")
+        sql("""insert into public.errors (msg, src, stack, version, platform, browser) values
+          ('Lagringen feilet: QuotaExceededError: The quota has been exceeded.', 'save', '{"kb":1400,"store":2700}', 't3', 'ios', 'safari'),
+          ('Lagringen feilet: QuotaExceededError: The quota has been exceeded.', 'save', '{"kb":1481,"store":2776,"keys":{"kystfiske_v2":1400}}', 't4', 'ios', 'safari'),
+          ('Lagringen har ugyldige tall: boat.fuel', 'save', 'ikke json', 't3', 'android', 'chrome'),
+          ('Error: save_put4 401 tre ganger på rad: innloggingen er trolig utløpt', 'console', 'Error: "kb":7 at cloudSaveSoon', 't3', 'ios', 'safari'),
+          ('TypeError: saveputter is not a function', 'ui/08-actions.js:2:2', 'at g', 't3', 'ios', 'safari')""")
+        T1 = json.loads(sql("select public.agent_tech(7)", None, 'service_role')); T2 = json.loads(sql("select public.agent_tech2(7)", None, 'service_role'))
+        sv = {e['msg'].split(':')[0] + ('' if e['src'] == 'save' else ' ' + e['src']): e for e in T2.get('save') or []}; q = sv.get('Lagringen feilet') or {}
+        R['techSave'] = {'old_n': len(T1['errors']), 'old_has': [e['msg'] for e in T1['errors'] if 'agring' in e['msg'] or 'save_put' in e['msg']], 'keys': sorted(set(T2) - set(T1)), 'same': {k: T2[k] for k in T1} == T1,
+                         'kinds': sorted(sv), 'q': [q.get(k) for k in ('n', 'kb', 'store', 'src')] + [sorted(q.get('versions') or []), q.get('platforms')],
+                         'tall': [(sv.get('Lagringen har ugyldige tall') or {}).get(k, 'x') for k in ('kb', 'store')], 'put': [(sv.get('Error console') or {}).get(k, 'x') for k in ('n', 'kb')],
+                         'pl': sql("select public.agent_tech2(7)", B, 'authenticated', expect_err=True)[0], 'pl2': sql("select public.tech_save(7)", B, 'authenticated', expect_err=True)[0],
+                         'anon': sql("select public.agent_tech2(7)", {}, 'anon', expect_err=True)[0]}
+        sql("delete from public.errors where version in ('t3', 't4') and (msg like 'Felles feil %' or msg like 'Lagringen %' or msg like '%save_put4 401%' or msg like '%saveputter%')")
         # the cloud save: newer wins, older is refused unless forced, and each player sees only his own
         R['save1'] = json.loads(sql("select public.save_put('KYST2:AAA', '2026-10-04T10:00:00Z', 100, false)", A, 'authenticated'))
         R['save2'] = json.loads(sql("select public.save_put('KYST2:OLD', '2026-10-04T09:00:00Z', 90, false)", A, 'authenticated'))
@@ -899,6 +916,11 @@ def main():
                  and any(h['summary'].get('day') == 3 for h in R['p3Hist']) and R['p3Old']['rev'] == 4 and R['p3Old']['device'] is None
                  and R['p3Anon'][0] and R['p3Other'] is None), 'the server counts the saves: a device that has not met the newest revision is refused (and told another device made it), a forced one keeps the replaced game, save_head is the save without the game, the older puts bump the revision, and anon cannot write',
               {k: R[k] for k in ('p3a', 'p3b0', 'p3a2', 'p3bStale', 'p3Head', 'p3Force', 'p3Old')})
+        ts_ = R['techSave']
+        print(ok(ts_['old_n'] == 40 and ts_['old_has'] == [] and ts_['keys'] == ['save'] and ts_['same'] and ts_['kinds'] == ['Error console', 'Lagringen feilet', 'Lagringen har ugyldige tall']
+                 and ts_['q'] == [2, 1481, 2776, 'save', ['t3', 't4'], {'ios': 2}] and ts_['tall'] == [None, None] and ts_['put'] == [1, None] and ts_['pl'] and ts_['pl2'] and ts_['anon']),
+              'a save error never falls outside the triage (steg 227): with 45 more frequent kinds agent_tech\'s 40 have none of them, and agent_tech2 has the same answer with the save errors added (the source save, «Lagringen feilet», save_put; not a message that only looks like it), with the largest sizes from the stack, and only for the agent',
+              ts_)
         print(ok(R['acA'].get('ok') and R['acClaim'].get('prev_dev') == 'devA' and R['acClaim'].get('prev_age') is not None and R['acClaim']['prev_age'] < 60
                  and not R['acPutA'].get('ok') and R['acPutA'].get('taken') is True and R['acPutA']['cloud']['active_name'] == 'iPhone'
                  and R['acHand'].get('ok') and R['acHand']['rev'] == 2 and R['acBeatB']['active_dev'] == 'devB' and R['acBeatB']['rev'] == 2 and R['acBeatB']['device'] == 'devA' and R['acBeatB'].get('active_age') is not None
@@ -1514,7 +1536,7 @@ def main():
             # no answer row at all (pg_net not running): neither up nor down
             sql("delete from public.push_queue where tag like 'dsb-up-%'"); tick(DAY); tick(DAY); U['none'] = tick(DAY); U['q_none'] = ups()
             U['anon'] = sql("select public.uptime_tick()", {}, 'anon', expect_err=True)[0]; U['tab'] = sql("select count(*) from public.uptime", A, 'authenticated', expect_err=True)[0]
-            # The Cold Blue's own address (20261211150000_uptime_com.sql): down on its own while detstorebla.no answers
+            # The Cold Blue's own address (20261211170000_uptime_com.sql): down on its own while detstorebla.no answers
             sql("delete from public.push_queue where tag like 'dsb-up-%'")
             answer(200, 404, 200, None); tick(DAY); answer(200, 404, 200, None); U['com'] = tick(DAY); U['q_com'] = ups()
             answer(200, 404, 200); tick(DAY)

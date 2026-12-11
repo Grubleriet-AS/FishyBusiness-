@@ -24,7 +24,7 @@ import { sessionVerdict, checkoutEmail, createSession } from '../_shared/kjop.mj
 
 const SK = Deno.env.get('STRIPE_SECRET_KEY') || '';
 const MANAGED = Deno.env.get('STRIPE_MANAGED') === '1', TAX = Deno.env.get('STRIPE_TAX') === '1';
-// (The Cold Blue's address too, steg 229: a purchase begun there comes back there)
+// (The Cold Blue's address too, steg 233: a purchase begun there comes back there)
 const SITES = ['https://detstorebla.no', 'https://www.detstorebla.no', 'https://thecoldbluegame.com', 'https://www.thecoldbluegame.com', 'https://average01101010.github.io'];
 const TAX_CODE = 'txcd_10201001';   // Video Games, downloaded, not a subscription, with limited rights (also eligible for Managed Payments)
 const CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info'};

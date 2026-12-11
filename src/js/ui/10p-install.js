@@ -116,7 +116,7 @@ const UPDATE = (() => {
 const CHANNEL_TAG = (() => {
   const ch = typeof cloudChannel === 'function' ? cloudChannel() : '';
   let el = null;
-  // (before the save is read, the address's language: the one a new game starts in, core/00b-game-site.js, steg 229)
+  // (before the save is read, the address's language: the one a new game starts in, core/00b-game-site.js, steg 233)
   const lang = () => { const s = typeof cloudS === 'function' ? cloudS() : null; return s && s.lang ? s.lang : gameLang(); };
   function place(){
     if (!el) return;
