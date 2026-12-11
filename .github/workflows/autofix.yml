@@ -297,9 +297,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      # (a folder of its own, as every artifact from a job that ran the fix's code or could have been swapped by one: never over porten/)
       - uses: actions/download-artifact@v4
         with:
           name: plan
+          path: planen
       - uses: actions/download-artifact@v4
         continue-on-error: true   # (none when every part failed: then there is nothing to run again, and the decision stops the fix)
         with:
@@ -307,7 +309,7 @@ jobs:
           path: art
       - id: r
         run: |
-          python3 porten/tools/autofix/gate.py --rode --plan plan.json --dir art --out rode.json
+          python3 porten/tools/autofix/gate.py --rode --plan planen/plan.json --dir art --out rode.json
           python3 -I -c "import json; d=json.load(open('rode.json')); print('any=' + ('true' if d else 'false')); print('deler=' + json.dumps(d or [{'navn': 'ingen', 'test': ''}]))" >> "$GITHUB_OUTPUT"
 
   igjen:
@@ -747,9 +749,10 @@ jobs:
           echo "tre=$(sed -n 's/^TRE \([0-9a-f]\{40\}\)$/\1/p' pick.txt | tail -n 1)" >> "$GITHUB_OUTPUT"
           # (--kontroll: the check's answer from the gate on the PR; this branch has no PR of its own. The plan is the gate's own:
           # the same files, risk and tests as the decision in «slipp» works out again by itself)
-          python3 porten/tools/autofix/gate.py --lag-plan --repo tre --base "$MAIN" --kontroll svar/gate.json --out plan.json | tee plan.txt
-          echo "status=ok" >> "$GITHUB_OUTPUT"
-          python3 -I -c "import json; P=json.load(open('plan.json')); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('rode=' + ('true' if P['test'] and P['deler'] else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
+          # (no pipe: a gate that fails here fails the step, and the status is ok only when the plan is written and read)
+          python3 porten/tools/autofix/gate.py --lag-plan --repo tre --base "$MAIN" --kontroll svar/gate.json --out plan.json > plan.txt 2>&1 || { cat plan.txt; exit 1; }
+          cat plan.txt
+          python3 -I -c "import json; P=json.load(open('plan.json')); print('status=ok'); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('rode=' + ('true' if P['test'] and P['deler'] else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
           name: mm-plan
@@ -838,6 +841,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: mm-plan
+          path: planen
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:
@@ -845,7 +849,7 @@ jobs:
           path: art
       - id: r
         run: |
-          python3 porten/tools/autofix/gate.py --rode --plan plan.json --dir art --out rode.json
+          python3 porten/tools/autofix/gate.py --rode --plan planen/plan.json --dir art --out rode.json
           python3 -I -c "import json; d=json.load(open('rode.json')); print('any=' + ('true' if d else 'false')); print('deler=' + json.dumps(d or [{'navn': 'ingen', 'test': ''}]))" >> "$GITHUB_OUTPUT"
 
   mm-igjen:

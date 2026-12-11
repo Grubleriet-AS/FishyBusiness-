@@ -1741,6 +1741,12 @@ def selftest():
     chk('wf_tillit er rød når en av de nye jobbene som kjører rettingens kode, får skriverett eller en hemmelighet',
         [(j, h) for j in ('mm-tester', 'mm-igjen', 'mot-main') for h in ('skriv', 'hemmelighet') if not [x for x in wf_tillit(gitt(j, h)) if x.startswith(j + ':')]], [])
     chk('… og når planen mot main sjekker ut treet i roten', [x[:40] for x in wf_tillit(wf.replace('          path: tre\n          fetch-depth: 0\n          persist-credentials: false', '          fetch-depth: 0\n          persist-credentials: false', 1)) if x.startswith('mm-plan:')] != [], True)
+    # (the jobs that plan and pick the red tests run none of the fix's code, so wf_tillit's rule for those jobs does not see a right
+    # to write given to them: the list of the jobs that can write, read from the file, does. The independent check of the step)
+    skrivere = lambda w: sorted(j for j, t in wf_jobber(w).items() if any(rx.search(t) for rx, _ in WF_SKRIV))
+    chk('en skriverett eller en hemmelighet gitt til mm-plan eller mm-rode gjør lista over jobber som kan skrive, rød', [(j, h) for j in ('mm-plan', 'mm-rode') for h in ('skriv', 'hemmelighet') if skrivere(gitt(j, h)) == ['kontroll-vekk', 'slipp', 'utfall']], [])
+    chk('planen pakkes ut i en egen mappe der de røde velges', [j for j in ('rode', 'mm-rode') if 'path: planen' not in J[j] or '--plan planen/plan.json' not in J[j]], [])
+    chk('planen mot main: ingen pipe skjuler en port som feiler, og status er ok først når planen er lest', ('| tee plan.txt' in J['mm-plan'], "print('status=ok')" in J['mm-plan'], 'echo "status=ok"' in J['mm-plan']), (False, True, False))
     chk('planen og de røde lages der ingenting av rettingen kjører', [j for j in ('mm-plan', 'mm-rode') if any(rx.search(MM[j]) for rx, _ in WF_KODE)], [])
     # ---------- the follow-up of steg 231 (grunnmur/porten-rest): what the third check left as notes ----------
     # 1. «Slipp» reads the emergency brake as autofix does: only «not found» is no brake. Its own step, run with curl played
