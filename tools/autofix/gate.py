@@ -262,8 +262,39 @@ def run_tests(root, names, env=None):
     return out, log[-6000:]
 
 
+KYST = False   # --kyst: the builds the gate tests have the whole coast's map packs (the workflow's test jobs)
+GAME = os.path.join('tools', 'map', 'out', 'game')
+
+
+def kyst_til(root, fra, hent):
+    """The whole coast's map packs for the build in root (tools/map/out/game, which build.mjs takes when it is there): '' when
+    they are there, else why not. Not there yet: linked from fra when that tree has them (the working branch's worktree takes the
+    PR tree's: the packs are a release, the same for both), else fetched with hent(root) (tools/map/game.py). Seen on PR #536,
+    11.12.2026 (run 48773673635): the gate built with Senja only, so vardetest, which looks at Møre, Bergen, Bodø and Hammerfest,
+    was red with the fix and without it, and the fix was stopped for its own test. Everything in the game is for the whole coast
+    (CLAUDE.md), so the tests of a fix are too."""
+    dst = os.path.join(root, GAME)
+    if os.path.isdir(dst) and os.listdir(dst): return ''
+    src = os.path.join(fra, GAME) if fra else ''
+    if src and os.path.abspath(src) != os.path.abspath(dst) and os.path.isdir(src) and os.listdir(src):
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if os.path.isdir(dst): os.rmdir(dst)
+        os.symlink(os.path.abspath(src), dst, target_is_directory=True); return ''
+    err = hent(root)
+    if err: return err
+    return '' if os.path.isdir(dst) and os.listdir(dst) else 'tools/map/game.py skrev ingen kartpakker'
+
+
+def hent_kyst(root):
+    p = subprocess.run([sys.executable, os.path.join('tools', 'map', 'game.py')], cwd=root, capture_output=True, text=True)
+    return '' if p.returncode == 0 else (p.stderr or p.stdout)[-300:]
+
+
 def build(root):
-    """'' when node build.mjs in root holds, else the end of its errors."""
+    """'' when node build.mjs in root holds, else the end of its errors. With --kyst the whole coast's map packs first."""
+    if KYST:
+        e = kyst_til(root, REPO, hent_kyst)
+        if e: return 'kartpakkene for hele kysten kunne ikke hentes: ' + e
     b = subprocess.run(['node', 'build.mjs'], cwd=root, capture_output=True, text=True)
     return '' if b.returncode == 0 else (b.stderr or b.stdout)[-300:]
 
@@ -380,7 +411,7 @@ def kjort_som(names):
     """How the gate runs each test on the PR's build: {test: '3d' or 'liste'} (unlisted: a test in none of the working branch's
     lists is run with --3d) and the time factor. Kept with the results; a test run another way now is run again."""
     new = set(unlisted(list(names)))
-    return {'faktor': str(os.environ.get('KYST_TIDSFAKTOR') or ''), 'tester': {n: ('3d' if n in new else 'liste') for n in names}}
+    return {'faktor': str(os.environ.get('KYST_TIDSFAKTOR') or '') + ('+kyst' if KYST else ''), 'tester': {n: ('3d' if n in new else 'liste') for n in names}}
 
 
 def uten_3d(names, own, klasse, d3):
@@ -820,6 +851,19 @@ def selftest():
     chk('hoy: alt som før', uten_3d(['trip2', 'vessel3d'], [], risiko.HOY, d3), (['trip2', 'vessel3d'], []))
     chk('ukjent klasse: alt som før', uten_3d(['trip2', 'vessel3d'], [], 'annet', d3), (['trip2', 'vessel3d'], []))
     chk('lav uten 3D-tester: ingenting ute', uten_3d(['trip2', 'tut'], [], risiko.LAV, d3), (['trip2', 'tut'], []))
+    # the whole coast in the gate's builds (kyst_til), in folders made here: fetched once for the PR's tree, linked into the working
+    # branch's worktree, and a fetch that fails or writes nothing is said, not built on Senja alone
+    T = tempfile.mkdtemp(prefix='gate-kyst-'); pr, bs = os.path.join(T, 'pr'), os.path.join(T, 'base'); os.makedirs(pr); os.makedirs(bs); calls = []
+    def hent_ok(root): calls.append(root); os.makedirs(os.path.join(root, GAME)); open(os.path.join(root, GAME, 'manifest.json'), 'w').write('{}'); return ''
+    chk('kysten hentes for PR-ens tre', (kyst_til(pr, pr, hent_ok), os.path.isfile(os.path.join(pr, GAME, 'manifest.json')), calls), ('', True, [pr]))
+    chk('er den der, hentes den ikke igjen', (kyst_til(pr, pr, hent_ok), len(calls)), ('', 1))
+    chk('arbeidsgrenens tre får PR-treets pakker uten å hente', (kyst_til(bs, pr, hent_ok), os.path.isfile(os.path.join(bs, GAME, 'manifest.json')), len(calls)), ('', True, 1))
+    t3 = os.path.join(T, 'x'); os.makedirs(t3)
+    chk('hentingen feiler: det sies', kyst_til(t3, t3, lambda r: 'nettet svarte ikke'), 'nettet svarte ikke')
+    chk('hentingen skrev ingenting: det sies', bool(kyst_til(t3, t3, lambda r: '')), True)
+    wfk = open(os.path.join(ROOT, '.github', 'workflows', 'autofix.yml'), encoding='utf-8').read()
+    kall = [l for l in wfk.splitlines() if 'porten/tools/autofix/gate.py --' in l and any(x in l for x in ('--kjor ', '--kjor-base', '--igjen', '--avgjor'))]
+    chk('hvert kall som bygger i testjobbene, har --kyst', (len(kall), [l.strip()[:60] for l in kall if '--kyst' not in l]), (4, []))
     # a run that is cancelled decides nothing (steg 228, seen on PR #536 11.12.2026: run 48773281988 was cancelled two minutes in when
     # kontroll-ok started a new run; its test jobs were cancelled, but «rode», «gate» and «utfall» had always() and went on, and
     # «utfall» wrote «Porten stoppet den automatiske rettingen» with «ga ikke noe svar» for all seven tests and set autofix-stoppet
@@ -842,15 +886,17 @@ def selftest():
 
 
 def main():
-    global REPO
+    global REPO, KYST
     ap = argparse.ArgumentParser(); ap.add_argument('--base', default='origin/ccr-5e1ba2f4-pusvyd'); ap.add_argument('--out'); ap.add_argument('--no-tests', action='store_true')
     ap.add_argument('--repo'); ap.add_argument('--lag-plan', action='store_true'); ap.add_argument('--plan'); ap.add_argument('--kjor', action='store_true'); ap.add_argument('--tester', default='')
     ap.add_argument('--kjor-base', action='store_true'); ap.add_argument('--avgjor', action='store_true'); ap.add_argument('--dir'); ap.add_argument('--selftest', action='store_true')
     ap.add_argument('--rode', action='store_true'); ap.add_argument('--igjen')
     ap.add_argument('--pr'); ap.add_argument('--kontroll'); ap.add_argument('--sjekk-kontroll', action='store_true')
     ap.add_argument('--saker', action='store_true'); ap.add_argument('--nokkel', default=''); ap.add_argument('--lagret'); ap.add_argument('--lagre')
+    ap.add_argument('--kyst', action='store_true')
     a = ap.parse_args()
     if a.selftest: sys.exit(selftest())
+    KYST = a.kyst
     if a.repo: REPO = os.path.abspath(a.repo)
     if a.kjor:   # one part on the PR's build
         err = build(REPO); res = {} if err else run_tests(REPO, a.tester.split())[0]

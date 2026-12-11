@@ -49,6 +49,10 @@
 # write it, never a workflow a pull request has changed (those write under the PR's own ref). The file lies outside the checkout
 # (~/porten-lagret), so a file of that name in the PR is never read. Not for a trial by hand. No result, or one that cannot be
 # read: everything is tested as before.
+# The whole coast in the builds the gate tests (steg 228, gate.py --kyst; seen on PR #536, run 48773673635): «tester», «igjen» and «gate»
+# fetch the whole coast's map packs (tools/map/game.py, as regresjon.yml does; about a minute there with the builds) before they build,
+# the PR's tree and the working branch's alike. Before, they built with Senja only, and a fix whose own test looks at the rest of the
+# coast was red with the fix and without it, and was stopped. The gate against main in «utfall» is not changed here.
 # A trial by hand: «Run workflow» with a PR number runs the gate from the branch it is started on, on that PR, and only prints the
 # answer (nothing is merged, labelled, commented or released).
 name: Automatisk retting
@@ -239,7 +243,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        run: pip install playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)   # (apt on the runner can fail; the browser itself is what the job needs)
+        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)   # (apt on the runner can fail; the browser itself is what the job needs)
       - uses: actions/download-artifact@v4
         with:
           name: plan
@@ -251,9 +255,9 @@ jobs:
         run: |
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
           if [ "${{ matrix.del.base }}" = ja ]; then
-            python3 porten/tools/autofix/gate.py --kjor-base --plan plan.json --repo . --base "origin/$BASE" --out "del-$NAVN.json"
+            python3 porten/tools/autofix/gate.py --kyst --kjor-base --plan plan.json --repo . --base "origin/$BASE" --out "del-$NAVN.json"
           else
-            python3 porten/tools/autofix/gate.py --kjor --tester "$TESTER" --repo . --out "del-$NAVN.json"
+            python3 porten/tools/autofix/gate.py --kyst --kjor --tester "$TESTER" --repo . --out "del-$NAVN.json"
           fi
       - if: always()
         uses: actions/upload-artifact@v4
@@ -334,7 +338,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        run: pip install playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
       - uses: actions/download-artifact@v4
         with:
           name: plan
@@ -344,7 +348,7 @@ jobs:
           BASE: ${{ needs.plan.outputs.base }}
         run: |
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
-          python3 porten/tools/autofix/gate.py --igjen "$TEST" --plan plan.json --repo . --base "origin/$BASE" --out "del-igjen-$TEST.json"
+          python3 porten/tools/autofix/gate.py --kyst --igjen "$TEST" --plan plan.json --repo . --base "origin/$BASE" --out "del-igjen-$TEST.json"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -383,7 +387,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        run: pip install playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
       - uses: actions/download-artifact@v4
         with:
           name: plan
@@ -399,7 +403,7 @@ jobs:
         run: |
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
           set +e
-          python3 porten/tools/autofix/gate.py --avgjor --plan plan.json --dir art --repo . --base "origin/$BASE" --out gate.json --lagre "$HOME/porten-lagret/tester.json" | tee gate.txt
+          python3 porten/tools/autofix/gate.py --kyst --avgjor --plan plan.json --dir art --repo . --base "origin/$BASE" --out gate.json --lagre "$HOME/porten-lagret/tester.json" | tee gate.txt
           echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
           # (steg 228: the tests' results, kept for a later run on the same commit; the file is there only when they are whole and
           # something was run now)

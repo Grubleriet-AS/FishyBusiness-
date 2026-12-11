@@ -98,6 +98,7 @@ Målt i SwiftShader (4 kjerner, 1280×800) 15.11.2026, analysen i Claude-dokumen
   - **Samme commit testes ikke to ganger i porten** (`gate.py --lagre`, `--lagret`, `--nokkel`): testresultatene for en commit lagres, og en merkelapp satt på en commit som alt er testet, tar avgjørelsen på nytt fra dem uten å kjøre en test. Avgjørelsen selv regnes alltid på nytt. Hvor resultatet ligger og hvorfor det ikke kan forfalskes fra en PR: `docs/systemer/publisering.md`.
   - **3D-testene kjøres ikke i porten for en retting med risiko `lav`** (`uten_3d` i `gate.py`; Jonas' valg 4 A 11.12.2026). `middels` og `hoy` som før; rettingens egen test alltid.
   - **Enhetstestene i utrullingen til testadressen** kjøres bare når kjernen, testene eller det de leser, er endret siden forrige utrulling (`tools/release/utrulling.py`); alltid til `main`. Øktene, porten og regresjonen kjører dem som før.
+  - **Porten tester på et bygg med hele kysten** (`gate.py --kyst`), som regresjonen; før bare Senja.
   - **Ukesrundens 3D-tester deles etter tidsgrensene** (`deler.py pakk`), så hver del blir ferdig innenfor jobbens 340 minutter.
   - **Tid per test på GitHubs maskiner kan måles:** jobbloggen (`gh api repos/<repo>/actions/jobs/<id>/logs`) har `run.py`s linjer med sekunder. Artefaktene (`logg-<del>`) kan ikke lastes ned fra en økt (nettverket slipper ikke gjennom til lagringen).
   - Ingen test er slått av eller tatt ut av en liste.
