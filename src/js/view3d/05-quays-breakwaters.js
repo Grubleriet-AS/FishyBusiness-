@@ -67,6 +67,11 @@
       else m.tri(P(-s, 0), P(s, 0), P(0, 2 * s), k);
     }
   }
+  // a cairn stands on a skerry; where the game's ground under it is sea (the terrain has not that skerry: Krabben in Møre, and beacon
+  // towers along the coast) it stood as a grey box afloat that a player took for a buoy (tilbakemelding #1013). There it gets a rock
+  // footing from under the sea to over high water, a seven-sided prism (14 triangles); returns the height the cairn stands at
+  const MK_ROCK = [0.33, 0.35, 0.37];
+  function cairnFoot(m, x, z, base){ if (terrH(x, z) >= 0.5) return base; prismInto(m, x, -2.4, z, 2.4, 1.8, 7, () => MK_ROCK); return 1.8; }
   // a body in horizontal bands, bottom first (a box of w across from y0 to y1)
   function bandsInto(m, x, y0, z, w, y1, ks){ const h = (y1 - y0) / ks.length; ks.forEach((k, i) => m.box(x, y0 + i * h, z, w, h, w, k, 0)); }
   // the topmark over y: two cones for the cardinals, a cylinder or a cone for the laterals, balls, a cross
@@ -94,7 +99,7 @@
     // Norway's stakes and beacons that are no IALA mark (D, sjomerker.py): the iron rod (jernstang) with its arrow (viser) towards the
     // navigable water where the data has one (Kystverket, «Fritidsbåt: nyttige tjenester», and SNL «sjømerker»), a ball on some; the towers as cairns, white; the lattice beacons as a thicker dark rod
     else if (ty === 'D'){
-      if (cat === 'tower'){ m.box(x, base, z, 1.6, 3.4, 1.6, [0.9, 0.9, 0.87], 0.4, [0.82, 0.82, 0.8]); if (mk[4] != null) arrowInto(m, x, base + 3.4, z, mk[4], MK_W); }
+      if (cat === 'tower'){ const y = cairnFoot(m, x, z, base); m.box(x, y, z, 1.6, 3.4, 1.6, [0.9, 0.9, 0.87], 0.4, [0.82, 0.82, 0.8]); if (mk[4] != null) arrowInto(m, x, y + 3.4, z, mk[4], MK_W); }
       else { const w = cat === 'lattice' ? 0.7 : 0.18, h = cat === 'lattice' ? 5 : 4.5; m.box(x, base, z, w, h, w, MK_I, 0);
         if (mk[4] != null) arrowInto(m, x, base + h, z, mk[4], MK_I); else if (cat === 'ball') ballInto(m, x, base + h + 0.3, z, 0.3, MK_K); } }
     // a lateral mark without a side in the data (the inland waterways' white ones, a few with no colour): white, no topmark, never red
@@ -116,7 +121,7 @@
       if (c.includes('s')) ballInto(m, x, 0.15, z, 0.65, k); else m.box(x, -0.6, z, 1.1, 2.1, 1.1, k, 0.5);
       if (c.includes('x')) topInto(m, x, c.includes('s') ? 0.75 : 1.5, z, 1, 'spec'); }
     else if (ty === 'y'){ m.box(x, base, z, 0.45, 3.5, 0.45, MK_Y, 0); topInto(m, x, base + 3.5, z, 1, 'spec'); }
-    else if (ty === 'K'){ m.box(x, base, z, 1.8, 2.6, 1.8, [0.85, 0.85, 0.83], 0.4, [0.8, 0.8, 0.78]); }
+    else if (ty === 'K'){ m.box(x, cairnFoot(m, x, z, base), z, 1.8, 2.6, 1.8, [0.85, 0.85, 0.83], 0.4, [0.8, 0.8, 0.78]); }
   }
   // the coast's sea marks (01e-marks.js): a mesh a tile, built when its marks and its ground are in
   // Senja's embedded marks (SEAMARKS) a mesh of their own, built again when a tile's data has corrected some of them (01e-marks.js

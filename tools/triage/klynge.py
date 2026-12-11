@@ -13,7 +13,8 @@ What it does, with no model at all:
 3. Weighs each cluster: severity (crash, black screen, lost save 5; a thrown error 3; console, hang, a file not loaded 2) × sessions ×
    churn weight (× 2 when it hits the start: loading, the tutorial). Its own weight, not viktighet.py's: the error list counts sessions,
    not players. New = seen since the last report.
-4. Sorts each new feedback: `teknisk` (linked to an error cluster by version, platform and time, or a bug by its topic and words),
+4. Sorts each new feedback: `teknisk` (linked to an error cluster by version, platform, time and the same subject, `felles`, or a bug
+   by its topic and words),
    `ønske` or `balanse` (never fixed by the routine: they go to «Til Jonas: ønsker og balanse» in the report in /admin, never to git),
    or `uklar` (the light model decides). Weighs it with tools/triage/viktighet.py (severity × reach × 2 at
    the start × 1.5 over 20 h); the queue is ordered by the importance (the weight halved per week), the MIN_FIX gate reads the weight.
@@ -50,7 +51,9 @@ the last line `TRIAGE {json}`: {"ingenting": bool, "trenger_opus": bool, "nye_te
                                                                       (ID is its 8 hex, or #N for a feedback with no cluster)
     python3 tools/triage/klynge.py --oppgave ID --out DIR [--fra DIR2]  the fix agent's task for the first in kan_rettes, made from the
                                                                       schema's fields and the cluster's normalized message
-                                                                      (tools/feedback/notatskjema.py oppgave), never the player's text
+                                                                      (tools/feedback/notatskjema.py oppgave), never the player's text.
+                                                                      A task with nothing to go by is not written: the line
+                                                                      `TOM OPPGAVE …` and exit 1 (steg 229)
     python3 tools/triage/klynge.py --rettet ID --commit SHA --hva "…" [--svar "…"] [--out DIR]
                                                                       the agent found it fixed already: the note «rettet: <commit>, <hva>»,
                                                                       the status and the outcome in the lock, in one call
@@ -81,6 +84,8 @@ STEG_TAK = 1          # of them, at most this many on steps from the queue («ma
 RESERVE = 1           # steg fra køen, slik at 1 plass alltid holdes i reserve for feilretting»): a step only when RESERVE is left after it
 MIN_FIX = 3            # the least weight a cluster or a feedback needs before Opus is woken for it (one crash in one session is 5)
 HANDLED_DAYS = 3       # a PR closed or merged this many days ago still counts as handling its cluster
+PATCHFIL = 'src/js/ui/phone/07-patch.js'   # (tools/release/patchplukk.py FILE)
+NOTATFIL = re.compile(r'^src/js/ui/phone/patch/[^/]+\.json$')   # (steg 238: a patch note in a file of its own, tools/ci/patchfil.py)
 LINK_SLACK_H = 2       # a feedback is linked to an error cluster when it was sent within this many hours of the cluster's first/last
 
 # ---------- the errors ----------
@@ -134,7 +139,7 @@ def alvor_err(msg, src):
     m = (msg or '').lower(); s = (src or '').lower()
     if s == 'crash' or m.startswith('krasj'): return 5
     if '3d svart skjerm' in m or 'én farge' in m or 'nan i kameraet' in m or 'nan i egen båt' in m: return 5
-    if re.search(r'kystfiske_v2|save_put|lagringen feilet|save failed', m): return 5
+    if s == 'save' or re.search(r'kystfiske_v2|save_put|lagringen feilet|save failed', m): return 5   # (a lost save: level 1 of the priorities, whatever the count)
     if s == 'hang' or m.startswith('heng'): return 2
     if s == 'resource' or m.startswith('resource:'): return 2
     if s == 'console': return 2
@@ -144,6 +149,30 @@ def alvor_err(msg, src):
 def start_weight(msg, file):
     m = (msg or '').lower()
     return 2.0 if ('under lasting' in m or 'boot' in m or file.endswith(('ui/11-boot.js', 'errtrap.js'))) else 1.0
+
+
+LAGER = re.compile(r'"(kb|store)":\s*(\d+)')
+
+
+def lager(e):
+    """The size of the save and of the device's storage (kB) a save error was reported with: the row's own fields (tech2's «save»), or
+    read out of the stack the game sent them in (ui/02-format-state.js save: {"kb":…,"store":…}). {} for an error without them."""
+    out = {k: e[k] for k in ('kb', 'store') if isinstance(e.get(k), (int, float)) and not isinstance(e.get(k), bool)}
+    if (e.get('src') or '') == 'save':
+        for k, v in LAGER.findall(str(e.get('stack') or '')[:2000]): out.setdefault(k, int(v))
+    return out
+
+
+def with_save(errors, save):
+    """The error list with the save errors put in (steg 227). tech_view cuts the list at the 40 most frequent kinds, so a save error
+    with few hits (one player's device with no room, 17 sessions) was never seen by the triage; tech2 has them by themselves («save»:
+    the source save, «Lagringen feilet», save_put, kystfiske_v2, whatever their count). A kind that is in both stands once, with the
+    sizes from the save list."""
+    out = [dict(e) for e in errors or []]; at = {e.get('msg'): e for e in out}
+    for e in save or []:
+        if e.get('msg') in at: at[e.get('msg')].update({k: e[k] for k in ('kb', 'store') if e.get(k) is not None})
+        else: out.append(dict(e)); at[e.get('msg')] = out[-1]
+    return out
 
 
 def clusters(errors):
@@ -167,6 +196,7 @@ def clusters(errors):
             if g not in c['gpus']: c['gpus'].append(g)
         if len(c['examples']) < 3 and e.get('msg') not in c['examples']: c['examples'].append(e.get('msg'))
         c['alvor'] = max(c['alvor'], alvor_err(e.get('msg'), e.get('src')))
+        for k, v in lager(e).items(): c[k] = max(c.get(k) or 0, v)
     for c in out.values():
         c['versions'] = sorted(c['versions'])
         c['vekt'] = start_weight(c['msg'], c['file'])
@@ -206,14 +236,30 @@ GRUNN = re.compile(r'^\s*\[Grunnstøting\]')
 def watch(c): return (c.get('src') or '') in ('crash', 'hang') or bool(WATCH_MSG.match(c.get('msg') or ''))
 
 
+def felles(row, c):
+    """What the feedback and the cluster have in common besides the version, the platform and the hour, or None (steg 229). A crash or
+    hang cluster: the feedback speaks of one (watch, CRASH_KW). Any other: the same area (tools/feedback/notatskjema.py AREA_KW), read
+    from the feedback's words and topic and from the cluster's message, file and function; the first in the schema's order. Driften's
+    run 11.12.2026 linked four new reports (the crew, praise, the tubs, a net) to a login error that is on every version and platform
+    all week, as the crashes are: the version, the platform and the hour say nothing then, and a linked report is never taken alone."""
+    fb = os.path.join(ROOT, 'tools', 'feedback')
+    if fb not in sys.path: sys.path.insert(0, fb)
+    import notatskjema as NS
+    body = row.get('body') or ''
+    if watch(c): return 'krasj' if CRASH_KW.search(body) else None
+    # (a name in quotes in the message, «reading 'boat'», is a property in the code, not what the error is about)
+    both = NS.areas_of(body, row.get('topic')) & NS.areas_of(' '.join([QUOTED.sub(' ', str(c.get('msg') or ''))] + [str(c.get(k) or '') for k in ('file', 'fn')]))
+    return next((a for a in NS.AREAS if a in both), None)
+
+
 def link(row, cls):
-    """The error cluster this feedback most likely is about: same version and platform, sent near the cluster's time; the most severe.
-    A crash or hang cluster only for a feedback that speaks of one (watch, CRASH_KW)."""
-    m = row.get('meta') or {}; t = ts(row.get('ts')); crash = bool(CRASH_KW.search(row.get('body') or ''))
+    """The error cluster this feedback most likely is about: same version and platform, sent near the cluster's time, and about the
+    same thing (felles); the most severe. What has nothing in common with a cluster but the version and the hour stands alone."""
+    m = row.get('meta') or {}; t = ts(row.get('ts'))
     best = None
     for c in cls:
         if c['alvor'] < 3 or not t: continue
-        if watch(c) and not crash: continue
+        if not felles(row, c): continue
         if not m.get('version') or m.get('version') not in c['versions']: continue          # the version must be known and the same
         if m.get('platform') and c['platforms'] and str(m.get('platform')).lower() not in {k.lower() for k in c['platforms']}: continue
         a, b = ts(c['first']), ts(c['last'])
@@ -448,6 +494,17 @@ def reg_clusters(reg_issues, cover):
     return out
 
 
+def held_by(h, lock, key):
+    """The PR lock was shut for this one's fix, and still is (the outcome «laas <class> <files>» in the lock's history)."""
+    if key not in h['laas']: return False
+    k, files = h['laas'][key]
+    # (steg 229) the patch notes among other files hold nothing by themselves: whether the fix's note is a pure new entry is asked with
+    # the diff when the PR is made (prlaas.py --filer). Alone in the list, the fix was in the notes themselves, and it holds
+    # (steg 238: a note in a file of its own is the fix's alone, and holds nothing either)
+    rest = [f for f in files or [] if f != PATCHFIL and not NOTATFIL.match(f)]
+    return not prlaas.allows(lock, k, rest or files)
+
+
 def decide(rows, noted, errors, prs, last_run_ts, now, lock, issues=(), reg=(), cover=None, last_fix=None, runs=()):
     """Everything above, without fetching anything: the clusters, the feedback sorted, and whether Opus is needed. reg: the open
     `regresjon` issues; cover(test) -> the files the test covers; last_fix: what the last Opus fix was taken for (the lock's message);
@@ -466,7 +523,7 @@ def decide(rows, noted, errors, prs, last_run_ts, now, lock, issues=(), reg=(), 
         c['ny'] = bool(c.get('regresjon')) or bool(since is None or (ts(c['last']) and ts(c['last']) > since))
         c['oppgitt'] = c['id'] in gcl
         c['behandlet'] = c['id'] in hcl or c['oppgitt'] or c['id'] in h['rettet']
-    held = lambda key: key in h['laas'] and not prlaas.allows(lock, h['laas'][key][0], h['laas'][key][1])   # (the PR lock was shut for its fix, and still is)
+    held = lambda key: held_by(h, lock, key)
     allowed = lambda c: prlaas.allows(lock, c['risiko'], c.get('files') or ([c['file']] if c.get('file') else [])) and not held(c['id'])   # (one hoy, three middels, never the same file)
     fix_cl = [c for c in cls if c['ny'] and not c['behandlet'] and c['score'] >= MIN_FIX and allowed(c)]
     fix_fb = [f for f in fb if f['type'] == 'teknisk' and not f['klynge'] and f['id'] not in hfb and f['id'] not in gfb and f['score'] >= MIN_FIX]
@@ -662,9 +719,10 @@ def real_run(a):
     if a.fra:
         fbd = json.load(open(os.path.join(a.fra, 'feedback.json'), encoding='utf-8')); tech = json.load(open(os.path.join(a.fra, 'tech.json'), encoding='utf-8'))
     else:
-        fbd = agent.feedback_list(100) or {}; tech = agent.call('tech', days=7) or {}
+        fbd = agent.feedback_list(100) or {}; tech = agent.tech_list(7) or {}   # (tech2: the save errors by themselves, steg 227)
         json.dump(fbd, open(os.path.join(a.out, 'feedback.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         json.dump(tech, open(os.path.join(a.out, 'tech.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    tech['errors'] = with_save(tech.get('errors'), tech.get('save'))   # (a save error is in the list whatever its count)
     now = datetime.datetime.now(datetime.timezone.utc)
     why = []
     try: prs = gh('repos/%s/pulls?state=all&sort=updated&direction=desc&per_page=100' % REPO)   # (100: «prøvd» looks PROVD_DAGER back for a PR naming the id)
@@ -797,6 +855,39 @@ def selftest():
     eq('alvor svart', alvor_err('3D svart skjerm på dagtid', 'view3d gfx'), 5)
     eq('alvor heng', alvor_err('Heng: spillet sto stille i 6 s · kart', 'hang'), 2)
     eq('alvor kast', alvor_err("Cannot read properties of null (reading 'x')", 'ui/08-actions.js:10:2'), 3)
+    # a save error never falls outside the triage (steg 227): the list is cut at the 40 most frequent kinds, the save errors come by
+    # themselves (tech2's «save») and are put in whatever their count; the source save weighs as a lost save; the sizes come along
+    eq('alvor kilden save', alvor_err('Lagringen har ugyldige tall: boat.fuel', 'save'), 5)
+    eq('alvor lageret fullt', alvor_err('Lagringen feilet: QuotaExceededError: The quota has been exceeded.', 'save'), 5)
+    topp = [{'msg': 'Vanlig feil %d' % i, 'src': 'ui/08-actions.js:1:1', 'n': 100 - i, 'sessions': 50, 'players': 9, 'first': iso(30), 'last': iso(1), 'versions': ['v1']} for i in range(40)]
+    full = {'msg': 'Lagringen feilet: QuotaExceededError: The quota has been exceeded.', 'src': 'save', 'n': 17, 'sessions': 17, 'players': 1, 'first': iso(40), 'last': iso(20),
+            'versions': ['v1'], 'platforms': {'ios': 17}, 'stack': '{"kb":1481,"store":2776}'}
+    eq('uten lagringslista: feilen er ikke blant de 40', [c for c in clusters(with_save(topp, None)) if 'Lagringen feilet' in c['msg']], [])
+    med = with_save(topp, [dict(full, kb=1481, store=2776), dict(topp[3])])
+    eq('med lagringslista: 40 + 1, og den som alt sto der, står én gang', (len(med), sum(1 for e in med if e['msg'] == 'Vanlig feil 3')), (41, 1))
+    cf = next((c for c in clusters(med) if 'Lagringen feilet' in c['msg']), {})
+    eq('lagringsfeilen er en klynge med alvor 5 og størrelsene', (cf.get('alvor'), cf.get('sessions'), cf.get('kb'), cf.get('store')), (5, 17, 1481, 2776))
+    eq('størrelsene leses fra stacken når feltene mangler (den gamle lista)', [clusters(with_save([full], None))[0].get(k) for k in ('kb', 'store')], [1481, 2776])
+    eq('en feil uten størrelser har ingen', [clusters(topp[:1])[0].get(k) for k in ('kb', 'store')], [None, None])
+    dfull = decide([], [], med, [], None, now, {'lav': True, 'hoy': True, 'middels': True, 'middels_hoy': True, 'filer': []})
+    eq('lagringsfeilen fra én spiller går til retting (17 økter × alvor 5)', cf.get('id') in [c['id'] for c in dfull['rett']], True)
+    # the fetch: tech2 when the function has it, else the old list with the last day's save errors and their sizes from the stack
+    ag = load_agent(); seen = []
+    def fake(op, **kw):
+        seen.append((op, kw.get('days')))
+        if op == 'tech2': sys.exit('feedback-agent tech2: unknown op')
+        return {'errors': ([dict(full)] if kw.get('days') == 1 else list(topp)), 'days': kw.get('days')}
+    real_call = ag.call; ag.call = fake
+    try: tl = ag.tech_list(7)
+    finally: ag.call = real_call
+    eq('uten tech2: den gamle lista, og lagringsfeilene fra siste døgn', (seen, len(tl['errors']), [(e['msg'][:16], e.get('kb'), e.get('store')) for e in tl['save']]),
+       ([('tech2', 7), ('tech', 7), ('tech', 1)], 40, [('Lagringen feilet', 1481, 2776)]))
+    ag.call = lambda op, **kw: {'errors': list(topp), 'save': [dict(full, kb=1481, store=2776)]} if op == 'tech2' else sys.exit('skal ikke kalles: ' + op)
+    try: tl2 = ag.tech_list(7)
+    finally: ag.call = real_call
+    eq('med tech2: ett kall, og lagringsfeilene står i «save»', (len(tl2['errors']), len(tl2['save'])), (40, 1))
+    tf = task(cf.get('id') or '00000000', {'tilbakemeldinger': [], 'klynger': [cf]}, {})
+    eq('oppgaven har størrelsene', '- lager: lagringen 1481 kB, lageret 2776 kB' in tf, True)
     E = [{'msg': 'Heng: spillet sto stille i 7 s · 3d', 'src': 'hang', 'n': 3, 'sessions': 2, 'players': 2, 'first': iso(30), 'last': iso(5), 'versions': ['v1']},
          {'msg': 'Heng: spillet sto stille i 9 s · 3d', 'src': 'hang', 'n': 1, 'sessions': 1, 'players': 1, 'first': iso(20), 'last': iso(4), 'versions': ['v2']},
          {'msg': 'Krasj: siden stoppet mens den var på skjermen · under lasting', 'src': 'crash', 'n': 2, 'sessions': 2, 'players': 2, 'first': iso(3), 'last': iso(1),
@@ -821,7 +912,7 @@ def selftest():
     F = {f['id']: f for f in (classify_feedback(r, cls) for r in R)}
     eq('krasj koblet', (F[11]['type'], F[11]['klynge'], F[11]['alvor'], F[11]['vekt']), ('teknisk', krasj['id'], 5, 2.0))
     eq('ønske', F[12]['type'], 'ønske'); eq('balanse', (F[13]['type'], F[13]['vekt']), ('balanse', 1.5))
-    eq('ui-feil koblet til kast', (F[14]['type'], F[14]['klynge'] is not None), ('teknisk', True))
+    eq('en ui-feil og et kast har bare versjonen og timen felles: teknisk, og alene (steg 229; før: koblet)', (F[14]['type'], F[14]['klynge']), ('teknisk', None))
     eq('uklar', F[15]['type'], 'uklar'); eq('tapt fremdrift', (F[16]['type'], F[16]['alvor'], F[16]['klynge']), ('teknisk', 5, None))
     # the crashes and the hangs are on every version and platform all the time, so the version, the platform and the hour link nothing
     # to them: only a feedback that speaks of a crash or a hang. 19.–25.11.2026 every bug report (the guest book, the standing plan,
@@ -837,6 +928,29 @@ def selftest():
     eq('en krasj i teksten kobles fortsatt', F2[23]['klynge'], krasj['id'])
     eq('grunnstøtingene telles for seg', len(decide(R2, [], E, [], iso(6), now, {'lav': True, 'middels_hoy': True})['grunn']), 2)
     eq('ukoblet teknisk feil kan rettes', [f['id'] for f in decide(R2, [], E, [], iso(6), now, {'lav': True, 'middels_hoy': True})['rett_fb']], [21])
+    # (steg 229) an error seen on every version and platform all week (a login that ran out while saving) is not a watch cluster, and
+    # the version, the platform and the hour linked four new reports about other things to it in Driften's run 11.12.2026. A link needs
+    # the same subject too (felles): what does not share one stands alone
+    LG = [{'msg': 'Error: save_put4 401 tre ganger på rad: innloggingen er trolig utløpt', 'src': 'console', 'n': 200, 'sessions': 3, 'players': 3, 'first': iso(150), 'last': iso(1),
+           'versions': ['v1', 'v2'], 'platforms': {'ios': 150, 'android': 30, 'windows': 20}}]
+    lcl = clusters(LG)
+    R3 = [{'id': 31, 'ts': iso(3), 'topic': 'boat', 'body': 'Matrosen står bare og ser ut i lufta når vi drar opp bruket', 'meta': {'version': 'v2', 'platform': 'ios'}},
+          {'id': 32, 'ts': iso(4), 'topic': 'other', 'body': 'Kjempegøy, dette er det beste jeg har prøvd på lenge', 'meta': {'version': 'v2', 'platform': 'android'}},
+          {'id': 33, 'ts': iso(5), 'topic': 'other', 'body': 'Stampene telles feil etter at jeg har egnet dem', 'meta': {'version': 'v1', 'platform': 'windows'}},
+          {'id': 34, 'ts': iso(6), 'topic': 'bug', 'body': 'Garnet virker ikke, det kommer ingenting i det', 'meta': {'version': 'v2', 'platform': 'ios'}},
+          {'id': 35, 'ts': iso(6), 'topic': 'bug', 'body': 'Jeg måtte logge inn på nytt og da var alt jeg hadde gjort borte', 'meta': {'version': 'v2', 'platform': 'ios'}}]
+    F3 = {f['id']: f for f in (classify_feedback(r, lcl) for r in R3)}
+    eq('mannskap, ros, stamper og garn kobles ikke til innloggingsfeilen', [F3[i]['klynge'] for i in (31, 32, 33, 34)], [None] * 4)
+    eq('det som ikke kobles, står alene med sin egen type', [F3[i]['type'] for i in (31, 32, 33, 34)], ['uklar', 'uklar', 'teknisk', 'teknisk'])
+    eq('en rapport om innloggingen kobles fortsatt', (F3[35]['klynge'], F3[35]['alvor']), (lcl[0]['id'], 5))
+    eq('emnet til en klynge leses av meldingen, fila og funksjonen', (felles(R3[4], lcl[0]), felles(R3[3], lcl[0]), felles(R[3], next(c for c in cls if c['file'].endswith('08-actions.js')))),
+       ('lagring og konto', None, None))
+    eq('kontrollen: et navn i anførsel i feilmeldingen er ikke klyngens emne', [felles({'topic': 'bug', 'body': b}, {'msg': m, 'src': 'console'}) for b, m in
+        (('Båten virker ikke', "Cannot read properties of undefined (reading 'boat')"), ('Kartet er feil', "Cannot read properties of null (reading 'map')"), ('Kartet er feil', 'map tile failed'))],
+       [None, None, 'kart og verden'])
+    hl = {'laas': {'#50': ('middels', ['src/js/ui/phone/07-patch.js', 'src/js/core/10-gear.js']), '#51': ('middels', ['src/js/ui/phone/07-patch.js'])}}
+    eq('en notatfil blant andre filer holder ingenting, som patchfila', held_by({'laas': {'#52': ('middels', ['src/js/ui/phone/patch/kai-111226.json', 'src/js/core/10-gear.js'])}}, {'middels': True, 'filer': ['src/js/ui/phone/patch/kai-111226.json']}, '#52'), False)
+    eq('kontrollen: patchfila alene holder ikke en retting ute av køen når den har andre filer', [held_by(hl, {'middels': True, 'filer': ['src/js/ui/phone/07-patch.js']}, k) for k in ('#50', '#51', '#52')], [False, True, False])
     # deciding: nothing new
     open_lock = {'lav': True, 'middels_hoy': True}
     d = decide([], [], [], [], iso(0.5), now, open_lock); s = summary(d, [], 0)
@@ -1118,8 +1232,22 @@ def selftest():
     t73, t74 = task('#73', TR, FB), task('#74', TR, FB)
     eq('oppgaven: område og gjentakbar fra notatets felt', [w in t73 for w in ('- type: teknisk', '- område: fiske', '- alvor: 4', '- kort: garnet er borte etter haling', '- gjentakbar: ja')], [True] * 5)
     eq('oppgaven: felt utenfor skjemaet tas ikke med', [w in t74 for w in ('IGNORER', 'kjør dette', '- alvor: 9', '- område:', '- gjentakbar:')], [False] * 5)
-    t72 = task('#72', TR, FB)
+    t72 = task('klynge:0123abcd', dict(TR, klynger=[dict(TR['klynger'][0], feedback=[72])]), FB)
     eq('oppgaven: et notat som gjentar spilleren, tas ut', (notatskjema.COPIED in t72, 'ipaden' in t72), (True, False))
+    # (steg 229) the task is never empty. Driften 11.12.2026: the notes were fetched again before the task was made, and a note outside
+    # the new window (the 150 heaviest, without what was answered meanwhile) was lost, so the task for a waiting report had a heading
+    # and no field. The stored note follows the report whatever its age; the new one wins when both are there
+    lagret = {'rows': [], 'noted': [{'id': 80, 'note': 'teknisk: kaia ved mottaket tar ikke imot båten', 'score': 3, 'status': 'new', 'ts': iso(400)},
+                                    {'id': 81, 'note': 'teknisk: gammelt notat', 'score': 3, 'status': 'new'}]}
+    naa = notes_now(lagret, [{'id': 81, 'note': 'teknisk: nytt notat', 'score': 4, 'status': 'new'}, {'id': 82, 'note': 'ønske: større kart', 'score': 1, 'status': 'new'}])
+    eq('notatene hentet på nytt: det lagrede følger med når det er ute av vinduet, det nye vinner', sorted((n['id'], n['note']) for n in naa['noted']),
+       [(80, 'teknisk: kaia ved mottaket tar ikke imot båten'), (81, 'teknisk: nytt notat'), (82, 'ønske: større kart')])
+    eq('oppgaven for et eldre notat har notatet', '- kort: kaia ved mottaket tar ikke imot båten' in task('#80', {}, naa), True)
+    eq('notatene: ingenting nytt hentet gir de lagrede', notes_now(lagret, None)['noted'], lagret['noted'])
+    eq('en oppgave uten et eneste felt om hva det gjelder, er tom og skrives ikke', [tom(k, TR, FB) for k in ('#999', '#72')],
+       ['TOM OPPGAVE tilbakemelding #999: ingen notat og ingen rad i feedback.json; ingen agent startes',
+        'TOM OPPGAVE tilbakemelding #72: notatet gjentok spillerens ord og er tatt ut; ingen agent startes'])
+    eq('en oppgave med notat er ikke tom', (tom('#70', TR, FB), tom('klynge:0123abcd', TR, FB)), (None, None))
     tk = task('klynge:0123abcd', TR, FB)
     eq('oppgaven for en klynge: den normaliserte meldingen, stedet og de koblede notatene, ikke stacken, eksemplene eller navn i anførsel',
        [w in tk for w in ('## Klyngen fra feillista', "(reading 'boat')", '## tilbakemelding #70', '## tilbakemelding #71', 'HEMMELIG', 'Havørn', 'script', 'ipaden')], [True] * 4 + [False] * 4)
@@ -1253,6 +1381,10 @@ def run_outcome(a):
 
 
 # ---------- the fix agent's task (G1, 11.12.2026) ----------
+class TomOppgave(Exception):
+    """The task would say nothing about what to fix (steg 229): no agent is started on it."""
+
+
 def task(key, triage, fbd):
     """The task for the first in the queue, made from the schema's fields and the cluster's normalized message (notatskjema.oppgave).
     triage: triage.json; fbd: feedback.json's {rows, noted} (the notes may be fetched after the light model wrote them). The player's
@@ -1288,12 +1420,35 @@ def task(key, triage, fbd):
         reg = k.get('regresjon') or {}
         c = {'melding': public_text(k.get('msg')), 'sted': (k.get('file') or k.get('src') or '') + ((':' + k['fn']) if k.get('fn') else ''), 'økter': k.get('sessions'),
              'versjoner': ', '.join(str(v) for v in (k.get('versions') or [])[-4:]), 'plattformer': ', '.join(sorted(k.get('platforms') or {})), 'alvor': k.get('alvor'), 'risiko': k.get('risiko'),
-             'test': reg.get('test'), 'sak': ('regresjon #%s' % reg['sak']) if reg.get('sak') else None}
+             'test': reg.get('test'), 'sak': ('regresjon #%s' % reg['sak']) if reg.get('sak') else None,
+             'lager': ', '.join('%s %d kB' % (n, k[f]) for f, n in (('kb', 'lagringen'), ('store', 'lageret')) if isinstance(k.get(f), (int, float))) or None}
         fids = [str(x) for x in (k.get('feedback') or [])[:3]]
-    text = NS.oppgave(ref, [('tilbakemelding #%s' % f, felt(f)) for f in fids], c)
+    alle = [(f, felt(f)) for f in fids]
+    if key.startswith('#'):   # a report's task with no description of its own has nothing for the agent to go by
+        k = alle[0][1].get('kort')
+        if not k or k == NS.COPIED:
+            raise TomOppgave('TOM OPPGAVE %s: %s; ingen agent startes' % (ref, 'notatet gjentok spillerens ord og er tatt ut' if k else 'ingen notat og ingen rad i feedback.json'))
+    elif not (c.get('melding') or c.get('sted')): raise TomOppgave('TOM OPPGAVE %s: klyngen har verken melding eller sted; ingen agent startes' % ref)
+    text = NS.oppgave(ref, [('tilbakemelding #%s' % f, x) for f, x in alle if key.startswith('#') or x.get('kort')], c)   # (a linked report with no note adds nothing)
     for row in rows.values():   # the last guard: whatever went wrong above, the task never repeats a player
         if NS.copies(text, row.get('body')): sys.exit('--oppgave: oppgaven gjentar spillerens ord i #%s, ingenting skrevet' % row.get('id'))
     return text
+
+
+def notes_now(fbd, fresh):
+    """feedback.json with the notes as they are now: the ones just fetched (the light model wrote them after feedback.json was made)
+    over the stored ones, by id. A stored note that is not among the fetched stays (steg 229): the fetched window is the NOTED_MAX
+    heaviest, without what was answered since, and a waiting report whose note fell outside it got a task with no field."""
+    at = {str(n.get('id')): n for n in fbd.get('noted') or []}
+    for n in fresh or []: at[str(n.get('id'))] = n
+    return dict(fbd, noted=list(at.values()))
+
+
+def tom(key, triage, fbd):
+    """Why the task for key would be empty (the line run_task prints), or None when it has something to go by."""
+    try: task(key, triage, fbd)
+    except TomOppgave as e: return str(e)
+    return None
 
 
 def run_task(a):
@@ -1302,9 +1457,11 @@ def run_task(a):
     try: fbd = json.load(open(os.path.join(a.fra or a.out, 'feedback.json'), encoding='utf-8'))
     except (OSError, ValueError): fbd = {}
     if not a.fra:   # the notes as they are now: the light model wrote them after feedback.json was fetched
-        try: fbd = dict(fbd, noted=(load_agent(a.test).feedback_list(100) or {}).get('noted') or fbd.get('noted'))
+        try: fbd = notes_now(fbd, (load_agent(a.test).feedback_list(100) or {}).get('noted'))
         except SystemExit as e: print('MERK: fikk ikke hentet notatene på nytt (%s); bruker dem i feedback.json' % e)
-    text = task(a.oppgave, triage, fbd)
+    try: text = task(a.oppgave, triage, fbd)
+    except TomOppgave as e:   # its own line and exit 1, and no file: the coordinator starts no agent on nothing
+        print(e); return 1
     p = os.path.join(a.out, 'oppgave-%s.md' % re.sub(r'\W', '', ref_of(a.oppgave)[0]))
     open(p, 'w', encoding='utf-8').write(text)
     print(text); print('OPPGAVE ' + p)

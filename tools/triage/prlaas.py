@@ -14,12 +14,14 @@ writes that line, so a PR still in the gate counts too). Then:
 - a middels fix may get a new PR while fewer than MIDDELS_MAX middels PRs have waited less than FRIST_T hours, and only when it touches
   none of the files those waiting PRs touch (18.11.2026, a review Jonas passed on: «åpne for at «Driften» kan ha opptil tre
   ferdigtestede middels-risiko-PR-er liggende klare samtidig, så lenge risikoskriptet bekrefter at de ikke rører de samme filene»;
-  before, one middels or hoy PR held back all the others). A waiting PR with no risk line counts as hoy;
+  before, one middels or hoy PR held back all the others). A waiting PR with no risk line counts as hoy. The patch notes are the
+  one exception to «the same file»: a fix that only adds its own whole new entry at their top is let through (patch_fri, steg 229);
 - a PR that has waited FRIST_T hours or more stops blocking, and with --lukk it is closed with a comment (the branch is kept: Jonas can
   reopen it, and the gate runs again), so it stands in the report's list, not in his way. That is the plan's valg B with 24 hours.
 
     python3 tools/triage/prlaas.py [--lukk] [--json]     the decision for the open PRs now (gh api), and closing the old ones
-    python3 tools/triage/prlaas.py --filer F…            may a middels or hoy fix that touches these files get a PR now? Exits 1 if not
+    python3 tools/triage/prlaas.py --filer F…            may a middels or hoy fix that touches these files get a PR now? Exits 1 if not.
+                                                         Run in the fix's checkout: the patch notes' change is read from git
     python3 tools/triage/prlaas.py --selftest            the checks of this file
 
 Prints `PR-LÅS {json}` last: {"lav": true, "middels": bool, "hoy": bool, "filer": […], "blokkert_av": [n…], "lukk": [n…]}. Exits 0.
@@ -70,10 +72,30 @@ def decide(prs, now, frist_t=FRIST_T):
             'middels_hoy': not hoy and len(mid) < MIDDELS_MAX, 'filer': files, 'blokkert_av': young, 'lukk': old}
 
 
-def allows(lock, k, files=()):
-    """May a fix of class k that touches these files get a PR now?"""
+def patch_fri(diff, base):
+    """(the patch notes' path,) when what the fix does to them is to add whole new entries in one place and nothing else, else ().
+    diff: the fix's unified diff (-U0) of that one file; base: the file before the fix. The rule is tools/release/patchplukk.py's own
+    (added, place), the one that puts such an entry on main alone: the notes are additions at the top and do not collide in what they
+    say, so a waiting PR that has the file does not hold a new entry back (steg 229; PR #536 lost its note to #530 11.12.2026)."""
+    import os
+    _rel = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'release')
+    if _rel not in sys.path: sys.path.insert(0, _rel)
+    import patchplukk
+    if not diff or not base: return ()
+    lines = patchplukk.added(diff)
+    if not lines or patchplukk.place(base, lines) is None: return ()
+    # (the independent check) and at the top: right above the file's first entry, never inside another's entry, between older ones or
+    # after the list. patchplukk moves the lines there itself on main; here they must stand there already
+    at = re.search(r'^@@ -(\d+)(?:,0)? \+', diff, re.M); L = base.split('\n')
+    first = next((k for k, l in enumerate(L) if patchplukk.HEAD.match(l)), None)
+    return (patchplukk.FILE,) if at and first is not None and int(at.group(1)) == first else ()
+
+
+def allows(lock, k, files=(), fri=()):
+    """May a fix of class k that touches these files get a PR now? fri: the files whose change may stand beside a waiting PR's
+    (patch_fri: a pure new entry in the patch notes); they open no slot, they only do not count as «the same file»."""
     if k == 'lav': return True
-    if set(files or ()) & set(lock.get('filer') or ()): return False
+    if (set(files or ()) - set(fri or ())) & set(lock.get('filer') or ()): return False
     if k == 'middels': return bool(lock.get('middels', lock.get('middels_hoy')))
     return bool(lock.get('hoy', lock.get('middels_hoy')))
 
@@ -89,6 +111,22 @@ def close(p):
             'gjenåpne PR-en for å flette den, så kjører porten på nytt. Den står i rapporten i /admin.\n\n---\n_Feilrettingen_') % FRIST_T
     gh('repos/%s/issues/%d/comments' % (REPO, p['number']), '-f', 'body=' + body)
     gh('-X', 'PATCH', 'repos/%s/pulls/%d' % (REPO, p['number']), '-f', 'state=closed')
+
+
+def patch_now(files, waiting):
+    """patch_fri for the fix in this checkout, asked only when the patch notes are among its files and a waiting PR has them: the
+    change since the fix left the working branch (committed or not), read with git. () when git cannot say."""
+    import os
+    _rel = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'release')
+    if _rel not in sys.path: sys.path.insert(0, _rel)
+    import patchplukk
+    F = patchplukk.FILE
+    if F not in files or F not in waiting: return ()
+    git = lambda *a: subprocess.run(['git'] + list(a), capture_output=True, text=True)
+    mb = git('merge-base', 'origin/' + WORK, 'HEAD')
+    if mb.returncode or not mb.stdout.strip(): return ()
+    diff, base = git('diff', '-U0', mb.stdout.strip(), '--', F), git('show', '%s:%s' % (mb.stdout.strip(), F))
+    return patch_fri(diff.stdout, base.stdout) if not diff.returncode and not base.returncode else ()
 
 
 def selftest():
@@ -132,6 +170,30 @@ def selftest():
     eq('én gammel og én ung', (d['middels'], d['middels_ledig'], [p['number'] for p in d['blokkert_av']], [p['number'] for p in d['lukk']]), (True, 2, [10], [9]))
     eq('akkurat 24 t er gammel', decide([pr(11, 24, [WAIT_LABEL])], now)['hoy'], True)
     eq('etiketter som strenger', klasse({'labels': [WAIT_LABEL]}), 'hoy')
+    # (steg 229) the patch notes: a waiting PR has the file, and a new fix that only adds its own whole entry to it is let through.
+    # PR #536 went without a patch note 11.12.2026 because #530 waited with src/js/ui/phone/07-patch.js
+    P = 'src/js/ui/phone/07-patch.js'
+    # steg 238: a new note is a file of its own (src/js/ui/phone/patch/<id>.json, tools/ci/patchfil.py), so two fixes with a note each
+    # touch no file in common and the lock has nothing to ask; the exception below is for a note still written into the list
+    N = 'src/js/ui/phone/patch/%s.json'
+    eq('to rettinger med hver sin notatfil rører ingen felles fil', (allows({'middels': True, 'hoy': True, 'filer': [N % 'kart-111226', 'src/js/ui/05-map.js']}, 'middels', [N % 'rutefane-111226', 'src/js/core/10-gear.js']),
+                                                               allows({'middels': True, 'hoy': True, 'filer': [N % 'kart-111226']}, 'middels', [N % 'kart-111226'])), (True, False))
+    base = "  const PATCH = [\n    ['sjo-081226', '08.12.2026', 'Sjø', 'Sea', [\n       ['a', 'b']]],\n  ];\n"
+    ny = "+    ['kai-111226', '11.12.2026', 'Kaia', 'The quay', [\n+       ['Båten legger til.', 'The boat berths.']]],\n"
+    hode = 'diff --git a/%s b/%s\n--- a/%s\n+++ b/%s\n' % (P, P, P, P)
+    d = decide([m(40, 1, [P, 'src/js/core/03-simulation.js'])], now)
+    eq('patchfila i en ventende PR stenger en ny middels som bare vet filnavnet', allows(d, 'middels', [P, 'src/js/core/10-gear.js']), False)
+    fri = patch_fri(hode + '@@ -1,0 +2,2 @@\n' + ny, base)
+    eq('en ren ny oppføring i patchfila slipper gjennom', (fri, allows(d, 'middels', [P, 'src/js/core/10-gear.js'], fri)), ((P,), True))
+    eq('den slipper ikke gjennom en annen fil som venter', allows(d, 'middels', [P, 'src/js/core/03-simulation.js'], fri), False)
+    eq('den åpner ikke en full plass', allows(decide([m(41, 1, [P]), m(42, 1, ['b.js']), m(43, 1, ['c.js'])], now), 'middels', [P], fri), False)
+    eq('en linje lagt til i en annens oppføring er ikke en ny oppføring', patch_fri(hode + "@@ -3,0 +4 @@\n+       ['en linje til', 'one more'],\n", base), ())
+    eq('en oppføring som også tar bort en linje, slipper ikke', patch_fri(hode + '@@ -1,0 +2,2 @@\n' + ny + "@@ -3 +4,0 @@\n-       ['a', 'b']]],\n", base), ())
+    eq('en oppføring med en id som alt finnes, slipper ikke', patch_fri(hode + '@@ -1,0 +2,2 @@\n' + ny.replace('kai-111226', 'sjo-081226'), base), ())
+    base2 = base.replace("       ['a', 'b']]],", "       ['a', 'b'],\n       ['c', 'd']]],\n    ['eldre-011226', '01.12.2026', 'E', 'E', [\n       ['e', 'f']]],")
+    eq('kontrollen: en hel oppføring midt i en annens, mellom to eldre eller etter lista er ikke øverst og slipper ikke',
+       [patch_fri(hode + '@@ -%d,0 +%d,2 @@\n' % (k, k + 1) + ny, base2) for k in (1, 3, 4, 6, 7)], [(P,), (), (), (), ()])
+    eq('ingen endring i patchfila, eller ukjent, gir ingenting fritt', (patch_fri('', base), patch_fri(None, base), patch_fri(hode + '@@ -1,0 +2,2 @@\n' + ny, None)), ((), (), ()))
     for b in bad: print('FEIL ' + b)
     print('OK prlaas selftest' if not bad else 'FEIL prlaas selftest: %d' % len(bad))
     return 1 if bad else 0
@@ -152,9 +214,11 @@ def main():
         sys.path.insert(0, __import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), '..', 'ci'))
         import risiko
         k = a.klasse or risiko.classify(a.filer)['klasse']
-        ok = allows(d, k, a.filer)
-        overlap = sorted(set(a.filer) & set(d['filer']))
-        print(('PR TILLATT' if ok else 'PR STENGT') + ' (risiko %s%s)' % (k, ('; rører filer som venter i en åpen PR: ' + ', '.join(overlap)) if overlap else ''))
+        fri = patch_now(a.filer, d['filer'])
+        ok = allows(d, k, a.filer, fri)
+        overlap = sorted((set(a.filer) - set(fri)) & set(d['filer']))
+        print(('PR TILLATT' if ok else 'PR STENGT') + ' (risiko %s%s%s)' % (k, ('; rører filer som venter i en åpen PR: ' + ', '.join(overlap)) if overlap else '',
+              ('; %s venter i en åpen PR, men rettingen legger bare til en hel ny oppføring der, og den slipper gjennom' % fri[0]) if fri else ''))
         return 0 if ok else 1
     closed = []
     if a.lukk:

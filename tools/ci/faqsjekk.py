@@ -116,7 +116,7 @@ def stops(files, faq_text=None, diffs=None):
 
 
 def git(repo, *a):
-    return subprocess.run(['git', '-C', repo] + list(a), capture_output=True, text=True).stdout
+    return subprocess.run(['git', '-C', repo] + list(a), capture_output=True).stdout.decode('utf-8', 'surrogateescape')   # (bytes: no line break translated)
 
 
 def from_git(base, head='HEAD', repo=ROOT, faq_root=ROOT):

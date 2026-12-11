@@ -41,6 +41,7 @@ LITE += ['profiltest']   # topplista og profilen ved lanseringen (16.11.2026)
 LITE += ['hopptest']   # hopp over resten av ruta, kjernen (HO1, steg 104)
 LITE += ['brottaar']   # brottsjøen gjennom et år på tre steder (Ø9 F7; trenger hele kysten)
 LITE += ['lagrefeiltest']   # the save to the account when the cloud fails (klynge:471787f3, PR #127, 18.11.2026)
+LITE += ['lagerfulltest']   # the device's storage full: cleared, the account gets the game from the page, the player is told (steg 227, 11.12.2026)
 LITE += ['planstartkai']   # the plan started at a quay that is not its home has the ways from there (06h-plan2-engine.js plan2Make, 25.11.2026)
 # OPP1 (07.11.2026): the knives and the gaff in tiers at the tackle shop
 LITE += ['opptest']
@@ -476,6 +477,8 @@ for _f in ('src/js/deckcrew.js', 'src/js/view3d/08-plants.js', 'src/js/view3d/20
 for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/10h-world.js', 'tests/nedetest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['nedetest']))
 for _f in ('src/js/core/06h-plan2-engine.js', 'tests/planstartkai.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['planstartkai']))
 for _f in ('src/js/ui/10f-cloud.js', 'tests/lagrefeiltest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['lagrefeiltest']))
+for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/02-format-state.js', 'tests/lagerfulltest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['lagerfulltest']))
+COVER['supabase/migrations/20261211150000_tech_save.sql'] = ['sqltest']
 # The watch on the database and the server's numbers (steg 138, 17.11.2026)
 for _f in ('tools/server/vakt/vakt.sh', 'tools/server/vakt/setup.sh', 'tools/server/status.sh', 'tools/server/setup.sh', 'tests/vakttest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['vakttest']))
 
@@ -491,6 +494,19 @@ for _f in ('tools/autonav/farsjekk.py', 'tools/autonav/farsjekk.js'): COVER[_f] 
 # what it can break) and the two tools that need dist-vec/ and are run by hand (hvorfor.py: why there is no bane; renner.py: the channels)
 COVER['src/data/renner.json'] = ['boottest']
 for _f in ('tools/autonav/hvorfor.py', 'tools/autonav/renner.py', 'tools/autonav/renner-steder.json'): COVER[_f] = []
+
+
+class _Cover(dict):
+    """COVER, asked for a patch note in a file of its own (src/js/ui/phone/patch/<id>.json, steg 238): such a file is new with every
+    change and can stand in no list, so it is covered as the patch notes' own file is. Everything else as a plain dict."""
+    NOTAT = re.compile(r'^src/js/ui/phone/patch/[^/]+\.json$'); LISTE = 'src/js/ui/phone/07-patch.js'
+    def _k(self, f): return self.LISTE if isinstance(f, str) and self.NOTAT.match(f) else f
+    def __contains__(self, f): return dict.__contains__(self, self._k(f))
+    def __getitem__(self, f): return dict.__getitem__(self, self._k(f))
+    def get(self, f, d=None): return dict.get(self, self._k(f), d)
+
+
+COVER = _Cover(COVER)
 
 
 def cover_dups():
