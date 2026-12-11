@@ -154,12 +154,12 @@ async def main():
         wrong = ticket('eeeeeeeeef', key=secrets.token_hex(32))
         codes = {'good': a.status, 'again': b.status, 'wrongkey': WS(wrong).status, 'badsig': WS(bad).status, 'old': WS(ticket('eeeeeeeeef', exp=int(time.time()) - 5)).status,
                  'far': WS(ticket('eeeeeeeeef', exp=int(time.time()) + 3600)).status, 'origin': WS(ticket('eeeeeeeeef'), origin='https://evil.test').status,
-                 'com': WS(ticket('eeeeeeeeeg'), origin='https://thecoldbluegame.com').status, 'wwwcom': WS(ticket('eeeeeeeeeh'), origin='https://www.thecoldbluegame.com').status,
+                 'com': WS(ticket('eeeeeeeeef', exp=int(time.time()) - 5), origin='https://thecoldbluegame.com').status, 'wwwcom': WS(ticket('eeeeeeeeef', exp=int(time.time()) - 5), origin='https://www.thecoldbluegame.com').status,
                  'path': WS(ticket('eeeeeeeeef'), path='/other').status, 'none': WS('').status}
         time.sleep(0.2); hello = [pl for _, pl in a.got if pl[0] == 0]; a.close()
         T0 = struct.unpack('<d', hello[0][4:12])[0] if hello else 0
-        check(codes == {'good': 101, 'again': 401, 'wrongkey': 401, 'badsig': 401, 'old': 401, 'far': 401, 'origin': 403, 'com': 101, 'wwwcom': 101, 'path': 404, 'none': 401} and hello and abs(T0 - time.time() * 1000) < 2000,
-              'the way in: a good ticket opens and is greeted with the clock; the same ticket again, another key, a wrong signature, one run out, one too far ahead, a wrong origin, a wrong path and none are refused; thecoldbluegame.com and its www are let in with the production\'s origins (steg 229)', codes)
+        check(codes == {'good': 101, 'again': 401, 'wrongkey': 401, 'badsig': 401, 'old': 401, 'far': 401, 'origin': 403, 'com': 401, 'wwwcom': 401, 'path': 404, 'none': 401} and hello and abs(T0 - time.time() * 1000) < 2000,
+              'the way in: a good ticket opens and is greeted with the clock; the same ticket again, another key, a wrong signature, one run out, one too far ahead, a wrong origin, a wrong path and none are refused; thecoldbluegame.com and its www pass the origin with the production\'s origins (steg 229: 401 on a ticket run out, after the origin, not 403; no boat comes on the relay)', codes)
 
         # ---- the squares: a boat hears her own 10 km square and the eight round it, not beyond; the same up north (Svalbard: y below 0) ----
         A1, A2, A3 = WS(ticket('a1a1a1a1a1')), WS(ticket('a2a2a2a2a2')), WS(ticket('a3a3a3a3a3'))

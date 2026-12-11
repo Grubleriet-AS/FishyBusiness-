@@ -8334,3 +8334,30 @@
 2026-12-10 12:08	claude/quirky-tesla-mawxww	dd898ff80+	telefontilbake	OK	27	lite	samtidig	
 2026-12-10 12:10	claude/quirky-tesla-mawxww	dd898ff80+	vhftest	OK	74	lite	samtidig	
 2026-12-10 12:26	claude/quirky-tesla-mawxww	dd11c0b95+	vhfui	OK	156	lite	alene	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	hudtest	OK	149	lite	samtidig	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	nettest	OK	16	lite	samtidig	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	lag2fadder	OK	38	lite	samtidig	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	vervtest	OK	14	lite	samtidig	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	feedbacktest	OK	19	lite	samtidig	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	uketest	OK	10	lite	samtidig	
+2026-12-11 13:58	claude/dreamy-mendel-mrgu89	0d8583a+	kanaltest	OK	45	lite	samtidig	
+2026-12-11 13:59	claude/dreamy-mendel-mrgu89	1b0ea83	csptest	OK	94	lite	samtidig	
+2026-12-11 13:59	claude/dreamy-mendel-mrgu89	1b0ea83	pwatest	OK	35	lite	samtidig	
+2026-12-11 14:00	claude/dreamy-mendel-mrgu89	1b0ea83	bootgtest	OK	102	lite	samtidig	
+2026-12-11 14:04	claude/dreamy-mendel-mrgu89	1b0ea83	sqltest	FEIL	279	lite	samtidig	FEIL down: one miss says nothing, two in a row (no answer, or a 502) push «svarer ikke» once, and the answer after pushes «oppe igjen» {'ask': '0', 'sites': 'co
+2026-12-11 14:04	claude/dreamy-mendel-mrgu89	1b0ea83	boottest	OK	13	lite	samtidig	
+2026-12-11 14:04	claude/dreamy-mendel-mrgu89	1b0ea83	trip2	OK	12	lite	samtidig	
+2026-12-11 14:10	claude/dreamy-mendel-mrgu89	1b0ea83+	sqltest	FEIL	295	lite	alene	FEIL Puben 2 P4: et trekk som ikke kommer på 30 s er sjekk der det ikke koster noe, ellers kast (09.12.2026); to på rad og hun reiser seg, stakken til hovedboka
+2026-12-11 14:15	claude/dreamy-mendel-mrgu89	1b0ea83+	sqltest	OK	283	lite	alene	
+2026-12-11 14:18	claude/dreamy-mendel-mrgu89	47eafdb	pwatest	OK	35	lite	samtidig	
+2026-12-11 14:18	claude/dreamy-mendel-mrgu89	47eafdb	spillnavn	OK	11	lite	samtidig	
+2026-12-11 14:19	claude/dreamy-mendel-mrgu89	47eafdb	rttest	FEIL	44	lite	samtidig	FEIL the way in: a good ticket opens and is greeted with the clock; the same ticket again, another key, a wrong signature, one run out, one too far ahead, a wro
+2026-12-11 14:19	claude/dreamy-mendel-mrgu89	47eafdb	installtest	OK	15	lite	samtidig	
+2026-12-11 14:19	claude/dreamy-mendel-mrgu89	47eafdb	kanaltest	OK	41	lite	samtidig	
+2026-12-11 14:19	claude/dreamy-mendel-mrgu89	47eafdb	feedbacktest	OK	16	lite	samtidig	
+2026-12-11 14:19	claude/dreamy-mendel-mrgu89	47eafdb	megletest	OK	26	lite	samtidig	
+2026-12-11 14:20	claude/dreamy-mendel-mrgu89	47eafdb	posttest	OK	21	lite	samtidig	
+2026-12-11 14:21	claude/dreamy-mendel-mrgu89	47eafdb	docktest	OK	67	lite	samtidig	
+2026-12-11 14:24	claude/dreamy-mendel-mrgu89	47eafdb+	rttest	FEIL	47	lite	alene	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.04]
+2026-12-11 14:25	claude/dreamy-mendel-mrgu89	47eafdb+	rttest	FEIL	45	lite	alene	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.04]
+2026-12-11 14:31	claude/dreamy-mendel-mrgu89	47eafdb+	rttest	FEIL	46	lite	alene	FEIL she glides onto the relay from the 15 s track over 2 s, slowing for a moment, with no jump  [0.0, 1.02]
