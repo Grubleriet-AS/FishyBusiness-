@@ -390,7 +390,8 @@ def vask(x, n=None):
     of steg 231). The gate's reasons carry text that the fix's own jobs wrote (a build's error, the unit tests' last line) and
     file names of the fix; with a line break in it such a text could write a line of its own into the gate's printout, and a
     lone surrogate stopped the gate half way through writing its answer."""
-    t = VASK.sub(' ', x if isinstance(x, str) else str(x))
+    # (and no backtick: the workflow lays the gate's printout in a code block of a comment, and three of them close the block)
+    t = VASK.sub(' ', x if isinstance(x, str) else str(x)).replace('`', "'")
     return t if n is None else t[:n]
 
 
@@ -416,8 +417,9 @@ def les_kode(R, sha, kjoring):
     (ready, waits for Jonas: no fault and a risk), 1 (stopped for a fault). Anything else is 2: not the gate's answer for this
     commit and run, a file that is not whole, an answer that does not agree with itself."""
     a = R.get('avgjort') if isinstance(R, dict) else None
-    if not (isinstance(a, dict) and SHA.match(sha or '') and kjoring and a.get('sha') == sha and str(a.get('kjoring')) == str(kjoring)): return 2
+    if not (isinstance(a, dict) and SHA.fullmatch(sha or '') and kjoring and a.get('sha') == sha and str(a.get('kjoring')) == str(kjoring)): return 2
     k = a.get('kode')
+    if type(k) is not int: return 2   # (false and 0.0 are equal to 0 in Python, and are not the gate's answer)
     if k == 0: return 0 if bevis(R, sha, kjoring) else 2
     if k == 3: return 3 if (R.get('klar') is True and not R.get('why') and R.get('risk') and R.get('ok') is False) else 2
     if k == 1: return 1 if (R.get('why') and R.get('ok') is False) else 2
@@ -433,8 +435,8 @@ def bevis(R, sha, kjoring):
     the workflow merges on this and not on an exit code. A gate that never ran (its script emptied, say) exits 0 and writes
     nothing; an answer laid there by someone else does not know the run."""
     a = R.get('avgjort') if isinstance(R, dict) else None
-    return bool(isinstance(a, dict) and SHA.match(sha or '') and kjoring and a.get('sha') == sha and str(a.get('kjoring')) == str(kjoring)
-                and a.get('kode') == 0 and R.get('ok') is True and not R.get('why') and not R.get('risk'))
+    return bool(isinstance(a, dict) and SHA.fullmatch(sha or '') and kjoring and a.get('sha') == sha and str(a.get('kjoring')) == str(kjoring)
+                and type(a.get('kode')) is int and a.get('kode') == 0 and R.get('ok') is True and not R.get('why') and not R.get('risk'))
 
 
 def unit_own_any(files):
@@ -1612,6 +1614,37 @@ def selftest():
     chk('en feil i porten selv er alltid 2', 'except Exception as e' in open(os.path.abspath(__file__), encoding='utf-8').read().split("if __name__ == '__main__':")[-1], True)
     chk('utfall skiller stoppet fra venter etter portens eget svar', J['utfall'].count('gate.py --les svar/gate.json --sha "$SHA" --kjoring "$GITHUB_RUN_ID"') == 1 and '[ "$kode" = 3 ] && [ "${{ needs.gate.outputs.code }}" = 3 ]' in J['utfall'], True)
     chk('--sjekk-kontroll sier nei til alt som ikke er lav eller middels', 'flettes aldri av seg selv' in inspect.getsource(main), True)
+    # ---------- the follow-up of steg 231 (grunnmur/porten-rest): what the third check left as notes ----------
+    # 1. «Slipp» reads the emergency brake as autofix does: only «not found» is no brake. Its own step, run with curl played
+    SL = open(os.path.join(ROOT, '.github', 'workflows', 'slipp.yml'), encoding='utf-8').read(); bs = wf_steg(SL, 'Hva som slippes'); bs = bs[:bs.index('git fetch -q origin main')] + 'echo GIKK-VIDERE\n'
+    def brems(svar, tross=''):
+        d = tempfile.mkdtemp(prefix='gate-brems-')
+        try:
+            open(os.path.join(d, 'curl'), 'w').write('#!/bin/sh\ncase "$STUB" in feil) exit 6;; 200) echo "{}" > nodbrems.json; printf 200;; *) case " $* " in *" -fsS "*) exit 22;; esac; printf %s "$STUB";; esac\n')
+            os.chmod(os.path.join(d, 'curl'), 0o755); open(os.path.join(d, 's.sh'), 'w').write(bs)
+            p = subprocess.run([shutil.which('bash') or 'bash', '-e', 's.sh'], cwd=d, capture_output=True, text=True,
+                               env=dict(os.environ, PATH=d + os.pathsep + os.environ.get('PATH', ''), STUB=svar, GREN='ccr-5e1ba2f4-pusvyd', MIG='ingen', TROSS=tross, COMMIT='', KANARI=''))
+            return 'GIKK-VIDERE' in p.stdout
+        finally: shutil.rmtree(d, ignore_errors=True)
+    chk('«Slipp» og nødbremsen: finnes ikke -> videre; står, feil fra serveren, nettet nede -> stopp', (brems('404'), brems('200'), brems('500'), brems('feil')), (True, False, False, False))
+    chk('«Slipp» og nødbremsen: Jonas slipper tross alt', (brems('200', 'ja'), brems('feil', 'ja')), (True, True))
+    # 2. text from jobs where the fix's code ran never closes the code block of a comment: no backtick comes through
+    chk('vask tar også backtick (en ``` lukker kodeblokka i en kommentar)', vask('a```b`c'), "a'''b'c")
+    chk('slipp vasker loggen fra prøven før den limes inn i en kommentar eller saken', ('vaskfil(){' in S, S.count('--logg auto-vasket.txt'), 'grep -a \'^FEIL\' auto.txt' in S, "tr -cd 'A-Za-z0-9_ .-'" in S), (True, 1, False, True))
+    d = tempfile.mkdtemp(prefix='gate-vaskfil-'); vf = re.search(r'(?m)^\s*(vaskfil\(\)\{.*\})\s*$', S)
+    open(os.path.join(d, 'inn.txt'), 'wb').write(b'FEIL x\n```\n**Venter** [lenke](http://x)\x00\x1b[31m\n' + b'y' * 500000)
+    vp = subprocess.run([shutil.which('bash') or 'bash', '-c', (vf.group(1) if vf else 'vaskfil(){ cat "$1"; }') + '; vaskfil inn.txt'], cwd=d, capture_output=True)
+    chk('vaskfil: ingen backtick, ingen kontrolltegn, begrenset lengde, linjene står', (b'`' in vp.stdout, b'\x00' in vp.stdout or b'\x1b' in vp.stdout, len(vp.stdout) <= 400000, vp.stdout.startswith(b'FEIL x\n')), (False, False, True, True))
+    shutil.rmtree(d, ignore_errors=True)
+    # 3. the check's yes read again: the new printout replaces the old only when that run of the gate finished with the answer in the file
+    chk('steg k bytter bare utskriften når oppfriskingen selv ble ferdig med svaret som står i fila', ('gate-k.txt; r=$?' in J['gate'], '[ "$c" = "$r" ]' in J['gate']), (True, True))
+    # 4. hardening: no old answer lies there when the gate starts; the answer's code is a whole number and the commit exactly a commit
+    chk('ingen gammel svarfil ligger der når porten starter', (0 < J['gate'].find('rm -f gate.json') < J['gate'].find('--avgjor --rent'), 0 < S.find('rm -f gate-main.json') < S.find('--avgjor --rent')), (True, True))
+    chk('svarets kode er et heltall', (les_kode(Rk(0, avgjort={'sha': sh, 'kjoring': rid, 'kode': False}), sh, rid), les_kode(Rk(0, avgjort={'sha': sh, 'kjoring': rid, 'kode': 0.0}), sh, rid), bevis(Rb(avgjort={'sha': sh, 'kjoring': rid, 'kode': False}), sh, rid), bevis(Rb(avgjort={'sha': sh, 'kjoring': rid, 'kode': 0.0}), sh, rid)), (2, 2, False, False))
+    chk('en commit med et linjeskift etter er ikke en commit', (les_kode(Rk(0, avgjort={'sha': sh + '\n', 'kjoring': rid, 'kode': 0}), sh + '\n', rid), bevis(Rb(avgjort={'sha': sh + '\n', 'kjoring': rid, 'kode': 0}), sh + '\n', rid)), (2, False))
+    # 5. from the queue: the first run's answer is read only when it is the file that run's gate wrote (the fingerprint in the queue's own comment)
+    PL = J['plan']
+    chk('køveien: avtrykket følger kømerket og sjekkes i slipp', ('ko_sum: ${{ steps.pr.outputs.ko_sum }}' in PL, 'KO_SUM: ${{ needs.plan.outputs.ko_sum }}' in S, '[ -n "$KO_SUM" ] && [ "$sum" != "$KO_SUM" ]' in S, 'SUM: ${{ needs.gate.outputs.sum }}' in J['utfall'].split("'Slipper rettingen til spillerne: køen'")[1].split('- name:')[0]), (True, True, True, True))
     chk('nødbremsen: bare «finnes ikke» betyr ingen brems', ('if [ "$brems" != 404 ]; then' in S, 'curl -fsS -o /dev/null "https://detstorebla.no/nodbrems.json' in S), (True, False))
     chk('check() leser testkoden også', 'skann(' in inspect.getsource(check), True)
     chk('skann leser tests/', "f.startswith('tests/')" in inspect.getsource(skann), True)

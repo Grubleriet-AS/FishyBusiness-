@@ -264,7 +264,9 @@ def inn(pr, modus, main_da=''):
             gh('repos/%s/issues/%s/labels' % (REPO, pr), '-f', 'labels[]=' + KO)
         first = not any(lagt_kommentar(k) for k in bot_comments(pr))
         # (the run that has the gate's answer as an artifact is the first one's: a job from the queue reads it from this comment)
-        merke = (' <!-- kanari-ko-lagt run=%s -->' % re.sub(r'\D', '', os.environ.get('GITHUB_RUN_ID', ''))) if first else ''
+        # (and the fingerprint of that answer, when the job has it: the job from the queue reads the answer only when it is that file)
+        avtrykk = os.environ.get('SUM', '') if re.fullmatch(r'[0-9a-f]{64}', os.environ.get('SUM', '')) else ''
+        merke = (' <!-- kanari-ko-lagt run=%s%s -->' % (re.sub(r'\D', '', os.environ.get('GITHUB_RUN_ID', '')), ' sum=' + avtrykk if avtrykk else '')) if first else ''
         kommenter(pr, (LAGT + ' for å slippes alene til detstorebla.no: %s. Køen tømmes av seg selv, hvert tiende minutt, eldste først og én om gangen (workflowen «Kanari»); '
                        'kommer et vanlig slipp først, går den med det.%s' if first else 'Rettingen står fortsatt i køen: %s.%s') % (grunn, merke))
     except Exception as e:
