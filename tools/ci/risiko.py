@@ -42,6 +42,7 @@ MAX_LINES, MAX_FILES = 150, 6          # the most a `lav` change may be and stil
 # MAX_FILES are the `lav` fix's, which has no budget of its own
 MIDDELS_MAX_LINES, MIDDELS_MAX_FILES = 40, 3
 BUDGET_FREE = re.compile(r'^src/js/ui/phone/07-patch\.js$')
+PATCH_MAX = 12                         # ... but a patch note is a few lines: more than this in that file is counted as code
 
 # real money: the files, and the names on a changed line anywhere in src/js/ or supabase/
 MONEY = re.compile(r'^(src/js/ui/10i-shop\.js|src/js/ui/10q-buymoment\.js|src/js/ui/10u-hopp\.js|src/js/core/06j-hopp\.js|'
@@ -83,19 +84,19 @@ JONAS_LINES = ["localStorage.setItem('kystfiske_v2', j)", "cloudRpc('save_put4',
 # rather than too little, and what they do not catch is said in tools/autofix/kontroll.md and docs/systemer/publisering.md.
 SHARED = re.compile(r'^src/js/(core|ui)/')        # one <script>, one scope: a new name at column 0 here is a new global
 NAME = r'[A-Za-z_$][\w$]*'
-TOP = re.compile(r'^(?:async\s+function\*?|function\*?|class|const|let|var)\s+(%s)' % NAME)
+TOP = re.compile(r'^(?:async\s+function\s*\*?|function\s*\*?|class|const|let|var)\s*(%s)' % NAME)
 TOP_VAR = re.compile(r'^(?:const|let|var)\b')
 TOP_MORE = re.compile(r',\s*(%s)\s*=(?!=)' % NAME)                  # const a = 1, b = 2
-TOP_WIN = re.compile(r'\b(?:window|globalThis|self)\s*(?:\.\s*(%s)|\[\s*[\'"]([\w$]+)[\'"]\s*\])\s*=(?!=)' % NAME)
+TOP_WIN = re.compile(r'\b(?:window|globalThis|self)\s*(?:\.\s*(%s)|\[\s*[\'"]([\w$]+)[\'"]\s*\])\s*(?:\|\||&&|\?\?)?=(?!=)' % NAME)
 # the save: S is written whole (ui/02-format-state.js save(): JSON.stringify of S, and of each vessel in S.fleet), so a saved field is
 # any property of anything reachable from S. Stopped: (1) a path S.a or S.a.b on an added line that is nowhere in the base tree; (2) one
 # on a removed line that is nowhere in the tree after; (3) a property written (x.name = …, {name: …}, x['name'] = …) whose name is in
 # no file of the base tree at all; (4) delete, a write to localStorage, and the save's own machinery named on a changed line or as the
 # function a changed line is in
-S_PATH = re.compile(r'(?<![\w$.])S((?:\s*\.\s*%s|\s*\[\s*[\'"][\w$]+[\'"]\s*\]){1,2})' % NAME)
+S_PATH = re.compile(r'(?<![\w$.])S((?:\s*\??\.\s*%s|\s*\[\s*[\'"][\w$]+[\'"]\s*\]){1,2})' % NAME)
 S_PART = re.compile(r'[\w$]+')
 PROP_SET = re.compile(r'\.\s*(%s)\s*(?:(?:[-+*/%%|&^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=(?!=)|\+\+|--)' % NAME)
-PROP_KEY = re.compile(r'[{,]\s*(?:(%s)|[\'"]([\w$]+)[\'"])\s*:(?!:)' % NAME)
+PROP_KEY = re.compile(r'(?:[{,]|^)\s*(?:(%s)|[\'"]([\w$]+)[\'"])\s*:(?!:)' % NAME)
 PROP_IDX = re.compile(r'\[\s*[\'"]([\w$]+)[\'"]\s*\]\s*(?:[-+*/%%|&^]?=(?!=)|\+\+|--)')
 SAVE_MACH = re.compile(r'\b(VKEYS|storeVessel|newState|migrateV2|calMigrate|saveJson|saveCode|loadCode|SAVE_OFF|SAVECHK)\b|'
                        r'\bdelete\s+[\w$(]|localStorage\s*\.\s*(setItem|removeItem|clear)\b|\bJSON\s*\.\s*stringify\s*\(\s*S\b')
@@ -120,9 +121,11 @@ def line_class(line):
 
 
 def code_of(line):
-    """A changed line without its // comment; '' when it is only a comment (as the gate reads added code)."""
-    c = re.sub(r'(^|[^:\'"`\\])//.*$', r'\1', line).strip()
-    return '' if c.startswith(('*', '/*')) else c
+    """A changed line as it is read for what it does: '' only when the whole line is a // comment. Nothing else is cut away (a
+    trailing comment, a line inside /* */): a «//» can stand in a string with code after it, and a line that starts with * can be a
+    product, so they are read as code and may stop a fix that only names something in a comment."""
+    c = line.strip()
+    return '' if c.startswith('//') else c
 
 
 def top_names(lines):
@@ -206,7 +209,7 @@ def budget(rows, added, removed, in_base, in_head, funcs=None):
     """The budget of a middels fix (G2): rows [(added, removed, path)] of the whole change, added/removed {path: [lines]} of src/js/.
     Returns {linjer, filer, nye_navn, lagrede_felt, hvorfor, ok}."""
     src = [(a, d, f) for a, d, f in rows if f.startswith('src/') and not BUDGET_FREE.match(f)]
-    lines = sum(a + d for a, d, f in src)
+    lines = sum(a + d for a, d, f in src) + sum(a + d for a, d, f in rows if BUDGET_FREE.match(f) and a + d > PATCH_MAX)
     names = new_names(added, removed); fields = saved_fields(added, removed, in_base, in_head, funcs)
     why = []
     if lines > MIDDELS_MAX_LINES: why.append('%d kodelinjer i src/, budsjettet for middels er %d' % (lines, MIDDELS_MAX_LINES))
@@ -241,19 +244,21 @@ def max_class(*ks):
 
 
 def _git(root, *a):
-    return subprocess.run(['git'] + list(a), cwd=root, capture_output=True, text=True, check=True).stdout
+    # (core.quotePath=false: a path with æøå is given as it is, not quoted, so the lists match it)
+    return subprocess.run(['git', '-c', 'core.quotePath=false'] + list(a), cwd=root, capture_output=True, text=True, check=True).stdout
 
 
 def from_git(base, head='HEAD', root=None, shots=None):
     """classify() of the diff merge-base(base, head)..head. shots: a regex of added files not counted as lines (the screenshots)."""
     root = root or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     mb = _git(root, 'merge-base', head, base).strip()
-    files = [f for f in _git(root, 'diff', '--name-only', mb, head).split('\n') if f]
-    changed, added, removed, funcs, cur = {}, {}, {}, {}, None
+    files = [f for f in _git(root, 'diff', '--name-only', '--no-renames', mb, head).split('\n') if f]   # (a rename is a file gone and a file new: both are judged)
+    changed, added, removed, funcs, cur, hdr = {}, {}, {}, {}, None, True
     for l in _git(root, 'diff', '--unified=0', '--no-renames', mb, head, '--', *SCAN).split('\n'):
-        if l.startswith('diff --git '): cur = l.split(' b/', 1)[-1]; continue
-        if cur and l.startswith('@@'): funcs.setdefault(cur, []).append(l.split('@@', 2)[-1]); continue
-        if cur and l[:1] in ('+', '-') and not l.startswith(('+++', '---')):
+        if l.startswith('diff --git '): cur = l.split(' b/', 1)[-1]; hdr = True; continue
+        if cur and l.startswith('@@'): funcs.setdefault(cur, []).append(l.split('@@', 2)[-1]); hdr = False; continue
+        # (hdr: the «--- a/» and «+++ b/» lines are only before the first hunk; a line of code that starts with ++ or -- is read)
+        if cur and not hdr and l[:1] in ('+', '-'):
             changed.setdefault(cur, []).append(l[1:]); (added if l[0] == '+' else removed).setdefault(cur, []).append(l[1:])
     lines, rows = 0, []
     for l in _git(root, 'diff', '--numstat', '--no-renames', mb, head).split('\n'):
@@ -264,7 +269,7 @@ def from_git(base, head='HEAD', root=None, shots=None):
         if p[0] == '-' and shots is not None and shots.match(p[2]): continue
         lines += n[0] + n[1]
     cut = []
-    for l in _git(root, 'diff', '--numstat', '--diff-filter=M', mb, head, '--', 'tests/').split('\n'):
+    for l in _git(root, 'diff', '--numstat', '--no-renames', '--diff-filter=MD', mb, head, '--', 'tests/').split('\n'):   # (D: a test deleted or renamed is cut too)
         p = l.split('\t')
         if len(p) == 3 and p[1] not in ('0', '-'): cut.append(p[2])
     res = classify(files, changed, lines, cut)
@@ -333,7 +338,14 @@ def selftest():
     eq('nytt felt under S', bud([(1, 0, core)], {core: ["  x = S.boat.trim + S['boat']['fuel'];"]})['lagrede_felt'], [core + ': nytt felt i lagringen (S.boat.trim finnes ikke fra før)'])
     eq('ny egenskap', bud([(1, 0, core)], {core: ['  v.sistRettet = t;']})['ok'], False)
     eq('ny nøkkel', bud([(1, 0, core)], {core: ['  S.boat = {fuel: 1, nyNokkel: 2};']})['ok'], False)
-    eq('kjent egenskap', bud([(1, 0, core)], {core: ['  v.fuel += 2; o = {money: 1}; // v.ukjent = 1']})['ok'], True)
+    eq('kjent egenskap', bud([(1, 0, core)], {core: ['  v.fuel += 2; o = {money: 1};', '  // v.ukjent = 1']})['ok'], True)
+    eq('kode etter // i en tekst', bud([(1, 0, core)], {core: ["  x = 'a //'; v.ukjent = 1;"]})['ok'], False)
+    eq('ny nøkkel på egen linje', bud([(1, 0, core)], {core: ['    heltNyNokkel: 2,']})['ok'], False)
+    eq('function*', bud([(1, 0, core)], {core: ['function*nyGen(){}']})['nye_navn'], {core: ['nyGen']})
+    eq('window ||=', bud([(1, 0, ui)], {ui: ['  window.nyTing ||= 1;']})['ok'], False)
+    eq('S?.', bud([(1, 0, core)], {core: ['  x = S?.nyttFelt;']})['ok'], False)
+    eq('patchnotat', bud([(1, 0, core), (12, 0, 'src/js/ui/phone/07-patch.js')])['linjer'], 1)
+    eq('kode i patchnotatet', bud([(1, 0, core), (600, 0, 'src/js/ui/phone/07-patch.js')])['ok'], False)
     eq('felt borte', bud([(0, 1, core)], {}, {core: ['  S.gone = 1;']})['ok'], False)
     eq('sletting', bud([(1, 0, core)], {core: ['  delete v.fuel;']})['ok'], False)
     eq('VKEYS', bud([(1, 1, core)], {core: ["const VKEYS = ['boat', 'money'];"]}, {core: ["const VKEYS = ['boat'];"]})['ok'], False)

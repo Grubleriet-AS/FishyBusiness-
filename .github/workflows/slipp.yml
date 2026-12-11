@@ -110,7 +110,7 @@ jobs:
               # switch on, and when the fix's pull request (the number in the branch name) is merged and carries the independent check's
               # label. The gate in autofix.yml has checked that the label came after the last commit; this is the second lock, for a
               # branch slipp/auto-* that did not come from it. hoy never
-              if [ "$k" = middels ] && [ "$AUTO_FIX_MIDDELS" != off ]; then
+              if [ "$k" = middels ] && [ "$(printf '%s' "$AUTO_FIX_MIDDELS" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" != off ]; then
                 n=${GREN#slipp/auto-}
                 case "$n" in ''|*[!0-9]*) echo "En middels retting slippes bare alene fra slipp/auto-<PR-nummer>: $GREN."; exit 1;; esac
                 lab=$(gh api "repos/${{ github.repository }}/pulls/$n" --jq 'select(.merged_at != null) | .labels[].name' | grep -x kontroll-ok || true)

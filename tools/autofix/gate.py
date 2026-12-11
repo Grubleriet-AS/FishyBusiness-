@@ -89,7 +89,7 @@ REPO = ROOT        # the tree under test (--repo)
 
 
 def git(*a):
-    return subprocess.run(['git'] + list(a), cwd=REPO, capture_output=True, text=True, check=True).stdout
+    return subprocess.run(['git', '-c', 'core.quotePath=false'] + list(a), cwd=REPO, capture_output=True, text=True, check=True).stdout
 
 
 def shot_ok(f):
@@ -164,7 +164,7 @@ def hent_kontroll(pr, repo=None):
         act = gh_json('repos/%s/activity?ref=%s&per_page=100' % (repo, urllib.parse.quote('refs/heads/' + P['head']['ref'], safe='')))
         pushes = [a['timestamp'] for a in act if a.get('timestamp') and _t(a['timestamp']) is not None]
         if pushes and _t(commit) is not None: K['head_time'] = max(pushes + [commit], key=_t)
-    except (subprocess.CalledProcessError, OSError, ValueError, KeyError, TypeError) as e:
+    except Exception as e:   # (any fault here is a no)
         K['why'] = 'GitHub svarte ikke på spørsmålet om %s (%s)' % (KONTROLL, str(getattr(e, 'stderr', '') or e)[:160]); return K
     K['ok'], K['why'] = kontroll_ok(K['events'], K['head_time'])
     return K
@@ -194,6 +194,14 @@ def risk_of(rk, lines, nfiles, kontroll=None, middels=True):
     if not kontroll or kontroll.get('ok') is not True:
         return ['risiko middels (%s), innenfor budsjettet, men uten ja fra den uavhengige kontrollen: %s' % (why, (kontroll or {}).get('why') or 'merkelappen %s er ikke sjekket' % KONTROLL)]
     return []
+
+
+def bad_code(line):
+    """What an added line does that a fix never needs (BAD), as a list. Only a line that is a // comment from its start is left out
+    (11.12.2026: before, everything after the first «//» was cut, so the address in fetch('https://…') was never seen, and code after
+    a «//» inside a string was hidden). A source named in a trailing comment now stops the fix for a look."""
+    code = risiko.code_of(line)
+    return [what for rx, what in BAD if rx.search(code)] if code else []
 
 
 def unit_own_any(files):
@@ -248,7 +256,7 @@ def check(base, kontroll=None, pr=None):
     # also when the risk stops it, so a `middels` or `hoy` fix comes to Jonas tested, ready for his one click
     R = {'ok': False, 'why': [], 'risk': [], 'files': [], 'lines': 0, 'bad': [], 'tests': {}}
     mb = git('merge-base', 'HEAD', base).strip()
-    files = [f for f in git('diff', '--name-only', mb, 'HEAD').split('\n') if f]
+    files = [f for f in git('diff', '--name-only', '--no-renames', mb, 'HEAD').split('\n') if f]
     R['files'] = files
     # 0. the risk (tools/ci/risiko.py): only `lav` goes out by itself; `middels` and `hoy` wait for Jonas' click
     rk = risiko.from_git(base, 'HEAD', REPO, SHOT); R['risiko'] = rk
@@ -257,12 +265,12 @@ def check(base, kontroll=None, pr=None):
         if not ALLOW.match(f) or DENY.match(f): R['risk'].append('filen %s er ikke en automatisk retting får endre' % f)
     if not files: R['why'].append('ingen endringer')
     # 2. the size (the screenshots apart, shot_ok)
-    added = set(f for f in git('diff', '--name-only', '--diff-filter=A', mb, 'HEAD').split('\n') if f)
-    R['lines'], R['shots'], bad_shots = size_of(git('diff', '--numstat', mb, 'HEAD').split('\n'), added, shot_ok)
+    added = set(f for f in git('diff', '--name-only', '--no-renames', '--diff-filter=A', mb, 'HEAD').split('\n') if f)
+    R['lines'], R['shots'], bad_shots = size_of(git('diff', '--numstat', '--no-renames', mb, 'HEAD').split('\n'), added, shot_ok)
     R['why'] += bad_shots
     if len(R['shots']) > SHOT_N: R['why'].append('%d skjermbilder, grensen er %d' % (len(R['shots']), SHOT_N))
     # (a test may be added to, never cut: a fix that makes a test green by taking a check out is not a fix)
-    for l in git('diff', '--numstat', '--diff-filter=M', mb, 'HEAD', '--', 'tests/').split('\n'):
+    for l in git('diff', '--numstat', '--no-renames', '--diff-filter=MD', mb, 'HEAD', '--', 'tests/').split('\n'):
         p = l.split('\t')
         if len(p) == 3 and p[1] != '0': R['why'].append('testen %s har fått linjer fjernet (%s)' % (p[2], p[1]))
     # the risk class with the size: lav and small, or middels within its budget with the check's yes (G2); GitHub is asked only when
@@ -273,12 +281,11 @@ def check(base, kontroll=None, pr=None):
     # 3. what the added code does (comments and docs are left out: a source may be named there)
     for f in files:
         if not f.startswith('src/'): continue
-        for l in git('diff', '-U0', mb, 'HEAD', '--', f).split('\n'):
-            if not l.startswith('+') or l.startswith('+++'): continue
-            code = re.sub(r'//.*$', '', l[1:]).strip()
-            if code.startswith('*') or code.startswith('/*'): continue
-            for rx, what in BAD:
-                if rx.search(code): (R['risk'] if what == SKY else R['bad']).append('%s: %s: %s' % (f, what, code[:140]))
+        hdr = True
+        for l in git('diff', '-U0', '--no-renames', mb, 'HEAD', '--', f).split('\n'):
+            if l.startswith('@@'): hdr = False; continue
+            if hdr or not l.startswith('+'): continue     # (hdr: «+++ b/…» is only before the first hunk; a line of code that starts with ++ is read)
+            for what in bad_code(l[1:]): (R['risk'] if what == SKY else R['bad']).append('%s: %s: %s' % (f, what, l[1:].strip()[:140]))
     if R['bad']: R['why'].append('kode som ikke hører hjemme i en automatisk retting (%d linjer)' % len(R['bad']))
     # the tests that cover the change (the gate's own copy of COVER; the fix cannot change tests/run.py, DENY), and the fix's own
     sys.path.insert(0, os.path.join(ROOT, 'tests')); import run as RUN
@@ -490,6 +497,11 @@ def selftest():
                '2\t1\tsrc/js/core/05-vessels.js', '2\t0\tsrc/js/ui/phone/07-patch.js', '31\t0\ttests/unit/blakveitesett.test.mjs']
     got = size_of(rows523, {r.split('\t')[2] for r in rows523 if r.startswith('-')})
     if got[0] >= 40 or len(got[1]) != 2: bad.append('fillista til #523: %d linjer og %d skjermbilder, skal være 36 og 2' % (got[0], len(got[1])))
+    for what, line, want in [('en annen vert', "  fetch('https://evil.example/x');", 1), ('eval etter // i en tekst', "  x = 'a //'; eval(y);", 1),
+                             ('linje som starter med /**/', '/**/ eval(y);', 1), ('vår egen vert', "  open('https://detstorebla.no/om');", 0),
+                             ('en ren kommentar', '  // se https://lovdata.no og eval(x)', 0), ('vanlig kode', '  v.fuel = Math.max(0, v.fuel);', 0)]:
+        n[0] += 1
+        if len(bad_code(line)) != want: bad.append('bad_code %s: %r, skal være %d funn' % (what, bad_code(line), want))
     # the risk and the size (risk_of). The three of the check's label (G2): none, set before the last commit, set after
     core = 'src/js/core/05-vessels.js'
     mid = {'klasse': risiko.MIDDELS, 'grunner': [{'fil': core, 'hvorfor': 'kjernemekanikk'}], 'budsjett': {'ok': True, 'hvorfor': []}}

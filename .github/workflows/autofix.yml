@@ -355,6 +355,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
+      issues: read          # (the label events of the PR, for kontroll-ok before the merge)
     steps:
       - uses: actions/checkout@v4
         with:
