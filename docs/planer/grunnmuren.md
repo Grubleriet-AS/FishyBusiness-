@@ -116,7 +116,7 @@ Filer: `tools/server/utgave.py`, Caddy-oppsettet og `tools/server/setup.sh`, `to
 
 - **Brukstaket på abonnementet** er ikke kjent i tall. Driften og Jonas' egne økter deler det; 15.11.2026 sto rutinen på pause for å spare tokens. Første uka med Opus i hele kjeden måles på forbruket i hver kjøring (`costUSD` i kjøringenes resultat) og Jonas ser på bruken i claude.ai.
 - **Kontroll-agenten er ikke helt uavhengig:** den kjører med de samme tilgangene som kodeagenten. G1s skjema (ingen spillertekst) og at merkelappen må komme etter siste commit, gjør det vanskelig å lure, men det egentlige nettet er nødbremsen og G4.
-- **Årsaken til #989-sløyfen** er ikke bekreftet; sperren i G1 virker uansett årsak.
+- **Årsaken til #989-sløyfen** er bekreftet i G1 (11.12.2026, se «Status»): notatet ventet på PR-låsen for en `hoy`-retting, og køen så bare på middels-plassen. Sperren i G1 virker uansett årsak.
 - **Kanariandelen** i G4 er et anslag; den settes fra trafikken per time før den slås på.
 - **Skjemaet** demper lureforsøk, men fjerner dem ikke: den lette modellen skriver feltene.
 - **5 rettinger i døgnet** er et anslag på hva køen har av rettbare feil; måles i prøveuka.
@@ -130,4 +130,5 @@ Filer: `tools/server/utgave.py`, Caddy-oppsettet og `tools/server/setup.sh`, `to
 
 ## Status
 
+- 11.12.2026, G1 (steg 219): bygget på grenen `grunnmur/g1-sloyfesperre`, som én PR mot arbeidsgrenen med `venter-pa-jonas`. **Årsaken til #989-sløyfen er bekreftet og var en annen enn antatt:** ikke «alt rettet», men notatet «Venter på PR-låsen» på en retting i en `hoy`-fil, mens køen bare holdt slike notater ute når middels-plassen var stengt (høy-plassen var stengt av PR #496). Bygget: sløyfesperren fra låsens historikk (24 timers karantene, «prøvd» etter to startede agenter på tre døgn med sak åpnet av skriptet), utfallet i låsen (`laas.py gi <utfall>`), «alt rettet» og «ikke en feil» i ett kall, oppgaven til kodeagenten fra skjemaet (`klynge.py --oppgave`), forsjekken (`krever:blender`), `OPUS_TAK` 40 talt på startede agenter, og flere rettinger per kjøring under 50 minutter. Det står i «Sløyfesperren …» i `docs/systemer/tilbakemelding-og-admin.md`. Gjenstår for G1: Jonas fletter PR-en, økta «Driftsrutine status» bytter modellen på oppgaven, og «Ferdig når» punkt 4 i G1 (over 70 % av Opus-kjøringene med PR eller lukket sak) måles første døgn etter flettingen (`python3 tools/triage/laas.py historikk`).
 - 11.12.2026: planen skrevet i økta «Driftsrutine status». Klarsignal samme dag. Startmeldingene: `docs/planer/start/219.md` (G1) og `220.md` (G2). Øktene rører ikke `koen.md`; økta «Driftsrutine status» fører radene.
