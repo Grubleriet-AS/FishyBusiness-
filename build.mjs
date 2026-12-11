@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 import { settInn as patchfiler } from './tools/ci/patchfil.mjs';
-import { side, maal, lesKilde, form as del } from './tools/ci/byggmerke.mjs';   // (the build's own marks, read one way by the build and the unit tests)   // (the patch notes in files of their own, steg 238)
+import { side, maal, lesKilde, form as del, tabell } from './tools/ci/byggmerke.mjs';   // (the build's own marks, read one way by the build and the unit tests)   // (the patch notes in files of their own, steg 238)
 import { brotliCompressSync, gzipSync, constants as ZC } from 'node:zlib';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -64,6 +64,8 @@ const DEMO = process.env.KYST_DEMO === '1';
 // version.json has "ch":"test", and the admin page gets the test project. Without it the build is as it was.
 const CHANNEL = process.env.KYST_CHANNEL === 'test' ? 'test' : '';
 const html = expand('index.html').replace('/*@demo*/false', DEMO ? 'true' : 'false');
+// the two tables of text are read as data: a line shaped as text that breaks one of them stops the build (byggmerke.mjs tabell)
+try { tabell(html, 'PATCH'); tabell(html, 'T'); } catch (e) { console.error(e.message); process.exit(1); }
 // every script must compile as a whole: the core and UI files share one script, so a name declared twice at the top level
 // (which node --check on each file cannot see) stops the page. Here it stops the build instead.
 for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)){

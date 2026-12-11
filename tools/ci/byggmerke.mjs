@@ -111,3 +111,77 @@ export function utvid(src, file, {merk = null, patch = null, mal = MAL} = {}, st
   PATCH.lastIndex = 0;
   return js && merk ? merk(file, 1) + out : out;
 }
+
+// ---------- the two tables of text, read as data (round 10 of the check of PR #571) ----------
+// The patch notes' list (PATCH) and the text table (T) are tables of text, and a change of them that is only text goes out without a
+// test. But a line shaped as text can break the table: «'x']» and then «['y',» laid in at the top made PATCH undefined in the page that
+// was built. So the build reads the two as data after the page is put together, without running anything (a small reader of
+// literals: texts, numbers, lists, objects, a spread of a list, comments), and stops when the value is anything but a list of
+// [id, date, title no, title en, [[line no, line en], …]] or an object of texts for each language, or when the statement does not
+// end where the value ends.
+const ESC = {n:'\n', t:'\t', "'":"'", '"':'"', '\\':'\\'};
+function lesVerdi(t, i0){
+  let i = i0;
+  const feil = why => { throw new Error(why + ' (ved «' + t.slice(i, i + 40).replace(/\n/g, ' ') + '»)'); };
+  const rom = () => { for (;;){ const m = /^(?:\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/)/.exec(t.slice(i, i + 4000)); if (!m) return; i += m[0].length; } };
+  const tekst = () => {
+    const q = t[i]; let out = ''; i++;
+    for (;;){
+      const c = t[i];
+      if (c === undefined || c === '\n') feil('en tekst som ikke slutter på linja');
+      if (c === q){ i++; return out; }
+      if (c !== '\\'){ out += c; i++; continue; }
+      const n = t[i + 1];
+      if (n in ESC){ out += ESC[n]; i += 2; }
+      else if (n === 'u' && /^[0-9a-fA-F]{4}$/.test(t.slice(i + 2, i + 6))){ out += String.fromCharCode(parseInt(t.slice(i + 2, i + 6), 16)); i += 6; }
+      else feil('et tegn etter omvendt skråstrek som ikke leses her');
+    }
+  };
+  const verdi = () => {
+    rom();
+    const c = t[i];
+    if (c === "'" || c === '"') return tekst();
+    if (c === '['){
+      i++; const out = [];
+      for (;;){
+        rom(); if (t[i] === ']'){ i++; return out; }
+        if (t.startsWith('...', i)){ i += 3; const v = verdi(); if (!Array.isArray(v)) feil('en spredning av noe som ikke er en liste'); out.push(...v); } else out.push(verdi());
+        rom(); if (t[i] === ','){ i++; continue; }
+        if (t[i] !== ']') feil('en liste uten komma eller slutt');
+      }
+    }
+    if (c === '{'){
+      i++; const out = Object.create(null);
+      for (;;){
+        rom(); if (t[i] === '}'){ i++; return out; }
+        let k; if (t[i] === "'" || t[i] === '"') k = tekst(); else { const m = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(t.slice(i, i + 200)); if (!m) feil('en nøkkel som ikke er et navn eller en tekst'); k = m[0]; i += k.length; }
+        rom(); if (t[i] !== ':') feil('en nøkkel uten kolon'); i++;
+        if (k in out) feil('nøkkelen «' + k + '» står to ganger');
+        out[k] = verdi();
+        rom(); if (t[i] === ','){ i++; continue; }
+        if (t[i] !== '}') feil('et objekt uten komma eller slutt');
+      }
+    }
+    const m = /^-?\d+(?:\.\d+)?/.exec(t.slice(i, i + 40));
+    if (m){ i += m[0].length; return Number(m[0]); }
+    feil('noe som ikke er en tekst, et tall, en liste eller et objekt');
+  };
+  const v = verdi(); rom();
+  if (t[i] !== ';') feil('setningen slutter ikke der verdien slutter');
+  return v;
+}
+const erTekst = s => typeof s === 'string' && s.length > 0;
+const FORM = {
+  PATCH: v => Array.isArray(v) && v.length > 0 && v.every(e => Array.isArray(e) && e.length === 5 && e.slice(0, 4).every(erTekst) && Array.isArray(e[4]) && e[4].length > 0
+    && e[4].every(l => Array.isArray(l) && l.length === 2 && l.every(erTekst))),
+  T: v => v && !Array.isArray(v) && typeof v === 'object' && Object.keys(v).length > 0 && Object.values(v).every(sp => sp && !Array.isArray(sp) && typeof sp === 'object' && Object.values(sp).every(x => typeof x === 'string')),
+};
+// The table «const <navn> = …;» of the page's text, read as data: the value, or an error that says what is not as it should be.
+export function tabell(html, navn){
+  // (T is the one at the start of a line, the shared scope's; a function may have a «const T» of its own further in)
+  const merke = (navn === 'T' ? '\n' : '') + 'const ' + navn + ' = ', a = html.indexOf(merke);
+  if (a < 0 || html.indexOf(merke, a + 1) >= 0) throw new Error('build: «' + merke.trim() + '» står ikke nøyaktig én gang i siden');
+  let v; try { v = lesVerdi(html, a + merke.length); } catch (e) { throw new Error('build: tabellen ' + navn + ' er ikke bare tekst: ' + e.message); }
+  if (!FORM[navn] || !FORM[navn](v)) throw new Error('build: tabellen ' + navn + ' har ikke formen den skal ha (' + (navn === 'PATCH' ? 'en liste av [id, dato, norsk, engelsk, [[norsk, engelsk], …]]' : 'et objekt av tekster per språk') + ')');
+  return v;
+}

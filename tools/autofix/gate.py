@@ -129,7 +129,32 @@ SHOT_MAX, SHOT_N = 200 * 1024, 4
 RETRY = 2   # how many times a test red with the fix, green without, is run again alone before it stops the fix
 DELER = 3   # at most this many of GitHub's machines for the PR's tests (one more runs the fix's own tests on the working branch)
 GREEN = ('OK', 'LES')
-BAD = [(re.compile(r'https?://(?!(www\.)?detstorebla\.no\b)|[\'"`=(]\s*//(?!(www\.)?detstorebla\.no\b)[A-Za-z0-9-]+\.[A-Za-z0-9.-]+', re.I), 'en adresse til en annen vert'),
+# The host of an address, read as a browser reads it (round 10 of the check of PR #571). Until then the host was matched from its
+# start, so «detstorebla.no.attacker.io» and «detstorebla.no@attacker.io» were ours: the name must end where the pattern ends, and
+# an «@» in the part before the path makes what stands before it a user name, never the host. A browser also ends that part at a
+# backslash. The lines are read both raw and normalised (NFKC makes the full-width «／» a slash, which a browser does not).
+ADR = re.compile(r'https?://([^\s\'"`<>)\]]*)|[\'"`=(]\s*//([A-Za-z0-9-]+\.[^\s\'"`<>)\]]*)', re.I)
+VERT_SPILL = re.compile(r'(?:www\.)?detstorebla\.no', re.I)
+
+
+def vert_av(adr):
+    """(host, why it is no plain host) of what follows «//» in an address: up to the first / \\ ? or #, without the port."""
+    auth = re.split(r'[/\\\\?#]', adr, maxsplit=1)[0]
+    if '@' in auth: return auth, 'en brukerdel foran @'
+    return auth.split(':', 1)[0], ''
+
+
+class _AnnenVert:
+    """BAD's first rule as something with search(): an address whose host is not the game's own."""
+    def __init__(self, ok): self.ok = ok
+    def search(self, code):
+        for m in ADR.finditer(code):
+            host, why = vert_av(m.group(1) if m.group(1) is not None else m.group(2))
+            if why or not self.ok.fullmatch(host): return True
+        return False
+
+
+BAD = [(_AnnenVert(VERT_SPILL), 'en adresse til en annen vert'),
        (re.compile(r'\beval\s*\(|\bnew\s+Function\b|\bFunction\s*\(\s*[\'"`]|\bimport\s*\('), 'tekst som kjøres som kode'),
        (re.compile(r'document\.cookie|sendBeacon|\bWebSocket\b|new\s+(Shared)?Worker\b|document\.write\b|\bsetTimeout\s*\(\s*[\'"`]'), 'noe en retting av spillet ikke trenger'),
        (re.compile(r'DSB_CLOUD|supabase|cloudRpc|localStorage\.clear|FEEDBACK_AGENT|service_role', re.I), 'skyen, lagringen eller nøklene')]
@@ -301,7 +326,7 @@ def bad_code(line, f='x.js'):
     (round 9 of the check of PR #571: whether a line that begins with // is a comment hangs on the line before it, and the gate
     reads line by line; see risiko.code_of). The line is read as NFKC, as Python reads a name: «ｓｕｂｐｒｏｃｅｓｓ» is subprocess."""
     code = unicodedata.normalize('NFKC', risiko.code_of(line))
-    return ([what for rx, what in BAD if rx.search(code)] if code else []) + [what for rx, what in RAA if rx.search(line)]
+    return ([what for rx, what in BAD if rx.search(code) or rx.search(line)] if code else []) + [what for rx, what in RAA if rx.search(line)]
 
 
 # ---------- the build's own marks (11.12.2026, the check of PR #571) ----------
@@ -349,7 +374,7 @@ def merker(f, line, finnes, ulest=()):
 T_DATA = ('.json', '.txt', '.md', '.csv')   # (read by a test, never run by themselves)
 T_URL = re.compile(r'https?://([^\s\'"`<>)\]]*)', re.I)
 # our own hosts, this machine, and the names kept for tests and examples (RFC 2606 and 6761), which lead nowhere
-T_VERT_OK = re.compile(r'^(?:(?:(?:www|test)\.)?detstorebla\.no|127\.0\.0\.1|localhost|(?:[a-z0-9-]+\.)*(?:test|example|invalid)|(?:[a-z0-9-]+\.)?example\.(?:com|org|net))(?=$|[:/?#])', re.I)
+T_VERT_OK = re.compile(r'(?:(?:www|test)\.)?detstorebla\.no|127\.0\.0\.1|localhost|(?:[a-z0-9-]+\.)*(?:test|example|invalid)|(?:[a-z0-9-]+\.)?example\.(?:com|org|net)', re.I)   # (the whole host: fullmatch, vert_av)
 T_ENV_OK = re.compile(r'os\.environ\.(?:get|setdefault)\(\s*[\'"]KYST_[A-Z0-9_]+[\'"]|os\.environ\[\s*[\'"]KYST_[A-Z0-9_]+[\'"]\s*\]|process\.env\.KYST_[A-Z0-9_]+\b')
 T_ENV = re.compile(r'\benviron\b|\bgetenv\b|process\.env\b|\bprocess\s*\[')
 T_RISIKO = [
@@ -383,10 +408,12 @@ def test_code(f, line):
     c = unicodedata.normalize('NFKC', line).strip(); py = f.lower().endswith('.py')
     if not c or f.lower().endswith(T_DATA): return []
     out = []
-    for m in T_URL.finditer(c):
-        if T_VERT_OK.match(m.group(1)): continue
-        if re.match(r'[A-Za-z0-9]', m.group(1)): out.append((True, 'en adresse til en annen vert'))
-        else: out.append((False, 'en adresse som settes sammen mens testen går'))
+    for tekst in dict.fromkeys((c, line.strip())):   # (the normalised line and the raw one: a browser does not normalise an address)
+        for m in T_URL.finditer(tekst):
+            host, why = vert_av(m.group(1))
+            if not why and T_VERT_OK.fullmatch(host): continue
+            if why or re.match(r'[A-Za-z0-9]', m.group(1)): out.append((True, 'en adresse til en annen vert'))
+            else: out.append((False, 'en adresse som settes sammen mens testen går'))
     for rx, what in T_RISIKO:
         if rx.search(T_ENV_OK.sub('', c) if rx is T_ENV else c): out.append((False, what))
     if f.count('/') == 1 and T_OPP2.search(c): out.append((False, 'filer utenfor repoet'))
@@ -416,7 +443,7 @@ def skann(files, diff_of, finnes=lambda p: False, ulest=()):
                 for what in bad_code(l, f): (risk if what == SKY else bad).append('%s: %s: %s' % (f, what, l.strip()[:140]))
                 for fault, what in merker(f, l, finnes, ulest): (bad if fault else risk).append('%s: %s: %s' % (f, what, l.strip()[:140]))
                 # (the text tables lay their texts into the page as HTML: no tag, entity or escape in a text that is added)
-                if f in risiko.TEKST_JS and risiko.tekst_feil(l): bad.append('%s: %s: %s' % (f, risiko.tekst_feil(l), l.strip()[:140]))
+                if f in risiko.TEKST_JS and risiko.tekst_feil(l, f): bad.append('%s: %s: %s' % (f, risiko.tekst_feil(l, f), l.strip()[:140]))
         elif f.startswith('tests/'):
             for l in lagt_til(diff_of(f)):
                 # (Python and Node run what follows a lone CR as a line of its own; the gate's test jobs would have run it)
@@ -571,6 +598,23 @@ def run_tests(root, names, env=None):
                            env=dict(os.environ, **(env or {})))
         out.update(results(p.stdout)); log += p.stdout[-6000:]
     return out, log[-6000:]
+
+
+def bevis_pa_bygg(root, R, dist, kjor=None):
+    """The boot test and the fix's own red-first tests run on another build of the same tree (dist: the build made as the
+    production is, for the trial on /auto/), each as the gate ran it in the test jobs: (green, the lines to print). The names
+    go through run_tests, the one place that decides how a test is run: a test in none of tests/run.py's lists, which a fix's
+    new test is, runs with 3D as its author ran it. Until this the workflow called tests/run.py itself, without --3d, and a
+    fix whose proof was a new 3D test was red here on every check that needs the picture and never went out alone (#536,
+    11.12.2026: vardetest «uten 3D · 2 OK» and FEIL on the rest). The last line is the count; a run's own count is not passed
+    on, so « 0 FEIL» stands there only when every test was green."""
+    names = list(dict.fromkeys(['boottest'] + [n for n in ((R.get('tests') or {}).get('bevis') or []) if isinstance(n, str) and re.fullmatch(r'[A-Za-z0-9_]+', n)]))
+    res, log = (kjor or run_tests)(root, names, {'KYST_DIST': dist})
+    lines = [l for l in log.split('\n') if l.strip() and not re.search(r'\d+ OK, \d+ FEIL', l)]
+    lines += ['%-4s %s (på bygget %s)' % (res.get(n) or 'FEIL', n, dist) for n in names]
+    ok = sum(1 for n in names if res.get(n) in GREEN)
+    lines.append('%d OK, %d FEIL av %d på det samme bygget: %s' % (ok, len(names) - ok, len(names), ' '.join(names)))
+    return ok == len(names), lines
 
 
 KYST = False   # --kyst: the builds the gate tests have the whole coast's map packs (the workflow's test jobs)
@@ -1207,22 +1251,30 @@ def _lenkeprove(rot):
     return out
 
 
-def _motmainprove(rot):
+def _motmainprove(rot, bevis3d=False):
     """The step of «mot-main» run as bash runs it (the coordinator's second check of steg 231): [(what, held)]. A small repository
     with a fix of the stylesheet, laid out as the job lays it out, the gate's files beside it as porten/, the build, the map packs
     and the tests played (Node, pip, tests/run.py), the gate itself real. With the job's files inside the tree the gate refused
-    to write its answer there (ut_ok), and every fix was stopped with «porten»: the step must come through to «ok»."""
+    to write its answer there (ut_ok), and every fix was stopped with «porten»: the step must come through to «ok».
+    bevis3d: the fix has a test of its own that is in none of the lists (as a fix's new test is), red without the fix and green
+    with it; the played tests/run.py writes down how it was called, and the call on the build that goes out must have --3d."""
     wf = open(os.path.join(rot, '.github', 'workflows', 'autofix.yml'), encoding='utf-8').read()
     w = tempfile.mkdtemp(prefix='gate-motmain-'); tmp = tempfile.mkdtemp(prefix='gate-motmain-tmp-')
     try:
         sc = wf_steg(wf, 'Rettingen alene på main: bygget og testene')
         g = lambda *a: subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false'] + list(a), cwd=w, capture_output=True, text=True, check=True).stdout.strip()
         g('init', '-q')
-        for f, txt in (('src/styles.css', 'a{}\n'), ('tests/run.py', "print('OK   boottest       1 s  x'); print(' 1 OK, 0 FEIL')\n"), ('tests/unit/run.mjs', '\n'),
+        spilt_run = ("import os, sys\nR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\nns = [a for a in sys.argv[2:] if not a.startswith('--')]\n"
+                     "open(os.path.join(os.environ['RUNNER_TEMP'], 'kall.txt'), 'a').write(' '.join(sys.argv[1:]) + ' | ' + os.environ.get('KYST_DIST', '') + chr(10))\n"
+                     "ok = os.path.exists(os.path.join(R, 'src', 'js', 'ui', 'fikset.js'))\nfor n in ns: print('%s %-14s 1 s  x' % ('OK  ' if ok or n == 'boottest' else 'FEIL', n))\nprint(' %d OK, 0 FEIL' % len(ns))\n")
+        for f, txt in (('src/styles.css', 'a{}\n'), ('tests/run.py', spilt_run if bevis3d else "print('OK   boottest       1 s  x'); print(' 1 OK, 0 FEIL')\n"), ('tests/unit/run.mjs', '\n'),
                        ('tools/map/game.py', "print('{\"kinds\": {\"chart\": [1], \"dtm\": [1]}}')\n"), ('tools/map/out/game/manifest.json', '{}\n'), ('build.mjs', '\n')):
             os.makedirs(os.path.dirname(os.path.join(w, f)), exist_ok=True); open(os.path.join(w, f), 'w').write(txt)
         g('add', '-A', '-f'); g('commit', '-q', '-m', 'main'); main = g('rev-parse', 'HEAD'); g('checkout', '-q', '-b', 'fiks')
-        open(os.path.join(w, 'src', 'styles.css'), 'a').write('b{}\n'); g('commit', '-q', '-am', 'fiks'); sha = g('rev-parse', 'HEAD')
+        open(os.path.join(w, 'src', 'styles.css'), 'a').write('b{}\n')
+        if bevis3d:
+            os.makedirs(os.path.join(w, 'src', 'js', 'ui')); open(os.path.join(w, 'src', 'js', 'ui', 'fikset.js'), 'w').write('var fikset = 1;\n'); open(os.path.join(w, 'tests', 'ny3dprove.py'), 'w').write('print(1)\n')
+        g('add', '-A'); g('commit', '-q', '-m', 'fiks'); sha = g('rev-parse', 'HEAD')
         for f in ('tools/autofix/gate.py', 'tools/regresjon/deler.py', 'tests/run.py', 'docs/spill-faq.md'):
             os.makedirs(os.path.dirname(os.path.join(w, 'porten', f)), exist_ok=True); shutil.copy(os.path.join(rot, f), os.path.join(w, 'porten', f))
         for f in glob.glob(os.path.join(rot, 'tools', 'regresjon', '*.json')) + glob.glob(os.path.join(rot, 'tools', 'ci', '*.json')) + glob.glob(os.path.join(rot, 'tools', 'ci', '*.py')):
@@ -1238,6 +1290,10 @@ def _motmainprove(rot):
         st = ''
         for f in (os.path.join(tmp, 'mm', 'status'), os.path.join(w, 'mm', 'status')):
             if os.path.exists(f): st = open(f).read().strip(); break
+        if bevis3d:
+            kf = os.path.join(tmp, 'kall.txt'); kalt = [l for l in (open(kf).read().split('\n') if os.path.exists(kf) else []) if l.endswith('| dist-pwa')]
+            return [('«mot-main» med et bevis porten kjørte med 3D: steget kommer gjennom (%s)' % (st or 'ingen status'), p.returncode == 0 and st == 'ok'),
+                    ('beviset kjøres med --3d på bygget som skal ut, som i testjobbene (%s)' % '; '.join(kalt)[:200], any('ny3dprove' in l.split('|')[0] and '--3d' in l.split('|')[0].split() for l in kalt))]
         return [('steget i «mot-main» kommer gjennom porten, bygget og testene (%s; %s)' % (st or 'ingen status', vask((p.stdout + p.stderr)[-160:])), p.returncode == 0 and st == 'ok')]
     except Exception as ex: return [('prøven av «mot-main» kunne ikke kjøres (%s)' % vask(getattr(ex, 'stderr', '') or ex, 200), False)]
     finally: shutil.rmtree(w, ignore_errors=True); shutil.rmtree(tmp, ignore_errors=True)
@@ -1261,7 +1317,7 @@ def _merkeprove(linje, fil=None, tekst='', i='src/js/ui/01-i18n.js', etter=None,
         g('init', '-q', '-b', 'arbeid')
         skriv('src/index.html', '<style>\n@include(styles.css)\n</style>\n<script>\n@include(js/ui/01-i18n.js)\n</script>\n'); skriv('src/styles.css', 'b{color:red}\n')
         skriv('src/js/ui/01-i18n.js', "const T = {\nno:{a:'b',\n c:'d'},\n};\nfunction t(k){ return T.no[k]; }\n")
-        skriv('src/js/ui/phone/07-patch.js', "  const PATCH = [\n    ['gammel-011226', '01.12.2026', 'Tittel', 'Title', [\n       ['Linje.', 'Line.']]],\n  ];\n  function patch(){\n    const h = [];\n    if (S.test)\n      h.push('x');\n    return h;\n  }\n")
+        skriv('src/js/ui/phone/07-patch.js', "  const PATCH = [\n    ['gammel-011226', '01.12.2026', 'Tittel', 'Title', [\n       ['Linje.', 'Line.']]]];\n  function patch(){\n    const h = [];\n    if (S.test)\n      h.push('x');\n    return h;\n  }\n")
         skriv('src/data/mottak.json', '{"a": 1}\n'); skriv('docs/les.md', 'x\n')
         g('add', '-A'); g('commit', '-q', '-m', 'utgangspunktet'); g('checkout', '-q', '-b', 'fiks')
         if etter:
@@ -1833,6 +1889,18 @@ def selftest():
     chk('en feil i porten selv er alltid 2', 'except Exception as e' in open(os.path.abspath(__file__), encoding='utf-8').read().split("if __name__ == '__main__':")[-1], True)
     chk('utfall skiller stoppet fra venter etter portens eget svar', J['utfall'].count('gate.py --les svar/gate.json --sha "$SHA" --kjoring "$GITHUB_RUN_ID"') == 1 and '[ "$kode" = 3 ] && [ "${{ needs.gate.outputs.code }}" = 3 ]' in J['utfall'], True)
     chk('--sjekk-kontroll sier nei til alt som ikke er lav eller middels', 'flettes aldri av seg selv' in inspect.getsource(main), True)
+    # ---------- the proofs on the build that goes out are run as the gate ran them (grunnmur/prove-3d, after #536) ----------
+    kall = []
+    def spilt(svar):
+        def k(root, names, env=None): kall.append((list(names), dict(env or {}))); return dict(svar), 'OK   boottest  3 s\n 2 OK, 0 FEIL, 0 å lese\n'
+        return k
+    okb, lb = bevis_pa_bygg('x', {'tests': {'bevis': ['vardetest', 'unit']}}, 'dist-pwa', spilt({'boottest': 'OK', 'vardetest': 'OK', 'unit': 'OK'}))
+    chk('bevisene på bygget går gjennom run_tests, med bygget som KYST_DIST', (okb, kall[-1], lb[-1].startswith('3 OK, 0 FEIL av 3')), (True, (['boottest', 'vardetest', 'unit'], {'KYST_DIST': 'dist-pwa'}), True))
+    okb, lb = bevis_pa_bygg('x', {'tests': {'bevis': ['vardetest']}}, 'dist-pwa', spilt({'boottest': 'OK', 'vardetest': 'FEIL'}))
+    chk('ett rødt bevis: ikke grønt, og « 0 FEIL» står ingen steder i utskriften (kjøringens egen telling sendes ikke videre)', (okb, [l for l in lb if ' 0 FEIL' in l], lb[-1].startswith('1 OK, 1 FEIL av 2')), (False, [], True))
+    chk('et bevis uten svar er rødt, og et navn som ikke er et testnavn, kjøres ikke', (bevis_pa_bygg('x', {'tests': {'bevis': ['vardetest']}}, 'd', spilt({'boottest': 'OK'}))[0], bevis_pa_bygg('x', {'tests': {'bevis': ['--3d', 'a b', 'ok1']}}, 'd', spilt({'boottest': 'OK', 'ok1': 'OK'}))[0], kall[-1][0]), (False, True, ['boottest', 'ok1']))
+    chk('bevis_pa_bygg kjører testene med run_tests (der --3d avgjøres), og mot-main kaller den, ikke tests/run.py selv', ('(kjor or run_tests)(root, names' in inspect.getsource(bevis_pa_bygg), 'gate.py --bevis-pa-bygg dist-pwa' in J['mot-main'], 'python3 tests/run.py smoke' in J['mot-main']), (True, True, False))
+    for what, got in _motmainprove(ROOT, bevis3d=True): chk(what, got, True)
     # ---------- the follow-up of steg 231 (grunnmur/porten-rest): what the third check left as notes ----------
     # 1. «Slipp» reads the emergency brake as autofix does: only «not found» is no brake. Its own step, run with curl played
     SL = open(os.path.join(ROOT, '.github', 'workflows', 'slipp.yml'), encoding='utf-8').read(); bs = wf_steg(SL, 'Hva som slippes'); bs = bs[:bs.index('git fetch -q origin main')] + 'echo GIKK-VIDERE\n'
@@ -1954,6 +2022,25 @@ def selftest():
              _merkeprove('{}', i=pl, etter='if (S.test)', tekstsvar=True)[1], _merkeprove("{a:'x'}", i=pl, etter='if (S.test)', tekstsvar=True)[1], _merkeprove(" ny:'Hei',", tekstsvar=True)[1]),
             (('UT', True), ('UT', True), False, False, False))
     except (OSError, subprocess.TimeoutExpired) as x: print('--   git eller node ikke her: prøven av runde 9 er ikke kjørt (%s)' % x)
+    # round 10 of the check: the host of an address is read as a browser reads it (the user part before «@», a longer name that
+    # only begins as ours), on the raw line and on the normalised one
+    chk('verten leses som nettleseren leser den, i spillets kode', [sk('src/js/ui/08-actions.js', l)[0] for l in ("  open('https://detstorebla.no.attacker.io/');", "  open('https://detstorebla.no@attacker.io/');", "  open('https://detstorebla.no:443@attacker.io/');",
+        "  open('https://detstorebla.no\uff0f@attacker.io/');", "  x = '//detstorebla.no.attacker.io/a';", "  open('https://detstorebla.no/om');", "  open('https://www.detstorebla.no:443/om?a=b#c');", "  open('https://detstorebla.no');")], [1, 1, 1, 1, 1, 0, 0, 0])
+    chk('verten leses som nettleseren leser den, i en test', [sk('tests/ny.py', l) for l in ("    await pg.goto('https://localhost:1@attacker.io/x')", "    u = 'https://example.com\uff0f@attacker.io/x'", "    u = 'https://example.com.attacker.io/x'", "    u = 'http://127.0.0.1@attacker.io/'",
+        "    u = 'http://127.0.0.1:8000/index.html#a'", "    u = 'https://sb.test/rest/v1'", "    u = 'https://test.detstorebla.no/version.json'", "    u = 'http://localhost:%d/' % port")], [(1, 0)] * 4 + [(0, 0)] * 4)
+    # ... and a line shaped as text can break the table: the build reads the two tables as data and stops on any other shape
+    try:
+        tb = lambda navn, js: subprocess.run(['node', '--input-type=module', '-e', "import * as m from %s; try { m.tabell(process.argv[1], process.argv[2]); console.log('BYGGER'); } catch (e) { console.log('FEIL'); }" % json.dumps('file://' + os.path.join(ROOT, 'tools', 'ci', 'byggmerke.mjs')), js, navn],
+                                     capture_output=True, text=True, timeout=60).stdout.strip()
+        P0 = "  const PATCH = [\n    ...[[\"ny-1\",\"11.12.2026\",\"T\",\"T\",[[\"a\",\"b\"]]]],\n%s    ['g-1', '01.12.2026', 'Tittel', 'Title', [\n       ['Linje, boat\\'s.', 'Line.'],  // (x)\n       ['To.', 'Two.']]]];\n  const patchNew = 1;\n"
+        T0 = "// i18n\nconst T = {\nno:{a:'b', c:'d {0}',\n e:'f'},\nen:{a:'B'%s},\n};\nfunction t(k){ return k; }\n"
+        chk('byggets vegg for tabellene: lista og teksttabellen slik de er, bygger', (tb('PATCH', P0 % ''), tb('T', T0 % '')), ('BYGGER', 'BYGGER'))
+        chk('byggets vegg for tabellene stopper en liste som ikke lenger er en liste av notater',
+            [tb('PATCH', P0 % x) for x in ("    'x']\n    ['y',\n", "    ['a-1', '11.12.2026', 'T', 'T', [['a']]],\n", "    ['a-1', '11.12.2026', 'T', [['a', 'b']]],\n", "    ['a-1', '11.12.2026', 'T', 'T', [['a', f()]]],\n", "    ['a-1', '11.12.2026', 'T', 'T', [['a', `b`]]],\n", "    ['a-1', 7, 'T', 'T', [['a', 'b']]],\n", "    'x',\n")], ['FEIL'] * 7)
+        chk('byggets vegg for tabellene stopper en teksttabell som ikke er tekster per språk', [tb('T', T0 % x) for x in (", b:f()", ", b:{c:'d'}", ", b:['x']", ", b:1", "}\n {x:'y'", ", a:'to ganger'", ", b:`x`")], ['FEIL'] * 7)
+    except (OSError, subprocess.TimeoutExpired) as x: print('--   node ikke her: byggets vegg for tabellene er ikke prøvd (%s)' % x)
+    B10 = open(os.path.join(ROOT, 'build.mjs'), encoding='utf-8').read()
+    chk('build.mjs leser de to tabellene som data etter sammensettingen', "tabell(html, 'PATCH')" in B10 and "tabell(html, 'T')" in B10, True)
     PJ = open(os.path.join(ROOT, 'src', 'js', 'ui', 'phone', '07-patch.js'), encoding='utf-8').read()
     chk('patchnotatene legges i siden som tekst, ikke som HTML (tittel, dato og hver linje gjennom pe)', ("pe(L(no, en))" in PJ, "pe(date)" in PJ, "'<li>' + pe(L(l[0], l[1])) + '</li>'" in PJ, "'<li>' + L(l[0], l[1])" in PJ), (True, True, True, False))
     # round 2 of the check of PR #571: the build is the wall, whatever the gate read
@@ -2020,7 +2107,7 @@ def main():
     ap.add_argument('--pr'); ap.add_argument('--kontroll'); ap.add_argument('--sjekk-kontroll', action='store_true')
     ap.add_argument('--oppfrisk-kontroll', action='store_true'); ap.add_argument('--nokkel', default=''); ap.add_argument('--lagret'); ap.add_argument('--lagre')
     ap.add_argument('--kyst', action='store_true'); ap.add_argument('--forbered', action='store_true'); ap.add_argument('--alt', action='store_true'); ap.add_argument('--rent', action='store_true')
-    ap.add_argument('--bevis'); ap.add_argument('--les'); ap.add_argument('--sha', default=''); ap.add_argument('--kjoring', default='')
+    ap.add_argument('--bevis'); ap.add_argument('--les'); ap.add_argument('--bevis-pa-bygg'); ap.add_argument('--sha', default=''); ap.add_argument('--kjoring', default='')
     a = ap.parse_args()
     if a.selftest: sys.exit(selftest())
     KYST = a.kyst
@@ -2030,6 +2117,12 @@ def main():
         except (OSError, ValueError): R = None
         ok = bevis(R, a.sha, a.kjoring)
         print(('BEVIS-OK %s' % a.sha) if ok else 'INGEN BEVIS: %s er ikke en fullført avgjørelse med ja for %s i kjøring %s' % (a.bevis, a.sha, a.kjoring)); sys.exit(0 if ok else 1)
+    if a.bevis_pa_bygg:   # for «mot-main»: the proofs on the build that goes out, each run as the gate ran it (runs the fix's code)
+        try: R = json.load(open(a.plan, encoding='utf-8'))
+        except (OSError, ValueError, TypeError): R = {}
+        ok, lines = bevis_pa_bygg(REPO, R, a.bevis_pa_bygg)
+        for l in lines: skriv(l)
+        sys.exit(0 if ok else 1)
     if a.les:   # for the workflow: the answer of a finished decision, from the file (les_kode)
         try: R = json.load(open(a.les, encoding='utf-8'))
         except (OSError, ValueError): R = None
