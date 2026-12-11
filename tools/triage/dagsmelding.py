@@ -95,13 +95,30 @@ def punkt2(ut, tidligere):
     return (JA if snitt >= SNITT else NEI), tekst
 
 
-def punkt3(tilbake, feilet, lagringsfeil, tapt=None):
+def nye_feiltyper(dag, uke, since):
+    """How many of the last day's kinds of fault (dag, rows of the error list) are new: not seen before `since` in the longer list
+    (uke, the same list over more days, each row with its 'first'). A kind the longer list does not show (it is cut at the most
+    frequent) counts as new: what cannot be told to be old, is not called old. Only the count leaves here, never a text."""
+    def naar(e):
+        try: return ts(e.get('first'))
+        except (ValueError, TypeError, AttributeError): return None   # (a time that cannot be read: the kind counts as new)
+    sett = {e.get('msg'): naar(e) for e in uke}
+    return sum(1 for e in dag if not (sett.get(e.get('msg')) is not None and sett[e.get('msg')] < since))
+
+
+def punkt3(tilbake, feilet, lagringsfeil, tapt=None, nye=None):
     """tilbake: the roll-backs of the last day (texts); feilet: roll-outs to detstorebla.no that failed; lagringsfeil: (kinds, times)
-    of the save faults in the error list, or None; tapt: the number of saves lost, None while nothing can count it."""
+    of the save faults in the error list, or None; tapt: the number of saves lost, None while nothing can count it; nye: how many of
+    those kinds are new the last day, or None.
+    Jonas 11.12.2026 (choice A, with no counter of saves lost in the database): the point holds when nothing was rolled back, no
+    roll-out to detstorebla.no failed (the save gate is a step in each) and the error list has no new kind of save fault. A list that
+    cannot be read is never yes."""
     malt = '%s, %s til detstorebla.no feilet' % (flere(len(tilbake), 'tilbakerulling', 'tilbakerullinger') if tilbake else 'ingen tilbakerulling', flere(feilet, 'utrulling', 'utrullinger') if feilet else 'ingen utrulling')
     if lagringsfeil is not None: malt += ', feillista har %s med lagringen (%d ganger)' % (flere(lagringsfeil[0], 'feiltype', 'feiltyper'), lagringsfeil[1])
     if tapt is None:
-        return UMALT, 'ingen teller for tapte lagringer kan leses av et skript ennå%s. Målt: %s' % ('; om tilbakerullingen rammet en lagring, kan heller ikke leses' if tilbake else '', malt)
+        if lagringsfeil is None or nye is None: return UMALT, 'feiltypene med lagringen kunne ikke leses fra feillista. Målt: %s' % malt
+        malt += ', %s' % ('%s av dem ny siste døgn' % nye if nye else 'ingen ny siste døgn')
+        return (NEI if tilbake or feilet or nye else JA), malt + ' (tapte lagringer telles ikke; dette er målet)'
     if tapt or tilbake: return NEI, '%s tapt. %s' % (flere(tapt, 'lagring', 'lagringer'), malt)
     return JA, malt
 
@@ -375,7 +392,13 @@ def real(a):
     try:
         err = [e for e in (agent.call('tech', days=1) or {}).get('errors') or [] if LAGRING.search(e.get('msg') or '')]
         lagringsfeil = (len(err), sum(int(e.get('n') or 0) for e in err))
-    except SystemExit as e: lagringsfeil = None; feil.append('feillista: %s' % str(e)[:120])
+        # (new the last day: against the same list over eight days, so a fault that has stood for a week is not counted as the day's)
+        # (the list is cut at the 40 most frequent kinds: a kind the eight days do not show is looked for in three, where fewer kinds compete)
+        uke = ((agent.call('tech', days=8) or {}).get('errors') or []) if err else []
+        if err and {e.get('msg') for e in err} - {e.get('msg') for e in uke}:
+            uke = uke + [e for e in (agent.call('tech', days=3) or {}).get('errors') or [] if e.get('msg') not in {u.get('msg') for u in uke}]
+        nye = nye_feiltyper(err, uke, since) if err else 0
+    except SystemExit as e: lagringsfeil = None; nye = None; feil.append('feillista: %s' % str(e)[:120])
     try: auto = (agent.call('list2', lim=1) or {}).get('auto')        # (only the block of numbers is read; the rows are never kept)
     except SystemExit: auto = None
     kn = hent(PROD + 'kanari.json?t=%d' % now)
@@ -383,7 +406,7 @@ def real(a):
     try: kanari = (gh('repos/%s/actions/variables/KANARI' % REPO).get('value') or '').strip().lower() == 'on'
     except Exception: pass                                           # (the variable cannot be read from every session: then the server's file decides)
     talt = None if ut is None else sum(1 for u in ut if u['teller'])
-    punkter = [punkt1(runs, now), punkt2(talt, [e.get('ut') or 0 for e in rekke(logg, dato)]), punkt3(tilbake, feilet, lagringsfeil), punkt4(auto), punkt5(les_grep(since, feil))]
+    punkter = [punkt1(runs, now), punkt2(talt, [e.get('ut') or 0 for e in rekke(logg, dato)]), punkt3(tilbake, feilet, lagringsfeil, nye=nye), punkt4(auto), punkt5(les_grep(since, feil))]
     e, uke = tell(logg, dato, [p[0] for p in punkter], mangler(auto, kanari), talt)
     body, top = render({'dato': oslo.strftime('%d.%m.%Y'), 'venter_pr': venter_pr, 'venter_sak': venter_sak, 'staar': staar, 'ut': ut or [], 'tilbake': tilbake, 'punkter': punkter, 'uke': uke})
     if feil: body += '\nKunne ikke leses: ' + '; '.join(feil) + '\n'
@@ -416,7 +439,17 @@ def selftest():
     eq('2: snittet over uka', (punkt2(2, [8, 6])[0], punkt2(2, [5, 5])[0]), (JA, NEI))
     eq('2: kan ikke leses er aldri ja', punkt2(None, [9, 9])[0], UMALT)
     # 3: never yes while nothing counts the saves lost
-    eq('3: uten teller for tapte lagringer', punkt3([], 0, (0, 0))[0], UMALT)
+    # (Jonas 11.12.2026, choice A: with no counter of saves lost, the day holds when nothing was rolled back, no roll-out to
+    # detstorebla.no failed and the error list has no new kind of save fault; what cannot be read is never yes)
+    eq('3: uten teller, alt rolig', punkt3([], 0, (2, 9), nye=0)[0], JA)
+    eq('3: uten teller, en ny feiltype med lagringen', punkt3([], 0, (1, 3), nye=1)[0], NEI)
+    eq('3: uten teller, en tilbakerulling eller en feilet utrulling', (punkt3(['x'], 0, (0, 0), nye=0)[0], punkt3([], 1, (0, 0), nye=0)[0]), (NEI, NEI))
+    eq('3: feillista kan ikke leses er aldri ja', (punkt3([], 0, None, nye=0)[0], punkt3([], 0, (0, 0))[0]), (UMALT, UMALT))
+    uke = [{'msg': 'gammel lagring', 'first': '2026-12-05T08:00:00+00:00'}, {'msg': 'ny lagring', 'first': '2026-12-11T09:00:00.5+00:00'}]
+    eq('3: en feiltype sett før siste døgn er ikke ny', nye_feiltyper([{'msg': 'gammel lagring'}], uke, ts('2026-12-10T12:00:00Z')), 0)
+    eq('3: en feiltype først sett siste døgn er ny', nye_feiltyper([{'msg': 'ny lagring'}, {'msg': 'gammel lagring'}], uke, ts('2026-12-10T12:00:00Z')), 1)
+    eq('3: en tid som ikke kan leses, regnes som ny', nye_feiltyper([{'msg': 'a'}], [{'msg': 'a', 'first': 'i går'}], 0), 1)
+    eq('3: en feiltype uka ikke viser (lista er kuttet), regnes som ny', nye_feiltyper([{'msg': 'utenfor lista'}], uke, ts('2026-12-10T12:00:00Z')), 1)
     eq('3: sier hva som er målt', 'ingen tilbakerulling, ingen utrulling til detstorebla.no feilet' in punkt3([], 0, None)[1], True)
     eq('3: med teller', (punkt3([], 0, None, tapt=0)[0], punkt3([], 0, None, tapt=2)[0], punkt3(['x'], 0, None, tapt=0)[0]), (JA, NEI, NEI))
     # 4
