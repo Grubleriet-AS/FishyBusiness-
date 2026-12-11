@@ -35,6 +35,10 @@ Valg økta tok selv (kan snus):
 
 **Lagringene og domenet:** lokale lagringer (`kystfiske_v2` i `localStorage`) og PWA-installasjonen hører til én adresse. En gjest som har spilt på detstorebla.no, finner ikke lagringen sin på .com. En spiller med konto får den fra skyen. Derfor sier .com «registrer deg» like tidlig som .no, og en gjest flyttes aldri mellom adressene.
 
+## Steg 229 bygd (11.12.2026)
+
+Logoen kom fra Jonas samme dag (sporet til vektor). Domenet ble pekt av Jonas. Bygd: den engelske døra (`index-en.html`), språket og navnet etter adressen (`core/00b-game-site.js`), lenkene, Caddy og `setup.sh`, reléenes origins, `SITES` i `shop-checkout`, `cloud.json`, oppetiden, de engelske tekstene som sa «Det Store Blå», og Folk 2-figurene på .com (de var bare på for detstorebla.no). Det Jonas må gjøre: `docs/spill-dette/229.md`. Systemet: «The Cold Blue» i `docs/systemer/skyen-og-felles-verden.md`.
+
 ## Stegene
 
 | Steg | Hva | Eier |
