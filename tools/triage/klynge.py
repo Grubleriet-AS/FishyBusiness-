@@ -134,7 +134,7 @@ def alvor_err(msg, src):
     m = (msg or '').lower(); s = (src or '').lower()
     if s == 'crash' or m.startswith('krasj'): return 5
     if '3d svart skjerm' in m or 'én farge' in m or 'nan i kameraet' in m or 'nan i egen båt' in m: return 5
-    if re.search(r'kystfiske_v2|save_put|lagringen feilet|save failed', m): return 5
+    if s == 'save' or re.search(r'kystfiske_v2|save_put|lagringen feilet|save failed', m): return 5   # (a lost save: level 1 of the priorities, whatever the count)
     if s == 'hang' or m.startswith('heng'): return 2
     if s == 'resource' or m.startswith('resource:'): return 2
     if s == 'console': return 2
@@ -144,6 +144,30 @@ def alvor_err(msg, src):
 def start_weight(msg, file):
     m = (msg or '').lower()
     return 2.0 if ('under lasting' in m or 'boot' in m or file.endswith(('ui/11-boot.js', 'errtrap.js'))) else 1.0
+
+
+LAGER = re.compile(r'"(kb|store)":\s*(\d+)')
+
+
+def lager(e):
+    """The size of the save and of the device's storage (kB) a save error was reported with: the row's own fields (tech2's «save»), or
+    read out of the stack the game sent them in (ui/02-format-state.js save: {"kb":…,"store":…}). {} for an error without them."""
+    out = {k: e[k] for k in ('kb', 'store') if isinstance(e.get(k), (int, float)) and not isinstance(e.get(k), bool)}
+    if (e.get('src') or '') == 'save':
+        for k, v in LAGER.findall(str(e.get('stack') or '')[:2000]): out.setdefault(k, int(v))
+    return out
+
+
+def with_save(errors, save):
+    """The error list with the save errors put in (steg 227). tech_view cuts the list at the 40 most frequent kinds, so a save error
+    with few hits (one player's device with no room, 17 sessions) was never seen by the triage; tech2 has them by themselves («save»:
+    the source save, «Lagringen feilet», save_put, kystfiske_v2, whatever their count). A kind that is in both stands once, with the
+    sizes from the save list."""
+    out = [dict(e) for e in errors or []]; at = {e.get('msg'): e for e in out}
+    for e in save or []:
+        if e.get('msg') in at: at[e.get('msg')].update({k: e[k] for k in ('kb', 'store') if e.get(k) is not None})
+        else: out.append(dict(e)); at[e.get('msg')] = out[-1]
+    return out
 
 
 def clusters(errors):
@@ -167,6 +191,7 @@ def clusters(errors):
             if g not in c['gpus']: c['gpus'].append(g)
         if len(c['examples']) < 3 and e.get('msg') not in c['examples']: c['examples'].append(e.get('msg'))
         c['alvor'] = max(c['alvor'], alvor_err(e.get('msg'), e.get('src')))
+        for k, v in lager(e).items(): c[k] = max(c.get(k) or 0, v)
     for c in out.values():
         c['versions'] = sorted(c['versions'])
         c['vekt'] = start_weight(c['msg'], c['file'])
@@ -662,9 +687,10 @@ def real_run(a):
     if a.fra:
         fbd = json.load(open(os.path.join(a.fra, 'feedback.json'), encoding='utf-8')); tech = json.load(open(os.path.join(a.fra, 'tech.json'), encoding='utf-8'))
     else:
-        fbd = agent.feedback_list(100) or {}; tech = agent.call('tech', days=7) or {}
+        fbd = agent.feedback_list(100) or {}; tech = agent.tech_list(7) or {}   # (tech2: the save errors by themselves, steg 227)
         json.dump(fbd, open(os.path.join(a.out, 'feedback.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         json.dump(tech, open(os.path.join(a.out, 'tech.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    tech['errors'] = with_save(tech.get('errors'), tech.get('save'))   # (a save error is in the list whatever its count)
     now = datetime.datetime.now(datetime.timezone.utc)
     why = []
     try: prs = gh('repos/%s/pulls?state=all&sort=updated&direction=desc&per_page=100' % REPO)   # (100: «prøvd» looks PROVD_DAGER back for a PR naming the id)
@@ -797,6 +823,39 @@ def selftest():
     eq('alvor svart', alvor_err('3D svart skjerm på dagtid', 'view3d gfx'), 5)
     eq('alvor heng', alvor_err('Heng: spillet sto stille i 6 s · kart', 'hang'), 2)
     eq('alvor kast', alvor_err("Cannot read properties of null (reading 'x')", 'ui/08-actions.js:10:2'), 3)
+    # a save error never falls outside the triage (steg 227): the list is cut at the 40 most frequent kinds, the save errors come by
+    # themselves (tech2's «save») and are put in whatever their count; the source save weighs as a lost save; the sizes come along
+    eq('alvor kilden save', alvor_err('Lagringen har ugyldige tall: boat.fuel', 'save'), 5)
+    eq('alvor lageret fullt', alvor_err('Lagringen feilet: QuotaExceededError: The quota has been exceeded.', 'save'), 5)
+    topp = [{'msg': 'Vanlig feil %d' % i, 'src': 'ui/08-actions.js:1:1', 'n': 100 - i, 'sessions': 50, 'players': 9, 'first': iso(30), 'last': iso(1), 'versions': ['v1']} for i in range(40)]
+    full = {'msg': 'Lagringen feilet: QuotaExceededError: The quota has been exceeded.', 'src': 'save', 'n': 17, 'sessions': 17, 'players': 1, 'first': iso(40), 'last': iso(20),
+            'versions': ['v1'], 'platforms': {'ios': 17}, 'stack': '{"kb":1481,"store":2776}'}
+    eq('uten lagringslista: feilen er ikke blant de 40', [c for c in clusters(with_save(topp, None)) if 'Lagringen feilet' in c['msg']], [])
+    med = with_save(topp, [dict(full, kb=1481, store=2776), dict(topp[3])])
+    eq('med lagringslista: 40 + 1, og den som alt sto der, står én gang', (len(med), sum(1 for e in med if e['msg'] == 'Vanlig feil 3')), (41, 1))
+    cf = next((c for c in clusters(med) if 'Lagringen feilet' in c['msg']), {})
+    eq('lagringsfeilen er en klynge med alvor 5 og størrelsene', (cf.get('alvor'), cf.get('sessions'), cf.get('kb'), cf.get('store')), (5, 17, 1481, 2776))
+    eq('størrelsene leses fra stacken når feltene mangler (den gamle lista)', [clusters(with_save([full], None))[0].get(k) for k in ('kb', 'store')], [1481, 2776])
+    eq('en feil uten størrelser har ingen', [clusters(topp[:1])[0].get(k) for k in ('kb', 'store')], [None, None])
+    dfull = decide([], [], med, [], None, now, {'lav': True, 'hoy': True, 'middels': True, 'middels_hoy': True, 'filer': []})
+    eq('lagringsfeilen fra én spiller går til retting (17 økter × alvor 5)', cf.get('id') in [c['id'] for c in dfull['rett']], True)
+    # the fetch: tech2 when the function has it, else the old list with the last day's save errors and their sizes from the stack
+    ag = load_agent(); seen = []
+    def fake(op, **kw):
+        seen.append((op, kw.get('days')))
+        if op == 'tech2': sys.exit('feedback-agent tech2: unknown op')
+        return {'errors': ([dict(full)] if kw.get('days') == 1 else list(topp)), 'days': kw.get('days')}
+    real_call = ag.call; ag.call = fake
+    try: tl = ag.tech_list(7)
+    finally: ag.call = real_call
+    eq('uten tech2: den gamle lista, og lagringsfeilene fra siste døgn', (seen, len(tl['errors']), [(e['msg'][:16], e.get('kb'), e.get('store')) for e in tl['save']]),
+       ([('tech2', 7), ('tech', 7), ('tech', 1)], 40, [('Lagringen feilet', 1481, 2776)]))
+    ag.call = lambda op, **kw: {'errors': list(topp), 'save': [dict(full, kb=1481, store=2776)]} if op == 'tech2' else sys.exit('skal ikke kalles: ' + op)
+    try: tl2 = ag.tech_list(7)
+    finally: ag.call = real_call
+    eq('med tech2: ett kall, og lagringsfeilene står i «save»', (len(tl2['errors']), len(tl2['save'])), (40, 1))
+    tf = task(cf.get('id') or '00000000', {'tilbakemeldinger': [], 'klynger': [cf]}, {})
+    eq('oppgaven har størrelsene', '- lager: lagringen 1481 kB, lageret 2776 kB' in tf, True)
     E = [{'msg': 'Heng: spillet sto stille i 7 s · 3d', 'src': 'hang', 'n': 3, 'sessions': 2, 'players': 2, 'first': iso(30), 'last': iso(5), 'versions': ['v1']},
          {'msg': 'Heng: spillet sto stille i 9 s · 3d', 'src': 'hang', 'n': 1, 'sessions': 1, 'players': 1, 'first': iso(20), 'last': iso(4), 'versions': ['v2']},
          {'msg': 'Krasj: siden stoppet mens den var på skjermen · under lasting', 'src': 'crash', 'n': 2, 'sessions': 2, 'players': 2, 'first': iso(3), 'last': iso(1),
@@ -1288,7 +1347,8 @@ def task(key, triage, fbd):
         reg = k.get('regresjon') or {}
         c = {'melding': public_text(k.get('msg')), 'sted': (k.get('file') or k.get('src') or '') + ((':' + k['fn']) if k.get('fn') else ''), 'økter': k.get('sessions'),
              'versjoner': ', '.join(str(v) for v in (k.get('versions') or [])[-4:]), 'plattformer': ', '.join(sorted(k.get('platforms') or {})), 'alvor': k.get('alvor'), 'risiko': k.get('risiko'),
-             'test': reg.get('test'), 'sak': ('regresjon #%s' % reg['sak']) if reg.get('sak') else None}
+             'test': reg.get('test'), 'sak': ('regresjon #%s' % reg['sak']) if reg.get('sak') else None,
+             'lager': ', '.join('%s %d kB' % (n, k[f]) for f, n in (('kb', 'lagringen'), ('store', 'lageret')) if isinstance(k.get(f), (int, float))) or None}
         fids = [str(x) for x in (k.get('feedback') or [])[:3]]
     text = NS.oppgave(ref, [('tilbakemelding #%s' % f, felt(f)) for f in fids], c)
     for row in rows.values():   # the last guard: whatever went wrong above, the task never repeats a player
