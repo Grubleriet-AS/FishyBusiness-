@@ -320,7 +320,9 @@ function jobsDone(){ if (!S.jobs || !S.jobs.length) return null; let m = null; f
 // She lies still while the way is found; the three nearest places are tried, and found none, she goes home the way she came.
 const SHELTER = {tries:5, n:0};
 function shelterReturn(W, hsOver){
-  const b = S.boat, from = {x:b.pos.x, y:b.pos.y}, vid = S.cur, tok = ++SHELTER.n, speed = S.plan ? S.plan.speed : S.draftSpeed, ops = !!(S.plan && S.plan.ops);
+  // (a plan boat lying at sea between its trips, at anchor or by her gear, has no route: the way is the plan's trip, else the engine
+  // holds the plan as taken over, drTook, and with the game closed she lay at the quay out of the plan; tilbakemelding #1005)
+  const b = S.boat, from = {x:b.pos.x, y:b.pos.y}, vid = S.cur, tok = ++SHELTER.n, speed = S.plan ? S.plan.speed : S.draftSpeed, ops = S.plan ? !!S.plan.ops : !!(typeof plan2Ops === 'function' && (o => o && o.on && !o.held)(plan2Ops()) && !plan2HandJig());
   const why = hsOver ? ['Sjøen økte til ' + hsOver.toFixed(1).replace('.', ',') + ' m', 'The sea rose to ' + hsOver.toFixed(1) + ' m'] : ['Vinden økte til ' + W.toFixed(1).replace('.', ',') + ' m/s', 'Wind rose to ' + W.toFixed(1) + ' m/s'];
   if (b.gop) gopAbort('return');
   S.plan = null; b.status = 'idle'; b.v = 0; b.fishUntil = null; S.shelter = {tok, W};
@@ -347,7 +349,7 @@ function shelterReturn(W, hsOver){
 }
 function startReturn(auto, W, home, hsOver, opsKeep){
   // the plan's trips always take the nearest quay (the plan has its own limits); the player's own trips follow the setting
-  const ops = opsKeep != null ? opsKeep : !!(S.plan && S.plan.ops);
+  const ops = opsKeep != null ? opsKeep : S.plan ? !!S.plan.ops : !!(typeof plan2Ops === 'function' && (o => o && o.on && !o.held)(plan2Ops()) && !plan2HandJig());   // (the plan's boat lying at sea: shelterReturn)
   if (auto && !home && ops && S.plan && S.plan.p2 && plan2Shelter(W, hsOver)) return;   // Driftsplan 2: shelter on the kept legs, no search (06h-plan2-engine.js)
   if (auto && !home && (ops || S.settings.autoTo !== 'home')){ shelterReturn(W, hsOver); return; }
   const b = S.boat, tr = S.trail.slice().reverse(), wps = [];
