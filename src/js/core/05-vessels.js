@@ -433,7 +433,7 @@ function moorHarbour(h){
     b.moored = {p:m.p, hd:m.hd, st:'port', buoy:m.buoy || null, none:!!m.none};
     placed.push(m.buoy ? {p:m.buoy, hd:m.hd, L:b.L * 2 + 2 * MOOR.PEN, B:b.L * 2 + 2 * MOOR.PEN, buoy:true} : {p:m.p, hd:m.hd, L:b.L, B:b.B});
   }
-  if (need.some(b => b.moored.buoy)) FDOCK.ver++;   // the new buoys into the obstacles
+  if (need.some(b => b.moored.buoy) || h.boats.some(b => b.moored.face)) FDOCK.ver++;   // the new buoys and quays into the obstacles (11b-obstacles.js fixIndex)
   h.moorVer = MOOR.ver; h.moorK = moorKey(h);
 }
 // What a harbour's places stand on (05.11.2026, the lag at sea after havsteget): the vec tiles round it (the quays moorHarbour reads

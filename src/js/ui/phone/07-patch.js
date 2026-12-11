@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['kaikant-111226', '11.12.2026', 'Kaiene i havnene', 'The quays in the harbours', [
+       ['Kaiene som kystens egne båter ligger ved i havnene, er nå faste for båten din også. Før kunne båten gå inn i kaia og bli liggende oppe på kaikanten.', 'The quays the coast\'s own boats lie at in the harbours are now solid to your boat too. Before, the boat could go into the quay and end up lying on its edge.']]],
     ['rutefane-111226', '11.12.2026', 'Kartplotteren', 'The chart plotter', [
        ['Fanen som åpner rutelista i kartplotteren står litt inn fra kanten av skjermen. På iPhone lå den der telefonens egen sveipebevegelse fra kanten tok trykket.', 'The tab that opens the route list in the chart plotter stands a little in from the edge of the screen. On an iPhone it lay where the phone\'s own swipe from the edge took the tap.']]],
     ['lagerfullt-111226', '11.12.2026', 'Lagringen', 'Saving', [
