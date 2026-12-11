@@ -447,7 +447,7 @@ STUBS = {  # what the release step calls, as commands that only write down that 
     'gh': 'if [ "$1 $2" = "pr view" ]; then echo %s; fi' % ('f' * 40),
     # (git -C <folder>: the release job keeps main and the fix in a folder of its own, steg 231)
     'git': 'if [ "$1" = -C ]; then shift 2; fi; case "$1" in rev-parse) echo %s;; cherry-pick) echo plukket;; esac' % ('e' * 40),
-    'python3': 'case "$*" in *"kanari.py inn"*"--modus siste"*) echo grunnen; exit ${STUB_SISTE:-0};; *"kanari.py inn"*) echo grunnen; exit ${STUB_INN:-0};; "-c "*|"-I -c "*) echo boottest;; *tests/run.py*) echo "2 OK, 0 FEIL";; *"gate.py --les gate-main.json"*) echo "KODE 0";; esac',
+    'python3': 'case "$*" in *"kanari.py inn"*"--modus siste"*) echo grunnen; exit ${STUB_SISTE:-0};; *"kanari.py inn"*) echo grunnen; exit ${STUB_INN:-0};; "-c "*|"-I -c "*) echo boottest;; *tests/run.py*|*"gate.py --bevis-pa-bygg"*) echo "2 OK, 0 FEIL";; *"gate.py --les gate-main.json"*) echo "KODE 0";; esac',
     # (node: the build; it leaves the app's version file, as build.mjs does, which the release job asks for before it uploads)
     'curl': 'echo 404',   # (no emergency brake: the file is not there)
      'pip': '', 'node': 'mkdir -p dist-pwa; echo "{}" > dist-pwa/version.json', 'rsync': '', 'install': '', 'ssh': ''}
