@@ -124,11 +124,12 @@ jobs:
       - name: The app
         run: KYST_PWA=1 node build.mjs
       # the commit this roll-out is of, beside the test edition's build (steg 228): what the hour's «plan» and the release
-      # (tools/release/slipp.py) compare with. The branch tip also at a commit asked for, so the hour does not roll the tip out
-      # over a build someone asked for. Never in the production's build
+      # (tools/release/slipp.py) compare with: commit is what was built, topp the branch tip (another only at a commit asked for: the
+      # hour then leaves that build until the tip itself moves, and the release sees that the head does not stand there). Never in
+      # the production's build
       - name: The roll-out's mark (the test edition only)
         if: ${{ github.ref_name != 'main' }}
-        run: printf '{"commit":"%s"}\n' "$GITHUB_SHA" > dist-pwa/utrullet.json
+        run: printf '{"commit":"%s","topp":"%s"}\n' "$(git rev-parse HEAD)" "$GITHUB_SHA" > dist-pwa/utrullet.json
       # the boot test on the build that goes out (tests/boottest.py, 29.10.2026): the game must start, read a save and step its clock
       # with the whole coast's packs and no page error, or nothing is uploaded. KYST_SEED=1 is the tests' default; run.py judges the
       # output as it does locally (FEIL lines, page errors, Python errors)

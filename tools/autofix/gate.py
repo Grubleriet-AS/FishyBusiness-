@@ -581,8 +581,11 @@ def finish(R, out, no_tests=False):
     elif R['klar']: print('KLAR, VENTER PÅ JONAS: %s (%s)' % ('; '.join(R['risk']), 'testene ikke kjørt' if no_tests else 'filene, koden og testene holder'))
     else: print('STOPPET: ' + '; '.join(R['why'] + R['risk']))
     print('risiko: %s' % R['risiko']['klasse'])
-    for l in R['bad'][:20]: print('  ' + l)
     t = R['tests']
+    # (here, so it is within what the workflow's comment shows of a fix that is stopped or waits; and last, below, for a merged one)
+    d3 = '3D-tester ikke kjørt i porten (lav risiko; de står i ukesrunden, Jonas 11.12.2026): ' + ', '.join(t.get('d3_ute') or [])
+    if t.get('d3_ute') and not R['ok']: print(d3)
+    for l in R['bad'][:20]: print('  ' + l)
     if t.get('flaky'): print('ustabile (røde én gang, grønne alene etterpå):', ', '.join(t['flaky']))
     if t.get('rod_fra_for'): print('røde også uten rettingen (ikke rettingens feil):', ', '.join(t['rod_fra_for']))
     if t.get('rod_sak'): print('av dem med åpen sak fra regresjonen, ikke kjørt på arbeidsgrenen:', ', '.join('%s (#%s)' % (n, (t.get('saker') or {}).get(n)) for n in t['rod_sak']))
@@ -591,7 +594,7 @@ def finish(R, out, no_tests=False):
     if 'pr' in t: print('tester:', json.dumps({n: [t['pr'].get(n), t.get('base', {}).get(n)] for n in t['names']}, ensure_ascii=False))
     if t.get('bevis'): print('bevis (rød uten rettingen, grønn med):', ', '.join(t['bevis']))
     # (last, so it is in the three lines the workflow's comment on a merged fix shows)
-    if t.get('d3_ute'): print('3D-tester ikke kjørt i porten (lav risiko; de står i ukesrunden, Jonas 11.12.2026):', ', '.join(t['d3_ute']))
+    if t.get('d3_ute') and R['ok']: print(d3)
     if out: json.dump(R, open(out, 'w'), ensure_ascii=False, indent=1)
     sys.exit(0 if R['ok'] else 3 if R['klar'] else 1)
 
