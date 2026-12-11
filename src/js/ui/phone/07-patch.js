@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['garnsett-111226', '11.12.2026', 'Redskap', 'Gear', [
+       ['Garn og line går ut selv om bløggekaret er fullt. Før ble båten liggende etter at blåsa var kastet, til all fisken var sløyd.', 'Nets and line go out even when the bleeding tub is full. Before, the boat lay still after the buoy went over until all the fish was gutted.']]],
     ['lagring-101226', '10.12.2026', 'Lagringen', 'Saving', [
        ['Har spillet ikke kommet fram til kontoen på ti minutter, sier en stripe øverst at spillet er trygt på enheten og hva du bør vente med. Avviser kontoen innloggingen, kan du logge inn på nytt rett fra stripa.', 'If the game has not reached your account for ten minutes, a strip at the top says the game is safe on the device and what to wait with. If the account turns down your sign-in, you can sign in again right from the strip.']]],
     ['vhftale-101226', '10.12.2026', 'VHF-tale', 'VHF talk', [

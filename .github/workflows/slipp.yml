@@ -5,7 +5,8 @@
 # It refuses: a commit that is not on the branch named, a move that is not a fast-forward, a branch other than the working branch
 # or an urgent one from main (slipp/…), and a release that touches real money, accounts and saved player data, or src/legal/
 # (tools/release/slipp.py finds that, with the lists of tools/ci/risiko.py) unless the release's pull request carries the label
-# `jonas-har-sett`; that holds for an automatic fix alone too (slipp/auto-*), which must besides be of risk `lav` (18.11.2026). The label is
+# `jonas-har-sett`; that holds for an automatic fix alone too (slipp/auto-*), which must besides be of risk `lav` (18.11.2026), or
+# `middels` within the budget and with the label `kontroll-ok` on its pull request (G2, 11.12.2026; never `hoy`). The label is
 # taken off again after the release, so the next one that touches money waits for Jonas anew.
 # The migrations the pull request lists must be out in the production before main moves: either run by hand before this is started
 # («migreringer: kjørt»), or run here from the gate's server («migreringer: hetzner», live-drift fase 3, 18.11.2026; Jonas: «Kjør
@@ -63,6 +64,7 @@ jobs:
           GREN: ${{ inputs.gren }}
           MIG: ${{ inputs.migreringer }}
           TROSS: ${{ inputs.tross_nodbrems }}
+          AUTO_FIX_MIDDELS: ${{ vars.AUTO_FIX_MIDDELS }}   # (the off switch of G2: off, and a middels fix alone waits for Jonas)
         run: |
           case "$GREN" in ccr-5e1ba2f4-pusvyd|slipp/*) ;; *) echo "Bare arbeidsgrenen eller en hastegren (slipp/…) kan slippes: $GREN"; exit 1;; esac
           case "$MIG" in kjørt|ingen|hetzner) ;; *) echo "Skriv «hetzner», «kjørt» eller «ingen» i «migreringer»: de må være ute i produksjon før main flyttes."; exit 1;; esac
@@ -97,10 +99,26 @@ jobs:
           import importlib.util, sys
           sp = importlib.util.spec_from_file_location('risiko_x', sys.argv[1]); r = importlib.util.module_from_spec(sp); sp.loader.exec_module(r)
           res = r.from_git('origin/main', sys.argv[2], '.')
-          print(res['klasse']); [print('  %s: %s' % (w['fil'], w['hvorfor']), file=sys.stderr) for w in res['grunner'][:10]]
+          # (G2: a middels fix over the budget is named so; a copy of risiko.py from before G2 has no budget and says only the class)
+          b = res.get('budsjett')
+          print(res['klasse'] + ('-over-budsjettet' if res['klasse'] == 'middels' and b is not None and not b['ok'] else ''))
+          [print('  %s: %s' % (w['fil'], w['hvorfor']), file=sys.stderr) for w in res['grunner'][:10]]
+          [print('  ' + w, file=sys.stderr) for w in (b or {}).get('hvorfor', [])[:10]]
           PY
               )
-              [ "$k" = lav ] || { echo "En automatisk retting slippes bare alene når risikoen er lav (tools/ci/risiko.py): denne er «$k». Den venter på Jonas."; exit 1; }
+              # lav as before. middels (G2, 11.12.2026; Jonas' valg 1 A in docs/planer/grunnmuren.md): only within the budget, with the
+              # switch on, and when the fix's pull request (the number in the branch name) is merged and carries the independent check's
+              # label. The gate in autofix.yml has checked that the label came after the last commit; this is the second lock, for a
+              # branch slipp/auto-* that did not come from it. hoy never
+              if [ "$k" = middels ] && [ "$(printf '%s' "$AUTO_FIX_MIDDELS" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" != off ]; then
+                n=${GREN#slipp/auto-}
+                case "$n" in ''|*[!0-9]*) echo "En middels retting slippes bare alene fra slipp/auto-<PR-nummer>: $GREN."; exit 1;; esac
+                lab=$(gh api "repos/${{ github.repository }}/pulls/$n" --jq 'select(.merged_at != null) | .labels[].name' | grep -x kontroll-ok || true)
+                [ -n "$lab" ] || { echo "En middels retting slippes bare alene når PR #$n er flettet og har merkelappen kontroll-ok (tools/autofix/kontroll.md). Den venter på Jonas."; exit 1; }
+                echo "Middels risiko innenfor budsjettet, og PR #$n har kontroll-ok."
+              else
+                [ "$k" = lav ] || { echo "En automatisk retting slippes bare alene når risikoen er lav, eller middels innenfor budsjettet med kontroll-ok (tools/ci/risiko.py): denne er «$k». Den venter på Jonas."; exit 1; }
+              fi
             done
             ;; esac
           python3 tools/release/slipp.py --dry --json --no-fetch --offline --base origin/main --head "$sha" > slipp.txt
