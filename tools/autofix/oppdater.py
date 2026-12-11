@@ -91,7 +91,8 @@ def oppdater(d, fix, work):
     # answered, and it writes files into the tree; the independent check of the step had a note written outside it through a link)
     if any(l[:6] in ('120000', '160000') for l in git(d, 'ls-tree', '-r', fix).split('\n')): return 'nei', 'rettingens tre har en symlenke eller en undermodul'
     # (a fix never changes the hooks; one that does is Jonas' to look at, and nothing of it is merged or pushed from here)
-    if git(d, 'diff', '--name-only', work + '...' + fix, '--', '.githooks', '.gitmodules', '.gitattributes').strip(): return 'nei', 'rettingen endrer .githooks/, .gitmodules eller .gitattributes'
+    # (.gitattributes in any folder: one can name a filter of the clone's own configuration, and hide lines from the gate)
+    if any(f.startswith('.githooks/') or f.rsplit('/', 1)[-1] in ('.gitmodules', '.gitattributes') for f in git(d, 'diff', '--name-only', work + '...' + fix).split('\n')): return 'nei', 'rettingen endrer .githooks/, .gitmodules eller .gitattributes'
     m = git(d, 'merge', '--no-ff', '--no-edit', '-m', 'Flett arbeidsgrenen inn i rettingen', work, check=False)
     if m.returncode == 0: return 'ren', ''
     def nei(why): git(d, 'merge', '--abort', check=False); return 'nei', why

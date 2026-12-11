@@ -55,7 +55,7 @@ def les(navn, tekst):
     if not ID.fullmatch(stamme) or len(stamme) > MAKS['id']: return None, 'navnet er ikke <id>.json med små bokstaver, tall og bindestrek'
     if not isinstance(tekst, str) or _u16(tekst) > MAKS['fil']: return None, 'fila er større enn %d tegn' % MAKS['fil']
     try: e = json.loads(tekst)
-    except ValueError: return None, 'ikke gyldig JSON'
+    except (ValueError, RecursionError): return None, 'ikke gyldig JSON'   # (nested too deep: no note either, as the build says)
     if not isinstance(e, list) or len(e) != 5: return None, 'ikke en liste med de fem feltene [id, dato, tittel, title, linjer]'
     i, dato, no, en, linjer = e
     if i != stamme: return None, 'id-en er ikke filas navn'
