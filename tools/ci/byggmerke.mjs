@@ -34,6 +34,8 @@ export function maal(src, path, fra, mappe = false){
   return ekte;
 }
 
+// (a base64 file laid between apostrophes is base64 and nothing else: anything more could end the string it stands in)
+const b64tekst = (t, path) => { if (!/^[A-Za-z0-9+\/=\s]*$/.test(t)) throw new Error('build: ' + path + ' er ikke base64'); return t; };
 const BAR = /\/\*@include\(([^)]+)\)\*\/null|@include\(([^)]+)\)/g;                    // (the template)
 const IJS = /\/\*@include\(([^)]+)\)\*\/null|(')@include\(([^)]+\.b64)\)'/g;            // (a JS file)
 const TEKST = /\/\*@text\(([^)]+)\)\*\/null/g, PATCH = /\/\*@patch\(([^)]+)\)\*\/\[\]/g, MERKE = /@(?:include|text|patch)\(/;
@@ -45,7 +47,7 @@ export function utvid(src, file, {merk = null, patch = null, mal = MAL} = {}, st
   const text = readFileSync(stack.length ? maal(src, file, stack[stack.length - 1]) : join(src, file), 'utf8'), js = file.endsWith('.js'), imal = file === mal;
   if (!imal && !js && MERKE.test(text)) throw new Error('build: ' + file + ' har et av byggets merker, og bare malen og JS-filene kan ha dem');
   // (a mark that is none of the forms: what is left of the text when the forms are taken out has no mark)
-  const rest = text.replace(TEKST, '').replace(imal ? BAR : IJS, '').replace(PATCH, ''), m = MERKE.exec(rest);
+  const rest = (js ? text.replace(PATCH, '') : text).replace(TEKST, '').replace(imal ? BAR : IJS, ''), m = MERKE.exec(rest);
   if (m){
     const linje = rest.slice(0, m.index).split('\n').length, t = rest.split('\n')[linje - 1].trim().slice(0, 140);
     throw new Error('build: ' + file + ':' + linje + ': et byggemerke i en form bygget ikke leser her (det bare «@include(» leses bare i malen; en kommentar skal ikke ha et merke):\n  ' + t);
@@ -54,7 +56,7 @@ export function utvid(src, file, {merk = null, patch = null, mal = MAL} = {}, st
   // (@text puts a file in as one line, so the lines after it are where they were)
   const out0 = text.replace(TEKST, (_, path) => JSON.stringify(readFileSync(maal(src, path, file), 'utf8').replace(/\n$/, '')).replace(/<\//g, '<\\/'))
     .replace(imal ? BAR : IJS, imal ? (_, jsonPath, path, at, whole) => inn(jsonPath || path, at, whole)
-      : (_, jsonPath, q, b64, at, whole) => jsonPath ? inn(jsonPath, at, whole) : "'" + readFileSync(maal(src, b64, file), 'utf8').replace(/\n$/, '') + (merk ? merk(file, whole.slice(0, at).split('\n').length) : '') + "'");
+      : (_, jsonPath, q, b64, at, whole) => jsonPath ? inn(jsonPath, at, whole) : "'" + b64tekst(readFileSync(maal(src, b64, file), 'utf8').replace(/\n$/, ''), b64) + (merk ? merk(file, whole.slice(0, at).split('\n').length) : '') + "'");
   // The notes go in last, after every @include and @text of the file is expanded: nothing in a note's text is read as one of the
   // build's own marks (the readers refuse the marks in a note as well)
   let out = out0;

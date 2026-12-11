@@ -86,8 +86,8 @@ def note_files(ref, show=None, names=None):
     the list), newest first as the build orders them: [(id, date, Norwegian title)]. A file that is not a note is left out (the gate
     and the build stop it). show(path) and names() are for the selftest."""
     if names is None:
-        t = subprocess.run(['git', 'ls-tree', '--name-only', ref, patchfil.DIR], cwd=ROOT, capture_output=True, text=True)
-        names = [f for f in t.stdout.splitlines() if patchfil.er_notat(f)] if not t.returncode else []
+        t = subprocess.run(['git', 'ls-tree', '-z', '--name-only', ref, patchfil.DIR], cwd=ROOT, capture_output=True, text=True)   # (-z: a name with other letters is not quoted)
+        names = [f for f in t.stdout.split('\0') if patchfil.er_notat(f)] if not t.returncode else []
     show = show or (lambda f: subprocess.run(['git', 'show', ref + ':' + f], cwd=ROOT, capture_output=True, text=True).stdout)
     es = [e for e in (patchfil.les(os.path.basename(f), show(f))[0] for f in names) if e]
     return [(e[0], e[1][:10], e[2]) for e in patchfil.sorter(es)]   # (the date without the time the note may carry for the order)
@@ -297,8 +297,8 @@ def odelagte(ref, show=None, names=None):
     fix that adds one, but a file that comes in another way (a session, a merge by hand) stops every build, the test edition's
     too, until it is repaired or taken away: the build never guesses at a note. show and names as note_files."""
     if names is None:
-        t = subprocess.run(['git', 'ls-tree', '--name-only', ref, patchfil.DIR], cwd=ROOT, capture_output=True, text=True)
-        names = [f for f in t.stdout.splitlines() if patchfil.er_notat(f)] if not t.returncode else []
+        t = subprocess.run(['git', 'ls-tree', '-z', '--name-only', ref, patchfil.DIR], cwd=ROOT, capture_output=True, text=True)   # (-z: a name with other letters is not quoted)
+        names = [f for f in t.stdout.split('\0') if patchfil.er_notat(f)] if not t.returncode else []
     show = show or (lambda f: git('show', '%s:%s' % (ref, f), ok=False))
     out = []
     for f in names:
