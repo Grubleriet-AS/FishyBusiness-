@@ -109,7 +109,9 @@ async function shopLeaveSave(ms){
   while (Date.now() < end){
     if (cloudChoosing()) return 'valg';
     if (!can()) return false;
-    if (!CLOUD.saving) await Promise.race([cloudSaveSoon(), wait(Math.max(0, end - Date.now()))]);   // (not as the page closes: a refusal shows the choice)
+    // (as «Lagre nå», cloudSaveSoon(false, true): the player's own save, sent at once and not held back with the game's own after failed
+    // saves; and not as the page closes, so a refusal shows the choice)
+    if (!CLOUD.saving) await Promise.race([cloudSaveSoon(false, true), wait(Math.max(0, end - Date.now()))]);
     if (CLOUD.lastSave >= at0) return true;
     if (cloudChoosing()) return 'valg';
     await wait(250);

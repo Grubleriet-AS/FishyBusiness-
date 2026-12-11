@@ -8373,3 +8373,6 @@
 2026-12-11 13:11	grunnmur/lagring-full	33f4366+	tabtest	OK	47	lite	samtidig	
 2026-12-11 13:12	grunnmur/lagring-full	33f4366+	hoppskytest	OK	41	lite	samtidig	
 2026-12-11 13:14	grunnmur/lagring-full	33f4366+	kjoptest	OK	140	lite	samtidig	
+2026-12-11 13:34	grunnmur/lagring-full	cfd21c2+	lagerfulltest	OK	17	lite	samtidig	
+2026-12-11 13:36	grunnmur/lagring-full	cfd21c2+	kjoptest	OK	135	lite	samtidig	
+2026-12-11 13:36	grunnmur/lagring-full	cfd21c2+	hoppskytest	OK	41	lite	samtidig	

@@ -248,6 +248,13 @@ async def main():
           const e = document.getElementById('toast'); o.asked = asked; o.toast = e ? e.textContent : '';
           CLOUD.ready = true; window.__cap = Infinity; S.log.pop(); save(); return o; })()""")
         mode.pop('save_put4')
+        # after two failed saves the game's own saves hold back for a while (RPCB): the payment's save is the player's, and goes at once
+        mode['save_put4'] = (500, '{}')
+        await pg.evaluate("""(async () => { S.log.push({t:S.t, no:'t'.repeat(3000), en:''}); window.__cap = __used(); save(); RPCB.clear(); CLOUD.ready = true;
+          for (let i = 0; i < 2; i++){ CLOUD.saving = false; await cloudSaveSoon(); } })()""")
+        mode.pop('save_put4'); n1 = len(puts)
+        i7 = await pg.evaluate("""(async () => { CLOUD.saving = false; const t0 = Date.now(), r = await shopLeaveSave(3000), o = {r, ms:Date.now() - t0, held:RPCB.size}; RPCB.clear(); window.__cap = Infinity; S.log.pop(); save(); return o; })()""")
+        check(i7['r'] is True and i7['ms'] < 1500 and len(puts) == n1 + 1, 'I: the payment after two failed saves, the server well again: the save is sent at once, once, not held back with the game\'s own', dict(i7, puts=len(puts) - n1))
         check(i4['onWay'] is False, 'I: the payment: an older save that lands while the fresh one fails is not taken for the game having reached the account', i4)
         check(i5['refused'] == 'valg' and i5['conf'] == 1 and i5['ms'] < 3000, 'I: the payment: the account refuses the save (played elsewhere): the choice is shown, at once', {k: i5.get(k) for k in ('refused', 'conf', 'ms')})
         check(i5['cannot'] is False and i5['ms2'] < 500 and i5['asked'] == 0 and 'kom ikke fram til kontoen' in i5['toast'], 'I: the payment: no save can be sent: said at once, and no payment session is asked for', {k: i5.get(k) for k in ('cannot', 'ms2', 'asked', 'toast', 'threw')})
