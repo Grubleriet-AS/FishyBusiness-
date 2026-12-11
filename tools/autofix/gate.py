@@ -4,12 +4,19 @@
 The fix routine (tools/feilretting/RUTINE.md; before 18.11.2026 tools/feedback/RUTINE.md) opens a PR against the working branch with the label `autofix` when a fix is small and
 plain; .github/workflows/autofix.yml runs this on it, and merges and deploys when it passes. It passes only when:
 
-1. Its risk is `lav` (tools/ci/risiko.py, 18.11.2026): only the UI, the stylesheet, tests that are only added to, and docs. Real
-   money, accounts and saved player data, the database, the core mechanics, the 3D engine and the rest are `middels` or `hoy`, and
-   wait for Jonas' click (Jonas 18.11.2026; the exception for fixes in real money from 17.11.2026 is gone). The files must also be
-   ones a fix may touch (ALLOW) and none of DENY, kept for the copies of this file that read them (slipp.yml before 18.11.2026).
-2. It is small: at most MAX_LINES lines added and removed together, MAX_FILES files (risiko.MAX_LINES and MAX_FILES). The fix's own new screenshots in docs/pr/<branch>/
-   (JPEG or PNG, each under SHOT_MAX, at most SHOT_N) are not counted as lines (04.11.2026).
+1. Its risk is `lav` (tools/ci/risiko.py, 18.11.2026): only the UI, the stylesheet, tests that are only added to, and docs. Or it is
+   `middels` (the core mechanics, the 3D engine) and holds what G2 asks of one (11.12.2026, docs/planer/grunnmuren.md; Jonas: «Jeg
+   har ikke lyst til å måtte flette PRer hele dagen, jeg vil at systemet automatiseres i så stor grad som mulig, men som man fortsatt
+   kan være trygg på at ikke slipper destruktive ting til spillet»): the budget (risiko.budget: at most MIDDELS_MAX_LINES lines and
+   MIDDELS_MAX_FILES files in src/, no new name at the top of the shared scope, no changed saved field), and the independent check's
+   yes: the label `kontroll-ok` (tools/autofix/kontroll.md) set after the last commit of the PR (kontroll_ok). Off switch: the
+   repository variable AUTO_FIX_MIDDELS set to off (then middels waits for Jonas as before G2). Real money, accounts and saved
+   player data, the database, src/legal/ and the gates themselves are `hoy` and wait for Jonas' click whatever else holds (Jonas
+   18.11.2026; the exception for fixes in real money from 17.11.2026 is gone). The files must also be ones a fix may touch (ALLOW)
+   and none of DENY, kept for the copies of this file that read them (slipp.yml before 18.11.2026).
+2. A `lav` fix is small: at most MAX_LINES lines added and removed together, MAX_FILES files (risiko.MAX_LINES and MAX_FILES); a
+   `middels` one has its budget in src/ instead (tests, screenshots, docs and the patch notes are not counted in it). The fix's own
+   new screenshots in docs/pr/<branch>/ (JPEG or PNG, each under SHOT_MAX, at most SHOT_N) are not counted as lines (04.11.2026).
 3. No added code line does what a fix to the game never needs and an attack would: talk to another host (an address that is not
    detstorebla.no), run text as code (eval, new Function, import()), read cookies, beacons, sockets, new workers, write the document.
    The error list and the feedback that the routine reads come from anyone; this is the guard against a «fix» written by them.
@@ -36,7 +43,13 @@ several of GitHub's machines (.github/workflows/autofix.yml, 20.11.2026):
     gate.py --avgjor --plan plan.json --dir art --out gate.json
                                             puts the parts together, runs the unit tests, a red test again and on the working
                                             branch, and decides as the one command does
-    gate.py --selftest                      the decision (decide) on made-up results
+    gate.py --selftest                      the decision (decide), the size, the risk and the check's label on made-up results
+    gate.py --sjekk-kontroll --plan gate.json --pr N
+                                            before the merge: the label `kontroll-ok` still stands, set after the last commit
+
+--pr N (with --lag-plan, and the one command) is the pull request: for a `middels` fix its label events and the time of its last
+commit are read from GitHub (gh api, GH_TOKEN). --kontroll FILE takes the answer from an earlier gate.json instead (the fix alone
+on a branch from main has no pull request of its own). Without either a `middels` fix has no yes from the check, and waits.
 
 --repo is the tree under test (default: this file's own). The workflow runs the gate from the working branch's tree and points
 --repo at the PR's: a fix cannot change the gate that judges it (20.11.2026; before, the PR's own gate.py and risiko.py ran).
@@ -104,6 +117,85 @@ def size_of(numstat, added, ok=lambda f: ''):
     return lines, shots, why
 
 
+KONTROLL = 'kontroll-ok'   # the label of the independent check (tools/autofix/kontroll.md); the coordinator sets it, never the code agent
+
+
+def _t(s):
+    """A GitHub time (2026-12-11T04:36:59Z) as seconds, None when it is not one."""
+    import datetime
+    try: return datetime.datetime.fromisoformat(str(s).replace('Z', '+00:00')).timestamp()
+    except ValueError: return None
+
+
+def kontroll_ok(events, head_time):
+    """(yes, why not) of the independent check: events are the pull request's issue events ([{event, created_at, label: {name}}]),
+    head_time the time of the last commit (the latest of its commit date and the push; None when not known). Yes only when the label
+    stands (labeled last, not taken off after) and was set after head_time: a commit pushed after the check has not been checked."""
+    at = None
+    for e in sorted(events or [], key=lambda e: _t(e.get('created_at')) or 0):
+        if (e.get('label') or {}).get('name') != KONTROLL: continue
+        if e.get('event') == 'labeled': at = e.get('created_at')
+        elif e.get('event') == 'unlabeled': at = None
+    if at is None: return False, 'merkelappen %s mangler (den uavhengige kontrollen, tools/autofix/kontroll.md)' % KONTROLL
+    if _t(head_time) is None or _t(at) is None: return False, 'tidspunktet for siste commit er ukjent, så %s kan ikke sjekkes mot det' % KONTROLL
+    if _t(at) <= _t(head_time): return False, '%s ble satt %s, før eller samtidig med siste commit (%s): kontrollen har ikke sett den' % (KONTROLL, at, head_time)
+    return True, ''
+
+
+def gh_json(path):
+    return json.loads(subprocess.run(['gh', 'api', path], capture_output=True, text=True, check=True).stdout)
+
+
+def hent_kontroll(pr, repo=None):
+    """What kontroll_ok needs of pull request pr, from GitHub: {pr, sha, events, head_time, ok, why}. The time of the last commit is the
+    latest of the head commit's own date (the committer writes it, so it can lie) and the last push to the branch (GitHub's own
+    clock, the repository's activity list). No push known: no time, and no yes. Any fault here is a no."""
+    repo = repo or os.environ.get('GITHUB_REPOSITORY') or ''
+    K = {'pr': pr, 'sha': None, 'events': [], 'head_time': None, 'ok': False, 'why': ''}
+    try:
+        P = gh_json('repos/%s/pulls/%s' % (repo, pr)); K['sha'] = P['head']['sha']
+        for page in range(1, 11):
+            ev = gh_json('repos/%s/issues/%s/events?per_page=100&page=%d' % (repo, pr, page))
+            K['events'] += [{'event': e.get('event'), 'created_at': e.get('created_at'), 'label': {'name': (e.get('label') or {}).get('name')},
+                             'actor': (e.get('actor') or {}).get('login')} for e in ev if e.get('event') in ('labeled', 'unlabeled')]
+            if len(ev) < 100: break
+        commit = gh_json('repos/%s/commits/%s' % (repo, K['sha']))['commit']['committer']['date']
+        import urllib.parse
+        act = gh_json('repos/%s/activity?ref=%s&per_page=100' % (repo, urllib.parse.quote('refs/heads/' + P['head']['ref'], safe='')))
+        pushes = [a['timestamp'] for a in act if a.get('timestamp') and _t(a['timestamp']) is not None]
+        if pushes and _t(commit) is not None: K['head_time'] = max(pushes + [commit], key=_t)
+    except (subprocess.CalledProcessError, OSError, ValueError, KeyError, TypeError) as e:
+        K['why'] = 'GitHub svarte ikke på spørsmålet om %s (%s)' % (KONTROLL, str(getattr(e, 'stderr', '') or e)[:160]); return K
+    K['ok'], K['why'] = kontroll_ok(K['events'], K['head_time'])
+    return K
+
+
+def middels_on():
+    """The off switch of G2: the repository variable AUTO_FIX_MIDDELS, given to the gate by the workflow. off: middels waits for Jonas."""
+    return (os.environ.get('AUTO_FIX_MIDDELS') or '').strip().lower() != 'off'
+
+
+def risk_of(rk, lines, nfiles, kontroll=None, middels=True):
+    """What of the risk class and the size stops the fix for Jonas (a list, empty when nothing). rk: risiko's answer with 'budsjett';
+    kontroll: {ok, why} of the independent check or None; middels: the switch. lav: small enough. middels: the switch on, the budget
+    held and the check's yes after the last commit. hoy, and any class not known here: always stopped, whatever else holds."""
+    k = rk.get('klasse')
+    why = '; '.join(sorted({'%s: %s' % (w['fil'], w['hvorfor']) for w in rk.get('grunner') or []}))[:400]
+    if k == risiko.LAV:
+        out = []
+        if lines > MAX_LINES: out.append('%d linjer endret, grensen er %d' % (lines, MAX_LINES))
+        if nfiles > MAX_FILES: out.append('%d filer endret, grensen er %d' % (nfiles, MAX_FILES))
+        return out
+    if k != risiko.MIDDELS: return ['risiko %s (%s)' % (k, why)]
+    if not middels: return ['risiko middels (%s); AUTO_FIX_MIDDELS er av, så middels venter på Jonas' % why]
+    b = rk.get('budsjett')
+    if not b or not b.get('ok'):
+        return ['risiko middels (%s), og over budsjettet for en middels retting som går ut selv: %s' % (why, '; '.join((b or {}).get('hvorfor') or ['budsjettet er ikke regnet ut'])[:900])]
+    if not kontroll or kontroll.get('ok') is not True:
+        return ['risiko middels (%s), innenfor budsjettet, men uten ja fra den uavhengige kontrollen: %s' % (why, (kontroll or {}).get('why') or 'merkelappen %s er ikke sjekket' % KONTROLL)]
+    return []
+
+
 def unit_own_any(files):
     return any(f.startswith('tests/unit/') and f != 'tests/unit/run.mjs' for f in files)
 
@@ -150,7 +242,7 @@ def unit(root):
     return u.returncode == 0, (u.stdout.strip().splitlines() or [''])[-1][:200]
 
 
-def check(base):
+def check(base, kontroll=None, pr=None):
     """1-3: the risk, the files, the size and the added code, and which tests cover the change. R as the gate writes it."""
     # why: faults (the fix is wrong or not a fix); risk: what only Jonas lets out (18.11.2026). The tests run when there are no faults,
     # also when the risk stops it, so a `middels` or `hoy` fix comes to Jonas tested, ready for his one click
@@ -160,8 +252,6 @@ def check(base):
     R['files'] = files
     # 0. the risk (tools/ci/risiko.py): only `lav` goes out by itself; `middels` and `hoy` wait for Jonas' click
     rk = risiko.from_git(base, 'HEAD', REPO, SHOT); R['risiko'] = rk
-    if rk['klasse'] != risiko.LAV:
-        R['risk'].append('risiko %s (%s)' % (rk['klasse'], '; '.join(sorted({'%s: %s' % (w['fil'], w['hvorfor']) for w in rk['grunner']}))[:400]))
     # 1. the files
     for f in files:
         if not ALLOW.match(f) or DENY.match(f): R['risk'].append('filen %s er ikke en automatisk retting får endre' % f)
@@ -175,8 +265,11 @@ def check(base):
     for l in git('diff', '--numstat', '--diff-filter=M', mb, 'HEAD', '--', 'tests/').split('\n'):
         p = l.split('\t')
         if len(p) == 3 and p[1] != '0': R['why'].append('testen %s har fått linjer fjernet (%s)' % (p[2], p[1]))
-    if R['lines'] > MAX_LINES: R['risk'].append('%d linjer endret, grensen er %d' % (R['lines'], MAX_LINES))
-    if len(files) > MAX_FILES: R['risk'].append('%d filer endret, grensen er %d' % (len(files), MAX_FILES))
+    # the risk class with the size: lav and small, or middels within its budget with the check's yes (G2); GitHub is asked only when
+    # the answer hangs on it
+    if rk['klasse'] == risiko.MIDDELS and kontroll is None and pr and middels_on() and rk['budsjett']['ok']: kontroll = hent_kontroll(pr)
+    R['kontroll'] = kontroll
+    R['risk'] = risk_of(rk, R['lines'], len(files), kontroll, middels_on()) + R['risk']
     # 3. what the added code does (comments and docs are left out: a source may be named there)
     for f in files:
         if not f.startswith('src/'): continue
@@ -310,7 +403,8 @@ def decide(R, mine, base, run_pr, run_base, unit_ok, unit_base=None, cost=None):
 def finish(R, out, no_tests=False):
     R['ok'] = not R['why'] and not R['risk']
     R['klar'] = not R['why'] and bool(R['risk'])        # ready for Jonas' click: no fault, only the risk
-    if R['ok']: print('SLIPPES UT: risikoen, filene, størrelsen, koden og testene holder')
+    if R['ok'] and R['risiko']['klasse'] == risiko.MIDDELS: print('SLIPPES UT: middels risiko innenfor budsjettet, med ja fra kontrollen etter siste commit; filene, koden og testene holder')
+    elif R['ok']: print('SLIPPES UT: risikoen, filene, størrelsen, koden og testene holder')
     elif R['klar']: print('KLAR, VENTER PÅ JONAS: %s (%s)' % ('; '.join(R['risk']), 'testene ikke kjørt' if no_tests else 'filene, koden og testene holder'))
     else: print('STOPPET: ' + '; '.join(R['why'] + R['risk']))
     print('risiko: %s' % R['risiko']['klasse'])
@@ -396,6 +490,40 @@ def selftest():
                '2\t1\tsrc/js/core/05-vessels.js', '2\t0\tsrc/js/ui/phone/07-patch.js', '31\t0\ttests/unit/blakveitesett.test.mjs']
     got = size_of(rows523, {r.split('\t')[2] for r in rows523 if r.startswith('-')})
     if got[0] >= 40 or len(got[1]) != 2: bad.append('fillista til #523: %d linjer og %d skjermbilder, skal være 36 og 2' % (got[0], len(got[1])))
+    # the risk and the size (risk_of). The three of the check's label (G2): none, set before the last commit, set after
+    core = 'src/js/core/05-vessels.js'
+    mid = {'klasse': risiko.MIDDELS, 'grunner': [{'fil': core, 'hvorfor': 'kjernemekanikk'}], 'budsjett': {'ok': True, 'hvorfor': []}}
+    over = dict(mid, budsjett={'ok': False, 'hvorfor': ['41 kodelinjer i src/, budsjettet for middels er 40']})
+    push = '2026-12-11T04:36:41Z'
+    lab = lambda t, ev='labeled', name=KONTROLL: {'event': ev, 'created_at': t, 'label': {'name': name}}
+    def K(events, head=push): ok, why = kontroll_ok(events, head); return {'ok': ok, 'why': why}
+    def risk(what, got, stopped):
+        n[0] += 1
+        if bool(got) != stopped: bad.append('%s: %s, skal være %s' % (what, 'stoppet (%s)' % '; '.join(got) if got else 'sluppet', 'stoppet' if stopped else 'sluppet'))
+    risk('middels uten kontroll-ok', risk_of(mid, 36, 5, K([lab('2026-12-11T04:36:59Z', name='autofix')])), True)
+    risk('middels med kontroll-ok før siste commit', risk_of(mid, 36, 5, K([lab('2026-12-11T04:30:00Z')])), True)
+    risk('middels med kontroll-ok etter siste commit', risk_of(mid, 36, 5, K([lab('2026-12-11T04:50:00Z')])), False)
+    risk('kontroll-ok i samme sekund som siste commit', risk_of(mid, 36, 5, K([lab(push)])), True)
+    risk('kontroll-ok tatt av igjen', risk_of(mid, 36, 5, K([lab('2026-12-11T04:50:00Z'), lab('2026-12-11T04:55:00Z', 'unlabeled')])), True)
+    risk('kontroll-ok satt, tatt av og satt igjen etter commit', risk_of(mid, 36, 5, K([lab('2026-12-11T04:20:00Z'), lab('2026-12-11T04:25:00Z', 'unlabeled'), lab('2026-12-11T05:00:00Z')])), False)
+    risk('siste commit ukjent', risk_of(mid, 36, 5, K([lab('2026-12-11T04:50:00Z')], None)), True)
+    risk('middels uten at kontrollen er spurt', risk_of(mid, 36, 5, None), True)
+    risk('middels over budsjettet, med kontroll-ok', risk_of(over, 60, 2, {'ok': True, 'why': ''}), True)
+    risk('middels uten budsjett regnet ut', risk_of({'klasse': risiko.MIDDELS, 'grunner': []}, 3, 1, {'ok': True, 'why': ''}), True)
+    risk('middels med bryteren av', risk_of(mid, 36, 5, {'ok': True, 'why': ''}, middels=False), True)
+    risk('middels med store tester', risk_of(mid, 400, 9, {'ok': True, 'why': ''}), False)   # (tests and screenshots are not in its budget)
+    risk('lav og liten', risk_of({'klasse': risiko.LAV, 'grunner': []}, 150, 6), False)
+    risk('lav og for stor', risk_of({'klasse': risiko.LAV, 'grunner': []}, 151, 6), True)
+    risk('ukjent klasse', risk_of({'klasse': 'annet', 'grunner': [], 'budsjett': {'ok': True}}, 1, 1, {'ok': True, 'why': ''}), True)
+    # what Jonas keeps never passes: each of his files and lines, classified by risiko.py as the gate does it, with the budget held,
+    # the check's yes and the switch on
+    yes = {'ok': True, 'why': ''}
+    for f in risiko.JONAS_FILES:
+        rk = dict(risiko.classify([f, core], lines=3), budsjett={'ok': True, 'hvorfor': []})
+        risk('Jonas beholder ' + f, risk_of(rk, 3, 2, yes, True), True)
+    for l in risiko.JONAS_LINES:
+        rk = dict(risiko.classify([core], {core: [l]}, lines=1), budsjett={'ok': True, 'hvorfor': []})
+        risk('Jonas beholder linja %r' % l, risk_of(rk, 1, 1, yes, True), True)
     print('OK gate selftest (%d tilfeller)' % n[0] if not bad else '%d FEIL\n' % len(bad) + '\n'.join(bad))
     return 1 if bad else 0
 
@@ -406,6 +534,7 @@ def main():
     ap.add_argument('--repo'); ap.add_argument('--lag-plan', action='store_true'); ap.add_argument('--plan'); ap.add_argument('--kjor', action='store_true'); ap.add_argument('--tester', default='')
     ap.add_argument('--kjor-base', action='store_true'); ap.add_argument('--avgjor', action='store_true'); ap.add_argument('--dir'); ap.add_argument('--selftest', action='store_true')
     ap.add_argument('--rode', action='store_true'); ap.add_argument('--igjen')
+    ap.add_argument('--pr'); ap.add_argument('--kontroll'); ap.add_argument('--sjekk-kontroll', action='store_true')
     a = ap.parse_args()
     if a.selftest: sys.exit(selftest())
     if a.repo: REPO = os.path.abspath(a.repo)
@@ -466,7 +595,17 @@ def main():
             finally: B.close()
             R['tests']['igjen'] = pre
         finish(R, a.out, a.no_tests)
-    R = check(a.base)
+    if a.sjekk_kontroll:   # before the merge (the workflow's «utfall»): a middels fix still has the check's yes, for the commit the gate tested
+        R = json.load(open(a.plan))
+        if R['risiko']['klasse'] != risiko.MIDDELS: print('OK: risiko %s, ingen kontroll kreves' % R['risiko']['klasse']); return
+        K = hent_kontroll(a.pr); was = (R.get('kontroll') or {}).get('sha')
+        if K['ok'] and was and K['sha'] != was: K['ok'], K['why'] = False, 'PR-en har fått en ny commit (%s) etter den porten testet (%s)' % (K['sha'], was)
+        print(('OK: %s står, satt etter siste commit' % KONTROLL) if K['ok'] else 'STOPPET: ' + K['why']); sys.exit(0 if K['ok'] else 3)
+    kontroll = None
+    if a.kontroll:   # the answer of an earlier gate (the fix alone on a branch from main): only its yes or no, never trusted when it is not there
+        try: kontroll = (json.load(open(a.kontroll)).get('kontroll') or {'ok': False, 'why': 'den første porten spurte ikke om %s' % KONTROLL})
+        except (OSError, ValueError) as e: kontroll = {'ok': False, 'why': 'kunne ikke lese %s (%s)' % (a.kontroll, e)}
+    R = check(a.base, kontroll, a.pr)
     if a.lag_plan:
         tested = not R['why'] and not a.no_tests
         R['deler'] = split(R) if tested else []
