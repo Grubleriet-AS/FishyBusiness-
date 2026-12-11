@@ -11,7 +11,8 @@ Code environment, which sessions use without seeing it; it is never written anyw
                                                                                 checked before it is saved, the text made from the fields
     python3 tools/feedback/agent.py note ID --status planned --note "..."       a new note on one already noted; its fields stay
     python3 tools/feedback/agent.py run --report RAPPORT.md [--pr URL "title"]... [--n 12]
-    python3 tools/feedback/agent.py tech [--days 7] [--out DIR]                 the errors and the frame rate by device to DIR/tech.json
+    python3 tools/feedback/agent.py tech [--days 7] [--out DIR]                 the errors and the frame rate by device to DIR/tech.json;
+                                                                                the save errors by themselves, whatever their count (steg 227)
     python3 tools/feedback/agent.py incidents [--days 30] [--out DIR]           the groundings, the blows and the collisions to DIR/incidents.json,
                                                                                 summed up per place (17.11.2026)
     python3 tools/feedback/agent.py uke                                          the week's numbers (tools/triage/ukesrapport.py uses them)
@@ -83,6 +84,24 @@ def feedback_list(lim=40):
     except SystemExit as e:
         if not OLD_ONLY.search(str(e)): raise
         return call('list', lim=lim)
+
+
+SAVE_ERR = re.compile(r'lagringen feilet|save_put|kystfiske_v2', re.I)
+
+
+def tech_list(days=7):
+    """The error list with the save errors by themselves («save», steg 227: agent_tech2, 20261211150000_tech_save.sql; the list of
+    errors is cut at the 40 most frequent kinds, and a save error with few hits fell outside it). Until tech2 is deployed: the old
+    list, with the save errors of the last day looked up where fewer kinds compete (as the day's report does)."""
+    try: return call('tech2', days=days)
+    except SystemExit as e:
+        if not OLD_ONLY.search(str(e)): raise
+    d = call('tech', days=days) or {}
+    is_save = lambda e: (e.get('src') or '') == 'save' or bool(SAVE_ERR.search(e.get('msg') or ''))
+    d['save'] = [e for e in (d.get('errors') if days <= 1 else (call('tech', days=1) or {}).get('errors')) or [] if is_save(e)]
+    for e in d['save']:   # (the sizes the game sent in the stack: {"kb":…,"store":…})
+        for k, v in re.findall(r'"(kb|store)":\s*(\d+)', str(e.get('stack') or '')[:2000]) if (e.get('src') or '') == 'save' else (): e.setdefault(k, int(v))
+    return d
 
 
 def cases_all(lim=200, top=20):
@@ -266,13 +285,17 @@ def main():
     elif o.cmd == 'incidents':
         incidents(call('incidents', days=o.days), o.out)
     elif o.cmd == 'tech':
-        d = call('tech', days=o.days) or {}
+        d = tech_list(o.days) or {}
         os.makedirs(o.out, exist_ok=True); json.dump(d, open(os.path.join(o.out, 'tech.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         s = d.get('sessions') or {}
         print('the last %s days: %s sessions, %s rage quits, %s min on average; written to %s' % (d.get('days'), s.get('n'), s.get('rage'), s.get('avg_min'), os.path.join(o.out, 'tech.json')))
         print('errors (most first):')
         for e in (d.get('errors') or [])[:15]:
             print('  %4d × in %d sessions, %d players  %s  [%s]  %s' % (e['n'], e['sessions'], e['players'], ' '.join(str(e['msg']).split())[:110], ','.join(e.get('versions') or []), ' · '.join(e.get('gpus') or [])[:80]))
+        if d.get('save'):
+            print('save errors (whatever their count; kb: the save, store: the device\'s storage):')
+            for e in d['save'][:15]:
+                print('  %4d × in %d sessions, %d players  %s  [%s]  kb %s, store %s' % (e['n'], e['sessions'], e['players'], ' '.join(str(e['msg']).split())[:110], ','.join(e.get('versions') or []), e.get('kb'), e.get('store')))
         print('frame rate by device (most measured first):')
         for f in (d.get('fps_device') or [])[:15]:
             print('  %5s fps (low %s, drops %s, 3D level %s)  %s / %s / %s  n=%s' % (f.get('fps'), f.get('low'), f.get('drops'), f.get('lvl'), f.get('platform'), f.get('browser'), f.get('gpu'), f.get('n')))

@@ -36,17 +36,37 @@ plain; .github/workflows/autofix.yml runs this on it, and merges and deploys whe
    red at random on the working branch cannot prove a fix. Without that proof only a pure CSS or text change (risiko.css_tekst) goes
    out by itself; any other fix waits for Jonas' click like a middels one. A test of the fix's own that is red with the fix is a fault.
 
+7. What is known is not run again (steg 228, 11.12.2026; Jonas: «la oss trimme testingen», docs/planer/actions-gjennomgang.md):
+   a. NOT in the gate: «an open issue `regresjon` counts as red before the fix». It was built here and taken out the same day:
+      two independent checks each found a way it let a test through that was green on the working branch by then (the issue
+      stays open until the next regression; the dates git knows are when a change was committed, not when it landed; an issue
+      can be edited). An old test red with the fix is run on the working branch, as before the step. The regression's own use
+      (tools/regresjon/saker.py igjen --apne: a red test with an open issue is not run a second time there) stands: a wrong
+      answer there is an issue too many or too few, never a fix let out.
+   b. The tests' results of a commit can be kept and read back (lagre, les_lagret; --lagre, --lagret, --nokkel), so a later run on
+      the same commit takes its decision again without testing. NOT wired into the workflow: built with the workflow's cache and
+      taken out the same day, because the jobs that run the PR's code can write that cache. It needs a store the PR's code cannot
+      write before it is switched on. Only results are kept, never the decision.
+8. A fix of risk lav is not 3D-tested here (uten_3d; Jonas' valg 4 A): the 3D tests stand in the week's regression. A changed file
+   left without a test gets trip2 (dekk_igjen).
+9. The builds the gate tests have the whole coast's map packs (--kyst, kyst_til), each tree its own; a build that did not take them
+   is a fault, not a quiet test on Senja alone.
+
 The gate runs as one command (the default: the step «Slipper rettingen til spillerne» against main, and by hand), or in parts on
 several of GitHub's machines (.github/workflows/autofix.yml, 20.11.2026):
 
-    gate.py --lag-plan --out plan.json      1-3 above, the tests to run and how they are split (tools/regresjon/deler.py fordel)
+    gate.py --lag-plan --out plan.json      1-3 above, the tests to run and how they are split (tools/regresjon/deler.py fordel);
+                                            --nokkel SHA:BASESHA --lagret FILE the kept results (7b, not wired in)
     gate.py --kjor --tester "a b" --out f   one part: builds the PR and runs those tests (tests/run.py smoke)
     gate.py --kjor-base --plan plan.json --out f
                                             the fix's own tests on the working branch's build (the proof in 5)
     gate.py --avgjor --plan plan.json --dir art --out gate.json
                                             puts the parts together, runs the unit tests, a red test again and on the working
-                                            branch, and decides as the one command does
+                                            branch, and decides as the one command does; --lagre FILE keeps the results (7b)
     gate.py --selftest                      the decision (decide), the size, the risk and the check's label on made-up results
+    gate.py --oppfrisk-kontroll --plan gate.json --pr N --out gate.json
+                                            after the tests: the label `kontroll-ok` read again for a middels fix that waits only
+                                            for it (it may have been set while the tests ran), and the answer written anew
     gate.py --sjekk-kontroll --plan gate.json --pr N
                                             before the merge: the label `kontroll-ok` still stands, set after the last commit
 
@@ -200,6 +220,17 @@ def risk_of(rk, lines, nfiles, kontroll=None, middels=True):
     return []
 
 
+def oppfrisk(R, K, middels):
+    """R with the check's yes read again after the tests (K: hent_kontroll now): only for a fix without a fault whose class is
+    middels and whose check had not said yes when the plan was made. The part of the risk that risk_of gave is worked out again
+    with K; every other risk stands. A yes that stood is never taken away here («utfall» checks that before the merge)."""
+    if R.get('why') or (R.get('risiko') or {}).get('klasse') != risiko.MIDDELS or (R.get('kontroll') or {}).get('ok') is True: return R
+    old = risk_of(R['risiko'], R.get('lines', 0), len(R.get('files') or []), R.get('kontroll'), middels)
+    if R['risk'][:len(old)] != old: return R
+    R = dict(R, kontroll=K, risk=risk_of(R['risiko'], R.get('lines', 0), len(R.get('files') or []), K, middels) + R['risk'][len(old):])
+    return R
+
+
 def faq_risk(files, faq_text, diffs):
     """What stops the fix for Jonas because the answers to the players may have gone stale (G3, 11.12.2026): it changes a mechanics
     file where docs/spill-faq.md rests on it, and touches neither the FAQ nor the file's system document (faqsjekk.stops). The list
@@ -249,9 +280,58 @@ def run_tests(root, names, env=None):
     return out, log[-6000:]
 
 
+KYST = False   # --kyst: the builds the gate tests have the whole coast's map packs (the workflow's test jobs)
+GAME = os.path.join('tools', 'map', 'out', 'game')
+
+
+def kyst_til(root, hent):
+    """The whole coast's map packs for the build in root (tools/map/out/game/manifest.json, which build.mjs takes when it is
+    there): '' when they are there, else why not. Not there yet: fetched with hent(root) (tools/map/game.py). Each tree fetches
+    its own (the working branch's worktree too): game.py builds the packs from the tree's own src/data/map and pins, so one
+    tree's packs are not another's. Seen on PR #536, 11.12.2026 (run 48773673635): the gate built with Senja only, so vardetest,
+    which looks at Møre, Bergen, Bodø and Hammerfest, was red with the fix and without it, and the fix was stopped for its own
+    test. Everything in the game is for the whole coast (CLAUDE.md), so the tests of a fix are too."""
+    man = os.path.join(root, GAME, 'manifest.json')
+    if os.path.isfile(man): return ''
+    err = hent(root)
+    if err: return err
+    return '' if os.path.isfile(man) else 'tools/map/game.py skrev ingen kartpakker (manifest.json mangler)'
+
+
+def dtm_pinnet(root):
+    """Whether the tree's builds take the detail map at all (tools/map/kart-release.json names a "dtm" release)."""
+    try: return bool(json.load(open(os.path.join(root, 'tools', 'map', 'kart-release.json'), encoding='utf-8')).get('dtm'))
+    except (OSError, ValueError, AttributeError): return False
+
+
+def kyst_utskrift(text, dtm=True):
+    """'' when game.py's last line says the packs are whole, else why not: the detail map's packs ('dtm') must be among them
+    when the tree has it pinned (dtm), unless KYST_DTM=0 asked for none (tools/map/release.py only warns when their download fails, and one machine would then test
+    with the detail map and another without)."""
+    last = next((l for l in reversed(text.splitlines()) if l.strip().startswith('{')), '')
+    try: kinds = json.loads(last).get('kinds') or {}
+    except ValueError: return 'tools/map/game.py sa ikke hva den skrev'
+    if dtm and os.environ.get('KYST_DTM') != '0' and 'dtm' not in kinds: return 'detaljkartets pakker (dtm) mangler, enda treet har detaljkartet pinnet: nedlastingen feilet'
+    return '' if kinds else 'tools/map/game.py skrev ingen kartpakker'
+
+
+def hent_kyst(root):
+    p = subprocess.run([sys.executable, os.path.join('tools', 'map', 'game.py')], cwd=root, capture_output=True, text=True)
+    return kyst_utskrift(p.stdout, dtm_pinnet(root)) if p.returncode == 0 else (p.stderr or p.stdout)[-300:]
+
+
+def bygg_kyst(text):
+    """Whether build.mjs's output says it took the whole coast's packs (its own line), not Senja's from src/data/map."""
+    return 'the whole coast' in text
+
+
 def build(root):
-    """'' when node build.mjs in root holds, else the end of its errors."""
+    """'' when node build.mjs in root holds, else the end of its errors. With --kyst the whole coast's map packs first."""
+    if KYST:
+        e = kyst_til(root, hent_kyst)
+        if e: return 'kartpakkene for hele kysten kunne ikke hentes: ' + e
     b = subprocess.run(['node', 'build.mjs'], cwd=root, capture_output=True, text=True)
+    if KYST and b.returncode == 0 and not bygg_kyst(b.stdout): return 'bygget tok ikke kartpakkene for hele kysten (bare Senja): testene ville gått på det lille bygget'
     return '' if b.returncode == 0 else (b.stderr or b.stdout)[-300:]
 
 
@@ -314,7 +394,11 @@ def check(base, kontroll=None, pr=None):
     names = list(dict.fromkeys(n for n in names if os.path.exists(os.path.join(REPO, 'tests', n + '.py'))))
     own = [f for f in files if f.startswith('tests/') and (f.endswith('.py') or f.startswith('tests/unit/'))
            and not os.path.basename(f).startswith('_') and f not in ('tests/run.py', 'tests/unit/run.mjs') and os.path.isfile(os.path.join(REPO, f))]
-    R['tests'] = {'names': names, 'own': own, 'own_names': [n for n in names if 'tests/%s.py' % n in own], 'unit_own': unit_own_any(files)}
+    own_names = [n for n in names if 'tests/%s.py' % n in own]
+    # the 3D tests are not run for a fix of risk lav (uten_3d); they stand in the week's regression
+    names, d3_ute = uten_3d(names, own_names, rk['klasse'], set(RUN.D3))
+    names = [n for n in dekk_igjen(files, RUN.COVER, names) if os.path.exists(os.path.join(REPO, 'tests', n + '.py'))]
+    R['tests'] = {'names': names, 'own': own, 'own_names': own_names, 'unit_own': unit_own_any(files), 'd3_ute': d3_ute}
     return R
 
 
@@ -322,9 +406,127 @@ def split(R):
     """The machines for the PR's tests (tools/regresjon/deler.py fordel), and one for the fix's own on the working branch."""
     sys.path.insert(0, os.path.join(ROOT, 'tools', 'regresjon')); import deler
     t = R['tests']; parts = []
-    for i, p in enumerate(deler.fordel(t['names'], DELER)): parts.append({'navn': 'pr-%d' % (i + 1), 'tester': ' '.join(p), 'base': 'nei'})
-    if t['own_names'] or t['unit_own']: parts.append({'navn': 'base', 'tester': ' '.join(t['own_names']), 'base': 'ja'})
+    names, base = mangler(R, R.get('lagret'))   # (7b: what the kept results answer is not run again)
+    for i, p in enumerate(deler.fordel(names, DELER)): parts.append({'navn': 'pr-%d' % (i + 1), 'tester': ' '.join(p), 'base': 'nei'})
+    if base: parts.append({'navn': 'base', 'tester': ' '.join(t['own_names']), 'base': 'ja'})
     return parts
+
+
+# ---------- what is known is not run again (steg 228) ----------
+LAGRET_V = 2   # (2: the gate's builds have the whole coast, --kyst; a result of a build with Senja only is never used)
+# Whether results kept for the same commit of the PR are used when the working branch has moved since. False: only for exactly the
+# same commit and the same base (docs/planer/start/228.md, «Ferdig når» 2). True: the results of the PR's own build (which is built
+# and tested as it is, not merged with the working branch, so the base cannot change them) are used for the same commit whatever
+# the base, and everything that hangs on the base (the fix's own tests on the working branch, a red test there, a test new to the
+# cover list) is run again as before. Measured 27.11-11.12.2026: False would have hit 1 of 80 runs (68 minutes), True 21 (about
+# 1 180). On from 11.12.2026 (the coordinator's answer for Jonas, «A»: nothing that is used again could have come out differently
+# for the base having moved, so it is what he asked for, «samme commit testes ikke to ganger», and not a weaker gate). False is the
+# letter of docs/planer/start/228.md, one line away.
+# What a kept answer is bound to: the PR's commit (so the test's own file, tests/run.py and the game as they were in that commit:
+# the PR's build runs the PR's own tests/run.py) and how the gate ran it (kjort_som: with --3d or not, which the working branch's
+# lists decide, and the time factor). A test the gate would run another way now is run again.
+LAGRET_ANNEN_BASE = True
+SHA = re.compile(r'^[0-9a-f]{40}$')
+SVAR = ('OK', 'FEIL', 'LES')
+
+
+def uten_3d(names, own, klasse, d3):
+    """(the tests the gate runs, the 3D tests it leaves to the week's regression) for a fix of this risk class (valg 4 A of
+    docs/planer/actions-gjennomgang.md; Jonas 11.12.2026 with the question tool: out for lav, in for middels). Only for
+    risiko.LAV, only the tests of the 3D list (d3: D3 in tests/run.py), and never a test the fix wrote or changed itself. Any
+    other class, also one not known here: everything, as before."""
+    if klasse != risiko.LAV: return list(names), []
+    ute = [n for n in names if n in d3 and n not in own]
+    return [n for n in names if n not in ute], ute
+
+
+def dekk_igjen(files, cover, names):
+    """names, with trip2 added when a changed file of src/ is left with none of its tests (S1 of the second check, 11.12.2026: a
+    file whose only tests are 3D tests got no browser test at all for a lav fix, and not trip2 either, which only files outside
+    the cover list got)."""
+    bare = [f for f in files if f.startswith('src/') and f in cover and not any(t in names for t in cover[f])]
+    return list(names) + (['trip2'] if bare and 'trip2' not in names else [])
+
+
+def lagre(R, sha, base, base_ok=True, som=None):
+    """What is kept of a decision's tests for the same commit (7b), or None when it is not whole: every test of the plan has an
+    answer from the PR's build and the unit tests have run. Only results, never the decision (no why, risk, risiko or kontroll).
+    base_ok False (the working branch moved while the tests ran): the answers from the working branch are left out."""
+    t = R.get('tests') or {}
+    if not (SHA.match(sha or '') and SHA.match(base or '')): return None
+    if 'pr' not in t or not isinstance(t.get('unit'), bool) or any(n not in t['pr'] for n in t.get('names') or []): return None
+    if any(w.startswith('bygget feiler') for w in R.get('why') or []): return None
+    som = som if som is not None else kjort_som(t['names'])
+    return {'v': LAGRET_V, 'sha': sha, 'base': base if base_ok else '', 'pr': {n: t['pr'][n] for n in t['names']}, 'som': som,
+            'unit': [t['unit'], t.get('unit_linje') or ''], 'retry': {n: list(v) for n, v in (t.get('retry') or {}).items()},
+            'base_res': dict(t.get('base') or {}) if base_ok else {}, 'unit_base': t.get('unit_base') if base_ok else None}
+
+
+def les_lagret(d, sha, base, annen_base=None, som=None):
+    """(L, why not) of kept results d for the PR's commit sha on the working branch's commit base. None unless d is what lagre
+    writes, for exactly this commit, and for exactly this base; with annen_base (LAGRET_ANNEN_BASE) another base keeps the
+    answers of the PR's own build and drops those from the working branch. L['samme_base'] says which. som(names) is kjort_som:
+    a test that was run another way than the gate would run it now (or with another time factor) is left out, and so run again."""
+    annen_base = LAGRET_ANNEN_BASE if annen_base is None else annen_base
+    res = lambda x: isinstance(x, dict) and all(isinstance(k, str) and v in SVAR for k, v in x.items())
+    try:
+        if not isinstance(d, dict) or d.get('v') != LAGRET_V: return None, 'ikke et lagret resultat (versjon %r)' % (d.get('v') if isinstance(d, dict) else None)
+        if not SHA.match(sha or '') or d.get('sha') != sha: return None, 'lagret for en annen commit'
+        S = d.get('som')
+        if not (isinstance(S, dict) and isinstance(S.get('tester'), dict) and isinstance(S.get('faktor'), str)): return None, 'det lagrede resultatet sier ikke hvordan testene ble kjørt'
+        ok = (res(d.get('pr')) and res(d.get('base_res')) and isinstance(d.get('unit'), list) and len(d['unit']) == 2 and isinstance(d['unit'][0], bool)
+              and isinstance(d['unit'][1], str) and d.get('unit_base') in (None, True, False) and isinstance(d.get('retry'), dict)
+              and all(isinstance(k, str) and isinstance(v, list) and all(x in SVAR or x is None for x in v) for k, v in d['retry'].items()))
+        if not ok: return None, 'det lagrede resultatet kan ikke leses'
+    except Exception as e: return None, 'det lagrede resultatet kan ikke leses (%s)' % e
+    same = bool(SHA.match(base or '')) and d.get('base') == base
+    if not same and not annen_base: return None, 'lagret for en annen base (arbeidsgrenen har flyttet seg)'
+    now = (som or kjort_som)(list(d['pr']))
+    if now['faktor'] != S['faktor']: return None, 'lagret med en annen tidsfaktor'
+    keep = {n for n in d['pr'] if S['tester'].get(n) == now['tester'].get(n)}
+    return {'v': LAGRET_V, 'sha': sha, 'base': d.get('base'), 'samme_base': same, 'pr': {n: v for n, v in d['pr'].items() if n in keep}, 'unit': [d['unit'][0], d['unit'][1]],
+            'retry': {n: list(v) for n, v in d['retry'].items() if n in keep}, 'base_res': dict(d['base_res']) if same else {}, 'unit_base': d['unit_base'] if same else None}, ''
+
+
+def les_lagret_fil(path, sha, base):
+    try: d = json.load(open(path, encoding='utf-8'))
+    except (OSError, ValueError) as e: return None, 'ingen lagret fil (%s)' % str(e)[:80]
+    return les_lagret(d, sha, base)
+
+
+class _Trenger(Exception): pass
+
+
+def uten_kjoring(n, own, known, retry):
+    """Whether what igjen_one needs of red test n is all known already (known: the working branch's answer; retry: the kept runs
+    again on the PR): then it needs no machine."""
+    q = list(retry or [])
+    def rp(ns):
+        if not q: raise _Trenger()
+        return {ns[0]: q.pop(0)}
+    def rb(ns): raise _Trenger()
+    try: igjen_one(n, own, known, rp, rb)
+    except _Trenger: return False
+    return True
+
+
+def rode_maskiner(R, mine, base, errs, cost=None):
+    """The tests red on the PR's build that get a machine of their own to be run again (the workflow's «igjen»), the cheapest
+    first: none when the fix already has a fault (the decision tries none then), and not one whose answers are all kept from an
+    earlier run of the same commit (7b)."""
+    t = R['tests']; L = R.get('lagret') or {}
+    if R['why'] or errs or (L and not L['unit'][0]): return []
+    return [n for n in reds_of(R, mine, cost)
+            if not uten_kjoring(n, n in t['own_names'], base.get(n), (L.get('retry') or {}).get(n))][:IGJEN_MAKS]
+
+
+def mangler(R, L):
+    """What of the plan's tests the kept results L do not answer: (the tests to run on the PR's build, whether the fix's own must
+    run on the working branch's build). Without L: everything, as before."""
+    t = R['tests']
+    if not L: return list(t['names']), bool(t['own_names'] or t['unit_own'])
+    return ([n for n in t['names'] if n not in L['pr']],
+            any(n not in L['base_res'] for n in t['own_names']) or bool(t['unit_own'] and L['unit_base'] is None))
 
 
 class Base:
@@ -394,7 +596,7 @@ def decide(R, mine, base, run_pr, run_base, unit_ok, unit_base=None, cost=None):
     unit_base: the unit tests on the working branch with the fix's own copied in (None when not run); cost(name): seconds expected.
     Fills R['tests'] and R['why'] / R['risk']."""
     t = R['tests']; names, own = t['names'], set(t['own_names']); base = dict(base); cost = cost or (lambda n: 0)
-    t['pr'] = dict(mine); t['unit'] = unit_ok[0]; t['retry'] = {}; t['rod_fra_for'] = []; t['ikke_sjekket'] = []
+    t['pr'] = dict(mine); t['unit'] = unit_ok[0]; t['unit_linje'] = unit_ok[1]; t['retry'] = {}; t['rod_fra_for'] = []; t['ikke_sjekket'] = []
     if not unit_ok[0]: R['why'].append('enhetstestene er røde: ' + unit_ok[1])
     for n in names:
         if n not in mine: R['why'].append('testen %s ga ikke noe svar' % n)
@@ -431,13 +633,19 @@ def finish(R, out, no_tests=False):
     elif R['klar']: print('KLAR, VENTER PÅ JONAS: %s (%s)' % ('; '.join(R['risk']), 'testene ikke kjørt' if no_tests else 'filene, koden og testene holder'))
     else: print('STOPPET: ' + '; '.join(R['why'] + R['risk']))
     print('risiko: %s' % R['risiko']['klasse'])
-    for l in R['bad'][:20]: print('  ' + l)
     t = R['tests']
+    # (here, so it is within what the workflow's comment shows of a fix that is stopped or waits; and last, below, for a merged one)
+    d3 = '3D-tester ikke kjørt i porten (lav risiko; de står i ukesrunden, Jonas 11.12.2026): ' + ', '.join(t.get('d3_ute') or [])
+    if t.get('d3_ute') and not R['ok']: print(d3)
+    for l in R['bad'][:20]: print('  ' + l)
     if t.get('flaky'): print('ustabile (røde én gang, grønne alene etterpå):', ', '.join(t['flaky']))
     if t.get('rod_fra_for'): print('røde også uten rettingen (ikke rettingens feil):', ', '.join(t['rod_fra_for']))
+    if R.get('gjenbrukt'): print('gjenbrukt fra en tidligere kjøring av samme commit:', R['gjenbrukt'])
     if t.get('ikke_sjekket'): print('ikke prøvd igjen etter den første feilen:', ', '.join(t['ikke_sjekket']))
     if 'pr' in t: print('tester:', json.dumps({n: [t['pr'].get(n), t.get('base', {}).get(n)] for n in t['names']}, ensure_ascii=False))
     if t.get('bevis'): print('bevis (rød uten rettingen, grønn med):', ', '.join(t['bevis']))
+    # (last, so it is in the three lines the workflow's comment on a merged fix shows)
+    if t.get('d3_ute') and R['ok']: print(d3)
     if out: json.dump(R, open(out, 'w'), ensure_ascii=False, indent=1)
     sys.exit(0 if R['ok'] else 3 if R['klar'] else 1)
 
@@ -562,62 +770,256 @@ def selftest():
     risk('mekanikken endret med systemdokumentet', risk_of(low, 3, 2) + faq_risk([mek, 'docs/systemer/kvoter-og-regler.md'], faq, hit), False)
     risk('en annen del av mekanikkfila', risk_of(low, 3, 1) + faq_risk([mek], faq, {mek: '@@ -9 +9 @@ function drawWake(){\n+  x();\n'}), False)
     risk('middels med alt på plass, men mekanikken uten FAQ-en', risk_of(mid, 36, 5, {'ok': True, 'why': ''}) + faq_risk([mek], faq, hit), True)
+    # steg 228, 7a and 7b: what is known is not run again. kjor runs decide on made-up results and counts what it had to run
+    def kjor(names, own, mine, base_known, pr_again=None, base_more=None, saker=None, unit_ok=(True, '5 OK'), unit_base=None, unit_own=False, risk=None, strict=True):
+        R = {'why': [], 'risk': list(risk or []), 'risiko': {'klasse': risiko.LAV, 'css_tekst': False},
+             'tests': {'names': list(names), 'own_names': list(own), 'own': ['tests/%s.py' % x for x in own], 'unit_own': unit_own, 'saker': dict(saker or {})}}
+        runs = {'pr': [], 'base': []}; pa = {k: list(v) for k, v in (pr_again or {}).items()}
+        # (strict: only what is kept is answered, and asking for anything else is a run the decision should not have needed)
+        def rp(ns):
+            if strict and not all(pa.get(x) for x in ns): raise _Trenger()
+            if not strict: runs['pr'] += ns
+            return {x: (pa[x].pop(0) if pa.get(x) else 'FEIL') for x in ns}
+        def rb(ns):
+            if strict: raise _Trenger()
+            runs['base'] += ns; return {x: (base_more or {}).get(x, 'OK') for x in ns}
+        try: decide(R, mine, base_known, rp, rb, unit_ok, unit_base)
+        except _Trenger: return None, runs
+        return R, runs
+    def chk(what, got, want):
+        n[0] += 1
+        if got != want: bad.append('%s: %r, skal være %r' % (what, got, want))
+    # an open issue never stands in for a run on the working branch (steg 228: «åpen sak = rød fra før» was built for the gate and
+    # taken out again the same day; two independent checks each found a way it waved a test through that was green on the working
+    # branch by then). Whatever the plan carries of issues, an old test red with the fix is run there, as before the step
+    R, runs = kjor(['a', 'ny'], ['ny'], {'a': 'FEIL', 'ny': 'OK'}, {'ny': 'FEIL'}, pr_again={'a': ['FEIL', 'FEIL']}, base_more={'a': 'OK'}, saker={'a': 7}, strict=False)
+    chk('en åpen sak erstatter aldri kjøringen på arbeidsgrenen', (R and len(R['why']), R and R['tests']['rod_fra_for'], runs), (1, [], {'pr': ['a', 'a'], 'base': ['a']}))
+    chk('en rød test med sak får en maskin som alle andre', rode_maskiner({'why': [], 'tests': {'names': ['a'], 'own_names': [], 'saker': {'a': 7}}}, {'a': 'FEIL'}, {}, []), ['a'])
+    # 7b: the results of a decision are kept, read back for the same commit and base, and the decision taken again runs nothing and
+    # answers the same. S: every kind of outcome
+    sha, bsha, sha2, bsha2 = 'a' * 40, 'b' * 40, 'c' * 40, 'd' * 40
+    som = lambda names, f='2', d3=(): {'faktor': f, 'tester': {x: ('3d' if x in d3 else 'liste') for x in names}}
+    S = {'alt grønt': dict(names=['a', 'b', 'ny'], own=['ny'], mine={'a': 'OK', 'b': 'OK', 'ny': 'OK'}, base_known={'ny': 'FEIL'}),
+         'rød fra før': dict(names=['a', 'ny'], own=['ny'], mine={'a': 'FEIL', 'ny': 'OK'}, base_known={'ny': 'FEIL'}, base_more={'a': 'FEIL'}),
+         'ny feil': dict(names=['a', 'ny'], own=['ny'], mine={'a': 'FEIL', 'ny': 'OK'}, base_known={'ny': 'FEIL'}, pr_again={'a': ['FEIL', 'FEIL']}, base_more={'a': 'OK'}),
+         'ustabil': dict(names=['a', 'ny'], own=['ny'], mine={'a': 'FEIL', 'ny': 'OK'}, base_known={'ny': 'FEIL'}, pr_again={'a': ['OK']}, base_more={'a': 'OK'}),
+         'egen enhetstest': dict(names=['a'], own=[], mine={'a': 'OK'}, base_known={}, unit_base=False, unit_own=True),
+         'enhetstestene røde': dict(names=['a'], own=[], mine={'a': 'FEIL'}, base_known={}, unit_ok=(False, '1 FEIL'))}
+    for what, c in S.items():
+        R1, _ = kjor(strict=False, **c)
+        K = lagre(R1, sha, bsha, som=som(c['names']))
+        L, hvorfor = les_lagret(json.loads(json.dumps(K)), sha, bsha, annen_base=False, som=som)
+        if not K or not L: bad.append('%s: resultatet ble ikke lagret eller lest tilbake (%s)' % (what, hvorfor)); continue
+        chk('%s: bare resultater lagres, aldri avgjørelsen' % what, sorted(K), ['base', 'base_res', 'pr', 'retry', 'sha', 'som', 'unit', 'unit_base', 'v'])
+        c2 = dict(c, mine=L['pr'], base_known=L['base_res'], pr_again=L['retry'], base_more={}, unit_ok=tuple(L['unit']), unit_base=L['unit_base'])
+        R2, runs = kjor(strict=True, **c2)
+        chk('%s: tatt på nytt fra det lagrede, uten en eneste kjøring' % what, R2 is not None, True)
+        if R2: chk('%s: samme svar som første gang' % what, (R2['why'], R2['risk'], R2['tests']['bevis'], R2['tests']['rod_fra_for']), (R1['why'], R1['risk'], R1['tests']['bevis'], R1['tests']['rod_fra_for']))
+        Rp = {'why': [], 'lagret': L, 'tests': {'names': c['names'], 'own_names': c['own'], 'unit_own': c.get('unit_own', False), 'saker': c.get('saker') or {}}}
+        chk('%s: ingen maskin trengs' % what, mangler(Rp, L), ([], False))
+        chk('%s: ingen rød test trenger en maskin' % what, rode_maskiner(Rp, L['pr'], L['base_res'], []), [])
+        chk('%s: uten det lagrede får de røde uten sak en maskin som før' % what, rode_maskiner(dict(Rp, lagret=None), c['mine'], c['base_known'], []),
+            [x for x in c['names'] if c['mine'][x] == 'FEIL'])
+        # the decision itself is taken again: a risk worked out now (the check's yes gone, say) stands whatever is kept
+        R3, _ = kjor(strict=True, risk=['risiko middels, uten ja fra den uavhengige kontrollen'], **c2)
+        chk('%s: risikoen regnes på nytt og står' % what, bool(R3) and 'risiko middels, uten ja fra den uavhengige kontrollen' in R3['risk'], True)
+        # another commit: nothing; another base: nothing, unless LAGRET_ANNEN_BASE, and then only what the PR's own build answered
+        chk('%s: en annen commit' % what, les_lagret(K, sha2, bsha, annen_base=True, som=som)[0], None)
+        chk('%s: en annen base' % what, les_lagret(K, sha, bsha2, annen_base=False, som=som)[0], None)
+        La = les_lagret(K, sha, bsha2, annen_base=True, som=som)[0]
+        chk('%s: en annen base med bryteren: bare rettingens eget bygg' % what, (La['pr'], La['base_res'], La['unit_base'], La['samme_base']), (K['pr'], {}, None, False))
+        chk('%s: en annen base med bryteren: rettingens egne tester på arbeidsgrenen igjen' % what, mangler(Rp, La), ([], bool(c['own'] or c.get('unit_own'))))
+    # what parts A and B of the choice: with the switch on (A, the standard from 11.12.2026) another base keeps the answers of the
+    # PR's own build; with it off (B, the letter of the start message) another base keeps nothing
+    Kg = lagre(kjor(strict=False, **S['alt grønt'])[0], sha, bsha, som=som(['a', 'b', 'ny']))
+    chk('standarden er A: en annen base beholder svarene fra rettingens eget bygg', (LAGRET_ANNEN_BASE, (les_lagret(Kg, sha, bsha2, som=som)[0] or {}).get('pr')), (True, Kg['pr']))
+    chk('B: en annen base beholder ingenting', les_lagret(Kg, sha, bsha2, annen_base=False, som=som)[0], None)
+    # bound to how the test was run: one the gate would run with --3d now (the lists changed) is run again, the others are kept
+    Lm = les_lagret(Kg, sha, bsha, som=lambda ns: som(ns, d3=('b',)))[0]
+    chk('en test porten ville kjørt annerledes nå, kjøres på nytt', (sorted(Lm['pr']), mangler({'tests': {'names': ['a', 'b', 'ny'], 'own_names': ['ny'], 'unit_own': False}}, Lm)[0]), (['a', 'ny'], ['b']))
+    chk('en annen tidsfaktor: ingenting beholdes', les_lagret(Kg, sha, bsha, som=lambda ns: som(ns, f='1'))[0], None)
+    chk('uten hvordan testene ble kjørt: kan ikke leses', les_lagret({k: v for k, v in Kg.items() if k != 'som'}, sha, bsha, som=som)[0], None)
+    La = les_lagret(lagre(kjor(strict=False, **S['rød fra før'])[0], sha, bsha, som=som(['a', 'ny'])), sha, bsha2, annen_base=True, som=som)[0]
+    chk('en annen base: den røde testen kjøres på arbeidsgrenen igjen', uten_kjoring('a', False, La['base_res'].get('a'), La['retry'].get('a')), False)
+    R1, _ = kjor(strict=False, **S['alt grønt']); K = lagre(R1, sha, bsha, som=som(['a', 'b', 'ny']))
+    chk('arbeidsgrenen flyttet seg under kjøringen: svarene derfra lagres ikke', (lagre(R1, sha, bsha, base_ok=False, som=som([]))['base'], lagre(R1, sha, bsha, base_ok=False, som=som([]))['base_res']), ('', {}))
+    chk('en ny test i dekningslista kjøres', mangler({'tests': {'names': ['a', 'b', 'ny', 'c'], 'own_names': ['ny'], 'unit_own': False}}, les_lagret(K, sha, bsha, som=som)[0]), (['c'], False))
+    chk('uten lagret resultat: alt som før', mangler({'tests': {'names': ['a', 'ny'], 'own_names': ['ny'], 'unit_own': False}}, None), (['a', 'ny'], True))
+    # not whole: a test without an answer, a build that failed, tests not run, no commit: nothing is kept
+    Ru, _ = kjor(['a', 'b'], [], {'a': 'OK'}, {}, strict=False)
+    chk('en test uten svar: lagres ikke', lagre(Ru, sha, bsha, som=som([])), None)
+    chk('bygget feilet: lagres ikke', lagre(dict(R1, why=['bygget feiler: x']), sha, bsha, som=som([])), None)
+    chk('testene ikke kjørt: lagres ikke', lagre({'why': [], 'tests': {'names': ['a']}}, sha, bsha, som=som([])), None)
+    chk('uten commit: lagres ikke', (lagre(R1, '', bsha, som=som([])), lagre(R1, sha, 'main', som=som([]))), (None, None))
+    # what cannot be read is nothing: garbage, another version, an answer that is none of OK, FEIL, LES, a yes smuggled in
+    for what, d in (('tekst', 'x'), ('tom', {}), ('en annen versjon', dict(K, v=1)), ('et svar som ikke finnes', dict(K, pr={'a': 'JA'})),
+                    ('enhetstestene som tekst', dict(K, unit=['true', ''])), ('retry som tekst', dict(K, retry={'a': 'OK'})), ('uten pr', {k: v for k, v in K.items() if k != 'pr'})):
+        chk('kan ikke leses: ' + what, les_lagret(d, sha, bsha, annen_base=True, som=som)[0], None)
+    Lx = les_lagret(dict(K, ok=True, risk=[], why=[], kontroll={'ok': True}), sha, bsha, som=som)[0]
+    chk('et ja lagt ved det lagrede følger ikke med', sorted(Lx), ['base', 'base_res', 'pr', 'retry', 'samme_base', 'sha', 'unit', 'unit_base', 'v'])
+    # valg 4 A: the 3D tests are out of the gate for lav, in for middels and hoy; the fix's own test always runs
+    d3 = {'vessel3d', 'sea3d', 'ny3d'}
+    chk('lav: 3D-testene ut, resten og rettingens egen inn', uten_3d(['trip2', 'vessel3d', 'ny3d', 'sea3d'], ['ny3d'], risiko.LAV, d3), (['trip2', 'ny3d'], ['vessel3d', 'sea3d']))
+    chk('middels: alt som før', uten_3d(['trip2', 'vessel3d'], [], risiko.MIDDELS, d3), (['trip2', 'vessel3d'], []))
+    chk('hoy: alt som før', uten_3d(['trip2', 'vessel3d'], [], risiko.HOY, d3), (['trip2', 'vessel3d'], []))
+    chk('ukjent klasse: alt som før', uten_3d(['trip2', 'vessel3d'], [], 'annet', d3), (['trip2', 'vessel3d'], []))
+    chk('lav uten 3D-tester: ingenting ute', uten_3d(['trip2', 'tut'], [], risiko.LAV, d3), (['trip2', 'tut'], []))
+    # the whole coast in the gate's builds (kyst_til), in folders made here: fetched once for the PR's tree, linked into the working
+    # branch's worktree, and a fetch that fails or writes nothing is said, not built on Senja alone
+    T = tempfile.mkdtemp(prefix='gate-kyst-'); pr, bs = os.path.join(T, 'pr'), os.path.join(T, 'base'); os.makedirs(pr); os.makedirs(bs); calls = []
+    def hent_ok(root): calls.append(root); os.makedirs(os.path.join(root, GAME)); open(os.path.join(root, GAME, 'manifest.json'), 'w').write('{}'); return ''
+    chk('kysten hentes for PR-ens tre', (kyst_til(pr, hent_ok), os.path.isfile(os.path.join(pr, GAME, 'manifest.json')), calls), ('', True, [pr]))
+    chk('er den der, hentes den ikke igjen', (kyst_til(pr, hent_ok), len(calls)), ('', 1))
+    chk('arbeidsgrenens tre henter sine egne pakker, ikke PR-treets', (kyst_til(bs, hent_ok), calls, os.path.islink(os.path.join(bs, GAME))), ('', [pr, bs], False))
+    t3 = os.path.join(T, 'x'); os.makedirs(t3)
+    chk('hentingen feiler: det sies', kyst_til(t3, lambda r: 'nettet svarte ikke'), 'nettet svarte ikke')
+    chk('hentingen skrev ingenting: det sies', bool(kyst_til(t3, lambda r: '')), True)
+    t4 = os.path.join(T, 'y'); os.makedirs(os.path.join(t4, GAME)); open(os.path.join(t4, GAME, 'core-x.wasm'), 'w').write('x')
+    chk('pakker uten manifest er ikke kysten (build.mjs tar dem ikke)', bool(kyst_til(t4, lambda r: '')), True)
+    chk('detaljkartet mangler i det game.py skrev: det sies', bool(kyst_utskrift('{"out": "x", "kinds": {"chart": [1, 2]}}')), True)
+    chk('game.py skrev alt', kyst_utskrift('advarsel\n{"out": "x", "kinds": {"chart": [1, 2], "dtm": [3, 4]}}'), '')
+    chk('bygget sier selv om det tok kysten', (bygg_kyst('dist/map/: 3088 packs, 1914 MB (the whole coast, tools/map/out/game)'), bygg_kyst('dist/map/: 40 packs, 9 MB (src/data/map)')), (True, False))
+    # the call sites, not only the helpers (S4 of the third check: each of these held the selftest green when it was cut)
+    import inspect
+    chk('check() tar 3D-testene ut for lav og gir en fil uten test trip2', [x for x in ('uten_3d(', 'dekk_igjen(') if x not in inspect.getsource(check)], [])
+    class _P:
+        def __init__(self, out, rc=0): self.stdout, self.stderr, self.returncode = out, '', rc
+    real, kreal = subprocess.run, globals()['KYST']
+    try:
+        open(os.path.join(pr, 'tools', 'map', 'kart-release.json'), 'w').write('{"dtm": "dtm-16"}')
+        subprocess.run = lambda *a, **k: _P('{"out": "x", "kinds": {"chart": [1, 2]}}')
+        chk('hent_kyst godtar ikke pakker uten detaljkartet', bool(hent_kyst(pr)), True)
+        chk('dtm_pinnet leser treets egen pinne', (dtm_pinnet(pr), dtm_pinnet(t3)), (True, False))
+        subprocess.run = lambda *a, **k: _P('dist/map/: 40 packs, 9 MB (src/data/map)')
+        globals()['KYST'] = True
+        chk('build() godtar ikke et bygg som ikke tok hele kysten', 'hele kysten' in build(pr), True)
+        subprocess.run = lambda *a, **k: _P('dist/map/: 3088 packs (the whole coast, tools/map/out/game)')
+        chk('build() med hele kysten holder', build(pr), '')
+    finally: subprocess.run = real; globals()['KYST'] = kreal
+    chk('et tre uten detaljkartet pinnet trenger det ikke', (kyst_utskrift('{"kinds": {"chart": [1, 2]}}', dtm=False), bool(kyst_utskrift('{"kinds": {"chart": [1, 2]}}', dtm=True))), ('', True))
+    # the check's yes read again after the tests (oppfrisk): set while the tests ran, the run that is running lets the fix out; it
+    # can never take away another risk, and never lets out what is not middels within its budget
+    Rm = lambda risk, k=None, kl=risiko.MIDDELS, b=True: {'why': [], 'lines': 36, 'files': ['a', 'b'], 'kontroll': k, 'risk': list(risk),
+        'risiko': {'klasse': kl, 'grunner': [{'fil': core, 'hvorfor': 'kjernemekanikk'}], 'budsjett': {'ok': b, 'hvorfor': [] if b else ['over']}}}
+    uten = risk_of(Rm([])['risiko'], 36, 2, None, True); ja = {'ok': True, 'why': '', 'sha': 'x'}
+    chk('kontroll-ok satt mens testene gikk: slippes', oppfrisk(Rm(uten), ja, True)['risk'], [])
+    chk('kontroll-ok mangler fortsatt: venter', oppfrisk(Rm(uten), {'ok': False, 'why': 'mangler'}, True)['risk'] != [], True)
+    chk('en annen risiko står uansett', oppfrisk(Rm(uten + ['svarene til spillerne: x']), ja, True)['risk'], ['svarene til spillerne: x'])
+    chk('over budsjettet hjelper ikke et ja', oppfrisk(Rm(risk_of(Rm([], b=False)['risiko'], 36, 2, None, True), b=False), ja, True)['risk'] != [], True)
+    chk('hoy røres ikke', oppfrisk(Rm(['risiko hoy (x)'], kl=risiko.HOY), ja, True)['risk'], ['risiko hoy (x)'])
+    chk('en feil står', oppfrisk(dict(Rm(uten), why=['testen a er rød']), ja, True)['why'], ['testen a er rød'])
+    chk('en retting med en feil får ikke kontrollen lest på nytt', oppfrisk(dict(Rm(uten), why=['testen a er rød']), ja, True)['risk'], uten)
+    chk('en risikoliste som ikke er slik porten skrev den, røres ikke', oppfrisk(Rm(['annet'] + uten), ja, True)['risk'], ['annet'] + uten)
+    chk('et ja som alt sto, blir ikke tatt bort av et nei her (utfall sjekker det før flettingen)', oppfrisk(Rm([], k=ja), {'ok': False, 'why': 'x'}, True)['risk'], [])
+    # S1: a changed file of src/ left without any of its tests gets trip2
+    cov = {'src/js/ui/05l-kapplop.js': ['kapplopshot'], 'src/js/ui/x.js': ['kapplopshot', 'maptest']}
+    chk('en fil som bare 3D-tester dekker, får trip2 når de er tatt ut', dekk_igjen(['src/js/ui/05l-kapplop.js'], cov, []), ['trip2'])
+    chk('en fil som har en test igjen, får ikke trip2 i tillegg', dekk_igjen(['src/js/ui/x.js'], cov, ['maptest']), ['maptest'])
+    chk('dokumenter og tester gir ikke trip2', dekk_igjen(['docs/a.md', 'tests/ny.py'], cov, ['ny']), ['ny'])
+    wfk = open(os.path.join(ROOT, '.github', 'workflows', 'autofix.yml'), encoding='utf-8').read()
+    kall = [l for l in wfk.splitlines() if 'porten/tools/autofix/gate.py --' in l and any(x in l for x in ('--kjor ', '--kjor-base', '--igjen', '--avgjor'))]
+    chk('hvert kall som bygger i testjobbene, har --kyst', (len(kall), [l.strip()[:60] for l in kall if '--kyst' not in l]), (4, []))
+    # the kept results (7b) are not wired into the workflow (M2 and M3 of the second check): no cache step, and no --lagre or --lagret
+    chk('porten henter og lagrer ingenting i mellomlageret, og spør ikke etter saker', [x for x in ('actions/cache', '--lagret', '--lagre ', 'porten-lagret', '--saker') if x in wfk.split('\njobs:')[1]], [])
+    chk('porten kan ikke bes om å regne saker', '--saker' in ' '.join(sys.argv) or any(x in open(os.path.abspath(__file__), encoding='utf-8').read() for x in ("add_argument('--sak" + "er'", 'def sak_' + 'rod', 'def hent_' + 'saker')), False)
+    # a run that is cancelled decides nothing (steg 228, seen on PR #536 11.12.2026: run 48773281988 was cancelled two minutes in when
+    # kontroll-ok started a new run; its test jobs were cancelled, but «rode», «gate» and «utfall» had always() and went on, and
+    # «utfall» wrote «Porten stoppet den automatiske rettingen» with «ga ikke noe svar» for all seven tests and set autofix-stoppet
+    # while the new run was still testing). The workflow's own conditions, read from the file: none of the jobs after the tests
+    # runs in a cancelled run, a label does not cancel the tests that run, and a run that holds takes autofix-stoppet off
+    wf = open(os.path.join(ROOT, '.github', 'workflows', 'autofix.yml'), encoding='utf-8').read()
+    def jobb(name):
+        m = re.search(r'\n  %s:\n(.*?)(?=\n  [a-z-]+:\n|\Z)' % re.escape(name), wf, re.S)
+        return m.group(1) if m else ''
+    def vilkar(name):
+        m = re.search(r'\n    if: (?:>-\n)?(.*?)\n    runs-on:', '\n' + jobb(name), re.S)
+        return ' '.join((m.group(1) if m else '').split())
+    um = [l for l in jobb('utfall').splitlines() if 'porten/tools/autofix/gate.py' in l and '--base origin/main' in l]
+    ui = jobb('utfall').find('pip install -q requests'); uk = jobb('utfall').find('--base origin/main')
+    chk('porten mot main i utfall bygger også med hele kysten, og requests er der før kallet', (len(um), all('--kyst' in l for l in um), 0 <= ui < uk), (1, True, True))
+    for j in ('rode', 'igjen', 'gate', 'utfall'):
+        chk('en avbrutt kjøring: %s går ikke' % j, ('!cancelled()' in vilkar(j), 'always()' in vilkar(j)), (True, False))
+    chk('en testjobb ute på tid stopper fortsatt rettingen med et svar: gate venter ikke på at tester er success', 'needs.tester.result' in vilkar('gate'), False)
+    # only a new commit stops a run (M2 of the third check): a label set while «utfall» is in its release step killed the job
+    # after the merge (merged, not released alone, no comment); the run for a label waits in the queue instead
+    chk('bare en ny commit avbryter en kjøring', re.findall(r"\n  cancel-in-progress: (.*)", wf), ["${{ github.event.action == 'synchronize' || (github.event.action == 'labeled' && github.event.label.name == 'autofix') }}"])
+    chk('kjøringen som går, leser kontroll-ok på nytt etter testene', ('--oppfrisk-kontroll' in jobb('gate'), 'steps.k.outputs.code || steps.gate.outputs.code' in jobb('gate')), (True, True))
+    chk('flettesteget sjekker at PR-en fortsatt er åpen', 'state -q .state)" = OPEN ]' in jobb('utfall'), True)
+    chk('en kjøring som holder, tar bort autofix-stoppet', jobb('utfall').count('--remove-label autofix-stoppet') >= 2, True)
     print('OK gate selftest (%d tilfeller)' % n[0] if not bad else '%d FEIL\n' % len(bad) + '\n'.join(bad))
     return 1 if bad else 0
 
 
 def main():
-    global REPO
+    global REPO, KYST
     ap = argparse.ArgumentParser(); ap.add_argument('--base', default='origin/ccr-5e1ba2f4-pusvyd'); ap.add_argument('--out'); ap.add_argument('--no-tests', action='store_true')
     ap.add_argument('--repo'); ap.add_argument('--lag-plan', action='store_true'); ap.add_argument('--plan'); ap.add_argument('--kjor', action='store_true'); ap.add_argument('--tester', default='')
     ap.add_argument('--kjor-base', action='store_true'); ap.add_argument('--avgjor', action='store_true'); ap.add_argument('--dir'); ap.add_argument('--selftest', action='store_true')
     ap.add_argument('--rode', action='store_true'); ap.add_argument('--igjen')
     ap.add_argument('--pr'); ap.add_argument('--kontroll'); ap.add_argument('--sjekk-kontroll', action='store_true')
+    ap.add_argument('--oppfrisk-kontroll', action='store_true'); ap.add_argument('--nokkel', default=''); ap.add_argument('--lagret'); ap.add_argument('--lagre')
+    ap.add_argument('--kyst', action='store_true')
     a = ap.parse_args()
     if a.selftest: sys.exit(selftest())
+    KYST = a.kyst
     if a.repo: REPO = os.path.abspath(a.repo)
     if a.kjor:   # one part on the PR's build
         err = build(REPO); res = {} if err else run_tests(REPO, a.tester.split())[0]
         json.dump({'pr': res, 'bygg': err}, open(a.out, 'w'), ensure_ascii=False); print(json.dumps(res, ensure_ascii=False), err); return
+    def base_sha():
+        """The commit of the working branch a job ran its tests on ('' when not known): kept results are for exactly that one."""
+        try: return git('rev-parse', a.base).strip()
+        except subprocess.CalledProcessError: return ''
     if a.kjor_base:   # the fix's own tests on the working branch's build
         P = json.load(open(a.plan)); t = P['tests']; B = Base(a.base, t['own'])
         try:
             res = B.run(t['own_names']); ub = B.unit() if t['unit_own'] else None
         finally: B.close()
-        json.dump({'base': res, 'unit_base': ub, 'bygg_base': B.err}, open(a.out, 'w'), ensure_ascii=False); print(json.dumps(res, ensure_ascii=False), ub, B.err); return
+        json.dump({'base': res, 'unit_base': ub, 'bygg_base': B.err, 'base_sha': base_sha()}, open(a.out, 'w'), ensure_ascii=False); print(json.dumps(res, ensure_ascii=False), ub, B.err); return
     def parts(R, d):
         """The parts' answers in the folder: the PR's tests, the working branch's, the unit tests there, the builds that failed, and the red
         tests run again on machines of their own (--igjen)."""
         mine, base, ub, errs, pre = {}, {}, None, [], {}
-        for f in sorted(glob.glob(os.path.join(d, '**', 'del-*.json'), recursive=True)):
+        # 7b: the kept results of the same commit first; what a machine has run now goes over them
+        L = R.get('lagret') or {}
+        mine.update(L.get('pr') or {}); base.update(L.get('base_res') or {}); ub = L.get('unit_base')
+        for f in sorted(glob.glob(os.path.join(d or '', '**', 'del-*.json'), recursive=True)) if d else []:
             x = json.load(open(f))
             if x.get('bygg'): errs.append(x['bygg'])
             mine.update(x.get('pr') or {}); base.update(x.get('base') or {}); pre.update(x.get('igjen') or {})
             if 'unit_base' in x: ub = x['unit_base']
+            if 'base_sha' in x: shas.add(x['base_sha'])
         return mine, base, ub, errs, pre
+    shas = set()   # the commits of the working branch the parts ran on (--kjor-base, --igjen)
     if a.rode:   # the red tests to run again, each on a machine of its own (the workflow's «igjen»), the cheapest first
         R = json.load(open(a.plan)); mine, base, ub, errs, pre = parts(R, a.dir)
-        reds = [] if (R['why'] or errs) else reds_of(R, mine, cost_fn())[:IGJEN_MAKS]
+        reds = rode_maskiner(R, mine, base, errs, cost_fn())
         out = [{'navn': 'igjen-' + n, 'test': n} for n in reds]
         print('Røde på PR-en, kjøres igjen på egne maskiner:', ', '.join(reds) or 'ingen')
         json.dump(out, open(a.out, 'w'), ensure_ascii=False); return
     if a.igjen:   # one red test: on the working branch (an old test) and again on the PR, igjen_one
         R = json.load(open(a.plan)); t = R['tests']; n = a.igjen; B = Base(a.base, t['own']); built = {'pr': ''}
+        L = R.get('lagret') or {}; q = list((L.get('retry') or {}).get(n) or [])   # (7b: the kept runs again on the PR first)
         def run_pr(ns):
+            if q: return {ns[0]: q.pop(0)}
             if built['pr'] == '': built['pr'] = build(REPO) or 'ok'
             return {} if built['pr'] != 'ok' else run_tests(REPO, ns)[0]
-        try: d = igjen_one(n, n in t['own_names'], None, run_pr, B.run)
+        try: d = igjen_one(n, n in t['own_names'], (L.get('base_res') or {}).get(n), run_pr, B.run)
         finally: B.close()
-        json.dump({'igjen': {n: d}}, open(a.out, 'w'), ensure_ascii=False); print(n, json.dumps(d, ensure_ascii=False)); return
+        json.dump({'igjen': {n: d}, 'base_sha': base_sha()}, open(a.out, 'w'), ensure_ascii=False); print(n, json.dumps(d, ensure_ascii=False)); return
     if a.avgjor:
         R = json.load(open(a.plan))
+        if a.lagre and os.path.exists(a.lagre): os.remove(a.lagre)   # (only this run's own results are ever kept from here)
         tested = not R['why'] and not a.no_tests
         if tested:
             mine, base, ub, errs, pre = parts(R, a.dir)
             if errs: R['why'].append('bygget feiler: ' + errs[0])
             # (the working branch's build failing is not the fix's fault: its own tests then have no answer there, and no proof)
-            B = Base(a.base, R['tests']['own']); built = {'pr': False}
-            q = {n: list(d.get('retry') or []) for n, d in pre.items()}
+            B = Base(a.base, R['tests']['own']); built = {'pr': False}; kjort = {'pr': [], 'base': [], 'unit': False}
+            L = R.get('lagret') or {}
+            # (7b: the kept runs again on the PR of the same commit; a machine's own of this run go over them)
+            q = {n: list(v) for n, v in (L.get('retry') or {}).items()}
+            q.update({n: list(d.get('retry') or []) for n, d in pre.items()})
             def run_pr(ns):
                 # a red test run again on a machine of its own (--igjen) is replayed; one that was not (more than IGJEN_MAKS, or its
                 # machine did not finish) is run here
@@ -625,14 +1027,35 @@ def main():
                 if not built['pr']:
                     e = build(REPO); built['pr'] = True
                     if e: R['why'].append('bygget feiler: ' + e)
+                kjort['pr'] += ns
                 return run_tests(REPO, ns)[0]
             def run_base(ns):
                 if all(n in pre and pre[n].get('base') is not None for n in ns): return {n: pre[n]['base'] for n in ns}
+                kjort['base'] += ns; shas.add(base_sha())
                 return B.run(ns)
-            try: decide(R, mine, base, run_pr, run_base, unit(REPO), ub, cost_fn())
+            if L: u = tuple(L['unit'])
+            else: u = unit(REPO); kjort['unit'] = True
+            try: decide(R, mine, base, run_pr, run_base, u, ub, cost_fn())
             finally: B.close()
             R['tests']['igjen'] = pre
+            ran = sorted(n for n in R['tests']['names'] if n not in (L.get('pr') or {})) + kjort['pr'] + kjort['base']
+            if L: R['gjenbrukt'] = '%d tester og enhetstestene (%s); kjørt nå: %s' % (
+                len([n for n in R['tests']['names'] if n in L['pr']]), 'samme base' if L.get('samme_base') else 'arbeidsgrenen har flyttet seg, så svarene derfra er tatt på nytt',
+                ', '.join(dict.fromkeys(ran)) or 'ingen')
+            # 7b: keep the results for a later run on the same commit, when they are whole and something was run now (--lagre; the
+            # workflow puts the file in its cache). The answers from the working branch only when every part ran on the plan's base
+            N = R.get('nokkel') or {}
+            if a.lagre and N and (not L or ran or kjort['unit'] or not L.get('samme_base')):
+                K = lagre(R, N.get('sha'), N.get('base'), base_ok=shas <= {N.get('base')})
+                if K:
+                    os.makedirs(os.path.dirname(os.path.abspath(a.lagre)), exist_ok=True)
+                    json.dump(K, open(a.lagre, 'w', encoding='utf-8'), ensure_ascii=False)
         finish(R, a.out, a.no_tests)
+    if a.oppfrisk_kontroll:   # after the tests: kontroll-ok may have been set while they ran
+        R = json.load(open(a.plan))
+        if not R.get('why') and R['risiko']['klasse'] == risiko.MIDDELS and (R.get('kontroll') or {}).get('ok') is not True and a.pr and middels_on() and (R['risiko'].get('budsjett') or {}).get('ok'):
+            R = oppfrisk(R, hent_kontroll(a.pr), middels_on())
+        finish(R, a.out, 'pr' not in R['tests'])
     if a.sjekk_kontroll:   # before the merge (the workflow's «utfall»): a middels fix still has the check's yes, for the commit the gate tested
         R = json.load(open(a.plan))
         if R['risiko']['klasse'] != risiko.MIDDELS: print('OK: risiko %s, ingen kontroll kreves' % R['risiko']['klasse']); return
@@ -646,6 +1069,14 @@ def main():
     R = check(a.base, kontroll, a.pr)
     if a.lag_plan:
         tested = not R['why'] and not a.no_tests
+        if a.nokkel:   # 7b: SHA:BASESHA, the PR's commit and the working branch's, as the workflow resolved them
+            sha, _, bsha = a.nokkel.partition(':')
+            if SHA.match(sha) and SHA.match(bsha):
+                R['nokkel'] = {'sha': sha, 'base': bsha}
+                if a.lagret and tested:
+                    L, hvorfor = les_lagret_fil(a.lagret, sha, bsha)
+                    if L: R['lagret'] = L
+                    print('Lagret resultat for samme commit:', 'brukes (%s)' % ('samme base' if L['samme_base'] else 'en annen base: bare svarene fra rettingens eget bygg') if L else 'nei, ' + hvorfor)
         R['deler'] = split(R) if tested else []
         R['test'] = bool(R['deler']) or tested
         print('Planen:', '; '.join('%s: %s' % (p['navn'], p['tester'] or '(enhetstestene)') for p in R['deler']) or 'ingen tester',

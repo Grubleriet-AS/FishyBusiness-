@@ -39,6 +39,17 @@
 # starts this one again with `ko=<PR>` when the canary is decided: then «plan» only checks that the pull request is merged and queued,
 # the tests and the gate are skipped (they held before the merge), and «utfall» runs its release step alone, with the gate's answer
 # from the first run. With the switch off none of it runs.
+# From steg 228 (11.12.2026; Jonas: «la oss trimme testingen», docs/planer/actions-gjennomgang.md): a fix of risk lav is not
+# 3D-tested here (gate.py uten_3d; the 3D tests stand in the week's regression), a run that is cancelled decides nothing, only a new
+# commit stops a run, and the check's yes is read again after the tests.
+# NOT here, both built and taken out the same day after independent checks: «an open issue `regresjon` counts as red before the fix»
+# (it let through a test that was green on the working branch by then), and the tests' results kept between runs of the same
+# commit (this workflow runs the PR's code in «tester», «igjen» and «gate», and code in a job can write the working branch's cache,
+# so one pull request could have written the «results» of another).
+# The whole coast in the builds the gate tests (steg 228, gate.py --kyst; seen on PR #536, run 48773673635): «tester», «igjen» and «gate»
+# fetch the whole coast's map packs (tools/map/game.py, as regresjon.yml does; about a minute there with the builds) before they build,
+# the PR's tree and the working branch's alike. Before, they built with Senja only, and a fix whose own test looks at the rest of the
+# coast was red with the fix and without it, and was stopped. The gate against main in «utfall» fetches them the same way.
 # A trial by hand: «Run workflow» with a PR number runs the gate from the branch it is started on, on that PR, and only prints the
 # answer (nothing is merged, labelled, commented or released).
 name: Automatisk retting
@@ -62,7 +73,13 @@ on:
 permissions: {}
 concurrency:
   group: autofix-${{ github.event.pull_request.number || (inputs.ko && format('ko-{0}', inputs.ko)) || format('prove-{0}', inputs.pr) }}
-  cancel-in-progress: true
+  # (steg 228: only a new commit stops the run that tests the one before. A label waits in the queue: a label set while «utfall» was in
+  # its release step killed the job after the merge, so the fix was merged and neither released alone nor commented on. The run
+  # that is running reads kontroll-ok again after its tests; the run in the queue then finds the PR merged and does nothing, or
+  # tests once more when the first one stopped)
+  # (and the label `autofix` itself, which comes in the same moment as «opened» when the routine opens the pull request: the two runs
+  # are then one, as before, not the same tests twice)
+  cancel-in-progress: ${{ github.event.action == 'synchronize' || (github.event.action == 'labeled' && github.event.label.name == 'autofix') }}
 env:
   # (GitHub's machines draw SwiftShader slower than the sessions: every test's time limit in tests/run.py twice as long, as regresjon.yml)
   KYST_TIDSFAKTOR: '2'
@@ -107,7 +124,9 @@ jobs:
       ko: ${{ steps.pr.outputs.ko }}            # (true: started from the queue behind the canary, steg 226)
       ko_run: ${{ steps.pr.outputs.ko_run }}    # (the first run of the fix, which has the gate's answer as an artifact)
       test: ${{ steps.p.outputs.test }}
+      rode: ${{ steps.p.outputs.rode }}
       deler: ${{ steps.p.outputs.deler }}
+      lukket: ${{ steps.pr.outputs.lukket }}
     steps:
       - id: pr
         env:
@@ -140,33 +159,39 @@ jobs:
             { echo "pr=$INPUT_PR"; echo "sha=$sha"; echo "base=$base"; echo "porten=${{ github.sha }}"; echo "prove=true"; } >> "$GITHUB_OUTPUT"
           else
             { echo "pr=$EV_PR"; echo "sha=$EV_SHA"; echo "base=$EV_BASE"; echo "porten=$EV_BASE"; echo "prove=false"; } >> "$GITHUB_OUTPUT"
+            # (steg 228: the PR may be merged or closed, or have got a new commit, since this run was queued: then it has nothing
+            # to decide. GitHub not answering: goes on, as before)
+            read -r state head <<< "$(gh api "repos/${{ github.repository }}/pulls/$EV_PR" --jq '.state + " " + .head.sha' 2>/dev/null || echo 'ukjent ukjent')"
+            if [ "$state" = closed ] || { [ "$head" != ukjent ] && [ "$head" != "$EV_SHA" ]; }; then
+              echo "PR #$EV_PR er $state, på $head: denne kjøringen (for $EV_SHA) har ingenting å avgjøre."; echo "lukket=true" >> "$GITHUB_OUTPUT"
+            fi
           fi
       - uses: actions/checkout@v4
-        if: steps.pr.outputs.ko != 'true'
+        if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
         with:
           ref: ${{ steps.pr.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/checkout@v4
-        if: steps.pr.outputs.ko != 'true'
+        if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
         with:
           ref: ${{ steps.pr.outputs.porten }}
           path: porten
           persist-credentials: false
       - uses: actions/setup-python@v5
-        if: steps.pr.outputs.ko != 'true'
+        if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
         with:
           python-version: '3.11'
       - id: p
-        if: steps.pr.outputs.ko != 'true'
+        if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
         env:
           GH_TOKEN: ${{ github.token }}   # (read only: the gate asks GitHub when kontroll-ok was set and when the last commit came)
         run: |
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/${{ steps.pr.outputs.base }}:refs/remotes/origin/${{ steps.pr.outputs.base }}"
           python3 porten/tools/autofix/gate.py --lag-plan --repo . --base "origin/${{ steps.pr.outputs.base }}" --pr "${{ steps.pr.outputs.pr }}" --out plan.json | tee plan.txt
-          python3 -c "import json; P=json.load(open('plan.json')); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
+          python3 -c "import json; P=json.load(open('plan.json')); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('rode=' + ('true' if P['test'] and (P['deler'] or P.get('lagret')) else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
-        if: steps.pr.outputs.ko != 'true'
+        if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
         with:
           name: plan
           path: plan.json
@@ -200,7 +225,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        run: pip install playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)   # (apt on the runner can fail; the browser itself is what the job needs)
+        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)   # (apt on the runner can fail; the browser itself is what the job needs)
       - uses: actions/download-artifact@v4
         with:
           name: plan
@@ -212,9 +237,9 @@ jobs:
         run: |
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
           if [ "${{ matrix.del.base }}" = ja ]; then
-            python3 porten/tools/autofix/gate.py --kjor-base --plan plan.json --repo . --base "origin/$BASE" --out "del-$NAVN.json"
+            python3 porten/tools/autofix/gate.py --kyst --kjor-base --plan plan.json --repo . --base "origin/$BASE" --out "del-$NAVN.json"
           else
-            python3 porten/tools/autofix/gate.py --kjor --tester "$TESTER" --repo . --out "del-$NAVN.json"
+            python3 porten/tools/autofix/gate.py --kyst --kjor --tester "$TESTER" --repo . --out "del-$NAVN.json"
           fi
       - if: always()
         uses: actions/upload-artifact@v4
@@ -229,7 +254,11 @@ jobs:
     # the tests red on the PR's build, each to be run again on a machine of its own (20.11.2026: on #159 the decision ran three red 3D
     # tests on the working branch and again on the PR one after the other, 93 minutes; now they run side by side, gate.py --rode/--igjen)
     needs: [plan, tester]
-    if: always() && needs.plan.result == 'success' && needs.plan.outputs.test == 'true'
+    # (!cancelled(), not always(), here and in the jobs below, steg 228: a run that is cancelled decides nothing, writes no comment and
+    # sets no label. On PR #536 the cancelled run 48773281988 went on through «rode», «gate» and «utfall» and stopped the fix with
+    # «ga ikke noe svar» for every test while the new run was still testing. A test job out on its own time limit is not a
+    # cancelled run: its tests then have no answer, and that still stops the fix with a comment, as before)
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.rode == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -262,7 +291,7 @@ jobs:
   igjen:
     # one red test: on the working branch (an old test; red there too is not the fix's) and up to twice more alone on the PR
     needs: [plan, rode]
-    if: always() && needs.rode.outputs.any == 'true'
+    if: ${{ !cancelled() && needs.rode.outputs.any == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 170
     permissions:
@@ -289,7 +318,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        run: pip install playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
       - uses: actions/download-artifact@v4
         with:
           name: plan
@@ -299,7 +328,7 @@ jobs:
           BASE: ${{ needs.plan.outputs.base }}
         run: |
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
-          python3 porten/tools/autofix/gate.py --igjen "$TEST" --plan plan.json --repo . --base "origin/$BASE" --out "del-igjen-$TEST.json"
+          python3 porten/tools/autofix/gate.py --kyst --igjen "$TEST" --plan plan.json --repo . --base "origin/$BASE" --out "del-igjen-$TEST.json"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -313,13 +342,15 @@ jobs:
     needs: [plan, tester, rode, igjen]
     # (also when a part did not finish: its tests then have no answer, and that stops the fix; a red test whose machine did not finish
     # is run again here, as before 20.11.2026)
-    if: always() && needs.plan.result == 'success' && needs.plan.outputs.ko != 'true'
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.lukket != 'true' && needs.plan.outputs.ko != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
       contents: read
+      pull-requests: read   # (the label events and the last push of the PR, for kontroll-ok read again after the tests)
+      issues: read
     outputs:
-      code: ${{ steps.gate.outputs.code }}
+      code: ${{ steps.k.outputs.code || steps.gate.outputs.code }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -338,7 +369,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Playwright
-        run: pip install playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
       - uses: actions/download-artifact@v4
         with:
           name: plan
@@ -354,8 +385,21 @@ jobs:
         run: |
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
           set +e
-          python3 porten/tools/autofix/gate.py --avgjor --plan plan.json --dir art --repo . --base "origin/$BASE" --out gate.json | tee gate.txt
+          python3 porten/tools/autofix/gate.py --kyst --avgjor --plan plan.json --dir art --repo . --base "origin/$BASE" --out gate.json | tee gate.txt
           echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      # the check's yes read again, now that the tests are done (steg 228): kontroll-ok set while they ran lets this run let the fix
+      # out, instead of a second run testing everything again. Only a middels fix that waits for nothing else; «utfall» still checks
+      # the label once more before the merge. The token can only read
+      - name: kontroll-ok, read again after the tests
+        id: k
+        if: steps.gate.outputs.code == '3' && needs.plan.outputs.prove != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.plan.outputs.pr }}
+        run: |
+          set +e
+          python3 porten/tools/autofix/gate.py --oppfrisk-kontroll --plan gate.json --pr "$PR" --out gate.json > gate-k.txt; c=$?
+          if [ "$c" = 0 ] || [ "$c" = 3 ]; then cp gate-k.txt gate.txt; cat gate.txt; echo "code=$c" >> "$GITHUB_OUTPUT"; else echo "kontroll-ok kunne ikke leses på nytt (kode $c): svaret står som det var"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: porten
@@ -377,7 +421,7 @@ jobs:
     # Started from the queue behind the canary (steg 226; plan's output ko), only the release step runs: the fix is merged already
     needs: [plan, gate]
     if: >-
-      always() && ((needs.gate.result == 'success' && needs.plan.outputs.prove != 'true') ||
+      !cancelled() && ((needs.gate.result == 'success' && needs.plan.outputs.prove != 'true') ||
       (needs.plan.result == 'success' && needs.plan.outputs.ko == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 180   # (360 from steg 222 to steg 226, while the job waited for a running canary; now it never waits: tools/release/kanari.py inn)
@@ -427,6 +471,8 @@ jobs:
           # the PR must still be at the commit the gate tested
           head=$(gh pr view "$PR" --json headRefOid -q .headRefOid)
           [ "$head" = "${{ needs.plan.outputs.sha }}" ] || { echo "PR-en har fått nye commits; venter på neste kjøring"; exit 0; }
+          # (steg 228: and still open; a run behind one that merged the PR has nothing to merge)
+          [ "$(gh pr view "$PR" --json state -q .state)" = OPEN ] || { echo "PR-en er ikke åpen lenger; ingenting å flette"; exit 0; }
           # a middels fix (G2): the check's yes must still stand, set after the last commit, now that the tests are done
           if ! python3 porten/tools/autofix/gate.py --sjekk-kontroll --plan gate.json --pr "$PR" > kontroll.txt 2>&1; then
             cat kontroll.txt
@@ -438,6 +484,7 @@ jobs:
           fi
           cat kontroll.txt
           gh pr edit "$PR" --remove-label venter-pa-jonas 2>/dev/null || true   # (set by an earlier run, before the check had answered)
+          gh pr edit "$PR" --remove-label autofix-stoppet 2>/dev/null || true   # (steg 228: set by an earlier run that this one has answered otherwise)
           { echo "Porten slapp rettingen ut: $(sed -n 's/^SLIPPES UT: //p' gate.txt | head -1)."; echo; echo '```'; tail -n 3 gate.txt; echo '```'; echo; echo "Flettes inn og rulles ut til testutgaven (test.detstorebla.no) nå; så slippes rettingen alene til spillerne på detstorebla.no når den holder mot deres versjon."; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           gh pr comment "$PR" --body-file body.md
           gh pr merge "$PR" --squash --delete-branch
@@ -500,7 +547,10 @@ jobs:
           tail -n 1 pick.txt
           set +e
           # (--kontroll: the check's answer from the gate on the PR; this branch has no PR of its own. The budget is counted again, against main)
-          python3 porten/tools/autofix/gate.py --repo . --base origin/main --kontroll gate.json --out gate-main.json > gate-main.txt 2>&1; code=$?
+          # (--kyst, steg 228: this build too has the whole coast's map packs, as the gate's test jobs; without them a fix whose own test
+          # looks at the rest of the coast held on the PR and was stopped here, one step later. requests: tools/map/game.py fetches them)
+          pip install -q requests > /dev/null 2>&1 || true
+          python3 porten/tools/autofix/gate.py --kyst --repo . --base origin/main --kontroll gate.json --out gate-main.json > gate-main.txt 2>&1; code=$?
           set -e
           tail -n 20 gate-main.txt
           if [ "$code" != 0 ]; then
@@ -557,6 +607,7 @@ jobs:
           if [ "${{ needs.gate.outputs.code }}" = 3 ]; then
             gh label create venter-pa-jonas --color FBCA04 --description "Klar: middels eller høy risiko, venter på ett klikk fra Jonas" 2>/dev/null || true
             gh pr edit "$PR" --add-label venter-pa-jonas
+            gh pr edit "$PR" --remove-label autofix-stoppet 2>/dev/null || true   # (steg 228: tested and without a fault now, whatever an earlier run said)
             if grep -q 'uten ja fra den uavhengige kontrollen' gate.txt; then echo "Mangler bare den uavhengige kontrollen: settes merkelappen \`kontroll-ok\` på denne commiten (\`tools/autofix/kontroll.md\`), prøver porten på nytt og slipper rettingen selv." > kontroll-note.md; else : > kontroll-note.md; fi
             { echo "**Venter på deg: rettingen går ikke ut uten ditt klikk** (risiko $(sed -n 's/^risiko: //p' gate.txt | head -1), \`tools/ci/risiko.py\`)."; echo; cat kontroll-note.md; echo; echo "Ser den riktig ut, trykker du «Merge» på PR-en. Den går da til testutgaven og med neste slipp. Vil du ikke ha den, lukker du PR-en."; echo; echo '```'; head -c 3500 gate.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           else
