@@ -26,6 +26,12 @@ What it does, with no model at all:
    so the next run takes the next one in the list or the queue instead of waking Opus for the same fault every hour. Jonas closes the
    issue when he has looked at it, and the cluster can be tried again (18.11.2026, after a review: «en gjenstridig feil … blokkerer hele
    rutinen»).
+5c. The loop guard (G1, 11.12.2026; docs/planer/grunnmuren.md): the lock's history (tools/triage/laas.py runs) is read each run. An id
+   taken in the last KARANTENE_T hours is not handed out again (10.–11.12.2026 feedback #989 was taken four times in a day with no PR and
+   no issue: its fix was in a hoy file, the PR lock was shut for hoy, and the queue only looked at the middels slot). PROVD_TAK started
+   agents in PROVD_DAGER days with nothing to show (no PR, no issue, no «rettet») make it «prøvd»: out of the queue, and the script
+   opens the `trenger-jonas` issue itself. An outcome «rettet» counts as handled for HANDLED_DAYS, «laas <class> <files>» holds the id
+   while the PR lock is shut for that class or those files. A note «teknisk: … krever:blender» never wakes Opus (the pre-check).
 6. With --belonn: the thank-you. Each noted feedback whose note names a PR that is merged and whose commit has reached `main` (the
    players' version), gets `agent.py fixed`: status fixed, a confirmation in the player's language and one takk-haill (once per
    feedback; supabase/migrations/20261118200000_agent_fixed.sql). Jonas 18.11.2026: «når en feilretting som stammer fra en innsendt
@@ -42,20 +48,35 @@ the last line `TRIAGE {json}`: {"ingenting": bool, "trenger_opus": bool, "nye_te
     python3 tools/triage/klynge.py --out DIR --fra DIR2               the same from feedback.json and tech.json already in DIR2
     python3 tools/triage/klynge.py --gi-opp ID --grunn "…" [--out DIR]  the fix agent gave up: an issue `trenger-jonas` for the cluster
                                                                       (ID is its 8 hex, or #N for a feedback with no cluster)
+    python3 tools/triage/klynge.py --oppgave ID --out DIR [--fra DIR2]  the fix agent's task for the first in kan_rettes, made from the
+                                                                      schema's fields and the cluster's normalized message
+                                                                      (tools/feedback/notatskjema.py oppgave), never the player's text
+    python3 tools/triage/klynge.py --rettet ID --commit SHA --hva "…" [--svar "…"] [--out DIR]
+                                                                      the agent found it fixed already: the note «rettet: <commit>, <hva>»,
+                                                                      the status and the outcome in the lock, in one call
+    python3 tools/triage/klynge.py --ikke-feil '#N' --hva "…" [--svar "…"] [--out DIR]
+                                                                      the agent found it is not a fault (a design choice, a wish): the note
+                                                                      «ønske: <hva>» and the outcome in the lock, in one call
     python3 tools/triage/klynge.py --selftest                         the checks of this file, on made-up data
 """
 import argparse, datetime, hashlib, json, os, re, subprocess, sys, urllib.error, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'ci')); sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import risiko, prlaas, viktighet as V
+import risiko, prlaas, laas, viktighet as V
 
 REPO = 'Grubleriet-AS/FishyBusiness-'
 PROD_URL = 'https://detstorebla.no/version.json'
-OPUS_TAK = 10         # at most this many Opus runs (a fix or a queue step) in 24 hours, counted from the lock's history (tools/triage/
-                      # laas.py teller). Jonas 18.11.2026: «Tak: 4 i døgnet», then the same evening «Senk taket … fra 4 til 2 per døgn»,
-                      # 19.11.2026, when nothing had been fixed for 19 hours: «la opus kjøre 4 ganger i døgnet», and 28.11.2026, when the
-                      # players' reports were not being taken: «hever opus-taket til 6, slik at vi forhåpentligvis får gjort unna mer»
+OPUS_TAK = 40         # at most this many Opus agents started (a fix or a queue step) in 24 hours, counted from the lock's history (tools/
+                      # triage/laas.py teller: a take given back within two minutes with no outcome started none). Jonas 18.11.2026: «Tak:
+                      # 4 i døgnet», then the same evening «Senk taket … fra 4 til 2 per døgn», 19.11.2026, when nothing had been fixed for
+                      # 19 hours: «la opus kjøre 4 ganger i døgnet», 28.11.2026, when the players' reports were not being taken: «hever
+                      # opus-taket til 6», 02.12.2026: «Øk opus-taket til 10», and 11.12.2026 (the plan «Grunnmuren», G1; «jeg bryr meg ikke
+                      # om kostnaden. For min del er tidsbruk også penger»): 40, with several fixes after each other in one run
+KARANTENE_T = 24      # an id the lock was taken for in the last this many hours is not handed out again (the loop guard)
+PROVD_TAK = 2         # this many started agents with nothing to show (no PR, no issue, no «rettet») in PROVD_DAGER days: «prøvd»,
+PROVD_DAGER = 3       # out of the queue with an issue `trenger-jonas` the script opens itself
+HIST_DAGER = 14       # how far back the lock's history is read (the PR-lock holds are looked up in all of it)
 STEG_TAK = 1          # of them, at most this many on steps from the queue («maksimalt 1 av de 2 daglige kjøringene kunne brukes på nye
 RESERVE = 1           # steg fra køen, slik at 1 plass alltid holdes i reserve for feilretting»): a step only when RESERVE is left after it
 MIN_FIX = 3            # the least weight a cluster or a feedback needs before Opus is woken for it (one crash in one session is 5)
@@ -258,7 +279,13 @@ NOTE_TEK = re.compile(r'\s*teknisk', re.I)
 # (the game's own grounding reports, noted «grunnstøting: …» or, before 28.11.2026, «teknisk: grunnstøting …»: Autonav's, never one by one;
 # the first words only, so a technical note that mentions a grounding still waits)
 NOTE_GRUNN = re.compile(r'\s*(teknisk\W+)?(automatisk\s+)?grunnst[øo]ting', re.I)
-NOTE_LAAS = re.compile(r'venter på PR-låsen', re.I)   # (a fix given up because the PR lock was shut: the routine writes it in the note)
+# (a fix given up because the PR lock was shut: the routine wrote it in the note until 11.12.2026, now the lock's history has it, with
+# the class. A note with no class waits until both the middels and the hoy slot are open: #989's fix was hoy, and it came back every
+# hour while only the hoy slot was shut)
+NOTE_LAAS = re.compile(r'venter på PR-låsen(?:\s*\(\s*(middels|hoy)\b)?', re.I)
+# the pre-check (G1): the light model marks a technical note whose fix needs Blender or the model scripts (tools/harbour, tools/*.py that
+# make src/data/*.b64). Opus is never woken for it: it goes to an issue `trenger-jonas`
+KREVER = re.compile(r'\bkrever:\s*(blender)\b', re.I)
 NOTED_MAX = 150        # how many noted rows agent_feedback gives, the heaviest first (supabase/migrations/20261117160000_agent_incidents.sql)
 
 
@@ -273,7 +300,10 @@ def waiting(noted, hfb, gfb, new_ids=(), lock=None, dead=(), now=None):
     A fix that was given up because the PR lock was shut («venter på PR-låsen» in the note) waits until a middels fix may get a PR
     again (lock), so it does not wake Opus every hour for nothing; and a note whose PRs were all closed without being merged more
     than HANDLED_DAYS ago (dead: their numbers) waits again, since nothing came of them (the independent check 28.11.2026)."""
-    shut = lock is not None and not prlaas.allows(lock, 'middels')
+    def shut(note):
+        m = NOTE_LAAS.search(note)
+        if not m or lock is None: return False
+        return not prlaas.allows(lock, m.group(1).lower()) if m.group(1) else not (prlaas.allows(lock, 'middels') and prlaas.allows(lock, 'hoy'))
     out = []
     for n in noted or []:
         note = n.get('note') or ''
@@ -282,9 +312,59 @@ def waiting(noted, hfb, gfb, new_ids=(), lock=None, dead=(), now=None):
         if fid in new_ids or fid in hfb or fid in gfb or (n.get('status') or 'new') != 'new': continue
         nums = {int(x) for x in PR_REF.findall(note)}
         if not NOTE_TEK.match(note) or NOTE_GRUNN.match(note) or (nums and not nums <= set(dead)) or KLYNGE_REF.search(note) or score < MIN_FIX: continue
-        if shut and NOTE_LAAS.search(note): continue
+        if shut(note) or KREVER.search(note): continue
         out.append({'id': fid, 'type': 'teknisk', 'score': score, 'klynge': None, 'topic': n.get('topic'), 'ts': n.get('ts'), 'venter': True})
     return sorted(out, key=lambda f: (-most(f, now), -(ts(f['ts']).timestamp() if ts(f['ts']) else 0)))
+
+
+def needs_blender(noted, hfb, gfb):
+    """The ids of the noted technical feedback the light model marked «krever:blender» (the pre-check), still new, with no PR naming
+    them and no issue yet: what the script opens a `trenger-jonas` issue for, without Opus."""
+    out = []
+    for n in noted or []:
+        note = n.get('note') or ''
+        try: fid = int(n.get('id'))
+        except (TypeError, ValueError): continue
+        if fid in hfb or fid in gfb or (n.get('status') or 'new') != 'new' or PR_REF.search(note): continue
+        if NOTE_TEK.match(note) and KREVER.search(note): out.append(fid)
+    return sorted(out)
+
+
+def lock_key(what):
+    """The queue's own name for what the lock was taken for: the 8 hex of «klynge:<id>», «#N» for a feedback, None for the rest."""
+    w = (what or '').strip()
+    m = re.fullmatch(r'klynge:([0-9a-f]{8})', w)
+    if m: return m.group(1)
+    m = re.fullmatch(r'(?:tilbakemelding\s+)?#(\d+)', w)
+    return '#' + m.group(1) if m else None
+
+
+def history(runs, prs, issues, now):
+    """What the lock's history (laas.runs, oldest first) says about each id, by the queue's own names (lock_key):
+    karantene {id: when}: taken in the last KARANTENE_T hours;
+    provd {id: [when…]}: PROVD_TAK or more started agents in PROVD_DAGER days with nothing to show: no outcome pr, sak, rettet or
+      onske, and no PR or `trenger-jonas` issue naming the id made after the take. A take that waited for the PR lock («laas»), or
+      that started no agent, is not a try;
+    rettet {id}: an outcome «rettet» in the last HANDLED_DAYS;
+    laas {id: (class, [files])}: the newest take ended in «laas»: the PR lock was shut for that class or those files."""
+    refs = []
+    for p in list(prs or []) + list(issues or []):
+        text = (p.get('title') or '') + '\n' + (p.get('body') or '')
+        keys = set(KLYNGE_REF.findall(text)) | {'#' + x for x in FB_REF.findall(text)}
+        if keys and ts(p.get('created_at')): refs.append((ts(p['created_at']), keys))
+    kar, tries, rettet, hold = {}, {}, set(), {}
+    for r in runs or []:
+        key = lock_key(r.get('hva'))
+        if not key: continue
+        t = datetime.datetime.fromtimestamp(r['t'], datetime.timezone.utc); age = (now - t).total_seconds() / 3600
+        u = r.get('utfall') or ''; rest = list(r.get('rest') or [])
+        hold.pop(key, None)
+        if u == 'laas': hold[key] = (rest[0] if rest[:1] and rest[0] in ('middels', 'hoy') else 'hoy', rest[1:] if rest[:1] and rest[0] in ('middels', 'hoy') else rest)
+        if u == 'rettet' and age < HANDLED_DAYS * 24: rettet.add(key)
+        if age < KARANTENE_T: kar[key] = t
+        shown = u in ('pr', 'sak', 'rettet', 'onske') or any(key in keys and made >= t - datetime.timedelta(minutes=1) for made, keys in refs)
+        if not shown and u not in ('laas', 'ingen') and laas.started(r) and age < PROVD_DAGER * 24: tries.setdefault(key, []).append(t)
+    return {'karantene': kar, 'provd': {k: v for k, v in tries.items() if len(v) >= PROVD_TAK}, 'rettet': rettet, 'laas': hold}
 
 
 def most(f, now):
@@ -367,9 +447,10 @@ def reg_clusters(reg_issues, cover):
     return out
 
 
-def decide(rows, noted, errors, prs, last_run_ts, now, lock, issues=(), reg=(), cover=None, last_fix=None):
+def decide(rows, noted, errors, prs, last_run_ts, now, lock, issues=(), reg=(), cover=None, last_fix=None, runs=()):
     """Everything above, without fetching anything: the clusters, the feedback sorted, and whether Opus is needed. reg: the open
-    `regresjon` issues; cover(test) -> the files the test covers; last_fix: what the last Opus fix was taken for (the lock's message)."""
+    `regresjon` issues; cover(test) -> the files the test covers; last_fix: what the last Opus fix was taken for (the lock's message);
+    runs: the lock's history (laas.runs), for the loop guard (history)."""
     cls = clusters(errors)
     fb = [classify_feedback(r, cls) for r in rows or []]
     for f in fb:
@@ -379,18 +460,31 @@ def decide(rows, noted, errors, prs, last_run_ts, now, lock, issues=(), reg=(), 
     hcl, hfb = handled(prs, now)
     gcl, gfb = given_up(issues)
     since = ts(last_run_ts)
+    h = history(runs, prs, issues, now)
     for c in cls:
         c['ny'] = bool(c.get('regresjon')) or bool(since is None or (ts(c['last']) and ts(c['last']) > since))
         c['oppgitt'] = c['id'] in gcl
-        c['behandlet'] = c['id'] in hcl or c['oppgitt']
-    allowed = lambda c: prlaas.allows(lock, c['risiko'], c.get('files') or ([c['file']] if c.get('file') else []))   # (one hoy, three middels, never the same file)
+        c['behandlet'] = c['id'] in hcl or c['oppgitt'] or c['id'] in h['rettet']
+    held = lambda key: key in h['laas'] and not prlaas.allows(lock, h['laas'][key][0], h['laas'][key][1])   # (the PR lock was shut for its fix, and still is)
+    allowed = lambda c: prlaas.allows(lock, c['risiko'], c.get('files') or ([c['file']] if c.get('file') else [])) and not held(c['id'])   # (one hoy, three middels, never the same file)
     fix_cl = [c for c in cls if c['ny'] and not c['behandlet'] and c['score'] >= MIN_FIX and allowed(c)]
     fix_fb = [f for f in fb if f['type'] == 'teknisk' and not f['klynge'] and f['id'] not in hfb and f['id'] not in gfb and f['score'] >= MIN_FIX]
     dead = {p.get('number') for p in prs or [] if p.get('state') != 'open' and not p.get('merged_at') and ts(p.get('closed_at')) and (now - ts(p.get('closed_at'))).total_seconds() > HANDLED_DAYS * 86400}
     venter = waiting(noted, hfb, gfb, {f['id'] for f in fb}, lock, dead, now)   # (the noted ones that still wait: they stay in the queue until a PR names them)
-    fix_fb = sorted(fix_fb + venter, key=lambda f: -most(f, now))   # (stable: a new one before a waiting one as important)
+    fix_fb = [f for f in fix_fb + venter if '#%s' % f['id'] not in h['rettet'] and not held('#%s' % f['id'])]
+    # the loop guard: what the lock was taken for in the last day is not handed out again, and what two started agents had nothing to
+    # show for is «prøvd». Only what would have stood in the queue is listed
+    key = lambda k, x: x['id'] if k == 'klynge' else '#%s' % x['id']
+    cand = [('klynge', c) for c in fix_cl] + [('fb', f) for f in fix_fb]
+    provd = [{'id': key(k, x), 'tak': [t.strftime('%Y-%m-%dT%H:%MZ') for t in h['provd'][key(k, x)]]} for k, x in cand if key(k, x) in h['provd']]
+    karantene = sorted(key(k, x) for k, x in cand if key(k, x) in h['karantene'] and key(k, x) not in h['provd'])
+    ute = set(karantene) | {p['id'] for p in provd}
+    fix_cl = [c for c in fix_cl if c['id'] not in ute]; fix_fb = [f for f in fix_fb if '#%s' % f['id'] not in ute]
+    venter = [f for f in venter if f in fix_fb]
+    fix_fb = sorted(fix_fb, key=lambda f: -most(f, now))   # (stable: a new one before a waiting one as important)
     blocked = [c for c in cls if c['ny'] and not c['behandlet'] and c['score'] >= MIN_FIX and not allowed(c)]
     return {'klynger': cls, 'tilbakemeldinger': fb, 'rett': fix_cl, 'rett_fb': fix_fb, 'venter': venter, 'koe': order(fix_cl, fix_fb, last_fix), 'sperret': blocked, 'oppgitt': sorted(gcl) + ['#%d' % n for n in sorted(gfb)],
+            'karantene': karantene, 'provd': provd, 'blender': needs_blender(noted, hfb, gfb),
             'onsker': sorted((f for f in fb if f['type'] in ('ønske', 'balanse')), key=lambda f: -most(f, now)), 'uklare': [f for f in fb if f['type'] == 'uklar'],
             'grunn': [f for f in fb if f['type'] == 'grunnstøting']}
 
@@ -412,6 +506,7 @@ def summary(d, rewards, noted_n, opus_igjen=None, cases=()):
             'opus_taket_naadd': want and opus_igjen is not None and opus_igjen <= 0, 'nye_tilbakemeldinger': len(d['tilbakemeldinger']),
             'nye_tekniske': len(nye_tek), 'kan_rettes': [x['id'] if k == 'klynge' else '#%s' % x['id'] for k, x in koe],
             'venter_tekniske': [f['id'] for f in d.get('venter') or []],
+            'karantene': d.get('karantene', []), 'provd': [p['id'] for p in d.get('provd', [])], 'krever_blender': ['#%s' % n for n in d.get('blender', [])],
             'sperret_av_pr_laasen': [c['id'] for c in d['sperret']], 'venter_paa_jonas': d.get('oppgitt', []), 'onsker_og_balanse': len(d['onsker']), 'uklare': len(d['uklare']), 'grunnstotinger': len(d.get('grunn', [])),
             'belonnet': [{'tilbakemelding': f, 'pr': p} for f, p in rewards], 'notert_for': noted_n, 'saker': list(cases)}
 
@@ -427,6 +522,14 @@ def draft(d, s):
         L += ['', 'Gitt opp etter to forsøk, venter på Jonas (en åpen sak `trenger-jonas` på GitHub; lukk den for å prøve igjen): ' + ', '.join('`klynge:%s`' % x if not x.startswith('#') else 'tilbakemelding %s' % x for x in d['oppgitt'])]
     if d['sperret']:
         L += ['', 'Venter på PR-låsen (en middels/høy PR venter på Jonas, under 24 timer): ' + ', '.join('`klynge:%s`' % c['id'] for c in d['sperret'])]
+    navn = lambda x: 'tilbakemelding %s' % x if x.startswith('#') else '`klynge:%s`' % x
+    if d.get('karantene'):
+        L += ['', 'Tatt siste %d timer, deles ikke ut igjen før det er gått (sløyfesperren): ' % KARANTENE_T + ', '.join(navn(x) for x in d['karantene'])]
+    if d.get('provd'):
+        L += ['', 'Prøvd %d ganger eller mer på %d døgn uten PR, sak eller «rettet»; ute av køen, og en sak `trenger-jonas` åpnes: ' % (PROVD_TAK, PROVD_DAGER) +
+              ', '.join('%s (%s)' % (navn(p['id']), ', '.join(p['tak'])) for p in d['provd'])]
+    if d.get('blender'):
+        L += ['', 'Krever Blender eller modellskriptene (forsjekken); ingen Opus, en sak `trenger-jonas` åpnes: ' + ', '.join('tilbakemelding #%s' % n for n in d['blender'])]
     if d.get('venter'):
         L += ['', 'Tekniske tilbakemeldinger som er notert og venter på retting: ' + ', '.join('#%s' % f['id'] for f in d['venter'][:40]) +
               '. De står i køen til en PR nevner dem (`tilbakemelding #N`), en sak `trenger-jonas` åpnes, eller notatet ikke lenger begynner med «teknisk».']
@@ -543,10 +646,16 @@ def released_on_main(p):
     return bool(out)
 
 
-def real_run(a):
+def load_agent(test=False):
+    """tools/feedback/agent.py as a module, pointed at production or the test project: the only way into the database."""
     import importlib.util
     sp = importlib.util.spec_from_file_location('agent', os.path.join(ROOT, 'tools', 'feedback', 'agent.py')); agent = importlib.util.module_from_spec(sp); sp.loader.exec_module(agent)
-    agent.URL = agent.agent_url(a.test)
+    agent.URL = agent.agent_url(test)
+    return agent
+
+
+def real_run(a):
+    agent = load_agent(a.test)
     if os.path.abspath(a.out).startswith(ROOT + os.sep): sys.exit('--out must be outside the repo: the feedback never goes into git')
     os.makedirs(a.out, exist_ok=True)
     if a.fra:
@@ -557,7 +666,7 @@ def real_run(a):
         json.dump(tech, open(os.path.join(a.out, 'tech.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     now = datetime.datetime.now(datetime.timezone.utc)
     why = []
-    try: prs = gh('repos/%s/pulls?state=all&sort=updated&direction=desc&per_page=60' % REPO)
+    try: prs = gh('repos/%s/pulls?state=all&sort=updated&direction=desc&per_page=100' % REPO)   # (100: «prøvd» looks PROVD_DAGER back for a PR naming the id)
     except Exception as e: prs = None; why.append(str(e))
     try: issues = gh('repos/%s/issues?state=open&labels=%s&per_page=100' % (REPO, GIVEN_UP))
     except Exception as e: issues = None; why.append(str(e))
@@ -569,10 +678,24 @@ def real_run(a):
             try: p['files'] = [f['filename'] for f in gh('repos/%s/pulls/%d/files?per_page=100' % (REPO, p['number'])) or []]
             except Exception as e: why.append(str(e)); prs = None; break
     lock = prlaas.decide(prs or [], now) if prs is not None else {'lav': False, 'hoy': False, 'middels': False, 'middels_hoy': False, 'filer': [], 'blokkert_av': [], 'lukk': []}
-    import laas
     try: forrige = laas.last_what(ROOT, 'origin', 72)
     except Exception as e: forrige = None; why.append('Forrige retting: %s' % e)   # (without it the error list goes first, as before)
-    d = decide(fbd.get('rows'), fbd.get('noted'), tech.get('errors'), prs or [], (fbd.get('last_run') or {}).get('ts'), now, lock, issues or [], reg, reg_cover, forrige)
+    try: runs = laas.runs(ROOT, 'origin', HIST_DAGER * 24)
+    except Exception as e: runs = None; why.append('Låsens historikk: %s' % e)
+    if runs is None: prs = None   # without the lock's history the loop guard sees nothing: never wake Opus blind
+    d = decide(fbd.get('rows'), fbd.get('noted'), tech.get('errors'), prs or [], (fbd.get('last_run') or {}).get('ts'), now, lock, issues or [], reg, reg_cover, forrige, runs or [])
+    # «prøvd» and the pre-check's Blender notes get their `trenger-jonas` issue from the script, not from the model's memory (never from
+    # stored files or on the test project, and at most three of each per run)
+    tidlig = []
+    if prs is not None and not a.fra and not a.test:
+        for p in d['provd'][:3]:
+            ok, hva = open_issue(p['id'], 'Låsen er tatt %d ganger for denne på %d døgn (%s UTC) uten at det ble en PR, en sak eller «rettet». Sløyfesperren i `klynge.py` har tatt den ut av køen.' % (
+                len(p['tak']), PROVD_DAGER, ', '.join(p['tak'])), next((c for c in d['klynger'] if c['id'] == p['id']), None), 'Feilrettingen har prøvd denne flere ganger uten resultat, så den hoppes over til saken lukkes.')
+            tidlig.append(('Sak åpnet for %s (prøvd uten resultat): %s' % (p['id'], hva)) if ok else hva)
+        for n in d['blender'][:3]:
+            ok, hva = open_issue('#%d' % n, 'Notatet sier at rettingen krever Blender eller modellskriptene (`tools/harbour/`, `tools/*.py` som lager `src/data/*.b64`). Det gjøres i en økt med `/blender`, ikke av feilrettingen.',
+                                 None, 'Forsjekken i feilrettingen: denne går ikke til en kodeagent, så den står her til saken lukkes.')
+            tidlig.append(('Sak åpnet for #%d (krever Blender): %s' % (n, hva)) if ok else hva)
     if window_full(fbd.get('noted')): why.append('De %d tyngste noterte fyller vinduet: tekniske tilbakemeldinger med lav vekt kan mangle i køen. Senk vekten på det som ikke skal rettes (grunnstøtinger noteres med 2)' % NOTED_MAX)
     rewards = []
     if a.belonn and prs is not None and not a.test:
@@ -590,7 +713,7 @@ def real_run(a):
                 if r.get('ok'): rewards.append((fid, num))
                 else: why.append('fixed #%s: %s' % (fid, r.get('why')))
             except SystemExit as e: why.append('fixed #%s: %s' % (fid, e))
-    saker, merk = [], []
+    saker, merk = [], tidlig
     # the schema's fields from the rules for the messages the model has not noted (AT3): the model's note goes before them, and the
     # database leaves a row it has noted. Before the migration and the Edge Function are out: a note, never a FEIL line
     regler = 0
@@ -621,7 +744,7 @@ def real_run(a):
                 saker.append({'sak': cid, 'issue': by[cid]['num'], 'hva': hva, 'svart': bool(r.get('done'))})
             except SystemExit as e: merk.append('sak #%s: %s' % (cid, e))
     if prs is None:   # without the PRs nothing is known about what is handled: never wake Opus blind
-        d['rett'], d['rett_fb'], d['koe'], d['venter'] = [], [], [], []
+        d['rett'], d['rett_fb'], d['koe'], d['venter'], d['provd'], d['blender'] = [], [], [], [], [], []
     try: igjen, igjen_steg = opus_budget(laas.takes(ROOT, 'origin', 24), laas.takes(ROOT, 'origin', 24, kind='steg'))
     except Exception as e: igjen = igjen_steg = 0; why.append('Opus-telleren: %s' % e)   # without the count, no Opus: never past the cap blind
     s = summary(d, rewards, len(fbd.get('noted') or []), igjen, [c for c in saker if c['svart']])
@@ -637,12 +760,15 @@ def real_run(a):
         if k == 'klynge': print('  rett: klynge:%s score %s risiko %s  %s  (%s)' % (x['id'], x['score'], x['risiko'], x['msg'][:80], x['file'] or x['src']))
         else: print('  rett: tilbakemelding #%s score %s%s' % (x['id'], x['score'], ' (notert, venter)' if x.get('venter') else ''))
     for c in d['sperret'][:5]: print('  venter på PR-låsen: klynge:%s (%s)' % (c['id'], c['risiko']))
+    if d.get('karantene'): print('  tatt siste %d timer, deles ikke ut igjen: %s' % (KARANTENE_T, ', '.join(d['karantene'][:12])))
+    for p in d.get('provd', []): print('  prøvd uten resultat (%s): %s' % (', '.join(p['tak']), p['id']))
+    if d.get('blender'): print('  krever Blender, ingen Opus: ' + ', '.join('#%s' % n for n in d['blender']))
     for b in rewards: print('  takk-haill: tilbakemelding #%s (PR #%s er hos spillerne)' % b)
     for c in saker: print('  sak #%s (issue #%s): %s' % (c['sak'], c['issue'], c['hva']))
     if regler: print('  felt fra reglene: %d meldinger modellen ikke har notert' % regler)
     for w in merk: print('  MERK: ' + w)
     for w in why: print('  FEIL: ' + w)
-    if s['opus_taket_naadd']: print('  Opus-taket er nådd: %d kjøringer siste døgn (taket er %d); rettingen venter til en av dem er over et døgn gammel' % (OPUS_TAK - igjen, OPUS_TAK))
+    if s['opus_taket_naadd']: print('  Opus-taket er nådd: %d agenter startet siste døgn (taket er %d); rettingen venter til en av dem er over et døgn gammel' % (OPUS_TAK - igjen, OPUS_TAK))
     print('INGENTING Å GJØRE' if s['ingenting'] else ('OPUS TRENGS' if s['trenger_opus'] else 'BARE TRIAGE (ingen modell for retting)'))
     print('TRIAGE ' + json.dumps(s, ensure_ascii=False))
     return 0
@@ -677,6 +803,7 @@ def selftest():
          {'msg': "Cannot read properties of null (reading 'qty')", 'src': 'core/03-simulation.js:120:9', 'n': 1, 'sessions': 1, 'players': 1, 'first': iso(50), 'last': iso(50), 'versions': ['v1']},
          {'msg': "x is not a function", 'src': 'ui/08-actions.js:55:1', 'n': 4, 'sessions': 3, 'players': 3, 'first': iso(10), 'last': iso(2), 'versions': ['v2'], 'platforms': {'iOS': 3}}]
     cls = clusters(E)
+    cls_id = lambda e: clusters([e])[0]['id']
     heng = [c for c in cls if c['msg'].startswith('Heng')]
     eq('heng slått sammen', (len(heng), heng[0]['sessions'] if heng else 0, heng[0]['versions'] if heng else []), (1, 3, ['v1', 'v2']))
     krasj = [c for c in cls if c['msg'].startswith('Krasj')][0]
@@ -880,6 +1007,116 @@ def selftest():
     eq('feltene fra reglene', [(i['fid'], i['meta']['type'], i['meta']['alvor'], i['meta']['kilde'], notatskjema.validate(i['meta'])) for i in ri],
        [(7, 'teknisk', 5, 'regler', []), (8, 'ønske', 1, 'regler', [])])
     eq('en sak som er svart, er noe å gjøre', summary(decide([], [], [], [], iso(1), now, open_lock), [], 0, None, [{'sak': 12}])['ingenting'], False)
+    # ---- G1 (11.12.2026): the loop guard, from the lock's history as it stood 10.–11.12.2026. Feedback #989 was taken 10.12 at 08:00
+    # (203 s: an agent), 10:59 (13 s), 14:00 (17 s) and 11.12 at 04:00 (22 s), with no PR and no issue. Its note said the fix was in a
+    # hoy file and «Venter på PR-låsen»; a hoy PR waited, so the hoy slot was shut, the middels slot open, and the queue only looked at
+    # the middels slot: it stood first every hour
+    U = lambda s_: int(datetime.datetime.fromisoformat(s_ + '+00:00').timestamp())
+    run = lambda when, hva, sek, utfall='', rest=(): {'t': U(when), 'hvem': 'driften', 'hva': hva, 'slutt': U(when) + sek, 'sek': sek, 'utfall': utfall, 'rest': list(rest)}
+    H989 = [run('2026-12-10T08:00:08', '#989', 203), run('2026-12-10T10:59:51', '#989', 13), run('2026-12-10T11:00:07', '#988', 184),
+            run('2026-12-10T14:00:25', '#989', 17), run('2026-12-10T14:00:44', '#994', 113), run('2026-12-11T04:00:04', '#989', 22), run('2026-12-11T04:00:28', '#1047', 2212)]
+    at = lambda s_: datetime.datetime.fromisoformat(s_ + '+00:00')
+    hoy_shut = {'lav': True, 'hoy': False, 'middels': True, 'middels_hoy': False, 'filer': ['src/js/ui/10f-cloud.js']}
+    N989 = lambda note: [{'id': 989, 'ts': '2026-12-10T04:37:07+00:00', 'topic': 'other', 'note': note, 'score': 7.5, 'status': 'new'},
+                         {'id': 1005, 'ts': '2026-12-10T12:00:00+00:00', 'topic': 'bug', 'note': 'teknisk: en annen feil', 'score': 4, 'status': 'new'}]
+    laasnotat = 'teknisk: mulig tapt lagring etter omstart. Rettingen er en hoy-fil. Venter på PR-låsen (2026-12-10).'
+    ut = lambda noted, lock, when, runs=(), prs=(), iss=(): summary(decide([], noted, [], list(prs), None, at(when), lock, list(iss), runs=[r for r in runs if r['t'] < U(when)]), [], 0)
+    # the four hours it was taken, each with the history up to then: handed out once, not four times
+    eq('#989: delt ut én gang, ikke fire, med historikken slik den sto', ['#989' in ut(N989(laasnotat if i else 'teknisk: mulig tapt lagring etter omstart'), hoy_shut, w, H989)['kan_rettes']
+        for i, w in enumerate(('2026-12-10T08:00:00', '2026-12-10T10:59:00', '2026-12-10T14:00:00', '2026-12-11T04:00:00'))], [True, False, False, False])
+    s = ut(N989(laasnotat), hoy_shut, '2026-12-11T09:00:00', H989)
+    eq('#989 nå: ute av køen, og den neste står først', (s['kan_rettes'], s['trenger_opus']), (['#1005'], True))
+    # the cause alone, with no history: the note waits for the PR lock, the fix is hoy, only the hoy slot is shut
+    eq('notatet «Venter på PR-låsen» uten klasse venter når bare høy-plassen er stengt', ut(N989(laasnotat), hoy_shut, '2026-12-11T09:00:00')['kan_rettes'], ['#1005'])
+    eq('… og er tilbake når begge plassene er åpne', ut(N989(laasnotat), open_lock, '2026-12-11T09:00:00')['kan_rettes'], ['#989', '#1005'])
+    eq('notatet med klassen venter bare på den plassen', (ut(N989('teknisk: feil. Venter på PR-låsen (middels: a.js).'), hoy_shut, '2026-12-11T09:00:00')['kan_rettes'],
+        ut(N989('teknisk: feil. Venter på PR-låsen (hoy).'), hoy_shut, '2026-12-11T09:00:00')['kan_rettes']), (['#989', '#1005'], ['#1005']))
+    # the quarantine alone: whatever the cause, an id the lock was taken for in the last 24 hours is not handed out
+    plain = N989('teknisk: mulig tapt lagring etter omstart')
+    s = ut(plain, open_lock, '2026-12-11T09:00:00', H989)
+    eq('karantenen: tatt for fem timer siden, deles ikke ut uansett årsak', (s['kan_rettes'], s['karantene']), (['#1005'], ['#989']))
+    eq('karantenen: 24 timer etter siste tak er den tilbake (én agent har prøvd, ikke to)', ut(plain, open_lock, '2026-12-12T04:01:00', H989)['kan_rettes'], ['#989', '#1005'])
+    eq('karantenen gjelder en klynge også', (krasj['id'] in summary(decide([], [], E, [], iso(6), now, open_lock, runs=[dict(run('2026-11-18T12:00:00', 'klynge:' + krasj['id'], 30))]), [], 0)['kan_rettes'],
+        krasj['id'] in summary(decide([], [], E, [], iso(6), now, open_lock, runs=[dict(run('2026-11-17T12:00:00', 'klynge:' + krasj['id'], 30))]), [], 0)['kan_rettes']), (False, True))
+    # «prøvd»: two started agents in three days with nothing to show. Out of the queue also after the 24 hours, and listed
+    H2 = [run('2026-12-10T08:00:08', '#989', 203), run('2026-12-11T08:30:00', '#989', 600)]
+    s = ut(plain, open_lock, '2026-12-12T09:00:00', H2)
+    eq('prøvd: to agenter uten resultat, ute av køen og meldt', (s['kan_rettes'], s['provd'], s['karantene']), (['#1005'], ['#989'], []))
+    eq('prøvd: et tak uten agent (13 s) er ikke et forsøk', ut(plain, open_lock, '2026-12-12T11:00:00', H989[:2])['provd'], [])
+    pr989 = [{'number': 600, 'state': 'closed', 'closed_at': '2026-12-11T09:00:00+00:00', 'created_at': '2026-12-11T08:40:00+00:00', 'title': 't', 'body': 'tilbakemelding #989'}]
+    eq('prøvd: en PR laget etter taket er et resultat (PR-en holder den ute, ikke «prøvd»)', (lambda s: (s['provd'], s['kan_rettes']))(ut(plain, open_lock, '2026-12-12T09:00:00', H2, pr989)), ([], ['#1005']))
+    eq('prøvd: en PR fra før taket er ikke et resultat av det', ut(plain, open_lock, '2026-12-12T09:00:00', H2, [dict(pr989[0], created_at='2026-12-09T08:40:00+00:00', closed_at='2026-12-05T08:40:00+00:00')])['provd'], ['#989'])
+    eq('prøvd: utfallet «pr» i låsen er et resultat også når PR-en ikke er i lista', ut(plain, open_lock, '2026-12-12T09:00:00', [H2[0], dict(H2[1], utfall='pr')])['provd'], [])
+    eq('prøvd: ventet på PR-låsen er ikke et forsøk', ut(plain, open_lock, '2026-12-12T09:00:00', [dict(H2[0], utfall='laas', rest=['hoy']), dict(H2[1], utfall='laas', rest=['hoy'])])['provd'], [])
+    eq('prøvd i utkastet', 'Prøvd 2 ganger eller mer' in draft(decide([], plain, [], [], None, at('2026-12-12T09:00:00'), open_lock, runs=H2), s), True)
+    # the outcome «rettet» in the lock: handled for HANDLED_DAYS, also when the note was never written, for a feedback and for a cluster
+    R1 = [run('2026-12-10T08:00:08', '#989', 203, 'rettet')]
+    eq('rettet i låsen: tilbakemeldingen er ute i tre døgn, også uten notatet', (ut(plain, open_lock, '2026-12-11T09:00:00', R1)['kan_rettes'], ut(plain, open_lock, '2026-12-12T09:00:00', R1)['kan_rettes'],
+        ut(plain, open_lock, '2026-12-13T09:00:00', R1)['kan_rettes']), (['#1005'], ['#1005'], ['#989', '#1005']))
+    eq('notatet «rettet: …» tar den ut for godt', ut(N989('rettet: abc1234def, lagringen hentes ikke lenger fra en gammel kopi'), open_lock, '2026-12-20T09:00:00', R1)['kan_rettes'], ['#1005'])
+    d = decide([], [], E, [], iso(6), now, open_lock, runs=[run('2026-11-17T08:00:00', 'klynge:' + krasj['id'], 300, 'rettet')])
+    eq('rettet i låsen: klyngen er behandlet', ([c['behandlet'] for c in d['klynger'] if c['id'] == krasj['id']], krasj['id'] in summary(d, [], 0)['kan_rettes']), ([True], False))
+    # the outcome «laas <class> <files>»: held while the PR lock is shut for that class or those files, whatever the note says
+    L1 = [run('2026-12-09T08:00:08', '#989', 203, 'laas', ['hoy', 'src/js/ui/10f-cloud.js'])]
+    eq('laas i låsen: venter mens høy-plassen er stengt, tilbake når den er åpen', (ut(plain, hoy_shut, '2026-12-11T09:00:00', L1)['kan_rettes'], ut(plain, open_lock, '2026-12-11T09:00:00', L1)['kan_rettes']),
+       (['#1005'], ['#989', '#1005']))
+    eq('laas i låsen: venter når en ventende PR rører samme fil', ut(plain, dict(open_lock, hoy=True, middels=True, filer=['src/js/ui/10f-cloud.js']), '2026-12-11T09:00:00', L1)['kan_rettes'], ['#1005'])
+    eq('laas i låsen: et nyere tak gjelder', ut(plain, hoy_shut, '2026-12-12T09:00:00', L1 + [run('2026-12-10T10:00:00', '#989', 13)])['kan_rettes'], ['#989', '#1005'])
+    d = decide([], [], [E[4]], [], iso(6), now, dict(open_lock, hoy=False, middels=True), runs=[run('2026-11-15T08:00:00', 'klynge:' + cls_id(E[4]), 300, 'laas', ['hoy'])])
+    eq('laas i låsen: en klynge står som sperret av PR-låsen', (summary(d, [], 0)['kan_rettes'], len(summary(d, [], 0)['sperret_av_pr_laasen'])), ([], 1))
+    eq('låsens navn leses som køens', [lock_key(x) for x in ('klynge:0123abcd', '#989', 'tilbakemelding #989', 'steg 219', 'slipp', '')], ['0123abcd', '#989', '#989', None, None, None])
+    # the pre-check: only a note that begins with «teknisk» waits (above), and one marked «krever:blender» never wakes Opus
+    NB = [{'id': 389, 'ts': iso(30), 'topic': 'bug', 'note': 'teknisk: en kai mangler en vegg i 3D-bildet krever:blender', 'score': 3, 'status': 'new'},
+          {'id': 390, 'ts': iso(30), 'topic': 'bug', 'note': 'teknisk: knappen virker ikke', 'score': 3, 'status': 'new'},
+          {'id': 391, 'ts': iso(30), 'topic': 'bug', 'note': 'ønske: planen burde starte før (et designvalg, ikke en feil)', 'score': 4.5, 'status': 'new'}]
+    s = summary(decide([], NB, [], [], iso(1), now, open_lock), [], 0)
+    eq('forsjekken: Blender og designvalg vekker ikke Opus', (s['kan_rettes'], s['krever_blender']), (['#390'], ['#389']))
+    eq('forsjekken: med saken åpnet er den ikke på lista lenger', summary(decide([], NB, [], [], iso(1), now, open_lock, [{'state': 'open', 'title': 'Trenger Jonas: tilbakemelding #389', 'body': ''}]), [], 0)['krever_blender'], [])
+    eq('forsjekken: bare Blender-notatet, ingen Opus', summary(decide([], NB[:1], [], [], iso(1), now, open_lock), [], 0)['trenger_opus'], False)
+    # the issue the script opens: the feedback's number and the reason, no text from anywhere else
+    t_, b_ = issue_text('#989', 'Låsen er tatt 2 ganger', None, 'Prøvd flere ganger.')
+    eq('saken for «prøvd»', (t_, 'tilbakemelding #989' in b_, 'Prøvd flere ganger.' in b_), ('Trenger Jonas: tilbakemelding #989', True, True))
+    eq('--gi-opp leser begge skrivemåtene', [ref_of(x) for x in ('0123abcd', 'klynge:0123abcd', '#12', '12', 'tull')],
+       [('0123abcd', 'klynge:0123abcd')] * 2 + [('#12', 'tilbakemelding #12')] * 2 + [None])
+    # «already fixed» in one call: the note, the status and the outcome in the lock together
+    def kall(key, kode, hva, commit=None, svar=None, old=False, pr=None, held='#989', fail=False):
+        sent = []
+        def call(op, **kw):
+            if fail: raise SystemExit('HTTP 500')
+            if old and op == 'note2': raise SystemExit('feedback-agent note2: unknown op')
+            sent.append((op, kw.get('fid'), kw.get('note'), kw.get('st'), kw.get('score'), kw.get('reply')))
+        give = lambda k: sent.append(('gi', k)) or True
+        lines = outcome(key, kode, hva, commit, svar, call, give, lambda: held, (lambda c: pr), lambda fid: 7.5)
+        return sent, lines[-1].split(':')[0]
+    eq('alt rettet: notatet, statusen og låsens utfall i ett kall', kall('#989', 'rettet', 'redningen henter ikke lenger  en gammel kopi', 'abc1234def5678901234', 'Dette er rettet.'),
+       ([('note2', 989, 'rettet: abc1234def56, redningen henter ikke lenger en gammel kopi', 'seen', None, 'Dette er rettet.'), ('gi', 'rettet')], 'OK rettet'))
+    eq('alt rettet: commit-ens PR i notatet, så takken sendes når den er hos spillerne', kall('#989', 'rettet', 'rettet i skylagringen', 'abc1234', pr='https://github.com/x/y/pull/496')[0][0][2:4],
+       ('rettet: abc1234, rettet i skylagringen https://github.com/x/y/pull/496', 'planned'))
+    eq('alt rettet: den gamle veien får vekten med', kall('#989', 'rettet', 'rettet i skylagringen', 'abc1234', old=True)[0][0][:5], ('note', 989, 'rettet: abc1234, rettet i skylagringen', 'seen', 7.5))
+    eq('alt rettet: en klynge har ikke notat, bare låsen', kall('klynge:0123abcd', 'rettet', 'feilen kastes ikke lenger', 'abc1234', held='klynge:0123abcd'), ([('gi', 'rettet')], 'OK rettet'))
+    eq('alt rettet: uten commit skrives ingenting', kall('#989', 'rettet', 'rettet', 'i går'), ([], 'FEIL'))
+    eq('alt rettet: notatet feilet, utfallet står likevel i låsen (karantenen), og kallet er rødt', kall('#989', 'rettet', 'rettet i skylagringen', 'abc1234', fail=True), ([('gi', 'rettet')], 'FEIL'))
+    eq('alt rettet: låsen er tatt for noe annet, da skrives ikke utfallet der', kall('#989', 'rettet', 'rettet i skylagringen', 'abc1234', held='#12')[0], [('note2', 989, 'rettet: abc1234, rettet i skylagringen', 'seen', None, None)])
+    eq('ikke en feil: notert som ønske, utfallet «onske»', kall('#989', 'onske', 'vil at planen starter tidligere'), ([('note2', 989, 'ønske: vil at planen starter tidligere', 'seen', None, None), ('gi', 'onske')], 'OK onske'))
+    # the fix agent's task: the schema's fields and the cluster's normalized message, each cut to 200, and no text from feedback.json's body
+    body = 'Etter at jeg startet appen på nytt på ipaden min i går kveld var hele sjarken og alle pengene mine borte vekk'
+    FB = {'rows': [{'id': 70, 'ts': iso(2), 'topic': 'bug', 'body': body, 'meta': {'version': '4ca2d107bedd', 'platform': 'ios'}, 'played': '20-100 t', 'who': 'HVEM-ER-DETTE'},
+                   {'id': 71, 'ts': iso(2), 'topic': 'bug', 'body': 'HEMMELIG ANNEN TEKST fra en annen spiller om noe helt annet enn dette her', 'meta': {'version': '<script>x</script>', 'platform': 'ios'}}],
+          'noted': [{'id': 70, 'note': 'teknisk: lagringen ser ut til å være tapt etter omstart på iOS ' + 'x' * 400, 'score': 7.5, 'status': 'new'},
+                    {'id': 72, 'note': 'teknisk: Feil: jeg startet appen på nytt på ipaden min i går kveld', 'score': 3, 'status': 'new'}]}
+    FB['rows'].append({'id': 72, 'ts': iso(2), 'topic': 'bug', 'body': body, 'meta': {}})
+    TR = {'tilbakemeldinger': [classify_feedback(r, []) for r in FB['rows']],
+          'klynger': [dict(cls[0], id='0123abcd', feedback=[70, 71], stack='HEMMELIG STACK', examples=['HEMMELIG EKSEMPEL'], msg="Kan ikke lese 'Havørn av Senja' (reading 'boat')")]}
+    t70 = task('#70', TR, FB)
+    eq('oppgaven: feltene fra notatet og triagen', [w in t70 for w in ('# Feilretting: tilbakemelding #70', '- type: teknisk', '- alvor: 5', '- kort: lagringen ser ut til å være tapt', '- versjon: 4ca2d107bedd', '- plattform: ios')], [True] * 6)
+    eq('oppgaven: ingen tekst fra spilleren', [w in t70 for w in ('ipaden', 'sjarken', 'HVEM-ER-DETTE', 'HEMMELIG')] + [notatskjema.copies(t70, body)], [False] * 5)
+    eq('oppgaven: hvert felt kappet til 200 tegn', max(len(l) for l in t70.split('\n') if l.startswith('- kort:')) <= len('- kort: ') + notatskjema.FELT_MAX, True)
+    t72 = task('#72', TR, FB)
+    eq('oppgaven: et notat som gjentar spilleren, tas ut', (notatskjema.COPIED in t72, 'ipaden' in t72), (True, False))
+    tk = task('klynge:0123abcd', TR, FB)
+    eq('oppgaven for en klynge: den normaliserte meldingen, stedet og de koblede notatene, ikke stacken, eksemplene eller navn i anførsel',
+       [w in tk for w in ('## Klyngen fra feillista', "(reading 'boat')", '## tilbakemelding #70', '## tilbakemelding #71', 'HEMMELIG', 'Havørn', 'script', 'ipaden')], [True] * 4 + [False] * 4)
+    eq('oppgaven: uten notat kommer feltene fra reglene (området, aldri ordene)', '- kort: teknisk, knapper og skjerm (fra reglene)' in tk, True)
     for b in bad: print('FEIL ' + b)
     print('OK klynge selftest' if not bad else 'FEIL klynge selftest: %d' % len(bad))
     return 1 if bad else 0
@@ -897,39 +1134,182 @@ def public_text(msg):
     return QUOTED.sub(keep, msg or '')
 
 
-def give_up(a):
-    """An open issue `trenger-jonas` for a cluster (8 hex) or a feedback (#N) the fix agent gave up on. No player text goes in it."""
-    key = a.gi_opp.strip()
-    c = None
-    if a.out and os.path.exists(os.path.join(a.out, 'triage.json')):
-        c = next((k for k in json.load(open(os.path.join(a.out, 'triage.json'), encoding='utf-8')).get('klynger', []) if k['id'] == key), None)
-    if re.fullmatch(r'[0-9a-f]{8}', key): ref = 'klynge:' + key
-    elif re.fullmatch(r'#?\d+', key): ref = 'tilbakemelding #' + key.lstrip('#')
-    else: sys.exit('--gi-opp tar en klynge-id (8 hex) eller #N')
+def ref_of(key):
+    """(the queue's name, the name the PRs and the issues use) for a cluster id (8 hex, with or without «klynge:») or a feedback (#N or N);
+    None for anything else."""
+    k = (key or '').strip()
+    k = k[len('klynge:'):] if k.startswith('klynge:') else k
+    if re.fullmatch(r'[0-9a-f]{8}', k): return k, 'klynge:' + k
+    if re.fullmatch(r'#?\d+', k): return '#' + k.lstrip('#'), 'tilbakemelding #' + k.lstrip('#')
+    return None
+
+
+def issue_text(key, grunn, c=None, lead=None):
+    """(title, body) of the `trenger-jonas` issue. No player text goes in it: the cluster's message through public_text, and the reason
+    the routine wrote in its own words."""
+    ref = ref_of(key)[1]
     title = 'Trenger Jonas: %s%s' % (ref, (' ' + public_text(c['msg'])[:70]) if c else '')
-    body = ['Feilrettingen ga opp etter to forsøk (`tools/feilretting/RUTINE.md` punkt 5), så denne hoppes over til saken lukkes.', '',
+    body = [lead or 'Feilrettingen ga opp etter to forsøk (`tools/feilretting/RUTINE.md` punkt 5), så denne hoppes over til saken lukkes.', '',
             '- %s' % ref]
     if c: body += ['- Melding (normalisert): `%s`' % public_text(c['msg'])[:160].replace('`', "'"), '- Sted: `%s`' % (c['file'] or c['src']),
                    '- Økter: %d, versjoner: %s, alvor %d, score %s' % (c['sessions'], ', '.join(c['versions'][-4:]), c['alvor'], c['score'])]
-    body += ['', '**Hvorfor den ble gitt opp:** ' + (a.grunn or '(ikke oppgitt)')[:1500], '',
-             'Lukk saken når du har sett på den (eller rettet den selv): da kan Driften prøve igjen.', '', '---', '_Feilrettingen (`tools/triage/klynge.py --gi-opp`)_']
+    body += ['', '**Hvorfor:** ' + (grunn or '(ikke oppgitt)')[:1500], '',
+             'Lukk saken når du har sett på den (eller rettet den selv): da kan Driften prøve igjen.', '', '---', '_Feilrettingen (`tools/triage/klynge.py`)_']
+    return title, '\n'.join(body)
+
+
+def open_issue(key, grunn, c=None, lead=None):
+    """Opens the issue: (True, its address) or (False, why not)."""
+    title, body = issue_text(key, grunn, c, lead)
     try:
         subprocess.run(['gh', 'api', 'repos/%s/labels' % REPO, '-f', 'name=' + GIVEN_UP, '-f', 'color=D93F0B', '-f', 'description=Feilrettingen ga opp etter to forsøk'], capture_output=True, text=True)
-        r = subprocess.run(['gh', 'api', 'repos/%s/issues' % REPO, '-f', 'title=' + title, '-f', 'body=' + '\n'.join(body), '-f', 'labels[]=' + GIVEN_UP, '-q', '.html_url'],
+        r = subprocess.run(['gh', 'api', 'repos/%s/issues' % REPO, '-f', 'title=' + title, '-f', 'body=' + body, '-f', 'labels[]=' + GIVEN_UP, '-q', '.html_url'],
                            capture_output=True, text=True)
         if r.returncode: raise RuntimeError((r.stderr or r.stdout).strip()[:200])
-        print('GITT OPP: ' + r.stdout.strip()); return 0
+        return True, r.stdout.strip()
     except Exception as e:
-        print('FEIL: kunne ikke åpne saken: %s' % e); return 1
+        return False, 'kunne ikke åpne saken for %s: %s' % (ref_of(key)[1], e)
+
+
+def give_up(a):
+    """An open issue `trenger-jonas` for a cluster (8 hex) or a feedback (#N) the fix agent gave up on. No player text goes in it."""
+    if not ref_of(a.gi_opp): sys.exit('--gi-opp tar en klynge-id (8 hex) eller #N')
+    key = ref_of(a.gi_opp)[0]
+    c = None
+    if a.out and os.path.exists(os.path.join(a.out, 'triage.json')):
+        c = next((k for k in json.load(open(os.path.join(a.out, 'triage.json'), encoding='utf-8')).get('klynger', []) if k['id'] == key), None)
+    ok, hva = open_issue(key, a.grunn, c)
+    print(('GITT OPP: ' if ok else 'FEIL: ') + hva)
+    return 0 if ok else 1
+
+
+# ---------- the outcome in one call (G1, 11.12.2026) ----------
+SHA = re.compile(r'[0-9a-f]{7,40}')
+
+
+def outcome(key, kode, hva, commit=None, svar=None, call=None, give=None, held=None, pr_of=None, score_of=None):
+    """«Already fixed» (kode 'rettet') or «not a fault» ('onske') written in one call: the note («rettet: <commit>, <hva>» or «ønske:
+    <hva>»), the suggested status and the outcome in the lock (the quarantine: klynge.py reads it the next hour). Before, the fix
+    agent said «already fixed» and the coordinator was to note it again from memory; when it did not, the same id came back the next
+    hour. Returns the lines to print; the first word of the last is OK or FEIL.
+    call(op, **kw): agent.py's call; give(outcome): gives the lock back with the outcome; held(): what the lock is taken for now;
+    pr_of(commit): the address of the merged PR the commit came with (or None); score_of(fid): the weight the note has (the old way
+    of noting needs it). A cluster has no note: for it only the lock is written."""
+    r = ref_of(key)
+    if not r: return ['FEIL: tar en klynge-id (8 hex) eller #N']
+    key, ref = r
+    hva = ' '.join((hva or '').split())[:200]
+    if len(hva) < 3: return ['FEIL: --hva må si hva det gjelder, med egne ord (3–200 tegn)']
+    if kode == 'rettet' and not SHA.fullmatch(commit or ''): return ['FEIL: --commit må være en commit (7–40 hex)']
+    if kode == 'onske' and not key.startswith('#'): return ['FEIL: --ikke-feil gjelder en tilbakemelding (#N); en klynge gis opp med --gi-opp']
+    out = []; ok = True
+    if key.startswith('#'):
+        fid = int(key[1:]); pr = pr_of(commit) if (kode == 'rettet' and pr_of) else None
+        text = ('rettet: %s, %s%s' % (commit[:12], hva, (' ' + pr) if pr else '')) if kode == 'rettet' else 'ønske: ' + hva
+        st = 'planned' if pr else 'seen'   # (planned with a PR in the note: --belonn sends the thank-you when that PR is with the players)
+        try:
+            try: call('note2', fid=fid, note=text, score=None, st=st, reply=svar, meta=None)
+            except SystemExit as e:
+                if not re.search(r'unknown op|agent_note2|does not exist|could not find the function', str(e), re.I): raise
+                sc = score_of(fid) if score_of else None
+                if sc is None: raise SystemExit('note2 er ikke deployet, og den gamle veien trenger vekten: gi --out med mappa som har feedback.json')
+                call('note', fid=fid, note=text, score=sc, st=st, reply=svar)
+            out.append('notert %s: %s' % (ref, text[:80]))
+        except SystemExit as e:
+            ok = False; out.append('notatet på %s ble ikke lagret: %s' % (ref, e))
+    now_for = lock_key(held()) if held else key
+    if now_for != key: out.append('MERK: låsen er ikke tatt for %s nå, så utfallet er ikke skrevet i låsen' % ref)
+    elif give(kode): out.append('låsen gitt tilbake med utfallet «%s»' % kode)
+    else: ok = False; out.append('utfallet ble ikke skrevet i låsen')
+    out.append(('OK %s: %s' % (kode, ref)) if ok else 'FEIL: %s er ikke ferdig ført; kjør kallet en gang til' % ref)
+    return out
+
+
+def run_outcome(a):
+    kode = 'rettet' if a.rettet else 'onske'
+    agent = load_agent(a.test)
+    def held():
+        r = laas.runs(ROOT, 'origin', laas.STALE_H)
+        return r[-1]['hva'] if r and r[-1]['slutt'] is None else ''
+    def pr_of(commit):
+        try: ps = gh('repos/%s/commits/%s/pulls' % (REPO, commit))
+        except Exception: return None
+        return next((p['html_url'] for p in ps or [] if p.get('merged_at') and (p.get('base') or {}).get('ref') == laas.WORK), None)
+    def score_of(fid):
+        try: d = json.load(open(os.path.join(a.out, 'feedback.json'), encoding='utf-8'))
+        except (OSError, ValueError, TypeError): return None
+        n = next((x for x in d.get('noted') or [] if str(x.get('id')) == str(fid)), None)
+        return float(n['score']) if n and n.get('score') is not None else None
+    lines = outcome(a.rettet or a.ikke_feil, kode, a.hva, a.commit, a.svar, agent.call, lambda k: laas.give(ROOT, 'origin', k), held, pr_of, score_of)
+    for l in lines: print(l)
+    return 0 if lines[-1].startswith('OK') else 1
+
+
+# ---------- the fix agent's task (G1, 11.12.2026) ----------
+def task(key, triage, fbd):
+    """The task for the first in the queue, made from the schema's fields and the cluster's normalized message (notatskjema.oppgave).
+    triage: triage.json; fbd: feedback.json's {rows, noted} (the notes may be fetched after the light model wrote them). The player's
+    own text (rows' body) is only used to take out a note that repeats it; the pictures and the stack never come along."""
+    sys.path.insert(0, os.path.join(ROOT, 'tools', 'feedback')); import notatskjema as NS
+    r = ref_of(key)
+    if not r: sys.exit('--oppgave tar en klynge-id (8 hex) eller #N')
+    key, ref = r
+    rows = {str(x.get('id')): x for x in fbd.get('rows') or []}; noted = {str(x.get('id')): x for x in fbd.get('noted') or []}
+    tri = {str(f.get('id')): f for f in triage.get('tilbakemeldinger') or []}
+    safe = lambda v: v if isinstance(v, str) and re.fullmatch(r'[\w .,/()+-]{1,40}', v) else None   # (the version and the platform come from the player's device)
+    def felt(fid):
+        fid = str(fid); row = rows.get(fid); n = noted.get(fid); t = tri.get(fid) or {}
+        f = {}
+        if row: f.update({k: v for k, v in NS.from_rules(row, [], classify_feedback).items() if k in ('type', 'omraade', 'alvor', 'kort')})   # (the rules: the area, never the words)
+        if t: f.update({k: t[k] for k in ('type', 'alvor') if t.get(k) is not None})
+        if n and n.get('note'):
+            fn = NS.fields_of_note(n['note']); f['kort'] = fn['kort']
+            if fn['type']: f['type'] = fn['type']
+        f['versjon'] = safe(t.get('version') or ((row or {}).get('meta') or {}).get('version')); f['plattform'] = safe(t.get('platform') or ((row or {}).get('meta') or {}).get('platform'))
+        return NS.own_words(f, (row or {}).get('body'))
+    c = None; fids = []
+    if key.startswith('#'): fids = [key[1:]]
+    else:
+        k = next((x for x in triage.get('klynger') or [] if x.get('id') == key), None)
+        if not k: sys.exit('--oppgave: fant ikke klynge:%s i triage.json' % key)
+        reg = k.get('regresjon') or {}
+        c = {'melding': public_text(k.get('msg')), 'sted': (k.get('file') or k.get('src') or '') + ((':' + k['fn']) if k.get('fn') else ''), 'økter': k.get('sessions'),
+             'versjoner': ', '.join(str(v) for v in (k.get('versions') or [])[-4:]), 'plattformer': ', '.join(sorted(k.get('platforms') or {})), 'alvor': k.get('alvor'), 'risiko': k.get('risiko'),
+             'test': reg.get('test'), 'sak': ('regresjon #%s' % reg['sak']) if reg.get('sak') else None}
+        fids = [str(x) for x in (k.get('feedback') or [])[:3]]
+    text = NS.oppgave(ref, [('tilbakemelding #%s' % f, felt(f)) for f in fids], c)
+    for row in rows.values():   # the last guard: whatever went wrong above, the task never repeats a player
+        if NS.copies(text, row.get('body')): sys.exit('--oppgave: oppgaven gjentar spillerens ord i #%s, ingenting skrevet' % row.get('id'))
+    return text
+
+
+def run_task(a):
+    if os.path.abspath(a.out).startswith(ROOT + os.sep): sys.exit('--out must be outside the repo: the feedback never goes into git')
+    triage = json.load(open(os.path.join(a.out, 'triage.json'), encoding='utf-8'))
+    try: fbd = json.load(open(os.path.join(a.fra or a.out, 'feedback.json'), encoding='utf-8'))
+    except (OSError, ValueError): fbd = {}
+    if not a.fra:   # the notes as they are now: the light model wrote them after feedback.json was fetched
+        try: fbd = dict(fbd, noted=(load_agent(a.test).call('list', lim=100) or {}).get('noted') or fbd.get('noted'))
+        except SystemExit as e: print('MERK: fikk ikke hentet notatene på nytt (%s); bruker dem i feedback.json' % e)
+    text = task(a.oppgave, triage, fbd)
+    p = os.path.join(a.out, 'oppgave-%s.md' % re.sub(r'\W', '', ref_of(a.oppgave)[0]))
+    open(p, 'w', encoding='utf-8').write(text)
+    print(text); print('OPPGAVE ' + p)
+    return 0
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out'); ap.add_argument('--fra'); ap.add_argument('--belonn', action='store_true'); ap.add_argument('--test', action='store_true')
     ap.add_argument('--selftest', action='store_true'); ap.add_argument('--gi-opp'); ap.add_argument('--grunn')
+    ap.add_argument('--oppgave'); ap.add_argument('--rettet'); ap.add_argument('--ikke-feil'); ap.add_argument('--commit'); ap.add_argument('--hva'); ap.add_argument('--svar')
     a = ap.parse_args()
     if a.selftest: return selftest()
     if a.gi_opp: return give_up(a)
+    if a.rettet or a.ikke_feil: return run_outcome(a)
+    if a.oppgave:
+        if not a.out: ap.error('--oppgave trenger --out (mappa med triage.json)')
+        return run_task(a)
     if not a.out: ap.error('--out er påkrevd')
     return real_run(a)
 
