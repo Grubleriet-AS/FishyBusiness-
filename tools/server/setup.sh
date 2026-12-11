@@ -389,6 +389,10 @@ systemctl enable dsb-utgave.path dsb-brems.timer >/dev/null 2>&1
 systemctl restart dsb-utgave.path dsb-brems.timer
 echo "The production: $(runuser -u deploy -- python3 "$UDIR/utgave.py" status | head -1)"
 echo "The brake: $(systemctl is-active dsb-brems.timer), the editions: $(systemctl is-active dsb-utgave.path)"
+# the canary (steg 222, G4 of docs/planer/grunnmuren.md): nothing more to install. Caddy's lines came with the Caddyfile above, and
+# utgave.py and brems.py just installed know the rest; the folders (kanari, kanarier) are made by utgave.py as the upload user when a
+# canary starts. It stays unused until the repository variable KANARI is set to on. The trial of the routing: docs/spill-dette/222.md
+echo "The canary: $(runuser -u deploy -- python3 "$UDIR/utgave.py" kanari | tr '\n' ' ')"
 
 say "Done"
 echo "Caddy serves $SITE/current at https://$DOMAIN and $SITE/test at https://test.$DOMAIN (a placeholder page until the first upload)."

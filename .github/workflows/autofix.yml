@@ -350,7 +350,7 @@ jobs:
     needs: [plan, gate]
     if: always() && needs.gate.result == 'success' && needs.plan.outputs.prove != 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 360   # (180 before steg 222: with the switch KANARI on, the release may wait for a running canary first)
     permissions:
       contents: write
       pull-requests: write
@@ -419,11 +419,23 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          KANARI: ${{ vars.KANARI }}   # (the switch of G4, steg 222: on, and the fix goes to a share of the players first; off by default)
         run: |
           sha=$(gh pr view "$PR" --json state,mergeCommit -q 'select(.state == "MERGED") | .mergeCommit.oid')
           [ -n "$sha" ] || { echo "PR-en ble ikke flettet i denne kjøringen; ingenting å slippe."; exit 0; }
           say(){ { echo "$1"; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > slipp-body.md; gh pr comment "$PR" --body-file slipp-body.md; }
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # the canary (steg 222, G4 of docs/planer/grunnmuren.md; tools/release/kanari.py): with the switch on, this fix goes out through
+          # «Slipp» and «Appen på Hetzner» as before, and the server gives it to a share of the players first and decides it by its own
+          # numbers. One canary at a time: a canary that runs is waited for here (it is decided within 150 minutes), and so is the
+          # revert of one that was taken back; main is fetched after the wait, so the fix is laid on what the players have then
+          if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ] && [ -f porten/tools/release/kanari.py ]; then
+            git fetch -q origin main
+            if ! python3 porten/tools/release/kanari.py las --head origin/main --gren "slipp/auto-$PR" --vent 170 > kanari.txt 2>&1; then
+              say "Rettingen ligger på testutgaven, men slippes ikke alene nå: $(tail -n 1 kanari.txt | head -c 400). Den kommer til detstorebla.no med neste slipp."
+              exit 0
+            fi
+          fi
           git fetch -q origin main "$BASE"
           git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch -q origin "$sha"
           br="slipp/auto-$PR"
@@ -471,7 +483,8 @@ jobs:
           grep -q ' 0 FEIL' auto.txt || stop_auto "testene på det samme bygget: $names"
           git push -f origin "$br"
           gh workflow run slipp.yml --ref "$BASE" -f gren="$br" -f migreringer=ingen
-          say "Rettingen holder også mot spillernes versjon, og bygget holdt på test.detstorebla.no/auto/ (oppstarten der, og $names på de samme filene). Den slippes nå alene til detstorebla.no (grenen \`$br\`, workflowen «Slipp»; lagringsporten kjører før opplastingen). main flettes tilbake i arbeidsgrenen etterpå."
+          kan=; if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ]; then kan=" Kanarien står på: på dagtid får en andel av spillerne den først, og serveren avgjør selv om den går til alle eller tilbake (https://detstorebla.no/kanari.json)."; fi
+          say "Rettingen holder også mot spillernes versjon, og bygget holdt på test.detstorebla.no/auto/ (oppstarten der, og $names på de samme filene). Den slippes nå alene til detstorebla.no (grenen \`$br\`, workflowen «Slipp»; lagringsporten kjører før opplastingen). main flettes tilbake i arbeidsgrenen etterpå.$kan"
       - name: Stoppet eller klar for Jonas
         if: needs.gate.outputs.code != '0'
         env:

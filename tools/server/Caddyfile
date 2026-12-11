@@ -9,6 +9,38 @@
 {
 	metrics
 }
+# The canary (steg 222, G4 of docs/planer/grunnmuren.md, 11.12.2026; tools/server/utgave.py «The canary»): while /srv/detstorebla/<the
+# argument> is there (a link utgave.py makes for an automatic fix on its way out, and takes away when it is decided), a share of the
+# players get the edition in <the argument>/ut, and the rest the site's own root, as always. Which share: every browser has a bucket,
+# the first two hex digits of the cookie dsb_b (a random id set here once, a year, nothing about the player in it), and a bucket gets the
+# canary when <the argument>/b/<bucket> is a file. So the same browser gets the same edition for the page, sw.js, version.json and the
+# manifests until the canary is decided, and nothing here is reloaded to change the share. A request with no cookie is given its id now
+# and sorted by it at once (but see @kanari below for the files tools read). A tool asks for the canary with «Cookie: dsb_b=00000000-0000-4000-8000-000000000000» (bucket 00 is always
+# the first one in) and for the stable edition with ff…. The site's «root *» stands beside this and is the one used whenever the
+# matcher below does not hold (Caddy takes the first root that matches), so with no link, no file or no cookie the site is served
+# exactly as before.
+(kanari) {
+	map {http.request.cookie.dsb_b}|{http.request.uuid} {dsb_bucket} {dsb_ny} {
+		~^([0-9a-f][0-9a-f])[0-9a-f-]+[|] "${1}" "0"
+		~[|]([0-9a-f][0-9a-f]) "${1}" "1"
+		default "xx" "0"
+	}
+	@dsb_ny vars {dsb_ny} 1
+	header @dsb_ny +Set-Cookie "dsb_b={http.request.uuid}; Path=/; Max-Age=31536000; Secure; HttpOnly; SameSite=Lax"
+	# (a request with no cookie for the three small files tools read, never gets the canary: version.json without a cookie is the
+	# edition everyone has, whoever asks; a browser has its cookie from the page's own request, so for it they follow the edition)
+	@kanari {
+		file {
+			root /srv/detstorebla/{args[0]}/b
+			try_files /{dsb_bucket}
+		}
+		not {
+			path /version.json /kanari.json /nodbrems.json
+			vars {dsb_ny} 1
+		}
+	}
+	root @kanari /srv/detstorebla/{args[0]}/ut
+}
 (dsb) {
 	# /personvern and /vilkar (the links on Google's sign-in screen) are personvern.html and vilkar.html
 	try_files {path} {path}.html
@@ -30,7 +62,7 @@
 	}
 	@packs path_regexp packs ^/(map/.+\.wasm|data/.+\.bin)$
 	header @packs Cache-Control "public, max-age=31536000, immutable"
-	@fresh path / /index.html /sw.js /manifest.webmanifest /map/manifest.json /data/manifest.json /version.json /nodbrems.json
+	@fresh path / /index.html /sw.js /manifest.webmanifest /map/manifest.json /data/manifest.json /version.json /nodbrems.json /kanari.json
 	header @fresh Cache-Control "no-cache"
 	@admin path /admin /admin/*
 	# the admin page is never shown inside another site's frame (Ø6 funn 15, 05.11.2026; its CSP for the scripts is in the page, build.mjs)
@@ -43,6 +75,8 @@
 }
 @DOMAIN@ {
 	root * /srv/detstorebla/current
+	# an automatic fix on its way out, to a share of the players first (steg 222; the snippet above)
+	import kanari kanari
 	# the real-time relay (tools/server/rt/server.mjs, docs/planer/sanntid-posisjoner.md S2, 05.11.2026): the WebSocket at /rt goes to the
 	# Node service on this machine (dsb-rt, setup.sh), which listens only on 127.0.0.1; nothing else goes there, and it is not compressed
 	@rt path /rt
@@ -74,6 +108,8 @@ test.@DOMAIN@/auto/* {
 }
 test.@DOMAIN@ {
 	root * /srv/detstorebla/test
+	# the same lines for a trial of them on this address (utgave.py prove start; docs/spill-dette/222.md): never a release
+	import kanari kanari-test
 	# the VHF talk relay is the production's service, with the test project's secret and channels of their own (steg 208): the test
 	# edition's players hear only each other
 	@vhf path /vhf
