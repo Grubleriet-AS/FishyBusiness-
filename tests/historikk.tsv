@@ -8334,3 +8334,13 @@
 2026-12-10 12:08	claude/quirky-tesla-mawxww	dd898ff80+	telefontilbake	OK	27	lite	samtidig	
 2026-12-10 12:10	claude/quirky-tesla-mawxww	dd898ff80+	vhftest	OK	74	lite	samtidig	
 2026-12-10 12:26	claude/quirky-tesla-mawxww	dd11c0b95+	vhfui	OK	156	lite	alene	
+2026-12-11 12:36	feat/plan-stopplogg	8479882c5	driftsplan3test	FEIL	21	lite	samtidig	FEIL I four days of nets: the plan moves a field only when the catch falls, not at every haul [3, 2, 1]
+2026-12-11 12:36	feat/plan-stopplogg	8479882c5	skipdrift	OK	13	lite	samtidig	
+2026-12-11 12:37	feat/plan-stopplogg	8479882c5	fleet2test	OK	13	lite	samtidig	
+2026-12-11 12:46	feat/plan-stopplogg	8479882c5	havplantest	FEIL	585	lite	samtidig	FEIL the hold at 95 %: the strings hauled home, the landing at the plant, the other crew signs on [0, 0, 0, [0, 0]]
+2026-12-11 12:46	feat/plan-stopplogg	8479882c5	planlaas_ui	OK	6	lite	samtidig	
+2026-12-11 12:46	feat/plan-stopplogg	8479882c5	driftsplan2ui	OK	9	lite	samtidig	
+2026-12-11 12:46	feat/plan-stopplogg	8479882c5	feedbacktest	OK	12	lite	samtidig	
+2026-12-11 12:46	feat/plan-stopplogg	8479882c5	driftsplan2kyst	OK	30	lite	samtidig	
+2026-12-11 12:47	feat/plan-stopplogg	8479882c5	driftsplan2test	FEIL	62	lite	alene	FEIL S9 30 h closed in the middle gives the same landings as open (kg within 2 %, kr within 3 %: the price follows the species and sizes, which vary a little be
+2026-12-11 13:00	feat/plan-stopplogg	8479882c5	driftsplan2test	OK	63	lite	alene	
