@@ -232,6 +232,30 @@ def budget(rows, added, removed, in_base, in_head, funcs=None):
     return {'linjer': lines, 'filer': len(src), 'nye_navn': names, 'lagrede_felt': fields, 'hvorfor': why, 'ok': not why}
 
 
+# The two JS files that are tables of text (the i18n table and the patch notes' list). A change there is «only text» when every
+# changed line is an entry of the table and nothing else: keys, quoted strings, numbers, brackets and commas, read token by token
+# (as tools/ci/patchfil.py reads an entry of the list). No call, no expression, no template text, no name that is not a key.
+TEKST_JS = ('src/js/ui/01-i18n.js', 'src/js/ui/phone/07-patch.js')
+_TAB = re.compile(r"""\s+|'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|[A-Za-z_$][A-Za-z0-9_$]*\s*:|[\[\]{},]|-?\d+(?:\.\d+)?|//[^`$<\r\u2028\u2029]*$""")
+
+
+def tabell_linje(line):
+    """Whether a changed line of one of TEKST_JS is only an entry of the table."""
+    pos = 0
+    while pos < len(line):
+        m = _TAB.match(line, pos)
+        if not m or m.end() == pos: return False
+        pos = m.end()
+    return True
+
+
+def bare_tekst(files, changed):
+    """css_tekst: only the stylesheet, the text tables, the note files or docs, and in the text tables only table entries. changed
+    None (the lines are not known): a change of a text table is then not called text."""
+    if not files or not all(CSS_TEKST.match(f) for f in files): return False
+    return all(changed is not None and all(tabell_linje(l) for l in changed.get(f, [])) for f in files if f in TEKST_JS)
+
+
 def classify(files, changed=None, lines=None, tests_cut=()):
     """The class of a change: files is the paths, changed {path: [changed lines]} (optional), lines the size (added + removed,
     screenshots apart), tests_cut the tests that had lines removed. Returns {klasse, grunner, css_tekst, liten}."""
@@ -248,7 +272,7 @@ def classify(files, changed=None, lines=None, tests_cut=()):
         why.append({'fil': f, 'klasse': MIDDELS, 'hvorfor': 'en test har fått linjer fjernet'})
     k = max([w['klasse'] for w in why] or [LAV], key=ORDER.get)
     small = len(files) <= MAX_FILES and (lines is None or lines <= MAX_LINES)
-    return {'klasse': k, 'grunner': [w for w in why if w['klasse'] == k], 'css_tekst': bool(files) and all(CSS_TEKST.match(f) for f in files),
+    return {'klasse': k, 'grunner': [w for w in why if w['klasse'] == k], 'css_tekst': bare_tekst(files, changed),
             'liten': small, 'filer': len(files), 'linjer': lines}
 
 
@@ -258,7 +282,8 @@ def max_class(*ks):
 
 def _git(root, *a):
     # (core.quotePath=false: a path with æøå is given as it is, not quoted, so the lists match it)
-    return subprocess.run(['git', '-c', 'core.quotePath=false'] + list(a), cwd=root, capture_output=True, text=True, check=True).stdout
+    # (bytes, decoded as they are: read as text, a lone CR became a line break and the rest of an added line was never seen)
+    return subprocess.run(['git', '-c', 'core.quotePath=false'] + list(a), cwd=root, capture_output=True, check=True).stdout.decode('utf-8', 'surrogateescape')
 
 
 def from_git(base, head='HEAD', root=None, shots=None):
@@ -316,7 +341,15 @@ def selftest():
     eq('ui med striper', classify(['src/js/ui/08-actions.js'], {'src/js/ui/08-actions.js': ['// striper på skroget']})['klasse'], LAV)
     eq('ui og kjerne', classify(['src/js/ui/08-actions.js', 'src/js/core/10-gear.js'])['klasse'], MIDDELS)
     eq('test kuttet', classify(['tests/tabtest.py'], tests_cut=['tests/tabtest.py'])['klasse'], MIDDELS)
-    eq('css og tekst', classify(['src/styles.css', 'src/js/ui/01-i18n.js'])['css_tekst'], True)
+    # round 2 of the check of PR #571: «only text» was decided by the file's name, so a line of code in the text table or the patch
+    # notes went out as text, with no test seen red. It is text only when every changed line of the two JS files is a table entry
+    i18n, pl = 'src/js/ui/01-i18n.js', 'src/js/ui/phone/07-patch.js'
+    ct = lambda f, *ls: classify([f, 'src/styles.css'], {f: list(ls)})['css_tekst']
+    eq('css og tekst: nye oppføringer i teksttabellen', ct(i18n, " ny_tekst:'Hei', en_til:'Hallo «du»',", " tab_x:'Rute',  // (fanen)"), True)
+    eq('en funksjon lagt til i teksttabellen er kode, ikke tekst', [ct(i18n, l) for l in ("function evil(){ fetch('/x'); }", " a:'x' + navigator.userAgent,", ' a:`x${document.title}`,', " a:f('x'),", " a:'x', b:(() => 1)(),",
+        "const X = 1;", " a:'x'}; fetch('/x'); const Y = {b:'y',", " a:'x', // `${evil()}`", " a:b,")], [False] * 9)
+    eq('en oppføring i patchnotatene er tekst, et kall der er kode', [ct(pl, l) for l in ("    ['kart-111226', '11.12.2026', 'Kartet', 'The chart', [", "       ['Norsk.', 'English.']]],", "       [L('a'), 'b']]],", "  const patchNew = () => 0;")], [True, True, False, False])
+    eq('stilarket alene er tekst; teksttabellen uten linjene å lese er det ikke', (classify(['src/styles.css', 'docs/x.md'])['css_tekst'], classify(['src/styles.css', i18n])['css_tekst']), (True, False))
     eq('ui-logikk er ikke tekst', classify(['src/styles.css', 'src/js/ui/08-actions.js'])['css_tekst'], False)
     eq('for stor', classify(['src/js/ui/08-actions.js'], lines=MAX_LINES + 1)['liten'], False)
     eq('for mange filer', classify(['docs/%d.md' % i for i in range(MAX_FILES + 1)])['liten'], False)

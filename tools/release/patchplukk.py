@@ -48,7 +48,7 @@ LINE = re.compile(r"^\s*\[.*\](,|\]\],)\s*$")
 def added(diff):
     """The lines a unified diff (-U0) of the one file adds, or None when it is not «lines added in one place, none taken away»."""
     hunks = 0; out = []
-    for l in diff.splitlines():
+    for l in diff.split('\n'):   # (only on \n: splitlines also splits on CR, U+2028 and more, and the rest of such a line was dropped)
         if l.startswith('@@'): hunks += 1
         elif l.startswith('+++') or l.startswith('---') or not hunks: continue
         elif l.startswith('-'): return None
@@ -75,9 +75,10 @@ def place(ours, lines):
 
 
 def git(*a, check=True):
-    p = subprocess.run(['git'] + list(a), capture_output=True, text=True)
-    if check and p.returncode != 0: raise RuntimeError('git %s: %s' % (' '.join(a[:3]), (p.stderr or p.stdout).strip()[:300]))
-    return p.stdout
+    p = subprocess.run(['git'] + list(a), capture_output=True)   # (bytes, decoded as they are: no line break is translated)
+    ut, err = (x.decode('utf-8', 'surrogateescape') for x in (p.stdout, p.stderr))
+    if check and p.returncode != 0: raise RuntimeError('git %s: %s' % (' '.join(a[:3]), (err or ut).strip()[:300]))
+    return ut
 
 
 def run(sha):
