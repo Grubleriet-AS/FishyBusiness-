@@ -18,6 +18,8 @@
 # it keeps a Caddyfile that is not ours as a .bak, and it leaves the SSH login as it is. Running it again is safe.
 set -euo pipefail
 DOMAIN=${1:?the domain, e.g. detstorebla.no}; KEY=${2:-}
+# The Cold Blue's address (steg 233, docs/planer/the-cold-blue.md): the same game and world on its own domain, English by default
+DOMAIN_EN=${DSB_DOMAIN_EN:-thecoldbluegame.com}
 REF=${DSB_REF:-ccr-5e1ba2f4-pusvyd}; RAW="https://raw.githubusercontent.com/Grubleriet-AS/FishyBusiness-/$REF/tools/server"
 DKEY=/root/dsb-deploy; SITE=/srv/detstorebla
 # Through a pipe (curl | bash) the script's own text is not to be had, and the fingerprint at the end is reckoned over it too: the
@@ -74,6 +76,9 @@ else echo "Note: $DOMAIN points to ${DNS4:-nothing yet}, not $IP4. Caddy gets th
 DNST=$(getent ahostsv4 "test.$DOMAIN" 2>/dev/null | awk '{print $1; exit}' || true)
 if [ "$DNST" = "$IP4" ]; then echo "test.$DOMAIN points here."
 else echo "Note: test.$DOMAIN (the test edition) points to ${DNST:-nothing yet}, not $IP4. Its certificate comes once the DNS points here."; fi
+DNSE=$(getent ahostsv4 "$DOMAIN_EN" 2>/dev/null | awk '{print $1; exit}' || true)
+if [ "$DNSE" = "$IP4" ]; then echo "$DOMAIN_EN points here."
+else echo "Note: $DOMAIN_EN (The Cold Blue) points to ${DNSE:-nothing yet}, not $IP4. Its certificate comes once the DNS points here."; fi
 
 # ---------- packages, Caddy ----------
 say "Installing Caddy, the firewall and automatic updates"
@@ -157,7 +162,7 @@ ConditionPathExists=/opt/dsb-rt/live/server.mjs
 User=dsbrt
 Group=dsbrt
 EnvironmentFile=$RTENV
-Environment=RT_HOST=127.0.0.1 RT_PORT=8787 RT_ORIGINS=https://$DOMAIN,https://www.$DOMAIN NODE_ENV=production
+Environment=RT_HOST=127.0.0.1 RT_PORT=8787 RT_ORIGINS=https://$DOMAIN,https://www.$DOMAIN,https://$DOMAIN_EN,https://www.$DOMAIN_EN NODE_ENV=production
 ExecStart=$NODE /opt/dsb-rt/live/server.mjs
 Restart=always
 RestartSec=2
@@ -252,7 +257,7 @@ ConditionPathExists=/opt/dsb-vhf/live/server.mjs
 User=dsbvhf
 Group=dsbvhf
 EnvironmentFile=$VHFENV
-Environment=VHF_HOST=127.0.0.1 VHF_PORT=8788 VHF_ORIGINS=https://$DOMAIN,https://www.$DOMAIN VHF_TEST_ORIGINS=https://test.$DOMAIN NODE_ENV=production
+Environment=VHF_HOST=127.0.0.1 VHF_PORT=8788 VHF_ORIGINS=https://$DOMAIN,https://www.$DOMAIN,https://$DOMAIN_EN,https://www.$DOMAIN_EN VHF_TEST_ORIGINS=https://test.$DOMAIN NODE_ENV=production
 ExecStart=$NODE /opt/dsb-vhf/live/server.mjs
 Restart=always
 RestartSec=2
@@ -320,7 +325,9 @@ if [ -f /etc/caddy/Caddyfile ] && ! grep -q 'Det Store Blå' /etc/caddy/Caddyfil
 # the new one is checked before it takes the old one's place (06.11.2026): an invalid file in /etc/caddy would leave the running Caddy
 # as it is, but take the site down at Caddy's next restart (an update, a reboot). The one before is kept as Caddyfile.prev.
 CFN=$(mktemp /etc/caddy/Caddyfile.new.XXXXXX)
-printf '%s\n' "${CF//@DOMAIN@/$DOMAIN}" > "$CFN"
+# (the domains go into a copy: CF itself stays the file as it is in the repository, for its fingerprint below)
+CFD=${CF//@DOMAIN_EN@/$DOMAIN_EN}
+printf '%s\n' "${CFD//@DOMAIN@/$DOMAIN}" > "$CFN"
 if ! caddy validate --config "$CFN" --adapter caddyfile >/dev/null; then
   echo "The new Caddyfile does not validate, so the running one is left as it is (the new one is in $CFN to look at)." >&2; exit 1
 fi

@@ -91,7 +91,7 @@ const keys = s => String(s || '').split(/[\s,]+/).filter(k => /^[0-9a-f]{64,}$/.
 const list = s => String(s || '').split(',').map(x => x.trim()).filter(Boolean);
 // the two realms: the production's database and the test project's, each with its own secret and its own pages
 const db = (u, k) => /^https?:\/\/[^\s]+$/.test(String(u || '')) && k ? {url:String(u).replace(/\/$/, ''), key:String(k)} : null;
-const REALMS = [{r:'p', keys:keys(ENV.VHF_SECRET), origins:list(ENV.VHF_ORIGINS || 'https://detstorebla.no,https://www.detstorebla.no'), db:db(ENV.VHF_DB_URL, ENV.VHF_DB_KEY)},
+const REALMS = [{r:'p', keys:keys(ENV.VHF_SECRET), origins:list(ENV.VHF_ORIGINS || 'https://detstorebla.no,https://www.detstorebla.no,https://thecoldbluegame.com,https://www.thecoldbluegame.com'), db:db(ENV.VHF_DB_URL, ENV.VHF_DB_KEY)},
                 {r:'t', keys:keys(ENV.VHF_TEST_SECRET), origins:list(ENV.VHF_TEST_ORIGINS || 'https://test.detstorebla.no'), db:db(ENV.VHF_TEST_DB_URL, ENV.VHF_TEST_DB_KEY)}].filter(x => x.keys.length);
 const STATS_MS = +ENV.VHF_STATS_MS || 600000;   // (shorter only in vhftest)
 const PROC = crypto.randomBytes(6).toString('hex');   // this process: the database keeps each process's counts for the hour apart

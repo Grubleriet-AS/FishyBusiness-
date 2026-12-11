@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['coldblue-111226', '11.12.2026', 'Navnet på engelsk', 'The name in English', [
+       ['På engelsk heter spillet nå The Cold Blue, med egen logo og egen adresse: thecoldbluegame.com. Det er det samme spillet og den samme kysten som Det Store Blå, og alle fisker i den samme verden.', 'In English the game is now called The Cold Blue, with its own logo and its own address: thecoldbluegame.com. It is the same game and the same coast as Det Store Blå, and everyone fishes in the same world.']]],
     ['lagerfullt-111226', '11.12.2026', 'Lagringen', 'Saving', [
        ['Har enheten ikke plass til å lagre spillet, rydder spillet først det det selv har lagt der og ikke trenger. Går det fortsatt ikke, sier en stripe øverst fra og hva du kan gjøre. Er du logget inn, lagres spillet på kontoen i stedet så lenge du har nett. Før fikk du ikke vite det, og det du hadde spilt, kunne bli borte.', 'If the device has no room to save the game, the game first clears what it has put there itself and does not need. If it still does not fit, a strip at the top says so and what you can do. If you are signed in, the game is saved to your account instead as long as you are online. Before, you were not told, and what you had played could be lost.']]],
     ['planly-111226', '11.12.2026', 'Driftsplan', 'Operations plan', [
@@ -2134,7 +2136,7 @@
     // on the working branch, and the players get them with the next release. The production shows what is released, since the notes
     // lie in the build
     if (typeof cloudChannel === 'function' && cloudChannel() === 'test')
-      h.push('<p class="ph-note" id="patchTest"><span class="pnew ptest">' + L('på test', 'on test') + '</span> ' + L('Dette er testutgaven. Det nyeste her kommer til detstorebla.no med neste oppdatering.', 'This is the test build. The newest here reaches detstorebla.no with the next update.') + '</p>');
+      h.push('<p class="ph-note" id="patchTest"><span class="pnew ptest">' + L('på test', 'on test') + '</span> ' + L('Dette er testutgaven. Det nyeste her kommer til ' + gameHome('no').slice(8) + ' med neste oppdatering.', 'This is the test build. The newest here reaches ' + gameHome('en').slice(8) + ' with the next update.') + '</p>');
     for (const [id, date, no, en, lines] of PATCH)
       h.push('<div class="ph-card patchc"><h4>' + L(no, en) + (seen && PATCH.findIndex(p => p[0] === id) < PATCH.findIndex(p => p[0] === seen) ? ' <span class="pnew">' + L('Ny', 'New') + '</span>' : '') + '</h4><p class="ph-note">' + date + '</p><ul>' + lines.map(l => '<li>' + L(l[0], l[1]) + '</li>').join('') + '</ul></div>');
     h.push('</div>');

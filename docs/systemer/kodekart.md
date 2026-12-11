@@ -18,6 +18,14 @@ THE ERROR TRAP (02.11.2026; Jonas: «det viktigste er at vi klarer å fange opp 
   - 60 `natP(lat, lon)`
   - 61 `natLL(p)`
 
+## `src/js/core/00b-game-site.js` (20 linjer)
+
+THE GAME'S TWO NAMES AND ADDRESSES (steg 233, docs/planer/the-cold-blue.md)
+
+- **1** THE GAME'S TWO NAMES AND ADDRESSES (steg 233, docs/planer/the-cold-blue.md)
+  - 7 `gameLangOf(host, search)`
+  - 17 `gameUrlOf(proto, host, lang)`
+
 ## `src/js/core/01-world.js` (643 linjer)
 
   - 21 `calMigrate(o)`
@@ -3029,12 +3037,12 @@ STYRINGEN: SHE IS CARRIED ALONG THE BANE WHILE THE GAME IS LOOKED AT (Autonav 2.
   - 49 `styrLeg(pl, g, find)`
   - 63 `styrWatch(pl, b, d)`
 
-## `src/js/ui/01-i18n.js` (120 linjer)
+## `src/js/ui/01-i18n.js` (122 linjer)
 
 the logo (src/brand/logo.svg, the user's anchor of 03.11.2026), filled with currentColor: the sign-in's gate (ui/10f-cloud.js) and the
 
-- **4** i18n
-  - 117 `t(k, ...a)`
+- **6** i18n
+  - 119 `t(k, ...a)`
 
 ## `src/js/ui/02-format-state.js` (309 linjer)
 
@@ -3461,12 +3469,12 @@ D5: where the big phone stands on a tablet, and how wide it is. It leaves the st
 - **100** Skippertak (core/15-energy.js SKIP): an energy drink for real money only, for you and the crews of the whole fleet
   - 104 `skipApp()`
 
-## `src/js/ui/phone/07-patch.js` (2143 linjer)
+## `src/js/ui/phone/07-patch.js` (2145 linjer)
 
 --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
 
 - **1** the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
-  - 2131 `patch()`
+  - 2133 `patch()`
 
 ## `src/js/ui/phone/08-home-papers-merker.js` (136 linjer)
 
@@ -3722,7 +3730,7 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
   - 75 `kkBar()`
   - 84 `kkChart(on)`
 
-## `src/js/ui/05i-ukas.js` (112 linjer)
+## `src/js/ui/05i-ukas.js` (113 linjer)
 
 ---------- Ukas fangst: the Sunday card (core/09n-ukas.js; docs/planer/oppdrag-2.md U1) ----------
 
@@ -3739,7 +3747,7 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
 - **75** the picture: the card drawn on a canvas, 1080 x 1350, shared as a file or saved
   - 76 `ukeCanvas(w)`
   - 98 `ukeLogo()`
-  - 102 `ukeShare(w)`
+  - 103 `ukeShare(w)`
 
 ## `src/js/ui/05j-catchfeed.js` (56 linjer)
 
@@ -4111,7 +4119,7 @@ SOUND (the user's wish 03.10.2026)
   - 20 `wakeDrop()`
   - 21 `wakeSet(on)`
 
-## `src/js/ui/10f-cloud.js` (1622 linjer)
+## `src/js/ui/10f-cloud.js` (1626 linjer)
 
 THE CLOUD (04.10.2026; docs/lansering.md E and F)
 
@@ -4122,129 +4130,129 @@ THE CLOUD (04.10.2026; docs/lansering.md E and F)
   - 28 `adminOk()`
   - 30 `pubHost()`
   - 34 `cloudS()`
-  - 40 `cloudGpu()`
-  - 47 `cloudDev()`
-  - 54 `cloudMeta()`
-- **71** talking to Supabase
-  - 73 `cloudToken(force)`
-- **75** the sign-in lost while the game runs (02.12.2026)
-  - 89 `cloudLost(why)`
-  - 96 `cloudLostShow()`
-  - 109 `cloudRelog()`
-- **112** guests (06.10.2026; Jonas: «nye brukere ikke trenger å logge inn til å starte med», the account after the third landing)
-  - 125 `refClaim()`
-  - 148 `lagLinkClaim()`
-  - 165 `refLoad()`
-  - 171 `refShare()`
-  - 180 `refRow()`
-  - 191 `guestGet()`
-  - 192 `guestAuth(path, body)`
-  - 200 `guestToken(force)`
-  - 208 `guestStart()`
-  - 227 `rpcFail(fn)`
-  - 228 `cloudRpc(fn, args, opt)`
-- **263** the gate: before the game starts
-  - 264 `cloudGateShow(html)`
-  - 272 `cloudGateHide()`
-  - 276 `worldSync()`
-  - 281 `cloudGate()`
-- **370** the account not read, and the game played without it (steg 197, issue #379)
-  - 372 `cloudWhy(e)`
-  - 390 `cloudStartFail(e)`
-  - 406 `syncBanner()`
-  - 439 `syncFullText(behind)`
-  - 457 `cloudUnsureNow(e, at)`
-  - 462 `cloudRecheckLoop()`
-  - 469 `syncBannerPlace(b)`
-  - 479 `cloudRecheck()`
-  - 498 `rawCode(raw)`
-  - 501 `cloudSide(raw, kind)`
-  - 512 `cloudKeepCloud()`
-  - 523 `cloudPick(here, cloud, opt)`
-- **558** after the start: hooks, measurements, the save
-  - 559 `cloudStart()`
-  - 613 `termsNote(tries)`
-  - 630 `cloudAsk()`
-  - 640 `cloudConsent(yes, by)`
-  - 646 `cloudBegin()`
-  - 657 `cloudEv(k, d)`
-  - 658 `cloudFlush(end)`
-- **667** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
-  - 678 `srcMapStr(s)`
-  - 691 `errNoise(msg)`
-  - 699 `errSporOf(kind, msg)`
-  - 705 `errWithSpor(stack, spor)`
-  - 717 `cloudErr(msg, src, stack, kind, opt)`
-  - 730 `errSend(e)`
-  - 735 `errStored()`
-  - 736 `errQueue()`
-  - 737 `errKeep(list)`
-  - 743 `errFlush()`
-  - 767 `errStart()`
-- **779** a page that stops or stands still while it is on the screen
-  - 786 `aliveRead()`
-  - 787 `aliveBeat(gone)`
-  - 800 `aliveCheck()`
-  - 825 `hangWatch()`
-- **842** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
-  - 849 `syncGet()`
-  - 859 `aheadGet()`
-  - 860 `aheadSet(on)`
-  - 861 `passSet(on)`
-  - 864 `cloudEvLater(k, d)`
-  - 865 `syncSet(rev, at, rv, sq)`
-  - 871 `deviceId()`
-  - 875 `deviceName()`
-  - 880 `cloudStatus(s)`
-  - 881 `cloudStatusText()`
-  - 903 `saveSum(o)`
-  - 916 `sumText(m)`
-  - 927 `cloudKeptNote(where)`
-  - 932 `cloudTake(cs, kept)`
-  - 939 `cloudSync(cs)`
-  - 1009 `cloudBehind(failed, e)`
-  - 1021 `cloudSaveSoon(closing, manual)`
-  - 1074 `cloudSoon(ms)`
-- **1075** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
-  - 1085 `cloudFp()`
-  - 1086 `cloudClaim(wait)`
-  - 1100 `cloudBeat(now)`
-  - 1116 `cloudWake()`
-  - 1122 `cloudPassed(h)`
-  - 1137 `cloudHeldShow(h)`
-  - 1146 `cloudPlayHere()`
-  - 1156 `cloudCheckHead()`
-  - 1165 `cloudConflict(cl, moved)`
-  - 1217 `cloudLogout(anyway)`
-  - 1239 `cloudWipe()`
-  - 1248 `cloudOutAsk()`
-  - 1261 `cloudHist()`
-  - 1269 `cloudRestore(id)`
-- **1288** what is measured: the game's own functions, wrapped once they are all defined
-  - 1289 `cloudHooks()`
-- **1320** the account card in Settings
-  - 1321 `cloudCard()`
-  - 1346 `histRows()`
-  - 1364 `cloudAccountDel()`
-  - 1375 `cloudMediaDel()`
-  - 1381 `cloudAct(a, d)`
-- **1418** registering, for a guest: in the game's own words, never a wall before the third landing
-  - 1427 `guestHave()`
-  - 1433 `guestAsk(why)`
-  - 1459 `nameWhy(v)`
-  - 1476 `namesKept()`
-  - 1477 `namesKeep(o)`
-  - 1479 `namesApply()`
-  - 1487 `nameTake(n, quiet)`
-  - 1497 `nameCheck()`
-  - 1518 `nameSuggest()`
-  - 1527 `nameAsk(why, reason)`
-  - 1552 `guestOpenAsk()`
-  - 1564 `nameNudge(force)`
-  - 1579 `guestNudge(step)`
-  - 1591 `guestLogin(src)`
-  - 1597 `guestRegister(signIn)`
-  - 1616 `guestGift()`
+  - 44 `cloudGpu()`
+  - 51 `cloudDev()`
+  - 58 `cloudMeta()`
+- **75** talking to Supabase
+  - 77 `cloudToken(force)`
+- **79** the sign-in lost while the game runs (02.12.2026)
+  - 93 `cloudLost(why)`
+  - 100 `cloudLostShow()`
+  - 113 `cloudRelog()`
+- **116** guests (06.10.2026; Jonas: «nye brukere ikke trenger å logge inn til å starte med», the account after the third landing)
+  - 129 `refClaim()`
+  - 152 `lagLinkClaim()`
+  - 169 `refLoad()`
+  - 175 `refShare()`
+  - 184 `refRow()`
+  - 195 `guestGet()`
+  - 196 `guestAuth(path, body)`
+  - 204 `guestToken(force)`
+  - 212 `guestStart()`
+  - 231 `rpcFail(fn)`
+  - 232 `cloudRpc(fn, args, opt)`
+- **267** the gate: before the game starts
+  - 268 `cloudGateShow(html)`
+  - 276 `cloudGateHide()`
+  - 280 `worldSync()`
+  - 285 `cloudGate()`
+- **374** the account not read, and the game played without it (steg 197, issue #379)
+  - 376 `cloudWhy(e)`
+  - 394 `cloudStartFail(e)`
+  - 410 `syncBanner()`
+  - 443 `syncFullText(behind)`
+  - 461 `cloudUnsureNow(e, at)`
+  - 466 `cloudRecheckLoop()`
+  - 473 `syncBannerPlace(b)`
+  - 483 `cloudRecheck()`
+  - 502 `rawCode(raw)`
+  - 505 `cloudSide(raw, kind)`
+  - 516 `cloudKeepCloud()`
+  - 527 `cloudPick(here, cloud, opt)`
+- **562** after the start: hooks, measurements, the save
+  - 563 `cloudStart()`
+  - 617 `termsNote(tries)`
+  - 634 `cloudAsk()`
+  - 644 `cloudConsent(yes, by)`
+  - 650 `cloudBegin()`
+  - 661 `cloudEv(k, d)`
+  - 662 `cloudFlush(end)`
+- **671** the errors (04.10.2026; caught everywhere since 02.11.2026, js/errtrap.js)
+  - 682 `srcMapStr(s)`
+  - 695 `errNoise(msg)`
+  - 703 `errSporOf(kind, msg)`
+  - 709 `errWithSpor(stack, spor)`
+  - 721 `cloudErr(msg, src, stack, kind, opt)`
+  - 734 `errSend(e)`
+  - 739 `errStored()`
+  - 740 `errQueue()`
+  - 741 `errKeep(list)`
+  - 747 `errFlush()`
+  - 771 `errStart()`
+- **783** a page that stops or stands still while it is on the screen
+  - 790 `aliveRead()`
+  - 791 `aliveBeat(gone)`
+  - 804 `aliveCheck()`
+  - 829 `hangWatch()`
+- **846** the save between devices (05.10.2026; supabase/migrations/20261005200000_save_sync.sql)
+  - 853 `syncGet()`
+  - 863 `aheadGet()`
+  - 864 `aheadSet(on)`
+  - 865 `passSet(on)`
+  - 868 `cloudEvLater(k, d)`
+  - 869 `syncSet(rev, at, rv, sq)`
+  - 875 `deviceId()`
+  - 879 `deviceName()`
+  - 884 `cloudStatus(s)`
+  - 885 `cloudStatusText()`
+  - 907 `saveSum(o)`
+  - 920 `sumText(m)`
+  - 931 `cloudKeptNote(where)`
+  - 936 `cloudTake(cs, kept)`
+  - 943 `cloudSync(cs)`
+  - 1013 `cloudBehind(failed, e)`
+  - 1025 `cloudSaveSoon(closing, manual)`
+  - 1078 `cloudSoon(ms)`
+- **1079** one device at a time (13.10.2026, supabase/migrations/20261013120000_active.sql)
+  - 1089 `cloudFp()`
+  - 1090 `cloudClaim(wait)`
+  - 1104 `cloudBeat(now)`
+  - 1120 `cloudWake()`
+  - 1126 `cloudPassed(h)`
+  - 1141 `cloudHeldShow(h)`
+  - 1150 `cloudPlayHere()`
+  - 1160 `cloudCheckHead()`
+  - 1169 `cloudConflict(cl, moved)`
+  - 1221 `cloudLogout(anyway)`
+  - 1243 `cloudWipe()`
+  - 1252 `cloudOutAsk()`
+  - 1265 `cloudHist()`
+  - 1273 `cloudRestore(id)`
+- **1292** what is measured: the game's own functions, wrapped once they are all defined
+  - 1293 `cloudHooks()`
+- **1324** the account card in Settings
+  - 1325 `cloudCard()`
+  - 1350 `histRows()`
+  - 1368 `cloudAccountDel()`
+  - 1379 `cloudMediaDel()`
+  - 1385 `cloudAct(a, d)`
+- **1422** registering, for a guest: in the game's own words, never a wall before the third landing
+  - 1431 `guestHave()`
+  - 1437 `guestAsk(why)`
+  - 1463 `nameWhy(v)`
+  - 1480 `namesKept()`
+  - 1481 `namesKeep(o)`
+  - 1483 `namesApply()`
+  - 1491 `nameTake(n, quiet)`
+  - 1501 `nameCheck()`
+  - 1522 `nameSuggest()`
+  - 1531 `nameAsk(why, reason)`
+  - 1556 `guestOpenAsk()`
+  - 1568 `nameNudge(force)`
+  - 1583 `guestNudge(step)`
+  - 1595 `guestLogin(src)`
+  - 1601 `guestRegister(signIn)`
+  - 1620 `guestGift()`
 
 ## `src/js/ui/10g-push.js` (211 linjer)
 
@@ -4464,14 +4472,14 @@ VHF TALK, THE RADIO IN THE GAME (steg 209, VHF3; docs/planer/vhf-tale.md V3)
 - **119** the polling
 - **136** the chart: the asks near, and the card
 
-## `src/js/ui/10p-install.js` (172 linjer)
+## `src/js/ui/10p-install.js` (173 linjer)
 
 put the game on the home screen (Jonas 11.10.2026: «Det er viktig at brukerne laster ned spillet»)
 
 - **1** put the game on the home screen (Jonas 11.10.2026: «Det er viktig at brukerne laster ned spillet»)
 - **70** a new build is out: «Oppdater nå» (Jonas 06.11.2026: «Varsel ved oppdatering for å kjøre refresh på appen»)
 - **111** the test edition's label (L1a, 10.11.2026, docs/planer/lansering-plan.md)
-- **142** the browser card on the loading screen (Jonas 03.11.2026, after tilbakemelding #107-#109)
+- **143** the browser card on the loading screen (Jonas 03.11.2026, after tilbakemelding #107-#109)
 
 ## `src/js/ui/10u-hopp.js` (152 linjer)
 
@@ -4907,7 +4915,7 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 417 `stonesOf(list, build)`
   - 422 `drawStones(list, TM, eye)`
 
-## `src/js/view3d/05-quays-breakwaters.js` (425 linjer)
+## `src/js/view3d/05-quays-breakwaters.js` (430 linjer)
 
 ---------- villages and quays ----------
 
@@ -4918,27 +4926,28 @@ the new people's skeleton (Folk 2, FB6, steg 124): bone matrices from local turn
   - 43 `prismInto(m, x, y0, z, r, y1, n, k)`
   - 51 `arrowInto(m, x, y, z, deg, k)`
   - 61 `figInto(m, x, y, z, square, k)`
-  - 71 `bandsInto(m, x, y0, z, w, y1, ks)`
-  - 74 `topInto(m, x, y, z, s, kind)`
-  - 88 `markInto(m, mk, tag, solid = true)`
-  - 127 `marksStatics()`
-  - 138 `buildStatics()`
-  - 176 `pierInto(m, q, tag)`
-  - 197 `pierPiles(m, q)`
-  - 205 `fitAdd(tag, f)`
-  - 206 `fitDrop(tag)`
-  - 207 `drawFits(eye, VP)`
-  - 219 `seaOff(cx, cz, nx, nz, L, ax, az)`
-  - 222 `quayFit(m, x, z, ax, az, nx, nz, L)`
-  - 237 `slabInto(m, pts, tag, cut)`
-  - 256 `bridgeInto(m, br, tag)`
-- **297** breakwaters (the user's wish 03.10.2026: they shelter the boats at the quays, and should look it)
-  - 305 `rockInto(m, x, y, z, sx, sy, sz, seed, k)`
-  - 320 `moundTop(x, z)`
-  - 329 `moundInto(m, pts, seed, unit, tag, sm)`
-- **393** harbour fittings along the berth faces: tyres hung on chains, a timber fender beam, the yellow edge and bollards
-  - 395 `obox(nb, c, u, n, len, wid, y0, h, k)`
-  - 401 `buildHarbourFittings()`
+  - 74 `cairnFoot(m, x, z, base)`
+  - 76 `bandsInto(m, x, y0, z, w, y1, ks)`
+  - 79 `topInto(m, x, y, z, s, kind)`
+  - 93 `markInto(m, mk, tag, solid = true)`
+  - 132 `marksStatics()`
+  - 143 `buildStatics()`
+  - 181 `pierInto(m, q, tag)`
+  - 202 `pierPiles(m, q)`
+  - 210 `fitAdd(tag, f)`
+  - 211 `fitDrop(tag)`
+  - 212 `drawFits(eye, VP)`
+  - 224 `seaOff(cx, cz, nx, nz, L, ax, az)`
+  - 227 `quayFit(m, x, z, ax, az, nx, nz, L)`
+  - 242 `slabInto(m, pts, tag, cut)`
+  - 261 `bridgeInto(m, br, tag)`
+- **302** breakwaters (the user's wish 03.10.2026: they shelter the boats at the quays, and should look it)
+  - 310 `rockInto(m, x, y, z, sx, sy, sz, seed, k)`
+  - 325 `moundTop(x, z)`
+  - 334 `moundInto(m, pts, seed, unit, tag, sm)`
+- **398** harbour fittings along the berth faces: tyres hung on chains, a timber fender beam, the yellow edge and bollards
+  - 400 `obox(nb, c, u, n, len, wid, y0, h, k)`
+  - 406 `buildHarbourFittings()`
 
 ## `src/js/view3d/06-buildings-lights.js` (428 linjer)
 

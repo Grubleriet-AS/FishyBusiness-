@@ -1,6 +1,8 @@
 // the logo (src/brand/logo.svg, the user's anchor of 03.11.2026), filled with currentColor: the sign-in's gate (ui/10f-cloud.js) and the
-// week's catch picture (ui/05i-ukas.js) put it in; the loading screen has it in the page (index.html)
-const DSB_LOGO = /*@text(brand/logo.svg)*/null;
+// week's catch picture (ui/05i-ukas.js) put it in; the loading screen has it in the page (index.html). The Cold Blue's anchor
+// (src/brand/logo-en.svg, the user's of 11.12.2026, steg 233) goes where the language is English, as the name does (gameName)
+const DSB_LOGO = /*@text(brand/logo.svg)*/null, DSB_LOGO_EN = /*@text(brand/logo-en.svg)*/null;
+const gameLogo = lang => lang === 'en' ? DSB_LOGO_EN : DSB_LOGO;
 // ---------- i18n ----------
 const T = {
 no:{title:'Det Store Blå', proto:'Prototype, steg 1', pace:'Tempo', pace1:'6× (normalt)',
@@ -47,7 +49,7 @@ no:{title:'Det Store Blå', proto:'Prototype, steg 1', pace:'Tempo', pace1:'6× 
  intro3:'Tiden går seks ganger så fort som i virkeligheten, også når siden er lukket. Tempo for testing finner du under Innstillinger på telefonen.',
  view_chart:'Kart', st_aground:'På grunn!', dep_now:'Nå', departure:'Avgang', dep_planned:'Planlagt avgang', st_waiting:'Avgang kl. {0}', yard_busy:'Verkstedet jobber til kl. {0}.', crew_busy:'Mannskapet jobber til kl. {0}.', dep_go:'Kast loss nå', dep_cancel:'Avbryt avgang', marks_n:'Fargede prikker er dine egne fangster (kg per time) de siste 12 timene. Fisker mange på samme sted, blir det tynnere.', need_plotter:'Plottervisning krever kartplotter. Kjøp under Verft, Oppgraderinger.', mode_plot:'Plotter', mode_chart:'Sjøkart', cam_helm:'Førerplass', cam_follow:'Følg båt', loading3d:'Laster 3D-terreng …', no3d:'3D-visning støttes ikke på denne enheten.', plan_in_chart:'Bytt til kart for å legge inn veipunkter.', temp:'Lufttemperatur', precip:'Nedbør', p_none:'opphold', p_rain:'regn', p_snow:'snø', p_light:'lett', p_heavy:'kraftig', vis:'Sikt',
  intro_go:'Gå om bord', today:'I dag', zin:'Zoom inn', zout:'Zoom ut', zboat:'Vis båten', empty_log:'Loggboka er tom.'},
-en:{title:'Det Store Blå', proto:'Prototype, step 1', pace:'Pace', pace1:'6× (normal)',
+en:{title:'The Cold Blue', proto:'Prototype, step 1', pace:'Pace', pace1:'6× (normal)',
  tab_route:'Route', tab_fish:'Fishing', tab_hold:'Hold', tab_wx:'Weather', tab_port:'Harbour', tab_log:'Log',
  st_port:'In harbour at {0}', st_sailing:'Under way, {0} kn', st_returning:'Returning, {0} kn', st_fishing:'Fishing', st_idle:'Stopped', st_adrift:'Adrift, out of fuel', st_ptow:'In tow behind another boat', st_tow_muster:'Waiting for the rescue boat', st_tow_come:'The rescue boat is on its way', st_tow_hook:'Making the tow fast', st_tow_tow:'Under tow, {0} kn', st_engine:'Engine failure', st_unmooring:'Casting off', st_landing:'Landing at {0}', st_shift:'Moving along the quay at {0}', st_fueling:'Filling fuel at {0}',
  fuel:'Fuel', ice:'Ice', hold:'Hold', wind:'Wind', waves:'Waves',

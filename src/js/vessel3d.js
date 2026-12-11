@@ -1451,7 +1451,7 @@ function figureVB(B, x, y, z, seated, hands, kit){
 // <meta name="dsb-channel" content="test">, build.mjs KYST_CHANNEL; «#folk1» gives the old figures there. The players' edition has them
 // by default too from 16.11.2026, Jonas: «GJØR DEM STANDARD»: on detstorebla.no, by the host's name, so a local build, and with it
 // the tests, keeps the old figures unless the address says #folk2, KYST_MERKE=folk2 in tests/_env.py)
-const FOLK2 = typeof location !== 'undefined' && !!location && (/folk2/.test(location.hash || '') || (!/folk1/.test(location.hash || '') && (() => { try { return (document.querySelector('meta[name=dsb-channel]') || {}).content === 'test' || /(^|\.)detstorebla\.no$/.test(location.hostname || ''); } catch (e){ return false; } })()));
+const FOLK2 = typeof location !== 'undefined' && !!location && (/folk2/.test(location.hash || '') || (!/folk1/.test(location.hash || '') && (() => { try { return (document.querySelector('meta[name=dsb-channel]') || {}).content === 'test' || /(^|\.)(detstorebla\.no|thecoldbluegame\.com)$/.test(location.hostname || ''); } catch (e){ return false; } })()));
 const FIGSK = {}, FIGPC = {};
 function figSkelOf(sex){ const k = sex === 'f' ? 'f' : 'm'; if (FIGSK[k]) return FIGSK[k]; const G = glbLoad('folk2'); return G && G.sk ? FIGSK[k] = figSkel(G.ex, k) : null; }
 // a part of the new file painted by the kit's zones as wkPart paints the old (1 jacket, 3 trousers, 4 skin, 5 hair, beard and

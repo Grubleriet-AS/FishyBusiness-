@@ -282,6 +282,11 @@ def selftest():
             'utgave.py': '"$(cat "$UDIR/utgave.py")"', 'vakt/brems.py': '"$(cat "$UDIR/brems.py")"'}
     wrong = [p for p in took if ('\nfp %s %s\n' % (p, took[p])) not in src]
     chk(not wrong and 'rm -f "$OPPDIR/oppsett.json"' in src[:src.index('# ---------- look first')], 'setup.sh: each file is reckoned from its own source or installed copy, and what an earlier run showed is taken away first', wrong)
+    # the Caddyfile is reckoned as it stands in the repository: nothing between its reading and its «fp» may change CF (steg 233: the
+    # domain of The Cold Blue put into CF itself made the server's fingerprint one the gate could never match)
+    i0 = src.find('CF=$(cat'); i1 = src.find('\nfp Caddyfile "$CF"')
+    seg = src[i0:i1].split('\n', 1)[1] if 0 <= i0 < i1 else 'CF=?'
+    chk(not re.search(r'^\s*CF=', seg, re.M), 'setup.sh: CF stays the Caddyfile as it is in the repository until its fingerprint (the domains go into a copy)', re.findall(r'^\s*CF=.*$', seg, re.M))
     sf = shell_fingerprint({p: os.path.join(ROOT, SRV + p) for p in SETS['spill']['files']})
     chk(sf == fingerprints(None)['spill'], 'setup.sh: its own lines give the fingerprint this file gives for the working tree', (sf, fingerprints(None)['spill']))
     import shutil, tempfile

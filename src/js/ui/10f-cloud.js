@@ -32,7 +32,11 @@ function pubHost(){
   return /\.github\.io$/i.test(h) || !!(CLOUD_CFG && (CLOUD_CFG.hosts || []).includes(h));
 }
 function cloudS(){ try { return S; } catch (e){ return null; } }
-const cloudL = (no, en) => { const s = cloudS(); return s && s.lang === 'en' ? en : no; };
+// (before there is a game, the gate and the first screens speak the address's language: English on thecoldbluegame.com, steg 233)
+const cloudLang = () => { const s = cloudS(); return s && s.lang ? s.lang : gameLang(); };
+const cloudL = (no, en) => cloudLang() === 'en' ? en : no;
+// (a link to the game: the game's address the player is on, the test edition's too, else the language's; gameUrlOf, steg 233)
+const gameUrlHere = () => typeof location !== 'undefined' && location ? gameUrlOf(location.protocol, location.hostname, cloudLang()) : gameHome(cloudLang());
 // the device, for the frame rate and the errors (supabase/migrations/20261006160000_device_data.sql; Jonas 06.10.2026: «optimalisere
 // spillet for så mange enheter som mulig»): the graphics chip, asked once of a small WebGL context that is let go at once (so it is known
 // also where the 3D view failed), the cores and memory the browser tells, the screen, and the 3D level and view now. Never who.
@@ -136,7 +140,7 @@ const LAGL_KEY = 'dsb_lag', LAGL_RE = /^[0-9a-f]{10}$/;
 (() => { try { if (typeof location === 'undefined' || !location.search) return; const q = new URLSearchParams(location.search), c = String(q.get('lag') || '').trim().toLowerCase(); if (!q.has('lag')) return;
   if (LAGL_RE.test(c)) localStorage.setItem(LAGL_KEY, JSON.stringify({c, at:Date.now()}));
   q.delete('lag'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } catch (e){} })();
-const lagLinkUrl = code => (typeof location !== 'undefined' && /^https:$/.test(location.protocol) && /detstorebla\.no$/.test(location.hostname) ? location.origin : 'https://detstorebla.no') + '/?lag=' + code;
+const lagLinkUrl = code => gameUrlHere() + '/?lag=' + code;
 const LAGL_SAY = {
   ok:['Du er med i fiskarlaget du fikk lenke til. Se laget i Fiskarlag-appen på telefonen.', 'You are in the fishing club you got a link to. See the club in the Fiskarlag app on the phone.'],
   asked:['Laget du fikk lenke til, tar inn etter søknad. Søknaden din er sendt, og formannen eller styret svarer.', 'The club you got a link to takes members by request. Your request is sent, and the chair or the board answers.'],
@@ -167,12 +171,12 @@ async function refLoad(){
   try { CLOUD.ref = await cloudRpc('ref_mine', {}); } catch (e){ CLOUD.ref = / 404$/.test(String(e && e.message)) ? {none:true} : {err:true}; }
   if (typeof PHONE !== 'undefined' && PHONE.isOpen()) PHONE.render();
 }
-const refUrl = code => (typeof location !== 'undefined' && /^https:$/.test(location.protocol) && /detstorebla\.no$/.test(location.hostname) ? location.origin : 'https://detstorebla.no') + '/?verv=' + code;
+const refUrl = code => gameUrlHere() + '/?verv=' + code;
 async function refShare(){
   const R = CLOUD.ref; if (!R || !R.code) return;
-  const url = refUrl(R.code), text = cloudL('Bli med og fisk langs kysten i Det Store Blå.', 'Come fishing along the coast in Det Store Blå.');
+  const url = refUrl(R.code), text = cloudL('Bli med og fisk langs kysten i Det Store Blå.', 'Come fishing along the coast in The Cold Blue.');
   cloudEv('ref_share', {});
-  try { if (navigator.share){ await navigator.share({title:'Det Store Blå', text, url}); return; } } catch (e){ if (e && e.name === 'AbortError') return; }
+  try { if (navigator.share){ await navigator.share({title:gameName(cloudLang()), text, url}); return; } } catch (e){ if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast(cloudL('Lenka er kopiert.', 'The link is copied.')); }
   catch (e){ const i = document.getElementById('accRef'); if (i){ i.focus(); i.select(); } toast(cloudL('Kopier lenka i feltet.', 'Copy the link in the field.')); }
 }
@@ -266,7 +270,7 @@ function cloudGateShow(html){
   let g = document.getElementById('cloudGate');
   if (!g){ g = document.createElement('div'); g.id = 'cloudGate'; g.className = 'dsb-bg'; document.body.appendChild(g); }
   if (typeof bootGate === 'function') bootGate(true);   // the time at the gate is the player's, not the start's (11-boot.js)
-  g.innerHTML = '<div class="ld-top"><span class="ld-k">' + cloudL('Kystfiske langs norskekysten', 'Coastal fishing in Norway') + '</span><h1 class="ld-t">' + DSB_LOGO + '</h1></div><div class="cg-card">' + html + '</div>';
+  g.innerHTML = '<div class="ld-top"><span class="ld-k">' + cloudL('Kystfiske langs norskekysten', 'Coastal fishing in Norway') + '</span><h1 class="ld-t">' + gameLogo(cloudLang()) + '</h1></div><div class="cg-card">' + html + '</div>';
   return g;
 }
 function cloudGateHide(){ const g = document.getElementById('cloudGate'); if (g) g.remove(); if (typeof bootGate === 'function') bootGate(false); }
@@ -1321,7 +1325,7 @@ function cloudHooks(){
 function cloudCard(){
   const L2 = cloudL;
   // the account is not there: the game says so and where to go (Jonas 11.10.2026: registering from Settings, Account)
-  if (!CLOUD.on) return '<div class="ph-card"><h4>' + L2('Konto', 'Account') + '</h4><p class="ph-note">' + L2('Du spiller uten konto her. Registrer deg og logg inn på ', 'You play without an account here. Register and sign in at ') + 'detstorebla.no' + L2(', så ligger spillet på kontoen din og følger deg mellom enhetene.', ', and the game is kept on your account and follows you between devices.') + '</p><a class="ph-btn" href="https://detstorebla.no" target="_blank" rel="noopener" style="text-decoration:none">detstorebla.no</a></div>';
+  if (!CLOUD.on) return '<div class="ph-card"><h4>' + L2('Konto', 'Account') + '</h4><p class="ph-note">' + L2('Du spiller uten konto her. Registrer deg og logg inn på ', 'You play without an account here. Register and sign in at ') + gameHome(cloudLang()).slice(8) + L2(', så ligger spillet på kontoen din og følger deg mellom enhetene.', ', and the game is kept on your account and follows you between devices.') + '</p><a class="ph-btn" href="' + gameHome(cloudLang()) + '" target="_blank" rel="noopener" style="text-decoration:none">' + gameHome(cloudLang()).slice(8) + '</a></div>';
   if (!CLOUD.user) return '<div class="ph-card"><h4>' + L2('Konto', 'Account') + '</h4><p class="ph-note">' + L2('Kobler til kontoen … Er du uten nett, kommer den når du er på nett igjen.', 'Connecting to the account … Without a network it comes when you are back online.') + '</p></div>';
   const u = CLOUD.user;
   if (CLOUD.guest) return '<div class="ph-card"><h4>' + L2('Konto', 'Account') + '</h4><p class="ph-note">' + L2('Du spiller som gjest. Spillet ligger bare i denne nettleseren til du registrerer deg.', 'You play as a guest. The game lives only in this browser until you register.') + '</p>' +
@@ -1439,7 +1443,7 @@ function guestAsk(why){
     : why === 'shop' ? cloudL('Et kjøp må knyttes til en konto, så du har kvitteringen og får det du kjøper på alle enhetene dine.', 'A purchase must be tied to an account, so you have the receipt and get what you buy on all your devices.')
     : left === 1 ? cloudL('Én landing til på fars papirer. Etter den må du føres i fiskermanntallet for å selge fisk i eget navn.', 'One more landing on Father’s papers. After it you must be in the fishermen’s register to sell fish in your own name.')
     : cloudL('Godt levert! Nå har du noe å ta vare på.', 'Well landed! Now you have something to keep.');
-  modal('<div class="ob reg"><p class="reg-from">' + (due ? cloudL('Fiskeridirektoratet', 'The Directorate of Fisheries') : 'Det Store Blå') + '</p><h2>' + head + '</h2><p>' + lead + '</p>' + guestHave() +
+  modal('<div class="ob reg"><p class="reg-from">' + (due ? cloudL('Fiskeridirektoratet', 'The Directorate of Fisheries') : gameName(cloudLang())) + '</p><h2>' + head + '</h2><p>' + lead + '</p>' + guestHave() +
     '<p class="reg-next">' + cloudL('Det tar ti sekunder. Brukernavn og båtnavn velger du etterpå, og du kommer rett tilbake hit.', 'It takes ten seconds. You choose a player name and a boat name afterwards, and you come straight back here.') + '</p>' +
     '<p class="reg-warn">' + cloudL('Nå ligger alt dette bare i denne nettleseren. Nettlesere sletter slikt, på iPhone etter en uke uten besøk, og da er det borte for godt.', 'Right now all this lives only in this browser. Browsers clear such things, an iPhone after a week without a visit, and then it is gone for good.') + '</p>' +
     '<ul class="reg-get"><li>' + cloudL('Båten, pengene og fangsten blir med deg', 'The boat, the money and the catch come with you') + '</li><li>' + cloudL('Spill videre på mobil, nettbrett og PC', 'Play on from phone, tablet and PC') + '</li><li>' + cloudL('<b>Luksushaill</b> om bord som velkomstgave', 'A <b>luxury luck</b> aboard as a welcome gift') + '</li></ul>' +
@@ -1498,7 +1502,7 @@ async function nameCheck(){
   if (!CLOUD.on || !CLOUD.user || CLOUD.guest) return;
   let r = null; try { r = await cloudRpc('name_mine', {}); } catch (e){ return; }   // offline, or a server without names (404): the next start
   if (r && r.removed){ const had = S.user; S.user = null; save();
-    if (had) msg('Det Store Blå', 'Brukernavnet ditt er tatt bort' + (r.reason ? ': ' + r.reason : '.') + ' Velg et nytt.', 'Your player name has been taken away' + (r.reason ? ': ' + r.reason : '.') + ' Choose a new one.');
+    if (had) msg(gameName(cloudLang()), 'Brukernavnet ditt er tatt bort' + (r.reason ? ': ' + r.reason : '.') + ' Velg et nytt.', 'Your player name has been taken away' + (r.reason ? ': ' + r.reason : '.') + ' Choose a new one.');
     if (!NOTUT) nameAsk('removed', r.reason); return; }
   if (r && r.name){ if (S.user !== r.name){ S.user = r.name; save(); } return; }
   // a name in the save that the server does not hold for this account (16.11.2026: a save pasted in or carried over from another

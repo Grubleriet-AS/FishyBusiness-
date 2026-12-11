@@ -81,7 +81,7 @@ function pushItems(now){
   // T in game minutes (from now on); exp: real hours after it that it still matters
   const add = (T, tag, title, no, en, exp, pri) => { if (!pushCat('drift') || !(T >= S.t) || T - S.t > PUSH_AHEAD) return;
     out.push({at:new Date(real(T)).toISOString(), exp:new Date(real(T) + (exp || 6) * 36e5).toISOString(), tag, title, body:L2(no, en), pri:pri == null ? 3 : pri}); };
-  const company = S.company || S.boatName || 'Det Store Blå';
+  const company = S.company || S.boatName || gameName(S.lang);
   // the gear in the sea (the company's, S.sets)
   for (const s of S.sets || []){
     const k = PUSH_SOAK[s.kind]; if (!k || s.lost || s.hauling) continue;
@@ -89,7 +89,7 @@ function pushItems(now){
     add(s.tSet + k[0] * 60, 'gear-' + s.id, nm || company, k[1], k[2], 6, 2);
   }
   for (const v of (S.fleet && S.fleet.length ? S.fleet : [null])) (v ? withVessel : (vv, f) => f())(v, () => {
-    const b = S.boat, nm = S.boatName || 'Det Store Blå', tag = v && v.id || 'b', kg = (S.hold || []).reduce((a, x) => a + x.kg, 0), out_ = b.status !== 'port';
+    const b = S.boat, nm = S.boatName || gameName(S.lang), tag = v && v.id || 'b', kg = (S.hold || []).reduce((a, x) => a + x.kg, 0), out_ = b.status !== 'port';
     // a boat on a route, at the end of it (as the route's ETA, 04-panels-instruments.js navOf): at a harbour, a shop or a yard, or out at sea
     // (a trip on the operations plan is the crew's: they land, rest and go out again by themselves, so its arrival, a full hold and a tired
     // crew are not told; the plan's stop is, below)
@@ -169,7 +169,7 @@ function pushItems(now){
   });
   // the skipper: rested in the naust or the rorbu, or getting tired at sea (core/15-energy.js)
   if (S.energy != null && typeof restRate === 'function'){
-    const b = myBoat(), nm = S.boatName || 'Det Store Blå', rr = restRate(b);
+    const b = myBoat(), nm = S.boatName || gameName(S.lang), rr = restRate(b);
     if (resting() && rr > 0 && S.energy < 99) add(S.t + (100 - S.energy) / rr, 'rested', nm, 'Du er uthvilt. ' + nm + ' er klar til å gå ut.', 'You are rested. ' + nm + ' is ready to go out.', 12, 3);
     else if (!resting() && rr <= 0 && S.energy > ENERGY.warn && !energyOff()) add((typeof skipOn === 'function' && skipOn() ? S.skip.until : S.t) + (S.energy - ENERGY.warn) / ENERGY.sea, 'tired', nm, 'Du er sliten (25 %). Arbeidet går tregere. Ta inn til naustet eller en rorbu for å hvile.', 'You are tired (25 %). Your work slows. Head in to the boathouse or a rorbu to rest.', 6, 1);
   }

@@ -1511,8 +1511,8 @@ def main():
             sql("""create schema if not exists net; create sequence if not exists net.seq;
                    create table if not exists net._http_response (id bigint primary key, status_code int, timed_out boolean, error_msg text);
                    create or replace function net.http_get(url text, params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000) returns bigint language sql as $f$ select nextval('net.seq') $f$;""")
-            def answer(prod, rt, test):   # the answers to the questions asked last: a status, or None for no answer (timed out)
-                for site, st in (('prod', prod), ('rt', rt), ('test', test)):
+            def answer(prod, rt, test, com=200):   # the answers to the questions asked last: a status, or None for no answer (timed out)
+                for site, st in (('prod', prod), ('rt', rt), ('test', test), ('com', com)):
                     sql("insert into net._http_response (id, status_code, timed_out, error_msg) select req, %s, %s, %s from public.uptime where site = '%s' and req is not null on conflict do nothing"
                         % ('null' if st is None else st, 'true' if st is None else 'false', "'timeout'" if st is None else 'null', site))
             tick = lambda at: sql("select public.uptime_tick(%s)" % at)
@@ -1536,7 +1536,11 @@ def main():
             # no answer row at all (pg_net not running): neither up nor down
             sql("delete from public.push_queue where tag like 'dsb-up-%'"); tick(DAY); tick(DAY); U['none'] = tick(DAY); U['q_none'] = ups()
             U['anon'] = sql("select public.uptime_tick()", {}, 'anon', expect_err=True)[0]; U['tab'] = sql("select count(*) from public.uptime", A, 'authenticated', expect_err=True)[0]
-            print(ok(U['ask'] == '0' and U['sites'] == 'prod:true,rt:true,test:true' and U['up'] == '0' and U['miss1'] == '0' and U['q1'] == ''
+            # The Cold Blue's own address (20261211170000_uptime_com.sql): down on its own while detstorebla.no answers
+            sql("delete from public.push_queue where tag like 'dsb-up-%'")
+            answer(200, 404, 200, None); tick(DAY); answer(200, 404, 200, None); U['com'] = tick(DAY); U['q_com'] = ups()
+            answer(200, 404, 200); tick(DAY)
+            print(ok(U['ask'] == '0' and U['sites'] == 'com:true,prod:true,rt:true,test:true' and U['up'] == '0' and U['miss1'] == '0' and U['q1'] == ''
                      and U['miss2'] == '1' and U['q2'] == 'detstorebla.no svarer ikke' and U['miss3'] == '0' and U['q3'] == U['q2']
                      and U['back'] == '1' and U['q4'] == 'detstorebla.no svarer ikke ; detstorebla.no er oppe igjen'),
                   'down: one miss says nothing, two in a row (no answer, or a 502) push «svarer ikke» once, and the answer after pushes «oppe igjen»', U)
@@ -1545,6 +1549,7 @@ def main():
                      and U['t_back'] == '1' and U['q_back'].endswith('[test] test.detstorebla.no er oppe igjen') and U['t_quiet'] == '0' and U['q_quiet'] == ''),
                   'the test edition: «[test]» first, never a push between 23 and 07 (told at seven if it still holds, nothing when it came back in the night)', (U['t_night'], U['q_night'], U['q_morn'], U['q_back'], U['q_quiet']))
             print(ok(U['none'] == '0' and U['q_none'] == '' and U['anon'] and U['tab']), 'no answer row at all (pg_net not running) is neither up nor down; no player runs uptime_tick or reads the table', (U['none'], U['q_none']))
+            print(ok(U['com'] == '1' and U['q_com'] == 'thecoldbluegame.com svarer ikke'), 'thecoldbluegame.com is watched on its own: down there while detstorebla.no answers pushes «thecoldbluegame.com svarer ikke»', (U['com'], U['q_com']))
         except Exception as e:
             print('FEIL', 'L1d, the error alert with the channel, the night and down (20261110190000_err_kanal_uptime.sql)', str(e)[:400], L)
         sql("update public.players set game_admin = false where id = '%s'; delete from public.push_subs where endpoint = 'https://push.test/adm'; delete from public.push_queue where tag like 'dsb-err%%' or tag like 'dsb-up-%%'" % adm)
@@ -4368,8 +4373,13 @@ def main():
             PB['sum'] = (sums[0], sums[-1])
             # a move not made in 30 s: a check where she can, else a fold (09.12.2026), and two in a row she is up (her stack to the ledger) when the hand is done
             # (until it is k's turn; the other player meanwhile checks or calls, so she misses nothing herself)
+            # (a player the deal left at 0 in the last hands above has no turn until she buys in again: the same rebuy as in the play loop)
             def wait_turn(k, room, n=40):
                 for _ in range(n):
+                    if int(sql("select count(*) from public.pk_seats where room = '%s' and mode = 'table' and stack = 0 and not public.pk_mine((select t from public.pk_tables t where t.room = '%s'), seat, player_id)" % (room, room))):
+                        for o in ('1', '2'):
+                            try: call(o, "select public.pk_rebuy('%s', 2000)" % room)
+                            except Exception: pass
                     v = st(k, room)
                     if v['live'] and not v['done'] and v['toAct'] == v['me']: return v
                     for o in ('1', '2'):
@@ -4380,6 +4390,7 @@ def main():
                     nudge(room)
                 return None
             w = wait_turn('2', 'pbmix'); before = money('pbmix')
+            if not w: PB['late_why'] = sql("select string_agg(coalesce(player_id, npc) || ':' || mode || ':' || stack, ',' order by seat) from public.pk_seats where room = 'pbmix'")
             if w:
                 sql("update public.pk_tables set act_at = now() - interval '31 seconds' where room = 'pbmix'"); x = st('1', 'pbmix')
                 PB['late'] = [x['log'][-1]['t'] if x['log'] else None, x['log'][-1]['i'] == w['me'] if x['log'] else None, int(sql("select misses from public.pk_seats where player_id = 'user_01PB2'")), bool(w['legal'] and w['legal']['canCheck'])]
@@ -4515,7 +4526,7 @@ def main():
               'Puben 2 P4: hver ser bare sine egne kort før oppgjøret', PB.get('hidden'))
         print(ok(PB.get('play') and PB['play'][:2] == [True, True] and PB['play'][2] is True), 'Puben 2 P4: hender spilt med to spillere og NPC-ene: ingen krone skapt eller borte', {k: PB.get(k) for k in ('play', 'sum')})
         print(ok(PB.get('late') and PB['late'][1:3] == [True, 1] and PB['late'][0] == ('check' if PB['late'][3] else 'fold') and PB.get('away') == ['0', 'away', True]),
-              'Puben 2 P4: et trekk som ikke kommer på 30 s er sjekk der det ikke koster noe, ellers kast (09.12.2026); to på rad og hun reiser seg, stakken til hovedboka', {k: PB.get(k) for k in ('late', 'away')})
+              'Puben 2 P4: et trekk som ikke kommer på 30 s er sjekk der det ikke koster noe, ellers kast (09.12.2026); to på rad og hun reiser seg, stakken til hovedboka', {k: PB.get(k) for k in ('late', 'away', 'late_why')})
         print(ok(PB.get('frist') == [['check', '1'], ['fold', '1']]), 'serverbordet (09.12.2026): tida går ut der hun kan sjekke: sjekk; der det koster noe: kast; begge teller som et trekk hun ikke gjorde', PB.get('frist'))
         print(ok(PB.get('hjem') and PB['hjem'][:2] == ['0', '26000:true'] and 'alf' not in (PB['hjem'][2] or '') and 'kare' in (PB['hjem'][2] or '')),
               'serverbordet (09.12.2026, «Reiser seg ved 2×»): Alf med 25 000 kr etter å ha satt seg med 12 000 går hjem med dem (pungen), og neste hånd deles uten ham', PB.get('hjem'))

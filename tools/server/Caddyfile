@@ -1,4 +1,4 @@
-# Det Store Blå on the Hetzner server (tools/server/setup.sh puts the domain in for @DOMAIN@). Caddy fetches and renews the HTTPS
+# Det Store Blå on the Hetzner server (tools/server/setup.sh puts the domain in for @DOMAIN@, and The Cold Blue's for @DOMAIN_EN@). Caddy fetches and renews the HTTPS
 # certificate itself. The map packs and the data files (the models, 29.10.2026) have their hash in the name, so they are cached for a
 # year; the page, the service worker and the manifests are always checked; the admin page is never cached or indexed.
 # What the production and the test edition share (L1a, 10.11.2026): the pages without .html, the compressed data files, the headers
@@ -62,7 +62,7 @@
 	}
 	@packs path_regexp packs ^/(map/.+\.wasm|data/.+\.bin)$
 	header @packs Cache-Control "public, max-age=31536000, immutable"
-	@fresh path / /index.html /sw.js /manifest.webmanifest /map/manifest.json /data/manifest.json /version.json /nodbrems.json /kanari.json /oppsett.json
+	@fresh path / /index.html /index-en.html /sw.js /manifest.webmanifest /manifest-en.webmanifest /map/manifest.json /data/manifest.json /version.json /nodbrems.json /kanari.json /oppsett.json
 	header @fresh Cache-Control "no-cache"
 	@admin path /admin /admin/*
 	# the admin page is never shown inside another site's frame (Ø6 funn 15, 05.11.2026; its CSP for the scripts is in the page, build.mjs)
@@ -98,6 +98,32 @@
 www.@DOMAIN@ {
 	redir https://@DOMAIN@{uri} permanent
 }
+# The Cold Blue (steg 233, docs/planer/the-cold-blue.md, Jonas 11.12.2026: «utenlandske og norske spillere skal dele samme verden»):
+# the same edition, the same files and the same world as @DOMAIN@, with the English door: / and /index.html are index-en.html (build.mjs),
+# so the tab's name, the loading screen's logo, the sharing picture and the app are The Cold Blue's, and a new game starts in English
+# (core/00b-game-site.js reads the address). Its own origin, so its own saves on the device and its own service worker (which keeps
+# index.html as it got it here: the English door); the account's saves are the same cloud. The relays are the production's, and let this
+# origin in (setup.sh: RT_ORIGINS, VHF_ORIGINS). An edition built before 229 has no index-en.html, and is then served as it is (the file
+# matcher), so this address never answers with a missing page.
+@DOMAIN_EN@ {
+	root * /srv/detstorebla/current
+	import kanari kanari
+	@en_door {
+		path / /index.html
+		file /index-en.html
+	}
+	rewrite @en_door /index-en.html
+	@rt path /rt
+	reverse_proxy @rt 127.0.0.1:8787
+	@vhf path /vhf
+	reverse_proxy @vhf 127.0.0.1:8788
+	@notrt not path /rt /vhf
+	encode @notrt zstd gzip
+	import dsb
+}
+www.@DOMAIN_EN@ {
+	redir https://@DOMAIN_EN@{uri} permanent
+}
 # The test edition (L1a, 10.11.2026, docs/planer/lansering-plan.md): the working branch built with KYST_CHANNEL=test, uploaded to
 # /srv/detstorebla/test by deploy.yml. Its own origin, so its own saves and service worker; never indexed. The real-time relay is the
 # production's and is not reached from here (the test edition's boats go by the 15 s reports); the VHF talk relay is (below).
@@ -116,6 +142,13 @@ test.@DOMAIN@ {
 	root * /srv/detstorebla/test
 	# the same lines for a trial of them on this address (utgave.py prove start; docs/spill-dette/222.md): never a release
 	import kanari kanari-test
+	# The Cold Blue's door on trial (steg 233): ?site=com gets the English page (head, loader, manifest), as thecoldbluegame.com does
+	@en_try {
+		path / /index.html
+		query site=com
+		file /index-en.html
+	}
+	rewrite @en_try /index-en.html
 	# the VHF talk relay is the production's service, with the test project's secret and channels of their own (steg 208): the test
 	# edition's players hear only each other
 	@vhf path /vhf

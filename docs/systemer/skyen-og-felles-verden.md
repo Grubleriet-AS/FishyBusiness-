@@ -301,6 +301,18 @@ Jonas' valg 29.11.2026 etter steg 158 («Etterpå starter vi å se på alt dette
 - **Den uavhengige kontrollen** (29.11.2026) fant at `guest_merge` regnet totalen om med det gamle taket (400 tonn ble 60 tonn med kronene for 400), at taket stolte på typen fra `pos_put` mens bøtta fikk høyst 100 tonn per rad (120 000 tonn og 4,8 milliarder på lista uten merke), at `NaN` ga fullt tak, at merket `old` også tok kontoen ut av fiskarlaget, åpen gruppes sum og prisene, og at `world_get` ble treg med mange rader. Alt er rettet og står i testen.
 - **Det dette ikke gjør:** typene i sammendraget er spillets ord ved en kontos første lagring (en gjest som registrerer seg sent, kan ha en ekte flåte), så en ny konto kan melde en havbåt og få hennes tak; bøtta fanger da kiloene som før. Arten på en rad er fortsatt spillets ord (steg 160).
 
+## The Cold Blue: to adresser, én verden (steg 233, 11.12.2026)
+
+Jonas 11.12.2026: thecoldbluegame.com er «den utenlandske satsingen», og «utenlandske og norske spillere skal dele samme verden». Valgene og stegene står i `docs/planer/the-cold-blue.md`.
+
+- **Én utgave, to dører.** Bygget skriver `index-en.html` ved siden av `index.html` (`build.mjs`): de samme skriptene, så CSP-hashene og versjonen holder, med engelsk tittel, logo på lasteskjermen, delingsbilde (`og-image-en.jpg`) og app (`manifest-en.webmanifest`, ikonene `icon-en-*`). Caddy gir den for `/` og `/index.html` på thecoldbluegame.com (`tools/server/Caddyfile`, `@DOMAIN_EN@`), og på testadressen med `?site=com` (`@en_try`), og gir den norske hvis en utgave mangler fila. Kanarien virker på begge. Tjenestearbeideren trenger ingen endring: på .com er `index.html` den engelske siden.
+- **Språket og navnet.** `core/00b-game-site.js`: adressen velger språket et nytt spill begynner på (`gameLangOf`; `?site=com` eller `?site=no` prøver den andre hvor som helst, også på testadressen), og navnet følger språket (`gameName`). Spillerens eget valg i Innstillinger står etterpå. Før det finnes et spill, snakker porten adressens språk (`cloudLang`).
+- **Lenkene** til et lag og en verving peker til spillets adresse spilleren står på (`gameUrlOf`), ellers til språkets hjem.
+- **Skyen er den samme:** `cloud.json` har .com blant `hosts`, reléene slipper inn begge (`RT_ORIGINS`, `VHF_ORIGINS` i `setup.sh`), og `shop-checkout` sender et kjøp tilbake dit det begynte. Lagringene på enheten hører til hver adresse (`localStorage` per opphav); kontoens lagring er den samme.
+- **Oppetiden** for .com sjekkes som for .no (`uptime`, raden `com`; `sqltest`).
+- **Adressen i teksten** går gjennom `gameHome(lang)` (norsk tekst detstorebla.no, engelsk thecoldbluegame.com). Unntakene er med vilje: de gamle patchnotatene (historie), Instagram-kontoen (et kontonavn) og vertsregexen i `vessel3d.js` (eget skript).
+- **Logoen:** Jonas' anker fra 11.12.2026, sporet med potrace til `src/brand/logo-en.svg`; `node tools/brand/logo-assets.mjs en` lager ikonene og delingsbildet.
+
 ## 4.24 Fartstid og «Mens du var borte» (07.10.2026)
 
 Jonas' avgjørelser står i `docs/engasjement.md`, arbeidslista punkt 1. Dette er del 1 av 4.
