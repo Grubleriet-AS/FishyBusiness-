@@ -193,6 +193,18 @@ def judge(rel, rec, show=None, afters=()):
     return out
 
 
+def behind(head, rel, show):
+    """The setups the release does not change, but where the server answers with another fingerprint than the head's: one that was let
+    go «after» in an earlier release and never run, or a server set up from another commit. Said in the release PR; never a stop
+    (the gate stops only for what the release changes)."""
+    fh = fingerprints(head); out = []
+    for n in sorted(SETS):
+        sh = show(n) if show and SETS[n]['url'] and n not in rel['changed'] else None
+        if sh and sh != fh[n]:
+            out.append({'navn': n, 'filer': [], 'avtrykk': fh[n], 'venter': False, 'naar': 'gjenstår', 'hvorfor': 'serveren viser et annet avtrykk (%s) enn commiten som slippes' % sh, 'gjor': SETS[n]['gjor']})
+    return out
+
+
 def _load(path, want):
     if not os.path.exists(path): return want()
     try: d = json.load(open(path, encoding='utf-8'))
@@ -266,6 +278,10 @@ def selftest():
     src = open(os.path.join(ROOT, SRV, 'setup.sh'), encoding='utf-8').read()
     calls = sorted(re.findall(r'^\s*fp ([A-Za-z0-9_./-]+) ', src, re.M))
     chk(calls == sorted(SETS['spill']['files']), 'setup.sh: it reckons its fingerprint over the files of «spill», each once', calls)
+    took = {'setup.sh': '"$(cat "$HERE")"', 'rt-roll.sh': '"$(cat /usr/local/sbin/dsb-rt-roll)"', 'Caddyfile': '"$CF"', 'vakt/setup.sh': '"$VS"', 'vakt/vakt.sh': '"$(cat /opt/dsb-vakt/vakt.sh)"',
+            'utgave.py': '"$(cat "$UDIR/utgave.py")"', 'vakt/brems.py': '"$(cat "$UDIR/brems.py")"'}
+    wrong = [p for p in took if ('\nfp %s %s\n' % (p, took[p])) not in src]
+    chk(not wrong and 'rm -f "$OPPDIR/oppsett.json"' in src[:src.index('# ---------- look first')], 'setup.sh: each file is reckoned from its own source or installed copy, and what an earlier run showed is taken away first', wrong)
     sf = shell_fingerprint({p: os.path.join(ROOT, SRV + p) for p in SETS['spill']['files']})
     chk(sf == fingerprints(None)['spill'], 'setup.sh: its own lines give the fingerprint this file gives for the working tree', (sf, fingerprints(None)['spill']))
     import shutil, tempfile
@@ -352,6 +368,10 @@ def selftest():
         chk(ea and ea['fra'] == h7 and ea['til'] == fingerprints(c8)['spill'] and after(c8) == [ea], 'etter: the entry goes from the fingerprint at HEAD to the working tree\'s, and is read from the commit', ea)
         chk(w(release(c7, c8), {}, lambda n: h7, after(c8)) == [('spill', False, 'etter')] and w(release(c7, c8), {}, lambda n: h7, after(c7)) == [('spill', True, 'før')], 'etter: with it the release does not wait; without it, it does', '')
         chk(write_after('spill', 'x', path=os.path.join(d, AFTER)) is None, 'etter: no change in the setup: nothing is written', '')
+        none = {'changed': {}, 'loose': []}; h8 = fingerprints(c8)['spill']
+        bh = behind(c8, none, lambda n: h7)
+        chk([(e['navn'], e['venter'], e['naar']) for e in bh] == [('spill', False, 'gjenstår')] and behind(c8, none, lambda n: h8) == [] and behind(c8, none, lambda n: None) == [] and behind(c8, none, None) == []
+            and behind(c8, {'changed': {'spill': (h7, h8, [])}, 'loose': []}, lambda n: h7) == [], 'behind: an unchanged setup the server shows another fingerprint for is said (never a stop); one that matches, no answer, or one the release changes is not', bh)
     finally:
         ROOT = keep; shutil.rmtree(d, ignore_errors=True)
     # the repository's own history (when the commits are in the clone)

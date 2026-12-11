@@ -220,7 +220,9 @@ def srv_wait(base, head, files, offline):
         server = [f for f in files if f.startswith(oppsett.SRV) and oppsett.kind(f) != '']
         return [{'navn': 'server', 'filer': server, 'avtrykk': None, 'venter': True, 'naar': 'før', 'hvorfor': 'uten main å regne fra',
                  'gjor': 'kjør setup-skriptet for filene på serveren som root'}] if server else []
-    return oppsett.judge(oppsett.release(base, head), oppsett.record(head), None if offline else oppsett.shown, oppsett.after(head))
+    rel = oppsett.release(base, head); show = None if offline else oppsett.shown
+    # (and, only said in the pull request: a setup this release does not change, that the server shows another fingerprint for)
+    return oppsett.judge(rel, oppsett.record(head), show, oppsett.after(head)) + oppsett.behind(head, rel, show)
 
 
 def srv_stop(items):
@@ -237,6 +239,7 @@ def srv_lines(items):
         fl = ', '.join('`%s`' % f for f in e['filer'][:6]) + (' og %d til' % (len(e['filer']) - 6) if len(e['filer']) > 6 else '')
         if e['venter']: L.append('**Serveroppsettet «%s» må kjøres før `main` flyttes** (%s; %s): %s.' % (e['navn'], fl, e['hvorfor'], e['gjor']))
         elif e['naar'] == 'etter': L.append('**Serveroppsettet «%s» kan kjøres etter slippet** (%s), fordi endringen sier det selv: %s. Det er ikke kjørt ennå: %s.' % (e['navn'], fl, e['hvorfor'], e['gjor']))
+        elif e['naar'] == 'gjenstår': L.append('Serveroppsettet «%s» er ikke endret i dette slippet, men **gjenstår fra før**: %s. Slippet venter ikke på det: %s.' % (e['navn'], e['hvorfor'], e['gjor']))
         else: L.append('Serveroppsettet «%s» er kjørt (%s): %s, avtrykk `%s`.' % (e['navn'], fl, e['hvorfor'], e['avtrykk']))
     return L
 
@@ -605,6 +608,10 @@ def selftest():
             chk(nm(w3) == [('spill', False, 'kjørt')] and any('ført som kjørt' in l for l in srv_lines(w3)), 'srv_wait: the server does not answer, the file holds the fingerprint: does not wait', nm(w3))
             oppsett.record = lambda ref: {'spill': {'hash': fpb}}
             chk(nm(srv_wait('259bcf1^', '259bcf1', fl('259bcf1'), False)) == [('spill', True, 'før')], 'srv_wait: written down before the change: it waits', '')
+            oppsett.record = lambda ref: {}; oppsett.shown = lambda n, get=None: 'e' * 32 if n == 'spill' else None
+            w4 = srv_wait('0d78a93^', '0d78a93', fl('0d78a93'), False)
+            chk(nm(w4) == [('spill', False, 'gjenstår')] and srv_stop(w4) == [] and any('gjenstår fra før' in l for l in srv_lines(w4)) and srv_wait('0d78a93^', '0d78a93', fl('0d78a93'), True) == [],
+                'srv_wait: a setup the release does not change, that the server shows another fingerprint for: said in the pull request, never a stop', nm(w4))
             chk(any('må kjøres' in l and 'før `main` flyttes' in l and 'Caddyfile' in l for l in srv_lines(w0)), 'srv_lines: a setup that waits is a step before main is moved, with the files', srv_lines(w0))
         finally:
             oppsett.record, oppsett.shown, oppsett.after = old

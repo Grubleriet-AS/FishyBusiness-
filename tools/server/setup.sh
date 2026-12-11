@@ -22,6 +22,7 @@ REF=${DSB_REF:-ccr-5e1ba2f4-pusvyd}; RAW="https://raw.githubusercontent.com/Grub
 DKEY=/root/dsb-deploy; SITE=/srv/detstorebla
 # Through a pipe (curl | bash) the script's own text is not to be had, and the fingerprint at the end is reckoned over it too: the
 # script is fetched to a file, and that file is the one that runs (steg 230, 11.12.2026). From a checkout nothing is fetched.
+# (So through a pipe it is always the script at $REF that runs, whatever was piped in: DSB_REF=<branch> for another one.)
 HERE=${BASH_SOURCE[0]:-}
 if [ -z "$HERE" ] || [ ! -f "$HERE" ]; then
   SELF=$(mktemp -d /tmp/dsb-setup.XXXXXX)/setup.sh
@@ -45,6 +46,8 @@ say(){ printf '\n== %s\n' "$*"; }
 . /etc/os-release; case "${ID:-}" in ubuntu|debian) ;; *) echo "This script is for Ubuntu or Debian, not ${ID:-unknown}."; exit 1;; esac
 export DEBIAN_FRONTEND=noninteractive
 fp setup.sh "$(cat "$HERE")"
+# what an earlier run showed is taken away first: a run that stops midway must not leave the server saying it has the setup before
+rm -f "$OPPDIR/oppsett.json"
 
 # ---------- look first ----------
 say "Checking the server"
