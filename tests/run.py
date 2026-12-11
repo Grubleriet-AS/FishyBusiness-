@@ -727,6 +727,11 @@ for _f in ('tools/release/autoprove.py', 'tests/autoprovetest.py', 'src/js/ui/08
     COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['autoprovetest']))
 COVER['tools/release/autosak.py'] = []; COVER['tools/release/patchplukk.py'] = []   # (their own --selftest)
 
+# The Cold Blue (steg 229, 11.12.2026): the English door, the language and the name by the address, the links to the game
+LITE += ['spillnavn']; COVER['tests/spillnavn.py'] = ['spillnavn']; COVER['src/js/core/00b-game-site.js'] = ['spillnavn', 'boottest']; COVER['tests/unit/spillnavn.test.mjs'] = []
+COVER['src/js/ui/01-i18n.js'] = COVER.get('src/js/ui/01-i18n.js', []) + ['spillnavn']; COVER['src/brand/logo-en.svg'] = ['spillnavn']; COVER['src/pwa/manifest-en.webmanifest'] = ['pwatest']
+COVER['src/js/ui/10f-cloud.js'] = COVER.get('src/js/ui/10f-cloud.js', []) + ['spillnavn']; COVER['build.mjs'] = COVER.get('build.mjs', []) + ['spillnavn']
+COVER['supabase/migrations/20261211150000_uptime_com.sql'] = ['sqltest']; COVER['tools/brand/logo-assets.mjs'] = []
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,
 # named, ran without 3D. Imported (tools/regresjon/) they were there all along)

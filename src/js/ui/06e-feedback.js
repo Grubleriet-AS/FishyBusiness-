@@ -168,7 +168,7 @@ const FEEDBACK = (() => {
   function page(){
     if (CLOUD.on && D.mine === null) loadMine();
     const h = ['<div class="ph-c fb">'];
-    if (!CLOUD.on) h.push('<div class="ph-card"><p>' + L2('Tilbakemeldinger sendes fra spillet på <b>detstorebla.no</b> eller i appen, når du er logget inn.', 'Feedback is sent from the game on <b>detstorebla.no</b> or in the app, when you are signed in.') + '</p></div>');
+    if (!CLOUD.on) h.push('<div class="ph-card"><p>' + L2('Tilbakemeldinger sendes fra spillet på <b>detstorebla.no</b> eller i appen, når du er logget inn.', 'Feedback is sent from the game on <b>thecoldbluegame.com</b> or in the app, when you are signed in.') + '</p></div>');
     if (D.done && !D.body) h.push('<div class="ph-card fb-ok"><p><b>' + L2('Takk!', 'Thank you!') + '</b> ' + L2('Vi leser alt som kommer inn. Svaret ser du nederst her, og er tipset til hjelp, kommer takk-haillet i Haill-appen.', 'We read everything that comes in. You will see the answer at the bottom here, and if the tip helps, the thank-you luck comes in the Luck app.') + '</p></div>');
     // the thank-you (Jonas 06.10.2026: 12 game hours of full luck for feedback that helps the game; supabase/migrations/20261006140000_feedback_reward.sql)
     else h.push('<div class="ph-card fb-gift"><p>🎁 ' + L2('<b>Gode tips belønnes.</b> Hjelper tilbakemeldingen din oss å gjøre spillet bedre, får du 12 timer med fullt haill (+100 % fiskelykke) som takk. Det kommer i Haill-appen.', '<b>Good tips are rewarded.</b> If your feedback helps us make the game better, you get 12 hours of full luck (+100 % catch luck) as a thank-you. It comes in the Luck app.') + '</p></div>');
@@ -224,7 +224,7 @@ const FEEDBACK = (() => {
   const NUDGE = {land:48, aground:20, err:20};   // real hours between two of a kind
   const NUDGE_T = {
     land:['Hva synes du om spillet?', 'What do you think of the game?', 'Det Store Blå blir til mens du spiller. Har du funnet en feil, noe som er vanskelig å forstå, eller en idé til noe som mangler? Skriv det i Tilbakemelding-appen på telefonen. Vi leser alt.',
-      'Det Store Blå is being made while you play. Found a bug, something hard to understand, or an idea for something missing? Write it in the Feedback app on the phone. We read everything.'],
+      'The Cold Blue is being made while you play. Found a bug, something hard to understand, or an idea for something missing? Write it in the Feedback app on the phone. We read everything.'],
     aground:['Gikk du på grunn?', 'Did you run aground?', 'Var det spillets skyld, for eksempel at kartet eller ruta ikke stemte med det du så? Meld fra i Tilbakemelding-appen, gjerne med et bilde av spillet, så retter vi det.',
       'Was it the game\'s fault, for instance the chart or the route not matching what you saw? Tell us in the Feedback app, with a picture of the game if you can, and we will fix it.'],
     err:['Noe gikk galt', 'Something went wrong', 'Spillet fikk en feil, og den er sendt til oss. Merket du noe rart, for eksempel at noe frøs eller forsvant? Skriv det i Tilbakemelding-appen. Det du så, hjelper oss å finne feilen.',

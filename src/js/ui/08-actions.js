@@ -518,11 +518,11 @@ window.addEventListener('pagehide', save);
 
 // ---------- chrome ----------
 function applyLang(){
-  document.documentElement.lang = S.lang === 'no' ? 'no' : 'en';
+  document.documentElement.lang = S.lang === 'no' ? 'no' : 'en'; document.title = gameName(S.lang);   // (the tab's name follows the language, steg 229)
   document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
   { const o = $('pace').options; o[0].textContent = t('pace1'); for (let i = 1; i < o.length; i++) o[i].textContent = fmt(GAME_RATE * +o[i].value) + '×'; }
   $('lang').textContent = S.lang === 'no' ? 'EN' : 'NO';
-  $('bkToday').textContent = t('today'); $('logbook').setAttribute('aria-label', S.lang === 'no' ? 'Dekksdagbok' : 'Deck log');
+  $('bkToday').textContent = t('today'); $('logbook').setAttribute('aria-label', S.lang === 'no' ? 'Dekksdagbok' : 'Deck log'); { const tb = document.querySelector('#logbook .lbk-tab'); if (tb) tb.textContent = S.lang === 'no' ? 'DEKKSDAGBOK' : 'DECK LOG'; }   // (the tab on its spine, steg 229)
   document.querySelector('#plotTop .pt-title').textContent = S.lang === 'no' ? 'Kartplotter' : 'Chart plotter';
   $('view3d').textContent = (typeof G3 !== 'undefined' && G3.isActive()) ? t('view_chart') : '3D';
   $('lang').setAttribute('aria-label', S.lang === 'no' ? 'Switch to English' : 'Bytt til norsk');

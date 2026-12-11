@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['coldblue-111226', '11.12.2026', 'Navnet på engelsk', 'The name in English', [
+       ['På engelsk heter spillet nå The Cold Blue, med egen logo og egen adresse: thecoldbluegame.com. Det er det samme spillet og den samme kysten som Det Store Blå, og alle fisker i den samme verden.', 'In English the game is now called The Cold Blue, with its own logo and its own address: thecoldbluegame.com. It is the same game and the same coast as Det Store Blå, and everyone fishes in the same world.']]],
     ['planly-111226', '11.12.2026', 'Driftsplan', 'Operations plan', [
        ['Går båten i ly for været mens den ligger på sjøen for planen (til ankers eller ved redskapet), er det planens tur. Før stoppet planen som om du hadde tatt over båten, og båten ble liggende med fangsten om bord til du ga den tilbake.', 'When the boat goes to shelter from the weather while lying at sea for the plan (at anchor or by the gear), it is the plan\'s trip. Before, the plan stopped as if you had taken the boat over, and she lay with the catch aboard until you gave her back.']]],
     ['garnsett-111226', '11.12.2026', 'Redskap', 'Gear', [
