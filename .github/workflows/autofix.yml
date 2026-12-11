@@ -50,6 +50,16 @@
 # fetch the whole coast's map packs (tools/map/game.py, as regresjon.yml does; about a minute there with the builds) before they build,
 # the PR's tree and the working branch's alike. Before, they built with Senja only, and a fix whose own test looks at the rest of the
 # coast was red with the fix and without it, and was stopped. The gate against main in «utfall» fetches them the same way.
+# Narrower trust in the fix's own code (steg 231, 11.12.2026; the four findings of the independent check of steg 228). The fix's code
+# (its build and its tests) runs only in jobs that can read and nothing more: «tester», «igjen», «siste» and «mot-main». None of them
+# has a secret, a token that can write, or credentials left on the disk. The decision is taken in «gate», where none of the fix's
+# code runs: it reads the fix again itself (gate.py --avgjor --rent; not the plan another job wrote) and takes the tests' answers
+# from the parts' files, as claims about tests and nothing else. Before, the decision ran the PR's unit tests and then imported
+# its own helpers from porten/, inside the work folder, so a test could have written them first. «utfall» merges exactly the commit
+# that was tested (--match-head-commit) and runs nothing of the fix; the fix alone on main is built and tested in «mot-main», and
+# «slipp» (the one job with the deploy key) lays the fix on main itself, checks that it is the same tree «mot-main» tested, takes the
+# decision against main again from the answers, and only then uploads the build to /auto/ and starts «Slipp». gate.py --selftest
+# reads this file and is red when a job that runs the fix's code can write or has a secret, or the other way round.
 # A trial by hand: «Run workflow» with a PR number runs the gate from the branch it is started on, on that PR, and only prints the
 # answer (nothing is merged, labelled, commented or released).
 name: Automatisk retting
@@ -127,6 +137,8 @@ jobs:
       rode: ${{ steps.p.outputs.rode }}
       deler: ${{ steps.p.outputs.deler }}
       lukket: ${{ steps.pr.outputs.lukket }}
+      basesha: ${{ steps.p.outputs.basesha }}   # (steg 231: the working branch's commit the plan was made on; «siste» and «gate» use the same one)
+      kjor: ${{ steps.p.outputs.kjor }}         # (true: the fix has no fault so far, so its tests run)
     steps:
       - id: pr
         env:
@@ -188,8 +200,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}   # (read only: the gate asks GitHub when kontroll-ok was set and when the last commit came)
         run: |
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/${{ steps.pr.outputs.base }}:refs/remotes/origin/${{ steps.pr.outputs.base }}"
+          echo "basesha=$(git rev-parse "origin/${{ steps.pr.outputs.base }}")" >> "$GITHUB_OUTPUT"
           python3 porten/tools/autofix/gate.py --lag-plan --repo . --base "origin/${{ steps.pr.outputs.base }}" --pr "${{ steps.pr.outputs.pr }}" --out plan.json | tee plan.txt
-          python3 -c "import json; P=json.load(open('plan.json')); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('rode=' + ('true' if P['test'] and (P['deler'] or P.get('lagret')) else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
+          # (-I, steg 231: this job stands in the PR's tree, and without it Python looks for `json` there first; a file of the
+          # fix's with that name would have run here and written this step's outputs)
+          python3 -I -c "import json; P=json.load(open('plan.json')); print('kjor=' + ('true' if P['test'] else 'false')); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('rode=' + ('true' if P['test'] and (P['deler'] or P.get('lagret')) else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
         with:
@@ -286,7 +301,7 @@ jobs:
       - id: r
         run: |
           python3 porten/tools/autofix/gate.py --rode --plan plan.json --dir art --out rode.json
-          python3 -c "import json; d=json.load(open('rode.json')); print('any=' + ('true' if d else 'false')); print('deler=' + json.dumps(d or [{'navn': 'ingen', 'test': ''}]))" >> "$GITHUB_OUTPUT"
+          python3 -I -c "import json; d=json.load(open('rode.json')); print('any=' + ('true' if d else 'false')); print('deler=' + json.dumps(d or [{'navn': 'ingen', 'test': ''}]))" >> "$GITHUB_OUTPUT"
 
   igjen:
     # one red test: on the working branch (an old test; red there too is not the fix's) and up to twice more alone on the PR
@@ -338,19 +353,16 @@ jobs:
             tests/out/logs/*.txt
           if-no-files-found: warn
 
-  gate:
+  siste:
+    # (steg 231) the last of the fix's code to run before the decision: the unit tests on the PR, and a red test that got no machine
+    # of its own (more than six, or its machine did not finish), which the decision ran itself before. Written as one more part's
+    # file (gate.py --forbered). Reads only: no secret, no token that can write, nothing left on the disk. It decides nothing
     needs: [plan, tester, rode, igjen]
-    # (also when a part did not finish: its tests then have no answer, and that stops the fix; a red test whose machine did not finish
-    # is run again here, as before 20.11.2026)
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.lukket != 'true' && needs.plan.outputs.ko != 'true' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.lukket != 'true' && needs.plan.outputs.ko != 'true' && needs.plan.outputs.kjor == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 170
     permissions:
       contents: read
-      pull-requests: read   # (the label events and the last push of the PR, for kontroll-ok read again after the tests)
-      issues: read
-    outputs:
-      code: ${{ steps.k.outputs.code || steps.gate.outputs.code }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -378,14 +390,73 @@ jobs:
         with:
           pattern: del-*
           path: art
+      - name: The unit tests, and what the decision still lacks
+        env:
+          BASE: ${{ needs.plan.outputs.base }}
+          BASESHA: ${{ needs.plan.outputs.basesha }}
+        run: |
+          git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          python3 porten/tools/autofix/gate.py --kyst --forbered --plan plan.json --dir art --repo . --base "$BASESHA" --out del-siste.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: del-siste
+          path: |
+            del-siste.json
+            tests/out/logs/*.txt
+          if-no-files-found: warn
+
+  gate:
+    # the decision. No code of the fix runs in this job (steg 231): no build, no test, no Node; the PR's tree is checked out only
+    # to be read. The gate reads the fix again itself and takes the tests' answers from the parts' files (gate.py --avgjor --rent)
+    needs: [plan, tester, rode, igjen, siste]
+    # (also when a part did not finish: its tests then have no answer, and that stops the fix. Before steg 231 a red test whose
+    # machine did not finish was run again here; now «siste» runs it, and one nobody ran has no answer)
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.lukket != 'true' && needs.plan.outputs.ko != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read   # (the label events and the last push of the PR, for kontroll-ok)
+      issues: read
+    outputs:
+      code: ${{ steps.k.outputs.code || steps.gate.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.porten }}
+          path: porten
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        continue-on-error: true   # (none when there were no tests to run)
+        with:
+          pattern: del-*
+          path: art
       - name: Porten
         id: gate
         env:
+          GH_TOKEN: ${{ github.token }}   # (read only: the gate asks GitHub when kontroll-ok was set and when the last commit came)
           BASE: ${{ needs.plan.outputs.base }}
+          BASESHA: ${{ needs.plan.outputs.basesha }}
+          PR: ${{ needs.plan.outputs.pr }}
         run: |
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          # the commit of the working branch the plan was made on, so the tests asked for are the ones that ran. Only a commit that is
+          # on the working branch counts: the fix is read against it, and against one of the PR's own commits a part of the fix would
+          # not be read at all. Anything else: the working branch as it is now
+          if ! printf '%s' "$BASESHA" | grep -qE '^[0-9a-f]{40}$' || ! git merge-base --is-ancestor "$BASESHA" "origin/$BASE" 2>/dev/null; then
+            echo "Planens commit av arbeidsgrenen ($BASESHA) ligger ikke på $BASE: leser rettingen mot $BASE slik den er nå."; BASESHA="origin/$BASE"
+          fi
           set +e
-          python3 porten/tools/autofix/gate.py --kyst --avgjor --plan plan.json --dir art --repo . --base "origin/$BASE" --out gate.json | tee gate.txt
+          python3 porten/tools/autofix/gate.py --avgjor --rent --dir art --repo . --base "$BASESHA" --pr "$PR" --out gate.json | tee gate.txt
           echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
       # the check's yes read again, now that the tests are done (steg 228): kontroll-ok set while they ran lets this run let the fix
       # out, instead of a second run testing everything again. Only a middels fix that waits for nothing else; «utfall» still checks
@@ -417,8 +488,10 @@ jobs:
           echo "Prøve på PR #$PR med porten fra $PORTEN; svaret over (kode $CODE). Ingenting er flettet, merket, kommentert eller sluppet."
 
   utfall:
-    # what the gate's answer leads to: merge and release (0), or the label and the comment for Jonas (3 and 1). Not for a trial.
-    # Started from the queue behind the canary (steg 226; plan's output ko), only the release step runs: the fix is merged already
+    # what the gate's answer leads to: merge (0), or the label and the comment for Jonas (3 and 1). Not for a trial.
+    # Started from the queue behind the canary (steg 226; plan's output ko), only the queue's door runs: the fix is merged already.
+    # No code of the fix runs here (steg 231): the job's tree is the working branch's, never the PR's, and the fix alone on main is
+    # built and tested in «mot-main» and released in «slipp»
     needs: [plan, gate]
     if: >-
       !cancelled() && ((needs.gate.result == 'success' && needs.plan.outputs.prove != 'true') ||
@@ -429,48 +502,38 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-      issues: write         # (the label events of the PR, for kontroll-ok before the merge; and the one issue of the trial on /auto/, tools/release/autosak.py, steg 225)
+      issues: write         # (the label events of the PR, for kontroll-ok before the merge; and the queue's label, tools/release/kanari.py)
+    outputs:
+      videre: ${{ steps.dor.outputs.videre }}         # (true: the fix is merged and may be tried alone on main now)
+      slipp_sha: ${{ steps.dor.outputs.slipp_sha }}   # (the merge commit of the fix on the working branch)
+      main: ${{ steps.dor.outputs.main }}             # (main's commit when the door was passed: «mot-main» and «slipp» lay the fix on this one)
     steps:
+      # (the working branch's tree, for git and gh; the gate itself from the working branch in porten/, as everywhere)
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.plan.outputs.sha }}
-          fetch-depth: 0
-      # (the gate itself from the working branch for the check against main too: main's own copy is the one of the last release, and
-      # before 20.11.2026 it ran every test twice one after the other, 2 h 34 min for #159)
+          ref: ${{ needs.plan.outputs.base }}
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.plan.outputs.porten }}
           path: porten
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Playwright
-        if: needs.gate.outputs.code == '0' || needs.plan.outputs.ko == 'true'
-        run: pip install playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
       - uses: actions/download-artifact@v4
         if: needs.plan.outputs.ko != 'true'
         with:
           name: porten
-      # (from the queue: the gate's answer is the first run's, the one that merged the fix)
-      - uses: actions/download-artifact@v4
-        if: needs.plan.outputs.ko == 'true'
-        with:
-          name: porten
-          run-id: ${{ needs.plan.outputs.ko_run }}
-          github-token: ${{ github.token }}
       - name: Fletter inn og ruller ut
         if: needs.gate.outputs.code == '0' && needs.plan.outputs.ko != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ needs.plan.outputs.pr }}
+          SHA: ${{ needs.plan.outputs.sha }}
         run: |
           # the PR must still be at the commit the gate tested
           head=$(gh pr view "$PR" --json headRefOid -q .headRefOid)
-          [ "$head" = "${{ needs.plan.outputs.sha }}" ] || { echo "PR-en har fått nye commits; venter på neste kjøring"; exit 0; }
+          [ "$head" = "$SHA" ] || { echo "PR-en har fått nye commits; venter på neste kjøring"; exit 0; }
           # (steg 228: and still open; a run behind one that merged the PR has nothing to merge)
           [ "$(gh pr view "$PR" --json state -q .state)" = OPEN ] || { echo "PR-en er ikke åpen lenger; ingenting å flette"; exit 0; }
           # a middels fix (G2): the check's yes must still stand, set after the last commit, now that the tests are done
@@ -487,7 +550,9 @@ jobs:
           gh pr edit "$PR" --remove-label autofix-stoppet 2>/dev/null || true   # (steg 228: set by an earlier run that this one has answered otherwise)
           { echo "Porten slapp rettingen ut: $(sed -n 's/^SLIPPES UT: //p' gate.txt | head -1)."; echo; echo '```'; tail -n 3 gate.txt; echo '```'; echo; echo "Flettes inn og rulles ut til testutgaven (test.detstorebla.no) nå; så slippes rettingen alene til spillerne på detstorebla.no når den holder mot deres versjon."; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           gh pr comment "$PR" --body-file body.md
-          gh pr merge "$PR" --squash --delete-branch
+          # (steg 231: GitHub merges only when the PR's head still is the commit the gate tested; a commit pushed between the check
+          # above and this line makes the merge fail, and the run for that commit tests it)
+          gh pr merge "$PR" --squash --delete-branch --match-head-commit "$SHA"
           gh workflow run deploy.yml --ref ${{ needs.plan.outputs.base }}
       # Straight to the players (Jonas 16.11.2026: «Jeg vil hovedsaklig at feilrettingen skjer der brukerne er, altså på
       # produksjonsutgaven»; his choice the same day: only the fix, at once). The fix alone is picked onto a branch from main
@@ -495,30 +560,28 @@ jobs:
       # must hold on what the players have, not only on the working branch), and the workflow «Slipp» moves main to it. Nothing else of the working branch goes
       # out. A fix that does not apply to main, or is red there, stays on the test edition and waits for the next release.
       # Off switch: the repository variable AUTO_FIX_SLIPP set to off.
-      - name: Slipper rettingen til spillerne
+      # In three jobs from steg 231: this step is the queue's door and nothing more; «mot-main» builds and tests the fix on main with
+      # nothing in its hands; «slipp» decides, tries the build on /auto/ and starts «Slipp».
+      - name: 'Slipper rettingen til spillerne: køen'
+        id: dor
         if: (needs.gate.outputs.code == '0' || needs.plan.outputs.ko == 'true') && vars.AUTO_FIX_SLIPP != 'off'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ needs.plan.outputs.pr }}
-          BASE: ${{ needs.plan.outputs.base }}
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
-          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           KANARI: ${{ vars.KANARI }}   # (the switch of G4, steg 222: on, and the fix goes to a share of the players first; off by default)
           KO: ${{ needs.plan.outputs.ko }}   # (true: this job was started from the queue behind the canary, steg 226)
         run: |
           sha=$(gh pr view "$PR" --json state,mergeCommit -q 'select(.state == "MERGED") | .mergeCommit.oid')
           [ -n "$sha" ] || { echo "PR-en ble ikke flettet i denne kjøringen; ingenting å slippe."; exit 0; }
           say(){ { echo "$1"; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > slipp-body.md; gh pr comment "$PR" --body-file slipp-body.md; }
-          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # the canary (steg 222, G4 of docs/planer/grunnmuren.md; tools/release/kanari.py): with the switch on, this fix goes out through
           # «Slipp» and «Appen på Hetzner» as before, and the server gives it to a share of the players first and decides it by its own
-          # numbers. One canary at a time, and this job never waits for one (steg 226, 11.12.2026; before, it waited here for up to 170
+          # numbers. One canary at a time, and no job ever waits for one (steg 226, 11.12.2026; before, it waited here for up to 170
           # minutes): while a canary runs, a fix it took back stands unreverted, or fixes are queued before this one, the fix gets the
           # label `kanari-ko` and the job ends (kanari.py inn, exit 3). The workflow «Kanari» starts this step again from the queue
           # (KO), oldest first, when the canary is decided. Every final word on the fix (say) takes it out of the queue.
-          # Everything of it is inside `if [ "$kanari_pa" = 1 ]`: with the switch off the step is the one from before steg 222
-          # (kanari.py --selftest runs this very script both ways and compares what it does)
+          # Everything of it is inside `if [ "$kanari_pa" = 1 ]`: with the switch off the steps are the ones from before steg 222
+          # (kanari.py --selftest runs these very scripts both ways and compares what they do)
           kanari_pa=0; if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ] && [ -f porten/tools/release/kanari.py ]; then kanari_pa=1; fi
           if [ "$KO" = true ] && [ "$kanari_pa" != 1 ]; then echo "Startet fra køen bak kanarien, men bryteren KANARI står ikke på: ingenting slippes herfra. Rettingen kommer med neste slipp."; exit 0; fi
           if [ "$kanari_pa" = 1 ]; then
@@ -530,72 +593,10 @@ jobs:
               if [ "$k" != 0 ]; then say "Rettingen ligger på testutgaven, men slippes ikke alene nå: $(tail -n 1 kanari.txt | head -c 400). Den kommer til detstorebla.no med neste slipp."; exit 0; fi; }
             if [ "$KO" = true ]; then spor --modus ko; else spor --modus forst; fi
           fi
-          git fetch -q origin main "$BASE"
-          if [ "$kanari_pa" = 1 ]; then main_da=$(git rev-parse origin/main); fi
-          git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch -q origin "$sha"
-          br="slipp/auto-$PR"
-          git checkout -q -f -B "$br" origin/main
-          # (steg 225, 11.12.2026: six fixes from 28.11 to 09.12.2026 did not apply to main for one reason only, their own entry in the
-          # patch notes among the notes of things not released yet. tools/release/patchplukk.py, the working branch's copy, places such an
-          # entry at the top of main's notes when that is the only conflict, and leaves everything else as it was)
-          if ! git cherry-pick -x "$sha" > pick.txt 2>&1 && ! { [ -f porten/tools/release/patchplukk.py ] && python3 porten/tools/release/patchplukk.py "$sha" >> pick.txt 2>&1; }; then
-            tail -n 3 pick.txt
-            git cherry-pick --abort 2>/dev/null || true
-            say "Rettingen ligger på testutgaven, men kunne ikke slippes alene til spillerne: den bygger på noe som ikke er sluppet ennå (den lar seg ikke legge rett på main). Den kommer til detstorebla.no med neste slipp."
-            exit 0
-          fi
-          tail -n 1 pick.txt
-          set +e
-          # (--kontroll: the check's answer from the gate on the PR; this branch has no PR of its own. The budget is counted again, against main)
-          # (--kyst, steg 228: this build too has the whole coast's map packs, as the gate's test jobs; without them a fix whose own test
-          # looks at the rest of the coast held on the PR and was stopped here, one step later. requests: tools/map/game.py fetches them)
-          pip install -q requests > /dev/null 2>&1 || true
-          python3 porten/tools/autofix/gate.py --kyst --repo . --base origin/main --kontroll gate.json --out gate-main.json > gate-main.txt 2>&1; code=$?
-          set -e
-          tail -n 20 gate-main.txt
-          if [ "$code" != 0 ]; then
-            say "Rettingen ligger på testutgaven, men porten stoppet den mot spillernes versjon (main), så den slippes ikke alene. Den kommer til detstorebla.no med neste slipp.
-
-          \`\`\`
-          $(tail -n 12 gate-main.txt | head -c 2500)
-          \`\`\`"
-            exit 0
-          fi
-          # the emergency brake's lock (live-drift fase 4, tools/server/vakt/brems.py): while https://detstorebla.no/nodbrems.json answers,
-          # nothing goes out by itself; Jonas lifts it with a release he starts
-          if curl -fsS -o /dev/null "https://detstorebla.no/nodbrems.json?t=$(date +%s)" 2>/dev/null; then
-            say "Rettingen ligger på testutgaven, men nødbremsen har stoppet automatiske slipp (https://detstorebla.no/nodbrems.json). Den kommer til detstorebla.no med neste slipp Jonas starter."
-            exit 0
-          fi
-          # the build that goes out, tried where it is served first (live-drift fase 4; Jonas: «Verifisering av nøyaktig det bygget som skal ut
-          # (main + rettingen) på test.detstorebla.no/auto/ inkludert oppstartstest og den nye testen før produksjon endres»): built from this
-          # branch exactly as deploy.yml builds the production, uploaded to auto/, opened there (tools/release/autoprove.py), and the boot
-          # test and the fix's own red-first tests run on the same bytes. Anything that does not hold, and nothing goes out
-          # (steg 225, 11.12.2026: the comment has the trial's own FEIL lines first, so what stopped it is not pushed out by a traceback, and
-          # the stop is counted in one issue for all fixes, tools/release/autosak.py from the working branch's copy: from 22.11 to 11.12.2026
-          # every fix was stopped here with a comment on its own PR, and nobody saw it was the same stop each time)
-          sak(){ [ -f porten/tools/release/autosak.py ] && python3 porten/tools/release/autosak.py "$@" --pr "$PR" --kjoring "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" || true; }
-          stop_auto(){ sak rod --hva "$1" --logg auto.txt; say "Rettingen ligger på testutgaven, men prøven av bygget på test.detstorebla.no/auto/ holdt ikke ($1), så den slippes ikke alene. Den kommer med neste slipp.
-
-          \`\`\`
-          $({ grep -a '^FEIL' auto.txt | tail -n 6; echo ...; tail -n 8 auto.txt; } 2>/dev/null | head -c 2500)
-          \`\`\`"; exit 0; }
-          [ -n "$DEPLOY_HOST" ] || stop_auto "DEPLOY_HOST mangler"
-          install -d -m 700 ~/.ssh; printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy; printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >> ~/.ssh/known_hosts
-          { pip install -q requests && KYST_CHANNEL=prod python3 tools/map/game.py && KYST_CHANNEL=prod KYST_PWA=1 node build.mjs; } > auto.txt 2>&1 || stop_auto "bygget"
-          rsync -az --delete-after --delay-updates -e "ssh -i $HOME/.ssh/deploy" dist-pwa/ "deploy@$DEPLOY_HOST:auto/" >> auto.txt 2>&1 || stop_auto "opplastingen"
-          python3 tools/release/autoprove.py https://test.detstorebla.no/auto/ dist-pwa/version.json >> auto.txt 2>&1 || stop_auto "oppstarten på /auto/"
-          names=$(python3 -c "import json; t=json.load(open('gate-main.json')).get('tests', {}); print(' '.join(dict.fromkeys(['boottest'] + (t.get('bevis') or []))))" 2>/dev/null || echo boottest)
-          KYST_DIST=dist-pwa python3 tests/run.py smoke $names >> auto.txt 2>&1 || stop_auto "testene på det samme bygget: $names"
-          grep -q ' 0 FEIL' auto.txt || stop_auto "testene på det samme bygget: $names"
-          sak gronn
-          # (steg 226: the trial took its twenty minutes. Asked once more, so a canary that started meanwhile, or a release that moved
-          # main, sends the fix to the queue and not into a «Slipp» that fails)
-          if [ "$kanari_pa" = 1 ]; then if [ "$KO" = true ]; then spor --modus siste-ko --main "$main_da"; else spor --modus siste --main "$main_da"; fi; fi
-          git push -f origin "$br"
-          gh workflow run slipp.yml --ref "$BASE" -f gren="$br" -f migreringer=ingen
-          kan=; if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ]; then kan=" Kanarien står på: på dagtid får en andel av spillerne den først, og serveren avgjør selv om den går til alle eller tilbake (https://detstorebla.no/kanari.json)."; fi
-          say "Rettingen holder også mot spillernes versjon, og bygget holdt på test.detstorebla.no/auto/ (oppstarten der, og $names på de samme filene). Den slippes nå alene til detstorebla.no (grenen \`$br\`, workflowen «Slipp»; lagringsporten kjører før opplastingen). main flettes tilbake i arbeidsgrenen etterpå.$kan"
+          git fetch -q origin main
+          main=$(git rev-parse origin/main)
+          printf '%s %s' "$sha" "$main" | grep -qE '^[0-9a-f]{40} [0-9a-f]{40}$' || { echo "::error::fant ikke commitene (rettingen: $sha, main: $main)"; exit 1; }
+          { echo "videre=true"; echo "slipp_sha=$sha"; echo "main=$main"; } >> "$GITHUB_OUTPUT"
       - name: Stoppet eller klar for Jonas
         if: needs.gate.outputs.code != '0' && needs.plan.outputs.ko != 'true'
         env:
@@ -617,3 +618,258 @@ jobs:
           fi
           gh pr comment "$PR" --body-file body.md
           [ "${{ needs.gate.outputs.code }}" = 3 ] || exit 1
+
+  mot-main:
+    # (steg 231) the fix alone on main, built and tested where nothing can be taken or changed: this job reads only, has no secret
+    # and leaves no credentials on the disk. It lays the fix on main's commit from «utfall», runs the gate's tests there one after
+    # the other (gate.py --forbered --alt), builds the app exactly as deploy.yml builds the production, and runs the boot test and
+    # the fix's own red-first tests on those bytes. What it writes (the folder mm/ and the build) is read by «slipp» as claims and
+    # nothing more: «slipp» lays the fix on main itself and decides itself
+    needs: [plan, utfall]
+    if: ${{ !cancelled() && needs.utfall.outputs.videre == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    permissions:
+      contents: read
+      actions: read   # (from the queue: the gate's answer is an artifact of the fix's first run)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.utfall.outputs.main }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.porten }}
+          path: porten
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Playwright
+        run: pip install requests playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.ko != 'true'
+        with:
+          name: porten
+      # (from the queue: the gate's answer is the first run's, the one that merged the fix)
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.ko == 'true'
+        with:
+          name: porten
+          run-id: ${{ needs.plan.outputs.ko_run }}
+          github-token: ${{ github.token }}
+      - name: 'Rettingen alene på main: bygget og testene'
+        env:
+          PR: ${{ needs.plan.outputs.pr }}
+          SLIPP_SHA: ${{ needs.utfall.outputs.slipp_sha }}
+          MAIN: ${{ needs.utfall.outputs.main }}
+        run: |
+          # mm/status says how far it came: plukk (the fix does not apply to main), porten (the gate stops it there), bygget,
+          # testene, or ok. «slipp» reads it, and trusts none of it for the decision
+          mkdir -p mm; st(){ echo "$1" > mm/status; echo "mot main: $1"; }
+          st startet
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git cat-file -e "$SLIPP_SHA^{commit}" 2>/dev/null || git fetch -q "https://github.com/$GITHUB_REPOSITORY.git" "$SLIPP_SHA"
+          git checkout -q -f -B "slipp/auto-$PR" "$MAIN"
+          # (steg 225: tools/release/patchplukk.py places the fix's own entry in the patch notes at the top of main's notes when that
+          # is the only conflict)
+          if ! git cherry-pick -x "$SLIPP_SHA" > mm/pick.txt 2>&1 && ! { [ -f porten/tools/release/patchplukk.py ] && python3 porten/tools/release/patchplukk.py "$SLIPP_SHA" >> mm/pick.txt 2>&1; }; then
+            tail -n 3 mm/pick.txt; st plukk; exit 0
+          fi
+          git rev-parse 'HEAD^{tree}' > mm/tre
+          set +e
+          # (--kyst, steg 228: this build too has the whole coast's map packs, as the gate's test jobs; requests: tools/map/game.py fetches them)
+          pip install -q requests > /dev/null 2>&1 || true
+          python3 porten/tools/autofix/gate.py --kyst --forbered --alt --repo . --base "$MAIN" --kontroll gate.json --out mm/del-main.json > mm/forbered.txt 2>&1
+          tail -n 5 mm/forbered.txt
+          # (this job's own reading of the answers, to know whether to go on and which tests are the proof; «slipp» takes the decision)
+          python3 porten/tools/autofix/gate.py --avgjor --rent --repo . --base "$MAIN" --kontroll gate.json --dir mm --out mm/gate-main-her.json > mm/gate-main-her.txt 2>&1; code=$?
+          set -e
+          tail -n 20 mm/gate-main-her.txt
+          if [ "$code" != 0 ]; then st porten; exit 0; fi
+          # the build that goes out (live-drift fase 4): built from this branch exactly as deploy.yml builds the production
+          { pip install -q requests && KYST_CHANNEL=prod python3 tools/map/game.py && KYST_CHANNEL=prod KYST_PWA=1 node build.mjs; } > mm/auto.txt 2>&1 || { tail -n 8 mm/auto.txt; st bygget; exit 0; }
+          names=$(python3 -c "import json; t=json.load(open('mm/gate-main-her.json')).get('tests', {}); print(' '.join(dict.fromkeys(['boottest'] + (t.get('bevis') or []))))" 2>/dev/null || echo boottest)
+          echo "$names" > mm/names
+          KYST_DIST=dist-pwa python3 tests/run.py smoke $names >> mm/auto.txt 2>&1 || { tail -n 8 mm/auto.txt; st testene; exit 0; }
+          grep -q ' 0 FEIL' mm/auto.txt || { tail -n 8 mm/auto.txt; st testene; exit 0; }
+          st ok
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mot-main
+          path: mm/          # (one folder, so the artifact holds its files and nothing else; «slipp» unpacks it into a folder of its own)
+          if-no-files-found: warn
+          retention-days: 7
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mot-main-logger
+          path: tests/out/logs/*.txt
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: auto-bygg
+          path: dist-pwa/
+          if-no-files-found: ignore
+          compression-level: 0   # (the map packs are packed already)
+          retention-days: 1
+
+  slipp:
+    # (steg 231) the release of the fix alone, and the one job with the deploy key. No code of the fix runs here: no build, no test,
+    # no Node. It lays the fix on main itself (git only), checks that the tree is the one «mot-main» tested, takes the decision
+    # against main from the answers (gate.py --avgjor --rent, with its own reading of the fix), uploads the build «mot-main» made to
+    # /auto/ and opens it there (the working branch's copy of autoprove.py, in the browser), and starts «Slipp» on the branch it made
+    needs: [plan, utfall, mot-main]
+    if: ${{ !cancelled() && needs.utfall.outputs.videre == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+      issues: write         # (the one issue of the trial on /auto/, tools/release/autosak.py, steg 225; the queue's label)
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.utfall.outputs.main }}
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.porten }}
+          path: porten
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Playwright
+        run: pip install playwright==1.63.0 && (python -m playwright install --with-deps chromium || python -m playwright install chromium)
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.ko != 'true'
+        with:
+          name: porten
+      # (from the queue: the gate's answer is the first run's, the one that merged the fix)
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.ko == 'true'
+        with:
+          name: porten
+          run-id: ${{ needs.plan.outputs.ko_run }}
+          github-token: ${{ github.token }}
+      # (what «mot-main» wrote comes from a machine where the fix's code ran: each artifact is unpacked into a folder of its own,
+      # never over this job's tree or the gate's files, and only read)
+      - uses: actions/download-artifact@v4
+        continue-on-error: true   # (none when «mot-main» did not finish: then the fix waits for the next release, with a comment)
+        with:
+          name: mot-main
+          path: mm
+      - uses: actions/download-artifact@v4
+        continue-on-error: true   # (none when the build was never made)
+        with:
+          name: auto-bygg
+          path: dist-pwa
+      - name: Slipper rettingen til spillerne
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ needs.plan.outputs.pr }}
+          BASE: ${{ needs.plan.outputs.base }}
+          SLIPP_SHA: ${{ needs.utfall.outputs.slipp_sha }}
+          MAIN: ${{ needs.utfall.outputs.main }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          KANARI: ${{ vars.KANARI }}   # (the switch of G4, steg 222)
+          KO: ${{ needs.plan.outputs.ko }}   # (true: started from the queue behind the canary, steg 226)
+        run: |
+          say(){ { echo "$1"; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > slipp-body.md; gh pr comment "$PR" --body-file slipp-body.md; }
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # (the canary, as in the queue's door in «utfall»: every final word on the fix takes it out of the queue, and the door is
+          # asked once more before main is moved)
+          kanari_pa=0; if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ] && [ -f porten/tools/release/kanari.py ]; then kanari_pa=1; fi
+          if [ "$kanari_pa" = 1 ]; then
+            si(){ { echo "$1"; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > slipp-body.md; gh pr comment "$PR" --body-file slipp-body.md; }
+            say(){ si "$1"; python3 porten/tools/release/kanari.py ut --pr "$PR" || true; }
+            spor(){ k=0; python3 porten/tools/release/kanari.py inn --pr "$PR" "$@" > kanari.txt 2>&1 || k=$?; cat kanari.txt
+              if [ "$k" = 3 ]; then exit 0; fi
+              if [ "$k" != 0 ]; then say "Rettingen ligger på testutgaven, men slippes ikke alene nå: $(tail -n 1 kanari.txt | head -c 400). Den kommer til detstorebla.no med neste slipp."; exit 0; fi; }
+          fi
+          # the fix alone on main, laid there by this job itself: the branch that goes out is never one a job that ran the fix's
+          # code has had its hands on
+          git fetch -q origin main "$BASE"
+          git cat-file -e "$SLIPP_SHA^{commit}" 2>/dev/null || git fetch -q origin "$SLIPP_SHA"
+          br="slipp/auto-$PR"
+          git checkout -q -f -B "$br" "$MAIN"
+          # (steg 225, 11.12.2026: six fixes from 28.11 to 09.12.2026 did not apply to main for one reason only, their own entry in the
+          # patch notes among the notes of things not released yet. tools/release/patchplukk.py, the working branch's copy, places such an
+          # entry at the top of main's notes when that is the only conflict, and leaves everything else as it was)
+          if ! git cherry-pick -x "$SLIPP_SHA" > pick.txt 2>&1 && ! { [ -f porten/tools/release/patchplukk.py ] && python3 porten/tools/release/patchplukk.py "$SLIPP_SHA" >> pick.txt 2>&1; }; then
+            tail -n 3 pick.txt
+            git cherry-pick --abort 2>/dev/null || true
+            say "Rettingen ligger på testutgaven, men kunne ikke slippes alene til spillerne: den bygger på noe som ikke er sluppet ennå (den lar seg ikke legge rett på main). Den kommer til detstorebla.no med neste slipp."
+            exit 0
+          fi
+          tail -n 1 pick.txt
+          status=$(head -c 40 mm/status 2>/dev/null | tr -cd 'a-z' || true)
+          # what was tested is what goes out: the tree this job made is the tree «mot-main» built and tested
+          tre=$(git rev-parse 'HEAD^{tree}')
+          if [ "$tre" != "$(head -c 40 mm/tre 2>/dev/null | tr -cd '0-9a-f' || true)" ]; then
+            say "Rettingen ligger på testutgaven, men prøven mot spillernes versjon (main) ble ikke ferdig, eller gikk på et annet tre enn det som skulle ut (${status:-ingen svar}), så den slippes ikke alene. Den kommer til detstorebla.no med neste slipp."
+            exit 0
+          fi
+          set +e
+          # (--kontroll: the check's answer from the gate on the PR; this branch has no PR of its own. The budget is counted again, against
+          # main. The files, the size, the code and the risk are read here, from this job's own tree; only the tests' answers are «mot-main»'s)
+          python3 porten/tools/autofix/gate.py --avgjor --rent --repo . --base "$MAIN" --kontroll gate.json --dir mm --out gate-main.json > gate-main.txt 2>&1; code=$?
+          set -e
+          tail -n 20 gate-main.txt
+          if [ "$code" != 0 ]; then
+            say "Rettingen ligger på testutgaven, men porten stoppet den mot spillernes versjon (main), så den slippes ikke alene. Den kommer til detstorebla.no med neste slipp.
+
+          \`\`\`
+          $(tail -n 12 gate-main.txt | head -c 2500)
+          \`\`\`"
+            exit 0
+          fi
+          # the emergency brake's lock (live-drift fase 4, tools/server/vakt/brems.py): while https://detstorebla.no/nodbrems.json answers,
+          # nothing goes out by itself; Jonas lifts it with a release he starts
+          if curl -fsS -o /dev/null "https://detstorebla.no/nodbrems.json?t=$(date +%s)" 2>/dev/null; then
+            say "Rettingen ligger på testutgaven, men nødbremsen har stoppet automatiske slipp (https://detstorebla.no/nodbrems.json). Den kommer til detstorebla.no med neste slipp Jonas starter."
+            exit 0
+          fi
+          # the build that goes out, tried where it is served first (live-drift fase 4; Jonas: «Verifisering av nøyaktig det bygget som skal ut
+          # (main + rettingen) på test.detstorebla.no/auto/ inkludert oppstartstest og den nye testen før produksjon endres»): built in
+          # «mot-main» exactly as deploy.yml builds the production, with the boot test and the fix's own red-first tests run on those
+          # bytes there; uploaded to auto/ and opened there here (tools/release/autoprove.py). Anything that does not hold, and nothing goes out
+          # (steg 225, 11.12.2026: the comment has the trial's own FEIL lines first, so what stopped it is not pushed out by a traceback, and
+          # the stop is counted in one issue for all fixes, tools/release/autosak.py from the working branch's copy: from 22.11 to 11.12.2026
+          # every fix was stopped here with a comment on its own PR, and nobody saw it was the same stop each time)
+          touch auto.txt; [ -f mm/auto.txt ] && head -c 400000 mm/auto.txt > auto.txt
+          sak(){ [ -f porten/tools/release/autosak.py ] && python3 porten/tools/release/autosak.py "$@" --pr "$PR" --kjoring "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" || true; }
+          stop_auto(){ sak rod --hva "$1" --logg auto.txt; say "Rettingen ligger på testutgaven, men prøven av bygget på test.detstorebla.no/auto/ holdt ikke ($1), så den slippes ikke alene. Den kommer med neste slipp.
+
+          \`\`\`
+          $({ grep -a '^FEIL' auto.txt | tail -n 6; echo ...; tail -n 8 auto.txt; } 2>/dev/null | head -c 2500)
+          \`\`\`"; exit 0; }
+          names=$(python3 -I -c "import json; t=json.load(open('gate-main.json')).get('tests', {}); print(' '.join(dict.fromkeys(['boottest'] + (t.get('bevis') or []))))" 2>/dev/null || echo boottest)
+          [ "$status" != bygget ] || stop_auto "bygget"
+          [ "$status" != testene ] || stop_auto "testene på det samme bygget: $names"
+          [ "$status" = ok ] || stop_auto "prøven mot main ble ikke ferdig (${status:-ingen svar})"
+          # (the tests on the build were the ones this job's own decision names, and none of them red)
+          [ "$(cat mm/names 2>/dev/null || true)" = "$names" ] && grep -q ' 0 FEIL' auto.txt || stop_auto "testene på det samme bygget: $names"
+          [ -f dist-pwa/version.json ] && [ -z "$(find dist-pwa -type l | head -n 1)" ] || stop_auto "bygget fra prøven mot main mangler"
+          [ -n "$DEPLOY_HOST" ] || stop_auto "DEPLOY_HOST mangler"
+          install -d -m 700 ~/.ssh; printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy; printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          rsync -az --delete-after --delay-updates -e "ssh -i $HOME/.ssh/deploy" dist-pwa/ "deploy@$DEPLOY_HOST:auto/" >> auto.txt 2>&1 || stop_auto "opplastingen"
+          python3 porten/tools/release/autoprove.py https://test.detstorebla.no/auto/ dist-pwa/version.json >> auto.txt 2>&1 || stop_auto "oppstarten på /auto/"
+          sak gronn
+          # (steg 226: the trial took its time. Asked once more, so a canary that started meanwhile, or a release that moved
+          # main, sends the fix to the queue and not into a «Slipp» that fails)
+          if [ "$kanari_pa" = 1 ]; then if [ "$KO" = true ]; then spor --modus siste-ko --main "$MAIN"; else spor --modus siste --main "$MAIN"; fi; fi
+          git push -f origin "$br"
+          gh workflow run slipp.yml --ref "$BASE" -f gren="$br" -f migreringer=ingen
+          kan=; if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" = on ]; then kan=" Kanarien står på: på dagtid får en andel av spillerne den først, og serveren avgjør selv om den går til alle eller tilbake (https://detstorebla.no/kanari.json)."; fi
+          say "Rettingen holder også mot spillernes versjon, og bygget holdt på test.detstorebla.no/auto/ (oppstarten der, og $names på de samme filene). Den slippes nå alene til detstorebla.no (grenen \`$br\`, workflowen «Slipp»; lagringsporten kjører før opplastingen). main flettes tilbake i arbeidsgrenen etterpå.$kan"
