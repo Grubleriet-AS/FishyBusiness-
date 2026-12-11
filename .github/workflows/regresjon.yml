@@ -82,7 +82,7 @@ jobs:
       KYST_TIDSFAKTOR: '2'
     strategy:
       fail-fast: false
-      # (steg 228: the week is more and shorter parts now, 39 on 11.12.2026 against 18 before. Sixteen at a time leaves machines
+      # (steg 228: the week is more and shorter parts now, around 40 against 18 before. Sixteen at a time leaves machines
       # for the gate of the automatic fixes while the week runs; the nights' five parts are not touched by it)
       max-parallel: 16
       matrix:

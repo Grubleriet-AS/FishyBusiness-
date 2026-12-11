@@ -83,9 +83,20 @@ def apne_tester(issues):
     return out
 
 
-def hent_apne(repo=None):
-    """apne_tester from GitHub (gh api, GH_TOKEN with issues: read), every page. Any fault is {}: then nothing is known, and every
-    test is run as before."""
+def apne_meta(issues):
+    """{test: {number, sist, forst, bot}} for the issues apne_tester counts: what the gate of the automatic fixes needs to judge
+    whether an issue is fresh enough to rest on (tools/autofix/gate.py sak_gjelder). bot: the workflow itself wrote it."""
+    by = {i['number']: i for i in issues or [] if isinstance(i, dict) and isinstance(i.get('number'), int)}
+    out = {}
+    for t, n in apne_tester(issues).items():
+        d = parse_issue(by[n]) or {}
+        out[t] = {'number': n, 'sist': d.get('sist'), 'forst': d.get('forst'), 'bot': ((by[n].get('user') or {}).get('login') == 'github-actions[bot]')}
+    return out
+
+
+def hent_apne(repo=None, meta=False):
+    """apne_tester (apne_meta with meta) from GitHub (gh api, GH_TOKEN with issues: read), every page. Any fault is {}: then
+    nothing is known, and every test is run as before."""
     repo = repo or os.environ.get('GITHUB_REPOSITORY') or REPO
     issues = []
     try:
@@ -97,7 +108,7 @@ def hent_apne(repo=None):
             issues += got
             if len(got) < 100: break
     except Exception: return {}
-    return apne_tester(issues)
+    return apne_meta(issues) if meta else apne_tester(issues)
 
 
 def les_apne(text):
@@ -271,8 +282,9 @@ def summary_md(by, acts, modus, run_url):
     if new: L += ['**Nytt rødt:** ' + ', '.join('`%s`' % t for t in new), '']
     kr = [t for a, t, d in acts if a == 'update' and d['kronisk'] and not d['hadde_kronisk']]
     if kr: L += ['**Kronisk nå (tre netter på rad):** ' + ', '.join('`%s`' % t for t in kr), '']
-    once = sorted(t for t in red if by[t].get('sak') and by[t].get('igjen') is None)
-    twice = [t for t in red if t not in once]
+    oppdatert = {t for a, t, d in acts if a == 'update'}   # (not one whose issue was gone when the night was summed up)
+    once = sorted(t for t in red if by[t].get('sak') and by[t].get('igjen') is None and t in oppdatert)
+    twice = [t for t in red if not (by[t].get('sak') and by[t].get('igjen') is None)]
     if twice: L += ['Røde (to ganger, andre gang alene): ' + ', '.join('`%s`' % t for t in twice), '']
     if once: L += ['Røde med åpen sak fra før (ikke kjørt på nytt): ' + ', '.join('`%s`' % t for t in once), '']
     if flaky: L += ['Ustabile (røde, så grønne alene; ingen sak): ' + ', '.join('`%s`' % t for t in flaky), '']
@@ -469,7 +481,9 @@ def selftest():
     eq('saken sier at testen ikke ble kjørt på nytt', 'ikke kjørt en gang til alene' in b2 and 'andre gang alene' not in b2, True)
     eq('saken etter to røde sier det som før', 'andre gang alene: ikke et dårlig kast' in b, True)
     md2, s2 = summary_md(by2, plan(by2, issues, '2026-11-19', 'natt'), 'natt', '')
-    eq('oppsummeringen skiller dem', 'Røde med åpen sak fra før (ikke kjørt på nytt): `aaa`, `hhh`' in md2, True)
+    eq('oppsummeringen skiller dem, og nevner ikke den som mistet saken', ('Røde med åpen sak fra før (ikke kjørt på nytt): `aaa`' in md2, '`hhh`' in md2), (True, False))
+    am = apne_meta(lst)
+    eq('portens opplysninger om saken: nummeret, sist rød, og om regresjonen skrev den', (am['aaa'], am['medlem']['bot']), ({'number': 11, 'sist': '2026-11-18', 'forst': '2026-11-17', 'bot': True}, False))
     # covered() reads tests/run.py's COVER: errtest covers the error trap, never a test file
     cv = covered('errtest')
     eq('COVER: errtest dekker errtrap.js', 'src/js/errtrap.js' in cv, True); eq('COVER: ingen testfiler', any(f.startswith('tests/') for f in cv), False)

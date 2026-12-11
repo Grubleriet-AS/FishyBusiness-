@@ -39,16 +39,14 @@
 # starts this one again with `ko=<PR>` when the canary is decided: then «plan» only checks that the pull request is merged and queued,
 # the tests and the gate are skipped (they held before the merge), and «utfall» runs its release step alone, with the gate's answer
 # from the first run. With the switch off none of it runs.
-# From steg 228 (11.12.2026; Jonas: «la oss trimme testingen», docs/planer/actions-gjennomgang.md) what is known is not run again:
-# an old test red with the fix that has an open issue `regresjon` counts as red before the fix without being run on the working
-# branch to prove it (gate.py --saker; «plan» reads the issues), and the same commit is not tested twice: «gate» keeps the tests'
-# results in the cache under the PR's commit and the working branch's commit (gate.py --lagre), and a run for a label set on a
-# commit already tested (kontroll-ok, jonas-har-sett, venter-pa-jonas) takes its decision again from them and runs no test. The
-# decision itself (the risk, the budget, the check's yes after the last commit) is worked out again every time, in «plan» and
-# «gate». The cache of a pull_request_target run is the working branch's: only runs of the working branch's own workflows can
-# write it, never a workflow a pull request has changed (those write under the PR's own ref). The file lies outside the checkout
-# (~/porten-lagret), so a file of that name in the PR is never read. Not for a trial by hand. No result, or one that cannot be
-# read: everything is tested as before.
+# From steg 228 (11.12.2026; Jonas: «la oss trimme testingen», docs/planer/actions-gjennomgang.md): an old test red with the fix
+# that has an open issue `regresjon` counts as red before the fix without being run on the working branch to prove it, but only an
+# issue the regression wrote itself, red in the last regression that ran the test, with no commit on the working branch touching
+# the test's files since (gate.py --saker, sak_gjelder; «plan» reads the issues). A fix of risk lav is not 3D-tested here. And a
+# run that is cancelled decides nothing.
+# NOT here: the tests' results kept between runs of the same commit (gate.py --lagre/--lagret). It was built with the workflow's
+# cache and taken out again the same day: this workflow runs the PR's code in «tester», «igjen» and «gate», and code in a job can
+# write the working branch's cache, so one pull request could have written the «results» of another.
 # The whole coast in the builds the gate tests (steg 228, gate.py --kyst; seen on PR #536, run 48773673635): «tester», «igjen» and «gate»
 # fetch the whole coast's map packs (tools/map/game.py, as regresjon.yml does; about a minute there with the builds) before they build,
 # the PR's tree and the working branch's alike. Before, they built with Senja only, and a fix whose own test looks at the rest of the
@@ -74,12 +72,9 @@ on:
 # that can only read, not kept on the disk (persist-credentials: false); the rights to merge, label, comment and release are only in
 # «utfall», after the gate has answered (20.11.2026).
 permissions: {}
-# A new commit stops the run that tests the one before. A label does not (steg 228, 11.12.2026): the run for it waits until the
-# tests that are running are done, and then takes the decision from their kept results. Before, kontroll-ok set two minutes into the
-# tests cancelled them and tested everything again (PR #536), and 12 runs in 14 days (671 minutes) were cancelled halfway.
 concurrency:
   group: autofix-${{ github.event.pull_request.number || (inputs.ko && format('ko-{0}', inputs.ko)) || format('prove-{0}', inputs.pr) }}
-  cancel-in-progress: ${{ github.event.action != 'labeled' }}
+  cancel-in-progress: true
 env:
   # (GitHub's machines draw SwiftShader slower than the sessions: every test's time limit in tests/run.py twice as long, as regresjon.yml)
   KYST_TIDSFAKTOR: '2'
@@ -126,7 +121,6 @@ jobs:
       test: ${{ steps.p.outputs.test }}
       rode: ${{ steps.p.outputs.rode }}
       deler: ${{ steps.p.outputs.deler }}
-      nokkel: ${{ steps.b.outputs.nokkel }}
       lukket: ${{ steps.pr.outputs.lukket }}
     steps:
       - id: pr
@@ -160,8 +154,8 @@ jobs:
             { echo "pr=$INPUT_PR"; echo "sha=$sha"; echo "base=$base"; echo "porten=${{ github.sha }}"; echo "prove=true"; } >> "$GITHUB_OUTPUT"
           else
             { echo "pr=$EV_PR"; echo "sha=$EV_SHA"; echo "base=$EV_BASE"; echo "porten=$EV_BASE"; echo "prove=false"; } >> "$GITHUB_OUTPUT"
-            # (steg 228: a run for a label waits for the run before it now, and that run may have merged the PR in the meantime, or
-            # the PR may have got a new commit: then this run has nothing to decide. GitHub not answering: goes on, as before)
+            # (steg 228: the PR may be merged or closed, or have got a new commit, since this run was queued: then it has nothing
+            # to decide. GitHub not answering: goes on, as before)
             read -r state head <<< "$(gh api "repos/${{ github.repository }}/pulls/$EV_PR" --jq '.state + " " + .head.sha' 2>/dev/null || echo 'ukjent ukjent')"
             if [ "$state" = closed ] || { [ "$head" != ukjent ] && [ "$head" != "$EV_SHA" ]; }; then
               echo "PR #$EV_PR er $state, på $head: denne kjøringen (for $EV_SHA) har ingenting å avgjøre."; echo "lukket=true" >> "$GITHUB_OUTPUT"
@@ -183,30 +177,13 @@ jobs:
         if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
         with:
           python-version: '3.11'
-      - id: b
-        if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
-        run: |
-          # the key of the kept results (steg 228): the PR's commit and the working branch's commit now
-          git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/${{ steps.pr.outputs.base }}:refs/remotes/origin/${{ steps.pr.outputs.base }}"
-          echo "nokkel=${{ steps.pr.outputs.sha }}-$(git rev-parse "origin/${{ steps.pr.outputs.base }}")" >> "$GITHUB_OUTPUT"
-      # the results kept by an earlier run on this commit (the exact key first; the newest for the same commit else, which gate.py
-      # takes only what its LAGRET_ANNEN_BASE lets it). Outside the checkout, and read only on a hit
-      - id: lagret
-        if: steps.pr.outputs.prove != 'true' && steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
-        uses: actions/cache/restore@v4
-        with:
-          path: ~/porten-lagret
-          key: porten-tester-v1-${{ steps.b.outputs.nokkel }}
-          restore-keys: porten-tester-v1-${{ steps.pr.outputs.sha }}-
       - id: p
         if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
         env:
           GH_TOKEN: ${{ github.token }}   # (read only: the gate asks GitHub when kontroll-ok was set and when the last commit came, and for the open issues `regresjon`)
-          NOKKEL: ${{ steps.b.outputs.nokkel }}
-          TRUFFET: ${{ steps.lagret.outputs.cache-matched-key }}
         run: |
-          lagret=/dev/null; if [ -n "$TRUFFET" ] && [ -f "$HOME/porten-lagret/tester.json" ]; then lagret="$HOME/porten-lagret/tester.json"; fi
-          python3 porten/tools/autofix/gate.py --lag-plan --repo . --base "origin/${{ steps.pr.outputs.base }}" --pr "${{ steps.pr.outputs.pr }}" --saker --nokkel "${NOKKEL/-/:}" --lagret "$lagret" --out plan.json | tee plan.txt
+          git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/${{ steps.pr.outputs.base }}:refs/remotes/origin/${{ steps.pr.outputs.base }}"
+          python3 porten/tools/autofix/gate.py --lag-plan --repo . --base "origin/${{ steps.pr.outputs.base }}" --pr "${{ steps.pr.outputs.pr }}" --saker --out plan.json | tee plan.txt
           python3 -c "import json; P=json.load(open('plan.json')); print('test=' + ('true' if P['test'] and P['deler'] else 'false')); print('rode=' + ('true' if P['test'] and (P['deler'] or P.get('lagret')) else 'false')); print('deler=' + json.dumps(P['deler'] or [{'navn': 'ingen', 'tester': '', 'base': 'nei'}]))" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         if: steps.pr.outputs.lukket != 'true' && steps.pr.outputs.ko != 'true'
@@ -272,8 +249,6 @@ jobs:
     # the tests red on the PR's build, each to be run again on a machine of its own (20.11.2026: on #159 the decision ran three red 3D
     # tests on the working branch and again on the PR one after the other, 93 minutes; now they run side by side, gate.py --rode/--igjen)
     needs: [plan, tester]
-    # (also when no test is run now because the results are kept from an earlier run on the same commit, steg 228: a red test among
-    # them may still need the working branch's answer)
     # (!cancelled(), not always(), here and in the jobs below, steg 228: a run that is cancelled decides nothing, writes no comment and
     # sets no label. On PR #536 the cancelled run 48773281988 went on through «rode», «gate» and «utfall» and stopped the fix with
     # «ga ikke noe svar» for every test while the new run was still testing. A test job out on its own time limit is not a
@@ -403,24 +378,14 @@ jobs:
         run: |
           git fetch -q "https://github.com/${{ github.repository }}.git" "+refs/heads/$BASE:refs/remotes/origin/$BASE"
           set +e
-          python3 porten/tools/autofix/gate.py --kyst --avgjor --plan plan.json --dir art --repo . --base "origin/$BASE" --out gate.json --lagre "$HOME/porten-lagret/tester.json" | tee gate.txt
+          python3 porten/tools/autofix/gate.py --kyst --avgjor --plan plan.json --dir art --repo . --base "origin/$BASE" --out gate.json | tee gate.txt
           echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
-          # (steg 228: the tests' results, kept for a later run on the same commit; the file is there only when they are whole and
-          # something was run now)
-          if [ -f "$HOME/porten-lagret/tester.json" ]; then echo "lagre=ja" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/upload-artifact@v4
         with:
           name: porten
           path: |
             gate.json
             gate.txt
-      - name: Keeps the tests' results for the same commit
-        if: steps.gate.outputs.lagre == 'ja' && needs.plan.outputs.prove != 'true'
-        continue-on-error: true   # (a result that could not be kept only means the next run tests again)
-        uses: actions/cache/save@v4
-        with:
-          path: ~/porten-lagret
-          key: porten-tester-v1-${{ needs.plan.outputs.nokkel }}
       - name: Bare en prøve
         if: needs.plan.outputs.prove == 'true'
         env:
@@ -486,6 +451,8 @@ jobs:
           # the PR must still be at the commit the gate tested
           head=$(gh pr view "$PR" --json headRefOid -q .headRefOid)
           [ "$head" = "${{ needs.plan.outputs.sha }}" ] || { echo "PR-en har fått nye commits; venter på neste kjøring"; exit 0; }
+          # (steg 228: and still open; a run behind one that merged the PR has nothing to merge)
+          [ "$(gh pr view "$PR" --json state -q .state)" = OPEN ] || { echo "PR-en er ikke åpen lenger; ingenting å flette"; exit 0; }
           # a middels fix (G2): the check's yes must still stand, set after the last commit, now that the tests are done
           if ! python3 porten/tools/autofix/gate.py --sjekk-kontroll --plan gate.json --pr "$PR" > kontroll.txt 2>&1; then
             cat kontroll.txt

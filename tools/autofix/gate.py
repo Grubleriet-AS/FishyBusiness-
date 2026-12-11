@@ -37,16 +37,19 @@ plain; .github/workflows/autofix.yml runs this on it, and merges and deploys whe
    out by itself; any other fix waits for Jonas' click like a middels one. A test of the fix's own that is red with the fix is a fault.
 
 7. What is known is not run again (steg 228, 11.12.2026; Jonas: «la oss trimme testingen», docs/planer/actions-gjennomgang.md):
-   a. An old test red with the fix that has an open issue `regresjon` (tools/regresjon/saker.py apne_tester; --saker, only in the
-      workflow's plan on the PR) counts as red before the fix without being run on the working branch to prove it: the regression
-      has shown it red twice there. Never the fix's own test, and never against main (the one command): there it is run as before.
-      The list not readable is an empty list.
-   b. The same commit is not tested twice. The decision's test results are kept (lagre; the workflow's cache, written by the gate
-      job and readable only by runs on the working branch) under the PR's commit and the working branch's commit, and a later run
-      on the same two (a label set: kontroll-ok, jonas-har-sett, venter-pa-jonas) takes its decision again from them (les_lagret)
-      and runs no test. Only results are kept, never the decision: the risk, the files, the size, the code, the budget and the
-      check's yes after the last commit are worked out again every time. No result for exactly that commit and that base
-      (LAGRET_ANNEN_BASE), a result that is not whole or cannot be read: tested as before.
+   a. An old test red with the fix that has an open issue `regresjon` counts as red before the fix without being run on the working
+      branch to prove it, when the issue is fresh (sak_gjelder: written by the regression itself, red in the last regression that
+      ran the test, no commit on the working branch touching the test's files since). --saker, only in the workflow's plan on the
+      PR. Never the fix's own test, and never against main (the one command): there it is run as before. The list not readable is
+      an empty list.
+   b. The tests' results of a commit can be kept and read back (lagre, les_lagret; --lagre, --lagret, --nokkel), so a later run on
+      the same commit takes its decision again without testing. NOT wired into the workflow: built with the workflow's cache and
+      taken out the same day, because the jobs that run the PR's code can write that cache. It needs a store the PR's code cannot
+      write before it is switched on. Only results are kept, never the decision.
+8. A fix of risk lav is not 3D-tested here (uten_3d; Jonas' valg 4 A): the 3D tests stand in the week's regression. A changed file
+   left without a test gets trip2 (dekk_igjen).
+9. The builds the gate tests have the whole coast's map packs (--kyst, kyst_til), each tree its own; a build that did not take them
+   is a fault, not a quiet test on Senja alone.
 
 The gate runs as one command (the default: the step «Slipper rettingen til spillerne» against main, and by hand), or in parts on
 several of GitHub's machines (.github/workflows/autofix.yml, 20.11.2026):
@@ -266,36 +269,48 @@ KYST = False   # --kyst: the builds the gate tests have the whole coast's map pa
 GAME = os.path.join('tools', 'map', 'out', 'game')
 
 
-def kyst_til(root, fra, hent):
-    """The whole coast's map packs for the build in root (tools/map/out/game, which build.mjs takes when it is there): '' when
-    they are there, else why not. Not there yet: linked from fra when that tree has them (the working branch's worktree takes the
-    PR tree's: the packs are a release, the same for both), else fetched with hent(root) (tools/map/game.py). Seen on PR #536,
-    11.12.2026 (run 48773673635): the gate built with Senja only, so vardetest, which looks at Møre, Bergen, Bodø and Hammerfest,
-    was red with the fix and without it, and the fix was stopped for its own test. Everything in the game is for the whole coast
-    (CLAUDE.md), so the tests of a fix are too."""
-    dst = os.path.join(root, GAME)
-    if os.path.isdir(dst) and os.listdir(dst): return ''
-    src = os.path.join(fra, GAME) if fra else ''
-    if src and os.path.abspath(src) != os.path.abspath(dst) and os.path.isdir(src) and os.listdir(src):
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        if os.path.isdir(dst): os.rmdir(dst)
-        os.symlink(os.path.abspath(src), dst, target_is_directory=True); return ''
+def kyst_til(root, hent):
+    """The whole coast's map packs for the build in root (tools/map/out/game/manifest.json, which build.mjs takes when it is
+    there): '' when they are there, else why not. Not there yet: fetched with hent(root) (tools/map/game.py). Each tree fetches
+    its own (the working branch's worktree too): game.py builds the packs from the tree's own src/data/map and pins, so one
+    tree's packs are not another's. Seen on PR #536, 11.12.2026 (run 48773673635): the gate built with Senja only, so vardetest,
+    which looks at Møre, Bergen, Bodø and Hammerfest, was red with the fix and without it, and the fix was stopped for its own
+    test. Everything in the game is for the whole coast (CLAUDE.md), so the tests of a fix are too."""
+    man = os.path.join(root, GAME, 'manifest.json')
+    if os.path.isfile(man): return ''
     err = hent(root)
     if err: return err
-    return '' if os.path.isdir(dst) and os.listdir(dst) else 'tools/map/game.py skrev ingen kartpakker'
+    return '' if os.path.isfile(man) else 'tools/map/game.py skrev ingen kartpakker (manifest.json mangler)'
+
+
+def kyst_utskrift(text):
+    """'' when game.py's last line says the packs are whole, else why not: the detail map's packs ('dtm') must be among them
+    unless KYST_DTM=0 asked for none (tools/map/release.py only warns when their download fails, and one machine would then test
+    with the detail map and another without)."""
+    last = next((l for l in reversed(text.splitlines()) if l.strip().startswith('{')), '')
+    try: kinds = json.loads(last).get('kinds') or {}
+    except ValueError: return 'tools/map/game.py sa ikke hva den skrev'
+    if os.environ.get('KYST_DTM') != '0' and 'dtm' not in kinds: return 'detaljkartets pakker (dtm) mangler: nedlastingen feilet'
+    return '' if kinds else 'tools/map/game.py skrev ingen kartpakker'
 
 
 def hent_kyst(root):
     p = subprocess.run([sys.executable, os.path.join('tools', 'map', 'game.py')], cwd=root, capture_output=True, text=True)
-    return '' if p.returncode == 0 else (p.stderr or p.stdout)[-300:]
+    return kyst_utskrift(p.stdout) if p.returncode == 0 else (p.stderr or p.stdout)[-300:]
+
+
+def bygg_kyst(text):
+    """Whether build.mjs's output says it took the whole coast's packs (its own line), not Senja's from src/data/map."""
+    return 'the whole coast' in text
 
 
 def build(root):
     """'' when node build.mjs in root holds, else the end of its errors. With --kyst the whole coast's map packs first."""
     if KYST:
-        e = kyst_til(root, REPO, hent_kyst)
+        e = kyst_til(root, hent_kyst)
         if e: return 'kartpakkene for hele kysten kunne ikke hentes: ' + e
     b = subprocess.run(['node', 'build.mjs'], cwd=root, capture_output=True, text=True)
+    if KYST and b.returncode == 0 and not bygg_kyst(b.stdout): return 'bygget tok ikke kartpakkene for hele kysten (bare Senja): testene ville gått på det lille bygget'
     return '' if b.returncode == 0 else (b.stderr or b.stdout)[-300:]
 
 
@@ -361,6 +376,7 @@ def check(base, kontroll=None, pr=None):
     own_names = [n for n in names if 'tests/%s.py' % n in own]
     # the 3D tests are not run for a fix of risk lav (uten_3d); they stand in the week's regression
     names, d3_ute = uten_3d(names, own_names, rk['klasse'], set(RUN.D3))
+    names = [n for n in dekk_igjen(files, RUN.COVER, names) if os.path.exists(os.path.join(REPO, 'tests', n + '.py'))]
     R['tests'] = {'names': names, 'own': own, 'own_names': own_names, 'unit_own': unit_own_any(files), 'd3_ute': d3_ute}
     return R
 
@@ -376,7 +392,7 @@ def split(R):
 
 
 # ---------- what is known is not run again (steg 228) ----------
-LAGRET_V = 1
+LAGRET_V = 2   # (2: the gate's builds have the whole coast, --kyst; a result of a build with Senja only is never used)
 # Whether results kept for the same commit of the PR are used when the working branch has moved since. False: only for exactly the
 # same commit and the same base (docs/planer/start/228.md, «Ferdig når» 2). True: the results of the PR's own build (which is built
 # and tested as it is, not merged with the working branch, so the base cannot change them) are used for the same commit whatever
@@ -393,13 +409,53 @@ SHA = re.compile(r'^[0-9a-f]{40}$')
 SVAR = ('OK', 'FEIL', 'LES')
 
 
-def hent_saker(names):
-    """{test: issue number} for those of names that have an open issue `regresjon` (7a). Any fault is {}: nothing is known."""
+SAK_NATT, SAK_UKE = 2, 8   # days: how old `sist` of an issue may be for a test run every night, and for one run in the week's round
+
+
+def sak_gjelder(meta, i_dag, ukentlig, endret):
+    """(yes, why not): whether an open issue `regresjon` lets the gate take a test as red before the fix without running it on the
+    working branch (7a). The second independent check of steg 228 (11.12.2026) found that an open issue alone waved a test through
+    that was green on the working branch by now: a fix for the red test merged at ten, the issue open until the next regression,
+    and a fix at eleven that breaks the test again was «red before». So only when all three hold, else the test is run there:
+    - the workflow itself wrote the issue (github-actions[bot]); not one written by hand, and not one by whoever opens the fixes;
+    - its `sist` is from the last regression that ran the test (SAK_NATT days for a nightly test, SAK_UKE for one of the week's);
+    - no commit on the working branch since the start of that day touches the files the test covers or the test itself (endret:
+      those commits, None when it could not be worked out).
+    meta: {number, sist, bot} of the issue (saker.apne_meta)."""
+    import datetime
+    if not meta or meta.get('bot') is not True: return False, 'saken er ikke skrevet av regresjonen selv'
+    try: sist = datetime.date.fromisoformat(str(meta.get('sist'))); nu = datetime.date.fromisoformat(i_dag)
+    except ValueError: return False, 'saken sier ikke når testen sist var rød'
+    alder = (nu - sist).days
+    if alder < 0 or alder > (SAK_UKE if ukentlig else SAK_NATT): return False, 'saken er sist rød %s, eldre enn siste regresjon som kjørte testen' % meta.get('sist')
+    if endret is None: return False, 'kunne ikke se om arbeidsgrenen har rørt testens filer siden %s' % meta.get('sist')
+    if endret: return False, 'arbeidsgrenen har rørt testens filer siden %s (%s)' % (meta.get('sist'), endret[0][:12])
+    return True, ''
+
+
+def hent_saker(names, base='', log=None):
+    """{test: issue number} for those of names whose open issue `regresjon` holds what sak_gjelder asks (7a). Any fault is {}:
+    nothing is known, and every red test is run on the working branch as before."""
+    import datetime
     try:
         sys.path.insert(0, os.path.join(ROOT, 'tools', 'regresjon')); import saker
-        apne = saker.hent_apne()
+        sys.path.insert(0, os.path.join(ROOT, 'tests')); import run as RUN
+        meta = saker.hent_apne(meta=True)
+        ukentlig = set(RUN.D3) | set(RUN.SOLO)
+        i_dag = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
+        out = {}
+        for n in names:
+            if n not in meta: continue
+            m = meta[n]; files = [f for f, ts in RUN.COVER.items() if n in ts] + ['tests/%s.py' % n]
+            try:
+                datetime.date.fromisoformat(str(m.get('sist')))
+                endret = [l for l in git('log', '--since=%sT00:00:00Z' % m['sist'], '--format=%H', base, '--', *files).split('\n') if l] if base else None
+            except (ValueError, subprocess.CalledProcessError): endret = None
+            ok, why = sak_gjelder(m, i_dag, n in ukentlig, endret)
+            if ok: out[n] = m['number']
+            elif log is not None: log.append('%s (#%s): %s' % (n, m.get('number'), why))
+        return out
     except Exception: return {}
-    return {n: apne[n] for n in names if n in apne}
 
 
 def sak_rod(t, n):
@@ -411,7 +467,7 @@ def kjort_som(names):
     """How the gate runs each test on the PR's build: {test: '3d' or 'liste'} (unlisted: a test in none of the working branch's
     lists is run with --3d) and the time factor. Kept with the results; a test run another way now is run again."""
     new = set(unlisted(list(names)))
-    return {'faktor': str(os.environ.get('KYST_TIDSFAKTOR') or '') + ('+kyst' if KYST else ''), 'tester': {n: ('3d' if n in new else 'liste') for n in names}}
+    return {'faktor': str(os.environ.get('KYST_TIDSFAKTOR') or ''), 'tester': {n: ('3d' if n in new else 'liste') for n in names}}
 
 
 def uten_3d(names, own, klasse, d3):
@@ -422,6 +478,14 @@ def uten_3d(names, own, klasse, d3):
     if klasse != risiko.LAV: return list(names), []
     ute = [n for n in names if n in d3 and n not in own]
     return [n for n in names if n not in ute], ute
+
+
+def dekk_igjen(files, cover, names):
+    """names, with trip2 added when a changed file of src/ is left with none of its tests (S1 of the second check, 11.12.2026: a
+    file whose only tests are 3D tests got no browser test at all for a lav fix, and not trip2 either, which only files outside
+    the cover list got)."""
+    bare = [f for f in files if f.startswith('src/') and f in cover and not any(t in names for t in cover[f])]
+    return list(names) + (['trip2'] if bare and 'trip2' not in names else [])
 
 
 def lagre(R, sha, base, base_ok=True, som=None):
@@ -839,7 +903,7 @@ def selftest():
     chk('testene ikke kjørt: lagres ikke', lagre({'why': [], 'tests': {'names': ['a']}}, sha, bsha, som=som([])), None)
     chk('uten commit: lagres ikke', (lagre(R1, '', bsha, som=som([])), lagre(R1, sha, 'main', som=som([]))), (None, None))
     # what cannot be read is nothing: garbage, another version, an answer that is none of OK, FEIL, LES, a yes smuggled in
-    for what, d in (('tekst', 'x'), ('tom', {}), ('en annen versjon', dict(K, v=2)), ('et svar som ikke finnes', dict(K, pr={'a': 'JA'})),
+    for what, d in (('tekst', 'x'), ('tom', {}), ('en annen versjon', dict(K, v=1)), ('et svar som ikke finnes', dict(K, pr={'a': 'JA'})),
                     ('enhetstestene som tekst', dict(K, unit=['true', ''])), ('retry som tekst', dict(K, retry={'a': 'OK'})), ('uten pr', {k: v for k, v in K.items() if k != 'pr'})):
         chk('kan ikke leses: ' + what, les_lagret(d, sha, bsha, annen_base=True, som=som)[0], None)
     Lx = les_lagret(dict(K, ok=True, risk=[], why=[], kontroll={'ok': True}), sha, bsha, som=som)[0]
@@ -855,15 +919,39 @@ def selftest():
     # branch's worktree, and a fetch that fails or writes nothing is said, not built on Senja alone
     T = tempfile.mkdtemp(prefix='gate-kyst-'); pr, bs = os.path.join(T, 'pr'), os.path.join(T, 'base'); os.makedirs(pr); os.makedirs(bs); calls = []
     def hent_ok(root): calls.append(root); os.makedirs(os.path.join(root, GAME)); open(os.path.join(root, GAME, 'manifest.json'), 'w').write('{}'); return ''
-    chk('kysten hentes for PR-ens tre', (kyst_til(pr, pr, hent_ok), os.path.isfile(os.path.join(pr, GAME, 'manifest.json')), calls), ('', True, [pr]))
-    chk('er den der, hentes den ikke igjen', (kyst_til(pr, pr, hent_ok), len(calls)), ('', 1))
-    chk('arbeidsgrenens tre får PR-treets pakker uten å hente', (kyst_til(bs, pr, hent_ok), os.path.isfile(os.path.join(bs, GAME, 'manifest.json')), len(calls)), ('', True, 1))
+    chk('kysten hentes for PR-ens tre', (kyst_til(pr, hent_ok), os.path.isfile(os.path.join(pr, GAME, 'manifest.json')), calls), ('', True, [pr]))
+    chk('er den der, hentes den ikke igjen', (kyst_til(pr, hent_ok), len(calls)), ('', 1))
+    chk('arbeidsgrenens tre henter sine egne pakker, ikke PR-treets', (kyst_til(bs, hent_ok), calls, os.path.islink(os.path.join(bs, GAME))), ('', [pr, bs], False))
     t3 = os.path.join(T, 'x'); os.makedirs(t3)
-    chk('hentingen feiler: det sies', kyst_til(t3, t3, lambda r: 'nettet svarte ikke'), 'nettet svarte ikke')
-    chk('hentingen skrev ingenting: det sies', bool(kyst_til(t3, t3, lambda r: '')), True)
+    chk('hentingen feiler: det sies', kyst_til(t3, lambda r: 'nettet svarte ikke'), 'nettet svarte ikke')
+    chk('hentingen skrev ingenting: det sies', bool(kyst_til(t3, lambda r: '')), True)
+    t4 = os.path.join(T, 'y'); os.makedirs(os.path.join(t4, GAME)); open(os.path.join(t4, GAME, 'core-x.wasm'), 'w').write('x')
+    chk('pakker uten manifest er ikke kysten (build.mjs tar dem ikke)', bool(kyst_til(t4, lambda r: '')), True)
+    chk('detaljkartet mangler i det game.py skrev: det sies', bool(kyst_utskrift('{"out": "x", "kinds": {"chart": [1, 2]}}')), True)
+    chk('game.py skrev alt', kyst_utskrift('advarsel\n{"out": "x", "kinds": {"chart": [1, 2], "dtm": [3, 4]}}'), '')
+    chk('bygget sier selv om det tok kysten', (bygg_kyst('dist/map/: 3088 packs, 1914 MB (the whole coast, tools/map/out/game)'), bygg_kyst('dist/map/: 40 packs, 9 MB (src/data/map)')), (True, False))
+    # 7a again, after the second check: an open issue alone is not enough. Only one the regression wrote itself, red in the last
+    # regression that ran the test, with no commit on the working branch touching the test's files since
+    sm = lambda **k: dict({'number': 7, 'sist': '2026-12-10', 'bot': True}, **k)
+    chk('fersk sak fra regresjonen, ingenting rørt siden: regnes', sak_gjelder(sm(), '2026-12-11', False, [])[0], True)
+    chk('arbeidsgrenen har rørt testens filer siden (en retting er flettet): testen kjøres', sak_gjelder(sm(), '2026-12-11', False, ['abc123'])[0], False)
+    chk('kan ikke se hva som er rørt: testen kjøres', sak_gjelder(sm(), '2026-12-11', False, None)[0], False)
+    chk('saken er skrevet for hånd, eller av den som åpner rettingene: testen kjøres', sak_gjelder(sm(bot=False), '2026-12-11', False, [])[0], False)
+    chk('nattlig test, sist rød for tre dager siden: testen kjøres', sak_gjelder(sm(sist='2026-12-08'), '2026-12-11', False, [])[0], False)
+    chk('ukentlig test, sist rød forrige mandag: regnes', sak_gjelder(sm(sist='2026-12-07'), '2026-12-11', True, [])[0], True)
+    chk('ukentlig test, sist rød for elleve dager siden: testen kjøres', sak_gjelder(sm(sist='2026-11-30'), '2026-12-11', True, [])[0], False)
+    chk('saken sier ikke når: testen kjøres', (sak_gjelder(sm(sist=None), '2026-12-11', False, [])[0], sak_gjelder(sm(sist='i går'), '2026-12-11', False, [])[0], sak_gjelder(None, '2026-12-11', False, [])[0]), (False, False, False))
+    chk('sist rød i framtida: testen kjøres', sak_gjelder(sm(sist='2026-12-12'), '2026-12-11', False, [])[0], False)
+    # S1: a changed file of src/ left without any of its tests gets trip2
+    cov = {'src/js/ui/05l-kapplop.js': ['kapplopshot'], 'src/js/ui/x.js': ['kapplopshot', 'maptest']}
+    chk('en fil som bare 3D-tester dekker, får trip2 når de er tatt ut', dekk_igjen(['src/js/ui/05l-kapplop.js'], cov, []), ['trip2'])
+    chk('en fil som har en test igjen, får ikke trip2 i tillegg', dekk_igjen(['src/js/ui/x.js'], cov, ['maptest']), ['maptest'])
+    chk('dokumenter og tester gir ikke trip2', dekk_igjen(['docs/a.md', 'tests/ny.py'], cov, ['ny']), ['ny'])
     wfk = open(os.path.join(ROOT, '.github', 'workflows', 'autofix.yml'), encoding='utf-8').read()
     kall = [l for l in wfk.splitlines() if 'porten/tools/autofix/gate.py --' in l and any(x in l for x in ('--kjor ', '--kjor-base', '--igjen', '--avgjor'))]
     chk('hvert kall som bygger i testjobbene, har --kyst', (len(kall), [l.strip()[:60] for l in kall if '--kyst' not in l]), (4, []))
+    # the kept results (7b) are not wired into the workflow (M2 and M3 of the second check): no cache step, and no --lagre or --lagret
+    chk('porten henter og lagrer ingenting i mellomlageret', [x for x in ('actions/cache', '--lagret', '--lagre ', 'porten-lagret') if x in wfk.split('\njobs:')[1]], [])
     # a run that is cancelled decides nothing (steg 228, seen on PR #536 11.12.2026: run 48773281988 was cancelled two minutes in when
     # kontroll-ok started a new run; its test jobs were cancelled, but «rode», «gate» and «utfall» had always() and went on, and
     # «utfall» wrote «Porten stoppet den automatiske rettingen» with «ga ikke noe svar» for all seven tests and set autofix-stoppet
@@ -882,7 +970,7 @@ def selftest():
     for j in ('rode', 'igjen', 'gate', 'utfall'):
         chk('en avbrutt kjøring: %s går ikke' % j, ('!cancelled()' in vilkar(j), 'always()' in vilkar(j)), (True, False))
     chk('en testjobb ute på tid stopper fortsatt rettingen med et svar: gate venter ikke på at tester er success', 'needs.tester.result' in vilkar('gate'), False)
-    chk('en merkelapp avbryter ikke testene som går', re.findall(r"\n  cancel-in-progress: (.*)", wf), ["${{ github.event.action != 'labeled' }}"])
+    chk('flettesteget sjekker at PR-en fortsatt er åpen', 'state -q .state)" = OPEN ]' in jobb('utfall'), True)
     chk('en kjøring som holder, tar bort autofix-stoppet', jobb('utfall').count('--remove-label autofix-stoppet') >= 2, True)
     print('OK gate selftest (%d tilfeller)' % n[0] if not bad else '%d FEIL\n' % len(bad) + '\n'.join(bad))
     return 1 if bad else 0
@@ -1002,7 +1090,9 @@ def main():
     R = check(a.base, kontroll, a.pr)
     if a.lag_plan:
         tested = not R['why'] and not a.no_tests
-        if a.saker and tested: R['tests']['saker'] = hent_saker(R['tests']['names'])   # 7a
+        if a.saker and tested:   # 7a
+            ikke = []; R['tests']['saker'] = hent_saker(R['tests']['names'], a.base, ikke); R['tests']['saker_ikke'] = ikke
+            if ikke: print('Åpne saker som ikke regnes (testen kjøres på arbeidsgrenen om den er rød):', '; '.join(ikke)[:900])
         if a.nokkel:   # 7b: SHA:BASESHA, the PR's commit and the working branch's, as the workflow resolved them
             sha, _, bsha = a.nokkel.partition(':')
             if SHA.match(sha) and SHA.match(bsha):

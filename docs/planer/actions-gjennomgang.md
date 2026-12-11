@@ -773,21 +773,24 @@ Grunnlaget, alt **målt** fra GitHubs API 11.12.2026: kjøringene og jobbene med
 | Regresjonen, steget «de røde én gang til» | 2 408 min | **2 012 min** (84 %) | målt steg for steg; innen hver del er stegets minutter fordelt på de røde testene etter hvor lenge de tok første gang, og de med åpen sak da kjøringen startet, er regnet som spart |
 | av dette: de 11 nettene uten 3D | 1 183 min | 1 087 min, rundt 99 per natt (en natt kostet 314 til 455) | målt |
 | av dette: de to ukesrundene | 1 223 min | 922 min | målt |
-| Porten, jobben `igjen` | 163 jobber, 1 564 min | **62 jobber, 973 min** | målt: hele jobben for hver test som hadde åpen sak da kjøringen startet |
+| Porten, jobben `igjen`, slik det står på (fersk sak, tre vilkår) | 163 jobber, 1 564 min | **13 jobber, 109 min** | målt: hele jobben når saken var skrevet av regresjonen, testen var rød i siste regresjon som kjørte den, og ingen commit på arbeidsgrenen hadde rørt testens filer siden |
+| Porten, om enhver åpen sak hadde talt (bygd først, tatt ut) | | 62 jobber, 973 min | målt |
 
-Rapporten anslo «opptil 2 400 i regresjonen og rundt 800 i porten». Målt: 2 012 og 973.
+Rapporten anslo «opptil 2 400 i regresjonen og rundt 800 i porten». Målt: 2 012 i regresjonen. I porten 109, ikke 973: den andre uavhengige kontrollen fant at en åpen sak alene vinket gjennom en test som var blitt grønn igjen (en retting for testen flettet, saken åpen til neste regresjon, og neste retting som knekker testen, ble «rød fra før»). Med vilkårene som stenger det hullet, treffer tiltaket sjelden, fordi rettingene i porten nettopp rører filene testene dekker.
 
 Ikke med i tallet for porten: røde tester ut over de seks som får egen maskin, kjøres i jobben `gate`, og de med åpen sak spares der også. Det kan ikke skilles ut av stegenes tider.
 
-### Tiltak 2: samme commit testes ikke to ganger i porten
+### Tiltak 2: samme commit testes ikke to ganger i porten (bygd, ikke koblet inn)
 
 | | Kjøringer som ville truffet | Ville spart | Merket |
 |---|---|---|---|
 | Samme commit og samme base (ordlyden i startmeldingen; `LAGRET_ANNEN_BASE = False`) | 1 av 80 | 68 min | målt |
 | Samme commit uansett base, alt gjenbrukt (det rapporten regnet med) | 21 av 80 | 1 625 min | målt; rapporten sa 1 646 |
-| **Slik det er bygd og står på: samme commit uansett base, og alt som avhenger av basen kjørt på nytt** (`LAGRET_ANNEN_BASE = True`) | 21 av 80 | **rundt 1 180 min** | målt grunnlag (testjobbene på rettingens bygg og det meste av `gate`), antatt at `gate` da tar 4 minutter |
+| Samme commit uansett base, og alt som avhenger av basen kjørt på nytt (`LAGRET_ANNEN_BASE = True`; slik funksjonene i `gate.py` er bygd) | 21 av 80 | **rundt 1 180 min** | målt grunnlag (testjobbene på rettingens bygg og det meste av `gate`), antatt at `gate` da tar 4 minutter |
 
-**Dette er det viktigste funnet i steg 228.** Startmeldingen krevde «nøyaktig den commiten og den basen». Arbeidsgrenen flyttes i snitt 16 ganger i døgnet, så når `kontroll-ok` eller `jonas-har-sett` settes, er basen nesten alltid en annen enn da commiten ble testet. Med kravet om samme base treffer tiltaket nesten aldri.
+**Tiltaket står ikke på.** Det ble bygd med workflowens mellomlager og tatt ut samme dag: jobbene som kjører PR-ens kode, kan skrive i det mellomlageret, så én PR kunne skrevet «resultatene» til en annen. Funksjonene står i `gate.py` med selvtest; koblingen trenger en kilde PR-kode ikke kan skrive. Tallene under er hva det ville spart.
+
+**Funnet om basen:** Startmeldingen krevde «nøyaktig den commiten og den basen». Arbeidsgrenen flyttes i snitt 16 ganger i døgnet, så når `kontroll-ok` eller `jonas-har-sett` settes, er basen nesten alltid en annen enn da commiten ble testet. Med kravet om samme base treffer tiltaket nesten aldri.
 
 Kravet er strengere enn tryggheten trenger: porten bygger og tester PR-ens tre slik det er, ikke flettet med arbeidsgrenen. Svarene fra rettingens eget bygg kan derfor ikke bli annerledes av at arbeidsgrenen flytter seg. Bare tre ting avhenger av basen: hvilke tester som velges (dekningslista), rettingens egne tester kjørt på arbeidsgrenen («rød test først»), og en rød test kjørt på arbeidsgrenen for å se om den var rød fra før. Den tredje raden i tabellen gjenbruker det første og kjører de tre siste på nytt. Koordinatoren svarte «A» på funnet 11.12.2026, så den står på; den strenge er én linje unna.
 
@@ -840,25 +843,25 @@ Hvorfor de to ikke sparte noe:
 |---|---|---|---|
 | Regresjonen, nettene (11) | 4 050 min | 2 963 min | målt grunnlag |
 | Regresjonen, de to ukesrundene | 6 159 min, ikke ferdige | rundt 7 700 min første gang (to uker à 3 560 pluss delene uten 3D), rundt 5 900 når de røde har fått sak; ferdige | antatt fra målte tider per test |
-| Porten, kjøringene som testet noe (80), tiltak 1 og 2 | 7 743 min | 5 600 min (−2 143) | målt grunnlag |
-| Porten med valg 4 A i tillegg | | rundt 5 250 min | antatt; noe av de 400 minuttene overlapper med gjenbruket |
-| Porten per retting (49), median, tiltak 1 og 2 | 83 min | 64 min | målt grunnlag |
-| Porten per retting, snitt | 158 min | 114 min | målt grunnlag |
-| Porten per kjøring, median | 64,5 min | 36,5 min | målt grunnlag |
-| Utrullingen til testadressen | rundt 980 min | uendret (valg 6 A tatt ut) | målt |
+| Porten, kjøringene som testet noe (80): ferske saker | 7 743 min | 7 634 min (−109) | målt grunnlag |
+| Porten med valg 4 A i tillegg | | rundt 7 230 min | antatt |
+| Porten: hele kysten i byggene | | rundt +300 til +450 min | antatt fra 1,1 min per jobb i regresjonen |
+| Porten per retting (49), median | 83 min | 83 min | målt grunnlag |
+| Porten per retting, snitt | 158 min | 156 min | målt grunnlag |
+| Porten per kjøring, median | 64,5 min | 62,5 min | målt grunnlag |
+| Utrullingen til testadressen | rundt 980 min | uendret | målt |
 
-Med bare det startmeldingen først ba om (samme base): porten 6 708 minutter, median 70 per retting, snitt 136, 55,5 per kjøring.
+**Porten blir altså ikke merkbart billigere av dette steget.** Det som ville gjort den billigere, er gjenbruket for samme commit (rundt 1 180 minutter, median 64 per retting), som venter på en trygg kilde. Det steget gir porten, er riktigere svar: hele kysten i bygget, ingen avgjørelse fra en avbrutt kjøring, og 3D-testene ute for lav risiko.
 
-Rapporten oppga median 75 minutter per retting og 47 per kjøring. Jeg teller bare kjøringene der testjobben faktisk gikk, og samler dem per gren; derfor 83 og 64,5 før. Før og etter er regnet på samme måte. Valg 4 A er ikke med i medianen: det kan ikke fordeles per retting uten tid per test i porten.
+Rapporten oppga median 75 minutter per retting og 47 per kjøring. Jeg teller bare kjøringene der testjobben faktisk gikk, og samler dem per gren; derfor 83 og 64,5 før. Før og etter er regnet på samme måte.
 
-Per måned (ganget med 30/14, **antatt** at volumet er det samme): nettene fra rundt 8 700 til 6 350 minutter, porten fra rundt 16 600 til rundt 11 250, ukesrundene fra rundt 13 200 uten svar til rundt 12 600 med svar, utrullingen uendret. Til sammen sparer det som står på, rundt **8 200 minutter i måneden** av rapportens rundt 42 500, ikke de 24 000 vei A la opp til. Forskjellen ligger i tre ting: ukesrunden blir ferdig i stedet for sjeldnere, 3D-testene står fortsatt i porten for `middels` (25 av 49 rettinger), og utrullingen er uendret.
+Per måned (ganget med 30/14, **antatt** at volumet er det samme): nettene fra rundt 8 700 til 6 350 minutter, ukesrundene fra rundt 13 200 uten svar til rundt 12 600 med svar, porten omtrent uendret (rundt −1 100 for ferske saker og valg 4 A, rundt +800 for kysten), utrullingen uendret. Til sammen sparer det som står på, rundt **3 000 minutter i måneden** av rapportens rundt 42 500, nesten alt i regresjonen. Vei A la opp til 24 000. Forskjellen: ukesrunden blir ferdig i stedet for sjeldnere, 3D-testene står fortsatt i porten for `middels`, gjenbruket for samme commit står ikke på, sakene teller bare når de er ferske, og utrullingen er uendret.
 
 ### Ikke målt
 
 - Ingenting er målt etter at tiltakene kom i drift.
-- At cachen til en `pull_request_target`-kjøring er arbeidsgrenens, og at en workflow fra en PR-gren ikke kan skrive dit, er slik jeg kjenner GitHubs regler for cachen (hver ref har sitt eget rom; en kjøring leser sitt eget og standardgrenens). Det er **ikke slått opp i denne økta** (`docs.github.com` er sperret herfra) og **ikke prøvd**. At et lagret resultat finnes igjen, ses i første kjøring etter flettingen, i linja «Lagret resultat for samme commit» i `plan`. At en PR-gren ikke kan skrive dit, bør Jonas eller en økt med ham bekrefte mot GitHubs side «Dependency caching reference» («Restrictions for accessing a cache»). Gjenbruket slås av uten å røre resten ved å ta `--lagret` ut av `plan` i `autofix.yml`.
+- Portens mellomlager er tatt ut; antakelsen om hvem som kan skrive i det, er derfor ikke lenger noe steget hviler på.
 - **Porten tester nå på et bygg med hele kysten** (lagt til etter PR #536). Det legger til rundt ett minutt per testjobb i porten (målt i regresjonen, der det samme oppsettet er 1,1 min per jobb); det er ikke trukket fra i tallene over. Med 263 testjobber og 177 `igjen`-jobber på 14 dager er det i størrelsen 300 til 450 minutter før de andre tiltakene, mindre etter.
-- At en testjobb som går ut på tid, ikke regnes som en avbrutt kjøring (`!cancelled()` i porten), er en antakelse om GitHub som ikke er prøvd; se `docs/systemer/publisering.md`.
-- Et lagret resultat kan skrives av kode som kjører i porten for en annen PR; se «Det som står igjen» i `docs/systemer/publisering.md`.
+- **Ubekreftet om GitHub:** om `cancelled()` i en jobbs `if` er sann etter at en nødvendig jobb gikk ut på sin egen tidsgrense (kjøring 47794438293 tyder på det). Er den det, blir en PR der en testdel går ut på tid, stående uten merkelapp og kommentar: trygt, men stille.
 - Valg 4 A er regnet, ikke målt. Portens workflow er ikke kjørt (det ville testet en ekte retting); regresjonens prøvekjøring på PR #543 er grønn, med saklista lest hos GitHub.
 - Hvor mange maskiner GitHub lar gå samtidig på kontoen (antatt 20 på gratisplanen; derfor `max-parallel: 16`).
