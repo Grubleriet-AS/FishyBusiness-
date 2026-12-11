@@ -746,7 +746,8 @@ jobs:
           set +e
           python3 porten/tools/release/pamain.py "$SLIPP_SHA" "$MAIN" --pr "$PR" --dir tre --origin "https://github.com/$GITHUB_REPOSITORY.git" > pick.txt 2>&1; k=$?
           set -e
-          tail -n 4 pick.txt
+          # (only the line with the tree: the rest of pick.txt has the fix's subject line, which is the fix's own text)
+          grep -E '^TRE [0-9a-f]{40}$' pick.txt | tail -n 1 || true
           ingen='[{"navn": "ingen", "tester": "", "base": "nei"}]'
           if [ "$k" != 0 ]; then { echo "status=plukk"; echo "test=false"; echo "rode=false"; echo "deler=$ingen"; } >> "$GITHUB_OUTPUT"; echo '{}' > plan.json; exit 0; fi
           echo "tre=$(sed -n 's/^TRE \([0-9a-f]\{40\}\)$/\1/p' pick.txt | tail -n 1)" >> "$GITHUB_OUTPUT"

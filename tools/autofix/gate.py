@@ -1264,7 +1264,7 @@ def _lenkeprove(rot):
     return out
 
 
-def _motmainprove(rot, bevis3d=False, tilfelle=''):
+def _motmainprove(rot, bevis3d=False, tilfelle='', spill=None, kutt='', vil='', wf_bytt=None):
     """The trial of a fix alone on main, run as the workflow's jobs run it (steg 239; before that one step did it all): [(what,
     held)]. rot: the tree whose workflow and gate are tried. A small repository with a fix, the gate's files beside it as porten/,
     the build, the map packs and the tests played (Node, pip, tests/run.py), the gate itself and git real. In order: the fix laid
@@ -1273,8 +1273,18 @@ def _motmainprove(rot, bevis3d=False, tilfelle=''):
     read with --les). bevis3d: the fix has a test of its own that is in none of the lists (as a fix's new test is), red without
     the fix and green with it; the played tests/run.py writes down how it was called, and the call on the build that goes out
     must have --3d. tilfelle (with bevis3d): 'rod', that test is red with the fix; 'ikke_rod_for', it is green without the fix
-    too. Then the fix is not let out: the same answers as before the trial was split."""
+    too. Then the fix is not let out: the same answers as before the trial was split.
+    spill (round 12 of the check: «mm-rode» and «mm-igjen» were not run here): the fix also has an old test that covers it (trip2),
+    and the played tests/run.py answers from this table, {'med:trip2': ['FEIL', 'OK'], 'uten:trip2': ['OK']}: with and without
+    the fix, one answer for each time the test is run (the last one again after that; no entry is green). The step of «mm-rode»
+    then picks the red tests from the parts' answers, and the step of «mm-igjen» runs each again on main and alone, as the
+    workflow's jobs do, before the decision. kutt: what did not deliver: 'rode' («mm-rode» failed, so nothing was run again),
+    'igjen' («mm-igjen» left no answer), 'maskin' (one machine of the tests left no artifact), 'base' (the part that runs the
+    fix's own tests without the fix left none). vil: the answer «slipp» must read. wf_bytt: (old, new) put into the workflow's
+    text first, to see a case red against a fault made on purpose."""
     wf = open(os.path.join(rot, '.github', 'workflows', 'autofix.yml'), encoding='utf-8').read()
+    if wf_bytt: assert wf_bytt[0] in wf; wf = wf.replace(wf_bytt[0], wf_bytt[1])
+    if spill is not None: bevis3d = True
     w = tempfile.mkdtemp(prefix='gate-motmain-'); tmp = tempfile.mkdtemp(prefix='gate-motmain-tmp-')
     try:
         g = lambda *a: subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false'] + list(a), cwd=w, capture_output=True, text=True, check=True).stdout.strip()
@@ -1284,6 +1294,14 @@ def _motmainprove(rot, bevis3d=False, tilfelle=''):
                      "f = os.path.join(R, 'src', 'js', 'ui', 'fikset.js'); t = os.path.join(R, 'tests', 'ny3dprove.py')\n"
                      "ok = (os.path.exists(f) and 'ROD' not in open(f).read()) or (os.path.exists(t) and 'ALLTID' in open(t).read() and not os.path.exists(f))\n"
                      "for n in ns: print('%s %-14s 1 s  x' % ('OK  ' if ok or n == 'boottest' else 'FEIL', n))\nprint(' %d OK, 0 FEIL' % len(ns))\n")
+        if spill is not None:
+            spilt_run = ("import os, sys, json\nR = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); T = os.environ['RUNNER_TEMP']\nns = [a for a in sys.argv[2:] if not a.startswith('--')]\n"
+                         "sp = json.load(open(os.path.join(T, 'spill.json'))); tf = os.path.join(T, 'tell.json'); tell = json.load(open(tf)) if os.path.exists(tf) else {}\n"
+                         "med = os.path.exists(os.path.join(R, 'src', 'js', 'ui', 'fikset.js'))\n"
+                         "for n in ns:\n    k = ('med:' if med else 'uten:') + n; i = tell.get(k, 0); tell[k] = i + 1; q = sp.get(k) or ['OK']; r = q[min(i, len(q) - 1)]\n"
+                         "    print('%s %-14s 1 s  x' % ('OK  ' if r == 'OK' else 'FEIL', n))\njson.dump(tell, open(tf, 'w')); print(' %d OK, 0 FEIL' % len(ns))\n")
+            json.dump(dict({'uten:ny3dprove': ['FEIL']}, **spill), open(os.path.join(tmp, 'spill.json'), 'w'))
+            os.makedirs(os.path.join(w, 'tests'), exist_ok=True); open(os.path.join(w, 'tests', 'trip2.py'), 'w').write('print(1)\n')
         for f, txt in (('src/styles.css', 'a{}\n'), ('tests/run.py', spilt_run if bevis3d else "print('OK   boottest       1 s  x'); print(' 1 OK, 0 FEIL')\n"), ('tests/unit/run.mjs', '\n'),
                        ('tools/map/game.py', "print('{\"kinds\": {\"chart\": [1], \"dtm\": [1]}}')\n"), ('tools/map/out/game/manifest.json', '{}\n'), ('build.mjs', '\n')):
             os.makedirs(os.path.dirname(os.path.join(w, f)), exist_ok=True); open(os.path.join(w, f), 'w').write(txt)
@@ -1315,6 +1333,22 @@ def _motmainprove(rot, bevis3d=False, tilfelle=''):
                 p = kjor(wf_steg(wf, 'Mot main: testene (${{ matrix.del.navn }})'), NAVN=d['navn'], TESTER=d['tester'], ER_BASE=d['base'], TRE=tre); ut += p.stdout[-200:] + p.stderr[-200:]
                 os.makedirs(os.path.join(w, 'art', 'mmdel-' + d['navn']), exist_ok=True)
                 for f in glob.glob(os.path.join(w, 'del-*.json')): shutil.move(f, os.path.join(w, 'art', 'mmdel-' + d['navn'], os.path.basename(f)))
+            if spill is not None:
+                deler = json.load(open(os.path.join(tmp, 'plan.json')))['deler']
+                if kutt in ('maskin', 'base'):   # (the artifact of one machine never came: the first part that is, or is not, the base part)
+                    shutil.rmtree(os.path.join(w, 'art', 'mmdel-' + next(d['navn'] for d in deler if (d['base'] == 'ja') == (kutt == 'base'))))
+                # «mm-rode»: the red tests picked from the parts' answers, by the job's own script (the one with --rode)
+                os.makedirs(os.path.join(w, 'planen'), exist_ok=True); shutil.copy(os.path.join(tmp, 'plan.json'), os.path.join(w, 'planen', 'plan.json'))
+                rs = next(sc for _, sc in wf_skript(wf_jobber(wf)['mm-rode']) if 'rode.json' in sc); go = os.path.join(tmp, 'rode-ut')
+                pr_ = kjor(rs, GITHUB_OUTPUT=go) if kutt != 'rode' else None
+                utd = dict(l.split('=', 1) for l in open(go).read().split('\n') if '=' in l) if os.path.exists(go) else {}
+                # «mm-igjen»: each of them on a machine of its own, with the step of the job
+                if utd.get('any') == 'true' and kutt not in ('rode', 'igjen'):
+                    for r in json.loads(utd['deler']):
+                        pi = kjor(wf_steg(wf, 'Mot main: igjen (${{ matrix.del.test }})'), TEST=r['test'], TRE=tre); ut += pi.stdout[-200:] + pi.stderr[-200:]
+                        os.makedirs(os.path.join(w, 'art', 'mmdel-' + r['navn']), exist_ok=True)
+                        for f in glob.glob(os.path.join(w, 'del-*.json')): shutil.move(f, os.path.join(w, 'art', 'mmdel-' + r['navn'], os.path.basename(f)))
+                ut += ' [røde: %s]' % utd.get('deler', 'ikke valgt')[:120]
         p = kjor(wf_steg(wf, 'Rettingen alene på main: bygget og testene'), TRE=tre)
         # (the parts' answers where «slipp» unpacks them, beside what «mot-main» wrote)
         for k, f in enumerate(sorted(glob.glob(os.path.join(w, 'art', '**', 'del-*.json'), recursive=True))):
@@ -1327,6 +1361,7 @@ def _motmainprove(rot, bevis3d=False, tilfelle=''):
         subprocess.run([sys.executable, port, '--avgjor', '--rent', '--repo', w, '--base', main, '--kontroll', os.path.join(w, 'svar', 'gate.json'), '--dir', os.path.join(tmp, 'mm'), '--out', sj], capture_output=True, text=True, env=e)
         les = subprocess.run([sys.executable, port, '--les', sj, '--sha', g('rev-parse', 'HEAD'), '--kjoring', '77'], capture_output=True, text=True, env=e).stdout.strip()
         hale = vask((ut + p.stdout + p.stderr)[-200:])
+        if spill is not None: return [('avgjørelsen i «slipp» er %s (%s; %s)' % (vil, les, vask(ut[-260:])), les == vil)]
         if tilfelle:
             vil = {'rod': 'KODE 1', 'ikke_rod_for': 'KODE 3'}[tilfelle]
             return [('mot main, %s: avgjørelsen i «slipp» er %s (%s; bygget og bevisene: %s; %s)' % (tilfelle, vil, les, st, hale), les == vil and st == {'rod': 'testene', 'ikke_rod_for': 'ok'}[tilfelle])]
@@ -1958,6 +1993,21 @@ def selftest():
     # with its own test red with the fix (a fault), and with it green without the fix too (no proof: waits for Jonas)
     for tf in ('rod', 'ikke_rod_for'):
         for what, got in _motmainprove(ROOT, bevis3d=True, tilfelle=tf): chk(what, got, True)
+    # round 12 of the check: «mm-rode» and «mm-igjen» run here too, by their own scripts from the workflow, with the real gate
+    FF = ['FEIL', 'FEIL', 'FEIL', 'FEIL']
+    for hva, kw in (('en gammel test rød med rettingen og grønn på main, også alene: stoppet', dict(spill={'med:trip2': FF}, vil='KODE 1')),
+                    ('en ustabil test (rød, så grønn alene): slipper', dict(spill={'med:trip2': ['FEIL', 'OK']}, vil='KODE 0')),
+                    ('en test som er rød på main også, er ikke rettingens: slipper', dict(spill={'med:trip2': FF, 'uten:trip2': FF}, vil='KODE 0')),
+                    ('«mm-rode» feiler, med en rød test: stoppet', dict(spill={'med:trip2': ['FEIL', 'OK']}, kutt='rode', vil='KODE 1')),
+                    ('«mm-igjen» leverer ikke, med en rød test: stoppet', dict(spill={'med:trip2': ['FEIL', 'OK']}, kutt='igjen', vil='KODE 1')),
+                    ('en maskin i matrisen leverte ingen artefakt: stoppet', dict(spill={}, kutt='maskin', vil='KODE 1')),
+                    ('delen som kjører rettingens egne tester uten rettingen, mangler: venter på Jonas', dict(spill={}, kutt='base', vil='KODE 3')),
+                    ('alt grønt: slipper', dict(spill={}, vil='KODE 0'))):
+        for what, got in _motmainprove(ROOT, **kw): chk('mot main med de røde kjørt igjen, ' + hva + ': ' + what, got, True)
+    # ... and seen red against a fault made on purpose: with the choice of the red tests taken out of «mm-rode» (it then names none),
+    # the unstable test has no second answer, and the fix that slipped above is stopped
+    chk('prøven kjører virkelig «mm-rode» fra workflowen: uten valget av de røde stoppes den ustabile',
+        _motmainprove(ROOT, spill={'med:trip2': ['FEIL', 'OK']}, vil='KODE 1', wf_bytt=('gate.py --rode --plan planen/plan.json --dir art --out rode.json', 'echo "[]" > rode.json'))[0][1], True)
     MM = {j: J.get(j, '') for j in ('mm-plan', 'mm-tester', 'mm-rode', 'mm-igjen', 'mot-main')}
     chk('prøven mot main bruker de samme modusene som testene på PR-en, og ingen egen', ([j for j, x in (('mm-plan', '--lag-plan'), ('mm-tester', '--kjor --tester'), ('mm-tester', '--kjor-base --plan'), ('mm-rode', '--rode --plan'), ('mm-igjen', '--igjen "$TEST"'), ('mot-main', '--forbered --plan'), ('mot-main', '--bevis-pa-bygg dist-pwa')) if x not in MM[j]],
                                                                                     [j for j in MM if '--alt' in MM[j]], 'gate.py --avgjor --rent --repo tre --base "$MAIN"' in S), ([], [], True))
@@ -1974,6 +2024,8 @@ def selftest():
     # to write given to them: the list of the jobs that can write, read from the file, does. The independent check of the step)
     skrivere = lambda w: sorted(j for j, t in wf_jobber(w).items() if any(rx.search(t) for rx, _ in WF_SKRIV))
     chk('en skriverett eller en hemmelighet gitt til mm-plan eller mm-rode gjør lista over jobber som kan skrive, rød', [(j, h) for j in ('mm-plan', 'mm-rode') for h in ('skriv', 'hemmelighet') if skrivere(gitt(j, h)) == ['kontroll-vekk', 'slipp', 'utfall']], [])
+    # (round 12: the fix's subject line stands in what pamain.py writes; the plan job's log gets the line with the tree and nothing else)
+    chk('«mm-plan» skriver bare TRE-linja fra plukkingen til loggen, ikke rettingens emnelinje', ('tail -n 4 pick.txt' in J['mm-plan'], "grep -E '^TRE [0-9a-f]{40}$' pick.txt | tail -n 1 || true" in J['mm-plan']), (False, True))
     chk('planen pakkes ut i en egen mappe der de røde velges', [j for j in ('rode', 'mm-rode') if 'path: planen' not in J[j] or '--plan planen/plan.json' not in J[j]], [])
     chk('planen mot main: ingen pipe skjuler en port som feiler, og status er ok først når planen er lest', ('| tee plan.txt' in J['mm-plan'], "print('status=ok')" in J['mm-plan'], 'echo "status=ok"' in J['mm-plan']), (False, True, False))
     chk('planen og de røde lages der ingenting av rettingen kjører', [j for j in ('mm-plan', 'mm-rode') if any(rx.search(MM[j]) for rx, _ in WF_KODE)], [])
