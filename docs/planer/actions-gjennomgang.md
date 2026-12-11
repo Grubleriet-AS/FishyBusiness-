@@ -309,6 +309,8 @@ Fra flettet til live er det i dag minst 23 minutter selv når alt virker, og for
 
 ### Kanarien slik den er bygd (steg 222, PR #528, lest 11.12.2026; ikke flettet, bryteren `KANARI` av)
 
+**Etterpå (steg 226, 11.12.2026):** forslag 1 under er bygd. Jobben venter ikke lenger; en retting som blir klar mens en kanari går, står i kø (merkelappen `kanari-ko`) og startes av workflowen «Kanari». Forslag 2 (samling) er ikke bygd, etter Jonas' valg. Se «Køen bak kanarien» i `docs/systemer/publisering.md`. Punktet om betalte minutter og nøklene under beskriver det som var.
+
 Lest fra grenen `grunnmur/g4-kanari` (`tools/server/kanari.json` og `autofix.yml` der), ikke prøvd:
 
 - **Tallene:** 50 % av spillerne får rettingen først, i 60 til 150 minutter og minst 60 økter, bare mellom kl. 07 og 22, og **én kanari om gangen**.

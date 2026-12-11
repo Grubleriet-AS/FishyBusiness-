@@ -5,6 +5,12 @@
 # exactly that, and merges main back into the working branch, so the fix is gone there too), opens one issue `kanari-tilbake` with the
 # numbers (counts and the game's own error text, never a player's), and comments on the fix's pull request. Jonas gets no push: the
 # day's message has the line (kanari.py dagslinje). Three tries that do not move main, and the issue gets `trenger-jonas`.
+# The queue (steg 226, 11.12.2026; Jonas: the waiting out of the job, one fix at a time, no batching): a fix that is ready while a
+# canary runs is not waited for inside autofix.yml any more (up to 170 paid minutes with the deploy keys in the job). It gets the label
+# `kanari-ko` on its merged pull request and the job ends; the second step here (tools/release/kanari.py ko, no model) starts the
+# oldest queued one when the canary is decided and no release is under way: autofix.yml with `ko=<PR>`, which lays the fix on main as
+# it is then, tries the build on /auto/ and starts «Slipp». A fix a release took out meanwhile leaves the queue, and so does one at
+# its cap (three starts or 24 hours: `ko` in tools/server/kanari.json), with one issue `kanari-ko-tak`.
 # Behind the same switch as the rest: the repository variable KANARI (`on`; off by default, and then this does nothing at all).
 name: Kanari
 on:
@@ -40,3 +46,12 @@ jobs:
           # (read as the other workflows read it: `on`, whatever the case or the spaces around it)
           if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" != on ]; then echo "Bryteren KANARI står ikke på."; exit 0; fi
           python3 tools/release/kanari.py tilbake | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Køen bak kanarien tømmes, eldste først og én om gangen
+        if: always()   # (also when the revert above failed: the lock then holds the queue, and the caps are still taken)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KANARI: ${{ vars.KANARI }}
+        run: |
+          set -o pipefail
+          if [ "$(printf '%s' "$KANARI" | tr 'A-Z' 'a-z' | tr -d '[:space:]')" != on ]; then echo "Bryteren KANARI står ikke på."; exit 0; fi
+          python3 tools/release/kanari.py ko | tee -a "$GITHUB_STEP_SUMMARY"

@@ -4,5 +4,6 @@
  "min_minutter": 60,
  "maks_minutter": 150,
  "min_okter": 60,
- "timer_oslo": {"fra": 7, "til": 22}
+ "timer_oslo": {"fra": 7, "til": 22},
+ "ko": {"_": "The queue behind a running canary (steg 226; tools/release/kanari.py ko, read in GitHub only): a fix leaves it after maks_forsok starts or maks_timer hours and comes with the next release. natt: «alle» empties the queue at night as by day (to all, with the emergency brake), «vent» holds it to timer_oslo.", "maks_forsok": 3, "maks_timer": 24, "natt": "alle"}
 }
