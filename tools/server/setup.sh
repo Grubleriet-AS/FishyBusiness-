@@ -325,8 +325,9 @@ if [ -f /etc/caddy/Caddyfile ] && ! grep -q 'Det Store Blå' /etc/caddy/Caddyfil
 # the new one is checked before it takes the old one's place (06.11.2026): an invalid file in /etc/caddy would leave the running Caddy
 # as it is, but take the site down at Caddy's next restart (an update, a reboot). The one before is kept as Caddyfile.prev.
 CFN=$(mktemp /etc/caddy/Caddyfile.new.XXXXXX)
-CF=${CF//@DOMAIN_EN@/$DOMAIN_EN}
-printf '%s\n' "${CF//@DOMAIN@/$DOMAIN}" > "$CFN"
+# (the domains go into a copy: CF itself stays the file as it is in the repository, for its fingerprint below)
+CFD=${CF//@DOMAIN_EN@/$DOMAIN_EN}
+printf '%s\n' "${CFD//@DOMAIN@/$DOMAIN}" > "$CFN"
 if ! caddy validate --config "$CFN" --adapter caddyfile >/dev/null; then
   echo "The new Caddyfile does not validate, so the running one is left as it is (the new one is in $CFN to look at)." >&2; exit 1
 fi
