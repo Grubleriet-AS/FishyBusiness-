@@ -466,10 +466,11 @@ jobs:
           fi
           set +e
           python3 porten/tools/autofix/gate.py --avgjor --rent --dir art --repo pr --base "$BASESHA" --pr "$PR" --out gate.json | tee gate.txt
-          # The answer is the gate's own last line for this commit in this run, never the exit code (the coordinator's check of
-          # steg 231): a gate that did not run, or did not finish, exits 0 as well and writes no such line. No line: 2, a fault
+          # The answer is read from the file the gate wrote, for this commit in this run (gate.py --les), never from the exit code
+          # and never from the printout (the coordinator's checks of steg 231): a gate that did not run exits 0 as well, and the
+          # printout carries text from the fix's own test jobs. The file is written whole or not at all. No answer: 2, a fault
           # of the gate's own, and the fix is stopped
-          kode=$(sed -n "s/^AVGJORT sha=$SHA kjoring=$GITHUB_RUN_ID kode=\([0-9]\)$/\1/p" gate.txt | tail -n 1)
+          kode=$(python3 porten/tools/autofix/gate.py --les gate.json --sha "$SHA" --kjoring "$GITHUB_RUN_ID" | sed -n 's/^KODE \([0-9]\)$/\1/p' | tail -n 1)
           echo "code=${kode:-2}" >> "$GITHUB_OUTPUT"
       # the check's yes read again, now that the tests are done (steg 228): kontroll-ok set while they ran lets this run let the fix
       # out, instead of a second run testing everything again. Only a middels fix that waits for nothing else; «utfall» still checks
@@ -484,7 +485,7 @@ jobs:
         run: |
           set +e
           python3 porten/tools/autofix/gate.py --oppfrisk-kontroll --plan gate.json --repo pr --pr "$PR" --out gate.json > gate-k.txt
-          c=$(sed -n "s/^AVGJORT sha=$SHA kjoring=$GITHUB_RUN_ID kode=\([0-9]\)$/\1/p" gate-k.txt | tail -n 1)   # (the gate's own line, as above; none: the answer stands)
+          c=$(python3 porten/tools/autofix/gate.py --les gate.json --sha "$SHA" --kjoring "$GITHUB_RUN_ID" | sed -n 's/^KODE \([0-9]\)$/\1/p' | tail -n 1)   # (from the file, as above)
           if [ "$c" = 0 ] || [ "$c" = 3 ]; then cp gate-k.txt gate.txt; cat gate.txt; echo "code=$c" >> "$GITHUB_OUTPUT"; else echo "kontroll-ok kunne ikke leses på nytt (kode $c): svaret står som det var"; fi
       # (steg 231: an artifact can be swapped by a job that runs the fix's code later in the run; a job's output cannot. The jobs
       # that merge and release take the gate's answer only when it is the file with this fingerprint)
@@ -653,10 +654,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ needs.plan.outputs.pr }}
+          SHA: ${{ needs.plan.outputs.sha }}
         run: |
           # code 3: stopped for its risk alone (hoy; middels over its budget or without the check's yes, G2), tested and without a
-          # fault: ready for Jonas' click (18.11.2026)
-          if [ "${{ needs.gate.outputs.code }}" = 3 ]; then
+          # fault: ready for Jonas' click (18.11.2026). Read from the gate's answer itself, for this commit in this run (gate.py --les),
+          # not from the job's output alone: without that answer the fix is «stoppet», never «venter på ditt klikk»
+          kode=$(python3 porten/tools/autofix/gate.py --les svar/gate.json --sha "$SHA" --kjoring "$GITHUB_RUN_ID" 2>/dev/null | sed -n 's/^KODE \([0-9]\)$/\1/p' | tail -n 1)
+          if [ "$kode" = 3 ] && [ "${{ needs.gate.outputs.code }}" = 3 ]; then
             gh label create venter-pa-jonas --color FBCA04 --description "Klar: middels eller høy risiko, venter på ett klikk fra Jonas" 2>/dev/null || true
             gh pr edit "$PR" --add-label venter-pa-jonas
             gh pr edit "$PR" --remove-label autofix-stoppet 2>/dev/null || true   # (steg 228: tested and without a fault now, whatever an earlier run said)
@@ -668,7 +672,7 @@ jobs:
             { echo "Porten stoppet den automatiske rettingen. Den venter på Jonas."; echo; echo '```'; head -c 3500 svar/gate.txt; echo '```'; echo; echo "---"; echo "_Automatisk retting (.github/workflows/autofix.yml)_"; } > body.md
           fi
           gh pr comment "$PR" --body-file body.md
-          [ "${{ needs.gate.outputs.code }}" = 3 ] || exit 1
+          [ "$kode" = 3 ] && [ "${{ needs.gate.outputs.code }}" = 3 ] || exit 1
 
   mot-main:
     # (steg 231) the fix alone on main, built and tested where nothing can be taken or changed: this job reads only, has no secret
@@ -721,41 +725,43 @@ jobs:
           SLIPP_SHA: ${{ needs.utfall.outputs.slipp_sha }}
           MAIN: ${{ needs.utfall.outputs.main }}
         run: |
-          # mm/status says how far it came: plukk (the fix does not apply to main), porten (the gate stops it there), bygget,
+          # "$M/status" says how far it came: plukk (the fix does not apply to main), porten (the gate stops it there), bygget,
           # testene, or ok. «slipp» reads it, and trusts none of it for the decision
-          mkdir -p mm; st(){ echo "$1" > mm/status; echo "mot main: $1"; }
+          # (outside the tree: the gate does not write its answer into the tree it reads, gate.py ut_ok. With mm/ in the tree, as in
+          # the first form of this job, the gate refused, and every fix was stopped here with «porten»)
+          M="$RUNNER_TEMP/mm"; mkdir -p "$M"; st(){ echo "$1" > "$M/status"; echo "mot main: $1"; }
           st startet
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git cat-file -e "$SLIPP_SHA^{commit}" 2>/dev/null || git fetch -q "https://github.com/$GITHUB_REPOSITORY.git" "$SLIPP_SHA"
           git checkout -q -f -B "slipp/auto-$PR" "$MAIN"
           # (steg 225: tools/release/patchplukk.py places the fix's own entry in the patch notes at the top of main's notes when that
           # is the only conflict)
-          if ! git cherry-pick -x "$SLIPP_SHA" > mm/pick.txt 2>&1 && ! { [ -f porten/tools/release/patchplukk.py ] && python3 porten/tools/release/patchplukk.py "$SLIPP_SHA" >> mm/pick.txt 2>&1; }; then
-            tail -n 3 mm/pick.txt; st plukk; exit 0
+          if ! git cherry-pick -x "$SLIPP_SHA" > "$M/pick.txt" 2>&1 && ! { [ -f porten/tools/release/patchplukk.py ] && python3 porten/tools/release/patchplukk.py "$SLIPP_SHA" >> "$M/pick.txt" 2>&1; }; then
+            tail -n 3 "$M/pick.txt"; st plukk; exit 0
           fi
-          git rev-parse 'HEAD^{tree}' > mm/tre
+          git rev-parse 'HEAD^{tree}' > "$M/tre"
           set +e
           # (--kyst, steg 228: this build too has the whole coast's map packs, as the gate's test jobs; requests: tools/map/game.py fetches them)
           pip install -q requests > /dev/null 2>&1 || true
-          python3 porten/tools/autofix/gate.py --kyst --forbered --alt --repo . --base "$MAIN" --kontroll svar/gate.json --out mm/del-main.json > mm/forbered.txt 2>&1
-          tail -n 5 mm/forbered.txt
+          python3 porten/tools/autofix/gate.py --kyst --forbered --alt --repo . --base "$MAIN" --kontroll svar/gate.json --out "$M/del-main.json" > "$M/forbered.txt" 2>&1
+          tail -n 5 "$M/forbered.txt"
           # (this job's own reading of the answers, to know whether to go on and which tests are the proof; «slipp» takes the decision)
-          python3 porten/tools/autofix/gate.py --avgjor --rent --repo . --base "$MAIN" --kontroll svar/gate.json --dir mm --out mm/gate-main-her.json > mm/gate-main-her.txt 2>&1; code=$?
+          python3 porten/tools/autofix/gate.py --avgjor --rent --repo . --base "$MAIN" --kontroll svar/gate.json --dir "$M" --out "$M/gate-main-her.json" > "$M/gate-main-her.txt" 2>&1; code=$?
           set -e
-          tail -n 20 mm/gate-main-her.txt
+          tail -n 20 "$M/gate-main-her.txt"
           if [ "$code" != 0 ]; then st porten; exit 0; fi
           # the build that goes out (live-drift fase 4): built from this branch exactly as deploy.yml builds the production
-          { pip install -q requests && KYST_CHANNEL=prod python3 tools/map/game.py && KYST_CHANNEL=prod KYST_PWA=1 node build.mjs; } > mm/auto.txt 2>&1 || { tail -n 8 mm/auto.txt; st bygget; exit 0; }
-          names=$(python3 -c "import json; t=json.load(open('mm/gate-main-her.json')).get('tests', {}); print(' '.join(dict.fromkeys(['boottest'] + (t.get('bevis') or []))))" 2>/dev/null || echo boottest)
-          echo "$names" > mm/names
-          KYST_DIST=dist-pwa python3 tests/run.py smoke $names >> mm/auto.txt 2>&1 || { tail -n 8 mm/auto.txt; st testene; exit 0; }
-          grep -q ' 0 FEIL' mm/auto.txt || { tail -n 8 mm/auto.txt; st testene; exit 0; }
+          { pip install -q requests && KYST_CHANNEL=prod python3 tools/map/game.py && KYST_CHANNEL=prod KYST_PWA=1 node build.mjs; } > "$M/auto.txt" 2>&1 || { tail -n 8 "$M/auto.txt"; st bygget; exit 0; }
+          names=$(python3 -c "import json; t=json.load(open('$M/gate-main-her.json')).get('tests', {}); print(' '.join(dict.fromkeys(['boottest'] + (t.get('bevis') or []))))" 2>/dev/null || echo boottest)
+          echo "$names" > "$M/names"
+          KYST_DIST=dist-pwa python3 tests/run.py smoke $names >> "$M/auto.txt" 2>&1 || { tail -n 8 "$M/auto.txt"; st testene; exit 0; }
+          grep -q ' 0 FEIL' "$M/auto.txt" || { tail -n 8 "$M/auto.txt"; st testene; exit 0; }
           st ok
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: mot-main
-          path: mm/          # (one folder, so the artifact holds its files and nothing else; «slipp» unpacks it into a folder of its own)
+          path: ${{ runner.temp }}/mm/          # (one folder, so the artifact holds its files and nothing else; «slipp» unpacks it into a folder of its own)
           if-no-files-found: warn
           retention-days: 7
       - if: always()
@@ -896,8 +902,9 @@ jobs:
           # main. The files, the size, the code and the risk are read here, from this job's own tree; only the tests' answers are «mot-main»'s)
           python3 porten/tools/autofix/gate.py --avgjor --rent --repo tre --base "$MAIN" --kontroll svar/gate.json --dir mm --out gate-main.json > gate-main.txt 2>&1
           set -e
-          # (the gate's own last line for the commit this job made, in this run; never the exit code: a gate that did not run says nothing)
-          code=$(sed -n "s/^AVGJORT sha=$(git -C tre rev-parse HEAD) kjoring=$GITHUB_RUN_ID kode=\([0-9]\)$/\1/p" gate-main.txt | tail -n 1); code=${code:-2}
+          # (the answer from the file the gate wrote, for the commit this job made, in this run: gate.py --les. Never the exit code, and
+          # never the printout, which carries text «mot-main» wrote)
+          code=$(python3 porten/tools/autofix/gate.py --les gate-main.json --sha "$(git -C tre rev-parse HEAD)" --kjoring "$GITHUB_RUN_ID" | sed -n 's/^KODE \([0-9]\)$/\1/p' | tail -n 1); code=${code:-2}
           tail -n 20 gate-main.txt
           if [ "$code" != 0 ]; then
             say "Rettingen ligger på testutgaven, men porten stoppet den mot spillernes versjon (main), så den slippes ikke alene. Den kommer til detstorebla.no med neste slipp.
@@ -909,8 +916,12 @@ jobs:
           fi
           # the emergency brake's lock (live-drift fase 4, tools/server/vakt/brems.py): while https://detstorebla.no/nodbrems.json answers,
           # nothing goes out by itself; Jonas lifts it with a release he starts
-          if curl -fsS -o /dev/null "https://detstorebla.no/nodbrems.json?t=$(date +%s)" 2>/dev/null; then
-            say "Rettingen ligger på testutgaven, men nødbremsen har stoppet automatiske slipp (https://detstorebla.no/nodbrems.json). Den kommer til detstorebla.no med neste slipp Jonas starter."
+          # (only «not found» means no brake: before the coordinator's second check of steg 231 a server that did not answer, or
+          # answered with a fault, read as no brake)
+          brems=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 "https://detstorebla.no/nodbrems.json?t=$(date +%s)" 2>/dev/null || true)
+          if [ "$brems" != 404 ]; then
+            if [ "$brems" = 200 ]; then say "Rettingen ligger på testutgaven, men nødbremsen har stoppet automatiske slipp (https://detstorebla.no/nodbrems.json). Den kommer til detstorebla.no med neste slipp Jonas starter."
+            else say "Rettingen ligger på testutgaven, men det lot seg ikke lese om nødbremsen står (https://detstorebla.no/nodbrems.json svarte ${brems:-ikke}), så den slippes ikke alene. Den kommer til detstorebla.no med neste slipp."; fi
             exit 0
           fi
           # the build that goes out, tried where it is served first (live-drift fase 4; Jonas: «Verifisering av nøyaktig det bygget som skal ut

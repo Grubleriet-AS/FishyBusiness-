@@ -445,9 +445,10 @@ STUBS = {  # what the release step calls, as commands that only write down that 
     'gh': 'if [ "$1 $2" = "pr view" ]; then echo %s; fi' % ('f' * 40),
     # (git -C <folder>: the release job keeps main and the fix in a folder of its own, steg 231)
     'git': 'if [ "$1" = -C ]; then shift 2; fi; case "$1" in rev-parse) echo %s;; cherry-pick) echo plukket;; esac' % ('e' * 40),
-    'python3': 'case "$*" in *"kanari.py inn"*"--modus siste"*) echo grunnen; exit ${STUB_SISTE:-0};; *"kanari.py inn"*) echo grunnen; exit ${STUB_INN:-0};; "-c "*|"-I -c "*) echo boottest;; *tests/run.py*) echo "2 OK, 0 FEIL";; *"gate.py --avgjor --rent --repo tre"*) echo "AVGJORT sha=%s kjoring=$GITHUB_RUN_ID kode=0";; esac' % ('e' * 40),
+    'python3': 'case "$*" in *"kanari.py inn"*"--modus siste"*) echo grunnen; exit ${STUB_SISTE:-0};; *"kanari.py inn"*) echo grunnen; exit ${STUB_INN:-0};; "-c "*|"-I -c "*) echo boottest;; *tests/run.py*) echo "2 OK, 0 FEIL";; *"gate.py --les gate-main.json"*) echo "KODE 0";; esac',
     # (node: the build; it leaves the app's version file, as build.mjs does, which the release job asks for before it uploads)
-    'curl': 'exit 22', 'pip': '', 'node': 'mkdir -p dist-pwa; echo "{}" > dist-pwa/version.json', 'rsync': '', 'install': '', 'ssh': ''}
+    'curl': 'echo 404',   # (no emergency brake: the file is not there)
+     'pip': '', 'node': 'mkdir -p dist-pwa; echo "{}" > dist-pwa/version.json', 'rsync': '', 'install': '', 'ssh': ''}
 
 
 SLIPPSTEG = ('Slipper rettingen til spillerne: køen', 'Rettingen alene på main: bygget og testene', 'Slipper rettingen til spillerne')
@@ -465,7 +466,7 @@ def kjor_steg(scripts, d, n, **env):
     for k, body in STUBS.items():
         f = os.path.join(bin_, k); open(f, 'w').write('#!/bin/sh\necho "%s $*" >> "$TRACE"\n%s\n' % (k, body)); os.chmod(f, 0o755)
     e = dict(os.environ, PATH=bin_ + os.pathsep + os.environ.get('PATH', ''), HOME=os.path.join(w, 'home'), TRACE=os.path.join(w, 'trace'), PR='600', BASE=WORK, GH_TOKEN='x',
-             DEPLOY_HOST='h', DEPLOY_KEY='k', DEPLOY_KNOWN_HOSTS='k', GITHUB_SERVER_URL='https://x', GITHUB_REPOSITORY='x/y', GITHUB_RUN_ID='1', **dict({'KANARI': '', 'KO': ''}, **env))
+             DEPLOY_HOST='h', DEPLOY_KEY='k', DEPLOY_KNOWN_HOSTS='k', GITHUB_SERVER_URL='https://x', GITHUB_REPOSITORY='x/y', GITHUB_RUN_ID='1', RUNNER_TEMP=w, **dict({'KANARI': '', 'KO': ''}, **env))
     # (the gate's answer, in the folder the jobs unpack it into, and its fingerprint as the job «gate» gives it)
     import hashlib
     os.makedirs(os.path.join(w, 'svar')); os.makedirs(os.path.join(w, 'tre')); open(os.path.join(w, 'svar', 'gate.json'), 'w').write('{}'); e['SUM'] = hashlib.sha256(b'{}').hexdigest()
