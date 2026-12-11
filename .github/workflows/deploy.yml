@@ -16,12 +16,24 @@
 # only. Needs the secrets GATE_HOST, GATE_KEY and GATE_KNOWN_HOSTS (printed by tools/server/gate/setup.sh); without them the job
 # stops on main: a release must not pass without the gate. The database key is on the gate's server only, not a secret here.
 # Needs the secrets DEPLOY_HOST (the server's address), DEPLOY_KEY (the private deploy key) and DEPLOY_KNOWN_HOSTS (ssh-keyscan of
+# From steg 228 (11.12.2026; Jonas with the question tool, valg 6 A and part of valg 5 A of docs/planer/actions-gjennomgang.md) the
+# test edition is no longer rolled out at every push to the working branch (151 roll-outs in 14 days): it goes out when someone asks
+# («Run workflow» on the working branch, or the same through the API; the gate of the automatic fixes does that for what it has
+# merged, autofix.yml), and else once an hour, and then only when something that rolls out has changed since the roll-out before
+# (the job «plan», tools/release/utrulling.py; the commit of the roll-out before is in test.detstorebla.no/utrullet.json, written
+# below). An hour with nothing new builds nothing, so «at» in version.json stands for the night's release (tools/release/slipp.py:
+# six hours on the test edition). The unit tests run only when the core, the unit tests or something they read has changed since
+# that roll-out; always on main, at a commit asked for, and when the roll-out before is not known. A push to main rolls out to the
+# production exactly as before.
 # the server); without DEPLOY_HOST it builds and stops. The real-time relay (tools/server/rt) goes up beside the site, to /srv/detstorebla/rt, and the VHF talk relay (tools/server/vhf) to /srv/detstorebla/vhf.
 name: Appen på Hetzner
 on:
   push:
-    branches: [main, ccr-5e1ba2f4-pusvyd]
+    branches: [main]
     paths: ['src/**', 'build.mjs', 'tools/map/kart.json', 'tools/map/kart-release.json', 'tools/map/game.py', 'tools/server/**', '.github/workflows/deploy.yml']
+  # the hour for the test edition (a scheduled run is the default branch's, which is the working branch): only when something has changed
+  schedule:
+    - cron: '23 * * * *'
   workflow_dispatch:
     inputs:
       commit:
@@ -38,7 +50,30 @@ concurrency:
   group: hetzner-${{ github.ref_name == 'main' && 'prod' || 'test' }}
   cancel-in-progress: false
 jobs:
+  plan:
+    # whether this run rolls out, and whether the unit tests run first (steg 228). Anything that fails here is «yes» to both
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      kjor: ${{ steps.p.outputs.kjor }}
+      enhet: ${{ steps.p.outputs.enhet }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - id: p
+        env:
+          EVENT: ${{ github.event_name }}
+          GREN: ${{ github.ref_name }}
+        run: |
+          python3 tools/release/utrulling.py plan --event "$EVENT" --gren "$GREN" > plan.txt || true
+          grep -q '^kjor=' plan.txt && grep -q '^enhet=' plan.txt || printf 'kjor=ja\nenhet=ja\nhvorfor=planen kunne ikke regnes ut\n' > plan.txt
+          cat plan.txt; grep -E '^(kjor|enhet)=(ja|nei)$' plan.txt >> "$GITHUB_OUTPUT"
   deploy:
+    needs: plan
+    # (also when «plan» itself failed: then nothing is known, and the roll-out goes as before)
+    if: ${{ !cancelled() && needs.plan.outputs.kjor != 'nei' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -76,8 +111,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      # the unit tests of the core (tests/unit/run.mjs, 29.10.2026): seconds, no browser; a red one stops the roll-out before the map is fetched
+      # the unit tests of the core (tests/unit/run.mjs, 29.10.2026): no browser; a red one stops the roll-out before the map is fetched.
+      # Over four minutes on GitHub's machine (measured 11.12.2026), so from steg 228 only when «plan» does not say that neither the
+      # core, the unit tests nor what they read has changed since the roll-out before; always on main and at a commit asked for
       - name: Unit tests of the core
+        if: ${{ needs.plan.outputs.enhet != 'nei' || github.ref_name == 'main' || inputs.commit }}
         run: node tests/unit/run.mjs
       - name: The whole coast's map packs (the kart- release tools/map/kart-release.json names, else the newest, joined with src/data/map)
         run: |
@@ -85,6 +123,12 @@ jobs:
           python3 tools/map/game.py
       - name: The app
         run: KYST_PWA=1 node build.mjs
+      # the commit this roll-out is of, beside the test edition's build (steg 228): what the hour's «plan» and the release
+      # (tools/release/slipp.py) compare with. The branch tip also at a commit asked for, so the hour does not roll the tip out
+      # over a build someone asked for. Never in the production's build
+      - name: The roll-out's mark (the test edition only)
+        if: ${{ github.ref_name != 'main' }}
+        run: printf '{"commit":"%s"}\n' "$GITHUB_SHA" > dist-pwa/utrullet.json
       # the boot test on the build that goes out (tests/boottest.py, 29.10.2026): the game must start, read a save and step its clock
       # with the whole coast's packs and no page error, or nothing is uploaded. KYST_SEED=1 is the tests' default; run.py judges the
       # output as it does locally (FEIL lines, page errors, Python errors)
