@@ -1,0 +1,125 @@
+# Grunnmuren: Driften uten Jonas (plan, 11.12.2026)
+
+**Status:** plan, venter på klarsignal. Ingenting er bygd.
+
+## Hva Jonas ba om
+
+Jonas 10.–11.12.2026, i økta «Driftsrutine status»:
+
+- «Jeg har et mål om å kunne kjøre ut 50 rettinger i døgnet på sikt på full hel-automatikk. Hele support-driften av dette spillet skal automatiseres uten at det trenger meg, det er målet mitt.»
+- «Jeg har ikke lyst til å måtte flette PRer hele dagen, jeg vil at systemet automatiseres i så stor grad som mulig, men som man fortsatt kan være trygg på at ikke slipper destruktive ting til spillet.»
+- «Jeg har et Ultra-abonnement … og jeg bryr meg ikke om kostnaden. For min del er tidsbruk også penger. Jeg har allerede neste prosjekt klart på bordet, og vil gjerne lansere det, men føler ikke jeg kan før "grunnmuren er trygg".»
+
+Planen er drøftet med Gemini i tre runder (Jonas limte inn svarene). Det Gemini la til og som står her: sperren mot sløyfer i skriptet og ikke i instruksen, korte felt i skjemaet til kodeagenten, en fil med spillets regler for svarene, og plikten til å holde den oppdatert når mekanikken endres. Det som ble lagt bort: vektorsøk for ønskene (Opus leser alle på én gang), 10 % kanari i 30 minutter (for få økter hos oss), og å skille ut motoren som mal nå (først når den har holdt en uke).
+
+## Ferdig når (hele planen): sju dager på rad uten Jonas
+
+Grunnmuren er trygg når Driften har gått **sju dager på rad** uten at Jonas har flettet, merket eller rettet noe, og i hele perioden:
+
+1. Ingen sak eller klynge er tatt av en Opus-agent mer enn én gang uten at det ble en PR eller en lukket sak (låsens historikk, `laas.py`).
+2. Rettinger med lav og middels risiko har gått ut til spillerne uten klikk, i snitt minst 5 i døgnet (målet for dette trinnet; 50 er neste plan).
+3. Ingen tilbakerulling har rammet en lagring, og ingen lagring er tapt (lagringsporten, `save-audit`).
+4. Ingen ny melding fra en spiller har stått uten notat og uten sendt svar i over 24 timer.
+5. Jonas har fått én melding om dagen (dagsmeldingen) og ikke trengt å gjøre noe ut fra den, utover det som er hans etter «Det Jonas beholder».
+
+## Det som finnes i dag (målt 10.–11.12.2026)
+
+- **Driften** (`tools/drift/RUTINE.md`, planlagt oppgave `trig_01U6Q88HroVFLRYZJiYm9ko5`): hver time på Sonnet 5.5, én Opus-agent per kjøring, én felles lås (`auto/kjorer`, `tools/triage/laas.py`), `OPUS_TAK = 10` i døgnet (`tools/triage/klynge.py`).
+- **Utbyttet siste døgn:** 10 Opus-kjøringer, én PR med en retting (#496). Fem endte med `trenger-jonas` etter 2–3 minutter: ikke en feil (#988, et designvalg), krever Blender (#389), retting i en høy-fil (`klynge:50dcc36e`), kan ikke gjenskapes (`klynge:901aae95`). Tilbakemelding #989 er tatt fire ganger og sluppet etter 13–180 sekunder uten PR og uten sak, så den står fortsatt øverst. Trolig årsak (ikke bekreftet): agenten fant den alt rettet (`tools/feilretting/RUTINE.md` punkt 5, «En tilbakemelding som alt er rettet»), og koordinatoren noterte den ikke på nytt.
+- **Porten** (`tools/autofix/gate.py`, `tools/ci/risiko.py`): bare `lav` går ut av seg selv (høyst 150 linjer og 6 filer); rød test før og grønn etter kreves; bygget prøves på `test.detstorebla.no/auto/` (`tools/release/autoprove.py`). Av de 17 siste flettede automatiske rettingene gikk 4 ut av seg selv, 13 ventet på Jonas.
+- **Feil i porten funnet 11.12.2026:** skjermbildene i en retting telles som 1998 linjer hver når grenen har skråstrek i navnet (`fiks/ÅÅÅÅ-MM-DD-…`), fordi `SHOT` i `gate.py` bare godtar `docs/pr/<ett ledd>/`. PR #523 ble meldt med «4032 linjer endret» for en endring på tre linjer. Hver retting med skjermbilder (det vil si nesten alle i UI-et) blir dermed for stor for `lav` og venter på Jonas.
+- **Notatene:** den lette modellen noterer hver melding hver time etter fast skjema (`tools/feedback/notatskjema.py`: type, område, alvor, `kort` med egne ord, `svar`). 11.12 morgen var bare 2 meldinger ikke notert. **Svaret er et forslag som Jonas sender** (`supabase/functions/feedback-agent`, `op: note`); bare «rettet»-svaret med takk-haill sendes av seg selv (`klynge.py --belonn`, `agent_fixed`).
+- **Sakene:** 6 åpne saker, rundt 280 ønsker og balansemeldinger løse (`agent.py cases`). Køen i `klynge.py` er full: «De 150 tyngste noterte fyller vinduet».
+- **Kodeagenten får spillerens egen tekst** når meldingen er ny (`feedback.json`), ellers notatet.
+- **Nødbremsen** (`tools/server/vakt/brems.py`) ser på alle spillere i to timer etter hvert slipp og ruller tilbake på 2 × krasj (minst 20 økter) eller en ny alvorlig feiltype i minst 3 økter (`NY_SIGN`). Utgavene ligger i egne mapper med en peker (`tools/server/utgave.py`).
+- **Trafikken:** rundt 18 000 økter i uka (`agent.py uke`), det vil si rundt 100 i timen i snitt og langt færre om natta.
+
+## Det Jonas beholder (forslag, se valg 1)
+
+Ekte penger og Stripe, `src/legal/`, lagringsformatet (`ui/02-format-state.js`, `kystfiske_v2`, `save_put*`), destruktive endringer i databasen, kontosletting, og **sperrene selv** (porten, `risiko.py`, workflowene, rutinene): får systemet endre egne sperrer uten Jonas, kan det godkjenne seg selv. Byggingen av denne planen rører sperrene, så PR-ene fra fasene under flettes av Jonas, én gang.
+
+## Fasene
+
+G1 og G2 rører ulike filer og kan gå i hver sin økt samtidig. G3 deler rutinefilene med G1 og starter når G1 er flettet. G4 rører serveren og kommer sist. Opus i hele kjeden fra G1 (Jonas 11.12: kostnaden teller ikke; tiden gjør).
+
+### G1: Sløyfesperren, skjemaet og forsjekken (økt A)
+
+Filer: `tools/triage/klynge.py`, `tools/triage/laas.py`, `tools/feedback/notatskjema.py`, `tools/drift/RUTINE.md`, `tools/feilretting/RUTINE.md`; den planlagte oppgaven «Driften» (modellen).
+
+- **Sperren i skriptet:** `klynge.py` leser låsens historikk og deler ikke ut en id som er tatt de siste 24 timene uten at en PR eller en `trenger-jonas`-sak nevner den. To tak uten resultat gir saken status «prøvd» med grunnen, uten Opus. Et notat som begynner med `rettet:` teller som behandlet (finnes for klynger; sjekkes for `#N`).
+- **Utfallet «alt rettet» registreres av skriptet**, ikke av modellens hukommelse: agenten svarer med commit-en, og koordinatoren kaller ett verktøy som skriver notatet, statusen og karantenen i samme kall.
+- **Forsjekken** før Opus: typen må være `teknisk`; ett notat sier hvilke filer det trolig gjelder; krever det Blender eller et designvalg, går det rett til saken «Jonas» eller ønskene uten Opus.
+- **Skjemaet til kodeagenten:** agenten får bare feltene (type, område, alvor, `kort`, gjentakbar, versjon, plattform, klyngens normaliserte melding), hvert felt kappet (forslag: 200 tegn) og skrevet med egne ord (sjekken mot spillerens ord finnes alt i `notatskjema.py`). Aldri `feedback.json`.
+- **Flere rettinger per kjøring:** koordinatoren tar de neste i køen etter hverandre så lenge kjøringen er under 50 minutter; `OPUS_TAK` heves (forslag: 40), og taket telles på startede agenter med et utfall, ikke på låsetak.
+- **Opus som koordinator** (oppgavens modell byttes).
+- Tester: `klynge.py --selftest`, `laas.py --selftest`, `notatskjema.py`s egne sjekker; en ny sjekk som er rød på dagens kode: samme id tatt to ganger innen 24 timer.
+- Ferdig når: (1) en id kan ikke deles ut to ganger på 24 timer uten resultat (selvtest rød før, grønn etter); (2) «alt rettet» skrives av ett verktøykall; (3) kodeagentens oppgave inneholder ingen tekst fra `feedback.json` (sjekk i selvtesten); (4) første døgn etter flettingen: andelen Opus-kjøringer med PR eller lukket sak er over 70 %.
+
+### G2: Porten slipper middels uten klikk (økt B)
+
+Filer: `tools/autofix/gate.py`, `tools/ci/risiko.py`, `.github/workflows/autofix.yml`, en ny `tools/autofix/kontroll.md` (oppgaven til kontroll-agenten), `tools/feilretting/RUTINE.md` punkt 6 (bare kontrollen; G1 eier resten av fila: rekkefølgen avtales, eller G2 venter på G1 for denne linja), `CLAUDE.md` og `docs/regler-bakgrunn.md` (via `/ny-regel`).
+
+- **Skjermbildefeilen:** `SHOT` godtar `docs/pr/<gren med skråstrek>/`. Rød test først: #523s filliste gir 4032 linjer i dag.
+- **Diff-budsjett for middels:** høyst 40 kodelinjer og 3 filer i `src/` (tester og skjermbilder teller ikke), ingen nye navn på toppnivå i det delte skopet, ingen endrede lagrede felt (sjekket av en maskin mot lagringsformatet). Over grensen: PR til Jonas som før.
+- **Den uavhengige kontrollen:** etter kodeagenten starter koordinatoren en fersk Opus-agent med bare diffen, testresultatene og skjemaet fra G1 (ikke spillerens tekst, ikke kodeagentens forklaring). Den svarer ja/nei på en fast liste: kan dette endre lagringer, penger, andre båttyper eller redskap; gjør det det oppgaven sier og ikke mer; er testen en ekte gjenskaping. Ett nei, eller usikker: PR til Jonas. Svaret står som en kommentar og merkelappen `kontroll-ok`, satt etter den siste commit-en; porten sjekker rekkefølgen.
+- **Middels ut:** med alle fire (testene, budsjettet, `kontroll-ok`, prøven på `/auto/`) flettes en middels retting og slippes alene slik `lav` gjør i dag, med nødbremsen etter.
+- Ferdig når: (1) #523s filliste gir under 40 linjer (rød før, grønn etter); (2) en middels retting over budsjettet, eller uten `kontroll-ok`, eller med merkelappen satt før siste commit, stoppes (tre sjekker i `gate.py`s selvtest); (3) en middels retting som holder, flettes og slippes uten klikk på testprosjektet; (4) regelen i `CLAUDE.md` er skrevet om med Jonas' ord og bakgrunnen.
+
+### G3: Sakene, svarene og oppryddingen (økt C, etter G1)
+
+Filer: `tools/feedback/agent.py`, `supabase/functions/feedback-agent/` og en migrering (svaret sendes av agenten; `hoy`, deploy av Jonas), ny `docs/spill-faq.md`, ny `tools/ci/faqsjekk.py`, `tools/feilretting/RUTINE.md` punkt 3–4.
+
+- **Spillets regler for svar:** `docs/spill-faq.md`, skrevet fra systemdokumentene (kvoter, redskap, mottak, økonomi, Fiskarlaget, veiledningen), bare det som er sant i koden nå, med kilden per avsnitt.
+- **Sperren mot at svarene lyver:** `faqsjekk.py` gjør en PR som endrer mekanikkfilene (lista står i skriptet) uten å røre `spill-faq.md` eller systemdokumentet, til en PR for Jonas i stedet for en automatisk retting. Den kobles inn i porten etter G2.
+- **Svarene sendes av seg selv** (valg 2): ros, svar fra FAQ-en, ønsker («notert, i saken N») og grunnstøtinger; meldinger som lover noe, gjelder penger eller kontoen, går til Jonas. Status `besvart` holder spørsmål ute av feilstatistikken.
+- **Sakene:** Opus leser alle løse ønsker og balansemeldinger på én gang og samler dem i saker med antall stemmer; deretter sorteres de nye mot sakene hver time.
+- **Oppryddingen av de ~900:** i bolker på 100 per kjøring over to–tre døgn, så brukstaket ikke tømmes. Økta leser selv de 30 første svarene før resten sendes.
+- **Vinduet på 150** i `klynge.py` heves eller fylles ikke lenger av grunnstøtinger og ros.
+- Ferdig når: (1) `spill-faq.md` finnes og hvert avsnitt har en kilde i koden eller systemdokumentet; (2) `faqsjekk.py` stopper en mekanikkendring uten FAQ (rød før, grønn etter); (3) løse ønsker under 30, saker med stemmetall; (4) ingen melding eldre enn 24 timer uten notat og svar.
+
+### G4: Kanarislipp per retting (økt D, etter G2)
+
+Filer: `tools/server/utgave.py`, Caddy-oppsettet og `tools/server/setup.sh`, `tools/server/vakt/brems.py`, `.github/workflows/slipp.yml` og `autofix.yml`.
+
+- En retting slippes først til en andel av spillerne (fast per spiller, så samme spiller ikke bytter versjon). Andelen dimensjoneres etter trafikken: med rundt 100 økter i timen trengs trolig 25–50 % i to timer for at krasjtallet skal si noe; **en ny feiltype som bare finnes i den nye versjonen, ruller tilbake alene** (som `NY_SIGN`, men bare blant kanarispillerne).
+- Holder den, går den til alle; ellers tilbake og en sak, uten varsel til Jonas (står i dagsmeldingen).
+- Jonas kjører `setup.sh` på serveren (`docs/spill-dette/grunnmuren-g4.md`).
+- Ferdig når: (1) to versjoner serveres samtidig, fast per spiller (test mot testadressen); (2) en kunstig feil som bare finnes i kanariversjonen, ruller tilbake innen tiden; (3) en retting uten feil går til alle av seg selv.
+
+### G5: Dagsmeldingen og prøveuka
+
+- Én melding til Jonas om morgenen (push og `/admin`): hva som gikk ut, hva som ble rullet tilbake, hva som venter på ham, og de fem punktene i «Ferdig når» med dagens tall. Bygges på `ukesrapport.py`.
+- Prøveuka telles fra dagen G1–G4 er ute. Brytes et punkt, rettes årsaken, og uka starter på nytt.
+
+## Valgene
+
+1. **Hva går ut uten Jonas etter G2?**
+   - **A (anbefalt):** lav og middels; Jonas beholder listen i «Det Jonas beholder». Den dekker det som ikke kan rulles tilbake, og er sjelden nok til å ikke stå i veien.
+   - B: som A, og også lagring og konto som ikke endrer formatet, bak lagringsporten. Senere, etter prøveuka.
+   - C: som i dag (bare lav).
+2. **Svarene til spillerne:**
+   - **A (anbefalt):** sendes av seg selv, unntatt svar som lover noe eller gjelder penger eller konto. Uten det kan ikke punkt 4 i «Ferdig når» holde.
+   - B: agenten foreslår, Jonas eller Magnus sender (som i dag).
+3. **De gamle meldingene (de ~900):**
+   - **A (anbefalt):** alle får et kort svar som passer (rettet, i en sak, eller FAQ), og lukkes. Det gir spillerne svar og tømmer køen.
+   - B: bare de siste 30 dagene får svar; eldre lukkes uten svar.
+
+## Det som er antatt eller usikkert
+
+- **Brukstaket på abonnementet** er ikke kjent i tall. Driften og Jonas' egne økter deler det; 15.11.2026 sto rutinen på pause for å spare tokens. Første uka med Opus i hele kjeden måles på forbruket i hver kjøring (`costUSD` i kjøringenes resultat) og Jonas ser på bruken i claude.ai.
+- **Kontroll-agenten er ikke helt uavhengig:** den kjører med de samme tilgangene som kodeagenten. G1s skjema (ingen spillertekst) og at merkelappen må komme etter siste commit, gjør det vanskelig å lure, men det egentlige nettet er nødbremsen og G4.
+- **Årsaken til #989-sløyfen** er ikke bekreftet; sperren i G1 virker uansett årsak.
+- **Kanariandelen** i G4 er et anslag; den settes fra trafikken per time før den slås på.
+- **Skjemaet** demper lureforsøk, men fjerner dem ikke: den lette modellen skriver feltene.
+- **5 rettinger i døgnet** er et anslag på hva køen har av rettbare feil; måles i prøveuka.
+
+## Det planen ikke gjør
+
+- 50 rettinger i døgnet: flere agenter samtidig i egne grener og lås per fil kommer i en egen plan etter prøveuka.
+- Utskilling av motoren som mal for neste spill: først når prøveuka har holdt; det spillspesifikke samles likevel på ett sted der koden skrives nå.
+- Vektorsøk, en egen tjeneste på serveren for svarene.
+- Endringer i flytene for ekte penger, `src/legal/` eller lagringsformatet.
+
+## Status
+
+- 11.12.2026: planen skrevet i økta «Driftsrutine status». Venter på Jonas' valg og klarsignal.
