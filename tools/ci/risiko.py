@@ -129,9 +129,11 @@ def line_class(line):
 def code_of(line):
     """A changed line as it is read for what it does: '' only when the whole line is a // comment. Nothing else is cut away (a
     trailing comment, a line inside /* */): a «//» can stand in a string with code after it, and a line that starts with * can be a
-    product, so they are read as code and may stop a fix that only names something in a comment."""
+    product, so they are read as code and may stop a fix that only names something in a comment. A // line with a backtick or
+    «${» is read as code too (11.12.2026): inside a template text a line that begins with // is no comment, and those two are
+    what can run code from there or end the text."""
     c = line.strip()
-    return '' if c.startswith('//') else c
+    return '' if c.startswith('//') and '`' not in c and '${' not in c else c
 
 
 def top_names(lines):

@@ -116,7 +116,10 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-        run: gh api -X DELETE "repos/${{ github.repository }}/issues/$PR/labels/kontroll-ok" > /dev/null && echo "kontroll-ok tatt av PR #$PR: den har fått en ny commit"
+        # (a block: on one line YAML ended the command at « #» in «PR #$PR», inside its quotes, and the job never ran it; found by
+        # the check of PR #571, 11.12.2026. The gate itself asks that the label is set after the last commit, so nothing went out on a stale yes)
+        run: |
+          gh api -X DELETE "repos/${{ github.repository }}/issues/$PR/labels/kontroll-ok" > /dev/null && echo "kontroll-ok tatt av PR #$PR: den har fått en ny commit"
   plan:
     # only the routine's own PRs from this repository, with the label, while the switch is on; or a trial by hand
     if: >-

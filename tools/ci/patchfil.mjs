@@ -19,7 +19,10 @@ const ID = /^[a-z0-9][a-z0-9-]*$/, DATO = /^([0-9]{2})\.([0-9]{2})\.([0-9]{4})(?
 // cannot be seen or that turn the reading direction, a character that could not be read (U+FFFD), a lone surrogate, and the marks
 // the build itself reads in a source file (@include(, @text(, @patch(, @@: the independent check of the step laid a document into
 // the page with the first of them).
-const FORBUDT = /[<>\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff\ufff9-\ufffd]|\p{Cs}|@@|@(?:include|text|patch)\(/u;
+// (11.12.2026, the check of PR #571: the newer direction marks U+2066–2069 and U+061C and the characters that show nothing; and a text
+// has at least one Latin letter or digit, SYNLIG. A fixed list of characters, the same as in patchfil.py, not the Unicode classes)
+const FORBUDT = /[<>\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0\ufff9-\ufffd]|\p{Cs}|@@|@(?:include|text|patch)\(/u;
+const SYNLIG = /[0-9A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f]/;
 const datoOk = m => m && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 2024 && +m[3] <= 2100 && (m[4] === undefined || (+m[4] <= 23 && +m[5] <= 59));
 
 // The entry of one file's text, or why it is not one: {e} or {feil}.
@@ -29,7 +32,7 @@ export function les(navn, tekst){
   if (typeof tekst !== 'string' || tekst.length > MAKS.fil) return {feil:'fila er større enn ' + MAKS.fil + ' tegn'};
   let e; try { e = JSON.parse(tekst); } catch (x) { return {feil:'ikke gyldig JSON'}; }
   if (!Array.isArray(e) || e.length !== 5) return {feil:'ikke en liste med de fem feltene [id, dato, tittel, title, linjer]'};
-  const [id, dato, no, en, linjer] = e, tekstOk = (s, n) => typeof s === 'string' && s.trim().length > 0 && s.length <= n && !FORBUDT.test(s);
+  const [id, dato, no, en, linjer] = e, tekstOk = (s, n) => typeof s === 'string' && s.trim().length > 0 && s.length <= n && !FORBUDT.test(s) && SYNLIG.test(s);
   if (id !== stamme) return {feil:'id-en (' + String(id).slice(0, 40) + ') er ikke filas navn'};
   if (typeof dato !== 'string' || !datoOk(DATO.exec(dato))) return {feil:'datoen er ikke dd.mm.åååå, med eller uten klokkeslett (tt:mm) etter'};
   if (!tekstOk(no, MAKS.tittel) || !tekstOk(en, MAKS.tittel)) return {feil:'tittelen mangler på et av språkene, er for lang, eller har tegn en tekst ikke skal ha (< > eller kontrolltegn)'};
