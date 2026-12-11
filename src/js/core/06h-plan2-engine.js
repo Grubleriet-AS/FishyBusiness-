@@ -169,6 +169,26 @@ function plan2DayEv(o, D){
   const X = o.stats && o.stats.days ? o.stats.days.find(x => x.d === D.d) : null;
   plan2Ev('plan_day', {d:D.d, min:D.m, n, trips:X ? X.trips : 0, kg:X ? X.kg : 0, kr:X ? X.kr : 0, caught:X ? X.caught || 0 : 0, out:X ? X.out || 0 : 0, boat:S.boat ? S.boat.type : null, v:o.v || null});
 }
+// plan2Make answers after its awaits, when the fleet loop has let go and S is the boat you follow: what it says is said on the plan's own
+// boat (before, a make that failed for another boat in the fleet stopped her plan with your boat's name in the message, and the log took
+// your boat's place and status; found by the independent check of #539)
+function p2On(vid, fn){ const v = typeof vesselById === 'function' ? vesselById(vid) : null; if (v && v.id !== S.cur) return onVessel(v, fn); return fn(); }
+const plan2MakeFail = (o, vid) => err => { if (err && o.on) p2On(vid, () => plan2Stop(o, 'make', err, err)); };
+// a plan the page could not make (Start, «Hent redskapet»): the toast says it, and the log keeps it
+function plan2MakeErr(o, vid, err){ if (o && err) p2On(vid, () => plan2Note(o, 'err', 'make', 'Planen kunne ikke lages: ' + err, 'The plan could not be made: ' + err)); }
+// the time of an entry on the page, said from now by the game's date: «i dag 09:00», «i går 22:00», «8.3. 10:00»
+function plan2LogWhen(t, now){
+  const H = t / 60, g = gDate(H), dd = Math.round((H - driftHod(H) - (now / 60 - driftHod(now / 60))) / 24), c = driftClock(driftHod(H)), dm = g.getUTCDate() + '.' + (g.getUTCMonth() + 1) + '. ' + c;
+  return dd === 0 ? ['i dag ' + c, 'today ' + c] : dd === -1 ? ['i går ' + c, 'yesterday ' + c] : [dm, dm];
+}
+// the feedback's meta kept under the server's limit (fb_send drops all of it over 4 000 bytes, as jsonb text): the plan's log goes first,
+// then the plan; the rest is not touched
+function plan2MetaFit(M, max){
+  const size = () => new TextEncoder().encode(JSON.stringify(M)).length;
+  if (M.plan && size() > max) M.plan = {...M.plan, log:[]};
+  if (M.plan && size() > max) delete M.plan;
+  return M;
+}
 // for the feedback (ui/06e-feedback.js): the state and the last codes, no texts, a few hundred bytes
 function plan2Brief(o){
   if (!o) return null; const r = o.run, w = r && r.wait;
@@ -191,12 +211,12 @@ function plan2Pause(o){
 // «Slett driftsplanen» (ui/05d-plan2.js), also while the plan is on (06.12.2026; before, the button did nothing then): the trip she is
 // on for the plan ends where she is, as Pause ends it (anchored where it can; the gear in the sea stays), and the plan is gone. True when
 // a trip was cut. Nothing of the trip is left as a route of your own, which would hold the next plan («Venter: du har tatt over båten»)
-function plan2Delete(o){ const hm = o.home, cut = !!(S.plan && S.plan.ops); if (cut) plan2Pause(o); S.ops = null; if (isBerth(hm)) havnFree(hm); return cut; }
+function plan2Delete(o){ const hm = o.home, cut = !!(S.plan && S.plan.ops); if (cut) plan2Pause(o); if (o.dag){ plan2DayEv(o, o.dag); o.dag = null; } S.ops = null; if (isBerth(hm)) havnFree(hm); return cut; }
 // Start: a plan paused at sea (or started there) lays the day from where she lies, after the rest if the day's work is spent (plan2Spent);
 // an anchor Pause dropped comes up when she goes (depart weighs it), so she lies at anchor through that rest instead of drifting
 function plan2Start(o){
   const sea = S.boat.status !== 'port' && !(o.homeA && dist(S.boat.pos, o.homeA) < 0.4);
-  o.on = true; o.stop = null; o.held = null; o.hold = 0; o.paused = null; if (o.t0 == null) o.t0 = S.t;
+  o.on = true; o.stop = null; o.held = null; o.hold = 0; o.paused = null; o.blk = null; if (o.t0 == null) o.t0 = S.t;
   o.run = sea ? {day:null, i:0, trip:null, wait:null, replan:true, dayN:(o.run && o.run.dayN) || 0} : null;
   plan2Note(o, 'start', sea ? 'sea' : 'port', 'Du startet planen.', 'You started the plan.');
 }
@@ -212,7 +232,7 @@ function plan2Resume(o){
   if (plan2HandJig()){ S.plan = null; endFishing('move'); }
   else if (b.status === 'sailing' && !b.tow && !S.shelter && ((S.plan && !S.plan.ops) || (typeof helmOn === 'function' && helmOn()))){
     S.plan = null; if (typeof helmOff === 'function') helmOff(); b.status = 'idle'; b.v = 0; }
-  o.held = null; o.hold = 0; if (o.run){ o.run.wait = null; o.run.trip = null; o.run.replan = true; }
+  o.held = null; o.hold = 0; o.blk = null; if (o.run){ o.run.wait = null; o.run.trip = null; o.run.replan = true; }
   plan2Note(o, 'resume', null, 'Du ga båten tilbake til planen.', 'You gave the boat back to the plan.');
 }
 // who sails her: null when she can go; {wait} when she waits; else what is missing. The watch asleep in the bunks counts as aboard
@@ -344,7 +364,7 @@ function plan2Minute(o, H, b){
   plan2MeRest(o, H);
   if (o.hold && H < o.hold) return 'w:' + (o.run && o.run.wait ? o.run.wait.k : 'hold');
   if (!plan2Made(o)){ if (plan2Building(o)) return 'w:make'; const C = plan2Check(o); if (!C.ok){ plan2Stop(o, 'check', C.errors[0], C.errors[0]); return 'stop'; }
-    plan2Wait(o, 'make', 'Lager planen på nytt …', 'Making the plan again …', H + 1 / 60); plan2Make(o, err => { if (err && o.on) plan2Stop(o, 'make', err, err); }); return 'w:make'; }
+    plan2Wait(o, 'make', 'Lager planen på nytt …', 'Making the plan again …', H + 1 / 60); plan2Make(o, plan2MakeFail(o, S.cur)); return 'w:make'; }
   // a trip that ended where it should (at anchor), or anywhere else (a stop at sea, a takeover): the day goes on from here
   if (o.run && o.run.trip){ const tr = o.run.trip; o.run.trip = null; plan2Caught(o, tr); if (tr.sok) plan3SokEnd(o, tr, H); if (tr.anchor && b.anch) o.run.i = tr.to + 1; else o.run.replan = true; }
   P2_DEPTH = 0; plan2Decide(o, H);

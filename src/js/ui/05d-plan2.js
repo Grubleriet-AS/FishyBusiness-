@@ -220,11 +220,8 @@ const PLAN2UI = (() => {
   }
   // «Hvorfor den sto stille» (#539): the plan's own log, newest first, with the sea and your energy when it happened; Start, Pause and
   // «Gi tilbake» stand plainly among them, so a stop is read with what came before it
-  const LOGN = 10, LOGHARD = ['stop', 'stall', 'fail', 'held'];
-  function logWhen(t){
-    const H = t / 60, g = gDate(H), dd = Math.round((H - driftHod(H) - (S.t / 60 - driftHod(S.t / 60))) / 24), c = driftClock(driftHod(H));
-    return dd === 0 ? L('i dag ', 'today ') + c : dd === -1 ? L('i går ', 'yesterday ') + c : g.getUTCDate() + '.' + (g.getUTCMonth() + 1) + '. ' + c;
-  }
+  const LOGN = 10, LOGHARD = ['stop', 'stall', 'fail', 'held', 'err'];
+  const logWhen = t => L(...plan2LogWhen(t, S.t));
   function logCard(o){
     const E = (o.log || []).slice(-LOGN).reverse(); if (!E.length) return '';
     const cond = e => e.kind === 'start' || e.kind === 'pause' || e.kind === 'resume' ? '' : '<small>' + [e.hs != null ? L('sjø ', 'sea ') + fmt(e.hs, 1) + ' m' : null, e.w != null ? L('vind ', 'wind ') + fmt(e.w, 0) + ' m/s' : null, L('energi ', 'energy ') + e.e + ' %'].filter(Boolean).join(' · ') + '</small>';
@@ -261,12 +258,12 @@ const PLAN2UI = (() => {
     const stale = o.v === DRV3 && (p2Auto(o) || p2Sno(o)) && (o.p3v || 0) < 4 && !plan2State(o).sets.length;
     if (plan2Made(o) && o.places.length && !stale){ go(); return; }
     if (stale) redo(o);
-    const mk = busy0 = Date.now(); plan3Make(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err) toast(err); else go(); rerender(); });
+    const mk = busy0 = Date.now(), vid = S.cur; plan3Make(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else go(); rerender(); });
   }
   // the gear in the sea is fetched on one trip while the plan is off (choice 2 A): a day of hauls without setting again, then home
   function fetch(o){
     if (o.v === DRV3 && !o.ring){ toast(L('Velg et sted først.', 'Choose a place first.')); return; }
-    if (!plan2Made(o)){ const mk = busy0 = Date.now(); plan3Make(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err) toast(err); else fetch(o); rerender(); }); return; }
+    if (!plan2Made(o)){ const mk = busy0 = Date.now(), vid = S.cur; plan3Make(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else fetch(o); rerender(); }); return; }
     plan2Abort(o); o.fetch = true; o.on = true; o.stop = null; o.held = null; o.hold = 0; o.run = null; o.paused = null; toast(L('Båten går ut og henter redskapet.', 'The boat goes out to fetch the gear.'));
   }
   function act(a, d){
