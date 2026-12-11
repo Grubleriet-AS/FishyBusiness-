@@ -5,7 +5,7 @@ anywhere: it only asks the public address, with cookies it makes itself.
 
     python3 tools/release/kanariprove.py https://test.detstorebla.no
 
-It checks: (1) a request with no cookie gets one (dsb_b, a year, HttpOnly); (2) each of the 256 buckets gets the same edition every
+It checks: (1) a request with no cookie gets one (dsb_b, 30 days, HttpOnly); (2) each of the 256 buckets gets the same edition every
 time it asks (three rounds), for version.json, sw.js and the page alike; (3) exactly the lower half gets the trial edition and the upper
 half the ordinary one; (4) a cookie that is not ours gets a new one and an edition. Prints OK or FEIL lines; exit 0 when all hold.
 Without the trial (or before setup.sh) it is red at (1) and (3): that is how it is seen red first.
@@ -31,7 +31,7 @@ def main():
     ok = True
     body, sc = get(base, 'version.json')
     mine = [c for c in sc if c.startswith('dsb_b=')]
-    ok &= check(len(mine) == 1 and 'Max-Age=31536000' in mine[0] and 'HttpOnly' in mine[0] and 'Secure' in mine[0], 'a request with no cookie is given dsb_b', sc)
+    ok &= check(len(mine) == 1 and 'Max-Age=2592000' in mine[0] and 'HttpOnly' in mine[0] and 'Secure' in mine[0], 'a request with no cookie is given dsb_b', sc)
     body, sc = get(base, 'version.json', ck(5))
     ok &= check(not [c for c in sc if c.startswith('dsb_b=')], 'a request with the cookie is not given a new one', sc)
     body, sc = get(base, 'version.json', 'ikke-var')
