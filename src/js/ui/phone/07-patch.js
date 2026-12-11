@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['p160', '11.12.2026', 'Kartet', 'The chart', [
+       ['Kartet slutter ikke lenger å la seg dra og zoome etter en berøring som ble avbrutt (for eksempel av en sveip fra kanten på iPhone). Før måtte spillet startes på nytt.', 'The chart no longer stops panning and zooming after a touch that was interrupted (for instance by a swipe from the edge on iPhone). Before, the game had to be restarted.']]],
     ['planly-111226', '11.12.2026', 'Driftsplan', 'Operations plan', [
        ['Går båten i ly for været mens den ligger på sjøen for planen (til ankers eller ved redskapet), er det planens tur. Før stoppet planen som om du hadde tatt over båten, og båten ble liggende med fangsten om bord til du ga den tilbake.', 'When the boat goes to shelter from the weather while lying at sea for the plan (at anchor or by the gear), it is the plan\'s trip. Before, the plan stopped as if you had taken the boat over, and she lay with the catch aboard until you gave her back.']]],
     ['garnsett-111226', '11.12.2026', 'Redskap', 'Gear', [

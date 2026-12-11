@@ -824,6 +824,10 @@ if (window.visualViewport){ visualViewport.addEventListener('resize', pinKb); vi
 // pointer: pan, pinch, tap
 const ptrs = new Map(); let drag = null, pinch = null;
 svg.addEventListener('pointerdown', e => {
+  // a first finger (isPrimary: no other touch is on the screen) clears what an earlier touch left behind: a lift that never reached
+  // the chart (iOS: a system gesture, the app sent away) kept its finger in ptrs, and every new finger was counted as the second, so
+  // the chart neither panned nor pinched until the game was started again (tilbakemelding #330, like #277)
+  if (e.isPrimary && ptrs.size){ if (drag && drag.wp) routeDragCancel(drag.wp); if (drag && drag.pm) PLANMAP.dragCancel(drag.pm); ptrs.clear(); pinch = null; drag = null; }
   svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if (ptrs.size === 1){ drag = {sx:e.clientX, sy:e.clientY, cx:view.cx, cy:view.cy, moved:false}; const mp = toMap(e.clientX, e.clientY); drag.set = setGrab(mp); drag.pm = !drag.set && typeof PLANMAP !== 'undefined' ? PLANMAP.grab(mp) : null; drag.wp = drag.set || drag.pm ? null : routeGrab(mp);   // (PLANMAP.grab has nothing to drag since Driftsplan 3, ui/03g-planmap.js)
     // a finger held still sets your own mark: told at the lift by the events' own times, not by a timer, which on a slow frame ran
