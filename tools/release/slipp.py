@@ -118,20 +118,6 @@ def why(c):
     return ' og '.join(w)
 
 
-def merke_ok(c):
-    return isinstance(c, str) and bool(re.fullmatch(r'[0-9a-f]{40}', c))
-
-
-def ikke_paa_test(merke, endret):
-    """Why the head is not what stands on the test edition, '' when it is: merke is the commit in the test edition's utrullet.json,
-    endret the files that roll out and differ between that commit and the head (None when git does not know the commit). No mark
-    (a build from before steg 228, or the file could not be read): '', and the check of the times stands alone, as before."""
-    if not merke_ok(merke): return ''
-    if endret is None: return 'testutgaven er bygd fra en commit som ikke finnes her (%s): kan ikke se om hodet har stått der' % merke[:12]
-    if endret: return 'hodet har endringer som ruller ut, og som ikke er på testadressen ennå (%d filer, f.eks. %s): be om en utrulling, eller vent på timen' % (len(endret), endret[0])
-    return ''
-
-
 def version(url):
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'slipp.py'}), timeout=15) as r:
@@ -504,14 +490,6 @@ def main():
     if tv.get('at') and lastsrc and hours is not None:
         built = datetime.datetime.fromisoformat(tv['at'].replace('Z', '+00:00')).timestamp()
         if int(lastsrc) > built: halt('bygg', 'siste endring som ruller ut, er nyere enn bygget på testadressen (kjøringen går ennå, eller den er rød)')
-    # steg 228 (11.12.2026): the test edition is rolled out once an hour and when asked, not at every push, so the head is often
-    # ahead of it. The times above do not see a change that was committed before the build and merged after it; the roll-out's own
-    # mark does (deploy.yml writes the commit beside the build): what rolls out must be the same in that commit and in the head
-    if not a.offline:
-        mk = version(TEST_URL.rsplit('/', 1)[0] + '/utrullet.json').get('commit')
-        d = subprocess.run(['git', 'diff', '--name-only', str(mk), head, '--'] + DEPLOYS, cwd=ROOT, capture_output=True, text=True) if merke_ok(mk) else None
-        w = ikke_paa_test(mk, None if d is None or d.returncode else [f for f in d.stdout.split('\n') if f])
-        if w: halt('bygg', w)
 
     if a.staar and not base: sys.exit('--staar trenger main å regne fra (ikke med --last).')
     if a.staar:                                       # (07.12.2026) the morning's word to Jonas, from what the gate waits for
@@ -561,12 +539,6 @@ def selftest():
     g = globals(); bad = 0
     def chk(c, what, got):
         nonlocal bad; bad += 0 if c else 1; print(('OK   ' if c else 'FEIL ') + what, got)
-    # steg 228: the head must be what stands on the test edition, by the roll-out's own mark (ikke_paa_test)
-    m = 'a' * 40
-    chk(ikke_paa_test(m, []) == '', 'merket: det som ruller ut, er likt i merket og hodet: holder', ikke_paa_test(m, []))
-    chk('ikke er på testadressen' in ikke_paa_test(m, ['src/js/ui/05-phone.js']), 'merket: hodet har en endring som ikke er rullet ut: stopper', ikke_paa_test(m, ['src/js/ui/05-phone.js']))
-    chk('ikke finnes her' in ikke_paa_test(m, None), 'merket: commiten er ukjent: stopper', ikke_paa_test(m, None))
-    chk(ikke_paa_test(None, None) == '' and ikke_paa_test('main', ['src/x']) == '' and ikke_paa_test({'x': 1}, None) == '', 'merket mangler eller er ikke en commit: tidssjekken står alene, som før', '')
     # the merge of steg 176 brought ui/10f-cloud.js (saves): red; the crew fix after it (core/13-work.js, a patch note) is not
     ct = lambda h: int(git('log', '-1', '--format=%ct', h).strip())
     r176 = red_times('9b17b53^1', '9b17b53'); rcrew = red_times('4afff23^1', '4afff23') if has('4afff23') else None
