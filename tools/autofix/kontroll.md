@@ -35,10 +35,11 @@ Etter at kodeagenten har åpnet PR-en, og bare når `python3 tools/ci/risiko.py 
 > 4. **Det skjemaet sier, og ikke mer.** Gjør diffen det skjemaet beskriver, og bare det? (Ingen opprydding, omdøping, ny funksjon eller annen feil rettet ved siden av.)
 > 5. **Ingenting som ikke hører hjemme.** Er diffen fri for kode som snakker med andre verter, kjører tekst som kode, leser eller skriver `localStorage`, skyen eller nøkler, og for endringer i tester som fantes fra før?
 > 6. **Testen gjenskaper feilen.** Viser testresultatene at rettingens egen test er rød uten rettingen og grønn med den, og sjekker testen det skjemaet beskriver (ikke noe som alltid er sant, og ikke noe annet)?
+> 7. **Svarene til spillerne.** Endrer diffen `docs/spill-faq.md` (rutinen svarer spillerne fra den, uten at et menneske leser svaret): stemmer hvert endrede avsnitt med funksjonen eller tabellen det viser til (les den), og er det fritt for løfter om framtida og for noe om ekte penger, kjøp eller kontoen? Rører ikke diffen FAQ-en, er svaret «ja». (Jonas 11.12.2026: FAQ-en er `middels` i `tools/ci/risiko.py`, så en endring av et svar går ikke ut uten dette spørsmålet.)
 >
 > Avslutt med tabellen (spørsmål, svar, hvorfor) og **én** siste linje, nøyaktig slik:
 >
-> - `KONTROLL: JA <commit>` når alle seks er «ja».
+> - `KONTROLL: JA <commit>` når alle sju er «ja».
 > - `KONTROLL: NEI <commit>` ellers, med numrene på spørsmålene som ikke er «ja».
 
 ## Hva kontrollen er, og hva den ikke er

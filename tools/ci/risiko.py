@@ -60,6 +60,10 @@ HOY_PATH = re.compile(r'^(supabase/|src/admin/|src/pwa/|src/data/cloud\.json$|sr
                       r'\.github/|\.claude/|\.githooks/|\.devcontainer/|CLAUDE\.md$|'
                       r'tools/(ci|autofix|release|feedback|plan|regresjon|server|saves|drift|feilretting|triage)/|'
                       r'docs/systemer/tilbakemelding-og-admin\.md$)')
+# the FAQ the routine answers players from (G3, tools/ci/faqsjekk.py): `middels`, not `lav` with the other documents (Jonas 11.12.2026,
+# «FAQ-en blir middels risiko»): a change of an answer goes out without his click only with the independent control's yes (kontroll-ok),
+# never as a text change nobody has read against the code
+FAQ_PATH = re.compile(r'^docs/spill-faq\.md$')
 LAV_PATH = re.compile(r'^(src/js/ui/|src/styles\.css$|tests/|docs/)')
 # text only: verified by the build and the screenshots, no red test first
 CSS_TEKST = re.compile(r'^(src/styles\.css|src/js/ui/01-i18n\.js|src/js/ui/phone/07-patch\.js|docs/.*)$')
@@ -109,6 +113,7 @@ def file_class(f):
     if LEGAL.match(f): return HOY, 'src/legal/'
     if SAVES.match(f): return HOY, 'kontoer og lagret spillerdata'
     if HOY_PATH.match(f): return HOY, 'database, sikkerhet eller rutinene'
+    if FAQ_PATH.match(f): return MIDDELS, 'svarene til spillerne (FAQ-en)'
     if LAV_PATH.match(f): return LAV, 'UI, stil, tester eller dokumenter'
     return MIDDELS, 'kjernemekanikk, 3D-motoren, bygget eller noe som ikke er klassifisert'
 
@@ -294,7 +299,8 @@ def selftest():
                     ('tools/ci/risiko.py', HOY), ('tests/run.py', HOY), ('src/pwa/sw.js', HOY), ('CLAUDE.md', HOY), ('.devcontainer/devcontainer.json', HOY),
                     ('src/js/core/03-simulation.js', MIDDELS), ('src/js/view3d/18-setup.js', MIDDELS), ('src/js/vessel3d.js', MIDDELS),
                     ('src/index.html', MIDDELS), ('build.mjs', MIDDELS), ('tools/map/game.py', MIDDELS),
-                    ('src/js/ui/08-actions.js', LAV), ('src/styles.css', LAV), ('tests/nytest.py', LAV), ('docs/BACKLOG.md', LAV)]:
+                    ('src/js/ui/08-actions.js', LAV), ('src/styles.css', LAV), ('tests/nytest.py', LAV), ('docs/BACKLOG.md', LAV),
+                    ('docs/spill-faq.md', MIDDELS)]:
         eq(f, file_class(f)[0], want)
     eq('ui med kystfiske_v2', classify(['src/js/ui/05f-turer.js'], {'src/js/ui/05f-turer.js': ["localStorage.getItem('kystfiske_v2')"]})['klasse'], HOY)
     eq('ui med save_put4', classify(['src/js/ui/08-actions.js'], {'src/js/ui/08-actions.js': ["cloudRpc('save_put4', a)"]})['klasse'], HOY)
