@@ -766,7 +766,10 @@ jobs:
           { pip install -q requests && KYST_CHANNEL=prod python3 tools/map/game.py && KYST_CHANNEL=prod KYST_PWA=1 node build.mjs; } > "$M/auto.txt" 2>&1 || { tail -n 8 "$M/auto.txt"; st bygget; exit 0; }
           names=$(python3 -c "import json; t=json.load(open('$M/gate-main-her.json')).get('tests', {}); print(' '.join(dict.fromkeys(['boottest'] + (t.get('bevis') or []))))" 2>/dev/null || echo boottest)
           echo "$names" > "$M/names"
-          KYST_DIST=dist-pwa python3 tests/run.py smoke $names >> "$M/auto.txt" 2>&1 || { tail -n 8 "$M/auto.txt"; st testene; exit 0; }
+          # (each proof run as the gate ran it in the test jobs, gate.py --bevis-pa-bygg: a test in none of the lists, which a fix's
+          # new test is, runs with 3D. Before, tests/run.py was called here without --3d, and a fix whose proof was a new 3D test
+          # was red on this build and never went out alone: #536, 11.12.2026)
+          python3 porten/tools/autofix/gate.py --bevis-pa-bygg dist-pwa --plan "$M/gate-main-her.json" --repo . >> "$M/auto.txt" 2>&1 || { tail -n 8 "$M/auto.txt"; st testene; exit 0; }
           grep -q ' 0 FEIL' "$M/auto.txt" || { tail -n 8 "$M/auto.txt"; st testene; exit 0; }
           st ok
       - if: always()

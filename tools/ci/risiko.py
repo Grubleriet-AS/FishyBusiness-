@@ -238,7 +238,7 @@ _TAB = re.compile(r"""\s+|(?P<s>""" + _STR + r""")|[A-Za-z_$][A-Za-z0-9_$]*\s*:|
 # files had a tag or an entity when the rule came; seven old lines have \u2019, and are not touched by it.
 _TEKST_NEI = re.compile(r"""[<>]|&[A-Za-z#]|\\(?!['"\\])""")
 TAB_START = re.compile(r'^\s*const [A-Za-z_$][A-Za-z0-9_$]* = [\[{]\s*$')
-TAB_SLUTT = re.compile(r'^\s*[\]}];\s*$')
+TAB_SLUTT = re.compile(r'[\]}];\s*$')   # (the line that ends with «];» or «};»: the real list ends on the line of its last entry)
 
 
 def _tabell(line):
@@ -253,29 +253,32 @@ def _tabell(line):
     return out
 
 
-def tekst_feil(line):
-    """Why a line with the shape of a table entry is not text ('' when it is, or when the line is not such a line at all)."""
+def tekst_feil(line, f=None):
+    """Why a line with the shape of a table entry is not text ('' when it is, or when the line is not such a line at all). f: the
+    file; in the i18n table a text has no «\"» either: four places lay t() raw into an attribute (ui/07-guide.js), and no text there
+    has one (round 10 of the check of PR #571). The patch list's texts may: patch() escapes them."""
     ss = _tabell(line)
     if not ss: return ''
     for t in ss:
         if _TEKST_NEI.search(t.replace('\\\\', '')): return 'HTML, en entitet eller et tegn skrevet med omvendt skråstrek i en tekst (tekstene legges i siden som HTML)'
+        if f == TEKST_JS[0] and '"' in t: return 'et anførselstegn (") i en tekst i teksttabellen (tekstene står i attributter i siden)'
     return ''
 
 
-def tabell_linje(line):
+def tabell_linje(line, f=None):
     """Whether a changed line of one of TEKST_JS is only an entry of the table: the shape, at least one text (a line of only
     brackets and commas can move what a statement beside it means), and nothing in a text that is HTML."""
     ss = _tabell(line)
-    return bool(ss) and not tekst_feil(line)
+    return bool(ss) and not tekst_feil(line, f)
 
 
 def utenfor_tabell(text, linjer):
     """Whether one of these line numbers (from 1) of the file's text lies outside its tables. A table is the lines after
-    «const X = [» or «const X = {» up to the first line that is only «];» or «};». A table-shaped line outside one is code:
+    «const X = [» or «const X = {» up to the first line that ends with «];» or «};» (that line is the table's end, not in it). A table-shaped line outside one is code:
     «{a:'x'}» after an if is the if's body, and the statement after it runs always."""
     inne, i = set(), False
     for n, l in enumerate(text.split('\n'), 1):
-        if i and TAB_SLUTT.match(l): i = False
+        if i and TAB_SLUTT.search(l): i = False
         elif i: inne.add(n)
         elif TAB_START.match(l): i = True
     return any(n not in inne for n in linjer)
@@ -286,7 +289,7 @@ def bare_tekst(files, changed, utenfor=()):
     a table. changed None (the lines are not known): a change of a text table is then not called text. utenfor: the text tables
     with an added line outside a table."""
     if not files or not all(CSS_TEKST.match(f) for f in files): return False
-    return all(changed is not None and f not in utenfor and all(tabell_linje(l) for l in changed.get(f, [])) for f in files if f in TEKST_JS)
+    return all(changed is not None and f not in utenfor and all(tabell_linje(l, f) for l in changed.get(f, [])) for f in files if f in TEKST_JS)
 
 
 def classify(files, changed=None, lines=None, tests_cut=(), utenfor=()):
@@ -387,6 +390,19 @@ def selftest():
         " a:'Hei & hå, «du» – 5 × 3',", " a:'boat\\'s',", " a:'en \\\\ strek',", "function f(){ return '<b>'; }")], [True, True, True, True, True, True, False, False, False, False])
     eq('en linje av bare klammer og komma er ikke tekst', [tabell_linje(l) for l in ('{}', '  ],', ' },', "  ['a'],")], [False, False, False, True])
     eq('en tabellinje utenfor tabellen', [utenfor_tabell("const T = {\n a:'b',\n};\nfunction f(){\n  if (x)\n  {a:'x'}\n  g();\n}\n  const P = [\n  ['a'],\n  ];\n", ns) for ns in ([2], [6], [10], [2, 10], [1], [3], [11])], [False, True, False, False, True, True, True])
+    # round 10 of the check: the real list ends on the line of its last entry («…']]]];»), no line is only «];», so the rest of
+    # the file counted as inside the table
+    ekte = "  const P = [\n    ['a', 'A', [\n       ['b', 'B']]]];\n  const f = () => 0;\n  function g(){\n    if (x)\n      {'x'}\n    h();\n  }\n"
+    eq('tabellen slutter på linja som ender med «];», og linjene etter er utenfor', [utenfor_tabell(ekte, [n]) for n in (2, 3, 4, 7)], [False, True, True, True])
+    rot = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    for f in TEKST_JS:
+        try: ls = open(os.path.join(rot, f), encoding='utf-8').read().split('\n')
+        except OSError: continue
+        inne = [n for n in range(1, len(ls) + 1) if not utenfor_tabell('\n'.join(ls), [n])]
+        kode = [n for n, l in enumerate(ls, 1) if re.search(r'\bfunction\b|=>|\bif \(|\bfor \(|\breturn\b', l)]
+        eq('%s: tabellene er funnet, og ingen linje med kode ligger i en tabell' % f, (len(inne) > 50, [n for n in kode if n in inne]), (True, []))
+        eq('%s: hver linje i en tabell har tabellform, bortsett fra dem med byggets merke eller \\u2019' % f, [ls[n - 1].strip()[:60] for n in inne if _tabell(ls[n - 1]) is None and '/*@patch(' not in ls[n - 1]], [])
+    eq('et anførselstegn i en tekst i teksttabellen (tekstene står rått i attributter fire steder)', [bool(tekst_feil(l, f)) for l, f in ((""" speed:'Fart" style="position:fixed" x="',""", TEKST_JS[0]), (" a:'vanlig',", TEKST_JS[0]), ("""       ['Trykk "Tegn rute".', 'b'],""", TEKST_JS[1]))], [True, False, False])
     eq('css og tekst: nye oppføringer i teksttabellen', ct(i18n, " ny_tekst:'Hei', en_til:'Hallo «du»',", " tab_x:'Rute',  // (fanen)"), True)
     eq('en funksjon lagt til i teksttabellen er kode, ikke tekst', [ct(i18n, l) for l in ("function evil(){ fetch('/x'); }", " a:'x' + navigator.userAgent,", ' a:`x${document.title}`,', " a:f('x'),", " a:'x', b:(() => 1)(),",
         "const X = 1;", " a:'x'}; fetch('/x'); const Y = {b:'y',", " a:'x', // `${evil()}`", " a:b,")], [False] * 9)
