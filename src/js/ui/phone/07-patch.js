@@ -1,5 +1,7 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
   const PATCH = [
+    ['rutefane-111226', '11.12.2026', 'Kartplotteren', 'The chart plotter', [
+       ['Fanen som åpner rutelista i kartplotteren står litt inn fra kanten av skjermen. På iPhone lå den der telefonens egen sveipebevegelse fra kanten tok trykket.', 'The tab that opens the route list in the chart plotter stands a little in from the edge of the screen. On an iPhone it lay where the phone\'s own swipe from the edge took the tap.']]],
     ['planly-111226', '11.12.2026', 'Driftsplan', 'Operations plan', [
        ['Går båten i ly for været mens den ligger på sjøen for planen (til ankers eller ved redskapet), er det planens tur. Før stoppet planen som om du hadde tatt over båten, og båten ble liggende med fangsten om bord til du ga den tilbake.', 'When the boat goes to shelter from the weather while lying at sea for the plan (at anchor or by the gear), it is the plan\'s trip. Before, the plan stopped as if you had taken the boat over, and she lay with the catch aboard until you gave her back.']]],
     ['garnsett-111226', '11.12.2026', 'Redskap', 'Gear', [
