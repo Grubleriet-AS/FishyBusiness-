@@ -3805,7 +3805,7 @@ the phone's Sesong and Folk apps (05.10.2026; the rules are in core/09c-seasons.
 
 - **1** the phone's Sesong and Folk apps (05.10.2026; the rules are in core/09c-seasons.js and core/09d-folk.js)
 
-## `src/js/ui/06e-feedback.js` (319 linjer)
+## `src/js/ui/06e-feedback.js` (315 linjer)
 
 Tilbakemelding: the players' feedback on the phone (05.10.2026)
 

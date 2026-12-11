@@ -24,17 +24,13 @@ const FEEDBACK = (() => {
   const redraw = () => { if (PHONE.isOpen() && PHONE.app === 'tilbake') PHONE.render(); };
   const canSend = () => CLOUD.on && !D.busy && !D.imgBusy && !D.vBusy && (D.fid ? D.vids.length > 0 : !!D.topic && D.body.trim().length >= 3);
 
-  // where and how it was played: the build, the device and the view, and the boat (its position in lat/lon, 3 decimals), and the boat's
-  // operations plan as codes (#539, plan2Brief), kept under the server's limit by plan2MetaFit (the plan's log goes first, then the plan)
-  const META_MAX = 3800;
+  // where and how it was played: the build, the device and the view, and the boat (its position in lat/lon, 3 decimals)
   function meta(){
     let m = {}; try { m = cloudMeta(); } catch (e){}
     const b = S.boat, ll = b && b.pos ? natLL(b.pos) : null, q = typeof G3 !== 'undefined' && G3.quality ? G3.quality() : {};
-    let plan = null; try { plan = plan2Brief(S.ops); } catch (e){}
-    const M = {...m, w:innerWidth, h:innerHeight, dpr:Math.round((devicePixelRatio || 1) * 100) / 100, view:typeof G3 !== 'undefined' && G3.isActive() ? '3d' : 'kart',
+    return {...m, w:innerWidth, h:innerHeight, dpr:Math.round((devicePixelRatio || 1) * 100) / 100, view:typeof G3 !== 'undefined' && G3.isActive() ? '3d' : 'kart',
       lvl:q.lvl, fps:q.fps ? Math.round(q.fps) : null, st:b && b.status, port:b && b.port, pos:ll ? [Math.round(ll.lat * 1000) / 1000, Math.round(ll.lon * 1000) / 1000] : null,
-      t:Math.round(S.t || 0), tut:typeof tutOn === 'function' && tutOn() && tutStep() ? tutStep().id : null, energy:Math.round(S.energy || 0), plan};
-    return plan2MetaFit(M, META_MAX);
+      t:Math.round(S.t || 0), tut:typeof tutOn === 'function' && tutOn() && tutStep() ? tutStep().id : null, energy:Math.round(S.energy || 0)};
   }
 
   // a picture made smaller: a JPEG data URL with at most MAXPX on the long side and under MAXLEN characters
