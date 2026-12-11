@@ -60,7 +60,7 @@ PATCH_ID = re.compile(r"^\s*\['([A-Za-z0-9_.-]+)', '([^']*)', '((?:[^'\\]|\\.)*)
 EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 MAX_COMMITS, MAX_NOTES = 120, 40                     # a pull request's text holds 65 536 characters; the first release has thousands of commits
 TEST_URL, PROD_URL = 'https://test.detstorebla.no/version.json', 'https://detstorebla.no/version.json'
-HOURS_ON_TEST = 6                                    # V2 A: the test edition must have stood this long
+HOURS_ON_TEST = 0                                    # how long the test edition must have stood: 0 = no wait (Jonas 11.12.2026; before, V2 A: 6)
 NIGHT = (3, 5)                                       # V2 A: 03-05 Norwegian time
 
 
@@ -289,6 +289,13 @@ def stands(now, n, arrived, jonas, fresh, hold=()):
     return [head, 'Skriptets port holder nå: se Driftens melding fra i natt for hva som stoppet det (feillista, køen), eller si «slipp nå» i en økt.']
 
 
+def too_young(hours, need=None):
+    """'' when the test edition is old enough for a release nobody asked for, else the line that says why not. `need` hours
+    (HOURS_ON_TEST when not given); 0 means no age is asked, only that the build is there (the roll-out's own check)."""
+    need = HOURS_ON_TEST if need is None else need
+    return 'testutgaven har stått %.1f timer, kravet er %d' % (hours, need) if need and hours < need else ''
+
+
 TILBAKE_NADE = 30   # minutes: «Slipp» moves main and merges it back in the same job; until then nothing is wrong
 
 
@@ -345,15 +352,17 @@ def jonas_todo(stop, kinds):
     return ['merkelappen %s på slipp-PR-en: slippet rører %s%s' % (LABEL, ' og '.join([', '.join(what[:-1]), what[-1]]) if len(what) > 1 else what[0], ' (%s)' % tail if tail else '')] + rest
 
 
-def fresh_last_night(now, times):
+def fresh_last_night(now, times, need=None):
     """Whether the test edition was too young in the last night's window: the last change that rolls out before 05 came after 22:45
     (`times`: unix times of the commits that roll out; `now`: an aware datetime in Norwegian time). The routine's last run in the window
     is at 04:58, and the build stands on the test edition some six minutes after the commit: one after 22:52 is under six hours old
-    then; 22:45 leaves a little room."""
+    then; 22:45 leaves a little room. With no age asked (`need` 0) it is never too young."""
+    need = HOURS_ON_TEST if need is None else need
+    if not need: return False
     end = now.replace(hour=NIGHT[1], minute=0, second=0, microsecond=0)
     if now < end: end -= datetime.timedelta(days=1)
     before = [t for t in times if t <= end.timestamp()]
-    return bool(before) and max(before) > end.timestamp() - HOURS_ON_TEST * 3600 - 15 * 60
+    return bool(before) and max(before) > end.timestamp() - need * 3600 - 15 * 60
 
 
 def oslo_now():
@@ -496,7 +505,7 @@ def main():
             ' (og `_shared/` er endret: alle som bruker den)' if shared and funcs else '')); n += 1
     for l in srv_lines(srv):
         L.append('%d. %s' % (n, l)); n += 1
-    L.append('%d. Porten: «Appen på Hetzner» grønn på `%s`, testutgaven har stått minst %d timer uten en ny feil i feilvarselet, og ingenting i slippet venter på Jonas. Lagringsporten kjører i «Appen på Hetzner» på `main` etter flyttingen (hver spillers lagring startes med bygget før opplastingen; én som ikke starter, stopper slippet, og detstorebla.no står da som før).' % (n, head[:8], HOURS_ON_TEST)); n += 1
+    L.append('%d. Porten: «Appen på Hetzner» grønn på `%s`, %s, og ingenting i slippet venter på Jonas. Lagringsporten kjører i «Appen på Hetzner» på `main` etter flyttingen (hver spillers lagring startes med bygget før opplastingen; én som ikke starter, stopper slippet, og detstorebla.no står da som før).' % (n, head[:8], ('testutgaven har stått minst %d timer uten en ny feil i feilvarselet' % HOURS_ON_TEST) if HOURS_ON_TEST else 'bygget som slippes, står på testadressen')); n += 1
     L.append('%d. `main` flyttes fram til `%s` (ikke squash, ikke rebase: commitene skal være de samme som på arbeidsgrenen).' % (n, head[:8])); n += 1
     L.append('%d. Etterpå: «Appen på Hetzner» på `main` grønn, og `https://detstorebla.no/version.json` har ny versjon uten `ch`.' % n)
     L += ['', '## Patchnotatene som kommer med (%d)' % len(new_ids), '']
@@ -532,7 +541,7 @@ def main():
     if nb.get('aktiv'): halt('jonas', 'nødbremsen står (rullet %s tilbake til %s: %s): bare Jonas slipper nå' % (nb.get('fra'), nb.get('til'), str(nb.get('grunn', ''))[:80]))
     if not (NIGHT[0] <= now.hour < NIGHT[1]): halt('klokke', 'klokka er %s norsk tid, slippet går %02d–%02d' % (now.strftime('%H:%M'), NIGHT[0], NIGHT[1]))
     if hours is None: halt('bygg', 'testutgavens alder er ukjent (%s)' % (tv.get('err') or 'ikke spurt'))
-    elif hours < HOURS_ON_TEST: halt('test', 'testutgaven har stått %.1f timer, kravet er %d' % (hours, HOURS_ON_TEST))
+    elif too_young(hours): halt('test', too_young(hours))
     # the migrations (live-drift fase 3, 18.11.2026): ok by migsjekk (only expansion, safe twice) run from the gate's server in the
     # release (slipp.yml «migreringer: hetzner»); one that is jonas or stopp waits for Jonas to run it by hand
     mig_check = {}
@@ -744,10 +753,14 @@ def selftest():
         'jonas_todo: the label once for all it covers, the clock left out, the function as it is', jt)
     chk(jonas_todo(['klokka'], ['klokke']) == [], 'jonas_todo: nothing of his: nothing', '')
     oslo = datetime.timezone(datetime.timedelta(hours=1)); n8 = datetime.datetime(2026, 12, 7, 8, 58, tzinfo=oslo); at = lambda d, h, m=0: datetime.datetime(2026, 12, d, h, m, tzinfo=oslo).timestamp()
-    chk(fresh_last_night(n8, [at(6, 12), at(7, 1, 7)]) is True and fresh_last_night(n8, [at(6, 12), at(6, 22, 59)]) is True and fresh_last_night(n8, [at(6, 12), at(6, 22, 30)]) is False,
+    chk(fresh_last_night(n8, [at(6, 12), at(7, 1, 7)], 6) is True and fresh_last_night(n8, [at(6, 12), at(6, 22, 59)], 6) is True and fresh_last_night(n8, [at(6, 12), at(6, 22, 30)], 6) is False,
         'fresh_last_night: a change at 01:07 or 22:59 made the test edition too young for the last run at 04:58, one at 22:30 did not', '')
-    chk(fresh_last_night(n8, [at(6, 12), at(7, 7, 33)]) is False and fresh_last_night(n8, []) is False, 'fresh_last_night: a change after the window does not count, and no change at all is not young', '')
-    chk(fresh_last_night(datetime.datetime(2026, 12, 7, 4, 0, tzinfo=oslo), [at(6, 1, 7)]) is True, 'fresh_last_night: asked before 05, the night before is the one', '')
+    chk(fresh_last_night(n8, [at(6, 12), at(7, 7, 33)], 6) is False and fresh_last_night(n8, [], 6) is False, 'fresh_last_night: a change after the window does not count, and no change at all is not young', '')
+    chk(fresh_last_night(datetime.datetime(2026, 12, 7, 4, 0, tzinfo=oslo), [at(6, 1, 7)], 6) is True, 'fresh_last_night: asked before 05, the night before is the one', '')
+    # (Jonas 11.12.2026: the wait on the test edition is taken away; the number can be set back)
+    chk(too_young(0.6) == '' and too_young(0.0) == '' and too_young(-0.1) == '' and fresh_last_night(n8, [at(6, 12), at(7, 1, 7)]) is False,
+        'too_young: no age is asked of the test edition now, so a build that has stood 0.6 hours does not stop the night\'s release, and no night was «too young»', (too_young(0.6), HOURS_ON_TEST))
+    chk('kravet er 6' in too_young(0.6, 6) and too_young(6.0, 6) == '' and too_young(7.2, 6) == '', 'too_young: with a number set back, a younger build stops and says the number', too_young(0.6, 6))
     # the reserve of oslo_now (no tz database): an aware time with Norway's offset, so its timestamp is the real one
     import builtins
     real_import = builtins.__import__
