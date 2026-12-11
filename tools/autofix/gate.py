@@ -60,7 +60,9 @@ MAX_LINES, MAX_FILES = risiko.MAX_LINES, risiko.MAX_FILES   # 150 and 6 from 18.
 # the fix's own screenshots (tools/feedback/RUTINE.md, D4 26.10.2026: docs/pr/<branch>/staaende.jpg and liggende.jpg) are not lines of code:
 # Jonas 04.11.2026 «porten for automatiske rettinger skal slippe gjennom skjermbilder». Only new pictures there, each a real JPEG or PNG
 # under SHOT_MAX bytes and at most SHOT_N of them; any other binary file still counts as 1998 lines
-SHOT = re.compile(r'^docs/pr/[^/]+/[^/]+\.(jpe?g|png)$', re.I)
+# (11.12.2026, G2: the fix branches are fiks/<date>-<id>, so the folder is docs/pr/fiks/<date>-<id>/: one level only made every
+# screenshot count as 1998 lines, 4032 for the three lines of PR #523. No «..» and no dot folders)
+SHOT = re.compile(r'^docs/pr/(?:[A-Za-z0-9_][A-Za-z0-9_.-]*/){1,3}[A-Za-z0-9_][A-Za-z0-9_.-]*\.(jpe?g|png)$', re.I)
 SHOT_MAX, SHOT_N = 200 * 1024, 4
 RETRY = 2   # how many times a test red with the fix, green without, is run again alone before it stops the fix
 DELER = 3   # at most this many of GitHub's machines for the PR's tests (one more runs the fix's own tests on the working branch)
@@ -84,6 +86,22 @@ def shot_ok(f):
     head = subprocess.run(['git', 'cat-file', 'blob', 'HEAD:' + f], cwd=REPO, capture_output=True, check=True).stdout[:8]
     if not (head[:3] == b'\xff\xd8\xff' or head == b'\x89PNG\r\n\x1a\n'): return 'ikke et JPEG- eller PNG-bilde'
     return ''
+
+
+def size_of(numstat, added, ok=lambda f: ''):
+    """(lines, shots, faults) of `git diff --numstat` rows: the lines added and removed together, the fix's own new screenshots apart
+    (SHOT; ok(f) says why one is not a picture the gate takes), and any other binary file as 999 + 999 lines."""
+    lines, shots, why = 0, [], []
+    for l in numstat:
+        p = l.split('\t')
+        if len(p) != 3: continue
+        if p[0] == '-' and p[1] == '-' and p[2] in added and SHOT.match(p[2]):
+            w = ok(p[2])
+            if w: why.append('skjermbildet %s: %s' % (p[2], w))
+            else: shots.append(p[2])
+            continue
+        lines += (int(p[0]) if p[0].isdigit() else 999) + (int(p[1]) if p[1].isdigit() else 999)
+    return lines, shots, why
 
 
 def unit_own_any(files):
@@ -150,16 +168,8 @@ def check(base):
     if not files: R['why'].append('ingen endringer')
     # 2. the size (the screenshots apart, shot_ok)
     added = set(f for f in git('diff', '--name-only', '--diff-filter=A', mb, 'HEAD').split('\n') if f)
-    R['shots'] = []
-    for l in git('diff', '--numstat', mb, 'HEAD').split('\n'):
-        p = l.split('\t')
-        if len(p) != 3: continue
-        if p[0] == '-' and p[1] == '-' and p[2] in added and SHOT.match(p[2]):
-            why = shot_ok(p[2])
-            if why: R['why'].append('skjermbildet %s: %s' % (p[2], why))
-            else: R['shots'].append(p[2])
-            continue
-        R['lines'] += (int(p[0]) if p[0].isdigit() else 999) + (int(p[1]) if p[1].isdigit() else 999)
+    R['lines'], R['shots'], bad_shots = size_of(git('diff', '--numstat', mb, 'HEAD').split('\n'), added, shot_ok)
+    R['why'] += bad_shots
     if len(R['shots']) > SHOT_N: R['why'].append('%d skjermbilder, grensen er %d' % (len(R['shots']), SHOT_N))
     # (a test may be added to, never cut: a fix that makes a test green by taking a check out is not a fix)
     for l in git('diff', '--numstat', '--diff-filter=M', mb, 'HEAD', '--', 'tests/').split('\n'):
@@ -379,6 +389,13 @@ def selftest():
     case('uten svar', ['a', 'b'], [], {'a': 'OK'}, {}, {}, {}, want_why=1)
     # the fix's own unit test red on the working branch and green with it is the proof
     case('egen enhetstest', ['a'], [], {'a': 'OK'}, {}, {}, {}, unit_base=False, unit_own=True, want_why=0, want_risk=0, want_proof=['unit'])
+    # the size: the file list of PR #523 (the branch fiks/2026-12-11-t1047, 11.12.2026): two screenshots under docs/pr/<a branch with a
+    # slash>/, three lines of code, two of patch notes and a new unit test. Before G2 each screenshot counted as 1998 lines (4032 in all)
+    n[0] += 1
+    rows523 = ['-\t-\tdocs/pr/fiks/2026-12-11-t1047/liggende.jpg', '-\t-\tdocs/pr/fiks/2026-12-11-t1047/staaende.jpg',
+               '2\t1\tsrc/js/core/05-vessels.js', '2\t0\tsrc/js/ui/phone/07-patch.js', '31\t0\ttests/unit/blakveitesett.test.mjs']
+    got = size_of(rows523, {r.split('\t')[2] for r in rows523 if r.startswith('-')})
+    if got[0] >= 40 or len(got[1]) != 2: bad.append('fillista til #523: %d linjer og %d skjermbilder, skal være 36 og 2' % (got[0], len(got[1])))
     print('OK gate selftest (%d tilfeller)' % n[0] if not bad else '%d FEIL\n' % len(bad) + '\n'.join(bad))
     return 1 if bad else 0
 
