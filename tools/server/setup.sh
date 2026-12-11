@@ -20,10 +20,31 @@ set -euo pipefail
 DOMAIN=${1:?the domain, e.g. detstorebla.no}; KEY=${2:-}
 REF=${DSB_REF:-ccr-5e1ba2f4-pusvyd}; RAW="https://raw.githubusercontent.com/Grubleriet-AS/FishyBusiness-/$REF/tools/server"
 DKEY=/root/dsb-deploy; SITE=/srv/detstorebla
+# Through a pipe (curl | bash) the script's own text is not to be had, and the fingerprint at the end is reckoned over it too: the
+# script is fetched to a file, and that file is the one that runs (steg 230, 11.12.2026). From a checkout nothing is fetched.
+HERE=${BASH_SOURCE[0]:-}
+if [ -z "$HERE" ] || [ ! -f "$HERE" ]; then
+  SELF=$(mktemp -d /tmp/dsb-setup.XXXXXX)/setup.sh
+  curl -fsSL "$RAW/setup.sh" -o "$SELF"; bash -n "$SELF"
+  exec bash "$SELF" "$@" </dev/null
+fi
+# The fingerprint of what this run installs (steg 230; tools/release/oppsett.py reckons the same over the files in the repository, and
+# its selftest runs the lines between the two marks): one line «path sha256» for each file as it was fetched or stands installed, the
+# newlines at its end counted as one; the lines sorted, and the first 32 hex digits of their sha256. Written at the end, when all of
+# the above has gone through, to the one file the server shows of itself: https://$DOMAIN/oppsett.json (the fingerprint and the time,
+# nothing else). The release gate (tools/release/slipp.py) reads it: a release that changes these files goes in the night only when
+# the server shows the fingerprint they have in the commit being released.
+# >>> avtrykk
+FPL=""
+fp(){ FPL+="$1 $(printf '%s\n' "$2" | sha256sum | cut -d' ' -f1)"$'\n'; }
+fp_sum(){ printf '%s' "$FPL" | LC_ALL=C sort | sha256sum | cut -c1-32; }
+# <<< avtrykk
+OPPDIR=/var/lib/dsb-oppsett
 say(){ printf '\n== %s\n' "$*"; }
 [ "$(id -u)" = 0 ] || { echo "Run this as root (or with sudo)."; exit 1; }
 . /etc/os-release; case "${ID:-}" in ubuntu|debian) ;; *) echo "This script is for Ubuntu or Debian, not ${ID:-unknown}."; exit 1;; esac
 export DEBIAN_FRONTEND=noninteractive
+fp setup.sh "$(cat "$HERE")"
 
 # ---------- look first ----------
 say "Checking the server"
@@ -120,6 +141,7 @@ if [ -n "$HERE" ] && [ -f "$(dirname "$HERE")/rt-roll.sh" ]; then RR_SRC=$(cat "
 # fetched before any unit is written: without it the old units stay as they were, and the relay with them
 printf '%s' "$RR_SRC" | grep -q 'dsb-rt-roll' || { echo "tools/server/rt-roll.sh could not be fetched from $RAW, so the relay's units are left as they were. Try again (DSB_REF=<branch> if it is not on $REF yet)." >&2; exit 1; }
 printf '%s\n' "$RR_SRC" > /usr/local/sbin/dsb-rt-roll.new && chmod 755 /usr/local/sbin/dsb-rt-roll.new && mv /usr/local/sbin/dsb-rt-roll.new /usr/local/sbin/dsb-rt-roll
+fp rt-roll.sh "$(cat /usr/local/sbin/dsb-rt-roll)"
 install -d -m 755 -o root -g root /opt/dsb-rt
 install -d -m 755 -o root -g root "$SITE/rt-status"
 cat > /etc/systemd/system/dsb-rt.service <<EOF
@@ -301,6 +323,10 @@ if ! caddy validate --config "$CFN" --adapter caddyfile >/dev/null; then
 fi
 if [ -f /etc/caddy/Caddyfile ]; then cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.prev; fi
 mv "$CFN" /etc/caddy/Caddyfile; chmod 644 /etc/caddy/Caddyfile
+fp Caddyfile "$CF"
+# the folder of the one file the server shows of its own setup (Caddy's /oppsett.json): root's, outside the site's folders, so the
+# upload user cannot write it. The file itself is written last, below
+install -d -m 755 -o root -g root "$OPPDIR"
 systemctl enable --now caddy >/dev/null 2>&1 || true
 systemctl reload caddy || systemctl restart caddy
 
@@ -313,7 +339,11 @@ dpkg-reconfigure -f noninteractive unattended-upgrades
 
 # ---------- the watch on the database (tools/server/vakt, steg 138): a push through ntfy.sh when Supabase does not answer ----------
 say "The watch on the database"
-if [ -n "$HERE" ] && [ -f "$(dirname "$HERE")/vakt/setup.sh" ]; then bash "$(dirname "$HERE")/vakt/setup.sh"; else curl -fsSL "$RAW/vakt/setup.sh" | DSB_REF=$REF bash; fi
+# (fetched into a variable first, so what runs is what the fingerprint is reckoned over)
+if [ -n "$HERE" ] && [ -f "$(dirname "$HERE")/vakt/setup.sh" ]; then VS=$(cat "$(dirname "$HERE")/vakt/setup.sh"); bash "$(dirname "$HERE")/vakt/setup.sh"
+else VS=$(curl -fsSL "$RAW/vakt/setup.sh"); printf '%s\n' "$VS" | DSB_REF=$REF bash; fi
+fp vakt/setup.sh "$VS"
+fp vakt/vakt.sh "$(cat /opt/dsb-vakt/vakt.sh)"
 
 # ---------- what goes into GitHub ----------
 # ---------- the editions and the emergency brake (live-drift fase 4, 18.11.2026): tools/server/utgave.py and tools/server/vakt/brems.py ----------
@@ -324,6 +354,9 @@ for f in utgave.py vakt/brems.py; do
   python3 -m py_compile "$UDIR/$(basename "$f").new" && mv "$UDIR/$(basename "$f").new" "$UDIR/$(basename "$f")"
 done
 chown root:root "$UDIR"/*.py; chmod 644 "$UDIR"/*.py; rm -rf "$UDIR/__pycache__"
+# (the installed copies: one that did not compile was left as it was, and the fingerprint then says so)
+fp utgave.py "$(cat "$UDIR/utgave.py")"
+fp vakt/brems.py "$(cat "$UDIR/brems.py")"
 # current/ as a folder (before fase 4) becomes releases/<v> and the pointer, once; the site is served from the same files all the while
 runuser -u deploy -- python3 "$UDIR/utgave.py" omgjor
 cat > /etc/systemd/system/dsb-utgave.service <<EOF
@@ -393,6 +426,12 @@ echo "The brake: $(systemctl is-active dsb-brems.timer), the editions: $(systemc
 # utgave.py and brems.py just installed know the rest; the folders (kanari, kanarier) are made by utgave.py as the upload user when a
 # canary starts. It stays unused until the repository variable KANARI is set to on. The trial of the routing: docs/spill-dette/222.md
 echo "The canary: $(runuser -u deploy -- python3 "$UDIR/utgave.py" kanari | tr '\n' ' ')"
+
+# ---------- what this run installed, shown to the release gate (steg 230; the fingerprint is explained at the top) ----------
+OPP=$(fp_sum)
+printf '{"avtrykk":"%s","tid":"%s"}\n' "$OPP" "$(date -u +%Y-%m-%dT%H:%MZ)" > "$OPPDIR/.oppsett.json"
+chown root:root "$OPPDIR/.oppsett.json"; chmod 644 "$OPPDIR/.oppsett.json"; mv -f "$OPPDIR/.oppsett.json" "$OPPDIR/oppsett.json"
+echo "The setup's fingerprint: $OPP, shown at https://$DOMAIN/oppsett.json (in the repository, python3 tools/release/oppsett.py says whether it is the one the next release needs)"
 
 say "Done"
 echo "Caddy serves $SITE/current at https://$DOMAIN and $SITE/test at https://test.$DOMAIN (a placeholder page until the first upload)."
