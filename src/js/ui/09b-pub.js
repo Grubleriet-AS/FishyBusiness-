@@ -798,11 +798,15 @@ const PUB3 = (() => {
     const pts = [];
     for (let dy = -KJENT_R; dy <= KJENT_R; dy += KJENT_STEP) for (let dx = -KJENT_R; dx <= KJENT_R; dx += KJENT_STEP){
       if (dx * dx + dy * dy > KJENT_R * KJENT_R) continue; const p = {x:pt.p.x + dx, y:pt.p.y + dy};
-      try { if (isLand(p)) continue; const d = depthF(p); if (d < 8 || d > 400) continue; pts.push({p, v:density(sp, p, H)}); } catch (e){ /* a block not loaded: leave it */ }
+      try { if (isLand(p)) continue; const d = depthF(p); if (d < 8 || d > 400) continue;
+        // (the halibut: none south of 62° N, where it is banned all year, nor in its closed season north of it, § 39; the rules give those
+        // as «no» and not as a block, so ruBlockMsg below does not see them; the independent check 12.12.2026)
+        if (sp === 'kveite' && (kveiteClosed(H) || natLL(p).lat < 62)) continue;
+        pts.push({p, v:density(sp, p, H)}); } catch (e){ /* a block not loaded: leave it */ }
     }
     pts.sort((a, b) => b.v - a.v);
-    // the best place the jig may fish (the rules are asked only down the list, from the best, until one is open)
-    let best = null; for (const q of pts.slice(0, 60)){ let why = null; try { why = ruBlockMsg({p:q.p, len:BOAT.len, gear:'juksa', sp:sp === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0), H}); } catch (e){ why = null; } if (!why){ best = q; break; } }
+    // the best place the jig may fish (the rules are asked down the list, from the best, until one is open)
+    let best = null; for (const q of pts){ let why = null; try { why = ruBlockMsg({p:q.p, len:BOAT.len, gear:'juksa', sp:sp === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0), H}); } catch (e){ why = null; } if (!why){ best = q; break; } }
     if (!best) return null;
     return {p:best.p, sp, lv:Object.fromEntries(KJENT_SP.map(k => [k, kjentLv(k, best.p, H)])), place:nearestPlace(best.p)};
   }
@@ -817,7 +821,7 @@ const PUB3 = (() => {
   }
   function kjentBuy(sp){
     if (!KJENT_SP.includes(sp) || (S.kjent && S.kjent.d === gameDay()) || spendable() < KJENT_COST) return;
-    const r = kjentFind(sp); if (!r){ toast(L('Kjentmannen har ikke vært ute her i dag.', 'The old hand has not been out round here today.')); return; }
+    const r = kjentFind(sp); if (!r){ toast(sp === 'kveite' ? L('«Kveita e freda no, eller så e det ikkje lov å ta ho her.» (Høstingsforskriften § 39.)', '«The halibut is protected now, or it may not be taken round here.» (Høstingsforskriften § 39.)') : L('Kjentmannen har ikke vært ute her i dag.', 'The old hand has not been out round here today.')); return; }
     book('land', -KJENT_COST, 'Kjentmannen på puben', 'The local at the pub');
     const until = gameDay() * 1440 + KJENT_UNTIL;
     S.kjent = {d:gameDay(), sp, lv:r.lv, place:r.place, x:r.p.x, y:r.p.y};

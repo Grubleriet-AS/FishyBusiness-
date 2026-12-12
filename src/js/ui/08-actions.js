@@ -553,14 +553,17 @@ $('plotClose').onclick = () => G3.show(true);
 $('ecClose').onclick = () => G3.show(true);
 // Esc on a keyboard (Discord 10.12.2026: «lukke kart/navigasjons-visningen med ESC»): one press closes the topmost layer, and only it.
 // Taken on the window before the layers' own listeners (the phone, the book and the dock each had one, so one Esc could close two);
-// a text field, the search box, the card over the little chart and a dialog keep their own. Last the chart plotter goes back to 3D, as
+// a text field and the search box keep their own, and a dialog keeps the key from what is under it. Last the chart plotter goes back to 3D, as
 // «Lukk» does (not when 3D could not start: on3dFail hides «Lukk»)
 window.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
   const ae = document.activeElement, m = $('modal'), bc = document.body.classList;
-  if ((ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || hudCard || (m && !m.hidden) || (SRCH.el && !SRCH.el.hidden)) return;
+  if ((ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || (SRCH.el && !SRCH.el.hidden)) return;
+  // (a dialog over the rest: Esc closes nothing under it; the card over the little chart is closed alone, the independent check 12.12.2026)
   let done = true;
-  if (!$('plotSet').hidden) plotSetOpen(false);
+  if (m && !m.hidden){ /* the dialog's own buttons decide */ }
+  else if (hudCard) hudCardOpen(false);
+  else if (!$('plotSet').hidden) plotSetOpen(false);
   else if (PHONE.isOpen()) PHONE.show(false);
   else if (BOOK.isOpen()) BOOK.close();
   else if (DOCK.page) DOCK.close();

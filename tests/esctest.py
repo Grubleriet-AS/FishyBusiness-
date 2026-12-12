@@ -35,6 +35,13 @@ async def main():
         r1 = await esc()
         check(not r1['srch'] and r1['plot'], 'i søkefeltet lukker Esc bare søket, kartet står', r1)
         await pg.evaluate("G3.show(true)")
+        # a dialog over the drawer: Esc closes nothing under it; the card over the little chart is closed alone (the independent check 12.12.2026)
+        await pg.evaluate("(() => { G3.show(true); DOCK.open('oppdrag'); PHONE.show(true); $('modal').hidden = false; })()"); await pg.wait_for_timeout(300)
+        r1 = await esc(); await pg.evaluate("(() => { $('modal').hidden = true; PHONE.show(false); DOCK.close(); })()")
+        check(r1['phone'] and r1['dock'], 'med en dialog åpen lukker Esc ikke telefonen eller skuffen under den', r1)
+        await pg.evaluate("(() => { window.__hm = S.settings.hudMin; S.settings.hudMin = true; PHONE.show(true); hudCardOpen(true); })()"); await pg.wait_for_timeout(200)
+        c0 = await pg.evaluate("hudCard"); r1 = await esc(); card = await pg.evaluate("hudCard"); await pg.evaluate("(() => { hudCardOpen(false); PHONE.show(false); S.settings.hudMin = window.__hm; renderHud(); })()")
+        check(c0 and r1['phone'] and not card, 'kortet over det lille kartet lukkes alene, telefonen står', {'open': c0, 'phone': r1['phone'], 'card': card})
         check(not errs, 'ingen sidefeil', errs[:3])
         await b.close()
 

@@ -72,6 +72,10 @@ async def main():
         await pg.evaluate("(() => { window.__rb = ruBlockMsg; ruBlockMsg = () => 'stengt'; S.kjent = null; PUB3.openSpot('bartender'); })()"); await pg.wait_for_timeout(300)
         c0 = await pg.evaluate("S.cash"); await pg.evaluate(click); await pg.wait_for_timeout(600)
         shut = json.loads(await pg.evaluate("(() => { ruBlockMsg = window.__rb; return JSON.stringify({kr:c0 - S.cash, k:!!S.kjent}); })()".replace('c0', str(c0))))
+        # the halibut in its closed season (§ 39; the test's day is 3 March): he names no place and takes no money (the independent check 12.12.2026)
+        kv = await pg.evaluate("(async () => { S.kjent = null; PUB3.openSpot('bartender'); await new Promise(r => setTimeout(r, 300)); const c0 = S.cash, b = document.querySelector('#pub3 [data-q=\"kjent:kveite\"]'); if (b) b.click(); await new Promise(r => setTimeout(r, 600)); return JSON.stringify({btn:!!b, closed:kveiteClosed(S.t / 60), kr:c0 - S.cash, k:!!S.kjent}); })()")
+        kv = json.loads(kv)
+        print(ok(kv['btn'] and kv['closed'] and kv['kr'] == 0 and not kv['k']), 'kjentmannen: kveite i fredningstida gir ingen plass og koster ingenting', kv)
         print(ok(until is not None and until >= 9 * 60 and poor == 0 and shut['kr'] == 0 and not shut['k']), 'kjentmannen: merket står til puben åpner neste kveld, i fattig sjø sier han «nesten ingenting», og der alt er stengt tar han ingen penger', {'til': until, 'fattig': poor, 'stengt': shut})
         # the week's quiz: five answers, paid for the right ones, then done
         await pg.evaluate("PUB3.openSpot('quiz')"); await pg.wait_for_timeout(300)

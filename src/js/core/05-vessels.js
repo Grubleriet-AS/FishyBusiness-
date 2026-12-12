@@ -1421,7 +1421,7 @@ function addCatch(sp, kg, cls, hook, opt){
   achCatch(sp, cls);   // «Storfisken» (09f-merker.js)
   recCatch(sp, kg, opt && opt.how);   // the personal records (09b-records.js)
   // (another boat in the company: the card has her name, Discord 12.12.2026; and her fish go into no 3D queue above: vSeen)
-  if (typeof catchFeed === 'function') catchFeed(sp, kg, VTAG && S.cur !== VFOL ? S.boatName || '' : null);   // the card over the sea as it comes aboard (ui/05j-catchfeed.js, U4)
+  if (typeof catchFeed === 'function') catchFeed(sp, kg, VTAG && S.cur !== VFOL ? S.boatName || S.cur : null);   // the card over the sea as it comes aboard (ui/05j-catchfeed.js, U4)
   for (const c of crewAboard(null, true)) c.trip = 1;   // aboard for this catch: a share of it at the landing, or when let go before it (crewSettle)
   // (into chilled sea water the catch is chilled as it comes aboard: an RSW hold)
   // (whole: a species landed whole, never gutted; gut stands for «needs no gutting». H3b: opt.tank, the snow crab into the tanks alive;
