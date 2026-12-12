@@ -112,7 +112,9 @@ const kitMax = () => ownedUnits('line') + ownedUnits('garn') + ownedUnits('teine
 const kitRoomNow = () => Math.max(0, kitMax() - S.pgear.kits.n - mySets().length);
 
 // ---- the crew's work in port (and the shop's, in half the time for a fee): hooks, line, pots, jig tackle, nets
-function hooksNeed(lk){ const L = careG().lines[lk]; return Math.round((L.miss + L.bent) * L.n * LINE_KINDS[lk].hooks); }
+// (the hooks already in a queued job on the line count as being changed, so the same hooks are not ordered twice: tilbakemelding #1115)
+function hooksNeed(lk){ const L = careG().lines[lk], q = (S.jobs || []).reduce((a, j) => a + (j.kind === 'hk' && j.lk === lk ? j.n || 0 : 0), 0);
+  return Math.max(0, Math.round((L.miss + L.bent) * L.n * LINE_KINDS[lk].hooks) - q); }
 // the crew's work at sea (Jonas 09.10.2026: «Agning av liner, reparering av kroker, bøting av garn og teiner og sånne ting skal kunne skje
 // mens båten seiler om mannskapet er ledig»): under way or lying still, with a crew aboard (the skipper alone steers); the jobs go at the
 // pace of the hands free for them (core/13-work.js workAssign, jobMinute): those fishing, hauling or gutting are not, and with nobody
@@ -143,7 +145,7 @@ function careGate(shop){ return careWhy() || (shop ? careShopWhy() : null); }
 function careQueue(j, fee){ if (fee > 0 && fee > spendable()) return [gL('Ikke nok penger.', 'Not enough money.')]; if (!queueJob(j)) return [gL('Verkstedkøen er full.', 'The work queue is full.')]; book('redskap', -fee, j.no, j.en); return null; }
 function hooksJob(lk, shop){
   const pg = careG(), why = careGate(shop); if (why) return why;
-  if (hooksNeed(lk) < 1) return [gL('Kroken sitter som den skal.', 'The hooks are in order.')];
+  if (hooksNeed(lk) < 1) return (S.jobs || []).some(j => j.kind === 'hk' && j.lk === lk) ? [gL('Krokene på lina er alt i arbeidskøen.', 'The hooks on the line are already in the work queue.')] : [gL('Kroken sitter som den skal.', 'The hooks are in order.')];
   const q = careQuote('hooks', lk, shop); if (!q) return !shop && pg.hooks < 1 ? [gL('Du har ingen kroker å bytte med. Kjøp en pakke i utstyrsbutikken.', 'You have no hooks to change with. Buy a pack at the tackle shop.')] : careNoHands();
   const e = careQueue({kind:'hk', lk, n:q.n, need0:q.need, tot0:q.tot, h:q.h, shop:!!shop, fee:q.fee, no:(shop ? 'Butikken bytter ' : 'Bytte ') + q.n + ' kroker på ' + LINE_KINDS[lk].no.toLowerCase(), en:(shop ? 'The shop changes ' : 'Changing ') + q.n + ' hooks on ' + LINE_KINDS[lk].en.toLowerCase()}, q.fee); if (e) return e;
   if (!shop) pg.hooks -= q.n;
