@@ -117,7 +117,7 @@ function doAct(el){
     if (!vesselJigs()){ toast(L('Et havfiskefartøy fisker ikke med juksa.', 'An ocean vessel does not fish with the jig.')); return; }
     // there is no rod: without a hand jig, reels or halibut gear for halibut nobody can fish
     if (!b.gear && !(S.equip && S.equip.jukse > 0) && !(S.target === 'kveite' && b.kgear)){ toast(L('Du har ingen juksa. Kjøp håndjuksa i butikken på kaia.', 'You have no jig. Buy a hand jig in the shop on the quay.')); return; } { const rb = ruBlockMsg({p:b.pos, len:BOAT.len, gear:'juksa', sp:S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}); if (rb){ toast(rb); return; } } b.status = 'fishing'; b.fishUntil = S.t + S.fishPlanH * 60; log('Starter fiske i ' + S.fishPlanH + ' t.', 'Fishing for ' + S.fishPlanH + ' h.'); }
-  else if (act === 'planedit'){ if (b.status !== 'fishing') return; const rest = routeRest(0); if (!rest) return; S.plan = null; routeKeep(rest); }   // (the route's rest as the draft while she fishes on: fishUntil stands, and she lies still after it)
+  else if (act === 'planedit'){ const pl = S.plan; if (b.status !== 'fishing' || !pl || pl.ops || pl.returning || pl.mob || pl.halt || pl.depAt || tutOn()) return; const rest = routeRest(0); S.plan = null; if (rest) routeKeep(rest); else if (typeof routeChanged === 'function') routeChanged(); }   // (the route's rest, or none on its last place, as the draft while she fishes on: fishUntil stands, and she lies still after it; the independent check 12.12.2026)
   else if (act === 'stopfish'){ if (b.gop) gopAbort('stop'); const rest = routeRest(0); b.fishUntil = S.t; S.plan = null; endFishing('done'); routeKeep(rest); }
   else if (act === 'deckstop'){ if (b.status === 'fishing'){ b.deckStop = true; log('Stopper fisket for å sløye og ise.', 'Stopping fishing to gut and ice.'); } }
   else if (act === 'deckgo'){ b.deckStop = false; b.deckEnd = null; }
@@ -328,7 +328,8 @@ function sell(){
   if (S.tut && S.tut.catch) S.tut.catch = false;   // the first-trip guarantee ends with the first landing
   for (const x of S.hold) delete x._used;
   log('Leverte ' + Math.round(kg) + ' kg i ' + port.name + ' for ' + kr(total) + '.', 'Landed ' + Math.round(kg) + ' kg at ' + port.name + ' for ' + kr(total) + '.');
-  if (skKr > 0 || spKr > 0) log((skKr > 0 ? kr(skKr) + ' satt av til skattekontoen' : '') + (skKr > 0 && spKr > 0 ? ' og ' : '') + (spKr > 0 ? kr(spKr) + ' til sparekontoen' : '') + '. Se Rederi › Bank på telefonen.', (skKr > 0 ? kr(skKr) + ' set aside on the tax account' : '') + (skKr > 0 && spKr > 0 ? ' and ' : '') + (spKr > 0 ? kr(spKr) + ' to the savings' : '') + '. See Company › Bank on the phone.');
+  if (skKr < 0) log(kr(-skKr) + ' tilbake fra skattekontoen: mer var satt av enn skatten.', kr(-skKr) + ' back from the tax account: more was set aside than the tax.');
+  if (skKr > 0 || spKr > 0) log((skKr > 0 ? kr(skKr) + ' satt av til skattekontoen' : '') + (skKr > 0 && spKr > 0 ? ' og ' : '') + (spKr > 0 ? kr(spKr) + ' til sparekontoen' : '') + '. Kontoene ser du under Bygd › Bank på kaia.', (skKr > 0 ? kr(skKr) + ' set aside on the tax account' : '') + (skKr > 0 && spKr > 0 ? ' and ' : '') + (spKr > 0 ? kr(spKr) + ' to the savings' : '') + '. You see the accounts under Bygd › Bank on the quay.');
   if (why){ log(why[0], why[1]);
     // (nothing of who: the jig's kilos an hour, a fair hour for the rig and the share the weather, the cold, the wear and the fishing down took; the hauls against fair ones)
     if (typeof cloudEv === 'function') cloudEv('slip_why', {kgph:tw.j ? Math.round(tw.j.kgph) : null, fair:tw.j ? Math.round(tw.j.fair) : null, pen:tw.j ? Math.round(tw.j.pen * 100) / 100 : null, gq:tw.g ? Math.round(tw.g.kg / tw.g.fair * 100) / 100 : null}); }

@@ -38,7 +38,7 @@ function setModeStart(c){
   if (S.boat.status !== 'idle'){ toast(L('Båten må ligge stille for å sette.', 'The boat must lie still to set.')); return; }
   // (a line starts on one tub and the player adds the rest with +, Discord 10.12.2026: «ville heller at den velger 1 stamp automatisk»;
   // all the tubs at once zoomed the chart far out on a phone. The autoline's lengths and the pots start as before)
-  const one = c.kind === 'line' && !(c.spec && c.spec.lk === 'auto');
+  const one = c.kind === 'line' && !(c.spec && isAuto(c.spec.lk));
   SETM = {kind:c.kind, spec:Object.assign({}, c.spec), n:one ? Math.min(1, c.n) : c.n, max:c.n, hdg:S.boat.heading || 0, lbl:c.lbl, fix:c.kind === 'garn'};
   if (typeof DOCK !== 'undefined') DOCK.close();
   if (!document.body.classList.contains('vplot')) openPlotter();

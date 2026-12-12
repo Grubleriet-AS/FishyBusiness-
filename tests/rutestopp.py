@@ -49,6 +49,9 @@ async def main():
           R.edit = {st:b.status, plan:!!S.plan, n:S.draft.length, can:canEditDraft(), until:b.fishUntil - S.t};
           addWaypoint({x:line[4].x, y:line[4].y}); R.added = S.draft.length; renderPanel(); { const st = document.querySelector('[data-act=start]'); R.startOff = !!st && st.disabled; }
           b.fishUntil = S.t; endFishing('done'); R.after = {st:b.status, n:S.draft.length};
+          // fishing on the route's last place (the usual case: out to the ground and fish there): «Endre ruta» is there too, and the route for after can be drawn
+          put(); b.pos = {...line[2]}; S.plan = {wps:[wp(line[1]), wp(line[2], 2)], idx:2, speed:6, full:false, returning:false, unsafe:[]}; b.status = 'fishing'; b.fishUntil = S.t + 120;
+          renderPanel(); R.lastBtn = !!document.querySelector('[data-act=planedit]'); act('planedit'); addWaypoint({x:line[4].x, y:line[4].y}); R.last = [b.status, !!S.plan, S.draft.length, b.fishUntil - S.t];
           // with no plan at all she fishes and the route for after can be drawn
           put(); b.status = 'fishing'; b.fishUntil = S.t + 60; addWaypoint({x:line[2].x, y:line[2].y}); R.free = [S.draft.length, canEditDraft()];
           S.plan = null; S.draft = []; b.status = 'idle'; return R; }""")
@@ -65,6 +68,7 @@ async def main():
             print(ok(r['btn'] and r['edit']['st'] == 'fishing' and not r['edit']['plan'] and r['edit']['n'] == 2 and r['edit']['can'] and r['edit']['until'] == 120), '«Endre ruta» while she fishes: the two places ahead are the draft, she fishes on with the same hours', [r['btn'], r['edit']])
             print(ok(r['added'] == 3 and r['startOff'] and r['after'] == {'st': 'idle', 'n': 3}), 'a point more on the chart while she fishes, «Kast loss» waits, and after the fishing she lies still with all three', [r['added'], r['startOff'], r['after']])
             print(ok(r['free'] == [1, True]), 'fishing with no route: the route for after can be drawn', r['free'])
+            print(ok(r['lastBtn'] and r['last'] == ['fishing', False, 1, 120]), 'fishing on the route\'s last place: «Endre ruta» is there, and a point for after can be put on the chart', [r['lastBtn'], r['last']])
         print(json.dumps(errs))
         await b.close()
 asyncio.run(main())

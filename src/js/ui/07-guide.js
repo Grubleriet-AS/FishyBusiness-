@@ -69,7 +69,7 @@ function panelRoute(){
     if (b.status === 'sailing' && b.v < S.plan.speed - 0.5) h.push('<p class="note">' + t('speed_live') + ': ' + fmt(b.v, 0) + ' kn (' + t('waves').toLowerCase() + ')</p>');
     h.push('<div class="btns">' + (S.plan.returning || tutOn() ? '' : '<button class="btn" data-act="retrace">' + t('retrace') + '</button>') + (b.status === 'sailing' ? '<button class="btn" data-act="stop">' + t('stop') + '</button>' : '') +
       // (fishing on one of the route's places: its rest becomes the draft to change, and she fishes on; Discord 12.12.2026)
-      (b.status === 'fishing' && typeof routeRest === 'function' && routeRest(0) ? '<button class="btn" data-act="planedit">' + (S.lang === 'no' ? 'Endre ruta' : 'Change the route') + '</button>' : '') + '</div>');
+      (b.status === 'fishing' && !S.plan.ops && !S.plan.returning && !S.plan.mob && !S.plan.halt && !tutOn() ? '<button class="btn" data-act="planedit">' + (S.lang === 'no' ? 'Endre ruta' : 'Change the route') + '</button>' : '') + '</div>');
     return h.join('');
   }
   h.push('<p class="note">' + t('route_hint') + (S.marks.some(markLive) ? ' ' + t('marks_n') : '') + '</p>');
@@ -112,7 +112,7 @@ function panelRoute(){
       if (bk){ const nm = kmTrue(end, bk.pt.p) * 1.1 / NM, back = fuelLph(e.v, windAt(S.t / 60)) * nm / e.v;
         if (nm > 20 && e.fuel + back > b.fuel) h.push('<p class="warn">' + t('noback', bk.pt.name, fmt(nm, 0)) + '</p>'); } } }
   { const why = typeof tutStartWhy === 'function' ? tutStartWhy() : null; if (why){ h.push('<p class="note tutwhy">' + why + '</p>'); can = false; } }   // the first trip: what «Kast loss» waits for
-  if (b.status === 'fishing'){ h.push('<p class="note">' + (S.lang === 'no' ? 'Båten fisker ferdig først. Kast loss når fisket er ferdig, eller trykk «Stopp fisket».' : 'The boat finishes the fishing first. Cast off when it is done, or tap «Stop fishing».') + '</p>'); can = false; }
+  if (b.status === 'fishing'){ h.push('<p class="note">' + (S.lang === 'no' ? 'Båten fisker ferdig først. Kast loss når fisket er ferdig, eller trykk «' + t('stop_fish') + '».' : 'The boat finishes the fishing first. Cast off when it is done, or tap «' + t('stop_fish') + '».') + '</p>'); can = false; }
   h.push('<div class="btns rbar"><button class="btn primary" data-act="start"' + (can ? '' : ' disabled') + '>' + t('start') + '</button><button class="btn" data-act="clear">' + t('clear') + '</button></div>');
   return h.join('');
 }
@@ -379,9 +379,10 @@ function portSlip(){
     if (tk.sum > 0 || ls.lott > 0) h.push(row('<b>' + LN('Til kassa', 'To the cash box') + '</b>', '', '<b>' + fmt(ls.total - tk.sum - ls.lott - (ls.coopKr || 0), 0) + '</b>', 'sum'));
     // what the bank took of it: the set-aside for the tax and the regular savings, and what is left on the current account (Discord 11.12.2026)
     { const sk = ls.skatt || [0, 0], kassa = ls.total - tk.sum - ls.lott - (ls.coopKr || 0);
-      if (sk[0] > 0) h.push(row(LN('Satt av til skattekontoen', 'Set aside on the tax account'), '', '−' + fmt(sk[0], 0)));
+      if (sk[0] > 0) h.push(row(LN('Satt av til skattekontoen (Bygd › Bank)', 'Set aside on the tax account (Bygd › Bank)'), '', '−' + fmt(sk[0], 0)));
+      else if (sk[0] < 0) h.push(row(LN('Tilbake fra skattekontoen, mer var satt av enn skatten', 'Back from the tax account, more was set aside than the tax'), '', '+' + fmt(-sk[0], 0)));
       if (sk[1] > 0) h.push(row(LN('Fast sparing', 'Regular savings'), '', '−' + fmt(sk[1], 0)));
-      if (sk[0] > 0 || sk[1] > 0) h.push(row('<b>' + LN('På brukskontoen', 'On the current account') + '</b>', '', '<b>' + fmt(kassa - Math.max(0, sk[0]) - sk[1], 0) + '</b>', 'sum')); }
+      if (sk[0] || sk[1] > 0) h.push(row('<b>' + LN('På brukskontoen', 'On the current account') + '</b>', '', '<b>' + fmt(kassa - sk[0] - sk[1], 0) + '</b>', 'sum')); }
     h.push('</tbody></table></div>');
     { const key = ls.port + ':' + ls.t, now = Date.now(), t0 = SLIP_OUT[key] || (SLIP_OUT[key] = now), el = now - t0;
       if (el < 4000){ const i0 = h.findIndex(x => x.indexOf('class="tbl slipt"') >= 0); let n = 0;

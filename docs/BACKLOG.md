@@ -5,7 +5,7 @@
 ## Spillarbeid som venter (26.10.2026)
 
 - **Ønskene fra Discord 12.12.2026 som ikke er bygd (Jonas' økt, grenen `claude/laughing-clarke-xat9c3`; det som ble rettet samme dag, står i systemdokumentene og `docs/spill-dette/discord-121226.md`).** **Åpent fordi:** Jonas: han velger hva som bygges og i hvilken rekkefølge; lukkes punkt for punkt av et steg han starter eller av «nei».
-  - **Raske:** endre seilasplanen mens man fisker; line- og garnmerkenes hvite tekst på lyst kart (egne merker er rettet i #462); linesettingen velger alle stampene og zoomer kartet ut (også #881, #911 og #1125: planen setter 5 av 18 stamper); se båt nummer to på kartet; skattekontoen forklart ved salget («bare 3 000 kr for 300 kg»).
+  - **Driftsplanen setter 5 av 18 stamper** (#1125) og antallet stamper kan ikke velges i planen (#881, #911); linesettingen for hånd er rettet 12.12.2026. Hører til driftsplanpunktet under.
   - **Driftsplanen** (Magnus sa 11.12 at han går gjennom koden; avklares med ham først): tid per sirkel, døgndrift av og på, klokkeslett i stedet for å dra klokka, ringer ute i åpent hav, og at line, stamper og agn er for komplisert.
   - **Valg:** fangstraten for line (linetorsken har ikke skreiløftet garnet har), agnposer på blåkveitegarn (nytt lagret felt), nettbutikk med levering til naustet (mot regelen om tre handelssteder), kjentmannens pris etter båtstørrelse.
   - **Må måles eller venter:** alle går inn i styrhuset når sjarken fisker (sløyeplassens høyde i 3D eller pauser, `goalOf` i `deckcrew.js`); omveien når en båt tuter (Autonavs vikemanøver i `core/05e-sjovei.js`, venter på steg 143); å hente lagkameratens redskap i fiskarlaget (#1029).

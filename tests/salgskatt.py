@@ -27,6 +27,11 @@ async def main():
         check(r['rec'] and r['rec'][0] == r['sk'], 'salget husker beløpet som gikk til skattekontoen', r['rec'])
         check('skattekontoen' in r['slip'] and 'brukskontoen' in r['slip'], 'sluttseddelen sier hva som ble satt av til skattekontoen og hva som står igjen på brukskontoen', r['slip'][-260:])
         check(len(r['log']) == 1 and 'Bank' in r['log'][0], 'dekksdagboka sier det én gang, og hvor man ser kontoen', r['log'])
+        # more set aside than the tax: the automatic set-aside gives some back, and the note says it and reckons the current account with it
+        f = json.loads(await pg.evaluate("""JSON.stringify((() => { const B = bankS(); B.auto = true; B.pct = 0; B.skatt = taxOwed() + 50000; const sk0 = B.skatt, c0 = S.cash;
+          S.hold = [{sp:'sei', cls:SPECIES.sei.ref, kg:100, n:20, bled:true, iced:true, hr:0, fresh:80, gut:true, hook:true}]; sell(); const d = document.createElement('div'); d.innerHTML = portSlip(); const t = d.textContent;
+          return {back:Math.round(sk0 - bankS().skatt), cash:Math.round(S.cash - c0), rec:S.lastSale.skatt, said:/Tilbake fra skattekontoen/.test(t), tail:t.slice(t.indexOf('Til kassa'))}; })())"""))
+        check(f['back'] > 0 and f['rec'][0] == -f['back'] and f['said'] and ('Bygd › Bank' in r['log'][0]), 'penger tilbake fra skattekontoen står på sluttseddelen, og dagboka viser til Bygd › Bank på kaia', f)
         check(not errs, 'ingen sidefeil', errs[:3])
         await b.close()
 
