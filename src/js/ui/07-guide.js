@@ -20,6 +20,9 @@ function echoSettings(){
   // the radar's picture over the chart (steg 181, ui/03h-radar.js): only its picture; Autonav uses the radar whether it is shown or not
   const rk = typeof radarKind === 'function' ? radarKind() : null;
   if (rk) h += '<div class="kv ek"><span>' + L('Radarbilde', 'Radar picture') + ' · ' + RADAR.kinds[rk].nm + ' nm</span>' + onoff('radar', st.radar !== false) + '</div>';
+  // what the picture shows (Discord 10.12.2026: «Hva er egentlig greia med den store radaren? Gjør ho bare alt oransj?»): the colours in a line
+  if (rk && st.radar !== false){ const C = RADV.COL, sw = c => '<i class="rdk" style="background:' + c + '"></i>';
+    h += '<p class="note rdleg">' + sw(C.land) + L('land', 'land') + ' · ' + sw(C.echo) + L('båter', 'boats') + ' · ' + sw(C.danger) + L('rød ring: fare for sammenstøt', 'red ring: risk of collision') + ' · ' + sw(C.bird) + L('sjøfugl over fisk (godt for juksa, ikke om vinteren)', 'seabirds over fish (good for the jig, not in winter)') + ' · ' + sw(C.buoyEdge) + L('egne bøyer', 'your buoys') + '</p>'; }
   if (tier && HEAT.tiers[tier].pick) h += '<div class="seg hsp">' + [['all', L('Alle', 'All')]].concat(HEAT.sp.map(k => [k, L(SPECIES[k].no, SPECIES[k].en)])).map(([k, n]) => '<button type="button" data-act="hsp" data-s="' + k + '" class="' + (sp === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div>';
   else if (tier) h += '<p class="note">' + L('Artsvalg krever CHIRP-ekkolodd eller sonar.', 'Choosing the species needs a CHIRP echo sounder or a sonar.') + '</p>';
   return h;
