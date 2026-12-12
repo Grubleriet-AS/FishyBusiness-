@@ -183,7 +183,10 @@ function jigJob(k){
   if (J.n < 1) return [gL('Du har ingen reservesett. Kjøp i utstyrsbutikken.', 'You have no spare set. Buy one at the tackle shop.')];
   if (k === 'kveite' && !S.boat.kgear) return [gL('Du har ikke kveiteutstyr om bord.', 'You have no halibut gear aboard.')];
   const ce = careHands('juksa'); if (!ce.hands) return [gL('Ingen om bord kan bytte.', 'Nobody aboard can change.')];
-  if (!queueJob({kind:'jg', k, h:careJobHours(0.3 / ce.eff), no:'Bytte til nytt sett: ' + CARE.jig[k].no.toLowerCase(), en:'Fitting a new set: ' + CARE.jig[k].en.toLowerCase()})) return [gL('Verkstedkøen er full.', 'The work queue is full.')];
+  // (one fits a set, jobPlaces: the work is one person's 0.3 h (h1) and the time his, in whole minutes. Before, the hours were reckoned
+  // for all the hands aboard and the work sized for all of them, so with a crew the countdown jumped from 12 minutes to half an hour
+  // or more a minute after the order: tilbakemelding #469)
+  if (!queueJob({kind:'jg', k, h1:0.3, h:Math.ceil(18 / (ce.eff / ce.hands)) / 60, no:'Bytte til nytt sett: ' + CARE.jig[k].no.toLowerCase(), en:'Fitting a new set: ' + CARE.jig[k].en.toLowerCase()})) return [gL('Verkstedkøen er full.', 'The work queue is full.')];
   J.n--; log('Bytter ' + CARE.jig[k].no.toLowerCase() + '.', 'Changing the ' + CARE.jig[k].en.toLowerCase() + '.'); return null;
 }
 function jigChoose(k){ if (k === 'kveite' && !S.boat.kgear) return [gL('Du har ikke kveiteutstyr om bord.', 'You have no halibut gear aboard.')];
