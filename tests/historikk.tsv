@@ -8390,6 +8390,9 @@
 2026-12-11 14:11	feat/plan-stopplogg	f1657bb4c	driftsplan2ui	OK	11	lite	samtidig	
 2026-12-11 14:12	feat/plan-stopplogg	f1657bb4c	skipdrift	OK	13	lite	samtidig	
 2026-12-11 14:12	feat/plan-stopplogg	f1657bb4c	feedbacktest	OK	12	lite	samtidig	
+2026-12-12 13:36	fiks/2026-12-12-1a1b8eef	c2dfb5468+	turtest	OK	12	lite	alene	
+2026-12-12 13:38	fiks/2026-12-12-1a1b8eef	c2dfb5468+	turtest	OK	12	lite	alene	
+2026-12-12 14:06	fiks/2026-12-12-1a1b8eef	c2dfb5468+	kapplopshot	OK	1671	3d	alene	
 2026-12-12 13:09	claude/laughing-clarke-xat9c3	90f4b69+	trip2	OK	13	lite	samtidig	
 2026-12-12 13:09	claude/laughing-clarke-xat9c3	90f4b69+	decktest	OK	8	lite	samtidig	
 2026-12-12 13:10	claude/laughing-clarke-xat9c3	90f4b69+	geartest	OK	29	lite	samtidig	
