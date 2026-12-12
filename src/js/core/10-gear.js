@@ -779,7 +779,7 @@ function landFish(sp, kg, key, mesh, p, H, hook, fresh, g){
     const k = Math.min(w, room); room -= k; addCatch(sp, k, clsOf(sp, w), hook, {fresh, how:String(key).split(':')[0]}); got += k;
     if (k < w) acc[sp] += w - k;   // the part of the last fish the hold had no room for is not aboard: it goes back with the rest (gopAbort)
     if (g){ const q = g.spKg || (g.spKg = {}); q[sp] = (q[sp] || 0) + k; }   // the haul's catch by species (the bycatch share in each catch, 09j-kystvakt.js)
-    if (typeof window !== 'undefined'){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp, kg:k, t:performance.now()}); }
+    if (typeof window !== 'undefined' && vSeen()){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp, kg:k, t:performance.now()}); }
   }
   return got;
 }
@@ -822,7 +822,7 @@ function landCrabs(g, n, kg){
     const fem = Math.random() < KC.fem, W = fem ? KC.wf : KC.wm, w = Math.max(0.3, Math.round(W[0] * Math.exp(W[1] * gauss(Math.random(), Math.random())) * 100) / 100);
     const hurt = !fem && Math.random() < KC.hurt, cls = fem ? 4 : hurt ? 5 : w >= 3.2 ? 0 : w >= 2.2 ? 1 : w >= 1.6 ? 2 : w >= 0.8 ? 3 : 6;
     const k = Math.min(w, room); room -= k; addCatch('krabbe', k, cls, false, {fresh:100, how:'teine'}); g.kg += k;
-    if (typeof window !== 'undefined'){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp:'krabbe', kg:k, t:performance.now()}); }
+    if (typeof window !== 'undefined' && vSeen()){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp:'krabbe', kg:k, t:performance.now()}); }
   }
   void kg;
 }

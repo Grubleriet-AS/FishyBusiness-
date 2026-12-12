@@ -1212,7 +1212,7 @@ function fish(H, W, hs){
       if (letGo(sp, w, b.pos, H)){ S.stats.released = (S.stats.released || 0) + 1; if (sp === 'kveite' && w >= SPECIES.kveite.minKg && (S.kvRel || -1e9) < S.t - 720){ S.kvRel = S.t; log('Slapp en kveite på ' + fmt(w, 0) + ' kg' + (kveiteClosed(H) ? ' (fredningstid).' : ' (over 200 cm).'), 'Released a ' + fmt(w, 0) + ' kg halibut' + (kveiteClosed(H) ? ' (closed season).' : ' (over 200 cm).')); } continue; }
       if (relLive(sp, w, 'juksa', H)){ relNote(sp, w); continue; }   // (#341: alive over the quota, back to the sea and to the stock)
       const kg = Math.min(w, room); room -= kg; addCatch(sp, kg, clsOf(sp, w), true, {how:'juksa'}); got += kg; if (sp === 'torsk') S.fcod += kg; if (SPECIES[sp].nostk) gotFree += kg;
-      if (typeof window !== 'undefined'){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp, kg, t:performance.now()}); }
+      if (typeof window !== 'undefined' && vSeen()){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp, kg, t:performance.now()}); }
     }
   }
   if (S.tut && S.tut.catch && room > 0 && holdTotal() < tutTarget()){
@@ -1221,7 +1221,7 @@ function fish(H, W, hs){
       let r = Math.random(), sp = mix[0][0]; for (const [s2, pw] of mix){ if (r < pw){ sp = s2; break; } r -= pw; }
       const w = sampleFish(sp, b.pos, H); if (letGo(sp, w, b.pos, H)) continue;
       const kg = Math.min(w, room); room -= kg; addCatch(sp, kg, clsOf(sp, w), true, {how:'juksa'}); got += kg; gotTop += kg;
-      if (typeof window !== 'undefined'){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp, kg, t:performance.now()}); }
+      if (typeof window !== 'undefined' && vSeen()){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp, kg, t:performance.now()}); }
     }
     // want: this minute's share of what was left before it (the hold before this minute's own catch, holdTotal() − got), so the top-up adds
     // only what the jig fell short of, and the last minute fills the rest (Ø8b S0; before, the hold was reckoned after the catch, and the
@@ -1416,7 +1416,8 @@ function addCatch(sp, kg, cls, hook, opt){
   festCatch(sp, kg);   // the skrei festival's biggest cod (09c-seasons.js)
   achCatch(sp, cls);   // «Storfisken» (09f-merker.js)
   recCatch(sp, kg, opt && opt.how);   // the personal records (09b-records.js)
-  if (typeof catchFeed === 'function') catchFeed(sp, kg);   // the card over the sea as it comes aboard (ui/05j-catchfeed.js, U4)
+  // (another boat in the company: the card has her name, Discord 12.12.2026; and her fish go into no 3D queue above: vSeen)
+  if (typeof catchFeed === 'function') catchFeed(sp, kg, VTAG && S.cur !== VFOL ? S.boatName || '' : null);   // the card over the sea as it comes aboard (ui/05j-catchfeed.js, U4)
   for (const c of crewAboard(null, true)) c.trip = 1;   // aboard for this catch: a share of it at the landing, or when let go before it (crewSettle)
   // (into chilled sea water the catch is chilled as it comes aboard: an RSW hold)
   // (whole: a species landed whole, never gutted; gut stands for «needs no gutting». H3b: opt.tank, the snow crab into the tanks alive;
