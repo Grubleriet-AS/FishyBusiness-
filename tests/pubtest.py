@@ -62,6 +62,17 @@ async def main():
         kj = json.loads(await pg.evaluate("JSON.stringify({cash:S.cash, k:S.kjent, pin:(S.pins || []).filter(q => q.kjent).length, again:!!document.querySelector('#pub3 [data-q^=kjent]'), txt:(document.querySelector('#pub3 .pb-card:last-child') || {}).textContent || ''})"))
         print(ok(kj['k'] and k0 - kj['cash'] == 2500 and kj['pin'] == 1 and not kj['again']), 'kjentmannen gir rapport og et merke i kartet, én gang i spilldøgnet', {'kr': k0 - kj['cash'], 'pin': kj['pin'], 'tekst': kj['txt'][:90]})
         await pg.screenshot(path='pub_kjent.png')
+        # (Discord 11.12.2026: «plassene 98 % av gangene … skikkelig kjipe») the mark stands until the pub opens the next evening; in a poor sea he
+        # says so on the sounder's own scale (before, the species asked about always stood «mye»); with every place closed by the rules he takes no money
+        until = await pg.evaluate("(() => { const pin = (S.pins || []).find(q => q.kjent); return pin ? pin.until - (Math.floor(S.t / 1440) + 1) * 1440 : null; })()")
+        click = "(() => { const b = document.querySelector('#pub3 [data-q=\"kjent:torsk\"]'); if (b) b.click(); })()"
+        await pg.evaluate("(() => { window.__d0 = density; density = (sp, p, H) => window.__d0(sp, p, H) * 0.01; S.kjent = null; PUB3.openSpot('bartender'); })()"); await pg.wait_for_timeout(300)
+        await pg.evaluate(click); await pg.wait_for_timeout(600)
+        poor = await pg.evaluate("(() => { density = window.__d0; return S.kjent ? S.kjent.lv.torsk : null; })()")
+        await pg.evaluate("(() => { window.__rb = ruBlockMsg; ruBlockMsg = () => 'stengt'; S.kjent = null; PUB3.openSpot('bartender'); })()"); await pg.wait_for_timeout(300)
+        c0 = await pg.evaluate("S.cash"); await pg.evaluate(click); await pg.wait_for_timeout(600)
+        shut = json.loads(await pg.evaluate("(() => { ruBlockMsg = window.__rb; return JSON.stringify({kr:c0 - S.cash, k:!!S.kjent}); })()".replace('c0', str(c0))))
+        print(ok(until is not None and until >= 9 * 60 and poor == 0 and shut['kr'] == 0 and not shut['k']), 'kjentmannen: merket står til puben åpner neste kveld, i fattig sjø sier han «nesten ingenting», og der alt er stengt tar han ingen penger', {'til': until, 'fattig': poor, 'stengt': shut})
         # the week's quiz: five answers, paid for the right ones, then done
         await pg.evaluate("PUB3.openSpot('quiz')"); await pg.wait_for_timeout(300)
         c0 = await pg.evaluate("S.cash")

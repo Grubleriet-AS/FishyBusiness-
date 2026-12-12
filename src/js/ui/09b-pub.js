@@ -782,30 +782,36 @@ const PUB3 = (() => {
         : '<p class="pb-why">' + L('Har du mannskap, kan du spandere en runde på dem her.', 'With a crew, you can buy them a round here.') + '</p>') + PUBSOC.roundHtml() + kjentHtml();
   }
   // ---------- the old hand at the bar with the echo sounder's news (tilbakemelding #58; Jonas 09.10.2026: «i puben 1 gang per spilldøgn») ----------
-  // For game money, once a game day: he names the best place within 10 km of the harbour for the species you ask about, and how the others
-  // stand there. The place is the sea's own (the same density the fish come from), so the reward still comes from the sea; it is a chart
-  // mark until the day is out.
-  const KJENT_COST = 2500, KJENT_SP = ['torsk', 'sei', 'hyse', 'kveite'], KJENT_R = 10;
+  // For game money, once a game day: he names the best place within KJENT_R km of the harbour for the species you ask about, and how the
+  // others stand there. The place is the sea's own (the same density the fish come from), so the reward still comes from the sea.
+  // (Discord 11.12.2026, «plassene 98 % av gangene … skikkelig kjipe»; Jonas 12.12.2026 chose the fix:) he says how much fish stands there on
+  // the echo sounder's own scale (HEAT_STEPS on heatShown's value: under the blue step next to nothing, then a little, good, plenty), where
+  // before he measured it against the best within his ring, so the species asked about always stood «mye» even in a poor sea; he looks
+  // 25 km out, not 10, and passes over places the rules close for the jig there (the fjord lines, closed areas, the halibut's season); and the
+  // mark stands until the pub opens the next evening (KJENT_UNTIL, minutes after the game day's 06:00), where it went at 06 the next morning,
+  // before a boat could fish it in daylight
+  const KJENT_COST = 2500, KJENT_SP = ['torsk', 'sei', 'hyse', 'kveite'], KJENT_R = 25, KJENT_STEP = 1.2, KJENT_UNTIL = 1440 + 9 * 60;
   const gameDay = () => Math.floor(H_() / 24);
+  const kjentLv = (k, p, H) => { const v = 30 * density(k, p, H) * (HEATSC[k] || 1); return v >= HEAT_STEPS[2] ? 3 : v >= HEAT_STEPS[1] ? 2 : v >= HEAT_STEPS[0] ? 1 : 0; };
   function kjentFind(sp){
     const pt = portById(S.boat.port), H = H_(); if (!pt) return null;
     const pts = [];
-    for (let dy = -KJENT_R; dy <= KJENT_R; dy += 0.8) for (let dx = -KJENT_R; dx <= KJENT_R; dx += 0.8){
+    for (let dy = -KJENT_R; dy <= KJENT_R; dy += KJENT_STEP) for (let dx = -KJENT_R; dx <= KJENT_R; dx += KJENT_STEP){
       if (dx * dx + dy * dy > KJENT_R * KJENT_R) continue; const p = {x:pt.p.x + dx, y:pt.p.y + dy};
-      try { if (isLand(p)) continue; const d = depthF(p); if (d < 8 || d > 400) continue; const v = {}; for (const k of KJENT_SP) v[k] = density(k, p, H); pts.push({p, v}); } catch (e){ /* a block not loaded: leave it */ }
+      try { if (isLand(p)) continue; const d = depthF(p); if (d < 8 || d > 400) continue; pts.push({p, v:density(sp, p, H)}); } catch (e){ /* a block not loaded: leave it */ }
     }
-    if (!pts.length) return null;
-    const max = {}; for (const k of KJENT_SP) max[k] = Math.max(1e-9, ...pts.map(q => q.v[k]));
-    const best = pts.reduce((a, q) => q.v[sp] > a.v[sp] ? q : a, pts[0]);
-    const lvl = k => { const r = best.v[k] / max[k]; return r > 0.75 ? 3 : r > 0.45 ? 2 : r > 0.15 ? 1 : 0; };
-    return {p:best.p, sp, lv:Object.fromEntries(KJENT_SP.map(k => [k, lvl(k)])), place:nearestPlace(best.p)};
+    pts.sort((a, b) => b.v - a.v);
+    // the best place the jig may fish (the rules are asked only down the list, from the best, until one is open)
+    let best = null; for (const q of pts.slice(0, 60)){ let why = null; try { why = ruBlockMsg({p:q.p, len:BOAT.len, gear:'juksa', sp:sp === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0), H}); } catch (e){ why = null; } if (!why){ best = q; break; } }
+    if (!best) return null;
+    return {p:best.p, sp, lv:Object.fromEntries(KJENT_SP.map(k => [k, kjentLv(k, best.p, H)])), place:nearestPlace(best.p)};
   }
   const LVL = [['nesten ingenting', 'next to nothing'], ['litt', 'a little'], ['bra', 'good'], ['mye', 'plenty']];
   function kjentHtml(){
     const K = S.kjent && S.kjent.d === gameDay() ? S.kjent : null, can = !K && spendable() >= KJENT_COST;
     if (K){ const sp = SPECIES[K.sp];
       return '<div class="pb-card"><h5>' + L('Kjentmannen ved disken', 'The old hand at the bar') + '</h5><p>«' + esc(L('Æ var ute med loddet i dag. ' + sp.no + ' står ' + LVL[K.lv[K.sp]][0] + ' ' + K.place.no + '.', 'I was out with the sounder today. ' + sp.en + ': ' + LVL[K.lv[K.sp]][1] + ', ' + K.place.en + '.')) + '»</p><p>' +
-        KJENT_SP.filter(k => k !== K.sp).map(k => esc(L(SPECIES[k].no + ': ' + LVL[K.lv[k]][0], SPECIES[k].en + ': ' + LVL[K.lv[k]][1]))).join(' · ') + '</p><p class="pb-why">' + L('Plassen står som et merke i kartet resten av dagen. Ny rapport i morgen.', 'The place is a mark on the chart for the rest of the day. A new report tomorrow.') + '</p></div>'; }
+        KJENT_SP.filter(k => k !== K.sp).map(k => esc(L(SPECIES[k].no + ': ' + LVL[K.lv[k]][0], SPECIES[k].en + ': ' + LVL[K.lv[k]][1]))).join(' · ') + '</p><p class="pb-why">' + L('Plassen står som et merke i kartet til i morgen kveld. Ny rapport i morgen.', 'The place is a mark on the chart until tomorrow evening. A new report tomorrow.') + '</p></div>'; }
     return '<div class="pb-card"><h5>' + L('Kjentmannen ved disken', 'The old hand at the bar') + '</h5><p>' + L('Han med skipperlua har vært ute med ekkoloddet. For ' + kr(KJENT_COST) + ' forteller han hvor det står best innen ' + KJENT_R + ' km, og hva annet som står der.', 'The man in the skipper\'s cap has been out with his echo sounder. For ' + kr(KJENT_COST) + ' he tells you where it stands best within ' + KJENT_R + ' km, and what else is there.') + '</p>' +
       '<div class="pb-bt">' + KJENT_SP.map(k => btn('kjent:' + k, esc(L(SPECIES[k].no, SPECIES[k].en)), !can)).join('') + '</div>' + (spendable() < KJENT_COST ? '<p class="pb-why">' + L('Du har ikke nok penger.', 'You do not have enough money.') + '</p>' : '') + '</div>';
   }
@@ -813,12 +819,12 @@ const PUB3 = (() => {
     if (!KJENT_SP.includes(sp) || (S.kjent && S.kjent.d === gameDay()) || spendable() < KJENT_COST) return;
     const r = kjentFind(sp); if (!r){ toast(L('Kjentmannen har ikke vært ute her i dag.', 'The old hand has not been out round here today.')); return; }
     book('land', -KJENT_COST, 'Kjentmannen på puben', 'The local at the pub');
-    const until = (gameDay() + 1) * 1440;
+    const until = gameDay() * 1440 + KJENT_UNTIL;
     S.kjent = {d:gameDay(), sp, lv:r.lv, place:r.place, x:r.p.x, y:r.p.y};
-    // his place as a chart mark until the day is out (the chart leaves out marks whose time has run)
+    // his place as a chart mark until the pub opens the next evening (the chart leaves out marks whose time has run)
     S.pins = (S.pins || []).filter(q => !q.kjent); const id = (S.pinN = (S.pinN || 0) + 1);
     S.pins.push({id, x:Math.round(r.p.x * 1000) / 1000, y:Math.round(r.p.y * 1000) / 1000, name:L('Kjentmann: ', 'Old hand: ') + L(SPECIES[sp].no, SPECIES[sp].en).toLowerCase(), t:S.t, kjent:true, until});
-    msg('Puben', 'Kjentmannen: ' + SPECIES[sp].no + ' står ' + LVL[r.lv[sp]][0] + ' ' + r.place.no + '. Merket ligger i kartet resten av dagen.', 'The old hand: ' + SPECIES[sp].en + ', ' + LVL[r.lv[sp]][1] + ', ' + r.place.en + '. The mark is on the chart for the rest of the day.');
+    msg('Puben', 'Kjentmannen: ' + SPECIES[sp].no + ' står ' + LVL[r.lv[sp]][0] + ' ' + r.place.no + '. Merket ligger i kartet til i morgen kveld.', 'The old hand: ' + SPECIES[sp].en + ', ' + LVL[r.lv[sp]][1] + ', ' + r.place.en + '. The mark is on the chart until tomorrow evening.');
     save(); PANELS.bartender(); renderTop(); if (typeof scheduleStatic === 'function') scheduleStatic();
   }
   function crewRound(){
