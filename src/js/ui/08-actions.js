@@ -556,8 +556,17 @@ function plotSetRender(){
 function plotSetOpen(on){ const el = $('plotSet'); el.hidden = !on; $('ecSet').classList.toggle('on', on); plotSetRender(); }
 $('ecSet').onclick = () => plotSetOpen($('plotSet').hidden);
 $('plotSet').addEventListener('click', e => { if (e.target.closest('[data-x]')){ plotSetOpen(false); return; } const el = e.target.closest('[data-act]'); if (el && !el.disabled){ doAct(el); plotSetRender(); } });
-$('plotClose').onclick = () => G3.show(true);
-$('ecClose').onclick = () => G3.show(true);
+// «Lukk» after the 3D view was lost in play (tilbakemelding #1157, a Tab S7 FE): a lost context the browser did not give back, or one lost
+// with the 3D view on the screen (view3d.js does not build it again without a reload, and reloads by itself at most once in ten minutes),
+// left G3.show saying only that the device had no 3D, and the chart could not be closed. The player's own tap saves and loads the page,
+// which builds the view anew; a tap cannot loop. (This listener is added before the view's own, so it sees the 3D still on the screen.)
+{ let lost = false, in3d = false;
+  $('gl').addEventListener('webglcontextlost', () => { lost = true; in3d = in3d || document.body.classList.contains('v3d'); });
+  const close3d = () => {
+    const c = $('gl'), g = lost ? (c.getContext('webgl2') || c.getContext('webgl')) : null;
+    if (lost && !G3.isActive() && ((g && g.isContextLost()) || in3d)){ toast(S.lang === 'en' ? 'The 3D view was lost. The game is saved and loads again …' : '3D-visningen ble borte. Spillet lagres og lastes på nytt …'); save(); setTimeout(() => location.reload(), 600); return; }
+    G3.show(true); };
+  $('plotClose').onclick = close3d; $('ecClose').onclick = close3d; }
 // Esc on a keyboard (Discord 10.12.2026: «lukke kart/navigasjons-visningen med ESC»): one press closes the topmost layer, and only it.
 // Taken on the window before the layers' own listeners (the phone, the book and the dock each had one, so one Esc could close two);
 // a text field and the search box keep their own, and a dialog keeps the key from what is under it. Last the chart plotter goes back to 3D, as
