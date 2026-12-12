@@ -14,7 +14,10 @@ const DRP3 = {
   ring:{juksa:1, line:2, garn:2, teiner:1.5, auto:8, sno:8},
   // the depths each gear is set in, metres (the band the places are picked in before the echo sounder search of DP3-2; estimates:
   // the jig and nets on the banks and edges, the line deeper, crab pots shallow, the snow crab from 120 m, 06i-plan2-sno.js)
-  depth:{juksa:[15, 150], line:[30, 400], garn:[10, 200], teiner:[5, 60], auto:[150, 1200], sno:[120, 500]},
+  depth:{juksa:[15, 150], line:[30, 400], garn:[10, 200], teiner:[5, 60], auto:[150, 1200], sno:[120, 500],
+    // the Greenland halibut net where the fish is: the shelf edge's band (eggaArea in 03-simulation.js, 300 to 1100 m). Before, the plan
+    // put every net in the cod net's band and never reached it (Discord 12.12.2026: «man får ikke brukt driftsplan med garn i eggakanten»)
+    garnK:[300, 1100]},
   fieldsMax:4, perField:{line:4, teiner:15}, jigPlaces:2, spaceKm:0.4, autoPer:2,
   // a second ring (07.12.2026, Jonas: «To ringer per plan», after a player's wish for more water when the ring is fished down): how far its
   // middle may lie from the first ring's, in the ring's own radii (not nearly the same water, and not hours of sailing between two searches)
@@ -96,8 +99,10 @@ function plan3New(ring, rig, pick){
 // ---- the ring's water: points on a grid inside it where the gear can stand (sea, deep enough and not too deep, open by the rules).
 // Reads the map, so the ring's blocks must be in (plan3Make loads them); a block that is not in counts as no water there
 // (gk0 'juksa': the jig's spots in a plan with gear, plan3JigPlaces)
+// the depth band a plan's gear is set in: its kind's, and for nets of Greenland halibut nets (the first lot, as plan3Take reads them) the slope's
+function plan3Band(gk){ return gk === 'garn' && netTy((S.pgear && S.pgear.nets && S.pgear.nets[0]) || null) === 'kveite' ? DRP3.depth.garnK : DRP3.depth[gk]; }
 function plan3Spots(o, gk0){
-  const gk = gk0 || plan3GearKey(o.rig), band = DRP3.depth[gk], kind = gk0 === 'juksa' ? null : p2Kind(o), out = [];
+  const gk = gk0 || plan3GearKey(o.rig), band = plan3Band(gk), kind = gk0 === 'juksa' ? null : p2Kind(o), out = [];
   // (g: the ring a spot is in, 0 or 1; the second ring's spots inside the first are the first's)
   plan3Rings(o).forEach((c, g) => { const r = c.r, step = r / 4;
     for (let dx = -r; dx <= r + 1e-9; dx += step) for (let dy = -r; dy <= r + 1e-9; dy += step){

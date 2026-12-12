@@ -178,4 +178,10 @@ export default function (t){
   // (the catch-up stops while a plan's leg is fetched, playMinutes: drWaiting is true for 20 s after a fetch begins, DP3-4)
   { const T = K.get('DRBUSY_T'), w0 = K.drWaiting(); T.set('t1', Date.now()); const w1 = K.drWaiting(); T.set('t1', Date.now() - 25000); const w2 = K.drWaiting(); T.delete('t1');
     t.ok(!w0 && w1 && !w2, 'lukket spill venter mens en lei hentes, høyst 20 s (' + [w0, w1, w2] + ')'); }
+  // the Greenland halibut net in the plan (Discord 12.12.2026): its places in the slope's band, where eggaArea has the fish; the cod net's as before
+  { const ns = S.pgear.nets, ok = typeof K.plan3Band === 'function';
+    t.ok(ok, 'plan3Band finnes'); if (ok){
+    S.pgear.nets = [{ty:'kveite', n:20, mesh:180}]; const bk = K.plan3Band('garn'); S.pgear.nets = [{ty:'bunn', n:20, mesh:180}]; const bb = K.plan3Band('garn'); S.pgear.nets = ns;
+    t.ok(bk[0] >= 280 && bk[1] >= 1000 && bk[0] > DRP3.depth.garn[1], 'blåkveitegarn: planen setter dem i eggakanten, ' + bk.join('–') + ' m (torskegarn ' + bb.join('–') + ' m)');
+    t.ok(JSON.stringify(bb) === JSON.stringify(DRP3.depth.garn) && K.plan3Band('line') === DRP3.depth.line, 'torskegarn og line har båndene de hadde'); } }
 }

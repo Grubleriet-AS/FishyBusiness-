@@ -133,7 +133,12 @@ const AUTOSEL = {torsk:2.17, hyse:1.41, sei:0.03, lyr:0.05, lange:0.68, brosme:1
 // slower: brf [top, points an hour the net stood over a day, the share of the cod net's points an hour of age]. The numbers are the
 // game's (no trial was found); k only sets the scale, and SELQ['garn:breiflabb'] is calibrated on the landing notes (tests/garnkal.py)
 const SOAK = {line:{tau:3, k:3.19, eat:0.07}, garn:{tau:14, k:1.467, eat:0.03}, brf:{tau:40, k:1, eat:0.01}, eatH:[20, 28], pot:{rise:6, tau:40, die:[[48, 0.02], [72, 0.05]]},
-  fresh:{line:[100, 2.5, 5, 4], garn:[84, 3], brf:[90, 0.25, 0.12], warm:0.3, cold:3, pot:90, day:24}};
+  fresh:{line:[100, 2.5, 5, 4], garn:[84, 3], brf:[90, 0.25, 0.12], warm:0.3, cold:3, pot:90, day:24, deep:300}};
+// the water the net's fish hangs in: the sea's surface temperature, but deeper than SOAK.fresh.deep (the Greenland halibut's slope, 300 m
+// and down) at most SOAK.fresh.cold, the cold bottom water there (our estimate: the slope water under the Atlantic layer is about 0–4 °C).
+// Before, the surface's 4.6 °C in December and 11 °C in August aged the deep fish as fast as in a shallow net (Discord 12.12.2026:
+// the first of 20 Greenland halibut nets was B before the last was up)
+const soakWater = (s, H) => { if (s.kind !== 'garn') return 0; const t = seaTemp(H, setMid(s)); return s.depth > SOAK.fresh.deep ? Math.min(t, SOAK.fresh.cold) : t; };
 // the soak curve a set follows: the monkfish net its own, else its kind's
 const soakKind = s => s.kind === 'garn' && s.ty === 'breiflabb' ? 'brf' : s.kind;
 const soakEat = (kind, a) => (kind === 'line' ? SOAK.line.eat : kind === 'brf' ? SOAK.brf.eat : SOAK.garn.eat) * sstep(SOAK.eatH[0], SOAK.eatH[1], a);
@@ -747,7 +752,7 @@ function haulUnit(g, H, SL){
     // cod nets keep theirs as bycatch (§ 44)
     if (sp === 'breiflabb' && soakKind(s) === 'brf' && brfClosed(mid, H)){ if (!g.brf39){ g.brf39 = 1; log('Breiflabben slippes ut: garnfiske etter breiflabb er forbudt nord for 62° N fra 20. desember til og med 20. mai (høstingsforskriften § 39).', 'The anglerfish is let go: net fishing for anglerfish is forbidden north of 62° N from 20 December to 20 May (høstingsforskriften § 39).'); } continue; }
     const age = kg > 0 ? S.t / 60 - ts / kg : 0;
-    const fresh = soakFreshOf(soakKind(s), age, g.soak, s.kind === 'garn' ? seaTemp(H, setMid(s)) : 0);
+    const fresh = soakFreshOf(soakKind(s), age, g.soak, soakWater(s, H));
     if (g.thief){ const t = kg * g.thief.f; g.stolen = (g.stolen || 0) + t; if (!g.told){ g.told = true; log(g.thief.k === 'hval' ? 'Spermhvalen følger båten og tar fisk av lina.' : 'Håkjerring har tatt fisk av lina.', g.thief.k === 'hval' ? 'A sperm whale is following the boat and taking fish off the line.' : 'Greenland sharks have taken fish off the line.'); } g.kg += landFish(sp, kg - t, gearKey(s), s.mesh, mid, H, hook, fresh, g); continue; }
     g.kg += landFish(sp, kg, gearKey(s), s.mesh, mid, H, hook, fresh, g);
   }
