@@ -67,7 +67,9 @@ function panelRoute(){
     h.push('<ul class="wps">' + rest.map((w, i) => '<li' + (w.auto ? ' class="auto"' : '') + '><span class="n' + (w.fish > 0 ? ' f' : '') + '">' + wpName(S.plan.idx + i + 1) + '</span><span class="lbl">' + (w.port ? portById(w.port).name : coordStr(w)) + '<small>' + (w.port ? '' : w.auto && !w.act && !(w.fish > 0) ? wpTag(w) : (w.act ? wpActLabel(w.act) + (w.fish > 0 ? ', ' : '') : '') + (w.fish > 0 ? t('fish_h', w.fish) : w.act ? '' : t('no_fish'))) + '</small></span></li>').join('') + '</ul>');
     h.push('<div class="range step2"><button class="sb" data-act="spdstep" data-id="spdLive" data-d="-1" aria-label="−">−</button><input type="range" min="2" max="' + spdTop() + '" step="1" value="' + spdVal(S.plan.speed, S.plan.full) + '" id="spdLive" aria-label="' + t('speed') + '"><button class="sb" data-act="spdstep" data-id="spdLive" data-d="1" aria-label="+">+</button><output id="spdLiveOut">' + spdTxt(S.plan.speed, S.plan.full) + '</output></div>');
     if (b.status === 'sailing' && b.v < S.plan.speed - 0.5) h.push('<p class="note">' + t('speed_live') + ': ' + fmt(b.v, 0) + ' kn (' + t('waves').toLowerCase() + ')</p>');
-    h.push('<div class="btns">' + (S.plan.returning || tutOn() ? '' : '<button class="btn" data-act="retrace">' + t('retrace') + '</button>') + (b.status === 'sailing' ? '<button class="btn" data-act="stop">' + t('stop') + '</button>' : '') + '</div>');
+    h.push('<div class="btns">' + (S.plan.returning || tutOn() ? '' : '<button class="btn" data-act="retrace">' + t('retrace') + '</button>') + (b.status === 'sailing' ? '<button class="btn" data-act="stop">' + t('stop') + '</button>' : '') +
+      // (fishing on one of the route's places: its rest becomes the draft to change, and she fishes on; Discord 12.12.2026)
+      (b.status === 'fishing' && typeof routeRest === 'function' && routeRest(0) ? '<button class="btn" data-act="planedit">' + (S.lang === 'no' ? 'Endre ruta' : 'Change the route') + '</button>' : '') + '</div>');
     return h.join('');
   }
   h.push('<p class="note">' + t('route_hint') + (S.marks.some(markLive) ? ' ' + t('marks_n') : '') + '</p>');
@@ -110,6 +112,7 @@ function panelRoute(){
       if (bk){ const nm = kmTrue(end, bk.pt.p) * 1.1 / NM, back = fuelLph(e.v, windAt(S.t / 60)) * nm / e.v;
         if (nm > 20 && e.fuel + back > b.fuel) h.push('<p class="warn">' + t('noback', bk.pt.name, fmt(nm, 0)) + '</p>'); } } }
   { const why = typeof tutStartWhy === 'function' ? tutStartWhy() : null; if (why){ h.push('<p class="note tutwhy">' + why + '</p>'); can = false; } }   // the first trip: what «Kast loss» waits for
+  if (b.status === 'fishing'){ h.push('<p class="note">' + (S.lang === 'no' ? 'Båten fisker ferdig først. Kast loss når fisket er ferdig, eller trykk «Stopp fisket».' : 'The boat finishes the fishing first. Cast off when it is done, or tap «Stop fishing».') + '</p>'); can = false; }
   h.push('<div class="btns rbar"><button class="btn primary" data-act="start"' + (can ? '' : ' disabled') + '>' + t('start') + '</button><button class="btn" data-act="clear">' + t('clear') + '</button></div>');
   return h.join('');
 }

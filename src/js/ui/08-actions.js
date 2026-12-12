@@ -117,6 +117,7 @@ function doAct(el){
     if (!vesselJigs()){ toast(L('Et havfiskefartøy fisker ikke med juksa.', 'An ocean vessel does not fish with the jig.')); return; }
     // there is no rod: without a hand jig, reels or halibut gear for halibut nobody can fish
     if (!b.gear && !(S.equip && S.equip.jukse > 0) && !(S.target === 'kveite' && b.kgear)){ toast(L('Du har ingen juksa. Kjøp håndjuksa i butikken på kaia.', 'You have no jig. Buy a hand jig in the shop on the quay.')); return; } { const rb = ruBlockMsg({p:b.pos, len:BOAT.len, gear:'juksa', sp:S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}); if (rb){ toast(rb); return; } } b.status = 'fishing'; b.fishUntil = S.t + S.fishPlanH * 60; log('Starter fiske i ' + S.fishPlanH + ' t.', 'Fishing for ' + S.fishPlanH + ' h.'); }
+  else if (act === 'planedit'){ if (b.status !== 'fishing') return; const rest = routeRest(0); if (!rest) return; S.plan = null; routeKeep(rest); }   // (the route's rest as the draft while she fishes on: fishUntil stands, and she lies still after it)
   else if (act === 'stopfish'){ if (b.gop) gopAbort('stop'); const rest = routeRest(0); b.fishUntil = S.t; S.plan = null; endFishing('done'); routeKeep(rest); }
   else if (act === 'deckstop'){ if (b.status === 'fishing'){ b.deckStop = true; log('Stopper fisket for å sløye og ise.', 'Stopping fishing to gut and ice.'); } }
   else if (act === 'deckgo'){ b.deckStop = false; b.deckEnd = null; }

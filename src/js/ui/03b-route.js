@@ -31,8 +31,9 @@ function draftEdit(fn){
 function draftUndo(){ const h = rhist(); if (!h.u.length) return false; h.r.push(JSON.stringify(S.draft)); S.draft = JSON.parse(h.u.pop()); return true; }
 function draftRedo(){ const h = rhist(); if (!h.r.length) return false; h.u.push(JSON.stringify(S.draft)); S.draft = JSON.parse(h.r.pop()); return true; }
 function draftForget(all){ if (all) for (const k in RHIST) delete RHIST[k]; else { const h = rhist(); h.u.length = 0; h.r.length = 0; } }
-// the draft can be edited while the boat lies in port or still at sea, and no departure is waiting
-const canEditDraft = () => ['port', 'idle'].includes(S.boat.status) && !(S.plan && S.plan.depAt) && !(S.plan && S.boat.status !== 'idle');
+// the draft can be edited while the boat lies in port or still at sea, or fishes with no plan running (Discord 12.12.2026: «Vi burde ha
+// muligheten til å endre seilasplanen mens vi fisker»; «Endre ruta» on a plan that fishes turns its rest into the draft), and no departure is waiting
+const canEditDraft = () => (['port', 'idle'].includes(S.boat.status) || (S.boat.status === 'fishing' && !S.plan)) && !(S.plan && S.plan.depAt) && !(S.plan && S.boat.status !== 'idle');
 function routeChanged(){ hzCache.k = ''; panelDirty = true; renderDyn(); renderRouteTools(); try { chartWarm(S.draft && S.draft.length > 1 ? [S.boat.pos, ...S.draft] : S.plan && S.plan.wps); } catch (e){} }
 
 // --- the floating undo and redo buttons over the zoom buttons on the chart

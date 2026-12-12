@@ -42,6 +42,15 @@ async def main():
           put(); { const u = {x:(line[1].x - line[0].x) / 0.8, y:(line[1].y - line[0].y) / 0.8}, near = {x:line[0].x + u.x * 0.04, y:line[0].y + u.y * 0.04};
             S.plan = {wps:[wp(near, 2), wp(line[2])], idx:0, speed:6, full:false, returning:false, unsafe:[]}; b.status = 'sailing'; b.v = 6; b.heading = Math.atan2(u.x, -u.y);
             act('stop'); R.near = [S.draft.length, S.draft[0] && S.draft[0].fish]; }
+          // 6. (Discord 12.12.2026: «endre seilasplanen mens vi fisker») fishing at the first place of three: «Endre ruta» makes the two ahead the
+          // draft while she fishes on; a point more can be put on the chart; «Kast loss» waits; when the hours are up she lies still with the draft
+          put(); b.pos = {...line[1]}; S.plan = {wps:[wp(line[1], 2), wp(line[2]), wp(line[3])], idx:1, speed:6, full:false, returning:false, unsafe:[]}; b.status = 'fishing'; b.fishUntil = S.t + 120;
+          renderPanel(); R.btn = !!document.querySelector('[data-act=planedit]'); act('planedit');
+          R.edit = {st:b.status, plan:!!S.plan, n:S.draft.length, can:canEditDraft(), until:b.fishUntil - S.t};
+          addWaypoint({x:line[4].x, y:line[4].y}); R.added = S.draft.length; renderPanel(); { const st = document.querySelector('[data-act=start]'); R.startOff = !!st && st.disabled; }
+          b.fishUntil = S.t; endFishing('done'); R.after = {st:b.status, n:S.draft.length};
+          // with no plan at all she fishes and the route for after can be drawn
+          put(); b.status = 'fishing'; b.fishUntil = S.t + 60; addWaypoint({x:line[2].x, y:line[2].y}); R.free = [S.draft.length, canEditDraft()];
           S.plan = null; S.draft = []; b.status = 'idle'; return R; }""")
         if r.get('err'): print('FEIL', r)
         else:
@@ -53,6 +62,9 @@ async def main():
             print(ok(r['own'] == [1, True]), 'a draft already there is not written over', r['own'])
             print(ok(not r['easing'] or r['pause'] == [3, 'idle']), 'pause while she eases off after «Stopp» leaves the rest in the draft', [r['easing'], r.get('pause')])
             print(ok(r['near'] == [2, 2]), 'a place with fishing hours nearer than she needs to stop is kept in the draft', r['near'])
+            print(ok(r['btn'] and r['edit']['st'] == 'fishing' and not r['edit']['plan'] and r['edit']['n'] == 2 and r['edit']['can'] and r['edit']['until'] == 120), '«Endre ruta» while she fishes: the two places ahead are the draft, she fishes on with the same hours', [r['btn'], r['edit']])
+            print(ok(r['added'] == 3 and r['startOff'] and r['after'] == {'st': 'idle', 'n': 3}), 'a point more on the chart while she fishes, «Kast loss» waits, and after the fishing she lies still with all three', [r['added'], r['startOff'], r['after']])
+            print(ok(r['free'] == [1, True]), 'fishing with no route: the route for after can be drawn', r['free'])
         print(json.dumps(errs))
         await b.close()
 asyncio.run(main())

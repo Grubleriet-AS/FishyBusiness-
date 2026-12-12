@@ -894,7 +894,7 @@ function addWaypoint(pt){
   const b = S.boat;
   if (!tutAllow('waypoint')) return;
   if (LEIA_ARM){ leiaTo(pt); return; }
-  if (!['port', 'idle'].includes(b.status)){ toast(t('cant_plan')); return; }
+  if (!['port', 'idle'].includes(b.status) && !(b.status === 'fishing' && !S.plan)){ toast(t('cant_plan')); return; }   // (fishing with no plan: the route for after it can be drawn, Discord 12.12.2026)
   if (S.draft.length && S.draft[S.draft.length - 1].port){ toast(t('ends_port')); return; }
   const r = 22 / view.px; let near = null, bd = 1e9;
   const ownT = view.z < PLACE_Z ? placeOwnIds() : null;
