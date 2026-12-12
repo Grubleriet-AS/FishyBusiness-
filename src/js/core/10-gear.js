@@ -135,7 +135,8 @@ const AUTOSEL = {torsk:2.17, hyse:1.41, sei:0.03, lyr:0.05, lange:0.68, brosme:1
 const SOAK = {line:{tau:3, k:3.19, eat:0.07}, garn:{tau:14, k:1.467, eat:0.03}, brf:{tau:40, k:1, eat:0.01}, eatH:[20, 28], pot:{rise:6, tau:40, die:[[48, 0.02], [72, 0.05]]},
   fresh:{line:[100, 2.5, 5, 4], garn:[84, 3], brf:[90, 0.25, 0.12], warm:0.3, cold:3, pot:90, day:24, deep:300}};
 // the water the net's fish hangs in: the sea's surface temperature, but deeper than SOAK.fresh.deep (the Greenland halibut's slope, 300 m
-// and down) at most SOAK.fresh.cold, the cold bottom water there (our estimate: the slope water under the Atlantic layer is about 0–4 °C).
+// and down) at most SOAK.fresh.cold, the cold bottom water there (the Greenland halibut in the Northeast Atlantic stands most where the
+// bottom water is 0–4 °C, Bowering and Nedreaas' comparison of the populations; 3 °C is the warm end of it, so the change is cautious).
 // Before, the surface's 4.6 °C in December and 11 °C in August aged the deep fish as fast as in a shallow net (Discord 12.12.2026:
 // the first of 20 Greenland halibut nets was B before the last was up)
 const soakWater = (s, H) => { if (s.kind !== 'garn') return 0; const t = seaTemp(H, setMid(s)); return s.depth > SOAK.fresh.deep ? Math.min(t, SOAK.fresh.cold) : t; };
