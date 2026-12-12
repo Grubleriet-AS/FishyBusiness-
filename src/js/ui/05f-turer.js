@@ -104,11 +104,7 @@ async function turSail(end, toPort, o = {}){
   const aPort = b.status === 'port' ? b.port : null;
   if (q && aPort === toPort){ toast(L0('Du er allerede der.', 'You are there already.')); return false; }
   toast(L0('Finner veien …', 'Finding the way …'));
-  // (the way asked for last wins: a search asked for earlier that lands after it, slow on a slow phone, never sets her off on the old
-  // way, also not after she was stopped; klynge:1a1b8eef, kapplopshot 07.12.2026)
-  const ask = turSail.n = (turSail.n || 0) + 1;
   let res; try { res = await leiaRoute({x:b.pos.x, y:b.pos.y}, end, aPort, toPort); } catch (e){ console.error(e); res = {why:['Fant ingen vei dit.', 'Found no way there.']}; }
-  if (ask !== turSail.n) return false;
   if (res.why){ toast(L0(res.why[0], res.why[1])); return false; }
   if (!['idle', 'port'].includes(b.status) || jobsHold()) return false;   // something else started while the way was found (a job queued too)
   if (S.draft && S.draft.length) S.draft = [];

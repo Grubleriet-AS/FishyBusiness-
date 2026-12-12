@@ -8390,29 +8390,3 @@
 2026-12-11 14:11	feat/plan-stopplogg	f1657bb4c	driftsplan2ui	OK	11	lite	samtidig	
 2026-12-11 14:12	feat/plan-stopplogg	f1657bb4c	skipdrift	OK	13	lite	samtidig	
 2026-12-11 14:12	feat/plan-stopplogg	f1657bb4c	feedbacktest	OK	12	lite	samtidig	
-2026-12-12 13:36	fiks/2026-12-12-1a1b8eef	c2dfb5468+	turtest	OK	12	lite	alene	
-2026-12-12 13:38	fiks/2026-12-12-1a1b8eef	c2dfb5468+	turtest	OK	12	lite	alene	
-2026-12-12 14:06	fiks/2026-12-12-1a1b8eef	c2dfb5468+	kapplopshot	OK	1671	3d	alene	
-2026-12-12 13:09	claude/laughing-clarke-xat9c3	90f4b69+	trip2	OK	13	lite	samtidig	
-2026-12-12 13:09	claude/laughing-clarke-xat9c3	90f4b69+	decktest	OK	8	lite	samtidig	
-2026-12-12 13:10	claude/laughing-clarke-xat9c3	90f4b69+	geartest	OK	29	lite	samtidig	
-2026-12-12 13:10	claude/laughing-clarke-xat9c3	90f4b69+	bktest	OK	9	lite	samtidig	
-2026-12-12 13:10	claude/laughing-clarke-xat9c3	90f4b69+	driftsplan3test	FEIL	35	lite	samtidig	FEIL I four days of nets: the plan moves a field only when the catch falls, not at every haul [3, 2, 1]
-2026-12-12 13:10	claude/laughing-clarke-xat9c3	90f4b69+	snokrabbetest	OK	12	lite	samtidig	
-2026-12-12 13:13	claude/laughing-clarke-xat9c3	90f4b69+	sprelltest	OK	171	3d	alene	
-2026-12-12 13:14	claude/laughing-clarke-xat9c3	90f4b69+	esctest	FEIL	11	lite	samtidig	FEIL kortet over det lille kartet lukkes alene, telefonen står  {"phone": false, "card": false}
-2026-12-12 13:14	claude/laughing-clarke-xat9c3	90f4b69+	radarforklaring	OK	7	lite	samtidig	
-2026-12-12 13:14	claude/laughing-clarke-xat9c3	90f4b69+	bifangstord	FEIL	7	lite	samtidig	avsluttet med kode 1
-2026-12-12 13:14	claude/laughing-clarke-xat9c3	90f4b69+	flatefangst	OK	7	lite	samtidig	
-2026-12-12 13:15	claude/laughing-clarke-xat9c3	90f4b69+	pubtest	OK	79	3d	alene	
-2026-12-12 13:16	claude/laughing-clarke-xat9c3	90f4b69+	esctest	OK	12	lite	samtidig	
-2026-12-12 13:16	claude/laughing-clarke-xat9c3	90f4b69+	bifangstord	FEIL	8	lite	samtidig	FEIL the share under the limit on the same trip and over it anew: the word comes once more  {"spells": 3, "cod": 1031, "kg": 1084, "told": 1, "room": 5416.30103
-2026-12-12 13:16	claude/laughing-clarke-xat9c3	90f4b69+	bifangstord	OK	6	lite	alene	
-2026-12-12 13:16	claude/laughing-clarke-xat9c3	90f4b69+	esctest	FEIL	12	lite	samtidig	FEIL med en dialog åpen lukker Esc ikke telefonen eller skuffen under den  {"plot": false, "v3d": true, "set": false, "phone": false, "dock": false, "srch": fal
-2026-12-12 13:16	claude/laughing-clarke-xat9c3	90f4b69+	radarforklaring	FEIL	8	lite	samtidig	FEIL under Innstillinger står radarbildets farger: land, båter, fare for sammenstøt, sjøfugl, bøyer  ""
-2026-12-12 13:18	claude/laughing-clarke-xat9c3	90f4b69+	pubtest	FEIL	79	3d	alene	FEIL kjentmannen: kveite i fredningstida gir ingen plass og koster ingenting {'btn': True, 'closed': True, 'kr': 2500, 'k': True}
-2026-12-12 13:18	claude/laughing-clarke-xat9c3	90f4b69+	guidetest	FEIL	9	lite	alene	FEIL the nets card deeper than 300 m in August: more A than in shallow water (the cold bottom water, as the haul reckons it) {'deep': False, 'shal': 2}
-2026-12-12 13:19	claude/laughing-clarke-xat9c3	90f4b69+	guidetest	FEIL	9	lite	alene	FEIL the nets card deeper than 300 m in August: more A than in shallow water (the cold bottom water, as the haul reckons it) {'deep': False, 'shal': 2}
-2026-12-12 13:19	claude/laughing-clarke-xat9c3	90f4b69+	guidetest	FEIL	9	lite	alene	FEIL the nets card deeper than 300 m in August: more A than in shallow water (the cold bottom water, as the haul reckons it) {'deep': False, 'shal': 2}
-2026-12-12 13:21	claude/laughing-clarke-xat9c3	90f4b69+	guidetest	OK	10	lite	alene	
-2026-12-12 13:21	claude/laughing-clarke-xat9c3	90f4b69+	guidetest	FEIL	10	lite	alene	FEIL the nets card deeper than 300 m in August: more A than in shallow water (the cold bottom water, as the haul reckons it) {'deep': True, 'shal': 2, 'dp': 1}
