@@ -551,6 +551,24 @@ $('ecSet').onclick = () => plotSetOpen($('plotSet').hidden);
 $('plotSet').addEventListener('click', e => { if (e.target.closest('[data-x]')){ plotSetOpen(false); return; } const el = e.target.closest('[data-act]'); if (el && !el.disabled){ doAct(el); plotSetRender(); } });
 $('plotClose').onclick = () => G3.show(true);
 $('ecClose').onclick = () => G3.show(true);
+// Esc on a keyboard (Discord 10.12.2026: «lukke kart/navigasjons-visningen med ESC»): one press closes the topmost layer, and only it.
+// Taken on the window before the layers' own listeners (the phone, the book and the dock each had one, so one Esc could close two);
+// a text field, the search box, the card over the little chart and a dialog keep their own. Last the chart plotter goes back to 3D, as
+// «Lukk» does (not when 3D could not start: on3dFail hides «Lukk»)
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  const ae = document.activeElement, m = $('modal'), bc = document.body.classList;
+  if ((ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || hudCard || (m && !m.hidden) || (SRCH.el && !SRCH.el.hidden)) return;
+  let done = true;
+  if (!$('plotSet').hidden) plotSetOpen(false);
+  else if (PHONE.isOpen()) PHONE.show(false);
+  else if (BOOK.isOpen()) BOOK.close();
+  else if (DOCK.page) DOCK.close();
+  else if (bc.contains('drawer')) bc.remove('drawer');
+  else if (bc.contains('vplot') && !$('plotClose').hidden && SIMREADY) G3.show(true);
+  else done = false;
+  if (done){ e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
 $('ecRoute').onclick = () => document.body.classList.toggle('drawer');
 // the route list's tab: sideways the list slides off to the right, upright it goes down (and back); the map is laid out again
 { const tab = document.createElement('button'); tab.id = 'sideTab'; tab.type = 'button'; tab.setAttribute('aria-label', 'Rute');
