@@ -286,7 +286,7 @@ const GUIDE = (() => {
   function gearSp(g){ const sps = g.startsWith('teine') ? PLAYSP.filter(sp => SPECIES[sp].shell) : fish(), v = sps.map(sp => [sp, take(sp, g)]), best = Math.max(...v.filter(x => own(g) || !RARE[x[0]]).map(x => x[1]), 1e-9);
     return v.map(([sp, x]) => [sp, x, x < 0.1 ? 0 : x / best >= 0.75 ? 3 : x / best >= 0.35 ? 2 : 1]).sort((a, b) => (own(g) ? 0 : (RARE[a[0]] || 0) - (RARE[b[0]] || 0)) || b[1] - a[1]); }
   const codOf = g => { const r = gearSp(g).find(x => x[0] === 'torsk'); return r ? r[2] : 0; };
-  const hrs = n => n + L(' timer', ' hours'), sstHere = () => { try { return seaTemp(S.t / 60, S.boat.pos); } catch (e){ return 5; } };
+  const hrs = n => n + L(' timer', ' hours'), sstHere = () => { try { const t = seaTemp(S.t / 60, S.boat.pos); return depthF(S.boat.pos) > SOAK.fresh.deep ? Math.min(t, SOAK.fresh.cold) : t; } catch (e){ return 5; } };   // (deeper than 300 m the cold bottom water, as the haul reckons it: soakWater in 10-gear.js)
   // the hours the catch pays within a tenth of its most: the kilos times what the quality is paid (GM), the pots by the live crab
   function payBest(k){ const sst = sstHere(), pay = h => soakCurve(k, h).kg * (k === 'teine' ? 1 : GM[grade(soakFresh(k, h, sst))]), HS = [...Array(96).keys()].map(i => i + 1), top = Math.max(...HS.map(pay)), ok = HS.filter(h => pay(h) >= 0.9 * top); return [ok[0], ok[ok.length - 1]]; }
   function soakCard(k){

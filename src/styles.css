@@ -564,6 +564,8 @@ body.vplot .attr{display:block!important;left:6px;right:auto}
 .wp{fill:var(--sea);stroke:var(--mag)} .wp.fish{fill:var(--mag)}
 .wpn{font-family:var(--sans);font-weight:650;fill:var(--mag);paint-order:stroke;stroke:var(--sea);stroke-linejoin:round}
 .boat{fill:var(--ink);stroke:var(--sea);stroke-linejoin:round}
+/* the company's other boats on the chart (ui/03-map.js renderDyn): the same mark, smaller and in the company's blue, with the name */
+.boat.own2{fill:#2f6fb0} .lbl-ais.own2{fill:#1f4f86;font-weight:700} #map.plot .boat.own2{fill:#7fb6ff;stroke:#0b1a2a} #map.plot .lbl-ais.own2{fill:#a9cfff}
 .fishring{fill:none;stroke:var(--mag)}
 
 #hud{position:absolute;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:4;font-size:12px;color:#eef4f7;background:rgba(6,16,24,.38)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-color:rgba(255,255,255,.14)!important;padding:6px 9px 7px!important;min-width:0!important;background:var(--paper);background:color-mix(in srgb,var(--paper) 88%,transparent);border:1px solid var(--line);border-radius:8px;padding:7px 10px 8px;font-size:12.5px;min-width:176px;pointer-events:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
@@ -588,6 +590,7 @@ body.vplot .attr{display:block!important;left:6px;right:auto}
 #panel h3{font-family:var(--serif);font-style:italic;font-weight:600;font-size:17px;margin:14px 0 6px}
 #panel h3:first-child{margin-top:2px}
 .note{color:var(--muted);font-size:13px;margin:6px 0}
+.rdleg{line-height:1.7} .rdleg .rdk{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 2px;vertical-align:-1px}   /* the radar picture's colours under Settings (ui/07-guide.js) */
 .warn{color:var(--warn);font-size:13px;margin:6px 0}
 .bad{color:var(--bad);font-size:13px;margin:6px 0}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -657,6 +660,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nume
 .gline{fill:none;stroke-linecap:round;opacity:.9} .gline.lost{opacity:.35}
 .gline.peer{opacity:.75;pointer-events:none} .buoy.peer{pointer-events:none;opacity:.85} .buoy{stroke:#1d2328} .buoy.lost{opacity:.35} .buoy.late{stroke:#e5484d} .buoy.due{stroke:#f5a524}
 .lbl-gear{font-family:var(--sans);font-weight:700;fill:#f6f1e3;paint-order:stroke;stroke:#10202e} .lbl-gear.due{fill:#ffd27a} .lbl-gear.late,.lbl-gear.lost{fill:#ff8f8f}
+/* the gear's names on the light chart: dark text with a light edge, as the ports and your own marks have (Discord 10.12.2026: «vanskelig å lese den hvite teksten mot den hvite bakgrunnen»); the dark chart keeps the light text */
+#map.nav .lbl-gear{fill:#1d2a33;stroke:#f9fbfc;stroke-linejoin:round} #map.nav .lbl-gear.due{fill:#7a5200} #map.nav .lbl-gear.late,#map.nav .lbl-gear.lost{fill:#a3261f} #map.plot .lbl-gear{stroke:#0b1a2a;stroke-linejoin:round}
 .gchip{display:inline-block;margin:4px 0 0;padding:6px 10px;min-height:32px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;font:600 12px var(--sans)}
 .gchip.on{background:#c8602a;border-color:var(--m-warn,#c8602a);color:#fff}
 .wps .lbl .gchip{display:block}

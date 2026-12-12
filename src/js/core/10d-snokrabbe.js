@@ -162,7 +162,7 @@ function landSno(g, n){
     const k = Math.min(c.w, room), w = snoStow(c, k); if (w !== 'tank') room -= k; else so.live = (so.live || 0) + 1;
     g.kg += k; so.kept++; so.kg += k;
     if (c.soft) so.soft++; if (c.dead) so.dead++;
-    if (typeof window !== 'undefined'){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp:'snokrabbe', kg:k, t:performance.now()}); }
+    if (typeof window !== 'undefined' && vSeen()){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp:'snokrabbe', kg:k, t:performance.now()}); }
   }
 }
 // after a string is hauled: the sorting in the log, and the soft crab against J-237-2025 § 5 («Det er ikke tillatt å ha mer enn 20 %

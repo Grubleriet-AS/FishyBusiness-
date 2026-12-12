@@ -45,8 +45,10 @@
     if (tab === 'lop') return tabs + '<div class="ph-c">' + lopPage() + '</div>';
     // (the reputation stands last, Jonas' «A: Under Bestillinger»: the earlier orders go in before its card; and an order is taken in
     // port, as when the new orders stood only in Bygd: at sea the button says so)
-    let bs = salg('best'); const i = bs.lastIndexOf('<div class="ph-card"><h4>' + L('Omdømme', 'Reputation')), old = ordEarlier();
+    // (the place for the earlier orders is found after the sea's text is put on the buttons: found before, it pointed into a button)
+    let bs = salg('best'); const old = ordEarlier();
     if (S.boat.status !== 'port') bs = bs.replace(/<button([^>]*?)data-pa="ordtake"/g, '<button$1data-why="' + L('Tas i havn', 'Taken in port') + '" disabled data-pa="ordtake"');
+    const i = bs.lastIndexOf('<div class="ph-card"><h4>' + L('Omdømme', 'Reputation'));
     return tabs + (i >= 0 ? bs.slice(0, i) + old + bs.slice(i) : bs + old);
   }
   function oppdrag(){ return ordPage('oppdrag', 'best'); }

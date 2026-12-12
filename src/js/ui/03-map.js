@@ -773,6 +773,14 @@ function renderDyn(){
   if (typeof SHARE !== 'undefined') g.push(SHARE.svg(u));
   if (typeof MOBUI !== 'undefined') g.push(MOBUI.svg(u, bp));   // man overboard: the MOB mark, the line to it, the lifebuoy and the person (ui/10s-mob.js, Ø11.6)
   if (typeof PTOW !== 'undefined') g.push(PTOW.svg(u));   // players who need a tow (ui/10o-ptow.js)   // catch marks shared with you (ui/10l-share.js)   // friends whose game is closed, where they were last (ui/10k-friends.js)
+  // the company's other boats, each a smaller boat mark with her name where she lies (Discord 10.12.2026: «Har kjøpt en båt nr 2, er det
+  // meningen at man ikke ser den andre båten på kartet?»; tilbakemelding #1100); the one you follow is drawn below
+  if (S.fleet && S.fleet.length > 1) for (const v of S.fleet){
+    if (v.id === S.cur) continue; const vb = vget(v, 'boat'); if (!vb || !vb.pos) continue;
+    const q = vb.status === 'port' ? quayPos(vb) : vb.pos, s2 = 7 * u, d2 = (vb.heading || 0) * 180 / Math.PI; if (!q) continue;
+    g.push('<g transform="translate(' + q.x + ' ' + q.y + ') rotate(' + d2.toFixed(1) + ')"><path d="M0,' + (-s2) + ' L' + (0.62 * s2) + ',' + s2 + ' L0,' + (0.5 * s2) + ' L' + (-0.62 * s2) + ',' + s2 + ' Z" class="boat own2" stroke-width="' + (1.2 * u) + '"/></g>');
+    g.push(txt({x:q.x + 9 * u, y:q.y - 7 * u}, pinEsc(vget(v, 'boatName') || ''), 'lbl-ais own2', 11 * u, 'stroke-width="' + (3 * u) + '"'));
+  }
   // gear being drawn out
   if (SETM) g.push(setSvg(u));
   // boat
@@ -894,7 +902,7 @@ function addWaypoint(pt){
   const b = S.boat;
   if (!tutAllow('waypoint')) return;
   if (LEIA_ARM){ leiaTo(pt); return; }
-  if (!['port', 'idle'].includes(b.status)){ toast(t('cant_plan')); return; }
+  if (!['port', 'idle'].includes(b.status) && !(b.status === 'fishing' && !S.plan)){ toast(t('cant_plan')); return; }   // (fishing with no plan: the route for after it can be drawn, Discord 12.12.2026)
   if (S.draft.length && S.draft[S.draft.length - 1].port){ toast(t('ends_port')); return; }
   const r = 22 / view.px; let near = null, bd = 1e9;
   const ownT = view.z < PLACE_Z ? placeOwnIds() : null;
