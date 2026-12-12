@@ -379,7 +379,10 @@ function plan2Decide(o, H){
   const s = r.day.steps[r.i], here = plan2Here(o), atM = !!here.port && here.port === o.M, atH = here.port === o.home || (!!o.homeA && !here.port && dist(b.pos, o.homeA) < 0.4);
   const next = () => { r.i++; r.wait = null; o.hold = 0; plan2Decide(o, H); };
   switch (s.k){
-    case 'avgang': return plan2Go(o, H, r.i + 1);
+    // (round the clock at the plant's quay with only the plant's own steps ahead: done where she lies, not a trip from the quay to itself, #1146)
+    case 'avgang': { let j = r.i + 1; while (r.day.steps[j] && r.day.steps[j].k === 'vakt') j++; const n = r.day.steps[j];
+      if (atM && o.rhythm === 'watch' && !r.day.auto && n && (n.k === 'lever' || n.k === 'agn')){ r.i = j; r.wait = null; return plan2Decide(o, H); }
+      return plan2Go(o, H, r.i + 1); }
     case 'sett': case 'trekk': case 'juks': case 'vent': case 'sok': return plan2Go(o, H, r.i);
     case 'lever':
       if (!atM) return plan2Go(o, H, r.i);
@@ -388,7 +391,9 @@ function plan2Decide(o, H){
       if (startLanding(true)) return;   // the landing note comes with plan2Report, which steps on
       if (holdTotal() >= 0.5) o.landFail = S.t;   // (refused: the ocean vessel's day does not try again at once, planDayAuto)
       return next();
-    case 'agn': if (!atM) return plan2Go(o, H, r.i); plan2Bait(o, s); return next();
+    case 'agn': if (!atM) return plan2Go(o, H, r.i);
+      // (no bait to be had round the clock: the next look in an hour, not a new day at once every minute)
+      if (plan2Bait(o, s) && o.rhythm === 'watch' && !r.day.auto){ r.i++; plan2Wait(o, 'bait', 'Fikk ikke kjøpt agn. Prøver igjen om en time.', 'Could not buy bait. Trying again in an hour.', H + 1); return; } return next();
     case 'behold': case 'vakt': case 'lagvakt': return next();
     case 'hjem': if (atH) return next(); return plan2Go(o, H, r.i);
     case 'egning': plan2Egn(o, s); return next();
@@ -734,7 +739,7 @@ function plan2Bait(o, s){
   const need = kind === 'teine' ? (potsAboard(pg) + potsSea) * potBaitKg(potK()) * 2 - have : kind === 'line' ? ((pg.lines.hyse.n - pg.lines.hyse.baited) * LINE_KINDS.hyse.baitKg + (pg.lines.bank.n - pg.lines.bank.baited) * LINE_KINDS.bank.baitKg) - have : 0;
   if (need <= 0.01) return;
   const c0 = S.cash, why = buyGear('bait', k, Math.ceil(need));
-  if (why) log('Fikk ikke kjøpt agn: ' + why[0], 'Could not buy bait: ' + why[0]);
+  if (why){ log('Fikk ikke kjøpt agn: ' + why[0], 'Could not buy bait: ' + why[0]); return why; }
   else { const kr0 = Math.round(c0 - S.cash); log('Kjøpte ' + Math.ceil(need) + ' kg ' + BAITS[k].no.toLowerCase() + ' for ' + kr(kr0) + '.', 'Bought ' + Math.ceil(need) + ' kg of ' + BAITS[k].en.toLowerCase() + ' for ' + kr(kr0) + '.'); }
 }
 // the baiting where she lies for the night: the shed when there is one, else the crew (10-gear.js egnSelf, a job that takes its hours)

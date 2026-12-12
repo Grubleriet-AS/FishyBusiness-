@@ -366,7 +366,12 @@ function planDay(o, H0, st){
   // the rest of the day by the gear, with the jig
   if (!watch && jig && dueToday.length){ const left = endBy - tailH() - t; if (left >= DRP2.jigMin){ const j = jigs.length ? jigs[jigs.length - 1] : null; if (j) go(j); steps.push({t, k:'juks', pid:j ? j.id : null, h:left, until:t + left}); t += left; } }
   // the landing: every trip, when the hold is full or the fish must go, or every N days (the engine lands sooner when the hold fills)
-  if (watch){ steps.push({t:null, k:'lever', port:o.M, full:true}); steps.push({t:null, k:'ut'}); }
+  // (round the clock, tilbakemelding #1146: to the plant only with something to do there or on the way, and the pots' bait bought there;
+  // before, a day with nothing to set, haul or land sailed from the plant's quay to itself and was laid again at once, and pots without bait stayed aboard)
+  if (watch){ const baitW = needBait && kind === 'teine' && !!plan2P(o, 'M');
+    if (baitW || (st.hold > 0.5 && !(o.landFail && S.t - o.landFail < 360)) || st.at.port !== o.M || steps.some(s => ['sett', 'trekk', 'juks', 'vent', 'sok'].includes(s.k))) steps.push({t:null, k:'lever', port:o.M, full:true});
+    if (baitW) steps.push({t:null, k:'agn', port:o.M, kg:Math.ceil(baitRound * 2 - st.aboard.bait)});
+    steps.push({t:null, k:'ut'}); }
   else if (toM){ const M = plan2P(o, 'M'); { go(M, o.M); if (land){ steps.push({t, k:'lever', port:o.M, h:DRP2.landH}); t += DRP2.landH; } if (needBait){ steps.push({t, k:'agn', port:o.M, kg:Math.ceil((kind === 'teine' ? baitRound * 2 : lineUn * LINE_KINDS.hyse.baitKg) - st.aboard.bait)}); t += DRP2.stockH; } } }
   else if (st.hold > 0.5) steps.push({t, k:'behold', kg:Math.round(st.hold)});
   // home (or the night aboard on a long trip), the baiting, the rest
@@ -391,7 +396,7 @@ function planDay(o, H0, st){
   // round the clock: the watches of the coming 24 hours
   { let w = plan2Watch(H0); const R = plan2Roles(st); for (let k = 0; k < 2; k++){ const nw = plan2Watch(w.until + 0.01); steps.push({t:w.until, k:'vakt', w:nw.w, who:nw.w === 'A' ? R.A : R.B, until:nw.until}); w = nw; } }
   steps.sort((a, b) => (a.t == null ? 1e9 : a.t) - (b.t == null ? 1e9 : b.t));
-  return {t0:H0, steps, end:H0 + 24, home:null, why:['døgndrift: to vakter à ' + DRP2.watch + ' t', 'round the clock: two watches of ' + DRP2.watch + ' h'], skipped, dayMax:24};
+  return {t0:H0, steps, end:H0 + 24, home:null, why:['døgndrift: to vakter à ' + DRP2.watch + ' t', 'round the clock: two watches of ' + DRP2.watch + ' h'], skipped, dayMax:24, idleUntil:H0 + 0.5};   // (a day with nothing to do is looked at again in half an hour, not at tomorrow's departure: the gear due tonight is hauled tonight)
 }
 // ---- the day as text: [[clock, no, en], …], one line a step, the skipped places and the reason last
 function planDayText(o, day){
