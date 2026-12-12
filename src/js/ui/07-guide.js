@@ -374,6 +374,11 @@ function portSlip(){
     } else if (ls.lott > 0) h.push(row(LN('Lott til mannskapet', 'The crew\'s share'), '', '−' + fmt(ls.lott, 0)));
     if (ls.coopKr > 0) h.push(row(LN('Kvotesamarbeid', 'Quota cooperation'), '', '−' + fmt(ls.coopKr, 0)));
     if (tk.sum > 0 || ls.lott > 0) h.push(row('<b>' + LN('Til kassa', 'To the cash box') + '</b>', '', '<b>' + fmt(ls.total - tk.sum - ls.lott - (ls.coopKr || 0), 0) + '</b>', 'sum'));
+    // what the bank took of it: the set-aside for the tax and the regular savings, and what is left on the current account (Discord 11.12.2026)
+    { const sk = ls.skatt || [0, 0], kassa = ls.total - tk.sum - ls.lott - (ls.coopKr || 0);
+      if (sk[0] > 0) h.push(row(LN('Satt av til skattekontoen', 'Set aside on the tax account'), '', '−' + fmt(sk[0], 0)));
+      if (sk[1] > 0) h.push(row(LN('Fast sparing', 'Regular savings'), '', '−' + fmt(sk[1], 0)));
+      if (sk[0] > 0 || sk[1] > 0) h.push(row('<b>' + LN('På brukskontoen', 'On the current account') + '</b>', '', '<b>' + fmt(kassa - Math.max(0, sk[0]) - sk[1], 0) + '</b>', 'sum')); }
     h.push('</tbody></table></div>');
     { const key = ls.port + ':' + ls.t, now = Date.now(), t0 = SLIP_OUT[key] || (SLIP_OUT[key] = now), el = now - t0;
       if (el < 4000){ const i0 = h.findIndex(x => x.indexOf('class="tbl slipt"') >= 0); let n = 0;
