@@ -1010,7 +1010,12 @@
     for (let i = 0; i < n; i++){ const info = gl.getActiveUniform(p, i); u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name); }
     return {p, u};
   }
-  function program(vs, fs, attrs, nm = '?'){ return progEnd(progStart(vs, fs, attrs, nm)); }
+  // programs started before the frame that first needs them (progPre, from initGL when the driver compiles on its own threads): program()
+  // takes the one already started with the same sources, so that frame does not wait seconds for a compile (klynge:3d38e0da, tests/hengshader.py)
+  const PRE = new Map(), preKey = (vs, fs, attrs) => vs + '\n\n' + fs + '\n\n' + attrs.join();
+  function progPre(vs, fs, attrs){ const k = preKey(vs, fs, attrs); if (!PRE.has(k)) PRE.set(k, progStart(vs, fs, attrs)); }
+  function program(vs, fs, attrs, nm = '?'){ const k = preKey(vs, fs, attrs), P = PRE.get(k); if (P){ PRE.delete(k); P.nm = nm; return progEnd(P); }
+    return progEnd(progStart(vs, fs, attrs, nm)); }
   // until the driver says every program in the list is done (KPSC; without it at once): the main thread is free between the looks
   async function progWait(list){
     if (!KPSC) return;

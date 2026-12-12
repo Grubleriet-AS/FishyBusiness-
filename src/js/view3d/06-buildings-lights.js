@@ -313,6 +313,9 @@
   // beams, once round in the light's period, drawn as crossed fans that fade along their length. (Most Norwegian lights are sector
   // lights that do not turn; this is for the look the user asked for.)
   let PBM = null, BMB = null, BMN = 0; const BMV = new Float32Array(4 * 2 * 6 * 4 * 4);
+  // (its sources and attributes by themselves, so initGL can start it before the frame, progPre)
+  const PBM_SH = ['attribute vec3 aPos;attribute float aA;uniform mat4 uVP;varying float vA;void main(){vA=aA;gl_Position=uVP*vec4(aPos,1.0);}',
+    'precision mediump float;uniform vec3 uCol;varying float vA;void main(){gl_FragColor=vec4(uCol*vA,1.0);}', ['aPos', 'aA']];
   function drawBeams(VP, eye, t){
     BMN = 0; if (env.night < 0.1 || !SEAMARKS) return;
     let k = 0; const put = (p, a) => { BMV[k++] = p[0]; BMV[k++] = p[1]; BMV[k++] = p[2]; BMV[k++] = a; };
@@ -331,8 +334,7 @@
       }
     });
     BMN = k / 96; if (!k) return;
-    if (!PBM) PBM = program('attribute vec3 aPos;attribute float aA;uniform mat4 uVP;varying float vA;void main(){vA=aA;gl_Position=uVP*vec4(aPos,1.0);}',
-      'precision mediump float;uniform vec3 uCol;varying float vA;void main(){gl_FragColor=vec4(uCol*vA,1.0);}', ['aPos', 'aA']);
+    if (!PBM) PBM = program(...PBM_SH);
     if (!BMB) BMB = gl.createBuffer();
     gl.useProgram(PBM.p); gl.uniformMatrix4fv(PBM.u.uVP, false, VP); gl.uniform3fv(PBM.u.uCol, [1, 0.93, 0.78]);
     gl.bindBuffer(gl.ARRAY_BUFFER, BMB); gl.bufferData(gl.ARRAY_BUFFER, BMV.subarray(0, k), gl.DYNAMIC_DRAW);

@@ -242,6 +242,14 @@
       await glSettle(); seaTryMark(false); goneSet(SEA_GONE, 0); if (seaMidTry){ seaMidMark(false); goneSet(SEA_MIDGONE, 0); }   // the sea came through and the context is still there
       if (KPSC){ await progWait(PGF ? PG.concat([PGF]) : PG); [PL, PT, PRGN, PRGX, PRGW, PK, PP] = PG.map(progEnd); if (PGF) PRGS = figEnd(PGF); }
       PTS = [PT, null, null];
+      // the programs the frames compiled when they first needed them (the terrain's higher tiers when the quality steps, the trees, the
+      // near things, the wind turbines, the rocks' foam, the sea mask, the lit windows, the inland water, the rain, the lights, the other
+      // boats' foam), started now when the driver compiles on its own threads: a dear one held a frame for seconds on a Direct3D or a
+      // phone driver, «Heng: spillet sto stille · 3d» (klynge:3d38e0da, tests/hengshader.py). Not waited for: program() takes them
+      if (KPSC){ const TA = ['aPos', 'aCol', 'aNor', 'aShd', 'aMat', 'aCov'], IA = ['aP', 'aN', 'aC', 'aI', 'aJ'];
+        for (const [vs, fs, a] of [[TER_VS, terFS(1), TA], [TER_VS, terFS(2), TA], [TREE_VS, TREE_FS, IA], [NEAR_VS, NEAR_FS, IA], [VD_VS, VD_FS, IA], [VD_LVS, VD_LFS, ['aP']],
+          [ROCKF_VS, ROCKF_FS, ['aPos', 'aL', 'aQ', 'aS']], [MASK_VS, MASK_FS, ['aXZ']], PBM_SH, [WATER_VS, WATER_FS, ['aPos', 'aT']], [LITN_VS, DROP_FS, ['aPos', 'aNor', 'aCol']],
+          [WC_VS, WC_FS, ['aPos', 'aNor', 'aS']], [NPCF_VS, NPCF_FS, ['aXZ']]]) try { progPre(vs, fs, a); } catch (e){} }
       if (seaRe){ seaRe = false; seaReSet('ok'); try { localStorage.removeItem(SEA_KEY); } catch (e){}   // the full sea once more came through: level 0 from now on
         if (typeof cloudErr === 'function') cloudErr('3D full sjø på nytt virket, sjønivå 0 · ' + GPU, 'view3d init', ''); }
       if (seaWhy.length && typeof cloudErr === 'function') cloudErr('3D sjø med reserve (' + (SST_VS ? 'vtf' : 'novtf') + (PSF === PS ? ', én sjø' : '') + (PS.lite ? ', lett' : '') + seaDiag + ') · ' + GPU, 'view3d init', seaWhy.join('\n'));
