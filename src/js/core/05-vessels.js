@@ -1255,10 +1255,14 @@ function fish(H, W, hs){
     if (k){ fs.zk = (fs.zk || 0) + got; fs.zc = (fs.zc || 0) + (S.fcod || 0);
       // (Ø10c: the word and the share are the zone's, 03e-rules.js ruBycWarn: the Skagerrak 5 %, the North Sea 15 % once its 3 tonnes are
       // fished; nothing where the cod goes on a cap)
-      const pc = Math.round(fs.zc / fs.zk * 100), R = !fs.zTold && fs.zk >= 20 ? ruBycWarn(k, pc) : null;
-      if (R && fs.zc > R.share * fs.zk){ fs.zTold = 1;
+      // (said once a trip: the mark stands on the trip's count for the zone, b.byc[k], which goes when the hold is emptied; again only once
+      // the share on a place has been under four fifths of the limit and goes over anew. Before, once a spell, S.fsess, and a spell starts
+      // afresh each time she has drifted 300 m: four words in an evening, Discord 12.12.2026)
+      const pc = Math.round(fs.zc / fs.zk * 100), R = fs.zk >= 20 ? ruBycWarn(k, pc) : null, c = (b.byc && b.byc[k]) || fs;
+      if (R && fs.zc > R.share * fs.zk){ if (!c.zTold){ c.zTold = 1;
         log(R.no, R.en); msg('Regler', R.no + ' (' + R.ref + '; høstingsforskriften § 51)', R.en + ' (' + R.ref + '; høstingsforskriften § 51)');
-        if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? R.tNo : R.tEn, 8000); } } }
+        if (typeof toast === 'function' && vSeen()) toast(S.lang === 'no' ? R.tNo : R.tEn, 8000); } }
+      else if (R && c.zTold && fs.zc < 0.8 * R.share * fs.zk) c.zTold = 0; } }
   // a plan's jig places in turn (06f-plan.js, wp.jc; feedback #57): each hour's catch is weighed against the first hour's here, and when it
   // has fallen to half the crew move on to the next place, taking the hours left with them
   { const pl = S.plan, w = pl && pl.ops && pl.wps[pl.idx - 1], fs = S.fsess;
