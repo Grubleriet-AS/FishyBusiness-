@@ -658,6 +658,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-nume
 .gline{fill:none;stroke-linecap:round;opacity:.9} .gline.lost{opacity:.35}
 .gline.peer{opacity:.75;pointer-events:none} .buoy.peer{pointer-events:none;opacity:.85} .buoy{stroke:#1d2328} .buoy.lost{opacity:.35} .buoy.late{stroke:#e5484d} .buoy.due{stroke:#f5a524}
 .lbl-gear{font-family:var(--sans);font-weight:700;fill:#f6f1e3;paint-order:stroke;stroke:#10202e} .lbl-gear.due{fill:#ffd27a} .lbl-gear.late,.lbl-gear.lost{fill:#ff8f8f}
+/* the gear's names on the light chart: dark text with a light edge, as the ports and your own marks have (Discord 10.12.2026: «vanskelig å lese den hvite teksten mot den hvite bakgrunnen»); the dark chart keeps the light text */
+#map.nav .lbl-gear{fill:#1d2a33;stroke:#f9fbfc;stroke-linejoin:round} #map.nav .lbl-gear.due{fill:#7a5200} #map.nav .lbl-gear.late,#map.nav .lbl-gear.lost{fill:#a3261f} #map.plot .lbl-gear{stroke:#0b1a2a;stroke-linejoin:round}
 .gchip{display:inline-block;margin:4px 0 0;padding:6px 10px;min-height:32px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:transparent;color:inherit;font:600 12px var(--sans)}
 .gchip.on{background:#c8602a;border-color:var(--m-warn,#c8602a);color:#fff}
 .wps .lbl .gchip{display:block}
