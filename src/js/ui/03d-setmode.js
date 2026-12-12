@@ -36,7 +36,10 @@ function setWarn(){
 function setModeStart(c){
   const L = (no, en) => S.lang === 'no' ? no : en;
   if (S.boat.status !== 'idle'){ toast(L('Båten må ligge stille for å sette.', 'The boat must lie still to set.')); return; }
-  SETM = {kind:c.kind, spec:Object.assign({}, c.spec), n:c.n, max:c.n, hdg:S.boat.heading || 0, lbl:c.lbl, fix:c.kind === 'garn'};
+  // (a line starts on one tub and the player adds the rest with +, Discord 10.12.2026: «ville heller at den velger 1 stamp automatisk»;
+  // all the tubs at once zoomed the chart far out on a phone. The autoline's lengths and the pots start as before)
+  const one = c.kind === 'line' && !(c.spec && c.spec.lk === 'auto');
+  SETM = {kind:c.kind, spec:Object.assign({}, c.spec), n:one ? Math.min(1, c.n) : c.n, max:c.n, hdg:S.boat.heading || 0, lbl:c.lbl, fix:c.kind === 'garn'};
   if (typeof DOCK !== 'undefined') DOCK.close();
   if (!document.body.classList.contains('vplot')) openPlotter();
   document.body.classList.add('setmode');
@@ -63,7 +66,11 @@ function setSvg(u){
 // a press near the end takes the line; elsewhere the chart pans as usual
 const setGrab = mp => !!SETM && dist(mp, setEnd()) < 44 / view.px;
 function setAim(mp){ const p = S.boat.pos; if (!SETM || dist(p, mp) < 1e-4) return; SETM.hdg = Math.atan2(mp.x - p.x, -(mp.y - p.y)); renderDyn(); renderSetBar(); }
-function setCount(d){ if (!SETM || SETM.fix) return; SETM.n = clamp(SETM.n + d, 1, SETM.max); renderDyn(); renderSetBar(); }
+// (a longer line frames the chart anew only when its end has left it: it zooms out no more than the line needs)
+function setCount(d){ if (!SETM || SETM.fix) return; SETM.n = clamp(SETM.n + d, 1, SETM.max);
+  const c = mapToClient(setEnd()), r = svg.getBoundingClientRect(), m = 24;
+  if (r.height && (c.x < r.left + m || c.x > r.right - m || c.y < r.top + m || c.y > r.bottom - m)) setModeFrame();
+  renderDyn(); renderSetBar(); }
 function renderSetBar(){
   const el = $('setBar'); if (!el) return;
   if (!SETM){ el.hidden = true; return; }
