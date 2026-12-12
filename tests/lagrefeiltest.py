@@ -70,6 +70,22 @@ async def main():
         check(a['logged'] == [] and a['saved'] and a['stat'] == 'ok', 'the next round takes the save to the account', a)
         got = [await save_round(401) for _ in range(2)]
         check([len(x['logged']) for x in got] == [0, 0], 'after a save that came through, the count starts again: two 401s are not logged', [x['logged'] for x in got])
+
+        # 3. the hand-over (cloudPassed, klynge:2e0210c0, iOS 12.12.2026): another device took the game, and this one's last state does
+        #    not get through (a time-out as the phone suspends the page, a 5xx): that is the network, as for the save above, not a fault
+        #    of the game for the error log; a 400 still is
+        async def handoff(m, fast=False):
+            mode['save_put4'] = m
+            return await pg.evaluate("""(async (fast) => { RPCB.clear(); CLOUD.saving = false; CLOUD.ready = true; CLOUD.noPut4 = false; TAB.held = TAB.lost = false; SAVE_OFF = false; TAB.rv = 5; CLOUD.beatAt = Date.now(); window.__ce.length = 0;
+              const st = window.setTimeout; if (fast) window.setTimeout = (f, ms, ...r) => st(f, ms >= 60000 ? 300 : ms, ...r);
+              try { await Promise.race([cloudPassed({active_dev:'dev_other', active_name:'Test', active_age:1, active_since:new Date().toISOString(), rev:5}), new Promise(r => st(r, 45000))]); } finally { window.setTimeout = st; }
+              const held = TAB.held; TAB.held = false; passSet(false); cloudGateHide();
+              return {logged:window.__ce.filter(s => /save_put4/.test(s)), held}; })(%s)""" % ('true' if fast else 'false'))
+        for m, fast, what in (('hang', True, 'a time-out'), (503, False, '503')):
+            a = await handoff(m, fast)
+            check(a['logged'] == [] and a['held'], 'a hand-over that meets %s is not reported as a fault, and the card shows who has the game' % what, a)
+        a = await handoff(400)
+        check(a['logged'] != [], 'a hand-over the server refuses for another reason (400) is still reported', a)
         print('errors:', errs[:3]); await br.close()
 
 asyncio.run(main())

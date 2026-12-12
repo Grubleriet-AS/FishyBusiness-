@@ -1130,7 +1130,9 @@ async function cloudPassed(h){
     try { const at = S.lastReal, data = await saveCode();
       const r = data && await cloudRpc('save_put4', {data, saved_at:new Date(at).toISOString(), game_t:Math.round(S.t || 0), base_rev:TAB.rv, force:false, summary:saveSum(S),
         device:deviceId(), device_name:deviceName(), handoff:true}, {now:true});
-      if (r && r.ok){ TAB.rv = r.rev; CLOUD.lastSave = at; syncSet(r.saved_at, at, r.rev, S.seq); cloudEv('handoff', {}); } } catch (e){ console.error(e); }
+      if (r && r.ok){ TAB.rv = r.rev; CLOUD.lastSave = at; syncSet(r.saved_at, at, r.rev, S.seq); cloudEv('handoff', {}); } }
+    // (the network or the server let it down, as in cloudSaveSoon: an event, not a fault of the game; an iPhone suspends the page's fetch, klynge:2e0210c0)
+    catch (e){ const w = cloudWhy(e); if (w === 'nett' || w === 'tid' || w === 'server' || / 401$/.test(e.message || '')) cloudEv('handoff_fail', {why:w}); else console.error(e); }
   }
   cloudHeldShow(h);
 }
