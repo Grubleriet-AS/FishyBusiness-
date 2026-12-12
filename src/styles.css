@@ -564,6 +564,8 @@ body.vplot .attr{display:block!important;left:6px;right:auto}
 .wp{fill:var(--sea);stroke:var(--mag)} .wp.fish{fill:var(--mag)}
 .wpn{font-family:var(--sans);font-weight:650;fill:var(--mag);paint-order:stroke;stroke:var(--sea);stroke-linejoin:round}
 .boat{fill:var(--ink);stroke:var(--sea);stroke-linejoin:round}
+/* the company's other boats on the chart (ui/03-map.js renderDyn): the same mark, smaller and in the company's blue, with the name */
+.boat.own2{fill:#2f6fb0} .lbl-ais.own2{fill:#1f4f86;font-weight:700} #map.plot .boat.own2{fill:#7fb6ff;stroke:#0b1a2a} #map.plot .lbl-ais.own2{fill:#a9cfff}
 .fishring{fill:none;stroke:var(--mag)}
 
 #hud{position:absolute;left:8px;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:4;font-size:12px;color:#eef4f7;background:rgba(6,16,24,.38)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-color:rgba(255,255,255,.14)!important;padding:6px 9px 7px!important;min-width:0!important;background:var(--paper);background:color-mix(in srgb,var(--paper) 88%,transparent);border:1px solid var(--line);border-radius:8px;padding:7px 10px 8px;font-size:12.5px;min-width:176px;pointer-events:none;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
