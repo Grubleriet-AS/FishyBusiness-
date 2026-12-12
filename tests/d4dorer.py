@@ -54,9 +54,10 @@ async def run(p, vw, vh, tag):
     r = json.loads(await J("""(() => { const O = ordState(); O.done = [{cust:CUSTOMERS[0].id, kg:50, sp:'torsk', ok:true}]; O.active = [{id:701, cust:CUSTOMERS[1].id, port:S.boat.port, sp:'hyse', kg:40, left:40, q:'A', prem:0.2, bonus:900, due:S.t + 200, days:1}];
       O.offers = [{id:702, cust:CUSTOMERS[1].id, port:S.boat.port, sp:'sei', kg:60, left:60, q:'A', prem:0.2, bonus:900, offerUntil:S.t + 600, days:2}];
       DOCK.close(); DOCK.open('oppdrag'); const d = document.getElementById('drawerBody'), t = d.textContent, R = {last:t.indexOf('Omdømme') > t.indexOf('Tidligere') && t.indexOf('Tidligere') > 0, due:/i ekte tid/.test(t) && !!d.querySelector('.r2'), inPort:!!d.querySelector('[data-pa=ordtake]:not(:disabled)')};
-      S.boat.status = 'idle'; DOCK.redraw(); const b = d.querySelector('[data-pa=ordtake]'); R.sea = !!b && b.disabled && !!b.dataset.why; const n = O.active.length; PHONE.dact('oppdrag', 'ordtake', {id:'702'}); R.taken = O.active.length - n;
+      S.boat.status = 'idle'; DOCK.redraw(); const b = d.querySelector('[data-pa=ordtake]'); R.sea = !!b && b.disabled && !!b.dataset.why; R.seaClean = !/data-pa=|data-id=/.test(d.textContent) && !!b && b.textContent.trim() === 'Ta oppdraget' && d.textContent.indexOf('Omdømme') > d.textContent.indexOf('Tidligere'); const n = O.active.length; PHONE.dact('oppdrag', 'ordtake', {id:'702'}); R.taken = O.active.length - n;
       S.boat.status = 'port'; O.active = []; O.offers = []; O.done = []; DOCK.redraw(); return R; })()"""))
     check(r['last'] and r['due'] and r['inPort'] and r['sea'] and r['taken'] == 0, tag + ': omdømmet står sist (etter «Tidligere»), fristen har tida igjen i rødt når den er nær, og en bestilling tas bare i havn', r)
+    check(r['seaClean'], tag + ': til sjøs står «Tidligere» før omdømmet og ikke inne i knappen, og ingen kode vises som tekst (Discord 11.12.2026)', r)
 
     # one Oppdrag page behind every door: the same three tabs from Bygd, from the plant and from the phone
     tabs = json.loads(await J("""(() => { const T = () => [...document.querySelectorAll('#drawerBody .ph-sub button, #phView .ph-sub button')].filter(e => e.getClientRects().length).map(e => e.textContent), r = {};
