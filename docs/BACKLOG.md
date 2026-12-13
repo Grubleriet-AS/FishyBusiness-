@@ -4,6 +4,7 @@
 
 ## Spillarbeid som venter (26.10.2026)
 
+- **Serverens avskriving av de andres uttak er tregere enn gjenveksten etter #611** (13.12.2026, PR #616, Magnus' økt; `docs/systemer/fiskerimodellen.md` 5.3-611). `supabase/migrations/20261130120000_cheat_shared.sql` avskriver med 0,996 i timen; spillets eget avvik vokser nå tilbake med 0,8 % og 2 % innsig. Det andre spillere har tatt, blir derfor stående lenger enn det spilleren selv har tatt. **Åpent fordi:** Jonas: en endring er en migrering (`hoy`, ny funksjon ved siden av den gamle); lukkes av en migrering han kjører, eller av «la den stå».
 - **Ønskene fra Discord 12.12.2026 som ikke er bygd (Jonas' økt, grenen `claude/laughing-clarke-xat9c3`; det som ble rettet samme dag, står i systemdokumentene og `docs/spill-dette/discord-121226.md`).** **Åpent fordi:** Jonas: han velger hva som bygges og i hvilken rekkefølge; lukkes punkt for punkt av et steg han starter eller av «nei».
   - **Driftsplanen setter 5 av 18 stamper** (#1125) og antallet stamper kan ikke velges i planen (#881, #911); linesettingen for hånd er rettet 12.12.2026. Hører til driftsplanpunktet under.
   - **Driftsplanen** (Magnus sa 11.12 at han går gjennom koden; avklares med ham først): tid per sirkel, døgndrift av og på, klokkeslett i stedet for å dra klokka, ringer ute i åpent hav, og at line, stamper og agn er for komplisert.

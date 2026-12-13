@@ -35,9 +35,9 @@ export default function (t){
     t.ok(K.soakFresh('brf', 72, 12) >= 40 && K.soakFresh('garn', 72, 12) < 40, 'etter tre døgn i sommervann (12 grader) er breiflabben B, garnfisken i torskegarn dårligere'); }
   t.ok(K.heatSoakShare('brf', 12) < K.heatSoakShare('garn', 12) && K.heatSoakShare('brf', 24) === 1, 'fangstmerkene regner breiflabbgarnet med dets egen kurve (et kort sett gir mindre av et døgn enn torskegarnet)');
   // a string in the sea: the monkfish net soaks on its own curve (soakKind), and takes about the share SELQ gives against the cod net
-  { const d0 = K.get('density'), luck0 = K.get('luck'), q = P(69.4, 17.2);   // (at Senja, whose map the unit tests have)
+  { const dp0 = K.get('denPlace'), ds0 = K.get('denSp'), luck0 = K.get('luck'), q = P(69.4, 17.2);   // (at Senja, whose map the unit tests have)
     const sk0 = K.get('skreiShare'), gv0 = K.get('gearVertF');
-    K.set('density', sp => sp === 'breiflabb' ? 0.01 : sp === 'torsk' ? 0.01 : 0); K.set('luck', () => 1); K.set('skreiShare', () => 0); K.set('gearVertF', () => 1);   // (no map in the unit tests: no skrei, no day and night)
+    K.set('denPlace', p => ({p})); K.set('denSp', sp => sp === 'breiflabb' ? 0.01 : sp === 'torsk' ? 0.01 : 0); K.set('luck', () => 1); K.set('skreiShare', () => 0); K.set('gearVertF', () => 1);   // (no map in the unit tests: no skrei, no day and night)
     try {
       const soak = (ty, mesh, hrs) => { const s = {kind:'garn', ty, mesh, n:30, a:q, b:{x:q.x + 0.9, y:q.y}, tSet:0, acc:{}, dry:true, cond:1};
         for (let h = 1; h <= hrs; h++){ S.t = h * 60; K.soakHour(s, h); } return s.acc; };
@@ -45,7 +45,7 @@ export default function (t){
       t.ok(kg(bf, 'breiflabb') > 5 * kg(cn, 'breiflabb') && kg(cn, 'breiflabb') > 0 && kg(bf, 'torsk') < 0.5 * kg(cn, 'torsk'), `to døgn: breiflabbgarnet ${kg(bf, 'breiflabb').toFixed(0)} kg breiflabb, torskegarnet ${kg(cn, 'breiflabb').toFixed(1)} kg; torsk ${kg(bf, 'torsk').toFixed(1)} mot ${kg(cn, 'torsk').toFixed(1)} kg`);
       const b24 = soak('breiflabb', 360, 24), b72 = soak('breiflabb', 360, 72);
       t.ok(kg(b72, 'breiflabb') > 1.15 * kg(b24, 'breiflabb'), `breiflabbgarnet fisker videre det andre og tredje døgnet (${kg(b24, 'breiflabb').toFixed(0)} → ${kg(b72, 'breiflabb').toFixed(0)} kg)`);
-    } finally { K.set('density', d0); K.set('luck', luck0); K.set('skreiShare', sk0); K.set('gearVertF', gv0); S.t = 0; } }
+    } finally { K.set('denPlace', dp0); K.set('denSp', ds0); K.set('luck', luck0); K.set('skreiShare', sk0); K.set('gearVertF', gv0); S.t = 0; } }
   // the rules: the closed season says § 39, the open season the mesh, the tending and the size
   { const js = q => JSON.stringify(K.rulesAt(q));
     t.ok(js({p:ALE, H:H(2, 15), len:10, gear:'garn'}).includes('"k":"bf39"') && js({p:ALE, H:H(7, 15), len:10, gear:'garn'}).includes('"k":"bf19"') && !js({p:ALE, H:H(7, 15), len:10, gear:'teiner'}).includes('bf19'), 'reglene: fredningen i mars (bf39), 360 mm og røkting i juli (bf19), ikke for teiner'); }
