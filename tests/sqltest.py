@@ -1460,9 +1460,38 @@ def main():
         E['same'] = sql("select public.err_alert()")
         E['anon'] = sql("select public.err_alert()", {}, 'anon', expect_err=True)[0]; E['pl'] = sql("select public.err_alert()", A, 'authenticated', expect_err=True)[0]
         sql("update public.players set game_admin = false where id = '%s'; delete from public.push_subs where endpoint = 'https://push.test/adm'; delete from public.push_queue where tag = 'dsb-err'" % adm)
-        print(ok(E['first'] == '0' and E['one'] == '1' and '«errtest ny 1282 feil»' in E['body'] and 'nye feil' in E['body'] and '3 krasj' in E['body'] and 'TypeError: x' not in E['body']
+        print(ok(E['first'] == '0' and E['one'] == '1' and '«errtest ny 1282 feil»' in E['body'] and 'nye feil' in E['body'] and 'krasj' not in E['body'] and 'TypeError: x' not in E['body']
                  and E['wait'] == '0' and E['next'] == '1' and 'errtest annen' in E['body2'] and E['same'] == '0' and E['anon'] and E['pl']),
-              'a new error or three crashes push the admin once, never a known one; half an hour between, nothing lost; numbers do not make a message new; no player runs it', E)
+              'a new error pushes the admin once, never a known one (three crashes alone no longer: the rate decides, below); half an hour between, nothing lost; numbers do not make a message new; no player runs it', E)
+        # the crashes go on the rate (20261213170000_err_alert_rate.sql): at least 5 in the last hour and twice as many per hour of play
+        # as the seven days before; a month ahead (AT), so nothing else in the table is in the windows
+        K = {}
+        AT = "(now() + interval '30 days')"
+        CR = "'Krasj: siden stoppet mens den var på skjermen · 3d', 'crash'"
+        try:
+            sql("update public.players set game_admin = true where id = '%s'; insert into public.push_subs (endpoint, player_id, p256dh, auth, lang) values ('https://push.test/adm', '%s', 'k', 'a', 'no') on conflict do nothing" % (adm, adm))
+            sql("insert into public.sessions (id, player_id, started_at, last_beat) values ('00000000-0000-4000-8000-0000000c4a51', '%s', %s - interval '8 days', %s)" % (adm, AT, AT))
+            K['play'] = sql("select round(public.err_play_h(%s - interval '1 hour', %s), 2) || '/' || round(public.err_play_h(%s - interval '7 days', %s - interval '1 hour'), 2)" % (AT, AT, AT, AT))
+            sql("delete from public.push_state where k like 'err_alert_at%'; delete from public.push_queue where tag = 'dsb-err'")
+            sql("insert into public.errors (msg, src, ts) select %s, %s - interval '10 minutes' from generate_series(1, 4)" % (CR, AT))
+            K['four'] = sql("select public.err_alert(%s)" % AT)
+            sql("delete from public.push_state where k like 'err_alert_at%'")
+            sql("insert into public.errors (msg, src, ts) select %s, %s - interval '5 minutes' from generate_series(1, 2)" % (CR, AT))
+            K['six'] = sql("select public.err_alert(%s)" % AT)
+            K['body'] = sql("select coalesce((select replace(body, E'\n', ' | ') from public.push_queue where tag = 'dsb-err' order by id desc limit 1), '')")
+            sql("delete from public.push_state where k like 'err_alert_at%'")
+            sql("insert into public.errors (msg, src, ts) select %s, %s - interval '3 days' from generate_series(1, 1200)" % (CR, AT))
+            sql("insert into public.errors (msg, src, ts) values (%s, %s - interval '1 minute')" % (CR, AT))
+            K['usual'] = sql("select public.err_alert(%s)" % AT)
+            K['anon'] = sql("select public.err_play_h(now(), now())", {}, 'anon', expect_err=True)[0]
+        except RuntimeError as e:
+            K['err'] = str(e)[:200]
+        finally:
+            sql("delete from public.errors where ts > now() + interval '20 days'; delete from public.sessions where id = '00000000-0000-4000-8000-0000000c4a51'")
+            sql("update public.players set game_admin = false where id = '%s'; delete from public.push_subs where endpoint = 'https://push.test/adm'; delete from public.push_queue where tag = 'dsb-err'" % adm)
+        print(ok(K.get('play') == '1.00/167.00' and K.get('four') == '0' and K.get('six') == '1' and K.get('body', '').startswith('6 krasj siste time: 600 per 100 spilletimer, vanlig 0')
+                 and K.get('usual') == '0' and K.get('anon')),
+              'crashes push only on a rate: 4 in the hour no, 6 against a quiet week yes (with the rate and the usual), 7 against a week with the same rate no; the hours of play from start to last beat; no player reads them', K)
         # L1d, the error alert (20261110190000_err_kanal_uptime.sql): the page's channel is kept with the error (meta.ch, and an older
         # page without it still gets through); an error from the test edition pushes with «[test]» first and never at night (23-07
         # Norwegian time: the cursor waits and it is told at seven), at most one each half hour as before, and the production's alert
