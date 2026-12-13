@@ -85,8 +85,6 @@
       showStart(() => { START_HOMEONLY = false; const to = (portById(S.home) || PORTS[0]).name, k = homeMoved(to); log('Nytt hjemsted: ' + to + ' (før ' + from + ')' + (k ? ', flyttelasset kostet ' + kr(k) : '') + '. Seil dit når du vil.', 'New home: ' + to + ' (was ' + from + ')' + (k ? ', the move cost ' + kr(k) : '') + '. Sail there when you like.'); save(); refreshAll(); });
       return true;
     }
-    else if (a === 'mus'){ S.settings.music = +d.v; if (+d.v > 0) SND.start(); }
-    else if (a === 'snd'){ const v = +d.v; S.settings.sound = v > 0; if (v > 0){ S.settings.vol = v; SND.start(); } }
     // the player's graphics (Innstillinger → Grafikk; view3d/00-head.js PGFX): the live ones at once, the others held till «Bruk»
     else if (a === 'gfx'){ if (typeof G3 !== 'undefined' && G3.gfx){ const k = d.k, v = +d.v; G3.gfx({[k]:k === 'shadow' ? v === 1 : v}); } }
     else if (a === 'gfxOff'){ if (typeof G3 !== 'undefined' && G3.gfx){ gfxPend = gfxPend || Object.assign({}, G3.gfx().off || {}); gfxPend[d.k] = d.v === '1'; } }
@@ -425,7 +423,7 @@
     return true;
   }
   view.addEventListener('click', e => { const t0 = e.target.closest('[data-pa],[data-act]'); if (!t0 || t0.disabled) return; if (t0.dataset.pa) act(t0.dataset.pa, t0.dataset); else { doAct(t0); render(); } });
-  view.addEventListener('input', e => { if (e.target.id === 'hbQ'){ HBUI.q = e.target.value; const l = view.querySelector('.hb-list'); if (l) l.innerHTML = HBUI.list(); return; } if (e.target.id === 'coName') coDraft = e.target.value; else if (e.target.id === 'fbBody') return FEEDBACK.input(e.target.value); panelInput(e); });
+  view.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.mix) return mixSet(e.target.dataset.mix, e.target.value); if (e.target.id === 'hbQ'){ HBUI.q = e.target.value; const l = view.querySelector('.hb-list'); if (l) l.innerHTML = HBUI.list(); return; } if (e.target.id === 'coName') coDraft = e.target.value; else if (e.target.id === 'fbBody') return FEEDBACK.input(e.target.value); panelInput(e); });
   view.addEventListener('change', e => { if (e.target.id === 'fbFile') return FEEDBACK.pick(e.target.files); panelChange(e); if (e.target.id === 'setAuto') render(); });
   el.querySelector('.ph-nav').addEventListener('click', e => { const t0 = e.target.closest('[data-pa]'); if (t0) act(t0.dataset.pa, t0.dataset); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen) show(false); });

@@ -73,6 +73,40 @@
       '<div class="ph-card"><h4>' + L('Følg Det Store Blå', 'Follow Det Store Blå') + '</h4>' + on.map(s => '<a class="so-row" href="' + s.url + '" target="_blank" rel="noopener"><span class="so-ic" style="background:' + s.c + '">' + socialSvg(s) + '</span><span class="so-t"><b>' + s.n + '</b><small>' + L(s.no, s.en) + '</small></span><span class="so-go">›</span></a>').join('') + '</div>' +
       '<p class="ph-note" style="padding:0 4px">' + L('Lenkene åpnes i en ny fane. Spillet går videre her.', 'The links open in a new tab. The game goes on here.') + '</p></div>';
   }
+  // Innstillinger → Lyd (Magnus 13.12.2026, his own feedback: «separate audio sliders for more of the game's sounds, 1-100 %»): a slider for
+  // the main volume, one for each group of sounds under it (the buses SNDMIX in ui/10e-sound.js, S.settings.mix), the music and the radio
+  // (the radio's own volume, VHFR.vol: the slider on the radio and this one are the same, kept on the device as before)
+  const MIX_ROWS = [['eng', 'Motoren', 'The engine', 'Din egen båt', 'Your own boat'], ['nat', 'Sjø og vær', 'Sea and weather', 'Bølger, vind, regn, måker og naustet', 'Waves, wind, rain, gulls and the boathouse'],
+    ['work', 'Arbeid og havn', 'Work and harbour', 'Haler, snelle, kran, truck, pumpe, is og kassa', 'Hauler, reel, crane, forklift, pump, ice and the till'], ['npc', 'Andre båter og fly', 'Other boats and aircraft', 'Motorene og fløytene til båtene rundt deg, og flyene', 'The engines and whistles of the boats round you, and the aircraft'],
+    ['sig', 'Signaler og alarmer', 'Signals and alarms', 'Din egen fløyte, hornet, klokka og alarmene', 'Your own whistle, the horn, the bell and the alarms']];
+  function mixPct(k){
+    if (k === 'all') return S.settings.sound === false ? 0 : Math.round(100 * (S.settings.vol == null ? 0.6 : S.settings.vol));
+    if (k === 'mus') return Math.round(100 * (S.settings.music == null ? 0.35 : S.settings.music));
+    if (k === 'vhf') return typeof VHFR !== 'undefined' ? VHFR.vol : 70;
+    const v = S.settings.mix ? +S.settings.mix[k] : NaN; return Number.isFinite(v) ? Math.round(100 * clamp(v, 0, 1)) : 100;
+  }
+  const mixTxt = v => v ? v + ' %' : L('Av', 'Off');
+  // heard at once while the slider moves (the sound reads the settings every 100 ms); the change after it saves (panelChange)
+  function mixSet(k, pct){
+    const v = clamp(Math.round(+pct) || 0, 0, 100);
+    if (k === 'all'){ S.settings.sound = v > 0; if (v > 0) S.settings.vol = v / 100; }
+    else if (k === 'mus') S.settings.music = v / 100;
+    else if (k === 'vhf'){ if (typeof VHFR !== 'undefined') VHFR.vol = v; }
+    else (S.settings.mix || (S.settings.mix = {}))[k] = v / 100;
+    if (v > 0 && k !== 'vhf') SND.start();
+    const o = document.getElementById('mixV_' + k); if (o) o.textContent = mixTxt(v);
+  }
+  const mixRow = (k, name, sub) => '<div class="ph-mix"><label for="mix_' + k + '">' + name + (sub ? '<small>' + sub + '</small>' : '') + '</label><div class="range"><input id="mix_' + k + '" type="range" min="0" max="100" step="1" value="' + mixPct(k) + '" data-mix="' + k + '"><output id="mixV_' + k + '" for="mix_' + k + '">' + mixTxt(mixPct(k)) + '</output></div></div>';
+  function innstLyd(){
+    return '<div class="ph-card"><h4>' + L('Lyd', 'Sound') + '</h4>' + mixRow('all', L('Alt', 'All')) + '<p class="ph-note">' +
+      L('Motor, sjø, vind og regn, måker, og arbeidet i havna og om bord. Lyden starter når du trykker på skjermen.', 'Engine, sea, wind and rain, gulls, and the work in the harbour and aboard. The sound starts when you touch the screen.') + '</p></div>' +
+      '<div class="ph-card"><h4>' + L('Hver for seg', 'One by one') + '</h4>' + MIX_ROWS.map(([k, no, en, sno, sen]) => mixRow(k, L(no, en), L(sno, sen))).join('') + '<p class="ph-note">' +
+      L('En del av lyden over. Står den på Av over, er alt stille.', 'A share of the sound above. When that is Off, all is quiet.') + '</p></div>' +
+      '<div class="ph-card"><h4>' + L('Musikk', 'Music') + '</h4>' + mixRow('mus', L('Styrke', 'Volume')) + '<p class="ph-note">' +
+      L('Rolig musikk i bakgrunnen, laget mens den spiller: myke akkorder og en klokke nå og da. Mørkere om natta og i dårlig vær.', 'Quiet music in the background, made as it plays: soft chords and a bell now and then. Darker at night and in bad weather.') + '</p></div>' +
+      '<div class="ph-card"><h4>' + L('Radio (VHF)', 'Radio (VHF)') + '</h4>' + mixRow('vhf', L('Tale', 'Voices')) + '<p class="ph-note">' +
+      L('Samme som volumet på radioen. Gjelder bare denne enheten.', 'The same as the volume on the radio. This device only.') + '</p></div>';
+  }
   const GFX_OFF = [['trees', 'Trær og vind i trærne', 'Trees and wind in the trees'], ['life', 'Fugler, dyr og liv på land', 'Birds, animals and life ashore'], ['foam', 'Skum og brottsjø', 'Foam and breaking seas'],
     ['fft', 'Detaljerte bølger', 'Detailed waves'], ['shore', 'Strand, skjær og småbåthavner', 'Beaches, skerries and marinas'], ['sun', 'Solglitter og skyskygger', 'Sun glitter and cloud shadows']];
   function innstGfx(){
@@ -124,10 +158,7 @@
         '<button class="ph-btn alt" data-pa="move">' + L('Velg et annet hjemsted langs kysten', 'Choose another home along the coast') + '</button><p class="ph-note">' + (homeMoveKr() ? L('Flyttelasset koster ' + kr(homeMoveKr()) + '.', 'The move costs ' + kr(homeMoveKr()) + '.') : L('Første flytting er gratis. Senere koster flyttelasset ' + kr(HOME_MOVE.kr) + '.', 'The first move is free. Later the move costs ' + kr(HOME_MOVE.kr) + '.')) + L(' Fars naust og hjemhavna blir der, men båten flyttes ikke. Du seiler dit selv.', ' Father’s boathouse and your home harbour go there, but the boat is not moved: you sail there yourself.') + '</p>' + '</div>' +
       '<div class="ph-card ph-set"><h4>' + L('Sikkerhet', 'Safety') + '</h4><p class="ph-note">' + (BOAT.cls === 'hav' ? L('Over grensene sine ligger skipet på været der det er.', 'Over her limits the ship lies to where she is.') : L('Båten går i ly av seg selv når sjøen der hun er, når ' + fmt(seaLim(), 1) + ' m, nær grensen hun tåler. Vind alene stopper henne ikke.', 'The boat runs for shelter by herself when the sea where she is reaches ' + fmt(seaLim(), 1) + ' m, near what she can take. Wind alone does not stop her.')) + '</p></div>';
     else if (tab === 'grafikk') body = innstGfx();
-    else if (tab === 'lyd') body = '<div class="ph-card"><h4>' + L('Lyd', 'Sound') + '</h4><div class="ph-sub">' + [[0, L('Av', 'Off')], [0.25, '25 %'], [0.5, '50 %'], [0.75, '75 %'], [1, '100 %']].map(([v, l]) => { const cur = S.settings.sound === false ? 0 : (S.settings.vol == null ? 0.6 : S.settings.vol); return '<button class="' + (Math.abs(cur - v) < 0.13 ? 'on' : '') + '" data-pa="snd" data-v="' + v + '">' + l + '</button>'; }).join('') + '</div><p class="ph-note">' +
-      L('Motor, sjø, vind og regn, måker, og arbeidet i havna og om bord. Lyden starter når du trykker på skjermen.', 'Engine, sea, wind and rain, gulls, and the work in the harbour and aboard. The sound starts when you touch the screen.') + '</p></div>' +
-      '<div class="ph-card"><h4>' + L('Musikk', 'Music') + '</h4><div class="ph-sub">' + [[0, L('Av', 'Off')], [0.2, L('Svak', 'Soft')], [0.35, L('Normal', 'Normal')], [0.6, L('Sterkere', 'Louder')]].map(([v, l]) => { const cur = S.settings.music == null ? 0.35 : S.settings.music; return '<button class="' + (Math.abs(cur - v) < 0.07 ? 'on' : '') + '" data-pa="mus" data-v="' + v + '">' + l + '</button>'; }).join('') + '</div><p class="ph-note">' +
-      L('Rolig musikk i bakgrunnen, laget mens den spiller: myke akkorder og en klokke nå og da. Mørkere om natta og i dårlig vær.', 'Quiet music in the background, made as it plays: soft chords and a bell now and then. Darker at night and in bad weather.') + '</p></div>';
+    else if (tab === 'lyd') body = innstLyd();
     else body = (typeof cloudCard === 'function' ? cloudCard() : '') + (typeof INSTALL !== 'undefined' ? INSTALL.card() : '') + legal +
       '<div class="ph-card"><h4>' + L('Lagret spill', 'Saved game') + '</h4><p class="ph-note">' + L('Artifacten og appen på hjemskjermen har hver sin lagring. Kopier koden her og lim den inn der for å ta med spillet.', 'The artifact and the app on the home screen keep their own saves. Copy the code here and paste it there to take the game along.') + '</p>' +
       '<button class="ph-btn alt" data-pa="saveOut">' + L('Kopier lagringen', 'Copy the save') + '</button><button class="ph-btn alt" data-pa="saveIn">' + L('Lim inn lagring', 'Paste a save') + '</button>' +

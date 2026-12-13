@@ -23,7 +23,8 @@
 //   The button says both («L+16»), the line over the PTT says which channel the one talking is on, and «Svar på 16» swaps the two, so
 //   the next press answers there. Shown only when the relay says it knows it (hi.dw), so a game on the test edition can meet the old relay.
 // - The volume (steg 211; Jonas 10.12.2026, «Vi trenger også volumbryter»): a slider in the panel over the channels, 0-100 (70 the loudness
-//   it had), per device in 'kystfiske_vhf'; VHFA.volume sets it on the sound at once. At 0 the button shows the sound off.
+//   it had), per device in 'kystfiske_vhf'; VHFA.volume sets it on the sound at once. At 0 the button shows the sound off. The same
+//   volume has a slider in Innstillinger → Lyd too (VHFR.vol, 13.12.2026).
 // - Out for everyone since 10.12.2026 (vhfOn; before only with #vhf). The panel links to «VHF-tale» in the privacy policy (personvern.html#vhf).
 // - Mute, block and report (steg 210, V4; Jonas 08.12.2026: «det må være mulig å rapportere, eller trykke mute på andre spillere»,
 //   with one or two taps where the name stands): on the line over the PTT while one talks and eight seconds after, and in the panel
@@ -400,7 +401,7 @@ const VHFR = (() => {
       h.push('<p class="vhf-note">' + L('Talen lagres ikke, bare et kort klipp når noen rapporterer. ', 'The talk is not stored, only a short clip when someone reports. ') + '<a class="vhf-link" href="personvern.html#vhf" target="_blank" rel="noopener">' + L('Personvern for VHF-tale', 'Privacy for VHF talk (in Norwegian)') + '</a></p>');
       if (on){
         // the volume first: the thing turned most (its value is set after the panel is drawn, so a slider being moved is not drawn over)
-        h.push('<div class="vhf-vol"><label for="vhfVol">' + L('Volum', 'Volume') + '</label><input id="vhfVol" type="range" min="0" max="100" step="5"><output id="vhfVolV" for="vhfVol"></output></div>');
+        h.push('<div class="vhf-vol"><label for="vhfVol">' + L('Volum', 'Volume') + '</label><input id="vhfVol" type="range" min="0" max="100" step="1"><output id="vhfVolV" for="vhfVol"></output></div>');
         h.push('<div class="vhf-chs" role="group" aria-label="' + L('Kanal', 'Channel') + '">' + CHS.concat(R.lag ? [LAGCH] : []).map(c =>
           '<button type="button" class="vhf-ch' + (c === R.ch ? ' on' : '') + (c === LAGCH ? ' lag' : '') + '" data-v="ch" data-c="' + c + '" aria-pressed="' + (c === R.ch) + '">' + chName(c) + '</button>').join('') + '</div>');
         // dual-watch: a second channel heard too (16 first); off, or any but the one she sends on
@@ -460,5 +461,7 @@ const VHFR = (() => {
   function dash(){ if (!vhfOn() || !R.on) return null; return {ch:R.ch === LAGCH ? 'L' : String(R.ch).padStart(2, '0'), dw:dwNow() ? chShort(dwNow()) : null, tx:R.tx || (typeof VHFA !== 'undefined' && VHFA.state.tx), rx:!!(R.rx && performance.now() - R.rx.at < 1500), live:R.st === 'open'}; }
   return {dash, panel, press, release, tick, render, act, get state(){ return {on:R.on, ch:R.ch, dw:R.dw, vol:R.vol, dwNow:dwNow(), hasDw:R.hasDw, st:R.st, send:R.send, why:R.why, lag:R.lag, tx:R.tx, rx:R.rx ? R.rx.id : null, rxCh:R.rx ? R.rx.ch : null, msg:R.msg && performance.now() < R.msgUntil ? R.msg : null, up:R.up, down:R.down, said:R.said.slice(), open:R.open, ung:ungMine(), noFn:R.noFn,
     heard:R.heard.map(x => ({id:x.id, n:x.n, frames:x.fr.length, ms:x.ms})), muted:mutes().map(m => m.id), blocks:[...R.blocks], dropped:R.dropped, words:R.words, act:R.act ? R.act.id : null}; },
-    clip:id => clipOf(R.heard.find(x => x.id === id)), swap};
+    clip:id => clipOf(R.heard.find(x => x.id === id)), swap,
+    // the volume from Innstillinger → Lyd (ui/phone/05-rigg-innst-admin.js): the same as the slider in the panel, kept on the device as it is
+    get vol(){ return R.vol; }, set vol(v){ R.vol = Math.max(0, Math.min(100, Math.round(+v) || 0)); try { VHFA.volume = R.vol; } catch (e){} keep(); const vi = pnl && pnl.querySelector('#vhfVol'); if (vi) vi.value = R.vol; volShow(); }};
 })();

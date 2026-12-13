@@ -72,11 +72,13 @@ async def main():
         du = await pg.evaluate("['S', 'SSSSS', 'L', 'LL', 'LSS', 'bell'].map(p => +SND.blasts(p, {k:0.01, L:10}).toFixed(2))")
         check(du == [1, 9, 4.5, 11, 8.5, 5], 'regel 32 og 35: kort støt 1 s, langt 4,5 s, 1 s mellom, 2 s mellom to lange, klokka 5 s', du)
         sg = await pg.evaluate("""(() => { SND.testEar = null; SND.testSrc = null; const b = S.boat; b.status = 'sailing'; b.port = null; b.heading = 0; const r = {};
-          const one = (id, pat, dx, dy, L, own) => { SJV.sig.length = 0; const n0 = SND.LV.sigN || 0; sjvSig(id, pat, {x:b.pos.x + dx, y:b.pos.y + dy}, L, own); SND.tick(); return {n:(SND.LV.sigN || 0) - n0, g:+(SND.LV.sigG || 0).toFixed(3), pan:+(SND.LV.sigPan || 0).toFixed(2), pat:SND.LV.sig}; };
+          const one = (id, pat, dx, dy, L, own) => { SJV.sig.length = 0; const n0 = SND.LV.sigN || 0; sjvSig(id, pat, {x:b.pos.x + dx, y:b.pos.y + dy}, L, own); SND.tick(); return {n:(SND.LV.sigN || 0) - n0, g:+(SND.LV.sigG || 0).toFixed(3), pan:+(SND.LV.sigPan || 0).toFixed(2), pat:SND.LV.sig, grp:SND.LV.sigGrp}; };
           r.own = one('_own', 'S', 0, 0, 10, true); r.near = one('x', 'L', 0.4, 0, 10, false); r.far = one('x', 'L', 2, 0, 10, false); r.ship = one('cs', 'L', -2, 0, 121.8, false);
           SJV.sig.push({pat:'L', x:b.pos.x, y:b.pos.y, L:10, own:false, id:'old', t:Date.now() - 9000}); const n0 = SND.LV.sigN; SND.tick(); r.old = SND.LV.sigN - n0; return r; })()""")
         check(sg['own']['n'] == 1 and sg['own']['g'] > 0.9 and sg['own']['pat'] == 'S', 'ditt eget horn høres for fullt', sg['own'])
         check(sg['near']['n'] == 1 and 0.04 < sg['near']['g'] < 0.3 and sg['near']['pan'] > 0.3, 'fløyta til en båt på 10 m 400 m øst høres svakt og til høyre når båten din går nordover', sg['near'])
+        # (13.12.2026, the kontroll of the sliders: another vessel's whistle is with the other boats, so turning them down keeps the alarms)
+        check(sg['own']['grp'] == 'sig' and sg['near']['grp'] == 'npc' and sg['ship']['grp'] == 'npc', 'din egen fløyte går under Signaler og alarmer, de andre båtenes under Andre båter og fly', [sg['own'].get('grp'), sg['near'].get('grp'), sg['ship'].get('grp')])
         check(sg['far']['n'] == 0 and sg['ship']['n'] == 1 and sg['ship']['pan'] < -0.3, '2 km unna høres ikke en båt på 10 m (en halv mil), men kystruteskipet (halvannen mil), til venstre', [sg['far'], sg['ship']])
         check(sg['old'] == 0, 'et signal som er eldre enn åtte sekunder, spilles ikke', sg['old'])
         # the dock's horn: while the warning stands, «Horn» with the five signals of rule 34; a signal sounds out before the next
@@ -86,12 +88,33 @@ async def main():
         check(hf['id'] == 'tut' and hf['menu'] == 'horn' and len(hf['fan']) == 5 and hf['a'] and not hf['b2'] and hf['q'] == [['SS', True]] and hf['none'], 'Horn i knappelinja mens varselet står, med 1, 2, 3 og 5 korte og ett langt; ett signal om gangen; borte uten varsel', hf)
         await pg.evaluate("(() => { S.settings.sound = false; })()"); off = await pg.evaluate(LV)
         check(off['master'] == 0, 'med lyden av i innstillingene er alt stille', off['master'])
-        has = await pg.evaluate("(() => { (PHONE.open('innst'), PHONE.dact('innst', 'sub', {s:'lyd'}), PHONE.render()); return document.querySelectorAll('[data-pa=snd]').length; })()")
-        check(has == 5, 'Innstillinger har lydvalget (av og fire styrker)', has)
-        # the music: on its own volume, playing with the sound effects off, a chord under way; off in the settings is silent
-        mu = await pg.evaluate("""(() => { S.settings.sound = false; S.settings.music = 0.35; SND.tick(); const on = {lv:SND.LV.music, chord:!!SND.MUS.chord, out:!!SND.MUS.out};
-          document.querySelector('[data-pa=mus][data-v="0"]').click(); SND.tick(); return {on, off:SND.LV.music, buttons:document.querySelectorAll('[data-pa=mus]').length}; })()""")
-        check(mu['on']['lv'] > 0 and mu['on']['chord'] and mu['off'] == 0 and mu['buttons'] == 4, 'musikken spiller med egen styrke (også med lydeffektene av), og Av i Innstillinger gjør den stille', mu)
+        # the sliders (Magnus 13.12.2026, his own feedback: «separate audio sliders for more of the game's sounds, 1-100 %», the radio's
+        # too and the same as its own): the main volume, five groups under it, the music and the radio, 0-100, at least 48 px to touch
+        SET = "((k, v) => { const i = document.querySelector('[data-mix=' + k + ']'); i.value = v; i.dispatchEvent(new Event('input', {bubbles:true})); i.dispatchEvent(new Event('change', {bubbles:true})); })"
+        has = await pg.evaluate("""(() => { (PHONE.open('innst'), PHONE.dact('innst', 'sub', {s:'lyd'}), PHONE.render());
+          return [...document.querySelectorAll('input[type=range][data-mix]')].map(i => [i.dataset.mix, +i.min, +i.max, Math.round(i.getBoundingClientRect().height) >= 48]); })()""")
+        check([h[0] for h in has] == ['all', 'eng', 'nat', 'work', 'npc', 'sig', 'mus', 'vhf'] and all(h[1] == 0 and h[2] == 100 and h[3] for h in has),
+              'Innstillinger → Lyd har glidere 0-100 % for alt, motoren, sjø og vær, arbeid og havn, andre båter og fly, signaler og alarmer, musikken og radioen, minst 48 px', has)
+        # each group is its own bus under the master: turning one down leaves the others, and reaches the sound at once
+        mx = await pg.evaluate("""async () => { const SET = """ + SET + """; S.settings.sound = true; S.settings.vol = 0.6;
+          SET('eng', 40); SET('sig', 0); SND.tick(); await new Promise(r => setTimeout(r, 600)); SND.tick();
+          const r = {mix:Object.assign({}, S.settings.mix), g:SND.mixGain(), out:document.getElementById('mixV_sig').textContent};
+          SET('eng', 100); SET('sig', 100); return r; }""")
+        g = mx['g']
+        check(mx['mix'] == {'eng': 0.4, 'sig': 0} and abs(g['eng'] - 0.4) < 0.03 and g['sig'] < 0.03 and all(abs(g[k] - 1) < 0.03 for k in ('nat', 'work', 'npc')) and mx['out'] in ('Av', 'Off'),
+              'motoren på 40 % og signalene av: bare de to bussene endres, resten står på 100 %', mx)
+        # the main volume: 0 is off (all silent), up again turns it on at that strength
+        mv = await pg.evaluate("""(() => { const SET = """ + SET + """; SET('all', 0); const off = {snd:S.settings.sound, lv:(SND.tick(), SND.LV.master)}; SET('all', 50); SND.tick();
+          return {off, on:{snd:S.settings.sound, vol:S.settings.vol}}; })()""")
+        check(mv['off']['snd'] is False and mv['off']['lv'] == 0 and mv['on'] == {'snd': True, 'vol': 0.5}, 'hovedvolumet på 0 er av og stille; opp igjen er på med den styrken', mv)
+        # the music: on its own volume, playing with the sound effects off, a chord under way; 0 in the settings is silent
+        mu = await pg.evaluate("""(() => { const SET = """ + SET + """; S.settings.sound = false; SET('mus', 35); SND.tick(); const on = {lv:SND.LV.music, chord:!!SND.MUS.chord, out:!!SND.MUS.out, set:S.settings.music};
+          SET('mus', 0); SND.tick(); return {on, off:SND.LV.music}; })()""")
+        check(mu['on']['lv'] > 0 and mu['on']['chord'] and mu['on']['set'] == 0.35 and mu['off'] == 0, 'musikken spiller med egen styrke (også med lydeffektene av), og 0 i Innstillinger gjør den stille', mu)
+        # the radio: the slider here is the radio's own volume (per device, 'kystfiske_vhf'); vhfui.py checks it against the panel's, both ways
+        vr = await pg.evaluate("""(() => { const SET = """ + SET + """; SET('vhf', 35); const a = {vol:VHFA.volume, st:VHFR.state.vol, kept:JSON.parse(localStorage.getItem('kystfiske_vhf') || '{}').vol};
+          SET('vhf', 70); return a; })()""")
+        check(vr == {'vol': 35, 'st': 35, 'kept': 35}, 'radioens glider i Innstillinger setter radioens eget volum, og det huskes på enheten', vr)
         # Father's naust (09.10.2026): inside, the outdoors goes through a wall (the low-pass closes) and the stove and the roof have sounds of their own
         ro = await pg.evaluate("""(() => { S.settings.sound = true; S.settings.vol = 0.6; const r = {}; SND.testEar = null; SND.testSrc = null;
           SND.room(true, {ovn:true, tak:false}); SND.tick(); r.on = {room:SND.LV.room, fire:SND.LV.fire}; SND.room(true, {ovn:false, tak:true}); SND.tick(); r.cold = {fire:SND.LV.fire};

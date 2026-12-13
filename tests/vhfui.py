@@ -498,6 +498,13 @@ async def main():
                   and vm['vol'] == 100 and 1.35 <= vm['gain'] <= 1.45 and vm['txt'] == '100 %' and not vm['still'] and vm['kept'] == 100 and vd['gain'] == 0.9 and vd['kept'] == 70,
                   tag + ': volumet: en glidebryter på 48 px øverst i panelet (70 som før), høres med en gang og huskes på enheten; på 0 sier knappen at lyden er av, 100 er litt høyere',
                   {'slider': v0, 'null': vz, 'max': vm, 'tilbake': vd})
+            # the same volume in Innstillinger → Lyd (13.12.2026, Magnus' own feedback): the panel's value shows there, and a change there moves the panel's slider and the sound
+            MS = "(v => { const i = document.querySelector('[data-mix=vhf]'); i.value = v; i.dispatchEvent(new Event('input', {bubbles:true})); i.dispatchEvent(new Event('change', {bubbles:true})); })"
+            await pg.evaluate(VS + "(45)")
+            ms = await pg.evaluate("(() => { PHONE.open('innst'); PHONE.dact('innst', 'sub', {s:'lyd'}); PHONE.render(); const a = {there:+document.querySelector('[data-mix=vhf]').value}; (" + MS + ")(30);"
+                                   " return Object.assign(a, {panel:+document.getElementById('vhfVol').value, vol:VHFA.volume, kept:JSON.parse(localStorage.getItem('kystfiske_vhf') || '{}').vol}); })()")
+            await pg.evaluate("(() => { (" + MS + ")(70); PHONE.show(false); VHFR.panel(true); })()"); await pg.wait_for_timeout(300)
+            check(ms == {'there': 45, 'panel': 30, 'vol': 30, 'kept': 30}, tag + ': volumet i Innstillinger → Lyd er det samme som i radiopanelet, begge veier', ms)
             await pg.click('#vhfPanel [data-v=x]'); await pg.wait_for_timeout(200)
             await pg.evaluate(WL + "._text({t:'ov', id:'aaaaaaaaaa', ch:16})")
             for i in range(4): await pg.evaluate(WL + "._bin([0xaa,0xaa,0xaa,0xaa,0xaa,0].concat(%s))" % json.dumps(adpcm_frame(21, i, 1 if i == 0 else 0)))
