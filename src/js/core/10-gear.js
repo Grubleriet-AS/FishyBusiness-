@@ -941,6 +941,9 @@ function opsGearAfter(){
     if (egnPort(p)) egnOrder(lk, un); else egnSelf(lk, un); }   // with the remembered bait (baitPref)
 }
 
+// the points a string of nets or line fishes at (#611): its length in pieces of at most 0.9 km, at most eight (a stock cell is 2 km)
+function setPts(s){ const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, n = Math.max(1, Math.min(8, Math.ceil(Math.hypot(dx, dy) / 0.9)));
+  return Array.from({length:n}, (_, i) => ({x:s.a.x + dx * (i + 0.5) / n, y:s.a.y + dy * (i + 0.5) / n})); }
 // ---- in the sea, every hour: catch, losses, weather and deadlines (company level)
 function soakHour(s, H){
   const a = (S.t - s.tSet) / 60, mid = setMid(s), acc = s.acc; let tot = 0;
@@ -991,8 +994,11 @@ function soakHour(s, H){
   // the migrating skrei swims and meets a cod net far more often than the resident cod (ERS 2024-2026, cod nets 15-21 m: median 72 kg of cod
   // a net in March against 4 in October-January); only the cod in a bottom net, by the share of the cod here that is skrei (skreiShare)
   const skN = key === 'garn' && G.skrei ? 1 + G.skrei * skreiShare(mid, H) : 1;
-  for (const sp in sel){ const r = 30 * G.q * qA * (sp === 'torsk' ? skN : 1) * units * sel[sp] * density(sp, mid, H) * luck(sp) * lineB(sp) * f * cond * gearVertF(sp, key, mid, H); if (r > 0){ add(sp, r, r / SPECIES[sp].size[0]); tot += r; if (!SPECIES[sp].stk) gen += r; else if (!s.dry) takeStock(mid, r, sp); } }
-  if (!s.dry) takeStock(mid, gen);
+  // (#611) the fish along the whole string, and the stock taken where it stands: a string of ten tubs is 4.5 km, and read at its middle
+  // it fished 2.25 km from where the echo sounder was read, and took a whole set from one cell of the Greenland halibut's layer
+  const pts = setPts(s), den = sp => { let v = 0; for (const q of pts) v += density(sp, q, H); return v / pts.length; }, take = (kg, sp) => { for (const q of pts) takeStock(q, kg / pts.length, sp); };
+  for (const sp in sel){ const r = 30 * G.q * qA * (sp === 'torsk' ? skN : 1) * units * sel[sp] * den(sp) * luck(sp) * lineB(sp) * f * cond * gearVertF(sp, key, mid, H); if (r > 0){ add(sp, r, r / SPECIES[sp].size[0]); tot += r; if (!SPECIES[sp].stk) gen += r; else if (!s.dry) take(r, sp); } }
+  if (!s.dry && gen > 0) take(gen);
   // amphipods (marflo) and hagfish eat what hangs dead in the gear after the first day
   const loss = soakEat(soakKind(s), a);
   if (loss > 0) for (const sp in acc){ const A = acc[sp]; A.kg *= 1 - loss; A.n *= 1 - loss; A.ts *= 1 - loss; }
