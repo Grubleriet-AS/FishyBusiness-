@@ -924,7 +924,9 @@ function deepAt(p){
 function offDepth(p){ const z = deepAt(p); return z > 5 ? z : depthModel(p); }
 // a tile's depth where Kartverket has no data is the model (coast.py fills it in): there, deep enough to be off the banks, the offshore
 // layer gives the real floor; Kartverket's own soundings are kept
-function tileDepth(p, d){ if (d < 150) return d; const z = deepAt(p); return z > d && Math.abs(d - depthModel(p)) <= 8 ? z : d; }   // the cheap read first: the model only when the sea floor is deeper
+// (tilbakemelding #1203: also where the floor is shallower than the fill, over a bank out at sea; before, only a deeper floor replaced
+// it, so the depth, and the fish with it, jumped along the straight edges of the tile and of the blocks with soundings)
+function tileDepth(p, d){ if (d < 150) return d; const z = deepAt(p); return z > 5 && Math.abs(d - depthModel(p)) <= 8 ? z : d; }
 // the tiles' depth between the four nearest cells that are water (the layer has 0 on the 25 m mask's land): the fine coast decides
 // what is land (01d-coast.js), so next to it the water keeps the depth of its own cells rather than running out to 0 (which grounded
 // boats in water the chart shows). Where all four are land, the water cells two round; where there are none, 2 m (a sound the mask closed).
