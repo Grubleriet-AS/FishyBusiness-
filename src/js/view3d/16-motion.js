@@ -198,7 +198,7 @@
       bv.heel = -windHeel(bv.st, (env.wind || 0) * Math.abs(sr), b.status === 'port') * Math.sign(sr || 1); } bv.list = -(bv.st.list || 0); }   // to leeward
     const pl = G.pl, rl = G.rl, Ls = Math.max(pl * 2, (G.stern - G.bow) * 0.8 || 0), Bs = Math.max(rl * 2, (G.beam || 2.4) * 0.8);
     // on the yard's lift she is raised with the platform and lies still: no sea to rock her (liftStep)
-    const lf = liftStep(dt, b), lifted = lf.off > 0 || !!lf.d, force = HSEA.on && !lifted;
+    const lf = liftStep(dt, b), lifted = lf.off > 0 || !!lf.d, force = HSEA.on && !lifted; bv.dry = lifted ? lf.dry || 0 : 0;   // (14-sea.js restStep)
     // Under way the boat on screen runs GAME_RATE x (and the pace) faster than she would through these waves, which move in real time,
     // so she met them several times too often and heaved a metre at half a second in a gale (the user's «rister voldsomt» at the
     // helm, 03.10.2026): the sea she answers is smoothed over a time that grows with that speed

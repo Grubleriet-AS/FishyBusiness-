@@ -231,7 +231,7 @@
   // The regime follows the Froude number Fr = v / sqrt(g L) with the hull's length from VESSELS: below about 0.4 a displacement hull
   // makes transverse and divergent waves and a stern wave that breaks near hull speed; a planing hull (Fr > 1) leaves mostly divergent
   // waves and a flat white wash. v is the boat's real speed (the scene runs faster than real time, the waves are drawn for the real speed).
-  const WK = {u0:new Float64Array(4), u1:new Float32Array(4), u2:new Float32Array(4), u3:new Float32Array(4), u4:new Float32Array([1, 30, 0, 0]), Fr:0, T:new Float64Array(14), D:new Float64Array(4), E:new Float32Array(4), Ed:0, R:new Float32Array(4), B:new Float32Array(4), S:new Float32Array(4), H:[], astern:false};
+  const WK = {u0:new Float64Array(4), u1:new Float32Array(4), u2:new Float32Array(4), u3:new Float32Array(4), u4:new Float32Array([1, 30, 0, 0]), Fr:0, T:new Float64Array(14), D:new Float64Array(4), E:new Float32Array(4), Ed:0, F:new Float32Array(4), G:new Float32Array([3, 3, 1.1, 0]), Hs:new Float32Array([52.25, 40.5, 0, 0]), mv:0, wy:null, R:new Float32Array(4), B:new Float32Array(4), S:new Float32Array(4), H:[], astern:false};
   // the source's track (WAKE_GLSL uWkT): where the pattern's source (the stern going ahead, the bow going astern) has been, a point each
   // 1.5 m it moves over the ground, and from it the seven points ds apart along the way back (straight on past its end)
   function wakeTrack(x, z, fx, fz, ds){
@@ -255,15 +255,91 @@
   }
   // the track's points for a shader whose frame is the world less (ox, oz)
   const WKT4 = new Float32Array(16);
-  function wakeTU(u, ox, oz){ if (u.uWkT == null) return; for (let j = 0; j < 7; j++){ WKT4[j * 2] = WK.T[j * 2] - ox; WKT4[j * 2 + 1] = WK.T[j * 2 + 1] - oz; } WKT4[14] = WKT4[12]; WKT4[15] = WKT4[13]; gl.uniform4fv(u.uWkT, WKT4); gl.uniform4fv(u.uWkS, WK.S); if (u.uWkD != null){ gl.uniform4f(u.uWkD, WK.D[0] - ox, WK.D[1] - oz, WK.D[2], WK.D[3]); gl.uniform4fv(u.uWkE, WK.E); } if (u.uWkR != null) gl.uniform4fv(u.uWkR, WK.R); if (u.uWkB != null) gl.uniform4fv(u.uWkB, WK.B); }
+  function wakeTU(u, ox, oz){ if (u.uWkT == null) return; for (let j = 0; j < 7; j++){ WKT4[j * 2] = WK.T[j * 2] - ox; WKT4[j * 2 + 1] = WK.T[j * 2 + 1] - oz; } WKT4[14] = WKT4[12]; WKT4[15] = WKT4[13]; gl.uniform4fv(u.uWkT, WKT4); gl.uniform4fv(u.uWkS, WK.S); if (u.uWkD != null){ gl.uniform4f(u.uWkD, WK.D[0] - ox, WK.D[1] - oz, WK.D[2], WK.D[3]); gl.uniform4fv(u.uWkE, WK.E); } if (u.uWkF != null){ gl.uniform4fv(u.uWkF, WK.F); gl.uniform4fv(u.uWkG, WK.G); gl.uniform4fv(u.uWkH, WK.Hs); } if (u.uWkR != null) gl.uniform4fv(u.uWkR, WK.R); if (u.uWkB != null) gl.uniform4fv(u.uWkB, WK.B); }
   // the water a slow hull leaves (core slowWater): the lane behind her and the eddies by her trailing side, eased in and out over a
   // couple of seconds; its way is kept while it fades (it follows her middle), so it does not swing round with the last minute's way
   // (WK.D: her middle and her way in the world; WK.E: how plain, its half width, its length, her middle to her trailing side)
   function slowStep(VG, way, dtw){
     const fx = Math.sin(bv.head), fz = -Math.cos(bv.head), sw = slowWater({len:(VG.stern - VG.bow) || BOAT.len, beam:VG.beam || BOAT.beam}, way, way ? way.dx * fx + way.dy * fz : 1), k = 1 - Math.exp(-dtw * 1.5);
-    if (way && sw.str > 0){ const zc = ((VG.bow || -2.2) + (VG.stern || 3.1)) / 2; WK.D[0] = bv.x - fx * zc; WK.D[1] = bv.z - fz * zc; WK.D[2] = way.dx; WK.D[3] = way.dy; WK.E[1] = sw.hw; WK.E[2] = sw.len; WK.E[3] = sw.hb; WK.ek = sw.eddy / sw.str; }
-    else if (WK.E[0] > 0){ const zc = ((VG.bow || -2.2) + (VG.stern || 3.1)) / 2; WK.D[0] = bv.x - fx * zc; WK.D[1] = bv.z - fz * zc; }
+    const zc = ((VG.bow || -2.2) + (VG.stern || 3.1)) / 2; WK.D[0] = bv.x - fx * zc; WK.D[1] = bv.z - fz * zc;   // (her middle, every frame; the slick, the eddies and restStep reckon from it)
+    if (way && sw.str > 0){ WK.D[2] = way.dx; WK.D[3] = way.dy; WK.E[1] = sw.hw; WK.E[2] = sw.len; WK.E[3] = sw.hb; WK.ek = sw.eddy / sw.str; }
     WK.E[0] += (sw.str - WK.E[0]) * k; if (WK.E[0] < 0.002) WK.E[0] = 0; WK.Ed = WK.E[0] * (WK.ek || 0);
+  }
+  // her waterline from the model (Magnus 13.12.2026: on the trebåt the line stood a metre out past the stem and the sternpost and off
+  // her sides, as GEO's ends and beam are the gunwale's): where the model's triangles cross a level (all of them: the rudder, the tiller and the outboard are parts of their own, and what
+  // stands inside her lies inside the line; the paint zones do not tell, as the trebåt's planking is not her hull's zone),
+  // on the near model, the one drawn when she is close (the far one, lod1, has the trebåt's stern 40 cm longer and leaner), at WLN levels 5 cm apart from 0.4 m
+  // under her origin. The model is read once per type, each level fitted when first asked (below)
+  const WLN = 15, WLINE = {};
+  function wlOf(type){
+    if (WLINE[type]) return WLINE[type];
+    let G = null, P = null, n = 0;
+    try { G = typeof glbHas === 'function' && glbHas(type) ? glbLoad(type) : null; const m = G ? null : vesselModel(type); P = G ? glbPeek(G, 'lod0') || glbPeek(G, 'lodm') || glbPeek(G, 'lod1') : m && m.o; n = G ? P && P.p.length : m && m.hullN; } catch (e){ return null; }
+    if (!P || !n) return null;
+    const p = P.p, lv = []; for (let k = 0; k < WLN; k++) lv.push([]);
+    for (let v = 0; v * 3 + 9 <= n; v += 3){
+      for (let e = 0; e < 3; e++){ const i = (v + e) * 3, j = (v + (e + 1) % 3) * 3, ya = p[i + 1], yb = p[j + 1]; if (ya === yb) continue;
+        const k0 = Math.max(0, Math.ceil((Math.min(ya, yb) + 0.4) / 0.05 - 1e-9)), k1 = Math.min(WLN - 1, Math.floor((Math.max(ya, yb) + 0.4) / 0.05));
+        for (let k = k0; k <= k1; k++){ const t = (-0.4 + 0.05 * k - ya) / (yb - ya); lv[k].push(p[i] + t * (p[j] - p[i]), p[i + 2] + t * (p[j + 2] - p[i + 2])); } } }
+    // her half beam along her in 48 slices; the widest is her middle here (zc, not halfway between the ends), and each end is fitted as
+    // hb ((1 - k)(1 - t^p)^q + k), t from the widest point (0) to the stem or the stern (1), k the end's own width (the last slice's: 0
+    // for a stem or a sternpost, most of the beam for a transom): the trebåt's long lean ends, a sjark's full quarters and a transom alike
+    // (Magnus 13.12.2026: one bow curve for all left the line off the trebåt's ends). err: the worst miss outside her, in metres (tests)
+    // (fitted only for the level she floats at, when first asked: a coarse search and a fine one round its best, some 2 ms; a miss outside
+    // her counts four times one inside, as foam off her shows in open water and foam under her is hidden: the big hulls' shoulders do
+    // not fit two numbers, and they then lie 10-20 cm inside rather than out)
+    const NB = 48, shp = (t, pe, qe, k) => (1 - k) * Math.pow(Math.max(1 - Math.pow(t, pe), 0), qe) + k, err = (S, hb, pe, qe, k) => { let e = 0; for (const [t, w] of S){ const d = w - hb * shp(t, pe, qe, k); e += d < 0 ? 4 * d * d : d * d; } return e; };
+    const fit = (S, hb, k) => { let b = [2, 0.5, 1e9];
+      for (let pe = 1; pe <= 16.01; pe += 0.5) for (let qe = 0.2; qe <= 1.61; qe += 0.1){ const e = err(S, hb, pe, qe, k); if (e < b[2]) b = [pe, qe, e]; }
+      const [p0, q0] = b; for (let pe = p0 - 0.4; pe <= p0 + 0.41; pe += 0.05) for (let qe = q0 - 0.08; qe <= q0 + 0.081; qe += 0.02){ if (pe < 0.5 || qe < 0.1) continue; const e = err(S, hb, pe, qe, k); if (e < b[2]) b = [pe, qe, e]; }
+      return b; };
+    const one = q => { if (q.length < 16) return null; let z0 = 1e9, z1 = -1e9;
+      for (let k = 0; k < q.length; k += 2){ z0 = Math.min(z0, q[k + 1]); z1 = Math.max(z1, q[k + 1]); }
+      const L = z1 - z0, W = new Float64Array(NB).fill(-1); if (L < 1) return null;
+      for (let k = 0; k < q.length; k += 2){ const i = Math.min(NB - 1, Math.floor((q[k + 1] - z0) / L * NB)); W[i] = Math.max(W[i], Math.abs(q[k])); }
+      // (her beam and middle from the slices inside her ends: the skiff's transom has a lip 20 cm wider than her at -0.1 m, and taken as
+      // her beam it set the curve that much wide of her all along)
+      let hb = 0; for (let i = 1; i < NB - 1; i++) hb = Math.max(hb, W[i]);
+      let s0 = 0, sn = 0; for (let i = 1; i < NB - 1; i++) if (W[i] > 0.985 * hb){ s0 += i; sn++; } const im = Math.round(s0 / sn); let zc = z0 + (s0 / sn + 0.5) / NB * L;
+      // (her ends: out from the widest point to the last slice still 15 % of her beam wide; a stem or a sternpost run on thin past the
+      // hull (the trebåt's 0.5 m at 4 cm), and an outboard's bracket stands off a snekke's stern past a gap: counted in, they stretched
+      // the curve 15 to 50 cm wide of her)
+      let i0 = im, i1 = im; while (i0 > 0 && W[i0 - 1] >= 0.15 * hb) i0--; while (i1 < NB - 1 && W[i1 + 1] >= 0.15 * hb) i1++;
+      // (a skiff is widest at her transom: her middle then stands 30 cm in from it)
+      const za = z0 + i0 / NB * L, zb = z0 + (i1 + 1) / NB * L; zc = clamp(zc, za + 0.31, zb - 0.31); const Lb = zc - za, Ls = zb - zc;
+      if (hb < 0.2 || Lb < 0.3 || Ls < 0.3) return null;
+      const B = [[0, hb]], St = [[0, hb]];
+      for (let i = i0; i <= i1; i++){ const z = z0 + (i + 0.5) / NB * L; if (z < zc) B.push([(zc - z) / Lb, W[i]]); else St.push([(z - zc) / Ls, W[i]]); }
+      const kb = clamp(W[i0] / hb, 0, 0.95), ks = clamp(W[i1] / hb, 0, 0.95), fb = fit(B, hb, kb), fs = fit(St, hb, ks); let worst = 0;
+      for (const [S, f, k] of [[B, fb, kb], [St, fs, ks]]) for (const [t, w] of S) worst = Math.max(worst, hb * shp(t, f[0], f[1], k) - w);
+      return {zc, Lb, Ls, hb, pb:fb[0], qb:fb[1], ps:fs[0], qs:fs[1], kb, ks, err:worst}; };
+    const done = []; return WLINE[type] = k => done[k] !== undefined ? done[k] : (done[k] = one(lv[k]));
+  }
+  // the water by a hull that lies still or barely moves (Magnus 13.12.2026: «it doesnt look like the boat is just sat on top of the
+  // water»): a broken white line where the sea meets her sides, and small rings run out as she heaves, rolls and pitches. uWkF: her
+  // heading (x, z), the rings' slope and the line's strength; uWkG and uWkH her waterline (wlOf: its lengths, half beam and the two ends'
+  // shapes) at the level the sea stands on her (the hull's rest under the section model, HSEA.X.y; else 6 cm under her origin, as
+  // 16-motion.js floats her), its middle in uWkD (x, y). Both give way to the hull's own foam and the Kelvin wake from 0.8 to 2 m/s through
+  // the water, and to nothing as she dries out on a slip
+  function restStep(VG, vw, dtw){
+    // (her mean draft: X.y rises and falls with her on the waves, the hull with the surface, so it is followed over some 20 s; a new
+    // boat, and the section model built anew for her a frame later, start at her own, kept within -0.2 to 0.1 m as a snap may land on a
+    // crest or in a trough. Followed over 2 s, the plastsjark's line shrank to her keel's width in a 2 m sea)
+    const ty = vtype(), yw = HSEA.on && HSEA.X ? clamp(-HSEA.X.y, -0.2, 0.1) : -0.06; const X = HSEA.on ? HSEA.X : null; WK.wy = WK.wy == null || WK.wt !== ty || WK.wx !== X ? yw : WK.wy + (yw - WK.wy) * (1 - Math.exp(-dtw * 0.05)); WK.wt = ty; WK.wx = X;
+    const at = wlOf(ty), k0 = clamp(Math.round((WK.wy + 0.4) / 0.05), 0, WLN - 1); let Wl = null; for (let j = 0; at && !Wl && j < WLN; j++) Wl = (k0 + j < WLN && at(k0 + j)) || (k0 - j >= 0 && at(k0 - j)) || null;
+    const fx = Math.sin(bv.head), fz = -Math.cos(bv.head);
+    // (a level with no line of its own, below a skiff's chine, takes the nearest one that has)
+    // (uWkG: from her widest point to the stem and to the stern, her half beam, and the ends' own widths packed (the bow's in hundredths,
+    // the stern's as the fraction); uWkH the bow's (p, q) and the stern's packed (p in twentieths, q / 2 as the fraction), and how far
+    // her widest point lies astern of the middle the slick uses (uWkD, slowStep); with no model measured, GEO's ends and beam, a fine bow
+    // and a full stern as before. Moving uWkD to her widest point instead shifted the slick and the eddies sideways when she drifts beam on)
+    const pk = (pe, qe) => Math.round(pe * 20) + qe / 2, zm = ((VG.bow || -2.2) + (VG.stern || 3.1)) / 2;
+    WK.wl = Wl; if (Wl){ WK.G[0] = Wl.Lb; WK.G[1] = Wl.Ls; WK.G[2] = Wl.hb; WK.G[3] = Math.floor(Wl.kb * 100) + Wl.ks * 0.999; WK.Hs[0] = pk(Wl.pb, Wl.qb); WK.Hs[1] = pk(Wl.ps, Wl.qs); WK.Hs[2] = Wl.zc - zm; }
+    else { WK.G[0] = WK.G[1] = ((VG.stern - VG.bow) || 6) / 2; WK.G[2] = (VG.beam || 2.4) / 2; WK.G[3] = 0.6; WK.Hs[0] = pk(2.6, 0.5); WK.Hs[1] = pk(2, 1); WK.Hs[2] = 0; }
+    const hb = WK.G[2], m = Math.hypot(bv.vy || 0, (bv.vr || 0) * hb, (bv.vp || 0) * 0.5 * (WK.G[0] + WK.G[1])); WK.mv += (m - WK.mv) * (1 - Math.exp(-dtw * 2));
+    const c = (1 - sstep(0.8, 2, vw)) * (1 - clamp(bv.dry || 0, 0, 1));
+    // (the rings and the line have a floor: on calm water by a quay she still stirs it, Magnus 13.12.2026)
+    WK.F[0] = fx; WK.F[1] = fz; WK.F[2] = c * clamp(0.07 + 0.5 * WK.mv, 0, 0.25); WK.F[3] = c * clamp(0.3 + 1.0 * WK.mv, 0, 0.8);
   }
   function updateWake(){
     // the boat's speed through the water from the simulation (the drawn speed also catches up on lag, which is not the hull's speed)
@@ -277,7 +353,7 @@
     // (only where she lies and drifts, and not across a jump: into port, a teleport or another boat the wake stops at once, as before)
     const cp = WK.cp, jump = !cp || Math.hypot(bv.x - cp[0], bv.z - cp[1]) > 300; WK.cp = [bv.x, bv.z];
     if (!dl && !sail && !jump && ['fishing', 'idle', 'adrift'].includes(b.status)) kn = Math.max(kn, (WK.knW || 0) * Math.exp(-dtw * 1.2)); WK.knW = kn;
-    slowStep(VG, way, dtw);
+    slowStep(VG, way, dtw); restStep(VG, Math.max(kn * 0.5144, way ? way.v : 0), dtw);
     const WP = wakeProfile(BOAT, kn, {hs:Math.hypot(WV.hs || 0, WV.swHs || 0), wind:WV.W || 0}, {lvl:QUAL.lvl}, kn * 0.5144 * Math.abs(bv.yr || 0) / Math.max(bv.spd || 0, 0.1)), v = WP.v, Fr = WP.Fr; WK.Fr = Fr; WK.kn = kn; WK.P = WP;
     // (5.20x: how much foam and spray the bow throws for the speed the water passes her on the screen, bowFoam in 01-shaders.js and
     // drawEffects: nothing at a real boat's pace, by hand; a sjark at 7 knots under the game's clock a quarter, 20 knots and over most of it)
