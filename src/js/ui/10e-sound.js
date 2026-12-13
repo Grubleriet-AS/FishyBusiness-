@@ -13,19 +13,23 @@
 //   music    quiet ambient chords and a bell now and then, made as it plays (below; its own volume, S.settings.music)
 //   signals  the whistle's short and long blasts and the bell of the rules of the road (Ø11.2): the fog signals of the vessels within
 //            hearing and your own, the manoeuvring signals, the five short in doubt, and the horn's signals from the dock (SJV.sig)
-// The volume and on or off are in the phone's settings (S.settings.vol, 0 to 1; S.settings.sound false is off).
+// The volume and on or off are in the phone's settings (S.settings.vol, 0 to 1; S.settings.sound false is off). Under it each group of
+// sounds has its own share (Magnus 13.12.2026, his own feedback: «separate audio sliders for more of the game's sounds»): a bus per group
+// between the sounds and the master (SNDMIX), its share in S.settings.mix (0 to 1, 1 when not set).
 // Where you hear it from (the user's wish 03.10.2026): in 3D the ear is the camera (G3.ear), and what has a place (your boat's engine,
 // wash, hauler, reel and slaps, the gulls round her, the plant's crane, forklift and ice chute, the pump, the three nearest boats of
 // the fleet; G3.sndSrc) is fainter with the distance, (ref / d)^0.9 from ref metres out, duller (a lower low-pass) and to the left or
 // right as it lies from the camera. The wind, the rain and the sea round you are where the camera is, fading as it rises (gone well up
 // in the air, where only the music is left). The bridge watch alarm is never under
 // half. In the 2D chart the ear is aboard, as before.
+const SNDMIX = ['eng', 'nat', 'work', 'npc', 'sig'];   // your engine; the sea, the weather, the gulls and the naust; the work aboard and in the harbour; the other boats (their engines and whistles) and the aircraft; your own signals and the alarms
 const SNDREF = {eng:12, wash:10, haul:5, reel:4, slap:8, gull:12, crane:18, beep:20, chute:15, pump:6, alarm:8, npc:12, npcBig:30, air:350};
 const SND = (() => {
-  let ac = null, master = null, LP = null, RB = null, dest = null, roomOn = false, roomO = {}, L = null, started = false, lastIce = null, craneT = 0, beepT = 0, alarmT = 0, EAR = null, semiT = 0, tickAt = 0, tickGap = 0;
+  let ac = null, master = null, BUS = null, LP = null, RB = null, dest = null, roomOn = false, roomO = {}, L = null, started = false, lastIce = null, craneT = 0, beepT = 0, alarmT = 0, EAR = null, semiT = 0, tickAt = 0, tickGap = 0;
   const FIRES = [];   // the semi-diesel's firings ahead, as performance.now() times (the 3D view puffs black smoke at each)
   const LV = {};   // the levels set at the last tick (for the tests)
   const vol = () => S.settings.sound === false ? 0 : (S.settings.vol == null ? 0.6 : S.settings.vol);
+  const mixV = k => { const v = S.settings.mix ? +S.settings.mix[k] : NaN; return Number.isFinite(v) ? clamp(v, 0, 1) : 1; };
   function noise(sec, pink){
     const n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0;
     for (let i = 0; i < n; i++){ const w = Math.random() * 2 - 1; if (pink){ b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913; d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2; } else d[i] = w; }
@@ -35,18 +39,18 @@ const SND = (() => {
   const gain = (v, to) => { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; };
   const filt = (type, f, q) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = f; if (q) x.Q.value = q; return x; };
   const osc = (type, f) => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; };
-  // a gain that reaches the master through a stereo panner (left -1 to right 1), for what has a place
-  const pgain = () => { const g = gain(0), p = ac.createStereoPanner ? ac.createStereoPanner() : null; if (p){ g.connect(p); p.connect(master); } else g.connect(master); return {g, p}; };
+  // a gain that reaches its group's bus through a stereo panner (left -1 to right 1), for what has a place
+  const pgain = grp => { const g = gain(0), p = ac.createStereoPanner ? ac.createStereoPanner() : null, to = BUS[grp]; if (p){ g.connect(p); p.connect(to); } else g.connect(to); return {g, p}; };
   let PINK, WHITE;
   function build(){
-    ac = new (window.AudioContext || window.webkitAudioContext)(); LP = filt('lowpass', 22000, 0.5); LP.connect(ac.destination); master = gain(0, LP); RB = gain(0, ac.destination); PINK = noise(3, true); WHITE = noise(2, false); L = {};
+    ac = new (window.AudioContext || window.webkitAudioContext)(); LP = filt('lowpass', 22000, 0.5); LP.connect(ac.destination); master = gain(0, LP); BUS = {}; for (const k of SNDMIX) BUS[k] = gain(mixV(k), master); RB = gain(0, ac.destination); PINK = noise(3, true); WHITE = noise(2, false); L = {};
     // the engine: a saw at the firing rate and a square an octave down, a ripple at the rate of the revolutions, through a low-pass
-    { const {g, p} = pgain(), f = filt('lowpass', 400, 2.5), am = gain(0.7, f), o1 = osc('sawtooth', 60), o2 = osc('square', 30), g2 = gain(0.35, am), lfo = osc('sine', 12), lg = gain(0.3);
+    { const {g, p} = pgain('eng'), f = filt('lowpass', 400, 2.5), am = gain(0.7, f), o1 = osc('sawtooth', 60), o2 = osc('square', 30), g2 = gain(0.35, am), lfo = osc('sine', 12), lg = gain(0.3);
       f.connect(g); o1.connect(am); o2.connect(g2); lfo.connect(lg); lg.connect(am.gain); L.eng = {g, p, f, o1, o2, lfo, lg}; }
     // the three nearest boats of the fleet: a diesel each, low and dull
-    for (let k = 0; k < 3; k++){ const {g, p} = pgain(), f = filt('lowpass', 260, 1.5), o1 = osc('sawtooth', 32), o2 = osc('square', 16), g2 = gain(0.4, f); o1.connect(f); o2.connect(g2); f.connect(g); L['npc' + k] = {g, p, f, o1, o2}; }
+    for (let k = 0; k < 3; k++){ const {g, p} = pgain('npc'), f = filt('lowpass', 260, 1.5), o1 = osc('sawtooth', 32), o2 = osc('square', 16), g2 = gain(0.4, f); o1.connect(f); o2.connect(g2); f.connect(g); L['npc' + k] = {g, p, f, o1, o2}; }
     // the nearest aircraft: pink noise through a low-pass with the propellers' hum, chopped at the blade rate for a helicopter
-    { const {g, p} = pgain(), f = filt('lowpass', 600, 0.8), am = gain(0.6, f), o = osc('sawtooth', 82), og = gain(0.12, f), lfo = osc('sine', 0.3), lg = gain(0.05);
+    { const {g, p} = pgain('npc'), f = filt('lowpass', 600, 0.8), am = gain(0.6, f), o = osc('sawtooth', 82), og = gain(0.12, f), lfo = osc('sine', 0.3), lg = gain(0.05);
       loop(PINK).connect(am); o.connect(og); lfo.connect(lg); lg.connect(am.gain); f.connect(g); L.air = {g, p, f, o, lfo, lg}; }
     // inside Father's naust (room(), below): the stove's low fire and the rain on the roof, on a bus of their own that the outdoors' low-pass does not take
     { const g = gain(0, RB), f = filt('lowpass', 380, 0.7); loop(PINK).connect(f); f.connect(g); L.fire = {g, f}; }
@@ -54,14 +58,14 @@ const SND = (() => {
     // the wash and the sea round her
     // (a soft hiss through a band-pass, not the low rumble it was: Jonas 05.10.2026, «Jeg vil ikke at havet skal rumle så masse, heller
     // litt bølgeskvulp bare»; the lapping is single waves, below)
-    { const g = gain(0, master), f = filt('bandpass', 900, 0.7); loop(PINK).connect(f); f.connect(g); L.sea = {g, f}; }
+    { const g = gain(0, BUS.nat), f = filt('bandpass', 900, 0.7); loop(PINK).connect(f); f.connect(g); L.sea = {g, f}; }
     // the wind
-    { const g = gain(0, master), f = filt('bandpass', 700, 0.9); loop(PINK).connect(f); f.connect(g); L.wind = {g, f}; }
+    { const g = gain(0, BUS.nat), f = filt('bandpass', 700, 0.9); loop(PINK).connect(f); f.connect(g); L.wind = {g, f}; }
     // rain
-    { const g = gain(0, master), f = filt('highpass', 2500, 0.5); loop(WHITE).connect(f); f.connect(g); L.rain = {g, f}; }
+    { const g = gain(0, BUS.nat), f = filt('highpass', 2500, 0.5); loop(WHITE).connect(f); f.connect(g); L.rain = {g, f}; }
     // the hydraulics (the hauler), the crane's motor and the fuel pump: hums through band-passes
     for (const [k, type, fr, bp, q] of [['haul', 'sawtooth', 165, 520, 3], ['crane', 'sawtooth', 118, 380, 2], ['pump', 'triangle', 50, 120, 1.5], ['reel', 'sawtooth', 340, 900, 4]]){
-      const {g, p} = pgain(), f = filt('bandpass', bp, q), o = osc(type, fr), wob = osc('sine', k === 'reel' ? 13 : 0.7), wg = gain(fr * 0.02); wob.connect(wg); wg.connect(o.frequency); o.connect(f); f.connect(g); L[k] = {g, p, o};
+      const {g, p} = pgain('work'), f = filt('bandpass', bp, q), o = osc(type, fr), wob = osc('sine', k === 'reel' ? 13 : 0.7), wg = gain(fr * 0.02); wob.connect(wg); wg.connect(o.frequency); o.connect(f); f.connect(g); L[k] = {g, p, o};
     }
   }
   // (a value that is not finite, from an ear gone NaN, is skipped: setTargetAtTime throws on it; backlog 10.1, fixed in Ø11.2)
@@ -75,10 +79,10 @@ const SND = (() => {
   }
   const place = (k, a) => { const P = L[k].p; LV[k + 'Pan'] = a.pan; if (P && Number.isFinite(a.pan)) P.pan.setTargetAtTime(a.pan, ac.currentTime, 0.1); };
   // a one-shot's own panner (the gull, the slap, the beeps, the chute, the alarm)
-  const oneOut = pan => { const out = dest || master; if (!pan || !ac.createStereoPanner) return out; const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(out); return p; };
+  const oneOut = (pan, grp) => { const out = dest || BUS[grp] || master; if (!pan || !ac.createStereoPanner) return out; const p = ac.createStereoPanner(); p.pan.value = pan; p.connect(out); return p; };
   // a burst of noise through a filter, with an attack and a decay (a slap, the chute)
-  function burst(type, f, q, peak, dur, att, pan){
-    const s = ac.createBufferSource(); s.buffer = PINK; const x = filt(type, f, q), g = gain(0, oneOut(pan)), t = ac.currentTime;
+  function burst(type, f, q, peak, dur, att, pan, grp){
+    const s = ac.createBufferSource(); s.buffer = PINK; const x = filt(type, f, q), g = gain(0, oneOut(pan, grp)), t = ac.currentTime;
     s.connect(x); x.connect(g); g.gain.linearRampToValueAtTime(peak, t + (att || 0.01)); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
     s.start(t, Math.random() * 2); s.stop(t + dur + 0.05);
   }
@@ -89,7 +93,7 @@ const SND = (() => {
   function room(on, o){ roomOn = !!on; roomO = o || {}; }
   function roomTick(){
     const now = ac.currentTime, v = vol(), up = roomOn && v > 0;
-    LP.frequency.setTargetAtTime(roomOn ? 1200 : 22000, now, 0.35); RB.gain.setTargetAtTime(up ? v * 0.9 : 0, now, 0.3); LV.room = up ? 1 : 0;
+    LP.frequency.setTargetAtTime(roomOn ? 1200 : 22000, now, 0.35); RB.gain.setTargetAtTime(up ? v * 0.9 * mixV('nat') : 0, now, 0.3); LV.room = up ? 1 : 0;
     if (!up){ L.fire.g.gain.setTargetAtTime(0, now, 0.3); L.roofrain.g.gain.setTargetAtTime(0, now, 0.3); return; }
     const ovn = !!roomO.ovn, tak = !!roomO.tak, rain = precipAt(S.t / 60), wet = rain > 0.15 && airTemp(S.t / 60) >= 1 ? rain - 0.15 : 0;
     L.fire.g.gain.setTargetAtTime(ovn ? 0.05 * (0.75 + 0.5 * Math.random()) : 0, now, 0.15); LV.fire = ovn ? 1 : 0;
@@ -112,7 +116,7 @@ const SND = (() => {
   }
   // a gull's cry: a falling, then rising and falling squeal, two or three calls
   function gull(near, pan){
-    const t0 = ac.currentTime, n = 1 + Math.floor(Math.random() * 3), base = 1400 + Math.random() * 500, g = gain(0, oneOut(pan)), f = filt('bandpass', 2200, 1.2), o = osc('sawtooth', base);
+    const t0 = ac.currentTime, n = 1 + Math.floor(Math.random() * 3), base = 1400 + Math.random() * 500, g = gain(0, oneOut(pan, 'nat')), f = filt('bandpass', 2200, 1.2), o = osc('sawtooth', base);
     o.connect(f); f.connect(g);
     for (let i = 0; i < n; i++){ const t = t0 + i * 0.32; o.frequency.setValueAtTime(base * 1.25, t); o.frequency.exponentialRampToValueAtTime(base * 0.7, t + 0.22);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05 * near, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.26); }
@@ -124,7 +128,7 @@ const SND = (() => {
   // harder as the throttle opens and the engine takes load
   // 0.37 of a cycle later (the video's 0.13 s of 0.35). Scheduled ahead from the tick, a little uneven, as old engines are.
   function thump(t, T, a, frac){
-    const out = oneOut(a.pan), k = (0.85 + Math.random() * 0.3) * a.g * (0.8 + 0.4 * frac), f = filt('lowpass', (900 + 900 * frac) * a.lp, 0.7), g = gain(0, out); f.connect(g);
+    const out = oneOut(a.pan, 'eng'), k = (0.85 + Math.random() * 0.3) * a.g * (0.8 + 0.4 * frac), f = filt('lowpass', (900 + 900 * frac) * a.lp, 0.7), g = gain(0, out); f.connect(g);
     const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(62, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); o.connect(f);
     const o2 = ac.createOscillator(); o2.type = 'triangle'; o2.frequency.setValueAtTime(80, t); o2.frequency.exponentialRampToValueAtTime(70, t + 0.1); const g2 = gain(0.35, f); o2.connect(g2);
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.34 * k, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24); o.start(t); o2.start(t); o.stop(t + 0.26); o2.stop(t + 0.26);
@@ -137,7 +141,7 @@ const SND = (() => {
   }
   // the forklift reversing: three to six beeps
   function beeps(a){
-    const t0 = ac.currentTime, n = 3 + Math.floor(Math.random() * 4), g = gain(0, oneOut(a.pan)), o = osc('square', 1040); o.connect(g);
+    const t0 = ac.currentTime, n = 3 + Math.floor(Math.random() * 4), g = gain(0, oneOut(a.pan, 'work')), o = osc('square', 1040); o.connect(g);
     for (let i = 0; i < n; i++){ const t = t0 + i * 0.9; g.gain.setValueAtTime(0.025 * a.g, t); g.gain.setValueAtTime(0, t + 0.45); }
     o.stop(t0 + n * 0.9);
   }
@@ -197,6 +201,7 @@ const SND = (() => {
     // main thread on a slow phone holds the 100 ms tick back, and the semi-diesel's thumps (below) must reach past it
     { const t = ac.currentTime; tickGap = Math.max(tickAt ? t - tickAt : 0, tickGap * 0.995); tickAt = t; }
     musTick(); roomTick();
+    for (const k of SNDMIX){ LV['mix_' + k] = mixV(k); BUS[k].gain.setTargetAtTime(LV['mix_' + k], ac.currentTime, 0.05); }
     const b = S.boat, H = S.t / 60, p3 = typeof G3 !== 'undefined' && G3.isActive(), mv = vol() * (p3 ? 1 : 0.6);
     master.gain.setTargetAtTime(mv, ac.currentTime, 0.3); LV.master = mv; if (!mv){ if (typeof SJV !== 'undefined') SJV.sig.length = 0; return; }
     // the ear and the places: the camera in 3D (or what a test sets), else aboard
@@ -207,7 +212,7 @@ const SND = (() => {
     const aB = at(boat, SNDREF.eng); LV.engAtt = aB.g; LV.d = aB.d;
     // the bridge watch alarm: a shrill beep twice a second until it is acknowledged; never under half, wherever the camera is
     LV.alarm = typeof alarmOn === 'function' && alarmOn() ? 1 : 0;
-    if (LV.alarm && now > alarmT){ const a = at(boat, SNDREF.alarm), t = Math.max(now, alarmT), g = gain(0, oneOut(a.pan)), o = osc('square', 2900); o.connect(g); LV.alarmG = Math.max(0.5, a.g);
+    if (LV.alarm && now > alarmT){ const a = at(boat, SNDREF.alarm), t = Math.max(now, alarmT), g = gain(0, oneOut(a.pan, 'sig')), o = osc('square', 2900); o.connect(g); LV.alarmG = Math.max(0.5, a.g);
       g.gain.setValueAtTime(0.09 * LV.alarmG, t); g.gain.setValueAtTime(0, t + 0.22); o.stop(t + 0.25); alarmT = t + 0.5; }
     const atSea = !['port', 'unmooring'].includes(b.status), v = b.status === 'sailing' || b.gop ? (b.v || 0) : 0, frac = clamp(v / Math.max(1, BOAT.vmax), 0, 1);
     const W = windAt(H), hs = atSea ? hsAt(b.pos, H) : 0.1, rain = precipAt(H), snow = airTemp(H) < 1;
@@ -237,11 +242,11 @@ const SND = (() => {
     // the lapping: single small waves against the hull or the quay, now and then, a little more often and louder in a sea
     LV.lapP = (atSea ? 0.06 + Math.min(0.08, hs * 0.04) : 0.035) * (hF(15) > 0.05 ? 1 : 0);
     if (Math.random() < LV.lapP){ const a = at(boat, SNDREF.wash), k = hF(15) * Math.max(a.g, 0.35);
-      burst('bandpass', 520 + Math.random() * 900, 0.9, (atSea ? 0.035 + Math.min(0.05, hs * 0.025) : 0.025) * (0.4 + Math.random() * 0.6) * k, 0.35 + Math.random() * 0.5, 0.06 + Math.random() * 0.1, (Math.random() - 0.5) * 1.2); }
+      burst('bandpass', 520 + Math.random() * 900, 0.9, (atSea ? 0.035 + Math.min(0.05, hs * 0.025) : 0.025) * (0.4 + Math.random() * 0.6) * k, 0.35 + Math.random() * 0.5, 0.06 + Math.random() * 0.1, (Math.random() - 0.5) * 1.2, 'nat'); }
     set('wind', Math.pow(clamp((W - 2.5) / 22, 0, 1), 1.3) * (atSea ? 0.28 : 0.14) * hF(40), 0.6); L.wind.f.frequency.setTargetAtTime(450 + W * 30 + Math.random() * 300, now, 0.8);
     set('rain', rain > 0.15 && !snow ? (rain - 0.15) * 0.16 * hF(25) : 0, 1);
     // hull slaps at sea, more in a sea and under way
-    if (atSea && Math.random() < 0.01 + Math.min(0.06, hs * 0.03 + v * 0.002)){ const a = at(boat, SNDREF.slap); burst('lowpass', (300 + Math.random() * 220) * a.lp, 1, (0.05 + Math.min(0.16, hs * 0.07 + v * 0.006) * Math.random()) * a.g, 0.3, 0.006, a.pan); }
+    if (atSea && Math.random() < 0.01 + Math.min(0.06, hs * 0.03 + v * 0.002)){ const a = at(boat, SNDREF.slap); burst('lowpass', (300 + Math.random() * 220) * a.lp, 1, (0.05 + Math.min(0.16, hs * 0.07 + v * 0.006) * Math.random()) * a.g, 0.3, 0.006, a.pan, 'nat'); }
     // gulls: now and then round the boat, often while the catch is gutted (the offal)
     const gut = atSea && S.hold && S.hold.some(x => !x.gut) && typeof catchGut === 'function' && catchGut();
     if (Math.random() < (gut ? 0.05 : b.status === 'port' ? 0.012 : atSea && v < 12 ? 0.006 : 0.002)){
@@ -253,7 +258,7 @@ const SND = (() => {
     set('crane', L.crane.on ? 0.06 * aC.g : 0, 0.3); place('crane', aC);
     if (land && now > beepT && Math.random() < 0.05){ beepT = now + 8; beeps(at(SRC.crane, SNDREF.beep)); }
     const f = b.fueling, aP = at(SRC.pump, SNDREF.pump); set('pump', f && S.t >= f.pumpAt ? 0.09 * aP.g : 0, 0.4); place('pump', aP);
-    if (lastIce != null && b.ice > lastIce + 5 && b.status === 'port'){ const a = at(SRC.chute, SNDREF.chute); burst('bandpass', 320 * a.lp, 0.6, 0.18 * a.g, 3.5, 0.4, a.pan); }
+    if (lastIce != null && b.ice > lastIce + 5 && b.status === 'port'){ const a = at(SRC.chute, SNDREF.chute); burst('bandpass', 320 * a.lp, 0.6, 0.18 * a.g, 3.5, 0.4, a.pan, 'work'); }
     lastIce = b.ice;
     // the hauler, the reel
     const aH = at(boat, SNDREF.haul);
@@ -280,7 +285,7 @@ const SND = (() => {
   function anchorAlarm(){
     if (!ac || ac.state !== 'running' || !vol()) return;
     const t = ac.currentTime;
-    for (let i = 0; i < 6; i++){ const o = ac.createOscillator(), g = gain(0, master), t0 = t + i * 0.32; o.type = 'square'; o.frequency.value = i % 2 ? 880 : 1175; o.connect(g);
+    for (let i = 0; i < 6; i++){ const o = ac.createOscillator(), g = gain(0, BUS.sig), t0 = t + i * 0.32; o.type = 'square'; o.frequency.value = i % 2 ? 880 : 1175; o.connect(g);
       g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.16, t0 + 0.02); g.gain.setValueAtTime(0.16, t0 + 0.24); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3); o.start(t0); o.stop(t0 + 0.32); }
   }
   // a slam (Fysikk 4 F2, view3d/24-cinema.js): the bow comes down on the sea, a heavy, low thud through the hull and the white water
@@ -292,26 +297,26 @@ const SND = (() => {
     try { EAR = SND.testEar || (typeof G3 !== 'undefined' && G3.ear ? G3.ear() : null); if (EAR && !Number.isFinite(EAR.x + EAR.y + EAR.z + EAR.fx + EAR.fz)) EAR = null; a = at(q, SNDREF.slap); } finally { EAR = k0; }
     const k = clamp(0.45 + 0.25 * ((s || 1) - 1), 0.3, 1) * a.g, t = ac.currentTime; LV.slam = (LV.slam || 0) + 1; LV.slamG = k;
     if (!(k > 0.005)) return;
-    const o = ac.createOscillator(), g = gain(0, oneOut(a.pan)); o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.3); o.connect(g);
+    const o = ac.createOscillator(), g = gain(0, oneOut(a.pan, 'nat')); o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.3); o.connect(g);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * k, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4); o.start(t); o.stop(t + 0.45);
-    burst('lowpass', 900 * a.lp, 0.7, 0.3 * k, 0.9, 0.02, a.pan);
-    if (s > 1.5) burst('bandpass', 2400 * a.lp, 1.2, 0.12 * k * Math.min(1, s - 1.5), 0.25, 0.004, a.pan);
+    burst('lowpass', 900 * a.lp, 0.7, 0.3 * k, 0.9, 0.02, a.pan, 'nat');
+    if (s > 1.5) burst('bandpass', 2400 * a.lp, 1.2, 0.12 * k * Math.min(1, s - 1.5), 0.25, 0.004, a.pan, 'nat');
   }
   // man overboard (Ø11.6): a shrill two-tone alarm, then «O» on the horn, three long blasts (the code letter for man overboard)
   function mobAlarm(){
     if (!ac || ac.state !== 'running' || !vol()) return;
     const t = ac.currentTime; LV.mob = (LV.mob || 0) + 1;
-    for (let i = 0; i < 10; i++){ const o = ac.createOscillator(), g = gain(0, master), t0 = t + i * 0.25; o.type = 'square'; o.frequency.value = i % 2 ? 1480 : 990; o.connect(g);
+    for (let i = 0; i < 10; i++){ const o = ac.createOscillator(), g = gain(0, BUS.sig), t0 = t + i * 0.25; o.type = 'square'; o.frequency.value = i % 2 ? 1480 : 990; o.connect(g);
       g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.14, t0 + 0.015); g.gain.setValueAtTime(0.14, t0 + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.24); o.start(t0); o.stop(t0 + 0.25); }
     setTimeout(() => blasts('LLL', {k:1}), 2700);
   }
   function cash(kr){
     if (!ac || ac.state !== 'running' || !vol()) return;
     const t = ac.currentTime, big = Math.min(1, Math.log10(Math.max(10, kr)) / 6), amp = 0.28 + 0.22 * big;
-    { const n = ac.createBufferSource(); n.buffer = WHITE; const f = filt('bandpass', 2600, 1.1), g = gain(0, master); n.connect(f); f.connect(g);
+    { const n = ac.createBufferSource(); n.buffer = WHITE; const f = filt('bandpass', 2600, 1.1), g = gain(0, BUS.work); n.connect(f); f.connect(g);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(amp * 1.2, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07); n.start(t, Math.random() * 0.5, 0.1); }
     for (const [dt, f0, a] of [[0.075, 1568, 1], [0.19, 2093, 0.8]]) for (const [ratio, pa, dec] of [[1, 1, 1.5], [2.41, 0.45, 0.9], [3.97, 0.22, 0.55], [5.6, 0.1, 0.3]]){
-      const o = ac.createOscillator(), g = gain(0, master); o.type = 'sine'; o.frequency.value = f0 * ratio; o.connect(g);
+      const o = ac.createOscillator(), g = gain(0, BUS.work); o.type = 'sine'; o.frequency.value = f0 * ratio; o.connect(g);
       g.gain.setValueAtTime(0.0001, t + dt); g.gain.exponentialRampToValueAtTime(amp * a * pa * 0.5, t + dt + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dt + dec);
       o.start(t + dt); o.stop(t + dt + dec + 0.05);
     }
@@ -321,14 +326,14 @@ const SND = (() => {
   // 70-200 Hz from 200 m): 420 Hz under 20 m, 300 Hz to 75 m, 190 Hz to 200 m, 110 Hz over, with a third over it as the two-tone horns have
   const hornHz = L => L >= 200 ? 110 : L >= 75 ? 190 : L >= 20 ? 300 : 420;
   // one blast from t for dur seconds: two reedy notes through a low-pass (duller far off: lp), to the left or right (pan)
-  function blast(t, dur, a, hz, pan, lp){
-    const f = filt('lowpass', (900 + 1100 * clamp(a / 0.22, 0, 1)) * (lp == null ? 1 : lp), 0.7), g = gain(0, oneOut(pan)); f.connect(g);
+  function blast(t, dur, a, hz, pan, lp, grp){
+    const f = filt('lowpass', (900 + 1100 * clamp(a / 0.22, 0, 1)) * (lp == null ? 1 : lp), 0.7), g = gain(0, oneOut(pan, grp || 'sig')); f.connect(g);
     for (const r of [1, 1.26]){ const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz * r; o.connect(f); o.start(t); o.stop(t + dur + 0.1); }
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(a, t + 0.08); g.gain.setValueAtTime(a, t + dur - 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05);
   }
   // the bell «hurtig … i om lag 5 sekunder» (35 g): a stroke every fifth of a second, a ship's bell's partials dying away
-  function bellRing(t, a, pan, lp){
-    const out = oneOut(pan), f0 = 620;
+  function bellRing(t, a, pan, lp, grp){
+    const out = oneOut(pan, grp || 'sig'), f0 = 620;
     for (let s = 0; s < 5; s += 0.17 + Math.random() * 0.06) for (const [r, pa, dec] of [[1, 1, 0.9], [2.76, 0.45, 0.45], [5.4, 0.2, 0.22]]){
       if (r > 3 && (lp == null ? 1 : lp) < 0.6) continue;
       const o = ac.createOscillator(), g = gain(0, out); o.type = 'sine'; o.frequency.value = f0 * r; o.connect(g);
@@ -340,8 +345,8 @@ const SND = (() => {
   function blasts(pat, o){
     if (!ac || ac.state !== 'running' || !vol() || !pat) return 0;
     o = o || {}; const a = 0.22 * clamp(o.k == null ? 1 : o.k, 0, 1), hz = hornHz(o.L || BOAT.len || 10), t0 = ac.currentTime + 0.05;
-    if (pat === 'bell'){ bellRing(t0, a, o.pan, o.lp); return 5; }
-    let t = t0; for (let i = 0; i < pat.length; i++){ const dur = pat[i] === 'L' ? 4.5 : 1; blast(t, dur, a, hz, o.pan, o.lp); t += dur + (pat[i] === 'L' && pat[i + 1] === 'L' ? 2 : 1); }
+    if (pat === 'bell'){ bellRing(t0, a, o.pan, o.lp, o.grp); return 5; }
+    let t = t0; for (let i = 0; i < pat.length; i++){ const dur = pat[i] === 'L' ? 4.5 : 1; blast(t, dur, a, hz, o.pan, o.lp, o.grp); t += dur + (pat[i] === 'L' && pat[i + 1] === 'L' ? 2 : 1); }
     return t - t0 - 1;
   }
   // a ship's horn (ui/10n-hail.js, the «Tut» to another player): one blast of a second and a half; k is how near (1 your own, less far off)
@@ -364,7 +369,8 @@ const SND = (() => {
         const ref = q.own ? 12 : Math.max(12, sjvHearNm(q.L) * NM * 1000 * 0.036), at3 = q.own && k0 && SRC && SRC.boat ? SRC.boat : [q.x * 1000, q.own ? 4 : 6, q.y * 1000], A = at(at3, ref);
         const g = Number.isFinite(A.g) ? A.g : q.own ? 1 : 0, pan = Number.isFinite(A.pan) ? A.pan : 0, lp = Number.isFinite(A.lp) ? A.lp : 1;
         if (!q.own && g < 0.03) continue;
-        blasts(q.pat, {k:(q.own ? 0.85 : 1) * g, L:q.L, pan, lp});
+        // (another vessel's whistle is with the other boats, your own with the signals and alarms: turning the others down keeps the alarms)
+        blasts(q.pat, {k:(q.own ? 0.85 : 1) * g, L:q.L, pan, lp, grp:q.own ? 'sig' : 'npc'}); LV.sigGrp = q.own ? 'sig' : 'npc';
         LV.sig = q.pat; LV.sigG = g; LV.sigPan = pan; LV.sigOwn = q.own ? 1 : 0; LV.sigN = (LV.sigN || 0) + 1;
       }
     } finally { EAR = k0; }
@@ -373,13 +379,13 @@ const SND = (() => {
   // and the line's faint creak, quiet enough to be felt more than heard
   function nudge(){
     if (!ac || ac.state !== 'running' || !vol()) return;
-    const t = ac.currentTime, o = ac.createOscillator(), g = gain(0, master); o.type = 'sine'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.12); o.connect(g);
+    const t = ac.currentTime, o = ac.createOscillator(), g = gain(0, BUS.work); o.type = 'sine'; o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(95, t + 0.12); o.connect(g);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18); o.start(t); o.stop(t + 0.2);
-    burst('bandpass', 1800, 6, 0.02, 0.09, 0.005);
+    burst('bandpass', 1800, 6, 0.02, 0.09, 0.005, 0, 'work');
   }
   function coin(u){
     if (!ac || ac.state !== 'running' || !vol()) return;
-    const t = ac.currentTime, o = ac.createOscillator(), g = gain(0, master); o.type = 'sine'; o.frequency.value = 1500 + 1500 * Math.min(1, Math.max(0, u)); o.connect(g);
+    const t = ac.currentTime, o = ac.createOscillator(), g = gain(0, BUS.work); o.type = 'sine'; o.frequency.value = 1500 + 1500 * Math.min(1, Math.max(0, u)); o.connect(g);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05); o.start(t); o.stop(t + 0.07);
   }
   function start(){
@@ -399,5 +405,5 @@ const SND = (() => {
   for (const k of ['touchend', 'click']) document.addEventListener(k, () => { if (started && ac && ac.state !== 'running' && ac.state !== 'closed' && !document.hidden) quiet(ac.resume()); }, true);
   // testEar / testSrc (for the tests): an ear and the places, as G3.ear and G3.sndSrc give them in 3D
   return {start, cash, coin, nudge, horn, blasts, hornHz, room, anchorAlarm, mobAlarm, slam, FIRES, MUS, get started(){ return started; }, get state(){ return ac ? ac.state : 'none'; }, get ac(){ return ac; },   // (the VHF's talk plays from the same context, ui/10y-vhf-audio.js)
-   suspendT(){ return ac ? ac.suspend() : null; }, LV, tick, at:(q, ref, e) => { const k = EAR; EAR = e; const r = at(q, ref); EAR = k; return r; }, testEar:null, testSrc:null};
+   suspendT(){ return ac ? ac.suspend() : null; }, LV, tick, mixGain:() => BUS ? Object.fromEntries(SNDMIX.map(k => [k, BUS[k].gain.value])) : null, at:(q, ref, e) => { const k = EAR; EAR = e; const r = at(q, ref); EAR = k; return r; }, testEar:null, testSrc:null};
 })();
