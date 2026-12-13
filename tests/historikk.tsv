@@ -8428,3 +8428,5 @@
 2026-12-13 13:12	worktree-driftvektor	0bed8a58b+	mobtest	OK	202	lite	samtidig	
 2026-12-13 13:13	worktree-driftvektor	0bed8a58b+	charttest	OK	44	lite	alene	
 2026-12-13 15:28	worktree-lydslidere	9a03abdc6+	cashfxtest	OK	6	lite	alene	
+2026-12-13 16:27	fiks/drift-kjolvann	eed4ac5d1	driftwake	OK	53	3d	alene	
+2026-12-13 16:29	fiks/drift-kjolvann	eed4ac5d1	wakeshot	OK	146	3d	alene	
