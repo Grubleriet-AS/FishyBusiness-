@@ -1,0 +1,3 @@
+["autoniva-131226", "13.12.2026 06:11", "Jevnere bilde med grafikk på Auto", "Smoother picture with graphics on Auto", [
+  ["Når 3D-bildet bare så vidt ikke holder følge (for eksempel i en full havn), hopper ikke Auto lenger opp og ned mellom to nivåer hvert halve minutt. Hvert nivåbytte ga et lite hakk; nå venter Auto stadig lenger før den prøver det høyere nivået igjen.", "When the 3D view only just cannot keep up (in a busy harbour, say), Auto no longer jumps up and down between two levels every half minute. Each change of level gave a small stutter; now Auto waits longer and longer before it tries the higher level again."]
+]]

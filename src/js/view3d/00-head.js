@@ -128,9 +128,12 @@ const G3 = (() => {
       if (fps > (ultraSt() === 'ok' ? 55 : 80)){ QU.good += dt; if (QU.good > 20){ QUAL.lvl = 3; QU.good = QU.bad = QU.held = 0; QUAL.good = QUAL.bad = 0; return 3; } } else QU.good = 0; }
     // down after 4 s under 28 frames a second; up again after 8 s over 40, but not within 30 s of a step down (it went up after 12 s
     // over 50 and not within two minutes, which on the tablet never came, 03.10.2026)
-    if (now - QUAL.capT > 30000) QUAL.cap = Math.min(2, QM.cap);
-    if (fps < 28){ QUAL.bad += dt; QUAL.good = 0; if (QUAL.bad > 4 && QUAL.lvl > 0){ QUAL.cap = QUAL.lvl - 1; QUAL.capT = now; QUAL.lvl--; QUAL.bad = 0; } }
-    else if (fps > 40){ QUAL.good += dt; QUAL.bad = 0; if (QUAL.good > 8){ if (QUAL.lvl < QUAL.cap) QUAL.lvl++; QUAL.good = 0; } }
+    // A level left again within a minute of climbing back to it doubles the wait before the next try (30 s, 60, 120, at most 240):
+    // 27 frames a second on High and 45 on Medium in a harbour went down and up every half minute, and each step rebuilds the terrain
+    // nets and the rest at the new level, a stutter of its own (tilbakemelding #1169, 13.12.2026). A level that held starts at 30 s.
+    if (now - QUAL.capT > (QUAL.hold || 30000)) QUAL.cap = Math.min(2, QM.cap);
+    if (fps < 28){ QUAL.bad += dt; QUAL.good = 0; if (QUAL.bad > 4 && QUAL.lvl > 0){ QUAL.hold = now - QUAL.upT < 60000 ? Math.min(240000, (QUAL.hold || 30000) * 2) : 30000; QUAL.cap = QUAL.lvl - 1; QUAL.capT = now; QUAL.lvl--; QUAL.bad = 0; } }
+    else if (fps > 40){ QUAL.good += dt; QUAL.bad = 0; if (QUAL.good > 8){ if (QUAL.lvl < QUAL.cap){ QUAL.lvl++; QUAL.upT = now; } QUAL.good = 0; } }
     else QUAL.bad = QUAL.good = 0;
     return QUAL.lvl;
   }
