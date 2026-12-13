@@ -34,4 +34,11 @@ export default function (t){
     t.ok(g(soakFresh('garn', 12, 7)) === 'A' && 'BX'.includes(g(soakFresh('garn', 24, 7))), 'garn i 7 grader: A etter en natt, dårligere etter et døgn (' + Math.round(soakFresh('garn', 12, 7)) + ' og ' + Math.round(soakFresh('garn', 24, 7)) + ')');
     t.ok(soakFresh('garn', 24, 11) < soakFresh('garn', 24, 3) - 20, 'garn i 11 grader er langt dårligere etter et døgn enn i 3 grader (' + Math.round(soakFresh('garn', 24, 11)) + ' mot ' + Math.round(soakFresh('garn', 24, 3)) + ')');
     t.eq(soakFresh('teine', 30, 5), 90, 'fisk i teiner kommer opp på 90'); t.ok(GM.V === 0, 'og V betales ikke'); }
+  // the deep net's water (Discord 12.12.2026): below 300 m the cold bottom water, not the surface's; a shallow net and the line as before
+  { const ok = typeof K.soakWater === 'function'; t.ok(ok, 'soakWater finnes'); if (ok){
+    const H = (Date.UTC(2027, 7, 10, 12) - K.EPOCH) / 36e5, a = {x:500, y:300}, b2 = {x:500.4, y:300}, sea = K.seaTemp(H, {x:500.2, y:300});
+    const deep = K.soakWater({kind:'garn', depth:600, a, b:b2}, H), shal = K.soakWater({kind:'garn', depth:80, a, b:b2}, H), line = K.soakWater({kind:'line', depth:600, a, b:b2}, H);
+    t.ok(deep <= SOAK.fresh.cold && Math.abs(shal - sea) < 1e-9 && line === 0, 'garn på 600 m i august: ' + deep.toFixed(1) + ' °C (overflaten ' + sea.toFixed(1) + ' °C); garn på 80 m følger overflaten, lina regner ikke med vannet');
+    const f = tC => K.soakFreshOf('garn', 12, 20, tC);
+    t.ok(f(deep) >= 65 && f(sea) < 65, 'en blåkveitelenke som sto 20 timer i august er A i dypet (' + f(deep).toFixed(1) + '), ikke B som med overflatens temperatur (' + f(sea).toFixed(1) + ')'); } }
 }

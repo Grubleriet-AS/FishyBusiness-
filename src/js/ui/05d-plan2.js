@@ -2,6 +2,8 @@
 // docs/planer/driftsplan-3.md): two choices, Sted (a ring on the chart, ui/03g-planmap.js) and Redskap (what is aboard), then Start, «Nå»,
 // what the plan chose, the day as it laid it, the statistics and Slett. The engine and the day are Driftsplan 2's (core/06g, 06h); the
 // rows of Driftsplan 2 (home, places, landing, weather, rhythm, crew) were taken out with this step, as the plan now chooses them itself.
+// the plan's log (#539, plan2Note in core/06h-plan2-engine.js) goes out with the usage events (cloudEv; the server keeps them only with consent)
+hooks.onPlanEv = (k, d) => { if (typeof cloudEv === 'function') cloudEv(k, d); };
 const PLAN2UI = (() => {
   const L = (no, en) => S.lang === 'no' ? no : en;
   const nm = id => (portById(id) || {name:'?'}).name;
@@ -216,6 +218,16 @@ const PLAN2UI = (() => {
       (A.trips ? '' : '<p class="ph-note">' + L('Ingen leveringer på planen ennå.', 'No landings on the plan yet.') + '</p>') +
       (hold >= 1 && p2Lag() ? '<p class="ph-note">' + L('Fangsten sløyes og fryses om bord og leveres når turen er over.', 'The catch is gutted and frozen aboard and landed when the trip is over.') + '</p>' : '') + (hold >= 1 && !p2Lag() && (o.land || {}).when !== 'trip' ? '<p class="ph-note">' + L('Fangsten holdes i is om bord til planen leverer den: ' + ((o.land || {}).when === 'days' ? 'turens siste døgn, ' : '') + 'når lasten er ' + Math.round(DRP2.full * 100) + ' % full, eller når fisken må leveres for ferskhetens skyld.', 'The catch is kept in ice aboard until the plan lands it: ' + ((o.land || {}).when === 'days' ? 'on the trip\'s last day, ' : '') + 'when the hold is ' + Math.round(DRP2.full * 100) + ' % full, or when the fish must go for the sake of freshness.') + '</p>' : '') + '</div>';
   }
+  // «Hvorfor den sto stille» (#539): the plan's own log, newest first, with the sea and your energy when it happened; Start, Pause and
+  // «Gi tilbake» stand plainly among them, so a stop is read with what came before it
+  const LOGN = 10, LOGHARD = ['stop', 'stall', 'fail', 'held', 'err'];
+  const logWhen = t => L(...plan2LogWhen(t, S.t));
+  function logCard(o){
+    const E = (o.log || []).slice(-LOGN).reverse(); if (!E.length) return '';
+    const cond = e => e.kind === 'start' || e.kind === 'pause' || e.kind === 'resume' ? '' : '<small>' + [e.hs != null ? L('sjø ', 'sea ') + fmt(e.hs, 1) + ' m' : null, e.w != null ? L('vind ', 'wind ') + fmt(e.w, 0) + ' m/s' : null, L('energi ', 'energy ') + e.e + ' %'].filter(Boolean).join(' · ') + '</small>';
+    return '<div class="ph-card dr-log"><h4>' + L('Hvorfor den sto stille', 'Why it stood still') + '</h4>' + E.map(e => { const tx = L(e.no, e.en);
+      return '<div class="ph-kv"><span>' + logWhen(e.t) + '</span><span>' + (LOGHARD.includes(e.kind) ? '<b>' + tx + '</b>' : tx) + cond(e) + '</span></div>'; }).join('') + '</div>';
+  }
   // ---- the page
   // a new plan: the gear she is rigged for (or the first aboard), and its bait or tackle; the place is chosen on the chart
   function fresh(){
@@ -234,6 +246,7 @@ const PLAN2UI = (() => {
     h.push(chosen(o));
     if (o.places.length && o.home) h.push(dayCard(o));
     h.push(stats(o));
+    h.push(logCard(o));
     h.push('<div class="ph-card">' + B('p2-reset', L('Slett driftsplanen', 'Delete the plan'), '', 'dr-del') + '</div></div>');
     return h.join('');
   }
@@ -245,12 +258,12 @@ const PLAN2UI = (() => {
     const stale = o.v === DRV3 && (p2Auto(o) || p2Sno(o)) && (o.p3v || 0) < 4 && !plan2State(o).sets.length;
     if (plan2Made(o) && o.places.length && !stale){ go(); return; }
     if (stale) redo(o);
-    const mk = busy0 = Date.now(); plan3Make(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err) toast(err); else go(); rerender(); });
+    const mk = busy0 = Date.now(), vid = S.cur; plan3Make(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else go(); rerender(); });
   }
   // the gear in the sea is fetched on one trip while the plan is off (choice 2 A): a day of hauls without setting again, then home
   function fetch(o){
     if (o.v === DRV3 && !o.ring){ toast(L('Velg et sted først.', 'Choose a place first.')); return; }
-    if (!plan2Made(o)){ const mk = busy0 = Date.now(); plan3Make(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err) toast(err); else fetch(o); rerender(); }); return; }
+    if (!plan2Made(o)){ const mk = busy0 = Date.now(), vid = S.cur; plan3Make(o, err => { if (busy0 !== mk) return; busy0 = 0; if (err){ toast(err); plan2MakeErr(o, vid, err); } else fetch(o); rerender(); }); return; }
     plan2Abort(o); o.fetch = true; o.on = true; o.stop = null; o.held = null; o.hold = 0; o.run = null; o.paused = null; toast(L('Båten går ut og henter redskapet.', 'The boat goes out to fetch the gear.'));
   }
   function act(a, d){

@@ -1,11 +1,17 @@
   // --- the patch notes: what the latest updates brought, newest first; a new id at the top shows a badge until the app is opened
+  // (steg 238, 11.12.2026) A new note is a file of its own, src/js/ui/phone/patch/<id>.json (LES.md there): the build lays the files
+  // in here, the newest first (tools/ci/patchfil.mjs), so two changes with a note each never touch the same line. The list below stands
+  // as it is, and is not added to
   const PATCH = [
-    ['kjolvann-111226', '11.12.2026', 'Kjølvannet', 'The wake', [
-       ['Båten setter kjølvann også når hun setter og trekker redskap, og når hun kjører opp igjen over feltet etter å ha drevet av.', 'The boat leaves a wake when she sets and hauls gear too, and when she runs back up over the ground after drifting off.'],
-       ['Når hun driver, ligger en stripe med blankere vann og små virvler igjen bak henne.', 'When she drifts, a lane of smoother water and small eddies lies behind her.'],
-       ['Der hun ligger stille, ved kaia, for anker eller mens hun fisker, skvulper sjøen hvitt langs sidene, og hun sender små ringer ut når hun duver.', 'Where she lies still, at the quay, at anchor or fishing, the sea slaps white along her sides, and she sends small rings out as she rolls.'],
-    ]],
+    .../*@patch(js/ui/phone/patch)*/[],
+    ['driftalarm-111226', '11.12.2026', 'Redskap', 'Gear', [
+       ['Setter eller trekker du en lang lenke, sier spillet ikke lenger at båten har drevet fra blåsa. Det var båten som gikk langs lenka, ikke driften.', 'When you set or haul a long string, the game no longer says the boat has drifted from the buoy. It was the boat going along the string, not the drift.']]],
+    ['rutefane-111226', '11.12.2026', 'Kartplotteren', 'The chart plotter', [
+       ['Fanen som åpner rutelista i kartplotteren står litt inn fra kanten av skjermen. På iPhone lå den der telefonens egen sveipebevegelse fra kanten tok trykket.', 'The tab that opens the route list in the chart plotter stands a little in from the edge of the screen. On an iPhone it lay where the phone\'s own swipe from the edge took the tap.']]],
+    ['lagerfullt-111226', '11.12.2026', 'Lagringen', 'Saving', [
+       ['Har enheten ikke plass til å lagre spillet, rydder spillet først det det selv har lagt der og ikke trenger. Går det fortsatt ikke, sier en stripe øverst fra og hva du kan gjøre. Er du logget inn, lagres spillet på kontoen i stedet så lenge du har nett. Før fikk du ikke vite det, og det du hadde spilt, kunne bli borte.', 'If the device has no room to save the game, the game first clears what it has put there itself and does not need. If it still does not fit, a strip at the top says so and what you can do. If you are signed in, the game is saved to your account instead as long as you are online. Before, you were not told, and what you had played could be lost.']]],
     ['planly-111226', '11.12.2026', 'Driftsplan', 'Operations plan', [
+       ['Driftsplan-siden har fått «Hvorfor den sto stille»: de siste stoppene og ventingene, med sjøen, vinden og energien da det skjedde. Har båten stått stille i tre timer uten at planen sa fra, står det der også, med grunnen.', 'The operations plan page has a new «Why it stood still»: the latest stops and waits, with the sea, the wind and your energy at the time. If the boat stood still for three hours without the plan saying so, that is listed too, with the reason.'],
        ['Går båten i ly for været mens den ligger på sjøen for planen (til ankers eller ved redskapet), er det planens tur. Før stoppet planen som om du hadde tatt over båten, og båten ble liggende med fangsten om bord til du ga den tilbake.', 'When the boat goes to shelter from the weather while lying at sea for the plan (at anchor or by the gear), it is the plan\'s trip. Before, the plan stopped as if you had taken the boat over, and she lay with the catch aboard until you gave her back.']]],
     ['garnsett-111226', '11.12.2026', 'Redskap', 'Gear', [
        ['Garn og line går ut selv om bløggekaret er fullt. Før ble båten liggende etter at blåsa var kastet, til all fisken var sløyd.', 'Nets and line go out even when the bleeding tub is full. Before, the boat lay still after the buoy went over until all the fish was gutted.']]],
@@ -2132,13 +2138,15 @@
   const patchNew = () => { const i = PATCH.findIndex(p => p[0] === S.settings.patchSeen); return i < 0 ? PATCH.length : i; };
   function patch(){
     const seen = S.settings.patchLast, h = ['<div class="ph-c">'];
+    // (the notes are text: laid in escaped, so a note can never be HTML, whatever let it into the list; 11.12.2026)
+    const pe = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
     // the test edition (L1b, 10.11.2026; the channel test, cloudChannel() in ui/10f-cloud.js) says so on top: its notes are the newest
     // on the working branch, and the players get them with the next release. The production shows what is released, since the notes
     // lie in the build
     if (typeof cloudChannel === 'function' && cloudChannel() === 'test')
       h.push('<p class="ph-note" id="patchTest"><span class="pnew ptest">' + L('på test', 'on test') + '</span> ' + L('Dette er testutgaven. Det nyeste her kommer til detstorebla.no med neste oppdatering.', 'This is the test build. The newest here reaches detstorebla.no with the next update.') + '</p>');
     for (const [id, date, no, en, lines] of PATCH)
-      h.push('<div class="ph-card patchc"><h4>' + L(no, en) + (seen && PATCH.findIndex(p => p[0] === id) < PATCH.findIndex(p => p[0] === seen) ? ' <span class="pnew">' + L('Ny', 'New') + '</span>' : '') + '</h4><p class="ph-note">' + date + '</p><ul>' + lines.map(l => '<li>' + L(l[0], l[1]) + '</li>').join('') + '</ul></div>');
+      h.push('<div class="ph-card patchc"><h4>' + pe(L(no, en)) + (seen && PATCH.findIndex(p => p[0] === id) < PATCH.findIndex(p => p[0] === seen) ? ' <span class="pnew">' + L('Ny', 'New') + '</span>' : '') + '</h4><p class="ph-note">' + pe(date) + '</p><ul>' + lines.map(l => '<li>' + pe(L(l[0], l[1])) + '</li>').join('') + '</ul></div>');
     h.push('</div>');
     return h.join('');
   }

@@ -99,6 +99,14 @@ def area_of(body, topic):
     return TOPIC_AREA.get(topic, 'annet')
 
 
+def areas_of(text, topic=None):
+    """Every area the text names (and the topic's own), as a set; «annet» is never one of them. What a feedback and an error cluster
+    may have in common (klynge.py felles, steg 229): area_of gives only the first."""
+    out = {a for a, rx in AREA_KW if re.search(rx, text or '', re.I)}
+    if topic in TOPIC_AREA: out.add(TOPIC_AREA[topic])
+    return out
+
+
 def from_rules(row, cls=(), classify=None):
     """The fields from the rules (klynge.py classify_feedback, the keyword lists), marked «regler». The description is the area, not the
     player's words; a reply is not proposed. classify: klynge's own function when klynge.py calls this (it is not loaded twice)."""
@@ -167,7 +175,7 @@ FELT_MAX = 200         # each field in the task is cut to this (Jonas' plan «Gr
                        # message to the agent)
 TASK_FIELDS = ('type', 'omraade', 'alvor', 'kort', 'gjentakbar', 'versjon', 'plattform')
 TASK_NAMES = {'type': 'type', 'omraade': 'område', 'alvor': 'alvor', 'kort': 'kort', 'gjentakbar': 'gjentakbar', 'versjon': 'versjon', 'plattform': 'plattform'}
-CLUSTER_FIELDS = ('melding', 'sted', 'økter', 'versjoner', 'plattformer', 'alvor', 'risiko', 'test', 'sak')
+CLUSTER_FIELDS = ('melding', 'sted', 'økter', 'versjoner', 'plattformer', 'alvor', 'risiko', 'test', 'sak', 'lager')   # (lager: the sizes a save error came with, steg 227)
 COPIED = '(notatet gjentok spillerens ord og er tatt ut)'
 
 
@@ -255,6 +263,8 @@ def selftest():
        [(lambda r: (r['omraade'], r['penger']))(from_rules({'id': 4, 'topic': 'other', 'body': b, 'meta': {}})) for b in
         ('Spillet krasjet i går kveld', 'Spillet er bare online', 'Seilbåten er for treg', 'Jeg mistet garnet mitt')],
        [('annet', False), ('annet', False), ('båt og utstyr', False), ('fiske', False)])
+    eq('alle områdene en tekst nevner, og emnets eget; «annet» er aldri ett', (areas_of('Garnet og kartet', 'ui'), areas_of('Hei', 'other'), areas_of(None)),
+       ({'fiske', 'kart og verden', 'knapper og skjerm'}, set(), set()))
     r = from_rules({'id': 3, 'topic': 'other', 'body': '[Grunnstøting] ved Bodø', 'meta': {}})
     eq('reglene: grunnstøting', (r['type'], r['omraade'], validate(r)), ('grunnstøting', 'grunnstøting', []))
     # the fix agent's task (G1): only the schema's fields, each cut to FELT_MAX, one line each, and never the player's words

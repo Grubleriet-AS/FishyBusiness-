@@ -27,7 +27,7 @@ os.makedirs(LOGS, exist_ok=True)
 
 # draw 3D: they look at the 3D view itself (frames, camera, quays, cranes, pumps)
 D3 = ['pubfolk', 'pubfolk2', 'sportest', 'krengtest', 'pikseltest', 'lemmer', 'folk2deck', 'sjobein', 'flaggshot', 'monster', 'fellessjo', 'fintest', 'seabedtest', 'sunshot', 'havshot', 'kaishot', 'signcoast', 'signtest', 'sp44shot', 'trytest', 'gfxtest', 'benchshot', 'profshot', 'f1test', 'havnshot', 'lifeshot', 'wetshot', 'vindshot', 'treeshot', 'wakeshot', 'anchor3d', 'skytest', 'jigshot', 'naust3dtest', 'pubtest', 'helmjit', 'anchorlight3d', 'saytest', 'yardtest', 'dbg23o', 'trackfollow', 'tral3d', 'seatrytest', 'sitetest', 'coast3d', 'ultratest', 'camtest', 'moortest', 'landtest', 'bunkertest', 'heattest', 'vessel3d', 'unittest', 'sea3d', 'teleport3d', 'lighttest', 'kinotest', 'haultest', 'vectest', 'potshot', 'aurorashot', 'skoddeshot', 'deckshot', 'workshot', 'brotest', 'svalbardtest', 'qdowntest', 'h2dshot', 'hull3d', 'h3dshot', 'skumkant', 'stromshot', 'merkeshot', 'nearedge', 'brottshot', 'sprelltest', 'dekk125d', 'stamper3d', 'driftwake']
-LITE = ['mannskapsordre', 'ordredekk', 'mannskapflytt', 'telefontilbake', 'rutestopp', 'lagringtest', 'fangstboot', 'vederlagvarsel', 'trinntest', 'romtest', 'kvotemaal', 'navntest', 'vervtest', 'vakttest', 'nedetest', 'kalendertest', 'planhjem', 'havnstengt', 'd4dorer', 'jobbstripe', 'telefonflate', 'stromtest', 'skagtest', 'sor62test', 'gatetest', 'jukseboot', 'kotest', 'driftsplan2kyst', 'megletest', 'kvotemarkedtest', 'boostklokke', 'draftlooptest', 'bootgtest', 'skipdrift', 'haillplass', 'colregtest', 'rttest', 'vhftest', 'istest', 'lybtest', 'havtur', 'snokrabbetest', 'krabbefabrikktest', 'autolinetest', 'fabrikktest', 'havplantest', 'sonetest', 'uketest', 'kystkarttest', 'havflaate', 'etikett', 'sponsor2test', 'sponsortest', 'markettest', 'nettest', 'itemcardtest', 'kystvakttest', 'lagtest', 'eventtest', 'boktest', 'lotttest', 'skattetest', 'driftsplan2test', 'driftsplan2ui', 'driftsplan2map', 'driftsplan2gui', 'slidertest', 'anchorswing', 'selfcrew', 'crewclip', 'regmarktest', 'dockrow', 'hulltest', 'dyntest', 'crewlifetest', 'crewwalk', 'walktest', 'tabtest', 'navbarshot', 'skiptest', 'synctest', 'installtest', 'looktest', 'hbtest', 'naustclear', 'rectest', 'ptowtest', 'seaworktest', 'hailtest', 'gbtest', 'sharetest', 'friendtest', 'searchtest', 'savestest', 'caretest', 'yardupgtest', 'jigalongtest', 'heatgeartest', 'anchortest', 'plantsaytest', 'cashfxtest', 'autonavtest', 'placetest', 'sidetab', 'guidetest', 'stedertest', 'icestep', 'heatpick', 'peergear', 'turtest', 'posttest', 'merketest', 'fartstidtest', 'maletest', 'climtest', 'sqltest', 'cloudtest', 'errtest', 'guesttest', 'kjoptest', 'regnrtest', 'r4test', 'tutdrift', 'tutfull', 'worldtest', 'pushtest', 'feedbacktest', 'hudtest', 'obstest', 'marktest', 'rorbutest', 'admintest', 'tut', 'starttest', 'seasontest', 'uishots', 'quotatest', 'rulestest', 'npctest', 'havntest', 'keeptest', 'tidetest', 'trip2', 'docktest', 'booktest', 'decktest', 'geartest', 'loretest', 'tattest', 'towtest', 'airtest', 'fleet2test', 'fleet3test', 'opsowntest', 'routetest', 'naustleia',
+LITE = ['flatefangst', 'bifangstord', 'esctest', 'radarforklaring', 'salgskatt', 'mannskapsordre', 'ordredekk', 'mannskapflytt', 'telefontilbake', 'rutestopp', 'lagringtest', 'fangstboot', 'vederlagvarsel', 'trinntest', 'romtest', 'kvotemaal', 'navntest', 'vervtest', 'vakttest', 'nedetest', 'kalendertest', 'planhjem', 'havnstengt', 'd4dorer', 'jobbstripe', 'telefonflate', 'stromtest', 'skagtest', 'sor62test', 'gatetest', 'jukseboot', 'kotest', 'driftsplan2kyst', 'megletest', 'kvotemarkedtest', 'boostklokke', 'draftlooptest', 'bootgtest', 'skipdrift', 'haillplass', 'colregtest', 'rttest', 'vhftest', 'istest', 'lybtest', 'havtur', 'snokrabbetest', 'krabbefabrikktest', 'autolinetest', 'fabrikktest', 'havplantest', 'sonetest', 'uketest', 'kystkarttest', 'havflaate', 'etikett', 'sponsor2test', 'sponsortest', 'markettest', 'nettest', 'itemcardtest', 'kystvakttest', 'lagtest', 'eventtest', 'boktest', 'lotttest', 'skattetest', 'driftsplan2test', 'driftsplan2ui', 'driftsplan2map', 'driftsplan2gui', 'slidertest', 'anchorswing', 'selfcrew', 'crewclip', 'regmarktest', 'dockrow', 'hulltest', 'dyntest', 'crewlifetest', 'crewwalk', 'walktest', 'tabtest', 'navbarshot', 'skiptest', 'synctest', 'installtest', 'looktest', 'hbtest', 'naustclear', 'rectest', 'ptowtest', 'seaworktest', 'hailtest', 'gbtest', 'sharetest', 'friendtest', 'searchtest', 'savestest', 'caretest', 'yardupgtest', 'jigalongtest', 'heatgeartest', 'anchortest', 'plantsaytest', 'cashfxtest', 'autonavtest', 'placetest', 'sidetab', 'guidetest', 'stedertest', 'icestep', 'heatpick', 'peergear', 'turtest', 'posttest', 'merketest', 'fartstidtest', 'maletest', 'climtest', 'sqltest', 'cloudtest', 'errtest', 'guesttest', 'kjoptest', 'regnrtest', 'r4test', 'tutdrift', 'tutfull', 'worldtest', 'pushtest', 'feedbacktest', 'hudtest', 'obstest', 'marktest', 'rorbutest', 'admintest', 'tut', 'starttest', 'seasontest', 'uishots', 'quotatest', 'rulestest', 'npctest', 'havntest', 'keeptest', 'tidetest', 'trip2', 'docktest', 'booktest', 'decktest', 'geartest', 'loretest', 'tattest', 'towtest', 'airtest', 'fleet2test', 'fleet3test', 'opsowntest', 'routetest', 'naustleia',
         'shoptest', 'selltest', 'timetest', 'worktest', 'vesseltest', 'adminbuytest', 'fuelcal', 'bunktest', 'lanterntest', 'streaktest', 'fixtest', 'hailltest', 'harbourtest', 'simday', 'calib', 'kvtest', 'progweek', 'seatest', 'stabtest', 'projtest', 'boottest', 'maptest', 'mig2test', 'charttest', 'helmtest', 'soundtest', 'sleeptest', 'pwatest', 'bktest', 'ordtest', 'kartlegging', 'roetest', 'mannskapshot']
 # they measure milliseconds, so they run alone at the end, when nothing else takes the CPU
 # driftsplan2test (Ø2 05.11.2026): S9 compares an open run with a closed one, and under load the sim tiles come in between other frames, so
@@ -41,6 +41,7 @@ LITE += ['profiltest']   # topplista og profilen ved lanseringen (16.11.2026)
 LITE += ['hopptest']   # hopp over resten av ruta, kjernen (HO1, steg 104)
 LITE += ['brottaar']   # brottsjøen gjennom et år på tre steder (Ø9 F7; trenger hele kysten)
 LITE += ['lagrefeiltest']   # the save to the account when the cloud fails (klynge:471787f3, PR #127, 18.11.2026)
+LITE += ['lagerfulltest']   # the device's storage full: cleared, the account gets the game from the page, the player is told (steg 227, 11.12.2026)
 LITE += ['planstartkai']   # the plan started at a quay that is not its home has the ways from there (06h-plan2-engine.js plan2Make, 25.11.2026)
 # OPP1 (07.11.2026): the knives and the gaff in tiers at the tackle shop
 LITE += ['opptest']
@@ -173,6 +174,7 @@ for _d, _, _fs in os.walk(os.path.join(ROOT, 'src', 'admin')):
 COVER['src/js/core/05e-sjovei.js'] = COVER['src/js/core/05e-sjovei.js'] + ['hulltest', 'lanterntest', 'anchorlight3d']
 COVER['src/js/core/05e-sjovei.js'] += ['radartest']   # (steg 181: 19 e, the reach and the safe speed with a radar)
 COVER['src/js/core/05f-kjolvann.js'] = ['wakeshot', 'sea3d', 'driftwake']   # (#461: the wake's profile, unit test kjolvannprofil.test.mjs)
+COVER['tests/salgskatt.py'] = ['salgskatt']; COVER['src/js/ui/08-actions.js'] = COVER.get('src/js/ui/08-actions.js', []) + ['salgskatt', 'rutestopp']; COVER['src/js/ui/07-guide.js'] = COVER.get('src/js/ui/07-guide.js', []) + ['salgskatt']; COVER['tests/radarforklaring.py'] = ['radarforklaring']; COVER['src/js/ui/03h-radar.js'] = COVER['src/js/ui/03h-radar.js'] + ['radarforklaring']; COVER['tests/esctest.py'] = ['esctest']; COVER['src/js/ui/08-actions.js'] = COVER.get('src/js/ui/08-actions.js', []) + ['esctest']; COVER['tests/bifangstord.py'] = ['bifangstord']; COVER['tests/flatefangst.py'] = ['flatefangst']; COVER['src/js/ui/05j-catchfeed.js'] = COVER['src/js/ui/05j-catchfeed.js'] + ['flatefangst']   # (Discord 12.12.2026: the fleet's catch in 3D and on the cards)
 COVER['tests/driftwake.py'] = ['driftwake']   # (the water a slow hull leaves, and the wake off a route, 10.12.2026)
 COVER['tests/gl1test.py'] = ['gl1test']
 COVER['src/js/ui/10y-vhf-audio.js'] = ['vhfaudio']; COVER['tests/vhfaudio.py'] = ['vhfaudio']
@@ -477,6 +479,8 @@ for _f in ('src/js/deckcrew.js', 'src/js/view3d/08-plants.js', 'src/js/view3d/20
 for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/10h-world.js', 'tests/nedetest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['nedetest']))
 for _f in ('src/js/core/06h-plan2-engine.js', 'tests/planstartkai.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['planstartkai']))
 for _f in ('src/js/ui/10f-cloud.js', 'tests/lagrefeiltest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['lagrefeiltest']))
+for _f in ('src/js/ui/10f-cloud.js', 'src/js/ui/02-format-state.js', 'tests/lagerfulltest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['lagerfulltest']))
+COVER['supabase/migrations/20261211150000_tech_save.sql'] = ['sqltest']
 # The watch on the database and the server's numbers (steg 138, 17.11.2026)
 for _f in ('tools/server/vakt/vakt.sh', 'tools/server/vakt/setup.sh', 'tools/server/status.sh', 'tools/server/setup.sh', 'tests/vakttest.py'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['vakttest']))
 
@@ -492,6 +496,19 @@ for _f in ('tools/autonav/farsjekk.py', 'tools/autonav/farsjekk.js'): COVER[_f] 
 # what it can break) and the two tools that need dist-vec/ and are run by hand (hvorfor.py: why there is no bane; renner.py: the channels)
 COVER['src/data/renner.json'] = ['boottest']
 for _f in ('tools/autonav/hvorfor.py', 'tools/autonav/renner.py', 'tools/autonav/renner-steder.json'): COVER[_f] = []
+
+
+class _Cover(dict):
+    """COVER, asked for a patch note in a file of its own (src/js/ui/phone/patch/<id>.json, steg 238): such a file is new with every
+    change and can stand in no list, so it is covered as the patch notes' own file is. Everything else as a plain dict."""
+    NOTAT = re.compile(r'^src/js/ui/phone/patch/[^/]+\.json$'); LISTE = 'src/js/ui/phone/07-patch.js'
+    def _k(self, f): return self.LISTE if isinstance(f, str) and self.NOTAT.match(f) else f
+    def __contains__(self, f): return dict.__contains__(self, self._k(f))
+    def __getitem__(self, f): return dict.__getitem__(self, self._k(f))
+    def get(self, f, d=None): return dict.get(self, self._k(f), d)
+
+
+COVER = _Cover(COVER)
 
 
 def cover_dups():

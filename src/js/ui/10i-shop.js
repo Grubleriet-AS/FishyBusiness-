@@ -96,10 +96,36 @@ function shopPayWay(){
 function shopFine(){
   return shopMode() === 'live' ? '<p class="ph-note shop-fine">' + shopL('\u{1F48E} betyr ekte penger. Betal med ', '\u{1F48E} means real money. Pay with ') + shopPayWay() + '. ' + shopL('Leveres i spillet med én gang. Når du kjøper, ber du om det, og angreretten faller da bort.', 'Delivered in the game at once. By buying you ask for that, and the right of withdrawal then ends.') + '</p>' : '';
 }
+// The payment while the game is only on the page (the device's storage would not take the save: SAVEFULL.raw, ui/02-format-state.js;
+// steg 227). A big save is cut off as the page goes (keepalive holds 60 kB), and the return from the payment would start from the older
+// game. So before anything is asked of the payment, the page waits, at most `ms`, until a save made from now on has reached the
+// account (CLOUD.lastSave is the time of the game the account took: an older save that was on its way does not count).
+// true: it has, or the device saves as usual (then nothing is done here, and shopGo goes on as it always has); false: it did not, or
+// no save can be sent at all (said at once); 'valg': the account refused it for a game played elsewhere, and the choice is up
+async function shopLeaveSave(ms){
+  if (typeof SAVEFULL === 'undefined' || SAVEFULL.raw == null || typeof cloudSaveSoon !== 'function') return true;
+  save(); const at0 = S.lastReal, end = Date.now() + (ms || 8000), wait = t => new Promise(r => setTimeout(r, t));
+  const can = () => CLOUD.on && CLOUD.ready && !!CLOUD.user && !CLOUD.lost && !CLOUD.banned && !TAB.lost && !TAB.held && !SAVE_OFF && navigator.onLine !== false;
+  while (Date.now() < end){
+    if (cloudChoosing()) return 'valg';
+    if (!can()) return false;
+    // (as «Lagre nå», cloudSaveSoon(false, true): the player's own save, sent at once and not held back with the game's own after failed
+    // saves; and not as the page closes, so a refusal shows the choice)
+    if (!CLOUD.saving) await Promise.race([cloudSaveSoon(false, true), wait(Math.max(0, end - Date.now()))]);
+    if (CLOUD.lastSave >= at0) return true;
+    if (cloudChoosing()) return 'valg';
+    await wait(250);
+  }
+  return CLOUD.lastSave >= at0;
+}
 async function shopGo(k, extra){
   if (SHOP.busy) return; SHOP.busy = true; toast(shopL('Åpner betalingen (', 'Opening the payment (') + shopPayWay() + ') …');
   try {
     const tok = await cloudToken(); if (!tok) throw new Error(shopL('du er ikke logget inn', 'you are not signed in'));
+    // (the game only on the page, steg 227: it reaches the account first, before a payment session is made; with room on the device this does nothing)
+    { const ok = await shopLeaveSave();
+      if (ok === 'valg') throw new Error(shopL('velg først hvilket spill du vil fortsette med, og prøv igjen.', 'first pick which game you go on with, and try again.'));
+      if (!ok) throw new Error(shopL('spillet ditt fikk ikke plass på enheten og kom ikke fram til kontoen. Vent litt med nett, og prøv igjen.', 'your game did not fit on the device and did not reach your account. Wait a little with a network, and try again.')); }
     const r = await fetch(shopFn(), {method:'POST', headers:{'Content-Type':'application/json', apikey:CLOUD_CFG.supabaseAnon, Authorization:'Bearer ' + tok},
       // (the account's e-mail goes with it, so the payment page opens with it filled in: one field less at a first payment; the server
       // passes on only a plain address, supabase/functions/_shared/kjop.mjs checkoutEmail)

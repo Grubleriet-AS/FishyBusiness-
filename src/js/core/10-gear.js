@@ -133,7 +133,13 @@ const AUTOSEL = {torsk:2.17, hyse:1.41, sei:0.03, lyr:0.05, lange:0.68, brosme:1
 // slower: brf [top, points an hour the net stood over a day, the share of the cod net's points an hour of age]. The numbers are the
 // game's (no trial was found); k only sets the scale, and SELQ['garn:breiflabb'] is calibrated on the landing notes (tests/garnkal.py)
 const SOAK = {line:{tau:3, k:3.19, eat:0.07}, garn:{tau:14, k:1.467, eat:0.03}, brf:{tau:40, k:1, eat:0.01}, eatH:[20, 28], pot:{rise:6, tau:40, die:[[48, 0.02], [72, 0.05]]},
-  fresh:{line:[100, 2.5, 5, 4], garn:[84, 3], brf:[90, 0.25, 0.12], warm:0.3, cold:3, pot:90, day:24}};
+  fresh:{line:[100, 2.5, 5, 4], garn:[84, 3], brf:[90, 0.25, 0.12], warm:0.3, cold:3, pot:90, day:24, deep:300}};
+// the water the net's fish hangs in: the sea's surface temperature, but deeper than SOAK.fresh.deep (the Greenland halibut's slope, 300 m
+// and down) at most SOAK.fresh.cold, the cold bottom water there (the Greenland halibut in the Northeast Atlantic stands most where the
+// bottom water is 0–4 °C, Bowering and Nedreaas' comparison of the populations; 3 °C is the warm end of it, so the change is cautious).
+// Before, the surface's 4.6 °C in December and 11 °C in August aged the deep fish as fast as in a shallow net (Discord 12.12.2026:
+// the first of 20 Greenland halibut nets was B before the last was up)
+const soakWater = (s, H) => { if (s.kind !== 'garn') return 0; const t = seaTemp(H, setMid(s)); return s.depth > SOAK.fresh.deep ? Math.min(t, SOAK.fresh.cold) : t; };
 // the soak curve a set follows: the monkfish net its own, else its kind's
 const soakKind = s => s.kind === 'garn' && s.ty === 'breiflabb' ? 'brf' : s.kind;
 const soakEat = (kind, a) => (kind === 'line' ? SOAK.line.eat : kind === 'brf' ? SOAK.brf.eat : SOAK.garn.eat) * sstep(SOAK.eatH[0], SOAK.eatH[1], a);
@@ -170,7 +176,10 @@ const SELQ = {
   // haddock 21 %, tusk 21 %, ling 16 %, Greenland halibut 5 %), on the ocean grounds; calibrated in tests/unit/autoline.test.mjs
   'line:auto':AUTOSEL
 };
-const GK = {torsk:1, hyse:1.05, sei:1, lyr:1, lange:0.8, brosme:0.95, uer:1.15, kveite:0.7, blakveite:0.8, breiflabb:0.55};   // (breiflabb, steg 192: the broad head; 360 mm holds best about 6 kg, the median, the game's)   // body shape in the mesh: optimal length per mm mesh
+// (#611) cod and saithe 1.25: the net then holds best at half the mesh in cm, so that what lands matches the landing notes 2024-2025
+// (area 05, under 15 m): 38 % of the cod's weight from nets over 9 kg in Q1 and 61 % of the saithe's over 3.1 kg, against 4-7 % and 31 %
+// before (tests/unit/storrelse611.test.mjs)
+const GK = {torsk:1.25, hyse:1.05, sei:1.25, lyr:1, lange:0.8, brosme:0.95, uer:1.15, kveite:0.7, blakveite:0.8, breiflabb:0.55};   // (breiflabb, steg 192: the broad head; 360 mm holds best about 6 kg, the median, the game's)   // body shape in the mesh: optimal length per mm mesh
 // king crab as it comes up in pots without escape vents (west of 26° E they are not allowed): the share of females and of damaged males,
 // the weights (kg) [median, log-spread] of males and females, the mean weight, how many more crabs than the old brown crab came, and the
 // freshness under which a crab is dead (an estimate from HI's catches in Porsanger 2020 and Varanger 2021: many small crabs and females)
@@ -747,7 +756,7 @@ function haulUnit(g, H, SL){
     // cod nets keep theirs as bycatch (§ 44)
     if (sp === 'breiflabb' && soakKind(s) === 'brf' && brfClosed(mid, H)){ if (!g.brf39){ g.brf39 = 1; log('Breiflabben slippes ut: garnfiske etter breiflabb er forbudt nord for 62° N fra 20. desember til og med 20. mai (høstingsforskriften § 39).', 'The anglerfish is let go: net fishing for anglerfish is forbidden north of 62° N from 20 December to 20 May (høstingsforskriften § 39).'); } continue; }
     const age = kg > 0 ? S.t / 60 - ts / kg : 0;
-    const fresh = soakFreshOf(soakKind(s), age, g.soak, s.kind === 'garn' ? seaTemp(H, setMid(s)) : 0);
+    const fresh = soakFreshOf(soakKind(s), age, g.soak, soakWater(s, H)); (g.fq || (g.fq = {}))[sp] = fresh;
     if (g.thief){ const t = kg * g.thief.f; g.stolen = (g.stolen || 0) + t; if (!g.told){ g.told = true; log(g.thief.k === 'hval' ? 'Spermhvalen følger båten og tar fisk av lina.' : 'Håkjerring har tatt fisk av lina.', g.thief.k === 'hval' ? 'A sperm whale is following the boat and taking fish off the line.' : 'Greenland sharks have taken fish off the line.'); } g.kg += landFish(sp, kg - t, gearKey(s), s.mesh, mid, H, hook, fresh, g); continue; }
     g.kg += landFish(sp, kg, gearKey(s), s.mesh, mid, H, hook, fresh, g);
   }
@@ -779,7 +788,7 @@ function landFish(sp, kg, key, mesh, p, H, hook, fresh, g){
     const k = Math.min(w, room); room -= k; addCatch(sp, k, clsOf(sp, w), hook, {fresh, how:String(key).split(':')[0]}); got += k;
     if (k < w) acc[sp] += w - k;   // the part of the last fish the hold had no room for is not aboard: it goes back with the rest (gopAbort)
     if (g){ const q = g.spKg || (g.spKg = {}); q[sp] = (q[sp] || 0) + k; }   // the haul's catch by species (the bycatch share in each catch, 09j-kystvakt.js)
-    if (typeof window !== 'undefined'){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp, kg:k, t:performance.now()}); }
+    if (typeof window !== 'undefined' && vSeen()){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp, kg:k, t:performance.now()}); }
   }
   return got;
 }
@@ -822,12 +831,21 @@ function landCrabs(g, n, kg){
     const fem = Math.random() < KC.fem, W = fem ? KC.wf : KC.wm, w = Math.max(0.3, Math.round(W[0] * Math.exp(W[1] * gauss(Math.random(), Math.random())) * 100) / 100);
     const hurt = !fem && Math.random() < KC.hurt, cls = fem ? 4 : hurt ? 5 : w >= 3.2 ? 0 : w >= 2.2 ? 1 : w >= 1.6 ? 2 : w >= 0.8 ? 3 : 6;
     const k = Math.min(w, room); room -= k; addCatch('krabbe', k, cls, false, {fresh:100, how:'teine'}); g.kg += k;
-    if (typeof window !== 'undefined'){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp:'krabbe', kg:k, t:performance.now()}); }
+    if (typeof window !== 'undefined' && vSeen()){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp:'krabbe', kg:k, t:performance.now()}); }
   }
   void kg;
 }
+// (#611) what is left on the haul below the next fish's weight when the last slice is aboard comes up as that fish by chance, the
+// leftover over its weight, so a haul lands on average what the gear held. Before, it was dropped: a tub of bankline holds 4-12 kg of
+// halibut and the fish are about 12 kg, so most single tubs came up empty
+function haulLast(g, s, H){
+  const F = g.fa, N = g.fn; if (!F || !N) return;
+  for (const sp in F){ const kg = F[sp], w = N[sp]; if (!SPECIES[sp] || !(kg > 0.001) || !(w > kg) || Math.random() >= kg / w) continue;
+    g.kg += landFish(sp, w - kg, gearKey(s), s.mesh, setMid(s), H, s.kind === 'line', (g.fq || {})[sp], g); }
+}
 function finishHaul(g, H){
   const b = S.boat, s = S.sets.find(x => x.id === g.sid); if (!s){ gopEnd(g); return; }
+  haulLast(g, s, H);
   const W = wearOf(s, g), cond = W.cond;
   S.sets.splice(S.sets.indexOf(s), 1);
   { const e = (S.gearLog || []).find(x => x.id === s.id); if (e){ e.tHaul = S.t; e.kg = Math.round(g.kg || 0); } }
@@ -926,6 +944,9 @@ function opsGearAfter(){
     if (egnPort(p)) egnOrder(lk, un); else egnSelf(lk, un); }   // with the remembered bait (baitPref)
 }
 
+// the points a string of nets or line fishes at (#611): its length in pieces of at most 0.9 km, at most eight (a stock cell is 2 km)
+function setPts(s){ const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, n = Math.max(1, Math.min(8, Math.ceil(Math.hypot(dx, dy) / 0.9)));
+  return Array.from({length:n}, (_, i) => ({x:s.a.x + dx * (i + 0.5) / n, y:s.a.y + dy * (i + 0.5) / n})); }
 // ---- in the sea, every hour: catch, losses, weather and deadlines (company level)
 function soakHour(s, H){
   const a = (S.t - s.tSet) / 60, mid = setMid(s), acc = s.acc; let tot = 0;
@@ -976,8 +997,11 @@ function soakHour(s, H){
   // the migrating skrei swims and meets a cod net far more often than the resident cod (ERS 2024-2026, cod nets 15-21 m: median 72 kg of cod
   // a net in March against 4 in October-January); only the cod in a bottom net, by the share of the cod here that is skrei (skreiShare)
   const skN = key === 'garn' && G.skrei ? 1 + G.skrei * skreiShare(mid, H) : 1;
-  for (const sp in sel){ const r = 30 * G.q * qA * (sp === 'torsk' ? skN : 1) * units * sel[sp] * density(sp, mid, H) * luck(sp) * lineB(sp) * f * cond * gearVertF(sp, key, mid, H); if (r > 0){ add(sp, r, r / SPECIES[sp].size[0]); tot += r; if (!SPECIES[sp].stk) gen += r; else if (!s.dry) takeStock(mid, r, sp); } }
-  if (!s.dry) takeStock(mid, gen);
+  // (#611) the fish along the whole string, and the stock taken where it stands: a string of ten tubs is 4.5 km, and read at its middle
+  // it fished 2.25 km from where the echo sounder was read, and took a whole set from one cell of the Greenland halibut's layer
+  const pts = setPts(s), pq = pts.map(denPlace), T = denTime(H), den = sp => { let v = 0; for (const q of pq) if (q) v += denSp(sp, q, H, T); return v / pts.length; }, take = (kg, sp) => { for (const q of pts) takeStock(q, kg / pts.length, sp); };
+  for (const sp in sel){ const r = 30 * G.q * qA * (sp === 'torsk' ? skN : 1) * units * sel[sp] * den(sp) * luck(sp) * lineB(sp) * f * cond * gearVertF(sp, key, mid, H); if (r > 0){ add(sp, r, r / SPECIES[sp].size[0]); tot += r; if (!SPECIES[sp].stk) gen += r; else if (!s.dry) take(r, sp); } }
+  if (!s.dry && gen > 0) take(gen);
   // amphipods (marflo) and hagfish eat what hangs dead in the gear after the first day
   const loss = soakEat(soakKind(s), a);
   if (loss > 0) for (const sp in acc){ const A = acc[sp]; A.kg *= 1 - loss; A.n *= 1 - loss; A.ts *= 1 - loss; }

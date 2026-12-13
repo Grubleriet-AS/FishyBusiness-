@@ -757,3 +757,107 @@ Kolonnene: **Slag** (lett, 3D eller tid); **Min** er medianen av grønne kjørin
 | `dyntest` | lett | – | 34 | 34 | åpen 22 d, kronisk | 0 | 3 |
 | `walktest` | lett | – | 33 | 33 | åpen 22 d, kronisk | 0 | 3 |
 | `allesteder` | lett | – | 6 | 6 | åpen 22 d, kronisk | 0 | 2 |
+
+## Tillegg: tallene etter trimmingen (steg 228, 11.12.2026)
+
+Steg 228 bygde de tre tiltakene som ikke koster noe i trygghet (valg 3 A, «samme commit testes ikke to ganger», og ukesrunden delt så den blir ferdig), og valg 4 A (3D-testene ut av porten for lav risiko). Valg 6 A og enhetstestene i valg 5 A ble også bygd og målt, og tatt ut igjen samme dag da Jonas snudde valg 6 til «som i dag»; se «De tre valgene» under. Dette er det samme regnestykket på de samme 14 dagene (27.11–11.12.2026): hva tiltakene **ville ha spart** om de hadde stått på da. Ingenting er målt etter at de kom i drift; det må leses av etter to uker.
+
+Grunnlaget, alt **målt** fra GitHubs API 11.12.2026: kjøringene og jobbene med stegene sine (regresjonen 15 kjøringer og 10 225 minutter, som i del 3; porten fram til rapportens 459. kjøring, 7 757 minutter mot 7 726 da rapporten ble skrevet, fordi noen jobber ble ferdige etterpå), jobbloggene for alle de 92 delene av regresjonen, alle de 62 sakene `regresjon` med når de ble åpnet og lukket, og hver flytting av arbeidsgrenen (300 på 19 dager).
+
+**En retting av rapporten:** del 4 og del 9 sier at varigheten per test på GitHubs maskiner ikke kunne måles. Artefaktene kan fortsatt ikke lastes ned fra en økt, men jobbloggene kan (`gh api repos/<repo>/actions/jobs/<id>/logs`), og de har `run.py`s linjer med sekunder per test. Tallene per test under er derfor **målt på GitHubs maskiner**.
+
+### Tiltak 1: en test med åpen sak kjøres ikke på nytt
+
+| | Før | Ville spart | Merket |
+|---|---|---|---|
+| Regresjonen, steget «de røde én gang til» | 2 408 min | **2 012 min** (84 %) | målt steg for steg; innen hver del er stegets minutter fordelt på de røde testene etter hvor lenge de tok første gang, og de med åpen sak da kjøringen startet, er regnet som spart |
+| av dette: de 11 nettene uten 3D | 1 183 min | 1 087 min, rundt 99 per natt (en natt kostet 314 til 455) | målt |
+| av dette: de to ukesrundene | 1 223 min | 922 min | målt |
+| Porten, jobben `igjen` (**tatt ut**; tallene er hva det ville spart) | 163 jobber, 1 564 min | 62 jobber og 973 min om enhver åpen sak talte; 13 jobber og 109 min med vilkår om fersk sak | målt |
+
+Rapporten anslo «opptil 2 400 i regresjonen og rundt 800 i porten». Målt: 2 012 i regresjonen, og det står på. **I porten er tiltaket tatt ut.** To uavhengige kontroller fant hver sin vei det ga falsk grønn (en åpen sak vinket gjennom en test som var blitt grønn igjen; og vilkårene som skulle stenge det, hvilte på commit-datoer, som ikke sier når noe landet på grenen). Med vilkår sparte det 109 minutter på 14 dager; det er ikke verdt risikoen. Porten kjører en gammel rød test på arbeidsgrenen som før.
+
+Ikke med i tallet for porten: røde tester ut over de seks som får egen maskin, kjøres i jobben `gate`, og de med åpen sak spares der også. Det kan ikke skilles ut av stegenes tider.
+
+### Tiltak 2: samme commit testes ikke to ganger i porten (bygd, ikke koblet inn)
+
+| | Kjøringer som ville truffet | Ville spart | Merket |
+|---|---|---|---|
+| Samme commit og samme base (ordlyden i startmeldingen; `LAGRET_ANNEN_BASE = False`) | 1 av 80 | 68 min | målt |
+| Samme commit uansett base, alt gjenbrukt (det rapporten regnet med) | 21 av 80 | 1 625 min | målt; rapporten sa 1 646 |
+| Samme commit uansett base, og alt som avhenger av basen kjørt på nytt (`LAGRET_ANNEN_BASE = True`; slik funksjonene i `gate.py` er bygd) | 21 av 80 | **rundt 1 180 min** | målt grunnlag (testjobbene på rettingens bygg og det meste av `gate`), antatt at `gate` da tar 4 minutter |
+
+**Tiltaket står ikke på.** Det ble bygd med workflowens mellomlager og tatt ut samme dag: jobbene som kjører PR-ens kode, kan skrive i det mellomlageret, så én PR kunne skrevet «resultatene» til en annen. Funksjonene står i `gate.py` med selvtest; koblingen trenger en kilde PR-kode ikke kan skrive. Tallene under er hva det ville spart.
+
+**Funnet om basen:** Startmeldingen krevde «nøyaktig den commiten og den basen». Arbeidsgrenen flyttes i snitt 16 ganger i døgnet, så når `kontroll-ok` eller `jonas-har-sett` settes, er basen nesten alltid en annen enn da commiten ble testet. Med kravet om samme base treffer tiltaket nesten aldri.
+
+Kravet er strengere enn tryggheten trenger: porten bygger og tester PR-ens tre slik det er, ikke flettet med arbeidsgrenen. Svarene fra rettingens eget bygg kan derfor ikke bli annerledes av at arbeidsgrenen flytter seg. Bare tre ting avhenger av basen: hvilke tester som velges (dekningslista), rettingens egne tester kjørt på arbeidsgrenen («rød test først»), og en rød test kjørt på arbeidsgrenen for å se om den var rød fra før. Den tredje raden i tabellen gjenbruker det første og kjører de tre siste på nytt. Koordinatoren svarte «A» på funnet 11.12.2026, så den står på; den strenge er én linje unna.
+
+Fra samme dag avbryter heller ikke en merkelapp testene som går (kjøringen for merkelappen venter og tar avgjørelsen fra det lagrede). I perioden ble 12 kjøringer avbrutt halvveis (671 minutter i rapporten); hvor mange av dem som skyldtes en merkelapp og ikke en ny commit, er **ikke målt**.
+
+### Tiltak 3: ukesrunden med 3D blir ferdig
+
+Dette tiltaket sparer ingen minutter. Det gjør at minuttene gir svar.
+
+| | 30.11 | 07.12 | Merket |
+|---|---|---|---|
+| 3D-delene og tidsmålingene, slik de gikk | 2 830 min på 12 deler, 5 avbrutt (1 705 min) | 2 566 min på 13 deler, 4 avbrutt (1 364 min) | målt |
+| Første kjøring per gammel del, med målt tid per test | 59 til 389 min; fire deler over 289 | | målt (høyeste målte tid per test) |
+
+Hvorfor de gamle delene sprakk: åtte tester per maskin etter hverandre, og noen tester tar alene over to timer på GitHubs maskin. Målt: `npcshot_fisk` 150 min (ut på tidsgrensen), `vessel3d` 144, `sea3d` 121, `oppshot` 119, `kapplopshot` 100, `dtmshot` 80, `deckshot` 80. En rød test uten sak ble i tillegg kjørt én gang til.
+
+Den nye delingen (`deler.py pakk`): hver test teller med sitt verste fall, tidsgrensen i `tests/run.py` ganger to (GitHubs maskiner), og én gang til hvis den ikke har åpen sak. Ingen maskin får mer enn 300 minutter i verste fall; jobbens grense er 340.
+
+| | Tall | Merket |
+|---|---|---|
+| Maskiner | 32 for 3D og 2 for dem som måler tid (12 og 1 før), høyst 16 om gangen | målt på listene 11.12.2026 |
+| Verste fall per maskin | 150 til 300 min | regnet fra tidsgrensene |
+| Lengste maskin med de målte tidene | 300 min (`npcshot_fisk` alene: ut på grensen to ganger) | målt tid per test; fire tester som aldri er nådd (`gl1test`, `sjoflimmer`, `chunkstart`, `autoprovetest`), er satt til tidsgrensen |
+| Hele ukesrundens 3D og tid, første uke | rundt 3 560 min (3 522 for testene, rundt 1,1 min oppsett per maskin) | målt tid per test, antatt at de røde uten sak er røde igjen |
+| Ukene etter, når de røde har fått sak | rundt 2 650 min | som over |
+
+Ukesrunden blir altså ikke billigere enn de avbrutte rundene (2 830 og 2 566 minutter), men alle testene får et svar. De 3 069 minuttene rapporten kalte «uten svar», blir til minutter med svar, ikke til sparte minutter. Raden i vei A i del 6 («rundt 4 000 spart») gjelder bare alternativet der ukesrunden går én gang i måneden; det er ikke bygd.
+
+### De tre valgene (Jonas svarte A på alle 11.12.2026, og snudde valg 6 samme dag)
+
+| Valg | Ville spart på de 14 dagene | Merket |
+|---|---|---|
+| **Valg 4 A: 3D-testene ut av porten for `lav`** | rundt **400 min** (13 kjøringer) | antatt: klassen er regnet fra filene i hver PR (15 lave, 25 middels, 9 høye av 49 rettinger), og en testjobbs minutter er fordelt på testene etter øktenes tider. Rapporten sa «opptil 4 000»: det meste av 3D-testingen i porten gjelder `middels`, som fortsatt 3D-testes |
+| **Valg 6 A: utrullingen til testadressen på forespørsel og én gang i timen** | **rundt null** | simulert på de målte utrullingene: 102 utrullinger mot 151, men timesjekken er en egen jobb (346 timer, ett fakturert minutt hver) |
+| **Enhetstestene i utrullingen bare når kjernen, testene eller det de leser, er endret** | **rundt null** | simulert: 101 av de 102 utrullingene hadde en endring i noe enhetstestene leser |
+
+Regnestykket for utrullingen: før 151 utrullinger à 6,5 minutter, rundt 980 minutter. Etter: 359 minutter til timesjekken og de 13 forespørslene, pluss 101 utrullinger med enhetstestene (6,5) og 1 uten (2,5), til sammen rundt 1 020 minutter. Det er **ikke en innsparing**.
+
+**Jonas snudde valg 6 til B («som i dag», etter hver push) samme dag**, på grunnlag av tallene over og av at GitHub starter planlagte kjøringer i dette repoet 8 til 14 timer for sent (regresjonen, planlagt 01.17 UTC, startet 09.52, 12.49 og 15.24), så en timesutrulling kunne latt nattslippet stå. Valg 6 A er tatt ut igjen før noe ble flettet, og enhetstestene i utrullingen sammen med det: uten merket fra forrige utrulling kan «siden forrige utrulling» ikke regnes trygt, og innsparingen var uansett rundt null. **Utrullingen står altså som før steget**, og bare valg 4 A av de tre står på.
+
+Hvorfor de to ikke sparte noe:
+
+- **Enhetstestene leser mer enn kjernen.** Enkelte tester leser hele `src/js/ui/` og `src/js/view3d/`, og andre leser `src/data/`, migreringene og verktøy. Med en smal regel (bare `src/js/core/`, testene, `src/index.html` og `src/data/`) ville 67 av 102 utrullinger kjørt dem; da kjøres ikke en enhetstest som leser en UI-fil, når bare den UI-fila er endret. Jonas: tryggheten går foran de få minuttene.
+- **Timesjekken ville kostet rundt 720 minutter i måneden alene** når repoet er privat.
+- Rapportens anslag («opptil 600» og «rundt 500») regnet ikke med noen av delene.
+
+### Summen, og hva en retting koster
+
+| | Før (14 dager) | Etter, slik det står på | Merket |
+|---|---|---|---|
+| Regresjonen, nettene (11) | 4 050 min | 2 963 min | målt grunnlag |
+| Regresjonen, de to ukesrundene | 6 159 min, ikke ferdige | rundt 7 700 min første gang (to uker à 3 560 pluss delene uten 3D), rundt 5 900 når de røde har fått sak; ferdige | antatt fra målte tider per test |
+| Porten, kjøringene som testet noe (80), med valg 4 A | 7 743 min | rundt 7 340 min | antatt |
+| Porten: hele kysten i byggene | | rundt +300 til +450 min | antatt fra 1,1 min per jobb i regresjonen |
+| Porten per retting (49), median | 83 min | omtrent uendret | ikke regnet: valg 4 A kan ikke fordeles per retting uten tid per test i porten |
+| Utrullingen til testadressen | rundt 980 min | uendret | målt |
+
+**Porten blir altså ikke merkbart billigere av dette steget.** Det som ville gjort den billigere, er gjenbruket for samme commit (rundt 1 180 minutter, median 64 per retting), som venter på en trygg kilde. Det steget gir porten, er riktigere svar: hele kysten i bygget, ingen avgjørelse fra en avbrutt kjøring, bare en ny commit avbryter, `kontroll-ok` leses på nytt etter testene, og 3D-testene er ute for lav risiko.
+
+Rapporten oppga median 75 minutter per retting og 47 per kjøring. Jeg teller bare kjøringene der testjobben faktisk gikk, og samler dem per gren; derfor 83 og 64,5 før. Før og etter er regnet på samme måte.
+
+Per måned (ganget med 30/14, **antatt** at volumet er det samme): nettene fra rundt 8 700 til 6 350 minutter, ukesrundene fra rundt 13 200 uten svar til rundt 12 600 med svar, porten omtrent uendret (rundt −850 for valg 4 A, rundt +800 for kysten), utrullingen uendret. Til sammen sparer det som står på, rundt **2 900 minutter i måneden** av rapportens rundt 42 500, nesten alt i regresjonen. Vei A la opp til 24 000. Forskjellen: ukesrunden blir ferdig i stedet for sjeldnere, 3D-testene står fortsatt i porten for `middels`, gjenbruket for samme commit og sakene står ikke på i porten, og utrullingen er uendret.
+
+### Ikke målt
+
+- Ingenting er målt etter at tiltakene kom i drift.
+- Portens mellomlager er tatt ut; antakelsen om hvem som kan skrive i det, er derfor ikke lenger noe steget hviler på.
+- **Porten tester nå på et bygg med hele kysten** (lagt til etter PR #536). Det legger til rundt ett minutt per testjobb i porten (målt i regresjonen, der det samme oppsettet er 1,1 min per jobb); det er ikke trukket fra i tallene over. Med 263 testjobber og 177 `igjen`-jobber på 14 dager er det i størrelsen 300 til 450 minutter før de andre tiltakene, mindre etter.
+- **Ubekreftet om GitHub:** om `cancelled()` i en jobbs `if` er sann etter at en nødvendig jobb gikk ut på sin egen tidsgrense (kjøring 47794438293 tyder på det). Er den det, blir en PR der en testdel går ut på tid, stående uten merkelapp og kommentar: trygt, men stille.
+- Valg 4 A er regnet, ikke målt. Portens workflow er ikke kjørt (det ville testet en ekte retting); regresjonens prøvekjøring på PR #543 er grønn, med saklista lest hos GitHub.
+- Hvor mange maskiner GitHub lar gå samtidig på kontoen (antatt 20 på gratisplanen; derfor `max-parallel: 16`).

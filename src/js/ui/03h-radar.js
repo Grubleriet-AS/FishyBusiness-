@@ -19,8 +19,9 @@ const RADV = {
   T:[], tT:0,             // the targets of the last plot, and when (performance.now)
   ms:0, n:0,              // the time the last frame took (ms), frames since the page opened (tests/radartest.py reads them)
   // (the land drawn opaque in its own picture and laid over the chart at LANDA, so the rounded strokes that merge the bearings do not
-  // add up where they overlap; a deep orange that stands apart from the chart's tan land, Gemini's review 01.12.2026)
-  COL:{land:'#ff7a00', echo:'rgba(255,150,0,0.95)', bird:'#ffb300', ring:'rgba(220,100,0,0.62)', buoyEdge:'rgba(150,60,0,0.9)', sweep:'rgba(240,120,0,0.85)', danger:'#e0322b'}, LANDA:0.62,
+  // add up where they overlap; a deep orange that stands apart from the chart's tan land, Gemini's review 01.12.2026). The seabirds magenta
+  // (Discord 10.12.2026: their amber was lost in the orange land, and they are what the radar gives the jig; not green, the sounder's fish)
+  COL:{land:'#ff7a00', echo:'rgba(255,150,0,0.95)', bird:'#e05cff', ring:'rgba(220,100,0,0.62)', buoyEdge:'rgba(150,60,0,0.9)', sweep:'rgba(240,120,0,0.85)', danger:'#e0322b'}, LANDA:0.62,
 };
 // (steg 183) and the pole buoys at the ends of the gear in the sea, the company's own, with their radar reflectors: small point echoes
 // where they stand, also a set adrift where it has drifted (the core finds it, radarGearScan in 12r-radar.js)

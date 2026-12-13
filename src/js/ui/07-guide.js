@@ -20,6 +20,9 @@ function echoSettings(){
   // the radar's picture over the chart (steg 181, ui/03h-radar.js): only its picture; Autonav uses the radar whether it is shown or not
   const rk = typeof radarKind === 'function' ? radarKind() : null;
   if (rk) h += '<div class="kv ek"><span>' + L('Radarbilde', 'Radar picture') + ' · ' + RADAR.kinds[rk].nm + ' nm</span>' + onoff('radar', st.radar !== false) + '</div>';
+  // what the picture shows (Discord 10.12.2026: «Hva er egentlig greia med den store radaren? Gjør ho bare alt oransj?»): the colours in a line
+  if (rk && st.radar !== false){ const C = RADV.COL, sw = c => '<i class="rdk" style="background:' + c + '"></i>';
+    h += '<p class="note rdleg">' + sw(C.land) + L('land', 'land') + ' · ' + sw(C.echo) + L('båter', 'boats') + ' · ' + sw(C.danger) + L('rød ring: fare for sammenstøt', 'red ring: risk of collision') + ' · ' + sw(C.bird) + L('sjøfugl over fisk (godt for juksa, ikke om vinteren)', 'seabirds over fish (good for the jig, not in winter)') + ' · ' + sw(C.buoyEdge) + L('egne bøyer', 'your buoys') + '</p>'; }
   if (tier && HEAT.tiers[tier].pick) h += '<div class="seg hsp">' + [['all', L('Alle', 'All')]].concat(HEAT.sp.map(k => [k, L(SPECIES[k].no, SPECIES[k].en)])).map(([k, n]) => '<button type="button" data-act="hsp" data-s="' + k + '" class="' + (sp === k ? 'on' : '') + '">' + n + '</button>').join('') + '</div>';
   else if (tier) h += '<p class="note">' + L('Artsvalg krever CHIRP-ekkolodd eller sonar.', 'Choosing the species needs a CHIRP echo sounder or a sonar.') + '</p>';
   return h;
@@ -64,7 +67,9 @@ function panelRoute(){
     h.push('<ul class="wps">' + rest.map((w, i) => '<li' + (w.auto ? ' class="auto"' : '') + '><span class="n' + (w.fish > 0 ? ' f' : '') + '">' + wpName(S.plan.idx + i + 1) + '</span><span class="lbl">' + (w.port ? portById(w.port).name : coordStr(w)) + '<small>' + (w.port ? '' : w.auto && !w.act && !(w.fish > 0) ? wpTag(w) : (w.act ? wpActLabel(w.act) + (w.fish > 0 ? ', ' : '') : '') + (w.fish > 0 ? t('fish_h', w.fish) : w.act ? '' : t('no_fish'))) + '</small></span></li>').join('') + '</ul>');
     h.push('<div class="range step2"><button class="sb" data-act="spdstep" data-id="spdLive" data-d="-1" aria-label="−">−</button><input type="range" min="2" max="' + spdTop() + '" step="1" value="' + spdVal(S.plan.speed, S.plan.full) + '" id="spdLive" aria-label="' + t('speed') + '"><button class="sb" data-act="spdstep" data-id="spdLive" data-d="1" aria-label="+">+</button><output id="spdLiveOut">' + spdTxt(S.plan.speed, S.plan.full) + '</output></div>');
     if (b.status === 'sailing' && b.v < S.plan.speed - 0.5) h.push('<p class="note">' + t('speed_live') + ': ' + fmt(b.v, 0) + ' kn (' + t('waves').toLowerCase() + ')</p>');
-    h.push('<div class="btns">' + (S.plan.returning || tutOn() ? '' : '<button class="btn" data-act="retrace">' + t('retrace') + '</button>') + (b.status === 'sailing' ? '<button class="btn" data-act="stop">' + t('stop') + '</button>' : '') + '</div>');
+    h.push('<div class="btns">' + (S.plan.returning || tutOn() ? '' : '<button class="btn" data-act="retrace">' + t('retrace') + '</button>') + (b.status === 'sailing' ? '<button class="btn" data-act="stop">' + t('stop') + '</button>' : '') +
+      // (fishing on one of the route's places: its rest becomes the draft to change, and she fishes on; Discord 12.12.2026)
+      (b.status === 'fishing' && !S.plan.ops && !S.plan.returning && !S.plan.mob && !S.plan.halt && !tutOn() ? '<button class="btn" data-act="planedit">' + (S.lang === 'no' ? 'Endre ruta' : 'Change the route') + '</button>' : '') + '</div>');
     return h.join('');
   }
   h.push('<p class="note">' + t('route_hint') + (S.marks.some(markLive) ? ' ' + t('marks_n') : '') + '</p>');
@@ -107,6 +112,7 @@ function panelRoute(){
       if (bk){ const nm = kmTrue(end, bk.pt.p) * 1.1 / NM, back = fuelLph(e.v, windAt(S.t / 60)) * nm / e.v;
         if (nm > 20 && e.fuel + back > b.fuel) h.push('<p class="warn">' + t('noback', bk.pt.name, fmt(nm, 0)) + '</p>'); } } }
   { const why = typeof tutStartWhy === 'function' ? tutStartWhy() : null; if (why){ h.push('<p class="note tutwhy">' + why + '</p>'); can = false; } }   // the first trip: what «Kast loss» waits for
+  if (b.status === 'fishing'){ h.push('<p class="note">' + (S.lang === 'no' ? 'Båten fisker ferdig først. Kast loss når fisket er ferdig, eller trykk «' + t('stop_fish') + '».' : 'The boat finishes the fishing first. Cast off when it is done, or tap «' + t('stop_fish') + '».') + '</p>'); can = false; }
   h.push('<div class="btns rbar"><button class="btn primary" data-act="start"' + (can ? '' : ' disabled') + '>' + t('start') + '</button><button class="btn" data-act="clear">' + t('clear') + '</button></div>');
   return h.join('');
 }
@@ -371,6 +377,12 @@ function portSlip(){
     } else if (ls.lott > 0) h.push(row(LN('Lott til mannskapet', 'The crew\'s share'), '', '−' + fmt(ls.lott, 0)));
     if (ls.coopKr > 0) h.push(row(LN('Kvotesamarbeid', 'Quota cooperation'), '', '−' + fmt(ls.coopKr, 0)));
     if (tk.sum > 0 || ls.lott > 0) h.push(row('<b>' + LN('Til kassa', 'To the cash box') + '</b>', '', '<b>' + fmt(ls.total - tk.sum - ls.lott - (ls.coopKr || 0), 0) + '</b>', 'sum'));
+    // what the bank took of it: the set-aside for the tax and the regular savings, and what is left on the current account (Discord 11.12.2026)
+    { const sk = ls.skatt || [0, 0], kassa = ls.total - tk.sum - ls.lott - (ls.coopKr || 0);
+      if (sk[0] > 0) h.push(row(LN('Satt av til skattekontoen (Bygd › Bank)', 'Set aside on the tax account (Bygd › Bank)'), '', '−' + fmt(sk[0], 0)));
+      else if (sk[0] < 0) h.push(row(LN('Tilbake fra skattekontoen, mer var satt av enn skatten', 'Back from the tax account, more was set aside than the tax'), '', '+' + fmt(-sk[0], 0)));
+      if (sk[1] > 0) h.push(row(LN('Fast sparing', 'Regular savings'), '', '−' + fmt(sk[1], 0)));
+      if (sk[0] || sk[1] > 0) h.push(row('<b>' + LN('På brukskontoen', 'On the current account') + '</b>', '', '<b>' + fmt(kassa - sk[0] - sk[1], 0) + '</b>', 'sum')); }
     h.push('</tbody></table></div>');
     { const key = ls.port + ':' + ls.t, now = Date.now(), t0 = SLIP_OUT[key] || (SLIP_OUT[key] = now), el = now - t0;
       if (el < 4000){ const i0 = h.findIndex(x => x.indexOf('class="tbl slipt"') >= 0); let n = 0;

@@ -475,6 +475,14 @@ function renderStatic(){
   if (VIND && view.z > 2){ let d = ''; const r = (view.z > 5 ? 5 : 3.6) * u; for (const q of VIND.t){ const x = q[0] / 1000, y = q[1] / 1000; if (!inV(x, y)) continue;
       for (let k = 0; k < 3; k++){ const a = k * 2.0944; d += 'M' + x.toFixed(3) + ',' + y.toFixed(3) + 'l' + (Math.sin(a) * r).toFixed(4) + ',' + (-Math.cos(a) * r).toFixed(4); } }
     if (d) g.push('<path d="' + d + '" fill="none" stroke="#a3268f" stroke-width="' + (1.1 * u) + '" stroke-linecap="round"/>'); }
+  // (#611) the sea fished down by the boats, yours and the others' (S.stock below 0.85): a soft patch inside each 2 km cell whose middle is
+  // at sea, redder the further down, under the catch marks, so a player who finds no fish sees where the boats have been. Patches touch and
+  // do not overlap; at most 300 in view, the furthest down first, so a busy coast costs a phone a bounded number of shapes
+  if (S.stock && view.z > 2){ const c = STK.c, R = 0.5 * c, F = [], MAX = 300;
+    for (const k in S.stock){ const v = S.stock[k]; if (!(v < 0.85)) continue; const K = +k, x = (gridKeyX(K) + 0.5) * c, y = (gridKeyY(K) + 0.5) * c; if (inV(x, y)) F.push([v, x, y]); }
+    if (F.length > MAX) F.sort((a, b) => a[0] - b[0]).length = MAX;
+    const lv = [[], [], []]; for (const [v, x, y] of F){ let land = true; try { land = isLand({x, y}); } catch (e){} if (!land) lv[v < 0.45 ? 2 : v < 0.65 ? 1 : 0].push('<circle cx="' + x + '" cy="' + y + '" r="' + R + '"/>'); }
+    lv.forEach((a, i) => { if (a.length) g.push('<g class="fdown" fill="#d0452c" fill-opacity="' + [0.14, 0.22, 0.32][i] + '">' + a.join('') + '</g>'); }); }
   // own catch marks, coloured by kilos per hour; each is gone from the chart 12 game hours after it was made (Jonas 05.10.2026: «Prikkene
   // med fangst-rate skal forsvinne etter 12 in-game timer»), and renderDyn redraws when the next one runs out
   markEnd = Infinity;
@@ -656,6 +664,20 @@ function sjvChartSvg(u, bp){
     '<circle cx="' + w.p.x + '" cy="' + w.p.y + '" r="' + (18 * u) + '" fill="none" stroke="' + c + '" stroke-opacity=".45" stroke-width="' + (1.2 * u) + '"/>' +
     txt({x:w.p.x + 20 * u, y:w.p.y + 16 * u}, 'CPA ' + w.cpa + ' m · ' + sjvWhen(w), 'lbl-ais pl', 10.5 * u, 'stroke-width="' + (3 * u) + '" style="fill:' + c + '"') + '</g>';
 }
+// the drift vector lying still (core/16b-dyn.js driftVec): where she will be in half an hour, at least long enough to show which way and
+// never past the edge of the view, with the knots at its tip; {svg, box} (the label's box, which the names keep clear of)
+function driftSvg(u, bp){
+  const v = driftVec(); if (!v) return {svg:'', box:null};
+  const vr = svg.getBoundingClientRect(), hh = MAP_H / view.z / 2, ww = hh * (vr.width / (vr.height || 1));
+  const lo = {x:view.cx - ww + 90 * u, y:view.cy - hh + 60 * u}, hi = {x:view.cx + ww - 90 * u, y:view.cy + hh - 60 * u};
+  let f = Math.max(1, 28 * u / Math.hypot(v.x, v.y));
+  for (const k of ['x', 'y']) if (v[k]){ const m = ((v[k] > 0 ? hi[k] : lo[k]) - bp[k]) / v[k]; if (m > 0) f = Math.min(f, m); }
+  const tip = {x:bp.x + v.x * f, y:bp.y + v.y * f}, hd = 6 * u, dg = v.cog * 180 / Math.PI;
+  const shape = da => '<line x1="' + bp.x + '" y1="' + bp.y + '" x2="' + tip.x + '" y2="' + tip.y + '"' + da + '/><path transform="translate(' + tip.x + ' ' + tip.y + ') rotate(' + dg.toFixed(1) + ')" d="M' + (-hd * 0.7) + ',' + hd + 'L0,0L' + (hd * 0.7) + ',' + hd + '"/>';
+  const t = 'Drift ' + fmt(v.kn, 1) + ' kn', sz = 11.5 * u, left = v.x < 0, x = tip.x + (left ? -6 : 6) * u, y = tip.y + (v.y >= 0 ? 13 : -6) * u, w = t.length * sz * 0.56;
+  return {svg:'<g class="drift" pointer-events="none"><g class="h" stroke-width="' + (4 * u) + '">' + shape('') + '</g><g stroke-width="' + (2 * u) + '">' + shape(' stroke-dasharray="' + (5 * u) + ' ' + (3 * u) + '"') + '</g></g>'
+    + txt({x, y}, t, 'lbl-drift', sz, 'stroke-width="' + (3 * u) + '"' + (left ? ' text-anchor="end"' : '')), box:[left ? x - w : x - 2 * u, y - sz * 0.8, left ? x + 2 * u : x + w, y + sz * 0.3]};
+}
 function renderAisCard(){ const el = $('aisCard'); if (!AISSEL){ el.hidden = true; return; } const n = AISNOW.find(q => q.id === AISSEL); if (!n){ el.hidden = true; return; } el.innerHTML = aisInfo(n); el.hidden = false; $('aisX').onclick = () => { AISSEL = null; renderAisCard(); renderDyn(); }; }
 // the stream through the sounds (Fysikk 4 F8a, 10.11.2026; core/06e-anchor.js stromSum, src/data/strom.json): an arrow where a sound's own
 // stream runs at half a knot or more, along each sound in the view (the coastal current and the tide's stream along the coast, together
@@ -755,6 +777,7 @@ function renderDyn(){
     if (pl || n.rs ? sel || view.z > 1.5 || n.rs : sel || (view.z > 5 && !moored && coastLbl)) (pl || n.rs ? plLbl : aisLbl).push(n);
   }
   g.push(sjvChartSvg(u, bp));   // the rules of the road (Ø11.1)
+  const drift = driftSvg(u, bp); if (drift.box) lblBox.push(drift.box); g.push(drift.svg);
   for (const n of plLbl.concat(aisLbl)){
     const sel = AISSEL === n.id, sz = (n.player ? 11 : 10) * u, p = {x:n.p.x + (n.player ? 11 : 8) * u, y:n.p.y - (n.player ? 9 : 6) * u}, bx = [p.x - 2 * u, p.y - sz * 0.8, p.x + String(n.name).length * sz * 0.56, p.y + sz * 0.3];
     // (the players and the one picked always, over what stands; the fishing boats only where nothing is)
@@ -773,6 +796,14 @@ function renderDyn(){
   if (typeof SHARE !== 'undefined') g.push(SHARE.svg(u));
   if (typeof MOBUI !== 'undefined') g.push(MOBUI.svg(u, bp));   // man overboard: the MOB mark, the line to it, the lifebuoy and the person (ui/10s-mob.js, Ø11.6)
   if (typeof PTOW !== 'undefined') g.push(PTOW.svg(u));   // players who need a tow (ui/10o-ptow.js)   // catch marks shared with you (ui/10l-share.js)   // friends whose game is closed, where they were last (ui/10k-friends.js)
+  // the company's other boats, each a smaller boat mark with her name where she lies (Discord 10.12.2026: «Har kjøpt en båt nr 2, er det
+  // meningen at man ikke ser den andre båten på kartet?»; tilbakemelding #1100); the one you follow is drawn below
+  if (S.fleet && S.fleet.length > 1) for (const v of S.fleet){
+    if (v.id === S.cur) continue; const vb = vget(v, 'boat'); if (!vb || !vb.pos) continue;
+    const q = vb.status === 'port' ? quayPos(vb) : vb.pos, s2 = 7 * u, d2 = (vb.heading || 0) * 180 / Math.PI; if (!q) continue;
+    g.push('<g transform="translate(' + q.x + ' ' + q.y + ') rotate(' + d2.toFixed(1) + ')"><path d="M0,' + (-s2) + ' L' + (0.62 * s2) + ',' + s2 + ' L0,' + (0.5 * s2) + ' L' + (-0.62 * s2) + ',' + s2 + ' Z" class="boat own2" stroke-width="' + (1.2 * u) + '"/></g>');
+    g.push(txt({x:q.x + 9 * u, y:q.y - 7 * u}, pinEsc(vget(v, 'boatName') || ''), 'lbl-ais own2', 11 * u, 'stroke-width="' + (3 * u) + '"'));
+  }
   // gear being drawn out
   if (SETM) g.push(setSvg(u));
   // boat
@@ -824,6 +855,10 @@ if (window.visualViewport){ visualViewport.addEventListener('resize', pinKb); vi
 // pointer: pan, pinch, tap
 const ptrs = new Map(); let drag = null, pinch = null;
 svg.addEventListener('pointerdown', e => {
+  // a first finger (isPrimary: no other touch is on the screen) clears what an earlier touch left behind: a lift that never reached
+  // the chart (iOS: a system gesture, the app sent away) kept its finger in ptrs, and every new finger was counted as the second, so
+  // the chart neither panned nor pinched until the game was started again (tilbakemelding #330, like #277)
+  if (e.isPrimary && ptrs.size){ if (drag && drag.wp) routeDragCancel(drag.wp); if (drag && drag.pm) PLANMAP.dragCancel(drag.pm); ptrs.clear(); pinch = null; drag = null; }
   svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, {x:e.clientX, y:e.clientY});
   if (ptrs.size === 1){ drag = {sx:e.clientX, sy:e.clientY, cx:view.cx, cy:view.cy, moved:false}; const mp = toMap(e.clientX, e.clientY); drag.set = setGrab(mp); drag.pm = !drag.set && typeof PLANMAP !== 'undefined' ? PLANMAP.grab(mp) : null; drag.wp = drag.set || drag.pm ? null : routeGrab(mp);   // (PLANMAP.grab has nothing to drag since Driftsplan 3, ui/03g-planmap.js)
     // a finger held still sets your own mark: told at the lift by the events' own times, not by a timer, which on a slow frame ran
@@ -890,7 +925,7 @@ function addWaypoint(pt){
   const b = S.boat;
   if (!tutAllow('waypoint')) return;
   if (LEIA_ARM){ leiaTo(pt); return; }
-  if (!['port', 'idle'].includes(b.status)){ toast(t('cant_plan')); return; }
+  if (!['port', 'idle'].includes(b.status) && !(b.status === 'fishing' && !S.plan)){ toast(t('cant_plan')); return; }   // (fishing with no plan: the route for after it can be drawn, Discord 12.12.2026)
   if (S.draft.length && S.draft[S.draft.length - 1].port){ toast(t('ends_port')); return; }
   const r = 22 / view.px; let near = null, bd = 1e9;
   const ownT = view.z < PLACE_Z ? placeOwnIds() : null;

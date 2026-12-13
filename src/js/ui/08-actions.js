@@ -117,6 +117,7 @@ function doAct(el){
     if (!vesselJigs()){ toast(L('Et havfiskefartøy fisker ikke med juksa.', 'An ocean vessel does not fish with the jig.')); return; }
     // there is no rod: without a hand jig, reels or halibut gear for halibut nobody can fish
     if (!b.gear && !(S.equip && S.equip.jukse > 0) && !(S.target === 'kveite' && b.kgear)){ toast(L('Du har ingen juksa. Kjøp håndjuksa i butikken på kaia.', 'You have no jig. Buy a hand jig in the shop on the quay.')); return; } { const rb = ruBlockMsg({p:b.pos, len:BOAT.len, gear:'juksa', sp:S.target === 'kveite' ? 'kveite' : null, hand:!(S.equip && S.equip.jukse > 0)}); if (rb){ toast(rb); return; } } b.status = 'fishing'; b.fishUntil = S.t + S.fishPlanH * 60; log('Starter fiske i ' + S.fishPlanH + ' t.', 'Fishing for ' + S.fishPlanH + ' h.'); }
+  else if (act === 'planedit'){ const pl = S.plan; if (b.status !== 'fishing' || !pl || pl.ops || pl.returning || pl.mob || pl.halt || pl.depAt || tutOn()) return; const rest = routeRest(0); S.plan = null; if (rest) routeKeep(rest); else if (typeof routeChanged === 'function') routeChanged(); }   // (the route's rest, or none on its last place, as the draft while she fishes on: fishUntil stands, and she lies still after it; the independent check 12.12.2026)
   else if (act === 'stopfish'){ if (b.gop) gopAbort('stop'); const rest = routeRest(0); b.fishUntil = S.t; S.plan = null; endFishing('done'); routeKeep(rest); }
   else if (act === 'deckstop'){ if (b.status === 'fishing'){ b.deckStop = true; log('Stopper fisket for å sløye og ise.', 'Stopping fishing to gut and ice.'); } }
   else if (act === 'deckgo'){ b.deckStop = false; b.deckEnd = null; }
@@ -270,7 +271,11 @@ function sell(){
   { const by = {}; for (const r of arr) by[r.sp] = (by[r.sp] || 0) + r.kg; turSale(port.id, by); }   // missions (core/09g-turer.js)
   const cashBefore = S.cash;
   bookAll({fisk:fishKr, tillegg:stKr + ordKr + exKr + vedKr, trekk:-tk.sum, mannskap:-lott, kvote:-coopKr}, 'Levering, ' + port.name, 'Landing, ' + port.name);
-  bankAfterIncome(net - lott - coopKr);   // the set-aside for the tax and the regular savings (core/03-simulation.js, Økonomi 2 Ø3)
+  // the set-aside for the tax and the regular savings (core/03-simulation.js, Økonomi 2 Ø3), measured on the accounts so the landing note
+  // and the deck log can say it (Discord 11.12.2026: «hvorfor fikk jeg bare 3 tusen kroner av 300kg fisk???»: it went to the tax account unseen)
+  const bk0 = bankS(), sk0 = bk0.skatt, sp0 = bk0.spare;
+  bankAfterIncome(net - lott - coopKr);
+  const skKr = Math.round(bankS().skatt - sk0), spKr = Math.round(bankS().spare - sp0);
   if (coopKr > 0 && S.lic.coop.srv != null){ const nmC = S.lic.coop.name ? peerName(S.lic.coop.name) : null; log((nmC || 'Eieren') + ' får ' + kr(coopKr) + ' for torsken på kvoten sin (kvotesamarbeid, halve verdien).', (nmC || 'The owner') + ' gets ' + kr(coopKr) + ' for the cod on their quota (quota cooperation, half the value).'); if (typeof LAG2 !== 'undefined') setTimeout(() => { LAG2._CO.at = 0; LAG2.coFetch(true); }, 4000); }
   else if (coopKr > 0) log(S.lic.coop.name + ' fikk ' + kr(coopKr) + ' for torsken på kvoten hans.', S.lic.coop.name + ' got ' + kr(coopKr) + ' for the cod on his quota.'); S.stats.kg += kg; S.hold = []; delete b.byc;
   const fs = S.marks.length ? S.marks[S.marks.length - 1] : null, field = fieldCode(S.fsess || fs || b.pos);
@@ -315,7 +320,7 @@ function sell(){
   const crabFine = 0;
   if (crabDead > 0.05) msg(port.name, vt + fmt(crabDead, 1) + ' kg av kongekrabben var død og er vraket. Død krabbe betales ikke. Et krabbekar med sjøvann holder den levende i flere døgn.', vt + fmt(crabDead, 1) + ' kg of the king crab was dead and has been discarded. Dead crab is not paid for. A live crab tank keeps it alive for days.');
   // confKg and confKr count all that was confiscated (crab too); codKg and codKr are the cod, haddock and saithe rows on the note
-  S.lastSale = {qcod:acc !== 'none' && isFinite(codLimitNow(H)) ? [Math.round(q.torsk), Math.round(codLimitNow(H)), ffPct(H) > 0 ? 1 : 0] : null, port:port.id, t:S.t, lines:arr, total, ex, confKg:confKg + crabSmall, confKr:confKr + crabKr, codKg:confKg, codKr:confKr, vedKr, vtKg, vtKr, confRows, crabKg:crabSmall, crabKr, crabDead, ordKr, gutKr, gutKg:Math.round(gutKg), ffKg:codFF, field, lott, tk, mva, fk, ls:{D:LS.D, M:LS.M, n:LS.n, own:LS.own, tot:LS.tot, f:LS.f, ref:LS.ref, pot:LS.pot, mask:(S.equip && S.equip.jukse) || 0, per:LS.per.map(p => ({name:p.c.name, lots:p.lots, kr:p.kr, sk:p.sk, x:p.x, appr:p.appr}))}, coopKr, ord:ordLines, acc, crabFine, roeCut, streak:{pct:stPct, kr:stKr}, gear:Object.keys(b.tripGear || {}), sno:snoQ ? {tq:snoQ.tq, ord:snoQ.ord, live:snoQ.live} : null, why}; b.tripGear = {};
+  S.lastSale = {skatt:[skKr, spKr], qcod:acc !== 'none' && isFinite(codLimitNow(H)) ? [Math.round(q.torsk), Math.round(codLimitNow(H)), ffPct(H) > 0 ? 1 : 0] : null, port:port.id, t:S.t, lines:arr, total, ex, confKg:confKg + crabSmall, confKr:confKr + crabKr, codKg:confKg, codKr:confKr, vedKr, vtKg, vtKr, confRows, crabKg:crabSmall, crabKr, crabDead, ordKr, gutKr, gutKg:Math.round(gutKg), ffKg:codFF, field, lott, tk, mva, fk, ls:{D:LS.D, M:LS.M, n:LS.n, own:LS.own, tot:LS.tot, f:LS.f, ref:LS.ref, pot:LS.pot, mask:(S.equip && S.equip.jukse) || 0, per:LS.per.map(p => ({name:p.c.name, lots:p.lots, kr:p.kr, sk:p.sk, x:p.x, appr:p.appr}))}, coopKr, ord:ordLines, acc, crabFine, roeCut, streak:{pct:stPct, kr:stKr}, gear:Object.keys(b.tripGear || {}), sno:snoQ ? {tq:snoQ.tq, ord:snoQ.ord, live:snoQ.live} : null, why}; b.tripGear = {};
   // (steg 153, the funnel: a landing with something confiscated, in three sizes and by the group; never the place or the boat. The share
   // of landings is this against the «sale» event every landing sends)
   { const ck = confKg + crabSmall; if (ck > 0.5 && typeof cloudEv === 'function') cloudEv('land_conf', {kg:ck < 100 ? 'u100' : ck < 500 ? 'u500' : 'o500', acc}); }   // (with the crab under the minimum size, as the note's own sum)
@@ -323,6 +328,8 @@ function sell(){
   if (S.tut && S.tut.catch) S.tut.catch = false;   // the first-trip guarantee ends with the first landing
   for (const x of S.hold) delete x._used;
   log('Leverte ' + Math.round(kg) + ' kg i ' + port.name + ' for ' + kr(total) + '.', 'Landed ' + Math.round(kg) + ' kg at ' + port.name + ' for ' + kr(total) + '.');
+  if (skKr < 0) log(kr(-skKr) + ' tilbake fra skattekontoen: mer var satt av enn skatten.', kr(-skKr) + ' back from the tax account: more was set aside than the tax.');
+  if (skKr > 0 || spKr > 0) log((skKr > 0 ? kr(skKr) + ' satt av til skattekontoen' : '') + (skKr > 0 && spKr > 0 ? ' og ' : '') + (spKr > 0 ? kr(spKr) + ' til sparekontoen' : '') + '. Kontoene ser du under Bygd › Bank på kaia.', (skKr > 0 ? kr(skKr) + ' set aside on the tax account' : '') + (skKr > 0 && spKr > 0 ? ' and ' : '') + (spKr > 0 ? kr(spKr) + ' to the savings' : '') + '. You see the accounts under Bygd › Bank on the quay.');
   if (why){ log(why[0], why[1]);
     // (nothing of who: the jig's kilos an hour, a fair hour for the rig and the share the weather, the cold, the wear and the fishing down took; the hauls against fair ones)
     if (typeof cloudEv === 'function') cloudEv('slip_why', {kgph:tw.j ? Math.round(tw.j.kgph) : null, fair:tw.j ? Math.round(tw.j.fair) : null, pen:tw.j ? Math.round(tw.j.pen * 100) / 100 : null, gq:tw.g ? Math.round(tw.g.kg / tw.g.fair * 100) / 100 : null}); }
@@ -549,8 +556,38 @@ function plotSetRender(){
 function plotSetOpen(on){ const el = $('plotSet'); el.hidden = !on; $('ecSet').classList.toggle('on', on); plotSetRender(); }
 $('ecSet').onclick = () => plotSetOpen($('plotSet').hidden);
 $('plotSet').addEventListener('click', e => { if (e.target.closest('[data-x]')){ plotSetOpen(false); return; } const el = e.target.closest('[data-act]'); if (el && !el.disabled){ doAct(el); plotSetRender(); } });
-$('plotClose').onclick = () => G3.show(true);
-$('ecClose').onclick = () => G3.show(true);
+// «Lukk» after the 3D view was lost in play (tilbakemelding #1157, a Tab S7 FE): a lost context the browser did not give back, or one lost
+// with the 3D view on the screen (view3d.js does not build it again without a reload, and reloads by itself at most once in ten minutes),
+// left G3.show saying only that the device had no 3D, and the chart could not be closed. The player's own tap saves and loads the page,
+// which builds the view anew; a tap cannot loop. (This listener is added before the view's own, so it sees the 3D still on the screen.)
+{ let lost = false, in3d = false;
+  $('gl').addEventListener('webglcontextlost', () => { lost = true; in3d = in3d || document.body.classList.contains('v3d'); });
+  const close3d = () => {
+    const c = $('gl'), g = lost ? (c.getContext('webgl2') || c.getContext('webgl')) : null;
+    if (lost && !G3.isActive() && ((g && g.isContextLost()) || in3d)){ toast(S.lang === 'en' ? 'The 3D view was lost. The game is saved and loads again …' : '3D-visningen ble borte. Spillet lagres og lastes på nytt …'); save(); setTimeout(() => location.reload(), 600); return; }
+    G3.show(true); };
+  $('plotClose').onclick = close3d; $('ecClose').onclick = close3d; }
+// Esc on a keyboard (Discord 10.12.2026: «lukke kart/navigasjons-visningen med ESC»): one press closes the topmost layer, and only it.
+// Taken on the window before the layers' own listeners (the phone, the book and the dock each had one, so one Esc could close two);
+// a text field and the search box keep their own, and a dialog keeps the key from what is under it. Last the chart plotter goes back to 3D, as
+// «Lukk» does (not when 3D could not start: on3dFail hides «Lukk»)
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  const ae = document.activeElement, m = $('modal'), bc = document.body.classList;
+  if ((ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || (SRCH.el && !SRCH.el.hidden)) return;
+  // (a dialog over the rest: Esc closes nothing under it; the card over the little chart is closed alone, the independent check 12.12.2026)
+  let done = true;
+  if (m && !m.hidden){ /* the dialog's own buttons decide */ }
+  else if (hudCard) hudCardOpen(false);
+  else if (!$('plotSet').hidden) plotSetOpen(false);
+  else if (PHONE.isOpen()) PHONE.show(false);
+  else if (BOOK.isOpen()) BOOK.close();
+  else if (DOCK.page) DOCK.close();
+  else if (bc.contains('drawer')) bc.remove('drawer');
+  else if (bc.contains('vplot') && !$('plotClose').hidden && SIMREADY) G3.show(true);
+  else done = false;
+  if (done){ e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
 $('ecRoute').onclick = () => document.body.classList.toggle('drawer');
 // the route list's tab: sideways the list slides off to the right, upright it goes down (and back); the map is laid out again
 { const tab = document.createElement('button'); tab.id = 'sideTab'; tab.type = 'button'; tab.setAttribute('aria-label', 'Rute');

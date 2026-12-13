@@ -155,6 +155,14 @@ function dynSog(b = S.boat){
 }
 // the share of her speed through the water the minute step made good over the ground last minute (for the pose between the minutes)
 function sailSogF(b = S.boat){ const m = SOGM.get(b); return m && m.t >= S.t - 1 ? m.f : 1; }
+// The drift vector the charts draw while she lies still (Magnus 13.12.2026): the last minute's drift (lieDrift: wind, waves and the tide's
+// stream, less what the drift anchor takes) carried on DRIFTV.min minutes. None while the engine runs her (up) or works the gear, nor under the knots in kn.
+const DRIFTV = {min:30, kn:0.05};
+function driftVec(b = S.boat){
+  const dv = b && b.drv; if (!dv || dv.up || dv.st !== b.status || dv.t < S.t - 1 || b.port || b.anch || b.gop || b.status === 'sailing' || (typeof tutOn === 'function' && tutOn())) return null;
+  const kn = Math.hypot(dv.x, dv.y) / gridScale(b.pos) / NM * 60; if (!(kn >= DRIFTV.kn)) return null;
+  return {x:dv.x * DRIFTV.min, y:dv.y * DRIFTV.min, kn, cog:Math.atan2(dv.x, -dv.y)};
+}
 // The minute step (sail, 05-vessels.js: time caught up, the game closed, the company's other vessels) with the stream: she has gone
 // the minute's way through the water along the route, and over the ground that is curSogF of it. Put on here round sail and not in
 // it, because another session has 05-vessels.js while F8b is built (11.11.2026); to be moved into sail (the backlog, «F8b»). A minute
@@ -493,10 +501,11 @@ const GEARLIE = {r:0.5 * NM, back:0.25 * NM, alarm:1 * NM, kn:5};
 function gearBuoyNear(p){ let best = null; for (const s of mySets()) for (const e of [s.a, s.b]){ if (!e) continue; const d = dist(p, e); if (!best || d < best.d) best = {d, p:e, s}; } return best; }
 // someone awake aboard to work the engine: you (not asleep), or a hand not in the bunk
 function gearLieCrew(){ return (meAboard() && !asleep()) || crewAboard(S.t / 60).length > 0; }
-// the alarm: once when she goes from within a mile of her gear to beyond it while lying still or adrift (not when she sails off)
+// the alarm: once when she goes from within a mile of her gear to beyond it while lying still or adrift (not when she sails off, nor
+// while she sets or hauls: the engine runs her along the string, b.gop, 10-gear.js gearOpMinute; tilbakemelding #1080)
 function gearWatch(b){
   const nb = gearBuoyNear(b.pos), far = !!(nb && nb.d > GEARLIE.alarm);
-  if (far && !b.gearFar && ['idle', 'adrift', 'fishing'].includes(b.status)){
+  if (far && !b.gearFar && !b.gop && ['idle', 'adrift', 'fishing'].includes(b.status)){
     log('Båten har drevet ' + fmt1(nb.d / NM) + ' nm fra blåsa.', 'The boat has drifted ' + fmt1(nb.d / NM) + ' nm from the buoy.', 'nav');
     if (hooks.onGearFar && vSeen()) hooks.onGearFar(nb);
   }
