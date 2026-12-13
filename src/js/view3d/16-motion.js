@@ -172,6 +172,8 @@
         bv.spd *= Math.exp(-dt * 1.2); bv.yr *= Math.exp(-dt * 2);
         // (setting or hauling, she has way on along the string: the minute's move, core/10-gear.js)
         const gm = b.gop && b.gop.mv && b.gop.mv.t === S.t ? b.gop.mv : null; if (gm) bv.spd = Math.hypot(gm.x, gm.y) * 1000 * simRate() / 60;
+        // (and on the engine's run back up over the ground or to the gear, core lieDrift: the minute's move, as along the string)
+        else if (b.drv && b.drv.up && b.drv.st === b.status && b.drv.t === S.t) bv.spd = Math.hypot(b.drv.x, b.drv.y) * 1000 * simRate() / 60;
         // (at anchor she swings round it along the minute's move as well: core/06e-anchor.js)
         const sw = b.drv || (b.anch && b.anch.mv) || gm, k = sw ? 1 - Math.exp(-Math.min(30, rdt || dt) * 3) : 1 - Math.exp(-dt * 1.5); bv.px += (tx - bv.px) * k; bv.pz += (tz - bv.pz) * k;
         bv.cog += angDiff(bv.cog, pr.hd) * (1 - Math.exp(-dt * (b.anch ? 2 : 0.7)));
@@ -196,7 +198,7 @@
       bv.heel = -windHeel(bv.st, (env.wind || 0) * Math.abs(sr), b.status === 'port') * Math.sign(sr || 1); } bv.list = -(bv.st.list || 0); }   // to leeward
     const pl = G.pl, rl = G.rl, Ls = Math.max(pl * 2, (G.stern - G.bow) * 0.8 || 0), Bs = Math.max(rl * 2, (G.beam || 2.4) * 0.8);
     // on the yard's lift she is raised with the platform and lies still: no sea to rock her (liftStep)
-    const lf = liftStep(dt, b), lifted = lf.off > 0 || !!lf.d, force = HSEA.on && !lifted;
+    const lf = liftStep(dt, b), lifted = lf.off > 0 || !!lf.d, force = HSEA.on && !lifted; bv.dry = lifted ? lf.dry || 0 : 0;   // (14-sea.js restStep)
     // Under way the boat on screen runs GAME_RATE x (and the pace) faster than she would through these waves, which move in real time,
     // so she met them several times too often and heaved a metre at half a second in a gale (the user's «rister voldsomt» at the
     // helm, 03.10.2026): the sea she answers is smoothed over a time that grows with that speed

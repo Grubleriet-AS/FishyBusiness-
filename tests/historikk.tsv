@@ -8334,6 +8334,39 @@
 2026-12-10 12:08	claude/quirky-tesla-mawxww	dd898ff80+	telefontilbake	OK	27	lite	samtidig	
 2026-12-10 12:10	claude/quirky-tesla-mawxww	dd898ff80+	vhftest	OK	74	lite	samtidig	
 2026-12-10 12:26	claude/quirky-tesla-mawxww	dd11c0b95+	vhfui	OK	156	lite	alene	
+2026-12-10 22:37	fiks/drift-kjolvann	91e795531	trip2	OK	11	lite	alene	
+2026-12-10 22:40	fiks/drift-kjolvann	91e795531	wakeshot	OK	154	3d	alene	
+2026-12-10 22:40	fiks/drift-kjolvann	91e795531	dbg23o	OK	21	3d	alene	
+2026-12-13 14:30	fiks/drift-kjolvann	7f862b7d7+	sea3d	FEIL	719	3d	alene	FEIL running in towards the shore, the energy that goes into the surf keeps the height (3 m against 20 m) 0.908 want 1.159
+2026-12-13 14:33	fiks/drift-kjolvann	7f862b7d7+	skumkant	OK	152	3d	alene	
+2026-12-13 14:35	fiks/drift-kjolvann	7f862b7d7+	lighttest	OK	120	3d	alene	
+2026-12-13 14:35	fiks/drift-kjolvann	7f862b7d7+	dbg23o	OK	21	3d	alene	
+2026-12-13 14:41	fiks/drift-kjolvann	7f862b7d7+	wetshot	OK	373	3d	alene	
+2026-12-13 14:43	fiks/drift-kjolvann	7f862b7d7+	f1test	OK	123	3d	alene	
+2026-12-13 14:44	fiks/drift-kjolvann	7f862b7d7+	gfxtest	OK	38	3d	alene	
+2026-12-13 14:46	fiks/drift-kjolvann	7f862b7d7+	sunshot	OK	101	3d	alene	
+2026-12-13 14:48	fiks/drift-kjolvann	7f862b7d7+	monster	OK	130	3d	alene	
+2026-12-13 15:04	fiks/drift-kjolvann	7f862b7d7+	dtmshot	OK	972	3d	alene	
+2026-12-13 15:11	fiks/drift-kjolvann	7f862b7d7+	driftwake	FEIL	358	3d	alene	FEIL drifting, the minute stores the leeway  ['idle', None]
+2026-12-13 15:12	fiks/drift-kjolvann	7f862b7d7+	mellomsjotest	OK	60	3d	alene	
+2026-12-13 15:14	fiks/drift-kjolvann	7f862b7d7+	seatrytest	OK	168	3d	alene	
+2026-12-13 15:17	fiks/drift-kjolvann	7f862b7d7+	wakeshot	OK	155	3d	alene	
+2026-12-13 15:20	fiks/drift-kjolvann	7f862b7d7+	stromshot	OK	162	3d	alene	
+2026-12-13 15:25	fiks/drift-kjolvann	7f862b7d7+	brottshot	OK	334	3d	alene	
+2026-12-13 15:26	fiks/drift-kjolvann	7f862b7d7+	sjoflimmer	OK	57	3d	alene	
+2026-12-13 15:34	fiks/drift-kjolvann	7f862b7d7+	trackfollow	OK	475	3d	alene	
+2026-12-13 15:36	fiks/drift-kjolvann	7f862b7d7+	helmjit	OK	143	3d	alene	
+2026-12-13 16:03	fiks/drift-kjolvann	7f862b7d7+	hull3d	OK	1620	3d	alene	
+2026-12-13 16:04	fiks/drift-kjolvann	7f862b7d7+	krengtest	OK	47	3d	alene	
+2026-12-13 16:05	fiks/drift-kjolvann	7f862b7d7+	routetest	FEIL	32	lite	alene	FEIL Kast loss setter ruta i gang, og kartplotteren står åpen  {'plan': False, 'plot': True, 'g3': False}
+2026-12-13 16:09	fiks/drift-kjolvann	7f862b7d7+	driftwake	FEIL	59	3d	alene	FEIL the small boats' lines miss by under 10 cm  ['skiff']
+2026-12-13 16:14	fiks/drift-kjolvann	7f862b7d7+	driftwake	OK	60	3d	alene	
+2026-12-13 16:16	fiks/drift-kjolvann	7f862b7d7+	wakeshot	OK	146	3d	alene	
+2026-12-13 16:17	fiks/drift-kjolvann	7f862b7d7+	sjoflimmer	FEIL	59	3d	alene	FEIL the fetch along this shore does change Tb (else the test proves nothing)  4.18-5.71 s
+2026-12-13 16:20	fiks/drift-kjolvann	7f862b7d7+	skumkant	OK	157	3d	alene	
+2026-12-13 16:21	fiks/drift-kjolvann	7f862b7d7+	gfxtest	OK	42	3d	alene	
+2026-12-13 16:21	fiks/drift-kjolvann	7f862b7d7+	dbg23o	OK	23	3d	alene	
+2026-12-13 16:22	fiks/drift-kjolvann	7f862b7d7+	mellomsjotest	OK	59	3d	alene	
 2026-12-11 12:36	feat/plan-stopplogg	8479882c5	driftsplan3test	FEIL	21	lite	samtidig	FEIL I four days of nets: the plan moves a field only when the catch falls, not at every haul [3, 2, 1]
 2026-12-11 12:36	feat/plan-stopplogg	8479882c5	skipdrift	OK	13	lite	samtidig	
 2026-12-11 12:37	feat/plan-stopplogg	8479882c5	fleet2test	OK	13	lite	samtidig	
@@ -8395,3 +8428,5 @@
 2026-12-13 13:12	worktree-driftvektor	0bed8a58b+	mobtest	OK	202	lite	samtidig	
 2026-12-13 13:13	worktree-driftvektor	0bed8a58b+	charttest	OK	44	lite	alene	
 2026-12-13 15:28	worktree-lydslidere	9a03abdc6+	cashfxtest	OK	6	lite	alene	
+2026-12-13 16:27	fiks/drift-kjolvann	eed4ac5d1	driftwake	OK	53	3d	alene	
+2026-12-13 16:29	fiks/drift-kjolvann	eed4ac5d1	wakeshot	OK	146	3d	alene	
