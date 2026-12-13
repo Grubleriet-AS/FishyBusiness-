@@ -8390,3 +8390,7 @@
 2026-12-11 14:11	feat/plan-stopplogg	f1657bb4c	driftsplan2ui	OK	11	lite	samtidig	
 2026-12-11 14:12	feat/plan-stopplogg	f1657bb4c	skipdrift	OK	13	lite	samtidig	
 2026-12-11 14:12	feat/plan-stopplogg	f1657bb4c	feedbacktest	OK	12	lite	samtidig	
+2026-12-13 13:09	worktree-driftvektor	0bed8a58b+	trip2	OK	23	lite	samtidig	
+2026-12-13 13:11	worktree-driftvektor	0bed8a58b+	etikett	OK	122	lite	samtidig	
+2026-12-13 13:12	worktree-driftvektor	0bed8a58b+	mobtest	OK	202	lite	samtidig	
+2026-12-13 13:13	worktree-driftvektor	0bed8a58b+	charttest	OK	44	lite	alene	

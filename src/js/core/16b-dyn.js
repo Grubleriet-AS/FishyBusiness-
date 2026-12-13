@@ -155,6 +155,14 @@ function dynSog(b = S.boat){
 }
 // the share of her speed through the water the minute step made good over the ground last minute (for the pose between the minutes)
 function sailSogF(b = S.boat){ const m = SOGM.get(b); return m && m.t >= S.t - 1 ? m.f : 1; }
+// The drift vector the charts draw while she lies still (Magnus 13.12.2026): the last minute's drift (lieDrift: wind, waves and the tide's
+// stream, less what the drift anchor takes) carried on DRIFTV.min minutes. None while the engine runs her (up) or works the gear, nor under the knots in kn.
+const DRIFTV = {min:30, kn:0.05};
+function driftVec(b = S.boat){
+  const dv = b && b.drv; if (!dv || dv.up || dv.st !== b.status || dv.t < S.t - 1 || b.port || b.anch || b.gop || b.status === 'sailing' || (typeof tutOn === 'function' && tutOn())) return null;
+  const kn = Math.hypot(dv.x, dv.y) / gridScale(b.pos) / NM * 60; if (!(kn >= DRIFTV.kn)) return null;
+  return {x:dv.x * DRIFTV.min, y:dv.y * DRIFTV.min, kn, cog:Math.atan2(dv.x, -dv.y)};
+}
 // The minute step (sail, 05-vessels.js: time caught up, the game closed, the company's other vessels) with the stream: she has gone
 // the minute's way through the water along the route, and over the ground that is curSogF of it. Put on here round sail and not in
 // it, because another session has 05-vessels.js while F8b is built (11.11.2026); to be moved into sail (the backlog, «F8b»). A minute

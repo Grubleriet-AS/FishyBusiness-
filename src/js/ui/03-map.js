@@ -656,6 +656,20 @@ function sjvChartSvg(u, bp){
     '<circle cx="' + w.p.x + '" cy="' + w.p.y + '" r="' + (18 * u) + '" fill="none" stroke="' + c + '" stroke-opacity=".45" stroke-width="' + (1.2 * u) + '"/>' +
     txt({x:w.p.x + 20 * u, y:w.p.y + 16 * u}, 'CPA ' + w.cpa + ' m · ' + sjvWhen(w), 'lbl-ais pl', 10.5 * u, 'stroke-width="' + (3 * u) + '" style="fill:' + c + '"') + '</g>';
 }
+// the drift vector lying still (core/16b-dyn.js driftVec): where she will be in half an hour, at least long enough to show which way and
+// never past the edge of the view, with the knots at its tip; {svg, box} (the label's box, which the names keep clear of)
+function driftSvg(u, bp){
+  const v = driftVec(); if (!v) return {svg:'', box:null};
+  const vr = svg.getBoundingClientRect(), hh = MAP_H / view.z / 2, ww = hh * (vr.width / (vr.height || 1));
+  const lo = {x:view.cx - ww + 90 * u, y:view.cy - hh + 60 * u}, hi = {x:view.cx + ww - 90 * u, y:view.cy + hh - 60 * u};
+  let f = Math.max(1, 28 * u / Math.hypot(v.x, v.y));
+  for (const k of ['x', 'y']) if (v[k]){ const m = ((v[k] > 0 ? hi[k] : lo[k]) - bp[k]) / v[k]; if (m > 0) f = Math.min(f, m); }
+  const tip = {x:bp.x + v.x * f, y:bp.y + v.y * f}, hd = 6 * u, dg = v.cog * 180 / Math.PI;
+  const shape = da => '<line x1="' + bp.x + '" y1="' + bp.y + '" x2="' + tip.x + '" y2="' + tip.y + '"' + da + '/><path transform="translate(' + tip.x + ' ' + tip.y + ') rotate(' + dg.toFixed(1) + ')" d="M' + (-hd * 0.7) + ',' + hd + 'L0,0L' + (hd * 0.7) + ',' + hd + '"/>';
+  const t = 'Drift ' + fmt(v.kn, 1) + ' kn', sz = 11.5 * u, left = v.x < 0, x = tip.x + (left ? -6 : 6) * u, y = tip.y + (v.y >= 0 ? 13 : -6) * u, w = t.length * sz * 0.56;
+  return {svg:'<g class="drift" pointer-events="none"><g class="h" stroke-width="' + (4 * u) + '">' + shape('') + '</g><g stroke-width="' + (2 * u) + '">' + shape(' stroke-dasharray="' + (5 * u) + ' ' + (3 * u) + '"') + '</g></g>'
+    + txt({x, y}, t, 'lbl-drift', sz, 'stroke-width="' + (3 * u) + '"' + (left ? ' text-anchor="end"' : '')), box:[left ? x - w : x - 2 * u, y - sz * 0.8, left ? x + 2 * u : x + w, y + sz * 0.3]};
+}
 function renderAisCard(){ const el = $('aisCard'); if (!AISSEL){ el.hidden = true; return; } const n = AISNOW.find(q => q.id === AISSEL); if (!n){ el.hidden = true; return; } el.innerHTML = aisInfo(n); el.hidden = false; $('aisX').onclick = () => { AISSEL = null; renderAisCard(); renderDyn(); }; }
 // the stream through the sounds (Fysikk 4 F8a, 10.11.2026; core/06e-anchor.js stromSum, src/data/strom.json): an arrow where a sound's own
 // stream runs at half a knot or more, along each sound in the view (the coastal current and the tide's stream along the coast, together
@@ -755,6 +769,7 @@ function renderDyn(){
     if (pl || n.rs ? sel || view.z > 1.5 || n.rs : sel || (view.z > 5 && !moored && coastLbl)) (pl || n.rs ? plLbl : aisLbl).push(n);
   }
   g.push(sjvChartSvg(u, bp));   // the rules of the road (Ø11.1)
+  const drift = driftSvg(u, bp); if (drift.box) lblBox.push(drift.box); g.push(drift.svg);
   for (const n of plLbl.concat(aisLbl)){
     const sel = AISSEL === n.id, sz = (n.player ? 11 : 10) * u, p = {x:n.p.x + (n.player ? 11 : 8) * u, y:n.p.y - (n.player ? 9 : 6) * u}, bx = [p.x - 2 * u, p.y - sz * 0.8, p.x + String(n.name).length * sz * 0.56, p.y + sz * 0.3];
     // (the players and the one picked always, over what stands; the fishing boats only where nothing is)
