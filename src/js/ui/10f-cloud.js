@@ -812,11 +812,12 @@ function aliveCheck(){
     if (b.vis){
       const s = ALIVE.seen[id];
       if (!s || s.t !== b.t){ ALIVE.seen[id] = {t:b.t, at:now}; continue; }
-      if (now - s.at < ALIVE_WAIT) continue;
+      if (now - s.at < ALIVE_WAIT || !ERR.ready) continue;   // (kept until this page can send: a page that dies while it loads leaves it for the next)
     }
     delete ALIVE.seen[id]; delete a[id]; changed = true;
     if (!b.vis) continue;
     const where = !b.ready ? 'under lasting' : b.view === '3d' ? '3d' : 'kart', mins = Math.round((now - b.t) / 60000);
+    delete CLOUD.errSeen[('Krasj: siden stoppet mens den var på skjermen · ' + where).slice(0, 160)];   // (each dead page is its own crash, not «the same error once»)
     cloudErr('Krasj: siden stoppet mens den var på skjermen · ' + where, 'crash',
       JSON.stringify({version:b.v, up_s:b.up, view:b.view, lvl:b.lvl, js_mb:b.mem, gl_mb:b.gl == null ? null : b.gl, min_ago:mins}), 'crash',
       {sid:b.sid, spor:Array.isArray(b.spor) ? b.spor : null});

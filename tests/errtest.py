@@ -119,8 +119,9 @@ async def main():
         hj = json.loads(hang[0]['stack']) if hang else {}
         check(len(hang) == 1 and hang[0]['msg'].startswith('Heng: spillet sto stille i 5–10 s') and 5 <= hj.get('s', 0) < 10, 'a page that stood still for seconds is sent as a hang, with how long', hang)
         # a page that stops on the screen while this one runs (Safari reloads a crashed page at once, within the 25 s): told while this
-        # one runs, not first at some later start; and the page that woke is never told
-        await pg.evaluate("(() => { const a = JSON.parse(localStorage.getItem('dsb_alive') || '{}'); a.pmid = {t:Date.now() - 30000, vis:true, up:120, view:'kart', ready:true, v:'midver'}; localStorage.setItem('dsb_alive', JSON.stringify(a)); })()")
+        # one runs, not first at some later start, also in the same view as the crash told above (each dead page is its own); and the
+        # page that woke is never told
+        await pg.evaluate("(() => { const a = JSON.parse(localStorage.getItem('dsb_alive') || '{}'); a.pmid = {t:Date.now() - 30000, vis:true, up:120, view:'3d', ready:true, v:'midver'}; localStorage.setItem('dsb_alive', JSON.stringify(a)); })()")
         n0 = len(calls); t0 = time.time()
         for _ in range(70):
             if any(c[0] == 'tm_error' and c[1]['src'] == 'crash' for c in calls[n0:]): break
