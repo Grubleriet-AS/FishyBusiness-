@@ -753,7 +753,7 @@ function haulUnit(g, H, SL){
     // cod nets keep theirs as bycatch (§ 44)
     if (sp === 'breiflabb' && soakKind(s) === 'brf' && brfClosed(mid, H)){ if (!g.brf39){ g.brf39 = 1; log('Breiflabben slippes ut: garnfiske etter breiflabb er forbudt nord for 62° N fra 20. desember til og med 20. mai (høstingsforskriften § 39).', 'The anglerfish is let go: net fishing for anglerfish is forbidden north of 62° N from 20 December to 20 May (høstingsforskriften § 39).'); } continue; }
     const age = kg > 0 ? S.t / 60 - ts / kg : 0;
-    const fresh = soakFreshOf(soakKind(s), age, g.soak, soakWater(s, H));
+    const fresh = soakFreshOf(soakKind(s), age, g.soak, soakWater(s, H)); (g.fq || (g.fq = {}))[sp] = fresh;
     if (g.thief){ const t = kg * g.thief.f; g.stolen = (g.stolen || 0) + t; if (!g.told){ g.told = true; log(g.thief.k === 'hval' ? 'Spermhvalen følger båten og tar fisk av lina.' : 'Håkjerring har tatt fisk av lina.', g.thief.k === 'hval' ? 'A sperm whale is following the boat and taking fish off the line.' : 'Greenland sharks have taken fish off the line.'); } g.kg += landFish(sp, kg - t, gearKey(s), s.mesh, mid, H, hook, fresh, g); continue; }
     g.kg += landFish(sp, kg, gearKey(s), s.mesh, mid, H, hook, fresh, g);
   }
@@ -832,8 +832,17 @@ function landCrabs(g, n, kg){
   }
   void kg;
 }
+// (#611) what is left on the haul below the next fish's weight when the last slice is aboard comes up as that fish by chance, the
+// leftover over its weight, so a haul lands on average what the gear held. Before, it was dropped: a tub of bankline holds 4-12 kg of
+// halibut and the fish are about 12 kg, so most single tubs came up empty
+function haulLast(g, s, H){
+  const F = g.fa, N = g.fn; if (!F || !N) return;
+  for (const sp in F){ const kg = F[sp], w = N[sp]; if (!SPECIES[sp] || !(kg > 0.001) || !(w > kg) || Math.random() >= kg / w) continue;
+    g.kg += landFish(sp, w - kg, gearKey(s), s.mesh, setMid(s), H, s.kind === 'line', (g.fq || {})[sp], g); }
+}
 function finishHaul(g, H){
   const b = S.boat, s = S.sets.find(x => x.id === g.sid); if (!s){ gopEnd(g); return; }
+  haulLast(g, s, H);
   const W = wearOf(s, g), cond = W.cond;
   S.sets.splice(S.sets.indexOf(s), 1);
   { const e = (S.gearLog || []).find(x => x.id === s.id); if (e){ e.tHaul = S.t; e.kg = Math.round(g.kg || 0); } }
