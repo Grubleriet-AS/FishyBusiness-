@@ -22,16 +22,16 @@ function bookSales(){
       return h + '<div class="pg-sum">' + BKL('Totalt ', 'Total ') + fmt(x.kg, 0) + ' kg · ' + kr(x.total) + '</div><p class="hw bk-note">' + BKL('Denne landingen ble ført før sluttsedlene kom i boka.', 'This landing was entered before the landing notes came into the book.') + '</p>';
     }
     const bySp = {}; for (const r of d.ln) (bySp[r[0]] = bySp[r[0]] || []).push(r);
-    let sumKr = 0, sumKg = 0, sumN = 0;
+    let sumKr = 0, sumKg = 0, sumN = 0, sumRk = 0, pkW = false;   // (sumRk: the round weight, as in the hold; pkW: a line weighed gutted, tilbakemelding #1215)
     h += '<table class="lg bk-st bk-one"><thead><tr><th>' + BKL('Fiskeslag', 'Species') + '</th><th>' + BKL('Str.', 'Size') + '</th><th>' + BKL('Kv.', 'Gr.') + '</th><th>' + BKL('Tilst.', 'Cond.') + '</th><th>kg</th><th>' + BKL('Kr/kg', 'NOK/kg') + '</th><th>' + BKL('Beløp', 'Amount') + '</th></tr></thead><tbody>';
     for (const sp of Object.keys(bySp)){
       const sd = SPECIES[sp];
-      bySp[sp].forEach(([, c, g, gut, kg, sum, n, fz], i) => { const cl = sd && sd.cls[c], wk = gut && sd ? kg / sd.uh : kg; sumKr += sum; sumKg += Math.round(wk); sumN += n || 0;
+      bySp[sp].forEach(([, c, g, gut, kg, sum, n, fz], i) => { const cl = sd && sd.cls[c], wk = gut && sd ? kg / sd.uh : kg; sumKr += sum; sumKg += Math.round(wk); sumN += n || 0; sumRk += kg; if (wk !== kg) pkW = true;
         h += '<tr' + (i === 0 ? ' class="bk-new"' : '') + '><td class="hw">' + (i === 0 ? spName(sp) : '') + '</td><td>' + (cl ? cl[2] : '') + '</td><td>' + g + '</td><td>' + (gut && !(SPECIES[sp] || {}).whole ? BKL('sløyd', 'gutted') : BKL('rund', 'round')) + (fz ? BKL(', fryst', ', frozen') : '') + '</td><td>' + fmt(Math.round(wk), 0) + (sd && sd.stkSale && n ? ' (' + fmtC(n) + BKL(' stk.)', ' pcs)') : '') + '</td><td>' + (sd && sd.stkSale && n ? fmt(sum / n, 2) + BKL(' per stk.', ' a piece') : fmt(sum / Math.max(wk, 0.01), 2)) + '</td><td>' + fmt(sum, 0) + '</td></tr>'; });
     }
     h += '</tbody></table>';
     const row = (a, b, cls) => '<div class="bk-row' + (cls ? ' ' + cls : '') + '"><span>' + a + '</span><span class="hw">' + b + '</span></div>';
-    h += '<div class="bk-tot">' + row(BKL('Sum fangst', 'Catch in all'), fmt(sumKg, 0) + ' kg · ' + kr(sumKr));
+    h += '<div class="bk-tot">' + row(BKL('Sum fangst', 'Catch in all'), fmt(sumKg, 0) + ' kg' + (pkW ? ' (' + fmt(sumRk, 0) + BKL(' kg rund vekt', ' kg round weight') + ')' : '') + ' · ' + kr(sumKr));
     const bon = [];
     if (d.ex) for (const n in d.ex) if (d.ex[n][1] > 0) bon.push([n === 'lever' ? BKL('Lever', 'Liver') : BKL('Rogn', 'Roe'), kr(d.ex[n][1])]);
     if (d.st && d.st[1] > 0) bon.push([BKL('Innloggingsbonus ', 'Login bonus ') + pctS(d.st[0]), kr(d.st[1])]);

@@ -351,6 +351,9 @@ function portSlip(){
     if (ls.ordKr > 0.5) h.push(row(LN('Tillegg for bestillinger', 'Order premiums'), '', fmt(ls.ordKr, 0)));
     if (ls.streak && ls.streak.kr > 0) h.push(row(LN('Innloggingsbonus +', 'Login bonus +') + fmt(ls.streak.pct, 0) + ' %', '', fmt(ls.streak.kr, 0)));
     h.push('<tr class="sum"><td>' + t('total') + '</td><td></td><td></td><td>' + fmt(ls.lines.reduce((a, r) => a + pkOf(r), 0), 0) + '</td><td></td><td>' + fmt(ls.total, 0) + '</td></tr>');
+    // gutted lines weigh without head and guts (round / uh), the hold in round weight: the note says the round weight too, so a sjark with
+    // 6.5 t in the hold does not seem to land 4.7 t (tilbakemelding #1215)
+    if (ls.lines.some(r => pkOf(r) !== Math.round(r.kg))) h.push(row(LN('Rund vekt, som i lasterommet (sløyd u/h veies uten hode og innvoller)', 'Round weight, as in the hold (gutted fish is weighed without head and guts)'), fmt(ls.lines.reduce((a, r) => a + r.kg, 0), 0), ''));
     // the sales organisation's deductions (TREKK, 03-simulation.js), the crew's share of what is left, and what comes to the cash box
     const tk = ls.tk || {sum:0}, pc = v => fmt(v * 100, 2).replace(/0$/, '').replace(/[,.]0$/, '') + ' %';
     for (const [k, no, en] of [['lag', 'Lagsavgift til Fiskesalgslaget', 'Sales organisation levy'], ['pens', 'Pensjonstrekk, Fiskerkassa', 'Pension levy'], ['prod', 'Produktavgift til folketrygden', 'Product levy (social security)'],
