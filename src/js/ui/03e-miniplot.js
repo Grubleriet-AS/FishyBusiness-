@@ -106,6 +106,7 @@ function miniPaint(){
     for (const w of S.plan.wps.slice(Math.max(S.plan.idx, pose.idx || 0))) ctx.lineTo(X(w.x), Y(w.y)); ctx.stroke(); ctx.setLineDash([]);
   }
   miniSjv(ctx, X, Y, p, dpr);   // the rules of the road (Ø11.1)
+  miniDrift(ctx, X, Y, p, dpr);
   const s = 7 * dpr; ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(pose.hd);
   ctx.beginPath(); ctx.moveTo(0, -s * 1.3); ctx.lineTo(s * 0.7, s); ctx.lineTo(0, s * 0.55); ctx.lineTo(-s * 0.7, s); ctx.closePath();
   ctx.fillStyle = '#d02878'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * dpr; ctx.fill(); ctx.stroke(); ctx.restore();
@@ -150,6 +151,19 @@ function miniSjv(ctx, X, Y, p, dpr){
   const tx = cx + (cx > W / 2 ? -r - 3 * dpr : r + 3 * dpr), ty = cy > H - 70 * dpr ? cy - r - 3 * dpr : cy + 4 * dpr, label = 'CPA ' + w.cpa + ' m';
   ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(6,16,24,.75)'; ctx.strokeText(label, tx, ty); ctx.fillStyle = c; ctx.fillText(label, tx, ty);
   ctx.restore();
+}
+// the drift vector lying still, as the big chart has it (03-map.js driftSvg): half an hour on, at least long enough to show which way and kept
+// inside it, under «N ↑» and the fish legend and above the GPS along the foot (as miniSjv keeps its ring)
+function miniDrift(ctx, X, Y, p, dpr){
+  const v = driftVec(); if (!v) return;
+  const a = {x:X(p.x), y:Y(p.y)}, dx = X(p.x + v.x) - a.x, dy = Y(p.y + v.y) - a.y, W = ctx.canvas.width, H = ctx.canvas.height, hd = 5 * dpr;
+  let f = Math.max(1, 22 * dpr / (Math.hypot(dx, dy) || 1));
+  for (const [d, q, lo, hi] of [[dx, a.x, 8 * dpr, W - 8 * dpr], [dy, a.y, 46 * dpr, H - 58 * dpr]]) if (d){ const m = ((d > 0 ? hi : lo) - q) / d; if (m > 0) f = Math.min(f, m); }
+  const t = {x:a.x + dx * f, y:a.y + dy * f};
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.translate(t.x, t.y); ctx.rotate(v.cog);
+  const draw = (col, lw, dash) => { ctx.strokeStyle = col; ctx.lineWidth = lw * dpr; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(0, Math.hypot(t.x - a.x, t.y - a.y)); ctx.lineTo(0, 0); ctx.stroke();
+    ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(-hd * 0.7, hd); ctx.lineTo(0, 0); ctx.lineTo(hd * 0.7, hd); ctx.stroke(); };
+  draw('rgba(6,16,24,.75)', 3.6, []); draw('#e8f4ff', 1.8, [5 * dpr, 3 * dpr]); ctx.restore();
 }
 // four times a second while she moves, so her position on it keeps up (once a second when she lies still)
 if (MINIP.el){ MINIP.el.addEventListener('click', () => openPlotter()); let last = 0;
