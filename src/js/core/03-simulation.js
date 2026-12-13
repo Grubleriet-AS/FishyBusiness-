@@ -764,12 +764,11 @@ function density(sp, p, H){ const q = denPlace(p); return q ? denSp(sp, q, H, de
 // The landing notes' Vest-Finnmark (main area 04) starts north of a staircase, not one latitude (#611): Fiskeridirektoratet's layer
 // hovedomraader_fom_2018 (gis.fiskeridir.no, MapServer/133), point by point 13.12.2026. Tromsøflaket north of 70.5° N is 04; Øst-Finnmark
 // (03) starts at about 25.9° E. In the Troms fjords at 19.5–19.9° E the line runs on the diagonal; the fjord basins are × 0.12 either way.
-const bkArea04Lat = lon => lon < 16 ? 71 : lon < 18 ? 70.5 : lon < 19.5 ? 70 : 69.25;
 function eggaArea(p, d, H, E){
   const win = sstep(280, 400, d) * (1 - sstep(1000, 1150, d)); if (win <= 0) return 0;
   const ll = natLL(p), lat = ll.lat, lon = ll.lon; if (lat < 62) return 0;
   let a = 0.15 + 0.85 * sstep(67.6, 68.8, lat);
-  if (lat > bkArea04Lat(lon)) a *= lon > 25.9 ? 0.6 : 0.4;
+  if (lat > (lon < 16 ? 71 : lon < 18 ? 70.5 : lon < 19.5 ? 70 : 69.25)) a *= lon > 25.9 ? 0.6 : 0.4;
   if (lat > 67.4 && lat < 68.4 && lon > 13.6 && lon < 16.5) a *= 0.15;      // Vestfjorden, inside the Lofoten wall
   if (E < 0.4 && lat > 68.8) a *= 0.12;                                     // the sheltered fjord basins
   const w = seasonal([1, 0.8, 0.4, 0.1, 0, 0, 0, 0, 0.1, 0.4, 0.8, 1], H);
@@ -886,12 +885,11 @@ function stkHourLayer(s, D, g){
 // (#611) whether the place is fished down by the players' boats (yours and the others', S.stock), as a fisherman hears it: how far
 // down against the usual (below 0.85 counts), about how many hours until it is back to 0.9 if nobody fishes it (the cells round it
 // run forward with the same hours as stockHour), and the nearest named ground within 15 km that is not fished down. Null where it is not
-const FDC = {k:'', v:null};   // (the last answer, per cell and game hour: the guide draws often)
 function fishedDown(p, H){
-  if (!S.stock || !p) return null; const key = stockIdx(p) + ',' + Math.floor(H) + ',' + Object.keys(S.stock).length; if (FDC.k === key) return FDC.v;
-  FDC.k = key; FDC.v = fishedDownNow(p, H); return FDC.v;
+  if (!S.stock || !p) return null; const C = fishedDown.c || (fishedDown.c = {k:'', s:null, v:null}), key = stockIdx(p) + ',' + Math.floor(H);   // (the last answer, per cell, game hour and stock layer, which stockHour makes anew each hour: the guide draws often)
+  if (C.k !== key || C.s !== S.stock){ C.k = key; C.s = S.stock; C.v = fishedDownAt(p, H); } return C.v;
 }
-function fishedDownNow(p, H){
+function fishedDownAt(p, H){
   const dev = stockDev(p); if (dev >= 0.85) return null;
   const c = stockIdx(p), cx = gridKeyX(c), cy = gridKeyY(c); let s = {};
   for (let x = cx - 4; x <= cx + 4; x++) for (let y = cy - 4; y <= cy + 4; y++){ const k = gridKey(x, y), v = stkGet(S.stock, k); if (v < 1) stkSet(s, k, v); }

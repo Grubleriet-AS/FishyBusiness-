@@ -10,14 +10,15 @@ export default function (t){
   S.t = Math.round((Date.UTC(2028, 5, 15, 6) - K.EPOCH) / 6e4);
   const H = S.t / 60, a = P(69.40, 17.00), L = 4.5, dir = {x:1, y:0}, z = {x:a.x + dir.x * L, y:a.y + dir.y * L};
   const near = q => Math.hypot(q.x - a.x, q.y - a.y) < 1;   // the fish stand within a kilometre of the end she set from
-  const keep = {density:K.get('density'), gearVertF:K.get('gearVertF'), luck:K.get('luck')};
-  K.set('density', (sp, q) => sp === 'blakveite' && near(q) ? 0.5 : 0); K.set('gearVertF', () => 1); K.set('luck', () => 1);
+  const keep = {denPlace:K.get('denPlace'), denSp:K.get('denSp'), gearVertF:K.get('gearVertF'), luck:K.get('luck')};
+  const den = f => { K.set('denPlace', q => ({p:q})); K.set('denSp', (sp, Q) => f(sp, Q.p)); };   // (soakHour reads the place once a point, then each species)
+  den((sp, q) => sp === 'blakveite' && near(q) ? 0.5 : 0); K.set('gearVertF', () => 1); K.set('luck', () => 1);
   try {
     const mk = () => ({id:'x', vid:S.cur, kind:'line', lk:'bank', n:10, hooks:3000, a:{...a}, b:{...z}, tSet:S.t - 60, depth:700, acc:{}, dead:0, baitW:{makrell:10}});
     // the same string fished at one point all along: what a whole string on the fish takes in the hour
-    K.set('density', sp => sp === 'blakveite' ? 0.5 : 0); S.bstk = {}; const full = mk(); K.soakHour(full, H);
+    den(sp => sp === 'blakveite' ? 0.5 : 0); S.bstk = {}; const full = mk(); K.soakHour(full, H);
     const kgFull = (full.acc.blakveite || {}).kg || 0;
-    K.set('density', (sp, q) => sp === 'blakveite' && near(q) ? 0.5 : 0); S.bstk = {}; const s = mk(); K.soakHour(s, H);
+    den((sp, q) => sp === 'blakveite' && near(q) ? 0.5 : 0); S.bstk = {}; const s = mk(); K.soakHour(s, H);
     const kg = (s.acc.blakveite || {}).kg || 0, cells = Object.keys(S.bstk).filter(k => S.bstk[k] < 1).length;
     t.ok(kgFull > 0, `(en hel lenke på fisken tar ${kgFull.toFixed(1)} kg blåkveite den første timen)`);
     t.near(kg / kgFull, 1 / 5, 0.05, `lenka der fisken bare står den første kilometeren, tar en femtedel av en hel lenke (fikk ${(kg / kgFull).toFixed(2)})`);

@@ -999,7 +999,7 @@ function soakHour(s, H){
   const skN = key === 'garn' && G.skrei ? 1 + G.skrei * skreiShare(mid, H) : 1;
   // (#611) the fish along the whole string, and the stock taken where it stands: a string of ten tubs is 4.5 km, and read at its middle
   // it fished 2.25 km from where the echo sounder was read, and took a whole set from one cell of the Greenland halibut's layer
-  const pts = setPts(s), den = sp => { let v = 0; for (const q of pts) v += density(sp, q, H); return v / pts.length; }, take = (kg, sp) => { for (const q of pts) takeStock(q, kg / pts.length, sp); };
+  const pts = setPts(s), pq = pts.map(denPlace), T = denTime(H), den = sp => { let v = 0; for (const q of pq) if (q) v += denSp(sp, q, H, T); return v / pts.length; }, take = (kg, sp) => { for (const q of pts) takeStock(q, kg / pts.length, sp); };
   for (const sp in sel){ const r = 30 * G.q * qA * (sp === 'torsk' ? skN : 1) * units * sel[sp] * den(sp) * luck(sp) * lineB(sp) * f * cond * gearVertF(sp, key, mid, H); if (r > 0){ add(sp, r, r / SPECIES[sp].size[0]); tot += r; if (!SPECIES[sp].stk) gen += r; else if (!s.dry) take(r, sp); } }
   if (!s.dry && gen > 0) take(gen);
   // amphipods (marflo) and hagfish eat what hangs dead in the gear after the first day

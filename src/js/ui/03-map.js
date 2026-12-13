@@ -475,12 +475,13 @@ function renderStatic(){
   if (VIND && view.z > 2){ let d = ''; const r = (view.z > 5 ? 5 : 3.6) * u; for (const q of VIND.t){ const x = q[0] / 1000, y = q[1] / 1000; if (!inV(x, y)) continue;
       for (let k = 0; k < 3; k++){ const a = k * 2.0944; d += 'M' + x.toFixed(3) + ',' + y.toFixed(3) + 'l' + (Math.sin(a) * r).toFixed(4) + ',' + (-Math.cos(a) * r).toFixed(4); } }
     if (d) g.push('<path d="' + d + '" fill="none" stroke="#a3268f" stroke-width="' + (1.1 * u) + '" stroke-linecap="round"/>'); }
-  // (#611) the sea fished down by the boats, yours and the others' (S.stock below 0.85): a soft patch on each 2 km cell whose middle is at
-  // sea, redder the further down, under the catch marks, so a player who finds no fish sees where the boats have been and where not
-  if (S.stock && view.z > 1.2){ const c = STK.c, R = 0.62 * c, lv = [[], [], []];
-    for (const k in S.stock){ const v = S.stock[k]; if (!(v < 0.85)) continue; const K = +k, x = (gridKeyX(K) + 0.5) * c, y = (gridKeyY(K) + 0.5) * c; if (!inV(x, y)) continue;
-      let land = true; try { land = isLand({x, y}); } catch (e){} if (land) continue;
-      lv[v < 0.45 ? 2 : v < 0.65 ? 1 : 0].push('<circle cx="' + x + '" cy="' + y + '" r="' + R + '"/>'); }
+  // (#611) the sea fished down by the boats, yours and the others' (S.stock below 0.85): a soft patch inside each 2 km cell whose middle is
+  // at sea, redder the further down, under the catch marks, so a player who finds no fish sees where the boats have been. Patches touch and
+  // do not overlap; at most 300 in view, the furthest down first, so a busy coast costs a phone a bounded number of shapes
+  if (S.stock && view.z > 2){ const c = STK.c, R = 0.5 * c, F = [], MAX = 300;
+    for (const k in S.stock){ const v = S.stock[k]; if (!(v < 0.85)) continue; const K = +k, x = (gridKeyX(K) + 0.5) * c, y = (gridKeyY(K) + 0.5) * c; if (inV(x, y)) F.push([v, x, y]); }
+    if (F.length > MAX) F.sort((a, b) => a[0] - b[0]).length = MAX;
+    const lv = [[], [], []]; for (const [v, x, y] of F){ let land = true; try { land = isLand({x, y}); } catch (e){} if (!land) lv[v < 0.45 ? 2 : v < 0.65 ? 1 : 0].push('<circle cx="' + x + '" cy="' + y + '" r="' + R + '"/>'); }
     lv.forEach((a, i) => { if (a.length) g.push('<g class="fdown" fill="#d0452c" fill-opacity="' + [0.14, 0.22, 0.32][i] + '">' + a.join('') + '</g>'); }); }
   // own catch marks, coloured by kilos per hour; each is gone from the chart 12 game hours after it was made (Jonas 05.10.2026: «Prikkene
   // med fangst-rate skal forsvinne etter 12 in-game timer»), and renderDyn redraws when the next one runs out
