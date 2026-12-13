@@ -614,12 +614,25 @@ function ptPred(q, w, t){
   // on her route: where the route puts her, for as long as the server keeps her report (two minutes); no guessing
   const R = q.R === undefined ? (q.R = peerRoute(q.rt)) : q.R;
   if (R) return routeWalk(q, R, spd * Math.min(t, 120), q.hd);
-  const te = t <= PT_MAX ? t : PT_MAX + PT_STOP * (1 - Math.exp(-(t - PT_MAX) / PT_STOP));
+  const te0 = t <= PT_MAX ? t : PT_MAX + PT_STOP * (1 - Math.exp(-(t - PT_MAX) / PT_STOP));
   const hdAt = u => q.hd + w * PT_TURN * (1 - Math.exp(-u / PT_TURN));
-  if (Math.abs(w) < 1e-4) return {x:q.x + Math.sin(q.hd) * spd * te, y:q.y - Math.cos(q.hd) * spd * te, hd:q.hd};
+  // the land ahead (tilbakemelding #1225, 13.12.2026): carried on blind along her heading she ran over the islands and through the side
+  // of a sound, some 1.5 km a minute at 8 kn, till the next report pulled her back. She stops a step or two short of the land and lies
+  // there (ld) till the next report. Looked for once per report and turn, in steps of about 20 m (at most 400), kept on the report
+  // (TLc); not when the report itself is on land (the far mask's 200 m closes a narrow sound), and nothing when the map cannot say
+  let C = q.TLc;
+  if (!C || C.x !== q.x || C.y !== q.y || C.hd !== q.hd || C.v !== q.v || C.w !== w){
+    C = q.TLc = {x:q.x, y:q.y, hd:q.hd, v:q.v, w, t:Infinity};
+    try {
+      const Tm = PT_MAX + PT_STOP, n = Math.min(400, Math.ceil(spd * Tm / 0.02)), du = Tm / n; let x = q.x, y = q.y;
+      if (!isLand(q)) for (let k = 1; k <= n; k++){ const h = hdAt((k - 0.5) * du); x += Math.sin(h) * spd * du; y -= Math.cos(h) * spd * du; if (isLand({x, y})){ C.t = Math.max(0, (k - 2) * du); break; } }
+    } catch (e){ C.t = Infinity; }
+  }
+  const ld = te0 >= C.t, te = ld ? C.t : te0;
+  if (Math.abs(w) < 1e-4) return {x:q.x + Math.sin(q.hd) * spd * te, y:q.y - Math.cos(q.hd) * spd * te, hd:q.hd, ld};
   const n = Math.min(24, 4 + Math.ceil(te / 2)), du = te / n; let x = q.x, y = q.y;
   for (let k = 0; k < n; k++){ const h = hdAt((k + 0.5) * du); x += Math.sin(h) * spd * du; y -= Math.cos(h) * spd * du; }
-  return {x, y, hd:hdAt(te)};
+  return {x, y, hd:hdAt(te), ld};
 }
 // the track's pose at real time now (ms): the prediction from the last report plus what is left of the gap from the one before
 function ptPose(T, now){
@@ -649,7 +662,7 @@ function peerStates(){
   for (const q of PEERS){
     const V = VESSELS[q.vtype] || VESSELS.trebat, moving = q.st === 'sailing' && q.v > 0.2;
     const T = ptTake(q, now), P = ptPose(T, now), p = {x:P.x, y:P.y}, age = (now - q.at) / 1000;
-    const v = moving ? (q.rt || age <= PT_MAX ? q.v : q.v * Math.exp(-(age - PT_MAX) / PT_STOP)) : 0;
+    const v = moving && !P.ld ? (q.rt || age <= PT_MAX ? q.v : q.v * Math.exp(-(age - PT_MAX) / PT_STOP)) : 0;   // (ld: she lies at the land, ptPred)
     out.push({id:'p' + q.id, name:peerName(q.boat), type:V.len >= 11 ? 'kyst' : 'sjark', p, hd:P.hd, cog:P.hd, v:Math.round(v * 10) / 10, st:q.st === 'fishing' ? 'fishing' : q.st === 'port' ? 'port' : 'out', player:true, vtype:q.vtype, L:V.len, B:V.beam || V.len / 3, liv:String(q.liv || '').slice(0, 160), lk:String(q.lk || '').slice(0, 64), ck:String(q.ck || '').slice(0, 300),
       user:q.user ? peerName(q.user).slice(0, 20) : '', fs:Math.max(0, +q.fs || 0)});
   }
