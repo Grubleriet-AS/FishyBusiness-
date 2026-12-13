@@ -1476,11 +1476,16 @@ def main():
             sql("insert into public.errors (msg, src, ts) select %s, %s - interval '10 minutes' from generate_series(1, 4)" % (CR, AT))
             K['four'] = sql("select public.err_alert(%s)" % AT)
             sql("delete from public.push_state where k like 'err_alert_at%'")
-            sql("insert into public.errors (msg, src, ts) select %s, %s - interval '5 minutes' from generate_series(1, 2)" % (CR, AT))
-            K['six'] = sql("select public.err_alert(%s)" % AT)
+            sql("insert into public.errors (msg, src, ts) values (%s, %s - interval '5 minutes')" % (CR, AT))
+            K['five'] = sql("select public.err_alert(%s)" % AT)
             K['body'] = sql("select coalesce((select replace(body, E'\n', ' | ') from public.push_queue where tag = 'dsb-err' order by id desc limit 1), '')")
+            # exactly twice the week's rate (8 an hour against 668 in 167 hours) pushes; just under (9 against 753) does not
             sql("delete from public.push_state where k like 'err_alert_at%'")
-            sql("insert into public.errors (msg, src, ts) select %s, %s - interval '3 days' from generate_series(1, 1200)" % (CR, AT))
+            sql("insert into public.errors (msg, src, ts) select %s, %s - interval '3 days' from generate_series(1, 668)" % (CR, AT))
+            sql("insert into public.errors (msg, src, ts) select %s, %s - interval '2 minutes' from generate_series(1, 3)" % (CR, AT))
+            K['twice'] = sql("select public.err_alert(%s)" % AT)
+            sql("delete from public.push_state where k like 'err_alert_at%'")
+            sql("insert into public.errors (msg, src, ts) select %s, %s - interval '3 days' from generate_series(1, 85)" % (CR, AT))
             sql("insert into public.errors (msg, src, ts) values (%s, %s - interval '1 minute')" % (CR, AT))
             K['usual'] = sql("select public.err_alert(%s)" % AT)
             K['anon'] = sql("select public.err_play_h(now(), now())", {}, 'anon', expect_err=True)[0]
@@ -1489,9 +1494,9 @@ def main():
         finally:
             sql("delete from public.errors where ts > now() + interval '20 days'; delete from public.sessions where id = '00000000-0000-4000-8000-0000000c4a51'")
             sql("update public.players set game_admin = false where id = '%s'; delete from public.push_subs where endpoint = 'https://push.test/adm'; delete from public.push_queue where tag = 'dsb-err'" % adm)
-        print(ok(K.get('play') == '1.00/167.00' and K.get('four') == '0' and K.get('six') == '1' and K.get('body', '').startswith('6 krasj siste time: 600 per 100 spilletimer, vanlig 0')
-                 and K.get('usual') == '0' and K.get('anon')),
-              'crashes push only on a rate: 4 in the hour no, 6 against a quiet week yes (with the rate and the usual), 7 against a week with the same rate no; the hours of play from start to last beat; no player reads them', K)
+        print(ok(K.get('play') == '1.00/167.00' and K.get('four') == '0' and K.get('five') == '1' and K.get('body', '').startswith('5 krasj siste time: 500 per 100 spilletimer, vanlig 0')
+                 and K.get('twice') == '1' and K.get('usual') == '0' and K.get('anon')),
+              'crashes push only on a rate: 4 in the hour no, 5 against a quiet week yes (with the rate and the usual), exactly twice the week\'s rate yes, just under no; the hours of play from start to last beat; no player reads them', K)
         # L1d, the error alert (20261110190000_err_kanal_uptime.sql): the page's channel is kept with the error (meta.ch, and an older
         # page without it still gets through); an error from the test edition pushes with «[test]» first and never at night (23-07
         # Norwegian time: the cursor waits and it is told at seven), at most one each half hour as before, and the production's alert
