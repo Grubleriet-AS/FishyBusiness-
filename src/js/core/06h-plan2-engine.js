@@ -557,12 +557,16 @@ function plan2Trip(o, D, i0){
   // feil». Lying out in a sea over the limit, a ring in shelter let her go in to it rather than wait out there; in port the harbour counts
   // as before. A trip with no place in it reads where she is)
   if (!pts.length) pts.push(here.p);
-  if (sokIds) return {wps, h, pts, to, kind:'fish', noJig:true, sok:sokAt, sokIds, sokEnd};
+  // (from port the way is read too, about every km and 24 points at most: under way the coast's turn-back reads the sea where she is
+  // (05-vessels.js), so with the quay and the ring under the limit and the harbour mouth over it she went out, turned back to the quay
+  // on the kept legs (plan2Shelter) and went out again, for ever, and the pots stood past their soak; tilbakemelding #1237)
+  const way = () => { if (!here.port) return; const Q = []; let a = here.p; for (const w of wps){ const n = Math.ceil(dist(a, w)); for (let j = 1; j <= n; j++) Q.push({x:a.x + (w.x - a.x) * j / n, y:a.y + (w.y - a.y) * j / n}); a = w; } for (let i = 0, k = Math.ceil(Q.length / 24); i < Q.length; i += k) pts.push(Q[i]); };
+  if (sokIds){ way(); return {wps, h, pts, to, kind:'fish', noJig:true, sok:sokAt, sokIds, sokEnd}; }
   // a trip with no port call after the fishing (the day ends at sea): home, or the plant round the clock
   const last = wps[wps.length - 1];
   // (the ocean vessel's day ends at sea, by her gear: the next is laid from there, planDayAuto)
   if (!last.port && !last.anchor && !auto){ if (o.rhythm === 'watch'){ const M = plan2P(o, 'M'); h += leg(M, o.M); wps.push({x:M.x, y:M.y, port:o.M, fish:0}); } else { const Hp = plan2P(o, 'H'), hp = plan2Port(o, 'H'); h += leg(Hp, hp); wps.push(hp ? {x:Hp.x, y:Hp.y, port:hp, fish:0} : {x:Hp.x, y:Hp.y, port:null, fish:0, anchor:true}); } if (need.length) return {need}; }
-  return {wps, h, pts, to, kind:kindK, noJig};
+  way(); return {wps, h, pts, to, kind:kindK, noJig};
 }
 // the queue holds the plan where its jobs can be done: at the quay, or at sea with hands free for them (10b-gearcare.js seaWork). At sea
 // alone the crew's jobs wait for port (05-vessels.js jobWait), so waiting for them there waited for good (the independent check
