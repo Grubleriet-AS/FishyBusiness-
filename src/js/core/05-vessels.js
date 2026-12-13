@@ -924,6 +924,17 @@ function sailReplan(pl, b, gp){
   // past the shallows along the line instead, the last way out, 16b-dyn.js dynHandsOn; Træna utstyrsbutikk, 14.11.2026)
   if (!gp.ice && pl.rpNone && pl.rpNone.tg === tg && S.t - pl.rpNone.t < 20 && typeof dynHandsOn === 'function' && dynHandsOn(pl)){ pl.rpNone = null; return true; }
   if (++SAIL_RP.n > 3 || ++SAIL_RP.nT > SAIL_RPMAX){ sailStop(pl, b, none); return true; }
+  // (a harbour unit's own quay ahead with the game closed: Autonav's search does not see the units, so its way is the leg itself, and
+  // without the manoeuvring model no hands take her past. She goes round the quay's corners instead, out of the basin and along its
+  // side, the side the leg's point is on first. Tilbakemelding #1187, Engenes 13.12.2026: the plant's quay lay between the berth and
+  // the grounds, and a plan's boat that had landed there lay at the quay for days; 32 more plants, shops and yards lie the same way)
+  const U = !gp.ice && !(typeof dynLive === 'function' && dynLive()) && onUnitGround(gp) ? UNITA.find(U => groundOut(U, ...unitL(U, gp.x * 1000, gp.y * 1000)) === 0) : null;
+  if (U){ const g = ugeo(U), f = U.f || [], m = 8 + (BOAT.len || 10) / 2, L = p => unitL(U, p.x * 1000, p.y * 1000), K = (lx, lz) => { const q = unitW(U, lx, lz); return {x:q[0] / 1000, y:q[1] / 1000}; };
+    const ex = Math.max(g.E, ...f.filter((_, i) => !(i & 1)).map(Math.abs)) + m, bk = Math.max(g.B, ...f.filter((_, i) => i & 1).map(v => -v)) + m, [, lz0] = L(b.pos), [lxT, lzT] = L(tg);
+    const ways = [lxT < 0 ? -1 : 1, lxT < 0 ? 1 : -1].map(s => (lz0 >= 0 ? [m, lzT < 0 ? -bk : null] : [-bk, lzT >= 0 ? m : null]).filter(z => z != null).map(z => K(s * ex, z)));
+    const way = ways.find(P => P.every((q, i) => !isLand(q) && !groundCheck(i ? P[i - 1] : b.pos, q)));
+    if (way){ const ins = way.map(q => ({x:q.x, y:q.y, port:null, fish:0, leia:true, obs:true})); pl.wps.splice(pl.idx, 0, ...ins); if (pl.unsafe) pl.unsafe.splice(pl.idx, 0, ...ins.map(() => false)); pl.obsK = null;
+      log('Kaia er i veien. Autonav går rundt den.', 'The quay is in the way. Autonav goes round it.', 'nav'); return true; } }
   pl.replan = {t:S.t, w:Date.now(), ice:gp.ice ? {x:gp.x, y:gp.y} : null};   // (ice: what she waits at is ice, for the words if the search never answers, 16b-dyn.js)
   if (gp.ice){ const w = seaIceWords(gp); log(w.no + ' Autonav stopper og finner en vei rundt.', w.en + ' Autonav stops and finds a way round.', 'nav'); }
   else log('Grunt vann forut. Autonav stopper og finner en vei rundt.', 'Shallow water ahead. Autonav stops and finds a way round.', 'nav');
