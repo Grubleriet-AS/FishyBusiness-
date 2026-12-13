@@ -109,8 +109,10 @@ function gopText(){
   const g = S.boat.gop; if (!g) return null;
   const k = g.auto ? {no:'Autoline', en:'Autoline'} : GEAR[g.kind], left = Math.max(0, (g.n - g.done - g.prog) * gopUnitMin(g, S.t / 60, hsAt(S.boat.pos, S.t / 60)) / haulSlow(g)) + (g.lead || 0);
   const slow = haulSlow(g) < 0.95;   // the bleeding tub is filling: the haul goes slower
-  return [(g.op === 'set' ? 'Setter ' : 'Trekker ') + k.no.toLowerCase() + ' ' + g.done + '/' + g.n + ' · ' + (isFinite(left) ? dur(left / 60) : GL('ingen haler', 'nobody hauling')) + (slow ? ' · saktere, karet fylles' : ''), (g.op === 'set' ? 'Setting ' : 'Hauling ') + k.en.toLowerCase() + ' ' + g.done + '/' + g.n + ' · ' + (isFinite(left) ? dur(left / 60) : GL('ingen haler', 'nobody hauling')) + (slow ? ' · slower, the tub is filling' : ''),
-    (g.op === 'set' ? 'Setter ' : 'Trekker ') + g.done + '/' + g.n, (g.op === 'set' ? 'Setting ' : 'Hauling ') + g.done + '/' + g.n];
+  // the end line goes down (comes up) before the first unit on deep water, g.lead: said, so the counter at 0 is not taken for a hang (tilbakemelding #1127)
+  const set = g.op === 'set', lead = g.lead > 0, ln = lead ? [' · endetauet ' + (set ? 'går ned' : 'kommer opp'), ' · the end line ' + (set ? 'goes down' : 'comes up')] : ['', ''], ls = lead ? [' · endetau ' + dur(g.lead / 60), ' · end line ' + dur(g.lead / 60)] : ['', ''];
+  return [(set ? 'Setter ' : 'Trekker ') + k.no.toLowerCase() + ' ' + g.done + '/' + g.n + ln[0] + ' · ' + (isFinite(left) ? dur(left / 60) : GL('ingen haler', 'nobody hauling')) + (slow ? ' · saktere, karet fylles' : ''), (set ? 'Setting ' : 'Hauling ') + k.en.toLowerCase() + ' ' + g.done + '/' + g.n + ln[1] + ' · ' + (isFinite(left) ? dur(left / 60) : GL('ingen haler', 'nobody hauling')) + (slow ? ' · slower, the tub is filling' : ''),
+    (set ? 'Setter ' : 'Trekker ') + g.done + '/' + g.n + ls[0], (set ? 'Setting ' : 'Hauling ') + g.done + '/' + g.n + ls[1]];
 }
 // buttons for the action bar: at a buoy, haul; lying still, set what is aboard; while working, how far and a stop
 function gearActs(LS){
