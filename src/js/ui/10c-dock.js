@@ -233,8 +233,10 @@ const DOCK = (() => {
       const {moor, anc} = lieItems();
       return [jig, ptow, haul, plant, gearItem(s, nb, ch), moor, anc, tut, rest, beh].filter(Boolean);   // (the bunk, #70; the hero goes first in render)
     }
-    if (b.status === 'fishing' && b.gop) return [I('gstop', 'stopp', 'Stopp arbeidet', 'Stop the work', {act:'gstop', stay:true}), beh];
-    if (gopAfter(b)) return [beh];   // the minute after the gear work (F4)
+    // («Opp av køya» stays while the crew work the gear, tilbakemelding #1128: without it the skipper was in the bunk until the haul was done)
+    const up = resting() ? rest : null;
+    if (b.status === 'fishing' && b.gop) return [I('gstop', 'stopp', 'Stopp arbeidet', 'Stop the work', {act:'gstop', stay:true}), up, beh].filter(Boolean);
+    if (gopAfter(b)) return [up, beh].filter(Boolean);   // the minute after the gear work (F4)
     if (b.status === 'fishing') return [I('stopfish', 'stopp', 'Stopp', 'Stop', {act:'stopfish'}),
       b.deckStop && !b.deckEnd ? I('deckgo', 'videre', 'Fisk videre', 'Fish on', {act:'deckgo', pri:true}) : !b.deckStop && deckPending() > 0.5 ? I('deckstop', 'sloy', 'Stopp og sløy', 'Stop and gut', {act:'deckstop'}) : null,
       G3.isActive() && window.JIGG && (window.jigActive || window.JIGG.ok()) ? I('jigg', 'juks', window.jigActive ? 'Slutt å jukse' : 'Jukse selv', window.jigActive ? 'Stop jigging' : 'Jig yourself', {act:'jigg', pri:!window.jigActive, on:!!window.jigActive}) : null, rest, beh].filter(Boolean);

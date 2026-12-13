@@ -120,3 +120,7 @@ Jonas 16.11.2026: «Fjerne kreditt for ENK? (forhindre nye spillere i å kjøpe 
 - Uten kassekreditt er `spendable()` lik brukskontoen. Renta på minus løper som før og vises på bankkortet.
 - Båtlånene står som før.
 - Dette er det ene stedet der fartstid åpner noe.
+
+## Skattekontoen ved salget (Discord 11.12.2026, Jonas 12.12.2026: «Kjør på»)
+
+Avsetningen til skatt og fast sparing (`bankAfterIncome`) måles på kontoene rundt kallet i `sell` (`ui/08-actions.js`) og huskes i `S.lastSale.skatt` = [til skattekontoen, til sparing]. Sluttseddelen (`portSlip` i `ui/07-guide.js`) får etter «Til kassa» radene «Satt av til skattekontoen», «Fast sparing» og «På brukskontoen», og dekksdagboka sier det én gang med hvor kontoen står (Bygd › Bank på kaia; Rederi-appen finnes bare med AS, flere båter eller mannskap). Gir den automatiske avsetningen penger tilbake fra skattekontoen, står det som «Tilbake fra skattekontoen», og «På brukskontoen» regnes med det. En spiller undret seg over «bare 3 tusen kroner av 300 kg fisk»: resten hadde gått til skattekontoen uten at noe sa det. `tests/salgskatt.py`.

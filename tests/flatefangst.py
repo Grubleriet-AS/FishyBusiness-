@@ -35,6 +35,9 @@ async def main():
         cards = json.loads(await J("CFEED.cards.map(x => ({sp:x.sp, who:x.who || null}))"))
         check(any(x['sp'] == 'sei' and x['who'] == c for x in cards) and any(x['sp'] == 'torsk' and not x['who'] for x in cards),
               'fangstkortet fra den andre båten har navnet hennes, ditt eget har ikke navn', {'cards': cards, 'name': c})
+        # the second boat on the chart (Discord 10.12.2026: «er det meningen at man ikke ser den andre båten på kartet?»): a mark with her name
+        m = json.loads(await J("(() => { openPlotter(); renderDyn(); const t = [...document.querySelectorAll('#map .lbl-ais.own2')].map(e => e.textContent); return {lbl:t, marks:document.querySelectorAll('#map .boat.own2').length, own:document.querySelectorAll('#map .boat:not(.own2)').length}; })()"))
+        check(m['marks'] == 1 and m['lbl'] == [c], 'den andre båten står i kartplotteren med navnet sitt', {'kart': m, 'navn': c})
         check(not errs, 'ingen sidefeil', errs[:3])
         await b.close()
 
