@@ -22,14 +22,20 @@ window.DSB_AUTHKIT = {createClient: async () => ({getUser: () => ({id:'user_test
 if (!sessionStorage.getItem('errtest_once')){ sessionStorage.setItem('errtest_once', '1');
   // a page that stopped on the screen a minute ago, one that was in the background, and an error that could not be sent two minutes ago
   localStorage.setItem('dsb_alive', JSON.stringify({pold:{t:%d - 60000, vis:true, up:300, view:'3d', lvl:2, mem:400, ready:true, v:'oldver'},
-    pbg:{t:%d - 60000, vis:false, up:90, view:'kart', ready:true, v:'oldver'}}));
+    pbg:{t:%d - 60000, vis:false, up:90, view:'kart', ready:true, v:'oldver'},
+    pwake:{t:%d - 60000, vis:true, up:4000, view:'kart', ready:true, v:'wakever'}}));
+  // (pwake: a page on the screen of a computer that slept; it beats again four seconds after this page starts, as such a page does when
+  // the computer wakes, so it was never dead)
+  window.__wake = setTimeout(function beat(){ const a = JSON.parse(localStorage.getItem('dsb_alive') || '{}');
+    if (window.__wakeStop) return; a.pwake = Object.assign(a.pwake || {vis:true, view:'kart', ready:true, v:'wakever'}, {t:Date.now()});
+    localStorage.setItem('dsb_alive', JSON.stringify(a)); window.__wake = setTimeout(beat, 4000); }, 4000);
   localStorage.setItem('dsb_errq', JSON.stringify([{msg:'errtest queued', src:'x', stack:'', meta:{}, at:%d - 120000}]));
   // while the page loads: a throw, a console.error and a picture that is not there
   document.addEventListener('readystatechange', () => { if (document.readyState !== 'interactive') return;
     setTimeout(() => { throw new Error('errtest early'); }, 0);
     console.error('errtest console early', {a:1});
     const i = new Image(); i.src = '/nope-errtest.png?x=1'; document.body.appendChild(i); });
-}""" % (json.dumps(CFG), NOW, NOW, NOW)
+}""" % (json.dumps(CFG), NOW, NOW, NOW, NOW)
 
 
 async def main():
@@ -68,12 +74,17 @@ async def main():
         check(early and cons and cons['src'] == 'console' and '{"a":1}' in cons['msg'] and res and '?x' not in res['msg'],
               'what went wrong while the page loaded is sent: the throw, the console.error with what it was given, the picture that did not load (without its query)', msgs)
         check(early and early['meta'].get('browser') and early['meta'].get('version') and 'gpu' in early['meta'], 'each error has the device and the version with it', early and early['meta'])
-        crash = [e for e in errc if e['src'] == 'crash']
+        # (a note found stale is told when it has stood still ALIVE_WAIT more, so the crash may come after the start)
+        for _ in range(60):
+            if any(c[0] == 'tm_error' and c[1]['src'] == 'crash' for c in calls): break
+            await pg.wait_for_timeout(500)
+        await pg.wait_for_timeout(1000)
+        crash = [c[1] for c in calls if c[0] == 'tm_error' and c[1]['src'] == 'crash']
         cj = json.loads(crash[0]['stack']) if crash else {}
         alive = await pg.evaluate("JSON.parse(localStorage.getItem('dsb_alive') || '{}')")
         check(len(crash) == 1 and crash[0]['msg'] == 'Krasj: siden stoppet mens den var på skjermen · 3d' and cj.get('version') == 'oldver' and cj.get('js_mb') == 400 and cj.get('up_s') == 300
-              and 'pold' not in alive and 'pbg' not in alive and len(alive) == 1,
-              'a page that stopped on the screen is sent once as a crash, with its version, view, memory and time up; the one in the background is not, and both notes are cleared', {'crash': crash, 'alive': list(alive)})
+              and 'pold' not in alive and 'pbg' not in alive and 'pwake' in alive and len(alive) == 2,
+              'a page that stopped on the screen is sent once as a crash, with its version, view, memory and time up; the one in the background is not, and both notes are cleared; one that beats again (a computer that woke) is not sent and keeps its note', {'crash': crash, 'alive': list(alive)})
         q = next((e for e in errc if e['msg'] == 'errtest queued'), None)
         check(q and q['meta'].get('late_min', 0) >= 2 and await pg.evaluate("localStorage.getItem('dsb_errq') === null"), 'an error that could not be sent before goes now, with how late it is', q)
         check(all(c[2] == 'Bearer tok_test' for c in calls if c[0] == 'tm_error'), 'the errors go with the signed-in token (the server keeps who only with the consent)')
@@ -107,6 +118,18 @@ async def main():
         hang = [c[1] for c in calls[n0:] if c[0] == 'tm_error' and c[1]['src'] == 'hang']
         hj = json.loads(hang[0]['stack']) if hang else {}
         check(len(hang) == 1 and hang[0]['msg'].startswith('Heng: spillet sto stille i 5–10 s') and 5 <= hj.get('s', 0) < 10, 'a page that stood still for seconds is sent as a hang, with how long', hang)
+        # a page that stops on the screen while this one runs (Safari reloads a crashed page at once, within the 25 s): told while this
+        # one runs, not first at some later start; and the page that woke is never told
+        await pg.evaluate("(() => { const a = JSON.parse(localStorage.getItem('dsb_alive') || '{}'); a.pmid = {t:Date.now() - 30000, vis:true, up:120, view:'kart', ready:true, v:'midver'}; localStorage.setItem('dsb_alive', JSON.stringify(a)); })()")
+        n0 = len(calls); t0 = time.time()
+        for _ in range(70):
+            if any(c[0] == 'tm_error' and c[1]['src'] == 'crash' for c in calls[n0:]): break
+            await pg.wait_for_timeout(500)
+        mid = [json.loads(c[1]['stack']).get('version') for c in calls[n0:] if c[0] == 'tm_error' and c[1]['src'] == 'crash']
+        woke = [c[1] for c in calls if c[0] == 'tm_error' and c[1]['src'] == 'crash' and 'wakever' in c[1]['stack']]
+        check(mid == ['midver'] and 14 <= time.time() - t0 <= 30 and not woke,
+              'a page that stops while this one runs is sent as a crash within half a minute, after the wait; the page that beat again never', {'mid': mid, 's': round(time.time() - t0, 1), 'woke': len(woke)})
+        await pg.evaluate("window.__wakeStop = true; clearTimeout(window.__wake); (() => { const a = JSON.parse(localStorage.getItem('dsb_alive') || '{}'); delete a.pwake; localStorage.setItem('dsb_alive', JSON.stringify(a)); })()")
         # the page closes the right way: its note is gone
         await pg.evaluate("dispatchEvent(new PageTransitionEvent('pagehide'))")
         check(await pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('dsb_alive') || '{}')).length") == 0, 'a page that closes takes its note away, so it is never counted as a crash')
