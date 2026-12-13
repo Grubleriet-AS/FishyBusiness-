@@ -253,12 +253,35 @@ def shell_fingerprint(files):
     return r.stdout.strip() if r.returncode == 0 else 'bash: ' + r.stderr.strip()[:200]
 
 
+def shell_sky(cfg):
+    """(url, key) as tools/server/vakt/setup.sh reads them from a cloud.json: its own lines, from «CFG=» to the topic, run in bash
+    over the file `cfg`. For the selftest: on 13.12.2026 a greedy sed read the "test" block of the one-line file, and the watch, the
+    emergency brake and the canary on the game's server all asked the test project."""
+    src = open(os.path.join(ROOT, SRV, 'vakt', 'setup.sh'), encoding='utf-8').read()
+    m = re.search(r'^CFG=\$\(get src/data/cloud\.json\)\n(.*?)^# the topic', src, re.S | re.M)
+    if not m: return None
+    sh = 'set -euo pipefail\nCFG=$(cat %s)\n%sprintf \'%%s\\n%%s\\n\' "$SUPA_URL" "$SUPA_KEY"\n' % (cfg, m.group(1))
+    r = subprocess.run(['bash', '-c', sh], capture_output=True, text=True)
+    return tuple(r.stdout.strip().split('\n')[-2:]) if r.returncode == 0 else ('bash: ' + r.stderr.strip()[:200], '')
+
+
 def selftest():
     global ROOT
     bad = 0
     def chk(c, what, got=''):
         nonlocal bad; bad += 0 if c else 1; print(('OK   ' if c else 'FEIL ') + what, got)
     A, B, C, D = 'a' * 32, 'b' * 32, 'c' * 32, 'd' * 32
+    # the watch's setup reads the players' database from the game's own cloud.json, never the "test" block's (13.12.2026)
+    cj = os.path.join(ROOT, 'src', 'data', 'cloud.json'); cd = json.load(open(cj, encoding='utf-8')); sk = shell_sky(cj)
+    chk(sk == (cd['supabaseUrl'], cd['supabaseAnon']) and sk[0] != (cd.get('test') or {}).get('supabaseUrl'),
+        'vakt/setup.sh: the watch, the brake and the canary ask the database of cloud.json\'s top level, not the test block\'s', (sk or ('',))[0])
+    import shutil, tempfile
+    dt = tempfile.mkdtemp(prefix='oppsett-sky-'); ct = os.path.join(dt, 'c.json')
+    open(ct, 'w').write(json.dumps({'supabaseUrl': '', 'supabaseAnon': 'k', 'test': {'supabaseUrl': 'https://t.example', 'supabaseAnon': 'tk'}}))
+    chk((shell_sky(ct) or ('',))[0].startswith('bash: '), 'vakt/setup.sh: a cloud.json with no address of its own stops the setup, the test block is never the reserve', (shell_sky(ct) or ('',))[0][:60])
+    open(ct, 'w').write(json.dumps({'supabaseUrl': 'https://t.example', 'supabaseAnon': 'k', 'test': {'supabaseUrl': 'https://t.example', 'supabaseAnon': 'tk'}}))
+    chk((shell_sky(ct) or ('',))[0].startswith('bash: '), 'vakt/setup.sh: the test project\'s address as the game\'s own stops the setup', (shell_sky(ct) or ('',))[0][:60])
+    shutil.rmtree(dt, ignore_errors=True)
     # the fingerprint: over paths and contents, the order of the files apart, the newlines at the end apart
     f1 = {'setup.sh': b'echo 1\n', 'Caddyfile': b'x {\n}\n'}
     chk(FP.match(digest(f1)) and digest(f1) == digest(dict(reversed(list(f1.items())))), 'digest: 32 hex digits, the same whatever order the files come in', digest(f1))
