@@ -867,24 +867,49 @@ function wshLand(port, H, acc, kgSp, codQ, krSp, coQ){ if (!WSH.rec) return; con
 // the players' deviation starts untouched: how hard the grounds are worked by the whole fleet is the baseline (B3, baseAt in 03g-trykk.js),
 // which took over from the depletion this used to lay round Senja's four grounds
 function initStock(){ return {}; }
-function stockHour(H){
-  // the cells below 1 and their neighbours: each moves towards its neighbours' mean and grows back
-  const s = S.stock, nx = {}, cells = new Set(), at = (x, y) => stkGet(s, gridKey(x, y));
+// (#611, 13.12.2026: «it does not take a lot for a field to get emptied out») the stock's regrowth and the fish that swim into a fished cell
+// from round it, an hour: doubled from 0.004 and 0.01, so a fished ground of 5 x 5 cells at half is back to 0.9 in about 7.7 game days
+// (15.4 before) and a lone cell in 2.7 (5.3); a ground fished eight hours a day holds at about 0.69 (0.50). The Greenland halibut's own
+// layer grows back at a quarter of the rest, as before, and now also fills from the cells round it along the edge
+const STKR = {g:0.008, D:0.02, gb:0.002};
+// one hour of a stock layer: each cell below 1, and its neighbours, moves towards the neighbours' mean and grows back by g(cell, value)
+function stkHourLayer(s, D, g){
+  const nx = {}, cells = new Set(), at = (x, y) => stkGet(s, gridKey(x, y));
   for (const k in s){ const K = +k, x = gridKeyX(K), y = gridKeyY(K); cells.add(K); cells.add(gridKey(x - 1, y)); cells.add(gridKey(x + 1, y)); cells.add(gridKey(x, y - 1)); cells.add(gridKey(x, y + 1)); }
   for (const K of cells){
     const x = gridKeyX(K), y = gridKeyY(K), v = stkGet(s, K), nb = (at(x - 1, y) + at(x + 1, y) + at(x, y - 1) + at(x, y + 1)) / 4;
     // regrowth has a smallest step, so a cell comes all the way back to 1 (rounding used to stop it at 0.876)
-    // while the skrei passes, new fish swim into a fished cell on its way: the regrowth up to three times faster (skreiFlow, 03f-fiske.js)
-    const g = v < 1 ? Math.max((1 - v) * 0.004 * (1 + 2 * skreiFlow(K, H)), 0.0001) : 0;
-    stkSet(nx, K, Math.round(Math.min(1, v + g + (nb - v) * 0.01) * 1e4) / 1e4);
+    stkSet(nx, K, Math.round(Math.min(1, v + (v < 1 ? g(K, v) : 0) + (nb - v) * D) * 1e4) / 1e4);
   }
-  S.stock = nx;
+  return nx;
+}
+// (#611) whether the place is fished down by the players' boats (yours and the others', S.stock), as a fisherman hears it: how far
+// down against the usual (below 0.85 counts), about how many hours until it is back to 0.9 if nobody fishes it (the cells round it
+// run forward with the same hours as stockHour), and the nearest named ground within 15 km that is not fished down. Null where it is not
+const FDC = {k:'', v:null};   // (the last answer, per cell and game hour: the guide draws often)
+function fishedDown(p, H){
+  if (!S.stock || !p) return null; const key = stockIdx(p) + ',' + Math.floor(H) + ',' + Object.keys(S.stock).length; if (FDC.k === key) return FDC.v;
+  FDC.k = key; FDC.v = fishedDownNow(p, H); return FDC.v;
+}
+function fishedDownNow(p, H){
+  const dev = stockDev(p); if (dev >= 0.85) return null;
+  const c = stockIdx(p), cx = gridKeyX(c), cy = gridKeyY(c); let s = {};
+  for (let x = cx - 4; x <= cx + 4; x++) for (let y = cy - 4; y <= cy + 4; y++){ const k = gridKey(x, y), v = stkGet(S.stock, k); if (v < 1) stkSet(s, k, v); }
+  const at = () => { let v = 0; for (const [k, w] of stockW(p)) v += stkGet(s, k) * w; return v; };
+  let h = 0; for (; h < 24 * 60 && at() < 0.9; h++) s = stkHourLayer(s, STKR.D, (K, v) => Math.max((1 - v) * STKR.g * (1 + 2 * skreiFlow(K, H + h)), 0.0001));
+  const here = typeof feltNameAt === 'function' ? feltNameAt(p) : null, near = typeof feltNear === 'function' ? feltNear(p, 15) : [];
+  const alt = near.find(g => (!here || g.f !== here.f) && stockDev(g.p) >= 0.9) || null;
+  return {dev, hours:h, alt:alt ? {n:alt.n, d:alt.d, p:alt.p} : null};
+}
+function stockHour(H){
+  // while the skrei passes, new fish swim into a fished cell on its way: the regrowth up to three times faster (skreiFlow, 03f-fiske.js)
+  S.stock = stkHourLayer(S.stock, STKR.D, (K, v) => Math.max((1 - v) * STKR.g * (1 + 2 * skreiFlow(K, H)), 0.0001));
   // crab comes back more slowly, and does not wander far
   if (S.cstk){ const c = {}; for (const k in S.cstk){ const v = S.cstk[k]; stkSet(c, k, Math.round(Math.min(1, v + Math.max((1 - v) * 0.0015, 0.0001)) * 1e4) / 1e4); } S.cstk = c; }
   // the Greenland halibut grows slowly and lives long (M 0.12-0.16): its cells come back slower still
   // the wrasse (S5) as the crab
   if (S.lstk){ const c = {}; for (const k in S.lstk){ const v = S.lstk[k]; stkSet(c, k, Math.round(Math.min(1, v + Math.max((1 - v) * 0.0015, 0.0001)) * 1e4) / 1e4); } S.lstk = c; }
-  if (S.bstk){ const c = {}; for (const k in S.bstk){ const v = S.bstk[k]; stkSet(c, k, Math.round(Math.min(1, v + Math.max((1 - v) * 0.001, 0.0001)) * 1e4) / 1e4); } S.bstk = c; }
+  if (S.bstk) S.bstk = stkHourLayer(S.bstk, STKR.D, (K, v) => Math.max((1 - v) * STKR.gb, 0.0001));
   // the snow crab moves about on the bank and fills a fished cell from round it within a couple of weeks (SNOC.back, 10d-snokrabbe.js; an
   // assumption: HI's tagging finds the crab moving some kilometres, no rate was found)
   if (S.sstk){ const c = {}; for (const k in S.sstk){ const v = S.sstk[k]; stkSet(c, k, Math.round(Math.min(1, v + Math.max((1 - v) * SNOC.back, 0.0001)) * 1e4) / 1e4); } S.sstk = c; }
