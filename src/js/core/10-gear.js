@@ -176,7 +176,10 @@ const SELQ = {
   // haddock 21 %, tusk 21 %, ling 16 %, Greenland halibut 5 %), on the ocean grounds; calibrated in tests/unit/autoline.test.mjs
   'line:auto':AUTOSEL
 };
-const GK = {torsk:1, hyse:1.05, sei:1, lyr:1, lange:0.8, brosme:0.95, uer:1.15, kveite:0.7, blakveite:0.8, breiflabb:0.55};   // (breiflabb, steg 192: the broad head; 360 mm holds best about 6 kg, the median, the game's)   // body shape in the mesh: optimal length per mm mesh
+// (#611) cod and saithe 1.25: the net then holds best at half the mesh in cm, so that what lands matches the landing notes 2024-2025
+// (area 05, under 15 m): 38 % of the cod's weight from nets over 9 kg in Q1 and 61 % of the saithe's over 3.1 kg, against 4-7 % and 31 %
+// before (tests/unit/storrelse611.test.mjs)
+const GK = {torsk:1.25, hyse:1.05, sei:1.25, lyr:1, lange:0.8, brosme:0.95, uer:1.15, kveite:0.7, blakveite:0.8, breiflabb:0.55};   // (breiflabb, steg 192: the broad head; 360 mm holds best about 6 kg, the median, the game's)   // body shape in the mesh: optimal length per mm mesh
 // king crab as it comes up in pots without escape vents (west of 26° E they are not allowed): the share of females and of damaged males,
 // the weights (kg) [median, log-spread] of males and females, the mean weight, how many more crabs than the old brown crab came, and the
 // freshness under which a crab is dead (an estimate from HI's catches in Porsanger 2020 and Varanger 2021: many small crabs and females)
