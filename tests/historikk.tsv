@@ -8394,3 +8394,6 @@
 2026-12-13 13:11	worktree-driftvektor	0bed8a58b+	etikett	OK	122	lite	samtidig	
 2026-12-13 13:12	worktree-driftvektor	0bed8a58b+	mobtest	OK	202	lite	samtidig	
 2026-12-13 13:13	worktree-driftvektor	0bed8a58b+	charttest	OK	44	lite	alene	
+2026-12-13 15:42	fiks/2026-12-13-1204	9a03abdc6+	npctest	OK	9	lite	samtidig	
+2026-12-13 15:42	fiks/2026-12-13-1204	9a03abdc6+	trip2	OK	12	lite	samtidig	
+2026-12-13 15:42	fiks/2026-12-13-1204	9a03abdc6+	moortest	OK	28	3d	alene	

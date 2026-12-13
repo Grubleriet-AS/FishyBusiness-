@@ -340,6 +340,14 @@ function dockFree(d, others, placed){
   for (let s = d.s0; s <= s1 + 0.01; s += 3) for (const c of [-1.5, 0, 1.5]){ const p = P(s, c); if (isLand(p) || depthF(p) < 1.2) return false; }
   if (obsSegHit(P(d.s0, 0), P(s1 + 1, 0), FDOCK.PW / 2 + 1)) return false;
   for (let s = 0; s <= s1; s += 6) if (moorBlocked(ox + nx * s, oz + nz * s, 15)) return false;
+  // not across a trade place's way in (approachPath, the way Autonav sails to its quay): the dock to 2 m past its end 12 m clear of it
+  // (tilbakemelding #1204: at Urangsvåg utstyrsbutikk the dock and its boats lay across the sound to the shop, and the skiff struck it
+  // going in and out); where the way is not to be had (its mask not in yet), 120 m clear of the place's point
+  for (const q of PORTS){ const qx = q.p.x * 1000, qz = q.p.y * 1000; if (q.havOnly || Math.hypot(qx - ox, qz - oz) > 700) continue; let A = null; try { A = approachPath(q); } catch (e){}
+    const W = A && A.length ? A.map(w => [w.x * 1000, w.y * 1000]).concat([[qx, qz]]) : null;
+    for (let s = 0; s <= s1 + 2; s += 2){ const px = ox + nx * s, pz = oz + nz * s;
+      if (!W){ if (Math.hypot(qx - px, qz - pz) < 120) return false; continue; }
+      for (let i = 1; i < W.length; i++){ const [ax, az] = W[i - 1], dx = W[i][0] - ax, dz = W[i][1] - az, u = clamp(((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(ax + dx * u - px, az + dz * u - pz) < 12) return false; } } }
   // the boats placed already (at the quays round it, or swinging on buoys) clear of the dock and the boats that will lie along it: her
   // hull's points in the dock's frame outside the gangway and pontoons with 5 m each side for those alongside and 2 m off the end
   for (const o of placed || []){ const os = Math.sin(o.hd), oc = Math.cos(o.hd), hl = o.L / 2 + 1, hb = o.B / 2 + 1;
