@@ -124,7 +124,9 @@ function miniPaint(){
   const G = GPS3D, fs = Math.round(10.5 * dpr), lh = Math.round(12.5 * dpr), pad = 5 * dpr, L = [];
   ctx.font = '600 ' + fs + 'px sans-serif';
   if (G){
-    L.push([G.kn + '  ' + G.crs, fmt(2 * R / NM, 1) + ' nm']);
+    // (the course over the ground beside the heading when they part, as the chart plotter has it: a drift, a stream across her)
+    const sp = G.kn + '  ' + G.crs, rng = fmt(2 * R / NM, 1) + ' nm', cog = G.cog ? 'COG ' + G.cog : '';
+    if (cog && ctx.measureText(sp + '  ' + cog + '  ' + rng).width > W - 2 * pad) L.push([sp, rng], [cog]); else L.push([sp + (cog ? '  ' + cog : ''), rng]);
     const pos = G.ll[0] + ' ' + G.ll[1]; if (ctx.measureText(pos).width <= W - 2 * pad) L.push([pos]); else L.push([G.ll[0]], [G.ll[1]]);
     if (G.ukc != null) L.push([(S.lang === 'en' ? 'Under the keel ' : 'Under kjølen ') + fmt(G.ukc, 1) + ' m', '', G.ukc < 1]);   // (shallow water, Ø9 F5: the depth with the tide less her draught and squat)
     if (G.nv){ const a = 'WPT ' + G.nv.n + ' ' + G.nv.wpt, b = 'ETA ' + G.nv.eta; if (ctx.measureText(a + '  ' + b).width <= W - 2 * pad) L.push([a, b]); else L.push([a], [b]); }
