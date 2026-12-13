@@ -782,7 +782,11 @@ function errStart(){
 // quality, how long it has been up, the JS memory) and takes it away at pagehide. A page that finds another one's note, five beats
 // old and written while that page was on the screen, knows that page stopped without closing: a crash (or the battery), sent as
 // «Krasj». A page in the background is often ended by the phone without a pagehide; that is not a fault and is not sent.
-const ALIVE_KEY = 'dsb_alive', ALIVE = {id:'p' + Math.random().toString(36).slice(2, 10), t0:Date.now()};
+// A stale note is looked for every five seconds, not only at the start (13.12.2026): Safari reloads a crashed page within the 25 s, so
+// the new page skipped the note and the crash was told first at some later start. And it is told only when it has stood still
+// ALIVE_WAIT more while this page ran: in production 66 of 212 «crashes» on Windows (14 days to 13.12.2026) were pages that beat on
+// after the computer woke. A page that itself stood still starts the wait over.
+const ALIVE_KEY = 'dsb_alive', ALIVE = {id:'p' + Math.random().toString(36).slice(2, 10), t0:Date.now(), seen:{}, last:0}, ALIVE_STALE = 25000, ALIVE_WAIT = 15000;
 function aliveRead(){ try { const a = JSON.parse(localStorage.getItem(ALIVE_KEY) || '{}'); return a && typeof a === 'object' ? a : {}; } catch (e){ return {}; } }
 function aliveBeat(gone){
   try {
@@ -799,13 +803,21 @@ function aliveBeat(gone){
 }
 function aliveCheck(){
   const a = aliveRead(), now = Date.now(); let changed = false;
+  if (now - ALIVE.last > 12000) ALIVE.seen = {};
+  ALIVE.last = now;
   for (const id of Object.keys(a)){
     if (id === ALIVE.id) continue;
     const b = a[id] || {};
-    if (now - (b.t || 0) < 25000) continue;   // another page of the game, still beating
-    delete a[id]; changed = true;
+    if (now - (b.t || 0) < ALIVE_STALE){ delete ALIVE.seen[id]; continue; }   // another page of the game, still beating
+    if (b.vis){
+      const s = ALIVE.seen[id];
+      if (!s || s.t !== b.t){ ALIVE.seen[id] = {t:b.t, at:now}; continue; }
+      if (now - s.at < ALIVE_WAIT || !ERR.ready) continue;   // (kept until this page can send: a page that dies while it loads leaves it for the next)
+    }
+    delete ALIVE.seen[id]; delete a[id]; changed = true;
     if (!b.vis) continue;
     const where = !b.ready ? 'under lasting' : b.view === '3d' ? '3d' : 'kart', mins = Math.round((now - b.t) / 60000);
+    delete CLOUD.errSeen[('Krasj: siden stoppet mens den var på skjermen · ' + where).slice(0, 160)];   // (each dead page is its own crash, not «the same error once»)
     cloudErr('Krasj: siden stoppet mens den var på skjermen · ' + where, 'crash',
       JSON.stringify({version:b.v, up_s:b.up, view:b.view, lvl:b.lvl, js_mb:b.mem, gl_mb:b.gl == null ? null : b.gl, min_ago:mins}), 'crash',
       {sid:b.sid, spor:Array.isArray(b.spor) ? b.spor : null});
@@ -815,7 +827,7 @@ function aliveCheck(){
 (function aliveStart(){
   if (typeof document === 'undefined' || typeof localStorage === 'undefined') return;
   aliveCheck(); aliveBeat();
-  setInterval(() => aliveBeat(), 5000);
+  setInterval(() => { aliveCheck(); aliveBeat(); }, 5000);
   document.addEventListener('visibilitychange', () => aliveBeat());
   addEventListener('pagehide', () => aliveBeat(true));
   addEventListener('pageshow', e => { if (e.persisted) aliveBeat(); });   // back from the browser's cache

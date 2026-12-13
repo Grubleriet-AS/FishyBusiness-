@@ -56,7 +56,10 @@ async def main():
             print('errors:', errs[:3]); await br.close(); return
         errc = lambda: [c[1] for c in calls if c[0] == 'tm_error']
 
-        # (5) the crash found at the start: its session and its trace, not this page's
+        # (5) the crash found at the start: its session and its trace, not this page's (told when the note has stood still ALIVE_WAIT more)
+        for _ in range(60):
+            if any(e.get('src') == 'crash' for e in errc()): break
+            await pg.wait_for_timeout(500)
         crash = [e for e in errc() if e.get('src') == 'crash']
         cj = json.loads(crash[0]['stack']) if crash else {}
         check(len(crash) == 1 and crash[0]['meta'].get('sid') == SID and cj.get('spor') == DEAD_SPOR and cj.get('version') == 'oldver',
