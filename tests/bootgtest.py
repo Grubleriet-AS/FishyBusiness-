@@ -13,6 +13,8 @@ Without the cloud (the device alone):
 With a stand-in for the cloud (as synctest), Adrian's case: the account has the game from before the route was set, the device has it
 with the route. The first lock goes to the error list at the sign-in of the next start, with the save's boats and route, before that
 start builds the game; after the second, the account's copy goes on (the device's kept as the save before), and the toast says so.
+A copy on the account two hours behind the game here (the saves did not reach it) is not taken after two locks: the safe start with the
+game here instead (tilbakemelding #989).
 Prints OK or FEIL."""
 from _env import GAME, BASE, boot
 import asyncio, json, time
@@ -206,8 +208,20 @@ async def cloud(br):
     except Exception: pass
     check(s2['cash'] == 111111 and s2['plan'] == 0 and not s2['safe'] and s2['rec']['act'] == 'cloud' and prev == 123456 and toast == 'ok',
           'after two locks the account\'s copy from before the route goes on, the device\'s is kept as the save before, and the toast says so', {'s2': s2, 'prev': prev, 'toast': toast})
+    # an old copy on the account (tilbakemelding #989): the saves have not reached it for two hours (no network, the sign-in ran out),
+    # and the game here was played on since. After two locks that copy is no «minute or so before»: the game here goes on, in the safe
+    # start, and the account's two hours older one is not taken over it
+    old = time.time() - 7200; DB['row']['saved_at'] = iso(old)
+    await pg.evaluate("""t => { S.cash = 133333; save(); const s = syncGet(); localStorage.setItem(syncKey(), JSON.stringify(Object.assign({}, s, {rev:t[0], at:t[1]}))); }""", [DB['row']['saved_at'], int(old * 1000)])
+    await leave(pg)
+    await setrec(ctx, {'fails': 1, 'in': True, 'ok': False, 'vis': True, 'at': int(time.time() * 1000)})
+    pg, e4 = await start(ctx, ready=CREADY); await pg.wait_for_timeout(1500)
+    s3 = await pg.evaluate("(() => Object.assign(" + STATE + ", {pulled:sessionStorage.getItem('dsb_pulled')}))()")
+    check(s3['fails'] == 2 and s3['safe'] and s3['cash'] == 133333 and s3['rec']['act'] == 'safe' and not s3['pulled'],
+          'after two locks an account copy two hours old is not taken: the game here goes on in the safe start', s3)
     await leave(pg)
     allerr = errs + e1 + e2 + e3
+    allerr += e4
     check(not allerr, 'no page errors (with the cloud)', allerr[:4])
     await ctx.close()
 
