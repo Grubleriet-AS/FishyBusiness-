@@ -38,6 +38,20 @@ async def main():
         check(r['cod'] > 0 and r['cod'] / max(1, r['kg']) > 0.05, 'the boat took cod over the 5 % share (the setting for the word)', r)
         check(r['spells'] >= 2 and r['told'] == 1, 'a new spell on the place every 25 minutes (as when she drifts 300 m), each over the share: the bycatch word comes once', r)
         check(r.get('rearm') and r.get('told2') == 2, 'the share under the limit on the same trip and over it anew: the word comes once more', r)
+        # the North Sea with its 3 tonnes fished (Ø10c): cod is a bycatch only, at most 15 % (FOR-2025-12-19-2805 § 5). The place is made a
+        # North Sea place and the cap counted full; the word names the 15 %, and with cod over aboard the coast guard remarks on it (nsjo3)
+        r = json.loads(await J("""(() => { const b = S.boat, by0 = bycHere, rl0 = relLive, q = quotaState(), q0 = q.nsjo; bycHere = () => 'nsjo'; relLive = () => false; q.nsjo = 3000;
+          S.tut = 0; S.hold = []; delete b.byc; S.fsess = null; S.plan = null; S.sorWarn = null;
+          S.t = Math.round((Date.UTC(2027, 2, 12, 8) - EPOCH) / 6e4); const H0 = S.t / 60, g = GROUNDS.reduce((a, x) => density('torsk', x.p, H0) > density('torsk', a.p, H0) ? x : a, GROUNDS[0]);
+          b.port = null; b.pos = {...g.p}; b.v = 0; b.gear = true; S.equip.jukse = 3; const n0 = S.msgs.length;
+          b.status = 'fishing'; b.deckStop = false; b.deckEnd = null; b.fishUntil = S.t + 60;
+          for (let k = 0; k < 60 && b.status === 'fishing'; k++){ S.t += 1; fish(S.t / 60, 3, 0.3); deckMinute(); }
+          const m = S.msgs.slice(n0).filter(x => x.from === 'Regler' && /Nordsjøen/.test(x.no)), c = b.byc && b.byc.nsjo;
+          const R = {left:sorLeft('nsjo'), told:m.length, text:m[0] ? m[0].no : '', cod:c ? Math.round(c.cod) : 0, kg:c ? Math.round(c.kg) : 0, kv:kvCheck(b).items.map(i => i.k)};
+          bycHere = by0; relLive = rl0; q.nsjo = q0; S.hold = []; delete b.byc; S.fsess = null; b.status = 'port'; b.fishUntil = null; return R; })()"""))
+        check(r['left'] <= 0 and r['cod'] > 0.15 * r['kg'] and r['kg'] >= 20, 'the North Sea with the 3 tonnes fished: the cod jigged is over 15 % of the catch', r)
+        check(r['told'] == 1 and '15 %' in r['text'] and 'Nordsjøen' in r['text'], 'over 15 % cod in the North Sea: the word comes once, with the 15 %', r)
+        check('nsjo3' in r['kv'], 'and the coast guard remarks on the cod over the share aboard (nsjo3)', r)
         check(not errs, 'ingen sidefeil', errs[:3])
         await b.close()
 
