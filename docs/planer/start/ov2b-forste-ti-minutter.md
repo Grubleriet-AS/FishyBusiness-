@@ -1,10 +1,10 @@
 # OV2b: De første ti minuttene, åtte sider (steg 247)
 
-Planen: `docs/planer/handbok-oppslagsverk.md` (målet er godkjent av Jonas 14.12.2026; «Avgjort av økta 14.12.2026» punkt 1 setter dette steget foran 242). OV1 og OV2 er bygd: les «Bygd i OV1» i planen og «Appen bygd om (OV2)» i `docs/systemer/opning-og-veiledning.md` først.
+Planen: `docs/planer/handbok-oppslagsverk.md` (målet er godkjent av Jonas 14.12.2026; «Avgjort av økta 14.12.2026» punkt 1 setter dette steget foran 242). OV1 og OV2 er bygd, og Magnus' «?» i hver meny (PR #636) er flettet inn: les «Bygd i OV1» og «Bygd i OV2» i planen og «Appen bygd om (OV2)» i `docs/systemer/opning-og-veiledning.md` først. `line-staatid` har alt `flater: ["redskap"]` og `baatene-side-om-side` `["fartoy"]` (Magnus).
 
 ## Ferdig når
 
-1. Åtte nye sider står i `src/handbok/`, én for hver av flatene en ny spiller møter: skuffen `lever`, `is`, `fiske`, `last`, og appene `vaer`, `guide`, `kvote`, `regler`. Hver har feltet `flater` med sin flate, begge språk, og `OPPSLAG.forFlate(<flate>)` gir den riktige siden for alle åtte (sjekk i `tests/unit/hbsok.test.mjs`, sett rød før sidene fantes). Telleren «flatene uten side» i `node tests/unit/run.mjs handbok` går fra 46 til 38.
+1. Åtte nye sider står i `src/handbok/`, én for hver av flatene en ny spiller møter: skuffen `lever`, `is`, `fiske`, `last`, og appene `vaer`, `guide`, `kvote`, `regler`. Hver har feltet `flater` med sin flate, begge språk, og `OPPSLAG.forFlate(<flate>)` gir den riktige siden for alle åtte (sjekk i `tests/unit/hbsok.test.mjs`, sett rød før sidene fantes). Telleren «menyene uten side» i `node tests/unit/run.mjs handbok` går fra 43 til 35 (av 45), og «?» på de åtte menyene er ikke lenger grå (Magnus' `HJQ` i `ui/07e-hjelpknapp.js` leser `flater` selv; `tests/hjelpknapptest.py` grønn).
 2. Hver påstand har et opphav (planens «Kontrollesingen»): et tall er et merke (`[[nøkkel]]`; en ny nøkkel i `core/18-fakta.js` har en sjekk i `tests/unit/handbok.test.mjs`), en påstand om hvordan noe virker er lest i koden, og ekte regelverk har kilden i `kilde`. Et tall som følger året (kvotene), leses fra `yearQuota(yearH(S.t / 60))` og er sjekket i to ulike år.
 3. En fersk agent har kryssjekket sidene mot koden og fant ingenting som står igjen; det som ikke kunne bekreftes, er strøket. Meldingen til Jonas sier hvor mange sider som ble sjekket, hva som ble rettet og hva som ble strøket.
 4. Søkeprøven i `tests/unit/hbsok.test.mjs` har minst ett spørsmål per ny side, skrevet slik en ny spiller ville spurt («hvor leverer jeg fisken», «hvorfor er lasterommet fullt»), og riktig side står først for hvert. De nye sidene av typen `sporsmaal` og `veivalg` står i `VANLIGE` (`ui/07d-oppslag.js`) i den rekkefølgen en ny spiller møter dem.
@@ -28,7 +28,7 @@ Planen: `docs/planer/handbok-oppslagsverk.md` (målet er godkjent av Jonas 14.12
 
 ## Regler som gjelder
 
-- Ingen endring i appen utover `VANLIGE`; «?» fra flatene bygger Magnus (steg 244), ikke denne økta.
+- Ingen endring i appen utover `VANLIGE`; «?» på menyene er Magnus' (steg 244, PR #636, flettet 14.12.2026), og blir aktiv av seg selv når en side har menyen i `flater`.
 - Begge språk alltid; et merke for hvert tall.
 - Patchnotat bare om sidene merkes i spillet (en egen fil i `src/js/ui/phone/patch/`).
 - Jonas har ikke iPhone: si «ikke prøvd på iPhone».
