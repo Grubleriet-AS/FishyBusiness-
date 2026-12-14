@@ -210,6 +210,7 @@ Jonas 10.–11.12.2026 i planen «Grunnmuren» (`docs/planer/grunnmuren.md`): «
 
 Jonas 14.12.2026, etter at #611 (PR #616) la røde sirkler over hver 2 km-rute under 0,85 på kartplotteren, og spillerne i Discord spurte hva de røde prikkene var: «Spillere skal jo aldri få beskjed om at det er nedfisket noe sted, de skal kun forholde seg til ekkoloddet. Vi som utviklere kan gjerne få vite denne informasjonen, men aldri spilleren.»
 
-- Sirklene på kartplotteren (PR #658 fra Marius tok dem helt ut), «Nedfisket her» i Fiskeguiden og avisas «Tynt fiske på …» (eldre, Ø14 F3) vises bare når `adminOk()` sier ja (Jonas' konto og lokale testbygg). Jonas samme kveld: «Tenke vi kan bruke den som dev-verktøy for å holde styr på nedfisking og bestander.»
+- Sirklene på kartplotteren (PR #658 fra Marius tok dem helt ut) og «Nedfisket her» i Fiskeguiden vises bare når `adminOk()` sier ja (Jonas' konto og lokale testbygg). Jonas samme kveld: «Tenke vi kan bruke den som dev-verktøy for å holde styr på nedfisking og bestander.»
 - Regelen verner spillet om at fisken skal letes fram med ekkoloddet, som på sjøen; regningen bak (`S.stock`, gjenveksten, de andres uttak) er urørt og virker gjennom det ekkoloddet og varmekartet viser.
-- Sperren: `tests/unit/feltnavn.test.mjs` er rød om avisa gir spilleren «Tynt fiske på». Fiskeguiden har ingen maskinsjekk (UI-et kjøres ikke i enhetstestene).
+- **Unntaket for avisa:** Jonas samme kveld: «Avisa kan sikkert beholde litt informasjon om fiskeriet slik du nevnte, for sånn er det jo tross alt på ekte.» «Tynt fiske på …» (Ø14 F3) står for alle: ett felt nær hjemhavna, høyst hvert tredje døgn, uten tall, uten tid til fisken er tilbake og uten et annet felt å dra til. Det er grensen: avisa forteller som en avis, den gir ikke spilleren svaret.
+- Ingen maskinsjekk: kartet og Fiskeguiden kjøres ikke i enhetstestene. `tmp/`-sjekken fra økta (spiller og admin, begge formater) er det som ble prøvd.
