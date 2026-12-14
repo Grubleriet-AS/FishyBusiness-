@@ -8430,6 +8430,14 @@
 2026-12-13 15:28	worktree-lydslidere	9a03abdc6+	cashfxtest	OK	6	lite	alene	
 2026-12-13 16:27	fiks/drift-kjolvann	eed4ac5d1	driftwake	OK	53	3d	alene	
 2026-12-13 16:29	fiks/drift-kjolvann	eed4ac5d1	wakeshot	OK	146	3d	alene	
+2026-12-14 10:21	fiks/2026-12-14-1258	c79eac4de+	docktest	OK	70	lite	samtidig	
+2026-12-14 10:21	fiks/2026-12-14-1258	c79eac4de+	geartest	OK	30	lite	samtidig	
+2026-12-14 10:21	fiks/2026-12-14-1258	c79eac4de+	rorbutest	OK	15	lite	samtidig	
+2026-12-14 10:21	fiks/2026-12-14-1258	c79eac4de+	bunktest	OK	6	lite	samtidig	
+2026-12-14 10:21	fiks/2026-12-14-1258	c79eac4de+	dockrow	OK	43	lite	samtidig	
+2026-12-14 10:23	fiks/2026-12-14-1258	c79eac4de+	roetest	OK	124	lite	samtidig	
+2026-12-14 10:24	fiks/2026-12-14-1258	c79eac4de+	vhfui	OK	161	lite	samtidig	
+2026-12-14 10:30	fiks/2026-12-14-1258	c79eac4de+	trytest	OK	380	3d	alene	
 2026-12-14 10:00	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	OK	21	lite	alene	
 2026-12-14 10:01	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	FEIL	9	lite	alene	avsluttet med kode 1
 2026-12-14 10:09	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	OK	25	lite	samtidig	
