@@ -16,9 +16,9 @@
     "versjon": 6
   },
   "shop-checkout": {
-    "commit": "b2d4db2b",
-    "hash": "08ed4781fdd5c0f600821e281793e1d6",
-    "ute": "2026-12-07T00:25Z",
-    "versjon": 27
+    "commit": "56dc740c",
+    "hash": "66d01d0d5589491de08134b272d38fb6",
+    "ute": "2026-12-14T14:17Z",
+    "versjon": 30
   }
 }
