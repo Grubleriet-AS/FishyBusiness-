@@ -9,8 +9,10 @@
 --    «slutt sted», beaner in «be an error», hentai in «when tailwind»), and so are words that fold onto a plain one (the list
 --    keeps repeated letters once: coon would be con). Two words already there were stems that caught plain words
 --    and are whole words now: cock (cockpit, cocktail) and rape (rapeseed); their longer forms are words of their own (rapes is left
---    out: it hides in «rapeseed»). Known and left as it was: pakkis (folded pakis) is five letters and so is looked for inside the
---    whole text, and stops «Pakistan»; nigger (folded niger) stops «Niger» and «Nigeria». Only a change of chat_bad itself mends those.
+--    out: it hides in «rapeseed»). pakkis (folded pakis) and nigger (folded niger) are five letters and so
+--    are looked for inside the whole text, and stopped «Pakistan» and «Nigeria»: chat_bad now takes the words that begin with those
+--    two names out before it reads the list (Pakistan, pakistansk, Nigeria, nigerian). «Niger» alone is still stopped (the slur with
+--    one g is the same word).
 --    The admin adds and takes out words in /admin («Pubpraten», admin_chat_word) as before.
 -- 2. A player name with such a word is refused: name_claim says 'bad' (the game asks for another name, ui/10f-cloud.js nameAsk) and
 --    name_free false. Names taken before stand; the admin takes an offensive one away as before.
@@ -37,6 +39,28 @@ on conflict (word) do nothing;
 insert into public.chat_words (word, stem)
 select btrim(public.chat_fold(public.chat_norm(w))), false from (values ('cock'), ('rape')) v(w)
 on conflict (word) do update set stem = false;
+
+-- chat_bad as in 20261203100000_pub_chat.sql, with the two countries' names taken out first
+create or replace function public.chat_bad(body text) returns text language sql stable security definer set search_path = public as $$
+  with n as (select chat_norm(body) as n),
+       -- (the names of two countries are taken out before the list is read: pakkis and nigger fold to pakis and niger, which are looked
+       -- for inside the whole text too, and stopped «Pakistan» and «Nigeria»; CB4, steg 236)
+       v as (select n, regexp_replace(' ' || chat_fold(n) || ' ', '\m(pakistan|nigeria)[a-zæøå]*\M', ' ', 'g') as a,
+                       regexp_replace(' ' || chat_fold(translate(n, '0134578@$!', 'oieastbasi')) || ' ', '\m(pakistan|nigeria)[a-zæøå]*\M', ' ', 'g') as b from n),
+       w as (select n, a, b, regexp_replace(replace(a, ' ', ''), '([a-zæøå])\1+', '\1', 'g') as ca, regexp_replace(replace(b, ' ', ''), '([a-zæøå])\1+', '\1', 'g') as cb,
+                    regexp_replace(n, '\d[\d .,]*\s*((kr|kroner|nok|kg|kilo|tonn|meter|m|nm|knop|mil|timer|t|min)\M|,-|%)', ' ', 'g') as m from v)
+  select case
+    when exists (select 1 from chat_words cw, w where w.a like '% ' || cw.word || ' %' or w.b like '% ' || cw.word || ' %'
+                   or (cw.stem and (w.a like '% ' || cw.word || '%' or w.b like '% ' || cw.word || '%'))
+                   or (char_length(cw.word) >= 5 and (w.ca like '%' || cw.word || '%' or w.cb like '%' || cw.word || '%'))) then 'word'
+    when (select n from w) ~ '(https?|www\.|\m[a-z0-9-]+ ?(\.|\mdot\M|\mpunktum\M|\mprikk\M) ?(com|no|net|org|io|gg|app|me|se|dk|tv|ly|link|co|be|uk|de|xyz|info|ru)\M|\mgg ?/)' then 'link'
+    when (select n from w) ~ '[a-z0-9._%+-]+ ?@ ?[a-z0-9.-]+ ?\. ?[a-z]{2,}' or (select a from w) ~ ' (gmail|hotmail|outlook|icloud|yahoo|proton|protonmail) ' then 'link'
+    when (select m from w) ~ '(\d[^a-z0-9æøå]{0,2}){7,}\d' then 'contact'
+    when (select n from w) ~ '@ ?[a-z0-9_.]{3,}' or (select n from w) ~ '# ?\d{4}\M' then 'contact'
+    when (select a from w) ~ ' (snap|insta|kik|skype|viber|wechat) ' or (select b from w) ~ ' (snap|insta|kik|skype|viber) '
+      or (select ca || ' ' || cb from w) ~ '(snapchat|instagram|whatsap|watsap|telegram|discord|tiktok|onlyfans|omegle|mesenger|wechat)' then 'contact'
+    else null end
+$$;
 
 -- 2. the player's name
 create or replace function public.name_free(name text) returns boolean

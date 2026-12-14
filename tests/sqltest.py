@@ -5274,7 +5274,7 @@ def main():
               'Topplista totalt: en spillers siste landing (båten, rederiet) finnes med indeksen på (player_id, id) blant 60 000 landinger (#510)', LP)
         # CB4 (steg 236, The Cold Blue, 20261214200000_cb4_felles.sql): one world for players in two languages. (a) The word filter
         # (chat_bad: the pub, the lag's channel and the lag's names) refuses the common English slurs and sexual words as it refuses the
-        # Norwegian ones, and lets plain talk in both through (cockpit, rapeseed, Pakistan, «ekstra nytt», «which ink»); a player name with
+        # Norwegian ones, and lets plain talk in both through (cockpit, rapeseed, Pakistan, Nigeria, «ekstra nytt», «which ink»); a player name with
         # such a word is refused (name_claim 'bad', name_free false). (b) The flag on the leaderboard: no row has one until the player sets
         # it (flag_set), the others see it on top_list's rows then, '' takes it off, a guest and a code that is not two letters are refused.
         # (c) The funnel split by the address and the language (admin_funnel_split): the groups, one address alone, the admin only, and
@@ -5288,7 +5288,7 @@ def main():
                       'voldta', 'voldtekt', 'pakkis']
             PASS = ['slutt for i dag', 'vi skal dykke i morgen', 'kikke på været', 'fagbrev i fiske', 'ekstra nytt fra mottaket', 'drapingen', 'hold kursen', 'god fangst i dag',
                     'Scunthorpe United', 'spicy food', 'the raccoon', 'the cockpit is dry', 'a cocktail', 'rapeseed oil', 'Dickens', 'grape juice', 'class assessment',
-                    'which ink', 'a con artist', 'cumulus clouds', 'Titanic', 'my therapist', 'good catch today', 'the cod are deep']
+                    'which ink', 'a con artist', 'cumulus clouds', 'Titanic', 'from Pakistan', 'pakistansk mat', 'Nigeria and Ghana', 'a Nigerian skipper', 'my therapist', 'good catch today', 'the cod are deep']
             bad = lambda t: sql("select coalesce(public.chat_bad('%s'), '')" % t.replace("'", "''"))
             CB['enMiss'] = [t for t in EN_BAD if bad(t) != 'word']; CB['noMiss'] = [t for t in NO_BAD if bad(t) != 'word']; CB['passHit'] = [t for t in PASS if bad(t) != '']
             NM = {'sub': 'user_01CB4N', 'role': 'authenticated'}
