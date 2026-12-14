@@ -1,0 +1,3 @@
+["krokjobb-141226", "14.12.2026 18:10", "Bytte kroker bestilles én gang", "Changing hooks is ordered once", [
+  ["Et bytte av kroker på lina kan bare bestilles én gang mens det står i arbeidskøen, og mannskapet legger det ikke inn på nytt ved siden av en jobb på pause. Før kunne samme bytte bestilles flere ganger, og hver jobb tok kroker fra lageret. Det samme gjelder reparasjon av lina. Takk for meldingen!", "A hook change on the line can only be ordered once while it is in the work queue, and the crew does not queue it again beside a job on pause. Before, the same change could be ordered several times, and each job took hooks from the store. The same goes for mending the line. Thanks for the report!"]
+]]
