@@ -66,5 +66,6 @@ Bygd 14.12.2026 (grenen `feat/innhenting`, oppå O0): `catchHold`, `catchShow` o
 
 **O6 3D-bildet som bygges** (Magnus 14.12.2026, etter tallene fra spillerne). Fra «Start her» til første bilde går 2–7 s i median og opptil 17,5 s ved p90 uten at noe lastes. Først måle hvor tida går (skyggeleggerne, terrenget, modellene som pakkes ut, det første bildet), lokalt og fra spillerne, så ta det største.
 Ferdig når: delene av `wait_s` er målt lokalt og sendes med `first3d`, og det største stykket er tatt ned, målt før og etter.
+Første del bygd 14.12.2026 (#669): `first3d` sender `t3d`, ms per del (`pre` for modellene, `gl`, byggestegene i `init`, `vis`, `f1` for de to første bildene; «Hvor `wait_s` går» i `docs/systemer/3d-verden.md`, `tests/maal3d.py`). Lokalt i SwiftShader, full scene: `f1` 1,0 s og `gl` 0,8 s er størst etter modellene, byggestegene 0,6 s til sammen. Neste: lese `t3d` per plattform etter slippet, så ta det største.
 
 Om oppstartsstegene skal gå side om side (innloggingen mens kartet lastes), avgjøres av tallene fra O1.
