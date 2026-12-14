@@ -175,9 +175,10 @@ function newsForDay(day){
   // the news is from where you fish: the home harbour and the plants nearest it
   const hp = portById(S.home || HOME0) || PORTS[0], hn = hp.name, np = plantsNear(hp.p, 2).map(x => x.pt.name), atSenja = dist(hp.p, (portById('finnsnes') || hp).p) < 80;
   // the fishing grounds near the home harbour (Ø14 F3, 11.11.2026: Fiskeridirektoratet's grounds along the whole coast, not Senja's four):
-  // thin fishing on one of them every third day, and at most one story a week when a ground goes into its season. Never how much fish
+  // thin fishing on one of them every third day (only for the developers, adminOk: a player is never told that a place is fished down,
+  // only the sounder shows it, Jonas 14.12.2026), and at most one story a week when a ground goes into its season. Never how much fish
   // stands there (V4), and no push.
-  { if (day % 3 === 0 && S && S.stock){ const g = newsThin(hp, day, mo), pa = g && feltPa(g.n);
+  { if (day % 3 === 0 && S && S.stock && typeof adminOk === 'function' && adminOk()){ const g = newsThin(hp, day, mo), pa = g && feltPa(g.n);
       if (g) out.push([L('Tynt fiske ' + pa.no, 'Poor fishing ' + pa.en), L('Mange båter har fisket hardt her, og fangstene faller. Flere prøver seg på nye plasser.', 'Many boats have fished hard here and catches are falling. Several are trying new spots.')]); }
     if (dd % 7 === 1 && dd < 29){ const e = feltSeasonIn(feltNear(hp.p, NEWS_FELT_R), mo, H0 + 12)[(dd - 1) / 7];
       if (e){ const sn = SPECIES[e.sp], pa = feltPa(e.q.n), skrei = e.sp === 'torsk' && mo < 4 && !feltDesc(e.q.n) && natLL(e.q.f).lat > 62;
