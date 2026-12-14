@@ -15,7 +15,7 @@ async def main():
         await boot(pg, GAME)
         r = await pg.evaluate("""(() => { const R = {}; S.tut = 0; delete S.rec; S.hold = [];
           S.trophies = [{sp:'torsk', kg:14.2, t:S.t - 100, at:'Senjahopen', boat:'Havbris'}, {sp:'torsk', kg:11, t:S.t - 90, at:'X'}, {sp:'kveite', kg:96, t:S.t - 50, at:'Y'}]; S.dream = {sp:'sei'};
-          const l = recList(); R.migr = S.rec.torsk.kg === 14.2 && S.rec.kveite.kg === 96 && S.trophies === undefined && S.dream === undefined; R.n = l.length; R.empty = l.filter(x => !x.rec).length;
+          const l = recList(); R.migr = S.rec.torsk.kg === 14.2 && S.rec.kveite.kg === 96 && S.trophies === undefined && S.dream === undefined; R.n = l.length; R.nsp = PLAYSP.length; R.empty = l.filter(x => !x.rec).length;
           const m0 = S.msgs.length, g0 = S.log.length; addCatch('torsk', 5, 0, true, {how:'juksa'}); R.small = S.rec.torsk.kg === 14.2;
           addCatch('torsk', 14.5, 0, true, {how:'line'}); R.bigger = S.rec.torsk.kg === 14.5 && S.rec.torsk.how === 'line' && S.rec.torsk.t === S.t; R.few = S.msgs.length === m0;
           addCatch('torsk', 18, 0, true, {how:'juksa'}); R.msg = S.log.slice(g0).some(m => /Ny rekord: torsk på 18,0 kg/.test(m.no)) && S.msgs.length === m0;
@@ -23,7 +23,7 @@ async def main():
           addCatch('krabbe', 4.1, 0, false, {fresh:100, how:'teine'}); R.crab = S.rec.krabbe && S.rec.krabbe.kg === 4.1 && S.rec.krabbe.how === 'teine';
           R.wall = NOTEBOOK.wall(true); R.wall2 = NOTEBOOK.wall(); return R; })()""")
         print(json.dumps({k: v for k, v in r.items() if not k.startswith('wall')}))
-        print(ok(r['migr'] and r['n'] == 12), 'an old S.trophies is folded into the records (the biggest of each species, 12 with the mackerel and the brown crab), and the dream fish is dropped')
+        print(ok(r['migr'] and r['n'] == r['nsp']), 'an old S.trophies is folded into the records (the biggest of each species, one row per playable species, PLAYSP), and the dream fish is dropped')
         print(ok(r['small'] and r['bigger'] and r['few']), 'a smaller fish changes nothing, a slightly bigger one takes the place without a message')
         print(ok(r['msg'] and r['first']), 'a fish 15 % bigger is told in the deck log and on the catch card, not as a message (U4); the first of a species is told in the log')
         print(ok(r['crab']), 'the king crab from the pot counts')
