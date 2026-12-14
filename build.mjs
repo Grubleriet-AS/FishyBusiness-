@@ -161,7 +161,9 @@ const CSP_OF = hashes => {
 // (ui/07d-oppslag.js), with the version in the address, so the pages are part of the version: a build that only changes a page is a new build.
 let HANDBOK; try { HANDBOK = handbokPakke(handbokSider(SRC)); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
 writeFileSync(join(DIST, 'handbok.json'), HANDBOK);
-const ver = createHash('sha256').update(page).update(JSON.stringify(mapMan)).update(JSON.stringify(dataFiles)).update(CSP_OF()).update(HANDBOK).digest('hex').slice(0, 12);
+// (and the shrinker: the page the players get is its output, so a change to it, or turning it off, is a new build)
+const KRYMP_V = process.env.KYST_KRYMP === '0' ? 'av' : readFileSync(join(ROOT, 'tools', 'oppstart', 'krymp.mjs'), 'utf8');
+const ver = createHash('sha256').update(page).update(JSON.stringify(mapMan)).update(JSON.stringify(dataFiles)).update(CSP_OF()).update(HANDBOK).update(KRYMP_V).digest('hex').slice(0, 12);
 page = page.replace('</head>', `<meta name="dsb-version" content="${ver}">\n</head>`);
 // and beside the page, for an open game to ask whether a newer build is out (ui/10p-install.js UPDATE; Jonas 06.11.2026)
 writeFileSync(join(DIST, 'version.json'), JSON.stringify({v:ver, at:new Date().toISOString(), ...(CHANNEL ? {ch:CHANNEL} : {})}));
@@ -169,8 +171,8 @@ writeFileSync(join(DIST, 'version.json'), JSON.stringify({v:ver, at:new Date().t
   if (b < 0){ console.error('build: no </body> for the source map'); process.exit(1); }
   page = sm.page.slice(0, b) + '<script>window.DSB_SRCMAP=' + JSON.stringify(sm.map) + ';</script>' + sm.page.slice(b); }
 // the scripts without their comments (O2a, docs/planer/oppstart.md; tools/oppstart/krymp.mjs): after the source map, which reads
-// the marks that are comments, and before the policy hashes the scripts. Every line and column stays, so the map and a player's
-// error still point at the source, and each script must still compile. KYST_KRYMP=0 keeps the comments (to read the built page).
+// the marks that are comments, and before the policy hashes the scripts. Every line stays, and every column but those after a
+// comment in the middle of a line, so the map and a player's error still point at the source; each script must still compile. KYST_KRYMP=0 keeps the comments (to read the built page).
 if (process.env.KYST_KRYMP !== '0') page = page.replace(/<script>([\s\S]*?)<\/script>/g, (m, c) => {
   let k; try { k = krymp(c); new vm.Script(k); } catch (e){ console.error('build: the scripts without comments: ' + e.message); process.exit(1); }
   return '<script>' + k + '</script>';
