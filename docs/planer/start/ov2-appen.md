@@ -29,6 +29,11 @@ Planen: `docs/planer/handbok-oppslagsverk.md` (målet er godkjent av Jonas 14.12
 7. **Tellingen:** `cloudEv('hbq', {q, n})` for søk uten treff (teksten kuttes til 60 tegn, aldri noe om spilleren), `cloudEv('hbsvar', {id, ja})`.
 8. **Etter-bilde** og ett `ask_gemini`-kall etter malen for mobil-UX (last `/gemini` først).
 
+## Avtalt med Magnus 14.12.2026 (les «Samordnet med Magnus» i planen)
+
+- **Sideformatet får feltet `flater`** i denne fasen: en liste med flatene siden hører til (telefonappens id, eller skuffesidens), sjekket av `tools/handbok/sider.mjs` mot en fast liste. `OPPSLAG` får `forFlate(id)`, som gir siden for en flate eller `null`. Magnus bygger «?» i tittellinja og skuffen oppå det (steg 244); ikke bygg «?» her.
+- **Fet skrift og lenker til andre sider i teksten** (fra Magnus' plan): `**fet**` og `[[side-id]]` i et avsnitt, gjort om til trygg HTML ved visning, og bygget stopper på en lenke til en side som ikke finnes. Pass på at `[[side-id]]` og tallmerkene `[[nøkkel]]` ikke kan forveksles: en side-id har bindestrek og aldri punktum, en nøkkel har punktum; enhetstesten skal holde skillet.
+
 ## Regler som gjelder
 
 - Én aksent (magenta) for merker; ingen nye farger.

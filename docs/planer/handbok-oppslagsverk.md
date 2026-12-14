@@ -131,6 +131,22 @@ Gjelder hver side i OV3 og OV6, og hver side som skrives senere:
 - **Avklart av det som var usikkert:** tall som regnes i skjermkoden, ble ikke nødvendig i OV1: alt de tre sidene trenger, står i kjernen. Spørsmålet står fortsatt for Fiskeguidens `take` (OV3 og OV6).
 - **Ikke gjort:** tjenestearbeideren og serveren er ikke rørt og ikke prøvd for `/handbok/…` (OV4). Bølgegrensa per båt er ikke i tabellen: koden har flere grenser (`risk[0]`, `risk[1]`, `seaLim`, driftsplanens 95 %), og hvilken spilleren skal styre etter, må leses ut før den får en nøkkel (OV3).
 
+## Samordnet med Magnus (14.12.2026)
+
+Magnus hadde samme dag skrevet planen «Hjelp der du står» (PR #630, sak #629, grenen `kontekst-hjelp-629`): en «?» på hver flate som åpner en artikkel i Håndboka, med Markdown-artikler i `src/hjelp/` og stegene 240–243. Ingen kode var bygd. De to planene ville lagt hver sin del «Oppslag» i Håndboka, med hvert sitt format og de samme stegnumrene.
+
+**Avtalt på Discord 14.12.2026.** Magnus: «Okei æi stoppe mitt arbeid på wiki innhold, men tar med dette med at man kan finne riktig artikkel i håndboka fra hver overflate i spillet. Grei plan?» og «Så må vi bare sørge for at hver meny osv har en entry i håndboka». Jonas ga tommel opp.
+
+- **Innholdet, formatet, appen og nettsidene** følger denne planen (`src/handbok/`, `core/18-fakta.js`). `src/hjelp/` og Markdown-formatet bygges ikke.
+- **Magnus tar veien inn fra hver flate:** «?» i telefonens tittellinje (`shell` i `ui/phone/06-render.js`) og skuffens overskrift (`#drawerTitle`), bare der flaten har en side, og trykkene i trakten. Det er OV5 her (steg 244), og han eier det.
+- **Hver flate skal ha en side.** Sideformatet får et felt for hvilke flater siden hører til (bygges i OV2, så Magnus har noe å peke på), og en sjekk teller flatene uten side. De første sidene for flatene er de Magnus pekte ut for de første ti minuttene (levering, is, fiske, last, Vær, Fiskeguiden, Kvote, Regler), som skrives i OV3.
+- **PR #630 flettes ikke som den er:** stegene 240–243 der er de samme numrene som 240–246 her. Magnus skriver planen sin om til å bygge på `src/handbok/`, med nye stegnumre.
+
+**Tall som skifter med året (tips fra Magnus' økt, bekreftet i koden 14.12.2026).** Kvotetallene skal leses fra `yearQuota(år)` (`core/03d-quota.js`), ikke som faste 2026-verdier: fra 2027 viser Kvote-appen andre tall, og testutgaven er alt i 2027. `core/18-fakta.js` har ingen kvotetall i OV1, og de tre sidene nevner ingen, så ingenting er feil nå. Regelen gjelder fra OV3:
+
+- En nøkkel for et tall som følger året eller klokka (kvoter, satser, sesonger, `havPrice`), leser for spillets år nå (`yearQuota(yearH(S.t / 60))`), aldri en fast verdi, og enhetstesten sjekker den i to ulike år.
+- **Nettsidene har ingen spillklokke.** En side bygd i Node vet ikke hvilket år spilleren er i, og produksjonen og testutgaven kan stå i hvert sitt år. OV4 må derfor velge: regne året fra den felles klokka når siden bygges (og bygge på nytt ved årsskiftet), vise tallet per år i en tabell, eller la slike tall bare stå i spillet med «se Kvote-appen» på nettsiden. Ikke avgjort.
+
 ## Spørsmålene fra Discord (prøven på søket)
 
 Skrevet om til søkeord og spørsmål, uten navn. Hvert skal gi riktig side blant de tre øverste treffene.
