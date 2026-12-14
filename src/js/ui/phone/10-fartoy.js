@@ -22,7 +22,11 @@
     return bank + (inL > 0 ? annuity(i0 - pi + inL, LOANS.loanIN.rate, 120) : i0 - pi > 0.5 ? S.loanIN.pay : 0);
   }
   // the box over the button while it asks: the money and the water, then «cannot be undone»
-  function boatConfirmBox(x, type, months){
+  const noAccLi = offer => { const R = offer ? buyRes(offer) : null; if (!R || !R.after || R.after.acc !== 'none' || R.after.hav) return '';
+    return '<li data-noacc="1"><b>' + L('Hun får ingen kvote', 'She gets no quota') + '</b>' + L(': torsk, hyse og sei kan bare være bifangst, høyst ' + Math.round(BYCATCH.share * 100) + ' % av hver levering og ' + fmt(BYCATCH.cod / 1000, 0) + ' t torsk i året. Hun kan fiske arter uten kvote, som lange og brosme, og ta turoppdrag' + (offer.keep ? ', eller få kvote ved å sette den ledige hjemmelen din på henne (Rederi)' : ', eller få kvote med en kvoterett (hjemmel) kjøpt i Kvotemarkedet') + '. Bytter du henne inn igjen, får du 70 % av prisen.', ': cod, haddock and saithe can only be bycatch, at most ' + Math.round(BYCATCH.share * 100) + '% of each landing and ' + fmt(BYCATCH.cod / 1000, 0) + ' t of cod a year. She can fish species without a quota, such as ling and tusk, and take charter trips' + (offer.keep ? ', or get a quota by putting your free right on her (Company)' : ', or get one with a quota right bought in the quota market') + '. Traded in again, she gives back 70% of the price.') + '</li>'; };
+  // offer (buyRes): a boat with no quota after the purchase says so here, what she earns on and what a trade-in gives back (14.12.2026,
+  // Ecv on Discord: «kjøpte stor båt uten kvote»; the card «Dette endrer seg» said it, but not over the button)
+  function boatConfirmBox(x, type, months, offer){
     const V = VESSELS[type] || {}, area = typeof lenArea === 'function' ? lenArea(V.len || 0) : [], m = x.loanNeed ? boatMonthly(x, months) : 0;
     return '<div class="ph-card chg chg-bad" data-boatconfirm="' + type + '"><h4>' + L('Før du kjøper', 'Before you buy') + '</h4><ul class="ph-list">' +
       // (a trade-in worth more than the new boat: what she gets, not «Du betaler −5 150 000 kr», 02.12.2026)
@@ -32,12 +36,13 @@
       area.map(a => '<li>' + L(a.no, a.en) + ' <span class="ph-note">(' + a.ref + ')</span></li>').join('') +
       // (02.12.2026) on a trade-in, the reels she has no room for go ashore and are paid back (switchVessel)
       ((x.tiNet + x.payoff) > 0 && reelsOver(type) > 0 ? '<li>' + L('Den nye båten har plass til ' + (V.jukseMax || 0) + ' juksamaskiner. ' + reelsOver(type) + ' tas i land og betales tilbake med ' + kr(equipKr('jukse') * reelsOver(type)) + '.', 'The new boat has room for ' + (V.jukseMax || 0) + ' jigging reels. ' + reelsOver(type) + ' go ashore and are paid back with ' + kr(equipKr('jukse') * reelsOver(type)) + '.') + '</li>' : '') +
+      noAccLi(offer) +
       '<li><b>' + L('Kjøpet kan ikke angres.', 'The purchase cannot be undone.') + '</b></li></ul></div>';
   }
   // a boat's buy button: the first tap asks (the box over it and «Bekreft kjøp · kr»), the second buys
-  function boatBtn(key, attrs, label, x, type, months, cls, dis){
+  function boatBtn(key, attrs, label, x, type, months, cls, dis, offer){
     const on = !dis && boatPendOn(key);
-    return (on ? boatConfirmBox(x, type, months) : '') + '<button class="ph-btn' + (on ? ' p' : cls || '') + '" ' + attrs + ' data-bk="' + key + '"' + (dis ? ' disabled' : '') + '>' + (on ? L('Bekreft kjøp · ', 'Confirm purchase · ') + (x.cost >= 0 ? kr(x.cost) : L('du får ', 'you get ') + kr(-x.cost)) : label) + '</button>';
+    return (on ? boatConfirmBox(x, type, months, offer) : '') + '<button class="ph-btn' + (on ? ' p' : cls || '') + '" ' + attrs + ' data-bk="' + key + '"' + (dis ? ' disabled' : '') + '>' + (on ? L('Bekreft kjøp · ', 'Confirm purchase · ') + (x.cost >= 0 ? kr(x.cost) : L('du får ', 'you get ') + kr(-x.cost)) : label) + '</button>';
   }
   // why the bank says too little equity, in figures (the same sum as deal() in core/03-simulation.js): the share of the price it asks,
   // what the trade-in counts for once it has paid off the debt, what you have in the account and the savings, and the top-up
@@ -397,7 +402,7 @@
         kv(L('Ledige i registeret', 'Left in the register'), fmt(npcReg()[hid] || 0, 0) + ' ' + L('av', 'of') + ' ' + HREG[hid]), kv(L('Kilde', 'Source'), P.src)])); }
     for (const [t, rows] of secs.slice(1)) h.push(sec(t, rows));
     // buying
-    if (!V.lock && !mine && free) h.push(tiLicRow());   // (KM4: the right follows the boat traded in, or is kept as a free right; 13c-megler.js)
+    if (!V.lock && !mine && free) h.push(tiLicRow(k, !!O));   // (KM4: the right follows the boat traded in, or is kept as a free right; 13c-megler.js)
     if (V.lock) h.push('<p class="ph-note">' + (hid ? L('Kan ikke kjøpes ennå. Prisen er skroget og kvotene: ' + HAVLIC[hid].no.toLowerCase() + ' med selgerens kvote (kvotefaktorene) følger med båten. Det krever blad B.', 'Cannot be bought yet. The price is the hull and the quotas: the ' + HAVLIC[hid].en.toLowerCase() + ' with the seller\'s quota factors comes with her. It needs blad B.') : L('Kan ikke kjøpes ennå.', 'Cannot be bought yet.')) + '</p>');
     else if (hid && !mine && havLicWhy(k)) h.push('<p class="ph-note"><b>' + L(havLicWhy(k)[0], havLicWhy(k)[1]) + '</b></p>');
     else if (mine) h.push('<p class="ph-note">' + L(bn + ' er en slik båt.', bn + ' is one of these.') + '</p>');
@@ -413,7 +418,8 @@
       }   // (the note that the open-group boat loses her place stood here; the card «Dette endrer seg» says it now, steg 151)
     // (an ocean vessel's price is the hull and the permit, havPrice, as the buy itself pays it; the hull alone was shown before, H2e 06.11.2026)
     else { const A = deal(price, ti), B = deal(price, 0), verb = V.isNew ? L('Bestill', 'Order') : L('Kjøp', 'Buy'), openOnly = V.len < 11 && !hasLic();
-      h.push(buyCard({kind:'hull', type:k, ti:true, keep:tiKeepOn()}, L('Dette endrer seg med ' + bn + ' i bytte', 'This changes with ' + bn + ' traded in'), payNote(A, 'Mellomlegg med ' + bn + ' i bytte: ', 'To pay with ' + bn + ' traded in: ') + boatBtn('hull:' + k + ':1', 'data-pa="buy" data-ti="1" data-k="' + k + '"', verb + L(' og bytt inn ' + bn, ', trading in ' + bn), A, k, 120, buyBad({kind:'hull', type:k, ti:true, keep:tiKeepOn()}) ? '' : ' p', !!yardWhy(A, true)) + whyBox(yardWhy(A, true), yardCtx(A)) + eqDetail(A, price, ti)));
+      const tiO = {kind:'hull', type:k, ti:true, keep:tiKeepOn(), move:tiMoveOn(k)};
+      h.push(buyCard(tiO, L('Dette endrer seg med ' + bn + ' i bytte', 'This changes with ' + bn + ' traded in'), payNote(A, 'Mellomlegg med ' + bn + ' i bytte: ', 'To pay with ' + bn + ' traded in: ') + boatBtn('hull:' + k + ':1', 'data-pa="buy" data-ti="1" data-k="' + k + '"', verb + L(' og bytt inn ' + bn, ', trading in ' + bn), A, k, 120, buyBad(tiO) ? '' : ' p', !!yardWhy(A, true), tiO) + whyBox(yardWhy(A, true), yardCtx(A)) + eqDetail(A, price, ti)));
       { const lv = swapLeaves(k); if (lv.length) h.push('<p class="ph-note">' + L('Ved innbytte passer ikke dette utstyret den nye båten. Det følger med ' + bn + ' og betales ikke: ', 'With the trade-in this equipment does not suit the new vessel. It goes with ' + bn + ' and is not paid for: ') + lv.map(q => L(EQUIP[q].name.no, EQUIP[q].name.en)).join(', ') + '.</p>'); }
       // (the tiers bought are the boat's and go with her; the new one has tier 1, OPP4)
       { const tl = swapTiers(); if (tl.length) h.push('<p class="ph-note" data-swaptier="' + tl.join(',') + '">' + L('Trinnene er båtens og følger med ' + bn + ' ved innbytte: ', 'The tiers are the boat\'s and go with ' + bn + ' at the trade-in: ') + tl.map(q => L(EQUIP[q].name.no + ' trinn ' + equipLv(q), EQUIP[q].name.en + ' tier ' + equipLv(q))).join(', ') + L('. De regnes ikke i innbytteprisen, og den nye har trinn 1.' + (S.boat && reelsOver(k) > 0 ? ' Juksamaskinene som tas i land, betales tilbake med trinnene.' : ''), '. They are not counted in the trade-in price, and the new one has tier 1.' + (S.boat && reelsOver(k) > 0 ? ' The jigging reels taken ashore are paid back with their tiers.' : '')) + '</p>'); }
@@ -421,7 +427,7 @@
       { const ob = S.boat, yw = [propLvOf(ob) ? L('propell trinn ' + propLvOf(ob), 'propeller step ' + propLvOf(ob)) : '', ob.engLv ? L('større motor', 'a bigger engine') : '', ob.holdLv ? L('lasterommet', 'the hold') : '', ob.upg && Object.keys(ob.upg).length ? L('ombyggingene', 'the rebuilds') : ''].filter(Boolean);
         if (yw.length) h.push('<p class="ph-note" data-swapyard="1">' + L('Verftets arbeid er skrogets og følger med ' + bn + ': ', 'The yard\'s work is the hull\'s and goes with ' + bn + ': ') + yw.join(', ') + L('. Det regnes ikke i innbytteprisen, og den nye er som levert.', '. It is not counted in the trade-in price, and the new one is as delivered.') + '</p>'); }
       if (openOnly) h.push('<p class="ph-note">' + L('Til flåten, uten innbytte:', 'For the fleet, no trade-in:') + '</p>' + whyBox('open', {}));
-      else h.push(buyCard({kind:'hull', type:k, ti:false}, L('Til flåten: den nye båten', 'For the fleet: the new boat'), payNote(B, 'Til flåten, uten innbytte: ', 'For the fleet, no trade-in: ') + boatBtn('hull:' + k + ':0', 'data-pa="buy" data-ti="0" data-k="' + k + '"', verb + L(' til flåten', ' for the fleet'), B, k, 120, '', !!yardWhy(B, false)) + whyBox(yardWhy(B, false), yardCtx(B)) + eqDetail(B, price, 0)) + (hid ? '<p class="ph-note">' + L('Prisen er skroget og kvotene: ' + HAVLIC[hid].no.toLowerCase() + ' med selgerens kvote (kvotefaktorene) følger med båten, og hun fisker på fartøykvoten.', 'The price is the hull and the quotas: the ' + HAVLIC[hid].en.toLowerCase() + ' with the seller\'s quota factors comes with her, and she fishes on the vessel quota.') + '</p>' : '')); }   // (the note «uten hjemmel …» is the card's now)
+      else h.push(buyCard({kind:'hull', type:k, ti:false}, L('Til flåten: den nye båten', 'For the fleet: the new boat'), payNote(B, 'Til flåten, uten innbytte: ', 'For the fleet, no trade-in: ') + boatBtn('hull:' + k + ':0', 'data-pa="buy" data-ti="0" data-k="' + k + '"', verb + L(' til flåten', ' for the fleet'), B, k, 120, '', !!yardWhy(B, false), {kind:'hull', type:k, ti:false}) + whyBox(yardWhy(B, false), yardCtx(B)) + eqDetail(B, price, 0)) + (hid ? '<p class="ph-note">' + L('Prisen er skroget og kvotene: ' + HAVLIC[hid].no.toLowerCase() + ' med selgerens kvote (kvotefaktorene) følger med båten, og hun fisker på fartøykvoten.', 'The price is the hull and the quotas: the ' + HAVLIC[hid].en.toLowerCase() + ' with the seller\'s quota factors comes with her, and she fishes on the vessel quota.') + '</p>' : '')); }   // (the note «uten hjemmel …» is the card's now)
     // the admin can take any vessel into the fleet for free, the locked ocean fleet too, anywhere, to test her (Jonas 30.10.2026)
     if (typeof adminOk === 'function' && adminOk()) h.push('<button class="ph-btn alt" data-pa="adminbuy" data-k="' + k + '">' + L('Admin: ta gratis til flåten', 'Admin: take into the fleet for free') + '</button>');
     if (vesselSpec(k)) h.push('<button class="ph-btn alt" data-pa="mk3d" data-k="' + k + '">' + L('Se båten i 3D', 'See her in 3D') + '</button>');

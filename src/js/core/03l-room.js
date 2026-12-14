@@ -241,6 +241,9 @@ function rmBuy(offer, H){
     R = licAfter(offer, V.len, offer.used ? (offer.y === y ? offer.used.torsk || 0 : 0) : null); R.now = nowOf(v); R.loses = ov && ov !== v.id ? ov : null; }
   else if (offer.kind === 'hull' || offer.kind === 'boat'){ const V = VESSELS[offer.type] || {}, ti = offer.kind === 'hull' && !!offer.ti, hav = V.cls === 'hav';
     if (!ti && !hav && V.len < 11 && !fleet.some(x => vget(x, 'lic'))) R = {after:null, why:'open', now:null, loses:null};   // (one boat in the open group; the yard and mbBuyWhy say the same)
+    // (14.12.2026, Otilie on Discord) the right moved to the new boat at the trade-in: she has it after, with this year's catch on it; the
+    // second quota from the special scheme falls away as at any move (mbMove)
+    else if (ti && offer.move && vget(cur, 'lic')){ const l = vget(cur, 'lic'); R = licAfter({id:l.id, st:l.st}, V.len, qOf(cur).torsk || 0); R.seller = null; R.now = nowOf(cur); R.loses = null; R.lost = false; }   // (the catch is yours, no seller)
     else if (hav){ R = {after:{acc:'lukket', hav:true, limit:null, used:0, left:null}, now:ti ? nowOf(cur) : null, loses:ov && !(ti && ov === cur.id) ? ov : null}; if (ti) R.lost = !!vget(cur, 'lic') && !offer.keep; }
     else { const had = ti && !!vget(cur, 'lic'), oa = openAfter(ti ? {v:cur, type:offer.type, lic:false} : null, ti ? null : {type:offer.type, lic:false}), isOpen = ti ? oa === cur.id : oa === '+';
       if (!isOpen) R = {after:st('none', BYCATCH.cod, ti ? qOf(cur).byCod || 0 : 0)};

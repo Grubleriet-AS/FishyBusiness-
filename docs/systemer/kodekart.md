@@ -837,7 +837,7 @@ Kvotemarkedet, the core (KM1 of docs/planer/kvotemarkedet.md; Jonas 07.11.2026: 
   - 125 `hfftCapFit(o1, n1, s1, o2, n2, s2, gs, n, w2 = 1, two = false)`
   - 144 `hfftMips(out, N)`
 
-## `src/js/core/03l-room.js` (338 linjer)
+## `src/js/core/03l-room.js` (341 linjer)
 
 Handlingsrommet: one layer between the rules and the screen (steg 149, K1 of docs/planer/regler-i-klartekst.md)
 
@@ -861,11 +861,11 @@ Handlingsrommet: one layer between the rules and the screen (steg 149, K1 of doc
   - 191 `rmWarn(H)`
 - **207** what a purchase changes, worked out without changing anything (no vessel is bound: it reads the boats' own fields). offer:
   - 217 `rmBuy(offer, H)`
-- **258** the words (plan 4.5, V3 A; Jonas 25.11.2026: «Vi må gjerne bytte ut ord til noe som er mer forståelig for brukerne … mens det
-  - 276 `rmTermL(key, first)`
-  - 277 `rmTerm(key, first)`
-- **279** why can I not? One table for the reasons a purchase or a move can give: the words deal() (notes, eq, cap), kmBuyWhy and kmWhy
-  - 332 `rmWhy(code, ctx)`
+- **261** the words (plan 4.5, V3 A; Jonas 25.11.2026: «Vi må gjerne bytte ut ord til noe som er mer forståelig for brukerne … mens det
+  - 279 `rmTermL(key, first)`
+  - 280 `rmTerm(key, first)`
+- **282** why can I not? One table for the reasons a purchase or a move can give: the words deal() (notes, eq, cap), kmBuyWhy and kmWhy
+  - 335 `rmWhy(code, ctx)`
 
 ## `src/js/core/04-crew.js` (846 linjer)
 
@@ -3539,37 +3539,37 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 207 `redning()`
 - **227** vessels: my vessel overview and the market
 
-## `src/js/ui/phone/10-fartoy.js` (467 linjer)
+## `src/js/ui/phone/10-fartoy.js` (473 linjer)
 
 - **8** the boat purchase confirmed (28.11.2026, Jonas: «Vi må heller fikse grunnen til at spillere kjøper feil båt og ønsker
   - 18 `boatMonthly(x, months)`
-  - 25 `boatConfirmBox(x, type, months)`
-  - 38 `boatBtn(key, attrs, label, x, type, months, cls, dis)`
-  - 44 `eqDetail(x, price, ti)`
-  - 57 `capDetail(x, price, ti)`
-- **62** «Dette endrer seg» (steg 151, K3 of docs/planer/regler-i-klartekst.md): what a purchase changes, from rmBuy (core/03l-room.js),
-  - 66 `buyRes(offer)`
-  - 69 `buyCard(offer, head, foot)`
-  - 95 `buyAsk(offer)`
-  - 103 `whyBox(code, ctx)`
-  - 114 `whyLine(code)`
-  - 129 `goals()`
-  - 155 `goalsCard()`
-- **160** «Båten og utstyret» (OPP4 of docs/planer/oppgraderinger.md, 07.11.2026; Jonas: «én side for båten og utstyret»: «enig»): every
-  - 174 `haulNow(kind)`
-  - 178 `haulNow0(kind)`
-  - 189 `tierLad(k, pg, fxOf)`
-  - 195 `oneLad(k, base, pg, fx, nm)`
-  - 258 `ladders()`
-  - 275 `kitCard()`
-  - 276 `kitCard0()`
-- **305** the boat market: tabs for the open group, boats with a closed-group right, the coastal fleet over 11 m and the ocean fleet;
-  - 314 `mkCard(k, O)`
-  - 318 `market()`
-  - 354 `specSecs(k, O)`
-  - 378 `sheet(k, O)`
-  - 431 `fartoy(tab0)`
-- **466** the company: the fleet at a glance and what needs you. The vessel apps work on the vessel picked at the top (default: the one you follow)
+  - 29 `boatConfirmBox(x, type, months, offer)`
+  - 43 `boatBtn(key, attrs, label, x, type, months, cls, dis, offer)`
+  - 49 `eqDetail(x, price, ti)`
+  - 62 `capDetail(x, price, ti)`
+- **67** «Dette endrer seg» (steg 151, K3 of docs/planer/regler-i-klartekst.md): what a purchase changes, from rmBuy (core/03l-room.js),
+  - 71 `buyRes(offer)`
+  - 74 `buyCard(offer, head, foot)`
+  - 100 `buyAsk(offer)`
+  - 108 `whyBox(code, ctx)`
+  - 119 `whyLine(code)`
+  - 134 `goals()`
+  - 160 `goalsCard()`
+- **165** «Båten og utstyret» (OPP4 of docs/planer/oppgraderinger.md, 07.11.2026; Jonas: «én side for båten og utstyret»: «enig»): every
+  - 179 `haulNow(kind)`
+  - 183 `haulNow0(kind)`
+  - 194 `tierLad(k, pg, fxOf)`
+  - 200 `oneLad(k, base, pg, fx, nm)`
+  - 263 `ladders()`
+  - 280 `kitCard()`
+  - 281 `kitCard0()`
+- **310** the boat market: tabs for the open group, boats with a closed-group right, the coastal fleet over 11 m and the ocean fleet;
+  - 319 `mkCard(k, O)`
+  - 323 `market()`
+  - 359 `specSecs(k, O)`
+  - 383 `sheet(k, O)`
+  - 437 `fartoy(tab0)`
+- **472** the company: the fleet at a glance and what needs you. The vessel apps work on the vessel picked at the top (default: the one you follow)
 
 ## `src/js/ui/phone/11-rederi.js` (95 linjer)
 
@@ -3639,7 +3639,7 @@ Nettet and the tackle shop on the quay (M2 in docs/planer/butikker-og-sponsorer.
   - 115 `nett()`
   - 127 `netShopPage()`
 
-## `src/js/ui/phone/13c-megler.js` (281 linjer)
+## `src/js/ui/phone/13c-megler.js` (288 linjer)
 
 Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-tonys-test.md, Jonas 07.11.2026; EAFC's auction house)
 
@@ -3658,12 +3658,12 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 190 `mbLicSheet()`
   - 215 `mbMoveBtn(v)`
   - 217 `mbFreeCard()`
-  - 223 `tiLicRow()`
-  - 228 `mgHere()`
-  - 236 `mgAfter(key, okNo, okEn)`
-  - 238 `mgAct(a, d)`
+  - 228 `tiLicRow(k, lic)`
+  - 235 `mgHere()`
+  - 243 `mgAfter(key, okNo, okEn)`
+  - 245 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (452 linjer)
+## `src/js/ui/phone/14-act.js` (461 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`

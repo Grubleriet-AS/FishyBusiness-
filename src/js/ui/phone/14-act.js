@@ -277,12 +277,14 @@
       // (28.11.2026: the first tap asks, with the money, the water and «cannot be undone» over the button, 10-fartoy.js boatBtn; the second buys)
       { const bk = 'hull:' + d.k + ':' + (d.ti === '0' ? 0 : 1); if (!boatPendOn(bk)){ shopPend = {k:bk, kg:0, t:Date.now()}; return true; } shopPend = null; }
       // (steg 151) a purchase that takes access from the boat traded in asks first; the event for the funnel (K5), never who
-      { const q = ti ? buyAsk({kind:'hull', type:d.k, ti:true, keep:tiKeepOn()}) : null; if (q){ if (!confirm(q)) return; if (typeof cloudEv === 'function') cloudEv('buy_noacc', {k:d.k}); } } finance(x, 120); achAdd('boat');
+      { const q = ti ? buyAsk({kind:'hull', type:d.k, ti:true, keep:tiKeepOn(), move:tiMoveOn(d.k)}) : null; if (q){ if (!confirm(q)) return; if (typeof cloudEv === 'function') cloudEv('buy_noacc', {k:d.k}); } } finance(x, 120); achAdd('boat');
       const hl = V2.cls === 'hav' ? havLicTake(d.k, S.t / 60) : null; let hn = '';
       // KM4 (V2 A, the same choice as at the broker): the right is kept as a free right for two game years, taken off her before she
       // is traded in (the trade-in was priced without it, tradeIn); else it follows her as before. The second quota from the special
       // scheme falls away either way (kap. 2 § 6)
       const kq0 = ti && tiKeepOn() && S.quota ? {...S.quota} : null;   // (what is landed on the right this year, before it leaves her: § 29 below)
+      // (14.12.2026, Otilie on Discord) «Flytt til den nye båten»: kept as a free right first, put on her once she is the new boat, below
+      const mv = ti && tiMoveOn(d.k), F0 = kmFreeList().slice(), M0 = new Set(S.msgs), fu0 = S.lic && S.lic.fu ? {...S.lic.fu} : null;
       const kept = ti && tiKeepOn() ? mbMove({v:curVessel()}, {free:true}) : null, two0 = ti && S.lic && S.lic.two && HJ[S.lic.two] ? S.lic.two : null;
       sub.tikeep = null;
       // a new build is delivered at once, at this yard, like a used vessel (Jonas 13.10.2026: «Fjern byggetiden når man bestiller nybygg»)
@@ -290,6 +292,13 @@
       else { const v = newVesselObj(d.k, S.boat.port, hl); hn = v.boatName; setTimeout(() => BUYM.show(v), 60); log('Kjøpte ' + V2.name.no + ' til flåten. Hun heter «' + v.boatName + '» og ligger i ' + portById(S.boat.port).name + '.', 'Bought the ' + V2.name.en + ' for the fleet. She is called «' + v.boatName + '» and lies at ' + portById(S.boat.port).name + '.'); }
       pressPut('boat', {type:d.k, nb:V2.isNew ? 1 : 0, price:V2.price});   // Kystposten (core/09h-press.js)
       if (ti && S.lic){ log('Kvoten i lukket gruppe fulgte med den gamle båten.' + (two0 ? ' Den andre kvoten fra den særlige ordningen falt bort.' : ''), 'The closed-group quota went with the old vessel.' + (two0 ? ' The second quota from the special scheme fell away.' : '')); regFree(S.lic.id); S.lic = null; freshQuota(); openUsedLoad(); }
+      else if (kept && kept.ok && mv && (() => { const fi = kmFreeList().findIndex(f => !F0.includes(f)), r = fi < 0 ? null : mbMove({free:fi}, {v:curVessel()}); if (!r || !r.ok) return false;
+        // (one purchase, one message: kmApply says where it went; the one that said it stands without a boat is taken back)
+        const gone = S.msgs.filter(m => !M0.has(m) && /står uten båt/.test(m.no)); S.msgs = S.msgs.filter(m => !gone.includes(m));
+        // (a right in use stays one: the free right's two-year promise is not hers, only what she had before, § 7)
+        if (fu0) S.lic.fu = fu0; else delete S.lic.fu;
+        if (kept.two) log('Den andre kvoten fra den særlige ordningen falt bort (kvoteforskriften kap. 2 § 6).', 'The second quota from the special scheme fell away (kvoteforskriften kap. 2 § 6).');
+        log('Hjemmelen og kvota ble flyttet til den nye båten.', 'The right and the quota were moved to the new boat.'); return true; })()){ /* (the right is on her: nothing for the open group, § 29) */ }
       else if (kept && kept.ok){ log('Hjemmelen ble i rederiet som ledig hjemmel i høyst to spillår.', 'The right stayed in the company as a free right for at most two game years.');
         // (§ 29, Jonas 26.11.2026) the owner's catch this year follows the owner: the new boat, when she is the company's open-group boat,
         // begins with what was landed on the kept right. Before, only a boat that was under 11 m already got it (mbMove and kmOut look at
