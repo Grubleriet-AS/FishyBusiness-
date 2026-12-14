@@ -1,6 +1,6 @@
 # Håndboka som oppslagsverk (14.12.2026)
 
-Status: **plan, valgene besvart 14.12.2026, venter på «kjør på» fra Jonas.** Ingenting er bygd.
+Status: **OV1 bygd 14.12.2026** (Jonas: «Kjør på.»). Fasene står i køen som steg 240–246. Neste: OV2, `docs/planer/start/ov2-appen.md`.
 
 ## Hva Jonas ba om
 
@@ -67,25 +67,25 @@ Hver fase er én økt. «Ferdig når» skrives fullt i startmeldingen for fasen;
 
 | Fase | Bygger | Filer | Tester og måling |
 |---|---|---|---|
-| **HO1 Grunnmuren** | Sideformatet, faktamerkene, oppslaget av tall i spillet og i Node, datafila og lasteren, sjekken som er rød når et merke ikke finnes eller en side mangler ett av språkene. Tre prøvesider. | `src/handbok/`, ny `tools/handbok/`, `build.mjs`, ny `src/js/ui/07d-oppslag.js` (inn i malen), `tests/run.py` (`COVER`) | Ny enhetstest for merkene (sett rød først). Mål: spillsidens størrelse uendret, datafila hentes først når appen åpnes. |
-| **HO2 Appen** | Ny Håndbok-app: forside med «Vanlige spørsmål» og emnene, sidevisning for de fire typene, søk med andre ord og rangering, treff også i Fiskeguiden, Lær mer og varekortene, «Tips underveis» for dryppene. Sender `cloudEv` for sidevisning, søk uten treff og «fant du svaret?». | `ui/07c-handbook.js`, `ui/07d-oppslag.js`, `styles.css`, telefonens `06-render.js` og `14-act.js`, patchnotat | `hbtest.py` utvidet; ny søkeprøve med Discord-spørsmålene (rød på dagens søk). Begge formater (800×1280, 1280×800). Ett `ask_gemini`-kall etter malen for mobil-UX. |
-| **HO3 Innholdet, del 1** | Emne 1–3: kvote, hjemmel og båtbytte; redskap og ståtid; båtene side om side; veivalgene «Kvota er full», «Neste båt», «Juksa, garn eller line». Rundt 20 sider, begge språk. | `src/handbok/*.json` | Søkeprøven grønn for emne 1–3. Regelverket sjekket mot Fiskeridirektoratet, Lovdata og Råfisklaget, med kilden på siden. Tallene sjekket mot koden av merkene. |
-| **HO4 Nettsidene** | `dist/handbok/<side>.html` og `dist/en/handbook/<side>.html` fra samme filer: forside per språk, kanonisk adresse, hreflang begge veier, `x-default`, `sitemap.xml`, `robots.txt`, «Åpne i spillet» (lenke som åpner appen på siden) og «Del lenke» i appen. Bryter for den engelske adressen (ett sted). | `build.mjs` eller `tools/handbok/nett.mjs`, ny `src/handbok/side.html` og `side.css`, `ui/07d-oppslag.js`, `ui/11-boot.js` (lenka inn) | Ny lett test: hver side har maken sin, lenkene svarer, ingen side uten kanonisk adresse; testkanalen har `noindex`. Sidevekt målt (mål: under 50 KB per side, ingen skript nødvendig for å lese). |
-| **HO5 Lenkene i spillet** | «Hvorfor?» ved avslagene og trekkene (Autonav sier nei, driftsplanen avviser, kvota full, inndragning, levering avvist, bølgegrensa), og «?» ved begrepene (åpen gruppe, hjemmel, lott, sløyd og rund vekt). | UI-filene som viser meldingene (kartlegges i startmeldingen), `ui/07d-oppslag.js` | Én sjekk per lenke: riktig side åpnes. Begge formater. |
-| **HO6 Innholdet, del 2** | Emne 4–6 og resten: driftsplanen, hvor er fisken (utbredelse per art), mannskap og hvile, havnene med hva de har, økonomien (lott, skatt, sluttseddel), sikkerhet og vær. De gamle leksikonoppføringene flyttes inn. | `src/handbok/*.json` | Søkeprøven grønn for hele lista. Stikkprøver langs kysten for havnetabellen (sør, midt, nord). |
-| **HO7 Målingen i admin** | Visningen i trakt-fanen: mest leste sider, søk uten treff, andel «fant svaret», og hvilke «Hvorfor?»-lenker som brukes. | `src/admin/visning/trakt.js`, ny migrering (`admin_oppslag`, bare tillegg) | `src/admin/` og `supabase/` er `hoy` i `tools/ci/risiko.py`: fasen blir en ferdig testet PR som venter på Jonas. |
+| **OV1 Grunnmuren** | Sideformatet, faktamerkene, oppslaget av tall i spillet og i Node, datafila og lasteren, sjekken som er rød når et merke ikke finnes eller en side mangler ett av språkene. Tre prøvesider. | `src/handbok/`, ny `tools/handbok/`, `build.mjs`, ny `src/js/ui/07d-oppslag.js` (inn i malen), `tests/run.py` (`COVER`) | Ny enhetstest for merkene (sett rød først). Mål: spillsidens størrelse uendret, datafila hentes først når appen åpnes. |
+| **OV2 Appen** | Ny Håndbok-app: forside med «Vanlige spørsmål» og emnene, sidevisning for de fire typene, søk med andre ord og rangering, treff også i Fiskeguiden, Lær mer og varekortene, «Tips underveis» for dryppene. Sender `cloudEv` for sidevisning, søk uten treff og «fant du svaret?». | `ui/07c-handbook.js`, `ui/07d-oppslag.js`, `styles.css`, telefonens `06-render.js` og `14-act.js`, patchnotat | `hbtest.py` utvidet; ny søkeprøve med Discord-spørsmålene (rød på dagens søk). Begge formater (800×1280, 1280×800). Ett `ask_gemini`-kall etter malen for mobil-UX. |
+| **OV3 Innholdet, del 1** | Emne 1–3: kvote, hjemmel og båtbytte; redskap og ståtid; båtene side om side; veivalgene «Kvota er full», «Neste båt», «Juksa, garn eller line». Rundt 20 sider, begge språk. | `src/handbok/*.json` | Søkeprøven grønn for emne 1–3. Regelverket sjekket mot Fiskeridirektoratet, Lovdata og Råfisklaget, med kilden på siden. Tallene sjekket mot koden av merkene. |
+| **OV4 Nettsidene** | `dist/handbok/<side>.html` og `dist/en/handbook/<side>.html` fra samme filer: forside per språk, kanonisk adresse, hreflang begge veier, `x-default`, `sitemap.xml`, `robots.txt`, «Åpne i spillet» (lenke som åpner appen på siden) og «Del lenke» i appen. Bryter for den engelske adressen (ett sted). | `build.mjs` eller `tools/handbok/nett.mjs`, ny `src/handbok/side.html` og `side.css`, `ui/07d-oppslag.js`, `ui/11-boot.js` (lenka inn) | Ny lett test: hver side har maken sin, lenkene svarer, ingen side uten kanonisk adresse; testkanalen har `noindex`. Sidevekt målt (mål: under 50 KB per side, ingen skript nødvendig for å lese). |
+| **OV5 Lenkene i spillet** | «Hvorfor?» ved avslagene og trekkene (Autonav sier nei, driftsplanen avviser, kvota full, inndragning, levering avvist, bølgegrensa), og «?» ved begrepene (åpen gruppe, hjemmel, lott, sløyd og rund vekt). | UI-filene som viser meldingene (kartlegges i startmeldingen), `ui/07d-oppslag.js` | Én sjekk per lenke: riktig side åpnes. Begge formater. |
+| **OV6 Innholdet, del 2** | Emne 4–6 og resten: driftsplanen, hvor er fisken (utbredelse per art), mannskap og hvile, havnene med hva de har, økonomien (lott, skatt, sluttseddel), sikkerhet og vær. De gamle leksikonoppføringene flyttes inn. | `src/handbok/*.json` | Søkeprøven grønn for hele lista. Stikkprøver langs kysten for havnetabellen (sør, midt, nord). |
+| **OV7 Målingen i admin** | Visningen i trakt-fanen: mest leste sider, søk uten treff, andel «fant svaret», og hvilke «Hvorfor?»-lenker som brukes. | `src/admin/visning/trakt.js`, ny migrering (`admin_oppslag`, bare tillegg) | `src/admin/` og `supabase/` er `hoy` i `tools/ci/risiko.py`: fasen blir en ferdig testet PR som venter på Jonas. |
 
-Rekkefølgen er valgt slik at Jonas kan svare med lenke så tidlig som mulig (etter HO4), med det største emnet på plass.
+Rekkefølgen er valgt slik at Jonas kan svare med lenke så tidlig som mulig (etter OV4), med det største emnet på plass.
 
 ## Valgene (besvart av Jonas 14.12.2026)
 
 - **V1 Rekkefølgen: A.** Innhold del 1, så nettsidene, så resten (rekkefølgen i tabellen over).
 - **V2 Hvem leser tekstene:** Jonas valgte ingen av forslagene, men skrev: «Du kontroll-leser alt og krysssjekker.» Ingen side venter på Jonas. **Hver side kontrolleses og kryssjekkes av økta før den går ut** (se under).
-- **V3 Engelsk: A.** Skrives i samme økt som den norske; sjekken i HO1 er rød når et språk mangler.
+- **V3 Engelsk: A.** Skrives i samme økt som den norske; sjekken i OV1 er rød når et språk mangler.
 
 ### Kontrollesingen (V2)
 
-Gjelder hver side i HO3 og HO6, og hver side som skrives senere:
+Gjelder hver side i OV3 og OV6, og hver side som skrives senere:
 
 1. **Hver påstand har et opphav.** Et tall er et merke som slås opp i spillets data. En påstand om hvordan noe virker, peker på funksjonen i koden den er lest fra. En påstand om ekte regelverk har kilden (Fiskeridirektoratet, Lovdata, Råfisklaget) på siden.
 2. **En fersk agent kryssjekker.** Den får sidene og koden, ikke øktas egen oppsummering, og leter etter påstander som ikke stemmer med koden, som mangler opphav, eller som sier noe annet på engelsk enn på norsk.
@@ -94,13 +94,13 @@ Gjelder hver side i HO3 og HO6, og hver side som skrives senere:
 
 ## Antatt eller usikkert
 
-- **Tall som regnes i UI-filene** (Fiskeguidens `take`, varekortenes tall) kan ikke leses i Node slik kjernen kan. HO1 må enten flytte de rene funksjonene til kjernen (`middels` risiko) eller la nettsidene bruke bare kjernens tall. Avklares i HO1 med tre prøvesider.
+- **Tall som regnes i UI-filene** (Fiskeguidens `take`, varekortenes tall) kan ikke leses i Node slik kjernen kan. OV1 må enten flytte de rene funksjonene til kjernen (`middels` risiko) eller la nettsidene bruke bare kjernens tall. Avklares i OV1 med tre prøvesider.
 - **Tjenestearbeideren** (`src/pwa/sw.js`, `hoy`) faller tilbake på spillsiden når en navigasjon feiler uten nett. Om den også fanger `/handbok/…` for en som har spillet installert, er ikke prøvd. Må den endres, blir det en PR til Jonas.
 - **Serveren:** jeg har lest at `try_files` dekker undermapper, men ikke prøvd det. Trengs en egen regel for hurtigbufring eller `sitemap.xml`, er det et endret serveroppsett, som stopper nattens slipp til det er kjørt.
-- **Om Google faktisk tar inn sidene,** ser vi først uker etter HO4. Å melde `sitemap.xml` inn i Google Search Console kan bare Jonas gjøre (utenfor repoet).
+- **Om Google faktisk tar inn sidene,** ser vi først uker etter OV4. Å melde `sitemap.xml` inn i Google Search Console kan bare Jonas gjøre (utenfor repoet).
 - **Antall sider** (rundt 50) er et anslag fra spørsmålene, ikke en opptelling av alt spillet har.
 - **Emne 1 er vanskelig å skrive riktig:** hvordan hjemmel, gruppe, brukt kvote på en brukt båt og innbytte henger sammen, må leses ut av `docs/systemer/kvoter-og-regler.md` og koden før teksten skrives.
-- **Ikke prøvd på iPhone** (Jonas har ikke iPhone): feillista fra spillerne der leses etter HO2 og HO4.
+- **Ikke prøvd på iPhone** (Jonas har ikke iPhone): feillista fra spillerne der leses etter OV2 og OV4.
 
 ## Hva planen ikke gjør
 
@@ -108,6 +108,28 @@ Gjelder hver side i HO3 og HO6, og hver side som skrives senere:
 - Viser ikke priser i butikken for ekte penger, 💎 eller noe fra databasen på de åpne sidene.
 - Bygger ikke kalkulatorer, Discord-bot eller innsending av guider.
 - Retter ikke feilene og ønskene som sto mellom spørsmålene (ingen folk på dekk under juksing, lang rute i driftsplanen, detaljer i rorhuset), og undersøker ikke påstanden om at mannskap som sendes hjem før lossing, ikke får lott.
+
+## Bygd i OV1 (steg 240, 14.12.2026)
+
+- **Sideformatet:** `src/handbok/<id>.json`, reglene i `src/handbok/LES.md`, leseren i `tools/handbok/sider.mjs` (`les`, `lesAlle`, `tekster`, `pakke`). Bygget stopper på en fil som ikke er en side, og på en `se` som peker på en side som ikke finnes.
+- **Tallene:** `src/js/core/18-fakta.js`. `hbFakta(nøkkel)` gir tallet fra spillets data (`baat.<id>.<felt>`, `staa.<slag>.best`, `staa.<slag>.pst.<t>`, `staa.spis`, `tid.*`), `hbTekst` fyller merkene `[[nøkkel]]` i en tekst, `hbTabell('baater')` gir båtene side om side. En ukjent nøkkel gir `undefined`.
+- **Sjekken:** `tests/unit/handbok.test.mjs` leser hver side med byggets egen leser og er rød når et merke eller en tabell ikke finnes, eller når norsk og engelsk ber om ulike tall.
+- **Levert til spillet:** `build.mjs` skriver `dist/handbok.json` (5,8 KB for tre sider) og tar den med i versjonen. `OPPSLAG` (`src/js/ui/07d-oppslag.js`) henter den første gang Håndboka åpnes, med versjonen i adressen. Spillsiden har ingenting av innholdet.
+- **Vist:** gruppen «Oppslag» øverst i dagens app (`HBUI.list`), én rad per side, og siden med avsnitt, overskrifter, lister, tabell og «Se også». Søket ser etter hele søketeksten i tittelen, `ord` og teksten, og står som det var når spilleren går tilbake fra en side.
+- **Tre sider:** `line-staatid`, `baatene-side-om-side`, `spilltid`.
+- **Store tabeller** (Jonas 14.12.2026, da han så båttabellen): første kolonne står stille mens resten dras sidelengs, annenhver rad har egen tone, og en skygge i kanten viser at det er mer. Regelen gjelder alle tabeller som kommer.
+- **Fasene heter OV1–OV7** (oppslagsverk). De het HO1–HO7 i første utkast, men HO1–HO3 er alt «Hopp over ruta» (steg 104–106) i køen.
+- **Den uavhengige kontrollen (14.12.2026)** sjekket de fem punktene og fant sju ting, alle rettet samme dag:
+  - Prisen i båttabellen var `VESSELS.price`, som er 30 til 350 millioner for lite for havbåtene (verftet viser `havPrice`, med tillatelsen) og mangler hjemmelens verdi for tilbudene med kvote. **Prisen er tatt ut** og har ingen nøkkel før den er verftets eget tall (OV3).
+  - Tre båter verftet har som «kommer» (`lock`), sto i tabellen. Den viser nå bare båtene som kan kjøpes.
+  - «Etter to døgn» for teinene var et tall skrevet for hånd: nå merket `staa.teine.dor`.
+  - Prosentene er kurven for redskap som ikke er fullt (`soakCurve`); et sett på mye fisk fylles før. Siden sier det nå.
+  - `PHONE.app` ble kalt som funksjon (sidefeil i `itemcardtest` og `telefonflate`), og `hbtest` skrev feillista uten merkelappen `tests/run.py` leser, så den slapp gjennom der. Begge rettet.
+  - Søket ble tømt på vei tilbake fra en side, og hentingen ble bedt om på nytt for hver opptegning. Rettet.
+  - En tom ordliste for ett språk ble godtatt av leseren. Nå stoppes den.
+- **Kjent og ikke rettet i OV1:** uten nett finnes sidene først etter at Håndboka er åpnet én gang med nett (tjenestearbeideren forhåndslagrer ikke `handbok.json`, og den er `hoy`: tas i OV4 som PR til Jonas om det trengs). En åpen fane fra forrige bygg kan hente nyere sider og vise «?» for et tall den ikke kjenner, til den lastes på nytt.
+- **Avklart av det som var usikkert:** tall som regnes i skjermkoden, ble ikke nødvendig i OV1: alt de tre sidene trenger, står i kjernen. Spørsmålet står fortsatt for Fiskeguidens `take` (OV3 og OV6).
+- **Ikke gjort:** tjenestearbeideren og serveren er ikke rørt og ikke prøvd for `/handbok/…` (OV4). Bølgegrensa per båt er ikke i tabellen: koden har flere grenser (`risk[0]`, `risk[1]`, `seaLim`, driftsplanens 95 %), og hvilken spilleren skal styre etter, må leses ut før den får en nøkkel (OV3).
 
 ## Spørsmålene fra Discord (prøven på søket)
 

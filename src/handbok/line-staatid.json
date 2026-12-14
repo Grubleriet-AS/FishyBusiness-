@@ -1,0 +1,92 @@
+{
+ "id": "line-staatid",
+ "emne": "redskap",
+ "type": "fakta",
+ "tittel": [
+  "Hvor lenge skal redskapet stå?",
+  "How long should the gear stand?"
+ ],
+ "ord": [
+  [
+   "ståtid",
+   "stå ute",
+   "hvor lenge",
+   "line",
+   "garn",
+   "teiner",
+   "krabbeteiner",
+   "trekke",
+   "hale",
+   "døgn",
+   "timer"
+  ],
+  [
+   "soak",
+   "soak time",
+   "how long",
+   "longline",
+   "nets",
+   "pots",
+   "crab pots",
+   "haul",
+   "hours"
+  ]
+ ],
+ "blokker": [
+  [
+   "Lina fisker mest de første timene. Etter 6 timer har den [[staa.line.pst.6]] % av det meste den kan holde, og etter 8 timer [[staa.line.pst.8]] %. Trekker du den da, får du nesten alt, og fisken er på sitt beste.",
+   "The longline fishes most in its first hours. After 6 hours it holds [[staa.line.pst.6]] % of the most it can hold, and after 8 hours [[staa.line.pst.8]] %. Haul it then and you get nearly all of it, with the fish at its best."
+  ],
+  {
+   "h": [
+    "Hvis lina står lenger",
+    "If the line stands longer"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Etter 12 timer holder den [[staa.line.pst.12]] %, og mest holder den etter [[staa.line.best]] timer.",
+     "After 12 hours it holds [[staa.line.pst.12]] %, and it holds the most after [[staa.line.best]] hours."
+    ],
+    [
+     "Fra [[staa.spis]] timer blir det som henger dødt på krokene, spist av. Etter et døgn er det [[staa.line.pst.24]] % igjen, og etter to døgn [[staa.line.pst.48]] %.",
+     "From [[staa.spis]] hours what hangs dead on the hooks is eaten off. After a day [[staa.line.pst.24]] % is left, and after two days [[staa.line.pst.48]] %."
+    ],
+    [
+     "Fisken blir dårligere jo lenger den henger. Ei line som trekkes etter 6 til 8 timer, gir bedre fisk enn ei som står et døgn, med omtrent like mye.",
+     "The fish gets poorer the longer it hangs. A line hauled after 6 to 8 hours gives better fish than one that stands a day, with about as much of it."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Garn og teiner",
+    "Nets and pots"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Garn holder mest etter [[staa.garn.best]] timer: [[staa.garn.pst.12]] % etter 12 timer, og [[staa.garn.pst.48]] % etter to døgn.",
+     "Nets hold the most after [[staa.garn.best]] hours: [[staa.garn.pst.12]] % after 12 hours, and [[staa.garn.pst.48]] % after two days."
+    ],
+    [
+     "Breiflabbgarn fisker over flere døgn og holder mest etter [[staa.brf.best]] timer.",
+     "Monkfish nets fish on over several days and hold the most after [[staa.brf.best]] hours."
+    ],
+    [
+     "Teiner fisker seg opp langsomt og holder mest etter [[staa.teine.best]] timer: [[staa.teine.pst.24]] % etter et døgn. Fra [[staa.teine.dor]] timer begynner fangsten å dø i teina.",
+     "Pots fish up slowly and hold the most after [[staa.teine.best]] hours: [[staa.teine.pst.24]] % after a day. From [[staa.teine.dor]] hours the catch starts to die in the pot."
+    ]
+   ]
+  },
+  [
+   "Tallene gjelder redskap som ikke er fullt. Står det på mye fisk, fylles det før, og da er det enda mindre å hente på å vente. Alle timene her er spilltimer.",
+   "The numbers are for gear that is not full. On a lot of fish it fills sooner, and there is even less to gain by waiting. All the hours here are game hours."
+  ]
+ ],
+ "se": [
+  "spilltid"
+ ]
+}

@@ -8430,3 +8430,18 @@
 2026-12-13 15:28	worktree-lydslidere	9a03abdc6+	cashfxtest	OK	6	lite	alene	
 2026-12-13 16:27	fiks/drift-kjolvann	eed4ac5d1	driftwake	OK	53	3d	alene	
 2026-12-13 16:29	fiks/drift-kjolvann	eed4ac5d1	wakeshot	OK	146	3d	alene	
+2026-12-14 10:00	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	OK	21	lite	alene	
+2026-12-14 10:01	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	FEIL	9	lite	alene	avsluttet med kode 1
+2026-12-14 10:09	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	OK	25	lite	samtidig	
+2026-12-14 10:09	claude/sweet-archimedes-gscmwj	14cdcf7+	itemcardtest	FEIL	18	lite	samtidig	sidefeil: ['PHONE.app is not a function']
+2026-12-14 10:09	claude/sweet-archimedes-gscmwj	14cdcf7+	boottest	OK	16	lite	samtidig	
+2026-12-14 10:10	claude/sweet-archimedes-gscmwj	14cdcf7+	csptest	OK	94	lite	samtidig	
+2026-12-14 10:11	claude/sweet-archimedes-gscmwj	14cdcf7+	telefonflate	FEIL	107	lite	samtidig	FEIL stående nettbrett: ingen sidefeil  ['PHONE.app is not a function']
+2026-12-14 10:13	claude/sweet-archimedes-gscmwj	14cdcf7+	vhfui	OK	163	lite	samtidig	
+2026-12-14 10:16	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	OK	20	lite	samtidig	
+2026-12-14 10:16	claude/sweet-archimedes-gscmwj	14cdcf7+	itemcardtest	OK	16	lite	samtidig	
+2026-12-14 10:17	claude/sweet-archimedes-gscmwj	14cdcf7+	telefonflate	OK	90	lite	samtidig	
+2026-12-14 10:18	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	OK	19	lite	alene	
+2026-12-14 10:19	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	OK	21	lite	samtidig	
+2026-12-14 10:19	claude/sweet-archimedes-gscmwj	14cdcf7+	itemcardtest	OK	17	lite	samtidig	
+2026-12-14 10:22	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	OK	22	lite	alene	

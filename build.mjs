@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { createHash } from 'node:crypto';
 import { settInn as patchfiler } from './tools/ci/patchfil.mjs';
+import { lesAlle as handbokSider, pakke as handbokPakke } from './tools/handbok/sider.mjs';
 import { side, maal, lesKilde, form as del, tabell, TABELLER } from './tools/ci/byggmerke.mjs';   // (the build's own marks, read one way by the build and the unit tests)   // (the patch notes in files of their own, steg 238)
 import { brotliCompressSync, gzipSync, constants as ZC } from 'node:zlib';
 
@@ -154,7 +155,12 @@ const CSP_OF = hashes => {
     "manifest-src 'self'", "base-uri 'none'", "form-action 'none'"].join('; ');
 };
 // (the policy without the hashes is part of the version: a build that only changes what the page may reach is a new build)
-const ver = createHash('sha256').update(page).update(JSON.stringify(mapMan)).update(JSON.stringify(dataFiles)).update(CSP_OF()).digest('hex').slice(0, 12);
+// the handbook's pages (OV1, 14.12.2026; tools/handbok/sider.mjs): every src/handbok/<id>.json, read through the wall there (a file
+// that is not a page stops the build), out as handbok.json beside the page. The game fetches it the first time the handbook is opened
+// (ui/07d-oppslag.js), with the version in the address, so the pages are part of the version: a build that only changes a page is a new build.
+let HANDBOK; try { HANDBOK = handbokPakke(handbokSider(SRC)); } catch (e) { console.error('build: ' + e.message); process.exit(1); }
+writeFileSync(join(DIST, 'handbok.json'), HANDBOK);
+const ver = createHash('sha256').update(page).update(JSON.stringify(mapMan)).update(JSON.stringify(dataFiles)).update(CSP_OF()).update(HANDBOK).digest('hex').slice(0, 12);
 page = page.replace('</head>', `<meta name="dsb-version" content="${ver}">\n</head>`);
 // and beside the page, for an open game to ask whether a newer build is out (ui/10p-install.js UPDATE; Jonas 06.11.2026)
 writeFileSync(join(DIST, 'version.json'), JSON.stringify({v:ver, at:new Date().toISOString(), ...(CHANNEL ? {ch:CHANNEL} : {})}));
