@@ -147,6 +147,17 @@ Magnus hadde samme dag skrevet planen «Hjelp der du står» (PR #630, sak #629,
 - En nøkkel for et tall som følger året eller klokka (kvoter, satser, sesonger, `havPrice`), leser for spillets år nå (`yearQuota(yearH(S.t / 60))`), aldri en fast verdi, og enhetstesten sjekker den i to ulike år.
 - **Nettsidene har ingen spillklokke.** En side bygd i Node vet ikke hvilket år spilleren er i, og produksjonen og testutgaven kan stå i hvert sitt år. OV4 må derfor velge: regne året fra den felles klokka når siden bygges (og bygge på nytt ved årsskiftet), vise tallet per år i en tabell, eller la slike tall bare stå i spillet med «se Kvote-appen» på nettsiden. Ikke avgjort.
 
+## Avgjort av økta 14.12.2026 (Jonas: «Ta de avgjørselsene du mener blir mest riktig for prosjektet, du har lov»)
+
+Alle fire kan gjøres om; hvert punkt sier hvordan.
+
+1. **De første ti minuttene går foran Discord-innholdet.** Etter appen (OV2, steg 241) skrives de åtte sidene for flatene en ny spiller møter (steg 247, OV2b), og Magnus bygger «?» inn til dem (steg 244) i samme tidsrom. Så kommer kvote, redskap og båter (steg 242). Grunnen: prioriteringen i «Live-drift» setter friksjon de første ti minuttene (nivå 3) foran det som holder erfarne spillere fornøyde (nivå 5), og frafallet før tredje levering er målt (#495). **Snus ved** å bytte «venter på» mellom 242 og 247 i køen.
+2. **Tall som skifter med året, på nettsidene:** siden bygges med året den felles klokka står i når bygget lages, og tallet står med årstallet ved siden av («Kvote 2027»). Slippet går om natta, så siden er aldri mer enn et døgn bak et årsskifte i spillet. Testutgaven er skjult for Google, så at den står i et annet år, synes ikke utenfor. I spillet leses tallet alltid for spillets år nå. **Snus ved** å la slike tall bare stå i spillet (OV4 velger da «se Kvote-appen» på nettsiden).
+3. **Sidene uten nett** tas ikke nå. Blir det meldt av spillere, eller viser OV4 at en installert utgave ikke får opp `/handbok/…`, lages en PR til Jonas for tjenestearbeideren (`hoy`).
+4. **Navnet The Cold Blue** er et eget steg i køen (248), med plan først. Det hører ikke til Håndboka, men må være gjort før de engelske sidene flyttes.
+
+**Sjekket samme dag, ikke en feil:** en spiller skrev på Discord 11.12 at mannskap som sendes hjem før lossing, ikke får lott. Koden gir lott til den som var om bord da fisken ble tatt (`c.trip`, satt i `core/05-vessels.js`, lest av `lottParty` og gjort opp i `crewSettle`, `core/04-crew.js`), også når han er sendt i land før leveringen. Lest i koden, ikke spilt av. Siden om lotten (steg 245) bør si det rett ut.
+
 ## Spørsmålene fra Discord (prøven på søket)
 
 Skrevet om til søkeord og spørsmål, uten navn. Hvert skal gi riktig side blant de tre øverste treffene.

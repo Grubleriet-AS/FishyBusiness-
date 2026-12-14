@@ -708,13 +708,23 @@ function navHour(){
   while (S.navrows.length && S.navrows[0].t < S.t - KEEP_MIN) S.navrows.shift();
 }
 const holdTotal = () => S.hold.reduce((a, x) => a + x.kg, 0);
-// the hold in product weight (H2b, V2 A of docs/planer/havsteget-h2-autoline.md, 05.11.2026): what is frozen gutted and headed weighs its
-// round weight over the species' conversion factor (SPECIES uh), the rest as it lies. The catch's kilos stay round weight everywhere
-// else (the quota, the price, the landing rules); this is what fills the room (capHold), weighs on the boat and goes up on the pallets
-// (H3b, 06.11.2026) the snow crab's clusters by the year's factor (SPECIES.snokrabbe.uh, 10e-krabbefabrikk.js); dead crab frozen round
-// for meal (rund) by its round weight; the live crab in the tanks (tank) is not in the hold's room at all (tankLoad)
-const prodKg = x => x.frozen && x.gut && !x.rund ? x.kg / ((SPECIES[x.sp] || {}).uh || 1) : x.kg;
-const holdLoad = () => S.hold.reduce((a, x) => a + (x.tank ? 0 : prodKg(x)), 0);
+// the room a lot takes in the hold, one rule for every boat (Magnus 14.12.2026; from H2b, V2 A of docs/planer/havsteget-h2-autoline.md,
+// 05.11.2026, only a freezer vessel's frozen fish): the fish as it will lie, gutted and headed by the species' conversion factor
+// (SPECIES uh) once it is gutted or the deck will gut it, and in a hold with ice the ice on it, ICE_PER_KG per kg of that fish. Frozen
+// fish, the RSW tanks and live crab take no ice. A lot still in the bleeding tub counts as it will lie, so an iced round hold does not
+// fill past its room once the ice is on. The catch's kilos stay round weight everywhere else (the quota, the price, the orders); this is
+// what fills the room (capHold), weighs on the boat and goes up on the pallets. (H3b) the snow crab's clusters by the year's factor
+// (SPECIES.snokrabbe.uh); dead crab frozen round for meal (rund) by its round weight; the crab in the tanks (tank) is not in the room
+const ICE_PER_KG = 0.3;
+const iceRate = () => ICE_PER_KG * ((BOAT.fx && BOAT.fx.ice) || 1);
+const lotGutted = x => x.gut ? !x.rund : !x.iced && !liveLot(x) && catchGut();
+const prodKg = x => lotGutted(x) ? x.kg / ((SPECIES[x.sp] || {}).uh || 1) : x.kg;
+const lotIce = x => x.frozen || x.tank || liveLot(x) || holdFreezes() || holdRSW() || !(x.iced || iceReady()) ? 0 : prodKg(x) * iceRate();
+const lotRoom = x => x.tank ? 0 : prodKg(x) + lotIce(x);
+const holdLoad = () => S.hold.reduce((a, x) => a + lotRoom(x), 0);
+const holdIce = () => S.hold.reduce((a, x) => a + lotIce(x), 0);
+// the room one round kg of a species coming over the rail takes once the deck has seen to it (as addCatch lays it down)
+const roomPerKg = sp => lotRoom({sp, kg:1, gut:!!SPECIES[sp].whole, iced:holdRSW() && !SPECIES[sp].live});
 // a lot the deck neither guts nor ices: a live species (king crab in the tub), or the snow crab in the tanks (H3b)
 const liveLot = x => !!(x.tank || (SPECIES[x.sp] || {}).live);
 function nearestPort(p){ let best = null, bd = 1e9; for (const q of PORTS){ const d = dist(p, q.p); if (d < bd){ bd = d; best = q; } } return best; }
@@ -1211,19 +1221,21 @@ function fish(H, W, hs){
       const w = S.fnext[sp]; S.facc[sp] -= w; S.fnext[sp] = sampleFish(sp, b.pos, H);
       if (letGo(sp, w, b.pos, H)){ S.stats.released = (S.stats.released || 0) + 1; if (sp === 'kveite' && w >= SPECIES.kveite.minKg && (S.kvRel || -1e9) < S.t - 720){ S.kvRel = S.t; log('Slapp en kveite på ' + fmt(w, 0) + ' kg' + (kveiteClosed(H) ? ' (fredningstid).' : ' (over 200 cm).'), 'Released a ' + fmt(w, 0) + ' kg halibut' + (kveiteClosed(H) ? ' (closed season).' : ' (over 200 cm).')); } continue; }
       if (relLive(sp, w, 'juksa', H)){ relNote(sp, w); continue; }   // (#341: alive over the quota, back to the sea and to the stock)
-      const kg = Math.min(w, room); room -= kg; addCatch(sp, kg, clsOf(sp, w), true, {how:'juksa'}); got += kg; if (sp === 'torsk') S.fcod += kg; if (SPECIES[sp].nostk) gotFree += kg;
+      const rpk = roomPerKg(sp) || 1, kg = Math.min(w, room / rpk); room -= kg * rpk; addCatch(sp, kg, clsOf(sp, w), true, {how:'juksa'}); got += kg; if (sp === 'torsk') S.fcod += kg; if (SPECIES[sp].nostk) gotFree += kg;
       if (typeof window !== 'undefined' && vSeen()){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp, kg, t:performance.now()}); }
     }
   }
-  if (S.tut && S.tut.catch && room > 0 && holdTotal() < tutTarget()){
-    const left = Math.max(1, (b.fishUntil != null ? b.fishUntil : S.t) - S.t - 1), want = Math.max(0, tutTarget() - holdTotal() + got) / left, mix = Object.entries(tutMixOf());   // the patch's own mix (03-simulation.js)
+  // (the target is room in the hold, tutTarget = capHold × TUT_HOLD: the round kg wanted are the room left over the mix's room per kg)
+  if (S.tut && S.tut.catch && room > 0 && holdLoad() < tutTarget()){
+    const mix = Object.entries(tutMixOf()), rk = mix.reduce((a, [sp, f]) => a + f * (roomPerKg(sp) || 1), 0) / Math.max(1e-9, mix.reduce((a, [, f]) => a + f, 0)) || 1;
+    const left = Math.max(1, (b.fishUntil != null ? b.fishUntil : S.t) - S.t - 1), want = Math.max(0, (tutTarget() - holdLoad()) / rk + got) / left;   // the patch's own mix (03-simulation.js)
     for (let k = 0; got < want && room > 0.01 && k < 40; k++){
       let r = Math.random(), sp = mix[0][0]; for (const [s2, pw] of mix){ if (r < pw){ sp = s2; break; } r -= pw; }
       const w = sampleFish(sp, b.pos, H); if (letGo(sp, w, b.pos, H)) continue;
-      const kg = Math.min(w, room); room -= kg; addCatch(sp, kg, clsOf(sp, w), true, {how:'juksa'}); got += kg; gotTop += kg;
+      const rpk = roomPerKg(sp) || 1, kg = Math.min(w, room / rpk); room -= kg * rpk; addCatch(sp, kg, clsOf(sp, w), true, {how:'juksa'}); got += kg; gotTop += kg;
       if (typeof window !== 'undefined' && vSeen()){ const cq = window.CATCHQ || (window.CATCHQ = []); if (cq.length < 30) cq.push({sp, kg, t:performance.now()}); }
     }
-    // want: this minute's share of what was left before it (the hold before this minute's own catch, holdTotal() − got), so the top-up adds
+    // want: this minute's share of what was left before it (the room before this minute's own catch), so the top-up adds
     // only what the jig fell short of, and the last minute fills the rest (Ø8b S0; before, the hold was reckoned after the catch, and the
     // last minute came short by what the jig took in it). It aims to be full a minute early: a tub that fills on the last minute stops the
     // jig without adding to fishUntil, and the time is out when the gutting is done (left is the minutes after this one)
@@ -1499,9 +1511,9 @@ function deckMinute(){
   let fzLeft = fz && BOAT.freezeT ? (b.fuel > 0 ? BOAT.freezeT / 1440 : 0) : Infinity;
   if (catchIce()) for (const x of S.hold.filter(x => !x.iced && (x.gut || !cg) && !liveLot(x))){
     if (pm <= 0.001 || fzLeft <= 1e-6) break; const ux = x.gut && !x.rund ? SPECIES[x.sp].uh || 1 : 1;
-    const kg = Math.min(x.kg, pm * DECK.ice, fz ? fzLeft * ux : b.ice / (0.3 * ((BOAT.fx && BOAT.fx.ice) || 1)));
+    const kg = Math.min(x.kg, pm * DECK.ice, fz ? fzLeft * ux : b.ice * ux / iceRate());
     if (kg <= 0.01){ if (!fz) iceOut(true); break; }
-    if (fz){ moveKg(x, kg, {iced:true, frozen:true}); fzLeft -= kg / ux; } else { moveKg(x, kg, {iced:true}); const ik = Math.min(b.ice, kg * 0.3 * ((BOAT.fx && BOAT.fx.ice) || 1)); b.ice -= ik; tripOf(b).iceKg += ik; }
+    if (fz){ moveKg(x, kg, {iced:true, frozen:true}); fzLeft -= kg / ux; } else { moveKg(x, kg, {iced:true}); const ik = Math.min(b.ice, kg / ux * iceRate()); b.ice -= ik; tripOf(b).iceKg += ik; }
     pm -= kg / DECK.ice; worked += kg;
   }
   if (catchIce() && !fz && (b.ice || 0) >= Math.max(1, ICE_BACK * (BOAT.iceCap || 0))) iceOut(false);

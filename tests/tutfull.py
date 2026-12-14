@@ -26,7 +26,7 @@ RUN = """(([mins, stopAt, alone, fld]) => {
   // as the sale does it: the landed kilos in S.lastSale.lines
   const ls = S.lastSale; S.lastSale = {lines:[{kg}]}; const n = tutNormKg(); S.lastSale = ls;
   const share = F.d > 0 ? (F.d - F.t) / F.d : 0;
-  const R = {kg:+kg.toFixed(1), cap:capHold(), top:+(window.TUTTOP || 0).toFixed(1), mins:S.t - t0, m:F.m, st:b.status, t30:at.t30 ? +at.t30.toFixed(1) : null,
+  const R = {kg:+kg.toFixed(1), room:+holdLoad().toFixed(1), cap:capHold(), top:+(window.TUTTOP || 0).toFixed(1), mins:S.t - t0, m:F.m, st:b.status, t30:at.t30 ? +at.t30.toFixed(1) : null,
     mix:Object.fromEntries(S.hold.reduce((m, x) => m.set(x.sp, (m.get(x.sp) || 0) + x.kg), new Map())), want:tutMixOf(),
     n, old:Math.round(kg * share / TUT_FISH_H / 10) * 10, own:Math.round((kg - (F.top || 0)) * share / ((F.m || 60) / 60)), step:tutStep() ? tutStep().id : null};
   S.tut = keep.tut; S.haill = keep.haill; S.stock = keep.stock; b.status = 'port'; S.hold = []; b.fishUntil = null; b.type = keep.type; applyVessel();
@@ -58,10 +58,10 @@ async def main():
           S.tut = keep.tut; S.stock = keep.stock; S.lastSale = keep.ls; S.cash = keep.cash; b.type = keep.type; applyVessel(); return JSON.stringify(r); })()"""))
         check(not sl['slip'] and not sl['log'] and sl['n'] is not None, 'etter en ekte levering ved første turs mottak sier verken sluttseddelen eller dekksdagboka hva fisket her vanligvis gir (N regnes bare for skyen)', sl)
         print('en time', one); print('en time, alene på dekk', alone); print('to timer', two); print('stopp etter 20 min', stop)
-        check(one['kg'] >= one['cap'] - 1, 'en time på feltet gir full last i trebåtens kar (TUT_HOLD 1, capHold ' + str(one['cap']) + ' kg)', one)
-        check(alone['kg'] >= alone['cap'] - 1 and alone['st'] != 'fishing', 'også alene, med sløyingen først: full last, og fisket er slutt', {k: alone[k] for k in ('kg', 'mins', 'st')})
-        check(two['kg'] >= two['cap'] - 1 and two['top'] < one['top'], 'to timer gir full last med mindre påfylling enn én', {'en': one['top'], 'to': two['top']})
-        check(stop['kg'] < 0.6 * stop['cap'] and stop['st'] == 'idle' and (stop.get('m') or 0) <= 21, 'den som stopper etter 20 minutter, har det som er om bord, og påfyllingen stopper med fisket', {k: stop.get(k) for k in ('kg', 'm', 'st')})
+        check(one['room'] >= one['cap'] - 1, 'en time på feltet gir full last i trebåtens kar (TUT_HOLD 1, capHold ' + str(one['cap']) + ' kg rom; rund og iset fisk tar 1,3 kg rom per kg, 14.12.2026)', one)
+        check(alone['room'] >= alone['cap'] - 1 and alone['st'] != 'fishing', 'også alene, med sløyingen først: full last, og fisket er slutt', {k: alone[k] for k in ('kg', 'room', 'mins', 'st')})
+        check(two['room'] >= two['cap'] - 1 and two['top'] < one['top'], 'to timer gir full last med mindre påfylling enn én', {'en': one['top'], 'to': two['top']})
+        check(stop['room'] < 0.6 * stop['cap'] and stop['st'] == 'idle' and (stop.get('m') or 0) <= 21, 'den som stopper etter 20 minutter, har det som er om bord, og påfyllingen stopper med fisket', {k: stop.get(k) for k in ('kg', 'm', 'st')})
         check(one['n'] is not None and abs(one['n'] - one['own']) <= 5 and one['n'] < one['old'], '«vanlig fiske her» er uten påfyllingen (før ville det sagt ' + str(one['old']) + ')', {k: one[k] for k in ('n', 'own', 'old', 'top', 'kg')})
         check(stop['n'] is not None and abs(stop['n'] - one['n']) <= max(20, 0.5 * one['n']), '«vanlig fiske her» er per time fisket: omtrent likt etter 20 minutter og etter en time', {'20 min': stop['n'], 'en time': one['n']})
         if '--kyst' in sys.argv:
@@ -73,7 +73,7 @@ async def main():
                 r = json.loads(await pg.evaluate('JSON.stringify(' + RUN + '([60, 0, true, %s]))' % json.dumps(f['f'])))
                 tot = sum(r['mix'].values()) or 1; off = max(abs(r['mix'].get(k, 0) / tot - w) for k, w in r['want'].items())
                 print(nm, f['pt'], {k: r[k] for k in ('kg', 'cap', 'top', 'mins', 'm', 'n')}, {k: round(v / tot, 2) for k, v in r['mix'].items()}, r['want'])
-                check(r['kg'] >= r['cap'] - 1 and r['st'] == 'idle', nm + ' (' + f['pt'] + '): en time på første turs felt gir full last, og fisket er slutt', {k: r[k] for k in ('kg', 'mins', 'top')})
+                check(r['room'] >= r['cap'] - 1 and r['st'] == 'idle', nm + ' (' + f['pt'] + '): en time på første turs felt gir full last, og fisket er slutt', {k: r[k] for k in ('kg', 'room', 'mins', 'top')})
                 check(off < 0.15, nm + ': fangsten har feltets egen miks (innen 15 prosentpoeng per art)', {'fikk': {k: round(v / tot, 2) for k, v in r['mix'].items()}, 'feltet': r['want']})
                 check(r['n'] is not None and r['n'] < r['old'], nm + ': «vanlig fiske her» er uten påfyllingen', {k: r[k] for k in ('n', 'old', 'own')})
         print('sidefeil', errs)
