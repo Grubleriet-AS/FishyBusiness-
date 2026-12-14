@@ -56,7 +56,21 @@ async def main():
         last = [x['p'] for x in L if not x['gone'] and x['p'] is not None][-1:]
         check(last and last[0] >= 95, 'the bar is at 95 % or more before the screen goes', last)
         check(len({x['tip'] for x in L if x['tip']}) >= 2, 'the hint under the bar changes', sorted({x['tip'] for x in L})[:3])
+        new_tips = await pg.evaluate("LD_TIPS[0].flat()")
+        check(all(x['tip'] in new_tips for x in L if x['tip']), 'a new player gets the first list of hints', sorted({x['tip'] for x in L if x['tip']} - set(new_tips)))
+        # the same device again: the game is saved, so the hints are the returning player's (ldTip: the save key, not parsed)
+        await pg.wait_for_timeout(1500); await pg.reload()
+        await pg.wait_for_function("(() => { const t = document.querySelector('#loader .ld-tip'); return t && t.textContent; })()", timeout=120000)
+        back = await pg.evaluate("[document.querySelector('#loader .ld-tip').textContent, LD_TIPS[1].flat(), localStorage.getItem(KEY) !== null]")
+        check(back[2] and back[0] in back[1], 'a returning player gets the second list of hints', back[0::2])
         check(errs == [], 'sidefeil []', errs)
+        # The Cold Blue's door (core/00b-game-site.js gameLang): a new game there is English, so the screen is from the first tick
+        pe = await br.new_page(viewport={'width': 1280, 'height': 800}); pe.set_default_timeout(120000)
+        await pe.goto(GAME.replace('index.html', 'index-en.html?site=com', 1))
+        await pe.wait_for_function("(() => { const t = document.querySelector('#loader .ld-tip'); return t && t.textContent; })()", timeout=120000)
+        door = await pe.evaluate("[document.querySelector('#loader .ld-s').textContent, document.querySelector('#loader .ld-tip').textContent, LD_TIPS.flat().map(t => t[1])]")
+        check(door[0].startswith(('Loading', 'Signing', 'Getting')) and door[1] in door[2], 'the English door: status and hint in English from the start', door[:2])
+        await pe.close()
         await br.close()
     print('FEIL %d' % len(bad) if bad else 'OK alt')
 

@@ -147,7 +147,7 @@ async function bootMap(){ await Promise.all([(async () => { await mapStart(); aw
 // the map's packs go first), and the 3D view waits for it (MODELS, view3d/25-controls.js show): every reader there sees the models
 // as before, and none keeps a «no model» for good. A first start on 20 Mbit/s had the letter after 35 s; now it is the page and the map.
 const MODELS = {done:false, wait:[], total:0, got:0, failed:[]};
-const LDBAR = {a:0, b:12, fade:false, p:0, dw:0, dg:0, base:null, t:0, moved:0, tip:-1, tipAt:-1e9, tips:null, en:false, timer:0};   // (ldBar below)
+const LDBAR = {a:0, b:12, fade:false, p:0, dw:0, dg:0, base:null, t:0, moved:0, tip:-1, tipAt:-1e9, tips:null, timer:0};   // (ldBar below)
 // The 3D view's first picture timed (04.11.2026, the first start): the boot event above ends when the game is built, before the
 // letter and the 3D view, so the wait after «Start» never reached the error list. ask: when the 3D view was first asked for (the letter
 // and the start place are off the screen), shown: two frames after it came up (loaderGone). Sent once as the event 'first3d' with the seconds from
@@ -261,7 +261,7 @@ function ldBar(){
   ldTip(ld, now);   // (first: it reads the saved game's language)
   if (s && st && s.textContent !== st[ldEn() ? 1 : 0]) s.textContent = st[ldEn() ? 1 : 0];
 }
-function ldEn(){ return typeof S !== 'undefined' && S && S.lang ? S.lang === 'en' : LDBAR.en; }
+function ldEn(){ return !!S && S.lang === 'en'; }   // (S is the saved game or a new one from before the bar's first tick: S = load() below; a new game's language is the address's)
 // The hints under the bar (#519 part 2): one list, Norwegian and English. A new player gets the first group, a player with a game saved
 // on this device the second. Each says only what the game does (the source after it), and none needs the game's state.
 const LD_TIPS = [
@@ -277,9 +277,8 @@ const LD_TIPS = [
 const LD_TIP_MS = 7000;
 function ldTip(ld, now){
   if (!LDBAR.tips){
-    let s = null; try { s = typeof load === 'function' ? load() : null; } catch (e){}
-    LDBAR.en = !!(s && s.lang === 'en');   // (the game's language, as the screens after it: a new game is Norwegian, core/05-vessels.js)
-    LDBAR.tips = LD_TIPS[s ? 1 : 0];
+    let back = false; try { back = localStorage.getItem(KEY) !== null; } catch (e){}   // (a game saved on this device: only whether there is one)
+    LDBAR.tips = LD_TIPS[back ? 1 : 0];
     const el = document.createElement('p'); el.className = 'ld-tip'; el.setAttribute('aria-live', 'polite');
     const bot = ld.querySelector('.ld-bot'); if (!bot) return; bot.appendChild(el);
   }
