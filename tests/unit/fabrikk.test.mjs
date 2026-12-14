@@ -16,7 +16,7 @@ export default function (t){
   S.hold = [{sp:'torsk', kg:1500, n:500, cls:0, fresh:100, gut:true, iced:true, frozen:true}, {sp:'hyse', kg:700, n:400, cls:0, fresh:100, gut:true, iced:true, frozen:true},
     {sp:'torsk', kg:300, n:100, cls:0, fresh:100, gut:false, iced:false}, {sp:'brosme', kg:140, n:50, cls:0, fresh:100, gut:false, iced:true, frozen:true}];
   t.near(K.holdTotal(), 2640, 1e-6, 'rund vekt i lasten (kvoten og prisen)');
-  t.near(K.holdLoad(), 1000 + 500 + 300 + 140, 1e-6, 'produktvekt i rommet: fryst sløyd uten hode delt på faktoren, resten som det ligger');
+  t.near(K.holdLoad(), 1000 + 500 + 200 + 140, 1e-6, 'produktvekt i rommet: fryst sløyd uten hode delt på faktoren, og torsken som venter, som den blir sløyd (14.12.2026)');
   // 400 t of room take about 590 t of round cod and haddock (the trip's catch in round weight a full hold holds)
   const mix = 0.64 * UH.torsk + 0.36 * UH.hyse; t.ok(K.capHold() === 400000 && 400 * mix > 570 && 400 * mix < 600, `400 t rom gir om lag ${Math.round(400 * mix)} t rund vekt torsk og hyse`);
 
@@ -108,7 +108,7 @@ export default function (t){
   for (const k in B) delete B[k]; Object.assign(B, VESSELS.sjark); S.boat.type = 'sjark';
   S.hold = [{sp:'torsk', kg:2500, n:1, cls:0, fresh:100, gut:true, iced:true}];
   const lc = K.landPlan('sjark', 2500); t.ok(lc.kind === 'tub' && lc.n === 5 && lc.dur === 1 + 5 * 2.5 + 2 && !lc.lf, `en sjark med 2,5 t lander i ${lc.n} kar på ${lc.dur} min (seddelen 2 min etter siste løft, 06.11.2026)`);
-  t.near(K.holdLoad(), 2500, 1e-9, 'på en kystbåt er lasten rund vekt som før');
+  t.near(K.holdLoad(), 2500 / UH.torsk * 1.3, 1e-6, 'på en kystbåt fyller sløyd og iset torsk rommet med sløyd vekt og isen (14.12.2026; før: rund vekt)');
 
   // the share by § 6 for 15 aboard a 45.4 m autoliner: 47.5 % (the survey: 27.8 of about 59 MNOK)
   t.near(K.oppgPct(OPPG.hav, 15, 45.4), 47.5, 1e-9, '§ 6: 15 mann på 44–49 m får 47,5 % av delingsfangsten');

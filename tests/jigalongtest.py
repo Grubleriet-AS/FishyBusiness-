@@ -23,19 +23,20 @@ async def main():
           S.sets = [{id:'t1', vid:S.cur, kind:'line', lk:Object.keys(LINE_KINDS)[0], n:4, hooks:1200, a:{...spot}, b:{x:spot.x + 0.4, y:spot.y}, tSet:S.t - 600, depth:80, cond:1, acc:{torsk:{kg:400, n:100, ts:400 * (S.t / 60 - 5)}}, dead:0}];
           R.kg0 = Math.round(holdLoad()); b.status = 'fishing'; b.gop = null; b.fishUntil = S.t + 3000; for (let i = 0; i < 240 && b.status === 'fishing'; i++) step();
           R.fullKg = Math.round(holdLoad()); R.afterFull = b.status;
+          // (the room is holdLoad, the fish's own round kilos holdTotal: what is on the gear and in the hold adds up in round kilos, 14.12.2026)
           // hauling with too little room: the haul stops when the hold is full, the rest stands with its fish, and nothing is lost
           S.hold = []; BOAT.holdCap = 150; b.status = 'idle'; b.pos = {...spot}; const sum = () => Object.values(S.sets[0].acc).reduce((a, x) => a + x.kg, 0), lg = window.letGo; window.letGo = () => false; const rk = window.risk, cs = window.crewSlip; window.risk = () => {}; window.crewSlip = () => {};   /* (steg 192: no sea over the gunwale and no fish dropped over the rail while the balance is counted: risk took a third of the hold in one run, crewSlip 9 kg in another, as the dice fell) */
           R.why = startHaul('t1'); for (let i = 0; i < 600 && b.gop; i++) step();
-          R.haulKg = Math.round(holdLoad()); R.left = S.sets[0] ? S.sets[0].n : 0; R.leftKg = Math.round(sum()); R.lost = Math.round((400 - holdLoad() - sum()) * 10) / 10; R.gop = !!b.gop;
+          R.haulKg = Math.round(holdLoad()); R.left = S.sets[0] ? S.sets[0].n : 0; R.leftKg = Math.round(sum()); R.lost = Math.round((400 - holdTotal() - sum()) * 10) / 10; R.gop = !!b.gop;
           // the hold filling on the last slice of the last unit: the string is not done, and what found no room is still on it
           { const keepSets = S.sets; S.sets = [{id:'t2', vid:S.cur, kind:'line', lk:keepSets[0].lk, n:1, hooks:300, a:{...spot}, b:{x:spot.x + 0.1, y:spot.y}, tSet:S.t - 600, depth:80, cond:1, acc:{torsk:{kg:200, n:50, ts:200 * (S.t / 60 - 5)}}, dead:0}];
-            S.hold = []; BOAT.holdCap = 190; b.status = 'idle'; b.pos = {...spot}; startHaul('t2'); for (let i = 0; i < 600 && b.gop; i++) step();
-            const s2 = S.sets[0]; R.last = [Math.round(holdLoad()), s2 ? s2.n : 0, s2 ? Math.round((200 - holdLoad() - Object.values(s2.acc).reduce((a, x) => a + x.kg, 0)) * 10) / 10 : null]; S.sets = keepSets; }
+            S.hold = []; BOAT.holdCap = Math.round(200 * roomPerKg('torsk')) - 10; b.status = 'idle'; b.pos = {...spot}; /* (10 kg of room short of the 200 kg, as the cod lies) */ startHaul('t2'); for (let i = 0; i < 600 && b.gop; i++) step();
+            const s2 = S.sets[0]; R.last = [Math.round(holdLoad()), s2 ? s2.n : 0, s2 ? Math.round((200 - holdTotal() - Object.values(s2.acc).reduce((a, x) => a + x.kg, 0)) * 10) / 10 : null]; S.sets = keepSets; }
           // a haul stopped by hand between two fish loses nothing either
-          { S.hold = []; BOAT.holdCap = 5000; b.status = 'idle'; b.pos = {...S.sets[0].a}; const before = sum(); startHaul('t1'); for (let i = 0; i < 25 && b.gop; i++) step(); if (b.gop) gopAbort('stop'); R.stop = Math.round((before - holdLoad() - sum()) * 10) / 10; }
+          { S.hold = []; BOAT.holdCap = 5000; b.status = 'idle'; b.pos = {...S.sets[0].a}; const before = sum(); startHaul('t1'); for (let i = 0; i < 25 && b.gop; i++) step(); if (b.gop) gopAbort('stop'); R.stop = Math.round((before - holdTotal() - sum()) * 10) / 10; }
           // after the landing the rest comes up
           b.status = 'idle'; b.pos = {...S.sets[0].a}; R.why2 = startHaul('t1'); for (let i = 0; i < 900 && b.gop; i++) step();
-          R.restKg = Math.round(holdLoad()); R.sets = S.sets.length; window.letGo = lg; window.risk = rk; window.crewSlip = cs; BOAT.holdCap = cap0;
+          R.restKg = Math.round(holdTotal()); R.sets = S.sets.length; window.letGo = lg; window.risk = rk; window.crewSlip = cs; BOAT.holdCap = cap0;
           R.dock = (() => { b.status = 'fishing'; b.fishUntil = S.t + 300; b.gop = null; DOCK.render(); return DOCK.items().map(x => x.id); })();
           return R; })()""")
         print(json.dumps(r))

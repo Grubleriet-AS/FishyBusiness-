@@ -107,7 +107,7 @@ async def main():
         # displacement boat at most 12 % and a planing one more, the outboard skiff takes none of the diesel boosts, fouling costs 15 % and 25 % fuel
         wt = await pg.evaluate("""(()=>{ const b = S.boat, keep = {type:b.type, hold:S.hold, eng:b.engLv, trim:b.trim, foul:b.foul, fuel:b.fuel}, R = {};
           const sp = () => +speedCap(0.3).toFixed(2), fill = kg => { S.hold = kg ? [{sp:'torsk', cls:1, kg, n:Math.round(kg / 4), bled:true, iced:true, hr:0, fresh:95, gut:false, hook:true}] : []; };
-          for (const t of ['skiff', 'sjark']){ b.type = t; b.engLv = 0; delete b.trim; b.foul = 0; applyVessel(); b.fuel = BOAT.fuelCap / 2; fill(0); const v0 = sp(); fill(BOAT.holdCap); R[t] = {empty:v0, full:sp(), spec:VESSELS[t].vmax}; fill(0);
+          for (const t of ['skiff', 'sjark']){ b.type = t; b.engLv = 0; delete b.trim; b.foul = 0; applyVessel(); b.fuel = BOAT.fuelCap / 2; fill(0); const v0 = sp(); fill(BOAT.holdCap); S.hold[0].kg *= capHold() / holdLoad(); /* (a full hold is full by its room: round iced fish takes 1.3 kg a kg, 14.12.2026) */ R[t] = {empty:v0, full:sp(), spec:VESSELS[t].vmax}; fill(0);
             b.engLv = 2; applyVessel(); R[t].eng = +BOAT.vmax.toFixed(2); b.engLv = 0; b.trim = {k:'turbo', t0:S.t}; applyVessel(); R[t].boost = +BOAT.vmax.toFixed(2); b.trim = {k:'turbo', t0:S.t - 73 * 60}; applyVessel(); R[t].gone = +BOAT.vmax.toFixed(2); delete b.trim;
             b.foul = 1; applyVessel(); const vf = sp(), ff = fuelLph(5, 0); b.foul = 0; R[t].foul = [+(vf / v0).toFixed(3), +(ff / fuelLph(5, 0)).toFixed(3)]; }
           Object.assign(b, {type:keep.type, engLv:keep.eng, trim:keep.trim, foul:keep.foul, fuel:keep.fuel}); S.hold = keep.hold; applyVessel(); return R; })()""")

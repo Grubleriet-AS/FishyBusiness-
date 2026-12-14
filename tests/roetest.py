@@ -31,10 +31,10 @@ STATE = """(() => { const vis = (e, tap) => { if (!e) return 0; const r = e.getB
     phone:vis($('phoneFab')), book:vis($('logbook')), hud:vis($('hud')), mini:vis($('miniPlot')), compass:vis($('compass3d')), st:S.boat.status}; })()"""
 # a full hold as the dock sees it (tests/kartlegging.py K.fill): the hold filled and the deck worked off, with the toasts held back
 # until the check is read (a toast breaks the calm too, and a full hold gives one; the check is that the full hold itself does)
-FILL = """(() => { window.toastWas = toast; toast = () => {}; let room = capHold() - holdTotal() - 2; while (room > 4){ addCatch('torsk', 4, 2, true); room -= 4; } S.boat.deckStop = false; if (typeof DYN !== 'undefined') DYN.on = false;
+FILL = """(() => { window.toastWas = toast; toast = () => {}; let room = capHold() - holdLoad() - 2; while (room > 4){ addCatch('torsk', 4, 2, true); room -= 4 * roomPerKg('torsk'); } S.boat.deckStop = false; if (typeof DYN !== 'undefined') DYN.on = false;
   for (let i = 0; i < 600 && deckPending() > 1; i++) step();
-  for (let i = 0; i < 40 && holdTotal() < capHold() - 0.3; i++){ addCatch('torsk', 1, 2, true); for (let k = 0; k < 60 && deckPending() > 0.2; k++) step(); }
-  refreshAll(); return Math.round(holdTotal()) + '/' + Math.round(capHold()); })()"""
+  for (let i = 0; i < 40 && holdLoad() < capHold() - 0.3; i++){ addCatch('torsk', 1, 2, true); for (let k = 0; k < 60 && deckPending() > 0.2; k++) step(); }
+  refreshAll(); return Math.round(holdLoad()) + '/' + Math.round(capHold()); })()   /* (the room in the hold, 14.12.2026) */"""
 
 
 FAINT = lambda v: 0 < v <= 0.3   # faint: there, where it was, and can be tapped, but at a fifth
