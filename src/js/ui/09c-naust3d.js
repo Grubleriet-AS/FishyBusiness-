@@ -268,7 +268,7 @@ const NAUST3D = (() => {
     cv.addEventListener('webglcontextrestored', () => { try { if (window.DSB_ERRTRAP) DSB_ERRTRAP.spor('naust-gl-tilbake'); } catch (e2){} if (on && !init()) close(); });
     cv.addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY, yaw:cam.yaw, pitch:cam.pitch, moved:false, id:e.pointerId}; try { cv.setPointerCapture(e.pointerId); } catch (_){} });
     cv.addEventListener('pointermove', e => { if (!drag || drag.id !== e.pointerId) return; const k = FY / Math.max(1, cv.clientHeight), dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-      if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true; cam.yaw = drag.yaw + dx * k; cam.pitch = clamp(drag.pitch + dy * k, -1.1, 1.1);
+      if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true; cam.yaw = drag.yaw + dx * k * camTurnSign(e); cam.pitch = clamp(drag.pitch + dy * k, -1.1, 1.1);
       const hn = el.querySelector('.pb-hint'); if (hn && drag.moved) hn.classList.add('off'); });
     const up = e => { if (!drag || drag.id !== e.pointerId) return; const d = drag; drag = null; if (d.moved || !P) return; const r = cv.getBoundingClientRect(), k = pick(e.clientX - r.left, e.clientY - r.top); if (k) openSpot(k); else if (panelKey) panel(null); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; });

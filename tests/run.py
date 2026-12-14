@@ -813,6 +813,11 @@ LITE += ['framdrift']; COVER['tests/framdrift.py'] = ['framdrift']; COVER['tests
 for _f in ('src/js/ui/04-panels-instruments.js', 'src/js/core/10-gear.js', 'src/styles.css'):
     COVER[_f] = COVER.get(_f, []) + ['framdrift']
 
+# the camera's left and right reversed, for the mouse and a finger apart (#501, 14.12.2026)
+D3 += ['kamerasnudd']
+for _f in ('src/js/ui/08-actions.js', 'src/js/view3d/25-controls.js', 'src/js/ui/09b-pub.js', 'src/js/ui/09c-naust3d.js', 'src/js/ui/phone/05-rigg-innst-admin.js', 'src/js/ui/phone/14-act.js', 'tests/kamerasnudd.py'):
+    COVER[_f] = COVER.get(_f, []) + ['kamerasnudd']
+
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,
 # named, ran without 3D. Imported (tools/regresjon/) they were there all along)

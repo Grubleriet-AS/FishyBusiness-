@@ -84,6 +84,7 @@
     else if (a === 'lang'){ S.lang = S.lang === 'no' ? 'en' : 'no'; refreshAll(); }
     else if (a === 'q3d'){ S.settings.q3d = d.v; if (typeof G3 !== 'undefined' && G3.quality) G3.quality(d.v); }
     else if (a === 'fpsShow'){ S.settings.fpsShow = d.v === '1'; }
+    else if (a === 'camInv'){ S.settings[d.k === 'touch' ? 'camInvTouch' : 'camInvMus'] = d.v === '1'; }
     else if (a === 'hudShow'){ S.settings.hudOff = d.v !== '1'; hudClasses(); }
     else if (a === 'wakeSet') wakeSet(d.v === '1');
     else if (a === 'visAlt'){ S.settings.rmAll = d.v === '1'; if (typeof cloudEv === 'function') cloudEv('vis_alt', {on:d.v === '1' ? 1 : 0}); }   // (steg 152; the funnel, K5)
