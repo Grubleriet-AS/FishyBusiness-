@@ -87,7 +87,7 @@ const TSTEPS = [
   {id:'intro', ok:true, done:() => false,
     tip:() => { tutIntroGo(); return {no:'Der ligger hun, fars gamle båt. Sliten, men hun flyter, og juksa ligger om bord.', en:'There she lies, Father’s old boat. Worn, but she floats, and the jig is aboard.'}; }},
   {id:'gps', done:() => inPlot() || !!S.plan || S.boat.status !== 'port',
-    tip:() => PHONE.isOpen() ? {el:vis('#phone .ph-nav [data-pa=close]'), no:'Lukk telefonen. Nå skal du planlegge turen.', en:'Close the phone. Now you plan the trip.'} : DOCK.page ? {el:vis('#drawerClose'), no:'Lukk Fiskeutstyr. Nå skal du planlegge turen.', en:'Close the tackle shop. Now you plan the trip.'} : {el:vis('#miniPlot'), no:'Trykk på det lille kartet for å åpne kartplotteren.', en:'Tap the little chart to open the chart plotter.'}},
+    tip:() => PHONE.isOpen() ? {el:vis('#phone .ph-nav [data-pa=close]'), no:'Lukk telefonen. Nå skal du planlegge turen.', en:'Close the phone. Now you plan the trip.'} : DOCK.page ? {el:vis('#drawerClose'), no:'Lukk Fiskeutstyr. Nå skal du planlegge turen.', en:'Close the tackle shop. Now you plan the trip.'} : {el:vis('#miniPlot'), no:'Trykk på det lille kartet for å åpne kartplotteren.', en:'Tap the small chart to open the chart plotter.'}},
   {id:'route1', live:true, view:() => [tutHome().p, tutField().p], done:() => tutFieldWp(S.draft) >= 0 || (S.plan && tutFieldWp(S.plan.wps) >= 0) || S.boat.status === 'fishing',
     tip:() => { if (!inPlot()) return {el:vis('#miniPlot'), no:'Åpne kartplotteren igjen.', en:'Open the chart plotter again.'};
       const g = tutField();
@@ -102,7 +102,7 @@ const TSTEPS = [
     tip:() => { const e = estimate();
       if (e.bad >= 0) return {el:vis(['#rUndo', '#panel [data-act=clear]']), no:'Etappe ' + legName(e.bad) + ' krysser land. Trykk angre, og bruk «Autonav», eller dra punktet ut på sjøen.', en:'Leg ' + legName(e.bad) + ' crosses land. Tap undo and use «Autonav», or drag the point out to sea.'};
       if (e.fuel > S.boat.fuel) return {el:vis('#panel [data-act=clear]'), no:'Turen bruker mer drivstoff enn du har. Gjør ruta kortere.', en:'The trip needs more fuel than you have. Make the route shorter.'};
-      return {el:vis('#panel .rbar [data-act=start]'), no:'Trykk «Kast loss». Båten kjører selv ut til feltet. Punktet har fått en time fisketid.', en:'Tap «Cast off». The boat runs out to the grounds on its own. The point has an hour of fishing time.'}; }},
+      return {el:vis('#panel .rbar [data-act=start]'), no:'Trykk «Kast loss». Båten kjører selv ut til feltet. Punktet har fått en time fisketid.', en:'Tap «Cast off». The boat runs out to the grounds on her own. The point has an hour of fishing time.'}; }},
   // on the way out (Onboarding 2, O2, V4 A): one small tip that needs no answer, and goes by itself; the chip, the cinema and the bridge
   // are named in it, not taught step by step (the players who left, left here, 11.-13.10.2026)
   {id:'sail', done:() => arrived(),
@@ -111,11 +111,11 @@ const TSTEPS = [
   // first fishing): the guaranteed patch hid what it does, and the boat waited on the grounds for it before the first bite. It comes as a
   // drip after the first landing (07c-handbook.js), and the luxury luck stays the gift at the registration (CLAUDE.md)
   {id:'fish', done:() => S.tut.m.jigOn || (S.fsess && S.t - S.fsess.t0 >= 20) || (S.tut.m.cast1 && S.boat.status === 'idle' && holdTotal() > 1),
-    tip:() => { if (S.boat.status !== 'fishing') return {no:'Båten er på vei ut. Den begynner å fiske når den er fremme.', en:'The boat is on its way out. It starts fishing when it gets there.', small:true};
+    tip:() => { if (S.boat.status !== 'fishing') return {no:'Båten er på vei ut. Den begynner å fiske når den er fremme.', en:'The boat is on her way out. She starts fishing when it gets there.', small:true};
       if (inPlot()) return {el:vis('#ecClose'), no:'Nå fisker juksa. Trykk «Lukk» for å se fisket i 3D.', en:'The jig is fishing now. Tap «Close» to watch in 3D.'};
-      return {el:vis('#dock [data-act=jigg]'), no:'Nå fisker juksa for deg. Trykk «Jukse selv» for å jukse selv: når det napper, trykk «Rykk» mens nåla er midt på. Knappen blir rød når det napper, og midt på gir to fisk på kroken.', en:'The jig fishes for you now. Tap «Jig yourself» to jig yourself: when it bites, tap «Strike» as the needle is in the middle. The button turns red when it bites, and the middle gives two fish on the hooks.'}; }},
+      return {el:vis('#dock [data-act=jigg]'), no:'Nå fisker juksa for deg. Trykk «Jukse selv» for å jukse selv: når det napper, trykk «Rykk» mens nåla er midt på. Knappen blir rød når det napper, og midt på gir to fisk på kroken.', en:'The jig fishes for you now. Tap «Jig yourself» to take the line: when a fish bites, tap «Strike» while the needle is in the middle. The button turns red on a bite, and a strike in the middle puts two fish on the hooks.'}; }},
   {id:'deck', ok:true, done:() => false,
-    tip:() => { if (holdTotal() > 0 && !S.tut.deckCam && G3.isActive()){ S.tut.deckCam = true; G3.lookDeck(); } return holdTotal() <= 0 ? {el:vis('#dock [data-act=jigg]'), small:true, noOk:true, no:'Rykk når det napper.', en:'Strike when it bites.'} : ({el:vis(['#hud .st.nx', '#hud']), no:'Fisken blør i bløggekaret idet den kommer over ripa, og legges rund i karene. Denne gangen leverer du den rund, og mottaket sløyer den. Godt bløgget fisk gir bedre pris.', en:'The fish is bled in the tub as it comes over the rail and goes round into the tubs. This time you land it round, and the plant guts it. Well bled fish fetches a better price.'}); }},
+    tip:() => { if (holdTotal() > 0 && !S.tut.deckCam && G3.isActive()){ S.tut.deckCam = true; G3.lookDeck(); } return holdTotal() <= 0 ? {el:vis('#dock [data-act=jigg]'), small:true, noOk:true, no:'Rykk når det napper.', en:'Strike when it bites.'} : ({el:vis(['#hud .st.nx', '#hud']), no:'Fisken blør i bløggekaret idet den kommer over ripa, og legges rund i karene. Denne gangen leverer du den rund, og mottaket sløyer den. Godt bløgget fisk gir bedre pris.', en:'Each fish is bled in the bleeding tub as it comes over the rail, then goes into the tubs whole, ungutted. This time you land it like that, and the plant guts it. Well-bled fish fetches a better price.'}); }},
   // a full hold (Ø8b S0, V3 C, Jonas 06.11.2026: «brukeren skal jo selv få lov til å bestemme hvor lenge de ønsker å fiske før de leverer»):
   // the step is done when the fishing ends, whether the hold is full, the time is out or the player tapped «Stopp» (08-actions.js stopfish)
   // (or on the way in to the plant with the catch from a harbour the boat was towed to, tutAdrift: tilbakemelding #222)
@@ -133,24 +133,24 @@ const TSTEPS = [
   // the way home and the plant are lean (Onboarding 2, O4): the course list, the look round the game (status box, phone, weather, sales,
   // rules, rescue), the deck log, the ice, the inventory and the hand on the quay are drips now (07c-handbook.js), each when it matters
   {id:'land', done:() => !!S.boat.land || !!(S.lastSale && S.lastSale.port === tutLand()),
-    tip:() => { if (!(S.boat.status === 'port' && S.boat.port === tutLand())) return {el:vis('#hud .st.nx'), no:'Båten er på vei til ' + tutLandN() + '.', en:'The boat is on its way to ' + tutLandN() + '.', small:true};
+    tip:() => { if (!(S.boat.status === 'port' && S.boat.port === tutLand())) return {el:vis('#hud .st.nx'), no:'Båten er på vei til ' + tutLandN() + '.', en:'The boat is on her way to ' + tutLandN() + '.', small:true};
       if (inPlot()) return {el:vis('#ecClose'), no:'Fremme! Trykk «Lukk» og lever i 3D.', en:'Arrived! Tap «Close» and land the catch in 3D.'};
       return {...dockApp('marked', 'lever', 'lever', '#drawerBody [data-act=sell]'), no:'Fremme i ' + tutLandN() + '. Trykk Mottak, så Lever, og «Lever» for å levere fisken.', en:'Arrived at ' + tutLandN() + '. Tap Plant, then Land, and «Land» to land the catch.'}; }},
   // done of itself when there is no landing note here to show (the boat has left the plant), so the guide can never hang on it
   {id:'slip', ok:true, done:() => !S.boat.land && !(S.lastSale && S.lastSale.port === S.boat.port),
     tip:() => { if (S.boat.land) return {el:vis('#hud .st.nx'), no:'Kranen løfter fisken på land. Sluttseddelen kommer når lossingen er ferdig.', en:'The crane lifts the catch ashore. The landing note comes when the landing is done.', small:true, noOk:true};
       if (DOCK.page !== 'lever' || !vis('#drawerBody .slipt')) return {okText:['Vis sluttseddelen', 'Show the landing note'], okAct:() => { DOCK.open('lever'); setTimeout(() => { tutScrollSlip(); if (!vis('#drawerBody .slipt')) tutMark('slip'); }, 350); }, no:'Fisken er levert. Sluttseddelen viser hva du fikk betalt.', en:'The catch is landed. The landing note shows what you were paid.'};
-      return {el:vis('#drawerBody .slipt'), no:'Her er prisen per kilo for hver størrelse og kvalitet, og innloggingsbonusen din. Hver dag du åpner spillet, gir 1 % mer på fisken.', en:'Here is the price per kilo for each size and grade, and your login bonus. Each day you open the game adds 1 % on the fish.'}; }},
+      return {el:vis('#drawerBody .slipt'), no:'Her er prisen per kilo for hver størrelse og kvalitet, og innloggingsbonusen din. Hver dag du åpner spillet, gir 1 % mer på fisken.', en:'Here is the price per kilo for each size and grade, and your login bonus. Each day you open the game adds 1 % to the price of the fish.'}; }},
   // the register, at the first landing note (docs/onboarding.md F17, Jonas 09.10.2026): «skriv under seddelen i ditt navn»; a guest can
   // say later, and is asked again at the third landing as before (ui/10f-cloud.js)
   {id:'reg', done:() => typeof isGuest !== 'function' || !isGuest() || !!S.tut.m.regLater,
     tip:() => ({okText:['Registrer meg', 'Register'], okAct:() => { if (typeof guestAsk === 'function') guestAsk('tut'); }, alt:['Senere', 'Later'], altAct:() => tutMark('regLater'),
-      no:'Sluttseddelen er skrevet på fars papirer. Skriv den i ditt navn: da døper du båten, alt følger deg på alle enheter, og en luksushaill ligger klar om bord.', en:'The landing note is written on Father’s papers. Write it in your name: then you name the boat, everything follows you on every device, and a luxury luck lies ready aboard.'})},
+      no:'Sluttseddelen er skrevet på fars papirer. Skriv den i ditt navn: da døper du båten, alt følger deg på alle enheter, og en luksushaill ligger klar om bord.', en:'The landing note is still made out on Father’s papers. Sign up in your own name: you name the boat, your game follows you on every device, and a luxury luck is waiting aboard.'})},
   {id:'goal', ok:true, done:() => false,
     tip:() => { if (DOCK.page) DOCK.close();
       // one small task left open for the next time (Onboarding 2, O4, V5 A): the ice before trip 2, the first fill on the plant
-      if (!(PHONE.isOpen() && PHONE.app === 'home')) return {okText:['Vis neste mål', 'Show the next goal'], okAct:() => PHONE.open('home'), no:'Godt levert! Nå er du din egen skipper. Før tur 2: fyll iskassa på mottaket (Mottak, så Is). Den første fyllingen tar mottaket. Feltet velger du selv.', en:'Well landed! Now you are your own skipper. Before trip 2: fill the ice box at the plant (Plant, then Ice). The plant covers the first fill. You choose the grounds yourself.'};
-      return {el:vis('#phone .ph-goal'), okText:['Ferdig', 'Done'], no:'Neste mål står her og øverst i Båthandel på verftet. Første mål er en juksamaskin: den fisker som to håndjukser. God tur!', en:'The next goal is here and at the top of the boat market at the yard. The first goal is a jigging machine: it fishes as two hand jigs. Good fishing!'}; }}
+      if (!(PHONE.isOpen() && PHONE.app === 'home')) return {okText:['Vis neste mål', 'Show the next goal'], okAct:() => PHONE.open('home'), no:'Godt levert! Nå er du din egen skipper. Før tur 2: fyll iskassa på mottaket (Mottak, så Is). Den første fyllingen tar mottaket. Feltet velger du selv.', en:'Good landing! Now you are your own skipper. Before trip 2, take on ice at the plant (Plant, then Ice): the first load is on the plant. You choose the grounds yourself.'};
+      return {el:vis('#phone .ph-goal'), okText:['Ferdig', 'Done'], no:'Neste mål står her og øverst i Båthandel på verftet. Første mål er en juksamaskin: den fisker som to håndjukser. God tur!', en:'The next goal is here and at the top of the boat market at the yard. The first goal is a jigging machine: it fishes like two hand jigs. Good fishing!'}; }}
 ];
 // adrift (Jonas 05.10.2026: «Båten stoppet midt i ruta og nå kommer jeg ingen vei fordi jeg er låst i tutorialen og kan ikke lage ny rute
 // til botnhamn»): «Stopp» stops the route as well, and the guide waited for a boat that would never come. Lying still at sea without a
@@ -278,8 +278,18 @@ function tutAllow(what){
 function tutView(st){
   if (!st.view || S.tut.m['view_' + st.id] || !inPlot()) return;
   const [a, c] = st.view(), r = svg.getBoundingClientRect(); if (!r.width) return;
-  view.cx = (a.x + c.x) / 2; view.cy = (a.y + c.y) / 2;
-  const span = Math.max(Math.abs(a.x - c.x) * r.height / r.width, Math.abs(a.y - c.y), 2) * 1.5; view.z = clamp(MAP_H / span, 0.8, 160);
+  // framed in the part of the chart nothing lies over: the top bar, the status box (cut off the side it costs least to give up) and the
+  // side panel. Framed on the whole chart, Botnhamn lay under the status box at 1280 × 800 on the way home, and the tap on it never
+  // reached the chart: the first trip stood still (route2, steg 234, 14.12.2026)
+  const f = {l:r.left, t:r.top, r:r.right, b:r.bottom}, box = id => { const e = $(id), q = e && !e.hidden && e.offsetParent !== null ? e.getBoundingClientRect() : null; return q && q.width && q.height ? q : null; };
+  { const q = box('plotTop'); if (q && q.top <= f.t + 4 && q.width > r.width / 2) f.t = Math.max(f.t, q.bottom); }
+  { const q = box('panel'); if (q && q.left > r.left + r.width / 2) f.r = Math.min(f.r, q.left); }
+  { const q = box('hud'); if (q && q.left < r.left + r.width / 2 && q.right > f.l && q.bottom > f.t){
+    if ((q.right - f.l) / (f.r - f.l) < (q.bottom - f.t) / (f.b - f.t)) f.l = Math.max(f.l, q.right); else f.t = Math.max(f.t, q.bottom); } }
+  const fw = Math.max(120, f.r - f.l), fh = Math.max(120, f.b - f.t);
+  const px = Math.min(fw / Math.max(Math.abs(a.x - c.x), 1e-6), fh / Math.max(Math.abs(a.y - c.y), 1e-6), r.height / 2) / 1.5;
+  view.z = clamp(px * MAP_H / r.height, 0.8, 160); const p = r.height * view.z / MAP_H;
+  view.cx = (a.x + c.x) / 2 - ((f.l + f.r) / 2 - (r.left + r.right) / 2) / p; view.cy = (a.y + c.y) / 2 - ((f.t + f.b) / 2 - (r.top + r.bottom) / 2) / p;
   applyView(); scheduleStatic(); renderDyn(); S.tut.m['view_' + st.id] = 1;
 }
 function tutUpdate(){
