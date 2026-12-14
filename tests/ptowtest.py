@@ -51,7 +51,7 @@ async def main():
           const I = (id, ic, no, en, o) => Object.assign({id}, o || {});
           R.farItem = PTOW.dockItem(I) === null; S.plan = null; b.status = 'idle'; b.pos = {x:b.pos.x + 1.95, y:b.pos.y}; b.v = 0;
           const it = PTOW.dockItem(I); R.item = !!it && it.id === 'ptow'; it.run(); await wait(80); R.towing = ptowTowing() && speedCap(0.3) <= 5.5;
-          const c0c = S.cash; dock('finnsnes'); await wait(120); R.paid = S.cash - c0c; R.badge = achC('ptow'); R.clear = !S.ptowH;
+          const H0 = S.ptowH; R.want = H0 && H0.x != null ? ptowPay(dist({x:H0.x, y:H0.y}, portById('finnsnes').p) / NM) : -1; const c0c = S.cash; dock('finnsnes'); await wait(120); R.paid = S.cash - c0c; R.badge = achC('ptow'); R.clear = !S.ptowH;
           window.cloudRpc = real; CLOUD.on = c0.on; CLOUD.user = c0.user; PHONE.show(false); return R; })()""")
         print(json.dumps(r, ensure_ascii=False)[:1200])
         print(ok(r['card'] and r['ask'] and r['ptow']), 'broken down: the Redning app asks the players near, from where the boat lies')
@@ -61,7 +61,7 @@ async def main():
         print(ok(r['heard'] and r['mark'] and r['tap'] and r['cardH'] and r['take'] == {'id': 9} and r['H']), 'the helper hears of the ask, sees it on the chart, and takes it from the card')
         print(ok(r.get('board') and r.get('boardTake') == {'id': 9}), 'the ask stands on the board in the Oppdrag app under «Nødanrop», and «Hjelp» there takes it')
         print(ok(r['farItem'] and r['item'] and r['towing']), '«Ta slep» only within 150 m, and the speed is capped while towing')
-        print(ok(r['paid'] == 25000 and r['badge'] == 1 and r['clear']), 'moored: the game pays 25 000 kr and the badge counts', [r['paid'], r['badge']])
+        print(ok(0 < r['want'] <= 25000 and r['paid'] == r['want'] and r['badge'] == 1 and r['clear']), 'moored: the game pays 2 500 kr per nautical mile towed (at most 25 000 kr) and the badge counts', [r['paid'], r['want'], r['badge']])
         print('errors:', errs[:3]); await br.close()
 
 asyncio.run(main())
