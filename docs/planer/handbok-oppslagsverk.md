@@ -1,6 +1,6 @@
 # Håndboka som oppslagsverk (14.12.2026)
 
-Status: **plan, venter på «kjør på» fra Jonas.** Ingenting er bygd.
+Status: **plan, valgene besvart 14.12.2026, venter på «kjør på» fra Jonas.** Ingenting er bygd.
 
 ## Hva Jonas ba om
 
@@ -77,20 +77,20 @@ Hver fase er én økt. «Ferdig når» skrives fullt i startmeldingen for fasen;
 
 Rekkefølgen er valgt slik at Jonas kan svare med lenke så tidlig som mulig (etter HO4), med det største emnet på plass.
 
-## Valgene
+## Valgene (besvart av Jonas 14.12.2026)
 
-**V1. Rekkefølgen etter appen.**
-- **A (anbefalt): innhold del 1, så nettsidene, så resten.** Da kan Discord-spørsmål om kvote og redskap besvares med lenke etter fire økter.
-- B: alt innholdet først, nettsidene til slutt. Mer komplett når det åpnes, men lenkene kommer to økter senere.
+- **V1 Rekkefølgen: A.** Innhold del 1, så nettsidene, så resten (rekkefølgen i tabellen over).
+- **V2 Hvem leser tekstene:** Jonas valgte ingen av forslagene, men skrev: «Du kontroll-leser alt og krysssjekker.» Ingen side venter på Jonas. **Hver side kontrolleses og kryssjekkes av økta før den går ut** (se under).
+- **V3 Engelsk: A.** Skrives i samme økt som den norske; sjekken i HO1 er rød når et språk mangler.
 
-**V2. Hvem leser tekstene før de går ut.**
-- **A (anbefalt): Jonas leser emne 1 (kvote, hjemmel, båtbytte) før det slippes; resten går rett ut.** Feil i de sidene koster spillerne penger i spillet, og reglene der er de Jonas kjenner best.
-- B: alt går rett ut, rettes etter tilbakemelding.
-- C: Jonas leser alt først. Tryggest, men han blir flaskehalsen for rundt 50 sider.
+### Kontrollesingen (V2)
 
-**V3. Engelsk tekst.**
-- **A (anbefalt): skrives i samme økt som den norske.** Sjekken i HO1 er rød når et språk mangler, så sidene kommer aldri i utakt.
-- B: norsk først, engelsk i en egen runde. Raskere fram til norske spillere, men de engelske nettsidene blir stående tomme imens.
+Gjelder hver side i HO3 og HO6, og hver side som skrives senere:
+
+1. **Hver påstand har et opphav.** Et tall er et merke som slås opp i spillets data. En påstand om hvordan noe virker, peker på funksjonen i koden den er lest fra. En påstand om ekte regelverk har kilden (Fiskeridirektoratet, Lovdata, Råfisklaget) på siden.
+2. **En fersk agent kryssjekker.** Den får sidene og koden, ikke øktas egen oppsummering, og leter etter påstander som ikke stemmer med koden, som mangler opphav, eller som sier noe annet på engelsk enn på norsk.
+3. **Det som ikke lar seg bekrefte, går ikke ut.** Påstanden strykes eller skrives om til det koden faktisk gjør. Den blir aldri stående som «trolig».
+4. **Meldingen til Jonas sier** hvor mange sider som ble sjekket, hva som ble rettet, og hva som ble strøket.
 
 ## Antatt eller usikkert
 
