@@ -2,7 +2,7 @@
 ui/phone/09-vaer-post-salg-redning.js, supabase/migrations/20261214200000_cb4_felles.sql). Jonas 14.12.2026, A: the player picks the
 country from a list, off until then; never from the IP address or the browser. With the cloud stubbed in the page (cloudRpc answers as
 top_list and flag_set would): no row shows a flag unless the server sends cc for it (no flag is guessed for anyone), a row with cc shows
-it, the own row shows the player's own flag once the server has it; Innstillinger › Spill has the list with «Ikke vis flagg» chosen at
+it, the own row shows the player's own flag once the server has it, and a save without the flag takes it from there; Innstillinger › Spill has the list with «Ikke vis flagg» chosen at
 the start, picking Norway tells the server (flag_set NO) and keeps it, «Ikke vis flagg» tells it '' again; a guest sees the list but
 cannot choose. Both formats. Prints values and OK/FEIL lines; screenshots in tests/out/."""
 import asyncio, json, os
@@ -56,6 +56,14 @@ async def main():
             await pg.wait_for_timeout(500)
             await top('av')
             R['sent'] = await pg.evaluate("() => window.__set.slice()")
+            # a save without the flag (a new start, an older save from the cloud) while the server has one: the own row tells it, and
+            # Innstillinger shows what the others see; nothing is sent back
+            await pg.evaluate("() => { delete S.settings.flag; delete S.settings.flagOk; window.__myCc = 'SE'; }")
+            await top('lagring')
+            R['seen'] = await pg.evaluate("() => [S.settings.flag, S.settings.flagOk, window.__set.length]")
+            await innst('innstSE')
+            print('OK  ' if R['seen'] == ['SE', 'SE', 2] and R['innstSE'] and R['innstSE']['v'] == 'SE' else 'FEIL',
+                  tag + ': en lagring uten flagget mens serveren har det: Innstillinger viser landet de andre ser, og ingenting sendes på nytt', R['seen'], R['innstSE'] and R['innstSE']['v'])
             # a guest: the list is there but cannot be used
             await pg.evaluate("() => { CLOUD.guest = true; window.isGuest = () => true; }")
             await innst('gjest')

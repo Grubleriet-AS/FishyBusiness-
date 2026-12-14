@@ -48,11 +48,11 @@ async def main():
         await pg.screenshot(path=os.path.join(OUT, 'admin-trakt-alle.png'), full_page=True)
         await pg.select_option('#fnSite', 'com'); await pg.wait_for_timeout(400)
         await pg.select_option('#fnLang', 'en'); await pg.wait_for_timeout(400)
-        fa['n1'] = await pg.evaluate("(document.querySelector('main .kpi b') || {}).textContent"); fa['keep'] = await pg.evaluate("[document.getElementById('fnSite').value, document.getElementById('fnLang').value]")
+        fa['n1'] = await pg.evaluate("(document.querySelector('main .kpi b') || {}).textContent"); fa['glob'] = await pg.evaluate("String(FN && FN.all && FN.all.start)"); fa['keep'] = await pg.evaluate("[document.getElementById('fnSite').value, document.getElementById('fnLang').value]")
         await pg.screenshot(path=os.path.join(OUT, 'admin-trakt-com-en.png'), full_page=True)
         await pg.select_option('#fnSite', ''); await pg.select_option('#fnLang', ''); await pg.wait_for_timeout(400)
-        check(fa['site'] == ['', 'no', 'com', 'ukjent'] and fa['lang'] == ['', 'no', 'en', 'ukjent'] and fa['groups'] and fa['n0'] and fa['n1'] and fa['n0'] != fa['n1'] and fa['keep'] == ['com', 'en'],
-              'Trakt: delt etter adresse (detstorebla.no, thecoldbluegame.com) og språk, med en tabell per adresse og språk, og et valg som endrer tallene (CB4)', fa)
+        check(fa['site'] == ['', 'no', 'com', 'ukjent'] and fa['lang'] == ['', 'no', 'en', 'ukjent'] and fa['groups'] and fa['n0'] and fa['n1'] and fa['n0'] != fa['n1'] and fa['keep'] == ['com', 'en'] and fa['glob'] == fa['n0'].replace('\u00a0', '').replace(' ', ''),
+              'Trakt: delt etter adresse (detstorebla.no, thecoldbluegame.com) og språk, med en tabell per adresse og språk, og et valg som endrer tallene i Trakt, men ikke tallene Status og Mediekort leser (CB4)', fa)
         # the race (KL3, steg 118, admin_lop): the sums, the share with trim and with a hop to the start, the flags, never a name
         await pg.click('nav button[data-t="kapplop"]'); await pg.wait_for_timeout(200); lp = await pg.evaluate("document.querySelector('main').innerText")
         check(all(s in lp for s in ('Påmeldt', 'I mål', 'Brutt', 'Med trim i en etappe', 'Hoppet til startstreken', 'Snittida per klasse', 'Sakte', 'Havfartøy', 'Hvorfor forsøkene ble brutt', 'Forsøkene med merke', 'Sporet (sprang)')),

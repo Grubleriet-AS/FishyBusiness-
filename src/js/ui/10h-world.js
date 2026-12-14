@@ -140,6 +140,12 @@ const flagList = lang => FLAG_CC.map(cc => [cc, flagName(cc, lang)]).sort((a, b)
 // beside a name on the leaderboard: the flag, with the country's name for a pointer
 const flagTag = cc => { const f = flagEmoji(cc); return f ? ' <span class="pf-flag" title="' + flagName(cc, S && S.lang) + '">' + f + '</span>' : ''; };
 function flagSet(cc){ if (!S || !S.settings) return; S.settings.flag = FLAG_CC.includes(cc) ? cc : ''; save(); flagSync(); }
+// the own row with a flag the game does not know (a new start, an older save from the cloud): Innstillinger shows what the others see
+function flagSeen(d){
+  if (!S || !S.settings || S.settings.flag != null || !d || !Array.isArray(d.rows)) return;
+  const m = d.rows.find(r => r && r.me && FLAG_CC.includes(r.cc));
+  if (m){ S.settings.flag = S.settings.flagOk = m.cc; save(); }
+}
 function flagSync(){
   if (typeof CLOUD === 'undefined' || !CLOUD.on || !CLOUD.user || CLOUD.guest || FLAGQ.busy || Date.now() < FLAGQ.off || !S || !S.settings || S.settings.flag == null) return;
   const want = S.settings.flag || ''; if (S.settings.flagOk === want) return;
@@ -181,7 +187,7 @@ function worldTop(w, grp, kind, mo){
         // (the rows fetched further down are kept when the first page comes again, the new ones first; a row seen in both is the new one)
         const was = e.data && Array.isArray(e.data.rows) ? e.data.rows : [];
         if (d && Array.isArray(d.rows) && was.length > d.rows.length){ const seen = new Set(d.rows.map(r => r.hid)); d.rows = d.rows.concat(was.slice(d.rows.length).filter(r => r.hid && !seen.has(r.hid))); }
-        e.data = d; e.err = false; }).catch(() => { e.err = true; })
+        e.data = d; e.err = false; flagSeen(d); }).catch(() => { e.err = true; })
       .finally(() => { e.busy = false; e.at = Date.now(); if (PHONE.isOpen() && (PHONE.app === 'salg' || PHONE.app === 'post')) PHONE.render(); });
   }
   return e;

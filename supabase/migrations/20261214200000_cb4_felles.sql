@@ -2,20 +2,23 @@
 -- norske spillere skal dele samme verden.» Four things, all additions or a body with the same arguments:
 --
 -- 1. The word filter (chat_words, 20261203100000_pub_chat.sql; chat_bad is what the pub, the lag's channel and the lag's names ask) gets
---    the common English slurs and sexual words beside the Norwegian ones, and the Norwegian forms it missed (hora, horen, fitta, pikk,
---    ludder, voldtekt). The same rule as the list it joins: slurs, sexual and degrading words; not plain swearing in either language
---    (faen and shit both pass), not talk of suicide. A word of five letters or more is also looked for across spaces (n i g g e r), so
---    words that hide inside plain phrases in either language are left out (tranny in «ekstra nytt», chink in «which ink», sluts in
---    «slutt sted», beaner in «be an error», hentai in «when tailwind»), and so are words that fold onto a plain one (the list
---    keeps repeated letters once: coon would be con). Two words already there were stems that caught plain words
---    and are whole words now: cock (cockpit, cocktail) and rape (rapeseed); their longer forms are words of their own (rapes is left
---    out: it hides in «rapeseed»). pakkis (folded pakis) and nigger (folded niger) are five letters and so
---    are looked for inside the whole text, and stopped «Pakistan» and «Nigeria»: chat_bad now takes the words that begin with those
---    two names out before it reads the list (Pakistan, pakistansk, Nigeria, nigerian). «Niger» alone is still stopped (the slur with
---    one g is the same word).
---    The admin adds and takes out words in /admin («Pubpraten», admin_chat_word) as before.
--- 2. A player name with such a word is refused: name_claim says 'bad' (the game asks for another name, ui/10f-cloud.js nameAsk) and
---    name_free false. Names taken before stand; the admin takes an offensive one away as before.
+--    the common English slurs and sexual words beside the Norwegian ones, and the Norwegian forms it missed (hora, fitta, pikk,
+--    voldtekt). The same rule as the list it joins: slurs, sexual and degrading words; not plain swearing in either language (faen and
+--    shit both pass), not talk of suicide. A word of five letters or more is also looked for across spaces (n i g g e r), so words that
+--    hide inside plain phrases in either language are left out: tranny («ekstra nytt»), chink («which ink»), sluts («slutt sted»),
+--    beaner («be an error»), hentai («when tailwind»), raped («trapped», «skrape det»), horen («ashore now»), ludder («include rules»),
+--    wetback («wet back»); and so are words that fold onto a plain one or are plain themselves (the list keeps repeated letters once:
+--    coon would be con, boobs bobs; tits are birds). Two words already there were stems that caught plain words and are whole words
+--    now: cock (cockpit, cocktail) and rape (rapeseed); their longer forms are words of their own (not rapes: it hides in «rapeseed»).
+--    Run again, this sets the two back to whole words, whatever the admin chose for them since.
+--    pakkis (folded pakis) and nigger (folded niger) are five letters and so are looked for inside the whole text, and stopped
+--    «Pakistan» and «Nigeria»: chat_bad now takes those two names and their forms (pakistansk, nigerian, ...) out as whole words
+--    before it reads the list. Only the forms listed: a word glued to the name («nigeriaf...») is still read. «Niger» alone is still
+--    stopped (the slur with one g is the same word). The admin adds and takes out words in /admin («Pubpraten», admin_chat_word).
+-- 2. A player name chat_bad refuses is refused: name_claim says 'bad' (the game asks for another name, ui/10f-cloud.js nameAsk) and
+--    name_free false. That is the words, and as in the pub also a link, an e-mail address, a phone number or the name of an app for
+--    talking elsewhere (Fisk.no, Snap_123): a name every player sees is not a way to be found elsewhere either. Names taken before
+--    stand; the admin takes an offensive one away as before.
 -- 3. The flag on the leaderboard (Jonas 14.12.2026, A: «Spilleren velger»): profiles.flag, two capital letters (ISO 3166-1) or null.
 --    Null for everyone until the player chooses a country in Innstillinger (flag_set); never from the IP address or the browser. The
 --    rows of top_list carry cc only for a player who has one; a guest cannot set one (a guest is on no one else's list).
@@ -24,16 +27,16 @@
 --    numbers are admin_funnel's for the rows of one address and/or language, and 'groups' has the main numbers per address and language.
 --    admin_funnel stands as it was.
 --
--- Only additions: a column that may be null, two new functions, the word rows, and the bodies of top_list, name_claim and name_free
--- with the arguments they had. Safe to run again.
+-- A column that may be null, three new functions (flag_set, top_flag, admin_funnel_split), the word rows and the stem of two of them,
+-- and the bodies of chat_bad, top_list, name_claim and name_free with the arguments they had. Safe to run again.
 
 insert into public.chat_words (word, stem)
 select btrim(public.chat_fold(public.chat_norm(w))), s from (values
   ('fuck', true), ('fucking', false), ('motherfuck', true), ('cocks', false), ('cocksucker', true), ('twat', true), ('wank', true), ('blowjob', true),
-  ('handjob', true), ('dildo', true), ('jizz', true), ('cum', false), ('tits', false), ('boobs', false), ('orgasm', true), ('masturbat', true), ('sexting', false),
-  ('raped', false), ('molest', true), ('paedo', true), ('spic', false), ('paki', false), ('gook', false), ('wetback', true),
+  ('handjob', true), ('dildo', true), ('jizz', true), ('cum', false), ('orgasm', true), ('masturbat', true), ('sexting', false),
+  ('molest', true), ('paedo', true), ('spic', false), ('paki', false), ('gook', false),
   ('towelhead', true), ('raghead', true),
-  ('hora', false), ('horen', false), ('fitta', false), ('pikk', false), ('ludder', true), ('voldtekt', true)) v(w, s)
+  ('hora', false), ('fitta', false), ('pikk', false), ('voldtekt', true)) v(w, s)
 on conflict (word) do nothing;
 -- (the stems that caught plain words: whole words from now)
 insert into public.chat_words (word, stem)
@@ -45,8 +48,8 @@ create or replace function public.chat_bad(body text) returns text language sql 
   with n as (select chat_norm(body) as n),
        -- (the names of two countries are taken out before the list is read: pakkis and nigger fold to pakis and niger, which are looked
        -- for inside the whole text too, and stopped «Pakistan» and «Nigeria»; CB4, steg 236)
-       v as (select n, regexp_replace(' ' || chat_fold(n) || ' ', '\m(pakistan|nigeria)[a-zæøå]*\M', ' ', 'g') as a,
-                       regexp_replace(' ' || chat_fold(translate(n, '0134578@$!', 'oieastbasi')) || ' ', '\m(pakistan|nigeria)[a-zæøå]*\M', ' ', 'g') as b from n),
+       v as (select n, regexp_replace(' ' || chat_fold(n) || ' ', '\m(pakistan|pakistani|pakistanis|pakistaner|pakistanere|pakistansk|pakistanske|nigeria|nigerian|nigerians|nigerianer|nigerianere|nigeriansk|nigerianske)\M', ' ', 'g') as a,
+                       regexp_replace(' ' || chat_fold(translate(n, '0134578@$!', 'oieastbasi')) || ' ', '\m(pakistan|pakistani|pakistanis|pakistaner|pakistanere|pakistansk|pakistanske|nigeria|nigerian|nigerians|nigerianer|nigerianere|nigeriansk|nigerianske)\M', ' ', 'g') as b from n),
        w as (select n, a, b, regexp_replace(replace(a, ' ', ''), '([a-zæøå])\1+', '\1', 'g') as ca, regexp_replace(replace(b, ' ', ''), '([a-zæøå])\1+', '\1', 'g') as cb,
                     regexp_replace(n, '\d[\d .,]*\s*((kr|kroner|nok|kg|kilo|tonn|meter|m|nm|knop|mil|timer|t|min)\M|,-|%)', ' ', 'g') as m from v)
   select case

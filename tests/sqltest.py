@@ -5282,18 +5282,18 @@ def main():
         CB = {}
         try:
             EN_BAD = ['fuck you', 'fucking idiot', 'f u c k i n g', 'motherfucker', 'you cunt', 'dirty whore', 'bitch', 'faggot', 'nigger', 'retard', 'spic', 'paki', 'gook',
-                      'wanker', 'twat', 'blowjob', 'handjob', 'dildo', 'cocksucker', 'cocks', 'pussy', 'porn', 'send nudes', 'jizz', 'raped', 'molest', 'paedo', 'orgasm', 'cum on me',
-                      'show tits', 'boobs', 'wetback', 'towelhead', 'raghead', 'sexting', 'masturbating']
-            NO_BAD = ['neger', 'homse', 'svarting', 'hore', 'hora', 'horen', 'horunge', 'fitte', 'fitta', 'kuk', 'pikk', 'ludder', 'pule', 'knulle', 'runke', 'mongo', 'spast',
+                      'wanker', 'twat', 'blowjob', 'handjob', 'dildo', 'cocksucker', 'cocks', 'nigeriafaggot', 'nigerianigger', 'pakistanfaggot', 'pussy', 'porn', 'send nudes', 'jizz', 'molest', 'paedo', 'orgasm', 'cum on me',
+                      'towelhead', 'raghead', 'sexting', 'masturbating']
+            NO_BAD = ['neger', 'homse', 'svarting', 'hore', 'hora', 'horunge', 'fitte', 'fitta', 'kuk', 'pikk', 'pule', 'knulle', 'runke', 'mongo', 'spast',
                       'voldta', 'voldtekt', 'pakkis']
             PASS = ['slutt for i dag', 'vi skal dykke i morgen', 'kikke på været', 'fagbrev i fiske', 'ekstra nytt fra mottaket', 'drapingen', 'hold kursen', 'god fangst i dag',
                     'Scunthorpe United', 'spicy food', 'the raccoon', 'the cockpit is dry', 'a cocktail', 'rapeseed oil', 'Dickens', 'grape juice', 'class assessment',
-                    'which ink', 'a con artist', 'cumulus clouds', 'Titanic', 'from Pakistan', 'pakistansk mat', 'Nigeria and Ghana', 'a Nigerian skipper', 'my therapist', 'good catch today', 'the cod are deep']
+                    'which ink', 'a con artist', 'cumulus clouds', 'Titanic', 'from Pakistan', 'pakistansk mat', 'Nigeria and Ghana', 'a Nigerian skipper', 'my therapist', 'trapped in the ice', 'we scraped the hull', 'vi må skrape dekket', 'ashore now', 'include rules', 'wet back deck', 'blue tits', 'the bobs float', 'good catch today', 'the cod are deep']
             bad = lambda t: sql("select coalesce(public.chat_bad('%s'), '')" % t.replace("'", "''"))
             CB['enMiss'] = [t for t in EN_BAD if bad(t) != 'word']; CB['noMiss'] = [t for t in NO_BAD if bad(t) != 'word']; CB['passHit'] = [t for t in PASS if bad(t) != '']
             NM = {'sub': 'user_01CB4N', 'role': 'authenticated'}
             sql("select public.tm_hello('{}')", NM, 'authenticated')
-            CB['name'] = [sql("select public.name_claim('%s')" % n, NM, 'authenticated') for n in ('Fuck_you', 'NiggerKing', 'Kuk_Kalle', 'Sjark_CB4x')]
+            CB['name'] = [sql("select public.name_claim('%s')" % n, NM, 'authenticated') for n in ('Fuck_you', 'NiggerKing', 'Kuk_Kalle', 'Fisk.no', 'Sjark_CB4x')]
             CB['nameFree'] = [sql("select public.name_free('%s')" % n, NM, 'authenticated') for n in ('Cunt99', 'Sjark_Nord')]
             F1 = {'sub': 'user_01CB4A', 'role': 'authenticated'}; F2 = {'sub': 'user_01CB4B', 'role': 'authenticated'}; FG = {'sub': '9a1c2a3e-0000-4000-8000-0000000cb4c0', 'role': 'authenticated', 'is_anonymous': True}
             for w_ in (F1, F2, FG): sql("select public.tm_hello('{}')", w_, 'authenticated')
@@ -5334,7 +5334,7 @@ def main():
         print(ok(CB.get('enMiss') == [] and CB.get('noMiss') == [] and CB.get('passHit') == []),
               'CB4: ordfilteret stopper de vanlige engelske skjellsordene og seksuelle ordene like godt som de norske, og slipper vanlig prat på begge språk gjennom',
               {k: CB.get(k) for k in ('enMiss', 'noMiss', 'passHit', 'err')})
-        print(ok(CB.get('name') == ['bad', 'bad', 'bad', 'ok'] and CB.get('nameFree') == ['f', 't']), 'CB4: et brukernavn med et slikt ord blir ikke godtatt (name_claim, name_free)', CB.get('name'), CB.get('nameFree'))
+        print(ok(CB.get('name') == ['bad', 'bad', 'bad', 'bad', 'ok'] and CB.get('nameFree') == ['f', 't']), 'CB4: et brukernavn med et slikt ord, eller en lenke som Fisk.no, blir ikke godtatt (name_claim, name_free)', CB.get('name'), CB.get('nameFree'))
         print(ok(CB.get('before') == [None, None] and CB.get('set') == ['ok', 'bad', 'guest'] and CB.get('on') == ['NO', 'NO'] and CB.get('kr') == 'NO' and CB.get('fs') == 'NO' and CB.get('off') == ['ok', None] and CB.get('others') == '0'),
               'CB4: flagget på topplista: ingen har det før spilleren slår det på, de andre ser det da (kilo, kroner og fartstid), av igjen med tomt valg; gjest og feil kode avvist',
               {k: CB.get(k) for k in ('before', 'set', 'on', 'kr', 'fs', 'off', 'others', 'err')})
