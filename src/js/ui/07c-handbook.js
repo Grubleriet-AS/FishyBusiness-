@@ -287,7 +287,7 @@ function hbUpdate(){
 const HBUI = (() => {
   // what is shown (not saved): the search; a page (with the pages it was opened from, for the way back); one tip opened from an item
   // card's «Mer» (ui/05a-itemcard.js); and the part of the app: null the front page, 'tips', or 'emne:<subject>'
-  let q = '', only = null, side = null, sideQ = false, vis = null, venter = false, tomT = 0, tomQ = null;   // sideQ: a page opened from a menu's «?» (ui/07e-hjelpknapp.js HJQ.apne, Magnus' steg 244): ‹ goes back to that menu
+  let q = '', only = null, side = null, sideQ = false, vis = null, venter = false, tomT = 0, tomQ = null;   // sideQ: a page opened from a menu's «?» (ui/07e-hjelpknapp.js HJQ.apne, Magnus' steg 244): ‹ goes back to that menu; 'lukk' when opened from outside the phone (a «Hvorfor?» in the chart, a toast or the drawer, OV5): ‹ closes the phone
   const stabel = [], svart = {}, tomSendt = new Set();
   const esc = v => String(v).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'})[c]);
   const opp = (no, en) => '<button class="hb-up" data-pa="hball" data-up>‹ ' + esc(hbL(no, en)) + '</button>';
@@ -332,7 +332,7 @@ const HBUI = (() => {
   function list(){
     // the reference pages: fetched the first time the app is opened (asked for once, however often the list is drawn meanwhile)
     if (!OPPSLAG.klar() && !OPPSLAG.feilet() && !venter){ venter = true; OPPSLAG.hent().then(() => { venter = false; if (typeof PHONE !== 'undefined' && PHONE.isOpen() && PHONE.app === 'handbok') PHONE.render(); }); }
-    if (side && OPPSLAG.side(side)) return (sideQ && !stabel.length ? '<button class="hb-up" data-pa="back">‹ ' + esc(hbL('Tilbake', 'Back')) + '</button>' : opp(stabel.length ? 'Tilbake' : 'Håndboka', stabel.length ? 'Back' : 'The handbook')) + OPPSLAG.html(side, svart[side]);
+    if (side && OPPSLAG.side(side)) return (sideQ && !stabel.length ? '<button class="hb-up" data-pa="' + (sideQ === 'lukk' ? 'close" data-up' : 'back') + '">‹ ' + esc(hbL('Tilbake', 'Back')) + '</button>' : opp(stabel.length ? 'Tilbake' : 'Håndboka', stabel.length ? 'Back' : 'The handbook')) + OPPSLAG.html(side, svart[side]);
     if (only && hbById(only)){ const t = hbById(only); return '<div class="ph-card hb-t seen" id="hb-' + t.id + '"><h4>' + esc(hbL(t.t[0], t.t[1])) + '</h4><p>' + esc(hbL(t.no, t.en)) + '</p></div><button class="ph-btn alt" data-pa="hball" data-up>' + esc(hbL('Hele Håndboka', 'The whole handbook')) + '</button>'; }
     if (q.trim()) return treff();
     if (vis === 'tips') return tips();
@@ -352,5 +352,5 @@ const HBUI = (() => {
   // «Fant du svaret?»: once a page a session
   function svar(id, ja){ if (svart[id]) return; svart[id] = ja ? 'ja' : 'nei'; if (typeof cloudEv === 'function') try { cloudEv('hbsvar', {id:String(id), ja:!!ja}); } catch (e){} }
   return {page, list, show, toggle, aapne, opp:opp1, svar, set q(v){ q = v || ''; only = null; side = null; stabel.length = 0; }, get q(){ return q; }, set only(v){ only = v || null; q = ''; side = null; stabel.length = 0; vis = null; }, get only(){ return only; },
-    set side(v){ side = v || null; sideQ = false; only = null; stabel.length = 0; }, get side(){ return side; }, set sideQ(v){ sideQ = !!v; }, get sideQ(){ return sideQ; }, set vis(v){ vis = v || null; side = null; only = null; stabel.length = 0; }, get vis(){ return vis; }};
+    set side(v){ side = v || null; sideQ = false; only = null; stabel.length = 0; }, get side(){ return side; }, set sideQ(v){ sideQ = v === 'lukk' ? v : !!v; }, get sideQ(){ return sideQ; }, set vis(v){ vis = v || null; side = null; only = null; stabel.length = 0; }, get vis(){ return vis; }};
 })();

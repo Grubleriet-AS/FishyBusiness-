@@ -15,10 +15,11 @@ const OPPSLAG = (() => {
   // «Vanlige spørsmål» on the front page: the pages of type sporsmaal and veivalg, these first in this order (until OV7 gives the
   // numbers of what is read and searched for), the rest after them by title
   // (OV2b, 14.12.2026: in the order a new player meets them on the first trips: the landing, the ice, the hold, the quota)
+  // (OV5, 14.12.2026: Autonav's no and the plan's no beside the quota's, the refusals a player meets first)
   // (OV3, 14.12.2026: then the quota, the gear and the boats, in the order a player meets them: the quota full and what is confiscated, the
   // gear, blad B, then changing boat and selling)
   const VANLIGE = ['levere-fisken', 'is-og-kvalitet', 'lasterommet-fullt', 'torskekvoten', 'spilltid',
-    'kvota-er-full', 'inndratt', 'kaste-torsk', 'juksa-garn-eller-line', 'flere-redskap-samtidig', 'garnet-tomt', 'slitasje', 'kveitepilk', 'blad-b',
+    'kvota-er-full', 'inndratt', 'autonav-nei', 'driftsplanen-stopper', 'kaste-torsk', 'juksa-garn-eller-line', 'flere-redskap-samtidig', 'garnet-tomt', 'slitasje', 'kveitepilk', 'blad-b',
     'neste-baat', 'innbytte', 'kvoten-ved-baatbytte', 'selge-eller-bytte-inn', 'flere-baater', 'selge-kvoten', 'kystbaaten', 'autoline'];
   // the pages, fetched once (the build's version in the address, so a new build never reads an old copy); a fetch that fails can
   // be tried again, and each failure is told to the error list

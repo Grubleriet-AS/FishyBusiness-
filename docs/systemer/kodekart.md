@@ -3048,19 +3048,19 @@ STYRINGEN: SHE IS CARRIED ALONG THE BANE WHILE THE GAME IS LOOKED AT (Autonav 2.
   - 49 `styrLeg(pl, g, find)`
   - 63 `styrWatch(pl, b, d)`
 
-## `src/js/core/18-fakta.js` (164 linjer)
+## `src/js/core/18-fakta.js` (167 linjer)
 
 The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
 - **1** The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
-  - 64 `hbKvote(p)`
-  - 80 `hbHjemmel(p)`
-  - 88 `hbHandel(p)`
-  - 101 `hbFakta(key)`
-  - 130 `hbVis(v, lang)`
-  - 140 `hbMerker(s)`
-  - 142 `hbTekst(s, lang)`
-  - 160 `hbTabell(key, lang)`
+  - 66 `hbKvote(p)`
+  - 82 `hbHjemmel(p)`
+  - 90 `hbHandel(p)`
+  - 103 `hbFakta(key)`
+  - 133 `hbVis(v, lang)`
+  - 143 `hbMerker(s)`
+  - 145 `hbTekst(s, lang)`
+  - 163 `hbTabell(key, lang)`
 
 ## `src/js/ui/01-i18n.js` (133 linjer)
 
@@ -3527,20 +3527,20 @@ the home screen (UI 2, U2-6; Jonas 06.11.2026, V6 A and V2 A in docs/planer/ui-2
   - 116 `merker()`
   - 128 `lore()`
 
-## `src/js/ui/phone/09-vaer-post-salg-redning.js` (228 linjer)
+## `src/js/ui/phone/09-vaer-post-salg-redning.js` (229 linjer)
 
 --- weather
 
 - **1** weather
   - 2 `sunTimesOld(H)`
   - 3 `vaer()`
-- **26** newspaper
-  - 28 `post()`
-- **34** sales organisation
-  - 38 `salg(s)`
-- **206** rescue
-  - 207 `redning()`
-- **227** vessels: my vessel overview and the market
+- **27** newspaper
+  - 29 `post()`
+- **35** sales organisation
+  - 39 `salg(s)`
+- **207** rescue
+  - 208 `redning()`
+- **228** vessels: my vessel overview and the market
 
 ## `src/js/ui/phone/10-fartoy.js` (473 linjer)
 
@@ -3686,7 +3686,7 @@ the Mannskap page in the drawer (once «Arbeid»): the samhold on top, «På dek
   - 232 `lagCardHtml()`
   - 246 `energyUi()`
 
-## `src/js/ui/05d-plan2.js` (327 linjer)
+## `src/js/ui/05d-plan2.js` (328 linjer)
 
 The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Driftsplan 3 since DP3-3 (16.11.2026,
 
@@ -3695,8 +3695,8 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
 - **60** the day: today's as the engine follows it (with «← nå»), or the next as planDay reckons it from the answers
 - **89** Driftsplan 3 (DP3-3, 16.11.2026, docs/planer/driftsplan-3.md): two choices, Sted and Redskap (Jonas 16.11.2026: «Spilleren [får]
 - **186** the top: Start or Pause, Nå, and the button that fixes a stop
-- **204** the statistics (R9): today, the last seven days, and all
-- **231** the page
+- **205** the statistics (R9): today, the last seven days, and all
+- **232** the page
 
 ## `src/js/ui/05e-merker.js` (86 linjer)
 
@@ -3789,13 +3789,13 @@ The operations plan's page (the Drift app; phone/06-render.js, 14-act.js). Drift
   - 56 `catchFeed(sp, kg, who)`
   - 57 `catchRec(sp, kg)`
 
-## `src/js/ui/05k-ordbok.js` (90 linjer)
+## `src/js/ui/05k-ordbok.js` (96 linjer)
 
 ---------- Ordboka: the trade's words explained where they stand (UI-redesign U10, grep 6) ----------
 
 - **1** Ordboka: the trade's words explained where they stand (UI-redesign U10, grep 6)
-  - 46 `ordbok(root)`
-  - 62 `ordTip(el, head, text)`
+  - 51 `ordbok(root)`
+  - 67 `ordTip(el, head, text)`
 
 ## `src/js/ui/05l-kapplop.js` (234 linjer)
 
@@ -3868,7 +3868,7 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
 - **194** the species card
 - **253** the gear (FG1, 29.11.2026; Jonas: «fiskeguiden mye mer detaljert slik at den faktisk forteller hvordan utstyr brukes og til
 
-## `src/js/ui/07-guide.js` (486 linjer)
+## `src/js/ui/07-guide.js` (489 linjer)
 
   - 1 `renderClock()`
   - 10 `mottakShut()`
@@ -3889,13 +3889,13 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 289 `quayText(short)`
   - 295 `panelPort()`
   - 325 `portSlip()`
-  - 417 `landWarn(p)`
-  - 441 `landQText(short)`
-  - 449 `landQOthers()`
-  - 458 `landPage()`
-  - 475 `panelLog()`
-  - 480 `renderPanel()`
-  - 484 `panelBusy()`
+  - 418 `landWarn(p)`
+  - 444 `landQText(short)`
+  - 452 `landQOthers()`
+  - 461 `landPage()`
+  - 478 `panelLog()`
+  - 483 `renderPanel()`
+  - 487 `panelBusy()`
 
 ## `src/js/ui/07b-first-trip.js` (350 linjer)
 
@@ -3946,19 +3946,20 @@ Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps ev
   - 270 `appSeen(id)`
   - 271 `hbUpdate()`
 
-## `src/js/ui/07d-oppslag.js` (217 linjer)
+## `src/js/ui/07d-oppslag.js` (218 linjer)
 
 The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
 - **1** The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
-- **41** the search (OV2). The words of the search, without the small ones, each matched against the words of a page: the title counts
-- **140** one page as HTML, by its type: a fakta page as it is written, sideomside with the table first, veivalg with each way (a
+- **42** the search (OV2). The words of the search, without the small ones, each matched against the words of a page: the title counts
+- **141** one page as HTML, by its type: a fakta page as it is written, sideomside with the table first, veivalg with each way (a
 
-## `src/js/ui/07e-hjelpknapp.js` (54 linjer)
+## `src/js/ui/07e-hjelpknapp.js` (91 linjer)
 
 «?» i hver meny (steg 244, OV5 i docs/planer/handbok-oppslagsverk.md, sak #629; Magnus 14.12.2026)
 
 - **1** «?» i hver meny (steg 244, OV5 i docs/planer/handbok-oppslagsverk.md, sak #629; Magnus 14.12.2026)
+- **55** «Hvorfor?» by the refusals and the deductions, and «Les mer» in Ordboka (OV5, steg 244, 14.12.2026; docs/planer/handbok-oppslagsverk.md,
 
 ## `src/js/ui/10g-wardrobe.js` (205 linjer)
 

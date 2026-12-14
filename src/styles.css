@@ -2567,3 +2567,13 @@ a.vhf-link{display:flex;align-items:center;width:max-content;padding:0}   /* (th
 .dr-head .hj-q.on{background:radial-gradient(circle at center, rgba(255,255,255,.3) 21px, transparent 22px)}
 .dr-head .hj-q.mangler{background:radial-gradient(circle at center, rgba(255,255,255,.05) 21px, transparent 22px)}
 .hj-back{margin:4px 0 12px}
+/* «Hvorfor?» by a refusal or a deduction, and «Les mer» in Ordboka (OV5, ui/07e-hjelpknapp.js HJQ.hvorfor, HJQ.lesMer): a quiet button that
+   opens the handbook's page, 48 px high, grey while the page is missing (as the «?»); a muted border, so it does not outshine the button
+   that mends the thing (Gemini 14.12.2026) */
+.hj-why{display:inline-flex;align-items:center;gap:6px;min-height:48px;margin:6px 0 0;padding:0 14px 0 10px;border:1px solid rgba(127,140,148,.55);border-radius:24px;background:transparent;color:var(--t-ink,#15252f);font:600 14px var(--sans);cursor:pointer}
+.hj-why::before{content:'?';display:inline-block;box-sizing:border-box;width:22px;height:22px;border:2px solid currentColor;border-radius:50%;font:700 13px/18px var(--sans);text-align:center}
+.hj-why.mangler{opacity:.45}
+.hj-why.hj-mer::before{content:none}
+#toast .hj-why{color:inherit;margin:0}
+@media (max-width:600px){#toast.act.on:has(.hj-why){flex-direction:column;align-items:flex-start;gap:6px}}   /* (a phone: the message on its own lines, the button under it; beside it the text was squeezed to a word a line, Gemini 14.12.2026) */
+#ordTip .hj-mer{display:flex;margin:8px 0 0;color:#9fd3e6;padding:0 14px}

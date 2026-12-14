@@ -91,6 +91,20 @@ export function menyer(src){
   return new Set([...[...a[1].matchAll(/\['([a-z0-9]+)', '/g)].map(m => m[1]), ...[...d[1].matchAll(/'([a-z0-9]+)'/g)].map(m => m[1])]);
 }
 
+// The pages the game points at from outside the menus (OV5, steg 244): «Hvorfor?» by a refusal (HVORFOR in ui/07e-hjelpknapp.js, place →
+// page) and «Les mer» in Ordboka (the fifth field of a row of ORDBOK, ui/05k-ordbok.js). [where, page id] for each, read from the game's
+// own files as menyer() reads the menus; null when a file or the table is not found (then the check is not made, and
+// tests/unit/hvorfor.test.mjs is red)
+export function henvisninger(src){
+  const les = f => { try { return readFileSync(join(src, 'js', f), 'utf8'); } catch (e){ return null; } };
+  const hj = les('ui/07e-hjelpknapp.js'), ob = les('ui/05k-ordbok.js');
+  const h = hj && hj.match(/const HVORFOR = \{(.*?)\};/s), o = ob && ob.match(/const ORDBOK = \[(.*?)\n\];/s);
+  if (!h || !o) return null;
+  const ut = [...h[1].matchAll(/([a-z0-9]+):'([^']*)'/g)].map(m => ['hvorfor:' + m[1], m[2]]);
+  for (const l of o[1].split('\n')){ const m = /^  \['((?:[^'\\]|\\.)*)', .*, '([a-z0-9-]+)'\],$/.exec(l); if (m) ut.push(['ord:' + m[1], m[2]]); }
+  return ut;
+}
+
 // Every page file under src/<DIR>, read and sorted by id. Throws with every fault: a file that is not a page, or a «se» that
 // names a page that is not there. (dir: another folder of pages than src/<DIR>, for a test that builds from a copy, OV4)
 export function lesAlle(src, dir){
@@ -103,6 +117,7 @@ export function lesAlle(src, dir){
   const ids = new Set(sider.map(s => s.id));
   for (const s of sider) for (const i of s.se || []) if (!ids.has(i)) feil.push(s.id + '.json: se peker på «' + i + '», som ikke er en side');
   for (const s of sider) for (const l of [0, 1]) for (const x of tekster(s, l)) for (const i of lenker(x)) if (!ids.has(i)) feil.push(s.id + '.json: lenka [[' + i + ']] peker på en side som ikke finnes');
+  for (const [fra, id] of (dir ? null : henvisninger(src)) || []) if (!ids.has(id)) feil.push(fra + ' (ui/07e-hjelpknapp.js eller ui/05k-ordbok.js) peker på «' + id + '», som ikke er en side');
   const kjent = menyer(src), eier = {};
   for (const s of sider) for (const f of s.flater || []){
     if (kjent && !kjent.has(f)) feil.push(s.id + '.json: flater har «' + f + '», som ikke er en app eller en side i skuffen');

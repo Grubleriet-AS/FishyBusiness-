@@ -1,0 +1,119 @@
+{
+ "id": "driftsplanen-stopper",
+ "emne": "drift",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvorfor vil ikke driftsplanen starte, eller hvorfor stoppet den?",
+  "Why will the plan not start, or why did it stop?"
+ ],
+ "ord": [
+  [
+   "driftsplan",
+   "driftsplanen",
+   "planen",
+   "ikke klar",
+   "ikke klar ennå",
+   "stoppet",
+   "starter ikke",
+   "skipper",
+   "styrmann",
+   "døgndrift",
+   "køyer",
+   "blåsesett"
+  ],
+  [
+   "operations plan",
+   "the plan",
+   "not ready",
+   "not ready yet",
+   "stopped",
+   "will not start",
+   "skipper",
+   "mate",
+   "round the clock",
+   "bunks",
+   "buoy set"
+  ]
+ ],
+ "blokker": [
+  [
+   "Driftsplanen starter ikke før alt den trenger er på plass, og den stopper av seg selv når noe mangler underveis. Grunnen står i driftsplanen, oftest med en knapp til det som retter den; når planen stopper, kommer det også en melding.",
+   "The plan does not start until everything it needs is in place, and it stops by itself when something goes missing on the way. The reason stands in the plan, mostly with a button to what mends it; when the plan stops, a message comes too."
+  ],
+  {
+   "h": [
+    "Det planen trenger",
+    "What the plan needs"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Et sted og et redskap:** trykk i kartplotteren der båten skal fiske, og velg et redskap som er om bord.",
+     "**A place and a gear:** tap the chart plotter where the boat is to fish, and choose a gear that is aboard."
+    ],
+    [
+     "**Haleren til redskapet:** line og teiner trenger en haler om bord, og den kjøpes i utstyrsbutikken. Garn kan trekkes for hånd på en båt der ingen garnhaler passer.",
+     "**The hauler for the gear:** line and pots need a hauler aboard, and it is bought at the tackle shop. Nets can be hauled by hand on a boat no net hauler fits."
+    ],
+    [
+     "**Blåsesett:** uten et eneste blåsesett starter ikke planen. Har båten færre enn feltene, starter den, men lenkene uten blåsesett blir ikke satt. De kjøpes i utstyrsbutikken.",
+     "**Buoy sets:** without a single buoy set the plan does not start. With fewer than the fields, it starts, but the strings without one are not set. They are bought at the tackle shop."
+    ],
+    [
+     "**Folk nok:** garn krever minst [[redskap.garn.folk]] om bord. Har båten plass til bare én i mannskapet, går planen bare når du selv er om bord.",
+     "**Enough people:** nets need at least [[redskap.garn.folk]] aboard. When the boat has room for only one crew, the plan runs only when you are aboard yourself."
+    ],
+    [
+     "**Skipper og styrmann når du er i land:** planen utnevner de to med mest erfaring om bord, hvis du ikke har gjort det selv under mannskapet i Om bord › Mannskap og drift. Da må minst to i mannskapet være om bord. Har en av dem fri, venter båten.",
+     "**A skipper and a mate when you are ashore:** the plan appoints the two with the most experience aboard, unless you have done it yourself with the crew under Aboard › Crew and plan. At least two of the crew must then be aboard. When one of them has time off, the boat waits."
+    ],
+    [
+     "**Plasser reglene tillater:** er feltet stengt for båten, flytter du ringen, så finner planen nye plasser. Kvoten stopper ikke planen: det båten ikke har lov til å lande, blir inndratt ved leveringen ([[inndratt]]).",
+     "**Places the rules allow:** when the field is closed to the boat, move the ring, and the plan finds new places. The quota does not stop the plan: what the boat may not land is confiscated at the landing ([[inndratt]])."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Rytmen",
+    "The rhythm"
+   ]
+  },
+  [
+   "Døgndrift krever styrhus og køyer, fire om bord, du medregnet, og en køye til hver. Planen velger døgndrift selv når båten og folkene tillater det. Ellers går båten dagdrift: ut om morgenen og fangsten levert fersk samme dag.",
+   "Round the clock needs a wheelhouse and bunks, four aboard, you included, and a bunk each. The plan chooses round the clock by itself when the boat and the people allow it. Otherwise the boat runs day trips: out in the morning and the catch landed fresh the same day."
+  ],
+  {
+   "h": [
+    "Når planen venter",
+    "When the plan waits"
+   ]
+  },
+  [
+   "Å vente er ikke å stoppe. Er feltet stengt for en tid, venter planen til det åpner, når det åpner innen en måned; ellers stopper den, og du flytter ringen. Er du alene om bord med garn, venter den til dere er to. Den sier hva den venter på.",
+   "Waiting is not stopping. When the field is closed for a while, the plan waits until it opens, when that is within a month; otherwise it stops, and you move the ring. When you are alone aboard with nets, it waits until you are two. It says what it waits for."
+  ],
+  {
+   "h": [
+    "Torsk, hyse og sei uten deg",
+    "Cod, haddock and saithe without you"
+   ]
+  },
+  [
+   "I åpen gruppe må du selv være om bord for å fiske torsk, hyse og sei, og en båt nummer to i rederiet har ikke adgang i det hele tatt ([[hjemmel]]). Uten adgang kan de bare være bifangst, høyst [[kvote.bifangst.pst]] % av landingen, og resten blir inndratt. Har båten kveiteutstyr, fisker planen kveite når du ikke er med.",
+   "In the open group you must be aboard yourself to fish cod, haddock and saithe, and a second boat in the company has no access at all ([[hjemmel]]). Without access they may only be bycatch, at most [[kvote.bifangst.pst]] % of the landing, and the rest is confiscated. With halibut gear aboard, the plan fishes halibut when you are not along."
+  ]
+ ],
+ "se": [
+  "hjemmel",
+  "inndratt",
+  "juksa-garn-eller-line"
+ ],
+ "kilde": [
+  [
+   "Fiskeridirektoratet: deltakerforskriften for 2026 (J-30-2026), åpen og lukket gruppe",
+   "The Directorate of Fisheries: the participation regulations for 2026 (J-30-2026), the open and the closed group"
+  ]
+ ]
+}

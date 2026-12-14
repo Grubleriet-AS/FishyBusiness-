@@ -514,6 +514,13 @@ for _f in ('src/js/ui/07d-oppslag.js', 'tools/handbok/sider.mjs', 'src/js/ui/07c
            'src/js/ui/phone/14-act.js', 'src/styles.css', 'src/index.html'):
     COVER[_f] = COVER.get(_f, []) + ['hjelpknapptest']
 
+# «Hvorfor?» by the refusals and «Les mer» in Ordboka (OV5, steg 244): one check per link, in both formats and a phone, both languages
+LITE += ['hvorfortest']
+COVER['tests/hvorfortest.py'] = ['hvorfortest']
+for _f in ('src/js/ui/07e-hjelpknapp.js', 'src/js/ui/05k-ordbok.js', 'src/js/ui/07c-handbook.js', 'src/js/ui/03b-route.js', 'src/js/ui/05d-plan2.js',
+           'src/js/ui/phone/04-kvote.js', 'src/js/ui/phone/09-vaer-post-salg-redning.js', 'src/js/ui/08-actions.js', 'src/js/ui/07-guide.js', 'tools/handbok/sider.mjs'):
+    COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['hvorfortest']))
+
 # The handbook's web pages (OV4, steg 243, tools/handbok/nett.mjs): the pages in both languages, the addresses, the sitemap, robots.txt,
 # the test edition's noindex, the weight, «Åpne i spillet» (?hb=, ui/11-boot.js) and «Del lenke» (ui/07d-oppslag.js), all seen by
 # handboknett (a page file, src/handbok/<id>.json, is covered as 07d-oppslag.js is, _Cover below)

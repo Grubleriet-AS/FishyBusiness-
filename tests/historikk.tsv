@@ -8702,3 +8702,12 @@
 2026-12-14 20:33	claude/project-thread-h03bg2	4ad5c58+	framdrift	OK	14	lite	samtidig	
 2026-12-14 20:35	claude/project-thread-h03bg2	4ad5c58+	framdrift	OK	12	lite	alene	
 2026-12-14 20:37	claude/project-thread-h03bg2	8e934dc+	framdrift	OK	14	lite	alene	
+2026-12-14 19:45	HEAD	6934a11+	hbtest	OK	43	lite	samtidig	
+2026-12-14 19:45	HEAD	6934a11+	hjelpknapptest	OK	55	lite	samtidig	
+2026-12-14 19:46	HEAD	6934a11+	handboknett	OK	39	lite	samtidig	
+2026-12-14 19:46	HEAD	6934a11+	kvfulltest	OK	11	lite	samtidig	
+2026-12-14 19:46	HEAD	6934a11+	r4test	OK	6	lite	samtidig	
+2026-12-14 19:46	HEAD	6934a11+	utfrakai	FEIL	0	lite	samtidig	FEIL the whole coast is not in the build (tools/map/release.py, tools/map/game.py, node build.mjs)
+2026-12-14 19:46	HEAD	6934a11+	vederlagvarsel	OK	16	lite	samtidig	
+2026-12-14 19:46	HEAD	6934a11+	driftsplan2ui	OK	11	lite	samtidig	
+2026-12-14 19:46	HEAD	6934a11+	telefontilbake	OK	25	lite	samtidig	

@@ -176,6 +176,17 @@ Det hele står i «Nettsidene (OV4)» i `docs/systemer/opning-og-veiledning.md`.
 - **Rettet underveis:** emnet «Quotas and licences» i appen og på nettet heter nå «Quotas and quota rights» (OV3s kryssjekk byttet ut «licence» i sidene, men ikke i `EMNE`).
 - **Steg 248 (NAVN1)** sa at navnet måtte være gjort før de engelske sidene flyttes til .com. Sidene bruker alt spillets navn på språket (`gameName`, The Cold Blue på engelsk), og Jonas valgte .com med det. Det som står igjen i 248, er resten av spillet (de juridiske sidene, PWA-en), ikke Håndboka.
 
+## Bygd i OV5 (steg 244, resten, 14.12.2026)
+
+Det hele står i «Hvorfor? (OV5)» i `docs/systemer/opning-og-veiledning.md`. Kort:
+
+- **«Hvorfor?» på de seks stedene,** med én hjelper og én tabell (`HVORFOR` i `ui/07e-hjelpknapp.js`): Autonavs nei og mottakets nei i meldingen (toast), driftsplanens feilliste og stopp i skuffen, «Torskekvoten er full» og «Inndratt i år» i Kvote, varselet ved levering og sluttseddelen, og Vær-varselet når det er gult eller rødt. Fra kartet, en melding eller skuffen lukker ‹ telefonen igjen; fra en app går ‹ tilbake til appen.
+- **«Les mer» i Ordboka** for 19 av 31 ord, siden i radens femte felt. Nytt ord: rund vekt. Bygget stopper et sted eller et ord som peker på en side som ikke finnes (`henvisninger` i `tools/handbok/sider.mjs`).
+- **Tre nye sider:** `autonav-nei`, `driftsplanen-stopper` og `lott`. Kryssjekket av en fersk agent (60 påstander): 42 stemte, 18 er rettet eller strøket. Strøket fordi koden ikke gjør det: at planen viser veien til kvoten (kvoten stopper ikke planen), at turer over flere døgn krever køyer (planen velger aldri den rytmen), og at rorbuer og naustet sier fra om lengden (en for lang båt får dem ikke tilbudt). Lagt til fordi koden gjør det: drivisen, bestmannshyren, juksautstyr og tapt redskap som felleskostnad, juksamaskinene i lottens prosent.
+- **Den uavhengige kontrollen** fant at «Hvorfor?» ved mottakets nei åpnet en side som ikke svarte (`levere-fisken` fikk avsnittet «Når mottaket ikke tar imot båten»), at «Les mer» på et ord inne i Håndboka tok spilleren ut av den på ‹ (rettet), at en rute tegnet for hånd fikk de samme avslagene uten «Hvorfor?» (rettet), og at bildene var tatt før siste CSS-retting (tatt på nytt). Ordet i trakten er det norske mønsterets stamme (`ord:sløy`, `ord:juks`, `ord:sluttsedd`); OV7 slår stammen opp i `ORDBOK` (`ordNavn`) for å vise ordet.
+- **Kilden for lotten** står uten organisasjonsnavn («Fiskerioverenskomsten og oppgjørsavtalene for kystflåten»), etter regelen om ekte navn i `CLAUDE.md`; kryssjekken var i tvil om navnet kunne stå.
+- **Rettet underveis:** driftsplanens knapp for en manglende haler gikk til verftet, men halerne selges i utstyrsbutikken (`docs/handelssteder.md`, og planens egen tekst sa det); den går nå til butikken (`06g-plan2.js`). Grenen `quota` for planens feil (`go`/`fix` `quota` i `06g-plan2.js` og `05d-plan2.js`) nås ikke, siden ingen regel gir den; den er latt stå.
+
 ## Samordnet med Magnus (14.12.2026)
 
 Magnus hadde samme dag skrevet planen «Hjelp der du står» (PR #630, sak #629, grenen `kontekst-hjelp-629`): en «?» på hver flate som åpner en artikkel i Håndboka, med Markdown-artikler i `src/hjelp/` og stegene 240–243. Ingen kode var bygd. De to planene ville lagt hver sin del «Oppslag» i Håndboka, med hvert sitt format og de samme stegnumrene.

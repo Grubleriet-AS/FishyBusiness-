@@ -1,0 +1,103 @@
+{
+ "id": "autonav-nei",
+ "emne": "sikkerhet",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvorfor sier Autonav nei?",
+  "Why does Autonav say no?"
+ ],
+ "ord": [
+  [
+   "autonav",
+   "fant ingen rute",
+   "ingen rute",
+   "ingen trygg rute",
+   "for grunt",
+   "trykk lenger ut",
+   "for trangt",
+   "kommer ikke dit",
+   "rute",
+   "leia",
+   "kaia passer ikke",
+   "havna stengt",
+   "drivis"
+  ],
+  [
+   "autonav",
+   "found no route",
+   "no route",
+   "no safe route",
+   "too shallow",
+   "tap farther out",
+   "too tight",
+   "cannot get there",
+   "route",
+   "fairway",
+   "quay does not fit",
+   "harbour shut",
+   "drift ice"
+  ]
+ ],
+ "blokker": [
+  [
+   "Autonav legger bare ruter båten kan gå trygt: i vann som er dypt nok for båten og utenom skjær og grunner. Finner den ingen slik vei, sier den det i stedet for å sette båten på grunn. Meldingen sier hvorfor når Autonav vet det. Tegner du ruta selv i kartplotteren, sier den nei av de samme grunnene ved land, havnene, rorbuene og kaia for et havfiskefartøy, men ikke ved grunt vann, drivis eller fiskeregler: der settes punktet der du trykker.",
+   "Autonav only lays routes the boat can sail safely: in water deep enough for the boat and clear of rocks and shoals. When it finds no such way, it says so instead of putting the boat aground. The message says why when Autonav knows. When you draw the route yourself on the chart plotter, it says no for the same reasons at land, the harbours, the rorbuer and the quay for an ocean vessel, but not for shallow water, drift ice or fishing rules: there the point is set where you tap."
+  ],
+  {
+   "h": [
+    "Det Autonav sier, og hva du gjør",
+    "What Autonav says, and what you do"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Det er land:** velg et punkt på sjøen.",
+     "**That is land:** pick a point at sea."
+    ],
+    [
+     "**For grunt der:** Autonav går til dypere vann inntil en halv kilometer unna og sier hvor langt. Er det ikke dypt nok noe sted så nær, trykk litt lenger ut.",
+     "**Too shallow there:** Autonav goes to deeper water up to half a kilometre away and says how far. If it is not deep enough anywhere that near, tap a little farther out."
+    ],
+    [
+     "**Fant ingen rute dit:** det finnes ingen trygg vei til punktet, for eksempel fordi punktet ligger for trangt til. Trykk et punkt i åpnere vann.",
+     "**Found no route there:** there is no safe way to the point, for example because the point lies too tight in. Tap a point in more open water."
+    ],
+    [
+     "**Målet ligger i drivisen:** en båt uten isklasse går ikke inn i drivisen, og en båt med isklasse bare så langt klassen tåler.",
+     "**The goal lies in the drift ice:** a boat without an ice class does not go into the drift ice, and a boat with an ice class only as far as its class allows."
+    ],
+    [
+     "**En regel stenger stedet for båten din:** for eksempel fjordlinjene eller grunnlinja, etter båtens lengde og redskapet den er rigget for, eller et stengt felt. Autonav går da til nærmeste sted inntil 3 km unna der du kan fiske. Trykker du samme sted igjen innen et minutt, går den helt dit. Finnes det ikke noe slikt sted, går den helt dit med én gang og sier at du kan seile der, men ikke fiske. Se [[reglene-og-minstemaal]] og [[kystbaaten]].",
+     "**A rule closes the place to your boat:** for example the fjord lines or the baseline, by the boat's length and the gear she is rigged for, or a closed field. Autonav then goes to the nearest place up to 3 km away where you may fish. Tap the same place again within a minute, and it goes all the way. When there is no such place, it goes all the way at once and says you may sail there, but not fish. See [[reglene-og-minstemaal]] and [[kystbaaten]]."
+    ],
+    [
+     "**Havnene er for kystens egne båter:** legg til ved et mottak, en butikk, et verft, naustet eller en rorbu.",
+     "**The harbours are for the coast's own boats:** moor at a plant, a shop, a yard, the boathouse or a rorbu."
+    ],
+    [
+     "**Rorbua tar ikke båten:** rorbua er tatt bort, den ligger innenfor en grunne som båten ikke kommer ut over ved noe tidevann, eller den har ingen vei ut til sjøen. Rorbuene og naustet tar bare båter opp til en viss lengde; en lengre båt får dem ikke tilbudt.",
+     "**The rorbu does not take the boat:** the rorbu has been taken away, it lies behind a shoal the boat does not get out over at any tide, or it has no way out to sea. The rorbuer and the boathouse take only boats up to a certain length; a longer boat is not offered them."
+    ],
+    [
+     "**Kaia passer ikke for et havfiskefartøy:** et havfiskefartøy går bare dit kaia er lang og dyp nok for det. Ved butikker og verft må det også være plass til å snu. Innseilingen må passe overalt (ingen for lav bru, ingen for grunn eller trang vei inn), og et mottak må ta imot fangsten fra det.",
+     "**The quay does not fit an ocean vessel:** an ocean vessel only goes where the quay is long and deep enough for it. At shops and yards there must also be room to turn. The way in must fit everywhere (no bridge too low, no way in too shallow or narrow), and a plant must take its catch."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Når du ber Autonav legge en tegnet rute",
+    "When you ask Autonav to lay a drawn route"
+   ]
+  },
+  [
+   "Ber du Autonav legge en tegnet rute i trygt vann, finner den veien etappe for etappe. Finner den ingen trygg vei til ett av punktene, står ruta som den var, og meldingen sier hvilket punkt (eller havna) det gjelder. Flytt det punktet ut i åpnere vann.",
+   "When you ask Autonav to lay a drawn route in safe water, it finds the way leg by leg. When it finds no safe way to one of the points, the route stays as it was, and the message says which point (or the harbour). Move that point out into more open water."
+  ]
+ ],
+ "se": [
+  "reglene-og-minstemaal",
+  "kystbaaten"
+ ]
+}

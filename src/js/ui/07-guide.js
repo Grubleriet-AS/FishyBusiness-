@@ -392,6 +392,7 @@ function portSlip(){
       if (sk[1] > 0) h.push(row(LN('Fast sparing', 'Regular savings'), '', '−' + fmt(sk[1], 0)));
       if (sk[0] || sk[1] > 0) h.push(row('<b>' + LN('På brukskontoen', 'On the current account') + '</b>', '', '<b>' + fmt(kassa - sk[0] - sk[1], 0) + '</b>', 'sum')); }
     h.push('</tbody></table></div>');
+    if (codKg > 0.5 || ls.vtKg > 0.5) h.push(HJQ.hvorfor('inndratt'));   // (fish confiscated on the note: the page that says why, OV5)
     { const key = ls.port + ':' + ls.t, now = Date.now(), t0 = SLIP_OUT[key] || (SLIP_OUT[key] = now), el = now - t0;
       if (el < 4000){ const i0 = h.findIndex(x => x.indexOf('class="tbl slipt"') >= 0); let n = 0;
         for (let k = i0; k < h.length; k++) h[k] = h[k].replace(/<tr(?=[ >])/g, () => '<tr style="--i:' + Math.min(n++, 24) + '"');
@@ -435,7 +436,9 @@ function landWarn(p){
   const qr = hudQuota(), qm = qr && qr.kind !== 'by' && isFinite(qr.limit) ? '<p class="landq"><span>' + LN('Torsk, ', 'Cod, ') + rmTerm(qr.kind === 'vessel' ? 'vessel' : qr.stopped ? 'guar' : 'max', true) + '</span>' + quotaBar(qr) + '<b>' + LN('levert ' + fmt(qr.used / 1000, 1) + ' t, om bord ' + fmt(qr.aboard / 1000, 1) + ' t. Taket er ' + fmt(qr.limit / 1000, 1) + ' t' + (qr.used + qr.aboard > qr.limit + 0.5 ? ': ' + fmt((qr.used + qr.aboard - qr.limit) / 1000, 1) + ' t over.' : '.'), 'landed ' + fmt(qr.used / 1000, 1) + ' t, aboard ' + fmt(qr.aboard / 1000, 1) + ' t. The limit is ' + fmt(qr.limit / 1000, 1) + ' t' + (qr.used + qr.aboard > qr.limit + 0.5 ? ': ' + fmt((qr.used + qr.aboard - qr.limit) / 1000, 1) + ' t over.' : '.')) + '</b></p>' : '';
   return qm + '<p class="bad landwarn">' + LN('Leverer du nå, blir ca. ' + fmt(kg, 0) + ' kg inndratt, verdi ca. ' + kr(Math.round(sum)) + '. ', 'If you land now, about ' + fmt(kg, 0) + ' kg is confiscated, worth about ' + kr(Math.round(sum)) + '. ') + why +
     (VP.tiKg > 0.5 ? LN(' Ca. ' + fmt(VP.tiKg, 0) + ' kg av det er ' + TI_WHY[0] + '. Det inndras uten vederlag.', ' About ' + fmt(VP.tiKg, 0) + ' kg of it is ' + TI_WHY[1] + '. It is confiscated without compensation.') : '') +
-    (VP.ved > 0.5 ? LN(' Du får ca. ' + kr(Math.round(VP.ved)) + ' i vederlag for å føre ' + (VP.tiKg > 0.5 ? 'resten' : 'den') + ' i land (20 % av verdien).', ' You get about ' + kr(Math.round(VP.ved)) + ' as compensation for landing ' + (VP.tiKg > 0.5 ? 'the rest' : 'it') + ' (20% of the value).') : '') + (C.sConf > 0.5 && C.sConf >= kg / 2 ? LN(' Se Kvote-appen.', ' See the Quota app.') : LN(' Se Kvote-appen.', ' See the Quota app.')) + '</p>';
+    (VP.ved > 0.5 ? LN(' Du får ca. ' + kr(Math.round(VP.ved)) + ' i vederlag for å føre ' + (VP.tiKg > 0.5 ? 'resten' : 'den') + ' i land (20 % av verdien).', ' You get about ' + kr(Math.round(VP.ved)) + ' as compensation for landing ' + (VP.tiKg > 0.5 ? 'the rest' : 'it') + ' (20% of the value).') : '') + (C.sConf > 0.5 && C.sConf >= kg / 2 ? LN(' Se Kvote-appen.', ' See the Quota app.') : LN(' Se Kvote-appen.', ' See the Quota app.')) + '</p>' +
+    // («Hvorfor?», OV5: the full quota's page when the cod over the quota is the reason, else the page about what is confiscated and why)
+    HJQ.hvorfor(acc !== 'none' && C.codConf > 0.5 && !(C.zConf > 0.5 && C.zConf >= kg / 2) && !(C.sConf > 0.5 && C.sConf >= kg / 2) ? 'kvotefull' : 'inndratt');
 }
 // the queue at the plant (core/07-harbours.js LANDQ, K3): [the line, the short word]
 function landQText(short){

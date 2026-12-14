@@ -49,6 +49,8 @@
 //   kvote.vilje.pst       the share (%) of the fish a species must be, after its quota is full, for its catch to count as taken on purpose
 //                         (TI.share); kvote.ledig.aar the game years a free right is kept without a boat (KM.freeY)
 //   bladb.dager, bladb.kr the landing days and the kroner landed in all that put a player on blad B (BLADB)
+// (OV5, steg 244, 14.12.2026: the page about the share, lott)
+//   lott.laerling.<1|2|3>  an apprentice's share (%) of a hand's share in his first, second and third year at sea (LOTT.appr, § 24.4)
 const HBF_BAAT = {navn:v => v.name, lengde:v => v.len, last:v => v.holdCap, is:v => v.iceCap, marsjfart:v => v.vcruise, toppfart:v => v.vmax,
   juksa:v => v.jukseMax, garn:v => (v.gearMax || {}).garn, stamper:v => (v.gearMax || {}).stamp, mannskap:v => v.crewMax, koyer:v => v.berths,
   bolgegul:v => (v.risk || [])[0], bolgerod:v => (v.risk || [])[1], vindgul:v => (v.risk || [])[2], vindrod:v => (v.risk || [])[3],
@@ -122,6 +124,7 @@ function hbFakta(key){
   if (p[0] === 'redskap' && p.length === 3 && p[1] === 'garn' && p[2] === 'folk') return GEAR.garn.crewMin;
   if (p[0] === 'line' && p.length === 3 && ['hyse', 'bank', 'auto'].includes(p[1])) return p[2] === 'kroker' ? LINE_KINDS[p[1]].hooks : p[2] === 'agn' ? LINE_KINDS[p[1]].baitKg : undefined;
   if (p[0] === 'egn' && p.length === 2 && p[1] === 'kroktime') return GPRICE.egnRate;
+  if (p[0] === 'lott' && p.length === 3 && p[1] === 'laerling' && /^[1-3]$/.test(p[2])) return Math.round(100 * LOTT.appr[+p[2] - 1] / LOTT.hand);
   if (p[0] === 'bladb' && p.length === 2) return p[1] === 'dager' ? BLADB.days : p[1] === 'kr' ? BLADB.kr : undefined;
   if (p[0] === 'tid' && p.length === 2) return p[1] === 'rate' ? GAME_RATE : p[1] === 'spilltime' ? 60 / GAME_RATE : p[1] === 'spilldogn' ? 24 / GAME_RATE : undefined;
   return undefined;

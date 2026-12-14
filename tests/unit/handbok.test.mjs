@@ -57,6 +57,7 @@ export default function (t){
     [K.GEAR.garn.crewMin, K.LINE_KINDS.hyse.hooks, K.LINE_KINDS.bank.baitKg, K.LINE_KINDS.auto.hooks, K.LINE_KINDS.auto.baitKg, K.GPRICE.egnRate, undefined], 'garnas folk, stampenes kroker og agn, og egningen er spillets egne');
   t.eq([K.hbFakta('kvote.vilje.pst'), K.hbFakta('kvote.ledig.aar'), K.hbFakta('kvote.vilje.x')], [Math.round(100 * K.TI.share), K.KM.freeY, undefined], 'fangst med vilje (TI) og den ledige hjemmelens spillår (KM)');
   t.eq([K.hbFakta('bladb.dager'), K.hbFakta('bladb.kr'), K.hbFakta('bladb.x')], [K.BLADB.days, K.BLADB.kr, undefined], 'blad B: landingsdagene og kronene (BLADB)');
+  t.eq([K.hbFakta('lott.laerling.1'), K.hbFakta('lott.laerling.2'), K.hbFakta('lott.laerling.3'), K.hbFakta('lott.laerling.4'), K.hbFakta('lott.hand.1')], [40, 60, 75, undefined, undefined], 'lærlingens lott første, andre og tredje år (LOTT.appr, § 24.4; OV5)');
   t.eq([K.hbFakta('handel.hurtigsalg.pst'), K.hbFakta('handel.provisjon.pst'), K.hbFakta('handel.fond.pst')], [Math.round(100 * K.MB.quick), Math.round(100 * K.MB.comm), Math.round(100 * K.INN)], 'hurtigsalget, provisjonen og Kystfondet');
   K.set('S', null); t.eq([K.hbFakta('handel.innbytte.pst'), K.hbFakta('hjemmel.h9.torsk'), K.hbFakta('handel.egenkapital.pst')], [undefined, undefined, undefined], 'uten spillklokke (S) har innbyttet, hjemlene og egenkapitalen ingen verdi');
   { const S0 = K.newState(); K.set('S', S0); K.ensureFleet(); const Hd = y => K.hOfDoy(y, 60), r = {};

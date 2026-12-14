@@ -197,6 +197,7 @@ const PLAN2UI = (() => {
     // the gear in the sea while the plan is off (choice 2 A): said, with the trip that fetches it
     if (!o.on && (o.ring || o.v !== DRV3)){ const sets = mySets(); if (sets.length){ const H = S.t / 60; h.push('<p class="warn">' + L(sets.map(s => s.n + ' ' + unitName(s.kind, s.n) + ' har stått ' + fmt(H - s.tSet / 60, 0) + ' t').join(', ') + ' i sjøen.', sets.map(s => s.n + ' ' + unitName(s.kind, s.n) + ' has stood ' + fmt(H - s.tSet / 60, 0) + ' h').join(', ') + ' in the sea.') + '</p>' + B('p2-fetch', L('Hent redskapet', 'Fetch the gear'))); } }
     if (!o.on && !C.ok) h.push(C.errors.map((e, i) => why(e, C.go[i])).join(''));
+    if (stopped || (!o.on && !C.ok)) h.push(HJQ.hvorfor('drift'));   // (the plan says no or has stopped: the page that explains why, OV5)
     if (o.err && !o.on) h.push('<p class="bad">' + o.err + '</p>');
     h.push(C.warnings.map(e => '<p class="warn">' + e + '</p>').join(''));
     h.push('</div>'); return h.join('');
@@ -251,7 +252,7 @@ const PLAN2UI = (() => {
     return h.join('');
   }
   function start(o){
-    const C = check3(o); if (!C.ok){ toast(C.errors[0]); return; }
+    const C = check3(o); if (!C.ok){ HJQ.toastHvorfor(C.errors[0], 'drift'); return; }
     const go = () => { plan2Start(o); toast(L('Driftsplanen er på.', 'The plan is on.')); };
     // (an ocean vessel's plan made before DP3-4, on the test edition only: its fields of four lenker and no lay for the snow crab's pattern;
     // made again at the next Start when none of its gear is in the sea, else it goes on with the fields it has)

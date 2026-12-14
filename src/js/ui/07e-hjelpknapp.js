@@ -23,6 +23,7 @@ const HJQ = (() => {
   // the «?» buttons on screen, set to what is known now
   function oppdater(){
     for (const b of document.querySelectorAll('.hj-q[data-hjs]')){ const m = graa(b.dataset.hjs); b.classList.toggle('mangler', m); b.setAttribute('aria-label', etikett(m)); }
+    for (const b of document.querySelectorAll('.hj-why[data-hjid]')) b.classList.toggle('mangler', klar() && !OPPSLAG.side(b.dataset.hjid));   // («Hvorfor?», OV5)
   }
   const etikett = mangler => L('Hjelp om denne menyen', 'Help on this menu') + (mangler ? L(' (ingen side ennå)', ' (no page yet)') : '');
   // the pages asked for once, the first time a «?» is drawn; after a failed fetch only a tap asks again (medSider), not every redraw
@@ -45,9 +46,50 @@ const HJQ = (() => {
     OPPSLAG.hent().then(() => { oppdater(); if (klar()) f(); else toast(L('Håndboka kom ikke fram. Prøv igjen når du har nett.', 'The handbook did not come. Try again when you are online.')); });
   }
   function mangler(s){ ev('hjelp_mangler', {s:flate(s)}); toast(L('Det finnes ingen side i Håndboka om dette ennå.', 'There is no handbook page about this yet.')); }
-  // opens a page in the handbook from a menu, with ‹ back to the menu. The one place that knows how; OV2's new app changes it here
-  function apne(id){ HBUI.side = id; HBUI.sideQ = true; PHONE.open('handbok'); }
+  // opens a page in the handbook from a menu, with ‹ back to the menu. The one place that knows how; OV2's new app changes it here.
+  // lukk: opened from outside the phone (the chart, a toast, the drawer), so ‹ closes the phone and the player is where he was (OV5)
+  function apne(id, lukk){ HBUI.side = id; HBUI.sideQ = lukk ? 'lukk' : true; PHONE.open('handbok'); }
   // a tap on a phone app's «?» (with the pages still coming: only while the player is still in that app when they come)
   function trykk(s){ const k = flate(s); medSider(() => { if (!PHONE.isOpen() || flate(PHONE.app) !== k) return; const id = side(k); if (!id) return mangler(k); ev('hjelp', {s:k, a:id}); apne(id); }); }
-  return {har, side, graa, knapp, trykk, medSider, mangler, ev, oppdater, hent, etikett, flate};
+
+  // ---- «Hvorfor?» by the refusals and the deductions, and «Les mer» in Ordboka (OV5, steg 244, 14.12.2026; docs/planer/handbok-oppslagsverk.md,
+  // «Hvorfor? (OV5)» in docs/systemer/opning-og-veiledning.md). Where the game says no or takes something off, one tap opens the page that
+  // explains it (Jonas 14.12.2026, the goal's point 6: «hvert nei og hvert trekk lenker til forklaringen»). The places and their pages
+  // stand here and only here: the build stops a page that is not there (tools/handbok/sider.mjs henvisninger), as it stops a menu's.
+  // A tap is counted as Magnus' «?» is, hjelp {s:'hvorfor:<place>', a:page} or {s:'ord:<word>', a:page}, so OV7 can show which are used.
+  const HVORFOR = {autonav:'autonav-nei', drift:'driftsplanen-stopper', kvotefull:'kvota-er-full', inndratt:'inndratt', levering:'levere-fisken', bolge:'vaeret-og-bolgene'};
+  // the button: grey while the pages are here and none has that id (as the «?»); tekst for another word than «Hvorfor?» (Ordboka's «Les mer»)
+  function lenke(s, id, tekst, cls){
+    if (!id || !/^[a-z0-9-]+$/.test(id)) return ''; hent();
+    const m = klar() && !OPPSLAG.side(id), t = tekst || L('Hvorfor?', 'Why?');
+    return '<button type="button" class="hj-why' + (m ? ' mangler' : '') + (cls ? ' ' + cls : '') + '" data-hjs="' + String(s).replace(/[^\p{L}\p{N} :-]/gu, '') + '" data-hjid="' + id + '">' + t + '</button>';
+  }
+  const hvorfor = (sted, cls) => lenke('hvorfor:' + sted, HVORFOR[sted], null, cls);
+  // (none for the word on the page that is open: a page of the handbook is marked by Ordboka too, and «kvote» on «torskekvoten» pointed at itself)
+  const iBoka = () => typeof PHONE !== 'undefined' && PHONE.isOpen() && PHONE.app === 'handbok';
+  const lesMer = (ord, id) => iBoka() && HBUI.side === id ? '' : lenke('ord:' + ord, id, L('Les mer ›', 'Read more ›'), 'hj-mer');
+  // a refusal said in a toast (Autonav in the chart plotter, the plant): the toast with «Hvorfor?» in it, as «Svar» in toastAsk
+  // (ui/10-rod-acts.js): #toast.act lets it be pressed while it shows; the next toast writes its text over the button
+  let tw = null;
+  function toastHvorfor(msg, sted){
+    toast(msg, 8000); const el = document.getElementById('toast'); if (!el || !el.classList.contains('on') || el.textContent !== msg) return;
+    if (!tw){ tw = new MutationObserver(() => { if (!el.querySelector('.tst-btn')) el.classList.remove('act'); }); tw.observe(el, {childList:true}); }
+    el.insertAdjacentHTML('beforeend', hvorfor(sted, 'tst-btn')); el.classList.add('act');
+  }
+  function apneLenke(s, id){
+    medSider(() => {
+      if (!OPPSLAG.side(id)){ ev('hjelp_mangler', {s}); toast(L('Det finnes ingen side i Håndboka om dette ennå.', 'There is no handbook page about this yet.')); return; }
+      ev('hjelp', {s, a:id});
+      // (from a word on a page of the handbook: the page opened on top of it, so ‹ goes back to the page read; HJQ.apne would start over)
+      if (iBoka()){ HBUI.aapne(id); PHONE.render(); return; }
+      apne(id, !PHONE.isOpen());
+    });
+  }
+  // (capture, before the phone's, the drawer's and the chart's own taps: the button belongs to none of them)
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('.hj-why[data-hjid]'); if (!b) return;
+    e.stopPropagation(); e.preventDefault(); if (b.closest('#toast')) toastClear();
+    apneLenke(b.dataset.hjs, b.dataset.hjid);
+  }, true);
+  return {har, side, graa, knapp, trykk, medSider, mangler, ev, oppdater, hent, etikett, flate, apne, HVORFOR, hvorfor, lesMer, toastHvorfor};
 })();
