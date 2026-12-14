@@ -111,7 +111,7 @@ const TSTEPS = [
   // first fishing): the guaranteed patch hid what it does, and the boat waited on the grounds for it before the first bite. It comes as a
   // drip after the first landing (07c-handbook.js), and the luxury luck stays the gift at the registration (CLAUDE.md)
   {id:'fish', done:() => S.tut.m.jigOn || (S.fsess && S.t - S.fsess.t0 >= 20) || (S.tut.m.cast1 && S.boat.status === 'idle' && holdTotal() > 1),
-    tip:() => { if (S.boat.status !== 'fishing') return {no:'Båten er på vei ut. Den begynner å fiske når den er fremme.', en:'The boat is on her way out. She starts fishing when it gets there.', small:true};
+    tip:() => { if (S.boat.status !== 'fishing') return {no:'Båten er på vei ut. Den begynner å fiske når den er fremme.', en:'The boat is on her way out. She starts fishing when she gets there.', small:true};
       if (inPlot()) return {el:vis('#ecClose'), no:'Nå fisker juksa. Trykk «Lukk» for å se fisket i 3D.', en:'The jig is fishing now. Tap «Close» to watch in 3D.'};
       return {el:vis('#dock [data-act=jigg]'), no:'Nå fisker juksa for deg. Trykk «Jukse selv» for å jukse selv: når det napper, trykk «Rykk» mens nåla er midt på. Knappen blir rød når det napper, og midt på gir to fisk på kroken.', en:'The jig fishes for you now. Tap «Jig yourself» to take the line: when a fish bites, tap «Strike» while the needle is in the middle. The button turns red on a bite, and a strike in the middle puts two fish on the hooks.'}; }},
   {id:'deck', ok:true, done:() => false,
@@ -278,8 +278,9 @@ function tutAllow(what){
 function tutView(st){
   if (!st.view || S.tut.m['view_' + st.id] || !inPlot()) return;
   const [a, c] = st.view(), r = svg.getBoundingClientRect(); if (!r.width) return;
-  // framed in the part of the chart nothing lies over: the top bar, the status box (cut off the side it costs least to give up) and the
-  // side panel. Framed on the whole chart, Botnhamn lay under the status box at 1280 × 800 on the way home, and the tap on it never
+  // framed in the part of the chart nothing lies over: the status box (cut off the side it costs least to give up), and the top bar
+  // and the side panel where they lie over the chart (in the chart plotter today they do not: #plotTop is hidden, #side is beside
+  // the chart, so only the status box is cut). Framed on the whole chart, Botnhamn lay under the status box at 1280 × 800 on the way home, and the tap on it never
   // reached the chart: the first trip stood still (route2, steg 234, 14.12.2026)
   const f = {l:r.left, t:r.top, r:r.right, b:r.bottom}, box = id => { const e = $(id), q = e && !e.hidden && e.offsetParent !== null ? e.getBoundingClientRect() : null; return q && q.width && q.height ? q : null; };
   { const q = box('plotTop'); if (q && q.top <= f.t + 4 && q.width > r.width / 2) f.t = Math.max(f.t, q.bottom); }

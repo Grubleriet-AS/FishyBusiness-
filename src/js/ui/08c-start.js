@@ -90,7 +90,7 @@ function showStart(done){
   const spN = sp => !SPECIES[sp] ? sp : S.lang === 'no' ? SPECIES[sp].no.toLowerCase() : SPECIES[sp].en.replace(/^(?!Greenland|European|Norway|Atlantic|Arctic)\w+/, w => w.toLowerCase());
   const item = (x, i) => '<button class="st-it' + (rec.has(x.pt.id) ? ' rec' : '') + (x.wx.ok ? '' : ' wx') + '" data-id="' + x.pt.id + '" data-q="' + x.pt.name.toLowerCase() + '"><b>' + (i != null ? (i + 1) + '. ' : '') + x.pt.name + '</b><small>' + (x.wx.ok ? '' : '<span class="st-wx">' + openTx(x) + '</span><br>') +
     (x.pt.id === HOME0 ? L('Fars naust. Fisken leveres i Botnhamn', 'Father’s boathouse. The catch is landed at Botnhamn') + (x.now.length ? ' · ' : '') : '') +
-    (x.now.length ? L('Landes nå: ', 'Landing now: ') + x.now.map(spN).join(', ') : L('Lite å levere nå', 'Little landing now')) +
+    (x.now.length ? L('Landes nå: ', 'Landing now: ') + x.now.map(spN).join(', ') : L('Lite å levere nå', 'Not much landing now')) +
     (x.small >= 0.3 ? L(' · mye fra små båter', ' · much of it from small boats') : '') + '</small></button>';
   const best = ports.filter(x => x.wx.ok).slice(0, TOP).map((x, i) => item(x, i)).join('');
   const byReg = REGIONS.map(r => { const xs = ports.filter(x => x.region === r[0]); return xs.length ? '<details class="st-reg"><summary>' + L(r[1], r[2]) + ' <span>' + xs.length + '</span></summary>' + xs.map(x => item(x)).join('') + '</details>' : ''; }).join('');

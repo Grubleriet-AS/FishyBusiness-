@@ -165,7 +165,7 @@ function panelFish(){
 // in the operations plan (ui/05d-plan2.js). Not on the snow crab vessel or an ocean vessel (their factory sees to it), nor in the first
 // trip, which lands round whatever is chosen
 const GUT_WHY = ['Rund: mottaket sløyer, −0,30 kr/kg på hyse og sei, ingen lever og rogn. Sløyd: lever og rogn på seddelen (torsk 5 % lever, rogn 4 % i januar–april), og fisken tar mindre plass i rommet (sløyd torsk uten hode og innvoller er en tredel lettere).',
-  'Round: the buyer guts, −0.30 kr/kg on haddock and saithe, no liver or roe. Gutted: liver and roe on the landing note (cod 5 % liver, roe 4 % in January–April), and the fish takes up less room in the hold (headed and gutted cod is a third lighter).'];
+  'Whole, ungutted (round): the buyer guts, −0.30 kr/kg on haddock and saithe, no liver or roe. Gutted: liver and roe on the landing note (cod 5 % liver, roe 4 % in January–April), and the fish takes up less room in the hold (headed and gutted cod is a third lighter).'];
 // what the hold's room is made of, under the hold's bar (Magnus 14.12.2026: «add these findings as tooltips and guides in the game»)
 const HOLD_WHY = ['Rommet fylles av fisken slik den ligger, sløyd uten hode og innvoller når den sløyes, og av isen på den (0,3 kg per kg fisk, mindre med isolert eller kjølt rom). Kvoten, prisen og bestillingene regnes i rund vekt.',
   'The room fills with the fish as it lies, gutted without head and guts when it is gutted, and with the ice on it (0.3 kg per kg of fish, less with an insulated or chilled hold). The quota, the price and the orders go by round weight.'];
