@@ -1,6 +1,6 @@
 # Håndboka som oppslagsverk (14.12.2026)
 
-Status: **OV1, OV2, OV2b og OV3 bygd 14.12.2026** (Jonas: «Kjør på.»). Fasene står i køen som steg 240–249. Neste: OV4 (steg 243), `docs/planer/start/ov4-nettsidene.md`.
+Status: **OV1, OV2, OV2b, OV3 og OV4 bygd 14.12.2026** (Jonas: «Kjør på.»). Fasene står i køen som steg 240–249. Neste: resten av OV5 (steg 244), `docs/planer/start/ov5-hvorfor.md`.
 
 ## Hva Jonas ba om
 
@@ -163,6 +163,18 @@ Det hele står i «Innholdet, del 1 (OV3)» i `docs/systemer/opning-og-veilednin
 - **Den uavhengige kontrollen (`/kontroll`, 14.12.2026)** sjekket de fem punktene og 11 påstander mot koden (alle stemte) og fant: tabellhodet «Boat with a licence» i `core/18-fakta.js` (kryssjekken så bare sidefilene; nå «Boat with a quota right»), at spørsmål 29 («Hvor mye sjø tåler båten?») ikke sto i søkeprøven og nå fant `selge-eller-bytte-inn` først (lagt inn, sett rød, rettet med søkeordene «tåler» og «mye sjø» på `vaeret-og-bolgene`), at patchnotatet manglet (`patch/handbok-kvote-redskap-141226.json`), og at grensene `inndratt` nevner, manglet kilde (nå FOR-2025-12-19-2805, J-241-2025, J-191-2026 § 23, J-237-2025 og J-128-2026, slik koden oppgir dem). Også: `kveitepilk` sier at fredningen i spillet gjelder langs hele kysten (`kveiteClosed` har ingen posisjon; forskriften freder nord for 62° N i perioden og forbyr kveitefiske sør for 62° N hele året), og `neste-baat` lenker til tabellen i stedet for «se tabellen» og har ikke lenger lengdegruppene midt i setningen. Bildene i `tmp/ov3/` er klippet til telefonens høyde; tre sider (tabellen, et veivalg, et spørsmål) er i tillegg tatt rullet gjennom i begge formater og på begge språk.
 - **Stikkprøvene langs kysten (14.12.2026, i spillet, `rulesAt` for 21 m med torsk og hyse på ti steder):** sperra innenfor grunnlinja (J-209-2026 § 32) slo inn i Lofoten (Henningsvær), Lyngen, Malangen, Porsangerfjorden og Varangerfjorden, men ikke i Hardangerfjorden (sør for 62° N), ved Ålesund, i Trondheimsfjorden, utenfor Frøya eller på Helgeland; fjordlinjene fantes der fra Lofoten og nordover. Prøven var tatt 1. mars, og koden (`rulesAt`, `core/03e-rules.js`, J-209-2026 § 32) gir unntak etter fiskeområdet og årstida: i områdene 00, 06 og 07 hyse og sei innenfor grunnlinja, og torsk utenfor fjordlinjene 1.1–1.5 (00) og 1.1–10.4 (06 og 07); i 03, 04 og 05 ingen unntak for 21–27,99 m (prøvd: Troms og Vesterålen er 04 og 05, Porsanger og Varanger 03, Henningsvær og indre Vestfjorden 00, Helgeland 06, Trondheimsfjorden 07). `kystbaaten` sa «de fleste steder nord for 62° N»; nå sier den regelen med unntakene i ord, at sperra gjelder hele året i Troms og Finnmark, og Henningsværboksen (stengt for fartøy over 11 m 1.1–30.6) er tatt med. `autoline` sier «mange steder» om 28 m-grensa.
 - **Funnet utenfor steget og rettet:** verftets båtkort sa «Døgndrift (2+2-vakt): ja» for plastsjarken og den brukte hurtigsjarken, som driftsplanen avviser (plass og køye til fire); kortet spør nå driftsplanens egen sjekk (`plan2WatchWhy`). Søketreff i Fiskeguiden var merket «Fiskeguiden › Arter», en fane som ikke finnes; nå «Måned», der trykket åpner. Kommentaren og tabellen i `baater.md` om breisjarkens juksamaskiner sa to; Jonas bestemte én (steg 125d, 15.11.2026), som koden har.
+
+## Bygd i OV4 (steg 243, 14.12.2026)
+
+Det hele står i «Nettsidene (OV4)» i `docs/systemer/opning-og-veiledning.md`. Kort:
+
+- **Den engelske adressen er thecoldbluegame.com/handbook/… fra første dag.** Økta fant at domenet var oppe (steg 233 sluppet, samme bygg som detstorebla.no), og spurte Jonas: «thecoldbluegame.com (Anbefalt)». Det var vilkåret i hans egen avgjørelse over («når det domenet er oppe»), så ingen flytting og ingen videresending trengs. Bryteren er `HB_WEB` i `core/00b-game-site.js`.
+- **31 sider på hvert språk og en forside per språk**, `sitemap.xml` og `robots.txt`, bygd av `tools/handbok/nett.mjs` fra de samme filene. Den tyngste siden er 25 KB.
+- **Tall som følger året** (kvotene, hjemlene) står med spillåret den felles klokka står i når siden bygges (punkt 2 i «Avgjort av økta»), funnet av bygget selv: et tall som er ulikt et år eller to fram.
+- **Serveren og tjenestearbeideren er ikke endret** (ingen stopp i nattens slipp). `try_files` og mappenes `index.html` er prøvd med en tjener som gjør det samme som Caddy, ikke med Caddy selv (å kjøre et nedlastet Caddy-program ble avvist i økta). Tjenestearbeideren henter sidene fra nettet først; uten nett får en installert utgave spillsiden (punkt 3).
+- **Nettsidene er en del av versjonen** (funnet av den uavhengige kontrollen): produksjonen lager en ny utgave bare for en ny versjon, så uten det ville en endring bare i nettsidene, eller et nytt spillår, aldri nådd detstorebla.no.
+- **Rettet underveis:** emnet «Quotas and licences» i appen og på nettet heter nå «Quotas and quota rights» (OV3s kryssjekk byttet ut «licence» i sidene, men ikke i `EMNE`).
+- **Steg 248 (NAVN1)** sa at navnet måtte være gjort før de engelske sidene flyttes til .com. Sidene bruker alt spillets navn på språket (`gameName`, The Cold Blue på engelsk), og Jonas valgte .com med det. Det som står igjen i 248, er resten av spillet (de juridiske sidene, PWA-en), ikke Håndboka.
 
 ## Samordnet med Magnus (14.12.2026)
 
