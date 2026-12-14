@@ -474,6 +474,9 @@ function catchUp(realMs, ms){   // (ms: from tick, a time limit on the main thre
   panelDirty = true;
   if (!CATCH_LEFT && AWAYR) awayEnd();
   if (realMs >= 5 * 60000) WAKE_BACK = true;
+  // (more left after the first bit, a tab or a phone that slept: the loading screen covers what is played, O5, ui/11-boot.js catchWatch;
+  // at the start the 3D view's ready asks for it, catchHold)
+  catchWatch();
 }
 let lastWall = Date.now(), acc = 0, lastPanel = 0, lastSave = 0, WAKE_BACK = false;
 function tick(){
@@ -484,7 +487,7 @@ function tick(){
   if (dt > 8 && typeof cloudWake === 'function') cloudWake();
   if (TAB.held || TAB.wait) return;
   // (until the simulation's data is in, the clock waits: 11-boot.js)
-  if (SIMREADY){ if (CATCH_LEFT > 0){ DYN.on = false; const n = Math.min(CATCH_LEFT, 3000); CATCH_LEFT -= n; playMinutes(n, true, 250); panelDirty = true; if (!CATCH_LEFT && AWAYR) awayEnd(); }
+  if (SIMREADY){ if (CATCH_LEFT > 0){ DYN.on = false; const n = Math.min(CATCH_LEFT, 3000); CATCH_LEFT -= n; playMinutes(n, true, 250); panelDirty = true; if (!CATCH_LEFT && AWAYR) awayEnd(); catchWatch(); }
   else if (WCLOCK.on){
     // one clock for everyone: step on to the world's minute; more than ten minutes behind (the tab slept) is time away; a save from
     // before that is ahead goes at half pace until the world has caught up with it
@@ -603,4 +606,4 @@ $('kinoHud').onclick = () => { document.body.classList.toggle('kino-clean'); kin
 $('fotoBtn').onclick = () => turFotoShoot(null);
 $('phoneFab').onclick = () => PHONE.toggle();
 $('plotStyle').onclick = () => {};
-hooks.on3dFail = () => { setBodyView(false); loaderGone(); $('plotClose').hidden = true; tab = 'route'; renderPanel(); applyView(); renderStatic(); renderDyn(); };
+hooks.on3dFail = () => { setBodyView(false); catchHold(loaderGone); $('plotClose').hidden = true; tab = 'route'; renderPanel(); applyView(); renderStatic(); renderDyn(); };
