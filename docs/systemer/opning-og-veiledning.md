@@ -12,7 +12,7 @@ Jonas: «Skjermen er helt svart, med en slitt konvolutt med røff håndskrift hv
   3. Konvolutten faller bort, og brevet kommer fram og brettes ut, først øverste og så nederste tredjedel.
   4. «Ta over» går videre til båtnavnet.
 - **Lyd:** Papirlyden lages av støy med båndpass og spredte klikk (`letterSound`) og følger lydinnstillingen.
-- **Når den ikke vises:** `#notut` hopper over brevet, slik testene gjør (bare fra testmaskinen). Nullstilling (`reset`) viser det heller ikke.
+- **Når den ikke vises:** `#notut` hopper over brevet, slik testene gjør (bare fra testmaskinen). Nullstilling (`reset`) viser det heller ikke, men går ellers samme vei som et nytt spill: «Hvor står fars naust?», så «Ta over båten» (14.12.2026; før satte den `S.intro` med en gang, så valget av sted ble hoppet over og båten ble liggende i Finnsnes uten `S.home`, og første tur hadde ikke `S.tutStart`; `tests/omstart.py`). Lukkes siden mens valget står åpent, kommer brevet igjen ved neste oppstart, som for et nytt spill.
 - **Papiret** er fra Blender (`tools/opening/brev.py`). Det er fem WebP-bilder, til sammen rundt 150 kB, i `pic-letter-*`:
   - konvoluttens forside, lomme, innside og klaff
   - selve arket
