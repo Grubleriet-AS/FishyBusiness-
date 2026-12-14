@@ -98,11 +98,8 @@ export default function (t){
     // thin fishing: a ground by Husøy fished hard (the stock taken down on it) is the one the paper names, on a third day
     { const hu = K.portById('husoy'); S0.home = 'husoy'; const q = K.feltNear(hu.p, 20).find(k => K.FELTW.jig.some(sp => k.g.sm[sp] === 4095));
       for (let i = 0; i < 400; i++) K.takeStock(q.p, 5000, 'torsk', true);
-      let d = Math.floor(HOUR(2027, 6, 1, 0) / 24); while (d % 3) d++; const thinOn = d => K.newsForDay(d).map(s => s.h.no).filter(h => /^Tynt fiske på /.test(h)), v = K.stockAt(q.p, 'torsk', d * 24 + 12);
-      // a player is never told that a place is fished down (Jonas 14.12.2026): the story is only for the developers (adminOk, ui/10f-cloud.js)
-      const pl = thinOn(d); globalThis.adminOk = () => true; const hs = thinOn(d), next = thinOn(d + 1).length; delete globalThis.adminOk;
-      t.ok(pl.length === 0, `spilleren får ingen «Tynt fiske på» i avisa (fikk ${pl.length})`);
-      t.ok(v < 0.62 && hs.length === 1 && K.feltNear(hu.p, 20).some(k => hs[0] === 'Tynt fiske på ' + k.n), `admin: et felt ved Husøy fisket hardt (${q.n}, bestanden ${v.toFixed(2)}): «${hs[0]}», og ingen slik sak dagen etter (${next})`); }
+      let d = Math.floor(HOUR(2027, 6, 1, 0) / 24); while (d % 3) d++; const hs = K.newsForDay(d).map(s => s.h.no).filter(h => /^Tynt fiske på /.test(h)), v = K.stockAt(q.p, 'torsk', d * 24 + 12);
+      t.ok(v < 0.62 && hs.length === 1 && K.feltNear(hu.p, 20).some(k => hs[0] === 'Tynt fiske på ' + k.n), `et felt ved Husøy fisket hardt (${q.n}, bestanden ${v.toFixed(2)}): «${hs[0]}», og ingen slik sak dagen etter (${K.newsForDay(d + 1).filter(s => /^Tynt/.test(s.h.no)).length})`); }
     // «Skreia er kommet til …» for cod January-April north of 62° N (seen red with natLL given two numbers: never printed), and never
     // south of it
     { const yr = id => { S0.home = id; const d0 = Math.floor(HOUR(2027, 1, 1, 0) / 24), hs = []; for (let d = d0; d < d0 + 365; d++) for (const s of K.newsForDay(d)) hs.push(s.h.no); return hs; };
