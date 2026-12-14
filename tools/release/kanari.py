@@ -622,7 +622,9 @@ def selftest():
         eq('døra: kjøringene kan ikke leses -> kø', door(fl=RuntimeError('x')), (3, True, True))
         eq('døra: til slutt, «Slipp» er underveis -> kø', door('siste', fl='«Slipp» går nå')[0], 3)
         eq('døra: noen foran -> kø', door(ko=[{'pr': '598', 'merket': '2026-12-11T10:00:00Z'}]), (3, True, True))
-        Q = [{'pr': '600', 'merket': '2026-12-11T10:00:00Z'}, {'pr': '601', 'merket': '2026-12-11T10:05:00Z'}]
+        # (times from the clock, not written dates: the queue's 24 hours made this check red by itself from 12.12.2026 10:00 UTC)
+        MRK = lambda m: (datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(minutes=m)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        Q = [{'pr': '600', 'merket': MRK(65)}, {'pr': '601', 'merket': MRK(60)}]
         def tom(**w): W.update(dict({'st': 'ingen', 'ko': Q, 'fl': ''}, **w)); del calls[:]; stille(ko, True); return [c for c in calls if 'workflow run' in c]
         eq('tømmingen: fritt -> den eldste startes, bare den', tom(), ['gh workflow run autofix.yml --ref %s -f ko=600' % WORK])
         eq('tømmingen: en kanari går, ukjent, underveis, kjøringene kan ikke leses -> ingenting startes',

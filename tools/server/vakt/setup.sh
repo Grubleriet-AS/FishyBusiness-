@@ -20,8 +20,17 @@ install -d -m 755 -o root -g root "$DIR"
 get tools/server/vakt/vakt.sh > "$DIR/vakt.sh.new"; bash -n "$DIR/vakt.sh.new"
 mv "$DIR/vakt.sh.new" "$DIR/vakt.sh"; chown root:root "$DIR/vakt.sh"; chmod 755 "$DIR/vakt.sh"
 CFG=$(get src/data/cloud.json)
-SUPA_URL=$(sed -n 's/.*"supabaseUrl": *"\([^"]*\)".*/\1/p' <<<"$CFG" | head -1); SUPA_KEY=$(sed -n 's/.*"supabaseAnon": *"\([^"]*\)".*/\1/p' <<<"$CFG" | head -1)
+# Read as JSON, the file's own top level (13.12.2026). Before, a greedy sed: cloud.json is one line and its "test" block has the same
+# keys, so the sed read the TEST project's address, and the watch, the emergency brake and the canary all asked the test database (the
+# first canary was rolled back with «0 økter», and the players' database had not one call to brems_tall).
+command -v python3 >/dev/null || { apt-get update -q && apt-get install -yq python3; }
+SKY=$(python3 -c 'import json, sys
+c = json.load(sys.stdin); t = c.get("test") or {}; u, k = c.get("supabaseUrl") or "", c.get("supabaseAnon") or ""
+if not (u.startswith("https://") and k) or u == t.get("supabaseUrl") or "\n" in u + k: sys.exit(1)
+print(u); print(k)' <<<"$CFG") || { echo "Could not read the game's own supabaseUrl and supabaseAnon from src/data/cloud.json (never the test block's)." >&2; exit 1; }
+SUPA_URL=$(sed -n 1p <<<"$SKY"); SUPA_KEY=$(sed -n 2p <<<"$SKY")
 [ -n "$SUPA_URL" ] && [ -n "$SUPA_KEY" ] || { echo "Could not read supabaseUrl and supabaseAnon from src/data/cloud.json." >&2; exit 1; }
+echo "The database the watch, the emergency brake and the canary ask: $SUPA_URL"
 
 # the topic: random, made once; the rest follows the game's settings each time this runs
 TOPIC=$(sed -n 's/^NTFY_TOPIC=//p' "$ENVF" 2>/dev/null || true); NEW=0
