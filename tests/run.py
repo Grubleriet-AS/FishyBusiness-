@@ -43,6 +43,7 @@ LITE += ['brottaar']   # brottsjøen gjennom et år på tre steder (Ø9 F7; tren
 LITE += ['lagrefeiltest']   # the save to the account when the cloud fails (klynge:471787f3, PR #127, 18.11.2026)
 LITE += ['lagerfulltest']   # the device's storage full: cleared, the account gets the game from the page, the player is told (steg 227, 11.12.2026)
 LITE += ['planstartkai']   # the plan started at a quay that is not its home has the ways from there (06h-plan2-engine.js plan2Make, 25.11.2026)
+LITE += ['fdownadm']   # the fished-down sea for admins only, behind the Admin app's switch, off by default (Jonas 14.12.2026)
 # OPP1 (07.11.2026): the knives and the gaff in tiers at the tackle shop
 LITE += ['opptest']
 LITE += ['lag2test']   # the Fiskarlag app: the players' own lags (Fiskarlag 2 FL1, steg 198)
@@ -178,6 +179,7 @@ COVER['tests/egnsei.py'] = ['egnsei']; COVER['tests/salgskatt.py'] = ['salgskatt
 COVER['tests/driftwake.py'] = ['driftwake']   # (the water a slow hull leaves, and the wake off a route, 10.12.2026)
 LITE += ['engelsk10']; DRAWS3D.add('engelsk10'); LONG['engelsk10'] = 3600; COVER['tests/engelsk10.py'] = ['engelsk10']   # the first ten minutes in English, no Norwegian word (The Cold Blue, steg 234)
 COVER['tests/gl1test.py'] = ['gl1test']
+COVER['tests/fdownadm.py'] = ['fdownadm']; COVER['src/js/ui/03-map.js'] = COVER['src/js/ui/03-map.js'] + ['fdownadm']; COVER['src/js/ui/06f-fishguide.js'] = COVER.get('src/js/ui/06f-fishguide.js', []) + ['fdownadm']   # (the Admin app's switch for the fished-down sea, 14.12.2026)
 COVER['src/js/ui/10y-vhf-audio.js'] = ['vhfaudio']; COVER['tests/vhfaudio.py'] = ['vhfaudio']
 COVER['src/js/ui/10e-sound.js'] = COVER.get('src/js/ui/10e-sound.js', []) + ['vhfaudio']   # (SND.ac, steg 207)
 # the radio in the game (steg 209, VHF3): the panel, the PTT, the relay (a stand-in and the real one on this machine), the dashboard's VHF,

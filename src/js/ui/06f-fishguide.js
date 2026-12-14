@@ -167,9 +167,9 @@ const GUIDE = (() => {
   }
   // (#611) where the boat is fished down by the boats here, yours and the others' (fishedDown, core/03-simulation.js), when it is back, and
   // the nearest ground that is not. Only for the developers (adminOk): a player is never told that a place is fished down, only the
-  // sounder shows it (Jonas 14.12.2026)
+  // sounder shows it (Jonas 14.12.2026), and only with the Admin app's switch on (S.adm.fdown, off by default, as the chart's patches)
   function fdTxt(){
-    if (typeof adminOk !== 'function' || !adminOk()) return '';
+    if (!(S.adm && S.adm.fdown) || typeof adminOk !== 'function' || !adminOk()) return '';
     const b = S.boat, f = b && b.pos && !b.port ? fishedDown(b.pos, S.t / 60) : null; if (!f) return '';
     const pc = Math.round(f.dev * 100), d = Math.round(f.hours / 24), when = f.hours >= 24 * 60 ? L('mange døgn', 'many days') : f.hours >= 36 ? L('rundt ' + d + ' døgn', 'about ' + d + ' days') : L('rundt ' + Math.max(1, Math.round(f.hours)) + ' timer', 'about ' + Math.max(1, Math.round(f.hours)) + ' hours');
     const alt = f.alt ? L(' Nærmeste felt som ikke er fisket ned: ' + f.alt.n + ', ' + fmt(f.alt.d / NM, 1) + ' nm unna.', ' The nearest ground not fished down: ' + f.alt.n + ', ' + fmt(f.alt.d / NM, 1) + ' nm away.') : '';

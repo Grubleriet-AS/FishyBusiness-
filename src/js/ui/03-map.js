@@ -478,8 +478,9 @@ function renderStatic(){
   // (#611) the sea fished down by the boats, yours and the others' (S.stock below 0.85): a soft patch inside each 2 km cell whose middle is
   // at sea, redder the further down. Only for the developers (adminOk), as a tool to keep an eye on the stock: a player is never told
   // that a place is fished down, only the sounder shows it (Jonas 14.12.2026; the players saw up to 300 red circles over the chart on
-  // 14.12.2026, PR #658). Patches touch and do not overlap; at most 300 in view, the furthest down first
-  if (S.stock && view.z > 2 && typeof adminOk === 'function' && adminOk()){ const c = STK.c, R = 0.5 * c, F = [], MAX = 300;
+  // 14.12.2026, PR #658). Patches touch and do not overlap; at most 300 in view, the furthest down first. And only with the Admin app's
+  // switch on (S.adm.fdown, off by default: Jonas 14.12.2026, so an admin sees the chart as the players do until he asks for them)
+  if (S.stock && view.z > 2 && S.adm && S.adm.fdown && typeof adminOk === 'function' && adminOk()){ const c = STK.c, R = 0.5 * c, F = [], MAX = 300;
     for (const k in S.stock){ const v = S.stock[k]; if (!(v < 0.85)) continue; const K = +k, x = (gridKeyX(K) + 0.5) * c, y = (gridKeyY(K) + 0.5) * c; if (inV(x, y)) F.push([v, x, y]); }
     if (F.length > MAX) F.sort((a, b) => a[0] - b[0]).length = MAX;
     const lv = [[], [], []]; for (const [v, x, y] of F){ let land = true; try { land = isLand({x, y}); } catch (e){} if (!land) lv[v < 0.45 ? 2 : v < 0.65 ? 1 : 0].push('<circle cx="' + x + '" cy="' + y + '" r="' + R + '"/>'); }
