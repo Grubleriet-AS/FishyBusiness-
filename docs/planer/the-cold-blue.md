@@ -39,6 +39,10 @@ Valg økta tok selv (kan snus):
 
 Logoen kom fra Jonas samme dag (sporet til vektor). Domenet ble pekt av Jonas. Bygd: den engelske døra (`index-en.html`), språket og navnet etter adressen (`core/00b-game-site.js`), lenkene, Caddy og `setup.sh`, reléenes origins, `SITES` i `shop-checkout`, `cloud.json`, oppetiden, de engelske tekstene som sa «Det Store Blå», og Folk 2-figurene på .com (de var bare på for detstorebla.no). Det Jonas må gjøre: `docs/spill-dette/233.md`. Systemet: «The Cold Blue» i `docs/systemer/skyen-og-felles-verden.md`.
 
+## Steg 234 bygd (14.12.2026)
+
+De første ti minuttene på engelsk er gått gjennom med en test (`tests/engelsk10.py`) og en engelsk morsmålsleser (Gemini). Steg 233 hadde fått bort de norske ordene; det som sto igjen, var avsenderne på meldingene, appene ved norsk navn i engelsk tekst og ordrette oversettelser. Testen fant også at første tur sto stille i 1280 × 800 på begge språk (mottaket lå under statusboksen). Alt står i det siste kapitlet i `docs/systemer/opning-og-veiledning.md`; ordene i K4 i `docs/planer/regler-i-klartekst.md`.
+
 ## Stegene
 
 | Steg | Hva | Eier |

@@ -202,6 +202,38 @@ Hver fase er én økt. K1 må komme før K2–K4. Risikoklassene er fra `tools/c
 - **Tester:** `hbtest`, `docktest`, `uishots`, `tut.py` i begge formater.
 - **Ferdig når:** (1) en ny lagring ser ett kvotekort og ingen paragrafer uten å trykke «Mer»; (2) en lagring med kystbåt og strukturkvote ser alt som i dag; (3) «Vis alt» gir dagens visning på trinn 1; (4) i Kvote › Mine kvoter, Båthandel og Rederi står ingen av fagordene i 4.5 alene: klartekstordet står først, og fagordet i parentes har prikket strek og gir setningen sin ved trykk; (5) et brev fra Fiskeridirektoratet har fagordene som før, med ordbok.
 
+#### De engelske ordene i de første ti minuttene (steg 234, CB2, 14.12.2026)
+
+The Cold Blue bruker disse ordene for fagordene en ny spiller møter fra brevet til første levering (`tests/engelsk10.py` går gjennom dem). Ordene i 4.5 over (kvotene, hjemmelen, gruppene) kommer ikke før senere; de engelske ordene deres står allerede i `ORDBOK` (`ui/05k-ordbok.js`, andre og fjerde felt). Ord med * står i ordboka og kan trykkes på.
+
+| Norsk | Engelsk i spillet | Merknad |
+|---|---|---|
+| naust | boathouse | fars naust: «Father’s boathouse» |
+| fiskemottak, mottak | fish plant, plant | knappen i dokka heter «Plant» |
+| utstyrsbutikk | tackle shop | |
+| verft, båthandel | yard, boat market | |
+| sluttseddel* | landing note | |
+| bløgging*, bløggekar | bleeding, bleeding tub | «Well-bled fish fetches a better price» |
+| sløying* | gutting | |
+| rund (fisk) | whole, ungutted (round) | ikke «round» alene; ordet sier ingenting til en engelsk leser uten fagspråket. Sluttseddelens lille merke etter arten sier «round» |
+| juksa*, håndjuksa | jig, hand jig | «Jig yourself», «Strike» (rykk) |
+| juksamaskin | jigging machine | |
+| kar | tub | |
+| felt, fiskefelt | grounds | «the grounds off Vangshamn» |
+| fangstfelt* | fishing field | det nummererte feltet i regelverket |
+| kartplotter, den lille kartplotteren | chart plotter, the small chart | Innstillinger sier fortsatt «the little chart plotter» |
+| ekkolodd* | echo sounder | |
+| kast loss | cast off | |
+| veipunkt, etappe, fisketid | waypoint, leg, fishing time | |
+| dekksdagbok | deck log | |
+| last, lasterom | hold | |
+| iskasse | ice box | |
+| haill, luksushaill | luck, luxury luck | spillets egne ord |
+| innloggingsbonus | login bonus | |
+| neste mål | next goal | |
+| knop*, nautisk mil* | knots (kn), nautical miles (nm) | |
+| varmekartet: lite, mye fisk | few, lots of fish | før «little … much» (steg 233, Gemini) |
+
 ### K5 Målingen
 
 - **Bygger:** hendelsene (trinn nådd, første inndragning, trykk på måleren, åpnet «hvorfor» per kode, kjøp som tok bort adgang) i trakten i admin, og `progweek.py` fra dagens start (trebåt, 2 000 kr).
