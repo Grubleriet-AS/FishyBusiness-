@@ -23,7 +23,8 @@
    "hyse",
    "sei",
    "fisket opp",
-   "full kvote"
+   "full kvote",
+   "over kvoten"
   ],
   [
    "quota",
@@ -38,13 +39,14 @@
    "haddock",
    "saithe",
    "fished out",
-   "quota full"
+   "quota full",
+   "over the quota"
   ]
  ],
  "blokker": [
   [
    "Det står i **Kvote** under **Mine kvoter**: hva du har levert i år, hva kvoten din er nå, og hva som er igjen. Med én båt under 11 meter uten hjemmel, og deg selv om bord, fisker du på felleskvoten for småbåter (**åpen gruppe**).",
-   "It is in **Quota** under **My quotas**: what you have landed this year, what your quota is now, and what is left. With one boat under 11 metres without a licence, and yourself aboard, you fish on the shared quota for small boats (the **open group**)."
+   "It is in **Quota** under **My quotas**: what you have landed this year, what your quota is now, and what is left. With one boat under 11 metres without a quota right, and yourself aboard, you fish on the shared quota for small boats (the **open group**)."
   ],
   {
    "h": [
@@ -93,7 +95,7 @@
   },
   [
    "Fisker du uten adgang til åpen gruppe og uten hjemmel, kan torsk, hyse og sei til sammen være høyst [[kvote.bifangst.pst]] % av det du leverer, og høyst [[kvote.bifangst.kg]] kg torsk i året. Resten blir inndratt.",
-   "If you fish without access to the open group and without a licence, cod, haddock and saithe together may be at most [[kvote.bifangst.pst]] % of what you land, and at most [[kvote.bifangst.kg]] kg of cod a year. The rest is confiscated."
+   "If you fish without access to the open group and without a quota right, cod, haddock and saithe together may be at most [[kvote.bifangst.pst]] % of what you land, and at most [[kvote.bifangst.kg]] kg of cod a year. The rest is confiscated."
   ]
  ],
  "se": [

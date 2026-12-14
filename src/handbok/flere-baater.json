@@ -1,0 +1,72 @@
+{
+ "id": "flere-baater",
+ "emne": "kvote",
+ "type": "sporsmaal",
+ "tittel": [
+  "Kan jeg ha flere båter?",
+  "Can I have several boats?"
+ ],
+ "ord": [
+  [
+   "flere båter",
+   "båt til",
+   "to båter",
+   "flåten",
+   "rederi",
+   "kjøp til flåten",
+   "andre båt",
+   "en båt til",
+   "kjøpe båt",
+   "med kvote"
+  ],
+  [
+   "several boats",
+   "another boat",
+   "two boats",
+   "fleet",
+   "company",
+   "buy for the fleet",
+   "second boat"
+  ]
+ ],
+ "blokker": [
+  [
+   "Ja. På verftet kjøper du med **Kjøp til flåten** (for et nybygg **Bestill til flåten**) i stedet for **Kjøp og bytt inn …**, og båten blir en båt til i rederiet. Men rederiet kan bare ha én båt i åpen gruppe.",
+   "Yes. At the yard you buy with **Buy for the fleet** (for a new build **Order for the fleet**) instead of **Buy, trading in …**, and the boat becomes one more boat in the company. But the company can only have one boat in the open group."
+  ],
+  {
+   "li": [
+    [
+     "En ny båt under 11 meter får du bare ved å bytte inn den du har, så lenge rederiet ikke har en båt med hjemmel.",
+     "A new boat under 11 metres you get only by trading in the one you have, as long as the company has no boat with a quota right."
+    ],
+    [
+     "Kjøper du en båt med hjemmel, kan ingen av båtene fiske i åpen gruppe lenger. Den lille båten kan da bare ta torsk, hyse og sei som bifangst, men fortsatt fiske kveite, krabbe og annet.",
+     "Once you buy a boat with a quota right, none of the boats can fish in the open group any more. The small boat may then take cod, haddock and saithe only as bycatch, but can still fish halibut, crab and the rest."
+    ],
+    [
+     "Kystbåter fra 11 meter kan kjøpes til flåten uten hjemmel, men tar da bare torsk, hyse og sei som bifangst ([[hjemmel]]).",
+     "Coastal vessels from 11 metres can be bought for the fleet without a quota right, but then take cod, haddock and saithe only as bycatch ([[hjemmel]])."
+    ],
+    [
+     "En båt du ikke er om bord i, trenger mannskap.",
+     "A boat you are not aboard needs a crew."
+    ],
+    [
+     "En ny båt til flåten kommer bare med det utstyret hun selges med. Halere og annet utstyr må hun få egne ([[innbytte]]).",
+     "A new boat for the fleet comes only with the equipment she is sold with. Haulers and other equipment she must get of her own ([[innbytte]])."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "hjemmel",
+  "neste-baat"
+ ],
+ "kilde": [
+  [
+   "Fiskeridirektoratet: deltakerforskriften for 2026 (J-30-2026), åpen og lukket gruppe",
+   "The Directorate of Fisheries: the participation regulations for 2026 (J-30-2026), the open and the closed group"
+  ]
+ ]
+}

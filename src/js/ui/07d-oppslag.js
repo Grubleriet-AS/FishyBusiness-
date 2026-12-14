@@ -15,7 +15,11 @@ const OPPSLAG = (() => {
   // «Vanlige spørsmål» on the front page: the pages of type sporsmaal and veivalg, these first in this order (until OV7 gives the
   // numbers of what is read and searched for), the rest after them by title
   // (OV2b, 14.12.2026: in the order a new player meets them on the first trips: the landing, the ice, the hold, the quota)
-  const VANLIGE = ['levere-fisken', 'is-og-kvalitet', 'lasterommet-fullt', 'torskekvoten', 'spilltid'];
+  // (OV3, 14.12.2026: then the quota, the gear and the boats, in the order a player meets them: the quota full and what is confiscated, the
+  // gear, blad B, then changing boat and selling)
+  const VANLIGE = ['levere-fisken', 'is-og-kvalitet', 'lasterommet-fullt', 'torskekvoten', 'spilltid',
+    'kvota-er-full', 'inndratt', 'kaste-torsk', 'juksa-garn-eller-line', 'flere-redskap-samtidig', 'garnet-tomt', 'slitasje', 'kveitepilk', 'blad-b',
+    'neste-baat', 'innbytte', 'kvoten-ved-baatbytte', 'selge-eller-bytte-inn', 'flere-baater', 'selge-kvoten', 'kystbaaten', 'autoline'];
   // the pages, fetched once (the build's version in the address, so a new build never reads an old copy); a fetch that fails can
   // be tried again, and each failure is told to the error list
   function hent(){
@@ -127,7 +131,7 @@ const OPPSLAG = (() => {
     return {sider:s, andre:a, tips:t, tom:!s.length && !a.length && !t.length, ubesvart:!s.some(x => x.dekk > 0.5)};
   }
   // where each of the other things lives, and how a press opens it there (ui/phone/14-act.js, «open» with data-hbg)
-  const HVOR = {art:['Fiskeguiden › Arter', 'Fish guide › Species', 'guide'], redskap:['Fiskeguiden › Redskap', 'Fish guide › Gear', 'guide'], laer:['Regler › Lær mer', 'Rules › Learn', 'regler'],
+  const HVOR = {art:['Fiskeguiden › Måned', 'Fish guide › Month', 'guide'], redskap:['Fiskeguiden › Redskap', 'Fish guide › Gear', 'guide'], laer:['Regler › Lær mer', 'Rules › Learn', 'regler'],
     vare:['Nettet › Utstyrsbutikken', 'The Net › Tackle shop', 'nett']};
   const sideRad = s => '<button class="hb-s" data-pa="hbside" data-id="' + esc(s.id) + '"><small>' + esc(emneNavn(s.emne)) + '</small>' + esc(tittel(s)) + '</button>';
   const andreRad = d => { const H = HVOR[d.k]; return '<button class="hb-s hb-a" data-pa="open" data-a="' + H[2] + '"' + (d.k === 'laer' ? ' data-s="laer"' : d.k === 'vare' ? ' data-s="shop"' : '') +
@@ -192,6 +196,6 @@ const OPPSLAG = (() => {
   const emneSider = k => (sider || []).filter(s => s.emne === k).sort((a, b) => tittel(a).localeCompare(tittel(b))).map(sideRad).join('');
   // (the pages that match a search, every one for an empty search: the name OV1 had, which ui/07e-hjelpknapp.js reads, Magnus' PR #636)
   const finn = q => String(q || '').trim() ? sok(q).sider.map(r => side(r.d.id)) : (sider || []).slice();
-  return {hent, side, html, tittel, sok, finn, rang, dok, ordAv, likt, forFlate, vanlige, emner, emneSider, emneNavn, venter, sideRad, andreRad, EMNE,
+  return {hent, side, html, tittel, sok, finn, rang, dok, ordAv, likt, forFlate, vanlige, emner, emneSider, emneNavn, venter, sideRad, andreRad, EMNE, VANLIGE,
     klar:() => !!sider, feilet:() => feilet};
 })();

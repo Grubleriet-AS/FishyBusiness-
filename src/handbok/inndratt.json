@@ -1,0 +1,105 @@
+{
+ "id": "inndratt",
+ "emne": "kvote",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvorfor ble fangsten inndratt?",
+  "Why was my catch confiscated?"
+ ],
+ "ord": [
+  [
+   "inndratt",
+   "inndragning",
+   "inndra",
+   "beslag",
+   "vederlag",
+   "salgslaget",
+   "bifangst",
+   "sluttseddel"
+  ],
+  [
+   "confiscated",
+   "confiscation",
+   "seized",
+   "taken",
+   "compensation",
+   "sales organisation",
+   "over the quota",
+   "bycatch",
+   "landing note"
+  ]
+ ],
+ "blokker": [
+  [
+   "Fisk du ikke hadde kvote til, blir **inndratt** ved levering: salgslaget tar verdien, og du får [[kvote.vederlag]] % igjen i vederlag. Sluttseddelen viser hva som er inndratt og hvorfor.",
+   "Fish you had no quota for is **confiscated** at the landing: the sales organisation takes its value, and you get [[kvote.vederlag]] % back as compensation. The landing note shows what was confiscated and why."
+  ],
+  {
+   "h": [
+    "Grunnene",
+    "The reasons"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Torsk over kvoten din ([[torskekvoten]]).",
+     "Cod over your quota ([[torskekvoten]])."
+    ],
+    [
+     "Uten adgang til åpen gruppe og uten hjemmel: torsk, hyse og sei over [[kvote.bifangst.pst]] % av leveringen, eller over [[kvote.bifangst.kg]] kg torsk i året ([[hjemmel]]).",
+     "Without access to the open group and without a quota right: cod, haddock and saithe over [[kvote.bifangst.pst]] % of the landing, or over [[kvote.bifangst.kg]] kg of cod a year ([[hjemmel]])."
+    ],
+    [
+     "Med hjemmel: hyse og sei over det kvoten og bifangsten tillater.",
+     "With a quota right: haddock and saithe over what the quota and the bycatch allow."
+    ],
+    [
+     "Noen arter og farvann har egne grenser: torsk i Skagerrak og Nordsjøen, blåkveite, makrell, snøkrabbe, og lange og brosme for fartøy fra 28 meter. Det som er over grensen, inndras på samme måte.",
+     "Some species and waters have limits of their own: cod in the Skagerrak and the North Sea, Greenland halibut, mackerel, snow crab, and ling and tusk for vessels from 28 metres. What is over the limit is confiscated the same way."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Vederlaget",
+    "The compensation"
+   ]
+  },
+  [
+   "Du får ikke vederlag for fangst du har tatt over kvoten med vilje: fisket der arten var minst [[kvote.vilje.pst]] % av fisken etter at kvoten for den var full. Makrell over kvoten gir heller ikke vederlag.",
+   "You get no compensation for catch you took over the quota on purpose: fished where the species was at least [[kvote.vilje.pst]] % of the fish after its quota was full. Mackerel over the quota gives no compensation either."
+  ],
+  [
+   "Minstemålet gir ikke inndragning: fisk under minstemålet slippes ut når den kommer opp ([[reglene-og-minstemaal]]).",
+   "The minimum size gives no confiscation: fish under it is released when it comes up ([[reglene-og-minstemaal]])."
+  ]
+ ],
+ "se": [
+  "torskekvoten",
+  "levere-fisken",
+  "kvota-er-full"
+ ],
+ "kilde": [
+  [
+   "Lovdata: forskrift om inndraging av fangst og bruk av inndregne midlar (FOR-2010-03-12-390) § 3, vederlaget",
+   "Lovdata: the regulation on confiscation of catch (FOR-2010-03-12-390) § 3, the compensation"
+  ],
+  [
+   "Fiskeridirektoratet: reguleringen av fisket etter torsk, hyse og sei nord for 62° N i 2026 (J-209-2026)",
+   "The Directorate of Fisheries: the regulation of the fishing for cod, haddock and saithe north of 62° N in 2026 (J-209-2026)"
+  ],
+  [
+   "Fiskeridirektoratet: J-30-2026 § 35, bifangst uten adgang",
+   "The Directorate of Fisheries: J-30-2026 § 35, bycatch without access"
+  ],
+  [
+   "Lovdata: forskrift om torsk i Nordsjøen og Skagerrak i 2026 (FOR-2025-12-19-2805) §§ 4 og 5",
+   "Lovdata: the regulation on cod in the North Sea and the Skagerrak in 2026 (FOR-2025-12-19-2805) §§ 4 and 5"
+  ],
+  [
+   "Fiskeridirektoratet: blåkveite (J-241-2025), makrell (J-191-2026 § 23), snøkrabbe (J-237-2025), lange og brosme (J-128-2026)",
+   "The Directorate of Fisheries: Greenland halibut (J-241-2025), mackerel (J-191-2026 § 23), snow crab (J-237-2025), ling and tusk (J-128-2026)"
+  ]
+ ]
+}

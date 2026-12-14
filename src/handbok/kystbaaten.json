@@ -1,0 +1,88 @@
+{
+ "id": "kystbaaten",
+ "emne": "baater",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvor kan den eldre kystbåten fiske?",
+  "Where can the older coastal vessel fish?"
+ ],
+ "ord": [
+  [
+   "eldre kystbåt",
+   "kystbåt",
+   "kystbåten",
+   "21 meter",
+   "21 m",
+   "fjordlinjene",
+   "grunnlinja",
+   "grunnlinjen",
+   "hvor kan"
+  ],
+  [
+   "older coastal vessel",
+   "coastal vessel",
+   "21 metres",
+   "21 m",
+   "fjord lines",
+   "baseline",
+   "where can"
+  ]
+ ],
+ "blokker": [
+  [
+   "**[[baat.kyst21.navn]]** er [[baat.kyst21.lengde]] meter lang og fisker aldri i åpen gruppe. Uten hjemmel tar hun torsk, hyse og sei bare som bifangst; med hjemmelen verftet selger henne med, har hun egen kvote ([[hjemmel]]). Andre arter kan hun fiske uten.",
+   "The **[[baat.kyst21.navn]]** is [[baat.kyst21.lengde]] metres long and never fishes in the open group. Without a quota right she takes cod, haddock and saithe only as bycatch; with the right the yard sells her with, she has a quota of her own ([[hjemmel]]). Other species she can fish without one."
+  ],
+  {
+   "h": [
+    "Hvor hun ikke kan fiske",
+    "Where she may not fish"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Innenfor fjordlinjene nord for Tysfjorden kan hun ikke fiske, og lenger sør kan hun ikke fiske torsk innenfor dem.",
+     "Inside the fjord lines north of Tysfjorden she may not fish, and further south she may not fish cod inside them."
+    ],
+    [
+     "Nord for 62° N kan hun ikke fiske torsk, hyse og sei innenfor grunnlinja, med unntak som følger fiskeområdet og årstida: i noen områder kan hun ta hyse og sei der, og torsk utenfor fjordlinjene tidlig på året. I Troms og Finnmark gjelder sperra hele året. Fisker hun andre arter der sperra gjelder, kan høyst en del av fangsten være torsk, hyse og sei som bifangst.",
+     "North of 62° N she may not fish cod, haddock and saithe inside the baseline, with exceptions that follow the fishing area and the season: in some areas she may take haddock and saithe there, and cod outside the fjord lines early in the year. In Troms and Finnmark the ban holds all year. If she fishes other species where the ban applies, only a part of the catch may be cod, haddock and saithe as bycatch."
+    ],
+    [
+     "Henningsværboksen i Lofoten er stengt for alt fiske for fartøy over 11 meter fra 1. januar til 30. juni.",
+     "The Henningsvær box in Lofoten is closed to all fishing for vessels over 11 metres from 1 January to 30 June."
+    ],
+    [
+     "Kartet og Regler-appen sier hva som gjelder der du er ([[reglene-og-minstemaal]]).",
+     "The map and the Rules app say what applies where you are ([[reglene-og-minstemaal]])."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Redskapet",
+    "The gear"
+   ]
+  },
+  [
+   "Hun har plass til [[baat.kyst21.juksa]] juksamaskiner, [[baat.kyst21.garn]] garn, [[baat.kyst21.stamper]] stamper og [[baat.kyst21.teiner]] teiner, og [[baat.kyst21.mannskap]] i mannskapet.",
+   "She has room for [[baat.kyst21.juksa]] jigging reels, [[baat.kyst21.garn]] nets, [[baat.kyst21.stamper]] tubs and [[baat.kyst21.teiner]] pots, and [[baat.kyst21.mannskap]] crew."
+  ]
+ ],
+ "se": [
+  "neste-baat",
+  "reglene-og-minstemaal",
+  "hjemmel"
+ ],
+ "kilde": [
+  [
+   "Lovdata: høstingsforskriften (FOR-2021-12-23-3910) § 31, fjordlinjene",
+   "Lovdata: the harvesting regulations (FOR-2021-12-23-3910) § 31, the fjord lines"
+  ],
+  [
+   "Fiskeridirektoratet: J-209-2026 § 32, fartøy fra 21 m nord for 62° N, og fjerde ledd, Henningsværboksen",
+   "The Directorate of Fisheries: J-209-2026 § 32, vessels from 21 m north of 62° N, and the fourth paragraph, the Henningsvær box"
+  ]
+ ]
+}

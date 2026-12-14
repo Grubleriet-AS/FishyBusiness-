@@ -1,0 +1,74 @@
+{
+ "id": "autoline",
+ "emne": "redskap",
+ "type": "sporsmaal",
+ "tittel": [
+  "Må autolineren langt ut for å få fangst?",
+  "Must the autoliner go far out for a catch?"
+ ],
+ "ord": [
+  [
+   "autoline",
+   "autoliner",
+   "autolineren",
+   "egnemaskin",
+   "lenker",
+   "langt ut",
+   "4 nautiske mil",
+   "havfiske"
+  ],
+  [
+   "autoline",
+   "autoliner",
+   "baiting machine",
+   "lenker",
+   "far out",
+   "4 nautical miles",
+   "ocean fishing"
+  ]
+ ],
+ "blokker": [
+  [
+   "Ikke for fangstens skyld: lina fisker etter fisken som står der den settes, og hvor lenge den står, som all line. Det er reglene som holder henne lenger fra land: hun kan ikke sette line innenfor 4 nautiske mil av grunnlinja, og i deler av året 10 nautiske mil utenfor Finnmark, Troms og Nordland.",
+   "Not for the catch’s sake: the line fishes by the fish where it is set, and how long it stands, as all line does. It is the rules that keep her out: she may not set line within 4 nautical miles of the baseline, and in parts of the year 10 nautical miles off Finnmark, Troms and Nordland."
+  ],
+  [
+   "**[[baat.autoliner.navn]]** har [[baat.autoliner.kroker]] kroker, i lenker på [[line.auto.kroker]]. Egnemaskinen egner lina mens den settes, med [[line.auto.agn]] kg agn per lenke fra frysen, så lenkene er klare så lenge det er agn i frysen.",
+   "The **[[baat.autoliner.navn]]** has [[baat.autoliner.kroker]] hooks, in lenker of [[line.auto.kroker]]. The baiting machine baits the line as it is set, with [[line.auto.agn]] kg of bait a lenke from the freezer, so the lenker are ready as long as there is bait in the freezer."
+  ],
+  {
+   "li": [
+    [
+     "Nord for 62° N kan fartøy på 28 meter og mer mange steder ikke fiske torsk, hyse og sei innenfor 4 nautiske mil av grunnlinja, og fartøy fra 15 meter ikke torsk innenfor fjordlinjene.",
+     "North of 62° N vessels of 28 metres and more may in many places not fish cod, haddock and saithe within 4 nautical miles of the baseline, and vessels from 15 metres not cod inside the fjord lines."
+    ],
+    [
+     "Hun kjøpes med en havfisketillatelse, og det krever blad B ([[blad-b]]).",
+     "She is bought with an ocean permit, and that needs blad B ([[blad-b]])."
+    ],
+    [
+     "På sjøen bytter mannskapet slitte kroker fra lageret når dere er flere om bord og har kroker på lager.",
+     "At sea the crew changes worn hooks from the store when you are several aboard and have hooks in store."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "line-staatid",
+  "reglene-og-minstemaal"
+ ],
+ "kilde": [
+  [
+   "Lovdata: høstingsforskriften (FOR-2021-12-23-3910) § 26, line med egnemaskin",
+   "Lovdata: the harvesting regulations (FOR-2021-12-23-3910) § 26, line with a baiting machine"
+  ],
+  [
+   "Lovdata: høstingsforskriften (FOR-2021-12-23-3910) § 31, fjordlinjene",
+   "Lovdata: the harvesting regulations (FOR-2021-12-23-3910) § 31, the fjord lines"
+  ],
+  [
+   "Fiskeridirektoratet: J-209-2026 § 32, fartøy fra 21 m nord for 62° N",
+   "The Directorate of Fisheries: J-209-2026 § 32, vessels from 21 m north of 62° N"
+  ]
+ ]
+}

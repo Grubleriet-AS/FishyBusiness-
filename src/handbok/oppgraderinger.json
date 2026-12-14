@@ -1,0 +1,63 @@
+{
+ "id": "oppgraderinger",
+ "emne": "baater",
+ "type": "fakta",
+ "tittel": [
+  "Oppgraderinger på verftet",
+  "Upgrades at the yard"
+ ],
+ "ord": [
+  [
+   "oppgradering",
+   "oppgraderinger",
+   "oppgrader",
+   "verft",
+   "større lasterom",
+   "større motor",
+   "propell",
+   "lugarer",
+   "isolert lasterom",
+   "ismaskin",
+   "sløyemaskin",
+   "ombygging"
+  ],
+  [
+   "upgrade",
+   "upgrades",
+   "yard",
+   "bigger hold",
+   "bigger engine",
+   "propeller",
+   "cabins",
+   "insulated hold",
+   "ice machine",
+   "gutting machine",
+   "rebuild"
+  ]
+ ],
+ "blokker": [
+  [
+   "Under **Verft › Oppgrader** bygger verftet om båten: **Større lasterom**, **Større motor** og **Propell**, og etter båten også lugarer, messe og bysse, tørkerom og bad, isolert lasterom, større drivstofftank, stabilisering, sløyemaskin og ismaskin. Siden viser bare det som passer båten din, med pris og tid.",
+   "Under **Yard › Upgrade** the yard rebuilds the boat: **A bigger hold**, **A bigger engine** and **Propeller**, and by the boat also cabins, mess and galley, drying room and shower, an insulated hold, a larger fuel tank, stabilisation, a gutting machine and an ice machine. The page shows only what suits your boat, with price and time."
+  ],
+  {
+   "li": [
+    [
+     "Arbeidet på skroget (lasterom, motor, propell og ombygginger) følger båten. Bytter du inn båten, blir det med henne og er ikke med i innbytteprisen ([[innbytte]]). Selger du henne til en annen spiller, følger det med. En påhengsmotor på 90 hk og antigro-belegg er utstyr og følger deg til en ny båt når de passer.",
+     "The work on the hull (hold, engine, propeller and rebuilds) follows the boat. If you trade her in, it stays with her and is not in the trade-in price ([[innbytte]]). If you sell her to another player, it goes along. A 90 hp outboard and an antifouling coat are equipment and follow you to a new boat when they fit."
+    ],
+    [
+     "Trinnene på kniv, høtt, halere, juksamaskiner og juksesett kjøpes i utstyrsbutikken ved kaia, ett trinn om gangen, og ikke til havfiskefartøyene.",
+     "The tiers on the knife, gaff, haulers, jigging reels and jig sets are bought at the tackle shop by the quay, one tier at a time, and not for the ocean vessels."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "innbytte",
+  "neste-baat"
+ ],
+ "flater": [
+  "utstyr"
+ ]
+}

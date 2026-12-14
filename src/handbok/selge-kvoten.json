@@ -1,0 +1,85 @@
+{
+ "id": "selge-kvoten",
+ "emne": "kvote",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hva skjer om jeg selger hjemmelen?",
+  "What happens if I sell the quota right?"
+ ],
+ "ord": [
+  [
+   "selge kvota",
+   "selge kvoten",
+   "selge hjemmel",
+   "kvotesalg",
+   "kvotemarkedet",
+   "marked",
+   "registeret",
+   "egenkapital",
+   "lån",
+   "bank",
+   "dyrere",
+   "neste båt"
+  ],
+  [
+   "sell the quota",
+   "sell the licence",
+   "quota sale",
+   "quota market",
+   "market",
+   "register",
+   "equity",
+   "loan",
+   "bank",
+   "more expensive",
+   "next boat"
+  ]
+ ],
+ "blokker": [
+  [
+   "Båten blir igjen uten hjemmel: torsk, hyse og sei kan hun da bare ta som bifangst, med mindre hun er under 11 meter og rederiet ikke har noen annen hjemmel; da blir hun rederiets båt i åpen gruppe. Neste båt blir ikke dyrere, men banken ser på hva båtene dine er verdt, og uten hjemmelen er de verdt mindre.",
+   "The boat is left without a quota right: cod, haddock and saithe she may then take only as bycatch, unless she is under 11 metres and the company has no other right; then she becomes the company’s boat in the open group. The next boat does not cost more, but the bank looks at what your boats are worth, and without the right they are worth less."
+  ],
+  {
+   "h": [
+    "Å selge",
+    "Selling"
+   ]
+  },
+  [
+   "I **Kvote › Marked** under **Dine** selger du hjemmelen til registeret med en gang for [[handel.hurtigsalg.pst]] % av taksten, eller legger den ut til andre spillere. Pengene kommer på konto; lånene betales ikke ned av seg selv.",
+   "In **Quota › Market** under **Yours** you sell the right to the register at once for [[handel.hurtigsalg.pst]] % of the valuation, or put it out to other players. The money comes to the account; the loans are not paid down by themselves."
+  ],
+  {
+   "h": [
+    "Egenkapital og lån",
+    "Equity and loans"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Kystbanken vil at du har [[handel.egenkapital.pst]] % av prisen selv. Det som er igjen av innbyttet etter at lånene er innfridd, regnes med, så en båt uten hjemmel i innbytte betyr at du må ha mer på konto.",
+     "The bank wants you to have [[handel.egenkapital.pst]] % of the price yourself. What is left of the trade-in after the loans are paid off counts, so a boat without a quota right in trade means you must have more in the account."
+    ],
+    [
+     "Banken låner heller ikke mer enn flåten kan bære: alle lånene til sammen må holde seg innenfor en del av hva båtene er verdt, den nye medregnet.",
+     "Nor does the bank lend more than the fleet can carry: all the loans together must stay within a part of what the boats are worth, the new one included."
+    ],
+    [
+     "På den første båten med hjemmel låner Kystfondet [[handel.fond.pst]] % i tillegg, så du trenger bare [[handel.egenkapital.fond]] % selv. Det gjelder én gang.",
+     "On the first boat with a quota right Kystfondet lends [[handel.fond.pst]] % more, so you need only [[handel.egenkapital.fond]] % yourself. It holds once."
+    ]
+   ]
+  },
+  [
+   "Banken finner du under **Bygd › Bank**.",
+   "The bank is under **Village › Bank**."
+  ]
+ ],
+ "se": [
+  "hjemmel",
+  "selge-eller-bytte-inn",
+  "kvoten-ved-baatbytte"
+ ]
+}
