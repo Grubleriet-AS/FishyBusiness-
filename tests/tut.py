@@ -79,6 +79,7 @@ async def play(p, W, H, tag):
     await pg.wait_for_function("G3.isActive() || document.body.classList.contains('vplot')", timeout=90000); await pg.wait_for_timeout(800)
     await pg.evaluate("S.mult = 30; save()")
     seen, reloads, hold_at_land, free, t0, stuck, bonus_row, norm = [], 0, None, {}, time.time(), 0, False, ''
+    said0 = []   # what the plant's hand said before the reload on the slip
     for it in range(900):
         # the skipper kept rested: the clock runs at 30× here, so a run of 25 real minutes is over twelve game hours at sea and the
         # energy (100 % a day at sea, ENERGY in core/15-energy.js) ran out on the grounds in two runs on 27.10.2026, the boat drifting ashore
@@ -91,6 +92,13 @@ async def play(p, W, H, tag):
             # three reloads on the way: at the start, on the way out, and during the landing
             if sid in ('gps', 'fish', 'slip') and reloads < 3:
                 if sid == 'gps': free = json.loads(await pg.evaluate("JSON.stringify({cash:S.cash, gear:S.boat.gear, ice:S.boat.ice})"))
+                # what the plant's hand said lives only in the page (PSAYLOG): he speaks 900 ms after the sale, and the slip step now
+                # comes with the sale, so the reload here emptied it and «kaia sier hva sløying om bord gir» read [] (steg 234: the log had
+                # «Åse på mottaket: «Den her sløye vi for dæ i dag …»»). Kept from before the reload
+                if sid == 'slip':
+                    try: await pg.wait_for_function("PSAYLOG.length > 0", timeout=5000)
+                    except Exception: pass
+                    said0 += json.loads(await pg.evaluate("JSON.stringify(PSAYLOG.map(l => l.pick))"))
                 await pg.evaluate("save()"); await pg.reload(); await pg.wait_for_timeout(1500); reloads += 1
                 await pg.wait_for_function("G3.isActive() || document.body.classList.contains('vplot')", timeout=90000); await pg.wait_for_timeout(600)
                 continue
@@ -140,6 +148,7 @@ async def play(p, W, H, tag):
     check(hold_at_land is not None and hold_at_land >= 495, tag + ': full last (karet på dekk, 500 kg i trebåten) ved levering etter en time på feltet (Ø8b S0, V3 C)', hold_at_land)
     check(end['sale'] and end['sale']['port'] == (end.get('land') or 'botnhamn') and bonus_row, tag + ': levert på første turs mottak med bonuslinje på sluttseddelen', end['sale'])
     check(end['gutKg'] == 0 and end['roundKg'] > 100 and end['knife'] == 0, tag + ': første tur leveres rund, og fisket stoppet aldri for sløying (Jonas 08.11.2026)', {k: end[k] for k in ('gutKg', 'roundKg', 'knife')})
+    end['said'] = said0 + end['said']
     check('round' in end['said'], tag + ': kaia sier hva sløying om bord gir ved første levering', {'said': end['said'], 'console': cerrs[-3:]})
     check(reloads == 3, tag + ': tre omlastinger underveis', reloads)
     check(end['crew'] == 0, tag + ': ingen mannskap i første tur; det kommer som drypp (O4)', end['crew'])
