@@ -166,12 +166,14 @@ const GUIDE = (() => {
       (low ? '<em class="gd-chip w">' + L('Lite der du er', 'Little where you are') + '</em>' : '') + '</span></button>';
   }
   // (#611) where the boat is fished down by the boats here, yours and the others' (fishedDown, core/03-simulation.js), when it is back, and
-  // the nearest ground that is not: what a fisherman hears on the radio, so a player who finds no fish knows why and where to go
+  // the nearest ground that is not. Only for the developers (adminOk): a player is never told that a place is fished down, only the
+  // sounder shows it (Jonas 14.12.2026)
   function fdTxt(){
+    if (typeof adminOk !== 'function' || !adminOk()) return '';
     const b = S.boat, f = b && b.pos && !b.port ? fishedDown(b.pos, S.t / 60) : null; if (!f) return '';
     const pc = Math.round(f.dev * 100), d = Math.round(f.hours / 24), when = f.hours >= 24 * 60 ? L('mange døgn', 'many days') : f.hours >= 36 ? L('rundt ' + d + ' døgn', 'about ' + d + ' days') : L('rundt ' + Math.max(1, Math.round(f.hours)) + ' timer', 'about ' + Math.max(1, Math.round(f.hours)) + ' hours');
     const alt = f.alt ? L(' Nærmeste felt som ikke er fisket ned: ' + f.alt.n + ', ' + fmt(f.alt.d / NM, 1) + ' nm unna.', ' The nearest ground not fished down: ' + f.alt.n + ', ' + fmt(f.alt.d / NM, 1) + ' nm away.') : '';
-    return '<p class="gd-fd"><em class="gd-chip w">' + L('Nedfisket her', 'Fished down here') + '</em> ' + L('Rundt ' + pc + ' % av det vanlige, fisket av deg og andre båter. Fisken er tilbake om ' + when + ' hvis ingen fisker her.', 'About ' + pc + ' % of the usual, fished by you and other boats. The fish are back in ' + when + ' if nobody fishes here.') + alt + '</p>';
+    return '<p class="gd-fd"><em class="gd-chip w">' + L('Nedfisket her (admin)', 'Fished down here (admin)') + '</em> ' + L('Rundt ' + pc + ' % av det vanlige, fisket av deg og andre båter. Fisken er tilbake om ' + when + ' hvis ingen fisker her.', 'About ' + pc + ' % of the usual, fished by you and other boats. The fish are back in ' + when + ' if nobody fishes here.') + alt + '</p>';
   }
   const monthBar = m => '<div class="gd-mon">' + MI.map(i => '<button class="' + (i === m ? 'on' : '') + (i === nowM() ? ' now' : '') + '" data-pa="gdMon" data-m="' + i + '">' + mshort(i) + '</button>').join('') + '</div>';
   function monthView(){
