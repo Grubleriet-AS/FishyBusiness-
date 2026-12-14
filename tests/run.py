@@ -786,6 +786,11 @@ D3 += ['lastebar']
 for _f in ('src/js/ui/11-boot.js', 'src/js/core/01b-mapdata.js', 'tests/lastebar.py'):   # (not styles.css: a 3D start for every style tweak)
     COVER[_f] = COVER.get(_f, []) + ['lastebar']
 
+# the 3D view waits for the near models only (O0 of docs/planer/oppstart.md): the far boats' models held back, the fleet's box, the showroom
+D3 += ['modellnaer']
+for _f in ('src/js/ui/11-boot.js', 'src/js/view3d/20-trawl-seine.js', 'src/js/view3d/24-cinema.js', 'src/js/view3d/25-controls.js', 'tests/modellnaer.py'):
+    COVER[_f] = COVER.get(_f, []) + ['modellnaer']
+
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,
 # named, ran without 3D. Imported (tools/regresjon/) they were there all along)

@@ -32,6 +32,15 @@ bytetellingen). Lokalt bygg uten `KYST_PWA=1` har ingen `.br`/`.gz` for modellen
 
 **O0 3D-bildet venter bare på det det trenger.** Det første 3D-bildet venter på modellene som synes der (spillerens båter og det nærmeste), ikke på alle 26 MB. Resten kommer bak, og en modell som kommer sent, settes inn uten et synlig hopp (#519 nevner hoppet).
 Ferdig når: ventetida fra brevet til 3D-bildet er målt før og etter, og en modell som kommer sent, ses i begge formater uten at noe hopper.
+Bygd 14.12.2026 (grenen `feat/modeller-naer`): `dataLate`, `glbWaits` og `glbWant` i `ui/11-boot.js`; `nearTypes` legger til typene rundt startstedet når 3D-bildet bes om; flåten tegner en båt med modellen på vei som boksen (`view3d/20-trawl-seine.js`); en egen båt i en type på vei og utstillingen venter bak «Henter båten …», uten at en ramme tegnes (`view3d/24-cinema.js`), og en modell som ikke er kommet etter et minutt, regnes som feilet (det gamle settet). Kjent: på tregt nett ser spilleren kortet fra kjøpsøyeblikket over dekselet, ikke navnet som males på skroget. Målt fra «Start her», ikke fra brevet: tida før spilleren trykker, er hennes egen. Målt med `tools/oppstart/maal.py --tre-d` (lokalt, gzip, spilleren klikker rett gjennom brevet og startstedet), ventetida på modellene etter «Start her»:
+
+| | før | etter |
+|---|---|---|
+| treg 4G (1,6 Mbit/s), kald | 70,5 s (41,4 MB etter brevet) | 0,4 s (21,6 MB) |
+| god 4G (20 Mbit/s), kald | 0,0 s | 0,1 s |
+| varm og etter et slipp | 0,1 s | 0,1 s |
+
+På god 4G var modellene alt inne før spilleren kom til «Start her», så gevinsten er på tregt nett. 3D-ens egen oppstart i en programvare-GPU er ikke telefonens og er ikke med.
 
 **O1 Måle.** `tools/oppstart/maal.py`: kald og varm start, strupet som en telefon («treg»: 1,6 Mbit/s, 150 ms, CPU ×4; «god»: 20 Mbit/s, 40 ms, CPU ×2), til brevet, med stegene, bytene, forespørslene og skripttiden. Ekte spillere: persentilene av `first3d` per plattform og kald/varm fra `events` (Magnus kjører spørringen).
 Ferdig når: grunnlinja (lokalt og fra spillerne) står i #502 med et mål.

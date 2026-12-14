@@ -49,10 +49,14 @@
   function liftY(k){ if (!HOIST || HOIST.k !== k) return 0; const u = clamp((performance.now() - HOIST.t0) / 6000, 0, 1), s = u * u * (3 - 2 * u); return 5 * (1 - s); }
   const tryLive = k => TRYK === k || !!(HOIST && HOIST.k === k);
   // the market's showroom: a vessel type drawn afloat off the harbour you are in, the camera turning round it; null ends it
-  let SHOW = null;
+  let SHOW = null, SHOWWANT = null;
   function showroom(type){
-    if (!type){ if (SHOW){ const was = SHOW.was; SHOW = null; cam.yaw = 0.55; cam.pitch = 0.26; cam.dist = 21; if (!was) show(false); } if (hooks.onShowroom) hooks.onShowroom(null); return; }
+    if (!type){ SHOWWANT = null; if (SHOW){ const was = SHOW.was; SHOW = null; cam.yaw = 0.55; cam.pitch = 0.26; cam.dist = 21; if (!was) show(false); } if (hooks.onShowroom) hooks.onShowroom(null); return; }
     const V = VESSELS[type]; if (!V || !vesselSpec(type)) return;
+    // (her model still on its way, O0: «Henter båten …» over the game while it is fetched first, and the showroom opens when it is in,
+    // unless another was asked for meanwhile; nothing of hers is drawn from the stand-in, ui/11-boot.js showroomWait)
+    if (typeof glbWaits === 'function' && glbWaits(type)){ SHOWWANT = type; showroomWait(type).then(() => { if (SHOWWANT === type){ SHOWWANT = null; showroom(type); } }); return; }
+    SHOWWANT = null;
     const b = S.boat, pt = (b.port && portById(b.port)) || nearestPort(b.pos), a = approachPath(pt), q = a.length ? [a[0], a[a.length - 1]].sort((u, w) => dist(w, pt.p) - dist(u, pt.p))[0] : b.pos;
     SHOW = {t:type, x:q.x * 1000, z:q.y * 1000, h:Math.atan2(pt.p.x - q.x, -(pt.p.y - q.y)) + 1.2, was:active};
     cam.helm = false; cam.pitch = 0.18; cam.dist = Math.max(13, V.len * 1.7); cam.yaw = 1.1;
@@ -268,6 +272,8 @@
     // came out, so a change in meshRows can be shown to give the same mesh)
     glMB:() => Math.round((GLMEM.b + GLMEM.t) / 1048576),
     _debug:{get bv(){ return bv; }, get flk(){ return FLK; }, wlOf,
+      // (O0, tests/modellnaer.py: the own boat's type drawn, and the near boats' types with whether each has her model or the far box)
+      get vt(){ return vtype(); }, get npcK(){ return npcNow.map(n => [npcType(n), !!n.K, n.M ? Math.round(Math.hypot(n.M[12], n.M[14])) : null]); },
       // (steg 182, tests/fugletest.py: the camera on a point, P [x, y, z] world metres, from yaw (radians, grid, absolute); null lets go)
       flkLook(P, dist, pitch, yaw){ if (!P){ SIGNV.look = null; return null; } SIGNV.look = P; cam.helm = false; cam.yaw = yaw - bv.head; cam.pitch = pitch; cam.dist = dist; return 1; },
       // the ground drawn round a unit's back and sides (tests/enhetshot.py, 13.11.2026): points on the block's back and sides (where its
