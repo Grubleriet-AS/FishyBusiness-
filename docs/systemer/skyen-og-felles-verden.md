@@ -604,7 +604,7 @@ Jonas valgte dem fra lista (nr. 5 og 7).
   - Trykk på trekanten gir kortet med «Hjelp» (`tow_take`), og Autonav går dit.
   - Når båten ligger stille innenfor 150 m, kommer «Ta slep» blant knappene (`tow_hook`). Serveren sjekker selv at båtene er innenfor 200 m.
   - Under slep er farten begrenset til 5,5 kn, og drivstofforbruket er ×1,5, som på sleperturene (`ptowTowing` i `speedCap`/`fuelLph`).
-  - Når hjelperen fortøyer i en havn (`PTOW.docked` fra `dock`), er jobben gjort. Spillet betaler 2 500 kr per nautisk mil fra der båten lå til havna, høyst 25 000 kr (`ptowPay`, 16.11.2026), når serveren tillater det: én gang i døgnet for samme spiller, og høyst tre betalte slep i døgnet, så to venner ikke kan tjene på å late som.
+  - Når hjelperen fortøyer i en havn (`PTOW.docked` fra `dock`), er jobben gjort. Spillet betaler 2 500 kr per nautisk mil fra der båten lå til havna, avrundet til 100 kr, ingenting under én mil og høyst 25 000 kr (`ptowPay`, 16.11.2026), når serveren tillater det: én gang i døgnet for samme spiller, og høyst tre betalte slep i døgnet, så to venner ikke kan tjene på å late som.
   - Merket «Slept andre spillere» har trinnene 1–20.
   - Hjelperen kan «Gi fra seg» slepet. Da åpnes det for andre igjen.
   - **Fra 30.10.2026** står spørsmålene også som kort øverst på tavla i Oppdrag-appen («Nødanrop», `turAskCards` i `ui/05f-turer.js`), med «Hjelp», og det tatte slepet som «Ditt slep» med «Rute dit» og «Gi fra seg». Se `oppdrag-og-kystposten.md`.
