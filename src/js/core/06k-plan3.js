@@ -217,6 +217,15 @@ function plan3Derive(o, spots){
   o.home = plan3Home(o) || o.home; o.anchor = false;
   o.places = plan3Places(o, spots);
   if (o.jig && p2Kind(o)) o.places = o.places.concat(plan3JigPlaces(o, o.places));   // (the jig besides the gear, after the fields)
+  // the boat's own gear in the sea on none of the fields (set by hand before the plan, or on the fields before the ring was moved) is
+  // taken on as a field's of its kind and line, with a clean hop from the field's point to the string's start, which is its spot until the
+  // ring is searched for it; the day hauls it when the soak is up (tilbakemelding #1241: the line set by hand stood in the sea for good,
+  // and with every tub in it the plan lay in port, «lina er ikke egnet»). Not the ocean vessels, whose gear is their own day's
+  { const kind = p2Kind(o), F = o.places.filter(q => q.k === 'felt'), mine = (x, q) => x.fid === q.id || String(x.fid || '').startsWith(q.id + '#');
+    if (kind && !p2Auto(o) && !p2Sno(o)) for (const s of mySets()){
+      if (s.kind !== kind || isLepSet(s) || F.some(q => mine(s, q))) continue;
+      const q = F.filter(z => !mySets().some(x => mine(x, z)) && (kind !== 'line' || (z.lk || 'hyse') === (s.lk || 'hyse')) && plan3Clean(z, s.a)).sort((a, c) => kmTrue(a, s.a) - kmTrue(c, s.a))[0];
+      if (q){ s.fid = q.id; q.st = {x:s.a.x, y:s.a.y}; q.at = setMid(s); q.hdg = Math.atan2(s.b.x - s.a.x, -(s.b.y - s.a.y)); } } }
   o.sok = plan3SokPrep(o, spots); if (o.sokSeed == null) o.sokSeed = Math.floor(Math.random() * 2147483647);
   // (two rings: the search goes in straight hops in clean water, so the simplest sounder's pattern must have seen spots of both; land or a
   // shoal between them leaves the second unsearched, and the plan says so instead of being made)
