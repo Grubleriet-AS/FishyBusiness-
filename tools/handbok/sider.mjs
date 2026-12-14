@@ -15,14 +15,16 @@
 //               | {"li": [[no, en], …]}              a list
 //               | {"tabell": "<key>"} ],             a table of core/18-fakta.js (HBF_TAB)
 //    "se": ["<id>", …]                               (optional) pages beside this one
-//    "kilde": [[no, en], …]}                         (optional) the sources, as text
+//    "kilde": [[no, en], …],                        (optional) the sources, as text
+//    "flater": ["<menu>", …]}                      (optional) the menus whose «?» opens this page: a phone app or a drawer
+//                                                     page by its id (ui/07e-hjelpknapp.js); one page per menu
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const DIR = 'handbok';                               // (relative to src/)
 export const EMNER = ['kvote', 'redskap', 'baater', 'drift', 'fisk', 'mannskap', 'steder', 'okonomi', 'sikkerhet', 'spillet'];
 export const TYPER = ['fakta', 'sideomside', 'veivalg', 'sporsmaal'];
-export const MAKS = {fil: 40000, tittel: 120, tekst: 1600, blokker: 60, punkter: 20, ord: 30, ordlengde: 40, se: 12, kilde: 8, id: 60};
+export const MAKS = {fil: 40000, tittel: 120, tekst: 1600, blokker: 60, punkter: 20, ord: 30, ordlengde: 40, se: 12, kilde: 8, id: 60, flater: 8};
 const ID = /^[a-z0-9][a-z0-9-]*$/, NOKKEL = /^[a-z0-9.]+$/;
 // (the same characters a patch note never has, tools/ci/patchfil.mjs: markup, control characters, the invisible ones and those
 // that turn the reading direction, and the marks the build reads in a source file)
@@ -39,7 +41,7 @@ export function les(navn, tekst){
   if (typeof tekst !== 'string' || tekst.length > MAKS.fil) return {feil:'fila er større enn ' + MAKS.fil + ' tegn'};
   let s; try { s = JSON.parse(tekst); } catch (x) { return {feil:'ikke gyldig JSON'}; }
   if (!s || typeof s !== 'object' || Array.isArray(s)) return {feil:'ikke et objekt'};
-  if (!bare(s, ['id', 'emne', 'type', 'tittel', 'ord', 'blokker', 'se', 'kilde'])) return {feil:'et felt som ikke hører til en side'};
+  if (!bare(s, ['id', 'emne', 'type', 'tittel', 'ord', 'blokker', 'se', 'kilde', 'flater'])) return {feil:'et felt som ikke hører til en side'};
   if (s.id !== stamme) return {feil:'id-en er ikke filas navn'};
   if (!EMNER.includes(s.emne)) return {feil:'emnet er ikke ett av ' + EMNER.join(', ')};
   if (!TYPER.includes(s.type)) return {feil:'typen er ikke en av ' + TYPER.join(', ')};
@@ -57,6 +59,7 @@ export function les(navn, tekst){
   const ut = {id:s.id, emne:s.emne, type:s.type, tittel:[s.tittel[0], s.tittel[1]], ord:[s.ord[0].slice(), s.ord[1].slice()], blokker};
   if (s.se !== undefined){ if (!Array.isArray(s.se) || s.se.length > MAKS.se || !s.se.every(i => typeof i === 'string' && ID.test(i) && i !== s.id)) return {feil:'se er ikke en liste med andre siders id'}; ut.se = s.se.slice(); }
   if (s.kilde !== undefined){ if (!Array.isArray(s.kilde) || !s.kilde.length || s.kilde.length > MAKS.kilde || !s.kilde.every(p => parOk(p, MAKS.tekst))) return {feil:'kilde er ikke en liste med par av tekster'}; ut.kilde = s.kilde.map(p => [p[0], p[1]]); }
+  if (s.flater !== undefined){ if (!Array.isArray(s.flater) || !s.flater.length || s.flater.length > MAKS.flater || !s.flater.every(f => typeof f === 'string' && ID.test(f) && f.length <= MAKS.id) || new Set(s.flater).size !== s.flater.length) return {feil:'flater er ikke en liste med menyer (id-ene til appene og skuffens sider)'}; ut.flater = s.flater.slice(); }
   return {s:ut};
 }
 
@@ -68,8 +71,19 @@ export function tekster(s, l){
   return t;
 }
 
-// Every page file under src/<DIR>, read and sorted by id. Throws with every fault: a file that is not a page, or a «se» that
-// names a page that is not there.
+// The menus a page may name in «flater», read from the game's own lists, so a misspelt menu stops the build instead of leaving its
+// «?» grey: the phone's apps (APPS in ui/phone/00-shell.js) and the drawer's pages (DRAWER in ui/phone/11-rederi.js). null when a
+// list is not found (then the check is not made, and tests/unit/hjelpknapp.test.mjs is red).
+export function menyer(src){
+  const les = f => { try { return readFileSync(join(src, 'js', f), 'utf8'); } catch (e){ return null; } };
+  const sh = les('ui/phone/00-shell.js'), rd = les('ui/phone/11-rederi.js');
+  const a = sh && sh.match(/const APPS = \[(.*?)\];/s), d = rd && rd.match(/const DRAWER = new Set\(\[(.*?)\]\)/s);
+  if (!a || !d) return null;
+  return new Set([...[...a[1].matchAll(/\['([a-z0-9]+)', '/g)].map(m => m[1]), ...[...d[1].matchAll(/'([a-z0-9]+)'/g)].map(m => m[1])]);
+}
+
+// Every page file under src/<DIR>, read and sorted by id. Throws with every fault: a file that is not a page, a «se» that names a
+// page that is not there, or a menu in «flater» that is not one or that two pages claim.
 export function lesAlle(src){
   const d = join(src, DIR), feil = [], sider = [];
   for (const navn of existsSync(d) ? readdirSync(d).sort() : []){
@@ -79,6 +93,11 @@ export function lesAlle(src){
   }
   const ids = new Set(sider.map(s => s.id));
   for (const s of sider) for (const i of s.se || []) if (!ids.has(i)) feil.push(s.id + '.json: se peker på «' + i + '», som ikke er en side');
+  const kjent = menyer(src), eier = {};
+  for (const s of sider) for (const f of s.flater || []){
+    if (kjent && !kjent.has(f)) feil.push(s.id + '.json: flater har «' + f + '», som ikke er en app eller en side i skuffen');
+    if (eier[f]) feil.push(s.id + '.json: menyen «' + f + '» hører alt til ' + eier[f] + '.json'); else eier[f] = s.id;
+  }
   if (feil.length) throw new Error('handbok: ' + feil.join('; '));
   return sider;
 }

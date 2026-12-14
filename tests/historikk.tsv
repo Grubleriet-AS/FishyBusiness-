@@ -8543,3 +8543,54 @@
 2026-12-14 11:29	lasterom-sloyd-vekt	c79eac4de+	decktest	OK	7	lite	samtidig	
 2026-12-14 11:29	lasterom-sloyd-vekt	c79eac4de+	jukseboot	OK	10	lite	samtidig	
 2026-12-14 11:30	lasterom-sloyd-vekt	c79eac4de+	hudtest	OK	91	lite	samtidig	
+2026-12-14 11:12	hjelpknapp-244	ddae1edfc+	hjelpknapptest	FEIL	5	lite	alene	FEIL staaende: skuffens «?» er ikke grå når siden finnes
+2026-12-14 11:14	hjelpknapp-244	ddae1edfc+	hjelpknapptest	OK	25	lite	alene	
+2026-12-14 11:15	hjelpknapp-244	ddae1edfc+	hjelpknapptest	FEIL	14	lite	alene	avsluttet med kode 1
+2026-12-14 11:18	hjelpknapp-244	ddae1edfc+	hbtest	OK	14	lite	samtidig	
+2026-12-14 11:18	hjelpknapp-244	ddae1edfc+	hjelpknapptest	OK	25	lite	samtidig	
+2026-12-14 11:18	hjelpknapp-244	ddae1edfc+	trip2	OK	12	lite	samtidig	
+2026-12-14 11:19	hjelpknapp-244	ddae1edfc+	docktest	OK	54	lite	samtidig	
+2026-12-14 11:19	hjelpknapp-244	ddae1edfc+	csptest	OK	80	lite	samtidig	
+2026-12-14 11:19	hjelpknapp-244	ddae1edfc+	itemcardtest	OK	15	lite	samtidig	
+2026-12-14 11:19	hjelpknapp-244	ddae1edfc+	hjelpknapptest	FEIL	33	lite	alene	FEIL staaende: skuffen åpnet igjen viser menyen, ikke siden
+2026-12-14 11:20	hjelpknapp-244	ddae1edfc+	hjelpknapptest	OK	33	lite	alene	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	hjelpknapptest	OK	40	lite	alene	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	vhfui	OK	142	lite	samtidig	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	trinntest	OK	15	lite	samtidig	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	geartest	OK	21	lite	samtidig	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	rorbutest	OK	11	lite	samtidig	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	bunktest	OK	7	lite	samtidig	
+2026-12-14 11:21	hjelpknapp-244	ddae1edfc+	dockrow	OK	30	lite	samtidig	
+2026-12-14 11:22	hjelpknapp-244	ddae1edfc+	hjelpknapptest	FEIL	36	lite	alene	FEIL staaende: skuffen åpnet igjen viser menyen, ikke siden
+2026-12-14 11:22	hjelpknapp-244	ddae1edfc+	roetest	OK	103	lite	samtidig	
+2026-12-14 11:22	hjelpknapp-244	ddae1edfc+	telefonflate	OK	72	lite	samtidig	
+2026-12-14 11:22	hjelpknapp-244	ddae1edfc+	skiptest	OK	11	lite	samtidig	
+2026-12-14 11:23	hjelpknapp-244	ddae1edfc+	telefontilbake	OK	22	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	bwtest	OK	68	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	turtest	OK	10	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	adminbuytest	OK	8	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	opptest	OK	40	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	romtest	OK	19	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	megletest	OK	19	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	aerendshot	OK	9	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	laerlingshot	OK	10	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	avtaleshot	OK	8	lite	samtidig	
+2026-12-14 11:24	hjelpknapp-244	ddae1edfc+	mannskapflytt	OK	9	lite	samtidig	
+2026-12-14 11:25	hjelpknapp-244	ddae1edfc+	uishots	OK	63	lite	samtidig	
+2026-12-14 11:25	hjelpknapp-244	ddae1edfc+	navbarshot	OK	19	lite	samtidig	
+2026-12-14 11:26	hjelpknapp-244	ddae1edfc+	hudtest	OK	86	lite	samtidig	
+2026-12-14 11:30	hjelpknapp-244	ddae1edfc+	trytest	OK	251	3d	alene	
+2026-12-14 11:37	hjelpknapp-244	ddae1edfc+	teleport3d	FEIL	418	3d	alene	FEIL ingen sidefeil  ["Failed to execute 'createImageData' on 'CanvasRenderingContext2D': Out of memory at ImageData creation", "Failed to execute 'createImageD
+2026-12-14 11:38	hjelpknapp-244	ddae1edfc+	gl1test	FEIL	70	3d	alene	avsluttet med kode 1
+2026-12-14 11:59	hjelpknapp-244	ddae1edfc+	kapplopshot	OK	1236	3d	alene	
+2026-12-14 12:00	hjelpknapp-244	ddae1edfc+	gl1test	FEIL	65	3d	alene	avsluttet med kode 1
+2026-12-14 12:01	hjelpknapp-244	ddae1edfc+	gl1test	FEIL	64	3d	alene	avsluttet med kode 1
+2026-12-14 12:03	hjelpknapp-244	ddae1edfc+	docktest	OK	55	lite	samtidig	
+2026-12-14 12:03	hjelpknapp-244	ddae1edfc+	hbtest	OK	15	lite	samtidig	
+2026-12-14 12:03	hjelpknapp-244	ddae1edfc+	telefontilbake	OK	22	lite	samtidig	
+2026-12-14 12:04	hjelpknapp-244	ddae1edfc+	telefonflate	OK	74	lite	samtidig	
+2026-12-14 12:04	hjelpknapp-244	ddae1edfc+	hjelpknapptest	OK	40	lite	samtidig	
+2026-12-14 12:04	hjelpknapp-244	ddae1edfc+	itemcardtest	OK	14	lite	samtidig	
+2026-12-14 12:05	hjelpknapp-244	fb8db3d16	hjelpknapptest	OK	37	lite	samtidig	
+2026-12-14 12:05	hjelpknapp-244	fb8db3d16	hbtest	OK	13	lite	samtidig	
+2026-12-14 12:06	hjelpknapp-244	fb8db3d16	docktest	OK	54	lite	samtidig	
