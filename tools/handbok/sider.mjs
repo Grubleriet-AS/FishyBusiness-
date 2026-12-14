@@ -15,9 +15,13 @@
 //               | {"li": [[no, en], …]}              a list
 //               | {"tabell": "<key>"} ],             a table of core/18-fakta.js (HBF_TAB)
 //    "se": ["<id>", …]                               (optional) pages beside this one
-//    "kilde": [[no, en], …],                        (optional) the sources, as text
-//    "flater": ["<menu>", …]}                      (optional) the menus whose «?» opens this page: a phone app or a drawer
-//                                                     page by its id (ui/07e-hjelpknapp.js); one page per menu
+//    "kilde": [[no, en], …]                          (optional) the sources, as text
+//    "flater": ["<menu>", …]}                        (optional) the menus whose «?» opens this page: a phone app or a drawer
+//                                                    page by its id (ui/07e-hjelpknapp.js, Magnus, steg 244; OPPSLAG.forFlate);
+//                                                    one page per menu, the menus read from the game's own lists (menyer)
+//
+// In a text, **this** is shown bold and [[some-page]] is a link to another page (its title, pressed to open it). A link has no dot
+// and a fact's key always has one ([[tid.rate]], core/18-fakta.js HBF_MERKE), so the two marks are never mistaken for each other.
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -25,12 +29,15 @@ export const DIR = 'handbok';                               // (relative to src/
 export const EMNER = ['kvote', 'redskap', 'baater', 'drift', 'fisk', 'mannskap', 'steder', 'okonomi', 'sikkerhet', 'spillet'];
 export const TYPER = ['fakta', 'sideomside', 'veivalg', 'sporsmaal'];
 export const MAKS = {fil: 40000, tittel: 120, tekst: 1600, blokker: 60, punkter: 20, ord: 30, ordlengde: 40, se: 12, kilde: 8, id: 60, flater: 8};
+// a link to another page in a text: [[id]] with no dot (a fact's key has one); the ids it names
+export const LENKE = /\[\[([a-z0-9][a-z0-9-]*)\]\]/g;
+export const lenker = s => [...String(s).matchAll(LENKE)].map(m => m[1]);
 const ID = /^[a-z0-9][a-z0-9-]*$/, NOKKEL = /^[a-z0-9.]+$/;
 // (the same characters a patch note never has, tools/ci/patchfil.mjs: markup, control characters, the invisible ones and those
 // that turn the reading direction, and the marks the build reads in a source file)
 const FORBUDT = /[<>\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u2028-\u202e\u2060-\u206f\u2800\u3164\ufeff\uffa0\ufff9-\ufffd]|\p{Cs}|@@|@(?:include|text|patch)\(/u;
 const SYNLIG = /[0-9A-Za-zÀ-ÖØ-öø-ɏ]/;
-const tekstOk = (s, n) => typeof s === 'string' && s.trim().length > 0 && s.length <= n && !FORBUDT.test(s) && SYNLIG.test(s);
+const tekstOk = (s, n) => typeof s === 'string' && s.trim().length > 0 && s.length <= n && !FORBUDT.test(s) && SYNLIG.test(s) && (s.split('**').length - 1) % 2 === 0;   // (a bold that is opened is closed)
 const parOk = (p, n) => Array.isArray(p) && p.length === 2 && tekstOk(p[0], n) && tekstOk(p[1], n);
 const bare = (o, felt) => Object.keys(o).every(k => felt.includes(k));
 
@@ -46,6 +53,7 @@ export function les(navn, tekst){
   if (!EMNER.includes(s.emne)) return {feil:'emnet er ikke ett av ' + EMNER.join(', ')};
   if (!TYPER.includes(s.type)) return {feil:'typen er ikke en av ' + TYPER.join(', ')};
   if (!parOk(s.tittel, MAKS.tittel)) return {feil:'tittelen mangler på et av språkene, er for lang, eller har tegn en tekst ikke skal ha'};
+  if (s.tittel.some(x => x.includes('**') || lenker(x).length)) return {feil:'tittelen har fet skrift eller en lenke (de vises som rå tegn i listene)'};
   if (!Array.isArray(s.ord) || s.ord.length !== 2 || !s.ord.every(l => Array.isArray(l) && l.length >= 1 && l.length <= MAKS.ord && l.every(o => tekstOk(o, MAKS.ordlengde)))) return {feil:'ord er ikke to lister med søkeord (norsk, engelsk)'};
   if (!Array.isArray(s.blokker) || !s.blokker.length || s.blokker.length > MAKS.blokker) return {feil:'blokkene er ikke en liste med 1 til ' + MAKS.blokker};
   const blokker = [];
@@ -59,7 +67,7 @@ export function les(navn, tekst){
   const ut = {id:s.id, emne:s.emne, type:s.type, tittel:[s.tittel[0], s.tittel[1]], ord:[s.ord[0].slice(), s.ord[1].slice()], blokker};
   if (s.se !== undefined){ if (!Array.isArray(s.se) || s.se.length > MAKS.se || !s.se.every(i => typeof i === 'string' && ID.test(i) && i !== s.id)) return {feil:'se er ikke en liste med andre siders id'}; ut.se = s.se.slice(); }
   if (s.kilde !== undefined){ if (!Array.isArray(s.kilde) || !s.kilde.length || s.kilde.length > MAKS.kilde || !s.kilde.every(p => parOk(p, MAKS.tekst))) return {feil:'kilde er ikke en liste med par av tekster'}; ut.kilde = s.kilde.map(p => [p[0], p[1]]); }
-  if (s.flater !== undefined){ if (!Array.isArray(s.flater) || !s.flater.length || s.flater.length > MAKS.flater || !s.flater.every(f => typeof f === 'string' && ID.test(f) && f.length <= MAKS.id) || new Set(s.flater).size !== s.flater.length) return {feil:'flater er ikke en liste med menyer (id-ene til appene og skuffens sider)'}; ut.flater = s.flater.slice(); }
+  if (s.flater !== undefined){ if (!Array.isArray(s.flater) || !s.flater.length || s.flater.length > MAKS.flater || !s.flater.every(f => typeof f === 'string' && ID.test(f) && f.length <= MAKS.id) || new Set(s.flater).size !== s.flater.length) return {feil:'flater er ikke en liste med menyenes id'}; ut.flater = s.flater.slice(); }
   return {s:ut};
 }
 
@@ -73,7 +81,8 @@ export function tekster(s, l){
 
 // The menus a page may name in «flater», read from the game's own lists, so a misspelt menu stops the build instead of leaving its
 // «?» grey: the phone's apps (APPS in ui/phone/00-shell.js) and the drawer's pages (DRAWER in ui/phone/11-rederi.js). null when a
-// list is not found (then the check is not made, and tests/unit/hjelpknapp.test.mjs is red).
+// list is not found (then the check is not made, and tests/unit/handbok.test.mjs is red). (Magnus' code from PR #636, steg 244, taken
+// in by OV2 14.12.2026 so the two are one)
 export function menyer(src){
   const les = f => { try { return readFileSync(join(src, 'js', f), 'utf8'); } catch (e){ return null; } };
   const sh = les('ui/phone/00-shell.js'), rd = les('ui/phone/11-rederi.js');
@@ -82,8 +91,8 @@ export function menyer(src){
   return new Set([...[...a[1].matchAll(/\['([a-z0-9]+)', '/g)].map(m => m[1]), ...[...d[1].matchAll(/'([a-z0-9]+)'/g)].map(m => m[1])]);
 }
 
-// Every page file under src/<DIR>, read and sorted by id. Throws with every fault: a file that is not a page, a «se» that names a
-// page that is not there, or a menu in «flater» that is not one or that two pages claim.
+// Every page file under src/<DIR>, read and sorted by id. Throws with every fault: a file that is not a page, or a «se» that
+// names a page that is not there.
 export function lesAlle(src){
   const d = join(src, DIR), feil = [], sider = [];
   for (const navn of existsSync(d) ? readdirSync(d).sort() : []){
@@ -93,6 +102,7 @@ export function lesAlle(src){
   }
   const ids = new Set(sider.map(s => s.id));
   for (const s of sider) for (const i of s.se || []) if (!ids.has(i)) feil.push(s.id + '.json: se peker på «' + i + '», som ikke er en side');
+  for (const s of sider) for (const l of [0, 1]) for (const x of tekster(s, l)) for (const i of lenker(x)) if (!ids.has(i)) feil.push(s.id + '.json: lenka [[' + i + ']] peker på en side som ikke finnes');
   const kjent = menyer(src), eier = {};
   for (const s of sider) for (const f of s.flater || []){
     if (kjent && !kjent.has(f)) feil.push(s.id + '.json: flater har «' + f + '», som ikke er en app eller en side i skuffen');

@@ -44,7 +44,8 @@ function hbVis(v, lang){
   const tus = h.replace(/\B(?=(\d{3})+$)/g, lang === 'en' ? ',' : '\u00a0');
   return (r < 0 ? '\u2212' : '') + tus + (d ? (lang === 'en' ? '.' : ',') + d : '');
 }
-const HBF_MERKE = /\[\[([a-z0-9.]+)\]\]/g;
+// (a key always has a dot; [[some-page]] without one is a link to another page, ui/07d-oppslag.js and tools/handbok/sider.mjs LENKE, OV2)
+const HBF_MERKE = /\[\[([a-z0-9]+(?:\.[a-z0-9]+)+)\]\]/g;
 // the keys a text asks for
 function hbMerker(s){ return [...String(s).matchAll(HBF_MERKE)].map(m => m[1]); }
 // a text with its marks filled in (a key that is not known leaves «?», and the unit test has said so before it gets here)

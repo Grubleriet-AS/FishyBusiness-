@@ -1,6 +1,6 @@
 # Håndboka som oppslagsverk (14.12.2026)
 
-Status: **OV1 bygd 14.12.2026** (Jonas: «Kjør på.»). Fasene står i køen som steg 240–246. Neste: OV2, `docs/planer/start/ov2-appen.md`.
+Status: **OV1 og OV2 bygd 14.12.2026** (Jonas: «Kjør på.»). Fasene står i køen som steg 240–249. Neste: OV2b (steg 247), `docs/planer/start/ov2b-forste-ti-minutter.md`, så OV3 (steg 242).
 
 ## Hva Jonas ba om
 
@@ -130,6 +130,15 @@ Gjelder hver side i OV3 og OV6, og hver side som skrives senere:
 - **Kjent og ikke rettet i OV1:** uten nett finnes sidene først etter at Håndboka er åpnet én gang med nett (tjenestearbeideren forhåndslagrer ikke `handbok.json`, og den er `hoy`: tas i OV4 som PR til Jonas om det trengs). En åpen fane fra forrige bygg kan hente nyere sider og vise «?» for et tall den ikke kjenner, til den lastes på nytt.
 - **Avklart av det som var usikkert:** tall som regnes i skjermkoden, ble ikke nødvendig i OV1: alt de tre sidene trenger, står i kjernen. Spørsmålet står fortsatt for Fiskeguidens `take` (OV3 og OV6).
 - **Ikke gjort:** tjenestearbeideren og serveren er ikke rørt og ikke prøvd for `/handbok/…` (OV4). Bølgegrensa per båt er ikke i tabellen: koden har flere grenser (`risk[0]`, `risk[1]`, `seaLim`, driftsplanens 95 %), og hvilken spilleren skal styre etter, må leses ut før den får en nøkkel (OV3).
+
+## Bygd i OV2 (steg 241, 14.12.2026)
+
+Det hele står i «Appen bygd om (OV2)» i `docs/systemer/opning-og-veiledning.md`. Kort:
+
+- **Forsida** med «Vanlige spørsmål», emnene og «Tips underveis» (dryppene, som før). **Søket** over sidene, Fiskeguiden, Lær mer, varekortene i Nettet og tipsene, med bøyninger og sammensetninger; ingen treff gir «Send spørsmålet». **Sidetypene** vises hver for seg. **`flater`** og `OPPSLAG.forFlate` står klare for Magnus (steg 244). `**fet**` og `[[side-id]]` i teksten; et tallmerke krever nå punktum.
+- **Tellingen:** `hbs`, `hbq` (søk uten treff) og `hbsvar`. Visningen i admin er OV7.
+- **Søkeprøven** (`tests/unit/hbsok.test.mjs`) har bare de tolv spørsmålene som har en side ennå; OV2b, OV3 og OV6 legger til sine. Prøven krever riktig side **først**, strengere enn «blant de tre første», siden tre sider ellers gjør prøven tom.
+- **Gemini (ett kall, før og etter i begge formater)** fant at radene ikke viste at de åpner noe, og at «Tips underveis» ikke sa hva det er: pil på radene og en linje under er lagt til. Ja/Nei er målt til minst 48 px med 14 px mellom. Gemini mente også at de grå merkelappene og den mørke paletten er svake i sollys; det er telefonens felles palett (D5), ikke Håndbokas, og er ikke endret her.
 
 ## Samordnet med Magnus (14.12.2026)
 

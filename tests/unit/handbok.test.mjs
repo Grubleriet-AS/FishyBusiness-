@@ -4,7 +4,8 @@
 // Seen red before the change: core/18-fakta.js was not in the template, so hbFakta did not exist.
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { les, lesAlle, tekster, pakke } from '../../tools/handbok/sider.mjs';
+import { readFileSync } from 'node:fs';
+import { les, lesAlle, tekster, pakke, menyer } from '../../tools/handbok/sider.mjs';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
 
@@ -53,9 +54,14 @@ export default function (t){
     t.eq(m[0].concat(m[1]).filter(k => K.hbFakta(k) === undefined), [], s.id + ': hvert merke finnes i spillets data');
     t.eq(m[0].slice().sort(), m[1].slice().sort(), s.id + ': norsk og engelsk ber om de samme tallene');
     t.eq(s.blokker.filter(b => b.tabell && !K.hbTabell(b.tabell, 'no')).map(b => b.tabell), [], s.id + ': hver tabell finnes');
-    t.ok([0, 1].every(l => tekster(s, l).every(x => !/\[\[|\]\]/.test(K.hbTekst(x, l ? 'en' : 'no')))), s.id + ': ingen merker står igjen etter utfyllingen');
+    // (a link to another page, [[side-id]] with no dot, stays on purpose and is made a button when shown, OV2)
+    t.ok([0, 1].every(l => tekster(s, l).every(x => !/\[\[|\]\]/.test(K.hbTekst(x, l ? 'en' : 'no').replace(/\[\[[a-z0-9][a-z0-9-]*\]\]/g, '')))), s.id + ': ingen merker står igjen etter utfyllingen');
   }
   t.eq(JSON.parse(pakke(sider)).sider.map(s => s.id), sider.map(s => s.id).sort(), 'pakka har sidene sortert etter id');
+  // (the kontroll 14.12.2026: the check above was red for any page with a link, which stays in the text on purpose. Seen red with the
+  // link in a copy of spilltid before the check took links out)
+  { const s = {tittel:['T', 'T'], blokker:[['Se [[line-staatid]], [[tid.rate]] ganger.', 'See [[line-staatid]], [[tid.rate]] times.']]};
+    t.ok([0, 1].every(l => tekster(s, l).every(x => !/\[\[|\]\]/.test(K.hbTekst(x, l ? 'en' : 'no').replace(/\[\[[a-z0-9][a-z0-9-]*\]\]/g, '')))), 'en lenke til en side er ikke et merke som står igjen'); }
 
   // the reader takes a page and nothing else
   const god = {id:'x', emne:'redskap', type:'fakta', tittel:['Norsk', 'English'], ord:[['a'], ['b']], blokker:[['Avsnitt.', 'Paragraph.'], {h:['Over', 'Head']}, {li:[['En', 'One']]}, {tabell:'baater'}], se:['y'], kilde:[['Kilde', 'Source']]};
@@ -70,4 +76,12 @@ export default function (t){
     'ord som én liste':med({ord:['a', 'b']}), 'ingen ord på engelsk':med({ord:[['a'], []]}), 'se på seg selv':med({se:['x']}), 'kilde på ett språk':med({kilde:[['Bare norsk']]}), 'byggets merke i teksten':med({blokker:[['@include(js/x.js)', 'x']]}),
     'usynlig tegn':med({blokker:[['a\u200bb', 'ab']]})};
   t.eq(Object.keys(feil).filter(k => !feil[k].feil || feil[k].s), [], 'det som ikke er en side, leses ikke');
+
+  // (OV2, with Magnus' menyer from PR #636) the menus a page may name in «flater» are read from the game's own lists: the phone's apps
+  // (APPS) and the drawer's pages (DRAWER). Seen red with the APPS pattern misspelt (null). And how many menus have no page yet (the
+  // plan: every menu shall have one; the handbook and the admin get no «?», ui/07e-hjelpknapp.js)
+  const M = menyer(SRC);
+  t.ok(M && M.size > 40 && ['vaer', 'kvote', 'regler', 'guide', 'lever', 'is', 'fiske', 'last'].every(f => M.has(f)) && !M.has('finnesikke'), 'menyene leses fra appene og skuffen (' + (M && M.size) + ')');
+  const med2 = new Set(sider.flatMap(s => s.flater || [])), alle = M ? [...M].filter(f => f !== 'handbok' && f !== 'admin') : [];
+  t.note('menyene uten side: ' + alle.filter(f => !med2.has(f)).length + ' av ' + alle.length);
 }

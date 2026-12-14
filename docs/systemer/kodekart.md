@@ -3038,16 +3038,16 @@ STYRINGEN: SHE IS CARRIED ALONG THE BANE WHILE THE GAME IS LOOKED AT (Autonav 2.
   - 49 `styrLeg(pl, g, find)`
   - 63 `styrWatch(pl, b, d)`
 
-## `src/js/core/18-fakta.js` (63 linjer)
+## `src/js/core/18-fakta.js` (64 linjer)
 
 The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
 - **1** The handbook's facts (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
   - 25 `hbFakta(key)`
   - 40 `hbVis(v, lang)`
-  - 49 `hbMerker(s)`
-  - 51 `hbTekst(s, lang)`
-  - 59 `hbTabell(key, lang)`
+  - 50 `hbMerker(s)`
+  - 52 `hbTekst(s, lang)`
+  - 60 `hbTabell(key, lang)`
 
 ## `src/js/ui/01-i18n.js` (120 linjer)
 
@@ -3403,7 +3403,7 @@ the old tabs live on as phone apps
   - 55 `ordl()`
   - 56 `ordEarlier()`
 
-## `src/js/ui/phone/03-regler.js` (73 linjer)
+## `src/js/ui/phone/03-regler.js` (76 linjer)
 
 the Regler app (R3 of the rules plan, 05.10.2026): «Her og nå» answers «can I fish here?» for your boat, gear and target where she is,
 
@@ -3413,8 +3413,9 @@ the Regler app (R3 of the rules plan, 05.10.2026): «Her og nå» answers «can 
   - 23 `ruChk()`
   - 25 `ruHere()`
   - 33 `ruCheck()`
-  - 48 `ruLearn()`
-  - 67 `regler()`
+  - 49 `ruLaerT()`
+  - 64 `ruLearn()`
+  - 70 `regler()`
 
 ## `src/js/ui/phone/04-kvote.js` (179 linjer)
 
@@ -3652,15 +3653,15 @@ Kystmegleren: boats players sell to each other (B1–B8 in docs/planer/etter-ton
   - 236 `mgAfter(key, okNo, okEn)`
   - 238 `mgAct(a, d)`
 
-## `src/js/ui/phone/14-act.js` (439 linjer)
+## `src/js/ui/phone/14-act.js` (452 linjer)
 
   - 6 `repayStore()`
   - 9 `act(a, d)`
   - 18 `navPush(a)`
 - **21** the receipt after a buy for kroner (Jonas 06.11.2026, Tony's test: «Det skal ikke være tvil om et kjøp er gjennomført»): one
-  - 26 `ownedTxt(w, s)`
-  - 41 `receipt(nm, w, s)`
-  - 51 `act0(a, d)`
+  - 27 `ownedTxt(w, s)`
+  - 42 `receipt(nm, w, s)`
+  - 52 `act0(a, d)`
 
 ## `src/js/ui/05b-work.js` (277 linjer)
 
@@ -3843,7 +3844,7 @@ Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
 - **1** Tilbakemelding: the players' feedback on the phone (05.10.2026)
 
-## `src/js/ui/06f-fishguide.js` (390 linjer)
+## `src/js/ui/06f-fishguide.js` (394 linjer)
 
 the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen der spillere kan gå inn å lese kjapt om hvor de burde
 
@@ -3915,7 +3916,7 @@ the phone's Fiskeguide app (08.10.2026; Jonas: «en intuitiv app til telefonen d
   - 308 `tipPlace(txt, T0, o)`
   - 333 `tipToast()`
 
-## `src/js/ui/07c-handbook.js` (316 linjer)
+## `src/js/ui/07c-handbook.js` (357 linjer)
 
 Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps every tip (docs/onboarding.md 3–4, Jonas 09–10.10.2026)
 
@@ -3932,11 +3933,13 @@ Håndboka: chapters 2–6 of the on-boarding as drips, and the app that keeps ev
   - 270 `appSeen(id)`
   - 271 `hbUpdate()`
 
-## `src/js/ui/07d-oppslag.js` (67 linjer)
+## `src/js/ui/07d-oppslag.js` (197 linjer)
 
-The handbook's pages in the game (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
+The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
 
-- **1** The handbook's pages in the game (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
+- **1** The handbook's pages in the game (OV1–OV2, 14.12.2026, docs/planer/handbok-oppslagsverk.md)
+- **36** the search (OV2). The words of the search, without the small ones, each matched against the words of a page: the title counts
+- **135** one page as HTML, by its type: a fakta page as it is written, sideomside with the table first, veivalg with each way (a
 
 ## `src/js/ui/07e-hjelpknapp.js` (54 linjer)
 

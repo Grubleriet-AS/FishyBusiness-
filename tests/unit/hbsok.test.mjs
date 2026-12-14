@@ -1,0 +1,89 @@
+// The handbook's search (OV2, 14.12.2026; ui/07d-oppslag.js OPPSLAG.sok): the questions players asked on Discord (the list at the end
+// of docs/planer/handbok-oppslagsverk.md), written as they asked them, each find the page that answers it among the three first hits,
+// though they use other words than the page's title. Run on the pages in src/handbok/ as the build reads them, with the core's own
+// numbers filled in. Only the questions that have a page yet are here; OV3 and OV6 add theirs with their pages.
+// Seen red before the change: against OV1's search (OPPSLAG.finn, the whole search text in a page's text) not one of the questions
+// found its page (the test falls back to finn when sok is not there).
+// Also: the link to another page ([[side-id]], no dot) and a fact's key ([[a.b]], a dot) are never mistaken for each other.
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { lesAlle, pakke, lenker, les } from '../../tools/handbok/sider.mjs';
+
+const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
+const PAKKE = pakke(lesAlle(SRC));
+export const scripts = ['js/ui/07d-oppslag.js'];
+// (the pages as the game fetches them, handbok.json)
+export const stubs = {fetch:() => Promise.resolve({ok:true, json:() => Promise.resolve(JSON.parse(PAKKE))})};
+
+// [the question as a player wrote it, the page that answers it, the language]
+const SPM = [
+  ['Hvor lenge skal en line stå ute?', 'line-staatid'],
+  ['Hvor lenge skal krabbeteiner stå?', 'line-staatid'],
+  ['Hvor lenge lar mannskapet garna stå?', 'line-staatid'],
+  ['Betyr kg/t ekte timer eller spilltimer?', 'spilltid'],
+  ['Hvor mange garn og stamper kan båten ha?', 'baatene-side-om-side'],
+  ['Plastsnekke eller vente til plastsjark?', 'baatene-side-om-side'],
+  ['Havsjark eller hurtigsjark?', 'baatene-side-om-side'],
+  ['Hva er neste båt etter havsjarken?', 'baatene-side-om-side'],
+  ['Hvor mange juksamaskiner har hver båt?', 'baatene-side-om-side'],
+  ['How long should a line stand?', 'line-staatid', 'en'],
+  ['Is kg/h real hours or game hours?', 'spilltid', 'en'],
+  ['How many jigging reels does each boat have?', 'baatene-side-om-side', 'en'],
+];
+
+export default async function (t){
+  const K = t.K, O = K.OPPSLAG, S = K.newState(); K.set('S', S);
+  t.ok(O && typeof O.hent === 'function', 'OPPSLAG er lastet oppå kjernen');
+  if (!O) return;
+  await O.hent();
+  t.ok(O.klar(), 'sidene er hentet');
+  const finn = (q, l) => { S.lang = l || 'no'; return O.sok ? O.sok(q).sider.map(r => r.d.id) : O.finn(q).map(s => s.id); };
+  // (the start message asks for the page among the three first; with three pages so far that says little, so the check is that it is
+  // the first, and that the other pages do not come along on one shared word)
+  for (const [q, id, l] of SPM){ const r = finn(q, l); t.ok(r[0] === id, '«' + q + '» finner ' + id + ' først (fikk ' + JSON.stringify(r.slice(0, 3)) + ')'); }
+  if (O.sok){ t.eq(SPM.filter(([q, id, l]) => { S.lang = l || 'no'; return O.sok(q).ubesvart; }).map(x => x[0]), [], 'et spørsmål som har sin side, regnes som besvart'); S.lang = 'no'; }
+  t.eq(finn('Hvor lenge skal en line stå ute?'), ['line-staatid'], 'en side som bare deler ett ord med spørsmålet, er ikke et treff');
+  S.lang = 'no';
+  if (!O.sok) return;
+  // the words: small words gone, inflections and compounds match, unlike words do not
+  t.eq(O.ordAv('Hva gjør jeg når torskekvota er fisket opp?'), ['gjør', 'torskekvota', 'fisket'], 'småordene tas bort');
+  // (the kontroll 14.12.2026: «is» was an English small word in a Norwegian search too, so «hvor får jeg is» found nothing. Seen red: [])
+  t.eq([O.ordAv('Hvor får jeg is?', 0), O.ordAv('Where is the ice?', 1), O.ordAv('mye is og and', 0)], [['is'], ['ice'], ['is', 'and']], 'småordene er hvert språks egne');
+  // a search no page answers well (no page has more than half its words) is told apart, so it is counted and «Send spørsmålet» is offered
+  // (the kontroll 14.12.2026: one word in common with a page made a question «answered». Seen red: undefined)
+  t.eq([O.sok('Hvordan får mannskapet bedre mat?').ubesvart, O.sok('Hvor lenge skal en line stå ute?').ubesvart, O.sok('xqzv').ubesvart], [true, false, true], 'et søk ingen side svarer godt på, skilles ut');
+  t.eq([O.likt('kvota', 'kvoten'), O.likt('line', 'lina'), O.likt('båt', 'båtene'), O.likt('spilltimer', 'timer'), O.likt('kvote', 'kvotefaktor')].map(v => v > 0), [true, true, true, true, true], 'bøyninger og sammensetninger treffer');
+  t.eq([O.likt('lin', 'lim'), O.likt('båt', 'bål'), O.likt('garn', 'gass'), O.likt('torsk', 'hyse')], [0, 0, 0, 0], 'ulike ord treffer ikke');
+  // a search with nothing to find says so (the app offers «Send spørsmålet»)
+  t.ok(O.sok('xqzv blørp').tom, 'et søk uten treff er tomt');
+  t.ok(!O.sok('').sider.length, 'et tomt søk gir ingen treff');
+  // the page a place in the game belongs to: none of the three pages has one yet, and a place that is not a page's gives null
+  t.eq([O.forFlate('vaer'), O.forFlate('finnesikke')], [null, null], 'forFlate gir null for en flate uten side');
+  { const J = JSON.parse(PAKKE); J.sider.push({id:'vei-prove', emne:'kvote', type:'veivalg', tittel:['Kvota er full', 'The quota is full'], ord:[['full'], ['full']], blokker:[['Tre veier.', 'Three ways.'], {h:['Vent', 'Wait']}, ['Vent til nyttår.', 'Wait.'], {h:['Bytt', 'Change']}, {li:[['Bytt båt, se [[spilltid]].', 'Change.']]}]},
+      {id:'spm-prove', emne:'spillet', type:'sporsmaal', tittel:['Spørsmål', 'Question'], ord:[['x'], ['x']], blokker:[{h:['Over', 'Head']}, ['Svaret er **ja**.', 'Yes.'], ['Mer.', 'More.']]});
+    J.sider.push({id:'fet-prove', emne:'spillet', type:'fakta', tittel:['Fet', 'Bold'], ord:[['x'], ['x']], blokker:[['Se **a*b** her.', 'See.']]});
+    J.sider.push({id:'vaer-prove', emne:'sikkerhet', type:'fakta', tittel:['Været', 'The weather'], ord:[['vær'], ['weather']], blokker:[['Tekst.', 'Text.']], flater:['vaer', 'lever']});
+    const K2 = t.fresh({fetch:() => Promise.resolve({ok:true, json:() => Promise.resolve(J)})}); K2.set('S', K2.newState()); await K2.OPPSLAG.hent();
+    t.eq([K2.OPPSLAG.forFlate('vaer'), K2.OPPSLAG.forFlate('lever'), K2.OPPSLAG.forFlate('kvote')].map(s => s && s.id), ['vaer-prove', 'vaer-prove', null], 'forFlate gir siden som har flaten');
+    // the four types as they are shown: veivalg with each way a card of its own, sporsmaal with the answer (its first paragraph) set
+    // apart, sideomside with the table first, fakta as written; bold, and a link to a page by its title
+    const H = id => K2.OPPSLAG.html(id), cnt = (s, x) => s.split(x).length - 1;
+    const v = H('vei-prove'), q = H('spm-prove'), b = H('baatene-side-om-side'), f = H('line-staatid');
+    t.eq([cnt(v, 'class="hb-vei"'), v.indexOf('Tre veier') < v.indexOf('class="hb-vei"'), cnt(v, 'data-pa="hbside" data-id="spilltid"')], [2, true, 1], 'veivalg: hver vei er et kort, teksten før dem står over, lenka er en knapp');
+    t.eq([cnt(q, 'class="hb-svar"'), q.includes('<p class="hb-svar">Svaret er <b>ja</b>.</p>'), q.includes('<p>Mer.</p>')], [1, true, true], 'sporsmaal: bare det første avsnittet er svaret, uthevet, med fet skrift');
+    t.ok(H('fet-prove').includes('<b>a*b</b>'), 'en fet med en stjerne inni vises fet');
+    t.ok(b.indexOf('hb-tw') > 0 && b.indexOf('hb-tw') < b.indexOf('<p>'), 'sideomside: tabellen står først');
+    t.ok(f.includes('<h5>') && !f.includes('class="hb-svar"') && !f.includes('class="hb-vei"'), 'fakta: som den er skrevet');
+    t.ok([v, q, b, f].every(x => x.includes('data-pa="hbsvar"')), 'hver side spør «Fant du svaret?»'); }
+  // the two marks: a link has no dot, a key has one
+  t.eq(K.hbMerker('[[spilltid]] [[line-staatid]] [[tid.rate]]'), ['tid.rate'], 'en lenke til en side er ikke et tallmerke');
+  t.eq(lenker('[[spilltid]] [[line-staatid]] [[tid.rate]]'), ['spilltid', 'line-staatid'], 'et tallmerke er ikke en lenke');
+  t.eq(K.hbTekst('Se [[spilltid]], [[tid.rate]] ganger.', 'no'), 'Se [[spilltid]], ' + K.GAME_RATE + ' ganger.', 'lenka står urørt når tallene fylles inn');
+  // the page shown: bold, a link to a page by its title, and a link to a page that is not there shows nothing (the build stops it first)
+  const side = {id:'x', emne:'spillet', type:'sporsmaal', tittel:['T', 'T'], ord:[['a'], ['a']], blokker:[['Svaret er **ja**, se [[spilltid]] og [[finnes-ikke]].', 'Yes.'], ['Mer.', 'More.']]};
+  t.eq(les('x.json', JSON.stringify(side)).feil, undefined, 'fet skrift og lenker er lov i en side');
+  t.ok(les('x.json', JSON.stringify(Object.assign({}, side, {blokker:[['En **halv fet.', 'Half.']]}))).feil, 'en fet som ikke lukkes, stoppes');
+  t.ok(les('x.json', JSON.stringify(Object.assign({}, side, {tittel:['En **fet** tittel', 'A title']}))).feil && les('x.json', JSON.stringify(Object.assign({}, side, {tittel:['Se [[spilltid]]', 'A title']}))).feil, 'en tittel med fet skrift eller en lenke stoppes');
+  t.ok(les('x.json', JSON.stringify(Object.assign({}, side, {flater:['vaer', 'vaer']}))).feil && les('x.json', JSON.stringify(Object.assign({}, side, {flater:['Vær']}))).feil, 'flater med en meny to ganger eller et navn som ikke er en id, stoppes');
+  t.eq(les('x.json', JSON.stringify(Object.assign({}, side, {flater:['vaer', 'lever']}))).s.flater, ['vaer', 'lever'], 'flater leses');
+}

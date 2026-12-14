@@ -500,6 +500,8 @@ for _f in ('tools/autonav/hvorfor.py', 'tools/autonav/renner.py', 'tools/autonav
 # The handbook's pages (OV1, 14.12.2026, docs/planer/handbok-oppslagsverk.md): the facts in the core (the unit test handbok.test.mjs holds
 # every mark of every page), the pages in the game and the reader of the page files, all seen by hbtest (the pages fetched, found and shown)
 for _f in ('src/js/ui/07d-oppslag.js', 'src/js/core/18-fakta.js', 'tools/handbok/sider.mjs'): COVER[_f] = ['hbtest']
+# (OV2: the search reads the fish guide, Lær mer and the item cards, and opens them there; hbtest point 7 tries each)
+for _f in ('src/js/ui/06f-fishguide.js', 'src/js/ui/phone/03-regler.js', 'src/js/ui/phone/14-act.js', 'src/js/ui/05a-itemcard.js'): COVER[_f] = list(dict.fromkeys(COVER.get(_f, []) + ['hbtest']))
 
 # The «?» in every menu (steg 244, ui/07e-hjelpknapp.js, sak #629): the title bar, the drawer's head, the handbook page it opens and the
 # field «flater» of the page files, all seen by hjelpknapptest (the unit test hjelpknapp.test.mjs holds the field and the menus)
@@ -634,7 +636,8 @@ def report(r):
 
 # what the unit tests read: the core, the boat models (tests/unit/vessel3d.test.mjs builds every model from src/data/ in Node, 01.11.2026),
 # the fishing data (tests/unit/fiske.test.mjs, B1 01.11.2026), and the fishing grounds (tests/unit/felt.test.mjs, Ø14 F1 08.11.2026)
-UNIT_SRC = ('src/js/core/', 'tests/unit/', 'src/js/vessel3d.js', 'src/js/figpose.js', 'src/data/folk2.b64', 'src/js/deckcrew.js', 'src/data/boat-', 'src/data/fiske.json', 'src/data/fiske-arter.json', 'tools/npc/fiske.py', 'src/data/rules.json', 'build.mjs', 'src/data/felt', 'tools/npc/felt.py')
+UNIT_SRC = ('src/js/core/', 'tests/unit/', 'src/js/vessel3d.js', 'src/js/figpose.js', 'src/data/folk2.b64', 'src/js/deckcrew.js', 'src/data/boat-', 'src/data/fiske.json', 'src/data/fiske-arter.json', 'tools/npc/fiske.py', 'src/data/rules.json', 'build.mjs', 'src/data/felt', 'tools/npc/felt.py',
+  'src/js/ui/07d-oppslag.js', 'tools/handbok/', 'src/handbok/')   # (OV2: the handbook's search is tried in Node, tests/unit/hbsok.test.mjs, on the pages as the build reads them)
 
 
 def main():

@@ -8594,3 +8594,26 @@
 2026-12-14 12:05	hjelpknapp-244	fb8db3d16	hjelpknapptest	OK	37	lite	samtidig	
 2026-12-14 12:05	hjelpknapp-244	fb8db3d16	hbtest	OK	13	lite	samtidig	
 2026-12-14 12:06	hjelpknapp-244	fb8db3d16	docktest	OK	54	lite	samtidig	
+2026-12-14 12:05	ccr-5e1ba2f4-pusvyd	1382d31+	hbtest	OK	41	lite	samtidig	
+2026-12-14 12:05	ccr-5e1ba2f4-pusvyd	1382d31+	itemcardtest	FEIL	17	lite	samtidig	FEIL hele Håndboka igjen; oppslagskapitlet har ingen prikker og ingen «Jeg kan dette»  {'n': 0, 'dots': 0, 'skip': 0, 'chs': 7}
+2026-12-14 12:05	ccr-5e1ba2f4-pusvyd	1382d31+	rulestest	FEIL	6	lite	samtidig	FEIL R3: the Regler app: here and now with the grid of species and gear, a tap shows the check, and ten rules told plainly (the catch over the quota from steg 1
+2026-12-14 12:05	ccr-5e1ba2f4-pusvyd	1382d31+	trinntest	OK	19	lite	samtidig	
+2026-12-14 12:08	ccr-5e1ba2f4-pusvyd	1382d31+	hbtest	OK	40	lite	samtidig	
+2026-12-14 12:08	ccr-5e1ba2f4-pusvyd	1382d31+	itemcardtest	OK	18	lite	samtidig	
+2026-12-14 12:08	ccr-5e1ba2f4-pusvyd	1382d31+	rulestest	OK	6	lite	samtidig	
+2026-12-14 12:09	ccr-5e1ba2f4-pusvyd	1382d31+	telefontilbake	OK	28	lite	samtidig	
+2026-12-14 12:09	ccr-5e1ba2f4-pusvyd	1382d31+	vederlagvarsel	OK	16	lite	samtidig	
+2026-12-14 12:09	ccr-5e1ba2f4-pusvyd	1382d31+	guidetest	OK	10	lite	samtidig	
+2026-12-14 12:15	ccr-5e1ba2f4-pusvyd	1382d31+	hbtest	OK	39	lite	samtidig	
+2026-12-14 12:15	ccr-5e1ba2f4-pusvyd	1382d31+	telefontilbake	OK	27	lite	samtidig	
+2026-12-14 12:25	ccr-5e1ba2f4-pusvyd	1382d31+	hbtest	OK	43	lite	samtidig	
+2026-12-14 12:25	ccr-5e1ba2f4-pusvyd	1382d31+	itemcardtest	OK	17	lite	samtidig	
+2026-12-14 12:25	ccr-5e1ba2f4-pusvyd	1382d31+	telefontilbake	OK	26	lite	samtidig	
+2026-12-14 12:46	ccr-5e1ba2f4-pusvyd	1382d31+	hbtest	OK	42	lite	alene	
+2026-12-14 12:50	ccr-5e1ba2f4-pusvyd	11c6d96+	hbtest	OK	46	lite	samtidig	
+2026-12-14 12:50	ccr-5e1ba2f4-pusvyd	11c6d96+	itemcardtest	OK	18	lite	samtidig	
+2026-12-14 12:50	ccr-5e1ba2f4-pusvyd	11c6d96+	telefontilbake	OK	28	lite	samtidig	
+2026-12-14 12:53	ccr-5e1ba2f4-pusvyd	0103fd2	hjelpknapptest	OK	57	lite	samtidig	
+2026-12-14 12:53	ccr-5e1ba2f4-pusvyd	0103fd2	hbtest	OK	46	lite	samtidig	
+2026-12-14 12:54	ccr-5e1ba2f4-pusvyd	0103fd2	itemcardtest	OK	17	lite	samtidig	
+2026-12-14 12:54	ccr-5e1ba2f4-pusvyd	0103fd2	telefontilbake	OK	25	lite	samtidig	
