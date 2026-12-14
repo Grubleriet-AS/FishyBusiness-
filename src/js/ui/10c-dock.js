@@ -482,7 +482,7 @@ const DOCK = (() => {
     if (here && OWNTOP.includes(pg)) return h.replace(NEARCARD, '');   // (D3: the shop's own compact top says the place, phone/13b-nettet.js shopTop)
     if (here) return '<div class="pl-head here"><span>' + L('Du er her', 'You are here') + '</span><b>' + portById(b.port).name + '</b></div>' + h.replace(NEARCARD, '');
     const n = placesNear(b.pos, k, 1)[0];
-    const head = '<div class="pl-head"><span>' + L('Nærmeste ' + N[0], 'Nearest ' + N[1]) + '</span><b>' + (n ? n.pt.name + ' · ' + fmt(n.d / NM, 1) + ' nm' : '–') + '</b>' + (n ? '<button class="ph-btn p" data-pa="goplace" data-id="' + n.pt.id + '">' + L('Autonav dit', 'Autonav there') + '</button>' : '') + '</div>';
+    const head = '<div class="pl-head"><span>' + L('Nærmeste ' + N[0], 'Nearest ' + N[1].replace(/^the /, '')) + '</span><b>' + (n ? n.pt.name + ' · ' + fmt(n.d / NM, 1) + ' nm' : '–') + '</b>' + (n ? '<button class="ph-btn p" data-pa="goplace" data-id="' + n.pt.id + '">' + L('Autonav dit', 'Autonav there') + '</button>' : '') + '</div>';
     const why = n ? L('Kjøpes ved ' + N[0] + ' i ' + n.pt.name, 'Bought at ' + N[1] + ' in ' + n.pt.name) : L('Kjøpes ved ' + N[0], 'Bought at ' + N[1]);
     return head + h.replace(NEARCARD, '').replace(/<button((?:(?!data-why)[^>])*?)\sdisabled(?=[\s>=])/g, (m, a) => '<button' + a + ' data-why="' + why + '" disabled');
   }

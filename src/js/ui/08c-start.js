@@ -86,16 +86,17 @@ function showStart(done){
     const d = Math.floor((o + 0) / 24) - Math.floor(H0 / 24); return L('Uvær nå · åpner igjen ca. ', 'Heavy weather now · opens again about ') + (d === 0 ? '' : d === 1 ? L('i morgen ', 'tomorrow ') : dayStr(o) + ' ') + L('kl. ', '') + hm(Math.round(o)); };
   // the best now: the top of the list, marked; no map (Jonas 08.10.2026: «Fjern kartet fra start-skjermen for nye brukere»)
   const TOP = 12, rec = new Set(ports.filter(x => x.wx.ok).slice(0, TOP).map(x => x.pt.id));
-  const spN = sp => SPECIES[sp] ? (S.lang === 'no' ? SPECIES[sp].no : SPECIES[sp].en).toLowerCase() : sp;
+  // (English keeps the capital of a proper name: «Greenland halibut», «Norway lobster», steg 234)
+  const spN = sp => !SPECIES[sp] ? sp : S.lang === 'no' ? SPECIES[sp].no.toLowerCase() : SPECIES[sp].en.replace(/^(?!Greenland|European|Norway|Atlantic|Arctic)\w+/, w => w.toLowerCase());
   const item = (x, i) => '<button class="st-it' + (rec.has(x.pt.id) ? ' rec' : '') + (x.wx.ok ? '' : ' wx') + '" data-id="' + x.pt.id + '" data-q="' + x.pt.name.toLowerCase() + '"><b>' + (i != null ? (i + 1) + '. ' : '') + x.pt.name + '</b><small>' + (x.wx.ok ? '' : '<span class="st-wx">' + openTx(x) + '</span><br>') +
     (x.pt.id === HOME0 ? L('Fars naust. Fisken leveres i Botnhamn', 'Father’s boathouse. The catch is landed at Botnhamn') + (x.now.length ? ' · ' : '') : '') +
-    (x.now.length ? L('Landes nå: ', 'Landed now: ') + x.now.map(spN).join(', ') : L('Lite å levere nå', 'Little landed now')) +
-    (x.small >= 0.3 ? L(' · mye fra små båter', ' · much from small boats') : '') + '</small></button>';
+    (x.now.length ? L('Landes nå: ', 'Landing now: ') + x.now.map(spN).join(', ') : L('Lite å levere nå', 'Little landing now')) +
+    (x.small >= 0.3 ? L(' · mye fra små båter', ' · much of it from small boats') : '') + '</small></button>';
   const best = ports.filter(x => x.wx.ok).slice(0, TOP).map((x, i) => item(x, i)).join('');
   const byReg = REGIONS.map(r => { const xs = ports.filter(x => x.region === r[0]); return xs.length ? '<details class="st-reg"><summary>' + L(r[1], r[2]) + ' <span>' + xs.length + '</span></summary>' + xs.map(x => item(x)).join('') + '</details>' : ''; }).join('');
   el.innerHTML = '<div class="st-box">' + head + '<p class="st-lead">' +
     (mv ? L('Velg det nye hjemstedet. Fars naust og hjemhavna flyttes dit, men båten flyttes ikke: du seiler dit selv. ' + (cost ? 'Flyttelasset koster ' + kr(cost) + '.' : 'Denne flyttingen er gratis.') + ' Steder med uvær akkurat nå står grått og kan velges når det har løyet.', 'Choose the new home. Father’s boathouse and your home harbour go there, but the boat is not moved: you sail there yourself. ' + (cost ? 'The move costs ' + kr(cost) + '.' : 'This move is free.') + ' Places with heavy weather right now are grey and can be chosen when it has eased.') :
-    L('Velg hvor langs kysten du tar over. Øverst står stedene der det er mest å tjene akkurat nå. Vil du heller starte nær der du bor, kan du søke eller bla etter landsdel. Steder med uvær akkurat nå står grått, med når det ventes å løye.', 'Choose where along the coast you take over. At the top are the places where there is most to earn right now. If you would rather start near where you live, search or browse by region. Places with heavy weather right now are grey, with when it is expected to ease.')) +
+    L('Velg hvor langs kysten du tar over. Øverst står stedene der det er mest å tjene akkurat nå. Vil du heller starte nær der du bor, kan du søke eller bla etter landsdel. Steder med uvær akkurat nå står grått, med når det ventes å løye.', 'Choose where along the coast you take over. At the top are the places where you can earn the most right now. If you would rather start near where you live, search or browse by region. Places with heavy weather right now are greyed out, with the time it is expected to ease.')) +
     (mv ? '<br><button type="button" id="stNo">' + L('Avbryt', 'Cancel') + '</button>' : '') +
     '</p><input type="search" id="stQ" class="st-q" autocomplete="off" placeholder="' + L('Søk etter et sted', 'Search for a place') + '">' +
     '<div class="st-list" id="stHits" hidden></div><div class="st-list" id="stAll"><h3 class="st-h">' + L('Best akkurat nå', 'Best right now') + '</h3>' + best +
@@ -107,7 +108,7 @@ function showStart(done){
     const c = ports.find(x => x.pt.id === id); if (!c || !c.wx.ok) return; sel = c;
     el.querySelectorAll('.on').forEach(e => e.classList.remove('on')); el.querySelectorAll('[data-id="' + id + '"]').forEach(e => e.classList.add('on'));
     const p = el.querySelector('#stPick'); p.hidden = false; const rg = REGIONS.find(r => r[0] === sel.region);
-    el.querySelector('#stPickTx').innerHTML = '<b>' + sel.pt.name + '</b> · ' + L(rg[1], rg[2]) + (sel.pt.mk ? '<br><small>' + sel.pt.mk.ids.length + L(' mottak · ', ' receivers · ') + fmt(sel.pt.mk.kg / 1000, 0) + L(' t i året', ' t a year') + '</small>' : '');
+    el.querySelector('#stPickTx').innerHTML = '<b>' + sel.pt.name + '</b> · ' + L(rg[1], rg[2]) + (sel.pt.mk ? '<br><small>' + sel.pt.mk.ids.length + L(' mottak · ', sel.pt.mk.ids.length === 1 ? ' fish plant · ' : ' fish plants · ') + fmt(sel.pt.mk.kg / 1000, 0) + L(' t i året', ' tonnes a year') + '</small>' : '');
   };
   el.addEventListener('click', e => { const t = e.target.closest('[data-id]'); if (t) pick(t.dataset.id); });
   // the search: by the place's name, over the whole coast

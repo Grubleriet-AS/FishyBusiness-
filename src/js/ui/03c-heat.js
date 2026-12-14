@@ -124,7 +124,7 @@ function heatBox(on){
   const range = fmt(HEAT.tiers[tier].r * 2 / NM, 1) + ' nm';
   // the box shows the scale and the species, never a number for the fish (Jonas 09.10.2026: «Den skal ikke vise estimert fangstrate»);
   // the species button opens a small list to pick from
-  el.innerHTML = '<small>' + title.toUpperCase() + ' · ' + range + '</small><span class="hb-row"><span class="hb-lab">' + L('lite', 'little') + '</span><span class="hb-bar" style="background-image:' + heatBar(tier === 'basic') + '"></span><span class="hb-lab">' + L('mye fisk', 'much fish') + '</span>' +
+  el.innerHTML = '<small>' + title.toUpperCase() + ' · ' + range + '</small><span class="hb-row"><span class="hb-lab">' + L('lite', 'few') + '</span><span class="hb-bar" style="background-image:' + heatBar(tier === 'basic') + '"></span><span class="hb-lab">' + L('mye fisk', 'lots of fish') + '</span>' +
     (pick ? '<button type="button" class="hb-sp" data-hm="1" aria-expanded="' + !!HP.menu + '">' + nm(sp) + ' ' + (HP.menu ? '▴' : '▾') + '</button>' : '') + '</span>' +
     // (the note, 07.12.2026: a player read white as «null sei» and landed 248 kg of it; each species is drawn against its own level,
     // HEATSC in core/12-heat.js, and white is the scale's «lite», not an empty sea)

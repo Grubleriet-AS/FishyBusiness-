@@ -10,7 +10,7 @@ function achShow(fresh){
   if (!achLive()) return;
   const items = fresh.filter(f => f.a || f.long), chs = fresh.filter(f => f.ch != null);
   // many at once (a played game, or a chapter opening with several taken): one card
-  if (items.length >= 3){ achCard(AL('Første uke på sjøen', 'The first week at sea'), AL('Dette har du allerede gjort, og gavene ligger klare:', 'This you have already done, and the gifts are ready:'), items); }
+  if (items.length >= 3){ achCard(AL('Første uke på sjøen', 'The first week at sea'), AL('Dette har du allerede gjort, og gavene ligger klare:', 'You have already done these, and the gifts are ready:'), items); }
   else for (const f of items) ACHQ.push(f);
   for (const c of chs) achChapterCard(c.ch);
   achPump();
@@ -32,7 +32,7 @@ function achWhenFree(f){ const go = () => { const m = document.getElementById('m
 function achCard(title, lead, items){
   achWhenFree(() => { modal('<div class="ob achc"><h2>' + title + '</h2><p>' + lead + '</p><ul class="ach-list">' +
     items.map(f => '<li><b>' + (f.a ? AL(f.a.n[0], f.a.n[1]) : AL(f.long.n[0], f.long.n[1]) + ' · ' + achTierTxt(f.long, f.tier)) + '</b>' + (f.g ? '<span>' + AL(f.g.t[0], f.g.t[1]) + '</span>' : '') + '</li>').join('') + '</ul>' +
-    '<div class="btns"><button class="btn" data-close>' + AL('Videre', 'Carry on') + '</button><button class="btn primary" data-close id="achOpen">' + AL('Åpne Merker', 'Open Badges') + '</button></div></div>');
+    '<div class="btns"><button class="btn" data-close>' + AL('Videre', 'Carry on') + '</button><button class="btn primary" data-close id="achOpen">' + AL('Åpne Merker', 'Open Milestones') + '</button></div></div>');
     document.getElementById('achOpen').addEventListener('click', () => { PHONE.show(true); PHONE.open('merker'); }); });
 }
 function achChapterCard(ch){
@@ -41,7 +41,7 @@ function achChapterCard(ch){
     AL('Skrogfargen «Kystfisker» er din i Malerverkstedet. Merkene går videre, uten slutt.', 'The hull colour «Kystfisker» is yours in the paint shop. The badges go on, without end.')][ch];
   const next = ch + 1 < ACH_CH.length ? '<p class="ph-note">' + AL('Neste kapittel: «' + ACH_CH[ch + 1][0] + '».', 'Next chapter: «' + ACH_CH[ch + 1][1] + '».') + '</p>' : '';
   achWhenFree(() => { modal('<div class="ob achc"><p class="reg-from">' + AL('Kapittel ' + (ch + 1) + ' fullført', 'Chapter ' + (ch + 1) + ' complete') + '</p><h2>' + AL(ACH_CH[ch][0], ACH_CH[ch][1]) + '</h2><p>' + rew + '</p>' + next +
-    '<div class="btns"><button class="btn primary" data-close id="achOpen">' + AL('Åpne Merker', 'Open Badges') + '</button></div></div>');
+    '<div class="btns"><button class="btn primary" data-close id="achOpen">' + AL('Åpne Merker', 'Open Milestones') + '</button></div></div>');
     document.getElementById('achOpen').addEventListener('click', () => { PHONE.show(true); PHONE.open('merker'); }); });
 }
 // ---- the Merker app's pages (ui/05-phone.js merker) ----

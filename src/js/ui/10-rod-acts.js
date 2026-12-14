@@ -116,7 +116,7 @@ function toastAsk(text){ toast(text, 10000); const el = $('toast'); if (!el || !
   if (!toastAsk.w){ toastAsk.w = new MutationObserver(() => { if (!el.querySelector('.tst-btn')) el.classList.remove('act'); }); toastAsk.w.observe(el, {childList:true}); }
   const b = document.createElement('button'); b.className = 'ph-btn p tst-btn'; b.textContent = S.lang === 'no' ? 'Svar' : 'Answer';
   b.addEventListener('click', e => { e.stopPropagation(); toastClear(); if (typeof DOCK !== 'undefined') DOCK.open('arbeid'); }); el.appendChild(b); el.classList.add('act'); }
-hooks.onMsg = () => { PHONE.setBadge(); const m = S.msgs[S.msgs.length - 1]; if (m && !PHONE.isOpen()){ const tx = '✉ ' + m.from + ': ' + (S.lang === 'no' ? m.no : m.en); if (msgAskOpen(m)) toastAsk(tx); else toast(tx, 10000); } if (PHONE.isOpen() && (PHONE.app === 'meld' || PHONE.app === 'home')) PHONE.render(); };
+hooks.onMsg = () => { PHONE.setBadge(); const m = S.msgs[S.msgs.length - 1]; if (m && !PHONE.isOpen()){ const tx = '✉ ' + msgFrom(m.from) + ': ' + (S.lang === 'no' ? m.no : m.en); if (msgAskOpen(m)) toastAsk(tx); else toast(tx, 10000); } if (PHONE.isOpen() && (PHONE.app === 'meld' || PHONE.app === 'home')) PHONE.render(); };
 $('instrBtn').onclick = () => { S.settings.instr = S.settings.instr === false; save(); updateMapButtons(); INSTR.show(); };
 // the chart is drawn once the game is built (11-boot.js); a theme change before that waits for it
 if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S && SIMREADY) renderBase(); });

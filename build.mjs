@@ -241,7 +241,7 @@ if (!ONE){
     ['<meta property="og:url" content="https://detstorebla.no/">', '<meta property="og:url" content="https://thecoldbluegame.com/">'],
     ['<span class="ld-k">Kystfiske langs norskekysten</span>', '<span class="ld-k">Coastal fishing in Norway</span>'],
     ['<b class="ld-t">' + svg('logo.svg') + '</b>', '<b class="ld-t">' + svg('logo-en.svg') + '</b>'],
-    ['<span class="ld-s">Laster kysten …</span>', '<span class="ld-s">Loading the coast …</span>'],
+    ['<span class="ld-s">Laster kysten …</span>', '<span class="ld-s">Loading the coast…</span>'],
     ...(PWA ? [[PWA_HEAD, PWA_HEAD.replace('manifest.webmanifest', 'manifest-en.webmanifest').replace('favicon.svg', 'favicon-en.svg').replaceAll('icon-192.png', 'icon-en-192.png')]] : [])]) en = swap(en, a, b);
   writeFileSync(join(DIST, 'index-en.html'), en); packed(join(DIST, 'index-en.html'), en);
   console.log(`${basename(DIST)}/index-en.html: The Cold Blue's door (thecoldbluegame.com), the same scripts`);
