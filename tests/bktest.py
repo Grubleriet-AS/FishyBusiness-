@@ -46,6 +46,7 @@ async def main():
         # 3. the jig hardly takes it, the bank line does; the end lines take time on deep water
         r = await pg.evaluate("""(() => { const R = {}, b = S.boat, E = window.EDGE; S.t = Math.round(HOUR(2028, 5, 10, 6) * 60);
           S.stock = initStock(); S.bstk = {}; S.hold = []; S.facc = {}; S.fnext = {}; b.gear = true; S.equip.jukse = 2; b.ice = 500; S.settings.gut = true; S.settings.ice = true;
+          S.fm = {...(S.fm || {}), b:true};   // (blad B: without it live Greenland halibut over the 7 % bycatch share goes back, #341)
           atSea(E); b.status = 'fishing'; b.fishUntil = S.t + 480; for (let i = 0; i < 480 && b.status === 'fishing'; i++){ S.t++; fish(S.t / 60, 5, 0.5); }
           R.jig = Math.round(S.hold.filter(x => x.sp === 'blakveite').reduce((a, x) => a + x.kg, 0)); R.jigAll = Math.round(holdTotal());
           S.hold = []; S.pgear = newPGear(); S.pgear.kits.n = 2; S.pgear.lines.bank = {n:10, baited:10, bt:{makrell:10}}; S.equip.linehaler = true; S.crew = [hand()];
