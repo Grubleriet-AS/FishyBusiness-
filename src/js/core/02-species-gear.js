@@ -272,7 +272,8 @@ function letGo(sp, w, p, H){ const s = SPECIES[sp]; return w < minKgAt(sp, p) ||
 // høstet i strid med bestemmelser gitt i eller med hjemmel i havressursloven. Slik fangst skal straks slippes på sjøen»): a fish that would
 // mostly be confiscated if it went in the hold now (confMore in 03l-room.js, landConf's own rules), and that is alive as it comes up. The
 // share alive by gear (how, addCatch's opt.how): the jig and the jig game always, the line a share (the rest is dead and landed: § 51 c
-// leaves the listed species no exception), nets and the rest never. Start values; no source gives a number. Shellfish are not let go here
+// leaves the listed species no exception), nets and the rest never. Start values. The line's 0.8 is under the 96 % that lived when longline
+// Greenland halibut were tagged with care (Simonsen & Treble 2003, J. Northw. Atl. Fish. Sci. 31: 373-385), for rougher handling. Shellfish are not let go here
 // (the snow crab over its minimum size is always landed)
 const RELEASE = {juksa:1, line:0.8};
 // the same rule told to the player: the status box while relNow holds (short), the Kvote app's full-quota cards and Regler › Lær mer
