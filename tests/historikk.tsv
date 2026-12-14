@@ -8430,6 +8430,14 @@
 2026-12-13 15:28	worktree-lydslidere	9a03abdc6+	cashfxtest	OK	6	lite	alene	
 2026-12-13 16:27	fiks/drift-kjolvann	eed4ac5d1	driftwake	OK	53	3d	alene	
 2026-12-13 16:29	fiks/drift-kjolvann	eed4ac5d1	wakeshot	OK	146	3d	alene	
+2026-12-14 10:21	fiks/2026-12-14-1258	c79eac4de+	docktest	OK	70	lite	samtidig	
+2026-12-14 10:21	fiks/2026-12-14-1258	c79eac4de+	geartest	OK	30	lite	samtidig	
+2026-12-14 10:21	fiks/2026-12-14-1258	c79eac4de+	rorbutest	OK	15	lite	samtidig	
+2026-12-14 10:21	fiks/2026-12-14-1258	c79eac4de+	bunktest	OK	6	lite	samtidig	
+2026-12-14 10:21	fiks/2026-12-14-1258	c79eac4de+	dockrow	OK	43	lite	samtidig	
+2026-12-14 10:23	fiks/2026-12-14-1258	c79eac4de+	roetest	OK	124	lite	samtidig	
+2026-12-14 10:24	fiks/2026-12-14-1258	c79eac4de+	vhfui	OK	161	lite	samtidig	
+2026-12-14 10:30	fiks/2026-12-14-1258	c79eac4de+	trytest	OK	380	3d	alene	
 2026-12-14 10:00	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	OK	21	lite	alene	
 2026-12-14 10:01	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	FEIL	9	lite	alene	avsluttet med kode 1
 2026-12-14 10:09	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	OK	25	lite	samtidig	
@@ -8445,3 +8453,93 @@
 2026-12-14 10:19	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	OK	21	lite	samtidig	
 2026-12-14 10:19	claude/sweet-archimedes-gscmwj	14cdcf7+	itemcardtest	OK	17	lite	samtidig	
 2026-12-14 10:22	claude/sweet-archimedes-gscmwj	14cdcf7+	hbtest	OK	22	lite	alene	
+2026-12-14 10:19	lasterom-sloyd-vekt	c79eac4de+	tutfull	FEIL	3	lite	samtidig	FEIL en time på feltet gir full last i trebåtens kar (TUT_HOLD 1, capHold 500 kg)  {"kg": 386, "cap": 500, "top": 203.4, "mins": 68, "m": 39, "st": "idle", "t30
+2026-12-14 10:19	lasterom-sloyd-vekt	c79eac4de+	krabbefabrikktest	OK	12	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	colregtest	OK	651	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	keeptest	OK	6	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	autonavtest	OK	12	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	turtest	OK	11	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	decktest	OK	5	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	trip2	OK	14	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	worktest	OK	8	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	npctest	OK	5	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	towtest	OK	6	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	tattest	OK	6	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	peergear	OK	3	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	mobtest	OK	219	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	turlinjetest	OK	3	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	kaiover	OK	107	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	landfast	OK	3	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	lasterom	OK	7	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	haillplass	OK	3	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	snokrabbetest	OK	6	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	autolinetest	OK	6	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	geartest	FEIL	19	lite	samtidig	FEIL line comes up hook-caught, and the tubs are unbaited
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	booktest	OK	18	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	bktest	OK	4	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	caretest	OK	4	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	jigalongtest	FEIL	6	lite	samtidig	FEIL the fish that found no room stays on the gear: of the 400 kg on it, none is lost (nothing let go here) [150, 176, 74]
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	opptest	OK	41	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	leppetest	OK	7	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	tabtest	OK	37	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	timetest	OK	7	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	mig2test	OK	6	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	pwatest	OK	17	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	cashfxtest	OK	6	lite	samtidig	
+2026-12-14 10:30	lasterom-sloyd-vekt	c79eac4de+	errtest	OK	58	lite	samtidig	
+2026-12-14 10:31	lasterom-sloyd-vekt	c79eac4de+	roetest	FEIL	104	lite	samtidig	FEIL telefon: full last bryter roen  {"før": true, "nå": {"calm": true, "C": {"on": true, "block": "", "why": "toast", "idle": 11.5}, "dock": "jukse*(1) anker(0
+2026-12-14 10:31	lasterom-sloyd-vekt	c79eac4de+	kalendertest	OK	9	lite	samtidig	
+2026-12-14 10:31	lasterom-sloyd-vekt	c79eac4de+	lagerfulltest	OK	12	lite	samtidig	
+2026-12-14 10:32	lasterom-sloyd-vekt	c79eac4de+	hudtest	OK	92	lite	samtidig	
+2026-12-14 10:32	lasterom-sloyd-vekt	c79eac4de+	legmemotest	OK	7	lite	samtidig	
+2026-12-14 10:32	lasterom-sloyd-vekt	c79eac4de+	kvotemaal	OK	24	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	farttest	OK	355	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	vederlagtest	OK	6	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	shoptest	OK	16	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	selltest	LES	10	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	r4test	OK	6	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	havtur	FEIL	62	lite	samtidig	FEIL kyst15 langt ute i 20 m/s: ligger bi (holder stedet, bruker diesel), løper ikke hundrevis av nm til kai [567, 20, 'Ligger stille']
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	salgskatt	OK	7	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	rundshot	OK	14	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	posttest	OK	17	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	trinntest	OK	16	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	kvfulltest	OK	11	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	profiltest	OK	36	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	fabrikktest	OK	8	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	fleet3test	OK	6	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	vesseltest	FEIL	9	lite	samtidig	FEIL a full hold costs top speed, more on the planing skiff than on the sjark {'skiff': (25.3, 20.14), 'sjark': (10.27, 9.17)}
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	adminbuytest	OK	7	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	romtest	OK	20	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	megletest	OK	18	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	batkjoptest	OK	4	lite	samtidig	
+2026-12-14 10:38	lasterom-sloyd-vekt	c79eac4de+	docktest	OK	54	lite	samtidig	
+2026-12-14 10:40	lasterom-sloyd-vekt	c79eac4de+	vhfui	OK	143	lite	samtidig	
+2026-12-14 10:40	lasterom-sloyd-vekt	c79eac4de+	telefonflate	OK	77	lite	samtidig	
+2026-12-14 10:40	lasterom-sloyd-vekt	c79eac4de+	uishots	OK	64	lite	samtidig	
+2026-12-14 10:40	lasterom-sloyd-vekt	c79eac4de+	navbarshot	OK	21	lite	samtidig	
+2026-12-14 10:40	lasterom-sloyd-vekt	c79eac4de+	dockrow	OK	32	lite	samtidig	
+2026-12-14 10:40	lasterom-sloyd-vekt	c79eac4de+	telefontilbake	OK	24	lite	samtidig	
+2026-12-14 10:44	lasterom-sloyd-vekt	c79eac4de+	vectest	FEIL	196	3d	alene	FEIL en flis langt bak slippes, med det som ble bygd av den  {'tile': True, 'statics': True}
+2026-12-14 11:08	lasterom-sloyd-vekt	c79eac4de+	kapplopshot	FEIL	1459	3d	alene	FEIL staaende: 4b. målebrettet fylt ut med berøring og sendt: oppgaven gjort, tid trukket fra [["lnk-1:2tst", "prove", "stasjon", "fix", "go", "measure", 0]]
+2026-12-14 11:11	lasterom-sloyd-vekt	c79eac4de+	markettest	OK	185	lite	alene	
+2026-12-14 11:13	lasterom-sloyd-vekt	c79eac4de+	heattest	OK	101	3d	alene	
+2026-12-14 11:13	lasterom-sloyd-vekt	c79eac4de+	tutfull	OK	2	lite	samtidig	
+2026-12-14 11:14	lasterom-sloyd-vekt	c79eac4de+	geartest	OK	19	lite	samtidig	
+2026-12-14 11:14	lasterom-sloyd-vekt	c79eac4de+	jigalongtest	OK	7	lite	samtidig	
+2026-12-14 11:15	lasterom-sloyd-vekt	c79eac4de+	roetest	FEIL	103	lite	samtidig	FEIL nettbrett: etter åtte sekunder uten trykk blir knappene svake der de står (hovedknappen og Om bord står, Kamera og Kino blir svake), instrumentene, Telefon
+2026-12-14 11:15	lasterom-sloyd-vekt	c79eac4de+	vesseltest	OK	10	lite	samtidig	
+2026-12-14 11:15	lasterom-sloyd-vekt	c79eac4de+	tutfull	FEIL	4	lite	samtidig	FEIL en time på feltet gir full last i trebåtens kar (TUT_HOLD 1, capHold 500 kg)  {"kg": 384.6, "cap": 500, "top": 151.4, "mins": 83, "m": 52, "st": "idle", "t
+2026-12-14 11:16	lasterom-sloyd-vekt	c79eac4de+	geartest	FEIL	22	lite	samtidig	FEIL nets come up: net fish is not hook-caught, it goes to the bleeding tub, the nets are aboard again and worn a little
+2026-12-14 11:16	lasterom-sloyd-vekt	c79eac4de+	jigalongtest	FEIL	6	lite	samtidig	FEIL the fish that found no room stays on the gear: of the 400 kg on it, none is lost (nothing let go here) [150, 175, 75]
+2026-12-14 11:17	lasterom-sloyd-vekt	c79eac4de+	roetest	FEIL	104	lite	samtidig	FEIL telefon: full last bryter roen  {"før": true, "nå": {"calm": true, "C": {"on": true, "block": "", "why": "toast", "idle": 11.6}, "dock": "jukse*(1) anker(0
+2026-12-14 11:17	lasterom-sloyd-vekt	c79eac4de+	vesseltest	FEIL	10	lite	samtidig	FEIL a full hold costs top speed, more on the planing skiff than on the sjark {'skiff': (25.3, 20.14), 'sjark': (10.27, 9.17)}
+2026-12-14 11:28	lasterom-sloyd-vekt	c79eac4de+	lasterom	OK	8	lite	samtidig	
+2026-12-14 11:28	lasterom-sloyd-vekt	c79eac4de+	pushtest	FEIL	19	lite	samtidig	FEIL the hold full while jigging: the push comes when the session's rate fills it  {"f": {"min": 47.43588333333334, "body": "Lasten på T-753-LK er full. Tid for
+2026-12-14 11:28	lasterom-sloyd-vekt	c79eac4de+	skiptest	OK	12	lite	samtidig	
+2026-12-14 11:28	lasterom-sloyd-vekt	c79eac4de+	fleet2test	OK	18	lite	samtidig	
+2026-12-14 11:28	lasterom-sloyd-vekt	c79eac4de+	fleet3test	OK	7	lite	samtidig	
+2026-12-14 11:29	lasterom-sloyd-vekt	c79eac4de+	romtest	OK	25	lite	samtidig	
+2026-12-14 11:29	lasterom-sloyd-vekt	c79eac4de+	fuelcal	OK	8	lite	samtidig	
+2026-12-14 11:29	lasterom-sloyd-vekt	c79eac4de+	decktest	OK	7	lite	samtidig	
+2026-12-14 11:29	lasterom-sloyd-vekt	c79eac4de+	jukseboot	OK	10	lite	samtidig	
+2026-12-14 11:30	lasterom-sloyd-vekt	c79eac4de+	hudtest	OK	91	lite	samtidig	

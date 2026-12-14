@@ -164,8 +164,11 @@ function panelFish(){
 // round or gutted, the boat's own choice (R1, core/13-work.js catchGut; docs/planer/etter-tonys-test.md 1.3): here and on the boat's page
 // in the operations plan (ui/05d-plan2.js). Not on the snow crab vessel or an ocean vessel (their factory sees to it), nor in the first
 // trip, which lands round whatever is chosen
-const GUT_WHY = ['Rund: mottaket sløyer, −0,30 kr/kg på hyse og sei, ingen lever og rogn. Sløyd: lever og rogn på seddelen (torsk 5 % lever, rogn 4 % i januar–april).',
-  'Round: the buyer guts, −0.30 kr/kg on haddock and saithe, no liver or roe. Gutted: liver and roe on the slip (cod 5 % liver, roe 4 % in January–April).'];
+const GUT_WHY = ['Rund: mottaket sløyer, −0,30 kr/kg på hyse og sei, ingen lever og rogn. Sløyd: lever og rogn på seddelen (torsk 5 % lever, rogn 4 % i januar–april), og fisken tar mindre plass i rommet (sløyd torsk uten hode og innvoller er en tredel lettere).',
+  'Round: the buyer guts, −0.30 kr/kg on haddock and saithe, no liver or roe. Gutted: liver and roe on the slip (cod 5 % liver, roe 4 % in January–April), and the fish takes less room in the hold (gutted cod without head and guts is a third lighter).'];
+// what the hold's room is made of, under the hold's bar (Magnus 14.12.2026: «add these findings as tooltips and guides in the game»)
+const HOLD_WHY = ['Rommet fylles av fisken slik den ligger, sløyd uten hode og innvoller når den sløyes, og av isen på den (0,3 kg per kg fisk, mindre med isolert eller kjølt rom). Kvoten, prisen og bestillingene regnes i rund vekt.',
+  'The room fills with the fish as it lies, gutted without head and guts when it is gutted, and with the ice on it (0.3 kg per kg of fish, less with an insulated or chilled hold). The quota, the price and the orders go by round weight.'];
 const gutChoice = () => !snoVessel() && BOAT.cls !== 'hav' && !tutRound();
 function gutToggle(b){
   if (!gutChoice()) return '';
@@ -175,8 +178,10 @@ function gutToggle(b){
 function valueEst(sp, g){ if (g === 'V') return 1; const H = S.t / 60, ps = plantsNear(S.boat.pos, 8).map(x => price(x.pt, sp, H)); return ps.reduce((a, c) => a + c, 0) / ps.length * GM[g]; }
 function panelHold(){
   const b = S.boat, HF = holdFmt(), tot = HF.round, h = [], L = (no, en) => S.lang === 'no' ? no : en;
-  h.push('<div class="kv"><span>' + t('load') + '</span><span>' + HF.txt + (HF.fz ? ' ' + L('produkt', 'product') : '') + '</span></div><div class="bar"><i style="width:' + (100 * HF.load / BOAT.holdCap).toFixed(1) + '%"></i></div>');
-  if (HF.fz) h.push('<div class="kv"><span>' + L('Rund vekt', 'Round weight') + '</span><span>' + HF.rnd + '</span></div>');
+  h.push('<div class="kv"><span>' + t('load') + '</span><span>' + HF.txt + (HF.fz ? ' ' + L('produkt', 'product') : '') + '</span></div>' + holdBar(HF));
+  if (HF.ice > 0.5) h.push('<div class="kv hleg"><span><i class="hk"></i>' + L('Fisk', 'Fish') + ' ' + HF.fish + '</span><span><i class="hk ice"></i>' + L('Is på fisken', 'Ice on the fish') + ' ' + HF.iceTxt + '</span></div>');
+  if (HF.round > 0.5) h.push('<div class="kv"><span>' + L('Rund vekt', 'Round weight') + '</span><span>' + HF.rnd + '</span></div>');
+  if (HF.round > 0.5) h.push('<p class="note">' + L(HOLD_WHY[0], HOLD_WHY[1]) + '</p>');
   if (snoTanks()) h.push('<div class="kv"><span>' + L('Tankene', 'The tanks') + '</span><span>' + fmt(tankLoad() / 1000, 1) + ' / ' + fmt(tankCap() / 1000, 0) + ' t ' + L('levende', 'live') + (snoLive() ? '' : ' · ' + L('frysetur', 'frozen trip')) + '</span></div><div class="bar"><i style="width:' + (100 * tankLoad() / Math.max(1, tankCap())).toFixed(1) + '%"></i></div>');   // (H3b)
   if (BOAT.iceCap > 0) h.push('<div class="kv"><span>' + t('ice') + '</span><span>' + fmt(b.ice, 0) + ' / ' + BOAT.iceCap + ' kg</span></div>');
   h.push('<div class="kv"><span>' + t('fuel') + '</span><span>' + fmt(b.fuel, 0) + ' / ' + BOAT.fuelCap + ' L</span></div>');
