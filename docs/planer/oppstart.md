@@ -44,6 +44,7 @@ Ferdig når: kald og varm start er målt før og etter, en endring i én fil gir
 
 **O3 Lasteskjermen.** Én linje fra 0 til 100 % over hele oppstarten, vektet etter de målte stegene, som bare går framover; statuslinja sier hva som lastes; et tips under. Samme skjerm dekker ventetida fra «Start her» til første 3D-bilde. Sett i begge formater.
 Ferdig når: linja går jevnt i en strupet kald start (bilder i begge formater), og tipsene er på norsk og engelsk.
+Bygd 14.12.2026 (grenen `feat/lasteskjerm`): `ldBar` i `ui/11-boot.js`, målt i bytes, vektet 12/45/95 etter grunnlinja; åtte tips i `LD_TIPS` med kilde; språket følger spillet. Del 3 i #519 (ingenting dukker opp etterpå) hører til O0.
 
 **O4 Budsjettet.** Grensene står i én fil; bygget stopper når siden eller bytene før brevet vokser forbi dem. Å heve en grense er en egen, synlig endring.
 Ferdig når: bygget stopper på et for stort bygg (sett rødt) og slipper dagens gjennom.
