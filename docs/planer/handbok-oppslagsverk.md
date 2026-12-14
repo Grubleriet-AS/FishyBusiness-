@@ -140,7 +140,13 @@ Magnus hadde samme dag skrevet planen «Hjelp der du står» (PR #630, sak #629,
 - **Innholdet, formatet, appen og nettsidene** følger denne planen (`src/handbok/`, `core/18-fakta.js`). `src/hjelp/` og Markdown-formatet bygges ikke.
 - **Magnus tar veien inn fra hver flate:** «?» i telefonens tittellinje (`shell` i `ui/phone/06-render.js`) og skuffens overskrift (`#drawerTitle`), bare der flaten har en side, og trykkene i trakten. Det er OV5 her (steg 244), og han eier det.
 - **Hver flate skal ha en side.** Sideformatet får et felt for hvilke flater siden hører til (bygges i OV2, så Magnus har noe å peke på), og en sjekk teller flatene uten side. De første sidene for flatene er de Magnus pekte ut for de første ti minuttene (levering, is, fiske, last, Vær, Fiskeguiden, Kvote, Regler), som skrives i OV3.
-- **PR #630 flettes ikke som den er:** stegene 240–243 der er de samme numrene som 240–246 her. Magnus skriver planen sin om til å bygge på `src/handbok/`, med nye stegnumre.
+- **PR #630 er lukket uten å flettes** (14.12.2026; Jonas: «Magnus lar meg overta styringen av PR 630, dermed kan vi gjøre hva vi vil med den»). Stegene 240–243 der hadde samme numre som stegene her. Sak #629 står åpen og følger arbeidet. Det som var nytt i planen hans, er tatt inn her:
+  - **To felles overskrifter dekker nesten alt:** telefonens tittellinje (`.ph-top` i `shell`, `ui/phone/06-render.js`) for de 27 appene, og skuffens (`#drawerTitle` i `src/index.html`, sidene i `PHONE.DRAWER`, `ui/phone/11-rederi.js`) for rundt 21 sider. «?» står bare der flaten har en side, så det blir ingen døde knapper (steg 244).
+  - **Trykket telles** som `cloudEv('hjelp', {s: flate, a: side})`, og vises i admin sammen med resten (steg 246).
+  - **«Mer om …» på varekortene** (`ICMORE` i `ui/05a-itemcard.js`) peker i dag på et tips; den kan peke på en side når siden finnes.
+  - **Ordboka i Regler** (`rmTerm`) og Fiskeguiden lenkes til, ikke kopieres.
+  - **Trykkflata** prøves også i 390×844 (en telefon), ikke bare de to nettbrettformatene.
+  - **Flatene uten overskrift** (stripa, kartplotteren, dekksdagboka, rommene i 3D) har trange tommelsoner og tas til slutt, med egne bilder: steg 249 (OV8).
 
 **Tall som skifter med året (tips fra Magnus' økt, bekreftet i koden 14.12.2026).** Kvotetallene skal leses fra `yearQuota(år)` (`core/03d-quota.js`), ikke som faste 2026-verdier: fra 2027 viser Kvote-appen andre tall, og testutgaven er alt i 2027. `core/18-fakta.js` har ingen kvotetall i OV1, og de tre sidene nevner ingen, så ingenting er feil nå. Regelen gjelder fra OV3:
 
