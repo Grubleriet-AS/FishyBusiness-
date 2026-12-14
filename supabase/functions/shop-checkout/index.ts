@@ -9,10 +9,12 @@
 //
 // The price and the name come from the database (shop_quote, asked with the player's own token, so only a signed-in player gets a
 // page), never from the game. The company sells, and Stripe takes the payment (Jonas 05.10.2026: «Nei til managed payments. Vi kan
-// eventuelt aktivere dette når vi går internasjonalt»): STRIPE_MANAGED=1 makes Stripe the merchant of record (Managed Payments: tax,
-// fraud, disputes, refunds and receipts are Stripe's), STRIPE_TAX=1 lets Stripe Tax add the VAT once the company is registered. The
-// game's buy button comes straight here; the line under it, and the line by Stripe's pay button (custom_text), say the delivery is at
-// once and the right of withdrawal then ends (ui/10i-shop.js shopFine).
+// eventuelt aktivere dette når vi går internasjonalt»). On the international site (thecoldbluegame.com) Stripe always sells, as merchant of
+// record (Managed Payments: tax in more than 80 countries, fraud, disputes, refunds and receipts are Stripe's; Jonas 14.12.2026: «lag
+// PR-en med Stripe som selger på thecoldbluegame.com»; checkoutSeller in _shared/kjop.mjs). STRIPE_MANAGED=1 makes Stripe the seller on
+// every site, STRIPE_TAX=1 lets Stripe Tax add Norway's VAT where the company sells. The game's buy button comes straight here; the line
+// under it, and on the company's pages the line by Stripe's pay button (custom_text), say the delivery is at once and the right of
+// withdrawal then ends (ui/10i-shop.js shopFine).
 // The purchase is written as open here; the webhook (stripe-webhook) books it when it is paid.
 // Deployed with verify_jwt off: the database checks the player's token. The secrets, set by Jonas only:
 //   STRIPE_SECRET_KEY (sk_test_… in the sandbox, a restricted rk_live_… live); STRIPE_MANAGED and STRIPE_TAX (1 to turn on, off if not set)
@@ -20,11 +22,10 @@
 import Stripe from 'npm:stripe@23.0.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { serveReported } from '../_shared/report.ts';   // a throw or a 5xx goes to the game's error list (02.11.2026)
-import { sessionVerdict, checkoutEmail, createSession } from '../_shared/kjop.mjs';   // what verify does with Stripe's session (tilbakemelding #185); the e-mail the page opens with
+import { sessionVerdict, checkoutEmail, createSession, checkoutSite, checkoutSeller, sellerHolds } from '../_shared/kjop.mjs';   // what verify does with Stripe's session (tilbakemelding #185); the e-mail the page opens with; the site and who sells (14.12.2026)
 
 const SK = Deno.env.get('STRIPE_SECRET_KEY') || '';
 const MANAGED = Deno.env.get('STRIPE_MANAGED') === '1', TAX = Deno.env.get('STRIPE_TAX') === '1';
-const SITES = ['https://detstorebla.no', 'https://www.detstorebla.no', 'https://average01101010.github.io'];
 const TAX_CODE = 'txcd_10201001';   // Video Games, downloaded, not a subscription, with limited rights (also eligible for Managed Payments)
 const CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'authorization, content-type, apikey, x-client-info'};
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), {status, headers: {...CORS, 'Content-Type': 'application/json'}});
@@ -39,10 +40,12 @@ serveReported('shop-checkout', async (req) => {
   let body: {product?: string, boat?: string, lang?: string, back?: string, email?: unknown, min?: number, to?: {x?: number, y?: number, port?: string}, verify?: string} = {};
   try { body = await req.json(); } catch (_e){ return json({error: 'bad request'}, 400); }
   if (body.verify != null) return verify(String(body.verify), auth);
-  const product = String(body.product || '').slice(0, 40), boat = String(body.boat || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40), en = body.lang === 'en';
-  // back to the page the player came from, if it is one of the game's (the app at detstorebla.no, or the PWA on GitHub Pages)
-  let back = SITES[0] + '/';
-  try { const u = new URL(String(body.back || '')); if (SITES.includes(u.origin)) back = u.origin + u.pathname; } catch (_e){ /* the main site */ }
+  // back to the page the player came from, if it is one of the game's (detstorebla.no, the old PWA on GitHub Pages, or the international
+  // site thecoldbluegame.com), and who sells: on the international site Stripe, as merchant of record (Managed Payments, 14.12.2026), so
+  // the company is never the seller to consumers abroad; on the Norwegian site the company, with Stripe Tax, as before (checkoutSeller)
+  const site = checkoutSite(body.back), seller = checkoutSeller(site.intl, {tax: TAX, managed: MANAGED}), back = site.back;
+  const product = String(body.product || '').slice(0, 40), boat = String(body.boat || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+  const en = body.lang === 'en' || (site.intl && body.lang !== 'no');
 
   const URL_ = Deno.env.get('SUPABASE_URL')!;
   const user = createClient(URL_, Deno.env.get('SUPABASE_ANON_KEY')!, {global: {headers: {Authorization: auth}}, auth: {persistSession: false}});
@@ -64,13 +67,16 @@ serveReported('shop-checkout', async (req) => {
     metadata: {product: q.id, boat},
     payment_intent_data: {metadata: {product: q.id}},
     locale: en ? 'en' : 'nb',
-    // the right of withdrawal ends when the digital content is delivered at once (angrerettloven § 22 n); said before the player pays
-    custom_text: {submit: {message: en ? 'It is delivered in the game at once. By paying you ask for that, and the right of withdrawal then ends.'
-                                        : 'Det leveres i spillet med én gang. Når du betaler, ber du om det, og angreretten faller da bort.'}},
     success_url: back + '?kjop={CHECKOUT_SESSION_ID}',
     cancel_url: back + '?kjop=avbrutt',
   };
-  if (MANAGED) params.managed_payments = {enabled: true}; else if (TAX) params.automatic_tax = {enabled: true};
+  // the right of withdrawal ends when the digital content is delivered at once (angrerettloven § 22 n); said before the player pays, by the
+  // pay button. Not on a page Stripe sells: Managed Payments takes no text by the button (custom_text[submit], «Remove unsupported
+  // parameters», docs.stripe.com/payments/managed-payments/update-checkout, read 14.12.2026), and Stripe applies the cooling-off rules
+  // there itself (…/eligibility). Managed Payments also does the tax, so automatic_tax is left out with it (same page)
+  if (seller !== 'stripe') params.custom_text = {submit: {message: en ? 'It is delivered in the game at once. By paying you ask for that, and the right of withdrawal then ends.'
+                                                                      : 'Det leveres i spillet med én gang. Når du betaler, ber du om det, og angreretten faller da bort.'}};
+  if (seller === 'stripe') params.managed_payments = {enabled: true}; else if (seller === 'tax') params.automatic_tax = {enabled: true};
   // the account's e-mail filled in on the page (07.12.2026, checkoutEmail): one field less at a first payment. The game sends it; a game
   // from before sends none, and the page asks for it as it did
   const email = checkoutEmail(body.email);
@@ -83,9 +89,16 @@ serveReported('shop-checkout', async (req) => {
   try { s = await createSession((p: Stripe.Checkout.SessionCreateParams) => stripe.checkout.sessions.create(p), params, (m: string) => console.error('stripe would not take the e-mail', m)); }
   // what went wrong stays in the function's log; the player is told only that the payment is not available (no keys or ids shown)
   catch (e){ console.error('stripe', (e as Error).message); return json({error: 'unavailable'}, 502); }
+  // the page has the seller it was asked for, or the player never sees it: a page from the international site that Stripe does not sell
+  // (Managed Payments not turned on for the account) would make the company the seller abroad (sellerHolds)
+  if (!sellerHolds(seller, s)){
+    console.error('stripe made the page with another seller than asked', seller, s.id);
+    try { await stripe.checkout.sessions.expire(s.id); } catch (e){ console.error('stripe expire', (e as Error).message); }
+    return json({error: 'unavailable'}, 502);
+  }
 
   const admin = createClient(URL_, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {auth: {persistSession: false}});
-  const {error: e2} = await admin.from('purchases').insert({id: s.id, player_id: q.pid, product_id: q.id, amount_nok: q.price_nok, currency: 'nok', status: 'open', data: hop ? {boat, min, to: stop, kr: q.price_nok} : boat ? {boat} : {}});
+  const {error: e2} = await admin.from('purchases').insert({id: s.id, player_id: q.pid, product_id: q.id, amount_nok: q.price_nok, currency: 'nok', status: 'open', data: Object.assign(hop ? {boat, min, to: stop, kr: q.price_nok} : boat ? {boat} : {}, seller === 'stripe' ? {seller: 'stripe'} : {})});
   if (e2){ console.error('purchases', e2.message); return json({error: 'unavailable'}, 500); }
   return json({url: s.url});
 });

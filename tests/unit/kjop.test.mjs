@@ -2,7 +2,7 @@
 // (supabase/functions/_shared/kjop.mjs sessionVerdict). Booked only when paid and nothing taken back; never a session refunded in part or in
 // whole, or disputed, so a purchase refunded while the webhook was missing never gives the ware after the money is back; not when the
 // charge cannot be read; and a payment that confirms later (unpaid at the end of Checkout) is left to the webhook.
-import { sessionVerdict, checkoutEmail, createSession } from '../../supabase/functions/_shared/kjop.mjs';
+import { sessionVerdict, checkoutEmail, createSession, checkoutSite, checkoutSeller, sellerHolds } from '../../supabase/functions/_shared/kjop.mjs';
 
 export default async function (t){
   const pi = ch => ({id:'pi_1', latest_charge:ch});
@@ -57,4 +57,40 @@ export default async function (t){
   t.eq([x.calls.length, !!x.err], [1, true], 'uten adresse: en avvist forespørsel prøves ikke på nytt');
   x = await run(P, (p, n) => n === 1 ? bad() : Object.assign(new Error('still bad'), {type:'StripeInvalidRequestError'}));
   t.eq([x.calls.length, x.err && x.err.message], [2, 'still bad'], 'avvist også uten adressen: den siste feilen videre, ikke et tredje kall');
+
+  // the site the checkout came from, and who sells (14.12.2026, Jonas: «lag PR-en med Stripe som selger på thecoldbluegame.com»): a
+  // purchase from the international site is sold by Stripe as merchant of record (Managed Payments), one from the Norwegian site by
+  // Industrispill AS with Stripe Tax as before. Nothing else is ever taken as the international site, and the company never sells there
+  const site = raw => { const r = checkoutSite(raw); return [r.back, r.intl]; };
+  t.eq(site('https://detstorebla.no/'), ['https://detstorebla.no/', false], 'detstorebla.no: tilbake dit, AS-et selger');
+  t.eq(site('https://www.detstorebla.no/spill?x=1#a'), ['https://www.detstorebla.no/spill', false], 'www.detstorebla.no: stien beholdes, ikke spørringen');
+  t.eq(site('https://average01101010.github.io/FishyBusiness-/'), ['https://average01101010.github.io/FishyBusiness-/', false], 'den gamle PWA-adressen: som før');
+  t.eq(site('https://thecoldbluegame.com/'), ['https://thecoldbluegame.com/', true], 'thecoldbluegame.com: tilbake dit, Stripe selger');
+  t.eq(site('https://www.thecoldbluegame.com/play'), ['https://www.thecoldbluegame.com/play', true], 'www.thecoldbluegame.com: tilbake dit, Stripe selger');
+  t.eq(site('http://thecoldbluegame.com/'), ['https://detstorebla.no/', false], 'uten https: ikke spillets side, hovedsiden');
+  t.eq(site('https://thecoldbluegame.com.evil.example/'), ['https://detstorebla.no/', false], 'et domene som bare begynner likt: hovedsiden');
+  t.eq(site('https://evil.example/?https://thecoldbluegame.com/'), ['https://detstorebla.no/', false], 'adressen bare i spørringen: hovedsiden');
+  t.eq(site('https://thecoldbluegame.com:8443/'), ['https://detstorebla.no/', false], 'en annen port: hovedsiden');
+  t.eq(site(''), ['https://detstorebla.no/', false], 'ingen side sendt (et spill fra før): hovedsiden, som før');
+  t.eq(site(null), ['https://detstorebla.no/', false], 'mangler: hovedsiden');
+  t.eq(site('ikke en adresse'), ['https://detstorebla.no/', false], 'ikke en adresse: hovedsiden');
+  t.eq(site({}), ['https://detstorebla.no/', false], 'et objekt: hovedsiden');
+  t.eq(checkoutSeller(true, {tax:true, managed:false}), 'stripe', 'den internasjonale siden: Stripe selger, også med Stripe Tax på');
+  t.eq(checkoutSeller(true, {tax:false, managed:false}), 'stripe', 'den internasjonale siden uten Stripe Tax: Stripe selger likevel, aldri AS-et');
+  t.eq(checkoutSeller(false, {tax:true, managed:false}), 'tax', 'den norske siden: AS-et selger med Stripe Tax, som før');
+  t.eq(checkoutSeller(false, {tax:false, managed:false}), 'none', 'den norske siden uten Stripe Tax: som før');
+  t.eq(checkoutSeller(false, {tax:true, managed:true}), 'stripe', 'STRIPE_MANAGED for alt: Stripe selger også på den norske, som før');
+  // the page Stripe made is checked before the player is sent to it: a page from the international site that Stripe does not sell is
+  // never shown (the company would be the seller abroad), and nor is one from the Norwegian site that Stripe would sell without our
+  // terms on the button. Stripe's docs (docs.stripe.com/payments/managed-payments/update-checkout, read 14.12.2026) do not say whether
+  // turning Managed Payments on in the Dashboard makes it the default for every page
+  t.eq(sellerHolds('stripe', {managed_payments:{enabled:true}}), true, 'Stripe skulle selge, og gjør det: siden vises');
+  t.eq(sellerHolds('stripe', {managed_payments:{enabled:false}}), false, 'Stripe skulle selge, men gjør det ikke: siden stenges');
+  t.eq(sellerHolds('stripe', {managed_payments:null}), false, 'Stripe skulle selge, ingen opplysning: siden stenges');
+  t.eq(sellerHolds('stripe', {}), false, 'Stripe skulle selge, feltet mangler: siden stenges');
+  t.eq(sellerHolds('tax', {managed_payments:null}), true, 'AS-et selger, som det skulle: siden vises');
+  t.eq(sellerHolds('tax', {}), true, 'AS-et selger, feltet mangler (et svar fra før): siden vises');
+  t.eq(sellerHolds('none', {managed_payments:{enabled:false}}), true, 'AS-et selger uten Stripe Tax: siden vises');
+  t.eq(sellerHolds('tax', {managed_payments:{enabled:true}}), false, 'AS-et skulle selge, men Stripe gjør det: siden stenges');
+  t.eq(sellerHolds('stripe', null), false, 'ingen side: stenges');
 }

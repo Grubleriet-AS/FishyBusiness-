@@ -51,3 +51,46 @@ export async function createSession(create, params, say){
     return await create(p);
   }
 }
+
+// The game's sites a checkout may send the player back to, and which of them is the international one (14.12.2026, Jonas: «lag PR-en
+// med Stripe som selger på thecoldbluegame.com»). On the Norwegian site Industrispill AS sells and Stripe Tax adds Norway's VAT; on the
+// international site Stripe sells as merchant of record (Managed Payments), so the company never becomes the seller to consumers in
+// countries where it is not registered for VAT. Only the exact origins, over https on the standard port.
+const SITE_KIND = new Map([
+  ['https://detstorebla.no', 'no'], ['https://www.detstorebla.no', 'no'], ['https://average01101010.github.io', 'no'],
+  ['https://thecoldbluegame.com', 'intl'], ['https://www.thecoldbluegame.com', 'intl'],
+]);
+const SITE_MAIN = 'https://detstorebla.no/';
+
+/** The page to come back to (origin and path, no query or fragment) and whether it is the international site. Anything that is not one
+ *  of the game's own pages gives the Norwegian main site, as before.
+ *  @param {unknown} raw  @returns {{back: string, intl: boolean}} */
+export function checkoutSite(raw){
+  if (typeof raw !== 'string' || !raw) return {back: SITE_MAIN, intl: false};
+  let u;
+  try { u = new URL(raw); } catch (_e){ return {back: SITE_MAIN, intl: false}; }
+  const kind = SITE_KIND.get(u.origin);
+  if (!kind) return {back: SITE_MAIN, intl: false};
+  return {back: u.origin + u.pathname, intl: kind === 'intl'};
+}
+
+/** Who sells a checkout: 'stripe' (Managed Payments: Stripe is the merchant of record and handles the tax in every country), 'tax'
+ *  (Industrispill AS sells, Stripe Tax adds the VAT) or 'none' (the company sells, no tax added: before the registration). The
+ *  international site is always 'stripe', whatever else is set, so a missing switch can never make the company the seller abroad: if
+ *  Managed Payments is not turned on for the account, Stripe refuses the page and nothing is sold there.
+ *  @param {boolean} intl  @param {{tax?: boolean, managed?: boolean}} env  @returns {'stripe'|'tax'|'none'} */
+export function checkoutSeller(intl, env){
+  if (intl || (env && env.managed)) return 'stripe';
+  return env && env.tax ? 'tax' : 'none';
+}
+
+/** Whether the page Stripe made has the seller it was asked for, read from the session Stripe returned (managed_payments.enabled).
+ *  A page that does not is expired before the player sees it: one from the international site that Stripe does not sell would make
+ *  the company the seller abroad, and Stripe's docs do not say whether turning Managed Payments on in the Dashboard makes it the
+ *  default for every page.
+ *  @param {'stripe'|'tax'|'none'} seller  @param {{managed_payments?: {enabled?: boolean}|null}|null} s  @returns {boolean} */
+export function sellerHolds(seller, s){
+  if (!s || typeof s !== 'object') return false;
+  const managed = !!(s.managed_payments && s.managed_payments.enabled === true);
+  return seller === 'stripe' ? managed : !managed;
+}
