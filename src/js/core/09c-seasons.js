@@ -126,7 +126,7 @@ function seasonDay(H){
   // the shared events: the opening on the VHF, and the closing the day after the last (the board is fetched first, ui/10h-world.js evCloseTick)
   for (const e of EVENTS){ const D = evDays(e, y), k = 'ev' + e.id + y;
     if (H >= D.H0 && H < D.H0 + 24 && !S.seasonSeen[k]){ S.seasonSeen[k] = 1; const mn = typeof MONS !== 'undefined' ? [MONS.no[e.to[0] - 1], MONS.en[e.to[0] - 1]] : ['', ''];
-      radio(e.no + ' er i gang. Alt som leveres i området fram til ' + e.to[1] + '. ' + mn[0] + ', teller på tavla. Se Sesong-appen.', e.en + ' is on. Everything landed in the area until ' + e.to[1] + ' ' + mn[1] + ' counts on the board. See the Sesong app.'); }
+      radio(e.no + ' er i gang. Alt som leveres i området fram til ' + e.to[1] + '. ' + mn[0] + ', teller på tavla. Se Sesong-appen.', e.en + ' is on. Everything landed in the area until ' + e.to[1] + ' ' + mn[1] + ' counts on the board. See the Season app.'); }
     if (H >= D.H1 && H < D.H1 + 24 * 14 && !S.seasonSeen[k + 'x']){ S.seasonSeen[k + 'x'] = 1; S.evPending = (S.evPending || []).concat([{id:e.id, y}]); } }
   const F = festDays(y), kf = 'fest' + y;
   if (H >= F.H0 - 24 * 3 && H < F.H0 && !S.seasonSeen[kf + 'a']){ S.seasonSeen[kf + 'a'] = 1; msg('Kystposten', 'Skreifestivalen er neste helg. Største torsk landet fra lørdag til søndag kl. 18 vinner 15 000 kr.', 'The skrei festival is next weekend. The biggest cod landed from Saturday to Sunday 18:00 wins NOK 15,000.'); }

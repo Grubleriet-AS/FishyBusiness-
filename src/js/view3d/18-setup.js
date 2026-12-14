@@ -199,7 +199,9 @@
       // The sea is the heaviest program, and a phone's driver may refuse to link it with no word why (Adreno 642L, 05.10.2026: «sjø link:
       // ingen logg fra driveren»): then it tries without the texture in the vertex shader, then with the far pass's simpler waves, and
       // tells the cloud which one it took
-      await seaMarksSettle(); seaMidLeft(); seaLvl = seaLvlGet(); seaTryMark(true);
+      // (a page already out of sight when it writes the mark, put away while it loaded or opened in the background, gets no
+      // visibilitychange after it: its mark says so at once; klynge:46fd07ca went on on iPhones after the fix above, 09.-14.12.2026)
+      await seaMarksSettle(); seaMidLeft(); seaLvl = seaLvlGet(); seaTryMark(true); seaTryHid(document.visibilityState === 'hidden');
       if (seaBumped && typeof cloudErr === 'function') cloudErr('3D sjønivå ' + seaLvl + ' etter et forsøk som ikke kom tilbake · ' + GPU, 'view3d init', '');
       const seaWhy = []; PS = null;
       // the full sea once more (SEA_RE above): its own two programs; not linked, this start goes on with level 1
@@ -208,7 +210,7 @@
           try { PS = await programA((nosst ? '#define NOSST\n' : SHT_VS ? '' : '#define NOSHT\n') + SEA_VS, SEAF(SEA_FS), ['aXZ'], 'sjø'); SST_VS = !nosst; PS.far = false; PS.lite = false;   // (NOSHT: F4's shoal texture needs a third unit)
             seaOkSet(why.length ? [nosst, false, false].join() : null); seaWhy.push(...why); break; }
           catch (e){ if (gl.isContextLost()) throw e; why.push(e.message); if (/ingen logg/.test(e.message)) await glSettle(); } }
-        if (!PS){ seaRe = false; seaReSet('no'); seaLvl = seaReFrom; seaTryMark(true);
+        if (!PS){ seaRe = false; seaReSet('no'); seaLvl = seaReFrom; seaTryMark(true); seaTryHid(document.visibilityState === 'hidden');
           if (typeof cloudErr === 'function') cloudErr('3D full sjø på nytt lenket ikke, blir på sjønivå ' + seaLvl + ' · ' + GPU, 'view3d init', why.join('\n')); } }
       // [no texture in the vertex shader, the far pass's waves, the lite vertex shader]; the one that worked on this device last time with
       // these shaders (SEA_OK) is where it starts, so a phone does not link the ones its driver refused at every start

@@ -1,0 +1,73 @@
+{
+ "id": "kveitepilk",
+ "emne": "redskap",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hvorfor får jeg lite på kveitepilken?",
+  "Why do I get little on the halibut pilk?"
+ ],
+ "ord": [
+  [
+   "kveitepilk",
+   "kveite",
+   "pilk",
+   "rødt område",
+   "rødt",
+   "rødt felt",
+   "nedfisket",
+   "kveiteutstyr",
+   "fredet"
+  ],
+  [
+   "halibut pilk",
+   "halibut",
+   "pilk",
+   "red area",
+   "red",
+   "red ground",
+   "fished down",
+   "halibut gear",
+   "closed season"
+  ]
+ ],
+ "blokker": [
+  [
+   "Kveita er sjelden. Pilken tar mer kveite og mindre av den andre fisken enn vanlig juksa, men mye av det du får, kan likevel være annen fisk. Rødt på ekkoloddet betyr mye fisk, men det viser all fisken sammen, mest torsk, hyse og sei, og sier lite om kveita.",
+   "Halibut is scarce. The pilk takes more halibut and less of the other fish than a plain jig, but much of what you get may still be other fish. Red on the echo sounder means a lot of fish, but it shows all the fish together, mostly cod, haddock and saithe, and says little about the halibut."
+  ],
+  {
+   "li": [
+    [
+     "Med CHIRP eller sonar kan du velge kveite og se den på sin egen skala.",
+     "With CHIRP or sonar you can pick halibut and see it on a scale of its own."
+    ],
+    [
+     "De svake røde flekkene på kartet er felt som er fisket ned, av deg og de andre spillerne. Kveita er med i det som er fisket ned der. **Fiskeguiden › Måned** sier **Nedfisket her** og peker på et felt i nærheten som ikke er det.",
+     "The faint red patches on the map are grounds that are fished down, by you and the other players. The halibut is part of what is fished down there. **Fish guide › Month** says **Fished down here** and points to a ground nearby that is not."
+    ],
+    [
+     "Kveita er fredet fra 20. desember til og med 20. april, i spillet langs hele kysten, og kveite du får da, slippes ut; pilken fisker da som vanlig juksa. Kveite under [[min.kveite.kg]] kg slippes også. Sesongen er best om høsten.",
+     "Halibut is protected from 20 December to 20 April inclusive, in the game along the whole coast, and halibut you get then is released; the pilk then fishes as a plain jig. Halibut under [[min.kveite.kg]] kg is released too. The season is best in the autumn."
+    ],
+    [
+     "Juksamaskinene hjelper ikke på kveitepilken: bare de som står og fisker, teller. Pilken trenger kveiteutstyr, og den fisker best når strømmen er svak.",
+     "The jigging reels do not help with the halibut pilk: only those standing fishing count. The pilk needs halibut gear, and it fishes best when the current is slack."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "fiskeguiden",
+  "reglene-og-minstemaal"
+ ],
+ "kilde": [
+  [
+   "Lovdata: høstingsforskriften (FOR-2021-12-23-3910) § 39, fredningstida for kveite",
+   "Lovdata: the harvesting regulations (FOR-2021-12-23-3910) § 39, the closed season for halibut"
+  ],
+  [
+   "Lovdata: høstingsforskriften (FOR-2021-12-23-3910) § 47, minstemålet",
+   "Lovdata: the harvesting regulations (FOR-2021-12-23-3910) § 47, the minimum size"
+  ]
+ ]
+}

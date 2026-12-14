@@ -140,6 +140,12 @@ export default function (t){
   B = rmBuy({kind:'hull', type:'kyst15', ti:true}, H3); t.eq([B.after.acc, B.after.limit], ['none', BYCATCH.cod], 'kystbåten uten hjemmel i bytte: ingen adgang, bare bifangsttaket');
   B = rmBuy({kind:'hull', type:'kyst15', ti:false}, H3); t.eq([B.after.acc, B.loses], ['none', null], 'kystbåten uten hjemmel til flåten: ingen adgang, startbåten beholder sin');
   B = rmBuy({kind:'hull', type:'skiff', ti:false}, H3); t.eq([B.after, B.why], [null, 'open'], 'en båt til under 11 m uten hjemmel i rederiet: ikke lov');
+  // (14.12.2026) «Flytt til den nye båten»: the right and this year's catch on it on the new boat, no seller, nothing lost
+  { const l0 = S.lic; S.lic = {id:'h10', hl:HJ.h10.hl, since:2025}; quotaState().torsk = 900;
+    B = rmBuy({kind:'hull', type:'skiff', ti:true, keep:true, move:true}, H3);
+    t.eq([B.after.acc, B.after.used, B.after.limit, B.seller, B.lost], ['lukket', 900, licQ({id:'h10'}, H3, VESSELS.skiff.len).torsk, null, false], 'hjemmelen flyttet til den nye båten: lukket gruppe med årets fangst, ingen selger');
+    B = rmBuy({kind:'hull', type:'skiff', ti:true, keep:true}, H3); t.ok(B.after.acc !== 'lukket' && !B.lost, 'beholdt som ledig hjemmel: den nye båten er uten den');
+    S.lic = l0; }
   quotaState().torsk = 900; B = rmBuy({kind:'hull', type:'plastsjark', ti:true}, H3);
   t.eq([B.after.acc, B.after.used, B.after.limit], ['open', 900, rmOpenLimit(VESSELS.plastsjark.len, H3)], 'bytte opp i åpen gruppe: det som er fisket, følger eieren, og taket er lengdegruppas');
   t.near(rmOpenLimit(S.boat && K.get('BOAT').len, H3), codLimitNow(H3), 0.5, 'rmOpenLimit for båten selv er codLimitNow');

@@ -400,6 +400,13 @@ def main():
         R['bremsAnon'] = json.loads(sql("select public.brems_tall('bn1', 'bg1', now() - interval '1 hour', now() - interval '25 hours')", {}, 'anon'))
         R['bremsVidt'] = json.loads(sql("select public.brems_tall('bn1', 'bg1', now() - interval '30 days', now() - interval '90 days')", {}, 'anon'))
         R['bremsHemmelig'] = sql("select count(*) from public.errors", {}, 'anon', expect_err=True)
+        # brems_tall2 (20261214160000_brems_tall2.sql, 14.12.2026): a crash is told by the next page, so it counts for the edition that
+        # died (the start of its stack), not the one that told of it; a stack cut short still says it, one without it keeps the row's version
+        for st in ('{"version":"bg1","up_s":140,"view":"kart","min_ago":11181}', '{"version":"bg1","up_s":7,"view":"3d","min_ago":1,"spor":[[0,"sta'):
+            sql("insert into public.errors (ts, session_id, msg, src, stack, version) values (now() - interval '10 minutes', null, 'Krasj: siden stoppet mens den var på skjermen · kart', 'crash', '%s', 'bn1')" % st)
+        sql("insert into public.errors (ts, session_id, msg, src, stack, version) values (now() - interval '9 minutes', null, 'Krasj: siden stoppet mens den var på skjermen · 3d', 'crash', '{\"version\":\"bn1\",\"up_s\":30,\"spor\":[[0', 'bx9')")
+        R['brems2'] = json.loads(sql("select public.brems_tall2('bn1', 'bg1', now() - interval '1 hour', now() - interval '25 hours')", {}, 'anon'))
+        R['brems2Gml'] = json.loads(sql("select public.brems_tall('bn1', 'bg1', now() - interval '1 hour', now() - interval '25 hours')", {}, 'anon'))
         sql("delete from public.errors where version in ('bn1', 'bg1')"); sql("delete from public.sessions where version in ('bn1', 'bg1')")   # (the checks below count errors)
         # the week's numbers (20261118220000_agent_uke.sql): sessions without a crash, hang or severe 3D fault (with consent), and crashes and
         # hangs from the error list itself, also those without a session; service_role only
@@ -972,6 +979,11 @@ def main():
                  and 'user_01' not in json.dumps(R['bremsAnon']) and R['bremsHemmelig'][0]),
               "the brake's numbers: the publishable key gets counts only (sessions, severe faults, their messages without numbers), the new edition since it went out and the one before the day before, never older than 48 hours, and the error table itself stays closed",
               {'ny': bn, 'gml': bg, 'vidt': bv})
+        b2, b2g, b1 = R['brems2'].get('ny') or {}, R['brems2'].get('gml') or {}, R['brems2Gml'].get('ny') or {}
+        print(ok(b2.get('okter') == 4 and b2.get('alvorlige') == 3 and b2g.get('okter') == 10 and b2g.get('alvorlige') == 1 and b1.get('alvorlige') == 4
+                 and 'user_01' not in json.dumps(R['brems2'])),
+              "the brake's numbers, brems_tall2: a crash counts for the edition that died, not the one whose page told of it (two crashes of the edition before, told by the new one's pages, are not the new one's; one of the new edition's, told by another, is), where brems_tall counted the two against the new edition",
+              {'ny': b2, 'gml': b2g, 'gammel funksjon': b1})
         print(ok(R['ukeDelta'] == {'denne': {'okter': 10, 'okter_med_feil': 2, 'krasj': 3, 'heng': 1, 'alvorlig3d': 0, 'uten_okt': 1},
                                    'forrige': {'okter': 4, 'okter_med_feil': 1, 'krasj': 0, 'heng': 0, 'alvorlig3d': 1, 'uten_okt': 0}}
                  and R['ukeFeilfri'] is not None and 0 < R['ukeFeilfri'] < 1 and R['ukeAnon'][0] and R['ukePl'][0]),
@@ -1848,8 +1860,8 @@ def main():
         RY['anonTab'] = [sql("select count(*) from public.%s" % tb, {}, 'anon', expect_err=True)[0] for tb in ('berths', 'cash_flags', 'sponsors', 'sponsor_placements')]
         RY['anonYes'] = sql("select jsonb_typeof(public.sp_now())", {}, 'anon')
         print(ok(RY['err'][0] == RY['err'][1] and RY['err'][0] < 400 and RY['perf'][0] == RY['perf'][1] and RY['perf'][0] < NP and RY['ev'] == 'big={} small={"x": 1}'
-                 and RY['bSeen'] == [1, 0] and RY['bTake'] == 'ok' and RY['bBack'] == 'taken' and all(RY['anonNo']) and all(RY['authYes']) and RY['anonList'] in ('brems_tall,sp_now,sp_paint,tm_error,tm_perf', 'brems_tall,sp_now,sp_paint,tm_error,tm_perf,vhf_stats_put') and all(RY['anonTab']) and RY['anonYes'] == 'array'),
-              "without a sign-in the errors and the frame rate stop at a ceiling that grows with the active players; an event's data has a size; a guest's berth gives way to an account and is not shown to it; anon runs only tm_error, tm_perf, sp_now, sp_paint (a paint design's colours, steg 44), brems_tall (the emergency brake's counts, live-drift fase 4) and vhf_stats_put (the VHF relay's counts, signed, steg 210) (Ø6 funn 9, 10, 12)", RY)
+                 and RY['bSeen'] == [1, 0] and RY['bTake'] == 'ok' and RY['bBack'] == 'taken' and all(RY['anonNo']) and all(RY['authYes']) and RY['anonList'] in ('brems_tall,brems_tall2,sp_now,sp_paint,tm_error,tm_perf', 'brems_tall,brems_tall2,sp_now,sp_paint,tm_error,tm_perf,vhf_stats_put') and all(RY['anonTab']) and RY['anonYes'] == 'array'),
+              "without a sign-in the errors and the frame rate stop at a ceiling that grows with the active players; an event's data has a size; a guest's berth gives way to an account and is not shown to it; anon runs only tm_error, tm_perf, sp_now, sp_paint (a paint design's colours, steg 44), brems_tall and brems_tall2 (the emergency brake's counts, live-drift fase 4) and vhf_stats_put (the VHF relay's counts, signed, steg 210) (Ø6 funn 9, 10, 12)", RY)
         # Ø16 (20261105160000_rt_ticket.sql): the real-time relay's ticket. Without the secret in Vault it refuses; with it, a ticket of
         # «1.<id>.<guest>.<expiry>.<nonce>.<hmac>» signed with the secret (checked here as the relay checks it), the public id pos_world
         # gives, the guest flag for a guest, 60 s, a new nonce each time; anon cannot ask, nor a player who is not there

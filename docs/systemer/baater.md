@@ -199,21 +199,21 @@ Tabellene under er hentet fra spillet 19.10.2026 (`VESSELS` etter `vesselDerive`
 | `breisjark` | Sjark 36 fot med bakk og ly (2015) | 10,99 × 4,2 × 2 | 20 | glassfiber | lasterom 19 m³, 10 000 kg | 2 500 kg | 300 hk, 9,5/10,5 kn | 20 l/t, 1 615 nm | 1 + 4 / 4 / 2 | 9 mill. | åpen og lukket gruppe |
 | `kyst15` | Kystbåt 14,99 m med lugarer (2012) | 14,99 × 6,6 × 3 | 75 | glassfiber | lasterom 45 m³, 28 000 kg | 6 000 kg | 750 hk, 10/11,5 kn | 60 l/t, 1 500 nm | 1 + 5 / 6 / 3 | 18 mill. | bare lukket gruppe |
 | `kyst21` | Eldre kystbåt 21 m, garn og line (1978) | 21 × 7,2 × 3,4 | 190 | stål | lasterom 90 m³, 55 000 kg | 10 000 kg | 900 hk, 10/11 kn | 80 l/t, 3 125 nm | 1 + 6 / 8 / 4 | 9 mill. | bare lukket gruppe |
-| `snokrabbe` 🔒 | Snøkrabbefartøy 50 m med fryseri (2001) | 50 × 11 × 6 | 1 800 | stål | fryserom 900 m³, 500 000 kg | 40 000 kg | 3 600 hk, 11/13,5 kn | 400 l/t, 9 625 nm | 14 / 18 / 9 | 60 mill. | havfiske, konsesjon |
+| `snokrabbe` 🔒 | Snøkrabbefartøy 50 m med fryseri (2001) | 50 × 11 × 6 | 1 800 | stål | fryserom 900 m³, 500 000 kg | 40 000 kg | 3 600 hk, 11/13,5 kn | 400 l/t, 9 625 nm | 22 / 26 / 9 (`crewMax`, `berths` i koden 14.12.2026) | 60 mill. | havfiske, konsesjon |
 | `autoliner` 🔒 | Autoliner 45 m med frysing (1999) | 45,4 × 10,45 × 3,8 | 1 050 | stål | fryserom 700 m³, 400 000 kg | 30 000 kg | 3 000 hk, 11/13 kn | 350 l/t, 9 429 nm | 14 / 16 / 8 | 70 mill. (ny 300 mill.) | havfiske, konsesjon |
 | `bunntral` 🔒 | Frysetråler 60 m med akterslipp (2004) | 60,3 × 12,5 × 5,1 | 2 200 | stål | fryserom 1 400 m³, 800 000 kg | 60 000 kg | 8 000 hk, 12/15 kn | 900 l/t, 9 333 nm | 25 / 30 / 15 | 150 mill. (ny 500 mill.) | havfiske, konsesjon |
 | `pelagisk` 🔒 | Ringnot- og pelagisk tråler 75 m (2010) | 75 × 15,5 × 7,5 | 5 000 | stål | RSW-tanker 2 800 m³, 2 000 000 kg | 80 000 kg | 9 000 hk, 14/17 kn | 1 000 l/t, 9 100 nm | 12 / 16 / 8 | 250 mill. (ny 800 mill.) | havfiske, konsesjon |
 
 | Nøkkel | Hus | Ly | Bysse | WC | Tørkerom | Messe | Sløyebord / haleplasser | Vakt 2+2 | Kran | Ismaskin / sløyemaskin (kg/t) | Halere som passer | Redskapsplass garn / stamper / teiner | Bløggekar | Juksamaskiner |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `skiff` | åpen | – | – | – | – | – | 1 / 1 | – | – | – / – | linehaler, teinehaler | 6 / 4 / 4 | 60 kg | 2 |
-| `trebat` | åpen | – | – | – | – | – | 1 / 1 | – | – | – / – | linehaler, teinehaler | 6 / 4 / 6 | 60 kg | 2 |
+| `skiff` | åpen | – | – | – | – | – | 1 / 1 | – | – | – / – | linehaler (garn trekkes for hånd; ingen teiner i `rigs`) | 6 / 4 / 4 | 60 kg | 2 |
+| `trebat` | åpen | – | – | – | – | – | 1 / 1 | – | – | – / – | linehaler (garn trekkes for hånd; ingen teiner i `rigs`) | 6 / 4 / 6 | 60 kg | 2 |
 | `snekke` | hardtopp | – | – | – | – | – | 1 / 1 | – | – | – / – | linehaler, garnhaler, teinehaler | 15 / 10 / 9 | 150 kg | 3 |
 | `plastsjark` | styrhus | – | kokeplate | – | – | – | 1 / 1 | ja | – | – / – | linehaler, garnhaler, teinehaler | 30 / 18 / 12 | 250 kg | 4 |
 | `sjark` | styrhus | – | kokeplate | ja | – | – | 2 / 1 | ja | – | – / – | linehaler, garnhaler, teinehaler | 40 / 24 / 18 | 300 kg | 5 |
 | `hurtigsjark` | styrhus | – | kokeplate | ja | – | – | 2 / 1 | ja | – | – / – | linehaler, garnhaler, teinehaler | 50 / 26 / 18 | 350 kg | 6 |
 | `sjarkny` | styrhus | – | bysse | ja | ja | – | 2 / 1 | ja | – | – / – | linehaler, garnhaler, teinehaler | 60 / 30 / 12 | 400 kg | 4 |
-| `breisjark` | styrhus | ja | bysse | ja | ja | – | 2 / 1 | ja | – | – / – | linehaler, garnhaler, teinehaler | 100 / 33 / 6 | 450 kg | 2 (OB11, valg 32: to juksaplasser på den lave ripa om styrbord; akterskansen er 1,5 m høy) |
+| `breisjark` | styrhus | ja | bysse | ja | ja | – | 2 / 1 | ja | – | – / – | linehaler, garnhaler, teinehaler | 100 / 33 / 6 | 450 kg | 1 (steg 125d, Jonas 15.11.2026: «Én juksaplass»; før 2, OB11 valg 32) |
 | `kyst15` | styrhus | ja | bysse | ja | ja | ja | 3 / 2 | ja | 1 | – / – | linehaler, garnhaler, teinehaler | 160 / 33 / 30 | 800 kg | 4 (OB12, valg 31 A: to juksaplasser i haleporten og to i luka akter for den; resten av sida er shelterdekkets vegg) |
 | `kyst21` | styrhus | – | bysse | ja | ja | ja | 3 / 2 | ja | 2 | – / – | linehaler, garnhaler, teinehaler | 240 / 33 / 30 | 1200 kg | 8 |
 | `snokrabbe` | styrhus | ja | bysse | ja | ja | ja | 4 / 2 | ja | 5 | – / – | linehaler, garnhaler, teinehaler | 0 / 0 / 7000 | 2000 kg | 0 |

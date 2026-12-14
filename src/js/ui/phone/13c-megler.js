@@ -166,7 +166,7 @@
         // (28.11.2026: «Kjøp nå» asks first, as the yard's buttons do, 10-fartoy.js boatBtn: where she may not fish and «cannot be undone»)
         if (Q.buynow){ const dis = spendable() < Q.buynow + bnFee, on = !dis && boatPendOn('mb:' + Q.id), ar = typeof lenArea === 'function' ? lenArea((VESSELS[Q.type] || {}).len || 0) : [];
           if (on) a.push('<div class="ph-card chg chg-bad" data-boatconfirm="' + mgEsc(Q.type || '') + '"><h4>' + L('Før du kjøper', 'Before you buy') + '</h4><ul class="ph-list"><li>' + L('Du betaler ', 'You pay ') + kr(Q.buynow + bnFee) + L(' kontant, uten lån.', ' in cash, without loans.') + '</li>' +
-            ar.map(x => '<li>' + L(x.no, x.en) + ' <span class="ph-note">(' + x.ref + ')</span></li>').join('') + '<li><b>' + L('Kjøpet kan ikke angres.', 'The purchase cannot be undone.') + '</b></li></ul></div>');
+            ar.map(x => '<li>' + L(x.no, x.en) + ' <span class="ph-note">(' + x.ref + ')</span></li>').join('') + noAccLi({kind:'boat', type:Q.type, lic:P.lic || null, quota:P.quota || null}) + '<li><b>' + L('Kjøpet kan ikke angres.', 'The purchase cannot be undone.') + '</b></li></ul></div>');
           a.push('<button class="ph-btn' + (on ? ' p' : '') + '" data-pa="mbbuy" data-id="' + Q.id + '"' + (dis ? ' disabled data-why="' + mgEsc(mbWhyTxt('cash')) + '"' : '') + '>' + (on ? L('Bekreft kjøp · ', 'Confirm purchase · ') : L('Kjøp nå · ', 'Buy now · ')) + kr(Q.buynow + bnFee) + '</button>'); }
         a.push('<p class="ph-note">' + L('Budet binder pengene hos megleren. Blir du overbydd, får du dem tilbake med en gang. Neste bud må være minst 2 % over.', 'The bid holds the money at the broker. Outbid, you get it back at once. The next bid must be at least 2 % over.') + '</p>');
       }
@@ -219,10 +219,17 @@
       return '<div class="fl-al"><span>' + L('Hjemmel ', 'Right ') + mgEsc(HJ[f.id].hl) + ' · ' + L('til ', 'until ') + doyStr(yearH(f.until), doyH(f.until)) + ' ' + yearH(f.until) + (out ? ' · ' + L('til salgs', 'for sale') : '') + '</span><button class="ph-btn sm" data-pa="mbmv" data-k="' + key + '"' + (out ? ' disabled' : '') + '>' + L('Flytt til …', 'Move to …') + '</button></div>'; }).join('') +
       '<p class="ph-note">' + L('En hjemmel uten båt. Den kan også legges ut eller selges til registeret i Kvotemarkedet.', 'A right without a boat. It can also be put out or sold to the register in the quota market.') + '</p></div>'; }
   // the yard's trade-in (phone/10-fartoy.js asks, one line): the right follows the boat traded in, or stays as a free right for two game years
-  const tiKeepOn = () => sub.tikeep === 'keep' && !!S.lic && !mbMoveWhy({v:curVessel()}, {free:true});
-  function tiLicRow(){ const l = S.lic; if (!l || !HJ[l.id] || !atKind('verft')) return ''; const v = curVessel(), w = mbMoveWhy({v}, {free:true}), on = tiKeepOn(), full = mbValue(v), kl = mbLicKr(v);
-    return '<div class="vsec ti-lic"><h5>' + L('Hjemmelen ved innbytte', 'The right at a trade-in') + ' · ' + mgEsc(l.hl || HJ[l.id].hl) + '</h5><div class="net-shops"><button class="chip-b' + (on ? '' : ' on') + '" data-pa="mbti" data-s="with">' + L('Følger innbyttebåten', 'Goes with the boat traded in') + '<br><small>' + L('innbytte ', 'trade-in ') + kr(full) + '</small></button>' +
-      '<button class="chip-b' + (on ? ' on' : '') + '" data-pa="mbti" data-s="keep"' + (w ? ' disabled' : '') + '>' + L('Behold som ledig hjemmel', 'Keep it as a free right') + '<br><small>' + (w ? mvWhyTxt(w) : L('to spillår · innbytte ', 'two game years · trade-in ') + kr(full - kl)) + '</small></button></div>' +
+  // «move» (14.12.2026, Otilie on Discord: «bytte inn til samme båt og beholde kvota»): kept off her like «keep», then put on the new boat
+  // of type k in the same purchase (14-act.js buy). Why the right cannot go to a hull of type k (the length rule, an ocean vessel), or ''
+  const tiMoveWhy = k => { const V = VESSELS[k]; if (!V || V.cls === 'hav') return 'type'; const it = S.lic ? kmPack({v:curVessel(), kind:'right'}, S.t / 60) : null; return !it ? 'gone' : kmLenWhy(it, V.len) ? 'len' : ''; };
+  const tiKeepOn = () => (sub.tikeep === 'keep' || sub.tikeep === 'move') && !!S.lic && !mbMoveWhy({v:curVessel()}, {free:true});
+  const tiMoveOn = k => sub.tikeep === 'move' && tiKeepOn() && !tiMoveWhy(k);
+  // k: the hull the sheet is for; lic: the sheet sells a boat with a right of her own (no room for the old one there)
+  function tiLicRow(k, lic){ const l = S.lic; if (!l || !HJ[l.id] || !atKind('verft')) return ''; const v = curVessel(), w = mbMoveWhy({v}, {free:true}), keep = tiKeepOn() && sub.tikeep === 'keep', mv = !!k && tiMoveOn(k), full = mbValue(v), kl = mbLicKr(v);
+    const mw = !k || lic ? null : w || tiMoveWhy(k), ml = mw === 'len' ? kmLenWhy(kmPack({v, kind:'right'}, S.t / 60), VESSELS[k].len) : 0;
+    return '<div class="vsec ti-lic"><h5>' + L('Hjemmelen ved innbytte', 'The right at a trade-in') + ' · ' + mgEsc(l.hl || HJ[l.id].hl) + '</h5><div class="net-shops"><button class="chip-b' + (keep || mv ? '' : ' on') + '" data-pa="mbti" data-s="with">' + L('Følger innbyttebåten', 'Goes with the boat traded in') + '<br><small>' + L('innbytte ', 'trade-in ') + kr(full) + '</small></button>' +
+      (k && !lic ? '<button class="chip-b' + (mv ? ' on' : '') + '" data-pa="mbti" data-s="move"' + (mw ? ' disabled' : '') + '>' + L('Flytt til den nye båten', 'Move it to the new boat') + '<br><small>' + (mw ? mvWhyTxt(mw, ml) : L('kvota følger deg · innbytte ', 'the quota goes with you · trade-in ') + kr(full - kl)) + '</small></button>' : '') +
+      '<button class="chip-b' + (keep ? ' on' : '') + '" data-pa="mbti" data-s="keep"' + (w ? ' disabled' : '') + '>' + L('Behold som ledig hjemmel', 'Keep it as a free right') + '<br><small>' + (w ? mvWhyTxt(w) : L('to spillår · innbytte ', 'two game years · trade-in ') + kr(full - kl)) + '</small></button></div>' +
       (mbTwoTxt(l) ? '<p class="ph-note mb-two"><b>' + mbTwoTxt(l) + '</b></p>' : '') + '</div>'; }
   // the yard's Båthandel: the boats that lie at this quay, and your own to put out
   function mgHere(){
@@ -251,7 +258,7 @@
     // KM4: the choice in «Legg ut til salgs», the move sheet and the trade-in's choice
     if (a === 'mblic'){ sub.mblic = d.s === 'keep' ? 'keep' : 'with'; return true; }
     if (a === 'mbkeep'){ sub.mbkeep = d.s; return true; }
-    if (a === 'mbti'){ sub.tikeep = d.s === 'keep' ? 'keep' : 'with'; return true; }
+    if (a === 'mbti'){ sub.tikeep = d.s === 'keep' || d.s === 'move' ? d.s : 'with'; return true; }
     if (a === 'mbmv'){ mlSel = d.k ? {key:d.k} : {vid:d.id}; return true; }
     if (a === 'mbmv0'){ mlSel = null; return true; }
     if (a === 'mbmvgo'){ const src = mlSrc(); if (!src){ mlSel = null; return true; } const to = d.to === 'free' ? {free:true} : {v:vesselById(d.to)}, w = mbMoveWhy(src, to); if (w){ toast(mvWhyTxt(w, mbMoveLen(src, to))); return true; }

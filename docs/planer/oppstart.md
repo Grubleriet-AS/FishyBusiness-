@@ -57,6 +57,7 @@ Bygd 14.12.2026 (grenen `feat/lasteskjerm`): `ldBar` i `ui/11-boot.js`, målt i 
 
 **O4 Budsjettet.** Grensene står i én fil; bygget stopper når siden eller bytene før brevet vokser forbi dem. Å heve en grense er en egen, synlig endring.
 Ferdig når: bygget stopper på et for stort bygg (sett rødt) og slipper dagens gjennom.
+Bygd 14.12.2026 (grenen `feat/budsjett`): `tools/oppstart/budsjett.mjs` og `budsjett.json` (side 11,5, side_br 3,4, for_brevet 20,3, for_3d 43,6 MB; i dag 10,87, 3,20, 19,27, 41,47). Sett rødt: `for_3d_mb: 40` stoppet bygget (exit 1), dagens slapp gjennom.
 
 **O5 Tida som spilles av, bak en skjerm** (Magnus 14.12.2026, oppfølging). Når en spiller kommer tilbake, spilles tida som har gått, i biter på 250 ms (`catchUp`, `CATCH_LEFT`, `ui/08-actions.js`), mens spillet synes og hopper. Samme skjerm som O3 dekker det, med hva som skjer («Spiller av de siste 6 timene … 40 %»), både ved oppstart og når en fane som sov, våkner.
 Ferdig når: en spiller som kommer tilbake etter timer, ser skjermen med framdrift og ikke spillet som hopper, i begge formater.

@@ -22,9 +22,10 @@ const SPM = [
   ['Hvor lenge lar mannskapet garna stå?', 'line-staatid'],
   ['Betyr kg/t ekte timer eller spilltimer?', 'spilltid'],
   ['Hvor mange garn og stamper kan båten ha?', 'baatene-side-om-side'],
-  ['Plastsnekke eller vente til plastsjark?', 'baatene-side-om-side'],
+  // (OV3: the two questions of which boat comes next are answered by the veivalg «Neste båt», which links to the table)
+  ['Plastsnekke eller vente til plastsjark?', 'neste-baat'],
   ['Havsjark eller hurtigsjark?', 'baatene-side-om-side'],
-  ['Hva er neste båt etter havsjarken?', 'baatene-side-om-side'],
+  ['Hva er neste båt etter havsjarken?', 'neste-baat'],
   ['Hvor mange juksamaskiner har hver båt?', 'baatene-side-om-side'],
   ['How long should a line stand?', 'line-staatid', 'en'],
   ['Is kg/h real hours or game hours?', 'spilltid', 'en'],
@@ -54,6 +55,35 @@ const SPM = [
   // (the kontroll of OV2b: these two found another page first, or none)
   ['Hva er minstemålet for torsk?', 'reglene-og-minstemaal'],
   ['My fish went bad', 'is-og-kvalitet', 'en'],
+  // (OV3, 14.12.2026) the questions 1–30 of the plan's list that had no page: quota, licence and changing boat; gear; the boats.
+  // Seen red before the pages were there
+  ['Hva gjør jeg når torskekvota er fisket opp?', 'kvota-er-full'],
+  ['Vente eller kjøpe ny båt når kvota er full?', 'kvota-er-full'],
+  ['Kan jeg la være å fiske torsk, eller kaste den når kvota er nådd?', 'kaste-torsk'],
+  ['Hva er forskjellen på en båt med og uten hjemmel?', 'hjemmel'],
+  ['Mister jeg kvota når jeg bytter inn båten?', 'kvoten-ved-baatbytte'],
+  ['Kan jeg kjøpe en båt til med kvote, eller bare bytte inn?', 'flere-baater'],
+  ['Kvota på den brukte båten er halvt brukt, finnes det en med full kvote?', 'kvoten-ved-baatbytte'],
+  ['Bør jeg selge eller bytte inn båten uten hjemmel?', 'selge-eller-bytte-inn'],
+  ['Selger jeg kvota, blir neste båt dyrere, eller trenger jeg mer egenkapital?', 'selge-kvoten'],
+  ['Hvorfor ble fangsten inndratt ved levering?', 'inndratt'],
+  ['Tjener man mer på line enn garn?', 'juksa-garn-eller-line'],
+  ['Juksa, garn eller line: hva lønner seg?', 'juksa-garn-eller-line'],
+  ['Kan jeg sette line og fiske med juksa imens?', 'flere-redskap-samtidig'],
+  ['Hvorfor får jeg ikke satt lina (agn, egning)?', 'agn-og-egning'],
+  ['Hvorfor viser garnet fisk, men ingenting kommer i båten?', 'garnet-tomt'],
+  ['Hvorfor får jeg nesten ingenting på kveitepilk i rødt område?', 'kveitepilk'],
+  ['Blir juksa slitt og fisker dårligere?', 'slitasje'],
+  ['Må jeg kjøpe nye halere når jeg bytter båt?', 'innbytte'],
+  ['Teller oppgraderingene i innbytteprisen?', 'innbytte'],
+  ['Må autolineren mye lenger ut for å få fangst?', 'autoline'],
+  ['Hvor kan den eldre kystbåten fiske?', 'kystbaaten'],
+  // (the kontroll of OV3: question 29 had its page from OV2b, but the new pages took it first; seen red: selge-eller-bytte-inn first)
+  ['Hvor mye sjø tåler båten?', 'vaeret-og-bolgene'],
+  ['The quota is full, what now?', 'kvota-er-full', 'en'],
+  ['Do I lose my quota if I trade in my boat?', 'kvoten-ved-baatbytte', 'en'],
+  ['Jig, nets or longline: which pays?', 'juksa-garn-eller-line', 'en'],
+  ['Why was my catch confiscated?', 'inndratt', 'en'],
 ];
 // the menus of the first ten minutes and the page each «?» opens (Magnus' «?», ui/07e-hjelpknapp.js, steg 244)
 const FLATER = {lever:'levere-fisken', is:'is-og-kvalitet', fiske:'fiskeutstyr', last:'lasterommet-fullt', vaer:'vaeret-og-bolgene', guide:'fiskeguiden', kvote:'torskekvoten', regler:'reglene-og-minstemaal'};
@@ -87,16 +117,22 @@ export default async function (t){
   t.ok(!O.sok('').sider.length, 'et tomt søk gir ingen treff');
   // the page a place in the game belongs to, for the eight menus of the first ten minutes; a place that is not a page's gives null
   t.eq(Object.keys(FLATER).map(f => (O.forFlate(f) || {}).id || null), Object.values(FLATER), 'forFlate gir siden for hver av de åtte menyene');
-  t.eq([O.forFlate('agn'), O.forFlate('finnesikke')], [null, null], 'forFlate gir null for en flate uten side');
+  t.eq([O.forFlate('bank'), O.forFlate('finnesikke')], [null, null], 'forFlate gir null for en flate uten side');
   // the common questions on the front page, in the order a new player meets them
   { const v = O.vanlige(), at = id => v.indexOf('data-id="' + id + '"');
     t.ok(['levere-fisken', 'is-og-kvalitet', 'lasterommet-fullt', 'torskekvoten', 'spilltid'].every((id, i, a) => at(id) >= 0 && (!i || at(a[i - 1]) < at(id))), 'Vanlige spørsmål: levering, is, lasterom, kvote, spilltid i den rekkefølgen'); }
+  // (OV3) then the new questions, the quota full before changing boat; every page of type sporsmaal or veivalg has its place in the list
+  // (seen red before VANLIGE had them: the new pages stood after the five by title, «Blir redskapet slitt?» before «Kvota er full»)
+  { const v = O.vanlige(), at = id => v.indexOf('data-id="' + id + '"'), ny = ['kvota-er-full', 'inndratt', 'kaste-torsk', 'juksa-garn-eller-line', 'neste-baat', 'innbytte', 'kvoten-ved-baatbytte'];
+    t.ok(ny.every((id, i, a) => at(id) > at('spilltid') && (!i || at(a[i - 1]) < at(id))), 'Vanlige spørsmål: kvota full, inndratt, kaste, redskapet, neste båt, innbytte, kvoten ved båtbytte i den rekkefølgen');
+    const J = JSON.parse(PAKKE), alle = J.sider.filter(s => s.type === 'sporsmaal' || s.type === 'veivalg').map(s => s.id);
+    t.eq(alle.filter(id => !O.VANLIGE.includes(id)), [], 'hver side av typen sporsmaal og veivalg står i VANLIGE'); }
   { const J = JSON.parse(PAKKE); J.sider.push({id:'vei-prove', emne:'kvote', type:'veivalg', tittel:['Kvota er full', 'The quota is full'], ord:[['full'], ['full']], blokker:[['Tre veier.', 'Three ways.'], {h:['Vent', 'Wait']}, ['Vent til nyttår.', 'Wait.'], {h:['Bytt', 'Change']}, {li:[['Bytt båt, se [[spilltid]].', 'Change.']]}]},
       {id:'spm-prove', emne:'spillet', type:'sporsmaal', tittel:['Spørsmål', 'Question'], ord:[['x'], ['x']], blokker:[{h:['Over', 'Head']}, ['Svaret er **ja**.', 'Yes.'], ['Mer.', 'More.']]});
     J.sider.push({id:'fet-prove', emne:'spillet', type:'fakta', tittel:['Fet', 'Bold'], ord:[['x'], ['x']], blokker:[['Se **a*b** her.', 'See.']]});
-    J.sider.push({id:'vaer-prove', emne:'sikkerhet', type:'fakta', tittel:['Været', 'The weather'], ord:[['vær'], ['weather']], blokker:[['Tekst.', 'Text.']], flater:['agn', 'havn']});
+    J.sider.push({id:'vaer-prove', emne:'sikkerhet', type:'fakta', tittel:['Været', 'The weather'], ord:[['vær'], ['weather']], blokker:[['Tekst.', 'Text.']], flater:['bank', 'havn']});
     const K2 = t.fresh({fetch:() => Promise.resolve({ok:true, json:() => Promise.resolve(J)})}); K2.set('S', K2.newState()); await K2.OPPSLAG.hent();
-    t.eq([K2.OPPSLAG.forFlate('agn'), K2.OPPSLAG.forFlate('havn'), K2.OPPSLAG.forFlate('bank')].map(s => s && s.id), ['vaer-prove', 'vaer-prove', null], 'forFlate gir siden som har flaten');
+    t.eq([K2.OPPSLAG.forFlate('bank'), K2.OPPSLAG.forFlate('havn'), K2.OPPSLAG.forFlate('mannskap')].map(s => s && s.id), ['vaer-prove', 'vaer-prove', null], 'forFlate gir siden som har flaten');
     // the four types as they are shown: veivalg with each way a card of its own, sporsmaal with the answer (its first paragraph) set
     // apart, sideomside with the table first, fakta as written; bold, and a link to a page by its title
     const H = id => K2.OPPSLAG.html(id), cnt = (s, x) => s.split(x).length - 1;

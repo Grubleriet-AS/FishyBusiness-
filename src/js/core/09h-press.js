@@ -135,7 +135,7 @@ function pressStory(it){
   else if (it.kind === 'kv'){ const port = pressPort(d.port), refs = [...new Set(String(d.k || '').split('-').map(c => (typeof KV_REF !== 'undefined' && KV_REF[c]) || null).filter(Boolean))]; if (!refs.length) return null;   // a remark from the coast guard (09j-kystvakt.js kvFinish): the codes, read as their sources
     s.h = P2('Kystvakta kontrollerte ' + w[0] + (port ? ' ved ' + port : ''), 'The coast guard inspected ' + w[1] + (port ? ' off ' + port : ''));
     s.ing = P2('Kontrollen ga ' + (refs.length === 1 ? 'én merknad' : refs.length + ' merknader') + ', etter ' + refs.join(' og ') + '. Fangst utover regelen inndras ved levering.', 'The inspection gave ' + (refs.length === 1 ? 'one remark' : refs.length + ' remarks') + ', under ' + refs.join(' and ') + '. Catch beyond the rule is confiscated at the landing.');
-    s.body.push(P2('Kystvakta kontrollerer fiskebåter langs hele kysten, ved kai og på feltet. Reglene for stedet står i Regler-appen.', 'The coast guard inspects fishing boats along the whole coast, at the quay and on the field. The rules of the place are in the Regler app.')); }
+    s.body.push(P2('Kystvakta kontrollerer fiskebåter langs hele kysten, ved kai og på feltet. Reglene for stedet står i Regler-appen.', 'The coast guard inspects fishing boats along the whole coast, at the quay and on the field. The rules of the place are in the Rules app.')); }
   else if (it.kind === 'sos'){ const tw = typeof TUR_BOATS !== 'undefined' && TUR_BOATS[d.b] || null; if (d.k !== 'mob' || !tw) return null;   // help in distress (Ø11.7, sjøloven § 135)
     s.h = P2(w[0] + ' reddet en fisker fra «' + tw + '»', w[1] + ' saved a fisher from the «' + tw + '»'); s.big = true;
     s.ing = P2('En fisker gikk over bord fra «' + tw + '» ' + where.no + ' i grov sjø. ' + w[0] + ' hørte MAYDAY-en på kanal 16, svarte og fikk personen opp' + (d.min > 0 ? ' etter ' + fmt(d.min, 0) + ' minutter i sjøen' : '') + '.',
@@ -171,7 +171,7 @@ function pressBygde(){
       h:['Ukas mottak i ' + rn[0] + ': ' + q.name, 'Plant of the week in ' + rn[1] + ': ' + q.name],
       ing:[q.name + ' fikk mest levert i ' + rn[0] + ' forrige uke: ' + fmt(a.kg, 0) + ' kg fra ' + (a.n || 0) + ' båter.', q.name + ' had most landed in ' + rn[1] + ' last week: ' + fmt(a.kg, 0) + ' kg from ' + (a.n || 0) + ' boats.'],
       body:[rest.length ? ['Bak fulgte ' + rest.map(r => portById(r.port).name + ' med ' + fmt(r.kg, 0) + ' kg').join(' og ') + '.', 'Behind came ' + rest.map(r => portById(r.port).name + ' with ' + fmt(r.kg, 0) + ' kg').join(' and ') + '.'] : null,
-        ['Bygdekampen står i Sesong-appen: hvert mottak teller alt som leveres til det, uke for uke.', 'The village contest is in the Sesong app: every plant counts all that is landed to it, week by week.']].filter(Boolean)}); }
+        ['Bygdekampen står i Sesong-appen: hvert mottak teller alt som leveres til det, uke for uke.', 'The village contest is in the Season app: every plant counts all that is landed to it, week by week.']].filter(Boolean)}); }
   return out;
 }
 // the biggest landings of the last day: along the whole coast, and near home

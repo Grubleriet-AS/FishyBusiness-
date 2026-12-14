@@ -1,0 +1,86 @@
+{
+ "id": "kvoten-ved-baatbytte",
+ "emne": "kvote",
+ "type": "sporsmaal",
+ "tittel": [
+  "Hva skjer med kvoten når jeg bytter båt?",
+  "What happens to the quota when I change boat?"
+ ],
+ "ord": [
+  [
+   "mister kvota",
+   "miste kvoten",
+   "innbytte",
+   "bytter båt",
+   "brukt kvote",
+   "halvt brukt",
+   "full kvote",
+   "selgeren har fisket",
+   "ledig hjemmel",
+   "behold hjemmel",
+   "brukt båt"
+  ],
+  [
+   "lose the quota",
+   "trade in",
+   "trade-in",
+   "change boat",
+   "used quota",
+   "half used",
+   "full quota",
+   "the seller has fished",
+   "free right",
+   "keep the licence",
+   "used boat"
+  ]
+ ],
+ "blokker": [
+  [
+   "I åpen gruppe følger kvoten deg, ikke båten: det du har fisket i år, regnes med på den nye båten også, så du mister ingenting og får ikke ny kvote. Taket følger den nye båtens lengde. En hjemmel følger den gamle båten, med mindre du velger å beholde den.",
+   "In the open group the quota follows you, not the boat: what you have fished this year counts on the new boat too, so you lose nothing and get no new quota. The maximum follows the new boat’s length. A quota right goes with the old boat, unless you choose to keep it."
+  ],
+  {
+   "h": [
+    "Hjemmelen ved innbytte",
+    "The quota right at a trade-in"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Følger innbyttebåten**: hjemmelen og kvoten på den går med den gamle båten, og verdien er med i innbytteprisen. Verftet spør før du kjøper når den nye båten mister kvoten.",
+     "**Goes with the boat traded in**: the right and its quota go with the old boat, and its value is in the trade-in price. The yard asks before you buy when the new boat loses the quota."
+    ],
+    [
+     "**Behold som ledig hjemmel**: hjemmelen blir i rederiet i høyst [[kvote.ledig.aar]] spillår. Du kan sette den på en båt, legge den ut eller selge den til registeret i **Kvote › Marked › Dine**. Gjør du ingen av delene, går den tilbake til registeret.",
+     "**Keep it as a free right**: the right stays in the company for at most [[kvote.ledig.aar]] game years. You can put it on a boat, put it out or sell it to the register in **Quota › Market › Yours**. If you do none of them, it goes back to the register."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Kvoten på en båt du kjøper med hjemmel",
+    "The quota on a boat you buy with a quota right"
+   ]
+  },
+  [
+   "Det selgeren alt har fisket av årets torskekvote, trekkes fra. Jo lenger ut i året, jo mer er fisket, og hvor mye skifter fra båt til båt; tidlig i januar er nesten hele kvoten igjen. Verftet viser det før du kjøper, i oversikten over hva som endrer seg med kjøpet, og Fiskeridirektoratet skriver det i en melding etter kjøpet. 1. januar får båten ny kvote.",
+   "What the seller has already fished of the year’s cod quota comes off. The later in the year, the more is fished, and how much differs from boat to boat; early in January nearly all the quota is left. The yard shows it before you buy, in the overview of what changes with the purchase, and the Directorate of Fisheries writes it in a message after the purchase. On 1 January the boat gets a new quota."
+  ],
+  [
+   "En båt du kjøper av en annen spiller hos Kystmegleren, har med det den spilleren faktisk har fisket.",
+   "A boat you buy from another player at Kystmegleren carries what that player has actually fished."
+  ]
+ ],
+ "se": [
+  "hjemmel",
+  "innbytte",
+  "torskekvoten"
+ ],
+ "kilde": [
+  [
+   "Fiskeridirektoratet: reguleringen av fisket etter torsk, hyse og sei nord for 62° N i 2026 (J-209-2026)",
+   "The Directorate of Fisheries: the regulation of the fishing for cod, haddock and saithe north of 62° N in 2026 (J-209-2026)"
+  ]
+ ]
+}

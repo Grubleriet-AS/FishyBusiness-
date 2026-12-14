@@ -790,7 +790,13 @@ function errStart(){
 // the new page skipped the note and the crash was told first at some later start. And it is told only when it has stood still
 // ALIVE_WAIT more while this page ran: in production 66 of 212 «crashes» on Windows (14 days to 13.12.2026) were pages that beat on
 // after the computer woke. A page that itself stood still starts the wait over.
-const ALIVE_KEY = 'dsb_alive', ALIVE = {id:'p' + Math.random().toString(36).slice(2, 10), t0:Date.now(), seen:{}, last:0}, ALIVE_STALE = 25000, ALIVE_WAIT = 15000;
+// Only a page found soon after it stopped is a «Krasj» (14.12.2026): the browser or the player opened the game again at once (Safari
+// reloads a crashed page by itself, Android's «Aw, Snap!» has a button). In production in December 2026 only a small part of the
+// «crashes» were found within a minute; most were found hours or days later, by the next start, from pages the phone ended without
+// telling the page it was hidden (an app swiped away in the app switcher). Those cannot be told from a crash, so they go as «Ukjent slutt» (src
+// 'borte'), which the brake, the push and the triage do not count. When a page first found the note is kept in it (f), so a page that
+// found it and closed before it could tell does not make it late for the next. The beat also says whether the page had the focus (fo).
+const ALIVE_KEY = 'dsb_alive', ALIVE = {id:'p' + Math.random().toString(36).slice(2, 10), t0:Date.now(), seen:{}, last:0}, ALIVE_STALE = 25000, ALIVE_WAIT = 15000, ALIVE_SOON = 180000;
 function aliveRead(){ try { const a = JSON.parse(localStorage.getItem(ALIVE_KEY) || '{}'); return a && typeof a === 'object' ? a : {}; } catch (e){ return {}; } }
 function aliveBeat(gone){
   try {
@@ -800,7 +806,7 @@ function aliveBeat(gone){
       const mem = performance && performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
       // (steg 139: the session and the trace too, for it is the next page that tells of a crash: CLOUD.sid is gone with this one)
       let spor = null; try { spor = window.DSB_ERRTRAP && DSB_ERRTRAP.spor ? DSB_ERRTRAP.spor() : null; } catch (e){}
-      a[ALIVE.id] = {t:Date.now(), vis:!document.hidden, up:Math.round((Date.now() - ALIVE.t0) / 1000), view:d.view, lvl:d.lvl, mem, gl:d.gl, ready:typeof SIMREADY !== 'undefined' && !!SIMREADY,
+      a[ALIVE.id] = {t:Date.now(), vis:!document.hidden, fo:typeof document.hasFocus === 'function' ? document.hasFocus() : null, up:Math.round((Date.now() - ALIVE.t0) / 1000), view:d.view, lvl:d.lvl, mem, gl:d.gl, ready:typeof SIMREADY !== 'undefined' && !!SIMREADY,
         v:(document.querySelector('meta[name=dsb-version]') || {}).content || 'dev', sid:CLOUD.sid || null, spor}; }
     localStorage.setItem(ALIVE_KEY, JSON.stringify(a));
   } catch (e){}
@@ -815,15 +821,17 @@ function aliveCheck(){
     if (now - (b.t || 0) < ALIVE_STALE){ delete ALIVE.seen[id]; continue; }   // another page of the game, still beating
     if (b.vis){
       const s = ALIVE.seen[id];
-      if (!s || s.t !== b.t){ ALIVE.seen[id] = {t:b.t, at:now}; continue; }
+      if (!s || s.t !== b.t){ ALIVE.seen[id] = {t:b.t, at:now}; if (!b.f){ b.f = now; changed = true; } continue; }
       if (now - s.at < ALIVE_WAIT || !ERR.ready) continue;   // (kept until this page can send: a page that dies while it loads leaves it for the next)
     }
     delete ALIVE.seen[id]; delete a[id]; changed = true;
     if (!b.vis) continue;
     const where = !b.ready ? 'under lasting' : b.view === '3d' ? '3d' : 'kart', mins = Math.round((now - b.t) / 60000);
-    delete CLOUD.errSeen[('Krasj: siden stoppet mens den var på skjermen · ' + where).slice(0, 160)];   // (each dead page is its own crash, not «the same error once»)
-    cloudErr('Krasj: siden stoppet mens den var på skjermen · ' + where, 'crash',
-      JSON.stringify({version:b.v, up_s:b.up, view:b.view, lvl:b.lvl, js_mb:b.mem, gl_mb:b.gl == null ? null : b.gl, min_ago:mins}), 'crash',
+    const found = Math.max(0, Math.round(((b.f || now) - b.t) / 1000)), soon = found * 1000 <= ALIVE_SOON;
+    const msg = (soon ? 'Krasj: siden stoppet mens den var på skjermen · ' : 'Ukjent slutt: siden ble borte mens den var på skjermen · ') + where;
+    delete CLOUD.errSeen[msg.slice(0, 160)];   // (each dead page is its own crash, not «the same error once»)
+    cloudErr(msg, soon ? 'crash' : 'borte',
+      JSON.stringify({version:b.v, up_s:b.up, view:b.view, lvl:b.lvl, js_mb:b.mem, gl_mb:b.gl == null ? null : b.gl, min_ago:mins, found_s:found, fo:b.fo == null ? null : b.fo}), 'crash',
       {sid:b.sid, spor:Array.isArray(b.spor) ? b.spor : null});
   }
   if (changed) try { localStorage.setItem(ALIVE_KEY, JSON.stringify(a)); } catch (e){}
@@ -833,6 +841,7 @@ function aliveCheck(){
   aliveCheck(); aliveBeat();
   setInterval(() => { aliveCheck(); aliveBeat(); }, 5000);
   document.addEventListener('visibilitychange', () => aliveBeat());
+  addEventListener('blur', () => aliveBeat()); addEventListener('focus', () => aliveBeat());   // (fo: the app switcher, another window)
   addEventListener('pagehide', () => aliveBeat(true));
   addEventListener('pageshow', e => { if (e.persisted) aliveBeat(); });   // back from the browser's cache
 })();
@@ -989,7 +998,11 @@ async function cloudSync(cs){
   // (own: the account's game is this device's own and no later than the game here, a save whose answer never came back; see below)
   // (never a game here that is behind the one this device last had answered, sync.sq: a page left open that wrote its game back)
   const own = !!(lo && sync && cs.device && cs.device === deviceId() && Date.parse(sync.rev) !== Date.parse(rev) && local >= Date.parse(rev) && (sync.sq == null || (lo.seq || 0) >= sync.sq));
-  if (lo && sync && (Date.parse(sync.rev) === Date.parse(rev) && local > (sync.at || 0) + 1000 || own && local > Date.parse(rev) + 1000) && typeof bootgRescue === 'function' && bootgRescue()){
+  // (only a copy «a minute or so before», as the saves go up every half minute: one more than ten minutes behind the game here is from
+  // saves that never reached the account, played on without a network or with the sign-in run out, or a game the player chose against
+  // (at 0), and taking it set the game back hours; the safe start comes instead, with the game here. Tilbakemelding #989)
+  const behind = local - (own ? Date.parse(rev) : (sync && sync.at) || 0);
+  if (lo && sync && (Date.parse(sync.rev) === Date.parse(rev) && local > (sync.at || 0) + 1000 || own && local > Date.parse(rev) + 1000) && behind <= SYNC_BEHIND_MS && typeof bootgRescue === 'function' && bootgRescue()){
     try { sessionStorage.setItem('dsb_note', cloudL('Spillet stoppet under oppstarten. Vi fortsetter fra den siste lagringen på kontoen din, litt før. Det nyeste fra denne enheten er tatt vare på under Innstillinger › Tidligere lagringer.',
       'The game stopped while starting. We go on from the last save on your account, a little earlier. The newest from this device is kept under Settings › Earlier saves.')); } catch (e){}
     cloudGateShow('<p>' + cloudL('Henter spillet ditt …', 'Fetching your game …') + '</p>'); return cloudTake(cs); }

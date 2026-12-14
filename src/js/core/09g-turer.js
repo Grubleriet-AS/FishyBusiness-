@@ -360,7 +360,7 @@ function turLeteMinute(m, b){
   m.min++; if (m.min < TUR_LETE.need) return;
   m.seen.push(m.spot); m.spot = null; m.min = 0;
   if (m.seen.length >= TUR_LETE.spots){ m.stage = 'answer'; m.ans = {};
-    msg(turLeteWho(m), 'Tre plasser fisket. Hva så du? Svar på kortet i Oppdrag-appen.', 'Three places fished. What did you see? Answer on the card in the Oppdrag app.'); }
+    msg(turLeteWho(m), 'Tre plasser fisket. Hva så du? Svar på kortet i Oppdrag-appen.', 'Three places fished. What did you see? Answer on the card in the Orders app.'); }
   else log('Plass ' + m.seen.length + ' av ' + TUR_LETE.spots + ' fisket for leteoppdraget.', 'Place ' + m.seen.length + ' of ' + TUR_LETE.spots + ' fished for the search.');
 }
 const turLeteWho = m => m.from ? turManager(m.from) : 'Havinstituttet';
@@ -484,7 +484,7 @@ function turFirstEnsure(T = turState(), o = turHere()){
   m.id = ++T.seq; m.until = S.t + TUR_FIRST.hTot * 60; m.pay = turFinal(m); T.board.unshift(m);
   if (!T.firstTold){ T.firstTold = S.t; const f = portById(m.from), t = portById(m.to);
     msg(f.name, 'Har du plass til ' + fmt(m.kg, 0) + ' kg post og pakker til ' + t.name + '? Det er ' + Math.round(turNm(f.p, t.p)) + ' nautiske mil, og det haster ikke: ei uke har du. Oppdraget ligger klart på tavla i Oppdrag-appen, og det betaler ' + kr(m.pay) + '.',
-      'Have you room for ' + fmt(m.kg, 0) + ' kg of mail and parcels for ' + t.name + '? It is ' + Math.round(turNm(f.p, t.p)) + ' nautical miles, and there is no hurry: you have a week. The mission lies ready on the board in the Oppdrag app, and it pays ' + kr(m.pay) + '.');
+      'Have you room for ' + fmt(m.kg, 0) + ' kg of mail and parcels for ' + t.name + '? It is ' + Math.round(turNm(f.p, t.p)) + ' nautical miles, and there is no hurry: you have a week. The mission lies ready on the board in the Orders app, and it pays ' + kr(m.pay) + '.');
     if (typeof cloudEv === 'function') cloudEv('tur_first', {id:m.id, nm:m.nm, kg:m.kg, pay:m.pay}); }
   return m;
 }
@@ -619,8 +619,8 @@ function turProveMinute(m, b){
     m.got = {}; for (const sp in now){ const d = now[sp] - (m.h0[sp] || 0); if (d > 0.5) m.got[sp] = Math.round(d); }
     if (!Object.keys(m.got).length){ m.bonusMax = 0; turPayOut(m, 'Havinstituttet', 'Stasjonen ga ingen fisk denne gangen. En tom stasjon er også en prøve.', 'The station gave no fish this time. An empty station is a sample too.'); return; }
     m.stage = 'measure';
-    msg('Havinstituttet', 'Fint. Mål ti fisk på målebrettet og send oss lengdene. Målebrettet ligger på oppdraget i Oppdrag-appen.', 'Good. Measure ten fish on the board and send us the lengths. The board is on the mission in the Oppdrag app.');
-    if (typeof toast === 'function') toast(turL('Stasjonen er fisket. Mål ti fisk i Oppdrag-appen.', 'The station is fished. Measure ten fish in the Oppdrag app.'));
+    msg('Havinstituttet', 'Fint. Mål ti fisk på målebrettet og send oss lengdene. Målebrettet ligger på oppdraget i Oppdrag-appen.', 'Good. Measure ten fish on the board and send us the lengths. The board is on the mission in the Orders app.');
+    if (typeof toast === 'function') toast(turL('Stasjonen er fisket. Mål ti fisk i Oppdrag-appen.', 'The station is fished. Measure ten fish in the Orders app.'));
   }
   if (m.kind === 'ekko' && m.stage === 'line'){ const q = m.pts[m.at]; if (!q) return; const d = dist(b.pos, q);
     if (d < 1 && S.plan && (S.plan.speed || 0) > TUR.ekkoV && b.status === 'sailing'){ S.plan.speed = TUR.ekkoV; S.plan.full = false; log('Slakker av til ' + TUR.ekkoV + ' knop for ekkoloddlinja.', 'Slowing to ' + TUR.ekkoV + ' knots for the echo line.'); }
