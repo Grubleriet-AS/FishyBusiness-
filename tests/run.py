@@ -796,6 +796,11 @@ D3 += ['modellnaer']
 for _f in ('src/js/ui/11-boot.js', 'src/js/view3d/20-trawl-seine.js', 'src/js/view3d/24-cinema.js', 'src/js/view3d/25-controls.js', 'tests/modellnaer.py'):
     COVER[_f] = COVER.get(_f, []) + ['modellnaer']
 
+# where the 3D view's start goes (O6 of docs/planer/oppstart.md): first3d's t3d, every stage, adding up to wait_s
+D3 += ['maal3d']
+for _f in ('src/js/view3d/18-setup.js', 'src/js/view3d/25-controls.js', 'src/js/ui/11-boot.js', 'tests/maal3d.py'):
+    COVER[_f] = COVER.get(_f, []) + ['maal3d']
+
 # (last in the file, steg 225, 11.12.2026: it stood above the lines from «S5» on, so run as a script the tests registered below it
 # (leppetest, ordkvalitet, landfast, chunkstart) were in no list and covered no file: «changed» and «all» never ran them, and chunkstart,
 # named, ran without 3D. Imported (tools/regresjon/) they were there all along)
