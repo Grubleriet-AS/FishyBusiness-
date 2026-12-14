@@ -208,7 +208,7 @@
   function meld(){
     const h = ['<div class="ph-c">'];
     if (!S.msgs.length) h.push('<p class="ph-note">' + L('Ingen meldinger.', 'No messages.') + '</p>');
-    S.msgs.slice().reverse().forEach(m => h.push('<div class="ph-msg' + (m.read ? '' : ' new') + '"><time>' + dayStr(m.t / 60).replace(/^\S+ /, '') + ' ' + hm(m.t / 60) + '</time><b>' + m.from + '</b><p>' + (S.lang === 'no' ? m.no : m.en) + '</p>' + (msgAskOpen(m) ? '<button class="ph-btn p" data-pa="open" data-a="arbeid">' + L('Svar', 'Answer') + '</button>' : '') + '</div>'));   // (a question from the crew still waiting: «Svar» opens Om bord › Mannskap og drift, Mannskapsstyring S1)
+    S.msgs.slice().reverse().forEach(m => h.push('<div class="ph-msg' + (m.read ? '' : ' new') + '"><time>' + dayStr(m.t / 60).replace(/^\S+ /, '') + ' ' + hm(m.t / 60) + '</time><b>' + msgFrom(m.from) + '</b><p>' + (S.lang === 'no' ? m.no : m.en) + '</p>' + (msgAskOpen(m) ? '<button class="ph-btn p" data-pa="open" data-a="arbeid">' + L('Svar', 'Answer') + '</button>' : '') + '</div>'));   // (a question from the crew still waiting: «Svar» opens Om bord › Mannskap og drift, Mannskapsstyring S1)
     S.msgs.forEach(m => m.read = true); setTimeout(setBadge, 0);
     h.push('</div>'); return h.join('');
   }

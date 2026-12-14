@@ -1,0 +1,99 @@
+{
+ "id": "agn-og-egning",
+ "emne": "redskap",
+ "type": "fakta",
+ "tittel": [
+  "Agn og egning",
+  "Bait and baiting"
+ ],
+ "ord": [
+  [
+   "agn",
+   "egning",
+   "egne",
+   "egnet",
+   "egnebu",
+   "egnebua",
+   "får ikke satt",
+   "sette lina",
+   "satt lina",
+   "stamper",
+   "uegnet",
+   "agnet"
+  ],
+  [
+   "bait",
+   "baiting",
+   "baited",
+   "baiting shed",
+   "cannot set",
+   "set the line",
+   "tubs",
+   "unbaited"
+  ]
+ ],
+ "blokker": [
+  [
+   "Line må egnes før den settes: hver stamp trenger agn på krokene. En stamp hyseline har [[line.hyse.kroker]] kroker og tar [[line.hyse.agn]] kg agn, en stamp bankline [[line.bank.kroker]] kroker og [[line.bank.agn]] kg. Agn kjøper du under **Mottak › Agn**.",
+   "Line must be baited before it is set: each tub needs bait on its hooks. A tub of haddock line has [[line.hyse.kroker]] hooks and takes [[line.hyse.agn]] kg of bait, a tub of bank line [[line.bank.kroker]] hooks and [[line.bank.agn]] kg. Bait is bought under **Plant › Bait**."
+  ],
+  {
+   "h": [
+    "Egne selv",
+    "Baiting yourselves"
+   ]
+  },
+  [
+   "Dere egner i havn, eller mannskapet gjør det på sjøen når båten går eller ligger stille. Én person egner rundt [[egn.kroktime]] kroker i timen, og flere går fortere. Agnet må være om bord. På sjøen egner mannskapet ledige stamper selv når det er agn om bord, så lenge **Mannskapet vedlikeholder selv i havn** er på (Om bord › Redskap).",
+   "You bait in port, or the crew does it at sea when the boat goes or lies still. One person baits about [[egn.kroktime]] hooks an hour, and more go faster. The bait must be aboard. At sea the crew baits the free tubs by itself when there is bait aboard, as long as **The crew does the upkeep in port** is on (Aboard › Gear)."
+  ],
+  {
+   "h": [
+    "Egnebua",
+    "The baiting shed"
+   ]
+  },
+  [
+   "Ved fiskemottakene kan du levere stampene til egnebua. Den egner for en pris per stamp og agnet, og loggen sier når de er klare. Etter et trekk kommer stampene opp uten agn og må egnes på nytt.",
+   "At the fish plants you can leave the tubs at the baiting shed. It baits for a price per tub and the bait, and the log says when they are ready. After a haul the tubs come up without bait and must be baited again."
+  ],
+  {
+   "h": [
+    "Når lina ikke kan settes",
+    "When the line cannot be set"
+   ]
+  },
+  {
+   "li": [
+    [
+     "**Ingen line om bord**: stamper kjøpes under **Butikk › Fiskeutstyr**, og det krever en linehaler ([[fiskeutstyr]]).",
+     "**No line aboard**: tubs are bought under **Shop › Tackle**, and that needs a line hauler ([[fiskeutstyr]])."
+    ],
+    [
+     "Stampene er ikke egnet, eller de er hos mannskapet eller i egnebua.",
+     "The tubs are not baited, or they are with the crew or at the baiting shed."
+    ],
+    [
+     "Båten er rigget for noe annet: rigg om til line under **Om bord › Redskap**.",
+     "The boat is rigged for something else: re-rig for line under **Aboard › Gear**."
+    ],
+    [
+     "Båten må ligge stille på feltet, det må være dypt nok, og du trenger et blåsesett.",
+     "The boat must lie still on the ground, the water must be deep enough, and you need a buoy set."
+    ],
+    [
+     "Feltet er stengt, eller du har så mye redskap i sjøen som er lov der. Meldingen sier hvorfor ([[reglene-og-minstemaal]]).",
+     "The ground is closed, or you have as much gear in the sea as is allowed there. The message says why ([[reglene-og-minstemaal]])."
+    ]
+   ]
+  }
+ ],
+ "se": [
+  "line-staatid",
+  "fiskeutstyr",
+  "juksa-garn-eller-line"
+ ],
+ "flater": [
+  "agn"
+ ]
+}

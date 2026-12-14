@@ -1260,7 +1260,7 @@ const LAG2 = (() => {
       .catch(e => { HP.towAt = Date.now(); if (/ 404$/.test(e.message)) HP.offAt = Date.now(); if (cb) cb([]); }).finally(() => { HP.towBusy = false; });
   }
   const towHtml = () => HP.tows.map(t => '<div class="ph-card lg-inv lg-tow"><p><b class="lg-fra">' + L('Fra laget', 'From the club') + '</b> ' + esc(coNm(t.user)) + (t.boat ? ' «' + esc(peerName(t.boat)) + '»' : '') + ' ' +
-    L('roper om slep. Se merket i kartet eller tavla i Oppdrag-appen.', 'is calling for a tow. See the mark on the chart or the board in the Oppdrag app.') + '</p></div>').join('');
+    L('roper om slep. Se merket i kartet eller tavla i Oppdrag-appen.', 'is calling for a tow. See the mark on the chart or the board in the Orders app.') + '</p></div>').join('');
   function boardHere(){
     const b = S.boat, p = b && b.status === 'port' && typeof portById === 'function' ? portById(b.port) : null;
     if (!p || !p.mottak || avOff()) return '';

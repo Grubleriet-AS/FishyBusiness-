@@ -51,6 +51,28 @@ export default function (t){
       t.eq(K.hbTabell('kvote', 'no').rader.map(x => x[0]), ['Under 8 m', '8–9,99 m', '10–10,99 m'], y + ': kvotetabellen har de tre lengdene i åpen gruppe'); }
     t.ok(JSON.stringify(r[2026]) !== JSON.stringify(r[2028]), 'kvotene følger året (2026 og 2028 er ulike)');
     S0.t = Hd(2026) * 60; }
+  // (OV3, 14.12.2026) quota, licence and changing boat; gear; the boats. Seen red before core/18-fakta.js had them: every one undefined
+  t.eq([K.hbFakta('baat.kyst21.teiner'), K.hbFakta('baat.autoliner.kroker'), K.hbFakta('baat.sjark.kroker')], [V.kyst21.gearMax.teine, V.autoliner.autoHooks, undefined], 'teinene og autolinas kroker er VESSELS sine');
+  t.eq([K.hbFakta('redskap.garn.folk'), K.hbFakta('line.hyse.kroker'), K.hbFakta('line.bank.agn'), K.hbFakta('line.auto.kroker'), K.hbFakta('line.auto.agn'), K.hbFakta('egn.kroktime'), K.hbFakta('line.teine.kroker')],
+    [K.GEAR.garn.crewMin, K.LINE_KINDS.hyse.hooks, K.LINE_KINDS.bank.baitKg, K.LINE_KINDS.auto.hooks, K.LINE_KINDS.auto.baitKg, K.GPRICE.egnRate, undefined], 'garnas folk, stampenes kroker og agn, og egningen er spillets egne');
+  t.eq([K.hbFakta('kvote.vilje.pst'), K.hbFakta('kvote.ledig.aar'), K.hbFakta('kvote.vilje.x')], [Math.round(100 * K.TI.share), K.KM.freeY, undefined], 'fangst med vilje (TI) og den ledige hjemmelens spillår (KM)');
+  t.eq([K.hbFakta('bladb.dager'), K.hbFakta('bladb.kr'), K.hbFakta('bladb.x')], [K.BLADB.days, K.BLADB.kr, undefined], 'blad B: landingsdagene og kronene (BLADB)');
+  t.eq([K.hbFakta('handel.hurtigsalg.pst'), K.hbFakta('handel.provisjon.pst'), K.hbFakta('handel.fond.pst')], [Math.round(100 * K.MB.quick), Math.round(100 * K.MB.comm), Math.round(100 * K.INN)], 'hurtigsalget, provisjonen og Kystfondet');
+  K.set('S', null); t.eq([K.hbFakta('handel.innbytte.pst'), K.hbFakta('hjemmel.h9.torsk'), K.hbFakta('handel.egenkapital.pst')], [undefined, undefined, undefined], 'uten spillklokke (S) har innbyttet, hjemlene og egenkapitalen ingen verdi');
+  { const S0 = K.newState(); K.set('S', S0); K.ensureFleet(); const Hd = y => K.hOfDoy(y, 60), r = {};
+    // the trade-in: a bare hull is worth this share of its list price, and a licence this share of its value (vesselValue)
+    const hull = (t, l) => ({id:'x', boat:{type:t}, equip:{}, lic:l || null});
+    for (const y of [2026, 2028]){ S0.t = Hd(y) * 60; const O = K.LIC_OFFERS.find(o => o.id === 'h20'), l = {id:'h9'};
+      r[y] = [K.hbFakta('hjemmel.h20.torsk'), K.hbFakta('hjemmel.h20.pris'), K.hbFakta('hjemmel.h10b.navn').no];
+      t.eq(r[y], [Math.round(K.licQ(O).torsk / 100) / 10, K.VESSELS.kyst21.price + K.licValue(O), K.LIC_OFFERS.find(o => o.k === 'h10b').no], y + ': hjemmelen på verftet er licQ og prisen VESSELS + licValue for spillets år');
+      t.eq([K.hbFakta('handel.innbytte.pst'), K.hbFakta('handel.hjemmel.pst')], [Math.round(100 * K.vesselValue(hull('plastsjark')) / K.VESSELS.plastsjark.price), Math.round(100 * (K.vesselValue(hull('snekke', l)) - K.vesselValue(hull('snekke'))) / K.licValue(l))], y + ': innbytteverdien er vesselValue sin');
+      t.eq(K.hbTabell('hjemler', 'no').rader.length, K.LIC_OFFERS.length, y + ': hjemmeltabellen har en rad per tilbud med hjemmel'); }
+    t.ok(JSON.stringify(r[2026]) !== JSON.stringify(r[2028]), 'hjemlenes kvote følger året (2026 og 2028 er ulike)');
+    // the bank: the equity without a trade-in, and with Kystfondet's top-up (deal), on an empty company
+    t.eq([K.hbFakta('handel.egenkapital.pst'), K.hbFakta('handel.egenkapital.fond')], [Math.round(100 * K.deal(2e6, 0, false).eqNeed / 2e6), Math.round(100 * K.deal(2e6, 0, true).eqNeed / 2e6)], 'egenkapitalen er bankens (deal)');
+    t.ok(K.hbFakta('handel.egenkapital.pst') > K.hbFakta('handel.egenkapital.fond'), 'Kystfondet gjør egenkapitalen mindre');
+    t.eq([K.hbFakta('hjemmel.finnesikke.torsk'), K.hbFakta('hjemmel.h9.ukjent'), K.hbFakta('handel.innbytte.x'), K.hbFakta('handel.ukjent.pst')], [undefined, undefined, undefined, undefined], 'en hjemmel eller en andel koden ikke kjenner, gir undefined');
+    S0.t = Hd(2026) * 60; }
   t.eq(K.hbTabell('minstemaal', 'en').rader.map(x => x[0]), Object.keys(K.MIN47).map(sp => K.SPECIES[sp].en), 'minstemåltabellen har en rad per art i MIN47');
   t.eq(K.hbTabell('bolger', 'no').rader.length, Object.keys(V).filter(id => !V[id].lock).length, 'bølgetabellen har en rad per båt som kan kjøpes');
   // the numbers as a page shows them
@@ -84,6 +106,16 @@ export default function (t){
   // link in a copy of spilltid before the check took links out)
   { const s = {tittel:['T', 'T'], blokker:[['Se [[line-staatid]], [[tid.rate]] ganger.', 'See [[line-staatid]], [[tid.rate]] times.']]};
     t.ok([0, 1].every(l => tekster(s, l).every(x => !/\[\[|\]\]/.test(K.hbTekst(x, l ? 'en' : 'no').replace(/\[\[[a-z0-9][a-z0-9-]*\]\]/g, '')))), 'en lenke til en side er ikke et merke som står igjen'); }
+
+  // (OV4, steg 243) the web pages' addresses: the one switch (HB_WEB, core/00b-game-site.js), read by the build and by «Del lenke».
+  // Seen red before the function was there (hbWebUrl is not a function)
+  t.ok(typeof K.hbWebUrl === 'function', 'kjernen har hbWebUrl');
+  if (typeof K.hbWebUrl === 'function')
+    t.eq([K.hbWebUrl('torskekvoten', 'no'), K.hbWebUrl('torskekvoten', 'en'), K.hbWebUrl('', 'no'), K.hbWebUrl(null, 'en'), K.hbWebUrl('is', 'en', 'test.detstorebla.no'), K.hbWebUrl('is', 'xx')],
+      ['https://' + K.HB_WEB.no.host + '/' + K.HB_WEB.no.dir + '/torskekvoten', 'https://' + K.HB_WEB.en.host + '/' + K.HB_WEB.en.dir + '/torskekvoten', 'https://' + K.HB_WEB.no.host + '/' + K.HB_WEB.no.dir + '/',
+        'https://' + K.HB_WEB.en.host + '/' + K.HB_WEB.en.dir + '/', 'https://test.detstorebla.no/' + K.HB_WEB.en.dir + '/is', 'https://' + K.HB_WEB.no.host + '/' + K.HB_WEB.no.dir + '/is'],
+      'nettsidenes adresse: siden på språket, forsida uten id, testutgavens vert for begge, norsk for et ukjent språk');
+  t.eq([K.HB_WEB.no.host, K.HB_WEB.en.host], [K.GAME_SITES.no.host, K.GAME_SITES.en.host], 'norsk på detstorebla.no og engelsk på thecoldbluegame.com (Jonas 14.12.2026)');
 
   // the reader takes a page and nothing else
   const god = {id:'x', emne:'redskap', type:'fakta', tittel:['Norsk', 'English'], ord:[['a'], ['b']], blokker:[['Avsnitt.', 'Paragraph.'], {h:['Over', 'Head']}, {li:[['En', 'One']]}, {tabell:'baater'}], se:['y'], kilde:[['Kilde', 'Source']]};

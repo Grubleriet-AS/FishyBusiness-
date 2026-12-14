@@ -18,11 +18,11 @@ const LETTER = {
     ['Men så kommer de dagene da fjorden ligger speilblank, havet koker av fisk, og ingenting kunne vært bedre.', 0.25],
     ['Mulighetene finnes, men de krever at du tåler motbakkene og de dagene det butter imot. Resten må du finne ut av på egen hånd.', 0.8]],
   en:[['To you who are left standing on the quay.', 0],
-    ['If you are reading this, the sea has finally claimed its due, or the body could not take any more.', 0.7],
-    ['I leave behind neither money, gold nor easy answers. What you inherit is the old wooden boat, a worn tarpaulin and a boathouse that has seen better days.', 0.25],
+    ['If you are reading this, the sea has finally claimed its due, or my body could not take any more.', 0.7],
+    ['I leave behind no money, no gold and no easy answers. What you inherit is the old wooden boat, a worn tarpaulin and a boathouse that has seen better days.', 0.25],
     ['The sea out here gives nothing for free. There are weeks when the horizon is grey and the sea breaks over the rail, when you sit stuck ashore in the boathouse, listening to the rain drum on the roof while the coffee pot boils dry. Other days the sea is empty, and the fish want none of what you have to offer, however long you work the line.', 0.25],
     ['But then come the days when the fjord lies mirror-calm, the sea boils with fish, and nothing could be better.', 0.25],
-    ['The chances are there, but they ask that you can take the uphill stretches and the days when everything goes against you. The rest you will have to find out on your own.', 0.8]],
+    ['The chances are there, as long as you can weather the hard stretches and the days when everything goes against you. The rest you will have to find out for yourself.', 0.8]],
   sign:{no:'– Far', en:'– Father'}
 };
 function letterPic(k){ const el = document.getElementById('pic-letter-' + k); const d = el && el.textContent.trim(); return d ? 'url(data:image/webp;base64,' + d + ')' : 'none'; }
@@ -85,10 +85,11 @@ function showLetter(done){
   paper.style.transform = 'translate(-50%,-50%) translateY(' + y0() + 'px) scale(' + s0() + ')';
   sc.animate([{opacity:0}, {opacity:1}], {duration:D(1400), easing:'ease-out', fill:'both'});
   env.animate([{opacity:0, transform:'translateY(18px) rotate(-6deg)'}, {opacity:1, transform:'translateY(0) rotate(-4deg)'}], {duration:D(1600), delay:D(500), easing:'cubic-bezier(.2,.7,.2,1)', fill:'both'});
-  const hint = $l('ltHint'); setTimeout(() => hint.classList.add('on'), D(2600));
+  // (the hint comes after 2.6 s only if the envelope is still closed: a tap before that left «Tap the envelope» under «Take over», steg 234)
+  let opened = false;
+  const hint = $l('ltHint'); setTimeout(() => { if (!opened) hint.classList.add('on'); }, D(2600));
   const wait = ms => new Promise(r => setTimeout(r, D(ms)));
   const anim = (el, kf, o) => el.animate(kf, Object.assign({fill:'forwards'}, o, {duration:D(o.duration)})).finished;
-  let opened = false;
   env.addEventListener('click', async () => {
     if (opened) return; opened = true; hint.classList.remove('on'); env.classList.add('still'); letterSound('lift');
     // turn it over

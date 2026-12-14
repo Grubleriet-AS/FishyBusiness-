@@ -1,0 +1,85 @@
+{
+ "id": "slitasje",
+ "emne": "redskap",
+ "type": "sporsmaal",
+ "tittel": [
+  "Blir redskapet slitt?",
+  "Does the gear wear out?"
+ ],
+ "ord": [
+  [
+   "slitt",
+   "slitasje",
+   "slites",
+   "juksa slitt",
+   "juksesett",
+   "pilk",
+   "kroker",
+   "bøte",
+   "bøting",
+   "reparere",
+   "fisker dårligere",
+   "reservesett",
+   "i filler"
+  ],
+  [
+   "worn",
+   "wear",
+   "wears out",
+   "worn jig",
+   "jig set",
+   "pilk",
+   "hooks",
+   "mend",
+   "mending",
+   "repair",
+   "fishes worse",
+   "spare set",
+   "torn"
+  ]
+ ],
+ "blokker": [
+  [
+   "Ja. Settet på juksa, garna, lina og teinene slites når de brukes, og slitt redskap fisker dårligere. Juksamaskinene selv slites ikke.",
+   "Yes. The jig set, the nets, the line and the pots wear when they are used, and worn gear fishes worse. The jigging reels themselves do not wear."
+  ],
+  {
+   "h": [
+    "Juksa",
+    "The jig"
+   ]
+  },
+  [
+   "Settet på juksa (markkroker og pilk, eller kveitepilk) slites for hvert minutt du fisker. Tilstanden står i prosent under **Om bord › Redskap**, med reservesettene. **Bytt til nytt sett** gjør det i havn når du har et reservesett om bord, og mannskapet bytter selv når settet er godt slitt. Reservesett kjøpes i utstyrsbutikken.",
+   "The jig set (fly hooks and pilk, or the halibut pilk) wears for every minute you fish. Its state is shown in per cent under **Aboard › Gear**, with the spare sets. **Fit a new set** does it in port when you have a spare set aboard, and the crew changes it by itself when the set is well worn. Spare sets are bought at the tackle shop."
+  ],
+  {
+   "h": [
+    "Garn",
+    "Nets"
+   ]
+  },
+  [
+   "Garna slites for hvert trekk, mer med stor fangst, krabbe, grov sjø eller lang ståtid. Loggen sier fra når de er slitt; da må de bøtes, ellers kan de gå i filler. Bøt selv, lever til bøteriet i Finnsnes, eller bruk **Service** i utstyrsbutikken.",
+   "The nets wear with each haul, more with a big catch, crab, rough sea or a long soak. The log tells you when they are worn; then they must be mended, or they may go to pieces. Mend them yourselves, leave them at the net loft in Finnsnes, or use **Service** at the tackle shop."
+  ],
+  {
+   "h": [
+    "Line og teiner",
+    "Line and pots"
+   ]
+  },
+  [
+   "Krokene på lina blir borte eller bøyd, og selve lina slites, så en stamp kan ryke. Bytt kroker og reparer lina selv, eller bruk Service. Slitte teiner kan bli borte.",
+   "The hooks on the line go missing or get bent, and the line itself wears, so a tub can part. Change hooks and repair the line yourselves, or use Service. Worn pots can be lost."
+  ],
+  [
+   "Hver reparasjon gjør redskapet litt dårligere enn nytt. Med mannskap vedlikeholder de selv i havn så lenge **Mannskapet vedlikeholder selv i havn** er på (Om bord › Redskap). Redskap kan også gå tapt i grov sjø ([[vaeret-og-bolgene]]).",
+   "Each repair leaves the gear a little worse than new. With a crew they do the upkeep in port by themselves as long as **The crew does the upkeep in port** is on (Aboard › Gear). Gear can also be lost in rough sea ([[vaeret-og-bolgene]])."
+  ]
+ ],
+ "se": [
+  "juksa-garn-eller-line",
+  "fiskeutstyr"
+ ]
+}

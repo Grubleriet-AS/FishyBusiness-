@@ -476,9 +476,11 @@ function renderStatic(){
       for (let k = 0; k < 3; k++){ const a = k * 2.0944; d += 'M' + x.toFixed(3) + ',' + y.toFixed(3) + 'l' + (Math.sin(a) * r).toFixed(4) + ',' + (-Math.cos(a) * r).toFixed(4); } }
     if (d) g.push('<path d="' + d + '" fill="none" stroke="#a3268f" stroke-width="' + (1.1 * u) + '" stroke-linecap="round"/>'); }
   // (#611) the sea fished down by the boats, yours and the others' (S.stock below 0.85): a soft patch inside each 2 km cell whose middle is
-  // at sea, redder the further down, under the catch marks, so a player who finds no fish sees where the boats have been. Patches touch and
-  // do not overlap; at most 300 in view, the furthest down first, so a busy coast costs a phone a bounded number of shapes
-  if (S.stock && view.z > 2){ const c = STK.c, R = 0.5 * c, F = [], MAX = 300;
+  // at sea, redder the further down. Only for the developers (adminOk), as a tool to keep an eye on the stock: a player is never told
+  // that a place is fished down, only the sounder shows it (Jonas 14.12.2026; the players saw up to 300 red circles over the chart on
+  // 14.12.2026, PR #658). Patches touch and do not overlap; at most 300 in view, the furthest down first. And only with the Admin app's
+  // switch on (S.adm.fdown, off by default: Jonas 14.12.2026, so an admin sees the chart as the players do until he asks for them)
+  if (S.stock && view.z > 2 && S.adm && S.adm.fdown && typeof adminOk === 'function' && adminOk()){ const c = STK.c, R = 0.5 * c, F = [], MAX = 300;
     for (const k in S.stock){ const v = S.stock[k]; if (!(v < 0.85)) continue; const K = +k, x = (gridKeyX(K) + 0.5) * c, y = (gridKeyY(K) + 0.5) * c; if (inV(x, y)) F.push([v, x, y]); }
     if (F.length > MAX) F.sort((a, b) => a[0] - b[0]).length = MAX;
     const lv = [[], [], []]; for (const [v, x, y] of F){ let land = true; try { land = isLand({x, y}); } catch (e){} if (!land) lv[v < 0.45 ? 2 : v < 0.65 ? 1 : 0].push('<circle cx="' + x + '" cy="' + y + '" r="' + R + '"/>'); }

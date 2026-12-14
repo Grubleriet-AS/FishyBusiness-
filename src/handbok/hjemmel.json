@@ -1,0 +1,111 @@
+{
+ "id": "hjemmel",
+ "emne": "kvote",
+ "type": "fakta",
+ "tittel": [
+  "Båt med eller uten hjemmel",
+  "A boat with or without a quota right"
+ ],
+ "ord": [
+  [
+   "hjemmel",
+   "kvoterett",
+   "deltakeradgang",
+   "lukket gruppe",
+   "åpen gruppe",
+   "forskjell",
+   "fartøykvote",
+   "kvotefaktor",
+   "med kvoterett"
+  ],
+  [
+   "licence",
+   "quota right",
+   "participation right",
+   "closed group",
+   "open group",
+   "difference",
+   "vessel quota",
+   "quota factor",
+   "with a quota right"
+  ]
+ ],
+ "blokker": [
+  [
+   "En **hjemmel** (kvoterett, deltakeradgang) er retten til å fiske torsk, hyse og sei i **lukket gruppe**, med en egen kvote for båten. Uten hjemmel fisker du i åpen gruppe, eller bare med bifangst.",
+   "A **quota right** (participation right; «hjemmel» in Norwegian) is the right to fish cod, haddock and saithe in the **closed group**, with a quota of the boat’s own. Without one you fish in the open group, or with bycatch only."
+  ],
+  {
+   "h": [
+    "Uten hjemmel",
+    "Without a quota right"
+   ]
+  },
+  {
+   "li": [
+    [
+     "En båt under 11 meter kan fiske i **åpen gruppe**, felleskvoten for småbåter. Rederiet kan ha én slik båt, kvoten kan bare fiskes når du selv er om bord, og den kan stoppes når felleskvoten er fisket ([[torskekvoten]]).",
+     "A boat under 11 metres can fish in the **open group**, the shared quota for small boats. The company can have one such boat, the quota can only be fished with you aboard, and it can be stopped when the shared quota is fished ([[torskekvoten]])."
+    ],
+    [
+     "Andre båter uten hjemmel kan bare ta torsk, hyse og sei som bifangst: høyst [[kvote.bifangst.pst]] % av hver levering og [[kvote.bifangst.kg]] kg torsk i året. Andre arter kan de fiske som før.",
+     "Other boats without a quota right may take cod, haddock and saithe only as bycatch: at most [[kvote.bifangst.pst]] % of each landing and [[kvote.bifangst.kg]] kg of cod a year. Other species they can fish as before."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Med hjemmel",
+    "With a quota right"
+   ]
+  },
+  {
+   "li": [
+    [
+     "Båten har sin egen fartøykvote, som ikke stoppes i løpet av året, og en leid skipper kan fiske på den.",
+     "The boat has a vessel quota of her own, which is not stopped during the year, and a hired skipper can fish on it."
+    ],
+    [
+     "Kvoten følger hjemmelens lengde og årets kvoter. Hyse og sei har egne kvoter i lukket gruppe.",
+     "The quota follows the right’s length and the year’s quotas. Haddock and saithe have quotas of their own in the closed group."
+    ],
+    [
+     "Å kjøpe en båt med hjemmel krever blad B ([[blad-b]]).",
+     "Buying a boat with a quota right needs blad B ([[blad-b]])."
+    ],
+    [
+     "Når rederiet har en båt med hjemmel, kan ingen av båtene fiske i åpen gruppe lenger ([[flere-baater]]).",
+     "Once the company has a boat with a quota right, none of its boats can fish in the open group any more ([[flere-baater]])."
+    ]
+   ]
+  },
+  {
+   "h": [
+    "Hjemlene verftet selger",
+    "The quota rights the yard sells"
+   ]
+  },
+  {
+   "tabell": "hjemler"
+  },
+  [
+   "Tabellen viser båtene verftet selger under **Båthandel › Med kvoterett**, kvoten for torsk i år og prisen nå. Prisen er båten pluss hjemmelens verdi, og hjemmelens verdi følger kvoteprisen. Det selgeren alt har fisket av årets kvote, trekkes fra: lite tidlig i året, mer senere. Verftet viser det før du kjøper ([[kvoten-ved-baatbytte]]).",
+   "The table shows the boats the yard sells under **Boats › With a quota right**, the cod quota this year and the price now. The price is the boat plus the right’s value, and the right’s value follows the quota price. What the seller has already fished of the year’s quota comes off: little early in the year, more later. The yard shows it before you buy ([[kvoten-ved-baatbytte]])."
+  ]
+ ],
+ "se": [
+  "kvota-er-full",
+  "kvoten-ved-baatbytte",
+  "selge-kvoten"
+ ],
+ "kilde": [
+  [
+   "Fiskeridirektoratet: deltakerforskriften for 2026 (J-30-2026), åpen og lukket gruppe",
+   "The Directorate of Fisheries: the participation regulations for 2026 (J-30-2026), the open and the closed group"
+  ],
+  [
+   "Fiskeridirektoratet: reguleringen av fisket etter torsk, hyse og sei nord for 62° N i 2026 (J-209-2026)",
+   "The Directorate of Fisheries: the regulation of the fishing for cod, haddock and saithe north of 62° N in 2026 (J-209-2026)"
+  ]
+ ]
+}

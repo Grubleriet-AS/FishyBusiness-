@@ -165,7 +165,7 @@ function panelFish(){
 // in the operations plan (ui/05d-plan2.js). Not on the snow crab vessel or an ocean vessel (their factory sees to it), nor in the first
 // trip, which lands round whatever is chosen
 const GUT_WHY = ['Rund: mottaket sløyer, −0,30 kr/kg på hyse og sei, ingen lever og rogn. Sløyd: lever og rogn på seddelen (torsk 5 % lever, rogn 4 % i januar–april), og fisken tar mindre plass i rommet (sløyd torsk uten hode og innvoller er en tredel lettere).',
-  'Round: the buyer guts, −0.30 kr/kg on haddock and saithe, no liver or roe. Gutted: liver and roe on the slip (cod 5 % liver, roe 4 % in January–April), and the fish takes less room in the hold (gutted cod without head and guts is a third lighter).'];
+  'Whole, ungutted (round): the buyer guts, −0.30 kr/kg on haddock and saithe, no liver or roe. Gutted: liver and roe on the landing note (cod 5 % liver, roe 4 % in January–April), and the fish takes up less room in the hold (headed and gutted cod is a third lighter).'];
 // what the hold's room is made of, under the hold's bar (Magnus 14.12.2026: «add these findings as tooltips and guides in the game»)
 const HOLD_WHY = ['Rommet fylles av fisken slik den ligger, sløyd uten hode og innvoller når den sløyes, og av isen på den (0,3 kg per kg fisk, mindre med isolert eller kjølt rom). Kvoten, prisen og bestillingene regnes i rund vekt.',
   'The room fills with the fish as it lies, gutted without head and guts when it is gutted, and with the ice on it (0.3 kg per kg of fish, less with an insulated or chilled hold). The quota, the price and the orders go by round weight.'];
@@ -369,7 +369,7 @@ function portSlip(){
     const S2 = ls.ls, F = ls.fk;
     if (S2 && (S2.per.length || (F && F.sum > 0))){
       h.push(row('<b>' + LN('Netto etter trekk', 'Net after levies') + '</b>', '', '<b>' + fmt(ls.total - tk.sum, 0) + '</b>', 'sum'));
-      if (F && F.fuelKr > 0) h.push(row(LN('Felleskostnad: drivstoff ', 'Common cost: fuel ') + fmt(F.fuelL, 0) + ' l', '', '−' + fmt(F.fuelKr, 0)));
+      if (F && F.fuelKr > 0) h.push(row(LN('Felleskostnad: drivstoff ', 'Common cost: fuel ') + fmt(F.fuelL, 0) + ' L', '', '−' + fmt(F.fuelKr, 0)));
       if (F && F.iceKr > 0) h.push(row(LN('Felleskostnad: is ', 'Common cost: ice ') + fmt(F.iceKg, 0) + ' kg', '', '−' + fmt(F.iceKr, 0)));
       if (F && F.baitKr > 0) h.push(row(LN('Felleskostnad: agn og egning', 'Common cost: bait and baiting'), '', '−' + fmt(F.baitKr, 0)));
       if (F && F.havnKr > 0) h.push(row(LN('Felleskostnad: havneavgift', 'Common cost: harbour dues'), '', '−' + fmt(F.havnKr, 0)));
@@ -435,7 +435,7 @@ function landWarn(p){
   const qr = hudQuota(), qm = qr && qr.kind !== 'by' && isFinite(qr.limit) ? '<p class="landq"><span>' + LN('Torsk, ', 'Cod, ') + rmTerm(qr.kind === 'vessel' ? 'vessel' : qr.stopped ? 'guar' : 'max', true) + '</span>' + quotaBar(qr) + '<b>' + LN('levert ' + fmt(qr.used / 1000, 1) + ' t, om bord ' + fmt(qr.aboard / 1000, 1) + ' t. Taket er ' + fmt(qr.limit / 1000, 1) + ' t' + (qr.used + qr.aboard > qr.limit + 0.5 ? ': ' + fmt((qr.used + qr.aboard - qr.limit) / 1000, 1) + ' t over.' : '.'), 'landed ' + fmt(qr.used / 1000, 1) + ' t, aboard ' + fmt(qr.aboard / 1000, 1) + ' t. The limit is ' + fmt(qr.limit / 1000, 1) + ' t' + (qr.used + qr.aboard > qr.limit + 0.5 ? ': ' + fmt((qr.used + qr.aboard - qr.limit) / 1000, 1) + ' t over.' : '.')) + '</b></p>' : '';
   return qm + '<p class="bad landwarn">' + LN('Leverer du nå, blir ca. ' + fmt(kg, 0) + ' kg inndratt, verdi ca. ' + kr(Math.round(sum)) + '. ', 'If you land now, about ' + fmt(kg, 0) + ' kg is confiscated, worth about ' + kr(Math.round(sum)) + '. ') + why +
     (VP.tiKg > 0.5 ? LN(' Ca. ' + fmt(VP.tiKg, 0) + ' kg av det er ' + TI_WHY[0] + '. Det inndras uten vederlag.', ' About ' + fmt(VP.tiKg, 0) + ' kg of it is ' + TI_WHY[1] + '. It is confiscated without compensation.') : '') +
-    (VP.ved > 0.5 ? LN(' Du får ca. ' + kr(Math.round(VP.ved)) + ' i vederlag for å føre ' + (VP.tiKg > 0.5 ? 'resten' : 'den') + ' i land (20 % av verdien).', ' You get about ' + kr(Math.round(VP.ved)) + ' as compensation for landing ' + (VP.tiKg > 0.5 ? 'the rest' : 'it') + ' (20% of the value).') : '') + (C.sConf > 0.5 && C.sConf >= kg / 2 ? LN(' Se Kvote-appen.', ' See the Kvote app.') : LN(' Se Kvote-appen.', ' See the Kvote app.')) + '</p>';
+    (VP.ved > 0.5 ? LN(' Du får ca. ' + kr(Math.round(VP.ved)) + ' i vederlag for å føre ' + (VP.tiKg > 0.5 ? 'resten' : 'den') + ' i land (20 % av verdien).', ' You get about ' + kr(Math.round(VP.ved)) + ' as compensation for landing ' + (VP.tiKg > 0.5 ? 'the rest' : 'it') + ' (20% of the value).') : '') + (C.sConf > 0.5 && C.sConf >= kg / 2 ? LN(' Se Kvote-appen.', ' See the Quota app.') : LN(' Se Kvote-appen.', ' See the Quota app.')) + '</p>';
 }
 // the queue at the plant (core/07-harbours.js LANDQ, K3): [the line, the short word]
 function landQText(short){

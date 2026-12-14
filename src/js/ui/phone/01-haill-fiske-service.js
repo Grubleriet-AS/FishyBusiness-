@@ -91,7 +91,7 @@
         : '<button class="ph-btn p" data-pa="shop" data-k="' + k + '" data-kg="' + kg + '"' + fa + (dis ? ' disabled' : '') + '>' + label + ' · ' + pr + '</button>'; };
   function fiske(){
     const b = S.boat, pt = portById(b.port), here = atKind('butikk') && pt;
-    const h = ['<div class="ph-c">' + (here ? shopTop('fiske') : '<div class="ph-card"><h4>' + L('Du er ikke ved en utstyrsbutikk', 'You are not at a tackle shop') + '</h4><p class="ph-note">' + L('Du kan se hva som finnes, men utstyr kjøper du i utstyrsbutikken, eller bestiller i Nettet-appen og henter der.', 'You can look, but gear is bought at the tackle shop, or ordered in the Net app and fetched there.') + '</p></div>' + nearHint('butikk'))];
+    const h = ['<div class="ph-c">' + (here ? shopTop('fiske') : '<div class="ph-card"><h4>' + L('Du er ikke ved en utstyrsbutikk', 'You are not at a tackle shop') + '</h4><p class="ph-note">' + L('Du kan se hva som finnes, men utstyr kjøper du i utstyrsbutikken, eller bestiller i Nettet-appen og henter der.', 'You can look, but gear is bought at the tackle shop, or ordered in the Net app and picked up there.') + '</p></div>' + nearHint('butikk'))];
     // what the boat lacks first; what is aboard in one line at the bottom (M2)
     const aboard = [];
     if (!b.gear) h.push(itemCard({k:'jig', name:L('Håndjuksa', 'Hand jig'), price:PRICE.gear, btns:shopBtn('jig', 0, PRICE.gear, L('Kjøp', 'Buy'))})); else aboard.push(L('Håndjuksa', 'Hand jig'));

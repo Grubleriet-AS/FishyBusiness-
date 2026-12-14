@@ -526,8 +526,25 @@ bootgSay();   // the safe start's line in the log (BOOTG above), at the time the
 loadRoads().then(r => { ROADS = r; scheduleStatic(); if (g3Live()) G3.roadsReady(); }).catch(e => console.error(e));
 loadFine().then(f => { FINE = f; if (g3Live()) G3.fineReady(); }).catch(e => console.error(e));
 }
+// «Åpne i spillet» on the handbook's web pages (OV4, steg 243; tools/handbok/nett.mjs): ?hb=<id> opens the handbook on that page once the
+// game is built. Only a game that has started: a new player meets the letter and the first trip first, and the link is let go (the
+// handbook's own pages are a press away after). The address is cleaned at once, as ?verv and ?lag are (ui/10f-cloud.js), so a reload
+// or a sign-in does not open it again. Counted as hblink {id, ok} (ok: the game was started, so it opened)
+// (kept in the tab's sessionStorage until it is used: the start reloads itself for a map pack it lacked, dsb_needpk below, and the address
+// is clean by then; the kontroll 14.12.2026)
+const HB_LINK = (() => { const ok = id => /^[a-z0-9][a-z0-9-]{0,59}$/.test(id) ? id : null;
+  try { const q = new URLSearchParams(typeof location !== 'undefined' && location.search || '');
+    if (!q.has('hb')) return ok(String(sessionStorage.getItem('dsb_hb') || ''));
+    const id = ok(String(q.get('hb') || '')); q.delete('hb'); history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+    if (id) sessionStorage.setItem('dsb_hb', id); return id; } catch (e){ return null; } })();
+function hbLinkOpen(){
+  if (!HB_LINK) return; try { sessionStorage.removeItem('dsb_hb'); } catch (e){}
+  const ok = !!(S.intro && S.boatName);
+  if (typeof cloudEvAny === 'function') try { cloudEvAny('hblink', {id:HB_LINK, ok}); } catch (e){}
+  if (ok){ HBUI.side = HB_LINK; PHONE.open('handbok'); }
+}
 LDBAR.timer = setInterval(ldBar, 250);   // (the loading screen's bar: here, where every name above is in; its first tick after the map's first request)
-bootMap().then(() => { bootDataLate(); bootStep('innlogging og skyen'); return cloudGate(); }).then(() => { bootStep('kartet rundt lagringen'); return bootMapLoad(); }).then(() => { bootStep('spillet bygges'); bootgIn(); bootGame(); bootDone(); cloudHooks(); cloudStart(); try { INSTALL.start(); } catch (e){} try { UPDATE.start(); } catch (e){} try { sessionStorage.removeItem('dsb_needpk'); } catch (e){} }).catch(e => { console.error(e);
+bootMap().then(() => { bootDataLate(); bootStep('innlogging og skyen'); return cloudGate(); }).then(() => { bootStep('kartet rundt lagringen'); return bootMapLoad(); }).then(() => { bootStep('spillet bygges'); bootgIn(); bootGame(); bootDone(); try { hbLinkOpen(); } catch (e){ console.error(e); } cloudHooks(); cloudStart(); try { INSTALL.start(); } catch (e){} try { UPDATE.start(); } catch (e){} try { sessionStorage.removeItem('dsb_needpk'); } catch (e){} }).catch(e => { console.error(e);
   // a read in a pack that is not in: remember the pack and start again with it, a few times at most, before the player sees the error
   try { if (e && e.pk && e.pk.file){ const L = JSON.parse(sessionStorage.getItem('dsb_needpk') || '[]'); if (L.length < 8 && !L.includes(e.pk.file)){ L.push(e.pk.file); sessionStorage.setItem('dsb_needpk', JSON.stringify(L)); location.reload(); return; } } } catch (e2){} bootFail(e); });
 // A start that fails never leaves the player stuck (Jonas 08.10.2026): what went wrong goes to the admin's error list, and the player can try

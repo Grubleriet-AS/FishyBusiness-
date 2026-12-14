@@ -37,6 +37,15 @@ async def main():
           PHONE.dact('redskap', 'egnui', {lk:'bank', m:'egn'}); DOCK.redraw(); R.more = [...document.querySelectorAll('#drawerBody [data-pa=grown]')].map(e => e.dataset.k).sort();
           const bm = Q('[data-pa=grown][data-k=makrell]'); if (bm) bm.click(); R.mak2 = [Math.round(baitOf(P).makrell || 0), Math.round((quotaState().makrell || 0) - qm0)];
           R.sild = baitFromHold('sild', 20); R.sildBait = Math.round(baitOf(P).sild || 0);
+          // (Jonas 14.12.2026: «Sperr agn fra sei og makrell over kvoten») the mackerel quota full: no mackerel to bait, and the page says why; with
+          // a closed-group saithe quota a kilo from full: at most that kilo
+          P.bait = {}; const qq = quotaState(), mk0 = qq.makrell, sei0 = qq.sei; qq.makrell = makLimit(access());
+          S.hold = [{sp:'makrell', cls:SPECIES.makrell.ref, kg:40, n:80, bled:true, iced:true, hr:0, fresh:90, gut:false, hook:true}];
+          PHONE.dact('redskap', 'egnui', {lk:'bank', m:'egn'}); DOCK.redraw(); R.makFull = [!!Q('[data-pa=grown][data-k=makrell]'), /makrellkvoten/i.test((document.getElementById('drawerBody') || {}).textContent || ''), baitFromHold('makrell', 10)];
+          qq.makrell = mk0; const O = LIC_OFFERS.find(o => o.id === 'h10'), lic0 = S.lic; S.lic = {id:O.id, hl:O.hl, cod:O.cod, hyse:O.hyse, sei:O.sei, kpk:O.kpk};
+          const LS = licQ(S.lic, S.t / 60).sei; R.seiCap = LS && LS[0]; if (LS && isFinite(LS[0])) qq.sei = LS[0] - 1;
+          S.hold = [{sp:'sei', cls:SPECIES.sei.ref, kg:40, n:10, bled:true, iced:true, hr:0, fresh:90, gut:true, hook:true}]; R.seiGot = Math.round(baitFromHold('sei', 30) * 10) / 10;
+          qq.sei = sei0; S.lic = lic0;
           DOCK.close(); PHONE.show(false); return R; })())"""))
         check(r['btn'] and 'sei' in r['btn'].lower(), 'til sjøs har egnesiden en knapp for sei fra lasten', r)
         check(r['bait'] > 0 and r['bait'] + r['hold'] == 78 and r['quota'] == r['bait'], 'seien går fra lasten til agnet og teller på kvoten som eget bruk', r)
@@ -44,6 +53,8 @@ async def main():
         check(r['few'] is False and r['mak'][0] is False, 'ingen knapp med for lite sei til én stamp, eller når makrellen om bord rekker', [r['few'], r['mak']])
         check(r['more'] == ['makrell', 'sild'] and r['mak2'][0] > 0 and r['mak2'][1] == r['mak2'][0], 'makrell og sild fra lasten kan også bli agn; makrellen teller på makrellkvoten', [r['more'], r['mak2']])
         check(r['sild'] == 20 and r['sildBait'] == 20, 'sild fra lasten blir agn (ingen kvotemåler for sild)', [r['sild'], r['sildBait']])
+        check(r['makFull'] == [False, True, 0], 'makrellkvoten full: ingen knapp for makrell, siden sier hvorfor, og ingenting blir agn', r['makFull'])
+        check(r['seiCap'] and r['seiGot'] == 1, 'seikvoten i lukket gruppe ett kilo fra full: bare det kiloet kan bli agn', [r['seiCap'], r['seiGot']])
         check(not errs, 'ingen sidefeil', errs[:3])
         await b.close()
 
