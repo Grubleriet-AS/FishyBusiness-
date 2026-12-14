@@ -488,8 +488,11 @@ function tick(){
   else if (WCLOCK.on){
     // one clock for everyone: step on to the world's minute; more than ten minutes behind (the tab slept) is time away; a save from
     // before that is ahead goes at half pace until the world has caught up with it
-    const wf = worldTf(), gap = wf - S.t;
-    if (gap > 10){ DYN.on = false; catchUp(0, 250); }   // (time caught up plays the kinematic minute step: she keeps the world's clock, and the model takes over again from where that put her)
+    // (so is what the model does not carry, more than a game minute of it: it moves her through twenty real seconds of a stall at most,
+    // and none when the account was asked on the way back, cloudWake; a phone put away for a minute or two while she sailed came back
+    // with the clock on and her where she was left, tilbakemelding #1246, tests/bakgrunnseil.py. The catch-up plays the model's debt too)
+    const wf = worldTf(), gap = wf - S.t, carry = (Math.min(dt, 20) + DYN.debt) * simRate() / 60;
+    if (gap > 10 || gap > carry + 1){ DYN.on = false; DYN.debt = 0; catchUp(0, 250); }   // (time caught up plays the kinematic minute step: she keeps the world's clock, and the model takes over again from where that put her)
     else { dynTick(dt); let n = 0;
       if (gap >= 0){ while (S.t + 1 <= wf && n < 3000 && simAreaReady()){ step(); n++; } acc = clamp(wf - S.t, 0, 0.999); }
       else { acc += dt * GAME_RATE / 120; while (acc >= 1 && n < 3000 && simAreaReady()){ step(); acc -= 1; n++; } }
