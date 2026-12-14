@@ -320,13 +320,18 @@ function plan2WxHome(o, H, wx){
 function plan2Cut(o, why){
   const b = S.boat, pl = S.plan, H = S.t / 60; if (!pl || pl.cut) return; pl.cut = why;
   // (a haul due within three hours is still done: she waits by the gear for it, without the jig; the rest stands until tomorrow)
-  const rest = pl.wps.slice(pl.idx), keep = rest.filter(w => w.leia || w.anchor || (w.port && (w.port !== o.M || holdTotal() >= 0.5 || w.port === o.home)) || (w.act && w.act.only === 'haul' && (!w.act.due || w.act.due <= H + DRP2.cutH)));
+  // (you alone aboard and out of energy: no haul is kept and she goes straight in. 15 % is about 3.6 h; the wait by the gear and the
+  // haul ran it to 0 while she lay still, and asleep alone she drifts unless she sails on a route (05-vessels.js sleepAlone):
+  // tilbakemelding #1245, a sjark on a line and jig plan drifted almost ashore. With a hand aboard, whoever is awake takes the helm)
+  const alone = why === 'energy' && !crewAboard(null, true).length && !(typeof lagOf === 'function' && lagOf());
+  const rest = pl.wps.slice(pl.idx), keep = rest.filter(w => w.leia || w.anchor || (w.port && (w.port !== o.M || holdTotal() >= 0.5 || w.port === o.home)) || (!alone && w.act && w.act.only === 'haul' && (!w.act.due || w.act.due <= H + DRP2.cutH)));
   for (let i = 0; i < keep.length; i++){ const w = keep[i]; if (w.act || w.port || w.anchor) continue; const nx = keep[i + 1]; w.fish = nx && nx.act && nx.act.due && nx.act.due > H ? Math.round((nx.act.due - H) * 10) / 10 : 0; }
   if (keep.some(w => w.fish > 0)) pl.noJig = true;
   pl.wps = pl.wps.slice(0, pl.idx).concat(keep); if (pl.unsafe) pl.unsafe = pl.unsafe.slice(0, pl.idx).concat(keep.map(() => false));
   if (b.status === 'fishing' && !b.gop && b.fishUntil != null) b.fishUntil = S.t;
   const last = pl.wps[pl.wps.length - 1]; if (!last || (!last.port && !last.anchor)){ const Hp = plan2P(o, 'H'), hp = plan2Port(o, 'H'); const from = last ? {x:last.x, y:last.y} : {x:b.pos.x, y:b.pos.y}; const L = drLeg(o, from, null, Hp, hp); if (L) for (const z of L.w) pl.wps.push({x:z[0], y:z[1], port:null, fish:0, leia:true}); pl.wps.push(hp ? {x:Hp.x, y:Hp.y, port:hp, fish:0} : {x:Hp.x, y:Hp.y, port:null, fish:0, anchor:true}); }
-  log(why === 'energy' ? 'Du er tom for energi. Avslutter fisket, trekker det som skal trekkes og går inn.' : 'Mannskapet er slitne. Avslutter juksinga, trekker det som skal trekkes og går inn.', why === 'energy' ? 'You are out of energy. Stopping the fishing, hauling what is due and going in.' : 'The crew are tired. Stopping the jigging, hauling what is due and going in.');
+  if (alone) log('Du er tom for energi og alene om bord. Avslutter fisket og går rett inn. Redskapet står til i morgen.', 'You are out of energy and alone aboard. Stopping the fishing and going straight in. The gear stands until tomorrow.');
+  else log(why === 'energy' ? 'Du er tom for energi. Avslutter fisket, trekker det som skal trekkes og går inn.' : 'Mannskapet er slitne. Avslutter juksinga, trekker det som skal trekkes og går inn.', why === 'energy' ? 'You are out of energy. Stopping the fishing, hauling what is due and going in.' : 'The crew are tired. Stopping the jigging, hauling what is due and going in.');
 }
 // the rules at an hour: a closed place, or the cod quota used up (as drRulesWhy in 06d-plan-felles.js, with the quota), and the first day within a month a closed place opens
 function plan2RulesWhy(o, H, placesOnly){
