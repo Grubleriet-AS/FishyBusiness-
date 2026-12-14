@@ -343,9 +343,11 @@ function workAssign(as){
     put(bp, bk, workWhy(bp, bk, ctx, bj ? JOB_SKILL[bj.kind] : null)); if (bj){ bp.jw = bj; jn.set(bj, jn.get(bj) + 1); }
   }
   for (const p of free()) put(p, 'pause', 'nowork');
-  // fish waiting and nobody at it (all on a break): the least tired goes, unless everyone is worn out
+  // fish waiting and nobody at it (all on a break): the least tired goes, unless everyone is worn out. Stopped to gut (b.deckStop), one
+  // goes worn out or not: the fishing and the gear half out wait on the deck, and with nobody on it the stop let go and was taken again the same
+  // minute, so nothing was gutted and the haul never came on (tilbakemelding #1248, the snekke with you and one hand both worn out)
   if (ctx.sloy && !cnt('sloy') && left.sloy > 0.01 && !(ctx.iceNow > 0.01)){ const q = P.find(p => p.st === 'is' && postOf(p) === 'is'); if (q) put(q, 'sloy', 'postSloy'); }   // (the ice, above)
-  for (const k of ['sloy', 'is']) if (ctx[k] && !cnt(k) && left[k] > 0.01 && (k !== 'is' || iceOpen())){ const q = P.filter(p => p.st === 'pause' && !pRest(p) && pTired(p) < 0.85).sort((a, b) => pTired(a) - pTired(b))[0]; if (q) put(q, k, 'need'); }
+  for (const k of ['sloy', 'is']) if (ctx[k] && !cnt(k) && left[k] > 0.01 && (k !== 'is' || iceOpen())){ const q = P.filter(p => p.st === 'pause' && !pRest(p) && (pTired(p) < 0.85 || (ctx.stop && !cnt('sloy') && !cnt('is')))).sort((a, b) => pTired(a) - pTired(b))[0]; if (q) put(q, k, ctx.stop ? 'stop' : 'need'); }
   // alone aboard on the fishing ground, you stand at the rail, tired or not (feedback #4 from the test edition, 12.11.2026: with the
   // energy at 25 % the rest won over the jig, nobody fished, the jig took nothing, and «Jukse selv» was gone). A break at sea gives no
   // rest (only the bunk does: 15-energy.js restRate), and your energy has its own rule there: slower under 25 %, asleep at 0, and then
